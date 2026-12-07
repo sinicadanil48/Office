@@ -14,6 +14,6 @@ assert.deepEqual(JSON.parse(JSON.stringify(grid.toCell(Infinity,NaN))),{x:-1,z:-
 assert.equal(grid.canPlace("desk",{x:NaN,y:0,w:1,h:1},0).reason,"invalid-footprint");
 const service={id:"service-a",type:"itservice",x:2,y:2};
 grid.rebuild([service],o=>({x:o.x,y:o.y,w:1,h:1}),5);
-assert.equal(grid.getCell({x:4,z:5}).interactionSlots.length,1);
-assert.equal(grid.getCell({x:4,z:6}).passageSlots.length,1);
+assert.equal(grid.getCell({x:4,z:6}).interactionSlots.length,1);
+assert.equal(grid.getCell({x:4,z:7}).passageSlots.length,1);
 console.log("GridSystem: 10 tests passed");
