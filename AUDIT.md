@@ -50,3 +50,8 @@ AUDIT.md update: startup synchronization now waits for Telegram CloudStorage bac
 - The Three.js scene signature includes the active physical floor ID to prevent stale scene reuse on floor changes.
 - Preview cleanup does not clone unused soil textures/materials and only hides basement vegetation when the basement is the active physical floor.
 - Local save recovery hydrates game state before comparing or syncing timestamps. If Supabase is unavailable or the player row is missing, a newer local save is restored rather than overwritten by default state.
+
+## Follow-up hardening
+- Local player snapshots are now applied to game state before any upload to Supabase. If the cloud row is missing or Supabase cannot initialize, the local state remains playable instead of starting from defaults.
+- Preview geometry scales its window bays, desks, server racks and planters to the next physical floor grid size, including floors 3–5.
+- Unused preview soil material allocations were removed; basement vegetation is hidden only when the basement is the active physical floor.
