@@ -65,7 +65,7 @@
 
     const fallbackGrid = clamp(Math.round(Number(input.gridSize) || 5), 5, 13);
     const ids = Object.keys(layouts).map(Number);
-    const sourceFloors = Array.isArray(input.buildingFloors) ? input.buildingFloors : [];
+    const sourceFloors = Array.isArray(input.buildingFloors) ? input.buildingFloors : (Array.isArray(input.floors) ? input.floors : []);
     const sourceById = new Map();
     for (const entry of sourceFloors) {
       if (!entry || typeof entry !== "object") continue;
