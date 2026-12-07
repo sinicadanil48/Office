@@ -818,7 +818,7 @@ function companyObjectCount(){return buildingFloors.reduce((sum,f)=>sum+(floorLa
 function updateBuildingFloorUI(){
  const active=activeBuildingFloor(),switcher=$("buildingFloorSwitcher"),toggle=$("buildingFloorToggle"),menu=$("buildingFloorMenu"),panel=$("buildingFloorBuildPanel"),info=$("buildingFloorBuildInfo"),buy=$("buildingFloorBuild"),preview=$("upperFloorPreviewBtn"),plan=OfficeBuildingFloors.nextPlan(buildingFloors,gridSize);
  const canBuild=!state.viewing&&activeFloorId===buildingFloors.length-1&&!!plan;
- if(switcher)switcher.style.display=buildingFloors.length>1&&!state.viewing&&floorPageActive?"flex":"none";
+ if(switcher)switcher.style.display=buildingFloors.length>1&&!state.viewing&&floorPageActive?"grid":"none";
  if(toggle)toggle.textContent="🏢 "+active.label+" ▾";
  const down=$("buildingFloorDown"),up=$("buildingFloorUp");
  if(down)down.disabled=activeFloorId<=0;
