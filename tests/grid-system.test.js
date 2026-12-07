@@ -15,5 +15,15 @@ assert.equal(grid.canPlace("desk",{x:NaN,y:0,w:1,h:1},0).reason,"invalid-footpri
 const service={id:"service-a",type:"itservice",x:2,y:2};
 grid.rebuild([service],o=>({x:o.x,y:o.y,w:1,h:1}),5);
 assert.equal(grid.getCell({x:4,z:6}).interactionSlots.length,1);
+assert.equal(grid.getCell({x:4,z:6}).interactionSlots[0].type,"work");
 assert.equal(grid.getCell({x:4,z:7}).passageSlots.length,1);
-console.log("GridSystem: 10 tests passed");
+const functionalStations=["itservice","itdev","itinfra","itsec","agency_studio","agency_project","agency_contract_hub","media_ads","media_studio","trade_terminal","invest_terminal"];
+for(const type of functionalStations){
+  const footprint={x:1,y:1,w:type.startsWith("agency_")?2:1,h:1};
+  grid.rebuild([{id:type,type,x:1,y:1}],o=>footprint,5);
+  const slot=grid.getCell({x:2,z:footprint.w===2?4:4});
+  assert.ok(slot&&slot.interactionSlots.some(entry=>entry.furnitureId===type&&entry.type==="work"),type+" interaction slot");
+  const passage=grid.getCell({x:2,z:footprint.w===2?5:5});
+  assert.ok(passage&&passage.passageSlots.some(entry=>entry.furnitureId===type),type+" passage slot");
+}
+console.log("GridSystem: 32 checks passed");
