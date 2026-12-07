@@ -4652,7 +4652,7 @@ function towerBuildOverview(mainStack=false){
  const floors=buildingFloors.slice().sort((a,b)=>a.id-b.id),floorMeshes=[],floorGroups=[],spacing=1.32;
  floors.forEach((floor,index)=>{
   const y=index*spacing,active=Number(floor.id)===Number(activeFloorId),level=new THREE.Group();level.position.y=y;level.name="BuildingFloor_"+floor.id;level.visible=!(mainStack&&active);root.add(level);floorGroups.push({id:floor.id,group:level});
-  const gs=Math.max(5,Number(floor.gridSize)||5),floorSize=mainStack?(Number(floor.id)===0?5.4:7.5):7.5,slabThickness=mainStack&&Number(floor.id)!==0?.12:.22,slabY=mainStack&&Number(floor.id)!==0?-.06:-.12;
+  const gs=Math.max(5,Number(floor.gridSize)||5),floorSize=Number(floor.id)===0?5.4:7.5,slabThickness=Number(floor.id)===0?.28:.12,slabY=-slabThickness/2;
   const slab=makeMat(active?0x78838d:0x596573,.84),wall=makeMat(active?0xe1e6e9:0x8996a2,.88),frame=makeMat(active?0xa9bbc7:0x536575,.42,.42),glass=makeMat(0x397b96,.2,.3,{emissive:0x0b3348,emissiveIntensity:.42});
   const base=box(level,floorSize,slabThickness,floorSize,slab,0,slabY,0);base.userData.buildingFloorId=floor.id;
   if(!mainStack){const hit=new THREE.Mesh(new THREE.PlaneGeometry(floorSize,floorSize),new THREE.MeshBasicMaterial({transparent:true,opacity:0,depthWrite:false,colorWrite:false,side:THREE.DoubleSide}));hit.rotation.x=-Math.PI/2;hit.position.y=.025;hit.userData.buildingFloorId=floor.id;level.add(hit);towerOverviewFloorHits.push(hit);}
@@ -5415,9 +5415,31 @@ $("devMapZoomOut").addEventListener("click",()=>{devMapScale=Math.max(.38,devMap
 $("devMapCenter").addEventListener("click",developmentCenter);
 developmentRenderMap();
 developmentCenter();$("devMapDetail").addEventListener("click",e=>{const btn=e.target.closest("[data-dev-unlock]");if(btn)developmentUnlock(btn.dataset.devUnlock);const choice=e.target.closest("[data-dev-specialization]");if(choice){const id=choice.dataset.devSpecialization;if(!state.developmentProgress.includes("stage5")||state.developmentSpecialization||!["it","media","agency","trade","invest"].includes(id))return;state.developmentSpecialization=id;save();updateUI();developmentRenderMap();toast("Основное направление выбрано: "+(DEVELOPMENT_NODES.find(x=>x.id===id)?.title||id)+". Развивайте его, чтобы открыть диверсификацию.");haptic();}});
-function go(page){if(page!=="floor"&&buildPreviewState)clearBuildPreview();document.body.classList.toggle("development-fullscreen",page==="development");document.querySelectorAll(".page").forEach(p=>p.classList.toggle("active",p.id==="page-"+page));document.querySelectorAll(".nav-btn").forEach(b=>b.classList.toggle("active",b.dataset.page===page));$("floorActions").style.display=page==="floor"&&!buildPreviewState?"flex":"none";floorPageActive=page==="floor";if(page==="floor"){closeShop();draw();}if(page==="business")businessRender();if(page==="development")setTimeout(developmentCenter,60);if(page==="settings")settingsRender();haptic();}
+function setNavMore(open){
+ const menu=$("navMoreMenu"),button=$("navMoreButton");if(!menu||!button)return;
+ menu.classList.toggle("show",!!open);button.setAttribute("aria-expanded",String(!!open));
+}
+function go(page){
+ if(page!=="floor"&&buildPreviewState)clearBuildPreview();
+ document.body.classList.toggle("development-fullscreen",page==="development");
+ document.querySelectorAll(".page").forEach(p=>p.classList.toggle("active",p.id==="page-"+page));
+ document.querySelectorAll(".nav-btn[data-page]").forEach(b=>b.classList.toggle("active",b.dataset.page===page));
+ const secondary=["top","exchange","settings"].includes(page),more=$("navMoreButton");
+ if(more)more.classList.toggle("active",secondary);
+ setNavMore(false);
+ $("floorActions").style.display=page==="floor"&&!buildPreviewState?"flex":"none";
+ floorPageActive=page==="floor";
+ if(page==="floor"){closeShop();draw();}
+ if(page==="business")businessRender();
+ if(page==="development")setTimeout(developmentCenter,60);
+ if(page==="settings")settingsRender();
+ haptic();
+}
 // Restore delegated bottom navigation routing
 if(!window.__officeNavBound){window.__officeNavBound=true;document.querySelector(".bottom-nav").addEventListener("click",e=>{const btn=e.target.closest(".nav-btn[data-page]");if(btn){e.preventDefault();go(btn.dataset.page);}});}
+$("navMoreButton")?.addEventListener("click",event=>{event.preventDefault();event.stopPropagation();setNavMore(!$("navMoreMenu")?.classList.contains("show"));});
+$("navMoreMenu")?.addEventListener("click",event=>{const button=event.target.closest(".nav-more-link[data-page]");if(!button)return;event.preventDefault();event.stopPropagation();go(button.dataset.page);});
+document.addEventListener("pointerdown",event=>{if(!event.target.closest(".bottom-nav"))setNavMore(false);},{passive:true});
 $("devMapExit")?.addEventListener("click",()=>go("floor"));
 
 function refreshShopLockOverlays(){document.querySelectorAll("#shop .item[data-type]").forEach(card=>{const type=card.dataset.type,def=TYPES[type]||{},req=def.requires,node=def.requiresNode,progress=state.developmentProgress||[],locked=(req&&!progress.includes(req))||(node&&!progress.includes(node))||((type==="reception"||type==="manager")&&floorTier<1);card.classList.toggle("shop-item-locked",!!locked);card.title=locked?"Откройте требуемый узел карты развития":"";});}
