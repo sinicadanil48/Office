@@ -163,7 +163,7 @@
         item.wallKey = edgeMap.get(item.wallKey);
         return;
       }
-      const external = item.wallKey.match(/^outer:([zx]):(-?\\d+(?:\\.\\d+)?)$/);
+      const external = item.wallKey.match(/^outer:([zx]):(-?\d+(?:\.\d+)?)$/);
       if (external) item.wallKey = "outer:" + external[1] + ":" + snap(Number(external[2]));
     });
     return remapped;
