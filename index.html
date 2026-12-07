@@ -4528,7 +4528,7 @@ function towerBuildOverview(mainStack=false){
  const addServer=(parent,x,z,active)=>{const shell=makeMat(active?0x182737:0x101923,.42,.56),front=makeMat(active?0x263c50:0x17212b,.38,.55),led=makeMat(active?0x28d7bd:0x135147,.25,.25,{emissive:active?0x11a58d:0x04211b,emissiveIntensity:.85});box(parent,.62,1.45,.58,shell,x,.78,z);box(parent,.51,1.27,.035,front,x,.78,z+.3);for(let r=0;r<5;r++){box(parent,.37,.018,.012,led,x,.34+r*.21,z+.326);for(let k=0;k<3;k++)sphere(parent,.018,led,x-.16+k*.15,.41+r*.21,z+.34);}};
  const addMeeting=(parent,x,z,active)=>{const wood=makeMat(active?0x8c633f:0x413b35,.65),legs=makeMat(active?0x647586:0x303b46,.48,.35);box(parent,1.65,.09,.78,wood,x,.78,z);for(const dx of [-.67,.67])for(const dz of [-.28,.28])box(parent,.05,.75,.05,legs,x+dx,.38,z+dz);for(const dx of [-.45,-.15,.15,.45]){addChair(parent,x+dx,z-.58,active);addChair(parent,x+dx,z+.58,active);}};
  const addEquipment=(parent,x,z,active)=>{const shell=makeMat(active?0x3a5368:0x243242,.52,.35),screen=makeMat(active?0x34b6ca:0x13505b,.28,.2,{emissive:active?0x168d9c:0x041c23,emissiveIntensity:.8});box(parent,.42,.82,.38,shell,x,.41,z);box(parent,.29,.28,.025,screen,x,.58,z+.2);box(parent,.12,.04,.05,screen,x,.15,z+.22);};
- const city=makeMat(0x14283a,.92,.12),cityWindows=makeMat(0x1d5269,.3,.3,{emissive:0x082638,emissiveIntensity:.45});
+ const city=makeMat(0x14283a,.92,.12),cityWindows=makeMat(0x1d5269,.3,.3,{emissive:0x082638,emissiveIntensity:.45}),partitionMat=makeMat(0xb9c4cb,.72,.08),doorFrameMat=makeMat(0x536d7c,.48,.36),shelfMat=makeMat(0x805b3d,.78),artMat=makeMat(0xd2c7af,.66,.08),artAccent=makeMat(0x3d8793,.52,.14);
  if(!mainStack){
   for(let i=0;i<9;i++){const x=-10+i*2.5,z=-7.6-(i%3)*.65,h=2.2+(i*7%5)*.8,w=1.25+(i%2)*.35;box(root,w,h,1.15,city,x,h/2-.35,z);for(let row=0;row<Math.floor(h/.48);row++)for(let col=0;col<2;col++)if((row+col+i)%3!==0)box(root,.18,.22,.025,cityWindows,x+(col-.5)*.42,.22+row*.48,z+.59);}
   box(root,35,.18,25,makeMat(0x0a1422,.96),0,-.75,-1.8);
@@ -4551,7 +4551,27 @@ function towerBuildOverview(mainStack=false){
    else if(["server","sysadmin"].includes(o.type))addServer(level,x,z,active);
    else if(o.type==="meeting")addMeeting(level,x,z,active);
    else if(["coffee","foodmachine","watercooler","security","agency_studio","agency_project","agency_contract_hub","itservice","itdev","itinfra","itsec","media_ads","media_studio","trade_terminal","invest_terminal"].includes(o.type))addEquipment(level,x,z,active);
-   else if(String(o.type||"").startsWith("painting_")||String(o.type||"").includes("plant"))addPlant(level,x,z,active);
+   else if(o.type==="wall_partition"||o.type==="wall_door"){
+    const rotation=((Number(o.rot)||0)%2+2)%2,wx=-3.05+(Number(o.x)||0)*scale+(rotation===0?scale*.5:0),wz=-3.05+(Number(o.y)||0)*scale+(rotation===1?scale*.5:0);
+    if(o.type==="wall_partition"){
+     if(rotation===0)box(level,scale,.88,.055,partitionMat,wx,.44,wz);
+     else box(level,.055,.88,scale,partitionMat,wx,.44,wz);
+    }else if(rotation===0){
+     box(level,.075,.94,.075,doorFrameMat,wx-scale*.43,.47,wz);box(level,.075,.94,.075,doorFrameMat,wx+scale*.43,.47,wz);box(level,scale,.07,.075,doorFrameMat,wx,.905,wz);box(level,scale*.68,.74,.035,glass,wx,.41,wz);
+    }else{
+     box(level,.075,.94,.075,doorFrameMat,wx,.47,wz-scale*.43);box(level,.075,.94,.075,doorFrameMat,wx,.47,wz+scale*.43);box(level,.075,.07,scale,doorFrameMat,wx,.905,wz);box(level,.035,.74,scale*.68,glass,wx,.41,wz);
+    }
+   }
+   else if(String(o.type||"").startsWith("painting_")){
+    const width=o.type==="painting_3"?1.25:o.type==="painting_2"?.78:.48;
+    box(level,width,.34,.035,artMat,x,.97,-3.54);box(level,width*.72,.19,.018,artAccent,x,.97,-3.515);
+   }
+   else if(o.type==="bookshelf"){
+    box(level,.62,.94,.25,shelfMat,x,.47,z);
+    for(let row=0;row<3;row++)box(level,.58,.035,.27,doorFrameMat,x,.25+row*.27,z);
+   }
+   else if(String(o.type||"").includes("plant"))addPlant(level,x,z,active);
+   else addEquipment(level,x,z,active);
   });}
   floorMeshes.push({id:floor.id,mesh:base,active});
  });
