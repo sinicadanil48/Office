@@ -13,8 +13,9 @@
     }
 
     reset(size = this.size) {
-      this.size = Math.max(1, Number(size) || 1);
-      this.dim = Math.ceil(this.size * 2);
+      const numericSize = Number(size);
+      this.size = Number.isFinite(numericSize) && numericSize > 0 ? numericSize : 1;
+      this.dim = Math.max(1, Math.ceil(this.size * 2));
       this.cells = Array.from({ length: this.dim }, (_, x) =>
         Array.from({ length: this.dim }, (_, z) => ({
           x,
@@ -32,7 +33,13 @@
     }
 
     inside(p) {
-      return !!p && p.x >= 0 && p.z >= 0 && p.x < this.dim && p.z < this.dim;
+      return !!p &&
+        Number.isInteger(p.x) &&
+        Number.isInteger(p.z) &&
+        p.x >= 0 &&
+        p.z >= 0 &&
+        p.x < this.dim &&
+        p.z < this.dim;
     }
 
     getCell(p) {
@@ -40,9 +47,11 @@
     }
 
     toCell(x, z) {
+      const worldX = Number(x);
+      const worldZ = Number(z);
       return {
-        x: Math.floor(Number(x) * 2),
-        z: Math.floor(Number(z) * 2),
+        x: Number.isFinite(worldX) ? Math.floor(worldX * 2) : -1,
+        z: Number.isFinite(worldZ) ? Math.floor(worldZ * 2) : -1,
       };
     }
 
@@ -68,7 +77,18 @@
         type === "reception" ||
         type === "coffee" ||
         type === "foodmachine" ||
-        type === "watercooler"
+        type === "watercooler" ||
+        type === "itservice" ||
+        type === "itdev" ||
+        type === "itinfra" ||
+        type === "itsec" ||
+        type === "agency_studio" ||
+        type === "agency_project" ||
+        type === "agency_contract_hub" ||
+        type === "media_ads" ||
+        type === "media_studio" ||
+        type === "trade_terminal" ||
+        type === "invest_terminal"
       ) {
         const base =
           type === "ceo" || type === "manager" || type === "reception"
@@ -134,7 +154,18 @@
         type !== "ceo" &&
         type !== "manager" &&
         type !== "security" &&
-        type !== "reception"
+        type !== "reception" &&
+        type !== "itservice" &&
+        type !== "itdev" &&
+        type !== "itinfra" &&
+        type !== "itsec" &&
+        type !== "agency_studio" &&
+        type !== "agency_project" &&
+        type !== "agency_contract_hub" &&
+        type !== "media_ads" &&
+        type !== "media_studio" &&
+        type !== "trade_terminal" &&
+        type !== "invest_terminal"
       ) {
         return [];
       }
@@ -261,6 +292,14 @@
     }
 
     canPlace(type, bounds, rotation) {
+      if (
+        !bounds ||
+        ![bounds.x, bounds.y, bounds.w, bounds.h].every((value) => Number.isFinite(Number(value))) ||
+        Number(bounds.w) <= 0 ||
+        Number(bounds.h) <= 0
+      ) {
+        return { valid: false, reason: "invalid-footprint", occupied: [], entries: [], passages: [] };
+      }
       const b = this.blueprint(type, bounds, rotation);
       const occupiedKeys = new Set(
         b.occupied.map((p) => key(p.x, p.z)),
