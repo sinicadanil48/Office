@@ -260,10 +260,10 @@ body.reduce-motion #page-development.active .dev-map-shell,body.reduce-motion .d
 <style id="office-live-hud-and-tab-design">
 /* Compact command deck: premium metal, glass and clear numeric hierarchy */
 .top-hud{top:calc(9px + env(safe-area-inset-top))!important;padding:7px 9px!important;gap:5px!important;border-radius:17px!important;background:linear-gradient(145deg,rgba(13,28,47,.94),rgba(6,15,28,.90))!important;box-shadow:0 12px 34px rgba(0,0,0,.42),inset 0 1px rgba(255,255,255,.075)!important}
-.hud-head{display:grid!important;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr) auto auto!important;align-items:center!important;gap:6px!important}
-.hud-brand{min-width:0!important;font-size:8px!important;line-height:1.15!important;letter-spacing:1.1px!important;white-space:nowrap!important}
+.hud-head{display:grid!important;grid-template-columns:minmax(0,1.08fr) minmax(0,.82fr) auto auto!important;align-items:center!important;gap:7px!important}
+.hud-brand{display:block!important;min-width:0!important;max-width:100%!important;overflow:hidden!important;text-overflow:ellipsis!important;font-size:8px!important;line-height:1.15!important;letter-spacing:1.1px!important;white-space:nowrap!important}
 .hud-brand b{font-size:12px!important;line-height:1.2!important;margin-top:3px!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important}
-.hud-floor{min-width:0!important;font-size:8px!important;line-height:1.28!important;letter-spacing:.025em!important;text-align:right!important}
+.hud-floor{display:block!important;min-width:0!important;max-width:100%!important;overflow-wrap:anywhere!important;white-space:normal!important;font-size:8px!important;line-height:1.28!important;letter-spacing:.025em!important;text-align:right!important}
 #towerOverviewOpen{min-height:29px!important;padding:6px 8px!important;border-radius:9px!important;font-size:9px!important;white-space:nowrap!important}
 #devButton{width:28px!important;height:28px!important;min-height:28px!important;border-radius:9px!important;font-size:12px!important}
 .hud-stats{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:5px!important}
@@ -429,11 +429,11 @@ body.reduce-motion #page-development.active .dev-map-shell,body.reduce-motion .d
 </section>
 </main>
 <nav class="bottom-nav" aria-label="Основная навигация">
- <button class="nav-btn active" data-page="floor"><span class="ni">▦</span><span>Офис</span></button>
- <button class="nav-btn" data-page="office"><span class="ni">♙</span><span>Кабинет</span></button>
- <button class="nav-btn" data-page="business"><span class="ni">▣</span><span>Бизнес</span></button>
- <button class="nav-btn" data-page="development"><span class="ni">⌘</span><span>Развитие</span></button>
- <button class="nav-btn nav-more-trigger" id="navMoreButton" type="button" aria-expanded="false" aria-controls="navMoreMenu"><span class="ni">•••</span><span>Ещё</span></button>
+ <button class="nav-btn active" data-page="floor"><span class="ni"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 21h18M5 21V5l7-2v18M19 21V9l-7-2M8 8h1M8 12h1M8 16h1M15 12h1M15 16h1"/></svg></span><span>Офис</span></button>
+ <button class="nav-btn" data-page="office"><span class="ni"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3"/><path d="M5 21a7 7 0 0 1 14 0"/></svg></span><span>Кабинет</span></button>
+ <button class="nav-btn" data-page="business"><span class="ni"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="7" width="18" height="14" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M3 12h18M10 12v2h4v-2"/></svg></span><span>Бизнес</span></button>
+ <button class="nav-btn" data-page="development"><span class="ni"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="6" height="6" rx="1"/><rect x="15" y="15" width="6" height="6" rx="1"/><circle cx="18" cy="6" r="3"/><path d="M9 6h6M6 9v9h9"/></svg></span><span>Развитие</span></button>
+ <button class="nav-btn nav-more-trigger" id="navMoreButton" type="button" aria-expanded="false" aria-controls="navMoreMenu"><span class="ni"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></svg></span><span>Ещё</span></button>
  <div class="nav-more-menu" id="navMoreMenu">
   <button class="nav-more-link" type="button" data-page="top"><span>♜</span><span><b>Рейтинг</b><small>Сравнение компаний</small></span></button>
   <button class="nav-more-link" type="button" data-page="exchange"><span>⇄</span><span><b>Биржа</b><small>Рынок и предложения</small></span></button>
@@ -503,6 +503,8 @@ window.addEventListener("unhandledrejection",function(e){showOfficeFatal("Unhand
 "use strict";
 const tg=window.Telegram&&window.Telegram.WebApp;
 if(tg){try{tg.ready();tg.expand();if(typeof tg.disableVerticalSwipes==="function"){tg.disableVerticalSwipes();}}catch(e){}}
+const applyTelegramViewport=()=>{const stable=Number(tg?.viewportStableHeight)||0,visible=Number(tg?.viewportHeight)||0,height=Math.max(1,Math.round(stable||visible||window.innerHeight||document.documentElement.clientHeight||1));document.documentElement.style.setProperty("--tg-viewport-height",height+"px");};
+applyTelegramViewport();if(typeof tg?.onEvent==="function")tg.onEvent("viewportChanged",applyTelegramViewport);window.addEventListener("resize",applyTelegramViewport,{passive:true});
 const $=id=>document.getElementById(id);
 const money=n=>"$"+Math.floor(n).toLocaleString("ru-RU");
 let officeSettings={reduceMotion:false,haptics:true};try{const saved=JSON.parse(localStorage.getItem("office_ui_settings")||"{}");officeSettings={...officeSettings,...saved};}catch(e){}if(officeSettings.reduceMotion)document.body.classList.add("reduce-motion");const haptic=()=>{if(!officeSettings.haptics)return;try{if(tg&&tg.HapticFeedback)tg.HapticFeedback.impactOccurred("light");}catch(e){}};
@@ -2551,336 +2553,7 @@ function makeInteriorFloorMaterial(tier,n){
  if(tier===0){
   g.strokeStyle="rgba(48,58,63,.68)";g.lineWidth=5;for(let q=0;q<=512;q+=128){g.beginPath();g.moveTo(q,0);g.lineTo(q,512);g.moveTo(0,q);g.lineTo(512,q);g.stroke();}
   g.strokeStyle="rgba(229,233,230,.4)";g.lineWidth=1.5;for(let q=4;q<=512;q+=128){g.beginPath();g.moveTo(q,0);g.lineTo(q,512);g.moveTo(0,q);g.lineTo(512,q);g.stroke();}
-  for(let i=0;i<18;i++){let x=rand()*512,y=rand()*512;g.beginPath();g.moveTo(x,y);for(let k=0;k<4;k++){x+=rand()*18-9;y+=rand()*18-9;g.lineTo(x,y);}g.strokeStyle="rgba(43,49,51,.35)";g.lineWidth=1+rand();g.stroke();}
-  bg.strokeStyle="#555";bg.lineWidth=5;for(let q=0;q<=512;q+=128){bg.beginPath();bg.moveTo(q,0);bg.lineTo(q,512);bg.moveTo(0,q);bg.lineTo(512,q);bg.stroke();}
- }else if(tier===1){
-  for(let row=0;row<8;row++){const off=row%2?128:0;for(let x=-128;x<640;x+=256){const xx=x+off;g.fillStyle=row%2?"rgba(245,205,151,.16)":"rgba(68,39,20,.09)";g.fillRect(xx+2,row*64+2,252,60);g.strokeStyle="rgba(71,44,27,.52)";g.lineWidth=3;g.strokeRect(xx+1,row*64+1,254,62);for(let k=0;k<7;k++){const yy=row*64+8+k*8;g.beginPath();g.moveTo(xx+12,yy);g.bezierCurveTo(xx+75,yy-5,xx+166,yy+5,xx+244,yy);g.strokeStyle="rgba(70,42,24,.17)";g.lineWidth=1;g.stroke();}bg.fillStyle="#6c6c6c";bg.fillRect(xx+1,row*64+1,254,62);bg.strokeStyle="#343434";bg.lineWidth=3;bg.strokeRect(xx+1,row*64+1,254,62);}}
- }else if(tier===2){
-  g.strokeStyle="rgba(91,103,108,.42)";g.lineWidth=4;for(let q=0;q<=512;q+=128){g.beginPath();g.moveTo(q,0);g.lineTo(q,512);g.moveTo(0,q);g.lineTo(512,q);g.stroke();}
-  for(let i=0;i<24;i++){const x=rand()*512,y=rand()*512;g.beginPath();g.moveTo(x,y);g.bezierCurveTo(x+28,y-28,x+58,y+22,x+105,y-8);g.strokeStyle="rgba(116,130,133,.20)";g.lineWidth=1+rand()*2;g.stroke();}
-  g.strokeStyle="rgba(188,151,104,.38)";g.lineWidth=2;g.strokeRect(14,14,484,484);g.strokeRect(21,21,470,470);bg.strokeStyle="#4c4c4c";bg.lineWidth=4;for(let q=0;q<=512;q+=128){bg.beginPath();bg.moveTo(q,0);bg.lineTo(q,512);bg.moveTo(0,q);bg.lineTo(512,q);bg.stroke();}
- }else if(tier===3){
-  g.strokeStyle="rgba(8,18,24,.82)";g.lineWidth=7;for(let q=0;q<=512;q+=128){g.beginPath();g.moveTo(q,0);g.lineTo(q,512);g.moveTo(0,q);g.lineTo(512,q);g.stroke();}
-  g.strokeStyle="rgba(67,226,215,.52)";g.lineWidth=2;for(let q=12;q<=512;q+=128){g.beginPath();g.moveTo(q,0);g.lineTo(q,512);g.moveTo(0,q);g.lineTo(512,q);g.stroke();}
-  g.strokeStyle="rgba(82,211,205,.25)";g.lineWidth=2;for(let i=0;i<8;i++){const y=rand()*512,x=rand()*512;g.beginPath();g.moveTo(x,y);g.lineTo(x+24,y);g.lineTo(x+24,y+18);g.lineTo(x+65,y+18);g.stroke();}
-  bg.strokeStyle="#333";bg.lineWidth=7;for(let q=0;q<=512;q+=128){bg.beginPath();bg.moveTo(q,0);bg.lineTo(q,512);bg.moveTo(0,q);bg.lineTo(512,q);bg.stroke();}
- }else{
-  for(let i=0;i<26;i++){const x=rand()*512,y=rand()*512;g.beginPath();g.moveTo(x,y);g.bezierCurveTo(x+35,y-35,x+65,y+28,x+125,y-12);g.strokeStyle=i%3===0?"rgba(211,184,133,.62)":"rgba(210,220,225,.24)";g.lineWidth=i%3===0?2.5:1.3;g.stroke();}
-  g.strokeStyle="rgba(215,181,111,.75)";g.lineWidth=4;g.strokeRect(8,8,496,496);g.strokeStyle="rgba(245,218,165,.42)";g.lineWidth=1.5;g.strokeRect(17,17,478,478);bg.strokeStyle="#505050";bg.lineWidth=5;bg.strokeRect(8,8,496,496);
- }
- g.strokeStyle=tier===4?"rgba(220,185,119,.8)":tier===3?"rgba(76,220,211,.48)":"rgba(255,255,255,.25)";g.lineWidth=2;g.strokeRect(3,3,506,506);
- bg.strokeStyle="#454545";bg.lineWidth=3;bg.strokeRect(3,3,506,506);rg.strokeStyle="#777";rg.lineWidth=5;rg.strokeRect(3,3,506,506);
- const tex=new THREE.CanvasTexture(c),bumpTex=new THREE.CanvasTexture(bump),roughTex=new THREE.CanvasTexture(rough);
- [tex,bumpTex,roughTex].forEach(t=>{t.colorSpace=t===tex?THREE.SRGBColorSpace:THREE.NoColorSpace;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(n,n);t.anisotropy=Math.min(16,threeRenderer.capabilities.getMaxAnisotropy());});
- return new THREE.MeshStandardMaterial({color:0xffffff,map:tex,bumpMap:bumpTex,bumpScale:tier===0?.035:tier===1?.025:.018,roughnessMap:roughTex,roughness:p.rough,metalness:p.metal});
-}
-function addArchitecturalWindow(parent,axis,center,y,w,h,theme){
- const frame=mat(theme.frame,.42,.35),glass=mat(theme.glass,.2,.28,{color:theme.glass,emissive:theme.glow,emissiveIntensity:theme.glowI,transparent:true,opacity:theme.opacity??.88,depthWrite:false}),bar=mat(theme.bar,.38,.42);
- const zWall=axis==="back",depth=.065;
- const place=(yy,offset,ww,hh,dd,material)=>boxMesh(parent,zWall?center:offset,yy,zWall?offset:center,zWall?ww:dd,hh,zWall?dd:ww,material);
- // Recessed frame, glass, mullions and a deep sill on the room-facing side.
- place(y, zWall?-.005:.005,w,h,depth,frame);
- place(y+.055,zWall?.042:.042,w-.12,h-.12,.018,glass);
- const mullionCount=Math.max(1,Math.floor(w/1.25));
- for(let i=1;i<=mullionCount;i++){
-  const pos=-w/2+w*i/(mullionCount+1);
-  if(zWall)boxMesh(parent,center+pos,y+.04,.065,.035,h-.13,.025,bar);
-  else boxMesh(parent,.065,y+.04,center+pos,.025,h-.13,.035,bar);
- }
- if(zWall)boxMesh(parent,center,y-.045,.075,w+.12,.07,.13,bar);
- else boxMesh(parent,.075,y-.045,center,.13,.07,w+.12,bar);
- // A fine transom gives the glass a real architectural scale.
- if(zWall)boxMesh(parent,center,y+h*.58,.066,w-.06,.025,.025,bar);
- else boxMesh(parent,.066,y+h*.58,center,.025,.025,w-.06,bar);
-}
-function addSoftSunPatch(parent,x,z,w,d,color=0xffd49b){
- const c=document.createElement("canvas");c.width=c.height=256;const g=c.getContext("2d"),grad=g.createRadialGradient(128,128,8,128,128,126);
- const tint=new THREE.Color(color),rgb=[Math.round(tint.r*255),Math.round(tint.g*255),Math.round(tint.b*255)].join(",");grad.addColorStop(0,"rgba("+rgb+",.30)");grad.addColorStop(.45,"rgba("+rgb+",.15)");grad.addColorStop(1,"rgba("+rgb+",0)");
- g.fillStyle=grad;g.fillRect(0,0,256,256);const tex=new THREE.CanvasTexture(c);
- const m=new THREE.MeshBasicMaterial({map:tex,transparent:true,opacity:.8,depthWrite:false,side:THREE.DoubleSide});
- const patch=new THREE.Mesh(new THREE.PlaneGeometry(w,d),m);patch.rotation.x=-Math.PI/2;patch.position.set(x,.034,z);parent.add(patch);
-}
-function addWindowLightStrip(parent,x,z,w,d,color=0xffd49b){
- const c=document.createElement("canvas");c.width=128;c.height=512;const g=c.getContext("2d");
- const across=g.createLinearGradient(0,0,128,0);across.addColorStop(0,"rgba(255,255,255,0)");across.addColorStop(.18,"rgba(255,255,255,.035)");across.addColorStop(.5,"rgba(255,255,255,.22)");across.addColorStop(.82,"rgba(255,255,255,.035)");across.addColorStop(1,"rgba(255,255,255,0)");
- g.fillStyle=across;g.fillRect(0,0,128,512);
- const along=g.createLinearGradient(0,0,0,512);along.addColorStop(0,"rgba(255,255,255,0)");along.addColorStop(.18,"rgba(255,255,255,.65)");along.addColorStop(.82,"rgba(255,255,255,.55)");along.addColorStop(1,"rgba(255,255,255,0)");
- g.globalCompositeOperation="destination-in";g.fillStyle=along;g.fillRect(0,0,128,512);
- const tex=new THREE.CanvasTexture(c),m=new THREE.MeshBasicMaterial({map:tex,transparent:true,opacity:.42,depthWrite:false,side:THREE.DoubleSide});
- const plane=new THREE.Mesh(new THREE.PlaneGeometry(w,d),m);plane.rotation.x=-Math.PI/2;plane.position.set(x,.012,z);parent.add(plane);
- const light=new THREE.DirectionalLight(color,.34);light.position.set(x,3.4,-.35);light.target.position.set(x,.0,z+.9);light.castShadow=false;parent.add(light);parent.add(light.target);
-}
-function addWindowBackdrop(parent,axis,center,y,w,h,tier){
- const c=document.createElement("canvas");c.width=512;c.height=256;const g=c.getContext("2d"),palettes=[["#39434b","#9a7950"],["#2c6f9b","#d9c3a0"],["#263b65","#f3a16e"],["#07152e","#273d70"],["#080d23","#a77b68"]];
- const grad=g.createLinearGradient(0,0,0,256);grad.addColorStop(0,palettes[tier][0]);grad.addColorStop(1,palettes[tier][1]);g.fillStyle=grad;g.fillRect(0,0,512,256);
- if(tier<=1){g.fillStyle="rgba(255,205,145,.25)";g.beginPath();g.arc(390,72,38,0,Math.PI*2);g.fill();}
- if(tier>=3){for(let i=0;i<140;i++){const x=(i*83)%512,yy=(i*47)%155;g.fillStyle="rgba(255,255,255,"+(.25+(i%5)*.1)+")";g.fillRect(x,yy,1.5,1.5);}}
- if(tier>=2){for(let i=0;i<34;i++){const x=i*17+(i%3)*4,bh=28+(i*31)%100;g.fillStyle=tier===4?"rgba(30,35,58,.92)":"rgba(8,18,40,.9)";g.fillRect(x,256-bh,12,bh);for(let yy=260-bh;yy<250;yy+=12){g.fillStyle=tier===4?"rgba(242,193,119,.8)":"rgba(68,206,232,.65)";g.fillRect(x+3,yy,2,3);}}}
- if(tier===4){g.fillStyle="rgba(228,178,116,.22)";g.fillRect(0,188,512,68);g.strokeStyle="rgba(242,198,133,.65)";g.lineWidth=2;g.beginPath();g.moveTo(0,190);g.lineTo(512,190);g.stroke();}
- const tex=new THREE.CanvasTexture(c);tex.colorSpace=THREE.SRGBColorSpace;const m=new THREE.MeshBasicMaterial({map:tex,depthWrite:false,transparent:true,opacity:.96,side:THREE.DoubleSide});
- const plane=new THREE.Mesh(new THREE.PlaneGeometry(w,h),m);if(axis==="back")plane.position.set(center,y+h/2,.039);else{plane.rotation.y=Math.PI/2;plane.position.set(.039,y+h/2,center);}plane.renderOrder=0;parent.add(plane);
-}
-function addWallSconce(parent,x,y,z,axis,color=0xffc98b){
- const plate=mat(0x303944,.45,.55),glow=mat(color,.28,.1,{emissive:color,emissiveIntensity:1.25});
- if(axis==="back"){boxMesh(parent,x,y,z,.16,.26,.055,plate);sphereMesh(parent,x,y-.02,z+.055,.085,glow,[.75,1.3,.35]);}
- else{boxMesh(parent,z,y,x,.055,.26,.16,plate);sphereMesh(parent,z+.055,y-.02,x,.085,glow,[.35,1.3,.75]);}
- const light=new THREE.PointLight(color,.2,3.2,2);light.position.set(axis==="back"?x:.14,y,axis==="back"?z+.22:x);parent.add(light);
-}
-function addPremiumPalm(parent,x,z,scale=1){
- const pot=mat(0x171820,.28,.72),gold=mat(0xc9a35e,.3,.78),leaf=mat(0x246c4e,.54,.05),leaf2=mat(0x3b9868,.48,.04);
- cylMesh(parent,x,.02,z,.22*scale,.25*scale,.32*scale,pot,20);cylMesh(parent,x,.29*scale,z,.25*scale,.25*scale,.045*scale,gold,20);
- lineMesh(parent,new THREE.Vector3(x,.34*scale,z),new THREE.Vector3(x,.98*scale,z),.035*scale,gold);
- for(let i=0;i<9;i++){const a=i*Math.PI*2/9,dx=Math.cos(a),dz=Math.sin(a),tip=new THREE.Vector3(x+dx*.58*scale,.85*scale+Math.sin(i*1.7)*.15*scale,z+dz*.58*scale),base=new THREE.Vector3(x,.83*scale,z);const leafMesh=sphereMesh(parent,(base.x+tip.x)/2,(base.y+tip.y)/2,(base.z+tip.z)/2,.16*scale,i%2?leaf:leaf2,[.34,1.9,.48]);leafMesh.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),tip.clone().sub(base).normalize());}
-}
-function addInteriorDecor(parent,n,tier,wallH){
- const palettes=[
-  {wall:0x555d62,trim:0x879197,dark:0x30383d,metal:0x9ba5a9,accent:0xd4a64f,glass:0x647d89},
-  {wall:0xe5e6df,trim:0xb58b61,dark:0x687b78,metal:0x8b9b98,accent:0x78977d,glass:0xa8d8e4},
-  {wall:0xd4d8d8,trim:0x4b5058,dark:0x3c424a,metal:0x303944,accent:0xb98c5e,glass:0xeab58d},
-  {wall:0x14232d,trim:0x3c7478,dark:0x07131d,metal:0x6e8991,accent:0x38d7cb,glass:0x236879},
-  {wall:0x252532,trim:0xc4a36d,dark:0x171824,metal:0xb39768,accent:0xe4c88e,glass:0x8ca5bb}
- ],p=palettes[tier],M=(c,r=.65,me=0,e=0)=>mat(c,r,me,e?{emissive:c,emissiveIntensity:e}:{}),trim=M(p.trim,.42,.42),dark=M(p.dark,.78,.12),accent=M(p.accent,.38,.42,tier>=3?.45:0);
- const back=(x,y,z,w,h,d,m)=>boxMesh(parent,x,y,z,w,h,d,m);
- const side=(x,y,z,w,h,d,m)=>boxMesh(parent,x,y,z,w,h,d,m);
- // Raised plinths, skirting and corner returns are attached only to the two rear walls.
- back(n/2,.035,.018,n-.08,.12,.12,trim);
- side(.018,.035,n/2,.12,.12,n-.08,trim);
- back(n/2,wallH-.15,.018,n-.08,.12,.12,trim);
- side(.018,wallH-.15,n/2,.12,.12,n-.08,trim);
- if(tier===0){
-  // Exposed concrete structure with a low masonry plinth and a high narrow basement window.
-  const brick=M(0x687176,.9),mortar=M(0x343d42,.95);
-  back(n/2,.16,.018,n-.12,.30,.10,brick);side(.018,.16,n/2,.10,.30,n-.12,brick);
-  for(let row=0;row<2;row++)for(let i=0;i<Math.floor(n/.48);i++){
-   const x=.28+i*.48+(row%2)*.24;
-   back(x,.06+row*.15,.078,.018,.012,.012,mortar);
-   side(.078,.06+row*.15,x,.012,.012,.018,mortar);
-  }
-  addArchitecturalWindow(parent,"back",n/2,wallH-.73,Math.min(2.35,n*.48),.34,{frame:0x252e34,glass:0xc18a4d,glow:0xffb45e,glowI:.48,bar:0x9a7650});
-  addWindowBackdrop(parent,"back",n/2,wallH-.73,Math.min(2.35,n*.48),.34,0);
-  addWindowLightStrip(parent,n/2,1.7,1.0,3.0,0xffc17a);
-  // Warm volumetric daylight shafts from the basement window, widening toward the floor.
-  const sunRayMat=new THREE.MeshBasicMaterial({color:0xffd99a,transparent:true,opacity:.105,side:THREE.DoubleSide,depthWrite:false,toneMapped:false});
-  const sunRaySoftMat=new THREE.MeshBasicMaterial({color:0xffc978,transparent:true,opacity:.052,side:THREE.DoubleSide,depthWrite:false,toneMapped:false});
-  const makeSunRay=(x0,x1,z0,z1,spread,lean,material)=>{
-   const yTop=wallH-.91,yBottom=.035;
-   const geo=new THREE.BufferGeometry();
-   const verts=[
-    x0,yTop,z0, x1,yTop,z0,
-    x0-spread+lean,yBottom,z1, x1+spread+lean,yBottom,z1
-   ];
-   geo.setAttribute("position",new THREE.Float32BufferAttribute(verts,3));
-   geo.setIndex([0,1,3,0,3,2]);geo.computeVertexNormals();
-   const ray=new THREE.Mesh(geo,material);ray.renderOrder=3;ray.frustumCulled=false;parent.add(ray);
-   return ray;
-  };
-  makeSunRay(n/2-.12,n/2+.12,.19,3.45,.68,-.12,sunRayMat);
-  makeSunRay(n/2-.08,n/2+.08,.2,2.65,.43,.22,sunRaySoftMat);
-  makeSunRay(n/2-.07,n/2+.07,.2,4.0,.54,-.48,sunRaySoftMat);
-  // A soft pool of reflected sunlight on the concrete floor.
-  const sunPool=new THREE.Mesh(new THREE.CircleGeometry(.92,48),new THREE.MeshBasicMaterial({color:0xe7b978,transparent:true,opacity:.075,depthWrite:false,side:THREE.DoubleSide,toneMapped:false}));
-  sunPool.rotation.x=-Math.PI/2;sunPool.position.set(n/2+.05,.012,2.55);sunPool.scale.set(1.25,1.65,1);sunPool.renderOrder=2;parent.add(sunPool);
-  // Existing wall lamp receives a visible amber halo and stronger local illumination.
-  const lampHalo=new THREE.Mesh(new THREE.SphereGeometry(.22,20,16),new THREE.MeshBasicMaterial({color:0xffb94f,transparent:true,opacity:.13,depthWrite:false,blending:THREE.AdditiveBlending,toneMapped:false}));
-  lampHalo.position.set(.115,2.15,n*.72);lampHalo.scale.set(.72,1.55,.72);lampHalo.renderOrder=4;parent.add(lampHalo);
-  const lampCore=new THREE.Mesh(new THREE.SphereGeometry(.075,18,14),new THREE.MeshBasicMaterial({color:0xffd88a,transparent:true,opacity:.34,depthWrite:false,blending:THREE.AdditiveBlending,toneMapped:false}));
-  lampCore.position.set(.105,2.15,n*.72);lampCore.scale.set(.72,1.45,.72);lampCore.renderOrder=5;parent.add(lampCore);
-  // Pipework follows the rear-wall faces; it never projects into the room.
-  for(let i=0;i<3;i++)lineMesh(parent,new THREE.Vector3(.22,.62+i*.43,.085),new THREE.Vector3(n-.22,.62+i*.43,.085),.027,M(i===1?0x8c9698:0x53616a,.48,.72));
-  lineMesh(parent,new THREE.Vector3(.085,.46,.3),new THREE.Vector3(.085,.46,n-.25),.024,M(0x69777c,.48,.7));
-  for(let i=0;i<Math.floor(n/1.5);i++){
-   const x=.7+i*1.45;back(x,.58,.10,.56,.48,.045,dark);
-   for(let q=0;q<4;q++)back(x-.18+q*.12,.62,.13,.035,.12,.018,M(q===1?0xd4a64f:0x8b9ba0,.5,.3,q===1?.45:0));
-  }
- }else if(tier===1){
-  // Warm coworking: two generous daylight windows, timber slats and pale wall fields.
-  for(let i=0;i<2;i++){
-   const x=n*(i+1)/3,w=Math.min(2.15,n*.31);
-   addArchitecturalWindow(parent,"back",x,.82,w,1.62,{frame:0x536b6b,glass:0xa9dce8,glow:0xffe1b0,glowI:.24,bar:0xe4d5bd});
-   addWindowBackdrop(parent,"back",x,.82,w,1.62,1);
-   back(x,.74,.105,w+.16,.10,.12,trim);
-   addWindowLightStrip(parent,x,2.12,.95,3.25,0xffe2b7);
-  }
-  for(let i=0;i<9;i++)back(.42+i*.16,.38,.075,.055,1.05,.05,M(0xb58a5e,.66));
-  back(n/2,.48,.09,Math.min(1.8,n*.25),.58,.07,M(0xf1eee5,.84));
-  back(n/2,.80,.13,Math.min(1.25,n*.18),.035,.025,accent);
-  // Side-wall acoustic timber fins and a low planter-like recess.
-  for(let i=0;i<6;i++)side(.075,.34,.7+i*.42,.05,.9,.055,M(0xb58a5e,.66));
- }else if(tier===2){
-  // Business centre: polished stone, dark panoramic frames and monumental corner piers.
-  const windowTheme={frame:0x252d38,glass:0xeab58d,glow:0xffbd80,glowI:.28,bar:0xb68d66};
-  addArchitecturalWindow(parent,"back",n*.34,.48,Math.min(3.1,n*.34),1.92,windowTheme);
-  addWindowBackdrop(parent,"back",n*.34,.48,Math.min(3.1,n*.34),1.92,2);
-  addArchitecturalWindow(parent,"back",n*.72,.48,Math.min(2.6,n*.29),1.92,windowTheme);
-  addWindowBackdrop(parent,"back",n*.72,.48,Math.min(2.6,n*.29),1.92,2);
-  addArchitecturalWindow(parent,"side",n*.52,.48,Math.min(3.3,n*.38),1.92,windowTheme);
-  addWindowBackdrop(parent,"side",n*.52,.48,Math.min(3.3,n*.38),1.92,2);
-  // Deep stone-clad piers at both exposed rear corners.
-  for(const [x,z] of [[.14,.12],[n-.14,.12]]){
-   back(x,0,z,.28,wallH,.28,M(0x737b80,.45,.22));
-   back(x,.12,z,.34,.12,.34,trim);
-   back(x,wallH-.18,z,.34,.12,.34,trim);
-  }
-  side(.12,0,n-.14,.28,wallH,.28,M(0x737b80,.45,.22));
-  addWindowLightStrip(parent,n*.34,2.15,1.05,3.7,0xffc38d);
-  addWindowLightStrip(parent,n*.72,2.15,.92,3.5,0xffc38d);
-  addWindowLightStrip(parent,.52,2.15,.9,3.6,0xffc38d);
- }else if(tier===3){
-  // IT tower: full-height glass bays, slim metal mullions and cyan perimeter lighting.
-  const glass=mat(0x164655,.24,.45,{transparent:true,opacity:.28,depthWrite:false,emissive:0x123a48,emissiveIntensity:.35}),rail=M(0x63828b,.35,.65),light=M(0x38d7cb,.25,.3,.9);
-  for(let i=0;i<5;i++){
-   const x=(i+.5)*n/5,w=n/5-.10;
-   back(x,0.28,.07,w,wallH-.52,.045,dark);
-   back(x,0.32,.105,w-.08,wallH-.62,.018,glass);
-   addWindowBackdrop(parent,"back",x,.32,w-.08,wallH-.62,3);
-   back(x,0.32,.13,.035,wallH-.62,.035,rail);
-   for(let q=0;q<3;q++)back(x-w*.28+q*w*.18,.38,.145,.025,.035,.02,light);
-  }
-  for(let i=0;i<5;i++){
-   const z=(i+.5)*n/5,w=n/5-.10;
-   side(.07,.28,z,.045,wallH-.52,w,dark);
-   side(.105,.32,z,.018,wallH-.62,w-.08,glass);
-   side(.13,.32,z,.035,wallH-.62,.035,rail);
-  }
-  back(n/2,.22,.16,n-.4,.035,.04,light);side(.16,.22,n/2,.04,.035,n-.4,light);
- }else{
-  // Penthouse: transparent panoramic guard-glazing, gold posts and a premium stone reveal.
-  const glass=mat(0x9eb6c9,.16,.22,{transparent:true,opacity:.22,depthWrite:false,side:THREE.DoubleSide});
-  const gold=M(0xd8b778,.3,.72),darkFrame=M(0x252432,.48,.35);
-  back(n/2,.72,.055,n-.35,wallH-.72,.035,glass);
-  addWindowBackdrop(parent,"back",n/2,.72,n-.45,wallH-.72,4);
-  side(.055,.72,n/2,.035,wallH-.72,n-.35,glass);
-  const posts=Math.max(4,Math.floor(n/2));
-  for(let i=0;i<=posts;i++){
-   const x=.18+i*(n-.36)/posts;
-   back(x,.15,.10,.055,wallH-.15,.075,gold);
-   if(i<=posts)side(.10,.15,x,.075,wallH-.15,.055,gold);
-  }
-  back(n/2,2.28,.11,n-.28,.065,.11,gold);side(.11,2.28,n/2,.11,.065,n-.28,gold);
-  back(n/2,.10,.11,n-.3,.045,.12,gold);side(.11,.10,n/2,.12,.045,n-.3,gold);
-  // Dark feature piers and compact warm sconces balance the transparent skyline wall.
-  for(const [x,z] of [[.12,.12],[n-.12,.12],[.12,n-.12]])back(x,.18,z,.22,wallH-.36,.22,darkFrame);
-  for(let i=0;i<Math.max(2,Math.floor(n/4));i++){
-   const x=(i+1)*n/(Math.max(2,Math.floor(n/4))+1);
-   back(x,2.48,.15,.12,.25,.08,M(0xffd89a,.28,.12,.8));
-  }
- }
- // Rich perimeter dressing is confined to the two rear wall bands and corner pockets.
- if(tier===0){
-  const cabinet=mat(0x26333a,.48,.62),door=mat(0x48565d,.58,.48),warning=mat(0xf0b33e,.3,.12,{emissive:0xd98213,emissiveIntensity:.85}),vent=mat(0x89969a,.48,.7);
-  back(n-.72,1.05,.16,.72,.92,.13,cabinet);back(n-.72,1.05,.235,.60,.78,.025,door);
-  for(let k=0;k<5;k++)back(n-.94+k*.11,1.05,.255,.018,.48,.012,trim);
-  sphereMesh(parent,n-.5,1.72,.265,.045,warning);
-  back(.72,1.12,.15,.76,.58,.08,dark);
-  for(let k=0;k<7;k++)back(.72,.91+k*.065,.205,.64,.018,.018,vent);
-  for(let k=0;k<3;k++)lineMesh(parent,new THREE.Vector3(.2,1.95+k*.12,.095),new THREE.Vector3(n-.2,1.95+k*.12,.095),.035,mat(k===1?0xb46f42:0x78868c,.38,.78));
-  const dustMat=new THREE.MeshBasicMaterial({color:0xffd9a1,transparent:true,opacity:.45});
-  for(let i=0;i<22;i++){const mote=new THREE.Mesh(new THREE.SphereGeometry(.012+(i%3)*.004,6,5),dustMat);mote.position.set(n*.35+(i%7)*.12,1.35+(i%5)*.17,.55+(i%4)*.22);mote.userData.dustMote=true;mote.userData.baseX=mote.position.x;mote.userData.baseY=mote.position.y;parent.add(mote);}
- }else if(tier===1){
-  const shelf=mat(0x8b603d,.58,.12),bookColors=[0x456b75,0xb66d4d,0xd0ad72,0x526b52,0xeee1c7];
-  back(n/2,.72,.17,1.02,.075,.30,shelf);back(n/2,1.18,.17,1.02,.075,.30,shelf);
-  for(let i=0;i<9;i++){const x=n/2-.43+i*.105,h=.22+(i%3)*.055;back(x,.795,.20,.065,h,.18,mat(bookColors[i%bookColors.length],.68,.02));}
-  for(let i=0;i<3;i++)back(n/2-.32+i*.32,1.25,.20,.12,.10,.14,mat(i===1?0xc7a36a:0x647c78,.5,.22));
-  makePlant(parent,.38,.38,1.05);makePlant(parent,n-.38,.38,.9);
-  const rugCanvas=document.createElement("canvas");rugCanvas.width=rugCanvas.height=128;const rg=rugCanvas.getContext("2d");
-  rg.fillStyle="#8c7968";rg.fillRect(0,0,128,128);rg.strokeStyle="rgba(241,220,185,.65)";rg.lineWidth=3;rg.strokeRect(7,7,114,114);
-  for(let q=16;q<128;q+=12){rg.beginPath();rg.moveTo(q,10);rg.lineTo(q,118);rg.stroke();}
-  const rugMat=new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(rugCanvas),transparent:true,opacity:.48,depthWrite:false});
-  const rug=new THREE.Mesh(new THREE.PlaneGeometry(2.35,1.65),rugMat);rug.rotation.x=-Math.PI/2;rug.position.set(n/2,.006,n/2+.25);parent.add(rug);
- }else if(tier===2){
-  const pilaster=mat(0x9aa3a5,.38,.22),brass=mat(0xb58a5c,.3,.7),shade=mat(0xffd29b,.25,.08,{emissive:0xffb86b,emissiveIntensity:1.15});
-  for(const x of [.24,n-.24]){back(x,0,.11,.20,wallH,.20,pilaster);back(x,wallH-.12,.11,.42,.16,.32,brass);back(x,.16,.11,.42,.16,.32,brass);}
-  for(const x of [n*.5,n*.86])addWallSconce(parent,x,2.05,.12,"back",0xffc98b);
-  for(const z of [2.1,n-2.1]){cylMesh(parent,.30,.03,z,.07,.09,.12,brass);lineMesh(parent,new THREE.Vector3(.30,.12,z),new THREE.Vector3(.30,1.62,z),.025,brass);sphereMesh(parent,.30,1.73,z,.16,shade,[.72,1.2,.72]);}
- }else if(tier===3){
-  const frame=mat(0x101b27,.3,.72),screen=mat(0x071d32,.24,.22,{emissive:0x087f9a,emissiveIntensity:.7});
-  back(n/2,2.25,.19,1.55,.62,.09,frame);back(n/2,2.25,.245,1.40,.48,.018,screen);
-  for(let i=0;i<6;i++){const h=.12+(i%3)*.075;back(n/2-.55+i*.21,2.12,.26,.045,h,.012,mat(i%2?0x35c9d2:0x6789dc,.28,.2,{emissive:i%2?0x1599a6:0x3c4eaa,emissiveIntensity:.85}));}
-  const neon=mat(0x31d9d2,.24,.3,{emissive:0x13b9b4,emissiveIntensity:1.25});
-  for(let i=0;i<6;i++){const x=.28+i*(n-.56)/5;back(x,1.5,.13,.025,2.65,.025,neon);}
-  back(n/2,.045,.17,n-.5,.035,.035,neon);side(.17,.045,n/2,.035,.035,n-.5,neon);
- }else{
-  addPremiumPalm(parent,.48,.48,1.0);addPremiumPalm(parent,n-.48,.48,.92);
-  const glow=mat(0xffd39a,.24,.12,{emissive:0xffc477,emissiveIntensity:1.1});
-  back(n/2,.055,.14,n-.7,.025,.05,glow);side(.14,.055,n/2,.05,.025,n-.7,glow);
-  for(let i=0;i<7;i++){const cloud=new THREE.Mesh(new THREE.SphereGeometry(.8+(i%3)*.25,10,8),new THREE.MeshBasicMaterial({color:i%2?0x8a8ba8:0xc5a58d,transparent:true,opacity:.12,depthWrite:false}));cloud.scale.set(1.7,.22,.72);cloud.position.set(-.8+i*2.25,-1.08,n+.18+(i%2)*.2);parent.add(cloud);}
- }
- // Architectural corner uprights and a fine ceiling-edge reveal; no roof or front wall is created.
- if(tier!==2&&tier!==4){
-  back(.09,.17,.055,.12,wallH-.17,.12,trim);
-  side(.055,.17,n-.09,.12,wallH-.17,.12,trim);
- }
- if(tier===3||tier===4){
-  const led=M(tier===3?0x32d8ce:0xd6b16f,.25,.4,.8);
-  back(n/2,.12,.105,n-.32,.025,.045,led);side(.105,.12,n/2,.045,.025,n-.32,led);
- }
-}
-function createSoilTexture(){
- const canvas=document.createElement("canvas");canvas.width=256;canvas.height=256;const ctx=canvas.getContext("2d");
- ctx.fillStyle="#4a3525";ctx.fillRect(0,0,256,256);
- const layers=[{y:0,h:35,color:"#2d2016"},{y:35,h:75,color:"#593e2b"},{y:110,h:80,color:"#463020"},{y:190,h:66,color:"#382619"}];
- layers.forEach(l=>{ctx.fillStyle=l.color;ctx.fillRect(0,l.y,256,l.h);});
- for(let i=0;i<600;i++){const x=Math.random()*256,y=Math.random()*256,r=Math.random()*3+.8;ctx.fillStyle=Math.random()>.4?"rgba(20,12,6,.35)":"rgba(130,105,85,.25)";ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fill();}
- const texture=new THREE.CanvasTexture(canvas);texture.wrapS=THREE.RepeatWrapping;texture.wrapT=THREE.RepeatWrapping;return texture;
-}
-function createBasementEarthCutaway(roomWidth=5,roomDepth=5,wallHeight=1.2){
- const group=new THREE.Group();group.name="BasementEarthCutaway";
- const earthThickness=2,grassThickness=.08,join=.04,grassInset=.018;
- const soilTex=createSoilTexture();soilTex.repeat.set(2,1.5);
- const soilMat=new THREE.MeshStandardMaterial({map:soilTex,roughness:.95,metalness:.02});
- const grassMat=new THREE.MeshStandardMaterial({color:0x3a5a28,roughness:.85});
- const concreteMat=new THREE.MeshStandardMaterial({color:0x3b4048,roughness:.8});
- const trimMat=new THREE.MeshStandardMaterial({color:0x525866,roughness:.7});
- const outerX=-.24,outerZ=-.24,grassTop=wallHeight-.018,soilTop=grassTop-grassThickness,soilBottom=-.85,soilHeight=soilTop-soilBottom,soilCenter=(soilTop+soilBottom)/2;
- // Foundation top meets soil bottom; the slab is lowered below the office floor.
- const foundation=new THREE.Mesh(new THREE.BoxGeometry(roomWidth+.24, .55, roomDepth+.24),concreteMat);
- foundation.position.set((roomWidth-.24)/2,-.575,(roomDepth-.24)/2);foundation.receiveShadow=true;foundation.userData.basementFoundation=true;group.add(foundation);
- // Soil arms extend slightly behind the wall plane and overlap at the corner to close all seams.
- const soilParts=[
-  {w:earthThickness+join,d:roomDepth-outerZ+join,x:outerX-earthThickness/2+join/2,z:(outerZ+roomDepth)/2},
-  {w:roomWidth-outerX+join,d:earthThickness+join,x:(outerX+roomWidth)/2-join/2,z:outerZ-earthThickness/2+join/2},
-  {w:earthThickness+join,d:earthThickness+join,x:outerX-earthThickness/2+join/2,z:outerZ-earthThickness/2+join/2},
-  // Consistent 2x2 L-shaped earth extensions at the ends of the arms.
-  {w:2+join,d:2+join,x:-1.24,z:6},
-  {w:2+join,d:2+join,x:6,z:-1.24}
- ];
- soilParts.forEach(p=>{
-  const earth=new THREE.Mesh(new THREE.BoxGeometry(p.w,soilHeight,p.d),soilMat);
-  earth.position.set(p.x,soilCenter,p.z);earth.receiveShadow=true;group.add(earth);
-  const grass=new THREE.Mesh(new THREE.BoxGeometry(p.w-grassInset,grassThickness,p.d-grassInset),grassMat);
-  grass.position.set(p.x,soilTop+grassThickness/2,p.z);grass.receiveShadow=true;group.add(grass);
- });
- // Natural 3D grass and stones on the top surface.
- const stoneMat=new THREE.MeshStandardMaterial({color:0x77786e,roughness:1}),stoneLightMat=new THREE.MeshStandardMaterial({color:0x99978a,roughness:1});
- const grassMats=[0x405d2c,0x557436,0x6a8544].map(c=>new THREE.MeshStandardMaterial({color:c,roughness:.95}));
- const rand=(seed)=>{let x=Math.sin(seed*127.1+311.7)*43758.5453;return x-Math.floor(x);};
- const addNature=(x,z,seed,sideExtension=false)=>{
-  const nature=new THREE.Group();nature.userData.basementNature=true;nature.userData.basementSideNature=sideExtension;
-  if(rand(seed)>.72){
-   const count=2+Math.floor(rand(seed+1)*3);
-   for(let k=0;k<count;k++){
-    const bladeH=.16+rand(seed+k+3)*.12;
-    const blade=new THREE.Mesh(new THREE.ConeGeometry(.035+rand(seed+k+2)*.025,bladeH,4),grassMats[(seed+k)%grassMats.length]);
-    blade.position.set(x+(rand(seed+k+4)-.5)*.09,grassTop+bladeH/2,z+(rand(seed+k+5)-.5)*.09);blade.rotation.z=(rand(seed+k+6)-.5)*.45;blade.castShadow=true;nature.add(blade);
-   }
-  }else{
-   const pebble=new THREE.Mesh(new THREE.DodecahedronGeometry(.055+rand(seed+7)*.055,0),rand(seed+8)>.5?stoneMat:stoneLightMat);
-   pebble.scale.set(1.35,.55,.9);pebble.position.set(x,grassTop+.035,z);pebble.rotation.set(rand(seed+9)*.3,rand(seed+10)*Math.PI,rand(seed+11)*.25);pebble.castShadow=true;nature.add(pebble);
-  }
-  group.add(nature);
- };
- // Scatter low-poly vegetation and stones over all soil strips and their 2x2 extensions.
- for(let i=0;i<30;i++){
-  const z=outerZ+.12+rand(i+20)*(roomDepth-outerZ-.24),x=outerX-earthThickness+.12+rand(i+40)*(earthThickness-.24);addNature(x,z,i+1);
- }
- for(let i=0;i<30;i++){
-  const x=outerX+.12+rand(i+80)*(roomWidth-outerX-.24),z=outerZ-earthThickness+.12+rand(i+100)*(earthThickness-.24);addNature(x,z,i+41);
- }
- for(let i=0;i<18;i++){
-  const x=-2.24+.15+rand(i+150)*1.7,z=5.15+.15+rand(i+170)*1.7;addNature(x,z,i+81,true);
-  const x2=5.15+.15+rand(i+190)*1.7,z2=-2.24+.15+rand(i+210)*1.7;addNature(x2,z2,i+111,true);
- }
- const leftTrim=new THREE.Mesh(new THREE.BoxGeometry(.04,.025,roomDepth-outerZ),trimMat);leftTrim.position.set(outerX-.005,wallHeight-.045,(outerZ+roomDepth)/2);
+  const leftTrim=new THREE.Mesh(new THREE.BoxGeometry(.04,.025,roomDepth-outerZ),trimMat);leftTrim.position.set(outerX-.005,wallHeight-.045,(outerZ+roomDepth)/2);
  const rearTrim=new THREE.Mesh(new THREE.BoxGeometry(roomWidth-outerX,.025,.04),trimMat);rearTrim.position.set((outerX+roomWidth)/2,wallHeight-.045,outerZ-.005);
  group.add(leftTrim,rearTrim);
  return group;
@@ -4742,7 +4415,7 @@ function towerBuildOverview(mainStack=false){
  const box=(parent,w,h,d,material,x,y,z)=>{const mesh=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),material);mesh.position.set(x,y,z);parent.add(mesh);return mesh;};
  const cylinder=(parent,rt,rb,h,segments,material,x,y,z)=>{const mesh=new THREE.Mesh(new THREE.CylinderGeometry(rt,rb,h,segments),material);mesh.position.set(x,y,z);parent.add(mesh);return mesh;};
  const sphere=(parent,r,material,x,y,z,sx=1,sy=1,sz=1)=>{const mesh=new THREE.Mesh(new THREE.SphereGeometry(r,8,6),material);mesh.position.set(x,y,z);mesh.scale.set(sx,sy,sz);parent.add(mesh);return mesh;};
- const label=(parent,text,x,y,z,active)=>{const c=document.createElement("canvas");c.width=512;c.height=128;const g=c.getContext("2d");g.fillStyle=active?"rgba(8,21,34,.9)":"rgba(8,14,24,.92)";g.fillRect(0,0,512,128);g.strokeStyle=active?"#d5a248":"#526174";g.lineWidth=7;g.strokeRect(4,4,504,120);g.fillStyle=active?"#f6d58e":"#9aaabd";g.font="900 42px Arial";g.textAlign="center";g.textBaseline="middle";g.fillText(text,256,66);const texture=new THREE.CanvasTexture(c);texture.colorSpace=THREE.SRGBColorSpace;const sprite=new THREE.Mesh(new THREE.PlaneGeometry(1.48,.36),new THREE.MeshBasicMaterial({map:texture,transparent:true,side:THREE.DoubleSide,depthWrite:false}));sprite.position.set(x,y,z);parent.add(sprite);};
+ label=(parent,text,x,y,z,active)=>{const c=document.createElement("canvas");c.width=768;c.height=192;const g=c.getContext("2d");g.fillStyle=active?"rgba(8,21,34,.96)":"rgba(8,14,24,.94)";g.fillRect(0,0,768,192);g.strokeStyle=active?"#f0c777":"#647b91";g.lineWidth=9;g.strokeRect(5,5,758,182);g.fillStyle=active?"#ffe1a3":"#c0d0df";g.font="900 58px Arial";g.textAlign="center";g.textBaseline="middle";g.fillText(text,384,98,720);const texture=new THREE.CanvasTexture(c);texture.colorSpace=THREE.SRGBColorSpace;texture.anisotropy=4;const sprite=new THREE.Mesh(new THREE.PlaneGeometry(1.9,.48),new THREE.MeshBasicMaterial({map:texture,transparent:true,side:THREE.DoubleSide,depthWrite:false}));sprite.position.set(x,y,z);parent.add(sprite);};
  const addPlant=(parent,x,z,active)=>{const pot=makeMat(active?0xb77b41:0x544d42,.86),leaf=makeMat(active?0x3e9b69:0x244033,.82);cylinder(parent,.12,.15,.2,7,pot,x,.1,z);sphere(parent,.22,leaf,x,.38,z,.72,1.1,.72);for(let i=0;i<4;i++){const a=i*Math.PI/2,mesh=new THREE.Mesh(new THREE.ConeGeometry(.075,.34,5),leaf);mesh.position.set(x+Math.cos(a)*.12,.43,z+Math.sin(a)*.12);mesh.rotation.z=Math.cos(a)*-.38;mesh.rotation.x=Math.sin(a)*.38;parent.add(mesh);}};
  const addWorker=(parent,x,z,color,phase=0,active=true)=>{const group=new THREE.Group();group.position.set(x,0,z);parent.add(group);const shirt=makeMat(active?color:Math.floor(color*.34),.78),pants=makeMat(active?0x27374b:0x121b25,.86),skin=makeMat(active?0xe7bd91:0x665c55,.82),hair=makeMat(active?0x2b211b:0x161b22,.9),shoe=makeMat(active?0x111827:0x0a1018,.7);box(group,.19,.25,.14,shirt,0,.38,0);const head=sphere(group,.095,skin,0,.58,.01,.95,1.1,.9);sphere(group,.098,hair,0,.65,-.005,1.03,.55,.98);const left=box(group,.055,.22,.06,shirt,-.13,.37,.025),right=box(group,.055,.22,.06,shirt,.13,.37,.025);left.rotation.z=-.42;right.rotation.z=.42;box(group,.065,.22,.07,pants,-.055,.15,.015);box(group,.065,.22,.07,pants,.055,.15,.015);box(group,.07,.045,.12,shoe,-.055,.035,.045);box(group,.07,.045,.12,shoe,.055,.035,.045);animationWorkers.push({left,right,head,phase,active});};
  const addChair=(parent,x,z,active)=>{const dark=makeMat(active?0x263241:0x17212b,.5,.25),fabric=makeMat(active?0x536d83:0x303b48,.84);cylinder(parent,.035,.045,.22,8,dark,x,.11,z);cylinder(parent,.22,.22,.065,8,fabric,x,.24,z);box(parent,.36,.38,.07,fabric,x,.45,z-.16);for(let i=0;i<5;i++){const a=i*Math.PI*2/5;box(parent,.18,.025,.035,dark,x+Math.cos(a)*.11,.035,z+Math.sin(a)*.11);}};
@@ -4778,14 +4451,15 @@ function towerBuildOverview(mainStack=false){
  }
  const floors=buildingFloors.slice().sort((a,b)=>a.id-b.id),floorMeshes=[],floorGroups=[],spacing=1.32;
  floors.forEach((floor,index)=>{
-  const y=index*spacing,active=Number(floor.id)===Number(activeFloorId),level=new THREE.Group(),originShift=Number(floor.id)===0?1:0;level.position.set(originShift,y,originShift);level.name="BuildingFloor_"+floor.id;level.visible=!(mainStack&&active);root.add(level);floorGroups.push({id:floor.id,group:level});
-  const gs=Math.max(5,Number(floor.gridSize)||5),floorSize=Number(floor.id)===0?5.4:7.5,slabThickness=Number(floor.id)===0?.28:.12,slabY=-slabThickness/2;
+  const y=index*spacing,active=Number(floor.id)===Number(activeFloorId),level=new THREE.Group();level.position.set(0,y,0);level.name="BuildingFloor_"+floor.id;level.visible=!(mainStack&&active);root.add(level);floorGroups.push({id:floor.id,group:level});
+  const gs=Math.max(5,Number(floor.gridSize)||5),floorSize=7.5,slabThickness=Number(floor.id)===0?.28:.12,slabY=-slabThickness/2;
   // Match the physical room renderer: concrete slab, graphite floor finish and the same plaster wall palette.
   const slab=makeMat(0x777b7c,.9,0),floorSurface=makeMat(Number(floor.id)===0?0x777b7c:0x55595d,Number(floor.id)===0?.9:.94,0),wall=makeMat(0xd8d8d5,.96,0),frame=makeMat(0x647985,.42,.36),glass=makeMat(0x397b96,.2,.3,{emissive:0x0b3348,emissiveIntensity:.42});
   const base=box(level,floorSize,slabThickness,floorSize,slab,0,slabY,0);base.userData.buildingFloorId=floor.id;
   const finish=box(level,floorSize-.12,.018,floorSize-.12,floorSurface,0,.009,0);finish.userData.floorFinish=true;
+  const activeOutline=new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(floorSize+.025,slabThickness+.025,floorSize+.025)),new THREE.LineBasicMaterial({color:active?0xf0c777:0x53677c,transparent:true,opacity:active?.98:.42,depthTest:true}));activeOutline.position.y=slabY;activeOutline.userData.activeFloorOutline=active;level.add(activeOutline);
   if(!mainStack&&Number(floor.id)===0){
-   const earth=createBasementEarthCutaway(5,5,1.2);earth.position.set(-2.5,-.35,-2.5);
+  const earth=createBasementEarthCutaway(floorSize,floorSize,1.2);earth.position.set(-floorSize/2,-.35,-floorSize/2);
    const foundation=earth.children.find(child=>child.userData?.basementFoundation);if(foundation)foundation.visible=false;
    level.add(earth);
   }
@@ -4800,8 +4474,9 @@ function towerBuildOverview(mainStack=false){
    animationPulseMaterials.push(glass);
   }
   const labelZ=floorSize/2+.045;
-  label(level,floor.label||floor.name,floorSize*.31,.22,labelZ,active);
-  const layout=floorLayouts[floor.id]||[],scale=Number(floor.id)===0?4.25/gs:6.1/gs,localStart=-gs*scale/2;
+  const floorMarker=Number(floor.id)===0?"ПОДВАЛ":"ЭТАЖ "+String(Number(floor.id)+1).padStart(2,"0");
+  label(level,floorMarker,floorSize*.27,.24,labelZ,active);
+  const layout=floorLayouts[floor.id]||[],scale=6.1/gs,localStart=-gs*scale/2;
   layout.forEach((o,i)=>{
    const model=createTowerLayoutModel(level,o);
    if(model){
@@ -4867,7 +4542,7 @@ function openTowerOverview(){
  if(towerOverviewGroup){threeScene.remove(towerOverviewGroup);disposeThreeTree(towerOverviewGroup);towerOverviewGroup=null;}towerBuildOverview();
  towerOverviewPrevious={root:threeRoot.visible,stack:threeBuildingStackGroup?.visible,environment:threeEnvironmentGroup?.visible,upper:upperFloorPreviewGroup?.visible,backdrop:threeBackdrop.style.visibility,background:threeScene.background,fog:threeScene.fog,atmosphere:threeAtmosphereTransition,camera:{position:threeCamera.position.clone(),quaternion:threeCamera.quaternion.clone(),up:threeCamera.up.clone(),zoom:threeCamera.zoom,left:threeCamera.left,right:threeCamera.right,top:threeCamera.top,bottom:threeCamera.bottom,near:threeCamera.near,far:threeCamera.far}};
  towerOverviewActive=true;threeRoot.visible=false;if(threeBuildingStackGroup)threeBuildingStackGroup.visible=false;if(threeEnvironmentGroup)threeEnvironmentGroup.visible=false;if(upperFloorPreviewGroup)upperFloorPreviewGroup.visible=false;threeBackdrop.style.visibility="hidden";threeScene.background=new THREE.Color(0x091522);threeScene.fog=new THREE.Fog(0x122336,25,70);threeAtmosphereTransition=null;
- const ui=towerOverviewEnsureUI();ui.classList.add("show");document.body.classList.add("tower-overview-active");$("towerOverviewStatus").textContent="Построено этажей: "+buildingFloors.length+" / "+OfficeBuildingFloors.MAX_FLOORS+" · Активен: "+activeBuildingFloor().name;threeCameraCacheKey="";updateThreeCamera();requestThreeRender();haptic();
+ const ui=towerOverviewEnsureUI();ui.classList.add("show");document.body.classList.add("tower-overview-active");$("towerOverviewStatus").textContent="Этажей: "+buildingFloors.length+" / "+OfficeBuildingFloors.MAX_FLOORS+" · Активен: "+activeBuildingFloor().name+" · Сетка: "+(activeBuildingFloor().gridSize*2)+"×"+(activeBuildingFloor().gridSize*2);threeCameraCacheKey="";updateThreeCamera();requestThreeRender();haptic();
 }
 function closeTowerOverview(){
  if(!towerOverviewActive)return;towerOverviewActive=false;document.body.classList.remove("tower-overview-active");$("towerOverviewUI")?.classList.remove("show");if(towerOverviewGroup)towerOverviewGroup.visible=false;
@@ -5442,7 +5117,7 @@ const DEVELOPMENT_NODES=[
 {id:"investportfolio",title:"Портфель активов",subtitle:"Инвестиции · уровень I",icon:"💼",x:1740,y:820,req:"Инвестиции",desc:"Постепенное расширение портфеля и распределение капитала.",effects:"Несколько инвестиционных вариантов."}
 ];
 const DEVELOPMENT_EDGES=[["root","stage1"],["stage1","stage2"],["stage2","stage3"],["stage3","stage4"],["stage4","stage5"],["stage5","it"],["it","itservice"],["itservice","itdev"],["itdev","itinfra"],["itinfra","itsec"],["stage5","media"],["media","mediaads"],["mediaads","mediastudio"],["stage5","agency"],["agency","agencyteam"],["agencyteam","agencylarge"],["stage5","trade"],["trade","trademarket"],["stage5","invest"],["invest","investportfolio"],["itsec","stage6"],["mediastudio","stage6"],["agencylarge","stage6"],["trademarket","stage6"],["investportfolio","stage6"],["stage6","stage7"],["stage7","stage8"],["stage8","stage9"],["stage9","stage10"]];
-let developmentSelectedNode=(()=>{try{const saved=localStorage.getItem("office_dev_selected_node");return saved&&saved!=="root"?saved:"stage2";}catch(e){return "stage2";}})(),devMapScale=.42,devMapX=5,devMapY=20,devMapDragging=false,devMapPointer=null;
+let developmentSelectedNode=(()=>{try{const saved=localStorage.getItem("office_dev_selected_node");return saved&&saved!=="root"?saved:"stage2";}catch(e){return "stage2";}})(),devMapScale=.56,devMapX=5,devMapY=20,devMapDragging=false,devMapPointer=null;
 const DEVELOPMENT_COSTS={stage2:500,stage3:1500,stage4:3500,stage5:8000,stage6:12000,it:3000,media:3000,agency:3000,trade:3000,invest:3000,itservice:1800,itdev:2800,itinfra:4500,itsec:7000,mediaads:1800,mediastudio:3500,agencyteam:1800,agencylarge:4000,trademarket:1800,investportfolio:2500,stage7:25000,stage8:60000,stage9:120000,stage10:250000};
 function developmentMainBranchNodes(){const id=state.developmentSpecialization;return id==="it"?["it","itservice","itdev","itinfra","itsec"]:id==="media"?["media","mediaads","mediastudio"]:id==="agency"?["agency","agencyteam","agencylarge"]:id==="trade"?["trade","trademarket"]:id==="invest"?["invest","investportfolio"]:[];}
 function developmentMainBranchComplete(progress=state.developmentProgress){const p=new Set(Array.isArray(progress)?progress:[]),nodes=developmentMainBranchNodes();return !!state.developmentSpecialization&&nodes.length>0&&nodes.every(id=>p.has(id));}
@@ -5461,14 +5136,53 @@ if(!owned.has("stage7"))["stage8","stage9","stage10"].forEach(id=>owned.delete(i
 if(!owned.has("stage8"))["stage9","stage10"].forEach(id=>owned.delete(id));
 if(!owned.has("stage9"))owned.delete("stage10");
 return DEVELOPMENT_NODES.filter(n=>owned.has(n.id)).map(n=>n.id);}
-function developmentNodeState(n){state.developmentProgress=developmentNormalizeProgress(state.developmentProgress);const owned=state.developmentProgress;if(owned.includes(n.id))return "unlocked";const parent=DEVELOPMENT_EDGES.find(e=>e[1]===n.id)?.[0];
-if(["it","media","agency","trade","invest"].includes(n.id)){if(!owned.includes("stage5"))return "locked";if(n.id===state.developmentSpecialization)return "available";return owned.includes("stage6")?"available":"locked";}
-if(n.id==="stage6")return developmentMainBranchComplete(owned)?"available":"locked";
-if(n.id==="stage7"&&(["it","media","agency","trade","invest"].filter(k=>owned.includes(k)).length<2||["itservice","itdev","itinfra","itsec","mediaads","mediastudio","agencyteam","agencylarge","trademarket","investportfolio"].filter(k=>owned.includes(k)).length<2))return "locked";
-if(n.id==="stage8"&&(["it","media","agency","trade","invest"].filter(k=>owned.includes(k)).length<3||["itservice","itdev","itinfra","itsec","mediaads","mediastudio","agencyteam","agencylarge","trademarket","investportfolio"].filter(k=>owned.includes(k)).length<4))return "locked";
-if(n.id==="stage9"&&(Number(floorTier||0)<2||state.layout.filter(o=>o.type==="desk").length<5))return "locked";
-if(n.id==="stage10"&&(Number(state.businessBonus?.completed||0)<5||["it","media","agency","trade","invest"].filter(k=>owned.includes(k)).length<4))return "locked";
-return parent&&owned.includes(parent)?"available":"locked";}
+function developmentRequirementInfo(n,owned=state.developmentProgress||[]){
+ const progress=new Set(Array.isArray(owned)?owned:[]),desks=state.layout.filter(o=>o.type==="desk").length;
+ const specs=["it","media","agency","trade","invest"].filter(id=>progress.has(id)).length;
+ const levels=["itservice","itdev","itinfra","itsec","mediaads","mediastudio","agencyteam","agencylarge","trademarket","investportfolio"].filter(id=>progress.has(id)).length;
+ const completed=Number(state.businessBonus?.completed||0);
+ const info={ready:true,progressText:"",shortProgress:"",ratio:1,actionPage:null,actionLabel:""};
+ const set=(ready,progressText,shortProgress,ratio,actionPage=null,actionLabel="")=>Object.assign(info,{ready,progressText,shortProgress,ratio:Math.max(0,Math.min(1,ratio)),actionPage,actionLabel});
+ if(n.id==="stage4"){
+  const remaining=Math.max(0,3-desks);
+  set(desks>=3,desks+" / 3 рабочих мест",Math.min(desks,3)+"/3",desks/3,remaining?"build":null,remaining?"Разместить ещё "+remaining+" "+(remaining===1?"стол":remaining<5?"стола":"столов"):"");
+ }else if(n.id==="stage5"){
+  set(completed>=1,completed+" / 1 бонус-заказ",Math.min(completed,1)+"/1",completed,completed<1?"business":null,completed<1?"Выполнить бонус-заказ":"");
+ }else if(n.id==="stage6"){
+  const branch=developmentMainBranchNodes(),done=branch.filter(id=>progress.has(id)).length,total=Math.max(1,branch.length);
+  set(branch.length>0&&done===branch.length,done+" / "+branch.length+" уровней основной ветки",done+"/"+branch.length,done/total);
+ }else if(n.id==="stage7"){
+  const ready=specs>=2&&levels>=2,ratio=(Math.min(specs,2)/2+Math.min(levels,2)/2)/2;
+  set(ready,"Специализации "+specs+"/2 · уровни "+levels+"/2",specs+"/2 · "+levels+"/2",ratio);
+ }else if(n.id==="stage8"){
+  const ready=specs>=3&&levels>=4,ratio=(Math.min(specs,3)/3+Math.min(levels,4)/4)/2;
+  set(ready,"Специализации "+specs+"/3 · уровни "+levels+"/4",specs+"/3 · "+levels+"/4",ratio);
+ }else if(n.id==="stage9"){
+  const tier=Math.max(0,Number(floorTier)||0),ready=tier>=2&&desks>=5,ratio=(Math.min(tier,2)/2+Math.min(desks,5)/5)/2;
+  set(ready,"Уровень офиса "+tier+"/2 · IT-столы "+desks+"/5",Math.min(tier,2)+"/2 · "+Math.min(desks,5)+"/5",ratio,"build","Расширить офис");
+ }else if(n.id==="stage10"){
+  const ready=completed>=5&&specs>=4,ratio=(Math.min(completed,5)/5+Math.min(specs,4)/4)/2;
+  set(ready,"Бонус-заказы "+completed+"/5 · специализации "+specs+"/4",Math.min(completed,5)+"/5 · "+Math.min(specs,4)+"/4",ratio,"business","Выполнить бонус-заказы");
+ }
+ return info;
+}
+function developmentNodeState(n){
+ state.developmentProgress=developmentNormalizeProgress(state.developmentProgress);
+ const owned=state.developmentProgress;
+ if(owned.includes(n.id))return "unlocked";
+ const parent=DEVELOPMENT_EDGES.find(edge=>edge[1]===n.id)?.[0];
+ const branchRoots=["it","media","agency","trade","invest"];
+ let pathOpen=false;
+ if(branchRoots.includes(n.id)){
+  pathOpen=owned.includes("stage5")&&(n.id===state.developmentSpecialization||owned.includes("stage6"));
+ }else if(n.id==="stage6"){
+  pathOpen=owned.includes("stage5")&&!!state.developmentSpecialization;
+ }else{
+  pathOpen=!!parent&&owned.includes(parent);
+ }
+ if(!pathOpen)return "locked";
+ return developmentRequirementInfo(n,owned).ready?"available":"in-progress";
+}
 function developmentUnlock(id){const n=DEVELOPMENT_NODES.find(x=>x.id===id);if(!n||developmentNodeState(n)!=="available"||state.developmentProgress.includes(id))return;if(id==="stage4"&&state.layout.filter(o=>o.type==="desk").length<3){toast("Для этапа IV нужно разместить минимум 3 IT-стола");go("build");return;}if(id==="stage5"&&Number(state.businessBonus?.completed||0)<1){toast("Для этапа V нужно выполнить хотя бы 1 бонус-заказ");go("business");return;}if(id==="stage6"&&!developmentMainBranchComplete(state.developmentProgress)){toast("Сначала полностью развейте основное направление: все его уровни должны быть открыты");return;}if(id==="stage7"&&(["it","media","agency","trade","invest"].filter(k=>state.developmentProgress.includes(k)).length<2||["itservice","itdev","itinfra","itsec","mediaads","mediastudio","agencyteam","agencylarge","trademarket","investportfolio"].filter(k=>state.developmentProgress.includes(k)).length<2)){toast("Этап VII требует 2 специализации и 2 развитых уровня");return;}if(id==="stage8"&&(["it","media","agency","trade","invest"].filter(k=>state.developmentProgress.includes(k)).length<3||["itservice","itdev","itinfra","itsec","mediaads","mediastudio","agencyteam","agencylarge","trademarket","investportfolio"].filter(k=>state.developmentProgress.includes(k)).length<4)){toast("Этап VIII требует 3 специализации и 4 развитых уровня");return;}if(id==="stage9"&&(Number(floorTier||0)<2||state.layout.filter(o=>o.type==="desk").length<5)){toast("Этап IX требует Бизнес-центр (tier 2) и минимум 5 IT-столов");go("build");return;}if(id==="stage10"&&(Number(state.businessBonus?.completed||0)<5||["it","media","agency","trade","invest"].filter(k=>state.developmentProgress.includes(k)).length<4)){toast("Этап X требует 5 завершённых бонус-заказов и 4 специализации");go("business");return;}const cost=DEVELOPMENT_COSTS[id]||0;if(state.balance<cost){toast("Недостаточно денег для открытия");return;}state.balance-=cost;state.developmentProgress=developmentNormalizeProgress([...state.developmentProgress,id]);save();updateUI();developmentRenderMap();toast("Открыто: "+n.title);officeTelegramNotify("branch_unlocked","development-node-"+id);haptic();}
 function developmentRenderMap(){
  const svg=$("devMapLines"),nodes=$("devMapNodes"),zones=$("devMapZones");
@@ -5511,15 +5225,52 @@ function developmentRenderMap(){
  }).join("");
  nodes.innerHTML=DEVELOPMENT_NODES.map(n=>{
   const st=developmentNodeState(n),milestone=/^stage\d+$/.test(n.id),branchRoot=specIds.includes(n.id),leaf=!milestone&&!branchRoot&&n.id!=="root";
-  const meter=st==="unlocked"?100:st==="available"?42:9;
-  const stateText=st==="unlocked"?"УЗЕЛ ОТКРЫТ":st==="available"?"ДОСТУПНО ДЛЯ ИЗУЧЕНИЯ":"ТРЕБУЕТСЯ ПРЕДЫДУЩИЙ УЗЕЛ";
-  const stateIcon=st==="unlocked"?"✓":st==="available"?"◆":"⌑";
+  const requirement=developmentRequirementInfo(n,progress);
+  const meter=st==="unlocked"?100:st==="available"?100:st==="in-progress"?Math.max(12,Math.round(requirement.ratio*100)):9;
+  const stateText=st==="unlocked"?"УЗЕЛ ОТКРЫТ":st==="available"?"ДОСТУПНО":st==="in-progress"?"В ПРОЦЕССЕ · "+requirement.shortProgress:"ТРЕБУЕТСЯ ПРЕДЫДУЩИЙ УЗЕЛ";
+  const stateIcon=st==="unlocked"?"✓":st==="available"?"◆":st==="in-progress"?"◷":"⌑";
   return '<button type="button" class="dev-map-node '+st+(n.kind==="root"?" root":"")+(milestone?" milestone":"")+(branchRoot?" branch-root":"")+(leaf?" branch-leaf":"")+(n.id===developmentSelectedNode?" selected":"")+'" data-dev-node="'+n.id+'" aria-label="'+n.title+' · '+stateText+'" style="left:'+n.x+'px;top:'+n.y+'px"><span class="map-tier">'+n.subtitle+'</span><span class="map-state">'+stateIcon+'</span><b><i class="map-node-icon">'+n.icon+'</i><span>'+n.title+'</span></b><small>'+stateText+'</small><span class="map-node-meter"><i style="width:'+meter+'%"></i></span></button>';
  }).join("");
  developmentRenderDetail();
  developmentApplyTransform();
 }
-function developmentRenderDetail(){const n=DEVELOPMENT_NODES.find(x=>x.id===developmentSelectedNode)||DEVELOPMENT_NODES[0],st=developmentNodeState(n),cost=DEVELOPMENT_COSTS[n.id]||0;const statusLabel=st==="unlocked"?"ОТКРЫТО":st==="available"?"ДОСТУПНО":"ЗАБЛОКИРОВАНО",statusClass=st==="unlocked"?"status-open":st==="available"?"status-next":"status-locked";let html='<div class="dev-detail-head"><div class="dev-detail-heading"><small>КАРТОЧКА УЗЛА · '+n.subtitle+'</small><h3>'+n.icon+' '+n.title+'</h3></div><span class="map-chip '+statusClass+'">'+statusLabel+'</span></div><p>'+n.desc+'</p><p><b>Зависимость:</b> '+n.req+'</p><p><b>Что даёт:</b> '+n.effects+'</p>';if(n.id==="stage2")html+='<div class="map-chip">🎯 Механика: бонус-заказы клиентам, выполнение и отдельный прогресс заказов.</div>';if(n.id==="stage3")html+='<div class="map-chip">🏢 Механика: открывает переезд из подвала на этаж 02 (7×7).</div><div class="map-chip">💰 Бонус: +10% к основному доходу компании и +15% к наградам бонус-заказов.</div>';if(n.id==="stage4"){const desks=state.layout.filter(o=>o.type==="desk").length,ready=desks>=3;html+='<div class="map-chip">👥 Рабочие места: '+desks+' / 3 '+(ready?'✅ Требование выполнено':'— разместите ещё '+(3-desks))+'</div><div class="map-chip">📈 Бонус: +8% к основному доходу при 3 IT-столах · +15% к наградам бонус-заказов.</div>';if(st==="available"&&!ready)html+='<div class="map-chip">🔒 Для открытия необходимо установить 3 IT-стола.</div>';}if(n.id==="stage5"){html+='<div class="map-chip">📈 Бонус: +10% к основному доходу и +10% к наградам бонус-заказов.</div>';if(st==="unlocked"&&!state.developmentSpecialization){html+='<p><b>Выберите основное направление. Сначала полностью развейте его ветку, затем станет доступна диверсификация и другие направления:</b></p>'+[["it","💻 IT и технологии"],["media","📣 Медиа"],["agency","🤝 Агентство"],["trade","📦 Торговля"],["invest","📊 Инвестиции"]].map(([id,label])=>'<button class="dev-unlock-btn" data-dev-specialization="'+id+'">Выбрать '+label+'</button>').join("");}else if(state.developmentSpecialization)html+='<div class="map-chip">🎯 Основное направление: '+(DEVELOPMENT_NODES.find(x=>x.id===state.developmentSpecialization)?.title||state.developmentSpecialization)+'</div>';}if(n.id==="stage2"&&st==="unlocked"){const b=state.businessBonus||{};html+='<p><b>Заказы выполнены:</b> '+(Number(b.completed)||0)+'</p><p><b>Активный заказ:</b> '+(b.active?b.active.title:"нет")+'</p>';}if(["stage7","stage8","stage9","stage10"].includes(n.id)){const owned=state.developmentProgress||[],specs=["it","media","agency","trade","invest"].filter(k=>owned.includes(k)).length,levels=["itservice","itdev","itinfra","itsec","mediaads","mediastudio","agencyteam","agencylarge","trademarket","investportfolio"].filter(k=>owned.includes(k)).length,desks=state.layout.filter(o=>o.type==="desk").length,completed=Number(state.businessBonus?.completed||0);if(n.id==="stage7")html+='<div class="map-chip">📚 Специализации: '+specs+' / 2</div><div class="map-chip">🔧 Уровни направлений: '+levels+' / 2</div>';if(n.id==="stage8")html+='<div class="map-chip">📚 Специализации: '+specs+' / 3</div><div class="map-chip">🔧 Уровни направлений: '+levels+' / 4</div>';if(n.id==="stage9")html+='<div class="map-chip">🏢 Офис: уровень '+floorTier+' / требуется 2 (Бизнес-центр)</div><div class="map-chip">🪑 IT-столы: '+desks+' / 5</div>';if(n.id==="stage10")html+='<div class="map-chip">🎯 Бонус-заказы: '+completed+' / 5</div><div class="map-chip">📚 Специализации: '+specs+' / 4</div>';}if(st==="available"){const specs=["it","media","agency","trade","invest"].filter(k=>state.developmentProgress.includes(k)).length,levels=["itservice","itdev","itinfra","itsec","mediaads","mediastudio","agencyteam","agencylarge","trademarket","investportfolio"].filter(k=>state.developmentProgress.includes(k)).length,desks=state.layout.filter(o=>o.type==="desk").length,completed=Number(state.businessBonus?.completed||0);const requirementBlocked=(n.id==="stage4"&&desks<3)||(n.id==="stage5"&&completed<1)||(n.id==="stage6"&&!developmentMainBranchComplete(state.developmentProgress))||(n.id==="stage7"&&(specs<2||levels<2))||(n.id==="stage8"&&(specs<3||levels<4))||(n.id==="stage9"&&(floorTier<2||desks<5))||(n.id==="stage10"&&(completed<5||specs<4));html+='<p><b>Стоимость открытия:</b> '+money(cost)+'</p>'+(n.id==="stage5"?'<p><b>Условие:</b> завершить 1 бонус-заказ ('+Number(state.businessBonus?.completed||0)+'/1)</p>':'')+(n.id==="stage6"?'<p><b>Условие:</b> полностью открыть все узлы основного направления: '+developmentMainBranchNodes().length+' / '+developmentMainBranchNodes().filter(id=>state.developmentProgress.includes(id)).length+'</p>':'')+'<button class="dev-unlock-btn" data-dev-unlock="'+n.id+'" '+(state.balance<cost||requirementBlocked?'disabled':'')+'>Открыть этап · '+money(cost)+'</button>';}else if(st==="locked"){html+='<p class="muted">Сначала откройте предыдущий узел развития.</p>';if(["stage7","stage8","stage9","stage10"].includes(n.id)){const specs=["it","media","agency","trade","invest"].filter(k=>state.developmentProgress.includes(k)).length,levels=["itservice","itdev","itinfra","itsec","mediaads","mediastudio","agencyteam","agencylarge","trademarket","investportfolio"].filter(k=>state.developmentProgress.includes(k)).length,desks=state.layout.filter(o=>o.type==="desk").length,completed=Number(state.businessBonus?.completed||0);html+='<div class="map-chip">Требования: '+(n.id==="stage7"?"2 специализации и 2 уровня":n.id==="stage8"?"3 специализации и 4 уровня":n.id==="stage9"?"Бизнес-центр (tier 2+) и 5 IT-столов":"5 бонус-заказов и 4 специализации")+'</div>';if(n.id==="stage7")html+='<div class="map-chip">Текущий прогресс: '+specs+'/2 специализаций · '+levels+'/2 уровней</div>';if(n.id==="stage8")html+='<div class="map-chip">Текущий прогресс: '+specs+'/3 специализаций · '+levels+'/4 уровней</div>';if(n.id==="stage9")html+='<div class="map-chip">Текущий прогресс: офис tier '+floorTier+'/2 · '+desks+'/5 столов</div>';if(n.id==="stage10")html+='<div class="map-chip">Текущий прогресс: '+completed+'/5 заказов · '+specs+'/4 специализаций</div>';}}else html+='<p class="muted">Этап уже открыт и его бонус действует.</p>';$("devMapDetail").innerHTML=html;}let devMapTransformRaf=0;function developmentApplyTransform(){if(devMapTransformRaf)return;devMapTransformRaf=requestAnimationFrame(()=>{devMapTransformRaf=0;const world=$("devMapWorld");if(world)world.style.transform='translate3d('+devMapX+'px,'+devMapY+'px,0) scale('+devMapScale+')';});}
+function developmentRenderDetail(){
+ const n=DEVELOPMENT_NODES.find(node=>node.id===developmentSelectedNode)||DEVELOPMENT_NODES[0];
+ const st=developmentNodeState(n),cost=DEVELOPMENT_COSTS[n.id]||0;
+ const requirement=developmentRequirementInfo(n),statusLabel=st==="unlocked"?"ОТКРЫТО":st==="available"?"ДОСТУПНО":st==="in-progress"?"В ПРОЦЕССЕ ("+requirement.shortProgress+")":"ЗАБЛОКИРОВАНО";
+ const statusClass=st==="unlocked"?"status-open":st==="available"?"status-next":st==="in-progress"?"status-progress":"status-locked";
+ let html='<div class="dev-detail-head"><div class="dev-detail-heading"><small>КАРТОЧКА УЗЛА · '+n.subtitle+'</small><h3>'+n.icon+' '+n.title+'</h3></div><span class="map-chip '+statusClass+'">'+statusLabel+'</span></div>';
+ html+='<p>'+n.desc+'</p><p><b>Зависимость:</b> '+n.req+'</p><p><b>Награда:</b> '+n.effects+'</p>';
+ if(n.id==="stage2"){
+  const bonus=state.businessBonus||{};
+  html+='<div class="map-chip">Выполнено бонус-заказов: '+(Number(bonus.completed)||0)+'</div><div class="map-chip">Активный заказ: '+(bonus.active?bonus.active.title:"нет")+'</div>';
+ }
+ if(n.id==="stage3")html+='<div class="map-chip">Механика: открывает переезд из подвала на полноценный этаж 02 (7×7).</div>';
+ if(n.id==="stage4"){
+  const desks=state.layout.filter(o=>o.type==="desk").length;
+  html+='<div class="map-chip">Рабочие места: '+desks+' / 3 '+(desks>=3?'· требование выполнено':'· разместите ещё '+(3-desks))+'</div>';
+ }
+ if(n.id==="stage5"){
+  if(st==="unlocked"&&!state.developmentSpecialization){
+   html+='<p><b>Выберите основное направление. После полного развития ветки откроется диверсификация:</b></p>'+[["it","IT и технологии"],["media","Медиа"],["agency","Агентство"],["trade","Торговля"],["invest","Инвестиции"]].map(([id,title])=>'<button class="dev-unlock-btn" data-dev-specialization="'+id+'">Выбрать '+title+'</button>').join("");
+  }else if(state.developmentSpecialization){
+   html+='<div class="map-chip">Основное направление: '+(DEVELOPMENT_NODES.find(node=>node.id===state.developmentSpecialization)?.title||state.developmentSpecialization)+'</div>';
+  }
+ }
+ if(["stage6","stage7","stage8","stage9","stage10"].includes(n.id)&&requirement.progressText)html+='<div class="map-chip">Текущий прогресс: '+requirement.progressText+'</div>';
+ if(st==="in-progress"){
+  if(n.id!=="stage4"&&n.id!=="stage5")html+='<div class="map-chip">Условие открытия: '+requirement.progressText+'</div>';
+  if(requirement.actionPage)html+='<button class="dev-unlock-btn" data-dev-action="'+requirement.actionPage+'">'+requirement.actionLabel+'</button>';
+ }else if(st==="available"){
+  html+='<p><b>Стоимость активации:</b> '+money(cost)+'</p><button class="dev-unlock-btn" data-dev-unlock="'+n.id+'" '+(state.balance<cost?'disabled':'')+'>Активировать · '+money(cost)+'</button>';
+ }else if(st==="locked"){
+  html+='<p class="muted">Сначала откройте предыдущий узел развития.</p>';
+ }else{
+  html+='<div class="map-chip status-open">Этап открыт. Награда уже действует.</div>';
+ }
+ $("devMapDetail").innerHTML=html;
+}
+let devMapTransformRaf=0;function developmentApplyTransform(){if(devMapTransformRaf)return;devMapTransformRaf=requestAnimationFrame(()=>{devMapTransformRaf=0;const world=$("devMapWorld");if(world)world.style.transform='translate3d('+devMapX+'px,'+devMapY+'px,0) scale('+devMapScale+')';});}
 let developmentPanFrame=0;
 function developmentSelectNode(id){
  if(!DEVELOPMENT_NODES.some(node=>node.id===id))return false;
@@ -5528,7 +5279,7 @@ function developmentSelectNode(id){
 }
 function developmentCenter(animate=true){
  const n=DEVELOPMENT_NODES.find(x=>x.id===developmentSelectedNode)||DEVELOPMENT_NODES[0],vp=$("devMapViewport");if(!vp)return;
- const targetScale=Math.max(.48,Math.min(.66,vp.clientWidth/570)),targetX=(vp.clientWidth/2)-n.x*targetScale,targetY=(vp.clientHeight*.34)-n.y*targetScale;
+ const targetScale=Math.max(.56,Math.min(.82,vp.clientWidth/500)),targetX=(vp.clientWidth/2)-n.x*targetScale,targetY=(vp.clientHeight*.34)-n.y*targetScale;
  if(developmentPanFrame)cancelAnimationFrame(developmentPanFrame);developmentPanFrame=0;
  const from={x:devMapX,y:devMapY,scale:devMapScale},reduced=!!(officeSettings?.reduceMotion||document.body.classList.contains("reduce-motion"));
  if(!animate||reduced){devMapX=targetX;devMapY=targetY;devMapScale=targetScale;developmentApplyTransform();return;}
@@ -5562,7 +5313,7 @@ $("devMapZoomIn").addEventListener("click",()=>{devMapScale=Math.min(1.15,devMap
 $("devMapZoomOut").addEventListener("click",()=>{devMapScale=Math.max(.38,devMapScale-.12);developmentApplyTransform();});
 $("devMapCenter").addEventListener("click",developmentCenter);
 developmentRenderMap();
-developmentCenter();$("devMapDetail").addEventListener("click",e=>{const btn=e.target.closest("[data-dev-unlock]");if(btn){developmentUnlock(btn.dataset.devUnlock);return;}const choice=e.target.closest("[data-dev-specialization]");if(choice){const id=choice.dataset.devSpecialization;if(!state.developmentProgress.includes("stage5")||state.developmentSpecialization||!["it","media","agency","trade","invest"].includes(id))return;state.developmentSpecialization=id;save();updateUI();developmentRenderMap();toast("Основное направление выбрано: "+(DEVELOPMENT_NODES.find(x=>x.id===id)?.title||id)+". Развивайте его, чтобы открыть диверсификацию.");haptic();return;}developmentCenter(true);});
+developmentCenter();$("devMapDetail").addEventListener("click",e=>{const action=e.target.closest("[data-dev-action]");if(action){go(action.dataset.devAction);return;}const btn=e.target.closest("[data-dev-unlock]");if(btn){developmentUnlock(btn.dataset.devUnlock);return;}const choice=e.target.closest("[data-dev-specialization]");if(choice){const id=choice.dataset.devSpecialization;if(!state.developmentProgress.includes("stage5")||state.developmentSpecialization||!["it","media","agency","trade","invest"].includes(id))return;state.developmentSpecialization=id;save();updateUI();developmentRenderMap();toast("Основное направление выбрано: "+(DEVELOPMENT_NODES.find(x=>x.id===id)?.title||id)+". Развивайте его, чтобы открыть диверсификацию.");haptic();return;}developmentCenter(true);});
 function setNavMore(open){
  const menu=$("navMoreMenu"),button=$("navMoreButton");if(!menu||!button)return;
  menu.classList.toggle("show",!!open);button.setAttribute("aria-expanded",String(!!open));
@@ -6214,9 +5965,8 @@ let towerOrbitYaw=.68,towerOrbitPitch=.48,towerOrbitZoom=1,towerOrbitPanX=0,towe
   const ui=towerOverviewEnsureUI();if(!ui||ui.dataset.orbitReady)return;ui.dataset.orbitReady="1";
   const bar=ui.querySelector(".tower-overview-toolbar");
   const controls=document.createElement("div");controls.id="towerOrbitControls";
-  controls.innerHTML='<div class="tower-orbit-pad"><span></span><button type="button" data-pan="up" aria-label="Сдвинуть вверх">▲</button><span></span><button type="button" data-pan="left" aria-label="Сдвинуть влево">◀</button><button type="button" data-mode="rotate" aria-label="Переключить движение и вращение">⟳</button><button type="button" data-pan="right" aria-label="Сдвинуть вправо">▶</button><span></span><button type="button" data-pan="down" aria-label="Сдвинуть вниз">▼</button><span></span></div><div class="tower-orbit-zoom"><button type="button" data-orbit="out" aria-label="Отдалить">−</button><button type="button" data-orbit="in" aria-label="Приблизить">+</button><button type="button" data-orbit="reset" aria-label="Сбросить обзор">↺</button></div>';
+  controls.innerHTML='<div class="tower-orbit-zoom"><button type="button" data-orbit="reset" aria-label="Сбросить камеру">↺</button><button type="button" data-orbit="out" aria-label="Отдалить">−</button><button type="button" data-orbit="in" aria-label="Приблизить">+</button></div>';
   bar.appendChild(controls);
-  let dragMode="rotate";
   const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
   const refresh=()=>{threeCameraCacheKey="";updateThreeCamera();requestThreeRender();};
   const moveByScreen=(dx,dy)=>{
@@ -6227,8 +5977,6 @@ let towerOrbitYaw=.68,towerOrbitPitch=.48,towerOrbitZoom=1,towerOrbitPanX=0,towe
   };
   controls.addEventListener("click",e=>{
    const b=e.target.closest("button");if(!b)return;
-   if(b.dataset.pan){const d={up:[0,-42],down:[0,42],left:[-42,0],right:[42,0]}[b.dataset.pan];moveByScreen(d[0],d[1]);return;}
-   if(b.dataset.mode){dragMode=dragMode==="rotate"?"pan":"rotate";b.textContent=dragMode==="rotate"?"⟳":"✥";b.setAttribute("aria-label",dragMode==="rotate"?"Режим вращения: переключить на перемещение":"Режим перемещения: переключить на вращение");return;}
    const action=b.dataset.orbit;if(action==="in")towerOrbitZoom=clamp(towerOrbitZoom*1.18,.4,3);else if(action==="out")towerOrbitZoom=clamp(towerOrbitZoom/1.18,.4,3);else{towerOrbitYaw=.68;towerOrbitPitch=.48;towerOrbitZoom=1;towerOrbitPanX=0;towerOrbitPanY=0;towerOrbitPanZ=0;}refresh();
   });
   const canvas=threeCanvas,pointers=new Map();let gesture=null;
@@ -6242,7 +5990,7 @@ let towerOrbitYaw=.68,towerOrbitPitch=.48,towerOrbitZoom=1,towerOrbitPanX=0,towe
   };
   const setGestureForPointers=()=>{
    if(pointers.size>=2){const p=[...pointers.values()],dx=p[1].x-p[0].x,dy=p[1].y-p[0].y;gesture={mode:"multi",center:{x:(p[0].x+p[1].x)/2,y:(p[0].y+p[1].y)/2},distance:Math.max(1,Math.hypot(dx,dy)),moved:true};}
-   else if(pointers.size===1){const p=[...pointers.values()][0];gesture={mode:p.button===2||p.shiftKey?"pan":dragMode,startX:p.x,startY:p.y,lastX:p.x,lastY:p.y,moved:false};}
+   else if(pointers.size===1){const p=[...pointers.values()][0];gesture={mode:p.button===2||p.shiftKey?"pan":"rotate",startX:p.x,startY:p.y,lastX:p.x,lastY:p.y,moved:false};}
    else gesture=null;
   };
   canvas.addEventListener("pointerdown",e=>{
@@ -6447,41 +6195,7 @@ try{
 })();
 </script>
 
-<style id="office-main-light-theme-20261207">
-:root{--bg:#f3f6fa!important;--panel:#fff!important;--panel2:#f6f8fb!important;--line:#dce4ec!important;--text:#26364a!important;--muted:#718398!important}
-body,#app{background:#f3f6fa!important;color:#26364a!important}
-.top-hud,.glass,.modal-page,.panel,.settings-row,.settings-cloud{background:rgba(255,255,255,.97)!important;color:#26364a!important;border-color:#dce4ec!important;box-shadow:0 6px 22px rgba(35,55,78,.09)!important}
-.hud-brand,.hud-floor,.hud-stats .stat small,.hud-stat small,.goal-line,.goal-line .goal-copy{color:#65798e!important}
-.hud-stats .stat,.hud-stat{background:#f2f5f8!important;border-color:#e1e8ef!important}
-.hud-stats .stat strong,.hud-stat strong{color:#26364a!important}
-.bottom-nav{background:rgba(255,255,255,.98)!important;border:1px solid #dce4ec!important;box-shadow:0 8px 26px rgba(35,55,78,.12)!important}
-.nav-btn{color:#64788d!important;background:transparent!important}
-.nav-btn.active{color:#8a5a13!important;background:#fff3dc!important;border-color:#ecd4a7!important}
-.modal-page{background:rgba(255,255,255,.98)!important}
-.modal-page .panel,.modal-page .player,.modal-page .company,.modal-page .employee-status{background:#fff!important;border-color:#e0e7ee!important;color:#26364a!important}
-.balance-live-fraction{display:none!important}
-#towerOverviewUI{touch-action:none}
-.tower-overview-toolbar,.tower-overview-footer{background:rgba(255,255,255,.96)!important;color:#2b4055!important;border-color:#dce4ec!important;box-shadow:0 8px 24px rgba(35,55,78,.12)!important}
-.tower-overview-title small{color:#6e8094!important}
-#towerOverviewClose{background:#edf2f7!important;color:#30465b!important;border-color:#d4dfe8!important}
-#towerOrbitControls{position:absolute;right:12px;top:calc(84px + env(safe-area-inset-top));display:flex;gap:6px;pointer-events:auto}
-#towerOrbitControls button{width:42px;height:40px;border-radius:11px;background:#fff;border:1px solid #d6e0e9;color:#30465b;font-size:19px;font-weight:800;box-shadow:0 4px 12px rgba(35,55,78,.12)}
-@media(max-width:390px){#towerOrbitControls{top:calc(88px + env(safe-area-inset-top))}#towerOrbitControls button{width:38px;height:38px}}
-</style>
 
-<style id="office-map-light-fullscreen-20261207">
-#page-development.active{position:fixed!important;inset:0!important;bottom:0!important;z-index:80!important;display:flex!important;flex-direction:column!important;padding:0!important;overflow:hidden!important;background:#f3f6fa!important;color:#26364a!important}
-#page-development.active .dev-map-shell{flex:1!important;min-height:0!important;border:0!important;border-radius:0!important;background:#f3f6fa!important;box-shadow:none!important}
-#page-development .dev-map-toolbar{top:calc(env(safe-area-inset-top,0px) + 106px)!important;background:rgba(255,255,255,.97)!important;color:#2a3c50!important;border:1px solid #dce4ec!important;box-shadow:0 5px 16px rgba(33,54,76,.08)!important}
-#page-development .dev-map-toolbar button,#devMapExit{background:#edf2f7!important;color:#30465b!important;border:1px solid #d4dfe8!important}
-#page-development .dev-map-viewport{background-color:#f5f8fb!important;background-image:radial-gradient(#d7e1ea 1px,transparent 1px)!important}
-#page-development .dev-map-legend{top:calc(env(safe-area-inset-top,0px) + 164px)!important;bottom:auto!important;background:rgba(255,255,255,.96)!important;border:1px solid #d9e2eb!important;color:#64788d!important}
-#page-development .dev-map-node{background:linear-gradient(145deg,#fff,#f0f4f8)!important;border-color:#cbd7e2!important;color:#2a3c50!important}
-#page-development .dev-map-node b{color:#2a3c50!important}
-#page-development .dev-map-node small,#page-development .dev-map-node .map-tier{color:#74869a!important}
-#page-development #devMapDetail{background:rgba(255,255,255,.97)!important;border:1px solid #dce4ec!important;color:#293b4f!important}
-@media(max-width:390px){#page-development .dev-map-toolbar{top:calc(env(safe-area-inset-top,0px) + 100px)!important}}
-</style>
 <script src="./telegram-cloud-backup.js"></script>
 <style id="office-dark-tabs-navigation-20261207">
 :root{--bg:#0b1220!important;--panel:#111d2e!important;--panel2:#17263a!important;--line:#2b3d54!important;--text:#e7edf5!important;--muted:#9aabc0!important;--gold:#e5b968!important}
@@ -6532,6 +6246,40 @@ body,#app{background:#f3f6fa!important;color:#26364a!important}
 .tower-orbit-zoom button{flex:1}
 #room{touch-action:pan-x pan-y}
 @media(max-width:390px){#page-development .dev-map-toolbar{top:calc(env(safe-area-inset-top,0px) + 70px)!important}#towerOverviewUI #towerOrbitControls{top:calc(64px + env(safe-area-inset-top))}}
+/* Final layout contract: dark Telegram canvas, stable viewport and safe-area-aware overlays. */
+:root{color-scheme:dark;--bg:#0b111e!important;--panel:#111d2e!important;--panel2:#17263a!important;--line:#2b3d54!important;--text:#e7edf5!important;--muted:#9aabc0!important}
+html,body{background:#0b111e!important;height:var(--tg-viewport-height,100dvh)!important;min-height:0!important}
+body,#app{background:#0b111e!important;color:#e7edf5!important}
+#app{height:var(--tg-viewport-height,100dvh)!important;min-height:0!important}
+#room{height:var(--tg-viewport-height,100dvh)!important}
+.modal-page{background:linear-gradient(155deg,rgba(12,26,43,.98),rgba(6,15,27,.98))!important;color:#e7edf5!important}
+#page-development.active{inset:0!important;background:#0b111e!important;color:#e7edf5!important}
+#page-development.active .dev-map-shell{background:#0b111e!important}
+#page-development .dev-map-toolbar{top:calc(env(safe-area-inset-top,0px) + 10px)!important}
+#page-development .dev-map-heading small{white-space:normal!important;overflow:visible!important;text-overflow:clip!important;line-height:1.35!important}
+#page-development .dev-map-viewport{inset:calc(env(safe-area-inset-top,0px) + 145px) 0 0!important}
+#page-development .dev-map-legend{top:calc(env(safe-area-inset-top,0px) + 132px)!important;bottom:auto!important}
+.dev-map-node{width:178px!important;min-height:90px!important}
+.dev-map-node.milestone{width:196px!important;min-height:100px!important}
+.dev-map-node.branch-root{width:188px!important;min-height:94px!important}
+.dev-map-node.branch-leaf{width:176px!important;min-height:88px!important}
+.dev-map-node.in-progress{border-color:rgba(222,170,82,.78)!important;background:linear-gradient(145deg,rgba(67,51,30,.98),rgba(26,27,34,.98))!important}
+.dev-map-node.in-progress .map-state{color:#f0c979!important}
+.dev-map-node.in-progress .map-node-meter i{background:#dda84f!important}
+.dev-map-detail .map-chip.status-progress{border-color:rgba(222,170,82,.42)!important;background:rgba(148,103,34,.2)!important;color:#f0d093!important}
+.dev-map-detail .dev-unlock-btn{display:block}
+.hud-head{grid-template-columns:minmax(0,1.08fr) minmax(0,.82fr) auto auto!important;gap:7px!important}
+.hud-brand{min-width:0!important;overflow:hidden!important;text-overflow:ellipsis!important;white-space:nowrap!important}
+.hud-floor{min-width:0!important;white-space:normal!important;overflow-wrap:anywhere!important;text-align:right!important}
+@media(max-width:390px){.hud-head{grid-template-columns:minmax(0,1fr) minmax(0,.78fr) auto auto!important;gap:4px!important}.hud-brand{font-size:7px!important}.hud-floor{font-size:7px!important}}
+.nav-btn .ni{width:24px!important;height:22px!important;display:grid!important;place-items:center!important;font-size:0!important}
+.nav-btn .ni svg{display:block;width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#towerOverviewUI #towerOrbitControls{position:absolute!important;right:12px!important;top:calc(68px + env(safe-area-inset-top))!important;display:flex!important;pointer-events:auto!important}
+#towerOverviewUI .tower-orbit-zoom{display:flex!important;gap:5px!important;padding:5px!important;border:1px solid rgba(133,174,207,.26)!important;border-radius:13px!important;background:rgba(9,17,29,.72)!important;box-shadow:0 8px 22px rgba(0,0,0,.28)!important;backdrop-filter:blur(14px)!important}
+#towerOverviewUI .tower-orbit-zoom button{width:34px!important;height:34px!important;min-width:34px!important;padding:0!important;border-radius:9px!important;background:rgba(26,44,66,.94)!important;color:#edf3fa!important;border:1px solid #415a75!important;font-size:17px!important;font-weight:900!important;box-shadow:none!important;touch-action:manipulation}
+#towerOverviewUI .tower-orbit-zoom button[data-orbit="reset"]{color:#f1cb80!important}
+#towerOverviewUI #towerOrbitControls .tower-orbit-pad{display:none!important}
+#towerOverviewUI{touch-action:none!important}
 </style>
 </body>
 </html>
