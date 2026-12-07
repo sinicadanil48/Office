@@ -172,6 +172,7 @@
     }
 
     const fallbackGrid = clamp(Math.round(Number(input.gridSize) || 5), 5, 13);
+    const requestedActiveFloor = numericId(input.activeFloorId);
     const ids = Object.keys(layouts).map(Number);
     const sourceFloors = Array.isArray(input.buildingFloors) ? input.buildingFloors : (Array.isArray(input.floors) ? input.floors : []);
     const sourceById = new Map();
@@ -187,7 +188,8 @@
 
     for (let id = 0; id < count; id++) {
       const raw = sourceById.get(id) || {};
-      const sourceGrid = clamp(Math.round(Number(raw.gridSize) || fallbackGrid), 5, 13);
+      const floorFallbackGrid = id === 0 && requestedActiveFloor !== null && requestedActiveFloor > 0 ? 5 : (id === 0 ? fallbackGrid : UPPER_FLOOR_GRID);
+      const sourceGrid = clamp(Math.round(Number(raw.gridSize) || floorFallbackGrid), 5, 13);
       const targetGrid = id === 0 ? sourceGrid : UPPER_FLOOR_GRID;
       const base = defaultFloor(id, targetGrid);
       if (!Array.isArray(layouts[id])) layouts[id] = [];
