@@ -107,7 +107,18 @@
           type === "ceo" ||
           type === "manager" ||
           type === "security" ||
-          type === "reception"
+          type === "reception" ||
+          type === "itservice" ||
+          type === "itdev" ||
+          type === "itinfra" ||
+          type === "itsec" ||
+          type === "agency_studio" ||
+          type === "agency_project" ||
+          type === "agency_contract_hub" ||
+          type === "media_ads" ||
+          type === "media_studio" ||
+          type === "trade_terminal" ||
+          type === "invest_terminal"
             ? "work"
             : type === "coffee"
               ? "coffee"
