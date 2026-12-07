@@ -77,4 +77,38 @@ const capped=Floors.normalize({
 assert.equal(Floors.nextPlan(capped.floors,7),null);
 assert.equal(Floors.purchase({...capped,balance:1e9,currentGridSize:7}).reason,"maximum");
 
-console.log("Building floors: 29 assertions passed");
+const crowded = Floors.normalize({
+  buildingFloors:[{id:0,name:"Подвал",gridSize:5},{id:1,name:"Этаж 2",gridSize:13}],
+  floorLayouts:{0:[],1:[
+    {id:"desk-a",type:"desk",x:2,y:2},
+    {id:"desk-b",type:"desk",x:3,y:2},
+    {id:"meeting-a",type:"meeting",x:4,y:2,rot:0},
+    {id:"plant-a",type:"plant_palm",x:8,y:8},
+    {id:"partition-a",type:"wall_partition",x:6,y:6,rot:0,edgeKey:"z:6:6"},
+    {id:"painting-a",type:"painting_1",x:6,y:6,rot:0,wallKey:"z:6:6"}
+  ]}
+});
+const migratedObjects=crowded.floorLayouts[1];
+assert.equal(migratedObjects.length,6);
+assert.equal(migratedObjects.map(o=>o.id).sort().join(","),"desk-a,desk-b,meeting-a,painting-a,partition-a,plant-a");
+const migratedPartition=migratedObjects.find(o=>o.id==="partition-a");
+const migratedPainting=migratedObjects.find(o=>o.id==="painting-a");
+assert.equal(migratedPainting.wallKey,migratedPartition.edgeKey);
+const occupiedBounds=[];
+for(const object of migratedObjects){
+  if(["wall_partition","wall_door","entrance_door","painting_1","painting_2","painting_3"].includes(object.type))continue;
+  const wide=["reception","meeting","agency_studio","agency_project","agency_contract_hub"].includes(object.type);
+  const rotated=(Number(object.rot)||0)%2!==0;
+  occupiedBounds.push({id:object.id,x:object.x,y:object.y,w:wide&&!rotated?2:1,h:wide&&rotated?2:1});
+}
+for(let i=0;i<occupiedBounds.length;i++){
+  for(let j=i+1;j<occupiedBounds.length;j++){
+    const a=occupiedBounds[i],b=occupiedBounds[j];
+    const overlaps=a.x<b.x+b.w-0.001&&a.x+a.w>b.x+0.001&&a.y<b.y+b.h-0.001&&a.y+a.h>b.y+0.001;
+    assert.equal(overlaps,false,a.id+" overlaps "+b.id);
+  }
+}
+assert.equal(migratedObjects.some(o=>o.migrationConflict),false);
+assert.equal(Floors.normalize({buildingFloors:[{id:0},{id:1}],floorLayouts:{0:[],1:[]},activeFloorId:1,gridSize:7}).floors[0].gridSize,5);
+
+console.log("Building floors: migration and stack tests passed");
