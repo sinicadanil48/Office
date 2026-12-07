@@ -4613,7 +4613,7 @@ function updateThreeCamera(){
  }
  threeCamera.zoom=zoom;threeCamera.position.set(cx+d,stackCenterY+d*lift/1.75,cz+d);threeCamera.lookAt(cx,stackCenterY,cz);threeCamera.updateProjectionMatrix();
 }function fitLargeFloorCamera(){
- const n=upperFloorPreviewOn?7:currentGridSize(),aspect=Math.max(.42,threeWidth/Math.max(1,threeHeight));
+ const n=!state.viewing&&upperFloorPreviewOn?7:currentGridSize(),aspect=Math.max(.42,threeWidth/Math.max(1,threeHeight));
  if(n>=11){
   const span=n+5,projectedWidth=n*1.42+2.4;
   cameraZoom=Math.min(1,(span*aspect)/projectedWidth);
