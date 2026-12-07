@@ -4755,7 +4755,7 @@ function towerBuildOverview(mainStack=false){
  floors.forEach((floor,index)=>{
   const y=index*spacing,active=Number(floor.id)===Number(activeFloorId),level=new THREE.Group(),originShift=Number(floor.id)===0?1:0;level.position.set(originShift,y,originShift);level.name="BuildingFloor_"+floor.id;level.visible=!(mainStack&&active);root.add(level);floorGroups.push({id:floor.id,group:level});
   const gs=Math.max(5,Number(floor.gridSize)||5),floorSize=Number(floor.id)===0?5.4:7.5,slabThickness=Number(floor.id)===0?.28:.12,slabY=-slabThickness/2;
-  const slab=makeMat(active?0x78838d:0x596573,.84),wall=makeMat(active?0xe1e6e9:0x8996a2,.88),frame=makeMat(active?0xa9bbc7:0x536575,.42,.42),glass=makeMat(0x397b96,.2,.3,{emissive:0x0b3348,emissiveIntensity:.42});
+  const slab=makeMat(0x697985,.84),wall=makeMat(0xd8dfe5,.88),frame=makeMat(0x718493,.42,.42),glass=makeMat(0x397b96,.2,.3,{emissive:0x0b3348,emissiveIntensity:.42});
   const base=box(level,floorSize,slabThickness,floorSize,slab,0,slabY,0);base.userData.buildingFloorId=floor.id;
   if(!mainStack&&Number(floor.id)===0){
    const earth=createBasementEarthCutaway(5,5,1.2);earth.position.set(-2.5,-.35,-2.5);
@@ -6418,6 +6418,19 @@ let towerOrbitYaw=.68,towerOrbitPitch=.48,towerOrbitZoom=1,towerOrbitPanX=0,towe
  if(typeof oldOpen==="function")window.openTowerOverview=function(){oldOpen();attach();};
 })();
 </script>
+<style id="office-map-light-fullscreen-20261207">
+#page-development.active{position:fixed!important;inset:0!important;bottom:0!important;z-index:80!important;display:flex!important;flex-direction:column!important;padding:0!important;overflow:hidden!important;background:#f3f6fa!important;color:#26364a!important}
+#page-development.active .dev-map-shell{flex:1!important;min-height:0!important;border:0!important;border-radius:0!important;background:#f3f6fa!important;box-shadow:none!important}
+#page-development .dev-map-toolbar{top:calc(env(safe-area-inset-top,0px) + 106px)!important;background:rgba(255,255,255,.97)!important;color:#2a3c50!important;border:1px solid #dce4ec!important;box-shadow:0 5px 16px rgba(33,54,76,.08)!important}
+#page-development .dev-map-toolbar button,#devMapExit{background:#edf2f7!important;color:#30465b!important;border:1px solid #d4dfe8!important}
+#page-development .dev-map-viewport{background-color:#f5f8fb!important;background-image:radial-gradient(#d7e1ea 1px,transparent 1px)!important}
+#page-development .dev-map-legend{top:calc(env(safe-area-inset-top,0px) + 164px)!important;bottom:auto!important;background:rgba(255,255,255,.96)!important;border:1px solid #d9e2eb!important;color:#64788d!important}
+#page-development .dev-map-node{background:linear-gradient(145deg,#fff,#f0f4f8)!important;border-color:#cbd7e2!important;color:#2a3c50!important}
+#page-development .dev-map-node b{color:#2a3c50!important}
+#page-development .dev-map-node small,#page-development .dev-map-node .map-tier{color:#74869a!important}
+#page-development #devMapDetail{background:rgba(255,255,255,.97)!important;border:1px solid #dce4ec!important;color:#293b4f!important}
+@media(max-width:390px){#page-development .dev-map-toolbar{top:calc(env(safe-area-inset-top,0px) + 100px)!important}}
+</style>
 <script src="./telegram-cloud-backup.js"></script>
 </body>
 </html>
