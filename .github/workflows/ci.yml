@@ -38,6 +38,8 @@ jobs:
         run: node tests/cloud-storage.test.js
       - name: Building floors tests
         run: node tests/building-floors.test.js
+      - name: Interface regression tests
+        run: node tests/interface.test.js
       - name: Check floor persistence safeguards
         run: |
           node - <<'NODE'
