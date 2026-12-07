@@ -257,6 +257,70 @@ body.reduce-motion .dev-map-node.available,body.reduce-motion .dev-map-edge.open
 body.reduce-motion #page-development.active .dev-map-shell,body.reduce-motion .dev-map-zone,body.reduce-motion .nav-more-menu.show,body.reduce-motion .top-hud,body.reduce-motion .floor-actions{animation:none!important}
 @media(max-height:700px){#page-development .dev-map-status{top:calc(env(safe-area-inset-top,0px) + 65px)}#page-development .dev-map-viewport{inset:calc(env(safe-area-inset-top,0px) + 137px) 0 0!important}#page-development #devMapDetail{max-height:24vh!important}.dev-map-legend{bottom:calc(25vh + 14px)!important}}
 </style>
+<style id="office-live-hud-and-tab-design">
+/* Compact command deck: premium metal, glass and clear numeric hierarchy */
+.top-hud{top:calc(9px + env(safe-area-inset-top))!important;padding:7px 9px!important;gap:5px!important;border-radius:17px!important;background:linear-gradient(145deg,rgba(13,28,47,.94),rgba(6,15,28,.90))!important;box-shadow:0 12px 34px rgba(0,0,0,.42),inset 0 1px rgba(255,255,255,.075)!important}
+.hud-head{display:grid!important;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr) auto auto!important;align-items:center!important;gap:6px!important}
+.hud-brand{min-width:0!important;font-size:8px!important;line-height:1.15!important;letter-spacing:1.1px!important;white-space:nowrap!important}
+.hud-brand b{font-size:12px!important;line-height:1.2!important;margin-top:3px!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important}
+.hud-floor{min-width:0!important;font-size:8px!important;line-height:1.28!important;letter-spacing:.025em!important;text-align:right!important}
+#towerOverviewOpen{min-height:29px!important;padding:6px 8px!important;border-radius:9px!important;font-size:9px!important;white-space:nowrap!important}
+#devButton{width:28px!important;height:28px!important;min-height:28px!important;border-radius:9px!important;font-size:12px!important}
+.hud-stats{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:5px!important}
+.hud-stats .stat{padding:6px 7px!important;border-radius:11px!important;min-width:0!important}
+.hud-stats .stat small{font-size:7px!important;line-height:1.15!important;letter-spacing:.075em!important;margin-bottom:3px!important}
+.hud-stats .stat strong{font-size:clamp(12px,3.8vw,16px)!important;line-height:1.18!important;white-space:nowrap!important;overflow:visible!important}
+.balance-live-fraction{display:inline-block;margin-left:1px;color:#edc77d;font-size:.57em!important;line-height:1;letter-spacing:-.02em;vertical-align:baseline;font-variant-numeric:tabular-nums;opacity:.92}
+.goal-line{gap:6px!important;font-size:9px!important;line-height:1.15!important}
+.goal-line button{padding:6px 8px!important;font-size:8px!important;white-space:nowrap}
+.goal-progress{height:4px!important;margin-top:4px!important}
+#towerOverviewOpen:active,#devButton:active{transform:scale(.96)}
+.floor-actions{bottom:calc(82px + env(safe-area-inset-bottom))!important;gap:7px!important}
+.bottom-nav{height:62px!important;border-radius:18px!important;grid-template-columns:repeat(5,minmax(0,1fr))!important}
+.nav-btn{font-size:8px!important;letter-spacing:.015em!important}
+.nav-btn .ni{height:20px!important;font-size:17px!important}
+.modal-page{top:calc(138px + env(safe-area-inset-top))!important;bottom:calc(78px + env(safe-area-inset-bottom))!important;padding:12px!important;border-radius:20px!important;background:linear-gradient(155deg,rgba(12,26,43,.96),rgba(6,15,27,.95))!important;border:1px solid rgba(135,174,207,.19)!important;box-shadow:0 22px 60px #0009!important}
+.modal-page .section-head{display:flex;align-items:center;gap:8px;margin:2px 2px 11px!important}
+.modal-page .section-head h2{color:#eef5fb!important;font-size:15px!important;letter-spacing:.01em}
+.modal-page .section-head span{padding:5px 7px;border-radius:7px;background:rgba(89,133,164,.12);border:1px solid rgba(133,174,203,.13);color:#89a9c1!important;font-size:7px!important;letter-spacing:.08em}
+.modal-page .panel{position:relative;overflow:hidden;margin-bottom:9px!important;padding:12px!important;border-radius:15px!important;border:1px solid rgba(133,171,202,.17)!important;background:linear-gradient(145deg,rgba(27,46,67,.87),rgba(13,27,44,.91))!important;box-shadow:0 9px 24px rgba(0,0,0,.17),inset 0 1px rgba(255,255,255,.035)!important}
+.modal-page .panel h3{color:#e8f1f8!important;font-size:12px!important;letter-spacing:.015em}
+.modal-page .panel .muted,.modal-page .panel small{color:#91a9be}
+.modal-page .row{gap:9px}
+.modal-page .settings-action{min-height:39px;border-radius:11px!important;border:1px solid rgba(137,176,207,.24)!important;background:linear-gradient(145deg,rgba(45,69,94,.88),rgba(25,45,65,.92))!important;color:#deecf7!important;font-size:10px!important}
+.modal-page .settings-action.primary{background:linear-gradient(145deg,#b77d2b,#704a19)!important;border-color:#e3b15b!important;color:#fff4d8!important}
+.modal-page .danger{border-radius:11px!important}
+#page-top #leaderboard{padding-top:5px!important}
+#page-top .player{gap:10px!important;padding:10px 2px!important;border-bottom:1px solid rgba(124,155,183,.13)!important}
+#page-top .rank{width:25px;height:25px;display:grid;place-items:center;border-radius:8px;background:rgba(214,165,83,.12);font-size:11px!important}
+#page-top .avatar{width:34px!important;height:34px!important;border-radius:11px!important;background:linear-gradient(145deg,#314e69,#1a2c41)!important}
+#page-top .player b{font-size:11px!important}
+#page-top .player small{font-size:9px!important;color:#91a9bf!important}
+#page-top .player .score{font-variant-numeric:tabular-nums;font-size:10px!important}
+#page-exchange .feed{padding:9px 1px!important;border-bottom:1px solid rgba(124,155,183,.13)!important;color:#c0d0df!important;font-size:10px!important}
+#page-exchange .feed time{color:#718da7!important;font-variant-numeric:tabular-nums}
+#page-exchange .company{padding:9px 0;border-bottom:1px solid rgba(124,155,183,.13)}
+#page-exchange .company .logo{width:39px!important;height:39px!important;border-radius:12px!important;background:linear-gradient(145deg,#294b61,#1a2b42)!important;border:1px solid rgba(127,179,201,.15)}
+#page-exchange .company-info b{font-size:11px!important;color:#e5f0f8}
+#page-exchange .company-info small{font-size:9px!important;color:#8da7bd!important}
+#page-exchange .invest{padding:8px 11px!important;border-radius:9px!important;background:linear-gradient(145deg,#145345,#102e31)!important;border-color:#2b9479!important;font-size:9px!important}
+#page-office .panel:first-of-type{background:radial-gradient(ellipse at 92% 0%,rgba(215,166,83,.15),transparent 42%),linear-gradient(145deg,rgba(31,51,72,.94),rgba(12,27,44,.96))!important}
+#page-office #cabAvatar{border:1px solid rgba(220,177,106,.35);box-shadow:0 5px 16px #0005}
+#page-office .row[style*="padding:7px"]{padding:9px 1px!important;border-bottom:1px solid rgba(124,155,183,.12)}
+#page-business #businessActive,#page-business #businessAgencyStaff,#page-business #businessOffers,#page-business #businessBranchOps{display:grid;gap:8px}
+#page-business .section-head:not(:first-child){margin-top:14px!important}
+@media(max-width:390px){
+ .top-hud{left:7px!important;right:7px!important;padding:6px 7px!important}
+ .hud-head{grid-template-columns:minmax(0,1fr) minmax(0,.92fr) auto auto!important;gap:4px!important}
+ .hud-brand{font-size:7px!important}.hud-brand b{font-size:10px!important}
+ .hud-floor{font-size:7px!important}
+ #towerOverviewOpen{padding:5px 6px!important;font-size:8px!important}
+ #devButton{width:26px!important;height:26px!important}
+ .hud-stats .stat{padding:5px 6px!important}.hud-stats .stat small{font-size:6.5px!important}
+ .modal-page{top:calc(130px + env(safe-area-inset-top))!important}
+}
+@media(max-height:700px){.top-hud{gap:4px!important}.hud-stats .stat{padding:5px 6px!important}.goal-line{font-size:8px!important}.modal-page{top:calc(128px + env(safe-area-inset-top))!important}}
+</style>
 </head>
 <body><div class="top-hud glass" id="topHud"><div class="hud-head"><div class="hud-brand">КОРПОРАТИВНЫЙ НЕБОСКРЁБ<b id="hudPlayer">Директор</b></div><div class="hud-floor" id="hudFloor">ВАШ ОФИС · ПОДВАЛ · 5×5</div><button id="towerOverviewOpen" type="button" aria-label="Показать небоскрёб">🏙 Башня</button><button id="devButton" type="button" aria-label="Открыть режим разработчика">🛠 Dev</button></div><div class="hud-stats" id="hudStats"></div><div class="goal-line" id="directorGoal"><div class="goal-copy"><b>Цель директора</b> · Развивайте этаж<div class="goal-progress"><i id="goalFill"></i></div></div><button id="goalToggle" type="button">Цель</button></div></div><div class="floor-actions" id="floorActions"><button class="build" id="openShop">🔨 Строить</button><button id="moveBtn">↔ Переместить</button><button id="quickSell">💰 Продать</button></div><div class="install-bar glass" id="installBar"><span class="install-label" id="installLabel">Установка</span><button id="installRotate">↻ Повернуть</button><button id="cancelInstall">✕ Отмена</button></div><div class="build-preview-bar glass" id="buildPreviewBar" aria-live="polite"><div class="build-preview-info" id="buildPreviewInfo">Выберите клетку</div><button id="previewRotate">🔄 Повернуть</button><button class="preview-accept" id="previewAccept" disabled>✅ Принять</button><button id="previewCancel">✕ Отмена</button></div>
 <div id="app">
@@ -1026,9 +1090,16 @@ function cyberTick(){
  }
  if(changed){save();updateUI();}
 }
+function updateLiveBalanceDisplay(){
+ const el=$("balance");if(!el)return;
+ const value=Math.max(0,Number(state.balance)||0),parts=value.toFixed(6).split(".");
+ const whole=parts[0].replace(/\B(?=(\d{3})+(?!\d))/g," ");
+ el.innerHTML="$"+whole+'<small class="balance-live-fraction">,'+parts[1]+"</small>";
+ el.setAttribute("aria-label","Баланс: $"+whole+","+parts[1]);
+}
 function updateUI(){
  const inc=state.viewing?incomeFor(state.layout):companyIncomeFor();
- $("balance").textContent=money(state.balance);$("income").textContent=money(inc);$("prestige").textContent=(state.viewing?prestigeFor(state.layout):companyPrestigeFor())+" ★";
+ updateLiveBalanceDisplay();$("income").textContent=money(inc);$("prestige").textContent=(state.viewing?prestigeFor(state.layout):companyPrestigeFor())+" ★";
  $("objectCount").textContent=state.layout.length;$("cabIncome").textContent=money(inc);$("cabPrestige").textContent=(state.viewing?prestigeFor(state.layout):companyPrestigeFor())+" ★";
  $("cabInvest").textContent=money(Object.values(state.investments).reduce((a,b)=>a+b,0));
  $("portfolio").textContent=money(Object.values(state.investments).reduce((a,b)=>a+b,0));
@@ -5438,8 +5509,27 @@ function developmentRenderMap(){
  developmentApplyTransform();
 }
 function developmentRenderDetail(){const n=DEVELOPMENT_NODES.find(x=>x.id===developmentSelectedNode)||DEVELOPMENT_NODES[0],st=developmentNodeState(n),cost=DEVELOPMENT_COSTS[n.id]||0;const statusLabel=st==="unlocked"?"ОТКРЫТО":st==="available"?"ДОСТУПНО":"ЗАБЛОКИРОВАНО",statusClass=st==="unlocked"?"status-open":st==="available"?"status-next":"status-locked";let html='<div class="dev-detail-head"><div class="dev-detail-heading"><small>КАРТОЧКА УЗЛА · '+n.subtitle+'</small><h3>'+n.icon+' '+n.title+'</h3></div><span class="map-chip '+statusClass+'">'+statusLabel+'</span></div><p>'+n.desc+'</p><p><b>Зависимость:</b> '+n.req+'</p><p><b>Что даёт:</b> '+n.effects+'</p>';if(n.id==="stage2")html+='<div class="map-chip">🎯 Механика: бонус-заказы клиентам, выполнение и отдельный прогресс заказов.</div>';if(n.id==="stage3")html+='<div class="map-chip">🏢 Механика: открывает переезд из подвала на этаж 02 (7×7).</div><div class="map-chip">💰 Бонус: +10% к основному доходу компании и +15% к наградам бонус-заказов.</div>';if(n.id==="stage4"){const desks=state.layout.filter(o=>o.type==="desk").length,ready=desks>=3;html+='<div class="map-chip">👥 Рабочие места: '+desks+' / 3 '+(ready?'✅ Требование выполнено':'— разместите ещё '+(3-desks))+'</div><div class="map-chip">📈 Бонус: +8% к основному доходу при 3 IT-столах · +15% к наградам бонус-заказов.</div>';if(st==="available"&&!ready)html+='<div class="map-chip">🔒 Для открытия необходимо установить 3 IT-стола.</div>';}if(n.id==="stage5"){html+='<div class="map-chip">📈 Бонус: +10% к основному доходу и +10% к наградам бонус-заказов.</div>';if(st==="unlocked"&&!state.developmentSpecialization){html+='<p><b>Выберите основное направление. Сначала полностью развейте его ветку, затем станет доступна диверсификация и другие направления:</b></p>'+[["it","💻 IT и технологии"],["media","📣 Медиа"],["agency","🤝 Агентство"],["trade","📦 Торговля"],["invest","📊 Инвестиции"]].map(([id,label])=>'<button class="dev-unlock-btn" data-dev-specialization="'+id+'">Выбрать '+label+'</button>').join("");}else if(state.developmentSpecialization)html+='<div class="map-chip">🎯 Основное направление: '+(DEVELOPMENT_NODES.find(x=>x.id===state.developmentSpecialization)?.title||state.developmentSpecialization)+'</div>';}if(n.id==="stage2"&&st==="unlocked"){const b=state.businessBonus||{};html+='<p><b>Заказы выполнены:</b> '+(Number(b.completed)||0)+'</p><p><b>Активный заказ:</b> '+(b.active?b.active.title:"нет")+'</p>';}if(["stage7","stage8","stage9","stage10"].includes(n.id)){const owned=state.developmentProgress||[],specs=["it","media","agency","trade","invest"].filter(k=>owned.includes(k)).length,levels=["itservice","itdev","itinfra","itsec","mediaads","mediastudio","agencyteam","agencylarge","trademarket","investportfolio"].filter(k=>owned.includes(k)).length,desks=state.layout.filter(o=>o.type==="desk").length,completed=Number(state.businessBonus?.completed||0);if(n.id==="stage7")html+='<div class="map-chip">📚 Специализации: '+specs+' / 2</div><div class="map-chip">🔧 Уровни направлений: '+levels+' / 2</div>';if(n.id==="stage8")html+='<div class="map-chip">📚 Специализации: '+specs+' / 3</div><div class="map-chip">🔧 Уровни направлений: '+levels+' / 4</div>';if(n.id==="stage9")html+='<div class="map-chip">🏢 Офис: уровень '+floorTier+' / требуется 2 (Бизнес-центр)</div><div class="map-chip">🪑 IT-столы: '+desks+' / 5</div>';if(n.id==="stage10")html+='<div class="map-chip">🎯 Бонус-заказы: '+completed+' / 5</div><div class="map-chip">📚 Специализации: '+specs+' / 4</div>';}if(st==="available"){const specs=["it","media","agency","trade","invest"].filter(k=>state.developmentProgress.includes(k)).length,levels=["itservice","itdev","itinfra","itsec","mediaads","mediastudio","agencyteam","agencylarge","trademarket","investportfolio"].filter(k=>state.developmentProgress.includes(k)).length,desks=state.layout.filter(o=>o.type==="desk").length,completed=Number(state.businessBonus?.completed||0);const requirementBlocked=(n.id==="stage4"&&desks<3)||(n.id==="stage5"&&completed<1)||(n.id==="stage6"&&!developmentMainBranchComplete(state.developmentProgress))||(n.id==="stage7"&&(specs<2||levels<2))||(n.id==="stage8"&&(specs<3||levels<4))||(n.id==="stage9"&&(floorTier<2||desks<5))||(n.id==="stage10"&&(completed<5||specs<4));html+='<p><b>Стоимость открытия:</b> '+money(cost)+'</p>'+(n.id==="stage5"?'<p><b>Условие:</b> завершить 1 бонус-заказ ('+Number(state.businessBonus?.completed||0)+'/1)</p>':'')+(n.id==="stage6"?'<p><b>Условие:</b> полностью открыть все узлы основного направления: '+developmentMainBranchNodes().length+' / '+developmentMainBranchNodes().filter(id=>state.developmentProgress.includes(id)).length+'</p>':'')+'<button class="dev-unlock-btn" data-dev-unlock="'+n.id+'" '+(state.balance<cost||requirementBlocked?'disabled':'')+'>Открыть этап · '+money(cost)+'</button>';}else if(st==="locked"){html+='<p class="muted">Сначала откройте предыдущий узел развития.</p>';if(["stage7","stage8","stage9","stage10"].includes(n.id)){const specs=["it","media","agency","trade","invest"].filter(k=>state.developmentProgress.includes(k)).length,levels=["itservice","itdev","itinfra","itsec","mediaads","mediastudio","agencyteam","agencylarge","trademarket","investportfolio"].filter(k=>state.developmentProgress.includes(k)).length,desks=state.layout.filter(o=>o.type==="desk").length,completed=Number(state.businessBonus?.completed||0);html+='<div class="map-chip">Требования: '+(n.id==="stage7"?"2 специализации и 2 уровня":n.id==="stage8"?"3 специализации и 4 уровня":n.id==="stage9"?"Бизнес-центр (tier 2+) и 5 IT-столов":"5 бонус-заказов и 4 специализации")+'</div>';if(n.id==="stage7")html+='<div class="map-chip">Текущий прогресс: '+specs+'/2 специализаций · '+levels+'/2 уровней</div>';if(n.id==="stage8")html+='<div class="map-chip">Текущий прогресс: '+specs+'/3 специализаций · '+levels+'/4 уровней</div>';if(n.id==="stage9")html+='<div class="map-chip">Текущий прогресс: офис tier '+floorTier+'/2 · '+desks+'/5 столов</div>';if(n.id==="stage10")html+='<div class="map-chip">Текущий прогресс: '+completed+'/5 заказов · '+specs+'/4 специализаций</div>';}}else html+='<p class="muted">Этап уже открыт и его бонус действует.</p>';$("devMapDetail").innerHTML=html;}let devMapTransformRaf=0;function developmentApplyTransform(){if(devMapTransformRaf)return;devMapTransformRaf=requestAnimationFrame(()=>{devMapTransformRaf=0;const world=$("devMapWorld");if(world)world.style.transform='translate3d('+devMapX+'px,'+devMapY+'px,0) scale('+devMapScale+')';});}
-function developmentSelectNode(id){developmentSelectedNode=id;try{localStorage.setItem("office_dev_selected_node",id);}catch(e){}developmentRenderMap();developmentCenter();}
-function developmentCenter(){const n=DEVELOPMENT_NODES.find(x=>x.id===developmentSelectedNode)||DEVELOPMENT_NODES[0],vp=$("devMapViewport");if(!vp)return;devMapScale=Math.max(.48,Math.min(.66,vp.clientWidth/570));devMapX=(vp.clientWidth/2)-n.x*devMapScale;devMapY=(vp.clientHeight*.34)-n.y*devMapScale;developmentApplyTransform();}
+let developmentPanFrame=0;
+function developmentSelectNode(id){
+ if(!DEVELOPMENT_NODES.some(node=>node.id===id))return false;
+ developmentSelectedNode=id;try{localStorage.setItem("office_dev_selected_node",id);}catch(e){}
+ developmentRenderMap();developmentCenter(true);return true;
+}
+function developmentCenter(animate=true){
+ const n=DEVELOPMENT_NODES.find(x=>x.id===developmentSelectedNode)||DEVELOPMENT_NODES[0],vp=$("devMapViewport");if(!vp)return;
+ const targetScale=Math.max(.48,Math.min(.66,vp.clientWidth/570)),targetX=(vp.clientWidth/2)-n.x*targetScale,targetY=(vp.clientHeight*.34)-n.y*targetScale;
+ if(developmentPanFrame)cancelAnimationFrame(developmentPanFrame);developmentPanFrame=0;
+ const from={x:devMapX,y:devMapY,scale:devMapScale},reduced=!!(officeSettings?.reduceMotion||document.body.classList.contains("reduce-motion"));
+ if(!animate||reduced){devMapX=targetX;devMapY=targetY;devMapScale=targetScale;developmentApplyTransform();return;}
+ const start=performance.now(),duration=460;
+ const step=now=>{
+  const t=Math.min(1,Math.max(0,(now-start)/duration)),ease=1-Math.pow(1-t,3);
+  devMapX=from.x+(targetX-from.x)*ease;devMapY=from.y+(targetY-from.y)*ease;devMapScale=from.scale+(targetScale-from.scale)*ease;
+  developmentApplyTransform();
+  if(t<1)developmentPanFrame=requestAnimationFrame(step);else developmentPanFrame=0;
+ };
+ developmentPanFrame=requestAnimationFrame(step);
+}
 function settingsPersist(){localStorage.setItem("office_ui_settings",JSON.stringify(officeSettings));document.body.classList.toggle("reduce-motion",officeSettings.reduceMotion);settingsRender();}
 function settingsRender(){const motion=$("settingMotion"),haptics=$("settingHaptics"),cloud=$("settingsCloudStatus");if(motion){motion.textContent=officeSettings.reduceMotion?"ВКЛ":"ВЫКЛ";motion.classList.toggle("on",officeSettings.reduceMotion);motion.setAttribute("aria-pressed",String(officeSettings.reduceMotion));}if(haptics){haptics.textContent=officeSettings.haptics?"ВКЛ":"ВЫКЛ";haptics.classList.toggle("on",officeSettings.haptics);haptics.setAttribute("aria-pressed",String(officeSettings.haptics));}if(cloud){const local=localStorage.getItem(KEY)!==null?"Локальная копия сохранена":"Локальная копия пока не создана";cloud.innerHTML=(cloudReady?"<b style=\"color:#10b981\">☁️ Облако синхронизировано</b>":db?"<b style=\"color:#f59e0b\">☁️ Синхронизация не подтверждена</b>":"<b style=\"color:#ef4444\">☁️ Облачный клиент недоступен</b>")+"<br><small>"+local+(cloudError?"<br>Причина: "+String(cloudError).replace(/[&<>]/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;"}[ch])):"")+"</small>";}}
 $("settingMotion").addEventListener("click",()=>{officeSettings.reduceMotion=!officeSettings.reduceMotion;settingsPersist();});
@@ -5720,6 +5810,7 @@ function scheduleGameLoop(){if(!gameFrameId&&!document.hidden)gameFrameId=reques
 function tick(now){gameFrameId=0;spawnVip();
  const dt=Math.min((now-last)/1000,.1);last=now;officeNpcTick(dt);/* employee movement is handled by the unified 3D OfficeCharacterController */
  if(!state.viewing){const inc=companyIncomeFor();if(inc>0){const earned=inc*dt;state.balance+=earned;state.totalEarned+=earned;incomeTimer+=dt;if(incomeTimer>=3){incomeTimer=0;const workers=state.layout.filter(o=>o.type==="desk");workers.forEach(o=>floaters.push({x:o.x,y:o.y,amount:25,t:now}));localSave();updateUI();}}}
+ updateLiveBalanceDisplay();
  if(floorPageActive&&!document.hidden)draw();scheduleGameLoop();
 }
 window.addEventListener("resize",resize);
