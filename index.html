@@ -4586,10 +4586,10 @@ function updateThreeCamera(){
  if(!threeCamera)return;
  if(towerOverviewActive){
   const aspect=Math.max(.54,threeWidth/Math.max(1,threeHeight)),count=buildingFloors.length+(upperFloorPreviewOn?1:0),spacing=1.32,h=Math.max(12.2,count*1.85+4.2);
-  threeCamera.left=-h*aspect*.5;threeCamera.right=h*aspect*.5;threeCamera.top=h*.5;threeCamera.bottom=-h*.5;threeCamera.zoom=1;
-  threeCamera.position.set(11.5,Math.max(18,count*2.8+5.4),14.5);threeCamera.up.set(0,1,0);
-  const targetY=Math.max(0,(count-1)*spacing*.34-.18);
-  threeCamera.lookAt(0,targetY,0);threeCamera.updateProjectionMatrix();threeCameraCacheKey="tower:"+threeWidth+":"+threeHeight;return;
+  threeCamera.left=-h*aspect*.5;threeCamera.right=h*aspect*.5;threeCamera.top=h*.5;threeCamera.bottom=-h*.5;threeCamera.zoom=towerOrbitZoom;
+  const targetY=Math.max(0,(count-1)*spacing*.34-.18),radius=Math.max(20,count*3.1+8),pitch=towerOrbitPitch,yaw=towerOrbitYaw;
+  threeCamera.position.set(Math.sin(yaw)*Math.cos(pitch)*radius,targetY+Math.sin(pitch)*radius,Math.cos(yaw)*Math.cos(pitch)*radius);threeCamera.up.set(0,1,0);
+  threeCamera.lookAt(Math.sin(yaw)*towerOrbitPanX,targetY,Math.cos(yaw)*towerOrbitPanZ);threeCamera.updateProjectionMatrix();threeCameraCacheKey="tower:"+threeWidth+":"+threeHeight;return;
  }
  const n=currentGridSize(),viewGrid=upperFloorPreviewOn?7:n,viewOffset=!state.viewing&&(activeFloorId>0||upperFloorPreviewOn)?UPPER_FLOOR_WORLD_OFFSET:0;
  const aspect=Math.max(.5,threeWidth/Math.max(1,threeHeight)),baseCx=viewGrid/2+viewOffset+cameraOffsetX*.018+threePanX,baseCz=viewGrid/2+viewOffset+cameraOffsetY*.018+threePanZ;
@@ -4751,7 +4751,7 @@ function towerBuildOverview(mainStack=false){
   for(let i=0;i<9;i++){const x=-10+i*2.5,z=-7.6-(i%3)*.65,h=2.2+(i*7%5)*.8,w=1.25+(i%2)*.35;box(root,w,h,1.15,city,x,h/2-.35,z);for(let row=0;row<Math.floor(h/.48);row++)for(let col=0;col<2;col++)if((row+col+i)%3!==0)box(root,.18,.22,.025,cityWindows,x+(col-.5)*.42,.22+row*.48,z+.59);}
   box(root,35,.18,25,makeMat(0x0a1422,.96),0,-.75,-1.8);
  }
- const floors=buildingFloors.slice().sort((a,b)=>a.id-b.id),floorMeshes=[],floorGroups=[],spacing=1.32;
+ const floors=buildingFloors.slice().sort((a,b)=>a.id-b.id),floorMeshes=[],floorGroups=[],spacing=1.2;
  floors.forEach((floor,index)=>{
   const y=index*spacing,active=Number(floor.id)===Number(activeFloorId),level=new THREE.Group(),originShift=Number(floor.id)===0?1:0;level.position.set(originShift,y,originShift);level.name="BuildingFloor_"+floor.id;level.visible=!(mainStack&&active);root.add(level);floorGroups.push({id:floor.id,group:level});
   const gs=Math.max(5,Number(floor.gridSize)||5),floorSize=Number(floor.id)===0?5.4:7.5,slabThickness=Number(floor.id)===0?.28:.12,slabY=-slabThickness/2;
@@ -4816,7 +4816,7 @@ function towerBuildOverview(mainStack=false){
  }
  let previewHit=null;
  if(upperFloorPreviewOn&&!mainStack){const plan=OfficeBuildingFloors.nextPlan(buildingFloors,gridSize);if(plan){const y=floors.length*spacing,preview=new THREE.Group();preview.position.y=y;root.add(preview);const ghost=makeMat(0x718493,.72,.1,{transparent:true,opacity:.36,depthWrite:false}),glow=makeMat(0x4ea0b5,.28,.2,{transparent:true,opacity:.38,emissive:0x16465b,emissiveIntensity:.55});box(preview,7.5,.16,7.5,ghost,0,-.08,0);box(preview,7.5,1.2,.12,ghost,0,.6,-3.68);box(preview,.12,1.2,7.5,ghost,-3.68,.6,0);for(let i=0;i<4;i++)box(preview,1.25,.88,.04,glow,-2.75+i*1.45,.72,-3.57);const hit=new THREE.Mesh(new THREE.PlaneGeometry(7.5,7.5),new THREE.MeshBasicMaterial({transparent:true,opacity:0,depthWrite:false,colorWrite:false,side:THREE.DoubleSide}));hit.rotation.x=-Math.PI/2;hit.position.y=.02;hit.userData.buildingPreview=true;preview.add(hit);previewHit=hit;label(preview,"ПРОЕКТ "+plan.label,2.35,.25,3.8,true);}}
- const topY=Math.max(0,floors.length-1)*spacing+1.3,roof=makeMat(0x283a4b,.42,.48),gold=makeMat(0xe4b65d,.3,.62,{emissive:0x6b4512,emissiveIntensity:.45});if(!mainStack&&!upperFloorPreviewOn)box(root,7.7,.18,7.7,roof,0,topY,0);
+ const topY=Math.max(0,floors.length-1)*spacing+1.3,roof=makeMat(0x283a4b,.42,.48),gold=makeMat(0xe4b65d,.3,.62,{emissive:0x6b4512,emissiveIntensity:.45});/* roof intentionally removed: open-top tower cutaway */
  let beacon=null;if(!mainStack){beacon=new THREE.PointLight(0x42c8e8,2.2,15);beacon.position.set(2.5,topY+.3,3.2);root.add(beacon);const warm=new THREE.PointLight(0xf4bd62,1.5,12);warm.position.set(-2.2,Math.max(1,topY-.4),2.6);root.add(warm);}
  root.userData.animate=now=>{animationWorkers.forEach(w=>{const t=now*2.6+w.phase;w.left.rotation.z=-.42+Math.sin(t)*.035;w.right.rotation.z=.42+Math.cos(t*1.08)*.035;w.head.rotation.y=Math.sin(now*.55+w.phase)*.05;});animationPulseMaterials.forEach((m,i)=>{m.emissiveIntensity=.24+.08*Math.sin(now*1.15+i*.4);});if(beacon)beacon.intensity=1.8+.35*Math.sin(now*2.1);};
  root.userData.floorMeshes=floorMeshes;root.userData.floorGroups=floorGroups;root.userData.previewHit=previewHit;
@@ -6351,6 +6351,71 @@ try{
  if(pending||(!hasDoor&&!localStorage.getItem("office_intro_seen"))){openIntro();}
  else if(gate){gate.classList.toggle("show",!hasDoor);if(!hasDoor)gate.style.display="";}
 }catch(e){}
+})();
+</script>
+
+<style id="office-main-light-theme-20261207">
+:root{--bg:#f3f6fa!important;--panel:#fff!important;--panel2:#f6f8fb!important;--line:#dce4ec!important;--text:#26364a!important;--muted:#718398!important}
+body,#app{background:#f3f6fa!important;color:#26364a!important}
+.top-hud,.glass,.modal-page,.panel,.settings-row,.settings-cloud{background:rgba(255,255,255,.97)!important;color:#26364a!important;border-color:#dce4ec!important;box-shadow:0 6px 22px rgba(35,55,78,.09)!important}
+.hud-brand,.hud-floor,.hud-stats .stat small,.hud-stat small,.goal-line,.goal-line .goal-copy{color:#65798e!important}
+.hud-stats .stat,.hud-stat{background:#f2f5f8!important;border-color:#e1e8ef!important}
+.hud-stats .stat strong,.hud-stat strong{color:#26364a!important}
+.bottom-nav{background:rgba(255,255,255,.98)!important;border:1px solid #dce4ec!important;box-shadow:0 8px 26px rgba(35,55,78,.12)!important}
+.nav-btn{color:#64788d!important;background:transparent!important}
+.nav-btn.active{color:#8a5a13!important;background:#fff3dc!important;border-color:#ecd4a7!important}
+.modal-page{background:rgba(255,255,255,.98)!important}
+.modal-page .panel,.modal-page .player,.modal-page .company,.modal-page .employee-status{background:#fff!important;border-color:#e0e7ee!important;color:#26364a!important}
+.balance-live-fraction{display:none!important}
+#towerOverviewUI{touch-action:none}
+.tower-overview-toolbar,.tower-overview-footer{background:rgba(255,255,255,.96)!important;color:#2b4055!important;border-color:#dce4ec!important;box-shadow:0 8px 24px rgba(35,55,78,.12)!important}
+.tower-overview-title small{color:#6e8094!important}
+#towerOverviewClose{background:#edf2f7!important;color:#30465b!important;border-color:#d4dfe8!important}
+#towerOrbitControls{position:absolute;right:12px;top:calc(84px + env(safe-area-inset-top));display:flex;gap:6px;pointer-events:auto}
+#towerOrbitControls button{width:42px;height:40px;border-radius:11px;background:#fff;border:1px solid #d6e0e9;color:#30465b;font-size:19px;font-weight:800;box-shadow:0 4px 12px rgba(35,55,78,.12)}
+@media(max-width:390px){#towerOrbitControls{top:calc(88px + env(safe-area-inset-top))}#towerOrbitControls button{width:38px;height:38px}}
+</style>
+<script id="office-main-tower-controls-20261207">
+let towerOrbitYaw=.68,towerOrbitPitch=.48,towerOrbitZoom=1,towerOrbitPanX=0,towerOrbitPanZ=0;
+(function(){
+ const attach=()=>{
+  if(typeof towerOverviewEnsureUI!=="function")return;
+  const ui=towerOverviewEnsureUI();if(!ui||ui.dataset.orbitReady)return;ui.dataset.orbitReady="1";
+  const bar=ui.querySelector(".tower-overview-toolbar");
+  const controls=document.createElement("div");controls.id="towerOrbitControls";
+  controls.innerHTML='<button type="button" data-orbit="out" aria-label="Отдалить">−</button><button type="button" data-orbit="in" aria-label="Приблизить">+</button><button type="button" data-orbit="reset" aria-label="Сбросить обзор">↺</button>';
+  bar.appendChild(controls);
+  controls.addEventListener("pointerdown",e=>e.stopPropagation());
+  controls.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;const a=b.dataset.orbit;if(a==="in")towerOrbitZoom=Math.min(2.4,towerOrbitZoom*1.18);else if(a==="out")towerOrbitZoom=Math.max(.55,towerOrbitZoom/1.18);else{towerOrbitYaw=.68;towerOrbitPitch=.48;towerOrbitZoom=1;towerOrbitPanX=0;towerOrbitPanZ=0;}threeCameraCacheKey="";updateThreeCamera();});
+  let drag=null,moved=false;
+  ui.addEventListener("pointerdown",e=>{
+   if(e.target.closest("button"))return;
+   e.preventDefault();e.stopImmediatePropagation();
+   drag={id:e.pointerId,x:e.clientX,y:e.clientY,lastX:e.clientX,lastY:e.clientY};moved=false;
+   try{ui.setPointerCapture(e.pointerId)}catch(_){}
+  },true);
+  ui.addEventListener("pointermove",e=>{
+   if(!drag||drag.id!==e.pointerId)return;
+   const dx=e.clientX-drag.lastX,dy=e.clientY-drag.lastY;
+   if(Math.hypot(e.clientX-drag.x,e.clientY-drag.y)>5)moved=true;
+   if(moved){towerOrbitYaw-=dx*.006;towerOrbitPitch=Math.max(.16,Math.min(1.12,towerOrbitPitch+dy*.004));threeCameraCacheKey="";updateThreeCamera();}
+   drag.lastX=e.clientX;drag.lastY=e.clientY;
+  },true);
+  const end=e=>{
+   if(!drag||drag.id!==e.pointerId)return;
+   const wasMoved=moved;drag=null;
+   if(!wasMoved&&towerOverviewActive&&threeCamera){
+    const rect=threeCanvas.getBoundingClientRect();threePointer.set(((e.clientX-rect.left)/Math.max(1,rect.width))*2-1,-((e.clientY-rect.top)/Math.max(1,rect.height))*2+1);
+    threeRaycaster.setFromCamera(threePointer,threeCamera);const hits=threeRaycaster.intersectObjects(towerOverviewFloorHits,false);
+    if(hits.length){const id=hits[0].object.userData.buildingFloorId,meta=OfficeBuildingFloors.getFloor(buildingFloors,id);if(meta){$("towerOverviewStatus").textContent=meta.name+" · открываю этаж";haptic();closeTowerOverview();switchBuildingFloor(id);}}
+   }
+  };
+  ui.addEventListener("pointerup",end,true);ui.addEventListener("pointercancel",e=>{if(drag&&drag.id===e.pointerId)drag=null;},true);
+  ui.addEventListener("wheel",e=>{if(!towerOverviewActive)return;e.preventDefault();towerOrbitZoom=Math.max(.55,Math.min(2.4,towerOrbitZoom*(e.deltaY<0?1.12:1/1.12)));threeCameraCacheKey="";updateThreeCamera();},{passive:false});
+ };
+ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",attach,{once:true});else attach();
+ const oldOpen=window.openTowerOverview;
+ if(typeof oldOpen==="function")window.openTowerOverview=function(){oldOpen();attach();};
 })();
 </script>
 <script src="./telegram-cloud-backup.js"></script>
