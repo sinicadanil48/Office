@@ -72,4 +72,14 @@ AUDIT.md update: startup synchronization now waits for Telegram CloudStorage bac
 ### Verification
 - Updated tests/building-floors.test.js to cover equal upper-floor sizes and migration of legacy layouts.
 - Expanded tests/grid-system.test.js to cover invalid geometry, integer cell bounds and interaction/passage reservations for newer workstation objects.
-- Automated syntax and unit-test results are pending the current GitHub Actions run. Telegram WebView/WebGL visual verification has not yet been performed.
+- GitHub Actions run 47729189831 completed successfully: JavaScript syntax, GridSystem, Telegram CloudStorage, building-floor unit tests, persistence safeguards and local script references all passed. Telegram WebView/WebGL visual verification has not yet been performed.
+
+
+### Gameplay reference check — 2026-12-07
+
+The requested historical VK reference is the social game "ОФИС" (app 2246292). Archived 2014 gameplay video descriptions list managers, supervisors, secretaries, sysadmins and cleaners as office roles. Secondary descriptions of the same "Офис" game additionally mention hiring managers/administrators/supervisors/guards/secretaries, acquiring office equipment, earning money, raising reputation and completing quests that unlock expansion to another city. These are treated as the gameplay pillars to preserve: staff-role progression, player-built office layout, equipment-driven comfort/productivity, income/reputation and quest-led expansion. The current 3D cutaway art direction remains based on the project's supplied image reference.
+
+Reference URLs:
+- https://www.youtube.com/watch?v=aQy1dXLnzTg (2014 gameplay video; description identifies staff roles)
+- https://ok-gid.ru/ofis-igra-v-odnoklassnikah/ (archived overview of hiring, office equipment and income)
+- https://gameorg.ru/ofis/ (game description: staff hiring, furniture/equipment, comfort, reputation, quests and unlocking another city)
