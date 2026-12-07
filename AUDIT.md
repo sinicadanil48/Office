@@ -55,3 +55,5 @@ AUDIT.md update: startup synchronization now waits for Telegram CloudStorage bac
 - Local player snapshots are now applied to game state before any upload to Supabase. If the cloud row is missing or Supabase cannot initialize, the local state remains playable instead of starting from defaults.
 - Preview geometry scales its window bays, desks, server racks and planters to the next physical floor grid size, including floors 3–5.
 - Unused preview soil material allocations were removed; basement vegetation is hidden only when the basement is the active physical floor.
+
+- Empty physical floors now remain visually empty in the tower overview; only furniture/equipment records from that floor's saved layout generate overview models.

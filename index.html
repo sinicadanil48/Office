@@ -4518,7 +4518,7 @@ function towerBuildOverview(){
    else if(o.type==="meeting")addMeeting(level,x,z,active);
    else if(["coffee","foodmachine","watercooler","security","agency_studio","agency_project","agency_contract_hub","itservice","itdev","itinfra","itsec","media_ads","media_studio","trade_terminal","invest_terminal"].includes(o.type))addEquipment(level,x,z,active);
    else if(String(o.type||"").startsWith("painting_")||String(o.type||"").includes("plant"))addPlant(level,x,z,active);
-  });}else{addPlant(level,-2.8,-2.5,active);addPlant(level,2.75,2.55,active);}
+  });}
   floorMeshes.push({id:floor.id,mesh:base,active});
  });
  let previewHit=null;
