@@ -26,4 +26,4 @@ for(const type of functionalStations){
   const passage=grid.getCell({x:2,z:footprint.w===2?5:5});
   assert.ok(passage&&passage.passageSlots.some(entry=>entry.furnitureId===type),type+" passage slot");
 }
-console.log("GridSystem: 32 checks passed");
+console.log("GridSystem: 34 checks passed");
