@@ -83,3 +83,16 @@ Reference URLs:
 - https://www.youtube.com/watch?v=aQy1dXLnzTg (2014 gameplay video; description identifies staff roles)
 - https://ok-gid.ru/ofis-igra-v-odnoklassnikah/ (archived overview of hiring, office equipment and income)
 - https://gameorg.ru/ofis/ (game description: staff hiring, furniture/equipment, comfort, reputation, quests and unlocking another city)
+
+
+## Isometric cutaway, development map and primary navigation — 2026-12-07
+
+- Reworked the main HUD into a compact premium glass panel, consolidated the primary navigation into four destinations and moved rating, exchange and settings into a secondary “Ещё” menu. Menu routing and active states are wired to the existing `go(page)` navigation; no page logic was replaced.
+- The physical cutaway now uses a shared 1.32-unit upper-floor cadence: every office floor above the basement has a 0.12 slab and 1.20 wall envelope. The basement retains a 0.28 foundation slab. Unconditional front cross-beams and corner uprights were removed from the background storeys; the remaining two shell walls stay as architectural context and user-built partitions/doors are rendered from the saved layout.
+- Inactive storeys are dimmed to 0.13 opacity; the separate basement soil cutaway is dimmed to 0.12 whenever an upper floor is active. The selected floor remains the live, interactive scene. The floor-stack miniature uses the same fixed 7×7 upper-floor footprint as construction floors 2–5.
+- Redesigned the development map without changing the existing economy or unlock rules. Added grouped branch zones (IT, media, agency, trade, investment), status-aware milestones, highlighted available/open links, a live corporate progression meter, specialization counts and richer selected-node details. Node and route animations respect the reduced-motion setting.
+- The existing drag/pinch navigation, zoom controls, direct node selection, specialization selection and paid node-unlock actions remain wired to the same development state and save logic.
+
+### Verification
+- Added a UI regression check covering the floor-step and slab geometry contract, faint inactive floor/soil layers, removed floating beam, wired compact navigation and development-map status elements.
+- JavaScript syntax and all automated tests are checked by the `Office Game CI` workflow. Pixel-level Telegram WebView/WebGL inspection remains a manual verification item.
