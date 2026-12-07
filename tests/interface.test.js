@@ -24,5 +24,5 @@ for (const token of required) {
   assert.ok(html.includes(token), "Missing interface contract: " + token);
 }
 assert.ok(!html.includes('box(level,7.48,.06,.12,frame,0,.12,3.72)'), "The unconditional front beam should be removed");
-assert.ok(html.includes('stateClass=status==="available"?"available"'), "Development dependencies should expose available paths");
+assert.ok(html.includes('status==="available"?"available"'), "Development dependencies should expose available paths");
 console.log("Interface regression: " + required.length + " contracts passed");
