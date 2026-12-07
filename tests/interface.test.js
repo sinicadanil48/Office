@@ -43,7 +43,7 @@ assert.ok(html.includes('soil.position.set(-UPPER_FLOOR_WORLD_OFFSET,-1.32,-UPPE
 assert.ok(html.includes('developmentCenter(true);});'), "Tapping the development detail card must refocus the selected node");
 assert.ok(html.includes('id="navMoreButton"') && html.includes('office-live-hud-and-tab-design'), "The compact command deck and tab styles must be present");
 const towerStart = html.indexOf("function towerBuildOverview(");
-const towerEnd = html.indexOf("\\nlet upperFloorSoilGroup", towerStart);
+const towerEnd = html.indexOf("\nlet upperFloorSoilGroup", towerStart);
 assert.ok(towerStart >= 0 && towerEnd > towerStart, "Tower overview renderer must remain a distinct block");
 const towerSource = html.slice(towerStart, towerEnd);
 assert.ok(towerSource.includes("floorGroups=[],spacing=1.32"), "Tower floors must use the 1.32-unit physical floor pitch");
