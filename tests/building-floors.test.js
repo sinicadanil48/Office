@@ -85,15 +85,19 @@ const crowded = Floors.normalize({
     {id:"meeting-a",type:"meeting",x:4,y:2,rot:0},
     {id:"plant-a",type:"plant_palm",x:8,y:8},
     {id:"partition-a",type:"wall_partition",x:6,y:6,rot:0,edgeKey:"z:6:6"},
-    {id:"painting-a",type:"painting_1",x:6,y:6,rot:0,wallKey:"z:6:6"}
+    {id:"painting-a",type:"painting_1",x:6,y:6,rot:0,wallKey:"z:6:6"},
+    {id:"painting-external",type:"painting_2",x:8,y:0,rot:0,posX:8,wallKey:"outer:z:8"}
   ]}
 });
 const migratedObjects=crowded.floorLayouts[1];
-assert.equal(migratedObjects.length,6);
-assert.equal(migratedObjects.map(o=>o.id).sort().join(","),"desk-a,desk-b,meeting-a,painting-a,partition-a,plant-a");
+assert.equal(migratedObjects.length,7);
+assert.equal(migratedObjects.map(o=>o.id).sort().join(","),"desk-a,desk-b,meeting-a,painting-a,painting-external,partition-a,plant-a");
 const migratedPartition=migratedObjects.find(o=>o.id==="partition-a");
 const migratedPainting=migratedObjects.find(o=>o.id==="painting-a");
 assert.equal(migratedPainting.wallKey,migratedPartition.edgeKey);
+const exteriorPainting=migratedObjects.find(o=>o.id==="painting-external");
+assert.equal(exteriorPainting.wallKey,"outer:z:4.5");
+assert.equal(exteriorPainting.posX,4.5);
 const occupiedBounds=[];
 for(const object of migratedObjects){
   if(["wall_partition","wall_door","entrance_door","painting_1","painting_2","painting_3"].includes(object.type))continue;
