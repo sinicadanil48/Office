@@ -57,3 +57,19 @@ AUDIT.md update: startup synchronization now waits for Telegram CloudStorage bac
 - Unused preview soil material allocations were removed; basement vegetation is hidden only when the basement is the active physical floor.
 
 - Empty physical floors now remain visually empty in the tower overview; only furniture/equipment records from that floor's saved layout generate overview models.
+
+
+## Physical floor stack and grid normalization — 2026-12-07
+
+- Physical office floors 2–5 now share a fixed 7×7 world grid; the basement retains its independent dimensions. New purchases use the same upper-floor size.
+- Existing upper-floor layouts saved at 9×9, 11×11 or 13×13 are migrated into the shared 7×7 footprint with half-cell snapping and bounds checks; object IDs and wall-to-painting references are preserved where present.
+- A stacked 3D cutaway is rendered behind the active editable room. The selected floor remains the live scene; saved layouts on other floors are represented above and below it. The scene is rebuilt only when the active floor or a non-active floor layout changes, so normal object placement does not rebuild the tower stack every frame.
+- The physical floor step is 1.32 scene units (1.20 wall height + 0.12 slab), matching the existing basement-to-second-floor preview. The tower overview uses the same spacing.
+- Added separate up/down floor controls while retaining the direct floor menu. The camera target and zoom account for the full built stack. Background floor worker idle animations continue in the existing render loop.
+- Upper-floor preview no longer hides basement earth/vegetation. The preview remains a ghost layer in the active scene; it is not duplicated inside the background stack.
+- GridSystem validation now rejects invalid/non-finite footprints and non-integer cell coordinates. Interaction/passage reservations were added for IT service/dev/infra/security workstations and agency/media/trade/investment work zones that were missing from the original grid object taxonomy.
+
+### Verification
+- Updated tests/building-floors.test.js to cover equal upper-floor sizes and migration of legacy layouts.
+- Expanded tests/grid-system.test.js to cover invalid geometry, integer cell bounds and interaction/passage reservations for newer workstation objects.
+- Automated syntax and unit-test results are pending the current GitHub Actions run. Telegram WebView/WebGL visual verification has not yet been performed.
