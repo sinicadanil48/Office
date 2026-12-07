@@ -1,0 +1,48 @@
+name: Office Game CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Check JavaScript syntax
+        run: |
+          node --check GridSystem.js
+          node --check telegram-cloud-backup.js
+          node - <<'NODE'
+          const fs = require('node:fs');
+          const vm = require('node:vm');
+          const html = fs.readFileSync('index.html', 'utf8');
+          const scripts = [...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)]
+            .filter(([, attrs]) => !/\btype\s*=\s*["']importmap["']/i.test(attrs))
+            .map(([, , code]) => code.trim())
+            .filter(Boolean);
+          if (!scripts.length) throw new Error('No inline JavaScript blocks found');
+          scripts.forEach((code, index) => new vm.Script(code, { filename: 'index-inline-' + (index + 1) + '.js' }));
+          console.log('Parsed ' + scripts.length + ' inline JavaScript blocks');
+          NODE
+      - name: Grid system tests
+        run: node tests/grid-system.test.js
+      - name: Telegram CloudStorage tests
+        run: node tests/cloud-storage.test.js
+      - name: Check local script references
+        run: |
+          node - <<'NODE'
+          const fs = require('node:fs');
+          const html = fs.readFileSync('index.html', 'utf8');
+          const paths = [...html.matchAll(/<script\b[^>]*\bsrc=["']([^"']+)["']/gi)].map(m => m[1]);
+          const missing = paths.filter(path => !/^(?:https?:|data:|\/\/)/i.test(path) && !fs.existsSync(path.replace(/^\.\//, '')));
+          if (missing.length) throw new Error('Missing local script files: ' + missing.join(', '));
+          console.log('All local script references exist');
+          NODE
