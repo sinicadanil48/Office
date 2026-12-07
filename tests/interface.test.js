@@ -67,10 +67,4 @@ assert.ok(threeCanvasDeclaration >= 0 && threeCanvasScriptStart >= 0 && threeCan
 assert.ok(towerControllerStart > threeCanvasDeclaration && towerControllerStart > threeCanvasScriptStart && towerControllerStart < threeCanvasScriptEnd, "Tower controller must initialize after threeCanvas inside the same app IIFE");
 assert.ok(!html.includes('<script id="office-main-tower-controls-20261207">'), "Tower controller must not be isolated from private scene state");
 
-const threeCanvasDeclaration = html.indexOf("const threeCanvas=");
-const towerControllerPosition = html.indexOf("// Tower interaction controller shares the application IIFE");
-const threeCanvasScriptStart = html.lastIndexOf("<script", threeCanvasDeclaration);
-const threeCanvasScriptEnd = html.indexOf("</script>", threeCanvasDeclaration);
-assert.ok(threeCanvasDeclaration >= 0 && towerControllerPosition > threeCanvasDeclaration, "Tower controller must initialize after threeCanvas is declared");
-assert.ok(towerControllerPosition > threeCanvasScriptStart && towerControllerPosition < threeCanvasScriptEnd, "Tower controller must be inside the same script as threeCanvas");
 console.log("Interface regression: " + required.length + " contracts passed");
