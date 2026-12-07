@@ -24,6 +24,11 @@ The **＋ ПОСТРОИТЬ ЭТАЖ** preview is a real construction flow:
 
 Physical floors are separate from the company's progression tier (Basement → Coworking → Business Centre → IT Tower → Penthouse). Progression changes company income multipliers; it does not resize or overwrite physical floor plans.
 
+## Interface and development
+The main HUD uses a compact glass status panel and a four-destination bottom navigation. Rating, exchange and settings are grouped in the secondary **Ещё** menu. The full-screen development map groups the corporate milestones and five specialization branches, shows unlocked/available/locked states and provides a selected-node detail panel. Unlock costs, dependencies and save semantics remain in the existing development state model.
+
+The isometric building cutaway follows the supplied office-skyscraper reference: upper storeys share one footprint and 1.32-unit vertical cadence, the basement has its own foundation/soil cutaway, and non-active floors are rendered as low-opacity context behind the playable floor.
+
 ## Economy and saves
 Cash income, prestige and offline income aggregate all physical floor layouts. Employee energy/mood affects productivity; offline DDoS and blocked-desk periods remain included. Physical floor metadata and all floor layouts are saved in local storage and the Supabase layout metadata. Telegram CloudStorage provides an additional chunked backup.
 
