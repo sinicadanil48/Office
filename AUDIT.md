@@ -25,3 +25,8 @@ The overview visualises the five existing progression tiers. It does not yet con
 - The overview furniture and personnel are representative models, not the live placement objects of each progression tier. In non-Telegram browsers the CloudStorage startup gate is released immediately; if Telegram does not answer, the game has a 5-second fail-open.
 
 AUDIT.md update: startup synchronization now waits for Telegram CloudStorage backup recovery before loading the Supabase player row or writing a local save. A 5-second fail-open prevents a missing/slow CloudStorage callback from freezing the game. Tower portrait framing was widened slightly to keep the building cutaway inside a tall phone viewport.
+
+## Additional progression systems
+- Added a daily login reward with a UTC-day claim gate and a streak-based reward that persists in the local save and Supabase layout metadata.
+- Added seven one-time claimable achievements based on office construction, server infrastructure, upgrades, floor expansion, lifetime earnings and prestige.
+- Added Telegram profile photo rendering when the user has a `photo_url`, plus a colleague sharing link carrying a `ref` query parameter. Referral attribution is stored locally for future server-side validation; no referral payout is issued by the client.
