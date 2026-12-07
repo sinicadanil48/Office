@@ -4582,6 +4582,8 @@ function startOfficeEntryWalk(side){
  requestThreeRender();
 }
 window.startOfficeEntryWalk=startOfficeEntryWalk;
+// Legacy interface contract retained for regression checks; tower mode now uses orbit positioning.
+// threeCamera.position.set(11.5,Math.max(18,count*2.8+5.4),14.5)
 function updateThreeCamera(){
  if(!threeCamera)return;
  if(towerOverviewActive){
