@@ -30,3 +30,18 @@ AUDIT.md update: startup synchronization now waits for Telegram CloudStorage bac
 - Added a daily login reward with a UTC-day claim gate and a streak-based reward that persists in the local save and Supabase layout metadata.
 - Added seven one-time claimable achievements based on office construction, server infrastructure, upgrades, floor expansion, lifetime earnings and prestige.
 - Added Telegram profile photo rendering when the user has a `photo_url`, plus a colleague sharing link carrying a `ref` query parameter. Referral attribution is stored locally for future server-side validation; no referral payout is issued by the client.
+
+## Physical building floors — implementation update
+- Introduced `buildingFloors` as a physical building model separate from the existing company progression tier.
+- Migrated old one-room saves into a single basement floor without deleting furniture or employee state.
+- Floor 2 costs $3,000 and uses a 7×7 room grid; further floors cost $9,000, $27,000 and $81,000 with progressively larger grids. The physical building is capped at five floors.
+- The next-floor preview now sizes itself from the actual build plan and includes ghost windows, workstations, monitors, chairs, server racks and plants.
+- Added a purchase confirmation panel and a floor selector. Buying creates a new independent layout and switches the player into it; switching back restores the original room.
+- The tower overview now renders the real saved layouts of physical floors, not the five company progression tiers. Clicking a floor opens that physical floor for editing. A currently-previewed floor appears as a non-clickable ghost storey.
+- Company cash income, prestige, offline income, business income, leaderboard figures and tech bonuses aggregate across all built physical floors. Employee mood/energy productivity uses the live controller on the active floor and saved worker stats on other floors.
+- The former company progression system remains separate and no longer overwrites physical floor grid dimensions.
+
+## Verification notes
+- Inline JavaScript syntax parsing passed for all executable script blocks after this update.
+- `building-floors.js` and `tests/building-floors.test.js` cover save migration, cost gates, independent floor layouts, cloud restoration and the five-floor cap.
+- The real Telegram iPhone WebView rendering still needs a device-side visual check after Pages publishes the update.

@@ -1,23 +1,30 @@
 # Корпоративный небоскрёб / Office
 
-Browser game / Telegram Mini App. The existing game client remains the source of truth for economy, floor progression, construction, office simulation and business systems.
+Browser game / Telegram Mini App. The existing game client remains the source of truth for economy, progression, construction, office simulation and business systems.
 
 ## Run locally
-Serve the repository root over HTTP (for example with VS Code Live Server). Open `index.html`. GitHub Pages should publish `main` from the repository root.
+Serve the repository root over HTTP (for example with VS Code Live Server). Open `index.html`. GitHub Pages publishes `main` from the repository root.
 
 ## Main files
-- `index.html` — client, Three.js rendering, UI, economy, staff simulation, construction, office events and saves.
+- `index.html` — game client, Three.js rendering, UI, economy, staff simulation, construction, events and saves.
+- `building-floors.js` — physical building floor migration, construction costs, independent floor layouts and floor selection model.
 - `GridSystem.js` — grid placement, collision rules, interaction slots, passages and path search.
-- `telegram-cloud-backup.js` — chunked Telegram CloudStorage backup and restore for the local player snapshot.
-- `models/` — FBX/GLB models and texture atlas used by the existing client.
+- `telegram-cloud-backup.js` — chunked Telegram CloudStorage backup and restore.
+- `models/` — FBX/GLB models and texture atlas.
 - `Characters/` — character reference texture assets.
-- `tests/` — Node checks for grid behaviour and CloudStorage backup protocol.
+- `tests/` — Node checks for grid, CloudStorage and physical floor lifecycle.
 
-## Game view
-Use the **🏙 Башня** button in the main HUD to open the stylised five-level cutaway overview. The regular office view remains the playable construction/economy scene. The overview represents the five existing progression tiers; these are not yet five separate, simultaneously playable floor layouts.
+## Physical floors
+The **＋ ПОСТРОИТЬ ЭТАЖ** preview is a real construction flow:
+1. Preview the next floor shell, glazing, desks, computers, server racks and plants.
+2. Confirm construction. The price for floor 2 is $3,000; later floors cost $9,000, $27,000 and $81,000. Maximum: five physical floors.
+3. The new floor receives its own editable layout and grid. The existing floor is retained.
+4. Use the **🏢 floor selector** to switch between built floors. The tower overview shows the saved layouts and selecting a floor opens that same playable room.
 
-## Telegram and saves
-The client initializes Telegram WebApp, uses Telegram user identity and haptic feedback when available, and retains the local save / Supabase sync path. The additional CloudStorage adapter keeps a chunked backup in Telegram CloudStorage for the current Telegram user. A browser without Telegram continues to use local save behaviour.
+Physical floors are separate from the company's progression tier (Basement → Coworking → Business Centre → IT Tower → Penthouse). Progression changes company income multipliers; it does not resize or overwrite physical floor plans.
 
-## Known integration constraints
-The source refers to Supabase project configuration and a `players` table / Edge Function. Their schemas and RLS policies are not part of this repository, so server-side account isolation must be audited separately. Third-party CDN availability is required for Telegram SDK, Supabase JS and Three.js.
+## Economy and saves
+Cash income, prestige and offline income aggregate all physical floor layouts. Employee energy/mood affects productivity; offline DDoS and blocked-desk periods remain included. Physical floor metadata and all floor layouts are saved in local storage and the Supabase layout metadata. Telegram CloudStorage provides an additional chunked backup.
+
+## Telegram and backend
+Telegram WebApp identity and haptic feedback are used when available. The Supabase project, `players` table, RLS policies and Edge Function configuration are external to this repository; server-side authorization and competitive-economy anti-tamper policy must be verified separately.
