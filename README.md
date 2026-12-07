@@ -18,8 +18,9 @@ Serve the repository root over HTTP (for example with VS Code Live Server). Open
 The **＋ ПОСТРОИТЬ ЭТАЖ** preview is a real construction flow:
 1. Preview the next floor shell, glazing, desks, computers, server racks and plants.
 2. Confirm construction. The price for floor 2 is $3,000; later floors cost $9,000, $27,000 and $81,000. Maximum: five physical floors.
-3. The new floor receives its own editable layout and grid. The existing floor is retained.
-4. Use the **🏢 floor selector** to switch between built floors. The tower overview shows the saved layouts and selecting a floor opens that same playable room.
+3. Every upper office floor (2–5) uses the same 7×7 placement grid. Legacy upper-floor layouts are migrated to that footprint when loaded; the basement keeps its own grid.
+4. The main 3D scene shows a stacked cutaway of all built floors while the selected floor remains the fully editable room. Use the up/down arrows or the floor menu to switch the live room.
+5. Floor surfaces are separated by 1.32 world units (1.20 wall height plus 0.12 slab); the tower overview and construction preview use the same vertical step.
 
 Physical floors are separate from the company's progression tier (Basement → Coworking → Business Centre → IT Tower → Penthouse). Progression changes company income multipliers; it does not resize or overwrite physical floor plans.
 
