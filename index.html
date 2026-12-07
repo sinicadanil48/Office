@@ -1059,12 +1059,14 @@ const fillLight=new THREE.DirectionalLight(0x566b80,.28);fillLight.position.set(
 let threeEnvironmentGroup=null,threeEnvironmentTier=-1,threeAtmosphereTransition=null;
 let towerOverviewActive=false,towerOverviewGroup=null,threeBuildingStackGroup=null,threeBuildingStackSignature="",towerOverviewPrevious=null,towerOverviewFloorHits=[],towerOverviewWorkers=[],towerOverviewPulseMaterials=[];
 const threeRoot=new THREE.Group();threeScene.add(threeRoot);
+const UPPER_FLOOR_WORLD_OFFSET=-2;
+function activeFloorWorldOffset(){return Number(activeFloorId)>0?UPPER_FLOOR_WORLD_OFFSET:0;}
 let upperFloorPreviewOn=false,upperFloorPreviewGroup=null;
 function disposeUpperFloorPreview(){if(upperFloorPreviewGroup){threeRoot.remove(upperFloorPreviewGroup);disposeThreeTree(upperFloorPreviewGroup);upperFloorPreviewGroup=null;}const basementEarthGroup=threeFloorGroup?.userData?.basementEarth;if(basementEarthGroup){basementEarthGroup.visible=true;basementEarthGroup.children.forEach(child=>{if(child.userData?.basementNature)child.visible=true;});}}
 function updateUpperFloorPreview(){
  disposeUpperFloorPreview();if(!upperFloorPreviewOn||state.viewing||activeFloorId!==buildingFloors.length-1)return;
  const plan=OfficeBuildingFloors.nextPlan(buildingFloors,gridSize);if(!plan)return;
- const g=new THREE.Group(),start=-2,n=plan.gridSize,baseY=1.2;
+ const g=new THREE.Group(),start=activeFloorId===0?UPPER_FLOOR_WORLD_OFFSET:0,n=plan.gridSize,baseY=1.2;
  // Preview upper floor is rendered opaque so it reads as a real floor rather than blending into the basement.
  const upperFloorMat=mat(0x55595d,.94,0);
  const wallMat=mat(0xd8d8d5,.96,0);
@@ -2759,7 +2761,7 @@ function createBasementEarthCutaway(roomWidth=5,roomDepth=5,wallHeight=1.2){
  const outerX=-.24,outerZ=-.24,grassTop=wallHeight-.018,soilTop=grassTop-grassThickness,soilBottom=-.85,soilHeight=soilTop-soilBottom,soilCenter=(soilTop+soilBottom)/2;
  // Foundation top meets soil bottom; the slab is lowered below the office floor.
  const foundation=new THREE.Mesh(new THREE.BoxGeometry(roomWidth+.24, .55, roomDepth+.24),concreteMat);
- foundation.position.set((roomWidth-.24)/2,-.575,(roomDepth-.24)/2);foundation.receiveShadow=true;group.add(foundation);
+ foundation.position.set((roomWidth-.24)/2,-.575,(roomDepth-.24)/2);foundation.receiveShadow=true;foundation.userData.basementFoundation=true;group.add(foundation);
  // Soil arms extend slightly behind the wall plane and overlap at the corner to close all seams.
  const soilParts=[
   {w:earthThickness+join,d:roomDepth-outerZ+join,x:outerX-earthThickness/2+join/2,z:(outerZ+roomDepth)/2},
@@ -4479,7 +4481,7 @@ function rebuildThreeScene(){
  });
  threeOfficeControllers.clear();dev3dGameMixers.forEach(m=>m.stopAllAction());dev3dGameMixers.length=0;dev3dProceduralRigs.length=0;dev3dTypingControllers.length=0;const tier=currentFloorTier(),n=currentGridSize();if(tier!==threeEnvironmentTier)setThreeAtmosphere(tier,n);threeSceneSignature=getThreeSceneSignature();if(threeFurnitureGroup){threeRoot.remove(threeFurnitureGroup);disposeThreeTree(threeFurnitureGroup);}officeNpcRuntime.mesh=null;
  if(visitorSnapshot&&officeNpcRuntime.visitor)officeNpcRuntime.visitor.rebuildSnapshot=visitorSnapshot;
- officeEntranceDoor3D=null;threeFurnitureGroup=new THREE.Group();threeRoot.add(threeFurnitureGroup);threeWorkerGroups.clear();addRoom3D();updateUpperFloorPreview();const floor=currentLayout();if(state.entranceDoorSide){const doorObj={type:"entrance_door",x:0,y:0,rot:state.entranceDoorSide==="left"?1:0,posX:state.entranceDoorSide==="right"?.78:-.12,posY:0,posZ:state.entranceDoorSide==="left"?.78:-.12,rotationY:state.entranceDoorSide==="left"?Math.PI/2:0,edgeKey:state.entranceDoorSide==="right"?"outer:z:0":"outer:x:0",floor:floorTier};officeEntranceDoor3D=createDecor3D(threeFurnitureGroup,doorObj);}
+ officeEntranceDoor3D=null;threeRoot.position.set(activeFloorWorldOffset(),0,activeFloorWorldOffset());threeRoot.updateMatrixWorld(true);threeFurnitureGroup=new THREE.Group();threeRoot.add(threeFurnitureGroup);threeWorkerGroups.clear();addRoom3D();updateUpperFloorPreview();const floor=currentLayout();if(state.entranceDoorSide){const doorObj={type:"entrance_door",x:0,y:0,rot:state.entranceDoorSide==="left"?1:0,posX:state.entranceDoorSide==="right"?.78:-.12,posY:0,posZ:state.entranceDoorSide==="left"?.78:-.12,rotationY:state.entranceDoorSide==="left"?Math.PI/2:0,edgeKey:state.entranceDoorSide==="right"?"outer:z:0":"outer:x:0",floor:floorTier};officeEntranceDoor3D=createDecor3D(threeFurnitureGroup,doorObj);}
  floor.forEach(o=>{let g;switch(o.type){case"desk":g=createDesk(threeFurnitureGroup,o);threeWorkerGroups.set(o,g);break;case"ceo":g=createCEO(threeFurnitureGroup,o);break;case"coffee":g=createCoffee(threeFurnitureGroup,o);break;case"foodmachine":g=createFoodMachine(threeFurnitureGroup,o);break;case"watercooler":g=createWaterCooler(threeFurnitureGroup,o);break;case"server":g=createServer(threeFurnitureGroup,o);break;case"meeting":g=createMeeting(threeFurnitureGroup,o);break;case"security":g=createSecurity(threeFurnitureGroup,o);break;case"reception":g=createReception(threeFurnitureGroup,o);break;case"manager":g=createManagerDesk(threeFurnitureGroup,o);break;case"agency_studio":case"agency_project":case"agency_contract_hub":g=createAgencyWorkplace(threeFurnitureGroup,o);break;case"itservice":case"itdev":case"itinfra":case"itsec":g=createITBranchModel(threeFurnitureGroup,o,o.type);break;case"media_ads":case"media_studio":case"trade_terminal":case"invest_terminal":g=createBusinessBranchModel(threeFurnitureGroup,o,o.type);break;default:if(isDecorType(o.type))g=createDecor3D(threeFurnitureGroup,o);}if(g){g.userData.object=o;g.traverse(mesh=>{if(mesh.isMesh){mesh.userData.entity=o;mesh.userData.pickable=mesh.userData.isDoorLeaf?false:true;if(mesh.userData.isDoorLeaf)mesh.raycast=function(){};}});if(o.type==="desk")attachCyberLockIndicator(g);}});
  floor.forEach(o=>{if(o.type==="ceo"||o.type==="desk"||o.type==="coffee"||o.type==="foodmachine"||o.type==="watercooler"||o.type==="security"||o.type==="reception"||o.type==="manager"||isDecorType(o.type))return;const key=o.type;const custom=dev3dUsePreset(threeFurnitureGroup,o,key);if(custom){const base=threeFurnitureGroup.children.find(c=>c.userData.object===o);if(base)base.visible=false;}});
  // Tag every final renderable mesh after custom/preset substitutions so picking maps to the owning layout entity.
@@ -4676,10 +4678,15 @@ function towerBuildOverview(mainStack=false){
  }
  const floors=buildingFloors.slice().sort((a,b)=>a.id-b.id),floorMeshes=[],floorGroups=[],spacing=1.32;
  floors.forEach((floor,index)=>{
-  const y=index*spacing,active=Number(floor.id)===Number(activeFloorId),level=new THREE.Group();level.position.y=y;level.name="BuildingFloor_"+floor.id;level.visible=!(mainStack&&active);root.add(level);floorGroups.push({id:floor.id,group:level});
+  const y=index*spacing,active=Number(floor.id)===Number(activeFloorId),level=new THREE.Group(),originShift=Number(floor.id)===0?1:0;level.position.set(originShift,y,originShift);level.name="BuildingFloor_"+floor.id;level.visible=!(mainStack&&active);root.add(level);floorGroups.push({id:floor.id,group:level});
   const gs=Math.max(5,Number(floor.gridSize)||5),floorSize=Number(floor.id)===0?5.4:7.5,slabThickness=Number(floor.id)===0?.28:.12,slabY=-slabThickness/2;
   const slab=makeMat(active?0x78838d:0x596573,.84),wall=makeMat(active?0xe1e6e9:0x8996a2,.88),frame=makeMat(active?0xa9bbc7:0x536575,.42,.42),glass=makeMat(0x397b96,.2,.3,{emissive:0x0b3348,emissiveIntensity:.42});
   const base=box(level,floorSize,slabThickness,floorSize,slab,0,slabY,0);base.userData.buildingFloorId=floor.id;
+  if(!mainStack&&Number(floor.id)===0){
+   const earth=createBasementEarthCutaway(5,5,1.2);earth.position.set(-2.5,-.35,-2.5);
+   const foundation=earth.children.find(child=>child.userData?.basementFoundation);if(foundation)foundation.visible=false;
+   level.add(earth);
+  }
   if(!mainStack){const hit=new THREE.Mesh(new THREE.PlaneGeometry(floorSize,floorSize),new THREE.MeshBasicMaterial({transparent:true,opacity:0,depthWrite:false,colorWrite:false,side:THREE.DoubleSide}));hit.rotation.x=-Math.PI/2;hit.position.y=.025;hit.userData.buildingFloorId=floor.id;level.add(hit);towerOverviewFloorHits.push(hit);}
   const wallH=1.2,backZ=-floorSize/2,leftX=-floorSize/2;
   box(level,floorSize,wallH,.14,wall,0,wallH/2,backZ);
@@ -4692,7 +4699,7 @@ function towerBuildOverview(mainStack=false){
   }
   const labelZ=floorSize/2+.045;
   label(level,floor.label||floor.name,floorSize*.31,.22,labelZ,active);
-  const layout=floorLayouts[floor.id]||[],scale=mainStack&&Number(floor.id)===0?4.25/gs:6.1/gs,localStart=-gs*scale/2;
+  const layout=floorLayouts[floor.id]||[],scale=Number(floor.id)===0?4.25/gs:6.1/gs,localStart=-gs*scale/2;
   if(layout.length){layout.forEach((o,i)=>{
    const x=localStart+((Number(o.x)||0)+.5)*scale,z=localStart+((Number(o.y)||0)+.5)*scale,phase=i+Number(floor.id)*3;
    if(["desk","ceo","manager","reception"].includes(o.type))addDesk(level,x,z,active,phase);
@@ -4738,18 +4745,29 @@ function towerBuildOverview(mainStack=false){
  let beacon=null;if(!mainStack){beacon=new THREE.PointLight(0x42c8e8,2.2,15);beacon.position.set(2.5,topY+.3,3.2);root.add(beacon);const warm=new THREE.PointLight(0xf4bd62,1.5,12);warm.position.set(-2.2,Math.max(1,topY-.4),2.6);root.add(warm);}
  root.userData.animate=now=>{animationWorkers.forEach(w=>{const t=now*2.6+w.phase;w.left.rotation.z=-.42+Math.sin(t)*.035;w.right.rotation.z=.42+Math.cos(t*1.08)*.035;w.head.rotation.y=Math.sin(now*.55+w.phase)*.05;});animationPulseMaterials.forEach((m,i)=>{m.emissiveIntensity=.24+.08*Math.sin(now*1.15+i*.4);});if(beacon)beacon.intensity=1.8+.35*Math.sin(now*2.1);};
  root.userData.floorMeshes=floorMeshes;root.userData.floorGroups=floorGroups;root.userData.previewHit=previewHit;
- if(mainStack){root.position.set(3.5,-activeFloorId*spacing,3.5);threeBuildingStackGroup=root;}
+ if(mainStack){root.position.set(0,0,0);threeBuildingStackGroup=root;}
  else towerOverviewGroup=root;
  threeScene.add(root);return root;
 }
+let upperFloorSoilGroup=null;
 function rebuildPhysicalFloorStack(){
- const signature=JSON.stringify([activeFloorId,buildingFloors.map(f=>[f.id,f.gridSize,f.label,(floorLayouts[f.id]||[]).filter(()=>Number(f.id)!==Number(activeFloorId)).map(o=>[o.id,o.type,o.x,o.y,o.rot,o.level,o.posX,o.posY,o.posZ,o.wallKey])])]);
- if(state.viewing||buildingFloors.length<2){
-  if(threeBuildingStackGroup){threeScene.remove(threeBuildingStackGroup);disposeThreeTree(threeBuildingStackGroup);threeBuildingStackGroup=null;}
+ if(threeBuildingStackGroup){threeScene.remove(threeBuildingStackGroup);disposeThreeTree(threeBuildingStackGroup);threeBuildingStackGroup=null;}
+ const signature=JSON.stringify([activeFloorId,state.viewing,buildingFloors.length]);
+ if(state.viewing||activeFloorId===0){
+  if(upperFloorSoilGroup){threeRoot.remove(upperFloorSoilGroup);disposeThreeTree(upperFloorSoilGroup);upperFloorSoilGroup=null;}
   threeBuildingStackSignature=signature;return;
  }
- if(threeBuildingStackGroup&&threeBuildingStackSignature===signature)return;
- towerBuildOverview(true);threeBuildingStackSignature=signature;
+ if(upperFloorSoilGroup&&threeBuildingStackSignature===signature)return;
+ if(upperFloorSoilGroup){threeRoot.remove(upperFloorSoilGroup);disposeThreeTree(upperFloorSoilGroup);upperFloorSoilGroup=null;}
+ // Keep the basement's visible soil columns beside the active upper office.
+ // The office root is shifted by -2, so the soil cutaway is shifted +2 in local space.
+ const soil=createBasementEarthCutaway(5,5,1.2);
+ soil.name="UpperFloorBasementSoilColumns";
+ soil.position.set(-UPPER_FLOOR_WORLD_OFFSET,0,-UPPER_FLOOR_WORLD_OFFSET);
+ const foundation=soil.children.find(child=>child.userData?.basementFoundation);
+ if(foundation)foundation.visible=false;
+ threeRoot.add(soil);upperFloorSoilGroup=soil;
+ threeBuildingStackSignature=signature;
 }
 function towerOverviewEnsureUI(){
  let ui=$("towerOverviewUI");if(ui)return ui;
