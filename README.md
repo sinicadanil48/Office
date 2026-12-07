@@ -1,38 +1,23 @@
-# Корпоративный небоскрёб / Office Empire
+# Корпоративный небоскрёб / Office
 
-Эта сборка использует загруженные исходники предыдущей игры как основную версию вместо упрощённого процедурного прототипа.
+Browser game / Telegram Mini App. The existing game client remains the source of truth for economy, floor progression, construction, office simulation and business systems.
 
-## Запуск и публикация
+## Run locally
+Serve the repository root over HTTP (for example with VS Code Live Server). Open `index.html`. GitHub Pages should publish `main` from the repository root.
 
-Сборка не требует npm или backend для локального запуска. Для теста используйте локальный HTTP-сервер (например, VS Code Live Server). Для публикации положите содержимое этой папки в корень репозитория и включите GitHub Pages: Settings → Pages → Deploy from a branch → `main` → `/ (root)`.
+## Main files
+- `index.html` — client, Three.js rendering, UI, economy, staff simulation, construction, office events and saves.
+- `GridSystem.js` — grid placement, collision rules, interaction slots, passages and path search.
+- `telegram-cloud-backup.js` — chunked Telegram CloudStorage backup and restore for the local player snapshot.
+- `models/` — FBX/GLB models and texture atlas used by the existing client.
+- `Characters/` — character reference texture assets.
+- `tests/` — Node checks for grid behaviour and CloudStorage backup protocol.
 
-Игра использует Three.js и Supabase JS с CDN. Доступность CDN требуется для загрузки клиента и динамических загрузчиков.
+## Game view
+Use the **🏙 Башня** button in the main HUD to open the stylised five-level cutaway overview. The regular office view remains the playable construction/economy scene. The overview represents the five existing progression tiers; these are not yet five separate, simultaneously playable floor layouts.
 
-## Основные файлы
+## Telegram and saves
+The client initializes Telegram WebApp, uses Telegram user identity and haptic feedback when available, and retains the local save / Supabase sync path. The additional CloudStorage adapter keeps a chunked backup in Telegram CloudStorage for the current Telegram user. A browser without Telegram continues to use local save behaviour.
 
-- `index.html` — основной игровой клиент, интерфейс, игровой цикл, экономика, строительство, развитие, события, режим разработчика, синхронизация.
-- `GridSystem.js` — клеточная сетка, занятость, проходимость, проходы, проверка размещения, поиск пути.
-- `models/Cartoon_Office_Pack_Free_All.fbx` — мебельный 3D-пакет.
-- `models/Cartoon_Office_Pack_Atlas.png` — текстурный атлас, совместимое имя добавлено из `IMG_9644.PNG`.
-- `models/Typing.glb` — имя, которое ожидает старый загрузчик; копия предоставленного `Typing 2.glb`.
-- `models/IMG_9644.PNG`, `models/IMG_9645.PNG`, `Characters/IMG_9645.PNG` — исходные PNG из архива.
-- `models/Typing 2.glb` — оригинальное имя GLB из архива.
-
-## Что сохранено из прежнего проекта
-
-Игровое поле и строительство по сетке, расстановка и поворот объектов, продажа, несколько уровней офиса, доход/престиж и синергии, сотрудники и их поведение, NPC, контракты/бизнес-заказы, биржа, рейтинг директоров, кабинет, технологическое дерево, редактор 3D-сборок, ввод через Telegram WebApp, тактильная обратная связь, локальные сохранения и облачная синхронизация через Supabase.
-
-## Примечания по ресурсам и интеграции
-
-1. Старый клиент загружает `models/Typing.glb`; в архиве исходный файл назывался `Typing 2.glb`. Для совместимости добавлен файл `Typing.glb` с тем же содержимым.
-2. Старый клиент запрашивал `models/Cartoon_Office_Pack_Atlas.png`. Атлас присутствует внутри FBX, и его извлечённая PNG побайтно совпала с `models/IMG_9644.PNG`; поэтому добавлен ожидаемый alias-файл.
-3. Три текстуры подвала из путей `textures/basement_*.PNG` не входили в архив. В самом исходном коде загрузка этих текстур была отключена, поэтому несуществующие сетевые запросы убраны; используются предусмотренные кодом базовые материалы.
-4. Отдельные изображения из `sprites/` и `assets/` в архив не входили. Старый клиент содержит встроенные SVG/fallback-отрисовки для ряда предметов; визуально проверить всю сцену в реальном Telegram WebView здесь не удалось.
-5. Облачные функции зависят от уже настроенного Supabase-проекта и таблицы `players`; схема базы и Edge Function в ZIP не приложены. При недоступности облака основной игровой клиент предусматривает локальное сохранение.
-6. Режим разработчика в исходном коде разрешён конкретному Telegram-пользователю по ID. При смене владельца Mini App эту привязку нужно обновить в исходнике.
-
-## Проверки
-
-- Все inline JavaScript-блоки проверены через `node --check`.
-- `GridSystem.js` проверен через `node --check`.
-- Пути к локальным FBX/GLB/PNG-файлам сверены с фактическим содержимым архива.
+## Known integration constraints
+The source refers to Supabase project configuration and a `players` table / Edge Function. Their schemas and RLS policies are not part of this repository, so server-side account isolation must be audited separately. Third-party CDN availability is required for Telegram SDK, Supabase JS and Three.js.

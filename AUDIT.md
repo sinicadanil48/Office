@@ -1,0 +1,25 @@
+# Engineering audit — 2026-12-07
+
+## Changes in this revision
+- The live Three.js employee controller owns energy, fatigue, sleep, recovery and the employee-tap encouragement reward.
+- The employee detail panel and passive income calculation now read the live 3D controller, not the dormant legacy Canvas map.
+- Employee energy is preserved when the 3D scene is rebuilt.
+- Cloud metadata now preserves investments and lifetime earnings.
+- Offline income is calculated over the elapsed segments using the existing DDoS and blocked-desk state; the cyber expiry tick runs after that calculation.
+- Requests to absent `assets/` and `sprites/` files have been removed; embedded SVG and procedural fallback artwork remain.
+- Added a procedural, low-poly five-level tower overview with a city silhouette, windows, office equipment, server racks, workers and a return-to-office action.
+- Added a Telegram CloudStorage adapter. It stores a JSON snapshot in bounded chunks and restores a newer cloud backup over a missing or older local snapshot.
+
+## Important scope note
+The overview visualises the five existing progression tiers. It does not yet convert the economy into five independently persistent, simultaneously playable floors. Each existing progression tier continues to use the established live office scene and floor unlock rules.
+
+## Verification performed
+- Executable inline JavaScript blocks in `index.html` were syntax-parsed.
+- The separate Telegram CloudStorage adapter was syntax-parsed.
+- Node test scripts for GridSystem and CloudStorage are included in `tests/`.
+
+## Remaining verification / work
+- The full WebGL scene has not yet been visually exercised inside Telegram WebView on a physical Android/iOS device.
+- Supabase table definitions, row-level security policies and Edge Function configuration were not present in the repository; backend authorization cannot be certified from client source alone.
+- Telegram invite/deep-link flow, avatar display, daily reward and real friend leaderboard identity integration still need dedicated end-to-end verification.
+- The overview furniture and personnel are representative models, not the live placement objects of each progression tier.

@@ -1,0 +1,12 @@
+const assert=require("node:assert/strict");
+const fs=require("node:fs"),path=require("node:path"),vm=require("node:vm");
+const context={window:{}};vm.runInNewContext(fs.readFileSync(path.join(__dirname,"..","GridSystem.js"),"utf8"),context);
+const Grid=context.window.OfficeSubGridSystem;assert.equal(typeof Grid,"function");
+const grid=new Grid(5),desk={id:"desk-a",type:"desk",x:1,y:1};
+assert.equal(grid.canPlace("desk",{x:1,y:1,w:1,h:1},0).valid,true);
+grid.rebuild([desk],o=>({x:o.x,y:o.y,w:1,h:1}),5);
+assert.equal(grid.canPlace("desk",{x:1,y:1,w:1,h:1},0).reason,"occupied");
+assert.equal(grid.canPlace("desk",{x:3,y:3,w:1,h:1},0).valid,true);
+const pathResult=grid.findPath({x:0,z:0},[{x:9,z:9}]);assert.ok(Array.isArray(pathResult)&&pathResult.length>1);
+assert.deepEqual(JSON.parse(JSON.stringify(grid.toCell(2.4,1.9))),{x:4,z:3});
+console.log("GridSystem: 5 tests passed");
