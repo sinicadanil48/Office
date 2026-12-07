@@ -59,4 +59,11 @@ assert.ok(html.includes('grid-template-columns:38px minmax(0,1fr)') && html.incl
 assert.ok(html.includes('office-dark-tabs-navigation-20261207') && html.includes('.modal-page{background:rgba(10,18,31,.97)!important'), "Navigation and tab interiors must use the dark theme");
 assert.ok(html.includes('dev-map-toolbar{top:calc(env(safe-area-inset-top,0px) + 76px)!important'), "Development map toolbar must sit higher");
 
+const appScriptStart = html.indexOf("<script>\\n(function(){");
+const appScriptEnd = html.indexOf("</script>", appScriptStart);
+const towerControllerStart = html.indexOf("// Tower interaction controller shares the application IIFE");
+assert.ok(appScriptStart >= 0 && appScriptEnd > appScriptStart, "Main app IIFE script must exist");
+assert.ok(towerControllerStart > appScriptStart && towerControllerStart < appScriptEnd, "Tower controller must live inside the app IIFE to access private 3D scene variables");
+assert.ok(!html.includes('<script id="office-main-tower-controls-20261207">'), "Tower controller must not be isolated from private scene state");
+
 console.log("Interface regression: " + required.length + " contracts passed");
