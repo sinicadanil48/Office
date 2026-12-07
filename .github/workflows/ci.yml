@@ -36,6 +36,8 @@ jobs:
         run: node tests/grid-system.test.js
       - name: Telegram CloudStorage tests
         run: node tests/cloud-storage.test.js
+      - name: Building floors tests
+        run: node tests/building-floors.test.js
       - name: Check local script references
         run: |
           node - <<'NODE'
