@@ -1,17 +1,80 @@
 const assert=require("node:assert/strict");
 const Floors=require("../building-floors.js");
+
 const legacy=[{id:"desk-0",type:"desk",x:1,y:1}];
 const migrated=Floors.normalize({floorLayouts:{0:legacy},activeFloorId:0,gridSize:5});
-assert.equal(migrated.floors.length,1);assert.equal(migrated.floors[0].name,"Подвал");assert.equal(migrated.floorLayouts[0][0].id,"desk-0");assert.equal(migrated.gridSize,5);
+assert.equal(migrated.floors.length,1);
+assert.equal(migrated.floors[0].name,"Подвал");
+assert.equal(migrated.floorLayouts[0][0].id,"desk-0");
+assert.equal(migrated.gridSize,5);
+
 const blocked=Floors.purchase({...migrated,balance:2999,currentGridSize:5,now:100});
-assert.equal(blocked.ok,false);assert.equal(blocked.reason,"funds");assert.equal(blocked.balance,2999);assert.equal(migrated.floors.length,1);
+assert.equal(blocked.ok,false);
+assert.equal(blocked.reason,"funds");
+assert.equal(blocked.balance,2999);
+assert.equal(migrated.floors.length,1);
+
 const first=Floors.purchase({...migrated,balance:4183,currentGridSize:5,now:100});
-assert.equal(first.ok,true);assert.equal(first.balance,1183);assert.equal(first.activeFloorId,1);assert.equal(first.floor.gridSize,7);assert.deepEqual(first.floorLayouts[1],[]);assert.equal(first.floorLayouts[0][0].id,"desk-0");
+assert.equal(first.ok,true);
+assert.equal(first.balance,1183);
+assert.equal(first.activeFloorId,1);
+assert.equal(first.floor.gridSize,7);
+assert.deepEqual(first.floorLayouts[1],[]);
+assert.equal(first.floorLayouts[0][0].id,"desk-0");
+
 first.floorLayouts[1].push({id:"desk-1",type:"desk",x:2,y:2});
 const second=Floors.purchase({...first,balance:12000,currentGridSize:7,now:200});
-assert.equal(second.ok,true);assert.equal(second.floor.id,2);assert.equal(second.floor.gridSize,9);assert.equal(second.floorLayouts[0][0].id,"desk-0");assert.equal(second.floorLayouts[1][0].id,"desk-1");assert.deepEqual(second.floorLayouts[2],[]);assert.equal(Floors.getFloor(second.floors,1).name,"Этаж 2");
-const restored=Floors.normalize({buildingFloors:second.floors,floorLayouts:second.floorLayouts,activeFloorId:999,gridSize:9});
-assert.equal(restored.floors.length,3);assert.equal(restored.activeFloorId,0);assert.equal(restored.floorLayouts[1][0].id,"desk-1");assert.equal(Floors.nextPlan(restored.floors,9,300).cost,27000);
-const capped=Floors.normalize({buildingFloors:Array.from({length:5},(_,id)=>({id,name:"Этаж "+(id+1),gridSize:13})),floorLayouts:Object.fromEntries(Array.from({length:5},(_,id)=>[id,[]])),activeFloorId:4,gridSize:13});
-assert.equal(Floors.nextPlan(capped.floors,13),null);assert.equal(Floors.purchase({...capped,balance:1e9,currentGridSize:13}).reason,"maximum");
-console.log("Building floors: 15 assertions passed");
+assert.equal(second.ok,true);
+assert.equal(second.floor.id,2);
+assert.equal(second.floor.gridSize,7);
+assert.equal(second.floorLayouts[0][0].id,"desk-0");
+assert.equal(second.floorLayouts[1][0].id,"desk-1");
+assert.deepEqual(second.floorLayouts[2],[]);
+
+const third=Floors.purchase({...second,balance:30000,currentGridSize:7,now:300});
+const fourth=Floors.purchase({...third,balance:90000,currentGridSize:7,now:400});
+assert.equal(third.floor.gridSize,7);
+assert.equal(fourth.floor.gridSize,7);
+assert.deepEqual(fourth.floors.slice(1).map(f=>f.gridSize),[7,7,7,7]);
+assert.deepEqual([second.plan.cost,third.plan.cost,fourth.plan.cost],[9000,27000,81000]);
+assert.equal(Floors.getFloor(fourth.floors,1).name,"Этаж 2");
+
+const historicalFloors=[
+  {id:0,name:"Подвал",gridSize:5},
+  {id:1,name:"Этаж 2",gridSize:7},
+  {id:2,name:"Этаж 3",gridSize:9},
+  {id:3,name:"Этаж 4",gridSize:11},
+  {id:4,name:"Этаж 5",gridSize:13}
+];
+const historicalLayouts={
+  0:[],
+  1:[{id:"keep",type:"desk",x:1,y:1}],
+  2:[{id:"scale-9",type:"desk",x:4,y:4}],
+  3:[{id:"scale-11",type:"meeting",x:6,y:6,rot:0}],
+  4:[{id:"scale-13",type:"desk",x:8,y:10}]
+};
+const normalized=Floors.normalize({buildingFloors:historicalFloors,floorLayouts:historicalLayouts,activeFloorId:4,gridSize:13});
+assert.deepEqual(normalized.floors.map(f=>f.gridSize),[5,7,7,7,7]);
+assert.equal(normalized.floorLayouts[1][0].x,1);
+assert.equal(normalized.floorLayouts[2][0].x,3);
+assert.equal(normalized.floorLayouts[2][0].y,3);
+assert.equal(normalized.floorLayouts[3][0].x,3.5);
+assert.equal(normalized.floorLayouts[3][0].y,3.5);
+assert.equal(normalized.floorLayouts[4][0].x,4.5);
+assert.equal(normalized.floorLayouts[4][0].y,5.5);
+assert.equal(normalized.floorLayouts[4][0].id,"scale-13");
+const normalizedAgain=Floors.normalize(normalized);
+assert.deepEqual(normalizedAgain.floors.map(f=>f.gridSize),[5,7,7,7,7]);
+assert.deepEqual(normalizedAgain.floorLayouts,normalized.floorLayouts);
+assert.equal(Floors.nextPlan(normalized.floors,7,500),null);
+
+const capped=Floors.normalize({
+  buildingFloors:Array.from({length:5},(_,id)=>({id,name:"Этаж "+(id+1),gridSize:id?9:5})),
+  floorLayouts:Object.fromEntries(Array.from({length:5},(_,id)=>[id,[]])),
+  activeFloorId:4,
+  gridSize:9
+});
+assert.equal(Floors.nextPlan(capped.floors,7),null);
+assert.equal(Floors.purchase({...capped,balance:1e9,currentGridSize:7}).reason,"maximum");
+
+console.log("Building floors: 29 assertions passed");
