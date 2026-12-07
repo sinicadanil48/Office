@@ -38,6 +38,16 @@ jobs:
         run: node tests/cloud-storage.test.js
       - name: Building floors tests
         run: node tests/building-floors.test.js
+      - name: Check floor persistence safeguards
+        run: |
+          node - <<'NODE'
+          const fs = require('node:fs');
+          const html = fs.readFileSync('index.html', 'utf8');
+          for (const token of ['function restoreLocalPlayerSnapshot(local)', 'restoreLocalPlayerSnapshot(local);await syncPlayer(false)', 'activeFloorId,currentGridSize()', 'function buildBuildingFloor()', 'function switchBuildingFloor(id)']) {
+            if (!html.includes(token)) throw new Error('Missing floor/save safeguard: ' + token);
+          }
+          console.log('Local-save recovery and physical-floor integration hooks are present');
+          NODE
       - name: Check local script references
         run: |
           node - <<'NODE'

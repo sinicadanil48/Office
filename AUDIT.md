@@ -10,8 +10,8 @@
 - Added a procedural, low-poly five-level tower overview with a city silhouette, windows, office equipment, server racks, workers and a return-to-office action.
 - Added a Telegram CloudStorage adapter. It stores a JSON snapshot in bounded chunks and restores a newer cloud backup over a missing or older local snapshot.
 
-## Important scope note
-The overview visualises the five existing progression tiers. It does not yet convert the economy into five independently persistent, simultaneously playable floors. Each existing progression tier continues to use the established live office scene and floor unlock rules.
+## Physical-floor architecture
+The building uses a separate `buildingFloors` model and one independent `floorLayouts[id]` per physical floor. Existing saves migrate to one basement without deleting furniture. Buying an upper floor creates a new editable room; switching floors restores each layout. The tower overview is generated from saved layouts and clicking a floor opens the corresponding playable room. `floorTier` remains the distinct company progression system and no longer owns physical floor dimensions.
 
 ## Verification performed
 - Executable inline JavaScript blocks in `index.html` were syntax-parsed.
@@ -22,7 +22,7 @@ The overview visualises the five existing progression tiers. It does not yet con
 - The full WebGL scene has not yet been visually exercised inside Telegram WebView on a physical Android/iOS device.
 - Supabase table definitions, row-level security policies and Edge Function configuration were not present in the repository; backend authorization cannot be certified from client source alone.
 - Telegram invite/deep-link flow, avatar display, daily reward and real friend leaderboard identity integration still need dedicated end-to-end verification.
-- The overview furniture and personnel are representative models, not the live placement objects of each progression tier. In non-Telegram browsers the CloudStorage startup gate is released immediately; if Telegram does not answer, the game has a 5-second fail-open.
+- The tower overview reconstructs simplified representative geometry from saved object types and coordinates. It does not clone the full interactive live office scene or reuse all original FBX/GLB animations. In non-Telegram browsers the CloudStorage startup gate is released immediately; if Telegram does not answer, the game has a 5-second fail-open.
 
 AUDIT.md update: startup synchronization now waits for Telegram CloudStorage backup recovery before loading the Supabase player row or writing a local save. A 5-second fail-open prevents a missing/slow CloudStorage callback from freezing the game. Tower portrait framing was widened slightly to keep the building cutaway inside a tall phone viewport.
 
@@ -45,3 +45,8 @@ AUDIT.md update: startup synchronization now waits for Telegram CloudStorage bac
 - Inline JavaScript syntax parsing passed for all executable script blocks after this update.
 - `building-floors.js` and `tests/building-floors.test.js` cover save migration, cost gates, independent floor layouts, cloud restoration and the five-floor cap.
 - The real Telegram iPhone WebView rendering still needs a device-side visual check after Pages publishes the update.
+
+## Additional integration checks
+- The Three.js scene signature includes the active physical floor ID to prevent stale scene reuse on floor changes.
+- Preview cleanup does not clone unused soil textures/materials and only hides basement vegetation when the basement is the active physical floor.
+- Local save recovery hydrates game state before comparing or syncing timestamps. If Supabase is unavailable or the player row is missing, a newer local save is restored rather than overwritten by default state.

@@ -488,10 +488,39 @@ async function syncPlayer(showError=false){await window.__officeCloudRestoreRead
 function save(){window.__officeSubGridInvalidate?.();localSave();clearTimeout(saveTimer);saveTimer=setTimeout(()=>syncPlayer(false),400);}
 window.addEventListener("pagehide",()=>{localSave();if(db)syncPlayer(false);});
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="hidden"){localSave();if(db)syncPlayer(false);}});
-async function loadPlayer(){await window.__officeCloudRestoreReady;if(!db){cloudReady=false;cloudError="Supabase client unavailable (library not loaded)";return;}try{const local=(()=>{try{return JSON.parse(localStorage.getItem(KEY)||"null");}catch(e){return null;}})();const localStamp=Number(local?.lastVisit)||0;const {data,error}=await db.from("players").select("id,username,balance,income,prestige,mode,layout,updated_at").eq("id",playerId).maybeSingle();if(error)throw error;if(data){const cloudStamp=Date.parse(data.updated_at||"")||0;
- if(local&&localStamp>cloudStamp){console.info("Save recovery: local save is newer than cloud; uploading local state.");await syncPlayer(false);}
+function restoreLocalPlayerSnapshot(local){
+ if(!local||typeof local!=="object")return false;
+ const savedTier=Number(local.floorTier),restoredTier=Number.isInteger(savedTier)&&savedTier>=0&&savedTier<=4?savedTier:legacyTier(local.gridSize||gridSize);
+ floorTier=restoredTier;state.floorTier=floorTier;
+ const rawLayouts=local.floorLayouts&&typeof local.floorLayouts==="object"?{...local.floorLayouts}:{};
+ const savedActive=Number.isInteger(Number(local.activeFloorId))&&Number(local.activeFloorId)>=0?Number(local.activeFloorId):0;
+ if(Array.isArray(local.layout))rawLayouts[savedActive]=local.layout;
+ const restored=OfficeBuildingFloors.normalize({buildingFloors:Array.isArray(local.buildingFloors)?local.buildingFloors:[],floorLayouts:rawLayouts,activeFloorId:savedActive,gridSize:Number(local.gridSize)||FLOORS[floorTier].gridSize});
+ buildingFloors=restored.floors;floorLayouts=restored.floorLayouts;activeFloorId=restored.activeFloorId;gridSize=restored.gridSize;
+ state.buildingFloors=buildingFloors;state.floorLayouts=floorLayouts;state.activeFloorId=activeFloorId;state.gridSize=gridSize;state.layout=floorLayouts[activeFloorId]||[];
+ state.balance=Math.max(0,Number(local.balance)||0);state.prestige=Number(local.prestige)||0;state.investments=local.investments&&typeof local.investments==="object"?local.investments:{};state.peace=local.peace!==false;state.totalEarned=Math.max(0,Number(local.totalEarned)||0);
+ state.dailyBonus=local.dailyBonus&&typeof local.dailyBonus==="object"?local.dailyBonus:{lastClaimDay:-1,streak:0};state.achievementClaims=Array.isArray(local.achievementClaims)?[...new Set(local.achievementClaims)]:[];
+ state.businessBonus=local.businessBonus||state.businessBonus;state.officeIncidents=local.officeIncidents||state.officeIncidents;
+ if(Array.isArray(local.developmentProgress))state.developmentProgress=developmentNormalizeProgress(local.developmentProgress);
+ if(local.developmentSpecialization)state.developmentSpecialization=local.developmentSpecialization;
+ if(local.npcOffice)state.npcOffice=local.npcOffice;
+ state.entranceDoorSide=local.entranceDoorSide||null;state.doorSetupCompleted=!!(state.entranceDoorSide||local.doorSetupCompleted);
+ if(local.cyberSecurityState)restoreCyberSecurityState(local.cyberSecurityState);
+ previousVisit=Number(local.lastVisit)||previousVisit;
+ state.selected=null;state.sellMode=false;state.viewing=null;state.floorLayouts[activeFloorId]=state.layout;
+ return true;
+}
+async function loadPlayer(){
+ await window.__officeCloudRestoreReady;
+ const local=(()=>{try{return JSON.parse(localStorage.getItem(KEY)||"null");}catch(e){return null;}})();
+ if(!db){
+  if(local){restoreLocalPlayerSnapshot(local);state.buildingFloors=buildingFloors;threeSceneSignature="";localSave();updateUI();developmentRenderMap();resize();}
+  cloudReady=false;cloudError="Supabase client unavailable (library not loaded)";return;
+ }
+ try{const localStamp=Number(local?.lastVisit)||0;const {data,error}=await db.from("players").select("id,username,balance,income,prestige,mode,layout,updated_at").eq("id",playerId).maybeSingle();if(error)throw error;if(data){const cloudStamp=Date.parse(data.updated_at||"")||0;
+ if(local&&localStamp>cloudStamp){console.info("Save recovery: local save is newer than cloud; uploading local state.");restoreLocalPlayerSnapshot(local);await syncPlayer(false);}
  else{previousVisit=Number(cloudStamp)||previousVisit;state.balance=Number(data.balance??2500);const decoded=decodeCloudLayout(data.layout,floorTier);floorTier=decoded.floorTier;gridSize=FLOORS[floorTier].gridSize;state.floorTier=floorTier;state.gridSize=gridSize;if(decoded.floorLayouts&&typeof decoded.floorLayouts==="object"){floorLayouts=decoded.floorLayouts;state.floorLayouts=floorLayouts;Object.keys(floorLayouts).forEach(k=>{if(!Array.isArray(floorLayouts[k]))floorLayouts[k]=[];});}if(Array.isArray(decoded.buildingFloors))buildingFloors=decoded.buildingFloors;const restoredBuilding=OfficeBuildingFloors.normalize({buildingFloors,floorLayouts,activeFloorId:decoded.activeFloorId,gridSize:decoded.gridSize||gridSize});buildingFloors=restoredBuilding.floors;floorLayouts=restoredBuilding.floorLayouts;activeFloorId=restoredBuilding.activeFloorId;gridSize=restoredBuilding.gridSize;state.buildingFloors=buildingFloors;state.floorLayouts=floorLayouts;state.activeFloorId=activeFloorId;state.gridSize=gridSize;state.layout=decoded.layout;state.floorLayouts[activeFloorId]=decoded.layout;state.floorTier=floorTier;state.gridSize=gridSize;state.prestige=(Number(data.prestige)||0)-buildingFloors.reduce((sum,f)=>sum+basePrestigeFor(floorLayouts[f.id]||[]),0);state.peace=data.mode!=="compete";state.investments=decoded.investments||state.investments||{};state.totalEarned=Math.max(Number(state.totalEarned)||0,Number(decoded.totalEarned)||0);state.dailyBonus=decoded.dailyBonus||state.dailyBonus||{lastClaimDay:-1,streak:0};state.achievementClaims=Array.isArray(decoded.achievementClaims)?[...new Set(decoded.achievementClaims)]:state.achievementClaims||[];if(decoded.cyberSecurityState&&!hasLocalCyberSecurityState)restoreCyberSecurityState(decoded.cyberSecurityState);if(decoded.businessBonus)state.businessBonus=decoded.businessBonus;if(decoded.officeIncidents)state.officeIncidents=decoded.officeIncidents;if(Array.isArray(decoded.developmentProgress))state.developmentProgress=developmentNormalizeProgress(decoded.developmentProgress);else state.developmentProgress=developmentNormalizeProgress(state.developmentProgress);if(decoded.developmentSpecialization)state.developmentSpecialization=decoded.developmentSpecialization;if(decoded.entranceDoorSide)state.entranceDoorSide=decoded.entranceDoorSide;state.doorSetupCompleted=!!(state.entranceDoorSide||decoded.doorSetupCompleted);if(!state.entranceDoorSide&&state.doorSetupCompleted)state.entranceDoorSide="left";state.layout.forEach(o=>{if(!o.id)o.id=makeCyberObjectId();});}}
- else{if(local){console.warn("Cloud row missing; restoring from local save.");await syncPlayer(false);}else{const {error:e}=await db.from("players").upsert(cloudPayload(),{onConflict:"id"});if(e)throw e;}}
+ else{if(local){console.warn("Cloud row missing; restoring from local save.");restoreLocalPlayerSnapshot(local);await syncPlayer(false);}else{const {error:e}=await db.from("players").upsert(cloudPayload(),{onConflict:"id"});if(e)throw e;}}
  cloudReady=true;state.developmentProgress=developmentNormalizeProgress(state.developmentProgress);state.buildingFloors=buildingFloors;threeSceneSignature="";localSave();updateUI();developmentRenderMap();resize();}catch(err){cloudReady=false;cloudError=err?.message||err?.details||String(err);console.warn("Supabase load failed:",err);toast("Облако: "+cloudError.slice(0,100));}}
 function toast(s){const t=$("toast");t.textContent=s;t.classList.add("show");clearTimeout(toast.timer);toast.timer=setTimeout(()=>t.classList.remove("show"),1900);}
 
@@ -895,19 +924,8 @@ function updateUpperFloorPreview(){
  // The basement already extends 2 cells from its office; preview adds only the next 2 cells,
  // so the upper office is surrounded by a 4-cell U-shaped terrain band.
  const grassThickness=.08,join=.04,grassInset=.018;
- const soilBottom=-.85,soilTop=groundY-grassThickness,soilHeight=soilTop-soilBottom,soilCenter=(soilTop+soilBottom)/2;
- const basementEarthGroup=threeFloorGroup?.userData?.basementEarth;
- const soilSource=basementEarthGroup?.children.find(o=>o.isMesh&&o.material?.map)?.material;
- const soilMat=soilSource?.clone()||new THREE.MeshStandardMaterial({color:0x665342,roughness:.95});
- // Hide vegetation on the main L-shaped basement soil arms during preview, preserving both 2x2 side extensions.
+ const basementEarthGroup=activeFloorId===0?threeFloorGroup?.userData?.basementEarth:null;
  basementEarthGroup?.children.forEach(child=>{if(child.userData?.basementNature&&!child.userData?.basementSideNature)child.visible=false;});
- const ext=2;
- const continuationParts=[
-  // Additional 2-cell strips outside the existing 2-cell perimeter.
-  {w:ext+join,d:n+2*ext+join,x:start-2*ext+ext/2,z:start+n/2},
-  {w:ext+join,d:n+2*ext+join,x:start+n+ext+ext/2,z:start+n/2},
-  {w:n+2*ext+join,d:ext+join,x:start+n/2,z:start-2*ext+ext/2},
- ];
  // No soil columns or grass cap are rendered on the upper-floor preview continuation.
  // Ghost 7x7 footprint expands only toward the two existing earth sides; its opposite edges align with basement edges.
  // Upper floor slab bottom sits exactly on basement wall tops (Y=1.2).
@@ -962,7 +980,7 @@ function updateVip3DMarker(now){
  if(threeVipMarker){const t=now*2.1;threeVipMarker.position.y=1.08+Math.sin(t)*.025;threeVipMarker.scale.setScalar(.72*(1+Math.sin(t*1.3)*.012));threeVipMarker.rotation.y=Math.sin(t*.55)*.045;}
 }
 
-function getThreeSceneSignature(){const layout=currentLayout(),staff=state.viewing?[]:(state.businessBonus?.agencyStaff||[]),branchStaff=state.viewing?[]:(state.businessBonus?.branchOps?.staff||[]);return JSON.stringify([currentFloorTier(),currentGridSize(),layout.map(o=>[o.type,o.x,o.y,o.rot,o.level,o.posX,o.posY,o.posZ,o.rotationY,o.edgeKey,o.wallKey,o.floor]),state.entranceDoorSide,(state.developmentProgress||[]).includes("agency"),staff.map(x=>[x.id,x.role]),branchStaff.map(x=>[x.id,x.role,x.assigned!==false])]);}
+function getThreeSceneSignature(){const layout=currentLayout(),staff=state.viewing?[]:(state.businessBonus?.agencyStaff||[]),branchStaff=state.viewing?[]:(state.businessBonus?.branchOps?.staff||[]);return JSON.stringify([currentFloorTier(),activeFloorId,currentGridSize(),layout.map(o=>[o.type,o.x,o.y,o.rot,o.level,o.posX,o.posY,o.posZ,o.rotationY,o.edgeKey,o.wallKey,o.floor]),state.entranceDoorSide,(state.developmentProgress||[]).includes("agency"),staff.map(x=>[x.id,x.role]),branchStaff.map(x=>[x.id,x.role,x.assigned!==false])]);}
 let buildPreviewState=null,threePreviewGroup=null,moveMode=false,quickBuildCell=null;
 let threePanX=0,threePanZ=0;
 const mat=(color,roughness=.72,metalness=0,extra={})=>new THREE.MeshStandardMaterial({color,roughness,metalness,...extra});
