@@ -1,7 +1,7 @@
 (function(){
 "use strict";
 const tg=window.Telegram&&window.Telegram.WebApp,user=tg?.initDataUnsafe?.user,cs=tg?.CloudStorage;
-if(!user?.id||!cs||typeof cs.getItem!=="function"||typeof cs.getItems!=="function"||typeof cs.setItem!=="function")return;
+if(!user?.id||!cs||typeof cs.getItem!=="function"||typeof cs.getItems!=="function"||typeof cs.setItem!=="function"){window.__officeCloudRestoreResolve?.();return;}
 const localKey="corporate_skyscraper_v1_tg_"+String(user.id),metaKey="office_skyscraper_v1_meta",prefix="office_skyscraper_v1_part_",chunkSize=900;
 let busy=false,lastSaved=0,warned=false;
 function call(method,...args){return new Promise((resolve,reject)=>{let settled=false;const done=(err,value)=>{if(settled)return;settled=true;err?reject(err):resolve(value);};try{cs[method](...args,done);}catch(err){done(err);}});}

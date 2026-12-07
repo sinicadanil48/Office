@@ -22,6 +22,6 @@ The overview visualises the five existing progression tiers. It does not yet con
 - The full WebGL scene has not yet been visually exercised inside Telegram WebView on a physical Android/iOS device.
 - Supabase table definitions, row-level security policies and Edge Function configuration were not present in the repository; backend authorization cannot be certified from client source alone.
 - Telegram invite/deep-link flow, avatar display, daily reward and real friend leaderboard identity integration still need dedicated end-to-end verification.
-- The overview furniture and personnel are representative models, not the live placement objects of each progression tier.
+- The overview furniture and personnel are representative models, not the live placement objects of each progression tier. In non-Telegram browsers the CloudStorage startup gate is released immediately; if Telegram does not answer, the game has a 5-second fail-open.
 
 AUDIT.md update: startup synchronization now waits for Telegram CloudStorage backup recovery before loading the Supabase player row or writing a local save. A 5-second fail-open prevents a missing/slow CloudStorage callback from freezing the game. Tower portrait framing was widened slightly to keep the building cutaway inside a tall phone viewport.
