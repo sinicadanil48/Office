@@ -25,7 +25,7 @@ const required = [
   'threeRoot.worldToLocal(threeHit)',
   'Math.round((pos.x-floorOffset)/step)',
   'Math.round((p.x-activeFloorWorldOffset())/step)',
-  'state.viewing||!floorPageActive?"none":"flex"',
+  'state.viewing||!floorPageActive||buildPreviewState?"none":"flex"',
   'function updateLiveBalanceDisplay()',
   'balance-live-fraction',
   'function developmentCenter(animate=true)',
