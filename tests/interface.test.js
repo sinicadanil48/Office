@@ -42,4 +42,21 @@ assert.ok(!html.includes('towerBuildOverview(true);threeBuildingStackSignature=s
 assert.ok(html.includes('soil.position.set(-UPPER_FLOOR_WORLD_OFFSET,-1.32,-UPPER_FLOOR_WORLD_OFFSET)'), "Upper-floor mode must preserve basement soil columns");
 assert.ok(html.includes('developmentCenter(true);});'), "Tapping the development detail card must refocus the selected node");
 assert.ok(html.includes('id="navMoreButton"') && html.includes('office-live-hud-and-tab-design'), "The compact command deck and tab styles must be present");
+const towerStart = html.indexOf("function towerBuildOverview(");
+const towerEnd = html.indexOf("\\nlet upperFloorSoilGroup", towerStart);
+assert.ok(towerStart >= 0 && towerEnd > towerStart, "Tower overview renderer must remain a distinct block");
+const towerSource = html.slice(towerStart, towerEnd);
+assert.ok(towerSource.includes("floorGroups=[],spacing=1.32"), "Tower floors must use the 1.32-unit physical floor pitch");
+assert.ok(towerSource.includes("createTowerLayoutModel(level,o)"), "Tower overview must use the shared office furniture renderer");
+assert.ok(towerSource.includes("floorSurface=makeMat(Number(floor.id)===0?0x777b7c:0x55595d"), "Tower floor finish must match the office room palette");
+assert.ok(html.includes('pointer-events:none!important;touch-action:none'), "Tower UI overlay must let gestures reach the 3D canvas");
+assert.ok(html.includes('canvas.addEventListener("pointerdown",e=>'), "Tower orbit gestures must be captured on the 3D canvas");
+assert.ok(html.includes('moveByScreen(dx,dy)'), "Tower view must support actual panning");
+assert.ok(html.includes('data-pan="left"') && html.includes('data-pan="right"'), "Tower view must expose directional pan controls");
+assert.ok(html.includes('towerOrbitPanY=0'), "Tower camera target must support vertical panning");
+assert.ok(html.includes('?"grid":"none"'), "Floor selector must use its two-column vertical-arrow grid");
+assert.ok(html.includes('grid-template-columns:38px minmax(0,1fr)') && html.includes('grid-template-rows:38px 38px'), "Floor up/down arrows must be stacked vertically");
+assert.ok(html.includes('office-dark-tabs-navigation-20261207') && html.includes('.modal-page{background:rgba(10,18,31,.97)!important'), "Navigation and tab interiors must use the dark theme");
+assert.ok(html.includes('dev-map-toolbar{top:calc(env(safe-area-inset-top,0px) + 76px)!important'), "Development map toolbar must sit higher");
+
 console.log("Interface regression: " + required.length + " contracts passed");
