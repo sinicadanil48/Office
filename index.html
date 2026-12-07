@@ -3745,16 +3745,17 @@ function dev3dUsePreset(parent,o,key){
 }
 function brokenDeskLike(obj){return !!(obj?.type==="desk"&&typeof sysadminIsBroken==="function"&&sysadminIsBroken(obj));}
 function officeCharacterCanMove(controller,x,z,ignoreCharacters=false,allowObject=null){
- const n=currentGridSize();if(x<.12||z<.12||x>n-.12||z>n-.12)return false;
- const subGrid=getOfficeSubGrid();if(subGrid&&!subGrid.isWalkableWorld(x,z,controller?.object||null))return false;
+ const n=currentGridSize(),floorOffset=activeFloorWorldOffset(),localX=x-floorOffset,localZ=z-floorOffset;
+ if(localX<.12||localZ<.12||localX>n-.12||localZ>n-.12)return false;
+ const subGrid=getOfficeSubGrid();if(subGrid&&!subGrid.isWalkableWorld(localX,localZ,controller?.object||null))return false;
  // Only partitions and wall segments are solid. All floor furniture/props are pass-through.
  for(const g of threeFurnitureGroup?.children||[]){
   const o=g.userData?.object;if(!o||o===controller.object||!g.visible)continue;
   if(o.type!=="wall_partition"&&o.type!=="wall_door")continue;
   if(o.type==="wall_door"){
    // Preserve the doorway opening; the wall and door frame remain solid on both sides.
-   const rot=((Number(o.rot)||0)%2+2)%2,center=rot===0?(Number(o.x)+.5):(Number(o.y)+.5);
-   const along=rot===0?x:z,across=rot===0?z:x,acrossCenter=rot===0?g.position.z:g.position.x;
+   const rot=((Number(o.rot)||0)%2+2)%2,center=(rot===0?(Number(o.x)+.5):(Number(o.y)+.5))+floorOffset;
+   const along=rot===0?x:z,across=rot===0?z:x,acrossCenter=(rot===0?g.position.z:g.position.x)+floorOffset;
    const thickness=.12/2+.035,halfOpening=.48/2-.035;
    if(Math.abs(across-acrossCenter)<thickness&&Math.abs(along-center)>halfOpening&&Math.abs(along-center)<.5+.035)return false;
    continue;
@@ -3769,7 +3770,7 @@ function officeCharacterCanMove(controller,x,z,ignoreCharacters=false,allowObjec
   if(!o||o===controller.object||o.type==="wall_partition"||o.type==="wall_door"||o.type==="entrance_door"||o.type.startsWith("painting_"))continue;
   const root=threeFurnitureGroup?.children.find(g=>g.userData.object===o);
   if(root&&root.visible){root.updateMatrixWorld(true);const box=new THREE.Box3().setFromObject(root);if(!box.isEmpty()&&Number.isFinite(box.min.x)&&x>box.min.x-.055&&x<box.max.x+.055&&z>box.min.z-.055&&z<box.max.z+.055)return false;}
-  else for(const cell of objectFootprintCells(o)){if(x>cell.x+.14&&x<cell.x+.86&&z>cell.y+.14&&z<cell.y+.86)return false;}
+  else for(const cell of objectFootprintCells(o)){if(localX>cell.x+.14&&localX<cell.x+.86&&localZ>cell.y+.14&&localZ<cell.y+.86)return false;}
  }
  }
  // Keep character-to-character collision behavior unchanged.
@@ -3778,7 +3779,7 @@ function officeCharacterCanMove(controller,x,z,ignoreCharacters=false,allowObjec
    if(other===controller||!other.character?.parent)continue;
    const p=other.character.getWorldPosition(new THREE.Vector3());if(Math.hypot(x-p.x,z-p.z)<.23)return false;
   }
-  for(const a of threeAgencyStaffModels){if(a.holder&&Math.hypot(x-a.holder.position.x,z-a.holder.position.z)<.20)return false;}
+  for(const a of threeAgencyStaffModels){if(a.holder){const p=a.holder.getWorldPosition(new THREE.Vector3());if(Math.hypot(x-p.x,z-p.z)<.20)return false;}}
  }
  return true;
 }
@@ -3830,9 +3831,9 @@ if(this.stress>70&&this.conflictCooldown<=0&&Math.random()<dt*.012){const confli
   if(d<contactRadius){this._navPoints=null;this._navTarget=null;this._navGoalObject=null;return true;}
   if(!this._navTarget||Math.hypot(this._navTarget.x-t.x,this._navTarget.z-t.z)>.08||(!this._navPoints&&!this._pathSearch)){
    this._navTarget={x:t.x,z:t.z};this._navPoints=null;
-   const step=.20,n=currentGridSize(),max=Math.round(n/step),toKey=(x,z)=>x+","+z;
-   const startCell={x:Math.round(pos.x/step),z:Math.round(pos.z/step)},goalCell={x:Math.round(t.x/step),z:Math.round(t.z/step)};
-   const allowObject=this._navGoalObject||null,valid=(a,ignoreCharacters=false)=>a.x>=1&&a.z>=1&&a.x<max&&a.z<max&&officeCharacterCanMove(this,a.x*step,a.z*step,ignoreCharacters,allowObject);
+   const step=.20,n=currentGridSize(),max=Math.round(n/step),floorOffset=activeFloorWorldOffset(),toKey=(x,z)=>x+","+z;
+   const startCell={x:Math.round((pos.x-floorOffset)/step),z:Math.round((pos.z-floorOffset)/step)},goalCell={x:Math.round((t.x-floorOffset)/step),z:Math.round((t.z-floorOffset)/step)};
+   const allowObject=this._navGoalObject||null,valid=(a,ignoreCharacters=false)=>a.x>=1&&a.z>=1&&a.x<max&&a.z<max&&officeCharacterCanMove(this,a.x*step+floorOffset,a.z*step+floorOffset,ignoreCharacters,allowObject);
    const nearest=(a)=>{if(valid(a))return a;for(let r=1;r<=Math.min(max,12);r++){let best=null,bd=1e9;for(let z=a.z-r;z<=a.z+r;z++)for(let x=a.x-r;x<=a.x+r;x++){if(Math.abs(x-a.x)+Math.abs(z-a.z)>r||!valid({x,z}))continue;const q=Math.hypot(x-a.x,z-a.z);if(q<bd){bd=q;best={x,z};}}if(best)return best;}return a;};
    const st=nearest(startCell),en=nearest(goalCell);
    this._pathSearch={step,toKey,st,en,dirs:[[1,0],[-1,0],[0,1],[0,-1]],valid,stage:0,open:[],prev:new Map(),cost:new Map([[toKey(st.x,st.z),0]]),closed:new Set(),iterations:0,found:null};
@@ -3850,7 +3851,7 @@ if(this.stress>70&&this.conflictCooldown<=0&&Math.random()<dt*.012){const confli
     ps.stage=1;ps.open=[];ps.prev=new Map();ps.cost=new Map([[ps.toKey(ps.st.x,ps.st.z),0]]);ps.closed=new Set();ps.iterations=0;officeHeapPush(ps.open,{...ps.st,f:0});
    }
    if(ps.found){
-    let route=[],k=ps.toKey(ps.found.x,ps.found.z);while(k){const [x,z]=k.split(",").map(Number);route.push({x:x*ps.step,z:z*ps.step});k=ps.prev.get(k);}route.reverse();route.shift();
+    let route=[],k=ps.toKey(ps.found.x,ps.found.z);while(k){const [x,z]=k.split(",").map(Number);route.push({x:x*ps.step+floorOffset,z:z*ps.step+floorOffset});k=ps.prev.get(k);}route.reverse();route.shift();
     // Snap the entire route's wall-plane waypoint run to the center of the doorway.
     // This handles A* routes that land exactly on the wall plane (the old crossing test missed these).
     for(const o of currentLayout().filter(o=>o.type==="wall_door")){const r=((Number(o.rot)||0)%2+2)%2,cross=r===0?"z":"x",axis=r===0?"x":"z",wall=decorEdgePosition(o)[cross],center=r===0?{x:Number(o.x)+.5,z:Number(o.y)}:{x:Number(o.x),z:Number(o.y)+.5},spanMin=r===0?Number(o.x)-.04:Number(o.y)-.04,spanMax=spanMin+1.08;let i=0;while(i<route.length-1){let j=i+1;while(j<route.length&&Math.abs(route[j][cross]-wall)<.09)j++;if(j>=route.length)break;const a=route[i],b=route[j],sa=Math.sign(a[cross]-wall),sb=Math.sign(b[cross]-wall);if(sa&&sb&&sa!==sb){const t=(wall-a[cross])/(b[cross]-a[cross]),crossing=a[axis]+(b[axis]-a[axis])*t;if(crossing>=spanMin&&crossing<=spanMax&&Math.abs(crossing-center[axis])<=.24){const near={x:center.x,z:center.z},mid={x:center.x,z:center.z},far={x:center.x,z:center.z};near[cross]=wall+sa*.34;far[cross]=wall+sb*.34;route.splice(i+1,j-i-1,near,mid,far);i+=4;continue;}}i=j;}}
@@ -4513,15 +4514,18 @@ window.startOfficeEntryWalk=startOfficeEntryWalk;
 function updateThreeCamera(){
  if(!threeCamera)return;
  if(towerOverviewActive){
-  const aspect=Math.max(.54,threeWidth/Math.max(1,threeHeight)),count=buildingFloors.length+(upperFloorPreviewOn?1:0),spacing=1.32,h=Math.max(11.5,count*1.65+3.8);
+  const aspect=Math.max(.54,threeWidth/Math.max(1,threeHeight)),count=buildingFloors.length+(upperFloorPreviewOn?1:0),spacing=1.32,h=Math.max(12.2,count*1.85+4.2);
   threeCamera.left=-h*aspect*.5;threeCamera.right=h*aspect*.5;threeCamera.top=h*.5;threeCamera.bottom=-h*.5;threeCamera.zoom=1;
-  threeCamera.position.set(14,Math.max(13,count*1.8+3.1),17);threeCamera.up.set(0,1,0);threeCamera.lookAt(0,Math.max(0,count-1)*spacing*.5+.35,0);threeCamera.updateProjectionMatrix();threeCameraCacheKey="tower:"+threeWidth+":"+threeHeight;return;
+  threeCamera.position.set(11.5,Math.max(18,count*2.8+5.4),14.5);threeCamera.up.set(0,1,0);
+  const targetY=Math.max(0,(count-1)*spacing*.34-.18);
+  threeCamera.lookAt(0,targetY,0);threeCamera.updateProjectionMatrix();threeCameraCacheKey="tower:"+threeWidth+":"+threeHeight;return;
  }
- const n=currentGridSize(),aspect=Math.max(.5,threeWidth/Math.max(1,threeHeight)),baseCx=n/2+cameraOffsetX*.018+threePanX,baseCz=n/2+cameraOffsetY*.018+threePanZ;
- const stackCount=buildingFloors.length,spacing=1.32,stackCenterY=(stackCount>1?(stackCount-1-2*activeFloorId)*spacing*.5:0),stackFactor=stackCount>1?Math.max(.58,(n+5)/(n+5+(stackCount-1)*1.4)):1;
- const key=[n,stackCount,activeFloorId,threeWidth,threeHeight,cameraZoom,baseCx,baseCz,stackCenterY,stackFactor,officeIntroCinematic?Math.floor((performance.now()-officeIntroCinematic.start)/32):0,officeEntryWalk?Math.floor((performance.now()-officeEntryWalk.start)/16):0].join("|");
+ const n=currentGridSize(),viewGrid=upperFloorPreviewOn?7:n,viewOffset=(activeFloorId>0||upperFloorPreviewOn)?UPPER_FLOOR_WORLD_OFFSET:0;
+ const aspect=Math.max(.5,threeWidth/Math.max(1,threeHeight)),baseCx=viewGrid/2+viewOffset+cameraOffsetX*.018+threePanX,baseCz=viewGrid/2+viewOffset+cameraOffsetY*.018+threePanZ;
+ const stackCenterY=0,stackFactor=1;
+ const key=[n,viewGrid,activeFloorId,upperFloorPreviewOn,threeWidth,threeHeight,cameraZoom,baseCx,baseCz,stackCenterY,stackFactor,officeIntroCinematic?Math.floor((performance.now()-officeIntroCinematic.start)/32):0,officeEntryWalk?Math.floor((performance.now()-officeEntryWalk.start)/16):0].join("|");
  if(key===threeCameraCacheKey)return;threeCameraCacheKey=key;
- const span=n+5;threeCamera.left=-span*aspect*.5;threeCamera.right=span*aspect*.5;threeCamera.top=span*.5;threeCamera.bottom=-span*.5;
+ const span=viewGrid+5;threeCamera.left=-span*aspect*.5;threeCamera.right=span*aspect*.5;threeCamera.top=span*.5;threeCamera.bottom=-span*.5;
  let zoom=cameraZoom*stackFactor,d=span*1.75,lift=1.75,cx=baseCx,cz=baseCz;
  if(officeIntroCinematic){const c=officeIntroCinematic,k=Math.min(1,Math.max(0,(performance.now()-c.start)/c.duration)),e=1-Math.pow(1-k,3);zoom=c.fromZoom*stackFactor+(c.toZoom-c.fromZoom)*e*stackFactor;d=span*(2.05-.3*e);lift=c.fromLift+(c.toLift-1.75)*e;if(k>=1)officeIntroCinematic=null;}
  if(officeEntryWalk){
@@ -4538,7 +4542,7 @@ function updateThreeCamera(){
  }
  threeCamera.zoom=zoom;threeCamera.position.set(cx+d,stackCenterY+d*lift/1.75,cz+d);threeCamera.lookAt(cx,stackCenterY,cz);threeCamera.updateProjectionMatrix();
 }function fitLargeFloorCamera(){
- const n=currentGridSize(),aspect=Math.max(.42,threeWidth/Math.max(1,threeHeight));
+ const n=upperFloorPreviewOn?7:currentGridSize(),aspect=Math.max(.42,threeWidth/Math.max(1,threeHeight));
  if(n>=11){
   const span=n+5,projectedWidth=n*1.42+2.4;
   cameraZoom=Math.min(1,(span*aspect)/projectedWidth);
@@ -5224,7 +5228,7 @@ function draw(){
  }
 }
 function cellFromEvent(e){
- const r=threeCanvas.getBoundingClientRect(),w=Math.max(1,r.width),h=Math.max(1,r.height);const x=((e.clientX-r.left)/w)*2-1,y=-((e.clientY-r.top)/h)*2+1;threePointer.set(x,y);threeCamera.updateMatrixWorld(true);threeRaycaster.setFromCamera(threePointer,threeCamera);if(!threeRaycaster.ray.intersectPlane(threeGround,threeHit))return{x:-1,y:-1};return{x:Math.floor(threeHit.x*2)/2,y:Math.floor(threeHit.z*2)/2};
+ const r=threeCanvas.getBoundingClientRect(),w=Math.max(1,r.width),h=Math.max(1,r.height);const x=((e.clientX-r.left)/w)*2-1,y=-((e.clientY-r.top)/h)*2+1;threePointer.set(x,y);threeCamera.updateMatrixWorld(true);threeRaycaster.setFromCamera(threePointer,threeCamera);if(!threeRaycaster.ray.intersectPlane(threeGround,threeHit))return{x:-1,y:-1};threeRoot.updateMatrixWorld(true);threeRoot.worldToLocal(threeHit);return{x:Math.floor(threeHit.x*2)/2,y:Math.floor(threeHit.z*2)/2};
 }
 function pickEntityAtPointer(event){
  if(!threeCamera||!threeFurnitureGroup)return null;
@@ -5860,17 +5864,18 @@ function sysadminDynamicClear(x,z,actor=null){
  threeOfficeControllers?.forEach(c=>test(c.character));sysadminControllers?.forEach(c=>test(c.character));return clear;
 }
 function sysadminStaticClear(x,z,ignore=[],snapshot=null){
- const n=currentGridSize();if(x<.12||z<.12||x>n-.12||z>n-.12)return false;
+ const n=currentGridSize(),floorOffset=activeFloorWorldOffset(),localX=x-floorOffset,localZ=z-floorOffset;if(localX<.12||localZ<.12||localX>n-.12||localZ>n-.12)return false;
  const s=snapshot||sysadminCollisionSnapshot(ignore);
  for(const b of s.boxes){const qx=Math.max(b.minX,Math.min(x,b.maxX)),qz=Math.max(b.minZ,Math.min(z,b.maxZ));if((x-qx)*(x-qx)+(z-qz)*(z-qz)<.0004)return false;}
  for(const c of s.circles){const dx=x-c.x,dz=z-c.z;if(dx*dx+dz*dz<c.r*c.r)return false;}
  return true;
 }
 function sysadminWallSegmentClear(a,b,ignore=[]){
+ const offset=activeFloorWorldOffset(),la={x:a.x-offset,z:a.z-offset},lb={x:b.x-offset,z:b.z-offset};
  const walls=currentLayout().filter(o=>!ignore.includes(o)&&(o.type==="wall_partition"||o.type==="wall_door"));
  for(const o of walls){const r=(Number(o.rot)||0)%2,edge=decorEdgePosition(o),door=o.type==="wall_door"||o.type==="entrance_door";
-  if(r===0){const z=edge.z;if((a.z-z)*(b.z-z)>0||Math.abs(b.z-a.z)<1e-7)continue;const t=(z-a.z)/(b.z-a.z),x=a.x+(b.x-a.x)*t;if(x<o.x-.04||x>o.x+1.04)continue;if(door&&Math.abs(x-(o.x+.5))<.27)continue;return false;
-  }else{const x=edge.x;if((a.x-x)*(b.x-x)>0||Math.abs(b.x-a.x)<1e-7)continue;const t=(x-a.x)/(b.x-a.x),z=a.z+(b.z-a.z)*t;if(z<o.y-.04||z>o.y+1.04)continue;if(door&&Math.abs(z-(o.y+.5))<.27)continue;return false;}
+  if(r===0){const z=edge.z;if((la.z-z)*(lb.z-z)>0||Math.abs(lb.z-la.z)<1e-7)continue;const t=(z-la.z)/(lb.z-la.z),x=la.x+(lb.x-la.x)*t;if(x<o.x-.04||x>o.x+1.04)continue;if(door&&Math.abs(x-(o.x+.5))<.27)continue;return false;
+  }else{const x=edge.x;if((la.x-x)*(lb.x-x)>0||Math.abs(lb.x-la.x)<1e-7)continue;const t=(x-la.x)/(lb.x-la.x),z=la.z+(lb.z-la.z)*t;if(z<o.y-.04||z>o.y+1.04)continue;if(door&&Math.abs(z-(o.y+.5))<.27)continue;return false;}
  }
  return true;
 }
@@ -5881,18 +5886,19 @@ function sysadminHasRepairLineOfSight(admin,desk){
  return sysadminWallSegmentClear(a,center,[]);
 }
 function sysadminWallOnlyClear(a,b,ignore=[]){return sysadminWallSegmentClear(a,b,ignore);}
-function sysadminBoundsClear(x,z){const n=currentGridSize();return x>=.12&&z>=.12&&x<=n-.12&&z<=n-.12;}
+function sysadminBoundsClear(x,z){const n=currentGridSize(),off=activeFloorWorldOffset(),lx=x-off,lz=z-off;return lx>=.12&&lz>=.12&&lx<=n-.12&&lz<=n-.12;}
 function sysadminSegmentClear(a,b,ignore=[],snapshot=null,actor=null,passThroughFurniture=false){const obstacles=snapshot||sysadminCollisionSnapshot(ignore,actor),d=Math.hypot(b.x-a.x,b.z-a.z),samples=Math.max(1,Math.ceil(d/.035));for(let i=0;i<=samples;i++){const t=i/samples,p={x:a.x+(b.x-a.x)*t,z:a.z+(b.z-a.z)*t};if(passThroughFurniture?!sysadminBoundsClear(p.x,p.z):!sysadminStaticClear(p.x,p.z,ignore,obstacles))return false;if(!sysadminDynamicClear(p.x,p.z,actor))return false;}return sysadminWallSegmentClear(a,b,ignore);}
 function sysadminBuildRoute(start,end,ignore=[],actor=null,snapshot=null){
  // Sysadmin follows the same solid-object movement rule: furniture blocks, except explicitly ignored desk(s).
  const n=currentGridSize(),step=.10,gridN=Math.ceil(n/step),obstacles=snapshot||sysadminCollisionSnapshot(ignore,actor),
-  toCell=p=>({x:Math.max(0,Math.min(gridN-1,Math.round(p.x/step))),y:Math.max(0,Math.min(gridN-1,Math.round(p.z/step)))}),
-  fromCell=c=>({x:c.x*step,z:c.y*step}),key=c=>c.x+","+c.y;
+  toCell=p=>({x:Math.max(0,Math.min(gridN-1,Math.round((p.x-activeFloorWorldOffset())/step))),y:Math.max(0,Math.min(gridN-1,Math.round((p.z-activeFloorWorldOffset())/step)))}),
+  fromCell=c=>({x:c.x*step+activeFloorWorldOffset(),z:c.y*step+activeFloorWorldOffset()}),key=c=>c.x+","+c.y;
  const walls=currentLayout().filter(o=>!ignore.includes(o)&&(o.type==="wall_partition"||o.type==="wall_door"));
  const wallClear=(a,b)=>{
+  const off=activeFloorWorldOffset(),la={x:a.x-off,z:a.z-off},lb={x:b.x-off,z:b.z-off};
   for(const o of walls){const edge=decorEdgePosition(o),door=o.type==="wall_door";
-   if((Number(o.rot)||0)%2===0){const z=edge.z;if((a.z-z)*(b.z-z)>0||Math.abs(b.z-a.z)<1e-7)continue;const t=(z-a.z)/(b.z-a.z),x=a.x+(b.x-a.x)*t;if(x<o.x-.04||x>o.x+1.04)continue;if(door&&Math.abs(x-(o.x+.5))<.27)continue;return false;
-   }else{const x=edge.x;if((a.x-x)*(b.x-x)>0||Math.abs(b.x-a.x)<1e-7)continue;const t=(x-a.x)/(b.x-a.x),z=a.z+(b.z-a.z)*t;if(z<o.y-.04||z>o.y+1.04)continue;if(door&&Math.abs(z-(o.y+.5))<.27)continue;return false;}
+   if((Number(o.rot)||0)%2===0){const z=edge.z;if((la.z-z)*(lb.z-z)>0||Math.abs(lb.z-la.z)<1e-7)continue;const t=(z-la.z)/(lb.z-la.z),x=la.x+(lb.x-la.x)*t;if(x<o.x-.04||x>o.x+1.04)continue;if(door&&Math.abs(x-(o.x+.5))<.27)continue;return false;
+   }else{const x=edge.x;if((la.x-x)*(lb.x-x)>0||Math.abs(lb.x-la.x)<1e-7)continue;const t=(x-la.x)/(lb.x-la.x),z=la.z+(lb.z-la.z)*t;if(z<o.y-.04||z>o.y+1.04)continue;if(door&&Math.abs(z-(o.y+.5))<.27)continue;return false;}
   }return true;
  };
  // Wall intersections use wallClear; furniture collision uses sysadminStaticClear.
@@ -6020,8 +6026,8 @@ rebuildThreeScene=function(){
  // Construction refreshes may rebuild furniture meshes, but character rigs/controllers survive.
  const _preserveRebuild=rebuildThreeScene;
  function officeClampXZ(p,pad=.3){
-  const n=currentGridSize(),max=Math.max(pad,n-pad);
-  p.x=Math.max(pad,Math.min(max,p.x));p.z=Math.max(pad,Math.min(max,p.z));
+  const n=currentGridSize(),offset=activeFloorWorldOffset(),min=offset+pad,max=offset+n-pad;
+  p.x=Math.max(min,Math.min(max,p.x));p.z=Math.max(min,Math.min(max,p.z));
   return p;
  }
  function captureController(c){
