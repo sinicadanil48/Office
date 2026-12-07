@@ -4838,7 +4838,7 @@ function rebuildPhysicalFloorStack(){
  // The office root is shifted by -2, so the soil cutaway is shifted +2 in local space.
  const soil=createBasementEarthCutaway(5,5,1.2);
  soil.name="UpperFloorBasementSoilColumns";
- soil.position.set(-UPPER_FLOOR_WORLD_OFFSET,0,-UPPER_FLOOR_WORLD_OFFSET);
+ soil.position.set(-UPPER_FLOOR_WORLD_OFFSET,-1.32,-UPPER_FLOOR_WORLD_OFFSET);
  const foundation=soil.children.find(child=>child.userData?.basementFoundation);
  if(foundation)foundation.visible=false;
  threeRoot.add(soil);upperFloorSoilGroup=soil;
