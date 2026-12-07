@@ -62,7 +62,7 @@ AUDIT.md update: startup synchronization now waits for Telegram CloudStorage bac
 ## Physical floor stack and grid normalization — 2026-12-07
 
 - Physical office floors 2–5 now share a fixed 7×7 world grid; the basement retains its independent dimensions. New purchases use the same upper-floor size.
-- Existing upper-floor layouts saved at 9×9, 11×11 or 13×13 are migrated into the shared 7×7 footprint with half-cell snapping and bounds checks; object IDs and wall-to-painting references are preserved where present.
+- Existing upper-floor layouts saved at 9×9, 11×11 or 13×13 are migrated into the shared 7×7 footprint with half-cell snapping, nearest-free relocation and wall-crossing checks. Object IDs and wall-to-painting references are preserved where present; an object is flagged only if the target floor has no free footprint.
 - A stacked 3D cutaway is rendered behind the active editable room. The selected floor remains the live scene; saved layouts on other floors are represented above and below it. The scene is rebuilt only when the active floor or a non-active floor layout changes, so normal object placement does not rebuild the tower stack every frame.
 - The physical floor step is 1.32 scene units (1.20 wall height + 0.12 slab), matching the existing basement-to-second-floor preview. The tower overview uses the same spacing.
 - Added separate up/down floor controls while retaining the direct floor menu. The camera target and zoom account for the full built stack. Background floor worker idle animations continue in the existing render loop.
@@ -72,7 +72,7 @@ AUDIT.md update: startup synchronization now waits for Telegram CloudStorage bac
 ### Verification
 - Updated tests/building-floors.test.js to cover equal upper-floor sizes and migration of legacy layouts.
 - Expanded tests/grid-system.test.js to cover invalid geometry, integer cell bounds and interaction/passage reservations for newer workstation objects.
-- GitHub Actions run 47729189831 completed successfully: JavaScript syntax, GridSystem, Telegram CloudStorage, building-floor unit tests, persistence safeguards and local script references all passed. Telegram WebView/WebGL visual verification has not yet been performed.
+- GitHub Actions run 47729189831 completed successfully for the initial stack/grid release. The collision-aware migration tests are included in the latest CI run; final status is recorded after that run completes. Telegram WebView/WebGL visual verification has not yet been performed.
 
 
 ### Gameplay reference check — 2026-12-07
