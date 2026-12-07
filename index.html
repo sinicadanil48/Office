@@ -1131,7 +1131,7 @@ let threeEnvironmentGroup=null,threeEnvironmentTier=-1,threeAtmosphereTransition
 let towerOverviewActive=false,towerOverviewGroup=null,threeBuildingStackGroup=null,threeBuildingStackSignature="",towerOverviewPrevious=null,towerOverviewFloorHits=[],towerOverviewWorkers=[],towerOverviewPulseMaterials=[];
 const threeRoot=new THREE.Group();threeScene.add(threeRoot);
 const UPPER_FLOOR_WORLD_OFFSET=-2;
-function activeFloorWorldOffset(){return Number(activeFloorId)>0?UPPER_FLOOR_WORLD_OFFSET:0;}
+function activeFloorWorldOffset(){return !state.viewing&&Number(activeFloorId)>0?UPPER_FLOOR_WORLD_OFFSET:0;}
 let upperFloorPreviewOn=false,upperFloorPreviewGroup=null;
 function disposeUpperFloorPreview(){if(upperFloorPreviewGroup){threeRoot.remove(upperFloorPreviewGroup);disposeThreeTree(upperFloorPreviewGroup);upperFloorPreviewGroup=null;}const basementEarthGroup=threeFloorGroup?.userData?.basementEarth;if(basementEarthGroup){basementEarthGroup.visible=true;basementEarthGroup.children.forEach(child=>{if(child.userData?.basementNature)child.visible=true;});}}
 function updateUpperFloorPreview(){
@@ -4591,7 +4591,7 @@ function updateThreeCamera(){
   const targetY=Math.max(0,(count-1)*spacing*.34-.18);
   threeCamera.lookAt(0,targetY,0);threeCamera.updateProjectionMatrix();threeCameraCacheKey="tower:"+threeWidth+":"+threeHeight;return;
  }
- const n=currentGridSize(),viewGrid=upperFloorPreviewOn?7:n,viewOffset=(activeFloorId>0||upperFloorPreviewOn)?UPPER_FLOOR_WORLD_OFFSET:0;
+ const n=currentGridSize(),viewGrid=upperFloorPreviewOn?7:n,viewOffset=!state.viewing&&(activeFloorId>0||upperFloorPreviewOn)?UPPER_FLOOR_WORLD_OFFSET:0;
  const aspect=Math.max(.5,threeWidth/Math.max(1,threeHeight)),baseCx=viewGrid/2+viewOffset+cameraOffsetX*.018+threePanX,baseCz=viewGrid/2+viewOffset+cameraOffsetY*.018+threePanZ;
  const stackCenterY=0,stackFactor=1;
  const key=[n,viewGrid,activeFloorId,upperFloorPreviewOn,threeWidth,threeHeight,cameraZoom,baseCx,baseCz,stackCenterY,stackFactor,officeIntroCinematic?Math.floor((performance.now()-officeIntroCinematic.start)/32):0,officeEntryWalk?Math.floor((performance.now()-officeEntryWalk.start)/16):0].join("|");
