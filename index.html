@@ -818,7 +818,7 @@ function companyObjectCount(){return buildingFloors.reduce((sum,f)=>sum+(floorLa
 function updateBuildingFloorUI(){
  const active=activeBuildingFloor(),switcher=$("buildingFloorSwitcher"),toggle=$("buildingFloorToggle"),menu=$("buildingFloorMenu"),panel=$("buildingFloorBuildPanel"),info=$("buildingFloorBuildInfo"),buy=$("buildingFloorBuild"),preview=$("upperFloorPreviewBtn"),plan=OfficeBuildingFloors.nextPlan(buildingFloors,gridSize);
  const canBuild=!state.viewing&&activeFloorId===buildingFloors.length-1&&!!plan;
- if(switcher)switcher.style.display=buildingFloors.length>1&&!state.viewing?"flex":"none";
+ if(switcher)switcher.style.display=buildingFloors.length>1&&!state.viewing&&floorPageActive?"flex":"none";
  if(toggle)toggle.textContent="🏢 "+active.label+" ▾";
  const down=$("buildingFloorDown"),up=$("buildingFloorUp");
  if(down)down.disabled=activeFloorId<=0;
@@ -826,8 +826,8 @@ function updateBuildingFloorUI(){
  if(menu)menu.innerHTML=buildingFloors.slice().sort((a,b)=>a.id-b.id).map(f=>'<button type="button" class="building-floor-option '+(f.id===activeFloorId?"active":"")+'" data-building-floor="'+f.id+'"><b>'+escapeHtml(f.label)+'</b><small>'+f.gridSize*2+'×'+f.gridSize*2+' · '+(f.id===activeFloorId?"СЕЙЧАС":"Открыт")+'</small></button>').join("");
  if(info)info.textContent=plan?plan.label+" · "+(plan.gridSize*2)+"×"+(plan.gridSize*2)+" клеток · "+money(plan.cost):"Достигнут лимит этажей";
  if(buy){buy.disabled=!plan||state.balance<plan.cost;buy.textContent=plan?"Построить · "+money(plan.cost):"Башня построена";}
- if(panel)panel.classList.toggle("show",!!upperFloorPreviewOn&&canBuild);
- if(preview){preview.style.display=canBuild?"flex":"none";preview.textContent=upperFloorPreviewOn?"× СКРЫТЬ":"＋ ПОСТРОИТЬ "+(buildingFloors.length+1)+" ЭТАЖ";}
+ if(panel)panel.classList.toggle("show",!!upperFloorPreviewOn&&canBuild&&floorPageActive);
+ if(preview){preview.style.display=canBuild&&floorPageActive?"flex":"none";preview.textContent=upperFloorPreviewOn?"× СКРЫТЬ":"＋ ПОСТРОИТЬ "+(buildingFloors.length+1)+" ЭТАЖ";}
  const legend=$("buildingFloorPreviewLegend");if(legend&&plan)legend.textContent=(plan.gridSize*2)+"×"+(plan.gridSize*2)+" · офис, техника и рабочие места";
 }
 function switchBuildingFloor(id){
@@ -1105,7 +1105,7 @@ function updateUI(){
  $("portfolio").textContent=money(Object.values(state.investments).reduce((a,b)=>a+b,0));
  $("modeSwitch").classList.toggle("on",!state.peace);$("modeText").textContent=state.peace?"Развитие без борьбы за Пентхаус":"Вы участвуете в гонке за Пентхаус";
  $("roomLabel").textContent=state.viewing?"ПРОСМОТР · "+state.viewing.nick+" · "+FLOORS[currentFloorTier()].floorLabel:activeBuildingFloor().label+" · "+FLOORS[floorTier].floorLabel;
- $("viewBanner").classList.toggle("show",!!state.viewing);$("floorActions").style.display=state.viewing||!floorPageActive?"none":"flex";
+ $("viewBanner").classList.toggle("show",!!state.viewing);$("floorActions").style.display=state.viewing||!floorPageActive||buildPreviewState?"none":"flex";
  if(state.viewing)$("viewLabel").textContent="Вы осматриваете этаж @"+state.viewing.nick;
  $("shop").querySelectorAll(".item").forEach(b=>b.classList.toggle("selected",b.dataset.type===state.selected&&!state.viewing));$("hudPlayer").textContent=player;$("hudFloor").textContent=state.viewing?"ОСМОТР · "+state.viewing.nick+" · "+FLOORS[currentFloorTier()].floorLabel:"ВАШ ОФИС · "+activeBuildingFloor().label+" · "+FLOORS[floorTier].floorLabel;updateExpansionUI();updateBuildingFloorUI();$("goalFill").style.width=Math.min(100,companyObjectCount()/12*100)+"%";
  $("sellBtn").classList.toggle("active",state.sellMode);$("moveBtn").classList.toggle("active",moveMode);refreshShopLockOverlays();
@@ -5565,7 +5565,7 @@ function go(page){
  if(more)more.classList.toggle("active",secondary);
  setNavMore(false);
  $("floorActions").style.display=page==="floor"&&!buildPreviewState?"flex":"none";
- floorPageActive=page==="floor";
+ floorPageActive=page==="floor";updateBuildingFloorUI();
  if(page==="floor"){closeShop();draw();}
  if(page==="business")businessRender();
  if(page==="development")setTimeout(developmentCenter,60);
