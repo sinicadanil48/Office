@@ -158,7 +158,13 @@
     }
 
     remapped.forEach(item => {
-      if (item && typeof item.wallKey === "string" && edgeMap.has(item.wallKey)) item.wallKey = edgeMap.get(item.wallKey);
+      if (!item || typeof item.wallKey !== "string") return;
+      if (edgeMap.has(item.wallKey)) {
+        item.wallKey = edgeMap.get(item.wallKey);
+        return;
+      }
+      const external = item.wallKey.match(/^outer:([zx]):(-?\\d+(?:\\.\\d+)?)$/);
+      if (external) item.wallKey = "outer:" + external[1] + ":" + snap(Number(external[2]));
     });
     return remapped;
   }
