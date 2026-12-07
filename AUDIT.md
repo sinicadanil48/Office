@@ -63,7 +63,7 @@ AUDIT.md update: startup synchronization now waits for Telegram CloudStorage bac
 
 - Physical office floors 2–5 now share a fixed 7×7 world grid; the basement retains its independent dimensions. New purchases use the same upper-floor size.
 - Existing upper-floor layouts saved at 9×9, 11×11 or 13×13 are migrated into the shared 7×7 footprint with half-cell snapping, nearest-free relocation and wall-crossing checks. Object IDs and wall-to-painting references are preserved where present; an object is flagged only if the target floor has no free footprint.
-- A stacked 3D cutaway is rendered behind the active editable room. The selected floor remains the live scene; saved layouts on other floors are represented above and below it. The scene is rebuilt only when the active floor or a non-active floor layout changes, so normal object placement does not rebuild the tower stack every frame.
+- The normal office view renders the active room and basement soil context only. Tower overview reconstructs all physical floors from their saved layouts and has its own camera; it is not rebuilt during ordinary office placement.
 - The physical floor step is 1.32 scene units (1.20 wall height + 0.12 slab), matching the existing basement-to-second-floor preview. The tower overview uses the same spacing.
 - Added separate up/down floor controls while retaining the direct floor menu. The camera target and zoom account for the full built stack. Background floor worker idle animations continue in the existing render loop.
 - Upper-floor preview no longer hides basement earth/vegetation. The preview remains a ghost layer in the active scene; it is not duplicated inside the background stack.
@@ -89,7 +89,7 @@ Reference URLs:
 
 - Reworked the main HUD into a compact premium glass panel, consolidated the primary navigation into four destinations and moved rating, exchange and settings into a secondary “Ещё” menu. Menu routing and active states are wired to the existing `go(page)` navigation; no page logic was replaced.
 - The physical cutaway now uses a shared 1.32-unit upper-floor cadence: every office floor above the basement has a 0.12 slab and 1.20 wall envelope. The basement retains a 0.28 foundation slab. Unconditional front cross-beams and corner uprights were removed from the background storeys; the remaining two shell walls stay as architectural context and user-built partitions/doors are rendered from the saved layout.
-- Inactive storeys are dimmed to 0.13 opacity; the separate basement soil cutaway is dimmed to 0.12 whenever an upper floor is active. The selected floor remains the live, interactive scene. The floor-stack miniature uses the same fixed 7×7 upper-floor footprint as construction floors 2–5.
+- The main view contains no inactive office storeys. When an upper office is active, only the basement's soil/grass columns remain below it. Tower overview uses differentiated material values to distinguish the active floor while keeping every built floor visible.
 - Redesigned the development map without changing the existing economy or unlock rules. Added grouped branch zones (IT, media, agency, trade, investment), status-aware milestones, highlighted available/open links, a live corporate progression meter, specialization counts and richer selected-node details. Node and route animations respect the reduced-motion setting.
 - The existing drag/pinch navigation, zoom controls, direct node selection, specialization selection and paid node-unlock actions remain wired to the same development state and save logic.
 
@@ -110,3 +110,10 @@ Reference URLs:
 ### Verification scope
 - JavaScript syntax parsing and the automated CI suite cover the coordinate helpers, route/picking integration, map focus hooks, and live balance display.
 - A physical-device Telegram WebView/WebGL visual inspection is still required to confirm actual perspective, floor contact and touch behavior on iPhone/Android.
+
+
+### Follow-up correction — 2026-12-07
+- Floor 2 uses the exact -2/-2 world origin established by its basement preview. Floors 3–5 keep exactly this plan origin; the live room, item picking, worker paths and sysadmin paths translate between world and floor-local coordinates.
+- Basement soil columns in upper-floor mode are translated to the same plan origin and lowered by one 1.32-unit inter-floor step. The central foundation is omitted so the active room remains unobstructed.
+- Floor picker/build preview controls are hidden outside the Office tab. The normal scene no longer creates background storeys; all visible storeys are assembled by the Tower view.
+- Balance accrues using elapsed frame time and the HUD redraws six fractional digits every game frame; disk/cloud persistence remains periodic.
