@@ -29,26 +29,134 @@
     if (!Array.isArray(layout) || !finite(fromGrid) || Number(fromGrid) <= toGrid) return Array.isArray(layout) ? layout : [];
     const ratio = toGrid / Number(fromGrid);
     const edgeMap = new Map();
+    const snap = value => Math.round(value * ratio * 2) / 2;
     const remapped = layout.map(item => {
       if (!item || typeof item !== "object") return item;
       const next = { ...item };
-      const rotation = ((Number(next.rot) || 0) % 2 + 2) % 2;
-      const wide = wideTypes.has(next.type);
-      const width = wide && rotation === 0 ? 2 : 1;
-      const height = wide && rotation === 1 ? 2 : 1;
-      const snap = value => Math.round(value * ratio * 2) / 2;
-      if (finite(next.x)) next.x = clamp(snap(Number(next.x)), 0, Math.max(0, toGrid - width));
-      if (finite(next.y)) next.y = clamp(snap(Number(next.y)), 0, Math.max(0, toGrid - height));
+      if (finite(next.x)) next.x = clamp(snap(Number(next.x)), 0, toGrid);
+      if (finite(next.y)) next.y = clamp(snap(Number(next.y)), 0, toGrid);
       if (finite(next.posX)) next.posX = clamp(snap(Number(next.posX)), 0, toGrid);
       if (finite(next.posZ)) next.posZ = clamp(snap(Number(next.posZ)), 0, toGrid);
-      if (wallTypes.has(next.type) && typeof item.edgeKey === "string") {
-        const oldKey = item.edgeKey;
-        const axis = rotation === 0 ? "z" : "x";
-        next.edgeKey = axis + ":" + next.x + ":" + next.y;
-        edgeMap.set(oldKey, next.edgeKey);
-      }
       return next;
     });
+
+    // Keep wall segments on valid half-cell edges and remap linked wall art.
+    const occupiedEdges = new Set();
+    const walls = remapped.filter(item => item && wallTypes.has(item.type));
+    for (const wall of walls) {
+      const rotation = ((Number(wall.rot) || 0) % 2 + 2) % 2;
+      const oldKey = typeof wall.edgeKey === "string" ? wall.edgeKey : null;
+      const targetX = Number(wall.x) || 0;
+      const targetY = Number(wall.y) || 0;
+      const candidates = [];
+      const maxX = rotation === 0 ? toGrid - 1 : toGrid;
+      const maxY = rotation === 1 ? toGrid - 1 : toGrid;
+      for (let ix = 0; ix <= Math.round(maxX * 2); ix++) {
+        for (let iy = 0; iy <= Math.round(maxY * 2); iy++) {
+          const x = ix / 2;
+          const y = iy / 2;
+          if (rotation === 0 && (y <= 0 || y >= toGrid)) continue;
+          if (rotation === 1 && (x <= 0 || x >= toGrid)) continue;
+          const key = (rotation === 0 ? "z" : "x") + ":" + x + ":" + y;
+          if (occupiedEdges.has(key)) continue;
+          candidates.push({ x, y, key, distance: (x - targetX) ** 2 + (y - targetY) ** 2 });
+        }
+      }
+      candidates.sort((a, b) => a.distance - b.distance || a.y - b.y || a.x - b.x);
+      const chosen = candidates[0];
+      if (chosen) {
+        wall.x = chosen.x;
+        wall.y = chosen.y;
+        wall.edgeKey = chosen.key;
+        occupiedEdges.add(chosen.key);
+      } else {
+        const axis = rotation === 0 ? "z" : "x";
+        wall.edgeKey = axis + ":" + wall.x + ":" + wall.y;
+      }
+      if (oldKey && typeof wall.edgeKey === "string") edgeMap.set(oldKey, wall.edgeKey);
+    }
+
+    // Furniture is compressed toward its original location, then moved to the nearest
+    // free half-cell footprint if scaling would make it overlap another object or a wall.
+    const dim = Math.round(toGrid * 2);
+    const occupied = Array.from({ length: dim }, () => Array(dim).fill(false));
+    const isWallOrWallArt = item =>
+      !item ||
+      wallTypes.has(item.type) ||
+      item.type === "entrance_door" ||
+      String(item.type || "").startsWith("painting_");
+    const wallBlocks = (x, y, width, height) => walls.some(wall => {
+      const rotation = ((Number(wall.rot) || 0) % 2 + 2) % 2;
+      const wx = Number(wall.x) || 0;
+      const wy = Number(wall.y) || 0;
+      if (rotation === 0) {
+        const crosses = wy > y + 0.06 && wy < y + height - 0.06;
+        const along = wx < x + width - 0.04 && wx + 1 > x + 0.04;
+        if (crosses && along) return true;
+      } else {
+        const crosses = wx > x + 0.06 && wx < x + width - 0.06;
+        const along = wy < y + height - 0.04 && wy + 1 > y + 0.04;
+        if (crosses && along) return true;
+      }
+      if (wall.type === "wall_door") {
+        const zones = rotation === 0
+          ? [{ x: wx, y: wy - 1 }, { x: wx, y: wy }]
+          : [{ x: wx - 1, y: wy }, { x: wx, y: wy }];
+        if (zones.some(cell => x < cell.x + 1 && x + width > cell.x && y < cell.y + 1 && y + height > cell.y)) return true;
+      }
+      return false;
+    });
+    const fits = (x, y, width, height) => {
+      const sx = Math.round(x * 2);
+      const sy = Math.round(y * 2);
+      const sw = Math.round(width * 2);
+      const sh = Math.round(height * 2);
+      if (sx < 0 || sy < 0 || sx + sw > dim || sy + sh > dim) return false;
+      if (wallBlocks(x, y, width, height)) return false;
+      for (let cx = sx; cx < sx + sw; cx++) {
+        for (let cy = sy; cy < sy + sh; cy++) if (occupied[cx][cy]) return false;
+      }
+      return true;
+    };
+    const reserve = (x, y, width, height) => {
+      const sx = Math.round(x * 2);
+      const sy = Math.round(y * 2);
+      const sw = Math.round(width * 2);
+      const sh = Math.round(height * 2);
+      for (let cx = sx; cx < sx + sw; cx++) {
+        for (let cy = sy; cy < sy + sh; cy++) occupied[cx][cy] = true;
+      }
+    };
+
+    for (const item of remapped) {
+      if (isWallOrWallArt(item)) continue;
+      const rotation = ((Number(item.rot) || 0) % 2 + 2) % 2;
+      const wide = wideTypes.has(item.type);
+      const width = wide && rotation === 0 ? 2 : 1;
+      const height = wide && rotation === 1 ? 2 : 1;
+      const targetX = clamp(Number(item.x) || 0, 0, Math.max(0, toGrid - width));
+      const targetY = clamp(Number(item.y) || 0, 0, Math.max(0, toGrid - height));
+      const candidates = [];
+      for (let ix = 0; ix <= Math.round((toGrid - width) * 2); ix++) {
+        for (let iy = 0; iy <= Math.round((toGrid - height) * 2); iy++) {
+          const x = ix / 2;
+          const y = iy / 2;
+          candidates.push({ x, y, distance: (x - targetX) ** 2 + (y - targetY) ** 2 });
+        }
+      }
+      candidates.sort((a, b) => a.distance - b.distance || a.y - b.y || a.x - b.x);
+      const chosen = candidates.find(candidate => fits(candidate.x, candidate.y, width, height));
+      if (chosen) {
+        item.x = chosen.x;
+        item.y = chosen.y;
+        reserve(chosen.x, chosen.y, width, height);
+      } else {
+        item.x = targetX;
+        item.y = targetY;
+        item.migrationConflict = true;
+      }
+    }
+
     remapped.forEach(item => {
       if (item && typeof item.wallKey === "string" && edgeMap.has(item.wallKey)) item.wallKey = edgeMap.get(item.wallKey);
     });
