@@ -96,3 +96,17 @@ Reference URLs:
 ### Verification
 - Added a UI regression check covering the floor-step and slab geometry contract, faint inactive floor/soil layers, removed floating beam, wired compact navigation and development-map status elements.
 - JavaScript syntax and all automated tests are checked by the `Office Game CI` workflow. Pixel-level Telegram WebView/WebGL inspection remains a manual verification item.
+
+
+## Active-office origin, Tower camera and live HUD — 2026-12-07
+
+- Floor 2 uses the exact -2/-2 world origin established by its basement preview. Floors 3–5 keep that same origin, so the common 7×7 footprint does not drift as the building grows. The live room root, cell raycast, object placement, worker pathfinding, wall-crossing checks and sysadmin navigation all apply the same world/local transform.
+- Removed the secondary physical-floor stack from the normal office camera. The basement remains the sole active office with its soil columns; on floors 2–5 the active room is shown alone, with the basement soil arms aligned beside it. The complete storey cutaway is rendered by the dedicated Tower overview.
+- Tower overview camera is raised and its look-at target is lowered to expose the activity between slabs. All existing floor hit targets and switching behavior remain available.
+- The development-map selection now animates the map camera to the selected node for every node status. Unlocking still uses the original status, dependency and balance rules.
+- The live simulation continues to accrue balance from elapsed frame time. The HUD now renders six fractional decimal places on each simulation frame; persistence remains throttled to the existing periodic save cadence rather than writing every frame.
+- Reworked the upper command deck/HUD density, added tighter cards for the Director, Rating, Exchange and Business tabs, and renamed the Cabinet tab accurately.
+
+### Verification scope
+- JavaScript syntax parsing and the automated CI suite cover the coordinate helpers, route/picking integration, map focus hooks, and live balance display.
+- A physical-device Telegram WebView/WebGL visual inspection is still required to confirm actual perspective, floor contact and touch behavior on iPhone/Android.
