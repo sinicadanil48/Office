@@ -2,6 +2,10 @@
   "use strict";
 
   const key = (x, z) => `${x}:${z}`;
+  const WALL_TYPES = new Set(["wall_partition","wall_door","glass_partition_1","glass_partition_2","glass_wall_door"]);
+  const isWall = wall => !!wall && WALL_TYPES.has(wall.type);
+  const isDoorWall = wall => !!wall && (wall.type === "wall_door" || wall.type === "glass_wall_door");
+  const wallLength = wall => wall?.type === "glass_partition_2" ? 2 : 1;
 
   class OfficeSubGridSystem {
     constructor(size = 5) {
@@ -269,8 +273,7 @@
       for (const o of layout || []) {
         if (!o || o === ignoreObject) continue;
         if (
-          o.type === "wall_partition" ||
-          o.type === "wall_door" ||
+          isWall(o) ||
           o.type === "entrance_door" ||
           String(o.type || "").startsWith("painting_")
         ) {
@@ -382,7 +385,7 @@
     }
 
     wallDoorBufferRects(wall) {
-      if (!wall || wall.type !== "wall_door") return [];
+      if (!isDoorWall(wall)) return [];
       const horizontal = ((Number(wall.rot) || 0) % 2 + 2) % 2 === 0;
       const start = horizontal
         ? Number(wall.x) || 0
@@ -407,7 +410,7 @@
     wallIntersectsDoorBuffer(wall, doors) {
       if (
         !wall ||
-        (wall.type !== "wall_partition" && wall.type !== "wall_door")
+        !isWall(wall)
       ) {
         return false;
       }
@@ -421,8 +424,8 @@
         : Number(wall.x) || 0;
       const thickness = 0.07;
       const segment = horizontal
-        ? { x: start, y: edge - thickness / 2, w: wall.type === "wall_partition" ? 0.5 : 1, h: thickness }
-        : { x: edge - thickness / 2, y: start, w: thickness, h: wall.type === "wall_partition" ? 0.5 : 1 };
+        ? { x: start, y: edge - thickness / 2, w: wallLength(wall), h: thickness }
+        : { x: edge - thickness / 2, y: start, w: thickness, h: wallLength(wall) };
       const intersects = (a, b) =>
         a.x < b.x + b.w - 1e-6 &&
         a.x + a.w > b.x + 1e-6 &&
@@ -439,7 +442,7 @@
     wallIntersectsReservedPassage(wall) {
       if (
         !wall ||
-        (wall.type !== "wall_partition" && wall.type !== "wall_door")
+        !isWall(wall)
       ) {
         return false;
       }
@@ -452,7 +455,7 @@
         ? Number(wall.y) || 0
         : Number(wall.x) || 0;
       const EPS = 1e-6;
-      const length = wall.type === "wall_partition" ? 0.5 : 1;
+      const length = wallLength(wall);
       const segmentOverlaps = (min, max) =>
         start < max - EPS && start + length > min + EPS;
 
@@ -513,9 +516,9 @@
         }
         const along = (ax + bx) * 0.5;
         const start = Number(wall.x) || 0;
-        if (along < start - 0.035 || along > start + (wall.type === "wall_partition" ? 0.535 : 1.035)) return false;
+        if (along < start - 0.035 || along > start + wallLength(wall) + 0.035) return false;
         return (
-          wall.type !== "wall_door" ||
+          !isDoorWall(wall) ||
           Math.abs(along - (start + 0.5)) > 0.251
         );
       }
@@ -525,9 +528,9 @@
       if (Math.min(ax, bx) > edge || Math.max(ax, bx) < edge) return false;
       const along = (az + bz) * 0.5;
       const start = Number(wall.y) || 0;
-      if (along < start - 0.035 || along > start + (wall.type === "wall_partition" ? 0.535 : 1.035)) return false;
+      if (along < start - 0.035 || along > start + wallLength(wall) + 0.035) return false;
       return (
-        wall.type !== "wall_door" ||
+        !isDoorWall(wall) ||
         Math.abs(along - (start + 0.5)) > 0.251
       );
     }
@@ -582,7 +585,7 @@
         (w) =>
           w &&
           w !== candidate &&
-          (w.type === "wall_partition" || w.type === "wall_door"),
+          isWall(w),
       );
       const before = this._reachableFrom(start, existing);
       const after = this._reachableFrom(start, existing.concat(candidate));
