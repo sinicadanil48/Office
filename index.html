@@ -4776,7 +4776,7 @@ function towerBuildOverview(mainStack=false){
   return {siteWidth,siteDepth,siteCenterZ,roadZ,siteTop};
  };
  const landscape=!mainStack?buildTowerLandscape():null;
- floors.forEach((floor,index)=>{
+ const buildTowerFloor=(floor,index)=>{
   const y=index*FLOOR_SPACING,active=Number(floor.id)===Number(activeFloorId),level=new THREE.Group();
   level.position.set(0,y,0);level.name="BuildingFloor_"+floor.id;level.visible=!(mainStack&&active);root.add(level);floorGroups.push({id:floor.id,group:level});
   const gs=Math.max(5,Number(floor.gridSize)||5),floorSize=floorSizeFor(floor),half=floorSize/2;
@@ -4834,7 +4834,8 @@ function towerBuildOverview(mainStack=false){
   if(mainStack&&!active){
    level.traverse(node=>{if(!node.isMesh)return;const fade=material=>{if(!material)return material;const copy=material.clone();copy.transparent=true;copy.opacity=.13;copy.depthWrite=false;copy.needsUpdate=true;return copy;};node.material=Array.isArray(node.material)?node.material.map(fade):fade(node.material);});
   }
- });
+ };
+ floors.forEach(buildTowerFloor);
  let previewHit=null;
  if(upperFloorPreviewOn&&!mainStack){
   const plan=OfficeBuildingFloors.nextPlan(buildingFloors,gridSize);
@@ -4848,6 +4849,7 @@ function towerBuildOverview(mainStack=false){
   }
  }
  let roofBeacon=null;
+ const buildPenthouseRoof=()=>{
  if(!mainStack&&floors.some(floor=>Number(floor.id)===4)){
   const topFloor=floors[floors.length-1],roofSize=floorSizeFor(topFloor),roofY=(floors.length-1)*FLOOR_SPACING+FLOOR_WALL_HEIGHT+.11,half=roofSize/2;
   const roof=makeMat(0x263744,.42,.64),roofGold=makeMat(0xe4bd70,.28,.72,{emissive:0x6d4718,emissiveIntensity:.62}),pad=makeMat(0x40525e,.7,.25);
@@ -4861,7 +4863,8 @@ function towerBuildOverview(mainStack=false){
   const antennaTip=new THREE.Mesh(new THREE.ConeGeometry(.055,.34,7),roofGold);antennaTip.position.set(-.16,roofY+2.55,-half*.30);root.add(antennaTip);
   for(const x of [-half+.25,half-.25])for(const z of [-half+.25,half-.25]){const lamp=new THREE.Mesh(new THREE.SphereGeometry(.055,8,6),roofGold);lamp.position.set(x,roofY+.30,z);root.add(lamp);}
   roofBeacon=new THREE.PointLight(0xffd18a,1.25,7);roofBeacon.position.set(0,roofY+.65,0);root.add(roofBeacon);
- }
+ };
+ buildPenthouseRoof();
  let beacon=null;
  if(!mainStack){beacon=new THREE.PointLight(0x42c8e8,1.8,15);beacon.position.set(maxFloorSize*.35,(floors.length-1)*FLOOR_SPACING+2.8,-maxFloorSize*.34);root.add(beacon);const warm=new THREE.PointLight(0xf4bd62,1.0,12);warm.position.set(-maxFloorSize*.32,Math.max(1,(floors.length-1)*FLOOR_SPACING+1.8),maxFloorSize*.25);root.add(warm);}
  root.userData.animate=now=>{
