@@ -22,6 +22,10 @@ grid.rebuild([desk],o=>({x:o.x,y:o.y,w:1,h:1}),5);
 assert.equal(grid.wallIntersectsReservedPassage({type:"wall_partition",x:1,y:2,rot:0}),true);
 assert.equal(grid.canPlaceWall({type:"wall_partition",x:1,y:2,rot:0},[],{x:0,z:0}).reason,"reserved-passage");
 assert.equal(grid.canPlaceWall({type:"wall_partition",x:3,y:2,rot:0},[],{x:0,z:0}).valid,true);
+assert.equal(grid.wallIntersectsReservedPassage({type:"wall_partition",x:1,y:2.5,rot:0}),true);
+assert.equal(grid.wallIntersectsReservedPassage({type:"wall_partition",x:1,y:3,rot:0}),false);
+assert.equal(grid.canPlaceWall({type:"wall_partition",x:1,y:3,rot:0},[],{x:0,z:0}).valid,true);
+assert.equal(grid.wallIntersectsReservedPassage({type:"wall_partition",x:1,y:3.5,rot:0}),false);
 const functionalStations=["itservice","itdev","itinfra","itsec","agency_studio","agency_project","agency_contract_hub","media_ads","media_studio","trade_terminal","invest_terminal"];
 for(const type of functionalStations){
   const footprint={x:1,y:1,w:type.startsWith("agency_")?2:1,h:1};
@@ -31,4 +35,4 @@ for(const type of functionalStations){
   const passage=grid.getCell({x:2,z:footprint.w===2?5:5});
   assert.ok(passage&&passage.passageSlots.some(entry=>entry.furnitureId===type),type+" passage slot");
 }
-console.log("GridSystem: 37 checks passed");
+console.log("GridSystem: partition clearance and navigation checks passed");
