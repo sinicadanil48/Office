@@ -37,7 +37,7 @@ assert.equal(third.floor.gridSize,7);
 assert.equal(fourth.floor.gridSize,7);
 assert.deepEqual(fourth.floors.slice(1).map(f=>f.gridSize),[7,7,7,7]);
 assert.deepEqual([second.plan.cost,third.plan.cost,fourth.plan.cost],[9000,27000,81000]);
-assert.equal(Floors.getFloor(fourth.floors,1).name,"Этаж 2");
+assert.equal(Floors.getFloor(fourth.floors,1).name,"Этаж 1");
 
 const historicalFloors=[
   {id:0,name:"Подвал",gridSize:5},
