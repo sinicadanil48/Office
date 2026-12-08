@@ -4530,9 +4530,9 @@ window.startOfficeEntryWalk=startOfficeEntryWalk;
 function updateThreeCamera(){
  if(!threeCamera)return;
  if(towerOverviewActive){
-  const aspect=Math.max(.54,threeWidth/Math.max(1,threeHeight)),count=buildingFloors.length+(upperFloorPreviewOn?1:0),spacing=1.62,h=Math.max(12.2,count*2.05+4.2);
+  const aspect=Math.max(.54,threeWidth/Math.max(1,threeHeight)),count=buildingFloors.length+(upperFloorPreviewOn?1:0),spacing=2.55,siteSpan=(Math.max(5,...buildingFloors.map(f=>Number(f.gridSize)||5))*.9)+7.2,h=Math.max(17.5,count*2.65+6.5,siteSpan*1.25/aspect);
   threeCamera.left=-h*aspect*.5;threeCamera.right=h*aspect*.5;threeCamera.top=h*.5;threeCamera.bottom=-h*.5;threeCamera.zoom=towerOrbitZoom;
-  const targetY=Math.max(0,(count-1)*spacing*.34-.18),radius=Math.max(20,count*3.1+8),pitch=towerOrbitPitch,yaw=towerOrbitYaw;
+  const targetY=Math.max(0,(count-1)*spacing*.43+.25),radius=Math.max(23,count*3.35+9),pitch=towerOrbitPitch,yaw=towerOrbitYaw;
   threeCamera.position.set(Math.sin(yaw)*Math.cos(pitch)*radius,targetY+Math.sin(pitch)*radius,Math.cos(yaw)*Math.cos(pitch)*radius);threeCamera.up.set(0,1,0);
   const targetX=towerOrbitPanX,targetZ=towerOrbitPanZ,targetCenterY=targetY+towerOrbitPanY;threeCamera.position.add(new THREE.Vector3(targetX,0,targetZ));threeCamera.position.y+=towerOrbitPanY;threeCamera.lookAt(targetX,targetCenterY,targetZ);threeCamera.updateProjectionMatrix();threeCameraCacheKey="tower:"+threeWidth+":"+threeHeight;return;
  }
@@ -4745,19 +4745,19 @@ function towerBuildOverview(mainStack=false){
   group.position.set(startX,0,z);parent.add(group);towerCars.push({group,startX,z,speed});
  };
  const buildTowerLandscape=()=>{
-  const siteWidth=maxFloorSize+11.2,siteDepth=maxFloorSize+11.8,siteCenterZ=2.85,siteTop=-.16;
+  const siteWidth=maxFloorSize+7.2,siteDepth=maxFloorSize+8.8,siteCenterZ=2.0,siteTop=-.16;
   const grass=makeMat(0x4c805a,.96),grassDark=makeMat(0x376b4a,.98),border=makeMat(0x26394a,.66,.24),paving=makeMat(0xb9c4c5,.88),pavingLight=makeMat(0xd3d9d7,.82),asphalt=makeMat(0x303b43,.96),line=makeMat(0xf1eee2,.8),curb=makeMat(0xd6d9d5,.88);
   box(root,siteWidth,.16,siteDepth,grass,0,-.24,siteCenterZ);box(root,siteWidth+.22,.12,siteDepth+.22,border,0,-.34,siteCenterZ);
-  const roadZ=maxFloorSize/2+4.15,roadWidth=2.05;
+  const roadZ=maxFloorSize/2+3.1,roadWidth=2.05;
   box(root,maxFloorSize+2.8,.045,2.2,paving,0,siteTop+.018,maxFloorSize/2+1.25);
   const tileSpan=maxFloorSize+2.6;
   for(let x=-tileSpan/2;x<=tileSpan/2+.01;x+=.55)box(root,.018,.012,2.14,pavingLight,x,siteTop+.044,maxFloorSize/2+1.25);
   for(let z=maxFloorSize/2+.2;z<=maxFloorSize/2+2.25;z+=.55)box(root,tileSpan,.012,.018,pavingLight,0,siteTop+.044,z);
   for(const side of [-1,1]){
-   const x=side*(maxFloorSize/2+2.05);box(root,1.05,.04,siteDepth-2.2,grassDark,x,siteTop+.02,siteCenterZ);
+   const x=side*(maxFloorSize/2+1.75);box(root,1.05,.04,siteDepth-2.2,grassDark,x,siteTop+.02,siteCenterZ);
    for(let i=0;i<5;i++)sphere(root,.30,grassDark,x,siteTop+.30,-2.6+i*2.25,.95,.8,.82);
-   makeTowerTree(root,side*(maxFloorSize/2+2.9),-.9,.95);makeTowerTree(root,side*(maxFloorSize/2+2.8),4.45,.78);
-   makeTowerLamp(root,side*(maxFloorSize/2+1.7),maxFloorSize/2+2.15);
+   makeTowerTree(root,side*(maxFloorSize/2+2.35),-.9,.88);makeTowerTree(root,side*(maxFloorSize/2+2.3),4.35,.72);
+   makeTowerLamp(root,side*(maxFloorSize/2+1.35),maxFloorSize/2+1.95);
   }
   box(root,siteWidth-.4,.065,roadWidth,asphalt,0,siteTop+.035,roadZ);
   for(const side of [-1,1]){
@@ -4766,9 +4766,9 @@ function towerBuildOverview(mainStack=false){
   }
   for(let x=-siteWidth/2+1;x<siteWidth/2-1;x+=1.55)box(root,.82,.014,.045,line,x,siteTop+.075,roadZ);
   for(let i=-3;i<=3;i++)box(root,.14,.012,.48,line,i*.22,siteTop+.078,roadZ-roadWidth/2+.38);
-  makeTowerShop(root,-siteWidth*.28,roadZ+3.05,2.65,1.22,0x596c73,0xd18d56);
-  makeTowerShop(root,0,roadZ+3.28,2.85,1.48,0x445d70,0x39a9b5);
-  makeTowerShop(root,siteWidth*.28,roadZ+3.05,2.65,1.22,0x53675e,0xb58a5c);
+  makeTowerShop(root,-siteWidth*.27,roadZ+2.2,2.35,1.12,0x596c73,0xd18d56);
+  makeTowerShop(root,0,roadZ+2.42,2.55,1.34,0x445d70,0x39a9b5);
+  makeTowerShop(root,siteWidth*.27,roadZ+2.2,2.35,1.12,0x53675e,0xb58a5c);
   addTowerCar(root,-siteWidth/2+1.2,roadZ-.48,0xd36f50,.72);
   addTowerCar(root,siteWidth/2-1.6,roadZ+.48,0x4e8fb1,-.58);
   addTowerCar(root,-siteWidth/2+4.2,roadZ+.48,0xd5b45e,-.46);
@@ -4867,7 +4867,7 @@ function towerBuildOverview(mainStack=false){
   animationWorkers.forEach(w=>{const t=now*2.6+w.phase;w.left.rotation.z=-.42+Math.sin(t)*.035;w.right.rotation.z=.42+Math.cos(t*1.08)*.035;w.head.rotation.y=Math.sin(now*.55+w.phase)*.05;});
   towerObjectUpdates.forEach(update=>{try{update(now);}catch(error){}});
   animationPulseMaterials.forEach((m,i)=>{m.emissiveIntensity=.24+.08*Math.sin(now*1.15+i*.4);});
-  towerCars.forEach(car=>{const range=(landscape?.siteWidth||maxFloorSize+11)-2,x=((car.startX+now*car.speed+range*.5)%range+range)%range-range*.5;car.group.position.x=x;});
+  towerCars.forEach(car=>{const range=(landscape?.siteWidth||maxFloorSize+7)-2,x=((car.startX+(now/1000)*car.speed+range*.5)%range+range)%range-range*.5;car.group.position.x=x;});
   if(beacon)beacon.intensity=1.6+.3*Math.sin(now*2.1);if(roofBeacon)roofBeacon.intensity=1.0+.28*Math.sin(now*1.6);
  };
  root.userData.floorMeshes=floorMeshes;root.userData.floorGroups=floorGroups;root.userData.previewHit=previewHit;root.userData.site=landscape;
@@ -6257,7 +6257,7 @@ rebuildThreeScene=function(){
  SysadminRepairController.prototype.update=function(dt,time){_sysUpdate.call(this,dt,time);if(this.character?.parent&&this.phase!=="idle")officeClampXZ(this.character.position);};
 
 // Tower interaction controller shares the application IIFE so it can access the private 3D scene state.
-let towerOrbitYaw=.68,towerOrbitPitch=.48,towerOrbitZoom=1,towerOrbitPanX=0,towerOrbitPanY=0,towerOrbitPanZ=0;
+let towerOrbitYaw=.55,towerOrbitPitch=.48,towerOrbitZoom=1.04,towerOrbitPanX=0,towerOrbitPanY=0,towerOrbitPanZ=0;
 (function(){
  const attach=()=>{
   if(!threeCanvas||typeof towerOverviewEnsureUI!=="function")return;
