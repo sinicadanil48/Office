@@ -126,4 +126,20 @@ const glassMigration=Floors.normalize({
 });
 assert.deepEqual(glassMigration.floorLayouts[1].map(o=>o.id).sort(),["glass-door","glass-long","short-wall"]);
 assert.deepEqual(glassMigration.floorLayouts[1].map(o=>o.type).sort(),["glass_partition_2","glass_wall_door","wall_partition_small"]);
+const canonicalFloors=Floors.normalize({
+  buildingFloors:[
+    {id:0,name:"Basement",label:"BASEMENT",gridSize:5},
+    {id:1,name:"Этаж 2",label:"ЭТАЖ 02",gridSize:7},
+    {id:2,name:"Этаж 3",label:"ЭТАЖ 10",gridSize:7},
+    {id:3,name:"Этаж 4",label:"ЭТАЖ 25",gridSize:7},
+    {id:4,name:"Пентхаус",label:"ЭТАЖ 50",gridSize:7}
+  ],
+  floorLayouts:{0:[],1:[],2:[],3:[],4:[]},activeFloorId:4,gridSize:7
+});
+assert.deepEqual(canonicalFloors.floors.map(f=>f.name),["Подвал","Этаж 1","Этаж 2","Этаж 3","Этаж 4 · Пентхаус"]);
+assert.deepEqual(canonicalFloors.floors.map(f=>f.label),["ПОДВАЛ","ЭТАЖ 01","ЭТАЖ 02","ЭТАЖ 03","ЭТАЖ 04 · ПЕНТХАУС"]);
+assert.equal(Floors.nextPlan(canonicalFloors.floors,7),null);
+const firstPlan=Floors.nextPlan(canonicalFloors.floors.slice(0,1),5,123);
+assert.equal(firstPlan.name,"Этаж 1");
+assert.equal(firstPlan.label,"ЭТАЖ 01");
 console.log("Building floors: migration and stack tests passed");
