@@ -2815,7 +2815,7 @@ function addInteriorDecor(parent,n,tier,wallH){
   back(n/2,.12,.105,n-.32,.025,.045,led);side(.105,.12,n/2,.045,.025,n-.32,led);
  }
 }
-}function addRoom3D(){
+function addRoom3D(){
  if(threeFloorGroup){threeRoot.remove(threeFloorGroup);disposeThreeTree(threeFloorGroup);}
  threeFloorGroup=new THREE.Group();threeRoot.add(threeFloorGroup);
  const n=currentGridSize(),tier=currentFloorTier();let floor;
