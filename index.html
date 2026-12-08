@@ -436,7 +436,7 @@ body.reduce-motion #page-development.active .dev-map-shell,body.reduce-motion .d
  <button class="nav-btn nav-more-trigger" id="navMoreButton" type="button" aria-expanded="false" aria-controls="navMoreMenu"><span class="ni" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/></svg></span><span>Ещё</span></button>
  <div class="nav-more-menu" id="navMoreMenu">
   <button class="nav-more-link" type="button" data-page="top"><span>♜</span><span><b>Рейтинг</b><small>Сравнение компаний</small></span></button>
-  <button class="nav-more-link" type="button" data-page="exchange"><span>⇄</span><span><b>Биржа</b><small>Рынок и предложения</small></span></button>
+  
   <button class="nav-more-link" type="button" data-page="settings"><span>⚙</span><span><b>Настройки</b><small>Интерфейс и сохранение</small></span></button>
  </div>
 </nav>
@@ -1119,7 +1119,7 @@ function updateUI(){
  $("roomLabel").textContent=state.viewing?"ПРОСМОТР · "+state.viewing.nick+" · "+FLOORS[currentFloorTier()].floorLabel:activeBuildingFloor().label+" · "+FLOORS[floorTier].floorLabel;
  $("viewBanner").classList.toggle("show",!!state.viewing);$("floorActions").style.display=state.viewing||!floorPageActive||buildPreviewState?"none":"flex";
  if(state.viewing)$("viewLabel").textContent="Вы осматриваете этаж @"+state.viewing.nick;
- $("shop").querySelectorAll(".item").forEach(b=>b.classList.toggle("selected",b.dataset.type===state.selected&&!state.viewing));$("hudPlayer").textContent=player;const hudFloorMeta=state.viewing?FLOORS[currentFloorTier()]:activeBuildingFloor();const hudFloorLabel=String(state.viewing?(hudFloorMeta?.floorLabel||hudFloorMeta?.label||hudFloorMeta?.name):(hudFloorMeta?.label||hudFloorMeta?.name)||"ПОДВАЛ").replace(/\s*[·•]\s*$/,"");const hudGridSize=Math.max(1,Number(currentGridSize())||1);$("hudFloor").textContent=(state.viewing?"ОСМОТР · "+state.viewing.nick:"ВАШ ОФИС")+" · "+hudFloorLabel+" · "+(hudGridSize*2)+"×"+(hudGridSize*2);updateExpansionUI();updateBuildingFloorUI();$("goalFill").style.width=Math.min(100,companyObjectCount()/12*100)+"%";
+ $("shop").querySelectorAll(".item").forEach(b=>b.classList.toggle("selected",b.dataset.type===state.selected&&!state.viewing));$("hudPlayer").textContent=player;const hudFloorMeta=state.viewing?FLOORS[currentFloorTier()]:activeBuildingFloor();const hudFloorLabel=String(state.viewing?(hudFloorMeta?.floorLabel||hudFloorMeta?.label||hudFloorMeta?.name):(hudFloorMeta?.label||hudFloorMeta?.name)||"ПОДВАЛ").replace(/\s*[·•]\s*$/,"");const hudGridSize=Math.max(1,Number(currentGridSize())||1);$("hudFloor").textContent=(state.viewing?"ОСМОТР · "+state.viewing.nick:"ВАШ ОФИС")+" · "+hudFloorLabel+" · "+(hudGridSize*2)+"×"+(hudGridSize*2);updateExpansionUI();updateBuildingFloorUI();const nextDirectorGoal=DEVELOPMENT_NODES.find(n=>developmentNodeState(n)==="available");const goalCopy=$("directorGoal").querySelector(".goal-copy");if(goalCopy){goalCopy.querySelector("b").textContent=nextDirectorGoal?"Цель директора · "+nextDirectorGoal.title:"Цель директора";goalCopy.querySelector(".goal-progress").setAttribute("aria-label",nextDirectorGoal?nextDirectorGoal.desc:"Развитие завершено");}$("goalFill").style.width=Math.min(100,companyObjectCount()/12*100)+"%";
  $("sellBtn").classList.toggle("active",state.sellMode);$("moveBtn").classList.toggle("active",moveMode);refreshShopLockOverlays();
 }
 
@@ -2015,8 +2015,8 @@ const OfficeApplianceModels={
  }
 
 };
-function createFoodMachineModel(){const g=OfficeApplianceModels.createVendingMachine();g.scale.setScalar(.52);return g;}
-function createWaterCoolerModel(){const g=OfficeApplianceModels.createWaterCooler();g.scale.setScalar(.56);return g;}
+function createFoodMachineModel(){const g=OfficeApplianceModels.createVendingMachine();g.scale.setScalar(.40);return g;}
+function createWaterCoolerModel(){const g=OfficeApplianceModels.createWaterCooler();g.scale.setScalar(.40);return g;}
 function applianceWallPosition(o){
  const turn=((Number(o.rot)||0)%4+4)%4,offset=.21;
  return turn===0?{x:o.x+.5,z:o.y+offset}:turn===1?{x:o.x+offset,z:o.y+.5}:turn===2?{x:o.x+.5,z:o.y+1-offset}:{x:o.x+1-offset,z:o.y+.5};
@@ -2862,7 +2862,7 @@ function addRoom3D(){
   splitWall("z");splitWall("x");
  }
  // High-contrast floor-cell grid used by build, move and sell modes.
- const moveGrid=new THREE.Group(),majorGridMat=new THREE.LineBasicMaterial({color:0x78eee0,transparent:true,opacity:.92,depthWrite:false}),minorGridMat=new THREE.LineBasicMaterial({color:0x86b7c8,transparent:true,opacity:.72,depthWrite:false});
+ const moveGrid=new THREE.Group(),majorGridMat=new THREE.LineBasicMaterial({color:0x26394d,transparent:true,opacity:.96,depthWrite:false}),minorGridMat=new THREE.LineBasicMaterial({color:0x40566b,transparent:true,opacity:.52,depthWrite:false});
  const majorGridPoints=[],minorGridPoints=[],gridSteps=n*2;for(let i=0;i<=gridSteps;i++){const p=i/2,points=i%2===0?majorGridPoints:minorGridPoints;points.push(new THREE.Vector3(p,.04,0),new THREE.Vector3(p,.04,n),new THREE.Vector3(0,.04,p),new THREE.Vector3(n,.04,p));}
  const majorGridLines=new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(majorGridPoints),majorGridMat),minorGridLines=new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(minorGridPoints),minorGridMat);majorGridLines.renderOrder=4;minorGridLines.renderOrder=4;moveGrid.userData.subcellStep=.5;moveGrid.add(majorGridLines,minorGridLines);moveGrid.visible=false;threeFloorGroup.add(moveGrid);threeFloorGroup.userData.moveGrid=moveGrid;
  // Keep only the functional cell hover indicator; no room decor or floor ornaments.
@@ -4518,7 +4518,7 @@ window.startOfficeEntryWalk=startOfficeEntryWalk;
 function updateThreeCamera(){
  if(!threeCamera)return;
  if(towerOverviewActive){
-  const aspect=Math.max(.54,threeWidth/Math.max(1,threeHeight)),count=buildingFloors.length+(upperFloorPreviewOn?1:0),spacing=1.32,h=Math.max(12.2,count*1.85+4.2);
+  const aspect=Math.max(.54,threeWidth/Math.max(1,threeHeight)),count=buildingFloors.length+(upperFloorPreviewOn?1:0),spacing=1.62,h=Math.max(12.2,count*2.05+4.2);
   threeCamera.left=-h*aspect*.5;threeCamera.right=h*aspect*.5;threeCamera.top=h*.5;threeCamera.bottom=-h*.5;threeCamera.zoom=towerOrbitZoom;
   const targetY=Math.max(0,(count-1)*spacing*.34-.18),radius=Math.max(20,count*3.1+8),pitch=towerOrbitPitch,yaw=towerOrbitYaw;
   threeCamera.position.set(Math.sin(yaw)*Math.cos(pitch)*radius,targetY+Math.sin(pitch)*radius,Math.cos(yaw)*Math.cos(pitch)*radius);threeCamera.up.set(0,1,0);
@@ -4705,17 +4705,17 @@ function towerBuildOverview(mainStack=false){
   for(let i=0;i<9;i++){const x=-10+i*2.5,z=-7.6-(i%3)*.65,h=2.2+(i*7%5)*.8,w=1.25+(i%2)*.35;box(root,w,h,1.15,city,x,h/2-.35,z);for(let row=0;row<Math.floor(h/.48);row++)for(let col=0;col<2;col++)if((row+col+i)%3!==0)box(root,.18,.22,.025,cityWindows,x+(col-.5)*.42,.22+row*.48,z+.59);}
   box(root,35,.18,25,makeMat(0x0a1422,.96),0,-.75,-1.8);
  }
- const floors=buildingFloors.slice().sort((a,b)=>a.id-b.id),floorMeshes=[],floorGroups=[],spacing=1.32;
+ const floors=buildingFloors.slice().sort((a,b)=>a.id-b.id),floorMeshes=[],floorGroups=[],spacing=1.62;
  floors.forEach((floor,index)=>{
   const y=index*spacing,active=Number(floor.id)===Number(activeFloorId),level=new THREE.Group();level.position.set(0,y,0);level.name="BuildingFloor_"+floor.id;level.visible=!(mainStack&&active);root.add(level);floorGroups.push({id:floor.id,group:level});
-  const gs=Math.max(5,Number(floor.gridSize)||5),floorSize=7.5,slabThickness=Number(floor.id)===0?.28:.12,slabY=-slabThickness/2;
+  const gs=Math.max(5,Number(floor.gridSize)||5),floorSize=6.1,slabThickness=.12,slabY=-slabThickness/2;
   // Match the physical room renderer: concrete slab, graphite floor finish and the same plaster wall palette.
   const slab=makeMat(0x777b7c,.9,0),floorSurface=makeMat(Number(floor.id)===0?0x777b7c:0x55595d,Number(floor.id)===0?.9:.94,0),wall=makeMat(0xd8d8d5,.96,0),frame=makeMat(0x647985,.42,.36),glass=makeMat(0x397b96,.2,.3,{emissive:0x0b3348,emissiveIntensity:.42});
   const base=box(level,floorSize,slabThickness,floorSize,slab,0,slabY,0);base.userData.buildingFloorId=floor.id;
   const finish=box(level,floorSize-.12,.018,floorSize-.12,floorSurface,0,.009,0);finish.userData.floorFinish=true;
   /* Tower overview uses a clean continuous basement slab; the soil cutaway remains in the office scene. */
   if(!mainStack){const hit=new THREE.Mesh(new THREE.PlaneGeometry(floorSize,floorSize),new THREE.MeshBasicMaterial({transparent:true,opacity:0,depthWrite:false,colorWrite:false,side:THREE.DoubleSide}));hit.rotation.x=-Math.PI/2;hit.position.y=.025;hit.userData.buildingFloorId=floor.id;level.add(hit);towerOverviewFloorHits.push(hit);}
-  const wallH=1.2,backZ=-floorSize/2,leftX=-floorSize/2;
+  const wallH=1.48,backZ=-floorSize/2,leftX=-floorSize/2;
   box(level,floorSize,wallH,.14,wall,0,wallH/2,backZ);
   box(level,.14,wallH,floorSize,wall,leftX,wallH/2,0);
   for(let i=0;i<5;i++){
@@ -5526,7 +5526,7 @@ function showUpgradeCard(index){
  };
  $("sellObject").onclick=()=>{const at=state.layout.indexOf(o);if(at<0)return;const controller=threeOfficeControllers.get(o);if(controller){controller.dispose();threeOfficeControllers.delete(o);}if(o.type==="desk")delete cyberSecurityState.activeDebuffs.blockedDesks[o.id];state.layout.splice(at,1);state.balance+=Math.floor(TYPES[o.type].cost*.5);save();syncPlayer(false);updateUI();$("upgradeCard").classList.remove("show");draw();toast("Объект продан · возвращено "+money(Math.floor(TYPES[o.type].cost*.5)));};
 }
-function objectPlacementBounds(o){if(!o||isDecorType(o.type)&&!DECOR_FLOOR_TYPES.has(o.type))return null;if(o._placementBounds)return o._placementBounds;const wide=o.type==="reception"||o.type==="meeting"||o.type==="agency_studio"||o.type==="agency_project"||o.type==="agency_contract_hub";let w=wide?2:1,h=1;if(wide&&((Number(o.rot)||0)%2)!==0){w=1;h=2;}return{x:Number(o.x)||0,y:Number(o.y)||0,w,h};}
+function objectPlacementBounds(o){if(!o||isDecorType(o.type)&&!DECOR_FLOOR_TYPES.has(o.type))return null;if(o._placementBounds)return o._placementBounds;const smallFootprints={watercooler:[.5,.5],plant_monstera:[.5,.5],plant_cactus:[.5,.5],plant_palm:[.5,.5],foodmachine:[1,.5],bookshelf:[1,.5]};const footprint=smallFootprints[o.type];if(footprint){const rotated=((Number(o.rot)||0)%2)!==0;return{x:Number(o.x)||0,y:Number(o.y)||0,w:rotated?footprint[1]:footprint[0],h:rotated?footprint[0]:footprint[1]};}const wide=o.type==="reception"||o.type==="meeting"||o.type==="agency_studio"||o.type==="agency_project"||o.type==="agency_contract_hub";let w=wide?2:1,h=1;if(wide&&((Number(o.rot)||0)%2)!==0){w=1;h=2;}return{x:Number(o.x)||0,y:Number(o.y)||0,w,h};}
  function placementPathExists(layout,start,targets,ignoreDesk,n){const key=(x,y)=>x+","+y,free=(x,y)=>{if(x<0||y<0||x>=n||y>=n)return false;const px=x*.5+.25,py=y*.5+.25;return !layout.some(o=>{if(o===ignoreDesk)return false;const b=objectPlacementBounds(o);return b&&px>b.x+.025&&px<b.x+b.w-.025&&py>b.y+.025&&py<b.y+b.h-.025;});},edgeClear=(ax,ay,bx,by)=>{const a={x:ax*.5+.25,y:ay*.5+.25},b={x:bx*.5+.25,y:by*.5+.25};return !layout.some(o=>{if(o.type!=="wall_partition")return false;const r=((Number(o.rot)||0)%2+2)%2;if(r===0&&Math.abs(b.y-a.y)>.001&&((a.y<=o.y&&b.y>=o.y)||(b.y<=o.y&&a.y>=o.y))){const t=(o.y-a.y)/(b.y-a.y),px=a.x+(b.x-a.x)*t;return px>=o.x-.02&&px<=o.x+1.02;}if(r===1&&Math.abs(b.x-a.x)>.001&&((a.x<=o.x&&b.x>=o.x)||(b.x<=o.x&&a.x>=o.x))){const t=(o.x-a.x)/(b.x-a.x),py=a.y+(b.y-a.y)*t;return py>=o.y-.02&&py<=o.y+1.02;}return false;});},q=[start],seen=new Set([key(start.x,start.y)]),targetSet=new Set(targets.map(p=>key(p.x,p.y)));if(!free(start.x,start.y))return false;for(let i=0;i<q.length;i++){const p=q[i],k=key(p.x,p.y);if(targetSet.has(k))return true;for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){const x=p.x+dx,y=p.y+dy,nk=key(x,y);if(seen.has(nk)||!free(x,y)||!edgeClear(p.x,p.y,x,y))continue;seen.add(nk);q.push({x,y});}}return false;}
  function deskHasOfficeAccess(layout,desk,n){const b=objectPlacementBounds(desk);if(!b)return true;const door=officeEntranceWorldPoint(),start={x:Math.max(0,Math.min(n*2-1,Math.floor(door.x*2))),y:Math.max(0,Math.min(n*2-1,Math.floor(door.z*2)))},targets=[];for(let y=0;y<n*2;y++)for(let x=0;x<n*2;x++){const px=x*.5+.25,py=y*.5+.25,dx=Math.max(b.x-px,0,px-(b.x+b.w)),dy=Math.max(b.y-py,0,py-(b.y+b.h));if(Math.hypot(dx,dy)<=.27)targets.push({x,y});}return placementPathExists(layout,start,targets,desk,n*2);}
  function placementIntersects(a,b,eps=.0001){return a.x<b.x+b.w-eps&&a.x+a.w>b.x+eps&&a.y<b.y+b.h-eps&&a.y+a.h>b.y+eps;}
@@ -5682,7 +5682,7 @@ $("cancelInstall").addEventListener("click",()=>{if(buildPreviewState){clearBuil
 $("previewRotate").addEventListener("click",()=>{if(!buildPreviewState)return;buildPreviewState.rot=(buildPreviewState.rot+1)%4;updateBuildPreviewVisual();haptic();draw();});
 $("previewAccept").addEventListener("click",confirmBuildPreview);
 $("previewCancel").addEventListener("click",()=>{if(buildPreviewState){clearBuildPreview();toast("Размещение отменено");}});
-$("goalToggle").addEventListener("click",()=>{$("directorGoal").classList.toggle("collapsed");});
+$("goalToggle").addEventListener("click",()=>{const next=DEVELOPMENT_NODES.find(n=>developmentNodeState(n)==="available");go("development");if(next)developmentSelectNode(next.id);else toast("Все доступные цели развития уже открыты");haptic();});
 function showNotice(msg){const n=$("notice");n.textContent=msg;n.classList.add("show");clearTimeout(showNotice.timer);showNotice.timer=setTimeout(()=>n.classList.remove("show"),3200);}
 function addEventFeed(msg){const el=document.createElement("div");el.className="feed";el.textContent=new Date().toLocaleTimeString("ru-RU")+" "+msg;$("feed").prepend(el);while($("feed").children.length>7)$("feed").lastElementChild.remove();}
 let leaderboardRefreshInFlight=false;
@@ -5767,7 +5767,7 @@ $("claimOffline").addEventListener("click",()=>{state.balance+=offlineReward;sta
 window.addEventListener("pagehide",()=>localSave());
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)cyberTick();});
 setInterval(()=>syncPlayer(false),15000);setInterval(refreshLeaderboard,20000);
-setInterval(dividends,10000);setInterval(addFeed,6500);
+setInterval(addFeed,6500);
 
 /* SYSADMIN + COMPUTER BREAKDOWN SYSTEM */
 
