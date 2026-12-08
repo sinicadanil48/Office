@@ -731,7 +731,15 @@ async function loadPlayer(){
  else{previousVisit=Number(cloudStamp)||previousVisit;state.balance=Number(data.balance??2500);const decoded=decodeCloudLayout(data.layout,floorTier);floorTier=decoded.floorTier;gridSize=FLOORS[floorTier].gridSize;state.floorTier=floorTier;state.gridSize=gridSize;if(decoded.floorLayouts&&typeof decoded.floorLayouts==="object"){floorLayouts=decoded.floorLayouts;state.floorLayouts=floorLayouts;Object.keys(floorLayouts).forEach(k=>{if(!Array.isArray(floorLayouts[k]))floorLayouts[k]=[];});}if(Array.isArray(decoded.buildingFloors))buildingFloors=decoded.buildingFloors;const restoredBuilding=OfficeBuildingFloors.normalize({buildingFloors,floorLayouts,activeFloorId:decoded.activeFloorId,gridSize:decoded.gridSize||gridSize});buildingFloors=restoredBuilding.floors;floorLayouts=restoredBuilding.floorLayouts;activeFloorId=restoredBuilding.activeFloorId;gridSize=restoredBuilding.gridSize;state.buildingFloors=buildingFloors;state.floorLayouts=floorLayouts;state.activeFloorId=activeFloorId;state.gridSize=gridSize;state.layout=decoded.layout;state.floorLayouts[activeFloorId]=decoded.layout;state.floorTier=floorTier;state.gridSize=gridSize;state.prestige=(Number(data.prestige)||0)-buildingFloors.reduce((sum,f)=>sum+basePrestigeFor(floorLayouts[f.id]||[]),0);state.peace=data.mode!=="compete";state.investments=decoded.investments||state.investments||{};state.totalEarned=Math.max(Number(state.totalEarned)||0,Number(decoded.totalEarned)||0);state.dailyBonus=decoded.dailyBonus||state.dailyBonus||{lastClaimDay:-1,streak:0};state.achievementClaims=Array.isArray(decoded.achievementClaims)?[...new Set(decoded.achievementClaims)]:state.achievementClaims||[];if(decoded.cyberSecurityState&&!hasLocalCyberSecurityState)restoreCyberSecurityState(decoded.cyberSecurityState);if(decoded.businessBonus)state.businessBonus=decoded.businessBonus;if(decoded.officeIncidents)state.officeIncidents=decoded.officeIncidents;if(Array.isArray(decoded.developmentProgress))state.developmentProgress=developmentNormalizeProgress(decoded.developmentProgress);else state.developmentProgress=developmentNormalizeProgress(state.developmentProgress);if(decoded.developmentSpecialization)state.developmentSpecialization=decoded.developmentSpecialization;if(decoded.entranceDoorSide)state.entranceDoorSide=decoded.entranceDoorSide;state.doorSetupCompleted=!!(state.entranceDoorSide||decoded.doorSetupCompleted);if(!state.entranceDoorSide&&state.doorSetupCompleted)state.entranceDoorSide="left";state.layout.forEach(o=>{if(!o.id)o.id=makeCyberObjectId();});}}
  else{if(local){console.warn("Cloud row missing; restoring from local save.");restoreLocalPlayerSnapshot(local);await syncPlayer(false);}else{const {error:e}=await db.from("players").upsert(cloudPayload(),{onConflict:"id"});if(e)throw e;}}
  cloudReady=true;state.developmentProgress=developmentNormalizeProgress(state.developmentProgress);state.buildingFloors=buildingFloors;threeSceneSignature="";localSave();updateUI();developmentRenderMap();resize();}catch(err){cloudReady=false;cloudError=err?.message||err?.details||String(err);console.warn("Supabase load failed:",err);toast("Облако: "+cloudError.slice(0,100));}}
-function toast(s){const t=$("toast");t.textContent=s;t.classList.add("show");clearTimeout(toast.timer);toast.timer=setTimeout(()=>t.classList.remove("show"),1900);}
+function toast(message){
+  const t=$("toast");if(!t)return;
+  clearTimeout(toast.timer);
+  const text=String(message??"").trim();
+  if(!text){t.textContent="";t.classList.remove("show");return;}
+  t.textContent=text;t.style.color="#F8FAFC";t.setAttribute("role","status");t.setAttribute("aria-live","polite");
+  t.classList.add("show");
+  toast.timer=setTimeout(()=>t.classList.remove("show"),1900);
+ }
 
 const BONUS_CONTRACT_POOL=[
  {title:"Обслуживание сети",desc:"Проверить корпоративную сеть и устранить мелкие неполадки.",reward:450,duration:90000,icon:"🖥️"},
@@ -823,7 +831,7 @@ function updateBuildingFloorUI(){
  const active=activeBuildingFloor(),switcher=$("buildingFloorSwitcher"),toggle=$("buildingFloorToggle"),menu=$("buildingFloorMenu"),panel=$("buildingFloorBuildPanel"),info=$("buildingFloorBuildInfo"),buy=$("buildingFloorBuild"),preview=$("upperFloorPreviewBtn"),plan=OfficeBuildingFloors.nextPlan(buildingFloors,gridSize);
  const canBuild=!state.viewing&&activeFloorId===buildingFloors.length-1&&!!plan;
  if(switcher)switcher.style.display=buildingFloors.length>1&&!state.viewing&&floorPageActive?"grid":"none";
- if(toggle)toggle.textContent="🏢 "+active.label+" ▾";
+ if(toggle){const label=String(active.label||active.name||"ЭТАЖ").replace(/\s*[·•]\s*$/,"");toggle.textContent="🏢 "+label+" ▾";}
  const down=$("buildingFloorDown"),up=$("buildingFloorUp");
  if(down)down.disabled=activeFloorId<=0;
  if(up)up.disabled=activeFloorId>=buildingFloors.length-1;
@@ -1016,7 +1024,7 @@ function officeIncidentEligible(){const layout=Array.isArray(state.layout)?state
 function officeIncidentOpen(incident){const s=officeIncidentState();s.active={...incident,startedAt:Date.now(),deadline:Date.now()+incident.delay};officeIncidentRender();save();}
 function officeIncidentHasStaffSupport(a){const layout=Array.isArray(state.layout)?state.layout:[];return a?.staffSupport==="sysadmin"&&layout.some(o=>o.type==="sysadmin");}
 function officeIncidentDiscount(a){const mitigation=Array.isArray(a?.mitigation)?a.mitigation:[],layout=Array.isArray(state.layout)?state.layout:[],progress=Array.isArray(state.developmentProgress)?state.developmentProgress:[],itBuildings=["itdesk","server","itservice","itinfra","itsec"],hasRelevantBuilding=mitigation.some(id=>id==="it"?layout.some(o=>itBuildings.includes(o.type)):layout.some(o=>o.type===id)),hasRelevantProgress=mitigation.some(id=>progress.includes(id)),base=hasRelevantBuilding?0.5:hasRelevantProgress?0.7:1;return base*(officeIncidentHasStaffSupport(a)?0.85:1); }
-function officeIncidentRender(){const s=officeIncidentState(),m=$("officeIncidentModal");if(!m)return;if(!s.active){m.classList.remove("show");return;}const a=s.active;$("officeIncidentTitle").textContent=a.title;$("officeIncidentDesc").textContent=a.desc;const discount=officeIncidentDiscount(a),actions=Array.isArray(a.actions)?a.actions:null;if(actions){$("officeIncidentActions").innerHTML=actions.map(o=>{const cost=Math.round((o.cost||0)*discount),disabled=state.balance<cost;return '<button data-office-incident="'+o.id+'" '+(disabled?'disabled':'')+'><b>'+o.title+'</b>'+o.desc+(cost?' · стоимость '+money(cost):o.reward?' · награда '+money(o.reward):'')+'</button>';}).join("");$("officeIncidentFoot").textContent="Срок ответа: "+Math.max(0,Math.ceil((a.deadline-Date.now())/1000))+" сек. Выбор повлияет на бюджет и результат отдела.";}else{const cost=Math.max(0,Math.round((a.cost||0)*discount));$("officeIncidentActions").innerHTML='<button data-office-incident="resolve" '+(state.balance<cost||a.sysadminRepairRequested?'disabled':'')+'><b>'+(a.sysadminRepairRequested?"Сисадмин устраняет неисправность…":"Решить сейчас · "+money(cost))+'</b>'+(a.sysadminRepairRequested?"Выполняется ремонт оборудования":"Вызвать специалиста и устранить проблему")+'</button><button data-office-incident="wait"><b>Отложить решение</b>Не тратить деньги сейчас</button>';$("officeIncidentFoot").textContent=(a.sysadminRepairRequested?"Сисадмин выполняет ремонт. Средства будут списаны после завершения работы. ":officeIncidentHasStaffSupport(a)?"Сисадмин проведёт диагностику и устранит неисправность после вашего решения. ":"")+(discount<1?"Профильная IT-инфраструктура или развитие дополнительно снижают стоимость.":"Решение можно отложить, но событие может иметь последствия.");}m.classList.add("show");}
+function officeIncidentRender(){const s=officeIncidentState(),m=$("officeIncidentModal");if(!m)return;if(!s.active){m.classList.remove("show");return;}const a=s.active;$("officeIncidentTitle").textContent=a.title;$("officeIncidentDesc").textContent=a.desc;const discount=officeIncidentDiscount(a),actions=Array.isArray(a.actions)?a.actions:null;if(actions){$("officeIncidentActions").innerHTML=actions.map(o=>{const cost=Math.round((o.cost||0)*discount),disabled=state.balance<cost;return '<button data-office-incident="'+o.id+'" '+(disabled?'disabled':'')+'><b>'+o.title+'</b><span class="office-incident-action-desc">'+o.desc+(cost?' · стоимость '+money(cost):o.reward?' · награда '+money(o.reward):'')+'</span></button>';}).join("");$("officeIncidentFoot").textContent="Срок ответа: "+Math.max(0,Math.ceil((a.deadline-Date.now())/1000))+" сек. Выбор повлияет на бюджет и результат отдела.";}else{const cost=Math.max(0,Math.round((a.cost||0)*discount));$("officeIncidentActions").innerHTML='<button data-office-incident="resolve" '+(state.balance<cost||a.sysadminRepairRequested?'disabled':'')+'><b>'+(a.sysadminRepairRequested?"Сисадмин устраняет неисправность…":"Решить сейчас · "+money(cost))+'</b>'+(a.sysadminRepairRequested?"Выполняется ремонт оборудования":"Вызвать специалиста и устранить проблему")+'</button><button data-office-incident="wait"><b>Отложить решение</b>Не тратить деньги сейчас</button>';$("officeIncidentFoot").textContent=(a.sysadminRepairRequested?"Сисадмин выполняет ремонт. Средства будут списаны после завершения работы. ":officeIncidentHasStaffSupport(a)?"Сисадмин проведёт диагностику и устранит неисправность после вашего решения. ":"")+(discount<1?"Профильная IT-инфраструктура или развитие дополнительно снижают стоимость.":"Решение можно отложить, но событие может иметь последствия.");}m.classList.add("show");}
 function officeIncidentSysadminRepairComplete(incident){const s=officeIncidentState();if(s.active!==incident||!incident.sysadminRepairRequested)return;incident.sysadminRepairRequested=false;incident.sysadminRepairStartedAt=null;incident.sysadminRepairCompleted=true;officeIncidentResolve("resolve",true);}
 function officeIncidentSysadminRepairFailed(incident){const s=officeIncidentState();if(s.active!==incident||!incident.sysadminRepairRequested)return;incident.sysadminRepairRequested=false;incident.sysadminRepairStartedAt=null;incident.sysadminRepairError=true;toast("Сисадмин не смог добраться до оборудования. Попробуйте ещё раз.");officeIncidentRender();save();}
 function officeIncidentResolve(choice,sysadminConfirmed=false){const s=officeIncidentState(),a=s.active;if(!a)return;
@@ -1111,7 +1119,7 @@ function updateUI(){
  $("roomLabel").textContent=state.viewing?"ПРОСМОТР · "+state.viewing.nick+" · "+FLOORS[currentFloorTier()].floorLabel:activeBuildingFloor().label+" · "+FLOORS[floorTier].floorLabel;
  $("viewBanner").classList.toggle("show",!!state.viewing);$("floorActions").style.display=state.viewing||!floorPageActive||buildPreviewState?"none":"flex";
  if(state.viewing)$("viewLabel").textContent="Вы осматриваете этаж @"+state.viewing.nick;
- $("shop").querySelectorAll(".item").forEach(b=>b.classList.toggle("selected",b.dataset.type===state.selected&&!state.viewing));$("hudPlayer").textContent=player;$("hudFloor").textContent=state.viewing?"ОСМОТР · "+state.viewing.nick+" · "+FLOORS[currentFloorTier()].floorLabel:"ВАШ ОФИС · "+activeBuildingFloor().label+" · "+FLOORS[floorTier].floorLabel;updateExpansionUI();updateBuildingFloorUI();$("goalFill").style.width=Math.min(100,companyObjectCount()/12*100)+"%";
+ $("shop").querySelectorAll(".item").forEach(b=>b.classList.toggle("selected",b.dataset.type===state.selected&&!state.viewing));$("hudPlayer").textContent=player;const hudFloorMeta=state.viewing?FLOORS[currentFloorTier()]:activeBuildingFloor();const hudFloorLabel=String(state.viewing?(hudFloorMeta?.floorLabel||hudFloorMeta?.label||hudFloorMeta?.name):(hudFloorMeta?.label||hudFloorMeta?.name)||"ПОДВАЛ").replace(/\s*[·•]\s*$/,"");const hudGridSize=Math.max(1,Number(currentGridSize())||1);$("hudFloor").textContent=(state.viewing?"ОСМОТР · "+state.viewing.nick:"ВАШ ОФИС")+" · "+hudFloorLabel+" · "+(hudGridSize*2)+"×"+(hudGridSize*2);updateExpansionUI();updateBuildingFloorUI();$("goalFill").style.width=Math.min(100,companyObjectCount()/12*100)+"%";
  $("sellBtn").classList.toggle("active",state.sellMode);$("moveBtn").classList.toggle("active",moveMode);refreshShopLockOverlays();
 }
 
@@ -4817,12 +4825,7 @@ function towerBuildOverview(mainStack=false){
    level.traverse(node=>{if(!node.isMesh)return;const fade=material=>{if(!material)return material;const copy=material.clone();copy.transparent=true;copy.opacity=.13;copy.depthWrite=false;copy.needsUpdate=true;return copy;};node.material=Array.isArray(node.material)?node.material.map(fade):fade(node.material);});
   }
  });
- if(mainStack&&activeFloorId>0){
-  const soilStack=createBasementEarthCutaway(5,5,1.2);
-  soilStack.position.set(-3.5,0,-3.5);
-  soilStack.traverse(node=>{if(!node.isMesh)return;const fade=material=>{if(!material)return material;const copy=material.clone();copy.transparent=true;copy.opacity=.12;copy.depthWrite=false;copy.needsUpdate=true;return copy;};node.material=Array.isArray(node.material)?node.material.map(fade):fade(node.material);});
-  root.add(soilStack);
- }
+
  let previewHit=null;
  if(upperFloorPreviewOn&&!mainStack){const plan=OfficeBuildingFloors.nextPlan(buildingFloors,gridSize);if(plan){const y=floors.length*spacing,preview=new THREE.Group();preview.position.y=y;root.add(preview);const ghost=makeMat(0x718493,.72,.1,{transparent:true,opacity:.36,depthWrite:false}),glow=makeMat(0x4ea0b5,.28,.2,{transparent:true,opacity:.38,emissive:0x16465b,emissiveIntensity:.55});box(preview,7.5,.12,7.5,ghost,0,-.06,0);box(preview,7.5,1.2,.12,ghost,0,.6,-3.68);box(preview,.12,1.2,7.5,ghost,-3.68,.6,0);for(let i=0;i<4;i++)box(preview,1.25,.88,.04,glow,-2.75+i*1.45,.72,-3.57);const hit=new THREE.Mesh(new THREE.PlaneGeometry(7.5,7.5),new THREE.MeshBasicMaterial({transparent:true,opacity:0,depthWrite:false,colorWrite:false,side:THREE.DoubleSide}));hit.rotation.x=-Math.PI/2;hit.position.y=.02;hit.userData.buildingPreview=true;preview.add(hit);previewHit=hit;label(preview,"ПРОЕКТ "+plan.label,2.35,.25,3.8,true);}}
  const topY=Math.max(0,floors.length-1)*spacing+1.3,roof=makeMat(0x283a4b,.42,.48),gold=makeMat(0xe4b65d,.3,.62,{emissive:0x6b4512,emissiveIntensity:.45});/* roof intentionally removed: open-top tower cutaway */
@@ -4836,23 +4839,13 @@ function towerBuildOverview(mainStack=false){
 let upperFloorSoilGroup=null;
 function rebuildPhysicalFloorStack(){
  if(threeBuildingStackGroup){threeScene.remove(threeBuildingStackGroup);disposeThreeTree(threeBuildingStackGroup);threeBuildingStackGroup=null;}
- const signature=JSON.stringify([activeFloorId,state.viewing,buildingFloors.length]);
- if(state.viewing||activeFloorId===0){
-  if(upperFloorSoilGroup){threeRoot.remove(upperFloorSoilGroup);disposeThreeTree(upperFloorSoilGroup);upperFloorSoilGroup=null;}
-  threeBuildingStackSignature=signature;return;
- }
- if(upperFloorSoilGroup&&threeBuildingStackSignature===signature)return;
+ const signature=JSON.stringify([activeFloorId,!!state.viewing,buildingFloors.length]);
  if(upperFloorSoilGroup){threeRoot.remove(upperFloorSoilGroup);disposeThreeTree(upperFloorSoilGroup);upperFloorSoilGroup=null;}
- // Keep the basement's visible soil columns beside the active upper office.
- // The office root is shifted by -2, so the soil cutaway is shifted +2 in local space.
- const soil=createBasementEarthCutaway(5,5,1.2);
- soil.name="UpperFloorBasementSoilColumns";
- soil.position.set(-UPPER_FLOOR_WORLD_OFFSET,-1.32,-UPPER_FLOOR_WORLD_OFFSET);
- const foundation=soil.children.find(child=>child.userData?.basementFoundation);
- if(foundation)foundation.visible=false;
- threeRoot.add(soil);upperFloorSoilGroup=soil;
+ // The earth/grass cutaway belongs only to the basement floor. Upper floors
+ // are rendered against the city/sky environment, with no basement soil copy.
  threeBuildingStackSignature=signature;
 }
+
 function towerOverviewEnsureUI(){
  let ui=$("towerOverviewUI");if(ui)return ui;
  ui=document.createElement("div");ui.id="towerOverviewUI";ui.innerHTML='<div class="tower-overview-toolbar"><div class="tower-overview-title"><b>КОРПОРАТИВНЫЙ НЕБОСКРЁБ</b><small id="towerOverviewStatus">Изометрический обзор здания</small></div><button id="towerOverviewClose" type="button">← В офис</button></div><div class="tower-overview-footer">Нажмите на этаж, чтобы посмотреть его статус · Построение и управление доступны в режиме офиса</div>';
@@ -5308,7 +5301,15 @@ function draw(){
  }
 }
 function cellFromEvent(e){
- const r=threeCanvas.getBoundingClientRect(),w=Math.max(1,r.width),h=Math.max(1,r.height);const x=((e.clientX-r.left)/w)*2-1,y=-((e.clientY-r.top)/h)*2+1;threePointer.set(x,y);threeCamera.updateMatrixWorld(true);threeRaycaster.setFromCamera(threePointer,threeCamera);if(!threeRaycaster.ray.intersectPlane(threeGround,threeHit))return{x:-1,y:-1};threeRoot.updateMatrixWorld(true);threeRoot.worldToLocal(threeHit);return{x:Math.floor(threeHit.x*2)/2,y:Math.floor(threeHit.z*2)/2};
+ const r=threeCanvas.getBoundingClientRect(),w=Math.max(1,r.width),h=Math.max(1,r.height);const x=((e.clientX-r.left)/w)*2-1,y=-((e.clientY-r.top)/h)*2+1;threePointer.set(x,y);threeCamera.updateMatrixWorld(true);threeRaycaster.setFromCamera(threePointer,threeCamera);if(!threeRaycaster.ray.intersectPlane(threeGround,threeHit))return{x:-1,y:-1};threeRoot.updateMatrixWorld(true);threeRoot.worldToLocal(threeHit);
+ const worldX=threeHit.x,worldZ=threeHit.z;
+ if(buildPreviewState?.type==="wall_partition"||buildPreviewState?.type==="wall_door"){
+  const snap=v=>Math.round(v*2)/2,limit=(v,min,max)=>Math.max(min,Math.min(max,v)),horizontal=((Number(buildPreviewState.rot)||0)%2+2)%2===0;
+  return horizontal
+   ?{x:limit(snap(worldX),0,Math.max(0,gridSize-1)),y:limit(snap(worldZ),.5,Math.max(.5,gridSize-.5))}
+   :{x:limit(snap(worldX),.5,Math.max(.5,gridSize-.5)),y:limit(snap(worldZ),0,Math.max(0,gridSize-1))};
+ }
+ return{x:Math.floor(worldX*2)/2,y:Math.floor(worldZ*2)/2};
 }
 function pickEntityAtPointer(event){
  if(!threeCamera||!threeFurnitureGroup)return null;
@@ -5666,7 +5667,7 @@ function updateBuildPreviewVisual(){
  if(p._validationKey===validationKey&&!DECOR_WALL_TYPES.has(p.type))placeValid=p._placementValid;else{if(placeValid&&!(isDecor&&!DECOR_FLOOR_TYPES.has(p.type))&&!furniturePlacementKeepsDeskAccess(p.type,p.x,p.y,p.rot,p.movingObject||null))placeValid=false;p._validationKey=validationKey;p._placementValid=placeValid;}
  // Keep the preview exactly under the pointer. Invalid positions stay red; never teleport to another cell.
  const valid=!!placeValid&&!!canPay;
- p.valid=valid;if(isDecor&&snap){Object.assign(p,snap);p.valid=valid;}
+ p.valid=valid;if(isDecor&&snap){Object.assign(p,snap);p.valid=valid;}p.reason=snap?.reason||(valid?null:canPay?"invalid-placement":"insufficient-funds");
  if(p.ghost){if(isDecor)p.ghost.position.set(p.posX??0,DECOR_PAINT_TYPES.has(p.type)?0.78:(p.posY??(DECOR_FLOOR_TYPES.has(p.type)?0.012:0.006)),p.posZ??0);else{const wide=p.type==="reception"||p.type==="meeting"||p.type==="agency_studio"||p.type==="agency_project"||p.type==="agency_contract_hub";p.ghost.position.set(p.x+(wide&&p.rot%2===0?1:.5),0,p.y+(wide&&p.rot%2===1?1:.5));}p.ghost.rotation.y=isDecor?(p.rotationY||p.rot*Math.PI/2):p.rot*Math.PI/2;p.ghost.traverse(o=>{if(!o.isMesh||!o.material)return;const ms=Array.isArray(o.material)?o.material:[o.material];ms.forEach(m=>{if(!m.userData.previewBaseColor)m.userData.previewBaseColor=m.color.clone();m.color.copy(m.userData.previewBaseColor).lerp(new THREE.Color(valid?0x43e6c1:0xff4d61),.26);});});}
  const wide=p.type==="reception"||p.type==="meeting"||p.type==="agency_studio"||p.type==="agency_project"||p.type==="agency_contract_hub",w=wide&&p.rot%2===0?2:1,h=wide&&p.rot%2!==0?2:1,cx=p.x+w/2,cz=p.y+h/2,angle=(Number(p.rot)||0)*Math.PI/2;if(p.frame){p.frame.position.set(cx,.018,cz);p.frame.rotation.y=angle;}if(p.outline){p.outline.position.set(cx,.025,cz);p.outline.rotation.y=angle;}if(p.cellHighlights?.length){p.cellHighlights.forEach(v=>{v.fill.position.set(cx,.018,cz);v.edge.position.set(cx,.025,cz);v.fill.rotation.y=angle;v.edge.rotation.y=angle;v.fill.material.color.setHex(valid?0x35e3bb:0xff4358);v.fill.material.opacity=valid?.24:.34;v.edge.material.color.setHex(valid?0x8effe5:0xff8290);});}
  if(window.OfficeSubGridSystem&&!isDecor){
@@ -5682,7 +5683,9 @@ function updateBuildPreviewVisual(){
  }
  const cost=p.movingObject?"БЕСПЛАТНО · перемещение":(devFreeBuild?"БЕСПЛАТНО":money(TYPES[p.type].cost));
  let detail=isDecor?((p.type==="wall_partition"||p.type==="wall_door")?"ребро "+(p.rot%2===0?"между рядами":"между колонками"):DECOR_PAINT_TYPES.has(p.type)?(p.wallKey?"стена · "+p.wallKey:"не найдена стена"):p.type==="entrance_door"?"внешняя стена · "+(decorEntranceExists(p.movingObject)?"дверь уже есть":""): "малая клетка "+(Math.floor(p.x*2)+1)+", "+(Math.floor(p.y*2)+1)):"малая клетка "+(Math.floor(p.x*2)+1)+", "+(Math.floor(p.y*2)+1);
- $("buildPreviewInfo").textContent=TYPES[p.type].name+" · "+cost+" · "+detail+(!valid&&p.reason==="reserved-passage"?" · проход сотрудника должен оставаться свободным":valid?" · доступно":" · нужен свободный проход / клетка");$("previewAccept").disabled=!valid;
+ const reasonText=valid?" · доступно":p.reason==="reserved-passage"?" · Оставьте свободную клетку для прохода":p.reason==="blocks-access"?" · Перегородка перекрывает путь к рабочему месту":p.reason==="insufficient-funds"?" · недостаточно средств":" · нужно свободное ребро / клетка";
+ $("buildPreviewInfo").textContent=TYPES[p.type].name+" · "+cost+" · "+detail+reasonText;
+ const accept=$("previewAccept");accept.disabled=!valid;accept.setAttribute("aria-disabled",String(!valid));
 }
 function setBuildPreviewCell(x,y){if(!buildPreviewState)return;buildPreviewState.x=x;buildPreviewState.y=y;updateBuildPreviewVisual();draw();}
 function clearBuildPreview(){
@@ -5730,7 +5733,7 @@ function confirmBuildPreview(){
  const p=buildPreviewState;if(!p)return;
  // Confirmation always performs a fresh authoritative placement check.
  updateBuildPreviewVisual();
- if(!p.valid){updateBuildPreviewVisual();if(p.type==="entrance_door"&&decorEntranceExists(p.movingObject))toast("На этаже уже установлена входная дверь");else if(DECOR_PAINT_TYPES.has(p.type))toast("Картина устанавливается только на свободную стену");else if(p.reason==="reserved-passage")toast("Здесь должен оставаться свободный проход за сотрудником");else if(p.reason==="blocks-access")toast("Перегородка перекрывает путь к рабочему месту");else toast("Предмет пересекается с другим объектом, выходит за границы или недостаточно средств");return;}
+ if(!p.valid){updateBuildPreviewVisual();if(p.type==="entrance_door"&&decorEntranceExists(p.movingObject))toast("На этаже уже установлена входная дверь");else if(DECOR_PAINT_TYPES.has(p.type))toast("Картина устанавливается только на свободную стену");else if(p.reason==="reserved-passage")toast("Оставьте свободную клетку для прохода");else if(p.reason==="blocks-access")toast("Перегородка перекрывает путь к рабочему месту");else toast("Предмет пересекается с другим объектом, выходит за границы или недостаточно средств");return;}
  const t=TYPES[p.type];
  if(p.movingObject){p.movingObject.x=p.x;p.movingObject.y=p.y;p.movingObject.rot=p.rot;if(isDecorType(p.type)){const decorY=DECOR_PAINT_TYPES.has(p.type)?0.78:(DECOR_FLOOR_TYPES.has(p.type)?0.012:0.006);Object.assign(p.movingObject,{posX:p.posX,posY:decorY,posZ:p.posZ,worldX:p.posX,worldY:decorY,worldZ:p.posZ,z:p.posZ,rotationY:p.rotationY,edgeKey:p.edgeKey,wallKey:p.wallKey,floor:floorTier});}clearBuildPreview();save();syncPlayer(false);updateUI();haptic();toast(t.name+" перемещён");draw();return;}
  if(p.type==="entrance_door"){state.entranceDoorSide=p.entranceSide||"left";clearBuildPreview();save();syncPlayer(false);updateUI();rebuildThreeScene();draw();toast("Входная дверь установлена · "+(state.entranceDoorSide==="left"?"слева":"справа"));return;}const chargeBuild=!devFreeBuild;if(chargeBuild)state.balance-=t.cost;
@@ -6599,6 +6602,16 @@ html,body,#app,#room{height:var(--tg-viewport-height,100dvh)!important}
 #buildingFloorSwitcher #buildingFloorToggle{width:auto!important;min-width:0!important;max-width:145px!important;padding-inline:9px!important;white-space:normal!important;overflow-wrap:anywhere!important;line-height:1.2!important}
 /* Safe horizontal category scrolling; preserve the final tab inside the fade. */
 @media(max-width:390px){#topHud .hud-brand{font-size:9px!important}#topHud .hud-floor{max-width:36vw!important;font-size:9px!important}#topHud .hud-head{column-gap:6px!important}#buildingFloorSwitcher{max-width:calc(100vw - 112px)!important}}
+</style>
+<style id="office-round-3-bugfix-20261208">
+ .toast{color:#F8FAFC!important}
+ .office-incident-card h2,#officeIncidentTitle{color:#F8FAFC!important}
+ .office-incident-actions button{color:#F8FAFC!important;padding:9px 11px!important;min-height:0!important;line-height:1.35!important}
+ .office-incident-actions button b{color:#F8FAFC!important;margin:0 0 2px!important;line-height:1.25!important}
+ .office-incident-actions .office-incident-action-desc{display:block;color:#C7D2E0!important;font-size:11px!important;line-height:1.35!important;margin-top:2px!important}
+ #buildingFloorSwitcher{width:max-content!important;max-width:calc(100vw - 104px)!important;grid-template-columns:34px max-content!important;grid-template-rows:36px 36px!important;gap:6px!important}
+ #buildingFloorSwitcher #buildingFloorToggle{width:max-content!important;max-width:none!important;min-width:0!important;flex:0 0 auto!important;justify-self:start!important;padding:7px 10px!important;white-space:nowrap!important;overflow:visible!important;text-overflow:clip!important;display:flex!important;align-items:center!important}
+ #buildingFloorSwitcher .building-floor-step{width:34px!important;min-width:34px!important;height:36px!important;min-height:36px!important}
 </style>
 </body>
 </html>
