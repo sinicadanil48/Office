@@ -4868,7 +4868,7 @@ function towerBuildOverview(mainStack=false){
   animationWorkers.forEach(w=>{const t=now*2.6+w.phase;w.left.rotation.z=-.42+Math.sin(t)*.035;w.right.rotation.z=.42+Math.cos(t*1.08)*.035;w.head.rotation.y=Math.sin(now*.55+w.phase)*.05;});
   towerObjectUpdates.forEach(update=>{try{update(now);}catch(error){}});
   animationPulseMaterials.forEach((m,i)=>{m.emissiveIntensity=.24+.08*Math.sin(now*1.15+i*.4);});
-  towerCars.forEach(car=>{const range=(landscape?.siteWidth||maxFloorSize+7)-2,x=((car.startX+(now/1000)*car.speed+range*.5)%range+range)%range-range*.5;car.group.position.x=x;});
+  towerCars.forEach(car=>{const range=(landscape?.siteWidth||maxFloorSize+7)-2,x=((car.startX+now*car.speed+range*.5)%range+range)%range-range*.5;car.group.position.x=x;});
   if(beacon)beacon.intensity=1.6+.3*Math.sin(now*2.1);if(roofBeacon)roofBeacon.intensity=1.0+.28*Math.sin(now*1.6);
  };
  root.userData.floorMeshes=floorMeshes;root.userData.floorGroups=floorGroups;root.userData.previewHit=previewHit;root.userData.site=landscape;
