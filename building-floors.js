@@ -12,7 +12,9 @@
   const numericId = value => Number.isInteger(Number(value)) && Number(value) >= 0 ? Number(value) : null;
   const finite = value => Number.isFinite(Number(value));
   const wideTypes = new Set(["reception", "meeting", "agency_studio", "agency_project", "agency_contract_hub"]);
-  const wallTypes = new Set(["wall_partition", "wall_door"]);
+  const wallTypes = new Set(["wall_partition", "wall_partition_small", "wall_door", "glass_partition_1", "glass_partition_2", "glass_wall_door"]);
+  const wallLength = wall => wall?.type === "wall_partition_small" ? 0.5 : wall?.type === "glass_partition_2" ? 2 : 1;
+  const isDoorWall = wall => wall?.type === "wall_door" || wall?.type === "glass_wall_door";
 
   function defaultFloor(id, gridSize) {
     return {
@@ -49,8 +51,9 @@
       const targetX = Number(wall.x) || 0;
       const targetY = Number(wall.y) || 0;
       const candidates = [];
-      const maxX = rotation === 0 ? toGrid - 1 : toGrid;
-      const maxY = rotation === 1 ? toGrid - 1 : toGrid;
+      const length = wallLength(wall);
+      const maxX = rotation === 0 ? toGrid - length : toGrid;
+      const maxY = rotation === 1 ? toGrid - length : toGrid;
       for (let ix = 0; ix <= Math.round(maxX * 2); ix++) {
         for (let iy = 0; iy <= Math.round(maxY * 2); iy++) {
           const x = ix / 2;
@@ -91,14 +94,14 @@
       const wy = Number(wall.y) || 0;
       if (rotation === 0) {
         const crosses = wy > y + 0.06 && wy < y + height - 0.06;
-        const along = wx < x + width - 0.04 && wx + 1 > x + 0.04;
+        const along = wx < x + width - 0.04 && wx + wallLength(wall) > x + 0.04;
         if (crosses && along) return true;
       } else {
         const crosses = wx > x + 0.06 && wx < x + width - 0.06;
-        const along = wy < y + height - 0.04 && wy + 1 > y + 0.04;
+        const along = wy < y + height - 0.04 && wy + wallLength(wall) > y + 0.04;
         if (crosses && along) return true;
       }
-      if (wall.type === "wall_door") {
+      if (isDoorWall(wall)) {
         const zones = rotation === 0
           ? [{ x: wx, y: wy - 1 }, { x: wx, y: wy }]
           : [{ x: wx - 1, y: wy }, { x: wx, y: wy }];
