@@ -339,7 +339,7 @@ body.reduce-motion #page-development.active .dev-map-shell,body.reduce-motion .d
 </div>
 <button id="upperFloorPreviewBtn" class="upper-floor-fixed">＋ ПОСТРОИТЬ 2 ЭТАЖ</button>
 <div id="buildingFloorSwitcher" class="building-floor-switcher" style="display:none"><button id="buildingFloorDown" class="building-floor-step" type="button" aria-label="Перейти на нижний этаж" title="Ниже">▼</button><button id="buildingFloorToggle" type="button">🏢 ПОДВАЛ ▾</button><button id="buildingFloorUp" class="building-floor-step" type="button" aria-label="Перейти на верхний этаж" title="Выше">▲</button><div id="buildingFloorMenu" class="building-floor-menu"></div></div>
-<div id="buildingFloorBuildPanel" class="building-floor-build-panel"><div class="building-floor-build-copy"><b>ПРОЕКТ НОВОГО ЭТАЖА</b><small id="buildingFloorBuildInfo">ЭТАЖ 02 · 14×14 клеток · $3 000</small></div><button id="buildingFloorBuild" type="button">Построить · $3 000</button><button id="buildingFloorCancel" type="button" aria-label="Отменить предпросмотр">×</button></div>
+<div id="buildingFloorBuildPanel" class="building-floor-build-panel"><div class="building-floor-build-copy"><b>ПРОЕКТ НОВОГО ЭТАЖА</b><small id="buildingFloorBuildInfo">ЭТАЖ 01 · 14×14 клеток · $3 000</small></div><button id="buildingFloorBuild" type="button">Построить · $3 000</button><button id="buildingFloorCancel" type="button" aria-label="Отменить предпросмотр">×</button></div>
 <div class="legend"><span><i class="dot" style="background:#10B981"></i>Доход</span><span><i class="dot" style="background:#F59E0B"></i>Престиж</span><span><i class="dot" style="background:#64748b"></i>Синергия</span></div>
 <div class="section-head"><h2>Строительство</h2><span>ВЫБЕРИТЕ ОБЪЕКТ</span></div>
 <div class="shop" id="shop">
@@ -4530,9 +4530,9 @@ window.startOfficeEntryWalk=startOfficeEntryWalk;
 function updateThreeCamera(){
  if(!threeCamera)return;
  if(towerOverviewActive){
-  const aspect=Math.max(.54,threeWidth/Math.max(1,threeHeight)),count=buildingFloors.length+(upperFloorPreviewOn?1:0),spacing=2.55,siteSpan=(Math.max(5,...buildingFloors.map(f=>Number(f.gridSize)||5))*.9)+7.2,h=Math.max(17.5,count*2.65+6.5,siteSpan*1.25/aspect);
+  const aspect=Math.max(.54,threeWidth/Math.max(1,threeHeight)),count=buildingFloors.length+(upperFloorPreviewOn?1:0),spacing=2.55,siteSpan=(Math.max(5,...buildingFloors.map(f=>Number(f.gridSize)||5))*.9)+7.2,h=Math.max(17.5,count*2.65+6.5,siteSpan*1.42/aspect);
   threeCamera.left=-h*aspect*.5;threeCamera.right=h*aspect*.5;threeCamera.top=h*.5;threeCamera.bottom=-h*.5;threeCamera.zoom=towerOrbitZoom;
-  const targetY=Math.max(0,(count-1)*spacing*.43+.25),radius=Math.max(23,count*3.35+9),pitch=towerOrbitPitch,yaw=towerOrbitYaw;
+  const targetY=Math.max(0,(count-1)*spacing*.58+.8),radius=Math.max(23,count*3.35+9),pitch=towerOrbitPitch,yaw=towerOrbitYaw;
   threeCamera.position.set(Math.sin(yaw)*Math.cos(pitch)*radius,targetY+Math.sin(pitch)*radius,Math.cos(yaw)*Math.cos(pitch)*radius);threeCamera.up.set(0,1,0);
   const targetX=towerOrbitPanX,targetZ=towerOrbitPanZ,targetCenterY=targetY+towerOrbitPanY;threeCamera.position.add(new THREE.Vector3(targetX,0,targetZ));threeCamera.position.y+=towerOrbitPanY;threeCamera.lookAt(targetX,targetCenterY,targetZ);threeCamera.updateProjectionMatrix();threeCameraCacheKey="tower:"+threeWidth+":"+threeHeight;return;
  }
@@ -4728,10 +4728,11 @@ function towerBuildOverview(mainStack=false){
   const metal=makeMat(0x263b4a,.42,.68),glow=makeMat(0xffdf9a,.28,.18,{emissive:0xffc66c,emissiveIntensity:1.6});
   cylinder(parent,.035,.045,1.12,8,metal,x,.40,z);sphere(parent,.12,glow,x,.98,z,.78,1.15,.78);animationPulseMaterials.push(glow);
  };
- const makeTowerShop=(parent,x,z,w,h,bodyColor,signColor)=>{
+ const makeTowerShop=(parent,x,z,w,h,bodyColor,signColor,title)=>{
   const body=makeMat(bodyColor,.76,.12),roof=makeMat(0x263848,.52,.36),glassShop=makeMat(0x6bb2c4,.2,.24,{transparent:true,opacity:.58,emissive:0x123a4a,emissiveIntensity:.42}),sign=makeMat(signColor,.35,.25,{emissive:signColor,emissiveIntensity:.55});
   box(parent,w,h,1.65,body,x,-.16+h/2,z);box(parent,w+.08,.12,1.76,roof,x,-.16+h+.04,z);
   box(parent,w*.64,.48,.035,glassShop,x,-.16+.43,z+.84);box(parent,w*.78,.16,.045,sign,x,-.16+h-.32,z+.87);
+  const signCanvas=document.createElement("canvas");signCanvas.width=320;signCanvas.height=72;const sg=signCanvas.getContext("2d");sg.fillStyle="#101e2b";sg.fillRect(0,0,320,72);sg.fillStyle="#f1f5f9";sg.font="900 42px Arial";sg.textAlign="center";sg.textBaseline="middle";sg.fillText(String(title||"SHOP"),160,36,294);const signTexture=new THREE.CanvasTexture(signCanvas);signTexture.colorSpace=THREE.SRGBColorSpace;const lettering=new THREE.Mesh(new THREE.PlaneGeometry(w*.68,.13),new THREE.MeshBasicMaterial({map:signTexture,transparent:true,depthWrite:false}));lettering.position.set(x,-.16+h-.32,z+.90);parent.add(lettering);
   for(const dx of [-w*.32,w*.32])box(parent,.05,.68,.08,roof,x+dx,-.16+.35,z+.84);
  };
  const addTowerCar=(parent,startX,z,color,speed)=>{
@@ -4742,7 +4743,7 @@ function towerBuildOverview(mainStack=false){
    const wheel=cylinder(group,.095,.095,.07,8,rubber,x,.09,side*.235);wheel.rotation.z=Math.PI/2;
    const cap=cylinder(group,.045,.045,.074,8,hub,x,.09,side*.235);cap.rotation.z=Math.PI/2;
   }
-  group.position.set(startX,0,z);parent.add(group);towerCars.push({group,startX,z,speed});
+  group.position.set(startX,-.085,z);parent.add(group);towerCars.push({group,startX,z,speed});
  };
  const buildTowerLandscape=()=>{
   const siteWidth=maxFloorSize+7.2,siteDepth=maxFloorSize+8.8,siteCenterZ=2.0,siteTop=-.16;
@@ -4766,9 +4767,9 @@ function towerBuildOverview(mainStack=false){
   }
   for(let x=-siteWidth/2+1;x<siteWidth/2-1;x+=1.55)box(root,.82,.014,.045,line,x,siteTop+.075,roadZ);
   for(let i=-3;i<=3;i++)box(root,.14,.012,.48,line,i*.22,siteTop+.078,roadZ-roadWidth/2+.38);
-  makeTowerShop(root,-siteWidth*.27,roadZ+2.2,2.35,1.12,0x596c73,0xd18d56);
-  makeTowerShop(root,0,roadZ+2.42,2.55,1.34,0x445d70,0x39a9b5);
-  makeTowerShop(root,siteWidth*.27,roadZ+2.2,2.35,1.12,0x53675e,0xb58a5c);
+  makeTowerShop(root,-siteWidth*.27,roadZ+2.2,2.35,1.12,0x596c73,0xd18d56,"КАФЕ");
+  makeTowerShop(root,0,roadZ+2.42,2.55,1.34,0x445d70,0x39a9b5,"МАРКЕТ");
+  makeTowerShop(root,siteWidth*.27,roadZ+2.2,2.35,1.12,0x53675e,0xb58a5c,"БИЗНЕС");
   addTowerCar(root,-siteWidth/2+1.2,roadZ-.48,0xd36f50,.72);
   addTowerCar(root,siteWidth/2-1.6,roadZ+.48,0x4e8fb1,-.58);
   addTowerCar(root,-siteWidth/2+4.2,roadZ+.48,0xd5b45e,-.46);
