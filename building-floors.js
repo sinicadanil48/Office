@@ -13,14 +13,14 @@
   const finite = value => Number.isFinite(Number(value));
   const wideTypes = new Set(["reception", "meeting", "agency_studio", "agency_project", "agency_contract_hub"]);
   const wallTypes = new Set(["wall_partition", "wall_partition_small", "wall_door", "glass_partition_1", "glass_partition_2", "glass_wall_door"]);
-  const wallLength = wall => wall?.type === "wall_partition_small" ? 0.5 : wall?.type === "glass_partition_2" ? 2 : 1;
+  const wallLength = wall => wall?.type === "wall_partition_small" || wall?.type === "glass_partition_1" ? 0.5 : 1;
   const isDoorWall = wall => wall?.type === "wall_door" || wall?.type === "glass_wall_door";
 
   function defaultFloor(id, gridSize) {
     return {
       id,
-      name: id === 0 ? "Подвал" : "Этаж " + (id + 1),
-      label: id === 0 ? "ПОДВАЛ" : "ЭТАЖ " + String(id + 1).padStart(2, "0"),
+      name: id === 0 ? "Подвал" : "Этаж " + id + (id === MAX_FLOORS - 1 ? " · Пентхаус" : ""),
+      label: id === 0 ? "ПОДВАЛ" : "ЭТАЖ " + String(id).padStart(2, "0") + (id === MAX_FLOORS - 1 ? " · ПЕНТХАУС" : ""),
       type: id === 0 ? "basement" : "office",
       gridSize: id === 0 ? clamp(Math.round(Number(gridSize) || 5), 5, 13) : UPPER_FLOOR_GRID,
       createdAt: 0
@@ -209,8 +209,8 @@
         ...base,
         ...raw,
         id,
-        name: typeof raw.name === "string" && raw.name.trim() ? raw.name.trim() : base.name,
-        label: typeof raw.label === "string" && raw.label.trim() ? raw.label.trim() : base.label,
+        name: base.name,
+        label: base.label,
         type: id === 0 ? "basement" : "office",
         gridSize: targetGrid,
         createdAt: Math.max(0, Number(raw.createdAt) || 0)
@@ -235,8 +235,8 @@
     const id = safe.reduce((max, floor) => Math.max(max, numericId(floor?.id) ?? -1), -1) + 1;
     return {
       id,
-      name: "Этаж " + (id + 1),
-      label: "ЭТАЖ " + String(id + 1).padStart(2, "0"),
+      name: "Этаж " + id + (id === MAX_FLOORS - 1 ? " · Пентхаус" : ""),
+      label: "ЭТАЖ " + String(id).padStart(2, "0") + (id === MAX_FLOORS - 1 ? " · ПЕНТХАУС" : ""),
       type: "office",
       gridSize: UPPER_FLOOR_GRID,
       createdAt: Math.max(0, Number(now) || Date.now()),
