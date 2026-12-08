@@ -14,11 +14,15 @@ const required = [
   'function developmentRenderDetail()',
   'function setNavMore(open)',
   'function rebuildPhysicalFloorStack()',
+  'moveGrid.userData.subcellStep=.5',
+  'const isValidPlacement=!!placeValid&&!!canPay;',
+  'accept.disabled=!isValidPlacement',
+  'grid.wallIntersectsDoorBuffer',
+  'function wallDoorZoneCells(o){const grid=getOfficeSubGrid();return grid?grid.wallDoorBufferRects(o):[];}',
   'slabThickness=Number(floor.id)===0?.28:.12',
   'spacing=1.32',
   'copy.opacity=.13',
 
-  'if(basementEarthGroup)basementEarthGroup.visible=true;',
   'const UPPER_FLOOR_WORLD_OFFSET=-2',
   'function activeFloorWorldOffset()',
   'threeRoot.position.set(activeFloorWorldOffset(),0,activeFloorWorldOffset())',
@@ -30,7 +34,6 @@ const required = [
   'balance-live-fraction',
   'function developmentCenter(animate=true)',
   'developmentCenter(true)',
-  'let upperFloorSoilGroup=null;',
   'threeCamera.position.set(11.5,Math.max(18,count*2.8+5.4),14.5)'
 ];
 for (const token of required) {
@@ -40,11 +43,15 @@ assert.ok(!html.includes('box(level,7.48,.06,.12,frame,0,.12,3.72)'), "The uncon
 assert.ok(html.includes('status==="available"?"available"'), "Development dependencies should expose available paths");
 assert.ok(!html.includes('towerBuildOverview(true);threeBuildingStackSignature=signature;'), "The normal office scene must not draw a duplicate building stack");
 assert.ok(!html.includes('soil.position.set(-UPPER_FLOOR_WORLD_OFFSET,-1.32,-UPPER_FLOOR_WORLD_OFFSET)'), "Upper-floor mode must not add basement soil columns");
+assert.ok(!html.includes('createSoilTexture('), "Soil texture generator must be removed");
+assert.ok(!html.includes('createBasementEarthCutaway('), "Basement earth/grass generator must be removed");
+assert.ok(!html.includes('basementEarth'), "No office scene lifecycle may retain a basement earth group");
+assert.ok(!html.includes('upperFloorSoilGroup'), "No physical floor stack may retain copied soil groups");
 assert.ok(!html.includes('copy.opacity=.12'), "Tower overview must not add a displaced basement earth cutaway");
 assert.ok(html.includes('developmentCenter(true);});'), "Tapping the development detail card must refocus the selected node");
 assert.ok(html.includes('id="navMoreButton"') && html.includes('office-live-hud-and-tab-design'), "The compact command deck and tab styles must be present");
 const towerStart = html.indexOf("function towerBuildOverview(");
-const towerEnd = html.indexOf("\nlet upperFloorSoilGroup", towerStart);
+const towerEnd = html.indexOf("\nfunction rebuildPhysicalFloorStack()", towerStart);
 assert.ok(towerStart >= 0 && towerEnd > towerStart, "Tower overview renderer must remain a distinct block");
 const towerSource = html.slice(towerStart, towerEnd);
 assert.ok(towerSource.includes("floorGroups=[],spacing=1.32"), "Tower floors must use the 1.32-unit physical floor pitch");
