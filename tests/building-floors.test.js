@@ -115,4 +115,15 @@ for(let i=0;i<occupiedBounds.length;i++){
 assert.equal(migratedObjects.some(o=>o.migrationConflict),false);
 assert.equal(Floors.normalize({buildingFloors:[{id:0},{id:1}],floorLayouts:{0:[],1:[]},activeFloorId:1,gridSize:7}).floors[0].gridSize,5);
 
+const glassMigration=Floors.normalize({
+  buildingFloors:[{id:0,name:"Подвал",gridSize:13},{id:1,name:"Этаж 2",gridSize:13}],
+  floorLayouts:{0:[],1:[
+    {id:"glass-long",type:"glass_partition_2",x:3,y:3,rot:0,edgeKey:"z:3:3"},
+    {id:"glass-door",type:"glass_wall_door",x:5,y:4,rot:1,edgeKey:"x:5:4"},
+    {id:"short-wall",type:"wall_partition_small",x:2,y:5,rot:0,edgeKey:"z:2:5"}
+  ]},
+  activeFloorId:1,gridSize:13
+});
+assert.deepEqual(glassMigration.floorLayouts[1].map(o=>o.id).sort(),["glass-door","glass-long","short-wall"]);
+assert.deepEqual(glassMigration.floorLayouts[1].map(o=>o.type).sort(),["glass_partition_2","glass_wall_door","wall_partition_small"]);
 console.log("Building floors: migration and stack tests passed");
