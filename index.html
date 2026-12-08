@@ -4858,7 +4858,7 @@ function towerBuildOverview(mainStack=false){
   const hMat=makeMat(0xf5f2e7,.5,.1);
   box(root,.15,.018,.95,hMat,-.24,roofY+.17,0);box(root,.15,.018,.95,hMat,.24,roofY+.17,0);box(root,.63,.018,.14,hMat,0,roofY+.17,0);
   cylinder(root,.045,.09,1.42,8,roofGold,-.16,roofY+.91,-half*.30);cylinder(root,.012,.045,.78,8,roofGold,-.16,roofY+2.01,-half*.30);
-  const tip=new THREE.Mesh(new THREE.ConeGeometry(.055,.34,7),roofGold);tip.position.set(-.16,roofY+2.55,-half*.30);root.add(tip);
+  const antennaTip=new THREE.Mesh(new THREE.ConeGeometry(.055,.34,7),roofGold);antennaTip.position.set(-.16,roofY+2.55,-half*.30);root.add(antennaTip);
   for(const x of [-half+.25,half-.25])for(const z of [-half+.25,half-.25]){const lamp=new THREE.Mesh(new THREE.SphereGeometry(.055,8,6),roofGold);lamp.position.set(x,roofY+.30,z);root.add(lamp);}
   roofBeacon=new THREE.PointLight(0xffd18a,1.25,7);roofBeacon.position.set(0,roofY+.65,0);root.add(roofBeacon);
  }
