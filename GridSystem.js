@@ -421,8 +421,8 @@
         : Number(wall.x) || 0;
       const thickness = 0.07;
       const segment = horizontal
-        ? { x: start, y: edge - thickness / 2, w: 1, h: thickness }
-        : { x: edge - thickness / 2, y: start, w: thickness, h: 1 };
+        ? { x: start, y: edge - thickness / 2, w: wall.type === "wall_partition" ? 0.5 : 1, h: thickness }
+        : { x: edge - thickness / 2, y: start, w: thickness, h: wall.type === "wall_partition" ? 0.5 : 1 };
       const intersects = (a, b) =>
         a.x < b.x + b.w - 1e-6 &&
         a.x + a.w > b.x + 1e-6 &&
@@ -452,8 +452,9 @@
         ? Number(wall.y) || 0
         : Number(wall.x) || 0;
       const EPS = 1e-6;
+      const length = wall.type === "wall_partition" ? 0.5 : 1;
       const segmentOverlaps = (min, max) =>
-        start < max - EPS && start + 1 > min + EPS;
+        start < max - EPS && start + length > min + EPS;
 
       for (const record of this.objects.values()) {
         const entries = record.entries || [];
@@ -512,7 +513,7 @@
         }
         const along = (ax + bx) * 0.5;
         const start = Number(wall.x) || 0;
-        if (along < start - 0.035 || along > start + 1.035) return false;
+        if (along < start - 0.035 || along > start + (wall.type === "wall_partition" ? 0.535 : 1.035)) return false;
         return (
           wall.type !== "wall_door" ||
           Math.abs(along - (start + 0.5)) > 0.251
@@ -524,7 +525,7 @@
       if (Math.min(ax, bx) > edge || Math.max(ax, bx) < edge) return false;
       const along = (az + bz) * 0.5;
       const start = Number(wall.y) || 0;
-      if (along < start - 0.035 || along > start + 1.035) return false;
+      if (along < start - 0.035 || along > start + (wall.type === "wall_partition" ? 0.535 : 1.035)) return false;
       return (
         wall.type !== "wall_door" ||
         Math.abs(along - (start + 0.5)) > 0.251
