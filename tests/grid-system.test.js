@@ -54,4 +54,21 @@ for(const type of functionalStations){
   const passage=grid.getCell({x:2,z:footprint.w===2?5:5});
   assert.ok(passage&&passage.passageSlots.some(entry=>entry.furnitureId===type),type+" passage slot");
 }
+// Glass and short divider variants share the same collision and door-buffer rules.
+const glassDoor={type:"glass_wall_door",x:1,y:2.5,rot:0};
+assert.deepEqual(JSON.parse(JSON.stringify(grid.wallDoorBufferRects(glassDoor))),[
+  {x:1.25,y:2,w:.5,h:.5,side:"near"},
+  {x:1.25,y:2.5,w:.5,h:.5,side:"far"}
+]);
+assert.equal(grid.wallIntersectsDoorBuffer({type:"glass_partition_1",x:1.5,y:2,rot:1},[glassDoor]),true);
+const routeGrid=new Grid(5);
+const longGlass={type:"glass_partition_2",x:1,y:2,rot:0};
+assert.equal(routeGrid._wallBlocksStep(longGlass,{x:2,z:3},{x:2,z:4}),true);
+assert.equal(routeGrid._wallBlocksStep(longGlass,{x:6,z:3},{x:6,z:4}),false);
+const halfPartition={type:"wall_partition_small",x:1,y:2,rot:0};
+assert.equal(routeGrid._wallBlocksStep(halfPartition,{x:2,z:3},{x:2,z:4}),true);
+assert.equal(routeGrid._wallBlocksStep(halfPartition,{x:4,z:3},{x:4,z:4}),false);
+const glassDoorStep={type:"glass_wall_door",x:1,y:2,rot:0};
+assert.equal(routeGrid._wallBlocksStep(glassDoorStep,{x:2,z:3},{x:2,z:4}),false);
+assert.equal(routeGrid._wallBlocksStep(glassDoorStep,{x:0,z:3},{x:0,z:4}),true);
 console.log("GridSystem: subcell clearance, doorway buffers and navigation checks passed");
