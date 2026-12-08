@@ -2865,7 +2865,7 @@ function addRoom3D(){
   };
   splitWall("z");splitWall("x");
   // Interior skirting bridges the visual joint between the floor finish and the two solid room walls.
-  const skirtingMat=mat(0xb9c0c4,.76,.08);boxMesh(threeFloorGroup,n/2,0,.105,n-.02,.075,.035,skirtingMat);boxMesh(threeFloorGroup,.105,0,n/2,.035,.075,n-.02,skirtingMat);
+  const skirtingMat=mat(0xb9c0c4,.76,.08);boxMesh(threeFloorGroup,n/2,0,.018,n-.02,.075,.035,skirtingMat);boxMesh(threeFloorGroup,.018,0,n/2,.035,.075,n-.02,skirtingMat);
  }
  // High-contrast floor-cell grid used by build, move and sell modes.
  const moveGrid=new THREE.Group(),majorGridMat=new THREE.LineBasicMaterial({color:0x26394d,transparent:true,opacity:.96,depthWrite:false}),minorGridMat=new THREE.LineBasicMaterial({color:0x40566b,transparent:true,opacity:.52,depthWrite:false});
