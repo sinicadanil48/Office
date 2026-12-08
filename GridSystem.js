@@ -384,6 +384,9 @@
     wallIntersectsReservedPassage(wall) {
       if (!wall || wall.type !== "wall_partition") return false;
 
+      // A partition is a full-height solid wall. Keep a safety margin around
+      // chair interaction cells and employee approach lanes so visual clearance
+      // and the navigation grid agree at half-cell wall positions.
       for (const record of this.objects.values()) {
         for (const p of [
           ...(record.entries || []),
@@ -391,8 +394,8 @@
         ]) {
           const cx = (p.x + 0.5) * 0.5;
           const cz = (p.z + 0.5) * 0.5;
-          const half = 0.25;
-          const thickness = 0.035;
+          const half = 0.29;
+          const thickness = 0.075;
           const horizontal = ((Number(wall.rot) || 0) % 2 + 2) % 2 === 0;
           const along = horizontal ? cx : cz;
           const across = horizontal ? cz : cx;
