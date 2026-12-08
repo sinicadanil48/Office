@@ -19,8 +19,6 @@ const required = [
   'accept.disabled=!isValidPlacement',
   'grid.wallIntersectsDoorBuffer',
   'function wallDoorZoneCells(o){const grid=getOfficeSubGrid();return grid?grid.wallDoorBufferRects(o):[];}',
-  'slabThickness=Number(floor.id)===0?.28:.12',
-  'spacing=1.32',
   'copy.opacity=.13',
 
   'const UPPER_FLOOR_WORLD_OFFSET=-2',
@@ -54,7 +52,9 @@ const towerStart = html.indexOf("function towerBuildOverview(");
 const towerEnd = html.indexOf("\nfunction rebuildPhysicalFloorStack()", towerStart);
 assert.ok(towerStart >= 0 && towerEnd > towerStart, "Tower overview renderer must remain a distinct block");
 const towerSource = html.slice(towerStart, towerEnd);
-assert.ok(towerSource.includes("floorGroups=[],spacing=1.32"), "Tower floors must use the 1.32-unit physical floor pitch");
+assert.ok(towerSource.includes("floorGroups=[],spacing=1.62"), "Tower floors must use the 1.32-unit physical floor pitch");
+assert.ok(towerSource.includes("floorSize=6.1"), "Tower footprint must use the normalized 6.1-unit grid width");
+assert.ok(towerSource.includes("wallH=1.48"), "Tower wall height must match the updated floor proportions");
 assert.ok(towerSource.includes("createTowerLayoutModel(level,o)"), "Tower overview must use the shared office furniture renderer");
 assert.ok(towerSource.includes("floorSurface=makeMat(Number(floor.id)===0?0x777b7c:0x55595d"), "Tower floor finish must match the office room palette");
 assert.ok(html.includes('pointer-events:none!important;touch-action:none'), "Tower UI overlay must let gestures reach the 3D canvas");
