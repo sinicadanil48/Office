@@ -384,34 +384,69 @@
     wallIntersectsReservedPassage(wall) {
       if (!wall || wall.type !== "wall_partition") return false;
 
-      // A partition is a full-height solid wall. Keep a safety margin around
-      // chair interaction cells and employee approach lanes so visual clearance
-      // and the navigation grid agree at half-cell wall positions.
-      for (const record of this.objects.values()) {
-        for (const p of [
-          ...(record.entries || []),
-          ...(record.passages || []),
-        ]) {
-          const cx = (p.x + 0.5) * 0.5;
-          const cz = (p.z + 0.5) * 0.5;
-          const half = 0.29;
-          const thickness = 0.075;
-          const horizontal = ((Number(wall.rot) || 0) % 2 + 2) % 2 === 0;
-          const along = horizontal ? cx : cz;
-          const across = horizontal ? cz : cx;
-          const start = horizontal
-            ? Number(wall.x) || 0
-            : Number(wall.y) || 0;
-          const edge = horizontal
-            ? Number(wall.y) || 0
-            : Number(wall.x) || 0;
+      const horizontal = ((Number(wall.rot) || 0) % 2 + 2) % 2 === 0;
+      const start = horizontal
+        ? Number(wall.x) || 0
+        : Number(wall.y) || 0;
+      const edge = horizontal
+        ? Number(wall.y) || 0
+        : Number(wall.x) || 0;
+      const EPS = 1e-6;
+      const segmentOverlaps = (min, max) =>
+        start < max - EPS && start + 1 > min + EPS;
 
+      for (const record of this.objects.values()) {
+        const entries = record.entries || [];
+        const passages = record.passages || [];
+        const reserved = entries.concat(passages);
+
+        // A wall may never pass through the interior of a chair/interaction cell
+        // or the next small navigation cell.
+        for (const cell of reserved) {
+          const alongMin = (horizontal ? cell.x : cell.z) * 0.5;
+          const acrossMin = (horizontal ? cell.z : cell.x) * 0.5;
           if (
-            along + half > start - thickness &&
-            along - half < start + 1 + thickness &&
-            Math.abs(across - edge) < half + thickness
+            segmentOverlaps(alongMin, alongMin + 0.5) &&
+            edge > acrossMin + EPS &&
+            edge < acrossMin + 0.5 - EPS
           ) {
             return true;
+          }
+        }
+
+        // Entries describe the seat/interaction tile; passages describe the
+        // immediately following free tile. Keep both tiles clear and allow a
+        // partition only on the far edge of that free passage tile.
+        for (const entry of entries) {
+          for (const passage of passages) {
+            const dx = passage.x - entry.x;
+            const dz = passage.z - entry.z;
+            const adjacentForward =
+              horizontal
+                ? dx === 0 && Math.abs(dz) === 1
+                : dz === 0 && Math.abs(dx) === 1;
+            if (!adjacentForward) continue;
+
+            const alongCell = horizontal ? entry.x : entry.z;
+            if (!segmentOverlaps(alongCell * 0.5, (alongCell + 1) * 0.5)) {
+              continue;
+            }
+
+            const direction = horizontal ? dz : dx;
+            const entryIndex = horizontal ? entry.z : entry.x;
+            const passageIndex = horizontal ? passage.z : passage.x;
+            const nearEdge = direction > 0
+              ? entryIndex * 0.5
+              : (entryIndex + 1) * 0.5;
+            const farEdge = direction > 0
+              ? (passageIndex + 1) * 0.5
+              : passageIndex * 0.5;
+
+            const blocksRequiredClearance = direction > 0
+              ? edge >= nearEdge - EPS && edge < farEdge - EPS
+              : edge <= nearEdge + EPS && edge > farEdge + EPS;
+
+            if (blocksRequiredClearance) return true;
           }
         }
       }
