@@ -70,5 +70,5 @@ assert.equal(routeGrid._wallBlocksStep(halfPartition,{x:2,z:3},{x:2,z:4}),true);
 assert.equal(routeGrid._wallBlocksStep(halfPartition,{x:4,z:3},{x:4,z:4}),false);
 const glassDoorStep={type:"glass_wall_door",x:1,y:2,rot:0};
 assert.equal(routeGrid._wallBlocksStep(glassDoorStep,{x:2,z:3},{x:2,z:4}),false);
-assert.equal(routeGrid._wallBlocksStep(glassDoorStep,{x:0,z:3},{x:0,z:4}),true);
+assert.equal(routeGrid._wallBlocksStep(glassDoorStep,{x:4,z:3},{x:4,z:4}),true);
 console.log("GridSystem: subcell clearance, doorway buffers and navigation checks passed");
