@@ -519,7 +519,7 @@
         if (along < start - 0.035 || along > start + wallLength(wall) + 0.035) return false;
         return (
           !isDoorWall(wall) ||
-          Math.abs(along - (start + 0.5)) > 0.251
+          Math.abs(along - (start + 0.5)) > 0.31
         );
       }
 
@@ -531,7 +531,7 @@
       if (along < start - 0.035 || along > start + wallLength(wall) + 0.035) return false;
       return (
         !isDoorWall(wall) ||
-        Math.abs(along - (start + 0.5)) > 0.251
+        Math.abs(along - (start + 0.5)) > 0.31
       );
     }
 
