@@ -429,11 +429,11 @@ body.reduce-motion #page-development.active .dev-map-shell,body.reduce-motion .d
 </section>
 </main>
 <nav class="bottom-nav" aria-label="Основная навигация">
- <button class="nav-btn active" data-page="floor"><span class="ni">▦</span><span>Офис</span></button>
- <button class="nav-btn" data-page="office"><span class="ni">♙</span><span>Кабинет</span></button>
- <button class="nav-btn" data-page="business"><span class="ni">▣</span><span>Бизнес</span></button>
- <button class="nav-btn" data-page="development"><span class="ni">⌘</span><span>Развитие</span></button>
- <button class="nav-btn nav-more-trigger" id="navMoreButton" type="button" aria-expanded="false" aria-controls="navMoreMenu"><span class="ni">•••</span><span>Ещё</span></button>
+ <button class="nav-btn active" data-page="floor"><span class="ni" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg></span><span>Офис</span></button>
+ <button class="nav-btn" data-page="office"><span class="ni" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="7" r="3.5"/><path d="M5 21c.5-4.1 2.8-6.2 7-6.2s6.5 2.1 7 6.2z"/></svg></span><span>Кабинет</span></button>
+ <button class="nav-btn" data-page="business"><span class="ni" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M8 9v11M16 9v11"/></svg></span><span>Бизнес</span></button>
+ <button class="nav-btn" data-page="development"><span class="ni" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="6" cy="6" r="2.5"/><circle cx="18" cy="6" r="2.5"/><circle cx="6" cy="18" r="2.5"/><circle cx="18" cy="18" r="2.5"/><path d="M8.5 6h7M6 8.5v7m12-7v7M8.5 18h7"/></svg></span><span>Развитие</span></button>
+ <button class="nav-btn nav-more-trigger" id="navMoreButton" type="button" aria-expanded="false" aria-controls="navMoreMenu"><span class="ni" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/></svg></span><span>Ещё</span></button>
  <div class="nav-more-menu" id="navMoreMenu">
   <button class="nav-more-link" type="button" data-page="top"><span>♜</span><span><b>Рейтинг</b><small>Сравнение компаний</small></span></button>
   <button class="nav-more-link" type="button" data-page="exchange"><span>⇄</span><span><b>Биржа</b><small>Рынок и предложения</small></span></button>
@@ -4744,7 +4744,7 @@ function towerBuildOverview(mainStack=false){
  const box=(parent,w,h,d,material,x,y,z)=>{const mesh=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),material);mesh.position.set(x,y,z);parent.add(mesh);return mesh;};
  const cylinder=(parent,rt,rb,h,segments,material,x,y,z)=>{const mesh=new THREE.Mesh(new THREE.CylinderGeometry(rt,rb,h,segments),material);mesh.position.set(x,y,z);parent.add(mesh);return mesh;};
  const sphere=(parent,r,material,x,y,z,sx=1,sy=1,sz=1)=>{const mesh=new THREE.Mesh(new THREE.SphereGeometry(r,8,6),material);mesh.position.set(x,y,z);mesh.scale.set(sx,sy,sz);parent.add(mesh);return mesh;};
- const label=(parent,text,x,y,z,active)=>{const c=document.createElement("canvas");c.width=512;c.height=128;const g=c.getContext("2d");g.fillStyle=active?"rgba(8,21,34,.9)":"rgba(8,14,24,.92)";g.fillRect(0,0,512,128);g.strokeStyle=active?"#d5a248":"#526174";g.lineWidth=7;g.strokeRect(4,4,504,120);g.fillStyle=active?"#f6d58e":"#9aaabd";g.font="900 42px Arial";g.textAlign="center";g.textBaseline="middle";g.fillText(text,256,66);const texture=new THREE.CanvasTexture(c);texture.colorSpace=THREE.SRGBColorSpace;const sprite=new THREE.Mesh(new THREE.PlaneGeometry(1.48,.36),new THREE.MeshBasicMaterial({map:texture,transparent:true,side:THREE.DoubleSide,depthWrite:false}));sprite.position.set(x,y,z);parent.add(sprite);};
+ const label=(parent,text,x,y,z,active)=>{const c=document.createElement("canvas");c.width=640;c.height=180;const g=c.getContext("2d");g.fillStyle=active?"rgba(8,21,34,.96)":"rgba(8,14,24,.96)";g.fillRect(0,0,640,180);g.strokeStyle=active?"#e8bd68":"#91a6bd";g.lineWidth=9;g.strokeRect(5,5,630,170);g.fillStyle=active?"#fff0c8":"#e2e8f0";g.font="900 58px Arial";g.textAlign="center";g.textBaseline="middle";g.shadowColor="#000";g.shadowBlur=8;g.fillText(String(text||"ЭТАЖ").toUpperCase(),320,92,590);const texture=new THREE.CanvasTexture(c);texture.colorSpace=THREE.SRGBColorSpace;const sprite=new THREE.Mesh(new THREE.PlaneGeometry(2.55,.72),new THREE.MeshBasicMaterial({map:texture,transparent:true,side:THREE.DoubleSide,depthWrite:false}));sprite.position.set(x,y,z);sprite.renderOrder=10;parent.add(sprite);};
  const addPlant=(parent,x,z,active)=>{const pot=makeMat(active?0xb77b41:0x544d42,.86),leaf=makeMat(active?0x3e9b69:0x244033,.82);cylinder(parent,.12,.15,.2,7,pot,x,.1,z);sphere(parent,.22,leaf,x,.38,z,.72,1.1,.72);for(let i=0;i<4;i++){const a=i*Math.PI/2,mesh=new THREE.Mesh(new THREE.ConeGeometry(.075,.34,5),leaf);mesh.position.set(x+Math.cos(a)*.12,.43,z+Math.sin(a)*.12);mesh.rotation.z=Math.cos(a)*-.38;mesh.rotation.x=Math.sin(a)*.38;parent.add(mesh);}};
  const addWorker=(parent,x,z,color,phase=0,active=true)=>{const group=new THREE.Group();group.position.set(x,0,z);parent.add(group);const shirt=makeMat(active?color:Math.floor(color*.34),.78),pants=makeMat(active?0x27374b:0x121b25,.86),skin=makeMat(active?0xe7bd91:0x665c55,.82),hair=makeMat(active?0x2b211b:0x161b22,.9),shoe=makeMat(active?0x111827:0x0a1018,.7);box(group,.19,.25,.14,shirt,0,.38,0);const head=sphere(group,.095,skin,0,.58,.01,.95,1.1,.9);sphere(group,.098,hair,0,.65,-.005,1.03,.55,.98);const left=box(group,.055,.22,.06,shirt,-.13,.37,.025),right=box(group,.055,.22,.06,shirt,.13,.37,.025);left.rotation.z=-.42;right.rotation.z=.42;box(group,.065,.22,.07,pants,-.055,.15,.015);box(group,.065,.22,.07,pants,.055,.15,.015);box(group,.07,.045,.12,shoe,-.055,.035,.045);box(group,.07,.045,.12,shoe,.055,.035,.045);animationWorkers.push({left,right,head,phase,active});};
  const addChair=(parent,x,z,active)=>{const dark=makeMat(active?0x263241:0x17212b,.5,.25),fabric=makeMat(active?0x536d83:0x303b48,.84);cylinder(parent,.035,.045,.22,8,dark,x,.11,z);cylinder(parent,.22,.22,.065,8,fabric,x,.24,z);box(parent,.36,.38,.07,fabric,x,.45,z-.16);for(let i=0;i<5;i++){const a=i*Math.PI*2/5;box(parent,.18,.025,.035,dark,x+Math.cos(a)*.11,.035,z+Math.sin(a)*.11);}};
@@ -4780,17 +4780,13 @@ function towerBuildOverview(mainStack=false){
  }
  const floors=buildingFloors.slice().sort((a,b)=>a.id-b.id),floorMeshes=[],floorGroups=[],spacing=1.32;
  floors.forEach((floor,index)=>{
-  const y=index*spacing,active=Number(floor.id)===Number(activeFloorId),level=new THREE.Group(),originShift=Number(floor.id)===0?1:0;level.position.set(originShift,y,originShift);level.name="BuildingFloor_"+floor.id;level.visible=!(mainStack&&active);root.add(level);floorGroups.push({id:floor.id,group:level});
-  const gs=Math.max(5,Number(floor.gridSize)||5),floorSize=Number(floor.id)===0?5.4:7.5,slabThickness=Number(floor.id)===0?.28:.12,slabY=-slabThickness/2;
+  const y=index*spacing,active=Number(floor.id)===Number(activeFloorId),level=new THREE.Group();level.position.set(0,y,0);level.name="BuildingFloor_"+floor.id;level.visible=!(mainStack&&active);root.add(level);floorGroups.push({id:floor.id,group:level});
+  const gs=Math.max(5,Number(floor.gridSize)||5),floorSize=7.5,slabThickness=Number(floor.id)===0?.28:.12,slabY=-slabThickness/2;
   // Match the physical room renderer: concrete slab, graphite floor finish and the same plaster wall palette.
   const slab=makeMat(0x777b7c,.9,0),floorSurface=makeMat(Number(floor.id)===0?0x777b7c:0x55595d,Number(floor.id)===0?.9:.94,0),wall=makeMat(0xd8d8d5,.96,0),frame=makeMat(0x647985,.42,.36),glass=makeMat(0x397b96,.2,.3,{emissive:0x0b3348,emissiveIntensity:.42});
   const base=box(level,floorSize,slabThickness,floorSize,slab,0,slabY,0);base.userData.buildingFloorId=floor.id;
   const finish=box(level,floorSize-.12,.018,floorSize-.12,floorSurface,0,.009,0);finish.userData.floorFinish=true;
-  if(!mainStack&&Number(floor.id)===0){
-   const earth=createBasementEarthCutaway(5,5,1.2);earth.position.set(-2.5,-.35,-2.5);
-   const foundation=earth.children.find(child=>child.userData?.basementFoundation);if(foundation)foundation.visible=false;
-   level.add(earth);
-  }
+  /* Tower overview uses a clean continuous basement slab; the soil cutaway remains in the office scene. */
   if(!mainStack){const hit=new THREE.Mesh(new THREE.PlaneGeometry(floorSize,floorSize),new THREE.MeshBasicMaterial({transparent:true,opacity:0,depthWrite:false,colorWrite:false,side:THREE.DoubleSide}));hit.rotation.x=-Math.PI/2;hit.position.y=.025;hit.userData.buildingFloorId=floor.id;level.add(hit);towerOverviewFloorHits.push(hit);}
   const wallH=1.2,backZ=-floorSize/2,leftX=-floorSize/2;
   box(level,floorSize,wallH,.14,wall,0,wallH/2,backZ);
@@ -4803,7 +4799,7 @@ function towerBuildOverview(mainStack=false){
   }
   const labelZ=floorSize/2+.045;
   label(level,floor.label||floor.name,floorSize*.31,.22,labelZ,active);
-  const layout=floorLayouts[floor.id]||[],scale=Number(floor.id)===0?4.25/gs:6.1/gs,localStart=-gs*scale/2;
+  const layout=floorLayouts[floor.id]||[],scale=6.1/gs,localStart=-gs*scale/2;
   layout.forEach((o,i)=>{
    const model=createTowerLayoutModel(level,o);
    if(model){
@@ -6565,6 +6561,44 @@ html,body,#app,#room{height:var(--tg-viewport-height,100dvh)!important}
 #buildingFloorSwitcher{width:min(190px,calc(100vw - 118px))!important;grid-template-columns:38px minmax(0,1fr)!important}
 #buildingFloorSwitcher #buildingFloorToggle{min-width:0!important;white-space:normal!important;line-height:1.25!important}
 @media(max-width:390px){#topHud{column-gap:7px!important}#topHud .hud-floor{max-width:40vw!important;font-size:9px!important}#topHud .hud-brand{font-size:9px!important}#buildingFloorSwitcher{width:min(176px,calc(100vw - 110px))!important}}
+</style>
+
+<style id="office-targeted-contrast-layout-fixes-20261208">
+/* Quick panels: enforce readable foregrounds on the dark modal surface. */
+#officeQuickPanel{color:#F8FAFC!important;background:rgba(2,8,18,.84)!important;backdrop-filter:blur(12px)!important;-webkit-backdrop-filter:blur(12px)!important}
+#officeQuickPanel .office-quick-card{background:linear-gradient(155deg,#17263b,#0b1424)!important;border:1px solid #425873!important;color:#F8FAFC!important;box-shadow:0 24px 70px #000b!important}
+#officeQuickPanel .office-quick-head h2,#officeQuickPanel h2,#officeQuickPanel h3,#officeQuickPanel .office-quick-row b,#officeQuickPanel .office-quick-summary b{color:#F8FAFC!important}
+#officeQuickPanel .office-quick-close{color:#F8FAFC!important;background:#263a53!important;border:1px solid #647b96!important}
+#officeQuickPanel .office-quick-row{background:#142338!important;border:1px solid #344b66!important;color:#E2E8F0!important}
+#officeQuickPanel .office-quick-row small,#officeQuickPanel .office-quick-summary{color:#C1CDDA!important}
+#officeQuickPanel .office-quick-row button:disabled{opacity:1!important;background:#25364b!important;color:#94A3B8!important;border:1px solid #60748b!important;filter:none!important;cursor:not-allowed!important}
+#officeQuickPanel button:not(:disabled){color:#F8FAFC!important}
+/* Shop cards and long product names. */
+#shop .item{min-width:0!important;overflow:hidden!important}
+#shop .item>b{color:#FFFFFF!important;white-space:normal!important;overflow-wrap:anywhere!important;word-break:normal!important;line-height:1.3!important;display:-webkit-box!important;-webkit-box-orient:vertical!important;-webkit-line-clamp:3!important;overflow:hidden!important}
+#shop .item small{overflow-wrap:anywhere!important;white-space:normal!important}
+#shop .item:disabled,#shop .item[aria-disabled="true"]{color:#94A3B8!important;border-color:#52657a!important}
+.shop-categories{display:flex!important;flex-wrap:nowrap!important;gap:7px!important;overflow-x:auto!important;overflow-y:hidden!important;scrollbar-width:none!important;scroll-behavior:smooth!important;white-space:nowrap!important;padding:2px 30px 8px 2px!important;max-width:100%!important;overscroll-behavior-x:contain!important;-webkit-overflow-scrolling:touch!important;mask-image:linear-gradient(90deg,#000 0%,#000 88%,transparent 100%)!important}
+.shop-categories::-webkit-scrollbar{display:none!important}
+.shop-category{flex:0 0 auto!important;white-space:nowrap!important}
+/* Disabled placement confirmation must remain legible. */
+#previewAccept:disabled,.preview-accept:disabled{opacity:1!important;background:#334155!important;color:#CBD5E1!important;border:1px solid #64748B!important;filter:none!important;box-shadow:none!important}
+#previewAccept:disabled::first-letter{color:#CBD5E1!important}
+/* Bottom navigation uses a consistent 20px line-icon system. */
+.bottom-nav .nav-btn{min-width:0!important;gap:4px!important;padding:7px 2px 6px!important}
+.bottom-nav .nav-btn .ni{width:20px!important;height:20px!important;min-width:20px!important;display:grid!important;place-items:center!important;font-size:0!important;line-height:1!important}
+.bottom-nav .nav-btn .ni svg{width:20px!important;height:20px!important;display:block!important;fill:none!important;stroke:currentColor!important;stroke-width:1.8!important;stroke-linecap:round!important;stroke-linejoin:round!important}
+/* Header layout: the brand and floor descriptor occupy independent grid tracks. */
+#topHud .hud-head{display:grid!important;grid-template-columns:minmax(0,1fr) auto!important;align-items:center!important;column-gap:8px!important;row-gap:7px!important;width:100%!important;min-width:0!important}
+#topHud .hud-brand{grid-column:1!important;grid-row:1!important;min-width:0!important;max-width:100%!important;white-space:normal!important;overflow-wrap:anywhere!important}
+#topHud .hud-floor{grid-column:2!important;grid-row:1!important;min-width:0!important;width:max-content!important;max-width:min(38vw,170px)!important;white-space:normal!important;overflow-wrap:anywhere!important;text-align:right!important}
+#topHud #towerOverviewOpen{grid-column:1!important;grid-row:2!important;justify-self:start!important}
+#topHud #devButton{grid-column:2!important;grid-row:2!important;justify-self:end!important}
+#topHud .hud-stats,#topHud .goal-line{grid-column:1/-1!important;min-width:0!important}
+#buildingFloorSwitcher{width:max-content!important;max-width:min(190px,calc(100vw - 118px))!important;grid-template-columns:38px minmax(0,1fr)!important}
+#buildingFloorSwitcher #buildingFloorToggle{width:auto!important;min-width:0!important;max-width:145px!important;padding-inline:9px!important;white-space:normal!important;overflow-wrap:anywhere!important;line-height:1.2!important}
+/* Safe horizontal category scrolling; preserve the final tab inside the fade. */
+@media(max-width:390px){#topHud .hud-brand{font-size:9px!important}#topHud .hud-floor{max-width:36vw!important;font-size:9px!important}#topHud .hud-head{column-gap:6px!important}#buildingFloorSwitcher{max-width:calc(100vw - 112px)!important}}
 </style>
 </body>
 </html>
