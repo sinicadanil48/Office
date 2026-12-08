@@ -23,7 +23,7 @@ const required = [
   'glass_wall_door',
   'wall_partition_small',
   'function wallSegmentLength(',
-  'if(a.sysadminRepairRequested){$("officeIncidentModal").classList.remove("show");return;}',
+  'if(a.sysadminRepairRequested){m.classList.remove("show");return;}',
   'function wallDoorZoneCells(o){const grid=getOfficeSubGrid();return grid?grid.wallDoorBufferRects(o):[];}',
   'copy.opacity=.13',
 
