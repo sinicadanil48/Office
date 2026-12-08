@@ -2,10 +2,10 @@
   "use strict";
 
   const key = (x, z) => `${x}:${z}`;
-  const WALL_TYPES = new Set(["wall_partition","wall_door","glass_partition_1","glass_partition_2","glass_wall_door"]);
+  const WALL_TYPES = new Set(["wall_partition","wall_partition_small","wall_door","glass_partition_1","glass_partition_2","glass_wall_door"]);
   const isWall = wall => !!wall && WALL_TYPES.has(wall.type);
   const isDoorWall = wall => !!wall && (wall.type === "wall_door" || wall.type === "glass_wall_door");
-  const wallLength = wall => wall?.type === "wall_partition_small" ? 0.5 : wall?.type === "glass_partition_2" ? 2 : 1;
+  const wallLength = wall => wall?.type === "wall_partition_small" || wall?.type === "glass_partition_1" ? 0.5 : 1;
 
   class OfficeSubGridSystem {
     constructor(size = 5) {
