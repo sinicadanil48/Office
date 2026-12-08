@@ -381,8 +381,68 @@
       return { valid: true, ...b };
     }
 
+    wallDoorBufferRects(wall) {
+      if (!wall || wall.type !== "wall_door") return [];
+      const horizontal = ((Number(wall.rot) || 0) % 2 + 2) % 2 === 0;
+      const start = horizontal
+        ? Number(wall.x) || 0
+        : Number(wall.y) || 0;
+      const edge = horizontal
+        ? Number(wall.y) || 0
+        : Number(wall.x) || 0;
+
+      // The physical doorway is ~0.5 units wide. Reserve one 0.5 × 0.5
+      // approach square on each side of the wall, centred on the opening.
+      return horizontal
+        ? [
+            { x: start + 0.25, y: edge - 0.5, w: 0.5, h: 0.5, side: "near" },
+            { x: start + 0.25, y: edge, w: 0.5, h: 0.5, side: "far" },
+          ]
+        : [
+            { x: edge - 0.5, y: start + 0.25, w: 0.5, h: 0.5, side: "near" },
+            { x: edge, y: start + 0.25, w: 0.5, h: 0.5, side: "far" },
+          ];
+    }
+
+    wallIntersectsDoorBuffer(wall, doors) {
+      if (
+        !wall ||
+        (wall.type !== "wall_partition" && wall.type !== "wall_door")
+      ) {
+        return false;
+      }
+
+      const horizontal = ((Number(wall.rot) || 0) % 2 + 2) % 2 === 0;
+      const start = horizontal
+        ? Number(wall.x) || 0
+        : Number(wall.y) || 0;
+      const edge = horizontal
+        ? Number(wall.y) || 0
+        : Number(wall.x) || 0;
+      const thickness = 0.07;
+      const segment = horizontal
+        ? { x: start, y: edge - thickness / 2, w: 1, h: thickness }
+        : { x: edge - thickness / 2, y: start, w: thickness, h: 1 };
+      const intersects = (a, b) =>
+        a.x < b.x + b.w - 1e-6 &&
+        a.x + a.w > b.x + 1e-6 &&
+        a.y < b.y + b.h - 1e-6 &&
+        a.y + a.h > b.y + 1e-6;
+
+      return (doors || []).some((door) =>
+        this.wallDoorBufferRects(door).some((zone) =>
+          intersects(segment, zone),
+        ),
+      );
+    }
+
     wallIntersectsReservedPassage(wall) {
-      if (!wall || wall.type !== "wall_partition") return false;
+      if (
+        !wall ||
+        (wall.type !== "wall_partition" && wall.type !== "wall_door")
+      ) {
+        return false;
+      }
 
       const horizontal = ((Number(wall.rot) || 0) % 2 + 2) % 2 === 0;
       const start = horizontal
@@ -397,57 +457,40 @@
 
       for (const record of this.objects.values()) {
         const entries = record.entries || [];
-        const passages = record.passages || [];
-        const reserved = entries.concat(passages);
+        const occupied = record.cells || [];
+        if (!entries.length || !occupied.length) continue;
 
-        // A wall may never pass through the interior of a chair/interaction cell
-        // or the next small navigation cell.
-        for (const cell of reserved) {
-          const alongMin = (horizontal ? cell.x : cell.z) * 0.5;
-          const acrossMin = (horizontal ? cell.z : cell.x) * 0.5;
-          if (
-            segmentOverlaps(alongMin, alongMin + 0.5) &&
-            edge > acrossMin + EPS &&
-            edge < acrossMin + 0.5 - EPS
-          ) {
-            return true;
-          }
-        }
+        const occupiedAcross = occupied.map((cell) =>
+          horizontal ? cell.z : cell.x,
+        );
+        const minAcross = Math.min(...occupiedAcross);
+        const maxAcross = Math.max(...occupiedAcross);
 
-        // Entries describe the seat/interaction tile; passages describe the
-        // immediately following free tile. Keep both tiles clear and allow a
-        // partition only on the far edge of that free passage tile.
         for (const entry of entries) {
-          for (const passage of passages) {
-            const dx = passage.x - entry.x;
-            const dz = passage.z - entry.z;
-            const adjacentForward =
-              horizontal
-                ? dx === 0 && Math.abs(dz) === 1
-                : dz === 0 && Math.abs(dx) === 1;
-            if (!adjacentForward) continue;
+          const along = horizontal ? entry.x : entry.z;
+          if (!segmentOverlaps(along * 0.5, (along + 1) * 0.5)) {
+            continue;
+          }
 
-            const alongCell = horizontal ? entry.x : entry.z;
-            if (!segmentOverlaps(alongCell * 0.5, (alongCell + 1) * 0.5)) {
-              continue;
-            }
+          const across = horizontal ? entry.z : entry.x;
+          const direction =
+            across > maxAcross ? 1 : across < minAcross ? -1 : 0;
+          if (!direction) continue;
 
-            const direction = horizontal ? dz : dx;
-            const entryIndex = horizontal ? entry.z : entry.x;
-            const passageIndex = horizontal ? passage.z : passage.x;
-            const nearEdge = direction > 0
-              ? entryIndex * 0.5
-              : (entryIndex + 1) * 0.5;
-            const farEdge = direction > 0
-              ? (passageIndex + 1) * 0.5
-              : passageIndex * 0.5;
-
-            const blocksRequiredClearance = direction > 0
+          // Only the first free subcell behind the chair/workstation is a
+          // mandatory clearance cell. A wall is allowed on its far edge;
+          // requiring the additional passage subcell caused the old 3rd/4th
+          // cell placement restriction.
+          const nearEdge =
+            direction > 0 ? across * 0.5 : (across + 1) * 0.5;
+          const farEdge =
+            direction > 0 ? (across + 1) * 0.5 : across * 0.5;
+          const wallCutsRequiredCell =
+            direction > 0
               ? edge >= nearEdge - EPS && edge < farEdge - EPS
               : edge <= nearEdge + EPS && edge > farEdge + EPS;
 
-            if (blocksRequiredClearance) return true;
-          }
+          if (wallCutsRequiredCell) return true;
         }
       }
 
