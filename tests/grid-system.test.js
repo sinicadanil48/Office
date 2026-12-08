@@ -62,9 +62,13 @@ assert.deepEqual(JSON.parse(JSON.stringify(grid.wallDoorBufferRects(glassDoor)))
 ]);
 assert.equal(grid.wallIntersectsDoorBuffer({type:"glass_partition_1",x:1.5,y:2,rot:1},[glassDoor]),true);
 const routeGrid=new Grid(5);
+const shortGlass={type:"glass_partition_1",x:1,y:2,rot:0};
+assert.equal(routeGrid._wallBlocksStep(shortGlass,{x:2,z:3},{x:2,z:4}),true);
+assert.equal(routeGrid._wallBlocksStep(shortGlass,{x:4,z:3},{x:4,z:4}),false);
 const longGlass={type:"glass_partition_2",x:1,y:2,rot:0};
-assert.equal(routeGrid._wallBlocksStep(longGlass,{x:2,z:3},{x:2,z:4}),true);
-assert.equal(routeGrid._wallBlocksStep(longGlass,{x:6,z:3},{x:6,z:4}),false);
+assert.equal(routeGrid._wallBlocksStep(longGlass,{x:3,z:3},{x:3,z:4}),true);
+assert.equal(routeGrid._wallBlocksStep(longGlass,{x:4,z:3},{x:4,z:4}),false);
+assert.equal(routeGrid._wallBlocksStep({type:"wall_partition_small",x:1,y:2,rot:0},{x:2,z:3},{x:2,z:4}),true);
 const halfPartition={type:"wall_partition_small",x:1,y:2,rot:0};
 assert.equal(routeGrid._wallBlocksStep(halfPartition,{x:2,z:3},{x:2,z:4}),true);
 assert.equal(routeGrid._wallBlocksStep(halfPartition,{x:4,z:3},{x:4,z:4}),false);
