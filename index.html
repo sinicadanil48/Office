@@ -4863,6 +4863,7 @@ function towerBuildOverview(mainStack=false){
   const antennaTip=new THREE.Mesh(new THREE.ConeGeometry(.055,.34,7),roofGold);antennaTip.position.set(-.16,roofY+2.55,-half*.30);root.add(antennaTip);
   for(const x of [-half+.25,half-.25])for(const z of [-half+.25,half-.25]){const lamp=new THREE.Mesh(new THREE.SphereGeometry(.055,8,6),roofGold);lamp.position.set(x,roofY+.30,z);root.add(lamp);}
   roofBeacon=new THREE.PointLight(0xffd18a,1.25,7);roofBeacon.position.set(0,roofY+.65,0);root.add(roofBeacon);
+ }
  };
  buildPenthouseRoof();
  let beacon=null;
