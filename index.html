@@ -3756,13 +3756,13 @@ function officeCharacterCanMove(controller,x,z,ignoreCharacters=false,allowObjec
  // Only partitions and wall segments are solid. All floor furniture/props are pass-through.
  for(const g of threeFurnitureGroup?.children||[]){
   const o=g.userData?.object;if(!o||o===controller.object||!g.visible)continue;
-  if(o.type!=="wall_partition"&&o.type!=="wall_door")continue;
-  if(o.type==="wall_door"){
+  if(!isWallDecorType(o.type))continue;
+  if(isDoorWallType(o.type)){
    // Preserve the doorway opening; the wall and door frame remain solid on both sides.
-   const rot=((Number(o.rot)||0)%2+2)%2,center=(rot===0?(Number(o.x)+.5):(Number(o.y)+.5))+floorOffset;
+   const rot=((Number(o.rot)||0)%2+2)%2,center=(rot===0?(Number(o.x)+wallSegmentLength(o)/2):(Number(o.y)+wallSegmentLength(o)/2))+floorOffset;
    const along=rot===0?x:z,across=rot===0?z:x,acrossCenter=(rot===0?g.position.z:g.position.x)+floorOffset;
    const thickness=.12/2+.035,halfOpening=.48/2-.035;
-   if(Math.abs(across-acrossCenter)<thickness&&Math.abs(along-center)>halfOpening&&Math.abs(along-center)<.5+.035)return false;
+   if(Math.abs(across-acrossCenter)<thickness&&Math.abs(along-center)>halfOpening&&Math.abs(along-center)<wallSegmentLength(o)/2+.035)return false;
    continue;
   }
   const box=new THREE.Box3().setFromObject(g);if(box.isEmpty()||!Number.isFinite(box.min.x))continue;
@@ -3772,7 +3772,7 @@ function officeCharacterCanMove(controller,x,z,ignoreCharacters=false,allowObjec
  // window, ignore furniture collisions so a character can escape an overlapping chair/desk.
  if(!(controller._softPassTimer>0)){
  for(const o of currentLayout()){
-  if(!o||o===controller.object||o.type==="wall_partition"||o.type==="wall_door"||o.type==="entrance_door"||o.type.startsWith("painting_"))continue;
+  if(!o||o===controller.object||isWallDecorType(o.type)||o.type==="entrance_door"||o.type.startsWith("painting_"))continue;
   const root=threeFurnitureGroup?.children.find(g=>g.userData.object===o);
   if(root&&root.visible){root.updateMatrixWorld(true);const box=new THREE.Box3().setFromObject(root);if(!box.isEmpty()&&Number.isFinite(box.min.x)&&x>box.min.x-.055&&x<box.max.x+.055&&z>box.min.z-.055&&z<box.max.z+.055)return false;}
   else for(const cell of objectFootprintCells(o)){if(localX>cell.x+.14&&localX<cell.x+.86&&localZ>cell.y+.14&&localZ<cell.y+.86)return false;}
@@ -4584,8 +4584,8 @@ function updateAutomaticPartitionDoors(nowMs){
  threeAgencyStaffModels.forEach(m=>{if(m.holder){m.holder.userData.isWorker=true;addActor(m.holder);}});
  threeFurnitureGroup.traverse(g=>{const ch=g.userData?.character;if(ch){if(g.userData.object?.type==="sysadmin")ch.userData.isAdmin=true;else ch.userData.isWorker=true;addActor(ch);}});
  threeFurnitureGroup.traverse(doorObj=>{
-  if(doorObj.userData.object?.type!=="wall_door")return;
-  const doorPivot=doorObj.userData.doorPivot||doorObj.userData.autoDoorPivot;
+  if(!isDoorWallType(doorObj.userData.object?.type))return;
+  const doorPivot=doorObj.userData.doorPivot||doorObj.userData.autoDoorPivot||doorObj.userData.hingePivot;
   if(!doorPivot||!doorPivot.userData.isAnimatedDoor)return;
   doorObj.updateMatrixWorld(true);
   const doorWorldPos=doorObj.getWorldPosition(new THREE.Vector3());
@@ -4706,7 +4706,7 @@ function towerBuildOverview(mainStack=false){
    else if(type==="agency_studio"||type==="agency_project"||type==="agency_contract_hub")model=createAgencyWorkplace(parent,o);
    else if(["itservice","itdev","itinfra","itsec"].includes(type))model=createITBranchModel(parent,o,type);
    else if(["media_ads","media_studio","trade_terminal","invest_terminal"].includes(type))model=createBusinessBranchModel(parent,o,type);
-   else if(type==="wall_partition"||type==="wall_door"||type==="bookshelf"||type==="entrance_door"||type.startsWith("painting_")||type.startsWith("plant_"))model=createDecor3D(parent,o);
+   else if(isDecorType(type))model=createDecor3D(parent,o);
   }catch(error){model=null;}
   return model;
  };
@@ -4973,7 +4973,8 @@ function freeEmployeeCell(x,y,layout,desk,n=currentGridSize()){
  if(!validFloorCell(x,y,n))return false;const px=x+.5,py=y+.5,r=.17;
  return !layout.some(o=>{if(o===desk)return false;const b=objectPlacementBounds(o);if(!b)return false;const dx=Math.max(b.x-px,0,px-(b.x+b.w)),dy=Math.max(b.y-py,0,py-(b.y+b.h));return Math.hypot(dx,dy)<r;});
 }
-function employeePathEdgeClear(ax,ay,bx,by,layout){const a={x:ax+.5,y:ay+.5},b={x:bx+.5,y:by+.5};return !layout.some(o=>{if(o.type!=="wall_partition")return false;const r=((Number(o.rot)||0)%2+2)%2;if(r===0&&Math.abs(b.y-a.y)>.001&&((a.y<=o.y&&b.y>=o.y)||(b.y<=o.y&&a.y>=o.y))){const t=(o.y-a.y)/(b.y-a.y),px=a.x+(b.x-a.x)*t;return px>=o.x-.02&&px<=o.x+.52;}if(r===1&&Math.abs(b.x-a.x)>.001&&((a.x<=o.x&&b.x>=o.x)||(b.x<=o.x&&a.x>=o.x))){const t=(o.x-a.x)/(b.x-a.x),py=a.y+(b.y-a.y)*t;return py>=o.y-.02&&py<=o.y+.52;}return false;});}
+function employeePathEdgeClear(ax,ay,bx,by,layout){const a={x:ax+.5,y:ay+.5},b={x:bx+.5,y:by+.5};return !layout.some(o=>{if(!isWallDecorType(o.type))return false;const r=((Number(o.rot)||0)%2+2)%2,len=wallSegmentLength(o);if(r===0&&Math.abs(b.y-a.y)>.001&&((a.y<=o.y&&b.y>=o.y)||(b.y<=o.y&&a.y>=o.y))){const t=(o.y-a.y)/(b.y-a.y),px=a.x+(b.x-a.x)*t;return px>=o.x-.02&&px<=o.x+len+.02&&(!isDoorWallType(o.type)||Math.abs(px-(o.x+len/2))>.24);}if(r===1&&Math.abs(b.x-a.x)>.001&&((a.x<=o.x&&b.x>=o.x)||(b.x<=o.x&&a.x>=o.x))){const t=(o.x-a.x)/(b.x-a.x),py=a.y+(b.y-a.y)*t;return py>=o.y-.02&&py<=o.y+len+.02&&(!isDoorWallType(o.type)||Math.abs(py-(o.y+len/2))>.24);}return false;});}
+
  function findEmployeePath(start,goal,layout,desk,n=currentGridSize()){
  if(!validFloorCell(goal.x,goal.y,n)||!validFloorCell(start.x,start.y,n))return null;
  const key=(x,y)=>x+","+y,q=[{x:start.x,y:start.y}],prev=new Map([[key(start.x,start.y),null]]),dirs=[[.5,0],[-.5,0],[0,.5],[0,-.5]];
@@ -5536,7 +5537,7 @@ function showUpgradeCard(index){
  $("sellObject").onclick=()=>{const at=state.layout.indexOf(o);if(at<0)return;const controller=threeOfficeControllers.get(o);if(controller){controller.dispose();threeOfficeControllers.delete(o);}if(o.type==="desk")delete cyberSecurityState.activeDebuffs.blockedDesks[o.id];state.layout.splice(at,1);state.balance+=Math.floor(TYPES[o.type].cost*.5);save();syncPlayer(false);updateUI();$("upgradeCard").classList.remove("show");draw();toast("Объект продан · возвращено "+money(Math.floor(TYPES[o.type].cost*.5)));};
 }
 function objectPlacementBounds(o){if(!o||isDecorType(o.type)&&!DECOR_FLOOR_TYPES.has(o.type))return null;if(o._placementBounds)return o._placementBounds;const smallFootprints={watercooler:[.5,.5],plant_monstera:[.5,.5],plant_cactus:[.5,.5],plant_palm:[.5,.5],foodmachine:[1,.5],bookshelf:[1,.5]};const footprint=smallFootprints[o.type];if(footprint){const rotated=((Number(o.rot)||0)%2)!==0;return{x:Number(o.x)||0,y:Number(o.y)||0,w:rotated?footprint[1]:footprint[0],h:rotated?footprint[0]:footprint[1]};}const wide=o.type==="reception"||o.type==="meeting"||o.type==="agency_studio"||o.type==="agency_project"||o.type==="agency_contract_hub";let w=wide?2:1,h=1;if(wide&&((Number(o.rot)||0)%2)!==0){w=1;h=2;}return{x:Number(o.x)||0,y:Number(o.y)||0,w,h};}
- function placementPathExists(layout,start,targets,ignoreDesk,n){const key=(x,y)=>x+","+y,free=(x,y)=>{if(x<0||y<0||x>=n||y>=n)return false;const px=x*.5+.25,py=y*.5+.25;return !layout.some(o=>{if(o===ignoreDesk)return false;const b=objectPlacementBounds(o);return b&&px>b.x+.025&&px<b.x+b.w-.025&&py>b.y+.025&&py<b.y+b.h-.025;});},edgeClear=(ax,ay,bx,by)=>{const a={x:ax*.5+.25,y:ay*.5+.25},b={x:bx*.5+.25,y:by*.5+.25};return !layout.some(o=>{if(o.type!=="wall_partition")return false;const r=((Number(o.rot)||0)%2+2)%2;if(r===0&&Math.abs(b.y-a.y)>.001&&((a.y<=o.y&&b.y>=o.y)||(b.y<=o.y&&a.y>=o.y))){const t=(o.y-a.y)/(b.y-a.y),px=a.x+(b.x-a.x)*t;return px>=o.x-.02&&px<=o.x+.52;}if(r===1&&Math.abs(b.x-a.x)>.001&&((a.x<=o.x&&b.x>=o.x)||(b.x<=o.x&&a.x>=o.x))){const t=(o.x-a.x)/(b.x-a.x),py=a.y+(b.y-a.y)*t;return py>=o.y-.02&&py<=o.y+.52;}return false;});},targetSet=new Set(targets.map(p=>key(p.x,p.y))),q=[],seen=new Set();let seed=null;if(free(start.x,start.y))seed=start;else{for(let radius=1;radius<=2&&!seed;radius++)for(let y=start.y-radius;y<=start.y+radius&&!seed;y++)for(let x=start.x-radius;x<=start.x+radius;x++)if(Math.abs(x-start.x)+Math.abs(y-start.y)<=radius&&free(x,y)){seed={x,y};break;}}if(!seed)return false;q.push(seed);seen.add(key(seed.x,seed.y));for(let i=0;i<q.length;i++){const p=q[i],k=key(p.x,p.y);if(targetSet.has(k))return true;for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){const x=p.x+dx,y=p.y+dy,nk=key(x,y);if(seen.has(nk)||!free(x,y)||!edgeClear(p.x,p.y,x,y))continue;seen.add(nk);q.push({x,y});}}return false;}
+ function placementPathExists(layout,start,targets,ignoreDesk,n){const key=(x,y)=>x+","+y,free=(x,y)=>{if(x<0||y<0||x>=n||y>=n)return false;const px=x*.5+.25,py=y*.5+.25;return !layout.some(o=>{if(o===ignoreDesk)return false;const b=objectPlacementBounds(o);return b&&px>b.x+.025&&px<b.x+b.w-.025&&py>b.y+.025&&py<b.y+b.h-.025;});},edgeClear=(ax,ay,bx,by)=>{const a={x:ax*.5+.25,y:ay*.5+.25},b={x:bx*.5+.25,y:by*.5+.25};return !layout.some(o=>{if(!isWallDecorType(o.type))return false;const r=((Number(o.rot)||0)%2+2)%2;if(r===0&&Math.abs(b.y-a.y)>.001&&((a.y<=o.y&&b.y>=o.y)||(b.y<=o.y&&a.y>=o.y))){const t=(o.y-a.y)/(b.y-a.y),px=a.x+(b.x-a.x)*t;return px>=o.x-.02&&px<=o.x+wallSegmentLength(o)+.02;}if(r===1&&Math.abs(b.x-a.x)>.001&&((a.x<=o.x&&b.x>=o.x)||(b.x<=o.x&&a.x>=o.x))){const t=(o.x-a.x)/(b.x-a.x),py=a.y+(b.y-a.y)*t;return py>=o.y-.02&&py<=o.y+wallSegmentLength(o)+.02;}return false;});},targetSet=new Set(targets.map(p=>key(p.x,p.y))),q=[],seen=new Set();let seed=null;if(free(start.x,start.y))seed=start;else{for(let radius=1;radius<=2&&!seed;radius++)for(let y=start.y-radius;y<=start.y+radius&&!seed;y++)for(let x=start.x-radius;x<=start.x+radius;x++)if(Math.abs(x-start.x)+Math.abs(y-start.y)<=radius&&free(x,y)){seed={x,y};break;}}if(!seed)return false;q.push(seed);seen.add(key(seed.x,seed.y));for(let i=0;i<q.length;i++){const p=q[i],k=key(p.x,p.y);if(targetSet.has(k))return true;for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){const x=p.x+dx,y=p.y+dy,nk=key(x,y);if(seen.has(nk)||!free(x,y)||!edgeClear(p.x,p.y,x,y))continue;seen.add(nk);q.push({x,y});}}return false;}
  function deskHasOfficeAccess(layout,desk,n){const b=objectPlacementBounds(desk);if(!b)return true;const door=officeEntranceWorldPoint(),start={x:Math.max(0,Math.min(n*2-1,Math.floor(door.x*2))),y:Math.max(0,Math.min(n*2-1,Math.floor(door.z*2)))},targets=[];for(let y=0;y<n*2;y++)for(let x=0;x<n*2;x++){const px=x*.5+.25,py=y*.5+.25,dx=Math.max(b.x-px,0,px-(b.x+b.w)),dy=Math.max(b.y-py,0,py-(b.y+b.h));if(Math.hypot(dx,dy)<=.36)targets.push({x,y});}return placementPathExists(layout,start,targets,desk,n*2);}
  function placementIntersects(a,b,eps=.0001){return a.x<b.x+b.w-eps&&a.x+a.w>b.x+eps&&a.y<b.y+b.h-eps&&a.y+a.h>b.y+eps;}
 function placementEntranceClear(x,y,w,h){const side=state.entranceDoorSide;if(!side)return true;const lane=side==="left"?{x:0,y:.28,w:1.5,h:1}:{x:.28,y:0,w:1,h:1.5};return !placementIntersects({x,y,w,h},lane);}
