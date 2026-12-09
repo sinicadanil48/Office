@@ -13,6 +13,7 @@
       this.dim = size * 2;
       this.cells = [];
       this.objects = new Map();
+      this.walls = [];
       this.reset(size);
     }
 
@@ -34,6 +35,7 @@
         })),
       );
       this.objects.clear();
+      this.walls = [];
     }
 
     inside(p) {
@@ -268,9 +270,11 @@
 
     rebuild(layout, boundsFn, size = this.size, ignoreObject = null) {
       this.reset(size);
+      const entries = Array.isArray(layout) ? layout : [];
+      this.walls = entries.filter(o => isWall(o) && o !== ignoreObject);
       let index = 0;
 
-      for (const o of layout || []) {
+      for (const o of entries) {
         if (!o || o === ignoreObject) continue;
         if (
           isWall(o) ||
@@ -615,7 +619,8 @@
       return !!c && (!c.occupiedById || c.object === ignoreObject);
     }
 
-    findPath(start, goals) {
+    findPath(start, goals, walls = this.walls) {
+      const routeWalls = Array.isArray(walls) ? walls : [];
       const s = {
         x: Math.floor(start.x),
         z: Math.floor(start.z),
@@ -688,6 +693,7 @@
           const c = this.getCell(next);
 
           if (!c?.isWalkable || closed.has(nextKey)) continue;
+          if (routeWalls.some(wall => this._wallBlocksStep(wall, current, next))) continue;
 
           const nextG = g.get(currentKey) + 1;
           if (nextG >= (g.get(nextKey) ?? Infinity)) continue;
