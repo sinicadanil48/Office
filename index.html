@@ -5318,6 +5318,35 @@ function openBuildingOverview(mode){
 }
 function openTowerOverview(){const progress=OfficeBuildingFloors.towerProgress(buildingFloors);openBuildingOverview(progress.built>0?"tower":"garage");}
 function openGarageOverview(){openBuildingOverview("garage");}
+function closeTowerOverview(){
+ if(!towerOverviewActive)return false;
+ const previous=towerOverviewPrevious;
+ towerOverviewActive=false;
+ if(towerOverviewGroup){threeScene.remove(towerOverviewGroup);disposeThreeTree(towerOverviewGroup);towerOverviewGroup=null;}
+ towerOverviewFloorHits=[];
+ const ui=$("towerOverviewUI");if(ui)ui.classList.remove("show");
+ document.body.classList.remove("tower-overview-active");
+ if(previous){
+  threeRoot.visible=previous.root!==false;
+  if(threeBuildingStackGroup)threeBuildingStackGroup.visible=previous.stack!==false;
+  if(threeEnvironmentGroup)threeEnvironmentGroup.visible=previous.environment!==false;
+  if(upperFloorPreviewGroup)upperFloorPreviewGroup.visible=previous.upper!==false;
+  threeBackdrop.style.visibility=previous.backdrop??"";
+  threeScene.background=previous.background??new THREE.Color(0x091522);
+  threeScene.fog=previous.fog??null;
+  threeAtmosphereTransition=previous.atmosphere??null;
+  const camera=previous.camera;
+  if(camera&&threeCamera){
+   threeCamera.position.copy(camera.position);threeCamera.quaternion.copy(camera.quaternion);threeCamera.up.copy(camera.up);
+   threeCamera.zoom=camera.zoom;threeCamera.left=camera.left;threeCamera.right=camera.right;threeCamera.top=camera.top;threeCamera.bottom=camera.bottom;
+   threeCamera.near=camera.near;threeCamera.far=camera.far;threeCamera.updateProjectionMatrix();threeCamera.updateMatrixWorld(true);
+  }
+ }
+ towerOverviewPrevious=null;
+ threeCameraCacheKey="";
+ updateThreeCamera();requestThreeRender();haptic();
+ return true;
+}
 
 
 function renderThreeScene(){
