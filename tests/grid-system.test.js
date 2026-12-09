@@ -16,9 +16,10 @@ const service={id:"service-a",type:"itservice",x:2,y:2};
 grid.rebuild([service],o=>({x:o.x,y:o.y,w:1,h:1}),5);
 assert.equal(grid.getCell({x:4,z:6}).interactionSlots.length,1);
 assert.equal(grid.getCell({x:4,z:6}).interactionSlots[0].type,"work");
-assert.equal(grid.getCell({x:4,z:7}).passageSlots.length,0,"desk should not reserve a second approach strip");
+assert.equal(grid.getCell({x:4,z:7}).passageSlots.length,1,"functional service units reserve a traversal strip");
 // Desks no longer reserve a second approach row past their interaction cells.
 grid.rebuild([desk],o=>({x:o.x,y:o.y,w:1,h:1}),5);
+assert.equal(grid.getCell({x:4,z:7}).passageSlots.length,0,"a standard desk does not reserve a second approach strip");
 assert.equal(grid.wallIntersectsReservedPassage({type:"wall_partition",x:1,y:2,rot:0}),false);
 assert.equal(grid.canPlaceWall({type:"wall_partition",x:1,y:2,rot:0},[],{x:0,z:0}).valid,true);
 assert.equal(grid.wallIntersectsReservedPassage({type:"wall_partition",x:1,y:2.25,rot:0}),false);
