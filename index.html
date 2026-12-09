@@ -2905,38 +2905,42 @@ function addInteriorDecor(parent,n,tier,wallH){
   addWindowLightStrip(parent,n*.72,2.15,.92,3.5,0xffc38d);
   addWindowLightStrip(parent,.52,2.15,.9,3.6,0xffc38d);
  }else if(tier===3){
-  // IT tower: full-height glass bays, slim metal mullions and cyan perimeter lighting.
+  // IT tower: glass bays with properly centered frames and glazing.
   const glass=mat(0x164655,.24,.45,{transparent:true,opacity:.28,depthWrite:false,emissive:0x123a48,emissiveIntensity:.35}),rail=M(0x63828b,.35,.65),light=M(0x38d7cb,.25,.3,.9);
+  const panoramicFrameBottom=.28,panoramicFrameHeight=Math.max(.12,wallH-.52),panoramicFrameCenter=panoramicFrameBottom+panoramicFrameHeight/2;
+  const panoramicGlassBottom=.32,panoramicGlassHeight=Math.max(.12,wallH-.62),panoramicGlassCenter=panoramicGlassBottom+panoramicGlassHeight/2;
   for(let i=0;i<5;i++){
    const x=(i+.5)*n/5,w=n/5-.10;
-   back(x,0.28,.07,w,wallH-.52,.045,dark);
-   back(x,0.32,.105,w-.08,wallH-.62,.018,glass);
-   addWindowBackdrop(parent,"back",x,.32,w-.08,wallH-.62,3);
-   back(x,0.32,.13,.035,wallH-.62,.035,rail);
+   back(x,panoramicFrameCenter,.07,w,panoramicFrameHeight,.045,dark);
+   back(x,panoramicGlassCenter,.105,w-.08,panoramicGlassHeight,.018,glass);
+   addWindowBackdrop(parent,"back",x,panoramicGlassBottom,w-.08,panoramicGlassHeight,3);
+   back(x,panoramicGlassCenter,.13,.035,panoramicGlassHeight,.035,rail);
    for(let q=0;q<3;q++)back(x-w*.28+q*w*.18,.38,.145,.025,.035,.02,light);
   }
   for(let i=0;i<5;i++){
    const z=(i+.5)*n/5,w=n/5-.10;
-   side(.07,.28,z,.045,wallH-.52,w,dark);
-   side(.105,.32,z,.018,wallH-.62,w-.08,glass);
-   side(.13,.32,z,.035,wallH-.62,.035,rail);
+   side(.07,panoramicFrameCenter,z,.045,panoramicFrameHeight,w,dark);
+   side(.105,panoramicGlassCenter,z,.018,panoramicGlassHeight,w-.08,glass);
+   side(.13,panoramicGlassCenter,z,.035,panoramicGlassHeight,.035,rail);
   }
   back(n/2,.22,.16,n-.4,.035,.04,light);side(.16,.22,n/2,.04,.035,n-.4,light);
  }else{
-  // Penthouse: transparent panoramic guard-glazing, gold posts and a premium stone reveal.
+  // Penthouse: full-height panoramic glazing and gold posts inside the wall envelope.
   const glass=mat(0x9eb6c9,.16,.22,{transparent:true,opacity:.22,depthWrite:false,side:THREE.DoubleSide});
   const gold=M(0xd8b778,.3,.72),darkFrame=M(0x252432,.48,.35);
-  back(n/2,.72,.055,n-.35,wallH-.72,.035,glass);
-  addWindowBackdrop(parent,"back",n/2,.72,n-.45,wallH-.72,4);
-  side(.055,.72,n/2,.035,wallH-.72,n-.35,glass);
+  const glazingBottom=.10,glazingHeight=Math.max(.18,wallH-.20),glazingCenter=glazingBottom+glazingHeight/2;
+  back(n/2,glazingCenter,.055,n-.35,glazingHeight,.035,glass);
+  addWindowBackdrop(parent,"back",n/2,glazingBottom,n-.45,glazingHeight,4);
+  side(.055,glazingCenter,n/2,.035,glazingHeight,n-.35,glass);
   const posts=Math.max(4,Math.floor(n/2));
   for(let i=0;i<=posts;i++){
    const x=.18+i*(n-.36)/posts;
-   back(x,.15,.10,.055,wallH-.15,.075,gold);
-   if(i<=posts)side(.10,.15,x,.075,wallH-.15,.055,gold);
+   back(x,glazingCenter,.10,.055,glazingHeight,.075,gold);
+   if(i<=posts)side(.10,glazingCenter,x,.075,glazingHeight,.055,gold);
   }
-  back(n/2,wallH-.065,.11,n-.28,.065,.11,gold);side(.11,wallH-.065,n/2,.11,.065,n-.28,gold);
-  back(n/2,.10,.11,n-.3,.045,.12,gold);side(.11,.10,n/2,.12,.045,n-.3,gold);
+  const headY=glazingBottom+glazingHeight-.035;
+  back(n/2,headY,.11,n-.28,.065,.11,gold);side(.11,headY,n/2,.11,.065,n-.28,gold);
+  back(n/2,glazingBottom+.035,.11,n-.3,.045,.12,gold);side(.11,glazingBottom+.035,n/2,.12,.045,n-.3,gold);
   // Dark feature piers and compact warm sconces balance the transparent skyline wall.
   for(const [x,z] of [[.12,.12],[n-.12,.12],[.12,n-.12]])back(x,.18,z,.22,wallH-.36,.22,darkFrame);
   for(let i=0;i<Math.max(2,Math.floor(n/4));i++){
@@ -7301,5 +7305,18 @@ body.floor-scene-transition #threeRoom{filter:blur(1.1px) brightness(1.14);opaci
 }
 </style>
 
+<style id="office-location-architecture-20261210">
+.bottom-nav{position:fixed!important;z-index:90!important;left:8px!important;right:8px!important;top:auto!important;bottom:0!important;width:auto!important;height:calc(68px + env(safe-area-inset-bottom,0px))!important;margin:0!important;padding:5px 7px calc(5px + env(safe-area-inset-bottom,0px))!important;display:grid!important;grid-template-columns:repeat(5,minmax(0,1fr))!important;gap:4px!important;overflow:visible!important;box-sizing:border-box!important;}
+.bottom-nav .nav-btn{min-width:0!important;min-height:56px!important;flex:1 1 0!important;display:flex!important;align-items:center!important;justify-content:center!important;gap:3px!important;}
+.bottom-nav .nav-btn .ni{width:26px!important;height:23px!important;display:grid!important;place-items:center!important;}
+.bottom-nav .nav-btn .ni svg{display:block!important;width:22px!important;height:22px!important;fill:none!important;stroke:currentColor!important;stroke-width:1.8!important;stroke-linecap:round!important;stroke-linejoin:round!important;}
+#buildingFloorSwitcher .elevator-floor-label{display:block!important;width:100%!important;max-width:100%!important;min-width:0!important;overflow:visible!important;text-overflow:clip!important;white-space:normal!important;overflow-wrap:anywhere!important;word-break:normal!important;line-height:1.05!important;text-align:center!important;font-size:clamp(6px,1.8vw,8px)!important;letter-spacing:.015em!important;}
+#buildingFloorSwitcher .elevator-display{overflow:visible!important;min-width:0!important;}
+#towerOverviewModeToggle{flex:0 0 auto;padding:10px 11px;border:1px solid rgba(84,205,198,.56);border-radius:11px;background:linear-gradient(145deg,#153f50,#102b3d);color:#c8fff4;font-size:10px;font-weight:900;}
+#towerOverviewModeToggle[hidden]{display:none!important;}
+.tower-overview-toolbar{gap:7px!important;}
+.tower-overview-title{flex:1 1 auto!important;min-width:0!important;}
+@media(max-width:390px){.bottom-nav{left:6px!important;right:6px!important;}#towerOverviewModeToggle{padding:9px 8px;font-size:9px;}}
+</style>
 </body>
 </html>
