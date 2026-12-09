@@ -74,4 +74,14 @@ assert.equal(routeGrid._wallBlocksStep(halfPartition,{x:2,z:3},{x:2,z:4}),true);
 assert.equal(routeGrid._wallBlocksStep(halfPartition,{x:4,z:3},{x:4,z:4}),false);
 const glassDoorStep={type:"glass_wall_door",x:1,y:2,rot:0};
 assert.equal(routeGrid._wallBlocksStep(glassDoorStep,{x:2,z:3},{x:2,z:4}),false);
+// Generic A* navigation must honor the same wall/door geometry as placement checks.
+const barrier=Array.from({length:5},(_,x)=>({type:"wall_partition",x,y:2,rot:0}));
+const blockedRouteGrid=new Grid(5);
+blockedRouteGrid.rebuild(barrier,()=>null,5);
+assert.equal(blockedRouteGrid.findPath({x:5,z:3},[{x:5,z:4}]),null,"a continuous wall must block A*");
+const doorRouteGrid=new Grid(5);
+doorRouteGrid.rebuild(barrier.map((wall,index)=>index===2?{...wall,type:"glass_wall_door"}:wall),()=>null,5);
+const throughDoor=doorRouteGrid.findPath({x:5,z:3},[{x:5,z:4}]);
+assert.ok(Array.isArray(throughDoor)&&throughDoor.length===2,"A* must route directly through the centered glass doorway");
+
 console.log("GridSystem: subcell clearance, doorway buffers and navigation checks passed");
