@@ -27,9 +27,24 @@ const required = [
   'function sysadminCenterDoorRoute(route,ignore=[],snapshot=null)',
   'sysadminCenterDoorRoute(route,ign,this.collisionSnapshot)',
   'id="devFloorProgress"',
+  'function resetCorporateProgressState()',
+  'floorLayouts={0:[]}',
+  'Object.defineProperty(state,"layout"',
+  'function cyberSecurityFacilityExists()',
+  'if(!cyberSecurityFacilityExists())',
+  'function officeIncidentEligible(){return window.OfficeGameEvents?',
+  'function officeIncidentTick()',
+  'class="elevator-shell"',
+  'id="buildingFloorNumber"',
+  'id="buildingFloorLabel"',
+  'function animateElevatorFloorChange(direction)',
+  'width:88px!important',
+  'elevatorDigitRise',
+  'office-events.js',
   'Построено этажей: "+buildingFloors.length+" / "+OfficeBuildingFloors.MAX_FLOORS',
   'switchBuildingFloor(id)',
-  'garageWidth=Math.min(floorSize*.52,2.55)',
+  'portalWidth=Math.min(floorSize*.68,3.05)',
+  'A compact parked vehicle makes the empty starter space read immediately as a garage.',
   'buildingFloors.length+"/"+OfficeBuildingFloors.MAX_FLOORS',
   'function wallDoorZoneCells(o){const grid=getOfficeSubGrid();return grid?grid.wallDoorBufferRects(o):[];}',
   'copy.opacity=.13',
@@ -78,8 +93,8 @@ assert.ok(html.includes('canvas.addEventListener("pointerdown",e=>'), "Tower orb
 assert.ok(html.includes('moveByScreen(dx,dy)'), "Tower view must support actual panning");
 assert.ok(html.includes('data-pan="left"') && html.includes('data-pan="right"'), "Tower view must expose directional pan controls");
 assert.ok(html.includes('towerOrbitPanY=0'), "Tower camera target must support vertical panning");
-assert.ok(html.includes('?"grid":"none"'), "Floor selector must use its two-column vertical-arrow grid");
-assert.ok(html.includes('grid-template-columns:38px minmax(0,1fr)') && html.includes('grid-template-rows:38px 38px'), "Floor up/down arrows must be stacked vertically");
+assert.ok(html.includes('buildingFloors.length>1&&!state.viewing&&floorPageActive?"flex":"none"'), "Elevator must appear only when multiple physical floors are built");
+assert.ok(html.includes(".elevator-up") && html.includes(".elevator-down") && html.includes(".elevator-digit"), "Elevator up/down buttons and floor display must have distinct styles");
 assert.ok(html.includes('office-dark-tabs-navigation-20261207') && html.includes('.modal-page{background:rgba(10,18,31,.97)!important'), "Navigation and tab interiors must use the dark theme");
 assert.ok(html.includes('dev-map-toolbar{top:calc(env(safe-area-inset-top,0px) + 76px)!important'), "Development map toolbar must sit higher");
 
