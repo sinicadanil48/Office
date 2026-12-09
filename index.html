@@ -4863,35 +4863,75 @@ function towerBuildOverview(mainStack=false){
    hit.rotation.x=-Math.PI/2;hit.position.y=.035;hit.userData.buildingFloorId=floor.id;level.add(hit);towerOverviewFloorHits.push(hit);
   }
   const wallH=FLOOR_WALL_HEIGHT,windowH=1.78,windowY=.30+windowH/2;
-  box(level,floorSize+.1,.30,.15,wall,0,.15,-half);box(level,.15,.30,floorSize+.1,wall,-half,.15,0);
-  box(level,floorSize+.1,.30,.15,wall,0,.15,half);box(level,.15,.30,floorSize+.1,wall,half,.15,0);
-  const facePane=(axis,center,offset,length,y,h,material)=>{if(axis==="z")box(level,length,h,.045,material,center,y,offset);else box(level,.045,h,length,material,offset,y,center);};
-  const mullion=(axis,position,offset,y,h)=>{if(axis==="z")box(level,.055,h,.085,frame,position,y,offset);else box(level,.085,h,.055,frame,offset,y,position);};
-  for(const axis of ["z","x"]){
-   for(const side of [-1,1]){
-    const offset=side*(half+.035);facePane(axis,0,offset,floorSize-.22,windowY,windowH,glass);
-    const postCount=Math.max(3,Math.floor(gs/2)+1);
-    for(let i=0;i<=postCount;i++){const p=-half+.11+i*(floorSize-.22)/postCount;mullion(axis,p,offset,windowY,windowH);}
-    if(axis==="z"){box(level,floorSize,.055,.12,frame,0,.34,side*(half+.04));box(level,floorSize,.055,.12,accent,0,wallH-.08,side*(half+.04));}
-    else{box(level,.12,.055,floorSize,frame,side*(half+.04),.34,0);box(level,.12,.055,floorSize,accent,side*(half+.04),wallH-.08,0);}
-    animationPulseMaterials.push(glass,accent);
-   }
-  }
-  for(const x of [-half+.055,half-.055])for(const z of [-half+.055,half-.055]){
-   box(level,.12,wallH,.12,frame,x,wallH/2,z);box(level,.035,wallH-.18,.035,accent,x,wallH/2,z);
-  }
-  box(level,1.9,.56,.09,wall,0,1.05,labelZ-.08);label(level,floor.label||floor.name,0,1.05,labelZ,active);
   if(Number(floor.id)===0){
-   box(level,floorSize+.48,.16,floorSize+.48,foundation,0,-.14,0);
-   for(const x of [-half*.48,0,half*.48])box(level,.38,.07,.035,accent,x,.83,-half-.11);
-   const garageWidth=Math.min(floorSize*.52,2.55),garageHeight=1.12,garageDark=makeMat(0x172b3b,.64,.34),garageFrame=makeMat(0x91a5b4,.32,.72);
-   box(level,garageWidth+.20,garageHeight+.18,.12,garageFrame,0,.68,half+.15);
-   box(level,garageWidth,garageHeight,.10,garageDark,0,.68,half+.22);
-   for(let line=0;line<6;line++)box(level,garageWidth-.10,.025,.012,frame,0,.18+line*.18,half+.28);
-   for(const side of [-1,1])box(level,.055,.10,.045,accent,side*(garageWidth/2-.16),1.34,half+.24);
-   const garageSign=makeMat(0x25445a,.4,.32);
-   box(level,Math.min(1.45,garageWidth*.72),.22,.07,garageSign,0,1.43,half+.22);
-  }else if(Number(floor.id)===4){
+   // The starter level is a real parking garage, not another glass office floor.
+   const concrete=makeMat(0x69757a,.94,.04),darkConcrete=makeMat(0x293943,.84,.12);
+   const garageFrame=makeMat(0x9ca9ad,.36,.68),garageDark=makeMat(0x101d29,.72,.24);
+   const garageLight=makeMat(0xf4c66b,.24,.35,{emissive:0xa96712,emissiveIntensity:.75});
+   box(level,floorSize+.12,.30,.18,concrete,0,.15,-half);
+   box(level,.18,wallH,floorSize+.12,concrete,-half,wallH/2,0);
+   box(level,.18,wallH,floorSize+.12,concrete,half,wallH/2,0);
+   box(level,floorSize+.12,.22,.18,darkConcrete,0,wallH-.11,-half);
+   const portalWidth=Math.min(floorSize*.68,3.05),portalHeight=1.72,pierWidth=(floorSize-portalWidth)/2;
+   box(level,pierWidth,wallH,.24,concrete,-half+pierWidth/2,wallH/2,half);
+   box(level,pierWidth,wallH,.24,concrete,half-pierWidth/2,wallH/2,half);
+   box(level,portalWidth,wallH-portalHeight,.24,concrete,0,portalHeight+(wallH-portalHeight)/2,half);
+   box(level,portalWidth-.12,portalHeight-.10,.09,garageDark,0,portalHeight/2,half+.105);
+   box(level,portalWidth+.14,.12,.34,garageFrame,0,portalHeight+.06,half+.12);
+   box(level,.12,portalHeight+.12,.34,garageFrame,-portalWidth/2-.01,portalHeight/2,half+.12);
+   box(level,.12,portalHeight+.12,.34,garageFrame,portalWidth/2+.01,portalHeight/2,half+.12);
+   for(let row=0;row<8;row++){
+    const y=.18+row*.18;
+    box(level,portalWidth-.20,.022,.035,row%2===0?garageFrame:darkConcrete,0,y,half+.17);
+   }
+   for(const side of [-1,1]){
+    box(level,.10,.12,.055,garageLight,side*(portalWidth/2-.12),portalHeight+.23,half+.12);
+    box(level,.045,.30,.05,garageLight,side*(portalWidth/2-.10),.28,half+.22);
+   }
+   box(level,portalWidth+.72,.09,1.12,foundation,0,-.16,half+.55);
+   for(const side of [-1,1]){
+    box(level,.045,.012,.96,garageLight,side*(portalWidth*.42),-.106,half+.57);
+    box(level,.20,.025,.07,garageLight,side*(portalWidth/2-.18),-.105,half+.04);
+   }
+   box(level,portalWidth-.18,.055,.09,darkConcrete,0,.045,half+.20);
+   if(!(floorLayouts[floor.id]||[]).length){
+    const carBody=makeMat(0x276d85,.42,.48),carTrim=makeMat(0x172a36,.38,.54);
+    const carGlass=makeMat(0x8ab8c5,.2,.34,{transparent:true,opacity:.72,depthWrite:false});
+    const tire=makeMat(0x111820,.88,.04),hub=makeMat(0xb4c1c6,.3,.78),lamp=makeMat(0xf6d68d,.25,.25,{emissive:0xa87929,emissiveIntensity:.5});
+    box(level,1.28,.32,.62,carBody,0,.36,-.10);
+    box(level,.76,.34,.52,carBody,0,.68,-.10);
+    box(level,.66,.25,.535,carGlass,0,.69,-.10);
+    box(level,1.12,.055,.64,carTrim,0,.24,-.10);
+    for(const x of [-.43,.43])for(const z of [-.33,.16]){
+     const wheel=cylinder(level,.145,.145,.09,12,tire,x,.28,z);wheel.rotation.z=Math.PI/2;
+     const wheelHub=cylinder(level,.072,.072,.095,12,hub,x,.28,z);wheelHub.rotation.z=Math.PI/2;
+    }
+    for(const x of [-.43,.43])box(level,.12,.075,.025,lamp,x,.43,.225);
+    box(level,.16,.075,.025,carTrim,0,.44,-.425);
+   }
+   box(level,1.9,.56,.09,darkConcrete,0,1.05,labelZ-.08);
+   label(level,floor.label||floor.name,0,1.05,labelZ,active);
+  }else{
+   box(level,floorSize+.1,.30,.15,wall,0,.15,-half);box(level,.15,.30,floorSize+.1,wall,-half,.15,0);
+   box(level,floorSize+.1,.30,.15,wall,0,.15,half);box(level,.15,.30,floorSize+.1,wall,half,.15,0);
+   const facePane=(axis,center,offset,length,y,h,material)=>{if(axis==="z")box(level,length,h,.045,material,center,y,offset);else box(level,.045,h,length,material,offset,y,center);};
+   const mullion=(axis,position,offset,y,h)=>{if(axis==="z")box(level,.055,h,.085,frame,position,y,offset);else box(level,.085,h,.055,frame,offset,y,position);};
+   for(const axis of ["z","x"]){
+    for(const side of [-1,1]){
+     const offset=side*(half+.035);facePane(axis,0,offset,floorSize-.22,windowY,windowH,glass);
+     const postCount=Math.max(3,Math.floor(gs/2)+1);
+     for(let i=0;i<=postCount;i++){const p=-half+.11+i*(floorSize-.22)/postCount;mullion(axis,p,offset,windowY,windowH);}
+     if(axis==="z"){box(level,floorSize,.055,.12,frame,0,.34,side*(half+.04));box(level,floorSize,.055,.12,accent,0,wallH-.08,side*(half+.04));}
+     else{box(level,.12,.055,floorSize,frame,side*(half+.04),.34,0);box(level,.12,.055,floorSize,accent,side*(half+.04),wallH-.08,0);}
+     animationPulseMaterials.push(glass,accent);
+    }
+   }
+   for(const x of [-half+.055,half-.055])for(const z of [-half+.055,half-.055]){
+    box(level,.12,wallH,.12,frame,x,wallH/2,z);box(level,.035,wallH-.18,.035,accent,x,wallH/2,z);
+   }
+   box(level,1.9,.56,.09,wall,0,1.05,labelZ-.08);label(level,floor.label||floor.name,0,1.05,labelZ,active);
+  }
+  if(Number(floor.id)===4){
    box(level,floorSize+.18,.10,floorSize+.18,accent,0,wallH-.02,0);
    sphere(level,.10,accent,0,1.86,half+.15,1.8,.55,.55);
   }else{
