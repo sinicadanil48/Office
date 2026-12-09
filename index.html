@@ -354,6 +354,20 @@ body.reduce-motion #page-development.active .dev-map-shell,body.reduce-motion .d
 @media(prefers-reduced-motion:reduce){.nav-btn,.nav-btn .ni,.nav-btn .ni svg,.page.active:not(#page-development)>*,#page-development .dev-map-node{animation:none!important;transition:none!important}}
 </style>
 
+<style id="restore-bottom-navigation">
+/* Keep the primary tab bar anchored to the bottom edge on mobile and desktop. */
+.bottom-nav{
+ position:fixed!important;
+ z-index:90!important;
+ left:10px!important;
+ right:10px!important;
+ top:auto!important;
+ bottom:calc(6px + env(safe-area-inset-bottom,0px))!important;
+ width:auto!important;
+ margin:0!important;
+}
+#app>.bottom-nav{position:fixed!important}
+</style>
 </head>
 <body><div class="top-hud glass" id="topHud"><div class="hud-head"><div class="hud-brand">КОРПОРАТИВНЫЙ НЕБОСКРЁБ<b id="hudPlayer">Директор</b></div><div class="hud-floor" id="hudFloor">ВАШ ОФИС · ГАРАЖ · 5×5</div><button id="towerOverviewOpen" type="button" aria-label="Показать гараж">🚗 Гараж</button><button id="devButton" type="button" aria-label="Открыть режим разработчика">🛠 Dev</button></div><div class="hud-stats" id="hudStats"></div><div class="goal-line" id="directorGoal"><div class="goal-copy"><b>Цель директора</b> · Развивайте этаж<div class="goal-progress"><i id="goalFill"></i></div></div><button id="goalToggle" type="button">Цель</button></div></div><div class="floor-actions" id="floorActions"><button class="build" id="openShop">🔨 Строить</button><button id="moveBtn">↔ Переместить</button><button id="quickSell">💰 Продать</button></div><div class="install-bar glass" id="installBar"><span class="install-label" id="installLabel">Установка</span><button id="installRotate">↻ Повернуть</button><button id="cancelInstall">✕ Отмена</button></div><div class="build-preview-bar glass" id="buildPreviewBar" aria-live="polite"><div class="build-preview-info" id="buildPreviewInfo">Выберите клетку</div><button id="previewRotate">🔄 Повернуть</button><button class="preview-accept" id="previewAccept" disabled>✅ Принять</button><button id="previewCancel">✕ Отмена</button></div>
 <div id="app">
