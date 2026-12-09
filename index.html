@@ -445,8 +445,8 @@ body.reduce-motion #page-development.active .dev-map-shell,body.reduce-motion .d
  <div class="dev-panel" role="dialog" aria-modal="true" aria-labelledby="devTitle">
   <div class="dev-head"><h2 id="devTitle">🛠 Режим разработчика</h2><button class="dev-close" id="devClose" type="button">✕</button></div>
   <div class="dev-section dev-account-section"><h3>АККАУНТ И СОХРАНЕНИЕ</h3><div class="dev-account-info" id="devAccountInfo">Проверка профиля…</div><button type="button" class="dev-account-copy" id="devCopyTelegramId">Скопировать Telegram ID</button><button type="button" class="dev-account-copy" id="devCloudRetry">Проверить / восстановить синхронизацию</button><div class="dev-note">Прогресс в облаке привязан к Telegram ID, а не к username. Dev-доступ закреплён за подтверждённым Telegram ID и не зависит от username.</div></div>
-  <div class="dev-section"><h3>БЫСТРЫЙ ПЕРЕХОД МЕЖДУ ЭТАЖАМИ</h3><div class="dev-floor-grid" id="devFloorGrid">
-   <button type="button" data-dev-floor="0">Подвал<br>5×5</button><button type="button" data-dev-floor="1">Этаж 1<br>7×7</button><button type="button" data-dev-floor="2">Этаж 2<br>7×7</button><button type="button" data-dev-floor="3">Этаж 3<br>7×7</button><button type="button" data-dev-floor="4">Этаж 4 · Пентхаус<br>7×7</button>
+  <div class="dev-section"><h3>БЫСТРЫЙ ПЕРЕХОД МЕЖДУ ЭТАЖАМИ</h3><div class="dev-floor-progress" id="devFloorProgress">Построено этажей: 1 / 5</div><div class="dev-floor-grid" id="devFloorGrid">
+   <button type="button" data-dev-floor="0">Гараж<br>5×5</button><button type="button" data-dev-floor="1">Этаж 1<br>7×7</button><button type="button" data-dev-floor="2">Этаж 2<br>7×7</button><button type="button" data-dev-floor="3">Этаж 3<br>7×7</button><button type="button" data-dev-floor="4">Этаж 4 · Пентхаус<br>7×7</button>
   </div></div>
   <div class="dev-section"><h3>СТРОИТЕЛЬСТВО И ПРОКАЧКА</h3><button class="dev-toggle" id="devFreeBuild" type="button"><span>Бесплатная стройка и апгрейд</span><strong id="devFreeBuildState">OFF</strong></button><div class="dev-note">При включении установка объектов и улучшение мебели стоят $0.</div></div>
   <div class="dev-section"><h3>ИНСТРУМЕНТЫ 3D</h3><button class="dev-toggle" id="dev3dOpen" type="button"><span>Редактор 3D-сборок</span><strong>ОТКРЫТЬ</strong></button></div>
@@ -524,7 +524,21 @@ function devAccountInfo(){const id=tgUser?String(tgUser.id):"не Telegram";cons
 function copyDevTelegramId(){const id=tgUser?.id?String(tgUser.id):"";if(!id){toast("Вы открыли игру не через Telegram");return;}const fallback=()=>{const ta=document.createElement("textarea");ta.value=id;ta.style.position="fixed";ta.style.opacity="0";document.body.appendChild(ta);ta.select();try{document.execCommand("copy");toast("Telegram ID скопирован");}catch(e){toast("Telegram ID: "+id);}ta.remove();};if(navigator.clipboard?.writeText)navigator.clipboard.writeText(id).then(()=>toast("Telegram ID скопирован")).catch(fallback);else fallback();}
 function openDevPanel(){if(!devUnlocked)return;updateDevPanel();$("devAccountInfo").innerHTML=devAccountInfo();$("devModal").classList.add("show");$("devModal").setAttribute("aria-hidden","false");haptic();}
 function closeDevPanel(){$("devModal").classList.remove("show");$("devModal").setAttribute("aria-hidden","true");}
-function updateDevPanel(){$("devFreeBuildState").textContent=devFreeBuild?"ON":"OFF";$("devFreeBuild").classList.toggle("active",devFreeBuild);$("devFloorGrid").querySelectorAll("[data-dev-floor]").forEach(b=>b.classList.toggle("active",Number(b.dataset.devFloor)===floorTier));}
+function updateDevPanel(){
+ $("devFreeBuildState").textContent=devFreeBuild?"ON":"OFF";
+ $("devFreeBuild").classList.toggle("active",devFreeBuild);
+ const progress=$("devFloorProgress");
+ if(progress)progress.textContent="Построено этажей: "+buildingFloors.length+" / "+OfficeBuildingFloors.MAX_FLOORS;
+ $("devFloorGrid").querySelectorAll("[data-dev-floor]").forEach(button=>{
+  const id=Number(button.dataset.devFloor),floor=OfficeBuildingFloors.getFloor(buildingFloors,id);
+  const size=floor?floor.gridSize:(id===0?5:OfficeBuildingFloors.UPPER_FLOOR_GRID);
+  const title=id===0?"Гараж":id===OfficeBuildingFloors.MAX_FLOORS-1?"Этаж "+id+" · Пентхаус":"Этаж "+id;
+  button.disabled=!floor;
+  button.classList.toggle("active",id===activeFloorId&&!!floor);
+  button.innerHTML=(floor?title:"🔒 "+title)+"<br>"+(size*2)+"×"+(size*2);
+  button.setAttribute("aria-label",floor?title+", "+(size*2)+" на "+(size*2):title+", не построен");
+ });
+}
 if(isDevTelegramUser)setDevAccess(true);
 else if(!tgUser){
  $("hudPlayer").closest(".hud-head").querySelector(".hud-brand").addEventListener("click",()=>{
@@ -852,7 +866,7 @@ function switchBuildingFloor(id){
  if(buildPreviewState)clearBuildPreview();upperFloorPreviewOn=false;disposeUpperFloorPreview();document.querySelector(".room-wrap")?.classList.remove("previewing");document.body.classList.remove("building-floor-preview-active");
  activeFloorId=target.id;gridSize=target.gridSize;state.activeFloorId=activeFloorId;state.gridSize=gridSize;
  state.selected=null;state.sellMode=false;moveMode=false;pointer=null;cameraZoom=1;cameraOffsetX=0;cameraOffsetY=0;threePanX=0;threePanZ=0;
- $("buildingFloorMenu")?.classList.remove("show");threeSceneSignature="";rebuildThreeScene();fitLargeFloorCamera();resize();updateUI();save();syncPlayer(false);haptic();toast("Открыт "+target.name);return true;
+ $("buildingFloorMenu")?.classList.remove("show");threeSceneSignature="";rebuildThreeScene();fitLargeFloorCamera();resize();updateUI();if(devUnlocked)updateDevPanel();save();syncPlayer(false);haptic();toast("Открыт "+target.name);return true;
 }
 function stepBuildingFloor(direction){
  const delta=Math.sign(Number(direction)||0),target=activeFloorId+delta;
@@ -1123,7 +1137,7 @@ function updateUI(){
  $("roomLabel").textContent=state.viewing?"ПРОСМОТР · "+state.viewing.nick+" · "+FLOORS[currentFloorTier()].floorLabel:activeBuildingFloor().label;
  $("viewBanner").classList.toggle("show",!!state.viewing);$("floorActions").style.display=state.viewing||!floorPageActive||buildPreviewState?"none":"flex";
  if(state.viewing)$("viewLabel").textContent="Вы осматриваете этаж @"+state.viewing.nick;
- $("shop").querySelectorAll(".item").forEach(b=>b.classList.toggle("selected",b.dataset.type===state.selected&&!state.viewing));$("hudPlayer").textContent=player;const hudFloorMeta=state.viewing?FLOORS[currentFloorTier()]:activeBuildingFloor();const hudFloorLabel=String(state.viewing?(hudFloorMeta?.floorLabel||hudFloorMeta?.label||hudFloorMeta?.name):(hudFloorMeta?.label||hudFloorMeta?.name)||"ПОДВАЛ").replace(/\s*[·•]\s*$/,"");const hudGridSize=Math.max(1,Number(currentGridSize())||1);$("hudFloor").textContent=(state.viewing?"ОСМОТР · "+state.viewing.nick:"ВАШ ОФИС")+" · "+hudFloorLabel+" · "+(hudGridSize*2)+"×"+(hudGridSize*2);updateExpansionUI();updateBuildingFloorUI();const nextDirectorGoal=DEVELOPMENT_NODES.find(n=>developmentNodeState(n)==="available");const goalCopy=$("directorGoal").querySelector(".goal-copy");if(goalCopy){goalCopy.querySelector("b").textContent=nextDirectorGoal?"Цель директора · "+nextDirectorGoal.title:"Цель директора";goalCopy.querySelector(".goal-progress").setAttribute("aria-label",nextDirectorGoal?nextDirectorGoal.desc:"Развитие завершено");}const developmentProgressCount=(state.developmentProgress||[]).length,developmentProgressTotal=Math.max(1,DEVELOPMENT_NODES.length);$("goalFill").style.width=Math.min(100,developmentProgressCount/developmentProgressTotal*100)+"%";
+ $("shop").querySelectorAll(".item").forEach(b=>b.classList.toggle("selected",b.dataset.type===state.selected&&!state.viewing));$("hudPlayer").textContent=player;const hudFloorMeta=state.viewing?FLOORS[currentFloorTier()]:activeBuildingFloor();const hudFloorLabel=String(state.viewing?(hudFloorMeta?.floorLabel||hudFloorMeta?.label||hudFloorMeta?.name):(hudFloorMeta?.label||hudFloorMeta?.name)||"ПОДВАЛ").replace(/\s*[·•]\s*$/,"");const hudGridSize=Math.max(1,Number(currentGridSize())||1);$("hudFloor").textContent=(state.viewing?"ОСМОТР · "+state.viewing.nick:"ВАШ ОФИС")+" · "+hudFloorLabel+" · "+(hudGridSize*2)+"×"+(hudGridSize*2)+" · "+buildingFloors.length+"/"+OfficeBuildingFloors.MAX_FLOORS;updateExpansionUI();updateBuildingFloorUI();if(devUnlocked&&$("devModal")?.classList.contains("show"))updateDevPanel();const nextDirectorGoal=DEVELOPMENT_NODES.find(n=>developmentNodeState(n)==="available");const goalCopy=$("directorGoal").querySelector(".goal-copy");if(goalCopy){goalCopy.querySelector("b").textContent=nextDirectorGoal?"Цель директора · "+nextDirectorGoal.title:"Цель директора";goalCopy.querySelector(".goal-progress").setAttribute("aria-label",nextDirectorGoal?nextDirectorGoal.desc:"Развитие завершено");}const developmentProgressCount=(state.developmentProgress||[]).length,developmentProgressTotal=Math.max(1,DEVELOPMENT_NODES.length);$("goalFill").style.width=Math.min(100,developmentProgressCount/developmentProgressTotal*100)+"%";
  $("sellBtn").classList.toggle("active",state.sellMode);$("moveBtn").classList.toggle("active",moveMode);refreshShopLockOverlays();
 }
 
@@ -4811,6 +4825,13 @@ function towerBuildOverview(mainStack=false){
   if(Number(floor.id)===0){
    box(level,floorSize+.48,.16,floorSize+.48,foundation,0,-.14,0);
    for(const x of [-half*.48,0,half*.48])box(level,.38,.07,.035,accent,x,.83,-half-.11);
+   const garageWidth=Math.min(floorSize*.52,2.55),garageHeight=1.12,garageDark=makeMat(0x172b3b,.64,.34),garageFrame=makeMat(0x91a5b4,.32,.72);
+   box(level,garageWidth+.20,garageHeight+.18,.12,garageFrame,0,.68,half+.15);
+   box(level,garageWidth,garageHeight,.10,garageDark,0,.68,half+.22);
+   for(let line=0;line<6;line++)box(level,garageWidth-.10,.025,.012,frame,0,.18+line*.18,half+.28);
+   for(const side of [-1,1])box(level,.055,.10,.045,accent,side*(garageWidth/2-.16),1.34,half+.24);
+   const garageSign=makeMat(0x25445a,.4,.32);
+   box(level,Math.min(1.45,garageWidth*.72),.22,.07,garageSign,0,1.43,half+.22);
   }else if(Number(floor.id)===4){
    box(level,floorSize+.18,.10,floorSize+.18,accent,0,wallH-.02,0);
    sphere(level,.10,accent,0,1.86,half+.15,1.8,.55,.55);
@@ -5854,12 +5875,10 @@ $("devModal").addEventListener("click",e=>{if(e.target===$("devModal"))closeDevP
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&$("dev3dModal").classList.contains("show"))dev3dClose();else if(e.key==="Escape"&&$("devModal").classList.contains("show"))closeDevPanel();});
 $("devFreeBuild").addEventListener("click",()=>{devFreeBuild=!devFreeBuild;localStorage.setItem("office_dev_free_build",devFreeBuild?"1":"0");window.__officeFreeBuild=devFreeBuild;updateDevPanel();toast(devFreeBuild?"Бесплатная стройка и апгрейд включены — $0":"Бесплатный режим выключен — обычная стоимость");haptic();});
 $("devFloorGrid").addEventListener("click",e=>{
- const b=e.target.closest("[data-dev-floor]");if(!b||!devUnlocked)return;
- const tier=Number(b.dataset.devFloor),target=FLOORS[tier];if(!target)return;
- state.layout=state.layout.filter(o=>Number.isInteger(Number(o.x))&&Number.isInteger(Number(o.y))&&Number(o.x)>=0&&Number(o.y)>=0&&Number(o.x)<target.gridSize&&Number(o.y)<target.gridSize);
- floorTier=tier;gridSize=target.gridSize;state.floorTier=tier;state.gridSize=gridSize;state.viewing=null;state.selected=null;state.sellMode=false;activeVip=null;pointer=null;
- cameraZoom=1;cameraOffsetX=0;cameraOffsetY=0;lastTap=null;if(cameraResetFrame)cancelAnimationFrame(cameraResetFrame);cameraResetFrame=0;
- save();syncPlayer(false);updateUI();resize();fitLargeFloorCamera();updateDevPanel();haptic();toast("Тестовая локация: "+target.name+" · "+target.gridSize+"×"+target.gridSize);
+ const b=e.target.closest("[data-dev-floor]");if(!b||!devUnlocked||b.disabled)return;
+ const id=Number(b.dataset.devFloor),target=OfficeBuildingFloors.getFloor(buildingFloors,id);
+ if(!target){toast("Этот этаж ещё не построен");return;}
+ if(switchBuildingFloor(id)){updateDevPanel();haptic();toast("Тестовый переход: "+target.name+" · "+(target.gridSize*2)+"×"+(target.gridSize*2));}
 });
 $("devAddMoney").addEventListener("click",()=>{if(!devUnlocked)return;state.balance+=100000;save();syncPlayer(false);updateUI();haptic();toast("Баланс увеличен на $100 000");});
 $("devAddPrestige").addEventListener("click",()=>{if(!devUnlocked)return;state.prestige+=100;save();syncPlayer(false);updateUI();haptic();toast("+100 ★ престижа");});
@@ -6071,11 +6090,42 @@ function sysadminBuildRoute(start,end,ignore=[],actor=null,snapshot=null){
  const crossesDoor=(p,q)=>walls.some(o=>{if(!isDoorWallType(o.type))return false;const r=(Number(o.rot)||0)%2,edge=decorEdgePosition(o),len=wallSegmentLength(o);if(r===0){const z=edge.z;if((p.z-z)*(q.z-z)>0||Math.abs(q.z-p.z)<1e-7)return false;const t=(z-p.z)/(q.z-p.z),x=p.x+(q.x-p.x)*t;return x>=o.x-.04&&x<=o.x+len+.04;}const x=edge.x;if((p.x-x)*(q.x-x)>0||Math.abs(q.x-p.x)<1e-7)return false;const t=(x-p.x)/(q.x-p.x),z=p.z+(q.z-p.z)*t;return z>=o.y-.04&&z<=o.y+len+.04;});
  const human=[];for(let k=0;k<smooth.length-1;k++){const p=smooth[k],q=smooth[k+1],d=Math.hypot(q.x-p.x,q.z-p.z);human.push(p);if(d>.72&&!crossesDoor(p,q)){const px=-(q.z-p.z)/d,pz=(q.x-p.x)/d,sign=(k%2===0?1:-1),count=Math.max(3,Math.min(6,Math.floor(d/.30)));let inserted=[];for(let n=1;n<=count;n++){const t=n/(count+1),amp=Math.sin(Math.PI*t)*.28*sign*(n%2===0?.72:1),v={x:p.x+(q.x-p.x)*t+px*amp,z:p.z+(q.z-p.z)*t+pz*amp};if(!segmentClear(p,v)||!segmentClear(v,q)|| (inserted.length&&!segmentClear(inserted[inserted.length-1],v))){inserted=[];break;}inserted.push(v);}if(inserted.length)human.push(...inserted);}}human.push(smooth[smooth.length-1]);return human;
 }
+function sysadminCenterDoorRoute(route,ignore=[],snapshot=null){
+ if(!Array.isArray(route)||route.length<2)return route||[];
+ const offset=activeFloorWorldOffset(),doors=currentLayout().filter(o=>!ignore.includes(o)&&isDoorWallType(o.type));
+ const result=[route[0]];
+ const safeSegment=(a,b)=>{
+  const distance=Math.hypot(b.x-a.x,b.z-a.z),samples=Math.max(1,Math.ceil(distance/.035));
+  for(let i=0;i<=samples;i++){const t=i/samples;if(!sysadminStaticClear(a.x+(b.x-a.x)*t,a.z+(b.z-a.z)*t,ignore,snapshot))return false;}
+  return sysadminWallSegmentClear(a,b,ignore);
+ };
+ for(let i=0;i<route.length-1;i++){
+  const a=route[i],b=route[i+1];let crossing=null;
+  for(const door of doors){
+   const horizontal=((Number(door.rot)||0)%2)===0,cross=horizontal?"z":"x",along=horizontal?"x":"z";
+   const plane=(horizontal?Number(door.y):Number(door.x))+offset,start=(horizontal?Number(door.x):Number(door.y))+offset,len=wallSegmentLength(door);
+   const da=a[cross]-plane,db=b[cross]-plane;
+   if(da*db>=0||Math.abs(db-da)<1e-7)continue;
+   const t=-da/(db-da),at=a[along]+(b[along]-a[along])*t,center=start+len/2;
+   if(t<0||t>1||at<start-.04||at>start+len+.04)continue;
+   const sideA=Math.sign(da)||-1,sideB=Math.sign(db)||1;
+   const near={...a},middle={...a},far={...b};
+   near[along]=center;middle[along]=center;far[along]=center;
+   near[cross]=plane+sideA*.34;middle[cross]=plane;far[cross]=plane+sideB*.34;
+   if(safeSegment(a,near)&&safeSegment(near,middle)&&safeSegment(middle,far)&&safeSegment(far,b)){
+    crossing=[near,middle,far];break;
+   }
+  }
+  if(crossing)result.push(...crossing);
+  result.push(b);
+ }
+ return result;
+}
 const sysadminIncidentClaims=new WeakMap();
 class SysadminRepairController{
  constructor(character,deskGroup,scene){this.character=character;this.deskGroup=deskGroup;this.scene=scene;this.targetDesk=null;this.phase="idle";this.timer=0;this.target=new THREE.Vector3();this.speed=.9;this.route=[];this.routeIndex=0;this.failedDeskUntil=new Map();this.routeFailures=0;this.progressPos=null;this.progressTimer=0;this.retryTimer=0;this.nextCoffeeAt=Infinity;this.coffeeGroup=null;this.incidentTask=null;this.incidentTargetObject=null;this.failedIncidentId=null;this.incidentMode="diagnose";}
  ownDesk(){return this.deskGroup?.userData?.object||null;}
- routeTo(target,ignore=[]){const start=this.character.position.clone(),end=target.clone(),ign=[this.ownDesk(),...ignore].filter(Boolean);this.collisionSnapshot=sysadminCollisionSnapshot(ign,this.character);let route=sysadminBuildRoute(start,end,ign,this.character,this.collisionSnapshot);if(!route.length&&sysadminBoundsClear(end.x,end.z)&&sysadminWallOnlyClear(start,end,ign)){route=[{x:end.x,z:end.z}];this._routeFallback=true;}else this._routeFallback=false;if(route.length){const last=route[route.length-1];if(Math.hypot(last.x-end.x,last.z-end.z)>.04&&sysadminWallOnlyClear(last,end,ign)){let clear=true,dist=Math.hypot(last.x-end.x,last.z-end.z),samples=Math.ceil(dist/.04);for(let q=1;q<=samples;q++){const t=q/samples;if(!sysadminStaticClear(last.x+(end.x-last.x)*t,last.z+(end.z-last.z)*t,ign,this.collisionSnapshot)){clear=false;break;}}if(clear)route.push({x:end.x,z:end.z});}this.route=route;this.routeIndex=route.length>1?1:0;this.target.copy(end);this.routeFailures=0;this.progressTimer=0;this.progressPos=start.clone();return true;}this.route=[];this.routeIndex=0;this.routeFailures++;return false;}
+ routeTo(target,ignore=[]){const start=this.character.position.clone(),end=target.clone(),ign=[this.ownDesk(),...ignore].filter(Boolean);this.collisionSnapshot=sysadminCollisionSnapshot(ign,this.character);let route=sysadminBuildRoute(start,end,ign,this.character,this.collisionSnapshot);if(route.length)route=sysadminCenterDoorRoute(route,ign,this.collisionSnapshot);if(!route.length&&sysadminBoundsClear(end.x,end.z)&&sysadminWallOnlyClear(start,end,ign)){route=[{x:end.x,z:end.z}];this._routeFallback=true;}else this._routeFallback=false;if(route.length){const last=route[route.length-1];if(Math.hypot(last.x-end.x,last.z-end.z)>.04&&sysadminWallOnlyClear(last,end,ign)){let clear=true,dist=Math.hypot(last.x-end.x,last.z-end.z),samples=Math.ceil(dist/.04);for(let q=1;q<=samples;q++){const t=q/samples;if(!sysadminStaticClear(last.x+(end.x-last.x)*t,last.z+(end.z-last.z)*t,ign,this.collisionSnapshot)){clear=false;break;}}if(clear)route.push({x:end.x,z:end.z});}this.route=route;this.routeIndex=route.length>1?1:0;this.target.copy(end);this.routeFailures=0;this.progressTimer=0;this.progressPos=start.clone();return true;}this.route=[];this.routeIndex=0;this.routeFailures++;return false;}
  move(dt){if(!this.route?.length)return false;this._softPassTimer=Math.max(0,(this._softPassTimer||0)-dt);let p=this.route[this.routeIndex]||this.target,dx=p.x-this.character.position.x,dz=p.z-this.character.position.z,d=Math.hypot(dx,dz);if(d<.13){if(this.routeIndex<this.route.length-1){this.routeIndex++;return false;}return true;}const step=Math.min(d,this.speed*Math.max(0,dt)),nx=this.character.position.x+dx/d*step,nz=this.character.position.z+dz/d*step,from={x:this.character.position.x,z:this.character.position.z},to={x:nx,z:nz},ignore=this.targetDesk?[this.targetDesk]:[];this._stuckCheckTimer=(this._stuckCheckTimer||0)+dt;if(!this._stuckCheckPosition)this._stuckCheckPosition={x:this.character.position.x,z:this.character.position.z};if(this._stuckCheckTimer>=1.2){const progress=Math.hypot(this.character.position.x-this._stuckCheckPosition.x,this.character.position.z-this._stuckCheckPosition.z);if(progress<.035&&d>.30){this._stuckStage=(this._stuckStage||0)+1;this.routeTo(this.target,ignore);if(this._stuckStage>=2){this._softPassTimer=1.25;this.route=[{x:this.target.x,z:this.target.z}];this.routeIndex=0;this._stuckStage=0;}}else if(progress>.08)this._stuckStage=0;this._stuckCheckPosition={x:this.character.position.x,z:this.character.position.z};this._stuckCheckTimer=0;}if(!sysadminSegmentClear(from,to,ignore,this.collisionSnapshot,this.character,this._softPassTimer>0)){this.progressTimer+=dt;if(this.progressTimer>.25){const repl=this.routeTo(this.target,ignore);this.progressTimer=0;if(!repl)this.route=[];}return false;}this.character.rotation.y=Math.atan2(dx,dz);this.character.position.x=nx;this.character.position.z=nz;if(this.progressPos){const moved=this.character.position.distanceTo(this.progressPos);this.progressTimer=moved>.025?0:this.progressTimer+dt;if(moved>.025)this.progressPos.copy(this.character.position);}if(this.progressTimer>.8){const t=this.target.clone(),ok=this.routeTo(t,ignore);this.progressTimer=0;if(!ok){this.route=[];this.routeIndex=0;this.routeFailures++;this.retryTimer=.5;}}return this.routeIndex===this.route.length-1&&this.character.position.distanceTo(this.target)<.13;}
  worldToSceneTarget(world){this.scene.updateMatrixWorld(true);return this.scene.worldToLocal(world.clone());}
  seatTarget(){this.deskGroup.updateMatrixWorld(true);const p=this.deskGroup.userData.seatLocalPos.clone();this.deskGroup.localToWorld(p);p.y=0;return this.worldToSceneTarget(p);}
@@ -6684,6 +6734,18 @@ html,body,#app,#room{height:var(--tg-viewport-height,100dvh)!important}
  #buildingFloorSwitcher{width:max-content!important;max-width:calc(100vw - 104px)!important;grid-template-columns:34px max-content!important;grid-template-rows:36px 36px!important;gap:6px!important}
  #buildingFloorSwitcher #buildingFloorToggle{width:max-content!important;max-width:none!important;min-width:0!important;flex:0 0 auto!important;justify-self:start!important;padding:7px 10px!important;white-space:nowrap!important;overflow:visible!important;text-overflow:clip!important;display:flex!important;align-items:center!important}
  #buildingFloorSwitcher .building-floor-step{width:34px!important;min-width:34px!important;height:36px!important;min-height:36px!important}
+
+/* Developer panel contrast and physical-floor states */
+.dev-account-copy{color:#F8FAFC!important;font-weight:800!important}
+.dev-floor-grid button{color:#CBD5E1!important}
+.dev-floor-grid button:disabled{color:#94A3B8!important;background:#17263a!important;border-color:#34465e!important;opacity:.76;cursor:not-allowed}
+.dev-floor-grid button.active{color:#F8FAFC!important}
+.dev-floor-progress{margin:-2px 0 9px;color:#CBD5E1;font-size:10px;font-weight:800;letter-spacing:.02em}
+.dev-toggle{color:#F8FAFC!important}
+.dev-toggle span{color:#CBD5E1!important}
+.dev-note{color:#94A3B8!important}
+.dev-close{color:#F8FAFC!important;background:#263851!important;border:1px solid #536a84!important;min-width:34px;min-height:32px;font-weight:900}
+.dev-action-grid button{color:#F8FAFC!important}
 </style>
 </body>
 </html>
