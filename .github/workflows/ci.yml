@@ -40,6 +40,8 @@ jobs:
         run: node tests/building-floors.test.js
       - name: Interface regression tests
         run: node tests/interface.test.js
+      - name: Office event eligibility tests
+        run: node tests/office-events.test.js
       - name: Check floor persistence safeguards
         run: |
           node - <<'NODE'
