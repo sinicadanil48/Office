@@ -117,3 +117,17 @@ Reference URLs:
 - Basement soil columns in upper-floor mode are translated to the same plan origin and lowered by one 1.32-unit inter-floor step. The central foundation is omitted so the active room remains unobstructed.
 - Floor picker/build preview controls are hidden outside the Office tab. The normal scene no longer creates background storeys; all visible storeys are assembled by the Tower view.
 - Balance accrues using elapsed frame time and the HUD redraws six fractional digits every game frame; disk/cloud persistence remains periodic.
+
+## Physical-floor and navigation correction — 2026-12-09
+
+- The starter physical floor is now explicitly labeled and modeled as the garage. Empty future floorLayouts entries and placeholder floor records no longer count as built floors; a floor is retained when a purchase timestamp/unlock marker exists or a legacy save contains real objects. Legacy-inferred floors receive a persisted built marker so clearing their furniture does not lock them again.
+- The developer floor selector now reflects the physical buildingFloors collection, displays true grid dimensions and build count, and disables unbuilt floors. Selecting a developer floor calls the same physical-floor switcher as the regular UI instead of mutating the separate company progression tier.
+- The HUD includes the built-floor count. The tower overview presents the starter level as a garage; heliport and gold spire remain gated on physical floor ID 4.
+- The grid A* implementation now stores wall segments and checks wall/door intersections while expanding path nodes. Glass doors retain a traversable center opening.
+- Sysadmin repair routes are post-processed to insert approach, center-crossing and exit waypoints at door openings. The route and movement collision checks still validate static furniture and wall intersections.
+- Developer modal text, disabled floor states, account/synchronization actions, free-build control and close button have explicit light foreground colors on the dark panel.
+
+### Verification performed
+- tests/building-floors.test.js, tests/grid-system.test.js and tests/interface.test.js executed successfully in an isolated JavaScript test context after the changes.
+- All four executable inline JavaScript blocks in index.html passed syntax parsing.
+- No GitHub Actions run/status was returned for the direct push commits during this check. Telegram WebView/WebGL behavior and the sysadmin physical movement through doors still require an in-game/device check.
