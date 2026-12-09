@@ -934,7 +934,7 @@ function updateBuildingFloorUI(){
  const active=activeBuildingFloor(),activeId=Math.max(0,Number(active?.id??activeFloorId)||0);
  const switcher=$("buildingFloorSwitcher"),purchase=$("buildingFloorPurchase"),plan=OfficeBuildingFloors.nextPlan(buildingFloors,gridSize);
  const canBuild=!state.viewing&&activeId===buildingFloors.length-1&&!!plan;
- const hasUpperFloors=buildingFloors.some(floor=>Number(floor?.id)>0);
+ const hasUpperFloors=OfficeBuildingFloors.towerProgress(buildingFloors).built>0;
  if(switcher)switcher.style.setProperty("display",hasUpperFloors&&!state.viewing&&floorPageActive?"flex":"none","important");
  const digit=$("buildingFloorNumber"),floorLabel=$("buildingFloorLabel"),count=$("buildingFloorCount");
  if(digit)digit.textContent=activeId===0?"G":String(activeId).padStart(2,"0");
@@ -1292,7 +1292,7 @@ function updateUI(){
  $("roomLabel").textContent=state.viewing?"ПРОСМОТР · "+state.viewing.nick+" · "+FLOORS[currentFloorTier()].floorLabel:activeBuildingFloor().label;
  $("viewBanner").classList.toggle("show",!!state.viewing);$("floorActions").style.display=state.viewing||!floorPageActive||buildPreviewState?"none":"flex";
  if(state.viewing)$("viewLabel").textContent="Вы осматриваете этаж @"+state.viewing.nick;
- $("shop").querySelectorAll(".item").forEach(b=>b.classList.toggle("selected",b.dataset.type===state.selected&&!state.viewing));$("hudPlayer").textContent=player;const hudFloorMeta=state.viewing?FLOORS[currentFloorTier()]:activeBuildingFloor();const hudFloorLabel=String(state.viewing?(hudFloorMeta?.floorLabel||hudFloorMeta?.label||hudFloorMeta?.name):(hudFloorMeta?.label||hudFloorMeta?.name)||"ПОДВАЛ").replace(/\s*[·•]\s*$/,"");const hudGridSize=Math.max(1,Number(currentGridSize())||1),officeFloorCount=Math.max(0,buildingFloors.length-1);$("hudFloor").textContent=(state.viewing?"ОСМОТР · "+state.viewing.nick:"ВАШ ОФИС")+" · "+hudFloorLabel+" · "+(hudGridSize*2)+"×"+(hudGridSize*2)+" · "+officeFloorCount+"/"+(OfficeBuildingFloors.MAX_FLOORS-1);const towerButton=$("towerOverviewOpen");if(towerButton){const hasOfficeFloors=officeFloorCount>0;towerButton.textContent=hasOfficeFloors?"🏙 Башня":"🚗 Гараж";towerButton.setAttribute("aria-label",hasOfficeFloors?"Показать небоскрёб":"Показать гараж");}updateExpansionUI();updateBuildingFloorUI();if(devUnlocked&&$("devModal")?.classList.contains("show"))updateDevPanel();const nextDirectorGoal=DEVELOPMENT_NODES.find(n=>developmentNodeState(n)==="available");const goalCopy=$("directorGoal").querySelector(".goal-copy");if(goalCopy){goalCopy.querySelector("b").textContent=nextDirectorGoal?"Цель директора · "+nextDirectorGoal.title:"Цель директора";goalCopy.querySelector(".goal-progress").setAttribute("aria-label",nextDirectorGoal?nextDirectorGoal.desc:"Развитие завершено");}const developmentProgressCount=(state.developmentProgress||[]).length,developmentProgressTotal=Math.max(1,DEVELOPMENT_NODES.length);$("goalFill").style.width=Math.min(100,developmentProgressCount/developmentProgressTotal*100)+"%";
+ $("shop").querySelectorAll(".item").forEach(b=>b.classList.toggle("selected",b.dataset.type===state.selected&&!state.viewing));$("hudPlayer").textContent=player;const hudFloorMeta=state.viewing?FLOORS[currentFloorTier()]:activeBuildingFloor();const hudFloorLabel=String(state.viewing?(hudFloorMeta?.floorLabel||hudFloorMeta?.label||hudFloorMeta?.name):(hudFloorMeta?.label||hudFloorMeta?.name)||"ПОДВАЛ").replace(/\s*[·•]\s*$/,"");const hudGridSize=Math.max(1,Number(currentGridSize())||1),towerProgress=OfficeBuildingFloors.towerProgress(buildingFloors),officeFloorCount=towerProgress.built;$("hudFloor").textContent=(state.viewing?"ОСМОТР · "+state.viewing.nick:"ВАШ ОФИС")+" · "+hudFloorLabel+" · "+(hudGridSize*2)+"×"+(hudGridSize*2)+" · ЭТАЖЕЙ БАШНИ: "+towerProgress.built+" / "+towerProgress.max;const towerButton=$("towerOverviewOpen");if(towerButton){const hasOfficeFloors=officeFloorCount>0;towerButton.textContent=hasOfficeFloors?"🏙 Башня":"🚗 Гараж";towerButton.setAttribute("aria-label",hasOfficeFloors?"Показать небоскрёб":"Показать гараж");}updateExpansionUI();updateBuildingFloorUI();if(devUnlocked&&$("devModal")?.classList.contains("show"))updateDevPanel();const nextDirectorGoal=DEVELOPMENT_NODES.find(n=>developmentNodeState(n)==="available");const goalCopy=$("directorGoal").querySelector(".goal-copy");if(goalCopy){goalCopy.querySelector("b").textContent=nextDirectorGoal?"Цель директора · "+nextDirectorGoal.title:"Цель директора";goalCopy.querySelector(".goal-progress").setAttribute("aria-label",nextDirectorGoal?nextDirectorGoal.desc:"Развитие завершено");}const developmentProgressCount=(state.developmentProgress||[]).length,developmentProgressTotal=Math.max(1,DEVELOPMENT_NODES.length);$("goalFill").style.width=Math.min(100,developmentProgressCount/developmentProgressTotal*100)+"%";
  $("sellBtn").classList.toggle("active",state.sellMode);$("moveBtn").classList.toggle("active",moveMode);refreshShopLockOverlays();
 }
 
@@ -1313,7 +1313,7 @@ const threeHemisphereLight=new THREE.HemisphereLight(0xdde9f5,0x35414b,.46);thre
 const keyLight=new THREE.DirectionalLight(0xb3c7d8,1.15);keyLight.position.set(-9,17,11);keyLight.castShadow=true;keyLight.shadow.mapSize.set(1024,1024);keyLight.shadow.camera.left=-18;keyLight.shadow.camera.right=18;keyLight.shadow.camera.top=18;keyLight.shadow.camera.bottom=-18;keyLight.shadow.bias=-.00035;keyLight.shadow.radius=4;threeScene.add(keyLight);
 const fillLight=new THREE.DirectionalLight(0x566b80,.28);fillLight.position.set(12,9,-10);threeScene.add(fillLight);
 let threeEnvironmentGroup=null,threeEnvironmentTier=-1,threeAtmosphereTransition=null;
-let towerOverviewActive=false,towerOverviewGroup=null,threeBuildingStackGroup=null,threeBuildingStackSignature="",towerOverviewPrevious=null,towerOverviewFloorHits=[],towerOverviewWorkers=[],towerOverviewPulseMaterials=[];
+let towerOverviewActive=false,towerOverviewMode="garage",towerOverviewGroup=null,threeBuildingStackGroup=null,threeBuildingStackSignature="",towerOverviewPrevious=null,towerOverviewFloorHits=[],towerOverviewWorkers=[],towerOverviewPulseMaterials=[];
 const threeRoot=new THREE.Group();threeScene.add(threeRoot);
 const UPPER_FLOOR_WORLD_OFFSET=-2;
 function activeFloorWorldOffset(){return !state.viewing&&Number(activeFloorId)>0?UPPER_FLOOR_WORLD_OFFSET:0;}
@@ -4773,9 +4773,9 @@ window.startOfficeEntryWalk=startOfficeEntryWalk;
 function updateThreeCamera(){
  if(!threeCamera)return;
  if(towerOverviewActive){
-  const aspect=Math.max(.54,threeWidth/Math.max(1,threeHeight)),count=buildingFloors.length+(upperFloorPreviewOn?1:0),spacing=2.55,siteSpan=(Math.max(5,...buildingFloors.map(f=>Number(f.gridSize)||5))*.9)+7.2,h=Math.max(17.5,count*2.65+6.5,siteSpan*1.42/aspect);
+  const aspect=Math.max(.54,threeWidth/Math.max(1,threeHeight)),garage=OfficeBuildingFloors.getFloor(buildingFloors,0),overviewFloors=towerOverviewMode==="garage"?(garage?[garage]:[]):OfficeBuildingFloors.towerFloors(buildingFloors),count=Math.max(1,overviewFloors.length+(towerOverviewMode==="tower"&&upperFloorPreviewOn?1:0)),spacing=2.55,maxGrid=overviewFloors.reduce((max,floor)=>Math.max(max,Number(floor.gridSize)||5),5),siteSpan=maxGrid*.9+7.2,h=Math.max(towerOverviewMode==="garage"?14:17.5,count*2.65+6.5,siteSpan*1.42/aspect);
   threeCamera.left=-h*aspect*.5;threeCamera.right=h*aspect*.5;threeCamera.top=h*.5;threeCamera.bottom=-h*.5;threeCamera.zoom=towerOrbitZoom;
-  const targetY=Math.max(0,(count-1)*spacing*.58+.8),radius=Math.max(23,count*3.35+9),pitch=towerOrbitPitch,yaw=towerOrbitYaw;
+  const targetY=Math.max(0,(count-1)*spacing*.58+(towerOverviewMode==="garage"?.25:.8)),radius=Math.max(towerOverviewMode==="garage"?18:23,count*3.35+9),pitch=towerOrbitPitch,yaw=towerOrbitYaw;
   threeCamera.position.set(Math.sin(yaw)*Math.cos(pitch)*radius,targetY+Math.sin(pitch)*radius,Math.cos(yaw)*Math.cos(pitch)*radius);threeCamera.up.set(0,1,0);
   const targetX=towerOrbitPanX,targetZ=towerOrbitPanZ,targetCenterY=targetY+towerOrbitPanY;threeCamera.position.add(new THREE.Vector3(targetX,0,targetZ));threeCamera.position.y+=towerOrbitPanY;threeCamera.lookAt(targetX,targetCenterY,targetZ);threeCamera.updateProjectionMatrix();threeCameraCacheKey="tower:"+threeWidth+":"+threeHeight;return;
  }
@@ -4912,7 +4912,7 @@ function officeInitQuickActions(){
 }
 officeInitQuickActions();
 
-function towerBuildOverview(mainStack=false){
+function towerBuildOverview(mainStack=false,overviewMode=towerOverviewMode){
  if(mainStack){
   if(threeBuildingStackGroup){threeScene.remove(threeBuildingStackGroup);disposeThreeTree(threeBuildingStackGroup);threeBuildingStackGroup=null;}
  }else{
@@ -4921,7 +4921,7 @@ function towerBuildOverview(mainStack=false){
  }
  const animationWorkers=[],animationPulseMaterials=[];
  if(!mainStack){towerOverviewWorkers=animationWorkers;towerOverviewPulseMaterials=animationPulseMaterials;}
- const root=new THREE.Group();root.name=mainStack?"PhysicalFloorStack":"CorporateTowerCutaway";
+ const root=new THREE.Group();root.name=mainStack?"PhysicalFloorStack":overviewMode==="garage"?"StandaloneGarageOverview":"IndependentCorporateTower";
  const makeMat=(color,roughness=.72,metalness=0,extra={})=>new THREE.MeshStandardMaterial({color,roughness,metalness,...extra});
  const box=(parent,w,h,d,material,x,y,z)=>{const mesh=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),material);mesh.position.set(x,y,z);parent.add(mesh);return mesh;};
  const cylinder=(parent,rt,rb,h,segments,material,x,y,z)=>{const mesh=new THREE.Mesh(new THREE.CylinderGeometry(rt,rb,h,segments),material);mesh.position.set(x,y,z);parent.add(mesh);return mesh;};
@@ -4956,7 +4956,8 @@ function towerBuildOverview(mainStack=false){
   }catch(error){model=null;}
   return model;
  };
- const floors=buildingFloors.slice().sort((a,b)=>a.id-b.id),floorMeshes=[],floorGroups=[];
+ const allFloors=buildingFloors.slice().sort((a,b)=>a.id-b.id),garageFloor=OfficeBuildingFloors.getFloor(allFloors,0)||{id:0,name:"Гараж",label:"ГАРАЖ",gridSize:5},floors=mainStack?allFloors:(overviewMode==="garage"?[garageFloor]:OfficeBuildingFloors.towerFloors(allFloors)),floorMeshes=[],floorGroups=[];
+ const isGarageOverview=!mainStack&&overviewMode==="garage";
  const TOWER_CELL=.9,FLOOR_SPACING=2.55,FLOOR_WALL_HEIGHT=2.32,SLAB_THICKNESS=.16;
  const floorSizeFor=floor=>Math.max(5,Number(floor?.gridSize)||5)*TOWER_CELL;
  const maxFloorSize=Math.max(TOWER_CELL*5,...floors.map(floorSizeFor)),labelZ=maxFloorSize/2+1.05;
@@ -5019,6 +5020,14 @@ function towerBuildOverview(mainStack=false){
   return {siteWidth,siteDepth,siteCenterZ,roadZ,siteTop};
  };
  const landscape=!mainStack?buildTowerLandscape():null;
+ // Independent office tower foundation; the Garage is not used as the tower podium.
+ if(!mainStack&&overviewMode==="tower"&&floors.length){
+  const firstTowerSize=floorSizeFor(floors[0]),towerFoundationSize=firstTowerSize+.42;
+  const towerFoundation=makeMat(0x263b4b,.72,.28),towerFoundationTrim=makeMat(0x81949e,.38,.62),lobbyMarker=makeMat(0x2a8793,.34,.45,{emissive:0x15505b,emissiveIntensity:.42});
+  box(root,towerFoundationSize,.18,towerFoundationSize,towerFoundation,0,-.17,0);
+  box(root,towerFoundationSize+.08,.045,towerFoundationSize+.08,towerFoundationTrim,0,-.055,0);
+  box(root,firstTowerSize*.28,.08,.12,lobbyMarker,0,-.005,firstTowerSize/2+.15);
+ }
  const buildTowerFloor=(floor,index)=>{
   const y=index*FLOOR_SPACING,active=Number(floor.id)===Number(activeFloorId),level=new THREE.Group();
   level.position.set(0,y,0);level.name="BuildingFloor_"+floor.id;level.visible=!(mainStack&&active);root.add(level);floorGroups.push({id:floor.id,group:level});
@@ -5038,11 +5047,7 @@ function towerBuildOverview(mainStack=false){
    const concrete=makeMat(0x69757a,.94,.04),darkConcrete=makeMat(0x293943,.84,.12);
    const garageFrame=makeMat(0x9ca9ad,.36,.68),garageDark=makeMat(0x101d29,.72,.24);
    const garageLight=makeMat(0xf4c66b,.24,.35,{emissive:0xa96712,emissiveIntensity:.75});
-   if(!mainStack&&floors.length>1){
-    const podiumSize=maxFloorSize+.42,podium=makeMat(0x344954,.68,.34),podiumBand=makeMat(0x82939a,.42,.62);
-    box(level,podiumSize,.28,podiumSize,podium,0,-.14,0);
-    box(level,podiumSize+.10,.045,podiumSize+.10,podiumBand,0,-.0225,0);
-   }
+   // The Garage is a standalone location and never appears below the tower.
    box(level,floorSize+.12,.30,.18,concrete,0,.15,-half);
    box(level,.18,wallH,floorSize+.12,concrete,-half,wallH/2,0);
    box(level,.18,wallH,floorSize+.12,concrete,half,wallH/2,0);
@@ -5083,6 +5088,20 @@ function towerBuildOverview(mainStack=false){
     }
     for(const x of [-.43,.43])box(level,.12,.075,.025,lamp,x,.43,.225);
     box(level,.16,.075,.025,carTrim,0,.44,-.425);
+   }
+   if(isGarageOverview){
+    const garageRoof=makeMat(0x243b49,.48,.54),garageEave=makeMat(0x8c9ca3,.36,.68),garageVent=makeMat(0x526673,.48,.62),ventMetal=makeMat(0xa6b2b5,.32,.72);
+    const roofY=wallH+.075;
+    // Roof slab, projecting cornice and entrance canopy close the starter garage.
+    box(level,floorSize+.48,.18,floorSize+.48,garageRoof,0,roofY,0);
+    box(level,floorSize+.60,.055,floorSize+.60,garageEave,0,roofY+.112,0);
+    box(level,portalWidth+.88,.12,.76,garageRoof,0,roofY+.02,half+.34);
+    box(level,floorSize+.52,.075,.09,garageEave,0,roofY+.105,half+.22);
+    for(const side of [-1,1])box(level,.09,.13,floorSize+.52,garageEave,side*(half+.20),roofY+.10,0);
+    box(level,.72,.18,.52,garageVent,-floorSize*.20,roofY+.22,-floorSize*.16);
+    box(level,.54,.15,.44,garageVent,floorSize*.20,roofY+.205,floorSize*.18);
+    for(const x of [-floorSize*.20-.20,-floorSize*.20+.20])cylinder(level,.055,.055,.04,10,ventMetal,x,roofY+.33,-floorSize*.16);
+    cylinder(level,.05,.05,.035,10,ventMetal,floorSize*.20,roofY+.30,floorSize*.18);
    }
    box(level,1.9,.56,.09,darkConcrete,0,1.05,labelZ-.08);
    label(level,floor.label||floor.name,0,1.05,labelZ,active);
@@ -5179,7 +5198,7 @@ function towerBuildOverview(mainStack=false){
  };
  floors.forEach(buildTowerFloor);
  let previewHit=null;
- if(upperFloorPreviewOn&&!mainStack){
+ if(upperFloorPreviewOn&&!mainStack&&overviewMode==="tower"){
   const plan=OfficeBuildingFloors.nextPlan(buildingFloors,gridSize);
   if(plan){
    const y=floors.length*FLOOR_SPACING,preview=new THREE.Group(),previewSize=plan.gridSize*TOWER_CELL,previewHalf=previewSize/2;preview.position.y=y;root.add(preview);
@@ -5192,10 +5211,10 @@ function towerBuildOverview(mainStack=false){
  }
  let roofBeacon=null;
  const buildPenthouseRoof=()=>{
-  if(mainStack||!floors.length)return;
-  const topFloor=floors[floors.length-1],topId=Number(topFloor.id);
+  if(mainStack||isGarageOverview||!floors.length)return;
+  const topFloor=floors[floors.length-1],topId=Number(topFloor.id),topIndex=floors.length-1;
   if(topId<=0)return;
-  const roofSize=floorSizeFor(topFloor),roofY=(floors.length-1)*FLOOR_SPACING+FLOOR_WALL_HEIGHT+.11,half=roofSize/2;
+  const roofSize=floorSizeFor(topFloor),roofY=topIndex*FLOOR_SPACING+FLOOR_WALL_HEIGHT+.11,half=roofSize/2;
   const roof=makeMat(0x263744,.42,.64),roofGold=makeMat(0xe4bd70,.28,.72,{emissive:0x6d4718,emissiveIntensity:.62});
   if(topId<5){
    // A sealed service roof caps the highest occupied storey until the penthouse is built.
@@ -5256,26 +5275,44 @@ function rebuildPhysicalFloorStack(){
  threeBuildingStackSignature=JSON.stringify([activeFloorId,!!state.viewing,buildingFloors.length]);
 }
 
+function updateTowerOverviewUI(){
+ const progress=OfficeBuildingFloors.towerProgress(buildingFloors),garageMode=towerOverviewMode==="garage";
+ const heading=$("towerOverviewHeading"),status=$("towerOverviewStatus"),toggle=$("towerOverviewModeToggle"),footer=$("towerOverviewFooter");
+ if(heading)heading.textContent=garageMode?"ГАРАЖ · ОТДЕЛЬНОЕ ЗДАНИЕ":"КОРПОРАТИВНЫЙ НЕБОСКРЁБ";
+ if(status)status.textContent="ЭТАЖЕЙ БАШНИ: "+progress.built+" / "+progress.max+" · "+(garageMode?"Гараж 10×10 · отдельное здание":"Башня 14×14 · без гаража в основании");
+ if(toggle){toggle.hidden=progress.built===0;toggle.textContent=garageMode?"🏙 БАШНЯ":"🚗 ГАРАЖ";toggle.setAttribute("aria-label",garageMode?"Перейти к отдельной башне":"Перейти к отдельному гаражу");}
+ if(footer)footer.textContent=garageMode?"Стартовая локация · крыша и участок гаража · Башня строится отдельно после покупки этажа 01":"Выберите этаж башни для перехода · Гараж остаётся отдельной локацией";
+}
 function towerOverviewEnsureUI(){
  let ui=$("towerOverviewUI");if(ui)return ui;
- ui=document.createElement("div");ui.id="towerOverviewUI";ui.innerHTML='<div class="tower-overview-toolbar"><div class="tower-overview-title"><b>КОРПОРАТИВНЫЙ НЕБОСКРЁБ</b><small id="towerOverviewStatus">Изометрический обзор здания</small></div><button id="towerOverviewClose" type="button">← В офис</button></div><div class="tower-overview-footer">Нажмите на этаж, чтобы посмотреть его статус · Построение и управление доступны в режиме офиса</div>';
+ ui=document.createElement("div");ui.id="towerOverviewUI";ui.innerHTML='<div class="tower-overview-toolbar"><div class="tower-overview-title"><b id="towerOverviewHeading">КОРПОРАТИВНЫЙ НЕБОСКРЁБ</b><small id="towerOverviewStatus">ЭТАЖЕЙ БАШНИ: 0 / 5</small></div><button id="towerOverviewModeToggle" class="tower-overview-mode-toggle" type="button" hidden>🚗 ГАРАЖ</button><button id="towerOverviewClose" type="button">← В офис</button></div><div class="tower-overview-footer" id="towerOverviewFooter">Выберите здание</div>';
  document.body.appendChild(ui);$("towerOverviewClose").addEventListener("click",closeTowerOverview);
- ui.addEventListener("pointerdown",event=>{if(event.target.closest("button")||!towerOverviewActive||!threeCamera)return;const rect=threeCanvas.getBoundingClientRect();threePointer.set(((event.clientX-rect.left)/Math.max(1,rect.width))*2-1,-((event.clientY-rect.top)/Math.max(1,rect.height))*2+1);threeRaycaster.setFromCamera(threePointer,threeCamera);const hits=threeRaycaster.intersectObjects(towerOverviewFloorHits,false);if(!hits.length)return;const id=hits[0].object.userData.buildingFloorId,meta=OfficeBuildingFloors.getFloor(buildingFloors,id);if(!meta)return;$("towerOverviewStatus").textContent=meta.name+" · "+(meta.gridSize*2)+"×"+(meta.gridSize*2)+" · открываю этаж";haptic();closeTowerOverview();switchBuildingFloor(id);},{passive:true});
+ $("towerOverviewModeToggle").addEventListener("click",()=>setTowerOverviewMode(towerOverviewMode==="tower"?"garage":"tower"));
+ ui.addEventListener("pointerdown",event=>{if(event.target.closest("button")||!towerOverviewActive||!threeCamera)return;const rect=threeCanvas.getBoundingClientRect();threePointer.set(((event.clientX-rect.left)/Math.max(1,rect.width))*2-1,-((event.clientY-rect.top)/Math.max(1,rect.height))*2+1);threeRaycaster.setFromCamera(threePointer,threeCamera);const hits=threeRaycaster.intersectObjects(towerOverviewFloorHits,false);if(!hits.length)return;const id=hits[0].object.userData.buildingFloorId,meta=OfficeBuildingFloors.getFloor(buildingFloors,id);if(!meta)return;$("towerOverviewStatus").textContent=meta.name+" · "+(meta.gridSize*2)+"×"+(meta.gridSize*2)+" · открываю локацию";haptic();closeTowerOverview();switchBuildingFloor(id);},{passive:true});
  return ui;
 }
-function openTowerOverview(){
+function setTowerOverviewMode(mode){
+ if(!towerOverviewActive)return false;
+ const progress=OfficeBuildingFloors.towerProgress(buildingFloors),next=mode==="tower"&&progress.built>0?"tower":"garage";
+ if(next===towerOverviewMode)return true;
+ towerOverviewMode=next;
+ if(towerOverviewGroup){threeScene.remove(towerOverviewGroup);disposeThreeTree(towerOverviewGroup);towerOverviewGroup=null;}
+ towerOverviewFloorHits=[];towerOrbitZoom=1;towerOrbitPanX=0;towerOrbitPanY=0;towerOrbitPanZ=0;
+ towerBuildOverview(false,towerOverviewMode);updateTowerOverviewUI();threeCameraCacheKey="";updateThreeCamera();requestThreeRender();haptic();return true;
+}
+function openBuildingOverview(mode){
  if(!threeCamera||!threeRenderer){toast("3D-сцена ещё загружается");return;}if(state.viewing){toast("Сначала выйдите из просмотра чужого офиса");return;}if(towerOverviewActive)return;
- if(towerOverviewGroup){threeScene.remove(towerOverviewGroup);disposeThreeTree(towerOverviewGroup);towerOverviewGroup=null;}towerBuildOverview();
+ const progress=OfficeBuildingFloors.towerProgress(buildingFloors);
+ towerOverviewMode=mode==="tower"&&progress.built>0?"tower":"garage";
+ if(towerOverviewGroup){threeScene.remove(towerOverviewGroup);disposeThreeTree(towerOverviewGroup);towerOverviewGroup=null;}
+ towerBuildOverview(false,towerOverviewMode);
  towerOverviewPrevious={root:threeRoot.visible,stack:threeBuildingStackGroup?.visible,environment:threeEnvironmentGroup?.visible,upper:upperFloorPreviewGroup?.visible,backdrop:threeBackdrop.style.visibility,background:threeScene.background,fog:threeScene.fog,atmosphere:threeAtmosphereTransition,camera:{position:threeCamera.position.clone(),quaternion:threeCamera.quaternion.clone(),up:threeCamera.up.clone(),zoom:threeCamera.zoom,left:threeCamera.left,right:threeCamera.right,top:threeCamera.top,bottom:threeCamera.bottom,near:threeCamera.near,far:threeCamera.far}};
  towerOverviewActive=true;threeRoot.visible=false;if(threeBuildingStackGroup)threeBuildingStackGroup.visible=false;if(threeEnvironmentGroup)threeEnvironmentGroup.visible=false;if(upperFloorPreviewGroup)upperFloorPreviewGroup.visible=false;threeBackdrop.style.visibility="hidden";threeScene.background=new THREE.Color(0x091522);threeScene.fog=new THREE.Fog(0x122336,25,70);threeAtmosphereTransition=null;
- const ui=towerOverviewEnsureUI();ui.classList.add("show");document.body.classList.add("tower-overview-active");$("towerOverviewStatus").textContent="Построено этажей: "+Math.max(0,buildingFloors.length-1)+" / "+(OfficeBuildingFloors.MAX_FLOORS-1)+" · гараж в основании · Активен: "+activeBuildingFloor().name;threeCameraCacheKey="";updateThreeCamera();requestThreeRender();haptic();
+ const ui=towerOverviewEnsureUI();ui.classList.add("show");document.body.classList.add("tower-overview-active");updateTowerOverviewUI();threeCameraCacheKey="";updateThreeCamera();requestThreeRender();haptic();
 }
-function closeTowerOverview(){
- if(!towerOverviewActive)return;towerOverviewActive=false;document.body.classList.remove("tower-overview-active");$("towerOverviewUI")?.classList.remove("show");if(towerOverviewGroup)towerOverviewGroup.visible=false;
- if(towerOverviewPrevious){threeRoot.visible=towerOverviewPrevious.root;if(threeBuildingStackGroup&&towerOverviewPrevious.stack!==undefined)threeBuildingStackGroup.visible=towerOverviewPrevious.stack;if(threeEnvironmentGroup&&towerOverviewPrevious.environment!==undefined)threeEnvironmentGroup.visible=towerOverviewPrevious.environment;if(upperFloorPreviewGroup&&towerOverviewPrevious.upper!==undefined)upperFloorPreviewGroup.visible=towerOverviewPrevious.upper;threeBackdrop.style.visibility=towerOverviewPrevious.backdrop||"";threeScene.background=towerOverviewPrevious.background;threeScene.fog=towerOverviewPrevious.fog;threeAtmosphereTransition=towerOverviewPrevious.atmosphere;const c=towerOverviewPrevious.camera;threeCamera.position.copy(c.position);threeCamera.quaternion.copy(c.quaternion);threeCamera.up.copy(c.up);threeCamera.zoom=c.zoom;threeCamera.left=c.left;threeCamera.right=c.right;threeCamera.top=c.top;threeCamera.bottom=c.bottom;threeCamera.near=c.near;threeCamera.far=c.far;threeCamera.updateProjectionMatrix();}
- towerOverviewPrevious=null;threeCameraCacheKey="";requestThreeRender();haptic();
-}
-$("towerOverviewOpen").addEventListener("click",openTowerOverview);
+function openTowerOverview(){const progress=OfficeBuildingFloors.towerProgress(buildingFloors);openBuildingOverview(progress.built>0?"tower":"garage");}
+function openGarageOverview(){openBuildingOverview("garage");}
+
 
 function renderThreeScene(){
  if(!threeRenderer||!threeWidth||!threeHeight||!floorPageActive||document.hidden)return;
