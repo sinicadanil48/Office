@@ -142,6 +142,8 @@ assert.ok(html.includes('OfficeBuildingFloors.canVisitFloor(buildingFloors,id)')
 assert.ok(html.includes('Flush, closed maintenance cabinets on the rear wall') && !html.includes('Shelving with books and storage boxes'), "Garage starter room must use closed storage, not exposed shelving");
 assert.ok(!html.includes('Car with wheels and the bright-blue cloth cover') && !html.includes('const carBody=makeMat(0x276d85'), "The Garage must not spawn the old covered or blue display cars");
 assert.ok(html.includes('function addGarageRollerDoor(parent,n,wallH=1.2)') && html.includes('Smooth flush overhead panel with three broad vertical leaves'), "Garage door geometry must scale to office wall height and use smooth flush panels");
+assert.ok(html.includes('vehicleWidth=1.32,vehicleLength=2.20,vehicleHeight=.70') && html.includes('const S=Number(scale)||1,safeN=Math.max(4,Number(n)||5),wallH=1.2'), "Garage vehicle dimensions must remain within the 1.2-unit office interior height");
+assert.ok(html.includes('ГАРАЖ · отдельное здание · стартовый подвал закрыт после покупки этажа 01'), "Selecting the exterior Garage after purchase must not close the overview or reopen the retired basement");
 const garageLandscapeStart=towerSource.indexOf('if(overviewMode==="garage"){');
 const garageLandscapeEnd=towerSource.indexOf('const siteWidth=maxFloorSize+7.2',garageLandscapeStart);
 const garageLandscapeSource=towerSource.slice(garageLandscapeStart,garageLandscapeEnd);
