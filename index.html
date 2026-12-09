@@ -2748,26 +2748,25 @@ function makeInteriorFloorMaterial(tier,n){
  return new THREE.MeshStandardMaterial({color:0xffffff,map:tex,bumpMap:bumpTex,bumpScale:tier===0?.035:tier===1?.025:.018,roughnessMap:roughTex,roughness:p.rough,metalness:p.metal});
 }
 function addArchitecturalWindow(parent,axis,center,y,w,h,theme){
- const wallTop=Number(parent?.userData?.wallHeight)||2.32;
+ const wallTop=Math.max(.2,Number(parent?.userData?.wallHeight)||2.32);
  const frameBottom=Math.max(0,Math.min(Number(y)||0,wallTop-.18));
  const frameHeight=Math.max(.18,Math.min(Number(h)||.18,wallTop-frameBottom));
+ const innerBottom=frameBottom+.055,innerHeight=Math.max(.08,frameHeight-.11),innerCenter=innerBottom+innerHeight/2,frameCenter=frameBottom+frameHeight/2;
  const frame=mat(theme.frame,.42,.35),glass=mat(theme.glass,.2,.28,{color:theme.glass,emissive:theme.glow,emissiveIntensity:theme.glowI,transparent:true,opacity:theme.opacity??.88,depthWrite:false}),bar=mat(theme.bar,.38,.42);
  const zWall=axis==="back",depth=.065;
  const place=(yy,offset,ww,hh,dd,material)=>boxMesh(parent,zWall?center:offset,yy,zWall?offset:center,zWall?ww:dd,hh,zWall?dd:ww,material);
- // Every part of the window remains inside the wall's vertical envelope.
- place(frameBottom,zWall?-.005:.005,w,frameHeight,depth,frame);
- place(frameBottom+.055,zWall?.042:.042,w-.12,frameHeight-.12,.018,glass);
+ // BoxGeometry positions are centers; glazing and frame members stay inside the wall.
+ place(frameCenter,zWall?-.005:.005,w,frameHeight,depth,frame);
+ place(innerCenter,.042,w-.12,innerHeight,.018,glass);
  const mullionCount=Math.max(1,Math.floor(w/1.25));
  for(let i=1;i<=mullionCount;i++){
   const pos=-w/2+w*i/(mullionCount+1);
-  if(zWall)boxMesh(parent,center+pos,frameBottom+.04,.065,.035,frameHeight-.13,.025,bar);
-  else boxMesh(parent,.065,frameBottom+.04,center+pos,.025,frameHeight-.13,.035,bar);
+  if(zWall)boxMesh(parent,center+pos,innerCenter,.065,.035,Math.max(.05,innerHeight-.025),.025,bar);
+  else boxMesh(parent,.065,innerCenter,center+pos,.025,Math.max(.05,innerHeight-.025),.035,bar);
  }
- if(zWall)boxMesh(parent,center,frameBottom-.045,.075,w+.12,.07,.13,bar);
- else boxMesh(parent,.075,frameBottom-.045,center,.13,.07,w+.12,bar);
- // A fine transom gives the glass a real architectural scale.
- if(zWall)boxMesh(parent,center,frameBottom+frameHeight*.58,.066,w-.06,.025,.025,bar);
- else boxMesh(parent,.066,frameBottom+frameHeight*.58,center,.025,.025,w-.06,bar);
+ const sillY=frameBottom+.035,headY=frameBottom+frameHeight-.035;
+ if(zWall){boxMesh(parent,center,sillY,.075,w+.12,.07,.13,bar);boxMesh(parent,center,headY,.075,w+.12,.07,.13,bar);boxMesh(parent,center,frameBottom+frameHeight*.58,.066,w-.06,.025,.025,bar);}
+ else{boxMesh(parent,.075,sillY,center,.13,.07,w+.12,bar);boxMesh(parent,.075,headY,center,.13,.07,w+.12,bar);boxMesh(parent,.066,frameBottom+frameHeight*.58,center,.025,.025,w-.06,bar);}
 }
 function addSoftSunPatch(parent,x,z,w,d,color=0xffd49b){
  const c=document.createElement("canvas");c.width=c.height=256;const g=c.getContext("2d"),grad=g.createRadialGradient(128,128,8,128,128,126);
@@ -3088,25 +3087,28 @@ function addRoom3D(){
   
 const wallH=1.2,wallBase=0,wallHeight=wallH;
    const splitOfficeWall=(axis)=>{
-    const doorOn=isDoorOn(axis),doorCenter=axis==="z"?Number(entrance?.posX??.78):Number(entrance?.posZ??.78);
-    const profile=activeFloorId===1?{count:2,width:.78,bottom:.42,height:.55}:activeFloorId===2?{count:3,width:1.10,bottom:.30,height:.75}:activeFloorId===3?{count:4,width:1.02,bottom:.16,height:.96}:{count:1,width:n-.34,bottom:.055,height:1.08};
-    const openings=[];
-    for(let i=0;i<profile.count;i++){const center=n*(i+1)/(profile.count+1),width=profile.width;if(doorOn&&Math.abs(center-doorCenter)<(width+doorWidth)/2+.08)continue;openings.push({center,width,bottom:profile.bottom,height:profile.height,kind:"window"});}
-    if(doorOn)openings.push({center:doorCenter,width:doorWidth,bottom:0,height:doorHeight,kind:"door"});
-    openings.sort((a,b)=>a.center-b.center);
-    const add=(start,end,bottom,top)=>{const len=end-start,h=top-bottom;if(len<.02||h<.02)return;const center=(start+end)/2;boxMesh(threeFloorGroup,axis==="z"?center:-.11,bottom,axis==="z"?-.11:center,axis==="z"?len+.22:.22,h,axis==="z"?.22:len+.22,wallMat);};
-    const bounds=[0,wallHeight,...openings.flatMap(w=>[w.bottom,w.bottom+w.height])].filter(y=>y>=0&&y<=wallHeight).sort((a,b)=>a-b).filter((y,i,a)=>i===0||Math.abs(y-a[i-1])>.001);
-    for(let k=0;k<bounds.length-1;k++){const bottom=bounds[k],top=bounds[k+1],mid=(bottom+top)/2,cuts=openings.filter(w=>mid>w.bottom+.001&&mid<w.bottom+w.height-.001).map(w=>[Math.max(0,w.center-w.width/2),Math.min(n,w.center+w.width/2)]).sort((a,b)=>a[0]-b[0]);let cursor=0;for(const [left,right] of cuts){add(cursor,left,bottom,top);cursor=Math.max(cursor,right);}add(cursor,n,bottom,top);}
-    const glass=mat(activeFloorId>=4?0x9bc4d1:activeFloorId===3?0x3e879a:0x9bc7d7,.18,.22,{transparent:true,opacity:activeFloorId===1?.46:activeFloorId===2?.43:activeFloorId===3?.40:.38,depthWrite:false,side:THREE.DoubleSide,clearcoat:.7});
-    const frame=mat(activeFloorId>=4?0x6d8996:0x566e7b,.36,.62),accent=mat(activeFloorId>=4?0xd4b477:0x7d9eaa,.3,.62);
-    openings.filter(w=>w.kind==="window").forEach(w=>{
-     const offset=.025;if(axis==="z")boxMesh(threeFloorGroup,w.center,w.bottom,offset,w.width,w.height,.045,glass);else boxMesh(threeFloorGroup,offset,w.bottom,w.center,.045,w.height,w.width,glass);
-     const rail=(center,bottom,width,height,depth,material)=>{if(axis==="z")boxMesh(threeFloorGroup,center,bottom,offset,width,height,depth,material);else boxMesh(threeFloorGroup,offset,bottom,center,depth,height,width,material);};
-     rail(w.center-w.width/2,w.bottom,w.width,.035,.11,frame);rail(w.center-w.width/2,w.bottom+w.height-.035,w.width,.035,.11,accent);rail(w.center-w.width/2,w.bottom,.035,w.height,.11,frame);rail(w.center+w.width/2-.035,w.bottom,.035,w.height,.11,frame);
-     const mullions=activeFloorId===1?1:activeFloorId===2?2:activeFloorId===3?2:Math.max(3,Math.floor(w.width/1.1));for(let j=1;j<=mullions;j++){const p=w.center-w.width/2+w.width*j/(mullions+1);rail(p-.012,w.bottom+.035,.024,w.height-.07,.075,activeFloorId>=4?accent:frame);}if(activeFloorId>=3)rail(w.center-w.width/2,w.bottom+w.height*.52,w.width,.025,.075,accent);
-    });
-   };
-   splitOfficeWall("z");splitOfficeWall("x");
+  const doorOn=isDoorOn(axis),doorCenter=axis==="z"?Number(entrance?.posX??.78):Number(entrance?.posZ??.78);
+  const profile=activeFloorId===1?{count:2,width:.78,bottom:.42,height:.55}:activeFloorId===2?{count:3,width:1.10,bottom:.30,height:.75}:activeFloorId===3?{count:4,width:1.02,bottom:.16,height:.96}:{count:1,width:n-.34,bottom:.055,height:1.08};
+  const windowBottom=Math.max(0,Math.min(Number(profile.bottom)||0,wallHeight-.12)),windowHeight=Math.max(.08,Math.min(Number(profile.height)||.08,wallHeight-windowBottom-.04));
+  const openings=[];
+  for(let i=0;i<profile.count;i++){const center=n*(i+1)/(profile.count+1),width=Math.min(n-.08,profile.width);if(doorOn&&Math.abs(center-doorCenter)<(width+doorWidth)/2+.08)continue;openings.push({center,width,bottom:windowBottom,height:windowHeight,kind:"window"});}
+  if(doorOn)openings.push({center:doorCenter,width:doorWidth,bottom:0,height:doorHeight,kind:"door"});
+  openings.sort((a,b)=>a.center-b.center);
+  const add=(start,end,bottom,top)=>{const len=end-start,height=top-bottom;if(len<.02||height<.02)return;const center=(start+end)/2;boxMesh(threeFloorGroup,axis==="z"?center:-.11,(bottom+top)/2,axis==="z"?-.11:center,axis==="z"?len+.22:.22,height,axis==="z"?.22:len+.22,wallMat);};
+  const bounds=[0,wallHeight,...openings.flatMap(w=>[w.bottom,w.bottom+w.height])].filter(y=>y>=0&&y<=wallHeight).sort((a,b)=>a-b).filter((y,i,a)=>i===0||Math.abs(y-a[i-1])>.001);
+  for(let k=0;k<bounds.length-1;k++){const bottom=bounds[k],top=bounds[k+1],mid=(bottom+top)/2,cuts=openings.filter(w=>mid>w.bottom+.001&&mid<w.bottom+w.height-.001).map(w=>[Math.max(0,w.center-w.width/2),Math.min(n,w.center+w.width/2)]).sort((a,b)=>a[0]-b[0]);let cursor=0;for(const [left,right] of cuts){add(cursor,left,bottom,top);cursor=Math.max(cursor,right);}add(cursor,n,bottom,top);}
+  const glass=mat(activeFloorId>=4?0x9bc4d1:activeFloorId===3?0x3e879a:0x9bc7d7,.18,.22,{transparent:true,opacity:activeFloorId===1?.46:activeFloorId===2?.43:activeFloorId===3?.40:.38,depthWrite:false,side:THREE.DoubleSide,clearcoat:.7});
+  const frame=mat(activeFloorId>=4?0x6d8996:0x566e7b,.36,.62),accent=mat(activeFloorId>=4?0xd4b477:0x7d9eaa,.3,.62);
+  openings.filter(w=>w.kind==="window").forEach(w=>{
+   const offset=.025,centerY=w.bottom+w.height/2,verticalHeight=Math.max(.06,w.height-.07);
+   if(axis==="z")boxMesh(threeFloorGroup,w.center,centerY,offset,w.width,w.height,.045,glass);else boxMesh(threeFloorGroup,offset,centerY,w.center,.045,w.height,w.width,glass);
+   const rail=(center,y,width,height,depth,material)=>{if(axis==="z")boxMesh(threeFloorGroup,center,y,offset,width,height,depth,material);else boxMesh(threeFloorGroup,offset,y,center,depth,height,width,material);};
+   rail(w.center-w.width/2,w.bottom+.025,w.width,.035,.11,frame);rail(w.center-w.width/2,w.bottom+w.height-.025,w.width,.035,.11,accent);
+   const vertical=(x,material=frame)=>rail(x,centerY,.035,verticalHeight,.11,material);
+   vertical(w.center-w.width/2);vertical(w.center+w.width/2);
+   const mullions=activeFloorId===1?1:activeFloorId===2?2:activeFloorId===3?2:Math.max(3,Math.floor(w.width/1.1));for(let j=1;j<=mullions;j++){const p=w.center-w.width/2+w.width*j/(mullions+1);vertical(p,activeFloorId>=4?accent:frame);}if(activeFloorId>=3)rail(w.center-w.width/2,centerY,w.width,.025,.075,accent);
+  });
+ }; splitOfficeWall("z");splitOfficeWall("x");
    const skirtingMat=mat(0xb9c0c4,.76,.08);boxMesh(threeFloorGroup,n/2,0,.018,n-.02,.075,.035,skirtingMat);boxMesh(threeFloorGroup,.018,0,n/2,.035,.075,n-.02,skirtingMat);
 
  }
