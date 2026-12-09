@@ -223,6 +223,7 @@
         label: base.label,
         type: id === 0 ? "basement" : "office",
         gridSize: targetGrid,
+        built: id === 0 || purchasedFloorIds.includes(id) || populatedLayoutIds.includes(id),
         createdAt: Math.max(0, Number(raw.createdAt) || 0)
       });
     }
