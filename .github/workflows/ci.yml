@@ -19,6 +19,7 @@ jobs:
       - name: Check JavaScript syntax
         run: |
           node --check GridSystem.js
+          node --check office-events.js
           node --check telegram-cloud-backup.js
           node - <<'NODE'
           const fs = require('node:fs');
