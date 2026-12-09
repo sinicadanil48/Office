@@ -3003,6 +3003,24 @@ function addGarageStarterSet(parent,n,scale=1){
  box(bayX-bayW/2,.014,bayZ,.018,.012,bayL,yellow);
  box(bayX+bayW/2,.014,bayZ,.018,.012,bayL,yellow);
  box(bayX,.014,bayZ+bayL/2,bayW,.012,.018,yellow);
+ // A compact electric city car scaled to the 1.2-unit garage wall and office-worker proportions.
+ const vehicleWidth=1.32,vehicleLength=2.20,vehicleHeight=.70,carX=bayX,carZ=bayZ;
+ const body=make(0x586b72,.34,.62),roof=make(0x253640,.28,.54),glass=make(0x8dbbc1,.18,.28,{transparent:true,opacity:.78,depthWrite:false}),rubber=make(0x111820,.9,.02),hub=make(0xb7c4c6,.28,.76),lamp=make(0xc9f0e9,.22,.12,{emissive:0x5caea8,emissiveIntensity:.42}),tail=make(0xe17b64,.34,.1,{emissive:0x8d332b,emissiveIntensity:.35});
+ box(carX,.255,carZ,vehicleWidth,.31,vehicleLength,body);
+ box(carX,.49,carZ-.05,vehicleWidth*.82,.24,vehicleLength*.46,roof);
+ box(carX,.50,carZ+.34,vehicleWidth*.78,.16,.025,glass);
+ box(carX,.50,carZ-.43,vehicleWidth*.76,.15,.025,glass);
+ for(const side of [-1,1]){
+  box(carX+side*(vehicleWidth*.43),.49,carZ-.05,.025,.16,vehicleLength*.33,glass);
+  for(const z of [carZ-vehicleLength*.31,carZ+vehicleLength*.31]){
+   const wheel=new THREE.Mesh(new THREE.CylinderGeometry(.17*S,.17*S,.12*S,16),rubber);wheel.rotation.z=Math.PI/2;wheel.position.set((carX+side*(vehicleWidth*.47))*S,.22*S,z*S);parent.add(wheel);
+   const cap=new THREE.Mesh(new THREE.CylinderGeometry(.085*S,.085*S,.125*S,12),hub);cap.rotation.z=Math.PI/2;cap.position.set((carX+side*(vehicleWidth*.48))*S,.22*S,z*S);parent.add(cap);
+  }
+  box(carX+side*.46,.34,carZ+vehicleLength*.47,.18,.07,.035,lamp);
+  box(carX+side*.46,.34,carZ-vehicleLength*.47,.16,.06,.035,tail);
+ }
+ box(carX,.20,carZ+vehicleLength*.49,vehicleWidth*.9,.09,.08,roof);
+ box(carX,.20,carZ-vehicleLength*.49,vehicleWidth*.9,.09,.08,roof);
  // Flush, closed maintenance cabinets on the rear wall; no open shelves.
  const cabX=.78,cabY=.40,cabZ=.20,cabW=1.28,cabH=.70,cabD=.30;
  box(cabX,cabY,cabZ,cabW,cabH,cabD,graphite);
