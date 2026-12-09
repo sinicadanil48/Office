@@ -338,7 +338,7 @@ body.reduce-motion #page-development.active .dev-map-shell,body.reduce-motion .d
 <canvas id="room"></canvas>
 </div>
 <button id="upperFloorPreviewBtn" class="upper-floor-fixed">＋ ПОСТРОИТЬ 2 ЭТАЖ</button>
-<div id="buildingFloorSwitcher" class="building-floor-switcher" style="display:none"><button id="buildingFloorDown" class="building-floor-step" type="button" aria-label="Перейти на нижний этаж" title="Ниже">▼</button><button id="buildingFloorToggle" type="button">🏢 ПОДВАЛ ▾</button><button id="buildingFloorUp" class="building-floor-step" type="button" aria-label="Перейти на верхний этаж" title="Выше">▲</button><div id="buildingFloorMenu" class="building-floor-menu"></div></div>
+<div id="buildingFloorSwitcher" class="building-floor-switcher" style="display:none"><div class="elevator-shell"><span class="elevator-brand">ЛИФТ</span><button id="buildingFloorUp" class="building-floor-step elevator-up" type="button" aria-label="Подняться на этаж" title="Выше">▲</button><div id="buildingFloorDisplay" class="elevator-display" aria-live="polite"><strong id="buildingFloorNumber" class="elevator-digit">G</strong><span id="buildingFloorLabel" class="elevator-floor-label">ГАРАЖ</span><small id="buildingFloorCount">01 / 05</small></div><button id="buildingFloorDown" class="building-floor-step elevator-down" type="button" aria-label="Спуститься на этаж" title="Ниже">▼</button><button id="buildingFloorToggle" class="elevator-list" type="button" aria-label="Открыть список этажей" title="Список этажей">☷</button></div><div id="buildingFloorMenu" class="building-floor-menu"></div></div>
 <div id="buildingFloorBuildPanel" class="building-floor-build-panel"><div class="building-floor-build-copy"><b>ПРОЕКТ НОВОГО ЭТАЖА</b><small id="buildingFloorBuildInfo">ЭТАЖ 01 · 14×14 клеток · $3 000</small></div><button id="buildingFloorBuild" type="button">Построить · $3 000</button><button id="buildingFloorCancel" type="button" aria-label="Отменить предпросмотр">×</button></div>
 <div class="legend"><span><i class="dot" style="background:#10B981"></i>Доход</span><span><i class="dot" style="background:#F59E0B"></i>Престиж</span><span><i class="dot" style="background:#64748b"></i>Синергия</span></div>
 <div class="section-head"><h2>Строительство</h2><span>ВЫБЕРИТЕ ОБЪЕКТ</span></div>
@@ -498,6 +498,7 @@ window.addEventListener("unhandledrejection",function(e){showOfficeFatal("Unhand
 })();
 </script>
 <script src="./building-floors.js"></script>
+<script src="./office-events.js"></script>
 <script>
 (function(){
 "use strict";
@@ -698,6 +699,7 @@ const normalizedBuilding=OfficeBuildingFloors.normalize({buildingFloors:state.bu
 buildingFloors=normalizedBuilding.floors;floorLayouts=normalizedBuilding.floorLayouts;activeFloorId=normalizedBuilding.activeFloorId;gridSize=normalizedBuilding.gridSize;
 state.buildingFloors=buildingFloors;state.floorLayouts=floorLayouts;state.activeFloorId=activeFloorId;state.gridSize=gridSize;
 floorLayouts[activeFloorId]=state.layout;
+function companyPlacedEntries(){return window.OfficeGameEvents?window.OfficeGameEvents.collectCompanyObjects(buildingFloors,floorLayouts):[];}
 function currentFloorTier(){return state.viewing?Math.max(0,Math.min(4,Number(state.viewing.floorTier)||0)):floorTier;}
 function currentGridSize(){return state.viewing?(state.viewing.gridSize||FLOORS[currentFloorTier()].gridSize):gridSize;}
 function decodeCloudLayout(raw,fallbackTier=floorTier){
@@ -848,8 +850,12 @@ function companyObjectCount(){return buildingFloors.reduce((sum,f)=>sum+(floorLa
 function updateBuildingFloorUI(){
  const active=activeBuildingFloor(),switcher=$("buildingFloorSwitcher"),toggle=$("buildingFloorToggle"),menu=$("buildingFloorMenu"),panel=$("buildingFloorBuildPanel"),info=$("buildingFloorBuildInfo"),buy=$("buildingFloorBuild"),preview=$("upperFloorPreviewBtn"),plan=OfficeBuildingFloors.nextPlan(buildingFloors,gridSize);
  const canBuild=!state.viewing&&activeFloorId===buildingFloors.length-1&&!!plan;
- if(switcher)switcher.style.display=buildingFloors.length>1&&!state.viewing&&floorPageActive?"grid":"none";
- if(toggle){const label=String(active.label||active.name||"ЭТАЖ").replace(/\s*[·•]\s*$/,"");toggle.textContent="🏢 "+label+" ▾";}
+ if(switcher)switcher.style.display=buildingFloors.length>1&&!state.viewing&&floorPageActive?"flex":"none";
+ const digit=$("buildingFloorNumber"),floorLabel=$("buildingFloorLabel"),count=$("buildingFloorCount");
+ if(digit)digit.textContent=activeFloorId===0?"G":String(activeFloorId).padStart(2,"0");
+ if(floorLabel)floorLabel.textContent=activeFloorId===0?"ГАРАЖ":activeFloorId===OfficeBuildingFloors.MAX_FLOORS-1?"ПЕНТХАУС":"ЭТАЖ "+activeFloorId;
+ if(count)count.textContent=String(activeFloorId+1).padStart(2,"0")+" / "+String(OfficeBuildingFloors.MAX_FLOORS).padStart(2,"0");
+ if(toggle){toggle.textContent="☷";toggle.setAttribute("aria-label","Список построенных этажей");}
  const down=$("buildingFloorDown"),up=$("buildingFloorUp");
  if(down)down.disabled=activeFloorId<=0;
  if(up)up.disabled=activeFloorId>=buildingFloors.length-1;
@@ -860,13 +866,27 @@ function updateBuildingFloorUI(){
  if(preview){preview.style.display=canBuild&&floorPageActive?"flex":"none";preview.textContent=upperFloorPreviewOn?"× СКРЫТЬ":"＋ ПОСТРОИТЬ "+(buildingFloors.length+1)+" ЭТАЖ";}
  const legend=$("buildingFloorPreviewLegend");if(legend&&plan)legend.textContent=(plan.gridSize*2)+"×"+(plan.gridSize*2)+" · офис, техника и рабочие места";
 }
+function animateElevatorFloorChange(direction){
+ const panel=$("buildingFloorSwitcher"),display=$("buildingFloorDisplay");
+ if(!panel||panel.style.display==="none")return;
+ panel.classList.remove("elevator-shift-up","elevator-shift-down");
+ display?.classList.remove("elevator-number-up","elevator-number-down");
+ document.body.classList.remove("floor-scene-transition");
+ void panel.offsetWidth;
+ const up=Number(direction)>=0;
+ panel.classList.add(up?"elevator-shift-up":"elevator-shift-down");
+ display?.classList.add(up?"elevator-number-up":"elevator-number-down");
+ document.body.classList.add("floor-scene-transition");
+ setTimeout(()=>{panel.classList.remove("elevator-shift-up","elevator-shift-down");display?.classList.remove("elevator-number-up","elevator-number-down");document.body.classList.remove("floor-scene-transition");},560);
+}
 function switchBuildingFloor(id){
  if(state.viewing)return false;const target=OfficeBuildingFloors.getFloor(buildingFloors,id);if(!target)return false;
  if(target.id===activeFloorId){$("buildingFloorMenu")?.classList.remove("show");return true;}
+ const previousFloorId=activeFloorId;
  if(buildPreviewState)clearBuildPreview();upperFloorPreviewOn=false;disposeUpperFloorPreview();document.querySelector(".room-wrap")?.classList.remove("previewing");document.body.classList.remove("building-floor-preview-active");
  activeFloorId=target.id;gridSize=target.gridSize;state.activeFloorId=activeFloorId;state.gridSize=gridSize;
  state.selected=null;state.sellMode=false;moveMode=false;pointer=null;cameraZoom=1;cameraOffsetX=0;cameraOffsetY=0;threePanX=0;threePanZ=0;
- $("buildingFloorMenu")?.classList.remove("show");threeSceneSignature="";rebuildThreeScene();fitLargeFloorCamera();resize();updateUI();if(devUnlocked)updateDevPanel();save();syncPlayer(false);haptic();toast("Открыт "+target.name);return true;
+ $("buildingFloorMenu")?.classList.remove("show");threeSceneSignature="";rebuildThreeScene();fitLargeFloorCamera();resize();updateUI();animateElevatorFloorChange(target.id>previousFloorId?1:-1);if(devUnlocked)updateDevPanel();save();syncPlayer(false);haptic();toast("Открыт "+target.name);return true;
 }
 function stepBuildingFloor(direction){
  const delta=Math.sign(Number(direction)||0),target=activeFloorId+delta;
@@ -924,7 +944,8 @@ function restoreCyberSecurityState(raw){
  if(!Number.isFinite(Number(cyberSecurityState.nextAttackAt))||Number(cyberSecurityState.nextAttackAt)<=0)cyberSecurityState.nextAttackAt=Date.now()+randomCyberDelay();
  state.cyberSecurityState=cyberSecurityState;
 }
-function cyberSecurityLevel(){return state.layout.filter(o=>o.type==="security").reduce((m,o)=>Math.max(m,Math.min(4,Math.max(1,Number(o.level)||1))),0);}
+function cyberSecurityFacilityExists(){return !!window.OfficeGameEvents?.hasCyberSecurityFacility(companyPlacedEntries());}
+function cyberSecurityLevel(){return window.OfficeGameEvents?.cyberSecurityLevel(companyPlacedEntries())||0;}
 function cyberFinancialMitigation(){return [0,.05,.10,.15,.20][cyberSecurityLevel()]||0;}
 function cyberQuotePrices(){
  const lvl=cyberSecurityLevel(),rate=lvl>=2?.018:.02,balance=Math.max(0,Number(state.balance)||0);
@@ -1029,19 +1050,20 @@ const OFFICE_INCIDENTS=[
  {id:"server_heat",title:"Перегрев серверной стойки",desc:"Температура оборудования растёт. Без вмешательства серверная инфраструктура временно снизит доход.",cost:260,delay:120000,kind:"server",requires:"server",mitigation:["itinfra","itsec"],staffSupport:"sysadmin"},
  {id:"network_outage",title:"Сбой офисной сети",desc:"Серверная стойка потеряла связь с рабочими местами. IT-служба должна восстановить сетевое соединение до остановки части офисных процессов.",cost:340,delay:110000,kind:"network",requires:"server",mitigation:["itinfra","itsec"],staffSupport:"sysadmin"},
  {id:"desk",title:"Рабочее место не отвечает",desc:"Сотрудник сообщает о зависшем компьютере. IT-служба может устранить проблему.",cost:110,delay:80000,kind:"desk",requires:"desk",mitigation:["it","itservice","itdev"],staffSupport:"sysadmin"},
- {id:"power",title:"Кратковременный сбой электропитания",desc:"Часть офиса отключилась. Срочный вызов электрика восстановит работу быстрее.",cost:320,delay:150000,kind:"power",mitigation:["itinfra"]},
- {id:"request",title:"Сотрудник просит помощь",desc:"Новый сотрудник просит настроить рабочее место. Быстрое решение повышает эффективность офиса.",cost:90,delay:60000,kind:"request",mitigation:["it","agencyteam"]},
- {id:"client_order",title:"Срочный запрос от нового клиента",desc:"Потенциальный клиент ищет подрядчика для небольшой задачи. Можно быстро принять заказ и получить дополнительную выручку.",delay:100000,kind:"opportunity",actions:[{id:"accept",title:"Принять заказ · +$450",desc:"Команда выполнит экспресс-проект без авансовых затрат.",reward:450,bonusRole:"account"},{id:"decline",title:"Вежливо отказаться",desc:"Не брать дополнительную нагрузку.",reward:0}]},
+ {id:"power",title:"Кратковременный сбой электропитания",desc:"Часть офиса отключилась. Срочный вызов электрика восстановит работу быстрее.",cost:320,delay:150000,kind:"power",requiresAny:["server","itinfra","itservice","security","itsec","desk"],mitigation:["itinfra"]},
+ {id:"request",title:"Сотрудник просит помощь",desc:"Новый сотрудник просит настроить рабочее место. Быстрое решение повышает эффективность офиса.",cost:90,delay:60000,kind:"request",requiresAny:["desk","ceo","manager","sysadmin","reception","agency_studio","agency_project","agency_contract_hub"],mitigation:["it","agencyteam"]},
+ {id:"client_order",title:"Срочный запрос от нового клиента",desc:"Потенциальный клиент ищет подрядчика для небольшой задачи. Можно быстро принять заказ и получить дополнительную выручку.",delay:100000,kind:"opportunity",requiresAny:["reception","ceo","desk","manager","agency_studio","agency_project","agency_contract_hub"],actions:[{id:"accept",title:"Принять заказ · +$450",desc:"Команда выполнит экспресс-проект без авансовых затрат.",reward:450,bonusRole:"account"},{id:"decline",title:"Вежливо отказаться",desc:"Не брать дополнительную нагрузку.",reward:0}]},
  {id:"investor_visit",title:"Визит частного инвестора",desc:"Инвестор заинтересовался финансовыми результатами корпорации. Подготовьте короткую презентацию портфеля.",delay:110000,kind:"opportunity",requires:"invest_terminal",actions:[{id:"pitch",title:"Провести презентацию · $180",desc:"Подготовка материалов может принести корпоративный грант.",cost:180,reward:620,bonusRole:"investment_analyst"},{id:"decline",title:"Перенести встречу",desc:"Не отвлекать команду от текущих операций.",reward:0}]},
- {id:"media_request",title:"Запрос на рекламную кампанию",desc:"Партнёр предлагает срочно разместить рекламную кампанию. Медиа-команда может заработать и увеличить охват.",delay:100000,kind:"opportunity",requires:"media_ads",actions:[{id:"launch",title:"Запустить кампанию · $120",desc:"Оплатить подготовку и размещение рекламы.",cost:120,reward:430,bonusRole:"media_strategist",audience:900},{id:"decline",title:"Отказаться",desc:"Сохранить бюджет.",reward:0}]},
+ {id:"media_request",title:"Запрос на рекламную кампанию",desc:"Партнёр предлагает срочно разместить рекламную кампанию. Медиа-команда может заработать и увеличить охват.",delay:100000,kind:"opportunity",requiresAny:["media_ads","media_studio"],actions:[{id:"launch",title:"Запустить кампанию · $120",desc:"Оплатить подготовку и размещение рекламы.",cost:120,reward:430,bonusRole:"media_strategist",audience:900},{id:"decline",title:"Отказаться",desc:"Сохранить бюджет.",reward:0}]},
  {id:"trade_signal",title:"Необычный рыночный сигнал",desc:"Торговый терминал зафиксировал краткосрочную возможность. Риск-аналитик может проверить сигнал перед сделкой.",delay:90000,kind:"opportunity",requires:"trade_terminal",actions:[{id:"analyze",title:"Проверить сигнал · $150",desc:"Консервативная сделка после анализа.",cost:150,reward:360,bonusRole:"risk_analyst"},{id:"decline",title:"Пропустить сигнал",desc:"Не подвергать капитал риску.",reward:0}]},
  {id:"security_audit",title:"Внеплановая проверка безопасности",desc:"В офис поступило уведомление о проверке доступа и защиты данных. Подготовьте инфраструктуру до завершения срока.",delay:100000,kind:"audit",requiresAny:["security","itsec"],mitigation:["itsec"],actions:[{id:"audit",title:"Провести аудит · $220",desc:"Проверить доступы и устранить замечания.",cost:220,reward:180,bonusRole:"risk_analyst"},{id:"wait",title:"Не реагировать",desc:"Проверка останется незакрытой.",reward:0}]}
 ];
 function officeIncidentState(){if(!state.officeIncidents||typeof state.officeIncidents!=="object")state.officeIncidents={active:null,history:[],nextAt:Date.now()+240000,stats:{resolved:0,missed:0,rewards:0,costs:0}};const x=state.officeIncidents;if(!Array.isArray(x.history))x.history=[];if(!x.stats||typeof x.stats!=="object")x.stats={resolved:0,missed:0,rewards:0,costs:0};["resolved","missed","rewards","costs"].forEach(k=>x.stats[k]=Math.max(0,Number(x.stats[k])||0));if(!Number(x.nextAt))x.nextAt=Date.now()+240000;return x;}
-function officeIncidentEligible(){const layout=Array.isArray(state.layout)?state.layout:[];const pool=OFFICE_INCIDENTS.filter(o=>(!o.requires||layout.some(x=>x.type===o.requires))&&(!o.requiresAny||o.requiresAny.some(t=>layout.some(x=>x.type===t))));return pool.length?pool:OFFICE_INCIDENTS.filter(o=>o.id==="request"||o.id==="client_order");}
-function officeIncidentOpen(incident){const s=officeIncidentState();s.active={...incident,startedAt:Date.now(),deadline:Date.now()+incident.delay};officeIncidentRender();save();}
-function officeIncidentHasStaffSupport(a){const layout=Array.isArray(state.layout)?state.layout:[];return a?.staffSupport==="sysadmin"&&layout.some(o=>o.type==="sysadmin");}
-function officeIncidentDiscount(a){const mitigation=Array.isArray(a?.mitigation)?a.mitigation:[],layout=Array.isArray(state.layout)?state.layout:[],progress=Array.isArray(state.developmentProgress)?state.developmentProgress:[],itBuildings=["itdesk","server","itservice","itinfra","itsec"],hasRelevantBuilding=mitigation.some(id=>id==="it"?layout.some(o=>itBuildings.includes(o.type)):layout.some(o=>o.type===id)),hasRelevantProgress=mitigation.some(id=>progress.includes(id)),base=hasRelevantBuilding?0.5:hasRelevantProgress?0.7:1;return base*(officeIncidentHasStaffSupport(a)?0.85:1); }
+function officeIncidentEligible(){return window.OfficeGameEvents?window.OfficeGameEvents.eligibleIncidents(OFFICE_INCIDENTS,companyPlacedEntries()):[];}
+function officeIncidentOpen(incident){const s=officeIncidentState(),target=window.OfficeGameEvents?.findIncidentTarget(incident,companyPlacedEntries());s.active={...incident,targetFloorId:target?.floorId??activeFloorId,targetObjectId:target?.object?.id||null,startedAt:Date.now(),deadline:Date.now()+incident.delay};officeIncidentRender();save();}
+function officeIncidentHasStaffSupport(a){return a?.staffSupport==="sysadmin"&&companyPlacedEntries().some(entry=>entry.object.type==="sysadmin");}
+function officeIncidentDiscount(a){const mitigation=Array.isArray(a?.mitigation)?a.mitigation:[],objects=companyPlacedEntries().map(entry=>entry.object),progress=Array.isArray(state.developmentProgress)?state.developmentProgress:[],itBuildings=["itdesk","server","itservice","itinfra","itsec"],hasRelevantBuilding=mitigation.some(id=>id==="it"?objects.some(o=>itBuildings.includes(o.type)):objects.some(o=>o.type===id)),hasRelevantProgress=mitigation.some(id=>progress.includes(id)),base=hasRelevantBuilding?0.5:hasRelevantProgress?0.7:1;return base*(officeIncidentHasStaffSupport(a)?0.85:1);}
+
 function officeIncidentRender(){const s=officeIncidentState(),m=$("officeIncidentModal");if(!m)return;if(!s.active){m.classList.remove("show");return;}const a=s.active;if(a.sysadminRepairRequested){m.classList.remove("show");return;}$("officeIncidentTitle").textContent=a.title;$("officeIncidentDesc").textContent=a.desc;const discount=officeIncidentDiscount(a),actions=Array.isArray(a.actions)?a.actions:null;if(actions){$("officeIncidentActions").innerHTML=actions.map(o=>{const cost=Math.round((o.cost||0)*discount),disabled=state.balance<cost;return '<button data-office-incident="'+o.id+'" '+(disabled?'disabled':'')+'><b>'+o.title+'</b><span class="office-incident-action-desc">'+o.desc+(cost?' · стоимость '+money(cost):o.reward?' · награда '+money(o.reward):'')+'</span></button>';}).join("");$("officeIncidentFoot").textContent="Срок ответа: "+Math.max(0,Math.ceil((a.deadline-Date.now())/1000))+" сек. Выбор повлияет на бюджет и результат отдела.";}else{const cost=Math.max(0,Math.round((a.cost||0)*discount));$("officeIncidentActions").innerHTML='<button data-office-incident="resolve" '+(state.balance<cost||a.sysadminRepairRequested?'disabled':'')+'><b>'+(a.sysadminRepairRequested?"Сисадмин устраняет неисправность…":"Решить сейчас · "+money(cost))+'</b>'+(a.sysadminRepairRequested?"Выполняется ремонт оборудования":"Вызвать специалиста и устранить проблему")+'</button><button data-office-incident="wait"><b>Отложить решение</b>Не тратить деньги сейчас</button>';$("officeIncidentFoot").textContent=(a.sysadminRepairRequested?"Сисадмин выполняет ремонт. Средства будут списаны после завершения работы. ":officeIncidentHasStaffSupport(a)?"Сисадмин проведёт диагностику и устранит неисправность после вашего решения. ":"")+(discount<1?"Профильная IT-инфраструктура или развитие дополнительно снижают стоимость.":"Решение можно отложить, но событие может иметь последствия.");}m.classList.add("show");}
 function officeIncidentSysadminRepairComplete(incident){const s=officeIncidentState();if(s.active!==incident||!incident.sysadminRepairRequested)return;incident.sysadminRepairRequested=false;incident.sysadminRepairStartedAt=null;incident.sysadminRepairCompleted=true;officeIncidentResolve("resolve",true);}
 function officeIncidentSysadminRepairFailed(incident){const s=officeIncidentState();if(s.active!==incident||!incident.sysadminRepairRequested)return;incident.sysadminRepairRequested=false;incident.sysadminRepairStartedAt=null;incident.sysadminRepairError=true;toast("Сисадмин не смог добраться до оборудования. Попробуйте ещё раз.");officeIncidentRender();save();}
@@ -1053,13 +1075,37 @@ function officeIncidentResolve(choice,sysadminConfirmed=false){const s=officeInc
  else if(choice==="resolve"){const cost=Math.max(0,Math.round((a.cost||0)*officeIncidentDiscount(a)));if(state.balance<cost){toast("Недостаточно средств для устранения");return;}state.balance-=cost;if(a.kind==="request")state.balance+=Math.round(cost*.35);s.stats.resolved++;s.stats.costs+=cost;s.history.push({id:a.id,resolved:true,at:now,cost});toast(a.kind==="request"?"Заявка выполнена · сотрудник доволен":a.id==="network_outage"?(officeIncidentHasStaffSupport(a)?"Сеть восстановлена · сисадмин проверил соединение":"Сеть восстановлена"):officeIncidentHasStaffSupport(a)?"Неисправность устранена · сисадмин помог с диагностикой":"Проблема устранена");}
  else{s.stats.missed++;s.history.push({id:a.id,resolved:false,at:now});if(a.kind==="server"||a.kind==="power"||a.kind==="network"){cyberSecurityState.activeDebuffs.ddosUntil=Math.max(cyberSecurityState.activeDebuffs.ddosUntil||0,now+(a.kind==="network"?150000:120000));toast(a.kind==="network"?"Последствия: офисная сеть нестабильна, доход временно снижен":"Последствия: доход временно снижен");}else if(a.kind==="desk"){const d=state.layout.find(o=>o.type==="desk");if(d)cyberSecurityState.activeDebuffs.blockedDesks[d.id]=now+90000;toast("Рабочее место временно остановлено");}else toast("Заявка отложена");}
  s.history=s.history.slice(-20);s.active=null;s.nextAt=now+240000+Math.random()*240000;save();syncPlayer(false);updateUI();officeIncidentRender();}
-function officeIncidentTick(){const s=officeIncidentState(),now=Date.now();if(s.active){if(!$("officeIncidentModal").classList.contains("show")&&!s.active.sysadminRepairRequested)officeIncidentRender();if(now>=s.active.deadline){const a=s.active;if(a.sysadminRepairRequested){const started=Number(a.sysadminRepairStartedAt)||now;if(now-started<120000){a.deadline=now+15000;officeIncidentRender();save();}else{officeIncidentSysadminRepairFailed(a);officeIncidentResolve("wait");}}else officeIncidentResolve("wait");}return;}if(now>=s.nextAt){const pool=officeIncidentEligible();officeIncidentOpen(pool[Math.floor(Math.random()*pool.length)]);}}
+function officeIncidentTick(){
+ const incidentState=officeIncidentState(),now=Date.now(),pool=officeIncidentEligible();
+ if(incidentState.active&&!pool.some(incident=>incident.id===incidentState.active.id)){
+  incidentState.active=null;incidentState.nextAt=now+240000;officeIncidentRender();officeIncident3DClear();save();return;
+ }
+ if(!pool.length){
+  if(now>=incidentState.nextAt){incidentState.nextAt=now+240000;save();}
+  return;
+ }
+ if(incidentState.active){
+  if(!$("officeIncidentModal").classList.contains("show")&&!incidentState.active.sysadminRepairRequested)officeIncidentRender();
+  if(now>=incidentState.active.deadline){
+   const incident=incidentState.active;
+   if(incident.sysadminRepairRequested){
+    const started=Number(incident.sysadminRepairStartedAt)||now;
+    if(now-started<120000){incident.deadline=now+15000;officeIncidentRender();save();}
+    else{officeIncidentSysadminRepairFailed(incident);officeIncidentResolve("wait");}
+   }else officeIncidentResolve("wait");
+  }
+  return;
+ }
+ if(now>=incidentState.nextAt)officeIncidentOpen(pool[Math.floor(Math.random()*pool.length)]);
+}
+
 // 3D event presentation: lightweight markers and visitors reuse the game's existing character rig.
 const officeIncident3D={group:null,visitor:null,activeId:null,phase:0,route:null,routeIndex:0,routeProgress:0,routePos:null};
 function officeIncident3DTarget(a){
- const map={printer:"printer",server_heat:"server",network_outage:"server",desk:"desk",power:"server",investor_visit:"invest_terminal",media_request:"media_ads",trade_signal:"trade_terminal",security_audit:"security",client_order:"reception"};
- const type=map[a?.id];return type?(currentLayout().find(o=>o.type===type)||null):null;
+ const target=window.OfficeGameEvents?.findIncidentTarget(a,companyPlacedEntries());
+ return target&&Number(target.floorId)===Number(activeFloorId)?target.object:null;
 }
+
 function officeIncident3DClear(){
  if(officeIncident3D.group?.parent)officeIncident3D.group.parent.remove(officeIncident3D.group);
  if(officeIncident3D.visitor?.parent)officeIncident3D.visitor.parent.remove(officeIncident3D.visitor);
@@ -1068,7 +1114,8 @@ function officeIncident3DClear(){
 function officeIncident3DUpdate(dt,now){
  const a=state.viewing?null:state.officeIncidents?.active;
  if(!a||!threeFurnitureGroup){if(officeIncident3D.activeId)officeIncident3DClear();return;}
- const target=officeIncident3DTarget(a),root=target?threeFurnitureGroup.children.find(g=>g.userData?.object===target):null;
+ const target=officeIncident3DTarget(a);if(!target){if(officeIncident3D.activeId)officeIncident3DClear();return;}
+ const root=threeFurnitureGroup.children.find(g=>g.userData?.object===target)||null;
  if(officeIncident3D.activeId!==a.id){officeIncident3DClear();officeIncident3D.activeId=a.id;officeIncident3D.phase=Math.random()*6.28;}
  if(!officeIncident3D.group||officeIncident3D.group.parent!==threeFurnitureGroup){
   const g=new THREE.Group(),ringMat=new THREE.MeshBasicMaterial({color:a.actions?0x60a5fa:0xf59e0b,transparent:true,opacity:.8,depthWrite:false}),glowMat=new THREE.MeshBasicMaterial({color:a.actions?0x93c5fd:0xfbbf24,transparent:true,opacity:.55});
@@ -1103,14 +1150,26 @@ function officeIncident3DUpdate(dt,now){
  }else if(officeIncident3D.visitor){officeIncident3D.visitor.parent?.remove(officeIncident3D.visitor);officeIncident3D.visitor=null;officeIncident3D.route=null;}
 }
 function cyberTick(){
- const now=Date.now(),debuffs=cyberSecurityState.activeDebuffs;let changed=false;
+ const now=Date.now();
+ if(!cyberSecurityFacilityExists()){
+  const debuffs=cyberSecurityState.activeDebuffs||{};
+  const hadEffects=!!cyberSecurityState.activeThreat||!!debuffs.ddosUntil||
+   Object.keys(debuffs.blockedDesks||{}).length>0||!!debuffs.shieldCharges||!!debuffs.shieldUntil;
+  cyberSecurityState.activeThreat=null;
+  cyberSecurityState.activeDebuffs={ddosUntil:0,blockedDesks:{},shieldUntil:0,shieldCharges:0};
+  if(!Number(cyberSecurityState.nextAttackAt)||cyberSecurityState.nextAttackAt<=now)cyberSecurityState.nextAttackAt=now+randomCyberDelay();
+  cyberHideModal();
+  if(hadEffects)save();
+  return;
+ }
+ const debuffs=cyberSecurityState.activeDebuffs;let changed=false;
  if((debuffs.ddosUntil||0)>0&&debuffs.ddosUntil<=now){debuffs.ddosUntil=0;changed=true;toast("DDoS-эффект завершён · доход восстановлен");}
  Object.keys(debuffs.blockedDesks||{}).forEach(id=>{if(debuffs.blockedDesks[id]<=now){delete debuffs.blockedDesks[id];changed=true;toast("IT-стол разблокирован · работа восстановлена");}});
  if((debuffs.shieldCharges||0)>0&&(debuffs.shieldUntil||0)<=now){debuffs.shieldUntil=0;debuffs.shieldCharges=0;changed=true;}
- let t=cyberSecurityState.activeThreat;
- if(t){
-  if(t.stage==="early_warning"&&now>=t.attackAt)cyberBeginResponse();
-  else if(t.stage==="response"&&now>=t.expiresAt)cyberApplyConsequences(t,t.expiresAt);
+ const threat=cyberSecurityState.activeThreat;
+ if(threat){
+  if(threat.stage==="early_warning"&&now>=threat.attackAt)cyberBeginResponse();
+  else if(threat.stage==="response"&&now>=threat.expiresAt)cyberApplyConsequences(threat,threat.expiresAt);
   else cyberRenderModal();
  }else if(cyberSecurityState.nextAttackAt<=now){
   cyberSecurityState.activeThreat=cyberCreateThreat("response",now);cyberBeginResponse();
@@ -5607,7 +5666,7 @@ $("settingMotion").addEventListener("click",()=>{officeSettings.reduceMotion=!of
 $("settingHaptics").addEventListener("click",()=>{officeSettings.haptics=!officeSettings.haptics;settingsPersist();haptic();});
 $("settingsSyncNow").addEventListener("click",async()=>{const b=$("settingsSyncNow");b.disabled=true;b.textContent="⏳ Синхронизация…";const ok=await syncPlayer(true);b.disabled=false;b.textContent="☁️ Синхронизировать сейчас";settingsRender();toast(ok?"Синхронизация завершена":"Не удалось синхронизировать — локальный прогресс сохранён");});
 $("settingsReset").addEventListener("click",()=>{officeSettings={reduceMotion:false,haptics:true};settingsPersist();toast("Настройки интерфейса сброшены");});
-async function restartGameFromSettings(){if(!confirm("НАЧАТЬ ИГРУ ЗАНОВО?\\n\\nБудут удалены офис, баланс, этажи, инвестиции, развитие, бизнес-бонусы и состояние кибербезопасности. Действие нельзя отменить."))return;const b=$("settingsRestartGame");if(b){b.disabled=true;b.textContent="⏳ Сброс…";}if(buildPreviewState)clearBuildPreview();if(cameraResetFrame)cancelAnimationFrame(cameraResetFrame);cameraResetFrame=0;state={balance:2500,prestige:0,layout:[],floorTier:0,gridSize:5,investments:{},peace:true,selected:null,rotation:0,sellMode:false,viewing:null,totalEarned:0,businessBonus:null,developmentProgress:["root","stage1"],developmentSpecialization:null,npcOffice:null,entranceDoorSide:null,doorSetupCompleted:false};floorTier=0;gridSize=5;cameraZoom=1;cameraOffsetX=0;cameraOffsetY=0;lastTap=null;cyberSecurityState=cyberDefaults();state.cyberSecurityState=cyberSecurityState;sysadminBrokenDesks={};sysadminNextBreakAt=Date.now()+45000+Math.random()*45000;try{localStorage.removeItem(KEY);localStorage.removeItem("office_broken_desks_v1");localStorage.removeItem("office_entrance_side_pending");}catch(e){}localSave();let cloudReset=false;if(db){try{const {error}=await db.from("players").delete().eq("id",playerId);if(error)throw error;cloudReady=true;cloudError="";cloudReset=true;}catch(err){cloudError=err?.message||String(err);cloudReady=false;}}const saved=await syncPlayer(false);if(b){b.disabled=false;b.textContent="⟲ Начать игру заново";}updateUI();renderTop();renderCompanies();resize();draw();developmentRenderMap();settingsRender();go("floor");const entranceGate=document.getElementById("entranceGate");if(entranceGate){entranceGate.classList.remove("show");entranceGate.style.display="";}try{localStorage.setItem("office_intro_pending","1");localStorage.removeItem("office_intro_seen");}catch(e){}if(window.__officeIntroOpen)window.__officeIntroOpen();toast(cloudReset&&saved?"Игра начата заново · облачное сохранение сброшено":saved?"Игра начата заново · прогресс сброшен":"Новый прогресс сохранён локально; облако пока недоступно");}
+async function restartGameFromSettings(){if(!confirm("НАЧАТЬ ИГРУ ЗАНОВО?\\n\\nБудут удалены офис, баланс, этажи, инвестиции, развитие, бизнес-бонусы и состояние кибербезопасности. Действие нельзя отменить."))return;const b=$("settingsRestartGame");if(b){b.disabled=true;b.textContent="⏳ Сброс…";}resetCorporateProgressState();let cloudReset=false;if(db){try{const {error}=await db.from("players").delete().eq("id",playerId);if(error)throw error;cloudReady=true;cloudError="";cloudReset=true;}catch(err){cloudError=err?.message||String(err);cloudReady=false;}}localSave();const saved=await syncPlayer(false);if(b){b.disabled=false;b.textContent="⟲ Начать игру заново";}updateUI();renderTop();renderCompanies();resize();draw();developmentRenderMap();settingsRender();go("floor");const entranceGate=document.getElementById("entranceGate");if(entranceGate){entranceGate.classList.remove("show");entranceGate.style.display="";}try{localStorage.setItem("office_intro_pending","1");localStorage.removeItem("office_intro_seen");}catch(e){}if(window.__officeIntroOpen)window.__officeIntroOpen();toast(cloudReset&&saved?"Игра начата заново · облачное сохранение сброшено":saved?"Игра начата заново · прогресс сброшен":"Новый прогресс сохранён локально; облако пока недоступно");}
 $("settingsRestartGame").addEventListener("click",restartGameFromSettings);const entranceGate=$("entranceGate");if(entranceGate)entranceGate.classList.toggle("show",!state.doorSetupCompleted);
 $("devMapNodes").addEventListener("click",e=>{const b=e.target.closest("[data-dev-node]");if(b)developmentSelectNode(b.dataset.devNode);});
 $("settingsMapCenter").addEventListener("click",()=>{developmentCenter();go("development");toast("Карта возвращена к исходному виду");});
@@ -5884,8 +5943,49 @@ $("devAddMoney").addEventListener("click",()=>{if(!devUnlocked)return;state.bala
 $("devAddPrestige").addEventListener("click",()=>{if(!devUnlocked)return;state.prestige+=100;save();syncPlayer(false);updateUI();haptic();toast("+100 ★ престижа");});
 $("devSpawnVip").addEventListener("click",()=>{if(!devUnlocked)return;const desks=state.layout.filter(o=>o.type==="desk");if(!desks.length){toast("Сначала постройте хотя бы один IT-стол");return;}const o=desks[Math.floor(Math.random()*desks.length)];activeVip={x:o.x,y:o.y,expires:Date.now()+60000};lastVipAt=Date.now();draw();haptic();toast("VIP-сделка вызвана!");});
 $("devClearFurniture").addEventListener("click",()=>{if(!devUnlocked)return;state.layout=[];activeVip=null;save();syncPlayer(false);updateUI();resize();haptic();toast("Мебель на этаже удалена");});
-$("devFullReset").addEventListener("click",()=>{if(!devUnlocked)return;state={balance:2500,prestige:0,layout:[],floorTier:0,gridSize:5,investments:{},peace:true,selected:null,rotation:0,sellMode:false,viewing:null,totalEarned:0};floorTier=0;gridSize=5;devFreeBuild=false;localStorage.setItem("office_dev_free_build","0");activeVip=null;lastVipAt=0;offlineReward=0;cameraZoom=1;cameraOffsetX=0;cameraOffsetY=0;lastTap=null;if(cameraResetFrame)cancelAnimationFrame(cameraResetFrame);cameraResetFrame=0;pointer=null;closeShop();$("upgradeCard").classList.remove("show");save();syncPlayer(false);updateUI();renderTop();renderCompanies();resize();updateDevPanel();haptic();toast("Полный сброс: Подвал · $2 500 · 0 ★");});
-$("resetBtn").addEventListener("click",()=>{if(!confirm("Сбросить баланс, этаж и инвестиции? Это действие нельзя отменить."))return;state={balance:2500,prestige:0,layout:[],floorTier:0,gridSize:5,investments:{},peace:true,selected:null,rotation:0,sellMode:false,viewing:null,totalEarned:0};floorTier=0;gridSize=5;cameraZoom=1;cameraOffsetX=0;cameraOffsetY=0;lastTap=null;if(cameraResetFrame)cancelAnimationFrame(cameraResetFrame);cameraResetFrame=0;save();syncPlayer(true);updateUI();renderTop();renderCompanies();resize();toast("Прогресс сброшен");});
+function resetCorporateProgressState(){
+ if(buildPreviewState)clearBuildPreview();
+ if(towerOverviewActive)closeTowerOverview();
+ upperFloorPreviewOn=false;
+ if(typeof disposeUpperFloorPreview==="function")disposeUpperFloorPreview();
+ floorTier=0;gridSize=5;activeFloorId=0;floorLayouts={0:[]};
+ const normalized=OfficeBuildingFloors.normalize({floorLayouts,activeFloorId:0,gridSize:5});
+ floorLayouts=normalized.floorLayouts;buildingFloors=normalized.floors;activeFloorId=0;gridSize=5;
+ Object.defineProperty(state,"layout",{configurable:true,enumerable:true,
+  get(){return state.viewing?state.viewing.layout:(floorLayouts[activeFloorId]||(floorLayouts[activeFloorId]=[]));},
+  set(value){if(state.viewing)state.viewing.layout=value;else floorLayouts[activeFloorId]=Array.isArray(value)?value:[];}
+ });
+ Object.assign(state,{
+  balance:2500,prestige:0,floorTier:0,gridSize:5,investments:{},peace:true,
+  selected:null,rotation:0,sellMode:false,viewing:null,totalEarned:0,
+  floorLayouts,buildingFloors,activeFloorId:0,
+  businessBonus:null,developmentProgress:["root","stage1"],developmentSpecialization:null,
+  npcOffice:null,entranceDoorSide:null,doorSetupCompleted:false,
+  dailyBonus:{lastClaimDay:-1,streak:0},achievementClaims:[],
+  officeIncidents:{active:null,history:[],nextAt:Date.now()+240000,stats:{resolved:0,missed:0,rewards:0,costs:0}}
+ });
+ state.layout=[];
+ cyberSecurityState=cyberDefaults();state.cyberSecurityState=cyberSecurityState;
+ sysadminBrokenDesks={};sysadminNextBreakAt=Date.now()+45000+Math.random()*45000;
+ activeVip=null;lastVipAt=0;offlineReward=0;
+ devFreeBuild=false;window.__officeFreeBuild=false;
+ localStorage.setItem("office_dev_free_build","0");
+ cameraZoom=1;cameraOffsetX=0;cameraOffsetY=0;threePanX=0;threePanZ=0;
+ lastTap=null;pointer=null;moveMode=false;
+ if(cameraResetFrame)cancelAnimationFrame(cameraResetFrame);cameraResetFrame=0;
+ try{localStorage.removeItem(KEY);localStorage.removeItem("office_broken_desks_v1");localStorage.removeItem("office_entrance_side_pending");}catch(error){}
+ if(typeof cyberHideModal==="function")cyberHideModal();
+ if(typeof officeIncident3DClear==="function")officeIncident3DClear();
+ if(typeof officeIncidentRender==="function")officeIncidentRender();
+ if(typeof threeSceneSignature!=="undefined"){
+  threeSceneSignature="";
+  if(typeof rebuildThreeScene==="function")rebuildThreeScene();
+ }
+ window.__officeSubGridInvalidate?.();
+}
+
+$("devFullReset").addEventListener("click",()=>{if(!devUnlocked)return;resetCorporateProgressState();closeShop();$("upgradeCard").classList.remove("show");save();syncPlayer(false);updateUI();renderTop();renderCompanies();resize();updateDevPanel();haptic();toast("Полный сброс: Гараж · $2 500 · 0 ★");});
+$("resetBtn").addEventListener("click",()=>{if(!confirm("Сбросить баланс, этажи и инвестиции? Это действие нельзя отменить."))return;resetCorporateProgressState();save();syncPlayer(true);updateUI();renderTop();renderCompanies();resize();toast("Прогресс сброшен · построен только гараж");});
 let last=performance.now(),incomeTimer=0;
 function spawnVip(){if(activeVip&&Date.now()>activeVip.expires)activeVip=null;if(!activeVip&&Date.now()-lastVipAt>=35000){const workers=state.layout.filter(o=>o.type==="ceo");const eligible=workers.length?workers:state.layout.filter(o=>o.type==="desk");if(eligible.length){const o=eligible[Math.floor(Math.random()*eligible.length)];activeVip={x:o.x,y:o.y,expires:Date.now()+15000};lastVipAt=Date.now();toast("Появилась VIP-сделка!");}}}
 function closeVipDeal(){if(!activeVip)return;const amount=companyIncomeFor()*15;state.balance+=amount;state.prestige+=5;floaters.push({x:activeVip.x,y:activeVip.y,amount,t:performance.now()});activeVip=null;const msg="СДЕЛКА! +"+money(amount)+" · +5 престижа";showNotice(msg);addEventFeed(msg);save();syncPlayer(false);updateUI();haptic();}
@@ -6746,6 +6846,32 @@ html,body,#app,#room{height:var(--tg-viewport-height,100dvh)!important}
 .dev-note{color:#94A3B8!important}
 .dev-close{color:#F8FAFC!important;background:#263851!important;border:1px solid #536a84!important;min-width:34px;min-height:32px;font-weight:900}
 .dev-action-grid button{color:#F8FAFC!important}
+
+/* Fixed-size elevator floor control: floor labels cannot expand the panel. */
+.building-floor-switcher{position:fixed!important;z-index:29!important;right:10px!important;top:calc(286px + env(safe-area-inset-top))!important;width:88px!important;min-width:88px!important;max-width:88px!important;display:none;align-items:stretch!important;gap:0!important;contain:inline-size;box-sizing:border-box}
+.elevator-shell{width:88px;min-width:88px;max-width:88px;padding:8px 7px;display:grid;grid-template-columns:1fr;gap:5px;border:1px solid rgba(112,164,203,.58);border-radius:16px;background:linear-gradient(160deg,rgba(13,31,51,.97),rgba(6,15,28,.97));box-shadow:0 12px 30px #0009,inset 0 1px rgba(255,255,255,.07);backdrop-filter:blur(14px)}
+.elevator-brand{text-align:center;font-size:8px;line-height:1;font-weight:900;letter-spacing:2px;color:#8da9c5}
+.elevator-display{height:67px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;border:1px solid rgba(57,207,220,.5);border-radius:10px;background:linear-gradient(180deg,#071d2c,#0b2536);box-shadow:inset 0 0 18px rgba(38,189,211,.13)}
+.elevator-digit{font-size:30px;line-height:1;font-weight:950;letter-spacing:1px;font-variant-numeric:tabular-nums;color:#4de1e0;text-shadow:0 0 12px rgba(46,220,223,.46)}
+.elevator-floor-label{max-width:100%;padding:0 2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:8px;line-height:1.1;font-weight:900;letter-spacing:.35px;color:#e5edf6}
+.elevator-display small{font-size:7px;line-height:1;color:#89a7bf;letter-spacing:1px;font-variant-numeric:tabular-nums}
+.building-floor-switcher .building-floor-step{width:100%!important;height:30px!important;min-height:30px!important;border-radius:8px!important;font-size:13px!important;font-weight:950!important;box-shadow:0 4px 10px #0006}
+.building-floor-switcher .elevator-up{background:linear-gradient(145deg,#0d8c83,#075e63)!important;border:1px solid #45d6bd!important;color:#e6fffb!important}
+.building-floor-switcher .elevator-down{background:linear-gradient(145deg,#a8661c,#754010)!important;border:1px solid #e6ae58!important;color:#fff4db!important}
+.building-floor-switcher .building-floor-step:disabled{opacity:.25!important;filter:grayscale(1)}
+.building-floor-switcher .elevator-list{width:100%;height:27px;padding:0;border:1px solid #526d8c;border-radius:8px;background:#1a304a;color:#c7e0f6;font-size:15px;font-weight:900}
+.building-floor-menu{top:0!important;right:calc(100% + 7px)!important;width:min(166px,calc(100vw - 116px))!important;max-height:42dvh!important}
+.elevator-shift-up{animation:elevatorPanelRise .42s ease-out}
+.elevator-shift-down{animation:elevatorPanelFall .42s ease-out}
+.elevator-number-up{animation:elevatorDigitRise .48s cubic-bezier(.2,.8,.2,1)}
+.elevator-number-down{animation:elevatorDigitFall .48s cubic-bezier(.2,.8,.2,1)}
+@keyframes elevatorPanelRise{0%{transform:translateY(7px);filter:brightness(.75)}55%{transform:translateY(-3px);filter:brightness(1.35)}100%{transform:translateY(0);filter:brightness(1)}}
+@keyframes elevatorPanelFall{0%{transform:translateY(-7px);filter:brightness(.75)}55%{transform:translateY(3px);filter:brightness(1.25)}100%{transform:translateY(0);filter:brightness(1)}}
+@keyframes elevatorDigitRise{0%{transform:translateY(12px);opacity:0;filter:blur(4px)}60%{transform:translateY(-2px);opacity:1;filter:blur(0)}100%{transform:translateY(0);opacity:1}}
+@keyframes elevatorDigitFall{0%{transform:translateY(-12px);opacity:0;filter:blur(4px)}60%{transform:translateY(2px);opacity:1;filter:blur(0)}100%{transform:translateY(0);opacity:1}}
+#threeRoom{transition:filter .25s ease,opacity .25s ease,transform .25s ease}
+body.floor-scene-transition #threeRoom{filter:blur(1.1px) brightness(1.14);opacity:.72;transform:translateY(-2px) scale(1.004)}
+@media(prefers-reduced-motion:reduce){.elevator-shift-up,.elevator-shift-down,.elevator-number-up,.elevator-number-down{animation:none!important}#threeRoom{transition:none!important}}
 </style>
 </body>
 </html>
