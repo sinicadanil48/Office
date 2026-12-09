@@ -131,5 +131,12 @@ assert.ok(html.includes('parent.userData.wallHeight=Number(wallH)||2.32'), "Offi
 assert.ok(html.includes('innerBottom=frameBottom+.055,innerHeight=Math.max(.08,frameHeight-.11)') && html.includes('centerY=w.bottom+w.height/2') && html.includes('panoramicGlassCenter=panoramicGlassBottom+panoramicGlassHeight/2'), "Window frames, glazing and mullions must use wall-bounded center coordinates");
 assert.ok(!towerSource.includes('podiumSize=maxFloorSize+.42') && towerSource.includes('towerFoundationSize=firstTowerSize+.42'), "The tower must have its own footprint-sized foundation and must not use the garage as a podium");
 assert.ok(html.includes('OfficeBuildingFloors.towerProgress(buildingFloors)') && html.includes('ЭТАЖЕЙ БАШНИ: "+progress.built+" / "+progress.max'), "Office HUD and tower overview must use the same office-floor progress counter");
+assert.ok(towerSource.includes('overviewMode==="garage"?[garageFloor]:OfficeBuildingFloors.towerFloors(allFloors)'), "Garage and tower overviews must render independent floor collections");
+assert.ok(towerSource.includes('towerFoundationSize=firstTowerSize+.42') && !towerSource.includes('podiumSize=maxFloorSize+.42'), "Tower foundation must be independent from the Garage podium");
+assert.ok(towerSource.includes('if(isGarageOverview)') && towerSource.includes('garageRoof=makeMat'), "Garage overview must have its own closed roof and cornice");
+assert.ok(towerSource.includes('if(topId<5)') && towerSource.includes('if(topId===5)'), "Tower floors 01–04 must receive a service roof and floor 05 the VIP roof");
+assert.ok(html.includes('function setTowerOverviewMode(mode)') && html.includes('id="towerOverviewModeToggle"') && html.includes('function openGarageOverview()'), "Garage must remain reachable from the Tower overview after purchase");
+assert.ok(html.includes('textContent=towerUnlocked?"🏙 Башня":"🚗 Гараж"'), "The HUD overview button must unlock the Tower only after floor 01 is purchased");
+assert.ok(html.includes('.bottom-nav .nav-btn .ni svg') && html.includes('text-overflow:clip!important'), "Bottom navigation icons and full elevator labels must remain visible");
 
 console.log("Interface regression: " + required.length + " contracts passed");
