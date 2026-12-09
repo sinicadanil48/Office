@@ -39,6 +39,14 @@ assert.deepEqual(Events.findIncidentTarget({ id: "security_audit", requiresAny: 
   object: layouts[2][0]
 });
 
+const onCurrentFloor=Events.collectFloorObjects(1,layouts);
+assert.deepEqual(onCurrentFloor.map(entry=>entry.object.type),["desk"]);
+assert.deepEqual(Events.eligibleIncidents([
+  { id: "desk", requires: "desk" },
+  { id: "security_audit", requiresAny: ["security", "itsec"] }
+], onCurrentFloor).map(item=>item.id), ["desk"]);
+assert.equal(Events.hasCyberSecurityFacility(placed), true,"security level is still company-wide");
+
 const removedSecurity = Events.collectCompanyObjects(floors, {
   0: [],
   1: layouts[1],
