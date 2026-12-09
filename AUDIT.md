@@ -131,3 +131,16 @@ Reference URLs:
 - tests/building-floors.test.js, tests/grid-system.test.js and tests/interface.test.js executed successfully in an isolated JavaScript test context after the changes.
 - All four executable inline JavaScript blocks in index.html passed syntax parsing.
 - No GitHub Actions run/status was returned for the direct push commits during this check. Telegram WebView/WebGL behavior and the sysadmin physical movement through doors still require an in-game/device check.
+## Reset, elevator and object-driven event correction — 2026-12-09
+
+- Unified all three progress-reset entry points (developer full reset, cabinet reset and settings restart) through one in-place reset routine. It clears the physical floor arrays and active floor, rebuilds a single garage floor, reinstalls the layout accessor, clears persisted incidents/cybersecurity/sysadmin/VIP state, reconstructs the 3D office scene and then writes the clean local/cloud save. This prevents a stale tower or stale floor switcher after reset.
+- Rebuilt the tower's starter level as a dedicated concrete garage with a garage portal/shutter, ramp, lane markings, lights and a parked vehicle when the floor has no placed objects. Other storeys retain their glazed office facade; the penthouse roof remains gated to physical floor ID 4.
+- Replaced the expanding floor-name switcher with a fixed-width elevator readout. It displays G/01–04, Garage/Floor/Penthouse and the built-floor count, with visually distinct up/down controls and directional panel/digit animations. The tower-view overlay remains separate.
+- Introduced office-events.js to evaluate incident prerequisites against real placed objects. Employee requests, client requests, printer/server/power events and specialist audits no longer use a generic fallback when the active office is empty. Incident markers and NPC tasks bind to an object on the active physical floor.
+- Cybersecurity threats require an installed Security or IT Security facility somewhere in the built tower. The security level and mitigation are company-wide; ransomware selects an actual desk from the built floors. If the security facility is removed, stale threat/debuff state is cleared.
+- The adjacent VIP-deal and broken-PC generators were audited: they already require a placed CEO/desk and a placed, working desk respectively, so an empty office cannot spawn those events.
+
+### Verification performed
+- GitHub Actions Office Game CI run #158 completed successfully, including JavaScript syntax, GridSystem, Telegram CloudStorage, floor progression, interface regression, object-gated event tests, persistence safeguards and local script references.
+- The subsequent floor-scoped event helper and garage visibility assertions were added to main after that run; rerun CI on the latest commit to validate those final follow-up changes.
+- Telegram WebView/WebGL visuals and touch interactions still require an on-device play check; automated CI does not emulate the Telegram runtime or render the Three.js scene.
