@@ -4,9 +4,20 @@ const Floors=require("../building-floors.js");
 const legacy=[{id:"desk-0",type:"desk",x:1,y:1}];
 const migrated=Floors.normalize({floorLayouts:{0:legacy},activeFloorId:0,gridSize:5});
 assert.equal(migrated.floors.length,1);
-assert.equal(migrated.floors[0].name,"Подвал");
+assert.equal(migrated.floors[0].name,"Гараж");
 assert.equal(migrated.floorLayouts[0][0].id,"desk-0");
 assert.equal(migrated.gridSize,5);
+
+const emptyPlaceholders=Floors.normalize({
+  buildingFloors:Array.from({length:5},(_,id)=>({id,name:"Этаж "+id,gridSize:id?7:5})),
+  floorLayouts:Object.fromEntries(Array.from({length:5},(_,id)=>[id,[]])),
+  activeFloorId:4,
+  gridSize:7
+});
+assert.equal(emptyPlaceholders.floors.length,1,"empty placeholder floors must stay locked");
+assert.equal(emptyPlaceholders.activeFloorId,0,"an invalid active floor must fall back to the garage");
+assert.equal(emptyPlaceholders.floors[0].label,"ГАРАЖ");
+assert.equal(Floors.nextPlan(emptyPlaceholders.floors,5,500).id,1);
 
 const blocked=Floors.purchase({...migrated,balance:2999,currentGridSize:5,now:100});
 assert.equal(blocked.ok,false);
@@ -40,11 +51,11 @@ assert.deepEqual([second.plan.cost,third.plan.cost,fourth.plan.cost],[9000,27000
 assert.equal(Floors.getFloor(fourth.floors,1).name,"Этаж 1");
 
 const historicalFloors=[
-  {id:0,name:"Подвал",gridSize:5},
-  {id:1,name:"Этаж 2",gridSize:7},
-  {id:2,name:"Этаж 3",gridSize:9},
-  {id:3,name:"Этаж 4",gridSize:11},
-  {id:4,name:"Этаж 5",gridSize:13}
+  {id:0,name:"Гараж",gridSize:5},
+  {id:1,name:"Этаж 2",gridSize:7,createdAt:100},
+  {id:2,name:"Этаж 3",gridSize:9,createdAt:200},
+  {id:3,name:"Этаж 4",gridSize:11,createdAt:300},
+  {id:4,name:"Этаж 5",gridSize:13,createdAt:400}
 ];
 const historicalLayouts={
   0:[],
@@ -69,7 +80,7 @@ assert.deepEqual(normalizedAgain.floorLayouts,normalized.floorLayouts);
 assert.equal(Floors.nextPlan(normalized.floors,7,500),null);
 
 const capped=Floors.normalize({
-  buildingFloors:Array.from({length:5},(_,id)=>({id,name:"Этаж "+(id+1),gridSize:id?9:5})),
+  buildingFloors:Array.from({length:5},(_,id)=>({id,name:"Этаж "+(id+1),gridSize:id?9:5,createdAt:id?100+id:0})),
   floorLayouts:Object.fromEntries(Array.from({length:5},(_,id)=>[id,[]])),
   activeFloorId:4,
   gridSize:9
@@ -116,7 +127,7 @@ assert.equal(migratedObjects.some(o=>o.migrationConflict),false);
 assert.equal(Floors.normalize({buildingFloors:[{id:0},{id:1}],floorLayouts:{0:[],1:[]},activeFloorId:1,gridSize:7}).floors[0].gridSize,5);
 
 const glassMigration=Floors.normalize({
-  buildingFloors:[{id:0,name:"Подвал",gridSize:13},{id:1,name:"Этаж 2",gridSize:13}],
+  buildingFloors:[{id:0,name:"Гараж",gridSize:13},{id:1,name:"Этаж 2",gridSize:13,createdAt:100}],
   floorLayouts:{0:[],1:[
     {id:"glass-long",type:"glass_partition_2",x:3,y:3,rot:0,edgeKey:"z:3:3"},
     {id:"glass-door",type:"glass_wall_door",x:5,y:4,rot:1,edgeKey:"x:5:4"},
@@ -128,16 +139,16 @@ assert.deepEqual(glassMigration.floorLayouts[1].map(o=>o.id).sort(),["glass-door
 assert.deepEqual(glassMigration.floorLayouts[1].map(o=>o.type).sort(),["glass_partition_2","glass_wall_door","wall_partition_small"]);
 const canonicalFloors=Floors.normalize({
   buildingFloors:[
-    {id:0,name:"Basement",label:"BASEMENT",gridSize:5},
-    {id:1,name:"Этаж 2",label:"ЭТАЖ 02",gridSize:7},
-    {id:2,name:"Этаж 3",label:"ЭТАЖ 10",gridSize:7},
-    {id:3,name:"Этаж 4",label:"ЭТАЖ 25",gridSize:7},
-    {id:4,name:"Пентхаус",label:"ЭТАЖ 50",gridSize:7}
+    {id:0,name:"Garage",label:"GARAGE",gridSize:5},
+    {id:1,name:"Этаж 2",label:"ЭТАЖ 02",gridSize:7,createdAt:101},
+    {id:2,name:"Этаж 3",label:"ЭТАЖ 10",gridSize:7,createdAt:102},
+    {id:3,name:"Этаж 4",label:"ЭТАЖ 25",gridSize:7,createdAt:103},
+    {id:4,name:"Пентхаус",label:"ЭТАЖ 50",gridSize:7,createdAt:104}
   ],
   floorLayouts:{0:[],1:[],2:[],3:[],4:[]},activeFloorId:4,gridSize:7
 });
-assert.deepEqual(canonicalFloors.floors.map(f=>f.name),["Подвал","Этаж 1","Этаж 2","Этаж 3","Этаж 4 · Пентхаус"]);
-assert.deepEqual(canonicalFloors.floors.map(f=>f.label),["ПОДВАЛ","ЭТАЖ 01","ЭТАЖ 02","ЭТАЖ 03","ЭТАЖ 04 · ПЕНТХАУС"]);
+assert.deepEqual(canonicalFloors.floors.map(f=>f.name),["Гараж","Этаж 1","Этаж 2","Этаж 3","Этаж 4 · Пентхаус"]);
+assert.deepEqual(canonicalFloors.floors.map(f=>f.label),["ГАРАЖ","ЭТАЖ 01","ЭТАЖ 02","ЭТАЖ 03","ЭТАЖ 04 · ПЕНТХАУС"]);
 assert.equal(Floors.nextPlan(canonicalFloors.floors,7),null);
 const firstPlan=Floors.nextPlan(canonicalFloors.floors.slice(0,1),5,123);
 assert.equal(firstPlan.name,"Этаж 1");
