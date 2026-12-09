@@ -5,8 +5,8 @@
 })(typeof window !== "undefined" ? window : globalThis, function () {
   "use strict";
 
-  const MAX_FLOORS = 5;
-  const COSTS = [0, 3000, 9000, 27000, 81000];
+  const MAX_FLOORS = 6;
+  const COSTS = [0, 3000, 9000, 27000, 81000, 243000];
   const UPPER_FLOOR_GRID = 7;
   const clamp = (n, min, max) => Math.min(max, Math.max(min, n));
   const numericId = value => Number.isInteger(Number(value)) && Number(value) >= 0 ? Number(value) : null;

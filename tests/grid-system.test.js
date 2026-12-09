@@ -16,12 +16,12 @@ const service={id:"service-a",type:"itservice",x:2,y:2};
 grid.rebuild([service],o=>({x:o.x,y:o.y,w:1,h:1}),5);
 assert.equal(grid.getCell({x:4,z:6}).interactionSlots.length,1);
 assert.equal(grid.getCell({x:4,z:6}).interactionSlots[0].type,"work");
-assert.equal(grid.getCell({x:4,z:7}).passageSlots.length,1);
-// One 0.5 × 0.5 subcell behind a workstation is sufficient clearance.
+assert.equal(grid.getCell({x:4,z:7}).passageSlots.length,0,"desk should not reserve a second approach strip");
+// Desks no longer reserve a second approach row past their interaction cells.
 grid.rebuild([desk],o=>({x:o.x,y:o.y,w:1,h:1}),5);
-assert.equal(grid.wallIntersectsReservedPassage({type:"wall_partition",x:1,y:2,rot:0}),true);
-assert.equal(grid.canPlaceWall({type:"wall_partition",x:1,y:2,rot:0},[],{x:0,z:0}).reason,"reserved-passage");
-assert.equal(grid.wallIntersectsReservedPassage({type:"wall_partition",x:1,y:2.25,rot:0}),true);
+assert.equal(grid.wallIntersectsReservedPassage({type:"wall_partition",x:1,y:2,rot:0}),false);
+assert.equal(grid.canPlaceWall({type:"wall_partition",x:1,y:2,rot:0},[],{x:0,z:0}).valid,true);
+assert.equal(grid.wallIntersectsReservedPassage({type:"wall_partition",x:1,y:2.25,rot:0}),false);
 assert.equal(grid.wallIntersectsReservedPassage({type:"wall_partition",x:1,y:2.5,rot:0}),false);
 assert.equal(grid.canPlaceWall({type:"wall_partition",x:1,y:2.5,rot:0},[],{x:0,z:0}).valid,true);
 assert.equal(grid.canPlaceWall({type:"wall_partition",x:1,y:2.75,rot:0},[],{x:0,z:0}).valid,true);
@@ -42,7 +42,7 @@ assert.equal(grid.wallIntersectsDoorBuffer({type:"wall_partition",x:3.5,y:2,rot:
 // The same one-subcell rule applies to a workstation rotated by 90 degrees.
 const rotatedGrid=new Grid(5),rotatedDesk={id:"desk-rotated",type:"desk",x:1,y:1,rot:1};
 rotatedGrid.rebuild([rotatedDesk],o=>({x:o.x,y:o.y,w:1,h:1}),5);
-assert.equal(rotatedGrid.wallIntersectsReservedPassage({type:"wall_partition",x:2.25,y:1,rot:1}),true);
+assert.equal(rotatedGrid.wallIntersectsReservedPassage({type:"wall_partition",x:2.25,y:1,rot:1}),false);
 assert.equal(rotatedGrid.wallIntersectsReservedPassage({type:"wall_partition",x:2.5,y:1,rot:1}),false);
 assert.equal(rotatedGrid.canPlaceWall({type:"wall_door",x:2.5,y:1,rot:1},[],{x:0,z:0}).valid,true);
 const functionalStations=["itservice","itdev","itinfra","itsec","agency_studio","agency_project","agency_contract_hub","media_ads","media_studio","trade_terminal","invest_terminal"];

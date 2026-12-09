@@ -64,6 +64,12 @@ assert.equal(fourth.floor.gridSize,7);
 assert.deepEqual(fourth.floors.slice(1).map(f=>f.gridSize),[7,7,7,7]);
 assert.deepEqual([second.plan.cost,third.plan.cost,fourth.plan.cost],[9000,27000,81000]);
 assert.equal(Floors.getFloor(fourth.floors,1).name,"Этаж 1");
+const fifth=Floors.purchase({...fourth,balance:300000,currentGridSize:7,now:500});
+assert.equal(fifth.ok,true);
+assert.equal(fifth.floor.id,5);
+assert.equal(fifth.floor.name,"Этаж 5 · Пентхаус");
+assert.equal(fifth.plan.cost,243000);
+assert.equal(fifth.balance,57000);
 
 const historicalFloors=[
   {id:0,name:"Гараж",gridSize:5},
@@ -92,12 +98,12 @@ assert.equal(normalized.floorLayouts[4][0].id,"scale-13");
 const normalizedAgain=Floors.normalize(normalized);
 assert.deepEqual(normalizedAgain.floors.map(f=>f.gridSize),[5,7,7,7,7]);
 assert.deepEqual(normalizedAgain.floorLayouts,normalized.floorLayouts);
-assert.equal(Floors.nextPlan(normalized.floors,7,500),null);
+assert.equal(Floors.nextPlan(normalized.floors,7,500).id,5);
 
 const capped=Floors.normalize({
-  buildingFloors:Array.from({length:5},(_,id)=>({id,name:"Этаж "+(id+1),gridSize:id?9:5,createdAt:id?100+id:0})),
-  floorLayouts:Object.fromEntries(Array.from({length:5},(_,id)=>[id,[]])),
-  activeFloorId:4,
+  buildingFloors:Array.from({length:6},(_,id)=>({id,name:"Этаж "+(id+1),gridSize:id?9:5,createdAt:id?100+id:0})),
+  floorLayouts:Object.fromEntries(Array.from({length:6},(_,id)=>[id,[]])),
+  activeFloorId:5,
   gridSize:9
 });
 assert.equal(Floors.nextPlan(capped.floors,7),null);
@@ -158,13 +164,16 @@ const canonicalFloors=Floors.normalize({
     {id:1,name:"Этаж 2",label:"ЭТАЖ 02",gridSize:7,createdAt:101},
     {id:2,name:"Этаж 3",label:"ЭТАЖ 10",gridSize:7,createdAt:102},
     {id:3,name:"Этаж 4",label:"ЭТАЖ 25",gridSize:7,createdAt:103},
-    {id:4,name:"Пентхаус",label:"ЭТАЖ 50",gridSize:7,createdAt:104}
+    {id:4,name:"Этаж 4",label:"ЭТАЖ 04",gridSize:7,createdAt:104},
+    {id:5,name:"Пентхаус",label:"ЭТАЖ 05",gridSize:7,createdAt:105}
   ],
-  floorLayouts:{0:[],1:[],2:[],3:[],4:[]},activeFloorId:4,gridSize:7
+  floorLayouts:{0:[],1:[],2:[],3:[],4:[],5:[]},activeFloorId:5,gridSize:7
 });
-assert.deepEqual(canonicalFloors.floors.map(f=>f.name),["Гараж","Этаж 1","Этаж 2","Этаж 3","Этаж 4 · Пентхаус"]);
-assert.deepEqual(canonicalFloors.floors.map(f=>f.label),["ГАРАЖ","ЭТАЖ 01","ЭТАЖ 02","ЭТАЖ 03","ЭТАЖ 04 · ПЕНТХАУС"]);
+assert.deepEqual(canonicalFloors.floors.map(f=>f.name),["Гараж","Этаж 1","Этаж 2","Этаж 3","Этаж 4","Этаж 5 · Пентхаус"]);
+assert.deepEqual(canonicalFloors.floors.map(f=>f.label),["ГАРАЖ","ЭТАЖ 01","ЭТАЖ 02","ЭТАЖ 03","ЭТАЖ 04","ЭТАЖ 05 · ПЕНТХАУС"]);
 assert.equal(Floors.nextPlan(canonicalFloors.floors,7),null);
+assert.equal(canonicalFloors.floors[5].type,"office");
+assert.equal(canonicalFloors.floors[5].label,"ЭТАЖ 05 · ПЕНТХАУС");
 const firstPlan=Floors.nextPlan(canonicalFloors.floors.slice(0,1),5,123);
 assert.equal(firstPlan.name,"Этаж 1");
 assert.equal(firstPlan.label,"ЭТАЖ 01");
