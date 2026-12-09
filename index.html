@@ -3007,7 +3007,7 @@ function addGarageStarterSet(parent,n,scale=1){
  box(safeN*.34,wallH-.075,.12,.92,.035,.055,teal);
  box(.12,wallH-.075,safeN*.34,.055,.035,.92,teal);
 }function addGarageRollerDoor(parent,n,wallH=1.2){
- const width=Math.min(n*.72,3.55),height=Math.max(.62,Math.min(wallH-.12,wallH*.76)),bottom=.055,x=n/2,z=.035;
+ const width=Math.min(n*.66,3.15),height=Math.max(.70,Math.min(wallH-.08,wallH*.88)),bottom=.04,x=n/2,z=.035;
  const frame=mat(0x758890,.34,.72),panel=mat(0x263742,.46,.58),panelInset=mat(0x354c57,.52,.48),glass=mat(0x8dbbc1,.24,.28,{transparent:true,opacity:.48,depthWrite:false,emissive:0x12363a,emissiveIntensity:.18}),accent=mat(0x45cfc3,.28,.42,{emissive:0x16766f,emissiveIntensity:.6});
  const centerY=bottom+height/2;
  // Smooth flush overhead panel with three broad vertical leaves; no exposed roller slats.
