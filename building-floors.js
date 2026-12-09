@@ -290,5 +290,21 @@
     return wanted === null ? null : (Array.isArray(floors) ? floors.find(floor => floor && Number(floor.id) === wanted) || null : null);
   }
 
-  return { MAX_FLOORS, COSTS, UPPER_FLOOR_GRID, normalize, nextPlan, purchase, getFloor };
+  // The garage (id 0) is independent from the office tower stack.
+  function towerFloors(floors) {
+    return (Array.isArray(floors) ? floors : [])
+      .filter(floor => {
+        const id = numericId(floor?.id);
+        return id !== null && id > 0 && id < MAX_FLOORS;
+      })
+      .slice()
+      .sort((a, b) => Number(a.id) - Number(b.id));
+  }
+
+  function towerProgress(floors) {
+    const officeFloors = towerFloors(floors);
+    return { built: officeFloors.length, max: MAX_FLOORS - 1, ids: officeFloors.map(floor => Number(floor.id)) };
+  }
+
+  return { MAX_FLOORS, COSTS, UPPER_FLOOR_GRID, normalize, nextPlan, purchase, getFloor, towerFloors, towerProgress };
 });

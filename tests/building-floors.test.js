@@ -7,6 +7,8 @@ assert.equal(migrated.floors.length,1);
 assert.equal(migrated.floors[0].name,"Гараж");
 assert.equal(migrated.floorLayouts[0][0].id,"desk-0");
 assert.equal(migrated.gridSize,5);
+assert.deepEqual(Floors.towerFloors(migrated.floors).map(f=>f.id),[]);
+assert.deepEqual(Floors.towerProgress(migrated.floors),{built:0,max:5,ids:[]});
 
 const emptyPlaceholders=Floors.normalize({
   buildingFloors:Array.from({length:5},(_,id)=>({id,name:"Этаж "+id,gridSize:id?7:5})),
@@ -47,6 +49,8 @@ assert.equal(first.activeFloorId,1);
 assert.equal(first.floor.gridSize,7);
 assert.deepEqual(first.floorLayouts[1],[]);
 assert.equal(first.floorLayouts[0][0].id,"desk-0");
+assert.deepEqual(Floors.towerFloors(first.floors).map(f=>f.id),[1]);
+assert.deepEqual(Floors.towerProgress(first.floors),{built:1,max:5,ids:[1]});
 
 first.floorLayouts[1].push({id:"desk-1",type:"desk",x:2,y:2});
 const second=Floors.purchase({...first,balance:12000,currentGridSize:7,now:200});
@@ -70,6 +74,7 @@ assert.equal(fifth.floor.id,5);
 assert.equal(fifth.floor.name,"Этаж 5 · Пентхаус");
 assert.equal(fifth.plan.cost,243000);
 assert.equal(fifth.balance,57000);
+assert.deepEqual(Floors.towerProgress(fifth.floors),{built:5,max:5,ids:[1,2,3,4,5]});
 
 const historicalFloors=[
   {id:0,name:"Гараж",gridSize:5},

@@ -18,16 +18,17 @@ Serve the repository root over HTTP (for example with VS Code Live Server). Open
 The **＋ ПОСТРОИТЬ ЭТАЖ** preview is a real construction flow:
 1. Preview the next floor shell, glazing, desks, computers, server racks and plants.
 2. Confirm construction. The price for floor 2 is $3,000; later floors cost $9,000, $27,000 and $81,000. Maximum: five physical floors.
-3. Every upper office floor (2–5) uses the same 7×7 placement grid. Legacy upper-floor layouts are migrated to that footprint when loaded; the basement keeps its own grid.
-4. The main 3D scene shows one live, fully editable office only. When the basement is active, its soil columns remain visible; on upper floors, the same soil cutaway is placed behind the active room. Use the up/down arrows or floor menu to switch the live room. The complete multi-floor cutaway is shown in **Башня**.
-5. Floor surfaces are separated by 1.32 world units (1.20 wall height plus 0.12 slab); the tower overview and construction preview use the same vertical step.
+3. The Garage (floor ID 0) starts unlocked on its own 5×5 placement grid (10×10 subcells). Every office floor (IDs 1–5) uses the same 7×7 placement grid (14×14 subcells); legacy layouts are migrated to that footprint when loaded.
+4. Buying office floor 01 unlocks **Башня**. The tower overview renders only office floors 01–05 on an independent full-width foundation/lobby; the Garage is never stacked under it or used as its podium. The Garage remains available through the elevator and the overview switch.
+5. The standalone Garage overview includes a complete roof and access canopy. Tower floors 01–04 are capped by a service roof with a parapet and ventilation; floor 05 replaces it with the VIP helicopter roof, H pad and gold spire.
+6. The main 3D scene shows one live, fully editable location. Use the lift to switch between the Garage and purchased office floors. Floor surfaces are separated by 1.32 world units (1.20 wall height plus 0.12 slab); the tower overview and construction preview use the same vertical step.
 
 Physical floors are separate from the company's progression tier (Basement → Coworking → Business Centre → IT Tower → Penthouse). Progression changes company income multipliers; it does not resize or overwrite physical floor plans.
 
 ## Interface and development
 The main HUD uses a compact glass status panel and a four-destination bottom navigation. Rating, exchange and settings are grouped in the secondary **Ещё** menu. The full-screen development map groups the corporate milestones and five specialization branches, shows unlocked/available/locked states and provides a selected-node detail panel. Unlock costs, dependencies and save semantics remain in the existing development state model.
 
-The isometric building cutaway follows the supplied office-skyscraper reference: upper storeys 2–5 share one 7×7 footprint, the installed floor uses the same -2/-2 origin as its preview, and all upper storeys share a 1.32-unit vertical cadence. The basement has its own soil cutaway. The main room never overlays duplicate floors; the full building is isolated in the **Башня** overview.
+The isometric views are independent: **Гараж** renders only the starter garage and its site; **Башня** renders office floors 01–05 only, on their own 7×7 footprint and foundation. The garage is not part of the tower floor stack. Both views share the same built-floor counter (0–5), and the main room never overlays duplicate floors. The bottom navigation has five destinations: Office, Cabinet, Business, Development and More.
 
 ## Economy and saves
 Cash income, prestige and offline income aggregate all physical floor layouts. Employee energy/mood affects productivity; offline DDoS and blocked-desk periods remain included. Physical floor metadata and all floor layouts are saved in local storage and the Supabase layout metadata. Telegram CloudStorage provides an additional chunked backup.
