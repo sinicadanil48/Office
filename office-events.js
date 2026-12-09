@@ -18,6 +18,16 @@
     });
   }
 
+  function collectFloorObjects(floorId, floorLayouts) {
+    const id = Number(floorId);
+    if (!Number.isInteger(id) || id < 0) return [];
+    const layouts = floorLayouts && typeof floorLayouts === "object" ? floorLayouts : {};
+    const objects = Array.isArray(layouts[id]) ? layouts[id] : [];
+    return objects
+      .filter(object => object && typeof object.type === "string")
+      .map(object => ({ floorId: id, object }));
+  }
+
   function eligibleIncidents(definitions, entries) {
     const incidents = Array.isArray(definitions) ? definitions : [];
     const objects = Array.isArray(entries) ? entries : [];
@@ -69,6 +79,7 @@
 
   return {
     collectCompanyObjects,
+    collectFloorObjects,
     eligibleIncidents,
     hasCyberSecurityFacility,
     cyberSecurityLevel,
