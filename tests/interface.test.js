@@ -58,7 +58,7 @@ const required = [
   'portalWidth=Math.min(floorSize*.68,3.05)',
   'if(!(floorLayouts[floor.id]||[]).length){',
   'portalWidth=Math.min(floorSize*.68,3.05)',
-  'buildingFloors.length+"/"+OfficeBuildingFloors.MAX_FLOORS',
+  'buildingFloors.length+" / "+OfficeBuildingFloors.MAX_FLOORS',
   'function wallDoorZoneCells(o){const grid=getOfficeSubGrid();return grid?grid.wallDoorBufferRects(o):[];}',
   'copy.opacity=.13',
 
