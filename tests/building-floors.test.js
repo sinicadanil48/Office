@@ -19,6 +19,21 @@ assert.equal(emptyPlaceholders.activeFloorId,0,"an invalid active floor must fal
 assert.equal(emptyPlaceholders.floors[0].label,"ГАРАЖ");
 assert.equal(Floors.nextPlan(emptyPlaceholders.floors,5,500).id,1);
 
+const legacyRestoredFloor=Floors.normalize({
+  floorLayouts:{0:[],1:[{id:"legacy-office",type:"desk",x:1,y:1}]},
+  activeFloorId:1,
+  gridSize:7
+});
+assert.equal(legacyRestoredFloor.floors.length,2);
+assert.equal(legacyRestoredFloor.floors[1].built,true);
+const legacyFloorAfterClear=Floors.normalize({
+  buildingFloors:legacyRestoredFloor.floors,
+  floorLayouts:{0:[],1:[]},
+  activeFloorId:1,
+  gridSize:7
+});
+assert.equal(legacyFloorAfterClear.floors.length,2,"clearing furniture must not delete an inferred built floor");
+
 const blocked=Floors.purchase({...migrated,balance:2999,currentGridSize:5,now:100});
 assert.equal(blocked.ok,false);
 assert.equal(blocked.reason,"funds");
