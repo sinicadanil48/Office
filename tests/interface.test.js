@@ -30,6 +30,7 @@ const required = [
   'function resetCorporateProgressState()',
   'function isLegacyBrokenResetSnapshot(snapshot)',
   'function cleanLegacyBrokenResetSnapshot(snapshot={})',
+  'if(decoded.progressResetAt)resetCorporateProgressState();',
   'isLegacyBrokenResetSnapshot(decoded)?cleanLegacyBrokenResetSnapshot(decoded):decoded',
   'floorLayouts={0:[]}',
   'Object.defineProperty(state,"layout"',
