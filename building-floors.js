@@ -19,8 +19,8 @@
   function defaultFloor(id, gridSize) {
     return {
       id,
-      name: id === 0 ? "Подвал" : "Этаж " + id + (id === MAX_FLOORS - 1 ? " · Пентхаус" : ""),
-      label: id === 0 ? "ПОДВАЛ" : "ЭТАЖ " + String(id).padStart(2, "0") + (id === MAX_FLOORS - 1 ? " · ПЕНТХАУС" : ""),
+      name: id === 0 ? "Гараж" : "Этаж " + id + (id === MAX_FLOORS - 1 ? " · Пентхаус" : ""),
+      label: id === 0 ? "ГАРАЖ" : "ЭТАЖ " + String(id).padStart(2, "0") + (id === MAX_FLOORS - 1 ? " · ПЕНТХАУС" : ""),
       type: id === 0 ? "basement" : "office",
       gridSize: id === 0 ? clamp(Math.round(Number(gridSize) || 5), 5, 13) : UPPER_FLOOR_GRID,
       createdAt: 0
@@ -182,7 +182,11 @@
 
     const fallbackGrid = clamp(Math.round(Number(input.gridSize) || 5), 5, 13);
     const requestedActiveFloor = numericId(input.activeFloorId);
-    const ids = Object.keys(layouts).map(Number);
+    const populatedLayoutIds = Object.entries(layouts)
+      .filter(([, items]) => Array.isArray(items) && items.some(item =>
+        item && typeof item === "object" && item.type !== "__meta" && item.type !== "boss"
+      ))
+      .map(([id]) => Number(id));
     const sourceFloors = Array.isArray(input.buildingFloors) ? input.buildingFloors : (Array.isArray(input.floors) ? input.floors : []);
     const sourceById = new Map();
     for (const entry of sourceFloors) {
@@ -191,8 +195,14 @@
       if (id !== null) sourceById.set(id, entry);
     }
 
-    const maxId = Math.max(0, ...ids, ...sourceById.keys());
-    const count = clamp(Math.max(1, maxId + 1, sourceById.size), 1, MAX_FLOORS);
+    // Only persisted purchase metadata or real floor contents prove that an upper
+    // floor was built. Empty layout placeholders and auto-generated floor records
+    // must not turn a starter garage into a five-storey building.
+    const purchasedFloorIds = [...sourceById.entries()]
+      .filter(([id, entry]) => id === 0 || Number(entry.createdAt) > 0 || entry.built === true || entry.unlocked === true)
+      .map(([id]) => id);
+    const maxId = Math.max(0, ...populatedLayoutIds, ...purchasedFloorIds);
+    const count = clamp(maxId + 1, 1, MAX_FLOORS);
     const floors = [];
 
     for (let id = 0; id < count; id++) {
