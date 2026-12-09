@@ -2723,10 +2723,12 @@ function makeInteriorFloorMaterial(tier,n){
  g.fillStyle=p.base;g.fillRect(0,0,512,512);bg.fillStyle="#858585";bg.fillRect(0,0,512,512);rg.fillStyle="#bcbcbc";rg.fillRect(0,0,512,512);
  for(let i=0;i<4600;i++){const v=rand(),alpha=.018+rand()*.052,x=rand()*512,y=rand()*512,w=1+rand()*5,h=1+rand()*3;g.fillStyle=v>.5?"rgba(255,255,255,"+alpha+")":"rgba(0,0,0,"+alpha+")";g.fillRect(x,y,w,h);const shade=Math.round(105+rand()*100);bg.fillStyle="rgba("+shade+","+shade+","+shade+",.18)";bg.fillRect(x,y,w,h);rg.fillStyle="rgba("+Math.round(145+rand()*90)+",0,0,.20)";rg.fillRect(x,y,w,h);}
  if(tier===0){
-  g.strokeStyle="rgba(48,58,63,.68)";g.lineWidth=5;for(let q=0;q<=512;q+=128){g.beginPath();g.moveTo(q,0);g.lineTo(q,512);g.moveTo(0,q);g.lineTo(512,q);g.stroke();}
-  g.strokeStyle="rgba(229,233,230,.4)";g.lineWidth=1.5;for(let q=4;q<=512;q+=128){g.beginPath();g.moveTo(q,0);g.lineTo(q,512);g.moveTo(0,q);g.lineTo(512,q);g.stroke();}
-  for(let i=0;i<18;i++){let x=rand()*512,y=rand()*512;g.beginPath();g.moveTo(x,y);for(let k=0;k<4;k++){x+=rand()*18-9;y+=rand()*18-9;g.lineTo(x,y);}g.strokeStyle="rgba(43,49,51,.35)";g.lineWidth=1+rand();g.stroke();}
-  bg.strokeStyle="#555";bg.lineWidth=5;for(let q=0;q<=512;q+=128){bg.beginPath();bg.moveTo(q,0);bg.lineTo(q,512);bg.moveTo(0,q);bg.lineTo(512,q);bg.stroke();}
+  // Smooth epoxy-coated garage concrete: subtle large-format joints, no dirty basement masonry grid.
+  const epoxy=g.createLinearGradient(0,0,512,512);epoxy.addColorStop(0,"#a3adaf");epoxy.addColorStop(.52,"#899699");epoxy.addColorStop(1,"#aeb7b6");g.fillStyle=epoxy;g.fillRect(0,0,512,512);
+  for(let q=0;q<=512;q+=256){g.strokeStyle="rgba(41,57,64,.18)";g.lineWidth=2;g.beginPath();g.moveTo(q,0);g.lineTo(q,512);g.moveTo(0,q);g.lineTo(512,q);g.stroke();}
+  g.strokeStyle="rgba(237,242,239,.18)";g.lineWidth=1;for(let q=8;q<=512;q+=256){g.beginPath();g.moveTo(q,0);g.lineTo(q,512);g.moveTo(0,q);g.lineTo(512,q);g.stroke();}
+  bg.fillStyle="#92999a";bg.fillRect(0,0,512,512);rg.fillStyle="#d0d0d0";rg.fillRect(0,0,512,512);
+  for(let i=0;i<1300;i++){const x=rand()*512,y=rand()*512,a=.015+rand()*.035;g.fillStyle=i%2?"rgba(255,255,255,"+a+")":"rgba(22,37,43,"+a+")";g.fillRect(x,y,1+rand()*2,1+rand()*2);}
  }else if(tier===1){
   for(let row=0;row<8;row++){const off=row%2?128:0;for(let x=-128;x<640;x+=256){const xx=x+off;g.fillStyle=row%2?"rgba(245,205,151,.16)":"rgba(68,39,20,.09)";g.fillRect(xx+2,row*64+2,252,60);g.strokeStyle="rgba(71,44,27,.52)";g.lineWidth=3;g.strokeRect(xx+1,row*64+1,254,62);for(let k=0;k<7;k++){const yy=row*64+8+k*8;g.beginPath();g.moveTo(xx+12,yy);g.bezierCurveTo(xx+75,yy-5,xx+166,yy+5,xx+244,yy);g.strokeStyle="rgba(70,42,24,.17)";g.lineWidth=1;g.stroke();}bg.fillStyle="#6c6c6c";bg.fillRect(xx+1,row*64+1,254,62);bg.strokeStyle="#343434";bg.lineWidth=3;bg.strokeRect(xx+1,row*64+1,254,62);}}
  }else if(tier===2){
