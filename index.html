@@ -2828,51 +2828,22 @@ function addInteriorDecor(parent,n,tier,wallH){
  back(n/2,wallH-.15,.018,n-.08,.12,.12,trim);
  side(.018,wallH-.15,n/2,.12,.12,n-.08,trim);
  if(tier===0){
-  // Exposed concrete structure with a low masonry plinth and a high narrow basement window.
-  const brick=M(0x687176,.9),mortar=M(0x343d42,.95);
-  back(n/2,.16,.018,n-.12,.30,.10,brick);side(.018,.16,n/2,.10,.30,n-.12,brick);
-  for(let row=0;row<2;row++)for(let i=0;i<Math.floor(n/.48);i++){
-   const x=.28+i*.48+(row%2)*.24;
-   back(x,.06+row*.15,.078,.018,.012,.012,mortar);
-   side(.078,.06+row*.15,x,.012,.012,.018,mortar);
+  // Clean industrial garage finish: smooth concrete panels, compact protection rail and office-scale lighting.
+  const concrete=M(0x68777d,.88,.08),joint=M(0x34434b,.66,.28),light=M(0x45cfc3,.28,.42,.55),warm=M(0xd9b16a,.3,.38,.32);
+  back(n/2,wallH*.40,.075,n-.12,wallH*.52,.075,concrete);
+  side(.075,wallH*.40,n/2,.075,wallH*.52,n-.12,concrete);
+  back(n/2,wallH*.78,.12,n-.18,.018,.025,joint);
+  side(.12,wallH*.78,n/2,.025,.018,n-.18,joint);
+  back(n/2,wallH-.075,.12,n-.46,.035,.045,light);
+  side(.12,wallH-.075,n/2,.045,.035,n-.46,light);
+  back(n/2,.20,.12,n-.22,.075,.09,joint);
+  side(.12,.20,n/2,.09,.075,n-.22,joint);
+  for(const x of [n*.22,n*.78]){
+   back(x,wallH*.63,.115,.045,.20,.035,warm);
+   side(.115,wallH*.63,x,.035,.20,.045,warm);
   }
-  addArchitecturalWindow(parent,"back",n/2,wallH-.73,Math.min(2.35,n*.48),.34,{frame:0x252e34,glass:0xc18a4d,glow:0xffb45e,glowI:.48,bar:0x9a7650});
-  addWindowBackdrop(parent,"back",n/2,wallH-.73,Math.min(2.35,n*.48),.34,0);
-  addWindowLightStrip(parent,n/2,1.7,1.0,3.0,0xffc17a);
-  // Warm volumetric daylight shafts from the basement window, widening toward the floor.
-  const sunRayMat=new THREE.MeshBasicMaterial({color:0xffd99a,transparent:true,opacity:.105,side:THREE.DoubleSide,depthWrite:false,toneMapped:false});
-  const sunRaySoftMat=new THREE.MeshBasicMaterial({color:0xffc978,transparent:true,opacity:.052,side:THREE.DoubleSide,depthWrite:false,toneMapped:false});
-  const makeSunRay=(x0,x1,z0,z1,spread,lean,material)=>{
-   const yTop=wallH-.91,yBottom=.035;
-   const geo=new THREE.BufferGeometry();
-   const verts=[
-    x0,yTop,z0, x1,yTop,z0,
-    x0-spread+lean,yBottom,z1, x1+spread+lean,yBottom,z1
-   ];
-   geo.setAttribute("position",new THREE.Float32BufferAttribute(verts,3));
-   geo.setIndex([0,1,3,0,3,2]);geo.computeVertexNormals();
-   const ray=new THREE.Mesh(geo,material);ray.renderOrder=3;ray.frustumCulled=false;parent.add(ray);
-   return ray;
-  };
-  makeSunRay(n/2-.12,n/2+.12,.19,3.45,.68,-.12,sunRayMat);
-  makeSunRay(n/2-.08,n/2+.08,.2,2.65,.43,.22,sunRaySoftMat);
-  makeSunRay(n/2-.07,n/2+.07,.2,4.0,.54,-.48,sunRaySoftMat);
-  // A soft pool of reflected sunlight on the concrete floor.
-  const sunPool=new THREE.Mesh(new THREE.CircleGeometry(.92,48),new THREE.MeshBasicMaterial({color:0xe7b978,transparent:true,opacity:.075,depthWrite:false,side:THREE.DoubleSide,toneMapped:false}));
-  sunPool.rotation.x=-Math.PI/2;sunPool.position.set(n/2+.05,.012,2.55);sunPool.scale.set(1.25,1.65,1);sunPool.renderOrder=2;parent.add(sunPool);
-  // Existing wall lamp receives a visible amber halo and stronger local illumination.
-  const lampHalo=new THREE.Mesh(new THREE.SphereGeometry(.22,20,16),new THREE.MeshBasicMaterial({color:0xffb94f,transparent:true,opacity:.13,depthWrite:false,blending:THREE.AdditiveBlending,toneMapped:false}));
-  lampHalo.position.set(.115,2.15,n*.72);lampHalo.scale.set(.72,1.55,.72);lampHalo.renderOrder=4;parent.add(lampHalo);
-  const lampCore=new THREE.Mesh(new THREE.SphereGeometry(.075,18,14),new THREE.MeshBasicMaterial({color:0xffd88a,transparent:true,opacity:.34,depthWrite:false,blending:THREE.AdditiveBlending,toneMapped:false}));
-  lampCore.position.set(.105,2.15,n*.72);lampCore.scale.set(.72,1.45,.72);lampCore.renderOrder=5;parent.add(lampCore);
-  // Pipework follows the rear-wall faces; it never projects into the room.
-  for(let i=0;i<3;i++)lineMesh(parent,new THREE.Vector3(.22,.62+i*.43,.085),new THREE.Vector3(n-.22,.62+i*.43,.085),.027,M(i===1?0x8c9698:0x53616a,.48,.72));
-  lineMesh(parent,new THREE.Vector3(.085,.46,.3),new THREE.Vector3(.085,.46,n-.25),.024,M(0x69777c,.48,.7));
-  for(let i=0;i<Math.floor(n/1.5);i++){
-   const x=.7+i*1.45;back(x,.58,.10,.56,.48,.045,dark);
-   for(let q=0;q<4;q++)back(x-.18+q*.12,.62,.13,.035,.12,.018,M(q===1?0xd4a64f:0x8b9ba0,.5,.3,q===1?.45:0));
-  }
- }else if(tier===1){
+  addWallSconce(parent,.12,wallH*.68,n*.72,"back",0xffd49a);
+ } }else if(tier===1){
   // Warm coworking: two generous daylight windows, timber slats and pale wall fields.
   for(let i=0;i<2;i++){
    const x=n*(i+1)/3,w=Math.min(2.15,n*.31);
@@ -3001,58 +2972,54 @@ function addInteriorDecor(parent,n,tier,wallH){
 }
 
 function addGarageStarterSet(parent,n,scale=1){
- const S=Number(scale)||1;
- const make=(color,rough=.7,metal=0,extra={})=>new THREE.MeshStandardMaterial({color,roughness:rough,metalness:metal,...extra});
- const wood=make(0x98633e,.72),woodLight=make(0xb77b4d,.68),darkWood=make(0x563923,.78),metal=make(0x45535d,.46,.64),steel=make(0x7f8e93,.38,.72),screen=make(0x172b3b,.3,.35),rubber=make(0x111820,.88),hub=make(0xb5c2c8,.28,.8),lamp=make(0xf5dfaa,.24,.18,{emissive:0xb88c45,emissiveIntensity:.32});
+ const S=Number(scale)||1,safeN=Math.max(4,Number(n)||5),wallH=1.2;
+ const make=(color,rough=.72,metal=0,extra={})=>new THREE.MeshStandardMaterial({color,roughness:rough,metalness:metal,...extra});
  const box=(x,y,z,w,h,d,m)=>boxMesh(parent,x*S,y*S,z*S,w*S,h*S,d*S,m);
- // Shelving with books and storage boxes.
- const shelfX=.62,shelfZ=.38;
- box(shelfX,.02,shelfZ,.92,.07,.38,darkWood);box(shelfX,.38,shelfZ,.92,.07,.38,darkWood);box(shelfX,.77,shelfZ,.92,.07,.38,darkWood);
- for(let i=0;i<8;i++){const h=.18+(i%3)*.06,x=.29+i*.095;box(x,.09,shelfZ,.06,h,.20,[make(0x385b79),make(0x9d4f42),make(0xb28b42),make(0x45694d)][i%4]);}
- box(shelfX,.04,shelfZ,.07,1.08,.07,wood);box(shelfX+.40,.04,shelfZ,.07,1.08,.07,wood);box(shelfX,.04,shelfZ+.15,.88,1.08,.06,wood);box(shelfX,1.08,shelfZ,.98,.08,.42,wood);
- for(let i=0;i<2;i++)box(.44+i*.35,.46,shelfZ+.01,.22,.21,.23,make(0xb28b42,.82));
- // Work desk and retro computer.
- const deskX=1.23,deskZ=1.47;
- box(deskX,.70,deskZ,1.38,.10,.78,woodLight);
- for(const dx of [-.57,.57])for(const dz of [-.29,.29])box(deskX+dx,.34,deskZ+dz,.065,.69,.065,darkWood);
- box(deskX,.77,deskZ-.18,.48,.34,.35,make(0xd1c8b7,.84));
- box(deskX,.89,deskZ-.37,.38,.18,.035,make(0x303b43,.42,.18));box(deskX,.90,deskZ-.345,.28,.11,.018,screen);
- box(deskX-.02,.72,deskZ+.11,.55,.025,.18,make(0xc0c9cd,.54));
- box(deskX,.40,deskZ+.80,.44,.12,.42,make(0x384554,.76));box(deskX,.70,deskZ+1.02,.08,.62,.08,metal);
- // Blue waste bin.
- const bin=new THREE.Mesh(new THREE.CylinderGeometry(.17*S,.20*S,.34*S,12),make(0x284ca2,.42,.08));bin.position.set(.35*S,.17*S,2.38*S);parent.add(bin);
- // Car with wheels and the bright-blue cloth cover; front bumper and lights stay exposed.
- const carX=n*.68,carZ=n*.66,carW=1.55,carL=2.42,carBody=make(0x66757d,.38,.6),carTrim=make(0x172a36,.38,.54);
- box(carX,.17,carZ,carW,.31,carL,carBody);box(carX,.36,carZ+1.01,carW*.92,.12,.34,steel);
- box(carX,.27,carZ+1.22,carW,.14,.12,metal);box(carX,.28,carZ+1.285,.44,.085,.025,carTrim);
- for(const side of [-1,1]){box(carX+side*.49,.38,carZ+1.14,.20,.10,.045,lamp);for(const z of [carZ-.75,carZ+.72]){const wheel=new THREE.Mesh(new THREE.CylinderGeometry(.28*S,.28*S,.13*S,14),rubber);wheel.rotation.z=Math.PI/2;wheel.position.set((carX+side*.78)*S,.28*S,z*S);parent.add(wheel);const cap=new THREE.Mesh(new THREE.CylinderGeometry(.12*S,.12*S,.14*S,12),hub);cap.rotation.z=Math.PI/2;cap.position.set((carX+side*.79)*S,.28*S,z*S);parent.add(cap);}}
- const clothMaterial=new THREE.MeshPhysicalMaterial({color:0x2449b8,roughness:.62,metalness:.06,clearcoat:.3,clearcoatRoughness:.24,side:THREE.DoubleSide});
- const clothLength=2,clothWidth=1.68,clothCenterZ=carZ-.14,rows=28,cols=22,vertices=[],indices=[];
- for(let i=0;i<=rows;i++){const u=i/rows;for(let j=0;j<=cols;j++){const v=j/cols*2-1,profile=Math.max(0,1-Math.pow(Math.abs(v),1.55)),crown=Math.pow(profile,.48),end=.88+.12*Math.cos((u-.5)*Math.PI*2),folds=.035*Math.sin((u*5.2+v*.8)*Math.PI*2)+.018*Math.sin((u*11-v*2.7)*Math.PI*2);vertices.push((carX+v*clothWidth*.5)*S,(.32+.77*crown*end+folds)*S,(clothCenterZ+(u-.5)*clothLength)*S);if(i<rows&&j<cols){const a=i*(cols+1)+j,b=a+1,c=a+cols+1,d=c+1;indices.push(a,c,b,b,c,d);}}}
- const clothGeometry=new THREE.BufferGeometry();clothGeometry.setAttribute("position",new THREE.Float32BufferAttribute(vertices,3));clothGeometry.setIndex(indices);clothGeometry.computeVertexNormals();const cloth=new THREE.Mesh(clothGeometry,clothMaterial);cloth.castShadow=true;cloth.receiveShadow=true;parent.add(cloth);
- const seamMat=new THREE.LineBasicMaterial({color:0x6b87dc,transparent:true,opacity:.72});
- for(const v of [-.90,.90]){const points=[];for(let i=0;i<=rows;i++){const u=i/rows,p=Math.max(0,1-Math.pow(Math.abs(v),1.55)),y=(.32+.77*Math.pow(p,.48)*(.88+.12*Math.cos((u-.5)*Math.PI*2)))*S;points.push(new THREE.Vector3((carX+v*clothWidth*.5)*S,y,(clothCenterZ+(u-.5)*clothLength)*S));}parent.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(points),seamMat));}
- // Opposite-wall workbench, tool rails, chalkboard and cabinet.
- const benchX=n-.63,benchZ=1.48;
- box(benchX,.77,benchZ,1.05,.10,.66,woodLight);for(const dx of [-.43,.43])for(const dz of [-.24,.24])box(benchX+dx,.36,benchZ+dz,.06,.72,.06,darkWood);
- box(benchX,.30,benchZ+.17,.86,.48,.54,wood);for(let i=0;i<3;i++)box(benchX,.38+i*.15,benchZ+.45,.62,.025,.025,metal);
- box(benchX-.16,.86,benchZ-.06,.52,.035,.055,steel);box(benchX+.30,.86,benchZ-.10,.18,.16,.15,metal);
- const boardFrame=make(0x8e5732,.76),board=make(0x20262b,.92);
- box(n*.52,.36,.06,1.75,.72,.11,boardFrame);box(n*.52,.39,.125,1.62,.62,.025,board);
- for(let i=0;i<4;i++)box(n*.42+i*.18,.82,.146,.11,.022,.008,make(i%2?0xd7d8ce:0x92c8d3,.8));
- box(n*.82,.30,.12,.75,.66,.24,wood);box(n*.82,.32,.25,.58,.48,.035,darkWood);for(let i=0;i<4;i++)box(n*.82,.18+i*.12,.278,.46,.018,.02,steel);
- const glow=make(0xffd18a,.26,.1,{emissive:0xffb95b,emissiveIntensity:.9});box(.18,.86,n*.60,.16,.18,.12,metal);
- const bulb=new THREE.Mesh(new THREE.SphereGeometry(.075*S,12,10),glow);bulb.position.set(.18*S,.95*S,(n*.60+.10)*S);parent.add(bulb);
+ const graphite=make(0x26343e,.58,.42),panel=make(0x40515b,.64,.32),edge=make(0x98a7ab,.38,.7),dark=make(0x14232d,.52,.36);
+ const teal=make(0x45cfc3,.28,.45,{emissive:0x16766f,emissiveIntensity:.72}),warm=make(0xe4b96c,.32,.38,{emissive:0x916126,emissiveIntensity:.48});
+ const concreteMark=make(0xe2e7e4,.82,.04),yellow=make(0xd9ad59,.64,.12);
+ // Clear parking bay and circulation aisle. No display vehicle or loose floor furniture.
+ const bayW=Math.min(safeN*.70,3.05),bayL=Math.min(safeN*.56,2.65),bayX=safeN*.50,bayZ=safeN*.62;
+ box(bayX,.014,bayZ,bayW,.012,.018,concreteMark);
+ box(bayX-bayW/2,.014,bayZ,.018,.012,bayL,yellow);
+ box(bayX+bayW/2,.014,bayZ,.018,.012,bayL,yellow);
+ box(bayX,.014,bayZ+bayL/2,bayW,.012,.018,yellow);
+ // Flush, closed maintenance cabinets on the rear wall; no open shelves.
+ const cabX=.78,cabY=.40,cabZ=.20,cabW=1.28,cabH=.70,cabD=.30;
+ box(cabX,cabY,cabZ,cabW,cabH,cabD,graphite);
+ box(cabX,cabY+cabH/2-.025,cabZ+.158,cabW+.035,.05,.035,edge);
+ for(let i=0;i<3;i++){
+  const x=cabX-cabW/2+(i+.5)*cabW/3;
+  box(x,cabY,cabZ+cabD/2+.012,cabW/3-.018,cabH-.08,.018,panel);
+  box(x+.20,cabY,cabZ+cabD/2+.027,.022,.13,.025,edge);
+ }
+ // Flush service/charging panel on the side wall, scaled to the same 1.2-unit room height as the office.
+ box(.18,.56,safeN*.62,.22,.52,.34,graphite);
+ box(.18,.56,safeN*.62+.18,.025,.34,.018,panel);
+ box(.18,.78,safeN*.62+.20,.06,.025,.02,teal);
+ box(.18,.36,safeN*.62+.20,.09,.025,.02,warm);
+ // Low-projection wall protection rails, well below worker shoulder height.
+ box(safeN*.50,.18,.11,safeN*.78,.10,.08,edge);
+ box(.11,.18,safeN*.50,.08,.10,safeN*.78,edge);
+ // Two compact linear luminaires stay below the wall top.
+ box(safeN*.34,wallH-.075,.12,.92,.035,.055,teal);
+ box(.12,wallH-.075,safeN*.34,.055,.035,.92,teal);
+}function addGarageRollerDoor(parent,n,wallH=1.2){
+ const width=Math.min(n*.72,3.55),height=Math.max(.62,Math.min(wallH-.12,wallH*.76)),bottom=.055,x=n/2,z=.035;
+ const frame=mat(0x758890,.34,.72),panel=mat(0x263742,.46,.58),panelInset=mat(0x354c57,.52,.48),glass=mat(0x8dbbc1,.24,.28,{transparent:true,opacity:.48,depthWrite:false,emissive:0x12363a,emissiveIntensity:.18}),accent=mat(0x45cfc3,.28,.42,{emissive:0x16766f,emissiveIntensity:.6});
+ const centerY=bottom+height/2;
+ // Smooth flush overhead panel with three broad vertical leaves; no exposed roller slats.
+ boxMesh(parent,x,centerY,z,width+.16,height+.14,.12,frame);
+ boxMesh(parent,x,centerY,z+.075,width,height,.055,panel);
+ for(let i=0;i<3;i++){
+  const leafW=width/3-.025,leafX=x-width/2+(i+.5)*width/3;
+  boxMesh(parent,leafX,bottom+.055,z+.107,leafW,height-.11,.018,panelInset);
+  boxMesh(parent,leafX,bottom+height*.78,z+.12,leafW,.13,.012,glass);
+ }
+ for(let i=1;i<3;i++)boxMesh(parent,x-width/2+i*width/3,centerY,z+.125,.018,height-.12,.014,frame);
+ boxMesh(parent,x,bottom+height*.20,z+.14,width*.34,.018,.016,accent);
+ boxMesh(parent,x,bottom+height+.075,z+.04,width+.22,.045,.18,frame);
 }
-function addGarageRollerDoor(parent,n,wallH=1.2){
- const width=Math.min(n*.66,3.15),height=Math.min(wallH-.12,1.02),x=n/2,z=.035;
- const frame=mat(0x667782,.36,.68),panel=mat(0x394b58,.56,.48),slat=mat(0x9aa8ad,.42,.72),dark=mat(0x25323b,.58,.44),handle=mat(0xd3b06b,.3,.72);
- boxMesh(parent,x,.04,z,width+.22,.08,.18,frame);boxMesh(parent,x,.13,z-.018,width,.025,.10,dark);boxMesh(parent,x,.15,z,width-.10,height-.14,.065,panel);
- for(let i=0;i<7;i++){const y=.18+i*(height-.23)/6;boxMesh(parent,x,y,z+.035,width-.12,.026,.028,i%2?slat:dark);}
- for(const side of [-1,1]){boxMesh(parent,x+side*(width/2-.06),.16,z+.035,.045,height-.20,.045,frame);boxMesh(parent,x+side*(width/2-.06),.23,z+.06,.06,.08,.03,handle);}
- boxMesh(parent,x,.14,z+.06,width+.16,.06,.08,frame);
-}
-
 function addRoom3D(){
  if(threeFloorGroup){threeRoot.remove(threeFloorGroup);disposeThreeTree(threeFloorGroup);}
  threeFloorGroup=new THREE.Group();threeRoot.add(threeFloorGroup);
@@ -4997,6 +4964,25 @@ function towerBuildOverview(mainStack=false,overviewMode=towerOverviewMode){
   group.position.set(startX,-.085,z);parent.add(group);towerCars.push({group,startX,z,speed});
  };
  const buildTowerLandscape=()=>{
+  if(overviewMode==="garage"){
+   const siteWidth=maxFloorSize+5.2,siteDepth=maxFloorSize+5.4,siteCenterZ=1.0,siteTop=-.16;
+   const grass=makeMat(0x5b8c67,.96),grassDark=makeMat(0x42734f,.98),border=makeMat(0x263d49,.66,.2),paving=makeMat(0xc4cdca,.86),asphalt=makeMat(0x39464d,.94),line=makeMat(0xdce5df,.72),curb=makeMat(0xd7dcd7,.86);
+   box(root,siteWidth,.16,siteDepth,grass,0,-.24,siteCenterZ);box(root,siteWidth+.22,.12,siteDepth+.22,border,0,-.34,siteCenterZ);
+   const apronZ=maxFloorSize/2+.85,driveWidth=Math.min(maxFloorSize*.78,3.55);
+   box(root,driveWidth+.9,.045,1.55,paving,0,siteTop+.018,apronZ);
+   box(root,driveWidth,.05,siteDepth*.30,asphalt,0,siteTop+.04,siteCenterZ+siteDepth*.29);
+   box(root,driveWidth+.16,.07,.07,curb,-(driveWidth+.16)/2,siteTop+.06,siteCenterZ+siteDepth*.29);
+   box(root,driveWidth+.16,.07,.07,curb,(driveWidth+.16)/2,siteTop+.06,siteCenterZ+siteDepth*.29);
+   for(let x=-driveWidth/2+.35;x<=driveWidth/2-.2;x+=.55)box(root,.018,.012,1.48,line,x,siteTop+.05,apronZ);
+   for(const side of [-1,1]){
+    const x=side*(maxFloorSize/2+1.65);
+    box(root,.72,.035,siteDepth-1.6,grassDark,x,siteTop+.02,siteCenterZ);
+    makeTowerTree(root,side*(maxFloorSize/2+1.8),-.65,.62);
+    sphere(root,.20,grassDark,side*(maxFloorSize/2+1.15),siteTop+.20,2.1,.9,.72,.9);
+    makeTowerLamp(root,side*(driveWidth/2+.38),apronZ+.72);
+   }
+   return {siteWidth,siteDepth,garage:true};
+  }
   const siteWidth=maxFloorSize+7.2,siteDepth=maxFloorSize+8.8,siteCenterZ=2.0,siteTop=-.16;
   const grass=makeMat(0x4c805a,.96),grassDark=makeMat(0x376b4a,.98),border=makeMat(0x26394a,.66,.24),paving=makeMat(0xb9c4c5,.88),pavingLight=makeMat(0xd3d9d7,.82),asphalt=makeMat(0x303b43,.96),line=makeMat(0xf1eee2,.8),curb=makeMat(0xd6d9d5,.88);
   box(root,siteWidth,.16,siteDepth,grass,0,-.24,siteCenterZ);box(root,siteWidth+.22,.12,siteDepth+.22,border,0,-.34,siteCenterZ);
@@ -5050,69 +5036,55 @@ function towerBuildOverview(mainStack=false,overviewMode=towerOverviewMode){
   }
   const wallH=FLOOR_WALL_HEIGHT,windowH=1.78,windowY=.30+windowH/2;
   if(Number(floor.id)===0){
-   // The starter level is a real parking garage, not another glass office floor.
-   const concrete=makeMat(0x69757a,.94,.04),darkConcrete=makeMat(0x293943,.84,.12);
-   const garageFrame=makeMat(0x9ca9ad,.36,.68),garageDark=makeMat(0x101d29,.72,.24);
-   const garageLight=makeMat(0xf4c66b,.24,.35,{emissive:0xa96712,emissiveIntensity:.75});
-   // The Garage is a standalone location and never appears below the tower.
-   box(level,floorSize+.12,.30,.18,concrete,0,.15,-half);
-   box(level,.18,wallH,floorSize+.12,concrete,-half,wallH/2,0);
-   box(level,.18,wallH,floorSize+.12,concrete,half,wallH/2,0);
-   box(level,floorSize+.12,.22,.18,darkConcrete,0,wallH-.11,-half);
-   const portalWidth=Math.min(floorSize*.68,3.05),portalHeight=1.72,pierWidth=(floorSize-portalWidth)/2;
-   box(level,pierWidth,wallH,.24,concrete,-half+pierWidth/2,wallH/2,half);
-   box(level,pierWidth,wallH,.24,concrete,half-pierWidth/2,wallH/2,half);
-   box(level,portalWidth,wallH-portalHeight,.24,concrete,0,portalHeight+(wallH-portalHeight)/2,half);
-   box(level,portalWidth-.12,portalHeight-.10,.09,garageDark,0,portalHeight/2,half+.105);
-   box(level,portalWidth+.14,.12,.34,garageFrame,0,portalHeight+.06,half+.12);
-   box(level,.12,portalHeight+.12,.34,garageFrame,-portalWidth/2-.01,portalHeight/2,half+.12);
-   box(level,.12,portalHeight+.12,.34,garageFrame,portalWidth/2+.01,portalHeight/2,half+.12);
-   for(let row=0;row<8;row++){
-    const y=.18+row*.18;
-    box(level,portalWidth-.20,.022,.035,row%2===0?garageFrame:darkConcrete,0,y,half+.17);
+   // Standalone compact garage. The shell follows the same 2.32-unit storey height as the tower.
+   const garageWall=makeMat(0x829198,.88,.06),garageBase=makeMat(0x465760,.74,.18),garageFrame=makeMat(0xa6b2b4,.34,.68);
+   const garagePanel=makeMat(0x263944,.48,.56),garageInset=makeMat(0x354c57,.55,.42),garageGlass=makeMat(0x9ec8ca,.22,.26,{transparent:true,opacity:.5,depthWrite:false});
+   const garageAccent=makeMat(0x45cfc3,.28,.44,{emissive:0x16766f,emissiveIntensity:.7}),garageWarm=makeMat(0xe0b56d,.3,.44,{emissive:0x8b6328,emissiveIntensity:.44});
+   const garageTop=makeMat(0x374b56,.56,.42),garageDark=makeMat(0x172731,.68,.26);
+   const portalWidth=Math.min(floorSize*.76,3.42),portalHeight=1.78,pierWidth=(floorSize-portalWidth)/2;
+   // Smooth concrete shell and strong base plinth.
+   box(level,floorSize+.12,.30,.18,garageBase,0,.15,-half);
+   box(level,.18,wallH,floorSize+.12,garageWall,-half,wallH/2,0);
+   box(level,.18,wallH,floorSize+.12,garageWall,half,wallH/2,0);
+   box(level,floorSize+.12,.22,.18,garageTop,0,wallH-.11,-half);
+   box(level,pierWidth,wallH,.24,garageWall,-half+pierWidth/2,wallH/2,half);
+   box(level,pierWidth,wallH,.24,garageWall,half-pierWidth/2,wallH/2,half);
+   box(level,portalWidth,wallH-portalHeight,.24,garageWall,0,portalHeight+(wallH-portalHeight)/2,half);
+   // Flush sectional face, broad vertical leaves and a narrow frosted transom replace the old striped shutter.
+   box(level,portalWidth+.18,.10,.34,garageFrame,0,.055,half+.12);
+   box(level,portalWidth+.12,portalHeight+.12,.20,garageFrame,0,portalHeight/2,half+.12);
+   box(level,portalWidth,portalHeight,.07,garagePanel,0,portalHeight/2,half+.18);
+   for(let i=0;i<3;i++){
+    const leafW=portalWidth/3-.035,leafX=-portalWidth/2+(i+.5)*portalWidth/3;
+    box(level,leafW,portalHeight-.12,.025,garageInset,leafX,portalHeight/2,half+.225);
+    box(level,leafW-.08,.16,.018,garageGlass,leafX,portalHeight-.22,half+.245);
    }
+   for(let i=1;i<3;i++)box(level,.018,portalHeight-.14,.035,garageFrame,-portalWidth/2+i*portalWidth/3,portalHeight/2,half+.25);
+   box(level,portalWidth*.42,.026,.025,garageAccent,0,.24,half+.26);
+   box(level,portalWidth+.35,.10,.42,garageFrame,0,portalHeight+.08,half+.14);
+   // Integrated side-wall light bars stay within the actual 2.32-unit wall height.
    for(const side of [-1,1]){
-    box(level,.10,.12,.055,garageLight,side*(portalWidth/2-.12),portalHeight+.23,half+.12);
-    box(level,.045,.30,.05,garageLight,side*(portalWidth/2-.10),.28,half+.22);
+    box(level,.055,.64,.07,garageDark,side*(half+.105),1.08,half*.48);
+    box(level,.025,.44,.03,garageWarm,side*(half+.15),1.08,half*.48);
    }
-   box(level,portalWidth+.72,.09,1.12,foundation,0,-.16,half+.55);
-   for(const side of [-1,1]){
-    box(level,.045,.012,.96,garageLight,side*(portalWidth*.42),-.106,half+.57);
-    box(level,.20,.025,.07,garageLight,side*(portalWidth/2-.18),-.105,half+.04);
-   }
-   box(level,portalWidth-.18,.055,.09,darkConcrete,0,.045,half+.20);
-   if(!(floorLayouts[floor.id]||[]).length){
-    const carBody=makeMat(0x276d85,.42,.48),carTrim=makeMat(0x172a36,.38,.54);
-    const carGlass=makeMat(0x8ab8c5,.2,.34,{transparent:true,opacity:.72,depthWrite:false});
-    const tire=makeMat(0x111820,.88,.04),hub=makeMat(0xb4c1c6,.3,.78),lamp=makeMat(0xf6d68d,.25,.25,{emissive:0xa87929,emissiveIntensity:.5});
-    box(level,1.28,.32,.62,carBody,0,.36,-.10);
-    box(level,.76,.34,.52,carBody,0,.68,-.10);
-    box(level,.66,.25,.535,carGlass,0,.69,-.10);
-    box(level,1.12,.055,.64,carTrim,0,.24,-.10);
-    for(const x of [-.43,.43])for(const z of [-.33,.16]){
-     const wheel=cylinder(level,.145,.145,.09,12,tire,x,.28,z);wheel.rotation.z=Math.PI/2;
-     const wheelHub=cylinder(level,.072,.072,.095,12,hub,x,.28,z);wheelHub.rotation.z=Math.PI/2;
-    }
-    for(const x of [-.43,.43])box(level,.12,.075,.025,lamp,x,.43,.225);
-    box(level,.16,.075,.025,carTrim,0,.44,-.425);
-   }
+   box(level,portalWidth-.22,.08,.09,garageBase,0,.04,half+.20);
+   // Full roof and continuous eaves close the garage; no car or freestanding shelves are generated.
    if(isGarageOverview){
-    const garageRoof=makeMat(0x243b49,.48,.54),garageEave=makeMat(0x8c9ca3,.36,.68),garageVent=makeMat(0x526673,.48,.62),ventMetal=makeMat(0xa6b2b5,.32,.72);
+    const garageRoof=makeMat(0x21343f,.46,.6),garageEave=makeMat(0xa2afb2,.34,.68),garageVent=makeMat(0x4b606a,.44,.62),ventMetal=makeMat(0xb4c0c1,.3,.74);
     const roofY=wallH+.075;
-    // Roof slab, projecting cornice and entrance canopy close the starter garage.
     box(level,floorSize+.48,.18,floorSize+.48,garageRoof,0,roofY,0);
     box(level,floorSize+.60,.055,floorSize+.60,garageEave,0,roofY+.112,0);
-    box(level,portalWidth+.88,.12,.76,garageRoof,0,roofY+.02,half+.34);
+    box(level,portalWidth+.58,.12,.74,garageRoof,0,roofY+.02,half+.34);
     box(level,floorSize+.52,.075,.09,garageEave,0,roofY+.105,half+.22);
     for(const side of [-1,1])box(level,.09,.13,floorSize+.52,garageEave,side*(half+.20),roofY+.10,0);
-    box(level,.72,.18,.52,garageVent,-floorSize*.20,roofY+.22,-floorSize*.16);
-    box(level,.54,.15,.44,garageVent,floorSize*.20,roofY+.205,floorSize*.18);
-    for(const x of [-floorSize*.20-.20,-floorSize*.20+.20])cylinder(level,.055,.055,.04,10,ventMetal,x,roofY+.33,-floorSize*.16);
-    cylinder(level,.05,.05,.035,10,ventMetal,floorSize*.20,roofY+.30,floorSize*.18);
+    box(level,.62,.16,.46,garageVent,-floorSize*.20,roofY+.20,-floorSize*.16);
+    box(level,.46,.14,.38,garageVent,floorSize*.20,roofY+.19,floorSize*.18);
+    for(const x of [-floorSize*.20-.17,-floorSize*.20+.17])cylinder(level,.045,.045,.035,10,ventMetal,x,roofY+.30,-floorSize*.16);
+    cylinder(level,.04,.04,.03,10,ventMetal,floorSize*.20,roofY+.28,floorSize*.18);
    }
-   box(level,1.9,.56,.09,darkConcrete,0,1.05,labelZ-.08);
+   box(level,1.9,.54,.09,garageDark,0,1.05,labelZ-.08);
    label(level,floor.label||floor.name,0,1.05,labelZ,active);
-  }else{
+  }  }else{
    const floorId=Number(floor.id);
    const glassColors={1:0x9bc7d7,2:0xb6cbd3,3:0x3e879a,4:0x80b5c8,5:0x9eb8ca};
    const frameColors={1:0x8798a4,2:0x344c60,3:0x1d3946,4:0x263e50,5:0x9d845a};
