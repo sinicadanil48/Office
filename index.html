@@ -1381,7 +1381,24 @@ function getThreeSceneSignature(){const layout=currentLayout(),staff=state.viewi
 let buildPreviewState=null,threePreviewGroup=null,moveMode=false,quickBuildCell=null;
 let threePanX=0,threePanZ=0;
 const mat=(color,roughness=.72,metalness=0,extra={})=>new THREE.MeshStandardMaterial({color,roughness,metalness,...extra});
-function applyBasementTextures(){if(!threeFloorGroup)return;const floor=threeFloorGroup.userData.basementFloor;if(floor){const mats=Array.isArray(floor.material)?floor.material:[floor.material];mats.forEach(m=>{m.map=null;m.color.set(0x777b7c);m.needsUpdate=true;});}const walls=threeFloorGroup.userData.basementWalls;if(walls){[walls.left,walls.right].flat().filter(Boolean).forEach(mesh=>{const mats=Array.isArray(mesh.material)?mesh.material:[mesh.material];mats.forEach(m=>{m.map=null;m.color.set(0xd8d8d5);m.needsUpdate=true;});});}} const boxMesh=(parent,x,y,z,w,h,d,material,r=.035)=>{const geo=new THREE.BoxGeometry(w,h,d,1,1,1),m=new THREE.Mesh(geo,material);m.position.set(x,y+h/2,z);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m;};
+function applyBasementTextures(){
+ if(!threeFloorGroup)return;
+ const floor=threeFloorGroup.userData.basementFloor;
+ if(floor){
+  const grid=Math.max(5,Number(currentGridSize())||5),epoxy=makeInteriorFloorMaterial(0,grid);
+  epoxy.color.set(0xffffff);epoxy.needsUpdate=true;
+  const previous=Array.isArray(floor.material)?floor.material:[floor.material];
+  previous.forEach(material=>material?.dispose?.());
+  floor.material=epoxy;floor.receiveShadow=true;
+ }
+ const walls=threeFloorGroup.userData.basementWalls;
+ if(walls){
+  [walls.left,walls.right].flat().filter(Boolean).forEach(mesh=>{
+   const mats=Array.isArray(mesh.material)?mesh.material:[mesh.material];
+   mats.forEach(material=>{material.map=null;material.color.set(0xd8d8d5);material.needsUpdate=true;});
+  });
+ }
+} const boxMesh=(parent,x,y,z,w,h,d,material,r=.035)=>{const geo=new THREE.BoxGeometry(w,h,d,1,1,1),m=new THREE.Mesh(geo,material);m.position.set(x,y+h/2,z);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m;};
 const sphereMesh=(parent,x,y,z,r,material,scale=null)=>{const m=new THREE.Mesh(new THREE.SphereGeometry(r,16,12),material);m.position.set(x,y,z);if(scale)m.scale.set(...scale);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m;};
 const cylMesh=(parent,x,y,z,r1,r2,h,material,segments=16)=>{const m=new THREE.Mesh(new THREE.CylinderGeometry(r1,r2,h,segments),material);m.position.set(x,y+h/2,z);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m;};
 function lineMesh(parent,a,b,r,material){const d=new THREE.Vector3().subVectors(b,a),m=new THREE.Mesh(new THREE.CylinderGeometry(r,r,d.length(),8),material);m.position.copy(a).add(b).multiplyScalar(.5);m.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),d.normalize());m.castShadow=true;parent.add(m);return m;}
