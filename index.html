@@ -4934,7 +4934,7 @@ function towerBuildOverview(mainStack=false){
   if(Number(floor.id)===4){
    box(level,floorSize+.18,.10,floorSize+.18,accent,0,wallH-.02,0);
    sphere(level,.10,accent,0,1.86,half+.15,1.8,.55,.55);
-  }else{
+  }else if(Number(floor.id)!==0){
    const screen=makeMat(Number(floor.id)===3?0x0d2937:0x324a5c,.3,.28,{emissive:Number(floor.id)===3?0x087d91:0x7b5636,emissiveIntensity:.55});
    box(level,floorSize*.34,.50,.045,screen,0,1.05,-half+.10);
    for(let i=0;i<4;i++)box(level,.035,.32,.025,accent,-floorSize*.12+i*floorSize*.08,1.05,-half+.14);
