@@ -142,7 +142,10 @@ assert.ok(html.includes('OfficeBuildingFloors.canVisitFloor(buildingFloors,id)')
 assert.ok(html.includes('Flush, closed maintenance cabinets on the rear wall') && !html.includes('Shelving with books and storage boxes'), "Garage starter room must use closed storage, not exposed shelving");
 assert.ok(!html.includes('Car with wheels and the bright-blue cloth cover') && !html.includes('const carBody=makeMat(0x276d85'), "The Garage must not spawn the old covered or blue display cars");
 assert.ok(html.includes('function addGarageRollerDoor(parent,n,wallH=1.2)') && html.includes('Smooth flush overhead panel with three broad vertical leaves'), "Garage door geometry must scale to office wall height and use smooth flush panels");
-assert.ok(towerSource.includes('if(overviewMode==="garage")') && !towerSource.includes('addTowerCar(root,-siteWidth/2+1.2'), "Garage exterior must use its own quiet driveway without traffic or storefront clutter");
+const garageLandscapeStart=towerSource.indexOf('if(overviewMode==="garage"){');
+const garageLandscapeEnd=towerSource.indexOf('const siteWidth=maxFloorSize+7.2',garageLandscapeStart);
+const garageLandscapeSource=towerSource.slice(garageLandscapeStart,garageLandscapeEnd);
+assert.ok(garageLandscapeStart>=0 && garageLandscapeEnd>garageLandscapeStart && !garageLandscapeSource.includes("addTowerCar") && !garageLandscapeSource.includes("makeTowerShop"), "Garage exterior must use its own quiet driveway without traffic or storefront clutter");
 assert.ok(html.includes('hasOfficeFloors=officeFloorCount>0') && html.includes('textContent=hasOfficeFloors?"🏙 Башня":"🚗 Гараж"'), "The HUD overview button must unlock the Tower only after floor 01 is purchased");
 assert.ok(html.includes('.bottom-nav .nav-btn .ni svg') && html.includes('text-overflow:clip!important'), "Bottom navigation icons and full elevator labels must remain visible");
 
