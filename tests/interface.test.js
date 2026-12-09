@@ -53,7 +53,7 @@ const required = [
   'width:112px!important',
   'elevatorDigitRise',
   'office-events.js',
-  'Построено этажей: "+Math.max(0,buildingFloors.length-1)+" / "+(OfficeBuildingFloors.MAX_FLOORS-1)',
+  'ЭТАЖЕЙ БАШНИ: "+towerProgress.built+" / "+towerProgress.max',
   'switchBuildingFloor(id)',
   'portalWidth=Math.min(floorSize*.68,3.05)',
   'if(!(floorLayouts[floor.id]||[]).length){',
@@ -110,7 +110,7 @@ assert.ok(html.includes('canvas.addEventListener("pointerdown",e=>'), "Tower orb
 assert.ok(html.includes('moveByScreen(dx,dy)'), "Tower view must support actual panning");
 assert.ok(html.includes('data-pan="left"') && html.includes('data-pan="right"'), "Tower view must expose directional pan controls");
 assert.ok(html.includes('towerOrbitPanY=0'), "Tower camera target must support vertical panning");
-assert.ok(html.includes('hasUpperFloors=buildingFloors.some(floor=>Number(floor?.id)>0)') && html.includes('switcher.style.setProperty("display",hasUpperFloors&&!state.viewing&&floorPageActive?"flex":"none","important")'), "Elevator must appear on the garage as soon as an upper floor exists");
+assert.ok(html.includes('hasUpperFloors=OfficeBuildingFloors.towerProgress(buildingFloors).built>0') && html.includes('switcher.style.setProperty("display",hasUpperFloors&&!state.viewing&&floorPageActive?"flex":"none","important")'), "Elevator must appear on the garage as soon as an upper floor exists");
 assert.ok(html.includes(".elevator-up") && html.includes(".elevator-down") && html.includes(".elevator-digit"), "Elevator up/down buttons and floor display must have distinct styles");
 assert.ok(html.includes('office-dark-tabs-navigation-20261207') && html.includes('.modal-page{background:rgba(10,18,31,.97)!important'), "Navigation and tab interiors must use the dark theme");
 assert.ok(html.includes('dev-map-toolbar{top:calc(env(safe-area-inset-top,0px) + 76px)!important'), "Development map toolbar must sit higher");
@@ -125,11 +125,11 @@ assert.ok(!html.includes('<script id="office-main-tower-controls-20261207">'), "
 
 
 assert.ok(html.includes('id="office-round-5-ui-geometry-fixes-20261209"'), "Final UI override must remain present");
-assert.ok(html.includes('.bottom-nav{position:fixed!important;left:10px!important;right:10px!important;top:auto!important;bottom:calc(6px + env(safe-area-inset-bottom,0px))!important;'), "Bottom navigation must be anchored to the viewport bottom");
+assert.ok(html.includes('id="office-location-architecture-20261210"') && html.includes('bottom:0!important;') && html.lastIndexOf('id="office-location-architecture-20261210"')>html.indexOf("</head>"), "Bottom navigation must be anchored to the viewport bottom in the final stylesheet");
 assert.ok(!html.includes('.bottom-nav{position:relative!important;margin:0 11px 7px!important;'), "No later rule may move the tab bar back into document flow");
 assert.ok(html.includes('parent.userData.wallHeight=Number(wallH)||2.32'), "Office facade helpers must receive the real wall height");
-assert.ok(html.includes('frameHeight=Math.max(.18,Math.min(Number(h)||.18,wallTop-frameBottom))'), "Window frame height must be clamped to the wall envelope");
-assert.ok(towerSource.includes('podiumSize=maxFloorSize+.42'), "Tower overview must widen the garage podium to support upper floors");
-assert.ok(html.includes('Math.max(0,buildingFloors.length-1)+" / "+(OfficeBuildingFloors.MAX_FLOORS-1)'), "Tower progress must exclude the garage from the five-floor count");
+assert.ok(html.includes('innerBottom=frameBottom+.055,innerHeight=Math.max(.08,frameHeight-.11)') && html.includes('centerY=w.bottom+w.height/2') && html.includes('panoramicGlassCenter=panoramicGlassBottom+panoramicGlassHeight/2'), "Window frames, glazing and mullions must use wall-bounded center coordinates");
+assert.ok(!towerSource.includes('podiumSize=maxFloorSize+.42') && towerSource.includes('towerFoundationSize=firstTowerSize+.42'), "The tower must have its own footprint-sized foundation and must not use the garage as a podium");
+assert.ok(html.includes('OfficeBuildingFloors.towerProgress(buildingFloors)') && html.includes('ЭТАЖЕЙ БАШНИ: "+progress.built+" / "+progress.max'), "Office HUD and tower overview must use the same office-floor progress counter");
 
 console.log("Interface regression: " + required.length + " contracts passed");
