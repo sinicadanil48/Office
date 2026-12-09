@@ -136,7 +136,7 @@ assert.ok(towerSource.includes('towerFoundationSize=firstTowerSize+.42') && !tow
 assert.ok(towerSource.includes('if(isGarageOverview)') && towerSource.includes('garageRoof=makeMat'), "Garage overview must have its own closed roof and cornice");
 assert.ok(towerSource.includes('if(topId<5)') && towerSource.includes('if(topId===5)'), "Tower floors 01–04 must receive a service roof and floor 05 the VIP roof");
 assert.ok(html.includes('function setTowerOverviewMode(mode)') && html.includes('id="towerOverviewModeToggle"') && html.includes('function openGarageOverview()'), "Garage must remain reachable from the Tower overview after purchase");
-assert.ok(html.includes('textContent=towerUnlocked?"🏙 Башня":"🚗 Гараж"'), "The HUD overview button must unlock the Tower only after floor 01 is purchased");
+assert.ok(html.includes('hasOfficeFloors=officeFloorCount>0') && html.includes('textContent=hasOfficeFloors?"🏙 Башня":"🚗 Гараж"'), "The HUD overview button must unlock the Tower only after floor 01 is purchased");
 assert.ok(html.includes('.bottom-nav .nav-btn .ni svg') && html.includes('text-overflow:clip!important'), "Bottom navigation icons and full elevator labels must remain visible");
 
 console.log("Interface regression: " + required.length + " contracts passed");
