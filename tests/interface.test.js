@@ -24,6 +24,13 @@ const required = [
   'wall_partition_small',
   'function wallSegmentLength(',
   'if(a.sysadminRepairRequested){m.classList.remove("show");return;}',
+  'function sysadminCenterDoorRoute(route,ignore=[],snapshot=null)',
+  'sysadminCenterDoorRoute(route,ign,this.collisionSnapshot)',
+  'id="devFloorProgress"',
+  'Построено этажей: "+buildingFloors.length+" / "+OfficeBuildingFloors.MAX_FLOORS',
+  'switchBuildingFloor(id)',
+  'garageWidth=Math.min(floorSize*.52,2.55)',
+  'buildingFloors.length+"/"+OfficeBuildingFloors.MAX_FLOORS',
   'function wallDoorZoneCells(o){const grid=getOfficeSubGrid();return grid?grid.wallDoorBufferRects(o):[];}',
   'copy.opacity=.13',
 
