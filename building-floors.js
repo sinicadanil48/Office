@@ -229,7 +229,9 @@
     }
 
     const requested = numericId(input.activeFloorId);
-    const activeFloorId = requested !== null && requested < floors.length ? requested : 0;
+    const firstOfficeFloor = floors.find(floor => Number(floor.id) > 0) || null;
+    const requestedIsValid = requested !== null && requested < floors.length && (requested !== 0 || !firstOfficeFloor);
+    const activeFloorId = requestedIsValid ? requested : (firstOfficeFloor ? Number(firstOfficeFloor.id) : 0);
     return {
       floors,
       floorLayouts: layouts,
@@ -306,5 +308,12 @@
     return { built: officeFloors.length, max: MAX_FLOORS - 1, ids: officeFloors.map(floor => Number(floor.id)) };
   }
 
-  return { MAX_FLOORS, COSTS, UPPER_FLOOR_GRID, normalize, nextPlan, purchase, getFloor, towerFloors, towerProgress };
+  // Floor 0 is a one-time starter room; the exterior Garage remains in overview mode.
+  function canVisitFloor(floors, id) {
+    const wanted = numericId(id);
+    if (wanted === null || !getFloor(floors, wanted)) return false;
+    return wanted !== 0 || towerProgress(floors).built === 0;
+  }
+
+  return { MAX_FLOORS, COSTS, UPPER_FLOOR_GRID, normalize, nextPlan, purchase, getFloor, towerFloors, towerProgress, canVisitFloor };
 });

@@ -51,6 +51,9 @@ assert.deepEqual(first.floorLayouts[1],[]);
 assert.equal(first.floorLayouts[0][0].id,"desk-0");
 assert.deepEqual(Floors.towerFloors(first.floors).map(f=>f.id),[1]);
 assert.deepEqual(Floors.towerProgress(first.floors),{built:1,max:5,ids:[1]});
+assert.equal(Floors.canVisitFloor(first.floors,0),false,"the starter basement becomes inaccessible after floor 01 is purchased");
+assert.equal(Floors.canVisitFloor(first.floors,1),true);
+assert.equal(Floors.normalize({buildingFloors:first.floors,floorLayouts:first.floorLayouts,activeFloorId:0,gridSize:5}).activeFloorId,1,"legacy saves that still point at the starter basement migrate to floor 01");
 
 first.floorLayouts[1].push({id:"desk-1",type:"desk",x:2,y:2});
 const second=Floors.purchase({...first,balance:12000,currentGridSize:7,now:200});

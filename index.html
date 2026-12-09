@@ -941,7 +941,7 @@ function updateBuildingFloorUI(){
  if(floorLabel)floorLabel.textContent=activeId===0?"ГАРАЖ":activeId===5?"ПЕНТХАУС":"ЭТАЖ "+String(activeId).padStart(2,"0");
  if(count)count.textContent=String(activeId).padStart(2,"0")+" / "+String(OfficeBuildingFloors.MAX_FLOORS-1).padStart(2,"0");
  const down=$("buildingFloorDown"),up=$("buildingFloorUp");
- if(down)down.disabled=activeId<=0;
+ if(down)down.disabled=activeId<=(hasUpperFloors?1:0);
  if(up)up.disabled=activeId>=buildingFloors.length-1;
  if(purchase){
   purchase.style.display=canBuild&&floorPageActive?"flex":"none";
@@ -967,6 +967,7 @@ function animateElevatorFloorChange(direction){
 }
 function switchBuildingFloor(id){
  if(state.viewing)return false;
+ if(!OfficeBuildingFloors.canVisitFloor(buildingFloors,id)){toast("Стартовый подвал закрыт после открытия первого офисного этажа");return false;}
  const target=OfficeBuildingFloors.getFloor(buildingFloors,id);
  if(!target)return false;
  if(target.id===activeFloorId)return true;
@@ -981,8 +982,8 @@ function switchBuildingFloor(id){
 }
 
 function stepBuildingFloor(direction){
- const delta=Math.sign(Number(direction)||0),target=activeFloorId+delta;
- if(!delta||target<0||target>=buildingFloors.length)return false;
+ const delta=Math.sign(Number(direction)||0),minFloor=OfficeBuildingFloors.towerProgress(buildingFloors).built>0?1:0,target=activeFloorId+delta;
+ if(!delta||target<minFloor||target>=buildingFloors.length)return false;
  return switchBuildingFloor(target);
 }
 function buildBuildingFloor(){
@@ -5318,6 +5319,11 @@ function openBuildingOverview(mode){
 }
 function openTowerOverview(){const progress=OfficeBuildingFloors.towerProgress(buildingFloors);openBuildingOverview(progress.built>0?"tower":"garage");}
 function openGarageOverview(){openBuildingOverview("garage");}
+const towerOverviewLaunchButton=$("towerOverviewOpen");
+if(towerOverviewLaunchButton&&!towerOverviewLaunchButton.dataset.overviewLaunchBound){
+ towerOverviewLaunchButton.dataset.overviewLaunchBound="1";
+ towerOverviewLaunchButton.addEventListener("click",event=>{event.preventDefault();openTowerOverview();});
+}
 function closeTowerOverview(){
  if(!towerOverviewActive)return false;
  const previous=towerOverviewPrevious;
