@@ -39,21 +39,36 @@
         global.matchMedia?.("(prefers-reduced-motion: reduce)").matches);
  
       if (!this.G?.renderer || !this.G?.scene || !this.G?.root) {
-        this.label.textContent = "ВАША КОРПОРАЦИЯ НАЧИНАЕТСЯ ЗДЕСЬ";
-        this.caption.textContent = "От первого рабочего места — к собственной империи";
-        this.finalPanel.classList.add("visible"); this.finalReached = true;
-        this.overlay.classList.add("fallback");
-        this.fallbackTimer = global.setTimeout(() => {
-          if (this.active) this.cleanup(true);
-        }, 4600);
+        this.showFallback();
         return true;
       }
-      this.saveSceneState();
-      this.buildScene();
+      try {
+        this.saveSceneState();
+        this.buildScene();
+      } catch (error) {
+        this.showFallback(error);
+        return true;
+      }
       global.addEventListener("resize", this._resize, { passive: true });
-      if (this.reducedMotion) this.startedAt -= DURATION - 1;
+      // Reduced-motion users still see the entire story; only camera travel is disabled.
       this.frame(this.startedAt);
       return true;
+    }
+
+    showFallback(error) {
+      if (error) console.warn("IntroCutscene: using cinematic fallback", error);
+      if (this.active && (this.oldSceneState || this.montage)) this.cleanup(false);
+      this.active = true; this.exiting = false; this.finalReached = true;
+      this.overlay.classList.add("active", "fallback");
+      this.overlay.setAttribute("aria-hidden", "false");
+      this.overlay.style.opacity = "1";
+      global.document.body.classList.add("office-intro-playing");
+      this.label.textContent = "ВАША КОРПОРАЦИЯ НАЧИНАЕТСЯ ЗДЕСЬ";
+      this.caption.textContent = "От первого гаража — к вершине города";
+      this.finalPanel.classList.add("visible");
+      this.fallbackTimer = global.setTimeout(() => {
+        if (this.active) this.cleanup(true);
+      }, 4600);
     }
 
     saveSceneState() {
@@ -765,6 +780,14 @@
       }, 180);
     }
 
+    applyReducedMotionCamera(position, target, fov) {
+      if (!this.reducedMotion || !this.camera) return;
+      this.camera.position.copy(position);
+      this.camera.fov = fov;
+      this.camera.updateProjectionMatrix();
+      this.camera.lookAt(target);
+    }
+
     update(now) {
       const t = Math.max(0, now - this.startedAt) / 1000;
       this.elapsed = t;
@@ -820,6 +843,7 @@
         this.camera.fov = lerp(46, 39, smooth(t / 6));
         this.camera.updateProjectionMatrix();
         this.camera.lookAt(vec(0, 0.72 + Math.sin(t * 0.55) * 0.035, 0));
+        this.applyReducedMotionCamera(vec(8.7, 5.9, -9.8), vec(0, 0.72, 0), 46);
       } else if (t < 12) {
         const k = smooth((t - 6) / 6);
         const crane = vec(5.4, 3.7, -6.7).lerp(vec(2.5, 13.5, 22), k);
@@ -829,6 +853,7 @@
         this.camera.fov = lerp(39, 43, k);
         this.camera.updateProjectionMatrix();
         this.camera.lookAt(vec(0, 2.2 + Math.sin(t * 0.8) * 0.12, -5.8));
+        this.applyReducedMotionCamera(vec(2.5, 13.5, 22), vec(0, 2.2, -5.8), 43);
         this.beams.forEach((beam) => {
           const phase = ((t - 6) * 0.46 + beam.phase) % 1;
           const returning = (phase + 0.44) % 1;
@@ -868,6 +893,7 @@
         this.camera.fov = lerp(43, 38, k);
         this.camera.updateProjectionMatrix();
         this.camera.lookAt(vec(0, 5.2 + k * 0.65, 0));
+        this.applyReducedMotionCamera(vec(10.5, 10.5, 17.5), vec(0, 5.8, 0), 38);
         this.floorGroups.forEach((floor, index) => {
           const start = 12 + index * 1.35;
           const progress = smooth((t - start) / 0.95);
@@ -907,6 +933,7 @@
         this.camera.fov = 39;
         this.camera.updateProjectionMatrix();
         this.camera.lookAt(vec(0, 6.0, 0));
+        this.applyReducedMotionCamera(vec(18, 10, 15), vec(0, 6.0, 0), 39);
         const travel = ((t - 21.5) * 0.34) % 2;
         const elevatorProgress = travel < 1 ? travel : 2 - travel;
         if (this.elevatorCar) this.elevatorCar.position.y = 0.36 + elevatorProgress * 10.15;
@@ -931,6 +958,7 @@
         this.camera.fov = lerp(38, 35, finalProgress);
         this.camera.updateProjectionMatrix();
         this.camera.lookAt(vec(0, 6.1, 0));
+        this.applyReducedMotionCamera(vec(18.5, 11.1, 18.5), vec(0, 6.1, 0), 38);
         this.roof.rotation.y = Math.sin((t - 25.5) * 0.32) * 0.05;
         this.roofBeacon.material.emissiveIntensity = 1.1 + 1.9 * (0.5 + 0.5 * Math.sin(t * 5.2));
         this.roofBeacon.scale.setScalar(0.82 + 0.3 * (0.5 + 0.5 * Math.sin(t * 4.1)));
