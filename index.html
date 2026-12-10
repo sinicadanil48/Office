@@ -5397,7 +5397,7 @@ if(towerOverviewLaunchButton&&!towerOverviewLaunchButton.dataset.overviewLaunchB
 function closeTowerOverview(){
  if(!towerOverviewActive)return false;
  const previous=towerOverviewPrevious;
- towerOverviewActive=false;threeCanvas.style.touchAction="";threeCanvas.style.userSelect="";
+ towerOverviewActive=false;threeCanvas.style.touchAction="none";threeCanvas.style.userSelect="none";
  if(towerOverviewGroup){threeScene.remove(towerOverviewGroup);disposeThreeTree(towerOverviewGroup);towerOverviewGroup=null;}
  towerOverviewFloorHits=[];
  const ui=$("towerOverviewUI");if(ui)ui.classList.remove("show");
@@ -6185,8 +6185,8 @@ function garageDebrisZoneIntersects(bounds){
  const zone=garageDebrisReservedZone();
  return !!zone&&!!bounds&&placementIntersects(bounds,zone,.0001);
 }
-function placementEntranceClear(x,y,w,h){const side=state.entranceDoorSide;if(!side)return true;const lane=side==="left"?{x:0,y:.28,w:1.5,h:1}:{x:.28,y:0,w:1,h:1.5};return !placementIntersects({x,y,w,h},lane);}
-function wallIntersectsEntranceLane(wall){const side=state.entranceDoorSide;if(!side)return false;const lane=side==="left"?{x:0,y:.28,w:1.5,h:1}:{x:.28,y:0,w:1,h:1.5},r=((Number(wall.rot)||0)%2+2)%2,len=wallSegmentLength(wall),segment=r===0?{x:wall.x,y:wall.y-.035,w:len,h:.07}:{x:wall.x-.035,y:wall.y,w:.07,h:len};return placementIntersects(lane,segment);}
+function placementEntranceClear(x,y,w,h){const side=state.entranceDoorSide;if(activeFloorId===0||!side)return true;const lane=side==="left"?{x:0,y:.28,w:1.5,h:1}:{x:.28,y:0,w:1,h:1.5};return !placementIntersects({x,y,w,h},lane);}
+function wallIntersectsEntranceLane(wall){const side=state.entranceDoorSide;if(activeFloorId===0||!side)return false;const lane=side==="left"?{x:0,y:.28,w:1.5,h:1}:{x:.28,y:0,w:1,h:1.5},r=((Number(wall.rot)||0)%2+2)%2,len=wallSegmentLength(wall),segment=r===0?{x:wall.x,y:wall.y-.035,w:len,h:.07}:{x:wall.x-.035,y:wall.y,w:.07,h:len};return placementIntersects(lane,segment);}
 function placementBoundsClear(x,y,w,h,ignoreObject=null,candidateType="__candidate"){const n=gridSize,eps=.0001,candidate={x,y,w,h},probe={type:candidateType,x,y,_placementBounds:candidate};if(x<-.0001||y<-.0001||x+w>n+.0001||y+h>n+.0001||!placementEntranceClear(x,y,w,h)||garageDebrisZoneIntersects(candidate))return false;const layout=currentLayout();for(const o of layout){if(o===ignoreObject)continue;const b=objectPlacementBounds(o);if(b&&placementIntersects(candidate,b,eps))return false;}for(const wall of layout){if(wall===ignoreObject||!isWallDecorType(wall.type))continue;if(wallEdgeIntersectsFurniture(wall,[probe]))return false;if(isDoorWallType(wall.type)&&wallDoorZoneCells(wall).some(zone=>placementIntersects(candidate,zone,eps)))return false;}for(const o of layout){if(o===ignoreObject||o.type!=="desk")continue;const rt=employeeMotion.get(employeeKey(o));if(rt&&rt.state==="walk"&&rt.pos&&rt.pos.x>x-.18&&rt.pos.x<x+w+.18&&rt.pos.y>y-.18&&rt.pos.y<y+h+.18)return false;}if(candidateType==="desk"){const desk={type:candidateType,x,y,_placementBounds:{x,y,w,h}},next=layout.filter(o=>o!==ignoreObject).concat(desk);if(!deskHasOfficeAccess(next,desk,n))return false;}return true;}
  function objectFootprintCells(o){if(!o)return[];if(isDecorType(o.type)&&!DECOR_FLOOR_TYPES.has(o.type))return[];const b=objectPlacementBounds(o);if(!b)return[];return b.w===2?[{x:b.x,y:b.y},{x:b.x+1,y:b.y}]:b.h===2?[{x:b.x,y:b.y},{x:b.x,y:b.y+1}]:[{x:b.x,y:b.y}];}
 function objectHitCells(o){return o&&isDecorType(o.type)&&!DECOR_FLOOR_TYPES.has(o.type)?[{x:o.x,y:o.y}]:objectFootprintCells(o);}
@@ -6887,7 +6887,7 @@ let towerOrbitYaw=.55,towerOrbitPitch=.48,towerOrbitZoom=1.04,towerOrbitPanX=0,t
    if(b.dataset.mode){dragMode=dragMode==="rotate"?"pan":"rotate";b.textContent=dragMode==="rotate"?"⟳":"✥";b.setAttribute("aria-label",dragMode==="rotate"?"Режим вращения: переключить на перемещение":"Режим перемещения: переключить на вращение");return;}
    const action=b.dataset.orbit;if(action==="in")towerOrbitZoom=clamp(towerOrbitZoom*1.18,.4,3);else if(action==="out")towerOrbitZoom=clamp(towerOrbitZoom/1.18,.4,3);else{towerOrbitYaw=.68;towerOrbitPitch=.48;towerOrbitZoom=1;towerOrbitPanX=0;towerOrbitPanY=0;towerOrbitPanZ=0;}refresh();
   });
-  const canvas=threeCanvas,pointers=new Map();let gesture=null;
+  const canvas=threeCanvas,pointers=new Map();let gesture=null;canvas.style.touchAction="none";canvas.style.userSelect="none";
   const point=e=>{const r=canvas.getBoundingClientRect();return{x:e.clientX-r.left,y:e.clientY-r.top};};
   const pickFloor=e=>{
    if(!towerOverviewActive||!threeCamera)return;
