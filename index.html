@@ -5122,8 +5122,11 @@ function towerBuildOverview(mainStack=false,overviewMode=towerOverviewMode){
   const foundation=makeMat(0x59656b,.88,.08),finishPalette=[0x3d4c55,0x536b78,0x555f70,0x263d4b,0x343542],floorSurface=makeMat(finishPalette[Math.min(4,Number(floor.id)||0)],.48,.14);
   const wall=makeMat(0x213341,.56,.42),frame=makeMat(0x718895,.34,.68),glass=makeMat(0x5f9fb4,.16,.34,{transparent:true,opacity:.25,depthWrite:false,emissive:0x092a3a,emissiveIntensity:.36,side:THREE.DoubleSide});
   const accentColors=[0x83939a,0x39b6c8,0xc39a67,0x43d2cf,0xe2bf78],accent=makeMat(accentColors[Math.min(4,Number(floor.id)||0)],.25,.62,{emissive:accentColors[Math.min(4,Number(floor.id)||0)],emissiveIntensity:.42});
-  const base=box(level,floorSize+.28,SLAB_THICKNESS,floorSize+.28,foundation,0,-SLAB_THICKNESS/2,0);base.userData.buildingFloorId=floor.id;
-  const finish=box(level,floorSize,.025,floorSize,floorSurface,0,.0125,0);finish.userData.floorFinish=true;
+  const compactGarageSite=isGarageOverview&&Number(floor.id)===0;
+  const baseWidth=compactGarageSite?floorSize*.96+.18:floorSize+.28,baseDepth=compactGarageSite?2.34:floorSize+.28;
+  const finishWidth=compactGarageSite?floorSize*.96:floorSize,finishDepth=compactGarageSite?2.16:floorSize,siteCenterZ=compactGarageSite?.08:0;
+  const base=box(level,baseWidth,SLAB_THICKNESS,baseDepth,foundation,0,-SLAB_THICKNESS/2,siteCenterZ);base.userData.buildingFloorId=floor.id;
+  const finish=box(level,finishWidth,.025,finishDepth,floorSurface,0,.0125,siteCenterZ);finish.userData.floorFinish=true;
   if(!mainStack){
    const hit=new THREE.Mesh(new THREE.PlaneGeometry(floorSize+.4,floorSize+.4),new THREE.MeshBasicMaterial({transparent:true,opacity:0,depthWrite:false,colorWrite:false,side:THREE.DoubleSide}));
    hit.rotation.x=-Math.PI/2;hit.position.y=.035;hit.userData.buildingFloorId=floor.id;level.add(hit);towerOverviewFloorHits.push(hit);

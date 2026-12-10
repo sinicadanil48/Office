@@ -136,6 +136,7 @@ assert.ok(html.includes('OfficeBuildingFloors.towerProgress(buildingFloors)') &&
 assert.ok(towerSource.includes('overviewMode==="garage"?[garageFloor]:OfficeBuildingFloors.towerFloors(allFloors)'), "Garage and tower overviews must render independent floor collections");
 assert.ok(towerSource.includes('towerFoundationSize=firstTowerSize+.42') && !towerSource.includes('podiumSize=maxFloorSize+.42'), "Tower foundation must be independent from the Garage podium");
 assert.ok(towerSource.includes("const garageBayCount=4") && towerSource.includes("ownGarageBay=1") && towerSource.includes("const bayHeight=1.38") && towerSource.includes("НАШ БОКС"), "Garage overview must render a scaled four-unit co-op and mark the player's box");
+assert.ok(towerSource.includes("const compactGarageSite=isGarageOverview&&Number(floor.id)===0") && towerSource.includes("baseDepth=compactGarageSite?2.34") && towerSource.includes("finishDepth=compactGarageSite?2.16"), "Garage co-op must sit on a compact footprint instead of a full 5×5 concrete platform");
 assert.ok(!towerSource.includes("floorSize+.48,.18,floorSize+.48,garageRoof"), "Garage overview must not render a monolithic roof slab");
 assert.ok(towerSource.includes("if(!(isGarageOverview&&Number(floor.id)===0))layout.forEach"), "Garage cooperative overview must not scatter the full starter-office layout across neighbouring boxes");
 assert.ok(towerSource.includes('if(topId<5)') && towerSource.includes('if(topId===5)'), "Tower floors 01–04 must receive a service roof and floor 05 the VIP roof");
