@@ -850,6 +850,7 @@
     }
 
     buildTower() {
+      const G = this.G || {};
       // These dimensions and facade profiles mirror towerBuildOverview() in index.html
       // and the five-level progression in building-floors.js.
       const GRID = 7;
