@@ -98,26 +98,6 @@
       return clone;
     }
 
-    makeMaterialsUnique(root) {
-      // Some character factories reuse cached cloth textures across live employees.
-      // Intro-owned material/texture clones can be disposed without touching gameplay assets.
-      const textureKeys = ["map", "alphaMap", "aoMap", "bumpMap", "displacementMap",
-        "emissiveMap", "envMap", "lightMap", "metalnessMap", "normalMap", "roughnessMap"];
-      root.traverse((node) => {
-        if (!node.isMesh || !node.material) return;
-        const copy = (material) => {
-          if (!material) return material;
-          const clone = material.clone();
-          textureKeys.forEach((key) => {
-            if (clone[key]?.clone) clone[key] = clone[key].clone();
-          });
-          return clone;
-        };
-        node.material = Array.isArray(node.material) ? node.material.map(copy) : copy(node.material);
-      });
-      return root;
-    }
-
     material(color, roughness = 0.55, metalness = 0.25, extra = {}) {
       return new THREE.MeshStandardMaterial({ color, roughness, metalness, ...extra });
     }
