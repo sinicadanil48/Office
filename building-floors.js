@@ -201,11 +201,14 @@
     const purchasedFloorIds = [...sourceById.entries()]
       .filter(([id, entry]) => id === 0 || Number(entry.createdAt) > 0 || entry.built === true || entry.unlocked === true)
       .map(([id]) => id);
+    const hasPurchasedOffice = purchasedFloorIds.some(id => id > 0) || populatedLayoutIds.some(id => id > 0);
+    if (hasPurchasedOffice) delete layouts[0];
     const maxId = Math.max(0, ...populatedLayoutIds, ...purchasedFloorIds);
     const count = clamp(maxId + 1, 1, MAX_FLOORS);
+    const firstFloorId = hasPurchasedOffice ? 1 : 0;
     const floors = [];
 
-    for (let id = 0; id < count; id++) {
+    for (let id = firstFloorId; id < count; id++) {
       const raw = sourceById.get(id) || {};
       const floorFallbackGrid = id === 0 && requestedActiveFloor !== null && requestedActiveFloor > 0 ? 5 : (id === 0 ? fallbackGrid : UPPER_FLOOR_GRID);
       const sourceGrid = clamp(Math.round(Number(raw.gridSize) || floorFallbackGrid), 5, 13);
@@ -229,9 +232,8 @@
     }
 
     const requested = numericId(input.activeFloorId);
-    const firstOfficeFloor = floors.find(floor => Number(floor.id) > 0) || null;
-    const requestedIsValid = requested !== null && requested < floors.length && (requested !== 0 || !firstOfficeFloor);
-    const activeFloorId = requestedIsValid ? requested : (firstOfficeFloor ? Number(firstOfficeFloor.id) : 0);
+    const requestedIsValid = requested !== null && floors.some(floor => Number(floor.id) === requested);
+    const activeFloorId = requestedIsValid ? requested : (Number(floors[0]?.id) || 0);
     return {
       floors,
       floorLayouts: layouts,
@@ -243,9 +245,10 @@
 
   function nextPlan(floors, currentGridSize, now = Date.now()) {
     const safe = Array.isArray(floors) ? floors : [];
-    const count = safe.length;
-    if (count >= MAX_FLOORS) return null;
-    const id = safe.reduce((max, floor) => Math.max(max, numericId(floor?.id) ?? -1), -1) + 1;
+    const officeFloors = towerFloors(safe);
+    const count = officeFloors.length;
+    if (count >= MAX_FLOORS - 1) return null;
+    const id = count ? officeFloors.reduce((max, floor) => Math.max(max, numericId(floor?.id) ?? 0), 0) + 1 : 1;
     return {
       id,
       name: "Этаж " + id + (id === MAX_FLOORS - 1 ? " · Пентхаус" : ""),
@@ -253,7 +256,7 @@
       type: "office",
       gridSize: UPPER_FLOOR_GRID,
       createdAt: Math.max(0, Number(now) || Date.now()),
-      cost: COSTS[count] ?? Math.round(3000 * Math.pow(3, count - 1))
+      cost: COSTS[count + 1] ?? Math.round(3000 * Math.pow(3, count))
     };
   }
 
@@ -265,7 +268,8 @@
     if (!plan) return { ok: false, reason: "maximum", required: 0, balance, floors, floorLayouts: layouts };
     if (balance < plan.cost) return { ok: false, reason: "funds", required: plan.cost, balance, plan, floors, floorLayouts: layouts };
 
-    const nextFloors = floors.map(floor => ({ ...floor, gridSize: Number(floor.id) === 0 ? floor.gridSize : UPPER_FLOOR_GRID }));
+    // The starter Garage (ID 0) is a disposable pass-through stage.
+    const nextFloors = towerFloors(floors).map(floor => ({ ...floor, gridSize: UPPER_FLOOR_GRID }));
     nextFloors.push({
       id: plan.id,
       name: plan.name,
@@ -274,13 +278,15 @@
       gridSize: UPPER_FLOOR_GRID,
       createdAt: plan.createdAt
     });
+    const nextLayouts = { ...layouts, [plan.id]: [] };
+    delete nextLayouts[0];
     return {
       ok: true,
       reason: null,
       floor: nextFloors[nextFloors.length - 1],
       plan,
       floors: nextFloors,
-      floorLayouts: { ...layouts, [plan.id]: [] },
+      floorLayouts: nextLayouts,
       activeFloorId: plan.id,
       gridSize: UPPER_FLOOR_GRID,
       balance: balance - plan.cost
