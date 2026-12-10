@@ -1089,6 +1089,12 @@
       this.buildGarageVisitor({ center: 0, doorZ: -2.57, destinationZ: 0.45 });
 
       // Night skyline and traffic.
+      // These materials are local to the recovery path; they must not depend
+      // on variables from the old garage-car block that has been removed.
+      const glass = mat(0x9ac4ce, 0.16, 0.32, {
+        transparent: true, opacity: 0.58, depthWrite: false
+      });
+      const rubber = mat(0x101820, 0.92, 0.04);
       const ground = mat(0x101d29, 0.9, 0.12);
       box(this.cityGroup, 86, 0.32, 84, ground, 0, -0.35, -8);
       box(this.cityGroup, 48, 0.07, 3.1, mat(0x1c2a35, 0.82, 0.14), 0, -0.12, -6.5);
