@@ -220,6 +220,7 @@ assert.ok(introSource.includes("floorSize - 0.54") && introSource.includes("floo
 assert.ok(!introSource.includes("this.box(level, 1.9, 0.56, 0.09, wallMat"), "Floor labels must not block sightlines through the glass facade");
 assert.ok(introSource.includes("IntroTemporaryTowerScaffold") && introSource.includes("scaffoldMaterials") && introSource.includes("floor.position.y = (Number(floor.userData.baseY)"), "The tower must show temporary structural supports and lower each floor module onto the stack");
 assert.ok(introSource.includes("IntroSafeOfficeInterior_") && introSource.includes("this.G.createDesk(interior") && introSource.includes("this.trackActivity"), "The recovery tower must populate transparent floors with real office desks and animated workers");
+assert.ok(introSource.includes('buildTower() {\n      const G = this.G || {};') && introSource.includes("typeof G.createDesk !== \"function\""), "The recovery tower must bind the game bridge locally before using its desk, meeting, server and coffee factories");
 const recoverySceneStart = introSource.indexOf("buildSafeScene(error) {");
 const recoverySceneEnd = introSource.indexOf("buildCinematicPolish() {", recoverySceneStart);
 const recoveryScene = introSource.slice(recoverySceneStart, recoverySceneEnd);
