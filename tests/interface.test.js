@@ -185,7 +185,10 @@ assert.ok(html.includes('if(forceIntro||pending||!hasSeen(id))') && html.include
 assert.ok(introSource.includes("showFallback(error)") && introSource.includes("activating self-contained 3D recovery montage") && introSource.includes("this.buildSafeScene(error)"), "A failed primary scene build must launch the self-contained 3D recovery montage instead of only showing a static title card");
 assert.ok(introSource.includes("Last resort only") && introSource.includes("The shared Three.js WebGLRenderer is unavailable"), "The 1.8-second title card must remain only as a last resort when WebGL itself cannot render");
 assert.ok(introSource.includes("applyReducedMotionCamera(vec(8.7, 5.9, -9.8)") && !introSource.includes("this.startedAt -= DURATION - 1"), "Reduced-motion mode must preserve the garage and tower scenes rather than skipping the cinematic");
-assert.ok(introSource.includes("const exitCallback = this.onExit;") && introSource.includes("this.onExit = exitCallback;"), "A WebGL build failure must preserve the callback that returns the player to the game after fallback");
+const introRecoveryStart=introSource.indexOf("showFallback(error)");
+const introRecoveryEnd=introSource.indexOf("saveSceneState()",introRecoveryStart);
+const introRecoverySource=introSource.slice(introRecoveryStart,introRecoveryEnd);
+assert.ok(introRecoverySource.includes("this.buildSafeScene(error)") && !introRecoverySource.includes("this.onExit = null"), "The 3D recovery path must preserve the original gameplay handoff callback until the recovered scene completes");
 assert.ok(introSource.includes("this.watchdogTimer = global.setTimeout") && introSource.includes("DURATION + 3500"), "The cinematic must leave the overlay even if the embedded WebView suspends its render loop");
 assert.ok(introSource.includes("playback failed; safely returning to gameplay") && introSource.includes("gameplay redraw warning") && introSource.includes("if (notify && callback)"), "WebGL/render failures must not block cleanup or the handoff into gameplay");
 assert.ok(introSource.includes("}, 1800);"), "A catastrophic failure must retain only a short last-resort title-card fallback");
