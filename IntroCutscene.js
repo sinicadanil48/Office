@@ -8,9 +8,10 @@
   const vec = (x, y, z) => new THREE.Vector3(x, y, z);
 
   class IntroCutscene {
-    constructor({ bridge, overlay, label, caption, finalPanel, diagnostics }) {
+    constructor({ bridge, overlay, label, caption, finalPanel, diagnostics, progressFill }) {
       this.bridge = bridge; this.overlay = overlay; this.label = label; this.caption = caption;
       this.finalPanel = finalPanel; this.diagnostics = diagnostics || null;
+      this.progressFill = progressFill || null;
       this.active = false; this.raf = 0; this.onExit = null;
       this._resize = () => {
         if (this.camera) {
@@ -1705,6 +1706,7 @@
         this.overlay.setAttribute("aria-hidden", "true"); this.overlay.style.opacity = "";
         global.document.body.classList.remove("office-intro-playing");
         this.finalPanel.classList.remove("visible"); this.label.textContent = ""; this.caption.textContent = "";
+        if (this.progressFill) this.progressFill.style.transform = "scaleX(0)";
         if (this.diagnostics) { this.diagnostics.classList.remove("visible", "fatal"); this.diagnostics.hidden = true; }
       } catch (error) { console.warn("IntroCutscene: overlay cleanup warning", error); }
       try {
