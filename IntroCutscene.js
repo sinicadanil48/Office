@@ -774,6 +774,237 @@
       this.elevatorCar.position.y = 0.36;
     }
 
+
+    buildSafeScene(error) {
+      console.warn("IntroCutscene: using self-contained 3D story instead of a static title card.", error);
+      if (this.montage) {
+        try { this.scene.remove(this.montage); } catch (removeError) {}
+        try {
+          this.montage.traverse((node) => {
+            node.geometry?.dispose?.();
+            const list = Array.isArray(node.material) ? node.material : [node.material];
+            list.forEach((material) => material?.dispose?.());
+          });
+        } catch (disposeError) {}
+      }
+      this.safeMode = true;
+      this.montage = new THREE.Group();
+      this.montage.name = "IntroCutscene_Resilient3DMontage";
+      this.scene.add(this.montage);
+      const group = (name) => {
+        const value = new THREE.Group(); value.name = name; this.montage.add(value); return value;
+      };
+      this.garageGroup = group("IntroSafeGarage");
+      this.cityGroup = group("IntroSafeCity");
+      this.battleGroup = group("IntroSafeMarket");
+      this.towerGroup = group("IntroSafeTower");
+      const mat = (color, roughness = 0.48, metalness = 0.3, extra = {}) =>
+        new THREE.MeshStandardMaterial({ color, roughness, metalness, ...extra });
+      const box = (parent, w, h, d, material, x, y, z) => {
+        const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), material);
+        mesh.position.set(x, y, z); mesh.castShadow = true; mesh.receiveShadow = true;
+        parent.add(mesh); return mesh;
+      };
+      const orb = (parent, radius, material, x, y, z) => {
+        const mesh = new THREE.Mesh(new THREE.SphereGeometry(radius, 14, 10), material);
+        mesh.position.set(x, y, z); parent.add(mesh); return mesh;
+      };
+
+      this.activityMaterials = [];
+      this.officeWorkers = [];
+      this.officeDesks = [];
+      this.cityWindowMaterials = [];
+      this.cars = [];
+      this.beams = [];
+      this.orderParticles = [];
+      this.sparks = [];
+      this.energyRings = [];
+      this.floorGroups = [];
+      this.floorWaves = [];
+      this.windowMaterials = [];
+
+      // Garage reveal: floor, side walls, rolling shutter and a lit company sedan.
+      const concrete = mat(0x59666e, 0.88, 0.12);
+      const wall = mat(0xd0d6d5, 0.78, 0.08);
+      box(this.garageGroup, 6.1, 0.22, 5.3, concrete, 0, -0.12, 0);
+      box(this.garageGroup, 6.1, 1.36, 0.18, wall, 0, 0.67, 2.55);
+      box(this.garageGroup, 0.18, 1.36, 5.3, wall, -2.96, 0.67, 0);
+      box(this.garageGroup, 0.18, 1.36, 5.3, wall, 2.96, 0.67, 0);
+      const frame = mat(0x70858e, 0.34, 0.7);
+      box(this.garageGroup, 0.16, 1.35, 0.16, frame, -1.14, 0.67, -2.58);
+      box(this.garageGroup, 0.16, 1.35, 0.16, frame, 1.14, 0.67, -2.58);
+      this.garageDoorPanel = new THREE.Group();
+      this.garageDoorPanel.name = "IntroSafeAnimatedGarageDoor";
+      this.garageDoorPanel.position.set(0, 0.58, -2.57); this.garageGroup.add(this.garageDoorPanel);
+      const shutter = mat(0x273b49, 0.36, 0.72), shutterEdge = mat(0x58717b, 0.34, 0.68);
+      for (let row = 0; row < 9; row++) {
+        const y = -0.52 + row * 0.13;
+        box(this.garageDoorPanel, 2.05, 0.112, 0.06, row % 2 ? shutter : shutterEdge, 0, y, 0);
+      }
+      const car = new THREE.Group(); car.name = "IntroSafeCompanyCar";
+      car.position.set(0, 0.03, 0.72); this.garageGroup.add(car);
+      const paint = mat(0x1e3545, 0.26, 0.74), roofPaint = mat(0x31596a, 0.22, 0.6);
+      const glass = mat(0x9ac4ce, 0.16, 0.32, { transparent: true, opacity: 0.62, depthWrite: false });
+      const rubber = mat(0x101820, 0.92, 0.04), rim = mat(0xc0a16b, 0.28, 0.82);
+      box(car, 1.3, 0.36, 2.12, paint, 0, 0.34, 0);
+      box(car, 0.98, 0.42, 1.12, glass, 0, 0.69, 0.13);
+      box(car, 1.08, 0.11, 1.18, roofPaint, 0, 0.93, 0.13);
+      this.garageCarWheels = [];
+      for (const x of [-0.65, 0.65]) for (const z of [-0.68, 0.68]) {
+        const wheel = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.18, 0.12, 20), rubber);
+        wheel.rotation.z = Math.PI / 2; wheel.position.set(x, 0.2, z); car.add(wheel);
+        const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.085, 0.014, 16), rim);
+        hub.rotation.z = Math.PI / 2; hub.position.set(x + (x < 0 ? -0.068 : 0.068), 0.2, z); car.add(hub);
+        this.garageCarWheels.push(wheel);
+      }
+      const headlightMat = mat(0xffdfaa, 0.24, 0.12, { emissive: 0xffb34f, emissiveIntensity: 1.4 });
+      this.garageHeadlights = [];
+      for (const x of [-0.43, 0.43]) {
+        box(car, 0.23, 0.105, 0.04, headlightMat, x, 0.43, -1.08);
+        const light = new THREE.PointLight(0xffdca0, 0.55, 3.2, 2);
+        light.position.set(x, 0.45, -1.15); car.add(light); this.garageHeadlights.push(light);
+      }
+      this.garagePracticalLight = new THREE.PointLight(0xffd09a, 1.35, 8, 2);
+      this.garagePracticalLight.position.set(-0.2, 2.5, 0); this.garageGroup.add(this.garagePracticalLight);
+      this.garageStatusLight = orb(this.garageGroup, 0.065,
+        new THREE.MeshBasicMaterial({ color: 0x54dfb4 }), 2.12, 1.05, 2.35);
+      const deskWood = mat(0x795b43, 0.58, 0.18), monitor = mat(0x152d3a, 0.24, 0.22,
+        { emissive: 0x1d9ab4, emissiveIntensity: 0.8 });
+      box(this.garageGroup, 0.95, 0.09, 0.58, deskWood, -1.45, 0.75, 0.55);
+      box(this.garageGroup, 0.48, 0.4, 0.06, monitor, -1.45, 1.02, 0.39);
+
+      // Night skyline and traffic.
+      const ground = mat(0x101d29, 0.9, 0.12);
+      box(this.cityGroup, 86, 0.32, 84, ground, 0, -0.35, -8);
+      box(this.cityGroup, 48, 0.07, 3.1, mat(0x1c2a35, 0.82, 0.14), 0, -0.12, -6.5);
+      const windowColors = [0x4cc8d8, 0xf0c16d, 0x7ca3d8, 0x6dd6be];
+      for (let i = 0; i < 16; i++) {
+        const side = i % 2 ? 1 : -1;
+        const x = side * (7.5 + (i % 5) * 2.55), z = -12.5 - Math.floor(i / 5) * 4.1;
+        const width = 2.1 + (i % 3) * 0.5, height = 4.2 + (i % 5) * 1.65;
+        const body = mat([0x1b2b3c, 0x223447, 0x293848][i % 3], 0.42, 0.58);
+        const lit = mat(windowColors[i % 4], 0.22, 0.32,
+          { emissive: windowColors[i % 4], emissiveIntensity: 0.55 });
+        const building = new THREE.Group(); building.position.set(x, 0, z); this.cityGroup.add(building);
+        box(building, width, height, 2.0, body, 0, height / 2, 0);
+        for (let row = 0; row < Math.floor(height / 0.75); row++) {
+          for (let col = 0; col < 3; col++) box(building, 0.34, 0.25, 0.035, lit,
+            (col - 1) * width * 0.28, 0.48 + row * 0.75, 1.03);
+        }
+        this.cityWindowMaterials.push(lit);
+      }
+      this.stars = new THREE.Group(); this.cityGroup.add(this.stars);
+      for (let i = 0; i < 90; i++) {
+        orb(this.stars, 0.035, new THREE.MeshBasicMaterial({ color: 0xc4def0 }),
+          (Math.random() - 0.5) * 70, 9 + Math.random() * 24, -23 - Math.random() * 44);
+      }
+      this.cars = [];
+      for (let i = 0; i < 4; i++) {
+        const vehicle = new THREE.Group();
+        const vehiclePaint = mat([0x4d9d9c, 0xd5a45e, 0x829aaf, 0x6e8a9e][i], 0.28, 0.56);
+        box(vehicle, 1.25, 0.28, 0.62, vehiclePaint, 0, 0.22, 0);
+        box(vehicle, 0.7, 0.26, 0.5, glass, 0, 0.48, 0);
+        const wheels = [];
+        for (const x of [-0.4, 0.4]) for (const z of [-0.29, 0.29]) {
+          const wheel = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 0.08, 12), rubber);
+          wheel.rotation.x = Math.PI / 2; wheel.position.set(x, 0.12, z); vehicle.add(wheel); wheels.push(wheel);
+        }
+        const beamMaterial = new THREE.MeshBasicMaterial({ color: 0xffdca2, transparent: true, opacity: 0.08, depthWrite: false });
+        const beam = box(vehicle, 1.4, 0.08, 0.5, beamMaterial, 1.22, 0.2, 0);
+        vehicle.position.set(-20 + i * 11, 0, -6.5 + (i % 2 ? 0.6 : -0.6));
+        this.cityGroup.add(vehicle); this.cars.push({ group: vehicle, wheels, beam, offset: i * 8.7, speed: 3.2 + i * 0.5 });
+      }
+
+      // Market-competition phase has moving energy rings, particles and light.
+      this.sparkGroup = new THREE.Group(); this.battleGroup.add(this.sparkGroup);
+      this.battlePulseLight = new THREE.PointLight(0x39d9ce, 1.25, 18, 2);
+      this.battlePulseLight.position.set(0, 2.4, 0); this.battleGroup.add(this.battlePulseLight);
+      for (let i = 0; i < 3; i++) {
+        const ring = new THREE.Mesh(new THREE.TorusGeometry(1 + i * 0.62, 0.035, 8, 56),
+          new THREE.MeshBasicMaterial({ color: i === 0 ? 0x54ead7 : 0xe9bd6a, transparent: true, opacity: 0.2, side: THREE.DoubleSide, depthWrite: false }));
+        ring.rotation.x = Math.PI / 2; ring.position.y = 0.25 + i * 0.02; this.battleGroup.add(ring);
+        this.energyRings.push({ mesh: ring, phase: i * 0.34 });
+      }
+      const sparkMat = new THREE.MeshBasicMaterial({ color: 0xffdf8a, transparent: true, opacity: 0.95 });
+      for (let i = 0; i < 28; i++) {
+        const spark = orb(this.sparkGroup, 0.05 + (i % 3) * 0.012, sparkMat,
+          (Math.random() - 0.5) * 1.1, 0.8 + Math.random() * 1.8, (Math.random() - 0.5) * 0.8);
+        this.sparks.push({ mesh: spark, phase: Math.random() * Math.PI * 2, speed: 1 + Math.random() * 1.8 });
+      }
+
+      // Five floors are built one by one, then the lift and penthouse roof are revealed.
+      const GRID = 7, CELL = 0.9, SPACING = 2.55, WALL_HEIGHT = 2.32, size = GRID * CELL, half = size / 2;
+      this.floorGroups = []; this.floorWaves = []; this.windowMaterials = [];
+      for (let i = 0; i < 5; i++) {
+        const level = new THREE.Group(); level.name = "IntroSafeFloor_" + (i + 1);
+        level.position.y = i * SPACING; this.towerGroup.add(level);
+        const frameMat = mat(i === 4 ? 0xc5a46f : 0x718b98, 0.35, 0.7);
+        const wallMat = mat(0x213341, 0.54, 0.52);
+        const glassMat = mat([0x9bc7d7, 0xb6cbd3, 0x3e879a, 0x80b5c8, 0x9eb8ca][i],
+          0.18, 0.36, { transparent: true, opacity: 0.42, depthWrite: false, emissive: 0x0d3340, emissiveIntensity: 0.42 });
+        this.windowMaterials.push(glassMat);
+        box(level, size + 0.28, 0.16, size + 0.28, mat(0x536b78, 0.5, 0.28), 0, -0.08, 0);
+        for (const side of [-1, 1]) {
+          box(level, size, WALL_HEIGHT, 0.13, wallMat, 0, WALL_HEIGHT / 2, side * half);
+          box(level, 0.13, WALL_HEIGHT, size, wallMat, side * half, WALL_HEIGHT / 2, 0);
+          box(level, size * 0.72, WALL_HEIGHT * 0.66, 0.045, glassMat, 0, WALL_HEIGHT * 0.57, side * (half + 0.08));
+          box(level, 0.045, WALL_HEIGHT * 0.66, size * 0.72, glassMat, side * (half + 0.08), WALL_HEIGHT * 0.57, 0);
+          box(level, size + 0.1, 0.055, 0.13, frameMat, 0, WALL_HEIGHT - 0.03, side * half);
+        }
+        const deskMat = mat(0x75543b, 0.52, 0.22);
+        const screenMat = mat(0x163c4c, 0.22, 0.3, { emissive: 0x27bfd0, emissiveIntensity: 0.8 });
+        for (let d = 0; d < 2; d++) {
+          const dx = d ? 1.15 : -1.15;
+          box(level, 0.88, 0.075, 0.55, deskMat, dx, 0.58, 0.15);
+          box(level, 0.38, 0.28, 0.05, screenMat, dx, 0.83, -0.05);
+        }
+        const wave = new THREE.Mesh(new THREE.TorusGeometry(size * 0.56, 0.035, 8, 64),
+          new THREE.MeshBasicMaterial({ color: 0xffd17a, transparent: true, opacity: 0, side: THREE.DoubleSide, depthWrite: false }));
+        wave.rotation.x = Math.PI / 2; wave.position.y = 0.22; wave.visible = false;
+        level.add(wave); this.floorWaves.push(wave);
+        level.scale.y = 0.001; this.floorGroups.push(level);
+      }
+      this.totalTowerHeight = 4 * SPACING + WALL_HEIGHT + 0.35;
+      this.constructionCore = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.045, 0.14, this.totalTowerHeight, 14, 1, true),
+        new THREE.MeshBasicMaterial({ color: 0xffd27a, transparent: true, opacity: 0.28, depthWrite: false })
+      );
+      this.constructionCore.position.y = this.totalTowerHeight / 2; this.constructionCore.scale.y = 0.001;
+      this.towerGroup.add(this.constructionCore);
+
+      const liftFrame = mat(0x718895, 0.3, 0.76);
+      const liftGlass = mat(0x69bfd0, 0.18, 0.42,
+        { transparent: true, opacity: 0.24, depthWrite: false, emissive: 0x1b7083, emissiveIntensity: 0.6 });
+      this.elevatorGroup = new THREE.Group(); this.elevatorGroup.name = "IntroWorkingElevator";
+      this.elevatorGroup.position.set(half + 0.62, 0, -0.12); this.towerGroup.add(this.elevatorGroup);
+      for (const x of [-0.42, 0.42]) for (const z of [-0.4, 0.4]) {
+        const post = new THREE.Mesh(new THREE.BoxGeometry(0.09, 13, 0.09), liftFrame);
+        post.position.set(x, 6.25, z); this.elevatorGroup.add(post);
+      }
+      this.elevatorCar = new THREE.Group(); this.elevatorGroup.add(this.elevatorCar);
+      box(this.elevatorCar, 0.72, 0.72, 0.72, liftFrame, 0, 0.36, 0);
+      box(this.elevatorCar, 0.64, 0.62, 0.035, liftGlass, 0, 0.37, 0.37);
+      this.elevatorDoorLeft = box(this.elevatorCar, 0.30, 0.58, 0.025, liftFrame, -0.155, 0.37, 0.40);
+      this.elevatorDoorRight = box(this.elevatorCar, 0.30, 0.58, 0.025, liftFrame, 0.155, 0.37, 0.40);
+      this.elevatorLamp = new THREE.PointLight(0x4bd8e6, 0.9, 2.8, 2);
+      this.elevatorLamp.position.set(0, 0.45, 0); this.elevatorCar.add(this.elevatorLamp);
+      this.elevatorCar.position.y = 0.36;
+
+      this.roof = new THREE.Group(); this.roof.name = "IntroPenthouseRoof";
+      this.roof.position.y = 4 * SPACING + WALL_HEIGHT + 0.11; this.towerGroup.add(this.roof);
+      const roofMat = mat(0x263744, 0.42, 0.64);
+      const goldMat = mat(0xe4bd70, 0.28, 0.72, { emissive: 0x6d4718, emissiveIntensity: 0.75 });
+      box(this.roof, size + 0.38, 0.18, size + 0.38, roofMat, 0, 0, 0);
+      box(this.roof, size + 0.4, 0.055, size + 0.4, goldMat, 0, 0.11, 0);
+      const beaconMat = mat(0xffd18a, 0.25, 0.2, { emissive: 0xff9f3f, emissiveIntensity: 1.7 });
+      this.roofBeacon = orb(this.roof, 0.13, beaconMat, 0, 2.82, -0.2);
+      this.roof.scale.set(0.001, 0.001, 0.001);
+
+      this.cityGroup.visible = true; this.battleGroup.visible = false;
+      this.towerGroup.visible = false; this.garageGroup.visible = true;
+      this.sparkGroup.visible = false;
+    }
+
     setStage(index) {
       const stages = [
         ["ПЕРВЫЙ ШАГ — ГАРАЖ", "Настоящий гараж, рабочее место и первый сотрудник"],
