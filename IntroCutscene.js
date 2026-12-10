@@ -18,6 +18,7 @@
           this.camera.updateProjectionMatrix();
         }
       };
+      this._visibility = () => this.handleVisibilityChange();
     }
 
     play({ onExit } = {}) {
@@ -35,18 +36,15 @@
       this.finalPanel.classList.remove("visible");
        this.active = true; this.exiting = false; this.finalReached = false;
       this.startedAt = performance.now(); this.elapsed = 0; this.lastNow = this.startedAt;
+      this.pausedAt = null;
       this.reducedMotion = !!(document.body.classList.contains("reduce-motion") ||
         global.matchMedia?.("(prefers-reduced-motion: reduce)").matches);
-      // The WebView may suspend requestAnimationFrame or lose its WebGL context.
-      // Keep a timer independent from the render loop so the game is never trapped
-      // behind the cinematic overlay.
-      this.watchdogTimer = global.setTimeout(() => {
-        if (!this.active) return;
-        console.warn("IntroCutscene: watchdog returned the player to the game.");
-        this.cleanup(true);
-      }, DURATION + 3500);
- 
-      if (!this.G?.renderer || !this.G?.scene || !this.G?.root) {
+
+      // get3D() exposes the renderer and scene directly. It does not expose a
+      // "root" property, so requiring one incorrectly forced every player into
+      // the static title-card fallback.
+      if (!this.G?.renderer || typeof this.G.renderer.render !== "function" ||
+          !this.G?.scene || typeof this.G.scene.add !== "function") {
         this.showFallback();
         return true;
       }
@@ -58,9 +56,44 @@
         return true;
       }
       global.addEventListener("resize", this._resize, { passive: true });
+      global.document.addEventListener("visibilitychange", this._visibility, { passive: true });
+      this.armWatchdog();
       // Reduced-motion users still see the entire story; only camera travel is disabled.
-      this.frame(this.startedAt);
+      if (global.document.hidden) this.handleVisibilityChange();
+      else this.frame(this.startedAt);
       return true;
+    }
+
+    armWatchdog(delay = DURATION + 3500) {
+      if (this.watchdogTimer) global.clearTimeout(this.watchdogTimer);
+      this.watchdogTimer = 0;
+      if (!this.active || this.exiting || global.document.hidden) return;
+      this.watchdogTimer = global.setTimeout(() => {
+        this.watchdogTimer = 0;
+        if (!this.active || this.exiting || global.document.hidden) return;
+        console.warn("IntroCutscene: watchdog returned the player to the game.");
+        this.cleanup(true, "watchdog");
+      }, Math.max(1000, delay));
+    }
+
+    handleVisibilityChange() {
+      if (!this.active || this.exiting) return;
+      const now = performance.now();
+      if (global.document.hidden) {
+        if (this.pausedAt != null) return;
+        this.pausedAt = now;
+        if (this.raf) cancelAnimationFrame(this.raf);
+        this.raf = 0;
+        if (this.watchdogTimer) global.clearTimeout(this.watchdogTimer);
+        this.watchdogTimer = 0;
+        return;
+      }
+      if (this.pausedAt == null) return;
+      this.startedAt += Math.max(0, now - this.pausedAt);
+      this.lastNow = now;
+      this.pausedAt = null;
+      this.armWatchdog(DURATION - this.elapsed * 1000 + 3500);
+      this.raf = requestAnimationFrame((time) => this.frame(time));
     }
 
     showFallback(error) {
@@ -79,7 +112,7 @@
       this.caption.textContent = "От первого гаража — к вершине города";
       this.finalPanel.classList.add("visible");
       this.fallbackTimer = global.setTimeout(() => {
-        if (this.active) this.cleanup(true);
+        if (this.active) this.cleanup(true, "fallback");
       }, 1800);
     }
 
@@ -1214,7 +1247,7 @@
     }
 
     frame(now) {
-      if (!this.active || this.exiting) return;
+      if (!this.active || this.exiting || this.pausedAt != null || global.document.hidden) return;
       try {
         this.lastNow = now; this.update(now);
         if (this.renderer && this.scene && this.camera) {
@@ -1227,14 +1260,16 @@
         this.raf = requestAnimationFrame((time) => this.frame(time));
       } catch (error) {
         console.error("IntroCutscene: playback failed; safely returning to gameplay.", error);
-        this.cleanup(true);
+        this.cleanup(true, "error");
       }
     }
 
     exitToGame(animate = true) {
       if (!this.active || this.exiting) return;
       this.exiting = true;
-      if (!animate || !this.camera || !this.renderer) { this.cleanup(true); return; }
+      if (this.watchdogTimer) global.clearTimeout(this.watchdogTimer);
+      this.watchdogTimer = 0;
+      if (!animate || !this.camera || !this.renderer) { this.cleanup(true, "completed"); return; }
       const fromPosition = this.camera.position.clone(), fromTarget = vec(0, 6.1, 0);
       const targetPosition = vec(5.2, 3.9, 7.6), targetLook = vec(0, 0.75, 0);
       const started = performance.now(), duration = 760;
@@ -1248,23 +1283,25 @@
           this.renderer.render(this.scene, this.camera);
         } catch (error) {
           console.warn("IntroCutscene: transition render failed; opening gameplay.", error);
-          this.cleanup(true);
+          this.cleanup(true, "error");
           return;
         }
         if (p < 1) this.raf = requestAnimationFrame(step);
-        else this.cleanup(true, true);
+        else this.cleanup(true, "completed");
       };
       if (this.raf) cancelAnimationFrame(this.raf);
       this.raf = requestAnimationFrame(step);
     }
 
-    cleanup(notify, completed = false) {
+    cleanup(notify, reason = "cancelled") {
       if (!this.active) return;
       const callback = this.onExit;
       this.onExit = null;
-      this.active = false; this.exiting = false;
+      this.active = false; this.exiting = false; this.pausedAt = null;
       if (this.raf) cancelAnimationFrame(this.raf);
-      this.raf = 0; global.removeEventListener("resize", this._resize);
+      this.raf = 0;
+      global.removeEventListener("resize", this._resize);
+      global.document.removeEventListener("visibilitychange", this._visibility);
       if (this.fallbackTimer) global.clearTimeout(this.fallbackTimer);
       if (this.watchdogTimer) global.clearTimeout(this.watchdogTimer);
       this.fallbackTimer = 0; this.watchdogTimer = 0;
@@ -1290,12 +1327,18 @@
       } catch (error) { console.warn("IntroCutscene: gameplay redraw warning", error); }
       // Never let a failed WebGL redraw prevent the callback that reveals the game UI.
       if (notify && callback) {
-        try { callback({ completed: completed === true }); }
-        catch (error) { console.error("IntroCutscene: gameplay handoff failed.", error); }
+        try {
+          callback({
+            reason,
+            completed: reason === "completed",
+            skipped: reason === "skipped",
+            markSeen: reason === "completed" || reason === "skipped"
+          });
+        } catch (error) { console.error("IntroCutscene: gameplay handoff failed.", error); }
       }
     }
 
-    cancel() { this.cleanup(false); }
+    cancel() { this.cleanup(false, "cancelled"); }
   }
 
   global.IntroCutscene = IntroCutscene;
