@@ -7017,15 +7017,18 @@ document.addEventListener("click",function(e){var b=e.target.closest("[data-entr
 #officeGrowthCanvas{display:none}
 #officeGrowthLabel{position:absolute;z-index:2;left:8%;right:8%;top:calc(10% + env(safe-area-inset-top));text-align:center;text-transform:uppercase;letter-spacing:.22em;font-size:clamp(10px,2vw,14px);font-weight:900;color:#e5bc72;opacity:0;transition:opacity .4s;text-shadow:0 2px 18px #000;pointer-events:none}
 #officeGrowthCaption{position:absolute;z-index:2;left:7%;right:7%;bottom:calc(10% + env(safe-area-inset-bottom));max-width:760px;margin:0 auto;text-align:center;font-size:clamp(15px,3.3vw,23px);line-height:1.35;font-weight:800;letter-spacing:.01em;color:#f3f6fb;opacity:0;transition:opacity .42s;text-shadow:0 3px 22px #000,0 0 22px rgba(19,38,58,.8);pointer-events:none}
-#officeGrowthFinal{position:absolute;z-index:3;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:calc(70px + env(safe-area-inset-top)) 22px calc(66px + env(safe-area-inset-bottom));text-align:center;background:linear-gradient(180deg,rgba(2,7,14,.06),rgba(2,7,14,.12) 36%,rgba(2,7,14,.52));opacity:0;pointer-events:none;transition:opacity .85s ease}
-#officeGrowthFinal.visible{opacity:1;pointer-events:auto}
-#officeGrowthTitle{max-width:1000px;margin:0;font-size:clamp(30px,7vw,68px);font-weight:1000;line-height:1.02;letter-spacing:.075em;color:#fff4d8;text-shadow:0 6px 38px #000,0 0 28px rgba(222,171,86,.48)}
-#officeGrowthFinal p{max-width:520px;margin:0;color:#d0dbe8;font-size:clamp(11px,2.4vw,15px);line-height:1.5;letter-spacing:.12em;text-transform:uppercase;text-shadow:0 2px 16px #000}
-#officeGrowthStart{min-width:min(310px,82vw);min-height:58px;padding:15px 28px;border:1px solid #ffe0a2;border-radius:16px;background:linear-gradient(110deg,#c58a31,#e2b85f 55%,#a96e20);color:#17130d;font-size:14px;font-weight:1000;letter-spacing:.16em;box-shadow:0 12px 42px rgba(207,153,66,.33),inset 0 1px rgba(255,255,255,.62);cursor:pointer;transition:transform .2s,filter .2s}
-#officeGrowthStart:active{transform:translateY(2px) scale(.99);filter:brightness(.94)}
-#officeGrowthStart:disabled{opacity:.7;cursor:wait}
-#officeGrowthSkip{position:absolute;z-index:5;right:calc(14px + env(safe-area-inset-right));top:calc(12px + env(safe-area-inset-top));min-height:36px;padding:8px 13px;border:1px solid rgba(195,211,228,.32);border-radius:999px;background:rgba(7,17,29,.62);backdrop-filter:blur(12px);color:#e0e8f2;font-size:10px;font-weight:850;letter-spacing:.08em;cursor:pointer;pointer-events:auto;box-shadow:0 4px 18px #0005}
-#officeGrowthSkip:active{background:rgba(26,48,68,.9)}
+#officeGrowthFinal{position:absolute;z-index:3;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:calc(48px + env(safe-area-inset-top)) 22px calc(42px + env(safe-area-inset-bottom));text-align:center;background:radial-gradient(ellipse at 50% 50%,rgba(8,18,30,.08),rgba(2,7,14,.24) 68%,rgba(2,7,14,.5));opacity:0;pointer-events:none;transition:opacity 1.15s ease}
+#officeGrowthFinal.visible{opacity:1;pointer-events:none}
+#officeGrowthTitle{max-width:1000px;margin:0;font-size:clamp(30px,7vw,68px);font-weight:1000;line-height:1.02;letter-spacing:.075em;color:#fff4d8;text-shadow:0 6px 38px #000,0 0 28px rgba(222,171,86,.48);animation:officeTitleReveal 1.4s cubic-bezier(.16,.84,.25,1) both}
+#officeGrowthFinal p{max-width:520px;margin:0;color:#e4c990;font-size:clamp(10px,2.3vw,14px);line-height:1.5;letter-spacing:.22em;text-transform:uppercase;text-shadow:0 2px 16px #000;animation:officeTitleReveal 1.4s .16s cubic-bezier(.16,.84,.25,1) both}
+@keyframes officeTitleReveal{from{opacity:0;transform:translateY(22px) scale(.985);filter:blur(8px);letter-spacing:.16em}to{opacity:1;transform:translateY(0) scale(1);filter:blur(0);letter-spacing:inherit}}
+/* The cutscene is an uninterrupted full-screen presentation: only the WebGL canvas and cinematic title remain visible. */
+body.office-intro-playing{overflow:hidden!important;overscroll-behavior:none!important}
+body.office-intro-playing>:not(#threeRoom):not(#officeGrowthCinematic):not(style):not(script){display:none!important;visibility:hidden!important;pointer-events:none!important}
+body.office-intro-playing #threeRoom{display:block!important;visibility:visible!important;opacity:1!important;z-index:100001!important}
+body.office-intro-playing #officeGrowthCinematic{display:block!important;visibility:visible!important;z-index:100002!important;pointer-events:none!important}
+#officeGrowthCinematic:after{background:linear-gradient(180deg,rgba(0,0,0,.62),transparent 8%,transparent 92%,rgba(0,0,0,.66));box-shadow:inset 0 0 110px rgba(0,0,0,.62)}
+@media(max-width:520px){#officeGrowthLabel{top:calc(9% + env(safe-area-inset-top));font-size:9px;letter-spacing:.16em}#officeGrowthCaption{bottom:calc(8% + env(safe-area-inset-bottom));font-size:15px}#officeGrowthTitle{font-size:clamp(29px,9vw,44px);letter-spacing:.035em}}
 @keyframes officeCinematicSweep{from{transform:translateX(-70%)}to{transform:translateX(70%)}}
 @media(max-width:520px){#officeGrowthLabel{top:calc(9% + env(safe-area-inset-top));font-size:9px;letter-spacing:.16em}#officeGrowthCaption{bottom:calc(8% + env(safe-area-inset-bottom));font-size:15px}#officeGrowthTitle{font-size:clamp(29px,9vw,44px);letter-spacing:.035em}#officeGrowthStart{min-height:54px;font-size:12px}}
 @media(prefers-reduced-motion:reduce){#officeGrowthCinematic:before{animation:none}#officeGrowthFinal,#officeGrowthCaption,#officeGrowthLabel{transition:none}}
@@ -7036,10 +7039,8 @@ document.addEventListener("click",function(e){var b=e.target.closest("[data-entr
  <div id="officeGrowthCaption"></div>
  <div id="officeGrowthFinal">
   <h1 id="officeGrowthTitle">КОРПОРАТИВНЫЙ НЕБОСКРЁБ</h1>
-  <p>От первого гаража — к вершине города</p>
-  <button id="officeGrowthStart" type="button">НАЧАТЬ ИГРУ</button>
+  <p>ОТ ПЕРВОГО ГАРАЖА — К ВЕРШИНЕ ГОРОДА</p>
  </div>
- <button id="officeGrowthSkip" type="button">Пропустить ››</button>
 </div>
 <div id="officeIntro" aria-modal="true" role="dialog"><div class="intro-card"><div class="intro-kicker"><span class="intro-signal"></span> CORPORATE EMPIRE <span class="intro-kicker-tag">НОВАЯ КОМПАНИЯ · 001</span></div><h1>Твой путь к собственной корпорации начинается здесь.</h1><p class="intro-copy">У тебя есть только стартовый гараж и первая цель — превратить пустое помещение в сильную компанию. Создавай рабочие места, нанимай специалистов, выполняй контракты и поднимайся этаж за этажом.</p><div class="intro-pillars"><div class="intro-pillar"><b>01</b><span>Построй первый<br>IT-офис</span></div><div class="intro-pillar"><b>02</b><span>Собери команду<br>и выполняй задачи</span></div><div class="intro-pillar"><b>03</b><span>Открой этажи<br>и строй империю</span></div></div><div class="intro-route"><span>ГАРАЖ</span><i></i><span>КОМАНДА</span><i></i><span>НЕБОСКРЁБ</span></div><button class="intro-start" id="officeIntroStart" type="button"><span>НАЧАТЬ ПУТЬ</span><b>↗</b></button><div class="intro-foot">Сначала выбери сторону входа — и добро пожаловать в свой гараж.</div></div></div>
 <div id="entranceGate"><div class="gate-card"><h2>🚪 Установка входа в офис</h2><p>Это обязательный первый этап. Выберите, в какой внешней стене будет вход. Дверь устанавливается бесплатно, не занимает клетку, не перемещается вместе с объектами и сохраняется при повышении этажа.</p><div class="gate-options"><button type="button" onclick="window.chooseOfficeEntrance('left')" data-entrance-side="left">Слева<small>Вход в левой стене</small></button><button type="button" onclick="window.chooseOfficeEntrance('right')" data-entrance-side="right">Справа<small>Вход в правой стене</small></button></div></div></div><script src="./IntroCutscene.js"></script>
@@ -7049,8 +7050,6 @@ document.addEventListener("click",function(e){var b=e.target.closest("[data-entr
  const label=document.getElementById("officeGrowthLabel");
  const caption=document.getElementById("officeGrowthCaption");
  const finalPanel=document.getElementById("officeGrowthFinal");
- const skipButton=document.getElementById("officeGrowthSkip");
- const startButton=document.getElementById("officeGrowthStart");
  const intro=document.getElementById("officeIntro");
  const gate=document.getElementById("entranceGate");
  const replayButton=document.getElementById("settingsIntroReplay");
@@ -7103,7 +7102,7 @@ document.addEventListener("click",function(e){var b=e.target.closest("[data-entr
   intro?.classList.remove("show","leaving");
   if(!cutscene&&window.IntroCutscene){
    cutscene=new window.IntroCutscene({
-    bridge:window.__officeIntroBridge,overlay,label,caption,finalPanel,skipButton,startButton
+    bridge:window.__officeIntroBridge,overlay,label,caption,finalPanel
    });
   }
   if(cutscene){
