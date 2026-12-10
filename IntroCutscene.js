@@ -193,11 +193,6 @@
         // Replay from an upper floor still gets the same garage footprint and opening.
         const concrete = this.material(0x777b7c, 0.9, 0.02);
         const wall = this.material(0xd8d8d5, 0.96, 0.0);
-        const frame = this.material(0x758890, 0.34, 0.72);
-        const shutter = this.material(0x263742, 0.46, 0.58);
-        const inset = this.material(0x354c57, 0.52, 0.48);
-        const glass = this.material(0x8dbbc1, 0.24, 0.28,
-          { transparent: true, opacity: 0.48, depthWrite: false });
         const slabSize = n + 0.44, wallH = 1.2, wallT = 0.22;
         this.box(this.garageGroup, slabSize, 0.28, slabSize, concrete, center, -0.14, center);
         const opening = Math.min(n * 0.66, 3.15);
@@ -248,7 +243,8 @@
       // It is intro-only; no saved player layout or gameplay model is modified.
       const car = new THREE.Group();
       car.name = "IntroGarageCompanySedan";
-      car.position.set(center, 0.018, 1.06);
+      car.position.set(center, 0.018, 0.96);
+      car.scale.setScalar(0.9);
       this.garageGroup.add(car);
       const body = this.material(0x1d2b37, 0.38, 0.62);
       const bodyTop = this.material(0x344c58, 0.34, 0.58);
