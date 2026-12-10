@@ -97,12 +97,74 @@
     }
 
     showFallback(error) {
-      if (error) console.warn("IntroCutscene: using cinematic fallback", error);
-      if (this.active && (this.oldSceneState || this.montage)) {
-        const exitCallback = this.onExit;
-        this.cleanup(false);
-        this.onExit = exitCallback;
+      // A full self-contained 3D recovery montage already exists below. The old
+      // fallback skipped it and displayed only the title card for 1.8 seconds,
+      // which made every buildScene exception look like a missing intro.
+      console.warn("IntroCutscene: activating self-contained 3D recovery montage.",
+        error || "The gameplay bridge did not expose a ready renderer/scene.");
+
+      try {
+        const renderer = this.renderer || this.G?.renderer;
+        if (!renderer || typeof renderer.render !== "function") {
+          throw new Error("The shared Three.js WebGLRenderer is unavailable.");
+        }
+        this.renderer = renderer;
+        this.gameScene = this.gameScene || this.G?.scene || null;
+
+        if (!this.oldSceneState) {
+          this.oldSceneState = { growthFlag: !!global.__officeGrowth3DActive };
+          this.G?.stopRender?.();
+        }
+        if (!this.scene) {
+          this.scene = new THREE.Scene();
+          this.scene.background = new THREE.Color(0x050b16);
+          this.scene.fog = new THREE.Fog(0x07111f, 35, 105);
+          this.scene.add(
+            new THREE.HemisphereLight(0xdce9f5, 0x243241, 1.25),
+            new THREE.DirectionalLight(0xffe0b0, 2.0),
+            new THREE.DirectionalLight(0x70b9ce, 0.72)
+          );
+        }
+        if (!this.camera) {
+          this.camera = new THREE.PerspectiveCamera(42,
+            Math.max(0.5, global.innerWidth / Math.max(1, global.innerHeight)), 0.1, 180);
+          this.camera.position.set(9, 7, 13);
+          this.camera.lookAt(0, 0.8, 0);
+        }
+
+        this.buildSafeScene(error);
+        this.safeMode = true;
+        this.active = true;
+        this.exiting = false;
+        this.finalReached = false;
+        this.stageIndex = -1;
+        this.startedAt = performance.now();
+        this.elapsed = 0;
+        this.lastNow = this.startedAt;
+        this.pausedAt = null;
+        this.finalPanel.classList.remove("visible");
+        this.label.textContent = "";
+        this.caption.textContent = "";
+        this.overlay.classList.remove("fallback");
+        this.overlay.classList.add("active");
+        this.overlay.setAttribute("aria-hidden", "false");
+        this.overlay.style.opacity = "1";
+        global.document.body.classList.add("office-intro-playing");
+        global.removeEventListener("resize", this._resize);
+        global.addEventListener("resize", this._resize, { passive: true });
+        global.document.removeEventListener("visibilitychange", this._visibility);
+        global.document.addEventListener("visibilitychange", this._visibility, { passive: true });
+        this.armWatchdog();
+        if (global.document.hidden) this.handleVisibilityChange();
+        else this.frame(this.startedAt);
+        return;
+      } catch (recoveryError) {
+        console.error("IntroCutscene: self-contained 3D recovery failed; using final title fallback.",
+          recoveryError);
       }
+
+      // Last resort only: this branch is reached when even the shared renderer
+      // or the self-contained geometry cannot be initialized.
       this.active = true; this.exiting = false; this.finalReached = true;
       this.overlay.classList.add("active", "fallback");
       this.overlay.setAttribute("aria-hidden", "false");
