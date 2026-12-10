@@ -7180,7 +7180,7 @@ if(window.__officePlayerReady)requestAnimationFrame(()=>{window.__officeIntroIni
    {title:"Компания начала работать",copy:"Готово! Сотрудник уже работает за компьютером, а доход начисляется автоматически. Следующая цель — карта развития: открывай новые возможности и расширяй офис.",target:"#goalToggle",button:"Показать карту развития",complete:true}
   ];
   const item=stages[index];if(!item)return finish();step=index;active=true;root.classList.add("show");document.body.classList.add("office-tutorial-active");
-  title.textContent=item.title;copy.textContent=item.copy;count.textContent="ШАГ "+Math.min(index+1,4)+" / 4";
+  title.textContent=item.title;copy.textContent=item.copy;count.textContent=index===0?"ПЕРВЫЙ ШАГ":index===4?"ГОТОВО":"ШАГ "+index+" / 3";
   next.hidden=!!item.waitForPlacement;next.disabled=false;next.textContent=item.button||"";
   focus(item.target);
  }
