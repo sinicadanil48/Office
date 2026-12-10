@@ -3071,32 +3071,32 @@ function addGarageRollerDoor(parent,n,wallH=1.2){
  const gap=.018,leafW=(clearWidth-gap*2)/3;
  for(let i=0;i<3;i++){
   const leafX=x-clearWidth/2+leafW/2+i*(leafW+gap);
-  boxMesh(parent,leafX,.045,z+.035,leafW,height-.13,.018,panelInset);
+  boxMesh(parent,leafX,.045,z+.122,leafW,height-.13,.018,panelInset);
   // Narrow upper glazing gives the door a more finished, premium sectional look.
   const glassY=height-.235,glassH=.105,glassW=leafW-.055;
-  boxMesh(parent,leafX,glassY,z+.052,glassW,glassH,.012,glass);
+  boxMesh(parent,leafX,glassY,z+.135,glassW,glassH,.012,glass);
   // Fine steel edging around each glazed insert.
-  boxMesh(parent,leafX,glassY-glassH/2,z+.061,glassW+.018,.012,.012,edge);
-  boxMesh(parent,leafX,glassY+glassH/2,z+.061,glassW+.018,.012,.012,edge);
+  boxMesh(parent,leafX,glassY-glassH/2,z+.143,glassW+.018,.012,.012,edge);
+  boxMesh(parent,leafX,glassY+glassH/2,z+.143,glassW+.018,.012,.012,edge);
   // Three restrained horizontal ribs add depth without changing the door silhouette.
   for(const ribY of [.27,.51,.75]){
-   if(ribY<height-.29)boxMesh(parent,leafX,ribY,z+.058,leafW-.045,.018,.014,rib);
+   if(ribY<height-.29)boxMesh(parent,leafX,ribY,z+.142,leafW-.045,.018,.014,rib);
   }
   // Small recessed handle detail on the centre leaf only.
   if(i===1){
-   boxMesh(parent,leafX,.145,z+.067,.105,.035,.018,frame);
-   boxMesh(parent,leafX,.145,z+.079,.052,.012,.008,warm);
+   boxMesh(parent,leafX,.145,z+.15,.105,.035,.018,frame);
+   boxMesh(parent,leafX,.145,z+.163,.052,.012,.008,warm);
   }
  }
  for(let i=1;i<3;i++){
   const pos=x-clearWidth/2+i*(leafW+gap/2);
-  boxMesh(parent,pos,.035,z+.052,.018,height-.13,.018,frame);
+  boxMesh(parent,pos,.035,z+.135,.018,height-.13,.018,frame);
  }
  // Flush top and bottom seals stay inside the original wall opening.
  boxMesh(parent,x,0,z,clearWidth,.035,.22,frame);
  boxMesh(parent,x,height-.075,z,clearWidth,.075,.22,frame);
  // A small amber service marker remains the only bright accent.
- boxMesh(parent,x-clearWidth*.27,.17,z+.075,.012,.055,.012,warm);
+ boxMesh(parent,x-clearWidth*.27,.17,z+.158,.012,.055,.012,warm);
 }
 function addRoom3D(){
  if(threeFloorGroup){threeRoot.remove(threeFloorGroup);disposeThreeTree(threeFloorGroup);}
