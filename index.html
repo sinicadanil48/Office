@@ -3005,12 +3005,12 @@ function addGarageStarterSet(parent,n,scale=1){
  const box=(x,y,z,w,h,d,m)=>boxMesh(parent,x*S,y*S,z*S,w*S,h*S,d*S,m);
  const graphite=make(0x26343e,.58,.42),panel=make(0x40515b,.64,.32),edge=make(0x98a7ab,.38,.7),dark=make(0x14232d,.52,.36);
  const teal=make(0x45cfc3,.28,.45,{emissive:0x16766f,emissiveIntensity:.72}),warm=make(0xe4b96c,.32,.38,{emissive:0x916126,emissiveIntensity:.48});
- const concreteMark=make(0xe2e7e4,.82,.04),yellow=make(0xd9ad59,.64,.12);
+ const yellow=make(0xd9ad59,.64,.12);
  const cartonA=make(0x9a7049,.86,.02),cartonB=make(0xb2875b,.88,.01),cartonC=make(0x77583e,.9,.01),packingTape=make(0xd7b77b,.72,.03);
  const palletWood=make(0x594638,.9,.02),bagMat=make(0x20272a,.96,.01),bagHighlight=make(0x394347,.82,.04),scrapMetal=make(0x66747a,.68,.5);
  // Keep the entry and the central movement aisle completely clear.
  const bayW=Math.min(safeN*.70,3.05),bayX=safeN*.50;
- box(bayX,.012,safeN*.50,bayW,.012,.018,concreteMark);
+ // Removed the former white center stripe; the floor stays visually clear.
  // Left-side utility cabinet is now shallow and wall-mounted, outside the entrance lane.
  const cabX=.18,cabY=.24,cabZ=1.78,cabW=1.08,cabH=.76,cabD=.28;
  box(cabX,cabY,cabZ,cabD,cabH,cabW,graphite);
@@ -3027,8 +3027,7 @@ function addGarageStarterSet(parent,n,scale=1){
  box(.18,.50,safeN*.66+.16,.018,.27,.012,panel);
  box(.18,.68,safeN*.66+.18,.035,.018,.018,teal);
  box(.18,.34,safeN*.66+.18,.055,.018,.018,warm);
- // Low bumper rail follows only the side wall; no bar crosses the garage entrance.
- box(.11,.13,safeN*.49,.07,.07,safeN*.72,edge);
+ // No lower bumper rail: keep the cabinet base and left-side passage visually clean.
  // Linear luminaires and a restrained industrial accent strip.
  box(safeN*.34,wallH-.075,.12,.92,.035,.055,teal);
  box(.12,wallH-.075,safeN*.34,.055,.035,.92,teal);
@@ -3065,12 +3064,12 @@ function addGarageRollerDoor(parent,n,wallH=1.2){
  const width=garageDoorOpeningWidth(n),height=Math.max(.2,Math.min(Number(wallH)||1.2,1.2)),x=n/2;
  // The wall opening is centred at z=-0.11 and is exactly width × wallH.
  // Every part stays inside that 0.22-unit wall thickness and within y=[0, wallH].
- const z=-.11,jamb=.065,clearWidth=Math.max(.2,width-jamb*2);
+ const z=-.11,jamb=.22,clearWidth=Math.max(.2,width-jamb*2);
  const frame=mat(0x758890,.34,.72),panel=mat(0x263742,.46,.58),panelInset=mat(0x354c57,.52,.48),glass=mat(0x8dbbc1,.24,.28,{transparent:true,opacity:.48,depthWrite:false,emissive:0x12363a,emissiveIntensity:.18}),accent=mat(0x45cfc3,.28,.42,{emissive:0x16766f,emissiveIntensity:.6}),warm=mat(0xd9b16a,.3,.38,.32);
  // Side jambs sit within the opening; there is no oversized outer casing or top-mounted box.
  boxMesh(parent,x-width/2+jamb/2,0,z,jamb,height,.14,frame);
  boxMesh(parent,x+width/2-jamb/2,0,z,jamb,height,.14,frame);
- boxMesh(parent,x,0,z,clearWidth,height-.025,.055,panel);
+ boxMesh(parent,x,0,z,clearWidth,height-.025,.22,panel);
  // Three recessed leaves with slim vertical separators.
  const gap=.018,leafW=(clearWidth-gap*2)/3;
  for(let i=0;i<3;i++){
@@ -3083,8 +3082,8 @@ function addGarageRollerDoor(parent,n,wallH=1.2){
   boxMesh(parent,pos,.035,z+.052,.018,height-.09,.018,frame);
  }
  // Flush top and bottom seals finish at the wall edges; neither extends above the wall.
- boxMesh(parent,x,0,z+.012,clearWidth,.035,.085,frame);
- boxMesh(parent,x,height-.075,z+.012,clearWidth,.075,.085,frame);
+ boxMesh(parent,x,0,z,clearWidth,.035,.22,frame);
+ boxMesh(parent,x,height-.075,z,clearWidth,.075,.22,frame);
  boxMesh(parent,x-clearWidth*.27,.17,z+.058,.035,.11,.016,accent);
  boxMesh(parent,x-clearWidth*.27,.17,z+.075,.012,.055,.012,warm);
 }
@@ -6149,7 +6148,9 @@ function objectPlacementBounds(o){if(!o||isDecorType(o.type)&&!DECOR_FLOOR_TYPES
  function placementIntersects(a,b,eps=.0001){return a.x<b.x+b.w-eps&&a.x+a.w>b.x+eps&&a.y<b.y+b.h-eps&&a.y+a.h>b.y+eps;}
 function garageDebrisReservedZone(n=currentGridSize()){
  if(state.viewing||activeFloorId!==0)return null;
- const size=Math.min(1.5,Math.max(1.2,Number(n)*.30));
+ const debrisSize=Math.min(1.5,Math.max(1.2,Number(n)*.30)),workerClearance=.55;
+ // Reserve the visible waste pile plus a continuous 0.55 m service/walkway apron.
+ const size=debrisSize+workerClearance;
  return{x:n-size,y:n-size,w:size,h:size};
 }
 function garageDebrisZoneIntersects(bounds){
