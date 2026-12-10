@@ -51,6 +51,7 @@
       try {
         this.saveSceneState();
         this.buildScene();
+        this.buildCinematicPolish();
       } catch (error) {
         this.showFallback(error);
         return true;
@@ -134,6 +135,7 @@
         }
 
         this.buildSafeScene(error);
+        this.buildCinematicPolish();
         this.safeMode = true;
         this.active = true;
         this.exiting = false;
@@ -1099,6 +1101,115 @@
       this.cityGroup.visible = true; this.battleGroup.visible = false;
       this.towerGroup.visible = false; this.garageGroup.visible = true;
       this.sparkGroup.visible = false;
+    }
+
+    buildCinematicPolish() {
+      // Shared cinematic dressing is applied to both the primary montage and
+      // the recovery montage, so the two paths retain the same visual language.
+      const totalHeight = Number(this.totalTowerHeight) || 12.87;
+      const half = 3.15;
+      const steel = this.material(0x9aabb4, 0.34, 0.82);
+      const darkSteel = this.material(0x405866, 0.42, 0.72);
+      const safetyGold = this.material(0xe4bd70, 0.28, 0.68, {
+        emissive: 0x9a6224, emissiveIntensity: 0.42
+      });
+
+      // A compact tower crane gives the construction sequence a clear,
+      // readable silhouette and a moving load instead of floors appearing alone.
+      this.craneGroup = new THREE.Group();
+      this.craneGroup.name = "IntroAnimatedTowerCrane";
+      this.craneGroup.position.set(half + 1.05, 0, -0.58);
+      this.towerGroup.add(this.craneGroup);
+      this.craneTopY = totalHeight + 1.42;
+      this.box(this.craneGroup, 0.42, 0.16, 0.42, darkSteel, 0, 0.08, 0,
+        { castShadow: false, receiveShadow: false });
+      this.box(this.craneGroup, 0.18, this.craneTopY, 0.18, steel,
+        0, this.craneTopY / 2, 0, { castShadow: false, receiveShadow: false });
+      this.box(this.craneGroup, 0.32, 0.10, 0.30, safetyGold, 0, this.craneTopY - 0.34, 0,
+        { castShadow: false, receiveShadow: false });
+      const jib = this.box(this.craneGroup, 7.0, 0.15, 0.19, steel,
+        0.72, this.craneTopY, 0, { castShadow: false, receiveShadow: false });
+      jib.name = "TowerCraneJib";
+      this.box(this.craneGroup, 2.1, 0.11, 0.22, darkSteel,
+        -2.15, this.craneTopY - 0.22, 0, { castShadow: false, receiveShadow: false });
+
+      const addCraneStrut = (from, to, radius = 0.045) => {
+        const direction = to.clone().sub(from);
+        const length = direction.length();
+        const strut = new THREE.Mesh(new THREE.CylinderGeometry(radius, radius, length, 7), steel);
+        strut.position.copy(from).add(to).multiplyScalar(0.5);
+        strut.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), direction.normalize());
+        strut.castShadow = false; strut.receiveShadow = false;
+        this.craneGroup.add(strut);
+        return strut;
+      };
+      addCraneStrut(vec(0, this.craneTopY - 0.74, 0), vec(-2.35, this.craneTopY - 0.08, 0), 0.04);
+      addCraneStrut(vec(0, this.craneTopY - 0.74, 0), vec(2.85, this.craneTopY - 0.08, 0), 0.04);
+      addCraneStrut(vec(-2.9, this.craneTopY - 0.04, 0), vec(-2.9, this.craneTopY - 0.38, 0), 0.035);
+      this.craneTrolley = new THREE.Group();
+      this.craneTrolley.name = "TowerCraneMovingTrolley";
+      this.craneGroup.add(this.craneTrolley);
+      this.box(this.craneTrolley, 0.52, 0.17, 0.34, darkSteel, 0, -0.13, 0,
+        { castShadow: false, receiveShadow: false });
+      for (const z of [-0.13, 0.13]) {
+        const wheel = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.075, 0.06, 10), safetyGold);
+        wheel.rotation.x = Math.PI / 2;
+        wheel.position.set(0, -0.045, z);
+        this.craneTrolley.add(wheel);
+      }
+      this.craneCable = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, 1, 7), darkSteel);
+      this.craneCable.position.set(0, -0.78, 0);
+      this.craneGroup.add(this.craneCable);
+      this.craneHook = new THREE.Group();
+      this.craneHook.name = "TowerCraneSuspendedLoad";
+      this.craneGroup.add(this.craneHook);
+      this.box(this.craneHook, 0.52, 0.38, 0.46, safetyGold, 0, 0, 0,
+        { castShadow: false, receiveShadow: false });
+      this.box(this.craneHook, 0.58, 0.065, 0.52, darkSteel, 0, -0.22, 0,
+        { castShadow: false, receiveShadow: false });
+      const beaconMat = this.material(0xff5d54, 0.22, 0.15, {
+        emissive: 0xff241c, emissiveIntensity: 1.15
+      });
+      this.craneBeacon = this.sphere(this.craneGroup, 0.105, beaconMat,
+        0, this.craneTopY + 0.16, 0);
+      this.craneWarningLight = new THREE.PointLight(0xff8a59, 0.8, 4.5, 2);
+      this.craneWarningLight.position.set(0, this.craneTopY + 0.2, 0);
+      this.craneGroup.add(this.craneWarningLight);
+      this.craneGroup.visible = false;
+
+      // Fine floating particles add scale and depth without post-processing or
+      // a second WebGL context. The point count is deliberately mobile-friendly.
+      const moteCount = 52;
+      const motePositions = new Float32Array(moteCount * 3);
+      this.moteSeeds = [];
+      for (let i = 0; i < moteCount; i++) {
+        const seed = {
+          x: (Math.random() - 0.5) * 28,
+          y: 0.2 + Math.random() * 8.5,
+          z: -13 + Math.random() * 20,
+          phase: Math.random() * Math.PI * 2,
+          speed: 0.12 + Math.random() * 0.18
+        };
+        this.moteSeeds.push(seed);
+        motePositions[i * 3] = seed.x;
+        motePositions[i * 3 + 1] = seed.y;
+        motePositions[i * 3 + 2] = seed.z;
+      }
+      const moteGeometry = new THREE.BufferGeometry();
+      moteGeometry.setAttribute("position", new THREE.BufferAttribute(motePositions, 3));
+      const moteMaterial = new THREE.PointsMaterial({
+        color: 0xa6d9df, size: 0.055, sizeAttenuation: true,
+        transparent: true, opacity: 0.32, depthWrite: false
+      });
+      this.ambientMotes = new THREE.Points(moteGeometry, moteMaterial);
+      this.ambientMotes.name = "IntroAtmosphericMotes";
+      this.ambientMotes.frustumCulled = false;
+      this.montage.add(this.ambientMotes);
+
+      // A thin illuminated crown makes the top floor read as the destination.
+      this.towerCrownLight = new THREE.PointLight(0xffd18a, 0, 11, 2);
+      this.towerCrownLight.position.set(0, totalHeight + 1.15, 0);
+      this.towerGroup.add(this.towerCrownLight);
     }
 
     setStage(index) {
