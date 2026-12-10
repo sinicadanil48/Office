@@ -7043,7 +7043,7 @@ body.office-intro-playing #officeGrowthCinematic{display:block!important;visibil
  const intro=document.getElementById("officeIntro");
  const gate=document.getElementById("entranceGate");
  const replayButton=document.getElementById("settingsIntroReplay");
- const INTRO_VERSION="2026-12-10-garage-tower-cutscene-v3";
+ const INTRO_VERSION="2026-12-10-garage-tower-cutscene-v4";
  let cutscene=null,initialized=false;
 
  function playerKey(){
@@ -7140,7 +7140,15 @@ body.office-intro-playing #officeGrowthCinematic{display:block!important;visibil
   const pending=localStorage.getItem("office_intro_pending")==="1";
   // Explicit replay switch: ?intro=1 always bypasses the per-player seen flag.
   // This is useful in Telegram WebView where clearing local storage is inconvenient.
-  const forceIntro=new URLSearchParams(globalThis.location.search).get("intro")==="1";
+  const forceIntro=(()=>{
+   try{
+    const url=new URL(globalThis.location.href);
+    if(url.searchParams.get("intro")!=="1")return false;
+    url.searchParams.delete("intro");
+    globalThis.history.replaceState(globalThis.history.state,"",url.pathname+url.search+url.hash);
+    return true;
+   }catch(e){return false;}
+  })();
   // A new cinematic version is shown once to every player, including existing saves.
   // Legacy intro flags must not suppress the updated garage/tower presentation.
   if(forceIntro||pending||!hasSeen(id)){
