@@ -1327,7 +1327,9 @@ function activeFloorWorldOffset(){return !state.viewing&&Number(activeFloorId)>0
 let upperFloorPreviewOn=false,upperFloorPreviewGroup=null;
 function disposeUpperFloorPreview(){if(upperFloorPreviewGroup){threeRoot.remove(upperFloorPreviewGroup);disposeThreeTree(upperFloorPreviewGroup);upperFloorPreviewGroup=null;}}
 function updateUpperFloorPreview(){
- disposeUpperFloorPreview();if(!upperFloorPreviewOn||state.viewing||activeFloorId!==buildingFloors.length-1)return;
+ disposeUpperFloorPreview();
+ const highestBuiltFloorId=buildingFloors.reduce((max,floor)=>Math.max(max,Number(floor?.id)||0),0);
+ if(!upperFloorPreviewOn||state.viewing||activeFloorId!==highestBuiltFloorId)return;
  const plan=OfficeBuildingFloors.nextPlan(buildingFloors,gridSize);if(!plan)return;
  const g=new THREE.Group(),start=activeFloorId===0?UPPER_FLOOR_WORLD_OFFSET:0,n=plan.gridSize,baseY=1.2;
  // Preview upper floor is rendered opaque so it reads as a real floor rather than blending into the basement.
@@ -2780,19 +2782,19 @@ function addArchitecturalWindow(parent,axis,center,y,w,h,theme){
  const innerBottom=frameBottom+.055,innerHeight=Math.max(.08,frameHeight-.11),innerCenter=innerBottom+innerHeight/2,frameCenter=frameBottom+frameHeight/2;
  const frame=mat(theme.frame,.42,.35),glass=mat(theme.glass,.2,.28,{color:theme.glass,emissive:theme.glow,emissiveIntensity:theme.glowI,transparent:true,opacity:theme.opacity??.88,depthWrite:false}),bar=mat(theme.bar,.38,.42);
  const zWall=axis==="back",depth=.065;
- const place=(yy,offset,ww,hh,dd,material)=>boxMesh(parent,zWall?center:offset,yy,zWall?offset:center,zWall?ww:dd,hh,zWall?dd:ww,material);
- // BoxGeometry positions are centers; glazing and frame members stay inside the wall.
- place(frameCenter,zWall?-.005:.005,w,frameHeight,depth,frame);
- place(innerCenter,.042,w-.12,innerHeight,.018,glass);
+ const place=(bottom,offset,ww,hh,dd,material)=>boxMesh(parent,zWall?center:offset,bottom,zWall?offset:center,zWall?ww:dd,hh,zWall?dd:ww,material);
+ // boxMesh() takes the lower Y face; keep frame and glass aligned to the aperture.
+ place(frameBottom,zWall?-.005:.005,w,frameHeight,depth,frame);
+ place(innerBottom,.042,w-.12,innerHeight,.018,glass);
  const mullionCount=Math.max(1,Math.floor(w/1.25));
  for(let i=1;i<=mullionCount;i++){
   const pos=-w/2+w*i/(mullionCount+1);
-  if(zWall)boxMesh(parent,center+pos,innerCenter,.065,.035,Math.max(.05,innerHeight-.025),.025,bar);
-  else boxMesh(parent,.065,innerCenter,center+pos,.025,Math.max(.05,innerHeight-.025),.035,bar);
+  if(zWall)boxMesh(parent,center+pos,innerBottom,.065,.035,Math.max(.05,innerHeight-.025),.025,bar);
+  else boxMesh(parent,.065,innerBottom,center+pos,.025,Math.max(.05,innerHeight-.025),.035,bar);
  }
- const sillY=frameBottom+.035,headY=frameBottom+frameHeight-.035;
- if(zWall){boxMesh(parent,center,sillY,.075,w+.12,.07,.13,bar);boxMesh(parent,center,headY,.075,w+.12,.07,.13,bar);boxMesh(parent,center,frameBottom+frameHeight*.58,.066,w-.06,.025,.025,bar);}
- else{boxMesh(parent,.075,sillY,center,.13,.07,w+.12,bar);boxMesh(parent,.075,headY,center,.13,.07,w+.12,bar);boxMesh(parent,.066,frameBottom+frameHeight*.58,center,.025,.025,w-.06,bar);}
+ const sillY=frameBottom,headY=frameBottom+frameHeight-.07,crossbarY=frameBottom+frameHeight*.58-.0125;
+ if(zWall){boxMesh(parent,center,sillY,.075,w+.12,.07,.13,bar);boxMesh(parent,center,headY,.075,w+.12,.07,.13,bar);boxMesh(parent,center,crossbarY,.066,w-.06,.025,.025,bar);}
+ else{boxMesh(parent,.075,sillY,center,.13,.07,w+.12,bar);boxMesh(parent,.075,headY,center,.13,.07,w+.12,bar);boxMesh(parent,.066,crossbarY,center,.025,.025,w-.06,bar);}
 }
 function addSoftSunPatch(parent,x,z,w,d,color=0xffd49b){
  const c=document.createElement("canvas");c.width=c.height=256;const g=c.getContext("2d"),grad=g.createRadialGradient(128,128,8,128,128,126);
