@@ -2,6 +2,7 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
 const html = fs.readFileSync(path.join(__dirname, "..", "index.html"), "utf8");
+const floorSource = fs.readFileSync(path.join(__dirname, "..", "building-floors.js"), "utf8");
 
 const required = [
   'id="navMoreButton"',
@@ -140,7 +141,7 @@ assert.ok(html.includes('function setTowerOverviewMode(mode)') && !html.includes
 assert.ok(html.includes("function closeTowerOverview()") && html.includes("towerOverviewPrevious=null"), "Closing the building overview must restore the office scene and clear overview state");
 assert.ok(html.includes('towerOverviewLaunchButton.addEventListener("click"'), "The Garage/Tower overview must have a real HUD launch handler");
 assert.ok(html.includes('OfficeBuildingFloors.canVisitFloor(buildingFloors,id)') && html.includes('minFloor=OfficeBuildingFloors.towerProgress(buildingFloors).built>0?1:0') && html.includes('target>maxFloor'), "The elevator must use the purchased floor range and start at floor 01");
-assert.ok(html.includes('button.hidden=retiredGarage') && html.includes('delete layouts[0]') && html.includes('delete nextLayouts[0]'), "Garage data and its developer shortcut are retired after the first purchase");
+assert.ok(html.includes('button.hidden=retiredGarage') && floorSource.includes('delete layouts[0]') && floorSource.includes('delete nextLayouts[0]'), "Garage data and its developer shortcut are retired after the first purchase");
 assert.ok(html.includes('towerOverviewMode=progress.built>0?"tower":"garage"') && html.includes('if(!mainStack&&OfficeBuildingFloors.towerProgress(buildingFloors).built>0)overviewMode="tower"'), "The tower overview never renders or switches back to the Garage after floor 01");
 assert.ok(html.includes('axis==="z"?-.11:center,axis==="z"?len+.22:.22,height') && html.includes('w.center,w.bottom,offset,w.width,w.height,.045,glass'), "Office wall sections and window glass use bottom-edge Y coordinates");
 assert.ok(html.includes('rail(w.center,w.bottom+.025,w.width') && !html.includes('rail(w.center-w.width/2,w.bottom+.025,w.width'), "Window horizontal rails are centred over the opening");
