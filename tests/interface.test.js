@@ -56,7 +56,6 @@ const required = [
   'office-events.js',
   'ЭТАЖЕЙ БАШНИ: "+towerProgress.built+" / "+towerProgress.max',
   'switchBuildingFloor(id)',
-  'Flush sectional face, broad vertical leaves and a narrow frosted transom replace the old striped shutter.',
   'ЭТАЖЕЙ БАШНИ: "+towerProgress.built+" / "+towerProgress.max',
   'function wallDoorZoneCells(o){const grid=getOfficeSubGrid();return grid?grid.wallDoorBufferRects(o):[];}',
   'copy.opacity=.13',
