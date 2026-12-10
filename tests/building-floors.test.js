@@ -35,6 +35,14 @@ const legacyFloorAfterClear=Floors.normalize({
   activeFloorId:1,
   gridSize:7
 });
+const activeOfficeGrid=Floors.normalize({
+  buildingFloors:[{id:0,name:"Гараж",gridSize:5},{id:1,name:"Этаж 1",gridSize:13,createdAt:100}],
+  floorLayouts:{0:[],1:[]},
+  activeFloorId:1,
+  gridSize:13
+});
+assert.equal(activeOfficeGrid.activeFloorId,1);
+assert.equal(activeOfficeGrid.gridSize,7,"active grid size must be resolved by floor ID after garage removal");
 assert.equal(legacyFloorAfterClear.floors.length,1,"clearing furniture must not delete an inferred built floor");
 assert.equal(legacyFloorAfterClear.floors[0].id,1);
 assert.equal(legacyFloorAfterClear.floorLayouts[0],undefined,"retired Garage data must not return after reload");
