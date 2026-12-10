@@ -85,20 +85,22 @@
 
     saveSceneState() {
       const G = this.G;
+      // Pause the gameplay loop, but never hide or mutate the live office scene.
+      // The montage gets its own THREE.Scene while reusing the game's existing
+      // WebGLRenderer and canvas (no second WebGL context on mobile Safari).
       G.stopRender?.();
-      this.scene = G.scene; this.renderer = G.renderer;
-      this.oldSceneState = {
-        children: this.scene.children.map((child) => [child, child.visible]),
-        background: this.scene.background, fog: this.scene.fog,
-        key: G.keyLight?.intensity, fill: G.fillLight?.intensity,
-        ambient: G.ambient?.intensity, growthFlag: global.__officeGrowth3DActive
-      };
-      this.scene.children.forEach((child) => { if (!child.isLight) child.visible = false; });
+      this.renderer = G.renderer;
+      this.gameScene = G.scene;
+      this.oldSceneState = { growthFlag: !!global.__officeGrowth3DActive };
+      this.scene = new THREE.Scene();
       this.scene.background = new THREE.Color(0x050b16);
       this.scene.fog = new THREE.Fog(0x07111f, 35, 105);
-      if (G.keyLight) G.keyLight.intensity = 1.45;
-      if (G.fillLight) G.fillLight.intensity = 0.5;
-      if (G.ambient) G.ambient.intensity = 0.7;
+      const ambient = new THREE.HemisphereLight(0xdce9f5, 0x243241, 1.25);
+      const key = new THREE.DirectionalLight(0xffe0b0, 2.0);
+      key.position.set(-9, 17, 11);
+      const fill = new THREE.DirectionalLight(0x70b9ce, 0.72);
+      fill.position.set(12, 9, -10);
+      this.scene.add(ambient, key, fill);
       global.__officeGrowth3DActive = true;
       this.camera = new THREE.PerspectiveCamera(42,
         Math.max(0.5, global.innerWidth / Math.max(1, global.innerHeight)), 0.1, 180);
@@ -984,10 +986,8 @@
       if (!this.active || this.exiting) return;
       try {
         this.lastNow = now; this.update(now);
-        if (this.G?.renderer && this.scene && this.camera) {
-          if (this.G.keyLight) this.G.keyLight.intensity = 1.36 + Math.sin(now * 0.001) * 0.08;
-          if (this.G.fillLight) this.G.fillLight.intensity = 0.48 + Math.sin(now * 0.0007) * 0.05;
-          this.G.renderer.render(this.scene, this.camera);
+        if (this.renderer && this.scene && this.camera) {
+          this.renderer.render(this.scene, this.camera);
         }
         if (this.elapsed >= DURATION / 1000) {
           this.exitToGame(true);
@@ -1003,7 +1003,7 @@
     exitToGame(animate = true) {
       if (!this.active || this.exiting) return;
       this.exiting = true;
-      if (!animate || !this.camera || !this.G?.renderer) { this.cleanup(true); return; }
+      if (!animate || !this.camera || !this.renderer) { this.cleanup(true); return; }
       const fromPosition = this.camera.position.clone(), fromTarget = vec(0, 6.1, 0);
       const targetPosition = vec(5.2, 3.9, 7.6), targetLook = vec(0, 0.75, 0);
       const started = performance.now(), duration = 760;
@@ -1014,7 +1014,7 @@
         this.camera.lookAt(fromTarget.clone().lerp(targetLook, p));
         this.overlay.style.opacity = String(1 - p);
         try {
-          this.G.renderer.render(this.scene, this.camera);
+          this.renderer.render(this.scene, this.camera);
         } catch (error) {
           console.warn("IntroCutscene: transition render failed; opening gameplay.", error);
           this.cleanup(true);
@@ -1045,20 +1045,8 @@
         catch (error) { console.warn("IntroCutscene: montage disposal warning", error); }
         this.montage = null;
       }
-      if (this.oldSceneState) {
-        this.oldSceneState.children.forEach(([child, visible]) => {
-          try { if (child.parent === this.scene) child.visible = visible; }
-          catch (error) { console.warn("IntroCutscene: scene restore warning", error); }
-        });
-        try {
-          this.scene.background = this.oldSceneState.background;
-          this.scene.fog = this.oldSceneState.fog;
-          if (this.G?.keyLight && this.oldSceneState.key !== undefined) this.G.keyLight.intensity = this.oldSceneState.key;
-          if (this.G?.fillLight && this.oldSceneState.fill !== undefined) this.G.fillLight.intensity = this.oldSceneState.fill;
-          if (this.G?.ambient && this.oldSceneState.ambient !== undefined) this.G.ambient.intensity = this.oldSceneState.ambient;
-          global.__officeGrowth3DActive = !!this.oldSceneState.growthFlag;
-        } catch (error) { console.warn("IntroCutscene: scene state restore warning", error); }
-      } else global.__officeGrowth3DActive = false;
+      global.__officeGrowth3DActive = !!this.oldSceneState?.growthFlag;
+      this.scene = null; this.gameScene = null; this.renderer = null;
       try {
         this.overlay.classList.remove("active", "fallback");
         this.overlay.setAttribute("aria-hidden", "true"); this.overlay.style.opacity = "";
