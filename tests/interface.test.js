@@ -226,7 +226,7 @@ assert.ok(introSource.includes('buildTower() {\n      const G = this.G || {};') 
 const recoverySceneStart = introSource.indexOf("buildSafeScene(error) {");
 const recoverySceneEnd = introSource.indexOf("buildCinematicPolish() {", recoverySceneStart);
 const recoveryScene = introSource.slice(recoverySceneStart, recoverySceneEnd);
-assert.ok(recoveryScene.includes("this.G = { gridSize: 5, floorId: 0 }") && recoveryScene.includes("this.buildScene()"), "The recovery scene must rebuild the same five-act cinematic without optional game factories");
+assert.ok(recoveryScene.includes("const gameBridge = this.G;") && recoveryScene.includes("gridSize: 5") && recoveryScene.includes("floorId: 0") && recoveryScene.includes("createWorker3D:") && recoveryScene.includes("this.buildScene()"), "The recovery scene must rebuild the same five-act cinematic with a guarded employee factory");
 assert.ok(introSource.includes("this.buildCity()") && introSource.includes("this.buildMarketBattle()") && introSource.includes("this.buildTower()"), "Both the primary and recovery scenes must share the same city, tender and tower constructors");
 assert.ok(introSource.includes("for (let index = 0; index < 5; index++)") && introSource.includes("ЭТАЖ 05 · ПЕНТХАУС"), "The cinematic tower must show all five purchased office floors and the penthouse on level 05");
 assert.ok(introSource.includes("G.createMeeting(interior") && introSource.includes("G.createServer(interior") && introSource.includes("G.createCoffee(interior"), "The tower interiors must reuse the actual meeting-room, server and coffee-machine factories");
