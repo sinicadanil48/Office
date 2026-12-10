@@ -620,7 +620,7 @@
           worker.scale.setScalar(0.78);
           const seatOffset = Number(desk.userData?.workerSeatOffset);
           worker.position.set(desk.position.x, -0.20,
-            Number.isFinite(seatOffset) && seatOffset > 0 ? seatOffset : desk.position.z + 0.56);
+            desk.position.z + (Number.isFinite(seatOffset) && seatOffset > 0 ? seatOffset : 0.56));
           worker.rotation.y = Math.PI;
           worker.userData.legs?.forEach((leg) => {
             if (leg.thigh) leg.thigh.rotation.x = -1.42;
@@ -1115,7 +1115,7 @@
                   employee.scale.setScalar(0.76);
                   const seatOffset = Number(desk.userData?.workerSeatOffset);
                   employee.position.set(desk.position.x, -0.17,
-                    Number.isFinite(seatOffset) && seatOffset > 0 ? seatOffset : desk.position.z + 0.56);
+                    desk.position.z + (Number.isFinite(seatOffset) && seatOffset > 0 ? seatOffset : 0.56));
                   employee.rotation.y = Math.PI;
                   this.registerSeatedEmployee(employee, "floor-" + id);
                 }
