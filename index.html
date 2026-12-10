@@ -3088,7 +3088,7 @@ function addGarageRollerDoor(parent,n,wallH=1.2){
  boxMesh(parent,x-clearWidth*.27,.17,z+.058,.035,.11,.016,accent);
  boxMesh(parent,x-clearWidth*.27,.17,z+.075,.012,.055,.012,warm);
 }
-function addRoom3D(){function addRoom3D(){
+function addRoom3D(){
  if(threeFloorGroup){threeRoot.remove(threeFloorGroup);disposeThreeTree(threeFloorGroup);}
  threeFloorGroup=new THREE.Group();threeRoot.add(threeFloorGroup);
  const n=currentGridSize(),tier=currentFloorTier();let floor;
