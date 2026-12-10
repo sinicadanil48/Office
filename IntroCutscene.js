@@ -1136,6 +1136,20 @@
             for (const dx of [-0.39, 0.39]) for (const dz of [-0.21, 0.21]) this.box(interior, 0.045, 0.58, 0.045, metal, px + dx, 0.30, pz + dz);
             this.box(interior, 0.42, 0.30, 0.045, metal, px, 0.83, pz - 0.19);
             this.box(interior, 0.38, 0.25, 0.012, screen, px, 0.84, pz - 0.218, { castShadow: false });
+            if (typeof G.createWorker3D === "function") {
+              try {
+                const employee = G.createWorker3D(interior, { x, y, level: Math.min(4, id) });
+                if (employee) {
+                  employee.name = "IntroSafeOfficeEmployee_" + id + "_" + x + "_" + y;
+                  employee.scale.setScalar(0.76);
+                  employee.position.set(px, -0.17, pz + 0.56);
+                  employee.rotation.y = Math.PI;
+                  this.registerSeatedEmployee(employee, "recovery-floor-" + id);
+                }
+              } catch (error) {
+                console.warn("IntroCutscene: recovery employee skipped", error);
+              }
+            }
           };
           const seats = id === 1 ? [[1,1],[4,1],[1,4],[4,4]] : id === 5 ? [[2,1]] : [[1,1],[4,1]];
           seats.forEach(([x,y]) => addFallbackDesk(x,y));
@@ -1275,7 +1289,14 @@
       this.montage.name = "IntroCutscene_Resilient3DMontage";
       this.scene.add(this.montage);
       const gameBridge = this.G;
-      this.G = { gridSize: 5, floorId: 0 };
+      this.G = {
+        gridSize: 5,
+        floorId: 0,
+        createWorker3D: (parent, desk) => {
+          try { return gameBridge?.createWorker3D?.(parent, desk) || null; }
+          catch (workerError) { console.warn("IntroCutscene: recovery character factory unavailable", workerError); return null; }
+        }
+      };
       try {
         this.buildScene();
       } finally {
