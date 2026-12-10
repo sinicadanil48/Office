@@ -318,6 +318,7 @@
 
     buildMarketBattle() {
       this.beams = [];
+      this.orderParticles = [];
       const target = vec(0, 1.2, 0);
       const colors = [0xef5965, 0xff727b, 0xe9a64f, 0x3cd7ca, 0x60bcd8, 0xf0c16d];
       this.competitors.forEach((competitor, index) => {
@@ -335,19 +336,43 @@
         this.battleGroup.add(new THREE.Mesh(new THREE.TubeGeometry(counterCurve, 54, 0.045, 7, false), gold));
         const attackDot = this.sphere(this.battleGroup, 0.16, red, 0, 0, 0);
         const counterDot = this.sphere(this.battleGroup, 0.19, gold, 0, 0, 0);
+        const orderMat = new THREE.MeshBasicMaterial({
+          color: index % 2 ? 0x72e7dd : 0xf2c66f, transparent: true, opacity: 0.92
+        });
+        const particles = [];
+        for (let p = 0; p < 4; p++) {
+          const particle = this.sphere(this.battleGroup, 0.055 + p * 0.008, orderMat, 0, 0, 0);
+          particles.push(particle);
+        }
+        this.orderParticles.push({ particles, curve, counterCurve, phase: index * 0.19 });
         this.beams.push({ curve, counterCurve, attackDot, counterDot, phase: index * 0.22 });
       });
       this.sparkGroup = new THREE.Group(); this.battleGroup.add(this.sparkGroup); this.sparks = [];
       const sparkMat = new THREE.MeshBasicMaterial({ color: 0xffdf8a, transparent: true, opacity: 0.95 });
-      for (let i = 0; i < 20; i++) this.sparks.push({
+      for (let i = 0; i < 26; i++) this.sparks.push({
         mesh: this.sphere(this.sparkGroup, 0.045 + (i % 3) * 0.018, sparkMat,
           (Math.random() - 0.5) * 1.15, 1 + Math.random() * 1.5, (Math.random() - 0.5) * 0.8),
         phase: Math.random() * Math.PI * 2, speed: 1 + Math.random() * 1.8
       });
+      this.energyRings = [];
+      for (let i = 0; i < 3; i++) {
+        const ringMat = new THREE.MeshBasicMaterial({
+          color: i === 0 ? 0x54ead7 : 0xe9bd6a,
+          transparent: true, opacity: 0.0, side: THREE.DoubleSide, depthWrite: false
+        });
+        const ring = new THREE.Mesh(new THREE.TorusGeometry(1.0 + i * 0.55, 0.035, 8, 64), ringMat);
+        ring.rotation.x = Math.PI / 2;
+        ring.position.set(0, 0.28 + i * 0.015, 0);
+        this.battleGroup.add(ring);
+        this.energyRings.push({ mesh: ring, phase: i * 0.34 });
+      }
+      this.battlePulseLight = new THREE.PointLight(0x39d9ce, 0, 16, 2);
+      this.battlePulseLight.position.set(0, 2.3, 0);
+      this.battleGroup.add(this.battlePulseLight);
     }
 
     buildTower() {
-      this.floorGroups = []; this.windowMaterials = [];
+      this.floorGroups = []; this.windowMaterials = []; this.floorWaves = [];
       const glass = this.material(0x32627b, 0.2, 0.42, {
         emissive: 0x1b6685, emissiveIntensity: 0.36
       });
@@ -377,6 +402,12 @@
         }
         for (const x of [-width / 2, width / 2]) this.box(level, 0.13, 1.42, depth, frame, x, 0.84, 0);
         this.box(level, width + 0.12, 0.065, depth + 0.12, gold, 0, 1.56, 0);
+        const waveMaterial = new THREE.MeshBasicMaterial({
+          color: 0xffd17a, transparent: true, opacity: 0, side: THREE.DoubleSide, depthWrite: false
+        });
+        const wave = new THREE.Mesh(new THREE.TorusGeometry(Math.max(width, depth) * 0.56, 0.035, 8, 64), waveMaterial);
+        wave.rotation.x = Math.PI / 2; wave.position.y = 0.29; wave.visible = false;
+        level.add(wave); this.floorWaves.push(wave);
         this.addLabel(level, floorLabels[i], 0, 1.28, depth / 2 + 0.13, {
           width: i === 3 ? 3.25 : 2.05, fontSize: 46,
           color: i === 3 ? "#ffe4a8" : "#e4f8ff", glow: i === 3 ? "#dca64f" : "#50c8df"
@@ -405,6 +436,16 @@
       });
       this.sphere(roof, 0.13, beaconMat, 0, 2.82, -0.2);
       this.roof = roof; this.roof.scale.set(0.001, 0.001, 0.001);
+      const coreMat = new THREE.MeshBasicMaterial({
+        color: 0xffd27a, transparent: true, opacity: 0.28, depthWrite: false
+      });
+      this.constructionCore = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.045, 0.14, 7.15, 14, 1, true), coreMat
+      );
+      this.constructionCore.position.y = 0.001;
+      this.constructionCore.scale.y = 0.001;
+      this.towerGroup.add(this.constructionCore);
+      this.roofBeacon = this.sphere(roof, 0.13, beaconMat, 0, 2.82, -0.2);
     }
 
     setStage(index) {
@@ -475,7 +516,7 @@
           car.wheels?.forEach((wheel) => { wheel.rotation.z = Math.PI / 2; wheel.rotation.x = t * car.speed * 1.8; });
           if (car.beam?.material) car.beam.material.opacity = 0.055 + 0.035 * (0.5 + 0.5 * Math.sin(t * 3 + car.offset));
         });
-        this.cityWindowMaterials?.forEach((material, index) => {
+          this.cityWindowMaterials?.forEach((material, index) => {
           material.emissiveIntensity = 0.28 + 0.2 * (0.5 + 0.5 * Math.sin(t * 1.7 + index * 1.2));
         });
         this.beams.forEach((beam) => {
@@ -486,6 +527,20 @@
           beam.attackDot.scale.setScalar(0.7 + 0.3 * Math.sin(t * 7 + beam.phase));
           beam.counterDot.scale.setScalar(0.8 + 0.34 * Math.sin(t * 8 + beam.phase));
         });
+        this.orderParticles.forEach((stream) => {
+          stream.particles.forEach((particle, index) => {
+            const progress = ((t - 7) * 0.34 + stream.phase + index * 0.19) % 1;
+            particle.position.copy(stream.curve.getPointAt(progress));
+            particle.scale.setScalar(0.72 + 0.26 * Math.sin(t * 8 + index));
+          });
+        });
+        this.energyRings.forEach((ring) => {
+          const phase = ((t - 7) * 0.62 + ring.phase) % 1;
+          const pulse = Math.sin(phase * Math.PI);
+          ring.mesh.scale.setScalar(0.45 + phase * 1.5);
+          ring.mesh.material.opacity = pulse * 0.62;
+        });
+        this.battlePulseLight.intensity = 1.1 + (0.5 + 0.5 * Math.sin(t * 7.4)) * 2.2;
         this.sparkGroup.visible = true;
         this.sparks.forEach((spark) => {
           const phase = t * spark.speed + spark.phase;
@@ -504,8 +559,21 @@
         this.camera.updateProjectionMatrix();
         this.camera.lookAt(vec(0, 4.1 + k * 0.4, 0));
         this.floorGroups.forEach((floor, index) => {
-          floor.scale.y = Math.max(0.001, smooth((t - (15 + index * 1.42)) / 0.68));
+          const start = 15 + index * 1.36;
+          const p = smooth((t - start) / 0.76);
+          floor.scale.y = Math.max(0.001, p);
+          const wave = this.floorWaves[index];
+          if (wave) {
+            const wavePhase = clamp((t - start) / 1.2);
+            wave.visible = t >= start && t < start + 1.2;
+            wave.scale.setScalar(0.35 + wavePhase * 1.9);
+            wave.material.opacity = (1 - wavePhase) * 0.82;
+          }
         });
+        const coreProgress = smooth((t - 15) / 6.1);
+        this.constructionCore.scale.y = Math.max(0.001, coreProgress);
+        this.constructionCore.position.y = 3.575 * coreProgress;
+        this.constructionCore.material.opacity = 0.14 + 0.13 * (0.5 + 0.5 * Math.sin(t * 8.5));
         const roofProgress = smooth((t - 20.2) / 0.9);
         this.roof.scale.set(roofProgress, roofProgress, roofProgress);
         this.windowMaterials.forEach((material, index) => {
@@ -513,7 +581,12 @@
         });
       } else {
         this.floorGroups.forEach((floor) => { floor.scale.y = 1; });
+        this.floorWaves.forEach((wave) => { wave.visible = false; });
+        this.constructionCore.scale.y = 1;
+        this.constructionCore.position.y = 3.575;
+        this.constructionCore.material.opacity = 0.08;
         this.roof.scale.set(1, 1, 1);
+        if (this.stars) this.stars.rotation.y = (t - 23) * 0.008;
         const orbit = 0.53 + (t - 23) * 0.2, radius = lerp(18.5, 14.8, v4);
         this.camera.position.set(Math.sin(orbit) * radius, 10.1 + Math.sin(orbit * 0.62) * 0.75,
           Math.cos(orbit) * radius);
