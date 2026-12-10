@@ -1252,13 +1252,13 @@
           return;
         }
         if (p < 1) this.raf = requestAnimationFrame(step);
-        else this.cleanup(true);
+        else this.cleanup(true, true);
       };
       if (this.raf) cancelAnimationFrame(this.raf);
       this.raf = requestAnimationFrame(step);
     }
 
-    cleanup(notify) {
+    cleanup(notify, completed = false) {
       if (!this.active) return;
       const callback = this.onExit;
       this.onExit = null;
@@ -1290,7 +1290,7 @@
       } catch (error) { console.warn("IntroCutscene: gameplay redraw warning", error); }
       // Never let a failed WebGL redraw prevent the callback that reveals the game UI.
       if (notify && callback) {
-        try { callback(); }
+        try { callback({ completed: completed === true }); }
         catch (error) { console.error("IntroCutscene: gameplay handoff failed.", error); }
       }
     }
