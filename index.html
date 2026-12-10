@@ -3061,31 +3061,33 @@ function addGarageStarterSet(parent,n,scale=1){
  [boxOne,boxTwo,boxThree,boxFour,bagOne,bagTwo].forEach(object=>{if(object)object.userData.garageFixedProp=true;});
 }
 function addGarageRollerDoor(parent,n,wallH=1.2){
- const width=garageDoorOpeningWidth(n),height=Math.max(.2,Math.min(Number(wallH)||1.2,1.2)),x=n/2;
- // The wall opening is centred at z=-0.11 and is exactly width × wallH.
- // Every part stays inside that 0.22-unit wall thickness and within y=[0, wallH].
- const z=-.11,jamb=.22,clearWidth=Math.max(.2,width-jamb*2);
- const frame=mat(0x758890,.34,.72),panel=mat(0x263742,.46,.58),panelInset=mat(0x354c57,.52,.48),glass=mat(0x8dbbc1,.24,.28,{transparent:true,opacity:.48,depthWrite:false,emissive:0x12363a,emissiveIntensity:.18}),accent=mat(0x45cfc3,.28,.42,{emissive:0x16766f,emissiveIntensity:.6}),warm=mat(0xd9b16a,.3,.38,.32);
- // Side jambs sit within the opening; there is no oversized outer casing or top-mounted box.
- boxMesh(parent,x-width/2+jamb/2,0,z,jamb,height,.14,frame);
- boxMesh(parent,x+width/2-jamb/2,0,z,jamb,height,.14,frame);
- boxMesh(parent,x,0,z,clearWidth,height-.025,.22,panel);
- // Three recessed leaves with slim vertical separators.
- const gap=.018,leafW=(clearWidth-gap*2)/3;
- for(let i=0;i<3;i++){
-  const leafX=x-clearWidth/2+leafW/2+i*(leafW+gap);
-  boxMesh(parent,leafX,.045,z+.035,leafW,height-.11,.018,panelInset);
-  boxMesh(parent,leafX,height-.235,z+.052,leafW-.025,.105,.012,glass);
- }
- for(let i=1;i<3;i++){
-  const pos=x-clearWidth/2+i*(leafW+gap/2);
-  boxMesh(parent,pos,.035,z+.052,.018,height-.09,.018,frame);
- }
- // Flush top and bottom seals finish at the wall edges; neither extends above the wall.
- boxMesh(parent,x,0,z,clearWidth,.035,.22,frame);
- boxMesh(parent,x,height-.075,z,clearWidth,.075,.22,frame);
- boxMesh(parent,x-clearWidth*.27,.17,z+.058,.035,.11,.016,accent);
- boxMesh(parent,x-clearWidth*.27,.17,z+.075,.012,.055,.012,warm);
+  const width=garageDoorOpeningWidth(n),height=Math.max(.2,Math.min(Number(wallH)||1.2,1.2)),x=n/2;
+  // The garage wall occupies z=[-.22,0]. Mount the entire shutter on its
+  // exterior face; no door mesh is allowed to intersect the concrete wall.
+  const wallFaceZ=-.22,mountZ=wallFaceZ-.012,jamb=.22,clearWidth=Math.max(.2,width-jamb*2);
+  const frame=mat(0x758890,.34,.72),panel=mat(0x263742,.46,.58),panelInset=mat(0x354c57,.52,.48),glass=mat(0x8dbbc1,.24,.28,{transparent:true,opacity:.48,depthWrite:false,emissive:0x12363a,emissiveIntensity:.18}),accent=mat(0x45cfc3,.28,.42,{emissive:0x16766f,emissiveIntensity:.6}),warm=mat(0xd9b16a,.3,.38,.32);
+  // Wall segments stop exactly at the portal edges; jambs close the joint.
+  boxMesh(parent,x-width/2+jamb/2,0,mountZ,jamb,height,.024,frame);
+  boxMesh(parent,x+width/2-jamb/2,0,mountZ,jamb,height,.024,frame);
+  // Continuous backing sheet is flush to the wall's outside plane.
+  boxMesh(parent,x,0,mountZ,clearWidth,height-.025,.024,panel);
+  const detailZ=mountZ-.018;
+  // Three recessed shutter leaves, layered outward rather than buried in wall.
+  const gap=.018,leafW=(clearWidth-gap*2)/3;
+  for(let i=0;i<3;i++){
+   const leafX=x-clearWidth/2+leafW/2+i*(leafW+gap);
+   boxMesh(parent,leafX,.045,detailZ,leafW,height-.11,.012,panelInset);
+   boxMesh(parent,leafX,height-.235,detailZ-.009,leafW-.025,.105,.008,glass);
+  }
+  for(let i=1;i<3;i++){
+   const pos=x-clearWidth/2+i*(leafW+gap/2);
+   boxMesh(parent,pos,.035,detailZ-.012,.018,height-.09,.012,frame);
+  }
+  // Trim is mounted on the same exterior plane with a controlled reveal.
+  boxMesh(parent,x,0,detailZ-.012,clearWidth,.035,.018,frame);
+  boxMesh(parent,x,height-.075,detailZ-.012,clearWidth,.075,.018,frame);
+  boxMesh(parent,x-clearWidth*.27,.17,detailZ-.022,.035,.11,.012,accent);
+  boxMesh(parent,x-clearWidth*.27,.17,detailZ-.031,.012,.055,.008,warm);
 }
 function addRoom3D(){
  if(threeFloorGroup){threeRoot.remove(threeFloorGroup);disposeThreeTree(threeFloorGroup);}
@@ -3107,7 +3109,7 @@ function addRoom3D(){
   const rightWallMat=Array.from({length:6},()=>new THREE.MeshStandardMaterial({color:0xd8d8d5,roughness:.96,metalness:0}));
   const splitTexturedWall=(axis,materials)=>{
    const doorOn=isDoorOn(axis),center=axis==="z"?Number(entrance?.posX??entrance?.x+.5):Number(entrance?.posZ??entrance?.y+.5);
-   const add=(along,len,y,h)=>{if(len<=.005||h<=.005)return;const fullLen=len+wallThickness,center=along;const geo=axis==="z"?new THREE.BoxGeometry(fullLen,h,wallThickness):new THREE.BoxGeometry(wallThickness,h,fullLen),m=new THREE.Mesh(geo,materials);m.position.set(axis==="z"?center:-wallThickness/2,y+h/2,axis==="z"?-wallThickness/2:center);m.castShadow=true;m.receiveShadow=true;threeFloorGroup.add(m);};
+   const add=(along,len,y,h)=>{if(len<=.005||h<=.005)return;const center=along;const geo=axis==="z"?new THREE.BoxGeometry(len,h,wallThickness):new THREE.BoxGeometry(wallThickness,h,len),m=new THREE.Mesh(geo,materials);m.position.set(axis==="z"?center:-wallThickness/2,y+h/2,axis==="z"?-wallThickness/2:center);m.castShadow=true;m.receiveShadow=true;threeFloorGroup.add(m);};
    if(activeFloorId===0&&axis==="z"){const w=garageDoorOpeningWidth(n),left=(n-w)/2,right=left+w;add(left/2,left,0,wallH);add((right+n)/2,n-right,0,wallH);return;}if(!doorOn){add(n/2,n,0,wallH);return;}
    const half=doorWidth/2,left=Math.max(0,center-half),right=Math.min(n,center+half);
    add(left/2,left,0,wallH);add((right+n)/2,n-right,0,wallH);add(center,doorWidth,doorHeight,wallH-doorHeight);
