@@ -134,7 +134,7 @@
       this.box(this.cityGroup, 90, 0.3, 90, this.material(0x111d29, 0.95, 0.05), 0, -0.34, -3,
         { castShadow: false });
       this.buildGarage(); this.buildCity(); this.buildMarketBattle(); this.buildTower();
-      this.cityGroup.visible = false; this.battleGroup.visible = false; this.towerGroup.visible = false;
+      this.cityGroup.visible = true; this.battleGroup.visible = false; this.towerGroup.visible = false;
       this.moneySprites.forEach((item) => { item.sprite.visible = false; });
       this.sparkGroup.visible = false;
     }
@@ -378,7 +378,7 @@
       else if (t < 23) this.setStage(2);
       else this.setStage(3);
       this.garageGroup.visible = t < 15.1;
-      this.cityGroup.visible = t >= 6.6;
+      this.cityGroup.visible = true;
       this.battleGroup.visible = t >= 7 && t < 15.2;
       this.towerGroup.visible = t >= 14.8;
 
