@@ -8,9 +8,9 @@
   const vec = (x, y, z) => new THREE.Vector3(x, y, z);
 
   class IntroCutscene {
-    constructor({ bridge, overlay, label, caption, finalPanel, skipButton, startButton }) {
+    constructor({ bridge, overlay, label, caption, finalPanel }) {
       this.bridge = bridge; this.overlay = overlay; this.label = label; this.caption = caption;
-      this.finalPanel = finalPanel; this.skipButton = skipButton; this.startButton = startButton;
+      this.finalPanel = finalPanel;
       this.active = false; this.raf = 0; this.onExit = null;
       this._resize = () => {
         if (this.camera) {
@@ -33,15 +33,11 @@
       global.document.body.classList.add("office-intro-playing");
       this.label.textContent = ""; this.caption.textContent = "";
       this.finalPanel.classList.remove("visible");
-      if (this.skipButton) this.skipButton.hidden = true;
-      if (this.startButton) this.startButton.hidden = true;
-      this.active = true; this.exiting = false; this.finalReached = false;
+       this.active = true; this.exiting = false; this.finalReached = false;
       this.startedAt = performance.now(); this.elapsed = 0; this.lastNow = this.startedAt;
       this.reducedMotion = !!(document.body.classList.contains("reduce-motion") ||
         global.matchMedia?.("(prefers-reduced-motion: reduce)").matches);
-      if (this.skipButton) this.skipButton.onclick = null;
-      if (this.startButton) this.startButton.onclick = null;
-
+ 
       if (!this.G?.renderer || !this.G?.scene || !this.G?.root) {
         this.label.textContent = "ВАША КОРПОРАЦИЯ НАЧИНАЕТСЯ ЗДЕСЬ";
         this.caption.textContent = "От первого рабочего места — к собственной империи";
@@ -647,8 +643,7 @@
       this.raf = 0; global.removeEventListener("resize", this._resize);
       if (this.fallbackTimer) global.clearTimeout(this.fallbackTimer);
       this.fallbackTimer = 0;
-      if (this.skipButton) this.skipButton.onclick = null;
-      if (this.startButton) this.startButton.onclick = null;
+ 
       if (this.montage) {
         this.scene.remove(this.montage);
         try { this.G?.disposeTree?.(this.montage); }
