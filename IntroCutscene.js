@@ -58,6 +58,7 @@
 
     saveSceneState() {
       const G = this.G;
+      G.stopRender?.();
       this.scene = G.scene; this.renderer = G.renderer;
       this.oldSceneState = {
         children: this.scene.children.map((child) => [child, child.visible]),
