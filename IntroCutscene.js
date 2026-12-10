@@ -291,6 +291,46 @@
       const width = options.width || 2.8;
       sprite.scale.set(width, width / (canvas.width / canvas.height), 1); return sprite;
     }
+    registerSeatedEmployee(root, role = "office") {
+      if (!root || !root.userData) return;
+      root.userData.state = "work_sit";
+      this.seatedEmployees = this.seatedEmployees || [];
+      this.seatedEmployees.push({
+        root,
+        arms: root.userData.arms || [],
+        legs: root.userData.legs || [],
+        head: root.userData.head || null,
+        torso: root.userData.torso || null,
+        role,
+        phase: this.seatedEmployees.length * 0.73
+      });
+    }
+
+    updateSeatedEmployees(time) {
+      this.seatedEmployees?.forEach((rig) => {
+        const phase = time * 7.1 + rig.phase;
+        const typing = Math.sin(phase);
+        rig.arms.forEach((arm, index) => {
+          const side = arm.side || (index ? 1 : -1);
+          if (arm.shoulder) {
+            arm.shoulder.rotation.x = -1.08 + typing * 0.035;
+            arm.shoulder.rotation.z = side * 0.035 + Math.sin(phase * 0.5) * 0.012;
+          }
+          if (arm.elbow) arm.elbow.rotation.x = 0.82 + Math.sin(phase + 0.8) * 0.035;
+          if (arm.hand) arm.hand.rotation.x = Math.sin(phase + index) * 0.035;
+        });
+        rig.legs.forEach((leg, index) => {
+          if (leg.thigh) leg.thigh.rotation.x = -1.42 + Math.sin(time * 1.8 + rig.phase + index) * 0.018;
+          if (leg.knee) leg.knee.rotation.x = 1.18 + Math.sin(time * 1.8 + rig.phase + index + 0.4) * 0.018;
+        });
+        if (rig.head) {
+          rig.head.rotation.y = Math.sin(time * 0.62 + rig.phase) * 0.045;
+          rig.head.rotation.x = Math.sin(time * 1.0 + rig.phase) * 0.018;
+        }
+        if (rig.torso) rig.torso.rotation.x = 0.07 + Math.sin(time * 1.5 + rig.phase) * 0.012;
+      });
+    }
+
     trackActivity(root) {
       if (!root || typeof root.traverse !== "function") return;
       this.activityMaterials = this.activityMaterials || [];
@@ -330,6 +370,7 @@
       this.activityMaterials = [];
       this.officeWorkers = [];
       this.officeDesks = [];
+      this.seatedEmployees = [];
       this.buildGarage(); this.buildCity(); this.buildMarketBattle(); this.buildTower();
       this.cityGroup.visible = true; this.battleGroup.visible = false; this.towerGroup.visible = false;
       this.sparkGroup.visible = false;
@@ -577,8 +618,9 @@
           if (!worker) throw new Error("The in-game character factory returned an empty object.");
           worker.name = "IntroGarageSeatedITEmployee";
           worker.scale.setScalar(0.78);
-          const seatOffset = Number(desk.userData?.workerSeatOffset) || 0.56;
-          worker.position.set(desk.position.x, -0.20, desk.position.z + seatOffset);
+          const seatOffset = Number(desk.userData?.workerSeatOffset);
+          worker.position.set(desk.position.x, -0.20,
+            Number.isFinite(seatOffset) && seatOffset > 0 ? seatOffset : desk.position.z + 0.56);
           worker.rotation.y = Math.PI;
           worker.userData.legs?.forEach((leg) => {
             if (leg.thigh) leg.thigh.rotation.x = -1.42;
@@ -591,7 +633,7 @@
           });
           this.garageFactoryWorker = worker;
           this.garageEmployeeHead = worker.userData.head || null;
-          this.trackActivity(worker);
+          this.registerSeatedEmployee(worker, "garage");
           factoryDeskReady = true;
         } catch (error) {
           console.warn("IntroCutscene: gameplay workstation unavailable; using local garage rig.", error);
@@ -1065,6 +1107,22 @@
             desk.name = "IntroOfficeDesk_" + id + "_" + x + "_" + y;
             this.officeDesks.push(desk);
             this.trackActivity(desk);
+            if (typeof G.createWorker3D === "function") {
+              try {
+                const employee = G.createWorker3D(interior, { x, y, level: levelType || Math.min(4, id) });
+                if (employee) {
+                  employee.name = "IntroOfficeSeatedEmployee_" + id + "_" + x + "_" + y;
+                  employee.scale.setScalar(0.76);
+                  const seatOffset = Number(desk.userData?.workerSeatOffset);
+                  employee.position.set(desk.position.x, -0.17,
+                    Number.isFinite(seatOffset) && seatOffset > 0 ? seatOffset : desk.position.z + 0.56);
+                  employee.rotation.y = Math.PI;
+                  this.registerSeatedEmployee(employee, "floor-" + id);
+                }
+              } catch (error) {
+                console.warn("IntroCutscene: seated employee skipped", error);
+              }
+            }
           }
           return desk;
         };
@@ -1478,6 +1536,7 @@
       this.officeWorkers?.forEach((worker, index) => {
         try { worker.userData.update(t + index * 0.37); } catch (error) {}
       });
+      this.updateSeatedEmployees(t);
 
       // The first workplace wakes up: roller door, workstation and entering colleague.
       if (this.garagePracticalLight) {
@@ -1492,14 +1551,6 @@
       this.garageTypingArms?.forEach((arm, index) => {
         arm.rotation.x = -0.68 + Math.sin(t * 7.2 + index * 1.7) * 0.04;
         arm.rotation.z = Math.sin(t * 3.4 + index) * 0.018;
-      });
-      this.garageFactoryArms?.forEach((arm, index) => {
-        if (arm.shoulder) arm.shoulder.rotation.x = -1.08 + Math.sin(t * 7.2 + index * 1.7) * 0.035;
-        if (arm.elbow) arm.elbow.rotation.x = 0.82 + Math.sin(t * 7.2 + index * 1.7 + 0.8) * 0.03;
-      });
-      this.garageFactoryWorker?.userData?.legs?.forEach((leg, index) => {
-        if (leg.thigh) leg.thigh.rotation.x = -1.42 + Math.sin(t * 3.6 + index) * 0.018;
-        if (leg.knee) leg.knee.rotation.x = 1.18 + Math.sin(t * 3.6 + index + 0.4) * 0.018;
       });
       if (this.garageEmployeeHead) {
         this.garageEmployeeHead.rotation.y = Math.sin(t * 0.72) * 0.052;
