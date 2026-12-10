@@ -181,7 +181,9 @@ assert.ok(html.includes('function sysadminNotify(msg,success=false)') && html.in
 assert.ok(html.includes('<script src="./IntroCutscene.js"></script>') && introSource.includes("const DURATION = 28500;") && introSource.includes("this.buildMarketBattle()") && introSource.includes("this.buildTower()"), "New players must see the standalone 28.5-second Three.js cinematic for the corporate progression");
 assert.ok(html.includes('window.__officeIntroInit=function()') && html.includes('introSeen:"+id') && html.includes('if(window.__officePlayerReady)requestAnimationFrame(()=>window.__officeIntroInit?.())'), "The cinematic must run only after save restoration and be tracked per player account");
 assert.ok(html.includes('window.__officePlayerReady=true') && html.includes('window.__officeTutorialPlayerId=String(playerId)') && html.includes('window.__officeIntroInit?.();') && html.includes('if(initialized)return'), "First-run onboarding must not be lost to script-load order or run twice");
-const introBlock=html.slice(html.indexOf('<script src="./IntroCutscene.js"></script>'),html.indexOf("</script>",html.indexOf('<script src="./IntroCutscene.js"></script>')));
+const introModuleTag=html.indexOf('<script src="./IntroCutscene.js"></script>');
+const introBlockStart=html.indexOf("<script>",introModuleTag)+8;
+const introBlock=html.slice(introBlockStart,html.indexOf("</script>",introBlockStart));
 assert.ok(introBlock.includes("window.__officeIntroBridge?.getPlayerId?.()") && introBlock.includes("bridge:window.__officeIntroBridge") && !/\\bplayerId\\b|\\bstate\\./.test(introBlock), "The separate intro bootstrap must communicate with the game through the exported bridge, not inaccessible IIFE variables");
 assert.doesNotThrow(() => new Function(introSource), "The standalone cinematic module must remain valid JavaScript");
 assert.ok(introSource.includes("G.createWorker3D(this.garageGroup") && introSource.includes("G.createDesk(this.garageGroup") && introSource.includes("this.makeMaterialsUnique(worker)"), "The garage reveal must use authentic game employee and workstation factories with isolated resources");
