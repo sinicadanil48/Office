@@ -57,7 +57,11 @@
 
     showFallback(error) {
       if (error) console.warn("IntroCutscene: using cinematic fallback", error);
-      if (this.active && (this.oldSceneState || this.montage)) this.cleanup(false);
+      if (this.active && (this.oldSceneState || this.montage)) {
+        const exitCallback = this.onExit;
+        this.cleanup(false);
+        this.onExit = exitCallback;
+      }
       this.active = true; this.exiting = false; this.finalReached = true;
       this.overlay.classList.add("active", "fallback");
       this.overlay.setAttribute("aria-hidden", "false");
