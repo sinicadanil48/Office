@@ -6937,7 +6937,7 @@ let towerOrbitYaw=.55,towerOrbitPitch=.48,towerOrbitZoom=1.04,towerOrbitPanX=0,t
   canvas.addEventListener("lostpointercapture",e=>{if(pointers.has(e.pointerId)){pointers.delete(e.pointerId);setGestureForPointers();}},true);
   canvas.addEventListener("wheel",e=>{if(!towerOverviewActive)return;e.preventDefault();e.stopImmediatePropagation();towerOrbitZoom=clamp(towerOrbitZoom*Math.exp(-e.deltaY*.0012),.4,3);refresh();},{passive:false,capture:true});
   canvas.addEventListener("contextmenu",e=>{if(towerOverviewActive)e.preventDefault();});
-  document.addEventListener("click",e=>{if(e.target.closest("#towerOverviewOpen")){canvas.style.touchAction="none";canvas.style.cursor="grab";}if(e.target.closest("#towerOverviewClose")){canvas.style.touchAction="";canvas.style.cursor="";}},true);
+  document.addEventListener("click",e=>{if(e.target.closest("#towerOverviewOpen")){canvas.style.touchAction="none";canvas.style.cursor="grab";}if(e.target.closest("#towerOverviewClose")){canvas.style.touchAction="none";canvas.style.userSelect="none";canvas.style.cursor="";}},true);
   canvas.style.cursor="grab";
  };
  if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",attach,{once:true});else attach();
