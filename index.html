@@ -7026,7 +7026,10 @@ window.__officeIntroBridge={
 #officeGrowthDiagnostics.fatal #officeGrowthDiagnosticTitle{font-size:17px}
 #officeGrowthDiagnostics.fatal #officeGrowthDiagnosticMessage{font-size:12px}
 #officeGrowthDiagnostics.fatal #officeGrowthDiagnosticDetail{font-size:11px}
-@media(max-width:520px){#officeGrowthDiagnostics{top:calc(8px + env(safe-area-inset-top));left:8px;width:calc(100vw - 16px);padding:9px 11px}#officeGrowthDiagnosticTitle{font-size:12px}#officeGrowthDiagnosticMessage{font-size:10px}}\n#officeGrowthProgress{position:absolute;z-index:2;left:15%;right:15%;bottom:calc(3.2% + env(safe-area-inset-bottom));height:2px;border-radius:4px;background:rgba(207,225,237,.18);box-shadow:0 1px 9px rgba(0,0,0,.4);overflow:hidden;pointer-events:none}\n#officeGrowthProgressFill{display:block;width:100%;height:100%;border-radius:4px;background:linear-gradient(90deg,#43c9c0,#e9bd73);transform:scaleX(0);transform-origin:left center;box-shadow:0 0 11px rgba(67,201,192,.65);will-change:transform}\n@media(prefers-reduced-motion:reduce){#officeGrowthProgressFill{transition:none}}
+@media(max-width:520px){#officeGrowthDiagnostics{top:calc(8px + env(safe-area-inset-top));left:8px;width:calc(100vw - 16px);padding:9px 11px}#officeGrowthDiagnosticTitle{font-size:12px}#officeGrowthDiagnosticMessage{font-size:10px}}
+#officeGrowthProgress{position:absolute;z-index:2;left:15%;right:15%;bottom:calc(3.2% + env(safe-area-inset-bottom));height:2px;border-radius:4px;background:rgba(207,225,237,.18);box-shadow:0 1px 9px rgba(0,0,0,.4);overflow:hidden;pointer-events:none}
+#officeGrowthProgressFill{display:block;width:100%;height:100%;border-radius:4px;background:linear-gradient(90deg,#43c9c0,#e9bd73);transform:scaleX(0);transform-origin:left center;box-shadow:0 0 11px rgba(67,201,192,.65);will-change:transform}
+@media(prefers-reduced-motion:reduce){#officeGrowthProgressFill{transition:none}}
 
 #officeGrowthTitle{max-width:1000px;margin:0;font-size:clamp(30px,7vw,68px);font-weight:1000;line-height:1.02;letter-spacing:.075em;color:#fff4d8;text-shadow:0 6px 38px #000,0 0 28px rgba(222,171,86,.48);animation:officeTitleReveal 1.4s cubic-bezier(.16,.84,.25,1) both}
 #officeGrowthFinal p{max-width:520px;margin:0;color:#e4c990;font-size:clamp(10px,2.3vw,14px);line-height:1.5;letter-spacing:.22em;text-transform:uppercase;text-shadow:0 2px 16px #000;animation:officeTitleReveal 1.4s .16s cubic-bezier(.16,.84,.25,1) both}
@@ -7045,7 +7048,8 @@ body.office-intro-playing #officeGrowthCinematic{display:block!important;visibil
 <div id="officeGrowthCinematic" aria-hidden="true">
  <canvas id="officeGrowthCanvas"></canvas>
  <div id="officeGrowthLabel"></div>
- <div id="officeGrowthCaption"></div>\n <div id="officeGrowthProgress" aria-hidden="true"><span id="officeGrowthProgressFill"></span></div>
+ <div id="officeGrowthCaption"></div>
+ <div id="officeGrowthProgress" aria-hidden="true"><span id="officeGrowthProgressFill"></span></div>
  <div id="officeGrowthDiagnostics" role="status" aria-live="polite" hidden>
   <div class="office-diagnostic-head"><span class="office-diagnostic-dot"></span> INTRO DIAGNOSTICS</div>
   <div id="officeGrowthDiagnosticTitle">Диагностика воспроизведения</div>
@@ -7066,7 +7070,8 @@ body.office-intro-playing #officeGrowthCinematic{display:block!important;visibil
  const label=document.getElementById("officeGrowthLabel");
  const caption=document.getElementById("officeGrowthCaption");
  const finalPanel=document.getElementById("officeGrowthFinal");
- const diagnostics=document.getElementById("officeGrowthDiagnostics");\n const progressFill=document.getElementById("officeGrowthProgressFill");
+ const diagnostics=document.getElementById("officeGrowthDiagnostics");
+ const progressFill=document.getElementById("officeGrowthProgressFill");
  const intro=document.getElementById("officeIntro");
  const gate=document.getElementById("entranceGate");
  const replayButton=document.getElementById("settingsIntroReplay");
