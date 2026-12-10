@@ -3,6 +3,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const html = fs.readFileSync(path.join(__dirname, "..", "index.html"), "utf8");
 const floorSource = fs.readFileSync(path.join(__dirname, "..", "building-floors.js"), "utf8");
+const introSource = fs.readFileSync(path.join(__dirname, "..", "IntroCutscene.js"), "utf8");
 
 const required = [
   'id="navMoreButton"',
@@ -177,14 +178,18 @@ assert.ok(html.includes('.bottom-nav .nav-btn .ni svg') && html.includes('text-o
 
 assert.ok(html.includes('function showNotice(msg){const n=$("notice");if(!n)return false;const text=String(msg??"").trim();') && html.includes('color:#eafff6!important') && html.includes('if(!text){n.textContent="";n.classList.remove("show")'), "Success banners must render readable text and never display an empty notice");
 assert.ok(html.includes('function sysadminNotify(msg,success=false)') && html.includes('КОМПЬЮТЕР ВОССТАНОВЛЕН') && html.includes('showNotice("ЗАДАЧА ВЫПОЛНЕНА · "+successMessage)'), "Manual, automatic and incident computer repairs must show a readable completion notice");
-assert.ok(html.includes('playOfficeGrowthCinematic();') && html.includes('window.__officeIntroBridge={') && html.includes('return{renderer:threeRenderer') && html.includes('duration=9300') && html.includes('ТВОЙ ПУТЬ · ОТ ГАРАЖА ДО НЕБОСКРЁБА'), "New players must see the real 3D cinematic that introduces the corporate progression");
-assert.ok(html.includes('window.__officeIntroInit=function()') && html.includes('office_intro_seen:"+activePlayerId') && html.includes('if(window.__officePlayerReady)requestAnimationFrame(()=>{window.__officeIntroInit?.();const activePlayerId=window.__officeIntroBridge?.getPlayerId?.()||""'), "The cinematic must run only after save restoration and be tracked per player account");
-assert.ok(html.includes('window.__officePlayerReady=true') && html.includes('window.__officeTutorialPlayerId=String(playerId)') && html.includes('window.__officeIntroInit?.();const activePlayerId=window.__officeIntroBridge?.getPlayerId?.()||""') && html.includes('if(officeIntroInitialized)return'), "First-run onboarding must not be lost to script-load order or run twice");
-const introBlock=html.slice(html.indexOf("function playOfficeGrowthCinematic(){"),html.indexOf("</script>",html.indexOf("function playOfficeGrowthCinematic(){")));
-assert.ok(introBlock.includes("window.__officeIntroBridge?.getPlayerId?.()") && introBlock.includes("bridge?.get3D?.()") && !/\\bplayerId\\b|\\bstate\\./.test(introBlock), "The separate intro script must communicate with the game through the exported bridge, not inaccessible IIFE variables");
+assert.ok(html.includes('<script src="./IntroCutscene.js"></script>') && introSource.includes("const DURATION = 28500;") && introSource.includes("this.buildMarketBattle()") && introSource.includes("this.buildTower()"), "New players must see the standalone 28.5-second Three.js cinematic for the corporate progression");
+assert.ok(html.includes('window.__officeIntroInit=function()') && html.includes('introSeen:"+id') && html.includes('if(window.__officePlayerReady)requestAnimationFrame(()=>window.__officeIntroInit?.())'), "The cinematic must run only after save restoration and be tracked per player account");
+assert.ok(html.includes('window.__officePlayerReady=true') && html.includes('window.__officeTutorialPlayerId=String(playerId)') && html.includes('window.__officeIntroInit?.();') && html.includes('if(initialized)return'), "First-run onboarding must not be lost to script-load order or run twice");
+const introBlock=html.slice(html.indexOf('<script src="./IntroCutscene.js"></script>'),html.indexOf("</script>",html.indexOf('<script src="./IntroCutscene.js"></script>')));
+assert.ok(introBlock.includes("window.__officeIntroBridge?.getPlayerId?.()") && introBlock.includes("bridge:window.__officeIntroBridge") && !/\\bplayerId\\b|\\bstate\\./.test(introBlock), "The separate intro bootstrap must communicate with the game through the exported bridge, not inaccessible IIFE variables");
+assert.doesNotThrow(() => new Function(introSource), "The standalone cinematic module must remain valid JavaScript");
+assert.ok(introSource.includes("this.G.createWorker3D(this.garageGroup") && introSource.includes("this.G.createDesk(this.garageGroup") && introSource.includes("this.makeMaterialsUnique(worker)"), "The garage reveal must use authentic game employee and workstation factories with isolated resources");
+assert.ok(introSource.includes("this.orderParticles") && introSource.includes("this.energyRings") && introSource.includes("this.floorWaves") && introSource.includes("this.constructionCore"), "The cinematic must animate data streams, impact rings and floor-by-floor construction effects");
+assert.ok(introSource.includes("this.exitToGame(true)") && introSource.includes("DURATION / 1000"), "The cinematic must transition automatically into gameplay without an interaction button");
+assert.ok(!html.includes('id="officeGrowthSkip"') && !html.includes('id="officeGrowthStart"') && html.includes("body.office-intro-playing>:not(#threeRoom):not(#officeGrowthCinematic)"), "No skip/start controls or gameplay navigation may remain visible during cinematic playback");
+assert.ok(html.includes("if(window.__officeGrowth3DActive||threeRenderLoopEnabled)return;") && html.includes("if(!window.__officeGrowth3DActive&&threeRenderer"), "The regular game render loop must stay paused while the cinematic owns the renderer");
 
-
-assert.ok(html.includes('get3D:()=>{') && html.includes('rebuildThreeScene();') && html.includes('G=bridge?.get3D?.()||null') && html.includes('g=createDesk(parent,obj)') && html.includes('const baseScale=g.scale.clone()') && html.includes('baseScale.x*k'), "The intro cinematic must rebuild its current scene and animate real furniture roots at the intended grid positions");
 assert.ok(html.includes('window.__officeIntroRestart=function()') && html.includes('window.__officeIntroRestart();') && html.includes('office_tutorial_pending:'), "Every confirmed progress reset must start the intro and queue the first-run tutorial for the active player");
 assert.ok(html.includes('id="officeTutorial"') && html.includes('id="officeTutorialNext"') && html.includes('window.__officeTutorialStart=function()') && html.includes('officeTutorialHasDesk'), "New and reset players must receive an interactive garage onboarding");
 assert.ok(html.includes('event.target.closest("#previewAccept")') && html.includes('event.target.closest(\'#shop [data-type="desk"]\')') && html.includes('window.__officeTutorialStart?.(),1050'), "The garage tutorial must advance from real IT desk selection and successful placement after the entrance reveal");
