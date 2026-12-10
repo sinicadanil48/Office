@@ -8,9 +8,9 @@
   const vec = (x, y, z) => new THREE.Vector3(x, y, z);
 
   class IntroCutscene {
-    constructor({ bridge, overlay, label, caption, finalPanel }) {
+    constructor({ bridge, overlay, label, caption, finalPanel, diagnostics }) {
       this.bridge = bridge; this.overlay = overlay; this.label = label; this.caption = caption;
-      this.finalPanel = finalPanel;
+      this.finalPanel = finalPanel; this.diagnostics = diagnostics || null;
       this.active = false; this.raf = 0; this.onExit = null;
       this._resize = () => {
         if (this.camera) {
@@ -45,7 +45,9 @@
       // the static title-card fallback.
       if (!this.G?.renderer || typeof this.G.renderer.render !== "function" ||
           !this.G?.scene || typeof this.G.scene.add !== "function") {
-        this.showFallback();
+        const error = new Error("The shared Three.js WebGLRenderer or game scene is unavailable.");
+        error.code = "INTRO_WEBGL_UNAVAILABLE";
+        this.showFallback(error, "INTRO_WEBGL_UNAVAILABLE");
         return true;
       }
       try {
@@ -53,7 +55,7 @@
         this.buildScene();
         this.buildCinematicPolish();
       } catch (error) {
-        this.showFallback(error);
+        this.showFallback(error, "INTRO_SCENE_INIT_FAILED");
         return true;
       }
       global.addEventListener("resize", this._resize, { passive: true });
@@ -65,6 +67,50 @@
       return true;
     }
 
+    showDiagnostics(code, stage, error, recoveryError = null, fatal = false) {
+      const panel = this.diagnostics;
+      if (!panel) return;
+      const codeNode = panel.querySelector("#officeGrowthDiagnosticCode");
+      const stageNode = panel.querySelector("#officeGrowthDiagnosticStage");
+      const titleNode = panel.querySelector("#officeGrowthDiagnosticTitle");
+      const messageNode = panel.querySelector("#officeGrowthDiagnosticMessage");
+      const detailNode = panel.querySelector("#officeGrowthDiagnosticDetail");
+      if (codeNode) codeNode.textContent = String(code || "INTRO_UNKNOWN_ERROR");
+      if (stageNode) stageNode.textContent = String(stage || "UNKNOWN");
+      if (titleNode) titleNode.textContent = fatal
+        ? "Воспроизведение остановлено"
+        : "Включён резервный 3D-режим";
+      const describe = (value) => value
+        ? String(value.name || "Error") + ": " + String(value.message || value).slice(0, 220)
+        : "Подробности ошибки отсутствуют.";
+      if (messageNode) messageNode.textContent = describe(error);
+      if (detailNode) {
+        detailNode.textContent = recoveryError
+          ? "Сбой восстановления: " + describe(recoveryError)
+          : (fatal ? "Игра будет открыта автоматически после показа отчёта." : "Основная сцена не запустилась; резервная сцена продолжает ролик.");
+      }
+      panel.classList.toggle("fatal", !!fatal);
+      panel.hidden = false;
+      panel.classList.add("visible");
+    }
+
+    showFatalDiagnostics(code, stage, error, recoveryError = null) {
+      this.exiting = true;
+      this.showDiagnostics(code, stage, error, recoveryError, true);
+      this.overlay?.classList.add("active", "fallback");
+      this.overlay?.setAttribute("aria-hidden", "false");
+      if (this.overlay) this.overlay.style.opacity = "1";
+      global.document.body.classList.add("office-intro-playing");
+      this.finalPanel?.classList.remove("visible");
+      this.label.textContent = "";
+      this.caption.textContent = "";
+      if (this.fallbackTimer) global.clearTimeout(this.fallbackTimer);
+      this.fallbackTimer = global.setTimeout(() => {
+        this.fallbackTimer = 0;
+        if (this.active) this.cleanup(true, "error");
+      }, 5200);
+    }
+
     armWatchdog(delay = DURATION + 3500) {
       if (this.watchdogTimer) global.clearTimeout(this.watchdogTimer);
       this.watchdogTimer = 0;
@@ -72,8 +118,9 @@
       this.watchdogTimer = global.setTimeout(() => {
         this.watchdogTimer = 0;
         if (!this.active || this.exiting || global.document.hidden) return;
-        console.warn("IntroCutscene: watchdog returned the player to the game.");
-        this.cleanup(true, "watchdog");
+        const error = new Error("The cinematic render loop did not finish within the watchdog window.");
+        console.warn("IntroCutscene: watchdog returned the player to the game.", error);
+        this.showFatalDiagnostics("INTRO_WATCHDOG_TIMEOUT", "WATCHDOG", error);
       }, Math.max(1000, delay));
     }
 
@@ -97,13 +144,8 @@
       this.raf = requestAnimationFrame((time) => this.frame(time));
     }
 
-    showFallback(error) {
-      // A full self-contained 3D recovery montage already exists below. The old
-      // fallback skipped it and displayed only the title card for 1.8 seconds,
-      // which made every buildScene exception look like a missing intro.
-      console.warn("IntroCutscene: activating self-contained 3D recovery montage.",
-        error || "The gameplay bridge did not expose a ready renderer/scene.");
-
+    showFallback(error, code = "INTRO_SCENE_INIT_FAILED") {
+      console.warn("IntroCutscene: activating self-contained 3D recovery montage.", error || code);
       try {
         const renderer = this.renderer || this.G?.renderer;
         if (!renderer || typeof renderer.render !== "function") {
@@ -111,7 +153,6 @@
         }
         this.renderer = renderer;
         this.gameScene = this.gameScene || this.G?.scene || null;
-
         if (!this.oldSceneState) {
           this.oldSceneState = { growthFlag: !!global.__officeGrowth3DActive };
           this.G?.stopRender?.();
@@ -133,7 +174,6 @@
           this.camera.position.set(9, 7, 13);
           this.camera.lookAt(0, 0.8, 0);
         }
-
         this.buildSafeScene(error);
         this.buildCinematicPolish();
         this.safeMode = true;
@@ -153,6 +193,7 @@
         this.overlay.setAttribute("aria-hidden", "false");
         this.overlay.style.opacity = "1";
         global.document.body.classList.add("office-intro-playing");
+        this.showDiagnostics(code, "RECOVERY", error, null, false);
         global.removeEventListener("resize", this._resize);
         global.addEventListener("resize", this._resize, { passive: true });
         global.document.removeEventListener("visibilitychange", this._visibility);
@@ -160,25 +201,16 @@
         this.armWatchdog();
         if (global.document.hidden) this.handleVisibilityChange();
         else this.frame(this.startedAt);
-        return;
       } catch (recoveryError) {
-        console.error("IntroCutscene: self-contained 3D recovery failed; using final title fallback.",
-          recoveryError);
+        console.error("IntroCutscene: self-contained 3D recovery failed.", recoveryError);
+        this.active = true;
+        this.showFatalDiagnostics(
+          code === "INTRO_WEBGL_UNAVAILABLE" ? "INTRO_WEBGL_UNAVAILABLE" : "INTRO_RECOVERY_FAILED",
+          "RECOVERY",
+          error,
+          recoveryError
+        );
       }
-
-      // Last resort only: this branch is reached when even the shared renderer
-      // or the self-contained geometry cannot be initialized.
-      this.active = true; this.exiting = false; this.finalReached = true;
-      this.overlay.classList.add("active", "fallback");
-      this.overlay.setAttribute("aria-hidden", "false");
-      this.overlay.style.opacity = "1";
-      global.document.body.classList.add("office-intro-playing");
-      this.label.textContent = "ВАША КОРПОРАЦИЯ НАЧИНАЕТСЯ ЗДЕСЬ";
-      this.caption.textContent = "От первого гаража — к вершине города";
-      this.finalPanel.classList.add("visible");
-      this.fallbackTimer = global.setTimeout(() => {
-        if (this.active) this.cleanup(true, "fallback");
-      }, 1800);
     }
 
     saveSceneState() {
@@ -1778,7 +1810,7 @@
         this.raf = requestAnimationFrame((time) => this.frame(time));
       } catch (error) {
         console.error("IntroCutscene: playback failed; safely returning to gameplay.", error);
-        this.cleanup(true, "error");
+        this.showFatalDiagnostics("INTRO_RENDER_FAILED", "RENDER", error);
       }
     }
 
@@ -1801,7 +1833,7 @@
           this.renderer.render(this.scene, this.camera);
         } catch (error) {
           console.warn("IntroCutscene: transition render failed; opening gameplay.", error);
-          this.cleanup(true, "error");
+          this.showFatalDiagnostics("INTRO_TRANSITION_RENDER_FAILED", "EXIT_TRANSITION", error);
           return;
         }
         if (p < 1) this.raf = requestAnimationFrame(step);
@@ -1838,6 +1870,7 @@
         this.overlay.setAttribute("aria-hidden", "true"); this.overlay.style.opacity = "";
         global.document.body.classList.remove("office-intro-playing");
         this.finalPanel.classList.remove("visible"); this.label.textContent = ""; this.caption.textContent = "";
+        if (this.diagnostics) { this.diagnostics.classList.remove("visible", "fatal"); this.diagnostics.hidden = true; }
       } catch (error) { console.warn("IntroCutscene: overlay cleanup warning", error); }
       try {
         this.G?.resetCameraCache?.();
