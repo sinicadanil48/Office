@@ -5062,7 +5062,7 @@ function towerBuildOverview(mainStack=false,overviewMode=towerOverviewMode){
    const siteWidth=maxFloorSize+5.2,siteDepth=maxFloorSize+5.4,siteCenterZ=1.0,siteTop=-.16;
    const grass=makeMat(0x5b8c67,.96),grassDark=makeMat(0x42734f,.98),border=makeMat(0x263d49,.66,.2),paving=makeMat(0xc4cdca,.86),asphalt=makeMat(0x39464d,.94),line=makeMat(0xdce5df,.72),curb=makeMat(0xd7dcd7,.86);
    box(root,siteWidth,.16,siteDepth,grass,0,-.24,siteCenterZ);box(root,siteWidth+.22,.12,siteDepth+.22,border,0,-.34,siteCenterZ);
-   const apronZ=maxFloorSize/2+.85,driveWidth=Math.min(maxFloorSize*.78,3.55);
+   const apronZ=maxFloorSize/2+.85,driveWidth=Math.min(maxFloorSize*.94,4.25);
    box(root,driveWidth+.9,.045,1.55,paving,0,siteTop+.018,apronZ);
    box(root,driveWidth,.05,siteDepth*.30,asphalt,0,siteTop+.04,siteCenterZ+siteDepth*.29);
    box(root,driveWidth+.16,.07,.07,curb,-(driveWidth+.16)/2,siteTop+.06,siteCenterZ+siteDepth*.29);
@@ -5130,54 +5130,58 @@ function towerBuildOverview(mainStack=false,overviewMode=towerOverviewMode){
   }
   const wallH=FLOOR_WALL_HEIGHT,windowH=1.78,windowY=.30+windowH/2;
   if(Number(floor.id)===0){
-   // Standalone compact garage. The shell follows the same 2.32-unit storey height as the tower.
-   const garageWall=makeMat(0x829198,.88,.06),garageBase=makeMat(0x465760,.74,.18),garageFrame=makeMat(0xa6b2b4,.34,.68);
-   const garagePanel=makeMat(0x263944,.48,.56),garageInset=makeMat(0x354c57,.55,.42),garageGlass=makeMat(0x9ec8ca,.22,.26,{transparent:true,opacity:.5,depthWrite:false});
-   const garageAccent=makeMat(0x45cfc3,.28,.44,{emissive:0x16766f,emissiveIntensity:.7}),garageWarm=makeMat(0xe0b56d,.3,.44,{emissive:0x8b6328,emissiveIntensity:.44});
-   const garageTop=makeMat(0x374b56,.56,.42),garageDark=makeMat(0x172731,.68,.26);
-   const portalWidth=Math.min(floorSize*.76,3.42),portalHeight=1.78,pierWidth=(floorSize-portalWidth)/2;
-   // Smooth concrete shell and strong base plinth.
-   box(level,floorSize+.12,.30,.18,garageBase,0,.15,-half);
-   box(level,.18,wallH,floorSize+.12,garageWall,-half,wallH/2,0);
-   box(level,.18,wallH,floorSize+.12,garageWall,half,wallH/2,0);
-   box(level,floorSize+.12,.22,.18,garageTop,0,wallH-.11,-half);
-   box(level,pierWidth,wallH,.24,garageWall,-half+pierWidth/2,wallH/2,half);
-   box(level,pierWidth,wallH,.24,garageWall,half-pierWidth/2,wallH/2,half);
-   box(level,portalWidth,wallH-portalHeight,.24,garageWall,0,portalHeight+(wallH-portalHeight)/2,half);
-   // Flush sectional face, broad vertical leaves and a narrow frosted transom replace the old striped shutter.
-   box(level,portalWidth+.18,.10,.34,garageFrame,0,.055,half+.12);
-   box(level,portalWidth+.12,portalHeight+.12,.20,garageFrame,0,portalHeight/2,half+.12);
-   box(level,portalWidth,portalHeight,.07,garagePanel,0,portalHeight/2,half+.18);
-   for(let i=0;i<3;i++){
-    const leafW=portalWidth/3-.035,leafX=-portalWidth/2+(i+.5)*portalWidth/3;
-    box(level,leafW,portalHeight-.12,.025,garageInset,leafX,portalHeight/2,half+.225);
-    box(level,leafW-.08,.16,.018,garageGlass,leafX,portalHeight-.22,half+.245);
+   // A compact four-unit garage cooperative replaces the oversized standalone building.
+   // Each box has its own low roof; the player's unit is marked with a turquoise/gold fascia.
+   const garageWall=makeMat(0x89979a,.88,.05),garageBase=makeMat(0x465760,.74,.18);
+   const garageFrame=makeMat(0xa6b2b4,.34,.68),garageRoof=makeMat(0x394b55,.52,.42);
+   const garageDoor=makeMat(0x334651,.56,.34),garageDoorOwn=makeMat(0x24545b,.48,.42);
+   const garageSlat=makeMat(0x75868c,.54,.42),garageSlatOwn=makeMat(0x53b8ad,.34,.48);
+   const garageAccent=makeMat(0x45cfc3,.28,.44,{emissive:0x16766f,emissiveIntensity:.7});
+   const garageWarm=makeMat(0xe0b56d,.3,.44,{emissive:0x8b6328,emissiveIntensity:.44});
+   const garageDark=makeMat(0x172731,.68,.26),garageLight=makeMat(0xffd58b,.26,.18,{emissive:0xd08b37,emissiveIntensity:1.0});
+   const garageBayCount=4,garageGap=.075,coopWidth=floorSize*.96,coopDepth=2.16;
+   const bayWidth=(coopWidth-(garageBayCount-1)*garageGap)/garageBayCount;
+   const centerZ=.08,frontZ=centerZ+coopDepth/2,backZ=centerZ-coopDepth/2;
+   const bayHeight=1.38,doorHeight=1.04,ownGarageBay=1;
+   for(let i=0;i<garageBayCount;i++){
+    const own=i===ownGarageBay,bx=-coopWidth/2+bayWidth/2+i*(bayWidth+garageGap);
+    const doorWidth=bayWidth-.20,pillarWidth=(bayWidth-doorWidth)/2;
+    const doorMat=own?garageDoorOwn:garageDoor;
+    const slatMat=own?garageSlatOwn:garageSlat,edgeMat=own?garageAccent:garageFrame;
+    // Small concrete footing, rear wall and side returns keep each unit visually separate.
+    box(level,bayWidth+.035,.075,coopDepth+.12,garageBase,bx,.035,centerZ);
+    box(level,bayWidth,bayHeight-.12,.085,garageWall,bx,(bayHeight-.12)/2+.075,backZ);
+    for(const side of [-1,1]){
+     box(level,.07,bayHeight-.04,coopDepth,garageWall,bx+side*(bayWidth/2-.035),bayHeight/2,centerZ);
+    }
+    // Individual flat caps: deliberately no continuous oversized roof across the whole site.
+    box(level,bayWidth+.08,.075,coopDepth+.12,garageRoof,bx,bayHeight+.025,centerZ);
+    box(level,bayWidth+.10,.035,.10,edgeMat,bx,bayHeight+.075,frontZ+.02);
+    // Two narrow concrete piers and a compact sectional garage door.
+    box(level,pillarWidth,bayHeight,.10,garageWall,bx-doorWidth/2-pillarWidth/2,bayHeight/2,frontZ);
+    box(level,pillarWidth,bayHeight,.10,garageWall,bx+doorWidth/2+pillarWidth/2,bayHeight/2,frontZ);
+    box(level,doorWidth,bayHeight-doorHeight,.10,garageWall,bx,doorHeight+(bayHeight-doorHeight)/2,frontZ);
+    box(level,doorWidth,doorHeight,.045,doorMat,bx,doorHeight/2+.035,frontZ+.065);
+    for(let slat=0;slat<7;slat++){
+     const y=.13+slat*(doorHeight-.22)/6;
+     box(level,doorWidth-.035,.014,.018,slatMat,bx,y,frontZ+.092);
+    }
+    box(level,doorWidth+.11,.055,.10,edgeMat,bx,doorHeight+.075,frontZ+.055);
+    box(level,.045,doorHeight+.05,.08,edgeMat,bx-doorWidth/2-.035,doorHeight/2+.035,frontZ+.07);
+    box(level,.045,doorHeight+.05,.08,edgeMat,bx+doorWidth/2+.035,doorHeight/2+.035,frontZ+.07);
+    box(level,.035,.14,.026,garageDark,bx+doorWidth*.38,.35,frontZ+.115);
+    // A small light and an individual number plate make the cooperative read as four units.
+    box(level,.16,.035,.055,own?garageAccent:garageFrame,bx,bayHeight-.17,frontZ+.10);
+    box(level,.075,.045,.04,garageLight,bx-.16,bayHeight-.17,frontZ+.12);
+    const plaque=document.createElement("canvas");plaque.width=256;plaque.height=72;
+    const pg=plaque.getContext("2d");pg.fillStyle=own?"#123b40":"#263944";pg.fillRect(0,0,256,72);
+    pg.strokeStyle=own?"#e0b56d":"#81929a";pg.lineWidth=7;pg.strokeRect(4,4,248,64);
+    pg.fillStyle=own?"#fff0c8":"#e4edf0";pg.font="900 30px Arial";pg.textAlign="center";pg.textBaseline="middle";
+    pg.fillText(own?"НАШ БОКС":"БОКС "+(i+1),128,36,232);
+    const plaqueTexture=new THREE.CanvasTexture(plaque);plaqueTexture.colorSpace=THREE.SRGBColorSpace;
+    const plaqueMesh=new THREE.Mesh(new THREE.PlaneGeometry(bayWidth*.76,.17),new THREE.MeshBasicMaterial({map:plaqueTexture,transparent:true,depthWrite:false,side:THREE.DoubleSide}));
+    plaqueMesh.position.set(bx,bayHeight-.29,frontZ+.13);plaqueMesh.renderOrder=10;level.add(plaqueMesh);
    }
-   for(let i=1;i<3;i++)box(level,.018,portalHeight-.14,.035,garageFrame,-portalWidth/2+i*portalWidth/3,portalHeight/2,half+.25);
-   box(level,portalWidth*.42,.026,.025,garageAccent,0,.24,half+.26);
-   box(level,portalWidth+.35,.10,.42,garageFrame,0,portalHeight+.08,half+.14);
-   // Integrated side-wall light bars stay within the actual 2.32-unit wall height.
-   for(const side of [-1,1]){
-    box(level,.055,.64,.07,garageDark,side*(half+.105),1.08,half*.48);
-    box(level,.025,.44,.03,garageWarm,side*(half+.15),1.08,half*.48);
-   }
-   box(level,portalWidth-.22,.08,.09,garageBase,0,.04,half+.20);
-   // Full roof and continuous eaves close the garage; no car or freestanding shelves are generated.
-   if(isGarageOverview){
-    const garageRoof=makeMat(0x21343f,.46,.6),garageEave=makeMat(0xa2afb2,.34,.68),garageVent=makeMat(0x4b606a,.44,.62),ventMetal=makeMat(0xb4c0c1,.3,.74);
-    const roofY=wallH+.075;
-    box(level,floorSize+.48,.18,floorSize+.48,garageRoof,0,roofY,0);
-    box(level,floorSize+.60,.055,floorSize+.60,garageEave,0,roofY+.112,0);
-    box(level,portalWidth+.58,.12,.74,garageRoof,0,roofY+.02,half+.34);
-    box(level,floorSize+.52,.075,.09,garageEave,0,roofY+.105,half+.22);
-    for(const side of [-1,1])box(level,.09,.13,floorSize+.52,garageEave,side*(half+.20),roofY+.10,0);
-    box(level,.62,.16,.46,garageVent,-floorSize*.20,roofY+.20,-floorSize*.16);
-    box(level,.46,.14,.38,garageVent,floorSize*.20,roofY+.19,floorSize*.18);
-    for(const x of [-floorSize*.20-.17,-floorSize*.20+.17])cylinder(level,.045,.045,.035,10,ventMetal,x,roofY+.30,-floorSize*.16);
-    cylinder(level,.04,.04,.03,10,ventMetal,floorSize*.20,roofY+.28,floorSize*.18);
-   }
-   box(level,1.9,.54,.09,garageDark,0,1.05,labelZ-.08);
-   label(level,floor.label||floor.name,0,1.05,labelZ,active);
   }else{
    const floorId=Number(floor.id);
    const glassColors={1:0x9bc7d7,2:0xb6cbd3,3:0x3e879a,4:0x80b5c8,5:0x9eb8ca};
@@ -5254,7 +5258,7 @@ function towerBuildOverview(mainStack=false,overviewMode=towerOverviewMode){
    for(let i=0;i<4;i++)box(level,.035,.32,.025,accent,-floorSize*.12+i*floorSize*.08,1.05,-half+.14);
   }
   const layout=floorLayouts[floor.id]||[],scale=TOWER_CELL,localStart=-gs*scale/2;
-  layout.forEach((o,i)=>{
+  if(!(isGarageOverview&&Number(floor.id)===0))layout.forEach((o,i)=>{
    const model=createTowerLayoutModel(level,o);
    if(model){
     const raw=model.position.clone();model.position.set(localStart+raw.x*scale,raw.y*scale,localStart+raw.z*scale);model.scale.multiplyScalar(scale);
@@ -6170,8 +6174,8 @@ function objectPlacementBounds(o){if(!o||isDecorType(o.type)&&!DECOR_FLOOR_TYPES
  function placementIntersects(a,b,eps=.0001){return a.x<b.x+b.w-eps&&a.x+a.w>b.x+eps&&a.y<b.y+b.h-eps&&a.y+a.h>b.y+eps;}
 function garageDebrisReservedZone(n=currentGridSize()){
  if(state.viewing||activeFloorId!==0)return null;
- const debrisSize=Math.min(1.5,Math.max(1.2,Number(n)*.30)),workerClearance=.55;
- // Reserve the visible waste pile plus one small 0.5 m placement-clearance cell.
+ const debrisSize=Math.min(1.5,Math.max(1.2,Number(n)*.30)),workerClearance=.05;
+ // Keep only a thin collision margin around the visible waste pile; the extra 0.5 m cell is buildable.
  const size=debrisSize+workerClearance;
  return{x:n-size,y:n-size,w:size,h:size};
 }
