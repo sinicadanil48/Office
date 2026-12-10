@@ -196,7 +196,8 @@
 
     buildGarage() {
       const G = this.G;
-      const n = Math.max(5, Number(G.gridSize?.()) || 5);
+      const gridSize = typeof G.gridSize === "function" ? G.gridSize() : G.gridSize;
+      const n = Math.max(5, Number(gridSize) || 5);
       const center = n / 2;
       this.garageSize = n;
       this.garageGroup.position.set(-center, 0, -center);
