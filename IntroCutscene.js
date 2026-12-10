@@ -1214,11 +1214,11 @@
 
     setStage(index) {
       const stages = [
-        ["ПЕРВЫЙ ШАГ — ГАРАЖ", "Настоящий гараж, рабочее место и первый сотрудник"],
-        ["КОНКУРЕНЦИЯ И КОНТРАКТЫ", "Борись за клиентов, заказы и позиции на рынке"],
-        ["СТРОИТЕЛЬСТВО БАШНИ", "Пять этажей, разные фасады и настоящий пентхаус"],
-        ["КОРПОРАЦИЯ РАБОТАЕТ", "Офисы, серверная, переговорная и движущийся лифт"],
-        ["ТВОЯ КОРПОРАЦИЯ", "От первого рабочего места — к собственной империи"]
+        ["НАЧИНАЕТСЯ С ГАРАЖА", "Первое рабочее место. Первая команда. Большая цель."],
+        ["РЫНОК НЕ ЖДЁТ", "Контракты, конкуренты и борьба за каждый заказ."],
+        ["ВВЕРХ, ЭТАЖ ЗА ЭТАЖОМ", "Башня растёт — вместе с масштабом твоего бизнеса."],
+        ["ГОРОД ВИДИТ ТВОЙ УРОВЕНЬ", "Офисы работают, лифт поднимается, команда растёт."],
+        ["ТВОЯ КОРПОРАЦИЯ", "От первого гаража — к собственной империи."]
       ];
       if (this.stageIndex === index) return;
       this.stageIndex = index;
@@ -1255,6 +1255,43 @@
       this.cityGroup.visible = true;
       this.battleGroup.visible = t >= 6 && t < 12.2;
       this.towerGroup.visible = t >= 11.6;
+
+      // The crane enters with the first tower modules, carries a suspended
+      // load between floors, then clears the skyline before the reveal orbit.
+      const buildingActive = t >= 12 && t < 21.5;
+      if (this.craneGroup) {
+        this.craneGroup.visible = buildingActive;
+        if (buildingActive) {
+          const buildTime = t - 12;
+          const trolleyX = 0.25 + Math.sin(buildTime * 0.46) * 2.0;
+          const cableLength = 1.1 + 0.62 * (0.5 + 0.5 * Math.sin(buildTime * 0.72 + 0.6));
+          this.craneGroup.rotation.y = Math.sin(buildTime * 0.22) * 0.045;
+          this.craneTrolley.position.set(trolleyX, this.craneTopY, 0);
+          this.craneCable.position.set(trolleyX, this.craneTopY - cableLength / 2 - 0.12, 0);
+          this.craneCable.scale.y = cableLength;
+          this.craneHook.position.set(trolleyX, this.craneTopY - cableLength - 0.28, 0);
+          this.craneBeacon.material.emissiveIntensity = 0.85 + 0.5 * (0.5 + 0.5 * Math.sin(buildTime * 4.8));
+          this.craneWarningLight.intensity = 0.45 + 0.45 * (0.5 + 0.5 * Math.sin(buildTime * 4.8));
+        }
+      }
+      if (this.towerCrownLight) {
+        const crownProgress = smooth((t - 19.2) / 2.3);
+        this.towerCrownLight.intensity = crownProgress * (0.42 + 0.18 * Math.sin(t * 2.2));
+      }
+      if (this.ambientMotes) {
+        this.ambientMotes.visible = t < 6.15 || (t >= 11.8 && t < 25.5);
+        const positions = this.ambientMotes.geometry.attributes.position;
+        for (let i = 0; i < this.moteSeeds.length; i++) {
+          const seed = this.moteSeeds[i], phase = t * seed.speed + seed.phase;
+          positions.setXYZ(i,
+            seed.x + Math.sin(phase) * 0.22,
+            0.2 + ((seed.y - 0.2 + t * seed.speed * 0.32) % 8.5),
+            seed.z + Math.cos(phase * 0.8) * 0.18
+          );
+        }
+        positions.needsUpdate = true;
+        this.ambientMotes.material.opacity = 0.22 + 0.08 * (0.5 + 0.5 * Math.sin(t * 0.8));
+      }
 
       this.cars.forEach((car) => {
         car.group.position.x = -24 + ((t * car.speed + car.offset) % 48);
@@ -1405,10 +1442,13 @@
         this.constructionCore.material.opacity = 0.06;
         this.roof.scale.set(1, 1, 1);
         if (this.stars) this.stars.rotation.y = (t - 25.5) * 0.008;
-        const orbit = 0.44 + (t - 25.5) * 0.26, radius = lerp(18.5, 14.8, finalProgress);
-        this.camera.position.set(Math.sin(orbit) * radius, 11.1 + Math.sin(orbit * 0.62) * 0.6,
+        // Continue the preceding orbit instead of snapping to a new camera
+        // position at 25.5s. This keeps the final title reveal seamless.
+        const orbit = 1.08 + (t - 25.5) * 0.14, radius = lerp(13.6, 12.3, finalProgress);
+        const cameraHeight = lerp(7.35, 8.35, finalProgress) + Math.sin(orbit * 0.62) * 0.4;
+        this.camera.position.set(Math.sin(orbit) * radius, cameraHeight,
           Math.cos(orbit) * radius);
-        this.camera.fov = lerp(38, 35, finalProgress);
+        this.camera.fov = lerp(39, 35, finalProgress);
         this.camera.updateProjectionMatrix();
         this.camera.lookAt(vec(0, 6.1, 0));
         this.applyReducedMotionCamera(vec(18.5, 11.1, 18.5), vec(0, 6.1, 0), 38);
