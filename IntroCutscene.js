@@ -302,7 +302,7 @@
         const wheelMeshes = [];
         for (const x of [-0.48, 0.48]) for (const z of [-0.32, 0.32]) {
           const wheel = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.15, 0.1, 12), wheels);
-          wheel.rotation.z = Math.PI / 2; wheel.position.set(x, 0.15, z); car.add(wheel);
+          wheel.rotation.x = Math.PI / 2; wheel.position.set(x, 0.15, z); car.add(wheel);
           wheelMeshes.push(wheel);
         }
         for (const z of [-0.22, 0.22]) {
@@ -434,7 +434,7 @@
       const beaconMat = this.material(0xffd18a, 0.25, 0.2, {
         emissive: 0xff9f3f, emissiveIntensity: 1.7
       });
-      this.sphere(roof, 0.13, beaconMat, 0, 2.82, -0.2);
+      this.roofBeacon = this.sphere(roof, 0.13, beaconMat, 0, 2.82, -0.2);
       this.roof = roof; this.roof.scale.set(0.001, 0.001, 0.001);
       const coreMat = new THREE.MeshBasicMaterial({
         color: 0xffd27a, transparent: true, opacity: 0.28, depthWrite: false
@@ -445,7 +445,7 @@
       this.constructionCore.position.y = 0.001;
       this.constructionCore.scale.y = 0.001;
       this.towerGroup.add(this.constructionCore);
-      this.roofBeacon = this.sphere(roof, 0.13, beaconMat, 0, 2.82, -0.2);
+      this.roofBeacon.material.emissiveIntensity = 1.7;
     }
 
     setStage(index) {
@@ -513,7 +513,7 @@
         this.camera.lookAt(vec(0, 1.8 + Math.sin(t * 0.8) * 0.12, -5.8));
         this.cars.forEach((car) => {
           car.group.position.x = -24 + ((t * car.speed + car.offset) % 48);
-          car.wheels?.forEach((wheel) => { wheel.rotation.z = Math.PI / 2; wheel.rotation.x = t * car.speed * 1.8; });
+          car.wheels?.forEach((wheel) => { wheel.rotation.x = Math.PI / 2; wheel.rotation.z = t * car.speed * 1.8; });
           if (car.beam?.material) car.beam.material.opacity = 0.055 + 0.035 * (0.5 + 0.5 * Math.sin(t * 3 + car.offset));
         });
           this.cityWindowMaterials?.forEach((material, index) => {
@@ -594,6 +594,8 @@
         this.camera.updateProjectionMatrix();
         this.camera.lookAt(vec(0, 4.35, 0));
         this.roof.rotation.y = Math.sin((t - 23) * 0.32) * 0.08;
+        this.roofBeacon.material.emissiveIntensity = 1.1 + 1.9 * (0.5 + 0.5 * Math.sin(t * 5.2));
+        this.roofBeacon.scale.setScalar(0.82 + 0.3 * (0.5 + 0.5 * Math.sin(t * 4.1)));
         this.finalPanel.classList.toggle("visible", t >= 26.35);
         if (t >= 26.35) this.finalReached = true;
       }
