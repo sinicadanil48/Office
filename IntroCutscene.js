@@ -163,6 +163,21 @@
         try { G.addGarageStarterSet(this.garageGroup, n, 1); }
         catch (error) { console.warn("IntroCutscene: garage props skipped", error); }
       }
+      if (typeof G.createWorker3D === "function") {
+        try {
+          const worker = G.createWorker3D(this.garageGroup, {
+            x: center - 0.5, y: center - 0.5
+          });
+          if (worker) {
+            worker.name = "IntroFirstEmployee";
+            worker.position.set(center, 0, center + 0.62);
+            worker.rotation.y = Math.PI;
+            this.employee = { group: worker, phase: 0.7 };
+          }
+        } catch (error) {
+          console.warn("IntroCutscene: employee factory skipped", error);
+        }
+      }
       if (typeof G.createDesk === "function") {
         try {
           const desk = G.createDesk(this.garageGroup, {
@@ -385,6 +400,16 @@
       if (t < 7) {
         this.camera.position.copy(vec(9.5, 7.6, 13.5).lerp(vec(5.1, 3.8, 7.5), v1));
         this.camera.lookAt(vec(0, 0.8, 0));
+        if (this.employee?.group?.userData) {
+          const rig = this.employee.group.userData;
+          rig.arms?.forEach((arm, index) => {
+            const wave = Math.sin(t * 7.4 + this.employee.phase + index * 1.25);
+            arm.shoulder.rotation.x = -0.16 + wave * 0.075;
+            arm.shoulder.rotation.z = arm.side * (0.04 + Math.max(0, wave) * 0.035);
+            arm.elbow.rotation.x = 0.14 + Math.max(0, wave) * 0.16;
+          });
+          if (rig.head) rig.head.rotation.x = Math.sin(t * 1.15) * 0.025;
+        }
         this.moneySprites.forEach((item, index) => {
           const visible = t > 1.25 + index * 1.15;
           item.sprite.visible = visible;
