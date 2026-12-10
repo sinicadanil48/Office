@@ -175,6 +175,11 @@ assert.ok(garageLandscapeStart>=0 && garageLandscapeEnd>garageLandscapeStart && 
 assert.ok(html.includes('hasOfficeFloors=officeFloorCount>0') && html.includes('textContent=hasOfficeFloors?"🏙 Башня":"🚗 Гараж"'), "The HUD overview button must unlock the Tower only after floor 01 is purchased");
 assert.ok(html.includes('.bottom-nav .nav-btn .ni svg') && html.includes('text-overflow:clip!important'), "Bottom navigation icons and full elevator labels must remain visible");
 
+assert.ok(html.includes('function showNotice(msg){const n=$("notice");if(!n)return false;const text=String(msg??"").trim();') && html.includes('color:#eafff6!important') && html.includes('if(!text){n.textContent="";n.classList.remove("show")'), "Success banners must render readable text and never display an empty notice");
+assert.ok(html.includes('function sysadminNotify(msg,success=false)') && html.includes('КОМПЬЮТЕР ВОССТАНОВЛЕН') && html.includes('showNotice("ЗАДАЧА ВЫПОЛНЕНА · "+successMessage)'), "Manual, automatic and incident computer repairs must show a readable completion notice");
+assert.ok(html.includes('playOfficeGrowthCinematic();') && html.includes('window.__officeIntro3D={renderer:threeRenderer') && html.includes('duration=9300') && html.includes('ТВОЙ ПУТЬ · ОТ ГАРАЖА ДО НЕБОСКРЁБА'), "New players must see the real 3D cinematic that introduces the corporate progression");
+assert.ok(html.includes('window.__officeIntroInit=function()') && html.includes('office_intro_seen:"+playerId') && html.includes('requestAnimationFrame(()=>window.__officeIntroInit?.())'), "The cinematic must run only after save restoration and be tracked per player account");
+
 console.log("Interface regression: " + required.length + " contracts passed");
 
 assert.ok(html.includes('threeCanvas.style.touchAction="none"') && html.includes('towerOrbitZoom=clamp(towerOrbitZoom*dist/gesture.distance,.4,3)'), "Garage and tower overview must preserve two-finger pinch zoom and pan without browser gesture interception");
