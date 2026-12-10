@@ -476,6 +476,17 @@
       this.cityGroup.visible = true;
       this.battleGroup.visible = t >= 7 && t < 15.2;
       this.towerGroup.visible = t >= 14.8;
+      this.cars.forEach((car) => {
+        car.group.position.x = -24 + ((t * car.speed + car.offset) % 48);
+        car.wheels?.forEach((wheel) => {
+          wheel.rotation.x = Math.PI / 2;
+          wheel.rotation.z = t * car.speed * 1.8;
+        });
+        if (car.beam?.material) car.beam.material.opacity = 0.055 + 0.035 * (0.5 + 0.5 * Math.sin(t * 3 + car.offset));
+      });
+      this.cityWindowMaterials?.forEach((material, index) => {
+        material.emissiveIntensity = 0.28 + 0.2 * (0.5 + 0.5 * Math.sin(t * 1.7 + index * 1.2));
+      });
 
       if (t < 7) {
         const dolly = vec(9.5, 7.6, 13.5).lerp(vec(5.1, 3.8, 7.5), v1);
@@ -511,14 +522,6 @@
         this.camera.fov = lerp(39, 43, k);
         this.camera.updateProjectionMatrix();
         this.camera.lookAt(vec(0, 1.8 + Math.sin(t * 0.8) * 0.12, -5.8));
-        this.cars.forEach((car) => {
-          car.group.position.x = -24 + ((t * car.speed + car.offset) % 48);
-          car.wheels?.forEach((wheel) => { wheel.rotation.x = Math.PI / 2; wheel.rotation.z = t * car.speed * 1.8; });
-          if (car.beam?.material) car.beam.material.opacity = 0.055 + 0.035 * (0.5 + 0.5 * Math.sin(t * 3 + car.offset));
-        });
-          this.cityWindowMaterials?.forEach((material, index) => {
-          material.emissiveIntensity = 0.28 + 0.2 * (0.5 + 0.5 * Math.sin(t * 1.7 + index * 1.2));
-        });
         this.beams.forEach((beam) => {
           const phase = ((t - 7) * 0.46 + beam.phase) % 1;
           const returning = (phase + 0.44) % 1;
