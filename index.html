@@ -6887,11 +6887,11 @@ let towerOrbitYaw=.55,towerOrbitPitch=.48,towerOrbitZoom=1.04,towerOrbitPanX=0,t
    if(b.dataset.mode){dragMode=dragMode==="rotate"?"pan":"rotate";b.textContent=dragMode==="rotate"?"⟳":"✥";b.setAttribute("aria-label",dragMode==="rotate"?"Режим вращения: переключить на перемещение":"Режим перемещения: переключить на вращение");return;}
    const action=b.dataset.orbit;if(action==="in")towerOrbitZoom=clamp(towerOrbitZoom*1.18,.4,3);else if(action==="out")towerOrbitZoom=clamp(towerOrbitZoom/1.18,.4,3);else{towerOrbitYaw=.68;towerOrbitPitch=.48;towerOrbitZoom=1;towerOrbitPanX=0;towerOrbitPanY=0;towerOrbitPanZ=0;}refresh();
   });
-  const canvas=threeCanvas,pointers=new Map();let gesture=null;canvas.style.touchAction="none";canvas.style.userSelect="none";
+  const canvas=ui,pointers=new Map();let gesture=null;canvas.style.touchAction="none";canvas.style.userSelect="none";canvas.style.pointerEvents="auto";
   const point=e=>{const r=canvas.getBoundingClientRect();return{x:e.clientX-r.left,y:e.clientY-r.top};};
   const pickFloor=e=>{
    if(!towerOverviewActive||!threeCamera)return;
-   const p=point(e);threePointer.set(p.x/Math.max(1,threeWidth)*2-1,-(p.y/Math.max(1,threeHeight))*2+1);
+   const p=point(e),r=canvas.getBoundingClientRect();threePointer.set(p.x/Math.max(1,r.width)*2-1,-(p.y/Math.max(1,r.height))*2+1);
    threeRaycaster.setFromCamera(threePointer,threeCamera);const hits=threeRaycaster.intersectObjects(towerOverviewFloorHits,false);
    if(!hits.length)return;const id=hits[0].object.userData.buildingFloorId,meta=OfficeBuildingFloors.getFloor(buildingFloors,id);
    if(meta){$("towerOverviewStatus").textContent=meta.name+" · открываю этаж";haptic();closeTowerOverview();switchBuildingFloor(id);}
@@ -6937,7 +6937,7 @@ let towerOrbitYaw=.55,towerOrbitPitch=.48,towerOrbitZoom=1.04,towerOrbitPanX=0,t
   canvas.addEventListener("lostpointercapture",e=>{if(pointers.has(e.pointerId)){pointers.delete(e.pointerId);setGestureForPointers();}},true);
   canvas.addEventListener("wheel",e=>{if(!towerOverviewActive)return;e.preventDefault();e.stopImmediatePropagation();towerOrbitZoom=clamp(towerOrbitZoom*Math.exp(-e.deltaY*.0012),.4,3);refresh();},{passive:false,capture:true});
   canvas.addEventListener("contextmenu",e=>{if(towerOverviewActive)e.preventDefault();});
-  document.addEventListener("click",e=>{if(e.target.closest("#towerOverviewOpen")){canvas.style.touchAction="none";canvas.style.cursor="grab";}if(e.target.closest("#towerOverviewClose")){canvas.style.touchAction="none";canvas.style.userSelect="none";canvas.style.cursor="";}},true);
+  document.addEventListener("click",e=>{if(e.target.closest("#towerOverviewOpen")){canvas.style.touchAction="none";canvas.style.userSelect="none";canvas.style.cursor="grab";}if(e.target.closest("#towerOverviewClose")){canvas.style.touchAction="none";canvas.style.userSelect="none";canvas.style.cursor="";}},true);
   canvas.style.cursor="grab";
  };
  if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",attach,{once:true});else attach();
@@ -7186,7 +7186,7 @@ body,#app{background:#f3f6fa!important;color:#26364a!important}
 .tower-orbit-pad button[data-mode]{font-size:17px;color:#f1cb80!important}
 .tower-orbit-zoom{display:flex;gap:4px;padding:5px;border:1px solid #344b66;border-radius:12px;background:rgba(9,17,29,.92)}
 .tower-orbit-zoom button{flex:1}
-#room{touch-action:pan-x pan-y}
+#room{touch-action:none!important;pointer-events:auto!important;user-select:none;-webkit-user-select:none}
 @media(max-width:390px){#page-development .dev-map-toolbar{top:calc(env(safe-area-inset-top,0px) + 70px)!important}#towerOverviewUI #towerOrbitControls{top:calc(64px + env(safe-area-inset-top))}}
 /* Dark Telegram viewport and compact, consistent mobile controls. */
 :root{color-scheme:dark;--bg:#0b111e!important}
