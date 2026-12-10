@@ -143,6 +143,24 @@
       const width = options.width || 2.8;
       sprite.scale.set(width, width / (canvas.width / canvas.height), 1); return sprite;
     }
+    trackActivity(root) {
+      if (!root || typeof root.traverse !== "function") return;
+      this.activityMaterials = this.activityMaterials || [];
+      const add = (material) => {
+        if (!material || !material.emissive || !material.emissive.getHex) return;
+        if (this.activityMaterials.some((entry) => entry.material === material)) return;
+        this.activityMaterials.push({
+          material,
+          base: Number(material.emissiveIntensity) || 0.25,
+          phase: this.activityMaterials.length * 0.71
+        });
+      };
+      root.traverse((node) => {
+        if (!node.isMesh || !node.material) return;
+        if (Array.isArray(node.material)) node.material.forEach(add);
+        else add(node.material);
+      });
+    }
     addLabel(parent, text, x, y, z, options = {}) {
       const sprite = this.textSprite(text, options); sprite.position.set(x, y, z); parent.add(sprite); return sprite;
     }
@@ -154,76 +172,90 @@
       this.towerGroup = new THREE.Group(); this.towerGroup.name = "IntroCorporateTower"; this.montage.add(this.towerGroup);
       this.box(this.cityGroup, 90, 0.3, 90, this.material(0x111d29, 0.95, 0.05), 0, -0.34, -3,
         { castShadow: false });
+      this.activityMaterials = [];
+      this.officeDesks = [];
       this.buildGarage(); this.buildCity(); this.buildMarketBattle(); this.buildTower();
       this.cityGroup.visible = true; this.battleGroup.visible = false; this.towerGroup.visible = false;
-      this.moneySprites.forEach((item) => { item.sprite.visible = false; });
       this.sparkGroup.visible = false;
     }
 
     buildGarage() {
-      const G = this.G, n = Math.max(5, Number(G.gridSize?.()) || 5), center = n / 2;
-      this.garageCenter = vec(0, 0, 0); this.garageGroup.position.set(-center, 0, -center);
+      const G = this.G;
+      const n = Math.max(5, Number(G.gridSize?.()) || 5);
+      const center = n / 2;
+      this.garageSize = n;
+      this.garageGroup.position.set(-center, 0, -center);
+
+      // New players start on floor 0. Reuse the real textured basement, including
+      // the actual wall corner, floor slab and the game's three-section roller door.
       if (Number(G.floorId) === 0 && G.floorGroup) {
         const actualRoom = this.cloneDeep(G.floorGroup);
-        actualRoom.name = "ActualInGameGarageRoom"; this.garageGroup.add(actualRoom);
+        actualRoom.name = "ActualInGameGarageRoom";
+        this.garageGroup.add(actualRoom);
       } else {
-        const wall = this.material(0x87969a, 0.88, 0.06), floor = this.material(0x7f8b8d, 0.82, 0.08);
-        const frame = this.material(0x263e48, 0.52, 0.35);
-        const shutter = this.material(0x2d5157, 0.48, 0.4,
-          { emissive: 0x092e32, emissiveIntensity: 0.35 });
-        this.box(this.garageGroup, n + 0.3, 0.25, n + 0.3, floor, center, -0.13, center);
-        this.box(this.garageGroup, n + 0.2, 1.35, 0.22, wall, center, 0.67, -0.1);
-        this.box(this.garageGroup, 0.22, 1.35, n + 0.2, wall, -0.1, 0.67, center);
-        this.box(this.garageGroup, 0.22, 1.35, n + 0.2, wall, n + 0.1, 0.67, center);
-        this.box(this.garageGroup, n + 0.3, 0.14, 0.26, frame, center, 1.38, n + 0.08);
-        this.box(this.garageGroup, n * 0.68, 0.98, 0.13, shutter, center, 0.55, n + 0.04);
-        for (let i = 0; i < 10; i++) this.box(this.garageGroup, n * 0.68, 0.025, 0.025,
-          frame, center, 0.13 + i * 0.085, n + 0.12);
-      }
-      if (typeof G.addGarageStarterSet === "function") {
-        try { G.addGarageStarterSet(this.garageGroup, n, 1); }
-        catch (error) { console.warn("IntroCutscene: garage props skipped", error); }
-      }
-      if (typeof G.createWorker3D === "function") {
-        try {
-          const worker = G.createWorker3D(this.garageGroup, {
-            x: center - 0.5, y: center - 0.5
-          });
-          if (worker) {
-            this.makeMaterialsUnique(worker);
-            worker.name = "IntroFirstEmployee";
-            worker.position.set(center, 0, center + 0.62);
-            worker.rotation.y = Math.PI;
-            this.employee = { group: worker, phase: 0.7 };
+        // Replay from an upper floor still gets the same garage footprint and opening.
+        const concrete = this.material(0x777b7c, 0.9, 0.02);
+        const wall = this.material(0xd8d8d5, 0.96, 0.0);
+        const frame = this.material(0x758890, 0.34, 0.72);
+        const shutter = this.material(0x263742, 0.46, 0.58);
+        const inset = this.material(0x354c57, 0.52, 0.48);
+        const glass = this.material(0x8dbbc1, 0.24, 0.28,
+          { transparent: true, opacity: 0.48, depthWrite: false });
+        const slabSize = n + 0.44, wallH = 1.2, wallT = 0.22;
+        this.box(this.garageGroup, slabSize, 0.28, slabSize, concrete, center, -0.14, center);
+        const opening = Math.min(n * 0.66, 3.15);
+        const left = (n - opening) / 2, right = left + opening;
+        this.box(this.garageGroup, left + wallT, wallH, wallT, wall,
+          (left - wallT) / 2, wallH / 2, -0.11);
+        this.box(this.garageGroup, n + wallT - right, wallH, wallT, wall,
+          (right + n + wallT) / 2, wallH / 2, -0.11);
+        this.box(this.garageGroup, wallT, wallH, n + wallT * 2, wall,
+          -wallT / 2, wallH / 2, center);
+        const clear = opening - 0.44, leafGap = 0.018, leafW = (clear - leafGap * 2) / 3;
+        this.box(this.garageGroup, clear, wallH - 0.075, 0.22, shutter, center, wallH / 2, -0.11);
+        for (let i = 0; i < 3; i++) {
+          const x = center - clear / 2 + leafW / 2 + i * (leafW + leafGap);
+          this.box(this.garageGroup, leafW, wallH - 0.13, 0.018, inset, x, wallH / 2, 0.032);
+          this.box(this.garageGroup, leafW - 0.055, 0.105, 0.012, glass,
+            x, wallH - 0.235, 0.045);
+          for (const y of [0.27, 0.51, 0.75]) {
+            if (y < wallH - 0.29) this.box(this.garageGroup, leafW - 0.045, 0.018, 0.014,
+              frame, x, y, 0.052);
           }
-        } catch (error) {
-          console.warn("IntroCutscene: employee factory skipped", error);
         }
       }
+
+      if (typeof G.addGarageStarterSet === "function") {
+        try { G.addGarageStarterSet(this.garageGroup, n, 1); }
+        catch (error) { console.warn("IntroCutscene: authentic garage props skipped", error); }
+      }
+
+      // createDesk() already contains the seated IT employee. Do not add a second,
+      // oversized free-standing character to the garage.
       if (typeof G.createDesk === "function") {
         try {
-          const desk = G.createDesk(this.garageGroup, {
+          this.garageDesk = G.createDesk(this.garageGroup, {
             type: "desk", x: center - 0.5, y: center - 0.5, rot: 0, level: 1
           });
-          if (desk) { desk.name = "IntroFirstEmployeeWorkstation"; this.employeeDesk = desk; }
-        } catch (error) { console.warn("IntroCutscene: desk factory skipped", error); }
+          if (this.garageDesk) {
+            this.garageDesk.name = "IntroGarageDeskWithSeatedEmployee";
+            this.officeDesks.push(this.garageDesk);
+            this.trackActivity(this.garageDesk);
+          }
+        } catch (error) { console.warn("IntroCutscene: garage workstation skipped", error); }
       }
-      const fascia = this.material(0x142a37, 0.35, 0.52);
-      const sign = this.material(0x35d5c5, 0.22, 0.25,
-        { emissive: 0x16877c, emissiveIntensity: 1.15 });
-      this.box(this.garageGroup, 2.15, 0.22, 0.08, fascia, center, 1.43, n + 0.23);
-      this.box(this.garageGroup, 1.62, 0.075, 0.04, sign, center, 1.43, n + 0.28);
-      this.addLabel(this.garageGroup, "STARTUP GARAGE", center, 1.43, n + 0.34,
-        { width: 1.85, fontSize: 45, color: "#e8fbff", glow: "#35d5c5" });
-      this.moneySprites = [];
-      [["+ $10", -0.65, 1.75, 0.2], ["+ $25", 0.65, 2.35, -0.1]].forEach(([text, x, y, z], i) => {
-        const sprite = this.textSprite(text, {
-          width: 1.65, fontSize: 75, color: i ? "#f8d78e" : "#7ff0df",
-          glow: i ? "#d9a64e" : "#35d9c7"
-        });
-        sprite.position.set(x, y, z); sprite.visible = false; this.garageGroup.add(sprite);
-        this.moneySprites.push({ sprite, x, y, z, phase: i * 1.4 });
-      });
+
+      const garageLight = new THREE.PointLight(0xffd19a, 1.15, 6.5, 2);
+      garageLight.position.set(center - 0.2, 2.0, center - 0.05);
+      this.garageGroup.add(garageLight);
+      this.garagePracticalLight = garageLight;
+      const status = new THREE.Mesh(
+        new THREE.BoxGeometry(0.055, 0.035, 0.018),
+        new THREE.MeshBasicMaterial({ color: 0x54dfb4 })
+      );
+      status.position.set(center + 0.28, 1.08, center + 0.15);
+      this.garageGroup.add(status);
+      this.garageStatusLight = status;
     }
 
     buildCity() {
@@ -368,158 +400,358 @@
     }
 
     buildTower() {
-      this.floorGroups = []; this.windowMaterials = []; this.floorWaves = [];
-      const glass = this.material(0x32627b, 0.2, 0.42, {
-        emissive: 0x1b6685, emissiveIntensity: 0.36
-      });
-      const frame = this.material(0x203b4e, 0.35, 0.68);
-      const gold = this.material(0xe0b66a, 0.26, 0.78, {
-        emissive: 0x70491c, emissiveIntensity: 0.24
-      });
-      const slab = this.material(0x364a5c, 0.5, 0.45);
-      const wall = this.material(0x132638, 0.42, 0.46);
-      const floorLabels = ["ЭТАЖ 01", "ЭТАЖ 02", "ЭТАЖ 03", "ЭТАЖ 04 · ПЕНТХАУС"];
-      const widths = [5.1, 5.6, 6.15, 6.7], depths = [4.25, 4.55, 4.85, 5.15], height = 1.72;
-      for (let i = 0; i < 4; i++) {
-        const width = widths[i], depth = depths[i], level = new THREE.Group();
-        level.name = "IntroFloor_" + String(i + 1).padStart(2, "0");
-        level.position.y = i * height; this.towerGroup.add(level);
-        this.box(level, width, 0.18, depth, slab, 0, 0.1, 0);
-        this.box(level, width + 0.16, 0.09, depth + 0.16, gold, 0, 0.21, 0);
-        this.box(level, width, 0.11, 0.12, wall, 0, 0.87, -depth / 2);
-        this.box(level, 0.13, 1.38, 0.13, frame, -width / 2, 0.82, -depth / 2);
-        this.box(level, 0.13, 1.38, 0.13, frame, width / 2, 0.82, -depth / 2);
-        for (let col = 0; col < 5; col++) {
-          const x = -width * 0.39 + col * width * 0.195;
-          const pane = this.box(level, width * 0.145, 1.02, 0.035, glass,
-            x, 0.89, depth / 2 + 0.045, { castShadow: false });
-          this.windowMaterials.push(pane.material);
-          this.box(level, width * 0.145, 0.035, 0.05, gold, x, 0.89, depth / 2 + 0.07, { castShadow: false });
-        }
-        for (const x of [-width / 2, width / 2]) this.box(level, 0.13, 1.42, depth, frame, x, 0.84, 0);
-        this.box(level, width + 0.12, 0.065, depth + 0.12, gold, 0, 1.56, 0);
-        const waveMaterial = new THREE.MeshBasicMaterial({
-          color: 0xffd17a, transparent: true, opacity: 0, side: THREE.DoubleSide, depthWrite: false
+      // These dimensions and facade profiles mirror towerBuildOverview() in index.html
+      // and the five-level progression in building-floors.js.
+      const GRID = 7;
+      const CELL = 0.9;
+      const FLOOR_SPACING = 2.55;
+      const WALL_HEIGHT = 2.32;
+      const SLAB = 0.16;
+      const floorSize = GRID * CELL;
+      const half = floorSize / 2;
+      const towerBase = this.material(0x263b4b, 0.72, 0.28);
+      const towerTrim = this.material(0x81949e, 0.38, 0.62);
+      this.box(this.towerGroup, floorSize + 0.42, 0.18, floorSize + 0.42,
+        towerBase, 0, -0.17, 0);
+      this.box(this.towerGroup, floorSize + 0.50, 0.045, floorSize + 0.50,
+        towerTrim, 0, -0.055, 0);
+
+      this.floorGroups = [];
+      this.windowMaterials = [];
+      this.floorWaves = [];
+      this.officeDesks = this.officeDesks || [];
+      this.officeScreens = [];
+      const glassColors = { 1: 0x9bc7d7, 2: 0xb6cbd3, 3: 0x3e879a, 4: 0x80b5c8, 5: 0x9eb8ca };
+      const frameColors = { 1: 0x8798a4, 2: 0x344c60, 3: 0x1d3946, 4: 0x263e50, 5: 0x9d845a };
+      const accentColors = { 1: 0xb8c5cc, 2: 0xb88b60, 3: 0x39c8cd, 4: 0xc2a36d, 5: 0xe4c88e };
+      const profiles = {
+        1: { count: 2, width: Math.min(0.78 * CELL, floorSize * 0.22), bottom: WALL_HEIGHT * 0.35, height: WALL_HEIGHT * 0.46 },
+        2: { count: 3, width: Math.min(1.10 * CELL, floorSize * 0.24), bottom: WALL_HEIGHT * 0.25, height: WALL_HEIGHT * 0.62 },
+        3: { count: 4, width: Math.min(1.02 * CELL, floorSize / 4 - 0.10), bottom: WALL_HEIGHT * 0.13, height: WALL_HEIGHT * 0.80 },
+        4: { count: 1, width: floorSize - 0.16, bottom: WALL_HEIGHT * 0.045, height: WALL_HEIGHT * 0.90 },
+        5: { count: 1, width: floorSize - 0.16, bottom: WALL_HEIGHT * 0.045, height: WALL_HEIGHT * 0.90 }
+      };
+
+      for (let index = 0; index < 5; index++) {
+        const id = index + 1;
+        const level = new THREE.Group();
+        level.name = "IntroFloor_" + String(id).padStart(2, "0");
+        level.position.y = index * FLOOR_SPACING;
+        this.towerGroup.add(level);
+
+        const slabMat = this.material([0x536b78, 0x555f70, 0x263d4b, 0x343542, 0x343542][index], 0.48, 0.14);
+        const wallMat = this.material(0x213341, 0.56, 0.42);
+        const glassMat = this.material(glassColors[id], 0.18, 0.32, {
+          transparent: true, opacity: id === 1 ? 0.44 : id === 2 ? 0.41 : id === 3 ? 0.38 : 0.34,
+          depthWrite: false, side: THREE.DoubleSide,
+          emissive: id === 3 ? 0x092a3a : 0x0a202b, emissiveIntensity: 0.18
         });
-        const wave = new THREE.Mesh(new THREE.TorusGeometry(Math.max(width, depth) * 0.56, 0.035, 8, 64), waveMaterial);
-        wave.rotation.x = Math.PI / 2; wave.position.y = 0.29; wave.visible = false;
-        level.add(wave); this.floorWaves.push(wave);
-        this.addLabel(level, floorLabels[i], 0, 1.28, depth / 2 + 0.13, {
-          width: i === 3 ? 3.25 : 2.05, fontSize: 46,
-          color: i === 3 ? "#ffe4a8" : "#e4f8ff", glow: i === 3 ? "#dca64f" : "#50c8df"
+        const frameMat = this.material(frameColors[id], 0.36, 0.68);
+        const accentMat = this.material(accentColors[id], 0.28, 0.62, {
+          emissive: accentColors[id], emissiveIntensity: 0.22
         });
-        level.scale.y = 0.001; this.floorGroups.push(level);
-        if ((i === 0 || i === 3) && typeof this.G.createDesk === "function") {
-          try {
-            this.G.createDesk(level, { type: "desk", x: -0.5, y: -0.5, rot: 0, level: i === 3 ? 4 : 1 });
-          } catch (error) { console.warn("IntroCutscene: tower desk skipped", error); }
+        this.windowMaterials.push(glassMat);
+        this.box(level, floorSize + 0.28, SLAB, floorSize + 0.28,
+          this.material(0x59656b, 0.88, 0.08), 0, -SLAB / 2, 0);
+        this.box(level, floorSize, 0.025, floorSize, slabMat, 0, 0.0125, 0);
+
+        const profile = profiles[id];
+        const buildFacadeFace = (axis, side) => {
+          const offset = side * (half + 0.035);
+          const windows = [];
+          for (let i = 0; i < profile.count; i++) {
+            const center = profile.count === 1 ? 0 : -half + floorSize * (i + 1) / (profile.count + 1);
+            windows.push({ center, width: profile.width, bottom: profile.bottom, height: profile.height });
+          }
+          const addSolid = (start, end, bottom, top) => {
+            const width = end - start, height = top - bottom;
+            if (width < 0.025 || height < 0.025) return;
+            const center = (start + end) / 2, midY = (bottom + top) / 2;
+            if (axis === "z") this.box(level, width + 0.04, height, 0.15, wallMat, center, midY, offset);
+            else this.box(level, 0.15, height, width + 0.04, wallMat, offset, midY, center);
+          };
+          const bands = [0, WALL_HEIGHT, ...windows.flatMap((w) => [w.bottom, w.bottom + w.height])]
+            .filter((y) => y >= 0 && y <= WALL_HEIGHT)
+            .sort((a, b) => a - b)
+            .filter((y, i, all) => i === 0 || Math.abs(y - all[i - 1]) > 0.001);
+          for (let band = 0; band < bands.length - 1; band++) {
+            const bottom = bands[band], top = bands[band + 1], middle = (bottom + top) / 2;
+            const cuts = windows.filter((w) => middle > w.bottom + 0.001 && middle < w.bottom + w.height - 0.001)
+              .map((w) => [Math.max(-half, w.center - w.width / 2), Math.min(half, w.center + w.width / 2)])
+              .sort((a, b) => a[0] - b[0]);
+            let cursor = -half;
+            for (const cut of cuts) {
+              addSolid(cursor, cut[0], bottom, top);
+              cursor = Math.max(cursor, cut[1]);
+            }
+            addSolid(cursor, half, bottom, top);
+          }
+          windows.forEach((w) => {
+            const glassY = w.bottom + w.height / 2;
+            const glassOffset = offset + side * 0.055;
+            if (axis === "z") this.box(level, w.width, w.height, 0.045, glassMat, w.center, glassY, glassOffset);
+            else this.box(level, 0.045, w.height, w.width, glassMat, glassOffset, glassY, w.center);
+            const horizontal = (y, thickness, material) => {
+              if (axis === "z") this.box(level, w.width + 0.08, thickness, 0.09, material, w.center, y, glassOffset);
+              else this.box(level, 0.09, thickness, w.width + 0.08, material, glassOffset, y, w.center);
+            };
+            const vertical = (x, material) => {
+              if (axis === "z") this.box(level, 0.045, w.height, 0.09, material, x, glassY, glassOffset);
+              else this.box(level, 0.09, w.height, 0.045, material, glassOffset, glassY, x);
+            };
+            horizontal(w.bottom + 0.025, 0.05, frameMat);
+            horizontal(w.bottom + w.height - 0.025, 0.05, id >= 4 ? accentMat : frameMat);
+            vertical(w.center - w.width / 2, frameMat);
+            vertical(w.center + w.width / 2, frameMat);
+            const mullions = id === 1 ? 1 : id === 2 ? 2 : id === 3 ? 2 : Math.max(3, Math.floor(w.width / 1.05));
+            for (let j = 1; j <= mullions; j++) {
+              vertical(w.center - w.width / 2 + w.width * j / (mullions + 1), id >= 4 ? accentMat : frameMat);
+            }
+            if (id >= 3) horizontal(glassY, 0.028, accentMat);
+          });
+          if (id >= 3) {
+            if (axis === "z") this.box(level, floorSize, 0.045, 0.11, accentMat, 0, WALL_HEIGHT - 0.04, offset);
+            else this.box(level, 0.11, 0.045, floorSize, accentMat, offset, WALL_HEIGHT - 0.04, 0);
+          }
+        };
+
+        // Four distinct facades retain the real game's window rhythm and corner posts.
+        for (const axis of ["z", "x"]) for (const side of [-1, 1]) buildFacadeFace(axis, side);
+        for (const x of [-half + 0.055, half - 0.055]) {
+          for (const z of [-half + 0.055, half - 0.055]) {
+            this.box(level, 0.12, WALL_HEIGHT, 0.12, frameMat, x, WALL_HEIGHT / 2, z);
+            this.box(level, 0.035, WALL_HEIGHT - 0.18, 0.035, accentMat, x, WALL_HEIGHT / 2, z);
+          }
         }
+        this.box(level, floorSize + 0.12, 0.065, floorSize + 0.12,
+          id >= 4 ? accentMat : frameMat, 0, WALL_HEIGHT - 0.02, 0);
+
+        // Physical signboard is mounted to the front facade rather than floating in the scene.
+        this.box(level, 1.9, 0.56, 0.09, wallMat, 0, 1.05, half + 0.08);
+        this.addLabel(level, id === 5 ? "ЭТАЖ 05 · ПЕНТХАУС" : "ЭТАЖ " + String(id).padStart(2, "0"),
+          0, 1.05, half + 0.14, {
+            width: id === 5 ? 3.2 : 2.55, fontSize: 43,
+            color: id === 5 ? "#ffe4a8" : "#e4f8ff",
+            glow: id === 5 ? "#dca64f" : "#50c8df"
+          });
+
+        const wave = new THREE.Mesh(new THREE.TorusGeometry(floorSize * 0.56, 0.035, 8, 64),
+          new THREE.MeshBasicMaterial({ color: 0xffd17a, transparent: true, opacity: 0, side: THREE.DoubleSide, depthWrite: false }));
+        wave.rotation.x = Math.PI / 2;
+        wave.position.y = 0.22;
+        wave.visible = false;
+        level.add(wave);
+        this.floorWaves.push(wave);
+
+        // Actual game furniture factories create the same desks, screens and seated staff.
+        const interior = new THREE.Group();
+        interior.name = "IntroOfficeInterior_" + id;
+        interior.scale.setScalar(CELL);
+        interior.position.set(-half, 0, -half);
+        level.add(interior);
+        const makeDesk = (x, y, levelType) => {
+          if (typeof G.createDesk !== "function") return null;
+          const desk = G.createDesk(interior, { type: "desk", x, y, rot: 0, level: levelType || Math.min(4, id) });
+          if (desk) {
+            desk.name = "IntroOfficeDesk_" + id + "_" + x + "_" + y;
+            this.officeDesks.push(desk);
+            this.trackActivity(desk);
+          }
+          return desk;
+        };
+        if (id === 1) {
+          makeDesk(1, 1, 1); makeDesk(4, 1, 1); makeDesk(2, 4, 1);
+        } else if (id === 2) {
+          makeDesk(1, 1, 2); makeDesk(4, 1, 2);
+          if (typeof G.createMeeting === "function") {
+            try { this.trackActivity(G.createMeeting(interior, { type: "meeting", x: 2, y: 4, rot: 0, level: 2 })); }
+            catch (error) { console.warn("IntroCutscene: meeting room skipped", error); }
+          }
+        } else if (id === 3) {
+          makeDesk(1, 1, 2); makeDesk(2, 4, 2);
+          if (typeof G.createServer === "function") {
+            try {
+              this.trackActivity(G.createServer(interior, { type: "server", x: 5, y: 1, rot: 0, level: 1 }));
+              this.trackActivity(G.createServer(interior, { type: "server", x: 5, y: 4, rot: 0, level: 1 }));
+            } catch (error) { console.warn("IntroCutscene: server room skipped", error); }
+          }
+        } else if (id === 4) {
+          makeDesk(1, 1, 3); makeDesk(4, 1, 3);
+          if (typeof G.createCoffee === "function") {
+            try { this.trackActivity(G.createCoffee(interior, { type: "coffee", x: 5, y: 5, rot: 0 })); }
+            catch (error) { console.warn("IntroCutscene: executive lounge skipped", error); }
+          }
+        } else {
+          makeDesk(2, 1, 4);
+          if (typeof G.createMeeting === "function") {
+            try { this.trackActivity(G.createMeeting(interior, { type: "meeting", x: 2, y: 4, rot: 0, level: 4 })); }
+            catch (error) { console.warn("IntroCutscene: penthouse conference room skipped", error); }
+          }
+        }
+
+        const ceilingLight = new THREE.PointLight(id === 5 ? 0xffd18a : 0x85d7e5,
+          id === 5 ? 0.72 : 0.48, 7.5, 2);
+        ceilingLight.position.set(0, WALL_HEIGHT - 0.2, 0);
+        level.add(ceilingLight);
+        level.scale.y = 0.001;
+        this.floorGroups.push(level);
       }
-      const roof = new THREE.Group(); roof.name = "IntroHelipadAndSpire";
-      roof.position.y = 4 * height - 0.06; this.towerGroup.add(roof);
-      const roofPad = this.material(0x202f40, 0.52, 0.46);
-      this.box(roof, 7.1, 0.2, 5.6, roofPad, 0, 0.08, 0);
-      const ring = new THREE.Mesh(new THREE.RingGeometry(1.05, 1.14, 64),
-        new THREE.MeshBasicMaterial({ color: 0xe9c87d, side: THREE.DoubleSide }));
-      ring.rotation.x = -Math.PI / 2; ring.position.y = 0.19; roof.add(ring);
-      this.addLabel(roof, "H", 0, 0.38, 0.1,
-        { width: 1.35, fontSize: 130, color: "#f8e5b4", glow: "#d7a94f" });
-      const spireMat = this.material(0xb7c9d6, 0.28, 0.82);
-      const spire = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.12, 2.6, 10), spireMat);
-      spire.position.set(0, 1.45, -0.2); roof.add(spire);
-      const beaconMat = this.material(0xffd18a, 0.25, 0.2, {
-        emissive: 0xff9f3f, emissiveIntensity: 1.7
-      });
-      this.roofBeacon = this.sphere(roof, 0.13, beaconMat, 0, 2.82, -0.2);
-      this.roof = roof; this.roof.scale.set(0.001, 0.001, 0.001);
+
+      // A restrained glass lift makes floor-to-floor progression legible in the wide shot.
+      this.elevatorGroup = new THREE.Group();
+      this.elevatorGroup.name = "IntroWorkingElevator";
+      this.elevatorGroup.position.set(half + 0.62, 0, -0.12);
+      this.towerGroup.add(this.elevatorGroup);
+      const liftFrame = this.material(0x718895, 0.3, 0.76);
+      const liftGlass = this.material(0x69bfd0, 0.18, 0.42,
+        { transparent: true, opacity: 0.23, depthWrite: false, emissive: 0x1b7083, emissiveIntensity: 0.42 });
+      this.box(this.elevatorGroup, 0.09, 13.0, 0.09, liftFrame, -0.42, 6.25, -0.40);
+      this.box(this.elevatorGroup, 0.09, 13.0, 0.09, liftFrame, 0.42, 6.25, -0.40);
+      this.box(this.elevatorGroup, 0.09, 13.0, 0.09, liftFrame, -0.42, 6.25, 0.40);
+      this.box(this.elevatorGroup, 0.09, 13.0, 0.09, liftFrame, 0.42, 6.25, 0.40);
+      this.box(this.elevatorGroup, 0.035, 12.7, 0.74, liftGlass, 0, 6.25, -0.42);
+      this.box(this.elevatorGroup, 0.035, 12.7, 0.74, liftGlass, 0, 6.25, 0.42);
+      this.elevatorCar = new THREE.Group();
+      this.elevatorGroup.add(this.elevatorCar);
+      this.box(this.elevatorCar, 0.72, 0.72, 0.72, liftFrame, 0, 0.36, 0);
+      this.box(this.elevatorCar, 0.64, 0.62, 0.035, liftGlass, 0, 0.37, 0.37);
+      this.elevatorDoorLeft = this.box(this.elevatorCar, 0.30, 0.58, 0.025, liftFrame, -0.155, 0.37, 0.40);
+      this.elevatorDoorRight = this.box(this.elevatorCar, 0.30, 0.58, 0.025, liftFrame, 0.155, 0.37, 0.40);
+      this.elevatorLamp = new THREE.PointLight(0x4bd8e6, 0.9, 2.8, 2);
+      this.elevatorLamp.position.set(0, 0.45, 0);
+      this.elevatorCar.add(this.elevatorLamp);
+
+      // The service roof of floors 01–04 becomes the penthouse roof at floor 05.
+      this.roof = new THREE.Group();
+      this.roof.name = "IntroPenthouseRoofAndHelipad";
+      this.roof.position.y = 4 * FLOOR_SPACING + WALL_HEIGHT + 0.11;
+      this.towerGroup.add(this.roof);
+      const roofMat = this.material(0x263744, 0.42, 0.64);
+      const roofGold = this.material(0xe4bd70, 0.28, 0.72,
+        { emissive: 0x6d4718, emissiveIntensity: 0.62 });
+      this.box(this.roof, floorSize + 0.38, 0.18, floorSize + 0.38, roofMat, 0, 0, 0);
+      this.box(this.roof, floorSize + 0.40, 0.055, floorSize + 0.40, roofGold, 0, 0.11, 0);
+      const parapet = this.material(0x344b58, 0.48, 0.56);
+      this.box(this.roof, floorSize + 0.32, 0.42, 0.09, parapet, 0, 0.34, half + 0.13);
+      this.box(this.roof, floorSize + 0.32, 0.42, 0.09, parapet, 0, 0.34, -half - 0.13);
+      this.box(this.roof, 0.09, 0.42, floorSize + 0.18, parapet, half + 0.13, 0.34, 0);
+      this.box(this.roof, 0.09, 0.42, floorSize + 0.18, parapet, -half - 0.13, 0.34, 0);
+      const pad = new THREE.Mesh(new THREE.CircleGeometry(1.02, 40),
+        new THREE.MeshBasicMaterial({ color: 0x40525e, side: THREE.DoubleSide }));
+      pad.rotation.x = -Math.PI / 2;
+      pad.position.set(0, 0.15, 0);
+      this.roof.add(pad);
+      const ring = new THREE.Mesh(new THREE.TorusGeometry(1.02, 0.025, 8, 64),
+        new THREE.MeshBasicMaterial({ color: 0xe4bd70 }));
+      ring.rotation.x = Math.PI / 2;
+      ring.position.set(0, 0.17, 0);
+      this.roof.add(ring);
+      this.addLabel(this.roof, "H", 0, 0.27, 0.12,
+        { width: 1.3, fontSize: 128, color: "#f5f2e7", glow: "#d7a94f" });
+      const antennaMat = this.material(0xc0cbd2, 0.28, 0.82);
+      const spire = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.12, 1.42, 10), antennaMat);
+      spire.position.set(-0.16, 0.91, -half * 0.30);
+      this.roof.add(spire);
+      const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.045, 0.78, 8), roofGold);
+      mast.position.set(-0.16, 2.01, -half * 0.30);
+      this.roof.add(mast);
+      const tip = new THREE.Mesh(new THREE.ConeGeometry(0.055, 0.34, 7), roofGold);
+      tip.position.set(-0.16, 2.55, -half * 0.30);
+      this.roof.add(tip);
+      const beaconMat = this.material(0xffd18a, 0.25, 0.2,
+        { emissive: 0xff9f3f, emissiveIntensity: 1.7 });
+      this.roofBeacon = this.sphere(this.roof, 0.13, beaconMat, 0, 2.82, -0.2);
+      this.roof.scale.set(0.001, 0.001, 0.001);
+
+      this.totalTowerHeight = 4 * FLOOR_SPACING + WALL_HEIGHT + 0.35;
       const coreMat = new THREE.MeshBasicMaterial({
         color: 0xffd27a, transparent: true, opacity: 0.28, depthWrite: false
       });
       this.constructionCore = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.045, 0.14, 7.15, 14, 1, true), coreMat
+        new THREE.CylinderGeometry(0.045, 0.14, this.totalTowerHeight, 14, 1, true), coreMat
       );
-      this.constructionCore.position.y = 0.001;
+      this.constructionCore.position.y = this.totalTowerHeight / 2;
       this.constructionCore.scale.y = 0.001;
       this.towerGroup.add(this.constructionCore);
-      this.roofBeacon.material.emissiveIntensity = 1.7;
+      this.elevatorCar.position.y = 0.36;
     }
 
     setStage(index) {
       const stages = [
-        ["НАЧАЛО В ГАРАЖЕ", "Любая империя начинается с одного гаража"],
-        ["БИТВА КОРПОРАЦИЙ", "Сражайся за контракты. Опережай конкурентов"],
-        ["РОСТ НЕБОСКРЁБА", "Развивай отделы. Вырасти от гаража до вершины небоскрёба"],
-        ["ТВОЯ КОРПОРАЦИЯ", "Вершина — только начало"]
+        ["ПЕРВЫЙ ШАГ — ГАРАЖ", "Настоящий гараж, рабочее место и первый сотрудник"],
+        ["КОНКУРЕНЦИЯ И КОНТРАКТЫ", "Борись за клиентов, заказы и позиции на рынке"],
+        ["СТРОИТЕЛЬСТВО БАШНИ", "Пять этажей, разные фасады и настоящий пентхаус"],
+        ["КОРПОРАЦИЯ РАБОТАЕТ", "Офисы, серверная, переговорная и движущийся лифт"],
+        ["ТВОЯ КОРПОРАЦИЯ", "От первого рабочего места — к собственной империи"]
       ];
       if (this.stageIndex === index) return;
-      this.stageIndex = index; this.label.style.opacity = "0"; this.caption.style.opacity = "0";
+      this.stageIndex = index;
+      this.label.style.opacity = "0";
+      this.caption.style.opacity = "0";
       global.setTimeout(() => {
         if (!this.active) return;
-        this.label.textContent = stages[index][0]; this.caption.textContent = stages[index][1];
-        this.label.style.opacity = "1"; this.caption.style.opacity = "1";
+        this.label.textContent = stages[index][0];
+        this.caption.textContent = stages[index][1];
+        this.label.style.opacity = "1";
+        this.caption.style.opacity = "1";
       }, 180);
     }
 
     update(now) {
       const t = Math.max(0, now - this.startedAt) / 1000;
       this.elapsed = t;
-      const v1 = smooth(t / 7), v4 = smooth((t - 23) / 5);
-      if (t < 7) this.setStage(0);
-      else if (t < 15) this.setStage(1);
-      else if (t < 23) this.setStage(2);
-      else this.setStage(3);
-      this.garageGroup.visible = t < 15.1;
+      const finalProgress = smooth((t - 25.5) / 3);
+      if (t < 6) this.setStage(0);
+      else if (t < 12) this.setStage(1);
+      else if (t < 21.5) this.setStage(2);
+      else if (t < 25.5) this.setStage(3);
+      else this.setStage(4);
+
+      this.garageGroup.visible = t < 6.15;
       this.cityGroup.visible = true;
-      this.battleGroup.visible = t >= 7 && t < 15.2;
-      this.towerGroup.visible = t >= 14.8;
+      this.battleGroup.visible = t >= 6 && t < 12.2;
+      this.towerGroup.visible = t >= 11.6;
+
       this.cars.forEach((car) => {
         car.group.position.x = -24 + ((t * car.speed + car.offset) % 48);
         car.wheels?.forEach((wheel) => {
           wheel.rotation.x = Math.PI / 2;
           wheel.rotation.z = t * car.speed * 1.8;
         });
-        if (car.beam?.material) car.beam.material.opacity = 0.055 + 0.035 * (0.5 + 0.5 * Math.sin(t * 3 + car.offset));
+        if (car.beam?.material) car.beam.material.opacity =
+          0.055 + 0.035 * (0.5 + 0.5 * Math.sin(t * 3 + car.offset));
       });
       this.cityWindowMaterials?.forEach((material, index) => {
         material.emissiveIntensity = 0.28 + 0.2 * (0.5 + 0.5 * Math.sin(t * 1.7 + index * 1.2));
       });
+      this.activityMaterials?.forEach((entry) => {
+        entry.material.emissiveIntensity = entry.base * (0.82 + 0.28 * (0.5 + 0.5 * Math.sin(t * 2.6 + entry.phase)));
+      });
+      if (this.garagePracticalLight) this.garagePracticalLight.intensity =
+        0.95 + 0.22 * (0.5 + 0.5 * Math.sin(t * 2.2));
+      if (this.garageStatusLight?.material) this.garageStatusLight.material.color.setHex(
+        Math.sin(t * 3.2) > -0.35 ? 0x54dfb4 : 0x1d594e
+      );
 
-      if (t < 7) {
-        const dolly = vec(9.5, 7.6, 13.5).lerp(vec(5.1, 3.8, 7.5), v1);
-        dolly.x += Math.sin(t * 0.68) * 0.22;
-        dolly.y += Math.sin(t * 0.42) * 0.08;
+      if (t < 6) {
+        const dolly = vec(8.7, 5.9, -9.8).lerp(vec(5.4, 3.7, -6.7), smooth(t / 6));
+        dolly.x += Math.sin(t * 0.68) * 0.16;
+        dolly.y += Math.sin(t * 0.42) * 0.06;
         this.camera.position.copy(dolly);
-        this.camera.fov = lerp(46, 39, v1);
+        this.camera.fov = lerp(46, 39, smooth(t / 6));
         this.camera.updateProjectionMatrix();
-        this.camera.lookAt(vec(0, 0.8 + Math.sin(t * 0.55) * 0.045, 0));
-        if (this.employee?.group?.userData) {
-          const rig = this.employee.group.userData;
-          rig.arms?.forEach((arm, index) => {
-            const wave = Math.sin(t * 7.4 + this.employee.phase + index * 1.25);
-            arm.shoulder.rotation.x = -0.16 + wave * 0.075;
-            arm.shoulder.rotation.z = arm.side * (0.04 + Math.max(0, wave) * 0.035);
-            arm.elbow.rotation.x = 0.14 + Math.max(0, wave) * 0.16;
-          });
-          if (rig.head) rig.head.rotation.x = Math.sin(t * 1.15) * 0.025;
-        }
-        this.moneySprites.forEach((item, index) => {
-          const visible = t > 1.25 + index * 1.15;
-          item.sprite.visible = visible;
-          item.sprite.position.set(item.x,
-            item.y + Math.sin(t * 1.6 + item.phase) * 0.15 + Math.max(0, t - 2) * 0.045, item.z);
-          item.sprite.material.opacity = visible ? clamp((7 - t) / 1.2, 0.2, 1) : 0;
-        });
-      } else if (t < 15) {
-        const k = smooth((t - 7) / 8);
-        const crane = vec(5.1, 3.8, 7.5).lerp(vec(2.5, 13.5, 22), k);
+        this.camera.lookAt(vec(0, 0.72 + Math.sin(t * 0.55) * 0.035, 0));
+      } else if (t < 12) {
+        const k = smooth((t - 6) / 6);
+        const crane = vec(5.4, 3.7, -6.7).lerp(vec(2.5, 13.5, 22), k);
         crane.x += Math.sin(k * Math.PI) * 1.1;
         crane.z += Math.sin(k * Math.PI * 0.5) * 0.8;
         this.camera.position.copy(crane);
         this.camera.fov = lerp(39, 43, k);
         this.camera.updateProjectionMatrix();
-        this.camera.lookAt(vec(0, 1.8 + Math.sin(t * 0.8) * 0.12, -5.8));
+        this.camera.lookAt(vec(0, 2.2 + Math.sin(t * 0.8) * 0.12, -5.8));
         this.beams.forEach((beam) => {
-          const phase = ((t - 7) * 0.46 + beam.phase) % 1;
+          const phase = ((t - 6) * 0.46 + beam.phase) % 1;
           const returning = (phase + 0.44) % 1;
           beam.attackDot.position.copy(beam.curve.getPointAt(phase));
           beam.counterDot.position.copy(beam.counterCurve.getPointAt(returning));
@@ -528,13 +760,13 @@
         });
         this.orderParticles.forEach((stream) => {
           stream.particles.forEach((particle, index) => {
-            const progress = ((t - 7) * 0.34 + stream.phase + index * 0.19) % 1;
+            const progress = ((t - 6) * 0.34 + stream.phase + index * 0.19) % 1;
             particle.position.copy(stream.curve.getPointAt(progress));
             particle.scale.setScalar(0.72 + 0.26 * Math.sin(t * 8 + index));
           });
         });
         this.energyRings.forEach((ring) => {
-          const phase = ((t - 7) * 0.62 + ring.phase) % 1;
+          const phase = ((t - 6) * 0.62 + ring.phase) % 1;
           const pulse = Math.sin(phase * Math.PI);
           ring.mesh.scale.setScalar(0.45 + phase * 1.5);
           ring.mesh.material.opacity = pulse * 0.62;
@@ -548,51 +780,79 @@
           spark.mesh.position.z = Math.cos(phase * 1.8) * 0.58;
           spark.mesh.scale.setScalar(0.4 + 0.8 * Math.abs(Math.sin(phase)));
         });
-      } else if (t < 23) {
-        const k = smooth((t - 15) / 8);
+      } else if (t < 21.5) {
+        const k = smooth((t - 12) / 9.5);
         const ascent = vec(2.5, 13.5, 22).lerp(vec(10.5, 10.5, 17.5), k);
         ascent.y += Math.sin(k * Math.PI) * 1.1;
         ascent.x += Math.sin(k * Math.PI * 1.4) * 0.9;
         this.camera.position.copy(ascent);
         this.camera.fov = lerp(43, 38, k);
         this.camera.updateProjectionMatrix();
-        this.camera.lookAt(vec(0, 4.1 + k * 0.4, 0));
+        this.camera.lookAt(vec(0, 5.2 + k * 0.65, 0));
         this.floorGroups.forEach((floor, index) => {
-          const start = 15 + index * 1.36;
-          const p = smooth((t - start) / 0.76);
-          floor.scale.y = Math.max(0.001, p);
+          const start = 12 + index * 1.35;
+          const progress = smooth((t - start) / 0.95);
+          floor.scale.y = Math.max(0.001, progress);
           const wave = this.floorWaves[index];
           if (wave) {
-            const wavePhase = clamp((t - start) / 1.2);
+            const waveProgress = clamp((t - start) / 1.2);
             wave.visible = t >= start && t < start + 1.2;
-            wave.scale.setScalar(0.35 + wavePhase * 1.9);
-            wave.material.opacity = (1 - wavePhase) * 0.82;
+            wave.scale.setScalar(0.35 + waveProgress * 1.9);
+            wave.material.opacity = (1 - waveProgress) * 0.82;
           }
         });
-        const coreProgress = smooth((t - 15) / 6.1);
+        const coreProgress = smooth((t - 12) / 8.6);
         this.constructionCore.scale.y = Math.max(0.001, coreProgress);
-        this.constructionCore.position.y = 3.575 * coreProgress;
+        this.constructionCore.position.y = this.totalTowerHeight * coreProgress / 2;
         this.constructionCore.material.opacity = 0.14 + 0.13 * (0.5 + 0.5 * Math.sin(t * 8.5));
-        const roofProgress = smooth((t - 20.2) / 0.9);
+        const roofProgress = smooth((t - 19.5) / 1.05);
         this.roof.scale.set(roofProgress, roofProgress, roofProgress);
         this.windowMaterials.forEach((material, index) => {
           material.emissiveIntensity = 0.24 + 0.18 * (0.5 + 0.5 * Math.sin(t * 2.2 + index * 0.33));
+        });
+      } else if (t < 25.5) {
+        this.floorGroups.forEach((floor) => { floor.scale.y = 1; });
+        this.floorWaves.forEach((wave, index) => {
+          const pulse = 0.5 + 0.5 * Math.sin(t * 2.1 + index * 0.62);
+          wave.visible = pulse > 0.72;
+          wave.scale.setScalar(0.8 + pulse * 0.42);
+          wave.material.opacity = wave.visible ? 0.22 + pulse * 0.2 : 0;
+        });
+        this.constructionCore.scale.y = 1;
+        this.constructionCore.position.y = this.totalTowerHeight / 2;
+        this.constructionCore.material.opacity = 0.07;
+        this.roof.scale.set(1, 1, 1);
+        const orbit = 0.28 + (t - 21.5) * 0.2;
+        this.camera.position.set(Math.sin(orbit) * 13.6, 7.0 + Math.sin(orbit * 0.62) * 0.55,
+          Math.cos(orbit) * 13.6);
+        this.camera.fov = 39;
+        this.camera.updateProjectionMatrix();
+        this.camera.lookAt(vec(0, 6.0, 0));
+        const travel = ((t - 21.5) * 0.34) % 2;
+        const elevatorProgress = travel < 1 ? travel : 2 - travel;
+        if (this.elevatorCar) this.elevatorCar.position.y = 0.36 + elevatorProgress * 10.15;
+        const doorOpen = Math.max(0, Math.sin((t - 21.5) * 2.4)) * 0.11;
+        if (this.elevatorDoorLeft) this.elevatorDoorLeft.position.x = -0.155 - doorOpen;
+        if (this.elevatorDoorRight) this.elevatorDoorRight.position.x = 0.155 + doorOpen;
+        this.elevatorLamp && (this.elevatorLamp.intensity = 0.7 + Math.sin(t * 4.2) * 0.2);
+        this.windowMaterials.forEach((material, index) => {
+          material.emissiveIntensity = 0.3 + 0.22 * (0.5 + 0.5 * Math.sin(t * 2.7 + index * 0.43));
         });
       } else {
         this.floorGroups.forEach((floor) => { floor.scale.y = 1; });
         this.floorWaves.forEach((wave) => { wave.visible = false; });
         this.constructionCore.scale.y = 1;
-        this.constructionCore.position.y = 3.575;
-        this.constructionCore.material.opacity = 0.08;
+        this.constructionCore.position.y = this.totalTowerHeight / 2;
+        this.constructionCore.material.opacity = 0.06;
         this.roof.scale.set(1, 1, 1);
-        if (this.stars) this.stars.rotation.y = (t - 23) * 0.008;
-        const orbit = 0.53 + (t - 23) * 0.2, radius = lerp(18.5, 14.8, v4);
-        this.camera.position.set(Math.sin(orbit) * radius, 10.1 + Math.sin(orbit * 0.62) * 0.75,
+        if (this.stars) this.stars.rotation.y = (t - 25.5) * 0.008;
+        const orbit = 0.44 + (t - 25.5) * 0.26, radius = lerp(18.5, 14.8, finalProgress);
+        this.camera.position.set(Math.sin(orbit) * radius, 11.1 + Math.sin(orbit * 0.62) * 0.6,
           Math.cos(orbit) * radius);
-        this.camera.fov = lerp(38, 35, v4);
+        this.camera.fov = lerp(38, 35, finalProgress);
         this.camera.updateProjectionMatrix();
-        this.camera.lookAt(vec(0, 4.35, 0));
-        this.roof.rotation.y = Math.sin((t - 23) * 0.32) * 0.08;
+        this.camera.lookAt(vec(0, 6.1, 0));
+        this.roof.rotation.y = Math.sin((t - 25.5) * 0.32) * 0.05;
         this.roofBeacon.material.emissiveIntensity = 1.1 + 1.9 * (0.5 + 0.5 * Math.sin(t * 5.2));
         this.roofBeacon.scale.setScalar(0.82 + 0.3 * (0.5 + 0.5 * Math.sin(t * 4.1)));
         this.finalPanel.classList.toggle("visible", t >= 26.35);
@@ -619,7 +879,7 @@
       if (!this.active || this.exiting) return;
       this.exiting = true;
       if (!animate || !this.camera || !this.G?.renderer) { this.cleanup(true); return; }
-      const fromPosition = this.camera.position.clone(), fromTarget = vec(0, 4.25, 0);
+      const fromPosition = this.camera.position.clone(), fromTarget = vec(0, 6.1, 0);
       const targetPosition = vec(5.2, 3.9, 7.6), targetLook = vec(0, 0.75, 0);
       const started = performance.now(), duration = 760;
       const step = (now) => {
