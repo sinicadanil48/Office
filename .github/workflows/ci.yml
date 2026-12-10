@@ -61,8 +61,9 @@ jobs:
           const html = fs.readFileSync('index.html', 'utf8');
           const paths = [...html.matchAll(/<script\b[^>]*\bsrc=["']([^"']+)["']/gi)].map(m => m[1]);
           const missing = paths.filter(path => {
-            if (/^(?:https?:|data:|\\/\\/)/i.test(path)) return false;
-            const localPath = path.replace(/^\\.\\//, '').split(/[?#]/, 1)[0];
+            if (path.startsWith('http:') || path.startsWith('https:') || path.startsWith('data:') || path.startsWith('//')) return false;
+            const withoutPrefix = path.startsWith('./') ? path.slice(2) : path;
+            const localPath = withoutPrefix.split(/[?#]/, 1)[0];
             return !fs.existsSync(localPath);
           });
           if (missing.length) throw new Error('Missing local script files: ' + missing.join(', '));
