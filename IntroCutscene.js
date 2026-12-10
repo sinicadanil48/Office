@@ -1,7 +1,7 @@
 (function (global) {
   "use strict";
   const THREE = global.THREE;
-  const DURATION = 28000;
+  const DURATION = 28500;
   const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
   const smooth = (v) => { const t = clamp(v); return t * t * (3 - 2 * t); };
   const lerp = (a, b, t) => a + (b - a) * t;
@@ -21,7 +21,7 @@
     }
 
     play({ onExit } = {}) {
-      if (!THREE || !this.overlay || !this.skipButton || !this.startButton) return false;
+      if (!THREE || !this.overlay || !this.label || !this.caption || !this.finalPanel) return false;
       if (this.active) this.cleanup(false);
       this.onExit = typeof onExit === "function" ? onExit : null;
       this.G = null;
@@ -30,22 +30,26 @@
       this.overlay.classList.add("active");
       this.overlay.setAttribute("aria-hidden", "false");
       this.overlay.style.opacity = "1";
+      global.document.body.classList.add("office-intro-playing");
       this.label.textContent = ""; this.caption.textContent = "";
       this.finalPanel.classList.remove("visible");
-      this.startButton.disabled = false; this.startButton.textContent = "НАЧАТЬ ИГРУ";
-      this.skipButton.hidden = false;
+      if (this.skipButton) this.skipButton.hidden = true;
+      if (this.startButton) this.startButton.hidden = true;
       this.active = true; this.exiting = false; this.finalReached = false;
       this.startedAt = performance.now(); this.elapsed = 0; this.lastNow = this.startedAt;
       this.reducedMotion = !!(document.body.classList.contains("reduce-motion") ||
         global.matchMedia?.("(prefers-reduced-motion: reduce)").matches);
-      this.skipButton.onclick = () => this.exitToGame(false);
-      this.startButton.onclick = () => this.exitToGame(true);
+      if (this.skipButton) this.skipButton.onclick = null;
+      if (this.startButton) this.startButton.onclick = null;
 
       if (!this.G?.renderer || !this.G?.scene || !this.G?.root) {
         this.label.textContent = "ВАША КОРПОРАЦИЯ НАЧИНАЕТСЯ ЗДЕСЬ";
         this.caption.textContent = "От первого рабочего места — к собственной империи";
         this.finalPanel.classList.add("visible"); this.finalReached = true;
         this.overlay.classList.add("fallback");
+        this.fallbackTimer = global.setTimeout(() => {
+          if (this.active) this.cleanup(true);
+        }, 4600);
         return true;
       }
       this.saveSceneState();
@@ -234,6 +238,7 @@
       for (let x = -21; x <= 21; x += 3.5) this.box(this.cityGroup, 1.65, 0.018, 0.055,
         lineMat, x, -0.025, -6.5, { castShadow: false });
       this.competitors = [];
+      this.cityWindowMaterials = [];
       const placements = [
         { x: -9.5, z: -13.2, w: 4.2, h: 7.5, d: 3.8, color: 0x24364a, name: "NORTH CAPITAL" },
         { x: 0.2, z: -15.1, w: 4.3, h: 9.2, d: 3.9, color: 0x1e2d40, name: "METRO GROUP" },
@@ -245,6 +250,7 @@
         const edge = this.material(0x536d82, 0.34, 0.68);
         const glass = this.material(0x4d718a, 0.2, 0.36,
           { emissive: 0x1e5b7c, emissiveIntensity: 0.42 });
+        this.cityWindowMaterials.push(glass);
         this.box(group, p.w, p.h, p.d, body, 0, p.h / 2, 0);
         this.box(group, p.w + 0.15, 0.1, p.d + 0.15, edge, 0, p.h, 0);
         for (let row = 0; row < Math.floor(p.h / 0.72); row++) {
@@ -284,18 +290,29 @@
 
       this.cars = [];
       const carColors = [0x4c9f9b, 0xd5a45e, 0x9caec0, 0x6a7d96];
+      const headlightMat = new THREE.MeshBasicMaterial({ color: 0xffe6b5 });
+      const tailLightMat = new THREE.MeshBasicMaterial({ color: 0xff485c });
+      const headBeamMat = new THREE.MeshBasicMaterial({ color: 0xffdca2, transparent: true, opacity: 0.09, depthWrite: false });
       for (let i = 0; i < 4; i++) {
         const car = new THREE.Group(), body = this.material(carColors[i], 0.3, 0.42);
         const windows = this.material(0x8db8c8, 0.18, 0.24, { transparent: true, opacity: 0.72 });
         const wheels = this.material(0x10161c, 0.92, 0.02);
         this.box(car, 1.5, 0.34, 0.72, body, 0, 0.22, 0);
         this.box(car, 0.82, 0.34, 0.58, windows, -0.02, 0.52, 0);
+        const wheelMeshes = [];
         for (const x of [-0.48, 0.48]) for (const z of [-0.32, 0.32]) {
           const wheel = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.15, 0.1, 12), wheels);
           wheel.rotation.z = Math.PI / 2; wheel.position.set(x, 0.15, z); car.add(wheel);
+          wheelMeshes.push(wheel);
         }
+        for (const z of [-0.22, 0.22]) {
+          this.box(car, 0.045, 0.08, 0.11, headlightMat, 0.755, 0.33, z, { castShadow: false });
+          this.box(car, 0.035, 0.07, 0.1, tailLightMat, -0.755, 0.31, z, { castShadow: false });
+        }
+        const beam = this.box(car, 1.45, 0.12, 0.48, headBeamMat, 1.38, 0.22, 0, { castShadow: false, receiveShadow: false });
+        beam.rotation.z = -0.025;
         car.position.set(-20 + i * 11, 0, -6.5 + (i % 2 ? 0.65 : -0.65));
-        this.cityGroup.add(car); this.cars.push({ group: car, offset: i * 9.7, speed: 3.5 + i * 0.45 });
+        this.cityGroup.add(car); this.cars.push({ group: car, wheels: wheelMeshes, beam, offset: i * 9.7, speed: 3.5 + i * 0.45 });
       }
     }
 
@@ -420,8 +437,13 @@
       this.towerGroup.visible = t >= 14.8;
 
       if (t < 7) {
-        this.camera.position.copy(vec(9.5, 7.6, 13.5).lerp(vec(5.1, 3.8, 7.5), v1));
-        this.camera.lookAt(vec(0, 0.8, 0));
+        const dolly = vec(9.5, 7.6, 13.5).lerp(vec(5.1, 3.8, 7.5), v1);
+        dolly.x += Math.sin(t * 0.68) * 0.22;
+        dolly.y += Math.sin(t * 0.42) * 0.08;
+        this.camera.position.copy(dolly);
+        this.camera.fov = lerp(46, 39, v1);
+        this.camera.updateProjectionMatrix();
+        this.camera.lookAt(vec(0, 0.8 + Math.sin(t * 0.55) * 0.045, 0));
         if (this.employee?.group?.userData) {
           const rig = this.employee.group.userData;
           rig.arms?.forEach((arm, index) => {
@@ -441,9 +463,21 @@
         });
       } else if (t < 15) {
         const k = smooth((t - 7) / 8);
-        this.camera.position.copy(vec(5.1, 3.8, 7.5).lerp(vec(2.5, 13.5, 22), k));
-        this.camera.lookAt(vec(0, 1.8, -5.8));
-        this.cars.forEach((car) => { car.group.position.x = -24 + ((t * car.speed + car.offset) % 48); });
+        const crane = vec(5.1, 3.8, 7.5).lerp(vec(2.5, 13.5, 22), k);
+        crane.x += Math.sin(k * Math.PI) * 1.1;
+        crane.z += Math.sin(k * Math.PI * 0.5) * 0.8;
+        this.camera.position.copy(crane);
+        this.camera.fov = lerp(39, 43, k);
+        this.camera.updateProjectionMatrix();
+        this.camera.lookAt(vec(0, 1.8 + Math.sin(t * 0.8) * 0.12, -5.8));
+        this.cars.forEach((car) => {
+          car.group.position.x = -24 + ((t * car.speed + car.offset) % 48);
+          car.wheels?.forEach((wheel) => { wheel.rotation.z = Math.PI / 2; wheel.rotation.x = t * car.speed * 1.8; });
+          if (car.beam?.material) car.beam.material.opacity = 0.055 + 0.035 * (0.5 + 0.5 * Math.sin(t * 3 + car.offset));
+        });
+        this.cityWindowMaterials?.forEach((material, index) => {
+          material.emissiveIntensity = 0.28 + 0.2 * (0.5 + 0.5 * Math.sin(t * 1.7 + index * 1.2));
+        });
         this.beams.forEach((beam) => {
           const phase = ((t - 7) * 0.46 + beam.phase) % 1;
           const returning = (phase + 0.44) % 1;
@@ -462,7 +496,12 @@
         });
       } else if (t < 23) {
         const k = smooth((t - 15) / 8);
-        this.camera.position.copy(vec(2.5, 13.5, 22).lerp(vec(10.5, 10.5, 17.5), k));
+        const ascent = vec(2.5, 13.5, 22).lerp(vec(10.5, 10.5, 17.5), k);
+        ascent.y += Math.sin(k * Math.PI) * 1.1;
+        ascent.x += Math.sin(k * Math.PI * 1.4) * 0.9;
+        this.camera.position.copy(ascent);
+        this.camera.fov = lerp(43, 38, k);
+        this.camera.updateProjectionMatrix();
         this.camera.lookAt(vec(0, 4.1 + k * 0.4, 0));
         this.floorGroups.forEach((floor, index) => {
           floor.scale.y = Math.max(0.001, smooth((t - (15 + index * 1.42)) / 0.68));
@@ -475,12 +514,15 @@
       } else {
         this.floorGroups.forEach((floor) => { floor.scale.y = 1; });
         this.roof.scale.set(1, 1, 1);
-        const orbit = (t - 23) * 0.19, radius = lerp(18.5, 14.5, v4);
-        this.camera.position.set(Math.sin(orbit) * radius, 8.8 + Math.sin(orbit * 0.62) * 0.8,
+        const orbit = 0.53 + (t - 23) * 0.2, radius = lerp(18.5, 14.8, v4);
+        this.camera.position.set(Math.sin(orbit) * radius, 10.1 + Math.sin(orbit * 0.62) * 0.75,
           Math.cos(orbit) * radius);
-        this.camera.lookAt(vec(0, 4.25, 0));
-        this.finalPanel.classList.toggle("visible", t >= 27.4);
-        if (t >= 27.4) this.finalReached = true;
+        this.camera.fov = lerp(38, 35, v4);
+        this.camera.updateProjectionMatrix();
+        this.camera.lookAt(vec(0, 4.35, 0));
+        this.roof.rotation.y = Math.sin((t - 23) * 0.32) * 0.08;
+        this.finalPanel.classList.toggle("visible", t >= 26.35);
+        if (t >= 26.35) this.finalReached = true;
       }
     }
 
@@ -492,10 +534,14 @@
         if (this.G.fillLight) this.G.fillLight.intensity = 0.48 + Math.sin(now * 0.0007) * 0.05;
         this.G.renderer.render(this.scene, this.camera);
       }
+      if (this.elapsed >= DURATION / 1000) {
+        this.exitToGame(true);
+        return;
+      }
       this.raf = requestAnimationFrame((time) => this.frame(time));
     }
 
-    exitToGame(animate) {
+    exitToGame(animate = true) {
       if (!this.active || this.exiting) return;
       this.exiting = true;
       if (!animate || !this.camera || !this.G?.renderer) { this.cleanup(true); return; }
@@ -521,7 +567,10 @@
       this.active = false; this.exiting = false;
       if (this.raf) cancelAnimationFrame(this.raf);
       this.raf = 0; global.removeEventListener("resize", this._resize);
-      this.skipButton.onclick = null; this.startButton.onclick = null;
+      if (this.fallbackTimer) global.clearTimeout(this.fallbackTimer);
+      this.fallbackTimer = 0;
+      if (this.skipButton) this.skipButton.onclick = null;
+      if (this.startButton) this.startButton.onclick = null;
       if (this.montage) {
         this.scene.remove(this.montage);
         try { this.G?.disposeTree?.(this.montage); }
@@ -540,6 +589,7 @@
       } else global.__officeGrowth3DActive = false;
       this.overlay.classList.remove("active", "fallback");
       this.overlay.setAttribute("aria-hidden", "true"); this.overlay.style.opacity = "";
+      global.document.body.classList.remove("office-intro-playing");
       this.finalPanel.classList.remove("visible"); this.label.textContent = ""; this.caption.textContent = "";
       this.G?.resetCameraCache?.(); this.G?.requestRender?.();
       const callback = this.onExit; this.onExit = null;
