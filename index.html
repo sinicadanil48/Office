@@ -482,7 +482,7 @@ body.reduce-motion #page-development.active .dev-map-shell,body.reduce-motion .d
  </div>
  <div class="panel"><h3>Карта развития</h3><p class="muted settings-desc">Управление масштабом карты, если она сдвинулась или слишком приблизилась.</p><button class="settings-action" id="settingsMapCenter">⌖ Вернуть карту к исходному виду</button></div>
  <div class="panel"><h3>Сохранение и синхронизация</h3><div class="settings-cloud" id="settingsCloudStatus">Проверка статуса…</div><p class="muted settings-desc">Сохранение остаётся локальным даже при проблемах с интернетом. При подключении облако синхронизируется автоматически.</p><button class="settings-action primary" id="settingsSyncNow">☁️ Синхронизировать сейчас</button></div>
- <div class="panel"><h3>Данные и приложение</h3><div class="settings-row"><div><b>Версия интерфейса</b><small>Office · Telegram Mini App</small></div><span class="settings-value">v1</span></div><button class="settings-action" id="settingsReset">Сбросить настройки интерфейса</button><small class="muted">Сбросит только настройки этой вкладки. Игровой прогресс, баланс и офис не затрагиваются.</small><div class="settings-danger"><b>Начать игру заново</b><small>Удалит ваш офис, баланс, инвестиции, развитие и достижения. Это действие необратимо.</small><button class="settings-action danger" id="settingsRestartGame">⟲ Начать игру заново</button></div></div>
+ <div class="panel"><h3>Данные и приложение</h3><div class="settings-row"><div><b>Версия интерфейса</b><small>Office · Telegram Mini App</small></div><span class="settings-value">v1</span></div><button class="settings-action" id="settingsIntroReplay">▶ Посмотреть интро</button><button class="settings-action" id="settingsReset">Сбросить настройки интерфейса</button><small class="muted">Сбросит только настройки этой вкладки. Игровой прогресс, баланс и офис не затрагиваются.</small><div class="settings-danger"><b>Начать игру заново</b><small>Удалит ваш офис, баланс, инвестиции, развитие и достижения. Это действие необратимо.</small><button class="settings-action danger" id="settingsRestartGame">⟲ Начать игру заново</button></div></div>
 </section>
 </main>
 <nav class="bottom-nav" aria-label="Основная навигация">
@@ -728,7 +728,7 @@ const FLOORS=[
  {tier:4,name:"Этаж 4 · Пентхаус",floorLabel:"ЭТАЖ 04 · ПЕНТХАУС · 26×26",gridSize:13,reqPrestige:500,cost:85000,incomeMult:2.0,bonus:100}
 ];
 let state={balance:2500,prestige:0,layout:[],floorTier:0,gridSize:5,investments:{},peace:true,selected:null,rotation:0,sellMode:false,viewing:null,totalEarned:0,businessBonus:null,officeIncidents:null,developmentProgress:["root","stage1"],developmentSpecialization:null,entranceDoorSide:null,doorSetupCompleted:false,dailyBonus:{lastClaimDay:-1,streak:0},achievementClaims:[],buildingFloors:[]};
-document.addEventListener("click",function(e){const b=e.target.closest("[data-entrance-side]");if(!b)return;e.preventDefault();e.stopPropagation();const side=b.dataset.entranceSide;if(side!=="left"&&side!=="right")return;state.entranceDoorSide=side;state.doorSetupCompleted=true;try{save();}catch(err){console.error("Door save failed",err);}const gate=document.getElementById("entranceGate");if(gate)gate.classList.remove("show");if(window.__officeIntroClose)window.__officeIntroClose();try{localStorage.setItem("office_intro_seen:"+playerId,"1");localStorage.removeItem("office_intro_pending");}catch(err){}try{rebuildThreeScene();updateUI();draw();if(window.startOfficeEntryWalk)window.startOfficeEntryWalk(side);else if(window.playOfficeEntranceDoor)window.playOfficeEntranceDoor();toast("Входная дверь установлена "+(side==="left"?"слева":"справа"));haptic();}catch(err){console.error("Door setup update failed",err);}},true);
+document.addEventListener("click",function(e){const b=e.target.closest("[data-entrance-side]");if(!b)return;e.preventDefault();e.stopPropagation();const side=b.dataset.entranceSide;if(side!=="left"&&side!=="right")return;state.entranceDoorSide=side;state.doorSetupCompleted=true;try{save();}catch(err){console.error("Door save failed",err);}const gate=document.getElementById("entranceGate");if(gate)gate.classList.remove("show");if(window.__officeIntroClose)window.__officeIntroClose();try{localStorage.setItem("office_intro_seen:"+playerId,"1");localStorage.setItem("introSeen:"+playerId,"1");localStorage.removeItem("office_intro_pending");}catch(err){}try{rebuildThreeScene();updateUI();draw();if(window.startOfficeEntryWalk)window.startOfficeEntryWalk(side);else if(window.playOfficeEntranceDoor)window.playOfficeEntranceDoor();toast("Входная дверь установлена "+(side==="left"?"слева":"справа"));haptic();}catch(err){console.error("Door setup update failed",err);}},true);
 let hasLocalCyberSecurityState=false;
 try{const saved=JSON.parse(localStorage.getItem(KEY)||"null");if(saved&&typeof saved==="object"){state={...state,...saved,viewing:null,selected:null,sellMode:false};hasLocalCyberSecurityState=!!saved.cyberSecurityState;if(Array.isArray(saved.developmentProgress))state.developmentProgress=saved.developmentProgress;if(typeof saved.developmentSpecialization==="string")state.developmentSpecialization=saved.developmentSpecialization;}}catch(e){}
 if(!state.entranceDoorSide){try{const pending=localStorage.getItem("office_entrance_side_pending");if(pending==="left"||pending==="right"){state.entranceDoorSide=pending;state.doorSetupCompleted=true;localStorage.removeItem("office_entrance_side_pending");}}catch(e){}}state.layout=(Array.isArray(state.layout)?state.layout:[]).filter(o=>o&&o.type!=="boss");if(!state.entranceDoorSide){const legacyDoor=state.layout.find(o=>o.type==="entrance_door");if(legacyDoor)state.entranceDoorSide=String(legacyDoor.edgeKey||"").includes(":x:")?"right":"left";}state.layout=state.layout.filter(o=>o.type!=="entrance_door");state.dailyBonus=state.dailyBonus&&typeof state.dailyBonus==="object"?state.dailyBonus:{lastClaimDay:-1,streak:0};state.dailyBonus.lastClaimDay=Number.isFinite(Number(state.dailyBonus.lastClaimDay))?Number(state.dailyBonus.lastClaimDay):-1;state.dailyBonus.streak=Math.max(0,Number(state.dailyBonus.streak)||0);state.achievementClaims=Array.isArray(state.achievementClaims)?[...new Set(state.achievementClaims.filter(x=>typeof x==="string"))]:[];if(state.entranceDoorSide)state.doorSetupCompleted=true;else if(localStorage.getItem(KEY)!==null){state.entranceDoorSide="left";state.doorSetupCompleted=true;}
@@ -6961,7 +6961,7 @@ window.__officeIntroBridge={
  },
  get3D:()=>{
   rebuildThreeScene();
-  return{renderer:threeRenderer,camera:threeCamera,scene:threeScene,floorGroup:threeFloorGroup,root:threeRoot,keyLight,fillLight,ambient:threeAmbientLight,gridSize:currentGridSize,createDesk,createCEO,createServer,createCoffee,createMeeting,createSecurity,createReception,disposeTree:disposeThreeTree,requestRender:requestThreeRender,resetCameraCache:()=>{threeCameraCacheKey="";}};
+  return{renderer:threeRenderer,camera:threeCamera,scene:threeScene,floorGroup:threeFloorGroup,furnitureGroup:threeFurnitureGroup,root:threeRoot,keyLight,fillLight,ambient:threeAmbientLight,gridSize:currentGridSize,floorId:activeFloorId,addGarageStarterSet,createDesk,createCEO,createServer,createCoffee,createMeeting,createSecurity,createReception,disposeTree:disposeThreeTree,requestRender:requestThreeRender,showGame:()=>{try{go("floor");}catch(e){console.warn("Could not return to game view",e);}},resetCameraCache:()=>{threeCameraCacheKey="";}};
  }
 };
  
@@ -7009,135 +7009,147 @@ document.addEventListener("click",function(e){var b=e.target.closest("[data-entr
 </style>
 <div id="officeEntryVeil" aria-hidden="true"></div><style>#officeEntryVeil{position:fixed;inset:0;z-index:99980;pointer-events:none;background:#02060d;opacity:0;transition:opacity .42s ease}#officeEntryVeil.active{opacity:.42}</style>
 <style>
-#officeGrowthCinematic{position:fixed;inset:0;z-index:100000;background:radial-gradient(ellipse at 50% 58%,#b77a2420,transparent 47%),linear-gradient(180deg,#02060c35,#02060ce8);display:none;overflow:hidden;pointer-events:auto;color:#f6f8fc;font-family:inherit}#officeGrowthCinematic:before{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(110deg,transparent 15%,#ffffff08 48%,transparent 78%);animation:officeCinematicSweep 5s ease-in-out infinite}@keyframes officeCinematicSweep{from{transform:translateX(-70%)}to{transform:translateX(70%)}}
+#officeGrowthCinematic{position:fixed;inset:0;z-index:100000;display:none;overflow:hidden;isolation:isolate;color:#f5f8ff;font-family:inherit;background:radial-gradient(ellipse at 50% 48%,rgba(27,65,91,.12),transparent 58%),linear-gradient(180deg,rgba(2,7,15,.14),rgba(2,7,15,.54));pointer-events:none;opacity:1;transition:opacity .26s ease}
+#officeGrowthCinematic:before{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(115deg,transparent 10%,rgba(255,255,255,.055) 48%,transparent 80%);animation:officeCinematicSweep 7s ease-in-out infinite}
+#officeGrowthCinematic:after{content:"";position:absolute;inset:0;pointer-events:none;box-shadow:inset 0 0 110px rgba(0,0,0,.62)}
 #officeGrowthCinematic.active{display:block}
+#officeGrowthCinematic.fallback{background:radial-gradient(ellipse at 50% 45%,#19334c,#050b15 70%)}
 #officeGrowthCanvas{display:none}
-#officeGrowthLabel{position:absolute;left:0;right:0;top:15%;text-align:center;text-transform:uppercase;letter-spacing:.22em;font-size:clamp(10px,2vw,14px);color:#d6ad65;opacity:0;transition:opacity .45s;text-shadow:0 2px 14px #000}
-#officeGrowthTitle{position:absolute;left:6%;right:6%;top:50%;transform:translateY(-50%);text-align:center;font-size:clamp(34px,10vw,76px);font-weight:1000;letter-spacing:.08em;line-height:1.08;opacity:0;text-shadow:0 5px 36px #000,0 0 24px #d4a24b55;transition:opacity .8s}
-#officeGrowthTitle span{display:block;font-size:clamp(10px,2.7vw,16px);letter-spacing:.24em;color:#e5bc72;margin-top:13px;font-weight:800}
-#officeGrowthSkip{position:absolute;right:18px;bottom:calc(18px + env(safe-area-inset-bottom));border:1px solid #8290a255;background:#0b1422a8;color:#c9d5e4;border-radius:999px;padding:9px 15px;font-size:11px;letter-spacing:.1em}
+#officeGrowthLabel{position:absolute;z-index:2;left:8%;right:8%;top:calc(10% + env(safe-area-inset-top));text-align:center;text-transform:uppercase;letter-spacing:.22em;font-size:clamp(10px,2vw,14px);font-weight:900;color:#e5bc72;opacity:0;transition:opacity .4s;text-shadow:0 2px 18px #000;pointer-events:none}
+#officeGrowthCaption{position:absolute;z-index:2;left:7%;right:7%;bottom:calc(10% + env(safe-area-inset-bottom));max-width:760px;margin:0 auto;text-align:center;font-size:clamp(15px,3.3vw,23px);line-height:1.35;font-weight:800;letter-spacing:.01em;color:#f3f6fb;opacity:0;transition:opacity .42s;text-shadow:0 3px 22px #000,0 0 22px rgba(19,38,58,.8);pointer-events:none}
+#officeGrowthFinal{position:absolute;z-index:3;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:calc(70px + env(safe-area-inset-top)) 22px calc(66px + env(safe-area-inset-bottom));text-align:center;background:linear-gradient(180deg,rgba(2,7,14,.06),rgba(2,7,14,.12) 36%,rgba(2,7,14,.52));opacity:0;pointer-events:none;transition:opacity .85s ease}
+#officeGrowthFinal.visible{opacity:1;pointer-events:auto}
+#officeGrowthTitle{max-width:1000px;margin:0;font-size:clamp(30px,7vw,68px);font-weight:1000;line-height:1.02;letter-spacing:.075em;color:#fff4d8;text-shadow:0 6px 38px #000,0 0 28px rgba(222,171,86,.48)}
+#officeGrowthFinal p{max-width:520px;margin:0;color:#d0dbe8;font-size:clamp(11px,2.4vw,15px);line-height:1.5;letter-spacing:.12em;text-transform:uppercase;text-shadow:0 2px 16px #000}
+#officeGrowthStart{min-width:min(310px,82vw);min-height:58px;padding:15px 28px;border:1px solid #ffe0a2;border-radius:16px;background:linear-gradient(110deg,#c58a31,#e2b85f 55%,#a96e20);color:#17130d;font-size:14px;font-weight:1000;letter-spacing:.16em;box-shadow:0 12px 42px rgba(207,153,66,.33),inset 0 1px rgba(255,255,255,.62);cursor:pointer;transition:transform .2s,filter .2s}
+#officeGrowthStart:active{transform:translateY(2px) scale(.99);filter:brightness(.94)}
+#officeGrowthStart:disabled{opacity:.7;cursor:wait}
+#officeGrowthSkip{position:absolute;z-index:5;right:calc(14px + env(safe-area-inset-right));top:calc(12px + env(safe-area-inset-top));min-height:36px;padding:8px 13px;border:1px solid rgba(195,211,228,.32);border-radius:999px;background:rgba(7,17,29,.62);backdrop-filter:blur(12px);color:#e0e8f2;font-size:10px;font-weight:850;letter-spacing:.08em;cursor:pointer;pointer-events:auto;box-shadow:0 4px 18px #0005}
+#officeGrowthSkip:active{background:rgba(26,48,68,.9)}
+@keyframes officeCinematicSweep{from{transform:translateX(-70%)}to{transform:translateX(70%)}}
+@media(max-width:520px){#officeGrowthLabel{top:calc(9% + env(safe-area-inset-top));font-size:9px;letter-spacing:.16em}#officeGrowthCaption{bottom:calc(8% + env(safe-area-inset-bottom));font-size:15px}#officeGrowthTitle{font-size:clamp(29px,9vw,44px);letter-spacing:.035em}#officeGrowthStart{min-height:54px;font-size:12px}}
+@media(prefers-reduced-motion:reduce){#officeGrowthCinematic:before{animation:none}#officeGrowthFinal,#officeGrowthCaption,#officeGrowthLabel{transition:none}}
 </style>
-<div id="officeGrowthCinematic" aria-hidden="true"><canvas id="officeGrowthCanvas"></canvas><div id="officeGrowthLabel"></div><div id="officeGrowthTitle">КОРПОРАЦИЯ<span>ТВОЙ ПУТЬ · ОТ ГАРАЖА ДО НЕБОСКРЁБА</span></div><button id="officeGrowthSkip" type="button">ПРОПУСТИТЬ ›</button></div>
+<div id="officeGrowthCinematic" aria-hidden="true">
+ <canvas id="officeGrowthCanvas"></canvas>
+ <div id="officeGrowthLabel"></div>
+ <div id="officeGrowthCaption"></div>
+ <div id="officeGrowthFinal">
+  <h1 id="officeGrowthTitle">КОРПОРАТИВНЫЙ НЕБОСКРЁБ</h1>
+  <p>От первого гаража — к вершине города</p>
+  <button id="officeGrowthStart" type="button">НАЧАТЬ ИГРУ</button>
+ </div>
+ <button id="officeGrowthSkip" type="button">Пропустить ››</button>
+</div>
 <div id="officeIntro" aria-modal="true" role="dialog"><div class="intro-card"><div class="intro-kicker"><span class="intro-signal"></span> CORPORATE EMPIRE <span class="intro-kicker-tag">НОВАЯ КОМПАНИЯ · 001</span></div><h1>Твой путь к собственной корпорации начинается здесь.</h1><p class="intro-copy">У тебя есть только стартовый гараж и первая цель — превратить пустое помещение в сильную компанию. Создавай рабочие места, нанимай специалистов, выполняй контракты и поднимайся этаж за этажом.</p><div class="intro-pillars"><div class="intro-pillar"><b>01</b><span>Построй первый<br>IT-офис</span></div><div class="intro-pillar"><b>02</b><span>Собери команду<br>и выполняй задачи</span></div><div class="intro-pillar"><b>03</b><span>Открой этажи<br>и строй империю</span></div></div><div class="intro-route"><span>ГАРАЖ</span><i></i><span>КОМАНДА</span><i></i><span>НЕБОСКРЁБ</span></div><button class="intro-start" id="officeIntroStart" type="button"><span>НАЧАТЬ ПУТЬ</span><b>↗</b></button><div class="intro-foot">Сначала выбери сторону входа — и добро пожаловать в свой гараж.</div></div></div>
-<div id="entranceGate"><div class="gate-card"><h2>🚪 Установка входа в офис</h2><p>Это обязательный первый этап. Выберите, в какой внешней стене будет вход. Дверь устанавливается бесплатно, не занимает клетку, не перемещается вместе с объектами и сохраняется при повышении этажа.</p><div class="gate-options"><button type="button" onclick="window.chooseOfficeEntrance('left')" data-entrance-side="left">Слева<small>Вход в левой стене</small></button><button type="button" onclick="window.chooseOfficeEntrance('right')" data-entrance-side="right">Справа<small>Вход в правой стене</small></button></div></div></div><script>
+<div id="entranceGate"><div class="gate-card"><h2>🚪 Установка входа в офис</h2><p>Это обязательный первый этап. Выберите, в какой внешней стене будет вход. Дверь устанавливается бесплатно, не занимает клетку, не перемещается вместе с объектами и сохраняется при повышении этажа.</p><div class="gate-options"><button type="button" onclick="window.chooseOfficeEntrance('left')" data-entrance-side="left">Слева<small>Вход в левой стене</small></button><button type="button" onclick="window.chooseOfficeEntrance('right')" data-entrance-side="right">Справа<small>Вход в правой стене</small></button></div></div></div><script src="./IntroCutscene.js"></script>
+<script>
 (function(){
-const intro=document.getElementById("officeIntro"),gate=document.getElementById("entranceGate"),start=document.getElementById("officeIntroStart");
+ const overlay=document.getElementById("officeGrowthCinematic");
+ const label=document.getElementById("officeGrowthLabel");
+ const caption=document.getElementById("officeGrowthCaption");
+ const finalPanel=document.getElementById("officeGrowthFinal");
+ const skipButton=document.getElementById("officeGrowthSkip");
+ const startButton=document.getElementById("officeGrowthStart");
+ const intro=document.getElementById("officeIntro");
+ const gate=document.getElementById("entranceGate");
+ const replayButton=document.getElementById("settingsIntroReplay");
+ let cutscene=null,initialized=false;
 
-function playOfficeGrowthCinematic(){
- const overlay=document.getElementById("officeGrowthCinematic"),label=document.getElementById("officeGrowthLabel"),title=document.getElementById("officeGrowthTitle"),skip=document.getElementById("officeGrowthSkip");
- const bridge=window.__officeIntroBridge;window.__officeIntro3D=null;let G=null;try{G=bridge?.get3D?.()||null;window.__officeIntro3D=G;}catch(error){console.warn("3D intro setup failed:",error);}if(!overlay||!G){if(intro)intro.classList.add("show");return;}
- const {renderer:threeRenderer,camera:threeCamera,scene:threeScene,floorGroup:threeFloorGroup,root:threeRoot,keyLight,fillLight,ambient:threeAmbientLight,gridSize,createDesk,createCEO,createServer,createCoffee,createMeeting,createSecurity,createReception,disposeTree,requestRender}=G;
- if(!threeRenderer||!threeCamera||!threeScene||!threeFloorGroup){if(intro)intro.classList.add("show");return;}
- overlay.classList.add("active");overlay.setAttribute("aria-hidden","false");title.style.opacity="0";label.style.opacity="0";window.__officeGrowth3DActive=true;if(intro)intro.classList.remove("show");
- // Cinematic is assembled from the same room geometry and furniture factories used by live gameplay.
- const montage=new THREE.Group();montage.name="officeGrowthCinematic3D";threeScene.add(montage);
- const oldRootVisible=threeRoot.visible;threeRoot.visible=false;
- const camSave={position:threeCamera.position.clone(),zoom:threeCamera.zoom,left:threeCamera.left,right:threeCamera.right,top:threeCamera.top,bottom:threeCamera.bottom,rotation:threeCamera.rotation.clone()};
- const oldLight=[keyLight.intensity,fillLight.intensity,threeAmbientLight.intensity];
- const room=threeFloorGroup.clone(true);room.name="introActualOfficeRoom";room.traverse(o=>{if(o.isMesh){o.geometry=o.geometry?.clone();if(Array.isArray(o.material))o.material=o.material.map(m=>m?.clone());else if(o.material)o.material=o.material.clone();}});montage.add(room);
- const floorMeshes=[];room.traverse(o=>{if(o.isMesh&&o.geometry&&o.position.y<=.08)floorMeshes.push(o);});
- const premiumMat=new THREE.MeshStandardMaterial({color:0x34495c,roughness:.38,metalness:.18});
- const glassMat=new THREE.MeshPhysicalMaterial({color:0x83c9e9,transparent:true,opacity:.42,roughness:.16,metalness:.22});
- const goldMat=new THREE.MeshStandardMaterial({color:0xc8a05c,roughness:.3,metalness:.7});
- const premiumTrim=new THREE.Group();montage.add(premiumTrim);
- const grid=gridSize(),center=grid/2;
- // These are genuine in-game model factory outputs, staged in a progression.
- const stages=[];
- function make(type,level,x,z,delay,scale=1,parent=montage){
-  // Factories position their own roots in grid space: one-cell models use x+.5/z+.5,
-  // while 2×1 counters and meeting rooms use x+1/z+.5.
-  const wide=type==="meeting"||type==="reception";
-  const obj={type,x:x-(wide?1:.5),y:z-.5,rot:0,level};
-  let g=null;
+ function playerKey(){
+  return String(window.__officeIntroBridge?.getPlayerId?.()||"");
+ }
+ function hasSeen(id){
+  if(!id)return false;
+  try{return localStorage.getItem("introSeen:"+id)==="1"||localStorage.getItem("office_intro_seen:"+id)==="1";}
+  catch(e){return false;}
+ }
+ function markSeen(){
+  const id=playerKey();
   try{
-   if(type==="desk")g=createDesk(parent,obj);
-   else if(type==="ceo")g=createCEO(parent,obj);
-   else if(type==="server")g=createServer(parent,obj);
-   else if(type==="coffee")g=createCoffee(parent,obj);
-   else if(type==="meeting")g=createMeeting(parent,obj);
-   else if(type==="security")g=createSecurity(parent,obj);
-   else if(type==="reception")g=createReception(parent,obj);
-  }catch(err){console.warn("Intro model factory failed",type,err);}
-  if(!g)return null;
-  const baseScale=g.scale.clone();g.scale.multiplyScalar(.001);
-  stages.push({g,delay,scale,duration:.58,baseScale});return g;
+   if(id){localStorage.setItem("introSeen:"+id,"1");localStorage.setItem("office_intro_seen:"+id,"1");}
+   localStorage.removeItem("office_intro_pending");
+  }catch(e){}
  }
- // Empty basement, followed by real level-1 workstations and the actual boss/server/coffee models.
- const deskA=make("desk",1,center-1.15,center-.55,.9);
- const deskB=make("desk",1,center+.65,center-.55,1.85);
- make("desk",2,center-1.15,center+1.05,2.9);
- make("desk",2,center+.65,center+1.05,3.45);
- make("ceo",1,center,center-1.7,4.65);
- make("server",2,center+2.1,center+.95,5.65);
- make("coffee",1,center-2.05,center+.95,6.2);
- make("meeting",2,center,center+2.15,6.85);
- const upgradedRoom=room.clone(true);montage.add(upgradedRoom);upgradedRoom.visible=false;
- upgradedRoom.traverse(o=>{if(!o.isMesh||!o.material)return;const name=(o.name||"").toLowerCase();if(o.position.y<=.08){o.material=premiumMat;}else if(name.includes("window")||o.material.transparent)o.material=glassMat;else if(o.position.y>1.1){o.material=new THREE.MeshStandardMaterial({color:0x192a3a,roughness:.4,metalness:.2});}});
- const trim=new THREE.Group();upgradedRoom.add(trim);
- const n=grid;
- for(let i=0;i<4;i++){const strip=new THREE.Mesh(new THREE.BoxGeometry(n+.02,.035,.045),goldMat);strip.position.set(n/2,1.17,-.105+i*.015);trim.add(strip);}
- const penthouseFurniture=[];
- function addPenthouseModel(type,level,x,z,delay){const g=make(type,level,x,z,delay,1,upgradedRoom);if(g)penthouseFurniture.push(g);return g;}
- addPenthouseModel("ceo",4,center,center-1.65,8.05);
- addPenthouseModel("server",4,center+2.15,center+.9,8.4);
- addPenthouseModel("reception",3,center-2.2,center-.1,8.65);
- const tower=new THREE.Group();montage.add(tower);tower.visible=false;
- const towerMat=new THREE.MeshStandardMaterial({color:0x101d2b,roughness:.4,metalness:.3}),towerGlass=new THREE.MeshStandardMaterial({color:0x4ca7d2,emissive:0x123d5a,emissiveIntensity:.18,roughness:.2,metalness:.35});
- const towerBody=new THREE.Mesh(new THREE.BoxGeometry(3.3,8,2.3),towerMat);towerBody.position.set(center+5,4,-2);tower.add(towerBody);
- for(let row=0;row<18;row++)for(let col=0;col<5;col++){const w=new THREE.Mesh(new THREE.BoxGeometry(.42,.24,.03),towerGlass);w.position.set(center+3.2+col*.53,.4+row*.42,-.83);tower.add(w);}
- tower.scale.y=.001;
- const timerStart=performance.now(),duration=9300;let raf=0,finished=false;
- function ease(t){t=Math.max(0,Math.min(1,t));return t*t*(3-2*t);}
- function setCam(cx,cz,zoom,height){const aspect=Math.max(.5,innerWidth/Math.max(1,innerHeight)),span=grid+5;threeCamera.left=-span*aspect/2;threeCamera.right=span*aspect/2;threeCamera.top=span/2;threeCamera.bottom=-span/2;threeCamera.zoom=zoom;threeCamera.position.set(cx+height,height*.82,cz+height);threeCamera.lookAt(cx,1.0,cz);threeCamera.updateProjectionMatrix();}
- function frame(now){if(finished)return;const t=now-timerStart,p=t/duration;
-  room.visible=p<.73;upgradedRoom.visible=p>=.69;tower.visible=p>=.84;
-  if(p>.48&&p<.73){const a=ease((p-.48)/.25);room.scale.set(1+a*.025,1+a*.02,1+a*.025);}
-  stages.forEach(({g,delay,scale,duration:d,baseScale})=>{const a=ease((t/1000-delay)/d),k=Math.max(.001,a*scale);g.scale.set(baseScale.x*k,baseScale.y*k,baseScale.z*k);});
-  tower.scale.y=Math.max(.001,ease((p-.83)/.13));tower.position.y=-3.5+tower.scale.y*3.5;
-  // Penthouse models use the same timed factory reveal as the other staged objects.
-  if(p<.17)setCam(center-2,.8,.72,grid+5.2);
-  else if(p<.4){const a=ease((p-.17)/.23);setCam(center-1.7+a*1.35,.6-a*.4,.72+a*.15,grid+5.2-a*1.4);}
-  else if(p<.69){const a=ease((p-.4)/.29);setCam(center-.3+a*.35,.25-a*.5,.87+a*.13,grid+3.8-a*.8);}
-  else if(p<.84){const a=ease((p-.69)/.15);setCam(center,-.35+a*.1,1+a*.08,grid+3-a*.7);}
-  else{const a=ease((p-.84)/.16);setCam(center+2.4-a*2.3,-1.1+a*.7,.9+a*.12,grid+4-a*1.3);}
-  const labels=["ПОДВАЛ · ПЕРВЫЙ ОФИС","ПЕРВОЕ РАБОЧЕЕ МЕСТО","КОМАНДА И ОБОРУДОВАНИЕ","РЕКОНСТРУКЦИЯ ОФИСА","НОВЫЙ ЭТАЖ","БИЗНЕС-ЦЕНТР","ПЕНТХАУС"];
-  const ix=Math.min(labels.length-1,Math.floor(p*labels.length));label.textContent=labels[ix];label.style.opacity=p<.87?"1":"0";
-  title.style.opacity=String(ease((p-.87)/.11));
-  keyLight.intensity=1.25+.28*Math.sin(p*Math.PI);fillLight.intensity=.55;threeAmbientLight.intensity=.7;
-  threeRenderer.render(threeScene,threeCamera);
-  if(t>=duration)finish();else raf=requestAnimationFrame(frame);
+ function getProgress(){
+  try{return window.__officeIntroBridge?.getProgress?.()||{hasDoor:false,hasProgress:false};}
+  catch(e){return{hasDoor:false,hasProgress:false};}
  }
- function finish(){if(finished)return;finished=true;cancelAnimationFrame(raf);window.__officeGrowth3DActive=false;threeScene.remove(montage);disposeTree(montage);threeRoot.visible=oldRootVisible;threeCamera.position.copy(camSave.position);threeCamera.zoom=camSave.zoom;threeCamera.left=camSave.left;threeCamera.right=camSave.right;threeCamera.top=camSave.top;threeCamera.bottom=camSave.bottom;threeCamera.rotation.copy(camSave.rotation);threeCamera.updateProjectionMatrix();keyLight.intensity=oldLight[0];fillLight.intensity=oldLight[1];threeAmbientLight.intensity=oldLight[2];G.resetCameraCache?.();overlay.classList.remove("active");overlay.setAttribute("aria-hidden","true");title.style.opacity="0";label.style.opacity="0";requestRender();if(intro){intro.classList.add("show");const card=intro.querySelector(".intro-card");if(card){card.style.animation="none";void card.offsetWidth;card.style.animation="";}}}
- skip.onclick=finish;overlay.onclick=e=>{if(e.target===overlay)finish();};
- raf=requestAnimationFrame(frame);
-}
-function openIntro(){
- if(gate){gate.style.display="";gate.classList.remove("show");}
- const activePlayerId=window.__officeIntroBridge?.getPlayerId?.()||"";
- try{if(activePlayerId)localStorage.setItem("office_tutorial_pending:"+activePlayerId,"1");localStorage.setItem("office_intro_pending","1");}catch(e){}
- if(intro)intro.classList.remove("show");
- if(document.body.classList.contains("reduce-motion")||window.matchMedia?.("(prefers-reduced-motion: reduce)").matches){if(intro)intro.classList.add("show");return;}
- playOfficeGrowthCinematic();
-}
-function openDoorChoice(){if(intro){intro.classList.add("leaving");setTimeout(()=>intro.classList.remove("show","leaving"),420);}if(gate){gate.style.display="";gate.classList.remove("show");setTimeout(()=>gate.classList.add("show"),180);}}
-if(start)start.addEventListener("click",openDoorChoice);
-window.__officeIntroOpen=openIntro;
-window.__officeIntroRestart=function(){const activePlayerId=window.__officeIntroBridge?.getPlayerId?.()||"";try{localStorage.setItem("office_intro_pending","1");if(activePlayerId){localStorage.setItem("office_tutorial_pending:"+activePlayerId,"1");localStorage.removeItem("office_intro_seen:"+activePlayerId);}localStorage.removeItem("office_intro_seen");}catch(e){}window.__officeTutorialReset?.();openIntro();};
-window.__officeIntroClose=function(){if(intro)intro.classList.remove("show");};
-let officeIntroInitialized=false;
-window.__officeIntroInit=function(){
- if(officeIntroInitialized)return;
- officeIntroInitialized=true;
- try{
-  const bridge=window.__officeIntroBridge,activePlayerId=bridge?.getPlayerId?.();
-  if(!activePlayerId)return;
-  const progress=bridge.getProgress?.()||{},pending=localStorage.getItem("office_intro_pending")==="1";
-  const seen=localStorage.getItem("office_intro_seen:"+activePlayerId)==="1",hasDoor=!!progress.hasDoor,hasProgress=!!progress.hasProgress;
-  if(pending||(!seen&&!hasProgress)){openIntro();}
-  else if(gate){gate.classList.toggle("show",!hasDoor&&hasProgress);if(!hasDoor&&hasProgress)gate.style.display="";else gate.classList.remove("show");}
- }catch(e){console.warn("First-run intro check failed:",e);}
-};
-if(window.__officePlayerReady)requestAnimationFrame(()=>{window.__officeIntroInit?.();const activePlayerId=window.__officeIntroBridge?.getPlayerId?.()||"",progress=window.__officeIntroBridge?.getProgress?.()||{},tutorialPending=!!activePlayerId&&localStorage.getItem("office_tutorial_pending:"+activePlayerId)==="1";if(tutorialPending&&progress.hasDoor)setTimeout(()=>window.__officeTutorialStart?.(),900);});
+ function enterGame(){
+  markSeen();
+  intro?.classList.remove("show","leaving");
+  window.__officeIntroBridge?.showGame?.();
+  const progress=getProgress();
+  if(gate){
+   if(!progress.hasDoor){
+    gate.style.display="";
+    gate.classList.add("show");
+   }else{
+    gate.classList.remove("show");
+    gate.style.display="none";
+   }
+  }
+  window.__officeIntro3D=null;
+ }
+ function openIntro(options={}){
+  const replay=!!options.replay;
+  const id=playerKey();
+  if(!replay){
+   try{
+    localStorage.setItem("office_intro_pending","1");
+    if(id)localStorage.setItem("office_tutorial_pending:"+id,"1");
+   }catch(e){}
+  }
+  intro?.classList.remove("show","leaving");
+  if(!cutscene&&window.IntroCutscene){
+   cutscene=new window.IntroCutscene({
+    bridge:window.__officeIntroBridge,overlay,label,caption,finalPanel,skipButton,startButton
+   });
+  }
+  if(cutscene){
+   const started=cutscene.play({onExit:enterGame});
+   if(!started){enterGame();}
+  }else{
+   console.warn("IntroCutscene module is unavailable; returning to the game.");
+   enterGame();
+  }
+ }
+ function closeIntro(){
+  cutscene?.cancel();
+  intro?.classList.remove("show","leaving");
+ }
+ if(replayButton)replayButton.addEventListener("click",()=>openIntro({replay:true}));
+ window.__officeIntroOpen=openIntro;
+ window.__officeIntroClose=closeIntro;
+ window.__officeIntroRestart=function(){
+  const id=playerKey();
+  try{
+   localStorage.setItem("office_intro_pending","1");
+   if(id){
+    localStorage.setItem("office_tutorial_pending:"+id,"1");
+    localStorage.removeItem("introSeen:"+id);
+    localStorage.removeItem("office_intro_seen:"+id);
+   }
+   localStorage.removeItem("office_intro_seen");
+  }catch(e){}
+  window.__officeTutorialReset?.();
+  openIntro({replay:false});
+ };
+ window.__officeIntroInit=function(){
+  if(initialized)return;
+  const id=playerKey();
+  if(!id)return;
+  initialized=true;
+  const progress=getProgress();
+  const pending=localStorage.getItem("office_intro_pending")==="1";
+  if(pending||(!hasSeen(id)&&!progress.hasProgress)){
+   openIntro({replay:false});
+  }else if(gate&&!progress.hasDoor&&progress.hasProgress){
+   gate.style.display="";
+   gate.classList.add("show");
+  }
+ };
+ if(window.__officePlayerReady)requestAnimationFrame(()=>window.__officeIntroInit?.());
 })();
 </script>
 
