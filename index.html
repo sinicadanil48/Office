@@ -7013,7 +7013,7 @@ const intro=document.getElementById("officeIntro"),gate=document.getElementById(
 
 function playOfficeGrowthCinematic(){
  const overlay=document.getElementById("officeGrowthCinematic"),label=document.getElementById("officeGrowthLabel"),title=document.getElementById("officeGrowthTitle"),skip=document.getElementById("officeGrowthSkip");
- try{rebuildThreeScene();window.__officeIntro3D={renderer:threeRenderer,camera:threeCamera,scene:threeScene,floorGroup:threeFloorGroup,root:threeRoot,keyLight,fillLight,ambient:threeAmbientLight,gridSize:currentGridSize,createDesk,createCEO,createServer,createCoffee,createMeeting,createSecurity,createReception,disposeTree:disposeThreeTree,requestRender:requestThreeRender};}catch(error){console.warn("3D intro setup failed:",error);}const G=window.__officeIntro3D;if(!overlay||!G){if(intro)intro.classList.add("show");return;}
+ window.__officeIntro3D=null;try{rebuildThreeScene();window.__officeIntro3D={renderer:threeRenderer,camera:threeCamera,scene:threeScene,floorGroup:threeFloorGroup,root:threeRoot,keyLight,fillLight,ambient:threeAmbientLight,gridSize:currentGridSize,createDesk,createCEO,createServer,createCoffee,createMeeting,createSecurity,createReception,disposeTree:disposeThreeTree,requestRender:requestThreeRender};}catch(error){console.warn("3D intro setup failed:",error);}const G=window.__officeIntro3D;if(!overlay||!G){if(intro)intro.classList.add("show");return;}
  const {renderer:threeRenderer,camera:threeCamera,scene:threeScene,floorGroup:threeFloorGroup,root:threeRoot,keyLight,fillLight,ambient:threeAmbientLight,gridSize,createDesk,createCEO,createServer,createCoffee,createMeeting,createSecurity,createReception,disposeTree,requestRender}=G;
  if(!threeRenderer||!threeCamera||!threeScene||!threeFloorGroup){if(intro)intro.classList.add("show");return;}
  overlay.classList.add("active");overlay.setAttribute("aria-hidden","false");title.style.opacity="0";label.style.opacity="0";window.__officeGrowth3DActive=true;if(intro)intro.classList.remove("show");
@@ -7100,13 +7100,13 @@ function playOfficeGrowthCinematic(){
  raf=requestAnimationFrame(frame);
 }
 function openIntro(){
- if(gate)gate.classList.remove("show");
+ if(gate){gate.style.display="";gate.classList.remove("show");}
  try{localStorage.setItem("office_tutorial_pending:"+playerId,"1");localStorage.setItem("office_intro_pending","1");}catch(e){}
  if(intro)intro.classList.remove("show");
  if(document.body.classList.contains("reduce-motion")||window.matchMedia?.("(prefers-reduced-motion: reduce)").matches){if(intro)intro.classList.add("show");return;}
  playOfficeGrowthCinematic();
 }
-function openDoorChoice(){if(intro){intro.classList.add("leaving");setTimeout(()=>intro.classList.remove("show","leaving"),420);}if(gate){gate.classList.remove("show");setTimeout(()=>gate.classList.add("show"),180);}}
+function openDoorChoice(){if(intro){intro.classList.add("leaving");setTimeout(()=>intro.classList.remove("show","leaving"),420);}if(gate){gate.style.display="";gate.classList.remove("show");setTimeout(()=>gate.classList.add("show"),180);}}
 if(start)start.addEventListener("click",openDoorChoice);
 window.__officeIntroOpen=openIntro;
 window.__officeIntroRestart=function(){try{localStorage.setItem("office_intro_pending","1");localStorage.setItem("office_tutorial_pending:"+playerId,"1");localStorage.removeItem("office_intro_seen:"+playerId);localStorage.removeItem("office_intro_seen");}catch(e){}window.__officeTutorialReset?.();openIntro();};
