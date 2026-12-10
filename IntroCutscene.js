@@ -179,6 +179,15 @@
       if (Number(G.floorId) === 0 && G.floorGroup) {
         const actualRoom = this.cloneDeep(G.floorGroup);
         actualRoom.name = "ActualInGameGarageRoom";
+        const doorOpening = Math.min(n * 0.66, 3.15);
+        // Keep the real side wall and front returns, but remove the closed centre
+        // shutter from this cutaway shot so the garage interior is visible.
+        actualRoom.traverse((node) => {
+          if (!node.isMesh) return;
+          const p = node.position;
+          if (Math.abs(p.z + 0.11) < 0.26 &&
+              Math.abs(p.x - center) < doorOpening / 2 + 0.28) node.visible = false;
+        });
         this.garageGroup.add(actualRoom);
       } else {
         // Replay from an upper floor still gets the same garage footprint and opening.
@@ -199,19 +208,94 @@
           (right + n + wallT) / 2, wallH / 2, -0.11);
         this.box(this.garageGroup, wallT, wallH, n + wallT * 2, wall,
           -wallT / 2, wallH / 2, center);
-        const clear = opening - 0.44, leafGap = 0.018, leafW = (clear - leafGap * 2) / 3;
-        this.box(this.garageGroup, clear, wallH - 0.075, 0.22, shutter, center, wallH / 2, -0.11);
-        for (let i = 0; i < 3; i++) {
-          const x = center - clear / 2 + leafW / 2 + i * (leafW + leafGap);
-          this.box(this.garageGroup, leafW, wallH - 0.13, 0.018, inset, x, wallH / 2, 0.032);
-          this.box(this.garageGroup, leafW - 0.055, 0.105, 0.012, glass,
-            x, wallH - 0.235, 0.045);
-          for (const y of [0.27, 0.51, 0.75]) {
-            if (y < wallH - 0.29) this.box(this.garageGroup, leafW - 0.045, 0.018, 0.014,
-              frame, x, y, 0.052);
-          }
+        // The door itself is supplied below as a separately animated roll-up panel.
+      }
+
+      // Rebuild the roller shutter as a single moving assembly: it lifts above
+      // the opening during the first seconds of the shot, just like a real garage door.
+      const openingWidth = Math.min(n * 0.66, 3.15);
+      const clearWidth = openingWidth - 0.44;
+      const jambMat = this.material(0x758890, 0.34, 0.72);
+      const shutterMat = this.material(0x263742, 0.46, 0.58);
+      const shutterInset = this.material(0x354c57, 0.52, 0.48);
+      const shutterAccent = this.material(0x45cfc3, 0.28, 0.46,
+        { emissive: 0x16766f, emissiveIntensity: 0.5 });
+      this.box(this.garageGroup, 0.22, 1.2, 0.16, jambMat,
+        center - openingWidth / 2 + 0.11, 0.6, -0.11);
+      this.box(this.garageGroup, 0.22, 1.2, 0.16, jambMat,
+        center + openingWidth / 2 - 0.11, 0.6, -0.11);
+      const roller = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.055, clearWidth + 0.08, 16), jambMat);
+      roller.rotation.z = Math.PI / 2;
+      roller.position.set(center, 1.15, -0.015);
+      this.garageGroup.add(roller);
+      this.garageDoorPanel = new THREE.Group();
+      this.garageDoorPanel.name = "AnimatedGarageRollerShutter";
+      this.garageDoorPanel.position.set(center, 0.58, -0.025);
+      this.garageGroup.add(this.garageDoorPanel);
+      for (let row = 0; row < 8; row++) {
+        const y = -0.455 + row * 0.13;
+        this.box(this.garageDoorPanel, clearWidth, 0.112, 0.06,
+          row % 2 ? shutterMat : shutterInset, 0, y, 0);
+        this.box(this.garageDoorPanel, clearWidth, 0.012, 0.067,
+          jambMat, 0, y + 0.052, 0);
+      }
+      this.box(this.garageDoorPanel, 0.024, 0.89, 0.075, shutterAccent,
+        -clearWidth / 2 + 0.04, 0, 0.012);
+      this.box(this.garageDoorPanel, 0.024, 0.89, 0.075, shutterAccent,
+        clearWidth / 2 - 0.04, 0, 0.012);
+
+      // A compact graphite company sedan gives the opening a clear garage context.
+      // It is intro-only; no saved player layout or gameplay model is modified.
+      const car = new THREE.Group();
+      car.name = "IntroGarageCompanySedan";
+      car.position.set(center, 0.018, 1.06);
+      this.garageGroup.add(car);
+      const body = this.material(0x1d2b37, 0.38, 0.62);
+      const bodyTop = this.material(0x344c58, 0.34, 0.58);
+      const glassMat = this.material(0x6da4b2, 0.2, 0.34,
+        { transparent: true, opacity: 0.66, depthWrite: false, side: THREE.DoubleSide });
+      const tire = this.material(0x111820, 0.84, 0.08);
+      const rim = this.material(0xc2a36d, 0.3, 0.78);
+      const lamp = this.material(0xffe1a2, 0.26, 0.12,
+        { emissive: 0xffb95c, emissiveIntensity: 0.9 });
+      const rearLamp = this.material(0xb83c43, 0.34, 0.18,
+        { emissive: 0x6d101a, emissiveIntensity: 0.32 });
+      const teal = this.material(0x45cfc3, 0.28, 0.5,
+        { emissive: 0x16766f, emissiveIntensity: 0.24 });
+      this.box(car, 1.28, 0.34, 2.02, body, 0, 0.34, 0);
+      this.box(car, 1.04, 0.42, 1.08, glassMat, 0, 0.68, 0.16);
+      this.box(car, 1.08, 0.12, 1.12, bodyTop, 0, 0.92, 0.16);
+      this.box(car, 1.21, 0.08, 0.40, bodyTop, 0, 0.49, -0.82);
+      this.box(car, 1.21, 0.08, 0.34, bodyTop, 0, 0.49, 0.84);
+      this.box(car, 0.035, 0.024, 1.42, teal, -0.648, 0.35, 0.02);
+      this.box(car, 0.035, 0.024, 1.42, teal, 0.648, 0.35, 0.02);
+      this.box(car, 0.54, 0.11, 0.045, tire, 0, 0.36, -1.025);
+      this.box(car, 0.42, 0.045, 0.03, rim, 0, 0.38, -1.052);
+      this.garageCarWheels = [];
+      for (const x of [-0.64, 0.64]) {
+        for (const z of [-0.65, 0.65]) {
+          const wheel = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.18, 0.11, 20), tire);
+          wheel.rotation.z = Math.PI / 2;
+          wheel.position.set(x, 0.19, z);
+          wheel.castShadow = true;
+          car.add(wheel);
+          const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.085, 0.012, 16), rim);
+          hub.rotation.z = Math.PI / 2;
+          hub.position.set(x + (x < 0 ? -0.062 : 0.062), 0.19, z);
+          car.add(hub);
+          this.garageCarWheels.push(wheel);
         }
       }
+      for (const x of [-0.43, 0.43]) {
+        this.box(car, 0.24, 0.105, 0.035, lamp, x, 0.43, -1.03);
+        this.box(car, 0.22, 0.085, 0.035, rearLamp, x, 0.43, 1.03);
+      }
+      const headlightA = new THREE.PointLight(0xffdca0, 0.38, 2.6, 2);
+      const headlightB = new THREE.PointLight(0xffdca0, 0.38, 2.6, 2);
+      headlightA.position.set(-0.43, 0.42, -1.12);
+      headlightB.position.set(0.43, 0.42, -1.12);
+      car.add(headlightA, headlightB);
+      this.garageHeadlights = [headlightA, headlightB];
 
       if (typeof G.addGarageStarterSet === "function") {
         try { G.addGarageStarterSet(this.garageGroup, n, 1); }
@@ -721,6 +805,13 @@
       });
       if (this.garagePracticalLight) this.garagePracticalLight.intensity =
         0.95 + 0.22 * (0.5 + 0.5 * Math.sin(t * 2.2));
+      if (this.garageDoorPanel) this.garageDoorPanel.position.y = 0.58 + 0.82 * smooth(t / 1.55);
+      this.garageHeadlights?.forEach((light, index) => {
+        light.intensity = 0.28 + 0.16 * (0.5 + 0.5 * Math.sin(t * 2.1 + index * 0.6));
+      });
+      this.garageCarWheels?.forEach((wheel) => {
+        wheel.rotation.x = Math.sin(t * 0.25) * 0.015;
+      });
       if (this.garageStatusLight?.material) this.garageStatusLight.material.color.setHex(
         Math.sin(t * 3.2) > -0.35 ? 0x54dfb4 : 0x1d594e
       );
