@@ -37,6 +37,14 @@
       this.startedAt = performance.now(); this.elapsed = 0; this.lastNow = this.startedAt;
       this.reducedMotion = !!(document.body.classList.contains("reduce-motion") ||
         global.matchMedia?.("(prefers-reduced-motion: reduce)").matches);
+      // The WebView may suspend requestAnimationFrame or lose its WebGL context.
+      // Keep a timer independent from the render loop so the game is never trapped
+      // behind the cinematic overlay.
+      this.watchdogTimer = global.setTimeout(() => {
+        if (!this.active) return;
+        console.warn("IntroCutscene: watchdog returned the player to the game.");
+        this.cleanup(true);
+      }, DURATION + 3500);
  
       if (!this.G?.renderer || !this.G?.scene || !this.G?.root) {
         this.showFallback();
@@ -72,7 +80,7 @@
       this.finalPanel.classList.add("visible");
       this.fallbackTimer = global.setTimeout(() => {
         if (this.active) this.cleanup(true);
-      }, 4600);
+      }, 1800);
     }
 
     saveSceneState() {
@@ -973,17 +981,22 @@
 
     frame(now) {
       if (!this.active || this.exiting) return;
-      this.lastNow = now; this.update(now);
-      if (this.G?.renderer && this.scene && this.camera) {
-        if (this.G.keyLight) this.G.keyLight.intensity = 1.36 + Math.sin(now * 0.001) * 0.08;
-        if (this.G.fillLight) this.G.fillLight.intensity = 0.48 + Math.sin(now * 0.0007) * 0.05;
-        this.G.renderer.render(this.scene, this.camera);
+      try {
+        this.lastNow = now; this.update(now);
+        if (this.G?.renderer && this.scene && this.camera) {
+          if (this.G.keyLight) this.G.keyLight.intensity = 1.36 + Math.sin(now * 0.001) * 0.08;
+          if (this.G.fillLight) this.G.fillLight.intensity = 0.48 + Math.sin(now * 0.0007) * 0.05;
+          this.G.renderer.render(this.scene, this.camera);
+        }
+        if (this.elapsed >= DURATION / 1000) {
+          this.exitToGame(true);
+          return;
+        }
+        this.raf = requestAnimationFrame((time) => this.frame(time));
+      } catch (error) {
+        console.error("IntroCutscene: playback failed; safely returning to gameplay.", error);
+        this.cleanup(true);
       }
-      if (this.elapsed >= DURATION / 1000) {
-        this.exitToGame(true);
-        return;
-      }
-      this.raf = requestAnimationFrame((time) => this.frame(time));
     }
 
     exitToGame(animate = true) {
@@ -999,7 +1012,13 @@
         this.camera.position.copy(fromPosition).lerp(targetPosition, p);
         this.camera.lookAt(fromTarget.clone().lerp(targetLook, p));
         this.overlay.style.opacity = String(1 - p);
-        this.G.renderer.render(this.scene, this.camera);
+        try {
+          this.G.renderer.render(this.scene, this.camera);
+        } catch (error) {
+          console.warn("IntroCutscene: transition render failed; opening gameplay.", error);
+          this.cleanup(true);
+          return;
+        }
         if (p < 1) this.raf = requestAnimationFrame(step);
         else this.cleanup(true);
       };
@@ -1009,35 +1028,51 @@
 
     cleanup(notify) {
       if (!this.active) return;
+      const callback = this.onExit;
+      this.onExit = null;
       this.active = false; this.exiting = false;
       if (this.raf) cancelAnimationFrame(this.raf);
       this.raf = 0; global.removeEventListener("resize", this._resize);
       if (this.fallbackTimer) global.clearTimeout(this.fallbackTimer);
-      this.fallbackTimer = 0;
- 
+      if (this.watchdogTimer) global.clearTimeout(this.watchdogTimer);
+      this.fallbackTimer = 0; this.watchdogTimer = 0;
+
       if (this.montage) {
-        this.scene.remove(this.montage);
+        try { this.scene?.remove?.(this.montage); }
+        catch (error) { console.warn("IntroCutscene: montage detach warning", error); }
         try { this.G?.disposeTree?.(this.montage); }
-        catch (error) { console.warn("IntroCutscene: cleanup warning", error); }
+        catch (error) { console.warn("IntroCutscene: montage disposal warning", error); }
         this.montage = null;
       }
       if (this.oldSceneState) {
         this.oldSceneState.children.forEach(([child, visible]) => {
-          if (child.parent === this.scene) child.visible = visible;
+          try { if (child.parent === this.scene) child.visible = visible; }
+          catch (error) { console.warn("IntroCutscene: scene restore warning", error); }
         });
-        this.scene.background = this.oldSceneState.background; this.scene.fog = this.oldSceneState.fog;
-        if (this.G?.keyLight && this.oldSceneState.key !== undefined) this.G.keyLight.intensity = this.oldSceneState.key;
-        if (this.G?.fillLight && this.oldSceneState.fill !== undefined) this.G.fillLight.intensity = this.oldSceneState.fill;
-        if (this.G?.ambient && this.oldSceneState.ambient !== undefined) this.G.ambient.intensity = this.oldSceneState.ambient;
-        global.__officeGrowth3DActive = !!this.oldSceneState.growthFlag;
+        try {
+          this.scene.background = this.oldSceneState.background;
+          this.scene.fog = this.oldSceneState.fog;
+          if (this.G?.keyLight && this.oldSceneState.key !== undefined) this.G.keyLight.intensity = this.oldSceneState.key;
+          if (this.G?.fillLight && this.oldSceneState.fill !== undefined) this.G.fillLight.intensity = this.oldSceneState.fill;
+          if (this.G?.ambient && this.oldSceneState.ambient !== undefined) this.G.ambient.intensity = this.oldSceneState.ambient;
+          global.__officeGrowth3DActive = !!this.oldSceneState.growthFlag;
+        } catch (error) { console.warn("IntroCutscene: scene state restore warning", error); }
       } else global.__officeGrowth3DActive = false;
-      this.overlay.classList.remove("active", "fallback");
-      this.overlay.setAttribute("aria-hidden", "true"); this.overlay.style.opacity = "";
-      global.document.body.classList.remove("office-intro-playing");
-      this.finalPanel.classList.remove("visible"); this.label.textContent = ""; this.caption.textContent = "";
-      this.G?.resetCameraCache?.(); this.G?.requestRender?.();
-      const callback = this.onExit; this.onExit = null;
-      if (notify && callback) callback();
+      try {
+        this.overlay.classList.remove("active", "fallback");
+        this.overlay.setAttribute("aria-hidden", "true"); this.overlay.style.opacity = "";
+        global.document.body.classList.remove("office-intro-playing");
+        this.finalPanel.classList.remove("visible"); this.label.textContent = ""; this.caption.textContent = "";
+      } catch (error) { console.warn("IntroCutscene: overlay cleanup warning", error); }
+      try {
+        this.G?.resetCameraCache?.();
+        this.G?.requestRender?.();
+      } catch (error) { console.warn("IntroCutscene: gameplay redraw warning", error); }
+      // Never let a failed WebGL redraw prevent the callback that reveals the game UI.
+      if (notify && callback) {
+        try { callback(); }
+        catch (error) { console.error("IntroCutscene: gameplay handoff failed.", error); }
+      }
     }
 
     cancel() { this.cleanup(false); }
