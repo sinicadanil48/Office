@@ -1336,7 +1336,12 @@
         this.applyReducedMotionCamera(vec(8.7, 5.9, -9.8), vec(0, 0.72, 0), 46);
       } else if (t < 12) {
         const k = smooth((t - 6) / 6);
-        const crane = vec(5.4, 3.7, -6.7).lerp(vec(2.5, 13.5, 22), k);
+        const garageExit = vec(
+          5.4 + Math.sin(6 * 0.68) * 0.16,
+          3.7 + Math.sin(6 * 0.42) * 0.06,
+          -6.7
+        );
+        const crane = garageExit.lerp(vec(2.5, 13.5, 22), k);
         crane.x += Math.sin(k * Math.PI) * 1.1;
         crane.z += Math.sin(k * Math.PI * 0.5) * 0.8;
         this.camera.position.copy(crane);
@@ -1378,7 +1383,7 @@
         });
       } else if (t < 21.5) {
         const k = smooth((t - 12) / 9.5);
-        const ascent = vec(2.5, 13.5, 22).lerp(vec(10.5, 10.5, 17.5), k);
+        const ascent = vec(2.5, 13.5, 22.8).lerp(vec(10.5, 10.5, 17.5), k);
         ascent.y += Math.sin(k * Math.PI) * 1.1;
         ascent.x += Math.sin(k * Math.PI * 1.4) * 0.9;
         this.camera.position.copy(ascent);
@@ -1424,8 +1429,8 @@
         // Start exactly where the construction crane shot ends, then descend
         // into a closer orbit around the completed tower and moving elevator.
         const orbitProgress = smooth((t - 21.5) / 4);
-        const orbit = lerp(0.54042, 1.08, orbitProgress);
-        const radius = lerp(20.4, 13.6, orbitProgress);
+        const orbit = lerp(0.4850114, 1.08, orbitProgress);
+        const radius = lerp(20.685688, 13.6, orbitProgress);
         const cameraHeight = lerp(10.5, 7.341, orbitProgress) +
           Math.sin((t - 21.5) * 1.3) * 0.08 * orbitProgress;
         this.camera.position.set(Math.sin(orbit) * radius, cameraHeight,
