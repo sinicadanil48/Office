@@ -178,5 +178,5 @@ assert.ok(html.includes('.bottom-nav .nav-btn .ni svg') && html.includes('text-o
 console.log("Interface regression: " + required.length + " contracts passed");
 
 assert.ok(html.includes('threeCanvas.style.touchAction="none"') && html.includes('towerOrbitZoom=clamp(towerOrbitZoom*dist/gesture.distance,.4,3)'), "Garage and tower overview must preserve two-finger pinch zoom and pan without browser gesture interception");
-assert.ok(html.includes("const cabX=.25,cabY=.38,cabZ=1.75,cabW=1.5,cabH=.76,cabD=.5"), "Garage cabinet must sit on the floor on a three-cell 0.5 × 1.5 m footprint");
+assert.ok(html.includes("const cabX=.25,cabY=.35,cabZ=1.75,cabW=1.5,cabH=.76,cabD=.5") && html.includes("function garageCabinetReservedZone()") && html.includes("return{x:0,y:1,w:.5,h:1.5};"), "Garage cabinet must sit into the floor on a reserved three-cell 0.5 × 1.5 m footprint");
 assert.ok(!html.includes("box(safeN*.34,wallH-.075,.12,.92,.035,.055,teal)") && !html.includes("box(.12,wallH-.075,safeN*.34,.055,.035,.92,teal)"), "The two turquoise ceiling rails that obstruct garage placement must be removed");
