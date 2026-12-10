@@ -645,7 +645,9 @@
       status.position.set(center + 0.5, 2.27, n - 0.08);
       this.garageGroup.add(status);
       this.garageStatusLight = status;
-      this.garageBrandLabel = this.addLabel(this.garageGroup, "ГАРАЖ · 001", center, 2.36, -0.28, {\n        width: 2.18, fontSize: 44, color: "#f5dfb6", glow: "#d9a85d"\n      });
+      this.garageBrandLabel = this.addLabel(this.garageGroup, "ГАРАЖ · 001", center, 2.36, -0.28, {
+        width: 2.18, fontSize: 44, color: "#f5dfb6", glow: "#d9a85d"
+      });
     }
 
     buildCity() {
@@ -851,7 +853,9 @@
           speed: 0.45 + Math.random() * 0.35
         });
       }
-      this.marketDecisionLabel = this.addLabel(this.marketHub, "КОНТРАКТ ПОДПИСАН", 0, 0.56, 0.82, {\n        width: 3.28, fontSize: 43, color: "#ffe2a6", glow: "#e5aa54"\n      });
+      this.marketDecisionLabel = this.addLabel(this.marketHub, "КОНТРАКТ ПОДПИСАН", 0, 0.56, 0.82, {
+        width: 3.28, fontSize: 43, color: "#ffe2a6", glow: "#e5aa54"
+      });
       this.marketDecisionLabel.material.opacity = 0;
       this.sparkGroup.visible = false;
     }
@@ -1017,7 +1021,22 @@
           }
           return desk;
         };
-        if (typeof G.createDesk !== "function") {\n          const addFallbackDesk = (x, y) => {\n            const px = x + 0.5, pz = y + 0.5;\n            const wood = this.material(0x916b4d, 0.52, 0.14);\n            const metal = this.material(0x405463, 0.38, 0.58);\n            const screen = this.material(0x102c3b, 0.2, 0.22, { emissive: 0x28bfc8, emissiveIntensity: 0.72 });\n            this.box(interior, 0.92, 0.075, 0.56, wood, px, 0.62, pz);\n            for (const dx of [-0.39, 0.39]) for (const dz of [-0.21, 0.21]) this.box(interior, 0.045, 0.58, 0.045, metal, px + dx, 0.30, pz + dz);\n            this.box(interior, 0.42, 0.30, 0.045, metal, px, 0.83, pz - 0.19);\n            this.box(interior, 0.38, 0.25, 0.012, screen, px, 0.84, pz - 0.218, { castShadow: false });\n          };\n          const seats = id === 1 ? [[1,1],[4,1],[1,4],[4,4]] : id === 5 ? [[2,1]] : [[1,1],[4,1]];\n          seats.forEach(([x,y]) => addFallbackDesk(x,y));\n        }\n        if (id === 1) {\n          makeDesk(1, 1, 1); makeDesk(4, 1, 1); makeDesk(1, 4, 1); makeDesk(4, 4, 1);
+        if (typeof G.createDesk !== "function") {
+          const addFallbackDesk = (x, y) => {
+            const px = x + 0.5, pz = y + 0.5;
+            const wood = this.material(0x916b4d, 0.52, 0.14);
+            const metal = this.material(0x405463, 0.38, 0.58);
+            const screen = this.material(0x102c3b, 0.2, 0.22, { emissive: 0x28bfc8, emissiveIntensity: 0.72 });
+            this.box(interior, 0.92, 0.075, 0.56, wood, px, 0.62, pz);
+            for (const dx of [-0.39, 0.39]) for (const dz of [-0.21, 0.21]) this.box(interior, 0.045, 0.58, 0.045, metal, px + dx, 0.30, pz + dz);
+            this.box(interior, 0.42, 0.30, 0.045, metal, px, 0.83, pz - 0.19);
+            this.box(interior, 0.38, 0.25, 0.012, screen, px, 0.84, pz - 0.218, { castShadow: false });
+          };
+          const seats = id === 1 ? [[1,1],[4,1],[1,4],[4,4]] : id === 5 ? [[2,1]] : [[1,1],[4,1]];
+          seats.forEach(([x,y]) => addFallbackDesk(x,y));
+        }
+        if (id === 1) {
+          makeDesk(1, 1, 1); makeDesk(4, 1, 1); makeDesk(1, 4, 1); makeDesk(4, 4, 1);
         } else if (id === 2) {
           makeDesk(1, 1, 2); makeDesk(4, 1, 2);
           if (typeof G.createMeeting === "function") {
