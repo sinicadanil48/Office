@@ -184,7 +184,11 @@ assert.ok(html.includes('const INTRO_VERSION="2026-12-10-garage-tower-cutscene-v
 assert.ok(html.includes('if(pending||!hasSeen(id))') && html.includes('localStorage.removeItem(seenKey(id))'), "Existing saves must see the updated intro once, and a progress reset must replay it");
 assert.ok(introSource.includes("showFallback(error)") && introSource.includes("using cinematic fallback"), "A failed 3D scene build must show a visible fallback instead of silently returning to gameplay");
 assert.ok(introSource.includes("applyReducedMotionCamera(vec(8.7, 5.9, -9.8)") && !introSource.includes("this.startedAt -= DURATION - 1"), "Reduced-motion mode must preserve the garage and tower scenes rather than skipping the cinematic");
+assert.ok(introSource.includes("const exitCallback = this.onExit;") && introSource.includes("this.onExit = exitCallback;"), "A WebGL build failure must preserve the callback that returns the player to the game after fallback");
 assert.ok(html.includes('window.__officePlayerReady=true') && html.includes('window.__officeTutorialPlayerId=String(playerId)') && html.includes('window.__officeIntroInit?.();') && html.includes('if(initialized)return'), "First-run onboarding must not be lost to script-load order or run twice");
+assert.ok(html.includes('window.__officePlayerReady=true;window.__officeTutorialPlayerId=String(playerId);requestAnimationFrame(()=>window.__officeIntroInit?.());await refreshLeaderboard()'), "The intro must start immediately after save restoration without waiting for remote leaderboard requests");
+assert.ok(html.includes('resetCorporateProgressState();save();if(window.__officeIntroRestart)window.__officeIntroRestart();const synced=await syncPlayer(true)'), "The progress-reset flow must start the cinematic before waiting for cloud synchronization");
+assert.ok(html.includes('resetCorporateProgressState();if(window.__officeIntroRestart)window.__officeIntroRestart();else window.__officeIntroOpen?.();let cloudReset=false'), "The settings restart flow must start the cinematic before cloud deletion or upload");
 const introModuleTag=html.indexOf('<script src="./IntroCutscene.js"></script>');
 const introBlockStart=html.indexOf("<script>",introModuleTag)+8;
 const introBlock=html.slice(introBlockStart,html.indexOf("</script>",introBlockStart));
