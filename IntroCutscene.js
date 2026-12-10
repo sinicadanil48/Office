@@ -294,6 +294,113 @@
       this.sparkGroup.visible = false;
     }
 
+
+    buildGarageVisitor({ center = 0, doorZ = -0.11, destinationZ = 1.9 } = {}) {
+      let employee = null;
+      if (typeof this.G?.createWorker3D === "function") {
+        try {
+          employee = this.G.createWorker3D(this.garageGroup, {
+            x: Math.max(0, Math.floor(center)),
+            y: Math.max(0, Math.floor(destinationZ)),
+            level: 1
+          });
+        } catch (error) {
+          console.warn("IntroCutscene: authentic entering employee unavailable; using a local rig.", error);
+        }
+      }
+      if (!employee) {
+        employee = new THREE.Group();
+        employee.name = "IntroGarageEnteringEmployeeFallback";
+        this.garageGroup.add(employee);
+        const jacket = this.material(0x36536a, 0.78, 0.02);
+        const shirt = this.material(0xf0eee7, 0.78, 0.0);
+        const pants = this.material(0x27364b, 0.82, 0.0);
+        const skin = this.material(0xe4b18e, 0.88, 0.0);
+        const hair = this.material(0x382a22, 0.9, 0.0);
+        const torso = new THREE.Group();
+        torso.position.set(0, 0.96, 0);
+        employee.add(torso);
+        this.box(torso, 0.31, 0.42, 0.19, jacket, 0, 0, 0);
+        this.box(torso, 0.11, 0.29, 0.025, shirt, 0, 0.015, 0.107);
+        const head = new THREE.Group();
+        head.position.set(0, 1.30, 0.015);
+        employee.add(head);
+        this.sphere(head, 0.145, skin, 0, 0, 0, 1, 1.08, 0.94);
+        this.sphere(head, 0.15, hair, 0, 0.105, -0.025, 1, 0.58, 0.96);
+        const legs = [-1, 1].map((side) => {
+          const thigh = new THREE.Group();
+          thigh.position.set(side * 0.085, 0.76, 0);
+          employee.add(thigh);
+          this.box(thigh, 0.085, 0.31, 0.095, pants, 0, -0.15, 0);
+          const knee = new THREE.Group();
+          knee.position.set(0, -0.30, 0);
+          thigh.add(knee);
+          this.box(knee, 0.075, 0.27, 0.09, pants, 0, -0.13, 0.025);
+          this.box(knee, 0.09, 0.055, 0.15, hair, 0, -0.275, 0.055);
+          return { thigh, knee };
+        });
+        const arms = [-1, 1].map((side) => {
+          const shoulder = new THREE.Group();
+          shoulder.position.set(side * 0.18, 1.15, 0);
+          employee.add(shoulder);
+          this.box(shoulder, 0.075, 0.28, 0.085, jacket, 0, -0.13, 0);
+          const elbow = new THREE.Group();
+          elbow.position.set(0, -0.26, 0.015);
+          shoulder.add(elbow);
+          this.box(elbow, 0.065, 0.23, 0.07, shirt, 0, -0.11, 0);
+          this.sphere(elbow, 0.045, skin, 0, -0.235, 0.02, 1, 0.9, 1);
+          return { shoulder, elbow };
+        });
+        employee.userData = { legs, arms, torso, head };
+      }
+      employee.name = "GarageEnteringEmployee";
+      employee.visible = false;
+      employee.scale.setScalar(0.78);
+      this.garageVisitorRig = {
+        root: employee,
+        legs: employee.userData?.legs || [],
+        arms: employee.userData?.arms || [],
+        torso: employee.userData?.torso || null,
+        head: employee.userData?.head || null
+      };
+      this.garageVisitorPath = {
+        start: vec(center + 0.92, 0.02, doorZ - 1.62),
+        threshold: vec(center + 0.92, 0.02, doorZ + 0.34),
+        destination: vec(center - 0.82, 0.02, destinationZ)
+      };
+      this.garageVisitorStartAt = 1.72;
+      this.garageVisitorDuration = 2.95;
+    }
+
+    updateGarageVisitor(t) {
+      const rig = this.garageVisitorRig;
+      if (!rig?.root || !this.garageVisitorPath) return;
+      const progress = clamp((t - this.garageVisitorStartAt) / this.garageVisitorDuration);
+      rig.root.visible = t >= this.garageVisitorStartAt - 0.18;
+      const route = this.garageVisitorPath;
+      const point = progress < 0.46
+        ? route.start.clone().lerp(route.threshold, smooth(progress / 0.46))
+        : route.threshold.clone().lerp(route.destination, smooth((progress - 0.46) / 0.54));
+      rig.root.position.copy(point);
+      const walking = progress > 0 && progress < 1;
+      const stride = walking ? Math.sin((t - this.garageVisitorStartAt) * 8.3) : 0;
+      rig.legs.forEach((leg, index) => {
+        if (leg.thigh) leg.thigh.rotation.x = walking ? (index ? -stride : stride) * 0.48 : 0;
+        if (leg.knee) leg.knee.rotation.x = walking ? Math.max(0, (index ? stride : -stride) * 0.52) : 0;
+      });
+      rig.arms.forEach((arm, index) => {
+        if (arm.shoulder) arm.shoulder.rotation.x = walking ? (index ? stride : -stride) * 0.28 : 0.035;
+        if (arm.elbow) arm.elbow.rotation.x = walking ? -0.12 : -0.04;
+      });
+      if (rig.torso) rig.torso.rotation.x = walking ? 0.025 + Math.abs(stride) * 0.018 : 0.015;
+      if (rig.head) {
+        rig.head.rotation.y = walking ? Math.sin(t * 1.1) * 0.035 : Math.sin(t * 0.8) * 0.045;
+        rig.head.rotation.x = walking ? 0 : 0.015;
+      }
+      const turn = smooth((progress - 0.48) / 0.52);
+      rig.root.rotation.y = -Math.PI / 2 * turn;
+    }
+
     buildGarage() {
       const G = this.G;
       const gridSize = typeof G.gridSize === "function" ? G.gridSize() : G.gridSize;
@@ -321,7 +428,7 @@
         // Replay from an upper floor still gets the same garage footprint and opening.
         const concrete = this.material(0x777b7c, 0.9, 0.02);
         const wall = this.material(0xd8d8d5, 0.96, 0.0);
-        const slabSize = n + 0.44, wallH = 1.2, wallT = 0.22;
+        const slabSize = n + 0.44, wallH = 2.18, wallT = 0.22;
         this.box(this.garageGroup, slabSize, 0.28, slabSize, concrete, center, -0.14, center);
         const opening = Math.min(n * 0.66, 3.15);
         const left = (n - opening) / 2, right = left + opening;
@@ -334,92 +441,50 @@
         // The door itself is supplied below as a separately animated roll-up panel.
       }
 
-      // Rebuild the roller shutter as a single moving assembly: it lifts above
-      // the opening during the first seconds of the shot, just like a real garage door.
+      // Modern open service bay: a full-height roller shutter, clear pedestrian
+      // lane, integrated LED frame and no vehicle blocking the employee entrance.
       const openingWidth = Math.min(n * 0.66, 3.15);
       const clearWidth = openingWidth - 0.44;
-      const jambMat = this.material(0x758890, 0.34, 0.72);
-      const shutterMat = this.material(0x263742, 0.46, 0.58);
-      const shutterInset = this.material(0x354c57, 0.52, 0.48);
+      const jambMat = this.material(0x607681, 0.34, 0.74);
+      const shutterMat = this.material(0x263b48, 0.42, 0.62);
+      const shutterInset = this.material(0x3a5360, 0.48, 0.5);
       const shutterAccent = this.material(0x45cfc3, 0.28, 0.46,
-        { emissive: 0x16766f, emissiveIntensity: 0.5 });
-      this.box(this.garageGroup, 0.22, 1.2, 0.16, jambMat,
-        center - openingWidth / 2 + 0.11, 0.6, -0.11);
-      this.box(this.garageGroup, 0.22, 1.2, 0.16, jambMat,
-        center + openingWidth / 2 - 0.11, 0.6, -0.11);
-      const roller = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.055, clearWidth + 0.08, 16), jambMat);
+        { emissive: 0x16766f, emissiveIntensity: 0.56 });
+      const doorHeight = 1.48;
+      const doorCenterY = 0.80;
+      this.box(this.garageGroup, 0.22, 1.98, 0.17, jambMat,
+        center - openingWidth / 2 + 0.11, 0.99, -0.11);
+      this.box(this.garageGroup, 0.22, 1.98, 0.17, jambMat,
+        center + openingWidth / 2 - 0.11, 0.99, -0.11);
+      this.box(this.garageGroup, openingWidth + 0.20, 0.18, 0.22, jambMat,
+        center, 2.02, -0.11);
+      const roller = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.075, 0.075, clearWidth + 0.12, 18), jambMat
+      );
       roller.rotation.z = Math.PI / 2;
-      roller.position.set(center, 1.15, -0.015);
+      roller.position.set(center, 2.15, -0.015);
       this.garageGroup.add(roller);
       this.garageDoorPanel = new THREE.Group();
       this.garageDoorPanel.name = "AnimatedGarageRollerShutter";
-      this.garageDoorPanel.position.set(center, 0.58, -0.025);
+      this.garageDoorPanel.position.set(center, doorCenterY, -0.025);
       this.garageGroup.add(this.garageDoorPanel);
-      for (let row = 0; row < 8; row++) {
-        const y = -0.455 + row * 0.13;
-        this.box(this.garageDoorPanel, clearWidth, 0.112, 0.06,
+      for (let row = 0; row < 12; row++) {
+        const y = -doorHeight / 2 + 0.062 + row * 0.123;
+        this.box(this.garageDoorPanel, clearWidth, 0.112, 0.062,
           row % 2 ? shutterMat : shutterInset, 0, y, 0);
-        this.box(this.garageDoorPanel, clearWidth, 0.012, 0.067,
-          jambMat, 0, y + 0.052, 0);
+        this.box(this.garageDoorPanel, clearWidth, 0.012, 0.069,
+          jambMat, 0, y + 0.056, 0);
       }
-      this.box(this.garageDoorPanel, 0.024, 0.89, 0.075, shutterAccent,
-        -clearWidth / 2 + 0.04, 0, 0.012);
-      this.box(this.garageDoorPanel, 0.024, 0.89, 0.075, shutterAccent,
-        clearWidth / 2 - 0.04, 0, 0.012);
-
-      // A compact graphite company sedan gives the opening a clear garage context.
-      // It is intro-only; no saved player layout or gameplay model is modified.
-      const car = new THREE.Group();
-      car.name = "IntroGarageCompanySedan";
-      car.position.set(center, 0.018, 0.96);
-      car.scale.setScalar(0.9);
-      this.garageGroup.add(car);
-      const body = this.material(0x1d2b37, 0.38, 0.62);
-      const bodyTop = this.material(0x344c58, 0.34, 0.58);
-      const glassMat = this.material(0x6da4b2, 0.2, 0.34,
-        { transparent: true, opacity: 0.66, depthWrite: false, side: THREE.DoubleSide });
-      const tire = this.material(0x111820, 0.84, 0.08);
-      const rim = this.material(0xc2a36d, 0.3, 0.78);
-      const lamp = this.material(0xffe1a2, 0.26, 0.12,
-        { emissive: 0xffb95c, emissiveIntensity: 0.9 });
-      const rearLamp = this.material(0xb83c43, 0.34, 0.18,
-        { emissive: 0x6d101a, emissiveIntensity: 0.32 });
-      const teal = this.material(0x45cfc3, 0.28, 0.5,
-        { emissive: 0x16766f, emissiveIntensity: 0.24 });
-      this.box(car, 1.28, 0.34, 2.02, body, 0, 0.34, 0);
-      this.box(car, 1.04, 0.42, 1.08, glassMat, 0, 0.68, 0.16);
-      this.box(car, 1.08, 0.12, 1.12, bodyTop, 0, 0.92, 0.16);
-      this.box(car, 1.21, 0.08, 0.40, bodyTop, 0, 0.49, -0.82);
-      this.box(car, 1.21, 0.08, 0.34, bodyTop, 0, 0.49, 0.84);
-      this.box(car, 0.035, 0.024, 1.42, teal, -0.648, 0.35, 0.02);
-      this.box(car, 0.035, 0.024, 1.42, teal, 0.648, 0.35, 0.02);
-      this.box(car, 0.54, 0.11, 0.045, tire, 0, 0.36, -1.025);
-      this.box(car, 0.42, 0.045, 0.03, rim, 0, 0.38, -1.052);
+      this.box(this.garageDoorPanel, 0.026, doorHeight - 0.08, 0.078,
+        shutterAccent, -clearWidth / 2 + 0.055, 0, 0.012);
+      this.box(this.garageDoorPanel, 0.026, doorHeight - 0.08, 0.078,
+        shutterAccent, clearWidth / 2 - 0.055, 0, 0.012);
+      const thresholdMat = this.material(0x45cfc3, 0.32, 0.36,
+        { emissive: 0x16766f, emissiveIntensity: 0.38 });
+      this.box(this.garageGroup, clearWidth - 0.2, 0.018, 0.055,
+        thresholdMat, center, 0.018, 0.06);
       this.garageCarWheels = [];
-      for (const x of [-0.64, 0.64]) {
-        for (const z of [-0.65, 0.65]) {
-          const wheel = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.18, 0.11, 20), tire);
-          wheel.rotation.z = Math.PI / 2;
-          wheel.position.set(x, 0.19, z);
-          wheel.castShadow = true;
-          car.add(wheel);
-          const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.085, 0.012, 16), rim);
-          hub.rotation.z = Math.PI / 2;
-          hub.position.set(x + (x < 0 ? -0.062 : 0.062), 0.19, z);
-          car.add(hub);
-          this.garageCarWheels.push(wheel);
-        }
-      }
-      for (const x of [-0.43, 0.43]) {
-        this.box(car, 0.24, 0.105, 0.035, lamp, x, 0.43, -1.03);
-        this.box(car, 0.22, 0.085, 0.035, rearLamp, x, 0.43, 1.03);
-      }
-      const headlightA = new THREE.PointLight(0xffdca0, 0.38, 2.6, 2);
-      const headlightB = new THREE.PointLight(0xffdca0, 0.38, 2.6, 2);
-      headlightA.position.set(-0.43, 0.42, -1.12);
-      headlightB.position.set(0.43, 0.42, -1.12);
-      car.add(headlightA, headlightB);
-      this.garageHeadlights = [headlightA, headlightB];
+      this.garageHeadlights = [];
 
       if (typeof G.addGarageStarterSet === "function") {
         try { G.addGarageStarterSet(this.garageGroup, n, 1); }
@@ -440,6 +505,8 @@
           }
         } catch (error) { console.warn("IntroCutscene: garage workstation skipped", error); }
       }
+
+      this.buildGarageVisitor({ center, doorZ: -0.11, destinationZ: center - 0.55 });
 
       const garageLight = new THREE.PointLight(0xffd19a, 1.15, 6.5, 2);
       garageLight.position.set(center - 0.2, 2.0, center - 0.05);
@@ -543,57 +610,120 @@
     buildMarketBattle() {
       this.beams = [];
       this.orderParticles = [];
-      const target = vec(0, 1.2, 0);
-      const colors = [0xef5965, 0xff727b, 0xe9a64f, 0x3cd7ca, 0x60bcd8, 0xf0c16d];
-      this.competitors.forEach((competitor, index) => {
-        const from = competitor.point, control = from.clone().lerp(target, 0.52);
-        control.y += 3.2 + index * 0.4;
-        const curve = new THREE.CatmullRomCurve3([
-          from.clone(), control, target.clone().add(vec((index - 1) * 0.35, 0.6, 0))
-        ]);
-        const red = new THREE.MeshBasicMaterial({ color: colors[index % 2], transparent: true, opacity: 0.72 });
-        const gold = new THREE.MeshBasicMaterial({ color: colors[2 + index % 4], transparent: true, opacity: 0.8 });
-        this.battleGroup.add(new THREE.Mesh(new THREE.TubeGeometry(curve, 54, 0.035, 7, false), red));
-        const counterCurve = new THREE.CatmullRomCurve3([
-          target.clone(), target.clone().lerp(from, 0.48).add(vec(0, 4.8, 0)), from.clone().add(vec(0, 1.1, 0))
-        ]);
-        this.battleGroup.add(new THREE.Mesh(new THREE.TubeGeometry(counterCurve, 54, 0.045, 7, false), gold));
-        const attackDot = this.sphere(this.battleGroup, 0.16, red, 0, 0, 0);
-        const counterDot = this.sphere(this.battleGroup, 0.19, gold, 0, 0, 0);
-        const orderMat = new THREE.MeshBasicMaterial({
-          color: index % 2 ? 0x72e7dd : 0xf2c66f, transparent: true, opacity: 0.92
-        });
-        const particles = [];
-        for (let p = 0; p < 4; p++) {
-          const particle = this.sphere(this.battleGroup, 0.055 + p * 0.008, orderMat, 0, 0, 0);
-          particles.push(particle);
-        }
-        this.orderParticles.push({ particles, curve, counterCurve, phase: index * 0.19 });
-        this.beams.push({ curve, counterCurve, attackDot, counterDot, phase: index * 0.22 });
-      });
-      this.sparkGroup = new THREE.Group(); this.battleGroup.add(this.sparkGroup); this.sparks = [];
-      const sparkMat = new THREE.MeshBasicMaterial({ color: 0xffdf8a, transparent: true, opacity: 0.95 });
-      for (let i = 0; i < 26; i++) this.sparks.push({
-        mesh: this.sphere(this.sparkGroup, 0.045 + (i % 3) * 0.018, sparkMat,
-          (Math.random() - 0.5) * 1.15, 1 + Math.random() * 1.5, (Math.random() - 0.5) * 0.8),
-        phase: Math.random() * Math.PI * 2, speed: 1 + Math.random() * 1.8
-      });
       this.energyRings = [];
-      for (let i = 0; i < 3; i++) {
-        const ringMat = new THREE.MeshBasicMaterial({
-          color: i === 0 ? 0x54ead7 : 0xe9bd6a,
-          transparent: true, opacity: 0.0, side: THREE.DoubleSide, depthWrite: false
+      this.marketBidBars = [];
+      this.sparks = [];
+      const target = vec(0, 1.48, -4.42);
+      const colors = [0xef6874, 0x49cfc4, 0xe7b96b];
+      const tokenMaterials = colors.map((color) => this.material(color, 0.34, 0.52, {
+        emissive: color, emissiveIntensity: 0.24
+      }));
+
+      // Competitors send visible offer packets to a single tender board.
+      this.competitors.slice(0, 3).forEach((competitor, index) => {
+        const from = competitor.point;
+        const control = from.clone().lerp(target, 0.55);
+        control.y += 2.4 + index * 0.28;
+        const curve = new THREE.CatmullRomCurve3([
+          from.clone(), control, target.clone().add(vec((index - 1) * 0.22, 0.1, 0))
+        ]);
+        const counterCurve = new THREE.CatmullRomCurve3([
+          target.clone(),
+          target.clone().lerp(from, 0.48).add(vec(0, 2.1, 0)),
+          from.clone().add(vec(0, 0.8, 0))
+        ]);
+        const rail = new THREE.MeshBasicMaterial({
+          color: colors[index], transparent: true, opacity: 0.24, depthWrite: false
         });
-        const ring = new THREE.Mesh(new THREE.TorusGeometry(1.0 + i * 0.55, 0.035, 8, 64), ringMat);
-        ring.rotation.x = Math.PI / 2;
-        ring.position.set(0, 0.28 + i * 0.015, 0);
-        this.battleGroup.add(ring);
-        this.energyRings.push({ mesh: ring, phase: i * 0.34 });
+        const returnRail = new THREE.MeshBasicMaterial({
+          color: 0xe8c47e, transparent: true, opacity: 0.17, depthWrite: false
+        });
+        this.battleGroup.add(new THREE.Mesh(new THREE.TubeGeometry(curve, 64, 0.024, 6, false), rail));
+        this.battleGroup.add(new THREE.Mesh(new THREE.TubeGeometry(counterCurve, 64, 0.018, 6, false), returnRail));
+
+        const makeOfferToken = (accent) => {
+          const token = new THREE.Group();
+          token.name = "MovingCorporateOffer";
+          this.box(token, 0.36, 0.23, 0.075, this.material(0x1a2c3b, 0.38, 0.5), 0, 0, 0);
+          this.box(token, 0.045, 0.23, 0.085, accent, -0.145, 0, 0.045);
+          this.box(token, 0.20, 0.018, 0.012, accent, 0.035, 0.048, 0.047,
+            { castShadow: false, receiveShadow: false });
+          this.box(token, 0.13, 0.018, 0.012, accent, 0, -0.045, 0.047,
+            { castShadow: false, receiveShadow: false });
+          this.battleGroup.add(token);
+          return token;
+        };
+        const token = makeOfferToken(tokenMaterials[index]);
+        const counterToken = makeOfferToken(this.material(0xe7bf75, 0.32, 0.56));
+        this.orderParticles.push({ token, curve, phase: index * 0.23 });
+        this.beams.push({ curve, counterCurve, attackDot: token, counterDot: counterToken, phase: index * 0.19 });
+      });
+
+      // The tender board is the visual anchor of this sequence, rather than a
+      // floating ball of sparks. Its bars compare three competing proposals.
+      this.marketHub = new THREE.Group();
+      this.marketHub.name = "IntroMarketContractBoard";
+      this.marketHub.position.set(0, 0, -4.42);
+      this.battleGroup.add(this.marketHub);
+      const platform = this.material(0x1c2d3a, 0.5, 0.58);
+      const frame = this.material(0x8298a2, 0.34, 0.78);
+      const screen = this.material(0x0c1e2b, 0.2, 0.34,
+        { emissive: 0x0b3847, emissiveIntensity: 0.56 });
+      const glass = this.material(0x58bbc4, 0.16, 0.24,
+        { transparent: true, opacity: 0.16, depthWrite: false, emissive: 0x174c55, emissiveIntensity: 0.24 });
+      this.box(this.marketHub, 3.8, 0.22, 1.52, platform, 0, 0.13, 0);
+      this.box(this.marketHub, 3.42, 2.18, 0.15, frame, 0, 1.48, 0.02);
+      this.box(this.marketHub, 3.20, 1.96, 0.045, screen, 0, 1.49, 0.12);
+      this.box(this.marketHub, 3.06, 1.80, 0.018, glass, 0, 1.49, 0.15,
+        { castShadow: false, receiveShadow: false });
+      const gold = this.material(0xe7bf75, 0.3, 0.72, {
+        emissive: 0x8c5c22, emissiveIntensity: 0.32
+      });
+      this.box(this.marketHub, 3.38, 0.07, 0.18, gold, 0, 2.57, 0.02);
+      this.addLabel(this.marketHub, "КОНТРАКТ · ТЕНДЕР №01", 0, 2.27, 0.17,
+        { width: 2.75, fontSize: 45, color: "#effbff", glow: "#48d3ce" });
+      this.addLabel(this.marketHub, "СРАВНЕНИЕ ПРЕДЛОЖЕНИЙ", 0, 1.91, 0.17,
+        { width: 2.38, fontSize: 34, color: "#b9d1da", glow: "#598c9a" });
+
+      const tracks = this.material(0x2e414d, 0.72, 0.22);
+      const barColors = colors.map((color) => this.material(color, 0.34, 0.36, {
+        emissive: color, emissiveIntensity: 0.62
+      }));
+      for (let i = 0; i < 3; i++) {
+        const y = 1.30 - i * 0.28;
+        this.box(this.marketHub, 1.62, 0.10, 0.04, tracks, -0.12, y, 0.18,
+          { castShadow: false, receiveShadow: false });
+        const bar = this.box(this.marketHub, 1.48, 0.064, 0.045,
+          barColors[i], -0.86 + 1.48 * 0.56, y, 0.215,
+          { castShadow: false, receiveShadow: false });
+        this.marketBidBars.push({ mesh: bar, left: -0.86, fullWidth: 1.48, phase: i * 1.95 });
+        this.box(this.marketHub, 0.075, 0.075, 0.06, barColors[i],
+          -1.12, y, 0.22, { castShadow: false, receiveShadow: false });
       }
-      this.battlePulseLight = new THREE.PointLight(0x39d9ce, 0, 16, 2);
-      this.battlePulseLight.position.set(0, 2.3, 0);
-      this.battleGroup.add(this.battlePulseLight);
+      this.box(this.marketHub, 0.075, 0.54, 0.075, gold, -1.58, 1.45, 0);
+      this.box(this.marketHub, 0.075, 0.54, 0.075, gold, 1.58, 1.45, 0);
+      this.battlePulseLight = new THREE.PointLight(0x49d5cb, 1.1, 12, 2);
+      this.battlePulseLight.position.set(0, 1.55, 0.72);
+      this.marketHub.add(this.battlePulseLight);
+
+      this.sparkGroup = new THREE.Group();
+      this.sparkGroup.name = "IntroMarketDealGlints";
+      this.marketHub.add(this.sparkGroup);
+      const sparkMat = new THREE.MeshBasicMaterial({
+        color: 0xffdf9a, transparent: true, opacity: 0.55, depthWrite: false
+      });
+      for (let i = 0; i < 10; i++) {
+        this.sparks.push({
+          mesh: this.sphere(this.sparkGroup, 0.028, sparkMat,
+            (Math.random() - 0.5) * 3.4, 0.6 + Math.random() * 1.8, (Math.random() - 0.5) * 0.5),
+          phase: Math.random() * Math.PI * 2,
+          speed: 0.45 + Math.random() * 0.35
+        });
+      }
+      this.sparkGroup.visible = false;
     }
+
+
 
     buildTower() {
       // These dimensions and facade profiles mirror towerBuildOverview() in index.html
@@ -621,26 +751,27 @@
       const frameColors = { 1: 0x8798a4, 2: 0x344c60, 3: 0x1d3946, 4: 0x263e50, 5: 0x9d845a };
       const accentColors = { 1: 0xb8c5cc, 2: 0xb88b60, 3: 0x39c8cd, 4: 0xc2a36d, 5: 0xe4c88e };
       const profiles = {
-        1: { count: 2, width: Math.min(0.78 * CELL, floorSize * 0.22), bottom: WALL_HEIGHT * 0.35, height: WALL_HEIGHT * 0.46 },
-        2: { count: 3, width: Math.min(1.10 * CELL, floorSize * 0.24), bottom: WALL_HEIGHT * 0.25, height: WALL_HEIGHT * 0.62 },
-        3: { count: 4, width: Math.min(1.02 * CELL, floorSize / 4 - 0.10), bottom: WALL_HEIGHT * 0.13, height: WALL_HEIGHT * 0.80 },
-        4: { count: 1, width: floorSize - 0.16, bottom: WALL_HEIGHT * 0.045, height: WALL_HEIGHT * 0.90 },
-        5: { count: 1, width: floorSize - 0.16, bottom: WALL_HEIGHT * 0.045, height: WALL_HEIGHT * 0.90 }
+        1: { count: 1, width: floorSize - 0.54, bottom: 0.12, height: WALL_HEIGHT - 0.24 },
+        2: { count: 1, width: floorSize - 0.44, bottom: 0.10, height: WALL_HEIGHT - 0.20 },
+        3: { count: 1, width: floorSize - 0.36, bottom: 0.09, height: WALL_HEIGHT - 0.18 },
+        4: { count: 1, width: floorSize - 0.30, bottom: 0.08, height: WALL_HEIGHT - 0.16 },
+        5: { count: 1, width: floorSize - 0.30, bottom: 0.08, height: WALL_HEIGHT - 0.16 }
       };
 
       for (let index = 0; index < 5; index++) {
         const id = index + 1;
         const level = new THREE.Group();
         level.name = "IntroFloor_" + String(id).padStart(2, "0");
-        level.position.y = index * FLOOR_SPACING;
+        level.userData.baseY = index * FLOOR_SPACING;
+        level.position.y = level.userData.baseY + 0.92;
         this.towerGroup.add(level);
 
         const slabMat = this.material([0x536b78, 0x555f70, 0x263d4b, 0x343542, 0x343542][index], 0.48, 0.14);
         const wallMat = this.material(0x213341, 0.56, 0.42);
         const glassMat = this.material(glassColors[id], 0.18, 0.32, {
-          transparent: true, opacity: id === 1 ? 0.44 : id === 2 ? 0.41 : id === 3 ? 0.38 : 0.34,
+          transparent: true, opacity: id === 1 ? 0.22 : id === 2 ? 0.20 : 0.18,
           depthWrite: false, side: THREE.DoubleSide,
-          emissive: id === 3 ? 0x092a3a : 0x0a202b, emissiveIntensity: 0.18
+          emissive: id === 3 ? 0x092a3a : 0x0a202b, emissiveIntensity: 0.16
         });
         const frameMat = this.material(frameColors[id], 0.36, 0.68);
         const accentMat = this.material(accentColors[id], 0.28, 0.62, {
@@ -722,10 +853,9 @@
         this.box(level, floorSize + 0.12, 0.065, floorSize + 0.12,
           id >= 4 ? accentMat : frameMat, 0, WALL_HEIGHT - 0.02, 0);
 
-        // Physical signboard is mounted to the front facade rather than floating in the scene.
-        this.box(level, 1.9, 0.56, 0.09, wallMat, 0, 1.05, half + 0.08);
+        // Floor labels sit at the glass transom and leave the office interior visible.
         this.addLabel(level, id === 5 ? "ЭТАЖ 05 · ПЕНТХАУС" : "ЭТАЖ " + String(id).padStart(2, "0"),
-          0, 1.05, half + 0.14, {
+          0, WALL_HEIGHT - 0.27, half + 0.14, {
             width: id === 5 ? 3.2 : 2.55, fontSize: 43,
             color: id === 5 ? "#ffe4a8" : "#e4f8ff",
             glow: id === 5 ? "#dca64f" : "#50c8df"
@@ -756,7 +886,7 @@
           return desk;
         };
         if (id === 1) {
-          makeDesk(1, 1, 1); makeDesk(4, 1, 1); makeDesk(2, 4, 1);
+          makeDesk(1, 1, 1); makeDesk(4, 1, 1); makeDesk(1, 4, 1); makeDesk(4, 4, 1);
         } else if (id === 2) {
           makeDesk(1, 1, 2); makeDesk(4, 1, 2);
           if (typeof G.createMeeting === "function") {
@@ -921,61 +1051,49 @@
       this.floorWaves = [];
       this.windowMaterials = [];
 
-      // Garage reveal: floor, side walls, rolling shutter and a lit company sedan.
-      const concrete = mat(0x59666e, 0.88, 0.12);
-      const wall = mat(0xd0d6d5, 0.78, 0.08);
+      // Recovery garage: a full-height open bay with an uncluttered employee path.
+      const concrete = mat(0x707b7e, 0.82, 0.08);
+      const wall = mat(0xc5c9c5, 0.82, 0.06);
       box(this.garageGroup, 6.1, 0.22, 5.3, concrete, 0, -0.12, 0);
-      box(this.garageGroup, 6.1, 1.36, 0.18, wall, 0, 0.67, 2.55);
-      box(this.garageGroup, 0.18, 1.36, 5.3, wall, -2.96, 0.67, 0);
-      box(this.garageGroup, 0.18, 1.36, 5.3, wall, 2.96, 0.67, 0);
-      const frame = mat(0x70858e, 0.34, 0.7);
-      box(this.garageGroup, 0.16, 1.35, 0.16, frame, -1.14, 0.67, -2.58);
-      box(this.garageGroup, 0.16, 1.35, 0.16, frame, 1.14, 0.67, -2.58);
+      box(this.garageGroup, 6.1, 2.18, 0.18, wall, 0, 1.09, 2.55);
+      box(this.garageGroup, 1.75, 2.18, 0.18, wall, -2.12, 1.09, -2.58);
+      box(this.garageGroup, 1.75, 2.18, 0.18, wall, 2.12, 1.09, -2.58);
+      const frame = mat(0x607b87, 0.34, 0.74);
+      box(this.garageGroup, 0.18, 1.98, 0.16, frame, -1.22, 0.99, -2.58);
+      box(this.garageGroup, 0.18, 1.98, 0.16, frame, 1.22, 0.99, -2.58);
+      box(this.garageGroup, 2.62, 0.18, 0.20, frame, 0, 2.02, -2.58);
       this.garageDoorPanel = new THREE.Group();
       this.garageDoorPanel.name = "IntroSafeAnimatedGarageDoor";
-      this.garageDoorPanel.position.set(0, 0.58, -2.57); this.garageGroup.add(this.garageDoorPanel);
-      const shutter = mat(0x273b49, 0.36, 0.72), shutterEdge = mat(0x58717b, 0.34, 0.68);
-      for (let row = 0; row < 9; row++) {
-        const y = -0.52 + row * 0.13;
-        box(this.garageDoorPanel, 2.05, 0.112, 0.06, row % 2 ? shutter : shutterEdge, 0, y, 0);
+      this.garageDoorPanel.position.set(0, 0.80, -2.57);
+      this.garageGroup.add(this.garageDoorPanel);
+      const shutter = mat(0x263b48, 0.42, 0.62), shutterEdge = mat(0x607984, 0.34, 0.7);
+      for (let row = 0; row < 12; row++) {
+        const y = -0.72 + row * 0.123;
+        box(this.garageDoorPanel, 2.38, 0.112, 0.06, row % 2 ? shutter : shutterEdge, 0, y, 0);
       }
-      const car = new THREE.Group(); car.name = "IntroSafeCompanyCar";
-      car.position.set(0, 0.03, 0.72); this.garageGroup.add(car);
-      const paint = mat(0x1e3545, 0.26, 0.74), roofPaint = mat(0x31596a, 0.22, 0.6);
-      const glass = mat(0x9ac4ce, 0.16, 0.32, { transparent: true, opacity: 0.62, depthWrite: false });
-      const rubber = mat(0x101820, 0.92, 0.04), rim = mat(0xc0a16b, 0.28, 0.82);
-      box(car, 1.3, 0.36, 2.12, paint, 0, 0.34, 0);
-      box(car, 0.98, 0.42, 1.12, glass, 0, 0.69, 0.13);
-      box(car, 1.08, 0.11, 1.18, roofPaint, 0, 0.93, 0.13);
+      const shutterAccent = mat(0x45cfc3, 0.28, 0.46, { emissive: 0x16766f, emissiveIntensity: 0.52 });
+      box(this.garageDoorPanel, 0.026, 1.40, 0.075, shutterAccent, -1.14, 0, 0.03);
+      box(this.garageDoorPanel, 0.026, 1.40, 0.075, shutterAccent, 1.14, 0, 0.03);
+      const deskWood = mat(0x76513a, 0.58, 0.18);
+      const monitor = mat(0x102e3b, 0.22, 0.18, { emissive: 0x1d9ab4, emissiveIntensity: 0.8 });
+      box(this.garageGroup, 1.18, 0.075, 0.62, deskWood, -1.18, 0.69, 0.58);
+      box(this.garageGroup, 0.48, 0.39, 0.055, monitor, -1.18, 0.94, 0.30);
+      const practical = new THREE.PointLight(0xffd09a, 1.15, 7.5, 2);
+      practical.position.set(-0.2, 2.0, 0.6);
+      this.garageGroup.add(practical);
+      this.garagePracticalLight = practical;
+      this.garageStatusLight = orb(this.garageGroup, 0.055,
+        new THREE.MeshBasicMaterial({ color: 0x54dfb4 }), 2.25, 1.1, 2.25);
       this.garageCarWheels = [];
-      for (const x of [-0.65, 0.65]) for (const z of [-0.68, 0.68]) {
-        const wheel = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.18, 0.12, 20), rubber);
-        wheel.rotation.z = Math.PI / 2; wheel.position.set(x, 0.2, z); car.add(wheel);
-        const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.085, 0.014, 16), rim);
-        hub.rotation.z = Math.PI / 2; hub.position.set(x + (x < 0 ? -0.068 : 0.068), 0.2, z); car.add(hub);
-        this.garageCarWheels.push(wheel);
-      }
-      const headlightMat = mat(0xffdfaa, 0.24, 0.12, { emissive: 0xffb34f, emissiveIntensity: 1.4 });
       this.garageHeadlights = [];
-      for (const x of [-0.43, 0.43]) {
-        box(car, 0.23, 0.105, 0.04, headlightMat, x, 0.43, -1.08);
-        const light = new THREE.PointLight(0xffdca0, 0.55, 3.2, 2);
-        light.position.set(x, 0.45, -1.15); car.add(light); this.garageHeadlights.push(light);
-      }
-      this.garagePracticalLight = new THREE.PointLight(0xffd09a, 1.35, 8, 2);
-      this.garagePracticalLight.position.set(-0.2, 2.5, 0); this.garageGroup.add(this.garagePracticalLight);
-      this.garageStatusLight = orb(this.garageGroup, 0.065,
-        new THREE.MeshBasicMaterial({ color: 0x54dfb4 }), 2.12, 1.05, 2.35);
-      const deskWood = mat(0x795b43, 0.58, 0.18), monitor = mat(0x152d3a, 0.24, 0.22,
-        { emissive: 0x1d9ab4, emissiveIntensity: 0.8 });
-      box(this.garageGroup, 0.95, 0.09, 0.58, deskWood, -1.45, 0.75, 0.55);
-      box(this.garageGroup, 0.48, 0.4, 0.06, monitor, -1.45, 1.02, 0.39);
+      this.buildGarageVisitor({ center: 0, doorZ: -2.57, destinationZ: 0.45 });
 
       // Night skyline and traffic.
       const ground = mat(0x101d29, 0.9, 0.12);
       box(this.cityGroup, 86, 0.32, 84, ground, 0, -0.35, -8);
       box(this.cityGroup, 48, 0.07, 3.1, mat(0x1c2a35, 0.82, 0.14), 0, -0.12, -6.5);
       const windowColors = [0x4cc8d8, 0xf0c16d, 0x7ca3d8, 0x6dd6be];
+      this.competitors = [];
       for (let i = 0; i < 16; i++) {
         const side = i % 2 ? 1 : -1;
         const x = side * (7.5 + (i % 5) * 2.55), z = -12.5 - Math.floor(i / 5) * 4.1;
@@ -990,6 +1108,12 @@
             (col - 1) * width * 0.28, 0.48 + row * 0.75, 1.03);
         }
         this.cityWindowMaterials.push(lit);
+        if (i < 3) {
+          const names = ["NORTH CAPITAL", "METRO GROUP", "VECTOR CORP"];
+          this.addLabel(building, names[i], 0, height + 0.42, 1.08,
+            { width: 2.35, fontSize: 38, color: "#ecf6fb", glow: ["#ef6874", "#49cfc4", "#e7b96b"][i] });
+          this.competitors.push({ group: building, point: vec(x, height * 0.72, z + 1.03) });
+        }
       }
       this.stars = new THREE.Group(); this.cityGroup.add(this.stars);
       for (let i = 0; i < 90; i++) {
@@ -1013,41 +1137,34 @@
         this.cityGroup.add(vehicle); this.cars.push({ group: vehicle, wheels, beam, offset: i * 8.7, speed: 3.2 + i * 0.5 });
       }
 
-      // Market-competition phase has moving energy rings, particles and light.
-      this.sparkGroup = new THREE.Group(); this.battleGroup.add(this.sparkGroup);
-      this.battlePulseLight = new THREE.PointLight(0x39d9ce, 1.25, 18, 2);
-      this.battlePulseLight.position.set(0, 2.4, 0); this.battleGroup.add(this.battlePulseLight);
-      for (let i = 0; i < 3; i++) {
-        const ring = new THREE.Mesh(new THREE.TorusGeometry(1 + i * 0.62, 0.035, 8, 56),
-          new THREE.MeshBasicMaterial({ color: i === 0 ? 0x54ead7 : 0xe9bd6a, transparent: true, opacity: 0.2, side: THREE.DoubleSide, depthWrite: false }));
-        ring.rotation.x = Math.PI / 2; ring.position.y = 0.25 + i * 0.02; this.battleGroup.add(ring);
-        this.energyRings.push({ mesh: ring, phase: i * 0.34 });
-      }
-      const sparkMat = new THREE.MeshBasicMaterial({ color: 0xffdf8a, transparent: true, opacity: 0.95 });
-      for (let i = 0; i < 28; i++) {
-        const spark = orb(this.sparkGroup, 0.05 + (i % 3) * 0.012, sparkMat,
-          (Math.random() - 0.5) * 1.1, 0.8 + Math.random() * 1.8, (Math.random() - 0.5) * 0.8);
-        this.sparks.push({ mesh: spark, phase: Math.random() * Math.PI * 2, speed: 1 + Math.random() * 1.8 });
-      }
+      this.buildMarketBattle();
 
       // Five floors are built one by one, then the lift and penthouse roof are revealed.
       const GRID = 7, CELL = 0.9, SPACING = 2.55, WALL_HEIGHT = 2.32, size = GRID * CELL, half = size / 2;
       this.floorGroups = []; this.floorWaves = []; this.windowMaterials = [];
       for (let i = 0; i < 5; i++) {
         const level = new THREE.Group(); level.name = "IntroSafeFloor_" + (i + 1);
-        level.position.y = i * SPACING; this.towerGroup.add(level);
+        level.userData.baseY = i * SPACING;
+        level.position.y = level.userData.baseY + 0.92; this.towerGroup.add(level);
         const frameMat = mat(i === 4 ? 0xc5a46f : 0x718b98, 0.35, 0.7);
         const wallMat = mat(0x213341, 0.54, 0.52);
         const glassMat = mat([0x9bc7d7, 0xb6cbd3, 0x3e879a, 0x80b5c8, 0x9eb8ca][i],
-          0.18, 0.36, { transparent: true, opacity: 0.42, depthWrite: false, emissive: 0x0d3340, emissiveIntensity: 0.42 });
+          0.16, 0.24, { transparent: true, opacity: 0.18, depthWrite: false, emissive: 0x0d3340, emissiveIntensity: 0.32 });
         this.windowMaterials.push(glassMat);
         box(level, size + 0.28, 0.16, size + 0.28, mat(0x536b78, 0.5, 0.28), 0, -0.08, 0);
         for (const side of [-1, 1]) {
-          box(level, size, WALL_HEIGHT, 0.13, wallMat, 0, WALL_HEIGHT / 2, side * half);
-          box(level, 0.13, WALL_HEIGHT, size, wallMat, side * half, WALL_HEIGHT / 2, 0);
-          box(level, size * 0.72, WALL_HEIGHT * 0.66, 0.045, glassMat, 0, WALL_HEIGHT * 0.57, side * (half + 0.08));
-          box(level, 0.045, WALL_HEIGHT * 0.66, size * 0.72, glassMat, side * (half + 0.08), WALL_HEIGHT * 0.57, 0);
+          box(level, size - 0.14, WALL_HEIGHT - 0.16, 0.045, glassMat,
+            0, WALL_HEIGHT / 2, side * (half + 0.08));
+          box(level, 0.045, WALL_HEIGHT - 0.16, size - 0.14, glassMat,
+            side * (half + 0.08), WALL_HEIGHT / 2, 0);
+          for (const x of [-half + 0.07, 0, half - 0.07]) {
+            box(level, 0.065, WALL_HEIGHT, 0.075, frameMat, x, WALL_HEIGHT / 2, side * half);
+          }
+          for (const z of [-half + 0.07, 0, half - 0.07]) {
+            box(level, 0.075, WALL_HEIGHT, 0.065, frameMat, side * half, WALL_HEIGHT / 2, z);
+          }
           box(level, size + 0.1, 0.055, 0.13, frameMat, 0, WALL_HEIGHT - 0.03, side * half);
+          box(level, size + 0.1, 0.045, 0.13, frameMat, 0, 0.03, side * half);
         }
         const deskMat = mat(0x75543b, 0.52, 0.22);
         const screenMat = mat(0x163c4c, 0.22, 0.3, { emissive: 0x27bfd0, emissiveIntensity: 0.8 });
@@ -1056,6 +1173,34 @@
           box(level, 0.88, 0.075, 0.55, deskMat, dx, 0.58, 0.15);
           box(level, 0.38, 0.28, 0.05, screenMat, dx, 0.83, -0.05);
         }
+        if (typeof this.G?.createDesk === "function") {
+          const interior = new THREE.Group();
+          interior.name = "IntroSafeOfficeInterior_" + (i + 1);
+          interior.scale.setScalar(0.9);
+          interior.position.set(-half, 0, -half);
+          level.add(interior);
+          const desks = i === 0 ? [[1, 1], [4, 1], [1, 4], [4, 4]]
+            : i === 1 ? [[1, 1], [4, 1]]
+            : i === 2 ? [[1, 1], [2, 4]]
+            : i === 3 ? [[1, 1], [4, 1]] : [[2, 1]];
+          desks.forEach(([x, y]) => {
+            try {
+              this.trackActivity(this.G.createDesk(interior, {
+                type: "desk", x, y, rot: 0, level: Math.min(4, i + 1)
+              }));
+            } catch (error) {
+              console.warn("IntroCutscene: recovery office desk skipped", error);
+            }
+          });
+          if ((i === 1 || i === 4) && typeof this.G.createMeeting === "function") {
+            try {
+              this.trackActivity(this.G.createMeeting(interior, {
+                type: "meeting", x: 2, y: 4, rot: 0, level: i === 4 ? 4 : 2
+              }));
+            } catch (error) {}
+          }
+        }
+
         const wave = new THREE.Mesh(new THREE.TorusGeometry(size * 0.56, 0.035, 8, 64),
           new THREE.MeshBasicMaterial({ color: 0xffd17a, transparent: true, opacity: 0, side: THREE.DoubleSide, depthWrite: false }));
         wave.rotation.x = Math.PI / 2; wave.position.y = 0.22; wave.visible = false;
@@ -1274,6 +1419,10 @@
           this.craneWarningLight.intensity = 0.45 + 0.45 * (0.5 + 0.5 * Math.sin(buildTime * 4.8));
         }
       }
+      if (this.scaffoldMaterials?.length) {
+        const scaffoldOpacity = 0.66 * (1 - smooth((t - 19.15) / 2.1));
+        this.scaffoldMaterials.forEach((material) => { material.opacity = scaffoldOpacity; });
+      }
       if (this.towerCrownLight) {
         const crownProgress = smooth((t - 19.2) / 2.3);
         this.towerCrownLight.intensity = crownProgress * (0.42 + 0.18 * Math.sin(t * 2.2));
@@ -1314,7 +1463,8 @@
       });
       if (this.garagePracticalLight) this.garagePracticalLight.intensity =
         0.95 + 0.22 * (0.5 + 0.5 * Math.sin(t * 2.2));
-      if (this.garageDoorPanel) this.garageDoorPanel.position.y = 0.58 + 0.82 * smooth(t / 1.55);
+      if (this.garageDoorPanel) this.garageDoorPanel.position.y = 0.80 + 1.62 * smooth(t / 1.65);
+      this.updateGarageVisitor(t);
       this.garageHeadlights?.forEach((light, index) => {
         light.intensity = 0.28 + 0.16 * (0.5 + 0.5 * Math.sin(t * 2.1 + index * 0.6));
       });
@@ -1360,17 +1510,21 @@
           beam.counterDot.scale.setScalar(0.8 + 0.34 * Math.sin(t * 8 + beam.phase));
         });
         this.orderParticles.forEach((stream) => {
-          stream.particles.forEach((particle, index) => {
-            const progress = ((t - 6) * 0.34 + stream.phase + index * 0.19) % 1;
-            particle.position.copy(stream.curve.getPointAt(progress));
-            particle.scale.setScalar(0.72 + 0.26 * Math.sin(t * 8 + index));
-          });
+          const progress = ((t - 6) * 0.22 + stream.phase) % 1;
+          stream.token.position.copy(stream.curve.getPointAt(progress));
+          stream.token.rotation.y = Math.sin(t * 1.8 + stream.phase) * 0.16;
+          stream.token.rotation.z = Math.sin(t * 2.2 + stream.phase) * 0.06;
         });
-        this.energyRings.forEach((ring) => {
-          const phase = ((t - 6) * 0.62 + ring.phase) % 1;
-          const pulse = Math.sin(phase * Math.PI);
-          ring.mesh.scale.setScalar(0.45 + phase * 1.5);
-          ring.mesh.material.opacity = pulse * 0.62;
+        this.marketBidBars?.forEach((entry) => {
+          const value = 0.34 + 0.62 * (0.5 + 0.5 * Math.sin((t - 6) * 1.65 + entry.phase));
+          entry.mesh.scale.x = value;
+          entry.mesh.position.x = entry.left + entry.fullWidth * value / 2;
+        });
+        this.sparks.forEach((spark) => {
+          const phase = t * spark.speed + spark.phase;
+          spark.mesh.position.y = 0.75 + Math.sin(phase) * 0.26;
+          spark.mesh.position.x += Math.sin(phase * 0.5) * 0.0008;
+          spark.mesh.material.opacity = 0.18 + 0.26 * (0.5 + 0.5 * Math.sin(phase));
         });
         this.battlePulseLight.intensity = 1.1 + (0.5 + 0.5 * Math.sin(t * 7.4)) * 2.2;
         this.sparkGroup.visible = true;
@@ -1397,6 +1551,7 @@
           const start = 12 + index * 1.35;
           const progress = smooth((t - start) / 0.95);
           floor.scale.y = Math.max(0.001, progress);
+          floor.position.y = (Number(floor.userData.baseY) || index * 2.55) + (1 - progress) * 0.92;
           const wave = this.floorWaves[index];
           if (wave) {
             const waveProgress = clamp((t - start) / 1.2);
@@ -1415,7 +1570,7 @@
           material.emissiveIntensity = 0.24 + 0.18 * (0.5 + 0.5 * Math.sin(t * 2.2 + index * 0.33));
         });
       } else if (t < 25.5) {
-        this.floorGroups.forEach((floor) => { floor.scale.y = 1; });
+        this.floorGroups.forEach((floor) => { floor.scale.y = 1; floor.position.y = Number(floor.userData.baseY) || 0; });
         this.floorWaves.forEach((wave, index) => {
           const pulse = 0.5 + 0.5 * Math.sin(t * 2.1 + index * 0.62);
           wave.visible = pulse > 0.72;
@@ -1450,7 +1605,7 @@
           material.emissiveIntensity = 0.3 + 0.22 * (0.5 + 0.5 * Math.sin(t * 2.7 + index * 0.43));
         });
       } else {
-        this.floorGroups.forEach((floor) => { floor.scale.y = 1; });
+        this.floorGroups.forEach((floor) => { floor.scale.y = 1; floor.position.y = Number(floor.userData.baseY) || 0; });
         this.floorWaves.forEach((wave) => { wave.visible = false; });
         this.constructionCore.scale.y = 1;
         this.constructionCore.position.y = this.totalTowerHeight / 2;
