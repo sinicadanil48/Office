@@ -7016,7 +7016,7 @@ window.__officeIntroBridge={
 body.office-intro-playing{overflow:hidden!important;overscroll-behavior:none!important}
 body.office-intro-playing>:not(#threeRoom):not(#officeGrowthCinematic):not(style):not(script){display:none!important;visibility:hidden!important;pointer-events:none!important}
 body.office-intro-playing #threeRoom{display:block!important;visibility:visible!important;opacity:1!important;z-index:100001!important}
-body.office-intro-playing #officeGrowthCinematic{display:block!important;visibility:visible!important;z-index:100002!important;pointer-events:none!important}
+body.office-intro-playing #officeGrowthCinematic{display:block!important;visibility:visible!important;z-index:100002!important;pointer-events:none!important;background:transparent!important}
 #officeGrowthCinematic:after{background:linear-gradient(180deg,rgba(0,0,0,.62),transparent 8%,transparent 92%,rgba(0,0,0,.66));box-shadow:inset 0 0 110px rgba(0,0,0,.62)}
 @media(max-width:520px){#officeGrowthLabel{top:calc(9% + env(safe-area-inset-top));font-size:9px;letter-spacing:.16em}#officeGrowthCaption{bottom:calc(8% + env(safe-area-inset-bottom));font-size:15px}#officeGrowthTitle{font-size:clamp(29px,9vw,44px);letter-spacing:.035em}}
 @keyframes officeCinematicSweep{from{transform:translateX(-70%)}to{transform:translateX(70%)}}
@@ -7136,9 +7136,12 @@ body.office-intro-playing #officeGrowthCinematic{display:block!important;visibil
   initialized=true;
   const progress=getProgress();
   const pending=localStorage.getItem("office_intro_pending")==="1";
+  // Explicit replay switch: ?intro=1 always bypasses the per-player seen flag.
+  // This is useful in Telegram WebView where clearing local storage is inconvenient.
+  const forceIntro=new URLSearchParams(globalThis.location.search).get("intro")==="1";
   // A new cinematic version is shown once to every player, including existing saves.
   // Legacy intro flags must not suppress the updated garage/tower presentation.
-  if(pending||!hasSeen(id)){
+  if(forceIntro||pending||!hasSeen(id)){
    openIntro({replay:false});
   }else if(gate){
    const needsEntryChoice=!!progress.hasOfficeFloor&&Number(progress.activeFloorId)===1&&!progress.hasDoor;
