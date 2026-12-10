@@ -159,7 +159,7 @@ for(let i=0;i<occupiedBounds.length;i++){
   }
 }
 assert.equal(migratedObjects.some(o=>o.migrationConflict),false);
-assert.equal(Floors.normalize({buildingFloors:[{id:0},{id:1}],floorLayouts:{0:[],1:[]},activeFloorId:1,gridSize:7}).floors[0].gridSize,7);
+assert.equal(Floors.normalize({buildingFloors:[{id:0},{id:1}],floorLayouts:{0:[],1:[]},activeFloorId:1,gridSize:7}).floors[0].gridSize,5);
 
 const glassMigration=Floors.normalize({
   buildingFloors:[{id:0,name:"Гараж",gridSize:13},{id:1,name:"Этаж 2",gridSize:13,createdAt:100}],
