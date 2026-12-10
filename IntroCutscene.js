@@ -115,6 +115,7 @@
           this.oldSceneState = { growthFlag: !!global.__officeGrowth3DActive };
           this.G?.stopRender?.();
         }
+        global.__officeGrowth3DActive = true;
         if (!this.scene) {
           this.scene = new THREE.Scene();
           this.scene.background = new THREE.Color(0x050b16);
