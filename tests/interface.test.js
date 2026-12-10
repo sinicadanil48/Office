@@ -198,7 +198,7 @@ assert.ok(html.includes('window.__officePlayerReady=true') && html.includes('win
 assert.ok(html.includes('window.__officePlayerReady=true;window.__officeTutorialPlayerId=String(playerId);requestAnimationFrame(()=>window.__officeIntroInit?.());await refreshLeaderboard()'), "The intro must start immediately after save restoration without waiting for remote leaderboard requests");
 assert.ok(html.includes('resetCorporateProgressState();save();if(window.__officeIntroRestart)window.__officeIntroRestart();const synced=await syncPlayer(true)'), "The progress-reset flow must start the cinematic before waiting for cloud synchronization");
 assert.ok(html.includes('resetCorporateProgressState();if(window.__officeIntroRestart)window.__officeIntroRestart();else window.__officeIntroOpen?.();let cloudReset=false'), "The settings restart flow must start the cinematic before cloud deletion or upload");
-const introModuleTag=html.indexOf('<script src="./IntroCutscene.js"></script>');
+const introModuleTag=html.indexOf('<script src="./IntroCutscene.js?v=20261210-recoveryfix-2"></script>');
 const introBlockStart=html.indexOf("<script>",introModuleTag)+8;
 const introBlock=html.slice(introBlockStart,html.indexOf("</script>",introBlockStart));
 assert.ok(introBlock.includes("window.__officeIntroBridge?.getPlayerId?.()") && introBlock.includes("bridge:window.__officeIntroBridge") && !/\\bplayerId\\b|\\bstate\\./.test(introBlock), "The separate intro bootstrap must communicate with the game through the exported bridge, not inaccessible IIFE variables");
