@@ -7072,8 +7072,10 @@ body.office-intro-playing #officeGrowthCinematic{display:block!important;visibil
   try{return window.__officeIntroBridge?.getProgress?.()||{hasDoor:false,hasProgress:false};}
   catch(e){return{hasDoor:false,hasProgress:false};}
  }
- function enterGame(){
-  markSeen();
+ function enterGame(result={}){
+  // Persist completion only after the full 28.5-second scene and its exit transition.
+  // Fallbacks, initialization failures and watchdog exits must remain retryable.
+  if(result.completed===true)markSeen();
   intro?.classList.remove("show","leaving");
   window.__officeIntroBridge?.showGame?.();
   const progress=getProgress();
