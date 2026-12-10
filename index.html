@@ -3012,7 +3012,7 @@ function addGarageStarterSet(parent,n,scale=1){
  // Removed the former white center stripe; the floor stays visually clear.
  // Left-side utility cabinet is now shallow and wall-mounted, outside the entrance lane.
  // Floor-standing utility cabinet: exact 0.5 × 1.5 m footprint = three 0.5 m sub-grid cells.
- const cabX=.25,cabY=.38,cabZ=1.75,cabW=1.5,cabH=.76,cabD=.5;
+ const cabX=.25,cabY=.35,cabZ=1.75,cabW=1.5,cabH=.76,cabD=.5;
  box(cabX,cabY,cabZ,cabD,cabH,cabW,graphite);
  box(cabX+cabD/2+.012,cabY+.035,cabZ,.018,cabH-.07,cabW-.08,panel);
  for(let i=0;i<3;i++){
@@ -6185,9 +6185,18 @@ function garageDebrisZoneIntersects(bounds){
  const zone=garageDebrisReservedZone();
  return !!zone&&!!bounds&&placementIntersects(bounds,zone,.0001);
 }
+function garageCabinetReservedZone(){
+ if(state.viewing||activeFloorId!==0)return null;
+ // Fixed left-side garage cabinet: 0.5 × 1.5 m = exactly three 0.5 m build cells.
+ return{x:0,y:1,w:.5,h:1.5};
+}
+function garageCabinetZoneIntersects(bounds){
+ const zone=garageCabinetReservedZone();
+ return !!zone&&!!bounds&&placementIntersects(bounds,zone,.0001);
+}
 function placementEntranceClear(x,y,w,h){const side=state.entranceDoorSide;if(activeFloorId===0||!side)return true;const lane=side==="left"?{x:0,y:.28,w:1.5,h:1}:{x:.28,y:0,w:1,h:1.5};return !placementIntersects({x,y,w,h},lane);}
 function wallIntersectsEntranceLane(wall){const side=state.entranceDoorSide;if(activeFloorId===0||!side)return false;const lane=side==="left"?{x:0,y:.28,w:1.5,h:1}:{x:.28,y:0,w:1,h:1.5},r=((Number(wall.rot)||0)%2+2)%2,len=wallSegmentLength(wall),segment=r===0?{x:wall.x,y:wall.y-.035,w:len,h:.07}:{x:wall.x-.035,y:wall.y,w:.07,h:len};return placementIntersects(lane,segment);}
-function placementBoundsClear(x,y,w,h,ignoreObject=null,candidateType="__candidate"){const n=gridSize,eps=.0001,candidate={x,y,w,h},probe={type:candidateType,x,y,_placementBounds:candidate};if(x<-.0001||y<-.0001||x+w>n+.0001||y+h>n+.0001||!placementEntranceClear(x,y,w,h)||garageDebrisZoneIntersects(candidate))return false;const layout=currentLayout();for(const o of layout){if(o===ignoreObject)continue;const b=objectPlacementBounds(o);if(b&&placementIntersects(candidate,b,eps))return false;}for(const wall of layout){if(wall===ignoreObject||!isWallDecorType(wall.type))continue;if(wallEdgeIntersectsFurniture(wall,[probe]))return false;if(isDoorWallType(wall.type)&&wallDoorZoneCells(wall).some(zone=>placementIntersects(candidate,zone,eps)))return false;}for(const o of layout){if(o===ignoreObject||o.type!=="desk")continue;const rt=employeeMotion.get(employeeKey(o));if(rt&&rt.state==="walk"&&rt.pos&&rt.pos.x>x-.18&&rt.pos.x<x+w+.18&&rt.pos.y>y-.18&&rt.pos.y<y+h+.18)return false;}if(candidateType==="desk"){const desk={type:candidateType,x,y,_placementBounds:{x,y,w,h}},next=layout.filter(o=>o!==ignoreObject).concat(desk);if(!deskHasOfficeAccess(next,desk,n))return false;}return true;}
+function placementBoundsClear(x,y,w,h,ignoreObject=null,candidateType="__candidate"){const n=gridSize,eps=.0001,candidate={x,y,w,h},probe={type:candidateType,x,y,_placementBounds:candidate};if(x<-.0001||y<-.0001||x+w>n+.0001||y+h>n+.0001||!placementEntranceClear(x,y,w,h)||garageDebrisZoneIntersects(candidate)||garageCabinetZoneIntersects(candidate))return false;const layout=currentLayout();for(const o of layout){if(o===ignoreObject)continue;const b=objectPlacementBounds(o);if(b&&placementIntersects(candidate,b,eps))return false;}for(const wall of layout){if(wall===ignoreObject||!isWallDecorType(wall.type))continue;if(wallEdgeIntersectsFurniture(wall,[probe]))return false;if(isDoorWallType(wall.type)&&wallDoorZoneCells(wall).some(zone=>placementIntersects(candidate,zone,eps)))return false;}for(const o of layout){if(o===ignoreObject||o.type!=="desk")continue;const rt=employeeMotion.get(employeeKey(o));if(rt&&rt.state==="walk"&&rt.pos&&rt.pos.x>x-.18&&rt.pos.x<x+w+.18&&rt.pos.y>y-.18&&rt.pos.y<y+h+.18)return false;}if(candidateType==="desk"){const desk={type:candidateType,x,y,_placementBounds:{x,y,w,h}},next=layout.filter(o=>o!==ignoreObject).concat(desk);if(!deskHasOfficeAccess(next,desk,n))return false;}return true;}
  function objectFootprintCells(o){if(!o)return[];if(isDecorType(o.type)&&!DECOR_FLOOR_TYPES.has(o.type))return[];const b=objectPlacementBounds(o);if(!b)return[];return b.w===2?[{x:b.x,y:b.y},{x:b.x+1,y:b.y}]:b.h===2?[{x:b.x,y:b.y},{x:b.x,y:b.y+1}]:[{x:b.x,y:b.y}];}
 function objectHitCells(o){return o&&isDecorType(o.type)&&!DECOR_FLOOR_TYPES.has(o.type)?[{x:o.x,y:o.y}]:objectFootprintCells(o);}
 function decorOccupiedEdge(key,ignore=null){return state.layout.some(o=>o!==ignore&&isWallDecorType(o.type)&&o.edgeKey===key);}
