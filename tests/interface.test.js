@@ -220,6 +220,11 @@ assert.ok(introSource.includes("floorSize - 0.54") && introSource.includes("floo
 assert.ok(!introSource.includes("this.box(level, 1.9, 0.56, 0.09, wallMat"), "Floor labels must not block sightlines through the glass facade");
 assert.ok(introSource.includes("IntroTemporaryTowerScaffold") && introSource.includes("scaffoldMaterials") && introSource.includes("floor.position.y = (Number(floor.userData.baseY)"), "The tower must show temporary structural supports and lower each floor module onto the stack");
 assert.ok(introSource.includes("IntroSafeOfficeInterior_") && introSource.includes("this.G.createDesk(interior") && introSource.includes("this.trackActivity"), "The recovery tower must populate transparent floors with real office desks and animated workers");
+const recoverySceneStart = introSource.indexOf("buildSafeScene(error) {");
+const recoverySceneEnd = introSource.indexOf("buildCinematicPolish() {", recoverySceneStart);
+const recoveryScene = introSource.slice(recoverySceneStart, recoverySceneEnd);
+assert.ok(recoveryScene.includes("const glass = mat(0x9ac4ce") && recoveryScene.includes("const rubber = mat(0x101820"), "The recovery scene must define its own traffic glass and tyre materials after the garage redesign");
+assert.ok(recoveryScene.includes("box(vehicle, 0.7, 0.26, 0.5, glass") && recoveryScene.includes("new THREE.CylinderGeometry(0.12, 0.12, 0.08, 12), rubber"), "Recovery traffic must use the locally defined glass and tyre materials");
 assert.ok(introSource.includes("for (let index = 0; index < 5; index++)") && introSource.includes("ЭТАЖ 05 · ПЕНТХАУС"), "The cinematic tower must show all five purchased office floors and the penthouse on level 05");
 assert.ok(introSource.includes("G.createMeeting(interior") && introSource.includes("G.createServer(interior") && introSource.includes("G.createCoffee(interior"), "The tower interiors must reuse the actual meeting-room, server and coffee-machine factories");
 assert.ok(introSource.includes("IntroWorkingElevator") && introSource.includes("this.elevatorCar.position.y") && introSource.includes("ГОРОД ВИДИТ ТВОЙ УРОВЕНЬ"), "The building tour must show an operating elevator, active office floors and the revised cinematic chapter");
