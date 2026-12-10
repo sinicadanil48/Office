@@ -146,16 +146,23 @@
     trackActivity(root) {
       if (!root || typeof root.traverse !== "function") return;
       this.activityMaterials = this.activityMaterials || [];
+      this.officeWorkers = this.officeWorkers || [];
       const add = (material) => {
         if (!material || !material.emissive || !material.emissive.getHex) return;
+        if (material.emissive.getHex() === 0 && !material.emissiveMap) return;
         if (this.activityMaterials.some((entry) => entry.material === material)) return;
         this.activityMaterials.push({
           material,
-          base: Number(material.emissiveIntensity) || 0.25,
+          base: Math.max(0.06, Number(material.emissiveIntensity) || 0.25),
           phase: this.activityMaterials.length * 0.71
         });
       };
       root.traverse((node) => {
+        if (node.userData?.rig && typeof node.userData.update === "function" &&
+            !this.officeWorkers.includes(node)) {
+          node.userData.state = "work_sit";
+          this.officeWorkers.push(node);
+        }
         if (!node.isMesh || !node.material) return;
         if (Array.isArray(node.material)) node.material.forEach(add);
         else add(node.material);
@@ -173,6 +180,7 @@
       this.box(this.cityGroup, 90, 0.3, 90, this.material(0x111d29, 0.95, 0.05), 0, -0.34, -3,
         { castShadow: false });
       this.activityMaterials = [];
+      this.officeWorkers = [];
       this.officeDesks = [];
       this.buildGarage(); this.buildCity(); this.buildMarketBattle(); this.buildTower();
       this.cityGroup.visible = true; this.battleGroup.visible = false; this.towerGroup.visible = false;
@@ -726,6 +734,10 @@
       });
       this.activityMaterials?.forEach((entry) => {
         entry.material.emissiveIntensity = entry.base * (0.82 + 0.28 * (0.5 + 0.5 * Math.sin(t * 2.6 + entry.phase)));
+      });
+      // The same employee rigs used by the game now type at their real desks.
+      this.officeWorkers?.forEach((worker, index) => {
+        try { worker.userData.update(t + index * 0.37); } catch (error) {}
       });
       if (this.garagePracticalLight) this.garagePracticalLight.intensity =
         0.95 + 0.22 * (0.5 + 0.5 * Math.sin(t * 2.2));
