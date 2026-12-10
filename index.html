@@ -7053,20 +7053,28 @@ body.office-intro-playing #officeGrowthCinematic{display:block!important;visibil
  const intro=document.getElementById("officeIntro");
  const gate=document.getElementById("entranceGate");
  const replayButton=document.getElementById("settingsIntroReplay");
+ const INTRO_VERSION="2026-12-10-garage-tower-cutscene-v3";
  let cutscene=null,initialized=false;
 
  function playerKey(){
   return String(window.__officeIntroBridge?.getPlayerId?.()||"");
  }
+ function seenKey(id){
+  return "office_intro_seen:"+INTRO_VERSION+":"+id;
+ }
  function hasSeen(id){
   if(!id)return false;
-  try{return localStorage.getItem("introSeen:"+id)==="1"||localStorage.getItem("office_intro_seen:"+id)==="1";}
+  try{return localStorage.getItem(seenKey(id))==="1";}
   catch(e){return false;}
  }
  function markSeen(){
   const id=playerKey();
   try{
-   if(id){localStorage.setItem("introSeen:"+id,"1");localStorage.setItem("office_intro_seen:"+id,"1");}
+   if(id){
+    localStorage.setItem(seenKey(id),"1");
+    localStorage.setItem("introSeen:"+id,"1");
+    localStorage.setItem("office_intro_seen:"+id,"1");
+   }
    localStorage.removeItem("office_intro_pending");
   }catch(e){}
  }
@@ -7128,6 +7136,7 @@ body.office-intro-playing #officeGrowthCinematic{display:block!important;visibil
     localStorage.setItem("office_tutorial_pending:"+id,"1");
     localStorage.removeItem("introSeen:"+id);
     localStorage.removeItem("office_intro_seen:"+id);
+    localStorage.removeItem(seenKey(id));
    }
    localStorage.removeItem("office_intro_seen");
   }catch(e){}
@@ -7141,7 +7150,9 @@ body.office-intro-playing #officeGrowthCinematic{display:block!important;visibil
   initialized=true;
   const progress=getProgress();
   const pending=localStorage.getItem("office_intro_pending")==="1";
-  if(pending||(!hasSeen(id)&&!progress.hasProgress)){
+  // A new cinematic version is shown once to every player, including existing saves.
+  // Legacy intro flags must not suppress the updated garage/tower presentation.
+  if(pending||!hasSeen(id)){
    openIntro({replay:false});
   }else if(gate&&!progress.hasDoor&&progress.hasProgress){
    gate.style.display="";
