@@ -60,7 +60,11 @@ jobs:
           const fs = require('node:fs');
           const html = fs.readFileSync('index.html', 'utf8');
           const paths = [...html.matchAll(/<script\b[^>]*\bsrc=["']([^"']+)["']/gi)].map(m => m[1]);
-          const missing = paths.filter(path => !/^(?:https?:|data:|\/\/)/i.test(path) && !fs.existsSync(path.replace(/^\.\//, '')));
+          const missing = paths.filter(path => {
+            if (/^(?:https?:|data:|\\/\\/)/i.test(path)) return false;
+            const localPath = path.replace(/^\\.\\//, '').split(/[?#]/, 1)[0];
+            return !fs.existsSync(localPath);
+          });
           if (missing.length) throw new Error('Missing local script files: ' + missing.join(', '));
           console.log('All local script references exist');
           NODE
