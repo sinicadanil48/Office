@@ -1265,6 +1265,38 @@
       this.craneGroup.name = "IntroAnimatedTowerCrane";
       this.craneGroup.position.set(half + 1.05, 0, -0.58);
       this.towerGroup.add(this.craneGroup);
+      this.scaffoldGroup = new THREE.Group();
+      this.scaffoldGroup.name = "IntroTemporaryTowerScaffold";
+      const scaffoldMaterial = this.material(0x728a94, 0.42, 0.72, {
+        transparent: true, opacity: 0.66, depthWrite: false
+      });
+      this.scaffoldMaterials = [scaffoldMaterial];
+      const scaffoldHeight = totalHeight + 0.20;
+      const scaffoldOffset = half + 0.24;
+      for (const x of [-scaffoldOffset, scaffoldOffset]) {
+        for (const z of [-scaffoldOffset, scaffoldOffset]) {
+          this.box(this.scaffoldGroup, 0.055, scaffoldHeight, 0.055,
+            scaffoldMaterial, x, scaffoldHeight / 2, z,
+            { castShadow: false, receiveShadow: false });
+        }
+      }
+      for (let floor = 0; floor < 5; floor++) {
+        const y = floor * 2.55 + 0.18;
+        this.box(this.scaffoldGroup, scaffoldOffset * 2, 0.045, 0.045,
+          scaffoldMaterial, 0, y, -scaffoldOffset,
+          { castShadow: false, receiveShadow: false });
+        this.box(this.scaffoldGroup, scaffoldOffset * 2, 0.045, 0.045,
+          scaffoldMaterial, 0, y, scaffoldOffset,
+          { castShadow: false, receiveShadow: false });
+        this.box(this.scaffoldGroup, 0.045, 0.045, scaffoldOffset * 2,
+          scaffoldMaterial, -scaffoldOffset, y, 0,
+          { castShadow: false, receiveShadow: false });
+        this.box(this.scaffoldGroup, 0.045, 0.045, scaffoldOffset * 2,
+          scaffoldMaterial, scaffoldOffset, y, 0,
+          { castShadow: false, receiveShadow: false });
+      }
+      this.scaffoldGroup.visible = false;
+      this.towerGroup.add(this.scaffoldGroup);
       this.craneTopY = totalHeight + 1.42;
       this.box(this.craneGroup, 0.42, 0.16, 0.42, darkSteel, 0, 0.08, 0,
         { castShadow: false, receiveShadow: false });
@@ -1404,6 +1436,7 @@
       // The crane enters with the first tower modules, carries a suspended
       // load between floors, then clears the skyline before the reveal orbit.
       const buildingActive = t >= 12 && t < 21.5;
+      if (this.scaffoldGroup) this.scaffoldGroup.visible = buildingActive;
       if (this.craneGroup) {
         this.craneGroup.visible = buildingActive;
         if (buildingActive) {
@@ -1530,10 +1563,10 @@
         this.sparkGroup.visible = true;
         this.sparks.forEach((spark) => {
           const phase = t * spark.speed + spark.phase;
-          spark.mesh.position.x = Math.sin(phase * 2.2) * 0.78;
-          spark.mesh.position.y = 1.0 + Math.abs(Math.sin(phase * 1.6)) * 2.25;
-          spark.mesh.position.z = Math.cos(phase * 1.8) * 0.58;
-          spark.mesh.scale.setScalar(0.4 + 0.8 * Math.abs(Math.sin(phase)));
+          spark.mesh.position.x = Math.sin(phase * 2.2) * 1.48;
+          spark.mesh.position.y = 0.58 + Math.abs(Math.sin(phase * 1.6)) * 1.35;
+          spark.mesh.position.z = 0.24 + Math.cos(phase * 1.8) * 0.035;
+          spark.mesh.scale.setScalar(0.38 + 0.52 * Math.abs(Math.sin(phase)));
         });
       } else if (t < 21.5) {
         const k = smooth((t - 12) / 9.5);
