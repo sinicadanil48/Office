@@ -4832,6 +4832,7 @@ function startOfficeEntryWalk(side){
  threeCameraCacheKey="";
  if(window.playOfficeEntranceDoor)window.playOfficeEntranceDoor();
  requestThreeRender();
+ if(localStorage.getItem("office_tutorial_pending:"+playerId)==="1")setTimeout(()=>window.__officeTutorialStart?.(),1050);
 }
 window.startOfficeEntryWalk=startOfficeEntryWalk;
 // Legacy interface contract retained for regression checks; tower mode now uses orbit positioning.
@@ -6105,7 +6106,7 @@ $("settingMotion").addEventListener("click",()=>{officeSettings.reduceMotion=!of
 $("settingHaptics").addEventListener("click",()=>{officeSettings.haptics=!officeSettings.haptics;settingsPersist();haptic();});
 $("settingsSyncNow").addEventListener("click",async()=>{const b=$("settingsSyncNow");b.disabled=true;b.textContent="⏳ Синхронизация…";const ok=await syncPlayer(true);b.disabled=false;b.textContent="☁️ Синхронизировать сейчас";settingsRender();toast(ok?"Синхронизация завершена":"Не удалось синхронизировать — локальный прогресс сохранён");});
 $("settingsReset").addEventListener("click",()=>{officeSettings={reduceMotion:false,haptics:true};settingsPersist();toast("Настройки интерфейса сброшены");});
-async function restartGameFromSettings(){if(!confirm("НАЧАТЬ ИГРУ ЗАНОВО?\\n\\nБудут удалены офис, баланс, этажи, инвестиции, развитие, бизнес-бонусы и состояние кибербезопасности. Действие нельзя отменить."))return;const b=$("settingsRestartGame");if(b){b.disabled=true;b.textContent="⏳ Сброс…";}resetCorporateProgressState();let cloudReset=false;if(db){try{const {error}=await db.from("players").delete().eq("id",playerId);if(error)throw error;cloudReady=true;cloudError="";cloudReset=true;}catch(err){cloudError=err?.message||String(err);cloudReady=false;}}localSave();const saved=await syncPlayer(false);if(b){b.disabled=false;b.textContent="⟲ Начать игру заново";}updateUI();renderTop();renderCompanies();resize();draw();developmentRenderMap();settingsRender();go("floor");const entranceGate=document.getElementById("entranceGate");if(entranceGate){entranceGate.classList.remove("show");entranceGate.style.display="";}try{localStorage.setItem("office_intro_pending","1");localStorage.removeItem("office_intro_seen");}catch(e){}if(window.__officeIntroOpen)window.__officeIntroOpen();toast(cloudReset&&saved?"Игра начата заново · облачное сохранение сброшено":saved?"Игра начата заново · прогресс сброшен":"Новый прогресс сохранён локально; облако пока недоступно");}
+async function restartGameFromSettings(){if(!confirm("НАЧАТЬ ИГРУ ЗАНОВО?\\n\\nБудут удалены офис, баланс, этажи, инвестиции, развитие, бизнес-бонусы и состояние кибербезопасности. Действие нельзя отменить."))return;const b=$("settingsRestartGame");if(b){b.disabled=true;b.textContent="⏳ Сброс…";}resetCorporateProgressState();let cloudReset=false;if(db){try{const {error}=await db.from("players").delete().eq("id",playerId);if(error)throw error;cloudReady=true;cloudError="";cloudReset=true;}catch(err){cloudError=err?.message||String(err);cloudReady=false;}}localSave();const saved=await syncPlayer(false);if(b){b.disabled=false;b.textContent="⟲ Начать игру заново";}updateUI();renderTop();renderCompanies();resize();draw();developmentRenderMap();settingsRender();go("floor");const entranceGate=document.getElementById("entranceGate");if(entranceGate){entranceGate.classList.remove("show");entranceGate.style.display="";}try{localStorage.setItem("office_intro_pending","1");localStorage.removeItem("office_intro_seen");}catch(e){}if(window.__officeIntroRestart)window.__officeIntroRestart();else if(window.__officeIntroOpen)window.__officeIntroOpen();toast(cloudReset&&saved?"Игра начата заново · облачное сохранение сброшено":saved?"Игра начата заново · прогресс сброшен":"Новый прогресс сохранён локально; облако пока недоступно");}
 $("settingsRestartGame").addEventListener("click",restartGameFromSettings);const entranceGate=$("entranceGate");if(entranceGate)entranceGate.classList.toggle("show",activeFloorId>0&&!state.doorSetupCompleted);
 $("devMapNodes").addEventListener("click",e=>{const b=e.target.closest("[data-dev-node]");if(b)developmentSelectNode(b.dataset.devNode);});
 $("settingsMapCenter").addEventListener("click",()=>{developmentCenter();go("development");toast("Карта возвращена к исходному виду");});
@@ -6444,8 +6445,8 @@ function resetCorporateProgressState(){
  window.__officeSubGridInvalidate?.();
 }
 
-$("devFullReset").addEventListener("click",()=>{if(!devUnlocked)return;resetCorporateProgressState();closeShop();$("upgradeCard").classList.remove("show");save();syncPlayer(false);updateUI();renderTop();renderCompanies();resize();updateDevPanel();haptic();toast("Полный сброс: Гараж · $2 500 · 0 ★");});
-$("resetBtn").addEventListener("click",()=>{if(!confirm("Сбросить баланс, этажи и инвестиции? Это действие нельзя отменить."))return;resetCorporateProgressState();save();syncPlayer(true);updateUI();renderTop();renderCompanies();resize();toast("Прогресс сброшен · построен только гараж");});
+$("devFullReset").addEventListener("click",()=>{if(!devUnlocked)return;resetCorporateProgressState();closeShop();$("upgradeCard").classList.remove("show");save();syncPlayer(false);updateUI();renderTop();renderCompanies();resize();updateDevPanel();window.__officeIntroRestart?.();haptic();toast("Полный сброс: новая компания · $2 500 · 0 ★");});
+$("resetBtn").addEventListener("click",async()=>{if(!confirm("СБРОСИТЬ ПРОГРЕСС?\\n\\nБудут удалены офис, этажи, баланс, развитие и достижения. После сброса запустится вступительная заставка и обучение. Действие нельзя отменить."))return;resetCorporateProgressState();save();const synced=await syncPlayer(true);updateUI();renderTop();renderCompanies();resize();draw();go("floor");if(window.__officeIntroRestart)window.__officeIntroRestart();toast(synced?"Прогресс сброшен · новая компания готова":"Прогресс сброшен локально · облако пока недоступно");});
 let last=performance.now(),incomeTimer=0;
 function spawnVip(){if(activeVip&&Date.now()>activeVip.expires)activeVip=null;if(!activeVip&&Date.now()-lastVipAt>=35000){const workers=state.layout.filter(o=>o.type==="ceo");const eligible=workers.length?workers:state.layout.filter(o=>o.type==="desk");if(eligible.length){const o=eligible[Math.floor(Math.random()*eligible.length)];activeVip={x:o.x,y:o.y,expires:Date.now()+15000};lastVipAt=Date.now();toast("Появилась VIP-сделка!");}}}
 function closeVipDeal(){if(!activeVip)return;const amount=companyIncomeFor()*15;state.balance+=amount;state.prestige+=5;floaters.push({x:activeVip.x,y:activeVip.y,amount,t:performance.now()});activeVip=null;const msg="СДЕЛКА! +"+money(amount)+" · +5 престижа";showNotice(msg);addEventFeed(msg);save();syncPlayer(false);updateUI();haptic();}
@@ -7012,7 +7013,7 @@ const intro=document.getElementById("officeIntro"),gate=document.getElementById(
 
 function playOfficeGrowthCinematic(){
  const overlay=document.getElementById("officeGrowthCinematic"),label=document.getElementById("officeGrowthLabel"),title=document.getElementById("officeGrowthTitle"),skip=document.getElementById("officeGrowthSkip");
- if(!window.__officeIntro3D){try{rebuildThreeScene();window.__officeIntro3D={renderer:threeRenderer,camera:threeCamera,scene:threeScene,floorGroup:threeFloorGroup,root:threeRoot,keyLight,fillLight,ambient:threeAmbientLight,gridSize:currentGridSize,createDesk,createCEO,createServer,createCoffee,createMeeting,createSecurity,createReception,disposeTree:disposeThreeTree,requestRender:requestThreeRender};}catch(error){console.warn("3D intro setup failed:",error);}}const G=window.__officeIntro3D;if(!overlay||!G){if(intro)intro.classList.add("show");return;}
+ try{rebuildThreeScene();window.__officeIntro3D={renderer:threeRenderer,camera:threeCamera,scene:threeScene,floorGroup:threeFloorGroup,root:threeRoot,keyLight,fillLight,ambient:threeAmbientLight,gridSize:currentGridSize,createDesk,createCEO,createServer,createCoffee,createMeeting,createSecurity,createReception,disposeTree:disposeThreeTree,requestRender:requestThreeRender};}catch(error){console.warn("3D intro setup failed:",error);}const G=window.__officeIntro3D;if(!overlay||!G){if(intro)intro.classList.add("show");return;}
  const {renderer:threeRenderer,camera:threeCamera,scene:threeScene,floorGroup:threeFloorGroup,root:threeRoot,keyLight,fillLight,ambient:threeAmbientLight,gridSize,createDesk,createCEO,createServer,createCoffee,createMeeting,createSecurity,createReception,disposeTree,requestRender}=G;
  if(!threeRenderer||!threeCamera||!threeScene||!threeFloorGroup){if(intro)intro.classList.add("show");return;}
  overlay.classList.add("active");overlay.setAttribute("aria-hidden","false");title.style.opacity="0";label.style.opacity="0";window.__officeGrowth3DActive=true;if(intro)intro.classList.remove("show");
@@ -7030,20 +7031,24 @@ function playOfficeGrowthCinematic(){
  const grid=gridSize(),center=grid/2;
  // These are genuine in-game model factory outputs, staged in a progression.
  const stages=[];
- function make(type,level,x,z,delay,scale=1){
-  const obj={type,x:0,y:0,rot:0,level};
-  const g=new THREE.Group();g.position.set(x-(type==="meeting"?1:.5),0,z-.5);montage.add(g);
-  let model=null;
+ function make(type,level,x,z,delay,scale=1,parent=montage){
+  // Factories position their own roots in grid space: one-cell models use x+.5/z+.5,
+  // while 2×1 counters and meeting rooms use x+1/z+.5.
+  const wide=type==="meeting"||type==="reception";
+  const obj={type,x:x-(wide?1:.5),y:z-.5,rot:0,level};
+  let g=null;
   try{
-   if(type==="desk")model=createDesk(g,obj);
-   else if(type==="ceo")model=createCEO(g,obj);
-   else if(type==="server")model=createServer(g,obj);
-   else if(type==="coffee")model=createCoffee(g,obj);
-   else if(type==="meeting")model=createMeeting(g,obj);
-   else if(type==="security")model=createSecurity(g,obj);
-   else if(type==="reception")model=createReception(g,obj);
+   if(type==="desk")g=createDesk(parent,obj);
+   else if(type==="ceo")g=createCEO(parent,obj);
+   else if(type==="server")g=createServer(parent,obj);
+   else if(type==="coffee")g=createCoffee(parent,obj);
+   else if(type==="meeting")g=createMeeting(parent,obj);
+   else if(type==="security")g=createSecurity(parent,obj);
+   else if(type==="reception")g=createReception(parent,obj);
   }catch(err){console.warn("Intro model factory failed",type,err);}
-  g.scale.setScalar(.001);stages.push({g,delay,scale,duration:.58});return g;
+  if(!g)return null;
+  const baseScale=g.scale.clone();g.scale.multiplyScalar(.001);
+  stages.push({g,delay,scale,duration:.58,baseScale});return g;
  }
  // Empty basement, followed by real level-1 workstations and the actual boss/server/coffee models.
  const deskA=make("desk",1,center-1.15,center-.55,.9);
@@ -7060,7 +7065,7 @@ function playOfficeGrowthCinematic(){
  const n=grid;
  for(let i=0;i<4;i++){const strip=new THREE.Mesh(new THREE.BoxGeometry(n+.02,.035,.045),goldMat);strip.position.set(n/2,1.17,-.105+i*.015);trim.add(strip);}
  const penthouseFurniture=[];
- function addPenthouseModel(type,level,x,z,delay){const g=make(type,level,x,z,delay);g.parent.remove(g);upgradedRoom.add(g);penthouseFurniture.push(g);return g;}
+ function addPenthouseModel(type,level,x,z,delay){const g=make(type,level,x,z,delay,1,upgradedRoom);if(g)penthouseFurniture.push(g);return g;}
  addPenthouseModel("ceo",4,center,center-1.65,8.05);
  addPenthouseModel("server",4,center+2.15,center+.9,8.4);
  addPenthouseModel("reception",3,center-2.2,center-.1,8.65);
@@ -7075,9 +7080,9 @@ function playOfficeGrowthCinematic(){
  function frame(now){if(finished)return;const t=now-timerStart,p=t/duration;
   room.visible=p<.73;upgradedRoom.visible=p>=.69;tower.visible=p>=.84;
   if(p>.48&&p<.73){const a=ease((p-.48)/.25);room.scale.set(1+a*.025,1+a*.02,1+a*.025);}
-  stages.forEach(({g,delay,scale,duration:d})=>{const a=ease((t/1000-delay)/d);g.scale.setScalar(Math.max(.001,a*scale));});
+  stages.forEach(({g,delay,scale,duration:d,baseScale})=>{const a=ease((t/1000-delay)/d),k=Math.max(.001,a*scale);g.scale.set(baseScale.x*k,baseScale.y*k,baseScale.z*k);});
   tower.scale.y=Math.max(.001,ease((p-.83)/.13));tower.position.y=-3.5+tower.scale.y*3.5;
-  penthouseFurniture.forEach((g,i)=>{const a=ease((p-(.78+i*.025))/.09);g.scale.setScalar(Math.max(.001,a));});
+  // Penthouse models use the same timed factory reveal as the other staged objects.
   if(p<.17)setCam(center-2,.8,.72,grid+5.2);
   else if(p<.4){const a=ease((p-.17)/.23);setCam(center-1.7+a*1.35,.6-a*.4,.72+a*.15,grid+5.2-a*1.4);}
   else if(p<.69){const a=ease((p-.4)/.29);setCam(center-.3+a*.35,.25-a*.5,.87+a*.13,grid+3.8-a*.8);}
@@ -7096,6 +7101,7 @@ function playOfficeGrowthCinematic(){
 }
 function openIntro(){
  if(gate)gate.classList.remove("show");
+ try{localStorage.setItem("office_tutorial_pending:"+playerId,"1");localStorage.setItem("office_intro_pending","1");}catch(e){}
  if(intro)intro.classList.remove("show");
  if(document.body.classList.contains("reduce-motion")||window.matchMedia?.("(prefers-reduced-motion: reduce)").matches){if(intro)intro.classList.add("show");return;}
  playOfficeGrowthCinematic();
@@ -7103,6 +7109,7 @@ function openIntro(){
 function openDoorChoice(){if(intro){intro.classList.add("leaving");setTimeout(()=>intro.classList.remove("show","leaving"),420);}if(gate){gate.classList.remove("show");setTimeout(()=>gate.classList.add("show"),180);}}
 if(start)start.addEventListener("click",openDoorChoice);
 window.__officeIntroOpen=openIntro;
+window.__officeIntroRestart=function(){try{localStorage.setItem("office_intro_pending","1");localStorage.setItem("office_tutorial_pending:"+playerId,"1");localStorage.removeItem("office_intro_seen:"+playerId);localStorage.removeItem("office_intro_seen");}catch(e){}window.__officeTutorialReset?.();openIntro();};
 window.__officeIntroClose=function(){if(intro)intro.classList.remove("show");};
 let officeIntroInitialized=false;
 window.__officeIntroInit=function(){
@@ -7117,7 +7124,93 @@ window.__officeIntroInit=function(){
   else if(gate){gate.classList.toggle("show",!hasDoor&&hasProgress);if(!hasDoor&&hasProgress)gate.style.display="";else gate.classList.remove("show");}
  }catch(e){console.warn("First-run intro check failed:",e);}
 };
-if(window.__officePlayerReady)requestAnimationFrame(()=>window.__officeIntroInit?.());
+if(window.__officePlayerReady)requestAnimationFrame(()=>{window.__officeIntroInit?.();const tutorialPending=localStorage.getItem("office_tutorial_pending:"+playerId)==="1";if(tutorialPending&&(state.doorSetupCompleted||state.entranceDoorSide==="left"||state.entranceDoorSide==="right"))setTimeout(()=>window.__officeTutorialStart?.(),900);});
+})();
+</script>
+
+<style id="office-first-run-tutorial">
+#officeTutorial{display:none;position:fixed;inset:0;z-index:99930;pointer-events:none}
+#officeTutorial.show{display:block}
+#officeTutorial .tutorial-card{position:absolute;top:calc(152px + env(safe-area-inset-top));left:12px;right:12px;width:min(520px,calc(100vw - 24px));margin:0 auto;padding:15px 16px 13px;border:1px solid rgba(112,164,188,.62);border-radius:18px;background:linear-gradient(145deg,rgba(13,31,49,.97),rgba(7,17,30,.97));box-shadow:0 18px 48px #000b,inset 0 1px #ffffff10;backdrop-filter:blur(18px);color:#eaf3fb;pointer-events:auto;animation:officeTutorialIn .3s cubic-bezier(.2,.8,.2,1) both}
+#officeTutorial .tutorial-top{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}
+#officeTutorial .tutorial-kicker{display:flex;align-items:center;gap:7px;color:#67d8ca;font-size:8px;font-weight:950;letter-spacing:.16em}
+#officeTutorial .tutorial-dot{width:7px;height:7px;border-radius:50%;background:#61daca;box-shadow:0 0 12px #61daca}
+#officeTutorial .tutorial-count{font-size:8px;color:#829ab2;font-weight:900;letter-spacing:.12em}
+#officeTutorial h2{margin:0 0 6px;font-size:16px;line-height:1.2;color:#fff4dc}
+#officeTutorial p{margin:0;color:#b9c9d9;font-size:11px;line-height:1.5}
+#officeTutorial .tutorial-actions{display:flex;align-items:center;justify-content:space-between;gap:9px;margin-top:12px}
+#officeTutorial button{min-height:36px;border-radius:10px;padding:8px 11px;font-size:10px;font-weight:900}
+#officeTutorial .tutorial-skip{border:1px solid #52677e;background:#1a2a3e;color:#aabbd0}
+#officeTutorial .tutorial-next{border:1px solid #e6b45e;background:linear-gradient(145deg,#a96d20,#754916);color:#fff1cf}
+#officeTutorial .tutorial-next:disabled{opacity:.55}
+.office-tutorial-focus{position:relative!important;z-index:99935!important;outline:3px solid #f3c66e!important;outline-offset:3px!important;box-shadow:0 0 0 7px #f3c66e30,0 0 28px #f3c66e99!important;animation:officeTutorialPulse 1.25s ease-in-out infinite!important}
+#shop .item.office-tutorial-focus{z-index:99935!important}
+@keyframes officeTutorialPulse{50%{outline-color:#62d8cf;box-shadow:0 0 0 8px #62d8cf26,0 0 30px #62d8cf88}}
+@keyframes officeTutorialIn{from{opacity:0;transform:translateY(-8px) scale(.985)}to{opacity:1;transform:translateY(0) scale(1)}}
+@media(max-width:390px){#officeTutorial .tutorial-card{top:calc(144px + env(safe-area-inset-top));padding:12px 13px}#officeTutorial h2{font-size:14px}#officeTutorial p{font-size:10px}}
+@media(prefers-reduced-motion:reduce){#officeTutorial .tutorial-card,#officeTutorial .office-tutorial-focus{animation:none!important}}
+</style>
+<div id="officeTutorial" aria-live="polite" aria-atomic="true">
+ <section class="tutorial-card">
+  <div class="tutorial-top"><div class="tutorial-kicker"><span class="tutorial-dot"></span> ПЕРВЫЕ ШАГИ ДИРЕКТОРА</div><span class="tutorial-count" id="officeTutorialCount">ШАГ 1 / 4</span></div>
+  <h2 id="officeTutorialTitle">Добро пожаловать в свой гараж</h2>
+  <p id="officeTutorialCopy"></p>
+  <div class="tutorial-actions"><button type="button" class="tutorial-skip" id="officeTutorialSkip">Пропустить обучение</button><button type="button" class="tutorial-next" id="officeTutorialNext">Начать</button></div>
+ </section>
+</div>
+<script>
+(function(){
+ const root=document.getElementById("officeTutorial"),title=document.getElementById("officeTutorialTitle"),copy=document.getElementById("officeTutorialCopy"),count=document.getElementById("officeTutorialCount"),next=document.getElementById("officeTutorialNext"),skip=document.getElementById("officeTutorialSkip");
+ if(!root||!title||!copy||!next||!skip)return;
+ let step=-1,active=false;
+ const marker=()=> "office_tutorial_pending:"+String(window.__officeTutorialPlayerId||"");
+ function playerMarker(){return "office_tutorial_pending:"+String(window.__officeTutorialPlayerId||"");}
+ function clearFocus(){document.querySelectorAll(".office-tutorial-focus").forEach(el=>el.classList.remove("office-tutorial-focus"));}
+ function focus(selector){clearFocus();const el=selector?document.querySelector(selector):null;if(el){el.classList.add("office-tutorial-focus");el.scrollIntoView?.({block:"nearest",inline:"nearest",behavior:"smooth"});}}
+ function finish(){
+  active=false;step=-1;root.classList.remove("show");document.body.classList.remove("office-tutorial-active");clearFocus();
+  try{localStorage.removeItem(playerMarker());}catch(e){}
+ }
+ function render(index){
+  const stages=[
+   {title:"Добро пожаловать в свой гараж",copy:"Это твоя стартовая база. Здесь появится первая команда, а затем ты откроешь полноценный офис. Начнём с одного рабочего места.",target:null,button:"Начать"},
+   {title:"Открой строительство",copy:"Нажми «Строить» внизу экрана. В каталоге находятся рабочие места, оборудование и декорации.",target:"#openShop",button:"Открыть каталог"},
+   {title:"Выбери IT-стол",copy:"Оставь категорию «Персонал» и выбери IT-стол первого уровня за $500. Вместе с ним появится первый сотрудник.",target:'#shop [data-type="desk"]',button:"Выбрать IT-стол"},
+   {title:"Размести первое рабочее место",copy:"Передвинь полупрозрачный IT-стол на свободную клетку пола. Когда контур станет зелёным, нажми «Установить». Подсветка показывает кнопку подтверждения.",target:"#previewAccept",button:"",waitForPlacement:true},
+   {title:"Компания начала работать",copy:"Готово! Сотрудник уже работает за компьютером, а доход начисляется автоматически. Следующая цель — карта развития: открывай новые возможности и расширяй офис.",target:"#goalToggle",button:"Показать карту развития",complete:true}
+  ];
+  const item=stages[index];if(!item)return finish();step=index;active=true;root.classList.add("show");document.body.classList.add("office-tutorial-active");
+  title.textContent=item.title;copy.textContent=item.copy;count.textContent="ШАГ "+Math.min(index+1,4)+" / 4";
+  next.hidden=!!item.waitForPlacement;next.disabled=false;next.textContent=item.button||"";
+  focus(item.target);
+ }
+ function openShop(){const b=document.getElementById("openShop"),s=document.getElementById("shop");if(s&&!s.classList.contains("open"))b?.click();}
+ function chooseDesk(){openShop();const category=document.querySelector('#shopCategories [data-category="personnel"]');category?.click();const item=document.querySelector('#shop [data-type="desk"]');if(item){item.scrollIntoView?.({block:"nearest",inline:"center",behavior:"smooth"});item.click();}}
+ function continueStep(){
+  if(step===0){render(1);return;}
+  if(step===1){openShop();render(2);return;}
+  if(step===2){chooseDesk();render(3);return;}
+  if(step===4){const goal=document.getElementById("goalToggle");finish();if(goal)goal.click();else if(typeof go==="function")go("development");return;}
+ }
+ next.addEventListener("click",continueStep);skip.addEventListener("click",finish);
+ document.addEventListener("click",event=>{
+  if(!active)return;
+  if(step===1&&event.target.closest("#openShop"))requestAnimationFrame(()=>{if(active&&step===1)render(2);});
+  if(step===2&&event.target.closest('#shop [data-type="desk"]'))requestAnimationFrame(()=>{if(active&&step===2)render(3);});
+  if(step===3&&event.target.closest("#previewAccept"))setTimeout(()=>{if(active&&step===3&&window.__officeTutorialHasDesk?.())render(4);},80);
+ },false);
+ next.addEventListener("click",()=>{if(step===3){next.textContent="Ожидаю установку…";next.disabled=true;}});
+ window.__officeTutorialStart=function(){
+  if(!localStorage.getItem(playerMarker()))return;
+  if(!(window.__officeTutorialHasDesk?.())){render(0);return;}
+  render(4);
+ };
+ window.__officeTutorialReset=finish;
+ window.__officeTutorialHasDesk=()=>!!(window.__officeTutorialLayout?.()||false);
+ window.__officeTutorialSetContext=function(player,hasDesk){
+  window.__officeTutorialPlayerId=String(player||"");
+  window.__officeTutorialLayout=()=>!!hasDesk();
+ };
 })();
 </script>
 
