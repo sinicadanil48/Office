@@ -1342,7 +1342,9 @@
         this.camera.position.copy(crane);
         this.camera.fov = lerp(39, 43, k);
         this.camera.updateProjectionMatrix();
-        this.camera.lookAt(vec(0, 2.2 + Math.sin(t * 0.8) * 0.12, -5.8));
+        const marketLook = vec(0, 0.72, 0).lerp(vec(0, 2.2, -5.8), k);
+        marketLook.y += Math.sin(t * 0.8) * 0.12 * k;
+        this.camera.lookAt(marketLook);
         this.applyReducedMotionCamera(vec(2.5, 13.5, 22), vec(0, 2.2, -5.8), 43);
         this.beams.forEach((beam) => {
           const phase = ((t - 6) * 0.46 + beam.phase) % 1;
@@ -1382,7 +1384,9 @@
         this.camera.position.copy(ascent);
         this.camera.fov = lerp(43, 38, k);
         this.camera.updateProjectionMatrix();
-        this.camera.lookAt(vec(0, 5.2 + k * 0.65, 0));
+        const constructionLook = vec(0, 2.2, -5.8).lerp(vec(0, 5.8, 0), k);
+        constructionLook.y += Math.sin(t * 0.8) * 0.12 * (1 - k);
+        this.camera.lookAt(constructionLook);
         this.applyReducedMotionCamera(vec(10.5, 10.5, 17.5), vec(0, 5.8, 0), 38);
         this.floorGroups.forEach((floor, index) => {
           const start = 12 + index * 1.35;
@@ -1417,12 +1421,18 @@
         this.constructionCore.position.y = this.totalTowerHeight / 2;
         this.constructionCore.material.opacity = 0.07;
         this.roof.scale.set(1, 1, 1);
-        const orbit = 0.28 + (t - 21.5) * 0.2;
-        this.camera.position.set(Math.sin(orbit) * 13.6, 7.0 + Math.sin(orbit * 0.62) * 0.55,
-          Math.cos(orbit) * 13.6);
-        this.camera.fov = 39;
+        // Start exactly where the construction crane shot ends, then descend
+        // into a closer orbit around the completed tower and moving elevator.
+        const orbitProgress = smooth((t - 21.5) / 4);
+        const orbit = lerp(0.54042, 1.08, orbitProgress);
+        const radius = lerp(20.4, 13.6, orbitProgress);
+        const cameraHeight = lerp(10.5, 7.341, orbitProgress) +
+          Math.sin((t - 21.5) * 1.3) * 0.08 * orbitProgress;
+        this.camera.position.set(Math.sin(orbit) * radius, cameraHeight,
+          Math.cos(orbit) * radius);
+        this.camera.fov = lerp(38, 39, orbitProgress);
         this.camera.updateProjectionMatrix();
-        this.camera.lookAt(vec(0, 6.0, 0));
+        this.camera.lookAt(vec(0, lerp(5.8, 6.1, orbitProgress), 0));
         this.applyReducedMotionCamera(vec(18, 10, 15), vec(0, 6.0, 0), 39);
         const travel = ((t - 21.5) * 0.34) % 2;
         const elevatorProgress = travel < 1 ? travel : 2 - travel;
@@ -1445,7 +1455,7 @@
         // Continue the preceding orbit instead of snapping to a new camera
         // position at 25.5s. This keeps the final title reveal seamless.
         const orbit = 1.08 + (t - 25.5) * 0.14, radius = lerp(13.6, 12.3, finalProgress);
-        const cameraHeight = lerp(7.35, 8.35, finalProgress) + Math.sin(orbit * 0.62) * 0.4;
+        const cameraHeight = lerp(7.0, 7.95, finalProgress) + Math.sin(orbit * 0.62) * 0.55;
         this.camera.position.set(Math.sin(orbit) * radius, cameraHeight,
           Math.cos(orbit) * radius);
         this.camera.fov = lerp(39, 35, finalProgress);
