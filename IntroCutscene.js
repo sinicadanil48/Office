@@ -5,6 +5,7 @@
   const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
   const smooth = (v) => { const t = clamp(v); return t * t * (3 - 2 * t); };
   const lerp = (a, b, t) => a + (b - a) * t;
+  const wrap01 = (value) => ((value % 1) + 1) % 1;
   const vec = (x, y, z) => new THREE.Vector3(x, y, z);
 
   class IntroCutscene {
@@ -1598,15 +1599,15 @@
         this.marketPulseLight.intensity = 0.95 + (0.5 + 0.5 * Math.sin(t * 6.6)) * 1.65;
       }
       this.beams?.forEach((beam) => {
-        const phase = ((t - 7.5) * 0.34 + beam.phase) % 1;
-        const returning = (phase + 0.46) % 1;
+        const phase = wrap01((t - 7.5) * 0.34 + beam.phase);
+        const returning = wrap01(phase + 0.46);
         beam.attackDot.position.copy(beam.curve.getPointAt(phase));
         beam.counterDot.position.copy(beam.counterCurve.getPointAt(returning));
         beam.attackDot.scale.setScalar(0.76 + 0.24 * Math.sin(t * 5.8 + beam.phase));
         beam.counterDot.scale.setScalar(0.82 + 0.20 * Math.sin(t * 6.4 + beam.phase));
       });
       this.orderParticles?.forEach((stream) => {
-        const progress = ((t - 7.5) * 0.17 + stream.phase) % 1;
+        const progress = wrap01((t - 7.5) * 0.17 + stream.phase);
         stream.token.position.copy(stream.curve.getPointAt(progress));
         stream.token.rotation.y = Math.sin(t * 1.5 + stream.phase) * 0.12;
         stream.token.rotation.z = Math.sin(t * 1.9 + stream.phase) * 0.045;
