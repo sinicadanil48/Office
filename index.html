@@ -7009,6 +7009,25 @@ window.__officeIntroBridge={
 #officeGrowthCaption{position:absolute;z-index:2;left:7%;right:7%;bottom:calc(10% + env(safe-area-inset-bottom));max-width:760px;margin:0 auto;text-align:center;font-size:clamp(15px,3.3vw,23px);line-height:1.35;font-weight:800;letter-spacing:.01em;color:#f3f6fb;opacity:0;transition:opacity .42s;text-shadow:0 3px 22px #000,0 0 22px rgba(19,38,58,.8);pointer-events:none}
 #officeGrowthFinal{position:absolute;z-index:3;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:calc(48px + env(safe-area-inset-top)) 22px calc(42px + env(safe-area-inset-bottom));text-align:center;background:radial-gradient(ellipse at 50% 50%,rgba(8,18,30,.08),rgba(2,7,14,.24) 68%,rgba(2,7,14,.5));opacity:0;pointer-events:none;transition:opacity 1.15s ease}
 #officeGrowthFinal.visible{opacity:1;pointer-events:none}
+
+#officeGrowthDiagnostics{position:absolute;z-index:5;display:none;top:calc(12px + env(safe-area-inset-top));left:12px;width:min(430px,calc(100vw - 24px));padding:12px 14px;border:1px solid rgba(226,177,100,.72);border-radius:14px;background:linear-gradient(145deg,rgba(8,19,30,.94),rgba(17,34,47,.90));box-shadow:0 12px 36px rgba(0,0,0,.42),inset 0 1px rgba(255,255,255,.07);backdrop-filter:blur(16px);color:#eaf2f7;text-align:left;pointer-events:none}
+#officeGrowthDiagnostics.visible{display:block}
+#officeGrowthDiagnostics.fatal{left:50%;top:50%;width:min(440px,calc(100vw - 28px));transform:translate(-50%,-50%);padding:19px 18px;border-color:rgba(239,126,116,.88);background:linear-gradient(145deg,rgba(8,17,28,.98),rgba(30,26,34,.97));box-shadow:0 24px 70px rgba(0,0,0,.62),inset 0 1px rgba(255,255,255,.08)}
+#officeGrowthDiagnostics[hidden]{display:none!important}
+.office-diagnostic-head{display:flex;align-items:center;gap:8px;margin-bottom:8px;color:#e5bd78;font-size:9px;font-weight:950;letter-spacing:.14em;text-transform:uppercase}
+.office-diagnostic-dot{width:7px;height:7px;flex:0 0 7px;border-radius:50%;background:#e5bd78;box-shadow:0 0 12px #e5bd78}
+#officeGrowthDiagnostics.fatal .office-diagnostic-dot{background:#ff8177;box-shadow:0 0 12px #ff8177}
+#officeGrowthDiagnosticTitle{margin:0 0 7px;color:#fff4df;font-size:13px;font-weight:900;line-height:1.3}
+#officeGrowthDiagnosticCodeLine{margin:0 0 6px;color:#aabfce;font-size:10px;line-height:1.45}
+#officeGrowthDiagnosticCode{display:inline-block;margin-left:4px;color:#f5cf90;font-family:ui-monospace,Menlo,monospace;font-size:10px;font-weight:900}
+#officeGrowthDiagnosticStage{color:#7edbd1;font-weight:900}
+#officeGrowthDiagnosticMessage{margin:0;color:#e1ebf1;font-size:11px;line-height:1.45;overflow-wrap:anywhere}
+#officeGrowthDiagnosticDetail{margin:6px 0 0;color:#9eb1bf;font-size:10px;line-height:1.45}
+#officeGrowthDiagnostics.fatal #officeGrowthDiagnosticTitle{font-size:17px}
+#officeGrowthDiagnostics.fatal #officeGrowthDiagnosticMessage{font-size:12px}
+#officeGrowthDiagnostics.fatal #officeGrowthDiagnosticDetail{font-size:11px}
+@media(max-width:520px){#officeGrowthDiagnostics{top:calc(8px + env(safe-area-inset-top));left:8px;width:calc(100vw - 16px);padding:9px 11px}#officeGrowthDiagnosticTitle{font-size:12px}#officeGrowthDiagnosticMessage{font-size:10px}}
+
 #officeGrowthTitle{max-width:1000px;margin:0;font-size:clamp(30px,7vw,68px);font-weight:1000;line-height:1.02;letter-spacing:.075em;color:#fff4d8;text-shadow:0 6px 38px #000,0 0 28px rgba(222,171,86,.48);animation:officeTitleReveal 1.4s cubic-bezier(.16,.84,.25,1) both}
 #officeGrowthFinal p{max-width:520px;margin:0;color:#e4c990;font-size:clamp(10px,2.3vw,14px);line-height:1.5;letter-spacing:.22em;text-transform:uppercase;text-shadow:0 2px 16px #000;animation:officeTitleReveal 1.4s .16s cubic-bezier(.16,.84,.25,1) both}
 @keyframes officeTitleReveal{from{opacity:0;transform:translateY(22px) scale(.985);filter:blur(8px);letter-spacing:.16em}to{opacity:1;transform:translateY(0) scale(1);filter:blur(0);letter-spacing:inherit}}
@@ -7027,23 +7046,31 @@ body.office-intro-playing #officeGrowthCinematic{display:block!important;visibil
  <canvas id="officeGrowthCanvas"></canvas>
  <div id="officeGrowthLabel"></div>
  <div id="officeGrowthCaption"></div>
+ <div id="officeGrowthDiagnostics" role="status" aria-live="polite" hidden>
+  <div class="office-diagnostic-head"><span class="office-diagnostic-dot"></span> INTRO DIAGNOSTICS</div>
+  <div id="officeGrowthDiagnosticTitle">Диагностика воспроизведения</div>
+  <p id="officeGrowthDiagnosticCodeLine">Код: <code id="officeGrowthDiagnosticCode">INTRO_UNKNOWN_ERROR</code> · Этап: <span id="officeGrowthDiagnosticStage">UNKNOWN</span></p>
+  <p id="officeGrowthDiagnosticMessage">Нет данных об ошибке.</p>
+  <p id="officeGrowthDiagnosticDetail">Технический отчёт.</p>
+ </div>
  <div id="officeGrowthFinal">
   <h1 id="officeGrowthTitle">КОРПОРАТИВНЫЙ НЕБОСКРЁБ</h1>
   <p>ОТ ПЕРВОГО ГАРАЖА — К ВЕРШИНЕ ГОРОДА</p>
  </div>
 </div>
 <div id="officeIntro" aria-modal="true" role="dialog"><div class="intro-card"><div class="intro-kicker"><span class="intro-signal"></span> CORPORATE EMPIRE <span class="intro-kicker-tag">НОВАЯ КОМПАНИЯ · 001</span></div><h1>Твой путь к собственной корпорации начинается здесь.</h1><p class="intro-copy">У тебя есть только стартовый гараж и первая цель — превратить пустое помещение в сильную компанию. Создавай рабочие места, нанимай специалистов, выполняй контракты и поднимайся этаж за этажом.</p><div class="intro-pillars"><div class="intro-pillar"><b>01</b><span>Построй первый<br>IT-офис</span></div><div class="intro-pillar"><b>02</b><span>Собери команду<br>и выполняй задачи</span></div><div class="intro-pillar"><b>03</b><span>Открой этажи<br>и строй империю</span></div></div><div class="intro-route"><span>ГАРАЖ</span><i></i><span>КОМАНДА</span><i></i><span>НЕБОСКРЁБ</span></div><button class="intro-start" id="officeIntroStart" type="button"><span>НАЧАТЬ ПУТЬ</span><b>↗</b></button><div class="intro-foot">Начни с гаража. Сторону входа в офис выберешь при открытии первого этажа.</div></div></div>
-<div id="entranceGate"><div class="gate-card"><h2>🚪 Установка входа в офис</h2><p>Это обязательный первый этап. Выберите, в какой внешней стене будет вход. Дверь устанавливается бесплатно, не занимает клетку, не перемещается вместе с объектами и сохраняется при повышении этажа.</p><div class="gate-options"><button type="button" data-entrance-side="left">Слева<small>Вход в левой стене</small></button><button type="button" data-entrance-side="right">Справа<small>Вход в правой стене</small></button></div></div></div><script src="./IntroCutscene.js?v=20261210-recoveryfix-2"></script>
+<div id="entranceGate"><div class="gate-card"><h2>🚪 Установка входа в офис</h2><p>Это обязательный первый этап. Выберите, в какой внешней стене будет вход. Дверь устанавливается бесплатно, не занимает клетку, не перемещается вместе с объектами и сохраняется при повышении этажа.</p><div class="gate-options"><button type="button" data-entrance-side="left">Слева<small>Вход в левой стене</small></button><button type="button" data-entrance-side="right">Справа<small>Вход в правой стене</small></button></div></div></div><script src="./IntroCutscene.js?v=20261210-cinematic-redesign-1"></script>
 <script>
 (function(){
  const overlay=document.getElementById("officeGrowthCinematic");
  const label=document.getElementById("officeGrowthLabel");
  const caption=document.getElementById("officeGrowthCaption");
  const finalPanel=document.getElementById("officeGrowthFinal");
+ const diagnostics=document.getElementById("officeGrowthDiagnostics");
  const intro=document.getElementById("officeIntro");
  const gate=document.getElementById("entranceGate");
  const replayButton=document.getElementById("settingsIntroReplay");
- const INTRO_VERSION="2026-12-10-garage-tower-cutscene-v5";
+ const INTRO_VERSION="2026-12-10-garage-tower-cutscene-v6";
  let cutscene=null,initialized=false;
 
  function playerKey(){
@@ -7072,10 +7099,35 @@ body.office-intro-playing #officeGrowthCinematic{display:block!important;visibil
   try{return window.__officeIntroBridge?.getProgress?.()||{hasDoor:false,hasProgress:false};}
   catch(e){return{hasDoor:false,hasProgress:false};}
  }
+ function showBootstrapDiagnostics(code,message){
+  diagnostics?.classList.add("visible","fatal");
+  if(diagnostics){
+   diagnostics.hidden=false;
+   const codeNode=diagnostics.querySelector("#officeGrowthDiagnosticCode");
+   const stageNode=diagnostics.querySelector("#officeGrowthDiagnosticStage");
+   const titleNode=diagnostics.querySelector("#officeGrowthDiagnosticTitle");
+   const messageNode=diagnostics.querySelector("#officeGrowthDiagnosticMessage");
+   const detailNode=diagnostics.querySelector("#officeGrowthDiagnosticDetail");
+   if(codeNode)codeNode.textContent=code;
+   if(stageNode)stageNode.textContent="BOOTSTRAP";
+   if(titleNode)titleNode.textContent="Не удалось запустить 3D-интро";
+   if(messageNode)messageNode.textContent=message;
+   if(detailNode)detailNode.textContent="Отчёт будет показан 5 секунд, затем откроется игра.";
+  }
+  overlay?.classList.add("active","fallback");
+  overlay?.setAttribute("aria-hidden","false");
+  document.body.classList.add("office-intro-playing");
+  window.setTimeout(()=>enterGame({reason:"bootstrap_error"}),5200);
+ }
  function enterGame(result={}){
   // Persist completion only after the full 28.5-second scene and its exit transition.
   // Fallbacks, initialization failures and watchdog exits must remain retryable.
   if(result.completed===true)markSeen();
+  diagnostics?.classList.remove("visible","fatal");
+  if(diagnostics)diagnostics.hidden=true;
+  overlay?.classList.remove("active","fallback");
+  overlay?.setAttribute("aria-hidden","true");
+  document.body.classList.remove("office-intro-playing");
   intro?.classList.remove("show","leaving");
   window.__officeIntroBridge?.showGame?.();
   const progress=getProgress();
@@ -7098,15 +7150,15 @@ body.office-intro-playing #officeGrowthCinematic{display:block!important;visibil
   intro?.classList.remove("show","leaving");
   if(!cutscene&&window.IntroCutscene){
    cutscene=new window.IntroCutscene({
-    bridge:window.__officeIntroBridge,overlay,label,caption,finalPanel
+    bridge:window.__officeIntroBridge,overlay,label,caption,finalPanel,diagnostics
    });
   }
   if(cutscene){
    const started=cutscene.play({onExit:enterGame});
-   if(!started){enterGame();}
+   if(!started){showBootstrapDiagnostics("INTRO_BOOTSTRAP_FAILED","Не удалось инициализировать модуль 3D-интро.");}
   }else{
    console.warn("IntroCutscene module is unavailable; returning to the game.");
-   enterGame();
+   showBootstrapDiagnostics("INTRO_MODULE_UNAVAILABLE","Файл IntroCutscene.js не загрузился или недоступен в Telegram WebView.");
   }
  }
  function closeIntro(){
