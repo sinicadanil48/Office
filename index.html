@@ -3061,29 +3061,41 @@ function addGarageStarterSet(parent,n,scale=1){
 }
 function addGarageRollerDoor(parent,n,wallH=1.2){
  const width=garageDoorOpeningWidth(n),height=Math.max(.2,Math.min(Number(wallH)||1.2,1.2)),x=n/2;
- // The wall opening is centred at z=-0.11 and is exactly width × wallH.
- // Every part stays inside that 0.22-unit wall thickness and within y=[0, wallH].
+ // Keep the existing opening, proportions and graphite/steel palette; refine only the visible door face.
  const z=-.11,jamb=.22,clearWidth=Math.max(.2,width-jamb*2);
- const frame=mat(0x758890,.34,.72),panel=mat(0x263742,.46,.58),panelInset=mat(0x354c57,.52,.48),glass=mat(0x8dbbc1,.24,.28,{transparent:true,opacity:.48,depthWrite:false,emissive:0x12363a,emissiveIntensity:.18}),warm=mat(0xd9b16a,.3,.38,.32);
- // Side jambs sit within the opening; there is no oversized outer casing or top-mounted box.
+ const frame=mat(0x758890,.34,.72),panel=mat(0x263742,.46,.58),panelInset=mat(0x354c57,.52,.48),glass=mat(0x8dbbc1,.24,.28,{transparent:true,opacity:.48,depthWrite:false,emissive:0x12363a,emissiveIntensity:.18}),warm=mat(0xd9b16a,.3,.38,.32),rib=mat(0x172832,.4,.62),edge=mat(0x91a6aa,.32,.7);
+ // Existing slim jambs and three sectional leaves retain their exact footprint.
  boxMesh(parent,x-width/2+jamb/2,0,z,jamb,height,.14,frame);
  boxMesh(parent,x+width/2-jamb/2,0,z,jamb,height,.14,frame);
  boxMesh(parent,x,0,z,clearWidth,height-.075,.22,panel);
- // Three recessed leaves with slim vertical separators.
  const gap=.018,leafW=(clearWidth-gap*2)/3;
  for(let i=0;i<3;i++){
   const leafX=x-clearWidth/2+leafW/2+i*(leafW+gap);
   boxMesh(parent,leafX,.045,z+.035,leafW,height-.13,.018,panelInset);
-  boxMesh(parent,leafX,height-.235,z+.052,leafW-.025,.105,.012,glass);
+  // Narrow upper glazing gives the door a more finished, premium sectional look.
+  const glassY=height-.235,glassH=.105,glassW=leafW-.055;
+  boxMesh(parent,leafX,glassY,z+.052,glassW,glassH,.012,glass);
+  // Fine steel edging around each glazed insert.
+  boxMesh(parent,leafX,glassY-glassH/2,z+.061,glassW+.018,.012,.012,edge);
+  boxMesh(parent,leafX,glassY+glassH/2,z+.061,glassW+.018,.012,.012,edge);
+  // Three restrained horizontal ribs add depth without changing the door silhouette.
+  for(const ribY of [.27,.51,.75]){
+   if(ribY<height-.29)boxMesh(parent,leafX,ribY,z+.058,leafW-.045,.018,.014,rib);
+  }
+  // Small recessed handle detail on the centre leaf only.
+  if(i===1){
+   boxMesh(parent,leafX,.145,z+.067,.105,.035,.018,frame);
+   boxMesh(parent,leafX,.145,z+.079,.052,.012,.008,warm);
+  }
  }
  for(let i=1;i<3;i++){
   const pos=x-clearWidth/2+i*(leafW+gap/2);
   boxMesh(parent,pos,.035,z+.052,.018,height-.13,.018,frame);
  }
- // Flush top and bottom seals finish at the wall edges; neither extends above the wall.
+ // Flush top and bottom seals stay inside the original wall opening.
  boxMesh(parent,x,0,z,clearWidth,.035,.22,frame);
  boxMesh(parent,x,height-.075,z,clearWidth,.075,.22,frame);
- // Keep only the small amber service marker; remove the turquoise crossbar.
+ // A small amber service marker remains the only bright accent.
  boxMesh(parent,x-clearWidth*.27,.17,z+.075,.012,.055,.012,warm);
 }
 function addRoom3D(){
