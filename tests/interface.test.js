@@ -179,6 +179,7 @@ assert.ok(html.includes('function showNotice(msg){const n=$("notice");if(!n)retu
 assert.ok(html.includes('function sysadminNotify(msg,success=false)') && html.includes('КОМПЬЮТЕР ВОССТАНОВЛЕН') && html.includes('showNotice("ЗАДАЧА ВЫПОЛНЕНА · "+successMessage)'), "Manual, automatic and incident computer repairs must show a readable completion notice");
 assert.ok(html.includes('playOfficeGrowthCinematic();') && html.includes('window.__officeIntro3D={renderer:threeRenderer') && html.includes('duration=9300') && html.includes('ТВОЙ ПУТЬ · ОТ ГАРАЖА ДО НЕБОСКРЁБА'), "New players must see the real 3D cinematic that introduces the corporate progression");
 assert.ok(html.includes('window.__officeIntroInit=function()') && html.includes('office_intro_seen:"+playerId') && html.includes('requestAnimationFrame(()=>window.__officeIntroInit?.())'), "The cinematic must run only after save restoration and be tracked per player account");
+assert.ok(html.includes("window.__officePlayerReady=true") && html.includes("if(window.__officePlayerReady)requestAnimationFrame(()=>window.__officeIntroInit?.())") && html.includes("if(officeIntroInitialized)return"), "First-run onboarding must not be lost to script-load order or run twice");
 
 console.log("Interface regression: " + required.length + " contracts passed");
 
