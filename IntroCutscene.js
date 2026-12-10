@@ -96,6 +96,10 @@
 
     showFatalDiagnostics(code, stage, error, recoveryError = null) {
       this.exiting = true;
+      if (this.raf) cancelAnimationFrame(this.raf);
+      this.raf = 0;
+      if (this.watchdogTimer) global.clearTimeout(this.watchdogTimer);
+      this.watchdogTimer = 0;
       this.showDiagnostics(code, stage, error, recoveryError, true);
       this.overlay?.classList.add("active", "fallback");
       this.overlay?.setAttribute("aria-hidden", "false");
@@ -1624,7 +1628,7 @@
         0.95 + 0.22 * (0.5 + 0.5 * Math.sin(t * 2.2));
       if (this.garageDoorPanel) {
         const shutterProgress = smooth(t / 1.38);
-        this.garageDoorPanel.position.y = 0.80 + 1.25 * shutterProgress;
+        this.garageDoorPanel.position.y = 0.80 + 1.72 * shutterProgress;
         this.garageDoorPanel.scale.y = 1 - 0.91 * shutterProgress;
       }
       this.garageTypingArms?.forEach((arm, index) => {
