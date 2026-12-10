@@ -6464,7 +6464,7 @@ window.addEventListener("orientationchange",()=>{requestAnimationFrame(()=>{resi
 const officeTelegramWebApp=window.Telegram?.WebApp;if(officeTelegramWebApp?.onEvent){officeTelegramWebApp.onEvent("viewportChanged",()=>{requestAnimationFrame(()=>{resize();if(floorPageActive&&!document.hidden)startThreeRenderLoop();});});}
 document.addEventListener("visibilitychange",()=>{if(document.hidden){save();stopThreeRenderLoop();if(gameFrameId){cancelAnimationFrame(gameFrameId);gameFrameId=0;}}else{last=performance.now();scheduleGameLoop();if(floorPageActive){draw();startThreeRenderLoop();}}});
 updateUI();renderTop();renderCompanies();businessEnsure();businessRender();resize();renderAllFurniturePreviews();scheduleGameLoop();$("hudPlayer").textContent=player;dev3dLoad();$("page-floor").querySelector(".stats").querySelectorAll(".stat").forEach(el=>$("hudStats").appendChild(el));$("topHud").appendChild($("page-floor").querySelector(".view-banner"));document.body.appendChild(canvas);document.body.appendChild($("shop"));document.body.appendChild($("upgradeCard"));resize();
-loadPlayer().then(async()=>{state.layout.forEach(o=>{if(!o.id)o.id=makeCyberObjectId();});await refreshLeaderboard();renderTop();renderCompanies();const nowOffline=Date.now(),offlineStart=Math.max(previousVisit,nowOffline-28800000),elapsed=Math.max(0,(nowOffline-offlineStart)/1000),inc=companyIncomeFor(nowOffline);if(elapsed>60&&inc>0){const cuts=[offlineStart,nowOffline],ddosEnd=cyberSecurityState.activeDebuffs.ddosUntil||0;if(ddosEnd>offlineStart&&ddosEnd<nowOffline)cuts.push(ddosEnd);Object.values(cyberSecurityState.activeDebuffs.blockedDesks||{}).forEach(until=>{if(until>offlineStart&&until<nowOffline)cuts.push(until);});cuts.sort((a,b)=>a-b);for(let n=0;n<cuts.length-1;n++){const a=cuts[n],b=cuts[n+1];if(b>a){const mid=a+(b-a)/2;offlineReward+=(b-a)/1000*companyIncomeFor(mid)*.5;}}offlineReward=Math.max(0,offlineReward);$("offlineText").textContent="Офис работал без вас "+Math.floor(elapsed/60)+" мин и принёс "+money(offlineReward)+".";$("offlineModal").classList.add("show");}localSave();cyberTick();setInterval(cyberTick,1000);fitLargeFloorCamera();resize();requestAnimationFrame(()=>window.__officeIntroInit?.());});
+loadPlayer().then(async()=>{state.layout.forEach(o=>{if(!o.id)o.id=makeCyberObjectId();});await refreshLeaderboard();renderTop();renderCompanies();const nowOffline=Date.now(),offlineStart=Math.max(previousVisit,nowOffline-28800000),elapsed=Math.max(0,(nowOffline-offlineStart)/1000),inc=companyIncomeFor(nowOffline);if(elapsed>60&&inc>0){const cuts=[offlineStart,nowOffline],ddosEnd=cyberSecurityState.activeDebuffs.ddosUntil||0;if(ddosEnd>offlineStart&&ddosEnd<nowOffline)cuts.push(ddosEnd);Object.values(cyberSecurityState.activeDebuffs.blockedDesks||{}).forEach(until=>{if(until>offlineStart&&until<nowOffline)cuts.push(until);});cuts.sort((a,b)=>a-b);for(let n=0;n<cuts.length-1;n++){const a=cuts[n],b=cuts[n+1];if(b>a){const mid=a+(b-a)/2;offlineReward+=(b-a)/1000*companyIncomeFor(mid)*.5;}}offlineReward=Math.max(0,offlineReward);$("offlineText").textContent="Офис работал без вас "+Math.floor(elapsed/60)+" мин и принёс "+money(offlineReward)+".";$("offlineModal").classList.add("show");}localSave();cyberTick();setInterval(cyberTick,1000);fitLargeFloorCamera();resize();window.__officePlayerReady=true;requestAnimationFrame(()=>window.__officeIntroInit?.());});
 $("claimOffline").addEventListener("click",()=>{state.balance+=offlineReward;state.totalEarned+=offlineReward;offlineReward=0;$("offlineModal").classList.remove("show");save();syncPlayer(false);updateUI();haptic();});
 window.addEventListener("pagehide",()=>localSave());
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)cyberTick();});
@@ -7104,7 +7104,10 @@ function openDoorChoice(){if(intro){intro.classList.add("leaving");setTimeout(()
 if(start)start.addEventListener("click",openDoorChoice);
 window.__officeIntroOpen=openIntro;
 window.__officeIntroClose=function(){if(intro)intro.classList.remove("show");};
+let officeIntroInitialized=false;
 window.__officeIntroInit=function(){
+ if(officeIntroInitialized)return;
+ officeIntroInitialized=true;
  try{
   const pending=localStorage.getItem("office_intro_pending")==="1";
   const seen=localStorage.getItem("office_intro_seen:"+playerId)==="1";
@@ -7114,6 +7117,7 @@ window.__officeIntroInit=function(){
   else if(gate){gate.classList.toggle("show",!hasDoor&&hasProgress);if(!hasDoor&&hasProgress)gate.style.display="";else gate.classList.remove("show");}
  }catch(e){console.warn("First-run intro check failed:",e);}
 };
+if(window.__officePlayerReady)requestAnimationFrame(()=>window.__officeIntroInit?.());
 })();
 </script>
 
