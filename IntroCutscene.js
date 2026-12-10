@@ -1,7 +1,7 @@
 (function (global) {
   "use strict";
   const THREE = global.THREE;
-  const DURATION = 28500;
+  const DURATION = 42000;
   const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
   const smooth = (v) => { const t = clamp(v); return t * t * (3 - 2 * t); };
   const lerp = (a, b, t) => a + (b - a) * t;
@@ -232,9 +232,13 @@
       const ambient = new THREE.HemisphereLight(0xdce9f5, 0x243241, 1.25);
       const key = new THREE.DirectionalLight(0xffe0b0, 2.0);
       key.position.set(-9, 17, 11);
-      const fill = new THREE.DirectionalLight(0x70b9ce, 0.72);
+      const fill = new THREE.DirectionalLight(0x70b9ce, 0.88);
       fill.position.set(12, 9, -10);
-      this.scene.add(ambient, key, fill);
+      const rim = new THREE.DirectionalLight(0xffc77f, 0.54);
+      rim.position.set(4, 11, -18);
+      const coolRim = new THREE.DirectionalLight(0x4ab6c5, 0.36);
+      coolRim.position.set(-14, 8, -4);
+      this.scene.add(ambient, key, fill, rim, coolRim);
       global.__officeGrowth3DActive = true;
       this.camera = new THREE.PerspectiveCamera(42,
         Math.max(0.5, global.innerWidth / Math.max(1, global.innerHeight)), 0.1, 180);
@@ -641,6 +645,7 @@
       status.position.set(center + 0.5, 2.27, n - 0.08);
       this.garageGroup.add(status);
       this.garageStatusLight = status;
+      this.garageBrandLabel = this.addLabel(this.garageGroup, "ГАРАЖ · 001", center, 2.36, -0.28, {\n        width: 2.18, fontSize: 44, color: "#f5dfb6", glow: "#d9a85d"\n      });
     }
 
     buildCity() {
@@ -846,6 +851,8 @@
           speed: 0.45 + Math.random() * 0.35
         });
       }
+      this.marketDecisionLabel = this.addLabel(this.marketHub, "КОНТРАКТ ПОДПИСАН", 0, 0.56, 0.82, {\n        width: 3.28, fontSize: 43, color: "#ffe2a6", glow: "#e5aa54"\n      });
+      this.marketDecisionLabel.material.opacity = 0;
       this.sparkGroup.visible = false;
     }
 
@@ -1010,8 +1017,7 @@
           }
           return desk;
         };
-        if (id === 1) {
-          makeDesk(1, 1, 1); makeDesk(4, 1, 1); makeDesk(1, 4, 1); makeDesk(4, 4, 1);
+        if (typeof G.createDesk !== "function") {\n          const addFallbackDesk = (x, y) => {\n            const px = x + 0.5, pz = y + 0.5;\n            const wood = this.material(0x916b4d, 0.52, 0.14);\n            const metal = this.material(0x405463, 0.38, 0.58);\n            const screen = this.material(0x102c3b, 0.2, 0.22, { emissive: 0x28bfc8, emissiveIntensity: 0.72 });\n            this.box(interior, 0.92, 0.075, 0.56, wood, px, 0.62, pz);\n            for (const dx of [-0.39, 0.39]) for (const dz of [-0.21, 0.21]) this.box(interior, 0.045, 0.58, 0.045, metal, px + dx, 0.30, pz + dz);\n            this.box(interior, 0.42, 0.30, 0.045, metal, px, 0.83, pz - 0.19);\n            this.box(interior, 0.38, 0.25, 0.012, screen, px, 0.84, pz - 0.218, { castShadow: false });\n          };\n          const seats = id === 1 ? [[1,1],[4,1],[1,4],[4,4]] : id === 5 ? [[2,1]] : [[1,1],[4,1]];\n          seats.forEach(([x,y]) => addFallbackDesk(x,y));\n        }\n        if (id === 1) {\n          makeDesk(1, 1, 1); makeDesk(4, 1, 1); makeDesk(1, 4, 1); makeDesk(4, 4, 1);
         } else if (id === 2) {
           makeDesk(1, 1, 2); makeDesk(4, 1, 2);
           if (typeof G.createMeeting === "function") {
@@ -1129,9 +1135,9 @@
 
 
     buildSafeScene(error) {
-      console.warn("IntroCutscene: using self-contained 3D story instead of a static title card.", error);
+      console.warn("IntroCutscene: rebuilding the same cinematic composition without optional game factories.", error);
       if (this.montage) {
-        try { this.scene.remove(this.montage); } catch (removeError) {}
+        try { this.scene?.remove?.(this.montage); } catch (removeError) {}
         try {
           this.montage.traverse((node) => {
             node.geometry?.dispose?.();
@@ -1144,239 +1150,13 @@
       this.montage = new THREE.Group();
       this.montage.name = "IntroCutscene_Resilient3DMontage";
       this.scene.add(this.montage);
-      const group = (name) => {
-        const value = new THREE.Group(); value.name = name; this.montage.add(value); return value;
-      };
-      this.garageGroup = group("IntroSafeGarage");
-      this.cityGroup = group("IntroSafeCity");
-      this.battleGroup = group("IntroSafeMarket");
-      this.towerGroup = group("IntroSafeTower");
-      const mat = (color, roughness = 0.48, metalness = 0.3, extra = {}) =>
-        new THREE.MeshStandardMaterial({ color, roughness, metalness, ...extra });
-      const box = (parent, w, h, d, material, x, y, z) => {
-        const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), material);
-        mesh.position.set(x, y, z); mesh.castShadow = true; mesh.receiveShadow = true;
-        parent.add(mesh); return mesh;
-      };
-      const orb = (parent, radius, material, x, y, z) => {
-        const mesh = new THREE.Mesh(new THREE.SphereGeometry(radius, 14, 10), material);
-        mesh.position.set(x, y, z); parent.add(mesh); return mesh;
-      };
-
-      this.activityMaterials = [];
-      this.officeWorkers = [];
-      this.officeDesks = [];
-      this.cityWindowMaterials = [];
-      this.cars = [];
-      this.beams = [];
-      this.orderParticles = [];
-      this.sparks = [];
-      this.energyRings = [];
-      this.floorGroups = [];
-      this.floorWaves = [];
-      this.windowMaterials = [];
-
-      // Recovery garage: a full-height open bay with an uncluttered employee path.
-      const concrete = mat(0x707b7e, 0.82, 0.08);
-      const wall = mat(0xc5c9c5, 0.82, 0.06);
-      box(this.garageGroup, 6.1, 0.22, 5.3, concrete, 0, -0.12, 0);
-      box(this.garageGroup, 6.1, 2.18, 0.18, wall, 0, 1.09, 2.55);
-      box(this.garageGroup, 1.75, 2.18, 0.18, wall, -2.12, 1.09, -2.58);
-      box(this.garageGroup, 1.75, 2.18, 0.18, wall, 2.12, 1.09, -2.58);
-      const frame = mat(0x607b87, 0.34, 0.74);
-      box(this.garageGroup, 0.18, 1.98, 0.16, frame, -1.22, 0.99, -2.58);
-      box(this.garageGroup, 0.18, 1.98, 0.16, frame, 1.22, 0.99, -2.58);
-      box(this.garageGroup, 2.62, 0.18, 0.20, frame, 0, 2.02, -2.58);
-      this.garageDoorPanel = new THREE.Group();
-      this.garageDoorPanel.name = "IntroSafeAnimatedGarageDoor";
-      this.garageDoorPanel.position.set(0, 0.80, -2.57);
-      this.garageGroup.add(this.garageDoorPanel);
-      const shutter = mat(0x263b48, 0.42, 0.62), shutterEdge = mat(0x607984, 0.34, 0.7);
-      for (let row = 0; row < 12; row++) {
-        const y = -0.72 + row * 0.123;
-        box(this.garageDoorPanel, 2.38, 0.112, 0.06, row % 2 ? shutter : shutterEdge, 0, y, 0);
+      const gameBridge = this.G;
+      this.G = { gridSize: 5, floorId: 0 };
+      try {
+        this.buildScene();
+      } finally {
+        this.G = gameBridge || { gridSize: 5 };
       }
-      const shutterAccent = mat(0x45cfc3, 0.28, 0.46, { emissive: 0x16766f, emissiveIntensity: 0.52 });
-      box(this.garageDoorPanel, 0.026, 1.40, 0.075, shutterAccent, -1.14, 0, 0.03);
-      box(this.garageDoorPanel, 0.026, 1.40, 0.075, shutterAccent, 1.14, 0, 0.03);
-      const deskWood = mat(0x76513a, 0.58, 0.18);
-      const monitor = mat(0x102e3b, 0.22, 0.18, { emissive: 0x1d9ab4, emissiveIntensity: 0.8 });
-      box(this.garageGroup, 1.18, 0.075, 0.62, deskWood, -1.18, 0.69, 0.58);
-      box(this.garageGroup, 0.48, 0.39, 0.055, monitor, -1.18, 0.94, 0.30);
-      const practical = new THREE.PointLight(0xffd09a, 1.15, 7.5, 2);
-      practical.position.set(-0.2, 2.0, 0.6);
-      this.garageGroup.add(practical);
-      this.garagePracticalLight = practical;
-      this.garageStatusLight = orb(this.garageGroup, 0.055,
-        new THREE.MeshBasicMaterial({ color: 0x54dfb4 }), 2.25, 1.1, 2.25);
-      this.garageCarWheels = [];
-      this.garageHeadlights = [];
-      this.buildGarageVisitor({ center: 0, doorZ: -2.57, destinationZ: 0.45 });
-
-      // Night skyline and traffic.
-      // These materials are local to the recovery path; they must not depend
-      // on variables from the old garage-car block that has been removed.
-      const glass = mat(0x9ac4ce, 0.16, 0.32, {
-        transparent: true, opacity: 0.58, depthWrite: false
-      });
-      const rubber = mat(0x101820, 0.92, 0.04);
-      const ground = mat(0x101d29, 0.9, 0.12);
-      box(this.cityGroup, 86, 0.32, 84, ground, 0, -0.35, -8);
-      box(this.cityGroup, 48, 0.07, 3.1, mat(0x1c2a35, 0.82, 0.14), 0, -0.12, -6.5);
-      const windowColors = [0x4cc8d8, 0xf0c16d, 0x7ca3d8, 0x6dd6be];
-      this.competitors = [];
-      for (let i = 0; i < 16; i++) {
-        const side = i % 2 ? 1 : -1;
-        const x = side * (7.5 + (i % 5) * 2.55), z = -12.5 - Math.floor(i / 5) * 4.1;
-        const width = 2.1 + (i % 3) * 0.5, height = 4.2 + (i % 5) * 1.65;
-        const body = mat([0x1b2b3c, 0x223447, 0x293848][i % 3], 0.42, 0.58);
-        const lit = mat(windowColors[i % 4], 0.22, 0.32,
-          { emissive: windowColors[i % 4], emissiveIntensity: 0.55 });
-        const building = new THREE.Group(); building.position.set(x, 0, z); this.cityGroup.add(building);
-        box(building, width, height, 2.0, body, 0, height / 2, 0);
-        for (let row = 0; row < Math.floor(height / 0.75); row++) {
-          for (let col = 0; col < 3; col++) box(building, 0.34, 0.25, 0.035, lit,
-            (col - 1) * width * 0.28, 0.48 + row * 0.75, 1.03);
-        }
-        this.cityWindowMaterials.push(lit);
-        if (i < 3) {
-          const names = ["NORTH CAPITAL", "METRO GROUP", "VECTOR CORP"];
-          this.addLabel(building, names[i], 0, height + 0.42, 1.08,
-            { width: 2.35, fontSize: 38, color: "#ecf6fb", glow: ["#ef6874", "#49cfc4", "#e7b96b"][i] });
-          this.competitors.push({ group: building, point: vec(x, height * 0.72, z + 1.03) });
-        }
-      }
-      this.stars = new THREE.Group(); this.cityGroup.add(this.stars);
-      for (let i = 0; i < 90; i++) {
-        orb(this.stars, 0.035, new THREE.MeshBasicMaterial({ color: 0xc4def0 }),
-          (Math.random() - 0.5) * 70, 9 + Math.random() * 24, -23 - Math.random() * 44);
-      }
-      this.cars = [];
-      for (let i = 0; i < 4; i++) {
-        const vehicle = new THREE.Group();
-        const vehiclePaint = mat([0x4d9d9c, 0xd5a45e, 0x829aaf, 0x6e8a9e][i], 0.28, 0.56);
-        box(vehicle, 1.25, 0.28, 0.62, vehiclePaint, 0, 0.22, 0);
-        box(vehicle, 0.7, 0.26, 0.5, glass, 0, 0.48, 0);
-        const wheels = [];
-        for (const x of [-0.4, 0.4]) for (const z of [-0.29, 0.29]) {
-          const wheel = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 0.08, 12), rubber);
-          wheel.rotation.x = Math.PI / 2; wheel.position.set(x, 0.12, z); vehicle.add(wheel); wheels.push(wheel);
-        }
-        const beamMaterial = new THREE.MeshBasicMaterial({ color: 0xffdca2, transparent: true, opacity: 0.08, depthWrite: false });
-        const beam = box(vehicle, 1.4, 0.08, 0.5, beamMaterial, 1.22, 0.2, 0);
-        vehicle.position.set(-20 + i * 11, 0, -6.5 + (i % 2 ? 0.6 : -0.6));
-        this.cityGroup.add(vehicle); this.cars.push({ group: vehicle, wheels, beam, offset: i * 8.7, speed: 3.2 + i * 0.5 });
-      }
-
-      this.buildMarketBattle();
-
-      // Five floors are built one by one, then the lift and penthouse roof are revealed.
-      const GRID = 7, CELL = 0.9, SPACING = 2.55, WALL_HEIGHT = 2.32, size = GRID * CELL, half = size / 2;
-      this.floorGroups = []; this.floorWaves = []; this.windowMaterials = [];
-      for (let i = 0; i < 5; i++) {
-        const level = new THREE.Group(); level.name = "IntroSafeFloor_" + (i + 1);
-        level.userData.baseY = i * SPACING;
-        level.position.y = level.userData.baseY + 0.92; this.towerGroup.add(level);
-        const frameMat = mat(i === 4 ? 0xc5a46f : 0x718b98, 0.35, 0.7);
-        const wallMat = mat(0x213341, 0.54, 0.52);
-        const glassMat = mat([0x9bc7d7, 0xb6cbd3, 0x3e879a, 0x80b5c8, 0x9eb8ca][i],
-          0.16, 0.24, { transparent: true, opacity: 0.18, depthWrite: false, emissive: 0x0d3340, emissiveIntensity: 0.32 });
-        this.windowMaterials.push(glassMat);
-        box(level, size + 0.28, 0.16, size + 0.28, mat(0x536b78, 0.5, 0.28), 0, -0.08, 0);
-        for (const side of [-1, 1]) {
-          box(level, size - 0.14, WALL_HEIGHT - 0.16, 0.045, glassMat,
-            0, WALL_HEIGHT / 2, side * (half + 0.08));
-          box(level, 0.045, WALL_HEIGHT - 0.16, size - 0.14, glassMat,
-            side * (half + 0.08), WALL_HEIGHT / 2, 0);
-          for (const x of [-half + 0.07, 0, half - 0.07]) {
-            box(level, 0.065, WALL_HEIGHT, 0.075, frameMat, x, WALL_HEIGHT / 2, side * half);
-          }
-          for (const z of [-half + 0.07, 0, half - 0.07]) {
-            box(level, 0.075, WALL_HEIGHT, 0.065, frameMat, side * half, WALL_HEIGHT / 2, z);
-          }
-          box(level, size + 0.1, 0.055, 0.13, frameMat, 0, WALL_HEIGHT - 0.03, side * half);
-          box(level, size + 0.1, 0.045, 0.13, frameMat, 0, 0.03, side * half);
-        }
-        const deskMat = mat(0x75543b, 0.52, 0.22);
-        const screenMat = mat(0x163c4c, 0.22, 0.3, { emissive: 0x27bfd0, emissiveIntensity: 0.8 });
-        for (let d = 0; d < 2; d++) {
-          const dx = d ? 1.15 : -1.15;
-          box(level, 0.88, 0.075, 0.55, deskMat, dx, 0.58, 0.15);
-          box(level, 0.38, 0.28, 0.05, screenMat, dx, 0.83, -0.05);
-        }
-        if (typeof this.G?.createDesk === "function") {
-          const interior = new THREE.Group();
-          interior.name = "IntroSafeOfficeInterior_" + (i + 1);
-          interior.scale.setScalar(0.9);
-          interior.position.set(-half, 0, -half);
-          level.add(interior);
-          const desks = i === 0 ? [[1, 1], [4, 1], [1, 4], [4, 4]]
-            : i === 1 ? [[1, 1], [4, 1]]
-            : i === 2 ? [[1, 1], [2, 4]]
-            : i === 3 ? [[1, 1], [4, 1]] : [[2, 1]];
-          desks.forEach(([x, y]) => {
-            try {
-              this.trackActivity(this.G.createDesk(interior, {
-                type: "desk", x, y, rot: 0, level: Math.min(4, i + 1)
-              }));
-            } catch (error) {
-              console.warn("IntroCutscene: recovery office desk skipped", error);
-            }
-          });
-          if ((i === 1 || i === 4) && typeof this.G.createMeeting === "function") {
-            try {
-              this.trackActivity(this.G.createMeeting(interior, {
-                type: "meeting", x: 2, y: 4, rot: 0, level: i === 4 ? 4 : 2
-              }));
-            } catch (error) {}
-          }
-        }
-
-        const wave = new THREE.Mesh(new THREE.TorusGeometry(size * 0.56, 0.035, 8, 64),
-          new THREE.MeshBasicMaterial({ color: 0xffd17a, transparent: true, opacity: 0, side: THREE.DoubleSide, depthWrite: false }));
-        wave.rotation.x = Math.PI / 2; wave.position.y = 0.22; wave.visible = false;
-        level.add(wave); this.floorWaves.push(wave);
-        level.scale.y = 0.001; this.floorGroups.push(level);
-      }
-      this.totalTowerHeight = 4 * SPACING + WALL_HEIGHT + 0.35;
-      this.constructionCore = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.045, 0.14, this.totalTowerHeight, 14, 1, true),
-        new THREE.MeshBasicMaterial({ color: 0xffd27a, transparent: true, opacity: 0.28, depthWrite: false })
-      );
-      this.constructionCore.position.y = this.totalTowerHeight / 2; this.constructionCore.scale.y = 0.001;
-      this.towerGroup.add(this.constructionCore);
-
-      const liftFrame = mat(0x718895, 0.3, 0.76);
-      const liftGlass = mat(0x69bfd0, 0.18, 0.42,
-        { transparent: true, opacity: 0.24, depthWrite: false, emissive: 0x1b7083, emissiveIntensity: 0.6 });
-      this.elevatorGroup = new THREE.Group(); this.elevatorGroup.name = "IntroWorkingElevator";
-      this.elevatorGroup.position.set(half + 0.62, 0, -0.12); this.towerGroup.add(this.elevatorGroup);
-      for (const x of [-0.42, 0.42]) for (const z of [-0.4, 0.4]) {
-        const post = new THREE.Mesh(new THREE.BoxGeometry(0.09, 13, 0.09), liftFrame);
-        post.position.set(x, 6.25, z); this.elevatorGroup.add(post);
-      }
-      this.elevatorCar = new THREE.Group(); this.elevatorGroup.add(this.elevatorCar);
-      box(this.elevatorCar, 0.72, 0.72, 0.72, liftFrame, 0, 0.36, 0);
-      box(this.elevatorCar, 0.64, 0.62, 0.035, liftGlass, 0, 0.37, 0.37);
-      this.elevatorDoorLeft = box(this.elevatorCar, 0.30, 0.58, 0.025, liftFrame, -0.155, 0.37, 0.40);
-      this.elevatorDoorRight = box(this.elevatorCar, 0.30, 0.58, 0.025, liftFrame, 0.155, 0.37, 0.40);
-      this.elevatorLamp = new THREE.PointLight(0x4bd8e6, 0.9, 2.8, 2);
-      this.elevatorLamp.position.set(0, 0.45, 0); this.elevatorCar.add(this.elevatorLamp);
-      this.elevatorCar.position.y = 0.36;
-
-      this.roof = new THREE.Group(); this.roof.name = "IntroPenthouseRoof";
-      this.roof.position.y = 4 * SPACING + WALL_HEIGHT + 0.11; this.towerGroup.add(this.roof);
-      const roofMat = mat(0x263744, 0.42, 0.64);
-      const goldMat = mat(0xe4bd70, 0.28, 0.72, { emissive: 0x6d4718, emissiveIntensity: 0.75 });
-      box(this.roof, size + 0.38, 0.18, size + 0.38, roofMat, 0, 0, 0);
-      box(this.roof, size + 0.4, 0.055, size + 0.4, goldMat, 0, 0.11, 0);
-      const beaconMat = mat(0xffd18a, 0.25, 0.2, { emissive: 0xff9f3f, emissiveIntensity: 1.7 });
-      this.roofBeacon = orb(this.roof, 0.13, beaconMat, 0, 2.82, -0.2);
-      this.roof.scale.set(0.001, 0.001, 0.001);
-
-      this.cityGroup.visible = true; this.battleGroup.visible = false;
-      this.towerGroup.visible = false; this.garageGroup.visible = true;
-      this.sparkGroup.visible = false;
     }
 
     buildCinematicPolish() {
@@ -1522,11 +1302,11 @@
 
     setStage(index) {
       const stages = [
-        ["НАЧИНАЕТСЯ С ГАРАЖА", "Первое рабочее место. Первая команда. Большая цель."],
-        ["РЫНОК НЕ ЖДЁТ", "Контракты, конкуренты и борьба за каждый заказ."],
-        ["ВВЕРХ, ЭТАЖ ЗА ЭТАЖОМ", "Башня растёт — вместе с масштабом твоего бизнеса."],
-        ["ГОРОД ВИДИТ ТВОЙ УРОВЕНЬ", "Офисы работают, лифт поднимается, команда растёт."],
-        ["ТВОЯ КОРПОРАЦИЯ", "От первого гаража — к собственной империи."]
+        ["ОДНА ИДЕЯ. ОДИН ГАРАЖ.", "Здесь начинается компания. С первого компьютера, первого рабочего места и первой команды."],
+        ["ПЕРВЫЙ БОЛЬШОЙ КОНТРАКТ", "Рынок не ждёт. Три конкурента. Одно предложение, которое изменит всё."],
+        ["СТРОИМ БУДУЩЕЕ", "Пять этажей. Новые рабочие места. Команда становится корпорацией."],
+        ["ВЫШЕ ГОРОДА", "Каждый этаж работает. Лифт поднимается. Вся компания движется вперёд."],
+        ["ТВОЯ КОРПОРАЦИЯ", "От первого рабочего места — к собственной империи."]
       ];
       if (this.stageIndex === index) return;
       this.stageIndex = index;
@@ -1552,252 +1332,283 @@
     update(now) {
       const t = Math.max(0, now - this.startedAt) / 1000;
       this.elapsed = t;
-      const finalProgress = smooth((t - 25.5) / 3);
-      if (t < 6) this.setStage(0);
-      else if (t < 12) this.setStage(1);
-      else if (t < 21.5) this.setStage(2);
-      else if (t < 25.5) this.setStage(3);
+      const finalProgress = smooth((t - 38) / 4);
+
+      if (t < 7.5) this.setStage(0);
+      else if (t < 15.5) this.setStage(1);
+      else if (t < 30.5) this.setStage(2);
+      else if (t < 38) this.setStage(3);
       else this.setStage(4);
 
-      this.garageGroup.visible = t < 6.15;
+      // The acts overlap by a few frames so no empty background is exposed
+      // while the camera leaves one location and arrives at the next.
+      this.garageGroup.visible = t < 7.72;
       this.cityGroup.visible = true;
-      this.battleGroup.visible = t >= 6 && t < 12.2;
-      this.towerGroup.visible = t >= 11.6;
+      this.battleGroup.visible = t >= 7.35 && t < 15.72;
+      this.towerGroup.visible = t >= 14.95;
 
-      // The crane enters with the first tower modules, carries a suspended
-      // load between floors, then clears the skyline before the reveal orbit.
-      const buildingActive = t >= 12 && t < 21.5;
+      const buildingActive = t >= 15.25 && t < 31.0;
       if (this.scaffoldGroup) this.scaffoldGroup.visible = buildingActive;
       if (this.craneGroup) {
         this.craneGroup.visible = buildingActive;
         if (buildingActive) {
-          const buildTime = t - 12;
-          const trolleyX = 0.25 + Math.sin(buildTime * 0.46) * 2.0;
-          const cableLength = 1.1 + 0.62 * (0.5 + 0.5 * Math.sin(buildTime * 0.72 + 0.6));
-          this.craneGroup.rotation.y = Math.sin(buildTime * 0.22) * 0.045;
+          const buildTime = t - 15.25;
+          const trolleyX = 0.20 + Math.sin(buildTime * 0.39) * 2.05;
+          const cableLength = 1.15 + 0.75 * (0.5 + 0.5 * Math.sin(buildTime * 0.57 + 0.6));
+          this.craneGroup.rotation.y = Math.sin(buildTime * 0.19) * 0.055;
           this.craneTrolley.position.set(trolleyX, this.craneTopY, 0);
           this.craneCable.position.set(trolleyX, this.craneTopY - cableLength / 2 - 0.12, 0);
           this.craneCable.scale.y = cableLength;
           this.craneHook.position.set(trolleyX, this.craneTopY - cableLength - 0.28, 0);
-          this.craneBeacon.material.emissiveIntensity = 0.85 + 0.5 * (0.5 + 0.5 * Math.sin(buildTime * 4.8));
-          this.craneWarningLight.intensity = 0.45 + 0.45 * (0.5 + 0.5 * Math.sin(buildTime * 4.8));
+          this.craneHook.rotation.z = Math.sin(buildTime * 0.82) * 0.045;
+          this.craneBeacon.material.emissiveIntensity =
+            0.85 + 0.55 * (0.5 + 0.5 * Math.sin(buildTime * 4.6));
+          this.craneWarningLight.intensity =
+            0.40 + 0.48 * (0.5 + 0.5 * Math.sin(buildTime * 4.6));
         }
       }
       if (this.scaffoldMaterials?.length) {
-        const scaffoldOpacity = 0.66 * (1 - smooth((t - 19.15) / 2.1));
+        const scaffoldOpacity = 0.68 * (1 - smooth((t - 28.7) / 2.25));
         this.scaffoldMaterials.forEach((material) => { material.opacity = scaffoldOpacity; });
       }
       if (this.towerCrownLight) {
-        const crownProgress = smooth((t - 19.2) / 2.3);
-        this.towerCrownLight.intensity = crownProgress * (0.42 + 0.18 * Math.sin(t * 2.2));
+        const crownProgress = smooth((t - 27.1) / 2.5);
+        this.towerCrownLight.intensity = crownProgress * (0.48 + 0.20 * Math.sin(t * 1.8));
       }
+
       if (this.ambientMotes) {
-        this.ambientMotes.visible = t < 6.15 || (t >= 11.8 && t < 25.5);
+        this.ambientMotes.visible = t < 7.72 || (t >= 14.9 && t < 38.2);
         const positions = this.ambientMotes.geometry.attributes.position;
         for (let i = 0; i < this.moteSeeds.length; i++) {
           const seed = this.moteSeeds[i], phase = t * seed.speed + seed.phase;
           positions.setXYZ(i,
-            seed.x + Math.sin(phase) * 0.22,
-            0.2 + ((seed.y - 0.2 + t * seed.speed * 0.32) % 8.5),
-            seed.z + Math.cos(phase * 0.8) * 0.18
+            seed.x + Math.sin(phase) * 0.24,
+            0.2 + ((seed.y - 0.2 + t * seed.speed * 0.30) % 8.5),
+            seed.z + Math.cos(phase * 0.8) * 0.19
           );
         }
         positions.needsUpdate = true;
-        this.ambientMotes.material.opacity = 0.22 + 0.08 * (0.5 + 0.5 * Math.sin(t * 0.8));
+        this.ambientMotes.material.opacity = 0.20 + 0.10 * (0.5 + 0.5 * Math.sin(t * 0.72));
       }
 
-      this.cars.forEach((car) => {
+      // City traffic, office screens and employee rigs remain alive through all cuts.
+      this.cars?.forEach((car) => {
         car.group.position.x = -24 + ((t * car.speed + car.offset) % 48);
         car.wheels?.forEach((wheel) => {
           wheel.rotation.x = Math.PI / 2;
           wheel.rotation.z = t * car.speed * 1.8;
         });
         if (car.beam?.material) car.beam.material.opacity =
-          0.055 + 0.035 * (0.5 + 0.5 * Math.sin(t * 3 + car.offset));
+          0.045 + 0.035 * (0.5 + 0.5 * Math.sin(t * 2.8 + car.offset));
       });
       this.cityWindowMaterials?.forEach((material, index) => {
-        material.emissiveIntensity = 0.28 + 0.2 * (0.5 + 0.5 * Math.sin(t * 1.7 + index * 1.2));
+        material.emissiveIntensity =
+          0.26 + 0.22 * (0.5 + 0.5 * Math.sin(t * 1.55 + index * 1.17));
       });
       this.activityMaterials?.forEach((entry) => {
-        entry.material.emissiveIntensity = entry.base * (0.82 + 0.28 * (0.5 + 0.5 * Math.sin(t * 2.6 + entry.phase)));
+        entry.material.emissiveIntensity =
+          entry.base * (0.80 + 0.32 * (0.5 + 0.5 * Math.sin(t * 2.45 + entry.phase)));
       });
-      // The same employee rigs used by the game now type at their real desks.
       this.officeWorkers?.forEach((worker, index) => {
         try { worker.userData.update(t + index * 0.37); } catch (error) {}
       });
-      if (this.garagePracticalLight) this.garagePracticalLight.intensity =
-        0.95 + 0.22 * (0.5 + 0.5 * Math.sin(t * 2.2));
+
+      // The first workplace wakes up: roller door, workstation and entering colleague.
+      if (this.garagePracticalLight) {
+        this.garagePracticalLight.intensity =
+          1.05 + 0.30 * (0.5 + 0.5 * Math.sin(t * 1.8));
+      }
       if (this.garageDoorPanel) {
-        const shutterProgress = smooth(t / 1.38);
+        const shutterProgress = smooth(t / 1.42);
         this.garageDoorPanel.position.y = 0.80 + 1.72 * shutterProgress;
         this.garageDoorPanel.scale.y = 1 - 0.91 * shutterProgress;
       }
       this.garageTypingArms?.forEach((arm, index) => {
-        arm.rotation.x = -0.68 + Math.sin(t * 7.2 + index * 1.7) * 0.035;
+        arm.rotation.x = -0.68 + Math.sin(t * 7.2 + index * 1.7) * 0.04;
+        arm.rotation.z = Math.sin(t * 3.4 + index) * 0.018;
       });
       if (this.garageEmployeeHead) {
-        this.garageEmployeeHead.rotation.y = Math.sin(t * 0.72) * 0.045;
-        this.garageEmployeeHead.rotation.x = Math.sin(t * 1.1) * 0.018;
+        this.garageEmployeeHead.rotation.y = Math.sin(t * 0.72) * 0.052;
+        this.garageEmployeeHead.rotation.x = Math.sin(t * 1.1) * 0.02;
       }
       this.updateGarageVisitor(t);
-      this.garageHeadlights?.forEach((light, index) => {
-        light.intensity = 0.28 + 0.16 * (0.5 + 0.5 * Math.sin(t * 2.1 + index * 0.6));
-      });
-      this.garageCarWheels?.forEach((wheel) => {
-        wheel.rotation.x = Math.sin(t * 0.25) * 0.015;
-      });
-      if (this.garageStatusLight?.material) this.garageStatusLight.material.color.setHex(
-        Math.sin(t * 3.2) > -0.35 ? 0x54dfb4 : 0x1d594e
-      );
+      if (this.garageStatusLight?.material) {
+        this.garageStatusLight.material.color.setHex(
+          Math.sin(t * 3.2) > -0.35 ? 0x54dfb4 : 0x1d594e
+        );
+      }
 
-      if (t < 6) {
-        const dolly = vec(9.2, 6.1, -16.5).lerp(vec(8.1, 5.1, -14.5), smooth(t / 6));
-        dolly.x += Math.sin(t * Math.PI / 3) * 0.10;
-        dolly.y += Math.sin(t * Math.PI / 3) * 0.04;
-        this.camera.position.copy(dolly);
-        this.camera.fov = lerp(46, 44, smooth(t / 6));
-        this.camera.updateProjectionMatrix();
-        this.camera.lookAt(vec(0, 1.10 + Math.sin(t * 0.55) * 0.025, 0.2));
-        this.applyReducedMotionCamera(vec(9.2, 6.1, -16.5), vec(0, 1.10, 0.2), 46);
-      } else if (t < 12) {
-        const k = smooth((t - 6) / 6);
-        const garageExit = vec(8.1, 5.1, -14.5);
-        const crane = garageExit.lerp(vec(2.5, 6.0, 11.0), k);
-        crane.x += Math.sin(k * Math.PI) * 1.1;
-        crane.z += Math.sin(k * Math.PI * 0.5) * 0.8;
-        this.camera.position.copy(crane);
-        this.camera.fov = lerp(44, 43, k);
-        this.camera.updateProjectionMatrix();
-        const marketLook = vec(0, 1.10, 0.2).lerp(vec(0, 1.8, -4.42), k);
-        marketLook.y += Math.sin(t * 0.8) * 0.055 * k;
-        this.camera.lookAt(marketLook);
-        this.applyReducedMotionCamera(vec(2.5, 6.0, 11.0), vec(0, 1.8, -4.42), 43);
-        this.beams.forEach((beam) => {
-          const phase = ((t - 6) * 0.46 + beam.phase) % 1;
-          const returning = (phase + 0.44) % 1;
-          beam.attackDot.position.copy(beam.curve.getPointAt(phase));
-          beam.counterDot.position.copy(beam.counterCurve.getPointAt(returning));
-          beam.attackDot.scale.setScalar(0.7 + 0.3 * Math.sin(t * 7 + beam.phase));
-          beam.counterDot.scale.setScalar(0.8 + 0.34 * Math.sin(t * 8 + beam.phase));
-        });
-        this.orderParticles.forEach((stream) => {
-          const progress = ((t - 6) * 0.22 + stream.phase) % 1;
-          stream.token.position.copy(stream.curve.getPointAt(progress));
-          stream.token.rotation.y = Math.sin(t * 1.8 + stream.phase) * 0.16;
-          stream.token.rotation.z = Math.sin(t * 2.2 + stream.phase) * 0.06;
-        });
-        this.marketBidBars?.forEach((entry) => {
-          const value = 0.34 + 0.62 * (0.5 + 0.5 * Math.sin((t - 6) * 1.65 + entry.phase));
-          entry.mesh.scale.x = value;
-          entry.mesh.position.x = entry.left + entry.fullWidth * value / 2;
-        });
-        this.sparks.forEach((spark) => {
-          const phase = t * spark.speed + spark.phase;
-          spark.mesh.position.y = 0.75 + Math.sin(phase) * 0.26;
-          spark.mesh.position.x += Math.sin(phase * 0.5) * 0.0008;
-          spark.mesh.material.opacity = 0.18 + 0.26 * (0.5 + 0.5 * Math.sin(phase));
-        });
-        this.battlePulseLight.intensity = 1.1 + (0.5 + 0.5 * Math.sin(t * 7.4)) * 2.2;
-        this.sparkGroup.visible = true;
-        this.sparks.forEach((spark) => {
-          const phase = t * spark.speed + spark.phase;
-          spark.mesh.position.x = Math.sin(phase * 2.2) * 1.48;
-          spark.mesh.position.y = 0.58 + Math.abs(Math.sin(phase * 1.6)) * 1.35;
-          spark.mesh.position.z = 0.24 + Math.cos(phase * 1.8) * 0.035;
-          spark.mesh.scale.setScalar(0.38 + 0.52 * Math.abs(Math.sin(phase)));
-        });
-      } else if (t < 21.5) {
-        const k = smooth((t - 12) / 9.5);
-        const ascent = vec(2.5, 6.0, 11.0).lerp(vec(10.5, 10.5, 17.5), k);
-        ascent.y += Math.sin(k * Math.PI) * 1.1;
-        ascent.x += Math.sin(k * Math.PI * 1.4) * 0.9;
-        this.camera.position.copy(ascent);
-        this.camera.fov = lerp(43, 40, k);
-        this.camera.updateProjectionMatrix();
-        const constructionLook = vec(0, 1.8, -4.42).lerp(vec(0, 5.8, 0), k);
-        constructionLook.y += Math.sin(t * 0.8) * 0.12 * (1 - k);
-        this.camera.lookAt(constructionLook);
-        this.applyReducedMotionCamera(vec(10.5, 10.5, 17.5), vec(0, 5.8, 0), 40);
+      // The tender resolves into a winning offer before the camera rises to the site.
+      this.marketBidBars?.forEach((entry) => {
+        const value = 0.34 + 0.62 * (0.5 + 0.5 *
+          Math.sin((t - 7.5) * 1.45 + entry.phase));
+        entry.mesh.scale.x = value;
+        entry.mesh.position.x = entry.left + entry.fullWidth * value / 2;
+      });
+      if (this.marketDecisionLabel?.material) {
+        this.marketDecisionLabel.material.opacity = smooth((t - 14.05) / 0.7);
+      }
+      if (this.marketPulseLight) {
+        this.marketPulseLight.intensity = 0.95 + (0.5 + 0.5 * Math.sin(t * 6.6)) * 1.65;
+      }
+      this.beams?.forEach((beam) => {
+        const phase = ((t - 7.5) * 0.34 + beam.phase) % 1;
+        const returning = (phase + 0.46) % 1;
+        beam.attackDot.position.copy(beam.curve.getPointAt(phase));
+        beam.counterDot.position.copy(beam.counterCurve.getPointAt(returning));
+        beam.attackDot.scale.setScalar(0.76 + 0.24 * Math.sin(t * 5.8 + beam.phase));
+        beam.counterDot.scale.setScalar(0.82 + 0.20 * Math.sin(t * 6.4 + beam.phase));
+      });
+      this.orderParticles?.forEach((stream) => {
+        const progress = ((t - 7.5) * 0.17 + stream.phase) % 1;
+        stream.token.position.copy(stream.curve.getPointAt(progress));
+        stream.token.rotation.y = Math.sin(t * 1.5 + stream.phase) * 0.12;
+        stream.token.rotation.z = Math.sin(t * 1.9 + stream.phase) * 0.045;
+      });
+      this.sparks?.forEach((spark) => {
+        const phase = t * spark.speed + spark.phase;
+        spark.mesh.position.x = Math.sin(phase * 2.0) * 1.40;
+        spark.mesh.position.y = 0.52 + Math.abs(Math.sin(phase * 1.5)) * 1.12;
+        spark.mesh.position.z = 0.24 + Math.cos(phase * 1.7) * 0.035;
+        spark.mesh.scale.setScalar(0.34 + 0.46 * Math.abs(Math.sin(phase)));
+        spark.mesh.material.opacity = 0.12 + 0.24 * (0.5 + 0.5 * Math.sin(phase));
+      });
+      if (this.sparkGroup) this.sparkGroup.visible = t >= 8.0 && t < 15.5;
+
+      // A floor module is lifted into place, aligned and locked before the next level.
+      if (t >= 15.5 && t < 30.5) {
         this.floorGroups.forEach((floor, index) => {
-          const start = 12 + index * 1.35;
-          const progress = smooth((t - start) / 0.95);
+          const start = 15.65 + index * 2.35;
+          const progress = smooth((t - start) / 1.58);
           floor.scale.y = Math.max(0.001, progress);
-          floor.position.y = (Number(floor.userData.baseY) || index * 2.55) + (1 - progress) * 0.92;
+          floor.position.y =
+            (Number(floor.userData.baseY) || index * 2.55) + (1 - progress) * 0.92;
           const wave = this.floorWaves[index];
           if (wave) {
-            const waveProgress = clamp((t - start) / 1.2);
-            wave.visible = t >= start && t < start + 1.2;
-            wave.scale.setScalar(0.35 + waveProgress * 1.9);
-            wave.material.opacity = (1 - waveProgress) * 0.82;
+            const waveProgress = clamp((t - start) / 1.28);
+            wave.visible = t >= start && t < start + 1.28;
+            wave.scale.setScalar(0.36 + waveProgress * 1.82);
+            wave.material.opacity = (1 - waveProgress) * 0.78;
           }
         });
-        const coreProgress = smooth((t - 12) / 8.6);
+        const coreProgress = smooth((t - 15.5) / 11.2);
         this.constructionCore.scale.y = Math.max(0.001, coreProgress);
         this.constructionCore.position.y = this.totalTowerHeight * coreProgress / 2;
-        this.constructionCore.material.opacity = 0.14 + 0.13 * (0.5 + 0.5 * Math.sin(t * 8.5));
-        const roofProgress = smooth((t - 19.5) / 1.05);
+        this.constructionCore.material.opacity =
+          0.13 + 0.12 * (0.5 + 0.5 * Math.sin(t * 6.8));
+        const roofProgress = smooth((t - 27.0) / 1.18);
         this.roof.scale.set(roofProgress, roofProgress, roofProgress);
-        this.windowMaterials.forEach((material, index) => {
-          material.emissiveIntensity = 0.24 + 0.18 * (0.5 + 0.5 * Math.sin(t * 2.2 + index * 0.33));
+        this.windowMaterials?.forEach((material, index) => {
+          material.emissiveIntensity =
+            0.22 + 0.20 * (0.5 + 0.5 * Math.sin(t * 1.85 + index * 0.40));
         });
-      } else if (t < 25.5) {
-        this.floorGroups.forEach((floor) => { floor.scale.y = 1; floor.position.y = Number(floor.userData.baseY) || 0; });
-        this.floorWaves.forEach((wave, index) => {
-          const pulse = 0.5 + 0.5 * Math.sin(t * 2.1 + index * 0.62);
-          wave.visible = pulse > 0.72;
-          wave.scale.setScalar(0.8 + pulse * 0.42);
-          wave.material.opacity = wave.visible ? 0.22 + pulse * 0.2 : 0;
+      }
+
+      // Construction camera starts exactly on the tender's final framing.
+      if (t < 7.5) {
+        const move = smooth(t / 7.5);
+        const dolly = vec(8.0, 5.4, -18.3).lerp(vec(7.5, 4.75, -16.5), move);
+        dolly.x += Math.sin(t * 0.43) * 0.075;
+        dolly.y += Math.sin(t * 0.58) * 0.035;
+        this.camera.position.copy(dolly);
+        this.camera.fov = lerp(46, 44, move);
+        this.camera.updateProjectionMatrix();
+        this.camera.lookAt(vec(0, 1.08 + Math.sin(t * 0.48) * 0.025, 0.25));
+        this.applyReducedMotionCamera(vec(7.5, 4.75, -16.5), vec(0, 1.08, 0.25), 44);
+      } else if (t < 15.5) {
+        const move = smooth((t - 7.5) / 3.3);
+        const cameraPosition = vec(7.5, 4.75, -16.5).lerp(vec(2.0, 5.9, 12.4), move);
+        cameraPosition.x += Math.sin((t - 10.8) * 0.32) * 0.22 * move;
+        cameraPosition.y += Math.sin((t - 10.8) * 0.42) * 0.06 * move;
+        this.camera.position.copy(cameraPosition);
+        this.camera.fov = lerp(44, 43, move);
+        this.camera.updateProjectionMatrix();
+        const look = vec(0, 1.08, 0.25).lerp(vec(0, 1.8, -4.42), move);
+        look.y += Math.sin(t * 0.48) * 0.045 * move;
+        this.camera.lookAt(look);
+        this.applyReducedMotionCamera(vec(2.0, 5.9, 12.4), vec(0, 1.8, -4.42), 43);
+      } else if (t < 30.5) {
+        const move = smooth((t - 15.5) / 15.0);
+        const cameraPosition = vec(2.0, 5.9, 12.4).lerp(vec(10.5, 10.5, 17.5), move);
+        cameraPosition.y += Math.sin(move * Math.PI) * 0.82;
+        cameraPosition.x += Math.sin(move * Math.PI * 1.3) * 0.62;
+        this.camera.position.copy(cameraPosition);
+        this.camera.fov = lerp(43, 40, move);
+        this.camera.updateProjectionMatrix();
+        const look = vec(0, 1.8, -4.42).lerp(vec(0, 5.8, 0), move);
+        look.y += Math.sin(t * 0.55) * 0.055 * (1 - move);
+        this.camera.lookAt(look);
+        this.applyReducedMotionCamera(vec(10.5, 10.5, 17.5), vec(0, 5.8, 0), 40);
+      } else if (t < 38) {
+        this.floorGroups?.forEach((floor) => {
+          floor.scale.y = 1;
+          floor.position.y = Number(floor.userData.baseY) || 0;
+        });
+        this.floorWaves?.forEach((wave, index) => {
+          const pulse = 0.5 + 0.5 * Math.sin(t * 1.6 + index * 0.62);
+          wave.visible = pulse > 0.77;
+          wave.scale.setScalar(0.82 + pulse * 0.38);
+          wave.material.opacity = wave.visible ? 0.18 + pulse * 0.18 : 0;
         });
         this.constructionCore.scale.y = 1;
         this.constructionCore.position.y = this.totalTowerHeight / 2;
-        this.constructionCore.material.opacity = 0.07;
+        this.constructionCore.material.opacity = 0.055;
         this.roof.scale.set(1, 1, 1);
-        // Start exactly where the construction crane shot ends, then descend
-        // into a closer orbit around the completed tower and moving elevator.
-        const orbitProgress = smooth((t - 21.5) / 4);
-        const orbit = lerp(0.4850114, 1.08, orbitProgress);
-        const radius = lerp(20.685688, 22.4, orbitProgress);
-        const cameraHeight = lerp(10.5, 9.6, orbitProgress) +
-          Math.sin((t - 21.5) * 1.3) * 0.08 * orbitProgress;
-        this.camera.position.set(Math.sin(orbit) * radius, cameraHeight,
-          Math.cos(orbit) * radius);
-        this.camera.fov = lerp(40, 40, orbitProgress);
+        const orbitProgress = smooth((t - 30.5) / 7.5);
+        const startAngle = 0.54042;
+        const startRadius = 20.40833;
+        const orbit = lerp(startAngle, 1.22, orbitProgress);
+        const radius = lerp(startRadius, 22.2, orbitProgress);
+        const height = lerp(10.5, 9.2, orbitProgress);
+        this.camera.position.set(Math.sin(orbit) * radius, height, Math.cos(orbit) * radius);
+        this.camera.fov = lerp(40, 42, orbitProgress);
         this.camera.updateProjectionMatrix();
         this.camera.lookAt(vec(0, lerp(5.8, 6.1, orbitProgress), 0));
-        this.applyReducedMotionCamera(vec(18, 10, 15), vec(0, 6.0, 0), 39);
-        const travel = ((t - 21.5) * 0.34) % 2;
+        this.applyReducedMotionCamera(vec(18.5, 11.1, 18.5), vec(0, 6.1, 0), 42);
+
+        const travel = ((t - 30.5) * 0.24) % 2;
         const elevatorProgress = travel < 1 ? travel : 2 - travel;
         if (this.elevatorCar) this.elevatorCar.position.y = 0.36 + elevatorProgress * 10.15;
-        const doorOpen = Math.max(0, Math.sin((t - 21.5) * 2.4)) * 0.11;
+        const doorOpen = Math.max(0, Math.sin((t - 30.5) * 2.0)) * 0.12;
         if (this.elevatorDoorLeft) this.elevatorDoorLeft.position.x = -0.155 - doorOpen;
         if (this.elevatorDoorRight) this.elevatorDoorRight.position.x = 0.155 + doorOpen;
-        this.elevatorLamp && (this.elevatorLamp.intensity = 0.7 + Math.sin(t * 4.2) * 0.2);
-        this.windowMaterials.forEach((material, index) => {
-          material.emissiveIntensity = 0.3 + 0.22 * (0.5 + 0.5 * Math.sin(t * 2.7 + index * 0.43));
+        if (this.elevatorLamp) {
+          this.elevatorLamp.intensity = 0.72 + Math.sin(t * 3.6) * 0.18;
+        }
+        this.windowMaterials?.forEach((material, index) => {
+          material.emissiveIntensity =
+            0.27 + 0.23 * (0.5 + 0.5 * Math.sin(t * 2.25 + index * 0.44));
         });
+        if (this.roofBeacon?.material) {
+          this.roofBeacon.material.emissiveIntensity =
+            1.15 + 1.65 * (0.5 + 0.5 * Math.sin(t * 4.5));
+          this.roofBeacon.scale.setScalar(0.84 + 0.28 * (0.5 + 0.5 * Math.sin(t * 3.9)));
+        }
+        this.roof.rotation.y = Math.sin((t - 30.5) * 0.25) * 0.035;
       } else {
-        this.floorGroups.forEach((floor) => { floor.scale.y = 1; floor.position.y = Number(floor.userData.baseY) || 0; });
-        this.floorWaves.forEach((wave) => { wave.visible = false; });
+        this.floorGroups?.forEach((floor) => {
+          floor.scale.y = 1;
+          floor.position.y = Number(floor.userData.baseY) || 0;
+        });
+        this.floorWaves?.forEach((wave) => { wave.visible = false; });
         this.constructionCore.scale.y = 1;
         this.constructionCore.position.y = this.totalTowerHeight / 2;
-        this.constructionCore.material.opacity = 0.06;
+        this.constructionCore.material.opacity = 0.05;
         this.roof.scale.set(1, 1, 1);
-        if (this.stars) this.stars.rotation.y = (t - 25.5) * 0.008;
-        // Continue the preceding orbit instead of snapping to a new camera
-        // position at 25.5s. This keeps the final title reveal seamless.
-        const orbit = 1.08 + (t - 25.5) * 0.14, radius = lerp(22.4, 22.8, finalProgress);
-        const cameraHeight = lerp(9.529, 10.0, finalProgress) + Math.sin((t - 25.5) * 0.7) * 0.12;
-        this.camera.position.set(Math.sin(orbit) * radius, cameraHeight,
-          Math.cos(orbit) * radius);
-        this.camera.fov = lerp(40, 39, finalProgress);
+        const orbit = 1.22 + (t - 38) * 0.06;
+        const radius = lerp(22.2, 23.3, finalProgress);
+        const height = lerp(9.2, 9.6, finalProgress);
+        this.camera.position.set(Math.sin(orbit) * radius, height, Math.cos(orbit) * radius);
+        this.camera.fov = lerp(42, 40, finalProgress);
         this.camera.updateProjectionMatrix();
         this.camera.lookAt(vec(0, 6.1, 0));
-        this.applyReducedMotionCamera(vec(18.5, 11.1, 18.5), vec(0, 6.1, 0), 40);
-        this.roof.rotation.y = Math.sin((t - 25.5) * 0.32) * 0.05;
-        this.roofBeacon.material.emissiveIntensity = 1.1 + 1.9 * (0.5 + 0.5 * Math.sin(t * 5.2));
-        this.roofBeacon.scale.setScalar(0.82 + 0.3 * (0.5 + 0.5 * Math.sin(t * 4.1)));
-        this.finalPanel.classList.toggle("visible", t >= 26.35);
-        if (t >= 26.35) this.finalReached = true;
+        this.applyReducedMotionCamera(vec(18.5, 11.1, 18.5), vec(0, 6.1, 0), 42);
+        this.finalPanel.classList.toggle("visible", t >= 39.5);
+        if (t >= 39.5) this.finalReached = true;
+      }
+
+      if (this.progressFill) {
+        this.progressFill.style.transform = "scaleX(" + clamp(t / (DURATION / 1000)) + ")";
       }
     }
 
