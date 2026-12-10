@@ -238,7 +238,7 @@
       floors,
       floorLayouts: layouts,
       activeFloorId,
-      gridSize: floors[activeFloorId]?.gridSize || fallbackGrid,
+      gridSize: floors.find(floor => Number(floor.id) === activeFloorId)?.gridSize || fallbackGrid,
       maxFloors: MAX_FLOORS
     };
   }
@@ -298,7 +298,7 @@
     return wanted === null ? null : (Array.isArray(floors) ? floors.find(floor => floor && Number(floor.id) === wanted) || null : null);
   }
 
-  // The garage (id 0) is independent from the office tower stack.
+  // Return only purchased office floors; the starter Garage is excluded.
   function towerFloors(floors) {
     return (Array.isArray(floors) ? floors : [])
       .filter(floor => {
@@ -314,7 +314,7 @@
     return { built: officeFloors.length, max: MAX_FLOORS - 1, ids: officeFloors.map(floor => Number(floor.id)) };
   }
 
-  // Floor 0 is a one-time starter room; the exterior Garage remains in overview mode.
+  // Floor 0 is a one-time starter room and is removed when the first office floor is purchased.
   function canVisitFloor(floors, id) {
     const wanted = numericId(id);
     if (wanted === null || !getFloor(floors, wanted)) return false;
