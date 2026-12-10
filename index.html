@@ -2861,8 +2861,7 @@ function addInteriorDecor(parent,n,tier,wallH){
   side(.075,wallH*.40,n/2,.075,wallH*.52,n-.12,concrete);
   back(n/2,wallH*.78,.12,n-.18,.018,.025,joint);
   side(.12,wallH*.78,n/2,.025,.018,n-.18,joint);
-  back(n/2,wallH-.075,.12,n-.46,.035,.045,light);
-  side(.12,wallH-.075,n/2,.045,.035,n-.46,light);
+  // Separate turquoise wall-mounted light rail removed; concrete wall remains clean.
   back(n/2,.20,.12,n-.22,.075,.09,joint);
   side(.12,.20,n/2,.09,.075,n-.22,joint);
   for(const x of [n*.22,n*.78]){
@@ -3110,14 +3109,14 @@ function addRoom3D(){
    const add=(along,len,y,h)=>{if(len<=.005||h<=.005)return;const center=along;const geo=axis==="z"?new THREE.BoxGeometry(len,h,wallThickness):new THREE.BoxGeometry(wallThickness,h,len),m=new THREE.Mesh(geo,materials);m.position.set(axis==="z"?center:-wallThickness/2,y+h/2,axis==="z"?-wallThickness/2:center);m.castShadow=true;m.receiveShadow=true;threeFloorGroup.add(m);};
    if(activeFloorId===0&&axis==="z"){
     // Extend the front wall by half its thickness so it meets the side wall at the outside corner.
-    const w=garageDoorOpeningWidth(n),left=(n-w)/2,right=left+w,corner=wallThickness/2;
+    const w=garageDoorOpeningWidth(n),left=(n-w)/2,right=left+w,corner=wallThickness;
     add((left-corner)/2,left+corner,0,wallH);
     add((right+n+corner)/2,n+corner-right,0,wallH);
     return;
    }
    if(!doorOn){
     // Run the side wall from the same corner datum to the far floor edge.
-    add(n/2,n+wallThickness,0,wallH);
+    add(n/2,n+wallThickness*2,0,wallH);
     return;
    }
    const half=doorWidth/2,left=Math.max(0,center-half),right=Math.min(n,center+half);
@@ -6159,8 +6158,8 @@ function objectPlacementBounds(o){if(!o||isDecorType(o.type)&&!DECOR_FLOOR_TYPES
  function placementIntersects(a,b,eps=.0001){return a.x<b.x+b.w-eps&&a.x+a.w>b.x+eps&&a.y<b.y+b.h-eps&&a.y+a.h>b.y+eps;}
 function garageDebrisReservedZone(n=currentGridSize()){
  if(state.viewing||activeFloorId!==0)return null;
- const debrisSize=Math.min(1.5,Math.max(1.2,Number(n)*.30)),workerClearance=1.05;
- // Reserve the visible waste pile plus a continuous 0.55 m service/walkway apron.
+ const debrisSize=Math.min(1.5,Math.max(1.2,Number(n)*.30)),workerClearance=.55;
+ // Reserve the visible waste pile plus one small 0.5 m placement-clearance cell.
  const size=debrisSize+workerClearance;
  return{x:n-size,y:n-size,w:size,h:size};
 }
