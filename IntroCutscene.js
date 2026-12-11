@@ -1355,7 +1355,7 @@
           const baseY = node.position.y;
           node.position.y = baseY + 0.72;
           node.visible = false;
-          plan.pieces.push({ node, baseY, order: plan.pieces.length + order });
+          plan.pieces.push({ node, baseY, order: plan.pieces.length });
           });
         }
         this.elevatorSegments.push(segment);
@@ -1816,17 +1816,21 @@
           : this.garageGroup.localToWorld(vec(this.garageSize / 2 + 1.08, 0.02, -1.69));
         const followPosition = vec(workerWorld.x + 0.18, workerWorld.y + 1.62, workerWorld.z - 2.12);
         const followTarget = vec(workerWorld.x, workerWorld.y + 0.94, workerWorld.z + 1.02);
-        const handoff = smooth((t - 5.85) / 1.65);
+        if (!this.garageCameraInitialized) {
+          this.garageCameraFixedPosition = followPosition.clone();
+          this.garageCameraFixedTarget = followTarget.clone();
+          this.camera.position.copy(followPosition);
+          this.garageCameraInitialized = true;
+        }
+        const handoff = this.reducedMotion ? 0 : smooth((t - 5.85) / 1.65);
+        const cameraBasePosition = this.reducedMotion ? this.garageCameraFixedPosition : followPosition;
+        const cameraBaseTarget = this.reducedMotion ? this.garageCameraFixedTarget : followTarget;
         const broadPosition = vec(7.5, 4.75, -16.5);
         const broadTarget = vec(0, 1.08, 0.25);
-        const desiredPosition = followPosition.clone().lerp(broadPosition, handoff);
-        const desiredTarget = followTarget.clone().lerp(broadTarget, handoff);
-        if (!this.garageCameraInitialized) {
-          this.camera.position.copy(desiredPosition);
-          this.garageCameraInitialized = true;
-        } else {
-          this.camera.position.lerp(desiredPosition, 0.14);
-        }
+        const desiredPosition = cameraBasePosition.clone().lerp(broadPosition, handoff);
+        const desiredTarget = cameraBaseTarget.clone().lerp(broadTarget, handoff);
+        if (this.reducedMotion) this.camera.position.copy(desiredPosition);
+        else this.camera.position.lerp(desiredPosition, 0.14);
         this.camera.fov = lerp(58, 44, handoff);
         this.camera.updateProjectionMatrix();
         this.camera.lookAt(desiredTarget);
