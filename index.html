@@ -746,8 +746,26 @@ const FLOORS=[
  {tier:3,name:"Этаж 3 · IT-башня",floorLabel:"ЭТАЖ 03 · 22×22",gridSize:11,reqPrestige:200,cost:30000,incomeMult:1.65,bonus:65},
  {tier:4,name:"Этаж 4 · Пентхаус",floorLabel:"ЭТАЖ 04 · ПЕНТХАУС · 26×26",gridSize:13,reqPrestige:500,cost:85000,incomeMult:2.0,bonus:100}
 ];
-function createTowerBattleState(){return {battles:0,wins:0,losses:0,streak:0,bestStreak:0,rankedWins:0,practiceWins:0,nextBattleAt:0,lastBattleAt:0,history:[]};}
-function normalizeTowerBattleState(value){const s=value&&typeof value==="object"?value:{},history=Array.isArray(s.history)?s.history.slice(-8).filter(x=>x&&typeof x==="object").map(x=>({name:String(x.name||"Соперник").slice(0,48),kind:x.kind==="ranked"?"ranked":"practice",won:!!x.won,reward:Math.max(0,Math.floor(Number(x.reward)||0)),at:Math.max(0,Number(x.at)||0),attackerWins:Math.max(0,Math.min(3,Number(x.attackerWins)||0)),defenderWins:Math.max(0,Math.min(3,Number(x.defenderWins)||0))})):[];return {battles:Math.max(0,Math.floor(Number(s.battles)||0)),wins:Math.max(0,Math.floor(Number(s.wins)||0)),losses:Math.max(0,Math.floor(Number(s.losses)||0)),streak:Math.max(0,Math.floor(Number(s.streak)||0)),bestStreak:Math.max(0,Math.floor(Number(s.bestStreak)||0)),rankedWins:Math.max(0,Math.floor(Number(s.rankedWins)||0)),practiceWins:Math.max(0,Math.floor(Number(s.practiceWins)||0)),nextBattleAt:Math.max(0,Number(s.nextBattleAt)||0),lastBattleAt:Math.max(0,Number(s.lastBattleAt)||0),history};}
+function createTowerBattleState(){return {battles:0,wins:0,losses:0,streak:0,bestStreak:0,rankedWins:0,practiceWins:0,rating:1000,seasonPoints:0,tactic:"assault",defenseTactic:"bastion",lastRatingDelta:0,nextBattleAt:0,lastBattleAt:0,history:[]};}
+function normalizeTowerBattleState(value){
+ const s=value&&typeof value==="object"?value:{},aT=["assault","breach","precision"],dT=["balanced","adaptive","bastion"];
+ const history=Array.isArray(s.history)?s.history.slice(-8).filter(x=>x&&typeof x==="object").map(x=>({
+  name:String(x.name||"Соперник").slice(0,48),kind:x.kind==="ranked"?"ranked":"practice",won:!!x.won,
+  reward:Math.max(0,Math.floor(Number(x.reward)||0)),at:Math.max(0,Number(x.at)||0),
+  attackerWins:Math.max(0,Math.min(3,Number(x.attackerWins)||0)),defenderWins:Math.max(0,Math.min(3,Number(x.defenderWins)||0)),
+  ratingDelta:Math.max(-100,Math.min(100,Math.floor(Number(x.ratingDelta)||0))),ratingAfter:Math.max(100,Math.min(5000,Math.floor(Number(x.ratingAfter)||1000))),
+  rounds:Array.isArray(x.rounds)?x.rounds.slice(0,3).map(r=>({round:Math.max(1,Math.min(3,Math.floor(Number(r.round)||1))),attackerScore:Math.max(0,Math.floor(Number(r.attackerScore)||0)),defenderScore:Math.max(0,Math.floor(Number(r.defenderScore)||0)),winner:r.winner==="attacker"?"attacker":"defender"})):[] 
+ })):[]; 
+ return {
+  battles:Math.max(0,Math.floor(Number(s.battles)||0)),wins:Math.max(0,Math.floor(Number(s.wins)||0)),losses:Math.max(0,Math.floor(Number(s.losses)||0)),
+  streak:Math.max(0,Math.floor(Number(s.streak)||0)),bestStreak:Math.max(0,Math.floor(Number(s.bestStreak)||0)),
+  rankedWins:Math.max(0,Math.floor(Number(s.rankedWins)||0)),practiceWins:Math.max(0,Math.floor(Number(s.practiceWins)||0)),
+  rating:Math.max(100,Math.min(5000,Math.floor(Number(s.rating)||1000))),seasonPoints:Math.max(0,Math.floor(Number(s.seasonPoints)||0)),
+  tactic:aT.includes(s.tactic)?s.tactic:"assault",defenseTactic:dT.includes(s.defenseTactic)?s.defenseTactic:"bastion",
+  lastRatingDelta:Math.max(-100,Math.min(100,Math.floor(Number(s.lastRatingDelta)||0))),
+  nextBattleAt:Math.max(0,Number(s.nextBattleAt)||0),lastBattleAt:Math.max(0,Number(s.lastBattleAt)||0),history
+ };
+}
 let state={balance:2500,prestige:0,layout:[],floorTier:0,gridSize:5,investments:{},peace:true,selected:null,rotation:0,sellMode:false,viewing:null,totalEarned:0,businessBonus:null,officeIncidents:null,developmentProgress:["root","stage1"],developmentSpecialization:null,entranceDoorSide:null,doorSetupCompleted:false,dailyBonus:{lastClaimDay:-1,streak:0},achievementClaims:[],buildingFloors:[],towerBattle:createTowerBattleState()};
 document.addEventListener("click",function(e){const b=e.target.closest("[data-entrance-side]");if(!b)return;e.preventDefault();e.stopPropagation();const side=b.dataset.entranceSide;if(side!=="left"&&side!=="right")return;state.entranceDoorSide=side;state.doorSetupCompleted=true;try{save();}catch(err){console.error("Door save failed",err);}const gate=document.getElementById("entranceGate");if(gate){gate.classList.remove("show");gate.style.display="none";}try{rebuildThreeScene();updateUI();draw();if(window.startOfficeEntryWalk)window.startOfficeEntryWalk(side);else if(window.playOfficeEntranceDoor)window.playOfficeEntranceDoor();toast("Входная дверь установлена "+(side==="left"?"слева":"справа"));haptic();}catch(err){console.error("Door setup update failed",err);}},true);
 let hasLocalCyberSecurityState=false;
@@ -6433,7 +6451,7 @@ function addEventFeed(msg){const el=document.createElement("div");el.className="
 let leaderboardRefreshInFlight=false;
 async function refreshLeaderboard(){
  if(!db||leaderboardRefreshInFlight)return;leaderboardRefreshInFlight=true;
- try{const {data,error}=await db.from("players").select("id,username,balance,income,prestige,mode,layout").order("prestige",{ascending:false}).limit(50);if(error)throw error;remotePlayers=data||[];}
+ try{const {data,error}=await db.from("players").select("id,username,balance,income,prestige,mode,layout,updated_at").order("prestige",{ascending:false}).limit(50);if(error)throw error;remotePlayers=data||[];}
  catch(e){console.warn("Leaderboard unavailable",e);}
  finally{leaderboardRefreshInFlight=false;}
  renderTop();renderCompanies();renderTowerBattleBoard();
@@ -6470,6 +6488,8 @@ function towerBattleRemotePower(record){
   wins:Number(decoded.towerBattle?.wins)||0
  });
 }
+function towerBattleRemoteRating(record){const decoded=decodeCloudLayout(record?.layout,floorTier);return Math.max(100,Math.min(5000,Math.floor(Number(decoded.towerBattle?.rating)||1000)));}
+function towerBattleRemoteDefense(record){const decoded=decodeCloudLayout(record?.layout,floorTier),value=decoded.towerBattle?.defenseTactic;return ["balanced","adaptive","bastion"].includes(value)?value:"balanced";}
 function towerBattleTrainingRivals(own=towerBattleCurrentPower()){
  return [
   {id:"training_cadet",name:"Учебная команда",label:"ЛЁГКИЙ БОЙ",factor:.76,bonus:3},
@@ -6478,64 +6498,69 @@ function towerBattleTrainingRivals(own=towerBattleCurrentPower()){
  ].map(profile=>{
   const attack=Math.max(1,Math.round(own.attack*profile.factor+profile.bonus));
   const defense=Math.max(1,Math.round(own.defense*profile.factor+profile.bonus));
-  return {...profile,power:{attack,defense,overall:Math.round((attack+defense)/2)}};
+  return {...profile,defenseTactic:"balanced",rating:1000,power:{attack,defense,overall:Math.round((attack+defense)/2)}};
  });
 }
 function renderTowerBattleBoard(){
  const root=$("towerBattleBoard");if(!root)return;
  if(!window.OfficeTowerBattles){root.innerHTML='<div class="tower-battle-empty">Боевой модуль не загрузился. Перезагрузите игру.</div>';return;}
- const battle=normalizeTowerBattleState(state.towerBattle),own=towerBattleCurrentPower();
- const cooldown=Math.max(0,Math.ceil((battle.nextBattleAt-Date.now())/1000));
+ const battle=normalizeTowerBattleState(state.towerBattle),own=towerBattleCurrentPower(),cooldown=Math.max(0,Math.ceil((battle.nextBattleAt-Date.now())/1000));
  const training=towerBattleTrainingRivals(own);
- const online=state.peace?[]:remotePlayers.filter(p=>isTelegramPlayer(p)&&String(p.id)!==String(playerId)&&p.mode==="compete");
+ const online=state.peace?[]:remotePlayers.filter(p=>{if(!isTelegramPlayer(p)||String(p.id)===String(playerId)||p.mode!=="compete")return false;const updated=Date.parse(p.updated_at||"");return Number.isFinite(updated)&&Date.now()-updated<=14*86400000;});
  const disabled=cooldown>0,buttonText=disabled?"Через "+cooldown+" сек.":"Сразиться";
+ const attackOptions=[["assault","Штурм"],["breach","Прорыв"],["precision","Точный расчёт"]],defenseOptions=[["balanced","Баланс"],["adaptive","Адаптивная"],["bastion","Бастион"]];
+ const attackHtml=attackOptions.map(([id,label])=>'<button type="button" data-battle-attack="'+id+'" class="'+(battle.tactic===id?"active":"")+'">'+label+'</button>').join("");
+ const defenseHtml=defenseOptions.map(([id,label])=>'<button type="button" data-battle-defense="'+id+'" class="'+(battle.defenseTactic===id?"active":"")+'">'+label+'</button>').join("");
  const trainingHtml=training.map(r=>'<div class="tower-battle-rival"><div class="tower-rival-copy"><b>'+r.name+'</b><small>'+r.label+'</small><span class="tower-rival-power">АТК '+r.power.attack+' · ЗАЩ '+r.power.defense+'</span></div><button type="button" data-tower-battle="'+r.id+'" '+(disabled?"disabled":"")+'>'+buttonText+'</button></div>').join("");
  const onlineHtml=online.map(p=>{
-  const power=towerBattleRemotePower(p),name=escapeHtml(p.username||("Директор "+String(p.id).slice(-4)));
-  return '<div class="tower-battle-rival"><div class="tower-rival-copy"><b>'+name+'</b><small>КОМПАНИЯ В ЛИГЕ · СНИМОК РЕЙТИНГА</small><span class="tower-rival-power">АТК '+power.attack+' · ЗАЩ '+power.defense+'</span></div><button type="button" data-tower-battle="'+escapeHtml(String(p.id))+'" '+(disabled?"disabled":"")+'>'+buttonText+'</button></div>';
+  const power=towerBattleRemotePower(p),name=escapeHtml(p.username||("Директор "+String(p.id).slice(-4))),rating=towerBattleRemoteRating(p),updated=Date.parse(p.updated_at||""),age=Number.isFinite(updated)?Math.max(0,Math.floor((Date.now()-updated)/3600000)):0;
+  const freshness=age<1?"обновлён недавно":"снимок "+(age<24?age+" ч.":Math.floor(age/24)+" дн.")+" назад";
+  return '<div class="tower-battle-rival"><div class="tower-rival-copy"><b>'+name+'</b><small>ЛИГА · '+freshness+' · '+rating+' ELO</small><span class="tower-rival-power">АТК '+power.attack+' · ЗАЩ '+power.defense+'</span></div><button type="button" data-tower-battle="'+escapeHtml(String(p.id))+'" '+(disabled?"disabled":"")+'>'+buttonText+'</button></div>';
  }).join("");
- const historyHtml=battle.history.slice().reverse().slice(0,4).map(row=>'<div class="tower-battle-history-row '+(row.won?"":"loss")+'"><span>'+escapeHtml(row.name)+' · '+(row.kind==="ranked"?"ЛИГА":"ТРЕНИРОВКА")+'</span><b>'+(row.won?"ПОБЕДА":"ПОРАЖЕНИЕ")+(row.reward?" · +"+money(row.reward):"")+'</b></div>').join("");
- const signature=[state.peace?1:0,own.attack,own.defense,battle.battles,battle.wins,battle.losses,battle.streak,online.length,cooldown,historyHtml].join("|");
- if(root.dataset.signature===signature)return;
- root.dataset.signature=signature;
+ const historyHtml=battle.history.slice().reverse().slice(0,4).map(row=>{
+  const delta=Number(row.ratingDelta)||0,deltaText=delta?(delta>0?" · ELO +":" · ELO ")+delta:"";
+  return '<div class="tower-battle-history-row '+(row.won?"":"loss")+'"><span>'+escapeHtml(row.name)+' · '+(row.kind==="ranked"?"ЛИГА":"ТРЕНИРОВКА")+'</span><b>'+(row.won?"ПОБЕДА":"ПОРАЖЕНИЕ")+(row.reward?" · +"+money(row.reward):"")+deltaText+'</b></div>';
+ }).join("");
+ const signature=[state.peace?1:0,own.attack,own.defense,battle.battles,battle.wins,battle.losses,battle.streak,battle.rating,battle.tactic,battle.defenseTactic,online.length,cooldown,historyHtml].join("|");
+ if(root.dataset.signature===signature)return;root.dataset.signature=signature;
  root.innerHTML='<div class="tower-battle-head"><div><h3>⚔ Битва небоскрёбов</h3><small>Три тактических раунда. Победа — по числу выигранных раундов.</small></div><span class="tower-battle-mode '+(state.peace?"peace":"")+'">'+(state.peace?"МИРНЫЙ РЕЖИМ":"ЛИГА АКТИВНА")+'</span></div>'+
- '<div class="tower-battle-stats"><div class="tower-battle-stat"><small>АТАКА</small><b>'+own.attack+'</b></div><div class="tower-battle-stat"><small>ОБОРОНА</small><b>'+own.defense+'</b></div><div class="tower-battle-stat"><small>РЕЙТИНГ СИЛЫ</small><b>'+own.overall+'</b></div></div>'+
- '<div class="tower-battle-record"><span>Бои <b>'+battle.battles+'</b></span><span>Победы <b>'+battle.wins+'</b></span><span>Поражения <b>'+battle.losses+'</b></span><span>Серия <b>'+battle.streak+'</b></span></div>'+
- (state.peace?'<div class="tower-battle-note">Тренировочные бои уже доступны. Чтобы вызывать другие корпорации из рейтинга, вступи в соревновательную лигу.<br><button type="button" data-battle-join>Вступить в лигу</button></div>':'<div class="tower-battle-note">Ты участвуешь в лиге. Соперники выбираются из доступных компаний в соревновательном режиме.</div>')+
+ '<div class="tower-battle-stats"><div class="tower-battle-stat"><small>АТАКА</small><b>'+own.attack+'</b></div><div class="tower-battle-stat"><small>ОБОРОНА</small><b>'+own.defense+'</b></div><div class="tower-battle-stat"><small>СИЛА БАШНИ</small><b>'+own.overall+'</b></div><div class="tower-battle-stat"><small>РЕЙТИНГ ЛИГИ</small><b>'+battle.rating+'</b></div></div>'+
+ '<div class="tower-battle-doctrine"><div><small>ТАКТИКА АТАКИ</small><div class="tower-battle-tactics">'+attackHtml+'</div></div><div><small>ПРОФИЛЬ ОБОРОНЫ</small><div class="tower-battle-tactics">'+defenseHtml+'</div></div></div>'+
+ '<div class="tower-battle-record"><span>Бои <b>'+battle.battles+'</b></span><span>Победы <b>'+battle.wins+'</b></span><span>Поражения <b>'+battle.losses+'</b></span><span>Серия <b>'+battle.streak+'</b></span><span>Очки сезона <b>'+battle.seasonPoints+'</b></span></div>'+
+ (state.peace?'<div class="tower-battle-note">Тренировочные бои уже доступны. Чтобы вызывать другие корпорации из рейтинга, вступи в соревновательную лигу.<br><button type="button" data-battle-join>Вступить в лигу</button></div>':'<div class="tower-battle-note">Асинхронная лига: бой использует последний сохранённый снимок башни соперника. Одновременный бой в реальном времени требует серверного PvP-модуля.</div>')+
  '<div class="tower-battle-group"><h4>ТРЕНИРОВОЧНЫЕ СОПЕРНИКИ</h4><div class="tower-battle-rivals">'+trainingHtml+'</div></div>'+
- (state.peace?"":'<div class="tower-battle-group"><h4>ДИРЕКТОРЫ В ЛИГЕ · '+online.length+'</h4><div class="tower-battle-rivals">'+(onlineHtml||'<div class="tower-battle-empty">Сейчас нет других директоров в соревновательном режиме. Тренировочные соперники остаются доступны.</div>')+'</div></div>')+
+ (state.peace?"":'<div class="tower-battle-group"><h4>ДИРЕКТОРЫ В ЛИГЕ · '+online.length+'</h4><div class="tower-battle-rivals">'+(onlineHtml||'<div class="tower-battle-empty">Нет свежих профилей в соревновательной лиге. Тренировочные соперники остаются доступны.</div>')+'</div></div>')+
  (historyHtml?'<div class="tower-battle-history"><h4>ПОСЛЕДНИЕ БОИ</h4>'+historyHtml+'</div>':'<div class="tower-battle-empty">История появится после первого боя. За поражение штрафов нет.</div>')+
- '<div class="tower-battle-note" style="margin-top:8px">Состязание с другим игроком рассчитывается по последнему загруженному снимку его башни. Его баланс, постройки и прогресс не изменяются.</div>';
+ '<div class="tower-battle-note" style="margin-top:8px">Рейтинг ELO и награда за победу сохраняются в профиле инициатора. Профиль соперника и его экономика не изменяются.</div>';
 }
 function towerBattleStart(targetId){
- if(!window.OfficeTowerBattles){toast("Боевой модуль недоступен");return;}
+ if(!window.OfficeTowerBattles){toast("Боевое ядро недоступно");return;}
  const now=Date.now(),battle=normalizeTowerBattleState(state.towerBattle);
  if(now<battle.nextBattleAt){toast("Следующий бой будет доступен через "+Math.ceil((battle.nextBattleAt-now)/1000)+" сек.");return;}
  let rival=null,ranked=false;
  if(String(targetId).startsWith("training_"))rival=towerBattleTrainingRivals().find(item=>item.id===String(targetId));
  else{
-  if(state.peace){toast("Включи соревновательный режим в Кабинете");return;}
+  if(state.peace){toast("Включи соревновательный режим в Кабинете игрока");return;}
   const record=remotePlayers.find(p=>isTelegramPlayer(p)&&String(p.id)===String(targetId)&&p.mode==="compete");
-  if(!record){toast("Соперник больше не участвует в лиге. Обнови рейтинг.");renderTop();renderTowerBattleBoard();return;}
+  if(!record){toast("Профиль соперника больше недоступен. Обнови рейтинг.");renderTop();renderTowerBattleBoard();return;}
   if(String(record.id)===String(playerId)){toast("Нельзя вызвать собственную корпорацию");return;}
-  rival={id:String(record.id),name:String(record.username||("Директор "+String(record.id).slice(-4))),power:towerBattleRemotePower(record)};
-  ranked=true;
+  rival={id:String(record.id),name:String(record.username||("Директор "+String(record.id).slice(-4))),power:towerBattleRemotePower(record),rating:towerBattleRemoteRating(record),defenseTactic:towerBattleRemoteDefense(record)};ranked=true;
  }
  if(!rival){toast("Соперник не найден");return;}
- const own=towerBattleCurrentPower(),result=window.OfficeTowerBattles.resolveBattle(own,rival.power),won=result.winner==="attacker";
- const reward=won?Math.round((ranked?480:130)+Math.min(ranked?4200:320,rival.power.overall*(ranked?2.45:.72))+Math.min(600,battle.streak*45)):0;
- const prestigeReward=won?(ranked?12:2):0;
+ const own=towerBattleCurrentPower(),result=window.OfficeTowerBattles.resolveBattle(own,rival.power,Math.random,{attacker:battle.tactic,defender:rival.defenseTactic||"balanced"}),won=result.winner==="attacker";
+ const reward=won?Math.round((ranked?480:130)+Math.min(ranked?4200:320,rival.power.overall*(ranked?2.45:.72))+Math.min(600,battle.streak*45)):0,prestigeReward=won?(ranked?12:2):0;
+ let ratingDelta=0;
+ if(ranked){const expected=1/(1+Math.pow(10,((Number(rival.rating)||1000)-battle.rating)/400));ratingDelta=Math.round(32*((won?1:0)-expected));battle.rating=Math.max(100,Math.min(5000,battle.rating+ratingDelta));battle.lastRatingDelta=ratingDelta;battle.seasonPoints+=won?25:5;}
  battle.battles++;
- if(won){
-  battle.wins++;battle.streak++;battle.bestStreak=Math.max(battle.bestStreak,battle.streak);
-  if(ranked)battle.rankedWins++;else battle.practiceWins++;
-  state.balance+=reward;state.totalEarned=(Number(state.totalEarned)||0)+reward;state.prestige+=prestigeReward;
- }else{battle.losses++;battle.streak=0;}
+ if(won){battle.wins++;battle.streak++;battle.bestStreak=Math.max(battle.bestStreak,battle.streak);if(ranked)battle.rankedWins++;else battle.practiceWins++;state.balance+=reward;state.totalEarned=(Number(state.totalEarned)||0)+reward;state.prestige+=prestigeReward;}
+ else{battle.losses++;battle.streak=0;}
  battle.lastBattleAt=now;battle.nextBattleAt=now+(ranked?45000:18000);
- battle.history.push({name:rival.name,kind:ranked?"ranked":"practice",won,reward,at:now,attackerWins:result.attackerWins,defenderWins:result.defenderWins});
+ battle.history.push({name:rival.name,kind:ranked?"ranked":"practice",won,reward,at:now,attackerWins:result.attackerWins,defenderWins:result.defenderWins,ratingDelta,ratingAfter:battle.rating,rounds:result.rounds.map(round=>({round:round.round,attackerScore:round.attackerScore,defenderScore:round.defenderScore,winner:round.winner}))});
  state.towerBattle=normalizeTowerBattleState(battle);
+ const tacticLabel=window.OfficeTowerBattles.ATTACK_TACTICS[battle.tactic]?.label||"Тактика";
  const rounds=result.rounds.map(round=>"Раунд "+round.round+": "+(round.winner==="attacker"?"ты":"соперник")+" ("+round.attackerScore+" : "+round.defenderScore+")").join(" · ");
- const summary=(won?"ПОБЕДА":"ПОРАЖЕНИЕ")+" · "+rival.name+" · "+result.attackerWins+":"+result.defenderWins+(won?" · Награда "+money(reward)+" · +"+prestigeReward+" ★":" · Штрафов нет");
+ const ratingText=ranked?" · ELO "+(ratingDelta>0?"+":"")+ratingDelta:"";
+ const summary=(won?"ПОБЕДА":"ПОРАЖЕНИЕ")+" · "+rival.name+" · "+result.attackerWins+":"+result.defenderWins+" · "+tacticLabel+(won?" · Награда "+money(reward)+" · +"+prestigeReward+" ★":" · Штрафов нет")+ratingText;
  showNotice(summary);addEventFeed(summary+" · "+rounds);save();updateUI();renderTop();renderTowerBattleBoard();haptic();
 }
 function renderTop(){
@@ -6549,6 +6574,8 @@ function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":
 $("leaderboard").addEventListener("click",e=>{const challenge=e.target.closest("[data-tower-battle]");if(challenge){towerBattleStart(challenge.dataset.towerBattle);return;}const b=e.target.closest("[data-inspect]");if(!b)return;const p=remotePlayers.find(x=>isTelegramPlayer(x)&&String(x.id)===b.dataset.inspect);if(!p)return;const decoded=decodeCloudLayout(p.layout,floorTier);state.viewing={nick:p.username||("Директор "+String(p.id).slice(-4)),layout:decoded.layout,gridSize:decoded.gridSize,floorTier:decoded.floorTier};state.selected=null;go("floor");updateUI();resize();});
 $("towerBattleBoard").addEventListener("click",event=>{
  const join=event.target.closest("[data-battle-join]");if(join){$("modeSwitch")?.click();return;}
+ const attack=event.target.closest("[data-battle-attack]");if(attack){const battle=normalizeTowerBattleState(state.towerBattle);if(!["assault","breach","precision"].includes(attack.dataset.battleAttack))return;battle.tactic=attack.dataset.battleAttack;state.towerBattle=battle;save();renderTowerBattleBoard();haptic();toast("Тактика атаки сохранена");return;}
+ const defense=event.target.closest("[data-battle-defense]");if(defense){const battle=normalizeTowerBattleState(state.towerBattle);if(!["balanced","adaptive","bastion"].includes(defense.dataset.battleDefense))return;battle.defenseTactic=defense.dataset.battleDefense;state.towerBattle=battle;save();renderTowerBattleBoard();haptic();toast("Профиль обороны сохранён для следующих вызовов");return;}
  const challenge=event.target.closest("[data-tower-battle]");if(challenge)towerBattleStart(challenge.dataset.towerBattle);
 });
 setInterval(()=>{if($("page-top")?.classList.contains("active"))renderTowerBattleBoard();},1000);
@@ -8031,5 +8058,10 @@ body.floor-scene-transition #threeRoom{filter:blur(1.1px) brightness(1.14);opaci
 #page-development .dev-map-viewport{inset:calc(env(safe-area-inset-top,0px) + 174px) 0 0!important}
 @media(max-height:700px){#page-development .dev-map-jumps{top:calc(env(safe-area-inset-top,0px) + 125px)}#page-development .dev-map-viewport{inset:calc(env(safe-area-inset-top,0px) + 164px) 0 0!important}}
 @media(max-width:390px){#page-office .player-overview-grid b{font-size:13px}}
+
+#towerBattleBoard .tower-battle-stats{grid-template-columns:repeat(4,minmax(0,1fr))!important}
+#towerBattleBoard .tower-battle-doctrine{display:grid;grid-template-columns:1fr;gap:9px;margin:9px 0;padding:9px;border:1px solid rgba(119,163,190,.14);border-radius:11px;background:rgba(255,255,255,.035)}#towerBattleBoard .tower-battle-doctrine>div>small{display:block;margin-bottom:6px;color:#8fa9bd;font-size:7px;font-weight:950;letter-spacing:.1em}#towerBattleBoard .tower-battle-tactics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}#towerBattleBoard .tower-battle-tactics button{min-width:0;min-height:31px;padding:6px 4px;border:1px solid rgba(116,155,183,.2);border-radius:8px;background:rgba(255,255,255,.035);color:#a9bdcc;font-size:7px;font-weight:900}#towerBattleBoard .tower-battle-tactics button.active{border-color:rgba(221,177,104,.6);background:linear-gradient(130deg,rgba(140,90,35,.34),rgba(26,95,101,.28));color:#ffe8b7;box-shadow:inset 0 0 0 1px rgba(221,177,104,.1)}
+#towerBattleBoard .tower-battle-record{gap:5px}#towerBattleBoard .tower-battle-record span{font-size:7px}
+@media(max-width:390px){#towerBattleBoard .tower-battle-stats{grid-template-columns:repeat(2,minmax(0,1fr))!important}#towerBattleBoard .tower-battle-doctrine{padding:8px}}
 </style></body>
 </html>
