@@ -15,6 +15,19 @@
   const roundLabel=root.querySelector("[data-arena-round]");
   const playerName=root.querySelector("[data-arena-player]");
   const opponentName=root.querySelector("[data-arena-opponent]");
+  const hpNodes={
+   player:{bar:root.querySelector("[data-hp-player-bar]"),value:root.querySelector("[data-hp-player-value]"),side:root.querySelector("[data-hp-player]")},
+   opponent:{bar:root.querySelector("[data-hp-opponent-bar]"),value:root.querySelector("[data-hp-opponent-value]"),side:root.querySelector("[data-hp-opponent]")}
+  };
+  let health={player:100,opponent:100};
+  function paintHealth(){
+   ["player","opponent"].forEach(side=>{
+    const nodes=hpNodes[side],value=Math.round(health[side]);
+    if(nodes.bar)nodes.bar.style.width=value+"%";
+    if(nodes.value)nodes.value.textContent=value+"%";
+    if(nodes.side)nodes.side.classList.toggle("critical",value<=28);
+   });
+  }
   let ownPower=initial.ownPower||{attack:80,defense:82,overall:81};
   let rivalPower=initial.rivalPower||{attack:80,defense:82,overall:81};
   let ownName=String(initial.ownName||"ВАША БАШНЯ");
@@ -152,6 +165,16 @@
    }
    if(phase>=.60){
     const hit=clamp((phase-.60)/.4,0,1),isBlocked=round.winnerSide!==sourceSide;
+    if(battle.lastHitRound!==round.round){
+     battle.lastHitRound=round.round;
+     if(!isBlocked){
+      const attackScore=Math.max(1,Number(round.attackerScore)||1);
+      const defenseScore=Math.max(1,Number(round.defenderScore)||1);
+      const ratio=attackScore/defenseScore;
+      const damage=clamp(14+ratio*12+(round.critical?8:0)+(round.attackerTactic==="disruption"?5:0),14,38);
+      health[targetSide]=clamp(health[targetSide]-damage,0,100);paintHealth();
+     }
+    }
     const x=tx,y=ty;
     ctx.save();ctx.translate(x,y);
     ctx.globalAlpha=(1-hit)*.8;ctx.strokeStyle=isBlocked?"#9df4ff":palette[targetSide].glow;
@@ -168,13 +191,18 @@
    const playerTower=drawTower("player",ownPower,time,battle?battle.playerImpact:0,battle?battle.playerShield:0);
    const opponentTower=drawTower("opponent",rivalPower,time,battle?battle.opponentImpact:0,battle?battle.opponentShield:0);
    if(battle){
-    const elapsed=Math.max(0,time-battle.started),roundDuration=1750;
+    const elapsed=Math.max(0,time-battle.started),roundDuration=7200;
     battle.playerTower=playerTower;battle.opponentTower=opponentTower;
-    if(elapsed>=roundDuration*3){
-     if(!battle.completed){
+    if(elapsed>=roundDuration*3+2200){
+     if(!battle.finalHit){
+      battle.finalHit=true;battle.finalHitAt=time;
+      const loser=battle.result.winner==="attacker"?"opponent":"player";
+      health[loser]=0;paintHealth();
+      setText(status,"ФИНАЛЬНЫЙ УДАР · БАШНЯ ПОТЕРЯЛА УСТОЙЧИВОСТЬ");
+     }else if(!battle.completed&&time-battle.finalHitAt>=1850){
       battle.completed=true;finishedResult=battle.result;
       const won=battle.result.winner==="attacker";
-      setText(status,won?"ПОБЕДА · БАШНЯ СОХРАНИЛА ПРЕИМУЩЕСТВО":"ПОРАЖЕНИЕ · СОПЕРНИК ОКАЗАЛСЯ СИЛЬНЕЕ");
+      setText(status,won?"ПОБЕДА · КОРПОРАЦИЯ УДЕРЖАЛА АРЕНУ":"ПОРАЖЕНИЕ · СОПЕРНИК ЗАХВАТИЛ ПРЕИМУЩЕСТВО");
       setText(roundLabel,battle.result.attackerWins+" : "+battle.result.defenderWins+"  ·  МАТЧ ЗАВЕРШЁН");
       if(typeof battle.onComplete==="function")battle.onComplete(battle.result);
      }
@@ -214,12 +242,12 @@
    if(next.rivalPower)rivalPower=next.rivalPower;
    if(next.ownName)ownName=String(next.ownName);
    if(next.rivalName)rivalName=String(next.rivalName);
-   setText(playerName,ownName.toUpperCase());setText(opponentName,rivalName.toUpperCase());
+   setText(playerName,ownName.toUpperCase());setText(opponentName,rivalName.toUpperCase());paintHealth();
   }
   function play(result,meta={}){
    if(!result||!Array.isArray(result.rounds))return false;
-   finishedResult=null;
-   battle={result,started:started(),completed:false,lastRound:0,onRound:meta.onRound||null,onComplete:meta.onComplete||null,playerTower:null,opponentTower:null,playerImpact:0,opponentImpact:0,playerShield:0,opponentShield:0};
+   finishedResult=null;health={player:100,opponent:100};paintHealth();
+   battle={result,started:started(),completed:false,finalHit:false,lastHitRound:0,lastRound:0,onRound:meta.onRound||null,onComplete:meta.onComplete||null,playerTower:null,opponentTower:null,playerImpact:0,opponentImpact:0,playerShield:0,opponentShield:0};
    setText(status,"ДВЕ КОРПОРАЦИИ · БОЙ НАЧИНАЕТСЯ");
    setText(roundLabel,"РАСЧЁТ СТРАТЕГИИ · АВТОРЕЖИМ");
    return true;
