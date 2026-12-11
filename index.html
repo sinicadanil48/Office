@@ -6948,7 +6948,7 @@ function towerBattleRenderLoadout(){
 function towerBattleRenderHistory(battle){
  const host=$("tbLobbyHistory");if(!host)return;
  const history=Array.isArray(battle.history)?battle.history.slice().reverse().slice(0,3):[];
- const count=$("tbHistoryCount");if(count)count.textContent=battle.battles+" БОЁВ";
+ const count=$("tbHistoryCount");if(count)count.textContent=(Number(towerBattleLiveProfile?.battles)||battle.battles)+" БОЁВ";
  if(!history.length){host.innerHTML='<div class="tb-history-empty">История матчей появится после первого боя.</div>';return;}
  host.innerHTML=history.map(item=>{
   const date=item.at?new Date(item.at).toLocaleDateString("ru-RU",{day:"2-digit",month:"short"}):"";
@@ -7033,6 +7033,7 @@ async function towerBattleRefreshLiveProfile(){
   const result=await towerBattleLiveClient.profile();
   if(result?.profile)towerBattleLiveProfile=result.profile;
   towerBattleRenderLobby();
+  if(result?.match&&towerBattleMenuPhase==="lobby")towerBattleLiveOpenMatch(result.match);
   return towerBattleLiveProfile;
  }catch(error){
   console.warn("Live PvP profile request failed",error);
@@ -7057,7 +7058,15 @@ async function towerBattleStartLiveQueue(){
  $("tbSearchCancel").disabled=false;
  try{
   const response=await towerBattleLiveClient.join();
-  if(!towerBattleLiveSearching)return;
+  if(!towerBattleLiveSearching){
+   if(response?.status==="matched"&&response.match){
+    if(!(towerBattleMenuPhase==="live"&&towerBattleLiveMatch?.id===response.match.id))towerBattleLiveOpenMatch(response.match);
+   }else{
+    const cleanup=await towerBattleLiveClient.cancel();
+    if(cleanup?.status==="matched"&&cleanup.match&&!(towerBattleMenuPhase==="live"&&towerBattleLiveMatch?.id===cleanup.match.id))towerBattleLiveOpenMatch(cleanup.match);
+   }
+   return;
+  }
   if(response.status==="matched"&&response.match){
    towerBattleLiveSearching=false;towerBattleLiveOpenMatch(response.match);return;
   }
@@ -7236,6 +7245,36 @@ function towerBattleLiveComplete(match){
  const landedOwn=(match.roundResults||[]).filter(round=>match.you==="one"?round.player_one_landed:round.player_two_landed).length;
  const landedRival=(match.roundResults||[]).filter(round=>match.you==="one"?round.player_two_landed:round.player_one_landed).length;
  $("tbResultAnalysis").innerHTML='<div><b>ВАШИ ПОПАДАНИЯ</b><small>'+landedOwn+' из 3 атак достигли башни соперника.</small></div><div><b>ОТРАЖЕНО АТАК</b><small>'+Math.max(0,3-landedRival)+' из 3 атак соперника остановлены.</small></div>';
+ if(!match.historySaved){
+  const battle=normalizeTowerBattleState(state.towerBattle);
+  const ownIsOne=match.you==="one";
+  const roundHistory=(match.roundResults||[]).map(round=>{
+   const ownAttack=(ownIsOne?round.player_one_attack_tactic:round.player_two_attack_tactic)||"assault";
+   const ownDefense=(ownIsOne?round.player_one_defense_tactic:round.player_two_defense_tactic)||"bastion";
+   const ownWon=round.winner===match.you;
+   return {
+    round:Number(round.round)||1,
+    attackerScore:Number(ownIsOne?round.player_one_attack:round.player_two_attack)||0,
+    defenderScore:Number(ownIsOne?round.player_two_defense:round.player_one_defense)||0,
+    winner:ownWon?"attacker":"defender",winnerSide:ownWon?"player":"opponent",
+    attackingSide:"player",attackerTactic:ownAttack,defenderTactic:ownDefense,
+    attackerLabel:towerBattleLiveTacticLabel(ownAttack,"attack"),
+    defenderLabel:towerBattleLiveTacticLabel(ownDefense,"defense"),
+    critical:false,blocked:!(ownIsOne?round.player_one_landed:round.player_two_landed)
+   };
+  });
+  const ownScore=Number(ownIsOne?match.playerOneScore:match.playerTwoScore)||0;
+  const rivalScore=Number(ownIsOne?match.playerTwoScore:match.playerOneScore)||0;
+  const opponentName=String(ownIsOne?match.playerTwo?.name||"Соперник":match.playerOne?.name||"Соперник");
+  battle.history.push({
+   opponentId:"",name:opponentName,kind:"ranked",won:match.winner===match.you,reward:0,at:Date.now(),
+   attackerWins:ownScore,defenderWins:rivalScore,ratingDelta:Number(match.myRatingDelta)||0,
+   ratingAfter:Number(match.profile?.rating||towerBattleLiveProfile?.rating||1000),rounds:roundHistory
+  });
+  state.towerBattle=normalizeTowerBattleState(battle);
+  match.historySaved=true;
+  save();
+ }
  $("tbResultRounds").innerHTML=(match.roundResults||[]).map(round=>{
   const ownWon=round.winner===match.you;
   const ownAttack=match.you==="one"?round.player_one_attack_tactic:round.player_two_attack_tactic;
