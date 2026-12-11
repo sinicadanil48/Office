@@ -232,3 +232,7 @@ assert.ok(html.includes('data-battle-attack=') && html.includes('data-battle-def
 assert.ok(html.includes('entryOpening=floorId===1&&axis==="z"&&side===1') && html.includes('doorGlass'), "The tower's first storey must include a real facade entrance opening and glass doors");
 assert.ok(!towerSource.includes('label(level,floor.label||floor.name'), "The tower facade must not display redundant floor-number labels");
 assert.ok(html.includes('floor01-lobby-library') && html.includes('floor01-lobby-plant-left'), "Newly purchased office floor 01 must have a decorative lobby starter set");
+
+assert.ok(html.includes('function ensureFirstOfficeLobby()') && html.includes('firstOfficeLobbyGifted'), "Existing saves with an empty first office floor must receive the lobby exactly once");
+assert.ok(html.includes('snapshotAt=Date.parse(record.updated_at||"")') && html.includes('14*86400000'), "A challenge must reject a stale opponent snapshot even when initiated from an older UI list");
+assert.ok(html.includes('tower-history-rounds') && html.includes('round.attackerScore+" : "+round.defenderScore'), "Battle history must retain and display per-round score records");
