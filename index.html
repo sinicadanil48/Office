@@ -707,7 +707,7 @@ body.reduce-motion #page-development.active .dev-map-shell,body.reduce-motion .d
     <h2>ПОИСК<br><span>СОПЕРНИКА</span></h2>
     <p id="tbSearchStatus">Сканируем корпорации лиги…</p>
     <div class="tb-search-progress"><i></i></div>
-    <div class="tb-search-vs"><div><b id="tbSearchPlayer">ВАША БАШНЯ</b><small>АТАКА <span id="tbSearchPower">—</span></small></div><span>VS</span><div><b>НЕИЗВЕСТНЫЙ ИГРОК</b><small>ОЖИДАЕМ ДАННЫЕ</small></div></div>
+    <div class="tb-search-vs"><div><b id="tbSearchPlayer">ВАША БАШНЯ</b><small>МОЩЬ <span id="tbSearchPower">—</span></small></div><span>VS</span><div><b>НЕИЗВЕСТНЫЙ ИГРОК</b><small>ОЖИДАЕМ ДАННЫЕ</small></div></div>
     <button class="tb-ghost-button" id="tbSearchCancel" type="button">ОТМЕНИТЬ ПОИСК</button>
    </div>
   </section>
@@ -6807,6 +6807,7 @@ function openTowerBattleMode(){
  setNavMore(false);
  root.classList.add("show");root.setAttribute("aria-hidden","false");
  document.body.classList.add("tower-battle-open");
+ const app=$("app");if(app){app.inert=true;app.setAttribute("aria-hidden","true");}
  towerBattleRenderLobby();towerBattleSetView("lobby");
  const nav=$(".battle-nav-btn");nav?.classList.add("active");
  haptic();
@@ -6819,6 +6820,7 @@ function closeTowerBattleMode(){
  towerBattleArenaController?.destroy();towerBattleArenaController=null;
  const root=$("towerBattleMode");if(root){root.classList.remove("show");root.setAttribute("aria-hidden","true");}
  document.body.classList.remove("tower-battle-open");
+ const app=$("app");if(app){app.inert=false;app.removeAttribute("aria-hidden");}
  $(".battle-nav-btn")?.classList.remove("active");
  towerBattleMenuPhase="closed";towerBattleCurrentMatch=null;
 }
