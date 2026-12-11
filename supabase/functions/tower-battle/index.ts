@@ -26,7 +26,7 @@ function extractMeta(layout: unknown) {
   const list = Array.isArray(layout) ? layout : [];
   return asObject(list.find((item: any) => item && item.type === "__meta"));
 }
-function computePower(record: Record<string, any>) {
+function computePower(record: Record<string, any>, liveWins = 0) {
   const meta = extractMeta(record.layout);
   const legacy = Array.isArray(record.layout) ? record.layout.filter((item: any) => item && item.type !== "__meta" && item.type !== "boss") : [];
   const layouts = asObject(meta.floorLayouts);
@@ -58,13 +58,13 @@ function computePower(record: Record<string, any>) {
     80 + Math.min(145, Math.sqrt(prestige) * 1.8) + incomeScore + floors * 11 + desks * 5.5 +
     technology * 9 + progress.length * 3.15 + technology * 2.4 + branches * 4 +
     upgradeLevels * 2.35 + upgradedObjects * 1.1 + upgradedAdvanced * 4.4 + employees * 1.35 +
-    Math.min(35, safeNumber(meta.towerBattle?.wins)) * 0.8 + Math.min(180, objects.length) * 0.18
+    Math.min(35, safeNumber(liveWins)) * 0.8 + Math.min(180, objects.length) * 0.18
   );
   const defense = Math.round(
     82 + Math.min(115, Math.sqrt(prestige) * 1.52) + floors * 14 + security * 23 + desks * 1.35 +
     technology * 6.2 + progress.length * 2.35 + technology * 2 + branches * 4.6 +
     upgradeLevels * 1.85 + upgradedObjects * 1.35 + upgradedAdvanced * 3.1 + employees * 1.1 +
-    Math.min(35, safeNumber(meta.towerBattle?.wins)) * 0.6 + Math.min(180, objects.length) * 0.32
+    Math.min(35, safeNumber(liveWins)) * 0.6 + Math.min(180, objects.length) * 0.32
   );
   const overall = Math.round((attack + defense) / 2 + incomeScore * 0.18);
   return { attack, defense, overall };
@@ -202,7 +202,7 @@ Deno.serve(async (request: Request) => {
           wins: Number(profile.wins) || 0,
           losses: Number(profile.losses) || 0,
           battles: Number(profile.battles) || 0,
-          power: computePower(item),
+          power: computePower(item, Number(profile.wins) || 0),
           updated_at: item.updated_at
         };
       }).sort((a: any, b: any) => b.rating - a.rating || Date.parse(b.updated_at) - Date.parse(a.updated_at)).slice(0, 50);
@@ -211,7 +211,9 @@ Deno.serve(async (request: Request) => {
 
     if (action === "join") {
       if (playerRow.mode !== "compete") return json({ error: "Enable competitive mode before joining the live league." }, 403);
-      const power = computePower(playerRow);
+      const { data: liveProfile, error: liveProfileError } = await admin.rpc("tower_battle_get_profile", { p_player_id: playerId, p_username: username, p_initial_rating: initialRating });
+      if (liveProfileError) throw liveProfileError;
+      const power = computePower(playerRow, Number(liveProfile?.wins) || 0);
       const meta = extractMeta(playerRow.layout);
       const saved = asObject(meta.towerBattle);
       const loadout = {
