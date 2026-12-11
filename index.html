@@ -662,7 +662,28 @@ body.reduce-motion #page-development.active .dev-map-shell,body.reduce-motion .d
 .tb-hit-callout.critical{border-color:rgba(255,218,145,.7);background:rgba(62,39,14,.94);color:#ffe5a8;font-size:clamp(9px,2.3vw,12px);box-shadow:0 0 26px rgba(255,185,91,.25)}
 .tb-hit-callout.blocked{border-color:rgba(134,228,255,.55);background:rgba(6,39,58,.94);color:#b4edff}
 @keyframes tbDamageFloat{0%{opacity:0;margin-top:18px;filter:blur(3px)}14%{opacity:1;filter:blur(0)}72%{opacity:1}100%{opacity:0;margin-top:-72px}}
-@media(prefers-reduced-motion:reduce){.tb-hit-callout{animation-duration:.01ms!important}}</style></head>
+@media(prefers-reduced-motion:reduce){.tb-hit-callout{animation-duration:.01ms!important}}</style><style id="tower-battle-specializations">
+.tb-specialization-panel{margin:9px 0;padding:10px;border:1px solid rgba(226,178,103,.2);border-radius:14px;background:linear-gradient(145deg,rgba(56,44,31,.38),rgba(10,26,41,.82))}
+.tb-specialization-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.tb-specialization-option{display:grid;justify-items:center;gap:4px;min-width:0;min-height:100px;padding:8px 5px;border:1px solid rgba(127,164,185,.18);border-radius:10px;background:rgba(255,255,255,.035);color:#9db6c3;text-align:center}
+.tb-specialization-option>span{display:grid;place-items:center;width:25px;height:25px;border:1px solid rgba(214,176,112,.25);border-radius:8px;background:rgba(167,112,42,.13);color:#e8c486;font-size:15px}
+.tb-specialization-option b{font-size:7px;letter-spacing:.08em;color:#d9e8ef}
+.tb-specialization-option small{font-size:6px;line-height:1.35;color:#809baa}
+.tb-specialization-option i{font-size:5px;font-style:normal;line-height:1.35;color:#d4ad70;font-weight:950}
+.tb-specialization-option.selected{border-color:rgba(228,185,112,.68);background:linear-gradient(145deg,rgba(158,105,43,.2),rgba(27,95,101,.18));box-shadow:inset 0 0 0 1px rgba(235,192,117,.12),0 0 14px rgba(220,169,94,.08)}
+.tb-specialization-option.selected>span{border-color:rgba(241,201,133,.6);background:rgba(174,118,45,.22);color:#ffe0a2}
+.tb-specialization-option.selected b{color:#ffe3b1}
+.tb-specialization-summary{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:8px;padding:7px 8px;border-radius:8px;background:rgba(255,255,255,.035)}
+.tb-specialization-summary b{font-size:7px;letter-spacing:.08em;color:#f0d39e}
+.tb-specialization-summary span{font-size:6px;line-height:1.4;color:#8da8b6;text-align:right}
+.tb-ability-button{width:100%;display:flex;align-items:center;gap:9px;margin:9px 0;padding:9px 10px;border:1px solid rgba(222,181,111,.3);border-radius:12px;background:linear-gradient(110deg,rgba(107,73,30,.19),rgba(15,39,55,.8));color:#dfebef;text-align:left}
+.tb-ability-icon{display:grid;place-items:center;width:30px;height:30px;flex:0 0 30px;border-radius:9px;background:rgba(214,163,76,.15);color:#f4c679;font-size:17px}
+.tb-ability-button>span:nth-child(2){flex:1;min-width:0}.tb-ability-button b,.tb-ability-button small{display:block}.tb-ability-button b{font-size:8px;letter-spacing:.08em;color:#f2d39d}.tb-ability-button small{margin-top:4px;font-size:6px;color:#8da7b7;line-height:1.3}
+.tb-ability-button>i{padding:5px 7px;border:1px solid rgba(88,207,168,.27);border-radius:7px;background:rgba(29,133,98,.12);color:#89e1bf;font-style:normal;font-size:6px;font-weight:1000;letter-spacing:.08em}
+.tb-ability-button.selected{border-color:rgba(102,229,199,.68);background:linear-gradient(110deg,rgba(25,137,123,.25),rgba(36,65,84,.8));box-shadow:0 0 15px rgba(68,204,182,.1)}
+.tb-ability-button.used,.tb-ability-button:disabled{opacity:.55;filter:saturate(.6)}
+@media(max-width:370px){.tb-specialization-option{padding:7px 3px;min-height:94px}.tb-specialization-option b{font-size:6px}.tb-specialization-option small{font-size:5px}.tb-specialization-option i{font-size:4.7px}.tb-ability-button{padding:8px}}
+</style></head>
 <body><div class="top-hud glass" id="topHud"><div class="hud-head"><div class="hud-brand">КОРПОРАТИВНЫЙ НЕБОСКРЁБ<b id="hudPlayer">Директор</b></div><div class="hud-floor" id="hudFloor">ВАШ ОФИС · ГАРАЖ · 5×5</div><button id="towerOverviewOpen" type="button" aria-label="Показать гараж">🚗 Гараж</button><button id="devButton" type="button" aria-label="Открыть режим разработчика">🛠 Dev</button></div><div class="hud-stats" id="hudStats"></div><div class="goal-line" id="directorGoal"><div class="goal-copy"><b>Цель директора</b> · Развивайте этаж<div class="goal-progress"><i id="goalFill"></i></div></div><button id="goalToggle" type="button">Цель</button></div></div><div class="floor-actions" id="floorActions"><button class="build" id="openShop">🔨 Строить</button><button id="moveBtn">↔ Переместить</button><button id="quickSell">💰 Продать</button></div><div class="install-bar glass" id="installBar"><span class="install-label" id="installLabel">Установка</span><button id="installRotate">↻ Повернуть</button><button id="cancelInstall">✕ Отмена</button></div><div class="build-preview-bar glass" id="buildPreviewBar" aria-live="polite"><div class="build-preview-info" id="buildPreviewInfo">Выберите клетку</div><button id="previewRotate">🔄 Повернуть</button><button class="preview-accept" id="previewAccept" disabled>✅ Принять</button><button id="previewCancel">✕ Отмена</button></div>
 <div id="app">
 <header><div class="brand">▰ КОРПОРАТИВНЫЙ <span>НЕБОСКРЁБ</span></div><div class="profile"><b id="playerName">Вы (Директор)</b>ВАШ ОФИС · ЭТАЖ 01</div></header>
@@ -859,7 +880,16 @@ body.reduce-motion #page-development.active .dev-map-shell,body.reduce-motion .d
      <button id="tbPvPModeToggle" type="button">ВСТУПИТЬ В ЛИГУ</button>
     </div>
     <div class="tb-league-progress"><div class="tb-league-progress-head"><b id="tbLeagueName">БРОНЗА</b><span id="tbLeagueNext">ДО СЛЕДУЮЩЕЙ ЛИГИ · 200 ELO</span></div><div class="tb-league-track"><i id="tbLeagueFill"></i></div></div>
-    <div class="tb-loadout-panel">
+    <div class="tb-specialization-panel">
+    <div class="tb-loadout-title"><b>СПЕЦИАЛИЗАЦИЯ КОРПОРАЦИИ</b><span>ПАССИВНЫЙ БОНУС + УНИКАЛЬНЫЙ НАВЫК</span></div>
+    <div class="tb-specialization-grid" id="tbSpecializations">
+     <button type="button" class="tb-specialization-option" data-specialization-id="vanguard"><span>⚔</span><b>АВАНГАРД</b><small>Атака +6% · оборона −1,5%</small><i>ПЕРЕГРУЗКА · +22% АТАКИ</i></button>
+     <button type="button" class="tb-specialization-option" data-specialization-id="bastion"><span>⬡</span><b>БАСТИОН</b><small>Оборона +7% · атака −1,5%</small><i>АБСОЛЮТНЫЙ ЩИТ · +24% ЗАЩИТЫ</i></button>
+     <button type="button" class="tb-specialization-option" data-specialization-id="engineer"><span>⌘</span><b>ИНЖЕНЕР</b><small>Атака и оборона +2,5%</small><i>ЭМИ · −18% АТАКИ ВРАГА</i></button>
+    </div>
+    <div class="tb-specialization-summary" id="tbSpecializationSummary"><b id="tbSpecializationName">АВАНГАРД</b><span id="tbSpecializationAbility">ПЕРЕГРУЗКА · один раунд +22% к атаке</span></div>
+   </div>
+   <div class="tb-loadout-panel">
      <div class="tb-loadout-title"><b>БОЕВАЯ ДОКТРИНА</b><span>ВЫБЕРИ ПЛАН ДО НАЧАЛА МАТЧА</span></div>
      <div class="tb-loadout-group"><div class="tb-loadout-label"><b>АТАКА</b><small>Как наносить основной урон</small></div>
       <div class="tb-tactic-grid" id="tbAttackTactics">
@@ -945,6 +975,7 @@ body.reduce-motion #page-development.active .dev-map-shell,body.reduce-motion .d
      </div>
      <div class="tb-tactic-readout defensive" id="tbLiveDefenseReadout" aria-live="polite"><b id="tbLiveDefenseReadoutTitle">Бастион</b><span id="tbLiveDefenseReadoutStats">Модификаторы защиты</span></div>
     </div>
+    <button type="button" class="tb-ability-button" id="tbLiveAbilityButton" aria-pressed="false"><span class="tb-ability-icon">⚡</span><span><b id="tbLiveAbilityName">ПЕРЕГРУЗКА</b><small id="tbLiveAbilityCopy">Один раз за матч · +22% к атаке</small></span><i id="tbLiveAbilityState">ГОТОВА</i></button>
     <button class="tb-primary-button tb-live-submit" id="tbLiveSubmit" type="button"><span class="tb-button-icon">⚔</span><span><b>ОТПРАВИТЬ ХОД</b><small>ПОСЛЕ ОТПРАВКИ ИЗМЕНИТЬ ЕГО НЕЛЬЗЯ</small></span><svg viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></svg></button>
    </div>
    <div class="tb-live-waiting" id="tbLiveWaiting" hidden>
@@ -1250,7 +1281,7 @@ const FLOORS=[
 ];
 function createTowerBattleState(){return {battles:0,wins:0,losses:0,streak:0,bestStreak:0,rankedWins:0,practiceWins:0,rating:1000,seasonPoints:0,tactic:"assault",defenseTactic:"bastion",lastRatingDelta:0,nextBattleAt:0,lastBattleAt:0,history:[]};}
 function normalizeTowerBattleState(value){
- const s=value&&typeof value==="object"?value:{},aT=["assault","breach","precision","disruption"],dT=["balanced","adaptive","bastion","counter"]
+ const s=value&&typeof value==="object"?value:{},aT=["assault","breach","precision","disruption"],dT=["balanced","adaptive","bastion","counter"],specializations=["vanguard","bastion","engineer"]
  const history=Array.isArray(s.history)?s.history.slice(-8).filter(x=>x&&typeof x==="object").map(x=>({
   opponentId:String(x.opponentId||"").slice(0,100),liveMatchId:String(x.liveMatchId||"").slice(0,64),name:String(x.name||"Соперник").slice(0,48),kind:x.kind==="ranked"?"ranked":"practice",won:!!x.won,
   reward:Math.max(0,Math.floor(Number(x.reward)||0)),at:Math.max(0,Number(x.at)||0),
@@ -1263,7 +1294,7 @@ function normalizeTowerBattleState(value){
   streak:Math.max(0,Math.floor(Number(s.streak)||0)),bestStreak:Math.max(0,Math.floor(Number(s.bestStreak)||0)),
   rankedWins:Math.max(0,Math.floor(Number(s.rankedWins)||0)),practiceWins:Math.max(0,Math.floor(Number(s.practiceWins)||0)),
   rating:Math.max(100,Math.min(5000,Math.floor(Number(s.rating)||1000))),seasonPoints:Math.max(0,Math.floor(Number(s.seasonPoints)||0)),
-  tactic:aT.includes(s.tactic)?s.tactic:"assault",defenseTactic:dT.includes(s.defenseTactic)?s.defenseTactic:"bastion",
+  tactic:aT.includes(s.tactic)?s.tactic:"assault",defenseTactic:dT.includes(s.defenseTactic)?s.defenseTactic:"bastion",specialization:specializations.includes(s.specialization)?s.specialization:"vanguard",
   lastRatingDelta:Math.max(-100,Math.min(100,Math.floor(Number(s.lastRatingDelta)||0))),
   nextBattleAt:Math.max(0,Number(s.nextBattleAt)||0),lastBattleAt:Math.max(0,Number(s.lastBattleAt)||0),history
  };
