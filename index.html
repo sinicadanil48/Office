@@ -7014,6 +7014,25 @@ window.__officeIntroBridge={
 #officeGrowthCinematic.video-error #officeGrowthContinue{display:block}
 #officeGrowthProgress{position:absolute;z-index:3;left:0;right:0;bottom:0;height:3px;background:rgba(255,255,255,.16);pointer-events:none}
 #officeGrowthProgressFill{display:block;width:100%;height:100%;background:linear-gradient(90deg,#43c9c0,#e9bd73);transform:scaleX(0);transform-origin:left center;will-change:transform}
+#officeGrowthCaptions{position:absolute;z-index:2;left:50%;bottom:clamp(34px,7.2vh,76px);width:min(820px,calc(100vw - 40px));padding:0 14px;transform:translateX(-50%);text-align:center;pointer-events:none;opacity:1;transition:opacity .55s ease,transform .55s cubic-bezier(.2,.8,.2,1)}
+#officeGrowthCaptions .office-growth-caption-panel{display:inline-block;max-width:100%;padding:17px 27px 18px;border:1px solid rgba(222,190,132,.3);border-radius:18px;background:linear-gradient(180deg,rgba(6,14,25,.78),rgba(4,9,17,.64));box-shadow:0 12px 42px rgba(0,0,0,.24),inset 0 1px rgba(255,255,255,.07);backdrop-filter:blur(13px);-webkit-backdrop-filter:blur(13px)}
+#officeGrowthCaptions .office-growth-caption-kicker{display:block;margin-bottom:8px;color:#e5bd78;font:900 9px/1.2 Arial,sans-serif;letter-spacing:.24em;text-transform:uppercase}
+#officeGrowthCaptions .office-growth-caption-title{margin:0;color:#fff;font:950 clamp(20px,3.8vw,34px)/1.08 Arial,sans-serif;letter-spacing:.045em;text-shadow:0 3px 22px rgba(0,0,0,.55)}
+#officeGrowthCaptions .office-growth-caption-copy{margin:9px auto 0;max-width:660px;color:rgba(238,243,250,.88);font:500 clamp(12px,1.8vw,15px)/1.45 Arial,sans-serif;letter-spacing:.015em}
+#officeGrowthCaptions.is-hidden{opacity:0;transform:translate(-50%,18px)}
+#officeGrowthCaptions.is-changing .office-growth-caption-kicker,#officeGrowthCaptions.is-changing .office-growth-caption-title,#officeGrowthCaptions.is-changing .office-growth-caption-copy{opacity:0;transform:translateY(9px)}
+#officeGrowthCaptions .office-growth-caption-kicker,#officeGrowthCaptions .office-growth-caption-title,#officeGrowthCaptions .office-growth-caption-copy{transition:opacity .24s ease,transform .24s ease}
+#officeGrowthFinalTitle{position:absolute;z-index:2;inset:0;display:grid;place-items:center;padding:24px;opacity:0;pointer-events:none;background:radial-gradient(ellipse at 50% 49%,rgba(13,27,42,.35),rgba(2,5,10,.12) 50%,rgba(2,5,10,.34) 100%);transition:opacity .85s ease}
+#officeGrowthFinalTitle.is-visible{opacity:1}
+#officeGrowthFinalTitle .office-growth-title-lockup{width:min(100%,1000px);text-align:center;animation:officeGrowthTitleRise .95s cubic-bezier(.2,.8,.2,1) both}
+#officeGrowthFinalTitle .office-growth-title-kicker{display:block;margin-bottom:17px;color:#e8c17d;font:900 10px/1.2 Arial,sans-serif;letter-spacing:.34em;text-transform:uppercase}
+#officeGrowthFinalTitle h1{display:grid;gap:3px;margin:0;color:#f5f7fb;font:1000 clamp(29px,7.2vw,78px)/.98 Arial,sans-serif;letter-spacing:.018em;text-shadow:0 7px 42px rgba(0,0,0,.68),0 0 30px rgba(232,193,125,.13)}
+#officeGrowthFinalTitle h1 span:last-child{color:#e9c27f}
+#officeGrowthFinalTitle .office-growth-title-rule{display:block;width:min(180px,34vw);height:1px;margin:23px auto 18px;background:linear-gradient(90deg,transparent,#e9c27f,transparent);box-shadow:0 0 18px rgba(233,194,127,.4)}
+#officeGrowthFinalTitle .office-growth-title-tagline{margin:0;color:rgba(245,247,251,.9);font:900 clamp(9px,1.6vw,12px)/1.4 Arial,sans-serif;letter-spacing:.28em}
+@keyframes officeGrowthTitleRise{from{opacity:0;transform:translateY(22px) scale(.97);filter:blur(5px)}to{opacity:1;transform:translateY(0) scale(1);filter:blur(0)}}
+@media(max-width:520px){#officeGrowthCaptions{bottom:calc(28px + env(safe-area-inset-bottom));width:calc(100vw - 22px);padding:0 5px}#officeGrowthCaptions .office-growth-caption-panel{padding:13px 15px 14px;border-radius:14px}#officeGrowthCaptions .office-growth-caption-kicker{font-size:8px;letter-spacing:.18em;margin-bottom:6px}#officeGrowthCaptions .office-growth-caption-title{font-size:clamp(18px,5.5vw,25px)}#officeGrowthCaptions .office-growth-caption-copy{font-size:12px;margin-top:7px;line-height:1.35}#officeGrowthFinalTitle{padding:18px}#officeGrowthFinalTitle .office-growth-title-kicker{font-size:8px;letter-spacing:.2em;margin-bottom:13px}#officeGrowthFinalTitle h1{font-size:clamp(25px,8.5vw,44px)}#officeGrowthFinalTitle .office-growth-title-rule{margin:17px auto 14px}#officeGrowthFinalTitle .office-growth-title-tagline{font-size:9px;letter-spacing:.16em}}
+@media(prefers-reduced-motion:reduce){#officeGrowthCaptions,#officeGrowthCaptions .office-growth-caption-kicker,#officeGrowthCaptions .office-growth-caption-title,#officeGrowthCaptions .office-growth-caption-copy,#officeGrowthFinalTitle{transition:none!important}#officeGrowthFinalTitle .office-growth-title-lockup{animation:none!important}}
 body.office-intro-playing{overflow:hidden!important;overscroll-behavior:none!important}
 body.office-intro-playing>:not(#threeRoom):not(#officeGrowthCinematic):not(style):not(script){display:none!important;visibility:hidden!important;pointer-events:none!important}
 body.office-intro-playing #threeRoom{display:block!important;visibility:visible!important;opacity:1!important;z-index:100001!important}
@@ -7033,6 +7052,21 @@ body.office-intro-playing #officeGrowthCinematic{display:block!important;visibil
  <div id="officeGrowthStatus" role="status" aria-live="polite">Загрузка видео…</div>
  <button id="officeGrowthStart" type="button">НАЧАТЬ ВИДЕО · СО ЗВУКОМ</button>
  <button id="officeGrowthContinue" type="button">ПРОДОЛЖИТЬ В ИГРУ</button>
+ <div id="officeGrowthCaptions" aria-hidden="false">
+  <div class="office-growth-caption-panel">
+   <span class="office-growth-caption-kicker" data-caption-kicker>ЭТАП 01 · СТАРТ</span>
+   <h2 class="office-growth-caption-title" data-caption-title>ВСЁ НАЧИНАЕТСЯ С МЕЧТЫ</h2>
+   <p class="office-growth-caption-copy" data-caption-copy>Первый гараж — точка отсчёта твоей будущей корпорации.</p>
+  </div>
+ </div>
+ <div id="officeGrowthFinalTitle" aria-hidden="true">
+  <div class="office-growth-title-lockup">
+   <span class="office-growth-title-kicker">ТВОЯ ИСТОРИЯ НАЧИНАЕТСЯ ЗДЕСЬ</span>
+   <h1><span>КОРПОРАТИВНЫЙ</span><span>НЕБОСКРЁБ</span></h1>
+   <span class="office-growth-title-rule"></span>
+   <p class="office-growth-title-tagline">ПОСТРОЙ СВОЮ КОРПОРАЦИЮ</p>
+  </div>
+ </div>
  <div id="officeGrowthProgress" aria-hidden="true"><span id="officeGrowthProgressFill"></span></div>
 </div>
 <div id="officeIntro" aria-modal="true" role="dialog">
@@ -7067,6 +7101,11 @@ body.office-intro-playing #officeGrowthCinematic{display:block!important;visibil
  const video=document.getElementById("officeGrowthVideo");
  const status=document.getElementById("officeGrowthStatus");
  const progressFill=document.getElementById("officeGrowthProgressFill");
+ const storyCaption=document.getElementById("officeGrowthCaptions");
+ const storyKicker=storyCaption?.querySelector("[data-caption-kicker]");
+ const storyTitle=storyCaption?.querySelector("[data-caption-title]");
+ const storyCopy=storyCaption?.querySelector("[data-caption-copy]");
+ const finalTitle=document.getElementById("officeGrowthFinalTitle");
  const soundButton=document.getElementById("officeGrowthSound");
  const skipButton=document.getElementById("officeGrowthSkip");
  const startButton=document.getElementById("officeGrowthStart");
@@ -7111,11 +7150,59 @@ body.office-intro-playing #officeGrowthCinematic{display:block!important;visibil
    soundButton.setAttribute("aria-pressed",String(!muted));
   }
  }
+ const INTRO_STORY_CAPTIONS=[
+  {kicker:"ЭТАП 01 · СТАРТ",title:"ВСЁ НАЧИНАЕТСЯ С МЕЧТЫ",copy:"Первый гараж — точка отсчёта твоей будущей корпорации."},
+  {kicker:"ЭТАП 02 · КОМАНДА",title:"СОБЕРИ СВОЮ КОМАНДУ",copy:"Нанимай специалистов и создавай рабочие места для будущих побед."},
+  {kicker:"ЭТАП 03 · РАЗВИТИЕ",title:"ЗАПУСТИ И РАЗВИВАЙ БИЗНЕС",copy:"Обустраивай офис, выполняй задачи и открывай новые возможности."},
+  {kicker:"ЭТАП 04 · РАСШИРЕНИЕ",title:"РАСТИ ВЫШЕ",copy:"Открывай новые этажи, расширяй компанию и усиливай команду."},
+  {kicker:"ЭТАП 05 · ВЕРШИНА",title:"ПОСТРОЙ СВОЮ ИМПЕРИЮ",copy:"От первого рабочего места — к собственной корпоративной башне."}
+ ];
+ let lastStoryCaptionIndex=-1;
+ function resetStoryCaptions(){
+  lastStoryCaptionIndex=-1;
+  storyCaption?.classList.remove("is-hidden","is-changing");
+  finalTitle?.classList.remove("is-visible");
+  storyCaption?.setAttribute("aria-hidden","false");
+  finalTitle?.setAttribute("aria-hidden","true");
+  const first=INTRO_STORY_CAPTIONS[0];
+  if(storyKicker)storyKicker.textContent=first.kicker;
+  if(storyTitle)storyTitle.textContent=first.title;
+  if(storyCopy)storyCopy.textContent=first.copy;
+ }
+ function updateStoryCaptions(){
+  if(!active||!video||!storyCaption||!finalTitle)return;
+  const duration=Number(video.duration),time=Number(video.currentTime);
+  if(!Number.isFinite(duration)||duration<=0||!Number.isFinite(time))return;
+  const finalWindow=Math.min(5.3,Math.max(3.2,duration*.18));
+  const showFinal=time>=Math.max(0,duration-finalWindow);
+  if(showFinal){
+   storyCaption.classList.add("is-hidden");
+   storyCaption.setAttribute("aria-hidden","true");
+   finalTitle.classList.add("is-visible");
+   finalTitle.setAttribute("aria-hidden","false");
+   return;
+  }
+  finalTitle.classList.remove("is-visible");
+  finalTitle.setAttribute("aria-hidden","true");
+  storyCaption.classList.remove("is-hidden");
+  storyCaption.setAttribute("aria-hidden","false");
+  const progress=Math.max(0,Math.min(.9999,time/duration));
+  const index=Math.min(INTRO_STORY_CAPTIONS.length-1,Math.floor(progress*INTRO_STORY_CAPTIONS.length));
+  if(index===lastStoryCaptionIndex)return;
+  lastStoryCaptionIndex=index;
+  const caption=INTRO_STORY_CAPTIONS[index];
+  storyCaption.classList.add("is-changing");
+  if(storyKicker)storyKicker.textContent=caption.kicker;
+  if(storyTitle)storyTitle.textContent=caption.title;
+  if(storyCopy)storyCopy.textContent=caption.copy;
+  requestAnimationFrame(()=>storyCaption.classList.remove("is-changing"));
+ }
  function updateProgress(){
-  if(!video||!progressFill)return;
+  if(!video)return;
   const duration=Number(video.duration);
   const fraction=Number.isFinite(duration)&&duration>0?Math.max(0,Math.min(1,video.currentTime/duration)):0;
-  progressFill.style.transform="scaleX("+fraction+")";
+  if(progressFill)progressFill.style.transform="scaleX("+fraction+")";
+  updateStoryCaptions();
  }
  function showPlaybackError(error){
   console.warn("Office intro MP4 playback failed.",error||video?.error||"Unknown media error");
@@ -7141,6 +7228,7 @@ body.office-intro-playing #officeGrowthCinematic{display:block!important;visibil
  function enterGame(result={}){
   if(result.completed===true||result.skipped===true)markSeen();
   active=false;
+  resetStoryCaptions();
   try{video?.pause();}catch(e){}
   overlay?.classList.remove("active","needs-gesture","video-error");
   overlay?.setAttribute("aria-hidden","true");
@@ -7167,6 +7255,7 @@ body.office-intro-playing #officeGrowthCinematic{display:block!important;visibil
    }catch(e){}
   }
   active=true;
+  resetStoryCaptions();
   intro?.classList.remove("show","leaving");
   overlay?.classList.remove("video-error","needs-gesture");
   overlay?.classList.add("active");
