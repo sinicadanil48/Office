@@ -26,9 +26,17 @@ The **＋ ПОСТРОИТЬ ЭТАЖ** preview is a real construction flow:
 Physical floors are separate from the company's progression tier (Basement → Coworking → Business Centre → IT Tower → Penthouse). Progression changes company income multipliers; it does not resize or overwrite physical floor plans.
 
 ## Interface and development
-The main HUD uses a compact glass status panel and a four-destination bottom navigation. Rating, exchange and settings are grouped in the secondary **Ещё** menu. The full-screen development map groups the corporate milestones and five specialization branches, shows unlocked/available/locked states and provides a selected-node detail panel. Unlock costs, dependencies and save semantics remain in the existing development state model.
+The main HUD uses a compact glass status panel and a five-destination bottom navigation: Office, Player, Development, Battle and **Ещё**. Business, rating and settings are grouped in the secondary **Ещё** menu. The Battle destination opens a dedicated full-screen PvP lobby and arena. The full-screen development map groups the corporate milestones and five specialization branches, shows unlocked/available/locked states and provides a selected-node detail panel. Unlock costs, dependencies and save semantics remain in the existing development state model.
 
-The isometric view is a one-way progression: before the first purchase it renders the starter Garage; after floor 01 is purchased it renders only the tower. Floors 01–05 use their own 7×7 footprint and independent foundation. There is no separate Garage overview or route back into the retired starter room. The bottom navigation has five destinations: Office, Cabinet, Business, Development and More.
+The isometric view is a one-way progression: before the first purchase it renders the starter Garage; after floor 01 is purchased it renders only the tower. Floors 01–05 use their own 7×7 footprint and independent foundation. There is no separate Garage overview or route back into the retired starter room. The bottom navigation has five destinations: Office, Player, Development, Battle and More. Business is available from the More menu.
+
+## Skyscraper PvP
+
+The Battle screen is a dedicated full-screen mode. Ranked matchmaking is opt-in: only profiles with `mode="compete"` and a recent activity timestamp are eligible. Candidate selection weighs both ELO and skyscraper power, and recent opponents are deprioritized for 12 hours. AI practice is a separate queue and does not change ELO.
+
+Before a match, players select one attack doctrine and one defence doctrine. Those choices are persisted with the player profile and used when the battle engine resolves each of the three tactical rounds; opponent profile snapshots contribute their saved doctrines as well. The lobby displays league division progress, recent match history and win/loss statistics. Match results include round-by-round outcomes, rewards, ELO changes and a breakdown of attack/defence performance.
+
+Ranked matches currently resolve against a snapshot of an opted-in player's saved corporation profile; this is asynchronous profile-based PvP, not a simultaneous live duel. Live synchronized battles would require a server-authoritative match service and realtime transport beyond the current client-side snapshot architecture.
 
 ## Economy and saves
 Cash income, prestige and offline income aggregate all physical floor layouts. Employee energy/mood affects productivity; offline DDoS and blocked-desk periods remain included. Physical floor metadata and all floor layouts are saved in local storage and the Supabase layout metadata. Telegram CloudStorage provides an additional chunked backup.
