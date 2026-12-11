@@ -1,55 +1,13 @@
 (function(root,factory){
- const api=factory();
- if(typeof module!=="undefined"&&module.exports)module.exports=api;
- if(root)root.OfficeTowerBattles=api;
+ const api=factory();if(typeof module!=="undefined"&&module.exports)module.exports=api;if(root)root.OfficeTowerBattles=api;
 })(typeof window!=="undefined"?window:globalThis,function(){
  "use strict";
- function numeric(value,fallback=0){
-  const n=Number(value);
-  return Number.isFinite(n)?n:fallback;
- }
- function count(value,max=1000){
-  return Math.max(0,Math.min(max,Math.floor(numeric(value,0))));
- }
- function calculatePower(metrics={}){
-  const prestige=Math.max(0,numeric(metrics.prestige));
-  const income=Math.max(0,numeric(metrics.income));
-  const floors=count(metrics.floors,20);
-  const desks=count(metrics.desks,200);
-  const security=count(metrics.security,100);
-  const technology=count(metrics.technology,100);
-  const wins=count(metrics.wins,1000);
-  const attack=Math.round(68+Math.min(2200,prestige)*.055+Math.min(12000,income)*.006+desks*8+technology*13+floors*11+Math.min(30,wins)*1.5);
-  const defense=Math.round(74+floors*18+security*27+technology*8+Math.min(1800,prestige)*.03+Math.min(20,wins));
-  const overall=Math.round((attack+defense)/2+Math.min(12000,income)*.002);
-  return Object.freeze({attack,defense,overall,metrics:Object.freeze({prestige,income,floors,desks,security,technology,wins})});
- }
- function safePower(value){
-  const attack=Math.max(1,numeric(value&&value.attack,1));
-  const defense=Math.max(1,numeric(value&&value.defense,1));
-  const overall=Math.max(1,numeric(value&&value.overall,(attack+defense)/2));
-  return {attack,defense,overall};
- }
- function resolveBattle(attacker,defender,random=Math.random){
-  const a=safePower(attacker),d=safePower(defender);
-  const rng=typeof random==="function"?random:Math.random;
-  let attackerWins=0,defenderWins=0;
-  const rounds=[];
-  for(let round=1;round<=3;round++){
-   const ar=.9+Math.max(0,Math.min(.999999,numeric(rng(),.5)))*.2;
-   const dr=.9+Math.max(0,Math.min(.999999,numeric(rng(),.5)))*.2;
-   const attackerScore=Math.round(a.attack*ar);
-   const defenderScore=Math.round(d.defense*dr);
-   const winner=attackerScore===defenderScore?(numeric(rng(),.5)>=.5?"attacker":"defender"):(attackerScore>defenderScore?"attacker":"defender");
-   if(winner==="attacker")attackerWins++;else defenderWins++;
-   rounds.push(Object.freeze({round,attackerScore,defenderScore,winner}));
-  }
-  return Object.freeze({
-   winner:attackerWins>defenderWins?"attacker":"defender",
-   attackerWins,defenderWins,
-   attackerPower:a,defenderPower:d,
-   rounds:Object.freeze(rounds)
-  });
- }
- return Object.freeze({version:1,calculatePower,resolveBattle});
+ function numeric(value,fallback=0){const n=Number(value);return Number.isFinite(n)?n:fallback;}
+ function count(value,max=1000){return Math.max(0,Math.min(max,Math.floor(numeric(value,0))));}
+ function calculatePower(metrics={}){const prestige=Math.max(0,numeric(metrics.prestige)),income=Math.max(0,numeric(metrics.income)),floors=count(metrics.floors,20),desks=count(metrics.desks,200),security=count(metrics.security,100),technology=count(metrics.technology,100),wins=count(metrics.wins,1000);const attack=Math.round(68+Math.min(2200,prestige)*.055+Math.min(12000,income)*.006+desks*8+technology*13+floors*11+Math.min(30,wins)*1.5);const defense=Math.round(74+floors*18+security*27+technology*8+Math.min(1800,prestige)*.03+Math.min(20,wins));const overall=Math.round((attack+defense)/2+Math.min(12000,income)*.002);return Object.freeze({attack,defense,overall,metrics:Object.freeze({prestige,income,floors,desks,security,technology,wins})});}
+ function safePower(value){const attack=Math.max(1,numeric(value&&value.attack,1)),defense=Math.max(1,numeric(value&&value.defense,1)),overall=Math.max(1,numeric(value&&value.overall,(attack+defense)/2));return {attack,defense,overall};}
+ const ATTACK_TACTICS=Object.freeze({assault:Object.freeze({id:"assault",label:"Штурм",attack:1.16,breach:0,variance:.14}),breach:Object.freeze({id:"breach",label:"Прорыв",attack:1.07,breach:.12,variance:.09}),precision:Object.freeze({id:"precision",label:"Точный расчёт",attack:1.03,breach:.025,variance:.035})});
+ const DEFENSE_TACTICS=Object.freeze({balanced:Object.freeze({id:"balanced",label:"Баланс",defense:1,variance:.10}),adaptive:Object.freeze({id:"adaptive",label:"Адаптивная защита",defense:1.08,variance:.075}),bastion:Object.freeze({id:"bastion",label:"Бастион",defense:1.18,variance:.055})});
+ function resolveBattle(attacker,defender,random=Math.random,options={}){const a=safePower(attacker),d=safePower(defender),rng=typeof random==="function"?random:Math.random;const attackKey=options&&Object.prototype.hasOwnProperty.call(ATTACK_TACTICS,options.attacker)?options.attacker:"assault",defenseKey=options&&Object.prototype.hasOwnProperty.call(DEFENSE_TACTICS,options.defender)?options.defender:"balanced",attackTactic=ATTACK_TACTICS[attackKey],defenseTactic=DEFENSE_TACTICS[defenseKey];let attackerWins=0,defenderWins=0;const rounds=[];for(let round=1;round<=3;round++){const ar=1-attackTactic.variance/2+Math.max(0,Math.min(.999999,numeric(rng(),.5)))*attackTactic.variance,dr=1-defenseTactic.variance/2+Math.max(0,Math.min(.999999,numeric(rng(),.5)))*defenseTactic.variance,attackerScore=Math.max(1,Math.round(a.attack*attackTactic.attack*ar)),defenderScore=Math.max(1,Math.round(d.defense*defenseTactic.defense*(1-attackTactic.breach)*dr)),winner=attackerScore===defenderScore?(numeric(rng(),.5)>=.5?"attacker":"defender"):(attackerScore>defenderScore?"attacker":"defender");if(winner==="attacker")attackerWins++;else defenderWins++;rounds.push(Object.freeze({round,attackerScore,defenderScore,winner,attackerTactic:attackKey,defenderTactic:defenseKey}));}return Object.freeze({winner:attackerWins>defenderWins?"attacker":"defender",attackerWins,defenderWins,attackerPower:a,defenderPower:d,attackerTactic:attackKey,defenderTactic:defenseKey,rounds:Object.freeze(rounds)});}
+ return Object.freeze({version:2,calculatePower,resolveBattle,ATTACK_TACTICS,DEFENSE_TACTICS});
 });
