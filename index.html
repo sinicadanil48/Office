@@ -6256,7 +6256,7 @@ function go(page){
  if(page==="business")businessRender();
  if(page==="development")setTimeout(developmentCenter,60);
  if(page==="settings")settingsRender();
- if(page==="office"){renderPlayerProfile();renderAcademy();}
+ if(page==="office"){renderPlayerProfile();renderAcademy();if(db)refreshLeaderboard();}
  if(page==="top"){renderTop();renderTowerBattleBoard();if(db)refreshLeaderboard();}
  haptic();
 }
@@ -6475,7 +6475,7 @@ async function refreshLeaderboard(){
  try{const {data,error}=await db.from("players").select("id,username,balance,income,prestige,mode,layout,updated_at").order("prestige",{ascending:false}).limit(50);if(error)throw error;remotePlayers=data||[];}
  catch(e){console.warn("Leaderboard unavailable",e);}
  finally{leaderboardRefreshInFlight=false;}
- renderTop();renderCompanies();renderTowerBattleBoard();
+ renderTop();renderCompanies();renderTowerBattleBoard();renderPlayerProfile();
 }
 const botPlayers=[];
 function isTelegramPlayer(p){return p&&/^\d+$/.test(String(p.id||""));}
