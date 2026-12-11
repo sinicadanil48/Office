@@ -662,7 +662,11 @@ body.reduce-motion #page-development.active .dev-map-shell,body.reduce-motion .d
 .tb-hit-callout.critical{border-color:rgba(255,218,145,.7);background:rgba(62,39,14,.94);color:#ffe5a8;font-size:clamp(9px,2.3vw,12px);box-shadow:0 0 26px rgba(255,185,91,.25)}
 .tb-hit-callout.blocked{border-color:rgba(134,228,255,.55);background:rgba(6,39,58,.94);color:#b4edff}
 @keyframes tbDamageFloat{0%{opacity:0;margin-top:18px;filter:blur(3px)}14%{opacity:1;filter:blur(0)}72%{opacity:1}100%{opacity:0;margin-top:-72px}}
-@media(prefers-reduced-motion:reduce){.tb-hit-callout{animation-duration:.01ms!important}}</style><style id="tower-battle-specializations">
+@media(prefers-reduced-motion:reduce){.tb-hit-callout{animation-duration:.01ms!important}}
+.tb-hit-callout.ability{max-width:70%;border-color:rgba(255,209,127,.72);background:linear-gradient(110deg,rgba(71,45,13,.96),rgba(17,35,48,.96));color:#ffe7b0;font-size:clamp(8px,2.1vw,11px);letter-spacing:.04em;white-space:normal;text-shadow:0 1px 5px #000b;box-shadow:0 0 25px rgba(245,182,89,.25),0 8px 26px #0008}
+.tb-hit-callout.ability.against-player{border-color:rgba(255,150,166,.7);background:linear-gradient(110deg,rgba(78,31,43,.96),rgba(29,25,39,.96));color:#ffd2da}
+.tb-hit-callout.ability.against-opponent{border-color:rgba(94,235,216,.7);background:linear-gradient(110deg,rgba(15,63,69,.96),rgba(14,32,49,.96));color:#c3fff4}
+</style><style id="tower-battle-specializations">
 .tb-specialization-panel{margin:9px 0;padding:10px;border:1px solid rgba(226,178,103,.2);border-radius:14px;background:linear-gradient(145deg,rgba(56,44,31,.38),rgba(10,26,41,.82))}
 .tb-specialization-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
 .tb-specialization-option{display:grid;justify-items:center;gap:4px;min-width:0;min-height:100px;padding:8px 5px;border:1px solid rgba(127,164,185,.18);border-radius:10px;background:rgba(255,255,255,.035);color:#9db6c3;text-align:center}
