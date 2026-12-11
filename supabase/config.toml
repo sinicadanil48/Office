@@ -1,2 +1,5 @@
+[functions.office-cloud]
+verify_jwt = false
+
 [functions.tower-battle]
 verify_jwt = false
