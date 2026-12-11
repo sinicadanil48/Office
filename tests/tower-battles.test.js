@@ -16,4 +16,12 @@ assert.equal(hard.winner,"defender","A much stronger defender must hold the towe
 assert.equal(hard.defenderWins,3);
 assert.ok(hard.rounds.every((round,i)=>round.round===i+1&&round.attackerScore>0&&round.defenderScore>0),"Round records must contain ordered, positive combat scores");
 assert.ok(Object.isFrozen(easy)&&Object.isFrozen(easy.rounds),"Battle results must be immutable snapshots");
-console.log("Tower battles: power ratings + three-round combat passed");
+const assault=battles.resolveBattle(developed,developed,()=>.5,{attacker:"assault",defender:"balanced"});
+const precision=battles.resolveBattle(developed,developed,()=>.5,{attacker:"precision",defender:"balanced"});
+const bastion=battles.resolveBattle(developed,developed,()=>.5,{attacker:"precision",defender:"bastion"});
+assert.ok(assault.rounds[0].attackerScore>precision.rounds[0].attackerScore,"Assault must trade accuracy for higher pressure");
+assert.ok(bastion.rounds[0].defenderScore>precision.rounds[0].defenderScore,"Bastion must improve tower defence");
+assert.equal(assault.attackerTactic,"assault");
+assert.equal(bastion.defenderTactic,"bastion");
+assert.ok(Object.isFrozen(assault.rounds[0]),"Tactical round details must be immutable");
+console.log("Tower battles: power ratings, doctrines and three-round combat passed");
