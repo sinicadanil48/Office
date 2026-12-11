@@ -7264,8 +7264,13 @@ function towerBattleLiveEnsureArena(match,one,two){
    label:"РАУНД "+round.round+" · "+(round.winner===match.you?"ПОБЕДА ВАШЕЙ КОРПОРАЦИИ":"ПРЕИМУЩЕСТВО СОПЕРНИКА"),
    onComplete:()=>{
     if(finalRound&&towerBattleMenuPhase==="live"){
-     towerBattleLiveResultQueued=false;
-     towerBattleLiveComplete(towerBattleLiveMatch?.status==="completed"?towerBattleLiveMatch:match);
+     const finalWinnerSide=match.winner===match.you?"player":"opponent";
+     const arenaController=towerBattleLiveArenaController;
+     const completeFinalMatch=()=>{
+      towerBattleLiveResultQueued=false;
+      towerBattleLiveComplete(towerBattleLiveMatch?.status==="completed"?towerBattleLiveMatch:match);
+     };
+     if(!arenaController?.finish(finalWinnerSide,completeFinalMatch))completeFinalMatch();
     }
    }
   });
