@@ -139,12 +139,46 @@ Deno.serve(async (request: Request) => {
 
     switch (String(body.action || "")) {
       case "load": {
-        const { data, error } = await admin.from("players")
+        const { data: currentPlayer, error } = await admin.from("players")
           .select(PLAYER_FIELDS)
           .eq("id", playerId)
           .maybeSingle();
         if (error) throw error;
-        return json({ player: data || null });
+        let player = currentPlayer || null;
+
+        // Optional one-time import from the previous project. The legacy anon key
+        // is supplied as a server secret and is never sent back to the browser.
+        const legacyUrl = env.get("LEGACY_SUPABASE_URL") || "";
+        const legacyAnonKey = env.get("LEGACY_SUPABASE_ANON_KEY") || "";
+        if (!player && legacyUrl && legacyAnonKey) {
+          try {
+            const legacy = createClient(legacyUrl, legacyAnonKey, {
+              auth: { persistSession: false, autoRefreshToken: false }
+            });
+            const { data: legacyPlayer, error: legacyError } = await legacy.from("players")
+              .select(PLAYER_FIELDS)
+              .eq("id", playerId)
+              .maybeSingle();
+            if (legacyError) throw legacyError;
+            if (legacyPlayer) {
+              const migrated = normalizePlayer(legacyPlayer, playerId, username);
+              const legacyUpdatedAt = Date.parse(legacyPlayer.updated_at || "");
+              if (Number.isFinite(legacyUpdatedAt) && legacyUpdatedAt > 0) {
+                migrated.updated_at = new Date(legacyUpdatedAt).toISOString();
+              }
+              const { data: copiedPlayer, error: copyError } = await admin.from("players")
+                .upsert(migrated, { onConflict: "id" })
+                .select(PLAYER_FIELDS)
+                .single();
+              if (copyError) throw copyError;
+              player = copiedPlayer;
+            }
+          } catch (legacyError) {
+            // A retired legacy project must not prevent a new/local player from playing.
+            console.warn("Legacy player migration skipped", legacyError);
+          }
+        }
+        return json({ player });
       }
 
       case "save": {
