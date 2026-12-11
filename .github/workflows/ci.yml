@@ -21,6 +21,7 @@ jobs:
           node --check GridSystem.js
           node --check tower-battles.js
           node --check tower-battle-arena.js
+          node --check tower-battle-three.js
           node --check tower-battle-live.js
           node --check office-events.js
           node --check telegram-cloud-backup.js
@@ -57,6 +58,8 @@ jobs:
         run: node tests/tower-battles.test.js
       - name: Tower battle animation tests
         run: node tests/tower-battle-arena.test.js
+      - name: Three.js battle arena tests
+        run: node tests/tower-battle-three.test.js
       - name: Live PvP transport tests
         run: node tests/tower-battle-live.test.js
       - name: Supabase cloud integration tests
