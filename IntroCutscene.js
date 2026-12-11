@@ -516,7 +516,6 @@
       this.ambientEmployees = [];
       this.buildGarage(); this.buildCity(); this.buildMarketBattle(); this.buildTower();
       this.cityGroup.visible = true; this.battleGroup.visible = false; this.towerGroup.visible = false;
-      this.sparkGroup.visible = false;
     }
 
 
