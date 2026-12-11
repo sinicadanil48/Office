@@ -399,7 +399,7 @@ body.reduce-motion #page-development.active .dev-map-shell,body.reduce-motion .d
 </style>
 <style id="tower-battle-dedicated-mode-20261211">
 /* Dedicated, full-screen battle mode. It intentionally sits above every game layer. */
-#app>.bottom-nav,.bottom-nav{grid-template-columns:repeat(6,minmax(0,1fr))!important}
+/* Primary navigation is intentionally kept at five evenly sized destinations. */
 .battle-nav-btn{position:relative!important;color:#ffe1a3!important;background:linear-gradient(180deg,rgba(161,105,24,.25),rgba(92,53,10,.16))!important;border:1px solid rgba(243,190,91,.3)!important;border-radius:12px!important}
 .battle-nav-btn .ni{color:#ffd27b!important;filter:drop-shadow(0 0 7px rgba(245,174,65,.4))}
 .battle-nav-btn span:last-child{font-weight:950!important;letter-spacing:.04em}
@@ -654,11 +654,11 @@ body.reduce-motion #page-development.active .dev-map-shell,body.reduce-motion .d
 <nav class="bottom-nav" aria-label="Основная навигация">
  <button class="nav-btn active" data-page="floor"><span class="ni" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg></span><span>Офис</span></button>
  <button class="nav-btn" data-page="office"><span class="ni" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="7" r="3.5"/><path d="M5 21c.5-4.1 2.8-6.2 7-6.2s6.5 2.1 7 6.2z"/></svg></span><span>Игрок</span></button>
- <button class="nav-btn" data-page="business"><span class="ni" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M8 9v11M16 9v11"/></svg></span><span>Бизнес</span></button>
  <button class="nav-btn" data-page="development"><span class="ni" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="6" cy="6" r="2.5"/><circle cx="18" cy="6" r="2.5"/><circle cx="6" cy="18" r="2.5"/><circle cx="18" cy="18" r="2.5"/><path d="M8.5 6h7M6 8.5v7m12-7v7M8.5 18h7"/></svg></span><span>Развитие</span></button>
  <button class="nav-btn battle-nav-btn" type="button" data-open-battle aria-label="Открыть битву небоскрёбов"><span class="ni" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 20V9l4-3v14M10 20V4l4-2v18M16 20v-9l4-3v12M2 20h20"/><path d="m6 11 2 2 2-2m4-3 2 2 2-2"/></svg></span><span>Бой</span></button>
  <button class="nav-btn nav-more-trigger" id="navMoreButton" type="button" aria-expanded="false" aria-controls="navMoreMenu"><span class="ni" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/></svg></span><span>Ещё</span></button>
  <div class="nav-more-menu" id="navMoreMenu">
+  <button class="nav-more-link" type="button" data-page="business"><span>▤</span><span><b>Бизнес</b><small>Доход, контракты и команда</small></span></button>
   <button class="nav-more-link" type="button" data-page="top"><span>♜</span><span><b>Рейтинг</b><small>Сравнение компаний</small></span></button>
   
   <button class="nav-more-link" type="button" data-page="settings"><span>⚙</span><span><b>Настройки</b><small>Интерфейс и сохранение</small></span></button>
@@ -6486,7 +6486,7 @@ function go(page){
  document.body.classList.toggle("development-fullscreen",page==="development");
  document.querySelectorAll(".page").forEach(p=>p.classList.toggle("active",p.id==="page-"+page));
  document.querySelectorAll(".nav-btn[data-page]").forEach(b=>b.classList.toggle("active",b.dataset.page===page));
- const secondary=["top","exchange","settings"].includes(page),more=$("navMoreButton");
+ const secondary=["business","top","exchange","settings"].includes(page),more=$("navMoreButton");
  if(more)more.classList.toggle("active",secondary);
  setNavMore(false);
  $("floorActions").style.display=page==="floor"&&!buildPreviewState?"flex":"none";
