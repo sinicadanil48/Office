@@ -223,7 +223,13 @@ as $$
 declare
   v_match public.tower_battle_live_matches%rowtype;
   v_queue public.tower_battle_live_queue%rowtype;
+  v_profile public.tower_battle_live_profiles%rowtype;
+  v_candidate public.tower_battle_live_queue%rowtype;
+  v_match_id uuid;
+  v_own_power numeric;
 begin
+  perform pg_advisory_xact_lock(hashtext(p_player_id));
+
   select * into v_match
   from public.tower_battle_live_matches
   where status = 'active'
@@ -232,19 +238,72 @@ begin
   limit 1;
 
   if found then
+    delete from public.tower_battle_live_queue where player_id = p_player_id;
     return jsonb_build_object('status', 'matched', 'match_id', v_match.id);
+  end if;
+
+  select * into v_queue
+  from public.tower_battle_live_queue
+  where player_id = p_player_id
+  for update;
+
+  if not found then
+    return jsonb_build_object('status', 'idle');
   end if;
 
   update public.tower_battle_live_queue
   set queued_at = now()
-  where player_id = p_player_id
-  returning * into v_queue;
+  where player_id = p_player_id;
+
+  select * into v_profile
+  from public.tower_battle_live_profiles
+  where player_id = p_player_id;
+
+  v_own_power := greatest(1, coalesce((v_queue.power->>'overall')::numeric, 1));
+
+  select q.* into v_candidate
+  from public.tower_battle_live_queue q
+  where q.player_id <> p_player_id
+    and q.queued_at >= now() - interval '90 seconds'
+    and abs(q.rating - v_profile.rating) <= 650
+    and abs(coalesce((q.power->>'overall')::numeric, 1) - v_own_power)
+        <= greatest(140, v_own_power * 0.60)
+    and not exists (
+      select 1 from public.tower_battle_live_matches m
+      where m.status = 'active'
+        and (m.player_one_id = q.player_id or m.player_two_id = q.player_id)
+    )
+  order by
+    abs(q.rating - v_profile.rating)::numeric / 350
+    + abs(coalesce((q.power->>'overall')::numeric, 1) - v_own_power)
+      / greatest(140, v_own_power * 0.60),
+    q.queued_at
+  limit 1
+  for update skip locked;
 
   if found then
-    return jsonb_build_object('status', 'waiting', 'queued_at', v_queue.queued_at);
+    insert into public.tower_battle_live_matches (
+      player_one_id, player_two_id,
+      player_one_name, player_two_name,
+      player_one_power, player_two_power,
+      player_one_rating, player_two_rating,
+      player_one_loadout, player_two_loadout
+    ) values (
+      p_player_id, v_candidate.player_id,
+      v_queue.username, v_candidate.username,
+      v_queue.power, v_candidate.power,
+      v_profile.rating, v_candidate.rating,
+      v_queue.loadout, v_candidate.loadout
+    )
+    returning id into v_match_id;
+
+    delete from public.tower_battle_live_queue
+    where player_id in (p_player_id, v_candidate.player_id);
+
+    return jsonb_build_object('status', 'matched', 'match_id', v_match_id);
   end if;
 
-  return jsonb_build_object('status', 'idle');
+  return jsonb_build_object('status', 'waiting', 'queued_at', now());
 end;
 $$;
 
