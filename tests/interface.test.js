@@ -238,3 +238,8 @@ assert.ok(html.includes('snapshotAt=Date.parse(record.updated_at||"")') && html.
 assert.ok(html.includes('tower-history-rounds') && html.includes('round.attackerScore+" : "+round.defenderScore'), "Battle history must retain and display per-round score records");
 assert.ok(html.includes('achievementClaims:[],firstOfficeLobbyGifted:false'), "A full progress reset must make the first-floor welcome lobby eligible again");
 assert.ok(html.includes('id:"floor01-lobby-reception",type:"reception"') && html.includes('id:"floor01-lobby-coffee",type:"coffee"') && html.includes('id:"floor01-lobby-water",type:"watercooler"'), "The first floor starter area must include a zero-income reception and staff amenities");
+
+assert.ok(html.includes('id="leaderboardModes"') && html.includes('data-leaderboard-mode="league"'), "The directors page must expose a dedicated ELO league leaderboard");
+assert.ok(html.includes('const leagueMode=leaderboardMode==="league"') && html.includes('score:leagueMode?rating:'), "The leaderboard must sort by ELO separately from corporate prestige");
+assert.ok(html.includes('.eq("mode","compete").order("updated_at",{ascending:false}).limit(500)'), "League ranking must load fresh competing profiles independently of prestige top 50");
+
