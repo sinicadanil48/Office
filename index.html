@@ -426,7 +426,11 @@ body.reduce-motion #page-development.active .dev-map-shell,body.reduce-motion .d
 <section class="page modal-page" id="page-top">
  <div class="section-head"><h2>Рейтинг и битвы</h2><span>ЛИГА КОРПОРАЦИЙ</span></div>
  <div class="panel tower-battle-panel" id="towerBattleBoard"><div class="academy-loading">Загрузка арены…</div></div>
- <div class="section-head"><h2>Рейтинг директоров</h2><span>ТОП · 50 КОМПАНИЙ</span></div>
+ <div class="section-head"><h2>Рейтинг директоров</h2><span id="leaderboardCaption">ТОП · 50 КОМПАНИЙ</span></div>
+ <div class="leaderboard-switch" id="leaderboardModes">
+  <button type="button" data-leaderboard-mode="prestige" class="active">Престиж</button>
+  <button type="button" data-leaderboard-mode="league">PvP-лига · ELO</button>
+ </div>
  <div class="panel leaderboard-panel" id="leaderboard"></div>
 </section>
 <section class="page modal-page" id="page-exchange">
@@ -634,7 +638,7 @@ $("playerName").textContent=player;$("cabName").textContent=player;
 const SUPABASE_URL="https://pksslllgveuozcxcedwx.supabase.co";
 const SUPABASE_KEY="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InBrc3NsbGxndmV1b3pjeGNlZHd4Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTUzNzkxODAsImV4cCI6MjExMDk1NTE4MH0.kda0uVV07i2GQHOq6hmWhUnyCZZL_CKBTkGexKh_avE";
 const db=window.supabase?.createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{persistSession:false}});
-let cloudReady=false,cloudError="",saveTimer=null,remotePlayers=[],activeVip=null,lastVipAt=0,offlineReward=0;let previousVisit=(()=>{try{return Number(JSON.parse(localStorage.getItem(KEY)||"{}").lastVisit)||Date.now();}catch(e){return Date.now();}})();
+let cloudReady=false,cloudError="",saveTimer=null,remotePlayers=[],leaderboardMode="prestige",activeVip=null,lastVipAt=0,offlineReward=0;let previousVisit=(()=>{try{return Number(JSON.parse(localStorage.getItem(KEY)||"{}").lastVisit)||Date.now();}catch(e){return Date.now();}})();
 const TYPES={
  itservice:{name:"IT · Сервисный отдел",cost:2400,base:35,prestige:8,icon:"🛠️",requiresNode:"itservice"},
  itdev:{name:"IT · Разработка",cost:3800,base:55,prestige:15,icon:"⌨️",requiresNode:"itdev"},
@@ -6590,13 +6594,36 @@ function towerBattleStart(targetId){
  showNotice(summary);addEventFeed(summary+" · "+rounds);save();updateUI();renderTop();renderTowerBattleBoard();haptic();
 }
 function renderTop(){
- const source=remotePlayers.filter(p=>isTelegramPlayer(p));
- const all=source.map(p=>{const decoded=decodeCloudLayout(p.layout,floorTier);return {id:String(p.id),nick:p.username||("Директор "+String(p.id).slice(-4)),score:Number(p.prestige)||0,income:Number(p.income)||0,peace:p.mode!=="compete",layout:decoded.layout,gridSize:decoded.gridSize,floorTier:decoded.floorTier,isOwn:String(p.id)===playerId};});
- if(!all.some(p=>p.isOwn))all.push({id:playerId,nick:player,score:companyPrestigeFor(),income:companyIncomeFor(),peace:state.peace,layout:state.layout,gridSize,floorTier,isOwn:true});
- all.sort((a,b)=>b.score-a.score);
- $("leaderboard").innerHTML=all.slice(0,50).map((p,i)=>'<div class="player"><div class="rank">#'+(i+1)+'</div><div><b>'+(p.isOwn?"★ ":"")+escapeHtml(p.nick)+'</b><small>'+(p.peace?"Мирный":"В лиге небоскрёбов")+' · '+money(p.income)+'/сек</small>'+(p.isOwn?'':'<button class="inspect" data-inspect="'+escapeHtml(p.id)+'">Осмотреть этаж</button>')+(!p.isOwn&&!state.peace&&!p.peace?'<button class="inspect" data-tower-battle="'+escapeHtml(p.id)+'">⚔ Вызвать на битву</button>':'')+'</div><div class="score">'+p.score+' ★</div></div>').join("")||'<div class="empty-note">Пока нет игроков.</div>';
+ const leagueMode=leaderboardMode==="league",now=Date.now();
+ const source=remotePlayers.filter(p=>isTelegramPlayer(p)&&( !leagueMode || (p.mode==="compete"&&Number.isFinite(Date.parse(p.updated_at||""))&&now-Date.parse(p.updated_at||"")<=14*86400000)));
+ const all=source.map(p=>{
+  const decoded=decodeCloudLayout(p.layout,floorTier),rating=towerBattleRemoteRating(p),power=leagueMode?towerBattleRemotePower(p):null,updated=Date.parse(p.updated_at||"");
+  return {id:String(p.id),nick:p.username||("Директор "+String(p.id).slice(-4)),score:leagueMode?rating:(Number(p.prestige)||0),rating,power,income:Number(p.income)||0,prestige:Number(p.prestige)||0,peace:p.mode!=="compete",updated,isOwn:String(p.id)===playerId,layout:decoded.layout,gridSize:decoded.gridSize,floorTier:decoded.floorTier};
+ });
+ if(!all.some(p=>p.isOwn))all.push({
+  id:playerId,nick:player,score:leagueMode?normalizeTowerBattleState(state.towerBattle).rating:companyPrestigeFor(),
+  rating:normalizeTowerBattleState(state.towerBattle).rating,power:leagueMode?towerBattleCurrentPower():null,
+  income:companyIncomeFor(),prestige:companyPrestigeFor(),peace:state.peace,updated:now,isOwn:true,
+  layout:state.layout,gridSize,floorTier
+ });
+ all.sort((a,b)=>b.score-a.score||a.nick.localeCompare(b.nick,"ru"));
+ const modes=$("leaderboardModes");if(modes)modes.querySelectorAll("[data-leaderboard-mode]").forEach(button=>button.classList.toggle("active",button.dataset.leaderboardMode===leaderboardMode));
+ const caption=$("leaderboardCaption");if(caption)caption.textContent=leagueMode?"СВЕЖИЕ УЧАСТНИКИ · ELO":"ТОП · 50 КОМПАНИЙ";
+ const visible=all.slice(0,50);
+ $("leaderboard").innerHTML=visible.map((p,i)=>{
+  const details=leagueMode
+   ?(p.isOwn&&state.peace?"Не в лиге":(p.peace?"Не участвует":"В соревновательной лиге"))+" · АТК "+(p.power?.attack||0)+" · ЗАЩ "+(p.power?.defense||0)
+   :((p.peace?"Мирный":"В лиге небоскрёбов")+" · "+money(p.income)+"/сек");
+  const freshness=leagueMode&&Number.isFinite(p.updated)?Math.max(0,Math.floor((now-p.updated)/3600000)):0;
+  const freshLabel=leagueMode?(freshness<1?" · онлайн-снимок":" · "+(freshness<24?freshness+" ч.":Math.floor(freshness/24)+" дн.")+" назад"):"";
+  const score=leagueMode?p.rating+" ELO":p.prestige+" ★";
+  const inspect=p.isOwn?"":'<button class="inspect" data-inspect="'+escapeHtml(p.id)+'">Осмотреть этаж</button>';
+  const challenge=!p.isOwn&&!state.peace&&!p.peace?'<button class="inspect" data-tower-battle="'+escapeHtml(p.id)+'">⚔ Вызвать</button>':"";
+  return '<div class="player"><div class="rank">#'+(i+1)+'</div><div><b>'+(p.isOwn?"★ ":"")+escapeHtml(p.nick)+'</b><small>'+details+freshLabel+'</small>'+inspect+challenge+'</div><div class="score">'+score+'</div></div>';
+ }).join("")||'<div class="empty-note">'+(leagueMode?"Пока нет свежих директоров в PvP-лиге. Переключись в соревновательный режим и обнови профиль.":"Пока нет игроков.")+'</div>';
 }
 function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+$("leaderboardModes")?.addEventListener("click",e=>{const button=e.target.closest("[data-leaderboard-mode]");if(!button)return;leaderboardMode=button.dataset.leaderboardMode==="league"?"league":"prestige";renderTop();haptic();});
 $("leaderboard").addEventListener("click",e=>{const challenge=e.target.closest("[data-tower-battle]");if(challenge){towerBattleStart(challenge.dataset.towerBattle);return;}const b=e.target.closest("[data-inspect]");if(!b)return;const p=remotePlayers.find(x=>isTelegramPlayer(x)&&String(x.id)===b.dataset.inspect);if(!p)return;const decoded=decodeCloudLayout(p.layout,floorTier);state.viewing={nick:p.username||("Директор "+String(p.id).slice(-4)),layout:decoded.layout,gridSize:decoded.gridSize,floorTier:decoded.floorTier};state.selected=null;go("floor");updateUI();resize();});
 $("towerBattleBoard").addEventListener("click",event=>{
  const join=event.target.closest("[data-battle-join]");if(join){$("modeSwitch")?.click();return;}
@@ -8089,5 +8116,7 @@ body.floor-scene-transition #threeRoom{filter:blur(1.1px) brightness(1.14);opaci
 #towerBattleBoard .tower-battle-doctrine{display:grid;grid-template-columns:1fr;gap:9px;margin:9px 0;padding:9px;border:1px solid rgba(119,163,190,.14);border-radius:11px;background:rgba(255,255,255,.035)}#towerBattleBoard .tower-battle-doctrine>div>small{display:block;margin-bottom:6px;color:#8fa9bd;font-size:7px;font-weight:950;letter-spacing:.1em}#towerBattleBoard .tower-battle-tactics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}#towerBattleBoard .tower-battle-tactics button{min-width:0;min-height:31px;padding:6px 4px;border:1px solid rgba(116,155,183,.2);border-radius:8px;background:rgba(255,255,255,.035);color:#a9bdcc;font-size:7px;font-weight:900}#towerBattleBoard .tower-battle-tactics button.active{border-color:rgba(221,177,104,.6);background:linear-gradient(130deg,rgba(140,90,35,.34),rgba(26,95,101,.28));color:#ffe8b7;box-shadow:inset 0 0 0 1px rgba(221,177,104,.1)}
 #towerBattleBoard .tower-battle-record{gap:5px}#towerBattleBoard .tower-battle-record span{font-size:7px}
 @media(max-width:390px){#towerBattleBoard .tower-battle-stats{grid-template-columns:repeat(2,minmax(0,1fr))!important}#towerBattleBoard .tower-battle-doctrine{padding:8px}}
-#towerBattleBoard .tower-history-rounds{display:block;flex-basis:100%;margin-top:4px;color:#718ca3;font-size:7px;font-variant-numeric:tabular-nums}</style></body>
+#towerBattleBoard .tower-history-rounds{display:block;flex-basis:100%;margin-top:4px;color:#718ca3;font-size:7px;font-variant-numeric:tabular-nums}
+.leaderboard-switch{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:-4px 0 9px;padding:4px;border:1px solid rgba(112,151,179,.16);border-radius:11px;background:rgba(9,24,39,.7)}.leaderboard-switch button{min-height:34px;border:1px solid transparent;border-radius:8px;background:transparent;color:#91a9bc;font-size:9px;font-weight:900;letter-spacing:.025em}.leaderboard-switch button.active{border-color:rgba(220,178,106,.42);background:linear-gradient(130deg,rgba(142,95,42,.27),rgba(28,92,98,.24));color:#f2d69f;box-shadow:inset 0 0 0 1px rgba(220,178,106,.08)}
+</style></body>
 </html>
