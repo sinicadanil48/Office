@@ -182,3 +182,18 @@ Reference URLs:
 - Expanded deterministic combat tests for office upgrades, development-map bonuses, randomized doctrine selection, attacks in both directions and underdog upsets.
 - Interface regression assertions cover the auto-match loop, arena module, canvas status, removal of manual challenge/tactic controls and expanded power metrics.
 - CI now parses the new arena module in addition to the existing inline app scripts. Device-side Telegram WebView/WebGL appearance and interaction still require a real-device visual check.
+
+
+## Dedicated Clash-style battle mode — 2026-12-11
+
+- Removed the battle arena from the Rating page. Added a dedicated sixth bottom-navigation entry labelled "Бой" which opens a full-viewport overlay above the entire office UI.
+- The overlay has four explicit states: battle lobby/start screen, matchmaking, active animated duel and post-match result. The lobby shows the director profile, battle rating, wins/losses, win rate, season points and an illustrated two-tower preview.
+- Pressing "Найти соперника" refreshes recent player snapshots, searches for a close-strength opponent and transitions into the match. If no suitable recent player profile exists, a clearly labelled AI training corporation is used instead of leaving the player on an endless search screen. Search can be cancelled.
+- The active duel displays two towers, the round counter, live round wins, round-by-round automatically selected tactics, projectile/impact/shield animation and the final score. The result screen reports rewards, prestige, ELO movement and round details. Rewards and battle history are committed after the animated match completes, not before.
+- Battle mode can be closed from the lobby, search or results. The active duel cannot be accidentally dismissed before the result is shown. Returning to the game restores the previous game page and all office controls.
+- Corrected the animation lifecycle so the completion callback fires after the third round and the UI advances to the result screen. Round callbacks drive the live scoreboard and round status cards.
+- The previous embedded Rating arena and page-bound background auto-battle loop were removed.
+
+### Verification
+- Interface regression checks cover the dedicated Battle navigation item, overlay presence, all four states, matchmaking, arena mounting, delayed reward commit and removal of the embedded/manual arena.
+- Tower battle engine tests continue to validate prestige/office/development-map power, automatic tactics and upset outcomes. Telegram WebView/device rendering and actual multiplayer backend authority remain outside automated browser CI.
