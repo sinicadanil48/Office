@@ -6479,7 +6479,7 @@ function addEventFeed(msg){const el=document.createElement("div");el.className="
 let leaderboardRefreshInFlight=false;
 async function refreshLeaderboard(){
  if(!db||leaderboardRefreshInFlight)return;leaderboardRefreshInFlight=true;
- try{const {data,error}=await db.from("players").select("id,username,balance,income,prestige,mode,layout,updated_at").order("prestige",{ascending:false}).limit(50);if(error)throw error;remotePlayers=data||[];}
+ try{const fields="id,username,balance,income,prestige,mode,layout,updated_at";const [prestigeRows,leagueRows]=await Promise.all([db.from("players").select(fields).order("prestige",{ascending:false}).limit(50),db.from("players").select(fields).eq("mode","compete").order("updated_at",{ascending:false}).limit(500)]);if(prestigeRows.error)throw prestigeRows.error;if(leagueRows.error)throw leagueRows.error;const merged=new Map();[...(leagueRows.data||[]),...(prestigeRows.data||[])].forEach(record=>merged.set(String(record.id),record));remotePlayers=[...merged.values()];}
  catch(e){console.warn("Leaderboard unavailable",e);}
  finally{leaderboardRefreshInFlight=false;}
  renderTop();renderCompanies();renderTowerBattleBoard();renderPlayerProfile();
@@ -6635,7 +6635,7 @@ setInterval(()=>{if($("page-top")?.classList.contains("active"))renderTowerBattl
 $("modeSwitch").addEventListener("click",()=>{state.peace=!state.peace;save();syncPlayer(true);updateUI();renderTop();renderTowerBattleBoard();haptic();toast(state.peace?"Включён мирный режим":"Вы вступили в лигу битв небоскрёбов");});
 const firms=[];
 function renderCompanies(){
- const others=remotePlayers.filter(p=>isTelegramPlayer(p)&&String(p.id)!==playerId);
+ const others=remotePlayers.filter(p=>isTelegramPlayer(p)&&String(p.id)!==playerId).slice(0,30);
  $("companies").innerHTML=others.map(p=>'<div class="panel"><div class="company"><div class="logo">♙</div><div class="company-info"><b>'+escapeHtml(p.username||("Директор "+String(p.id).slice(-4)))+'</b><small>'+(p.mode==="compete"?"В гонке за Пентхаус":"Мирный")+' · '+money(Number(p.income)||0)+'/сек</small></div><button class="invest" data-invest="'+escapeHtml(String(p.id))+'">Вложить $250</button></div><div class="muted" style="font-size:10px;margin-top:8px">Престиж: '+(Number(p.prestige)||0)+' ★ · Вложено: '+money(state.investments[p.id]||0)+'</div></div>').join("")||'<div class="panel empty-note">Другие реальные игроки появятся здесь после регистрации.</div>';
 }
 $("companies").addEventListener("click",e=>{const b=e.target.closest("[data-invest]");if(!b)return;const id=b.dataset.invest;if(state.balance<250){toast("Недостаточно средств");return;}state.balance-=250;state.investments[id]=(state.investments[id]||0)+250;save();syncPlayer(true);updateUI();renderCompanies();haptic();toast("Инвестиция $250 учтена в демо-портфеле");});
