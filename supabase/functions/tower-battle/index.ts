@@ -166,9 +166,8 @@ Deno.serve(async (request: Request) => {
       .eq("id", playerId).maybeSingle();
     if (playerError) throw playerError;
     if (!playerRow) return json({ error: "Cloud profile not found. Save your game and try again." }, 409);
-    const playerMeta = extractMeta(playerRow.layout);
-    const legacyBattle = asObject(playerMeta.towerBattle);
-    const initialRating = Math.max(100, Math.min(5000, Math.floor(safeNumber(legacyBattle.rating, 1000))));
+    // The old client-side ELO was not tamper-resistant; the live league starts from a clean server-owned 1000 rating.
+    const initialRating = 1000;
     const username = String(telegramUser.username ? "@" + telegramUser.username : telegramUser.first_name || playerRow.username || "Директор");
 
     const action = String(body.action || "");
@@ -177,6 +176,39 @@ Deno.serve(async (request: Request) => {
       if (error) throw error;
       return json({ profile: data });
     }
+    if (action === "leaderboard") {
+      const cutoff = new Date(Date.now() - 14 * 86400000).toISOString();
+      const { data: competitors, error: competitorError } = await admin.from("players")
+        .select("id,username,income,prestige,layout,updated_at")
+        .eq("mode", "compete")
+        .gte("updated_at", cutoff)
+        .order("updated_at", { ascending: false })
+        .limit(500);
+      if (competitorError) throw competitorError;
+      const ids = (competitors || []).map((item: any) => String(item.id));
+      const { data: profiles, error: profileError } = ids.length
+        ? await admin.from("tower_battle_live_profiles")
+          .select("player_id,rating,wins,losses,battles,streak,best_streak,season_points,updated_at")
+          .in("player_id", ids)
+        : { data: [], error: null };
+      if (profileError) throw profileError;
+      const byId = new Map((profiles || []).map((item: any) => [String(item.player_id), item]));
+      const rows = (competitors || []).map((item: any) => {
+        const profile: any = byId.get(String(item.id)) || {};
+        return {
+          player_id: String(item.id),
+          username: String(item.username || "Директор"),
+          rating: Number(profile.rating) || 1000,
+          wins: Number(profile.wins) || 0,
+          losses: Number(profile.losses) || 0,
+          battles: Number(profile.battles) || 0,
+          power: computePower(item),
+          updated_at: item.updated_at
+        };
+      }).sort((a: any, b: any) => b.rating - a.rating || Date.parse(b.updated_at) - Date.parse(a.updated_at)).slice(0, 50);
+      return json({ players: rows });
+    }
+
     if (action === "join") {
       if (playerRow.mode !== "compete") return json({ error: "Enable competitive mode before joining the live league." }, 403);
       const power = computePower(playerRow);
