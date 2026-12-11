@@ -37,6 +37,7 @@
       this.label.textContent = ""; this.caption.textContent = "";
       this.finalPanel.classList.remove("visible");
        this.active = true; this.exiting = false; this.finalReached = false;
+      this.garageCameraInitialized = false;
       this.startedAt = performance.now(); this.elapsed = 0; this.lastNow = this.startedAt;
       this.pausedAt = null;
       this.reducedMotion = !!(document.body.classList.contains("reduce-motion") ||
@@ -441,7 +442,7 @@
             arm.elbow.rotation.x = -0.08;
           });
           rig.head.rotation.y = Math.sin(phase * 0.7) * 0.04;
-        } else {
+        } else if (rig.motion === "coffee") {
           rig.root.position.y = Math.sin(time * 1.3 + rig.phase) * 0.012;
           rig.root.rotation.y = rig.baseRotation + Math.sin(time * 0.35 + rig.phase) * 0.07;
           rig.arms.forEach((arm) => {
@@ -459,7 +460,20 @@
             vapor.position.y = 1.48 + index * 0.07 + wrap01(time * 0.28 + rig.phase + index * 0.4) * 0.07;
             vapor.material.opacity = 0.16 + 0.24 * (0.5 + 0.5 * Math.sin(time * 2.1 + rig.phase + index));
           });
+        } else {
+          rig.root.position.y = Math.sin(time * 1.15 + rig.phase) * 0.012;
+          rig.root.rotation.y = rig.baseRotation + Math.sin(time * 0.42 + rig.phase) * 0.055;
+          rig.arms.forEach((arm) => {
+            arm.shoulder.rotation.x = Math.sin(time * 0.7 + rig.phase) * 0.025;
+            arm.shoulder.rotation.z = arm.side * (0.035 + Math.sin(time * 0.8 + rig.phase) * 0.012);
+            arm.elbow.rotation.x = -0.06;
+          });
+          rig.head.rotation.y = Math.sin(time * 0.52 + rig.phase) * 0.07;
         }
+      });
+    }
+
+    trackActivity(root)        }
       });
     }
 
@@ -1340,12 +1354,15 @@
         segment.visible = false;
         this.elevatorGroup.add(segment);
         const plan = this.floorBuildPlans[floorIndex];
-        if (plan) segment.children.forEach((node, order) => {
+        if (plan) {
+          plan.shaftSegment = segment;
+          segment.children.forEach((node, order) => {
           const baseY = node.position.y;
           node.position.y = baseY + 0.72;
           node.visible = false;
           plan.pieces.push({ node, baseY, order: plan.pieces.length + order });
-        });
+          });
+        }
         this.elevatorSegments.push(segment);
       }
       this.elevatorCar = new THREE.Group();
@@ -1589,10 +1606,47 @@
       this.towerGroup.add(this.towerCrownLight);
     }
 
+    updateFloorConstruction(time) {
+      this.floorBuildPlans?.forEach((plan, index) => {
+        const start = 15.65 + index * 2.35;
+        const stagger = 1.22;
+        const count = Math.max(1, plan.pieces.length);
+        if (plan.shaftSegment) plan.shaftSegment.visible = time >= start;
+        plan.pieces.forEach((piece) => {
+          const pieceStart = start + (piece.order / Math.max(1, count - 1)) * stagger;
+          const progress = smooth((time - pieceStart) / 0.36);
+          piece.node.visible = time >= pieceStart;
+          piece.node.position.y = piece.baseY + (1 - progress) * 0.92;
+        });
+        const shellCompleteAt = start + stagger + 0.38;
+        plan.interior.visible = time >= shellCompleteAt + 0.08;
+        plan.ceilingLight.intensity = plan.interior.visible
+          ? 0.42 + 0.10 * (0.5 + 0.5 * Math.sin(time * 1.7 + index))
+          : 0;
+        if (plan.wave) {
+          const waveProgress = clamp((time - start) / 1.1);
+          plan.wave.visible = time >= start && time < shellCompleteAt;
+          plan.wave.scale.setScalar(0.42 + waveProgress * 1.5);
+          plan.wave.material.opacity = plan.wave.visible ? (1 - waveProgress) * 0.46 : 0;
+        }
+      });
+      const roofStart = 27.15;
+      const roofProgress = smooth((time - roofStart) / 0.9);
+      if (this.roof) {
+        this.roof.visible = time >= roofStart;
+        this.roof.position.y = this.roof.userData.finalY + (1 - roofProgress) * 2.25;
+      }
+      if (this.constructionCore) {
+        this.constructionCore.visible = time >= 20.0;
+        this.constructionCore.material.opacity = 0.025 + 0.10 * smooth((time - 20.0) / 7.0);
+      }
+      if (this.elevatorCar) this.elevatorCar.visible = time >= 27.5;
+    }
+
     setStage(index) {
       const stages = [
         ["ОДНА ИДЕЯ. ОДИН ГАРАЖ.", "Здесь начинается компания. С первого компьютера, первого рабочего места и первой команды."],
-        ["ПЕРВЫЙ БОЛЬШОЙ КОНТРАКТ", "Рынок не ждёт. Три конкурента. Одно предложение, которое изменит всё."],
+        ["ПРОЕКТ ПОЛУЧИЛ ЗЕЛЁНЫЙ СВЕТ", "Подписан контракт. На столе — макет башни, которой ещё предстоит вырасти."],
         ["СТРОИМ БУДУЩЕЕ", "Пять этажей. Новые рабочие места. Команда становится корпорацией."],
         ["ВЫШЕ ГОРОДА", "Каждый этаж работает. Лифт поднимается. Вся компания движется вперёд."],
         ["ТВОЯ КОРПОРАЦИЯ", "От первого рабочего места — к собственной империи."]
@@ -1702,6 +1756,8 @@
         try { worker.userData.update(t + index * 0.37); } catch (error) {}
       });
       this.updateSeatedEmployees(t);
+      this.updateAmbientEmployees(t);
+      this.updateFloorConstruction(t);
 
       // The first workplace wakes up: roller door, workstation and entering colleague.
       if (this.garagePracticalLight) {
@@ -1728,83 +1784,57 @@
         );
       }
 
-      // The tender resolves into a winning offer before the camera rises to the site.
-      this.marketBidBars?.forEach((entry) => {
-        const value = 0.34 + 0.62 * (0.5 + 0.5 *
-          Math.sin((t - 7.5) * 1.45 + entry.phase));
-        entry.mesh.scale.x = value;
-        entry.mesh.position.x = entry.left + entry.fullWidth * value / 2;
+      // The signed-project vignette builds a miniature headquarters one module at a time.
+      this.marketProjectPieces?.forEach((piece) => {
+        const progress = smooth((t - piece.start) / 0.52);
+        piece.node.visible = t >= piece.start;
+        piece.node.position.y = piece.baseY + (1 - progress) * 0.72;
       });
+      if (this.marketProjectRoof) {
+        const roofProgress = smooth((t - 12.95) / 0.62);
+        this.marketProjectRoof.visible = t >= 12.95;
+        this.marketProjectRoof.position.y = 2.0 + (1 - roofProgress) * 0.62;
+      }
       if (this.marketDecisionLabel?.material) {
-        this.marketDecisionLabel.material.opacity = smooth((t - 14.05) / 0.7);
+        this.marketDecisionLabel.material.opacity = smooth((t - 13.65) / 0.75);
       }
       if (this.marketPulseLight) {
-        this.marketPulseLight.intensity = 0.95 + (0.5 + 0.5 * Math.sin(t * 6.6)) * 1.65;
+        this.marketPulseLight.intensity = 0.48 + (0.5 + 0.5 * Math.sin(t * 2.4)) * 0.55;
       }
-      this.beams?.forEach((beam) => {
-        const phase = wrap01((t - 7.5) * 0.34 + beam.phase);
-        const returning = wrap01(phase + 0.46);
-        beam.attackDot.position.copy(beam.curve.getPointAt(phase));
-        beam.counterDot.position.copy(beam.counterCurve.getPointAt(returning));
-        beam.attackDot.scale.setScalar(0.76 + 0.24 * Math.sin(t * 5.8 + beam.phase));
-        beam.counterDot.scale.setScalar(0.82 + 0.20 * Math.sin(t * 6.4 + beam.phase));
-      });
-      this.orderParticles?.forEach((stream) => {
-        const progress = wrap01((t - 7.5) * 0.17 + stream.phase);
-        stream.token.position.copy(stream.curve.getPointAt(progress));
-        stream.token.rotation.y = Math.sin(t * 1.5 + stream.phase) * 0.12;
-        stream.token.rotation.z = Math.sin(t * 1.9 + stream.phase) * 0.045;
-      });
-      this.sparks?.forEach((spark) => {
-        const phase = t * spark.speed + spark.phase;
-        spark.mesh.position.x = Math.sin(phase * 2.0) * 1.40;
-        spark.mesh.position.y = 0.52 + Math.abs(Math.sin(phase * 1.5)) * 1.12;
-        spark.mesh.position.z = 0.24 + Math.cos(phase * 1.7) * 0.035;
-        spark.mesh.scale.setScalar(0.34 + 0.46 * Math.abs(Math.sin(phase)));
-        spark.mesh.material.opacity = 0.12 + 0.24 * (0.5 + 0.5 * Math.sin(phase));
-      });
-      if (this.sparkGroup) this.sparkGroup.visible = t >= 8.0 && t < 15.5;
+      if (this.marketProjectGlow) {
+        this.marketProjectGlow.intensity = 0.18 + smooth((t - 10.0) / 3.2) * 0.82;
+      }
 
-      // A floor module is lifted into place, aligned and locked before the next level.
+            // The full floors are never scaled: walls, glazing, trim and lift sections are installed individually.
       if (t >= 15.5 && t < 30.5) {
-        this.floorGroups.forEach((floor, index) => {
-          const start = 15.65 + index * 2.35;
-          const progress = smooth((t - start) / 1.58);
-          floor.scale.y = Math.max(0.001, progress);
-          floor.position.y =
-            (Number(floor.userData.baseY) || index * 2.55) + (1 - progress) * 0.92;
-          const wave = this.floorWaves[index];
-          if (wave) {
-            const waveProgress = clamp((t - start) / 1.28);
-            wave.visible = t >= start && t < start + 1.28;
-            wave.scale.setScalar(0.36 + waveProgress * 1.82);
-            wave.material.opacity = (1 - waveProgress) * 0.78;
-          }
-        });
-        const coreProgress = smooth((t - 15.5) / 11.2);
-        this.constructionCore.scale.y = Math.max(0.001, coreProgress);
-        this.constructionCore.position.y = this.totalTowerHeight * coreProgress / 2;
-        this.constructionCore.material.opacity =
-          0.13 + 0.12 * (0.5 + 0.5 * Math.sin(t * 6.8));
-        const roofProgress = smooth((t - 27.0) / 1.18);
-        this.roof.scale.set(roofProgress, roofProgress, roofProgress);
         this.windowMaterials?.forEach((material, index) => {
           material.emissiveIntensity =
             0.22 + 0.20 * (0.5 + 0.5 * Math.sin(t * 1.85 + index * 0.40));
         });
       }
 
-      // Construction camera starts exactly on the tender's final framing.
       if (t < 7.5) {
-        const move = smooth(t / 7.5);
-        const dolly = vec(8.0, 5.4, -18.3).lerp(vec(7.5, 4.75, -16.5), move);
-        dolly.x += Math.sin(t * 0.43) * 0.075;
-        dolly.y += Math.sin(t * 0.58) * 0.035;
-        this.camera.position.copy(dolly);
-        this.camera.fov = lerp(46, 44, move);
+        this.garageGroup.updateMatrixWorld(true);
+        const visitor = this.garageVisitorRig?.root;
+        const workerWorld = visitor
+          ? visitor.getWorldPosition(vec(0, 0, 0))
+          : this.garageGroup.localToWorld(vec(this.garageSize / 2 + 1.08, 0.02, -1.69));
+        const followPosition = vec(workerWorld.x + 0.18, workerWorld.y + 1.62, workerWorld.z - 2.12);
+        const followTarget = vec(workerWorld.x, workerWorld.y + 0.94, workerWorld.z + 1.02);
+        const handoff = smooth((t - 5.85) / 1.65);
+        const broadPosition = vec(7.5, 4.75, -16.5);
+        const broadTarget = vec(0, 1.08, 0.25);
+        const desiredPosition = followPosition.clone().lerp(broadPosition, handoff);
+        const desiredTarget = followTarget.clone().lerp(broadTarget, handoff);
+        if (!this.garageCameraInitialized) {
+          this.camera.position.copy(desiredPosition);
+          this.garageCameraInitialized = true;
+        } else {
+          this.camera.position.lerp(desiredPosition, 0.14);
+        }
+        this.camera.fov = lerp(58, 44, handoff);
         this.camera.updateProjectionMatrix();
-        this.camera.lookAt(vec(0, 1.08 + Math.sin(t * 0.48) * 0.025, 0.25));
-        this.applyReducedMotionCamera(vec(7.5, 4.75, -16.5), vec(0, 1.08, 0.25), 44);
+        this.camera.lookAt(desiredTarget);
       } else if (t < 15.5) {
         const move = smooth((t - 7.5) / 3.3);
         const cameraPosition = vec(7.5, 4.75, -16.5).lerp(vec(2.0, 5.9, 12.4), move);
@@ -1830,20 +1860,16 @@
         this.camera.lookAt(look);
         this.applyReducedMotionCamera(vec(10.5, 10.5, 17.5), vec(0, 5.8, 0), 40);
       } else if (t < 38) {
-        this.floorGroups?.forEach((floor) => {
-          floor.scale.y = 1;
-          floor.position.y = Number(floor.userData.baseY) || 0;
-        });
-        this.floorWaves?.forEach((wave, index) => {
-          const pulse = 0.5 + 0.5 * Math.sin(t * 1.6 + index * 0.62);
-          wave.visible = pulse > 0.77;
-          wave.scale.setScalar(0.82 + pulse * 0.38);
-          wave.material.opacity = wave.visible ? 0.18 + pulse * 0.18 : 0;
-        });
-        this.constructionCore.scale.y = 1;
-        this.constructionCore.position.y = this.totalTowerHeight / 2;
-        this.constructionCore.material.opacity = 0.055;
-        this.roof.scale.set(1, 1, 1);
+        this.elevatorSegments?.forEach((segment) => { segment.visible = true; });
+        if (this.elevatorCar) this.elevatorCar.visible = true;
+        if (this.constructionCore) {
+          this.constructionCore.visible = true;
+          this.constructionCore.material.opacity = 0.055;
+        }
+        if (this.roof) {
+          this.roof.visible = true;
+          this.roof.position.y = this.roof.userData.finalY;
+        }
         const orbitProgress = smooth((t - 30.5) / 7.5);
         const startAngle = 0.54042;
         const startRadius = 20.40833;
@@ -1876,15 +1902,16 @@
         }
         this.roof.rotation.y = Math.sin((t - 30.5) * 0.25) * 0.035;
       } else {
-        this.floorGroups?.forEach((floor) => {
-          floor.scale.y = 1;
-          floor.position.y = Number(floor.userData.baseY) || 0;
-        });
-        this.floorWaves?.forEach((wave) => { wave.visible = false; });
-        this.constructionCore.scale.y = 1;
-        this.constructionCore.position.y = this.totalTowerHeight / 2;
-        this.constructionCore.material.opacity = 0.05;
-        this.roof.scale.set(1, 1, 1);
+        this.elevatorSegments?.forEach((segment) => { segment.visible = true; });
+        if (this.elevatorCar) this.elevatorCar.visible = true;
+        if (this.constructionCore) {
+          this.constructionCore.visible = true;
+          this.constructionCore.material.opacity = 0.05;
+        }
+        if (this.roof) {
+          this.roof.visible = true;
+          this.roof.position.y = this.roof.userData.finalY;
+        }
         const orbit = 1.22 + (t - 38) * 0.06;
         const radius = lerp(22.2, 23.3, finalProgress);
         const height = lerp(9.2, 9.6, finalProgress);
