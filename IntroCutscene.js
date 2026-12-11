@@ -538,6 +538,39 @@
       const openingWidth = Math.min(n * 0.68, 4.25);
       const clearWidth = openingWidth - 0.38;
       const doorZ = -0.11;
+
+      // Four closed perimeter walls. The front wall is built around the wide roller-door opening.
+      const facadeHeight = 2.52;
+      const facadeDepth = 0.18;
+      const leftPierWidth = Math.max(0.18, (n - openingWidth) / 2);
+      const rightPierWidth = leftPierWidth;
+      const frontWallMat = this.material(0x536974, 0.68, 0.16);
+      this.box(this.garageGroup, leftPierWidth, facadeHeight, facadeDepth, frontWallMat,
+        leftPierWidth / 2, facadeHeight / 2, doorZ);
+      this.box(this.garageGroup, rightPierWidth, facadeHeight, facadeDepth, frontWallMat,
+        n - rightPierWidth / 2, facadeHeight / 2, doorZ);
+      this.box(this.garageGroup, openingWidth + 0.18, 0.16, facadeDepth + 0.04, frontWallMat,
+        center, 2.44, doorZ);
+      const roofMat = this.material(0x263b47, 0.46, 0.62);
+      const roofEdge = this.material(0xb5c4c6, 0.34, 0.72);
+      this.garageRoof = this.box(this.garageGroup, n + 0.34, 0.18, n + 0.34,
+        roofMat, center, 2.66, center);
+      this.garageRoof.name = "IntroGarageFullRoof";
+      this.box(this.garageGroup, n + 0.48, 0.065, 0.075, roofEdge,
+        center, 2.73, center - (n + 0.34) / 2, { castShadow: false });
+      this.box(this.garageGroup, n + 0.48, 0.065, 0.075, roofEdge,
+        center, 2.73, center + (n + 0.34) / 2, { castShadow: false });
+      this.box(this.garageGroup, 0.075, 0.065, n + 0.34, roofEdge,
+        center - (n + 0.34) / 2, 2.73, center, { castShadow: false });
+      this.box(this.garageGroup, 0.075, 0.065, n + 0.34, roofEdge,
+        center + (n + 0.34) / 2, 2.73, center, { castShadow: false });
+      const ceilingLight = this.material(0xf8dba4, 0.28, 0.08, {
+        emissive: 0xe9b969, emissiveIntensity: 0.75
+      });
+      for (const x of [center - 1.05, center + 1.05]) {
+        this.box(this.garageGroup, 1.05, 0.025, 0.14, ceilingLight, x, 2.55, center + 0.55,
+          { castShadow: false, receiveShadow: false });
+      }
       const jambMat = this.material(0x607987, 0.32, 0.78);
       const shutterMat = this.material(0x203846, 0.46, 0.6);
       const shutterInset = this.material(0x365564, 0.48, 0.5);
@@ -611,6 +644,7 @@
           });
           if (desk) {
             desk.name = "IntroGarageGameplayWorkstation";
+            this.garageDeskGroup = desk;
             this.trackActivity(desk);
             factoryDeskReady = true;
           }
@@ -619,6 +653,7 @@
         }
       }
       if (!factoryDeskReady) {
+        this.garageDeskGroup = { position: vec(deskX, 0, deskZ), userData: {} };
         const wood = this.material(0xb78a5a, 0.48, 0.12);
         const deskMetal = this.material(0x263846, 0.38, 0.68);
         const screenBody = this.material(0x172b38, 0.32, 0.42);
