@@ -5294,55 +5294,39 @@ function towerBuildOverview(mainStack=false,overviewMode=towerOverviewMode){
       :{count:1,width:floorSize-.16,bottom:wallH*.045,height:wallH*.90};
    const buildFacadeFace=(axis,side)=>{
     const offset=side*(half+.035),windows=[];
-    for(let i=0;i<profile.count;i++){
-     const center=profile.count===1?0:-half+floorSize*(i+1)/(profile.count+1);
-     windows.push({center,width:profile.width,bottom:profile.bottom,height:profile.height});
-    }
-    const addSolid=(start,end,bottom,top)=>{
-     const width=end-start,height=top-bottom;if(width<.025||height<.025)return;
-     const center=(start+end)/2,midY=(bottom+top)/2;
-     if(axis==="z")box(level,width+.04,height,.15,wall,center,midY,offset);
-     else box(level,.15,height,width+.04,wall,offset,midY,center);
-    };
-    const bands=[0,wallH,...windows.flatMap(w=>[w.bottom,w.bottom+w.height])].filter(y=>y>=0&&y<=wallH).sort((a,b)=>a-b).filter((y,i,a)=>i===0||Math.abs(y-a[i-1])>.001);
+    for(let i=0;i<profile.count;i++){const center=profile.count===1?0:-half+floorSize*(i+1)/(profile.count+1);windows.push({center,width:profile.width,bottom:profile.bottom,height:profile.height});}
+    const entryOpening=floorId===1&&axis==="z"&&side===1?{center:0,width:1.34,bottom:0,height:1.98}:null;
+    const openings=entryOpening?[...windows,entryOpening]:windows;
+    const addSolid=(start,end,bottom,top)=>{const width=end-start,height=top-bottom;if(width<.025||height<.025)return;const center=(start+end)/2,midY=(bottom+top)/2;if(axis==="z")box(level,width+.04,height,.15,wall,center,midY,offset);else box(level,.15,height,width+.04,wall,offset,midY,center);};
+    const bands=[0,wallH,...openings.flatMap(w=>[w.bottom,w.bottom+w.height])].filter(y=>y>=0&&y<=wallH).sort((a,b)=>a-b).filter((y,i,a)=>i===0||Math.abs(y-a[i-1])>.001);
     for(let band=0;band<bands.length-1;band++){
-     const bottom=bands[band],top=bands[band+1],mid=(bottom+top)/2;
-     const cuts=windows.filter(w=>mid>w.bottom+.001&&mid<w.bottom+w.height-.001)
-      .map(w=>[Math.max(-half,w.center-w.width/2),Math.min(half,w.center+w.width/2)]).sort((a,b)=>a[0]-b[0]);
-     let cursor=-half;
-     for(const [left,right] of cuts){addSolid(cursor,left,bottom,top);cursor=Math.max(cursor,right);}
-     addSolid(cursor,half,bottom,top);
+     const bottom=bands[band],top=bands[band+1],mid=(bottom+top)/2,cuts=openings.filter(w=>mid>w.bottom+.001&&mid<w.bottom+w.height-.001).map(w=>[Math.max(-half,w.center-w.width/2),Math.min(half,w.center+w.width/2)]).sort((a,b)=>a[0]-b[0]);
+     let cursor=-half;for(const [left,right] of cuts){addSolid(cursor,left,bottom,top);cursor=Math.max(cursor,right);}addSolid(cursor,half,bottom,top);
     }
     windows.forEach(w=>{
      const glassY=w.bottom+w.height/2,glassZ=offset+side*.055;
-     if(axis==="z")box(level,w.width,w.height,.045,glassMat,w.center,glassY,glassZ);
-     else box(level,.045,w.height,w.width,glassMat,glassZ,glassY,w.center);
-     const horizontal=(y,thickness,material=frameMat)=>{
-      if(axis==="z")box(level,w.width+.08,thickness,.09,material,w.center,y,offset+side*.055);
-      else box(level,.09,thickness,w.width+.08,material,offset+side*.055,y,w.center);
-     };
-     const vertical=(x,material=frameMat)=>{
-      if(axis==="z")box(level,.045,w.height,.09,material,x,glassY,offset+side*.055);
-      else box(level,.09,w.height,.045,material,offset+side*.055,glassY,x);
-     };
-     horizontal(w.bottom+.025,.05);
-     horizontal(w.bottom+w.height-.025,.05,floorId>=4?accentMat:frameMat);
-     vertical(w.center-w.width/2);vertical(w.center+w.width/2);
-     const mullions=floorId===1?1:floorId===2?2:floorId===3?2:Math.max(3,Math.floor(w.width/1.05));
-     for(let j=1;j<=mullions;j++)vertical(w.center-w.width/2+w.width*j/(mullions+1),floorId>=4?accentMat:frameMat);
-     if(floorId>=3)horizontal(glassY,.028,accentMat);
+     if(axis==="z")box(level,w.width,w.height,.045,glassMat,w.center,glassY,glassZ);else box(level,.045,w.height,w.width,glassMat,glassZ,glassY,w.center);
+     const horizontal=(y,thickness,material=frameMat)=>{if(axis==="z")box(level,w.width+.08,thickness,.09,material,w.center,y,offset+side*.055);else box(level,.09,thickness,w.width+.08,material,offset+side*.055,y,w.center);};
+     const vertical=(x,material=frameMat)=>{if(axis==="z")box(level,.045,w.height,.09,material,x,glassY,offset+side*.055);else box(level,.09,w.height,.045,material,offset+side*.055,glassY,x);};
+     horizontal(w.bottom+.025,.05);horizontal(w.bottom+w.height-.025,.05,floorId>=4?accentMat:frameMat);vertical(w.center-w.width/2);vertical(w.center+w.width/2);
+     const mullions=floorId===1?1:floorId===2?2:floorId===3?2:Math.max(3,Math.floor(w.width/1.05));for(let j=1;j<=mullions;j++)vertical(w.center-w.width/2+w.width*j/(mullions+1),floorId>=4?accentMat:frameMat);if(floorId>=3)horizontal(glassY,.028,accentMat);
     });
-    if(floorId>=3){
-     if(axis==="z")box(level,floorSize,.045,.11,accentMat,0,wallH-.04,offset);
-     else box(level,.11,.045,floorSize,accentMat,offset,wallH-.04,0);
+    if(entryOpening){
+     const doorZ=offset+side*.12,doorFrame=makeMat(0x1b2c3b,.3,.62),doorGlass=makeMat(0x75b8c5,.16,.28,{transparent:true,opacity:.48,depthWrite:false,emissive:0x0b3542,emissiveIntensity:.42}),doorGold=makeMat(0xe4bd70,.26,.7,{emissive:0x6d4718,emissiveIntensity:.4});
+     box(level,.10,2.02,.16,doorFrame,-.70,1.01,doorZ);box(level,.10,2.02,.16,doorFrame,.70,1.01,doorZ);box(level,1.48,.10,.16,doorFrame,0,2.03,doorZ);
+     box(level,1.30,1.88,.045,doorGlass,0,.97,doorZ+side*.055);box(level,.035,1.82,.05,doorFrame,0,.97,doorZ+side*.09);
+     for(const x of [-.32,.32]){box(level,.55,1.78,.025,doorGlass,x,.97,doorZ+side*.085);box(level,.018,1.78,.035,doorGold,x-.275,.97,doorZ+side*.095);box(level,.018,1.78,.035,doorGold,x+.275,.97,doorZ+side*.095);}
+     box(level,.035,.23,.055,doorGold,-.045,.92,doorZ+side*.13);box(level,.035,.23,.055,doorGold,.045,.92,doorZ+side*.13);
+     box(level,1.38,.055,.24,doorGold,0,.035,doorZ+side*.035);box(level,1.50,.035,.19,accentMat,0,2.10,doorZ+side*.015);
     }
+    if(floorId>=3){if(axis==="z")box(level,floorSize,.045,.11,accentMat,0,wallH-.04,offset);else box(level,.11,.045,floorSize,accentMat,offset,wallH-.04,0);}
    };
    for(const axis of ["z","x"])for(const side of [-1,1])buildFacadeFace(axis,side);
    for(const x of [-half+.055,half-.055])for(const z of [-half+.055,half-.055]){
     box(level,.12,wallH,.12,frameMat,x,wallH/2,z);
     box(level,.035,wallH-.18,.035,accentMat,x,wallH/2,z);
    }
-   box(level,1.9,.56,.09,wall,0,1.05,labelZ-.08);label(level,floor.label||floor.name,0,1.05,labelZ,active);
+   // Floor numbers are omitted from the facade; the building silhouette is the wayfinding.
   }
   if(Number(floor.id)===5){
    box(level,floorSize+.18,.10,floorSize+.18,accent,0,wallH-.02,0);
