@@ -19,7 +19,6 @@ jobs:
       - name: Check JavaScript syntax
         run: |
           node --check GridSystem.js
-          node --check IntroCutscene.js
           node --check office-events.js
           node --check telegram-cloud-backup.js
           node - <<'NODE'
@@ -33,6 +32,17 @@ jobs:
           if (!scripts.length) throw new Error('No inline JavaScript blocks found');
           scripts.forEach((code, index) => new vm.Script(code, { filename: 'index-inline-' + (index + 1) + '.js' }));
           console.log('Parsed ' + scripts.length + ' inline JavaScript blocks');
+          NODE
+      - name: Check MP4 intro asset
+        run: |
+          node - <<'NODE'
+          const fs = require('node:fs');
+          const html = fs.readFileSync('index.html', 'utf8');
+          const asset = 'authenticated_video_fea6c665855713cf82459aa8ce60d467ccb7ce47a531efa1f4e664f8cef87b8d.mp4';
+          if (!html.includes('./' + asset)) throw new Error('The intro video is not referenced by index.html');
+          if (!fs.existsSync(asset) || fs.statSync(asset).size === 0) throw new Error('The intro MP4 asset is missing or empty');
+          if (html.includes('IntroCutscene.js')) throw new Error('The retired Three.js intro module is still referenced');
+          console.log('MP4 intro asset exists and is wired into the game');
           NODE
       - name: Grid system tests
         run: node tests/grid-system.test.js
