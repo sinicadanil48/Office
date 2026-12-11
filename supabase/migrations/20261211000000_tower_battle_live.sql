@@ -119,6 +119,7 @@ begin
   if p_player_id is null or p_player_id = '' then
     raise exception 'Missing player identity';
   end if;
+  perform pg_advisory_xact_lock(hashtext(p_player_id));
 
   insert into public.tower_battle_live_profiles (player_id, username, rating)
   values (
@@ -460,7 +461,7 @@ begin
   if p_player_id not in (v_m.player_one_id, v_m.player_two_id) then
     raise exception 'Player is not part of this match';
   end if;
-  if p_round <> v_m.current_round then
+  if p_round is null or p_round <> v_m.current_round then
     raise exception 'Round has advanced. Refresh the live match.';
   end if;
   if v_m.round_deadline_at < now() then
