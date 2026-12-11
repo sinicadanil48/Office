@@ -19,7 +19,7 @@
   let rivalPower=initial.rivalPower||{attack:80,defense:82,overall:81};
   let ownName=String(initial.ownName||"ВАША БАШНЯ");
   let rivalName=String(initial.rivalName||"СОПЕРНИК");
-  let active=true,destroyed=false,raf=0,width=320,height=236,dpr=1;
+  let active=false,destroyed=false,raf=0,width=320,height=236,dpr=1;
   let battle=null,finishedResult=null;
   const started=()=>typeof performance!=="undefined"?performance.now():Date.now();
   function setText(el,value){if(el)el.textContent=String(value||"");}
