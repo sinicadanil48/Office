@@ -52,6 +52,12 @@
   Object.freeze({id:"bastion",label:"Бастион",defense:1.17,variance:.065,counter:0}),
   Object.freeze({id:"counter",label:"Контрудар",defense:1.035,variance:.19,counter:.17})
  ]);
+ const SPECIALIZATIONS=Object.freeze([
+  Object.freeze({id:"vanguard",label:"Авангард",role:"Штурмовая платформа",attack:1.06,defense:.985,ability:"overdrive",abilityLabel:"Перегрузка",abilityDescription:"Один раунд: +22% к атаке"}),
+  Object.freeze({id:"bastion",label:"Бастион",role:"Укреплённая платформа",attack:.985,defense:1.07,ability:"fortify",abilityLabel:"Абсолютный щит",abilityDescription:"Один раунд: +24% к обороне и защита от пробития"}),
+  Object.freeze({id:"engineer",label:"Инженер",role:"Технологическая платформа",attack:1.025,defense:1.025,ability:"emp",abilityLabel:"ЭМИ-импульс",abilityDescription:"Один раунд: −18% к атаке соперника"})
+ ]);
+ const getSpecialization=id=>SPECIALIZATIONS.find(item=>item.id===id)||SPECIALIZATIONS[0];
  const LEAGUES=Object.freeze([
   Object.freeze({id:"rookie",name:"Новичок",min:100,max:999}),
   Object.freeze({id:"bronze",name:"Бронза",min:1000,max:1199}),
@@ -83,6 +89,10 @@
   const options=plans&&typeof plans==="object"?plans:{};
   const player=safePower(playerInput),opponent=safePower(opponentInput);
   const rng=typeof random==="function"?random:Math.random;
+  const playerClass=getSpecialization(options.playerSpecialization),opponentClass=getSpecialization(options.opponentSpecialization);
+  const playerAbility=options.playerAbility===false?null:(options.playerAbility||playerClass.ability);
+  const opponentAbility=options.opponentAbility===false?null:(options.opponentAbility||opponentClass.ability);
+  let playerAbilityUsed=false,opponentAbilityUsed=false;
   let playerWins=0,opponentWins=0;
   const rounds=[];
   for(let round=1;round<=3;round++){
@@ -99,9 +109,23 @@
    const defenseSwing=1+(randomValue(rng)-.5)*2*defenseTactic.variance;
    const critical=randomValue(rng)<attackTactic.critical?1.18:1;
    const counter=randomValue(rng)<defenseTactic.counter?1.12:1;
-   const attackerScore=Math.max(1,Math.round(attackingPower.attack*attackTactic.attack*
+   const playerAbilityNow=!!playerAbility&&!playerAbilityUsed&&round===(Number(options.playerAbilityRound)||2);
+   const opponentAbilityNow=!!opponentAbility&&!opponentAbilityUsed&&round===(Number(options.opponentAbilityRound)||2);
+   if(playerAbilityNow)playerAbilityUsed=true;
+   if(opponentAbilityNow)opponentAbilityUsed=true;
+   let playerAttackFactor=playerClass.attack,playerDefenseFactor=playerClass.defense;
+   let opponentAttackFactor=opponentClass.attack,opponentDefenseFactor=opponentClass.defense;
+   if(playerAbilityNow&&playerAbility==="overdrive")playerAttackFactor*=1.22;
+   if(playerAbilityNow&&playerAbility==="fortify")playerDefenseFactor*=1.24;
+   if(playerAbilityNow&&playerAbility==="emp")opponentAttackFactor*=.82;
+   if(opponentAbilityNow&&opponentAbility==="overdrive")opponentAttackFactor*=1.22;
+   if(opponentAbilityNow&&opponentAbility==="fortify")opponentDefenseFactor*=1.24;
+   if(opponentAbilityNow&&opponentAbility==="emp")playerAttackFactor*=.82;
+   const attackerClassFactor=attackingSide==="player"?playerAttackFactor:opponentAttackFactor;
+   const defenderClassFactor=attackingSide==="player"?opponentDefenseFactor:playerDefenseFactor;
+   const attackerScore=Math.max(1,Math.round(attackingPower.attack*attackerClassFactor*attackTactic.attack*
     (1+attackTactic.breach*.24)*attackSwing*critical));
-   const defenderScore=Math.max(1,Math.round(defendingPower.defense*defenseTactic.defense*
+   const defenderScore=Math.max(1,Math.round(defendingPower.defense*defenderClassFactor*defenseTactic.defense*
     defenseSwing*counter*(1-attackTactic.breach*.20)));
    const attackingSideWon=attackerScore===defenderScore?randomValue(rng)>=.5:attackerScore>defenderScore;
    const winnerSide=attackingSideWon?attackingSide:(attackingSide==="player"?"opponent":"player");
@@ -112,7 +136,9 @@
     winner:playerWon?"attacker":"defender",winnerSide,attackingSide,
     attackerTactic:attackTactic.id,defenderTactic:defenseTactic.id,
     attackerLabel:attackTactic.label,defenderLabel:defenseTactic.label,
-    critical:critical>1,blocked:!attackingSideWon
+    critical:critical>1,blocked:!attackingSideWon,
+    playerAbility:playerAbilityNow?playerAbility:null,opponentAbility:opponentAbilityNow?opponentAbility:null,
+    playerAbilityUsed:playerAbilityNow,opponentAbilityUsed:opponentAbilityNow
    }));
   }
   const winner=playerWins>opponentWins?"attacker":"defender";
@@ -120,10 +146,12 @@
    winner,attackerWins:playerWins,defenderWins:opponentWins,
    attackerPower:player,defenderPower:opponent,
    playerTactics:Object.freeze({attack:options.playerAttack||"assault",defense:options.playerDefense||"bastion"}),
+   playerSpecialization:playerClass.id,opponentSpecialization:opponentClass.id,
+   playerAbility:playerClass.ability,opponentAbility:opponentClass.ability,
    rounds:Object.freeze(rounds),
    playerUpset:player.overall<opponent.overall&&winner==="attacker",
    opponentUpset:opponent.overall<player.overall&&winner==="defender"
   });
  }
- return Object.freeze({version:4,calculatePower,resolveBattle,ATTACK_TACTICS,DEFENSE_TACTICS,LEAGUES,getLeague,leagueProgress});
+ return Object.freeze({version:5,calculatePower,resolveBattle,ATTACK_TACTICS,DEFENSE_TACTICS,SPECIALIZATIONS,getSpecialization,LEAGUES,getLeague,leagueProgress});
 });
