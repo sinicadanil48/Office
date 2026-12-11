@@ -46,6 +46,7 @@
   const camera=new THREE.PerspectiveCamera(42,1,.1,90);
   camera.position.set(0,9.2,22);camera.lookAt(0,4,0);
   const $=selector=>root.querySelector(selector);
+  const calloutLayer=root.ownerDocument.createElement("div");calloutLayer.className="tb-hit-callouts";calloutLayer.setAttribute("aria-hidden","true");root.appendChild(calloutLayer);
   const status=$("[data-arena-status]")||$("#tbLiveArenaStatus");
   const roundLabel=$("[data-arena-round]")||$("#tbLiveArenaRound");
   const ownLabel=$("[data-arena-player]")||$("#tbLiveArenaPlayer");
@@ -184,6 +185,14 @@
     if(nodes.side)nodes.side.classList.toggle("critical",value<=28);
    });
   }
+  function showCombatCallout(targetSide,amount,critical=false,sabotage=false,blocked=false){
+   if(!calloutLayer||destroyed)return;
+   const node=root.ownerDocument.createElement("div");
+   node.className="tb-hit-callout "+(targetSide==="player"?"against-player":"against-opponent")+(critical?" critical":"")+(blocked?" blocked":"");
+   node.textContent=blocked?"БЛОК · 0 УРОНА":(critical?"КРИТ · ":"")+(sabotage?"СИСТЕМЫ НАРУШЕНЫ · ":"")+"−"+Math.max(0,Math.round(amount))+"% HP";
+   calloutLayer.appendChild(node);
+   node.addEventListener("animationend",()=>node.remove(),{once:true});
+  }
   function resetHealth(){
    health.player=100;health.opponent=100;finishSequence=null;
    [playerTower,opponentTower].forEach(tower=>{
@@ -268,6 +277,7 @@
    const target=targetSide==="player"?playerTower:opponentTower;
    const before=health[targetSide],next=clamp(before-Math.max(0,amount),0,100);
    health[targetSide]=next;paintHealth();
+   if(next<before)showCombatCallout(targetSide,before-next,critical,sabotage,false);
    if(target){
     const data=target.userData;data.damageUntil=performance.now()+1050;data.impactCount++;
     addDamageMark(target);
@@ -339,6 +349,7 @@
      if(item.landed)applyDamage(item.to.userData.side,item.damage,item.critical,item.sabotage);
      else{
       item.to.userData.shieldUntil=time+1450;
+      showCombatCallout(item.to.userData.side,0,false,false,true);
       createImpactBurst(b,0x9fefff,false);
      }
      clearProjectile(item);
@@ -561,7 +572,7 @@
    debris.forEach(item=>{if(item.light){scene.remove(item.light);}else{scene.remove(item.mesh);item.mesh.geometry.dispose();item.mesh.material.dispose();}});debris=[];
    disposeTower(playerTower);disposeTower(opponentTower);
    platformGeometry.dispose();ringGeometry.dispose();shared.windowGeometry.dispose();shared.floorStripGeometry.dispose();
-   renderer.dispose();
+   renderer.dispose();calloutLayer.remove();
    scene.traverse(object=>{if(object.geometry)object.geometry.dispose();if(object.material){if(Array.isArray(object.material))object.material.forEach(m=>m.dispose());else object.material.dispose();}});
   }
   update(initial);resize();
