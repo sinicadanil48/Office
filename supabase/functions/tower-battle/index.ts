@@ -216,6 +216,11 @@ Deno.serve(async (request: Request) => {
     if (action === "cancel") {
       const { data, error } = await admin.rpc("tower_battle_cancel_queue", { p_player_id: playerId });
       if (error) throw error;
+      if (data?.status === "matched") {
+        const { data: row, error: stateError } = await admin.rpc("tower_battle_get_match_state", { p_match_id: data.match_id, p_player_id: playerId });
+        if (stateError) throw stateError;
+        return json({ status: "matched", match: publicMatch(row, playerId) });
+      }
       return json(data || { status: "cancelled" });
     }
     if (action === "state") {
