@@ -34,7 +34,7 @@ function createHarness(){
  };
 }
 const harness=createHarness();
-const controller=arena.mount(harness.root,{ownPower:{attack:110,defense:105,overall:108},rivalPower:{attack:106,defense:112,overall:109}});
+const controller=arena.mount(harness.root,{ownPower:{attack:110,defense:105,overall:108},rivalPower:{attack:106,defense:112,overall:109},active:false});
 assert.ok(controller,"Arena should mount with a canvas context");
 assert.equal(harness.frames.size,0,"A hidden arena must not consume animation frames");
 controller.setActive(true);
