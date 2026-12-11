@@ -38,15 +38,26 @@ Each live match has three simultaneous tactical rounds. Both participants choose
 
 The separate **Тренировка с ИИ** queue remains local and does not affect live league ELO. The older snapshot-based combat path is no longer used for ranked matchmaking.
 
-### Deploying live PvP
+### Deploying the Supabase backend
 
-The browser changes and backend source are committed separately from the Supabase deployment. To activate live matches on the Supabase project:
+The game client is configured for Supabase project `lptshcqnuqfdrrffiwat` using its public publishable key. The key is intended for browser use; it is not a service-role credential. Player rows are not exposed to browser-side table access: cloud reads, saves, deletes and leaderboard queries pass through the Telegram-verified `office-cloud` Edge Function.
 
-1. Link the CLI to the existing project and apply the database migration: `supabase link --project-ref pksslllgveuozcxcedwx`, then `supabase db push`.
-2. Configure the Telegram bot token as a server secret: `supabase secrets set TELEGRAM_BOT_TOKEN=...`. Never put the bot token or service-role key in the browser or repository.
-3. Deploy the Edge Function: `supabase functions deploy tower-battle`.
+From the repository root, install the Supabase CLI and run:
 
-The function uses Supabase's runtime `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` values and validates Telegram signatures itself; `verify_jwt = false` in the function config is intentional because the request identity is verified from Telegram `initData`. The client requires a valid Telegram session and a saved `players` row in `mode="compete"`. Until the migration and function are deployed, the live queue returns a server-configuration/profile error; AI training remains available.
+```bash
+supabase login
+supabase link --project-ref lptshcqnuqfdrrffiwat
+supabase db push
+supabase secrets set TELEGRAM_BOT_TOKEN="YOUR_TELEGRAM_BOT_TOKEN"
+supabase functions deploy office-cloud
+supabase functions deploy tower-battle
+```
+
+Set `TELEGRAM_BOT_TOKEN` to the token of the Telegram bot that hosts the Mini App. Both Edge Functions validate Telegram Web App `initData` and use the project's server-side `SUPABASE_SERVICE_ROLE_KEY`; neither the bot token nor the service-role key belongs in the browser or repository. `verify_jwt = false` is intentional because the functions validate Telegram's signed `initData` themselves.
+
+The migrations create the `players` table and the server-owned live PvP profile, queue and match tables. Row-level security blocks direct `anon` and `authenticated` access; only Edge Functions use the service role. Ranked PvP requires a valid Telegram session, a saved player row with `mode="compete"`, and another eligible player in the queue. AI training remains local and does not change live rating.
+
+Existing browser local saves are restored and uploaded to the new project on the player's first Telegram launch after deployment. This is a per-device migration; it does not bulk-copy cloud-only rows from the previous Supabase project. Keep the previous project available until players have migrated their local saves. The legacy Telegram push-notification endpoint is still hosted on the previous project and is separate from the new game-data/PvP backend.
 
 ## Economy and saves
 Cash income, prestige and offline income aggregate all physical floor layouts. Employee energy/mood affects productivity; offline DDoS and blocked-desk periods remain included. Physical floor metadata and all floor layouts are saved in local storage and the Supabase layout metadata. Telegram CloudStorage provides an additional chunked backup.
