@@ -6779,7 +6779,7 @@ function towerBattleTrainingRivals(own=towerBattleCurrentPower()){
   return {...profile,power:{attack,defense,overall:Math.round((attack+defense)/2)}};
  });
 }
-function towerBattleOnlinePlayers(){
+function towerBattleRecentPlayers(){
  const now=Date.now();
  return remotePlayers.filter(p=>{
   if(!isTelegramPlayer(p)||String(p.id)===String(playerId))return false;
@@ -6837,7 +6837,7 @@ async function towerBattleRefreshMatchPlayers(){
 }
 function towerBattleChooseOpponent(){
  const own=towerBattleCurrentPower(),now=Date.now();
- const candidates=towerBattleOnlinePlayers().map(record=>({
+ const candidates=towerBattleRecentPlayers().map(record=>({
   id:String(record.id),name:String(record.username||("Директор "+String(record.id).slice(-4))),
   power:towerBattleRemotePower(record),rating:towerBattleRemoteRating(record),ranked:true
  })).filter(item=>item.id!==String(playerId));
@@ -6864,7 +6864,7 @@ async function towerBattleStartMatchmaking(){
   const status=$("tbSearchStatus");if(status)status.textContent=messages[messageIndex];
  },680);
  const refresh=towerBattleRefreshMatchPlayers();
- await Promise.all([refresh,new Promise(resolve=>setTimeout(resolve,2600))]);
+ await Promise.all([Promise.race([refresh,new Promise(resolve=>setTimeout(resolve,3400))]),new Promise(resolve=>setTimeout(resolve,2600))]);
  if(token!==towerBattleSearchToken)return;
  if(towerBattleSearchInterval){clearInterval(towerBattleSearchInterval);towerBattleSearchInterval=0;}
  const rival=towerBattleChooseOpponent();
