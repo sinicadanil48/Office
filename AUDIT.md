@@ -159,3 +159,5 @@ Reference URLs:
 ### Verification notes
 - Extended Node tests for tactical attack/defence modifiers and interface regression checks for the Player profile, development shortcuts, first-floor lobby, entrance geometry and removal of tower floor-number labels.
 - JavaScript syntax parsing passed for all executable inline scripts after the client changes. Telegram WebView/WebGL appearance still requires device-side review.
+
+- Compatibility hardening: legacy saves with a purchased but empty floor 01 receive the decorative lobby once; the gift flag is persisted in both local and cloud metadata. Arena challenge handlers reject stale opponent snapshots even when reached from the leaderboard, and recent battle history includes per-round scores.
