@@ -110,36 +110,37 @@
    const darkWindow=material(side==="player"?0x102c3c:0x351e31,0,{metalness:.3,roughness:.55});
    const base=new THREE.Mesh(platformGeometry,env.platform);base.position.y=.12;group.add(base);
    const glow=new THREE.Mesh(ringGeometry,edgeMaterial);glow.rotation.x=Math.PI/2;glow.position.y=.3;group.add(glow);
+   const structure=new THREE.Group();group.add(structure);
    const body=new THREE.Mesh(new THREE.BoxGeometry(1.72,spec.height,1.42),bodyMaterial);
-   body.position.y=.34+spec.height/2;group.add(body);
+   body.position.y=.34+spec.height/2;structure.add(body);
    for(const x of [-.89,.89]){
     const fin=new THREE.Mesh(new THREE.BoxGeometry(.075,spec.height+.12,.075),edgeMaterial);
-    fin.position.set(x,.34+spec.height/2,0);group.add(fin);
+    fin.position.set(x,.34+spec.height/2,0);structure.add(fin);
    }
    const rows=spec.floors;
    for(let row=0;row<rows;row++){
     const y=.53+(row+.5)*(spec.height-.35)/rows;
-    const strip=new THREE.Mesh(shared.floorStripGeometry,edgeMaterial);strip.position.set(0,y,0);group.add(strip);
+    const strip=new THREE.Mesh(shared.floorStripGeometry,edgeMaterial);strip.position.set(0,y,0);structure.add(strip);
     for(let col=0;col<4;col++){
      const win=new THREE.Mesh(shared.windowGeometry,(row+col)%5===0?darkWindow:glassMaterial);
-     win.position.set((col-1.5)*.37,y,.724);group.add(win);
+     win.position.set((col-1.5)*.37,y,.724);structure.add(win);
     }
     const sideWindow=new THREE.Mesh(new THREE.BoxGeometry(.035,.14,.18),glassMaterial);
-    sideWindow.position.set(.868,y,.17);group.add(sideWindow);
-    const sideWindow2=sideWindow.clone();sideWindow2.position.x=-.868;group.add(sideWindow2);
+    sideWindow.position.set(.868,y,.17);structure.add(sideWindow);
+    const sideWindow2=sideWindow.clone();sideWindow2.position.x=-.868;structure.add(sideWindow2);
    }
    const crown=new THREE.Mesh(new THREE.CylinderGeometry(.18,.98,.62,4),edgeMaterial);
-   crown.rotation.y=Math.PI/4;crown.position.y=.34+spec.height+.27;group.add(crown);
+   crown.rotation.y=Math.PI/4;crown.position.y=.34+spec.height+.27;structure.add(crown);
    const mast=new THREE.Mesh(new THREE.CylinderGeometry(.025,.045,.7,8),edgeMaterial);
-   mast.position.y=.34+spec.height+.88;group.add(mast);
+   mast.position.y=.34+spec.height+.88;structure.add(mast);
    const beacon=new THREE.Mesh(new THREE.SphereGeometry(.11,12,10),material(colors.bright,colors.main,{emissiveIntensity:2.2,roughness:.18}));
-   beacon.position.y=.34+spec.height+1.26;group.add(beacon);
+   beacon.position.y=.34+spec.height+1.26;structure.add(beacon);
    const shield=new THREE.Mesh(new THREE.SphereGeometry(1,24,16),new THREE.MeshBasicMaterial({color:colors.bright,transparent:true,opacity:.055,side:THREE.DoubleSide,depthWrite:false}));
-   shield.scale.set(1.55,spec.height*.29,1.35);shield.position.y=.34+spec.height*.55;group.add(shield);
+   shield.scale.set(1.55,spec.height*.29,1.35);shield.position.y=.34+spec.height*.55;structure.add(shield);
    const shieldRing=new THREE.Mesh(new THREE.TorusGeometry(1.25,.025,8,48),new THREE.MeshBasicMaterial({color:colors.bright,transparent:true,opacity:.25}));
-   shieldRing.position.y=.34+spec.height*.47;shieldRing.rotation.x=Math.PI/2;shieldRing.scale.set(1.2,.82,1);group.add(shieldRing);
+   shieldRing.position.y=.34+spec.height*.47;shieldRing.rotation.x=Math.PI/2;shieldRing.scale.set(1.2,.82,1);structure.add(shieldRing);
    group.position.x=side==="player"?-5:5;
-   group.userData={side,spec,beacon,shield,shieldRing,glow,bodyMaterial,damageUntil:0,shieldUntil:0,chargeUntil:0,impactCount:0,baseX:side==="player"?-5:5,damageMarks:[],collapse:null};
+   group.userData={side,spec,structure,beacon,shield,shieldRing,glow,bodyMaterial,damageUntil:0,shieldUntil:0,chargeUntil:0,impactCount:0,baseX:side==="player"?-5:5,damageMarks:[],collapse:null};
    return group;
   }
   const centerGroup=new THREE.Group();
@@ -187,9 +188,9 @@
    health.player=100;health.opponent=100;finishSequence=null;
    [playerTower,opponentTower].forEach(tower=>{
     if(!tower)return;const data=tower.userData;
-    data.damageMarks.forEach(mark=>{tower.remove(mark);mark.geometry.dispose();mark.material.dispose();});
+    data.damageMarks.forEach(mark=>{mark.parent?.remove(mark);mark.geometry.dispose();mark.material.dispose();});
     data.damageMarks=[];data.collapse=null;data.damageUntil=0;data.shieldUntil=0;data.chargeUntil=0;data.impactCount=0;
-    tower.rotation.set(0,0,0);tower.position.set(data.baseX,0,0);tower.scale.set(1,1,1);
+    tower.rotation.set(0,0,0);tower.position.set(data.baseX,0,0);tower.scale.set(1,1,1);data.structure.rotation.set(0,0,0);data.structure.position.set(0,0,0);
    });
    paintHealth();
   }
@@ -208,7 +209,7 @@
    const mark=new THREE.Mesh(new THREE.PlaneGeometry(.18+Math.random()*.23,.2+Math.random()*.34),markMaterial);
    mark.position.set((Math.random()-.5)*1.22,.55+Math.random()*(data.spec.height-.9),.728);
    mark.rotation.z=(Math.random()-.5)*.42;
-   tower.add(mark);data.damageMarks.push(mark);
+   data.structure.add(mark);data.damageMarks.push(mark);
   }
   function createImpactBurst(position,color,heavy=true){
    const ring=new THREE.Mesh(new THREE.TorusGeometry(.24,.045,8,36),new THREE.MeshBasicMaterial({color,transparent:true,opacity:.95,depthWrite:false}));
@@ -490,10 +491,12 @@
     data.shieldRing.material.opacity=shielded&&!data.collapse ? .98 : .18;
     if(data.collapse){
      const pose=collapsePose((time-data.collapse.startedAt)/TIMING.collapseMs,data.collapse.direction);
-     tower.rotation.set(.025*Math.sin(t*1.4),0,pose.tilt);
-     tower.position.set(data.baseX+pose.shift,-pose.drop,0);
+     tower.rotation.set(0,0,0);tower.position.set(data.baseX,0,0);
+     data.structure.rotation.set(.025*Math.sin(t*1.4),0,pose.tilt);
+     data.structure.position.set(pose.shift,-pose.drop,0);
     }else{
-     tower.rotation.set(0,Math.sin(t*.38+index)*.022,0);
+     tower.rotation.set(0,0,0);data.structure.rotation.set(0,Math.sin(t*.38+index)*.022,0);
+     data.structure.position.set(0,0,0);
      const shake=hit?Math.sin(time*.08+index)*.055:0;tower.position.set(data.baseX+shake,0,0);
     }
    });
