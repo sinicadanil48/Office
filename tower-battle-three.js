@@ -17,10 +17,14 @@
   return Object.freeze({side,floors,upgrades,height:3+floors*.235+upgrades*.045+Math.min(1.4,overall/1500),overall,
    attack:Math.max(1,Number(power.attack)||80),defense:Math.max(1,Number(power.defense)||82)});
  }
- const TIMING=Object.freeze({practiceRoundMs:7200,practiceFinishHoldMs:2200,liveRoundMs:5100,projectileMs:1650});
+ const TIMING=Object.freeze({practiceRoundMs:7200,practiceFinishHoldMs:2200,liveRoundMs:5100,projectileMs:1650,collapseMs:2400,liveFinishChargeMs:650});
  function damageAmount(attack,defense,critical=false,sabotage=false){
   const ratio=Math.max(.35,Number(attack)||1)/Math.max(1,Number(defense)||1);
   return clamp(14+ratio*12+(critical?8:0)+(sabotage?5:0),14,38);
+ }
+ function collapsePose(progress,direction=1){
+  const t=clamp(Number(progress)||0,0,1),eased=1-Math.pow(1-t,3),lean=direction<0?-1:1;
+  return Object.freeze({tilt:lean*1.16*eased,shift:-lean*.52*eased,drop:.24*eased});
  }
  function mount(root,initial={}){
   if(!root)return null;
@@ -31,7 +35,7 @@
   let renderer;
   try{renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:true,powerPreference:"high-performance"});}
   catch(error){console.warn("3D battle arena could not initialize",error);return null;}
-  renderer.setPixelRatio(Math.min(Number(view.devicePixelRatio)||1,1.7));
+  renderer.setPixelRatio(Math.min(Number(view.devicePixelRatio)||1,Number(view.innerWidth)<700?1.35:1.7));
   renderer.setClearColor(0x061321,0);
   if("outputColorSpace" in renderer&&THREE.SRGBColorSpace)renderer.outputColorSpace=THREE.SRGBColorSpace;
   if(THREE.ACESFilmicToneMapping!==undefined)renderer.toneMapping=THREE.ACESFilmicToneMapping;
@@ -135,7 +139,7 @@
    const shieldRing=new THREE.Mesh(new THREE.TorusGeometry(1.25,.025,8,48),new THREE.MeshBasicMaterial({color:colors.bright,transparent:true,opacity:.25}));
    shieldRing.position.y=.34+spec.height*.47;shieldRing.rotation.x=Math.PI/2;shieldRing.scale.set(1.2,.82,1);group.add(shieldRing);
    group.position.x=side==="player"?-5:5;
-   group.userData={side,spec,beacon,shield,shieldRing,glow,bodyMaterial,damageUntil:0,shieldUntil:0,chargeUntil:0,impactCount:0,baseX:side==="player"?-5:5,damageMarks:[]};
+   group.userData={side,spec,beacon,shield,shieldRing,glow,bodyMaterial,damageUntil:0,shieldUntil:0,chargeUntil:0,impactCount:0,baseX:side==="player"?-5:5,damageMarks:[],collapse:null};
    return group;
   }
   const centerGroup=new THREE.Group();
@@ -180,7 +184,14 @@
    });
   }
   function resetHealth(){
-   health.player=100;health.opponent=100;paintHealth();
+   health.player=100;health.opponent=100;finishSequence=null;
+   [playerTower,opponentTower].forEach(tower=>{
+    if(!tower)return;const data=tower.userData;
+    data.damageMarks.forEach(mark=>{tower.remove(mark);mark.geometry.dispose();mark.material.dispose();});
+    data.damageMarks=[];data.collapse=null;data.damageUntil=0;data.shieldUntil=0;data.chargeUntil=0;data.impactCount=0;
+    tower.rotation.set(0,0,0);tower.position.set(data.baseX,0,0);tower.scale.set(1,1,1);
+   });
+   paintHealth();
   }
   function setCameraFocus(side,intensity=1){
    const tower=side==="player"?playerTower:opponentTower;
@@ -227,6 +238,31 @@
    flash.position.copy(position);scene.add(flash);
    debris.push({light:flash,start:performance.now(),duration:380});
   }
+  function beginCollapse(tower){
+   if(!tower||tower.userData.collapse)return;
+   const data=tower.userData,now=performance.now(),direction=data.side==="player"?-1:1;
+   data.collapse={startedAt:now,direction};
+   createImpactBurst(new THREE.Vector3(tower.position.x,.52,.78),palette[data.side].main,true);
+   for(let i=0;i<16;i++){
+    const width=.12+Math.random()*.2,height=.1+Math.random()*.2,depth=.1+Math.random()*.12;
+    const shard=new THREE.Mesh(new THREE.BoxGeometry(width,height,depth),new THREE.MeshStandardMaterial({
+     color:i%3===0?palette[data.side].bright:palette[data.side].deep,emissive:palette[data.side].main,emissiveIntensity:.22,
+     metalness:.45,roughness:.48,transparent:true,opacity:.96
+    }));
+    shard.position.set(tower.position.x+(Math.random()-.5)*1.1,.55+Math.random()*data.spec.height,.78+(Math.random()-.5)*.35);
+    scene.add(shard);
+    debris.push({mesh:shard,start:now,duration:1450+Math.random()*900,
+     velocity:new THREE.Vector3(direction*(1.2+Math.random()*2.8),.9+Math.random()*2.5,(Math.random()-.5)*1.25),
+     gravity:7.2,spin:(Math.random()-.5)*10});
+   }
+   for(let i=0;i<8;i++){
+    const smokeMaterial=new THREE.MeshBasicMaterial({color:0x758895,transparent:true,opacity:.24,depthWrite:false});
+    const smoke=new THREE.Mesh(new THREE.SphereGeometry(.22+Math.random()*.2,8,7),smokeMaterial);
+    smoke.position.set(tower.position.x+(Math.random()-.5)*1.2,.22+Math.random()*.2,.75+(Math.random()-.5)*.5);scene.add(smoke);
+    debris.push({mesh:smoke,start:now,duration:1500+Math.random()*800,
+     velocity:new THREE.Vector3((Math.random()-.5)*.7,.45+Math.random()*.55,(Math.random()-.5)*.3),gravity:-.12,spin:0,smoke:true});
+   }
+  }
   function applyDamage(targetSide,amount,critical=false,sabotage=false){
    const target=targetSide==="player"?playerTower:opponentTower;
    const before=health[targetSide],next=clamp(before-Math.max(0,amount),0,100);
@@ -236,6 +272,7 @@
     addDamageMark(target);
     const impact=new THREE.Vector3(target.position.x,.34+data.spec.height*(.46+Math.random()*.24),.78);
     createImpactBurst(impact,critical?0xffe0a0:palette[targetSide].bright,critical||amount>=25);
+    if(next<=0&&before>0)beginCollapse(target);
    }
    say(status,(critical?"КРИТИЧЕСКИЙ УДАР · ":"")+
     (sabotage?"СИСТЕМА ЗАЩИТЫ НАРУШЕНА · ":"")+
@@ -246,9 +283,11 @@
    const mesh=new THREE.Mesh(new THREE.SphereGeometry(.2,16,12),new THREE.MeshStandardMaterial({color,emissive:color,emissiveIntensity:3.1,metalness:.1,roughness:.18}));
    const halo=new THREE.Mesh(new THREE.SphereGeometry(.39,12,10),new THREE.MeshBasicMaterial({color,transparent:true,opacity:.22,depthWrite:false}));
    mesh.add(halo);scene.add(mesh);
-   const trail=new THREE.Line(new THREE.BufferGeometry(),new THREE.LineBasicMaterial({color,transparent:true,opacity:.9}));
-   scene.add(trail);
-   projectiles.push({mesh,trail,from,to,color,landed,launchTime,duration:TIMING.projectileMs,damage,critical,sabotage});
+   const trailPositions=new Float32Array(12),trailGeometry=new THREE.BufferGeometry();
+   trailGeometry.setAttribute("position",new THREE.BufferAttribute(trailPositions,3));trailGeometry.setDrawRange(0,4);
+   const trail=new THREE.Line(trailGeometry,new THREE.LineBasicMaterial({color,transparent:true,opacity:.9}));
+   trail.frustumCulled=false;scene.add(trail);
+   projectiles.push({mesh,trail,trailPositions,from,to,color,landed,launchTime,duration:TIMING.projectileMs,damage,critical,sabotage});
   }
   function strike(round,meta={},launchTime=performance.now()){
    const isLive=meta.live===true||meta.playerLanded!==undefined||meta.opponentLanded!==undefined;
@@ -279,7 +318,9 @@
    item.mesh.children.forEach(child=>{child.geometry?.dispose();child.material?.dispose();});
    item.trail.geometry.dispose();item.trail.material.dispose();
   }
+  let lastEffectsTime=0;
   function updateEffects(time){
+   const dt=lastEffectsTime?clamp((time-lastEffectsTime)/1000,0,.05):1/60;lastEffectsTime=time;
    const keep=[];
    projectiles.forEach(item=>{
     const t=clamp((time-item.launchTime)/item.duration,0,1);
@@ -287,8 +328,12 @@
     const b=new THREE.Vector3(item.to.position.x,.34+item.to.userData.spec.height*.64,.12);
     const point=a.clone().lerp(b,t);point.y+=Math.sin(t*Math.PI)*2.5;
     item.mesh.position.copy(point);item.mesh.scale.setScalar(.9+Math.sin(time*.035)*.17);
-    item.trail.geometry.dispose();
-    item.trail.geometry=new THREE.BufferGeometry().setFromPoints([a,a.clone().lerp(point,.3),a.clone().lerp(point,.68),point]);
+    const trailA=a.clone().lerp(point,.3),trailB=a.clone().lerp(point,.68),positions=item.trailPositions;
+    positions[0]=a.x;positions[1]=a.y;positions[2]=a.z;
+    positions[3]=trailA.x;positions[4]=trailA.y;positions[5]=trailA.z;
+    positions[6]=trailB.x;positions[7]=trailB.y;positions[8]=trailB.z;
+    positions[9]=point.x;positions[10]=point.y;positions[11]=point.z;
+    item.trail.geometry.attributes.position.needsUpdate=true;
     if(t>=1){
      if(item.landed)applyDamage(item.to.userData.side,item.damage,item.critical,item.sabotage);
      else{
@@ -314,12 +359,13 @@
     }
     if(item.light){item.light.intensity=(1-t)*80;return true;}
     const seconds=Math.max(0,(time-item.start)/1000);
-    item.mesh.position.x+=item.velocity.x/60;
-    item.mesh.position.y+=item.velocity.y/60;
-    item.mesh.position.z+=item.velocity.z/60;
-    item.velocity.y-=item.gravity/60;
-    item.mesh.rotation.x+=item.spin/60;item.mesh.rotation.z+=item.spin*.7/60;
-    if(item.smoke){item.mesh.scale.multiplyScalar(1.012);item.mesh.material.opacity=.2*(1-t);}
+    item.mesh.position.x+=item.velocity.x*dt;
+    item.mesh.position.y+=item.velocity.y*dt;
+    item.mesh.position.z+=item.velocity.z*dt;
+    item.velocity.y-=item.gravity*dt;
+    if(!item.smoke&&item.mesh.position.y<.08){item.mesh.position.y=.08;item.velocity.y=Math.abs(item.velocity.y)*.24;item.velocity.x*=.76;item.velocity.z*=.76;item.spin*=.72;}
+    item.mesh.rotation.x+=item.spin*dt;item.mesh.rotation.z+=item.spin*.7*dt;
+    if(item.smoke){item.mesh.scale.multiplyScalar(Math.pow(1.012,dt*60));item.mesh.material.opacity=.24*(1-t);}
     else item.mesh.material.opacity=1-t;
     return true;
    });
@@ -340,7 +386,7 @@
      say(status,"ФИНАЛЬНЫЙ УДАР · БАШНЯ ПОТЕРЯЛА УСТОЙЧИВОСТЬ");
      return;
     }
-    if(!battle.completed&&time-battle.finalHitAt>=1850){
+    if(!battle.completed&&time-battle.finalHitAt>=Math.max(1850,TIMING.collapseMs+350)){
      battle.completed=true;finishedResult=battle.result;
      const won=battle.result.winner==="attacker";
      say(status,won?"ПОБЕДА · КОРПОРАЦИЯ УДЕРЖАЛА АРЕНУ":"ПОРАЖЕНИЕ · СОПЕРНИК ЗАХВАТИЛ ПРЕИМУЩЕСТВО");
@@ -400,9 +446,35 @@
     cameraTargetPosition.set(0,9.2,22);cameraTargetLook.set(0,4,0);
    }
   }
+  function animateFinishSequence(time){
+   const sequence=finishSequence;if(!sequence)return;
+   const elapsed=time-sequence.started,winner=sequence.winnerSide,loser=sequence.loserSide;
+   if(elapsed<TIMING.liveFinishChargeMs){
+    const attacker=winner==="player"?playerTower:opponentTower,target=loser==="player"?playerTower:opponentTower;
+    if(attacker)attacker.userData.chargeUntil=time+140;
+    if(target)target.userData.shieldUntil=time+140;
+    say(status,elapsed<360?"ПОБЕДИТЕЛЬ ЗАРЯЖАЕТ ПОСЛЕДНИЙ ЗАЛП":"ЩИТЫ ПРОТИВНИКА ОСЛАБЛЕНЫ · РЕШАЮЩИЙ УДАР");
+    return;
+   }
+   if(!sequence.launched){
+    sequence.launched=true;cameraTargetPosition.set(0,8.3,18.2);cameraTargetLook.set(0,3.9,0);
+    const from=winner==="player"?playerTower:opponentTower,to=loser==="player"?playerTower:opponentTower;
+    if(to&&health[loser]>0)addProjectile(from,to,palette[winner].bright,true,time,health[loser],true,false);
+    else if(to&&!to.userData.collapse)beginCollapse(to);
+    say(status,"ФИНАЛЬНЫЙ ЗАЛП · РАЗРУШЕНИЕ БАШНИ");
+    say(roundLabel,"ФИНАЛ · РЕШАЮЩИЙ УДАР");
+   }
+   const finishAt=TIMING.liveFinishChargeMs+TIMING.projectileMs+TIMING.collapseMs+420;
+   if(elapsed>=finishAt){
+    finishSequence=null;say(status,winner==="player"?"ПОБЕДА · БАШНЯ СОПЕРНИКА РАЗРУШЕНА":"ПОРАЖЕНИЕ · ВАША БАШНЯ РАЗРУШЕНА");
+    say(roundLabel,"МАТЧ ЗАВЕРШЁН");
+    if(typeof sequence.onComplete==="function")sequence.onComplete();
+   }
+  }
   function animateBattle(time){
    if(battle)animatePractice(time);
    else animateLiveQueue(time);
+   if(finishSequence)animateFinishSequence(time);
   }
   function render(time){
    const t=time*.001;
@@ -411,14 +483,19 @@
    stars.rotation.y=t*.006;
    [playerTower,opponentTower].forEach((tower,index)=>{
     if(!tower)return;
-    const data=tower.userData;const hit=data.damageUntil>time,shielded=data.shieldUntil>time,charging=data.chargeUntil>time;
-    tower.rotation.y=Math.sin(t*.38+index)*.022;
+    const data=tower.userData,hit=data.damageUntil>time,shielded=data.shieldUntil>time,charging=data.chargeUntil>time;
     data.beacon.material.emissiveIntensity=charging?3.3:1.55+.8*(.5+.5*Math.sin(t*3+index));
     data.bodyMaterial.emissiveIntensity=hit?1.7:charging?.9:.12;
-    data.shield.material.opacity=shielded?.36:.045;
-    data.shieldRing.material.opacity=shielded?.98:.18;
-    const shake=hit?Math.sin(time*.08+index)*.055:0;
-    tower.position.x=data.baseX+shake;
+    data.shield.material.opacity=shielded&&!data.collapse?.36:.045;
+    data.shieldRing.material.opacity=shielded&&!data.collapse?.98:.18;
+    if(data.collapse){
+     const pose=collapsePose((time-data.collapse.startedAt)/TIMING.collapseMs,data.collapse.direction);
+     tower.rotation.set(.025*Math.sin(t*1.4),0,pose.tilt);
+     tower.position.set(data.baseX+pose.shift,-pose.drop,0);
+    }else{
+     tower.rotation.set(0,Math.sin(t*.38+index)*.022,0);
+     const shake=hit?Math.sin(time*.08+index)*.055:0;tower.position.set(data.baseX+shake,0,0);
+    }
    });
    const shakeTime=Math.max(0,cameraShakeUntil-time);
    const shake=shakeTime>0?cameraShakeStrength*(shakeTime/540):0;
@@ -446,7 +523,7 @@
   }
   function play(result,meta={}){
    if(!result||!Array.isArray(result.rounds)||result.rounds.length!==3)return false;
-   roundQueue=[];liveSequence=null;projectiles.forEach(clearProjectile);projectiles=[];debris.forEach(item=>{if(item.light){scene.remove(item.light);}else{scene.remove(item.mesh);item.mesh.geometry.dispose();item.mesh.material.dispose();}});debris=[];
+   roundQueue=[];liveSequence=null;finishSequence=null;projectiles.forEach(clearProjectile);projectiles=[];debris.forEach(item=>{if(item.light){scene.remove(item.light);}else{scene.remove(item.mesh);item.mesh.geometry.dispose();item.mesh.material.dispose();}});debris=[];
    impacts.forEach(item=>{scene.remove(item.mesh);item.mesh.geometry.dispose();item.mesh.material.dispose();});impacts=[];
    resetHealth();battle={result,started:performance.now(),completed:false,lastFocusRound:-1,lastLaunchedRound:0,onRound:meta.onRound||null,onComplete:meta.onComplete||null};
    finishedResult=null;cameraTargetPosition.set(0,9.2,22);cameraTargetLook.set(0,4,0);
@@ -454,9 +531,19 @@
    if(!active)setActive(true);return true;
   }
   function playRound(round,meta={}){
-   if(!round||destroyed)return false;
+   if(!round||destroyed||finishSequence)return false;
    if(!liveSequence&&roundQueue.length===0&&battle===null&&projectiles.length===0&&impacts.length===0&&meta.resetHealth)resetHealth();
    roundQueue.push({round,meta});
+   if(!active)setActive(true);return true;
+  }
+  function finish(winnerSide,onComplete){
+   if(destroyed||!["player","opponent"].includes(winnerSide))return false;
+   battle=null;roundQueue=[];liveSequence=null;
+   finishSequence={winnerSide,loserSide:winnerSide==="player"?"opponent":"player",started:performance.now(),launched:false,
+    onComplete:typeof onComplete==="function"?onComplete:null};
+   cameraTargetPosition.set(0,8.3,18.2);cameraTargetLook.set(0,3.9,0);
+   say(status,"ПОСЛЕДНИЙ ПРИКАЗ · ПОДГОТОВКА ФИНАЛЬНОГО ЗАЛПА");
+   say(roundLabel,"ФИНАЛЬНЫЙ УДАР · РАЗРУШЕНИЕ БАШНИ");
    if(!active)setActive(true);return true;
   }
   function setActive(value){
@@ -465,7 +552,7 @@
    else if(active&&!destroyed&&!raf){resize();raf=view.requestAnimationFrame(frame);}
   }
   function destroy(){
-   destroyed=true;active=false;if(raf)view.cancelAnimationFrame(raf);if(observer)observer.disconnect();else view.removeEventListener("resize",resize);
+   destroyed=true;active=false;finishSequence=null;battle=null;roundQueue=[];liveSequence=null;if(raf)view.cancelAnimationFrame(raf);if(observer)observer.disconnect();else view.removeEventListener("resize",resize);
    projectiles.forEach(clearProjectile);projectiles=[];
    impacts.forEach(item=>{scene.remove(item.mesh);item.mesh.geometry.dispose();item.mesh.material.dispose();});impacts=[];
    debris.forEach(item=>{if(item.light){scene.remove(item.light);}else{scene.remove(item.mesh);item.mesh.geometry.dispose();item.mesh.material.dispose();}});debris=[];
@@ -480,5 +567,5 @@
   if(initial.active!==false)setActive(true);
   return Object.freeze({update,play,playRound,setActive,destroy,getHealth:()=>Object.freeze({player:health.player,opponent:health.opponent})});
  }
- return Object.freeze({version:2,blueprint,damageAmount,timing:TIMING,mount});
+ return Object.freeze({version:3,blueprint,damageAmount,collapsePose,timing:TIMING,mount});
 });
