@@ -1604,16 +1604,20 @@
     updateFloorConstruction(time) {
       this.floorBuildPlans?.forEach((plan, index) => {
         const start = 15.65 + index * 2.35;
-        const stagger = 1.22;
+        // Nine visible installation passes: slab, supports, wall panels, glazing, frames and finishing details.
+        const batchCount = 9;
+        const batchInterval = 0.16;
+        const batchSettle = 0.42;
         const count = Math.max(1, plan.pieces.length);
         if (plan.shaftSegment) plan.shaftSegment.visible = time >= start;
         plan.pieces.forEach((piece) => {
-          const pieceStart = start + (piece.order / Math.max(1, count - 1)) * stagger;
-          const progress = smooth((time - pieceStart) / 0.36);
+          const batch = Math.min(batchCount - 1, Math.floor(piece.order / count * batchCount));
+          const pieceStart = start + batch * batchInterval;
+          const progress = smooth((time - pieceStart) / batchSettle);
           piece.node.visible = time >= pieceStart;
           piece.node.position.y = piece.baseY + (1 - progress) * 0.92;
         });
-        const shellCompleteAt = start + stagger + 0.38;
+        const shellCompleteAt = start + (batchCount - 1) * batchInterval + batchSettle;
         plan.interior.visible = time >= shellCompleteAt + 0.08;
         plan.ceilingLight.intensity = plan.interior.visible
           ? 0.42 + 0.10 * (0.5 + 0.5 * Math.sin(time * 1.7 + index))
