@@ -7,6 +7,9 @@ const corsHeaders = {
 };
 const ATTACKS = new Set(["assault", "breach", "precision", "disruption"]);
 const DEFENCES = new Set(["balanced", "adaptive", "bastion", "counter"]);
+const SPECIALIZATIONS = new Set(["vanguard", "bastion", "engineer"]);
+const ABILITIES: Record<string, string> = { vanguard: "overdrive", bastion: "fortify", engineer: "emp" };
+const VALID_ABILITIES = new Set(["none", "overdrive", "fortify", "emp"]);
 const encoder = new TextEncoder();
 
 function json(data: unknown, status = 200) {
@@ -107,8 +110,8 @@ function publicMatch(row: Record<string, any>, playerId: string, profile?: Recor
     you: isOne ? "one" : "two",
     currentRound: row.current_round,
     deadlineAt: row.round_deadline_at,
-    playerOne: { name: row.player_one_name, power: row.player_one_power, rating: row.player_one_rating },
-    playerTwo: { name: row.player_two_name, power: row.player_two_power, rating: row.player_two_rating },
+    playerOne: { name: row.player_one_name, power: row.player_one_power, rating: row.player_one_rating, specialization: SPECIALIZATIONS.has(row.player_one_loadout?.specialization) ? row.player_one_loadout.specialization : "vanguard" },
+    playerTwo: { name: row.player_two_name, power: row.player_two_power, rating: row.player_two_rating, specialization: SPECIALIZATIONS.has(row.player_two_loadout?.specialization) ? row.player_two_loadout.specialization : "vanguard" },
     playerOneScore: row.player_one_score,
     playerTwoScore: row.player_two_score,
     roundResults: (row.round_results || []).map((round: Record<string, any>) => {
@@ -235,7 +238,8 @@ Deno.serve(async (request: Request) => {
       const saved = asObject(meta.towerBattle);
       const loadout = {
         attack: ATTACKS.has(saved.tactic) ? saved.tactic : "assault",
-        defense: DEFENCES.has(saved.defenseTactic) ? saved.defenseTactic : "bastion"
+        defense: DEFENCES.has(saved.defenseTactic) ? saved.defenseTactic : "bastion",
+        specialization: SPECIALIZATIONS.has(saved.specialization) ? saved.specialization : "vanguard"
       };
       const { data, error } = await admin.rpc("tower_battle_join_queue", {
         p_player_id: playerId,
@@ -286,12 +290,26 @@ Deno.serve(async (request: Request) => {
     }
     if (action === "submit") {
       if (!ATTACKS.has(body.attack) || !DEFENCES.has(body.defense)) return json({ error: "Choose a valid attack and defence doctrine." }, 400);
+      const ability = String(body.ability || "none");
+      if (!VALID_ABILITIES.has(ability)) return json({ error: "Choose a valid corporation ability." }, 400);
+      const { data: activeMatch, error: activeMatchError } = await admin.from("tower_battle_live_matches")
+        .select("player_one_id,player_two_id,player_one_loadout,player_two_loadout")
+        .eq("id", String(body.matchId || ""))
+        .eq("status", "active")
+        .maybeSingle();
+      if (activeMatchError) throw activeMatchError;
+      if (!activeMatch) return json({ error: "Match is not active." }, 409);
+      if (playerId !== activeMatch.player_one_id && playerId !== activeMatch.player_two_id) return json({ error: "Player is not part of this match." }, 403);
+      const myLoadout = playerId === activeMatch.player_one_id ? activeMatch.player_one_loadout : activeMatch.player_two_loadout;
+      const specialization = SPECIALIZATIONS.has(myLoadout?.specialization) ? myLoadout.specialization : "vanguard";
+      if (ability !== "none" && ABILITIES[specialization] !== ability) return json({ error: "This ability does not belong to your corporation specialization." }, 400);
       const { data, error } = await admin.rpc("tower_battle_submit_action", {
         p_match_id: String(body.matchId || ""),
         p_player_id: playerId,
         p_round: Number(body.round),
         p_attack: body.attack,
-        p_defense: body.defense
+        p_defense: body.defense,
+        p_ability: ability
       });
       if (error) throw error;
       const { data: profile, error: profileError } = await admin.rpc("tower_battle_get_profile", { p_player_id: playerId, p_username: username, p_initial_rating: initialRating });
