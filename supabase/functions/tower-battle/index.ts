@@ -166,10 +166,14 @@ Deno.serve(async (request: Request) => {
       .eq("id", playerId).maybeSingle();
     if (playerError) throw playerError;
     if (!playerRow) return json({ error: "Cloud profile not found. Save your game and try again." }, 409);
+    const playerMeta = extractMeta(playerRow.layout);
+    const legacyBattle = asObject(playerMeta.towerBattle);
+    const initialRating = Math.max(100, Math.min(5000, Math.floor(safeNumber(legacyBattle.rating, 1000))));
+    const username = String(telegramUser.username ? "@" + telegramUser.username : telegramUser.first_name || playerRow.username || "Директор");
 
     const action = String(body.action || "");
     if (action === "profile") {
-      const { data, error } = await admin.rpc("tower_battle_get_profile", { p_player_id: playerId });
+      const { data, error } = await admin.rpc("tower_battle_get_profile", { p_player_id: playerId, p_username: username, p_initial_rating: initialRating });
       if (error) throw error;
       return json({ profile: data });
     }
@@ -184,7 +188,8 @@ Deno.serve(async (request: Request) => {
       };
       const { data, error } = await admin.rpc("tower_battle_join_queue", {
         p_player_id: playerId,
-        p_username: String(telegramUser.username ? "@" + telegramUser.username : telegramUser.first_name || playerRow.username || "Директор"),
+        p_username: username,
+        p_initial_rating: initialRating,
         p_power: power,
         p_loadout: loadout
       });
