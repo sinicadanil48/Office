@@ -1,4 +1,8 @@
-(function(root){
+(function(root,factory){
+ const api=factory();
+ if(typeof module!=="undefined"&&module.exports)module.exports=api;
+ if(root)root.OfficeLiveTowerBattles=api;
+})(typeof window!=="undefined"?window:globalThis,function(){
  "use strict";
  function makeError(message){return new Error(String(message||"Live PvP request failed"));}
  function create(options){
@@ -36,5 +40,5 @@
    watch,close
   });
  }
- root.OfficeLiveTowerBattles=Object.freeze({create});
-})(typeof window!=="undefined"?window:globalThis);
+ return Object.freeze({create});
+});
