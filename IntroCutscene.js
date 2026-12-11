@@ -895,127 +895,132 @@
     }
 
     buildMarketBattle() {
-      this.beams = [];
-      this.orderParticles = [];
-      this.energyRings = [];
-      this.marketBidBars = [];
-      this.sparks = [];
-      const colors = [0xef6874, 0x49cfc4, 0xe7b96b];
-      const tokenMaterials = colors.map((color) => this.material(color, 0.34, 0.52, {
-        emissive: color, emissiveIntensity: 0.24
-      }));
-
-      // Three short, low-profile delivery lanes point toward the tender display.
-      const starts = [-2.7, 0, 2.7];
-      starts.forEach((offset, index) => {
-        const from = vec(offset, 0.16, 1.65);
-        const target = vec((index - 1) * 0.32, 0.72, -3.62);
-        const curve = new THREE.CatmullRomCurve3([
-          from,
-          vec(offset * 0.86, 0.28, -0.15),
-          vec((index - 1) * 0.62, 0.48, -2.38),
-          target
-        ]);
-        const counterCurve = new THREE.CatmullRomCurve3([
-          target.clone(),
-          vec((index - 1) * 0.70, 0.58, -2.0),
-          vec(offset * 0.82, 0.30, 0.2),
-          from.clone()
-        ]);
-        const rail = new THREE.MeshBasicMaterial({
-          color: colors[index], transparent: true, opacity: 0.13, depthWrite: false
-        });
-        const returnRail = new THREE.MeshBasicMaterial({
-          color: 0xe8c47e, transparent: true, opacity: 0.09, depthWrite: false
-        });
-        this.battleGroup.add(new THREE.Mesh(new THREE.TubeGeometry(curve, 42, 0.012, 5, false), rail));
-        this.battleGroup.add(new THREE.Mesh(new THREE.TubeGeometry(counterCurve, 42, 0.009, 5, false), returnRail));
-
-        const makeOfferToken = (accent) => {
-          const token = new THREE.Group();
-          token.name = "MovingCorporateOffer";
-          this.box(token, 0.34, 0.22, 0.075, this.material(0x1a2c3b, 0.38, 0.5), 0, 0, 0);
-          this.box(token, 0.042, 0.22, 0.085, accent, -0.14, 0, 0.045);
-          this.box(token, 0.19, 0.016, 0.012, accent, 0.035, 0.046, 0.047,
-            { castShadow: false, receiveShadow: false });
-          this.box(token, 0.12, 0.016, 0.012, accent, 0, -0.044, 0.047,
-            { castShadow: false, receiveShadow: false });
-          this.battleGroup.add(token);
-          return token;
-        };
-        const token = makeOfferToken(tokenMaterials[index]);
-        const counterToken = makeOfferToken(this.material(0xe7bf75, 0.32, 0.56));
-        this.orderParticles.push({ token, curve, phase: index * 0.23 });
-        this.beams.push({ curve, counterCurve, attackDot: token, counterDot: counterToken, phase: index * 0.19 });
-      });
-
+      this.marketProjectPieces = [];
+      this.marketDecisionLabel = null;
       this.marketHub = new THREE.Group();
-      this.marketHub.name = "IntroMarketContractBoard";
+      this.marketHub.name = "IntroProjectSigningScene";
       this.marketHub.position.set(0, 0, -4.42);
       this.battleGroup.add(this.marketHub);
-      const platform = this.material(0x1c2d3a, 0.5, 0.58);
-      const frame = this.material(0x8298a2, 0.32, 0.76);
-      const screen = this.material(0x081b28, 0.18, 0.28,
-        { emissive: 0x0b3847, emissiveIntensity: 0.72 });
-      const glass = this.material(0x6acbd0, 0.14, 0.16,
-        { transparent: true, opacity: 0.10, depthWrite: false, emissive: 0x174c55, emissiveIntensity: 0.20 });
-      const gold = this.material(0xe7bf75, 0.28, 0.72, {
-        emissive: 0x8c5c22, emissiveIntensity: 0.42
-      });
-      this.box(this.marketHub, 4.95, 0.22, 1.35, platform, 0, 0.13, 0);
-      this.box(this.marketHub, 4.52, 2.58, 0.16, frame, 0, 1.62, 0.025);
-      this.box(this.marketHub, 4.30, 2.36, 0.045, screen, 0, 1.64, 0.125);
-      this.box(this.marketHub, 4.14, 2.20, 0.018, glass, 0, 1.64, 0.157,
-        { castShadow: false, receiveShadow: false });
-      this.box(this.marketHub, 4.48, 0.075, 0.19, gold, 0, 2.94, 0.025);
-      this.box(this.marketHub, 0.055, 0.52, 0.08, gold, -2.16, 1.64, 0.17);
-      this.box(this.marketHub, 0.055, 0.52, 0.08, gold, 2.16, 1.64, 0.17);
-      this.addLabel(this.marketHub, "КОНТРАКТ · ТЕНДЕР №01", 0, 2.63, 0.18,
-        { width: 3.9, fontSize: 54, color: "#f4fbff", glow: "#48d3ce" });
-      this.addLabel(this.marketHub, "СРАВНЕНИЕ ПРЕДЛОЖЕНИЙ", 0, 2.26, 0.18,
-        { width: 3.55, fontSize: 38, color: "#b9d1da", glow: "#598c9a" });
 
-      const tracks = this.material(0x2e414d, 0.72, 0.22);
-      const barColors = colors.map((color) => this.material(color, 0.32, 0.36, {
-        emissive: color, emissiveIntensity: 0.68
-      }));
-      const names = ["NORTH", "METRO", "VECTOR"];
-      for (let i = 0; i < 3; i++) {
-        const y = 1.75 - i * 0.43;
-        this.addLabel(this.marketHub, names[i], -1.55, y, 0.185,
-          { width: 0.92, fontSize: 29, color: "#e7f2f7", glow: "#172d3a" });
-        this.box(this.marketHub, 2.08, 0.11, 0.04, tracks, 0.36, y, 0.18,
-          { castShadow: false, receiveShadow: false });
-        const bar = this.box(this.marketHub, 1.92, 0.068, 0.045,
-          barColors[i], -0.60 + 1.92 * 0.56, y, 0.215,
-          { castShadow: false, receiveShadow: false });
-        this.marketBidBars.push({ mesh: bar, left: -0.60, fullWidth: 1.92, phase: i * 1.95 });
-        this.box(this.marketHub, 0.075, 0.075, 0.06, barColors[i],
-          -2.02, y, 0.22, { castShadow: false, receiveShadow: false });
+      const graphite = this.material(0x1b2c39, 0.48, 0.58);
+      const steel = this.material(0x718894, 0.34, 0.76);
+      const brass = this.material(0xd8b574, 0.28, 0.72, {
+        emissive: 0x8c5c22, emissiveIntensity: 0.38
+      });
+      const paper = this.material(0xb9c9c8, 0.78, 0.02);
+      const blueprint = this.material(0x173b4c, 0.34, 0.18, {
+        emissive: 0x0b5669, emissiveIntensity: 0.20
+      });
+
+      // The tender is now a physical project-signing scene, not a changing KPI board.
+      this.box(this.marketHub, 5.45, 0.22, 3.05, graphite, 0, 0.12, 0);
+      this.box(this.marketHub, 4.85, 0.11, 2.55, steel, 0, 0.285, 0);
+      this.box(this.marketHub, 4.65, 0.065, 2.34, blueprint, 0, 0.37, 0);
+      for (const x of [-2.08, 2.08]) for (const z of [-0.88, 0.88]) {
+        this.box(this.marketHub, 0.15, 0.62, 0.15, graphite, x, 0.68, z);
       }
-      this.battlePulseLight = new THREE.PointLight(0x49d5cb, 1.25, 13, 2);
-      this.battlePulseLight.position.set(0, 2.0, 0.95);
-      this.marketHub.add(this.battlePulseLight);
+      this.box(this.marketHub, 4.9, 0.10, 2.55, brass, 0, 0.94, 0);
 
-      this.sparkGroup = new THREE.Group();
-      this.sparkGroup.name = "IntroMarketDealGlints";
-      this.marketHub.add(this.sparkGroup);
-      const sparkMat = new THREE.MeshBasicMaterial({
-        color: 0xffdf9a, transparent: true, opacity: 0.42, depthWrite: false
+      // Drafting marks and a lit plot outline make the table read as an architectural plan.
+      const planLine = this.material(0x59d0d4, 0.28, 0.22, {
+        emissive: 0x21818b, emissiveIntensity: 0.62
       });
-      for (let i = 0; i < 8; i++) {
-        this.sparks.push({
-          mesh: this.sphere(this.sparkGroup, 0.022, sparkMat,
-            (Math.random() - 0.5) * 3.2, 0.48 + Math.random() * 1.2, (Math.random() - 0.5) * 0.22),
-          phase: Math.random() * Math.PI * 2,
-          speed: 0.45 + Math.random() * 0.35
+      for (const x of [-1.76, 1.76]) {
+        this.box(this.marketHub, 0.025, 0.012, 1.68, planLine, x, 1.001, 0,
+          { castShadow: false, receiveShadow: false });
+      }
+      for (const z of [-0.84, 0.84]) {
+        this.box(this.marketHub, 3.55, 0.012, 0.025, planLine, 0, 1.001, z,
+          { castShadow: false, receiveShadow: false });
+      }
+      const plot = new THREE.Mesh(new THREE.RingGeometry(1.0, 1.08, 48),
+        new THREE.MeshBasicMaterial({ color: 0x5cd4d1, transparent: true, opacity: 0.72, side: THREE.DoubleSide }));
+      plot.rotation.x = -Math.PI / 2;
+      plot.position.set(-0.15, 1.015, -0.05);
+      this.marketHub.add(plot);
+
+      // Scale model of the future headquarters, assembled floor by floor.
+      this.marketModel = new THREE.Group();
+      this.marketModel.name = "SignedHeadquartersScaleModel";
+      this.marketModel.position.set(-0.18, 1.02, -0.06);
+      this.marketHub.add(this.marketModel);
+      const modelBase = this.material(0x334b5b, 0.42, 0.62);
+      const modelGlass = this.material(0x78c3ce, 0.18, 0.35, {
+        emissive: 0x2a8798, emissiveIntensity: 0.55
+      });
+      this.box(this.marketModel, 1.35, 0.12, 1.18, modelBase, 0, 0.06, 0);
+      for (let floor = 0; floor < 5; floor++) {
+        const module = new THREE.Group();
+        module.name = "ApprovedProjectFloor_" + (floor + 1);
+        module.position.y = 0.16 + floor * 0.36;
+        this.marketModel.add(module);
+        this.box(module, 0.96, 0.30, 0.90, modelBase, 0, 0.15, 0);
+        for (const side of [-1, 1]) {
+          this.box(module, 0.78, 0.20, 0.025, modelGlass, 0, 0.17, side * 0.463,
+            { castShadow: false, receiveShadow: false });
+        }
+        this.box(module, 1.02, 0.035, 0.96, brass, 0, 0.315, 0,
+          { castShadow: false, receiveShadow: false });
+        module.visible = false;
+        this.marketProjectPieces.push({
+          node: module, baseY: module.position.y, start: 10.1 + floor * 0.55
         });
       }
-      this.marketDecisionLabel = this.addLabel(this.marketHub, "КОНТРАКТ ПОДПИСАН", 0, 0.56, 0.82, {
-        width: 3.28, fontSize: 43, color: "#ffe2a6", glow: "#e5aa54"
+      const modelRoof = new THREE.Group();
+      modelRoof.position.set(0, 2.0, 0);
+      this.marketModel.add(modelRoof);
+      this.box(modelRoof, 1.08, 0.10, 1.0, brass, 0, 0.05, 0);
+      const modelBeacon = this.sphere(modelRoof, 0.08,
+        this.material(0xffd18a, 0.24, 0.25, { emissive: 0xff9f3f, emissiveIntensity: 1.1 }),
+        0, 0.20, 0);
+      modelRoof.visible = false;
+      this.marketModelRoof = modelRoof;
+
+      // Signed project folder, pen and a physical approval seal.
+      const folder = new THREE.Group();
+      folder.position.set(1.45, 1.015, 0.35);
+      folder.rotation.y = -0.18;
+      this.marketHub.add(folder);
+      this.box(folder, 0.92, 0.075, 0.68, this.material(0x203b4b, 0.42, 0.38), 0, 0.04, 0);
+      this.box(folder, 0.82, 0.018, 0.56, paper, 0, 0.09, 0);
+      this.box(folder, 0.40, 0.012, 0.025, brass, -0.12, 0.103, -0.10,
+        { castShadow: false, receiveShadow: false });
+      this.box(folder, 0.32, 0.012, 0.025, steel, -0.16, 0.103, 0.0,
+        { castShadow: false, receiveShadow: false });
+      const seal = new THREE.Mesh(new THREE.CylinderGeometry(0.105, 0.105, 0.035, 24), brass);
+      seal.position.set(0.26, 0.12, 0.17);
+      folder.add(seal);
+      const sealRing = new THREE.Mesh(new THREE.TorusGeometry(0.076, 0.012, 7, 24), paper);
+      sealRing.position.set(0.26, 0.143, 0.17);
+      folder.add(sealRing);
+      const pen = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.58, 8), brass);
+      pen.rotation.z = Math.PI / 2;
+      pen.position.set(1.34, 1.13, 0.85);
+      this.marketHub.add(pen);
+
+      // Two executives frame the model and make the contract feel like a human decision.
+      this.createAmbientEmployee(this.marketHub, {
+        x: -2.05, z: 0.48, motion: "stand", phase: 0.4,
+        facing: Math.PI / 2, jacketColor: 0x253d53, scale: 0.88
+      });
+      this.createAmbientEmployee(this.marketHub, {
+        x: 2.05, z: 0.48, motion: "stand", phase: 1.8,
+        facing: -Math.PI / 2, jacketColor: 0x4b4d57, shirtColor: 0xf1dfc1, scale: 0.88
+      });
+      this.addLabel(this.marketHub, "ПРОЕКТ НОВОЙ ШТАБ-КВАРТИРЫ", 0, 3.03, 0.38,
+        { width: 4.5, fontSize: 43, color: "#f4fbff", glow: "#48d3ce" });
+      this.addLabel(this.marketHub, "АРХИТЕКТУРНЫЙ ПЛАН · СОГЛАСОВАНИЕ", 0, 2.72, 0.38,
+        { width: 3.9, fontSize: 31, color: "#b9d1da", glow: "#598c9a" });
+      this.marketDecisionLabel = this.addLabel(this.marketHub, "КОНТРАКТ ПОДПИСАН", 0, 1.06, 1.32, {
+        width: 2.65, fontSize: 38, color: "#ffe2a6", glow: "#e5aa54"
       });
       this.marketDecisionLabel.material.opacity = 0;
-      this.sparkGroup.visible = false;
+      this.marketPulseLight = new THREE.PointLight(0x49d5cb, 0.55, 8, 2);
+      this.marketPulseLight.position.set(-0.15, 2.0, 0.25);
+      this.marketHub.add(this.marketPulseLight);
+      this.marketProjectGlow = new THREE.PointLight(0xffd08b, 0.2, 5, 2);
+      this.marketProjectGlow.position.set(-0.18, 2.6, -0.06);
+      this.marketHub.add(this.marketProjectGlow);
     }
 
     buildTower() {
@@ -1037,6 +1042,7 @@
         towerTrim, 0, -0.055, 0);
 
       this.floorGroups = [];
+      this.floorBuildPlans = [];
       this.windowMaterials = [];
       this.floorWaves = [];
       this.officeDesks = this.officeDesks || [];
@@ -1057,7 +1063,7 @@
         const level = new THREE.Group();
         level.name = "IntroFloor_" + String(id).padStart(2, "0");
         level.userData.baseY = index * FLOOR_SPACING;
-        level.position.y = level.userData.baseY + 0.92;
+        level.position.y = level.userData.baseY;
         this.towerGroup.add(level);
 
         const slabMat = this.material([0x536b78, 0x555f70, 0x263d4b, 0x343542, 0x343542][index], 0.48, 0.14);
@@ -1253,11 +1259,59 @@
           }
         }
 
+        // Living staff: a central circulation route plus a coffee corner on floor 04.
+        if (id <= 5) {
+          this.createAmbientEmployee(interior, {
+            x: id === 4 ? 3.25 : 3.45, z: id === 2 ? 3.05 : 3.55,
+            motion: "walk", phase: id * 1.13, radiusX: id === 3 ? 1.05 : 0.82,
+            radiusZ: 0.26, speed: 0.48 + id * 0.025,
+            jacketColor: [0x34566b, 0x4b5265, 0x376b69, 0x665341, 0x48576c][index],
+            scale: 0.78
+          });
+        }
+        if (id === 3) {
+          this.createAmbientEmployee(interior, {
+            x: 4.1, z: 2.6, motion: "walk", phase: 2.6,
+            radiusX: 0.48, radiusZ: 0.72, speed: 0.42,
+            jacketColor: 0x6a4e42, scale: 0.76
+          });
+        }
+        if (id === 4) {
+          this.createAmbientEmployee(interior, {
+            x: 4.55, z: 5.65, motion: "coffee", phase: 0.5,
+            facing: -0.35, jacketColor: 0x3e596b, scale: 0.78
+          });
+          this.createAmbientEmployee(interior, {
+            x: 5.85, z: 4.70, motion: "coffee", phase: 2.0,
+            facing: Math.PI + 0.28, jacketColor: 0x76513f,
+            shirtColor: 0xf1dfc1, scale: 0.78
+          });
+        }
+        if (id === 5) {
+          this.createAmbientEmployee(interior, {
+            x: 3.55, z: 3.55, motion: "walk", phase: 4.1,
+            radiusX: 0.62, radiusZ: 0.52, speed: 0.36,
+            jacketColor: 0x766044, scale: 0.76
+          });
+        }
+
         const ceilingLight = new THREE.PointLight(id === 5 ? 0xffd18a : 0x85d7e5,
-          id === 5 ? 0.72 : 0.48, 7.5, 2);
+          0, 7.5, 2);
         ceilingLight.position.set(0, WALL_HEIGHT - 0.2, 0);
         level.add(ceilingLight);
-        level.scale.y = 0.001;
+        const structurePieces = level.children.filter((node) =>
+          node !== interior && node !== wave && node !== ceilingLight
+        ).map((node, order) => {
+          const baseY = node.position.y;
+          node.position.y = baseY + 0.92 + (order % 3) * 0.035;
+          node.visible = false;
+          return { node, baseY, order };
+        });
+        interior.visible = false;
+        this.floorBuildPlans.push({
+          level, pieces: structurePieces, interior, wave, ceilingLight,
+          index, baseY: level.userData.baseY
+        });
         this.floorGroups.push(level);
       }
 
@@ -1269,13 +1323,33 @@
       const liftFrame = this.material(0x718895, 0.3, 0.76);
       const liftGlass = this.material(0x69bfd0, 0.18, 0.42,
         { transparent: true, opacity: 0.23, depthWrite: false, emissive: 0x1b7083, emissiveIntensity: 0.42 });
-      this.box(this.elevatorGroup, 0.09, 13.0, 0.09, liftFrame, -0.42, 6.25, -0.40);
-      this.box(this.elevatorGroup, 0.09, 13.0, 0.09, liftFrame, 0.42, 6.25, -0.40);
-      this.box(this.elevatorGroup, 0.09, 13.0, 0.09, liftFrame, -0.42, 6.25, 0.40);
-      this.box(this.elevatorGroup, 0.09, 13.0, 0.09, liftFrame, 0.42, 6.25, 0.40);
-      this.box(this.elevatorGroup, 0.035, 12.7, 0.74, liftGlass, 0, 6.25, -0.42);
-      this.box(this.elevatorGroup, 0.035, 12.7, 0.74, liftGlass, 0, 6.25, 0.42);
+      this.elevatorSegments = [];
+      for (let floorIndex = 0; floorIndex < 5; floorIndex++) {
+        const segment = new THREE.Group();
+        segment.name = "IntroElevatorShaftSegment_" + (floorIndex + 1);
+        segment.position.y = floorIndex * FLOOR_SPACING;
+        const segmentHeight = FLOOR_SPACING + 0.10;
+        for (const x of [-0.42, 0.42]) for (const z of [-0.40, 0.40]) {
+          this.box(segment, 0.09, segmentHeight, 0.09, liftFrame,
+            x, segmentHeight / 2, z);
+        }
+        this.box(segment, 0.035, segmentHeight - 0.12, 0.74, liftGlass,
+          0, segmentHeight / 2, -0.42);
+        this.box(segment, 0.035, segmentHeight - 0.12, 0.74, liftGlass,
+          0, segmentHeight / 2, 0.42);
+        segment.visible = false;
+        this.elevatorGroup.add(segment);
+        const plan = this.floorBuildPlans[floorIndex];
+        if (plan) segment.children.forEach((node, order) => {
+          const baseY = node.position.y;
+          node.position.y = baseY + 0.72;
+          node.visible = false;
+          plan.pieces.push({ node, baseY, order: plan.pieces.length + order });
+        });
+        this.elevatorSegments.push(segment);
+      }
       this.elevatorCar = new THREE.Group();
+      this.elevatorCar.visible = false;
       this.elevatorGroup.add(this.elevatorCar);
       this.box(this.elevatorCar, 0.72, 0.72, 0.72, liftFrame, 0, 0.36, 0);
       this.box(this.elevatorCar, 0.64, 0.62, 0.035, liftGlass, 0, 0.37, 0.37);
@@ -1288,7 +1362,8 @@
       // The service roof of floors 01–04 becomes the penthouse roof at floor 05.
       this.roof = new THREE.Group();
       this.roof.name = "IntroPenthouseRoofAndHelipad";
-      this.roof.position.y = 4 * FLOOR_SPACING + WALL_HEIGHT + 0.11;
+      this.roof.userData.finalY = 4 * FLOOR_SPACING + WALL_HEIGHT + 0.11;
+      this.roof.position.y = this.roof.userData.finalY + 2.25;
       this.towerGroup.add(this.roof);
       const roofMat = this.material(0x263744, 0.42, 0.64);
       const roofGold = this.material(0xe4bd70, 0.28, 0.72,
@@ -1325,7 +1400,7 @@
       const beaconMat = this.material(0xffd18a, 0.25, 0.2,
         { emissive: 0xff9f3f, emissiveIntensity: 1.7 });
       this.roofBeacon = this.sphere(this.roof, 0.13, beaconMat, 0, 2.82, -0.2);
-      this.roof.scale.set(0.001, 0.001, 0.001);
+      this.roof.visible = false;
 
       this.totalTowerHeight = 4 * FLOOR_SPACING + WALL_HEIGHT + 0.35;
       const coreMat = new THREE.MeshBasicMaterial({
@@ -1335,7 +1410,7 @@
         new THREE.CylinderGeometry(0.045, 0.14, this.totalTowerHeight, 14, 1, true), coreMat
       );
       this.constructionCore.position.y = this.totalTowerHeight / 2;
-      this.constructionCore.scale.y = 0.001;
+      this.constructionCore.visible = false;
       this.towerGroup.add(this.constructionCore);
       this.elevatorCar.position.y = 0.36;
     }
