@@ -26,4 +26,13 @@ const root={
 assert.equal(arena.mount(root,{}),null,"A device without a loaded WebGL context must gracefully use the existing Canvas fallback");
 assert.equal(arena.mount(null,{}),null,"A missing arena root must be harmless");
 
-console.log("Three.js tower battle: tower blueprints, scaling limits and graceful renderer fallback passed");
+assert.equal(arena.version,2,"The current arena API exposes the cinematic combat model");
+assert.equal(arena.timing.practiceRoundMs,7200,"Practice rounds must have enough time to read the attack sequence");
+assert.equal(arena.timing.practiceFinishHoldMs,2200,"The final hit needs a visible destruction hold");
+assert.equal(arena.timing.liveRoundMs,5100,"Each live PvP round must play its full impact animation");
+assert.equal(arena.timing.projectileMs,1650,"Projectile travel must be visible instead of instantaneous");
+assert.equal(arena.damageAmount(100,100,false,false),26,"A balanced hit should remove a visible portion of HP");
+assert.ok(arena.damageAmount(140,90,true,true)>arena.damageAmount(100,100,false,false),"Critical breach/sabotage must cause additional damage");
+assert.ok(arena.damageAmount(1000,1,true,true)<=38,"HP damage must be capped to preserve multiple tactical exchanges");
+
+console.log("Three.js tower battle: tower blueprints, 3D fallback, health damage and cinematic pacing passed");
