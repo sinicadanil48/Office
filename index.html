@@ -1092,7 +1092,7 @@ function buildBuildingFloor(){
  if(buildPreviewState)clearBuildPreview();
  state.balance=result.balance;buildingFloors=result.floors;floorLayouts=result.floorLayouts;activeFloorId=result.activeFloorId;gridSize=result.gridSize;
  state.buildingFloors=buildingFloors;state.floorLayouts=floorLayouts;state.activeFloorId=activeFloorId;state.gridSize=gridSize;floorLayouts[activeFloorId]=[];
- if(result.plan.id===1){floorLayouts[1]=[{id:"floor01-lobby-plant-left",type:"plant_monstera",x:.5,y:5.5,rot:0,starterGift:true},{id:"floor01-lobby-library",type:"bookshelf",x:3,y:5.5,rot:0,starterGift:true},{id:"floor01-lobby-plant-right",type:"plant_palm",x:6,y:5.5,rot:0,starterGift:true}];state.firstOfficeLobbyGifted=true;}
+ if(result.plan.id===1){floorLayouts[1]=[{id:"floor01-lobby-reception",type:"reception",x:2.5,y:2.5,rot:0,level:1,starterGift:true},{id:"floor01-lobby-water",type:"watercooler",x:.5,y:2.5,rot:0,level:1,starterGift:true},{id:"floor01-lobby-coffee",type:"coffee",x:5.5,y:2.5,rot:0,level:1,starterGift:true},{id:"floor01-lobby-plant-left",type:"plant_monstera",x:.5,y:5.5,rot:0,starterGift:true},{id:"floor01-lobby-library",type:"bookshelf",x:3,y:5.5,rot:0,starterGift:true},{id:"floor01-lobby-plant-right",type:"plant_palm",x:6,y:5.5,rot:0,starterGift:true}];state.firstOfficeLobbyGifted=true;}
  state.selected=null;state.sellMode=false;moveMode=false;pointer=null;cameraZoom=1;cameraOffsetX=0;cameraOffsetY=0;threePanX=0;threePanZ=0;
  threeSceneSignature="";rebuildThreeScene();fitLargeFloorCamera();resize();updateUI();
  updateBuildingFloorUI();if(devUnlocked)updateDevPanel();animateElevatorFloorChange(1);
@@ -1114,6 +1114,9 @@ function ensureFirstOfficeLobby(){
  const firstLayout=Array.isArray(floorLayouts[1])?floorLayouts[1]:[];
  if(firstLayout.length===0){
   floorLayouts[1]=[
+   {id:"floor01-lobby-reception",type:"reception",x:2.5,y:2.5,rot:0,level:1,starterGift:true},
+   {id:"floor01-lobby-water",type:"watercooler",x:.5,y:2.5,rot:0,level:1,starterGift:true},
+   {id:"floor01-lobby-coffee",type:"coffee",x:5.5,y:2.5,rot:0,level:1,starterGift:true},
    {id:"floor01-lobby-plant-left",type:"plant_monstera",x:.5,y:5.5,rot:0,starterGift:true},
    {id:"floor01-lobby-library",type:"bookshelf",x:3,y:5.5,rot:0,starterGift:true},
    {id:"floor01-lobby-plant-right",type:"plant_palm",x:6,y:5.5,rot:0,starterGift:true}
