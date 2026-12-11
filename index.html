@@ -698,7 +698,7 @@ body.reduce-motion #page-development.active .dev-map-shell,body.reduce-motion .d
     <div><small>СЕЗОН</small><b id="tbLobbySeason">0</b></div>
    </div>
    <button class="tb-primary-button" id="tbBattleFindButton" type="button"><span class="tb-button-icon">⚔</span><span><b>НАЙТИ СОПЕРНИКА</b><small>АВТОМАТИЧЕСКИЙ ПОДБОР · 1 НА 1</small></span><svg viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></svg></button>
-   <div class="tb-lobby-footnote"><span>●</span> В бою не нужно нажимать кнопки — система всё сделает сама.</div>
+   <div class="tb-lobby-footnote"><span>●</span> Система подбирает свежий профиль игрока; если соперников нет, бой проведёт тренировочная корпорация. В самой битве всё происходит автоматически.</div>
   </section>
   <section class="tb-battle-view" data-battle-view="searching">
    <div class="tb-search-screen">
@@ -707,12 +707,12 @@ body.reduce-motion #page-development.active .dev-map-shell,body.reduce-motion .d
     <h2>ПОИСК<br><span>СОПЕРНИКА</span></h2>
     <p id="tbSearchStatus">Сканируем корпорации лиги…</p>
     <div class="tb-search-progress"><i></i></div>
-    <div class="tb-search-vs"><div><b id="tbSearchPlayer">ВАША БАШНЯ</b><small>МОЩЬ <span id="tbSearchPower">—</span></small></div><span>VS</span><div><b>НЕИЗВЕСТНЫЙ ИГРОК</b><small>ОЖИДАЕМ ДАННЫЕ</small></div></div>
+    <div class="tb-search-vs"><div><b id="tbSearchPlayer">ВАША БАШНЯ</b><small>МОЩЬ <span id="tbSearchPower">—</span></small></div><span>VS</span><div><b id="tbSearchOpponent">НЕИЗВЕСТНЫЙ ИГРОК</b><small id="tbSearchOpponentMeta">ОЖИДАЕМ ДАННЫЕ</small></div></div>
     <button class="tb-ghost-button" id="tbSearchCancel" type="button">ОТМЕНИТЬ ПОИСК</button>
    </div>
   </section>
   <section class="tb-battle-view" data-battle-view="battle">
-   <div class="tb-live-header"><div><small id="tbLiveMode">БОЕВОЙ ПРОТОКОЛ · 1 НА 1</small><b id="tbLiveOpponent">СОПЕРНИК</b></div><span class="tb-live-indicator"><i></i> LIVE BATTLE</span></div>
+   <div class="tb-live-header"><div><small id="tbLiveMode">БОЕВОЙ ПРОТОКОЛ · 1 НА 1</small><b id="tbLiveOpponent">СОПЕРНИК</b></div><span class="tb-live-indicator"><i></i> ДУЭЛЬ 1 × 1</span></div>
    <div class="tb-scoreboard">
     <div class="tb-score-side player"><small id="tbLivePlayerName">ВАША БАШНЯ</small><b id="tbLivePlayerScore">0</b></div>
     <div class="tb-score-mid"><span>РАУНД</span><b id="tbLiveRound">1 / 3</b><div class="tb-round-dots"><i class="active"></i><i></i><i></i></div></div>
@@ -6869,6 +6869,11 @@ async function towerBattleStartMatchmaking(){
  if(towerBattleSearchInterval){clearInterval(towerBattleSearchInterval);towerBattleSearchInterval=0;}
  const rival=towerBattleChooseOpponent();
  if(!rival){towerBattleSetView("lobby");toast("Не удалось подобрать соперника");return;}
+ $("tbSearchStatus").textContent="Соперник найден: "+rival.name;
+ $("tbSearchOpponent").textContent=String(rival.name).toUpperCase();
+ $("tbSearchOpponentMeta").textContent=(rival.ranked?"ПРОФИЛЬ ЛИГИ · ":"ТРЕНИРОВОЧНЫЙ ИИ · ")+"МОЩЬ "+rival.power.overall;
+ await new Promise(resolve=>setTimeout(resolve,720));
+ if(token!==towerBattleSearchToken)return;
  const own=towerBattleCurrentPower(),result=window.OfficeTowerBattles.resolveBattle(own,rival.power,Math.random);
  towerBattleCurrentMatch={id:token,createdAt:Date.now(),ownPower:own,rival,result,ranked:!!rival.ranked,committed:false};
  towerBattleLaunchMatch(towerBattleCurrentMatch);
@@ -6883,7 +6888,7 @@ function towerBattleLaunchMatch(match){
  towerBattleSetView("battle");
  const name=String(match.rival.name||"Соперник").toUpperCase();
  const set=(id,value)=>{const el=$(id);if(el)el.textContent=String(value);};
- set("tbLiveOpponent",name);set("tbLiveMode",match.ranked?"ЛИГА · СОПЕРНИК НАЙДЕН":"ТРЕНИРОВОЧНЫЙ БОЙ · ИИ");set("tbLivePlayerName",String(player).toUpperCase());set("tbLiveRivalName",name);
+ set("tbLiveOpponent",name);set("tbLiveMode",match.ranked?"СНИМОК ИГРОКА · ЛИГА":"ТРЕНИРОВОЧНЫЙ БОЙ · ИИ");set("tbLivePlayerName",String(player).toUpperCase());set("tbLiveRivalName",name);
  set("tbLivePlayerScore","0");set("tbLiveRivalScore","0");set("tbLiveRound","1 / 3");
  $("tbRoundFeed").querySelectorAll("[data-round-card]").forEach(card=>{card.classList.remove("active","done","won","lost");card.querySelector("small").textContent="ОЖИДАНИЕ";});
  towerBattleArenaController?.destroy();towerBattleArenaController=null;
