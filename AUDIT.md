@@ -167,3 +167,18 @@ Reference URLs:
 - The first-floor welcome set is now a practical lobby: 3D reception counter, water cooler, coffee machine, two plants and a bookcase. All starter items have zero passive income; existing non-empty first-floor layouts are left untouched.
 
 - The directors page now has separate Prestige and PvP ELO leaderboards. The ELO list queries up to 500 most recently updated competing profiles independently of the top-50 prestige query; company comparison cards remain capped to 30.
+
+
+## Automatic animated skyscraper battles — 2026-12-11
+
+- Replaced the manual rival-selection and attack/defence doctrine controls with an automatic battle loop while the Battle tab is visible. Peace mode runs AI training matches; competitive mode randomly selects a fresh competing player snapshot when one is available, otherwise it falls back to training opponents.
+- Added a twin-tower canvas arena with skyline lighting, tower facades/windows, attack charge, travelling projectiles, shield impacts, round state and final result animation.
+- Each three-round match chooses initiative, attack doctrine and defence doctrine independently at random. Initiative alternates naturally across matches and rounds so both buildings can attack and defend. A broad independent combat swing allows a slightly weaker company to win and a slightly stronger one to lose.
+- Battle strength now factors prestige, revenue, built floors, desk count, security objects, office item upgrade levels, advanced facilities, development map nodes, specialization depth, unlocked branches, staff count and previous wins. Remote snapshots use the same available profile and office fields.
+- Battle history persists the attack side, selected tactics, labels, critical hits, blocks and per-round scores. Manual attack/defence and rival-challenge controls were removed from the arena.
+- The animation and automatic match loop run only while the battle tab is active and the document is visible; leaving the tab or hiding the app pauses the visible arena and prevents unattended match accrual.
+
+### Verification
+- Expanded deterministic combat tests for office upgrades, development-map bonuses, randomized doctrine selection, attacks in both directions and underdog upsets.
+- Interface regression assertions cover the auto-match loop, arena module, canvas status, removal of manual challenge/tactic controls and expanded power metrics.
+- CI now parses the new arena module in addition to the existing inline app scripts. Device-side Telegram WebView/WebGL appearance and interaction still require a real-device visual check.
