@@ -7003,7 +7003,7 @@ async function towerBattleStartMatchmaking(queueMode="ranked"){
   playerAttack:loadout.tactic,playerDefense:loadout.defenseTactic,
   opponentAttack:rival.tactics?.attack,opponentDefense:rival.tactics?.defense
  });
- towerBattleCurrentMatch={id:token,createdAt:Date.now(),ownPower:own,rival,result,ranked:!!rival.ranked,committed:false};
+ towerBattleCurrentMatch={id:token,createdAt:Date.now(),ownPower:own,rival,result,ranked:!!rival.ranked,queueMode,committed:false};
  towerBattleLaunchMatch(towerBattleCurrentMatch);
 }
 function towerBattleCancelSearch(){
@@ -7136,7 +7136,7 @@ $("tbPvPModeToggle")?.addEventListener("click",towerBattleToggleLeague);
 $("tbAttackTactics")?.addEventListener("click",event=>{const button=event.target.closest("[data-tactic-kind=attack]");if(button)towerBattleSetDoctrine("attack",button.dataset.tacticId);});
 $("tbDefenseTactics")?.addEventListener("click",event=>{const button=event.target.closest("[data-tactic-kind=defense]");if(button)towerBattleSetDoctrine("defense",button.dataset.tacticId);});
 $("tbSearchCancel")?.addEventListener("click",towerBattleCancelSearch);
-$("tbBattleRematch")?.addEventListener("click",()=>{towerBattleCurrentMatch=null;towerBattleRenderLobby();towerBattleStartMatchmaking();});
+$("tbBattleRematch")?.addEventListener("click",()=>{const mode=towerBattleCurrentMatch?.queueMode||"ranked";towerBattleCurrentMatch=null;towerBattleRenderLobby();towerBattleStartMatchmaking(mode);});
 $("tbBattleReturn")?.addEventListener("click",closeTowerBattleMode);
 document.querySelectorAll("[data-battle-close]").forEach(button=>button.addEventListener("click",closeTowerBattleMode));
 document.addEventListener("visibilitychange",towerBattleArenaVisibility);
