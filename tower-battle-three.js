@@ -286,10 +286,11 @@
    else if(active&&!destroyed&&!raf){resize();raf=view.requestAnimationFrame(frame);}
   }
   function destroy(){
-   destroyed=true;active=false;if(raf)view.cancelAnimationFrame(raf);if(observer)observer.disconnect();
+   destroyed=true;active=false;if(raf)view.cancelAnimationFrame(raf);if(observer)observer.disconnect();else view.removeEventListener("resize",resize);
    projectiles.forEach(clearProjectile);projectiles=[];
    impacts.forEach(item=>{scene.remove(item.mesh);item.mesh.geometry.dispose();item.mesh.material.dispose();});impacts=[];
    disposeTower(playerTower);disposeTower(opponentTower);
+   platformGeometry.dispose();ringGeometry.dispose();shared.windowGeometry.dispose();shared.floorStripGeometry.dispose();
    renderer.dispose();
    scene.traverse(object=>{if(object.geometry)object.geometry.dispose();if(object.material){if(Array.isArray(object.material))object.material.forEach(m=>m.dispose());else object.material.dispose();}});
   }
