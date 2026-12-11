@@ -32,11 +32,21 @@ The isometric view is a one-way progression: before the first purchase it render
 
 ## Skyscraper PvP
 
-The Battle screen is a dedicated full-screen mode. Ranked matchmaking is opt-in: only profiles with `mode="compete"` and a recent activity timestamp are eligible. Candidate selection weighs both ELO and skyscraper power, and recent opponents are deprioritized for 12 hours. AI practice is a separate queue and does not change ELO.
+Ranked matches now use a server-authoritative live duel flow rather than locally simulated opponents. Players must enter the league from Telegram and have a cloud profile in competitive mode. The Supabase Edge Function validates Telegram Web App `initData`, loads the player's saved corporation profile, calculates battle power on the server and pairs only opted-in players with a comparable ELO/power rating.
 
-Before a match, players select one attack doctrine and one defence doctrine. Those choices are persisted with the player profile and used when the battle engine resolves each of the three tactical rounds; opponent profile snapshots contribute their saved doctrines as well. The lobby displays league division progress, recent match history and win/loss statistics. Match results include round-by-round outcomes, rewards, ELO changes and a breakdown of attack/defence performance.
+Each live match has three simultaneous tactical rounds. Both participants choose an attack doctrine and a defence doctrine for every round. The server accepts one action per participant, resolves the round under a database row lock, advances the match and updates the protected live-league profile/ELO. A 45-second round deadline falls back to each player's saved doctrine if a participant disconnects. Supabase Realtime broadcasts state changes; the client also polls as a recovery path.
 
-Ranked matches currently resolve against a snapshot of an opted-in player's saved corporation profile; this is asynchronous profile-based PvP, not a simultaneous live duel. Live synchronized battles would require a server-authoritative match service and realtime transport beyond the current client-side snapshot architecture.
+The separate **Тренировка с ИИ** queue remains local and does not affect live league ELO. The older snapshot-based combat path is no longer used for ranked matchmaking.
+
+### Deploying live PvP
+
+The browser changes and backend source are committed separately from the Supabase deployment. To activate live matches on the Supabase project:
+
+1. Link the CLI to the existing project and apply the database migration: `supabase link --project-ref pksslllgveuozcxcedwx`, then `supabase db push`.
+2. Configure the Telegram bot token as a server secret: `supabase secrets set TELEGRAM_BOT_TOKEN=...`. Never put the bot token or service-role key in the browser or repository.
+3. Deploy the Edge Function: `supabase functions deploy tower-battle`.
+
+The function uses Supabase's runtime `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` values and validates Telegram signatures itself; `verify_jwt = false` in the function config is intentional because the request identity is verified from Telegram `initData`. The client requires a valid Telegram session and a saved `players` row in `mode="compete"`. Until the migration and function are deployed, the live queue returns a server-configuration/profile error; AI training remains available.
 
 ## Economy and saves
 Cash income, prestige and offline income aggregate all physical floor layouts. Employee energy/mood affects productivity; offline DDoS and blocked-desk periods remain included. Physical floor metadata and all floor layouts are saved in local storage and the Supabase layout metadata. Telegram CloudStorage provides an additional chunked backup.
