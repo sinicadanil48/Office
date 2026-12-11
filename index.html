@@ -641,6 +641,20 @@ body.reduce-motion #page-development.active .dev-map-shell,body.reduce-motion .d
  #towerBattleMode.combat-open .tb-battle-view[data-battle-view="battle"] .tb-arena-stage{min-height:38vh}
  #towerBattleMode.combat-open .tb-live-arena{height:35vh;min-height:230px}
 }
+</style><style id="tower-battle-command-center">
+.tb-power-brief{margin:8px 0 9px;padding:10px;border:1px solid rgba(117,182,203,.18);border-radius:14px;background:linear-gradient(145deg,rgba(17,45,63,.68),rgba(8,24,39,.78))}
+.tb-power-brief-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}.tb-power-brief-head b{font-size:8px;letter-spacing:.13em;color:#d9eaf0}.tb-power-brief-head span{font-size:6px;letter-spacing:.1em;color:#7295a8}
+.tb-power-brief-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.tb-power-brief-grid>div{min-width:0;padding:7px 6px;border:1px solid rgba(119,165,184,.12);border-radius:9px;background:rgba(255,255,255,.035)}
+.tb-power-brief-grid small,.tb-power-brief-grid b,.tb-power-brief-grid i{display:block}.tb-power-brief-grid small{font-size:6px;letter-spacing:.1em;font-weight:950;color:#82a8b8}.tb-power-brief-grid b{margin-top:4px;font-size:16px;font-variant-numeric:tabular-nums;color:#e5f4f7}.tb-power-brief-grid i{margin-top:3px;font-size:6px;font-style:normal;color:#718d9e}
+.tb-power-brief-foot{display:flex;gap:13px;margin-top:8px;color:#7f9eae;font-size:7px;letter-spacing:.06em}.tb-power-brief-foot b{color:#d9c194;font-variant-numeric:tabular-nums}
+.tb-director-tag{max-width:100px;justify-content:flex-end;text-align:right;line-height:1.35}.tb-director-tag span{font-size:7px}
+.tb-tactic-readout{display:grid;gap:3px;margin-top:6px;padding:7px 8px;border:1px solid rgba(91,220,205,.14);border-radius:8px;background:rgba(43,143,144,.07)}
+.tb-tactic-readout b{font-size:7px;color:#a6e8df}.tb-tactic-readout span{font-size:6px;line-height:1.45;color:#82a7b3}.tb-tactic-readout.defensive{border-color:rgba(232,142,163,.14);background:rgba(150,66,95,.07)}.tb-tactic-readout.defensive b{color:#f0b5c3}
+.tb-queue-hint{margin:6px 2px 0;text-align:center;color:#8da6b5;font-size:7px;line-height:1.4}
+.tb-search-queue-meta{display:grid;grid-template-columns:auto auto;align-items:center;gap:4px 8px;width:min(310px,82%);margin-top:12px;padding:8px 10px;border:1px solid rgba(112,180,197,.16);border-radius:10px;background:rgba(255,255,255,.03);text-align:left}
+.tb-search-queue-meta span{font-size:6px;color:#83a8b8;font-weight:950;letter-spacing:.1em}.tb-search-queue-meta b{justify-self:end;font-size:12px;font-variant-numeric:tabular-nums;color:#f1d29a}.tb-search-queue-meta small{grid-column:1/-1;font-size:6px;letter-spacing:.08em;color:#6e8fa0}
+@media(max-width:370px){.tb-power-brief{padding:8px}.tb-power-brief-grid b{font-size:14px}.tb-power-brief-grid i{font-size:5px}.tb-tactic-readout span{font-size:5.5px}}
+@media(prefers-reduced-motion:reduce){.tb-power-brief,.tb-tactic-readout{transition:none!important}}
 </style></head>
 <body><div class="top-hud glass" id="topHud"><div class="hud-head"><div class="hud-brand">КОРПОРАТИВНЫЙ НЕБОСКРЁБ<b id="hudPlayer">Директор</b></div><div class="hud-floor" id="hudFloor">ВАШ ОФИС · ГАРАЖ · 5×5</div><button id="towerOverviewOpen" type="button" aria-label="Показать гараж">🚗 Гараж</button><button id="devButton" type="button" aria-label="Открыть режим разработчика">🛠 Dev</button></div><div class="hud-stats" id="hudStats"></div><div class="goal-line" id="directorGoal"><div class="goal-copy"><b>Цель директора</b> · Развивайте этаж<div class="goal-progress"><i id="goalFill"></i></div></div><button id="goalToggle" type="button">Цель</button></div></div><div class="floor-actions" id="floorActions"><button class="build" id="openShop">🔨 Строить</button><button id="moveBtn">↔ Переместить</button><button id="quickSell">💰 Продать</button></div><div class="install-bar glass" id="installBar"><span class="install-label" id="installLabel">Установка</span><button id="installRotate">↻ Повернуть</button><button id="cancelInstall">✕ Отмена</button></div><div class="build-preview-bar glass" id="buildPreviewBar" aria-live="polite"><div class="build-preview-info" id="buildPreviewInfo">Выберите клетку</div><button id="previewRotate">🔄 Повернуть</button><button class="preview-accept" id="previewAccept" disabled>✅ Принять</button><button id="previewCancel">✕ Отмена</button></div>
 <div id="app">
@@ -804,7 +818,7 @@ body.reduce-motion #page-development.active .dev-map-shell,body.reduce-motion .d
    <div class="tb-lobby-hero">
     <div class="tb-eyebrow"><i></i> РЕШАЕТ НЕ ТОЛЬКО СИЛА</div>
     <h1>ПОДНИМИСЬ<br><span>ВЫШЕ ВСЕХ</span></h1>
-    <p>Вызывай корпорации на бой. Тактика, атака и защита выбираются автоматически. Даже лидер рейтинга может уступить.</p>
+    <p>Выбирай боевые доктрины, усиливай слабые стороны башни и вызывай соперников. В рейтинге сражаются реальные директора, а тренировка с ИИ не меняет ELO.</p>
    </div>
    <div class="tb-showcase">
     <div class="tb-showcase-skyline"></div>
@@ -816,13 +830,22 @@ body.reduce-motion #page-development.active .dev-map-shell,body.reduce-motion .d
    </div>
    <div class="tb-director-card">
     <div class="tb-director-avatar">♛</div><div class="tb-director-copy"><small>ДИРЕКТОР КОРПОРАЦИИ</small><b id="tbLobbyPlayer">Директор</b><span id="tbLobbyRank">РЕЙТИНГ · 1000 ELO</span></div>
-    <div class="tb-director-tag"><i></i> ГОТОВ</div>
+    <div class="tb-director-tag"><i></i><span id="tbLobbyStreak">СЕРИЯ · 0</span></div>
+   </div>
+   <div class="tb-power-brief" aria-label="Боевые характеристики корпорации">
+    <div class="tb-power-brief-head"><b>БОЕВОЙ ПРОФИЛЬ БАШНИ</b><span>СИЛА КОРПОРАЦИИ</span></div>
+    <div class="tb-power-brief-grid">
+     <div><small>АТАКА</small><b id="tbPowerAttack">—</b><i>Урон и прорыв</i></div>
+     <div><small>ОБОРОНА</small><b id="tbPowerDefense">—</b><i>Щиты и стойкость</i></div>
+     <div><small>ЭТАЖИ</small><b id="tbPowerFloors">—</b><i>Масштаб башни</i></div>
+    </div>
+    <div class="tb-power-brief-foot"><span>ТЕХНОЛОГИИ <b id="tbPowerTechnology">0</b></span><span>УЛУЧШЕНИЯ <b id="tbPowerUpgrades">0</b></span></div>
    </div>
    <div class="tb-lobby-stats">
     <div><small>ПОБЕДЫ</small><b id="tbLobbyWins">0</b></div>
     <div><small>ПОРАЖЕНИЯ</small><b id="tbLobbyLosses">0</b></div>
     <div><small>ВИНРЕЙТ</small><b id="tbLobbyWinrate">0%</b></div>
-    <div><small>СЕЗОН</small><b id="tbLobbySeason">0</b></div>
+    <div><small>ОЧКИ СЕЗОНА</small><b id="tbLobbySeason">0</b></div>
    </div>
    <div class="tb-league-entry" id="tbLeagueEntry">
      <div><small>ДОСТУП К РЕЙТИНГОВОЙ ЛИГЕ</small><b id="tbPvPModeCopy">МИРНЫЙ РЕЖИМ · РЕЙТИНГ ЗАКРЫТ</b></div>
@@ -838,6 +861,7 @@ body.reduce-motion #page-development.active .dev-map-shell,body.reduce-motion .d
        <button type="button" class="tb-tactic-option" data-tactic-kind="attack" data-tactic-id="precision"><b>Точность</b><small>Шанс крита</small></button>
        <button type="button" class="tb-tactic-option" data-tactic-kind="attack" data-tactic-id="disruption"><b>Диверсия</b><small>Нестабильный удар</small></button>
       </div>
+      <div class="tb-tactic-readout" id="tbAttackReadout" aria-live="polite"><b id="tbAttackReadoutTitle">Лобовой штурм</b><span id="tbAttackReadoutStats">Усиление атаки · критический удар</span></div>
      </div>
      <div class="tb-loadout-group"><div class="tb-loadout-label"><b>ОБОРОНА</b><small>Как удерживать башню</small></div>
       <div class="tb-tactic-grid" id="tbDefenseTactics">
@@ -846,9 +870,11 @@ body.reduce-motion #page-development.active .dev-map-shell,body.reduce-motion .d
        <button type="button" class="tb-tactic-option" data-tactic-kind="defense" data-tactic-id="bastion"><b>Бастион</b><small>Максимальная броня</small></button>
        <button type="button" class="tb-tactic-option" data-tactic-kind="defense" data-tactic-id="counter"><b>Контрудар</b><small>Рискованный ответ</small></button>
       </div>
+      <div class="tb-tactic-readout defensive" id="tbDefenseReadout" aria-live="polite"><b id="tbDefenseReadoutTitle">Бастион</b><span id="tbDefenseReadoutStats">Максимальная прочность щита</span></div>
      </div>
     </div>
     <button class="tb-primary-button" id="tbBattleFindButton" type="button"><span class="tb-button-icon">⚔</span><span><b>ПОИСК В ЛИГЕ</b><small>РЕАЛЬНЫЕ ПРОФИЛИ · ТОЛЬКО УЧАСТНИКИ PvP</small></span><svg viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></svg></button>
+    <div class="tb-queue-hint" id="tbBattleQueueHint">Откройте игру в Telegram, чтобы искать реальных соперников.</div>
     <button class="tb-practice-button" id="tbBattlePracticeButton" type="button"><span>◈</span><b>ТРЕНИРОВКА С ИИ</b><small>Проверить сборку без изменения ELO</small></button>
     <div class="tb-history-panel"><div class="tb-history-head"><b>ПОСЛЕДНИЕ МАТЧИ</b><span id="tbHistoryCount">0 БОЁВ</span></div><div id="tbLobbyHistory"><div class="tb-history-empty">История матчей появится после первого боя.</div></div></div>
     <div class="tb-lobby-footnote"><span>●</span> В рейтинге участвуют только игроки, добровольно включившие соревновательный режим. Тренировка всегда доступна отдельно.</div>
@@ -860,6 +886,7 @@ body.reduce-motion #page-development.active .dev-map-shell,body.reduce-motion .d
     <h2>ПОИСК<br><span>СОПЕРНИКА</span></h2>
     <p id="tbSearchStatus">Сканируем корпорации лиги…</p>
     <div class="tb-search-progress"><i></i></div>
+    <div class="tb-search-queue-meta"><span>В ОЧЕРЕДИ</span><b id="tbSearchElapsed">00:00</b><small>РЕАЛЬНЫЕ ИГРОКИ · ПОДБОР ПО ELO</small></div>
     <div class="tb-search-vs"><div><b id="tbSearchPlayer">ВАША БАШНЯ</b><small>МОЩЬ <span id="tbSearchPower">—</span></small></div><span>VS</span><div><b id="tbSearchOpponent">НЕИЗВЕСТНЫЙ ИГРОК</b><small id="tbSearchOpponentMeta">ОЖИДАЕМ ДАННЫЕ</small></div></div>
     <button class="tb-ghost-button" id="tbSearchCancel" type="button">ОТМЕНИТЬ ПОИСК</button>
    </div>
@@ -7022,7 +7049,7 @@ let towerBattleArenaController=null,towerBattleMenuPhase="closed",towerBattleSea
 let towerBattleLiveClient=window.OfficeLiveTowerBattles?.create({
  db,endpoint:SUPABASE_URL+"/functions/v1/tower-battle",anonKey:SUPABASE_KEY,initData:tg?.initData||""
  })||null;
-let towerBattleLiveProfile=null,towerBattleLiveLeaderboard=null,towerBattleLiveLeaderboardFetching=false,towerBattleLiveLeaderboardFetchedAt=0;
+let towerBattleLiveProfile=null,towerBattleLiveLeaderboard=null,towerBattleLiveLeaderboardFetching=false,towerBattleLiveLeaderboardFetchedAt=0,towerBattleLiveQueueStartedAt=0;
 let towerBattleLiveSearching=false,towerBattleLiveMatch=null;
 let towerBattleLiveArenaController=null,towerBattleLiveArenaPlayedRounds=0,towerBattleLiveResultQueued=false;
 let towerBattleLiveQueuePolling=0,towerBattleLiveStatePolling=0,towerBattleLiveUnwatch=null;
@@ -7040,6 +7067,19 @@ function towerBattleRenderLoadout(){
   const active=button.dataset.tacticId===selected;
   button.classList.toggle("selected",active);button.setAttribute("aria-pressed",String(active));
  });
+ const attack=window.OfficeTowerBattles?.ATTACK_TACTICS.find(item=>item.id===battle.tactic);
+ const defense=window.OfficeTowerBattles?.DEFENSE_TACTICS.find(item=>item.id===battle.defenseTactic);
+ const percent=value=>Number((Number(value||0)*100).toFixed(1)).toLocaleString("ru-RU");
+ if(attack){
+  const title=$("tbAttackReadoutTitle"),stats=$("tbAttackReadoutStats");
+  if(title)title.textContent=attack.label;
+  if(stats)stats.textContent="Сила атаки +"+percent(attack.attack-1)+"% · крит "+percent(attack.critical)+"% · пробитие "+percent(attack.breach)+"% · разброс ±"+percent(attack.variance)+"%";
+ }
+ if(defense){
+  const title=$("tbDefenseReadoutTitle"),stats=$("tbDefenseReadoutStats");
+  if(title)title.textContent=defense.label;
+  if(stats)stats.textContent="Защита +"+percent(defense.defense-1)+"% · контрудар "+percent(defense.counter)+"% · разброс ±"+percent(defense.variance)+"%";
+ }
 }
 function towerBattleRenderHistory(battle){
  const host=$("tbLobbyHistory");if(!host)return;
@@ -7071,12 +7111,20 @@ function towerBattleRenderLobby(){
  if(modeCopy)modeCopy.textContent=joined?"СОРЕВНОВАТЕЛЬНЫЙ РЕЖИМ · ДОСТУП ОТКРЫТ":"МИРНЫЙ РЕЖИМ · РЕЙТИНГ ЗАКРЫТ";
  if(toggle)toggle.textContent=joined?"ВЫЙТИ ИЗ ЛИГИ":"ВСТУПИТЬ В ЛИГУ";
  if(find)find.disabled=!joined||!tgUser||!tg?.initData;
+ set("tbLobbyStreak","СЕРИЯ · "+(Number(battle.streak)||0));
+ set("tbPowerAttack",Number(power.attack||0).toLocaleString("ru-RU"));
+ set("tbPowerDefense",Number(power.defense||0).toLocaleString("ru-RU"));
+ set("tbPowerFloors",Number(power.metrics?.floors||0));
+ set("tbPowerTechnology",Number(power.metrics?.developmentNodes||0));
+ set("tbPowerUpgrades",Number(power.metrics?.upgradeLevels||0));
  if(window.OfficeTowerBattles){
   const progress=window.OfficeTowerBattles.leagueProgress(rating);
-  set("tbLeagueName",progress.league.name.toUpperCase()+" · "+battle.rating+" ELO");
+  set("tbLeagueName",progress.league.name.toUpperCase()+" · "+rating.toLocaleString("ru-RU")+" ELO");
   set("tbLeagueNext",progress.next?"ДО "+progress.next.name.toUpperCase()+" · "+progress.pointsToNext+" ELO":"ВЕРХНЯЯ ЛИГА");
   const fill=$("tbLeagueFill");if(fill)fill.style.width=Math.round(progress.progress*100)+"%";
  }
+ const queueHint=$("tbBattleQueueHint");
+ if(queueHint)queueHint.textContent=!joined?"Вступите в лигу, чтобы искать реальные корпорации":(!tgUser||!tg?.initData?"Откройте игру в Telegram для рейтингового поиска":"Вы готовы к рейтинговому подбору" );
  towerBattleRenderLoadout();towerBattleRenderHistory(battle);
 }
 function towerBattleSetDoctrine(kind,id){
@@ -7144,7 +7192,8 @@ function towerBattleLiveStopSync(){
 async function towerBattleStartLiveQueue(){
  if(!tgUser||!tg?.initData){toast("Настоящее PvP доступно только внутри Telegram");return;}
  if(!towerBattleLiveClient){toast("Модуль соединения с PvP-сервером не загружен");return;}
- towerBattleLiveStopSync();towerBattleLiveSearching=true;towerBattleLiveMatch=null;
+ towerBattleLiveStopSync();towerBattleLiveSearching=true;towerBattleLiveMatch=null;towerBattleLiveQueueStartedAt=Date.now();
+ const elapsedNode=$("tbSearchElapsed");if(elapsedNode)elapsedNode.textContent="00:00";
  towerBattleSetView("searching");
  $("tbSearchStatus").textContent="Подключаемся к серверной очереди…";
  $("tbSearchPlayer").textContent=String(player).toUpperCase();
@@ -7173,9 +7222,11 @@ async function towerBattleStartLiveQueue(){
   if(towerBattleSearchInterval)clearInterval(towerBattleSearchInterval);
   towerBattleSearchInterval=setInterval(()=>{
    scan++;
+   const seconds=Math.max(0,Math.floor((Date.now()-towerBattleLiveQueueStartedAt)/1000));
+   const timer=$("tbSearchElapsed");if(timer)timer.textContent=String(Math.floor(seconds/60)).padStart(2,"0")+":"+String(seconds%60).padStart(2,"0");
    const status=$("tbSearchStatus");
-   if(status&&towerBattleLiveSearching)status.textContent=scan%3===0?"Вы остаётесь в очереди. Ищем подходящую башню…":"Сравниваем рейтинги участников лиги…";
-  },2400);
+   if(status&&towerBattleLiveSearching&&scan%4===0)status.textContent="Вы в очереди. Сравниваем рейтинги и ищем подходящую башню…";
+  },1000);
   towerBattleLiveQueuePolling=setInterval(async()=>{
    if(!towerBattleLiveSearching)return;
    try{
