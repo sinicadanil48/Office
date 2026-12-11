@@ -63,7 +63,7 @@ Existing browser local saves are restored and uploaded to the new project on the
 Cash income, prestige and offline income aggregate all physical floor layouts. Employee energy/mood affects productivity; offline DDoS and blocked-desk periods remain included. Physical floor metadata and all floor layouts are saved in local storage and the Supabase layout metadata. Telegram CloudStorage provides an additional chunked backup.
 
 ## Telegram and backend
-Telegram WebApp identity and haptic feedback are used when available. The Supabase project, `players` table, RLS policies and Edge Function configuration are external to this repository; server-side authorization and competitive-economy anti-tamper policy must be verified separately.
+Telegram WebApp identity and haptic feedback are used when available. The `office-cloud` and `tower-battle` Edge Function source, database migrations and function configuration are versioned in this repository; deployment and the Telegram bot token remain project-side operations. Ranked match resolution and ELO are server-authoritative. The wider company economy is still calculated by the client and submitted as that player's save, so it should not be treated as a tamper-proof competitive currency.
 
 ## Local save recovery
-On startup the game compares the local player snapshot with the Supabase row timestamp. The newer local state is restored before it is uploaded; when Supabase is unavailable, an available local snapshot is restored and remains playable.
+On startup the game compares the local player snapshot with the Supabase row timestamp. The newer local state is restored before it is uploaded; when Supabase is unavailable, an available local snapshot is restored and remains playable. When the new project has no row yet, a local Telegram player's save is uploaded to it on first launch after the backend deployment.
