@@ -56,12 +56,12 @@ async function main() {
 
     const queue = await client.join();
     assert.equal(queue.status, "waiting");
-    const next = await client.submit("match-uuid", 2, "precision", "adaptive");
+    const next = await client.submit("match-uuid", 2, "precision", "adaptive", "overdrive");
     assert.equal(next.match.currentRound, 3);
     const submitted = JSON.parse(requests[2].options.body);
     assert.deepEqual(
       { matchId: submitted.matchId, round: submitted.round, attack: submitted.attack, defense: submitted.defense },
-      { matchId: "match-uuid", round: 2, attack: "precision", defense: "adaptive" }
+      { matchId: "match-uuid", round: 2, attack: "precision", defense: "adaptive", ability: "overdrive" }
     );
 
     let received = null;
