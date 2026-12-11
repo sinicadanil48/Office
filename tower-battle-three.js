@@ -376,10 +376,8 @@
     const item=roundQueue.shift();
     liveSequence={item,started:time,launched:false,completed:false};
     const round=item.round,meta=item.meta||{};
-    const side=meta.playerLanded===true?"player":meta.opponentLanded===true?"opponent":(round.attackingSide||"player");
-    setCameraFocus(side,1);
-    const attacker=side==="player"?playerTower:opponentTower;
-    if(attacker)attacker.userData.chargeUntil=time+1450;
+    cameraTargetPosition.set(0,8.8,19);cameraTargetLook.set(0,4.1,0);
+    [playerTower,opponentTower].forEach(tower=>{if(tower)tower.userData.chargeUntil=time+1450;});
     say(roundLabel,"РАУНД "+(round.round||round.round_number||"—")+" / 3 · ПОДГОТОВКА АТАКИ");
     say(status,"ЭНЕРГИЯ НАКАПЛИВАЕТСЯ · ЩИТЫ АКТИВНЫ");
     if(typeof meta.onRound==="function")meta.onRound(round);
@@ -399,7 +397,7 @@
     liveSequence.completed=true;
     if(typeof meta.onComplete==="function")meta.onComplete(round);
     liveSequence=null;
-    setCameraFocus(null,0);
+    cameraTargetPosition.set(0,9.2,22);cameraTargetLook.set(0,4,0);
    }
   }
   function animateBattle(time){
