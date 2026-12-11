@@ -473,10 +473,6 @@
       });
     }
 
-    trackActivity(root)        }
-      });
-    }
-
     trackActivity(root) {
       if (!root || typeof root.traverse !== "function") return;
       this.activityMaterials = this.activityMaterials || [];
