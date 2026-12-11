@@ -934,6 +934,7 @@ body.reduce-motion #page-development.active .dev-map-shell,body.reduce-motion .d
       <button type="button" class="tb-tactic-option" data-live-attack="precision"><b>Точность</b><small>Шанс крита</small></button>
       <button type="button" class="tb-tactic-option" data-live-attack="disruption"><b>Диверсия</b><small>Срыв обороны</small></button>
      </div>
+     <div class="tb-tactic-readout" id="tbLiveAttackReadout" aria-live="polite"><b id="tbLiveAttackReadoutTitle">Лобовой штурм</b><span id="tbLiveAttackReadoutStats">Модификаторы атаки</span></div>
     </div>
     <div class="tb-loadout-group"><div class="tb-loadout-label"><b>ОБОРОНА</b><small>Как удержать свою башню</small></div>
      <div class="tb-tactic-grid" id="tbLiveDefenseChoices">
@@ -942,6 +943,7 @@ body.reduce-motion #page-development.active .dev-map-shell,body.reduce-motion .d
       <button type="button" class="tb-tactic-option" data-live-defense="bastion"><b>Бастион</b><small>Максимальная броня</small></button>
       <button type="button" class="tb-tactic-option" data-live-defense="counter"><b>Контрудар</b><small>Ответный урон</small></button>
      </div>
+     <div class="tb-tactic-readout defensive" id="tbLiveDefenseReadout" aria-live="polite"><b id="tbLiveDefenseReadoutTitle">Бастион</b><span id="tbLiveDefenseReadoutStats">Модификаторы защиты</span></div>
     </div>
     <button class="tb-primary-button tb-live-submit" id="tbLiveSubmit" type="button"><span class="tb-button-icon">⚔</span><span><b>ОТПРАВИТЬ ХОД</b><small>ПОСЛЕ ОТПРАВКИ ИЗМЕНИТЬ ЕГО НЕЛЬЗЯ</small></span><svg viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></svg></button>
    </div>
@@ -7350,6 +7352,19 @@ function towerBattleLiveRenderChoices(){
   const selected=button.dataset.liveDefense===towerBattleLiveAction.defense;
   button.classList.toggle("selected",selected);button.setAttribute("aria-pressed",String(selected));
  });
+ const attack=window.OfficeTowerBattles?.ATTACK_TACTICS.find(item=>item.id===towerBattleLiveAction.attack);
+ const defense=window.OfficeTowerBattles?.DEFENSE_TACTICS.find(item=>item.id===towerBattleLiveAction.defense);
+ const percent=value=>Number((Number(value||0)*100).toFixed(1)).toLocaleString("ru-RU");
+ if(attack){
+  const title=$("tbLiveAttackReadoutTitle"),stats=$("tbLiveAttackReadoutStats");
+  if(title)title.textContent=attack.label;
+  if(stats)stats.textContent="Сила атаки +"+percent(attack.attack-1)+"% · крит "+percent(attack.critical)+"% · пробитие "+percent(attack.breach)+"% · разброс ±"+percent(attack.variance)+"%";
+ }
+ if(defense){
+  const title=$("tbLiveDefenseReadoutTitle"),stats=$("tbLiveDefenseReadoutStats");
+  if(title)title.textContent=defense.label;
+  if(stats)stats.textContent="Защита +"+percent(defense.defense-1)+"% · контрудар "+percent(defense.counter)+"% · разброс ±"+percent(defense.variance)+"%";
+ }
 }
 async function towerBattleLiveSubmit(){
  const match=towerBattleLiveMatch;
