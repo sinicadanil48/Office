@@ -511,13 +511,13 @@
       this.box(this.garageGroup, n - 0.55, 0.012, n - 0.55, floorInset,
         center, 0.042, center + 0.08, { castShadow: false });
 
-      // Open-front architectural cutaway: no foreground wall can hide the employee.
-      this.box(this.garageGroup, n + 0.2, 2.52, 0.18, rearWall, center, 1.26, n + 0.08);
-      this.box(this.garageGroup, 0.18, 2.52, n + 0.18, sideWall, -0.09, 1.26, center);
-      this.box(this.garageGroup, 0.18, 1.62, n - center + 0.15, sideWall,
-        n + 0.09, 0.81, (center + n + 0.15) / 2);
-      this.box(this.garageGroup, n + 0.28, 0.075, 0.22, wallTrim, center, 2.52, n + 0.02);
-      this.box(this.garageGroup, 0.22, 0.075, n + 0.25, wallTrim, 0.02, 2.52, center);
+      // Fully enclosed garage shell: rear wall, both side walls, and a front façade with a roller-shutter opening.
+      this.box(this.garageGroup, n + 0.2, 2.84, 0.18, rearWall, center, 1.42, n + 0.08);
+      this.box(this.garageGroup, 0.18, 2.84, n + 0.18, sideWall, -0.09, 1.42, center);
+      this.box(this.garageGroup, 0.18, 2.84, n + 0.18, sideWall, n + 0.09, 1.42, center);
+      this.box(this.garageGroup, n + 0.28, 0.075, 0.22, wallTrim, center, 2.84, n + 0.02);
+      this.box(this.garageGroup, 0.22, 0.075, n + 0.25, wallTrim, 0.02, 2.84, center);
+      this.box(this.garageGroup, 0.22, 0.075, n + 0.25, wallTrim, n - 0.02, 2.84, center);
 
       const toolBoard = this.material(0x1a303d, 0.68, 0.18);
       this.box(this.garageGroup, 1.68, 1.18, 0.075, toolBoard,
