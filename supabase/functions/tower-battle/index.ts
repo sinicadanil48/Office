@@ -110,7 +110,12 @@ function publicMatch(row: Record<string, any>, playerId: string, profile?: Recor
     playerTwo: { name: row.player_two_name, power: row.player_two_power, rating: row.player_two_rating },
     playerOneScore: row.player_one_score,
     playerTwoScore: row.player_two_score,
-    roundResults: row.round_results || [],
+    roundResults: (row.round_results || []).map((round: Record<string, any>) => {
+      const winnerId = round.winner_id;
+      const clean = { ...round, winner: winnerId === row.player_one_id ? "one" : "two" };
+      delete clean.winner_id;
+      return clean;
+    }),
     mySubmitted: Boolean(actions[playerId]),
     opponentSubmitted: Boolean(actions[opponentId]),
     winner: row.winner_id === row.player_one_id ? "one" : row.winner_id === row.player_two_id ? "two" : null,
@@ -223,6 +228,7 @@ Deno.serve(async (request: Request) => {
       const { data, error } = await admin.rpc("tower_battle_submit_action", {
         p_match_id: String(body.matchId || ""),
         p_player_id: playerId,
+        p_round: Number(body.round),
         p_attack: body.attack,
         p_defense: body.defense
       });
