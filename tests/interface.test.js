@@ -3,6 +3,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const html = fs.readFileSync(path.join(__dirname, "..", "index.html"), "utf8");
 const floorSource = fs.readFileSync(path.join(__dirname, "..", "building-floors.js"), "utf8");
+const battleArenaSource = fs.readFileSync(path.join(__dirname, "..", "tower-battle-arena.js"), "utf8");
 
 const required = [
   'id="navMoreButton"',
@@ -89,6 +90,8 @@ assert.ok(html.includes('developmentCenter(true);});'), "Tapping the development
 assert.ok(html.includes('id="navMoreButton"') && html.includes('data-open-battle') && html.includes('office-live-hud-and-tab-design'), "The compact command deck must expose a dedicated Battle entry point");
 assert.ok(html.includes('data-battle-view="lobby"') && html.includes('data-battle-view="searching"') && html.includes('data-battle-view="battle"') && html.includes('data-battle-view="result"'), "The separate full-screen battle mode must contain lobby, matchmaking, battle and result states");
 assert.ok(html.includes('function closeTowerBattleMode()') && html.includes('tower-battle-open') && html.includes('z-index:10000'), "Battle mode must cover the whole game and restore it when closed");
+assert.ok(html.includes('app.inert=true') && html.includes('app.inert=false'), "The underlying game must become inert while the dedicated battle screen is active and be restored on exit");
+assert.ok(battleArenaSource.includes('let active=false') && battleArenaSource.includes('if(elapsed>=roundDuration*3)') && battleArenaSource.includes('onRound:meta.onRound'), "The battle canvas must start when shown, emit round updates and finish after round three");
 const towerStart = html.indexOf("function towerBuildOverview(");
 const towerEnd = html.indexOf("\nfunction rebuildPhysicalFloorStack()", towerStart);
 assert.ok(towerStart >= 0 && towerEnd > towerStart, "Tower overview renderer must remain a distinct block");
