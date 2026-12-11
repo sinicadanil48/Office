@@ -5,6 +5,9 @@ const html = fs.readFileSync(path.join(__dirname, "..", "index.html"), "utf8");
 const floorSource = fs.readFileSync(path.join(__dirname, "..", "building-floors.js"), "utf8");
 const battleArenaSource = fs.readFileSync(path.join(__dirname, "..", "tower-battle-arena.js"), "utf8");
 const battleThreeSource = fs.readFileSync(path.join(__dirname, "..", "tower-battle-three.js"), "utf8");
+const battleModelSource = fs.readFileSync(path.join(__dirname, "..", "tower-battles.js"), "utf8");
+const liveTransportSource = fs.readFileSync(path.join(__dirname, "..", "tower-battle-live.js"), "utf8");
+const liveServerSource = fs.readFileSync(path.join(__dirname, "..", "supabase", "functions", "tower-battle", "index.ts"), "utf8");
 const cloudSource = fs.readFileSync(path.join(__dirname, "..", "supabase", "functions", "office-cloud", "index.ts"), "utf8");
 
 const required = [
@@ -92,7 +95,7 @@ assert.ok(html.includes('developmentCenter(true);});'), "Tapping the development
 assert.ok(html.includes('id="navMoreButton"') && html.includes('data-open-battle') && html.includes('office-live-hud-and-tab-design'), "The compact command deck must expose a dedicated Battle entry point");
 assert.ok(html.includes('data-battle-view="lobby"') && html.includes('data-battle-view="searching"') && html.includes('data-battle-view="live"') && html.includes('data-battle-view="battle"') && html.includes('data-battle-view="result"'), "The full-screen battle mode must contain lobby, queue, live duel, practice battle and result states");
 assert.ok(html.includes("towerBattleStartLiveQueue") && html.includes("towerBattleLiveClient.submit") && html.includes("towerBattleLiveClient?.watch") && html.includes("towerBattleLiveComplete"), "Ranked PvP must submit turn choices to the server and receive live match updates");
-assert.ok(html.includes('<script src="./tower-battle-live.js"></script>') && html.includes('id="tbLiveSubmit"') && html.includes('id="tbLiveArena"'), "The real-time PvP transport and dedicated live arena must be wired into the game");
+assert.ok(html.includes('<script src="./tower-battle-live.js?v=20261212-classes-abilities-v1"></script>') && html.includes('id="tbLiveSubmit"') && html.includes('id="tbLiveArena"'), "The real-time PvP transport and dedicated live arena must be wired into the game");
 assert.ok(html.includes('function closeTowerBattleMode()') && html.includes('tower-battle-open') && html.includes('z-index:10000'), "Battle mode must cover the whole game and restore it when closed");
 assert.ok(html.includes('app.inert=true') && html.includes('app.inert=false'), "The underlying game must become inert while the dedicated battle screen is active and be restored on exit");
 assert.ok(battleArenaSource.includes('let active=false') && battleArenaSource.includes('roundDuration=7200') && battleArenaSource.includes('if(elapsed>=roundDuration*3+2200)') && battleArenaSource.includes('paintHealth()'), "The compatibility battle canvas must run slower rounds and display tower HP");
@@ -102,7 +105,7 @@ assert.ok(battleThreeSource.includes('function beginCollapse(tower)') && battleT
 assert.ok(battleThreeSource.includes('function finish(winnerSide,onComplete)') && battleThreeSource.includes('animateFinishSequence(time)'), "Live PvP must show a final decisive attack and destruction sequence before the result");
 assert.ok(battleThreeSource.includes('return Object.freeze({update,play,playRound,finish,setActive,destroy'), "The arena controller must expose the live final-attack method to the PvP screen");
 assert.ok(html.includes('const finalWinnerSide=match.winner===match.you?"player":"opponent"') && html.includes('arenaController?.finish(finalWinnerSide,completeFinalMatch)'), "The live PvP winner must trigger the matching tower's finishing animation before rewards are committed");
-assert.ok(html.includes('tower-battle-three.js?v=20261212-hit-callouts-v1'), "Clients must fetch the updated combat renderer instead of a stale cached bundle");
+assert.ok(html.includes('tower-battle-three.js?v=20261212-classes-abilities-v1') && html.includes('tower-battles.js?v=20261212-classes-abilities-v1'), "Clients must fetch the latest battle renderer and combat model instead of stale cached bundles");
 assert.ok(html.includes('class="tb-hp-hud"') && html.includes('data-hp-player-bar') && html.includes('data-hp-opponent-bar') && html.includes('combat-open'), "The battle HUD must show both tower health bars and open as a full-screen mode");
 assert.ok(html.includes('id="tbPowerAttack"') && html.includes('id="tbPowerDefense"') && html.includes('id="tbPowerFloors"') && html.includes('id="tbLobbyStreak"'), "The Battle lobby must show the corporation's live combat profile and win streak");
 assert.ok(html.includes('id="tbAttackReadoutStats"') && html.includes('id="tbDefenseReadoutStats"') && html.includes('towerBattleRenderLoadout()'), "Every selected attack and defense doctrine must explain its real combat modifiers");
@@ -111,6 +114,13 @@ assert.ok(html.includes('set("tbLeagueName",progress.league.name.toUpperCase()+"
 assert.ok(html.includes('id="tbSearchElapsed"') && html.includes('towerBattleLiveQueueStartedAt') && html.includes('padStart(2,"0")'), "Live matchmaking must show elapsed time in the real-player queue");
 assert.ok(html.includes('В рейтинге сражаются реальные директора') && !html.includes('Тактика, атака и защита выбираются автоматически'), "The lobby introduction must accurately describe manual doctrine selection and real-player matchmaking");
 assert.ok(battleThreeSource.includes('calloutLayer.className="tb-hit-callouts"') && battleThreeSource.includes('function showCombatCallout(') && battleThreeSource.includes('БЛОК · 0 УРОНА'), "The arena must visibly report damage and successful shield blocks");
+assert.ok(html.includes('.tb-hit-callout.ability') && battleThreeSource.includes('function activateAbilityVisual(') && battleThreeSource.includes('function showAbilityCallout('), "Each specialization ability must have a distinct animated arena effect");
+assert.ok(html.includes('id="tbSpecializations"') && html.includes('data-specialization-id="vanguard"') && html.includes('data-specialization-id="bastion"') && html.includes('data-specialization-id="engineer"') && html.includes('function towerBattleSetSpecialization(id)'), "The Battle lobby must persist one of the three corporation specializations");
+assert.ok(html.includes('id="tbLiveAbilityButton"') && html.includes('towerBattleLiveToggleAbility()') && html.includes('towerBattleLiveAbilityUsed('), "The live PvP action panel must let the player arm a one-use class ability");
+assert.ok(html.includes('playerAbility:ownAbility,opponentAbility:rivalAbility') && html.includes('abilityText'), "Server-reported abilities must reach the visual battle feed and arena");
+assert.ok(battleModelSource.includes('const SPECIALIZATIONS=Object.freeze([') && battleModelSource.includes('function getSpecialization(') && battleModelSource.includes('playerAbilityUsed:playerAbilityNow'), "The battle model must implement class passives and per-match single-use abilities");
+assert.ok(liveTransportSource.includes('submit:(matchId,round,attack,defense,ability="none")') && liveTransportSource.includes('ability}),'), "The live transport must send the active ability with the submitted turn");
+assert.ok(liveServerSource.includes('SPECIALIZATIONS = new Set') && liveServerSource.includes('p_ability: ability') && liveServerSource.includes('This ability does not belong to your corporation specialization'), "The server must validate the specialization/ability pairing before saving a live PvP turn");
 const towerStart = html.indexOf("function towerBuildOverview(");
 const towerEnd = html.indexOf("\nfunction rebuildPhysicalFloorStack()", towerStart);
 assert.ok(towerStart >= 0 && towerEnd > towerStart, "Tower overview renderer must remain a distinct block");
@@ -241,7 +251,7 @@ assert.ok(html.includes('threeCanvas.style.touchAction="none"') && html.includes
 assert.ok(html.includes("const cabX=.25,cabY=.015,cabZ=1.75,cabW=1.5,cabH=.76,cabD=.5") && html.includes("function garageCabinetReservedZone()") && html.includes("return{x:0,y:1,w:.5,h:1.5};"), "Garage cabinet must sit into the floor on a reserved three-cell 0.5 × 1.5 m footprint");
 assert.ok(!html.includes("box(safeN*.34,wallH-.075,.12,.92,.035,.055,teal)") && !html.includes("box(.12,wallH-.075,safeN*.34,.055,.035,.92,teal)"), "The two turquoise ceiling rails that obstruct garage placement must be removed");
 
-assert.ok(html.includes('src="./tower-battles.js"') && html.includes('src="./tower-battle-arena.js"') && html.includes('id="towerBattleMode"'), "The battle engine and full-screen battle mode must load independently from the game pages");
+assert.ok(html.includes('src="./tower-battles.js?v=20261212-classes-abilities-v1"') && html.includes('src="./tower-battle-arena.js"') && html.includes('id="towerBattleMode"'), "The battle engine and full-screen battle mode must load independently from the game pages");
 assert.ok(html.includes('function renderAcademy()') && html.includes('ПОШАГОВОЕ ОБУЧЕНИЕ') && html.includes('data-academy-action'), "Cabinet must expose the staged director Academy and contextual task actions");
 assert.ok(html.includes('async function towerBattleStartMatchmaking(queueMode="ranked")') && html.includes('function towerBattleChooseOpponent(queueMode="ranked")') && html.includes('towerBattleTrainingRivals') && html.includes('p.mode!=="compete"') && html.includes('id="tbBattlePracticeButton"'), "Ranked matchmaking must use opted-in competitor snapshots while AI training remains a separate queue");
 assert.ok(html.includes('data-tactic-kind="attack"') && html.includes('data-tactic-kind="defense"') && html.includes('playerAttack:loadout.tactic,playerDefense:loadout.defenseTactic'), "The selected attack and defence doctrines must affect the match resolution");
