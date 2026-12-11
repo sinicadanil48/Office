@@ -6890,7 +6890,7 @@ function towerBattleLaunchMatch(match){
  towerBattleArenaController=window.OfficeTowerBattleArena.mount(arena,{
   ownPower:match.ownPower,rivalPower:match.rival.power,ownName:player,rivalName:match.rival.name
  });
- if(!towerBattleArenaController){toast("Не удалось создать арену");towerBattleSetView("result");return;}
+ if(!towerBattleArenaController){toast("Анимация недоступна на этом устройстве — рассчитываем результат без неё");towerBattleCompleteMatch(match);return;}
  towerBattleArenaController.setActive(!document.hidden);
  towerBattleArenaController.play(match.result,{
   onRound:round=>towerBattleOnRound(match,round),
