@@ -7547,7 +7547,10 @@ function towerBattleLiveComplete(match){
  $("tbResultRewards").innerHTML=rewards.join("");
  const landedOwn=(match.roundResults||[]).filter(round=>match.you==="one"?round.player_one_landed:round.player_two_landed).length;
  const landedRival=(match.roundResults||[]).filter(round=>match.you==="one"?round.player_two_landed:round.player_one_landed).length;
- $("tbResultAnalysis").innerHTML='<div><b>ВАШИ ПОПАДАНИЯ</b><small>'+landedOwn+' из 3 атак достигли башни соперника.</small></div><div><b>ОТРАЖЕНО АТАК</b><small>'+Math.max(0,3-landedRival)+' из 3 атак соперника остановлены.</small></div>';
+ const ownClass=window.OfficeTowerBattles?.getSpecialization(one.specialization||"vanguard");
+ const ownAbility=(match.roundResults||[]).map(round=>match.you==="one"?round.player_one_ability:round.player_two_ability).find(Boolean);
+ const abilityLabel=({overdrive:"Перегрузка",fortify:"Абсолютный щит",emp:"ЭМИ-импульс"})[ownAbility]||"Не активирована";
+ $("tbResultAnalysis").innerHTML='<div><b>ВАШИ ПОПАДАНИЯ</b><small>'+landedOwn+' из 3 атак достигли башни соперника.</small></div><div><b>ОТРАЖЕНО АТАК</b><small>'+Math.max(0,3-landedRival)+' из 3 атак соперника остановлены.</small></div><div><b>СПЕЦИАЛИЗАЦИЯ</b><small>'+escapeHtml(ownClass?.label||"Авангард")+' · пассивный бонус применён.</small></div><div><b>АКТИВНОЕ УМЕНИЕ</b><small>'+escapeHtml(abilityLabel)+'</small></div>';
  const historyState=normalizeTowerBattleState(state.towerBattle);
  if(!match.historySaved&&!historyState.history.some(item=>item.liveMatchId===String(match.id))){
   const battle=historyState;
