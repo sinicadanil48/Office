@@ -308,7 +308,7 @@
    debris=debris.filter(item=>{
     const t=(time-item.start)/item.duration;
     if(t>=1){
-     if(item.light){scene.remove(item.light);item.light.dispose();}
+     if(item.light){scene.remove(item.light);}
      else{scene.remove(item.mesh);item.mesh.geometry.dispose();item.mesh.material.dispose();}
      return false;
     }
@@ -448,7 +448,7 @@
   }
   function play(result,meta={}){
    if(!result||!Array.isArray(result.rounds)||result.rounds.length!==3)return false;
-   roundQueue=[];liveSequence=null;projectiles.forEach(clearProjectile);projectiles=[];debris.forEach(item=>{if(item.light){scene.remove(item.light);item.light.dispose();}else{scene.remove(item.mesh);item.mesh.geometry.dispose();item.mesh.material.dispose();}});debris=[];
+   roundQueue=[];liveSequence=null;projectiles.forEach(clearProjectile);projectiles=[];debris.forEach(item=>{if(item.light){scene.remove(item.light);}else{scene.remove(item.mesh);item.mesh.geometry.dispose();item.mesh.material.dispose();}});debris=[];
    impacts.forEach(item=>{scene.remove(item.mesh);item.mesh.geometry.dispose();item.mesh.material.dispose();});impacts=[];
    resetHealth();battle={result,started:performance.now(),completed:false,lastFocusRound:-1,lastLaunchedRound:0,onRound:meta.onRound||null,onComplete:meta.onComplete||null};
    finishedResult=null;cameraTargetPosition.set(0,9.2,22);cameraTargetLook.set(0,4,0);
@@ -470,7 +470,7 @@
    destroyed=true;active=false;if(raf)view.cancelAnimationFrame(raf);if(observer)observer.disconnect();else view.removeEventListener("resize",resize);
    projectiles.forEach(clearProjectile);projectiles=[];
    impacts.forEach(item=>{scene.remove(item.mesh);item.mesh.geometry.dispose();item.mesh.material.dispose();});impacts=[];
-   debris.forEach(item=>{if(item.light){scene.remove(item.light);item.light.dispose();}else{scene.remove(item.mesh);item.mesh.geometry.dispose();item.mesh.material.dispose();}});debris=[];
+   debris.forEach(item=>{if(item.light){scene.remove(item.light);}else{scene.remove(item.mesh);item.mesh.geometry.dispose();item.mesh.material.dispose();}});debris=[];
    disposeTower(playerTower);disposeTower(opponentTower);
    platformGeometry.dispose();ringGeometry.dispose();shared.windowGeometry.dispose();shared.floorStripGeometry.dispose();
    renderer.dispose();
