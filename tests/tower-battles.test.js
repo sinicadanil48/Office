@@ -53,4 +53,26 @@ const reverseUpset=battles.resolveBattle(
 assert.equal(reverseUpset.winner,"defender","A slightly stronger player must also be able to lose");
 assert.ok(reverseUpset.opponentUpset,"The engine must mark an opponent underdog win");
 assert.ok(upset.rounds.every(round=>round.attackingSide==="player"),"The first underdog test uses a high-variance player attack sequence");
-console.log("Tower battles: power sources, automatic tactics, two-way attacks and underdog upsets passed");
+
+const plannedAttack=battles.resolveBattle(
+ {attack:220,defense:200,overall:210},
+ {attack:180,defense:185,overall:182},
+ ()=>.1,
+ {playerAttack:"disruption",playerDefense:"counter",opponentDefense:"adaptive"}
+);
+assert.ok(plannedAttack.rounds.every(round=>round.attackingSide==="player"&&round.attackerTactic==="disruption"&&round.defenderTactic==="adaptive"),
+ "The selected player attack doctrine and opponent defensive doctrine must be applied to every relevant round");
+const plannedDefense=battles.resolveBattle(
+ {attack:220,defense:200,overall:210},
+ {attack:180,defense:185,overall:182},
+ ()=>.9,
+ {playerAttack:"precision",playerDefense:"counter",opponentAttack:"breach"}
+);
+assert.ok(plannedDefense.rounds.every(round=>round.attackingSide==="opponent"&&round.attackerTactic==="breach"&&round.defenderTactic==="counter"),
+ "The selected player defence doctrine must be applied whenever the opponent attacks");
+assert.equal(plannedAttack.playerTactics.attack,"disruption");
+assert.equal(plannedDefense.playerTactics.defense,"counter");
+assert.equal(battles.getLeague(1200).id,"silver","League thresholds must be stable");
+assert.equal(battles.leagueProgress(1640).league.id,"gold");
+assert.equal(battles.leagueProgress(1640).pointsToNext,60,"League progress must expose points remaining to the next division");
+console.log("Tower battles: power sources, player doctrines and league progression, two-way attacks and underdog upsets passed");
