@@ -98,7 +98,7 @@
   let ownName=String(initial.ownName||"ВАША БАШНЯ"),rivalName=String(initial.rivalName||"СОПЕРНИК");
   let playerTower=null,opponentTower=null,centerCore=null,centerRing=null;
   let width=320,height=260,active=false,destroyed=false,raf=0,observer=null;
-  let projectiles=[],impacts=[],debris=[],roundQueue=[],liveSequence=null,battle=null,finishedResult=null;
+  let projectiles=[],impacts=[],debris=[],roundQueue=[],liveSequence=null,battle=null,finishSequence=null,finishedResult=null;
   let cameraTargetPosition=camera.position.clone();
   let cameraTargetLook=new THREE.Vector3(0,4,0);
   let cameraShakeUntil=0,cameraShakeStrength=0;
@@ -486,8 +486,8 @@
     const data=tower.userData,hit=data.damageUntil>time,shielded=data.shieldUntil>time,charging=data.chargeUntil>time;
     data.beacon.material.emissiveIntensity=charging?3.3:1.55+.8*(.5+.5*Math.sin(t*3+index));
     data.bodyMaterial.emissiveIntensity=hit?1.7:charging?.9:.12;
-    data.shield.material.opacity=shielded&&!data.collapse?.36:.045;
-    data.shieldRing.material.opacity=shielded&&!data.collapse?.98:.18;
+    data.shield.material.opacity=shielded&&!data.collapse ? .36 : .045;
+    data.shieldRing.material.opacity=shielded&&!data.collapse ? .98 : .18;
     if(data.collapse){
      const pose=collapsePose((time-data.collapse.startedAt)/TIMING.collapseMs,data.collapse.direction);
      tower.rotation.set(.025*Math.sin(t*1.4),0,pose.tilt);
