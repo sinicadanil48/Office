@@ -942,6 +942,54 @@ function activeBuildingFloor(){return OfficeBuildingFloors.getFloor(buildingFloo
 function companyIncomeFor(at=Date.now()){if(state.viewing)return incomeFor(state.layout,floorTier,at);return buildingFloors.reduce((sum,f)=>sum+incomeFor(floorLayouts[f.id]||[],floorTier,at),0);}
 function companyPrestigeFor(){return Math.max(0,buildingFloors.reduce((sum,f)=>sum+basePrestigeFor(floorLayouts[f.id]||[]),0)+state.prestige);}
 function companyObjectCount(){return buildingFloors.reduce((sum,f)=>sum+(floorLayouts[f.id]||[]).length,0);}
+function companyAllObjects(){return Object.values(floorLayouts||{}).flatMap(items=>Array.isArray(items)?items:[]);}
+function academyOpenBuild(type){
+ go("floor");
+ const shop=$("shop"),open=$("openShop");
+ if(shop&&!shop.classList.contains("open"))open?.click();
+ setTimeout(()=>{
+  const item=$("shop")?.querySelector('[data-type="'+type+'"]');
+  const category=item?.dataset.category;
+  if(category){
+   const tab=Array.from(document.querySelectorAll("#shopCategories [data-category],#shop .shop-category[data-category]")).find(button=>button.dataset.category===category);
+   tab?.click();
+  }
+  item?.scrollIntoView?.({block:"nearest",inline:"center",behavior:"smooth"});
+ },70);
+}
+function academyGoTo(action,node,type){
+ if(action==="build"){academyOpenBuild(type||"desk");return;}
+ if(action==="development"){go("development");if(node)setTimeout(()=>developmentSelectNode(node),70);return;}
+ if(action==="business"){go("business");return;}
+ if(action==="expand"){go("office");$("officeExpansion")?.scrollIntoView?.({block:"nearest",behavior:"smooth"});return;}
+ if(action==="battle"){go("top");$("towerBattleBoard")?.scrollIntoView?.({block:"nearest",behavior:"smooth"});}
+}
+function renderAcademy(){
+ const root=$("directorAcademy");if(!root)return;
+ const objects=companyAllObjects(),progress=Array.isArray(state.developmentProgress)?state.developmentProgress:[];
+ const completedContracts=Math.max(0,Number(state.businessBonus?.completed)||0);
+ const towerProgress=OfficeBuildingFloors.towerProgress(buildingFloors),battle=normalizeTowerBattleState(state.towerBattle);
+ const tasks=[
+  {id:"desk",title:"Создай первое рабочее место",copy:"Размести IT-стол. Он запускает сотрудника и постоянный доход.",done:objects.some(o=>o.type==="desk"),action:"build",type:"desk",button:"Открыть строительство"},
+  {id:"contract",title:"Выполни первый контракт",copy:"Открой узел «Первые заказы», прими бонус-заказ и забери награду.",done:completedContracts>0,action:progress.includes("stage2")?"business":"development",node:"stage2",button:progress.includes("stage2")?"К бонус-заказам":"Открыть этап II"},
+  {id:"floor",title:"Возведи первый этаж башни",copy:"Накопи нужные средства и престиж, затем расширь гараж до офисного этажа.",done:Number(towerProgress.built)>=1,action:"expand",button:"Перейти к расширению"},
+  {id:"security",title:"Установи защиту корпорации",copy:"Добавь отдел безопасности. Он укрепляет оборону в битвах небоскрёбов.",done:objects.some(o=>o.type==="security"||o.type==="itsec"),action:"build",type:"security",button:"Выбрать защиту"},
+  {id:"battle",title:"Одержи первую победу",copy:"Пройди тренировочный бой или вызови директора из соревновательной лиги.",done:battle.wins>0,action:"battle",button:"Открыть арену"}
+ ];
+ const doneCount=tasks.filter(task=>task.done).length,activeIndex=tasks.findIndex(task=>!task.done),active=tasks[activeIndex];
+ const signature=[doneCount,activeIndex,completedContracts,towerProgress.built,objects.filter(o=>o.type==="security"||o.type==="itsec").length,objects.filter(o=>o.type==="desk").length,battle.wins].join(":");
+ if(root.dataset.signature===signature)return;
+ root.dataset.signature=signature;
+ const steps=tasks.map((task,index)=>{
+  const status=task.done?"done":index===activeIndex?"current":"locked",mark=task.done?"✓":String(index+1).padStart(2,"0");
+  return '<div class="academy-step '+status+'"><span class="academy-step-mark">'+mark+'</span><span class="academy-step-copy"><b>'+task.title+'</b><small>'+task.copy+'</small></span><span class="academy-step-state">'+(task.done?"ГОТОВО":index===activeIndex?"ТЕКУЩЕЕ":"ПОЗЖЕ")+'</span></div>';
+ }).join("");
+ root.innerHTML='<div class="academy-heading"><div><small class="academy-eyebrow">ПОШАГОВОЕ ОБУЧЕНИЕ</small><h3>План развития директора</h3></div><b class="academy-count">'+doneCount+' / '+tasks.length+'</b></div><div class="academy-progress"><i style="width:'+(doneCount/tasks.length*100)+'%"></i></div><div class="academy-steps">'+steps+'</div>'+(active?'<div class="academy-next"><div><small>СЛЕДУЮЩАЯ ЦЕЛЬ</small><b>'+active.title+'</b></div><button type="button" data-academy-action="'+active.action+'" data-academy-node="'+(active.node||"")+'" data-academy-type="'+(active.type||"")+'">'+active.button+'</button></div>':'<div class="academy-complete"><b>Обучение завершено</b><small>Все базовые системы освоены. Продолжай развивать корпорацию и сражаться за место в лиге.</small><button type="button" data-academy-action="battle">Перейти на арену</button></div>');
+}
+if(!window.__officeAcademyClickBound){
+ window.__officeAcademyClickBound=true;
+ $("directorAcademy")?.addEventListener("click",event=>{const button=event.target.closest("[data-academy-action]");if(button)academyGoTo(button.dataset.academyAction,button.dataset.academyNode,button.dataset.academyType);});
+}
 function updateBuildingFloorUI(){
  const active=activeBuildingFloor(),activeId=Math.max(0,Number(active?.id??activeFloorId)||0);
  const highestBuiltFloorId=buildingFloors.reduce((max,floor)=>Math.max(max,Number(floor?.id)||0),0);
@@ -6371,24 +6419,123 @@ async function refreshLeaderboard(){
  try{const {data,error}=await db.from("players").select("id,username,balance,income,prestige,mode,layout").order("prestige",{ascending:false}).limit(50);if(error)throw error;remotePlayers=data||[];}
  catch(e){console.warn("Leaderboard unavailable",e);}
  finally{leaderboardRefreshInFlight=false;}
- renderTop();renderCompanies();
+ renderTop();renderCompanies();renderTowerBattleBoard();
 }
 const botPlayers=[];
 function isTelegramPlayer(p){return p&&/^\d+$/.test(String(p.id||""));}
 let interceptReadyAt=0;
 function showNotice(msg){const n=$("notice");if(!n)return false;const text=String(msg??"").trim();clearTimeout(showNotice.timer);if(!text){n.textContent="";n.classList.remove("show");console.warn("Skipped an empty success notice");return false;}n.textContent=text;n.style.color="#eafff6";n.setAttribute("role","status");n.setAttribute("aria-live","polite");n.classList.add("show");showNotice.timer=setTimeout(()=>n.classList.remove("show"),3600);return true;}
 function addEventFeed(msg){const el=document.createElement("div");el.className="feed";el.textContent=new Date().toLocaleTimeString("ru-RU")+" "+msg;$("feed").prepend(el);while($("feed").children.length>7)$("feed").lastElementChild.remove();}
-async function intercept(id){if(state.peace){toast("Включите режим конкуренции");return;}if(Date.now()<interceptReadyAt){toast("Перехват перезаряжается");return;}const target=remotePlayers.find(p=>String(p.id)===id)||botPlayers.find(p=>p.id===id);if(!target||target.mode!=="compete")return;interceptReadyAt=Date.now()+45000;const defense=(target.layout||[]).filter(o=>o.type==="security").reduce((v,o)=>v+.25+Math.max(0,(Number(o.level)||1)-1)*.05,0),diff=prestigeFor(state.layout)-(Number(target.prestige)||0),chance=Math.max(.15,Math.min(.85,.55+Math.max(-20,Math.min(20,diff))*.008-defense));let msg;if(Math.random()<chance){const capital=Math.max(0,Number(target.balance)||0),amount=Math.min(capital,Math.max(500,capital*(.05+Math.random()*.05)));state.balance+=amount;state.prestige+=15;if(!String(target.id).startsWith("bot_")&&db){const newBalance=Math.max(0,capital-amount);const {error}=await db.from("players").update({balance:newBalance}).eq("id",String(target.id));if(error)console.warn("Target debit failed",error);}else target.balance=Math.max(0,capital-amount);msg="Перехват успешен: +"+money(amount)+" и +15 престижа · "+target.username;}else{state.balance=Math.max(0,state.balance-300);msg="Перехват провален: штраф $300 · "+target.username;}showNotice(msg);addEventFeed(msg);save();syncPlayer(false);updateUI();renderTop();haptic();}
+function towerBattleCurrentPower(){
+ const objects=companyAllObjects(),progress=Array.isArray(state.developmentProgress)?state.developmentProgress:[];
+ const techIds=["it","media","agency","trade","invest","itservice","itdev","itinfra","itsec","mediaads","mediastudio","agencyteam","agencylarge","trademarket","investportfolio"];
+ return window.OfficeTowerBattles.calculatePower({
+  prestige:companyPrestigeFor(),income:companyIncomeFor(),
+  floors:OfficeBuildingFloors.towerProgress(buildingFloors).built||0,
+  desks:objects.filter(o=>o.type==="desk").length,
+  security:objects.filter(o=>o.type==="security"||o.type==="itsec").length,
+  technology:progress.filter(id=>techIds.includes(id)).length,
+  wins:normalizeTowerBattleState(state.towerBattle).wins
+ });
+}
+function towerBattleRemotePower(record){
+ const decoded=decodeCloudLayout(record?.layout,floorTier);
+ const layouts=decoded.floorLayouts&&typeof decoded.floorLayouts==="object"?decoded.floorLayouts:{[decoded.activeFloorId||0]:decoded.layout||[]};
+ const objects=Object.values(layouts).flatMap(items=>Array.isArray(items)?items:[]);
+ const floors=Array.isArray(decoded.buildingFloors)?decoded.buildingFloors.filter(f=>Number(f?.id)>0&&f?.built!==false).length:Object.keys(layouts).filter(id=>Number(id)>0).length;
+ const progress=Array.isArray(decoded.developmentProgress)?decoded.developmentProgress:[];
+ const techIds=["it","media","agency","trade","invest","itservice","itdev","itinfra","itsec","mediaads","mediastudio","agencyteam","agencylarge","trademarket","investportfolio"];
+ return window.OfficeTowerBattles.calculatePower({
+  prestige:Number(record?.prestige)||0,income:Number(record?.income)||0,floors,
+  desks:objects.filter(o=>o.type==="desk").length,
+  security:objects.filter(o=>o.type==="security"||o.type==="itsec").length,
+  technology:progress.filter(id=>techIds.includes(id)).length,
+  wins:Number(decoded.towerBattle?.wins)||0
+ });
+}
+function towerBattleTrainingRivals(own=towerBattleCurrentPower()){
+ return [
+  {id:"training_cadet",name:"Учебная команда",label:"ЛЁГКИЙ БОЙ",factor:.76,bonus:3},
+  {id:"training_orbit",name:"Корпорация «Орбита»",label:"СРЕДНИЙ БОЙ",factor:.94,bonus:6},
+  {id:"training_apex",name:"Apex Group",label:"СЛОЖНЫЙ БОЙ",factor:1.12,bonus:8}
+ ].map(profile=>{
+  const attack=Math.max(1,Math.round(own.attack*profile.factor+profile.bonus));
+  const defense=Math.max(1,Math.round(own.defense*profile.factor+profile.bonus));
+  return {...profile,power:{attack,defense,overall:Math.round((attack+defense)/2)}};
+ });
+}
+function renderTowerBattleBoard(){
+ const root=$("towerBattleBoard");if(!root)return;
+ if(!window.OfficeTowerBattles){root.innerHTML='<div class="tower-battle-empty">Боевой модуль не загрузился. Перезагрузите игру.</div>';return;}
+ const battle=normalizeTowerBattleState(state.towerBattle),own=towerBattleCurrentPower();
+ const cooldown=Math.max(0,Math.ceil((battle.nextBattleAt-Date.now())/1000));
+ const training=towerBattleTrainingRivals(own);
+ const online=state.peace?[]:remotePlayers.filter(p=>isTelegramPlayer(p)&&String(p.id)!==String(playerId)&&p.mode==="compete");
+ const disabled=cooldown>0,buttonText=disabled?"Через "+cooldown+" сек.":"Сразиться";
+ const trainingHtml=training.map(r=>'<div class="tower-battle-rival"><div class="tower-rival-copy"><b>'+r.name+'</b><small>'+r.label+'</small><span class="tower-rival-power">АТК '+r.power.attack+' · ЗАЩ '+r.power.defense+'</span></div><button type="button" data-tower-battle="'+r.id+'" '+(disabled?"disabled":"")+'>'+buttonText+'</button></div>').join("");
+ const onlineHtml=online.map(p=>{
+  const power=towerBattleRemotePower(p),name=escapeHtml(p.username||("Директор "+String(p.id).slice(-4)));
+  return '<div class="tower-battle-rival"><div class="tower-rival-copy"><b>'+name+'</b><small>КОМПАНИЯ В ЛИГЕ · СНИМОК РЕЙТИНГА</small><span class="tower-rival-power">АТК '+power.attack+' · ЗАЩ '+power.defense+'</span></div><button type="button" data-tower-battle="'+escapeHtml(String(p.id))+'" '+(disabled?"disabled":"")+'>'+buttonText+'</button></div>';
+ }).join("");
+ const historyHtml=battle.history.slice().reverse().slice(0,4).map(row=>'<div class="tower-battle-history-row '+(row.won?"":"loss")+'"><span>'+escapeHtml(row.name)+' · '+(row.kind==="ranked"?"ЛИГА":"ТРЕНИРОВКА")+'</span><b>'+(row.won?"ПОБЕДА":"ПОРАЖЕНИЕ")+(row.reward?" · +"+money(row.reward):"")+'</b></div>').join("");
+ const signature=[state.peace?1:0,own.attack,own.defense,battle.battles,battle.wins,battle.losses,battle.streak,online.length,cooldown,historyHtml].join("|");
+ if(root.dataset.signature===signature)return;
+ root.dataset.signature=signature;
+ root.innerHTML='<div class="tower-battle-head"><div><h3>⚔ Битва небоскрёбов</h3><small>Три тактических раунда. Победа — по числу выигранных раундов.</small></div><span class="tower-battle-mode '+(state.peace?"peace":"")+'">'+(state.peace?"МИРНЫЙ РЕЖИМ":"ЛИГА АКТИВНА")+'</span></div>'+
+ '<div class="tower-battle-stats"><div class="tower-battle-stat"><small>АТАКА</small><b>'+own.attack+'</b></div><div class="tower-battle-stat"><small>ОБОРОНА</small><b>'+own.defense+'</b></div><div class="tower-battle-stat"><small>РЕЙТИНГ СИЛЫ</small><b>'+own.overall+'</b></div></div>'+
+ '<div class="tower-battle-record"><span>Бои <b>'+battle.battles+'</b></span><span>Победы <b>'+battle.wins+'</b></span><span>Поражения <b>'+battle.losses+'</b></span><span>Серия <b>'+battle.streak+'</b></span></div>'+
+ (state.peace?'<div class="tower-battle-note">Тренировочные бои уже доступны. Чтобы вызывать другие корпорации из рейтинга, вступи в соревновательную лигу.<br><button type="button" data-battle-join>Вступить в лигу</button></div>':'<div class="tower-battle-note">Ты участвуешь в лиге. Соперники выбираются из доступных компаний в соревновательном режиме.</div>')+
+ '<div class="tower-battle-group"><h4>ТРЕНИРОВОЧНЫЕ СОПЕРНИКИ</h4><div class="tower-battle-rivals">'+trainingHtml+'</div></div>'+
+ (state.peace?"":'<div class="tower-battle-group"><h4>ДИРЕКТОРЫ В ЛИГЕ · '+online.length+'</h4><div class="tower-battle-rivals">'+(onlineHtml||'<div class="tower-battle-empty">Сейчас нет других директоров в соревновательном режиме. Тренировочные соперники остаются доступны.</div>')+'</div></div>')+
+ (historyHtml?'<div class="tower-battle-history"><h4>ПОСЛЕДНИЕ БОИ</h4>'+historyHtml+'</div>':'<div class="tower-battle-empty">История появится после первого боя. За поражение штрафов нет.</div>')+
+ '<div class="tower-battle-note" style="margin-top:8px">Состязание с другим игроком рассчитывается по последнему загруженному снимку его башни. Его баланс, постройки и прогресс не изменяются.</div>';
+}
+function towerBattleStart(targetId){
+ if(!window.OfficeTowerBattles){toast("Боевой модуль недоступен");return;}
+ const now=Date.now(),battle=normalizeTowerBattleState(state.towerBattle);
+ if(now<battle.nextBattleAt){toast("Следующий бой будет доступен через "+Math.ceil((battle.nextBattleAt-now)/1000)+" сек.");return;}
+ let rival=null,ranked=false;
+ if(String(targetId).startsWith("training_"))rival=towerBattleTrainingRivals().find(item=>item.id===String(targetId));
+ else{
+  if(state.peace){toast("Включи соревновательный режим в Кабинете");return;}
+  const record=remotePlayers.find(p=>isTelegramPlayer(p)&&String(p.id)===String(targetId)&&p.mode==="compete");
+  if(!record){toast("Соперник больше не участвует в лиге. Обнови рейтинг.");renderTop();renderTowerBattleBoard();return;}
+  if(String(record.id)===String(playerId)){toast("Нельзя вызвать собственную корпорацию");return;}
+  rival={id:String(record.id),name:String(record.username||("Директор "+String(record.id).slice(-4))),power:towerBattleRemotePower(record)};
+  ranked=true;
+ }
+ if(!rival){toast("Соперник не найден");return;}
+ const own=towerBattleCurrentPower(),result=window.OfficeTowerBattles.resolveBattle(own,rival.power),won=result.winner==="attacker";
+ const reward=won?Math.round((ranked?480:130)+Math.min(ranked?4200:320,rival.power.overall*(ranked?2.45:.72))+Math.min(600,battle.streak*45)):0;
+ const prestigeReward=won?(ranked?12:2):0;
+ battle.battles++;
+ if(won){
+  battle.wins++;battle.streak++;battle.bestStreak=Math.max(battle.bestStreak,battle.streak);
+  if(ranked)battle.rankedWins++;else battle.practiceWins++;
+  state.balance+=reward;state.totalEarned=(Number(state.totalEarned)||0)+reward;state.prestige+=prestigeReward;
+ }else{battle.losses++;battle.streak=0;}
+ battle.lastBattleAt=now;battle.nextBattleAt=now+(ranked?45000:18000);
+ battle.history.push({name:rival.name,kind:ranked?"ranked":"practice",won,reward,at:now,attackerWins:result.attackerWins,defenderWins:result.defenderWins});
+ state.towerBattle=normalizeTowerBattleState(battle);
+ const rounds=result.rounds.map(round=>"Раунд "+round.round+": "+(round.winner==="attacker"?"ты":"соперник")+" ("+round.attackerScore+" : "+round.defenderScore+")").join(" · ");
+ const summary=(won?"ПОБЕДА":"ПОРАЖЕНИЕ")+" · "+rival.name+" · "+result.attackerWins+":"+result.defenderWins+(won?" · Награда "+money(reward)+" · +"+prestigeReward+" ★":" · Штрафов нет");
+ showNotice(summary);addEventFeed(summary+" · "+rounds);save();updateUI();renderTop();renderTowerBattleBoard();haptic();
+}
 function renderTop(){
  const source=remotePlayers.filter(p=>isTelegramPlayer(p));
  const all=source.map(p=>{const decoded=decodeCloudLayout(p.layout,floorTier);return {id:String(p.id),nick:p.username||("Директор "+String(p.id).slice(-4)),score:Number(p.prestige)||0,income:Number(p.income)||0,peace:p.mode!=="compete",layout:decoded.layout,gridSize:decoded.gridSize,floorTier:decoded.floorTier,isOwn:String(p.id)===playerId};});
  if(!all.some(p=>p.isOwn))all.push({id:playerId,nick:player,score:companyPrestigeFor(),income:companyIncomeFor(),peace:state.peace,layout:state.layout,gridSize,floorTier,isOwn:true});
  all.sort((a,b)=>b.score-a.score);
- $("leaderboard").innerHTML=all.slice(0,50).map((p,i)=>'<div class="player"><div class="rank">#'+(i+1)+'</div><div><b>'+(p.isOwn?"★ ":"")+escapeHtml(p.nick)+'</b><small>'+(p.peace?"Мирный":"В гонке за Пентхаус")+' · '+money(p.income)+'/сек</small>'+(p.isOwn?'':'<button class="inspect" data-inspect="'+escapeHtml(p.id)+'">Осмотреть этаж</button>')+(!p.isOwn&&!state.peace&&!p.peace?'<button class="inspect" data-intercept="'+escapeHtml(p.id)+'">Перехватить</button>':'')+'</div><div class="score">'+p.score+' ★</div></div>').join("")||'<div class="empty-note">Пока нет игроков.</div>';
+ $("leaderboard").innerHTML=all.slice(0,50).map((p,i)=>'<div class="player"><div class="rank">#'+(i+1)+'</div><div><b>'+(p.isOwn?"★ ":"")+escapeHtml(p.nick)+'</b><small>'+(p.peace?"Мирный":"В лиге небоскрёбов")+' · '+money(p.income)+'/сек</small>'+(p.isOwn?'':'<button class="inspect" data-inspect="'+escapeHtml(p.id)+'">Осмотреть этаж</button>')+(!p.isOwn&&!state.peace&&!p.peace?'<button class="inspect" data-tower-battle="'+escapeHtml(p.id)+'">⚔ Вызвать на битву</button>':'')+'</div><div class="score">'+p.score+' ★</div></div>').join("")||'<div class="empty-note">Пока нет игроков.</div>';
 }
 function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
-$("leaderboard").addEventListener("click",e=>{const hit=e.target.closest("[data-intercept]");if(hit){intercept(hit.dataset.intercept);return;}const b=e.target.closest("[data-inspect]");if(!b)return;const p=remotePlayers.find(x=>isTelegramPlayer(x)&&String(x.id)===b.dataset.inspect);if(!p)return;const decoded=decodeCloudLayout(p.layout,floorTier);state.viewing={nick:p.username||("Директор "+String(p.id).slice(-4)),layout:decoded.layout,gridSize:decoded.gridSize,floorTier:decoded.floorTier};state.selected=null;go("floor");updateUI();resize();});
-$("modeSwitch").addEventListener("click",()=>{state.peace=!state.peace;save();syncPlayer(true);updateUI();renderTop();haptic();toast(state.peace?"Включён мирный режим":"Вы вступили в гонку за Пентхаус");});
+$("leaderboard").addEventListener("click",e=>{const challenge=e.target.closest("[data-tower-battle]");if(challenge){towerBattleStart(challenge.dataset.towerBattle);return;}const b=e.target.closest("[data-inspect]");if(!b)return;const p=remotePlayers.find(x=>isTelegramPlayer(x)&&String(x.id)===b.dataset.inspect);if(!p)return;const decoded=decodeCloudLayout(p.layout,floorTier);state.viewing={nick:p.username||("Директор "+String(p.id).slice(-4)),layout:decoded.layout,gridSize:decoded.gridSize,floorTier:decoded.floorTier};state.selected=null;go("floor");updateUI();resize();});
+$("towerBattleBoard").addEventListener("click",event=>{
+ const join=event.target.closest("[data-battle-join]");if(join){$("modeSwitch")?.click();return;}
+ const challenge=event.target.closest("[data-tower-battle]");if(challenge)towerBattleStart(challenge.dataset.towerBattle);
+});
+setInterval(()=>{if($("page-top")?.classList.contains("active"))renderTowerBattleBoard();},1000);
+$("modeSwitch").addEventListener("click",()=>{state.peace=!state.peace;save();syncPlayer(true);updateUI();renderTop();renderTowerBattleBoard();haptic();toast(state.peace?"Включён мирный режим":"Вы вступили в лигу битв небоскрёбов");});
 const firms=[];
 function renderCompanies(){
  const others=remotePlayers.filter(p=>isTelegramPlayer(p)&&String(p.id)!==playerId);
