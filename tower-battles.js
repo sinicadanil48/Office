@@ -52,24 +52,51 @@
   Object.freeze({id:"bastion",label:"Бастион",defense:1.17,variance:.065,counter:0}),
   Object.freeze({id:"counter",label:"Контрудар",defense:1.035,variance:.19,counter:.17})
  ]);
+ const LEAGUES=Object.freeze([
+  Object.freeze({id:"rookie",name:"Новичок",min:100,max:999}),
+  Object.freeze({id:"bronze",name:"Бронза",min:1000,max:1199}),
+  Object.freeze({id:"silver",name:"Серебро",min:1200,max:1449}),
+  Object.freeze({id:"gold",name:"Золото",min:1450,max:1699}),
+  Object.freeze({id:"platinum",name:"Платина",min:1700,max:1999}),
+  Object.freeze({id:"diamond",name:"Алмаз",min:2000,max:2349}),
+  Object.freeze({id:"master",name:"Мастер",min:2350,max:5000})
+ ]);
+ function getLeague(rating){
+  const value=Math.max(100,Math.min(5000,Math.floor(numeric(rating,1000))));
+  return LEAGUES.slice().reverse().find(item=>value>=item.min)||LEAGUES[0];
+ }
+ function leagueProgress(rating){
+  const value=Math.max(100,Math.min(5000,Math.floor(numeric(rating,1000))));
+  const league=getLeague(value),index=LEAGUES.findIndex(item=>item.id===league.id);
+  const next=LEAGUES[index+1]||null;
+  return Object.freeze({league,next,progress:next?Math.max(0,Math.min(1,(value-league.min)/(next.min-league.min))):1,pointsToNext:next?Math.max(0,next.min-value):0});
+ }
  function randomValue(rng){
   let value=.5;
   try{value=Number(rng());}catch(error){value=.5;}
   return Number.isFinite(value)?Math.max(0,Math.min(.999999,value)):.5;
  }
  function choose(items,rng){return items[Math.floor(randomValue(rng)*items.length)];}
- function resolveBattle(playerInput,opponentInput,random=Math.random){
+ function pick(items,id,rng){return items.find(item=>item.id===id)||choose(items,rng);}
+ function resolveBattle(playerInput,opponentInput,random=Math.random,plans={}){
+  if(typeof random!=="function"){plans=random&&typeof random==="object"?random:{};random=Math.random;}
+  const options=plans&&typeof plans==="object"?plans:{};
   const player=safePower(playerInput),opponent=safePower(opponentInput);
   const rng=typeof random==="function"?random:Math.random;
   let playerWins=0,opponentWins=0;
   const rounds=[];
   for(let round=1;round<=3;round++){
    const attackingSide=randomValue(rng)<.5?"player":"opponent";
-   const attackTactic=choose(ATTACK_TACTICS,rng),defenseTactic=choose(DEFENSE_TACTICS,rng);
+   const attackTactic=attackingSide==="player"
+    ?pick(ATTACK_TACTICS,options.playerAttack,rng)
+    :pick(ATTACK_TACTICS,options.opponentAttack,rng);
+   const defenseTactic=attackingSide==="opponent"
+    ?pick(DEFENSE_TACTICS,options.playerDefense,rng)
+    :pick(DEFENSE_TACTICS,options.opponentDefense,rng);
    const attackingPower=attackingSide==="player"?player:opponent;
    const defendingPower=attackingSide==="player"?opponent:player;
-   const attackSwing=.80+randomValue(rng)*.44;
-   const defenseSwing=.80+randomValue(rng)*.44;
+   const attackSwing=1+(randomValue(rng)-.5)*2*attackTactic.variance;
+   const defenseSwing=1+(randomValue(rng)-.5)*2*defenseTactic.variance;
    const critical=randomValue(rng)<attackTactic.critical?1.18:1;
    const counter=randomValue(rng)<defenseTactic.counter?1.12:1;
    const attackerScore=Math.max(1,Math.round(attackingPower.attack*attackTactic.attack*
@@ -81,8 +108,9 @@
    const playerWon=winnerSide==="player";
    if(playerWon)playerWins++;else opponentWins++;
    rounds.push(Object.freeze({
-    round,attackerScore,defenderScore,winner:playerWon?"attacker":"defender",winnerSide,
-    attackingSide,attackerTactic:attackTactic.id,defenderTactic:defenseTactic.id,
+    round,attackerScore,defenderScore,margin:attackerScore-defenderScore,
+    winner:playerWon?"attacker":"defender",winnerSide,attackingSide,
+    attackerTactic:attackTactic.id,defenderTactic:defenseTactic.id,
     attackerLabel:attackTactic.label,defenderLabel:defenseTactic.label,
     critical:critical>1,blocked:!attackingSideWon
    }));
@@ -91,10 +119,11 @@
   return Object.freeze({
    winner,attackerWins:playerWins,defenderWins:opponentWins,
    attackerPower:player,defenderPower:opponent,
+   playerTactics:Object.freeze({attack:options.playerAttack||"assault",defense:options.playerDefense||"bastion"}),
    rounds:Object.freeze(rounds),
    playerUpset:player.overall<opponent.overall&&winner==="attacker",
    opponentUpset:opponent.overall<player.overall&&winner==="defender"
   });
  }
- return Object.freeze({version:3,calculatePower,resolveBattle,ATTACK_TACTICS,DEFENSE_TACTICS});
+ return Object.freeze({version:4,calculatePower,resolveBattle,ATTACK_TACTICS,DEFENSE_TACTICS,LEAGUES,getLeague,leagueProgress});
 });
