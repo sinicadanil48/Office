@@ -6965,7 +6965,7 @@ window.__officeIntroBridge={
   return{hasDoor,hasProgress,hasOfficeFloor,activeFloorId:Number(activeFloorId)||0,doorSide:state.entranceDoorSide||null};
  },
  get3D:()=>{
-  return{renderer:threeRenderer,camera:threeCamera,scene:threeScene,floorGroup:threeFloorGroup,furnitureGroup:threeFurnitureGroup,root:threeRoot,keyLight,fillLight,ambient:threeAmbientLight,gridSize:currentGridSize,floorId:activeFloorId,addGarageStarterSet,createDesk,createWorker3D,createCEO,createServer,createCoffee,createMeeting,createSecurity,createReception,disposeTree:disposeThreeTree,requestRender:requestThreeRender,stopRender:stopThreeRenderLoop,showGame:()=>{try{if(typeof go==="function")go("floor");else document.querySelector('.nav-btn[data-page="floor"]')?.click();}catch(e){console.warn("Could not return to game view",e);document.querySelector('.nav-btn[data-page="floor"]')?.click();}},resetCameraCache:()=>{threeCameraCacheKey="";}};
+  return{renderer:threeRenderer,camera:threeCamera,scene:threeScene,floorGroup:threeFloorGroup,furnitureGroup:threeFurnitureGroup,root:threeRoot,keyLight,fillLight,ambient:threeAmbientLight,gridSize:currentGridSize,floorId:activeFloorId,addGarageStarterSet,createDesk,createWorker3D,createOfficeCharacter,officeApplyCorporateUniform,createCEO,createServer,createCoffee,createMeeting,createSecurity,createReception,disposeTree:disposeThreeTree,requestRender:requestThreeRender,stopRender:stopThreeRenderLoop,showGame:()=>{try{if(typeof go==="function")go("floor");else document.querySelector('.nav-btn[data-page="floor"]')?.click();}catch(e){console.warn("Could not return to game view",e);document.querySelector('.nav-btn[data-page="floor"]')?.click();}},resetCameraCache:()=>{threeCameraCacheKey="";}};
  }
 };
  
