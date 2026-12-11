@@ -60,7 +60,7 @@ async function main() {
     assert.equal(next.match.currentRound, 3);
     const submitted = JSON.parse(requests[2].options.body);
     assert.deepEqual(
-      { matchId: submitted.matchId, round: submitted.round, attack: submitted.attack, defense: submitted.defense },
+      { matchId: submitted.matchId, round: submitted.round, attack: submitted.attack, defense: submitted.defense, ability: submitted.ability },
       { matchId: "match-uuid", round: 2, attack: "precision", defense: "adaptive", ability: "overdrive" }
     );
 
