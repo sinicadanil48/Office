@@ -592,7 +592,56 @@ body.reduce-motion #page-development.active .dev-map-shell,body.reduce-motion .d
 #tbLiveArena .tb-live-arena-powerline span{padding:4px 6px;border-radius:6px;background:rgba(3,15,26,.7);font-size:7px;font-weight:900;color:#b9d1df}
 #tbLiveArena .tb-live-arena-footer{z-index:2;pointer-events:none}
 </style>
-</head>
+<style id="tower-battle-fullscreen-hud">
+/* Full-screen combat stage */
+#towerBattleMode.combat-open .tb-mode-header{display:none!important}
+#towerBattleMode.combat-open .tb-mode-shell{width:100%;max-width:none;height:100%;height:100dvh}
+#towerBattleMode.combat-open .tb-battle-view.active{display:flex;flex-direction:column;gap:8px;padding:8px 10px max(14px,env(safe-area-inset-bottom));min-height:0}
+#towerBattleMode.combat-open .tb-battle-view[data-battle-view="battle"]{overflow:hidden}
+#towerBattleMode.combat-open .tb-battle-view[data-battle-view="live"]{overflow-y:auto;overscroll-behavior:contain}
+#towerBattleMode.combat-open .tb-scoreboard{flex:0 0 auto;margin:0;padding:8px 10px}
+#towerBattleMode.combat-open .tb-battle-view[data-battle-view="battle"] .tb-arena-stage{flex:1 1 auto;width:100%;height:auto;min-height:45vh;max-height:none;margin:0;border-radius:15px}
+#towerBattleMode.combat-open .tb-battle-view[data-battle-view="battle"] .tb-round-feed{flex:0 0 auto;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;margin:0}
+#towerBattleMode.combat-open .tb-battle-view[data-battle-view="battle"] .tb-round-card{min-width:0;padding:7px 6px;gap:5px}
+#towerBattleMode.combat-open .tb-battle-view[data-battle-view="battle"] .tb-round-card small{font-size:6px;line-height:1.25}
+#towerBattleMode.combat-open .tb-battle-bottom{display:none}
+#towerBattleMode.combat-open .tb-live-match-top{flex:0 0 auto;margin:0}
+#towerBattleMode.combat-open .tb-live-arena{height:clamp(270px,42vh,440px);min-height:270px;flex:0 0 auto;margin:0}
+#towerBattleMode.combat-open .tb-live-round-feed{margin:0;flex:0 0 auto}
+#towerBattleMode.combat-open .tb-live-action-panel{flex:0 0 auto;margin:0}
+#towerBattleMode.combat-open .tb-live-safety-note{margin-top:0}
+#towerBattleMode.combat-open .tb-battle-view[data-battle-view="battle"] .tb-arena-topline{top:8px}
+.tb-hp-hud{position:absolute;z-index:4;top:61px;left:9px;right:9px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;pointer-events:none}
+.tb-hp-side{min-width:0;padding:7px 8px 8px;border:1px solid rgba(133,188,207,.23);border-radius:9px;background:linear-gradient(145deg,rgba(5,18,30,.88),rgba(7,22,34,.74));box-shadow:0 5px 16px rgba(0,0,0,.2);backdrop-filter:blur(8px)}
+.tb-hp-heading{display:flex;justify-content:space-between;align-items:center;gap:5px;margin-bottom:5px;color:#b9d1db;font-size:7px;font-weight:950;letter-spacing:.07em}
+.tb-hp-heading span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tb-hp-heading strong{font-size:9px;color:#9cf4df;font-variant-numeric:tabular-nums}
+.tb-hp-side.is-opponent .tb-hp-heading strong{color:#ffb1c2}
+.tb-hp-track{height:7px;overflow:hidden;border-radius:99px;background:rgba(255,255,255,.1);box-shadow:inset 0 1px 3px rgba(0,0,0,.65)}
+.tb-hp-track i{display:block;width:100%;height:100%;border-radius:inherit;transform-origin:left center;background:linear-gradient(90deg,#1d927f,#53eed4);box-shadow:0 0 12px rgba(64,230,202,.44);transition:width .7s cubic-bezier(.16,.8,.2,1),filter .3s}
+.tb-hp-side.is-opponent .tb-hp-track i{background:linear-gradient(90deg,#b34b6a,#ff9bb0);box-shadow:0 0 12px rgba(255,118,153,.4)}
+.tb-hp-side.critical .tb-hp-heading strong{color:#ff8c68;animation:tbHpWarning .7s ease-in-out infinite alternate}
+.tb-hp-side.critical .tb-hp-track i{filter:saturate(1.35) brightness(1.12)}
+@keyframes tbHpWarning{to{opacity:.55;transform:scale(1.06)}}
+#towerBattleMode.combat-open #towerBattleArena .tb-hp-hud{top:64px}
+#towerBattleMode.combat-open #tbLiveArena .tb-hp-hud{top:66px}
+#towerBattleMode.combat-open .tb-battle-view[data-battle-view="battle"] .tb-arena-names{top:38px}
+#towerBattleMode.combat-open .tb-battle-view[data-battle-view="battle"] .tb-arena-status{font-size:9px;padding:10px}
+@media(min-width:650px){
+ #towerBattleMode.combat-open .tb-battle-view[data-battle-view="battle"]{padding:10px 24px 18px}
+ #towerBattleMode.combat-open .tb-battle-view[data-battle-view="battle"] .tb-arena-stage{min-height:56vh}
+ #towerBattleMode.combat-open .tb-live-arena{height:min(53vh,560px)}
+ .tb-hp-hud{left:16px;right:16px;gap:16px}
+ .tb-hp-side{padding:9px 11px 10px}
+ .tb-hp-heading{font-size:9px}.tb-hp-heading strong{font-size:11px}
+ .tb-hp-track{height:9px}
+}
+@media(max-height:650px){
+ #towerBattleMode.combat-open .tb-battle-view.active{gap:5px;padding-top:5px}
+ #towerBattleMode.combat-open .tb-battle-view[data-battle-view="battle"] .tb-arena-stage{min-height:38vh}
+ #towerBattleMode.combat-open .tb-live-arena{height:35vh;min-height:230px}
+}
+</style></head>
 <body><div class="top-hud glass" id="topHud"><div class="hud-head"><div class="hud-brand">КОРПОРАТИВНЫЙ НЕБОСКРЁБ<b id="hudPlayer">Директор</b></div><div class="hud-floor" id="hudFloor">ВАШ ОФИС · ГАРАЖ · 5×5</div><button id="towerOverviewOpen" type="button" aria-label="Показать гараж">🚗 Гараж</button><button id="devButton" type="button" aria-label="Открыть режим разработчика">🛠 Dev</button></div><div class="hud-stats" id="hudStats"></div><div class="goal-line" id="directorGoal"><div class="goal-copy"><b>Цель директора</b> · Развивайте этаж<div class="goal-progress"><i id="goalFill"></i></div></div><button id="goalToggle" type="button">Цель</button></div></div><div class="floor-actions" id="floorActions"><button class="build" id="openShop">🔨 Строить</button><button id="moveBtn">↔ Переместить</button><button id="quickSell">💰 Продать</button></div><div class="install-bar glass" id="installBar"><span class="install-label" id="installLabel">Установка</span><button id="installRotate">↻ Повернуть</button><button id="cancelInstall">✕ Отмена</button></div><div class="build-preview-bar glass" id="buildPreviewBar" aria-live="polite"><div class="build-preview-info" id="buildPreviewInfo">Выберите клетку</div><button id="previewRotate">🔄 Повернуть</button><button class="preview-accept" id="previewAccept" disabled>✅ Принять</button><button id="previewCancel">✕ Отмена</button></div>
 <div id="app">
 <header><div class="brand">▰ КОРПОРАТИВНЫЙ <span>НЕБОСКРЁБ</span></div><div class="profile"><b id="playerName">Вы (Директор)</b>ВАШ ОФИС · ЭТАЖ 01</div></header>
@@ -829,6 +878,16 @@ body.reduce-motion #page-development.active .dev-map-shell,body.reduce-motion .d
     <canvas aria-label="Трёхмерная арена живого PvP-матча"></canvas>
     <div class="tb-live-arena-topline"><span data-arena-player>ВАША КОРПОРАЦИЯ</span><b>VS</b><span data-arena-opponent>СОПЕРНИК</span></div>
     <div class="tb-live-arena-powerline"><span id="tbLiveOnePower">МОЩЬ —</span><span id="tbLiveTwoPower">МОЩЬ —</span></div>
+    <div class="tb-hp-hud" data-hp-hud>
+     <div class="tb-hp-side is-player" data-hp-player>
+      <div class="tb-hp-heading"><span>ВАША БАШНЯ</span><strong data-hp-player-value>100%</strong></div>
+      <div class="tb-hp-track"><i data-hp-player-bar></i></div>
+     </div>
+     <div class="tb-hp-side is-opponent" data-hp-opponent>
+      <div class="tb-hp-heading"><span>СОПЕРНИК</span><strong data-hp-opponent-value>100%</strong></div>
+      <div class="tb-hp-track"><i data-hp-opponent-bar></i></div>
+     </div>
+    </div>
     <div class="tb-live-arena-footer"><i></i><span id="tbLiveArenaStatus" data-arena-status>ОЖИДАЕМ ПЕРВЫЙ ХОД</span></div>
    </div>
    <div class="tb-live-round-feed" id="tbLiveRoundFeed"></div>
@@ -868,6 +927,16 @@ body.reduce-motion #page-development.active .dev-map-shell,body.reduce-motion .d
     <canvas aria-label="Анимированная битва двух небоскрёбов"></canvas>
     <div class="tb-arena-topline"><span>АВТОБОЙ</span><span data-arena-round>ПОДГОТОВКА К БОЮ</span></div>
     <div class="tb-arena-names"><span data-arena-player>ВАША БАШНЯ</span><span data-arena-opponent>СОПЕРНИК</span></div>
+    <div class="tb-hp-hud" data-hp-hud>
+     <div class="tb-hp-side is-player" data-hp-player>
+      <div class="tb-hp-heading"><span>ВАША БАШНЯ · HP</span><strong data-hp-player-value>100%</strong></div>
+      <div class="tb-hp-track"><i data-hp-player-bar></i></div>
+     </div>
+     <div class="tb-hp-side is-opponent" data-hp-opponent>
+      <div class="tb-hp-heading"><span>БАШНЯ СОПЕРНИКА · HP</span><strong data-hp-opponent-value>100%</strong></div>
+      <div class="tb-hp-track"><i data-hp-opponent-bar></i></div>
+     </div>
+    </div>
     <div class="tb-arena-status" data-arena-status>КОМАНДЫ ГОТОВЯТСЯ К АТАКЕ</div>
    </div>
    <div class="tb-round-feed" id="tbRoundFeed">
@@ -6955,12 +7024,13 @@ let towerBattleLiveClient=window.OfficeLiveTowerBattles?.create({
  })||null;
 let towerBattleLiveProfile=null,towerBattleLiveLeaderboard=null,towerBattleLiveLeaderboardFetching=false,towerBattleLiveLeaderboardFetchedAt=0;
 let towerBattleLiveSearching=false,towerBattleLiveMatch=null;
-let towerBattleLiveArenaController=null,towerBattleLiveArenaPlayedRounds=0;
+let towerBattleLiveArenaController=null,towerBattleLiveArenaPlayedRounds=0,towerBattleLiveResultQueued=false;
 let towerBattleLiveQueuePolling=0,towerBattleLiveStatePolling=0,towerBattleLiveUnwatch=null;
 let towerBattleLiveActionRound=0,towerBattleLiveAction={attack:"assault",defense:"bastion"},towerBattleLiveSubmitting=false;
 function towerBattleSetView(view){
  const root=$("towerBattleMode");if(!root)return;
  root.querySelectorAll("[data-battle-view]").forEach(el=>el.classList.toggle("active",el.dataset.battleView===view));
+ root.classList.toggle("combat-open",view==="battle"||view==="live");
  towerBattleMenuPhase=view;
 }
 function towerBattleRenderLoadout(){
@@ -7136,7 +7206,7 @@ async function towerBattleStartLiveQueue(){
 function towerBattleLiveOpenMatch(match){
  if(!match)return;
  towerBattleLiveStopSync();
- towerBattleLiveArenaController?.destroy();towerBattleLiveArenaController=null;towerBattleLiveArenaPlayedRounds=0;
+ towerBattleLiveArenaController?.destroy();towerBattleLiveArenaController=null;towerBattleLiveArenaPlayedRounds=0;towerBattleLiveResultQueued=false;
  towerBattleLiveSearching=false;towerBattleLiveMatch=match;
  towerBattleCurrentMatch={id:match.id,queueMode:"ranked",live:true,committed:false};
  towerBattleLiveActionRound=0;towerBattleLiveSubmitting=false;
@@ -7170,12 +7240,34 @@ function towerBattleLiveEnsureArena(match,one,two){
  const results=Array.isArray(match.roundResults)?match.roundResults:[];
  while(towerBattleLiveArenaPlayedRounds<results.length){
   const round=results[towerBattleLiveArenaPlayedRounds++];
-  const ownLanded=!!(match.you==="one"?round.player_one_landed:round.player_two_landed);
-  const rivalLanded=!!(match.you==="one"?round.player_two_landed:round.player_one_landed);
+  const ownIsOne=match.you==="one";
+  const ownLanded=!!(ownIsOne?round.player_one_landed:round.player_two_landed);
+  const rivalLanded=!!(ownIsOne?round.player_two_landed:round.player_one_landed);
+  const ownAttack=Number(ownIsOne?round.player_one_attack:round.player_two_attack)||1;
+  const ownDefense=Number(ownIsOne?round.player_one_defense:round.player_two_defense)||1;
+  const rivalAttack=Number(ownIsOne?round.player_two_attack:round.player_one_attack)||1;
+  const rivalDefense=Number(ownIsOne?round.player_two_defense:round.player_one_defense)||1;
+  const ownCritical=!!(ownIsOne?round.player_one_critical:round.player_two_critical);
+  const rivalCritical=!!(ownIsOne?round.player_two_critical:round.player_one_critical);
+  const ownSabotage=!!(ownIsOne?round.player_one_sabotage:round.player_two_sabotage);
+  const rivalSabotage=!!(ownIsOne?round.player_two_sabotage:round.player_one_sabotage);
+  const finalRound=match.status==="completed"&&Number(round.round)===3;
+  if(finalRound)towerBattleLiveResultQueued=true;
+  const combat=window.OfficeTowerBattleThree;
   towerBattleLiveArenaController.playRound(round,{
    live:true,playerLanded:ownLanded,opponentLanded:rivalLanded,
+   playerAttack:ownAttack,playerDefense:ownDefense,opponentAttack:rivalAttack,opponentDefense:rivalDefense,
+   playerCritical:ownCritical,opponentCritical:rivalCritical,playerSabotage:ownSabotage,opponentSabotage:rivalSabotage,
+   playerDamage:ownLanded?combat.damageAmount(ownAttack,rivalDefense,ownCritical,ownSabotage):0,
+   opponentDamage:rivalLanded?combat.damageAmount(rivalAttack,ownDefense,rivalCritical,rivalSabotage):0,
    playerWon:round.winner===match.you,
-   label:"РАУНД "+round.round+" · "+(round.winner===match.you?"ПОБЕДА ВАШЕЙ КОРПОРАЦИИ":"ПРЕИМУЩЕСТВО СОПЕРНИКА")
+   label:"РАУНД "+round.round+" · "+(round.winner===match.you?"ПОБЕДА ВАШЕЙ КОРПОРАЦИИ":"ПРЕИМУЩЕСТВО СОПЕРНИКА"),
+   onComplete:()=>{
+    if(finalRound&&towerBattleMenuPhase==="live"){
+     towerBattleLiveResultQueued=false;
+     towerBattleLiveComplete(towerBattleLiveMatch?.status==="completed"?towerBattleLiveMatch:match);
+    }
+   }
   });
  }
  towerBattleLiveArenaController.setActive(towerBattleMenuPhase==="live"&&!document.hidden);
@@ -7254,7 +7346,7 @@ function towerBattleLiveRenderMatch(match){
   if(action)action.hidden=true;if(waiting)waiting.hidden=true;
   if(match.profile)towerBattleLiveProfile=match.profile;
   towerBattleLiveStopSync();
-  towerBattleLiveComplete(match);
+  if(!towerBattleLiveArenaController||!match.roundResults?.length||!towerBattleLiveResultQueued) towerBattleLiveComplete(match);
   return;
  }
  if(status)status.textContent=match.mySubmitted?"ВАШ ХОД ПРИНЯТ · ОЖИДАЕМ СОПЕРНИКА":"ВЫБЕРИТЕ ТАКТИКУ И ОТПРАВЬТЕ ХОД";
