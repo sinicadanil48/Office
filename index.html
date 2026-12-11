@@ -7074,6 +7074,7 @@ async function towerBattleStartLiveQueue(){
    if(!towerBattleLiveSearching)return;
    try{
     const stateResponse=await towerBattleLiveClient.queueStatus();
+    if(!towerBattleLiveSearching)return;
     if(stateResponse.status==="matched"&&stateResponse.match){
      towerBattleLiveSearching=false;
      if(towerBattleSearchInterval){clearInterval(towerBattleSearchInterval);towerBattleSearchInterval=0;}
@@ -7330,9 +7331,15 @@ function towerBattleCancelSearch(){
  towerBattleSearchToken++;
  if(towerBattleSearchInterval){clearInterval(towerBattleSearchInterval);towerBattleSearchInterval=0;}
  if(towerBattleLiveQueuePolling){clearInterval(towerBattleLiveQueuePolling);towerBattleLiveQueuePolling=0;}
- if(towerBattleLiveSearching){
-  towerBattleLiveSearching=false;
-  towerBattleLiveClient?.cancel().catch(error=>console.warn("Live queue cancel failed",error));
+ const wasLiveQueue=towerBattleLiveSearching;
+ towerBattleLiveSearching=false;
+ if(wasLiveQueue&&towerBattleLiveClient){
+  towerBattleLiveClient.cancel().then(response=>{
+   if(response?.status==="matched"&&response.match){
+    toast("Соперник уже найден. Матч запускается.");
+    towerBattleLiveOpenMatch(response.match);
+   }
+  }).catch(error=>console.warn("Live queue cancel failed",error));
  }
  towerBattleSetView("lobby");towerBattleRenderLobby();
 }
