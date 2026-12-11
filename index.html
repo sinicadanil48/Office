@@ -7004,7 +7004,7 @@ window.__officeIntroBridge={
 #officeGrowthVideo{position:absolute;inset:0;display:block;width:100%;height:100%;object-fit:contain;background:#02050a}
 #officeGrowthVignette{position:absolute;inset:0;z-index:1;pointer-events:none;background:linear-gradient(180deg,rgba(0,0,0,.42),transparent 16%,transparent 78%,rgba(0,0,0,.48));box-shadow:inset 0 0 100px rgba(0,0,0,.38)}
 #officeGrowthControls{position:absolute;z-index:3;top:calc(14px + env(safe-area-inset-top));right:calc(14px + env(safe-area-inset-right));display:flex;align-items:center;gap:8px}
-.office-video-control{min-height:42px;border:1px solid rgba(224,190,126,.64);border-radius:999px;padding:10px 15px;background:rgba(7,15,27,.76);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);color:#fff3d8;font:900 10px/1 inherit;letter-spacing:.1em;box-shadow:0 6px 24px rgba(0,0,0,.28);cursor:pointer}
+.office-video-control{min-height:42px;border:1px solid rgba(224,190,126,.64);border-radius:999px;padding:10px 15px;background:rgba(7,15,27,.76);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);color:#fff3d8;font:900 10px/1.2 Arial,sans-serif;letter-spacing:.1em;box-shadow:0 6px 24px rgba(0,0,0,.28);cursor:pointer}
 .office-video-control:active{transform:scale(.97)}
 #officeGrowthStatus{position:absolute;z-index:3;left:50%;top:50%;transform:translate(-50%,-50%);max-width:calc(100vw - 40px);padding:11px 16px;border:1px solid rgba(226,190,126,.42);border-radius:13px;background:rgba(5,13,23,.82);backdrop-filter:blur(14px);color:#fff0d0;font-size:12px;font-weight:800;text-align:center;line-height:1.45;pointer-events:none}
 #officeGrowthStatus[hidden]{display:none}
@@ -7100,7 +7100,6 @@ body.office-intro-playing #officeGrowthCinematic{display:block!important;visibil
    status.hidden=false;
    status.textContent="Не удалось загрузить видео. Проверьте подключение или продолжите в игру.";
   }
-  if(continueButton)continueButton.hidden=false;
  }
  function onPlayRejected(error){
   if(!active)return;
@@ -7152,7 +7151,6 @@ body.office-intro-playing #officeGrowthCinematic{display:block!important;visibil
    status.hidden=false;
    status.textContent="Загрузка видео…";
   }
-  if(continueButton)continueButton.hidden=true;
   if(startButton)startButton.hidden=true;
   if(progressFill)progressFill.style.transform="scaleX(0)";
   if(video){
@@ -7179,7 +7177,6 @@ body.office-intro-playing #officeGrowthCinematic{display:block!important;visibil
    if(!active)return;
    overlay?.classList.remove("needs-gesture");
    if(status)status.hidden=true;
-   if(startButton)startButton.hidden=true;
   });
   video.addEventListener("canplay",()=>{if(status&&!overlay?.classList.contains("video-error"))status.hidden=true;});
   video.addEventListener("waiting",()=>{if(active&&status){status.hidden=false;status.textContent="Загрузка видео…";}});
