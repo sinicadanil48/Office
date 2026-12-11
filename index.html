@@ -7250,6 +7250,9 @@ function towerBattleLiveStopSync(){
 async function towerBattleStartLiveQueue(){
  if(!tgUser||!tg?.initData){toast("Настоящее PvP доступно только внутри Telegram");return;}
  if(!towerBattleLiveClient){toast("Модуль соединения с PvP-сервером не загружен");return;}
+ clearTimeout(saveTimer);saveTimer=0;
+ const profileSynced=await syncPlayer(true).catch(()=>false);
+ if(!profileSynced){toast("Не удалось сохранить боевую сборку в облаке. Повторите вход в лигу.");return;}
  towerBattleLiveStopSync();towerBattleLiveSearching=true;towerBattleLiveMatch=null;towerBattleLiveQueueStartedAt=Date.now();
  const elapsedNode=$("tbSearchElapsed");if(elapsedNode)elapsedNode.textContent="00:00";
  towerBattleSetView("searching");
