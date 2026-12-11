@@ -74,7 +74,8 @@ async function verifyTelegram(initData: string, botToken: string) {
   const params = new URLSearchParams(initData);
   const receivedHash = params.get("hash") || "";
   const authDate = safeNumber(params.get("auth_date"), 0);
-  if (!receivedHash || !authDate || Math.abs(Date.now() / 1000 - authDate) > 86400) {
+  const nowSeconds = Date.now() / 1000;
+  if (!receivedHash || !authDate || nowSeconds - authDate > 86400 || authDate - nowSeconds > 60) {
     throw new Error("Telegram session expired. Reopen the game from Telegram.");
   }
   params.delete("hash");
@@ -172,9 +173,25 @@ Deno.serve(async (request: Request) => {
 
     const action = String(body.action || "");
     if (action === "profile") {
-      const { data, error } = await admin.rpc("tower_battle_get_profile", { p_player_id: playerId, p_username: username, p_initial_rating: initialRating });
+      const { data: profile, error } = await admin.rpc("tower_battle_get_profile", { p_player_id: playerId, p_username: username, p_initial_rating: initialRating });
       if (error) throw error;
-      return json({ profile: data });
+      const { data: activeMatch, error: matchError } = await admin.from("tower_battle_live_matches")
+        .select("*")
+        .eq("status", "active")
+        .or("player_one_id.eq." + playerId + ",player_two_id.eq." + playerId)
+        .order("created_at", { ascending: false })
+        .limit(1)
+        .maybeSingle();
+      if (matchError) throw matchError;
+      if (activeMatch) {
+        const { data: freshState, error: stateError } = await admin.rpc("tower_battle_get_match_state", {
+          p_match_id: activeMatch.id,
+          p_player_id: playerId
+        });
+        if (stateError) throw stateError;
+        return json({ profile, match: publicMatch(freshState, playerId, profile) });
+      }
+      return json({ profile, match: null });
     }
     if (action === "leaderboard") {
       const cutoff = new Date(Date.now() - 14 * 86400000).toISOString();
