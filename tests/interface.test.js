@@ -228,14 +228,17 @@ assert.ok(!html.includes('async function intercept(id)') && !html.includes('cons
 assert.ok(html.includes('id="playerOverview"') && html.includes('id="playerRating"') && html.includes('function renderPlayerProfile()'), "Player page must expose live rank and league profile data");
 assert.ok(html.includes('id="playerAchievements"') && html.includes('id="playerDailyBonus"'), "Player profile must link directly to achievements and daily rewards");
 assert.ok(html.includes('id="devMapJumps"') && html.includes('data-dev-jump="stage10"'), "Development map must expose quick jumps to core branches and the final milestone");
-assert.ok(html.includes('data-battle-attack=') && html.includes('data-battle-defense=') && html.includes('ratingDelta=Math.round(32'), "Skyscraper battles must expose tactical choices and league rating updates");
+assert.ok(html.includes('function towerBattleAutoTick()') && html.includes('OfficeTowerBattleArena.mount') && html.includes('towerBattleAutoTick();'), "Skyscraper battles must run automatically and mount the animated arena");
+assert.ok(html.includes('tower-battle-arena.js') && html.includes('data-arena-status') && html.includes('data-arena-round'), "The battle screen must display two animated towers and round status");
+assert.ok(!html.includes('data-battle-attack=') && !html.includes('data-battle-defense=') && !html.includes('data-tower-battle='), "Attack tactics and rival selection must not require manual controls");
+assert.ok(html.includes('developmentNodes:progress.length') && html.includes('upgradeLevels') && html.includes('advancedObjects:'), "Prestige, office upgrades and development-map progress must feed the battle power calculation");
 assert.ok(html.includes('entryOpening=floorId===1&&axis==="z"&&side===1') && html.includes('doorGlass'), "The tower's first storey must include a real facade entrance opening and glass doors");
 assert.ok(!towerSource.includes('label(level,floor.label||floor.name'), "The tower facade must not display redundant floor-number labels");
 assert.ok(html.includes('floor01-lobby-library') && html.includes('floor01-lobby-plant-left'), "Newly purchased office floor 01 must have a decorative lobby starter set");
 
 assert.ok(html.includes('function ensureFirstOfficeLobby()') && html.includes('firstOfficeLobbyGifted'), "Existing saves with an empty first office floor must receive the lobby exactly once");
 assert.ok(html.includes('snapshotAt=Date.parse(record.updated_at||"")') && html.includes('14*86400000'), "A challenge must reject a stale opponent snapshot even when initiated from an older UI list");
-assert.ok(html.includes('tower-history-rounds') && html.includes('round.attackerScore+" : "+round.defenderScore'), "Battle history must retain and display per-round score records");
+assert.ok(html.includes('tower-history-rounds') && html.includes('round.attackerScore+":"+round.defenderScore') && html.includes('attackingSide'), "Battle history must retain round scores and the automatically selected attack side");
 assert.ok(html.includes('achievementClaims:[],firstOfficeLobbyGifted:false'), "A full progress reset must make the first-floor welcome lobby eligible again");
 assert.ok(html.includes('id:"floor01-lobby-reception",type:"reception"') && html.includes('id:"floor01-lobby-coffee",type:"coffee"') && html.includes('id:"floor01-lobby-water",type:"watercooler"'), "The first floor starter area must include a zero-income reception and staff amenities");
 
