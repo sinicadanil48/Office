@@ -253,7 +253,7 @@ returns jsonb
 language plpgsql
 security definer
 set search_path = public
-as $
+as $$
 declare
   v_match public.tower_battle_live_matches%rowtype;
 begin
@@ -273,7 +273,7 @@ begin
   delete from public.tower_battle_live_queue where player_id = p_player_id;
   return jsonb_build_object('status', 'cancelled');
 end;
-$;
+$$;
 
 create or replace function public.tower_battle_resolve_round(p_match_id uuid)
 returns jsonb
