@@ -4,6 +4,7 @@ const path = require("node:path");
 const html = fs.readFileSync(path.join(__dirname, "..", "index.html"), "utf8");
 const floorSource = fs.readFileSync(path.join(__dirname, "..", "building-floors.js"), "utf8");
 const battleArenaSource = fs.readFileSync(path.join(__dirname, "..", "tower-battle-arena.js"), "utf8");
+const cloudSource = fs.readFileSync(path.join(__dirname, "..", "supabase", "functions", "office-cloud", "index.ts"), "utf8");
 
 const required = [
   'id="navMoreButton"',
@@ -246,12 +247,12 @@ assert.ok(!towerSource.includes('label(level,floor.label||floor.name'), "The tow
 assert.ok(html.includes('floor01-lobby-library') && html.includes('floor01-lobby-plant-left'), "Newly purchased office floor 01 must have a decorative lobby starter set");
 
 assert.ok(html.includes('function ensureFirstOfficeLobby()') && html.includes('firstOfficeLobbyGifted'), "Existing saves with an empty first office floor must receive the lobby exactly once");
-assert.ok(html.includes('updated<=14*86400000') && html.includes('.order("updated_at",{ascending:false}).limit(500)'), "Matchmaking must use recent player snapshots rather than stale profiles");
+assert.ok(html.includes('updated<=14*86400000') && html.includes('officeCloudRequest("leaderboard")') && cloudSource.includes('.eq("mode", "compete")'), "Matchmaking must use recent server-loaded competitor snapshots rather than stale profiles");
 assert.ok(html.includes('round.attackerScore+":"+round.defenderScore') && html.includes('attackingSide') && html.includes('attackerLabel'), "Battle history must retain round scores, attack initiative and selected tactics");
 assert.ok(html.includes('achievementClaims:[],firstOfficeLobbyGifted:false'), "A full progress reset must make the first-floor welcome lobby eligible again");
 assert.ok(html.includes('id:"floor01-lobby-reception",type:"reception"') && html.includes('id:"floor01-lobby-coffee",type:"coffee"') && html.includes('id:"floor01-lobby-water",type:"watercooler"'), "The first floor starter area must include a zero-income reception and staff amenities");
 
 assert.ok(html.includes('id="leaderboardModes"') && html.includes('data-leaderboard-mode="league"'), "The directors page must expose a dedicated ELO league leaderboard");
 assert.ok(html.includes('const leagueMode=leaderboardMode==="league"') && html.includes('score:leagueMode?rating:'), "The leaderboard must sort by ELO separately from corporate prestige");
-assert.ok(html.includes('.eq("mode","compete").order("updated_at",{ascending:false}).limit(500)'), "League ranking must load fresh competing profiles independently of prestige top 50");
+assert.ok(cloudSource.includes('.eq("mode", "compete")') && cloudSource.includes('.gte("updated_at", cutoff)') && cloudSource.includes('.order("updated_at", { ascending: false }).limit(500)'), "League ranking must load fresh competing profiles independently of prestige top 50");
 
