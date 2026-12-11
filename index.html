@@ -588,6 +588,8 @@ body.reduce-motion #page-development.active .dev-map-shell,body.reduce-motion .d
 #tbLiveArena .tb-live-arena-topline span{max-width:42%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:5px 7px;border-radius:7px;background:rgba(3,15,26,.76);font-size:7px;font-weight:950;letter-spacing:.07em;color:#9beadd}
 #tbLiveArena .tb-live-arena-topline span:last-child{color:#ffb1c1;text-align:right}
 #tbLiveArena .tb-live-arena-topline b{font-size:10px;letter-spacing:.2em;color:#f1d59d;text-shadow:0 0 14px #f1d59d}
+#tbLiveArena .tb-live-arena-powerline{position:absolute;z-index:2;top:39px;left:9px;right:9px;display:flex;justify-content:space-between;gap:8px;pointer-events:none}
+#tbLiveArena .tb-live-arena-powerline span{padding:4px 6px;border-radius:6px;background:rgba(3,15,26,.7);font-size:7px;font-weight:900;color:#b9d1df}
 #tbLiveArena .tb-live-arena-footer{z-index:2;pointer-events:none}
 </style>
 </head>
@@ -826,6 +828,7 @@ body.reduce-motion #page-development.active .dev-map-shell,body.reduce-motion .d
    <div class="tb-live-arena" id="tbLiveArena">
     <canvas aria-label="Трёхмерная арена живого PvP-матча"></canvas>
     <div class="tb-live-arena-topline"><span data-arena-player>ВАША КОРПОРАЦИЯ</span><b>VS</b><span data-arena-opponent>СОПЕРНИК</span></div>
+    <div class="tb-live-arena-powerline"><span id="tbLiveOnePower">МОЩЬ —</span><span id="tbLiveTwoPower">МОЩЬ —</span></div>
     <div class="tb-live-arena-footer"><i></i><span id="tbLiveArenaStatus" data-arena-status>ОЖИДАЕМ ПЕРВЫЙ ХОД</span></div>
    </div>
    <div class="tb-live-round-feed" id="tbLiveRoundFeed"></div>
