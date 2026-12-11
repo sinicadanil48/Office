@@ -17,6 +17,11 @@
   return Object.freeze({side,floors,upgrades,height:3+floors*.235+upgrades*.045+Math.min(1.4,overall/1500),overall,
    attack:Math.max(1,Number(power.attack)||80),defense:Math.max(1,Number(power.defense)||82)});
  }
+ const TIMING=Object.freeze({practiceRoundMs:7200,practiceFinishHoldMs:2200,liveRoundMs:5100,projectileMs:1650});
+ function damageAmount(attack,defense,critical=false,sabotage=false){
+  const ratio=Math.max(.35,Number(attack)||1)/Math.max(1,Number(defense)||1);
+  return clamp(14+ratio*12+(critical?8:0)+(sabotage?5:0),14,38);
+ }
  function mount(root,initial={}){
   if(!root)return null;
   const canvas=root.querySelector("canvas");
@@ -184,10 +189,6 @@
    cameraTargetPosition.set(x*.42,9.0,18.3-(intensity*.8));
    cameraTargetLook.set(x*.23,h*.48,0);
   }
-  function damageAmount(attack,defense,critical=false,sabotage=false){
-   const ratio=Math.max(.35,Number(attack)||1)/Math.max(1,Number(defense)||1);
-   return clamp(14+ratio*12+(critical?8:0)+(sabotage?5:0),14,38);
-  }
   function addDamageMark(tower){
    if(!tower)return;
    const data=tower.userData;
@@ -247,7 +248,7 @@
    mesh.add(halo);scene.add(mesh);
    const trail=new THREE.Line(new THREE.BufferGeometry(),new THREE.LineBasicMaterial({color,transparent:true,opacity:.9}));
    scene.add(trail);
-   projectiles.push({mesh,trail,from,to,color,landed,launchTime,duration:1650,damage,critical,sabotage});
+   projectiles.push({mesh,trail,from,to,color,landed,launchTime,duration:TIMING.projectileMs,damage,critical,sabotage});
   }
   function strike(round,meta={},launchTime=performance.now()){
    const isLive=meta.live===true||meta.playerLanded!==undefined||meta.opponentLanded!==undefined;
@@ -301,7 +302,7 @@
    impacts=impacts.filter(item=>{
     const t=(time-item.start)/item.duration;
     if(t>=1){scene.remove(item.mesh);item.mesh.geometry.dispose();item.mesh.material.dispose();return false;}
-    item.mesh.scale.setScalar(item.baseScale||1,.5+t*4,.5+t*4);
+    item.mesh.scale.set(.55+t*4,.55+t*4,.55+t*4);
     item.mesh.material.opacity=(1-t)*.95;return true;
    });
    debris=debris.filter(item=>{
@@ -329,17 +330,21 @@
    tower.userData.chargeUntil=time+180;
   }
   function animatePractice(time){
-   const roundDuration=7200,elapsed=Math.max(0,time-battle.started);
-   if(elapsed>=roundDuration*3+2200){
-    if(!battle.completed){
+   const roundDuration=TIMING.practiceRoundMs,elapsed=Math.max(0,time-battle.started);
+   if(elapsed>=roundDuration*3+TIMING.practiceFinishHoldMs){
+    if(!battle.finalHit){
+     battle.finalHit=true;battle.finalHitAt=time;
+     const loser=battle.result.winner==="attacker"?"opponent":"player";
+     cameraTargetPosition.set(0,8.3,17.2);cameraTargetLook.set(0,3.8,0);
+     if(health[loser]>0)applyDamage(loser,health[loser],false,false);
+     say(status,"ФИНАЛЬНЫЙ УДАР · БАШНЯ ПОТЕРЯЛА УСТОЙЧИВОСТЬ");
+     return;
+    }
+    if(!battle.completed&&time-battle.finalHitAt>=1850){
      battle.completed=true;finishedResult=battle.result;
      const won=battle.result.winner==="attacker";
-     say(status,won?"ПОБЕДА · БАШНЯ УДЕРЖАЛА ПРЕИМУЩЕСТВО":"ПОРАЖЕНИЕ · СОПЕРНИК ОКАЗАЛСЯ СИЛЬНЕЕ");
+     say(status,won?"ПОБЕДА · КОРПОРАЦИЯ УДЕРЖАЛА АРЕНУ":"ПОРАЖЕНИЕ · СОПЕРНИК ЗАХВАТИЛ ПРЕИМУЩЕСТВО");
      say(roundLabel,battle.result.attackerWins+" : "+battle.result.defenderWins+" · МАТЧ ЗАВЕРШЁН");
-     if(health[won?"opponent":"player"]>0){
-      const loser=won?"opponent":"player";
-      applyDamage(loser,health[loser],false,false);
-     }
      if(typeof battle.onComplete==="function")battle.onComplete(battle.result);
     }
     return;
@@ -364,7 +369,7 @@
     battle.lastLaunchedRound=round.round;
     strike(round,{label:round.critical?"КРИТИЧЕСКАЯ АТАКА":round.attackerTactic==="breach"?"БРОНЕБОЙНЫЙ ПРОРЫВ":"АТАКА · РАУНД "+round.round},time);
    }
-   if(roundElapsed>4600)setCameraFocus(null,0);
+   if(roundElapsed>4600){cameraTargetPosition.set(0,9.2,22);cameraTargetLook.set(0,4,0);}
   }
   function animateLiveQueue(time){
    if(!liveSequence&&roundQueue.length){
@@ -390,7 +395,7 @@
     liveSequence.launched=true;
     strike(round,Object.assign({},meta,{label:meta.label||"СИНХРОННЫЙ ЗАЛП"}),time);
    }
-   if(elapsed>=5100&&!liveSequence.completed){
+   if(elapsed>=TIMING.liveRoundMs&&!liveSequence.completed){
     liveSequence.completed=true;
     if(typeof meta.onComplete==="function")meta.onComplete(round);
     liveSequence=null;
@@ -439,7 +444,7 @@
    if(next.ownName)ownName=String(next.ownName);if(next.rivalName)rivalName=String(next.rivalName);
    const a=powerSignature(ownPower),b=powerSignature(rivalPower);
    if(a!==ownSignature||b!==rivalSignature){ownSignature=a;rivalSignature=b;placeTowers();}
-   say(ownLabel,ownName.toUpperCase());say(rivalLabel,rivalName.toUpperCase());
+   say(ownLabel,ownName.toUpperCase());say(rivalLabel,rivalName.toUpperCase());paintHealth();
   }
   function play(result,meta={}){
    if(!result||!Array.isArray(result.rounds)||result.rounds.length!==3)return false;
@@ -477,5 +482,5 @@
   if(initial.active!==false)setActive(true);
   return Object.freeze({update,play,playRound,setActive,destroy,getHealth:()=>Object.freeze({player:health.player,opponent:health.opponent})});
  }
- return Object.freeze({version:1,blueprint,mount});
+ return Object.freeze({version:2,blueprint,damageAmount,timing:TIMING,mount});
 });
