@@ -7388,7 +7388,9 @@ function towerBattleLiveAbilityUsed(match=towerBattleLiveMatch){
 }
 function towerBattleLiveToggleAbility(){
  if(towerBattleLiveSubmitting||towerBattleLiveMatch?.mySubmitted||towerBattleLiveAbilityUsed())return;
- const plan=normalizeTowerBattleState(state.towerBattle),specialization=window.OfficeTowerBattles?.getSpecialization(plan.specialization);
+ const plan=normalizeTowerBattleState(state.towerBattle);
+ const specializationId=towerBattleLiveMatch?(towerBattleLiveMatch.you==="one"?towerBattleLiveMatch.playerOne?.specialization:towerBattleLiveMatch.playerTwo?.specialization):plan.specialization;
+ const specialization=window.OfficeTowerBattles?.getSpecialization(specializationId);
  if(!specialization)return;
  towerBattleLiveAction.ability=towerBattleLiveAction.ability===specialization.ability?"none":specialization.ability;
  towerBattleLiveRenderChoices();haptic();
@@ -7410,7 +7412,9 @@ function towerBattleLiveRenderChoices(){
  });
  const attack=window.OfficeTowerBattles?.ATTACK_TACTICS.find(item=>item.id===towerBattleLiveAction.attack);
  const defense=window.OfficeTowerBattles?.DEFENSE_TACTICS.find(item=>item.id===towerBattleLiveAction.defense);
- const plan=normalizeTowerBattleState(state.towerBattle),specialization=window.OfficeTowerBattles?.getSpecialization(plan.specialization);
+ const plan=normalizeTowerBattleState(state.towerBattle);
+ const specializationId=towerBattleLiveMatch?(towerBattleLiveMatch.you==="one"?towerBattleLiveMatch.playerOne?.specialization:towerBattleLiveMatch.playerTwo?.specialization):plan.specialization;
+ const specialization=window.OfficeTowerBattles?.getSpecialization(specializationId);
  const abilityButton=$("tbLiveAbilityButton"),abilityUsed=towerBattleLiveAbilityUsed();
  if(abilityButton){
   const selected=towerBattleLiveAction.ability===specialization?.ability;
@@ -7467,7 +7471,8 @@ function towerBattleLiveRenderMatch(match){
  set("tbLiveOnePower","МОЩЬ "+Number(one.power?.overall||0).toLocaleString("ru-RU"));
  set("tbLiveTwoPower","МОЩЬ "+Number(two.power?.overall||0).toLocaleString("ru-RU"));
  towerBattleLiveEnsureArena(match,one,two);
- set("tbLiveProtocol","LIVE PvP · СЕРВЕРНЫЙ МАТЧ · "+(match.you==="one"?"СИНИЙ СЕКТОР":"СИНИЙ СЕКТОР"));
+ const ownSpecialization=window.OfficeTowerBattles?.getSpecialization(one.specialization||"vanguard"),rivalSpecialization=window.OfficeTowerBattles?.getSpecialization(two.specialization||"vanguard");
+ set("tbLiveProtocol","LIVE PvP · "+(ownSpecialization?.label||"КОРПОРАЦИЯ")+" VS "+(rivalSpecialization?.label||"СОПЕРНИК"));
  const dots=document.querySelectorAll(".tb-live-match-top~.tb-scoreboard .tb-round-dots i");
  dots.forEach((dot,index)=>{
   dot.classList.toggle("active",match.status==="active"&&index===match.currentRound-1);
@@ -7485,7 +7490,8 @@ function towerBattleLiveRenderMatch(match){
   const rivalDefenseScore=match.you==="one"?round.player_two_defense:round.player_one_defense;
   const ownAbility=match.you==="one"?round.player_one_ability:round.player_two_ability;
   const rivalAbility=match.you==="one"?round.player_two_ability:round.player_one_ability;
-  const abilityText=ownAbility||rivalAbility?'<br>СПОСОБНОСТЬ: '+escapeHtml(ownAbility||rivalAbility):"";
+  const abilityLabel=ownAbility||rivalAbility;
+  const abilityText=abilityLabel?'<br>АКТИВНО: '+escapeHtml(({overdrive:"ПЕРЕГРУЗКА",fortify:"АБСОЛЮТНЫЙ ЩИТ",emp:"ЭМИ-ИМПУЛЬС"})[abilityLabel]||abilityLabel):"";
   return '<div class="tb-live-round-row '+(ownWon?"won":"lost")+'"><span>0'+round.round+'</span><div><b>'+(ownWon?"РАУНД ВЫИГРАН":"РАУНД ПРОИГРАН")+'</b><small>Ваша атака: '+escapeHtml(towerBattleLiveTacticLabel(ownAttack,"attack"))+' · защита: '+escapeHtml(towerBattleLiveTacticLabel(ownDefense,"defense"))+'<br>Соперник: '+escapeHtml(towerBattleLiveTacticLabel(rivalAttack,"attack"))+' / '+escapeHtml(towerBattleLiveTacticLabel(rivalDefense,"defense"))+abilityText+'</small></div><strong>'+ownAttackScore+" : "+rivalDefenseScore+'</strong></div>';
  }).join("");
  const action=$("tbLiveActionPanel"),waiting=$("tbLiveWaiting"),submit=$("tbLiveSubmit"),status=$("tbLiveArenaStatus");
@@ -7720,7 +7726,9 @@ function towerBattleOnRound(match,round){
   card.classList.add("active","done",won?"won":"lost");
   const side=round.attackingSide==="player"?"ВАША АТАКА":"АТАКА СОПЕРНИКА";
   const strategy=(round.attackerLabel||round.attackerTactic)+" / "+(round.defenderLabel||round.defenderTactic);
-  card.querySelector("small").textContent=(won?"РАУНД ВЫИГРАН · ":"РАУНД ПРОИГРАН · ")+side+" · "+strategy;
+  const ability=round.playerAbility||round.opponentAbility;
+  const abilityLabel=({overdrive:"ПЕРЕГРУЗКА",fortify:"АБСОЛЮТНЫЙ ЩИТ",emp:"ЭМИ-ИМПУЛЬС"})[ability];
+  card.querySelector("small").textContent=(won?"РАУНД ВЫИГРАН · ":"РАУНД ПРОИГРАН · ")+side+" · "+strategy+(abilityLabel?" · "+abilityLabel:"");
  }
 }
 function towerBattleCommitMatch(match){
@@ -7785,7 +7793,10 @@ function towerBattleCompleteMatch(match){
  const plan=normalizeTowerBattleState(state.towerBattle);
  const attackName=window.OfficeTowerBattles.ATTACK_TACTICS.find(item=>item.id===plan.tactic)?.label||plan.tactic;
  const defenseName=window.OfficeTowerBattles.DEFENSE_TACTICS.find(item=>item.id===plan.defenseTactic)?.label||plan.defenseTactic;
- $("tbResultAnalysis").innerHTML='<div><b>АТАКА · '+escapeHtml(attackName)+'</b><small>Выиграно атакующих раундов: '+attackWins+' / 3</small></div><div><b>ОБОРОНА · '+escapeHtml(defenseName)+'</b><small>Отражено атак соперника: '+defenseHolds+' / 3</small></div>';
+ const className=window.OfficeTowerBattles.getSpecialization(plan.specialization)?.label||"Авангард";
+ const abilityUsed=result.rounds.find(round=>round.playerAbilityUsed)?.playerAbility;
+ const abilityName=({overdrive:"Перегрузка",fortify:"Абсолютный щит",emp:"ЭМИ-импульс"})[abilityUsed]||"не активирована";
+ $("tbResultAnalysis").innerHTML='<div><b>АТАКА · '+escapeHtml(attackName)+'</b><small>Выиграно атакующих раундов: '+attackWins+' / 3</small></div><div><b>ОБОРОНА · '+escapeHtml(defenseName)+'</b><small>Отражено атак соперника: '+defenseHolds+' / 3</small></div><div><b>КЛАСС · '+escapeHtml(className)+'</b><small>Пассивные модификаторы специализации</small></div><div><b>АКТИВНОЕ УМЕНИЕ</b><small>'+escapeHtml(abilityName)+'</small></div>';
  $("tbResultRounds").innerHTML=result.rounds.map(round=>{
   const side=round.attackingSide==="player"?"Ваша атака":"Атака соперника";
   const sideWinner=round.winnerSide==="player"?"ВЫ ВЫИГРАЛИ РАУНД":"СОПЕРНИК ВЫИГРАЛ РАУНД";
