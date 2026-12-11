@@ -36,7 +36,7 @@
    queueStatus:()=>request("queue_status"),
    cancel:()=>request("cancel"),
    state:matchId=>request("state",{matchId}),
-   submit:(matchId,round,attack,defense)=>request("submit",{matchId,round,attack,defense}),
+   submit:(matchId,round,attack,defense,ability="none")=>request("submit",{matchId,round,attack,defense,ability}),
    watch,close
   });
  }
