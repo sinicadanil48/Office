@@ -751,7 +751,7 @@
         }
         this.addLabel(group, p.name, 0, p.h + 0.55, p.d / 2 + 0.06,
           { width: 2.6, fontSize: 43, color: "#f1c1c1", glow: "#d94b55" });
-        this.competitors.push({ group, point: vec(p.x, p.h * 0.72, p.z + p.d / 2) });
+        this.competitors.push({ group, point: vec(p.x, p.h * 0.72, p.z + p.d / 2), height: p.h, name: p.name });
       });
 
       this.skyline = new THREE.Group(); this.cityGroup.add(this.skyline);
@@ -808,131 +808,86 @@
     }
 
     buildMarketBattle() {
-      this.marketProjectPieces = [];
-      this.marketDecisionLabel = null;
+      this.rivalTowers = [];
+      this.rivalSignals = [];
       this.marketHub = new THREE.Group();
-      this.marketHub.name = "IntroProjectSigningScene";
-      this.marketHub.position.set(0, 0, -4.42);
+      this.marketHub.name = "IntroGarageTowerCompetition";
       this.battleGroup.add(this.marketHub);
+      this.rivalTowerGroup = new THREE.Group();
+      this.rivalTowerGroup.name = "ThreeCompetingHeadquarters";
+      this.rivalTowerGroup.position.set(0, 0, 10.1);
+      this.marketHub.add(this.rivalTowerGroup);
 
-      const graphite = this.material(0x1b2c39, 0.48, 0.58);
-      const steel = this.material(0x718894, 0.34, 0.76);
-      const brass = this.material(0xd8b574, 0.28, 0.72, {
-        emissive: 0x8c5c22, emissiveIntensity: 0.38
+      const podiumMat = this.material(0x1b2b38, 0.72, 0.36);
+      const trimMat = this.material(0x5c8290, 0.34, 0.74, {
+        emissive: 0x1a4652, emissiveIntensity: 0.38
       });
-      const paper = this.material(0xb9c9c8, 0.78, 0.02);
-      const blueprint = this.material(0x173b4c, 0.34, 0.18, {
-        emissive: 0x0b5669, emissiveIntensity: 0.20
-      });
-
-      // The tender is now a physical project-signing scene, not a changing KPI board.
-      this.box(this.marketHub, 5.45, 0.22, 3.05, graphite, 0, 0.12, 0);
-      this.box(this.marketHub, 4.85, 0.11, 2.55, steel, 0, 0.285, 0);
-      this.box(this.marketHub, 4.65, 0.065, 2.34, blueprint, 0, 0.37, 0);
-      for (const x of [-2.08, 2.08]) for (const z of [-0.88, 0.88]) {
-        this.box(this.marketHub, 0.15, 0.62, 0.15, graphite, x, 0.68, z);
-      }
-      this.box(this.marketHub, 4.9, 0.10, 2.55, brass, 0, 0.94, 0);
-
-      // Drafting marks and a lit plot outline make the table read as an architectural plan.
-      const planLine = this.material(0x59d0d4, 0.28, 0.22, {
-        emissive: 0x21818b, emissiveIntensity: 0.62
-      });
-      for (const x of [-1.76, 1.76]) {
-        this.box(this.marketHub, 0.025, 0.012, 1.68, planLine, x, 1.001, 0,
-          { castShadow: false, receiveShadow: false });
-      }
-      for (const z of [-0.84, 0.84]) {
-        this.box(this.marketHub, 3.55, 0.012, 0.025, planLine, 0, 1.001, z,
-          { castShadow: false, receiveShadow: false });
-      }
-      const plot = new THREE.Mesh(new THREE.RingGeometry(1.0, 1.08, 48),
-        new THREE.MeshBasicMaterial({ color: 0x5cd4d1, transparent: true, opacity: 0.72, side: THREE.DoubleSide }));
-      plot.rotation.x = -Math.PI / 2;
-      plot.position.set(-0.15, 1.015, -0.05);
-      this.marketHub.add(plot);
-
-      // Scale model of the future headquarters, assembled floor by floor.
-      this.marketModel = new THREE.Group();
-      this.marketModel.name = "SignedHeadquartersScaleModel";
-      this.marketModel.position.set(-0.18, 1.02, -0.06);
-      this.marketHub.add(this.marketModel);
-      const modelBase = this.material(0x334b5b, 0.42, 0.62);
-      const modelGlass = this.material(0x78c3ce, 0.18, 0.35, {
-        emissive: 0x2a8798, emissiveIntensity: 0.55
-      });
-      this.box(this.marketModel, 1.35, 0.12, 1.18, modelBase, 0, 0.06, 0);
-      for (let floor = 0; floor < 5; floor++) {
-        const module = new THREE.Group();
-        module.name = "ApprovedProjectFloor_" + (floor + 1);
-        module.position.y = 0.16 + floor * 0.36;
-        this.marketModel.add(module);
-        this.box(module, 0.96, 0.30, 0.90, modelBase, 0, 0.15, 0);
-        for (const side of [-1, 1]) {
-          this.box(module, 0.78, 0.20, 0.025, modelGlass, 0, 0.17, side * 0.463,
-            { castShadow: false, receiveShadow: false });
-        }
-        this.box(module, 1.02, 0.035, 0.96, brass, 0, 0.315, 0,
-          { castShadow: false, receiveShadow: false });
-        module.visible = false;
-        this.marketProjectPieces.push({
-          node: module, baseY: module.position.y, start: 10.1 + floor * 0.55
+      const road = this.box(this.rivalTowerGroup, 26.0, 0.16, 5.2,
+        podiumMat, 0, -0.16, 0);
+      road.name = "RivalTowerCompetitionPlaza";
+      for (let i = 0; i < 3; i++) {
+        const competitor = this.competitors?.[i];
+        if (!competitor?.group) continue;
+        // Reuse the exact rival tower geometry and signage from the game's city scene.
+        const tower = competitor.group.clone(true);
+        tower.name = "RivalHeadquarters_" + (i + 1);
+        tower.position.set((i - 1) * 7.7, 0, 0);
+        tower.scale.setScalar(1.0);
+        this.rivalTowerGroup.add(tower);
+        const height = Number(competitor.height) || [7.5, 9.2, 6.8][i];
+        const markerMat = this.material([0xef6874, 0x49cfc4, 0xe7b96b][i], 0.24, 0.42, {
+          emissive: [0x9b233a, 0x0e7770, 0x8c5c22][i], emissiveIntensity: 0.72
         });
+        const beacon = this.sphere(tower, 0.105, markerMat, 0, height + 0.42, 0);
+        const column = new THREE.PointLight([0xef6874, 0x49cfc4, 0xe7b96b][i], 0.55, 7.5, 2);
+        column.position.set(0, height * 0.72, 0);
+        tower.add(column);
+        this.rivalTowers.push({ group: tower, height, beacon, light: column, phase: i * 1.8 });
       }
-      const modelRoof = new THREE.Group();
-      modelRoof.position.set(0, 2.0, 0);
-      this.marketModel.add(modelRoof);
-      this.box(modelRoof, 1.08, 0.10, 1.0, brass, 0, 0.05, 0);
-      const modelBeacon = this.sphere(modelRoof, 0.08,
-        this.material(0xffd18a, 0.24, 0.25, { emissive: 0xff9f3f, emissiveIntensity: 1.1 }),
-        0, 0.20, 0);
-      modelRoof.visible = false;
-      this.marketModelRoof = modelRoof;
 
-      // Signed project folder, pen and a physical approval seal.
-      const folder = new THREE.Group();
-      folder.position.set(1.45, 1.015, 0.35);
-      folder.rotation.y = -0.18;
-      this.marketHub.add(folder);
-      this.box(folder, 0.92, 0.075, 0.68, this.material(0x203b4b, 0.42, 0.38), 0, 0.04, 0);
-      this.box(folder, 0.82, 0.018, 0.56, paper, 0, 0.09, 0);
-      this.box(folder, 0.40, 0.012, 0.025, brass, -0.12, 0.103, -0.10,
-        { castShadow: false, receiveShadow: false });
-      this.box(folder, 0.32, 0.012, 0.025, steel, -0.16, 0.103, 0.0,
-        { castShadow: false, receiveShadow: false });
-      const seal = new THREE.Mesh(new THREE.CylinderGeometry(0.105, 0.105, 0.035, 24), brass);
-      seal.position.set(0.26, 0.12, 0.17);
-      folder.add(seal);
-      const sealRing = new THREE.Mesh(new THREE.TorusGeometry(0.076, 0.012, 7, 24), paper);
-      sealRing.position.set(0.26, 0.143, 0.17);
-      folder.add(sealRing);
-      const pen = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.58, 8), brass);
-      pen.rotation.z = Math.PI / 2;
-      pen.position.set(1.34, 1.13, 0.85);
-      this.marketHub.add(pen);
+      // Computer-to-skyscraper data links: the same garage employee is visibly competing
+      // with three established corporations through the work happening at the desk.
+      this.garageGroup.updateMatrixWorld(true);
+      this.rivalTowerGroup.updateMatrixWorld(true);
+      const source = this.garageGroup.localToWorld(
+        (this.garageComputerAnchorLocal || vec(this.garageSize / 2 - 1.12, 1.32, this.garageSize / 2 - 0.42)).clone()
+      );
+      const colors = [0xef6874, 0x49cfc4, 0xe7b96b];
+      this.rivalTowers.forEach((entry, index) => {
+        const target = entry.group.localToWorld(vec(0, entry.height * 0.70, 0));
+        const controlA = source.clone().lerp(target, 0.34);
+        const controlB = source.clone().lerp(target, 0.72);
+        controlA.y += 1.2 + index * 0.28;
+        controlB.y += 0.8;
+        const curve = new THREE.CatmullRomCurve3([source.clone(), controlA, controlB, target]);
+        const lineMaterial = new THREE.MeshBasicMaterial({
+          color: colors[index], transparent: true, opacity: 0.30,
+          depthWrite: false, blending: THREE.AdditiveBlending
+        });
+        const line = new THREE.Mesh(new THREE.TubeGeometry(curve, 56, 0.014, 5, false), lineMaterial);
+        line.name = "OfficeToRivalDataStream_" + (index + 1);
+        this.marketHub.add(line);
+        const pulseMaterial = new THREE.MeshBasicMaterial({
+          color: colors[index], transparent: true, opacity: 0.96,
+          blending: THREE.AdditiveBlending
+        });
+        const pulse = this.sphere(this.marketHub, 0.075, pulseMaterial, source.x, source.y, source.z);
+        this.rivalSignals.push({
+          curve, pulse, lineMaterial, phase: index * 0.29,
+          speed: 0.095 + index * 0.016, light: entry.light
+        });
+      });
 
-      // Two executives frame the model and make the contract feel like a human decision.
-      this.createAmbientEmployee(this.marketHub, {
-        x: -2.05, z: 0.48, motion: "stand", phase: 0.4,
-        facing: Math.PI / 2, jacketColor: 0x253d53, scale: 0.88
-      });
-      this.createAmbientEmployee(this.marketHub, {
-        x: 2.05, z: 0.48, motion: "stand", phase: 1.8,
-        facing: -Math.PI / 2, jacketColor: 0x4b4d57, shirtColor: 0xf1dfc1, scale: 0.88
-      });
-      this.addLabel(this.marketHub, "ПРОЕКТ НОВОЙ ШТАБ-КВАРТИРЫ", 0, 3.03, 0.38,
-        { width: 4.5, fontSize: 43, color: "#f4fbff", glow: "#48d3ce" });
-      this.addLabel(this.marketHub, "АРХИТЕКТУРНЫЙ ПЛАН · СОГЛАСОВАНИЕ", 0, 2.72, 0.38,
-        { width: 3.9, fontSize: 31, color: "#b9d1da", glow: "#598c9a" });
-      this.marketDecisionLabel = this.addLabel(this.marketHub, "КОНТРАКТ ПОДПИСАН", 0, 1.06, 1.32, {
-        width: 2.65, fontSize: 38, color: "#ffe2a6", glow: "#e5aa54"
-      });
+      this.marketDecisionLabel = this.addLabel(
+        this.marketHub, "КОД ПРОТИВ КАПИТАЛА", 0, 7.4, 10.4,
+        { width: 3.8, fontSize: 46, color: "#f4fbff", glow: "#48d3ce" }
+      );
       this.marketDecisionLabel.material.opacity = 0;
-      this.marketPulseLight = new THREE.PointLight(0x49d5cb, 0.55, 8, 2);
-      this.marketPulseLight.position.set(-0.15, 2.0, 0.25);
+      this.marketPulseLight = new THREE.PointLight(0x49d5cb, 0.85, 9, 2);
+      this.marketPulseLight.position.copy(source).add(vec(0, 1.8, 0));
       this.marketHub.add(this.marketPulseLight);
-      this.marketProjectGlow = new THREE.PointLight(0xffd08b, 0.2, 5, 2);
-      this.marketProjectGlow.position.set(-0.18, 2.6, -0.06);
+      this.marketProjectGlow = new THREE.PointLight(0xe4bd70, 0.25, 12, 2);
+      this.marketProjectGlow.position.set(0, 5.0, 9.0);
       this.marketHub.add(this.marketProjectGlow);
     }
 
