@@ -4,6 +4,7 @@ const path = require("node:path");
 const html = fs.readFileSync(path.join(__dirname, "..", "index.html"), "utf8");
 const floorSource = fs.readFileSync(path.join(__dirname, "..", "building-floors.js"), "utf8");
 const battleArenaSource = fs.readFileSync(path.join(__dirname, "..", "tower-battle-arena.js"), "utf8");
+const battleThreeSource = fs.readFileSync(path.join(__dirname, "..", "tower-battle-three.js"), "utf8");
 const cloudSource = fs.readFileSync(path.join(__dirname, "..", "supabase", "functions", "office-cloud", "index.ts"), "utf8");
 
 const required = [
@@ -94,7 +95,9 @@ assert.ok(html.includes("towerBattleStartLiveQueue") && html.includes("towerBatt
 assert.ok(html.includes('<script src="./tower-battle-live.js"></script>') && html.includes('id="tbLiveSubmit"') && html.includes('id="tbLiveArena"'), "The real-time PvP transport and dedicated live arena must be wired into the game");
 assert.ok(html.includes('function closeTowerBattleMode()') && html.includes('tower-battle-open') && html.includes('z-index:10000'), "Battle mode must cover the whole game and restore it when closed");
 assert.ok(html.includes('app.inert=true') && html.includes('app.inert=false'), "The underlying game must become inert while the dedicated battle screen is active and be restored on exit");
-assert.ok(battleArenaSource.includes('let active=false') && battleArenaSource.includes('if(elapsed>=roundDuration*3)') && battleArenaSource.includes('onRound:meta.onRound'), "The battle canvas must start when shown, emit round updates and finish after round three");
+assert.ok(battleArenaSource.includes('let active=false') && battleArenaSource.includes('roundDuration=7200') && battleArenaSource.includes('if(elapsed>=roundDuration*3+2200)') && battleArenaSource.includes('paintHealth()'), "The compatibility battle canvas must run slower rounds and display tower HP");
+assert.ok(battleThreeSource.includes('practiceRoundMs:7200') && battleThreeSource.includes('liveRoundMs:5100') && battleThreeSource.includes('function applyDamage(') && battleThreeSource.includes('createImpactBurst('), "The 3D arena must have readable combat timing, health loss and impact effects");
+assert.ok(html.includes('class="tb-hp-hud"') && html.includes('data-hp-player-bar') && html.includes('data-hp-opponent-bar') && html.includes('combat-open'), "The battle HUD must show both tower health bars and open as a full-screen mode");
 const towerStart = html.indexOf("function towerBuildOverview(");
 const towerEnd = html.indexOf("\nfunction rebuildPhysicalFloorStack()", towerStart);
 assert.ok(towerStart >= 0 && towerEnd > towerStart, "Tower overview renderer must remain a distinct block");
