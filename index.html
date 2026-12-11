@@ -6716,13 +6716,13 @@ function renderTop(){
   const freshLabel=leagueMode?(freshness<1?" · онлайн-снимок":" · "+(freshness<24?freshness+" ч.":Math.floor(freshness/24)+" дн.")+" назад"):"";
   const score=leagueMode?p.rating+" ELO":p.prestige+" ★";
   const inspect=p.isOwn?"":'<button class="inspect" data-inspect="'+escapeHtml(p.id)+'">Осмотреть этаж</button>';
-  const challenge=!p.isOwn&&!state.peace&&!p.peace?'<button class="inspect" data-tower-battle="'+escapeHtml(p.id)+'">⚔ Вызвать</button>':"";
+  const challenge="";
   return '<div class="player"><div class="rank">#'+(i+1)+'</div><div><b>'+(p.isOwn?"★ ":"")+escapeHtml(p.nick)+'</b><small>'+details+freshLabel+'</small>'+inspect+challenge+'</div><div class="score">'+score+'</div></div>';
  }).join("")||'<div class="empty-note">'+(leagueMode?"Пока нет свежих директоров в PvP-лиге. Переключись в соревновательный режим и обнови профиль.":"Пока нет игроков.")+'</div>';
 }
 function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
 $("leaderboardModes")?.addEventListener("click",e=>{const button=e.target.closest("[data-leaderboard-mode]");if(!button)return;leaderboardMode=button.dataset.leaderboardMode==="league"?"league":"prestige";renderTop();haptic();});
-$("leaderboard").addEventListener("click",e=>{const challenge=e.target.closest("[data-tower-battle]");if(challenge){towerBattleStart(challenge.dataset.towerBattle);return;}const b=e.target.closest("[data-inspect]");if(!b)return;const p=remotePlayers.find(x=>isTelegramPlayer(x)&&String(x.id)===b.dataset.inspect);if(!p)return;const decoded=decodeCloudLayout(p.layout,floorTier);state.viewing={nick:p.username||("Директор "+String(p.id).slice(-4)),layout:decoded.layout,gridSize:decoded.gridSize,floorTier:decoded.floorTier};state.selected=null;go("floor");updateUI();resize();});
+$("leaderboard").addEventListener("click",e=>{const b=e.target.closest("[data-inspect]");if(!b)return;const p=remotePlayers.find(x=>isTelegramPlayer(x)&&String(x.id)===b.dataset.inspect);if(!p)return;const decoded=decodeCloudLayout(p.layout,floorTier);state.viewing={nick:p.username||("Директор "+String(p.id).slice(-4)),layout:decoded.layout,gridSize:decoded.gridSize,floorTier:decoded.floorTier};state.selected=null;go("floor");updateUI();resize();});
 setInterval(()=>{if($("page-top")?.classList.contains("active")){renderTowerBattleBoard();towerBattleAutoTick();}else towerBattleArenaController?.setActive(false);},1000);
 $("modeSwitch").addEventListener("click",()=>{state.peace=!state.peace;save();syncPlayer(true);updateUI();renderTop();renderTowerBattleBoard();haptic();toast(state.peace?"Включён мирный режим":"Вы вступили в лигу битв небоскрёбов");});
 const firms=[];
