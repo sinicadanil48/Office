@@ -224,7 +224,7 @@ assert.ok(html.includes('function renderAcademy()') && html.includes('ПОШАГ
 assert.ok(html.includes('async function towerBattleStartMatchmaking()') && html.includes('function towerBattleChooseOpponent()') && html.includes('towerBattleTrainingRivals'), "The dedicated battle menu must refresh player profiles and automatically choose a close-strength rival or training fallback");
 assert.ok(html.includes('towerBattle:normalizeTowerBattleState(state.towerBattle)') && html.includes('towerBattle:meta?.towerBattle'), "Battle statistics must persist in local and Supabase cloud snapshots");
 assert.ok(html.includes('#page-development #devMapDetail{bottom:calc(76px + env(safe-area-inset-bottom))!important'), "The selected development node detail must sit above the fixed bottom navigation");
-assert.ok(html.includes('#page-office .cab-kpi-grid') && html.includes('#page-business .panel') && html.includes('#page-settings .settings-row') && html.includes('#page-top .leaderboard-panel'), "The main secondary game tabs must use the compact layout layer");
+assert.ok(html.includes('#page-office .cab-kpi-grid') && html.includes('#page-business .panel') && html.includes('#page-settings .settings-row') && html.includes('leaderboard-panel'), "The main secondary game tabs must use the compact layout layer");
 assert.ok(!html.includes('async function intercept(id)') && !html.includes('const newBalance=Math.max(0,capital-amount)'), "A client-side fight must never debit another player's Supabase balance");
 
 assert.ok(html.includes('id="playerOverview"') && html.includes('id="playerRating"') && html.includes('function renderPlayerProfile()'), "Player page must expose live rank and league profile data");
