@@ -19,6 +19,7 @@ jobs:
       - name: Check JavaScript syntax
         run: |
           node --check GridSystem.js
+          node --check tower-battles.js
           node --check office-events.js
           node --check telegram-cloud-backup.js
           node - <<'NODE'
@@ -50,6 +51,8 @@ jobs:
         run: node tests/cloud-storage.test.js
       - name: Building floors tests
         run: node tests/building-floors.test.js
+      - name: Tower battle tests
+        run: node tests/tower-battles.test.js
       - name: Interface regression tests
         run: node tests/interface.test.js
       - name: Office event eligibility tests
