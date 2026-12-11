@@ -332,6 +332,137 @@
       });
     }
 
+
+    createAmbientEmployee(parent, options = {}) {
+      const {
+        x = 3.5, z = 3.5, motion = "walk", phase = 0,
+        radiusX = 0.85, radiusZ = 0.32, speed = 0.62,
+        jacketColor = 0x385b70, shirtColor = 0xe9edf0, scale = 0.82,
+        facing = 0
+      } = options;
+      const root = new THREE.Group();
+      root.name = motion === "coffee" ? "IntroCoffeeBreakEmployee" : "IntroOfficeWalkingEmployee";
+      root.position.set(x, 0, z);
+      root.rotation.y = facing;
+      root.scale.setScalar(scale);
+      parent.add(root);
+
+      const jacket = this.material(jacketColor, 0.76, 0.04);
+      const shirt = this.material(shirtColor, 0.72, 0.02);
+      const trousers = this.material(0x293949, 0.82, 0.02);
+      const skin = this.material(0xdcae91, 0.84, 0.01);
+      const hair = this.material(0x302a27, 0.9, 0.01);
+      const shoes = this.material(0x17232e, 0.76, 0.08);
+      this.box(root, 0.34, 0.43, 0.20, jacket, 0, 0.91, 0);
+      this.box(root, 0.12, 0.30, 0.025, shirt, 0, 0.91, 0.112);
+      const head = new THREE.Group();
+      head.position.set(0, 1.27, 0.015);
+      root.add(head);
+      this.sphere(head, 0.135, skin, 0, 0, 0, 1, 1.08, 0.95);
+      this.sphere(head, 0.14, hair, 0, 0.095, -0.025, 1, 0.57, 0.98);
+
+      const arms = [-1, 1].map((side) => {
+        const shoulder = new THREE.Group();
+        shoulder.position.set(side * 0.205, 1.08, 0);
+        root.add(shoulder);
+        this.box(shoulder, 0.095, 0.29, 0.10, jacket, 0, -0.135, 0);
+        const elbow = new THREE.Group();
+        elbow.position.set(0, -0.265, 0.015);
+        shoulder.add(elbow);
+        this.box(elbow, 0.075, 0.235, 0.075, shirt, 0, -0.11, 0);
+        this.sphere(elbow, 0.048, skin, 0, -0.235, 0.02, 1, 0.92, 1);
+        let mug = null;
+        if (motion === "coffee" && side === 1) {
+          mug = new THREE.Group();
+          mug.position.set(0, -0.245, 0.06);
+          elbow.add(mug);
+          const cup = new THREE.Mesh(new THREE.CylinderGeometry(0.052, 0.045, 0.11, 10), this.material(0xf1eee5, 0.38, 0.02));
+          cup.position.y = -0.025;
+          mug.add(cup);
+          const coffee = new THREE.Mesh(new THREE.CylinderGeometry(0.039, 0.039, 0.012, 10), this.material(0x4a2d20, 0.6, 0.0));
+          coffee.position.y = 0.034;
+          mug.add(coffee);
+          const handle = new THREE.Mesh(new THREE.TorusGeometry(0.034, 0.009, 6, 12, Math.PI * 1.65), this.material(0xe4e0d7, 0.42, 0.0));
+          handle.position.set(0.052, -0.02, 0);
+          handle.rotation.z = Math.PI / 2;
+          mug.add(handle);
+        }
+        return { shoulder, elbow, mug, side };
+      });
+      const legs = [-1, 1].map((side) => {
+        const thigh = new THREE.Group();
+        thigh.position.set(side * 0.085, 0.70, 0);
+        root.add(thigh);
+        this.box(thigh, 0.10, 0.30, 0.105, trousers, 0, -0.15, 0);
+        const knee = new THREE.Group();
+        knee.position.set(0, -0.285, 0);
+        thigh.add(knee);
+        this.box(knee, 0.085, 0.27, 0.09, trousers, 0, -0.13, 0.015);
+        this.box(knee, 0.10, 0.065, 0.16, shoes, 0, -0.265, 0.055);
+        return { thigh, knee };
+      });
+      const steam = [];
+      if (motion === "coffee") {
+        for (let i = 0; i < 2; i++) {
+          const vapor = new THREE.Mesh(new THREE.TorusGeometry(0.018, 0.004, 5, 10),
+            new THREE.MeshBasicMaterial({ color: 0xe7f0ef, transparent: true, opacity: 0.38 }));
+          vapor.position.set(0.03 + i * 0.035, 1.48 + i * 0.07, 0.11);
+          root.add(vapor);
+          steam.push(vapor);
+        }
+      }
+      const rig = {
+        root, head, arms, legs, motion, phase, x, z, radiusX, radiusZ, speed,
+        steam, baseRotation: facing
+      };
+      this.ambientEmployees = this.ambientEmployees || [];
+      this.ambientEmployees.push(rig);
+      return rig;
+    }
+
+    updateAmbientEmployees(time) {
+      this.ambientEmployees?.forEach((rig) => {
+        const phase = time * rig.speed + rig.phase;
+        if (rig.motion === "walk") {
+          const dx = Math.cos(phase) * rig.radiusX * rig.speed;
+          const dz = -Math.sin(phase) * rig.radiusZ * rig.speed;
+          rig.root.position.x = rig.x + Math.sin(phase) * rig.radiusX;
+          rig.root.position.z = rig.z + Math.cos(phase) * rig.radiusZ;
+          rig.root.position.y = Math.abs(Math.sin(phase * 2)) * 0.025;
+          rig.root.rotation.y = Math.atan2(dx, dz);
+          const stride = Math.sin(phase * 4.2);
+          rig.legs.forEach((leg, index) => {
+            leg.thigh.rotation.x = (index ? -stride : stride) * 0.34;
+            leg.knee.rotation.x = Math.max(0, (index ? stride : -stride) * 0.27);
+          });
+          rig.arms.forEach((arm) => {
+            arm.shoulder.rotation.x = -Math.sin(phase * 4.2) * 0.13;
+            arm.shoulder.rotation.z = arm.side * 0.035;
+            arm.elbow.rotation.x = -0.08;
+          });
+          rig.head.rotation.y = Math.sin(phase * 0.7) * 0.04;
+        } else {
+          rig.root.position.y = Math.sin(time * 1.3 + rig.phase) * 0.012;
+          rig.root.rotation.y = rig.baseRotation + Math.sin(time * 0.35 + rig.phase) * 0.07;
+          rig.arms.forEach((arm) => {
+            if (arm.side === 1) {
+              arm.shoulder.rotation.x = -0.82 + Math.sin(time * 1.6 + rig.phase) * 0.045;
+              arm.elbow.rotation.x = 0.48 + Math.sin(time * 1.2 + rig.phase) * 0.035;
+            } else {
+              arm.shoulder.rotation.x = 0.08 + Math.sin(time * 0.8 + rig.phase) * 0.025;
+              arm.elbow.rotation.x = -0.10;
+            }
+          });
+          rig.head.rotation.y = Math.sin(time * 0.55 + rig.phase) * 0.09;
+          rig.head.rotation.x = -0.04 + Math.sin(time * 0.9 + rig.phase) * 0.02;
+          rig.steam?.forEach((vapor, index) => {
+            vapor.position.y = 1.48 + index * 0.07 + wrap01(time * 0.28 + rig.phase + index * 0.4) * 0.07;
+            vapor.material.opacity = 0.16 + 0.24 * (0.5 + 0.5 * Math.sin(time * 2.1 + rig.phase + index));
+          });
+        }
+      });
+    }
+
     trackActivity(root) {
       if (!root || typeof root.traverse !== "function") return;
       this.activityMaterials = this.activityMaterials || [];
@@ -372,6 +503,7 @@
       this.officeWorkers = [];
       this.officeDesks = [];
       this.seatedEmployees = [];
+      this.ambientEmployees = [];
       this.buildGarage(); this.buildCity(); this.buildMarketBattle(); this.buildTower();
       this.cityGroup.visible = true; this.battleGroup.visible = false; this.towerGroup.visible = false;
       this.sparkGroup.visible = false;
@@ -451,8 +583,8 @@
         threshold: vec(center + 1.08, 0.02, doorZ + 0.36),
         destination: vec(center + 1.08, 0.02, destinationZ)
       };
-      this.garageVisitorStartAt = 1.72;
-      this.garageVisitorDuration = 2.95;
+      this.garageVisitorStartAt = 1.42;
+      this.garageVisitorDuration = 4.35;
     }
 
     updateGarageVisitor(t) {
@@ -599,122 +731,58 @@
       this.box(this.garageGroup, bayWidth, 0.012, 0.025, marking,
         center, 0.052, center + 0.18 + bayDepth / 2, { castShadow: false });
 
-      // Prefer the same detailed CRT workstation and articulated character used by gameplay.
-      // Keep a fully self-contained handcrafted model for recovery mode and load failures.
+      // Keep the first computer ready for the entering colleague; do not spawn a second employee already seated here.
       const deskX = center - 1.12, deskZ = center - 0.10;
       let factoryDeskReady = false;
       this.garageTypingArms = [];
       this.garageFactoryArms = [];
       this.garageFactoryWorker = null;
-      if (typeof G.createDesk === "function" && typeof G.createWorker3D === "function") {
-        let desk = null, worker = null;
+      this.garageEmployeeHead = null;
+      if (typeof G.createDesk === "function") {
         try {
-          desk = G.createDesk(this.garageGroup, {
+          const desk = G.createDesk(this.garageGroup, {
             type: "desk", x: 1, y: 2, rot: 0, level: 1
           });
-          if (!desk) throw new Error("The in-game desk factory returned an empty object.");
-          desk.name = "IntroGarageGameplayWorkstation";
-          this.trackActivity(desk);
-          worker = G.createWorker3D(this.garageGroup, { x: 1, y: 2, level: 1 });
-          if (!worker) throw new Error("The in-game character factory returned an empty object.");
-          worker.name = "IntroGarageSeatedITEmployee";
-          worker.scale.setScalar(0.78);
-          const seatOffset = Number(desk.userData?.workerSeatOffset);
-          worker.position.set(desk.position.x, -0.20,
-            desk.position.z + (Number.isFinite(seatOffset) && seatOffset > 0 ? seatOffset : 0.56));
-          worker.rotation.y = Math.PI;
-          worker.userData.legs?.forEach((leg) => {
-            if (leg.thigh) leg.thigh.rotation.x = -1.42;
-            if (leg.knee) leg.knee.rotation.x = 1.18;
-          });
-          this.garageFactoryArms = worker.userData.arms || [];
-          this.garageFactoryArms.forEach((arm) => {
-            if (arm.shoulder) arm.shoulder.rotation.x = -1.08;
-            if (arm.elbow) arm.elbow.rotation.x = 0.82;
-          });
-          this.garageFactoryWorker = worker;
-          this.garageEmployeeHead = worker.userData.head || null;
-          this.registerSeatedEmployee(worker, "garage");
-          factoryDeskReady = true;
-        } catch (error) {
-          console.warn("IntroCutscene: gameplay workstation unavailable; using local garage rig.", error);
-          if (worker) this.garageGroup.remove(worker);
           if (desk) {
-            this.garageGroup.remove(desk);
-            try { G.disposeTree?.(desk); } catch (disposeError) {}
+            desk.name = "IntroGarageGameplayWorkstation";
+            this.trackActivity(desk);
+            factoryDeskReady = true;
           }
+        } catch (error) {
+          console.warn("IntroCutscene: gameplay workstation unavailable; using local desk.", error);
         }
       }
       if (!factoryDeskReady) {
-              const wood = this.material(0xb78a5a, 0.48, 0.12);
-              const deskMetal = this.material(0x263846, 0.38, 0.68);
-              const screenBody = this.material(0x172b38, 0.32, 0.42);
-              const screenGlow = this.material(0x57c9d0, 0.22, 0.18, {
-                emissive: 0x1a8c94, emissiveIntensity: 0.8
-              });
-              this.box(this.garageGroup, 1.52, 0.11, 0.84, wood, deskX, 0.82, deskZ);
-              for (const x of [deskX - 0.63, deskX + 0.63]) {
-                for (const z of [deskZ - 0.31, deskZ + 0.31]) {
-                  this.box(this.garageGroup, 0.065, 0.76, 0.065, deskMetal, x, 0.40, z);
-                }
-              }
-              this.box(this.garageGroup, 0.82, 0.055, 0.13, deskMetal, deskX, 0.70, deskZ + 0.30);
-              this.box(this.garageGroup, 0.66, 0.46, 0.075, screenBody, deskX, 1.15, deskZ - 0.27);
-              this.box(this.garageGroup, 0.59, 0.37, 0.018, screenGlow, deskX, 1.16, deskZ - 0.315,
-                { castShadow: false, receiveShadow: false });
-              this.box(this.garageGroup, 0.055, 0.16, 0.055, deskMetal, deskX, 0.87, deskZ - 0.25);
-              this.box(this.garageGroup, 0.55, 0.035, 0.20, deskMetal, deskX, 0.895, deskZ + 0.02);
-              this.box(this.garageGroup, 0.09, 0.09, 0.10, darkSteel, deskX + 0.56, 0.92, deskZ + 0.05);
-              const cupMat = this.material(0xe4e9e6, 0.36, 0.04);
-              this.box(this.garageGroup, 0.10, 0.14, 0.10, cupMat, deskX - 0.56, 0.94, deskZ + 0.08);
-        
-              const chair = new THREE.Group();
-              chair.name = "IntroGarageOfficeChair";
-              chair.position.set(deskX, 0, deskZ + 0.92);
-              this.garageGroup.add(chair);
-              const chairMat = this.material(0x25394a, 0.52, 0.18);
-              this.box(chair, 0.53, 0.12, 0.52, chairMat, 0, 0.61, 0);
-              this.box(chair, 0.52, 0.66, 0.12, chairMat, 0, 0.94, 0.21);
-              this.box(chair, 0.12, 0.08, 0.12, deskMetal, 0, 0.49, 0);
-              for (const x of [-0.20, 0.20]) {
-                const leg = this.box(chair, 0.045, 0.30, 0.045, deskMetal, x, 0.26, 0);
-                leg.rotation.z = x * 0.5;
-              }
-        
-              const employee = new THREE.Group();
-              employee.name = "IntroGarageSeatedITEmployee";
-              employee.position.set(deskX, 0, deskZ + 0.76);
-              this.garageGroup.add(employee);
-              const jacket = this.material(0x31536a, 0.72, 0.08);
-              const shirt = this.material(0xe9ece8, 0.72, 0.02);
-              const pants = this.material(0x273b4d, 0.78, 0.04);
-              const skin = this.material(0xdcae91, 0.82, 0.02);
-              const hair = this.material(0x302a27, 0.88, 0.01);
-              this.box(employee, 0.39, 0.48, 0.24, jacket, 0, 0.99, 0.02);
-              this.box(employee, 0.11, 0.34, 0.025, shirt, 0, 1.00, -0.115);
-              this.box(employee, 0.33, 0.13, 0.34, pants, 0, 0.66, -0.12);
-              this.box(employee, 0.12, 0.29, 0.12, pants, -0.12, 0.37, -0.28);
-              this.box(employee, 0.12, 0.29, 0.12, pants, 0.12, 0.37, -0.28);
-              const head = new THREE.Group();
-              head.position.set(0, 1.39, -0.005);
-              employee.add(head);
-              this.sphere(head, 0.145, skin, 0, 0, 0, 1, 1.08, 0.95);
-              this.sphere(head, 0.15, hair, 0, 0.10, 0.01, 1, 0.60, 0.98);
-              this.box(head, 0.035, 0.045, 0.026, hair, -0.105, 0.015, -0.11);
-              this.box(head, 0.035, 0.045, 0.026, hair, 0.105, 0.015, -0.11);
-              const typingArms = [-1, 1].map((side) => {
-                const arm = new THREE.Group();
-                arm.position.set(side * 0.205, 1.13, -0.005);
-                employee.add(arm);
-                const sleeve = this.box(arm, 0.105, 0.29, 0.12, jacket, 0, -0.09, -0.12);
-                sleeve.rotation.x = -0.68;
-                this.sphere(arm, 0.052, skin, 0, -0.19, -0.32, 1, 0.8, 1);
-                return arm;
-              });
-              this.garageTypingArms = typingArms;
-              this.garageEmployeeHead = head;
-        
-        
+        const wood = this.material(0xb78a5a, 0.48, 0.12);
+        const deskMetal = this.material(0x263846, 0.38, 0.68);
+        const screenBody = this.material(0x172b38, 0.32, 0.42);
+        const screenGlow = this.material(0x57c9d0, 0.22, 0.18, {
+          emissive: 0x1a8c94, emissiveIntensity: 0.8
+        });
+        this.box(this.garageGroup, 1.52, 0.11, 0.84, wood, deskX, 0.82, deskZ);
+        for (const x of [deskX - 0.63, deskX + 0.63]) {
+          for (const z of [deskZ - 0.31, deskZ + 0.31]) {
+            this.box(this.garageGroup, 0.065, 0.76, 0.065, deskMetal, x, 0.40, z);
+          }
+        }
+        this.box(this.garageGroup, 0.82, 0.055, 0.13, deskMetal, deskX, 0.70, deskZ + 0.30);
+        this.box(this.garageGroup, 0.66, 0.46, 0.075, screenBody, deskX, 1.15, deskZ - 0.27);
+        this.box(this.garageGroup, 0.59, 0.37, 0.018, screenGlow, deskX, 1.16, deskZ - 0.315,
+          { castShadow: false, receiveShadow: false });
+        this.box(this.garageGroup, 0.055, 0.16, 0.055, deskMetal, deskX, 0.87, deskZ - 0.25);
+        this.box(this.garageGroup, 0.55, 0.035, 0.20, deskMetal, deskX, 0.895, deskZ + 0.02);
+        const chair = new THREE.Group();
+        chair.name = "IntroGarageEmptyOfficeChair";
+        chair.position.set(deskX, 0, deskZ + 0.92);
+        this.garageGroup.add(chair);
+        const chairMat = this.material(0x25394a, 0.52, 0.18);
+        this.box(chair, 0.53, 0.12, 0.52, chairMat, 0, 0.61, 0);
+        this.box(chair, 0.52, 0.66, 0.12, chairMat, 0, 0.94, 0.21);
+        this.box(chair, 0.12, 0.08, 0.12, deskMetal, 0, 0.49, 0);
+        for (const x of [-0.20, 0.20]) {
+          const leg = this.box(chair, 0.045, 0.30, 0.045, deskMetal, x, 0.26, 0);
+          leg.rotation.z = x * 0.5;
+        }
       }
       this.garageVisitorPath = null;
       this.buildGarageVisitor({ center, doorZ, destinationZ: center - 0.85 });
