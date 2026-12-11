@@ -6928,7 +6928,8 @@ let towerBattleArenaController=null,towerBattleMenuPhase="closed",towerBattleSea
 let towerBattleLiveClient=window.OfficeLiveTowerBattles?.create({
  db,endpoint:SUPABASE_URL+"/functions/v1/tower-battle",anonKey:SUPABASE_KEY,initData:tg?.initData||""
  })||null;
-let towerBattleLiveProfile=null,towerBattleLiveSearching=false,towerBattleLiveMatch=null;
+let towerBattleLiveProfile=null,towerBattleLiveLeaderboard=null,towerBattleLiveLeaderboardFetching=false,towerBattleLiveLeaderboardFetchedAt=0;
+let towerBattleLiveSearching=false,towerBattleLiveMatch=null;
 let towerBattleLiveQueuePolling=0,towerBattleLiveStatePolling=0,towerBattleLiveUnwatch=null;
 let towerBattleLiveActionRound=0,towerBattleLiveAction={attack:"assault",defense:"bastion"},towerBattleLiveSubmitting=false;
 function towerBattleSetView(view){
@@ -7246,6 +7247,7 @@ function towerBattleLiveComplete(match){
   return '<div class="tb-result-round"><div><b>РАУНД '+round.round+' · '+(ownWon?"ПОБЕДА":"ПОРАЖЕНИЕ")+'</b><small>Атака: '+escapeHtml(towerBattleLiveTacticLabel(ownAttack,"attack"))+' / Оборона: '+escapeHtml(towerBattleLiveTacticLabel(ownDefense,"defense"))+' · Соперник: '+escapeHtml(towerBattleLiveTacticLabel(rivalAttack,"attack"))+' / '+escapeHtml(towerBattleLiveTacticLabel(rivalDefense,"defense"))+'</small></div><strong>'+ownAS+" : "+rivalDS+'</strong></div>';
  }).join("");
  towerBattleCurrentMatch={id:match.id,queueMode:"ranked",live:true,committed:true};
+ towerBattleLiveLeaderboardFetchedAt=0;
  towerBattleSetView("result");towerBattleRenderLobby();
 }
 async function towerBattleRefreshMatchPlayers(){
@@ -7481,14 +7483,29 @@ document.addEventListener("visibilitychange",towerBattleArenaVisibility);
 document.addEventListener("keydown",event=>{if(event.key==="Escape"&&$("towerBattleMode")?.classList.contains("show"))closeTowerBattleMode();});
 function renderTop(){
  const leagueMode=leaderboardMode==="league",now=Date.now();
- const source=remotePlayers.filter(p=>isTelegramPlayer(p)&&( !leagueMode || (p.mode==="compete"&&Number.isFinite(Date.parse(p.updated_at||""))&&now-Date.parse(p.updated_at||"")<=14*86400000)));
- const all=source.map(p=>{
+ if(leagueMode&&towerBattleLiveClient&&tgUser&&tg?.initData&&!towerBattleLiveLeaderboardFetching&&now-towerBattleLiveLeaderboardFetchedAt>15000){
+  towerBattleLiveLeaderboardFetching=true;towerBattleLiveLeaderboardFetchedAt=now;
+  towerBattleLiveClient.leaderboard().then(response=>{
+   towerBattleLiveLeaderboard=Array.isArray(response?.players)?response.players:[];
+   towerBattleLiveLeaderboardFetching=false;renderTop();
+  }).catch(error=>{
+   towerBattleLiveLeaderboardFetching=false;
+   console.warn("Live league leaderboard unavailable",error);
+  });
+ }
+ const useServerLeague=leagueMode&&Array.isArray(towerBattleLiveLeaderboard);
+ const source=useServerLeague?[]:remotePlayers.filter(p=>isTelegramPlayer(p)&&( !leagueMode || (p.mode==="compete"&&Number.isFinite(Date.parse(p.updated_at||""))&&now-Date.parse(p.updated_at||"")<=14*86400000)));
+ const all=useServerLeague?towerBattleLiveLeaderboard.map(p=>({
+  id:String(p.player_id),nick:p.username||("Директор "+String(p.player_id).slice(-4)),
+  score:Number(p.rating)||1000,rating:Number(p.rating)||1000,power:p.power||null,
+  income:0,prestige:0,peace:false,updated:Date.parse(p.updated_at||""),isOwn:String(p.player_id)===String(playerId)
+ })):source.map(p=>{
   const decoded=decodeCloudLayout(p.layout,floorTier),rating=towerBattleRemoteRating(p),power=leagueMode?towerBattleRemotePower(p):null,updated=Date.parse(p.updated_at||"");
   return {id:String(p.id),nick:p.username||("Директор "+String(p.id).slice(-4)),score:leagueMode?rating:(Number(p.prestige)||0),rating,power,income:Number(p.income)||0,prestige:Number(p.prestige)||0,peace:p.mode!=="compete",updated,isOwn:String(p.id)===playerId,layout:decoded.layout,gridSize:decoded.gridSize,floorTier:decoded.floorTier};
  });
  if(!all.some(p=>p.isOwn))all.push({
-  id:playerId,nick:player,score:leagueMode?normalizeTowerBattleState(state.towerBattle).rating:companyPrestigeFor(),
-  rating:normalizeTowerBattleState(state.towerBattle).rating,power:leagueMode?towerBattleCurrentPower():null,
+  id:playerId,nick:player,score:leagueMode?(towerBattleLiveProfile?.rating||normalizeTowerBattleState(state.towerBattle).rating):companyPrestigeFor(),
+  rating:towerBattleLiveProfile?.rating||normalizeTowerBattleState(state.towerBattle).rating,power:leagueMode?towerBattleCurrentPower():null,
   income:companyIncomeFor(),prestige:companyPrestigeFor(),peace:state.peace,updated:now,isOwn:true,
   layout:state.layout,gridSize,floorTier
  });
