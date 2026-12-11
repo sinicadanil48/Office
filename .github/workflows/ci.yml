@@ -59,6 +59,8 @@ jobs:
         run: node tests/tower-battle-arena.test.js
       - name: Live PvP transport tests
         run: node tests/tower-battle-live.test.js
+      - name: Supabase cloud integration tests
+        run: node tests/supabase-cloud.test.js
       - name: Interface regression tests
         run: node tests/interface.test.js
       - name: Office event eligibility tests
