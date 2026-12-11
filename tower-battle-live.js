@@ -27,6 +27,7 @@
   function close(){closed=true;if(channel){db?.removeChannel(channel).catch(()=>{});channel=null;}}
   return Object.freeze({
    profile:()=>request("profile"),
+   leaderboard:()=>request("leaderboard"),
    join:()=>request("join"),
    queueStatus:()=>request("queue_status"),
    cancel:()=>request("cancel"),
