@@ -803,6 +803,7 @@ body.reduce-motion #page-development.active .dev-map-shell,body.reduce-motion .d
      <div><small id="tbResultRivalName">СОПЕРНИК</small><b id="tbResultRivalScore">1</b></div>
     </div>
     <div class="tb-result-rewards" id="tbResultRewards"></div>
+     <div class="tb-result-analysis" id="tbResultAnalysis"></div>
     <div class="tb-result-rounds" id="tbResultRounds"></div>
     <button class="tb-primary-button" id="tbBattleRematch" type="button"><span class="tb-button-icon">⚔</span><span><b>СЛЕДУЮЩИЙ БОЙ</b><small>НОВЫЙ СОПЕРНИК · НОВЫЙ МАТЧ</small></span><svg viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></svg></button>
     <button class="tb-ghost-button" id="tbBattleReturn" type="button">ВЕРНУТЬСЯ В ИГРУ</button>
@@ -7038,13 +7039,19 @@ function towerBattleOnRound(match,round){
  set("tbLiveRound",roundIndex+" / 3");
  set("tbLivePlayerScore",match.result.rounds.slice(0,roundIndex).filter(item=>item.winnerSide==="player").length);
  set("tbLiveRivalScore",match.result.rounds.slice(0,roundIndex).filter(item=>item.winnerSide==="opponent").length);
- const dots=document.querySelectorAll(".tb-round-dots i");dots.forEach((dot,index)=>dot.classList.toggle("active",index===roundIndex-1));
+ const dots=document.querySelectorAll(".tb-round-dots i");
+ dots.forEach((dot,index)=>{
+  dot.classList.toggle("active",index===roundIndex-1);
+  dot.classList.toggle("won",index<roundIndex&&match.result.rounds[index]?.winnerSide==="player");
+  dot.classList.toggle("lost",index<roundIndex&&match.result.rounds[index]?.winnerSide==="opponent");
+ });
  const card=$("tbRoundFeed").querySelector('[data-round-card="'+roundIndex+'"]');
  if(card){
-  card.classList.add("active");
+  const won=round.winnerSide==="player";
+  card.classList.add("active","done",won?"won":"lost");
   const side=round.attackingSide==="player"?"ВАША АТАКА":"АТАКА СОПЕРНИКА";
   const strategy=(round.attackerLabel||round.attackerTactic)+" / "+(round.defenderLabel||round.defenderTactic);
-  card.querySelector("small").textContent=side+" · "+strategy;
+  card.querySelector("small").textContent=(won?"РАУНД ВЫИГРАН · ":"РАУНД ПРОИГРАН · ")+side+" · "+strategy;
  }
 }
 function towerBattleCommitMatch(match){
@@ -7104,6 +7111,12 @@ function towerBattleCompleteMatch(match){
  if(match.ranked)rewards.push('<span class="tb-reward-chip">'+(outcome.ratingDelta>0?"+":"")+outcome.ratingDelta+' ELO</span><span class="tb-reward-chip">+ '+(won?25:5)+' ОЧКОВ СЕЗОНА</span>');
  if(!rewards.length)rewards.push('<span class="tb-reward-chip">ПОРАЖЕНИЕ БЕЗ ШТРАФА</span>');
  $("tbResultRewards").innerHTML=rewards.join("");
+ const attackWins=result.rounds.filter(round=>round.attackingSide==="player"&&round.winnerSide==="player").length;
+ const defenseHolds=result.rounds.filter(round=>round.attackingSide==="opponent"&&round.winnerSide==="player").length;
+ const plan=normalizeTowerBattleState(state.towerBattle);
+ const attackName=window.OfficeTowerBattles.ATTACK_TACTICS.find(item=>item.id===plan.tactic)?.label||plan.tactic;
+ const defenseName=window.OfficeTowerBattles.DEFENSE_TACTICS.find(item=>item.id===plan.defenseTactic)?.label||plan.defenseTactic;
+ $("tbResultAnalysis").innerHTML='<div><b>АТАКА · '+escapeHtml(attackName)+'</b><small>Выиграно атакующих раундов: '+attackWins+' / 3</small></div><div><b>ОБОРОНА · '+escapeHtml(defenseName)+'</b><small>Отражено атак соперника: '+defenseHolds+' / 3</small></div>';
  $("tbResultRounds").innerHTML=result.rounds.map(round=>{
   const side=round.attackingSide==="player"?"Ваша атака":"Атака соперника";
   const sideWinner=round.winnerSide==="player"?"ВЫ ВЫИГРАЛИ РАУНД":"СОПЕРНИК ВЫИГРАЛ РАУНД";
@@ -7115,7 +7128,11 @@ function towerBattleCompleteMatch(match){
 function towerBattleArenaVisibility(){
  towerBattleArenaController?.setActive(towerBattleMenuPhase==="battle"&&!document.hidden);
 }
-$("tbBattleFindButton")?.addEventListener("click",towerBattleStartMatchmaking);
+$("tbBattleFindButton")?.addEventListener("click",()=>towerBattleStartMatchmaking("ranked"));
+$("tbBattlePracticeButton")?.addEventListener("click",()=>towerBattleStartMatchmaking("practice"));
+$("tbPvPModeToggle")?.addEventListener("click",towerBattleToggleLeague);
+$("tbAttackTactics")?.addEventListener("click",event=>{const button=event.target.closest("[data-tactic-kind=attack]");if(button)towerBattleSetDoctrine("attack",button.dataset.tacticId);});
+$("tbDefenseTactics")?.addEventListener("click",event=>{const button=event.target.closest("[data-tactic-kind=defense]");if(button)towerBattleSetDoctrine("defense",button.dataset.tacticId);});
 $("tbSearchCancel")?.addEventListener("click",towerBattleCancelSearch);
 $("tbBattleRematch")?.addEventListener("click",()=>{towerBattleCurrentMatch=null;towerBattleRenderLobby();towerBattleStartMatchmaking();});
 $("tbBattleReturn")?.addEventListener("click",closeTowerBattleMode);
