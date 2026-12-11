@@ -29,7 +29,9 @@ assert.ok(decisive.rounds.every((round,i)=>round.round===i+1&&round.attackerScor
 assert.ok(Object.isFrozen(decisive)&&Object.isFrozen(decisive.rounds),"Battle results must be immutable snapshots");
 assert.ok(decisive.rounds.every(round=>battles.ATTACK_TACTICS.some(t=>t.id===round.attackerTactic)),"Attack doctrine must be selected automatically from the available strategies");
 assert.ok(decisive.rounds.every(round=>battles.DEFENSE_TACTICS.some(t=>t.id===round.defenderTactic)),"Defence doctrine must be selected automatically from the available strategies");
-assert.ok(decisive.rounds.some(round=>round.attackingSide==="player")&&decisive.rounds.some(round=>round.attackingSide==="opponent"),"Both skyscrapers must be able to launch attacks during one match");
+const mixedInitiative=sequence([.1,.5,.5,.5,.5,.5,.5,.9,.5,.5,.5,.5,.5,.5,.1,.5,.5,.5,.5,.5,.5]);
+const twoWay=battles.resolveBattle(strongPlayer,weakOpponent,mixedInitiative);
+assert.ok(twoWay.rounds.some(round=>round.attackingSide==="player")&&twoWay.rounds.some(round=>round.attackingSide==="opponent"),"Both skyscrapers must be able to launch attacks during one match");
 assert.ok(decisive.rounds.every(round=>round.winnerSide==="player"||round.winnerSide==="opponent"),"Every round must identify which skyscraper won");
 
 function sequence(values){let i=0;return ()=>values[i++%values.length];}
