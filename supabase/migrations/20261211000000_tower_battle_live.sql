@@ -220,9 +220,10 @@ begin
     return jsonb_build_object('status', 'matched', 'match_id', v_match.id);
   end if;
 
-  select * into v_queue
-  from public.tower_battle_live_queue
-  where player_id = p_player_id;
+  update public.tower_battle_live_queue
+  set queued_at = now()
+  where player_id = p_player_id
+  returning * into v_queue;
 
   if found then
     return jsonb_build_object('status', 'waiting', 'queued_at', v_queue.queued_at);
@@ -415,6 +416,7 @@ $$;
 create or replace function public.tower_battle_submit_action(
   p_match_id uuid,
   p_player_id text,
+  p_round integer,
   p_attack text,
   p_defense text
 )
@@ -443,6 +445,12 @@ begin
   end if;
   if p_player_id not in (v_m.player_one_id, v_m.player_two_id) then
     raise exception 'Player is not part of this match';
+  end if;
+  if p_round <> v_m.current_round then
+    raise exception 'Round has advanced. Refresh the live match.';
+  end if;
+  if v_m.round_deadline_at < now() then
+    raise exception 'Round deadline expired. Refresh the live match.';
   end if;
 
   v_round_key := v_m.current_round::text;
@@ -525,7 +533,7 @@ revoke all on function public.tower_battle_join_queue(text, text, jsonb, jsonb) 
 revoke all on function public.tower_battle_queue_status(text) from public, anon, authenticated;
 revoke all on function public.tower_battle_cancel_queue(text) from public, anon, authenticated;
 revoke all on function public.tower_battle_resolve_round(uuid) from public, anon, authenticated;
-revoke all on function public.tower_battle_submit_action(uuid, text, text, text) from public, anon, authenticated;
+revoke all on function public.tower_battle_submit_action(uuid, text, integer, text, text) from public, anon, authenticated;
 revoke all on function public.tower_battle_get_match_state(uuid, text) from public, anon, authenticated;
 
 grant execute on function public.tower_battle_get_profile(text) to service_role;
@@ -533,5 +541,5 @@ grant execute on function public.tower_battle_join_queue(text, text, jsonb, json
 grant execute on function public.tower_battle_queue_status(text) to service_role;
 grant execute on function public.tower_battle_cancel_queue(text) to service_role;
 grant execute on function public.tower_battle_resolve_round(uuid) to service_role;
-grant execute on function public.tower_battle_submit_action(uuid, text, text, text) to service_role;
+grant execute on function public.tower_battle_submit_action(uuid, text, integer, text, text) to service_role;
 grant execute on function public.tower_battle_get_match_state(uuid, text) to service_role;
