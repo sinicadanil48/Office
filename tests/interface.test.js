@@ -104,6 +104,12 @@ assert.ok(battleThreeSource.includes('return Object.freeze({update,play,playRoun
 assert.ok(html.includes('const finalWinnerSide=match.winner===match.you?"player":"opponent"') && html.includes('arenaController?.finish(finalWinnerSide,completeFinalMatch)'), "The live PvP winner must trigger the matching tower's finishing animation before rewards are committed");
 assert.ok(html.includes('tower-battle-three.js?v=20261212-final-collapse-v1'), "Clients must fetch the updated combat renderer instead of a stale cached bundle");
 assert.ok(html.includes('class="tb-hp-hud"') && html.includes('data-hp-player-bar') && html.includes('data-hp-opponent-bar') && html.includes('combat-open'), "The battle HUD must show both tower health bars and open as a full-screen mode");
+assert.ok(html.includes('id="tbPowerAttack"') && html.includes('id="tbPowerDefense"') && html.includes('id="tbPowerFloors"') && html.includes('id="tbLobbyStreak"'), "The Battle lobby must show the corporation's live combat profile and win streak");
+assert.ok(html.includes('id="tbAttackReadoutStats"') && html.includes('id="tbDefenseReadoutStats"') && html.includes('towerBattleRenderLoadout()'), "Every selected attack and defense doctrine must explain its real combat modifiers");
+assert.ok(html.includes('set("tbLeagueName",progress.league.name.toUpperCase()+" · "+rating.toLocaleString("ru-RU")+" ELO")'), "The lobby league badge must use the authoritative live ELO rating when available");
+assert.ok(html.includes('id="tbSearchElapsed"') && html.includes('towerBattleLiveQueueStartedAt') && html.includes('padStart(2,"0")'), "Live matchmaking must show elapsed time in the real-player queue");
+assert.ok(html.includes('В рейтинге сражаются реальные директора') && !html.includes('Тактика, атака и защита выбираются автоматически'), "The lobby introduction must accurately describe manual doctrine selection and real-player matchmaking");
+assert.ok(battleThreeSource.includes('calloutLayer.className="tb-hit-callouts"') && battleThreeSource.includes('function showCombatCallout(') && battleThreeSource.includes('БЛОК · 0 УРОНА'), "The arena must visibly report damage and successful shield blocks");
 const towerStart = html.indexOf("function towerBuildOverview(");
 const towerEnd = html.indexOf("\nfunction rebuildPhysicalFloorStack()", towerStart);
 assert.ok(towerStart >= 0 && towerEnd > towerStart, "Tower overview renderer must remain a distinct block");
