@@ -168,28 +168,36 @@
    const playerTower=drawTower("player",ownPower,time,battle?battle.playerImpact:0,battle?battle.playerShield:0);
    const opponentTower=drawTower("opponent",rivalPower,time,battle?battle.opponentImpact:0,battle?battle.opponentShield:0);
    if(battle){
-    const elapsed=Math.max(0,time-battle.started),roundIndex=Math.min(2,Math.floor(elapsed/1750)),round=battle.result.rounds[roundIndex];
+    const elapsed=Math.max(0,time-battle.started),roundDuration=1750;
     battle.playerTower=playerTower;battle.opponentTower=opponentTower;
-    if(round){
-     const phase=(elapsed-roundIndex*1750)/1750,attacking=round.attackingSide==="player"?"player":"opponent";
+    if(elapsed>=roundDuration*3){
+     if(!battle.completed){
+      battle.completed=true;finishedResult=battle.result;
+      const won=battle.result.winner==="attacker";
+      setText(status,won?"ПОБЕДА · БАШНЯ СОХРАНИЛА ПРЕИМУЩЕСТВО":"ПОРАЖЕНИЕ · СОПЕРНИК ОКАЗАЛСЯ СИЛЬНЕЕ");
+      setText(roundLabel,battle.result.attackerWins+" : "+battle.result.defenderWins+"  ·  МАТЧ ЗАВЕРШЁН");
+      if(typeof battle.onComplete==="function")battle.onComplete(battle.result);
+     }
+    }else{
+     const roundIndex=Math.min(2,Math.floor(elapsed/roundDuration)),round=battle.result.rounds[roundIndex];
+     const phase=(elapsed-roundIndex*roundDuration)/roundDuration;
+     const attacking=round.attackingSide==="player"?"player":"opponent";
      const defending=attacking==="player"?"opponent":"player";
      battle.playerImpact=defending==="player"&&round.winnerSide===attacking?clamp((phase-.60)/.4,0,1):0;
      battle.opponentImpact=defending==="opponent"&&round.winnerSide===attacking?clamp((phase-.60)/.4,0,1):0;
      battle.playerShield=defending==="player"&&round.winnerSide!==attacking?clamp((phase-.45)/.42,0,1):0;
      battle.opponentShield=defending==="opponent"&&round.winnerSide!==attacking?clamp((phase-.45)/.42,0,1):0;
+     if(battle.lastRound!==round.round){
+      battle.lastRound=round.round;
+      if(typeof battle.onRound==="function")battle.onRound(round);
+     }
      drawBattleFX(time);
      const tactic=round.attackerLabel+" · "+round.defenderLabel;
      setText(roundLabel,"РАУНД "+round.round+" / 3  ·  "+tactic.toUpperCase());
-     setText(status,round.winnerSide==="player"?"ВАША БАШНЯ ДЕРЖИТ УДАР":"СОПЕРНИК ПЕРЕХВАТЫВАЕТ ИНИЦИАТИВУ");
-    }else if(!battle.completed){
-     battle.completed=true;finishedResult=battle.result;
-     const won=battle.result.winner==="attacker";
-     setText(status,won?"ПОБЕДА · БАШНЯ СОХРАНИЛА ПРЕИМУЩЕСТВО":"ПОРАЖЕНИЕ · СОПЕРНИК ОКАЗАЛСЯ СИЛЬНЕЕ");
-     setText(roundLabel,battle.result.attackerWins+" : "+battle.result.defenderWins+"  ·  МАТЧ ЗАВЕРШЁН");
-     if(typeof battle.onComplete==="function")battle.onComplete(battle.result);
+     setText(status,round.winnerSide===round.attackingSide?"АТАКА ПРОБИЛА ЗАЩИТУ":"ЗАЩИТА ОТРАЗИЛА АТАКУ");
     }
    }else if(finishedResult){
-    setText(status,finishedResult.winner==="attacker"?"ПОБЕДА · ГОТОВИМСЯ К СЛЕДУЮЩЕМУ МАТЧУ":"ПОРАЖЕНИЕ · СЛЕДУЮЩИЙ МАТЧ АВТОМАТИЧЕСКИ");
+    setText(status,finishedResult.winner==="attacker"?"ПОБЕДА":"ПОРАЖЕНИЕ");
    }
    const lineY=height*.88;ctx.strokeStyle="rgba(132,207,218,.13)";ctx.lineWidth=1;
    ctx.beginPath();ctx.moveTo(width*.08,lineY);ctx.lineTo(width*.92,lineY);ctx.stroke();
@@ -211,7 +219,7 @@
   function play(result,meta={}){
    if(!result||!Array.isArray(result.rounds))return false;
    finishedResult=null;
-   battle={result,started:started(),completed:false,onComplete:meta.onComplete||null,playerTower:null,opponentTower:null,playerImpact:0,opponentImpact:0,playerShield:0,opponentShield:0};
+   battle={result,started:started(),completed:false,lastRound:0,onRound:meta.onRound||null,onComplete:meta.onComplete||null,playerTower:null,opponentTower:null,playerImpact:0,opponentImpact:0,playerShield:0,opponentShield:0};
    setText(status,"ДВЕ КОРПОРАЦИИ · БОЙ НАЧИНАЕТСЯ");
    setText(roundLabel,"РАСЧЁТ СТРАТЕГИИ · АВТОРЕЖИМ");
    return true;
