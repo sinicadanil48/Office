@@ -141,7 +141,7 @@
   function disposeTower(group){
    if(!group)return;scene.remove(group);
    group.traverse(object=>{
-    if(object.geometry&&object.geometry!==shared.windowGeometry&&object.geometry!==shared.floorStripGeometry)object.geometry.dispose();
+    if(object.geometry&&object.geometry!==shared.windowGeometry&&object.geometry!==shared.floorStripGeometry&&object.geometry!==platformGeometry&&object.geometry!==ringGeometry)object.geometry.dispose();
     if(object.material&&!Object.values(env).includes(object.material)){if(Array.isArray(object.material))object.material.forEach(m=>m.dispose());else object.material.dispose();}
    });
   }
