@@ -7068,9 +7068,9 @@ function towerBattleRemoteRating(record){const decoded=decodeCloudLayout(record?
 function towerBattleRemoteTactics(record){const decoded=decodeCloudLayout(record?.layout,floorTier),battle=normalizeTowerBattleState(decoded.towerBattle);return {attack:battle.tactic,defense:battle.defenseTactic};}
 function towerBattleTrainingRivals(own=towerBattleCurrentPower()){
  return [
-  {id:"training_cadet",name:"Учебная команда «Пульс»",label:"ЛЁГКАЯ КОРПОРАЦИЯ",factor:.88,bonus:3,tactics:{attack:"assault",defense:"balanced"}},
-  {id:"training_orbit",name:"Корпорация «Орбита»",label:"РАВНЫЙ СОПЕРНИК",factor:1.0,bonus:7,tactics:{attack:"precision",defense:"adaptive"}},
-  {id:"training_apex",name:"Apex Group",label:"УСИЛЕННАЯ КОРПОРАЦИЯ",factor:1.09,bonus:10,tactics:{attack:"disruption",defense:"counter"}}
+  {id:"training_cadet",name:"Учебная команда «Пульс»",label:"ЛЁГКАЯ КОРПОРАЦИЯ",factor:.88,bonus:3,specialization:"vanguard",tactics:{attack:"assault",defense:"balanced"}},
+  {id:"training_orbit",name:"Корпорация «Орбита»",label:"РАВНЫЙ СОПЕРНИК",factor:1.0,bonus:7,specialization:"bastion",tactics:{attack:"precision",defense:"adaptive"}},
+  {id:"training_apex",name:"Apex Group",label:"УСИЛЕННАЯ КОРПОРАЦИЯ",factor:1.09,bonus:10,specialization:"engineer",tactics:{attack:"disruption",defense:"counter"}}
  ].map(profile=>{
   const attack=Math.max(1,Math.round(own.attack*profile.factor+profile.bonus));
   const defense=Math.max(1,Math.round(own.defense*profile.factor+profile.bonus));
@@ -7102,6 +7102,14 @@ function towerBattleSetView(view){
 }
 function towerBattleRenderLoadout(){
  const battle=normalizeTowerBattleState(state.towerBattle);
+ document.querySelectorAll("[data-specialization-id]").forEach(button=>{
+  const active=button.dataset.specializationId===battle.specialization;
+  button.classList.toggle("selected",active);button.setAttribute("aria-pressed",String(active));
+ });
+ const specialization=window.OfficeTowerBattles?.getSpecialization(battle.specialization);
+ const summary=$("tbSpecializationName"),ability=$("tbSpecializationAbility");
+ if(summary)summary.textContent=(specialization?.label||"АВАНГАРД").toUpperCase();
+ if(ability)ability.textContent=(specialization?.abilityLabel||"Перегрузка").toUpperCase()+" · "+(specialization?.abilityDescription||"Один раз за матч");
  document.querySelectorAll("[data-tactic-kind]").forEach(button=>{
   const selected=button.dataset.tacticKind==="attack"?battle.tactic:battle.defenseTactic;
   const active=button.dataset.tacticId===selected;
@@ -7166,6 +7174,12 @@ function towerBattleRenderLobby(){
  const queueHint=$("tbBattleQueueHint");
  if(queueHint)queueHint.textContent=!joined?"Вступите в лигу, чтобы искать реальные корпорации":(!tgUser||!tg?.initData?"Откройте игру в Telegram для рейтингового поиска":"Вы готовы к рейтинговому подбору" );
  towerBattleRenderLoadout();towerBattleRenderHistory(battle);
+}
+function towerBattleSetSpecialization(id){
+ if(!window.OfficeTowerBattles?.SPECIALIZATIONS.some(item=>item.id===id))return;
+ const battle=normalizeTowerBattleState(state.towerBattle);
+ if(battle.specialization===id)return;
+ battle.specialization=id;state.towerBattle=battle;save();towerBattleRenderLoadout();haptic();
 }
 function towerBattleSetDoctrine(kind,id){
  const source=kind==="attack"?window.OfficeTowerBattles?.ATTACK_TACTICS:window.OfficeTowerBattles?.DEFENSE_TACTICS;
@@ -7368,6 +7382,17 @@ function towerBattleLiveEnsureArena(match,one,two){
  }
  towerBattleLiveArenaController.setActive(towerBattleMenuPhase==="live"&&!document.hidden);
 }
+function towerBattleLiveAbilityUsed(match=towerBattleLiveMatch){
+ if(!match)return false;
+ return (match.roundResults||[]).some(round=>match.you==="one"?round.player_one_ability_used===true:round.player_two_ability_used===true);
+}
+function towerBattleLiveToggleAbility(){
+ if(towerBattleLiveSubmitting||towerBattleLiveMatch?.mySubmitted||towerBattleLiveAbilityUsed())return;
+ const plan=normalizeTowerBattleState(state.towerBattle),specialization=window.OfficeTowerBattles?.getSpecialization(plan.specialization);
+ if(!specialization)return;
+ towerBattleLiveAction.ability=towerBattleLiveAction.ability===specialization.ability?"none":specialization.ability;
+ towerBattleLiveRenderChoices();haptic();
+}
 function towerBattleLiveSelect(kind,id){
  const source=kind==="attack"?window.OfficeTowerBattles?.ATTACK_TACTICS:window.OfficeTowerBattles?.DEFENSE_TACTICS;
  if(!source?.some(item=>item.id===id)||towerBattleLiveSubmitting)return;
@@ -7385,6 +7410,17 @@ function towerBattleLiveRenderChoices(){
  });
  const attack=window.OfficeTowerBattles?.ATTACK_TACTICS.find(item=>item.id===towerBattleLiveAction.attack);
  const defense=window.OfficeTowerBattles?.DEFENSE_TACTICS.find(item=>item.id===towerBattleLiveAction.defense);
+ const plan=normalizeTowerBattleState(state.towerBattle),specialization=window.OfficeTowerBattles?.getSpecialization(plan.specialization);
+ const abilityButton=$("tbLiveAbilityButton"),abilityUsed=towerBattleLiveAbilityUsed();
+ if(abilityButton){
+  const selected=towerBattleLiveAction.ability===specialization?.ability;
+  abilityButton.classList.toggle("selected",selected);abilityButton.classList.toggle("used",abilityUsed);
+  abilityButton.setAttribute("aria-pressed",String(selected));abilityButton.disabled=abilityUsed||!!towerBattleLiveMatch?.mySubmitted||towerBattleLiveSubmitting;
+ }
+ const abilityName=$("tbLiveAbilityName"),abilityCopy=$("tbLiveAbilityCopy"),abilityState=$("tbLiveAbilityState");
+ if(abilityName)abilityName.textContent=(specialization?.abilityLabel||"Способность").toUpperCase();
+ if(abilityCopy)abilityCopy.textContent=(specialization?.abilityDescription||"Один раз за матч")+" · нажмите перед отправкой хода";
+ if(abilityState)abilityState.textContent=abilityUsed?"ИЗРАСХОДОВАНА":(towerBattleLiveAction.ability===specialization?.ability?"ГОТОВА К ХОДУ":"НЕ АКТИВНА");
  const percent=value=>Number((Number(value||0)*100).toFixed(1)).toLocaleString("ru-RU");
  if(attack){
   const title=$("tbLiveAttackReadoutTitle"),stats=$("tbLiveAttackReadoutStats");
@@ -7403,7 +7439,7 @@ async function towerBattleLiveSubmit(){
  towerBattleLiveSubmitting=true;
  const button=$("tbLiveSubmit");if(button){button.disabled=true;button.querySelector("b").textContent="ОТПРАВЛЯЕМ ХОД…";}
  try{
-  const response=await towerBattleLiveClient.submit(match.id,match.currentRound,towerBattleLiveAction.attack,towerBattleLiveAction.defense);
+  const response=await towerBattleLiveClient.submit(match.id,match.currentRound,towerBattleLiveAction.attack,towerBattleLiveAction.defense,towerBattleLiveAction.ability||"none");
   if(response?.match)towerBattleLiveRenderMatch(response.match);
  }catch(error){
   toast(error.message||"Ход не принят сервером");
@@ -7447,7 +7483,10 @@ function towerBattleLiveRenderMatch(match){
   const rivalDefense=match.you==="one"?round.player_two_defense_tactic:round.player_one_defense_tactic;
   const ownAttackScore=match.you==="one"?round.player_one_attack:round.player_two_attack;
   const rivalDefenseScore=match.you==="one"?round.player_two_defense:round.player_one_defense;
-  return '<div class="tb-live-round-row '+(ownWon?"won":"lost")+'"><span>0'+round.round+'</span><div><b>'+(ownWon?"РАУНД ВЫИГРАН":"РАУНД ПРОИГРАН")+'</b><small>Ваша атака: '+escapeHtml(towerBattleLiveTacticLabel(ownAttack,"attack"))+' · защита: '+escapeHtml(towerBattleLiveTacticLabel(ownDefense,"defense"))+'<br>Соперник: '+escapeHtml(towerBattleLiveTacticLabel(rivalAttack,"attack"))+' / '+escapeHtml(towerBattleLiveTacticLabel(rivalDefense,"defense"))+'</small></div><strong>'+ownAttackScore+" : "+rivalDefenseScore+'</strong></div>';
+  const ownAbility=match.you==="one"?round.player_one_ability:round.player_two_ability;
+  const rivalAbility=match.you==="one"?round.player_two_ability:round.player_one_ability;
+  const abilityText=ownAbility||rivalAbility?'<br>СПОСОБНОСТЬ: '+escapeHtml(ownAbility||rivalAbility):"";
+  return '<div class="tb-live-round-row '+(ownWon?"won":"lost")+'"><span>0'+round.round+'</span><div><b>'+(ownWon?"РАУНД ВЫИГРАН":"РАУНД ПРОИГРАН")+'</b><small>Ваша атака: '+escapeHtml(towerBattleLiveTacticLabel(ownAttack,"attack"))+' · защита: '+escapeHtml(towerBattleLiveTacticLabel(ownDefense,"defense"))+'<br>Соперник: '+escapeHtml(towerBattleLiveTacticLabel(rivalAttack,"attack"))+' / '+escapeHtml(towerBattleLiveTacticLabel(rivalDefense,"defense"))+abilityText+'</small></div><strong>'+ownAttackScore+" : "+rivalDefenseScore+'</strong></div>';
  }).join("");
  const action=$("tbLiveActionPanel"),waiting=$("tbLiveWaiting"),submit=$("tbLiveSubmit"),status=$("tbLiveArenaStatus");
  if(match.status==="completed"){
@@ -7461,7 +7500,7 @@ function towerBattleLiveRenderMatch(match){
  if(status)status.textContent=match.mySubmitted?"ВАШ ХОД ПРИНЯТ · ОЖИДАЕМ СОПЕРНИКА":"ВЫБЕРИТЕ ТАКТИКУ И ОТПРАВЬТЕ ХОД";
  if(match.currentRound!==towerBattleLiveActionRound){
   const plan=normalizeTowerBattleState(state.towerBattle);
-  towerBattleLiveAction={attack:plan.tactic,defense:plan.defenseTactic};
+  towerBattleLiveAction={attack:plan.tactic,defense:plan.defenseTactic,ability:"none"};
   towerBattleLiveActionRound=match.currentRound;
   towerBattleLiveSubmitting=false;
  }
@@ -7614,7 +7653,9 @@ async function towerBattleStartMatchmaking(queueMode="ranked"){
  const own=towerBattleCurrentPower(),loadout=normalizeTowerBattleState(state.towerBattle);
  const result=window.OfficeTowerBattles.resolveBattle(own,rival.power,Math.random,{
   playerAttack:loadout.tactic,playerDefense:loadout.defenseTactic,
-  opponentAttack:rival.tactics?.attack,opponentDefense:rival.tactics?.defense
+  playerSpecialization:loadout.specialization,playerAbility:window.OfficeTowerBattles.getSpecialization(loadout.specialization).ability,playerAbilityRound:2,
+  opponentAttack:rival.tactics?.attack,opponentDefense:rival.tactics?.defense,
+  opponentSpecialization:rival.specialization||"bastion",opponentAbilityRound:2
  });
  towerBattleCurrentMatch={id:token,createdAt:Date.now(),ownPower:own,rival,result,ranked:!!rival.ranked,queueMode,committed:false};
  towerBattleLaunchMatch(towerBattleCurrentMatch);
@@ -7765,9 +7806,11 @@ $("tbBattlePracticeButton")?.addEventListener("click",()=>towerBattleStartMatchm
 $("tbPvPModeToggle")?.addEventListener("click",towerBattleToggleLeague);
 $("tbAttackTactics")?.addEventListener("click",event=>{const button=event.target.closest("[data-tactic-kind=attack]");if(button)towerBattleSetDoctrine("attack",button.dataset.tacticId);});
 $("tbDefenseTactics")?.addEventListener("click",event=>{const button=event.target.closest("[data-tactic-kind=defense]");if(button)towerBattleSetDoctrine("defense",button.dataset.tacticId);});
+$("tbSpecializations")?.addEventListener("click",event=>{const button=event.target.closest("[data-specialization-id]");if(button)towerBattleSetSpecialization(button.dataset.specializationId);});
 $("tbLiveAttackChoices")?.addEventListener("click",event=>{const button=event.target.closest("[data-live-attack]");if(button)towerBattleLiveSelect("attack",button.dataset.liveAttack);});
 $("tbLiveDefenseChoices")?.addEventListener("click",event=>{const button=event.target.closest("[data-live-defense]");if(button)towerBattleLiveSelect("defense",button.dataset.liveDefense);});
 $("tbLiveSubmit")?.addEventListener("click",towerBattleLiveSubmit);
+$("tbLiveAbilityButton")?.addEventListener("click",towerBattleLiveToggleAbility);
 $("tbSearchCancel")?.addEventListener("click",towerBattleCancelSearch);
 $("tbBattleRematch")?.addEventListener("click",()=>{const mode=towerBattleCurrentMatch?.queueMode||"ranked";towerBattleCurrentMatch=null;towerBattleRenderLobby();towerBattleStartMatchmaking(mode);});
 $("tbBattleReturn")?.addEventListener("click",closeTowerBattleMode);
