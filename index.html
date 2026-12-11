@@ -6925,6 +6925,12 @@ function towerBattleRecentPlayers(){
  });
 }
 let towerBattleArenaController=null,towerBattleMenuPhase="closed",towerBattleSearchToken=0,towerBattleSearchInterval=0,towerBattleCurrentMatch=null;
+let towerBattleLiveClient=window.OfficeLiveTowerBattles?.create({
+ db,endpoint:SUPABASE_URL+"/functions/v1/tower-battle",anonKey:SUPABASE_KEY,initData:tg?.initData||""
+ })||null;
+let towerBattleLiveProfile=null,towerBattleLiveSearching=false,towerBattleLiveMatch=null;
+let towerBattleLiveQueuePolling=0,towerBattleLiveStatePolling=0,towerBattleLiveUnwatch=null;
+let towerBattleLiveActionRound=0,towerBattleLiveAction={attack:"assault",defense:"bastion"},towerBattleLiveSubmitting=false;
 function towerBattleSetView(view){
  const root=$("towerBattleMode");if(!root)return;
  root.querySelectorAll("[data-battle-view]").forEach(el=>el.classList.toggle("active",el.dataset.battleView===view));
@@ -6953,18 +6959,23 @@ function towerBattleRenderHistory(battle){
 function towerBattleRenderLobby(){
  const battle=normalizeTowerBattleState(state.towerBattle),power=towerBattleCurrentPower();
  const set=(id,value)=>{const el=$(id);if(el)el.textContent=String(value);};
- const rate=battle.battles?Math.round(battle.wins/battle.battles*100):0;
+ const live=towerBattleLiveProfile||null;
+ const rating=live?Number(live.rating)||1000:battle.rating;
+ const wins=live?Number(live.wins)||0:battle.wins,losses=live?Number(live.losses)||0:battle.losses;
+ const seasonPoints=live?Number(live.season_points)||0:battle.seasonPoints;
+ const total=live?Number(live.battles)||0:battle.battles;
+ const rate=total?Math.round(wins/total*100):0;
  set("tbLobbyPlayer",player);set("tbLobbyPower",power.overall.toLocaleString("ru-RU"));
- set("tbLobbyRank","РЕЙТИНГ · "+battle.rating.toLocaleString("ru-RU")+" ELO");
- set("tbLobbyWins",battle.wins);set("tbLobbyLosses",battle.losses);set("tbLobbyWinrate",rate+"%");set("tbLobbySeason",battle.seasonPoints);
+ set("tbLobbyRank","РЕЙТИНГ · "+rating.toLocaleString("ru-RU")+" ELO");
+ set("tbLobbyWins",wins);set("tbLobbyLosses",losses);set("tbLobbyWinrate",rate+"%");set("tbLobbySeason",seasonPoints);
  set("tbSearchPlayer",player.toUpperCase());set("tbSearchPower",power.overall);
  const joined=!state.peace,entry=$("tbLeagueEntry"),modeCopy=$("tbPvPModeCopy"),toggle=$("tbPvPModeToggle"),find=$("tbBattleFindButton");
  entry?.classList.toggle("joined",joined);
  if(modeCopy)modeCopy.textContent=joined?"СОРЕВНОВАТЕЛЬНЫЙ РЕЖИМ · ДОСТУП ОТКРЫТ":"МИРНЫЙ РЕЖИМ · РЕЙТИНГ ЗАКРЫТ";
  if(toggle)toggle.textContent=joined?"ВЫЙТИ ИЗ ЛИГИ":"ВСТУПИТЬ В ЛИГУ";
- if(find)find.disabled=!joined;
+ if(find)find.disabled=!joined||!tgUser||!tg?.initData;
  if(window.OfficeTowerBattles){
-  const progress=window.OfficeTowerBattles.leagueProgress(battle.rating);
+  const progress=window.OfficeTowerBattles.leagueProgress(rating);
   set("tbLeagueName",progress.league.name.toUpperCase()+" · "+battle.rating+" ELO");
   set("tbLeagueNext",progress.next?"ДО "+progress.next.name.toUpperCase()+" · "+progress.pointsToNext+" ELO":"ВЕРХНЯЯ ЛИГА");
   const fill=$("tbLeagueFill");if(fill)fill.style.width=Math.round(progress.progress*100)+"%";
@@ -6978,8 +6989,17 @@ function towerBattleSetDoctrine(kind,id){
  if(kind==="attack")battle.tactic=id;else battle.defenseTactic=id;
  state.towerBattle=battle;save();towerBattleRenderLoadout();haptic();
 }
-function towerBattleToggleLeague(){
- state.peace=!state.peace;save();syncPlayer(true);updateUI();renderTop();towerBattleRenderLobby();
+async function towerBattleToggleLeague(){
+ if(!tgUser||!tg?.initData){toast("Рейтинговая лига доступна только в авторизованной Telegram-сессии");return;}
+ const previous=state.peace;
+ state.peace=!state.peace;save();
+ const synced=await syncPlayer(true);
+ if(!synced){
+  state.peace=previous;save();updateUI();renderTop();towerBattleRenderLobby();
+  toast("Не удалось сохранить статус лиги. Попробуйте ещё раз.");
+  return;
+ }
+ updateUI();renderTop();towerBattleRenderLobby();
  toast(state.peace?"Вы вернулись в мирный режим":"Вы вступили в рейтинговую лигу битв");haptic();
 }
 function openTowerBattleMode(){
@@ -6989,11 +7009,12 @@ function openTowerBattleMode(){
  document.body.classList.add("tower-battle-open");
  const app=$("app");if(app){app.inert=true;app.setAttribute("aria-hidden","true");}
  towerBattleRenderLobby();towerBattleSetView("lobby");
+ towerBattleRefreshLiveProfile().catch(error=>console.warn("Live PvP profile unavailable",error));
  const nav=$(".battle-nav-btn");nav?.classList.add("active");
  haptic();
 }
 function closeTowerBattleMode(){
- if(towerBattleMenuPhase==="battle"){toast("Сражение нельзя прервать после старта");return;}
+ if(towerBattleMenuPhase==="battle"||towerBattleMenuPhase==="live"){toast("Сражение уже началось. Завершите текущий матч.");return;}
  if(towerBattleMenuPhase==="searching")towerBattleCancelSearch();
  towerBattleSearchToken++;
  if(towerBattleSearchInterval){clearInterval(towerBattleSearchInterval);towerBattleSearchInterval=0;}
@@ -7003,6 +7024,228 @@ function closeTowerBattleMode(){
  const app=$("app");if(app){app.inert=false;app.removeAttribute("aria-hidden");}
  $(".battle-nav-btn")?.classList.remove("active");
  towerBattleMenuPhase="closed";towerBattleCurrentMatch=null;
+}
+
+async function towerBattleRefreshLiveProfile(){
+ if(!towerBattleLiveClient||!tgUser||!tg?.initData)return null;
+ try{
+  const result=await towerBattleLiveClient.profile();
+  if(result?.profile)towerBattleLiveProfile=result.profile;
+  towerBattleRenderLobby();
+  return towerBattleLiveProfile;
+ }catch(error){
+  console.warn("Live PvP profile request failed",error);
+  return null;
+ }
+}
+function towerBattleLiveStopSync(){
+ if(towerBattleLiveQueuePolling){clearInterval(towerBattleLiveQueuePolling);towerBattleLiveQueuePolling=0;}
+ if(towerBattleLiveStatePolling){clearInterval(towerBattleLiveStatePolling);towerBattleLiveStatePolling=0;}
+ if(towerBattleLiveUnwatch){towerBattleLiveUnwatch();towerBattleLiveUnwatch=null;}
+}
+async function towerBattleStartLiveQueue(){
+ if(!tgUser||!tg?.initData){toast("Настоящее PvP доступно только внутри Telegram");return;}
+ if(!towerBattleLiveClient){toast("Модуль соединения с PvP-сервером не загружен");return;}
+ towerBattleLiveStopSync();towerBattleLiveSearching=true;towerBattleLiveMatch=null;
+ towerBattleSetView("searching");
+ $("tbSearchStatus").textContent="Подключаемся к серверной очереди…";
+ $("tbSearchPlayer").textContent=String(player).toUpperCase();
+ $("tbSearchPower").textContent=towerBattleCurrentPower().overall;
+ $("tbSearchOpponent").textContent="ОЖИДАЕМ ИГРОКА";
+ $("tbSearchOpponentMeta").textContent="ЖИВОЙ PvP · БЕЗ БОТОВ";
+ $("tbSearchCancel").disabled=false;
+ try{
+  const response=await towerBattleLiveClient.join();
+  if(!towerBattleLiveSearching)return;
+  if(response.status==="matched"&&response.match){
+   towerBattleLiveSearching=false;towerBattleLiveOpenMatch(response.match);return;
+  }
+  $("tbSearchStatus").textContent="Вы в очереди. Ждём реального соперника…";
+  $("tbSearchOpponent").textContent="ПОИСК ИГРОКА";
+  $("tbSearchOpponentMeta").textContent="РЕЙТИНГОВАЯ ЛИГА · ELO";
+  let scan=0;
+  if(towerBattleSearchInterval)clearInterval(towerBattleSearchInterval);
+  towerBattleSearchInterval=setInterval(()=>{
+   scan++;
+   const status=$("tbSearchStatus");
+   if(status&&towerBattleLiveSearching)status.textContent=scan%3===0?"Вы остаётесь в очереди. Ищем подходящую башню…":"Сравниваем рейтинги участников лиги…";
+  },2400);
+  towerBattleLiveQueuePolling=setInterval(async()=>{
+   if(!towerBattleLiveSearching)return;
+   try{
+    const stateResponse=await towerBattleLiveClient.queueStatus();
+    if(stateResponse.status==="matched"&&stateResponse.match){
+     towerBattleLiveSearching=false;
+     if(towerBattleSearchInterval){clearInterval(towerBattleSearchInterval);towerBattleSearchInterval=0;}
+     if(towerBattleLiveQueuePolling){clearInterval(towerBattleLiveQueuePolling);towerBattleLiveQueuePolling=0;}
+     towerBattleLiveOpenMatch(stateResponse.match);
+    }else if(stateResponse.status==="idle"){
+     const refreshed=await towerBattleLiveClient.join();
+     if(refreshed.status==="matched"&&refreshed.match){
+      towerBattleLiveSearching=false;
+      if(towerBattleLiveQueuePolling){clearInterval(towerBattleLiveQueuePolling);towerBattleLiveQueuePolling=0;}
+      towerBattleLiveOpenMatch(refreshed.match);
+     }
+    }
+   }catch(error){console.warn("Live PvP queue poll failed",error);}
+  },1300);
+ }catch(error){
+  towerBattleLiveSearching=false;
+  if(towerBattleSearchInterval){clearInterval(towerBattleSearchInterval);towerBattleSearchInterval=0;}
+  towerBattleSetView("lobby");towerBattleRenderLobby();
+  toast(error.message||"Не удалось войти в PvP-очередь");
+ }
+}
+function towerBattleLiveOpenMatch(match){
+ if(!match)return;
+ towerBattleLiveStopSync();
+ towerBattleLiveSearching=false;towerBattleLiveMatch=match;
+ towerBattleCurrentMatch={id:match.id,queueMode:"ranked",live:true,committed:false};
+ towerBattleLiveActionRound=0;towerBattleLiveSubmitting=false;
+ towerBattleSetView("live");
+ towerBattleLiveRenderMatch(match);
+ towerBattleLiveUnwatch=towerBattleLiveClient?.watch(match.id,()=>{
+  towerBattleLiveRefreshState().catch(error=>console.warn("Realtime match refresh failed",error));
+ },status=>{
+  if(status==="CHANNEL_ERROR"||status==="TIMED_OUT")console.warn("Realtime unavailable; polling remains active");
+ });
+ towerBattleLiveStatePolling=setInterval(()=>{
+  if(towerBattleMenuPhase==="live")towerBattleLiveRefreshState().catch(error=>console.warn("Live match poll failed",error));
+ },1400);
+ towerBattleLiveRefreshState().catch(error=>console.warn("Initial live match refresh failed",error));
+}
+async function towerBattleLiveRefreshState(){
+ if(!towerBattleLiveClient||!towerBattleLiveMatch?.id)return null;
+ const response=await towerBattleLiveClient.state(towerBattleLiveMatch.id);
+ if(response?.match)towerBattleLiveRenderMatch(response.match);
+ return response?.match||null;
+}
+function towerBattleLiveSelect(kind,id){
+ const source=kind==="attack"?window.OfficeTowerBattles?.ATTACK_TACTICS:window.OfficeTowerBattles?.DEFENSE_TACTICS;
+ if(!source?.some(item=>item.id===id)||towerBattleLiveSubmitting)return;
+ if(kind==="attack")towerBattleLiveAction.attack=id;else towerBattleLiveAction.defense=id;
+ towerBattleLiveRenderChoices();
+}
+function towerBattleLiveRenderChoices(){
+ document.querySelectorAll("[data-live-attack]").forEach(button=>{
+  const selected=button.dataset.liveAttack===towerBattleLiveAction.attack;
+  button.classList.toggle("selected",selected);button.setAttribute("aria-pressed",String(selected));
+ });
+ document.querySelectorAll("[data-live-defense]").forEach(button=>{
+  const selected=button.dataset.liveDefense===towerBattleLiveAction.defense;
+  button.classList.toggle("selected",selected);button.setAttribute("aria-pressed",String(selected));
+ });
+}
+async function towerBattleLiveSubmit(){
+ const match=towerBattleLiveMatch;
+ if(!match||match.status!=="active"||match.mySubmitted||towerBattleLiveSubmitting)return;
+ towerBattleLiveSubmitting=true;
+ const button=$("tbLiveSubmit");if(button){button.disabled=true;button.querySelector("b").textContent="ОТПРАВЛЯЕМ ХОД…";}
+ try{
+  const response=await towerBattleLiveClient.submit(match.id,match.currentRound,towerBattleLiveAction.attack,towerBattleLiveAction.defense);
+  if(response?.match)towerBattleLiveRenderMatch(response.match);
+ }catch(error){
+  toast(error.message||"Ход не принят сервером");
+  towerBattleLiveRefreshState().catch(()=>{});
+ }finally{
+  towerBattleLiveSubmitting=false;
+  if(button&&!towerBattleLiveMatch?.mySubmitted){button.disabled=false;button.querySelector("b").textContent="ОТПРАВИТЬ ХОД";}
+ }
+}
+function towerBattleLiveTacticLabel(id,kind){
+ const items=kind==="attack"?window.OfficeTowerBattles?.ATTACK_TACTICS:window.OfficeTowerBattles?.DEFENSE_TACTICS;
+ return items?.find(item=>item.id===id)?.label||String(id||"—");
+}
+function towerBattleLiveRenderMatch(match){
+ if(!match)return;
+ towerBattleLiveMatch=match;
+ const one=match.you==="one"?match.playerOne:match.playerTwo;
+ const two=match.you==="one"?match.playerTwo:match.playerOne;
+ const ownScore=match.you==="one"?match.playerOneScore:match.playerTwoScore;
+ const rivalScore=match.you==="one"?match.playerTwoScore:match.playerOneScore;
+ const set=(id,value)=>{const el=$(id);if(el)el.textContent=String(value??"");};
+ set("tbLiveOpponentName",two.name);set("tbLiveOneName",String(one.name||player).toUpperCase());set("tbLiveTwoName",String(two.name||"СОПЕРНИК").toUpperCase());
+ set("tbLiveOneScore",ownScore);set("tbLiveTwoScore",rivalScore);
+ set("tbLiveCurrentRound",match.status==="completed"?"3 / 3":match.currentRound+" / 3");
+ set("tbLiveOnePower","МОЩЬ "+Number(one.power?.overall||0).toLocaleString("ru-RU"));
+ set("tbLiveTwoPower","МОЩЬ "+Number(two.power?.overall||0).toLocaleString("ru-RU"));
+ set("tbLiveProtocol","LIVE PvP · СЕРВЕРНЫЙ МАТЧ · "+(match.you==="one"?"СИНИЙ СЕКТОР":"СИНИЙ СЕКТОР"));
+ const dots=document.querySelectorAll(".tb-live-match-top~.tb-scoreboard .tb-round-dots i");
+ dots.forEach((dot,index)=>{
+  dot.classList.toggle("active",match.status==="active"&&index===match.currentRound-1);
+  dot.classList.toggle("won",index<match.roundResults.length&&match.roundResults[index]?.winner===match.you);
+  dot.classList.toggle("lost",index<match.roundResults.length&&match.roundResults[index]?.winner!==match.you);
+ });
+ const feed=$("tbLiveRoundFeed");
+ if(feed)feed.innerHTML=(match.roundResults||[]).map(round=>{
+  const ownWon=round.winner===match.you;
+  const ownAttack=match.you==="one"?round.player_one_attack_tactic:round.player_two_attack_tactic;
+  const ownDefense=match.you==="one"?round.player_one_defense_tactic:round.player_two_defense_tactic;
+  const rivalAttack=match.you==="one"?round.player_two_attack_tactic:round.player_one_attack_tactic;
+  const rivalDefense=match.you==="one"?round.player_two_defense_tactic:round.player_one_defense_tactic;
+  const ownAttackScore=match.you==="one"?round.player_one_attack:round.player_two_attack;
+  const rivalDefenseScore=match.you==="one"?round.player_two_defense:round.player_one_defense;
+  return '<div class="tb-live-round-row '+(ownWon?"won":"lost")+'"><span>0'+round.round+'</span><div><b>'+(ownWon?"РАУНД ВЫИГРАН":"РАУНД ПРОИГРАН")+'</b><small>Ваша атака: '+escapeHtml(towerBattleLiveTacticLabel(ownAttack,"attack"))+' · защита: '+escapeHtml(towerBattleLiveTacticLabel(ownDefense,"defense"))+'<br>Соперник: '+escapeHtml(towerBattleLiveTacticLabel(rivalAttack,"attack"))+' / '+escapeHtml(towerBattleLiveTacticLabel(rivalDefense,"defense"))+'</small></div><strong>'+ownAttackScore+" : "+rivalDefenseScore+'</strong></div>';
+ }).join("");
+ const action=$("tbLiveActionPanel"),waiting=$("tbLiveWaiting"),submit=$("tbLiveSubmit"),status=$("tbLiveArenaStatus");
+ if(match.status==="completed"){
+  if(status)status.textContent="МАТЧ ЗАВЕРШЁН · "+(match.winner===match.you?"ПОБЕДА":"ПОРАЖЕНИЕ");
+  if(action)action.hidden=true;if(waiting)waiting.hidden=true;
+  if(match.profile)towerBattleLiveProfile=match.profile;
+  towerBattleLiveStopSync();
+  towerBattleLiveComplete(match);
+  return;
+ }
+ if(status)status.textContent=match.mySubmitted?"ВАШ ХОД ПРИНЯТ · ОЖИДАЕМ СОПЕРНИКА":"ВЫБЕРИТЕ ТАКТИКУ И ОТПРАВЬТЕ ХОД";
+ if(match.currentRound!==towerBattleLiveActionRound){
+  const plan=normalizeTowerBattleState(state.towerBattle);
+  towerBattleLiveAction={attack:plan.tactic,defense:plan.defenseTactic};
+  towerBattleLiveActionRound=match.currentRound;
+  towerBattleLiveSubmitting=false;
+ }
+ if(action)action.hidden=!!match.mySubmitted;
+ if(waiting)waiting.hidden=!match.mySubmitted;
+ if(match.mySubmitted){
+  set("tbLiveWaitingTitle","ХОД ОТПРАВЛЕН · РАУНД "+match.currentRound);
+  set("tbLiveWaitingCopy",match.opponentSubmitted?"Оба хода получены. Сервер рассчитывает результат…":"Ожидаем решение соперника. Раунд завершится автоматически по таймеру.");
+ }
+ set("tbLiveActionRound",match.currentRound);
+ if(submit){submit.disabled=!!match.mySubmitted||towerBattleLiveSubmitting;const label=submit.querySelector("b");if(label)label.textContent=towerBattleLiveSubmitting?"ОТПРАВЛЯЕМ ХОД…":"ОТПРАВИТЬ ХОД";}
+ towerBattleLiveRenderChoices();
+}
+function towerBattleLiveComplete(match){
+ if(towerBattleMenuPhase!=="live"||match.status!=="completed")return;
+ const won=match.winner===match.you;
+ const one=match.you==="one"?match.playerOne:match.playerTwo;
+ const two=match.you==="one"?match.playerTwo:match.playerOne;
+ const ownScore=match.you==="one"?match.playerOneScore:match.playerTwoScore;
+ const rivalScore=match.you==="one"?match.playerTwoScore:match.playerOneScore;
+ const set=(id,value)=>{const el=$(id);if(el)el.textContent=String(value??"");};
+ $("tbResultScreen")?.classList.toggle("loss",!won);
+ set("tbResultKicker","LIVE PvP · МАТЧ ЗАВЕРШЁН");
+ set("tbResultTitle",won?"ПОБЕДА!":"ПОРАЖЕНИЕ");
+ set("tbResultCopy",won?"Вы выиграли синхронное сражение против реального игрока.":"Соперник выиграл этот матч. Ваш ELO обновлён сервером.");
+ set("tbResultSeal",won?"♛":"⚡");
+ set("tbResultPlayerName",String(one.name||player).toUpperCase());set("tbResultRivalName",String(two.name||"СОПЕРНИК").toUpperCase());
+ set("tbResultPlayerScore",ownScore);set("tbResultRivalScore",rivalScore);
+ const delta=Number(match.myRatingDelta)||0,season=won?25:5;
+ const rewards=['<span class="tb-reward-chip">'+(delta>0?"+":"")+delta+' ELO · СЕРВЕР</span>','<span class="tb-reward-chip">+'+season+' ОЧКОВ СЕЗОНА</span>'];
+ $("tbResultRewards").innerHTML=rewards.join("");
+ const landedOwn=(match.roundResults||[]).filter(round=>match.you==="one"?round.player_one_landed:round.player_two_landed).length;
+ const landedRival=(match.roundResults||[]).filter(round=>match.you==="one"?round.player_two_landed:round.player_one_landed).length;
+ $("tbResultAnalysis").innerHTML='<div><b>ВАШИ ПОПАДАНИЯ</b><small>'+landedOwn+' из 3 атак достигли башни соперника.</small></div><div><b>ОТРАЖЕНО АТАК</b><small>'+Math.max(0,3-landedRival)+' из 3 атак соперника остановлены.</small></div>';
+ $("tbResultRounds").innerHTML=(match.roundResults||[]).map(round=>{
+  const ownWon=round.winner===match.you;
+  const ownAttack=match.you==="one"?round.player_one_attack_tactic:round.player_two_attack_tactic;
+  const ownDefense=match.you==="one"?round.player_one_defense_tactic:round.player_two_defense_tactic;
+  const rivalAttack=match.you==="one"?round.player_two_attack_tactic:round.player_one_attack_tactic;
+  const rivalDefense=match.you==="one"?round.player_two_defense_tactic:round.player_one_defense_tactic;
+  const ownAS=match.you==="one"?round.player_one_attack:round.player_two_attack;
+  const rivalDS=match.you==="one"?round.player_two_defense:round.player_one_defense;
+  return '<div class="tb-result-round"><div><b>РАУНД '+round.round+' · '+(ownWon?"ПОБЕДА":"ПОРАЖЕНИЕ")+'</b><small>Атака: '+escapeHtml(towerBattleLiveTacticLabel(ownAttack,"attack"))+' / Оборона: '+escapeHtml(towerBattleLiveTacticLabel(ownDefense,"defense"))+' · Соперник: '+escapeHtml(towerBattleLiveTacticLabel(rivalAttack,"attack"))+' / '+escapeHtml(towerBattleLiveTacticLabel(rivalDefense,"defense"))+'</small></div><strong>'+ownAS+" : "+rivalDS+'</strong></div>';
+ }).join("");
+ towerBattleCurrentMatch={id:match.id,queueMode:"ranked",live:true,committed:true};
+ towerBattleSetView("result");towerBattleRenderLobby();
 }
 async function towerBattleRefreshMatchPlayers(){
  if(!db)return;
@@ -7042,6 +7285,7 @@ function towerBattleChooseOpponent(queueMode="ranked"){
 async function towerBattleStartMatchmaking(queueMode="ranked"){
  if(towerBattleMenuPhase!=="lobby"&&towerBattleMenuPhase!=="result")return;
  if(queueMode==="ranked"&&state.peace){toast("Сначала вступите в рейтинговую лигу");return;}
+ if(queueMode==="ranked"){await towerBattleStartLiveQueue();return;}
  if(!window.OfficeTowerBattles||!window.OfficeTowerBattleArena){toast("Боевой модуль не загрузился");return;}
  const token=++towerBattleSearchToken;
  towerBattleSetView("searching");
@@ -7085,6 +7329,11 @@ async function towerBattleStartMatchmaking(queueMode="ranked"){
 function towerBattleCancelSearch(){
  towerBattleSearchToken++;
  if(towerBattleSearchInterval){clearInterval(towerBattleSearchInterval);towerBattleSearchInterval=0;}
+ if(towerBattleLiveQueuePolling){clearInterval(towerBattleLiveQueuePolling);towerBattleLiveQueuePolling=0;}
+ if(towerBattleLiveSearching){
+  towerBattleLiveSearching=false;
+  towerBattleLiveClient?.cancel().catch(error=>console.warn("Live queue cancel failed",error));
+ }
  towerBattleSetView("lobby");towerBattleRenderLobby();
 }
 function towerBattleLaunchMatch(match){
@@ -7205,6 +7454,9 @@ function towerBattleCompleteMatch(match){
 }
 function towerBattleArenaVisibility(){
  towerBattleArenaController?.setActive(towerBattleMenuPhase==="battle"&&!document.hidden);
+ if(towerBattleMenuPhase==="live"&&towerBattleLiveMatch?.id&&!document.hidden){
+  towerBattleLiveRefreshState().catch(error=>console.warn("Live PvP resume refresh failed",error));
+ }
 }
 $("tbBattleFindButton")?.addEventListener("click",()=>towerBattleStartMatchmaking("ranked"));
 $("tbBattlePracticeButton")?.addEventListener("click",()=>towerBattleStartMatchmaking("practice"));
