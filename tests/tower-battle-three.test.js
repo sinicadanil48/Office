@@ -1,4 +1,6 @@
 const assert=require("node:assert/strict");
+const fSource=require("../tower-battle-three.js").mount.toString();
+const source=require("node:fs").readFileSync(require("node:path").join(__dirname,"..","tower-battle-three.js"),"utf8");
 const arena=require("../tower-battle-three.js");
 
 const basic=arena.blueprint({attack:100,defense:110,overall:105});
@@ -26,7 +28,8 @@ const root={
 assert.equal(arena.mount(root,{}),null,"A device without a loaded WebGL context must gracefully use the existing Canvas fallback");
 assert.equal(arena.mount(null,{}),null,"A missing arena root must be harmless");
 
-assert.equal(arena.version,3,"The arena API exposes cinematic combat and a live-match finish sequence");
+assert.equal(arena.version,4,"The arena API exposes cinematic combat, class ability FX and live-match finish sequence");
+assert.ok(source.includes("function showAbilityCallout(") && source.includes("function activateAbilityVisual("), "The 3D battle renderer must visualize all three corporation abilities");
 assert.equal(arena.timing.practiceRoundMs,7200,"Practice rounds must have enough time to read the attack sequence");
 assert.equal(arena.timing.practiceFinishHoldMs,2200,"The final hit needs a visible destruction hold");
 assert.equal(arena.timing.liveRoundMs,5100,"Each live PvP round must play its full impact animation");
@@ -43,4 +46,4 @@ assert.equal(arena.damageAmount(100,100,false,false),26,"A balanced hit should r
 assert.ok(arena.damageAmount(140,90,true,true)>arena.damageAmount(100,100,false,false),"Critical breach/sabotage must cause additional damage");
 assert.ok(arena.damageAmount(1000,1,true,true)<=38,"HP damage must be capped to preserve multiple tactical exchanges");
 
-console.log("Three.js tower battle: blueprints, fallback, HP damage, framerate-safe FX and full tower collapse passed");
+console.log("Three.js tower battle: blueprints, fallback, HP damage, ability FX and full tower collapse passed");
