@@ -7463,6 +7463,9 @@ $("tbBattlePracticeButton")?.addEventListener("click",()=>towerBattleStartMatchm
 $("tbPvPModeToggle")?.addEventListener("click",towerBattleToggleLeague);
 $("tbAttackTactics")?.addEventListener("click",event=>{const button=event.target.closest("[data-tactic-kind=attack]");if(button)towerBattleSetDoctrine("attack",button.dataset.tacticId);});
 $("tbDefenseTactics")?.addEventListener("click",event=>{const button=event.target.closest("[data-tactic-kind=defense]");if(button)towerBattleSetDoctrine("defense",button.dataset.tacticId);});
+$("tbLiveAttackChoices")?.addEventListener("click",event=>{const button=event.target.closest("[data-live-attack]");if(button)towerBattleLiveSelect("attack",button.dataset.liveAttack);});
+$("tbLiveDefenseChoices")?.addEventListener("click",event=>{const button=event.target.closest("[data-live-defense]");if(button)towerBattleLiveSelect("defense",button.dataset.liveDefense);});
+$("tbLiveSubmit")?.addEventListener("click",towerBattleLiveSubmit);
 $("tbSearchCancel")?.addEventListener("click",towerBattleCancelSearch);
 $("tbBattleRematch")?.addEventListener("click",()=>{const mode=towerBattleCurrentMatch?.queueMode||"ranked";towerBattleCurrentMatch=null;towerBattleRenderLobby();towerBattleStartMatchmaking(mode);});
 $("tbBattleReturn")?.addEventListener("click",closeTowerBattleMode);
