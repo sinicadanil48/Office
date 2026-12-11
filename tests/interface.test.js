@@ -219,7 +219,7 @@ assert.ok(!html.includes("box(safeN*.34,wallH-.075,.12,.92,.035,.055,teal)") && 
 
 assert.ok(html.includes('src="./tower-battles.js"') && html.includes('id="towerBattleBoard"'), "The tower battle engine must be loaded and the arena must be present in Rating");
 assert.ok(html.includes('function renderAcademy()') && html.includes('ПОШАГОВОЕ ОБУЧЕНИЕ') && html.includes('data-academy-action'), "Cabinet must expose the staged director Academy and contextual task actions");
-assert.ok(html.includes('function towerBattleStart(targetId)') && html.includes('function renderTowerBattleBoard()') && html.includes('data-tower-battle='), "The skyscraper arena must expose challengeable training and league opponents");
+assert.ok(html.includes('function towerBattleStart(targetId,options={})') && html.includes('function towerBattleOnlinePlayers()') && html.includes('towerBattleTrainingRivals'), "The skyscraper arena must automatically select training or fresh league opponents without manual challenge controls");
 assert.ok(html.includes('towerBattle:normalizeTowerBattleState(state.towerBattle)') && html.includes('towerBattle:meta?.towerBattle'), "Battle statistics must persist in local and Supabase cloud snapshots");
 assert.ok(html.includes('#page-development #devMapDetail{bottom:calc(76px + env(safe-area-inset-bottom))!important'), "The selected development node detail must sit above the fixed bottom navigation");
 assert.ok(html.includes('#page-office .cab-kpi-grid') && html.includes('#page-business .panel') && html.includes('#page-settings .settings-row') && html.includes('#page-top .tower-battle-panel'), "The main secondary game tabs must use the compact layout layer");
