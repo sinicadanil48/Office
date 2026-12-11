@@ -468,7 +468,10 @@
           ? route.start.clone().lerp(route.threshold, smooth(progress / 0.46))
           : route.threshold.clone().lerp(route.destination, smooth((progress - 0.46) / 0.54));
         rig.root.position.copy(point);
-        rig.root.rotation.y = 0;
+        const travel = progress < 0.46
+          ? route.threshold.clone().sub(route.start)
+          : route.destination.clone().sub(route.threshold);
+        rig.root.rotation.y = Math.atan2(travel.x, travel.z);
         rig.root.userData.state = "walk";
       } else {
         const seat = this.garageEmployeeSeat || route.destination;
@@ -540,7 +543,7 @@
       const doorZ = -0.11;
 
       // Four closed perimeter walls. The front wall is built around the wide roller-door opening.
-      const facadeHeight = 2.52;
+      const facadeHeight = 2.84;
       const facadeDepth = 0.18;
       const leftPierWidth = Math.max(0.18, (n - openingWidth) / 2);
       const rightPierWidth = leftPierWidth;
@@ -549,26 +552,26 @@
         leftPierWidth / 2, facadeHeight / 2, doorZ);
       this.box(this.garageGroup, rightPierWidth, facadeHeight, facadeDepth, frontWallMat,
         n - rightPierWidth / 2, facadeHeight / 2, doorZ);
-      this.box(this.garageGroup, openingWidth + 0.18, 0.16, facadeDepth + 0.04, frontWallMat,
-        center, 2.44, doorZ);
+      this.box(this.garageGroup, openingWidth + 0.18, 0.14, facadeDepth + 0.04, frontWallMat,
+        center, 2.77, doorZ);
       const roofMat = this.material(0x263b47, 0.46, 0.62);
       const roofEdge = this.material(0xb5c4c6, 0.34, 0.72);
       this.garageRoof = this.box(this.garageGroup, n + 0.34, 0.18, n + 0.34,
-        roofMat, center, 2.66, center);
+        roofMat, center, 2.98, center);
       this.garageRoof.name = "IntroGarageFullRoof";
       this.box(this.garageGroup, n + 0.48, 0.065, 0.075, roofEdge,
-        center, 2.73, center - (n + 0.34) / 2, { castShadow: false });
+        center, 3.05, center - (n + 0.34) / 2, { castShadow: false });
       this.box(this.garageGroup, n + 0.48, 0.065, 0.075, roofEdge,
-        center, 2.73, center + (n + 0.34) / 2, { castShadow: false });
+        center, 3.05, center + (n + 0.34) / 2, { castShadow: false });
       this.box(this.garageGroup, 0.075, 0.065, n + 0.34, roofEdge,
-        center - (n + 0.34) / 2, 2.73, center, { castShadow: false });
+        center - (n + 0.34) / 2, 3.05, center, { castShadow: false });
       this.box(this.garageGroup, 0.075, 0.065, n + 0.34, roofEdge,
-        center + (n + 0.34) / 2, 2.73, center, { castShadow: false });
+        center + (n + 0.34) / 2, 3.05, center, { castShadow: false });
       const ceilingLight = this.material(0xf8dba4, 0.28, 0.08, {
         emissive: 0xe9b969, emissiveIntensity: 0.75
       });
       for (const x of [center - 1.05, center + 1.05]) {
-        this.box(this.garageGroup, 1.05, 0.025, 0.14, ceilingLight, x, 2.55, center + 0.55,
+        this.box(this.garageGroup, 1.05, 0.025, 0.14, ceilingLight, x, 2.78, center + 0.55,
           { castShadow: false, receiveShadow: false });
       }
       const jambMat = this.material(0x607987, 0.32, 0.78);
@@ -699,6 +702,9 @@
       );
       this.garageVisitorPath = null;
       this.buildGarageVisitor({ center, doorZ, destinationZ: center - 0.85 });
+      if (this.garageVisitorPath && this.garageEmployeeSeat) {
+        this.garageVisitorPath.destination.copy(this.garageEmployeeSeat);
+      }
       this.garageCarWheels = [];
       this.garageHeadlights = [];
 
@@ -1127,39 +1133,54 @@
           }
         }
 
-        // Living staff: a central circulation route plus a coffee corner on floor 04.
+        // Living office scene uses the same in-game NPC rigs, uniforms and state animations as the playable office.
         if (id <= 5) {
           this.createAmbientEmployee(interior, {
             x: id === 4 ? 3.25 : 3.45, z: id === 2 ? 3.05 : 3.55,
             motion: "walk", phase: id * 1.13, radiusX: id === 3 ? 1.05 : 0.82,
-            radiusZ: 0.26, speed: 0.48 + id * 0.025,
-            jacketColor: [0x34566b, 0x4b5265, 0x376b69, 0x665341, 0x48576c][index],
-            scale: 0.78
+            radiusZ: 0.26, speed: 0.48 + id * 0.025, scale: 0.90,
+            variantIndex: index % 5
+          });
+        }
+        if (id === 1) {
+          this.createAmbientEmployee(interior, {
+            x: 2.9, z: 5.5, motion: "walk", phase: 3.2,
+            radiusX: 0.48, radiusZ: 0.28, speed: 0.45,
+            scale: 0.90, variantIndex: 4
           });
         }
         if (id === 3) {
           this.createAmbientEmployee(interior, {
             x: 4.1, z: 2.6, motion: "walk", phase: 2.6,
             radiusX: 0.48, radiusZ: 0.72, speed: 0.42,
-            jacketColor: 0x6a4e42, scale: 0.76
+            scale: 0.90, variantIndex: 3
+          });
+          this.createAmbientEmployee(interior, {
+            x: 5.65, z: 2.75, motion: "walk", phase: 4.0,
+            radiusX: 0.42, radiusZ: 0.34, speed: 0.39,
+            scale: 0.90, variantIndex: 4
           });
         }
         if (id === 4) {
           this.createAmbientEmployee(interior, {
             x: 4.55, z: 5.65, motion: "coffee", phase: 0.5,
-            facing: -0.35, jacketColor: 0x3e596b, scale: 0.78
+            facing: -0.35, scale: 0.90, variantIndex: 2
           });
           this.createAmbientEmployee(interior, {
             x: 5.85, z: 4.70, motion: "coffee", phase: 2.0,
-            facing: Math.PI + 0.28, jacketColor: 0x76513f,
-            shirtColor: 0xf1dfc1, scale: 0.78
+            facing: Math.PI + 0.28, scale: 0.90, variantIndex: 4
+          });
+          this.createAmbientEmployee(interior, {
+            x: 2.65, z: 5.55, motion: "walk", phase: 4.7,
+            radiusX: 0.42, radiusZ: 0.30, speed: 0.43,
+            scale: 0.90, variantIndex: 1
           });
         }
         if (id === 5) {
           this.createAmbientEmployee(interior, {
             x: 3.55, z: 3.55, motion: "walk", phase: 4.1,
             radiusX: 0.62, radiusZ: 0.52, speed: 0.36,
-            jacketColor: 0x766044, scale: 0.76
+            scale: 0.90, variantIndex: 1
           });
         }
 
@@ -1507,7 +1528,7 @@
     setStage(index) {
       const stages = [
         ["ОДНА ИДЕЯ. ОДИН ГАРАЖ.", "Здесь начинается компания. С первого компьютера, первого рабочего места и первой команды."],
-        ["ПРОЕКТ ПОЛУЧИЛ ЗЕЛЁНЫЙ СВЕТ", "Подписан контракт. На столе — макет башни, которой ещё предстоит вырасти."],
+        ["БИТВА БАШЕН", "Работник пишет код в гараже, а три корпорации соревнуются за место на вершине рынка."],
         ["СТРОИМ БУДУЩЕЕ", "Пять этажей. Новые рабочие места. Команда становится корпорацией."],
         ["ВЫШЕ ГОРОДА", "Каждый этаж работает. Лифт поднимается. Вся компания движется вперёд."],
         ["ТВОЯ КОРПОРАЦИЯ", "От первого рабочего места — к собственной империи."]
@@ -1546,8 +1567,8 @@
 
       // The acts overlap by a few frames so no empty background is exposed
       // while the camera leaves one location and arrives at the next.
-      this.garageGroup.visible = t < 7.72;
-      this.cityGroup.visible = true;
+      this.garageGroup.visible = t < 15.72;
+      this.cityGroup.visible = t >= 30.5;
       this.battleGroup.visible = t >= 7.35 && t < 15.72;
       this.towerGroup.visible = t >= 14.95;
 
@@ -1581,7 +1602,7 @@
       }
 
       if (this.ambientMotes) {
-        this.ambientMotes.visible = t < 7.72 || (t >= 14.9 && t < 38.2);
+        this.ambientMotes.visible = t < 15.72 || (t >= 14.9 && t < 38.2);
         const positions = this.ambientMotes.geometry.attributes.position;
         for (let i = 0; i < this.moteSeeds.length; i++) {
           const seed = this.moteSeeds[i], phase = t * seed.speed + seed.phase;
@@ -1645,25 +1666,27 @@
         );
       }
 
-      // The signed-project vignette builds a miniature headquarters one module at a time.
-      this.marketProjectPieces?.forEach((piece) => {
-        const progress = smooth((t - piece.start) / 0.52);
-        piece.node.visible = t >= piece.start;
-        piece.node.position.y = piece.baseY + (1 - progress) * 0.72;
+      // The garage computer sends data pulses to the three rival skyscrapers.
+      this.rivalSignals?.forEach((signal) => {
+        const progress = wrap01(t * signal.speed + signal.phase);
+        signal.pulse.position.copy(signal.curve.getPointAt(progress));
+        signal.pulse.scale.setScalar(0.82 + 0.30 * Math.sin(t * 5.4 + signal.phase));
+        signal.lineMaterial.opacity = 0.17 + 0.18 * (0.5 + 0.5 * Math.sin(t * 2.2 + signal.phase));
+        signal.light.intensity = 0.35 + 0.42 * (0.5 + 0.5 * Math.sin(t * 3.0 + signal.phase));
       });
-      if (this.marketProjectRoof) {
-        const roofProgress = smooth((t - 12.95) / 0.62);
-        this.marketProjectRoof.visible = t >= 12.95;
-        this.marketProjectRoof.position.y = 2.0 + (1 - roofProgress) * 0.62;
-      }
+      this.rivalTowers?.forEach((entry) => {
+        entry.beacon.material.emissiveIntensity =
+          0.62 + 0.50 * (0.5 + 0.5 * Math.sin(t * 2.4 + entry.phase));
+        entry.light.intensity = 0.28 + 0.40 * (0.5 + 0.5 * Math.sin(t * 2.8 + entry.phase));
+      });
       if (this.marketDecisionLabel?.material) {
-        this.marketDecisionLabel.material.opacity = smooth((t - 13.65) / 0.75);
+        this.marketDecisionLabel.material.opacity = smooth((t - 9.0) / 0.9);
       }
       if (this.marketPulseLight) {
-        this.marketPulseLight.intensity = 0.48 + (0.5 + 0.5 * Math.sin(t * 2.4)) * 0.55;
+        this.marketPulseLight.intensity = 0.60 + (0.5 + 0.5 * Math.sin(t * 3.1)) * 0.86;
       }
       if (this.marketProjectGlow) {
-        this.marketProjectGlow.intensity = 0.18 + smooth((t - 10.0) / 3.2) * 0.82;
+        this.marketProjectGlow.intensity = 0.25 + 0.55 * (0.5 + 0.5 * Math.sin(t * 2.1));
       }
 
             // The full floors are never scaled: walls, glazing, trim and lift sections are installed individually.
@@ -1691,8 +1714,8 @@
         const handoff = this.reducedMotion ? 0 : smooth((t - 5.85) / 1.65);
         const cameraBasePosition = this.reducedMotion ? this.garageCameraFixedPosition : followPosition;
         const cameraBaseTarget = this.reducedMotion ? this.garageCameraFixedTarget : followTarget;
-        const broadPosition = vec(7.5, 4.75, -16.5);
-        const broadTarget = vec(0, 1.08, 0.25);
+        const broadPosition = vec(-1.5, 5.2, -10.8);
+        const broadTarget = vec(-0.5, 2.0, 0.2);
         const desiredPosition = cameraBasePosition.clone().lerp(broadPosition, handoff);
         const desiredTarget = cameraBaseTarget.clone().lerp(broadTarget, handoff);
         if (this.reducedMotion) this.camera.position.copy(desiredPosition);
@@ -1701,15 +1724,16 @@
         this.camera.updateProjectionMatrix();
         this.camera.lookAt(desiredTarget);
       } else if (t < 15.5) {
-        const move = smooth((t - 7.5) / 3.3);
-        const cameraPosition = vec(7.5, 4.75, -16.5).lerp(vec(2.0, 5.9, 12.4), move);
-        cameraPosition.x += Math.sin((t - 10.8) * 0.32) * 0.22 * move;
-        cameraPosition.y += Math.sin((t - 10.8) * 0.42) * 0.06 * move;
+        // Start on the garage wide frame, then orbit out to reveal all three rivals.
+        const move = smooth((t - 7.5) / 8.0);
+        const cameraPosition = vec(-1.5, 5.2, -10.8).lerp(vec(2.0, 5.9, 12.4), move);
+        cameraPosition.x += Math.sin(move * Math.PI) * 0.38;
+        cameraPosition.y += Math.sin(move * Math.PI) * 0.48;
         this.camera.position.copy(cameraPosition);
-        this.camera.fov = lerp(44, 43, move);
+        this.camera.fov = lerp(49, 43, move);
         this.camera.updateProjectionMatrix();
-        const look = vec(0, 1.08, 0.25).lerp(vec(0, 1.8, -4.42), move);
-        look.y += Math.sin(t * 0.48) * 0.045 * move;
+        const look = vec(-0.5, 2.0, 0.2).lerp(vec(0, 1.8, -4.42), move);
+        look.y += Math.sin(t * 0.48) * 0.045 * (1 - move);
         this.camera.lookAt(look);
         this.applyReducedMotionCamera(vec(2.0, 5.9, 12.4), vec(0, 1.8, -4.42), 43);
       } else if (t < 30.5) {
