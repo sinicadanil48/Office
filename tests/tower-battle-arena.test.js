@@ -53,14 +53,16 @@ controller.play(result,{onRound:round=>rounds.push(round.round),onComplete:()=>c
 const start=performance.now();
 harness.tick(start+100);
 assert.deepEqual(rounds,[1],"The first round callback should fire");
-harness.tick(start+1800);
-assert.deepEqual(rounds,[1,2],"The second round callback should fire after round one");
-harness.tick(start+3600);
-assert.deepEqual(rounds,[1,2,3],"The third round callback should fire after round two");
-harness.tick(start+5100);
-assert.equal(completed,0,"The arena must not finish before all three rounds have played");
-harness.tick(start+5400);
-assert.equal(completed,1,"The arena must complete once after the third round");
+harness.tick(start+7300);
+assert.deepEqual(rounds,[1,2],"The second round callback should fire after the full first round");
+harness.tick(start+14500);
+assert.deepEqual(rounds,[1,2,3],"The third round callback should fire after the full second round");
+harness.tick(start+22000);
+assert.equal(completed,0,"The arena must remain in combat through the third round");
+harness.tick(start+24000);
+assert.equal(completed,0,"The final destruction animation must remain visible before the result screen");
+harness.tick(start+25900);
+assert.equal(completed,1,"The arena must complete once after the final hit and destruction hold");
 assert.match(harness.nodes.get("[data-arena-round]").textContent,/МАТЧ ЗАВЕРШЁН/);
 
 controller.setActive(false);
