@@ -145,3 +145,17 @@ Reference URLs:
 - The subsequent floor-scoped event helper and garage visibility assertions were added to main after that run; rerun CI on the latest commit to validate those final follow-up changes.
 - Telegram WebView/WebGL visuals and touch interactions still require an on-device play check; automated CI does not emulate the Telegram runtime or render the Three.js scene.
 - Follow-up migration: local and cloud snapshots matching the old reset bug's fingerprint (default balance/progression, empty active layout, multiple stale building floors and missing floorLayouts) are normalized to one garage at load time. Cloud recovery also clears runtime state before applying the clean snapshot, then the clean state is saved back.
+
+
+## Player profile, asynchronous league and tower presentation — 2026-12-11
+
+- The Player destination now shows the director's prestige placement, locally stored league rating, battle record, best streak, corporate-development progress and direct actions for achievements and the daily reward.
+- The development map has one-tap branch shortcuts which reuse the existing node selection and centering behaviour.
+- The first newly purchased physical office floor receives a modest decorative lobby set (two plants and a bookcase). These items do not add passive income and do not bypass the first workstation onboarding.
+- The tower overview removes redundant floor-number plaques and adds a glazed double-leaf entrance portal to the first storey facade.
+- The tower battle engine now supports three attack doctrines and three defensive profiles across the existing three-round model. Battle history persists the round scores and rating movement. Opponents with saved profiles older than 14 days are filtered from the arena list.
+- PvP boundary: this repository contains a browser client and Supabase player-profile read/upsert flow, but no dedicated battle Edge Function, queue, server-authoritative result validator or battle tables. Ranked fights therefore remain asynchronous client-side simulations against saved tower snapshots; only the initiating player's profile receives the result. A real-time, cheat-resistant PvP mode still requires backend deployment and schema work.
+
+### Verification notes
+- Extended Node tests for tactical attack/defence modifiers and interface regression checks for the Player profile, development shortcuts, first-floor lobby, entrance geometry and removal of tower floor-number labels.
+- JavaScript syntax parsing passed for all executable inline scripts after the client changes. Telegram WebView/WebGL appearance still requires device-side review.
