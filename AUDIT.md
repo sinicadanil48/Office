@@ -161,3 +161,5 @@ Reference URLs:
 - JavaScript syntax parsing passed for all executable inline scripts after the client changes. Telegram WebView/WebGL appearance still requires device-side review.
 
 - Compatibility hardening: legacy saves with a purchased but empty floor 01 receive the decorative lobby once; the gift flag is persisted in both local and cloud metadata. Arena challenge handlers reject stale opponent snapshots even when reached from the leaderboard, and recent battle history includes per-round scores.
+
+- A full new-game reset clears the first-floor lobby gift flag so the welcome set is available again on the next floor-01 purchase.
