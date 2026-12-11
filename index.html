@@ -1122,7 +1122,7 @@ function createTowerBattleState(){return {battles:0,wins:0,losses:0,streak:0,bes
 function normalizeTowerBattleState(value){
  const s=value&&typeof value==="object"?value:{},aT=["assault","breach","precision","disruption"],dT=["balanced","adaptive","bastion","counter"]
  const history=Array.isArray(s.history)?s.history.slice(-8).filter(x=>x&&typeof x==="object").map(x=>({
-  opponentId:String(x.opponentId||"").slice(0,100),name:String(x.name||"Соперник").slice(0,48),kind:x.kind==="ranked"?"ranked":"practice",won:!!x.won,
+  opponentId:String(x.opponentId||"").slice(0,100),liveMatchId:String(x.liveMatchId||"").slice(0,64),name:String(x.name||"Соперник").slice(0,48),kind:x.kind==="ranked"?"ranked":"practice",won:!!x.won,
   reward:Math.max(0,Math.floor(Number(x.reward)||0)),at:Math.max(0,Number(x.at)||0),
   attackerWins:Math.max(0,Math.min(3,Number(x.attackerWins)||0)),defenderWins:Math.max(0,Math.min(3,Number(x.defenderWins)||0)),
   ratingDelta:Math.max(-100,Math.min(100,Math.floor(Number(x.ratingDelta)||0))),ratingAfter:Math.max(100,Math.min(5000,Math.floor(Number(x.ratingAfter)||1000))),
@@ -7245,8 +7245,9 @@ function towerBattleLiveComplete(match){
  const landedOwn=(match.roundResults||[]).filter(round=>match.you==="one"?round.player_one_landed:round.player_two_landed).length;
  const landedRival=(match.roundResults||[]).filter(round=>match.you==="one"?round.player_two_landed:round.player_one_landed).length;
  $("tbResultAnalysis").innerHTML='<div><b>ВАШИ ПОПАДАНИЯ</b><small>'+landedOwn+' из 3 атак достигли башни соперника.</small></div><div><b>ОТРАЖЕНО АТАК</b><small>'+Math.max(0,3-landedRival)+' из 3 атак соперника остановлены.</small></div>';
- if(!match.historySaved){
-  const battle=normalizeTowerBattleState(state.towerBattle);
+ const historyState=normalizeTowerBattleState(state.towerBattle);
+ if(!match.historySaved&&!historyState.history.some(item=>item.liveMatchId===String(match.id))){
+  const battle=historyState;
   const ownIsOne=match.you==="one";
   const roundHistory=(match.roundResults||[]).map(round=>{
    const ownAttack=(ownIsOne?round.player_one_attack_tactic:round.player_two_attack_tactic)||"assault";
@@ -7267,7 +7268,7 @@ function towerBattleLiveComplete(match){
   const rivalScore=Number(ownIsOne?match.playerTwoScore:match.playerOneScore)||0;
   const opponentName=String(ownIsOne?match.playerTwo?.name||"Соперник":match.playerOne?.name||"Соперник");
   battle.history.push({
-   opponentId:"",name:opponentName,kind:"ranked",won:match.winner===match.you,reward:0,at:Date.now(),
+   opponentId:"",liveMatchId:String(match.id),name:opponentName,kind:"ranked",won:match.winner===match.you,reward:0,at:Date.now(),
    attackerWins:ownScore,defenderWins:rivalScore,ratingDelta:Number(match.myRatingDelta)||0,
    ratingAfter:Number(match.profile?.rating||towerBattleLiveProfile?.rating||1000),rounds:roundHistory
   });
