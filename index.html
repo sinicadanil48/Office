@@ -1092,10 +1092,10 @@ window.addEventListener("unhandledrejection",function(e){showOfficeFatal("Unhand
 </script>
 <script src="./building-floors.js"></script>
 <script src="./office-events.js"></script>
-<script src="./tower-battles.js"></script>
+<script src="./tower-battles.js?v=20261212-classes-abilities-v1"></script>
 <script src="./tower-battle-arena.js"></script>
-<script src="./tower-battle-three.js?v=20261212-hit-callouts-v1"></script>
-<script src="./tower-battle-live.js"></script>
+<script src="./tower-battle-three.js?v=20261212-classes-abilities-v1"></script>
+<script src="./tower-battle-live.js?v=20261212-classes-abilities-v1"></script>
 <script>
 (function(){
 "use strict";
@@ -7356,6 +7356,8 @@ function towerBattleLiveEnsureArena(match,one,two){
   const rivalCritical=!!(ownIsOne?round.player_two_critical:round.player_one_critical);
   const ownSabotage=!!(ownIsOne?round.player_one_sabotage:round.player_two_sabotage);
   const rivalSabotage=!!(ownIsOne?round.player_two_sabotage:round.player_one_sabotage);
+  const ownAbility=ownIsOne?round.player_one_ability:round.player_two_ability;
+  const rivalAbility=ownIsOne?round.player_two_ability:round.player_one_ability;
   const finalRound=match.status==="completed"&&Number(round.round)===3;
   if(finalRound)towerBattleLiveResultQueued=true;
   const combat=window.OfficeTowerBattleThree;
@@ -7365,6 +7367,7 @@ function towerBattleLiveEnsureArena(match,one,two){
    playerCritical:ownCritical,opponentCritical:rivalCritical,playerSabotage:ownSabotage,opponentSabotage:rivalSabotage,
    playerDamage:ownLanded?combat.damageAmount(ownAttack,rivalDefense,ownCritical,ownSabotage):0,
    opponentDamage:rivalLanded?combat.damageAmount(rivalAttack,ownDefense,rivalCritical,rivalSabotage):0,
+   playerAbility:ownAbility,opponentAbility:rivalAbility,
    playerWon:round.winner===match.you,
    label:"РАУНД "+round.round+" · "+(round.winner===match.you?"ПОБЕДА ВАШЕЙ КОРПОРАЦИИ":"ПРЕИМУЩЕСТВО СОПЕРНИКА"),
    onComplete:()=>{
