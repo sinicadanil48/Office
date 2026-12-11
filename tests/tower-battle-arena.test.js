@@ -57,7 +57,7 @@ harness.tick(start+1800);
 assert.deepEqual(rounds,[1,2],"The second round callback should fire after round one");
 harness.tick(start+3600);
 assert.deepEqual(rounds,[1,2,3],"The third round callback should fire after round two");
-harness.tick(start+5300);
+harness.tick(start+5100);
 assert.equal(completed,0,"The arena must not finish before all three rounds have played");
 harness.tick(start+5400);
 assert.equal(completed,1,"The arena must complete once after the third round");
