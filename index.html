@@ -6632,7 +6632,7 @@ function renderTowerBattleBoard(){
 function towerBattleStart(targetId,options={}){
  if(!window.OfficeTowerBattles)return false;
  const now=Date.now(),battle=normalizeTowerBattleState(state.towerBattle),automatic=!!options.automatic;
- if(now<battle.nextBattleAt||towerBattleAutoLock)return false;
+ if(now<battle.nextBattleAt)return false;
  let rival=null,ranked=false;
  if(String(targetId).startsWith("training_"))rival=towerBattleTrainingRivals().find(item=>item.id===String(targetId));
  else{
