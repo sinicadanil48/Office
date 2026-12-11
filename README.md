@@ -57,7 +57,13 @@ Set `TELEGRAM_BOT_TOKEN` to the token of the Telegram bot that hosts the Mini Ap
 
 The migrations create the `players` table and the server-owned live PvP profile, queue and match tables. Row-level security blocks direct `anon` and `authenticated` access; only Edge Functions use the service role. Ranked PvP requires a valid Telegram session, a saved player row with `mode="compete"`, and another eligible player in the queue. AI training remains local and does not change live rating.
 
-Existing browser local saves are restored and uploaded to the new project on the player's first Telegram launch after deployment. This is a per-device migration; it does not bulk-copy cloud-only rows from the previous Supabase project. Keep the previous project available until players have migrated their local saves. The legacy Telegram push-notification endpoint is still hosted on the previous project and is separate from the new game-data/PvP backend.
+Existing browser local saves are restored and uploaded to the new project on the player's first Telegram launch after deployment. To also migrate cloud-only profiles from the previous project, configure these optional server secrets before deploying `office-cloud`:
+
+```bash
+supabase secrets set LEGACY_SUPABASE_URL="https://pksslllgveuozcxcedwx.supabase.co" LEGACY_SUPABASE_ANON_KEY="YOUR_PREVIOUS_PROJECT_ANON_KEY"
+```
+
+Use the previous project's public anon/publishable key from its API settings; never use its service-role key. On a player's first login, the function copies only that verified Telegram player's own old row, preserves its timestamp, and writes it into the new database. Without these optional secrets, browser-local saves still migrate, but cloud-only rows do not. Keep the previous project available during migration. The legacy Telegram push-notification endpoint is still hosted on the previous project and is separate from the new game-data/PvP backend.
 
 ## Economy and saves
 Cash income, prestige and offline income aggregate all physical floor layouts. Employee energy/mood affects productivity; offline DDoS and blocked-desk periods remain included. Physical floor metadata and all floor layouts are saved in local storage and the Supabase layout metadata. Telegram CloudStorage provides an additional chunked backup.
