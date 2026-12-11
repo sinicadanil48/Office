@@ -163,3 +163,5 @@ Reference URLs:
 - Compatibility hardening: legacy saves with a purchased but empty floor 01 receive the decorative lobby once; the gift flag is persisted in both local and cloud metadata. Arena challenge handlers reject stale opponent snapshots even when reached from the leaderboard, and recent battle history includes per-round scores.
 
 - A full new-game reset clears the first-floor lobby gift flag so the welcome set is available again on the next floor-01 purchase.
+
+- The first-floor welcome set is now a practical lobby: 3D reception counter, water cooler, coffee machine, two plants and a bookcase. All starter items have zero passive income; existing non-empty first-floor layouts are left untouched.
