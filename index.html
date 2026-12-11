@@ -7120,7 +7120,7 @@ function towerBattleRenderLobby(){
  if(modeCopy)modeCopy.textContent=joined?"СОРЕВНОВАТЕЛЬНЫЙ РЕЖИМ · ДОСТУП ОТКРЫТ":"МИРНЫЙ РЕЖИМ · РЕЙТИНГ ЗАКРЫТ";
  if(toggle)toggle.textContent=joined?"ВЫЙТИ ИЗ ЛИГИ":"ВСТУПИТЬ В ЛИГУ";
  if(find)find.disabled=!joined||!tgUser||!tg?.initData;
- set("tbLobbyStreak","СЕРИЯ · "+(Number(battle.streak)||0));
+ set("tbLobbyStreak","СЕРИЯ · "+(live?Number(live.streak)||0:Number(battle.streak)||0));
  set("tbPowerAttack",Number(power.attack||0).toLocaleString("ru-RU"));
  set("tbPowerDefense",Number(power.defense||0).toLocaleString("ru-RU"));
  set("tbPowerFloors",Number(power.metrics?.floors||0));
