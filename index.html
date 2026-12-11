@@ -6895,7 +6895,7 @@ function towerBattleLaunchMatch(match){
  const arena=$("towerBattleArena");
  if(!arena)return;
  towerBattleArenaController=window.OfficeTowerBattleArena.mount(arena,{
-  ownPower:match.ownPower,rivalPower:match.rival.power,ownName:player,rivalName:match.rival.name
+  ownPower:match.ownPower,rivalPower:match.rival.power,ownName:player,rivalName:match.rival.name,active:false
  });
  if(!towerBattleArenaController){toast("Анимация недоступна на этом устройстве — рассчитываем результат без неё");towerBattleCompleteMatch(match);return;}
  towerBattleArenaController.setActive(!document.hidden);
