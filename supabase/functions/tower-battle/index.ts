@@ -1,0 +1,243 @@
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+
+const corsHeaders = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+  "Access-Control-Allow-Methods": "POST, OPTIONS"
+};
+const ATTACKS = new Set(["assault", "breach", "precision", "disruption"]);
+const DEFENCES = new Set(["balanced", "adaptive", "bastion", "counter"]);
+const encoder = new TextEncoder();
+
+function json(data: unknown, status = 200) {
+  return new Response(JSON.stringify(data), {
+    status,
+    headers: { ...corsHeaders, "Content-Type": "application/json" }
+  });
+}
+function safeNumber(value: unknown, fallback = 0) {
+  const number = Number(value);
+  return Number.isFinite(number) ? number : fallback;
+}
+function asObject(value: unknown): Record<string, any> {
+  return value && typeof value === "object" && !Array.isArray(value) ? value as Record<string, any> : {};
+}
+function extractMeta(layout: unknown) {
+  const list = Array.isArray(layout) ? layout : [];
+  return asObject(list.find((item: any) => item && item.type === "__meta"));
+}
+function computePower(record: Record<string, any>) {
+  const meta = extractMeta(record.layout);
+  const legacy = Array.isArray(record.layout) ? record.layout.filter((item: any) => item && item.type !== "__meta" && item.type !== "boss") : [];
+  const layouts = asObject(meta.floorLayouts);
+  const objects = Object.keys(layouts).length
+    ? Object.values(layouts).flatMap((items: any) => Array.isArray(items) ? items : []).filter((item: any) => item && item.type !== "__meta" && item.type !== "boss")
+    : legacy;
+  const floors = Array.isArray(meta.buildingFloors)
+    ? meta.buildingFloors.filter((floor: any) => Number(floor?.id) > 0 && floor?.built !== false).length
+    : Object.keys(layouts).filter((id) => Number(id) > 0).length;
+  const progress = Array.isArray(meta.developmentProgress) ? meta.developmentProgress : [];
+  const techIds = ["it","media","agency","trade","invest","itservice","itdev","itinfra","itsec","mediaads","mediastudio","agencyteam","agencylarge","trademarket","investportfolio"];
+  const branchIds = ["it","media","agency","trade","invest"];
+  const advancedTypes = new Set(["server","sysadmin","itservice","itdev","itinfra","itsec","agency_studio","agency_project","agency_contract_hub","media_ads","media_studio","trade_terminal","invest_terminal","ceo"]);
+  const business = asObject(meta.businessBonus);
+  const agencyStaff = Array.isArray(business.agencyStaff) ? business.agencyStaff : [];
+  const branchStaff = Array.isArray(business.branchOps?.staff) ? business.branchOps.staff : [];
+  const employees = [...agencyStaff, ...branchStaff].filter((person: any) => person && person.hired !== false && person.assigned !== false).length;
+  const upgradeLevels = objects.reduce((sum: number, item: any) => sum + Math.max(0, Math.min(20, (Number(item.level) || 1) - 1)), 0);
+  const upgradedObjects = objects.filter((item: any) => (Number(item.level) || 1) > 1).length;
+  const upgradedAdvanced = objects.filter((item: any) => advancedTypes.has(item.type)).length;
+  const prestige = Math.max(0, safeNumber(record.prestige));
+  const income = Math.max(0, safeNumber(record.income));
+  const security = objects.filter((item: any) => item.type === "security" || item.type === "itsec").length;
+  const desks = objects.filter((item: any) => item.type === "desk").length;
+  const technology = progress.filter((id: string) => techIds.includes(id)).length;
+  const branches = branchIds.filter((id) => progress.includes(id)).length;
+  const incomeScore = Math.min(58, Math.log1p(income) * 5.2);
+  const attack = Math.round(
+    80 + Math.min(145, Math.sqrt(prestige) * 1.8) + incomeScore + floors * 11 + desks * 5.5 +
+    technology * 9 + progress.length * 3.15 + technology * 2.4 + branches * 4 +
+    upgradeLevels * 2.35 + upgradedObjects * 1.1 + upgradedAdvanced * 4.4 + employees * 1.35 +
+    Math.min(35, safeNumber(meta.towerBattle?.wins)) * 0.8 + Math.min(180, objects.length) * 0.18
+  );
+  const defense = Math.round(
+    82 + Math.min(115, Math.sqrt(prestige) * 1.52) + floors * 14 + security * 23 + desks * 1.35 +
+    technology * 6.2 + progress.length * 2.35 + technology * 2 + branches * 4.6 +
+    upgradeLevels * 1.85 + upgradedObjects * 1.35 + upgradedAdvanced * 3.1 + employees * 1.1 +
+    Math.min(35, safeNumber(meta.towerBattle?.wins)) * 0.6 + Math.min(180, objects.length) * 0.32
+  );
+  const overall = Math.round((attack + defense) / 2 + incomeScore * 0.18);
+  return { attack, defense, overall };
+}
+async function verifyTelegram(initData: string, botToken: string) {
+  if (!initData || !botToken) throw new Error("Telegram authentication is not configured");
+  const params = new URLSearchParams(initData);
+  const receivedHash = params.get("hash") || "";
+  const authDate = safeNumber(params.get("auth_date"), 0);
+  if (!receivedHash || !authDate || Math.abs(Date.now() / 1000 - authDate) > 86400) {
+    throw new Error("Telegram session expired. Reopen the game from Telegram.");
+  }
+  params.delete("hash");
+  const checkString = [...params.entries()].sort(([a], [b]) => a.localeCompare(b))
+    .map(([key, value]) => key + "=" + value).join("\n");
+  const keyMaterial = await crypto.subtle.importKey("raw", encoder.encode("WebAppData"), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  const secret = await crypto.subtle.sign("HMAC", keyMaterial, encoder.encode(botToken));
+  const hmacKey = await crypto.subtle.importKey("raw", secret, { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  const signature = new Uint8Array(await crypto.subtle.sign("HMAC", hmacKey, encoder.encode(checkString)));
+  const expectedHash = [...signature].map((byte) => byte.toString(16).padStart(2, "0")).join("");
+  if (expectedHash.length !== receivedHash.length) throw new Error("Invalid Telegram signature");
+  let difference = 0;
+  for (let index = 0; index < expectedHash.length; index++) difference |= expectedHash.charCodeAt(index) ^ receivedHash.charCodeAt(index);
+  if (difference !== 0) throw new Error("Invalid Telegram signature");
+  const userRaw = params.get("user");
+  if (!userRaw) throw new Error("Telegram user is missing");
+  const user = JSON.parse(userRaw);
+  if (!user?.id) throw new Error("Telegram user id is missing");
+  return user;
+}
+function publicMatch(row: Record<string, any>, playerId: string, profile?: Record<string, any>) {
+  const isOne = row.player_one_id === playerId;
+  const roundKey = String(row.current_round);
+  const actions = asObject(asObject(row.round_actions)[roundKey]);
+  const opponentId = isOne ? row.player_two_id : row.player_one_id;
+  return {
+    id: row.id,
+    status: row.status,
+    you: isOne ? "one" : "two",
+    currentRound: row.current_round,
+    deadlineAt: row.round_deadline_at,
+    playerOne: { name: row.player_one_name, power: row.player_one_power, rating: row.player_one_rating },
+    playerTwo: { name: row.player_two_name, power: row.player_two_power, rating: row.player_two_rating },
+    playerOneScore: row.player_one_score,
+    playerTwoScore: row.player_two_score,
+    roundResults: row.round_results || [],
+    mySubmitted: Boolean(actions[playerId]),
+    opponentSubmitted: Boolean(actions[opponentId]),
+    winner: row.winner_id === row.player_one_id ? "one" : row.winner_id === row.player_two_id ? "two" : null,
+    myRatingDelta: isOne ? row.player_one_rating_delta : row.player_two_rating_delta,
+    opponentRatingDelta: isOne ? row.player_two_rating_delta : row.player_one_rating_delta,
+    profile: profile || null
+  };
+}
+async function publishMatch(admin: any, match: Record<string, any>, userIds: string[]) {
+  const channel = admin.channel("tower-battle:" + match.id);
+  try {
+    await new Promise<void>((resolve) => {
+      const timeout = setTimeout(resolve, 2500);
+      channel.subscribe((status: string) => {
+        if (status === "SUBSCRIBED" || status === "CHANNEL_ERROR" || status === "TIMED_OUT") {
+          clearTimeout(timeout);
+          resolve();
+        }
+      });
+    });
+    const payload = {
+      type: "broadcast",
+      event: "state",
+      payload: { match_id: match.id, status: match.status, current_round: match.current_round }
+    };
+    await channel.send(payload);
+  } catch (error) {
+    console.warn("Battle broadcast failed", error);
+  } finally {
+    try { await admin.removeChannel(channel); } catch { /* Broadcast is best-effort; clients poll as fallback. */ }
+  }
+}
+Deno.serve(async (request: Request) => {
+  if (request.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
+  if (request.method !== "POST") return json({ error: "Method not allowed" }, 405);
+  try {
+    const body = await request.json();
+    const env = Deno.env;
+    const url = env.get("SUPABASE_URL") || "";
+    const serviceKey = env.get("SUPABASE_SERVICE_ROLE_KEY") || "";
+    const botToken = env.get("TELEGRAM_BOT_TOKEN") || "";
+    if (!url || !serviceKey || !botToken) return json({ error: "Live PvP server is not configured" }, 503);
+    const telegramUser = await verifyTelegram(String(body.initData || ""), botToken);
+    const playerId = String(telegramUser.id);
+    const admin = createClient(url, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
+    const { data: playerRow, error: playerError } = await admin.from("players")
+      .select("id,username,income,prestige,layout,mode")
+      .eq("id", playerId).maybeSingle();
+    if (playerError) throw playerError;
+    if (!playerRow) return json({ error: "Cloud profile not found. Save your game and try again." }, 409);
+
+    const action = String(body.action || "");
+    if (action === "profile") {
+      const { data, error } = await admin.rpc("tower_battle_get_profile", { p_player_id: playerId });
+      if (error) throw error;
+      return json({ profile: data });
+    }
+    if (action === "join") {
+      if (playerRow.mode !== "compete") return json({ error: "Enable competitive mode before joining the live league." }, 403);
+      const power = computePower(playerRow);
+      const meta = extractMeta(playerRow.layout);
+      const saved = asObject(meta.towerBattle);
+      const loadout = {
+        attack: ATTACKS.has(saved.tactic) ? saved.tactic : "assault",
+        defense: DEFENCES.has(saved.defenseTactic) ? saved.defenseTactic : "bastion"
+      };
+      const { data, error } = await admin.rpc("tower_battle_join_queue", {
+        p_player_id: playerId,
+        p_username: String(telegramUser.username ? "@" + telegramUser.username : telegramUser.first_name || playerRow.username || "Директор"),
+        p_power: power,
+        p_loadout: loadout
+      });
+      if (error) throw error;
+      if (data?.status === "matched") {
+        const { data: row, error: stateError } = await admin.rpc("tower_battle_get_match_state", { p_match_id: data.match_id, p_player_id: playerId });
+        if (stateError) throw stateError;
+        const state = publicMatch(row, playerId);
+        await publishMatch(admin, row, [row.player_one_id, row.player_two_id]);
+        return json({ status: "matched", match: state });
+      }
+      return json({ status: "waiting", rating: data?.rating || 1000 });
+    }
+    if (action === "queue_status") {
+      const { data, error } = await admin.rpc("tower_battle_queue_status", { p_player_id: playerId });
+      if (error) throw error;
+      if (data?.status === "matched") {
+        const { data: row, error: stateError } = await admin.rpc("tower_battle_get_match_state", { p_match_id: data.match_id, p_player_id: playerId });
+        if (stateError) throw stateError;
+        return json({ status: "matched", match: publicMatch(row, playerId) });
+      }
+      return json(data || { status: "idle" });
+    }
+    if (action === "cancel") {
+      const { data, error } = await admin.rpc("tower_battle_cancel_queue", { p_player_id: playerId });
+      if (error) throw error;
+      return json(data || { status: "cancelled" });
+    }
+    if (action === "state") {
+      const { data, error } = await admin.rpc("tower_battle_get_match_state", {
+        p_match_id: String(body.matchId || ""),
+        p_player_id: playerId
+      });
+      if (error) throw error;
+      const { data: profile, error: profileError } = await admin.rpc("tower_battle_get_profile", { p_player_id: playerId });
+      if (profileError) throw profileError;
+      return json({ match: publicMatch(data, playerId, profile) });
+    }
+    if (action === "submit") {
+      if (!ATTACKS.has(body.attack) || !DEFENCES.has(body.defense)) return json({ error: "Choose a valid attack and defence doctrine." }, 400);
+      const { data, error } = await admin.rpc("tower_battle_submit_action", {
+        p_match_id: String(body.matchId || ""),
+        p_player_id: playerId,
+        p_attack: body.attack,
+        p_defense: body.defense
+      });
+      if (error) throw error;
+      const { data: profile, error: profileError } = await admin.rpc("tower_battle_get_profile", { p_player_id: playerId });
+      if (profileError) throw profileError;
+      const state = publicMatch(data, playerId, profile);
+      if (data.status === "completed" || data.round_results?.length) {
+        await publishMatch(admin, data, [data.player_one_id, data.player_two_id]);
+      }
+      return json({ match: state });
+    }
+    return json({ error: "Unknown live battle action" }, 400);
+  } catch (error) {
+    console.error("Tower battle function error", error);
+    return json({ error: error instanceof Error ? error.message : "Unexpected live battle server error" }, 400);
+  }
+});
