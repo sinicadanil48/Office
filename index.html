@@ -1003,9 +1003,21 @@ if(!tgUser&&!guestId){guestId="guest_"+Math.floor(Math.random()*900000000+100000
 const playerId=tgUser?String(tgUser.id):guestId;
 const player=tgUser?(tgUser.username?"@"+tgUser.username:(tgUser.first_name||"Директор")):("Директор #"+guestId.slice(-4));
 $("playerName").textContent=player;$("cabName").textContent=player;
-const SUPABASE_URL="https://pksslllgveuozcxcedwx.supabase.co";
-const SUPABASE_KEY="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InBrc3NsbGxndmV1b3pjeGNlZHd4Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTUzNzkxODAsImV4cCI6MjExMDk1NTE4MH0.kda0uVV07i2GQHOq6hmWhUnyCZZL_CKBTkGexKh_avE";
+const SUPABASE_URL="https://lptshcqnuqfdrrffiwat.supabase.co";
+const SUPABASE_KEY="sb_publishable_4vdko0Ud-GJkta0yOQMACg_Tn0zpgVz";
 const db=window.supabase?.createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{persistSession:false}});
+const OFFICE_CLOUD_ENDPOINT=SUPABASE_URL+"/functions/v1/office-cloud";
+async function officeCloudRequest(action,payload={}){
+ if(!tg?.initData)throw new Error("Откройте игру через Telegram для облачной синхронизации.");
+ const response=await fetch(OFFICE_CLOUD_ENDPOINT,{
+  method:"POST",
+  headers:{"Content-Type":"application/json","apikey":SUPABASE_KEY,"Authorization":"Bearer "+SUPABASE_KEY},
+  body:JSON.stringify(Object.assign({action,initData:tg.initData},payload||{}))
+ });
+ let data={};try{data=await response.json();}catch(_error){data={};}
+ if(!response.ok)throw new Error(data.error||("Облачный сервер вернул "+response.status));
+ return data;
+}
 let cloudReady=false,cloudError="",saveTimer=null,remotePlayers=[],leaderboardMode="prestige",activeVip=null,lastVipAt=0,offlineReward=0;let previousVisit=(()=>{try{return Number(JSON.parse(localStorage.getItem(KEY)||"{}").lastVisit)||Date.now();}catch(e){return Date.now();}})();
 const TYPES={
  itservice:{name:"IT · Сервисный отдел",cost:2400,base:35,prestige:8,icon:"🛠️",requiresNode:"itservice"},
@@ -1210,7 +1222,7 @@ window.__officeCloudRestorePending=true;window.__officeCloudRestoreReady=new Pro
 function localSave(){if(window.__officeCloudRestorePending)return;try{localStorage.setItem(KEY,JSON.stringify({balance:state.balance,prestige:state.prestige,layout:state.layout,floorLayouts:state.floorLayouts,buildingFloors,activeFloorId,floorTier,gridSize,investments:state.investments,peace:state.peace,totalEarned:state.totalEarned,dailyBonus:state.dailyBonus||{lastClaimDay:-1,streak:0},achievementClaims:Array.isArray(state.achievementClaims)?state.achievementClaims:[],towerBattle:normalizeTowerBattleState(state.towerBattle),firstOfficeLobbyGifted:!!state.firstOfficeLobbyGifted,cyberSecurityState,businessBonus:state.businessBonus,officeIncidents:state.officeIncidents,developmentProgress:state.developmentProgress,developmentSpecialization:state.developmentSpecialization||null,npcOffice:state.npcOffice,entranceDoorSide:state.entranceDoorSide||null,doorSetupCompleted:!!state.doorSetupCompleted,lastVisit:Date.now()}));}catch(e){}}
 function cloudPayload(){return {id:playerId,username:player,balance:Math.floor(state.balance),income:companyIncomeFor(),prestige:companyPrestigeFor(),mode:state.peace?"peace":"compete",layout:cloudLayout(),updated_at:new Date().toISOString()};}
 let cloudSaveQueue=Promise.resolve(),cloudSaveRevision=0;
-async function syncPlayer(showError=false){await window.__officeCloudRestoreReady;localSave();if(!db){cloudReady=false;cloudError="Supabase client unavailable";if(showError)toast("Облако недоступно");return false;}const revision=++cloudSaveRevision;cloudSaveQueue=cloudSaveQueue.then(async()=>{try{const payload=cloudPayload();payload.updated_at=new Date().toISOString();const {error}=await db.from("players").upsert(payload,{onConflict:"id"});if(error)throw error;cloudReady=true;cloudError="";return true;}catch(err){cloudReady=false;cloudError=err?.message||err?.details||String(err);console.warn("Supabase save failed:",err);if(showError)toast("Синхронизация не удалась: "+cloudError.slice(0,90));return false;}});return cloudSaveQueue;}
+async function syncPlayer(showError=false){await window.__officeCloudRestoreReady;localSave();if(!tg?.initData){cloudReady=false;cloudError="Войдите через Telegram для облачной синхронизации";if(showError)toast("Облако доступно после входа через Telegram");return false;}const revision=++cloudSaveRevision;cloudSaveQueue=cloudSaveQueue.then(async()=>{try{const payload=cloudPayload();payload.updated_at=new Date().toISOString();await officeCloudRequest("save",{player:payload});cloudReady=true;cloudError="";return true;}catch(err){cloudReady=false;cloudError=err?.message||err?.details||String(err);console.warn("Supabase save failed:",err);if(showError)toast("Синхронизация не удалась: "+cloudError.slice(0,90));return false;}});return cloudSaveQueue;}
 function save(){window.__officeSubGridInvalidate?.();localSave();clearTimeout(saveTimer);saveTimer=setTimeout(()=>syncPlayer(false),400);}
 window.addEventListener("pagehide",()=>{localSave();if(db)syncPlayer(false);});
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="hidden"){localSave();if(db)syncPlayer(false);}});
@@ -1241,15 +1253,15 @@ function restoreLocalPlayerSnapshot(local){
 async function loadPlayer(){
  await window.__officeCloudRestoreReady;
  const local=(()=>{try{return JSON.parse(localStorage.getItem(KEY)||"null");}catch(e){return null;}})();
- if(!db){
+ if(!tg?.initData){
   if(local){restoreLocalPlayerSnapshot(local);state.buildingFloors=buildingFloors;threeSceneSignature="";localSave();updateUI();developmentRenderMap();resize();}
-  cloudReady=false;cloudError="Supabase client unavailable (library not loaded)";return;
+  cloudReady=false;cloudError="Откройте игру через Telegram для облачной синхронизации";return;
  }
- try{const localStamp=Number(local?.lastVisit)||0;const {data,error}=await db.from("players").select("id,username,balance,income,prestige,mode,layout,updated_at").eq("id",playerId).maybeSingle();if(error)throw error;if(data){const cloudStamp=Date.parse(data.updated_at||"")||0;
+ try{const localStamp=Number(local?.lastVisit)||0;const cloud=await officeCloudRequest("load");const data=cloud.player||null;if(data){const cloudStamp=Date.parse(data.updated_at||"")||0;
  if(local&&localStamp>cloudStamp){console.info("Save recovery: local save is newer than cloud; uploading local state.");restoreLocalPlayerSnapshot(local);await syncPlayer(false);}
  else{previousVisit=Number(cloudStamp)||previousVisit;state.balance=Number(data.balance??2500);const decoded=decodeCloudLayout(data.layout,floorTier,data.balance,data.prestige);if(decoded.progressResetAt)resetCorporateProgressState();floorTier=decoded.floorTier;gridSize=FLOORS[floorTier].gridSize;state.floorTier=floorTier;state.gridSize=gridSize;if(decoded.floorLayouts&&typeof decoded.floorLayouts==="object"){floorLayouts=decoded.floorLayouts;state.floorLayouts=floorLayouts;Object.keys(floorLayouts).forEach(k=>{if(!Array.isArray(floorLayouts[k]))floorLayouts[k]=[];});}if(Array.isArray(decoded.buildingFloors))buildingFloors=decoded.buildingFloors;const restoredBuilding=OfficeBuildingFloors.normalize({buildingFloors,floorLayouts,activeFloorId:decoded.activeFloorId,gridSize:decoded.gridSize||gridSize});buildingFloors=restoredBuilding.floors;floorLayouts=restoredBuilding.floorLayouts;activeFloorId=restoredBuilding.activeFloorId;gridSize=restoredBuilding.gridSize;state.buildingFloors=buildingFloors;state.floorLayouts=floorLayouts;state.activeFloorId=activeFloorId;state.gridSize=gridSize;state.layout=decoded.layout;state.floorLayouts[activeFloorId]=decoded.layout;state.floorTier=floorTier;state.gridSize=gridSize;state.prestige=(Number(data.prestige)||0)-buildingFloors.reduce((sum,f)=>sum+basePrestigeFor(floorLayouts[f.id]||[]),0);state.peace=data.mode!=="compete";state.investments=decoded.investments||state.investments||{};state.totalEarned=Math.max(Number(state.totalEarned)||0,Number(decoded.totalEarned)||0);state.dailyBonus=decoded.dailyBonus||state.dailyBonus||{lastClaimDay:-1,streak:0};state.towerBattle=normalizeTowerBattleState(decoded.towerBattle||state.towerBattle);state.achievementClaims=Array.isArray(decoded.achievementClaims)?[...new Set(decoded.achievementClaims)]:state.achievementClaims||[];if(decoded.cyberSecurityState&&!hasLocalCyberSecurityState)restoreCyberSecurityState(decoded.cyberSecurityState);if(decoded.businessBonus)state.businessBonus=decoded.businessBonus;if(decoded.officeIncidents)state.officeIncidents=decoded.officeIncidents;if(Array.isArray(decoded.developmentProgress))state.developmentProgress=developmentNormalizeProgress(decoded.developmentProgress);else state.developmentProgress=developmentNormalizeProgress(state.developmentProgress);if(decoded.developmentSpecialization)state.developmentSpecialization=decoded.developmentSpecialization;if(decoded.entranceDoorSide)state.entranceDoorSide=decoded.entranceDoorSide;state.doorSetupCompleted=!!(state.entranceDoorSide||decoded.doorSetupCompleted);state.firstOfficeLobbyGifted=!!decoded.firstOfficeLobbyGifted;if(!state.entranceDoorSide&&state.doorSetupCompleted)state.entranceDoorSide="left";state.layout.forEach(o=>{if(!o.id)o.id=makeCyberObjectId();});}}
- else{if(local){console.warn("Cloud row missing; restoring from local save.");restoreLocalPlayerSnapshot(local);await syncPlayer(false);}else{const {error:e}=await db.from("players").upsert(cloudPayload(),{onConflict:"id"});if(e)throw e;}}
- cloudReady=true;state.developmentProgress=developmentNormalizeProgress(state.developmentProgress);state.buildingFloors=buildingFloors;threeSceneSignature="";localSave();updateUI();developmentRenderMap();resize();}catch(err){cloudReady=false;cloudError=err?.message||err?.details||String(err);console.warn("Supabase load failed:",err);toast("Облако: "+cloudError.slice(0,100));}}
+ else{if(local){console.warn("Cloud row missing; restoring from local save.");restoreLocalPlayerSnapshot(local);await syncPlayer(false);}else{await officeCloudRequest("save",{player:cloudPayload()});}}
+ cloudReady=true;state.developmentProgress=developmentNormalizeProgress(state.developmentProgress);state.buildingFloors=buildingFloors;threeSceneSignature="";localSave();updateUI();developmentRenderMap();resize();}catch(err){cloudReady=false;cloudError=err?.message||err?.details||String(err);console.warn("Supabase load failed:",err);if(local){restoreLocalPlayerSnapshot(local);state.buildingFloors=buildingFloors;threeSceneSignature="";localSave();updateUI();developmentRenderMap();resize();}toast("Облако: "+cloudError.slice(0,100));}}
 function toast(message){
   const t=$("toast");if(!t)return;
   clearTimeout(toast.timer);
@@ -6596,7 +6608,7 @@ $("settingMotion").addEventListener("click",()=>{officeSettings.reduceMotion=!of
 $("settingHaptics").addEventListener("click",()=>{officeSettings.haptics=!officeSettings.haptics;settingsPersist();haptic();});
 $("settingsSyncNow").addEventListener("click",async()=>{const b=$("settingsSyncNow");b.disabled=true;b.textContent="⏳ Синхронизация…";const ok=await syncPlayer(true);b.disabled=false;b.textContent="☁️ Синхронизировать сейчас";settingsRender();toast(ok?"Синхронизация завершена":"Не удалось синхронизировать — локальный прогресс сохранён");});
 $("settingsReset").addEventListener("click",()=>{officeSettings={reduceMotion:false,haptics:true};settingsPersist();toast("Настройки интерфейса сброшены");});
-async function restartGameFromSettings(){if(!confirm("НАЧАТЬ ИГРУ ЗАНОВО?\\n\\nБудут удалены офис, баланс, этажи, инвестиции, развитие, бизнес-бонусы и состояние кибербезопасности. Действие нельзя отменить."))return;const b=$("settingsRestartGame");if(b){b.disabled=true;b.textContent="⏳ Сброс…";}resetCorporateProgressState();if(window.__officeIntroRestart)window.__officeIntroRestart();else window.__officeIntroOpen?.();let cloudReset=false;if(db){try{const {error}=await db.from("players").delete().eq("id",playerId);if(error)throw error;cloudReady=true;cloudError="";cloudReset=true;}catch(err){cloudError=err?.message||String(err);cloudReady=false;}}localSave();const saved=await syncPlayer(false);if(b){b.disabled=false;b.textContent="⟲ Начать игру заново";}updateUI();renderTop();renderCompanies();resize();draw();developmentRenderMap();settingsRender();go("floor");const entranceGate=document.getElementById("entranceGate");if(entranceGate){entranceGate.classList.remove("show");entranceGate.style.display="none";}try{localStorage.setItem("office_intro_pending","1");localStorage.removeItem("office_intro_seen");}catch(e){}toast(cloudReset&&saved?"Игра начата заново · облачное сохранение сброшено":saved?"Игра начата заново · прогресс сброшен":"Новый прогресс сохранён локально; облако пока недоступно");}
+async function restartGameFromSettings(){if(!confirm("НАЧАТЬ ИГРУ ЗАНОВО?\\n\\nБудут удалены офис, баланс, этажи, инвестиции, развитие, бизнес-бонусы и состояние кибербезопасности. Действие нельзя отменить."))return;const b=$("settingsRestartGame");if(b){b.disabled=true;b.textContent="⏳ Сброс…";}resetCorporateProgressState();if(window.__officeIntroRestart)window.__officeIntroRestart();else window.__officeIntroOpen?.();let cloudReset=false;if(db){try{await officeCloudRequest("delete");cloudReady=true;cloudError="";cloudReset=true;}catch(err){cloudError=err?.message||String(err);cloudReady=false;}}localSave();const saved=await syncPlayer(false);if(b){b.disabled=false;b.textContent="⟲ Начать игру заново";}updateUI();renderTop();renderCompanies();resize();draw();developmentRenderMap();settingsRender();go("floor");const entranceGate=document.getElementById("entranceGate");if(entranceGate){entranceGate.classList.remove("show");entranceGate.style.display="none";}try{localStorage.setItem("office_intro_pending","1");localStorage.removeItem("office_intro_seen");}catch(e){}toast(cloudReset&&saved?"Игра начата заново · облачное сохранение сброшено":saved?"Игра начата заново · прогресс сброшен":"Новый прогресс сохранён локально; облако пока недоступно");}
 $("settingsRestartGame").addEventListener("click",restartGameFromSettings);const entranceGate=$("entranceGate");const needsEntryChoice=Number(activeFloorId)===1&&!state.doorSetupCompleted&&!state.entranceDoorSide;if(entranceGate){entranceGate.classList.toggle("show",needsEntryChoice);entranceGate.style.display=needsEntryChoice?"":"none";}
 $("devMapNodes").addEventListener("click",e=>{const b=e.target.closest("[data-dev-node]");if(b)developmentSelectNode(b.dataset.devNode);});
 $("devMapJumps")?.addEventListener("click",e=>{const b=e.target.closest("[data-dev-jump]");if(!b)return;developmentSelectNode(b.dataset.devJump);haptic();});
@@ -6847,7 +6859,7 @@ function addEventFeed(msg){const el=document.createElement("div");el.className="
 let leaderboardRefreshInFlight=false;
 async function refreshLeaderboard(){
  if(!db||leaderboardRefreshInFlight)return;leaderboardRefreshInFlight=true;
- try{const fields="id,username,balance,income,prestige,mode,layout,updated_at";const [prestigeRows,leagueRows]=await Promise.all([db.from("players").select(fields).order("prestige",{ascending:false}).limit(50),db.from("players").select(fields).eq("mode","compete").order("updated_at",{ascending:false}).limit(500)]);if(prestigeRows.error)throw prestigeRows.error;if(leagueRows.error)throw leagueRows.error;const merged=new Map();[...(leagueRows.data||[]),...(prestigeRows.data||[])].forEach(record=>merged.set(String(record.id),record));remotePlayers=[...merged.values()];}
+ try{const cloud=await officeCloudRequest("leaderboard");const prestigeRows={data:cloud.prestigeRows||[]},leagueRows={data:cloud.leagueRows||[]};const merged=new Map();[...(leagueRows.data||[]),...(prestigeRows.data||[])].forEach(record=>merged.set(String(record.id),record));remotePlayers=[...merged.values()];}
  catch(e){console.warn("Leaderboard unavailable",e);}
  finally{leaderboardRefreshInFlight=false;}
  renderTop();renderCompanies();renderPlayerProfile();
@@ -7293,9 +7305,8 @@ function towerBattleLiveComplete(match){
 async function towerBattleRefreshMatchPlayers(){
  if(!db)return;
  try{
-  const fields="id,username,balance,income,prestige,mode,layout,updated_at";
-  const {data,error}=await db.from("players").select(fields).order("updated_at",{ascending:false}).limit(500);
-  if(error)throw error;
+  const cloud=await officeCloudRequest("leaderboard");
+  const data=cloud.players||cloud.leagueRows||[];
   const merged=new Map((remotePlayers||[]).map(record=>[String(record.id),record]));
   (data||[]).forEach(record=>merged.set(String(record.id),record));
   remotePlayers=[...merged.values()];
