@@ -224,7 +224,7 @@ Deno.serve(async (request: Request) => {
         p_player_id: playerId
       });
       if (error) throw error;
-      const { data: profile, error: profileError } = await admin.rpc("tower_battle_get_profile", { p_player_id: playerId });
+      const { data: profile, error: profileError } = await admin.rpc("tower_battle_get_profile", { p_player_id: playerId, p_username: username, p_initial_rating: initialRating });
       if (profileError) throw profileError;
       return json({ match: publicMatch(data, playerId, profile) });
     }
@@ -238,7 +238,7 @@ Deno.serve(async (request: Request) => {
         p_defense: body.defense
       });
       if (error) throw error;
-      const { data: profile, error: profileError } = await admin.rpc("tower_battle_get_profile", { p_player_id: playerId });
+      const { data: profile, error: profileError } = await admin.rpc("tower_battle_get_profile", { p_player_id: playerId, p_username: username, p_initial_rating: initialRating });
       if (profileError) throw profileError;
       const state = publicMatch(data, playerId, profile);
       if (data.status === "completed" || data.round_results?.length) {
