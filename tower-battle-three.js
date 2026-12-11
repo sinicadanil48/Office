@@ -568,7 +568,7 @@
   if(typeof view.ResizeObserver==="function"){observer=new view.ResizeObserver(resize);observer.observe(root);}
   else view.addEventListener("resize",resize);
   if(initial.active!==false)setActive(true);
-  return Object.freeze({update,play,playRound,setActive,destroy,getHealth:()=>Object.freeze({player:health.player,opponent:health.opponent})});
+  return Object.freeze({update,play,playRound,finish,setActive,destroy,getHealth:()=>Object.freeze({player:health.player,opponent:health.opponent})});
  }
  return Object.freeze({version:3,blueprint,damageAmount,collapsePose,timing:TIMING,mount});
 });
