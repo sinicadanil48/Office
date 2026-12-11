@@ -195,12 +195,11 @@
    ctx.beginPath();ctx.moveTo(width*.08,lineY);ctx.lineTo(width*.92,lineY);ctx.stroke();
   }
   function frame(time){
-   if(destroyed)return;
-   if(active){
-    if(!canvas.width||!canvas.height)resize();
-    draw(time||started());
-   }
-   raf=root.ownerDocument.defaultView.requestAnimationFrame(frame);
+   raf=0;
+   if(destroyed||!active)return;
+   if(!canvas.width||!canvas.height)resize();
+   draw(time||started());
+   if(active&&!destroyed)raf=root.ownerDocument.defaultView.requestAnimationFrame(frame);
   }
   function update(next={}){
    if(next.ownPower)ownPower=next.ownPower;
@@ -217,7 +216,13 @@
    setText(roundLabel,"РАСЧЁТ СТРАТЕГИИ · АВТОРЕЖИМ");
    return true;
   }
-  function setActive(value){active=!!value;}
+  function setActive(value){
+   const next=!!value;
+   if(next===active)return;
+   active=next;
+   if(!active&&raf){root.ownerDocument.defaultView.cancelAnimationFrame(raf);raf=0;}
+   else if(active&&!destroyed&&!raf)raf=root.ownerDocument.defaultView.requestAnimationFrame(frame);
+  }
   function destroy(){
    destroyed=true;if(raf)root.ownerDocument.defaultView.cancelAnimationFrame(raf);
    if(observer)observer.disconnect();
@@ -228,7 +233,7 @@
   if(typeof root.ownerDocument.defaultView.ResizeObserver==="function"){
    observer=new root.ownerDocument.defaultView.ResizeObserver(resize);observer.observe(root);
   }else root.ownerDocument.defaultView.addEventListener("resize",resize);
-  raf=root.ownerDocument.defaultView.requestAnimationFrame(frame);
+  if(initial.active!==false)setActive(true);
   return Object.freeze({update,play,setActive,destroy});
  }
  return Object.freeze({mount});
