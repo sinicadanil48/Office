@@ -224,3 +224,11 @@ assert.ok(html.includes('towerBattle:normalizeTowerBattleState(state.towerBattle
 assert.ok(html.includes('#page-development #devMapDetail{bottom:calc(76px + env(safe-area-inset-bottom))!important'), "The selected development node detail must sit above the fixed bottom navigation");
 assert.ok(html.includes('#page-office .cab-kpi-grid') && html.includes('#page-business .panel') && html.includes('#page-settings .settings-row') && html.includes('#page-top .tower-battle-panel'), "The main secondary game tabs must use the compact layout layer");
 assert.ok(!html.includes('async function intercept(id)') && !html.includes('const newBalance=Math.max(0,capital-amount)'), "A client-side fight must never debit another player's Supabase balance");
+
+assert.ok(html.includes('id="playerOverview"') && html.includes('id="playerRating"') && html.includes('function renderPlayerProfile()'), "Player page must expose live rank and league profile data");
+assert.ok(html.includes('id="playerAchievements"') && html.includes('id="playerDailyBonus"'), "Player profile must link directly to achievements and daily rewards");
+assert.ok(html.includes('id="devMapJumps"') && html.includes('data-dev-jump="stage10"'), "Development map must expose quick jumps to core branches and the final milestone");
+assert.ok(html.includes('data-battle-attack=') && html.includes('data-battle-defense=') && html.includes('ratingDelta=Math.round(32'), "Skyscraper battles must expose tactical choices and league rating updates");
+assert.ok(html.includes('entryOpening=floorId===1&&axis==="z"&&side===1') && html.includes('doorGlass'), "The tower's first storey must include a real facade entrance opening and glass doors");
+assert.ok(!towerSource.includes('label(level,floor.label||floor.name'), "The tower facade must not display redundant floor-number labels");
+assert.ok(html.includes('floor01-lobby-library') && html.includes('floor01-lobby-plant-left'), "Newly purchased office floor 01 must have a decorative lobby starter set");
