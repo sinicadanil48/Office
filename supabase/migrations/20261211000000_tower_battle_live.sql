@@ -250,17 +250,30 @@ $$;
 
 create or replace function public.tower_battle_cancel_queue(p_player_id text)
 returns jsonb
-language sql
+language plpgsql
 security definer
 set search_path = public
-as $$
-  with deleted as (
-    delete from public.tower_battle_live_queue
-    where player_id = p_player_id
-    returning player_id
-  )
-  select jsonb_build_object('status', 'cancelled');
-$$;
+as $
+declare
+  v_match public.tower_battle_live_matches%rowtype;
+begin
+  perform pg_advisory_xact_lock(hashtext(p_player_id));
+
+  select * into v_match
+  from public.tower_battle_live_matches
+  where status = 'active'
+    and (player_one_id = p_player_id or player_two_id = p_player_id)
+  order by created_at desc
+  limit 1;
+
+  if found then
+    return jsonb_build_object('status', 'matched', 'match_id', v_match.id);
+  end if;
+
+  delete from public.tower_battle_live_queue where player_id = p_player_id;
+  return jsonb_build_object('status', 'cancelled');
+end;
+$;
 
 create or replace function public.tower_battle_resolve_round(p_match_id uuid)
 returns jsonb
