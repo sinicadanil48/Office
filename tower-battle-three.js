@@ -193,6 +193,30 @@
    calloutLayer.appendChild(node);
    node.addEventListener("animationend",()=>node.remove(),{once:true});
   }
+  function showAbilityCallout(side,ability){
+   if(!calloutLayer||!ability)return;
+   const names={overdrive:"ПЕРЕГРУЗКА · +22% АТАКИ",fortify:"АБСОЛЮТНЫЙ ЩИТ · +24% ЗАЩИТЫ",emp:"ЭМИ-ИМПУЛЬС · АТАКА ПОДАВЛЕНА"};
+   const node=root.ownerDocument.createElement("div");
+   node.className="tb-hit-callout ability "+(side==="player"?"against-player":"against-opponent");
+   node.textContent=names[ability]||"СПОСОБНОСТЬ АКТИВИРОВАНА";
+   calloutLayer.appendChild(node);node.addEventListener("animationend",()=>node.remove(),{once:true});
+  }
+  function activateAbilityVisual(side,ability,time){
+   if(!ability)return;
+   const actor=side==="player"?playerTower:opponentTower,target=side==="player"?opponentTower:playerTower;
+   if(!actor)return;
+   showAbilityCallout(side,ability);
+   const point=new THREE.Vector3(actor.position.x,.34+actor.userData.spec.height*.72,.78);
+   if(ability==="overdrive"){
+    actor.userData.chargeUntil=time+1900;createImpactBurst(point,palette[side].bright,true);
+   }else if(ability==="fortify"){
+    actor.userData.shieldUntil=time+2250;
+    createImpactBurst(new THREE.Vector3(actor.position.x,.34+actor.userData.spec.height*.52,.78),palette[side].bright,true);
+   }else if(ability==="emp"&&target){
+    target.userData.damageUntil=time+1450;target.userData.shieldUntil=time+800;
+    createImpactBurst(new THREE.Vector3(0,3.8,.4),0x8beaff,true);
+   }
+  }
   function resetHealth(){
    health.player=100;health.opponent=100;finishSequence=null;
    [playerTower,opponentTower].forEach(tower=>{
@@ -303,6 +327,8 @@
   function strike(round,meta={},launchTime=performance.now()){
    const isLive=meta.live===true||meta.playerLanded!==undefined||meta.opponentLanded!==undefined;
    if(isLive){
+    activateAbilityVisual("player",meta.playerAbility,launchTime);
+    activateAbilityVisual("opponent",meta.opponentAbility,launchTime+90);
     const playerLanded=meta.playerLanded===true,opponentLanded=meta.opponentLanded===true;
     const ownDamage=Number(meta.playerDamage)||damageAmount(meta.playerAttack,meta.opponentDefense,meta.playerCritical,meta.playerSabotage);
     const rivalDamage=Number(meta.opponentDamage)||damageAmount(meta.opponentAttack,meta.playerDefense,meta.opponentCritical,meta.opponentSabotage);
@@ -311,6 +337,8 @@
     if(!playerLanded)opponentTower.userData.shieldUntil=launchTime+2100;
     if(!opponentLanded)playerTower.userData.shieldUntil=launchTime+2100;
    }else{
+    activateAbilityVisual("player",round.playerAbility,launchTime);
+    activateAbilityVisual("opponent",round.opponentAbility,launchTime+90);
     const attacking=round.attackingSide==="player"?playerTower:opponentTower;
     const defending=round.attackingSide==="player"?opponentTower:playerTower;
     const color=round.attackingSide==="player"?palette.player.main:palette.opponent.main;
@@ -581,5 +609,5 @@
   if(initial.active!==false)setActive(true);
   return Object.freeze({update,play,playRound,finish,setActive,destroy,getHealth:()=>Object.freeze({player:health.player,opponent:health.opponent})});
  }
- return Object.freeze({version:3,blueprint,damageAmount,collapsePose,timing:TIMING,mount});
+ return Object.freeze({version:4,blueprint,damageAmount,collapsePose,timing:TIMING,mount});
 });
