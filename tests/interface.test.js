@@ -86,7 +86,9 @@ assert.ok(!html.includes('basementEarth'), "No office scene lifecycle may retain
 assert.ok(!html.includes('upperFloorSoilGroup'), "No physical floor stack may retain copied soil groups");
 assert.ok(!html.includes('copy.opacity=.12'), "Tower overview must not add a displaced basement earth cutaway");
 assert.ok(html.includes('developmentCenter(true);});'), "Tapping the development detail card must refocus the selected node");
-assert.ok(html.includes('id="navMoreButton"') && html.includes('office-live-hud-and-tab-design'), "The compact command deck and tab styles must be present");
+assert.ok(html.includes('id="navMoreButton"') && html.includes('data-open-battle') && html.includes('office-live-hud-and-tab-design'), "The compact command deck must expose a dedicated Battle entry point");
+assert.ok(html.includes('data-battle-view="lobby"') && html.includes('data-battle-view="searching"') && html.includes('data-battle-view="battle"') && html.includes('data-battle-view="result"'), "The separate full-screen battle mode must contain lobby, matchmaking, battle and result states");
+assert.ok(html.includes('function closeTowerBattleMode()') && html.includes('tower-battle-open') && html.includes('z-index:10000'), "Battle mode must cover the whole game and restore it when closed");
 const towerStart = html.indexOf("function towerBuildOverview(");
 const towerEnd = html.indexOf("\nfunction rebuildPhysicalFloorStack()", towerStart);
 assert.ok(towerStart >= 0 && towerEnd > towerStart, "Tower overview renderer must remain a distinct block");
@@ -217,28 +219,28 @@ assert.ok(html.includes('threeCanvas.style.touchAction="none"') && html.includes
 assert.ok(html.includes("const cabX=.25,cabY=.015,cabZ=1.75,cabW=1.5,cabH=.76,cabD=.5") && html.includes("function garageCabinetReservedZone()") && html.includes("return{x:0,y:1,w:.5,h:1.5};"), "Garage cabinet must sit into the floor on a reserved three-cell 0.5 × 1.5 m footprint");
 assert.ok(!html.includes("box(safeN*.34,wallH-.075,.12,.92,.035,.055,teal)") && !html.includes("box(.12,wallH-.075,safeN*.34,.055,.035,.92,teal)"), "The two turquoise ceiling rails that obstruct garage placement must be removed");
 
-assert.ok(html.includes('src="./tower-battles.js"') && html.includes('id="towerBattleBoard"'), "The tower battle engine must be loaded and the arena must be present in Rating");
+assert.ok(html.includes('src="./tower-battles.js"') && html.includes('src="./tower-battle-arena.js"') && html.includes('id="towerBattleMode"'), "The battle engine and full-screen battle mode must load independently from the game pages");
 assert.ok(html.includes('function renderAcademy()') && html.includes('ПОШАГОВОЕ ОБУЧЕНИЕ') && html.includes('data-academy-action'), "Cabinet must expose the staged director Academy and contextual task actions");
-assert.ok(html.includes('function towerBattleStart(targetId,options={})') && html.includes('function towerBattleOnlinePlayers()') && html.includes('towerBattleTrainingRivals'), "The skyscraper arena must automatically select training or fresh league opponents without manual challenge controls");
+assert.ok(html.includes('async function towerBattleStartMatchmaking()') && html.includes('function towerBattleChooseOpponent()') && html.includes('towerBattleTrainingRivals'), "The dedicated battle menu must refresh player profiles and automatically choose a close-strength rival or training fallback");
 assert.ok(html.includes('towerBattle:normalizeTowerBattleState(state.towerBattle)') && html.includes('towerBattle:meta?.towerBattle'), "Battle statistics must persist in local and Supabase cloud snapshots");
 assert.ok(html.includes('#page-development #devMapDetail{bottom:calc(76px + env(safe-area-inset-bottom))!important'), "The selected development node detail must sit above the fixed bottom navigation");
-assert.ok(html.includes('#page-office .cab-kpi-grid') && html.includes('#page-business .panel') && html.includes('#page-settings .settings-row') && html.includes('#page-top .tower-battle-panel'), "The main secondary game tabs must use the compact layout layer");
+assert.ok(html.includes('#page-office .cab-kpi-grid') && html.includes('#page-business .panel') && html.includes('#page-settings .settings-row') && html.includes('#page-top .leaderboard-panel'), "The main secondary game tabs must use the compact layout layer");
 assert.ok(!html.includes('async function intercept(id)') && !html.includes('const newBalance=Math.max(0,capital-amount)'), "A client-side fight must never debit another player's Supabase balance");
 
 assert.ok(html.includes('id="playerOverview"') && html.includes('id="playerRating"') && html.includes('function renderPlayerProfile()'), "Player page must expose live rank and league profile data");
 assert.ok(html.includes('id="playerAchievements"') && html.includes('id="playerDailyBonus"'), "Player profile must link directly to achievements and daily rewards");
 assert.ok(html.includes('id="devMapJumps"') && html.includes('data-dev-jump="stage10"'), "Development map must expose quick jumps to core branches and the final milestone");
-assert.ok(html.includes('function towerBattleAutoTick()') && html.includes('OfficeTowerBattleArena.mount') && html.includes('towerBattleAutoTick();'), "Skyscraper battles must run automatically and mount the animated arena");
+assert.ok(html.includes('function openTowerBattleMode()') && html.includes('OfficeTowerBattleArena.mount') && html.includes('function towerBattleCompleteMatch(match)'), "The dedicated battle mode must open as a full-screen menu and commit rewards only after the animated match completes");
 assert.ok(html.includes('tower-battle-arena.js') && html.includes('data-arena-status') && html.includes('data-arena-round'), "The battle screen must display two animated towers and round status");
-assert.ok(!html.includes('data-battle-attack=') && !html.includes('data-battle-defense=') && !html.includes('data-tower-battle='), "Attack tactics and rival selection must not require manual controls");
+assert.ok(!html.includes('data-battle-attack=') && !html.includes('data-battle-defense=') && !html.includes('data-tower-battle=') && !html.includes('id="towerBattleBoard"'), "Manual tactics, challenge controls and the old embedded rating arena must be absent");
 assert.ok(html.includes('developmentNodes:progress.length') && html.includes('upgradeLevels') && html.includes('advancedObjects:'), "Prestige, office upgrades and development-map progress must feed the battle power calculation");
 assert.ok(html.includes('entryOpening=floorId===1&&axis==="z"&&side===1') && html.includes('doorGlass'), "The tower's first storey must include a real facade entrance opening and glass doors");
 assert.ok(!towerSource.includes('label(level,floor.label||floor.name'), "The tower facade must not display redundant floor-number labels");
 assert.ok(html.includes('floor01-lobby-library') && html.includes('floor01-lobby-plant-left'), "Newly purchased office floor 01 must have a decorative lobby starter set");
 
 assert.ok(html.includes('function ensureFirstOfficeLobby()') && html.includes('firstOfficeLobbyGifted'), "Existing saves with an empty first office floor must receive the lobby exactly once");
-assert.ok(html.includes('snapshotAt=Date.parse(record.updated_at||"")') && html.includes('14*86400000'), "A challenge must reject a stale opponent snapshot even when initiated from an older UI list");
-assert.ok(html.includes('tower-history-rounds') && html.includes('round.attackerScore+":"+round.defenderScore') && html.includes('attackingSide'), "Battle history must retain round scores and the automatically selected attack side");
+assert.ok(html.includes('updated<=14*86400000') && html.includes('.order("updated_at",{ascending:false}).limit(500)'), "Matchmaking must use recent player snapshots rather than stale profiles");
+assert.ok(html.includes('round.attackerScore+":"+round.defenderScore') && html.includes('attackingSide') && html.includes('attackerLabel'), "Battle history must retain round scores, attack initiative and selected tactics");
 assert.ok(html.includes('achievementClaims:[],firstOfficeLobbyGifted:false'), "A full progress reset must make the first-floor welcome lobby eligible again");
 assert.ok(html.includes('id:"floor01-lobby-reception",type:"reception"') && html.includes('id:"floor01-lobby-coffee",type:"coffee"') && html.includes('id:"floor01-lobby-water",type:"watercooler"'), "The first floor starter area must include a zero-income reception and staff amenities");
 
