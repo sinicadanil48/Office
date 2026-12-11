@@ -67,7 +67,11 @@ revoke all on public.tower_battle_live_profiles from anon, authenticated;
 revoke all on public.tower_battle_live_queue from anon, authenticated;
 revoke all on public.tower_battle_live_matches from anon, authenticated;
 
-create or replace function public.tower_battle_get_profile(p_player_id text)
+create or replace function public.tower_battle_get_profile(
+  p_player_id text,
+  p_username text,
+  p_initial_rating integer
+)
 returns jsonb
 language plpgsql
 security definer
@@ -76,9 +80,14 @@ as $$
 declare
   v_profile public.tower_battle_live_profiles%rowtype;
 begin
-  insert into public.tower_battle_live_profiles (player_id, username)
-  values (p_player_id, 'Директор')
-  on conflict (player_id) do nothing;
+  insert into public.tower_battle_live_profiles (player_id, username, rating)
+  values (
+    p_player_id,
+    left(coalesce(nullif(p_username, ''), 'Директор'), 48),
+    greatest(100, least(5000, coalesce(p_initial_rating, 1000)))
+  )
+  on conflict (player_id) do update
+    set username = excluded.username, updated_at = now();
 
   select * into v_profile
   from public.tower_battle_live_profiles
@@ -91,6 +100,7 @@ $$;
 create or replace function public.tower_battle_join_queue(
   p_player_id text,
   p_username text,
+  p_initial_rating integer,
   p_power jsonb,
   p_loadout jsonb
 )
@@ -110,8 +120,12 @@ begin
     raise exception 'Missing player identity';
   end if;
 
-  insert into public.tower_battle_live_profiles (player_id, username)
-  values (p_player_id, left(coalesce(nullif(p_username, ''), 'Директор'), 48))
+  insert into public.tower_battle_live_profiles (player_id, username, rating)
+  values (
+    p_player_id,
+    left(coalesce(nullif(p_username, ''), 'Директор'), 48),
+    greatest(100, least(5000, coalesce(p_initial_rating, 1000)))
+  )
   on conflict (player_id) do update
     set username = excluded.username, updated_at = now();
 
@@ -528,16 +542,16 @@ begin
 end;
 $$;
 
-revoke all on function public.tower_battle_get_profile(text) from public, anon, authenticated;
-revoke all on function public.tower_battle_join_queue(text, text, jsonb, jsonb) from public, anon, authenticated;
+revoke all on function public.tower_battle_get_profile(text, text, integer) from public, anon, authenticated;
+revoke all on function public.tower_battle_join_queue(text, text, integer, jsonb, jsonb) from public, anon, authenticated;
 revoke all on function public.tower_battle_queue_status(text) from public, anon, authenticated;
 revoke all on function public.tower_battle_cancel_queue(text) from public, anon, authenticated;
 revoke all on function public.tower_battle_resolve_round(uuid) from public, anon, authenticated;
 revoke all on function public.tower_battle_submit_action(uuid, text, integer, text, text) from public, anon, authenticated;
 revoke all on function public.tower_battle_get_match_state(uuid, text) from public, anon, authenticated;
 
-grant execute on function public.tower_battle_get_profile(text) to service_role;
-grant execute on function public.tower_battle_join_queue(text, text, jsonb, jsonb) to service_role;
+grant execute on function public.tower_battle_get_profile(text, text, integer) to service_role;
+grant execute on function public.tower_battle_join_queue(text, text, integer, jsonb, jsonb) to service_role;
 grant execute on function public.tower_battle_queue_status(text) to service_role;
 grant execute on function public.tower_battle_cancel_queue(text) to service_role;
 grant execute on function public.tower_battle_resolve_round(uuid) to service_role;
