@@ -338,84 +338,24 @@
       const {
         x = 3.5, z = 3.5, motion = "walk", phase = 0,
         radiusX = 0.85, radiusZ = 0.32, speed = 0.62,
-        jacketColor = 0x385b70, shirtColor = 0xe9edf0, scale = 0.82,
+        scale = 0.90, variantIndex = 0, uniformIndex = variantIndex,
         facing = 0
       } = options;
-      const root = new THREE.Group();
-      root.name = motion === "coffee" ? "IntroCoffeeBreakEmployee" : "IntroOfficeWalkingEmployee";
+      // Use the exact NPC character prefab and animation state machine used by live offices.
+      const root = this.G?.createOfficeCharacter?.({ variantIndex });
+      if (!root) {
+        console.warn("IntroCutscene: office NPC factory unavailable; skipping ambient character.");
+        return null;
+      }
+      this.G?.officeApplyCorporateUniform?.(root, uniformIndex, false);
+      root.name = motion === "coffee" ? "IntroOfficeCoffeeNPC" : "IntroOfficeWalkingNPC";
       root.position.set(x, 0, z);
       root.rotation.y = facing;
       root.scale.setScalar(scale);
+      root.userData.state = motion === "walk" ? "walk" : motion === "coffee" ? "drink" : "talk";
+      if (motion === "coffee") root.userData.setHasCup?.(true);
       parent.add(root);
-
-      const jacket = this.material(jacketColor, 0.76, 0.04);
-      const shirt = this.material(shirtColor, 0.72, 0.02);
-      const trousers = this.material(0x293949, 0.82, 0.02);
-      const skin = this.material(0xdcae91, 0.84, 0.01);
-      const hair = this.material(0x302a27, 0.9, 0.01);
-      const shoes = this.material(0x17232e, 0.76, 0.08);
-      this.box(root, 0.34, 0.43, 0.20, jacket, 0, 0.91, 0);
-      this.box(root, 0.12, 0.30, 0.025, shirt, 0, 0.91, 0.112);
-      const head = new THREE.Group();
-      head.position.set(0, 1.27, 0.015);
-      root.add(head);
-      this.sphere(head, 0.135, skin, 0, 0, 0, 1, 1.08, 0.95);
-      this.sphere(head, 0.14, hair, 0, 0.095, -0.025, 1, 0.57, 0.98);
-
-      const arms = [-1, 1].map((side) => {
-        const shoulder = new THREE.Group();
-        shoulder.position.set(side * 0.205, 1.08, 0);
-        root.add(shoulder);
-        this.box(shoulder, 0.095, 0.29, 0.10, jacket, 0, -0.135, 0);
-        const elbow = new THREE.Group();
-        elbow.position.set(0, -0.265, 0.015);
-        shoulder.add(elbow);
-        this.box(elbow, 0.075, 0.235, 0.075, shirt, 0, -0.11, 0);
-        this.sphere(elbow, 0.048, skin, 0, -0.235, 0.02, 1, 0.92, 1);
-        let mug = null;
-        if (motion === "coffee" && side === 1) {
-          mug = new THREE.Group();
-          mug.position.set(0, -0.245, 0.06);
-          elbow.add(mug);
-          const cup = new THREE.Mesh(new THREE.CylinderGeometry(0.052, 0.045, 0.11, 10), this.material(0xf1eee5, 0.38, 0.02));
-          cup.position.y = -0.025;
-          mug.add(cup);
-          const coffee = new THREE.Mesh(new THREE.CylinderGeometry(0.039, 0.039, 0.012, 10), this.material(0x4a2d20, 0.6, 0.0));
-          coffee.position.y = 0.034;
-          mug.add(coffee);
-          const handle = new THREE.Mesh(new THREE.TorusGeometry(0.034, 0.009, 6, 12, Math.PI * 1.65), this.material(0xe4e0d7, 0.42, 0.0));
-          handle.position.set(0.052, -0.02, 0);
-          handle.rotation.z = Math.PI / 2;
-          mug.add(handle);
-        }
-        return { shoulder, elbow, mug, side };
-      });
-      const legs = [-1, 1].map((side) => {
-        const thigh = new THREE.Group();
-        thigh.position.set(side * 0.085, 0.70, 0);
-        root.add(thigh);
-        this.box(thigh, 0.10, 0.30, 0.105, trousers, 0, -0.15, 0);
-        const knee = new THREE.Group();
-        knee.position.set(0, -0.285, 0);
-        thigh.add(knee);
-        this.box(knee, 0.085, 0.27, 0.09, trousers, 0, -0.13, 0.015);
-        this.box(knee, 0.10, 0.065, 0.16, shoes, 0, -0.265, 0.055);
-        return { thigh, knee };
-      });
-      const steam = [];
-      if (motion === "coffee") {
-        for (let i = 0; i < 2; i++) {
-          const vapor = new THREE.Mesh(new THREE.TorusGeometry(0.018, 0.004, 5, 10),
-            new THREE.MeshBasicMaterial({ color: 0xe7f0ef, transparent: true, opacity: 0.38 }));
-          vapor.position.set(0.03 + i * 0.035, 1.48 + i * 0.07, 0.11);
-          root.add(vapor);
-          steam.push(vapor);
-        }
-      }
-      const rig = {
-        root, head, arms, legs, motion, phase, x, z, radiusX, radiusZ, speed,
-        steam, baseRotation: facing
-      };
+      const rig = { root, motion, phase, x, z, radiusX, radiusZ, speed, facing };
       this.ambientEmployees = this.ambientEmployees || [];
       this.ambientEmployees.push(rig);
       return rig;
@@ -426,49 +366,22 @@
         const phase = time * rig.speed + rig.phase;
         if (rig.motion === "walk") {
           const dx = Math.cos(phase) * rig.radiusX * rig.speed;
-          const dz = -Math.sin(phase) * rig.radiusZ * rig.speed;
           rig.root.position.x = rig.x + Math.sin(phase) * rig.radiusX;
           rig.root.position.z = rig.z + Math.cos(phase) * rig.radiusZ;
-          rig.root.position.y = Math.abs(Math.sin(phase * 2)) * 0.025;
-          rig.root.rotation.y = Math.atan2(dx, dz);
-          const stride = Math.sin(phase * 4.2);
-          rig.legs.forEach((leg, index) => {
-            leg.thigh.rotation.x = (index ? -stride : stride) * 0.34;
-            leg.knee.rotation.x = Math.max(0, (index ? stride : -stride) * 0.27);
-          });
-          rig.arms.forEach((arm) => {
-            arm.shoulder.rotation.x = -Math.sin(phase * 4.2) * 0.13;
-            arm.shoulder.rotation.z = arm.side * 0.035;
-            arm.elbow.rotation.x = -0.08;
-          });
-          rig.head.rotation.y = Math.sin(phase * 0.7) * 0.04;
+          rig.root.position.y = Math.abs(Math.sin(phase * 2)) * 0.018;
+          rig.root.rotation.y = Math.atan2(dx, -Math.sin(phase) * rig.radiusZ * rig.speed);
+          rig.root.userData.state = "walk";
         } else if (rig.motion === "coffee") {
-          rig.root.position.y = Math.sin(time * 1.3 + rig.phase) * 0.012;
-          rig.root.rotation.y = rig.baseRotation + Math.sin(time * 0.35 + rig.phase) * 0.07;
-          rig.arms.forEach((arm) => {
-            if (arm.side === 1) {
-              arm.shoulder.rotation.x = -0.82 + Math.sin(time * 1.6 + rig.phase) * 0.045;
-              arm.elbow.rotation.x = 0.48 + Math.sin(time * 1.2 + rig.phase) * 0.035;
-            } else {
-              arm.shoulder.rotation.x = 0.08 + Math.sin(time * 0.8 + rig.phase) * 0.025;
-              arm.elbow.rotation.x = -0.10;
-            }
-          });
-          rig.head.rotation.y = Math.sin(time * 0.55 + rig.phase) * 0.09;
-          rig.head.rotation.x = -0.04 + Math.sin(time * 0.9 + rig.phase) * 0.02;
-          rig.steam?.forEach((vapor, index) => {
-            vapor.position.y = 1.48 + index * 0.07 + wrap01(time * 0.28 + rig.phase + index * 0.4) * 0.07;
-            vapor.material.opacity = 0.16 + 0.24 * (0.5 + 0.5 * Math.sin(time * 2.1 + rig.phase + index));
-          });
+          rig.root.position.y = Math.sin(time * 1.25 + rig.phase) * 0.012;
+          rig.root.rotation.y = rig.facing + Math.sin(time * 0.35 + rig.phase) * 0.07;
+          rig.root.userData.state = "drink";
+          rig.root.userData.setHasCup?.(true);
         } else {
-          rig.root.position.y = Math.sin(time * 1.15 + rig.phase) * 0.012;
-          rig.root.rotation.y = rig.baseRotation + Math.sin(time * 0.42 + rig.phase) * 0.055;
-          rig.arms.forEach((arm) => {
-            arm.shoulder.rotation.x = Math.sin(time * 0.7 + rig.phase) * 0.025;
-            arm.shoulder.rotation.z = arm.side * (0.035 + Math.sin(time * 0.8 + rig.phase) * 0.012);
-            arm.elbow.rotation.x = -0.06;
-          });
-          rig.head.rotation.y = Math.sin(time * 0.52 + rig.phase) * 0.07;
+          rig.root.userData.state = "talk";
+          rig.root.rotation.y = rig.facing + Math.sin(time * 0.42 + rig.phase) * 0.055;
+        }
+        try { rig.root.userData.update?.(time + rig.phase); } catch (error) {
+          console.warn("IntroCutscene: office NPC animation update failed.", error);
         }
       });
     }
@@ -520,72 +433,20 @@
 
 
     buildGarageVisitor({ center = 0, doorZ = -0.11, destinationZ = 1.9 } = {}) {
-      let employee = null;
-      if (typeof this.G?.createWorker3D === "function") {
-        try {
-          employee = this.G.createWorker3D(this.garageGroup, {
-            x: Math.max(0, Math.floor(center)),
-            y: Math.max(0, Math.floor(destinationZ)),
-            level: 1
-          });
-        } catch (error) {
-          console.warn("IntroCutscene: authentic entering employee unavailable; using a local rig.", error);
-        }
-      }
+      // The visitor is the same rigged NPC prefab and clothing system used by live office employees.
+      const employee = this.G?.createOfficeCharacter?.({ variantIndex: 2 });
       if (!employee) {
-        employee = new THREE.Group();
-        employee.name = "IntroGarageEnteringEmployeeFallback";
-        this.garageGroup.add(employee);
-        const jacket = this.material(0x36536a, 0.78, 0.02);
-        const shirt = this.material(0xf0eee7, 0.78, 0.0);
-        const pants = this.material(0x27364b, 0.82, 0.0);
-        const skin = this.material(0xe4b18e, 0.88, 0.0);
-        const hair = this.material(0x382a22, 0.9, 0.0);
-        const torso = new THREE.Group();
-        torso.position.set(0, 0.96, 0);
-        employee.add(torso);
-        this.box(torso, 0.31, 0.42, 0.19, jacket, 0, 0, 0);
-        this.box(torso, 0.11, 0.29, 0.025, shirt, 0, 0.015, 0.107);
-        const head = new THREE.Group();
-        head.position.set(0, 1.30, 0.015);
-        employee.add(head);
-        this.sphere(head, 0.145, skin, 0, 0, 0, 1, 1.08, 0.94);
-        this.sphere(head, 0.15, hair, 0, 0.105, -0.025, 1, 0.58, 0.96);
-        const legs = [-1, 1].map((side) => {
-          const thigh = new THREE.Group();
-          thigh.position.set(side * 0.085, 0.76, 0);
-          employee.add(thigh);
-          this.box(thigh, 0.085, 0.31, 0.095, pants, 0, -0.15, 0);
-          const knee = new THREE.Group();
-          knee.position.set(0, -0.30, 0);
-          thigh.add(knee);
-          this.box(knee, 0.075, 0.27, 0.09, pants, 0, -0.13, 0.025);
-          this.box(knee, 0.09, 0.055, 0.15, hair, 0, -0.275, 0.055);
-          return { thigh, knee };
-        });
-        const arms = [-1, 1].map((side) => {
-          const shoulder = new THREE.Group();
-          shoulder.position.set(side * 0.18, 1.15, 0);
-          employee.add(shoulder);
-          this.box(shoulder, 0.075, 0.28, 0.085, jacket, 0, -0.13, 0);
-          const elbow = new THREE.Group();
-          elbow.position.set(0, -0.26, 0.015);
-          shoulder.add(elbow);
-          this.box(elbow, 0.065, 0.23, 0.07, shirt, 0, -0.11, 0);
-          this.sphere(elbow, 0.045, skin, 0, -0.235, 0.02, 1, 0.9, 1);
-          return { shoulder, elbow };
-        });
-        employee.userData = { legs, arms, torso, head };
+        throw new Error("The in-game OfficeCharacter NPC factory is unavailable.");
       }
-      employee.name = "GarageEnteringEmployee";
+      this.G?.officeApplyCorporateUniform?.(employee, 2, false);
+      employee.name = "GarageEnteringOfficeNPC";
       employee.visible = false;
-      employee.scale.setScalar(0.78);
+      employee.scale.setScalar(1.0);
+      employee.userData.state = "walk";
       this.garageVisitorRig = {
         root: employee,
-        legs: employee.userData?.legs || [],
-        arms: employee.userData?.arms || [],
-        torso: employee.userData?.torso || null,
-        head: employee.userData?.head || null
+        phase: 1.4,
+        seated: false
       };
       this.garageVisitorPath = {
         start: vec(center + 1.08, 0.02, doorZ - 1.58),
@@ -602,27 +463,23 @@
       const progress = clamp((t - this.garageVisitorStartAt) / this.garageVisitorDuration);
       rig.root.visible = t >= this.garageVisitorStartAt - 0.18;
       const route = this.garageVisitorPath;
-      const point = progress < 0.46
-        ? route.start.clone().lerp(route.threshold, smooth(progress / 0.46))
-        : route.threshold.clone().lerp(route.destination, smooth((progress - 0.46) / 0.54));
-      rig.root.position.copy(point);
-      const walking = progress > 0 && progress < 1;
-      const stride = walking ? Math.sin((t - this.garageVisitorStartAt) * 8.3) : 0;
-      rig.legs.forEach((leg, index) => {
-        if (leg.thigh) leg.thigh.rotation.x = walking ? (index ? -stride : stride) * 0.48 : 0;
-        if (leg.knee) leg.knee.rotation.x = walking ? Math.max(0, (index ? stride : -stride) * 0.52) : 0;
-      });
-      rig.arms.forEach((arm, index) => {
-        if (arm.shoulder) arm.shoulder.rotation.x = walking ? (index ? stride : -stride) * 0.28 : 0.035;
-        if (arm.elbow) arm.elbow.rotation.x = walking ? -0.12 : -0.04;
-      });
-      if (rig.torso) rig.torso.rotation.x = walking ? 0.025 + Math.abs(stride) * 0.018 : 0.015;
-      if (rig.head) {
-        rig.head.rotation.y = walking ? Math.sin(t * 1.1) * 0.035 : Math.sin(t * 0.8) * 0.045;
-        rig.head.rotation.x = walking ? 0 : 0.015;
+      if (progress < 1) {
+        const point = progress < 0.46
+          ? route.start.clone().lerp(route.threshold, smooth(progress / 0.46))
+          : route.threshold.clone().lerp(route.destination, smooth((progress - 0.46) / 0.54));
+        rig.root.position.copy(point);
+        rig.root.rotation.y = 0;
+        rig.root.userData.state = "walk";
+      } else {
+        const seat = this.garageEmployeeSeat || route.destination;
+        rig.root.position.copy(seat);
+        rig.root.rotation.y = Math.PI;
+        rig.root.userData.state = "work_sit";
+        rig.seated = true;
       }
-      const turn = smooth((progress - 0.48) / 0.52);
-      rig.root.rotation.y = -Math.PI / 2 * turn;
+      try { rig.root.userData.update?.(t + rig.phase); } catch (error) {
+        console.warn("IntroCutscene: entering office NPC animation update failed.", error);
+      }
     }
 
     buildGarage() {
@@ -793,6 +650,18 @@
           leg.rotation.z = x * 0.5;
         }
       }
+      this.garageDeskGroup = this.garageDeskGroup || null;
+      const deskPosition = this.garageDeskGroup?.position;
+      const seatOffset = Number(this.garageDeskGroup?.userData?.workerSeatOffset);
+      this.garageEmployeeSeat = deskPosition
+        ? vec(deskPosition.x, 0.02,
+          deskPosition.z + (Number.isFinite(seatOffset) && seatOffset > 0 ? seatOffset : 0.56))
+        : vec(deskX, 0.02, deskZ + 0.56);
+      this.garageComputerAnchorLocal = vec(
+        this.garageDeskGroup?.position?.x ?? deskX,
+        1.34,
+        (this.garageDeskGroup?.position?.z ?? deskZ) - 0.27
+      );
       this.garageVisitorPath = null;
       this.buildGarageVisitor({ center, doorZ, destinationZ: center - 0.85 });
       this.garageCarWheels = [];
@@ -1451,7 +1320,10 @@
         createWorker3D: (parent, desk) => {
           try { return gameBridge?.createWorker3D?.(parent, desk) || null; }
           catch (workerError) { console.warn("IntroCutscene: recovery character factory unavailable", workerError); return null; }
-        }
+        },
+        createOfficeCharacter: (options) => gameBridge?.createOfficeCharacter?.(options) || null,
+        officeApplyCorporateUniform: (character, index, isHead) =>
+          gameBridge?.officeApplyCorporateUniform?.(character, index, isHead) || character
       };
       try {
         this.buildScene();
