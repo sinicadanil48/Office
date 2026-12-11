@@ -8,6 +8,7 @@ const battleThreeSource = fs.readFileSync(path.join(__dirname, "..", "tower-batt
 const battleModelSource = fs.readFileSync(path.join(__dirname, "..", "tower-battles.js"), "utf8");
 const liveTransportSource = fs.readFileSync(path.join(__dirname, "..", "tower-battle-live.js"), "utf8");
 const liveServerSource = fs.readFileSync(path.join(__dirname, "..", "supabase", "functions", "tower-battle", "index.ts"), "utf8");
+const battleSpecializationMigration = fs.readFileSync(path.join(__dirname, "..", "supabase", "migrations", "20261212120000_tower_battle_specializations.sql"), "utf8");
 const cloudSource = fs.readFileSync(path.join(__dirname, "..", "supabase", "functions", "office-cloud", "index.ts"), "utf8");
 
 const required = [
@@ -121,7 +122,7 @@ assert.ok(html.includes('playerAbility:ownAbility,opponentAbility:rivalAbility')
 assert.ok(battleModelSource.includes('const SPECIALIZATIONS=Object.freeze([') && battleModelSource.includes('const getSpecialization=id=>') && battleModelSource.includes('playerAbilityUsed:playerAbilityNow'), "The battle model must implement class passives and per-match single-use abilities");
 assert.ok(liveTransportSource.includes('submit:(matchId,round,attack,defense,ability="none")') && liveTransportSource.includes('ability}),'), "The live transport must send the active ability with the submitted turn");
 assert.ok(liveServerSource.includes('SPECIALIZATIONS = new Set') && liveServerSource.includes('p_ability: ability') && liveServerSource.includes('This ability does not belong to your corporation specialization'), "The server must validate the specialization/ability pairing before saving a live PvP turn");
-assert.ok(liveServerSource.includes("Corporation ability already used in this match") && liveServerSource.includes("previous_round.actions->p_player_id->>'ability'"), "The database must reject a second active ability from the same player in one match");
+assert.ok(battleSpecializationMigration.includes("Corporation ability already used in this match") && battleSpecializationMigration.includes("previous_round.actions->p_player_id->>'ability'"), "The database must reject a second active ability from the same player in one match");
 assert.ok(html.includes('const profileSynced=await syncPlayer(true)') && html.indexOf('const profileSynced=await syncPlayer(true)')<html.indexOf('towerBattleLiveClient.join()'), "The selected specialization must be synchronized before the live matchmaking snapshot is created");
 assert.ok(html.includes('const ownClass=window.OfficeTowerBattles?.getSpecialization(one.specialization||"vanguard")') && html.includes('АКТИВНОЕ УМЕНИЕ'), "The live match result must report the class and ability used");
 const towerStart = html.indexOf("function towerBuildOverview(");
