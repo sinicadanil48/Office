@@ -54,6 +54,8 @@ jobs:
         run: node tests/building-floors.test.js
       - name: Tower battle tests
         run: node tests/tower-battles.test.js
+      - name: Tower battle animation tests
+        run: node tests/tower-battle-arena.test.js
       - name: Interface regression tests
         run: node tests/interface.test.js
       - name: Office event eligibility tests
