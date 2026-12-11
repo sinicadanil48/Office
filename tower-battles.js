@@ -1,13 +1,100 @@
 (function(root,factory){
- const api=factory();if(typeof module!=="undefined"&&module.exports)module.exports=api;if(root)root.OfficeTowerBattles=api;
+ const api=factory();
+ if(typeof module!=="undefined"&&module.exports)module.exports=api;
+ if(root)root.OfficeTowerBattles=api;
 })(typeof window!=="undefined"?window:globalThis,function(){
  "use strict";
  function numeric(value,fallback=0){const n=Number(value);return Number.isFinite(n)?n:fallback;}
  function count(value,max=1000){return Math.max(0,Math.min(max,Math.floor(numeric(value,0))));}
- function calculatePower(metrics={}){const prestige=Math.max(0,numeric(metrics.prestige)),income=Math.max(0,numeric(metrics.income)),floors=count(metrics.floors,20),desks=count(metrics.desks,200),security=count(metrics.security,100),technology=count(metrics.technology,100),wins=count(metrics.wins,1000);const attack=Math.round(68+Math.min(2200,prestige)*.055+Math.min(12000,income)*.006+desks*8+technology*13+floors*11+Math.min(30,wins)*1.5);const defense=Math.round(74+floors*18+security*27+technology*8+Math.min(1800,prestige)*.03+Math.min(20,wins));const overall=Math.round((attack+defense)/2+Math.min(12000,income)*.002);return Object.freeze({attack,defense,overall,metrics:Object.freeze({prestige,income,floors,desks,security,technology,wins})});}
- function safePower(value){const attack=Math.max(1,numeric(value&&value.attack,1)),defense=Math.max(1,numeric(value&&value.defense,1)),overall=Math.max(1,numeric(value&&value.overall,(attack+defense)/2));return {attack,defense,overall};}
- const ATTACK_TACTICS=Object.freeze({assault:Object.freeze({id:"assault",label:"Штурм",attack:1.16,breach:0,variance:.14}),breach:Object.freeze({id:"breach",label:"Прорыв",attack:1.07,breach:.12,variance:.09}),precision:Object.freeze({id:"precision",label:"Точный расчёт",attack:1.03,breach:.025,variance:.035})});
- const DEFENSE_TACTICS=Object.freeze({balanced:Object.freeze({id:"balanced",label:"Баланс",defense:1,variance:.10}),adaptive:Object.freeze({id:"adaptive",label:"Адаптивная защита",defense:1.08,variance:.075}),bastion:Object.freeze({id:"bastion",label:"Бастион",defense:1.18,variance:.055})});
- function resolveBattle(attacker,defender,random=Math.random,options={}){const a=safePower(attacker),d=safePower(defender),rng=typeof random==="function"?random:Math.random;const attackKey=options&&Object.prototype.hasOwnProperty.call(ATTACK_TACTICS,options.attacker)?options.attacker:"assault",defenseKey=options&&Object.prototype.hasOwnProperty.call(DEFENSE_TACTICS,options.defender)?options.defender:"balanced",attackTactic=ATTACK_TACTICS[attackKey],defenseTactic=DEFENSE_TACTICS[defenseKey];let attackerWins=0,defenderWins=0;const rounds=[];for(let round=1;round<=3;round++){const ar=1-attackTactic.variance/2+Math.max(0,Math.min(.999999,numeric(rng(),.5)))*attackTactic.variance,dr=1-defenseTactic.variance/2+Math.max(0,Math.min(.999999,numeric(rng(),.5)))*defenseTactic.variance,attackerScore=Math.max(1,Math.round(a.attack*attackTactic.attack*ar)),defenderScore=Math.max(1,Math.round(d.defense*defenseTactic.defense*(1-attackTactic.breach)*dr)),winner=attackerScore===defenderScore?(numeric(rng(),.5)>=.5?"attacker":"defender"):(attackerScore>defenderScore?"attacker":"defender");if(winner==="attacker")attackerWins++;else defenderWins++;rounds.push(Object.freeze({round,attackerScore,defenderScore,winner,attackerTactic:attackKey,defenderTactic:defenseKey}));}return Object.freeze({winner:attackerWins>defenderWins?"attacker":"defender",attackerWins,defenderWins,attackerPower:a,defenderPower:d,attackerTactic:attackKey,defenderTactic:defenseKey,rounds:Object.freeze(rounds)});}
- return Object.freeze({version:2,calculatePower,resolveBattle,ATTACK_TACTICS,DEFENSE_TACTICS});
+ function calculatePower(metrics={}){
+  const prestige=Math.max(0,numeric(metrics.prestige));
+  const income=Math.max(0,numeric(metrics.income));
+  const floors=count(metrics.floors,20),desks=count(metrics.desks,200);
+  const security=count(metrics.security,100),technology=count(metrics.technology,100);
+  const wins=count(metrics.wins,1000),objects=count(metrics.objects,2000);
+  const upgradeLevels=count(metrics.upgradeLevels??metrics.upgrades,1000);
+  const upgradedObjects=count(metrics.upgradedObjects,500);
+  const advancedObjects=count(metrics.advancedObjects,500);
+  const developmentNodes=count(metrics.developmentNodes,100);
+  const branchDepth=count(metrics.branchDepth,40),branches=count(metrics.branches,5);
+  const employees=count(metrics.employees,200);
+  const prestigeAttack=Math.min(145,Math.sqrt(prestige)*1.8);
+  const prestigeDefense=Math.min(115,Math.sqrt(prestige)*1.52);
+  const incomeScore=Math.min(58,Math.log1p(income)*5.2);
+  const attack=Math.round(80+prestigeAttack+incomeScore+floors*11+desks*5.5+
+   technology*9+developmentNodes*3.15+branchDepth*2.4+branches*4+
+   upgradeLevels*2.35+upgradedObjects*1.1+advancedObjects*4.4+employees*1.35+
+   Math.min(35,wins)*.8+Math.min(180,objects)*.18);
+  const defense=Math.round(82+prestigeDefense+floors*14+security*23+desks*1.35+
+   technology*6.2+developmentNodes*2.35+branchDepth*2+branches*4.6+
+   upgradeLevels*1.85+upgradedObjects*1.35+advancedObjects*3.1+employees*1.1+
+   Math.min(35,wins)*.6+Math.min(180,objects)*.32);
+  const overall=Math.round((attack+defense)/2+incomeScore*.18);
+  const normalized=Object.freeze({prestige,income,floors,desks,security,technology,wins,objects,
+   upgradeLevels,upgradedObjects,advancedObjects,developmentNodes,branchDepth,branches,employees});
+  return Object.freeze({attack,defense,overall,metrics:normalized});
+ }
+ function safePower(value){
+  const attack=Math.max(1,numeric(value&&value.attack,1));
+  const defense=Math.max(1,numeric(value&&value.defense,1));
+  const overall=Math.max(1,numeric(value&&value.overall,(attack+defense)/2));
+  return Object.freeze({attack,defense,overall,metrics:value&&value.metrics||Object.freeze({})});
+ }
+ const ATTACK_TACTICS=Object.freeze([
+  Object.freeze({id:"assault",label:"Лобовой штурм",attack:1.13,breach:.035,variance:.18,critical:.025}),
+  Object.freeze({id:"breach",label:"Таранный прорыв",attack:1.055,breach:.15,variance:.13,critical:.04}),
+  Object.freeze({id:"precision",label:"Точный удар",attack:1.025,breach:.025,variance:.075,critical:.17}),
+  Object.freeze({id:"disruption",label:"Кибердиверсия",attack:1.0,breach:.105,variance:.22,critical:.11})
+ ]);
+ const DEFENSE_TACTICS=Object.freeze([
+  Object.freeze({id:"balanced",label:"Периметр",defense:1.025,variance:.13,counter:.015}),
+  Object.freeze({id:"adaptive",label:"Адаптивный щит",defense:1.09,variance:.105,counter:.045}),
+  Object.freeze({id:"bastion",label:"Бастион",defense:1.17,variance:.065,counter:0}),
+  Object.freeze({id:"counter",label:"Контрудар",defense:1.035,variance:.19,counter:.17})
+ ]);
+ function randomValue(rng){
+  let value=.5;
+  try{value=Number(rng());}catch(error){value=.5;}
+  return Number.isFinite(value)?Math.max(0,Math.min(.999999,value)):.5;
+ }
+ function choose(items,rng){return items[Math.floor(randomValue(rng)*items.length)];}
+ function resolveBattle(playerInput,opponentInput,random=Math.random){
+  const player=safePower(playerInput),opponent=safePower(opponentInput);
+  const rng=typeof random==="function"?random:Math.random;
+  let playerWins=0,opponentWins=0;
+  const rounds=[];
+  for(let round=1;round<=3;round++){
+   const attackingSide=randomValue(rng)<.5?"player":"opponent";
+   const attackTactic=choose(ATTACK_TACTICS,rng),defenseTactic=choose(DEFENSE_TACTICS,rng);
+   const attackingPower=attackingSide==="player"?player:opponent;
+   const defendingPower=attackingSide==="player"?opponent:player;
+   const attackSwing=.80+randomValue(rng)*.44;
+   const defenseSwing=.80+randomValue(rng)*.44;
+   const critical=randomValue(rng)<attackTactic.critical?1.18:1;
+   const counter=randomValue(rng)<defenseTactic.counter?1.12:1;
+   const attackerScore=Math.max(1,Math.round(attackingPower.attack*attackTactic.attack*
+    (1+attackTactic.breach*.24)*attackSwing*critical));
+   const defenderScore=Math.max(1,Math.round(defendingPower.defense*defenseTactic.defense*
+    defenseSwing*counter*(1-attackTactic.breach*.20)));
+   const attackingSideWon=attackerScore===defenderScore?randomValue(rng)>=.5:attackerScore>defenderScore;
+   const winnerSide=attackingSideWon?attackingSide:(attackingSide==="player"?"opponent":"player");
+   const playerWon=winnerSide==="player";
+   if(playerWon)playerWins++;else opponentWins++;
+   rounds.push(Object.freeze({
+    round,attackerScore,defenderScore,winner:playerWon?"attacker":"defender",winnerSide,
+    attackingSide,attackerTactic:attackTactic.id,defenderTactic:defenseTactic.id,
+    attackerLabel:attackTactic.label,defenderLabel:defenseTactic.label,
+    critical:critical>1,blocked:!attackingSideWon
+   }));
+  }
+  const winner=playerWins>opponentWins?"attacker":"defender";
+  return Object.freeze({
+   winner,attackerWins:playerWins,defenderWins:opponentWins,
+   attackerPower:player,defenderPower:opponent,
+   rounds:Object.freeze(rounds),
+   playerUpset:player.overall<opponent.overall&&winner==="attacker",
+   opponentUpset:opponent.overall<player.overall&&winner==="defender"
+  });
+ }
+ return Object.freeze({version:3,calculatePower,resolveBattle,ATTACK_TACTICS,DEFENSE_TACTICS});
 });
