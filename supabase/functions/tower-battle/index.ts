@@ -33,25 +33,25 @@ function computePower(record: Record<string, any>, liveWins = 0) {
   const objects = Object.keys(layouts).length
     ? Object.values(layouts).flatMap((items: any) => Array.isArray(items) ? items : []).filter((item: any) => item && item.type !== "__meta" && item.type !== "boss")
     : legacy;
-  const floors = Array.isArray(meta.buildingFloors)
+  const floors = Math.min(20, Array.isArray(meta.buildingFloors)
     ? meta.buildingFloors.filter((floor: any) => Number(floor?.id) > 0 && floor?.built !== false).length
-    : Object.keys(layouts).filter((id) => Number(id) > 0).length;
-  const progress = Array.isArray(meta.developmentProgress) ? meta.developmentProgress : [];
+    : Object.keys(layouts).filter((id) => Number(id) > 0).length);
+  const progress = (Array.isArray(meta.developmentProgress) ? meta.developmentProgress : []).slice(0, 100);
   const techIds = ["it","media","agency","trade","invest","itservice","itdev","itinfra","itsec","mediaads","mediastudio","agencyteam","agencylarge","trademarket","investportfolio"];
   const branchIds = ["it","media","agency","trade","invest"];
   const advancedTypes = new Set(["server","sysadmin","itservice","itdev","itinfra","itsec","agency_studio","agency_project","agency_contract_hub","media_ads","media_studio","trade_terminal","invest_terminal","ceo"]);
   const business = asObject(meta.businessBonus);
   const agencyStaff = Array.isArray(business.agencyStaff) ? business.agencyStaff : [];
   const branchStaff = Array.isArray(business.branchOps?.staff) ? business.branchOps.staff : [];
-  const employees = [...agencyStaff, ...branchStaff].filter((person: any) => person && person.hired !== false && person.assigned !== false).length;
-  const upgradeLevels = objects.reduce((sum: number, item: any) => sum + Math.max(0, Math.min(20, (Number(item.level) || 1) - 1)), 0);
-  const upgradedObjects = objects.filter((item: any) => (Number(item.level) || 1) > 1).length;
-  const upgradedAdvanced = objects.filter((item: any) => advancedTypes.has(item.type)).length;
+  const employees = Math.min(200, [...agencyStaff, ...branchStaff].filter((person: any) => person && person.hired !== false && person.assigned !== false).length);
+  const upgradeLevels = Math.min(1000, objects.reduce((sum: number, item: any) => sum + Math.max(0, Math.min(20, (Number(item.level) || 1) - 1)), 0));
+  const upgradedObjects = Math.min(500, objects.filter((item: any) => (Number(item.level) || 1) > 1).length);
+  const upgradedAdvanced = Math.min(500, objects.filter((item: any) => advancedTypes.has(item.type)).length);
   const prestige = Math.max(0, safeNumber(record.prestige));
   const income = Math.max(0, safeNumber(record.income));
-  const security = objects.filter((item: any) => item.type === "security" || item.type === "itsec").length;
-  const desks = objects.filter((item: any) => item.type === "desk").length;
-  const technology = progress.filter((id: string) => techIds.includes(id)).length;
+  const security = Math.min(100, objects.filter((item: any) => item.type === "security" || item.type === "itsec").length);
+  const desks = Math.min(200, objects.filter((item: any) => item.type === "desk").length);
+  const technology = Math.min(100, progress.filter((id: string) => techIds.includes(id)).length);
   const branches = branchIds.filter((id) => progress.includes(id)).length;
   const incomeScore = Math.min(58, Math.log1p(income) * 5.2);
   const attack = Math.round(
