@@ -4,6 +4,10 @@
  if(root)root.OfficeTowerBattles=api;
 })(typeof window!=="undefined"?window:globalThis,function(){
  "use strict";
+ const DEFENSE_EFFECTIVENESS=.88;
+ function getRoundHitRouting(round={}){
+  return Object.freeze({playerAttackHitsOpponent:round.playerLanded===true,opponentAttackHitsPlayer:round.opponentLanded===true});
+ }
  function numeric(value,fallback=0){const n=Number(value);return Number.isFinite(n)?n:fallback;}
  function count(value,max=1000){return Math.max(0,Math.min(max,Math.floor(numeric(value,0))));}
  function calculatePower(metrics={}){
@@ -130,8 +134,8 @@
     (1+opponentAttackTactic.breach*.24)*opponentAttackSwing*(opponentCritical?1.18:1)));
    const playerDefenseScore=Math.max(1,Math.round(player.defense*playerDefenseFactor*playerDefenseTactic.defense*playerDefenseSwing));
    const opponentDefenseScore=Math.max(1,Math.round(opponent.defense*opponentDefenseFactor*opponentDefenseTactic.defense*opponentDefenseSwing));
-   const effectivePlayerDefense=opponentDefenseScore*(1-playerAttackTactic.breach*(opponentAbilityNow&&opponentAbility==="fortify" ? .45 : 1))*(playerSabotage?(opponentAbilityNow&&opponentAbility==="fortify" ? .93 : .86):1);
-   const effectiveOpponentDefense=playerDefenseScore*(1-opponentAttackTactic.breach*(playerAbilityNow&&playerAbility==="fortify" ? .45 : 1))*(opponentSabotage?(playerAbilityNow&&playerAbility==="fortify" ? .93 : .86):1);
+   const effectivePlayerDefense=opponentDefenseScore*DEFENSE_EFFECTIVENESS*(1-playerAttackTactic.breach*(opponentAbilityNow&&opponentAbility==="fortify" ? .45 : 1))*(playerSabotage?(opponentAbilityNow&&opponentAbility==="fortify" ? .93 : .86):1);
+   const effectiveOpponentDefense=playerDefenseScore*DEFENSE_EFFECTIVENESS*(1-opponentAttackTactic.breach*(playerAbilityNow&&playerAbility==="fortify" ? .45 : 1))*(opponentSabotage?(playerAbilityNow&&playerAbility==="fortify" ? .93 : .86):1);
    const playerLanded=playerAttackScore>effectivePlayerDefense;
    const opponentLanded=opponentAttackScore>effectiveOpponentDefense;
    const playerMargin=playerAttackScore-effectivePlayerDefense+(playerCounter?playerDefenseScore*.16:0);
@@ -163,7 +167,7 @@
     playerAttackTactic:playerAttackTactic.id,opponentAttackTactic:opponentAttackTactic.id,
     playerDefenseTactic:playerDefenseTactic.id,opponentDefenseTactic:opponentDefenseTactic.id,
     playerAbility:playerAbilityNow?playerAbility:null,opponentAbility:opponentAbilityNow?opponentAbility:null,
-    playerAbilityUsed:playerAbilityNow,opponentAbilityUsed:opponentAbilityNow
+    playerAbilityUsed:playerAbilityNow,opponentAbilityUsed:opponentAbilityNow,defenseEffectiveness:DEFENSE_EFFECTIVENESS
    }));
   }
   const winner=playerWins>opponentWins?"attacker":"defender";
@@ -179,5 +183,5 @@
   });
  }
 
- return Object.freeze({version:6,calculatePower,resolveBattle,ATTACK_TACTICS,DEFENSE_TACTICS,SPECIALIZATIONS,getSpecialization,LEAGUES,getLeague,leagueProgress});
+ return Object.freeze({version:7,DEFENSE_EFFECTIVENESS,getRoundHitRouting,calculatePower,resolveBattle,ATTACK_TACTICS,DEFENSE_TACTICS,SPECIALIZATIONS,getSpecialization,LEAGUES,getLeague,leagueProgress});
 });
