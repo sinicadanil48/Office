@@ -5728,7 +5728,7 @@ function updateAutomaticPartitionDoors(nowMs){
 let threeRenderRaf=0,threeRenderLoopEnabled=false;
 function startThreeRenderLoop(){if(window.__officeGrowth3DActive||threeRenderLoopEnabled)return;threeRenderLoopEnabled=true;const frame=()=>{if(!threeRenderLoopEnabled)return;renderThreeScene();threeRenderRaf=requestAnimationFrame(frame);};threeRenderRaf=requestAnimationFrame(frame);}
 function stopThreeRenderLoop(){threeRenderLoopEnabled=false;if(threeRenderRaf){cancelAnimationFrame(threeRenderRaf);threeRenderRaf=0;}}
-function requestThreeRender(){if(!window.__officeGrowth3DActive&&threeRenderer&&floorPageActive&&!document.hidden)startThreeRenderLoop();}
+function requestThreeRender(){if(!window.__officeGrowth3DActive&&threeRenderer&&(floorPageActive||towerOverviewActive)&&!document.hidden)startThreeRenderLoop();}
 
 const OFFICE_ACHIEVEMENTS=[
  {id:"firstDesk",title:"Первое рабочее место",desc:"Постройте первый IT-стол.",icon:"🪑",goal:1,reward:300,progress:()=>state.layout.filter(o=>o.type==="desk").length},
@@ -6222,7 +6222,7 @@ function closeTowerOverview(){
 
 
 function renderThreeScene(){
- if(!threeRenderer||!threeWidth||!threeHeight||!floorPageActive||document.hidden)return;
+ if(!threeRenderer||!threeWidth||!threeHeight||(!floorPageActive&&!towerOverviewActive)||document.hidden)return;
  const renderNow=performance.now();
  updateAutomaticPartitionDoors(renderNow);
  if(window.__officeGrowth3DActive){return;}
