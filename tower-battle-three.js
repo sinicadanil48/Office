@@ -14,7 +14,7 @@
   const overall=Math.max(1,Number(power.overall)||80);
   const floors=clamp(Math.round(Number(metrics.floors)||overall/31),6,23);
   const upgrades=clamp(Math.round(Number(metrics.upgradeLevels||0)/5),0,12);
-  return Object.freeze({side,floors,upgrades,height:3+floors*.235+upgrades*.045+Math.min(1.4,overall/1500),overall,
+  return Object.freeze({side,floors,upgrades,height:3.65+floors*.41+upgrades*.055+Math.min(1.55,overall/1250),overall,
    attack:Math.max(1,Number(power.attack)||80),defense:Math.max(1,Number(power.defense)||82)});
  }
  const TIMING=Object.freeze({practiceRoundMs:8500,practicePrepMs:3000,practiceFinishHoldMs:2400,liveRoundMs:5600,projectileMs:1450,collapseMs:2600,liveFinishChargeMs:780});
@@ -382,7 +382,7 @@
    for(let row=0;row<rows;row++){
     const y=.34+(row+.5)*floorHeight;
     for(const z of [-depth/2-.02,depth/2+.02])for(let col=0;col<4;col++){
-     const baseColor=(row*3+col+(z<0?2:0))%11===0?darkColor:((row+col)%5===0?warmColor:glassColor);
+     const windowSeed=row*3+col+(z<0?2:0),baseColor=windowSeed%13===0?darkColor:windowSeed%6===0?coolColor:windowSeed%5===0?warmColor:glassColor;
      dummy.position.set((col-1.5)*.64,y,z);dummy.scale.set(1,1,1);dummy.rotation.set(0,0,0);dummy.updateMatrix();
      frontWindows.setMatrixAt(frontIndex,dummy.matrix);frontWindows.setColorAt(frontIndex,baseColor);
      windows.push({mesh:frontWindows,index:frontIndex,baseColor:baseColor.clone(),darkColor});frontIndex++;
