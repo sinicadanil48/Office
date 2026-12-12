@@ -7898,11 +7898,15 @@ function towerBattleOnRoundComplete(match,round){
   };
   const ownAttackName=window.OfficeTowerBattles?.ATTACK_TACTICS.find(item=>item.id===round.opponentAttackTactic)?.label||round.opponentAttackTactic;
   const rivalAttackName=window.OfficeTowerBattles?.ATTACK_TACTICS.find(item=>item.id===round.playerAttackTactic)?.label||round.playerAttackTactic;
-  const playerHit=routing.opponentAttackHitsPlayer,opponentHit=routing.playerAttackHitsOpponent;
+  const playerDamage=routing.playerDamageTaken,opponentDamage=routing.opponentDamageTaken;
+  const playerOutcome=playerDamage>0?"−"+Math.round(playerDamage)+"% HP":"БЛОК ЩИТОМ";
+  const opponentOutcome=opponentDamage>0?"−"+Math.round(opponentDamage)+"% HP":"БЛОК ЩИТОМ";
   const ability=round.playerAbility||round.opponentAbility;
   const abilityLabel=({overdrive:"ПЕРЕГРУЗКА",fortify:"АБСОЛЮТНЫЙ ЩИТ",emp:"ЭМИ-ИМПУЛЬС"})[ability];
-  card.querySelector("small").textContent="ВАША БАШНЯ · "+(playerHit?"ПОПАДАНИЕ СОПЕРНИКА":"БЛОК ЩИТОМ")+" · "+ownAttackName
-   +" / БАШНЯ СОПЕРНИКА · "+(opponentHit?"ВАШЕ ПОПАДАНИЕ":"БЛОК ЩИТОМ")+" · "+rivalAttackName
+  const playerCounterText=round.opponentCounterDamage>0?" · КОНТРУДАР СОПЕРНИКА":"";
+  const rivalCounterText=round.playerCounterDamage>0?" · ВАШ КОНТРУДАР":"";
+  card.querySelector("small").textContent="ВАША БАШНЯ · "+playerOutcome+" · "+ownAttackName+playerCounterText
+   +" / БАШНЯ СОПЕРНИКА · "+opponentOutcome+" · "+rivalAttackName+rivalCounterText
    +(abilityLabel?" · "+abilityLabel:"");
  }
 }
