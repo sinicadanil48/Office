@@ -39,7 +39,8 @@ assert.ok(decisive.rounds.every(round=>round.winnerSide==="player"||round.winner
 assert.ok(twoWay.rounds.every(round=>round.playerAttack>0&&round.opponentAttack>0&&round.playerDefense>0&&round.opponentDefense>0), "Both skyscrapers must calculate a separate attack and defence in every round");
 assert.ok(twoWay.rounds.every(round=>typeof round.playerLanded==="boolean"&&typeof round.opponentLanded==="boolean"), "Every exchange must report both hit outcomes");
 assert.ok(twoWay.rounds.every(round=>round.playerAttackTactic&&round.opponentAttackTactic&&round.playerDefenseTactic&&round.opponentDefenseTactic), "Both corporations must retain their own attack and defence doctrines");
-assert.ok(twoWay.rounds.every(round=>round.playerDamage===(round.playerLanded?round.playerDamage:0)&&round.opponentDamage===(round.opponentLanded?round.opponentDamage:0)), "Direct damage snapshots must be zero for blocked primary attacks");
+assert.ok(twoWay.rounds.every(round=>round.playerLanded?round.playerDamage>0:round.playerDamage===0), "Player direct damage must exist only when the player projectile hits the opponent");
+assert.ok(twoWay.rounds.every(round=>round.opponentLanded?round.opponentDamage>0:round.opponentDamage===0), "Opponent direct damage must exist only when the opponent projectile hits the player");
 const routing=battles.getRoundHitRouting({playerLanded:true,opponentLanded:false,playerDamage:24,opponentDamage:0,playerCounterDamage:3,opponentCounterDamage:0});
 assert.deepEqual(routing,{playerAttackHitsOpponent:true,opponentAttackHitsPlayer:false,playerDamageTaken:0,opponentDamageTaken:27},"Hit routing must assign each projectile and counter to the tower it actually damages");
 
