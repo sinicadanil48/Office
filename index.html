@@ -5923,6 +5923,8 @@ function towerBuildOverview(mainStack=false,overviewMode=towerOverviewMode){
   const wallH=FLOOR_WALL_HEIGHT,windowH=1.78,windowY=.30+windowH/2;
   if(Number(floor.id)===0){
    if(window.OfficeCityEnvironment&&window.OfficeCityEnvironment.addGarageArchitecture){window.OfficeCityEnvironment.addGarageArchitecture(THREE,level,floorSize);}
+   // Reuse the same fixed garage storage/debris set that appears in the editable interior.
+   addGarageStarterSet(level,gs,TOWER_CELL);
   }else{
    const floorId=Number(floor.id);
    const glassColors={1:0x9bc7d7,2:0xb6cbd3,3:0x3e879a,4:0x80b5c8,5:0x9eb8ca};
@@ -5990,7 +5992,8 @@ function towerBuildOverview(mainStack=false,overviewMode=towerOverviewMode){
    for(let i=0;i<4;i++)box(level,.035,.32,.025,accent,-floorSize*.12+i*floorSize*.08,1.05,-half+.14);
   }
   const layout=floorLayouts[floor.id]||[],scale=TOWER_CELL,localStart=-gs*scale/2;
-  if(!(isGarageOverview&&Number(floor.id)===0))layout.forEach((o,i)=>{
+  // The exterior Garage view and the editable room consume the same persisted floorLayouts entry.
+  layout.forEach((o,i)=>{
    const model=createTowerLayoutModel(level,o);
    if(model){
     const raw=model.position.clone();model.position.set(localStart+raw.x*scale,raw.y*scale,localStart+raw.z*scale);model.scale.multiplyScalar(scale);
