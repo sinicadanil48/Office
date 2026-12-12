@@ -34,6 +34,9 @@ const twoWay=battles.resolveBattle(strongPlayer,weakOpponent,mixedInitiative);
 assert.ok(twoWay.rounds.some(round=>round.attackingSide==="player")&&twoWay.rounds.some(round=>round.attackingSide==="opponent"),"Both skyscrapers must be able to launch attacks during one match");
 assert.ok(twoWay.rounds.every(round=>battles.ATTACK_TACTICS.some(tactic=>tactic.id===round.counterTactic)), "Every round must expose the defender counterstrike doctrine for return-fire animation");
 assert.ok(decisive.rounds.every(round=>round.winnerSide==="player"||round.winnerSide==="opponent"),"Every round must identify which skyscraper won");
+assert.ok(twoWay.rounds.every(round=>round.playerAttack>0&&round.opponentAttack>0&&round.playerDefense>0&&round.opponentDefense>0), "Both skyscrapers must calculate a separate attack and defence in every round");
+assert.ok(twoWay.rounds.every(round=>typeof round.playerLanded==="boolean"&&typeof round.opponentLanded==="boolean"), "Every exchange must report both hit outcomes");
+assert.ok(twoWay.rounds.every(round=>round.playerAttackTactic&&round.opponentAttackTactic&&round.playerDefenseTactic&&round.opponentDefenseTactic), "Both corporations must retain their own attack and defence doctrines");
 
 function sequence(values){let i=0;return ()=>values[i++%values.length];}
 const underdogBeatsFavourite=sequence([.1,.1,.1,.99,.01,.9,.9]);
@@ -79,8 +82,8 @@ assert.equal(battles.leagueProgress(1640).pointsToNext,60,"League progress must 
 assert.equal(battles.SPECIALIZATIONS.length,3,"The corporation roster must contain three distinct classes");
 assert.deepEqual(battles.SPECIALIZATIONS.map(item=>item.id),["vanguard","bastion","engineer"]);
 const playerPower={attack:100,defense:100,overall:100},rivalPower={attack:100,defense:100,overall:100};
-const playerInitiative=()=>{let i=0;const values=[.1,.5,.5,.5,.5];return ()=>values[i++%values.length];};
-const opponentInitiative=()=>{let i=0;const values=[.9,.5,.5,.5,.5];return ()=>values[i++%values.length];};
+const playerInitiative=()=>.1;
+const opponentInitiative=()=>.9;
 const overdrive=battles.resolveBattle(playerPower,rivalPower,playerInitiative(),{
  playerAttack:"assault",opponentDefense:"bastion",playerSpecialization:"vanguard",opponentAbility:false
 });
@@ -90,7 +93,7 @@ const noOverdrive=battles.resolveBattle(playerPower,rivalPower,playerInitiative(
 assert.equal(overdrive.playerSpecialization,"vanguard");
 assert.equal(overdrive.rounds.filter(round=>round.playerAbilityUsed).length,1,"Overdrive must activate only once in the full match");
 assert.equal(overdrive.rounds[1].playerAbility,"overdrive","Vanguard's ability must fire in its designated tactical round");
-assert.ok(overdrive.rounds[1].attackerScore>noOverdrive.rounds[1].attackerScore,"Overdrive must materially increase the strike score");
+assert.ok(overdrive.rounds[1].playerAttack>noOverdrive.rounds[1].playerAttack,"Overdrive must materially increase the player strike score");
 const fortify=battles.resolveBattle(rivalPower,playerPower,opponentInitiative(),{
  opponentAttack:"assault",playerDefense:"bastion",playerSpecialization:"bastion",opponentAbility:false
 });
@@ -98,7 +101,7 @@ const noFortify=battles.resolveBattle(rivalPower,playerPower,opponentInitiative(
  opponentAttack:"assault",playerDefense:"bastion",playerSpecialization:"bastion",playerAbility:false,opponentAbility:false
 });
 assert.equal(fortify.rounds[1].playerAbility,"fortify");
-assert.ok(fortify.rounds[1].defenderScore>noFortify.rounds[1].defenderScore,"Absolute Shield must increase the defensive score");
+assert.ok(fortify.rounds[1].playerDefense>noFortify.rounds[1].playerDefense,"Absolute Shield must increase the player defensive score");
 const emp=battles.resolveBattle(rivalPower,playerPower,opponentInitiative(),{
  opponentAttack:"assault",playerDefense:"bastion",playerSpecialization:"engineer",opponentSpecialization:"vanguard",opponentAbility:false
 });
@@ -106,6 +109,6 @@ const noEmp=battles.resolveBattle(rivalPower,playerPower,opponentInitiative(),{
  opponentAttack:"assault",playerDefense:"bastion",playerSpecialization:"engineer",opponentSpecialization:"vanguard",playerAbility:false,opponentAbility:false
 });
 assert.equal(emp.rounds[1].playerAbility,"emp");
-assert.ok(emp.rounds[1].attackerScore<noEmp.rounds[1].attackerScore,"EMP must suppress the opposing attack score");
+assert.ok(emp.rounds[1].opponentAttack<noEmp.rounds[1].opponentAttack,"EMP must suppress the opposing attack score");
 
 console.log("Tower battles: power, doctrines, three specializations, single-use abilities and league progression passed");
