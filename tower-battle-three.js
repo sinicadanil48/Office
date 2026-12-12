@@ -295,8 +295,7 @@
     if(Array.isArray(object.material))object.material.forEach(releaseMaterial);else releaseMaterial(object.material);
    });
   }
-  const platformGeometry=new THREE.BoxGeometry(3.65,.27,3.18);
-  const ringGeometry=new THREE.EdgesGeometry(new THREE.BoxGeometry(3.69,.29,3.22));
+
   let ownPower=initial.ownPower||{attack:80,defense:82,overall:81};
   let rivalPower=initial.rivalPower||{attack:80,defense:82,overall:81};
   let ownName=String(initial.ownName||"ВАША БАШНЯ"),rivalName=String(initial.rivalName||"СОПЕРНИК");
