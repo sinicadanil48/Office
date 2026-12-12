@@ -167,13 +167,11 @@
     const hit=clamp((phase-.60)/.4,0,1),isBlocked=round.winnerSide!==sourceSide;
     if(battle.lastHitRound!==round.round){
      battle.lastHitRound=round.round;
-     if(!isBlocked){
-      const attackScore=Math.max(1,Number(round.attackerScore)||1);
-      const defenseScore=Math.max(1,Number(round.defenderScore)||1);
-      const ratio=attackScore/defenseScore;
-      const damage=clamp(14+ratio*12+(round.critical?8:0)+(round.attackerTactic==="disruption"?5:0),14,38);
-      health[targetSide]=clamp(health[targetSide]-damage,0,100);paintHealth();
-     }
+     const incomingPlayer=Number(round.opponentDamage||0)+Number(round.opponentCounterDamage||0);
+     const incomingOpponent=Number(round.playerDamage||0)+Number(round.playerCounterDamage||0);
+     health.player=clamp(health.player-incomingPlayer,0,100);
+     health.opponent=clamp(health.opponent-incomingOpponent,0,100);
+     paintHealth();
     }
     const x=tx,y=ty;
     ctx.save();ctx.translate(x,y);
@@ -193,6 +191,12 @@
    if(battle){
     const elapsed=Math.max(0,time-battle.started),roundDuration=7200;
     battle.playerTower=playerTower;battle.opponentTower=opponentTower;
+    const completedCount=Math.min(3,Math.floor(elapsed/roundDuration));
+    while(battle.completedRounds<completedCount){
+     const completedRound=battle.result.rounds[battle.completedRounds];
+     battle.completedRounds++;
+     if(completedRound&&typeof battle.onRoundComplete==="function")battle.onRoundComplete(completedRound);
+    }
     if(elapsed>=roundDuration*3+2200){
      if(!battle.finalHit){
       battle.finalHit=true;battle.finalHitAt=time;
@@ -247,7 +251,7 @@
   function play(result,meta={}){
    if(!result||!Array.isArray(result.rounds))return false;
    finishedResult=null;health={player:100,opponent:100};paintHealth();
-   battle={result,started:started(),completed:false,finalHit:false,lastHitRound:0,lastRound:0,onRound:meta.onRound||null,onComplete:meta.onComplete||null,playerTower:null,opponentTower:null,playerImpact:0,opponentImpact:0,playerShield:0,opponentShield:0};
+   battle={result,started:started(),completed:false,finalHit:false,lastHitRound:0,lastRound:0,completedRounds:0,onRound:meta.onRound||null,onRoundComplete:meta.onRoundComplete||null,onComplete:meta.onComplete||null,playerTower:null,opponentTower:null,playerImpact:0,opponentImpact:0,playerShield:0,opponentShield:0};
    setText(status,"ДВЕ КОРПОРАЦИИ · БОЙ НАЧИНАЕТСЯ");
    setText(roundLabel,"РАСЧЁТ СТРАТЕГИИ · АВТОРЕЖИМ");
    return true;
