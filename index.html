@@ -125,7 +125,7 @@ html,body{overscroll-behavior:none;overflow:hidden;position:fixed;inset:0;width:
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.152.2/build/three.module.js"}}</script>
 <style>
 #towerOverviewOpen{position:fixed;z-index:18;right:10px;top:calc(184px + env(safe-area-inset-top));padding:10px 12px;border-radius:12px;border:1px solid #6f8aa7;background:rgba(17,31,49,.92);color:#eaf4ff;font-size:11px;font-weight:900;box-shadow:0 8px 24px #0006;backdrop-filter:blur(12px)}
-#towerOverviewUI{display:none;position:fixed;inset:0;z-index:45;background:transparent;pointer-events:auto}#towerOverviewUI.show{display:block}.tower-overview-active #topHud,.tower-overview-active #floorActions,.tower-overview-active #installBar,.tower-overview-active #buildPreviewBar,.tower-overview-active #shop,.tower-overview-active #upgradeCard,.tower-overview-active .bottom-nav{display:none!important}.tower-overview-active #room{pointer-events:none!important}.tower-overview-toolbar{position:absolute;top:calc(12px + env(safe-area-inset-top));left:12px;right:12px;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 14px;border:1px solid #536a84;border-radius:15px;background:rgba(8,18,32,.84);backdrop-filter:blur(14px);box-shadow:0 10px 28px #0007;color:#eaf2fc;pointer-events:none}.tower-overview-toolbar>*{pointer-events:auto}.tower-overview-title{min-width:0}.tower-overview-title b{display:block;font-size:13px;letter-spacing:.07em}.tower-overview-title small{display:block;margin-top:3px;color:#a8bdd4;font-size:10px;line-height:1.35}#towerOverviewClose{flex:0 0 auto;padding:10px 13px;border-radius:10px;border:1px solid #d5a248;background:linear-gradient(145deg,#9a6517,#74490e);color:#fff0c8;font-size:11px;font-weight:900}.tower-overview-footer{position:absolute;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));padding:10px 12px;border:1px solid #536a84;border-radius:13px;background:rgba(8,18,32,.84);backdrop-filter:blur(12px);color:#c3d3e6;font-size:10px;line-height:1.4;pointer-events:none;text-align:center}
+#towerOverviewUI{display:none;position:fixed;inset:0;z-index:45;background:transparent;pointer-events:auto}#towerOverviewUI.show{display:block}.tower-overview-active #topHud,.tower-overview-active #floorActions,.tower-overview-active #installBar,.tower-overview-active #buildPreviewBar,.tower-overview-active #shop,.tower-overview-active #upgradeCard,.tower-overview-active .bottom-nav{display:none!important}.tower-overview-active #room{pointer-events:none!important}.tower-overview-active #threeRoom{z-index:40!important;display:block!important;visibility:visible!important;opacity:1!important;pointer-events:auto!important}.tower-overview-active #room{visibility:hidden!important;opacity:0!important;pointer-events:none!important}.tower-overview-toolbar{position:absolute;top:calc(12px + env(safe-area-inset-top));left:12px;right:12px;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 14px;border:1px solid #536a84;border-radius:15px;background:rgba(8,18,32,.84);backdrop-filter:blur(14px);box-shadow:0 10px 28px #0007;color:#eaf2fc;pointer-events:none}.tower-overview-toolbar>*{pointer-events:auto}.tower-overview-title{min-width:0}.tower-overview-title b{display:block;font-size:13px;letter-spacing:.07em}.tower-overview-title small{display:block;margin-top:3px;color:#a8bdd4;font-size:10px;line-height:1.35}#towerOverviewClose{flex:0 0 auto;padding:10px 13px;border-radius:10px;border:1px solid #d5a248;background:linear-gradient(145deg,#9a6517,#74490e);color:#fff0c8;font-size:11px;font-weight:900}.tower-overview-footer{position:absolute;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));padding:10px 12px;border:1px solid #536a84;border-radius:13px;background:rgba(8,18,32,.84);backdrop-filter:blur(12px);color:#c3d3e6;font-size:10px;line-height:1.4;pointer-events:none;text-align:center}
 </style>
 <style>
 #officeQuickActions{position:fixed;z-index:18;left:10px;top:calc(184px + env(safe-area-inset-top));display:flex;flex-direction:column;gap:8px}#officeQuickActions button{width:44px;height:44px;border-radius:13px;border:1px solid #8e6a30;background:rgba(38,30,19,.9);color:#ffe0a2;font-size:19px;box-shadow:0 7px 20px #0006;backdrop-filter:blur(12px)}#officeQuickActions button:active{transform:scale(.96)}#officeQuickPanel{display:none;position:fixed;z-index:95;inset:0;background:#020817b8;backdrop-filter:blur(8px);padding:calc(72px + env(safe-area-inset-top)) 12px calc(88px + env(safe-area-inset-bottom));align-items:center;justify-content:center}#officeQuickPanel.show{display:flex}.office-quick-card{width:min(100%,520px);max-height:100%;overflow:auto;background:linear-gradient(155deg,#1b2b43,#0c1422);border:1px solid #506984;border-radius:18px;padding:15px;box-shadow:0 22px 60px #000a}.office-quick-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}.office-quick-head h2{margin:0;font-size:16px}.office-quick-close{background:#293e58;border:1px solid #536984;border-radius:9px;padding:8px 11px}.office-quick-row{display:grid;grid-template-columns:42px minmax(0,1fr) auto;gap:9px;align-items:center;padding:10px 0;border-bottom:1px solid #30445e}.office-quick-row:last-child{border:0}.office-quick-icon{width:38px;height:38px;display:grid;place-items:center;background:#263952;border-radius:11px;font-size:20px}.office-quick-row b{display:block;font-size:12px}.office-quick-row small{display:block;color:#9eb0c8;font-size:10px;line-height:1.35;margin-top:3px}.office-quick-row button{min-width:84px;background:#805718;border:1px solid #d6a64e;border-radius:9px;padding:8px;color:#ffe7b5;font-size:10px;font-weight:900}.office-quick-row button:disabled{background:#25354a;border-color:#485c73;color:#8092a7;opacity:.8}.office-quick-summary{padding:10px 11px;margin:0 0 10px;background:#101d2f;border:1px solid #344d68;border-radius:11px;color:#c5d5e8;font-size:11px;line-height:1.45}.tower-overview-active #officeQuickActions{display:none!important}
@@ -6162,6 +6162,45 @@ function setTowerOverviewMode(mode){
  towerOverviewFloorHits=[];towerOrbitZoom=1;towerOrbitPanX=0;towerOrbitPanY=0;towerOrbitPanZ=0;
  towerBuildOverview(false,towerOverviewMode);updateTowerOverviewUI();threeCameraCacheKey="";updateThreeCamera();requestThreeRender();haptic();return true;
 }
+function towerBuildEmergencyFallback(){
+ if(towerOverviewGroup){threeScene.remove(towerOverviewGroup);disposeThreeTree(towerOverviewGroup);towerOverviewGroup=null;}
+ towerOverviewFloorHits=[];
+ const root=new THREE.Group(),make=(color,metal=.35)=>new THREE.MeshStandardMaterial({color,roughness:.48,metalness:metal});
+ const foundation=make(0x304653,.55),slab=make(0x536875,.48),frame=make(0x253c4d,.72),glass=make(0x3e9eac,.38),warm=make(0xe1b76f,.45);
+ const box=(parent,w,h,d,x,y,z,material)=>{const mesh=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),material);mesh.position.set(x,y,z);parent.add(mesh);return mesh;};
+ if(towerOverviewMode==="garage"){
+  const w=4.5,d=4.5;
+  box(root,w+.7,.22,d+.7,foundation,0,-.17,0);box(root,w,.08,d,slab,0,-.025,0);
+  box(root,w,.18,.16,frame,0,2.22,-d/2);box(root,.16,2.3,d,frame,-w/2,1.1,0);box(root,.16,2.3,d,frame,w/2,1.1,0);
+  box(root,w,.15,.16,frame,0,2.3,d/2);
+  box(root,w-.35,.10,.18,warm,0,.12,d/2+.03);
+  for(let i=0;i<5;i++){const x=-1.55+i*.775;box(root,.045,1.45,.07,frame,x,.86,d/2-.08);box(root,.045,.045,.08,warm,x,1.62,d/2-.08);}
+  box(root,w+.15,.12,d+.15,slab,0,2.38,0);
+ }else{
+  const floors=OfficeBuildingFloors.towerFloors(buildingFloors),list=floors.length?floors:[{id:1,gridSize:7}],spacing=2.55;
+  const maxSize=Math.max(4.5,...list.map(f=>Math.max(5,Number(f.gridSize)||7)*.9));
+  box(root,maxSize+.65,.22,maxSize+.65,foundation,0,-.17,0);
+  list.forEach((floor,i)=>{
+   const size=Math.max(5,Number(floor.gridSize)||7)*.9,half=size/2,y=i*spacing;
+   const level=new THREE.Group();level.position.y=y;root.add(level);
+   box(level,size+.22,.15,size+.22,slab,0,-.075,0);
+   box(level,size,.13,.14,frame,0,2.22,-half);box(level,size,.13,.14,frame,0,2.22,half);
+   box(level,.14,2.28,size,frame,-half,1.08,0);box(level,.14,2.28,size,frame,half,1.08,0);
+   for(const side of [-1,1])for(let n=0;n<4;n++){
+    const x=(n-1.5)*size/4;
+    box(level,size/4-.08,1.45,.035,glass,x,1.14,side*(half+.08));
+    box(level,.035,1.50,.08,frame,x-size/8,1.14,side*(half+.105));
+   }
+   for(const x of [-half+.10,half-.10])for(const z of [-half+.10,half-.10])box(level,.13,2.2,.13,frame,x,1.08,z);
+   box(level,size+.32,.10,size+.32,warm,0,2.31,0);
+  });
+  const roofY=(list.length-1)*spacing+2.55;
+  box(root,maxSize+.75,.16,maxSize+.75,slab,0,roofY,0);
+  box(root,.14,.95,.14,warm,-.18,roofY+.52,-.18);
+ }
+ root.name="TowerGarageEmergencyFallback";root.userData.animate=()=>{};
+ towerOverviewGroup=root;threeScene.add(root);return root;
+}
 function openBuildingOverview(mode){
  if(!threeCamera||!threeRenderer){toast("3D-сцена ещё загружается");return;}if(state.viewing){toast("Сначала выйдите из просмотра чужого офиса");return;}if(towerOverviewActive)return;
  const progress=OfficeBuildingFloors.towerProgress(buildingFloors);
@@ -6174,14 +6213,20 @@ function openBuildingOverview(mode){
   try{
    towerBuildOverview(false,towerOverviewMode,false);
   }catch(retryError){
-   console.error("Office building overview fallback failed.",retryError);
-   toast("Не удалось открыть 3D-обзор. Обновите игру и попробуйте снова.");
-   return;
+   console.error("Office building overview fallback failed; activating emergency geometry.",retryError);
+   try{towerBuildEmergencyFallback();}
+   catch(emergencyError){console.error("Emergency Tower/Garage geometry failed.",emergencyError);toast("Ошибка 3D-сцены: "+(emergencyError?.message||"неизвестная ошибка"));return;}
   }
  }
- towerOverviewPrevious={root:threeRoot.visible,stack:threeBuildingStackGroup?.visible,environment:threeEnvironmentGroup?.visible,upper:upperFloorPreviewGroup?.visible,backdrop:threeBackdrop.style.visibility,background:threeScene.background,fog:threeScene.fog,atmosphere:threeAtmosphereTransition,camera:{position:threeCamera.position.clone(),quaternion:threeCamera.quaternion.clone(),up:threeCamera.up.clone(),zoom:threeCamera.zoom,left:threeCamera.left,right:threeCamera.right,top:threeCamera.top,bottom:threeCamera.bottom,near:threeCamera.near,far:threeCamera.far}};
- towerOverviewActive=true;$("buildingFloorSwitcher")?.style.setProperty("display","none","important");threeCanvas.style.touchAction="none";threeCanvas.style.userSelect="none";threeRoot.visible=false;if(threeBuildingStackGroup)threeBuildingStackGroup.visible=false;if(threeEnvironmentGroup)threeEnvironmentGroup.visible=false;if(upperFloorPreviewGroup)upperFloorPreviewGroup.visible=false;threeBackdrop.style.visibility="hidden";threeScene.background=new THREE.Color(0x091522);threeScene.fog=new THREE.FogExp2(0x9b7c72,.012);threeAtmosphereTransition=null;
- const ui=towerOverviewEnsureUI();ui.classList.add("show");document.body.classList.add("tower-overview-active");updateTowerOverviewUI();threeCameraCacheKey="";updateThreeCamera();requestThreeRender();haptic();
+ towerOverviewPrevious={root:threeRoot.visible,stack:threeBuildingStackGroup?.visible,environment:threeEnvironmentGroup?.visible,upper:upperFloorPreviewGroup?.visible,backdrop:threeBackdrop.style.visibility,canvas:{visibility:threeCanvas.style.visibility,display:threeCanvas.style.display,opacity:threeCanvas.style.opacity,zIndex:threeCanvas.style.zIndex,pointerEvents:threeCanvas.style.pointerEvents},room:{visibility:canvas.style.visibility,pointerEvents:canvas.style.pointerEvents},background:threeScene.background,fog:threeScene.fog,atmosphere:threeAtmosphereTransition,camera:{position:threeCamera.position.clone(),quaternion:threeCamera.quaternion.clone(),up:threeCamera.up.clone(),zoom:threeCamera.zoom,left:threeCamera.left,right:threeCamera.right,top:threeCamera.top,bottom:threeCamera.bottom,near:threeCamera.near,far:threeCamera.far}};
+ towerOverviewActive=true;$("buildingFloorSwitcher")?.style.setProperty("display","none","important");
+ threeCanvas.style.display="block";threeCanvas.style.visibility="visible";threeCanvas.style.opacity="1";threeCanvas.style.zIndex="40";threeCanvas.style.pointerEvents="auto";
+ canvas.style.visibility="hidden";canvas.style.pointerEvents="none";
+ threeCanvas.style.touchAction="none";threeCanvas.style.userSelect="none";threeRoot.visible=false;if(threeBuildingStackGroup)threeBuildingStackGroup.visible=false;if(threeEnvironmentGroup)threeEnvironmentGroup.visible=false;if(upperFloorPreviewGroup)upperFloorPreviewGroup.visible=false;threeBackdrop.style.visibility="hidden";threeScene.background=new THREE.Color(0x091522);threeScene.fog=new THREE.FogExp2(0x9b7c72,.012);threeAtmosphereTransition=null;
+ const ui=towerOverviewEnsureUI();ui.classList.add("show");document.body.classList.add("tower-overview-active");updateTowerOverviewUI();threeCameraCacheKey="";
+ try{resizeThree();updateThreeCamera();threeRenderer.clear(true,true,true);threeRenderer.render(threeScene,threeCamera);requestThreeRender();}
+ catch(openRenderError){console.error("Tower/Garage first-frame render failed; activating recovery scene.",openRenderError);try{towerBuildEmergencyFallback();resizeThree();updateThreeCamera();threeRenderer.render(threeScene,threeCamera);$("towerOverviewFooter").textContent="РЕЖИМ ВОССТАНОВЛЕНИЯ · БАЗОВАЯ 3D-СЦЕНА";requestThreeRender();}catch(recoveryError){console.error("Tower/Garage recovery scene failed.",recoveryError);$("towerOverviewFooter").textContent="ОШИБКА 3D-СЦЕНЫ · "+(recoveryError?.message||"неизвестная ошибка");toast("Не удалось отрисовать 3D-обзор. Проверьте обновление игры.");}}
+ haptic();
 }
 function openTowerOverview(){const progress=OfficeBuildingFloors.towerProgress(buildingFloors);openBuildingOverview(progress.built>0?"tower":"garage");}
 function openGarageOverview(){openTowerOverview();}
@@ -6204,6 +6249,8 @@ function closeTowerOverview(){
   if(threeEnvironmentGroup)threeEnvironmentGroup.visible=previous.environment!==false;
   if(upperFloorPreviewGroup)upperFloorPreviewGroup.visible=previous.upper!==false;
   threeBackdrop.style.visibility=previous.backdrop??"";
+  if(previous.canvas){threeCanvas.style.visibility=previous.canvas.visibility;threeCanvas.style.display=previous.canvas.display;threeCanvas.style.opacity=previous.canvas.opacity;threeCanvas.style.zIndex=previous.canvas.zIndex;threeCanvas.style.pointerEvents=previous.canvas.pointerEvents;}
+  if(previous.room){canvas.style.visibility=previous.room.visibility;canvas.style.pointerEvents=previous.room.pointerEvents;}
   threeScene.background=previous.background??new THREE.Color(0x091522);
   threeScene.fog=previous.fog??null;
   threeAtmosphereTransition=previous.atmosphere??null;
