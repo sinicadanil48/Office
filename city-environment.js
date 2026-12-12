@@ -378,7 +378,7 @@
         " float glow=exp(-pow((h-0.045)*13.0,2.0));sky+=vec3(0.055,0.027,0.012)*glow;\n" +
         " gl_FragColor=vec4(sky,1.0);\n" +
         " #include <tonemapping_fragment>\n" +
-        " #include <colorspace_fragment>\n" +
+        " #include <encodings_fragment>\n" +
         "}",
       side: THREE.BackSide,
       depthWrite: false,
