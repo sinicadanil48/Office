@@ -238,7 +238,7 @@
   function updateDamageState(tower,hp){
    if(!tower)return;const data=tower.userData,tier=hp<=28?2:hp<=60?1:0;
    data.windows.forEach((windowMesh,index)=>{const seed=(index*17+(data.side==="player"?3:11))%19;const off=tier===2?seed<13:tier===1?seed<5:false;windowMesh.material=off?data.darkWindow:data.glassMaterial;});
-   if(tier>data.damageTier){const point=new THREE.Vector3(tower.position.x,.34+data.spec.height*(tier===2?.62:.48),.82);createImpactBurst(point,tier===2?0xffb36e:palette[data.side].bright,tier===2);
+   if(tier>data.damageTier){const point=new THREE.Vector3(tower.position.x,.34+data.spec.height*(tier===2 ? .62 : .48),.82);createImpactBurst(point,tier===2?0xffb36e:palette[data.side].bright,tier===2);
     for(let i=0;i<(tier===2?4:2);i++){const smoke=new THREE.Mesh(new THREE.SphereGeometry(.12+Math.random()*.1,7,6),new THREE.MeshBasicMaterial({color:0x526674,transparent:true,opacity:.26,depthWrite:false}));smoke.position.copy(point);smoke.position.x+=(Math.random()-.5)*.9;scene.add(smoke);debris.push({mesh:smoke,start:performance.now(),duration:1250+Math.random()*450,velocity:new THREE.Vector3((Math.random()-.5)*.3,.55+Math.random()*.45,0),gravity:-.12,spin:0,smoke:true});}
    }data.damageTier=tier;
   }
@@ -335,9 +335,9 @@
     " · −"+Math.round(before-next)+"% HP");
   }
   function addProjectile(from,to,color,landed,launchTime,damage=0,critical=false,sabotage=false,tactic="assault",visualOnly=false){
-   const geometry=tactic==="disruption"?new THREE.IcosahedronGeometry(.15,1):new THREE.SphereGeometry(tactic==="precision"?.095:.16,12,10);
+   const geometry=tactic==="disruption"?new THREE.IcosahedronGeometry(.15,1):new THREE.SphereGeometry(tactic==="precision" ? .095 : .16,12,10);
    const mesh=new THREE.Mesh(geometry,new THREE.MeshBasicMaterial({color,transparent:true,opacity:1,blending:THREE.AdditiveBlending}));
-   const halo=new THREE.Mesh(new THREE.SphereGeometry(tactic==="precision"?.24:.34,10,8),new THREE.MeshBasicMaterial({color,transparent:true,opacity:.19,depthWrite:false,blending:THREE.AdditiveBlending}));
+   const halo=new THREE.Mesh(new THREE.SphereGeometry(tactic==="precision" ? .24 : .34,10,8),new THREE.MeshBasicMaterial({color,transparent:true,opacity:.19,depthWrite:false,blending:THREE.AdditiveBlending}));
    mesh.add(halo);scene.add(mesh);
    const trailPositions=new Float32Array(12),trailGeometry=new THREE.BufferGeometry();
    trailGeometry.setAttribute("position",new THREE.BufferAttribute(trailPositions,3));trailGeometry.setDrawRange(0,4);
@@ -570,8 +570,8 @@
     data.beacon.material.emissiveIntensity=charging?3.3:1.55+.8*(.5+.5*Math.sin(t*3+index));
     data.bodyMaterial.emissiveIntensity=hit?1.7:charging?.9:.12;
     data.shield.material.uniforms.uOpacity.value=shielded&&!data.collapse?1:0;
-    data.shieldWire.material.opacity=shielded&&!data.collapse?.23:0;
-    data.shieldRing.material.opacity=shielded&&!data.collapse?.98:.12;
+    data.shieldWire.material.opacity=shielded&&!data.collapse ? .23 : 0;
+    data.shieldRing.material.opacity=shielded&&!data.collapse ? .98 : .12;
     if(data.collapse){
      const pose=collapsePose((time-data.collapse.startedAt)/TIMING.collapseMs,data.collapse.direction);
      tower.rotation.set(0,0,0);tower.position.set(data.baseX,0,0);
@@ -604,7 +604,7 @@
    if(next.ownPower)ownPower=next.ownPower;if(next.rivalPower)rivalPower=next.rivalPower;
    if(next.ownName)ownName=String(next.ownName);if(next.rivalName)rivalName=String(next.rivalName);
    const a=powerSignature(ownPower),b=powerSignature(rivalPower);
-   if(a!==ownSignature||b!==rivalSignature){ownSignature=a;rivalSignature=b;placeTowers();}
+   if(a!==ownSignature||b!==rivalSignature){ownSignature=a;rivalSignature=b;placeTowers();resize();}
    say(ownLabel,ownName.toUpperCase());say(rivalLabel,rivalName.toUpperCase());paintHealth();
   }
   function play(result,meta={}){
