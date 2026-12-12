@@ -120,7 +120,7 @@ html,body{overscroll-behavior:none;overflow:hidden;position:fixed;inset:0;width:
 #room{position:fixed;inset:0;z-index:2;background:transparent!important}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/three@0.152.2/build/three.min.js"></script>
-<script src="./city-environment.js?v=20261212-city-v1"></script>
+<script src="./city-environment.js?v=20261212-city-v2"></script>
 <script src="./GridSystem.js"></script>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.152.2/build/three.module.js"}}</script>
 <style>
@@ -1691,7 +1691,7 @@ function buildBuildingFloor(){
  if(buildPreviewState)clearBuildPreview();
  state.balance=result.balance;buildingFloors=result.floors;floorLayouts=result.floorLayouts;activeFloorId=result.activeFloorId;gridSize=result.gridSize;
  state.buildingFloors=buildingFloors;state.floorLayouts=floorLayouts;state.activeFloorId=activeFloorId;state.gridSize=gridSize;floorLayouts[activeFloorId]=[];
- if(result.plan.id===1){floorLayouts[1]=[{id:"floor01-lobby-reception",type:"reception",x:2.5,y:2.5,rot:0,level:1,starterGift:true},{id:"floor01-lobby-water",type:"watercooler",x:.5,y:2.5,rot:0,level:1,starterGift:true},{id:"floor01-lobby-coffee",type:"coffee",x:5.5,y:2.5,rot:0,level:1,starterGift:true},{id:"floor01-lobby-plant-left",type:"plant_monstera",x:.5,y:5.5,rot:0,starterGift:true},{id:"floor01-lobby-library",type:"bookshelf",x:3,y:5.5,rot:0,starterGift:true},{id:"floor01-lobby-plant-right",type:"plant_palm",x:6,y:5.5,rot:0,starterGift:true}];state.firstOfficeLobbyGifted=true;}
+ if(result.plan.id===1){floorLayouts[1]=[];state.firstOfficeLobbyGifted=true;state.floor01SelfBuildVersion=1;state.layout=floorLayouts[1];}
  state.selected=null;state.sellMode=false;moveMode=false;pointer=null;cameraZoom=1;cameraOffsetX=0;cameraOffsetY=0;threePanX=0;threePanZ=0;
  threeSceneSignature="";rebuildThreeScene();fitLargeFloorCamera();resize();updateUI();
  updateBuildingFloorUI();if(devUnlocked)updateDevPanel();animateElevatorFloorChange(1);
@@ -1707,25 +1707,19 @@ $("buildingFloorUp")?.addEventListener("click",()=>stepBuildingFloor(1));
 $("buildingFloorPurchase")?.addEventListener("click",buildBuildingFloor);
 
 function ensureFirstOfficeLobby(){
- if(state.firstOfficeLobbyGifted)return false;
  const hasFirstFloor=OfficeBuildingFloors.towerFloors(buildingFloors).some(floor=>Number(floor.id)===1);
  if(!hasFirstFloor)return false;
- const firstLayout=Array.isArray(floorLayouts[1])?floorLayouts[1]:[];
- if(firstLayout.length===0){
-  floorLayouts[1]=[
-   {id:"floor01-lobby-reception",type:"reception",x:2.5,y:2.5,rot:0,level:1,starterGift:true},
-   {id:"floor01-lobby-water",type:"watercooler",x:.5,y:2.5,rot:0,level:1,starterGift:true},
-   {id:"floor01-lobby-coffee",type:"coffee",x:5.5,y:2.5,rot:0,level:1,starterGift:true},
-   {id:"floor01-lobby-plant-left",type:"plant_monstera",x:.5,y:5.5,rot:0,starterGift:true},
-   {id:"floor01-lobby-library",type:"bookshelf",x:3,y:5.5,rot:0,starterGift:true},
-   {id:"floor01-lobby-plant-right",type:"plant_palm",x:6,y:5.5,rot:0,starterGift:true}
-  ];
-  state.floorLayouts=floorLayouts;
-  if(Number(activeFloorId)===1)state.layout=floorLayouts[1];
-  threeSceneSignature="";
- }
+ // One-time migration: remove the old auto-furnished starter lobby from existing saves.
+ // Future furniture is player-authored and must never be repopulated automatically.
+ if(Number(state.floor01SelfBuildVersion)>=1){state.firstOfficeLobbyGifted=true;return false;}
+ floorLayouts[1]=[];
+ state.floorLayouts=floorLayouts;
  state.firstOfficeLobbyGifted=true;
+ state.floor01SelfBuildVersion=1;
+ if(Number(activeFloorId)===1)state.layout=floorLayouts[1];
+ threeSceneSignature="";
  save();
+ if(Number(activeFloorId)===1){rebuildThreeScene();updateUI();}
  return true;
 }
 function updateExpansionUI(){
@@ -5909,8 +5903,16 @@ function towerBuildOverview(mainStack=false,overviewMode=towerOverviewMode){
   return {siteWidth,siteDepth,siteCenterZ,roadZ,siteTop};
  };
  const landscape=!mainStack?buildTowerLandscape():null;
- const cityEnvironment=!mainStack&&window.OfficeCityEnvironment?window.OfficeCityEnvironment.create(THREE,{mode:overviewMode,siteWidth:landscape&&landscape.siteWidth,siteDepth:landscape&&landscape.siteDepth,siteCenterZ:landscape&&landscape.siteCenterZ,roadZ:landscape&&landscape.roadZ}):null;
- if(cityEnvironment&&cityEnvironment.group)root.add(cityEnvironment.group);
+ let cityEnvironment=null;
+ if(!mainStack&&window.OfficeCityEnvironment&&window.OfficeCityEnvironment.create){
+  try{
+   cityEnvironment=window.OfficeCityEnvironment.create(THREE,{mode:overviewMode,siteWidth:landscape&&landscape.siteWidth,siteDepth:landscape&&landscape.siteDepth,siteCenterZ:landscape&&landscape.siteCenterZ,roadZ:landscape&&landscape.roadZ});
+   if(cityEnvironment&&cityEnvironment.group)root.add(cityEnvironment.group);
+  }catch(cityError){
+   cityEnvironment=null;
+   console.error("Office City environment failed; continuing with the building-only overview.",cityError);
+  }
+ }
  // Independent office tower foundation; the Garage is not used as the tower podium.
  if(!mainStack&&overviewMode==="tower"&&floors.length){
   const firstTowerSize=floorSizeFor(floors[0]),towerFoundationSize=firstTowerSize+.42;
@@ -6094,7 +6096,7 @@ function towerBuildOverview(mainStack=false,overviewMode=towerOverviewMode){
  let beacon=null;
  if(!mainStack){beacon=new THREE.PointLight(0x42c8e8,1.8,15);beacon.position.set(maxFloorSize*.35,(floors.length-1)*FLOOR_SPACING+2.8,-maxFloorSize*.34);root.add(beacon);const warm=new THREE.PointLight(0xf4bd62,1.0,12);warm.position.set(-maxFloorSize*.32,Math.max(1,(floors.length-1)*FLOOR_SPACING+1.8),maxFloorSize*.25);root.add(warm);}
  root.userData.animate=now=>{
-  if(cityEnvironment&&cityEnvironment.update)cityEnvironment.update(now);
+  if(cityEnvironment&&cityEnvironment.update){try{cityEnvironment.update(now);}catch(cityError){console.warn("Office City traffic animation stopped safely.",cityError);cityEnvironment.update=null;}}
   animationWorkers.forEach(w=>{const t=now*2.6+w.phase;w.left.rotation.z=-.42+Math.sin(t)*.035;w.right.rotation.z=.42+Math.cos(t*1.08)*.035;w.head.rotation.y=Math.sin(now*.55+w.phase)*.05;});
   towerObjectUpdates.forEach(update=>{try{update(now);}catch(error){}});
   animationPulseMaterials.forEach((m,i)=>{m.emissiveIntensity=.24+.08*Math.sin(now*1.15+i*.4);});
@@ -6161,7 +6163,18 @@ function openBuildingOverview(mode){
  const progress=OfficeBuildingFloors.towerProgress(buildingFloors);
  towerOverviewMode=progress.built>0?"tower":"garage";
  if(towerOverviewGroup){threeScene.remove(towerOverviewGroup);disposeThreeTree(towerOverviewGroup);towerOverviewGroup=null;}
- towerBuildOverview(false,towerOverviewMode);
+ try{
+  towerBuildOverview(false,towerOverviewMode);
+ }catch(overviewError){
+  console.error("Office building overview initialization failed. Retrying without the city layer.",overviewError);
+  try{
+   towerBuildOverview(false,towerOverviewMode);
+  }catch(retryError){
+   console.error("Office building overview fallback failed.",retryError);
+   toast("Не удалось открыть 3D-обзор. Обновите игру и попробуйте снова.");
+   return;
+  }
+ }
  towerOverviewPrevious={root:threeRoot.visible,stack:threeBuildingStackGroup?.visible,environment:threeEnvironmentGroup?.visible,upper:upperFloorPreviewGroup?.visible,backdrop:threeBackdrop.style.visibility,background:threeScene.background,fog:threeScene.fog,atmosphere:threeAtmosphereTransition,camera:{position:threeCamera.position.clone(),quaternion:threeCamera.quaternion.clone(),up:threeCamera.up.clone(),zoom:threeCamera.zoom,left:threeCamera.left,right:threeCamera.right,top:threeCamera.top,bottom:threeCamera.bottom,near:threeCamera.near,far:threeCamera.far}};
  towerOverviewActive=true;$("buildingFloorSwitcher")?.style.setProperty("display","none","important");threeCanvas.style.touchAction="none";threeCanvas.style.userSelect="none";threeRoot.visible=false;if(threeBuildingStackGroup)threeBuildingStackGroup.visible=false;if(threeEnvironmentGroup)threeEnvironmentGroup.visible=false;if(upperFloorPreviewGroup)upperFloorPreviewGroup.visible=false;threeBackdrop.style.visibility="hidden";threeScene.background=new THREE.Color(0x091522);threeScene.fog=new THREE.FogExp2(0x9b7c72,.012);threeAtmosphereTransition=null;
  const ui=towerOverviewEnsureUI();ui.classList.add("show");document.body.classList.add("tower-overview-active");updateTowerOverviewUI();threeCameraCacheKey="";updateThreeCamera();requestThreeRender();haptic();
