@@ -20,8 +20,10 @@ function createHarness(){
   addEventListener(){},removeEventListener(){},
   ResizeObserver:class{observe(){}disconnect(){}}
  };
- const selectors=["[data-arena-status]","[data-arena-round]","[data-arena-player]","[data-arena-opponent]"];
- const nodes=new Map(selectors.map(key=>[key,{textContent:""}]));
+ const selectors=["[data-arena-status]","[data-arena-round]","[data-arena-player]","[data-arena-opponent]",
+  "[data-hp-player-bar]","[data-hp-player-value]","[data-hp-player]",
+  "[data-hp-opponent-bar]","[data-hp-opponent-value]","[data-hp-opponent]"];
+ const nodes=new Map(selectors.map(key=>[key,{textContent:"",style:{},classList:{toggle(){}}}]));
  const canvas={width:0,height:0,style:{},getContext:()=>makeContext()};
  const root={
   ownerDocument:{defaultView:view},
@@ -43,21 +45,30 @@ assert.equal(harness.frames.size,1,"Opening the arena must start its animation l
 const result={
  winner:"attacker",attackerWins:2,defenderWins:1,
  rounds:[
-  {round:1,attackingSide:"player",winnerSide:"player",attackerScore:120,defenderScore:105,attackerLabel:"Штурм",defenderLabel:"Периметр"},
-  {round:2,attackingSide:"opponent",winnerSide:"opponent",attackerScore:118,defenderScore:110,attackerLabel:"Прорыв",defenderLabel:"Бастион"},
-  {round:3,attackingSide:"player",winnerSide:"player",attackerScore:125,defenderScore:114,attackerLabel:"Точный удар",defenderLabel:"Адаптивный щит"}
+  {round:1,attackingSide:"player",winnerSide:"player",attackerScore:120,defenderScore:105,attackerLabel:"Штурм",defenderLabel:"Периметр",playerDamage:22,opponentDamage:17,playerCounterDamage:5,opponentCounterDamage:3},
+  {round:2,attackingSide:"opponent",winnerSide:"opponent",attackerScore:118,defenderScore:110,attackerLabel:"Прорыв",defenderLabel:"Бастион",playerDamage:19,opponentDamage:16,playerCounterDamage:0,opponentCounterDamage:4},
+  {round:3,attackingSide:"player",winnerSide:"player",attackerScore:125,defenderScore:114,attackerLabel:"Точный удар",defenderLabel:"Адаптивный щит",playerDamage:24,opponentDamage:18,playerCounterDamage:2,opponentCounterDamage:0}
  ]
 };
-let rounds=[],completed=0;
-controller.play(result,{onRound:round=>rounds.push(round.round),onComplete:()=>completed++});
+let rounds=[],completedRounds=[],completed=0;
+controller.play(result,{onRound:round=>rounds.push(round.round),onRoundComplete:round=>completedRounds.push(round.round),onComplete:()=>completed++});
 const start=performance.now();
 harness.tick(start+100);
 assert.deepEqual(rounds,[1],"The first round callback should fire");
+assert.deepEqual(completedRounds,[],"The round score must not commit during preparation");
+harness.tick(start+4500);
+assert.equal(harness.nodes.get("[data-hp-player-bar]").style.width,"80%","The player HP must take the opponent direct hit plus the opponent counter");
+assert.equal(harness.nodes.get("[data-hp-opponent-bar]").style.width,"73%","The opponent HP must take the player direct hit plus the player counter");
 harness.tick(start+7300);
 assert.deepEqual(rounds,[1,2],"The second round callback should fire after the full first round");
+assert.deepEqual(completedRounds,[1],"The first score callback must run only after the full first round animation");
+harness.tick(start+11700);
 harness.tick(start+14500);
 assert.deepEqual(rounds,[1,2,3],"The third round callback should fire after the full second round");
+assert.deepEqual(completedRounds,[1,2],"The second score callback must wait for the full second round animation");
+harness.tick(start+18900);
 harness.tick(start+22000);
+assert.deepEqual(completedRounds,[1,2,3],"Every round score must commit only after its complete animation");
 assert.equal(completed,0,"The arena must remain in combat through the third round");
 harness.tick(start+24000);
 assert.equal(completed,0,"The final destruction animation must remain visible before the result screen");
