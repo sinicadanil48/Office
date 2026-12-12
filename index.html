@@ -3779,7 +3779,7 @@ function addGarageStarterSet(parent,n,scale=1){
  const bayW=Math.min(safeN*.70,3.05),bayX=safeN*.50;
  // Removed the former white center stripe; the floor stays visually clear.
  // The left-side utility cabinet now stands directly on the garage floor; its three-cell footprint stays reserved.
- const cabX=.545,cabY=.015,cabZ=1.75,cabW=1.5,cabH=.76,cabD=.5;
+ const cabX=.25,cabY=.015,cabZ=1.75,cabW=1.5,cabH=.76,cabD=.5;
  box(cabX,cabY,cabZ,cabD,cabH,cabW,graphite);
  box(cabX+cabD/2+.012,cabY+.035,cabZ,.018,cabH-.07,cabW-.08,panel);
  for(let i=0;i<3;i++){
@@ -3790,10 +3790,10 @@ function addGarageStarterSet(parent,n,scale=1){
  }
  box(cabX+cabD/2+.012,cabY+cabH-.045,cabZ,.026,.045,cabW,edge);
  // Flush service panel on the same side wall, clear of the cabinet and passage.
- box(.40,.50,safeN*.66,.20,.42,.30,graphite);
- box(.40,.50,safeN*.66+.16,.018,.27,.012,panel);
- box(.40,.68,safeN*.66+.18,.035,.018,.018,teal);
- box(.40,.34,safeN*.66+.18,.055,.018,.018,warm);
+ box(.18,.50,safeN*.66,.20,.42,.30,graphite);
+ box(.18,.50,safeN*.66+.16,.018,.27,.012,panel);
+ box(.18,.68,safeN*.66+.18,.035,.018,.018,teal);
+ box(.18,.34,safeN*.66+.18,.055,.018,.018,warm);
  // No lower bumper rail: keep the cabinet base and left-side passage visually clean.
  // Keep the cabinet top and garage-door approach free of decorative rails that interfere with placement.
  box(safeN*.50,.025,.085,.84,.018,.018,warm);
