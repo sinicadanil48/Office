@@ -7386,6 +7386,10 @@ function towerBattleLiveEnsureArena(match,one,two){
   const rivalAbility=ownIsOne?round.player_two_ability:round.player_one_ability;
   const ownAttackTactic=ownIsOne?round.player_one_attack_tactic:round.player_two_attack_tactic;
   const rivalAttackTactic=ownIsOne?round.player_two_attack_tactic:round.player_one_attack_tactic;
+  const ownDefenseTactic=ownIsOne?round.player_one_defense_tactic:round.player_two_defense_tactic;
+  const rivalDefenseTactic=ownIsOne?round.player_two_defense_tactic:round.player_one_defense_tactic;
+  const ownCounter=!!(ownIsOne?round.player_one_counter:round.player_two_counter);
+  const rivalCounter=!!(ownIsOne?round.player_two_counter:round.player_one_counter);
   const finalRound=match.status==="completed"&&Number(round.round)===3;
   if(finalRound)towerBattleLiveResultQueued=true;
   const combat=window.OfficeTowerBattleThree;
@@ -7395,7 +7399,7 @@ function towerBattleLiveEnsureArena(match,one,two){
    playerCritical:ownCritical,opponentCritical:rivalCritical,playerSabotage:ownSabotage,opponentSabotage:rivalSabotage,
    playerDamage:ownLanded?combat.damageAmount(ownAttack,rivalDefense,ownCritical,ownSabotage):0,
    opponentDamage:rivalLanded?combat.damageAmount(rivalAttack,ownDefense,rivalCritical,rivalSabotage):0,
-   playerAbility:ownAbility,opponentAbility:rivalAbility,playerAttackTactic:ownAttackTactic,opponentAttackTactic:rivalAttackTactic,
+   playerAbility:ownAbility,opponentAbility:rivalAbility,playerAttackTactic:ownAttackTactic,opponentAttackTactic:rivalAttackTactic,playerDefenseTactic:ownDefenseTactic,opponentDefenseTactic:rivalDefenseTactic,playerCounter:ownCounter,opponentCounter:rivalCounter,
    playerWon:round.winner===match.you,
    label:"РАУНД "+round.round+" · "+(round.winner===match.you?"ПОБЕДА ВАШЕЙ КОРПОРАЦИИ":"ПРЕИМУЩЕСТВО СОПЕРНИКА"),
    onComplete:()=>{
