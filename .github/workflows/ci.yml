@@ -19,6 +19,7 @@ jobs:
       - name: Check JavaScript syntax
         run: |
           node --check GridSystem.js
+          node --check city-environment.js
           node --check tower-battles.js
           node --check tower-battle-arena.js
           node --check tower-battle-three.js
