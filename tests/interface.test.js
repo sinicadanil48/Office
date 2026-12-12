@@ -328,7 +328,7 @@ assert.ok(html.includes("if(towerOverviewActive){if(towerOverviewGroup){threeSce
 assert.ok(html.includes("city-environment.js?v=20261213-city-v6-r152-encodings"), "The procedural city module cache key must advance when the rendering implementation changes");
 assert.ok(html.includes("threeRenderer.resetState();") && html.includes("scene rebuilt.") && html.includes("threeContextLost=true"), "A lost mobile WebGL context must stop cleanly, rebuild the active scene on restore and restart rendering");
 assert.ok(html.includes("towerOrbitYaw=.55;towerOrbitPitch=.48;towerOrbitZoom=1.04;towerOrbitPanX=0;towerOrbitPanY=0;towerOrbitPanZ=0") && html.includes("threeCamera.far=500"), "Opening Tower/Garage must reset stale orbit offsets and use a safe camera clipping range");
-assert.ok(html.includes("antialias:true") && html.includes("threeRenderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2))") && html.includes("threeRenderer.shadowMap.enabled=true;") && html.includes("keyLight.shadow.mapSize.set(1024,1024);"), "The main WebGL renderer must preserve full anti-aliasing, device pixel ratio and shadows on mobile GPUs");
+assert.ok(html.includes("antialias:true") && html.includes("officeThreePixelRatio=()=>Math.min(window.devicePixelRatio||1,officeMobileGPU?1.75:2)") && html.includes("threeRenderer.shadowMap.enabled=true;") && html.includes("keyLight.shadow.mapSize.set(1024,1024);"), "The renderer must preserve anti-aliasing and full shadow resolution while using a thermally safer mobile pixel ratio");
 assert.ok(html.includes("window.OfficeCityEnvironment.create(THREE,{mode:overviewMode") && citySource.includes("var mobile = false") && citySource.includes("textureAnisotropy = 4;"), "The full city must be rendered on mobile without a reduced-detail material profile");
 assert.ok(citySource.includes("var count = lowDetail ? 4 : 10") && citySource.includes("var mobile = false") && citySource.includes("addDistantSkylineRing(THREE, group, shared, 82, mobile ? 38 : 64"), "Mobile quality must preserve the complete moving-traffic and skyline visual configuration");
 assert.ok(citySource.includes('roadMarkings.name = "BatchedRoadMarkings"'), "Road markings must be batched to reduce draw calls without changing their appearance");
@@ -362,3 +362,15 @@ const unsupportedColorChunk = expectedColorChunk === "colorspace_fragment" ? "en
 assert.ok(citySource.includes("#include <" + expectedColorChunk + ">"), "The city sky shader must use the color-space chunk supported by the pinned Three.js version");
 assert.ok(!citySource.includes("#include <" + unsupportedColorChunk + ">"), "The city sky shader must not reference the color-space chunk from a different Three.js version");
 assert.ok(citySource.includes("#include <tonemapping_fragment>"), "The sky shader must retain Three.js tone mapping");
+
+const nearbyCitySpecs = citySource.match(/var specs = \[([\s\S]*?)\];/);
+assert.ok(nearbyCitySpecs, "The procedural district must define its nearby building set");
+const nearbyBuildingCount = (nearbyCitySpecs[1].match(/\{ x:/g) || []).length;
+assert.ok(nearbyBuildingCount >= 22, "The tower district must include at least 22 authored near/mid-distance buildings");
+assert.ok(citySource.includes("function addCityBuildingsBatched(") && citySource.includes("CityBuildingBodies_") && citySource.includes("CityBuildingWindows"), "Nearby architecture must be rendered through shared instanced batches instead of one mesh group per building");
+assert.ok(citySource.includes("var buildingBatchMetrics = addCityBuildingsBatched(THREE, group, specs, shared, mobile)") && citySource.includes("group.userData.nearbyBuildingCount = buildingBatchMetrics.count"), "The city must report and use its batched building set");
+assert.ok(citySource.includes("var farRoadZ = backRoadZ - 15.5") && citySource.includes("addRoad(0, farRoadZ") && citySource.includes("group.userData.farRoadZ"), "The expanded district must include a connected second cross street");
+assert.ok(citySource.includes("time - lastTrafficUpdate < 1 / 30"), "Instanced traffic transforms must update at a stable 30Hz cadence rather than every display refresh");
+assert.ok(html.includes("const renderInterval=officeMobileGPU?25:(1000/60)") && html.includes("if(!threeLastScheduledRenderAt||frameTime-threeLastScheduledRenderAt>=renderInterval)"), "The renderer must pace mobile GPU submissions instead of rendering at every requestAnimationFrame");
+assert.ok(html.includes("threeRenderer.shadowMap.autoUpdate=false;") && html.includes("threeRenderer.shadowMap.needsUpdate=true;") && html.includes("threeRenderer.shadowMap.autoUpdate=true;"), "The static city shadow map must be baked once in Tower view and restored for the animated office");
+assert.ok(html.includes("if(floorPageActive&&!towerOverviewActive&&!document.hidden)draw();"), "The hidden 2D office canvas must not redraw while the standalone tower fills the screen");
