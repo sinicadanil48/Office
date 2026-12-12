@@ -38,6 +38,12 @@ assert.ok(decisive.rounds.every(round=>round.winnerSide==="player"||round.winner
 assert.ok(twoWay.rounds.every(round=>round.playerAttack>0&&round.opponentAttack>0&&round.playerDefense>0&&round.opponentDefense>0), "Both skyscrapers must calculate a separate attack and defence in every round");
 assert.ok(twoWay.rounds.every(round=>typeof round.playerLanded==="boolean"&&typeof round.opponentLanded==="boolean"), "Every exchange must report both hit outcomes");
 assert.ok(twoWay.rounds.every(round=>round.playerAttackTactic&&round.opponentAttackTactic&&round.playerDefenseTactic&&round.opponentDefenseTactic), "Both corporations must retain their own attack and defence doctrines");
+for(const round of twoWay.rounds){
+ const playerMargin=round.playerAttack-round.playerEffectiveDefense+(round.playerCounter?round.playerDefense*.16:0);
+ const opponentMargin=round.opponentAttack-round.opponentEffectiveDefense+(round.opponentCounter?round.opponentDefense*.16:0);
+ const expected=round.playerLanded&&!round.opponentLanded?"player":round.opponentLanded&&!round.playerLanded?"opponent":playerMargin>=opponentMargin?"player":"opponent";
+ assert.equal(round.winnerSide,expected,"The round winner must compare each corporation's attack against the opposing effective defence");
+}
 
 function sequence(values){let i=0;return ()=>values[i++%values.length];}
 const underdogBeatsFavourite=sequence([.1,.1,.1,.01,.99,.99,.01,.01,.99,.99,.99,.01,.99]);
