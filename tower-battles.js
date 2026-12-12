@@ -179,5 +179,5 @@
   });
  }
 
- return Object.freeze({version:5,calculatePower,resolveBattle,ATTACK_TACTICS,DEFENSE_TACTICS,SPECIALIZATIONS,getSpecialization,LEAGUES,getLeague,leagueProgress});
+ return Object.freeze({version:6,calculatePower,resolveBattle,ATTACK_TACTICS,DEFENSE_TACTICS,SPECIALIZATIONS,getSpecialization,LEAGUES,getLeague,leagueProgress});
 });
