@@ -607,13 +607,20 @@
    const mark=new THREE.Line(new THREE.BufferGeometry().setFromPoints(points),new THREE.LineBasicMaterial({color:0x17202b,transparent:true,opacity:.92,depthWrite:false}));
    data.structure.add(mark);data.damageMarks.push(mark);
   }
+  function shieldSurfacePoint(tower,position){
+   const point=position.clone(),data=tower.userData,centerY=tower.position.y+.34+data.spec.height*.5;
+   const vertical=clamp((point.y-centerY)/data.shield.scale.y,-.92,.92);
+   point.z=tower.position.z+data.shield.scale.z*Math.sqrt(1-vertical*vertical)+.035;
+   return point;
+  }
   function createShieldContact(tower,position,color){
-   if(!tower||!position)return;
-   const point=position.clone();point.z=1.245;
+   if(!tower||!position)return null;
+   const point=shieldSurfacePoint(tower,position);
    const hex=new THREE.Mesh(new THREE.CylinderGeometry(.19,.19,.018,6),new THREE.MeshBasicMaterial({color,transparent:true,opacity:.88,depthWrite:false,blending:THREE.AdditiveBlending}));
    hex.rotation.x=Math.PI/2;hex.position.copy(point);scene.add(hex);pushImpact({mesh:hex,start:performance.now(),duration:520,baseScale:1});
    const ring=new THREE.Mesh(new THREE.TorusGeometry(.24,.018,6,6),new THREE.MeshBasicMaterial({color:0xffe1ad,transparent:true,opacity:.95,depthWrite:false,blending:THREE.AdditiveBlending}));
    ring.position.copy(point);scene.add(ring);pushImpact({mesh:ring,start:performance.now(),duration:620,baseScale:1});
+   return point;
   }
   function createImpactBurst(position,color,heavy=true){
    const ring=new THREE.Mesh(new THREE.TorusGeometry(.24,.045,8,36),new THREE.MeshBasicMaterial({color,transparent:true,opacity:.95,depthWrite:false,blending:THREE.AdditiveBlending}));
@@ -678,8 +685,8 @@
     const data=target.userData;data.damageUntil=performance.now()+1050;data.impactCount++;
     addDamageMark(target);
     const impact=new THREE.Vector3(target.position.x,.34+data.spec.height*(.46+Math.random()*.24),1.23);
-    if(data.shieldUntil>performance.now())createShieldContact(target,impact,palette[targetSide].bright);
-    createImpactBurst(impact,critical?0xffe0a0:palette[targetSide].bright,critical||amount>=25);
+    const shieldContact=data.shieldUntil>performance.now()?createShieldContact(target,impact,palette[targetSide].bright):null;
+    createImpactBurst(shieldContact||impact,critical?0xffe0a0:palette[targetSide].bright,critical||amount>=25);
     if(next<=0&&before>0)beginCollapse(target);
    }
    say(status,(critical?"КРИТИЧЕСКИЙ УДАР · ":"")+
@@ -793,8 +800,9 @@
    const keep=[];
    projectiles.forEach(item=>{
     const t=clamp((time-item.launchTime)/item.duration,0,1);
-    const a=new THREE.Vector3(item.from.position.x,.34+item.from.userData.spec.height*.67,1.23);
-    const b=new THREE.Vector3(item.to.position.x,.34+item.to.userData.spec.height*.64,1.23);
+    const fromShielded=item.from.userData.shieldUntil>item.launchTime,toShielded=item.to.userData.shieldUntil>time;
+    const a=new THREE.Vector3(item.from.position.x,.34+item.from.userData.spec.height*.67,fromShielded?item.from.userData.shield.scale.z+.035:1.23);
+    const b=new THREE.Vector3(item.to.position.x,.34+item.to.userData.spec.height*.64,toShielded?item.to.userData.shield.scale.z+.035:1.23);
     const point=a.clone().lerp(b,t);point.y+=Math.sin(t*Math.PI)*(item.tactic==="breach"?1.2:2.5);
     point.x+=Math.sin(t*Math.PI)*item.spread;
     point.z+=Math.sin(t*Math.PI)*item.spread*.46;
@@ -810,16 +818,16 @@
     item.trail.geometry.attributes.position.needsUpdate=true;
     if(t>=1){
      if(item.landed&&!item.visualOnly)applyDamage(item.to.userData.side,item.damage,item.critical,item.sabotage);
-     else if(!item.landed&&!item.visualOnly){item.to.userData.shieldUntil=time+1450;showCombatCallout(item.to.userData.side,0,false,false,true);createShieldContact(item.to,b,item.color);createImpactBurst(b,0x9fefff,false);}
+     else if(!item.landed&&!item.visualOnly){item.to.userData.shieldUntil=time+1450;showCombatCallout(item.to.userData.side,0,false,false,true);const shieldPoint=createShieldContact(item.to,b,item.color);createImpactBurst(shieldPoint||b,0x9fefff,false);}
      else if(item.visualOnly){if(item.landed)createImpactBurst(b,item.color,false);else{item.to.userData.shieldUntil=time+950;createShieldContact(item.to,b,item.color);createImpactBurst(b,0x9fefff,false);}}
      clearProjectile(item);
     }else keep.push(item);
    });
    projectiles=keep;
    beams=beams.filter(item=>{
-    const t=clamp((time-item.launchTime)/item.duration,0,1),a=new THREE.Vector3(item.from.position.x,.34+item.from.userData.spec.height*.69,1.23),b=new THREE.Vector3(item.to.position.x,.34+item.to.userData.spec.height*.58,1.23),end=a.clone().lerp(b,t),delta=end.clone().sub(a),length=delta.length();
+    const t=clamp((time-item.launchTime)/item.duration,0,1),fromShielded=item.from.userData.shieldUntil>item.launchTime,toShielded=item.to.userData.shieldUntil>time,a=new THREE.Vector3(item.from.position.x,.34+item.from.userData.spec.height*.69,fromShielded?item.from.userData.shield.scale.z+.035:1.23),b=new THREE.Vector3(item.to.position.x,.34+item.to.userData.spec.height*.58,toShielded?item.to.userData.shield.scale.z+.035:1.23),end=a.clone().lerp(b,t),delta=end.clone().sub(a),length=delta.length();
     item.mesh.position.copy(a).add(end).multiplyScalar(.5);item.mesh.scale.set(1,Math.max(.001,length),1);item.mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),delta.normalize());item.mesh.material.opacity=.28*(1-t*.55);item.coreMaterial.opacity=.98*(1-t*.55);
-    if(t>=1){scene.remove(item.mesh);releaseTree(item.mesh);if(item.landed)applyDamage(item.to.userData.side,item.damage,item.critical,item.sabotage);else{item.to.userData.shieldUntil=time+1450;showCombatCallout(item.to.userData.side,0,false,false,true);createShieldContact(item.to,b,item.color);createImpactBurst(b,0x9fefff,true);}return false;}return true;
+    if(t>=1){scene.remove(item.mesh);releaseTree(item.mesh);if(item.landed)applyDamage(item.to.userData.side,item.damage,item.critical,item.sabotage);else{item.to.userData.shieldUntil=time+1450;showCombatCallout(item.to.userData.side,0,false,false,true);const shieldPoint=createShieldContact(item.to,b,item.color);createImpactBurst(shieldPoint||b,0x9fefff,true);}return false;}return true;
    });
    impacts=impacts.filter(item=>{
     const t=(time-item.start)/item.duration;
