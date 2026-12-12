@@ -135,6 +135,7 @@
     round,attackerScore,defenderScore,margin:attackerScore-defenderScore,
     winner:playerWon?"attacker":"defender",winnerSide,attackingSide,
     attackerTactic:attackTactic.id,defenderTactic:defenseTactic.id,
+    counterTactic:attackingSide==="player"?(options.opponentAttack||ATTACK_TACTICS[(round-1)%ATTACK_TACTICS.length].id):(options.playerAttack||ATTACK_TACTICS[(round-1)%ATTACK_TACTICS.length].id),
     attackerLabel:attackTactic.label,defenderLabel:defenseTactic.label,
     critical:critical>1,blocked:!attackingSideWon,
     playerAbility:playerAbilityNow?playerAbility:null,opponentAbility:opponentAbilityNow?opponentAbility:null,
