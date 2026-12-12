@@ -441,7 +441,7 @@
     const rivalDamage=Number(meta.opponentDamage)||damageAmount(meta.opponentAttack,meta.playerDefense,meta.opponentCritical,meta.opponentSabotage);
     dispatchAttack(playerTower,opponentTower,palette.player.main,playerLanded,launchTime,ownDamage,!!meta.playerCritical,!!meta.playerSabotage,meta.playerAttackTactic||"assault");
     dispatchAttack(opponentTower,playerTower,palette.opponent.main,opponentLanded,launchTime+110,rivalDamage,!!meta.opponentCritical,!!meta.opponentSabotage,meta.opponentAttackTactic||"assault");
-    opponentTower.userData.shieldUntil=launchTime+TIMING.projectileMs+900;playerTower.userData.shieldUntil=launchTime+TIMING.projectileMs+900;
+    opponentTower.userData.shieldUntil=Math.max(opponentTower.userData.shieldUntil,launchTime+TIMING.projectileMs+900);playerTower.userData.shieldUntil=Math.max(playerTower.userData.shieldUntil,launchTime+TIMING.projectileMs+900);
     playerTower.userData.shieldStrength=Math.max(meta.playerAbility==="fortify"?1.52:1,meta.playerDefenseTactic==="bastion"?1.35:meta.playerDefenseTactic==="adaptive"?1.16:meta.playerDefenseTactic==="counter"?1.06:.92);
     opponentTower.userData.shieldStrength=Math.max(meta.opponentAbility==="fortify"?1.52:1,meta.opponentDefenseTactic==="bastion"?1.35:meta.opponentDefenseTactic==="adaptive"?1.16:meta.opponentDefenseTactic==="counter"?1.06:.92);
     if(meta.playerCounter){createAttackArc(playerTower,opponentTower,palette.player.bright,launchTime+230);dispatchAttack(playerTower,opponentTower,palette.player.bright,true,launchTime+300,Math.min(8,4+(Number(meta.playerDefense)||80)/150),false,false,"precision");}
@@ -454,8 +454,8 @@
     const opponentDamage=damageAmount(round.opponentAttack,round.opponentEffectiveDefense,!!round.opponentCritical,!!round.opponentSabotage);
     dispatchAttack(playerTower,opponentTower,palette.player.main,playerLanded,launchTime,playerDamage,!!round.playerCritical,!!round.playerSabotage,round.playerAttackTactic);
     dispatchAttack(opponentTower,playerTower,palette.opponent.main,opponentLanded,launchTime+90,opponentDamage,!!round.opponentCritical,!!round.opponentSabotage,round.opponentAttackTactic);
-    playerTower.userData.shieldUntil=launchTime+TIMING.projectileMs+900;
-    opponentTower.userData.shieldUntil=launchTime+TIMING.projectileMs+900;
+    playerTower.userData.shieldUntil=Math.max(playerTower.userData.shieldUntil,launchTime+TIMING.projectileMs+900);
+    opponentTower.userData.shieldUntil=Math.max(opponentTower.userData.shieldUntil,launchTime+TIMING.projectileMs+900);
     playerTower.userData.shieldStrength=Math.max(round.playerAbility==="fortify"?1.52:1,round.playerDefenseTactic==="bastion"?1.35:round.playerDefenseTactic==="adaptive"?1.16:round.playerDefenseTactic==="counter"?1.06:.92);
     opponentTower.userData.shieldStrength=Math.max(round.opponentAbility==="fortify"?1.52:1,round.opponentDefenseTactic==="bastion"?1.35:round.opponentDefenseTactic==="adaptive"?1.16:round.opponentDefenseTactic==="counter"?1.06:.92);
     if(round.playerCounter){
@@ -651,7 +651,7 @@
    stars.rotation.y=t*.006;
    [playerTower,opponentTower].forEach((tower,index)=>{
     if(!tower)return;
-    const data=tower.userData,hit=data.damageUntil>time,shielded=data.shieldUntil>time,charging=data.chargeUntil>time,emped=data.empUntil>time;
+    const data=tower.userData,hit=data.damageUntil>time,emped=data.empUntil>time,shielded=data.shieldUntil>time&&!emped,charging=data.chargeUntil>time;
     data.beacon.material.emissive.setHex(emped?0x8beaff:palette[data.side].main);
     data.beacon.material.emissiveIntensity=emped?2.8:charging?3.3:1.55+.8*(.5+.5*Math.sin(t*3+index));
     data.bodyMaterial.emissiveIntensity=emped?1.35:hit?1.7:charging ? .9 : .12;
