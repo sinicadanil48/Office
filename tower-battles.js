@@ -164,6 +164,8 @@
     playerEffectiveDefense:effectivePlayerDefense,opponentEffectiveDefense:effectiveOpponentDefense,
     playerLanded,opponentLanded,playerCritical,opponentCritical,playerSabotage,opponentSabotage,
     playerCounter,opponentCounter,
+    playerCounterDamage:playerCounter?Math.min(8,4+effectiveOpponentDefense/150):0,
+    opponentCounterDamage:opponentCounter?Math.min(8,4+effectivePlayerDefense/150):0,
     playerAttackTactic:playerAttackTactic.id,opponentAttackTactic:opponentAttackTactic.id,
     playerDefenseTactic:playerDefenseTactic.id,opponentDefenseTactic:opponentDefenseTactic.id,
     playerAbility:playerAbilityNow?playerAbility:null,opponentAbility:opponentAbilityNow?opponentAbility:null,
