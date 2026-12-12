@@ -171,6 +171,7 @@
    floorPlateGeometry:new THREE.BoxGeometry(1,.055,1),
    skylineWindowGeometry:new THREE.BoxGeometry(.14,.17,.025),
    wheelGeometry:new THREE.CylinderGeometry(.13,.13,.085,10),
+   headlightBeamGeometry:new THREE.ConeGeometry(.32,1.65,14,1,true),
    poleGeometry:new THREE.CylinderGeometry(.025,.045,1,7),
    sphereGeometry:new THREE.SphereGeometry(1,9,7),
    hexTexture,asphaltTexture,concreteTexture
@@ -198,6 +199,7 @@
    carGlass:material(0x334750,0x10252b,{metalness:.42,roughness:.2}),
    tire:material(0x101519,0x040608,{metalness:.12,roughness:.85}),
    headlight:new THREE.MeshBasicMaterial({color:0xfff0cf}),
+   headlightBeam:new THREE.MeshBasicMaterial({color:0xffdca0,transparent:true,opacity:.075,depthWrite:false,side:THREE.DoubleSide,blending:THREE.AdditiveBlending}),
    taillight:new THREE.MeshBasicMaterial({color:0xff5948})
   };
   const ambient=new THREE.HemisphereLight(0xb9cbd3,0x25231f,1.48);scene.add(ambient);
@@ -280,6 +282,7 @@
    }
    for(const lx of [-.23,.23]){
     const head=new THREE.Mesh(shared.boxGeometry,env.headlight);head.scale.set(.12,.07,.025);head.position.set(lx,.27,.625);car.add(head);
+     const beam=new THREE.Mesh(shared.headlightBeamGeometry,env.headlightBeam);beam.rotation.x=-Math.PI/2;beam.position.set(lx,.16,1.5);car.add(beam);
     const tail=new THREE.Mesh(shared.boxGeometry,env.taillight);tail.scale.set(.12,.07,.025);tail.position.set(lx,.27,-.625);car.add(tail);
    }
    car.position.set(x,0,z);car.rotation.y=speed<0?Math.PI:0;scene.add(car);
