@@ -3923,7 +3923,7 @@ function addRoom3D(){
  }else{
   // Upper-floor perimeter walls have a physical opening where the entrance door is installed.
   const floorMat=makeArchitecturalFloorMaterial(activeFloorId,n),wallMat=mat(CORPORATE_TOWER_STYLE.frame,.34,.84,{envMapIntensity:.72}),slabSize=n+.44;
-  const cityWindowTexture=window.OfficeCityEnvironment?window.OfficeCityEnvironment.createWindowTexture(THREE,tier,Number(activeFloorId)||1):null;
+  const cityWindowTexture=window.OfficeCityEnvironment?window.OfficeCityEnvironment.createWindowTexture(THREE,tier,Number(activeFloorId)||1,officeMobileGPU):null;
   // One continuous slab replaces the separately tinted top finish that produced a second floor colour.
   floor=new THREE.Mesh(new THREE.BoxGeometry(slabSize,.28,slabSize),floorMat);
   floor.position.set(n/2,-.14,n/2);floor.receiveShadow=true;floor.castShadow=false;threeFloorGroup.add(floor);
@@ -5853,9 +5853,6 @@ function renderPlayerProfile(){
 }
 
 function towerBuildOverview(mainStack=false,overviewMode=towerOverviewMode,includeCity=true){
- // The full 360-degree city is too expensive for embedded mobile GPUs sharing this WebGL context with the Office.
- // Keep the Tower/Garage architecture, but use its local architectural environment on phones and tablets.
- if(officeMobileGPU)includeCity=false;
  if(!mainStack&&OfficeBuildingFloors.towerProgress(buildingFloors).built>0)overviewMode="tower";
  if(mainStack){
   if(threeBuildingStackGroup){threeScene.remove(threeBuildingStackGroup);disposeThreeTree(threeBuildingStackGroup);threeBuildingStackGroup=null;}
@@ -5953,7 +5950,7 @@ function towerBuildOverview(mainStack=false,overviewMode=towerOverviewMode,inclu
  let cityEnvironment=null;
  if(!mainStack&&includeCity&&window.OfficeCityEnvironment&&window.OfficeCityEnvironment.create){
   try{
-   cityEnvironment=window.OfficeCityEnvironment.create(THREE,{mode:overviewMode,siteWidth:landscape&&landscape.siteWidth,siteDepth:landscape&&landscape.siteDepth,siteCenterZ:landscape&&landscape.siteCenterZ,roadZ:landscape&&landscape.roadZ});
+   cityEnvironment=window.OfficeCityEnvironment.create(THREE,{mode:overviewMode,siteWidth:landscape&&landscape.siteWidth,siteDepth:landscape&&landscape.siteDepth,siteCenterZ:landscape&&landscape.siteCenterZ,roadZ:landscape&&landscape.roadZ,mobile:officeMobileGPU});
    if(cityEnvironment&&cityEnvironment.group)root.add(cityEnvironment.group);
   }catch(cityError){
    cityEnvironment=null;
@@ -5987,7 +5984,7 @@ function towerBuildOverview(mainStack=false,overviewMode=towerOverviewMode,inclu
   const wallH=FLOOR_WALL_HEIGHT,windowH=1.78,windowY=.30+windowH/2;
   if(Number(floor.id)===0){
    if(includeCity&&window.OfficeCityEnvironment&&window.OfficeCityEnvironment.addGarageArchitecture){
-    try{window.OfficeCityEnvironment.addGarageArchitecture(THREE,level,floorSize);}
+    try{window.OfficeCityEnvironment.addGarageArchitecture(THREE,level,floorSize,officeMobileGPU);}
     catch(garageError){console.warn("Procedural Garage shell could not be built; using a compact fallback shell.",garageError);}
    }else{
     const fallbackBrick=makeMat(0x885b48,.94,.02),fallbackSteel=makeMat(0x263640,.38,.72);
