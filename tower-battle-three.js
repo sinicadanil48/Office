@@ -17,7 +17,7 @@
   return Object.freeze({side,floors,upgrades,height:3+floors*.235+upgrades*.045+Math.min(1.4,overall/1500),overall,
    attack:Math.max(1,Number(power.attack)||80),defense:Math.max(1,Number(power.defense)||82)});
  }
- const TIMING=Object.freeze({practiceRoundMs:7600,practiceFinishHoldMs:2400,liveRoundMs:5600,projectileMs:1450,collapseMs:2600,liveFinishChargeMs:780});
+ const TIMING=Object.freeze({practiceRoundMs:8500,practicePrepMs:3000,practiceFinishHoldMs:2400,liveRoundMs:5600,projectileMs:1450,collapseMs:2600,liveFinishChargeMs:780});
  function damageAmount(attack,defense,critical=false,sabotage=false){
   const ratio=Math.max(.35,Number(attack)||1)/Math.max(1,Number(defense)||1);
   return clamp(14+ratio*12+(critical?8:0)+(sabotage?5:0),14,38);
@@ -55,7 +55,9 @@
     impacts.push(item);
    };
    function trackFloatingLabel(node,side,heightFactor=.64){
-    floatingLabels.push({node,side,heightFactor});
+    const occupied=new Set(floatingLabels.filter(item=>item.side===side).map(item=>item.stackIndex));
+    let stackIndex=0;while(occupied.has(stackIndex))stackIndex++;
+    floatingLabels.push({node,side,heightFactor,stackIndex});
     node.addEventListener("animationend",()=>{const index=floatingLabels.findIndex(item=>item.node===node);if(index>=0)floatingLabels.splice(index,1);node.remove();},{once:true});
    }
    function updateFloatingLabels(){
@@ -67,7 +69,7 @@
      const point=new THREE.Vector3(tower.position.x,.34+tower.userData.spec.height*item.heightFactor,.82).project(camera);
      const x=(point.x*.5+.5)*width,y=(-point.y*.5+.5)*height;
      item.node.style.left=clamp(x,34,width-34)+"px";
-     item.node.style.top=clamp(y,30,height-38)+"px";
+     item.node.style.top=clamp(y-item.stackIndex*42,30,height-38)+"px";
      item.node.style.transform="translate(-50%,-110%)";
     });
    }
@@ -159,7 +161,8 @@
    const base=new THREE.Mesh(platformGeometry,env.platform);base.position.y=.12;group.add(base);
    const glow=new THREE.LineSegments(ringGeometry,new THREE.LineBasicMaterial({color:colors.main,transparent:true,opacity:.88}));glow.position.y=.28;group.add(glow);
    const padInset=new THREE.Mesh(new THREE.BoxGeometry(3.25,.025,2.78),new THREE.MeshBasicMaterial({color:colors.deep,transparent:true,opacity:.8}));padInset.position.y=.27;group.add(padInset);
-   const structure=new THREE.Group();group.add(structure);
+   const collapsePivot=new THREE.Group();collapsePivot.position.y=.34;
+    const structure=new THREE.Group();structure.position.y=-.34;collapsePivot.add(structure);group.add(collapsePivot);
    const body=new THREE.Mesh(new THREE.BoxGeometry(1.72,spec.height,1.42),bodyMaterial);body.position.y=.34+spec.height/2;structure.add(body);
    const facade=new THREE.Mesh(new THREE.BoxGeometry(1.77,spec.height-.08,1.455),glassMaterial);facade.position.set(0,.34+spec.height/2,.006);facade.material.transparent=true;facade.material.opacity=.16;facade.material.depthWrite=false;structure.add(facade);
    const spineMaterial=material(colors.bright,colors.main,{emissiveIntensity:1.15,metalness:.48,roughness:.25});
@@ -201,12 +204,12 @@
    mast.position.y=.34+spec.height+.88;structure.add(mast);
    const beacon=new THREE.Mesh(new THREE.SphereGeometry(.11,12,10),material(colors.bright,colors.main,{emissiveIntensity:2.2,roughness:.18}));
    beacon.position.y=.34+spec.height+1.26;structure.add(beacon);
-   const shieldMaterial=new THREE.ShaderMaterial({uniforms:{uColor:{value:new THREE.Color(colors.bright)},uOpacity:{value:0}},vertexShader:"varying vec3 vNormal; varying vec3 vView; void main(){ vec4 mv=modelViewMatrix*vec4(position,1.0); vNormal=normalize(normalMatrix*normal); vView=normalize(-mv.xyz); gl_Position=projectionMatrix*mv; }",fragmentShader:"uniform vec3 uColor; uniform float uOpacity; varying vec3 vNormal; varying vec3 vView; void main(){ float fresnel=pow(1.0-max(0.0,dot(normalize(vNormal),normalize(vView))),2.1); float alpha=(0.045+fresnel*0.48)*uOpacity; gl_FragColor=vec4(uColor,alpha); }",transparent:true,depthWrite:false,side:THREE.DoubleSide,blending:THREE.AdditiveBlending});
+   const shieldMaterial=new THREE.ShaderMaterial({uniforms:{uColor:{value:new THREE.Color(colors.bright)},uOpacity:{value:0}},vertexShader:"varying vec3 vNormal; varying vec3 vView; void main(){ vec4 mv=modelViewMatrix*vec4(position,1.0); vNormal=normalize(normalMatrix*normal); vView=normalize(-mv.xyz); gl_Position=projectionMatrix*mv; }",fragmentShader:"uniform vec3 uColor; uniform float uOpacity; varying vec3 vNormal; varying vec3 vView; void main(){ float fresnel=pow(1.0-max(0.0,dot(normalize(vNormal),normalize(vView))),2.1); float alpha=(0.035+fresnel*0.32)*uOpacity; gl_FragColor=vec4(uColor,alpha); }",transparent:true,depthWrite:false,side:THREE.DoubleSide,blending:THREE.AdditiveBlending});
    const shield=new THREE.Mesh(new THREE.IcosahedronGeometry(1,2),shieldMaterial);shield.scale.set(1.48,spec.height*.57,1.35);shield.position.y=.34+spec.height*.54;structure.add(shield);
    const shieldWire=new THREE.Mesh(new THREE.IcosahedronGeometry(1,1),new THREE.MeshBasicMaterial({color:colors.bright,transparent:true,opacity:0,wireframe:true,depthWrite:false,blending:THREE.AdditiveBlending}));shieldWire.scale.copy(shield.scale).multiplyScalar(1.015);shieldWire.position.copy(shield.position);structure.add(shieldWire);
    const shieldRing=new THREE.Mesh(new THREE.TorusGeometry(1.25,.025,8,48),new THREE.MeshBasicMaterial({color:colors.bright,transparent:true,opacity:.18,blending:THREE.AdditiveBlending}));shieldRing.position.y=.34+spec.height*.47;shieldRing.rotation.x=Math.PI/2;shieldRing.scale.set(1.2,.82,1);structure.add(shieldRing);
    const baseX=side==="player"?-3.75:3.75;group.position.x=baseX;
-   group.userData={side,spec,structure,beacon,shield,shieldWire,shieldRing,glow,bodyMaterial,windows,damageUntil:0,shieldUntil:0,shieldStrength:1,empUntil:0,chargeUntil:0,impactCount:0,baseX,damageMarks:[],collapse:null,damageTier:0};
+   group.userData={side,spec,structure,collapsePivot,beacon,shield,shieldWire,shieldRing,glow,bodyMaterial,windows,damageUntil:0,shieldUntil:0,shieldStrength:1,empUntil:0,chargeUntil:0,impactCount:0,baseX,damageMarks:[],collapse:null,damageTier:0};
    return group;
   }
   const centerGroup=new THREE.Group();
@@ -308,7 +311,7 @@
     if(!tower)return;const data=tower.userData;
     data.damageMarks.forEach(mark=>{mark.parent?.remove(mark);mark.geometry.dispose();mark.material.dispose();});
     data.damageMarks=[];data.collapse=null;data.damageUntil=0;data.shieldUntil=0;data.shieldStrength=1;data.empUntil=0;data.chargeUntil=0;data.impactCount=0;data.damageTier=0;data.windows.forEach(windowRecord=>{windowRecord.mesh.setColorAt(windowRecord.index,windowRecord.baseColor);windowRecord.mesh.instanceColor.needsUpdate=true;});data.shield.material.uniforms.uOpacity.value=0;data.shieldWire.material.opacity=0;
-    tower.rotation.set(0,0,0);tower.position.set(data.baseX,0,0);tower.scale.set(1,1,1);data.structure.rotation.set(0,0,0);data.structure.position.set(0,0,0);
+    tower.rotation.set(0,0,0);tower.position.set(data.baseX,0,0);tower.scale.set(1,1,1);data.collapsePivot.rotation.set(0,0,0);data.collapsePivot.position.set(0,.34,0);data.structure.rotation.set(0,0,0);data.structure.position.set(0,-.34,0);
    });
    paintHealth();
   }
@@ -354,7 +357,8 @@
    const data=tower.userData,now=performance.now(),direction=data.side==="player"?-1:1;
    data.collapse={startedAt:now,direction};
    createImpactBurst(new THREE.Vector3(tower.position.x,.52,.78),palette[data.side].main,true);
-   for(let i=0;i<24;i++){
+   triggerArenaFlash(palette[data.side].bright,.42);cameraShakeUntil=now+920;cameraShakeStrength=Math.max(cameraShakeStrength,.4);impactLight.color.setHex(palette[data.side].bright);impactLight.position.set(tower.position.x,.9,.78);impactLightPeak=112;impactLightUntil=now+620;
+    for(let i=0;i<34;i++){
     const width=.12+Math.random()*.2,height=.1+Math.random()*.2,depth=.1+Math.random()*.12;
     const shard=new THREE.Mesh(new THREE.BoxGeometry(width,height,depth),new THREE.MeshStandardMaterial({
      color:i%3===0?palette[data.side].bright:palette[data.side].deep,emissive:palette[data.side].main,emissiveIntensity:.22,
@@ -444,8 +448,14 @@
     opponentTower.userData.shieldUntil=Math.max(opponentTower.userData.shieldUntil,launchTime+TIMING.projectileMs+900);playerTower.userData.shieldUntil=Math.max(playerTower.userData.shieldUntil,launchTime+TIMING.projectileMs+900);
     playerTower.userData.shieldStrength=Math.max(meta.playerAbility==="fortify"?1.52:1,meta.playerDefenseTactic==="bastion"?1.35:meta.playerDefenseTactic==="adaptive"?1.16:meta.playerDefenseTactic==="counter"?1.06:.92);
     opponentTower.userData.shieldStrength=Math.max(meta.opponentAbility==="fortify"?1.52:1,meta.opponentDefenseTactic==="bastion"?1.35:meta.opponentDefenseTactic==="adaptive"?1.16:meta.opponentDefenseTactic==="counter"?1.06:.92);
-    if(meta.playerCounter){createAttackArc(playerTower,opponentTower,palette.player.bright,launchTime+230);dispatchAttack(playerTower,opponentTower,palette.player.bright,true,launchTime+300,Math.min(8,4+(Number(meta.playerDefense)||80)/150),false,false,"precision");}
-    if(meta.opponentCounter){createAttackArc(opponentTower,playerTower,palette.opponent.bright,launchTime+340);dispatchAttack(opponentTower,playerTower,palette.opponent.bright,true,launchTime+410,Math.min(8,4+(Number(meta.opponentDefense)||80)/150),false,false,"precision");}
+    if(meta.playerCounter){
+     createAttackArc(playerTower,opponentTower,palette.player.bright,launchTime+230);
+     dispatchAttack(playerTower,opponentTower,palette.player.bright,Number(meta.playerCounterDamage)>0,launchTime+300,Number(meta.playerCounterDamage)||0,false,false,"precision");
+    }
+    if(meta.opponentCounter){
+     createAttackArc(opponentTower,playerTower,palette.opponent.bright,launchTime+340);
+     dispatchAttack(opponentTower,playerTower,palette.opponent.bright,Number(meta.opponentCounterDamage)>0,launchTime+410,Number(meta.opponentCounterDamage)||0,false,false,"precision");
+    }
    }else{
     activateAbilityVisual("player",round.playerAbility,launchTime);
     activateAbilityVisual("opponent",round.opponentAbility,launchTime+90);
@@ -460,11 +470,11 @@
     opponentTower.userData.shieldStrength=Math.max(round.opponentAbility==="fortify"?1.52:1,round.opponentDefenseTactic==="bastion"?1.35:round.opponentDefenseTactic==="adaptive"?1.16:round.opponentDefenseTactic==="counter"?1.06:.92);
     if(round.playerCounter){
      createAttackArc(playerTower,opponentTower,palette.player.bright,launchTime+240);
-     dispatchAttack(playerTower,opponentTower,palette.player.bright,true,launchTime+310,Math.min(8,4+round.playerDefense/150),false,false,"precision");
+     dispatchAttack(playerTower,opponentTower,palette.player.bright,Number(round.playerCounterDamage)>0,launchTime+310,Number(round.playerCounterDamage)||0,false,false,"precision");
     }
     if(round.opponentCounter){
      createAttackArc(opponentTower,playerTower,palette.opponent.bright,launchTime+340);
-     dispatchAttack(opponentTower,playerTower,palette.opponent.bright,true,launchTime+410,Math.min(8,4+round.opponentDefense/150),false,false,"precision");
+     dispatchAttack(opponentTower,playerTower,palette.opponent.bright,Number(round.opponentCounterDamage)>0,launchTime+410,Number(round.opponentCounterDamage)||0,false,false,"precision");
     }
 
    }
@@ -546,6 +556,12 @@
   }
   function animatePractice(time){
    const roundDuration=TIMING.practiceRoundMs,elapsed=Math.max(0,time-battle.started);
+   const completedCount=Math.min(3,Math.floor(elapsed/roundDuration));
+   while(battle.completedRounds<completedCount){
+    const completedRound=battle.result.rounds[battle.completedRounds];
+    battle.completedRounds++;
+    if(completedRound&&typeof battle.onRoundComplete==="function")battle.onRoundComplete(completedRound);
+   }
    if(elapsed>=roundDuration*3+TIMING.practiceFinishHoldMs){
     if(!battle.finalHit){
      battle.finalHit=true;battle.finalHitAt=time;
@@ -569,17 +585,19 @@
    const roundElapsed=elapsed-index*roundDuration;
    const attacker=round.attackingSide==="player"?playerTower:opponentTower;
    const target=round.attackingSide==="player"?opponentTower:playerTower;
-   if(roundElapsed<1850){
+   if(roundElapsed<TIMING.practicePrepMs){
     if(index!==battle.lastFocusRound){
      battle.lastFocusRound=index;
      setCameraFocus(round.attackingSide,1);
-     [playerTower,opponentTower].forEach(tower=>{if(tower)tower.userData.chargeUntil=time+1850;});
+     [playerTower,opponentTower].forEach(tower=>{if(tower){tower.userData.chargeUntil=time+TIMING.practicePrepMs;tower.userData.shieldUntil=Math.max(tower.userData.shieldUntil,time+TIMING.practicePrepMs+150);}});
      if(typeof battle.onRound==="function")battle.onRound(round);
     }
-    [playerTower,opponentTower].forEach(tower=>{if(tower){tower.userData.chargeUntil=time+150;if(roundElapsed>760)tower.userData.shieldUntil=Math.max(tower.userData.shieldUntil,time+145);}});
-    say(status,roundElapsed<760?"ОБОЕ БАШНИ НАКАПЛИВАЮТ ЭНЕРГИЮ":"ЩИТЫ АКТИВНЫ · ОБМЕН УДАРАМИ");
+    [playerTower,opponentTower].forEach(tower=>{if(tower){tower.userData.chargeUntil=time+150;tower.userData.shieldUntil=Math.max(tower.userData.shieldUntil,time+150);}});
+    const seconds=Math.max(1,Math.ceil((TIMING.practicePrepMs-roundElapsed)/1000));
+    say(roundLabel,"РАУНД "+round.round+" / 3 · ПОДГОТОВКА "+seconds+" СЕК");
+    say(status,"ТАКТИЧЕСКАЯ ПАУЗА · "+seconds+" СЕК · ГОТОВЬТЕ СПОСОБНОСТЬ");
    }
-   if(roundElapsed>=1850&&battle.lastLaunchedRound!==round.round){
+   if(roundElapsed>=TIMING.practicePrepMs&&battle.lastLaunchedRound!==round.round){
     battle.lastLaunchedRound=round.round;
     strike(round,{label:round.critical?"КРИТИЧЕСКАЯ АТАКА":round.attackerTactic==="breach"?"БРОНЕБОЙНЫЙ ПРОРЫВ":"АТАКА · РАУНД "+round.round},time);
    }
@@ -664,11 +682,11 @@
     if(data.collapse){
      const pose=collapsePose((time-data.collapse.startedAt)/TIMING.collapseMs,data.collapse.direction);
      tower.rotation.set(0,0,0);tower.position.set(data.baseX,0,0);
-     data.structure.rotation.set(.025*Math.sin(t*1.4),0,pose.tilt);
-     data.structure.position.set(pose.shift,-pose.drop,0);
+     data.collapsePivot.position.set(0,.34,0);data.collapsePivot.rotation.set(.025*Math.sin(t*1.4),0,pose.tilt);
+     data.structure.position.set(0,-.34,0);
     }else{
-     tower.rotation.set(0,0,0);data.structure.rotation.set(hit?Math.sin(time*.055+index)*.012:0,Math.sin(t*.38+index)*.022,0);
-     data.structure.position.set(0,0,0);
+     tower.rotation.set(0,0,0);data.collapsePivot.position.set(0,.34,0);data.collapsePivot.rotation.set(hit?Math.sin(time*.055+index)*.012:0,Math.sin(t*.38+index)*.022,0);
+     data.structure.position.set(0,-.34,0);
      const shake=hit?Math.sin(time*.08+index)*.055:0;tower.position.set(data.baseX+shake,0,0);
     }
    });
@@ -700,7 +718,7 @@
    if(!result||!Array.isArray(result.rounds)||result.rounds.length!==3)return false;
    roundQueue=[];liveSequence=null;finishSequence=null;projectiles.forEach(clearProjectile);projectiles=[];beams.forEach(item=>{scene.remove(item.mesh);item.mesh.geometry.dispose();item.mesh.material.dispose();});beams=[];debris.forEach(item=>{if(item.light){scene.remove(item.light);}else{scene.remove(item.mesh);item.mesh.geometry.dispose();item.mesh.material.dispose();}});debris=[];
    impacts.forEach(item=>{scene.remove(item.mesh);item.mesh.geometry.dispose();item.mesh.material.dispose();});impacts=[];
-   resetHealth();battle={result,started:performance.now(),completed:false,lastFocusRound:-1,lastLaunchedRound:0,onRound:meta.onRound||null,onComplete:meta.onComplete||null};
+   resetHealth();battle={result,started:performance.now(),completed:false,completedRounds:0,lastFocusRound:-1,lastLaunchedRound:0,onRound:meta.onRound||null,onRoundComplete:meta.onRoundComplete||null,onComplete:meta.onComplete||null};
    finishedResult=null;cameraTargetPosition.copy(overviewPosition);cameraTargetLook.copy(overviewLook);
    say(status,"АРЕНА АКТИВИРОВАНА · ГОТОВНОСТЬ К БОЮ");say(roundLabel,"БОЕВОЙ ПРОТОКОЛ · 3 РАУНДА");
    if(!active)setActive(true);return true;
@@ -714,7 +732,7 @@
   function replaceResult(result){
    if(!battle||battle.completed||!result||!Array.isArray(result.rounds)||result.rounds.length!==3)return false;
    const elapsed=performance.now()-battle.started,index=Math.min(2,Math.floor(elapsed/TIMING.practiceRoundMs)),roundElapsed=elapsed-index*TIMING.practiceRoundMs;
-   if(index>1||(index===1&&roundElapsed>=1850))return false;battle.result=result;finishedResult=null;return true;
+   if(index>1||(index===1&&roundElapsed>=TIMING.practicePrepMs))return false;battle.result=result;finishedResult=null;return true;
   }
   function finish(winnerSide,onComplete){
    if(destroyed||!["player","opponent"].includes(winnerSide))return false;
@@ -747,5 +765,5 @@
   if(initial.active!==false)setActive(true);
   return Object.freeze({update,play,playRound,replaceResult,finish,setActive,destroy,getHealth:()=>Object.freeze({player:health.player,opponent:health.opponent})});
  }
- return Object.freeze({version:7,blueprint,damageAmount,collapsePose,timing:TIMING,mount});
+ return Object.freeze({version:8,blueprint,damageAmount,collapsePose,timing:TIMING,mount});
 });
