@@ -285,64 +285,166 @@
   let cameraShakeUntil=0,cameraShakeStrength=0;
   function towerFor(side,power){
    const spec=blueprint(power,side),colors=palette[side],group=new THREE.Group();
-   const bodyMaterial=material(colors.deep,colors.main,{emissiveIntensity:.18,metalness:.72,roughness:.28});
-   const edgeMaterial=material(colors.main,colors.main,{emissiveIntensity:.7,metalness:.65,roughness:.27});
-   const glassMaterial=material(colors.glass,colors.main,{emissiveIntensity:.72,metalness:.4,roughness:.24});
-   const windowMaterial=material(0xffffff,colors.main,{emissiveIntensity:.42,metalness:.38,roughness:.26});
-   const glassColor=new THREE.Color(colors.glass),darkColor=new THREE.Color(side==="player"?0x081b2a:0x281523);
+   const width=2.78,depth=2.34,rows=spec.floors,floorHeight=spec.height/rows;
+   const bodyMaterial=material(0x1b252c,0x243b42,{emissiveIntensity:.22,metalness:.82,roughness:.29});
+   const frameMaterial=material(0x252e34,0x18272e,{emissiveIntensity:.2,metalness:.9,roughness:.23});
+   const trimMaterial=material(0x49545a,0x202c32,{emissiveIntensity:.16,metalness:.84,roughness:.29});
+   const accentMaterial=material(colors.secondary,colors.main,{emissiveIntensity:.72,metalness:.64,roughness:.24});
+   const goldMaterial=material(0xc69b61,0xc58b49,{emissiveIntensity:.42,metalness:.78,roughness:.26});
+   const glassWindowMaterial=new THREE.MeshPhysicalMaterial({
+    color:0x9ab5bd,metalness:.28,roughness:.17,transmission:.035,transparent:true,opacity:.34,
+    clearcoat:.9,clearcoatRoughness:.1,side:THREE.DoubleSide
+   });
+   glassWindowMaterial.emissive=new THREE.Color(0x273b3e);glassWindowMaterial.emissiveIntensity=.24;
+   const glassColor=new THREE.Color(0x76979d),darkColor=new THREE.Color(side==="player"?0x172b32:0x302725);
+   const warmColor=new THREE.Color(0xe5bd83),coolColor=new THREE.Color(colors.secondary);
+   const floorMaterial=material(0x3a4141,0x171c1c,{metalness:.38,roughness:.64});
+   const deskMaterial=material(0x625b50,0x211c16,{metalness:.38,roughness:.48});
+   const monitorMaterial=material(0x142c33,colors.main,{emissiveIntensity:1.75,metalness:.2,roughness:.2});
+   const interiorLightMaterial=new THREE.MeshBasicMaterial({color:0xffdca2});
    const windows=[];
    const base=new THREE.Mesh(platformGeometry,env.platform);base.position.y=.12;group.add(base);
-   const glow=new THREE.LineSegments(ringGeometry,new THREE.LineBasicMaterial({color:colors.main,transparent:true,opacity:.88}));glow.position.y=.28;group.add(glow);
-   const padInset=new THREE.Mesh(new THREE.BoxGeometry(3.25,.025,2.78),new THREE.MeshBasicMaterial({color:colors.deep,transparent:true,opacity:.8}));padInset.position.y=.27;group.add(padInset);
+   const padInset=new THREE.Mesh(shared.boxGeometry,material(0x303a3e,0x101d23,{metalness:.58,roughness:.46}));
+   padInset.scale.set(3.28,.025,2.82);padInset.position.y=.27;group.add(padInset);
+   const baseGlow=new THREE.LineSegments(ringGeometry,new THREE.LineBasicMaterial({color:colors.secondary,transparent:true,opacity:.7}));
+   baseGlow.position.y=.28;group.add(baseGlow);
+   const shadow=new THREE.Mesh(new THREE.CircleGeometry(1,28),new THREE.MeshBasicMaterial({color:0x03070a,transparent:true,opacity:.45,depthWrite:false}));
+   shadow.rotation.x=-Math.PI/2;shadow.scale.set(1.82,1.42,1);shadow.position.y=.012;group.add(shadow);
    const collapsePivot=new THREE.Group();collapsePivot.position.y=.34;
-    const structure=new THREE.Group();structure.position.y=-.34;collapsePivot.add(structure);group.add(collapsePivot);
-   const body=new THREE.Mesh(new THREE.BoxGeometry(1.72,spec.height,1.42),bodyMaterial);body.position.y=.34+spec.height/2;structure.add(body);
-   const facade=new THREE.Mesh(new THREE.BoxGeometry(1.77,spec.height-.08,1.455),glassMaterial);facade.position.set(0,.34+spec.height/2,.006);facade.material.transparent=true;facade.material.opacity=.16;facade.material.depthWrite=false;structure.add(facade);
-   const spineMaterial=material(colors.bright,colors.main,{emissiveIntensity:1.15,metalness:.48,roughness:.25});
-   for(let x=-1;x<=1;x++){const spine=new THREE.Mesh(new THREE.BoxGeometry(.035,spec.height+.08,.035),spineMaterial);spine.position.set(x*.56,.34+spec.height/2,.744);structure.add(spine);}
-   for(const x of [-.89,.89]){
-    const fin=new THREE.Mesh(new THREE.BoxGeometry(.075,spec.height+.12,.075),edgeMaterial);
-    fin.position.set(x,.34+spec.height/2,0);structure.add(fin);
+   const structure=new THREE.Group();structure.position.y=-.34;collapsePivot.add(structure);group.add(collapsePivot);
+   const core=new THREE.Mesh(shared.boxGeometry,bodyMaterial);
+   core.scale.set(.72,spec.height,.78);core.position.set(0,.34+spec.height/2,-.01);structure.add(core);
+   const frameColumns=new THREE.InstancedMesh(shared.boxGeometry,frameMaterial,4);
+   const frameDummy=new THREE.Object3D();let frameIndex=0;
+   for(const x of [-width/2,width/2])for(const z of [-depth/2,depth/2]){
+    frameDummy.position.set(x,.34+spec.height/2,z);frameDummy.scale.set(.14,spec.height+.18,.14);frameDummy.rotation.set(0,0,0);frameDummy.updateMatrix();
+    frameColumns.setMatrixAt(frameIndex++,frameDummy.matrix);
    }
-   const rows=spec.floors;
-   const frontWindows=new THREE.InstancedMesh(shared.windowGeometry,windowMaterial,rows*4);
-   const sideWindows=new THREE.InstancedMesh(shared.sideWindowGeometry,windowMaterial,rows*2);
+   frameColumns.instanceMatrix.needsUpdate=true;structure.add(frameColumns);
+   const floorBeams=new THREE.InstancedMesh(shared.boxGeometry,trimMaterial,(rows+1)*4);
+   const floors=new THREE.InstancedMesh(shared.floorPlateGeometry,floorMaterial,rows);
+   const desks=new THREE.InstancedMesh(shared.boxGeometry,deskMaterial,rows*2);
+   const monitors=new THREE.InstancedMesh(shared.boxGeometry,monitorMaterial,rows*2);
+   const ceilingPanels=new THREE.InstancedMesh(shared.boxGeometry,interiorLightMaterial,rows*3);
+   const partitions=new THREE.InstancedMesh(shared.boxGeometry,frameMaterial,rows*2);
+   const accentStrips=new THREE.InstancedMesh(shared.boxGeometry,accentMaterial,rows*2);
+   const dummy=new THREE.Object3D();let beamIndex=0,deskIndex=0,monitorIndex=0,lightIndex=0,partitionIndex=0,accentIndex=0;
+   for(let row=0;row<=rows;row++){
+    const y=.34+row*floorHeight;
+    for(const edge of [-1,1]){
+     dummy.position.set(0,y,edge*(depth/2));dummy.scale.set(width,.085,.09);dummy.rotation.set(0,0,0);dummy.updateMatrix();floorBeams.setMatrixAt(beamIndex++,dummy.matrix);
+     dummy.position.set(edge*(width/2),y,0);dummy.scale.set(.09,.085,depth);dummy.updateMatrix();floorBeams.setMatrixAt(beamIndex++,dummy.matrix);
+    }
+    if(row===rows)continue;
+    const floorY=.34+row*floorHeight;
+    dummy.position.set(0,floorY,0);dummy.scale.set(width-.19,.055,depth-.18);dummy.rotation.set(0,0,0);dummy.updateMatrix();floors.setMatrixAt(row,dummy.matrix);
+    for(const side of [-1,1]){
+     const x=side*.62;
+     dummy.position.set(x,floorY+.17,.18);dummy.scale.set(.48,.045,.36);dummy.updateMatrix();desks.setMatrixAt(deskIndex++,dummy.matrix);
+     dummy.position.set(x,floorY+.29,.34);dummy.scale.set(.19,.16,.035);dummy.updateMatrix();monitors.setMatrixAt(monitorIndex++,dummy.matrix);
+     dummy.position.set(x+side*.31,floorY+.23,-.27);dummy.scale.set(.06,.3,.38);dummy.updateMatrix();partitions.setMatrixAt(partitionIndex++,dummy.matrix);
+    }
+    for(const x of [-.78,0,.78]){
+     dummy.position.set(x,floorY+floorHeight*.78,-.18);dummy.scale.set(.42,.025,.17);dummy.updateMatrix();ceilingPanels.setMatrixAt(lightIndex++,dummy.matrix);
+    }
+    for(const z of [-depth/2-.012,depth/2+.012]){
+     dummy.position.set(0,floorY+floorHeight*.08,z);dummy.scale.set(width,.028,.026);dummy.updateMatrix();accentStrips.setMatrixAt(accentIndex++,dummy.matrix);
+    }
+   }
+   [floorBeams,floors,desks,monitors,ceilingPanels,partitions,accentStrips].forEach(mesh=>{mesh.instanceMatrix.needsUpdate=true;structure.add(mesh);});
+   const frontWindows=new THREE.InstancedMesh(shared.windowGeometry,glassWindowMaterial,rows*8);
+   const sideWindows=new THREE.InstancedMesh(shared.sideWindowGeometry,glassWindowMaterial,rows*6);
    frontWindows.instanceMatrix.setUsage(THREE.DynamicDrawUsage);sideWindows.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
-   const windowTransform=new THREE.Object3D();let frontIndex=0,sideIndex=0;
+   let frontIndex=0,sideIndex=0;
    for(let row=0;row<rows;row++){
-    const y=.53+(row+.5)*(spec.height-.35)/rows;
-    const strip=new THREE.Mesh(shared.floorStripGeometry,edgeMaterial);strip.position.set(0,y,0);structure.add(strip);
-    for(let col=0;col<4;col++){
-     const initialColor=(row+col)%7===0?darkColor:glassColor;
-     windowTransform.position.set((col-1.5)*.37,y,.748);windowTransform.rotation.set(0,0,0);windowTransform.updateMatrix();
-     frontWindows.setMatrixAt(frontIndex,windowTransform.matrix);frontWindows.setColorAt(frontIndex,initialColor);
-     windows.push({mesh:frontWindows,index:frontIndex,baseColor:initialColor.clone(),darkColor});frontIndex++;
+    const y=.34+(row+.5)*floorHeight;
+    for(const z of [-depth/2-.02,depth/2+.02])for(let col=0;col<4;col++){
+     const baseColor=(row*3+col+(z<0?2:0))%11===0?darkColor:((row+col)%5===0?warmColor:glassColor);
+     dummy.position.set((col-1.5)*.64,y,z);dummy.scale.set(1,1,1);dummy.rotation.set(0,0,0);dummy.updateMatrix();
+     frontWindows.setMatrixAt(frontIndex,dummy.matrix);frontWindows.setColorAt(frontIndex,baseColor);
+     windows.push({mesh:frontWindows,index:frontIndex,baseColor:baseColor.clone(),darkColor});frontIndex++;
     }
-    for(const sideX of [.868,-.868]){
-     windowTransform.position.set(sideX,y,.17);windowTransform.rotation.set(0,sideX<0?Math.PI:0,0);windowTransform.updateMatrix();
-     sideWindows.setMatrixAt(sideIndex,windowTransform.matrix);sideWindows.setColorAt(sideIndex,glassColor);
-     windows.push({mesh:sideWindows,index:sideIndex,baseColor:glassColor.clone(),darkColor});sideIndex++;
+    for(const x of [-width/2-.02,width/2+.02])for(let col=0;col<3;col++){
+     const baseColor=(row+col)%8===0?warmColor:glassColor;
+     dummy.position.set(x,y,(col-1)*.7);dummy.scale.set(1,1,1);dummy.rotation.set(0,0,0);dummy.updateMatrix();
+     sideWindows.setMatrixAt(sideIndex,dummy.matrix);sideWindows.setColorAt(sideIndex,baseColor);
+     windows.push({mesh:sideWindows,index:sideIndex,baseColor:baseColor.clone(),darkColor});sideIndex++;
     }
-    const floorBand=new THREE.Mesh(new THREE.BoxGeometry(1.82,.035,1.48),edgeMaterial);floorBand.position.set(0,y-.12,0);structure.add(floorBand);
    }
    frontWindows.instanceMatrix.needsUpdate=true;sideWindows.instanceMatrix.needsUpdate=true;
    if(frontWindows.instanceColor)frontWindows.instanceColor.needsUpdate=true;
    if(sideWindows.instanceColor)sideWindows.instanceColor.needsUpdate=true;
    structure.add(frontWindows,sideWindows);
-   const crown=new THREE.Mesh(new THREE.CylinderGeometry(.18,.98,.62,4),edgeMaterial);crown.rotation.y=Math.PI/4;crown.position.y=.34+spec.height+.27;structure.add(crown);
-   const roofPad=new THREE.Mesh(new THREE.CylinderGeometry(.48,.54,.055,24),material(side==="player"?0x234d5a:0x563044,colors.main,{emissiveIntensity:.3,metalness:.7,roughness:.3}));roofPad.position.set(0,.34+spec.height+.61,0);structure.add(roofPad);
-   const helipadRing=new THREE.Mesh(new THREE.TorusGeometry(.36,.018,6,32),new THREE.MeshBasicMaterial({color:colors.bright,transparent:true,opacity:.9}));helipadRing.rotation.x=Math.PI/2;helipadRing.position.set(0,.34+spec.height+.65,0);structure.add(helipadRing);
-   const helipadMark=new THREE.Group(),hBar=new THREE.Mesh(new THREE.BoxGeometry(.055,.014,.3),new THREE.MeshBasicMaterial({color:colors.bright})),hSide1=new THREE.Mesh(new THREE.BoxGeometry(.055,.014,.3),new THREE.MeshBasicMaterial({color:colors.bright})),hSide2=hSide1.clone(),hCross=new THREE.Mesh(new THREE.BoxGeometry(.22,.014,.055),new THREE.MeshBasicMaterial({color:colors.bright}));hSide1.position.x=-.1;hSide2.position.x=.1;helipadMark.add(hBar,hSide1,hSide2,hCross);helipadMark.position.set(0,.34+spec.height+.68,0);structure.add(helipadMark);
-   const mast=new THREE.Mesh(new THREE.CylinderGeometry(.025,.045,.7,8),edgeMaterial);
-   mast.position.y=.34+spec.height+.88;structure.add(mast);
-   const beacon=new THREE.Mesh(new THREE.SphereGeometry(.11,12,10),material(colors.bright,colors.main,{emissiveIntensity:2.2,roughness:.18}));
-   beacon.position.y=.34+spec.height+1.26;structure.add(beacon);
-   const shieldMaterial=new THREE.ShaderMaterial({uniforms:{uColor:{value:new THREE.Color(colors.bright)},uOpacity:{value:0}},vertexShader:"varying vec3 vNormal; varying vec3 vView; void main(){ vec4 mv=modelViewMatrix*vec4(position,1.0); vNormal=normalize(normalMatrix*normal); vView=normalize(-mv.xyz); gl_Position=projectionMatrix*mv; }",fragmentShader:"uniform vec3 uColor; uniform float uOpacity; varying vec3 vNormal; varying vec3 vView; void main(){ float fresnel=pow(1.0-max(0.0,dot(normalize(vNormal),normalize(vView))),2.1); float alpha=(0.02+fresnel*0.2)*uOpacity; gl_FragColor=vec4(uColor,alpha); }",transparent:true,depthWrite:false,side:THREE.DoubleSide,blending:THREE.AdditiveBlending});
-   const shield=new THREE.Mesh(new THREE.IcosahedronGeometry(1,2),shieldMaterial);shield.scale.set(1.48,spec.height*.57,1.35);shield.position.y=.34+spec.height*.54;structure.add(shield);
-   const shieldWire=new THREE.Mesh(new THREE.IcosahedronGeometry(1,1),new THREE.MeshBasicMaterial({color:colors.bright,transparent:true,opacity:0,wireframe:true,depthWrite:false,blending:THREE.AdditiveBlending}));shieldWire.scale.copy(shield.scale).multiplyScalar(1.015);shieldWire.position.copy(shield.position);structure.add(shieldWire);
-   const shieldRing=new THREE.Mesh(new THREE.TorusGeometry(1.25,.025,8,48),new THREE.MeshBasicMaterial({color:colors.bright,transparent:true,opacity:.18,blending:THREE.AdditiveBlending}));shieldRing.position.y=.34+spec.height*.47;shieldRing.rotation.x=Math.PI/2;shieldRing.scale.set(1.2,.82,1);structure.add(shieldRing);
-   const baseX=side==="player"?-3.75:3.75;group.position.x=baseX;
-   group.userData={side,spec,structure,collapsePivot,beacon,shield,shieldWire,shieldRing,glow,bodyMaterial,windows,damageUntil:0,shieldUntil:0,shieldStrength:1,empUntil:0,chargeUntil:0,impactCount:0,baseX,damageMarks:[],collapse:null,damageTier:0};
+   const mullions=new THREE.InstancedMesh(shared.boxGeometry,frameMaterial,(rows+1)*2);
+   let mullionIndex=0;
+   for(let row=0;row<=rows;row++){
+    const y=.34+row*floorHeight;
+    for(const z of [-depth/2-.06,depth/2+.06]){
+     dummy.position.set(0,y,z);dummy.scale.set(width,.045,.055);dummy.rotation.set(0,0,0);dummy.updateMatrix();mullions.setMatrixAt(mullionIndex++,dummy.matrix);
+    }
+   }
+   mullions.instanceMatrix.needsUpdate=true;structure.add(mullions);
+   const sideFins=new THREE.InstancedMesh(shared.boxGeometry,frameMaterial,6);
+   let finIndex=0;
+   for(const x of [-1,0,1])for(const z of [-1,1]){
+    dummy.position.set(x*1.36,.34+spec.height/2,z*1.16);dummy.scale.set(.045,spec.height+.12,.045);dummy.updateMatrix();sideFins.setMatrixAt(finIndex++,dummy.matrix);
+   }
+   sideFins.instanceMatrix.needsUpdate=true;structure.add(sideFins);
+   const roof=new THREE.Mesh(shared.boxGeometry,env.platform);
+   roof.scale.set(width+.22,.2,depth+.22);roof.position.set(0,.34+spec.height+.08,0);structure.add(roof);
+   const roofPad=new THREE.Mesh(new THREE.CylinderGeometry(.9,.98,.12,40),material(0x26373a,colors.main,{emissiveIntensity:.18,metalness:.78,roughness:.28}));
+   roofPad.position.set(0,.34+spec.height+.22,0);structure.add(roofPad);
+   const helipadRing=new THREE.Mesh(new THREE.TorusGeometry(.78,.026,8,56),new THREE.MeshBasicMaterial({color:colors.secondary,transparent:true,opacity:.95,blending:THREE.AdditiveBlending}));
+   helipadRing.rotation.x=Math.PI/2;helipadRing.position.set(0,.34+spec.height+.3,0);structure.add(helipadRing);
+   const helipadInner=new THREE.Mesh(new THREE.TorusGeometry(.57,.012,6,48),new THREE.MeshBasicMaterial({color:colors.bright,transparent:true,opacity:.74}));
+   helipadInner.rotation.x=Math.PI/2;helipadInner.position.set(0,.34+spec.height+.305,0);structure.add(helipadInner);
+   const helipadMark=new THREE.Group();
+   const h1=new THREE.Mesh(shared.boxGeometry,new THREE.MeshBasicMaterial({color:colors.bright}));
+   const h2=new THREE.Mesh(shared.boxGeometry,helipadMark.children[0]?.material||new THREE.MeshBasicMaterial({color:colors.bright}));
+   const h3=new THREE.Mesh(shared.boxGeometry,h1.material);
+   h1.scale.set(.095,.018,.48);h1.position.set(-.16,.34+spec.height+.315,0);
+   h2.scale.set(.095,.018,.48);h2.position.set(.16,.34+spec.height+.315,0);
+   h3.scale.set(.34,.018,.095);h3.position.set(0,.34+spec.height+.315,0);
+   helipadMark.add(h1,h2,h3);structure.add(helipadMark);
+   const roofLampMaterial=new THREE.MeshBasicMaterial({color:colors.secondary});
+   const roofLamps=new THREE.InstancedMesh(shared.sphereGeometry,roofLampMaterial,10);
+   for(let i=0;i<10;i++){
+    const angle=i*Math.PI*.2;dummy.position.set(Math.cos(angle)*.83,.34+spec.height+.31,Math.sin(angle)*.83);
+    dummy.scale.set(.045,.045,.045);dummy.rotation.set(0,0,0);dummy.updateMatrix();roofLamps.setMatrixAt(i,dummy.matrix);
+   }
+   roofLamps.instanceMatrix.needsUpdate=true;structure.add(roofLamps);
+   const mast=new THREE.Mesh(new THREE.CylinderGeometry(.025,.055,.82,9),goldMaterial);
+   mast.position.set(.48,.34+spec.height+.72,0);structure.add(mast);
+   const spire=new THREE.Mesh(new THREE.ConeGeometry(.055,.52,9),goldMaterial);
+   spire.position.set(.48,.34+spec.height+1.39,0);structure.add(spire);
+   const beacon=new THREE.Mesh(new THREE.SphereGeometry(.105,14,12),new THREE.MeshStandardMaterial({color:0xffd99b,emissive:colors.secondary,emissiveIntensity:2.4,roughness:.16,metalness:.16}));
+   beacon.position.set(.48,.34+spec.height+1.67,0);structure.add(beacon);
+   const roofHalo=new THREE.Mesh(new THREE.TorusGeometry(.38,.014,7,48),new THREE.MeshBasicMaterial({color:colors.secondary,transparent:true,opacity:.86,blending:THREE.AdditiveBlending}));
+   roofHalo.rotation.x=Math.PI/2;roofHalo.position.set(.48,.34+spec.height+1.43,0);structure.add(roofHalo);
+   const emblemTexture=makeCanvasTexture((ctx,w,h)=>{
+    ctx.clearRect(0,0,w,h);ctx.strokeStyle="#"+colors.secondary.toString(16).padStart(6,"0");ctx.lineWidth=7;
+    ctx.beginPath();for(let i=0;i<6;i++){const angle=Math.PI/3*i-Math.PI/6,x=w/2+Math.cos(angle)*45,y=h/2+Math.sin(angle)*45;if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);}ctx.closePath();ctx.stroke();
+    ctx.shadowColor="#"+colors.main.toString(16).padStart(6,"0");ctx.shadowBlur=18;ctx.fillStyle="#f5e6c6";ctx.font="bold 60px Arial";ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillText(side==="player"?"К":"N",w/2,h/2+3);
+   },128,128);
+   const emblem=new THREE.Mesh(new THREE.PlaneGeometry(.58,.62),new THREE.MeshBasicMaterial({map:emblemTexture,transparent:true,opacity:.84,side:THREE.DoubleSide,depthWrite:false,blending:THREE.AdditiveBlending}));
+   emblem.position.set(0,.34+spec.height*.58,depth/2+.085);structure.add(emblem);
+   const shieldMaterial=new THREE.ShaderMaterial({
+    uniforms:{uColor:{value:new THREE.Color(colors.bright)},uOpacity:{value:0}},
+    vertexShader:"varying vec3 vNormal; varying vec3 vView; void main(){ vec4 mv=modelViewMatrix*vec4(position,1.0); vNormal=normalize(normalMatrix*normal); vView=normalize(-mv.xyz); gl_Position=projectionMatrix*mv; }",
+    fragmentShader:"uniform vec3 uColor; uniform float uOpacity; varying vec3 vNormal; varying vec3 vView; void main(){ float fresnel=pow(1.0-max(0.0,dot(normalize(vNormal),normalize(vView))),2.1); float alpha=(0.02+fresnel*0.2)*uOpacity; gl_FragColor=vec4(uColor,alpha); }",
+    transparent:true,depthWrite:false,side:THREE.DoubleSide,blending:THREE.AdditiveBlending
+   });
+   const shield=new THREE.Mesh(new THREE.SphereGeometry(1,32,24),shieldMaterial);
+   shield.scale.set(2.32,spec.height*.69+1.08,2.08);shield.position.y=.34+spec.height*.5;structure.add(shield);
+   const shieldWire=new THREE.Mesh(new THREE.SphereGeometry(1,18,14),new THREE.MeshBasicMaterial({color:colors.bright,transparent:true,opacity:0,wireframe:true,depthWrite:false,blending:THREE.AdditiveBlending}));
+   shieldWire.scale.copy(shield.scale).multiplyScalar(1.006);shieldWire.position.copy(shield.position);structure.add(shieldWire);
+   const shieldHex=new THREE.Mesh(new THREE.SphereGeometry(1,36,28),new THREE.MeshBasicMaterial({map:hexTexture,color:colors.secondary,transparent:true,opacity:0,depthWrite:false,blending:THREE.AdditiveBlending,side:THREE.DoubleSide}));
+   shieldHex.scale.copy(shield.scale).multiplyScalar(1.012);shieldHex.position.copy(shield.position);structure.add(shieldHex);
+   const shieldRing=new THREE.Mesh(new THREE.TorusGeometry(1.25,.025,8,56),new THREE.MeshBasicMaterial({color:colors.secondary,transparent:true,opacity:.12,blending:THREE.AdditiveBlending}));
+   shieldRing.position.y=.34+spec.height*.47;shieldRing.rotation.x=Math.PI/2;shieldRing.scale.set(1.7,.95,1);structure.add(shieldRing);
+   const baseX=side==="player"?-4.3:4.3;group.position.x=baseX;
+   group.userData={side,spec,structure,collapsePivot,beacon,roofHalo,helipadRing,helipadInner,shield,shieldWire,shieldHex,shieldRing,glow:baseGlow,bodyMaterial,windows,
+    damageUntil:0,shieldUntil:0,shieldStrength:1,empUntil:0,chargeUntil:0,impactCount:0,baseX,damageMarks:[],collapse:null,damageTier:0};
    return group;
   }
   const centerGroup=new THREE.Group();
