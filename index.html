@@ -5853,6 +5853,9 @@ function renderPlayerProfile(){
 }
 
 function towerBuildOverview(mainStack=false,overviewMode=towerOverviewMode,includeCity=true){
+ // The full 360-degree city is too expensive for embedded mobile GPUs sharing this WebGL context with the Office.
+ // Keep the Tower/Garage architecture, but use its local architectural environment on phones and tablets.
+ if(officeMobileGPU)includeCity=false;
  if(!mainStack&&OfficeBuildingFloors.towerProgress(buildingFloors).built>0)overviewMode="tower";
  if(mainStack){
   if(threeBuildingStackGroup){threeScene.remove(threeBuildingStackGroup);disposeThreeTree(threeBuildingStackGroup);threeBuildingStackGroup=null;}
