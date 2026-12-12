@@ -120,7 +120,7 @@ html,body{overscroll-behavior:none;overflow:hidden;position:fixed;inset:0;width:
 #room{position:fixed;inset:0;z-index:2;background:transparent!important}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/three@0.152.2/build/three.min.js"></script>
-<script src="./city-environment.js?v=20261212-city-v2"></script>
+<script src="./city-environment.js?v=20261212-city-v3"></script>
 <script src="./GridSystem.js"></script>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.152.2/build/three.module.js"}}</script>
 <style>
@@ -2029,17 +2029,17 @@ function updateUI(){
 // input surface and is retained for the small furniture previews used by the shop UI.
 const threeBackdrop=document.createElement("div");threeBackdrop.id="sceneBackdrop";document.body.insertBefore(threeBackdrop,document.body.firstChild);
 const threeCanvas=document.createElement("canvas");threeCanvas.id="threeRoom";document.body.insertBefore(threeCanvas,document.body.firstChild);
-const officeMobileGPU=/Android|iPhone|iPad|iPod/i.test(navigator.userAgent);const threeRenderer=new THREE.WebGLRenderer({canvas:threeCanvas,antialias:!officeMobileGPU,alpha:true,powerPreference:"high-performance"});
-threeRenderer.setPixelRatio(Math.min(window.devicePixelRatio||1,officeMobileGPU?1:2));
+const officeMobileGPU=/Android|iPhone|iPad|iPod/i.test(navigator.userAgent);const threeRenderer=new THREE.WebGLRenderer({canvas:threeCanvas,antialias:true,alpha:true,powerPreference:"high-performance"});
+threeRenderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2));
 let threeContextLost=false;
 threeCanvas.addEventListener("webglcontextlost",event=>{event.preventDefault();threeContextLost=true;stopThreeRenderLoop();const footer=$("towerOverviewFooter");if(towerOverviewActive&&footer)footer.textContent="МОБИЛЬНЫЙ GPU ПЕРЕЗАГРУЖАЕТ 3D-СЦЕНУ…";console.warn("Office WebGL context lost in embedded browser.");});
-threeCanvas.addEventListener("webglcontextrestored",()=>{threeContextLost=false;threeSceneSignature="";threeRenderer.setPixelRatio(Math.min(window.devicePixelRatio||1,officeMobileGPU?1.0:2));threeRenderer.resetState();try{if(towerOverviewActive){if(towerOverviewGroup){threeScene.remove(towerOverviewGroup);disposeThreeTree(towerOverviewGroup);towerOverviewGroup=null;}towerBuildEmergencyFallback();}else rebuildThreeScene();}catch(rebuildError){console.error("Office scene rebuild after WebGL context restoration failed.",rebuildError);}resizeThree();requestThreeRender();startThreeRenderLoop();console.info("Office WebGL context restored and scene rebuilt.");});
-threeRenderer.shadowMap.enabled=!officeMobileGPU;threeRenderer.shadowMap.type=THREE.PCFSoftShadowMap;
+threeCanvas.addEventListener("webglcontextrestored",()=>{threeContextLost=false;threeSceneSignature="";threeRenderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2));threeRenderer.resetState();try{if(towerOverviewActive){if(towerOverviewGroup){threeScene.remove(towerOverviewGroup);disposeThreeTree(towerOverviewGroup);towerOverviewGroup=null;}towerBuildOverview(false,towerOverviewMode);}else rebuildThreeScene();}catch(rebuildError){console.error("Office scene rebuild after WebGL context restoration failed.",rebuildError);}resizeThree();requestThreeRender();startThreeRenderLoop();console.info("Office WebGL context restored and scene rebuilt.");});
+threeRenderer.shadowMap.enabled=true;threeRenderer.shadowMap.type=THREE.PCFSoftShadowMap;
 threeRenderer.outputColorSpace=THREE.SRGBColorSpace;threeRenderer.toneMapping=THREE.ACESFilmicToneMapping;threeRenderer.toneMappingExposure=1.12;
 const threeScene=new THREE.Scene();threeScene.background=null;threeScene.fog=new THREE.Fog(0x111820,18,52);
 const threeAmbientLight=new THREE.AmbientLight(0x9aa9b8,.52);threeScene.add(threeAmbientLight);
 const threeHemisphereLight=new THREE.HemisphereLight(0xdde9f5,0x35414b,.46);threeScene.add(threeHemisphereLight);
-const keyLight=new THREE.DirectionalLight(0xffc89a,1.28);keyLight.position.set(-9,18,11);keyLight.castShadow=true;keyLight.shadow.mapSize.set(officeMobileGPU?512:1024,officeMobileGPU?512:1024);keyLight.shadow.camera.left=-18;keyLight.shadow.camera.right=18;keyLight.shadow.camera.top=18;keyLight.shadow.camera.bottom=-18;keyLight.shadow.bias=-.00035;keyLight.shadow.radius=4;threeScene.add(keyLight);
+const keyLight=new THREE.DirectionalLight(0xffc89a,1.28);keyLight.position.set(-9,18,11);keyLight.castShadow=true;keyLight.shadow.mapSize.set(1024,1024);keyLight.shadow.camera.left=-18;keyLight.shadow.camera.right=18;keyLight.shadow.camera.top=18;keyLight.shadow.camera.bottom=-18;keyLight.shadow.bias=-.00035;keyLight.shadow.radius=4;threeScene.add(keyLight);
 const fillLight=new THREE.DirectionalLight(0x566b80,.28);fillLight.position.set(12,9,-10);threeScene.add(fillLight);
 let threeEnvironmentGroup=null,threeEnvironmentTier=-1,threeAtmosphereTransition=null;
 let towerOverviewActive=false,towerOverviewMode="garage",towerOverviewGroup=null,threeBuildingStackGroup=null,threeBuildingStackSignature="",towerOverviewPrevious=null,towerOverviewFloorHits=[],towerOverviewWorkers=[],towerOverviewPulseMaterials=[];
@@ -3923,7 +3923,7 @@ function addRoom3D(){
  }else{
   // Upper-floor perimeter walls have a physical opening where the entrance door is installed.
   const floorMat=makeArchitecturalFloorMaterial(activeFloorId,n),wallMat=mat(CORPORATE_TOWER_STYLE.frame,.34,.84,{envMapIntensity:.72}),slabSize=n+.44;
-  const cityWindowTexture=window.OfficeCityEnvironment?window.OfficeCityEnvironment.createWindowTexture(THREE,tier,Number(activeFloorId)||1,officeMobileGPU):null;
+  const cityWindowTexture=window.OfficeCityEnvironment?window.OfficeCityEnvironment.createWindowTexture(THREE,tier,Number(activeFloorId)||1):null;
   // One continuous slab replaces the separately tinted top finish that produced a second floor colour.
   floor=new THREE.Mesh(new THREE.BoxGeometry(slabSize,.28,slabSize),floorMat);
   floor.position.set(n/2,-.14,n/2);floor.receiveShadow=true;floor.castShadow=false;threeFloorGroup.add(floor);
@@ -5984,7 +5984,7 @@ function towerBuildOverview(mainStack=false,overviewMode=towerOverviewMode,inclu
   const wallH=FLOOR_WALL_HEIGHT,windowH=1.78,windowY=.30+windowH/2;
   if(Number(floor.id)===0){
    if(includeCity&&window.OfficeCityEnvironment&&window.OfficeCityEnvironment.addGarageArchitecture){
-    try{window.OfficeCityEnvironment.addGarageArchitecture(THREE,level,floorSize,officeMobileGPU);}
+    try{window.OfficeCityEnvironment.addGarageArchitecture(THREE,level,floorSize);}
     catch(garageError){console.warn("Procedural Garage shell could not be built; using a compact fallback shell.",garageError);}
    }else{
     const fallbackBrick=makeMat(0x885b48,.94,.02),fallbackSteel=makeMat(0x263640,.38,.72);
@@ -6335,7 +6335,7 @@ function openBuildingOverview(mode){
  }catch(overviewError){
   console.error("Office building overview initialization failed. Retrying without the city layer.",overviewError);
   try{
-   towerBuildOverview(false,towerOverviewMode,false);
+   towerBuildOverview(false,towerOverviewMode);
   }catch(retryError){
    console.error("Office building overview fallback failed; activating emergency geometry.",retryError);
    try{towerBuildEmergencyFallback();}
@@ -6413,10 +6413,39 @@ function closeTowerOverview(){
 function renderThreeScene(){
  if(!threeRenderer||!threeWidth||!threeHeight||(!floorPageActive&&!towerOverviewActive)||document.hidden)return;
  const renderNow=performance.now();
- updateAutomaticPartitionDoors(renderNow);
  if(window.__officeGrowth3DActive){return;}
+ // The standalone Tower view shares the renderer, but must not update the hidden Office simulation.
+ // Rendering its own city first prevents invisible NPC/furniture/incident systems from starving mobile frames.
+ if(towerOverviewActive){
+  const now=renderNow/1000;
+  try{
+   towerOverviewGroup?.userData?.animate?.(now);
+   updateThreeCamera();
+   threeRenderer.render(threeScene,threeCamera);
+  }catch(renderError){
+   if(Date.now()-threeLoopErrorAt>2500){
+    threeLoopErrorAt=Date.now();
+    console.error("Tower/City frame render failed; recovering the same full-quality scene.",renderError);
+   }
+   try{
+    threeRenderer.resetState();
+    threeRenderer.setRenderTarget(null);
+    if(!towerOverviewGroup||towerOverviewGroup.parent!==threeScene)towerBuildOverview(false,towerOverviewMode);
+    updateThreeCamera();
+    threeRenderer.render(threeScene,threeCamera);
+   }catch(recoveryError){
+    if(Date.now()-threeLoopErrorAt>2500){
+     threeLoopErrorAt=Date.now();
+     console.error("Tower/City frame recovery failed.",recoveryError);
+    }
+   }
+  }
+  threeLastRenderAt=renderNow;
+  return;
+ }
+ updateAutomaticPartitionDoors(renderNow);
  // Render at the display refresh rate; expensive scene-signature checks are throttled separately.
- if(!towerOverviewActive&&renderNow-threeLastSceneCheckAt>=500){threeLastSceneCheckAt=renderNow;const sig=getThreeSceneSignature();if(sig!==threeSceneSignature)rebuildThreeScene();}
+ if(renderNow-threeLastSceneCheckAt>=500){threeLastSceneCheckAt=renderNow;const sig=getThreeSceneSignature();if(sig!==threeSceneSignature)rebuildThreeScene();}
  const nowMs=performance.now();updateThreeAtmosphere(nowMs);if(officeIntroCinematic){const k=Math.min(1,Math.max(0,(nowMs-officeIntroCinematic.start)/officeIntroCinematic.duration)),pulse=Math.sin(k*Math.PI);keyLight.intensity=1.15+.22*pulse;fillLight.intensity=.28+.08*pulse;threeAmbientLight.intensity=.52+.07*pulse;threeCameraCacheKey="";updateThreeCamera();}const now=nowMs/1000,frameDt=Math.min(.05,Math.max(.001,(nowMs-(threeLastRenderAt||nowMs-16))/1000));threeLastRenderAt=nowMs;dev3dGameMixers.forEach(m=>m.update(frameDt));dev3dTypingControllers.forEach(r=>r.update(frameDt));dev3dProceduralRigs.forEach(r=>{const t=now+r.phase;r.arms.forEach((b,i)=>{b.rotation.z=Math.sin(t*4+i*.7)*.10;b.rotation.x=Math.sin(t*6+i)*.06;});r.heads.forEach(b=>{b.rotation.x=.035+Math.sin(t*.8)*.025;});});
  threePreviewGroup?.traverse(node=>{const character=node.userData?.character||node.userData?.worker;if(character?.userData?.update)character.userData.update(now);});
  threeOfficeControllers.forEach(controller=>controller.update(frameDt,now));threeAgencyStaffModels.forEach(m=>agencyStaffUpdate(m,frameDt,now));threeBranchStaffModels.forEach(m=>{m.character.userData.state=m.person.assigned===false?"idle":officeStaffWorkState(m.role.id);m.character.userData.update?.(now+m.phase);});threeFurnitureGroup?.children.forEach(node=>node.userData?.update?.(frameDt));officeEnsureVisitorMesh();officeIncident3DUpdate(frameDt,now);
@@ -6434,32 +6463,6 @@ function renderThreeScene(){
  threeAnimatedSteam.forEach(o=>{o.position.y=.95+((now+o.position.x)*.5%1)*.22;o.material.opacity=.35+.2*Math.sin(now*3+o.position.x);});
  threeDustMotes.forEach(o=>{o.position.y=o.userData.baseY+Math.sin(now*1.7+o.userData.baseX)*.035;o.position.x=o.userData.baseX+Math.sin(now*.7+o.userData.baseY)*.045;});
  threeBuildingStackGroup?.userData?.animate?.(now);
- if(towerOverviewActive){
-  try{
-   towerOverviewGroup?.userData?.animate?.(now);
-   updateThreeCamera();
-   threeRenderer.render(threeScene,threeCamera);
-  }catch(renderError){
-   console.error("Office Tower overview render failed; retrying with the stable building-only renderer.",renderError);
-   if(!towerOverviewRenderFallbackActive){
-    towerOverviewRenderFallbackActive=true;
-    try{
-     if(towerOverviewGroup){threeScene.remove(towerOverviewGroup);disposeThreeTree(towerOverviewGroup);towerOverviewGroup=null;}
-     towerBuildOverview(false,towerOverviewMode,false);
-     updateThreeCamera();
-     threeRenderer.render(threeScene,threeCamera);
-    }catch(fallbackRenderError){
-     console.error("Office Tower building-only renderer failed.",fallbackRenderError);
-     stopThreeRenderLoop();
-     toast("Не удалось отрисовать 3D-обзор. Попробуйте перезапустить игру.");
-    }finally{towerOverviewRenderFallbackActive=false;}
-   }else{
-    stopThreeRenderLoop();
-    toast("Ошибка 3D-рендера. Перезапустите игру.");
-   }
-  }
-  return;
- }
  if(buildPreviewState)updateBuildPreviewVisual();
  const hover=threeFloorGroup?.userData.hoverTile,hoverActive=!!(pointer&&!buildPreviewState&&!state.viewing&&(state.selected||moveMode)&&pointer.x>=0&&pointer.y>=0&&pointer.x<currentGridSize()&&pointer.y<currentGridSize());
  if(hover){hover.visible=hoverActive;if(hoverActive)hover.position.set(pointer.x+.25,0,pointer.y+.25);}
@@ -8465,7 +8468,7 @@ window.addEventListener("resize",resize);
 window.visualViewport?.addEventListener("resize",()=>{requestAnimationFrame(()=>{resize();if(floorPageActive&&!document.hidden)startThreeRenderLoop();});});
 window.addEventListener("orientationchange",()=>{requestAnimationFrame(()=>{resize();if(floorPageActive&&!document.hidden)startThreeRenderLoop();});});
 const officeTelegramWebApp=window.Telegram?.WebApp;if(officeTelegramWebApp?.onEvent){officeTelegramWebApp.onEvent("viewportChanged",()=>{requestAnimationFrame(()=>{resize();if(floorPageActive&&!document.hidden)startThreeRenderLoop();});});}
-document.addEventListener("visibilitychange",()=>{if(document.hidden){save();stopThreeRenderLoop();if(gameFrameId){cancelAnimationFrame(gameFrameId);gameFrameId=0;}}else{last=performance.now();scheduleGameLoop();if(floorPageActive){draw();startThreeRenderLoop();}}});
+document.addEventListener("visibilitychange",()=>{if(document.hidden){save();stopThreeRenderLoop();if(gameFrameId){cancelAnimationFrame(gameFrameId);gameFrameId=0;}}else{last=performance.now();scheduleGameLoop();if(floorPageActive||towerOverviewActive){if(floorPageActive)draw();resizeThree();requestThreeRender();startThreeRenderLoop();}}});
 updateUI();renderTop();renderCompanies();businessEnsure();businessRender();resize();renderAllFurniturePreviews();scheduleGameLoop();$("hudPlayer").textContent=player;dev3dLoad();$("page-floor").querySelector(".stats").querySelectorAll(".stat").forEach(el=>$("hudStats").appendChild(el));$("topHud").appendChild($("page-floor").querySelector(".view-banner"));document.body.appendChild(canvas);document.body.appendChild($("shop"));document.body.appendChild($("upgradeCard"));resize();
 loadPlayer().then(async()=>{state.layout.forEach(o=>{if(!o.id)o.id=makeCyberObjectId();});window.__officePlayerReady=true;window.__officeTutorialPlayerId=String(playerId);requestAnimationFrame(()=>window.__officeIntroInit?.());await refreshLeaderboard();renderTop();renderCompanies();const nowOffline=Date.now(),offlineStart=Math.max(previousVisit,nowOffline-28800000),elapsed=Math.max(0,(nowOffline-offlineStart)/1000),inc=companyIncomeFor(nowOffline);if(elapsed>60&&inc>0){const cuts=[offlineStart,nowOffline],ddosEnd=cyberSecurityState.activeDebuffs.ddosUntil||0;if(ddosEnd>offlineStart&&ddosEnd<nowOffline)cuts.push(ddosEnd);Object.values(cyberSecurityState.activeDebuffs.blockedDesks||{}).forEach(until=>{if(until>offlineStart&&until<nowOffline)cuts.push(until);});cuts.sort((a,b)=>a-b);for(let n=0;n<cuts.length-1;n++){const a=cuts[n],b=cuts[n+1];if(b>a){const mid=a+(b-a)/2;offlineReward+=(b-a)/1000*companyIncomeFor(mid)*.5;}}offlineReward=Math.max(0,offlineReward);$("offlineText").textContent="Офис работал без вас "+Math.floor(elapsed/60)+" мин и принёс "+money(offlineReward)+".";$("offlineModal").classList.add("show");}localSave();cyberTick();setInterval(cyberTick,1000);fitLargeFloorCamera();resize();window.__officeTutorialLayout=()=>state.layout.some(o=>o.type==="desk");requestAnimationFrame(()=>{if(localStorage.getItem("office_tutorial_pending:"+playerId)==="1"&&(state.doorSetupCompleted||state.entranceDoorSide==="left"||state.entranceDoorSide==="right"))setTimeout(()=>window.__officeTutorialStart?.(),900);});});
 $("claimOffline").addEventListener("click",()=>{state.balance+=offlineReward;state.totalEarned+=offlineReward;offlineReward=0;$("offlineModal").classList.remove("show");save();syncPlayer(false);updateUI();haptic();});
