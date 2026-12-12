@@ -7408,16 +7408,24 @@ function towerBattleLiveRevealRound(match,round){
  if(oneScore)oneScore.textContent=String(towerBattleLiveDisplayedOwnScore);
  if(twoScore)twoScore.textContent=String(towerBattleLiveDisplayedRivalScore);
 }
+function towerBattleLiveRevealAvailableRounds(match){
+ const rounds=Array.isArray(match?.roundResults)?match.roundResults:[];
+ while(towerBattleLiveDisplayedRoundCount<rounds.length){
+  const round=rounds[towerBattleLiveDisplayedRoundCount];
+  if(!round)break;
+  towerBattleLiveRevealRound(match,round);
+ }
+}
 function towerBattleLiveEnsureArena(match,one,two){
  towerBattleLiveResetDisplayedScore(match);
- if(!window.OfficeTowerBattleThree)return;
+ if(!window.OfficeTowerBattleThree){towerBattleLiveRevealAvailableRounds(match);return;}
  const root=$("tbLiveArena");if(!root)return;
  const initial={ownPower:one.power,rivalPower:two.power,ownName:one.name||player,rivalName:two.name||"Соперник",active:!document.hidden};
  if(!towerBattleLiveArenaController){
   towerBattleLiveArenaController=window.OfficeTowerBattleThree.mount(root,initial);
   towerBattleLiveArenaPlayedRounds=0;
  }else towerBattleLiveArenaController.update(initial);
- if(!towerBattleLiveArenaController)return;
+ if(!towerBattleLiveArenaController){towerBattleLiveRevealAvailableRounds(match);return;}
  const results=Array.isArray(match.roundResults)?match.roundResults:[];
  while(towerBattleLiveArenaPlayedRounds<results.length){
   const round=results[towerBattleLiveArenaPlayedRounds++];
