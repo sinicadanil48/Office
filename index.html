@@ -718,6 +718,12 @@ body.reduce-motion #page-development.active .dev-map-shell,body.reduce-motion .d
 #towerBattleMode .tb-practice-skill.window-open{border-color:rgba(255,208,126,.86);box-shadow:0 0 29px rgba(255,191,99,.3),inset 0 1px rgba(255,255,255,.12)}
 #towerBattleMode .tb-practice-skill.expired{border-color:rgba(110,133,148,.22);filter:saturate(.55)}
 #towerBattleMode .tb-practice-skill.expired>i{color:#879aa6}
+#towerBattleMode .tb-practice-skill:disabled{opacity:.94;filter:none}
+#towerBattleMode .tb-practice-skill:disabled .tb-practice-skill-copy b,
+#towerBattleMode .tb-practice-skill:disabled .tb-practice-skill-copy small,
+#towerBattleMode .tb-practice-skill:disabled>i{color:#94A3B8!important}
+#towerBattleMode .tb-practice-skill.expired{background:linear-gradient(112deg,rgba(18,34,48,.98),rgba(17,29,44,.98));filter:none}
+
 #towerBattleMode .tb-practice-skill.used:before{background:#617585}
 #towerBattleMode.combat-open .tb-battle-view[data-battle-view="battle"] .tb-practice-skill{flex:0 0 auto;min-height:56px}
 @keyframes tbSkillReady{0%,100%{box-shadow:0 0 18px rgba(58,220,202,.1),inset 0 1px rgba(255,255,255,.07)}50%{box-shadow:0 0 28px rgba(58,220,202,.25),inset 0 1px rgba(255,255,255,.11)}}
@@ -7780,10 +7786,11 @@ function towerBattlePracticeOpenAbilityWindow(match){
  if(!match||match.ranked||match.activeAbilityUsed)return;
  towerBattlePracticeClearAbilityWindow();
  const button=$("tbPracticeAbilityButton");
- if(!button||button.hidden||button.disabled)return;
- towerBattlePracticeAbilityWindowEndsAt=Date.now()+1650;
+ if(!button||button.hidden)return;
+ button.disabled=false;
+ towerBattlePracticeAbilityWindowEndsAt=Date.now()+2800;
  button.classList.add("window-open");
- $("tbPracticeAbilityState").textContent="ДОСТУПНА · 1.6 СЕК";
+ $("tbPracticeAbilityState").textContent="ДОСТУПНА · 2.8 СЕК";
  $("tbPracticeAbilityCopy").textContent="Активируйте до завершения подготовки второго раунда";
  towerBattlePracticeAbilityTimer=window.setTimeout(()=>{
   towerBattlePracticeAbilityTimer=0;towerBattlePracticeAbilityWindowEndsAt=0;
@@ -7791,7 +7798,7 @@ function towerBattlePracticeOpenAbilityWindow(match){
   button.disabled=true;button.classList.remove("window-open");button.classList.add("expired");
   $("tbPracticeAbilityState").textContent="ОКНО ЗАКРЫТО";
   $("tbPracticeAbilityCopy").textContent="Раунд начался · заряд больше не активировать";
- },1650);
+ },2800);
 }
 function towerBattlePracticeAbility(){
  const match=towerBattleCurrentMatch,button=$("tbPracticeAbilityButton");
@@ -7820,11 +7827,11 @@ function towerBattleLaunchMatch(match){
  const arena=$("towerBattleArena");
  const skillButton=$("tbPracticeAbilityButton"),loadout=normalizeTowerBattleState(state.towerBattle),specialization=window.OfficeTowerBattles?.getSpecialization(loadout.specialization);
  if(skillButton){
-  skillButton.hidden=!!match.ranked;skillButton.disabled=!!match.ranked;
+  skillButton.hidden=!!match.ranked;skillButton.disabled=true;
   skillButton.classList.remove("used","expired","window-open");skillButton.setAttribute("aria-pressed","false");
   $("tbPracticeAbilityName").textContent=(specialization?.abilityLabel||"АКТИВНОЕ УМЕНИЕ").toUpperCase();
   $("tbPracticeAbilityCopy").textContent=specialization?.abilityDescription||"Один заряд на матч";
-  $("tbPracticeAbilityState").textContent="ГОТОВА · 1 ЗАРЯД";
+  $("tbPracticeAbilityState").textContent=match.ranked?"НЕДОСТУПНО":"ГОТОВА · ЖДЁТ 2 РАУНД";
  }
  if(!arena)return;
  towerBattleArenaController=window.OfficeTowerBattleThree?.mount(arena,{
@@ -7840,6 +7847,7 @@ function towerBattleLaunchMatch(match){
  towerBattleArenaController.setActive(!document.hidden);
  towerBattleArenaController.play(match.result,{
   onRound:round=>towerBattleOnRound(match,round),
+  onRoundComplete:round=>towerBattleOnRoundComplete(match,round),
   onComplete:()=>towerBattleCompleteMatch(match)
  });
 }
@@ -7847,27 +7855,55 @@ function towerBattleOnRound(match,round){
  if(towerBattleCurrentMatch!==match)return;
  if(round.round===2&&!match.activeAbilityUsed)towerBattlePracticeOpenAbilityWindow(match);
  const set=(id,value)=>{const el=$(id);if(el)el.textContent=String(value);};
- const roundIndex=round.round;
+ const roundIndex=Number(round.round)||1;
  set("tbLiveRound",roundIndex+" / 3");
- set("tbLivePlayerScore",match.result.rounds.slice(0,roundIndex).filter(item=>item.winnerSide==="player").length);
- set("tbLiveRivalScore",match.result.rounds.slice(0,roundIndex).filter(item=>item.winnerSide==="opponent").length);
  const dots=document.querySelectorAll(".tb-round-dots i");
  dots.forEach((dot,index)=>{
+  const completed=index<roundIndex-1,previous=match.result.rounds[index];
   dot.classList.toggle("active",index===roundIndex-1);
-  dot.classList.toggle("won",index<roundIndex&&match.result.rounds[index]?.winnerSide==="player");
-  dot.classList.toggle("lost",index<roundIndex&&match.result.rounds[index]?.winnerSide==="opponent");
+  dot.classList.toggle("won",completed&&previous?.winnerSide==="player");
+  dot.classList.toggle("lost",completed&&previous?.winnerSide==="opponent");
  });
  $("tbRoundFeed").querySelectorAll("[data-round-card]").forEach(item=>item.classList.remove("active"));
  const card=$("tbRoundFeed").querySelector('[data-round-card="'+roundIndex+'"]');
  if(card){
+  card.classList.remove("done","won","lost");card.classList.add("active");
+  card.querySelector("small").textContent=roundIndex===2&&!match.activeAbilityUsed
+   ?"ТАКТИЧЕСКАЯ ПАУЗА · ВЫБЕРИТЕ АКТИВНОЕ УМЕНИЕ"
+   :"ТАКТИЧЕСКАЯ ПОДГОТОВКА · ОБЕ БАШНИ ЗАРЯЖАЮТ ОРУЖИЕ";
+ }
+}
+function towerBattleOnRoundComplete(match,round){
+ if(towerBattleCurrentMatch!==match)return;
+ const roundIndex=Number(round.round)||0;if(!roundIndex)return;
+ const completed=match.result.rounds.slice(0,roundIndex);
+ const playerScore=completed.filter(item=>item.winnerSide==="player").length;
+ const rivalScore=completed.filter(item=>item.winnerSide==="opponent").length;
+ const set=(id,value)=>{const el=$(id);if(el)el.textContent=String(value);};
+ set("tbLivePlayerScore",playerScore);set("tbLiveRivalScore",rivalScore);
+ const dots=document.querySelectorAll(".tb-round-dots i");
+ dots.forEach((dot,index)=>{
+  const done=index<roundIndex,item=match.result.rounds[index];
+  dot.classList.toggle("active",false);
+  dot.classList.toggle("won",done&&item?.winnerSide==="player");
+  dot.classList.toggle("lost",done&&item?.winnerSide==="opponent");
+ });
+ const card=$("tbRoundFeed").querySelector('[data-round-card="'+roundIndex+'"]');
+ if(card){
   const won=round.winnerSide==="player";
-  card.classList.add("active","done",won?"won":"lost");
-  const playerAttackName=window.OfficeTowerBattles?.ATTACK_TACTICS.find(item=>item.id===round.playerAttackTactic)?.label||round.playerAttackTactic;
-  const opponentAttackName=window.OfficeTowerBattles?.ATTACK_TACTICS.find(item=>item.id===round.opponentAttackTactic)?.label||round.opponentAttackTactic;
-  const playerHit=round.playerLanded?"ПОПАДАНИЕ":"БЛОК ЩИТОМ",opponentHit=round.opponentLanded?"ПОПАДАНИЕ":"БЛОК ЩИТОМ";
+  card.classList.remove("active");card.classList.add("done",won?"won":"lost");
+  const routing=window.OfficeTowerBattles?.getRoundHitRouting(round)||{
+   playerAttackHitsOpponent:round.playerLanded===true,
+   opponentAttackHitsPlayer:round.opponentLanded===true
+  };
+  const ownAttackName=window.OfficeTowerBattles?.ATTACK_TACTICS.find(item=>item.id===round.opponentAttackTactic)?.label||round.opponentAttackTactic;
+  const rivalAttackName=window.OfficeTowerBattles?.ATTACK_TACTICS.find(item=>item.id===round.playerAttackTactic)?.label||round.playerAttackTactic;
+  const playerHit=routing.opponentAttackHitsPlayer,opponentHit=routing.playerAttackHitsOpponent;
   const ability=round.playerAbility||round.opponentAbility;
   const abilityLabel=({overdrive:"ПЕРЕГРУЗКА",fortify:"АБСОЛЮТНЫЙ ЩИТ",emp:"ЭМИ-ИМПУЛЬС"})[ability];
-  card.querySelector("small").textContent="ВАША БАШНЯ · "+playerHit+" · "+playerAttackName+" / СОПЕРНИК · "+opponentHit+" · "+opponentAttackName+(abilityLabel?" · "+abilityLabel:"");
+  card.querySelector("small").textContent="ВАША БАШНЯ · "+(playerHit?"ПОПАДАНИЕ СОПЕРНИКА":"БЛОК ЩИТОМ")+" · "+ownAttackName
+   +" / БАШНЯ СОПЕРНИКА · "+(opponentHit?"ВАШЕ ПОПАДАНИЕ":"БЛОК ЩИТОМ")+" · "+rivalAttackName
+   +(abilityLabel?" · "+abilityLabel:"");
  }
 }
 function towerBattleCommitMatch(match){
