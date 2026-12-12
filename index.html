@@ -3558,9 +3558,10 @@ function addArchitecturalWindow(parent,axis,center,y,w,h,theme){
   if(zWall)boxMesh(parent,center+pos,innerBottom,.065,.035,Math.max(.05,innerHeight-.025),.025,bar);
   else boxMesh(parent,.065,innerBottom,center+pos,.025,Math.max(.05,innerHeight-.025),.035,bar);
  }
- const sillY=frameBottom,headY=frameBottom+frameHeight-.07,crossbarY=frameBottom+frameHeight*.58-.0125;
- if(zWall){boxMesh(parent,center,sillY,.075,w+.12,.07,.13,bar);boxMesh(parent,center,headY,.075,w+.12,.07,.13,bar);boxMesh(parent,center,crossbarY,.066,w-.06,.025,.025,bar);}
- else{boxMesh(parent,.075,sillY,center,.13,.07,w+.12,bar);boxMesh(parent,.075,headY,center,.13,.07,w+.12,bar);boxMesh(parent,.066,crossbarY,center,.025,.025,w-.06,bar);}
+ const sillY=frameBottom,crossbarY=frameBottom+frameHeight*.58-.0125;
+ // Keep the glazing head clean: the separate upper trim rail caused the visible stacked lip.
+ if(zWall){boxMesh(parent,center,sillY,.075,w+.12,.07,.13,bar);boxMesh(parent,center,crossbarY,.066,w-.06,.025,.025,bar);}
+ else{boxMesh(parent,.075,sillY,center,.13,.07,w+.12,bar);boxMesh(parent,.066,crossbarY,center,.025,.025,w-.06,bar);}
 }
 function addSoftSunPatch(parent,x,z,w,d,color=0xffd49b){
  const c=document.createElement("canvas");c.width=c.height=256;const g=c.getContext("2d"),grad=g.createRadialGradient(128,128,8,128,128,126);
@@ -3591,12 +3592,6 @@ function addWindowBackdrop(parent,axis,center,y,w,h,tier){
  if(tier===4){g.fillStyle="rgba(228,178,116,.22)";g.fillRect(0,188,512,68);g.strokeStyle="rgba(242,198,133,.65)";g.lineWidth=2;g.beginPath();g.moveTo(0,190);g.lineTo(512,190);g.stroke();}
  const tex=new THREE.CanvasTexture(c);tex.colorSpace=THREE.SRGBColorSpace;const m=new THREE.MeshBasicMaterial({map:tex,depthWrite:false,transparent:true,opacity:.96,side:THREE.DoubleSide});
  const plane=new THREE.Mesh(new THREE.PlaneGeometry(w,h),m);if(axis==="back")plane.position.set(center,y+h/2,.039);else{plane.rotation.y=Math.PI/2;plane.position.set(.039,y+h/2,center);}plane.renderOrder=0;parent.add(plane);
-}
-function addWallSconce(parent,x,y,z,axis,color=0xffc98b){
- const plate=mat(0x303944,.45,.55),glow=mat(color,.28,.1,{emissive:color,emissiveIntensity:1.25});
- if(axis==="back"){boxMesh(parent,x,y,z,.16,.26,.055,plate);sphereMesh(parent,x,y-.02,z+.055,.085,glow,[.75,1.3,.35]);}
- else{boxMesh(parent,z,y,x,.055,.26,.16,plate);sphereMesh(parent,z+.055,y-.02,x,.085,glow,[.35,1.3,.75]);}
- const light=new THREE.PointLight(color,.2,3.2,2);light.position.set(axis==="back"?x:.14,y,axis==="back"?z+.22:x);parent.add(light);
 }
 function addPremiumPalm(parent,x,z,scale=1){
  const pot=mat(0x171820,.28,.72),gold=mat(0xc9a35e,.3,.78),leaf=mat(0x246c4e,.54,.05),leaf2=mat(0x3b9868,.48,.04);
@@ -3634,7 +3629,6 @@ function addInteriorDecor(parent,n,tier,wallH){
    back(x,wallH*.63,.115,.045,.20,.035,warm);
    side(.115,wallH*.63,x,.035,.20,.045,warm);
   }
-  addWallSconce(parent,.12,wallH*.68,n*.72,"back",0xffd49a);
  }else if(tier===1){
   // Warm coworking: two generous daylight windows, timber slats and pale wall fields.
   for(let i=0;i<2;i++){
@@ -3707,10 +3701,6 @@ function addInteriorDecor(parent,n,tier,wallH){
   back(n/2,glazingBottom+.035,.11,n-.3,.045,.12,gold);side(.11,glazingBottom+.035,n/2,.12,.045,n-.3,gold);
   // Dark feature piers and compact warm sconces balance the transparent skyline wall.
   for(const [x,z] of [[.12,.12],[n-.12,.12],[.12,n-.12]])back(x,.18,z,.22,wallH-.36,.22,darkFrame);
-  for(let i=0;i<Math.max(2,Math.floor(n/4));i++){
-   const x=(i+1)*n/(Math.max(2,Math.floor(n/4))+1);
-   back(x,wallH-.25,.15,.12,.25,.08,M(0xffd89a,.28,.12,.8));
-  }
  }
  // Rich perimeter dressing is confined to the two rear wall bands and corner pockets.
  if(tier===0){
@@ -3735,10 +3725,8 @@ function addInteriorDecor(parent,n,tier,wallH){
   const rugMat=new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(rugCanvas),transparent:true,opacity:.48,depthWrite:false});
   const rug=new THREE.Mesh(new THREE.PlaneGeometry(2.35,1.65),rugMat);rug.rotation.x=-Math.PI/2;rug.position.set(n/2,.006,n/2+.25);parent.add(rug);
  }else if(tier===2){
-  const pilaster=mat(0x9aa3a5,.38,.22),brass=mat(0xb58a5c,.3,.7),shade=mat(0xffd29b,.25,.08,{emissive:0xffb86b,emissiveIntensity:1.15});
+  const pilaster=mat(0x9aa3a5,.38,.22),brass=mat(0xb58a5c,.3,.7);
   for(const x of [.24,n-.24]){back(x,0,.11,.20,wallH,.20,pilaster);back(x,wallH-.12,.11,.42,.16,.32,brass);back(x,.16,.11,.42,.16,.32,brass);}
-  for(const x of [n*.5,n*.86])addWallSconce(parent,x,2.05,.12,"back",0xffc98b);
-  for(const z of [2.1,n-2.1]){cylMesh(parent,.30,.03,z,.07,.09,.12,brass);lineMesh(parent,new THREE.Vector3(.30,.12,z),new THREE.Vector3(.30,1.62,z),.025,brass);sphereMesh(parent,.30,1.73,z,.16,shade,[.72,1.2,.72]);}
  }else if(tier===3){
   const frame=mat(0x101b27,.3,.72),screen=mat(0x071d32,.24,.22,{emissive:0x087f9a,emissiveIntensity:.7});
   back(n/2,2.25,.19,1.55,.62,.09,frame);back(n/2,2.25,.245,1.40,.48,.018,screen);
@@ -3954,7 +3942,6 @@ const wallH=1.2,wallBase=0,wallHeight=wallH;
    const rail=(center,bottom,width,height,depth,material)=>{if(axis==="z")boxMesh(threeFloorGroup,center,bottom,offset,width,height,depth,material);else boxMesh(threeFloorGroup,offset,bottom,center,depth,height,width,material);};
    // Horizontal rails are centred on the opening, not on its left edge.
    rail(w.center,w.bottom+.025,w.width,.035,.11,frame);
-   rail(w.center,w.bottom+w.height-.060,w.width,.035,.11,accent);
    const vertical=(x,material=frame)=>rail(x,verticalBottom,.035,verticalHeight,.11,material);
    vertical(w.center-w.width/2);vertical(w.center+w.width/2);
    const mullions=Math.max(1,Math.min(3,Math.floor(w.width/.78)));for(let j=1;j<=mullions;j++){const p=w.center-w.width/2+w.width*j/(mullions+1);vertical(p,activeFloorId>=4?accent:frame);}
@@ -5808,7 +5795,7 @@ function renderPlayerProfile(){
  const progressLabel=$("playerDevelopment");if(progressLabel)progressLabel.title="Открыто "+progress+" из "+totalProgress+" узлов развития. Построено этажей: "+floors.built+" из "+floors.max+".";
 }
 
-function towerBuildOverview(mainStack=false,overviewMode=towerOverviewMode){
+function towerBuildOverview(mainStack=false,overviewMode=towerOverviewMode,includeCity=true){
  if(!mainStack&&OfficeBuildingFloors.towerProgress(buildingFloors).built>0)overviewMode="tower";
  if(mainStack){
   if(threeBuildingStackGroup){threeScene.remove(threeBuildingStackGroup);disposeThreeTree(threeBuildingStackGroup);threeBuildingStackGroup=null;}
@@ -5904,7 +5891,7 @@ function towerBuildOverview(mainStack=false,overviewMode=towerOverviewMode){
  };
  const landscape=!mainStack?buildTowerLandscape():null;
  let cityEnvironment=null;
- if(!mainStack&&window.OfficeCityEnvironment&&window.OfficeCityEnvironment.create){
+ if(!mainStack&&includeCity&&window.OfficeCityEnvironment&&window.OfficeCityEnvironment.create){
   try{
    cityEnvironment=window.OfficeCityEnvironment.create(THREE,{mode:overviewMode,siteWidth:landscape&&landscape.siteWidth,siteDepth:landscape&&landscape.siteDepth,siteCenterZ:landscape&&landscape.siteCenterZ,roadZ:landscape&&landscape.roadZ});
    if(cityEnvironment&&cityEnvironment.group)root.add(cityEnvironment.group);
@@ -5973,7 +5960,7 @@ function towerBuildOverview(mainStack=false,overviewMode=towerOverviewMode){
      if(axis==="z")box(level,w.width,w.height,.045,glassMat,w.center,glassY,glassZ);else box(level,.045,w.height,w.width,glassMat,glassZ,glassY,w.center);
      const horizontal=(y,thickness,material=frameMat)=>{if(axis==="z")box(level,w.width+.08,thickness,.09,material,w.center,y,offset+side*.055);else box(level,.09,thickness,w.width+.08,material,offset+side*.055,y,w.center);};
      const vertical=(x,material=frameMat)=>{if(axis==="z")box(level,.045,w.height,.09,material,x,glassY,offset+side*.055);else box(level,.09,w.height,.045,material,offset+side*.055,glassY,x);};
-     horizontal(w.bottom+.025,.05);horizontal(w.bottom+w.height-.025,.05,floorId>=4?accentMat:frameMat);vertical(w.center-w.width/2);vertical(w.center+w.width/2);
+     horizontal(w.bottom+.025,.05);vertical(w.center-w.width/2);vertical(w.center+w.width/2);
      const mullions=Math.max(1,Math.min(3,Math.floor(w.width/.78)));for(let j=1;j<=mullions;j++)vertical(w.center-w.width/2+w.width*j/(mullions+1),floorId>=4?accentMat:frameMat);if(floorId>=3)horizontal(glassY,.028,accentMat);
     });
     if(entryOpening){
@@ -6168,7 +6155,7 @@ function openBuildingOverview(mode){
  }catch(overviewError){
   console.error("Office building overview initialization failed. Retrying without the city layer.",overviewError);
   try{
-   towerBuildOverview(false,towerOverviewMode);
+   towerBuildOverview(false,towerOverviewMode,false);
   }catch(retryError){
    console.error("Office building overview fallback failed.",retryError);
    toast("Не удалось открыть 3D-обзор. Обновите игру и попробуйте снова.");
