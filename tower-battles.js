@@ -138,8 +138,8 @@
    const effectiveOpponentDefense=playerDefenseScore*DEFENSE_EFFECTIVENESS*(1-opponentAttackTactic.breach*(playerAbilityNow&&playerAbility==="fortify" ? .45 : 1))*(opponentSabotage?(playerAbilityNow&&playerAbility==="fortify" ? .93 : .86):1);
    const playerLanded=playerAttackScore>effectivePlayerDefense;
    const opponentLanded=opponentAttackScore>effectiveOpponentDefense;
-   const playerMargin=playerAttackScore-effectivePlayerDefense+(playerCounter?playerDefenseScore*.16:0);
-   const opponentMargin=opponentAttackScore-effectiveOpponentDefense+(opponentCounter?opponentDefenseScore*.16:0);
+   const playerMargin=playerAttackScore-effectivePlayerDefense+(playerCounter?effectiveOpponentDefense*.16:0);
+   const opponentMargin=opponentAttackScore-effectiveOpponentDefense+(opponentCounter?effectivePlayerDefense*.16:0);
    let winnerSide;
    if(playerLanded&&!opponentLanded)winnerSide="player";
    else if(opponentLanded&&!playerLanded)winnerSide="opponent";
