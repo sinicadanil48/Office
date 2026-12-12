@@ -207,7 +207,7 @@
    puddle.rotation.x=-Math.PI/2;puddle.rotation.z=(Math.random()-.5)*.24;puddle.position.set((Math.random()-.5)*4.7,-.052,-9+i*1.58);scene.add(puddle);
   }
   const skyline=new THREE.Group();scene.add(skyline);
-  const skylineWindows=new THREE.InstancedMesh(shared.skylineWindowGeometry,env.warmWindow,430);
+  const skylineWindows=new THREE.InstancedMesh(shared.skylineWindowGeometry,env.warmWindow,2200);
   const skylineDummy=new THREE.Object3D();let skylineWindowCount=0;
   for(let i=0;i<22;i++){
    const side=i%2===0?-1:1,depth=-12.2-(i%4)*2.1;
@@ -459,7 +459,7 @@
     transparent:true,depthWrite:false,side:THREE.DoubleSide,blending:THREE.AdditiveBlending
    });
    const shield=new THREE.Mesh(new THREE.SphereGeometry(1,32,24),shieldMaterial);
-   shield.scale.set(2.32,spec.height*.69+1.08,2.08);shield.position.y=.34+spec.height*.5;structure.add(shield);
+   shield.scale.set(2.48,spec.height*.58+.38,2.34);shield.position.y=.34+spec.height*.5;structure.add(shield);
    const shieldWire=new THREE.Mesh(new THREE.SphereGeometry(1,18,14),new THREE.MeshBasicMaterial({color:colors.bright,transparent:true,opacity:0,wireframe:true,depthWrite:false,blending:THREE.AdditiveBlending}));
    shieldWire.scale.copy(shield.scale).multiplyScalar(1.006);shieldWire.position.copy(shield.position);structure.add(shieldWire);
    const shieldHex=new THREE.Mesh(new THREE.SphereGeometry(1,36,28),new THREE.MeshBasicMaterial({map:hexTexture,color:colors.secondary,transparent:true,opacity:0,depthWrite:false,blending:THREE.AdditiveBlending,side:THREE.DoubleSide}));
@@ -577,7 +577,7 @@
   function addDamageMark(tower){
    if(!tower)return;const data=tower.userData;if(data.damageMarks.length>=8)return;
    const x=(Math.random()-.5)*1.18,y=.62+Math.random()*(data.spec.height-1),points=[];
-   for(let i=0;i<7;i++)points.push(new THREE.Vector3(x+(Math.random()-.5)*(.08+i*.035),y+i*.055,.758));
+   for(let i=0;i<7;i++)points.push(new THREE.Vector3(x+(Math.random()-.5)*(.08+i*.035),y+i*.055,1.205));
    const mark=new THREE.Line(new THREE.BufferGeometry().setFromPoints(points),new THREE.LineBasicMaterial({color:0x17202b,transparent:true,opacity:.92,depthWrite:false}));
    data.structure.add(mark);data.damageMarks.push(mark);
   }
@@ -619,15 +619,15 @@
    if(!tower||tower.userData.collapse)return;
    const data=tower.userData,now=performance.now(),direction=data.side==="player"?-1:1;
    data.collapse={startedAt:now,direction};
-   createImpactBurst(new THREE.Vector3(tower.position.x,.52,.78),palette[data.side].main,true);
-   triggerArenaFlash(palette[data.side].bright,.42);cameraShakeUntil=now+920;cameraShakeStrength=Math.max(cameraShakeStrength,.4);impactLight.color.setHex(palette[data.side].bright);impactLight.position.set(tower.position.x,.9,.78);impactLightPeak=112;impactLightUntil=now+620;
+   createImpactBurst(new THREE.Vector3(tower.position.x,.52,1.23),palette[data.side].main,true);
+   triggerArenaFlash(palette[data.side].bright,.42);cameraShakeUntil=now+920;cameraShakeStrength=Math.max(cameraShakeStrength,.4);impactLight.color.setHex(palette[data.side].bright);impactLight.position.set(tower.position.x,.9,1.23);impactLightPeak=112;impactLightUntil=now+620;
     for(let i=0;i<34;i++){
     const width=.12+Math.random()*.2,height=.1+Math.random()*.2,depth=.1+Math.random()*.12;
     const shard=new THREE.Mesh(new THREE.BoxGeometry(width,height,depth),new THREE.MeshStandardMaterial({
      color:i%3===0?palette[data.side].bright:palette[data.side].deep,emissive:palette[data.side].main,emissiveIntensity:.22,
      metalness:.45,roughness:.48,transparent:true,opacity:.96
     }));
-    shard.position.set(tower.position.x+(Math.random()-.5)*1.1,.55+Math.random()*data.spec.height,.78+(Math.random()-.5)*.35);
+    shard.position.set(tower.position.x+(Math.random()-.5)*1.1,.55+Math.random()*data.spec.height,1.25+(Math.random()-.5)*.35);
     scene.add(shard);
     pushDebris({mesh:shard,start:now,duration:1450+Math.random()*900,
      velocity:new THREE.Vector3(direction*(1.2+Math.random()*2.8),.9+Math.random()*2.5,(Math.random()-.5)*1.25),
@@ -636,7 +636,7 @@
    for(let i=0;i<8;i++){
     const smokeMaterial=new THREE.MeshBasicMaterial({color:0x758895,transparent:true,opacity:.24,depthWrite:false});
     const smoke=new THREE.Mesh(new THREE.SphereGeometry(.22+Math.random()*.2,8,7),smokeMaterial);
-    smoke.position.set(tower.position.x+(Math.random()-.5)*1.2,.22+Math.random()*.2,.75+(Math.random()-.5)*.5);scene.add(smoke);
+    smoke.position.set(tower.position.x+(Math.random()-.5)*1.2,.22+Math.random()*.2,1.2+(Math.random()-.5)*.5);scene.add(smoke);
     pushDebris({mesh:smoke,start:now,duration:1500+Math.random()*800,
      velocity:new THREE.Vector3((Math.random()-.5)*.7,.45+Math.random()*.55,(Math.random()-.5)*.3),gravity:-.12,spin:0,smoke:true});
    }
@@ -1035,5 +1035,5 @@
   if(initial.active!==false)setActive(true);
   return Object.freeze({update,play,playRound,replaceResult,finish,setActive,destroy,getHealth:()=>Object.freeze({player:health.player,opponent:health.opponent})});
  }
- return Object.freeze({version:9,blueprint,damageAmount,collapsePose,timing:TIMING,mount});
+ return Object.freeze({version:10,blueprint,damageAmount,collapsePose,timing:TIMING,mount});
 });
