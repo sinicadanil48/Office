@@ -6333,16 +6333,19 @@ function openBuildingOverview(mode){
  try{
   towerBuildOverview(false,towerOverviewMode);
  }catch(overviewError){
-  console.error("Office building overview initialization failed. Retrying without the city layer.",overviewError);
+  console.error("Office building overview initialization failed; resetting WebGL state and retrying the full city scene.",overviewError);
   try{
-   towerBuildOverview(false,towerOverviewMode);
+   if(towerOverviewGroup){threeScene.remove(towerOverviewGroup);disposeThreeTree(towerOverviewGroup);towerOverviewGroup=null;}
+   threeRenderer.resetState();
+   threeRenderer.setRenderTarget(null);
+   towerBuildOverview(false,towerOverviewMode,true);
   }catch(retryError){
-   console.error("Office building overview fallback failed; activating emergency geometry.",retryError);
+   console.error("Full Tower/City overview retry failed; activating the last-resort emergency architecture.",retryError);
    try{towerBuildEmergencyFallback();}
-   catch(emergencyError){console.error("Emergency Tower/Garage geometry failed.",emergencyError);toast("Ошибка 3D-сцены: "+(emergencyError?.message||"неизвестная ошибка"));return;}
+   catch(emergencyError){console.error("Emergency Tower/Garage geometry failed.",emergencyError);towerOverviewPrevious=null;toast("Ошибка 3D-сцены: "+(emergencyError?.message||"неизвестная ошибка"));return;}
   }
  }
- towerOverviewPrevious={root:threeRoot.visible,stack:threeBuildingStackGroup?.visible,environment:threeEnvironmentGroup?.visible,upper:upperFloorPreviewGroup?.visible,backdrop:threeBackdrop.style.visibility,canvas:{visibility:threeCanvas.style.visibility,display:threeCanvas.style.display,opacity:threeCanvas.style.opacity,zIndex:threeCanvas.style.zIndex,pointerEvents:threeCanvas.style.pointerEvents},room:{visibility:canvas.style.visibility,pointerEvents:canvas.style.pointerEvents},background:threeScene.background,fog:threeScene.fog,atmosphere:threeAtmosphereTransition,camera:{position:threeCamera.position.clone(),quaternion:threeCamera.quaternion.clone(),up:threeCamera.up.clone(),zoom:threeCamera.zoom,left:threeCamera.left,right:threeCamera.right,top:threeCamera.top,bottom:threeCamera.bottom,near:threeCamera.near,far:threeCamera.far}};
+ towerOverviewPrevious={floorPageActive,root:threeRoot.visible,stack:threeBuildingStackGroup?.visible,environment:threeEnvironmentGroup?.visible,upper:upperFloorPreviewGroup?.visible,backdrop:threeBackdrop.style.visibility,canvas:{visibility:threeCanvas.style.visibility,display:threeCanvas.style.display,opacity:threeCanvas.style.opacity,zIndex:threeCanvas.style.zIndex,pointerEvents:threeCanvas.style.pointerEvents},room:{visibility:canvas.style.visibility,pointerEvents:canvas.style.pointerEvents},background:threeScene.background,fog:threeScene.fog,atmosphere:threeAtmosphereTransition,camera:{position:threeCamera.position.clone(),quaternion:threeCamera.quaternion.clone(),up:threeCamera.up.clone(),zoom:threeCamera.zoom,left:threeCamera.left,right:threeCamera.right,top:threeCamera.top,bottom:threeCamera.bottom,near:threeCamera.near,far:threeCamera.far}};
  towerOverviewActive=true;$("buildingFloorSwitcher")?.style.setProperty("display","none","important");
  threeCanvas.style.display="block";threeCanvas.style.visibility="visible";threeCanvas.style.opacity="1";threeCanvas.style.zIndex="40";threeCanvas.style.pointerEvents="auto";
  canvas.style.visibility="hidden";canvas.style.pointerEvents="none";
@@ -6364,45 +6367,78 @@ if(towerOverviewLaunchButton&&!towerOverviewLaunchButton.dataset.overviewLaunchB
 function closeTowerOverview(){
  if(!towerOverviewActive)return false;
  const previous=towerOverviewPrevious;
- towerOverviewActive=false;threeCanvas.style.touchAction="none";threeCanvas.style.userSelect="none";
+ towerOverviewActive=false;
+ threeCanvas.style.touchAction="none";
+ threeCanvas.style.userSelect="none";
  if(towerOverviewGroup){threeScene.remove(towerOverviewGroup);disposeThreeTree(towerOverviewGroup);towerOverviewGroup=null;}
  towerOverviewFloorHits=[];
  const ui=$("towerOverviewUI");if(ui)ui.classList.remove("show");
  document.body.classList.remove("tower-overview-active");
  if(previous){
+  threeRoot.visible=previous.root!==false;
+  if(threeBuildingStackGroup)threeBuildingStackGroup.visible=previous.stack!==false;
+  if(threeEnvironmentGroup)threeEnvironmentGroup.visible=previous.environment!==false;
+  if(upperFloorPreviewGroup)upperFloorPreviewGroup.visible=previous.upper!==false;
   threeBackdrop.style.visibility=previous.backdrop??"";
+  if(previous.canvas){
+   threeCanvas.style.visibility=previous.canvas.visibility??"";
+   threeCanvas.style.display=previous.canvas.display??"";
+   threeCanvas.style.opacity=previous.canvas.opacity??"";
+   threeCanvas.style.zIndex=previous.canvas.zIndex??"";
+   threeCanvas.style.pointerEvents=previous.canvas.pointerEvents??"";
+  }
+  if(previous.room){
+   canvas.style.visibility=previous.room.visibility??"";
+   canvas.style.pointerEvents=previous.room.pointerEvents??"";
+  }
   threeScene.background=previous.background??null;
   threeScene.fog=previous.fog??null;
   threeAtmosphereTransition=previous.atmosphere??null;
-  if(previous.canvas){
-   threeCanvas.style.visibility=previous.canvas.visibility||"visible";
-   threeCanvas.style.display=previous.canvas.display||"block";
-   threeCanvas.style.opacity=previous.canvas.opacity||"1";
-   threeCanvas.style.zIndex=previous.canvas.zIndex||"";
-   threeCanvas.style.pointerEvents=previous.canvas.pointerEvents||"";
+  const camera=previous.camera;
+  if(camera&&threeCamera){
+   threeCamera.position.copy(camera.position);
+   threeCamera.quaternion.copy(camera.quaternion);
+   threeCamera.up.copy(camera.up);
+   threeCamera.zoom=camera.zoom;
+   threeCamera.left=camera.left;threeCamera.right=camera.right;
+   threeCamera.top=camera.top;threeCamera.bottom=camera.bottom;
+   threeCamera.near=camera.near;threeCamera.far=camera.far;
+   threeCamera.updateProjectionMatrix();threeCamera.updateMatrixWorld(true);
   }
+  floorPageActive=previous.floorPageActive!==false;
+ }else{
+  threeRoot.visible=true;
+  if(threeBuildingStackGroup)threeBuildingStackGroup.visible=true;
+  if(threeEnvironmentGroup)threeEnvironmentGroup.visible=true;
+  if(upperFloorPreviewGroup)upperFloorPreviewGroup.visible=true;
+  threeBackdrop.style.visibility="";
+  threeCanvas.style.visibility="visible";
+  threeCanvas.style.display="block";
+  threeCanvas.style.opacity="1";
+  threeCanvas.style.zIndex="";
+  threeCanvas.style.pointerEvents="";
+  canvas.style.visibility="visible";
+  canvas.style.pointerEvents="auto";
+  floorPageActive=true;
  }
- // The overview is a standalone mode. Always return to the playable Office page and
- // rebuild its 3D contents from the persisted floor state instead of trusting stale
- // visibility flags captured before the transition.
- canvas.style.visibility="visible";canvas.style.pointerEvents="auto";
- threeRoot.visible=true;
- if(threeBuildingStackGroup)threeBuildingStackGroup.visible=true;
- if(threeEnvironmentGroup)threeEnvironmentGroup.visible=true;
- if(upperFloorPreviewGroup)upperFloorPreviewGroup.visible=true;
- floorPageActive=true;
  towerOverviewPrevious=null;
- try{
-  go("floor");
-  rebuildThreeScene();
- }catch(restoreError){
-  console.error("Office scene restoration after Tower/Garage failed; keeping the Office page visible.",restoreError);
-  const footer=$("towerOverviewFooter");if(footer)footer.textContent="ОФИС ВОССТАНОВЛЕН · "+(restoreError?.message||"ошибка обновления 3D");
- }
- threeRoot.visible=true;
  threeCameraCacheKey="";
- resizeThree();
  updateBuildingFloorUI();
+ try{
+  // The Office scene was never destroyed; it was only hidden for the standalone Tower view.
+  // Restore the saved scene and camera instead of destructively rebuilding all office meshes.
+  resizeThree();
+  threeCameraCacheKey="";
+  updateThreeCamera();
+  threeRenderer.resetState();
+  threeRenderer.setRenderTarget(null);
+  threeRenderer.clear(true,true,true);
+  threeRenderer.render(threeScene,threeCamera);
+ }catch(restoreError){
+  console.error("Office frame restoration failed; rebuilding only as a last resort.",restoreError);
+  try{rebuildThreeScene();resizeThree();updateThreeCamera();threeRenderer.resetState();threeRenderer.render(threeScene,threeCamera);}
+  catch(rebuildError){console.error("Last-resort Office scene reconstruction failed.",rebuildError);}
+ }
  requestThreeRender();
  if(!threeRenderLoopEnabled)startThreeRenderLoop();
  haptic();
