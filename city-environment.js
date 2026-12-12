@@ -128,6 +128,27 @@
     }
     return textureFromCanvas(THREE, canvas, 1, 1);
   }
+  function createWetReflectionTexture(THREE) {
+    var canvas = document.createElement("canvas");
+    canvas.width = 512; canvas.height = 256;
+    var ctx = canvas.getContext("2d"), rnd = seeded(33219);
+    var wash = ctx.createLinearGradient(0, 0, 512, 0);
+    wash.addColorStop(0, "rgba(255,255,255,0)");
+    wash.addColorStop(.18, "rgba(255,211,162,.055)");
+    wash.addColorStop(.48, "rgba(225,237,239,.16)");
+    wash.addColorStop(.74, "rgba(255,190,135,.07)");
+    wash.addColorStop(1, "rgba(255,255,255,0)");
+    ctx.fillStyle = wash; ctx.fillRect(0, 0, 512, 256);
+    for (var i = 0; i < 95; i++) {
+      var x = rnd() * 512, y = rnd() * 256, length = 8 + rnd() * 54;
+      ctx.save(); ctx.translate(x, y); ctx.rotate((rnd() - .5) * .22);
+      ctx.shadowColor = "rgba(255,201,146,.34)"; ctx.shadowBlur = 3 + rnd() * 8;
+      ctx.fillStyle = "rgba(231,219,199," + (.025 + rnd() * .075) + ")";
+      ctx.fillRect(-length / 2, -1 + rnd() * 2, length, .6 + rnd() * 2);
+      ctx.restore();
+    }
+    return textureFromCanvas(THREE, canvas, 2.4, 1);
+  }
   function addMesh(THREE, parent, geometry, material, x, y, z) {
     var mesh = new THREE.Mesh(geometry, material);
     mesh.position.set(x, y, z); mesh.receiveShadow = true; parent.add(mesh);
@@ -203,16 +224,20 @@
     var postGeo = new THREE.CylinderGeometry(.025, .045, 2.55, 8);
     var headGeo = new THREE.BoxGeometry(.58, .045, .045);
     var bulbGeo = new THREE.SphereGeometry(.105, 10, 8);
+    var beamGeo = new THREE.ConeGeometry(.68, 2.3, 12, 1, true);
     var posts = createInstance(THREE, parent, postGeo, shared.metal, positions.length, false);
     var arms = createInstance(THREE, parent, headGeo, shared.metal, positions.length, false);
     var bulbs = createInstance(THREE, parent, bulbGeo, shared.lamp, positions.length, false);
+    var beams = createInstance(THREE, parent, beamGeo, shared.beam, positions.length, false);
     var dummy = new THREE.Object3D();
     positions.forEach(function (p, i) {
-      dummy.position.set(p.x, 1.27, p.z); dummy.updateMatrix(); posts.setMatrixAt(i, dummy.matrix);
+      dummy.position.set(p.x, 1.27, p.z); dummy.scale.set(1, 1, 1); dummy.rotation.set(0, 0, 0); dummy.updateMatrix(); posts.setMatrixAt(i, dummy.matrix);
       dummy.position.set(p.x + .24, 2.45, p.z); dummy.updateMatrix(); arms.setMatrixAt(i, dummy.matrix);
       dummy.position.set(p.x + .48, 2.39, p.z); dummy.updateMatrix(); bulbs.setMatrixAt(i, dummy.matrix);
+      dummy.position.set(p.x + .48, 1.28, p.z); dummy.rotation.set(Math.PI, 0, 0); dummy.scale.set(1, 1, 1); dummy.updateMatrix(); beams.setMatrixAt(i, dummy.matrix);
     });
-    posts.instanceMatrix.needsUpdate = true; arms.instanceMatrix.needsUpdate = true; bulbs.instanceMatrix.needsUpdate = true;
+    posts.instanceMatrix.needsUpdate = true; arms.instanceMatrix.needsUpdate = true;
+    bulbs.instanceMatrix.needsUpdate = true; beams.instanceMatrix.needsUpdate = true;
     positions.slice(0, 2).forEach(function (p) {
       var light = new THREE.PointLight(0xffc98c, .58, 5.2, 2);
       light.position.set(p.x + .48, 2.28, p.z); parent.add(light);
@@ -271,6 +296,7 @@
     var darkBrickTexture = createBrickTexture(THREE, "#685247");
     var concreteTexture = createBrickTexture(THREE, "#788187");
     var asphaltTexture = createAsphaltTexture(THREE);
+    var wetTexture = createWetReflectionTexture(THREE);
     var mat = function (color, roughness, metalness, extra) {
       return new THREE.MeshStandardMaterial(Object.assign({ color: color, roughness: roughness || .8, metalness: metalness || 0 }, extra || {}));
     };
@@ -286,6 +312,7 @@
       bark: mat(0x644a38, .95), leafA: mat(0x315e4b, .92), leafB: mat(0x477653, .9),
       car: mat(0xffffff, .34, .35), carRoof: mat(0x223342, .3, .28),
       carGlass: mat(0x85b2c1, .19, .32, { transparent: true, opacity: .8 }),
+      beam: new THREE.MeshBasicMaterial({ color: 0xffc98c, transparent: true, opacity: .065, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending }),
       headlight: mat(0xfff0ce, .2, .08, { emissive: 0xffe6ad, emissiveIntensity: 1.7 }),
       taillight: mat(0xe6493f, .22, .08, { emissive: 0xb81f23, emissiveIntensity: 1.25 }),
       rubber: mat(0x101820, .92)
@@ -299,6 +326,8 @@
     var roadLength = Math.max(34, siteWidth + 34);
     var mainRoad = new THREE.Mesh(new THREE.PlaneGeometry(roadLength, 3.55), asphalt);
     mainRoad.rotation.x = -Math.PI / 2; mainRoad.position.set(0, -.084, roadZ); group.add(mainRoad);
+    var wetRoad = new THREE.Mesh(new THREE.PlaneGeometry(roadLength, 3.52), new THREE.MeshBasicMaterial({ map: wetTexture, transparent: true, opacity: .64, depthWrite: false, blending: THREE.AdditiveBlending }));
+    wetRoad.rotation.x = -Math.PI / 2; wetRoad.position.set(0, -.078, roadZ); group.add(wetRoad);
     var sideRoadX = siteWidth / 2 + 4;
     for (var side = -1; side <= 1; side += 2) {
       var sideRoad = new THREE.Mesh(new THREE.PlaneGeometry(3.2, siteDepth + 25), asphalt);
