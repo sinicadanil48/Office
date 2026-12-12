@@ -5861,7 +5861,7 @@ function towerBuildOverview(mainStack=false,overviewMode=towerOverviewMode){
   level.position.set(0,y,0);level.name="BuildingFloor_"+floor.id;level.visible=!(mainStack&&active);root.add(level);floorGroups.push({id:floor.id,group:level});
   const gs=Math.max(5,Number(floor.gridSize)||5),floorSize=floorSizeFor(floor),half=floorSize/2;
   const foundation=makeMat(0x59656b,.88,.08),finishPalette=[0x3d4c55,0x536b78,0x555f70,0x263d4b,0x343542],floorSurface=makeMat(finishPalette[Math.min(4,Number(floor.id)||0)],.48,.14);
-  const wall=makeMat(0x213341,.56,.42),frame=makeMat(0x718895,.34,.68),glass=makeMat(0x5f9fb4,.16,.34,{transparent:true,opacity:.25,depthWrite:false,emissive:0x092a3a,emissiveIntensity:.36,side:THREE.DoubleSide});
+  const wall=makeMat(CORPORATE_TOWER_STYLE.frameBand,.38,.74,{envMapIntensity:.68}),frame=makeMat(CORPORATE_TOWER_STYLE.frame,.25,.88,{envMapIntensity:.82}),glass=makeMat(CORPORATE_TOWER_STYLE.glass,.18,.42,{transparent:true,opacity:.27,depthWrite:false,emissive:CORPORATE_TOWER_STYLE.glassEmissive,emissiveIntensity:.22,side:THREE.DoubleSide});
   const accentColors=[0x83939a,0x39b6c8,0xc39a67,0x43d2cf,0xe2bf78],accent=makeMat(accentColors[Math.min(4,Number(floor.id)||0)],.25,.62,{emissive:accentColors[Math.min(4,Number(floor.id)||0)],emissiveIntensity:.42});
   const compactGarageSite=isGarageOverview&&Number(floor.id)===0;
   const baseWidth=compactGarageSite?floorSize*.96+.18:floorSize+.28,baseDepth=compactGarageSite?2.34:floorSize+.28;
