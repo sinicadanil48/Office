@@ -355,7 +355,7 @@
     return update;
   }
   function createSkyDome(THREE, parent) {
-    var skyGeometry = new THREE.SphereGeometry(190, 32, 20);
+    var skyGeometry = new THREE.SphereGeometry(190, 48, 32);
     var skyMaterial = new THREE.ShaderMaterial({
       uniforms: {
         uHorizon: { value: new THREE.Color(0xd99b66) },
@@ -426,8 +426,8 @@
   function create(THREE, options) {
     options = options || {};
     var mode = options.mode === "garage" ? "garage" : "tower";
-    var mobile = options.mobile === true;
-    textureAnisotropy = mobile ? 1 : 4;
+    var mobile = false;
+    textureAnisotropy = 4;
     var siteWidth = Math.max(9, Number(options.siteWidth) || 14);
     var siteDepth = Math.max(10, Number(options.siteDepth) || 15);
     var centerZ = Number(options.siteCenterZ) || 0;
