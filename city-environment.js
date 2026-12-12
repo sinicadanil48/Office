@@ -52,29 +52,25 @@
     var size = lowDetail ? 128 : 256;
     canvas.width = canvas.height = size;
     var ctx = canvas.getContext("2d"), rnd = seeded(51673);
-    var base = ctx.createLinearGradient(0, 0, size, size);
-    base.addColorStop(0, "#506b43");
-    base.addColorStop(.52, "#405f3b");
-    base.addColorStop(1, "#61764b");
-    ctx.fillStyle = base;
+    ctx.fillStyle = "#5b754c";
     ctx.fillRect(0, 0, size, size);
-    var blades = lowDetail ? 520 : 1500;
+    var blades = lowDetail ? 360 : 900;
     for (var i = 0; i < blades; i++) {
       var x = rnd() * size, y = rnd() * size;
       ctx.strokeStyle = rnd() > .55
-        ? "rgba(151,173,104," + (.08 + rnd() * .16) + ")"
-        : "rgba(20,54,30," + (.08 + rnd() * .16) + ")";
-      ctx.lineWidth = .45 + rnd() * .8;
+        ? "rgba(172,190,126," + (.06 + rnd() * .12) + ")"
+        : "rgba(24,56,31," + (.07 + rnd() * .13) + ")";
+      ctx.lineWidth = .4 + rnd() * .75;
       ctx.beginPath();
       ctx.moveTo(x, y);
-      ctx.lineTo(x + (rnd() - .5) * 2.8, y - 1.2 - rnd() * 4.2);
+      ctx.lineTo(x + (rnd() - .5) * 2.4, y - 1 - rnd() * 3.2);
       ctx.stroke();
     }
-    for (var j = 0; j < (lowDetail ? 90 : 260); j++) {
-      ctx.fillStyle = "rgba(195,181,119," + (.025 + rnd() * .045) + ")";
-      ctx.fillRect(rnd() * size, rnd() * size, .7 + rnd() * 1.8, .7 + rnd() * 1.8);
+    for (var j = 0; j < (lowDetail ? 70 : 180); j++) {
+      ctx.fillStyle = "rgba(195,181,119," + (.018 + rnd() * .035) + ")";
+      ctx.fillRect(rnd() * size, rnd() * size, .7 + rnd() * 1.4, .7 + rnd() * 1.4);
     }
-    return textureFromCanvas(THREE, canvas, 64, 64);
+    return textureFromCanvas(THREE, canvas, 1, 1);
   }
   function createAsphaltTexture(THREE, lowDetail) {
     var canvas = document.createElement("canvas");
@@ -244,6 +240,9 @@
   // Nearby buildings share instanced GPU batches, keeping draw-call count stable as the district grows.
   function addCityBuildingsBatched(THREE, parent, specs, shared, lowDetail) {
     var boxGeometry = new THREE.BoxGeometry(1, 1, 1), planeGeometry = new THREE.PlaneGeometry(1, 1);
+    boxGeometry.computeVertexNormals();
+    boxGeometry.computeBoundingBox();
+    boxGeometry.computeBoundingSphere();
     var bodies = [[], [], []], bands = [], roofs = [], windows = [], vents = [], ventCaps = [], signPanels = [], antennas = [], facadeFins = [], storefronts = [];
     var signFaces = new Map(), dummy = new THREE.Object3D();
     function addTransform(list, x, y, z, sx, sy, sz, color, yaw) {
@@ -268,8 +267,21 @@
       });
       mesh.instanceMatrix.needsUpdate = true;
       if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+      // Multi-building instance bounds can become stale as the camera or city rotates.
+      // Keep these compact shared batches in the render list and let the depth buffer resolve visibility.
+      mesh.frustumCulled = false;
       mesh.castShadow = false;
       mesh.receiveShadow = true;
+      if (material.transparent) {
+        material.depthTest = true;
+        material.depthWrite = false;
+        material.side = THREE.FrontSide;
+      } else {
+        material.transparent = false;
+        material.depthTest = true;
+        material.depthWrite = true;
+        material.side = THREE.FrontSide;
+      }
       parent.add(mesh);
       return mesh;
     }
@@ -380,7 +392,7 @@
       ["CityBuildingSigns", boxGeometry, shared.sign, signPanels],
       ["CityBuildingAntennas", boxGeometry, shared.metal, antennas],
       ["CityBuildingFacadeFins", boxGeometry, shared.metal, facadeFins],
-      ["CityBuildingRetailFronts", boxGeometry, shared.carGlass, storefronts]
+      ["CityBuildingRetailFronts", boxGeometry, shared.shopGlass, storefronts]
     ].forEach(function (batch) {
       var mesh = createBatch(batch[0], batch[1], batch[2], batch[3]);
       if (mesh) created.push(mesh);
@@ -441,7 +453,7 @@
     posts.instanceMatrix.needsUpdate = true; arms.instanceMatrix.needsUpdate = true;
     bulbs.instanceMatrix.needsUpdate = true; beams.instanceMatrix.needsUpdate = true;
     if (!lowDetail) positions.slice(0, 2).forEach(function (p) {
-      var light = new THREE.PointLight(0xffc98c, .58, 5.2, 2);
+      var light = new THREE.PointLight(0xffe2c2, .24, 4.1, 2);
       light.position.set(p.x + .48, 2.28, p.z); parent.add(light);
     });
   }
@@ -474,8 +486,8 @@
     var glowGeo = new THREE.PlaneGeometry(1.25, .58);
     glowGeo.rotateX(-Math.PI / 2);
     var glowMaterial = new THREE.MeshBasicMaterial({
-      map: createHeadlightTexture(THREE), transparent: true, opacity: .6,
-      depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending
+      map: createHeadlightTexture(THREE), transparent: true, opacity: .14,
+      depthTest: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.NormalBlending
     });
     var headlightGlow = lowDetail ? null : createInstance(THREE, parent, glowGeo, glowMaterial, count, true);
     var palette = [0x526e82, 0xb9a17c, 0x8c4f46, 0x303d49, 0x9a9da0, 0x314f4e, 0xc18a52, 0x394a60, 0x35485d, 0x817d72];
@@ -555,10 +567,10 @@
     var skyGeometry = new THREE.SphereGeometry(190, 48, 32);
     var skyMaterial = new THREE.ShaderMaterial({
       uniforms: {
-        uHorizon: { value: new THREE.Color(0xd99b66) },
+        uHorizon: { value: new THREE.Color(0x7c898b) },
         uMid: { value: new THREE.Color(0x4a5d7e) },
         uZenith: { value: new THREE.Color(0x0b1220) },
-        uLower: { value: new THREE.Color(0x182535) }
+        uLower: { value: new THREE.Color(0x303b40) }
       },
       vertexShader:
         "varying vec3 vSkyDirection;\n" +
@@ -572,7 +584,7 @@
         " vec3 skyAbove=mix(uHorizon,uMid,upper);skyAbove=mix(skyAbove,uZenith,zenith);\n" +
         " float lower=smoothstep(-0.56,0.0,h);vec3 skyBelow=mix(uLower,uHorizon,lower);\n" +
         " vec3 sky=mix(skyBelow,skyAbove,step(0.0,h));\n" +
-        " float glow=exp(-pow((h-0.045)*13.0,2.0));sky+=vec3(0.055,0.027,0.012)*glow;\n" +
+        " float glow=exp(-pow((h-0.045)*13.0,2.0));sky+=vec3(0.018,0.021,0.021)*glow;\n" +
         " gl_FragColor=vec4(sky,1.0);\n" +
         " #include <tonemapping_fragment>\n" +
         " #include <encodings_fragment>\n" +
@@ -681,17 +693,21 @@
     var darkBrickTexture = createBrickTexture(THREE, "#685247", mobile);
     var concreteTexture = createBrickTexture(THREE, "#788187", mobile);
     var asphaltTexture = createAsphaltTexture(THREE, mobile);
-    var wetTexture = createWetReflectionTexture(THREE, mobile);
     var mat = function (color, roughness, metalness, extra) {
       return new THREE.MeshStandardMaterial(Object.assign({
         color: color, roughness: roughness == null ? .8 : roughness,
-        metalness: metalness || 0
+        metalness: metalness || 0,
+        side: THREE.FrontSide,
+        transparent: false,
+        depthTest: true,
+        depthWrite: true
       }, extra || {}));
     };
     var shared = {
-      brick: mat(0xb78a76, .93, .02, { map: brickTexture }),
-      darkBrick: mat(0x9b8b80, .92, .025, { map: darkBrickTexture }),
-      concrete: mat(0xb3b6b3, .9, .02, { map: concreteTexture }),
+      // Opaque architectural shells always write depth and render only their outward faces.
+      brick: mat(0xb78a76, .93, .02, { map: brickTexture, transparent: false, depthWrite: true, depthTest: true, side: THREE.FrontSide }),
+      darkBrick: mat(0x9b8b80, .92, .025, { map: darkBrickTexture, transparent: false, depthWrite: true, depthTest: true, side: THREE.FrontSide }),
+      concrete: mat(0xb3b6b3, .9, .02, { map: concreteTexture, transparent: false, depthWrite: true, depthTest: true, side: THREE.FrontSide }),
       stone: mat(0x47535b, .7, .14),
       cornice: mat(0x65727a, .52, .25),
       roof: mat(0x26343e, .58, .38),
@@ -705,12 +721,13 @@
       leafB: mat(0x477653, .9),
       car: mat(0xffffff, .34, .35),
       carRoof: mat(0x223342, .3, .28),
-      carGlass: mat(0x85b2c1, .19, .32, { transparent: true, opacity: .8 }),
+      carGlass: mat(0x85b2c1, .19, .32, { transparent: true, opacity: .64, depthWrite: false, depthTest: true, side: THREE.FrontSide }),
+      shopGlass: mat(0x91c4c6, .24, .24, { color: 0x91c4c6, transparent: true, opacity: .46, depthWrite: false, depthTest: true, side: THREE.FrontSide, emissive: 0x122b31, emissiveIntensity: .16 }),
       beam: new THREE.MeshBasicMaterial({
-        color: 0xffc98c, transparent: true, opacity: .065,
-        depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending
+        color: 0xffe3bd, transparent: true, opacity: .018,
+        depthTest: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.NormalBlending
       }),
-      headlight: mat(0xfff0ce, .2, .08, { emissive: 0xffe6ad, emissiveIntensity: 1.7 }),
+      headlight: mat(0xfff3dc, .2, .08, { emissive: 0xffe9c6, emissiveIntensity: .82 }),
       taillight: mat(0xe6493f, .22, .08, { emissive: 0xb81f23, emissiveIntensity: 1.25 }),
       rubber: mat(0x101820, .92)
     };
@@ -719,11 +736,12 @@
     createSkyDome(THREE, group);
 
     // Large fog-bounded ground avoids revealing the former rectangular map edge.
-    var grassTexture = createGrassTexture(THREE, mobile);
-    var grassMaterial = mat(0xffffff, .99, 0, { map: grassTexture });
+    var urbanGroundMaterial = mat(0x485257, .985, .015, {
+      color: 0x485257, side: THREE.FrontSide, transparent: false, depthWrite: true
+    });
     var ground = new THREE.Mesh(
-      new THREE.PlaneGeometry(520, 520),
-      grassMaterial
+      new THREE.PlaneGeometry(4096, 4096),
+      urbanGroundMaterial
     );
     ground.name = "ExtendedUrbanGround";
     ground.rotation.x = -Math.PI / 2;
@@ -738,9 +756,13 @@
     var roadWidth = 3.7;
     var asphalt = mat(0xffffff, .38, .24, { map: asphaltTexture, color: 0xffffff });
     var wetMaterial = new THREE.MeshBasicMaterial({
-      map: wetTexture, transparent: true, opacity: mobile ? .34 : .55,
-      depthWrite: false, blending: THREE.AdditiveBlending,
-      side: THREE.DoubleSide
+      color: 0x98a4a8,
+      transparent: true,
+      opacity: mobile ? .035 : .055,
+      depthTest: true,
+      depthWrite: false,
+      blending: THREE.NormalBlending,
+      side: THREE.FrontSide
     });
     var sidewalkMaterial = mat(0x7d898f, .9, .025);
     var marking = new THREE.MeshBasicMaterial({ color: 0xe7ece8, transparent: true, opacity: .88 });
@@ -865,19 +887,19 @@
 
     // The district continues into a second block while preserving a clear view of the tower entrance.
     var specs = [
-      { x: -sideRoadX - 5.6, z: roadZ - 5.2, width: 4.35, depth: 3.8, floors: 6, style: 0, label: "24/7" },
+      { x: -sideRoadX - 5.6, z: roadZ - 7.2, width: 4.35, depth: 3.8, floors: 6, style: 0, label: "24/7" },
       { x: -sideRoadX - 5.4, z: backRoadZ + 4.8, width: 3.8, depth: 3.7, floors: 5, style: 2 },
-      { x: sideRoadX + 5.7, z: roadZ - 5.2, width: 4.5, depth: 3.8, floors: 7, style: 1, label: "OFFICE" },
+      { x: sideRoadX + 5.7, z: roadZ - 7.2, width: 4.5, depth: 3.8, floors: 7, style: 1, label: "OFFICE" },
       { x: sideRoadX + 5.5, z: backRoadZ + 4.6, width: 3.8, depth: 3.7, floors: 5, style: 0 },
       { x: -sideRoadX - 5.8, z: backRoadZ + 11.4, width: 4.1, depth: 3.7, floors: 4, style: 2 },
       { x: sideRoadX + 5.9, z: backRoadZ + 11.2, width: 4.2, depth: 3.8, floors: 6, style: 1 },
       { x: -7.2, z: backRoadZ - 5.4, width: 4.8, depth: 4.0, floors: 7, style: 2 },
       { x: 0, z: backRoadZ - 6.1, width: 4.35, depth: 4.0, floors: 6, style: 0, label: "CITY" },
       { x: 7.2, z: backRoadZ - 5.3, width: 4.7, depth: 4.0, floors: 7, style: 1 },
-      { x: -sideRoadX - 5.6, z: roadZ + 5.3, width: 3.8, depth: 3.5, floors: 5, style: 1 },
+      { x: -sideRoadX - 5.6, z: roadZ + 7.0, width: 3.8, depth: 3.5, floors: 5, style: 1 },
       { x: sideRoadX + 5.6, z: roadZ + 5.3, width: 3.8, depth: 3.5, floors: 4, style: 2 },
-      { x: -sideRoadX - 5.8, z: roadZ + 10.8, width: 4.25, depth: 3.9, floors: 8, style: 0, label: "OFFICE" },
-      { x: sideRoadX + 5.8, z: roadZ + 10.8, width: 4.4, depth: 3.9, floors: 9, style: 1, label: "CITY" },
+      { x: -sideRoadX - 5.8, z: roadZ + 13.0, width: 4.25, depth: 3.9, floors: 8, style: 0, label: "OFFICE" },
+      { x: sideRoadX + 5.8, z: roadZ + 13.0, width: 4.4, depth: 3.9, floors: 9, style: 1, label: "CITY" },
       { x: -7.2, z: farRoadZ + 5.2, width: 4.3, depth: 3.8, floors: 8, style: 2, label: "24/7" },
       { x: 0, z: farRoadZ + 5.5, width: 4.5, depth: 3.8, floors: 10, style: 0, label: "CITY", landmark: true },
       { x: 7.2, z: farRoadZ + 5.1, width: 4.2, depth: 3.8, floors: 7, style: 1, label: "OFFICE" },
@@ -885,10 +907,32 @@
       { x: sideRoadX + 5.8, z: farRoadZ - 5.6, width: 4.2, depth: 3.8, floors: 9, style: 0 },
       { x: -sideRoadX - 11.7, z: backRoadZ + 5.3, width: 3.7, depth: 3.6, floors: 6, style: 1 },
       { x: sideRoadX + 11.7, z: backRoadZ + 5.3, width: 3.7, depth: 3.6, floors: 6, style: 2 },
-      { x: -sideRoadX - 11.7, z: roadZ - 5.2, width: 3.9, depth: 3.7, floors: 7, style: 0 },
+      { x: -sideRoadX - 11.7, z: roadZ - 7.2, width: 3.9, depth: 3.7, floors: 7, style: 0 },
       { x: sideRoadX + 11.7, z: roadZ - 5.2, width: 3.9, depth: 3.7, floors: 8, style: 1 }
     ];
     var buildingBatchMetrics = addCityBuildingsBatched(THREE, group, specs, shared, mobile);
+
+    // Carefully placed lawn islands sit in the outer blocks, never under roads or building footprints.
+    var lawnTexture = createGrassTexture(THREE, mobile);
+    var lawnMaterial = mat(0xffffff, .99, 0, {
+      map: lawnTexture, color: 0xffffff, side: THREE.FrontSide,
+      transparent: false, depthTest: true, depthWrite: true
+    });
+    function addUrbanLawn(x, z, width, depth, name) {
+      var lawn = new THREE.Mesh(new THREE.PlaneGeometry(width, depth), lawnMaterial);
+      lawn.name = name;
+      lawn.rotation.x = -Math.PI / 2;
+      lawn.position.set(x, -.188, z);
+      lawn.receiveShadow = false;
+      lawn.frustumCulled = false;
+      group.add(lawn);
+    }
+    addUrbanLawn(0, roadZ + 15.5, 18, 10, "NorthBlockGreen");
+    addUrbanLawn(0, farRoadZ - 14.5, 18, 10, "SouthBlockGreen");
+    addUrbanLawn(-sideRoadX - 18, (roadZ + backRoadZ) / 2, 5, 8, "WestBlockGreenA");
+    addUrbanLawn(sideRoadX + 18, (roadZ + backRoadZ) / 2, 5, 8, "EastBlockGreenA");
+    addUrbanLawn(-sideRoadX - 18, (backRoadZ + farRoadZ) / 2, 5, 8, "WestBlockGreenB");
+    addUrbanLawn(sideRoadX + 18, (backRoadZ + farRoadZ) / 2, 5, 8, "EastBlockGreenB");
 
     // A plaza/green strip frames the building but leaves the central approach unobstructed.
     var trees = [
@@ -945,14 +989,14 @@
     var half = width / 2, front = depth / 2, back = -depth / 2, wallH = 2.32;
     var brickMap = createBrickTexture(THREE, "#a45f43", !!lowDetail);
     var bumpMap = brickMap;
-    var brick = new THREE.MeshStandardMaterial({ color: 0xc18b72, map: brickMap, bumpMap: bumpMap, bumpScale: lowDetail ? .012 : .025, roughness: .92, metalness: .015 });
+    var brick = new THREE.MeshStandardMaterial({ color: 0xc18b72, map: brickMap, bumpMap: bumpMap, bumpScale: lowDetail ? .012 : .025, roughness: .92, metalness: .015, transparent: false, depthTest: true, depthWrite: true, side: THREE.FrontSide });
     var steel = new THREE.MeshStandardMaterial({ color: 0x182936, metalness: .82, roughness: .28 });
     var steelLight = new THREE.MeshStandardMaterial({ color: 0x687a84, metalness: .72, roughness: .34 });
     var concrete = new THREE.MeshStandardMaterial({ color: 0x4b565d, roughness: .88, metalness: .06 });
     var warm = new THREE.MeshStandardMaterial({ color: 0xffd69a, roughness: .25, emissive: 0xffa64d, emissiveIntensity: 1.3 });
     var cyan = new THREE.MeshStandardMaterial({ color: 0x48d6ca, roughness: .24, emissive: 0x168e8a, emissiveIntensity: 1.1 });
     var dark = new THREE.MeshStandardMaterial({ color: 0x101b25, roughness: .42, metalness: .42 });
-    var glass = new THREE.MeshStandardMaterial({ color: 0x77a8b8, roughness: .22, metalness: .2, transparent: true, opacity: .38, depthWrite: false, side: THREE.DoubleSide });
+    var glass = new THREE.MeshStandardMaterial({ color: 0x77a8b8, roughness: .22, metalness: .2, transparent: true, opacity: .32, depthTest: true, depthWrite: false, side: THREE.FrontSide });
     var wood = new THREE.MeshStandardMaterial({ color: 0x856042, roughness: .72 });
     var boxGeometryCache = new Map(), sphereGeometryCache = new Map();
     var getBoxGeometry = function (w, h, d) {
