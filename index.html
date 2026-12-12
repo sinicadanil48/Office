@@ -120,7 +120,7 @@ html,body{overscroll-behavior:none;overflow:hidden;position:fixed;inset:0;width:
 #room{position:fixed;inset:0;z-index:2;background:transparent!important}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/three@0.152.2/build/three.min.js"></script>
-<script src="./city-environment.js?v=20261213-city-v9-city-boundary-fixes"></script>
+<script src="./city-environment.js?v=20261213-city-v10-opaque-city-ground-camera"></script>
 <script src="./GridSystem.js"></script>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.152.2/build/three.module.js"}}</script>
 <style>
@@ -5655,7 +5655,7 @@ function updateThreeCamera(){
  if(towerOverviewActive){
   // Keep the overview camera deterministic: bounds from imported furniture/transparent hit meshes
   // are not reliable on mobile WebGL and can push the whole building outside the frustum.
-  const aspect=Math.max(.32,threeWidth/Math.max(1,threeHeight)),garage=OfficeBuildingFloors.getFloor(buildingFloors,0),overviewFloors=towerOverviewMode==="garage"?(garage?[garage]:[]):OfficeBuildingFloors.towerFloors(buildingFloors),count=Math.max(1,overviewFloors.length+(towerOverviewMode==="tower"&&upperFloorPreviewOn?1:0)),spacing=2.55,maxGrid=overviewFloors.reduce((max,floor)=>Math.max(max,Number(floor.gridSize)||5),5),pitch=towerOrbitPitch,yaw=towerOrbitYaw;
+  const aspect=Math.max(.32,threeWidth/Math.max(1,threeHeight)),garage=OfficeBuildingFloors.getFloor(buildingFloors,0),overviewFloors=towerOverviewMode==="garage"?(garage?[garage]:[]):OfficeBuildingFloors.towerFloors(buildingFloors),count=Math.max(1,overviewFloors.length+(towerOverviewMode==="tower"&&upperFloorPreviewOn?1:0)),spacing=2.55,maxGrid=overviewFloors.reduce((max,floor)=>Math.max(max,Number(floor.gridSize)||5),5),pitch=clampTowerOverviewPitch(towerOrbitPitch),yaw=towerOrbitYaw;
   const overviewCameraKey=["tower",towerOverviewMode,threeWidth,threeHeight,count,maxGrid,towerOrbitYaw,towerOrbitPitch,towerOrbitZoom,towerOrbitPanX,towerOrbitPanY,towerOrbitPanZ].join("|");
   if(overviewCameraKey===threeCameraCacheKey)return;
   const baseHeight=Math.max(towerOverviewMode==="garage"?14:17.5,count*2.65+6.5,maxGrid*.9+(count>2?12:8.5));
@@ -6340,7 +6340,7 @@ function openBuildingOverview(mode){
  const progress=OfficeBuildingFloors.towerProgress(buildingFloors);
  towerOverviewMode=progress.built>0?"tower":"garage";
  // Always open at a known framing; stale orbit pan from a previous session must not hide the building.
- towerOrbitYaw=.55;towerOrbitPitch=.48;towerOrbitZoom=1.04;towerOrbitPanX=0;towerOrbitPanY=0;towerOrbitPanZ=0;
+ towerOrbitYaw=.55;towerOrbitPitch=.58;towerOrbitZoom=1.04;towerOrbitPanX=0;towerOrbitPanY=0;towerOrbitPanZ=0;
  if(threeContextLost){toast("3D-движок восстанавливает графический контекст. Повторите открытие через секунду.");return;}
  if(towerOverviewGroup){threeScene.remove(towerOverviewGroup);disposeThreeTree(towerOverviewGroup);towerOverviewGroup=null;}
  try{
@@ -6367,7 +6367,7 @@ function openBuildingOverview(mode){
  threeCanvas.style.position="fixed";threeCanvas.style.inset="0";threeCanvas.style.width="100vw";threeCanvas.style.height="var(--tg-viewport-height,100dvh)";
  threeCanvas.style.display="block";threeCanvas.style.visibility="visible";threeCanvas.style.opacity="1";threeCanvas.style.zIndex="44";threeCanvas.style.pointerEvents="auto";
  canvas.style.visibility="hidden";canvas.style.pointerEvents="none";
- threeCanvas.style.touchAction="none";threeCanvas.style.userSelect="none";threeRoot.visible=false;if(threeBuildingStackGroup)threeBuildingStackGroup.visible=false;if(threeEnvironmentGroup)threeEnvironmentGroup.visible=false;if(upperFloorPreviewGroup)upperFloorPreviewGroup.visible=false;threeBackdrop.style.visibility="hidden";threeScene.background=new THREE.Color(0x091522);threeScene.fog=new THREE.FogExp2(0x9b7c72,.012);threeAtmosphereTransition=null;
+ threeCanvas.style.touchAction="none";threeCanvas.style.userSelect="none";threeRoot.visible=false;if(threeBuildingStackGroup)threeBuildingStackGroup.visible=false;if(threeEnvironmentGroup)threeEnvironmentGroup.visible=false;if(upperFloorPreviewGroup)upperFloorPreviewGroup.visible=false;threeBackdrop.style.visibility="hidden";threeScene.background=new THREE.Color(0x465257);threeScene.fog=new THREE.FogExp2(0x586469,.0028);threeAtmosphereTransition=null;
  const ui=towerOverviewEnsureUI();ui.classList.add("show");document.body.classList.add("tower-overview-active");updateTowerOverviewUI();threeCameraCacheKey="";
  try{
   const drawTowerFirstFrame=()=>{
@@ -9005,7 +9005,12 @@ rebuildThreeScene=function(){
  SysadminRepairController.prototype.update=function(dt,time){_sysUpdate.call(this,dt,time);if(this.character?.parent&&this.phase!=="idle")officeClampXZ(this.character.position);};
 
 // Tower interaction controller shares the application IIFE so it can access the private 3D scene state.
-let towerOrbitYaw=.55,towerOrbitPitch=.48,towerOrbitZoom=1.04,towerOrbitPanX=0,towerOrbitPanY=0,towerOrbitPanZ=0;
+function clampTowerOverviewPitch(value){
+ const minElevation=Math.PI/2-(62*Math.PI/180);
+ const maxElevation=Math.PI/2-(35*Math.PI/180);
+ return Math.max(minElevation,Math.min(maxElevation,Number(value)||.58));
+}
+let towerOrbitYaw=.55,towerOrbitPitch=.58,towerOrbitZoom=1.04,towerOrbitPanX=0,towerOrbitPanY=0,towerOrbitPanZ=0;
 (function(){
  const attach=()=>{
   if(!threeCanvas||typeof towerOverviewEnsureUI!=="function")return;
@@ -9027,7 +9032,7 @@ let towerOrbitYaw=.55,towerOrbitPitch=.48,towerOrbitZoom=1.04,towerOrbitPanX=0,t
    const b=e.target.closest("button");if(!b)return;
    if(b.dataset.pan){const d={up:[0,-42],down:[0,42],left:[-42,0],right:[42,0]}[b.dataset.pan];moveByScreen(d[0],d[1]);return;}
    if(b.dataset.mode){dragMode=dragMode==="rotate"?"pan":"rotate";b.textContent=dragMode==="rotate"?"⟳":"✥";b.setAttribute("aria-label",dragMode==="rotate"?"Режим вращения: переключить на перемещение":"Режим перемещения: переключить на вращение");return;}
-   const action=b.dataset.orbit;if(action==="in")towerOrbitZoom=clamp(towerOrbitZoom*1.18,.4,3);else if(action==="out")towerOrbitZoom=clamp(towerOrbitZoom/1.18,.4,3);else{towerOrbitYaw=.68;towerOrbitPitch=.48;towerOrbitZoom=1;towerOrbitPanX=0;towerOrbitPanY=0;towerOrbitPanZ=0;}refresh();
+   const action=b.dataset.orbit;if(action==="in")towerOrbitZoom=clamp(towerOrbitZoom*1.18,.4,3);else if(action==="out")towerOrbitZoom=clamp(towerOrbitZoom/1.18,.4,3);else{towerOrbitYaw=.68;towerOrbitPitch=.58;towerOrbitZoom=1;towerOrbitPanX=0;towerOrbitPanY=0;towerOrbitPanZ=0;}refresh();
   });
   const canvas=ui,pointers=new Map();let gesture=null;canvas.style.touchAction="none";canvas.style.userSelect="none";canvas.style.pointerEvents="auto";
   const point=e=>{const r=canvas.getBoundingClientRect();return{x:e.clientX-r.left,y:e.clientY-r.top};};
@@ -9063,7 +9068,7 @@ let towerOrbitYaw=.55,towerOrbitPitch=.48,towerOrbitZoom=1.04,towerOrbitPanX=0,t
    if(Math.hypot(p.x-gesture.startX,p.y-gesture.startY)>5)gesture.moved=true;
    if(gesture.moved){
     if(gesture.mode==="pan")moveByScreen(dx,dy);
-    else{towerOrbitYaw-=dx*.0065;towerOrbitPitch=clamp(towerOrbitPitch+dy*.0048,.14,1.22);refresh();}
+    else{towerOrbitYaw-=dx*.0065;towerOrbitPitch=clampTowerOverviewPitch(towerOrbitPitch+dy*.0048);refresh();}
    }
    gesture.lastX=p.x;gesture.lastY=p.y;
   },true);
