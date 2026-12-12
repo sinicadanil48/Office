@@ -146,6 +146,7 @@
   let projectiles=[],beams=[],impacts=[],debris=[],roundQueue=[],liveSequence=null,battle=null,finishSequence=null,finishedResult=null;
   let cameraTargetPosition=camera.position.clone();
   let cameraTargetLook=new THREE.Vector3(0,4,0);
+  const overviewPosition=camera.position.clone(),overviewLook=new THREE.Vector3(0,4,0);
   let cameraShakeUntil=0,cameraShakeStrength=0;
   function towerFor(side,power){
    const spec=blueprint(power,side),colors=palette[side],group=new THREE.Group();
@@ -243,7 +244,7 @@
    const maxHeight=Math.max(playerTower?.userData.spec.height||6,opponentTower?.userData.spec.height||6);
    const targetY=.34+maxHeight*.49,verticalFov=THREE.MathUtils.degToRad(camera.fov),horizontalFov=2*Math.atan(Math.tan(verticalFov/2)*camera.aspect);
    const halfHeight=maxHeight*.56+1.15,halfWidth=3.75+1.55,distance=Math.max(halfHeight/Math.tan(verticalFov/2),halfWidth/Math.tan(horizontalFov/2))*1.17;
-   camera.position.set(0,targetY+distance*.19,distance);cameraTargetPosition.copy(camera.position);cameraTargetLook.set(0,targetY,0);camera.updateProjectionMatrix();
+   camera.position.set(0,targetY+distance*.19,distance);overviewPosition.copy(camera.position);overviewLook.set(0,targetY,0);cameraTargetPosition.copy(overviewPosition);cameraTargetLook.copy(overviewLook);camera.updateProjectionMatrix();
   }
   function paintHealth(){
    ["player","opponent"].forEach(side=>{
@@ -309,7 +310,7 @@
   }
   function setCameraFocus(side,intensity=1){
    const tower=side==="player"?playerTower:opponentTower,x=tower?tower.position.x:0,h=tower?.userData.spec.height||6;
-   cameraTargetPosition.set(x*.24,Math.max(6,h*.72),camera.position.z-(intensity*.9));cameraTargetLook.set(x*.18,h*.47,0);
+   cameraTargetPosition.set(x*.28,Math.max(5.5,h*.69),overviewPosition.z-(intensity*1.25));cameraTargetLook.set(x*.2,h*.49,.1);
   }
   function addDamageMark(tower){
    if(!tower)return;const data=tower.userData;if(data.damageMarks.length>=8)return;
@@ -375,6 +376,7 @@
    health[targetSide]=next;paintHealth();
    if(next<before)showCombatCallout(targetSide,before-next,critical,sabotage,false);
    if(target)updateDamageState(target,next);
+   if(target&&next<before)setCameraFocus(targetSide,.38);
    if(target){
     const data=target.userData;data.damageUntil=performance.now()+1050;data.impactCount++;
     addDamageMark(target);
@@ -565,14 +567,14 @@
     battle.lastLaunchedRound=round.round;
     strike(round,{label:round.critical?"КРИТИЧЕСКАЯ АТАКА":round.attackerTactic==="breach"?"БРОНЕБОЙНЫЙ ПРОРЫВ":"АТАКА · РАУНД "+round.round},time);
    }
-   if(roundElapsed>4600){cameraTargetPosition.set(0,9.2,22);cameraTargetLook.set(0,4,0);}
+   if(roundElapsed>4600){cameraTargetPosition.copy(overviewPosition);cameraTargetLook.copy(overviewLook);}
   }
   function animateLiveQueue(time){
    if(!liveSequence&&roundQueue.length){
     const item=roundQueue.shift();
     liveSequence={item,started:time,launched:false,completed:false};
     const round=item.round,meta=item.meta||{};
-    cameraTargetPosition.set(0,8.8,19);cameraTargetLook.set(0,4.1,0);
+    cameraTargetPosition.copy(overviewPosition).add(new THREE.Vector3(0,0,-.8));cameraTargetLook.copy(overviewLook);
     [playerTower,opponentTower].forEach(tower=>{if(tower)tower.userData.chargeUntil=time+1450;});
     say(roundLabel,"РАУНД "+(round.round||round.round_number||"—")+" / 3 · ПОДГОТОВКА АТАКИ");
     say(status,"ЭНЕРГИЯ НАКАПЛИВАЕТСЯ · ЩИТЫ АКТИВНЫ");
@@ -593,7 +595,7 @@
     liveSequence.completed=true;
     if(typeof meta.onComplete==="function")meta.onComplete(round);
     liveSequence=null;
-    cameraTargetPosition.set(0,9.2,22);cameraTargetLook.set(0,4,0);
+    cameraTargetPosition.copy(overviewPosition);cameraTargetLook.copy(overviewLook);
    }
   }
   function animateFinishSequence(time){
@@ -607,7 +609,7 @@
     return;
    }
    if(!sequence.launched){
-    sequence.launched=true;cameraTargetPosition.set(0,8.3,18.2);cameraTargetLook.set(0,3.9,0);
+    sequence.launched=true;cameraTargetPosition.copy(overviewPosition).add(new THREE.Vector3(0,.35,-1.7));cameraTargetLook.copy(overviewLook);
     const from=winner==="player"?playerTower:opponentTower,to=loser==="player"?playerTower:opponentTower;
     if(to&&health[loser]>0)addProjectile(from,to,palette[winner].bright,true,time,health[loser],true,false);
     else if(to&&!to.userData.collapse)beginCollapse(to);
@@ -679,7 +681,7 @@
    roundQueue=[];liveSequence=null;finishSequence=null;projectiles.forEach(clearProjectile);projectiles=[];beams.forEach(item=>{scene.remove(item.mesh);item.mesh.geometry.dispose();item.mesh.material.dispose();});beams=[];debris.forEach(item=>{if(item.light){scene.remove(item.light);}else{scene.remove(item.mesh);item.mesh.geometry.dispose();item.mesh.material.dispose();}});debris=[];
    impacts.forEach(item=>{scene.remove(item.mesh);item.mesh.geometry.dispose();item.mesh.material.dispose();});impacts=[];
    resetHealth();battle={result,started:performance.now(),completed:false,lastFocusRound:-1,lastLaunchedRound:0,onRound:meta.onRound||null,onComplete:meta.onComplete||null};
-   finishedResult=null;cameraTargetPosition.set(0,9.2,22);cameraTargetLook.set(0,4,0);
+   finishedResult=null;cameraTargetPosition.copy(overviewPosition);cameraTargetLook.copy(overviewLook);
    say(status,"АРЕНА АКТИВИРОВАНА · ГОТОВНОСТЬ К БОЮ");say(roundLabel,"БОЕВОЙ ПРОТОКОЛ · 3 РАУНДА");
    if(!active)setActive(true);return true;
   }
@@ -699,7 +701,7 @@
    battle=null;roundQueue=[];liveSequence=null;
    finishSequence={winnerSide,loserSide:winnerSide==="player"?"opponent":"player",started:performance.now(),launched:false,
     onComplete:typeof onComplete==="function"?onComplete:null};
-   cameraTargetPosition.set(0,8.3,18.2);cameraTargetLook.set(0,3.9,0);
+   cameraTargetPosition.copy(overviewPosition).add(new THREE.Vector3(0,.35,-1.7));cameraTargetLook.copy(overviewLook);
    say(status,"ПОСЛЕДНИЙ ПРИКАЗ · ПОДГОТОВКА ФИНАЛЬНОГО ЗАЛПА");
    say(roundLabel,"ФИНАЛЬНЫЙ УДАР · РАЗРУШЕНИЕ БАШНИ");
    if(!active)setActive(true);return true;
