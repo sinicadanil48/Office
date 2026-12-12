@@ -134,8 +134,8 @@
    const effectiveOpponentDefense=playerDefenseScore*(1-opponentAttackTactic.breach*(playerAbilityNow&&playerAbility==="fortify" ? .45 : 1))*(opponentSabotage?(playerAbilityNow&&playerAbility==="fortify" ? .93 : .86):1);
    const playerLanded=playerAttackScore>effectivePlayerDefense;
    const opponentLanded=opponentAttackScore>effectiveOpponentDefense;
-   const playerMargin=playerAttackScore-effectiveOpponentDefense+(playerCounter?playerDefenseScore*.16:0);
-   const opponentMargin=opponentAttackScore-effectivePlayerDefense+(opponentCounter?opponentDefenseScore*.16:0);
+   const playerMargin=playerAttackScore-effectivePlayerDefense+(playerCounter?playerDefenseScore*.16:0);
+   const opponentMargin=opponentAttackScore-effectiveOpponentDefense+(opponentCounter?opponentDefenseScore*.16:0);
    let winnerSide;
    if(playerLanded&&!opponentLanded)winnerSide="player";
    else if(opponentLanded&&!playerLanded)winnerSide="opponent";
@@ -157,7 +157,7 @@
     blocked:attackingSideWon?false:attackingSide==="player"?!playerLanded:!opponentLanded,
     playerAttack:playerAttackScore,opponentAttack:opponentAttackScore,
     playerDefense:playerDefenseScore,opponentDefense:opponentDefenseScore,
-    playerEffectiveDefense:effectiveOpponentDefense,opponentEffectiveDefense:effectivePlayerDefense,
+    playerEffectiveDefense:effectivePlayerDefense,opponentEffectiveDefense:effectiveOpponentDefense,
     playerLanded,opponentLanded,playerCritical,opponentCritical,playerSabotage,opponentSabotage,
     playerCounter,opponentCounter,
     playerAttackTactic:playerAttackTactic.id,opponentAttackTactic:opponentAttackTactic.id,
