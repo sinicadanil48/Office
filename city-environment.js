@@ -278,7 +278,24 @@
       var height = floors * .72 + .62, style = ((Number(spec.style) || 0) % 3 + 3) % 3;
       var yaw = Number(spec.rotationY) || 0;
       var rnd = seeded(Math.round(spec.x * 17 + spec.z * 31 + floors * 71 + style * 17));
-      addLocalBox(bodies[style], spec, yaw, 0, height / 2 - .16, 0, width, height, depth, 0xffffff);
+      var hasStorefront = style !== 1 && floors >= 5;
+      if (!hasStorefront) {
+        addLocalBox(bodies[style], spec, yaw, 0, height / 2 - .16, 0, width, height, depth, 0xffffff);
+      } else {
+        // Split the lower brick podium around a real glazed opening instead of layering glass over a solid wall.
+        var lowerHeight = .86, shopWidth = width * .68, pierWidth = (width - shopWidth) / 2;
+        var lowerCenterY = -.16 + lowerHeight / 2;
+        addLocalBox(bodies[style], spec, yaw, -width / 2 + pierWidth / 2, lowerCenterY, 0, pierWidth, lowerHeight, depth, 0xffffff);
+        addLocalBox(bodies[style], spec, yaw, width / 2 - pierWidth / 2, lowerCenterY, 0, pierWidth, lowerHeight, depth, 0xffffff);
+        addLocalBox(bodies[style], spec, yaw, 0, lowerCenterY, -depth / 2 + .07, width, lowerHeight, .14, 0xffffff);
+        var upperHeight = height - .94;
+        addLocalBox(bodies[style], spec, yaw, 0, (.78 + height - .16) / 2, 0, width, upperHeight, depth, 0xffffff);
+        addLocalBox(storefronts, spec, yaw, 0, .34, depth / 2 - .075, shopWidth - .10, .52, .035);
+        addLocalBox(bands, spec, yaw, 0, .045, depth / 2 - .055, shopWidth + .04, .075, .12);
+        addLocalBox(bands, spec, yaw, 0, .665, depth / 2 - .055, shopWidth + .08, .10, .13);
+        addLocalBox(bands, spec, yaw, -shopWidth / 2, .355, depth / 2 - .055, .065, .60, .13);
+        addLocalBox(bands, spec, yaw, shopWidth / 2, .355, depth / 2 - .055, .065, .60, .13);
+      }
       addLocalBox(bands, spec, yaw, 0, height - .12, 0, width + .16, .16, depth + .16);
       addLocalBox(roofs, spec, yaw, 0, height + .02, 0, width + .22, .13, depth + .22);
       addLocalBox(bands, spec, yaw, -width / 2 + .05, height - .19, 0, .12, .18, depth + .14);
@@ -328,9 +345,6 @@
         for (var sideFin = -1; sideFin <= 1; sideFin += 2) {
           addLocalBox(facadeFins, spec, yaw, width / 2 + .065, height / 2 - .16, sideFin * (depth / 2 - .18), .075, height - .34, .035);
         }
-      } else if (floors >= 5) {
-        addLocalBox(storefronts, spec, yaw, 0, .42, depth / 2 + .055, width * .70, .48, .055, 0xb9d3d5);
-        addLocalBox(bands, spec, yaw, 0, .70, depth / 2 + .075, width * .74, .045, .085, 0x263e4d);
       }
 
       // One landmark receives a stepped penthouse crown and a taller antenna silhouette.
