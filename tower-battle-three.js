@@ -271,6 +271,30 @@
   }
   const platformGeometry=new THREE.BoxGeometry(3.65,.27,3.18);
   const ringGeometry=new THREE.EdgesGeometry(new THREE.BoxGeometry(3.69,.29,3.22));
+  const sharedGeometrySet=new Set(Object.values(shared).filter(value=>value&&value.isBufferGeometry).concat([platformGeometry,ringGeometry]));
+  const sharedMaterialSet=new Set(Object.values(env));
+  const sharedTextureSet=new Set([hexTexture,asphaltTexture,concreteTexture]);
+  const disposedGeometries=new Set(),disposedMaterials=new Set(),disposedTextures=new Set(sharedTextureSet);
+  function releaseGeometry(geometry){
+   if(!geometry||sharedGeometrySet.has(geometry)||disposedGeometries.has(geometry))return;
+   disposedGeometries.add(geometry);geometry.dispose();
+  }
+  function releaseMaterial(materialValue){
+   if(!materialValue||sharedMaterialSet.has(materialValue)||disposedMaterials.has(materialValue))return;
+   disposedMaterials.add(materialValue);
+   ["map","alphaMap","aoMap","emissiveMap","normalMap","roughnessMap","metalnessMap","roughnessMap"].forEach(key=>{
+    const texture=materialValue[key];
+    if(texture&&!sharedTextureSet.has(texture)&&!disposedTextures.has(texture)){disposedTextures.add(texture);texture.dispose();}
+   });
+   materialValue.dispose();
+  }
+  function releaseTree(target){
+   if(!target)return;
+   target.traverse(object=>{
+    releaseGeometry(object.geometry);
+    if(Array.isArray(object.material))object.material.forEach(releaseMaterial);else releaseMaterial(object.material);
+   });
+  }
   const platformGeometry=new THREE.BoxGeometry(3.65,.27,3.18);
   const ringGeometry=new THREE.EdgesGeometry(new THREE.BoxGeometry(3.69,.29,3.22));
   let ownPower=initial.ownPower||{attack:80,defense:82,overall:81};
@@ -461,11 +485,7 @@
   const starGeometry=new THREE.BufferGeometry();starGeometry.setAttribute("position",new THREE.Float32BufferAttribute(starPositions,3));
   const stars=new THREE.Points(starGeometry,new THREE.PointsMaterial({color:0x9bcbd8,size:.045,transparent:true,opacity:.65}));scene.add(stars);
   function disposeTower(group){
-   if(!group)return;scene.remove(group);
-   group.traverse(object=>{
-    if(object.geometry&&object.geometry!==shared.windowGeometry&&object.geometry!==shared.sideWindowGeometry&&object.geometry!==shared.floorStripGeometry&&object.geometry!==platformGeometry&&object.geometry!==ringGeometry)object.geometry.dispose();
-    if(object.material&&!Object.values(env).includes(object.material)){if(Array.isArray(object.material))object.material.forEach(m=>m.dispose());else object.material.dispose();}
-   });
+   if(!group)return;scene.remove(group);releaseTree(group);
   }
   function placeTowers(){
    disposeTower(playerTower);disposeTower(opponentTower);
@@ -511,18 +531,18 @@
    const actor=side==="player"?playerTower:opponentTower,target=side==="player"?opponentTower:playerTower;
    if(!actor)return;
    showAbilityCallout(side,ability);
-   const point=new THREE.Vector3(actor.position.x,.34+actor.userData.spec.height*.72,.78);
+   const point=new THREE.Vector3(actor.position.x,.34+actor.userData.spec.height*.72,1.23);
    const ringAt=(position,color,radius,duration=920)=>{
     const ring=new THREE.Mesh(new THREE.TorusGeometry(radius,.035,7,40),new THREE.MeshBasicMaterial({color,transparent:true,opacity:.95,blending:THREE.AdditiveBlending}));
     ring.position.copy(position);ring.rotation.x=Math.PI/2;scene.add(ring);pushImpact({mesh:ring,start:time,duration,baseScale:1});
    };
    if(ability==="overdrive"){
     actor.userData.chargeUntil=time+1900;createImpactBurst(point,palette[side].bright,true);
-    ringAt(new THREE.Vector3(actor.position.x,.34+actor.userData.spec.height*.7,.78),palette[side].bright,.72,1100);
+    ringAt(new THREE.Vector3(actor.position.x,.34+actor.userData.spec.height*.7,1.23),palette[side].bright,.72,1100);
    }else if(ability==="fortify"){
     actor.userData.shieldUntil=time+2450;actor.userData.shieldStrength=1.52;
-    createImpactBurst(new THREE.Vector3(actor.position.x,.34+actor.userData.spec.height*.52,.78),palette[side].bright,true);
-    ringAt(new THREE.Vector3(actor.position.x,.34+actor.userData.spec.height*.42,.78),palette[side].bright,1.12,1050);
+    createImpactBurst(new THREE.Vector3(actor.position.x,.34+actor.userData.spec.height*.52,1.23),palette[side].bright,true);
+    ringAt(new THREE.Vector3(actor.position.x,.34+actor.userData.spec.height*.42,1.23),palette[side].bright,1.12,1050);
    }else if(ability==="emp"&&target){
     target.userData.damageUntil=time+1450;target.userData.empUntil=time+1250;target.userData.chargeUntil=0;target.userData.shieldUntil=time+350;
     createImpactBurst(new THREE.Vector3(0,3.8,.4),0x8beaff,true);
@@ -530,9 +550,9 @@
    }
   }
   function updateDamageState(tower,hp){
-   if(!tower)return;const data=tower.userData,tier=hp<=28?2:hp<=60?1:0;
+   if(!tower)return;const data=tower.userData,tier=hp<=20?2:hp<50?1:0;
    data.windows.forEach((windowRecord,index)=>{
-     const seed=(index*17+(data.side==="player"?3:11))%19,off=tier===2?seed<13:tier===1?seed<5:false;
+     const seed=(index*17+(data.side==="player"?3:11))%19,off=tier===2?seed<16:tier===1?seed<9:false;
      windowRecord.mesh.setColorAt(windowRecord.index,off?windowRecord.darkColor:windowRecord.baseColor);
      windowRecord.mesh.instanceColor.needsUpdate=true;
     });
@@ -729,8 +749,8 @@
    const keep=[];
    projectiles.forEach(item=>{
     const t=clamp((time-item.launchTime)/item.duration,0,1);
-    const a=new THREE.Vector3(item.from.position.x,.34+item.from.userData.spec.height*.67,.78);
-    const b=new THREE.Vector3(item.to.position.x,.34+item.to.userData.spec.height*.64,.78);
+    const a=new THREE.Vector3(item.from.position.x,.34+item.from.userData.spec.height*.67,1.23);
+    const b=new THREE.Vector3(item.to.position.x,.34+item.to.userData.spec.height*.64,1.23);
     const point=a.clone().lerp(b,t);point.y+=Math.sin(t*Math.PI)*(item.tactic==="breach"?1.2:2.5);
     point.x+=Math.sin(t*Math.PI)*item.spread;
     point.z+=Math.sin(t*Math.PI)*item.spread*.46;
@@ -753,7 +773,7 @@
    });
    projectiles=keep;
    beams=beams.filter(item=>{
-    const t=clamp((time-item.launchTime)/item.duration,0,1),a=new THREE.Vector3(item.from.position.x,.34+item.from.userData.spec.height*.69,.78),b=new THREE.Vector3(item.to.position.x,.34+item.to.userData.spec.height*.58,.78),end=a.clone().lerp(b,t),delta=end.clone().sub(a),length=delta.length();
+    const t=clamp((time-item.launchTime)/item.duration,0,1),a=new THREE.Vector3(item.from.position.x,.34+item.from.userData.spec.height*.69,1.23),b=new THREE.Vector3(item.to.position.x,.34+item.to.userData.spec.height*.58,1.23),end=a.clone().lerp(b,t),delta=end.clone().sub(a),length=delta.length();
     item.mesh.position.copy(a).add(end).multiplyScalar(.5);item.mesh.scale.set(1,Math.max(.001,length),1);item.mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),delta.normalize());item.mesh.material.opacity=.95*(1-t*.55);
     if(t>=1){scene.remove(item.mesh);item.mesh.geometry.dispose();item.mesh.material.dispose();if(item.landed)applyDamage(item.to.userData.side,item.damage,item.critical,item.sabotage);else{showCombatCallout(item.to.userData.side,0,false,false,true);createImpactBurst(b,0x9fefff,true);}return false;}return true;
    });
@@ -913,7 +933,12 @@
     data.shieldWire.material.opacity=shielded&&!data.collapse ? (.055+.06*shieldPulse)*data.shieldStrength : 0;
     data.shieldWire.rotation.y=t*.32*(index? -1:1);
     data.shieldRing.rotation.z=t*.42*(index? -1:1);
-    data.shieldRing.material.opacity=shielded&&!data.collapse ? .78+.2*shieldPulse : .12;
+    data.shieldRing.material.opacity=shielded&&!data.collapse ? .72+.24*shieldPulse : .08;
+    data.shieldHex.material.opacity=shielded&&!data.collapse ? .26+.12*shieldPulse : 0;
+    data.shieldHex.rotation.y=t*.19*(index?1:-1);data.shieldHex.rotation.z=Math.sin(t*.3+index)*.035;
+    data.roofHalo.material.opacity=.58+.34*(.5+.5*Math.sin(t*2.7+index));
+    data.roofHalo.rotation.z=t*.42*(index?-1:1);
+    data.helipadRing.material.opacity=.72+.22*(.5+.5*Math.sin(t*2.1+index));
     if(data.collapse){
      const pose=collapsePose((time-data.collapse.startedAt)/TIMING.collapseMs,data.collapse.direction);
      tower.rotation.set(0,0,0);tower.position.set(data.baseX,0,0);
