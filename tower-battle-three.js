@@ -865,7 +865,7 @@
     if(!battle.finalHit){
      battle.finalHit=true;battle.finalHitAt=time;
      const loser=battle.result.winner==="attacker"?"opponent":"player";
-     cameraTargetPosition.set(0,8.3,17.2);cameraTargetLook.set(0,3.8,0);
+     cameraTargetPosition.copy(overviewPosition).add(new THREE.Vector3(0,.35,-1.45));cameraTargetLook.copy(overviewLook).add(new THREE.Vector3(0,.25,0));
      if(health[loser]>0)applyDamage(loser,health[loser],false,false);
      say(status,"ФИНАЛЬНЫЙ УДАР · БАШНЯ ПОТЕРЯЛА УСТОЙЧИВОСТЬ");
      return;
