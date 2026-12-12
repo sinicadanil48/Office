@@ -279,8 +279,8 @@
    if(!geometry||sharedGeometrySet.has(geometry)||disposedGeometries.has(geometry))return;
    disposedGeometries.add(geometry);geometry.dispose();
   }
-  function releaseMaterial(materialValue){
-   if(!materialValue||sharedMaterialSet.has(materialValue)||disposedMaterials.has(materialValue))return;
+  function releaseMaterial(materialValue,forceShared=false){
+   if(!materialValue||(!forceShared&&sharedMaterialSet.has(materialValue))||disposedMaterials.has(materialValue))return;
    disposedMaterials.add(materialValue);
    ["map","alphaMap","aoMap","emissiveMap","normalMap","roughnessMap","metalnessMap","roughnessMap"].forEach(key=>{
     const texture=materialValue[key];
@@ -1024,7 +1024,7 @@
    impacts.forEach(item=>{scene.remove(item.mesh);item.mesh.geometry.dispose();item.mesh.material.dispose();});impacts=[];
    debris.forEach(item=>{if(item.light){scene.remove(item.light);}else{scene.remove(item.mesh);item.mesh.geometry.dispose();item.mesh.material.dispose();}});debris=[];
    disposeTower(playerTower);disposeTower(opponentTower);
-   releaseTree(scene);Object.values(env).forEach(releaseMaterial);
+   releaseTree(scene);Object.values(env).forEach(materialValue=>releaseMaterial(materialValue,true));
    sharedGeometrySet.forEach(geometry=>{if(geometry&&!disposedGeometries.has(geometry)){disposedGeometries.add(geometry);geometry.dispose();}});
    sharedTextureSet.forEach(texture=>{if(texture&&!disposedTextures.has(texture)){disposedTextures.add(texture);texture.dispose();}});
    renderer.dispose();calloutLayer.remove();flashLayer.remove();floatingLabels.length=0;
