@@ -28,7 +28,7 @@ const root={
 assert.equal(arena.mount(root,{}),null,"A device without a loaded WebGL context must gracefully use the existing Canvas fallback");
 assert.equal(arena.mount(null,{}),null,"A missing arena root must be harmless");
 
-assert.equal(arena.version,7,"The arena API exposes cinematic combat, class ability FX and live-match finish sequence");
+assert.equal(arena.version,8,"The arena API exposes tactical preparation, hit routing and anchored destruction");
 assert.ok(source.includes("function showAbilityCallout(") && source.includes("function activateAbilityVisual("), "The 3D battle renderer must visualize all three corporation abilities");
 assert.ok(source.includes("function dispatchAttack(") && source.includes("function addLaserBeam(") && source.includes("function createAttackArc("), "Doctrine-specific projectiles, laser breach and EMP arcs must be rendered");
 assert.ok(source.includes("function replaceResult(") && source.includes("uOpacity") && source.includes("FogExp2"), "The arena exposes dynamic practice ability results, Fresnel shields and atmospheric fog");
@@ -37,7 +37,12 @@ assert.ok(source.includes("!emped") && source.includes("Math.max(playerTower.use
 assert.ok(source.includes("new THREE.ConeGeometry(.075,.28,7)") && source.includes("spread"), "Assault doctrine must launch oriented rockets in a spread salvo");
 assert.ok(source.includes("const impactLight=new THREE.PointLight(0xffffff,0,18,2)") && source.includes("pushDebris({"), "The mobile arena must reuse impact lighting and cap transient particle allocation");
 assert.ok(source.includes("round.playerLanded===true") && source.includes("round.opponentLanded===true"), "Practice battle rendering must consume independent hit results for both towers");
-assert.equal(arena.timing.practiceRoundMs,7600,"Practice rounds must have enough time to read the attack sequence");
+assert.ok(source.includes("onRoundComplete:meta.onRoundComplete||null") && source.includes("battle.completedRounds"), "The arena must signal round completion only after all impacts finish");
+assert.ok(source.includes("stackIndex*42") && source.includes("floatingLabels.filter(item=>item.side===side)"), "Multiple hit callouts for one tower must use separated vertical lanes");
+assert.ok(source.includes("collapsePivot.position.set(0,.34,0)") && source.includes("data.structure.position.set(0,-.34,0)"), "Tower destruction must rotate around a fixed base pivot");
+assert.ok(source.includes("Number(round.playerDamage)") && source.includes("Number(round.opponentDamage)") && source.includes("Number(round.playerCounterDamage)"), "Practice animations must use the exact direct and counter damage from the resolver");
+assert.equal(arena.timing.practiceRoundMs,8500,"Practice rounds include a complete preparation and impact-read window");
+assert.equal(arena.timing.practicePrepMs,3000,"Each practice round has a three-second tactical preparation phase");
 assert.equal(arena.timing.practiceFinishHoldMs,2400,"The final hit needs a visible destruction hold");
 assert.equal(arena.timing.liveRoundMs,5600,"Each live PvP round must play its full impact animation");
 assert.equal(arena.timing.projectileMs,1450,"Projectile travel must be visible instead of instantaneous");
