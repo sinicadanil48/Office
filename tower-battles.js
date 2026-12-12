@@ -6,7 +6,16 @@
  "use strict";
  const DEFENSE_EFFECTIVENESS=.88;
  function getRoundHitRouting(round={}){
-  return Object.freeze({playerAttackHitsOpponent:round.playerLanded===true,opponentAttackHitsPlayer:round.opponentLanded===true});
+  const playerCounterDamage=Math.max(0,Number(round.playerCounterDamage)||0);
+  const opponentCounterDamage=Math.max(0,Number(round.opponentCounterDamage)||0);
+  const playerIncomingDamage=Math.max(0,Number(round.opponentDamage)||0)+opponentCounterDamage;
+  const opponentIncomingDamage=Math.max(0,Number(round.playerDamage)||0)+playerCounterDamage;
+  return Object.freeze({
+   playerAttackHitsOpponent:round.playerLanded===true,
+   opponentAttackHitsPlayer:round.opponentLanded===true,
+   playerDamageTaken:playerIncomingDamage,
+   opponentDamageTaken:opponentIncomingDamage
+  });
  }
  function damageForHit(attack,defense,critical=false,sabotage=false){
   const ratio=Math.max(.35,numeric(attack,1))/Math.max(1,numeric(defense,1));
