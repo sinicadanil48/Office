@@ -568,7 +568,7 @@
     ringAt(new THREE.Vector3(actor.position.x,.34+actor.userData.spec.height*.42,1.23),palette[side].bright,1.12,1050);
    }else if(ability==="emp"&&target){
     target.userData.damageUntil=time+1450;target.userData.empUntil=time+1250;target.userData.chargeUntil=0;target.userData.shieldUntil=time+350;
-    createImpactBurst(new THREE.Vector3(0,3.8,.4),0x8beaff,true);
+    createImpactBurst(new THREE.Vector3(target.position.x,.34+target.userData.spec.height*.58,1.23),0x8beaff,true);
     createAttackArc(actor,target,0x8beaff,time+30);createAttackArc(actor,target,0x8beaff,time+90);
    }
   }
@@ -579,7 +579,7 @@
      windowRecord.mesh.setColorAt(windowRecord.index,off?windowRecord.darkColor:windowRecord.baseColor);
      windowRecord.mesh.instanceColor.needsUpdate=true;
     });
-   if(tier>data.damageTier){const point=new THREE.Vector3(tower.position.x,.34+data.spec.height*(tier===2 ? .62 : .48),.82);createImpactBurst(point,tier===2?0xffb36e:palette[data.side].bright,tier===2);
+   if(tier>data.damageTier){const point=new THREE.Vector3(tower.position.x,.34+data.spec.height*(tier===2 ? .62 : .48),1.23);createImpactBurst(point,tier===2?0xffb36e:palette[data.side].bright,tier===2);
     for(let i=0;i<(tier===2?4:2);i++){const smoke=new THREE.Mesh(new THREE.SphereGeometry(.12+Math.random()*.1,7,6),new THREE.MeshBasicMaterial({color:0x526674,transparent:true,opacity:.26,depthWrite:false}));smoke.position.copy(point);smoke.position.x+=(Math.random()-.5)*.9;scene.add(smoke);pushDebris({mesh:smoke,start:performance.now(),duration:1250+Math.random()*450,velocity:new THREE.Vector3((Math.random()-.5)*.3,.55+Math.random()*.45,0),gravity:-.12,spin:0,smoke:true});}
    }data.damageTier=tier;
   }
@@ -618,7 +618,7 @@
    pushImpact({mesh:ring,start:performance.now(),duration:850,baseScale:1});
    const count=heavy?26:15;
    for(let i=0;i<count;i++){
-    const sparkColor=i%4===0?0xffe6bd:color;
+    const sparkColor=i%3===0?0xfff0c3:i%3===1?0xffbc66:color;
     const geometry=i%3===0?new THREE.BoxGeometry(.09,.09,.09):new THREE.SphereGeometry(.055,7,6);
     const mesh=new THREE.Mesh(geometry,new THREE.MeshBasicMaterial({color:sparkColor,transparent:true,opacity:.98}));
     mesh.position.copy(position);
@@ -703,14 +703,23 @@
    projectiles.push({mesh,trail,trailPositions,from,to,color,landed,launchTime,duration:tactic==="precision"?TIMING.projectileMs*.56:tactic==="disruption"?TIMING.projectileMs*.82:TIMING.projectileMs,damage,critical,sabotage,tactic,visualOnly,spread});
   }
   function createAttackArc(from,to,color,time){
-   const points=[],a=new THREE.Vector3(from.position.x,.34+from.userData.spec.height*.63,.25),b=new THREE.Vector3(to.position.x,.34+to.userData.spec.height*.56,.25);
-   for(let i=0;i<8;i++){const t=i/7,point=a.clone().lerp(b,t);point.y+=Math.sin(t*Math.PI)*(.5+Math.random()*.55)+(Math.random()-.5)*.28;point.z+=(Math.random()-.5)*.42;points.push(point);}
-   const line=new THREE.Line(new THREE.BufferGeometry().setFromPoints(points),new THREE.LineBasicMaterial({color,transparent:true,opacity:.92,blending:THREE.AdditiveBlending}));scene.add(line);pushImpact({mesh:line,start:time,duration:520,baseScale:1});
+   const points=[],a=new THREE.Vector3(from.position.x,.34+from.userData.spec.height*.63,1.235),b=new THREE.Vector3(to.position.x,.34+to.userData.spec.height*.56,1.235);
+   for(let i=0;i<10;i++){const t=i/9,point=a.clone().lerp(b,t);point.y+=Math.sin(t*Math.PI)*(.55+Math.random()*.62)+(Math.random()-.5)*.2;point.z+=(Math.random()-.5)*.16;points.push(point);}
+   const line=new THREE.Line(new THREE.BufferGeometry().setFromPoints(points),new THREE.LineBasicMaterial({color,transparent:true,opacity:.96,blending:THREE.AdditiveBlending,depthWrite:false}));scene.add(line);pushImpact({mesh:line,start:time,duration:560,baseScale:1});
+   for(let branch=0;branch<3;branch++){
+    const t=.22+branch*.23,start=a.clone().lerp(b,t),end=start.clone();
+    start.y+=Math.sin(t*Math.PI)*.52;end.x+=(Math.random()-.5)*.78;end.y+=(Math.random()-.5)*1.1;end.z+=.08;
+    const forkPoints=[start,start.clone().lerp(end,.34).add(new THREE.Vector3((Math.random()-.5)*.12,.18,.025)),start.clone().lerp(end,.72),end];
+    const fork=new THREE.Line(new THREE.BufferGeometry().setFromPoints(forkPoints),new THREE.LineBasicMaterial({color:0xc9f8ff,transparent:true,opacity:.9,blending:THREE.AdditiveBlending,depthWrite:false}));scene.add(fork);pushImpact({mesh:fork,start:time+branch*22,duration:440,baseScale:1});
+   }
   }
   function addLaserBeam(from,to,color,landed,launchTime,damage,critical,sabotage){
-   const material=new THREE.MeshBasicMaterial({color,transparent:true,opacity:.92,depthWrite:false,blending:THREE.AdditiveBlending,side:THREE.DoubleSide});
-   const mesh=new THREE.Mesh(new THREE.CylinderGeometry(.13,.19,1,9,1,true),material);scene.add(mesh);beams.push({mesh,from,to,color,landed,launchTime,duration:1120,damage,critical,sabotage});
-   const ring=new THREE.Mesh(new THREE.TorusGeometry(.46,.035,7,36),new THREE.MeshBasicMaterial({color,transparent:true,opacity:.95,blending:THREE.AdditiveBlending}));ring.position.set(from.position.x,.34+from.userData.spec.height+.9,.2);scene.add(ring);pushImpact({mesh:ring,start:launchTime,duration:760,baseScale:1});
+   const material=new THREE.MeshBasicMaterial({color,transparent:true,opacity:.22,depthWrite:false,blending:THREE.AdditiveBlending,side:THREE.DoubleSide});
+   const mesh=new THREE.Mesh(new THREE.CylinderGeometry(.15,.2,1,10,1,true),material);
+   const coreMaterial=new THREE.MeshBasicMaterial({color:0xf5ffff,transparent:true,opacity:.98,depthWrite:false,blending:THREE.AdditiveBlending,side:THREE.DoubleSide});
+   const core=new THREE.Mesh(new THREE.CylinderGeometry(.035,.052,1,9,1,true),coreMaterial);mesh.add(core);scene.add(mesh);
+   beams.push({mesh,coreMaterial,from,to,color,landed,launchTime,duration:1120,damage,critical,sabotage});
+   const ring=new THREE.Mesh(new THREE.TorusGeometry(.46,.035,7,36),new THREE.MeshBasicMaterial({color,transparent:true,opacity:.95,blending:THREE.AdditiveBlending}));ring.position.set(from.position.x,.34+from.userData.spec.height+.9,1.23);scene.add(ring);pushImpact({mesh:ring,start:launchTime,duration:760,baseScale:1});
   }
   function dispatchAttack(from,to,color,landed,launchTime,damage,critical,sabotage,tactic){
    const style=tactic||"assault";if(style==="breach"){addLaserBeam(from,to,color,landed,launchTime,damage,critical,sabotage);return;}
@@ -798,16 +807,16 @@
     item.trail.geometry.attributes.position.needsUpdate=true;
     if(t>=1){
      if(item.landed&&!item.visualOnly)applyDamage(item.to.userData.side,item.damage,item.critical,item.sabotage);
-     else if(!item.landed&&!item.visualOnly){item.to.userData.shieldUntil=time+1450;showCombatCallout(item.to.userData.side,0,false,false,true);createImpactBurst(b,0x9fefff,false);}
-     else if(item.visualOnly){if(item.landed)createImpactBurst(b,item.color,false);else{item.to.userData.shieldUntil=time+950;createImpactBurst(b,0x9fefff,false);}}
+     else if(!item.landed&&!item.visualOnly){item.to.userData.shieldUntil=time+1450;showCombatCallout(item.to.userData.side,0,false,false,true);createShieldContact(item.to,b,item.color);createImpactBurst(b,0x9fefff,false);}
+     else if(item.visualOnly){if(item.landed)createImpactBurst(b,item.color,false);else{item.to.userData.shieldUntil=time+950;createShieldContact(item.to,b,item.color);createImpactBurst(b,0x9fefff,false);}}
      clearProjectile(item);
     }else keep.push(item);
    });
    projectiles=keep;
    beams=beams.filter(item=>{
     const t=clamp((time-item.launchTime)/item.duration,0,1),a=new THREE.Vector3(item.from.position.x,.34+item.from.userData.spec.height*.69,1.23),b=new THREE.Vector3(item.to.position.x,.34+item.to.userData.spec.height*.58,1.23),end=a.clone().lerp(b,t),delta=end.clone().sub(a),length=delta.length();
-    item.mesh.position.copy(a).add(end).multiplyScalar(.5);item.mesh.scale.set(1,Math.max(.001,length),1);item.mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),delta.normalize());item.mesh.material.opacity=.95*(1-t*.55);
-    if(t>=1){scene.remove(item.mesh);item.mesh.geometry.dispose();item.mesh.material.dispose();if(item.landed)applyDamage(item.to.userData.side,item.damage,item.critical,item.sabotage);else{showCombatCallout(item.to.userData.side,0,false,false,true);createImpactBurst(b,0x9fefff,true);}return false;}return true;
+    item.mesh.position.copy(a).add(end).multiplyScalar(.5);item.mesh.scale.set(1,Math.max(.001,length),1);item.mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),delta.normalize());item.mesh.material.opacity=.28*(1-t*.55);item.coreMaterial.opacity=.98*(1-t*.55);
+    if(t>=1){scene.remove(item.mesh);releaseTree(item.mesh);if(item.landed)applyDamage(item.to.userData.side,item.damage,item.critical,item.sabotage);else{item.to.userData.shieldUntil=time+1450;showCombatCallout(item.to.userData.side,0,false,false,true);createShieldContact(item.to,b,item.color);createImpactBurst(b,0x9fefff,true);}return false;}return true;
    });
    impacts=impacts.filter(item=>{
     const t=(time-item.start)/item.duration;
@@ -1008,7 +1017,7 @@
   }
   function play(result,meta={}){
    if(!result||!Array.isArray(result.rounds)||result.rounds.length!==3)return false;
-   roundQueue=[];liveSequence=null;finishSequence=null;projectiles.forEach(clearProjectile);projectiles=[];beams.forEach(item=>{scene.remove(item.mesh);item.mesh.geometry.dispose();item.mesh.material.dispose();});beams=[];debris.forEach(item=>{if(item.light){scene.remove(item.light);}else{scene.remove(item.mesh);item.mesh.geometry.dispose();item.mesh.material.dispose();}});debris=[];
+   roundQueue=[];liveSequence=null;finishSequence=null;projectiles.forEach(clearProjectile);projectiles=[];beams.forEach(item=>{scene.remove(item.mesh);releaseTree(item.mesh);});beams=[];debris.forEach(item=>{if(item.light){scene.remove(item.light);}else{scene.remove(item.mesh);item.mesh.geometry.dispose();item.mesh.material.dispose();}});debris=[];
    impacts.forEach(item=>{scene.remove(item.mesh);item.mesh.geometry.dispose();item.mesh.material.dispose();});impacts=[];
    resetHealth();battle={result,started:performance.now(),completed:false,completedRounds:0,lastFocusRound:-1,lastLaunchedRound:0,onRound:meta.onRound||null,onRoundComplete:meta.onRoundComplete||null,onComplete:meta.onComplete||null};
    finishedResult=null;cameraTargetPosition.copy(overviewPosition);cameraTargetLook.copy(overviewLook);
