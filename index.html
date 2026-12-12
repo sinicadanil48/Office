@@ -7440,7 +7440,7 @@ function towerBattleLiveEnsureArena(match,one,two){
   const rivalDefenseTactic=ownIsOne?round.player_two_defense_tactic:round.player_one_defense_tactic;
   const ownCounter=!!(ownIsOne?round.player_one_counter:round.player_two_counter);
   const rivalCounter=!!(ownIsOne?round.player_two_counter:round.player_one_counter);
-  const ownCounterDamage=Number(ownIsOne?round.player_one_counter_damage:round.player_two_counter_counter_damage)||0;
+  const ownCounterDamage=Number(ownIsOne?round.player_one_counter_damage:round.player_two_counter_damage)||0;
   const rivalCounterDamage=Number(ownIsOne?round.player_two_counter_damage:round.player_one_counter_damage)||0;
   const finalRound=match.status==="completed"&&Number(round.round)===3;
   if(finalRound)towerBattleLiveResultQueued=true;
