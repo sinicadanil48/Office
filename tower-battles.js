@@ -8,6 +8,10 @@
  function getRoundHitRouting(round={}){
   return Object.freeze({playerAttackHitsOpponent:round.playerLanded===true,opponentAttackHitsPlayer:round.opponentLanded===true});
  }
+ function damageForHit(attack,defense,critical=false,sabotage=false){
+  const ratio=Math.max(.35,numeric(attack,1))/Math.max(1,numeric(defense,1));
+  return Math.max(14,Math.min(38,14+ratio*12+(critical?8:0)+(sabotage?5:0)));
+ }
  function numeric(value,fallback=0){const n=Number(value);return Number.isFinite(n)?n:fallback;}
  function count(value,max=1000){return Math.max(0,Math.min(max,Math.floor(numeric(value,0))));}
  function calculatePower(metrics={}){
@@ -166,6 +170,8 @@
     playerCounter,opponentCounter,
     playerCounterDamage:playerCounter?Math.min(8,4+effectiveOpponentDefense/150):0,
     opponentCounterDamage:opponentCounter?Math.min(8,4+effectivePlayerDefense/150):0,
+    playerDamage:playerLanded?damageForHit(playerAttackScore,effectivePlayerDefense,playerCritical,playerSabotage):0,
+    opponentDamage:opponentLanded?damageForHit(opponentAttackScore,effectiveOpponentDefense,opponentCritical,opponentSabotage):0,
     playerAttackTactic:playerAttackTactic.id,opponentAttackTactic:opponentAttackTactic.id,
     playerDefenseTactic:playerDefenseTactic.id,opponentDefenseTactic:opponentDefenseTactic.id,
     playerAbility:playerAbilityNow?playerAbility:null,opponentAbility:opponentAbilityNow?opponentAbility:null,
@@ -185,5 +191,5 @@
   });
  }
 
- return Object.freeze({version:7,DEFENSE_EFFECTIVENESS,getRoundHitRouting,calculatePower,resolveBattle,ATTACK_TACTICS,DEFENSE_TACTICS,SPECIALIZATIONS,getSpecialization,LEAGUES,getLeague,leagueProgress});
+ return Object.freeze({version:8,DEFENSE_EFFECTIVENESS,getRoundHitRouting,damageForHit,calculatePower,resolveBattle,ATTACK_TACTICS,DEFENSE_TACTICS,SPECIALIZATIONS,getSpecialization,LEAGUES,getLeague,leagueProgress});
 });
