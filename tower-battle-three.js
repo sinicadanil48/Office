@@ -204,7 +204,7 @@
    mast.position.y=.34+spec.height+.88;structure.add(mast);
    const beacon=new THREE.Mesh(new THREE.SphereGeometry(.11,12,10),material(colors.bright,colors.main,{emissiveIntensity:2.2,roughness:.18}));
    beacon.position.y=.34+spec.height+1.26;structure.add(beacon);
-   const shieldMaterial=new THREE.ShaderMaterial({uniforms:{uColor:{value:new THREE.Color(colors.bright)},uOpacity:{value:0}},vertexShader:"varying vec3 vNormal; varying vec3 vView; void main(){ vec4 mv=modelViewMatrix*vec4(position,1.0); vNormal=normalize(normalMatrix*normal); vView=normalize(-mv.xyz); gl_Position=projectionMatrix*mv; }",fragmentShader:"uniform vec3 uColor; uniform float uOpacity; varying vec3 vNormal; varying vec3 vView; void main(){ float fresnel=pow(1.0-max(0.0,dot(normalize(vNormal),normalize(vView))),2.1); float alpha=(0.035+fresnel*0.32)*uOpacity; gl_FragColor=vec4(uColor,alpha); }",transparent:true,depthWrite:false,side:THREE.DoubleSide,blending:THREE.AdditiveBlending});
+   const shieldMaterial=new THREE.ShaderMaterial({uniforms:{uColor:{value:new THREE.Color(colors.bright)},uOpacity:{value:0}},vertexShader:"varying vec3 vNormal; varying vec3 vView; void main(){ vec4 mv=modelViewMatrix*vec4(position,1.0); vNormal=normalize(normalMatrix*normal); vView=normalize(-mv.xyz); gl_Position=projectionMatrix*mv; }",fragmentShader:"uniform vec3 uColor; uniform float uOpacity; varying vec3 vNormal; varying vec3 vView; void main(){ float fresnel=pow(1.0-max(0.0,dot(normalize(vNormal),normalize(vView))),2.1); float alpha=(0.02+fresnel*0.2)*uOpacity; gl_FragColor=vec4(uColor,alpha); }",transparent:true,depthWrite:false,side:THREE.DoubleSide,blending:THREE.AdditiveBlending});
    const shield=new THREE.Mesh(new THREE.IcosahedronGeometry(1,2),shieldMaterial);shield.scale.set(1.48,spec.height*.57,1.35);shield.position.y=.34+spec.height*.54;structure.add(shield);
    const shieldWire=new THREE.Mesh(new THREE.IcosahedronGeometry(1,1),new THREE.MeshBasicMaterial({color:colors.bright,transparent:true,opacity:0,wireframe:true,depthWrite:false,blending:THREE.AdditiveBlending}));shieldWire.scale.copy(shield.scale).multiplyScalar(1.015);shieldWire.position.copy(shield.position);structure.add(shieldWire);
    const shieldRing=new THREE.Mesh(new THREE.TorusGeometry(1.25,.025,8,48),new THREE.MeshBasicMaterial({color:colors.bright,transparent:true,opacity:.18,blending:THREE.AdditiveBlending}));shieldRing.position.y=.34+spec.height*.47;shieldRing.rotation.x=Math.PI/2;shieldRing.scale.set(1.2,.82,1);structure.add(shieldRing);
@@ -675,7 +675,7 @@
     data.bodyMaterial.emissiveIntensity=emped?1.35:hit?1.7:charging ? .9 : .12;
     const shieldPulse=.82+.18*Math.sin(t*9+index);
     data.shield.material.uniforms.uOpacity.value=shielded&&!data.collapse?clamp(shieldPulse*data.shieldStrength,0,1.35):0;
-    data.shieldWire.material.opacity=shielded&&!data.collapse ? (.16+.12*shieldPulse)*data.shieldStrength : 0;
+    data.shieldWire.material.opacity=shielded&&!data.collapse ? (.055+.06*shieldPulse)*data.shieldStrength : 0;
     data.shieldWire.rotation.y=t*.32*(index? -1:1);
     data.shieldRing.rotation.z=t*.42*(index? -1:1);
     data.shieldRing.material.opacity=shielded&&!data.collapse ? .78+.2*shieldPulse : .12;
@@ -765,5 +765,5 @@
   if(initial.active!==false)setActive(true);
   return Object.freeze({update,play,playRound,replaceResult,finish,setActive,destroy,getHealth:()=>Object.freeze({player:health.player,opponent:health.opponent})});
  }
- return Object.freeze({version:8,blueprint,damageAmount,collapsePose,timing:TIMING,mount});
+ return Object.freeze({version:9,blueprint,damageAmount,collapsePose,timing:TIMING,mount});
 });
