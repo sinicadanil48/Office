@@ -7795,7 +7795,7 @@ function towerBattlePracticeOpenAbilityWindow(match){
  if(!match||match.ranked||match.activeAbilityUsed)return;
  towerBattlePracticeClearAbilityWindow();
  const button=$("tbPracticeAbilityButton");
- if(!button||button.hidden)return;
+ if(!button||button.hidden||!towerBattleArenaController?.replaceResult)return;
  button.disabled=false;
  towerBattlePracticeAbilityWindowEndsAt=Date.now()+2800;
  button.classList.add("window-open");
