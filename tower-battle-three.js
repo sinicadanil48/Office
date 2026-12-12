@@ -460,8 +460,8 @@
     activateAbilityVisual("player",round.playerAbility,launchTime);
     activateAbilityVisual("opponent",round.opponentAbility,launchTime+90);
     const playerLanded=round.playerLanded===true,opponentLanded=round.opponentLanded===true;
-    const playerDamage=damageAmount(round.playerAttack,round.playerEffectiveDefense,!!round.playerCritical,!!round.playerSabotage);
-    const opponentDamage=damageAmount(round.opponentAttack,round.opponentEffectiveDefense,!!round.opponentCritical,!!round.opponentSabotage);
+    const playerDamage=Number(round.playerDamage)||damageAmount(round.playerAttack,round.playerEffectiveDefense,!!round.playerCritical,!!round.playerSabotage);
+    const opponentDamage=Number(round.opponentDamage)||damageAmount(round.opponentAttack,round.opponentEffectiveDefense,!!round.opponentCritical,!!round.opponentSabotage);
     dispatchAttack(playerTower,opponentTower,palette.player.main,playerLanded,launchTime,playerDamage,!!round.playerCritical,!!round.playerSabotage,round.playerAttackTactic);
     dispatchAttack(opponentTower,playerTower,palette.opponent.main,opponentLanded,launchTime+90,opponentDamage,!!round.opponentCritical,!!round.opponentSabotage,round.opponentAttackTactic);
     playerTower.userData.shieldUntil=Math.max(playerTower.userData.shieldUntil,launchTime+TIMING.projectileMs+900);
