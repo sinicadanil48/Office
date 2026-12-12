@@ -32,6 +32,7 @@ assert.ok(decisive.rounds.every(round=>battles.DEFENSE_TACTICS.some(t=>t.id===ro
 const mixedInitiative=sequence([.1,.5,.5,.5,.5,.5,.5,.9,.5,.5,.5,.5,.5,.5,.1,.5,.5,.5,.5,.5,.5]);
 const twoWay=battles.resolveBattle(strongPlayer,weakOpponent,mixedInitiative);
 assert.ok(twoWay.rounds.some(round=>round.attackingSide==="player")&&twoWay.rounds.some(round=>round.attackingSide==="opponent"),"Both skyscrapers must be able to launch attacks during one match");
+assert.ok(twoWay.rounds.every(round=>battles.ATTACK_TACTICS.some(tactic=>tactic.id===round.counterTactic)), "Every round must expose the defender counterstrike doctrine for return-fire animation");
 assert.ok(decisive.rounds.every(round=>round.winnerSide==="player"||round.winnerSide==="opponent"),"Every round must identify which skyscraper won");
 
 function sequence(values){let i=0;return ()=>values[i++%values.length];}
