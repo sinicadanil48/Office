@@ -92,23 +92,14 @@
   const playerClass=getSpecialization(options.playerSpecialization),opponentClass=getSpecialization(options.opponentSpecialization);
   const playerAbility=options.playerAbility===false?null:(options.playerAbility||playerClass.ability);
   const opponentAbility=options.opponentAbility===false?null:(options.opponentAbility||opponentClass.ability);
-  let playerAbilityUsed=false,opponentAbilityUsed=false;
-  let playerWins=0,opponentWins=0;
+  let playerAbilityUsed=false,opponentAbilityUsed=false,playerWins=0,opponentWins=0;
   const rounds=[];
   for(let round=1;round<=3;round++){
    const attackingSide=randomValue(rng)<.5?"player":"opponent";
-   const attackTactic=attackingSide==="player"
-    ?pick(ATTACK_TACTICS,options.playerAttack,rng)
-    :pick(ATTACK_TACTICS,options.opponentAttack,rng);
-   const defenseTactic=attackingSide==="opponent"
-    ?pick(DEFENSE_TACTICS,options.playerDefense,rng)
-    :pick(DEFENSE_TACTICS,options.opponentDefense,rng);
-   const attackingPower=attackingSide==="player"?player:opponent;
-   const defendingPower=attackingSide==="player"?opponent:player;
-   const attackSwing=1+(randomValue(rng)-.5)*2*attackTactic.variance;
-   const defenseSwing=1+(randomValue(rng)-.5)*2*defenseTactic.variance;
-   const critical=randomValue(rng)<attackTactic.critical?1.18:1;
-   const counter=randomValue(rng)<defenseTactic.counter?1.12:1;
+   const playerAttackTactic=pick(ATTACK_TACTICS,options.playerAttack,rng);
+   const opponentAttackTactic=pick(ATTACK_TACTICS,options.opponentAttack,rng);
+   const playerDefenseTactic=pick(DEFENSE_TACTICS,options.playerDefense,rng);
+   const opponentDefenseTactic=pick(DEFENSE_TACTICS,options.opponentDefense,rng);
    const playerAbilityNow=!!playerAbility&&!playerAbilityUsed&&round===(Number(options.playerAbilityRound)||2);
    const opponentAbilityNow=!!opponentAbility&&!opponentAbilityUsed&&round===(Number(options.opponentAbilityRound)||2);
    if(playerAbilityNow)playerAbilityUsed=true;
@@ -121,23 +112,56 @@
    if(opponentAbilityNow&&opponentAbility==="overdrive")opponentAttackFactor*=1.22;
    if(opponentAbilityNow&&opponentAbility==="fortify")opponentDefenseFactor*=1.24;
    if(opponentAbilityNow&&opponentAbility==="emp")playerAttackFactor*=.82;
-   const attackerClassFactor=attackingSide==="player"?playerAttackFactor:opponentAttackFactor;
-   const defenderClassFactor=attackingSide==="player"?opponentDefenseFactor:playerDefenseFactor;
-   const attackerScore=Math.max(1,Math.round(attackingPower.attack*attackerClassFactor*attackTactic.attack*
-    (1+attackTactic.breach*.24)*attackSwing*critical));
-   const defenderScore=Math.max(1,Math.round(defendingPower.defense*defenderClassFactor*defenseTactic.defense*
-    defenseSwing*counter*(1-attackTactic.breach*.20)));
-   const attackingSideWon=attackerScore===defenderScore?randomValue(rng)>=.5:attackerScore>defenderScore;
-   const winnerSide=attackingSideWon?attackingSide:(attackingSide==="player"?"opponent":"player");
-   const playerWon=winnerSide==="player";
+
+   const playerAttackSwing=1+(randomValue(rng)-.5)*2*playerAttackTactic.variance;
+   const opponentAttackSwing=1+(randomValue(rng)-.5)*2*opponentAttackTactic.variance;
+   const playerDefenseSwing=1+(randomValue(rng)-.5)*2*playerDefenseTactic.variance;
+   const opponentDefenseSwing=1+(randomValue(rng)-.5)*2*opponentDefenseTactic.variance;
+   const playerCritical=randomValue(rng)<playerAttackTactic.critical;
+   const opponentCritical=randomValue(rng)<opponentAttackTactic.critical;
+   const playerCounter=randomValue(rng)<playerDefenseTactic.counter;
+   const opponentCounter=randomValue(rng)<opponentDefenseTactic.counter;
+   const playerSabotage=playerAttackTactic.id==="disruption"&&randomValue(rng)<.14;
+   const opponentSabotage=opponentAttackTactic.id==="disruption"&&randomValue(rng)<.14;
+
+   const playerAttackScore=Math.max(1,Math.round(player.attack*playerAttackFactor*playerAttackTactic.attack*
+    (1+playerAttackTactic.breach*.24)*playerAttackSwing*(playerCritical?1.18:1)));
+   const opponentAttackScore=Math.max(1,Math.round(opponent.attack*opponentAttackFactor*opponentAttackTactic.attack*
+    (1+opponentAttackTactic.breach*.24)*opponentAttackSwing*(opponentCritical?1.18:1)));
+   const playerDefenseScore=Math.max(1,Math.round(player.defense*playerDefenseFactor*playerDefenseTactic.defense*playerDefenseSwing));
+   const opponentDefenseScore=Math.max(1,Math.round(opponent.defense*opponentDefenseFactor*opponentDefenseTactic.defense*opponentDefenseSwing));
+   const effectivePlayerDefense=opponentDefenseScore*(1-playerAttackTactic.breach*(opponentAbilityNow&&opponentAbility==="fortify" ? .45 : 1))*(playerSabotage?(opponentAbilityNow&&opponentAbility==="fortify" ? .93 : .86):1);
+   const effectiveOpponentDefense=playerDefenseScore*(1-opponentAttackTactic.breach*(playerAbilityNow&&playerAbility==="fortify" ? .45 : 1))*(opponentSabotage?(playerAbilityNow&&playerAbility==="fortify" ? .93 : .86):1);
+   const playerLanded=playerAttackScore>effectivePlayerDefense;
+   const opponentLanded=opponentAttackScore>effectiveOpponentDefense;
+   const playerMargin=playerAttackScore-effectiveOpponentDefense+(playerCounter?playerDefenseScore*.16:0);
+   const opponentMargin=opponentAttackScore-effectivePlayerDefense+(opponentCounter?opponentDefenseScore*.16:0);
+   let winnerSide;
+   if(playerLanded&&!opponentLanded)winnerSide="player";
+   else if(opponentLanded&&!playerLanded)winnerSide="opponent";
+   else if(playerMargin===opponentMargin)winnerSide=randomValue(rng)<.5?"player":"opponent";
+   else winnerSide=playerMargin>opponentMargin?"player":"opponent";
+   const playerWon=winnerSide==="player",attackingSideWon=winnerSide===attackingSide;
    if(playerWon)playerWins++;else opponentWins++;
+   const attackerScore=attackingSide==="player"?playerAttackScore:opponentAttackScore;
+   const defenderScore=attackingSide==="player"?effectivePlayerDefense:effectiveOpponentDefense;
+   const attackerTactic=attackingSide==="player"?playerAttackTactic:opponentAttackTactic;
+   const defenderTactic=attackingSide==="player"?opponentDefenseTactic:playerDefenseTactic;
    rounds.push(Object.freeze({
     round,attackerScore,defenderScore,margin:attackerScore-defenderScore,
-    winner:playerWon?"attacker":"defender",winnerSide,attackingSide,
-    attackerTactic:attackTactic.id,defenderTactic:defenseTactic.id,
-    counterTactic:attackingSide==="player"?(options.opponentAttack||ATTACK_TACTICS[(round-1)%ATTACK_TACTICS.length].id):(options.playerAttack||ATTACK_TACTICS[(round-1)%ATTACK_TACTICS.length].id),
-    attackerLabel:attackTactic.label,defenderLabel:defenseTactic.label,
-    critical:critical>1,blocked:!attackingSideWon,
+    winner:attackingSideWon?"attacker":"defender",winnerSide,attackingSide,
+    attackerTactic:attackerTactic.id,defenderTactic:defenderTactic.id,
+    counterTactic:attackingSide==="player"?opponentAttackTactic.id:playerAttackTactic.id,
+    attackerLabel:attackerTactic.label,defenderLabel:defenderTactic.label,
+    critical:attackingSide==="player"?playerCritical:opponentCritical,
+    blocked:attackingSideWon?false:attackingSide==="player"?!playerLanded:!opponentLanded,
+    playerAttack:playerAttackScore,opponentAttack:opponentAttackScore,
+    playerDefense:playerDefenseScore,opponentDefense:opponentDefenseScore,
+    playerEffectiveDefense:effectiveOpponentDefense,opponentEffectiveDefense:effectivePlayerDefense,
+    playerLanded,opponentLanded,playerCritical,opponentCritical,playerSabotage,opponentSabotage,
+    playerCounter,opponentCounter,
+    playerAttackTactic:playerAttackTactic.id,opponentAttackTactic:opponentAttackTactic.id,
+    playerDefenseTactic:playerDefenseTactic.id,opponentDefenseTactic:opponentDefenseTactic.id,
     playerAbility:playerAbilityNow?playerAbility:null,opponentAbility:opponentAbilityNow?opponentAbility:null,
     playerAbilityUsed:playerAbilityNow,opponentAbilityUsed:opponentAbilityNow
    }));
@@ -154,5 +178,6 @@
    opponentUpset:opponent.overall<player.overall&&winner==="defender"
   });
  }
+
  return Object.freeze({version:5,calculatePower,resolveBattle,ATTACK_TACTICS,DEFENSE_TACTICS,SPECIALIZATIONS,getSpecialization,LEAGUES,getLeague,leagueProgress});
 });
