@@ -5907,9 +5907,14 @@ function towerBuildOverview(mainStack=false,overviewMode=towerOverviewMode){
    const glassColors={1:0x9bc7d7,2:0xb6cbd3,3:0x3e879a,4:0x80b5c8,5:0x9eb8ca};
    const frameColors={1:0x8798a4,2:0x344c60,3:0x1d3946,4:0x263e50,5:0x9d845a};
    const accentColorsByFloor={1:0xb8c5cc,2:0xb88b60,3:0x39c8cd,4:0xc2a36d,5:0xe4c88e};
-   const glassMat=makeMat(glassColors[floorId]||0x80b5c8,.18,.32,{transparent:true,opacity:floorId===1?.44:floorId===2?.41:floorId===3?.38:.34,depthWrite:false,side:THREE.DoubleSide,emissive:floorId===3?0x092a3a:0x0a202b,emissiveIntensity:.18});
-   const frameMat=makeMat(frameColors[floorId]||0x536d7b,.36,.68);
-   const accentMat=makeMat(accentColorsByFloor[floorId]||0x39b6c8,.28,.62);
+    const glassMat=new THREE.MeshPhysicalMaterial({
+     color:0x8ba9ae,metalness:.26,roughness:.17,transmission:.045,transparent:true,
+     opacity:floorId===1?.48:floorId===2?.44:floorId===3?.41:.37,
+     clearcoat:.96,clearcoatRoughness:.10,depthWrite:false,side:THREE.DoubleSide,
+     emissive:0x3b3024,emissiveIntensity:.22
+    });
+    const frameMat=makeMat(0x202a30,.27,.88);
+    const accentMat=makeMat(floorId>=4?0xd4ad70:floorId===3?0x42cfc6:0x9b8666,.25,.78,{emissive:floorId===3?0x146e69:0x51391e,emissiveIntensity:.24});
    const profile=floorId===1
     ?{count:2,width:Math.min(.78*TOWER_CELL,floorSize*.22),bottom:wallH*.35,height:wallH*.46}
     :floorId===2
@@ -5946,11 +5951,19 @@ function towerBuildOverview(mainStack=false,overviewMode=towerOverviewMode){
     }
     if(floorId>=3){if(axis==="z")box(level,floorSize,.045,.11,accentMat,0,wallH-.04,offset);else box(level,.11,.045,floorSize,accentMat,offset,wallH-.04,0);}
    };
-   for(const axis of ["z","x"])for(const side of [-1,1])buildFacadeFace(axis,side);
-   for(const x of [-half+.055,half-.055])for(const z of [-half+.055,half-.055]){
-    box(level,.12,wallH,.12,frameMat,x,wallH/2,z);
-    box(level,.035,wallH-.18,.035,accentMat,x,wallH/2,z);
-   }
+    for(const axis of ["z","x"])for(const side of [-1,1])buildFacadeFace(axis,side);
+    const floorBand=makeMat(0x263239,.28,.9),warmInterior=makeMat(0xf4c987,.34,.12,{emissive:0xffbd70,emissiveIntensity:.72});
+    for(const side of [-1,1]){
+     box(level,floorSize+.20,.075,.14,floorBand,0,wallH-.035,side*(half+.02));
+     box(level,.14,.075,floorSize+.20,floorBand,side*(half+.02),wallH-.035,0);
+     box(level,floorSize*.62,.026,.045,warmInterior,0,wallH-.24,side*(half-.48));
+    }
+    for(const x of [-half+.055,half-.055])for(const z of [-half+.055,half-.055]){
+     box(level,.14,wallH,.14,frameMat,x,wallH/2,z);
+     box(level,.026,wallH-.18,.026,accentMat,x,wallH/2,z);
+    }
+    box(level,floorSize*.46,.022,.035,warmInterior,0,.24,-half+.30);
+    box(level,floorSize*.46,.022,.035,warmInterior,0,.24,half-.30);
    // Floor numbers are omitted from the facade; the building silhouette is the wayfinding.
   }
   if(Number(floor.id)===5){
@@ -6024,12 +6037,19 @@ function towerBuildOverview(mainStack=false,overviewMode=towerOverviewMode){
     box(root,.09,.42,roofSize+.32,roof,side*(halfSize+.16),roofY+.38,0);
    }
    const helipad=new THREE.Mesh(new THREE.CircleGeometry(1.02,32),pad);helipad.rotation.x=-Math.PI/2;helipad.position.set(0,roofY+.15,0);root.add(helipad);
-   const ring=new THREE.Mesh(new THREE.TorusGeometry(1.02,.025,6,40),roofGold);ring.rotation.x=Math.PI/2;ring.position.set(0,roofY+.17,0);root.add(ring);animationPulseMaterials.push(roofGold);
-   const hMat=makeMat(0xf5f2e7,.5,.1);
-   box(root,.15,.018,.95,hMat,-.24,roofY+.17,0);box(root,.15,.018,.95,hMat,.24,roofY+.17,0);box(root,.63,.018,.14,hMat,0,roofY+.17,0);
-   cylinder(root,.045,.09,1.42,8,roofGold,-.16,roofY+.91,-halfSize*.30);
-   cylinder(root,.012,.045,.78,8,roofGold,-.16,roofY+2.01,-halfSize*.30);
-   const antennaTip=new THREE.Mesh(new THREE.ConeGeometry(.055,.34,7),roofGold);antennaTip.position.set(-.16,roofY+2.55,-halfSize*.30);root.add(antennaTip);
+    const ring=new THREE.Mesh(new THREE.TorusGeometry(1.02,.025,6,48),roofGold);ring.rotation.x=Math.PI/2;ring.position.set(0,roofY+.17,0);root.add(ring);animationPulseMaterials.push(roofGold);
+    const helipadHalo=new THREE.Mesh(new THREE.TorusGeometry(.78,.014,6,48),new THREE.MeshBasicMaterial({color:0x54d9d0,transparent:true,opacity:.88,blending:THREE.AdditiveBlending}));
+    helipadHalo.rotation.x=Math.PI/2;helipadHalo.position.set(0,roofY+.19,0);root.add(helipadHalo);
+    const hMat=makeMat(0xf5f2e7,.5,.1);
+    box(root,.15,.018,.95,hMat,-.24,roofY+.17,0);box(root,.15,.018,.95,hMat,.24,roofY+.17,0);box(root,.63,.018,.14,hMat,0,roofY+.17,0);
+    cylinder(root,.045,.09,1.42,8,roofGold,-.16,roofY+.91,-halfSize*.30);
+    cylinder(root,.012,.045,.78,8,roofGold,-.16,roofY+2.01,-halfSize*.30);
+    const antennaTip=new THREE.Mesh(new THREE.ConeGeometry(.055,.34,7),roofGold);antennaTip.position.set(-.16,roofY+2.55,-halfSize*.30);root.add(antennaTip);
+    const rooftopBeacon=new THREE.Mesh(new THREE.SphereGeometry(.085,12,10),new THREE.MeshStandardMaterial({color:0xffe6bc,emissive:0x47d7cc,emissiveIntensity:2.1,metalness:.16,roughness:.18}));
+    rooftopBeacon.position.set(-.16,roofY+2.76,-halfSize*.30);root.add(rooftopBeacon);
+    const rooftopHalo=new THREE.Mesh(new THREE.TorusGeometry(.24,.012,6,40),new THREE.MeshBasicMaterial({color:0xffd58d,transparent:true,opacity:.85,blending:THREE.AdditiveBlending}));
+    rooftopHalo.position.set(-.16,roofY+2.5,-halfSize*.30);root.add(rooftopHalo);
+    for(let i=0;i<8;i++){const a=i*Math.PI/4,lamp=new THREE.Mesh(new THREE.SphereGeometry(.035,7,6),new THREE.MeshBasicMaterial({color:0x70e9df,transparent:true,opacity:.9}));lamp.position.set(Math.cos(a)*1.13,roofY+.22,Math.sin(a)*1.13);root.add(lamp);}
    for(const x of [-halfSize+.25,halfSize-.25])for(const z of [-halfSize+.25,halfSize-.25]){
     const lamp=new THREE.Mesh(new THREE.SphereGeometry(.055,8,6),roofGold);lamp.position.set(x,roofY+.30,z);root.add(lamp);
    }
