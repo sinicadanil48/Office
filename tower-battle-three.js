@@ -161,7 +161,7 @@
    const padInset=new THREE.Mesh(new THREE.BoxGeometry(3.25,.025,2.78),new THREE.MeshBasicMaterial({color:colors.deep,transparent:true,opacity:.8}));padInset.position.y=.27;group.add(padInset);
    const structure=new THREE.Group();group.add(structure);
    const body=new THREE.Mesh(new THREE.BoxGeometry(1.72,spec.height,1.42),bodyMaterial);body.position.y=.34+spec.height/2;structure.add(body);
-   const facade=new THREE.Mesh(new THREE.BoxGeometry(1.77,spec.height-.08,1.455),glassMaterial.clone());facade.position.set(0,.34+spec.height/2,.006);facade.material.transparent=true;facade.material.opacity=.16;facade.material.depthWrite=false;structure.add(facade);
+   const facade=new THREE.Mesh(new THREE.BoxGeometry(1.77,spec.height-.08,1.455),glassMaterial);facade.position.set(0,.34+spec.height/2,.006);facade.material.transparent=true;facade.material.opacity=.16;facade.material.depthWrite=false;structure.add(facade);
    const spineMaterial=material(colors.bright,colors.main,{emissiveIntensity:1.15,metalness:.48,roughness:.25});
    for(let x=-1;x<=1;x++){const spine=new THREE.Mesh(new THREE.BoxGeometry(.035,spec.height+.08,.035),spineMaterial);spine.position.set(x*.56,.34+spec.height/2,.744);structure.add(spine);}
    for(const x of [-.89,.89]){
@@ -206,7 +206,7 @@
    const shieldWire=new THREE.Mesh(new THREE.IcosahedronGeometry(1,1),new THREE.MeshBasicMaterial({color:colors.bright,transparent:true,opacity:0,wireframe:true,depthWrite:false,blending:THREE.AdditiveBlending}));shieldWire.scale.copy(shield.scale).multiplyScalar(1.015);shieldWire.position.copy(shield.position);structure.add(shieldWire);
    const shieldRing=new THREE.Mesh(new THREE.TorusGeometry(1.25,.025,8,48),new THREE.MeshBasicMaterial({color:colors.bright,transparent:true,opacity:.18,blending:THREE.AdditiveBlending}));shieldRing.position.y=.34+spec.height*.47;shieldRing.rotation.x=Math.PI/2;shieldRing.scale.set(1.2,.82,1);structure.add(shieldRing);
    const baseX=side==="player"?-3.75:3.75;group.position.x=baseX;
-   group.userData={side,spec,structure,beacon,shield,shieldWire,shieldRing,glow,bodyMaterial,windows,glassMaterial,damageUntil:0,shieldUntil:0,shieldStrength:1,chargeUntil:0,impactCount:0,baseX,damageMarks:[],collapse:null,damageTier:0};
+   group.userData={side,spec,structure,beacon,shield,shieldWire,shieldRing,glow,bodyMaterial,windows,damageUntil:0,shieldUntil:0,shieldStrength:1,empUntil:0,chargeUntil:0,impactCount:0,baseX,damageMarks:[],collapse:null,damageTier:0};
    return group;
   }
   const centerGroup=new THREE.Group();
@@ -274,16 +274,21 @@
    if(!actor)return;
    showAbilityCallout(side,ability);
    const point=new THREE.Vector3(actor.position.x,.34+actor.userData.spec.height*.72,.78);
+   const ringAt=(position,color,radius,duration=920)=>{
+    const ring=new THREE.Mesh(new THREE.TorusGeometry(radius,.035,7,40),new THREE.MeshBasicMaterial({color,transparent:true,opacity:.95,blending:THREE.AdditiveBlending}));
+    ring.position.copy(position);ring.rotation.x=Math.PI/2;scene.add(ring);pushImpact({mesh:ring,start:time,duration,baseScale:1});
+   };
    if(ability==="overdrive"){
     actor.userData.chargeUntil=time+1900;createImpactBurst(point,palette[side].bright,true);
+    ringAt(new THREE.Vector3(actor.position.x,.34+actor.userData.spec.height*.7,.78),palette[side].bright,.72,1100);
    }else if(ability==="fortify"){
-    actor.userData.shieldUntil=time+2250;
+    actor.userData.shieldUntil=time+2450;actor.userData.shieldStrength=1.52;
     createImpactBurst(new THREE.Vector3(actor.position.x,.34+actor.userData.spec.height*.52,.78),palette[side].bright,true);
+    ringAt(new THREE.Vector3(actor.position.x,.34+actor.userData.spec.height*.42,.78),palette[side].bright,1.12,1050);
    }else if(ability==="emp"&&target){
-    target.userData.damageUntil=time+1450;target.userData.shieldUntil=time+800;
+    target.userData.damageUntil=time+1450;target.userData.empUntil=time+1250;target.userData.chargeUntil=0;target.userData.shieldUntil=time+350;
     createImpactBurst(new THREE.Vector3(0,3.8,.4),0x8beaff,true);
-    createAttackArc(actor,target,0x8beaff,time+30);
-    createAttackArc(actor,target,0x8beaff,time+30);
+    createAttackArc(actor,target,0x8beaff,time+30);createAttackArc(actor,target,0x8beaff,time+90);
    }
   }
   function updateDamageState(tower,hp){
@@ -639,8 +644,9 @@
    [playerTower,opponentTower].forEach((tower,index)=>{
     if(!tower)return;
     const data=tower.userData,hit=data.damageUntil>time,shielded=data.shieldUntil>time,charging=data.chargeUntil>time;
-    data.beacon.material.emissiveIntensity=charging?3.3:1.55+.8*(.5+.5*Math.sin(t*3+index));
-    data.bodyMaterial.emissiveIntensity=hit?1.7:charging?.9:.12;
+    data.beacon.material.emissive.setHex(emped?0x8beaff:palette[data.side].main);
+    data.beacon.material.emissiveIntensity=emped?2.8:charging?3.3:1.55+.8*(.5+.5*Math.sin(t*3+index));
+    data.bodyMaterial.emissiveIntensity=emped?1.35:hit?1.7:charging ? .9 : .12;
     const shieldPulse=.82+.18*Math.sin(t*9+index);
     data.shield.material.uniforms.uOpacity.value=shielded&&!data.collapse?clamp(shieldPulse*data.shieldStrength,0,1.35):0;
     data.shieldWire.material.opacity=shielded&&!data.collapse ? (.16+.12*shieldPulse)*data.shieldStrength : 0;
@@ -653,7 +659,7 @@
      data.structure.rotation.set(.025*Math.sin(t*1.4),0,pose.tilt);
      data.structure.position.set(pose.shift,-pose.drop,0);
     }else{
-     tower.rotation.set(0,0,0);data.structure.rotation.set(0,Math.sin(t*.38+index)*.022,0);
+     tower.rotation.set(0,0,0);data.structure.rotation.set(hit?Math.sin(time*.055+index)*.012:0,Math.sin(t*.38+index)*.022,0);
      data.structure.position.set(0,0,0);
      const shake=hit?Math.sin(time*.08+index)*.055:0;tower.position.set(data.baseX+shake,0,0);
     }
