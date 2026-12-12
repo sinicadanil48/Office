@@ -393,8 +393,8 @@
     (targetSide==="player"?"ВАША БАШНЯ ПОЛУЧИЛА УРОН":"БАШНЯ СОПЕРНИКА ПОЛУЧИЛА УРОН")+
     " · −"+Math.round(before-next)+"% HP");
   }
-  function addProjectile(from,to,color,landed,launchTime,damage=0,critical=false,sabotage=false,tactic="assault",visualOnly=false){
-   const geometry=tactic==="disruption"?new THREE.IcosahedronGeometry(.15,1):new THREE.SphereGeometry(tactic==="precision" ? .095 : .16,12,10);
+  function addProjectile(from,to,color,landed,launchTime,damage=0,critical=false,sabotage=false,tactic="assault",visualOnly=false,spread=0){
+   const geometry=tactic==="disruption"?new THREE.IcosahedronGeometry(.15,1):tactic==="assault"?new THREE.ConeGeometry(.075,.28,7):new THREE.SphereGeometry(tactic==="precision" ? .095 : .16,12,10);
    const mesh=new THREE.Mesh(geometry,new THREE.MeshBasicMaterial({color,transparent:true,opacity:1,blending:THREE.AdditiveBlending}));
    const halo=new THREE.Mesh(new THREE.SphereGeometry(tactic==="precision" ? .24 : .34,10,8),new THREE.MeshBasicMaterial({color,transparent:true,opacity:.19,depthWrite:false,blending:THREE.AdditiveBlending}));
    mesh.add(halo);
@@ -409,7 +409,7 @@
    trailGeometry.setAttribute("position",new THREE.BufferAttribute(trailPositions,3));trailGeometry.setDrawRange(0,4);
    const trail=new THREE.Line(trailGeometry,new THREE.LineBasicMaterial({color,transparent:true,opacity:.9}));
    trail.frustumCulled=false;scene.add(trail);
-   projectiles.push({mesh,trail,trailPositions,from,to,color,landed,launchTime,duration:tactic==="precision"?TIMING.projectileMs*.56:tactic==="disruption"?TIMING.projectileMs*.82:TIMING.projectileMs,damage,critical,sabotage,tactic,visualOnly});
+   projectiles.push({mesh,trail,trailPositions,from,to,color,landed,launchTime,duration:tactic==="precision"?TIMING.projectileMs*.56:tactic==="disruption"?TIMING.projectileMs*.82:TIMING.projectileMs,damage,critical,sabotage,tactic,visualOnly,spread});
   }
   function createAttackArc(from,to,color,time){
    const points=[],a=new THREE.Vector3(from.position.x,.34+from.userData.spec.height*.63,.25),b=new THREE.Vector3(to.position.x,.34+to.userData.spec.height*.56,.25);
@@ -424,7 +424,11 @@
   function dispatchAttack(from,to,color,landed,launchTime,damage,critical,sabotage,tactic){
    const style=tactic||"assault";if(style==="breach"){addLaserBeam(from,to,color,landed,launchTime,damage,critical,sabotage);return;}
    const count=style==="assault"?5:style==="precision"?3:style==="disruption"?4:1;
-   for(let i=0;i<count;i++){const stagger=style==="precision"?i*95:style==="disruption"?i*120:i*135;addProjectile(from,to,color,landed,launchTime+stagger,i===count-1?damage:0,critical,sabotage,style,i!==count-1);}
+   for(let i=0;i<count;i++){
+     const stagger=style==="precision"?i*82:style==="disruption"?i*105:i*118;
+     const spread=(i-(count-1)/2)*(style==="assault"?.23:style==="precision"?.1:.18);
+     addProjectile(from,to,color,landed,launchTime+stagger,i===count-1?damage:0,critical,sabotage,style,i!==count-1,spread);
+    }
    if(style==="disruption")createAttackArc(from,to,color,launchTime);
   }
   function strike(round,meta={},launchTime=performance.now()){
@@ -482,7 +486,11 @@
     const t=clamp((time-item.launchTime)/item.duration,0,1);
     const a=new THREE.Vector3(item.from.position.x,.34+item.from.userData.spec.height*.67,.78);
     const b=new THREE.Vector3(item.to.position.x,.34+item.to.userData.spec.height*.64,.78);
-    const point=a.clone().lerp(b,t);point.y+=Math.sin(t*Math.PI)*2.5;
+    const point=a.clone().lerp(b,t);point.y+=Math.sin(t*Math.PI)*(item.tactic==="breach"?1.2:2.5);
+    point.x+=Math.sin(t*Math.PI)*item.spread;
+    point.z+=Math.sin(t*Math.PI)*item.spread*.46;
+    const flightDirection=new THREE.Vector3(b.x-a.x,Math.cos(t*Math.PI)*2.5,b.z-a.z).normalize();
+    if(item.tactic==="assault")item.mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),flightDirection);
     if(item.tactic==="disruption"){point.x+=Math.sin(t*Math.PI*5+item.launchTime*.004)*.48;point.z+=Math.cos(t*Math.PI*4)*.2;item.mesh.rotation.x+=dt*3.4;item.mesh.rotation.y+=dt*4.8;item.mesh.children.slice(1).forEach((scout,index)=>{const angle=time*.014+index*Math.PI*2/3;scout.position.set(Math.cos(angle)*.34,Math.sin(angle*1.4)*.16,Math.sin(angle)*.34);});}
     item.mesh.position.copy(point);item.mesh.scale.setScalar(.9+Math.sin(time*.035)*.17);
     const trailA=a.clone().lerp(point,.3),trailB=a.clone().lerp(point,.68),positions=item.trailPositions;
