@@ -83,8 +83,8 @@ assert.equal(battles.leagueProgress(1640).pointsToNext,60,"League progress must 
 assert.equal(battles.SPECIALIZATIONS.length,3,"The corporation roster must contain three distinct classes");
 assert.deepEqual(battles.SPECIALIZATIONS.map(item=>item.id),["vanguard","bastion","engineer"]);
 const playerPower={attack:100,defense:100,overall:100},rivalPower={attack:100,defense:100,overall:100};
-const playerInitiative=()=>.1;
-const opponentInitiative=()=>.9;
+const playerInitiative=()=>()=>.1;
+const opponentInitiative=()=>()=>.9;
 const overdrive=battles.resolveBattle(playerPower,rivalPower,playerInitiative(),{
  playerAttack:"assault",opponentDefense:"bastion",playerSpecialization:"vanguard",opponentAbility:false
 });
