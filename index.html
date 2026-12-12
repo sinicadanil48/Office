@@ -3859,16 +3859,18 @@ function addRoom3D(){
   floor.position.set(n/2,-.14,n/2);floor.receiveShadow=true;floor.castShadow=false;threeFloorGroup.add(floor);
   
 const wallH=1.2,wallBase=0,wallHeight=wallH;
+  const facadeBand=mat(CORPORATE_TOWER_STYLE.frameBand,.28,.9),interiorGlow=mat(CORPORATE_TOWER_STYLE.warm,.34,.12,{emissive:CORPORATE_TOWER_STYLE.warm,emissiveIntensity:.9});
+  const columnFrame=mat(CORPORATE_TOWER_STYLE.frame,.25,.88),columnAccent=mat(CORPORATE_TOWER_STYLE.gold,.25,.78,{emissive:CORPORATE_TOWER_STYLE.gold,emissiveIntensity:.24});
    const splitOfficeWall=(axis)=>{
   const doorOn=isDoorOn(axis),doorCenter=axis==="z"?Number(entrance?.posX??.78):Number(entrance?.posZ??.78);
   const profile=corporateTowerFacadeProfile(n,wallHeight);
   const openings=profile.panes.map(pane=>({...pane,kind:"window"})).filter(pane=>!doorOn||Math.abs(pane.center-doorCenter)>=(pane.width+doorWidth)/2+.08);
+  if(doorOn)openings.push({center:doorCenter,width:doorWidth,bottom:0,height:doorHeight,kind:"door"});
   const add=(start,end,bottom,top)=>{const len=end-start,height=top-bottom;if(len<.02||height<.02)return;const center=(start+end)/2;boxMesh(threeFloorGroup,axis==="z"?center:-.11,bottom,axis==="z"?-.11:center,axis==="z"?len+.22:.22,height,axis==="z"?.22:len+.22,wallMat);};
   const bounds=[0,wallHeight,...openings.flatMap(w=>[w.bottom,w.bottom+w.height])].filter(y=>y>=0&&y<=wallHeight).sort((a,b)=>a-b).filter((y,i,a)=>i===0||Math.abs(y-a[i-1])>.001);
   for(let k=0;k<bounds.length-1;k++){const bottom=bounds[k],top=bounds[k+1],mid=(bottom+top)/2,cuts=openings.filter(w=>mid>w.bottom+.001&&mid<w.bottom+w.height-.001).map(w=>[Math.max(0,w.center-w.width/2),Math.min(n,w.center+w.width/2)]).sort((a,b)=>a[0]-b[0]);let cursor=0;for(const [left,right] of cuts){add(cursor,left,bottom,top);cursor=Math.max(cursor,right);}add(cursor,n,bottom,top);}
   const glass=new THREE.MeshPhysicalMaterial({color:CORPORATE_TOWER_STYLE.glass,metalness:.26,roughness:.17,transmission:.045,transparent:true,opacity:.43,clearcoat:.96,clearcoatRoughness:.10,depthWrite:false,side:THREE.DoubleSide,emissive:CORPORATE_TOWER_STYLE.glassEmissive,emissiveIntensity:.22,envMapIntensity:1.15});
    const frame=mat(CORPORATE_TOWER_STYLE.frame,.25,.88,{envMapIntensity:.82}),accent=mat(CORPORATE_TOWER_STYLE.gold,.25,.78,{emissive:CORPORATE_TOWER_STYLE.gold,emissiveIntensity:.24});
-   const facadeBand=mat(CORPORATE_TOWER_STYLE.frameBand,.28,.9),interiorGlow=mat(CORPORATE_TOWER_STYLE.warm,.34,.12,{emissive:CORPORATE_TOWER_STYLE.warm,emissiveIntensity:.9});
    openings.filter(w=>w.kind==="window").forEach(w=>{
    const offset=.025,centerY=w.bottom+w.height/2,verticalHeight=Math.max(.06,w.height-.07),verticalBottom=w.bottom+(w.height-verticalHeight)/2;
    // boxMesh() uses the lower face as its Y origin; keep the glazing inside the opening.
@@ -3888,7 +3890,7 @@ const wallH=1.2,wallBase=0,wallHeight=wallH;
   boxMesh(threeFloorGroup,-.11,wallH-.045,n/2,.25,.105,n+.24,facadeBand);
   boxMesh(threeFloorGroup,n/2,wallH-.14,-.245,n*.72,.024,.035,interiorGlow);
   boxMesh(threeFloorGroup,-.245,wallH-.14,n/2,.035,.024,n*.72,interiorGlow);
-  const column=(x,z)=>{boxMesh(threeFloorGroup,x,0,z,.145,wallH,.145,frame);boxMesh(threeFloorGroup,x+.018,.08,z+.018,.025,wallH-.16,.025,accent);};
+  const column=(x,z)=>{boxMesh(threeFloorGroup,x,0,z,.145,wallH,.145,columnFrame);boxMesh(threeFloorGroup,x+.018,.08,z+.018,.025,wallH-.16,.025,columnAccent);};
   column(-.11,-.11);column(n+.11,-.11);column(-.11,n+.11);
   const sillMat=mat(CORPORATE_TOWER_STYLE.frameBand,.42,.76);
   boxMesh(threeFloorGroup,n/2,0,-.11,n+.24,.085,.20,sillMat);
