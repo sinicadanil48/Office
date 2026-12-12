@@ -40,7 +40,7 @@ assert.ok(twoWay.rounds.every(round=>typeof round.playerLanded==="boolean"&&type
 assert.ok(twoWay.rounds.every(round=>round.playerAttackTactic&&round.opponentAttackTactic&&round.playerDefenseTactic&&round.opponentDefenseTactic), "Both corporations must retain their own attack and defence doctrines");
 
 function sequence(values){let i=0;return ()=>values[i++%values.length];}
-const underdogBeatsFavourite=sequence([.1,.1,.1,.99,.01,.9,.9]);
+const underdogBeatsFavourite=sequence([.1,.1,.1,.01,.99,.99,.01,.01,.99,.99,.99,.01,.99]);
 const upset=battles.resolveBattle(
  {attack:95,defense:95,overall:95},
  {attack:100,defense:100,overall:100},
@@ -49,7 +49,7 @@ const upset=battles.resolveBattle(
 assert.equal(upset.winner,"attacker","A slightly weaker player must be able to win through a favourable tactical sequence");
 assert.ok(upset.playerUpset,"The engine must mark an underdog win");
 
-const favouriteLoses=sequence([.9,.1,.1,.99,.01,.9,.9]);
+const favouriteLoses=sequence([.9,.1,.1,.99,.01,.01,.99,.99,.01,.99,.99,.99,.01]);
 const reverseUpset=battles.resolveBattle(
  {attack:100,defense:100,overall:100},
  {attack:95,defense:95,overall:95},
