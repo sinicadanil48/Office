@@ -649,10 +649,6 @@
     var dark = new THREE.MeshStandardMaterial({ color: 0x101b25, roughness: .42, metalness: .42 });
     var glass = new THREE.MeshPhysicalMaterial({ color: 0x77a8b8, roughness: .18, metalness: .24, transparent: true, opacity: .38, transmission: .1, depthWrite: false, side: THREE.DoubleSide });
     var wood = new THREE.MeshStandardMaterial({ color: 0x856042, roughness: .72 });
-    var shirt = new THREE.MeshStandardMaterial({ color: 0x526d7c, roughness: .78 });
-    var pants = new THREE.MeshStandardMaterial({ color: 0x202c38, roughness: .84 });
-    var skin = new THREE.MeshStandardMaterial({ color: 0xd6a980, roughness: .8 });
-    var hair = new THREE.MeshStandardMaterial({ color: 0x30251f, roughness: .9 });
     var box = function (w, h, d, material, x, y, z) { return addMesh(THREE, group, new THREE.BoxGeometry(w, h, d), material, x, y, z); };
     box(width, .14, depth, concrete, 0, -.06, 0);
     box(width, wallH, .16, brick, 0, wallH / 2, back);
@@ -693,31 +689,6 @@
         indicator.position.set(rackX - .14 + led * .13, .32 + row * .2, rackZ + .31); group.add(indicator);
       }
     }
-    var deskX = width * .16, deskZ = back + .86;
-    box(1.35, .08, .62, wood, deskX, .82, deskZ);
-    for (var dx = -1; dx <= 1; dx += 2) for (var dz = -1; dz <= 1; dz += 2) box(.055, .8, .055, steelLight, deskX + dx * .58, .4, deskZ + dz * .23);
-    for (var monitor = 0; monitor < 2; monitor++) {
-      var mx = deskX - .31 + monitor * .58;
-      box(.48, .32, .045, dark, mx, 1.05, deskZ - .16);
-      box(.43, .265, .012, cyan, mx, 1.055, deskZ - .132);
-      var screenPlane = new THREE.Mesh(new THREE.PlaneGeometry(.4, .23), new THREE.MeshBasicMaterial({ color: monitor ? 0x73ddce : 0x9cd9ee, transparent: true, opacity: .92, side: THREE.DoubleSide }));
-      screenPlane.position.set(mx, 1.055, deskZ - .122); group.add(screenPlane);
-      box(.045, .22, .045, steelLight, mx, .91, deskZ - .14);
-    }
-    box(.34, .045, .25, steel, deskX, .9, deskZ + .18);
-    var chair = new THREE.Group(); chair.position.set(deskX + .05, 0, deskZ + .78); group.add(chair);
-    var seat = new THREE.Mesh(new THREE.BoxGeometry(.42, .09, .4), dark); seat.position.y = .52; chair.add(seat);
-    var backrest = new THREE.Mesh(new THREE.BoxGeometry(.42, .58, .08), shirt); backrest.position.set(0, .83, .19); chair.add(backrest);
-    var founder = new THREE.Group(); founder.position.set(deskX + .02, .48, deskZ + .64); group.add(founder);
-    var torso = new THREE.Mesh(new THREE.CapsuleGeometry(.18, .38, 4, 8), shirt); torso.position.set(0, .48, -.04); torso.rotation.x = -.12; founder.add(torso);
-    var head = new THREE.Mesh(new THREE.SphereGeometry(.14, 14, 12), skin); head.position.set(0, .92, -.12); founder.add(head);
-    var hairstyle = new THREE.Mesh(new THREE.SphereGeometry(.145, 12, 9), hair); hairstyle.scale.set(1, .48, 1); hairstyle.position.set(0, 1.01, -.13); founder.add(hairstyle);
-    for (var limb = -1; limb <= 1; limb += 2) {
-      var arm = new THREE.Mesh(new THREE.CapsuleGeometry(.055, .28, 3, 7), shirt);
-      arm.position.set(limb * .18, .55, -.16); arm.rotation.z = limb * -.58; arm.rotation.x = -.55; founder.add(arm);
-      var leg = new THREE.Mesh(new THREE.CapsuleGeometry(.07, .32, 3, 7), pants);
-      leg.position.set(limb * .12, .22, .12); leg.rotation.x = 1.18; founder.add(leg);
-    }
     for (var shelf = 0; shelf < 3; shelf++) {
       var shelfY = .52 + shelf * .42;
       box(.72, .045, .28, steelLight, width * .32, shelfY, back + .32);
@@ -740,11 +711,13 @@
     fan.position.set(acX + .22, 1.45, acZ); fan.rotation.y = Math.PI / 2; group.add(fan);
     for (var vent = 0; vent < 5; vent++) box(.025, .34, .38, steelLight, acX + .225, 1.45, acZ - .16 + vent * .08);
     box(width * .8, .055, .045, cyan, 0, .16, front + .22);
-    var wetConcrete = new THREE.Mesh(new THREE.PlaneGeometry(width + .95, .95), new THREE.MeshStandardMaterial({
-      color: 0x627078, roughness: .23, metalness: .2, transparent: true, opacity: .72,
-      emissive: 0x4e2f1e, emissiveIntensity: .12, side: THREE.DoubleSide
-    }));
-    wetConcrete.rotation.x = -Math.PI / 2; wetConcrete.position.set(0, .016, front + .60); group.add(wetConcrete);
+    // Warm suspended service light illuminates the open workshop floor without a desk/worker prop.
+    box(.24, .055, .24, steelLight, 0, wallH - .24, .20);
+    var ceilingDiffuser = new THREE.Mesh(new THREE.BoxGeometry(.52, .035, .34), warm);
+    ceilingDiffuser.position.set(0, wallH - .30, .20); group.add(ceilingDiffuser);
+    var ceilingLight = new THREE.PointLight(0xffc88e, .82, 5.2, 2);
+    ceilingLight.position.set(0, wallH - .46, .20); group.add(ceilingLight);
+    box(width + .75, .045, .72, concrete, 0, -.052, front + .43);
     return group;
   }
 
