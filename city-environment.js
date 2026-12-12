@@ -311,8 +311,10 @@
         var floorY = .32 + row * .72 * floors / windowFloors;
         for (var col = 0; col < frontCount; col++) {
           var frontX = -width / 2 + (col + .5) * width / frontCount;
-          addLocalBox(windows, spec, yaw, frontX, floorY, depth / 2 + .027, .26, .36, .045,
-            rnd() < .72 ? 0xffd49b : 0x243b4c);
+          if (!hasStorefront || row > 0) {
+            addLocalBox(windows, spec, yaw, frontX, floorY, depth / 2 + .027, .26, .36, .045,
+              rnd() < .72 ? 0xffd49b : 0x243b4c);
+          }
         }
         for (var side = 0; side < sideCount; side++) {
           var sideZ = -depth / 2 + (side + .5) * depth / sideCount;
@@ -884,7 +886,7 @@
       { x: -sideRoadX - 11.7, z: backRoadZ + 5.3, width: 3.7, depth: 3.6, floors: 6, style: 1 },
       { x: sideRoadX + 11.7, z: backRoadZ + 5.3, width: 3.7, depth: 3.6, floors: 6, style: 2 },
       { x: -sideRoadX - 11.7, z: roadZ - 5.2, width: 3.9, depth: 3.7, floors: 7, style: 0 },
-      { x: sideRoadX + 11.7, z: roadZ - 3.3, width: 3.9, depth: 3.7, floors: 8, style: 1 }
+      { x: sideRoadX + 11.7, z: roadZ - 5.2, width: 3.9, depth: 3.7, floors: 8, style: 1 }
     ];
     var buildingBatchMetrics = addCityBuildingsBatched(THREE, group, specs, shared, mobile);
 
