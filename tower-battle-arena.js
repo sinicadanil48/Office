@@ -141,7 +141,7 @@
   }
   function drawBattleFX(time){
    if(!battle)return;
-   const elapsed=Math.max(0,time-battle.started),roundDuration=1750;
+   const elapsed=Math.max(0,time-battle.started),roundDuration=7200;
    const index=Math.min(2,Math.floor(elapsed/roundDuration));
    const phase=clamp((elapsed-index*roundDuration)/roundDuration,0,1);
    const round=battle.result.rounds[index];
