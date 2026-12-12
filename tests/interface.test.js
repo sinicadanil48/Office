@@ -228,10 +228,10 @@ assert.ok(html.includes('const debrisSize=Math.min(1.5,safeN*.30') && html.inclu
 assert.ok(html.includes('function garageDebrisReservedZone(n=currentGridSize())') && html.includes('workerClearance=.05') && html.includes('const size=debrisSize+workerClearance') && html.includes('garageDebrisZoneIntersects(candidate)') && html.includes('garageDebrisZoneIntersects(wallSegmentRect(candidate))'), "Furniture and partitions must reserve only the rubbish footprint plus a thin collision margin, not an extra 0.5 m cell");
 assert.ok(!html.includes('const vehicleWidth=1.32,vehicleLength=2.20,vehicleHeight=.70') && !html.includes('const carBody=makeMat(0x276d85'), "No vehicle model remains in the starter Garage");
 assert.ok(!html.includes('ГАРАЖ · отдельное здание · стартовый подвал закрыт после покупки этажа 01'), "The retired Garage must not remain selectable in the tower overview");
-const garageLandscapeStart=towerSource.indexOf('if(overviewMode==="garage"){');
-const garageLandscapeEnd=towerSource.indexOf('const siteWidth=maxFloorSize+7.2',garageLandscapeStart);
+const garageLandscapeStart=towerSource.indexOf('const buildTowerLandscape=()=>{');
+const garageLandscapeEnd=towerSource.indexOf('const landscape=!mainStack?buildTowerLandscape():null;',garageLandscapeStart);
 const garageLandscapeSource=towerSource.slice(garageLandscapeStart,garageLandscapeEnd);
-assert.ok(garageLandscapeStart>=0 && garageLandscapeEnd>garageLandscapeStart && !garageLandscapeSource.includes("addTowerCar") && !garageLandscapeSource.includes("makeTowerShop"), "Garage exterior must use its own quiet driveway without traffic or storefront clutter");
+assert.ok(garageLandscapeStart>=0 && garageLandscapeEnd>garageLandscapeStart && garageLandscapeSource.includes('const garage=overviewMode==="garage"') && garageLandscapeSource.includes("siteWidth=garage?maxFloorSize+5.2") && citySource.includes("function addTraffic("), "Garage exterior must keep a compact stone apron while sharing the living city traffic grid");
 assert.ok(html.includes('hasOfficeFloors=officeFloorCount>0') && html.includes('textContent=hasOfficeFloors?"🏙 Башня":"🚗 Гараж"'), "The HUD overview button must unlock the Tower only after floor 01 is purchased");
 assert.ok(html.includes('.bottom-nav .nav-btn .ni svg') && html.includes('text-overflow:clip!important'), "Bottom navigation icons and full elevator labels must remain visible");
 
