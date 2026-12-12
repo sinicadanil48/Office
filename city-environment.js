@@ -1,6 +1,7 @@
 (function (root) {
   "use strict";
 
+  var textureAnisotropy = 4;
   function seeded(seed) {
     var value = (Number(seed) || 1) >>> 0;
     return function () {
@@ -13,101 +14,104 @@
     texture.colorSpace = THREE.SRGBColorSpace;
     texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
     texture.repeat.set(repeatX || 1, repeatY || 1);
-    texture.anisotropy = 4;
+    texture.anisotropy = textureAnisotropy;
     texture.needsUpdate = true;
     return texture;
   }
-  function createBrickTexture(THREE, tint) {
+  function createBrickTexture(THREE, tint, lowDetail) {
     var canvas = document.createElement("canvas");
-    canvas.width = 512; canvas.height = 256;
+    var scale = lowDetail ? .5 : 1;
+    canvas.width = 512 * scale; canvas.height = 256 * scale;
     var ctx = canvas.getContext("2d"), rnd = seeded(7411);
-    ctx.fillStyle = "#b9a69a"; ctx.fillRect(0, 0, 512, 256);
+    ctx.fillStyle = "#b9a69a"; ctx.fillRect(0, 0, canvas.width, canvas.height);
     for (var row = 0; row < 8; row++) {
-      var offset = row % 2 ? -32 : 0;
-      for (var x = -64; x < 576; x += 64) {
-        var px = x + offset, shade = Math.round(112 + rnd() * 40);
+      var offset = row % 2 ? -32 * scale : 0;
+      for (var x = -64 * scale; x < 576 * scale; x += 64 * scale) {
+        var px = x + offset, y = row * 32 * scale, shade = Math.round(112 + rnd() * 40);
         ctx.fillStyle = "rgb(" + Math.round(shade * 1.12) + "," + Math.round(shade * .87) + "," + Math.round(shade * .76) + ")";
-        ctx.fillRect(px + 2, row * 32 + 2, 60, 28);
+        ctx.fillRect(px + 2 * scale, y + 2 * scale, 60 * scale, 28 * scale);
         ctx.fillStyle = tint || "#9a634b"; ctx.globalAlpha = .15 + rnd() * .25;
-        ctx.fillRect(px + 3, row * 32 + 3, 58, 26); ctx.globalAlpha = 1;
-        ctx.strokeStyle = "rgba(45,34,31,.36)"; ctx.lineWidth = 1;
-        ctx.strokeRect(px + 2.5, row * 32 + 2.5, 59, 27);
+        ctx.fillRect(px + 3 * scale, y + 3 * scale, 58 * scale, 26 * scale); ctx.globalAlpha = 1;
+        ctx.strokeStyle = "rgba(45,34,31,.36)"; ctx.lineWidth = Math.max(.5, scale);
+        ctx.strokeRect(px + 2.5 * scale, y + 2.5 * scale, 59 * scale, 27 * scale);
         for (var k = 0; k < 3; k++) {
           ctx.fillStyle = "rgba(255,235,210," + (.025 + rnd() * .06) + ")";
-          ctx.fillRect(px + 5 + rnd() * 48, row * 32 + 5 + rnd() * 18, 5 + rnd() * 13, 1);
+          ctx.fillRect(px + (5 + rnd() * 48) * scale, y + (5 + rnd() * 18) * scale, (5 + rnd() * 13) * scale, Math.max(.5, scale));
         }
       }
     }
-    for (var i = 0; i < 1800; i++) {
+    for (var i = 0, dust = lowDetail ? 450 : 1800; i < dust; i++) {
       var alpha = .012 + rnd() * .035;
       ctx.fillStyle = rnd() > .5 ? "rgba(255,255,255," + alpha + ")" : "rgba(20,18,18," + alpha + ")";
-      ctx.fillRect(rnd() * 512, rnd() * 256, 1 + rnd() * 2, 1 + rnd() * 2);
+      ctx.fillRect(rnd() * canvas.width, rnd() * canvas.height, Math.max(.5, scale * (1 + rnd())), Math.max(.5, scale * (1 + rnd())));
     }
     return textureFromCanvas(THREE, canvas, 1.8, 1);
   }
-  function createAsphaltTexture(THREE) {
+  function createAsphaltTexture(THREE, lowDetail) {
     var canvas = document.createElement("canvas");
-    canvas.width = canvas.height = 512;
-    var ctx = canvas.getContext("2d"), rnd = seeded(12031);
-    var gradient = ctx.createLinearGradient(0, 0, 512, 512);
+    var size = lowDetail ? 256 : 512;
+    canvas.width = canvas.height = size;
+    var scale = size / 512, ctx = canvas.getContext("2d"), rnd = seeded(12031);
+    var gradient = ctx.createLinearGradient(0, 0, size, size);
     gradient.addColorStop(0, "#323c43"); gradient.addColorStop(.52, "#222c34"); gradient.addColorStop(1, "#39434a");
-    ctx.fillStyle = gradient; ctx.fillRect(0, 0, 512, 512);
-    for (var i = 0; i < 11500; i++) {
+    ctx.fillStyle = gradient; ctx.fillRect(0, 0, size, size);
+    for (var i = 0, grainCount = lowDetail ? 3000 : 11500; i < grainCount; i++) {
       var alpha = .025 + rnd() * .11;
       ctx.fillStyle = rnd() > .52 ? "rgba(186,197,196," + alpha + ")" : "rgba(5,11,16," + alpha + ")";
-      ctx.fillRect(rnd() * 512, rnd() * 512, .6 + rnd() * 2.1, .6 + rnd() * 1.6);
+      ctx.fillRect(rnd() * size, rnd() * size, (.6 + rnd() * 2.1) * scale, (.6 + rnd() * 1.6) * scale);
     }
-    for (var j = 0; j < 24; j++) {
-      var px = rnd() * 512, py = rnd() * 512;
+    for (var j = 0, crackCount = lowDetail ? 10 : 24; j < crackCount; j++) {
+      var px = rnd() * size, py = rnd() * size;
       ctx.strokeStyle = "rgba(2,8,13," + (.04 + rnd() * .05) + ")";
-      ctx.lineWidth = 1 + rnd() * 2; ctx.beginPath(); ctx.moveTo(px, py);
-      ctx.lineTo(px + 20 + rnd() * 70, py + rnd() * 5); ctx.stroke();
+      ctx.lineWidth = (1 + rnd() * 2) * scale; ctx.beginPath(); ctx.moveTo(px, py);
+      ctx.lineTo(px + (20 + rnd() * 70) * scale, py + rnd() * 5 * scale); ctx.stroke();
     }
     return textureFromCanvas(THREE, canvas, 4.5, 2.4);
   }
-  function createWindowTexture(THREE, tier, seed) {
+  function createWindowTexture(THREE, tier, seed, lowDetail) {
     var canvas = document.createElement("canvas");
-    canvas.width = 1024; canvas.height = 512;
+    var scale = lowDetail ? .5 : 1, width = 1024 * scale, height = 512 * scale;
+    canvas.width = width; canvas.height = height;
     var ctx = canvas.getContext("2d"), rnd = seeded((seed || 613) + (tier || 0) * 191);
-    var sky = ctx.createLinearGradient(0, 0, 0, 512);
+    var sky = ctx.createLinearGradient(0, 0, 0, height);
     sky.addColorStop(0, "#08172c"); sky.addColorStop(.35, "#243f59");
     sky.addColorStop(.68, "#a87566"); sky.addColorStop(1, "#f2c69a");
-    ctx.fillStyle = sky; ctx.fillRect(0, 0, 1024, 512);
-    var horizon = ctx.createRadialGradient(720, 340, 16, 720, 340, 370);
+    ctx.fillStyle = sky; ctx.fillRect(0, 0, width, height);
+    var horizon = ctx.createRadialGradient(720 * scale, 340 * scale, 16 * scale, 720 * scale, 340 * scale, 370 * scale);
     horizon.addColorStop(0, "rgba(255,225,182,.42)");
     horizon.addColorStop(.48, "rgba(255,185,132,.15)");
     horizon.addColorStop(1, "rgba(255,177,117,0)");
-    ctx.fillStyle = horizon; ctx.fillRect(260, 20, 764, 492);
+    ctx.fillStyle = horizon; ctx.fillRect(260 * scale, 20 * scale, 764 * scale, 492 * scale);
     function skyline(count, baseline, minH, maxH, palette, litChance, minW, maxW, step) {
-      var x = -12;
-      for (var b = 0; b < count && x < 1040; b++) {
-        var w = minW + rnd() * (maxW - minW), h = minH + rnd() * (maxH - minH), y = baseline - h;
+      var x = -12 * scale;
+      for (var b = 0; b < count && x < 1040 * scale; b++) {
+        var w = (minW + rnd() * (maxW - minW)) * scale, h = (minH + rnd() * (maxH - minH)) * scale, y = baseline * scale - h;
         ctx.fillStyle = palette[Math.floor(rnd() * palette.length)];
-        ctx.fillRect(x, y, w, h + 18);
-        ctx.fillStyle = "rgba(8,16,29,.28)"; ctx.fillRect(x + w * .08, y + 3, w * .84, 5);
-        var cols = Math.max(2, Math.floor(w / 13)), rows = Math.max(2, Math.floor(h / step));
+        ctx.fillRect(x, y, w, h + 18 * scale);
+        ctx.fillStyle = "rgba(8,16,29,.28)"; ctx.fillRect(x + w * .08, y + 3 * scale, w * .84, 5 * scale);
+        var cols = Math.max(2, Math.floor(w / (13 * scale))), rows = Math.max(2, Math.floor(h / (step * scale)));
         for (var row = 0; row < rows; row++) for (var col = 0; col < cols; col++) {
-          var wx = x + 5 + col * ((w - 10) / cols), wy = y + 11 + row * step;
+          var wx = x + 5 * scale + col * ((w - 10 * scale) / cols), wy = y + 11 * scale + row * step * scale;
           var lit = rnd() < litChance;
           ctx.fillStyle = lit ? (rnd() > .3 ? "rgba(255,220,162,.78)" : "rgba(139,211,219,.58)") : "rgba(7,18,31,.72)";
-          ctx.fillRect(wx, wy, Math.max(2, w / cols * .43), Math.max(3, step * .42));
+          ctx.fillRect(wx, wy, Math.max(1, w / cols * .43), Math.max(1.5 * scale, step * .42 * scale));
         }
         if (rnd() > .58) {
-          ctx.fillStyle = "#1b2b3b"; ctx.fillRect(x + w * .18, y - 10, w * .64, 10);
-          ctx.fillRect(x + w * .42, y - 22, w * .16, 12);
+          ctx.fillStyle = "#1b2b3b"; ctx.fillRect(x + w * .18, y - 10 * scale, w * .64, 10 * scale);
+          ctx.fillRect(x + w * .42, y - 22 * scale, w * .16, 12 * scale);
         }
-        x += w + 4 + rnd() * 8;
+        x += w + (4 + rnd() * 8) * scale;
       }
     }
     skyline(64, 398, 55, 190, ["#354653", "#3b4b58", "#46535c", "#293b4b"], .12, 12, 27, 21);
     skyline(34, 466, 90, 260, ["#1d2b39", "#263745", "#30404b", "#182a3a"], .32, 18, 42, 23);
-    ctx.fillStyle = "rgba(244,191,143,.16)"; ctx.fillRect(0, 404, 1024, 108);
-    ctx.strokeStyle = "rgba(255,211,166,.18)"; ctx.lineWidth = 2;
-    ctx.beginPath(); ctx.moveTo(0, 405); ctx.lineTo(1024, 405); ctx.stroke();
-    for (var n = 0; n < 1500; n++) {
+    ctx.fillStyle = "rgba(244,191,143,.16)"; ctx.fillRect(0, 404 * scale, width, 108 * scale);
+    ctx.strokeStyle = "rgba(255,211,166,.18)"; ctx.lineWidth = 2 * scale;
+    ctx.beginPath(); ctx.moveTo(0, 405 * scale); ctx.lineTo(width, 405 * scale); ctx.stroke();
+    for (var n = 0, grainCount = lowDetail ? 375 : 1500; n < grainCount; n++) {
       var grain = .015 + rnd() * .035;
       ctx.fillStyle = rnd() > .5 ? "rgba(255,255,255," + grain + ")" : "rgba(0,0,0," + grain + ")";
-      ctx.fillRect(rnd() * 1024, rnd() * 512, 1, 1);
+      ctx.fillRect(rnd() * width, rnd() * height, Math.max(.5, scale), Math.max(.5, scale));
     }
     return textureFromCanvas(THREE, canvas, 1, 1);
   }
@@ -128,23 +132,24 @@
     }
     return textureFromCanvas(THREE, canvas, 1, 1);
   }
-  function createWetReflectionTexture(THREE) {
+  function createWetReflectionTexture(THREE, lowDetail) {
     var canvas = document.createElement("canvas");
-    canvas.width = 512; canvas.height = 256;
-    var ctx = canvas.getContext("2d"), rnd = seeded(33219);
-    var wash = ctx.createLinearGradient(0, 0, 512, 0);
+    var scale = lowDetail ? .5 : 1;
+    canvas.width = 512 * scale; canvas.height = 256 * scale;
+    var ctx = canvas.getContext("2d"), rnd = seeded(33219), w = canvas.width, h = canvas.height;
+    var wash = ctx.createLinearGradient(0, 0, w, 0);
     wash.addColorStop(0, "rgba(255,255,255,0)");
     wash.addColorStop(.18, "rgba(255,211,162,.055)");
     wash.addColorStop(.48, "rgba(225,237,239,.16)");
     wash.addColorStop(.74, "rgba(255,190,135,.07)");
     wash.addColorStop(1, "rgba(255,255,255,0)");
-    ctx.fillStyle = wash; ctx.fillRect(0, 0, 512, 256);
-    for (var i = 0; i < 95; i++) {
-      var x = rnd() * 512, y = rnd() * 256, length = 8 + rnd() * 54;
+    ctx.fillStyle = wash; ctx.fillRect(0, 0, w, h);
+    for (var i = 0, streaks = lowDetail ? 40 : 95; i < streaks; i++) {
+      var x = rnd() * w, y = rnd() * h, length = (8 + rnd() * 54) * scale;
       ctx.save(); ctx.translate(x, y); ctx.rotate((rnd() - .5) * .22);
-      ctx.shadowColor = "rgba(255,201,146,.34)"; ctx.shadowBlur = 3 + rnd() * 8;
+      ctx.shadowColor = "rgba(255,201,146,.34)"; ctx.shadowBlur = (3 + rnd() * 8) * scale;
       ctx.fillStyle = "rgba(231,219,199," + (.025 + rnd() * .075) + ")";
-      ctx.fillRect(-length / 2, -1 + rnd() * 2, length, .6 + rnd() * 2);
+      ctx.fillRect(-length / 2, (-1 + rnd() * 2) * scale, length, (.6 + rnd() * 2) * scale);
       ctx.restore();
     }
     return textureFromCanvas(THREE, canvas, 2.4, 1);
@@ -159,7 +164,7 @@
     mesh.instanceMatrix.setUsage(dynamic ? THREE.DynamicDrawUsage : THREE.StaticDrawUsage);
     mesh.frustumCulled = true; parent.add(mesh); return mesh;
   }
-  function addCityBuilding(THREE, parent, spec, shared) {
+  function addCityBuilding(THREE, parent, spec, shared, lowDetail) {
     var group = new THREE.Group(); group.position.set(spec.x, 0, spec.z); parent.add(group);
     var width = spec.width, depth = spec.depth, floors = spec.floors, height = floors * .72 + .62;
     var bodyMaterial = spec.style % 3 === 0 ? shared.brick : spec.style % 3 === 1 ? shared.concrete : shared.darkBrick;
@@ -168,28 +173,30 @@
     addMesh(THREE, group, new THREE.BoxGeometry(width + .22, .13, depth + .22), shared.roof, 0, height + .02, 0);
     addMesh(THREE, group, new THREE.BoxGeometry(.12, .18, depth + .14), shared.cornice, -width / 2 + .05, height - .19, 0);
     addMesh(THREE, group, new THREE.BoxGeometry(.12, .18, depth + .14), shared.cornice, width / 2 - .05, height - .19, 0);
-    var frontCount = Math.max(3, Math.floor(width / .53)), sideCount = Math.max(2, Math.floor(depth / .58));
+    var frontCount = Math.max(2, Math.floor(width / (lowDetail ? .72 : .53)));
+    var sideCount = Math.max(2, Math.floor(depth / (lowDetail ? .78 : .58)));
+    var windowFloors = lowDetail ? Math.max(3, Math.ceil(floors * .72)) : floors;
     var frontGeometry = new THREE.BoxGeometry(.26, .36, .045), sideGeometry = new THREE.BoxGeometry(.045, .36, .26);
-    var frontWindows = createInstance(THREE, group, frontGeometry, shared.window, floors * frontCount, false);
-    var sideWindows = createInstance(THREE, group, sideGeometry, shared.window, floors * sideCount, false);
+    var frontWindows = createInstance(THREE, group, frontGeometry, shared.window, windowFloors * frontCount, false);
+    var sideWindows = createInstance(THREE, group, sideGeometry, shared.window, windowFloors * sideCount, false);
     var dummy = new THREE.Object3D(), index = 0, rnd = seeded(Math.round(spec.x * 17 + spec.z * 31 + floors * 71));
-    for (var row = 0; row < floors; row++) for (var col = 0; col < frontCount; col++) {
-      var px = -width / 2 + (col + .5) * width / frontCount;
-      dummy.position.set(px, .32 + row * .72, depth / 2 + .027); dummy.updateMatrix();
+    for (var row = 0; row < windowFloors; row++) for (var col = 0; col < frontCount; col++) {
+      var px = -width / 2 + (col + .5) * width / frontCount, floorY = .32 + row * .72 * floors / windowFloors;
+      dummy.position.set(px, floorY, depth / 2 + .027); dummy.updateMatrix();
       frontWindows.setMatrixAt(index, dummy.matrix);
       frontWindows.setColorAt(index++, rnd() < .72 ? new THREE.Color(0xffd49b) : new THREE.Color(0x243b4c));
     }
     index = 0;
-    for (var r = 0; r < floors; r++) for (var c = 0; c < sideCount; c++) {
-      var pz = -depth / 2 + (c + .5) * depth / sideCount;
-      dummy.position.set(width / 2 + .027, .32 + r * .72, pz); dummy.updateMatrix();
+    for (var r = 0; r < windowFloors; r++) for (var c = 0; c < sideCount; c++) {
+      var pz = -depth / 2 + (c + .5) * depth / sideCount, sideFloorY = .32 + r * .72 * floors / windowFloors;
+      dummy.position.set(width / 2 + .027, sideFloorY, pz); dummy.updateMatrix();
       sideWindows.setMatrixAt(index, dummy.matrix);
       sideWindows.setColorAt(index++, rnd() < .58 ? new THREE.Color(0xffc984) : new THREE.Color(0x263e50));
     }
     frontWindows.instanceMatrix.needsUpdate = true; sideWindows.instanceMatrix.needsUpdate = true;
     if (frontWindows.instanceColor) frontWindows.instanceColor.needsUpdate = true;
     if (sideWindows.instanceColor) sideWindows.instanceColor.needsUpdate = true;
-    for (var v = 0; v < 2; v++) {
+    for (var v = 0, ventCount = lowDetail ? 1 : 2; v < ventCount; v++) {
       var vx = (v - .5) * width * .42;
       addMesh(THREE, group, new THREE.BoxGeometry(.44, .24, .36), shared.vent, vx, height + .20, -.1);
       addMesh(THREE, group, new THREE.BoxGeometry(.49, .04, .4), shared.metal, vx, height + .34, -.1);
@@ -205,11 +212,11 @@
       signMesh.position.set(width * .24, height - .46, depth / 2 + .116); group.add(signMesh);
     }
   }
-  function addTreeInstances(THREE, parent, positions, shared) {
+  function addTreeInstances(THREE, parent, positions, shared, lowDetail) {
     if (!positions.length) return;
-    var trunk = createInstance(THREE, parent, new THREE.CylinderGeometry(.055, .09, .72, 7), shared.bark, positions.length, false);
-    var crownA = createInstance(THREE, parent, new THREE.IcosahedronGeometry(.35, 1), shared.leafA, positions.length * 2, false);
-    var crownB = createInstance(THREE, parent, new THREE.IcosahedronGeometry(.31, 1), shared.leafB, positions.length, false);
+    var trunk = createInstance(THREE, parent, new THREE.CylinderGeometry(.055, .09, .72, lowDetail ? 6 : 7), shared.bark, positions.length, false);
+    var crownA = createInstance(THREE, parent, new THREE.IcosahedronGeometry(.35, lowDetail ? 0 : 1), shared.leafA, positions.length * 2, false);
+    var crownB = createInstance(THREE, parent, new THREE.IcosahedronGeometry(.31, lowDetail ? 0 : 1), shared.leafB, positions.length, false);
     var dummy = new THREE.Object3D();
     positions.forEach(function (item, index) {
       dummy.position.set(item.x, .36 * item.scale, item.z); dummy.scale.set(item.scale, item.scale, item.scale); dummy.updateMatrix(); trunk.setMatrixAt(index, dummy.matrix);
@@ -220,7 +227,7 @@
     });
     trunk.instanceMatrix.needsUpdate = true; crownA.instanceMatrix.needsUpdate = true; crownB.instanceMatrix.needsUpdate = true;
   }
-  function addLampInstances(THREE, parent, positions, shared) {
+  function addLampInstances(THREE, parent, positions, shared, lowDetail) {
     var postGeo = new THREE.CylinderGeometry(.025, .045, 2.55, 8);
     var headGeo = new THREE.BoxGeometry(.58, .045, .045);
     var bulbGeo = new THREE.SphereGeometry(.105, 10, 8);
@@ -238,7 +245,7 @@
     });
     posts.instanceMatrix.needsUpdate = true; arms.instanceMatrix.needsUpdate = true;
     bulbs.instanceMatrix.needsUpdate = true; beams.instanceMatrix.needsUpdate = true;
-    positions.slice(0, 2).forEach(function (p) {
+    if (!lowDetail) positions.slice(0, 2).forEach(function (p) {
       var light = new THREE.PointLight(0xffc98c, .58, 5.2, 2);
       light.position.set(p.x + .48, 2.28, p.z); parent.add(light);
     });
@@ -255,8 +262,8 @@
     ctx.fillStyle = glow; ctx.fillRect(0, 0, 128, 128);
     return textureFromCanvas(THREE, canvas, 1, 1);
   }
-  function addTraffic(THREE, parent, roadZ, roadLength, shared, sideRoadX, backRoadZ) {
-    var count = 10;
+  function addTraffic(THREE, parent, roadZ, roadLength, shared, sideRoadX, backRoadZ, lowDetail) {
+    var count = lowDetail ? 4 : 10;
     var bodyGeo = new THREE.BoxGeometry(1.26, .29, .62);
     var roofGeo = new THREE.BoxGeometry(.72, .29, .52);
     var glassGeo = new THREE.BoxGeometry(.59, .19, .014);
@@ -275,7 +282,7 @@
       map: createHeadlightTexture(THREE), transparent: true, opacity: .6,
       depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending
     });
-    var headlightGlow = createInstance(THREE, parent, glowGeo, glowMaterial, count, true);
+    var headlightGlow = lowDetail ? null : createInstance(THREE, parent, glowGeo, glowMaterial, count, true);
     var palette = [0x526e82, 0xb9a17c, 0x8c4f46, 0x303d49, 0x9a9da0, 0x314f4e, 0xc18a52, 0x394a60, 0x35485d, 0x817d72];
     palette.forEach(function (color, i) { body.setColorAt(i, new THREE.Color(color)); });
     if (body.instanceColor) body.instanceColor.needsUpdate = true;
@@ -333,21 +340,22 @@
         place(headlights, i * 2 + 1, car, .61, .045, -.205);
         place(taillights, i * 2, car, -.61, .045, .205);
         place(taillights, i * 2 + 1, car, -.61, .045, -.205);
-        place(headlightGlow, i, car, 1.03, -.025, 0);
+        if (headlightGlow) place(headlightGlow, i, car, 1.03, -.025, 0);
         var wheelIndex = i * 4;
         for (var side = -1; side <= 1; side += 2) {
           for (var axle = -1; axle <= 1; axle += 2) place(wheels, wheelIndex++, car, axle * .39, -.035, side * .285);
         }
       });
-      [body, roof, glass, headlights, taillights, wheels, headlightGlow].forEach(function (mesh) {
+      [body, roof, glass, headlights, taillights, wheels].forEach(function (mesh) {
         mesh.instanceMatrix.needsUpdate = true;
       });
+      if (headlightGlow) headlightGlow.instanceMatrix.needsUpdate = true;
     }
     update(0);
     return update;
   }
   function createSkyDome(THREE, parent) {
-    var skyGeometry = new THREE.SphereGeometry(190, 48, 32);
+    var skyGeometry = new THREE.SphereGeometry(190, 32, 20);
     var skyMaterial = new THREE.ShaderMaterial({
       uniforms: {
         uHorizon: { value: new THREE.Color(0xd99b66) },
@@ -418,6 +426,8 @@
   function create(THREE, options) {
     options = options || {};
     var mode = options.mode === "garage" ? "garage" : "tower";
+    var mobile = options.mobile === true;
+    textureAnisotropy = mobile ? 1 : 4;
     var siteWidth = Math.max(9, Number(options.siteWidth) || 14);
     var siteDepth = Math.max(10, Number(options.siteDepth) || 15);
     var centerZ = Number(options.siteCenterZ) || 0;
@@ -425,11 +435,11 @@
     var group = new THREE.Group();
     group.name = "ProceduralCityEnvironment";
 
-    var brickTexture = createBrickTexture(THREE, "#9a634b");
-    var darkBrickTexture = createBrickTexture(THREE, "#685247");
-    var concreteTexture = createBrickTexture(THREE, "#788187");
-    var asphaltTexture = createAsphaltTexture(THREE);
-    var wetTexture = createWetReflectionTexture(THREE);
+    var brickTexture = createBrickTexture(THREE, "#9a634b", mobile);
+    var darkBrickTexture = createBrickTexture(THREE, "#685247", mobile);
+    var concreteTexture = createBrickTexture(THREE, "#788187", mobile);
+    var asphaltTexture = createAsphaltTexture(THREE, mobile);
+    var wetTexture = createWetReflectionTexture(THREE, mobile);
     var mat = function (color, roughness, metalness, extra) {
       return new THREE.MeshStandardMaterial(Object.assign({
         color: color, roughness: roughness == null ? .8 : roughness,
@@ -483,7 +493,7 @@
     var roadWidth = 3.7;
     var asphalt = mat(0xffffff, .38, .24, { map: asphaltTexture, color: 0xffffff });
     var wetMaterial = new THREE.MeshBasicMaterial({
-      map: wetTexture, transparent: true, opacity: .55,
+      map: wetTexture, transparent: true, opacity: mobile ? .34 : .55,
       depthWrite: false, blending: THREE.AdditiveBlending,
       side: THREE.DoubleSide
     });
@@ -538,38 +548,19 @@
     addSidewalk(0, backRoadZ + roadWidth / 2 + .68, sideRoadX * 2 + roadWidth, 1.3);
     addSidewalk(0, backRoadZ - roadWidth / 2 - .68, sideRoadX * 2 + roadWidth, 1.3);
 
-    // Dashed lane dividers sit between the two traffic lanes, not under either vehicle.
-    for (var dx = -roadLength / 2 + 1.5; dx < roadLength / 2 - 1; dx += 2.8) {
-      var dash = new THREE.Mesh(new THREE.BoxGeometry(1.05, .012, .04), marking);
-      dash.position.set(dx, -.061, roadZ);
-      roadSurfaces.add(dash);
-    }
+    // Batch all lane paint and crosswalks into one instanced draw instead of dozens of meshes.
+    var roadMarkTransforms = [];
+    function addRoadMark(x, z, width, depth, y) { roadMarkTransforms.push({ x: x, z: z, width: width, depth: depth, y: y }); }
+    for (var dx = -roadLength / 2 + 1.5; dx < roadLength / 2 - 1; dx += 2.8) addRoadMark(dx, roadZ, 1.05, .04, -.061);
     for (var sideLane = -1; sideLane <= 1; sideLane += 2) {
       var xRoad = sideLane * sideRoadX;
-      for (var dz = backRoadZ + 1.5; dz < roadZ - 1; dz += 2.8) {
-        var vDash = new THREE.Mesh(new THREE.BoxGeometry(.04, .012, 1.05), marking);
-        vDash.position.set(xRoad, -.06, dz);
-        roadSurfaces.add(vDash);
-      }
+      for (var dz = backRoadZ + 1.5; dz < roadZ - 1; dz += 2.8) addRoadMark(xRoad, dz, .04, 1.05, -.06);
     }
-    for (var bx = -sideRoadX + 1.4; bx < sideRoadX - 1; bx += 2.8) {
-      var backDash = new THREE.Mesh(new THREE.BoxGeometry(1.05, .012, .04), marking);
-      backDash.position.set(bx, -.06, backRoadZ);
-      roadSurfaces.add(backDash);
-    }
-
-    // Zebra crossings define all four corners of the visible urban junctions.
+    for (var bx = -sideRoadX + 1.4; bx < sideRoadX - 1; bx += 2.8) addRoadMark(bx, backRoadZ, 1.05, .04, -.06);
     function addCrosswalk(centerX, centerZ, alongX) {
       for (var stripe = 0; stripe < 9; stripe++) {
-        var bar;
-        if (alongX) {
-          bar = new THREE.Mesh(new THREE.BoxGeometry(.14, .014, 1.72), marking);
-          bar.position.set(centerX - .72 + stripe * .18, -.058, centerZ);
-        } else {
-          bar = new THREE.Mesh(new THREE.BoxGeometry(1.72, .014, .14), marking);
-          bar.position.set(centerX, -.058, centerZ - .72 + stripe * .18);
-        }
-        roadSurfaces.add(bar);
+        if (alongX) addRoadMark(centerX - .72 + stripe * .18, centerZ, .14, 1.72, -.058);
+        else addRoadMark(centerX, centerZ - .72 + stripe * .18, 1.72, .14, -.058);
       }
     }
     for (var sign = -1; sign <= 1; sign += 2) {
@@ -578,6 +569,17 @@
     }
     addCrosswalk(-sideRoadX + roadWidth * .5 + .45, roadZ, true);
     addCrosswalk(sideRoadX - roadWidth * .5 - .45, roadZ, true);
+    var roadMarkings = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), marking, roadMarkTransforms.length);
+    var roadMarkDummy = new THREE.Object3D();
+    roadMarkTransforms.forEach(function (item, index) {
+      roadMarkDummy.position.set(item.x, item.y, item.z);
+      roadMarkDummy.scale.set(item.width, .014, item.depth);
+      roadMarkDummy.updateMatrix();
+      roadMarkings.setMatrixAt(index, roadMarkDummy.matrix);
+    });
+    roadMarkings.instanceMatrix.needsUpdate = true;
+    roadMarkings.name = "BatchedRoadMarkings";
+    roadSurfaces.add(roadMarkings);
 
     // Nearby blocks stay outside the boulevard sight cone; the tower frontage remains open.
     var specs = [
@@ -593,7 +595,7 @@
       { x: -sideRoadX - 5.6, z: roadZ + 5.3, width: 3.8, depth: 3.5, floors: 5, style: 1 },
       { x: sideRoadX + 5.6, z: roadZ + 5.3, width: 3.8, depth: 3.5, floors: 4, style: 2 }
     ];
-    specs.forEach(function (spec) { addCityBuilding(THREE, group, spec, shared); });
+    specs.forEach(function (spec) { addCityBuilding(THREE, group, spec, shared, mobile); });
 
     // A plaza/green strip frames the building but leaves the central approach unobstructed.
     var trees = [
@@ -606,7 +608,7 @@
       { x: -6.2, z: backRoadZ - 1.1, scale: .82 },
       { x: 6.2, z: backRoadZ - 1.1, scale: .82 }
     ];
-    addTreeInstances(THREE, group, trees, shared);
+    addTreeInstances(THREE, group, trees, shared, mobile);
     var lampPositions = [
       { x: -sideRoadX - 1.15, z: roadZ + 1.6 },
       { x: sideRoadX + 1.15, z: roadZ + 1.6 },
@@ -617,13 +619,13 @@
       { x: -sideRoadX - 1.15, z: (roadZ + backRoadZ) * .5 },
       { x: sideRoadX + 1.15, z: (roadZ + backRoadZ) * .5 }
     ];
-    addLampInstances(THREE, group, lampPositions, shared);
+    addLampInstances(THREE, group, lampPositions, shared, mobile);
 
     // Two instanced 360-degree silhouette rings dissolve into the fog at the actual horizon.
-    addDistantSkylineRing(THREE, group, shared, 82, 64, mode === "garage" ? 880 : 881, 8, 18);
-    addDistantSkylineRing(THREE, group, shared, 126, 72, mode === "garage" ? 990 : 991, 11, 24);
+    addDistantSkylineRing(THREE, group, shared, 82, mobile ? 38 : 64, mode === "garage" ? 880 : 881, 8, 18);
+    addDistantSkylineRing(THREE, group, shared, 126, mobile ? 46 : 72, mode === "garage" ? 990 : 991, 11, 24);
 
-    var updateTraffic = addTraffic(THREE, group, roadZ, roadLength, shared, sideRoadX, backRoadZ);
+    var updateTraffic = addTraffic(THREE, group, roadZ, roadLength, shared, sideRoadX, backRoadZ, mobile);
     group.userData.mode = mode;
     group.userData.update = updateTraffic;
     group.userData.roadZ = roadZ;
@@ -634,14 +636,14 @@
       siteWidth: siteWidth, sideRoadX: sideRoadX, backRoadZ: backRoadZ
     };
   }
-  function addGarageArchitecture(THREE, parent, floorSize) {
+  function addGarageArchitecture(THREE, parent, floorSize, lowDetail) {
     var group = new THREE.Group(); group.name = "BrickFounderGarage"; parent.add(group);
     var width = Math.min(4.5, Math.max(3.8, Number(floorSize) * .94));
     var depth = Math.max(3.35, Math.min(4.0, Number(floorSize) * .82));
     var half = width / 2, front = depth / 2, back = -depth / 2, wallH = 2.32;
-    var brickMap = createBrickTexture(THREE, "#a45f43");
-    var bumpMap = createBrickTexture(THREE, "#81766e");
-    var brick = new THREE.MeshStandardMaterial({ color: 0xc18b72, map: brickMap, bumpMap: bumpMap, bumpScale: .025, roughness: .92, metalness: .015 });
+    var brickMap = createBrickTexture(THREE, "#a45f43", !!lowDetail);
+    var bumpMap = lowDetail ? brickMap : createBrickTexture(THREE, "#81766e");
+    var brick = new THREE.MeshStandardMaterial({ color: 0xc18b72, map: brickMap, bumpMap: bumpMap, bumpScale: lowDetail ? .012 : .025, roughness: .92, metalness: .015 });
     var steel = new THREE.MeshStandardMaterial({ color: 0x182936, metalness: .82, roughness: .28 });
     var steelLight = new THREE.MeshStandardMaterial({ color: 0x687a84, metalness: .72, roughness: .34 });
     var concrete = new THREE.MeshStandardMaterial({ color: 0x4b565d, roughness: .88, metalness: .06 });
