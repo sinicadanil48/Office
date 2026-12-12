@@ -127,7 +127,7 @@
     ctx.fillRect(x,y,1+Math.random()*4,1);
    }
   },512,256);
-  skyEnvironment.mapping=THREE.EquirectangularReflectionMapping;
+  skyEnvironment.mapping=THREE.EquirectangularReflectionMapping;skyEnvironment.wrapS=THREE.RepeatWrapping;skyEnvironment.wrapT=THREE.ClampToEdgeWrapping;
   scene.background=skyEnvironment;scene.environment=skyEnvironment;
   const asphaltTexture=makeCanvasTexture((ctx,w,h)=>{
    ctx.fillStyle="#252e34";ctx.fillRect(0,0,w,h);
