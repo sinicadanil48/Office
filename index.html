@@ -7148,6 +7148,8 @@ let towerBattleLiveQueuePolling=0,towerBattleLiveStatePolling=0,towerBattleLiveU
 let towerBattleLiveActionRound=0,towerBattleLiveAction={attack:"assault",defense:"bastion"},towerBattleLiveSubmitting=false;
 function towerBattleSetView(view){
  const root=$("towerBattleMode");if(!root)return;
+ if(view!=="battle")towerBattleArenaController?.setActive(false);
+ if(view!=="live")towerBattleLiveArenaController?.setActive(false);
  root.querySelectorAll("[data-battle-view]").forEach(el=>el.classList.toggle("active",el.dataset.battleView===view));
  root.classList.toggle("combat-open",view==="battle"||view==="live");
  towerBattleMenuPhase=view;
@@ -7270,6 +7272,7 @@ function closeTowerBattleMode(){
  towerBattleSearchToken++;
  if(towerBattleSearchInterval){clearInterval(towerBattleSearchInterval);towerBattleSearchInterval=0;}
  towerBattleArenaController?.destroy();towerBattleArenaController=null;
+  towerBattleLiveArenaController?.destroy();towerBattleLiveArenaController=null;towerBattleLiveArenaPlayedRounds=0;
  const root=$("towerBattleMode");if(root){root.classList.remove("show");root.setAttribute("aria-hidden","true");}
  document.body.classList.remove("tower-battle-open");
  const app=$("app");if(app){app.inert=false;app.removeAttribute("aria-hidden");}
