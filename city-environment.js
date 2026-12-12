@@ -47,6 +47,35 @@
     }
     return textureFromCanvas(THREE, canvas, 1.8, 1);
   }
+  function createGrassTexture(THREE, lowDetail) {
+    var canvas = document.createElement("canvas");
+    var size = lowDetail ? 128 : 256;
+    canvas.width = canvas.height = size;
+    var ctx = canvas.getContext("2d"), rnd = seeded(51673);
+    var base = ctx.createLinearGradient(0, 0, size, size);
+    base.addColorStop(0, "#506b43");
+    base.addColorStop(.52, "#405f3b");
+    base.addColorStop(1, "#61764b");
+    ctx.fillStyle = base;
+    ctx.fillRect(0, 0, size, size);
+    var blades = lowDetail ? 520 : 1500;
+    for (var i = 0; i < blades; i++) {
+      var x = rnd() * size, y = rnd() * size;
+      ctx.strokeStyle = rnd() > .55
+        ? "rgba(151,173,104," + (.08 + rnd() * .16) + ")"
+        : "rgba(20,54,30," + (.08 + rnd() * .16) + ")";
+      ctx.lineWidth = .45 + rnd() * .8;
+      ctx.beginPath();
+      ctx.moveTo(x, y);
+      ctx.lineTo(x + (rnd() - .5) * 2.8, y - 1.2 - rnd() * 4.2);
+      ctx.stroke();
+    }
+    for (var j = 0; j < (lowDetail ? 90 : 260); j++) {
+      ctx.fillStyle = "rgba(195,181,119," + (.025 + rnd() * .045) + ")";
+      ctx.fillRect(rnd() * size, rnd() * size, .7 + rnd() * 1.8, .7 + rnd() * 1.8);
+    }
+    return textureFromCanvas(THREE, canvas, 64, 64);
+  }
   function createAsphaltTexture(THREE, lowDetail) {
     var canvas = document.createElement("canvas");
     var size = lowDetail ? 256 : 512;
@@ -545,6 +574,51 @@
     parent.add(dome);
     return dome;
   }
+  function createBoundaryFogTexture(THREE, lowDetail) {
+    var canvas = document.createElement("canvas");
+    canvas.width = 512;
+    canvas.height = 128;
+    var ctx = canvas.getContext("2d"), rnd = seeded(88317);
+    var gradient = ctx.createLinearGradient(0, 0, 0, canvas.height);
+    gradient.addColorStop(0, "rgba(205,196,181,0)");
+    gradient.addColorStop(.20, "rgba(205,196,181,.015)");
+    gradient.addColorStop(.43, "rgba(211,202,189,.25)");
+    gradient.addColorStop(.66, "rgba(198,193,184,.16)");
+    gradient.addColorStop(1, "rgba(190,185,179,0)");
+    ctx.fillStyle = gradient;
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    var clouds = lowDetail ? 26 : 54;
+    for (var i = 0; i < clouds; i++) {
+      var x = rnd() * canvas.width, y = 35 + rnd() * 70, radius = 16 + rnd() * 42;
+      var cloud = ctx.createRadialGradient(x, y, 1, x, y, radius);
+      cloud.addColorStop(0, "rgba(232,222,207," + (.025 + rnd() * .055) + ")");
+      cloud.addColorStop(1, "rgba(232,222,207,0)");
+      ctx.fillStyle = cloud;
+      ctx.fillRect(x - radius, y - radius, radius * 2, radius * 2);
+    }
+    return textureFromCanvas(THREE, canvas, 3.5, 1);
+  }
+  function addCityBoundaryFog(THREE, parent, lowDetail) {
+    var texture = createBoundaryFogTexture(THREE, lowDetail);
+    [43, 53].forEach(function (radius, index) {
+      var geometry = new THREE.CylinderGeometry(radius, radius, index ? 17 : 13, 64, 1, true);
+      var material = new THREE.MeshBasicMaterial({
+        map: texture,
+        color: 0xd5c8b8,
+        transparent: true,
+        opacity: index ? .18 : .23,
+        depthWrite: false,
+        side: THREE.DoubleSide,
+        fog: false
+      });
+      var fog = new THREE.Mesh(geometry, material);
+      fog.name = index ? "OuterCityBoundaryMist" : "InnerCityBoundaryMist";
+      fog.position.y = index ? 7.8 : 6.2;
+      fog.renderOrder = 2 + index;
+      fog.frustumCulled = false;
+      parent.add(fog);
+    });
+  }
   function addDistantSkylineRing(THREE, parent, shared, radius, count, seed, minHeight, maxHeight) {
     var geometry = new THREE.BoxGeometry(1, 1, 1);
     var material = new THREE.MeshStandardMaterial({
@@ -629,15 +703,18 @@
     createSkyDome(THREE, group);
 
     // Large fog-bounded ground avoids revealing the former rectangular map edge.
+    var grassTexture = createGrassTexture(THREE, mobile);
+    var grassMaterial = mat(0xffffff, .99, 0, { map: grassTexture });
     var ground = new THREE.Mesh(
       new THREE.PlaneGeometry(520, 520),
-      mat(0x26343b, .985, .015)
+      grassMaterial
     );
     ground.name = "ExtendedUrbanGround";
     ground.rotation.x = -Math.PI / 2;
     ground.position.set(0, -.205, 0);
     ground.frustumCulled = false;
     group.add(ground);
+    addCityBoundaryFog(THREE, group, mobile);
 
     var roadLength = Math.max(68, siteWidth + 52);
     var sideRoadX = siteWidth / 2 + 5.4;
@@ -666,19 +743,6 @@
       wet.rotation.x = -Math.PI / 2;
       wet.position.set(x, -.077, z);
       roadSurfaces.add(wet);
-      if (axis === "horizontal") {
-        var curbA = new THREE.Mesh(new THREE.BoxGeometry(width, .13, .13), curbMaterial);
-        curbA.position.set(x, -.045, z - depth / 2 - .055);
-        var curbB = curbA.clone();
-        curbB.position.z = z + depth / 2 + .055;
-        roadSurfaces.add(curbA, curbB);
-      } else {
-        var curbC = new THREE.Mesh(new THREE.BoxGeometry(.13, .13, depth), curbMaterial);
-        curbC.position.set(x - width / 2 - .055, -.045, z);
-        var curbD = curbC.clone();
-        curbD.position.x = x + width / 2 + .055;
-        roadSurfaces.add(curbC, curbD);
-      }
     }
     function addSidewalk(x, z, width, depth) {
       var walk = new THREE.Mesh(new THREE.PlaneGeometry(width, depth), sidewalkMaterial);
@@ -686,35 +750,75 @@
       walk.position.set(x, -.095, z);
       roadSurfaces.add(walk);
     }
-    // Main boulevard and both continuous side streets connect to the rear cross street.
+    // Three horizontal streets are continuous; each side street is split at the cross streets.
+    // Asphalt and wet overlays only touch at their edges, never occupy the same intersection footprint.
     addRoad(0, roadZ, roadLength, roadWidth, "horizontal");
     addRoad(0, backRoadZ, sideRoadX * 2 + roadWidth, roadWidth, "horizontal");
     var farRoadZ = backRoadZ - 15.5;
     addRoad(0, farRoadZ, sideRoadX * 2 + roadWidth, roadWidth, "horizontal");
     for (var side = -1; side <= 1; side += 2) {
-      var sideLength = roadZ - farRoadZ + roadWidth;
-      addRoad(side * sideRoadX, (roadZ + farRoadZ) / 2, roadWidth, sideLength, "vertical");
-      addSidewalk(side * (sideRoadX + roadWidth / 2 + .68), (roadZ + farRoadZ) / 2, 1.3, sideLength + 1.4);
-      addSidewalk(side * (sideRoadX - roadWidth / 2 - .68), (roadZ + farRoadZ) / 2, 1.3, sideLength + 1.4);
+      var xRoad = side * sideRoadX;
+      var nearSegment = roadZ - backRoadZ - roadWidth;
+      var farSegment = backRoadZ - farRoadZ - roadWidth;
+      addRoad(xRoad, (roadZ + backRoadZ) / 2, roadWidth, nearSegment, "vertical");
+      addRoad(xRoad, (backRoadZ + farRoadZ) / 2, roadWidth, farSegment, "vertical");
     }
-    addSidewalk(0, roadZ + roadWidth / 2 + .68, roadLength, 1.3);
-    addSidewalk(0, roadZ - roadWidth / 2 - .68, roadLength, 1.3);
-    addSidewalk(0, backRoadZ + roadWidth / 2 + .68, sideRoadX * 2 + roadWidth, 1.3);
-    addSidewalk(0, backRoadZ - roadWidth / 2 - .68, sideRoadX * 2 + roadWidth, 1.3);
-    addSidewalk(0, farRoadZ + roadWidth / 2 + .68, sideRoadX * 2 + roadWidth, 1.3);
-    addSidewalk(0, farRoadZ - roadWidth / 2 - .68, sideRoadX * 2 + roadWidth, 1.3);
+
+    function addHorizontalSidewalkRuns(z, span, skippedRoadXs) {
+      var minX = -span / 2, maxX = span / 2, cursor = minX;
+      skippedRoadXs.slice().sort(function (a, b) { return a - b; }).forEach(function (center) {
+        var left = center - roadWidth / 2 - .025, right = center + roadWidth / 2 + .025;
+        if (left > cursor) addSidewalk((cursor + left) / 2, z, left - cursor, 1.3);
+        cursor = Math.max(cursor, right);
+      });
+      if (maxX > cursor) addSidewalk((cursor + maxX) / 2, z, maxX - cursor, 1.3);
+    }
+    function addVerticalSidewalkRuns(x, minZ, maxZ, skippedRoadZs) {
+      var cursor = minZ;
+      skippedRoadZs.slice().sort(function (a, b) { return a - b; }).forEach(function (center) {
+        var low = center - roadWidth / 2 - .025, high = center + roadWidth / 2 + .025;
+        if (low > cursor) addSidewalk(x, (cursor + low) / 2, 1.3, low - cursor);
+        cursor = Math.max(cursor, high);
+      });
+      if (maxZ > cursor) addSidewalk(x, (cursor + maxZ) / 2, 1.3, maxZ - cursor);
+    }
+    var sideRoadXs = [-sideRoadX, sideRoadX];
+    var crossStreetZs = [farRoadZ, backRoadZ, roadZ];
+    [roadZ, backRoadZ, farRoadZ].forEach(function (streetZ) {
+      var span = streetZ === roadZ ? roadLength : sideRoadX * 2 + roadWidth;
+      for (var walkSide = -1; walkSide <= 1; walkSide += 2) {
+        addHorizontalSidewalkRuns(streetZ + walkSide * (roadWidth / 2 + .65), span, sideRoadXs);
+      }
+    });
+    for (var sideWalk = -1; sideWalk <= 1; sideWalk += 2) {
+      for (var edgeSide = -1; edgeSide <= 1; edgeSide += 2) {
+        var walkX = sideWalk * sideRoadX + edgeSide * (roadWidth / 2 + .65);
+        addVerticalSidewalkRuns(walkX, farRoadZ - roadWidth / 2, roadZ + roadWidth / 2, crossStreetZs);
+      }
+    }
 
     // Batch all lane paint and crosswalks into one instanced draw instead of dozens of meshes.
     var roadMarkTransforms = [];
     function addRoadMark(x, z, width, depth, y) { roadMarkTransforms.push({ x: x, z: z, width: width, depth: depth, y: y }); }
-    for (var dx = -roadLength / 2 + 1.5; dx < roadLength / 2 - 1; dx += 2.8) addRoadMark(dx, roadZ, 1.05, .04, -.061);
+    function addHorizontalLaneMarks(streetZ, minX, maxX, skipRoadXs) {
+      for (var x = minX; x <= maxX; x += 2.8) {
+        var atJunction = skipRoadXs.some(function (center) { return Math.abs(x - center) < roadWidth / 2 + 1.1; });
+        if (!atJunction) addRoadMark(x, streetZ, 1.05, .04, -.061);
+      }
+    }
+    function addVerticalLaneMarks(streetX, minZ, maxZ, skipRoadZs) {
+      for (var z = minZ; z <= maxZ; z += 2.8) {
+        var atJunction = skipRoadZs.some(function (center) { return Math.abs(z - center) < roadWidth / 2 + 1.1; });
+        if (!atJunction) addRoadMark(streetX, z, .04, 1.05, -.06);
+      }
+    }
+    addHorizontalLaneMarks(roadZ, -roadLength / 2 + 1.5, roadLength / 2 - 1, sideRoadXs);
+    addHorizontalLaneMarks(backRoadZ, -sideRoadX + 1.4, sideRoadX - 1.4, sideRoadXs);
+    addHorizontalLaneMarks(farRoadZ, -sideRoadX + 1.4, sideRoadX - 1.4, sideRoadXs);
     for (var sideLane = -1; sideLane <= 1; sideLane += 2) {
       var xRoad = sideLane * sideRoadX;
-      for (var dz = backRoadZ + 1.5; dz < roadZ - 1; dz += 2.8) addRoadMark(xRoad, dz, .04, 1.05, -.06);
-    }
-    for (var bx = -sideRoadX + 1.4; bx < sideRoadX - 1; bx += 2.8) {
-      addRoadMark(bx, backRoadZ, 1.05, .04, -.06);
-      addRoadMark(bx, farRoadZ, 1.05, .04, -.06);
+      addVerticalLaneMarks(xRoad, farRoadZ + roadWidth / 2 + 1, backRoadZ - roadWidth / 2 - 1, [farRoadZ, backRoadZ]);
+      addVerticalLaneMarks(xRoad, backRoadZ + roadWidth / 2 + 1, roadZ - roadWidth / 2 - 1, [backRoadZ, roadZ]);
     }
     function addCrosswalk(centerX, centerZ, alongX) {
       for (var stripe = 0; stripe < 9; stripe++) {
@@ -727,10 +831,10 @@
       addCrosswalk(sign * sideRoadX, backRoadZ + roadWidth * .5 + .45, false);
       addCrosswalk(sign * sideRoadX, farRoadZ + roadWidth * .5 + .45, false);
     }
-    addCrosswalk(-sideRoadX + roadWidth * .5 + .45, roadZ, true);
-    addCrosswalk(sideRoadX - roadWidth * .5 - .45, roadZ, true);
-    addCrosswalk(-sideRoadX + roadWidth * .5 + .45, farRoadZ, true);
-    addCrosswalk(sideRoadX - roadWidth * .5 - .45, farRoadZ, true);
+    [roadZ, backRoadZ, farRoadZ].forEach(function (streetZ) {
+      addCrosswalk(-sideRoadX + roadWidth * .5 + .45, streetZ, true);
+      addCrosswalk(sideRoadX - roadWidth * .5 - .45, streetZ, true);
+    });
     var roadMarkings = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), marking, roadMarkTransforms.length);
     var roadMarkDummy = new THREE.Object3D();
     roadMarkTransforms.forEach(function (item, index) {
@@ -745,9 +849,9 @@
 
     // The district continues into a second block while preserving a clear view of the tower entrance.
     var specs = [
-      { x: -sideRoadX - 5.6, z: roadZ - 3.6, width: 4.35, depth: 3.8, floors: 6, style: 0, label: "24/7" },
+      { x: -sideRoadX - 5.6, z: roadZ - 5.2, width: 4.35, depth: 3.8, floors: 6, style: 0, label: "24/7" },
       { x: -sideRoadX - 5.4, z: backRoadZ + 4.8, width: 3.8, depth: 3.7, floors: 5, style: 2 },
-      { x: sideRoadX + 5.7, z: roadZ - 3.4, width: 4.5, depth: 3.8, floors: 7, style: 1, label: "OFFICE" },
+      { x: sideRoadX + 5.7, z: roadZ - 5.2, width: 4.5, depth: 3.8, floors: 7, style: 1, label: "OFFICE" },
       { x: sideRoadX + 5.5, z: backRoadZ + 4.6, width: 3.8, depth: 3.7, floors: 5, style: 0 },
       { x: -sideRoadX - 5.8, z: backRoadZ + 11.4, width: 4.1, depth: 3.7, floors: 4, style: 2 },
       { x: sideRoadX + 5.9, z: backRoadZ + 11.2, width: 4.2, depth: 3.8, floors: 6, style: 1 },
@@ -765,42 +869,36 @@
       { x: sideRoadX + 5.8, z: farRoadZ - 5.6, width: 4.2, depth: 3.8, floors: 9, style: 0 },
       { x: -sideRoadX - 11.7, z: backRoadZ + 5.3, width: 3.7, depth: 3.6, floors: 6, style: 1 },
       { x: sideRoadX + 11.7, z: backRoadZ + 5.3, width: 3.7, depth: 3.6, floors: 6, style: 2 },
-      { x: -sideRoadX - 11.7, z: roadZ - 3.3, width: 3.9, depth: 3.7, floors: 7, style: 0 },
+      { x: -sideRoadX - 11.7, z: roadZ - 5.2, width: 3.9, depth: 3.7, floors: 7, style: 0 },
       { x: sideRoadX + 11.7, z: roadZ - 3.3, width: 3.9, depth: 3.7, floors: 8, style: 1 }
     ];
     var buildingBatchMetrics = addCityBuildingsBatched(THREE, group, specs, shared, mobile);
 
     // A plaza/green strip frames the building but leaves the central approach unobstructed.
     var trees = [
-      { x: -siteWidth * .5 - 2.0, z: roadZ + 1.9, scale: .88 },
-      { x: siteWidth * .5 + 2.0, z: roadZ + 1.9, scale: .88 },
-      { x: -sideRoadX - 2.0, z: roadZ - 4.6, scale: .84 },
-      { x: -sideRoadX - 2.0, z: backRoadZ + 5.4, scale: .86 },
-      { x: sideRoadX + 2.0, z: roadZ - 4.6, scale: .84 },
-      { x: sideRoadX + 2.0, z: backRoadZ + 5.4, scale: .86 },
-      { x: -6.2, z: backRoadZ - 1.1, scale: .82 },
-      { x: 6.2, z: backRoadZ - 1.1, scale: .82 },
-      { x: -sideRoadX - 2.0, z: farRoadZ + 1.8, scale: .86 },
-      { x: sideRoadX + 2.0, z: farRoadZ + 1.8, scale: .86 },
-      { x: -sideRoadX - 2.0, z: farRoadZ - 5.2, scale: .9 },
-      { x: sideRoadX + 2.0, z: farRoadZ - 5.2, scale: .9 },
-      { x: -siteWidth * .5 - 2.0, z: roadZ + 8.5, scale: .82 },
-      { x: siteWidth * .5 + 2.0, z: roadZ + 8.5, scale: .82 }
+      { x: -siteWidth * .5 - 2.0, z: roadZ + 3.35, scale: .88 },
+      { x: siteWidth * .5 + 2.0, z: roadZ + 3.35, scale: .88 },
+      { x: -sideRoadX - 3.05, z: (roadZ + backRoadZ) * .5, scale: .86 },
+      { x: sideRoadX + 3.05, z: (roadZ + backRoadZ) * .5, scale: .86 },
+      { x: -sideRoadX - 3.05, z: (backRoadZ + farRoadZ) * .5, scale: .86 },
+      { x: sideRoadX + 3.05, z: (backRoadZ + farRoadZ) * .5, scale: .86 },
+      { x: -siteWidth * .5 - 2.0, z: backRoadZ + 3.35, scale: .82 },
+      { x: siteWidth * .5 + 2.0, z: backRoadZ + 3.35, scale: .82 },
+      { x: -siteWidth * .5 - 2.0, z: farRoadZ - 3.35, scale: .9 },
+      { x: siteWidth * .5 + 2.0, z: farRoadZ - 3.35, scale: .9 }
     ];
     addTreeInstances(THREE, group, trees, shared, mobile);
     var lampPositions = [
-      { x: -sideRoadX - 1.15, z: roadZ + 1.6 },
-      { x: sideRoadX + 1.15, z: roadZ + 1.6 },
-      { x: -sideRoadX - 1.15, z: backRoadZ - 1.4 },
-      { x: sideRoadX + 1.15, z: backRoadZ - 1.4 },
-      { x: -siteWidth * .5 - 1.9, z: roadZ + 1.9 },
-      { x: siteWidth * .5 + 1.9, z: roadZ + 1.9 },
-      { x: -sideRoadX - 1.15, z: (roadZ + backRoadZ) * .5 },
-      { x: sideRoadX + 1.15, z: (roadZ + backRoadZ) * .5 },
-      { x: -sideRoadX - 1.15, z: farRoadZ + 1.4 },
-      { x: sideRoadX + 1.15, z: farRoadZ + 1.4 },
-      { x: -sideRoadX - 1.15, z: (backRoadZ + farRoadZ) * .5 },
-      { x: sideRoadX + 1.15, z: (backRoadZ + farRoadZ) * .5 }
+      { x: -roadLength * .34, z: roadZ + roadWidth / 2 + .62 },
+      { x: roadLength * .34, z: roadZ + roadWidth / 2 + .62 },
+      { x: -sideRoadX - roadWidth / 2 - .62, z: (roadZ + backRoadZ) * .5 },
+      { x: sideRoadX + roadWidth / 2 + .62, z: (roadZ + backRoadZ) * .5 },
+      { x: -sideRoadX - roadWidth / 2 - .62, z: (backRoadZ + farRoadZ) * .5 },
+      { x: sideRoadX + roadWidth / 2 + .62, z: (backRoadZ + farRoadZ) * .5 },
+      { x: -siteWidth * .5 - 1.8, z: backRoadZ + roadWidth / 2 + .62 },
+      { x: siteWidth * .5 + 1.8, z: backRoadZ + roadWidth / 2 + .62 },
+      { x: -siteWidth * .5 - 1.8, z: farRoadZ - roadWidth / 2 - .62 },
+      { x: siteWidth * .5 + 1.8, z: farRoadZ - roadWidth / 2 - .62 }
     ];
     addLampInstances(THREE, group, lampPositions, shared, mobile);
 
@@ -862,8 +960,14 @@
     box(width, wallH, .16, brick, 0, wallH / 2, back);
     box(.16, wallH, depth, brick, -half + .08, wallH / 2, 0);
     box(.16, wallH, depth, brick, half - .08, wallH / 2, 0);
-    box(.20, wallH, .20, steel, -half + .10, wallH / 2, front);
-    box(.20, wallH, .20, steel, half - .10, wallH / 2, front);
+    // Proper front facade: brick wall sections frame the doorway instead of leaving the whole face open.
+    var openingW = Math.min(2.8, width * .66), openingH = 1.84;
+    var cheekW = (width - openingW) / 2;
+    box(cheekW, wallH, .16, brick, -half + cheekW / 2, wallH / 2, front - .08);
+    box(cheekW, wallH, .16, brick, half - cheekW / 2, wallH / 2, front - .08);
+    box(openingW, .28, .18, brick, 0, openingH + .14, front - .09);
+    box(.18, wallH, .20, steel, -half + .09, wallH / 2, front + .015);
+    box(.18, wallH, .20, steel, half - .09, wallH / 2, front + .015);
     box(width + .25, .18, .24, steel, 0, wallH - .02, front, true);
     box(width + .30, .13, depth + .32, steel, 0, wallH + .10, 0);
     box(width + .42, .055, .10, steelLight, 0, wallH + .19, front + .025);
@@ -877,8 +981,7 @@
     for (var rib = 0; rib < 5; rib++) box(width * .52, .035, .035, steelLight, 0, wallH + .35, -.16 + (rib - 2) * depth * .105);
     box(width * .52, .045, .09, cyan, 0, wallH + .31, back + .10);
 
-    var openingW = Math.min(2.8, width * .66), openingH = 1.84;
-    var shutterW = openingW - .16, shutterH = openingH - .10, shutterZ = front + .16;
+    var shutterW = openingW - .16, shutterH = openingH - .10, shutterZ = front + .035;
     box(openingW, .09, .08, steelLight, 0, openingH + .12, front + .12);
     // Closed full-width graphite roller shutter: no exposed interior gap or half-open leaf.
     box(shutterW, shutterH, .075, steel, 0, shutterH / 2 + .035, shutterZ);
