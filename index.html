@@ -3451,10 +3451,18 @@ function makeInteriorFloorMaterial(tier,n){
  for(let i=0;i<4600;i++){const v=rand(),alpha=.018+rand()*.052,x=rand()*512,y=rand()*512,w=1+rand()*5,h=1+rand()*3;g.fillStyle=v>.5?"rgba(255,255,255,"+alpha+")":"rgba(0,0,0,"+alpha+")";g.fillRect(x,y,w,h);const shade=Math.round(105+rand()*100);bg.fillStyle="rgba("+shade+","+shade+","+shade+",.18)";bg.fillRect(x,y,w,h);rg.fillStyle="rgba("+Math.round(145+rand()*90)+",0,0,.20)";rg.fillRect(x,y,w,h);}
  if(tier===0){
   // Smooth epoxy-coated garage concrete: subtle large-format joints, no dirty basement masonry grid.
-  const epoxy=g.createLinearGradient(0,0,512,512);epoxy.addColorStop(0,"#a3adaf");epoxy.addColorStop(.52,"#899699");epoxy.addColorStop(1,"#aeb7b6");g.fillStyle=epoxy;g.fillRect(0,0,512,512);
+  const epoxy=g.createLinearGradient(0,0,512,512);epoxy.addColorStop(0,"#59636a");epoxy.addColorStop(.52,"#414b52");epoxy.addColorStop(1,"#657078");g.fillStyle=epoxy;g.fillRect(0,0,512,512);
   for(let q=0;q<=512;q+=256){g.strokeStyle="rgba(41,57,64,.18)";g.lineWidth=2;g.beginPath();g.moveTo(q,0);g.lineTo(q,512);g.moveTo(0,q);g.lineTo(512,q);g.stroke();}
   g.strokeStyle="rgba(237,242,239,.18)";g.lineWidth=1;for(let q=8;q<=512;q+=256){g.beginPath();g.moveTo(q,0);g.lineTo(q,512);g.moveTo(0,q);g.lineTo(512,q);g.stroke();}
-  bg.fillStyle="#92999a";bg.fillRect(0,0,512,512);rg.fillStyle="#d0d0d0";rg.fillRect(0,0,512,512);
+  bg.fillStyle="#777f82";bg.fillRect(0,0,512,512);rg.fillStyle="#b8b8b8";rg.fillRect(0,0,512,512);
+  // Two worn tyre paths, small rubber scuffs and a marked service bay.
+  for(const tx of [188,270]){
+   g.strokeStyle="rgba(14,21,26,.27)";g.lineWidth=9;g.lineCap="round";g.beginPath();g.moveTo(tx,0);g.bezierCurveTo(tx-5,120,tx+7,330,tx,512);g.stroke();
+   g.strokeStyle="rgba(20,25,29,.18)";g.lineWidth=3;g.beginPath();g.moveTo(tx+4,0);g.lineTo(tx+4,512);g.stroke();
+   for(let y=18;y<512;y+=28){g.fillStyle="rgba(12,18,22,.20)";g.fillRect(tx-6,y,3,7);g.fillRect(tx+3,y+10,3,7);}
+  }
+  g.strokeStyle="rgba(218,173,85,.48)";g.lineWidth=4;g.setLineDash([18,12]);g.strokeRect(322,300,150,178);g.setLineDash([]);
+  g.strokeStyle="rgba(237,242,239,.12)";g.lineWidth=1;for(let q=8;q<=512;q+=256){g.beginPath();g.moveTo(q,0);g.lineTo(q,512);g.moveTo(0,q);g.lineTo(512,q);g.stroke();}
   for(let i=0;i<1300;i++){const x=rand()*512,y=rand()*512,a=.015+rand()*.035;g.fillStyle=i%2?"rgba(255,255,255,"+a+")":"rgba(22,37,43,"+a+")";g.fillRect(x,y,1+rand()*2,1+rand()*2);}
  }else if(tier===1){
   for(let row=0;row<8;row++){const off=row%2?128:0;for(let x=-128;x<640;x+=256){const xx=x+off;g.fillStyle=row%2?"rgba(245,205,151,.16)":"rgba(68,39,20,.09)";g.fillRect(xx+2,row*64+2,252,60);g.strokeStyle="rgba(71,44,27,.52)";g.lineWidth=3;g.strokeRect(xx+1,row*64+1,254,62);for(let k=0;k<7;k++){const yy=row*64+8+k*8;g.beginPath();g.moveTo(xx+12,yy);g.bezierCurveTo(xx+75,yy-5,xx+166,yy+5,xx+244,yy);g.strokeStyle="rgba(70,42,24,.17)";g.lineWidth=1;g.stroke();}bg.fillStyle="#6c6c6c";bg.fillRect(xx+1,row*64+1,254,62);bg.strokeStyle="#343434";bg.lineWidth=3;bg.strokeRect(xx+1,row*64+1,254,62);}}
@@ -3474,8 +3482,55 @@ function makeInteriorFloorMaterial(tier,n){
  g.strokeStyle=tier===4?"rgba(220,185,119,.8)":tier===3?"rgba(76,220,211,.48)":"rgba(255,255,255,.25)";g.lineWidth=2;g.strokeRect(3,3,506,506);
  bg.strokeStyle="#454545";bg.lineWidth=3;bg.strokeRect(3,3,506,506);rg.strokeStyle="#777";rg.lineWidth=5;rg.strokeRect(3,3,506,506);
  const tex=new THREE.CanvasTexture(c),bumpTex=new THREE.CanvasTexture(bump),roughTex=new THREE.CanvasTexture(rough);
- [tex,bumpTex,roughTex].forEach(t=>{t.colorSpace=t===tex?THREE.SRGBColorSpace:THREE.NoColorSpace;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(n,n);t.anisotropy=Math.min(16,threeRenderer.capabilities.getMaxAnisotropy());});
+ [tex,bumpTex,roughTex].forEach(t=>{t.colorSpace=t===tex?THREE.SRGBColorSpace:THREE.NoColorSpace;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(tier===0?1:n,tier===0?1:n);t.anisotropy=Math.min(16,threeRenderer.capabilities.getMaxAnisotropy());});
  return new THREE.MeshStandardMaterial({color:0xffffff,map:tex,bumpMap:bumpTex,bumpScale:tier===0?.035:tier===1?.025:.018,roughnessMap:roughTex,roughness:p.rough,metalness:p.metal});
+}
+function makeArchitecturalFloorMaterial(tier,n){
+ const canvas=document.createElement("canvas");canvas.width=canvas.height=512;
+ const bump=document.createElement("canvas");bump.width=bump.height=512;
+ const rough=document.createElement("canvas");rough.width=rough.height=512;
+ const ctx=canvas.getContext("2d"),bctx=bump.getContext("2d"),rctx=rough.getContext("2d");
+ const palettes=[
+  {base:"#343c43",edge:"#56616a",grout:"#18232d"},
+  {base:"#39434a",edge:"#647078",grout:"#1b2731"},
+  {base:"#313d47",edge:"#536a75",grout:"#14232d"},
+  {base:"#253944",edge:"#3d6c70",grout:"#101f29"},
+  {base:"#34323a",edge:"#82715b",grout:"#1c1c25"},
+  {base:"#34323a",edge:"#82715b",grout:"#1c1c25"}
+ ];
+ const p=palettes[Math.max(0,Math.min(5,Number(tier)||0))];
+ let seed=18371+(Number(tier)||0)*251;
+ const rand=()=>{seed=(seed*16807)%2147483647;return(seed-1)/2147483646;};
+ ctx.fillStyle=p.grout;ctx.fillRect(0,0,512,512);
+ bctx.fillStyle="#555";bctx.fillRect(0,0,512,512);
+ rctx.fillStyle="#b9b9b9";rctx.fillRect(0,0,512,512);
+ const size=124,gap=4;
+ for(let row=0;row<4;row++)for(let col=0;col<4;col++){
+  const x=col*128+2,y=row*128+2,w=size,h=size;
+  const shade=rand()*.10;
+  const grad=ctx.createLinearGradient(x,y,x+w,y+h);
+  grad.addColorStop(0,p.base);grad.addColorStop(.52,"#"+[0,1,2].map((_,i)=>Math.round(parseInt(p.base.slice(1+i*2,3+i*2),16)*(1.02+shade)).toString(16).padStart(2,"0")).join(""));
+  grad.addColorStop(1,p.base);
+  ctx.fillStyle=grad;ctx.fillRect(x,y,w,h);
+  ctx.strokeStyle="rgba(220,232,237,.11)";ctx.lineWidth=2;ctx.strokeRect(x+2,y+2,w-4,h-4);
+  ctx.strokeStyle="rgba(5,12,18,.28)";ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(x+7,y+h-8);ctx.lineTo(x+w-8,y+h-8);ctx.stroke();
+  if(Number(tier)>=4){
+   ctx.strokeStyle="rgba(219,192,145,.18)";ctx.lineWidth=1.4;ctx.beginPath();
+   ctx.moveTo(x+rand()*35,y+rand()*h);ctx.bezierCurveTo(x+35,y+25,x+w-30,y+h-30,x+w,y+rand()*h);ctx.stroke();
+  }
+  bctx.fillStyle="#999";bctx.fillRect(x,y,w,h);
+  bctx.strokeStyle="#303030";bctx.lineWidth=6;bctx.strokeRect(x+2,y+2,w-4,h-4);
+  rctx.fillStyle="rgb("+Math.round(155+rand()*35)+","+Math.round(155+rand()*35)+","+Math.round(155+rand()*35)+")";rctx.fillRect(x,y,w,h);
+ }
+ for(let i=0;i<6200;i++){
+  const x=rand()*512,y=rand()*512,a=.012+rand()*.035;
+  ctx.fillStyle=rand()>.5?"rgba(255,255,255,"+a+")":"rgba(0,0,0,"+a+")";
+  ctx.fillRect(x,y,1+rand()*2,1+rand()*2);
+  const v=Math.round(125+rand()*95);bctx.fillStyle="rgba("+v+","+v+","+v+",.11)";bctx.fillRect(x,y,1,1);
+ }
+ const makeTexture=(source,colorSpace)=>{const tex=new THREE.CanvasTexture(source);tex.colorSpace=colorSpace;tex.wrapS=tex.wrapT=THREE.RepeatWrapping;tex.repeat.set(1,1);tex.anisotropy=Math.min(8,threeRenderer.capabilities.getMaxAnisotropy());tex.needsUpdate=true;return tex;};
+ const map=makeTexture(canvas,THREE.SRGBColorSpace),bumpMap=makeTexture(bump,THREE.NoColorSpace),roughnessMap=makeTexture(rough,THREE.NoColorSpace);
+ return new THREE.MeshStandardMaterial({color:0xffffff,map,bumpMap,bumpScale:.018,roughnessMap,roughness:.36,metalness:.12});
 }
 function addArchitecturalWindow(parent,axis,center,y,w,h,theme){
  const wallTop=Math.max(.2,Number(parent?.userData?.wallHeight)||2.32);
@@ -3852,11 +3907,13 @@ function addRoom3D(){
   splitTexturedWall("z",leftWallMat);splitTexturedWall("x",rightWallMat);addGarageRollerDoor(threeFloorGroup,n,wallH);
   threeFloorGroup.userData.basementWalls={entranceOpening:false,garageDoor:true};
   const lampGlow=new THREE.PointLight(0xffd19a,1.55,5.8,2);lampGlow.position.set(.12,2.15,n*.72);threeFloorGroup.add(lampGlow);
-  const windowGlow=new THREE.PointLight(0xffe2bf,.95,4.8,2);windowGlow.position.set(n/2,1.05,.12);threeFloorGroup.add(windowGlow);
+  const windowGlow=new THREE.PointLight(0xffe2bf,.62,4.8,2);windowGlow.position.set(n/2,1.05,.12);threeFloorGroup.add(windowGlow);
+  const garageCeilingBulb=new THREE.Mesh(new THREE.SphereGeometry(.075,10,8),mat(0xffd9a8,.24,.05,{emissive:0xffbd76,emissiveIntensity:1.35}));garageCeilingBulb.position.set(n/2,1.28,n*.45);threeFloorGroup.add(garageCeilingBulb);
+  const garageCeilingLight=new THREE.PointLight(0xffc98d,.72,5.6,2);garageCeilingLight.position.set(n/2,1.18,n*.45);threeFloorGroup.add(garageCeilingLight);
   applyBasementTextures();
  }else{
   // Upper-floor perimeter walls have a physical opening where the entrance door is installed.
-  const floorMat=mat(0x333e44,.62,.24),wallMat=mat(CORPORATE_TOWER_STYLE.frame,.34,.84,{envMapIntensity:.72}),slabSize=n+.44;
+  const floorMat=makeArchitecturalFloorMaterial(activeFloorId,n),wallMat=mat(CORPORATE_TOWER_STYLE.frame,.34,.84,{envMapIntensity:.72}),slabSize=n+.44;
   const cityWindowTexture=window.OfficeCityEnvironment?window.OfficeCityEnvironment.createWindowTexture(THREE,tier,Number(activeFloorId)||1):null;
   // One continuous slab replaces the separately tinted top finish that produced a second floor colour.
   floor=new THREE.Mesh(new THREE.BoxGeometry(slabSize,.28,slabSize),floorMat);
@@ -3907,6 +3964,18 @@ const wallH=1.2,wallBase=0,wallHeight=wallH;
   boxMesh(threeFloorGroup,-.11,0,n/2,.20,.085,n+.24,sillMat);
   const warmInteriorLight=new THREE.PointLight(0xffc98d,.72,Math.max(7,n*1.45),2);warmInteriorLight.position.set(n*.47,wallH-.20,n*.44);threeFloorGroup.add(warmInteriorLight);
   const cyanInteriorLight=new THREE.PointLight(0x58d9d0,.22,Math.max(4,n*.72),2);cyanInteriorLight.position.set(n*.74,wallH*.62,n*.64);threeFloorGroup.add(cyanInteriorLight);
+  // Compact warm LED ceiling panels sit near the facade perimeter and leave furniture sightlines open.
+  const ceilingPanelMat=mat(0xffe4c4,.22,.06,{emissive:0xffc889,emissiveIntensity:1.45});
+  const ceilingFrameMat=mat(0x1e2c37,.34,.72);
+  for(const [px,pz] of [[n*.28,n*.23],[n*.72,n*.72]]){
+   boxMesh(threeFloorGroup,px,1.78,pz,.78,.045,.42,ceilingFrameMat);
+   boxMesh(threeFloorGroup,px,1.805,pz,.66,.018,.30,ceilingPanelMat);
+   const panelLight=new THREE.PointLight(0xffd5a1,.38,5.8,2);panelLight.position.set(px,1.60,pz);threeFloorGroup.add(panelLight);
+  }
+  const skirtingMat=mat(CORPORATE_TOWER_STYLE.frameBand,.42,.68);
+  boxMesh(threeFloorGroup,n/2,.055,.012,n-.18,.10,.07,skirtingMat);
+  boxMesh(threeFloorGroup,.012,.055,n/2,.07,.10,n-.18,skirtingMat);
+
 
 
  }
@@ -5839,7 +5908,7 @@ function towerBuildOverview(mainStack=false,overviewMode=towerOverviewMode){
   const y=index*FLOOR_SPACING,active=Number(floor.id)===Number(activeFloorId),level=new THREE.Group();
   level.position.set(0,y,0);level.name="BuildingFloor_"+floor.id;level.visible=!(mainStack&&active);root.add(level);floorGroups.push({id:floor.id,group:level});
   const gs=Math.max(5,Number(floor.gridSize)||5),floorSize=floorSizeFor(floor),half=floorSize/2;
-  const foundation=makeMat(0x59656b,.88,.08),finishPalette=[0x3d4c55,0x536b78,0x555f70,0x263d4b,0x343542],floorSurface=makeMat(finishPalette[Math.min(4,Number(floor.id)||0)],.48,.14);
+  const foundation=makeMat(0x59656b,.88,.08),floorSurface=makeArchitecturalFloorMaterial(Number(floor.id),gs);
   const wall=makeMat(CORPORATE_TOWER_STYLE.frameBand,.38,.74,{envMapIntensity:.68}),frame=makeMat(CORPORATE_TOWER_STYLE.frame,.25,.88,{envMapIntensity:.82}),glass=makeMat(CORPORATE_TOWER_STYLE.glass,.18,.42,{transparent:true,opacity:.27,depthWrite:false,emissive:CORPORATE_TOWER_STYLE.glassEmissive,emissiveIntensity:.22,side:THREE.DoubleSide});
   const accentColors=[0x83939a,0x39b6c8,0xc39a67,0x43d2cf,0xe2bf78],accent=makeMat(accentColors[Math.min(4,Number(floor.id)||0)],.25,.62,{emissive:accentColors[Math.min(4,Number(floor.id)||0)],emissiveIntensity:.42});
   const compactGarageSite=isGarageOverview&&Number(floor.id)===0;
