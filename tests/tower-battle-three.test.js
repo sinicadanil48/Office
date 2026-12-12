@@ -28,14 +28,16 @@ const root={
 assert.equal(arena.mount(root,{}),null,"A device without a loaded WebGL context must gracefully use the existing Canvas fallback");
 assert.equal(arena.mount(null,{}),null,"A missing arena root must be harmless");
 
-assert.equal(arena.version,4,"The arena API exposes cinematic combat, class ability FX and live-match finish sequence");
+assert.equal(arena.version,5,"The arena API exposes cinematic combat, class ability FX and live-match finish sequence");
 assert.ok(source.includes("function showAbilityCallout(") && source.includes("function activateAbilityVisual("), "The 3D battle renderer must visualize all three corporation abilities");
-assert.equal(arena.timing.practiceRoundMs,7200,"Practice rounds must have enough time to read the attack sequence");
-assert.equal(arena.timing.practiceFinishHoldMs,2200,"The final hit needs a visible destruction hold");
-assert.equal(arena.timing.liveRoundMs,5100,"Each live PvP round must play its full impact animation");
-assert.equal(arena.timing.projectileMs,1650,"Projectile travel must be visible instead of instantaneous");
-assert.equal(arena.timing.collapseMs,2400,"A destroyed tower needs time to visibly collapse");
-assert.equal(arena.timing.liveFinishChargeMs,650,"Live PvP must telegraph the final winning strike");
+assert.ok(source.includes("function dispatchAttack(") && source.includes("function addLaserBeam(") && source.includes("function createAttackArc("), "Doctrine-specific projectiles, laser breach and EMP arcs must be rendered");
+assert.ok(source.includes("function replaceResult(") && source.includes("uOpacity") && source.includes("FogExp2"), "The arena exposes dynamic practice ability results, Fresnel shields and atmospheric fog");
+assert.equal(arena.timing.practiceRoundMs,7600,"Practice rounds must have enough time to read the attack sequence");
+assert.equal(arena.timing.practiceFinishHoldMs,2400,"The final hit needs a visible destruction hold");
+assert.equal(arena.timing.liveRoundMs,5600,"Each live PvP round must play its full impact animation");
+assert.equal(arena.timing.projectileMs,1450,"Projectile travel must be visible instead of instantaneous");
+assert.equal(arena.timing.collapseMs,2600,"A destroyed tower needs time to visibly collapse");
+assert.equal(arena.timing.liveFinishChargeMs,780,"Live PvP must telegraph the final winning strike");
 const playerCollapse=arena.collapsePose(1,-1);
 assert.ok(playerCollapse.tilt<0&&playerCollapse.shift>0&&playerCollapse.drop>0,"The player's tower must fall inward toward the arena");
 const opponentCollapse=arena.collapsePose(1,1);
