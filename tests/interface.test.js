@@ -156,7 +156,8 @@ assert.ok(towerSource.includes("makeTowerShop") && towerSource.includes("addTowe
 assert.ok(towerSource.includes("roofSize") && towerSource.includes("helipad") && towerSource.includes("antennaTip"), "Final penthouse must include a roof, helipad and spire");
 assert.ok(towerSource.includes("if(topId===5)") && towerSource.includes("if(topId<5)"), "The temporary roof must cap floors 01–04 and the helipad must wait for floor 05");
 assert.ok(!towerSource.includes("if(!mainStack&&floors.some(floor=>Number(floor.id)===4))"), "Floor 04 must not receive the penthouse antenna");
-assert.ok(towerSource.includes("floorId===1") && towerSource.includes("floorId===2") && towerSource.includes("floorId===3"), "Tower overview facades must use distinct window profiles by floor");
+assert.ok(html.includes("function corporateTowerFacadeProfile(span,wallHeight)") && html.includes("corporateTowerFacadeProfile(n,wallHeight)") && towerSource.includes("corporateTowerFacadeProfile(floorSize,wallH)"), "The playable floor and the Tower tab must share one curtain-wall window profile");
+assert.ok(html.includes("new THREE.MeshPhysicalMaterial({color:CORPORATE_TOWER_STYLE.glass") && html.includes("const floorMat=mat(0x333e44,.62,.24)") && html.includes("Shared curtain-wall frame") && html.includes("warmInteriorLight"), "The main floor view must use the same dark steel, PBR glazing and warm interior illumination as the tower exterior");
 assert.ok(html.includes("grid-template-columns:32px minmax(0,1fr)!important") && html.includes("overflow:hidden!important"), "Elevator contents must remain inside the responsive rail");
 assert.ok(towerSource.includes("labelZ=maxFloorSize/2+1.05"), "Floor labels must share one aligned facade axis");
 assert.ok(html.includes('pointer-events:none!important;touch-action:none'), "Tower UI overlay must let gestures reach the 3D canvas");
