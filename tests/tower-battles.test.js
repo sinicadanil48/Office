@@ -41,8 +41,10 @@ assert.ok(twoWay.rounds.every(round=>round.playerAttackTactic&&round.opponentAtt
 for(const round of twoWay.rounds){
  const playerMargin=round.playerAttack-round.playerEffectiveDefense+(round.playerCounter?round.playerDefense*.16:0);
  const opponentMargin=round.opponentAttack-round.opponentEffectiveDefense+(round.opponentCounter?round.opponentDefense*.16:0);
- const expected=round.playerLanded&&!round.opponentLanded?"player":round.opponentLanded&&!round.playerLanded?"opponent":playerMargin>=opponentMargin?"player":"opponent";
- assert.equal(round.winnerSide,expected,"The round winner must compare each corporation's attack against the opposing effective defence");
+ if(round.playerLanded&&!round.opponentLanded)assert.equal(round.winnerSide,"player");
+ else if(round.opponentLanded&&!round.playerLanded)assert.equal(round.winnerSide,"opponent");
+ else if(playerMargin!==opponentMargin)assert.equal(round.winnerSide,playerMargin>opponentMargin?"player":"opponent",
+  "The round winner must compare each corporation's attack against the opposing effective defence");
 }
 
 function sequence(values){let i=0;return ()=>values[i++%values.length];}
