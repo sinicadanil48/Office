@@ -305,13 +305,19 @@ assert.ok(!html.includes('data-battle-attack=') && !html.includes('data-battle-d
 assert.ok(html.includes('developmentNodes:progress.length') && html.includes('upgradeLevels') && html.includes('advancedObjects:'), "Prestige, office upgrades and development-map progress must feed the battle power calculation");
 assert.ok(html.includes('entryOpening=floorId===1&&axis==="z"&&side===1') && html.includes('doorGlass'), "The tower's first storey must include a real facade entrance opening and glass doors");
 assert.ok(!towerSource.includes('label(level,floor.label||floor.name'), "The tower facade must not display redundant floor-number labels");
-assert.ok(html.includes('floor01-lobby-library') && html.includes('floor01-lobby-plant-left'), "Newly purchased office floor 01 must have a decorative lobby starter set");
+assert.ok(html.includes('if(result.plan.id===1){floorLayouts[1]=[]') && html.includes('state.floor01SelfBuildVersion=1'), "Newly purchased office floor 01 must start completely empty for player-led construction");
 
-assert.ok(html.includes('function ensureFirstOfficeLobby()') && html.includes('firstOfficeLobbyGifted'), "Existing saves with an empty first office floor must receive the lobby exactly once");
+assert.ok(html.includes('function ensureFirstOfficeLobby()') && html.includes('One-time migration: remove the old auto-furnished starter lobby') && html.includes('floorLayouts[1]=[]'), "Existing saves must clear the old first-floor starter layout once and never repopulate it");
 assert.ok(html.includes('updated<=14*86400000') && html.includes('officeCloudRequest("leaderboard")') && cloudSource.includes('.eq("mode", "compete")'), "Matchmaking must use recent server-loaded competitor snapshots rather than stale profiles");
 assert.ok(html.includes('round.attackerScore+":"+round.defenderScore') && html.includes('attackingSide') && html.includes('attackerLabel'), "Battle history must retain round scores, attack initiative and selected tactics");
 assert.ok(html.includes('achievementClaims:[],firstOfficeLobbyGifted:false'), "A full progress reset must make the first-floor welcome lobby eligible again");
-assert.ok(html.includes('id:"floor01-lobby-reception",type:"reception"') && html.includes('id:"floor01-lobby-coffee",type:"coffee"') && html.includes('id:"floor01-lobby-water",type:"watercooler"'), "The first floor starter area must include a zero-income reception and staff amenities");
+assert.ok(!html.includes('id:"floor01-lobby-reception"') && !html.includes('id:"floor01-lobby-coffee"') && !html.includes('id:"floor01-lobby-water"'), "The first floor must contain no automatic reception, coffee, water or decorative gift objects");
+assert.ok(html.includes("towerBuildOverview(false,towerOverviewMode,false)") && html.includes("Office City traffic animation stopped safely."), "The exterior building view must retry without the city module and stop a failing traffic animation safely");
+assert.ok(html.includes("towerOverviewRenderFallbackActive") && html.includes("retrying with the stable building-only renderer"), "A WebGL render failure in the city overview must trigger a building-only fallback instead of a fatal app script error");
+assert.ok(html.includes('city-environment.js?v=20261212-city-v2'), "The updated procedural city module must use a new cache-busted URL");
+assert.ok(html.includes("floor01SelfBuildVersion:Number(state.floor01SelfBuildVersion)||0") && html.includes("floor01SelfBuildVersion:Number(meta?.floor01SelfBuildVersion)||0") && html.includes("floor01SelfBuildVersion:Number(local.floor01SelfBuildVersion)||0"), "The one-time empty-floor migration must persist through cloud and local saves");
+assert.ok(!html.includes("function addWallSconce(") && !html.includes("addWallSconce(parent,"), "Wall-mounted lamps must not be generated on the office floors");
+assert.ok(!html.includes("horizontal(w.bottom+w.height-.025,.05,floorId>=4?accentMat:frameMat)") && !html.includes("rail(w.center,w.bottom+w.height-.060,w.width,.035,.11,accent)"), "The upper decorative window trim rails must be removed from tower and editable room facades");
 
 assert.ok(html.includes('id="leaderboardModes"') && html.includes('data-leaderboard-mode="league"'), "The directors page must expose a dedicated ELO league leaderboard");
 assert.ok(html.includes('const leagueMode=leaderboardMode==="league"') && html.includes('score:leagueMode?rating:'), "The leaderboard must sort by ELO separately from corporate prestige");
