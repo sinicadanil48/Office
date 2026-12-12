@@ -704,7 +704,7 @@ body.reduce-motion #page-development.active .dev-map-shell,body.reduce-motion .d
 @media(prefers-reduced-motion:reduce){#towerBattleMode .tb-practice-skill{transition:none}}
 </style>
 <style id="tower-battle-cinematic-vfx-style">
-.tb-arena-flash{position:absolute;z-index:4;inset:0;pointer-events:none;opacity:0;background:radial-gradient(ellipse at 50% 54%,color-mix(in srgb,var(--tb-flash-color,#dff) 72%,transparent),transparent 72%);mix-blend-mode:screen}
+.tb-arena-flash{position:absolute;z-index:4;inset:0;pointer-events:none;opacity:0;background:radial-gradient(ellipse at 50% 54%,var(--tb-flash-color,#dff) 0%,transparent 72%);mix-blend-mode:screen;filter:blur(2px)}
 .tb-arena-flash.active{animation:tbArenaFlash .42s ease-out both}
 @keyframes tbArenaFlash{0%{opacity:0}13%{opacity:var(--tb-flash-alpha,.2)}100%{opacity:0}}
 .tb-hit-callouts{z-index:6}
