@@ -715,7 +715,7 @@
       metal: mat(0x263541, .42, .68),
       window: mat(0xffd49b, .25, .08, { emissive: 0xffc47a, emissiveIntensity: .56 }),
       sign: mat(0x183745, .34, .4),
-      lamp: mat(0xffd89d, .2, .15, { emissive: 0xffb95e, emissiveIntensity: 1.55 }),
+      lamp: mat(0xffe6c6, .2, .12, { emissive: 0xffd7a8, emissiveIntensity: .92 }),
       bark: mat(0x644a38, .95),
       leafA: mat(0x315e4b, .92),
       leafB: mat(0x477653, .9),
@@ -1084,7 +1084,12 @@
     var fan = new THREE.Mesh(new THREE.TorusGeometry(.17, .018, 7, 24), steelLight);
     fan.position.set(acX + .22, 1.45, acZ); fan.rotation.y = Math.PI / 2; group.add(fan);
     for (var vent = 0; vent < 5; vent++) box(.025, .34, .38, steelLight, acX + .225, 1.45, acZ - .16 + vent * .08);
-    box(width * .8, .055, .045, cyan, 0, .16, front + .22);
+    // One compact warm luminaire sits above the shutter; no cyan strip is reflected onto the road.
+    box(.38, .075, .09, steel, 0, wallH - .12, front + .10);
+    box(.24, .025, .025, warm, 0, wallH - .12, front + .155);
+    var garageDoorLight = new THREE.PointLight(0xffdfbd, .14, 3.4, 2);
+    garageDoorLight.position.set(0, wallH - .22, front + .48);
+    group.add(garageDoorLight);
     // Warm suspended service light illuminates the open workshop floor without a desk/worker prop.
     box(.24, .055, .24, steelLight, 0, wallH - .24, .20);
     box(.52, .035, .34, warm, 0, wallH - .30, .20);
