@@ -231,6 +231,8 @@
    }else if(ability==="emp"&&target){
     target.userData.damageUntil=time+1450;target.userData.shieldUntil=time+800;
     createImpactBurst(new THREE.Vector3(0,3.8,.4),0x8beaff,true);
+    createAttackArc(actor,target,0x8beaff,time+30);
+    createAttackArc(actor,target,0x8beaff,time+30);
    }
   }
   function updateDamageState(tower,hp){
@@ -255,13 +257,10 @@
    cameraTargetPosition.set(x*.24,Math.max(6,h*.72),camera.position.z-(intensity*.9));cameraTargetLook.set(x*.18,h*.47,0);
   }
   function addDamageMark(tower){
-   if(!tower)return;
-   const data=tower.userData;
-   if(data.damageMarks.length>=8)return;
-   const markMaterial=new THREE.MeshBasicMaterial({color:0x10151b,transparent:true,opacity:.66,depthWrite:false,side:THREE.DoubleSide});
-   const mark=new THREE.Mesh(new THREE.PlaneGeometry(.18+Math.random()*.23,.2+Math.random()*.34),markMaterial);
-   mark.position.set((Math.random()-.5)*1.22,.55+Math.random()*(data.spec.height-.9),.728);
-   mark.rotation.z=(Math.random()-.5)*.42;
+   if(!tower)return;const data=tower.userData;if(data.damageMarks.length>=8)return;
+   const x=(Math.random()-.5)*1.18,y=.62+Math.random()*(data.spec.height-1),points=[];
+   for(let i=0;i<7;i++)points.push(new THREE.Vector3(x+(Math.random()-.5)*(.08+i*.035),y+i*.055,.758));
+   const mark=new THREE.Line(new THREE.BufferGeometry().setFromPoints(points),new THREE.LineBasicMaterial({color:0x17202b,transparent:true,opacity:.92,depthWrite:false}));
    data.structure.add(mark);data.damageMarks.push(mark);
   }
   function createImpactBurst(position,color,heavy=true){
@@ -360,7 +359,7 @@
    const style=tactic||"assault";if(style==="breach"){addLaserBeam(from,to,color,landed,launchTime,damage,critical,sabotage);return;}
    const count=style==="assault"?5:style==="precision"?3:style==="disruption"?4:1;
    for(let i=0;i<count;i++){const stagger=style==="precision"?i*95:style==="disruption"?i*120:i*135;addProjectile(from,to,color,landed,launchTime+stagger,i===count-1?damage:0,critical,sabotage,style,i!==count-1);}
-   if(style==="disruption")createAttackArc(from,to,color,launchTime+250);
+   if(style==="disruption")createAttackArc(from,to,color,launchTime);
   }
   function strike(round,meta={},launchTime=performance.now()){
    const isLive=meta.live===true||meta.playerLanded!==undefined||meta.opponentLanded!==undefined;
@@ -373,6 +372,8 @@
     dispatchAttack(playerTower,opponentTower,palette.player.main,playerLanded,launchTime,ownDamage,!!meta.playerCritical,!!meta.playerSabotage,meta.playerAttackTactic||"assault");
     dispatchAttack(opponentTower,playerTower,palette.opponent.main,opponentLanded,launchTime+110,rivalDamage,!!meta.opponentCritical,!!meta.opponentSabotage,meta.opponentAttackTactic||"assault");
     opponentTower.userData.shieldUntil=launchTime+TIMING.projectileMs+900;playerTower.userData.shieldUntil=launchTime+TIMING.projectileMs+900;
+    if(meta.playerDefenseTactic==="counter"||meta.playerCounter)createAttackArc(playerTower,opponentTower,palette.player.bright,launchTime);
+    if(meta.opponentDefenseTactic==="counter"||meta.opponentCounter)createAttackArc(opponentTower,playerTower,palette.opponent.bright,launchTime+120);
    }else{
     activateAbilityVisual("player",round.playerAbility,launchTime);
     activateAbilityVisual("opponent",round.opponentAbility,launchTime+90);
@@ -385,6 +386,7 @@
     dispatchAttack(attacking,defending,color,landed,launchTime,attackDamage,!!round.critical,round.attackerTactic==="disruption",round.attackerTactic);
     dispatchAttack(defending,attacking,round.attackingSide==="player"?palette.opponent.main:palette.player.main,!landed,launchTime+140,counterDamage,false,counterTactic==="disruption",counterTactic);
     defending.userData.shieldUntil=launchTime+TIMING.projectileMs+900;attacking.userData.shieldUntil=launchTime+TIMING.projectileMs+900;
+    if(round.defenderTactic==="counter")createAttackArc(defending,attacking,round.attackingSide==="player"?palette.opponent.bright:palette.player.bright,launchTime);
    }
    const no=round.round||round.round_number||"";
    say(roundLabel,"РАУНД "+no+" / 3 · "+(meta.label||"АТАКА ЗАРЯЖЕНА"));
