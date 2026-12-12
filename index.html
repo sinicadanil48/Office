@@ -715,6 +715,9 @@ body.reduce-motion #page-development.active .dev-map-shell,body.reduce-motion .d
 #towerBattleMode .tb-practice-skill:not(:disabled){animation:tbSkillReady 2.8s ease-in-out infinite}
 #towerBattleMode .tb-practice-skill:focus-visible{outline:2px solid #a6fff0;outline-offset:3px}
 #towerBattleMode .tb-practice-skill.used{animation:none}
+#towerBattleMode .tb-practice-skill.window-open{border-color:rgba(255,208,126,.86);box-shadow:0 0 29px rgba(255,191,99,.3),inset 0 1px rgba(255,255,255,.12)}
+#towerBattleMode .tb-practice-skill.expired{border-color:rgba(110,133,148,.22);filter:saturate(.55)}
+#towerBattleMode .tb-practice-skill.expired>i{color:#879aa6}
 #towerBattleMode .tb-practice-skill.used:before{background:#617585}
 #towerBattleMode.combat-open .tb-battle-view[data-battle-view="battle"] .tb-practice-skill{flex:0 0 auto;min-height:56px}
 @keyframes tbSkillReady{0%,100%{box-shadow:0 0 18px rgba(58,220,202,.1),inset 0 1px rgba(255,255,255,.07)}50%{box-shadow:0 0 28px rgba(58,220,202,.25),inset 0 1px rgba(255,255,255,.11)}}
@@ -7127,6 +7130,7 @@ function towerBattleRecentPlayers(){
  });
 }
 let towerBattleArenaController=null,towerBattleMenuPhase="closed",towerBattleSearchToken=0,towerBattleSearchInterval=0,towerBattleCurrentMatch=null;
+let towerBattlePracticeAbilityTimer=0,towerBattlePracticeAbilityWindowEndsAt=0;
 let towerBattleLiveClient=window.OfficeLiveTowerBattles?.create({
  db,endpoint:SUPABASE_URL+"/functions/v1/tower-battle",anonKey:SUPABASE_KEY,initData:tg?.initData||""
  })||null;
@@ -7744,20 +7748,43 @@ function towerBattleSeededRandom(seed){
  let state=Number(seed)>>>0;
  return function(){state=(Math.imul(state,1664525)+1013904223)>>>0;return state/4294967296;};
 }
+function towerBattlePracticeClearAbilityWindow(){
+ if(towerBattlePracticeAbilityTimer)window.clearTimeout(towerBattlePracticeAbilityTimer);
+ towerBattlePracticeAbilityTimer=0;towerBattlePracticeAbilityWindowEndsAt=0;
+}
+function towerBattlePracticeOpenAbilityWindow(match){
+ if(!match||match.ranked||match.activeAbilityUsed)return;
+ towerBattlePracticeClearAbilityWindow();
+ const button=$("tbPracticeAbilityButton");
+ if(!button||button.hidden||button.disabled)return;
+ towerBattlePracticeAbilityWindowEndsAt=Date.now()+1650;
+ button.classList.add("window-open");
+ $("tbPracticeAbilityState").textContent="ДОСТУПНА · 1.6 СЕК";
+ $("tbPracticeAbilityCopy").textContent="Активируйте до завершения подготовки второго раунда";
+ towerBattlePracticeAbilityTimer=window.setTimeout(()=>{
+  towerBattlePracticeAbilityTimer=0;towerBattlePracticeAbilityWindowEndsAt=0;
+  if(towerBattleCurrentMatch!==match||match.activeAbilityUsed)return;
+  button.disabled=true;button.classList.remove("window-open");button.classList.add("expired");
+  $("tbPracticeAbilityState").textContent="ОКНО ЗАКРЫТО";
+  $("tbPracticeAbilityCopy").textContent="Раунд начался · заряд больше не активировать";
+ },1650);
+}
 function towerBattlePracticeAbility(){
  const match=towerBattleCurrentMatch,button=$("tbPracticeAbilityButton");
  if(!match||match.ranked||match.activeAbilityUsed||!towerBattleArenaController)return;
+ if(button?.disabled){toast("Окно активации умения закрыто");return;}
  const loadout=normalizeTowerBattleState(state.towerBattle),specialization=window.OfficeTowerBattles?.getSpecialization(loadout.specialization);
  if(!specialization)return;
  const plans=Object.assign({},match.plans,{playerAbility:specialization.ability,playerAbilityRound:2});
  const revised=window.OfficeTowerBattles.resolveBattle(match.ownPower,match.rival.power,towerBattleSeededRandom(match.seed),plans);
  if(!towerBattleArenaController.replaceResult?.(revised)){toast("Умение можно активировать до начала второго раунда");return;}
- match.result=revised;match.plans=plans;match.activeAbilityUsed=true;match.activeAbility=specialization.ability;
- if(button){button.disabled=true;button.classList.add("used");button.setAttribute("aria-pressed","true");$("tbPracticeAbilityState").textContent="ИЗРАСХОДОВАНО";$("tbPracticeAbilityCopy").textContent="Заряд использован · эффект учтён в раунде 2";}
+ match.result=revised;match.plans=plans;match.activeAbilityUsed=true;match.activeAbility=specialization.ability;towerBattlePracticeClearAbilityWindow();
+ if(button){button.disabled=true;button.classList.remove("window-open","expired");button.classList.add("used");button.setAttribute("aria-pressed","true");$("tbPracticeAbilityState").textContent="ИЗРАСХОДОВАНО";$("tbPracticeAbilityCopy").textContent="Заряд использован · эффект учтён в раунде 2";}
  haptic();
 }
 function towerBattleLaunchMatch(match){
  if(!match||towerBattleCurrentMatch!==match)return;
+ towerBattlePracticeClearAbilityWindow();
  towerBattleSetView("battle");
  const name=String(match.rival.name||"Соперник").toUpperCase();
  const set=(id,value)=>{const el=$(id);if(el)el.textContent=String(value);};
@@ -7770,7 +7797,7 @@ function towerBattleLaunchMatch(match){
  const skillButton=$("tbPracticeAbilityButton"),loadout=normalizeTowerBattleState(state.towerBattle),specialization=window.OfficeTowerBattles?.getSpecialization(loadout.specialization);
  if(skillButton){
   skillButton.hidden=!!match.ranked;skillButton.disabled=!!match.ranked;
-  skillButton.classList.remove("used");skillButton.setAttribute("aria-pressed","false");
+  skillButton.classList.remove("used","expired","window-open");skillButton.setAttribute("aria-pressed","false");
   $("tbPracticeAbilityName").textContent=(specialization?.abilityLabel||"АКТИВНОЕ УМЕНИЕ").toUpperCase();
   $("tbPracticeAbilityCopy").textContent=specialization?.abilityDescription||"Один заряд на матч";
   $("tbPracticeAbilityState").textContent="ГОТОВА · 1 ЗАРЯД";
@@ -7794,6 +7821,7 @@ function towerBattleLaunchMatch(match){
 }
 function towerBattleOnRound(match,round){
  if(towerBattleCurrentMatch!==match)return;
+ if(round.round===2&&!match.activeAbilityUsed)towerBattlePracticeOpenAbilityWindow(match);
  const set=(id,value)=>{const el=$(id);if(el)el.textContent=String(value);};
  const roundIndex=round.round;
  set("tbLiveRound",roundIndex+" / 3");
