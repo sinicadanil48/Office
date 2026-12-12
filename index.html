@@ -3797,6 +3797,19 @@ function addGarageRollerDoor(parent,n,wallH=1.2){
  // A small amber service marker remains the only bright accent.
  boxMesh(parent,x-clearWidth*.27,.17,z+.158,.012,.055,.012,warm);
 }
+const CORPORATE_TOWER_STYLE=Object.freeze({
+ frame:0x202a30,frameBand:0x263239,glass:0x8ba9ae,glassEmissive:0x273b3e,
+ cyan:0x42cfc6,gold:0xd4ad70,warm:0xf4c987,shadow:0x111b21
+});
+function corporateTowerFacadeProfile(span,wallHeight){
+ const width=Math.max(3,Number(span)||3),height=Math.max(.8,Number(wallHeight)||1.2);
+ const count=Math.max(3,Math.min(8,Math.floor((width-.24)/1.62)));
+ const gap=.14,edge=.12,paneWidth=(width-edge*2-gap*(count-1))/count;
+ const bottom=Math.max(.08,height*.07),windowHeight=Math.max(.58,height-bottom-.08);
+ return Object.freeze({count,width:paneWidth,bottom,height:windowHeight,panes:Array.from({length:count},(_,i)=>Object.freeze({
+  center:edge+paneWidth/2+i*(paneWidth+gap),width:paneWidth,bottom,height:windowHeight
+ }))});
+}
 function addRoom3D(){
  if(threeFloorGroup){threeRoot.remove(threeFloorGroup);disposeThreeTree(threeFloorGroup);}
  threeFloorGroup=new THREE.Group();threeRoot.add(threeFloorGroup);
@@ -3840,7 +3853,7 @@ function addRoom3D(){
   applyBasementTextures();
  }else{
   // Upper-floor perimeter walls have a physical opening where the entrance door is installed.
-  const floorMat=mat(0x777b7c,.9,0),wallMat=mat(0xd8d8d5,.96,0),slabSize=n+.44;
+  const floorMat=mat(0x333e44,.62,.24),wallMat=mat(CORPORATE_TOWER_STYLE.frame,.34,.84,{envMapIntensity:.72}),slabSize=n+.44;
   // One continuous slab replaces the separately tinted top finish that produced a second floor colour.
   floor=new THREE.Mesh(new THREE.BoxGeometry(slabSize,.28,slabSize),floorMat);
   floor.position.set(n/2,-.14,n/2);floor.receiveShadow=true;floor.castShadow=false;threeFloorGroup.add(floor);
@@ -3848,18 +3861,15 @@ function addRoom3D(){
 const wallH=1.2,wallBase=0,wallHeight=wallH;
    const splitOfficeWall=(axis)=>{
   const doorOn=isDoorOn(axis),doorCenter=axis==="z"?Number(entrance?.posX??.78):Number(entrance?.posZ??.78);
-  const profile=activeFloorId===1?{count:2,width:.78,bottom:.42,height:.55}:activeFloorId===2?{count:3,width:1.10,bottom:.30,height:.75}:activeFloorId===3?{count:4,width:1.02,bottom:.16,height:.96}:{count:1,width:n-.34,bottom:.055,height:1.08};
-  const windowBottom=Math.max(0,Math.min(Number(profile.bottom)||0,wallHeight-.12)),windowHeight=Math.max(.08,Math.min(Number(profile.height)||.08,wallHeight-windowBottom-.04));
-  const openings=[];
-  for(let i=0;i<profile.count;i++){const center=n*(i+1)/(profile.count+1),width=Math.min(n-.08,profile.width);if(doorOn&&Math.abs(center-doorCenter)<(width+doorWidth)/2+.08)continue;openings.push({center,width,bottom:windowBottom,height:windowHeight,kind:"window"});}
-  if(doorOn)openings.push({center:doorCenter,width:doorWidth,bottom:0,height:doorHeight,kind:"door"});
-  openings.sort((a,b)=>a.center-b.center);
+  const profile=corporateTowerFacadeProfile(n,wallHeight);
+  const openings=profile.panes.map(pane=>({...pane,kind:"window"})).filter(pane=>!doorOn||Math.abs(pane.center-doorCenter)>=(pane.width+doorWidth)/2+.08);
   const add=(start,end,bottom,top)=>{const len=end-start,height=top-bottom;if(len<.02||height<.02)return;const center=(start+end)/2;boxMesh(threeFloorGroup,axis==="z"?center:-.11,bottom,axis==="z"?-.11:center,axis==="z"?len+.22:.22,height,axis==="z"?.22:len+.22,wallMat);};
   const bounds=[0,wallHeight,...openings.flatMap(w=>[w.bottom,w.bottom+w.height])].filter(y=>y>=0&&y<=wallHeight).sort((a,b)=>a-b).filter((y,i,a)=>i===0||Math.abs(y-a[i-1])>.001);
   for(let k=0;k<bounds.length-1;k++){const bottom=bounds[k],top=bounds[k+1],mid=(bottom+top)/2,cuts=openings.filter(w=>mid>w.bottom+.001&&mid<w.bottom+w.height-.001).map(w=>[Math.max(0,w.center-w.width/2),Math.min(n,w.center+w.width/2)]).sort((a,b)=>a[0]-b[0]);let cursor=0;for(const [left,right] of cuts){add(cursor,left,bottom,top);cursor=Math.max(cursor,right);}add(cursor,n,bottom,top);}
-  const glass=mat(activeFloorId>=4?0x9bc4d1:activeFloorId===3?0x3e879a:0x9bc7d7,.18,.22,{transparent:true,opacity:.35,depthWrite:false,side:THREE.DoubleSide,clearcoat:.7});
-  const frame=mat(activeFloorId>=4?0x6d8996:0x566e7b,.36,.62),accent=mat(activeFloorId>=4?0xd4b477:0x7d9eaa,.3,.62);
-  openings.filter(w=>w.kind==="window").forEach(w=>{
+  const glass=new THREE.MeshPhysicalMaterial({color:CORPORATE_TOWER_STYLE.glass,metalness:.26,roughness:.17,transmission:.045,transparent:true,opacity:.43,clearcoat:.96,clearcoatRoughness:.10,depthWrite:false,side:THREE.DoubleSide,emissive:CORPORATE_TOWER_STYLE.glassEmissive,emissiveIntensity:.22,envMapIntensity:1.15});
+   const frame=mat(CORPORATE_TOWER_STYLE.frame,.25,.88,{envMapIntensity:.82}),accent=mat(CORPORATE_TOWER_STYLE.gold,.25,.78,{emissive:CORPORATE_TOWER_STYLE.gold,emissiveIntensity:.24});
+   const facadeBand=mat(CORPORATE_TOWER_STYLE.frameBand,.28,.9),interiorGlow=mat(CORPORATE_TOWER_STYLE.warm,.34,.12,{emissive:CORPORATE_TOWER_STYLE.warm,emissiveIntensity:.9});
+   openings.filter(w=>w.kind==="window").forEach(w=>{
    const offset=.025,centerY=w.bottom+w.height/2,verticalHeight=Math.max(.06,w.height-.07),verticalBottom=w.bottom+(w.height-verticalHeight)/2;
    // boxMesh() uses the lower face as its Y origin; keep the glazing inside the opening.
    if(axis==="z")boxMesh(threeFloorGroup,w.center,w.bottom,offset,w.width,w.height,.045,glass);else boxMesh(threeFloorGroup,offset,w.bottom,w.center,.045,w.height,w.width,glass);
@@ -3869,11 +3879,23 @@ const wallH=1.2,wallBase=0,wallHeight=wallH;
    rail(w.center,w.bottom+w.height-.060,w.width,.035,.11,accent);
    const vertical=(x,material=frame)=>rail(x,verticalBottom,.035,verticalHeight,.11,material);
    vertical(w.center-w.width/2);vertical(w.center+w.width/2);
-   const mullions=activeFloorId===1?1:activeFloorId===2?2:activeFloorId===3?2:Math.max(3,Math.floor(w.width/1.1));for(let j=1;j<=mullions;j++){const p=w.center-w.width/2+w.width*j/(mullions+1);vertical(p,activeFloorId>=4?accent:frame);}
+   const mullions=Math.max(1,Math.min(3,Math.floor(w.width/.78)));for(let j=1;j<=mullions;j++){const p=w.center-w.width/2+w.width*j/(mullions+1);vertical(p,activeFloorId>=4?accent:frame);}
    if(activeFloorId>=3)rail(w.center,w.bottom+(w.height-.025)/2,w.width,.025,.075,accent);
   });
  }; splitOfficeWall("z");splitOfficeWall("x");
-   const skirtingMat=mat(0xb9c0c4,.76,.08);boxMesh(threeFloorGroup,n/2,0,.018,n-.02,.075,.035,skirtingMat);boxMesh(threeFloorGroup,.018,0,n/2,.035,.075,n-.02,skirtingMat);
+  // Shared curtain-wall frame: dark steel beams, warm ceiling light and cyan/gold corner reveals.
+  boxMesh(threeFloorGroup,n/2,wallH-.045,-.11,n+.24,.105,.25,facadeBand);
+  boxMesh(threeFloorGroup,-.11,wallH-.045,n/2,.25,.105,n+.24,facadeBand);
+  boxMesh(threeFloorGroup,n/2,wallH-.14,-.245,n*.72,.024,.035,interiorGlow);
+  boxMesh(threeFloorGroup,-.245,wallH-.14,n/2,.035,.024,n*.72,interiorGlow);
+  const column=(x,z)=>{boxMesh(threeFloorGroup,x,0,z,.145,wallH,.145,frame);boxMesh(threeFloorGroup,x+.018,.08,z+.018,.025,wallH-.16,.025,accent);};
+  column(-.11,-.11);column(n+.11,-.11);column(-.11,n+.11);
+  const sillMat=mat(CORPORATE_TOWER_STYLE.frameBand,.42,.76);
+  boxMesh(threeFloorGroup,n/2,0,-.11,n+.24,.085,.20,sillMat);
+  boxMesh(threeFloorGroup,-.11,0,n/2,.20,.085,n+.24,sillMat);
+  const warmInteriorLight=new THREE.PointLight(0xffc98d,.72,Math.max(7,n*1.45),2);warmInteriorLight.position.set(n*.47,wallH-.20,n*.44);threeFloorGroup.add(warmInteriorLight);
+  const cyanInteriorLight=new THREE.PointLight(0x58d9d0,.22,Math.max(4,n*.72),2);cyanInteriorLight.position.set(n*.74,wallH*.62,n*.64);threeFloorGroup.add(cyanInteriorLight);
+
 
  }
  // High-contrast floor-cell grid used by build, move and sell modes.
@@ -5908,23 +5930,16 @@ function towerBuildOverview(mainStack=false,overviewMode=towerOverviewMode){
    const frameColors={1:0x8798a4,2:0x344c60,3:0x1d3946,4:0x263e50,5:0x9d845a};
    const accentColorsByFloor={1:0xb8c5cc,2:0xb88b60,3:0x39c8cd,4:0xc2a36d,5:0xe4c88e};
     const glassMat=new THREE.MeshPhysicalMaterial({
-     color:0x8ba9ae,metalness:.26,roughness:.17,transmission:.045,transparent:true,
-     opacity:floorId===1?.48:floorId===2?.44:floorId===3?.41:.37,
-     clearcoat:.96,clearcoatRoughness:.10,depthWrite:false,side:THREE.DoubleSide,
-     emissive:0x3b3024,emissiveIntensity:.22
+     color:CORPORATE_TOWER_STYLE.glass,metalness:.26,roughness:.17,transmission:.045,transparent:true,
+     opacity:.39,clearcoat:.96,clearcoatRoughness:.10,depthWrite:false,side:THREE.DoubleSide,
+     emissive:CORPORATE_TOWER_STYLE.glassEmissive,emissiveIntensity:.22,envMapIntensity:1.15
     });
-    const frameMat=makeMat(0x202a30,.27,.88);
-    const accentMat=makeMat(floorId>=4?0xd4ad70:floorId===3?0x42cfc6:0x9b8666,.25,.78,{emissive:floorId===3?0x146e69:0x51391e,emissiveIntensity:.24});
-   const profile=floorId===1
-    ?{count:2,width:Math.min(.78*TOWER_CELL,floorSize*.22),bottom:wallH*.35,height:wallH*.46}
-    :floorId===2
-     ?{count:3,width:Math.min(1.10*TOWER_CELL,floorSize*.24),bottom:wallH*.25,height:wallH*.62}
-     :floorId===3
-      ?{count:4,width:Math.min(1.02*TOWER_CELL,floorSize/4-.10),bottom:wallH*.13,height:wallH*.80}
-      :{count:1,width:floorSize-.16,bottom:wallH*.045,height:wallH*.90};
+    const frameMat=makeMat(CORPORATE_TOWER_STYLE.frame,.27,.88,{envMapIntensity:.82});
+    const accentMat=makeMat(CORPORATE_TOWER_STYLE.cyan,.25,.78,{emissive:CORPORATE_TOWER_STYLE.cyan,emissiveIntensity:.24});
+    const profile=corporateTowerFacadeProfile(floorSize,wallH);
    const buildFacadeFace=(axis,side)=>{
     const offset=side*(half+.035),windows=[];
-    for(let i=0;i<profile.count;i++){const center=profile.count===1?0:-half+floorSize*(i+1)/(profile.count+1);windows.push({center,width:profile.width,bottom:profile.bottom,height:profile.height});}
+    profile.panes.forEach(pane=>windows.push({center:pane.center-half,width:pane.width,bottom:pane.bottom,height:pane.height}));
     const entryOpening=floorId===1&&axis==="z"&&side===1?{center:0,width:1.34,bottom:0,height:1.98}:null;
     const openings=entryOpening?[...windows,entryOpening]:windows;
     const addSolid=(start,end,bottom,top)=>{const width=end-start,height=top-bottom;if(width<.025||height<.025)return;const center=(start+end)/2,midY=(bottom+top)/2;if(axis==="z")box(level,width+.04,height,.15,wall,center,midY,offset);else box(level,.15,height,width+.04,wall,offset,midY,center);};
@@ -5939,7 +5954,7 @@ function towerBuildOverview(mainStack=false,overviewMode=towerOverviewMode){
      const horizontal=(y,thickness,material=frameMat)=>{if(axis==="z")box(level,w.width+.08,thickness,.09,material,w.center,y,offset+side*.055);else box(level,.09,thickness,w.width+.08,material,offset+side*.055,y,w.center);};
      const vertical=(x,material=frameMat)=>{if(axis==="z")box(level,.045,w.height,.09,material,x,glassY,offset+side*.055);else box(level,.09,w.height,.045,material,offset+side*.055,glassY,x);};
      horizontal(w.bottom+.025,.05);horizontal(w.bottom+w.height-.025,.05,floorId>=4?accentMat:frameMat);vertical(w.center-w.width/2);vertical(w.center+w.width/2);
-     const mullions=floorId===1?1:floorId===2?2:floorId===3?2:Math.max(3,Math.floor(w.width/1.05));for(let j=1;j<=mullions;j++)vertical(w.center-w.width/2+w.width*j/(mullions+1),floorId>=4?accentMat:frameMat);if(floorId>=3)horizontal(glassY,.028,accentMat);
+     const mullions=Math.max(1,Math.min(3,Math.floor(w.width/.78)));for(let j=1;j<=mullions;j++)vertical(w.center-w.width/2+w.width*j/(mullions+1),floorId>=4?accentMat:frameMat);if(floorId>=3)horizontal(glassY,.028,accentMat);
     });
     if(entryOpening){
      const doorZ=offset+side*.12,doorFrame=makeMat(0x1b2c3b,.3,.62),doorGlass=makeMat(0x75b8c5,.16,.28,{transparent:true,opacity:.48,depthWrite:false,emissive:0x0b3542,emissiveIntensity:.42}),doorGold=makeMat(0xe4bd70,.26,.7,{emissive:0x6d4718,emissiveIntensity:.4});
@@ -5952,7 +5967,7 @@ function towerBuildOverview(mainStack=false,overviewMode=towerOverviewMode){
     if(floorId>=3){if(axis==="z")box(level,floorSize,.045,.11,accentMat,0,wallH-.04,offset);else box(level,.11,.045,floorSize,accentMat,offset,wallH-.04,0);}
    };
     for(const axis of ["z","x"])for(const side of [-1,1])buildFacadeFace(axis,side);
-    const floorBand=makeMat(0x263239,.28,.9),warmInterior=makeMat(0xf4c987,.34,.12,{emissive:0xffbd70,emissiveIntensity:.72});
+    const floorBand=makeMat(CORPORATE_TOWER_STYLE.frameBand,.28,.9),warmInterior=makeMat(CORPORATE_TOWER_STYLE.warm,.34,.12,{emissive:CORPORATE_TOWER_STYLE.warm,emissiveIntensity:.82});
     for(const side of [-1,1]){
      box(level,floorSize+.20,.075,.14,floorBand,0,wallH-.035,side*(half+.02));
      box(level,.14,.075,floorSize+.20,floorBand,side*(half+.02),wallH-.035,0);
