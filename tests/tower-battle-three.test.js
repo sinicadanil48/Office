@@ -28,11 +28,13 @@ const root={
 assert.equal(arena.mount(root,{}),null,"A device without a loaded WebGL context must gracefully use the existing Canvas fallback");
 assert.equal(arena.mount(null,{}),null,"A missing arena root must be harmless");
 
-assert.equal(arena.version,6,"The arena API exposes cinematic combat, class ability FX and live-match finish sequence");
+assert.equal(arena.version,7,"The arena API exposes cinematic combat, class ability FX and live-match finish sequence");
 assert.ok(source.includes("function showAbilityCallout(") && source.includes("function activateAbilityVisual("), "The 3D battle renderer must visualize all three corporation abilities");
 assert.ok(source.includes("function dispatchAttack(") && source.includes("function addLaserBeam(") && source.includes("function createAttackArc("), "Doctrine-specific projectiles, laser breach and EMP arcs must be rendered");
 assert.ok(source.includes("function replaceResult(") && source.includes("uOpacity") && source.includes("FogExp2"), "The arena exposes dynamic practice ability results, Fresnel shields and atmospheric fog");
 assert.ok(source.includes("new THREE.InstancedMesh") && source.includes("function updateFloatingLabels("), "Skyscraper windows must be instanced and combat labels must track their 3D impact position");
+assert.ok(source.includes("!emped") && source.includes("Math.max(playerTower.userData.shieldUntil") && source.includes("shieldStrength=Math.max"), "EMP must suppress shields and Fortify must preserve the empowered dome");
+assert.ok(source.includes("new THREE.ConeGeometry(.075,.28,7)") && source.includes("spread"), "Assault doctrine must launch oriented rockets in a spread salvo");
 assert.ok(source.includes("const impactLight=new THREE.PointLight(0xffffff,0,18,2)") && source.includes("pushDebris({"), "The mobile arena must reuse impact lighting and cap transient particle allocation");
 assert.ok(source.includes("round.playerLanded===true") && source.includes("round.opponentLanded===true"), "Practice battle rendering must consume independent hit results for both towers");
 assert.equal(arena.timing.practiceRoundMs,7600,"Practice rounds must have enough time to read the attack sequence");
