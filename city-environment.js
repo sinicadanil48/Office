@@ -212,6 +212,129 @@
       signMesh.position.set(width * .24, height - .46, depth / 2 + .116); group.add(signMesh);
     }
   }
+  // Nearby buildings share instanced GPU batches, keeping draw-call count stable as the district grows.
+  function addCityBuildingsBatched(THREE, parent, specs, shared, lowDetail) {
+    var boxGeometry = new THREE.BoxGeometry(1, 1, 1), planeGeometry = new THREE.PlaneGeometry(1, 1);
+    var bodies = [[], [], []], bands = [], roofs = [], windows = [], vents = [], ventCaps = [], signPanels = [], antennas = [];
+    var signFaces = new Map(), dummy = new THREE.Object3D();
+    function addTransform(list, x, y, z, sx, sy, sz, color, yaw) {
+      list.push({ x: x, y: y, z: z, sx: sx, sy: sy, sz: sz, color: color, yaw: yaw || 0 });
+    }
+    function addLocalBox(list, spec, yaw, x, y, z, sx, sy, sz, color) {
+      var c = Math.cos(yaw), sn = Math.sin(yaw);
+      addTransform(list, spec.x + x * c + z * sn, y, spec.z - x * sn + z * c, sx, sy, sz, color, yaw);
+    }
+    function createBatch(name, geometry, material, transforms) {
+      if (!transforms.length) return null;
+      var mesh = new THREE.InstancedMesh(geometry, material, transforms.length);
+      mesh.name = name;
+      mesh.instanceMatrix.setUsage(THREE.StaticDrawUsage);
+      transforms.forEach(function (item, index) {
+        dummy.position.set(item.x, item.y, item.z);
+        dummy.rotation.set(0, item.yaw, 0);
+        dummy.scale.set(item.sx, item.sy, item.sz);
+        dummy.updateMatrix();
+        mesh.setMatrixAt(index, dummy.matrix);
+        if (item.color != null) mesh.setColorAt(index, new THREE.Color(item.color));
+      });
+      mesh.instanceMatrix.needsUpdate = true;
+      if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+      mesh.castShadow = false;
+      mesh.receiveShadow = true;
+      parent.add(mesh);
+      return mesh;
+    }
+    specs.forEach(function (spec) {
+      var width = spec.width, depth = spec.depth, floors = spec.floors;
+      var height = floors * .72 + .62, style = ((Number(spec.style) || 0) % 3 + 3) % 3;
+      var yaw = Number(spec.rotationY) || 0;
+      var rnd = seeded(Math.round(spec.x * 17 + spec.z * 31 + floors * 71 + style * 17));
+      addLocalBox(bodies[style], spec, yaw, 0, height / 2 - .16, 0, width, height, depth, 0xffffff);
+      addLocalBox(bands, spec, yaw, 0, height - .12, 0, width + .16, .16, depth + .16);
+      addLocalBox(roofs, spec, yaw, 0, height + .02, 0, width + .22, .13, depth + .22);
+      addLocalBox(bands, spec, yaw, -width / 2 + .05, height - .19, 0, .12, .18, depth + .14);
+      addLocalBox(bands, spec, yaw, width / 2 - .05, height - .19, 0, .12, .18, depth + .14);
+      for (var corner = -1; corner <= 1; corner += 2) {
+        addLocalBox(bands, spec, yaw, corner * (width / 2 - .07), height / 2 - .16, depth / 2 + .035, .075, height - .30, .11);
+        addLocalBox(bands, spec, yaw, width / 2 + .035, height / 2 - .16, corner * (depth / 2 - .07), .11, height - .30, .075);
+      }
+      var frontCount = Math.max(2, Math.floor(width / (lowDetail ? .72 : .53)));
+      var sideCount = Math.max(2, Math.floor(depth / (lowDetail ? .78 : .58)));
+      var windowFloors = lowDetail ? Math.max(3, Math.ceil(floors * .72)) : floors;
+      for (var row = 0; row < windowFloors; row++) {
+        var floorY = .32 + row * .72 * floors / windowFloors;
+        for (var col = 0; col < frontCount; col++) {
+          var frontX = -width / 2 + (col + .5) * width / frontCount;
+          addLocalBox(windows, spec, yaw, frontX, floorY, depth / 2 + .027, .26, .36, .045,
+            rnd() < .72 ? 0xffd49b : 0x243b4c);
+        }
+        for (var side = 0; side < sideCount; side++) {
+          var sideZ = -depth / 2 + (side + .5) * depth / sideCount;
+          addLocalBox(windows, spec, yaw, width / 2 + .027, floorY, sideZ, .045, .36, .26,
+            rnd() < .58 ? 0xffc984 : 0x263e50);
+        }
+      }
+      for (var belt = 1; belt < floors; belt++) {
+        var beltY = .68 + (belt - 1) * .72;
+        addLocalBox(bands, spec, yaw, 0, beltY, depth / 2 + .018, width + .04, .035, .065);
+        addLocalBox(bands, spec, yaw, width / 2 + .018, beltY, 0, .065, .035, depth + .04);
+      }
+      var ventCount = lowDetail ? 1 : 2;
+      for (var v = 0; v < ventCount; v++) {
+        var vx = (v - (ventCount - 1) / 2) * width * .42;
+        addLocalBox(vents, spec, yaw, vx, height + .20, -.1, .44, .24, .36);
+        addLocalBox(ventCaps, spec, yaw, vx, height + .34, -.1, .49, .04, .4);
+      }
+      if (floors >= 8) {
+        addLocalBox(antennas, spec, yaw, -width * .27, height + .62, -depth * .24, .035, .72, .035);
+        addLocalBox(antennas, spec, yaw, -width * .27, height + .94, -depth * .24, .16, .035, .035);
+      }
+      if (floors >= 6) {
+        var signLabel = spec.label || "CITY";
+        addLocalBox(signPanels, spec, yaw, width * .24, height - .46, depth / 2 + .07, width * .36, .42, .08);
+        if (!signFaces.has(signLabel)) signFaces.set(signLabel, []);
+        addLocalBox(signFaces.get(signLabel), spec, yaw, width * .24, height - .46, depth / 2 + .116, width * .32, .33, 1);
+      }
+    });
+    var created = [];
+    [shared.brick, shared.concrete, shared.darkBrick].forEach(function (material, index) {
+      var mesh = createBatch("CityBuildingBodies_" + index, boxGeometry, material, bodies[index]);
+      if (mesh) created.push(mesh);
+    });
+    [
+      ["CityBuildingArchitecturalBands", boxGeometry, shared.cornice, bands],
+      ["CityBuildingRoofs", boxGeometry, shared.roof, roofs],
+      ["CityBuildingWindows", boxGeometry, shared.window, windows],
+      ["CityBuildingRoofVents", boxGeometry, shared.vent, vents],
+      ["CityBuildingVentCaps", boxGeometry, shared.metal, ventCaps],
+      ["CityBuildingSigns", boxGeometry, shared.sign, signPanels],
+      ["CityBuildingAntennas", boxGeometry, shared.metal, antennas]
+    ].forEach(function (batch) {
+      var mesh = createBatch(batch[0], batch[1], batch[2], batch[3]);
+      if (mesh) created.push(mesh);
+    });
+    signFaces.forEach(function (transforms, label) {
+      var canvas = document.createElement("canvas");
+      canvas.width = 256;
+      canvas.height = 80;
+      var context = canvas.getContext("2d");
+      context.fillStyle = "#112638";
+      context.fillRect(0, 0, 256, 80);
+      context.fillStyle = "#f4dfbb";
+      context.font = "900 35px Arial";
+      context.textAlign = "center";
+      context.textBaseline = "middle";
+      context.fillText(String(label).toUpperCase(), 128, 40, 230);
+      var texture = textureFromCanvas(THREE, canvas);
+      var material = new THREE.MeshBasicMaterial({ map: texture, transparent: true, depthWrite: false });
+      var mesh = createBatch("CityBuildingSignFace_" + label, planeGeometry, material, transforms);
+      if (mesh) created.push(mesh);
+    });
+    parent.userData.nearbyBuildingCount = specs.length;
+    parent.userData.nearbyBuildingBatches = created.length;
+    return { count: specs.length, batches: created.length };
+  }
+
   function addTreeInstances(THREE, parent, positions, shared, lowDetail) {
     if (!positions.length) return;
     var trunk = createInstance(THREE, parent, new THREE.CylinderGeometry(.055, .09, .72, lowDetail ? 6 : 7), shared.bark, positions.length, false);
@@ -308,7 +431,7 @@
         x: 0, z: 0, yaw: 0
       });
     }
-    var dummy = new THREE.Object3D();
+    var dummy = new THREE.Object3D(), lastTrafficUpdate = -Infinity;
     function place(mesh, index, car, ox, oy, oz) {
       var yaw = car.yaw, cos = Math.cos(yaw), sin = Math.sin(yaw);
       dummy.position.set(
@@ -322,6 +445,8 @@
       mesh.setMatrixAt(index, dummy.matrix);
     }
     function update(time) {
+      if (time - lastTrafficUpdate < 1 / 30) return;
+      lastTrafficUpdate = time;
       cars.forEach(function (car, i) {
         var u = ((car.start + time * car.speed * car.direction / routeLength) % 1 + 1) % 1;
         var point = route.getPointAt(u);
@@ -487,7 +612,7 @@
     ground.frustumCulled = false;
     group.add(ground);
 
-    var roadLength = Math.max(54, siteWidth + 42);
+    var roadLength = Math.max(68, siteWidth + 52);
     var sideRoadX = siteWidth / 2 + 5.4;
     var backRoadZ = centerZ - siteDepth / 2 - 8.5;
     var roadWidth = 3.7;
@@ -537,16 +662,20 @@
     // Main boulevard and both continuous side streets connect to the rear cross street.
     addRoad(0, roadZ, roadLength, roadWidth, "horizontal");
     addRoad(0, backRoadZ, sideRoadX * 2 + roadWidth, roadWidth, "horizontal");
+    var farRoadZ = backRoadZ - 15.5;
+    addRoad(0, farRoadZ, sideRoadX * 2 + roadWidth, roadWidth, "horizontal");
     for (var side = -1; side <= 1; side += 2) {
-      var sideLength = roadZ - backRoadZ + roadWidth;
-      addRoad(side * sideRoadX, (roadZ + backRoadZ) / 2, roadWidth, sideLength, "vertical");
-      addSidewalk(side * (sideRoadX + roadWidth / 2 + .68), (roadZ + backRoadZ) / 2, 1.3, sideLength + 1.4);
-      addSidewalk(side * (sideRoadX - roadWidth / 2 - .68), (roadZ + backRoadZ) / 2, 1.3, sideLength + 1.4);
+      var sideLength = roadZ - farRoadZ + roadWidth;
+      addRoad(side * sideRoadX, (roadZ + farRoadZ) / 2, roadWidth, sideLength, "vertical");
+      addSidewalk(side * (sideRoadX + roadWidth / 2 + .68), (roadZ + farRoadZ) / 2, 1.3, sideLength + 1.4);
+      addSidewalk(side * (sideRoadX - roadWidth / 2 - .68), (roadZ + farRoadZ) / 2, 1.3, sideLength + 1.4);
     }
     addSidewalk(0, roadZ + roadWidth / 2 + .68, roadLength, 1.3);
     addSidewalk(0, roadZ - roadWidth / 2 - .68, roadLength, 1.3);
     addSidewalk(0, backRoadZ + roadWidth / 2 + .68, sideRoadX * 2 + roadWidth, 1.3);
     addSidewalk(0, backRoadZ - roadWidth / 2 - .68, sideRoadX * 2 + roadWidth, 1.3);
+    addSidewalk(0, farRoadZ + roadWidth / 2 + .68, sideRoadX * 2 + roadWidth, 1.3);
+    addSidewalk(0, farRoadZ - roadWidth / 2 - .68, sideRoadX * 2 + roadWidth, 1.3);
 
     // Batch all lane paint and crosswalks into one instanced draw instead of dozens of meshes.
     var roadMarkTransforms = [];
@@ -556,7 +685,10 @@
       var xRoad = sideLane * sideRoadX;
       for (var dz = backRoadZ + 1.5; dz < roadZ - 1; dz += 2.8) addRoadMark(xRoad, dz, .04, 1.05, -.06);
     }
-    for (var bx = -sideRoadX + 1.4; bx < sideRoadX - 1; bx += 2.8) addRoadMark(bx, backRoadZ, 1.05, .04, -.06);
+    for (var bx = -sideRoadX + 1.4; bx < sideRoadX - 1; bx += 2.8) {
+      addRoadMark(bx, backRoadZ, 1.05, .04, -.06);
+      addRoadMark(bx, farRoadZ, 1.05, .04, -.06);
+    }
     function addCrosswalk(centerX, centerZ, alongX) {
       for (var stripe = 0; stripe < 9; stripe++) {
         if (alongX) addRoadMark(centerX - .72 + stripe * .18, centerZ, .14, 1.72, -.058);
@@ -566,9 +698,12 @@
     for (var sign = -1; sign <= 1; sign += 2) {
       addCrosswalk(sign * sideRoadX, roadZ - roadWidth * .5 - .45, false);
       addCrosswalk(sign * sideRoadX, backRoadZ + roadWidth * .5 + .45, false);
+      addCrosswalk(sign * sideRoadX, farRoadZ + roadWidth * .5 + .45, false);
     }
     addCrosswalk(-sideRoadX + roadWidth * .5 + .45, roadZ, true);
     addCrosswalk(sideRoadX - roadWidth * .5 - .45, roadZ, true);
+    addCrosswalk(-sideRoadX + roadWidth * .5 + .45, farRoadZ, true);
+    addCrosswalk(sideRoadX - roadWidth * .5 - .45, farRoadZ, true);
     var roadMarkings = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), marking, roadMarkTransforms.length);
     var roadMarkDummy = new THREE.Object3D();
     roadMarkTransforms.forEach(function (item, index) {
@@ -581,7 +716,7 @@
     roadMarkings.name = "BatchedRoadMarkings";
     roadSurfaces.add(roadMarkings);
 
-    // Nearby blocks stay outside the boulevard sight cone; the tower frontage remains open.
+    // The district continues into a second block while preserving a clear view of the tower entrance.
     var specs = [
       { x: -sideRoadX - 5.6, z: roadZ - 3.6, width: 4.35, depth: 3.8, floors: 6, style: 0, label: "24/7" },
       { x: -sideRoadX - 5.4, z: backRoadZ + 4.8, width: 3.8, depth: 3.7, floors: 5, style: 2 },
@@ -593,9 +728,20 @@
       { x: 0, z: backRoadZ - 6.1, width: 4.35, depth: 4.0, floors: 6, style: 0, label: "CITY" },
       { x: 7.2, z: backRoadZ - 5.3, width: 4.7, depth: 4.0, floors: 7, style: 1 },
       { x: -sideRoadX - 5.6, z: roadZ + 5.3, width: 3.8, depth: 3.5, floors: 5, style: 1 },
-      { x: sideRoadX + 5.6, z: roadZ + 5.3, width: 3.8, depth: 3.5, floors: 4, style: 2 }
+      { x: sideRoadX + 5.6, z: roadZ + 5.3, width: 3.8, depth: 3.5, floors: 4, style: 2 },
+      { x: -sideRoadX - 5.8, z: roadZ + 10.8, width: 4.25, depth: 3.9, floors: 8, style: 0, label: "OFFICE" },
+      { x: sideRoadX + 5.8, z: roadZ + 10.8, width: 4.4, depth: 3.9, floors: 9, style: 1, label: "CITY" },
+      { x: -7.2, z: farRoadZ + 5.2, width: 4.3, depth: 3.8, floors: 8, style: 2, label: "24/7" },
+      { x: 0, z: farRoadZ + 5.5, width: 4.5, depth: 3.8, floors: 10, style: 0, label: "CITY" },
+      { x: 7.2, z: farRoadZ + 5.1, width: 4.2, depth: 3.8, floors: 7, style: 1, label: "OFFICE" },
+      { x: -sideRoadX - 5.8, z: farRoadZ - 5.6, width: 4.0, depth: 3.8, floors: 8, style: 2 },
+      { x: sideRoadX + 5.8, z: farRoadZ - 5.6, width: 4.2, depth: 3.8, floors: 9, style: 0 },
+      { x: -sideRoadX - 11.7, z: backRoadZ + 5.3, width: 3.7, depth: 3.6, floors: 6, style: 1 },
+      { x: sideRoadX + 11.7, z: backRoadZ + 5.3, width: 3.7, depth: 3.6, floors: 6, style: 2 },
+      { x: -sideRoadX - 11.7, z: roadZ - 3.3, width: 3.9, depth: 3.7, floors: 7, style: 0 },
+      { x: sideRoadX + 11.7, z: roadZ - 3.3, width: 3.9, depth: 3.7, floors: 8, style: 1 }
     ];
-    specs.forEach(function (spec) { addCityBuilding(THREE, group, spec, shared, mobile); });
+    var buildingBatchMetrics = addCityBuildingsBatched(THREE, group, specs, shared, mobile);
 
     // A plaza/green strip frames the building but leaves the central approach unobstructed.
     var trees = [
@@ -606,7 +752,13 @@
       { x: sideRoadX + 2.0, z: roadZ - 4.6, scale: .84 },
       { x: sideRoadX + 2.0, z: backRoadZ + 5.4, scale: .86 },
       { x: -6.2, z: backRoadZ - 1.1, scale: .82 },
-      { x: 6.2, z: backRoadZ - 1.1, scale: .82 }
+      { x: 6.2, z: backRoadZ - 1.1, scale: .82 },
+      { x: -sideRoadX - 2.0, z: farRoadZ + 1.8, scale: .86 },
+      { x: sideRoadX + 2.0, z: farRoadZ + 1.8, scale: .86 },
+      { x: -sideRoadX - 2.0, z: farRoadZ - 5.2, scale: .9 },
+      { x: sideRoadX + 2.0, z: farRoadZ - 5.2, scale: .9 },
+      { x: -siteWidth * .5 - 2.0, z: roadZ + 8.5, scale: .82 },
+      { x: siteWidth * .5 + 2.0, z: roadZ + 8.5, scale: .82 }
     ];
     addTreeInstances(THREE, group, trees, shared, mobile);
     var lampPositions = [
@@ -617,7 +769,11 @@
       { x: -siteWidth * .5 - 1.9, z: roadZ + 1.9 },
       { x: siteWidth * .5 + 1.9, z: roadZ + 1.9 },
       { x: -sideRoadX - 1.15, z: (roadZ + backRoadZ) * .5 },
-      { x: sideRoadX + 1.15, z: (roadZ + backRoadZ) * .5 }
+      { x: sideRoadX + 1.15, z: (roadZ + backRoadZ) * .5 },
+      { x: -sideRoadX - 1.15, z: farRoadZ + 1.4 },
+      { x: sideRoadX + 1.15, z: farRoadZ + 1.4 },
+      { x: -sideRoadX - 1.15, z: (backRoadZ + farRoadZ) * .5 },
+      { x: sideRoadX + 1.15, z: (backRoadZ + farRoadZ) * .5 }
     ];
     addLampInstances(THREE, group, lampPositions, shared, mobile);
 
@@ -625,15 +781,20 @@
     addDistantSkylineRing(THREE, group, shared, 82, mobile ? 38 : 64, mode === "garage" ? 880 : 881, 8, 18);
     addDistantSkylineRing(THREE, group, shared, 126, mobile ? 46 : 72, mode === "garage" ? 990 : 991, 11, 24);
 
-    var updateTraffic = addTraffic(THREE, group, roadZ, roadLength, shared, sideRoadX, backRoadZ, mobile);
+    var updateTraffic = addTraffic(THREE, group, roadZ, roadLength, shared, sideRoadX, farRoadZ, mobile);
     group.userData.mode = mode;
     group.userData.update = updateTraffic;
     group.userData.roadZ = roadZ;
     group.userData.sideRoadX = sideRoadX;
     group.userData.backRoadZ = backRoadZ;
+    group.userData.farRoadZ = farRoadZ;
+    group.userData.nearbyBuildingCount = buildingBatchMetrics.count;
+    group.userData.nearbyBuildingBatches = buildingBatchMetrics.batches;
     return {
       group: group, update: updateTraffic, roadZ: roadZ, roadLength: roadLength,
-      siteWidth: siteWidth, sideRoadX: sideRoadX, backRoadZ: backRoadZ
+      siteWidth: siteWidth, sideRoadX: sideRoadX, backRoadZ: backRoadZ,
+      farRoadZ: farRoadZ, buildingCount: buildingBatchMetrics.count,
+      buildingBatches: buildingBatchMetrics.batches
     };
   }
   function addGarageArchitecture(THREE, parent, floorSize, lowDetail) {
