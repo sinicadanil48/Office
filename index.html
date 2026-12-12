@@ -6367,7 +6367,6 @@ function openBuildingOverview(mode){
     towerOverviewGroup.updateMatrixWorld(true);
     threeScene.updateMatrixWorld(true);
     updateThreeCamera();
-    threeRenderer.setClearColor(0x091522,1);
     threeRenderer.clear(true,true,true);
     threeRenderer.render(threeScene,threeCamera);
     const floorGroups=towerOverviewGroup.userData.floorGroups||[];
