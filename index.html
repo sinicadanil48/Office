@@ -746,6 +746,10 @@ body.reduce-motion #page-development.active .dev-map-shell,body.reduce-motion .d
  #towerOverviewUI #towerOverviewClose{min-width:82px;padding:9px 8px;font-size:10px}
 }
 </style>
+<style id="tower-overview-nav-and-camera-fit-20261212">
+body.tower-overview-active #app>.bottom-nav,body.tower-overview-active .bottom-nav{display:none!important;visibility:hidden!important;pointer-events:none!important}
+body.tower-overview-active #threeRoom{z-index:40!important;display:block!important;visibility:visible!important;opacity:1!important}
+</style>
 </head>
 <body><div class="top-hud glass" id="topHud"><div class="hud-head"><div class="hud-brand">КОРПОРАТИВНЫЙ НЕБОСКРЁБ<b id="hudPlayer">Директор</b></div><div class="hud-floor" id="hudFloor">ВАШ ОФИС · ГАРАЖ · 5×5</div><button id="towerOverviewOpen" type="button" aria-label="Показать гараж">🚗 Гараж</button><button id="devButton" type="button" aria-label="Открыть режим разработчика">🛠 Dev</button></div><div class="hud-stats" id="hudStats"></div><div class="goal-line" id="directorGoal"><div class="goal-copy"><b>Цель директора</b> · Развивайте этаж<div class="goal-progress"><i id="goalFill"></i></div></div><button id="goalToggle" type="button">Цель</button></div></div><div class="floor-actions" id="floorActions"><button class="build" id="openShop">🔨 Строить</button><button id="moveBtn">↔ Переместить</button><button id="quickSell">💰 Продать</button></div><div class="install-bar glass" id="installBar"><span class="install-label" id="installLabel">Установка</span><button id="installRotate">↻ Повернуть</button><button id="cancelInstall">✕ Отмена</button></div><div class="build-preview-bar glass" id="buildPreviewBar" aria-live="polite"><div class="build-preview-info" id="buildPreviewInfo">Выберите клетку</div><button id="previewRotate">🔄 Повернуть</button><button class="preview-accept" id="previewAccept" disabled>✅ Принять</button><button id="previewCancel">✕ Отмена</button></div>
 <div id="app">
@@ -5647,11 +5651,17 @@ window.startOfficeEntryWalk=startOfficeEntryWalk;
 function updateThreeCamera(){
  if(!threeCamera)return;
  if(towerOverviewActive){
-  const aspect=Math.max(.54,threeWidth/Math.max(1,threeHeight)),garage=OfficeBuildingFloors.getFloor(buildingFloors,0),overviewFloors=towerOverviewMode==="garage"?(garage?[garage]:[]):OfficeBuildingFloors.towerFloors(buildingFloors),count=Math.max(1,overviewFloors.length+(towerOverviewMode==="tower"&&upperFloorPreviewOn?1:0)),spacing=2.55,maxGrid=overviewFloors.reduce((max,floor)=>Math.max(max,Number(floor.gridSize)||5),5),h=Math.max(towerOverviewMode==="garage"?14:17.5,count*2.65+6.5,maxGrid*.9+(count>2?12:8.5));
+  const aspect=Math.max(.54,threeWidth/Math.max(1,threeHeight)),garage=OfficeBuildingFloors.getFloor(buildingFloors,0),overviewFloors=towerOverviewMode==="garage"?(garage?[garage]:[]):OfficeBuildingFloors.towerFloors(buildingFloors),count=Math.max(1,overviewFloors.length+(towerOverviewMode==="tower"&&upperFloorPreviewOn?1:0)),spacing=2.55,maxGrid=overviewFloors.reduce((max,floor)=>Math.max(max,Number(floor.gridSize)||5),5),pitch=towerOrbitPitch,yaw=towerOrbitYaw;
+  const floorBounds=new THREE.Box3();towerOverviewGroup?.userData?.floorGroups?.forEach(entry=>{if(entry.group)floorBounds.expandByObject(entry.group);});
+  const boundsSize=floorBounds.isEmpty()?new THREE.Vector3(maxGrid*.9,count*spacing+2,maxGrid*.9):floorBounds.getSize(new THREE.Vector3());
+  const projectedWidth=Math.abs(Math.cos(yaw))*boundsSize.x+Math.abs(Math.sin(yaw))*boundsSize.z;
+  const projectedHeight=Math.cos(pitch)*boundsSize.y+Math.sin(pitch)*(Math.abs(Math.sin(yaw))*boundsSize.x+Math.abs(Math.cos(yaw))*boundsSize.z);
+  const h=Math.max(towerOverviewMode==="garage"?14:17.5,count*2.65+6.5,maxGrid*.9+(count>2?12:8.5),projectedWidth/aspect*1.28,projectedHeight*1.3);
   threeCamera.left=-h*aspect*.5;threeCamera.right=h*aspect*.5;threeCamera.top=h*.5;threeCamera.bottom=-h*.5;threeCamera.zoom=towerOrbitZoom;
-  const targetY=Math.max(0,(count-1)*spacing*.58+(towerOverviewMode==="garage"?.25:.8)),radius=Math.max(towerOverviewMode==="garage"?18:23,count*3.35+9),pitch=towerOrbitPitch,yaw=towerOrbitYaw;
-  threeCamera.position.set(Math.sin(yaw)*Math.cos(pitch)*radius,targetY+Math.sin(pitch)*radius,Math.cos(yaw)*Math.cos(pitch)*radius);threeCamera.up.set(0,1,0);
-  const targetX=towerOrbitPanX,targetZ=towerOrbitPanZ,targetCenterY=targetY+towerOrbitPanY;threeCamera.position.add(new THREE.Vector3(targetX,0,targetZ));threeCamera.position.y+=towerOrbitPanY;threeCamera.lookAt(targetX,targetCenterY,targetZ);threeCamera.updateProjectionMatrix();threeCameraCacheKey="tower:"+threeWidth+":"+threeHeight;return;
+  const boundsCenter=floorBounds.isEmpty()?new THREE.Vector3(0,Math.max(0,(count-1)*spacing*.58+(towerOverviewMode==="garage"?.25:.8)),0):floorBounds.getCenter(new THREE.Vector3());
+  const targetY=boundsCenter.y,radius=Math.max(towerOverviewMode==="garage"?18:23,count*3.35+9,boundsSize.length()*1.55),targetX=boundsCenter.x+towerOrbitPanX,targetZ=boundsCenter.z+towerOrbitPanZ,targetCenterY=targetY+towerOrbitPanY;
+  threeCamera.position.set(targetX+Math.sin(yaw)*Math.cos(pitch)*radius,targetCenterY+Math.sin(pitch)*radius,targetZ+Math.cos(yaw)*Math.cos(pitch)*radius);threeCamera.up.set(0,1,0);
+  threeCamera.position.y+=towerOrbitPanY;threeCamera.lookAt(targetX,targetCenterY,targetZ);threeCamera.updateProjectionMatrix();threeCamera.updateMatrixWorld(true);threeCameraCacheKey="tower:"+threeWidth+":"+threeHeight;return;
  }
  const n=currentGridSize(),viewGrid=upperFloorPreviewOn?7:n,viewOffset=!state.viewing&&(activeFloorId>0||upperFloorPreviewOn)?UPPER_FLOOR_WORLD_OFFSET:0;
  const aspect=Math.max(.5,threeWidth/Math.max(1,threeHeight)),baseCx=viewGrid/2+viewOffset+cameraOffsetX*.018+threePanX,baseCz=viewGrid/2+viewOffset+cameraOffsetY*.018+threePanZ;
