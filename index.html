@@ -2032,8 +2032,8 @@ const threeCanvas=document.createElement("canvas");threeCanvas.id="threeRoom";do
 const officeMobileGPU=/Android|iPhone|iPad|iPod/i.test(navigator.userAgent);const threeRenderer=new THREE.WebGLRenderer({canvas:threeCanvas,antialias:true,alpha:true,powerPreference:"high-performance"});
 threeRenderer.setPixelRatio(Math.min(window.devicePixelRatio||1,officeMobileGPU?1.35:2));
 let threeContextLost=false;
-threeCanvas.addEventListener("webglcontextlost",event=>{event.preventDefault();threeContextLost=true;stopThreeRenderLoop();console.warn("Office WebGL context lost in embedded browser.");});
-threeCanvas.addEventListener("webglcontextrestored",()=>{threeContextLost=false;threeSceneSignature="";threeRenderer.setPixelRatio(Math.min(window.devicePixelRatio||1,officeMobileGPU?1.35:2));threeRenderer.resetState();resizeThree();requestThreeRender();console.info("Office WebGL context restored.");});
+threeCanvas.addEventListener("webglcontextlost",event=>{event.preventDefault();threeContextLost=true;stopThreeRenderLoop();const footer=$("towerOverviewFooter");if(towerOverviewActive&&footer)footer.textContent="МОБИЛЬНЫЙ GPU ПЕРЕЗАГРУЖАЕТ 3D-СЦЕНУ…";console.warn("Office WebGL context lost in embedded browser.");});
+threeCanvas.addEventListener("webglcontextrestored",()=>{threeContextLost=false;threeSceneSignature="";threeRenderer.setPixelRatio(Math.min(window.devicePixelRatio||1,officeMobileGPU?1.0:2));threeRenderer.resetState();try{if(towerOverviewActive){if(towerOverviewGroup){threeScene.remove(towerOverviewGroup);disposeThreeTree(towerOverviewGroup);towerOverviewGroup=null;}towerBuildEmergencyFallback();}else rebuildThreeScene();}catch(rebuildError){console.error("Office scene rebuild after WebGL context restoration failed.",rebuildError);}resizeThree();requestThreeRender();startThreeRenderLoop();console.info("Office WebGL context restored and scene rebuilt.");});
 threeRenderer.shadowMap.enabled=!officeMobileGPU;threeRenderer.shadowMap.type=THREE.PCFSoftShadowMap;
 threeRenderer.outputColorSpace=THREE.SRGBColorSpace;threeRenderer.toneMapping=THREE.ACESFilmicToneMapping;threeRenderer.toneMappingExposure=1.12;
 const threeScene=new THREE.Scene();threeScene.background=null;threeScene.fog=new THREE.Fog(0x111820,18,52);
@@ -5657,7 +5657,7 @@ function updateThreeCamera(){
   const baseHeight=Math.max(towerOverviewMode==="garage"?14:17.5,count*2.65+6.5,maxGrid*.9+(count>2?12:8.5));
   const horizontalSpan=Math.max(maxGrid*.9+2.8,Math.abs(Math.cos(yaw))*maxGrid*.9+Math.abs(Math.sin(yaw))*maxGrid*.9);
   const h=Math.max(baseHeight,horizontalSpan/aspect*1.08);
-  threeCamera.left=-h*aspect*.5;threeCamera.right=h*aspect*.5;threeCamera.top=h*.5;threeCamera.bottom=-h*.5;threeCamera.zoom=towerOrbitZoom;
+  threeCamera.left=-h*aspect*.5;threeCamera.right=h*aspect*.5;threeCamera.top=h*.5;threeCamera.bottom=-h*.5;threeCamera.zoom=towerOrbitZoom;threeCamera.near=.1;threeCamera.far=500;
   const targetY=Math.max(0,(count-1)*spacing*.58+(towerOverviewMode==="garage"?.25:.8)),radius=Math.max(towerOverviewMode==="garage"?18:23,count*3.35+9),targetX=towerOrbitPanX,targetZ=towerOrbitPanZ,targetCenterY=targetY+towerOrbitPanY;
   threeCamera.position.set(targetX+Math.sin(yaw)*Math.cos(pitch)*radius,targetCenterY+Math.sin(pitch)*radius,targetZ+Math.cos(yaw)*Math.cos(pitch)*radius);threeCamera.up.set(0,1,0);
   threeCamera.lookAt(targetX,targetCenterY,targetZ);threeCamera.updateProjectionMatrix();threeCamera.updateMatrixWorld(true);threeCameraCacheKey="tower:"+threeWidth+":"+threeHeight;return;
@@ -5735,7 +5735,47 @@ function updateAutomaticPartitionDoors(nowMs){
  });
 }
 let threeRenderRaf=0,threeRenderLoopEnabled=false;
-function startThreeRenderLoop(){if(window.__officeGrowth3DActive||threeRenderLoopEnabled)return;threeRenderLoopEnabled=true;const frame=()=>{if(!threeRenderLoopEnabled)return;renderThreeScene();threeRenderRaf=requestAnimationFrame(frame);};threeRenderRaf=requestAnimationFrame(frame);}
+let threeLoopErrorAt=0,threeLoopFailureCount=0;
+function startThreeRenderLoop(){
+ if(window.__officeGrowth3DActive||threeRenderLoopEnabled||threeContextLost)return;
+ threeRenderLoopEnabled=true;
+ const frame=()=>{
+  if(!threeRenderLoopEnabled)return;
+  try{
+   renderThreeScene();
+   threeLoopFailureCount=0;
+  }catch(loopError){
+   threeLoopFailureCount++;
+   if(Date.now()-threeLoopErrorAt>2500){
+    threeLoopErrorAt=Date.now();
+    console.error("Office WebGL frame update failed; rendering the last valid scene without optional animation updates.",loopError);
+   }
+   try{
+    if(threeRenderer&&threeCamera){
+     threeRenderer.resetState();
+     threeRenderer.setRenderTarget(null);
+     if(towerOverviewActive){
+      if(!towerOverviewGroup||towerOverviewGroup.parent!==threeScene)towerBuildEmergencyFallback();
+     }else{
+      threeRoot.visible=true;
+      if(!threeFloorGroup||!threeFloorGroup.children.length)rebuildThreeScene();
+     }
+     updateThreeCamera();
+     threeRenderer.render(threeScene,threeCamera);
+    }
+   }catch(recoveryError){
+    if(Date.now()-threeLoopErrorAt>2500){
+     threeLoopErrorAt=Date.now();
+     console.error("Office WebGL safe-frame recovery failed.",recoveryError);
+    }
+   }
+  }finally{
+   // A bad NPC/door/particle update must never kill the RAF chain.
+   if(threeRenderLoopEnabled)threeRenderRaf=requestAnimationFrame(frame);
+  }
+ };
+ threeRenderRaf=requestAnimationFrame(frame);
+}
 function stopThreeRenderLoop(){threeRenderLoopEnabled=false;if(threeRenderRaf){cancelAnimationFrame(threeRenderRaf);threeRenderRaf=0;}}
 function requestThreeRender(){if(!window.__officeGrowth3DActive&&threeRenderer&&(floorPageActive||towerOverviewActive)&&!document.hidden)startThreeRenderLoop();}
 
@@ -6286,6 +6326,9 @@ function openBuildingOverview(mode){
  if(!threeCamera||!threeRenderer){toast("3D-сцена ещё загружается");return;}if(state.viewing){toast("Сначала выйдите из просмотра чужого офиса");return;}if(towerOverviewActive)return;
  const progress=OfficeBuildingFloors.towerProgress(buildingFloors);
  towerOverviewMode=progress.built>0?"tower":"garage";
+ // Always open at a known framing; stale orbit pan from a previous session must not hide the building.
+ towerOrbitYaw=.55;towerOrbitPitch=.48;towerOrbitZoom=1.04;towerOrbitPanX=0;towerOrbitPanY=0;towerOrbitPanZ=0;
+ if(threeContextLost){toast("3D-движок восстанавливает графический контекст. Повторите открытие через секунду.");return;}
  if(towerOverviewGroup){threeScene.remove(towerOverviewGroup);disposeThreeTree(towerOverviewGroup);towerOverviewGroup=null;}
  try{
   towerBuildOverview(false,towerOverviewMode);
