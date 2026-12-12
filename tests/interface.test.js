@@ -352,7 +352,7 @@ assert.ok(html.includes('id="leaderboardModes"') && html.includes('data-leaderbo
 assert.ok(html.includes('const leagueMode=leaderboardMode==="league"') && html.includes('score:leagueMode?rating:'), "The leaderboard must sort by ELO separately from corporate prestige");
 assert.ok(cloudSource.includes('.eq("mode", "compete")') && cloudSource.includes('.gte("updated_at", cutoff)') && cloudSource.includes('.order("updated_at", { ascending: false }).limit(500)'), "League ranking must load fresh competing profiles independently of prestige top 50");
 
-const threeVersionMatches = [...html.matchAll(/three@(\\d+)\\.(\\d+)\\.(\\d+)/g)];
+const threeVersionMatches = [...html.matchAll(/three@([0-9]+)[.]([0-9]+)[.]([0-9]+)/g)];
 assert.ok(threeVersionMatches.length > 0, "The project must declare an explicit Three.js version");
 const threeVersions = new Set(threeVersionMatches.map(match => match.slice(1).join(".")));
 assert.equal(threeVersions.size, 1, "The classic build and addon modules must use the same Three.js version");
