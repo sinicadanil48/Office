@@ -120,7 +120,7 @@ html,body{overscroll-behavior:none;overflow:hidden;position:fixed;inset:0;width:
 #room{position:fixed;inset:0;z-index:2;background:transparent!important}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/three@0.152.2/build/three.min.js"></script>
-<script src="./city-environment.js?v=20261212-city-v3"></script>
+<script src="./city-environment.js?v=20261212-city-v4"></script>
 <script src="./GridSystem.js"></script>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.152.2/build/three.module.js"}}</script>
 <style>
@@ -6345,15 +6345,82 @@ function openBuildingOverview(mode){
    catch(emergencyError){console.error("Emergency Tower/Garage geometry failed.",emergencyError);towerOverviewPrevious=null;toast("Ошибка 3D-сцены: "+(emergencyError?.message||"неизвестная ошибка"));return;}
   }
  }
- towerOverviewPrevious={floorPageActive,root:threeRoot.visible,stack:threeBuildingStackGroup?.visible,environment:threeEnvironmentGroup?.visible,upper:upperFloorPreviewGroup?.visible,backdrop:threeBackdrop.style.visibility,canvas:{visibility:threeCanvas.style.visibility,display:threeCanvas.style.display,opacity:threeCanvas.style.opacity,zIndex:threeCanvas.style.zIndex,pointerEvents:threeCanvas.style.pointerEvents},room:{visibility:canvas.style.visibility,pointerEvents:canvas.style.pointerEvents},background:threeScene.background,fog:threeScene.fog,atmosphere:threeAtmosphereTransition,camera:{position:threeCamera.position.clone(),quaternion:threeCamera.quaternion.clone(),up:threeCamera.up.clone(),zoom:threeCamera.zoom,left:threeCamera.left,right:threeCamera.right,top:threeCamera.top,bottom:threeCamera.bottom,near:threeCamera.near,far:threeCamera.far}};
+ towerOverviewPrevious={floorPageActive,cameraObject:threeCamera,root:threeRoot.visible,stack:threeBuildingStackGroup?.visible,environment:threeEnvironmentGroup?.visible,upper:upperFloorPreviewGroup?.visible,backdrop:threeBackdrop.style.visibility,canvas:{visibility:threeCanvas.style.visibility,display:threeCanvas.style.display,opacity:threeCanvas.style.opacity,zIndex:threeCanvas.style.zIndex,pointerEvents:threeCanvas.style.pointerEvents},room:{visibility:canvas.style.visibility,pointerEvents:canvas.style.pointerEvents},background:threeScene.background,fog:threeScene.fog,atmosphere:threeAtmosphereTransition,camera:{position:threeCamera.position.clone(),quaternion:threeCamera.quaternion.clone(),up:threeCamera.up.clone(),zoom:threeCamera.zoom,left:threeCamera.left,right:threeCamera.right,top:threeCamera.top,bottom:threeCamera.bottom,near:threeCamera.near,far:threeCamera.far}};
+ // Use a dedicated orthographic camera for the Tower view. Office entry/floor cameras remain untouched.
+ threeCamera=new THREE.OrthographicCamera(-12,12,12,-12,.1,1000);
  towerOverviewActive=true;$("buildingFloorSwitcher")?.style.setProperty("display","none","important");
- threeCanvas.style.display="block";threeCanvas.style.visibility="visible";threeCanvas.style.opacity="1";threeCanvas.style.zIndex="40";threeCanvas.style.pointerEvents="auto";
+ threeCanvas.style.position="fixed";threeCanvas.style.inset="0";threeCanvas.style.width="100vw";threeCanvas.style.height="var(--tg-viewport-height,100dvh)";
+ threeCanvas.style.display="block";threeCanvas.style.visibility="visible";threeCanvas.style.opacity="1";threeCanvas.style.zIndex="44";threeCanvas.style.pointerEvents="auto";
  canvas.style.visibility="hidden";canvas.style.pointerEvents="none";
  threeCanvas.style.touchAction="none";threeCanvas.style.userSelect="none";threeRoot.visible=false;if(threeBuildingStackGroup)threeBuildingStackGroup.visible=false;if(threeEnvironmentGroup)threeEnvironmentGroup.visible=false;if(upperFloorPreviewGroup)upperFloorPreviewGroup.visible=false;threeBackdrop.style.visibility="hidden";threeScene.background=new THREE.Color(0x091522);threeScene.fog=new THREE.FogExp2(0x9b7c72,.012);threeAtmosphereTransition=null;
  const ui=towerOverviewEnsureUI();ui.classList.add("show");document.body.classList.add("tower-overview-active");updateTowerOverviewUI();threeCameraCacheKey="";
- try{resizeThree();threeRenderer.resetState();threeRenderer.setRenderTarget(null);updateThreeCamera();threeRenderer.clear(true,true,true);threeRenderer.render(threeScene,threeCamera);
-  if(!(threeRenderer.info?.render?.calls>0)){console.warn("Tower/Garage overview rendered zero visible draw calls; switching to emergency geometry.");towerBuildEmergencyFallback();updateThreeCamera();threeRenderer.render(threeScene,threeCamera);const footer=$("towerOverviewFooter");if(footer)footer.textContent=threeRenderer.info?.render?.calls>0?"ПЕРЕТАСКИВАЙТЕ ДЛЯ ВРАЩЕНИЯ · ± МАСШТАБ":"WEBGL НЕ ВЫВЕЛ ГЕОМЕТРИЮ · "+threeWidth+"×"+threeHeight;}
-  requestThreeRender();}
+ try{
+  const drawTowerFirstFrame=()=>{
+   if(!towerOverviewActive||threeContextLost)return;
+   try{
+    resizeThree();
+    threeRenderer.resetState();
+    threeRenderer.setRenderTarget(null);
+    threeRenderer.setScissorTest(false);
+    threeRenderer.setViewport(0,0,threeWidth,threeHeight);
+    towerOverviewGroup.visible=true;
+    towerOverviewGroup.updateMatrixWorld(true);
+    threeScene.updateMatrixWorld(true);
+    updateThreeCamera();
+    threeRenderer.setClearColor(0x091522,1);
+    threeRenderer.clear(true,true,true);
+    threeRenderer.render(threeScene,threeCamera);
+    const floorGroups=towerOverviewGroup.userData.floorGroups||[];
+    const hasVisibleBuilding=floorGroups.some(entry=>entry.group&&entry.group.visible&&entry.group.children.length>0);
+    if(!hasVisibleBuilding){
+     console.error("Tower overview has no visible floor geometry; rebuilding the full Tower/City model.");
+     threeScene.remove(towerOverviewGroup);
+     disposeThreeTree(towerOverviewGroup);
+     towerOverviewGroup=null;
+     towerBuildOverview(false,towerOverviewMode,true);
+     towerOverviewGroup.visible=true;
+     towerOverviewGroup.updateMatrixWorld(true);
+     updateThreeCamera();
+     threeRenderer.render(threeScene,threeCamera);
+    }
+    const footer=$("towerOverviewFooter");
+    if(footer)footer.textContent=towerOverviewMode==="tower"?"НЕБОСКРЁБ · "+(towerOverviewGroup.userData.floorGroups||[]).length+" ЭТАЖА · ГОРОД АКТИВЕН":"ГАРАЖ · ГОРОД АКТИВЕН";
+    requestThreeRender();
+   }catch(firstFrameError){
+    console.error("Tower/City deferred first frame failed.",firstFrameError);
+    try{
+     threeRenderer.resetState();
+     threeRenderer.setRenderTarget(null);
+     threeRenderer.setScissorTest(false);
+     threeRenderer.setViewport(0,0,threeWidth,threeHeight);
+     if(!towerOverviewGroup||towerOverviewGroup.parent!==threeScene)towerBuildOverview(false,towerOverviewMode,true);
+     towerOverviewGroup.visible=true;
+     towerOverviewGroup.updateMatrixWorld(true);
+     updateThreeCamera();
+     threeRenderer.clear(true,true,true);
+     threeRenderer.render(threeScene,threeCamera);
+     requestThreeRender();
+    }catch(recoveryError){
+     console.error("Tower/City deferred frame recovery failed.",recoveryError);
+     const footer=$("towerOverviewFooter");
+     if(footer)footer.textContent="ОШИБКА 3D · "+(recoveryError?.message||"неизвестная ошибка");
+    }
+   }
+  };
+  resizeThree();
+  threeRenderer.resetState();
+  threeRenderer.setRenderTarget(null);
+  threeRenderer.setScissorTest(false);
+  threeRenderer.setViewport(0,0,threeWidth,threeHeight);
+  towerOverviewGroup.visible=true;
+  towerOverviewGroup.updateMatrixWorld(true);
+  threeScene.updateMatrixWorld(true);
+  updateThreeCamera();
+  threeRenderer.clear(true,true,true);
+  threeRenderer.render(threeScene,threeCamera);
+  requestAnimationFrame(drawTowerFirstFrame);
+  requestThreeRender();
+ }
  catch(openRenderError){console.error("Tower/Garage first-frame render failed; activating recovery scene.",openRenderError);try{towerBuildEmergencyFallback();resizeThree();updateThreeCamera();threeRenderer.render(threeScene,threeCamera);$("towerOverviewFooter").textContent="ПЕРЕТАСКИВАЙТЕ ДЛЯ ВРАЩЕНИЯ · ± МАСШТАБ";requestThreeRender();}catch(recoveryError){console.error("Tower/Garage recovery scene failed.",recoveryError);$("towerOverviewFooter").textContent="ОШИБКА 3D-СЦЕНЫ · "+(recoveryError?.message||"неизвестная ошибка");toast("Не удалось отрисовать 3D-обзор. Проверьте обновление игры.");}}
  haptic();
 }
@@ -6394,6 +6461,7 @@ function closeTowerOverview(){
   threeScene.background=previous.background??null;
   threeScene.fog=previous.fog??null;
   threeAtmosphereTransition=previous.atmosphere??null;
+  if(previous.cameraObject)threeCamera=previous.cameraObject;
   const camera=previous.camera;
   if(camera&&threeCamera){
    threeCamera.position.copy(camera.position);
@@ -6455,8 +6523,14 @@ function renderThreeScene(){
  if(towerOverviewActive){
   const now=renderNow/1000;
   try{
-   towerOverviewGroup?.userData?.animate?.(now);
+   if(!towerOverviewGroup||towerOverviewGroup.parent!==threeScene)towerBuildOverview(false,towerOverviewMode,true);
+   towerOverviewGroup.visible=true;
+   towerOverviewGroup.userData?.animate?.(now);
+   towerOverviewGroup.updateMatrixWorld(true);
    updateThreeCamera();
+   threeRenderer.setRenderTarget(null);
+   threeRenderer.setScissorTest(false);
+   threeRenderer.setViewport(0,0,threeWidth,threeHeight);
    threeRenderer.render(threeScene,threeCamera);
   }catch(renderError){
    if(Date.now()-threeLoopErrorAt>2500){
@@ -6466,8 +6540,13 @@ function renderThreeScene(){
    try{
     threeRenderer.resetState();
     threeRenderer.setRenderTarget(null);
-    if(!towerOverviewGroup||towerOverviewGroup.parent!==threeScene)towerBuildOverview(false,towerOverviewMode);
+    if(!towerOverviewGroup||towerOverviewGroup.parent!==threeScene)towerBuildOverview(false,towerOverviewMode,true);
+    towerOverviewGroup.visible=true;
+    towerOverviewGroup.updateMatrixWorld(true);
     updateThreeCamera();
+    threeRenderer.setScissorTest(false);
+    threeRenderer.setViewport(0,0,threeWidth,threeHeight);
+    threeRenderer.clear(true,true,true);
     threeRenderer.render(threeScene,threeCamera);
    }catch(recoveryError){
     if(Date.now()-threeLoopErrorAt>2500){
