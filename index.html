@@ -7718,7 +7718,7 @@ async function towerBattleStartMatchmaking(queueMode="ranked"){
   playerAttack:loadout.tactic,playerDefense:loadout.defenseTactic,playerSpecialization:loadout.specialization,
   playerAbility:false,playerAbilityRound:2,
   opponentAttack:rival.tactics?.attack,opponentDefense:rival.tactics?.defense,
-  opponentSpecialization:rival.specialization||"bastion",opponentAbility:false,opponentAbilityRound:2
+  opponentSpecialization:rival.specialization||"bastion",opponentAbilityRound:2
  };
  const result=window.OfficeTowerBattles.resolveBattle(own,rival.power,towerBattleSeededRandom(seed),plans);
  towerBattleCurrentMatch={id:token,createdAt:Date.now(),ownPower:own,rival,result,ranked:!!rival.ranked,queueMode,committed:false,seed,plans,activeAbilityUsed:false};
@@ -7749,7 +7749,7 @@ function towerBattlePracticeAbility(){
  if(!match||match.ranked||match.activeAbilityUsed||!towerBattleArenaController)return;
  const loadout=normalizeTowerBattleState(state.towerBattle),specialization=window.OfficeTowerBattles?.getSpecialization(loadout.specialization);
  if(!specialization)return;
- const plans=Object.assign({},match.plans,{playerAbility:specialization.ability,playerAbilityRound:2,opponentAbility:false});
+ const plans=Object.assign({},match.plans,{playerAbility:specialization.ability,playerAbilityRound:2});
  const revised=window.OfficeTowerBattles.resolveBattle(match.ownPower,match.rival.power,towerBattleSeededRandom(match.seed),plans);
  if(!towerBattleArenaController.replaceResult?.(revised)){toast("Умение можно активировать до начала второго раунда");return;}
  match.result=revised;match.plans=plans;match.activeAbilityUsed=true;match.activeAbility=specialization.ability;
