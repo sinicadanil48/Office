@@ -274,7 +274,7 @@
   const sharedGeometrySet=new Set(Object.values(shared).filter(value=>value&&value.isBufferGeometry).concat([platformGeometry,ringGeometry]));
   const sharedMaterialSet=new Set(Object.values(env));
   const sharedTextureSet=new Set([hexTexture,asphaltTexture,concreteTexture]);
-  const disposedGeometries=new Set(),disposedMaterials=new Set(),disposedTextures=new Set(sharedTextureSet);
+  const disposedGeometries=new Set(),disposedMaterials=new Set(),disposedTextures=new Set();
   function releaseGeometry(geometry){
    if(!geometry||sharedGeometrySet.has(geometry)||disposedGeometries.has(geometry))return;
    disposedGeometries.add(geometry);geometry.dispose();
@@ -499,9 +499,9 @@
    const rect=root.getBoundingClientRect();width=Math.max(260,Math.round(rect.width||320));height=Math.max(210,Math.round(rect.height||260));
    renderer.setSize(width,height,false);camera.aspect=width/height;
    const maxHeight=Math.max(playerTower?.userData.spec.height||6,opponentTower?.userData.spec.height||6);
-   const targetY=.34+maxHeight*.49,verticalFov=THREE.MathUtils.degToRad(camera.fov),horizontalFov=2*Math.atan(Math.tan(verticalFov/2)*camera.aspect);
-   const halfHeight=maxHeight*.56+1.15,halfWidth=3.75+1.55,distance=Math.max(halfHeight/Math.tan(verticalFov/2),halfWidth/Math.tan(horizontalFov/2))*1.17;
-   camera.position.set(0,targetY+distance*.19,distance);overviewPosition.copy(camera.position);overviewLook.set(0,targetY,0);cameraTargetPosition.copy(overviewPosition);cameraTargetLook.copy(overviewLook);camera.updateProjectionMatrix();
+   const targetY=.34+maxHeight*.46,verticalFov=THREE.MathUtils.degToRad(camera.fov),horizontalFov=2*Math.atan(Math.tan(verticalFov/2)*camera.aspect);
+   const halfHeight=maxHeight*.57+1.65,halfWidth=4.3+1.75,distance=Math.max(halfHeight/Math.tan(verticalFov/2),halfWidth/Math.tan(horizontalFov/2))*1.12;
+   camera.position.set(0,targetY+distance*.21,distance);overviewPosition.copy(camera.position);overviewLook.set(0,targetY,0);cameraTargetPosition.copy(overviewPosition);cameraTargetLook.copy(overviewLook);camera.updateProjectionMatrix();
   }
   function paintHealth(){
    ["player","opponent"].forEach(side=>{
@@ -581,6 +581,14 @@
    const mark=new THREE.Line(new THREE.BufferGeometry().setFromPoints(points),new THREE.LineBasicMaterial({color:0x17202b,transparent:true,opacity:.92,depthWrite:false}));
    data.structure.add(mark);data.damageMarks.push(mark);
   }
+  function createShieldContact(tower,position,color){
+   if(!tower||!position)return;
+   const point=position.clone();point.z=1.245;
+   const hex=new THREE.Mesh(new THREE.CylinderGeometry(.19,.19,.018,6),new THREE.MeshBasicMaterial({color,transparent:true,opacity:.88,depthWrite:false,blending:THREE.AdditiveBlending}));
+   hex.rotation.x=Math.PI/2;hex.position.copy(point);scene.add(hex);pushImpact({mesh:hex,start:performance.now(),duration:520,baseScale:1});
+   const ring=new THREE.Mesh(new THREE.TorusGeometry(.24,.018,6,6),new THREE.MeshBasicMaterial({color:0xffe1ad,transparent:true,opacity:.95,depthWrite:false,blending:THREE.AdditiveBlending}));
+   ring.position.copy(point);scene.add(ring);pushImpact({mesh:ring,start:performance.now(),duration:620,baseScale:1});
+  }
   function createImpactBurst(position,color,heavy=true){
    const ring=new THREE.Mesh(new THREE.TorusGeometry(.24,.045,8,36),new THREE.MeshBasicMaterial({color,transparent:true,opacity:.95,depthWrite:false,blending:THREE.AdditiveBlending}));
    ring.position.copy(position);ring.rotation.x=Math.PI/2;scene.add(ring);
@@ -643,7 +651,8 @@
    if(target){
     const data=target.userData;data.damageUntil=performance.now()+1050;data.impactCount++;
     addDamageMark(target);
-    const impact=new THREE.Vector3(target.position.x,.34+data.spec.height*(.46+Math.random()*.24),.78);
+    const impact=new THREE.Vector3(target.position.x,.34+data.spec.height*(.46+Math.random()*.24),1.23);
+    if(data.shieldUntil>performance.now())createShieldContact(target,impact,palette[targetSide].bright);
     createImpactBurst(impact,critical?0xffe0a0:palette[targetSide].bright,critical||amount>=25);
     if(next<=0&&before>0)beginCollapse(target);
    }
@@ -921,7 +930,7 @@
    const t=time*.001;
    centerCore.rotation.x=t*.55;centerCore.rotation.y=t*.9;centerRing.rotation.z=-t*.3;
    centerGroup.children.slice(2).forEach((item,index)=>{item.rotation.y+=.0015*(index+1);});
-   stars.rotation.y=t*.006;
+   stars.rotation.y=t*.006;updateCity(time);
    [playerTower,opponentTower].forEach((tower,index)=>{
     if(!tower)return;
     const data=tower.userData,hit=data.damageUntil>time,emped=data.empUntil>time,shielded=data.shieldUntil>time&&!emped,charging=data.chargeUntil>time;
@@ -1015,9 +1024,10 @@
    impacts.forEach(item=>{scene.remove(item.mesh);item.mesh.geometry.dispose();item.mesh.material.dispose();});impacts=[];
    debris.forEach(item=>{if(item.light){scene.remove(item.light);}else{scene.remove(item.mesh);item.mesh.geometry.dispose();item.mesh.material.dispose();}});debris=[];
    disposeTower(playerTower);disposeTower(opponentTower);
-   platformGeometry.dispose();ringGeometry.dispose();shared.windowGeometry.dispose();shared.sideWindowGeometry.dispose();shared.floorStripGeometry.dispose();
+   releaseTree(scene);Object.values(env).forEach(releaseMaterial);
+   sharedGeometrySet.forEach(geometry=>{if(geometry&&!disposedGeometries.has(geometry)){disposedGeometries.add(geometry);geometry.dispose();}});
+   sharedTextureSet.forEach(texture=>{if(texture&&!disposedTextures.has(texture)){disposedTextures.add(texture);texture.dispose();}});
    renderer.dispose();calloutLayer.remove();flashLayer.remove();floatingLabels.length=0;
-   scene.traverse(object=>{if(object.geometry)object.geometry.dispose();if(object.material){if(Array.isArray(object.material))object.material.forEach(m=>m.dispose());else object.material.dispose();}});
   }
   update(initial);resize();
   if(typeof view.ResizeObserver==="function"){observer=new view.ResizeObserver(resize);observer.observe(root);}
