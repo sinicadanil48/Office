@@ -1,6 +1,7 @@
 const assert=require("node:assert/strict");
 const battles=require("../tower-battles.js");
-assert.equal(battles.version,6,"The combat model exposes two-way tactical exchanges");
+assert.equal(battles.version,8,"The combat model exposes balanced peer damage and explicit hit routing");
+assert.equal(battles.DEFENSE_EFFECTIVENESS,.88,"Both towers must use the same neutral shield effectiveness");
 
 const starter=battles.calculatePower({});
 const developed=battles.calculatePower({
@@ -38,9 +39,27 @@ assert.ok(decisive.rounds.every(round=>round.winnerSide==="player"||round.winner
 assert.ok(twoWay.rounds.every(round=>round.playerAttack>0&&round.opponentAttack>0&&round.playerDefense>0&&round.opponentDefense>0), "Both skyscrapers must calculate a separate attack and defence in every round");
 assert.ok(twoWay.rounds.every(round=>typeof round.playerLanded==="boolean"&&typeof round.opponentLanded==="boolean"), "Every exchange must report both hit outcomes");
 assert.ok(twoWay.rounds.every(round=>round.playerAttackTactic&&round.opponentAttackTactic&&round.playerDefenseTactic&&round.opponentDefenseTactic), "Both corporations must retain their own attack and defence doctrines");
+assert.ok(twoWay.rounds.every(round=>round.playerDamage===(round.playerLanded?round.playerDamage:0)&&round.opponentDamage===(round.opponentLanded?round.opponentDamage:0)), "Direct damage snapshots must be zero for blocked primary attacks");
+const routing=battles.getRoundHitRouting({playerLanded:true,opponentLanded:false,playerDamage:24,opponentDamage:0,playerCounterDamage:3,opponentCounterDamage:0});
+assert.deepEqual(routing,{playerAttackHitsOpponent:true,opponentAttackHitsPlayer:false,playerDamageTaken:0,opponentDamageTaken:27},"Hit routing must assign each projectile and counter to the tower it actually damages");
+
+const peerPower={attack:100,defense:100,overall:100};
+const peerMatch=battles.resolveBattle(peerPower,peerPower,()=>.5,{
+ playerAttack:"assault",opponentAttack:"assault",playerDefense:"bastion",opponentDefense:"bastion",
+ playerSpecialization:"vanguard",opponentSpecialization:"vanguard",playerAbility:false,opponentAbility:false
+});
+assert.ok(peerMatch.rounds.every(round=>round.playerLanded&&round.opponentLanded),"Equal corporations must trade direct hits in both directions instead of one side blocking every exchange");
+assert.ok(peerMatch.rounds.every(round=>round.playerDamage>0&&round.opponentDamage>0),"Both equal-power towers must receive explicit, nonzero HP damage");
+
+const counterSequence=sequence([.9,.5,.5,.5,.5,.5,.5,.01,.99,.9,.5,.5,.5,.5,.5,.5,.01,.99,.9,.5,.5,.5,.5,.5,.5,.01,.99]);
+const counterMatch=battles.resolveBattle(peerPower,peerPower,counterSequence,{
+ playerAttack:"assault",opponentAttack:"assault",playerDefense:"counter",opponentDefense:"bastion",
+ playerSpecialization:"vanguard",opponentSpecialization:"vanguard",playerAbility:false,opponentAbility:false
+});
+assert.ok(counterMatch.rounds.every(round=>round.playerCounter&&round.playerCounterDamage>0&&round.opponentCounterDamage===0),"Counterattack damage must be explicit, bounded and owned by the defending tower");
 for(const round of twoWay.rounds){
- const playerMargin=round.playerAttack-round.playerEffectiveDefense+(round.playerCounter?round.playerDefense*.16:0);
- const opponentMargin=round.opponentAttack-round.opponentEffectiveDefense+(round.opponentCounter?round.opponentDefense*.16:0);
+ const playerMargin=round.playerAttack-round.playerEffectiveDefense+(round.playerCounter?round.opponentEffectiveDefense*.16:0);
+ const opponentMargin=round.opponentAttack-round.opponentEffectiveDefense+(round.opponentCounter?round.playerEffectiveDefense*.16:0);
  if(round.playerLanded&&!round.opponentLanded)assert.equal(round.winnerSide,"player");
  else if(round.opponentLanded&&!round.playerLanded)assert.equal(round.winnerSide,"opponent");
  else if(playerMargin!==opponentMargin)assert.equal(round.winnerSide,playerMargin>opponentMargin?"player":"opponent",
