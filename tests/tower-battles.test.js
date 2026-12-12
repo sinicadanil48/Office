@@ -1,5 +1,6 @@
 const assert=require("node:assert/strict");
 const battles=require("../tower-battles.js");
+assert.equal(battles.version,6,"The combat model exposes two-way tactical exchanges");
 
 const starter=battles.calculatePower({});
 const developed=battles.calculatePower({
