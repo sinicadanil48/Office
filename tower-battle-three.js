@@ -338,7 +338,14 @@
    const geometry=tactic==="disruption"?new THREE.IcosahedronGeometry(.15,1):new THREE.SphereGeometry(tactic==="precision" ? .095 : .16,12,10);
    const mesh=new THREE.Mesh(geometry,new THREE.MeshBasicMaterial({color,transparent:true,opacity:1,blending:THREE.AdditiveBlending}));
    const halo=new THREE.Mesh(new THREE.SphereGeometry(tactic==="precision" ? .24 : .34,10,8),new THREE.MeshBasicMaterial({color,transparent:true,opacity:.19,depthWrite:false,blending:THREE.AdditiveBlending}));
-   mesh.add(halo);scene.add(mesh);
+   mesh.add(halo);
+    if(tactic==="disruption"){
+     for(let drone=0;drone<3;drone++){
+      const scout=new THREE.Mesh(new THREE.OctahedronGeometry(.045,0),new THREE.MeshBasicMaterial({color:drone===1?0xeaffff:color,transparent:true,opacity:.95,blending:THREE.AdditiveBlending}));
+      scout.userData.orbitIndex=drone;mesh.add(scout);
+     }
+    }
+    scene.add(mesh);
    const trailPositions=new Float32Array(12),trailGeometry=new THREE.BufferGeometry();
    trailGeometry.setAttribute("position",new THREE.BufferAttribute(trailPositions,3));trailGeometry.setDrawRange(0,4);
    const trail=new THREE.Line(trailGeometry,new THREE.LineBasicMaterial({color,transparent:true,opacity:.9}));
@@ -404,9 +411,10 @@
    const keep=[];
    projectiles.forEach(item=>{
     const t=clamp((time-item.launchTime)/item.duration,0,1);
-    const a=new THREE.Vector3(item.from.position.x,.34+item.from.userData.spec.height*.67,.12);
-    const b=new THREE.Vector3(item.to.position.x,.34+item.to.userData.spec.height*.64,.12);
+    const a=new THREE.Vector3(item.from.position.x,.34+item.from.userData.spec.height*.67,.78);
+    const b=new THREE.Vector3(item.to.position.x,.34+item.to.userData.spec.height*.64,.78);
     const point=a.clone().lerp(b,t);point.y+=Math.sin(t*Math.PI)*2.5;
+    if(item.tactic==="disruption"){point.x+=Math.sin(t*Math.PI*5+item.launchTime*.004)*.48;point.z+=Math.cos(t*Math.PI*4)*.2;item.mesh.rotation.x+=dt*3.4;item.mesh.rotation.y+=dt*4.8;item.mesh.children.slice(1).forEach((scout,index)=>{const angle=time*.014+index*Math.PI*2/3;scout.position.set(Math.cos(angle)*.34,Math.sin(angle*1.4)*.16,Math.sin(angle)*.34);});}
     item.mesh.position.copy(point);item.mesh.scale.setScalar(.9+Math.sin(time*.035)*.17);
     const trailA=a.clone().lerp(point,.3),trailB=a.clone().lerp(point,.68),positions=item.trailPositions;
     positions[0]=a.x;positions[1]=a.y;positions[2]=a.z;
@@ -423,7 +431,7 @@
    });
    projectiles=keep;
    beams=beams.filter(item=>{
-    const t=clamp((time-item.launchTime)/item.duration,0,1),a=new THREE.Vector3(item.from.position.x,.34+item.from.userData.spec.height*.69,.2),b=new THREE.Vector3(item.to.position.x,.34+item.to.userData.spec.height*.58,.2),end=a.clone().lerp(b,t),delta=end.clone().sub(a),length=delta.length();
+    const t=clamp((time-item.launchTime)/item.duration,0,1),a=new THREE.Vector3(item.from.position.x,.34+item.from.userData.spec.height*.69,.78),b=new THREE.Vector3(item.to.position.x,.34+item.to.userData.spec.height*.58,.78),end=a.clone().lerp(b,t),delta=end.clone().sub(a),length=delta.length();
     item.mesh.position.copy(a).add(end).multiplyScalar(.5);item.mesh.scale.set(1,Math.max(.001,length),1);item.mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),delta.normalize());item.mesh.material.opacity=.95*(1-t*.55);
     if(t>=1){scene.remove(item.mesh);item.mesh.geometry.dispose();item.mesh.material.dispose();if(item.landed)applyDamage(item.to.userData.side,item.damage,item.critical,item.sabotage);else{showCombatCallout(item.to.userData.side,0,false,false,true);createImpactBurst(b,0x9fefff,true);}return false;}return true;
    });
