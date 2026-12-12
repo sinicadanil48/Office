@@ -105,6 +105,30 @@
    texture.wrapS=THREE.RepeatWrapping;texture.wrapT=THREE.RepeatWrapping;
    return texture;
   };
+  const skyEnvironment=makeCanvasTexture((ctx,w,h)=>{
+   const sky=ctx.createLinearGradient(0,0,0,h);
+   [[0,"#101b2a"],[.2,"#273747"],[.38,"#59636b"],[.48,"#d1a183"],[.54,"#f0c99d"],[.64,"#596978"],[.82,"#263644"],[1,"#111c29"]].forEach(([stop,color])=>sky.addColorStop(stop,color));
+   ctx.fillStyle=sky;ctx.fillRect(0,0,w,h);
+   const sun=ctx.createRadialGradient(w*.74,h*.49,2,w*.74,h*.49,h*.17);
+   sun.addColorStop(0,"rgba(255,231,190,.96)");sun.addColorStop(.16,"rgba(255,203,151,.46)");sun.addColorStop(1,"rgba(255,185,133,0)");
+   ctx.fillStyle=sun;ctx.fillRect(0,0,w,h);
+   ctx.fillStyle="rgba(13,23,32,.72)";
+   for(let i=0;i<42;i++){
+    const x=i*w/42,base=h*.54-(i%5)*2.5,height=9+((i*17)%19)*1.45,width=w/42+1;
+    ctx.fillRect(x,base-height,width,height);
+    for(let row=0;row<Math.floor(height/8);row++)if((i+row)%3===0){
+     ctx.fillStyle="rgba(239,190,133,.48)";ctx.fillRect(x+2,base-height+row*8+3,2,2);
+     ctx.fillStyle="rgba(13,23,32,.72)";
+    }
+   }
+   for(let i=0;i<110;i++){
+    const x=Math.random()*w,y=h*(.57+Math.random()*.38);
+    ctx.fillStyle=i%4===0?"rgba(255,202,145,.24)":"rgba(116,177,188,.12)";
+    ctx.fillRect(x,y,1+Math.random()*4,1);
+   }
+  },512,256);
+  skyEnvironment.mapping=THREE.EquirectangularReflectionMapping;
+  scene.background=skyEnvironment;scene.environment=skyEnvironment;
   const asphaltTexture=makeCanvasTexture((ctx,w,h)=>{
    ctx.fillStyle="#252e34";ctx.fillRect(0,0,w,h);
    for(let i=0;i<1450;i++){
@@ -248,7 +272,7 @@
   const traffic=[];
   function makeCar(x,z,speed,paint){
    const car=new THREE.Group();
-   const shell=new THREE.Mesh(shared.boxGeometry,material(paint,0x101820,{metalness:.64,roughness:.27}));shell.scale.set(.72,.24,1.22);shell.position.y=.23;car.add(shell);
+   const shell=new THREE.Mesh(shared.boxGeometry,material(paint,0x101820,{metalness:.64,roughness:.27,envMapIntensity:.72}));shell.scale.set(.72,.24,1.22);shell.position.y=.23;car.add(shell);
    const cabin=new THREE.Mesh(shared.boxGeometry,env.carGlass);cabin.scale.set(.54,.24,.63);cabin.position.set(0,.44,-.06);car.add(cabin);
    const bumper=new THREE.Mesh(shared.boxGeometry,env.streetLamp);bumper.scale.set(.73,.075,.08);bumper.position.set(0,.16,.61);car.add(bumper);
    for(const wx of [-.35,.35])for(const wz of [-.38,.38]){
@@ -273,7 +297,7 @@
   const ringGeometry=new THREE.EdgesGeometry(new THREE.BoxGeometry(3.69,.29,3.22));
   const sharedGeometrySet=new Set(Object.values(shared).filter(value=>value&&value.isBufferGeometry).concat([platformGeometry,ringGeometry]));
   const sharedMaterialSet=new Set(Object.values(env));
-  const sharedTextureSet=new Set([hexTexture,asphaltTexture,concreteTexture]);
+  const sharedTextureSet=new Set([hexTexture,asphaltTexture,concreteTexture,skyEnvironment]);
   const disposedGeometries=new Set(),disposedMaterials=new Set(),disposedTextures=new Set();
   function releaseGeometry(geometry){
    if(!geometry||sharedGeometrySet.has(geometry)||disposedGeometries.has(geometry))return;
@@ -309,14 +333,14 @@
   function towerFor(side,power){
    const spec=blueprint(power,side),colors=palette[side],group=new THREE.Group();
    const width=2.78,depth=2.34,rows=spec.floors,floorHeight=spec.height/rows;
-   const bodyMaterial=material(0x1b252c,0x243b42,{emissiveIntensity:.22,metalness:.82,roughness:.29});
-   const frameMaterial=material(0x252e34,0x18272e,{emissiveIntensity:.2,metalness:.9,roughness:.23});
-   const trimMaterial=material(0x49545a,0x202c32,{emissiveIntensity:.16,metalness:.84,roughness:.29});
+   const bodyMaterial=material(0x1b252c,0x243b42,{emissiveIntensity:.22,metalness:.82,roughness:.29,envMapIntensity:.46});
+   const frameMaterial=material(0x252e34,0x18272e,{emissiveIntensity:.2,metalness:.9,roughness:.23,envMapIntensity:.82});
+   const trimMaterial=material(0x49545a,0x202c32,{emissiveIntensity:.16,metalness:.84,roughness:.29,envMapIntensity:.72});
    const accentMaterial=material(colors.secondary,colors.main,{emissiveIntensity:.72,metalness:.64,roughness:.24});
    const goldMaterial=material(0xc69b61,0xc58b49,{emissiveIntensity:.42,metalness:.78,roughness:.26});
    const glassWindowMaterial=new THREE.MeshPhysicalMaterial({
     color:0x9ab5bd,metalness:.28,roughness:.17,transmission:.035,transparent:true,opacity:.34,
-    clearcoat:.9,clearcoatRoughness:.1,side:THREE.DoubleSide
+    clearcoat:.9,clearcoatRoughness:.1,envMapIntensity:1.28,side:THREE.DoubleSide
    });
    glassWindowMaterial.emissive=new THREE.Color(0x273b3e);glassWindowMaterial.emissiveIntensity=.24;
    const glassColor=new THREE.Color(0x76979d),darkColor=new THREE.Color(side==="player"?0x172b32:0x302725);
