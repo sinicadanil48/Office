@@ -826,7 +826,7 @@
   }
   function addGarageArchitecture(THREE, parent, floorSize, lowDetail) {
     var group = new THREE.Group(); group.name = "BrickFounderGarage"; parent.add(group);
-    var width = Math.min(4.5, Math.max(3.8, Number(floorSize) * .94));
+    var width = Math.min(4.5, Math.max(3.8, Number(floorSize) || 4.5));
     var depth = Math.max(3.35, Math.min(4.0, Number(floorSize) * .82));
     var half = width / 2, front = depth / 2, back = -depth / 2, wallH = 2.32;
     var brickMap = createBrickTexture(THREE, "#a45f43", !!lowDetail);
