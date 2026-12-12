@@ -3798,7 +3798,7 @@ function addGarageStarterSet(parent,n,scale=1){
  // Keep the cabinet top and garage-door approach free of decorative rails that interfere with placement.
  box(safeN*.50,.025,.085,.84,.018,.018,warm);
  // A marked no-build waste-storage bay in the far corner.
- const debrisSize=Math.min(1.5,safeN*.30),zoneStart=safeN-debrisSize,debrisX=zoneStart+debrisSize*.51,debrisZ=zoneStart+debrisSize*.51;
+ const debrisSize=Math.min(1.3,Math.max(1.15,safeN*.26)),zoneStart=safeN-debrisSize-.45,debrisX=zoneStart+debrisSize*.51,debrisZ=zoneStart+debrisSize*.51;
  const stripe=.022,zoneInset=.035;
  box(zoneStart+debrisSize/2,.016,zoneStart+zoneInset,debrisSize-zoneInset*2,.012,stripe,yellow);
  box(zoneStart+debrisSize/2,.016,safeN-zoneInset,debrisSize-zoneInset*2,.012,stripe,yellow);
@@ -7319,10 +7319,10 @@ function objectPlacementBounds(o){if(!o||isDecorType(o.type)&&!DECOR_FLOOR_TYPES
  function placementIntersects(a,b,eps=.0001){return a.x<b.x+b.w-eps&&a.x+a.w>b.x+eps&&a.y<b.y+b.h-eps&&a.y+a.h>b.y+eps;}
 function garageDebrisReservedZone(n=currentGridSize()){
  if(state.viewing||activeFloorId!==0)return null;
- const debrisSize=Math.min(1.5,Math.max(1.2,Number(n)*.30)),workerClearance=.05;
- // Keep only a thin collision margin around the visible waste pile; the extra 0.5 m cell is buildable.
+ const debrisSize=Math.min(1.3,Math.max(1.15,Number(n)*.26)),workerClearance=.10,inset=.40;
+ // The compact rubbish pile is pulled 0.45 m away from the back/side wall; reserve only its visible footprint and a thin margin.
  const size=debrisSize+workerClearance;
- return{x:n-size,y:n-size,w:size,h:size};
+ return{x:n-size-inset,y:n-size-inset,w:size,h:size};
 }
 function garageDebrisZoneIntersects(bounds){
  const zone=garageDebrisReservedZone();
