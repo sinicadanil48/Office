@@ -747,5 +747,5 @@
   if(initial.active!==false)setActive(true);
   return Object.freeze({update,play,playRound,replaceResult,finish,setActive,destroy,getHealth:()=>Object.freeze({player:health.player,opponent:health.opponent})});
  }
- return Object.freeze({version:6,blueprint,damageAmount,collapsePose,timing:TIMING,mount});
+ return Object.freeze({version:7,blueprint,damageAmount,collapsePose,timing:TIMING,mount});
 });
