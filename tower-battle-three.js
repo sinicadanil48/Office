@@ -153,7 +153,6 @@
    const bodyMaterial=material(colors.deep,colors.main,{emissiveIntensity:.18,metalness:.72,roughness:.28});
    const edgeMaterial=material(colors.main,colors.main,{emissiveIntensity:.7,metalness:.65,roughness:.27});
    const glassMaterial=material(colors.glass,colors.main,{emissiveIntensity:.72,metalness:.4,roughness:.24});
-   const darkWindow=material(side==="player"?0x081b2a:0x281523,0,{metalness:.2,roughness:.72});
    const windowMaterial=material(0xffffff,colors.main,{emissiveIntensity:.42,metalness:.38,roughness:.26});
    const glassColor=new THREE.Color(colors.glass),darkColor=new THREE.Color(side==="player"?0x081b2a:0x281523);
    const windows=[];
@@ -207,7 +206,7 @@
    const shieldWire=new THREE.Mesh(new THREE.IcosahedronGeometry(1,1),new THREE.MeshBasicMaterial({color:colors.bright,transparent:true,opacity:0,wireframe:true,depthWrite:false,blending:THREE.AdditiveBlending}));shieldWire.scale.copy(shield.scale).multiplyScalar(1.015);shieldWire.position.copy(shield.position);structure.add(shieldWire);
    const shieldRing=new THREE.Mesh(new THREE.TorusGeometry(1.25,.025,8,48),new THREE.MeshBasicMaterial({color:colors.bright,transparent:true,opacity:.18,blending:THREE.AdditiveBlending}));shieldRing.position.y=.34+spec.height*.47;shieldRing.rotation.x=Math.PI/2;shieldRing.scale.set(1.2,.82,1);structure.add(shieldRing);
    const baseX=side==="player"?-3.75:3.75;group.position.x=baseX;
-   group.userData={side,spec,structure,beacon,shield,shieldWire,shieldRing,glow,bodyMaterial,windows,darkWindow,glassMaterial,damageUntil:0,shieldUntil:0,chargeUntil:0,impactCount:0,baseX,damageMarks:[],collapse:null,damageTier:0};
+   group.userData={side,spec,structure,beacon,shield,shieldWire,shieldRing,glow,bodyMaterial,windows,glassMaterial,damageUntil:0,shieldUntil:0,chargeUntil:0,impactCount:0,baseX,damageMarks:[],collapse:null,damageTier:0};
    return group;
   }
   const centerGroup=new THREE.Group();
@@ -350,7 +349,7 @@
    const data=tower.userData,now=performance.now(),direction=data.side==="player"?-1:1;
    data.collapse={startedAt:now,direction};
    createImpactBurst(new THREE.Vector3(tower.position.x,.52,.78),palette[data.side].main,true);
-   for(let i=0;i<16;i++){
+   for(let i=0;i<24;i++){
     const width=.12+Math.random()*.2,height=.1+Math.random()*.2,depth=.1+Math.random()*.12;
     const shard=new THREE.Mesh(new THREE.BoxGeometry(width,height,depth),new THREE.MeshStandardMaterial({
      color:i%3===0?palette[data.side].bright:palette[data.side].deep,emissive:palette[data.side].main,emissiveIntensity:.22,
@@ -434,8 +433,8 @@
     dispatchAttack(playerTower,opponentTower,palette.player.main,playerLanded,launchTime,ownDamage,!!meta.playerCritical,!!meta.playerSabotage,meta.playerAttackTactic||"assault");
     dispatchAttack(opponentTower,playerTower,palette.opponent.main,opponentLanded,launchTime+110,rivalDamage,!!meta.opponentCritical,!!meta.opponentSabotage,meta.opponentAttackTactic||"assault");
     opponentTower.userData.shieldUntil=launchTime+TIMING.projectileMs+900;playerTower.userData.shieldUntil=launchTime+TIMING.projectileMs+900;
-    if(meta.playerDefenseTactic==="counter"||meta.playerCounter)createAttackArc(playerTower,opponentTower,palette.player.bright,launchTime);
-    if(meta.opponentDefenseTactic==="counter"||meta.opponentCounter)createAttackArc(opponentTower,playerTower,palette.opponent.bright,launchTime+120);
+    if(meta.playerCounter){createAttackArc(playerTower,opponentTower,palette.player.bright,launchTime+230);dispatchAttack(playerTower,opponentTower,palette.player.bright,true,launchTime+300,Math.min(8,4+(Number(meta.playerDefense)||80)/150),false,false,"precision");}
+    if(meta.opponentCounter){createAttackArc(opponentTower,playerTower,palette.opponent.bright,launchTime+340);dispatchAttack(opponentTower,playerTower,palette.opponent.bright,true,launchTime+410,Math.min(8,4+(Number(meta.opponentDefense)||80)/150),false,false,"precision");}
    }else{
     activateAbilityVisual("player",round.playerAbility,launchTime);
     activateAbilityVisual("opponent",round.opponentAbility,launchTime+90);
@@ -458,7 +457,7 @@
    }
    const no=round.round||round.round_number||"";
    say(roundLabel,"РАУНД "+no+" / 3 · "+(meta.label||"АТАКА ЗАРЯЖЕНА"));
-   say(status,meta.status||(isLive?"ОБМЕН УДАРАМИ · ПРОВЕРКА ЗАЩИТЫ":"СИСТЕМЫ НАВЕДЕНИЯ · ОГОНЬ"));
+   say(status,meta.status||(isLive?"ДВОЙНОЙ ЗАЛП · ОДНОВРЕМЕННАЯ ПРОВЕРКА ПОПАДАНИЙ":"ОБОЮДНЫЙ ОГОНЬ · РАУНД "+no));
   }
   function clearProjectile(item){
    scene.remove(item.mesh,item.trail);
@@ -638,9 +637,12 @@
     const data=tower.userData,hit=data.damageUntil>time,shielded=data.shieldUntil>time,charging=data.chargeUntil>time;
     data.beacon.material.emissiveIntensity=charging?3.3:1.55+.8*(.5+.5*Math.sin(t*3+index));
     data.bodyMaterial.emissiveIntensity=hit?1.7:charging?.9:.12;
-    data.shield.material.uniforms.uOpacity.value=shielded&&!data.collapse?1:0;
-    data.shieldWire.material.opacity=shielded&&!data.collapse ? .23 : 0;
-    data.shieldRing.material.opacity=shielded&&!data.collapse ? .98 : .12;
+    const shieldPulse=.82+.18*Math.sin(t*9+index);
+    data.shield.material.uniforms.uOpacity.value=shielded&&!data.collapse?shieldPulse:0;
+    data.shieldWire.material.opacity=shielded&&!data.collapse ? .2+.1*shieldPulse : 0;
+    data.shieldWire.rotation.y=t*.32*(index? -1:1);
+    data.shieldRing.rotation.z=t*.42*(index? -1:1);
+    data.shieldRing.material.opacity=shielded&&!data.collapse ? .78+.2*shieldPulse : .12;
     if(data.collapse){
      const pose=collapsePose((time-data.collapse.startedAt)/TIMING.collapseMs,data.collapse.direction);
      tower.rotation.set(0,0,0);tower.position.set(data.baseX,0,0);
