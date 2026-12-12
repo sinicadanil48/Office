@@ -206,7 +206,7 @@
    const shieldWire=new THREE.Mesh(new THREE.IcosahedronGeometry(1,1),new THREE.MeshBasicMaterial({color:colors.bright,transparent:true,opacity:0,wireframe:true,depthWrite:false,blending:THREE.AdditiveBlending}));shieldWire.scale.copy(shield.scale).multiplyScalar(1.015);shieldWire.position.copy(shield.position);structure.add(shieldWire);
    const shieldRing=new THREE.Mesh(new THREE.TorusGeometry(1.25,.025,8,48),new THREE.MeshBasicMaterial({color:colors.bright,transparent:true,opacity:.18,blending:THREE.AdditiveBlending}));shieldRing.position.y=.34+spec.height*.47;shieldRing.rotation.x=Math.PI/2;shieldRing.scale.set(1.2,.82,1);structure.add(shieldRing);
    const baseX=side==="player"?-3.75:3.75;group.position.x=baseX;
-   group.userData={side,spec,structure,beacon,shield,shieldWire,shieldRing,glow,bodyMaterial,windows,glassMaterial,damageUntil:0,shieldUntil:0,chargeUntil:0,impactCount:0,baseX,damageMarks:[],collapse:null,damageTier:0};
+   group.userData={side,spec,structure,beacon,shield,shieldWire,shieldRing,glow,bodyMaterial,windows,glassMaterial,damageUntil:0,shieldUntil:0,shieldStrength:1,chargeUntil:0,impactCount:0,baseX,damageMarks:[],collapse:null,damageTier:0};
    return group;
   }
   const centerGroup=new THREE.Group();
@@ -302,7 +302,7 @@
    [playerTower,opponentTower].forEach(tower=>{
     if(!tower)return;const data=tower.userData;
     data.damageMarks.forEach(mark=>{mark.parent?.remove(mark);mark.geometry.dispose();mark.material.dispose();});
-    data.damageMarks=[];data.collapse=null;data.damageUntil=0;data.shieldUntil=0;data.chargeUntil=0;data.impactCount=0;data.damageTier=0;data.windows.forEach(windowRecord=>{windowRecord.mesh.setColorAt(windowRecord.index,windowRecord.baseColor);windowRecord.mesh.instanceColor.needsUpdate=true;});data.shield.material.uniforms.uOpacity.value=0;data.shieldWire.material.opacity=0;
+    data.damageMarks=[];data.collapse=null;data.damageUntil=0;data.shieldUntil=0;data.shieldStrength=1;data.chargeUntil=0;data.impactCount=0;data.damageTier=0;data.windows.forEach(windowRecord=>{windowRecord.mesh.setColorAt(windowRecord.index,windowRecord.baseColor);windowRecord.mesh.instanceColor.needsUpdate=true;});data.shield.material.uniforms.uOpacity.value=0;data.shieldWire.material.opacity=0;
     tower.rotation.set(0,0,0);tower.position.set(data.baseX,0,0);tower.scale.set(1,1,1);data.structure.rotation.set(0,0,0);data.structure.position.set(0,0,0);
    });
    paintHealth();
@@ -433,6 +433,8 @@
     dispatchAttack(playerTower,opponentTower,palette.player.main,playerLanded,launchTime,ownDamage,!!meta.playerCritical,!!meta.playerSabotage,meta.playerAttackTactic||"assault");
     dispatchAttack(opponentTower,playerTower,palette.opponent.main,opponentLanded,launchTime+110,rivalDamage,!!meta.opponentCritical,!!meta.opponentSabotage,meta.opponentAttackTactic||"assault");
     opponentTower.userData.shieldUntil=launchTime+TIMING.projectileMs+900;playerTower.userData.shieldUntil=launchTime+TIMING.projectileMs+900;
+    playerTower.userData.shieldStrength=meta.playerDefenseTactic==="bastion"?1.35:meta.playerDefenseTactic==="adaptive"?1.16:meta.playerDefenseTactic==="counter"?1.06:.92;
+    opponentTower.userData.shieldStrength=meta.opponentDefenseTactic==="bastion"?1.35:meta.opponentDefenseTactic==="adaptive"?1.16:meta.opponentDefenseTactic==="counter"?1.06:.92;
     if(meta.playerCounter){createAttackArc(playerTower,opponentTower,palette.player.bright,launchTime+230);dispatchAttack(playerTower,opponentTower,palette.player.bright,true,launchTime+300,Math.min(8,4+(Number(meta.playerDefense)||80)/150),false,false,"precision");}
     if(meta.opponentCounter){createAttackArc(opponentTower,playerTower,palette.opponent.bright,launchTime+340);dispatchAttack(opponentTower,playerTower,palette.opponent.bright,true,launchTime+410,Math.min(8,4+(Number(meta.opponentDefense)||80)/150),false,false,"precision");}
    }else{
@@ -445,6 +447,8 @@
     dispatchAttack(opponentTower,playerTower,palette.opponent.main,opponentLanded,launchTime+90,opponentDamage,!!round.opponentCritical,!!round.opponentSabotage,round.opponentAttackTactic);
     playerTower.userData.shieldUntil=launchTime+TIMING.projectileMs+900;
     opponentTower.userData.shieldUntil=launchTime+TIMING.projectileMs+900;
+    playerTower.userData.shieldStrength=round.playerDefenseTactic==="bastion"?1.35:round.playerDefenseTactic==="adaptive"?1.16:round.playerDefenseTactic==="counter"?1.06:.92;
+    opponentTower.userData.shieldStrength=round.opponentDefenseTactic==="bastion"?1.35:round.opponentDefenseTactic==="adaptive"?1.16:round.opponentDefenseTactic==="counter"?1.06:.92;
     if(round.playerCounter){
      createAttackArc(playerTower,opponentTower,palette.player.bright,launchTime+240);
      dispatchAttack(playerTower,opponentTower,palette.player.bright,true,launchTime+310,Math.min(8,4+round.playerDefense/150),false,false,"precision");
@@ -485,7 +489,7 @@
     if(t>=1){
      if(item.landed&&!item.visualOnly)applyDamage(item.to.userData.side,item.damage,item.critical,item.sabotage);
      else if(!item.landed&&!item.visualOnly){item.to.userData.shieldUntil=time+1450;showCombatCallout(item.to.userData.side,0,false,false,true);createImpactBurst(b,0x9fefff,false);}
-     else if(item.visualOnly&&item.landed)createImpactBurst(b,item.color,false);
+     else if(item.visualOnly){if(item.landed)createImpactBurst(b,item.color,false);else{item.to.userData.shieldUntil=time+950;createImpactBurst(b,0x9fefff,false);}}
      clearProjectile(item);
     }else keep.push(item);
    });
@@ -574,7 +578,7 @@
     liveSequence={item,started:time,launched:false,completed:false};
     const round=item.round,meta=item.meta||{};
     cameraTargetPosition.copy(overviewPosition).add(new THREE.Vector3(0,0,-.8));cameraTargetLook.copy(overviewLook);
-    [playerTower,opponentTower].forEach(tower=>{if(tower)tower.userData.chargeUntil=time+1450;});
+    [playerTower,opponentTower].forEach(tower=>{if(tower){tower.userData.chargeUntil=time+1450;tower.userData.shieldUntil=time+150;tower.userData.shieldStrength=1;}});
     say(roundLabel,"РАУНД "+(round.round||round.round_number||"—")+" / 3 · ПОДГОТОВКА АТАКИ");
     say(status,"ЭНЕРГИЯ НАКАПЛИВАЕТСЯ · ЩИТЫ АКТИВНЫ");
     if(typeof meta.onRound==="function")meta.onRound(round);
@@ -583,7 +587,7 @@
    const item=liveSequence.item,meta=item.meta||{},round=item.round;
    const elapsed=time-liveSequence.started;
    if(elapsed<1200){
-    [playerTower,opponentTower].forEach(tower=>{if(tower)tower.userData.chargeUntil=time+130;});
+    [playerTower,opponentTower].forEach(tower=>{if(tower){tower.userData.chargeUntil=time+130;tower.userData.shieldUntil=time+150;}});
     if(elapsed>700)say(status,"СИСТЕМЫ ОРУЖИЯ ЗАРЯЖЕНЫ · ПУСК");
    }
    if(elapsed>=1250&&!liveSequence.launched){
@@ -638,8 +642,8 @@
     data.beacon.material.emissiveIntensity=charging?3.3:1.55+.8*(.5+.5*Math.sin(t*3+index));
     data.bodyMaterial.emissiveIntensity=hit?1.7:charging?.9:.12;
     const shieldPulse=.82+.18*Math.sin(t*9+index);
-    data.shield.material.uniforms.uOpacity.value=shielded&&!data.collapse?shieldPulse:0;
-    data.shieldWire.material.opacity=shielded&&!data.collapse ? .2+.1*shieldPulse : 0;
+    data.shield.material.uniforms.uOpacity.value=shielded&&!data.collapse?clamp(shieldPulse*data.shieldStrength,0,1.35):0;
+    data.shieldWire.material.opacity=shielded&&!data.collapse ? (.16+.12*shieldPulse)*data.shieldStrength : 0;
     data.shieldWire.rotation.y=t*.32*(index? -1:1);
     data.shieldRing.rotation.z=t*.42*(index? -1:1);
     data.shieldRing.material.opacity=shielded&&!data.collapse ? .78+.2*shieldPulse : .12;
