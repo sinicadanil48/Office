@@ -3779,7 +3779,7 @@ function addGarageStarterSet(parent,n,scale=1){
  const bayW=Math.min(safeN*.70,3.05),bayX=safeN*.50;
  // Removed the former white center stripe; the floor stays visually clear.
  // The left-side utility cabinet now stands directly on the garage floor; its three-cell footprint stays reserved.
- const cabX=.25,cabY=.015,cabZ=1.75,cabW=1.5,cabH=.76,cabD=.5;
+ const cabX=.545,cabY=.015,cabZ=1.75,cabW=1.5,cabH=.76,cabD=.5;
  box(cabX,cabY,cabZ,cabD,cabH,cabW,graphite);
  box(cabX+cabD/2+.012,cabY+.035,cabZ,.018,cabH-.07,cabW-.08,panel);
  for(let i=0;i<3;i++){
@@ -3790,10 +3790,10 @@ function addGarageStarterSet(parent,n,scale=1){
  }
  box(cabX+cabD/2+.012,cabY+cabH-.045,cabZ,.026,.045,cabW,edge);
  // Flush service panel on the same side wall, clear of the cabinet and passage.
- box(.18,.50,safeN*.66,.20,.42,.30,graphite);
- box(.18,.50,safeN*.66+.16,.018,.27,.012,panel);
- box(.18,.68,safeN*.66+.18,.035,.018,.018,teal);
- box(.18,.34,safeN*.66+.18,.055,.018,.018,warm);
+ box(.40,.50,safeN*.66,.20,.42,.30,graphite);
+ box(.40,.50,safeN*.66+.16,.018,.27,.012,panel);
+ box(.40,.68,safeN*.66+.18,.035,.018,.018,teal);
+ box(.40,.34,safeN*.66+.18,.055,.018,.018,warm);
  // No lower bumper rail: keep the cabinet base and left-side passage visually clean.
  // Keep the cabinet top and garage-door approach free of decorative rails that interfere with placement.
  box(safeN*.50,.025,.085,.84,.018,.018,warm);
@@ -5656,13 +5656,15 @@ function updateThreeCamera(){
   // Keep the overview camera deterministic: bounds from imported furniture/transparent hit meshes
   // are not reliable on mobile WebGL and can push the whole building outside the frustum.
   const aspect=Math.max(.32,threeWidth/Math.max(1,threeHeight)),garage=OfficeBuildingFloors.getFloor(buildingFloors,0),overviewFloors=towerOverviewMode==="garage"?(garage?[garage]:[]):OfficeBuildingFloors.towerFloors(buildingFloors),count=Math.max(1,overviewFloors.length+(towerOverviewMode==="tower"&&upperFloorPreviewOn?1:0)),spacing=2.55,maxGrid=overviewFloors.reduce((max,floor)=>Math.max(max,Number(floor.gridSize)||5),5),pitch=towerOrbitPitch,yaw=towerOrbitYaw;
+  const overviewCameraKey=["tower",towerOverviewMode,threeWidth,threeHeight,count,maxGrid,towerOrbitYaw,towerOrbitPitch,towerOrbitZoom,towerOrbitPanX,towerOrbitPanY,towerOrbitPanZ].join("|");
+  if(overviewCameraKey===threeCameraCacheKey)return;
   const baseHeight=Math.max(towerOverviewMode==="garage"?14:17.5,count*2.65+6.5,maxGrid*.9+(count>2?12:8.5));
   const horizontalSpan=Math.max(maxGrid*.9+2.8,Math.abs(Math.cos(yaw))*maxGrid*.9+Math.abs(Math.sin(yaw))*maxGrid*.9);
   const h=Math.max(baseHeight,horizontalSpan/aspect*1.08);
   threeCamera.left=-h*aspect*.5;threeCamera.right=h*aspect*.5;threeCamera.top=h*.5;threeCamera.bottom=-h*.5;threeCamera.zoom=towerOrbitZoom;threeCamera.near=.1;threeCamera.far=500;
   const targetY=Math.max(0,(count-1)*spacing*.58+(towerOverviewMode==="garage"?.25:.8)),radius=Math.max(towerOverviewMode==="garage"?18:23,count*3.35+9),targetX=towerOrbitPanX,targetZ=towerOrbitPanZ,targetCenterY=targetY+towerOrbitPanY;
   threeCamera.position.set(targetX+Math.sin(yaw)*Math.cos(pitch)*radius,targetCenterY+Math.sin(pitch)*radius,targetZ+Math.cos(yaw)*Math.cos(pitch)*radius);threeCamera.up.set(0,1,0);
-  threeCamera.lookAt(targetX,targetCenterY,targetZ);threeCamera.updateProjectionMatrix();threeCamera.updateMatrixWorld(true);threeCameraCacheKey="tower:"+threeWidth+":"+threeHeight;return;
+  threeCamera.lookAt(targetX,targetCenterY,targetZ);threeCamera.updateProjectionMatrix();threeCamera.updateMatrixWorld(true);threeCameraCacheKey=overviewCameraKey;return;
  }
  const n=currentGridSize(),viewGrid=upperFloorPreviewOn?7:n,viewOffset=!state.viewing&&(activeFloorId>0||upperFloorPreviewOn)?UPPER_FLOOR_WORLD_OFFSET:0;
  const aspect=Math.max(.5,threeWidth/Math.max(1,threeHeight)),baseCx=viewGrid/2+viewOffset+cameraOffsetX*.018+threePanX,baseCz=viewGrid/2+viewOffset+cameraOffsetY*.018+threePanZ;
@@ -5764,7 +5766,7 @@ function startThreeRenderLoop(){
      threeRenderer.setRenderTarget(null);
      if(towerOverviewActive){
       if(!towerOverviewGroup||towerOverviewGroup.parent!==threeScene)towerBuildOverview(false,towerOverviewMode,true);
-      if(towerOverviewGroup){towerOverviewGroup.visible=true;towerOverviewGroup.updateMatrixWorld(true);}
+      if(towerOverviewGroup){towerOverviewGroup.visible=true;}
      }else{
       threeRoot.visible=true;
       if(!threeFloorGroup||!threeFloorGroup.children.length)rebuildThreeScene();
@@ -6542,7 +6544,6 @@ function renderThreeScene(){
     towerOverviewShadowReady=true;
    }
    towerOverviewGroup.userData?.animate?.(now);
-   towerOverviewGroup.updateMatrixWorld(true);
    updateThreeCamera();
    threeRenderer.setRenderTarget(null);
    threeRenderer.setScissorTest(false);
@@ -6558,7 +6559,6 @@ function renderThreeScene(){
     threeRenderer.setRenderTarget(null);
     if(!towerOverviewGroup||towerOverviewGroup.parent!==threeScene)towerBuildOverview(false,towerOverviewMode,true);
     towerOverviewGroup.visible=true;
-    towerOverviewGroup.updateMatrixWorld(true);
     updateThreeCamera();
     threeRenderer.setScissorTest(false);
     threeRenderer.setViewport(0,0,threeWidth,threeHeight);
