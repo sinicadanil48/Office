@@ -96,6 +96,7 @@
   },extra));
   const shared={
    windowGeometry:new THREE.BoxGeometry(.22,.15,.035),
+    sideWindowGeometry:new THREE.BoxGeometry(.035,.14,.18),
    floorStripGeometry:new THREE.BoxGeometry(1.78,.035,1.43),
    floorGeometry:new THREE.PlaneGeometry(60,60)
   };
@@ -152,6 +153,8 @@
    const edgeMaterial=material(colors.main,colors.main,{emissiveIntensity:.7,metalness:.65,roughness:.27});
    const glassMaterial=material(colors.glass,colors.main,{emissiveIntensity:.72,metalness:.4,roughness:.24});
    const darkWindow=material(side==="player"?0x081b2a:0x281523,0,{metalness:.2,roughness:.72});
+   const windowMaterial=material(0xffffff,colors.main,{emissiveIntensity:.42,metalness:.38,roughness:.26});
+   const glassColor=new THREE.Color(colors.glass),darkColor=new THREE.Color(side==="player"?0x081b2a:0x281523);
    const windows=[];
    const base=new THREE.Mesh(platformGeometry,env.platform);base.position.y=.12;group.add(base);
    const glow=new THREE.LineSegments(ringGeometry,new THREE.LineBasicMaterial({color:colors.main,transparent:true,opacity:.88}));glow.position.y=.28;group.add(glow);
@@ -166,17 +169,30 @@
     fin.position.set(x,.34+spec.height/2,0);structure.add(fin);
    }
    const rows=spec.floors;
+   const frontWindows=new THREE.InstancedMesh(shared.windowGeometry,windowMaterial,rows*4);
+   const sideWindows=new THREE.InstancedMesh(shared.sideWindowGeometry,windowMaterial,rows*2);
+   frontWindows.instanceMatrix.setUsage(THREE.DynamicDrawUsage);sideWindows.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+   const windowTransform=new THREE.Object3D();let frontIndex=0,sideIndex=0;
    for(let row=0;row<rows;row++){
     const y=.53+(row+.5)*(spec.height-.35)/rows;
     const strip=new THREE.Mesh(shared.floorStripGeometry,edgeMaterial);strip.position.set(0,y,0);structure.add(strip);
     for(let col=0;col<4;col++){
-     const win=new THREE.Mesh(shared.windowGeometry,(row+col)%7===0?darkWindow:glassMaterial);
-     win.position.set((col-1.5)*.37,y,.748);structure.add(win);windows.push(win);
+     const initialColor=(row+col)%7===0?darkColor:glassColor;
+     windowTransform.position.set((col-1.5)*.37,y,.748);windowTransform.rotation.set(0,0,0);windowTransform.updateMatrix();
+     frontWindows.setMatrixAt(frontIndex,windowTransform.matrix);frontWindows.setColorAt(frontIndex,initialColor);
+     windows.push({mesh:frontWindows,index:frontIndex,baseColor:initialColor.clone(),darkColor});frontIndex++;
     }
-    const sideWindow=new THREE.Mesh(new THREE.BoxGeometry(.035,.14,.18),glassMaterial);sideWindow.position.set(.868,y,.17);structure.add(sideWindow);windows.push(sideWindow);
-    const sideWindow2=sideWindow.clone();sideWindow2.position.x=-.868;structure.add(sideWindow2);windows.push(sideWindow2);
+    for(const sideX of [.868,-.868]){
+     windowTransform.position.set(sideX,y,.17);windowTransform.rotation.set(0,sideX<0?Math.PI:0,0);windowTransform.updateMatrix();
+     sideWindows.setMatrixAt(sideIndex,windowTransform.matrix);sideWindows.setColorAt(sideIndex,glassColor);
+     windows.push({mesh:sideWindows,index:sideIndex,baseColor:glassColor.clone(),darkColor});sideIndex++;
+    }
     const floorBand=new THREE.Mesh(new THREE.BoxGeometry(1.82,.035,1.48),edgeMaterial);floorBand.position.set(0,y-.12,0);structure.add(floorBand);
    }
+   frontWindows.instanceMatrix.needsUpdate=true;sideWindows.instanceMatrix.needsUpdate=true;
+   if(frontWindows.instanceColor)frontWindows.instanceColor.needsUpdate=true;
+   if(sideWindows.instanceColor)sideWindows.instanceColor.needsUpdate=true;
+   structure.add(frontWindows,sideWindows);
    const crown=new THREE.Mesh(new THREE.CylinderGeometry(.18,.98,.62,4),edgeMaterial);crown.rotation.y=Math.PI/4;crown.position.y=.34+spec.height+.27;structure.add(crown);
    const roofPad=new THREE.Mesh(new THREE.CylinderGeometry(.48,.54,.055,24),material(side==="player"?0x234d5a:0x563044,colors.main,{emissiveIntensity:.3,metalness:.7,roughness:.3}));roofPad.position.set(0,.34+spec.height+.61,0);structure.add(roofPad);
    const helipadRing=new THREE.Mesh(new THREE.TorusGeometry(.36,.018,6,32),new THREE.MeshBasicMaterial({color:colors.bright,transparent:true,opacity:.9}));helipadRing.rotation.x=Math.PI/2;helipadRing.position.set(0,.34+spec.height+.65,0);structure.add(helipadRing);
@@ -209,7 +225,7 @@
   function disposeTower(group){
    if(!group)return;scene.remove(group);
    group.traverse(object=>{
-    if(object.geometry&&object.geometry!==shared.windowGeometry&&object.geometry!==shared.floorStripGeometry&&object.geometry!==platformGeometry&&object.geometry!==ringGeometry)object.geometry.dispose();
+    if(object.geometry&&object.geometry!==shared.windowGeometry&&object.geometry!==shared.sideWindowGeometry&&object.geometry!==shared.floorStripGeometry&&object.geometry!==platformGeometry&&object.geometry!==ringGeometry)object.geometry.dispose();
     if(object.material&&!Object.values(env).includes(object.material)){if(Array.isArray(object.material))object.material.forEach(m=>m.dispose());else object.material.dispose();}
    });
   }
@@ -272,7 +288,11 @@
   }
   function updateDamageState(tower,hp){
    if(!tower)return;const data=tower.userData,tier=hp<=28?2:hp<=60?1:0;
-   data.windows.forEach((windowMesh,index)=>{const seed=(index*17+(data.side==="player"?3:11))%19;const off=tier===2?seed<13:tier===1?seed<5:false;windowMesh.material=off?data.darkWindow:data.glassMaterial;});
+   data.windows.forEach((windowRecord,index)=>{
+     const seed=(index*17+(data.side==="player"?3:11))%19,off=tier===2?seed<13:tier===1?seed<5:false;
+     windowRecord.mesh.setColorAt(windowRecord.index,off?windowRecord.darkColor:windowRecord.baseColor);
+     windowRecord.mesh.instanceColor.needsUpdate=true;
+    });
    if(tier>data.damageTier){const point=new THREE.Vector3(tower.position.x,.34+data.spec.height*(tier===2 ? .62 : .48),.82);createImpactBurst(point,tier===2?0xffb36e:palette[data.side].bright,tier===2);
     for(let i=0;i<(tier===2?4:2);i++){const smoke=new THREE.Mesh(new THREE.SphereGeometry(.12+Math.random()*.1,7,6),new THREE.MeshBasicMaterial({color:0x526674,transparent:true,opacity:.26,depthWrite:false}));smoke.position.copy(point);smoke.position.x+=(Math.random()-.5)*.9;scene.add(smoke);pushDebris({mesh:smoke,start:performance.now(),duration:1250+Math.random()*450,velocity:new THREE.Vector3((Math.random()-.5)*.3,.55+Math.random()*.45,0),gravity:-.12,spin:0,smoke:true});}
    }data.damageTier=tier;
@@ -282,7 +302,7 @@
    [playerTower,opponentTower].forEach(tower=>{
     if(!tower)return;const data=tower.userData;
     data.damageMarks.forEach(mark=>{mark.parent?.remove(mark);mark.geometry.dispose();mark.material.dispose();});
-    data.damageMarks=[];data.collapse=null;data.damageUntil=0;data.shieldUntil=0;data.chargeUntil=0;data.impactCount=0;data.damageTier=0;data.windows.forEach(windowMesh=>windowMesh.material=data.glassMaterial);data.shield.material.uniforms.uOpacity.value=0;data.shieldWire.material.opacity=0;
+    data.damageMarks=[];data.collapse=null;data.damageUntil=0;data.shieldUntil=0;data.chargeUntil=0;data.impactCount=0;data.damageTier=0;data.windows.forEach(windowRecord=>{windowRecord.mesh.setColorAt(windowRecord.index,windowRecord.baseColor);windowRecord.mesh.instanceColor.needsUpdate=true;});data.shield.material.uniforms.uOpacity.value=0;data.shieldWire.material.opacity=0;
     tower.rotation.set(0,0,0);tower.position.set(data.baseX,0,0);tower.scale.set(1,1,1);data.structure.rotation.set(0,0,0);data.structure.position.set(0,0,0);
    });
    paintHealth();
@@ -695,7 +715,7 @@
    impacts.forEach(item=>{scene.remove(item.mesh);item.mesh.geometry.dispose();item.mesh.material.dispose();});impacts=[];
    debris.forEach(item=>{if(item.light){scene.remove(item.light);}else{scene.remove(item.mesh);item.mesh.geometry.dispose();item.mesh.material.dispose();}});debris=[];
    disposeTower(playerTower);disposeTower(opponentTower);
-   platformGeometry.dispose();ringGeometry.dispose();shared.windowGeometry.dispose();shared.floorStripGeometry.dispose();
+   platformGeometry.dispose();ringGeometry.dispose();shared.windowGeometry.dispose();shared.sideWindowGeometry.dispose();shared.floorStripGeometry.dispose();
    renderer.dispose();calloutLayer.remove();flashLayer.remove();floatingLabels.length=0;
    scene.traverse(object=>{if(object.geometry)object.geometry.dispose();if(object.material){if(Array.isArray(object.material))object.material.forEach(m=>m.dispose());else object.material.dispose();}});
   }
