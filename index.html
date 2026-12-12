@@ -120,7 +120,7 @@ html,body{overscroll-behavior:none;overflow:hidden;position:fixed;inset:0;width:
 #room{position:fixed;inset:0;z-index:2;background:transparent!important}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/three@0.152.2/build/three.min.js"></script>
-<script src="./city-environment.js?v=20261212-city-v4"></script>
+<script src="./city-environment.js?v=20261212-city-v5"></script>
 <script src="./GridSystem.js"></script>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.152.2/build/three.module.js"}}</script>
 <style>
@@ -5755,7 +5755,8 @@ function startThreeRenderLoop(){
      threeRenderer.resetState();
      threeRenderer.setRenderTarget(null);
      if(towerOverviewActive){
-      if(!towerOverviewGroup||towerOverviewGroup.parent!==threeScene)towerBuildEmergencyFallback();
+      if(!towerOverviewGroup||towerOverviewGroup.parent!==threeScene)towerBuildOverview(false,towerOverviewMode,true);
+      if(towerOverviewGroup){towerOverviewGroup.visible=true;towerOverviewGroup.updateMatrixWorld(true);}
      }else{
       threeRoot.visible=true;
       if(!threeFloorGroup||!threeFloorGroup.children.length)rebuildThreeScene();
@@ -5863,6 +5864,7 @@ function towerBuildOverview(mainStack=false,overviewMode=towerOverviewMode,inclu
  const animationWorkers=[],animationPulseMaterials=[];
  if(!mainStack){towerOverviewWorkers=animationWorkers;towerOverviewPulseMaterials=animationPulseMaterials;}
  const root=new THREE.Group();root.name=mainStack?"PhysicalFloorStack":overviewMode==="garage"?"StandaloneGarageOverview":"IndependentCorporateTower";
+ if(!mainStack){towerOverviewGroup=root;threeScene.add(root);}
  const makeMat=(color,roughness=.72,metalness=0,extra={})=>new THREE.MeshStandardMaterial({color,roughness,metalness,...extra});
  const box=(parent,w,h,d,material,x,y,z)=>{const mesh=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),material);mesh.position.set(x,y,z);parent.add(mesh);return mesh;};
  const cylinder=(parent,rt,rb,h,segments,material,x,y,z)=>{const mesh=new THREE.Mesh(new THREE.CylinderGeometry(rt,rb,h,segments),material);mesh.position.set(x,y,z);parent.add(mesh);return mesh;};
@@ -6157,8 +6159,8 @@ function towerBuildOverview(mainStack=false,overviewMode=towerOverviewMode,inclu
   if(beacon)beacon.intensity=1.6+.3*Math.sin(now*2.1);if(roofBeacon)roofBeacon.intensity=1.0+.28*Math.sin(now*1.6);
  };
  root.userData.floorMeshes=floorMeshes;root.userData.floorGroups=floorGroups;root.userData.previewHit=previewHit;root.userData.site=landscape;
- if(mainStack){root.position.set(0,0,0);threeBuildingStackGroup=root;}else towerOverviewGroup=root;
- threeScene.add(root);return root;
+ if(mainStack){root.position.set(0,0,0);threeBuildingStackGroup=root;threeScene.add(root);}
+ return root;
 }
 function rebuildPhysicalFloorStack(){
  if(threeBuildingStackGroup){threeScene.remove(threeBuildingStackGroup);disposeThreeTree(threeBuildingStackGroup);threeBuildingStackGroup=null;}
@@ -6331,18 +6333,20 @@ function openBuildingOverview(mode){
  if(threeContextLost){toast("3D-движок восстанавливает графический контекст. Повторите открытие через секунду.");return;}
  if(towerOverviewGroup){threeScene.remove(towerOverviewGroup);disposeThreeTree(towerOverviewGroup);towerOverviewGroup=null;}
  try{
-  towerBuildOverview(false,towerOverviewMode);
+  towerBuildOverview(false,towerOverviewMode,true);
  }catch(overviewError){
-  console.error("Office building overview initialization failed; resetting WebGL state and retrying the full city scene.",overviewError);
+  console.error("Full-quality Tower/City model build failed; retrying after releasing the partial scene.",overviewError);
   try{
    if(towerOverviewGroup){threeScene.remove(towerOverviewGroup);disposeThreeTree(towerOverviewGroup);towerOverviewGroup=null;}
    threeRenderer.resetState();
    threeRenderer.setRenderTarget(null);
    towerBuildOverview(false,towerOverviewMode,true);
   }catch(retryError){
-   console.error("Full Tower/City overview retry failed; activating the last-resort emergency architecture.",retryError);
-   try{towerBuildEmergencyFallback();}
-   catch(emergencyError){console.error("Emergency Tower/Garage geometry failed.",emergencyError);towerOverviewPrevious=null;toast("Ошибка 3D-сцены: "+(emergencyError?.message||"неизвестная ошибка"));return;}
+   console.error("Full-quality Tower/City model build failed twice.",retryError);
+   if(towerOverviewGroup){threeScene.remove(towerOverviewGroup);disposeThreeTree(towerOverviewGroup);towerOverviewGroup=null;}
+   towerOverviewPrevious=null;
+   toast("Не удалось построить полную 3D-сцену: "+(retryError?.message||overviewError?.message||"неизвестная ошибка"));
+   return;
   }
  }
  towerOverviewPrevious={floorPageActive,cameraObject:threeCamera,root:threeRoot.visible,stack:threeBuildingStackGroup?.visible,environment:threeEnvironmentGroup?.visible,upper:upperFloorPreviewGroup?.visible,backdrop:threeBackdrop.style.visibility,canvas:{visibility:threeCanvas.style.visibility,display:threeCanvas.style.display,opacity:threeCanvas.style.opacity,zIndex:threeCanvas.style.zIndex,pointerEvents:threeCanvas.style.pointerEvents},room:{visibility:canvas.style.visibility,pointerEvents:canvas.style.pointerEvents},background:threeScene.background,fog:threeScene.fog,atmosphere:threeAtmosphereTransition,camera:{position:threeCamera.position.clone(),quaternion:threeCamera.quaternion.clone(),up:threeCamera.up.clone(),zoom:threeCamera.zoom,left:threeCamera.left,right:threeCamera.right,top:threeCamera.top,bottom:threeCamera.bottom,near:threeCamera.near,far:threeCamera.far}};
@@ -6406,21 +6410,17 @@ function openBuildingOverview(mode){
     }
    }
   };
-  resizeThree();
-  threeRenderer.resetState();
-  threeRenderer.setRenderTarget(null);
-  threeRenderer.setScissorTest(false);
-  threeRenderer.setViewport(0,0,threeWidth,threeHeight);
-  towerOverviewGroup.visible=true;
-  towerOverviewGroup.updateMatrixWorld(true);
-  threeScene.updateMatrixWorld(true);
-  updateThreeCamera();
-  threeRenderer.clear(true,true,true);
-  threeRenderer.render(threeScene,threeCamera);
-  requestAnimationFrame(drawTowerFirstFrame);
+  // Wait two display frames: Telegram WebView must commit the fixed full-screen canvas size
+  // before Three.js receives the first viewport. Do not replace the real scene with emergency geometry.
+  requestAnimationFrame(()=>requestAnimationFrame(drawTowerFirstFrame));
   requestThreeRender();
  }
- catch(openRenderError){console.error("Tower/Garage first-frame render failed; activating recovery scene.",openRenderError);try{towerBuildEmergencyFallback();resizeThree();updateThreeCamera();threeRenderer.render(threeScene,threeCamera);$("towerOverviewFooter").textContent="ПЕРЕТАСКИВАЙТЕ ДЛЯ ВРАЩЕНИЯ · ± МАСШТАБ";requestThreeRender();}catch(recoveryError){console.error("Tower/Garage recovery scene failed.",recoveryError);$("towerOverviewFooter").textContent="ОШИБКА 3D-СЦЕНЫ · "+(recoveryError?.message||"неизвестная ошибка");toast("Не удалось отрисовать 3D-обзор. Проверьте обновление игры.");}}
+ catch(openRenderError){
+  console.error("Tower/City first-frame scheduling failed.",openRenderError);
+  const footer=$("towerOverviewFooter");
+  if(footer)footer.textContent="ОШИБКА ПЕРВОГО КАДРА · "+(openRenderError?.message||"повторите открытие");
+  toast("Не удалось запустить 3D-рендер башни: "+(openRenderError?.message||"ошибка WebGL"));
+ }
  haptic();
 }
 function openTowerOverview(){const progress=OfficeBuildingFloors.towerProgress(buildingFloors);openBuildingOverview(progress.built>0?"tower":"garage");}
