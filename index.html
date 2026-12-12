@@ -7137,6 +7137,7 @@ let towerBattleLiveClient=window.OfficeLiveTowerBattles?.create({
 let towerBattleLiveProfile=null,towerBattleLiveLeaderboard=null,towerBattleLiveLeaderboardFetching=false,towerBattleLiveLeaderboardFetchedAt=0,towerBattleLiveQueueStartedAt=0;
 let towerBattleLiveSearching=false,towerBattleLiveMatch=null;
 let towerBattleLiveArenaController=null,towerBattleLiveArenaPlayedRounds=0,towerBattleLiveResultQueued=false;
+let towerBattleLiveDisplayedMatchId="",towerBattleLiveDisplayedRoundCount=0,towerBattleLiveDisplayedOwnScore=0,towerBattleLiveDisplayedRivalScore=0;
 let towerBattleLiveQueuePolling=0,towerBattleLiveStatePolling=0,towerBattleLiveUnwatch=null;
 let towerBattleLiveActionRound=0,towerBattleLiveAction={attack:"assault",defense:"bastion"},towerBattleLiveSubmitting=false;
 function towerBattleSetView(view){
@@ -7381,7 +7382,28 @@ async function towerBattleLiveRefreshState(){
  if(response?.match)towerBattleLiveRenderMatch(response.match);
  return response?.match||null;
 }
+function towerBattleLiveResetDisplayedScore(match){
+ const id=String(match?.id||"");
+ if(!id||id===towerBattleLiveDisplayedMatchId)return;
+ towerBattleLiveArenaController?.destroy();towerBattleLiveArenaController=null;
+ towerBattleLiveArenaPlayedRounds=0;towerBattleLiveResultQueued=false;
+ towerBattleLiveDisplayedMatchId=id;towerBattleLiveDisplayedRoundCount=0;
+ towerBattleLiveDisplayedOwnScore=0;towerBattleLiveDisplayedRivalScore=0;
+}
+function towerBattleLiveRevealRound(match,round){
+ if(String(match?.id||"")!==towerBattleLiveDisplayedMatchId)return;
+ const roundIndex=Number(round?.round)||0;
+ if(roundIndex<=towerBattleLiveDisplayedRoundCount)return;
+ const completed=(match.roundResults||[]).filter(item=>Number(item.round)<=roundIndex);
+ towerBattleLiveDisplayedRoundCount=roundIndex;
+ towerBattleLiveDisplayedOwnScore=completed.filter(item=>item.winner===match.you).length;
+ towerBattleLiveDisplayedRivalScore=completed.length-towerBattleLiveDisplayedOwnScore;
+ const oneScore=$("tbLiveOneScore"),twoScore=$("tbLiveTwoScore");
+ if(oneScore)oneScore.textContent=String(towerBattleLiveDisplayedOwnScore);
+ if(twoScore)twoScore.textContent=String(towerBattleLiveDisplayedRivalScore);
+}
 function towerBattleLiveEnsureArena(match,one,two){
+ towerBattleLiveResetDisplayedScore(match);
  if(!window.OfficeTowerBattleThree)return;
  const root=$("tbLiveArena");if(!root)return;
  const initial={ownPower:one.power,rivalPower:two.power,ownName:one.name||player,rivalName:two.name||"Соперник",active:!document.hidden};
@@ -7412,6 +7434,8 @@ function towerBattleLiveEnsureArena(match,one,two){
   const rivalDefenseTactic=ownIsOne?round.player_two_defense_tactic:round.player_one_defense_tactic;
   const ownCounter=!!(ownIsOne?round.player_one_counter:round.player_two_counter);
   const rivalCounter=!!(ownIsOne?round.player_two_counter:round.player_one_counter);
+  const ownCounterDamage=Number(ownIsOne?round.player_one_counter_damage:round.player_two_counter_counter_damage)||0;
+  const rivalCounterDamage=Number(ownIsOne?round.player_two_counter_damage:round.player_one_counter_damage)||0;
   const finalRound=match.status==="completed"&&Number(round.round)===3;
   if(finalRound)towerBattleLiveResultQueued=true;
   const combat=window.OfficeTowerBattleThree;
@@ -7421,10 +7445,11 @@ function towerBattleLiveEnsureArena(match,one,two){
    playerCritical:ownCritical,opponentCritical:rivalCritical,playerSabotage:ownSabotage,opponentSabotage:rivalSabotage,
    playerDamage:ownLanded?combat.damageAmount(ownAttack,rivalDefense,ownCritical,ownSabotage):0,
    opponentDamage:rivalLanded?combat.damageAmount(rivalAttack,ownDefense,rivalCritical,rivalSabotage):0,
-   playerAbility:ownAbility,opponentAbility:rivalAbility,playerAttackTactic:ownAttackTactic,opponentAttackTactic:rivalAttackTactic,playerDefenseTactic:ownDefenseTactic,opponentDefenseTactic:rivalDefenseTactic,playerCounter:ownCounter,opponentCounter:rivalCounter,
+   playerAbility:ownAbility,opponentAbility:rivalAbility,playerAttackTactic:ownAttackTactic,opponentAttackTactic:rivalAttackTactic,playerDefenseTactic:ownDefenseTactic,opponentDefenseTactic:rivalDefenseTactic,playerCounter:ownCounter,opponentCounter:rivalCounter,playerCounterDamage:ownCounterDamage,opponentCounterDamage:rivalCounterDamage,
    playerWon:round.winner===match.you,
    label:"РАУНД "+round.round+" · "+(round.winner===match.you?"ПОБЕДА ВАШЕЙ КОРПОРАЦИИ":"ПРЕИМУЩЕСТВО СОПЕРНИКА"),
    onComplete:()=>{
+    towerBattleLiveRevealRound(match,round);
     if(finalRound&&towerBattleMenuPhase==="live"){
      const finalWinnerSide=match.winner===match.you?"player":"opponent";
      const arenaController=towerBattleLiveArenaController;
@@ -7519,25 +7544,24 @@ function towerBattleLiveRenderMatch(match){
  towerBattleLiveMatch=match;
  const one=match.you==="one"?match.playerOne:match.playerTwo;
  const two=match.you==="one"?match.playerTwo:match.playerOne;
- const ownScore=match.you==="one"?match.playerOneScore:match.playerTwoScore;
- const rivalScore=match.you==="one"?match.playerTwoScore:match.playerOneScore;
  const set=(id,value)=>{const el=$(id);if(el)el.textContent=String(value??"");};
  set("tbLiveOpponentName",two.name);set("tbLiveOneName",String(one.name||player).toUpperCase());set("tbLiveTwoName",String(two.name||"СОПЕРНИК").toUpperCase());
- set("tbLiveOneScore",ownScore);set("tbLiveTwoScore",rivalScore);
- set("tbLiveCurrentRound",match.status==="completed"?"3 / 3":match.currentRound+" / 3");
+ towerBattleLiveEnsureArena(match,one,two);
+ set("tbLiveOneScore",towerBattleLiveDisplayedOwnScore);set("tbLiveTwoScore",towerBattleLiveDisplayedRivalScore);
+ const displayRound=Math.min(3,towerBattleLiveDisplayedRoundCount+1);
+ set("tbLiveCurrentRound",towerBattleLiveDisplayedRoundCount>=3?"3 / 3":displayRound+" / 3");
  set("tbLiveOnePower","МОЩЬ "+Number(one.power?.overall||0).toLocaleString("ru-RU"));
  set("tbLiveTwoPower","МОЩЬ "+Number(two.power?.overall||0).toLocaleString("ru-RU"));
- towerBattleLiveEnsureArena(match,one,two);
  const ownSpecialization=window.OfficeTowerBattles?.getSpecialization(one.specialization||"vanguard"),rivalSpecialization=window.OfficeTowerBattles?.getSpecialization(two.specialization||"vanguard");
  set("tbLiveProtocol","LIVE PvP · "+(ownSpecialization?.label||"КОРПОРАЦИЯ")+" VS "+(rivalSpecialization?.label||"СОПЕРНИК"));
  const dots=document.querySelectorAll(".tb-live-match-top~.tb-scoreboard .tb-round-dots i");
  dots.forEach((dot,index)=>{
-  dot.classList.toggle("active",match.status==="active"&&index===match.currentRound-1);
-  dot.classList.toggle("won",index<match.roundResults.length&&match.roundResults[index]?.winner===match.you);
-  dot.classList.toggle("lost",index<match.roundResults.length&&match.roundResults[index]?.winner!==match.you);
+  dot.classList.toggle("active",match.status==="active"&&index===towerBattleLiveDisplayedRoundCount&&index<3);
+  dot.classList.toggle("won",index<towerBattleLiveDisplayedRoundCount&&match.roundResults[index]?.winner===match.you);
+  dot.classList.toggle("lost",index<towerBattleLiveDisplayedRoundCount&&match.roundResults[index]?.winner!==match.you);
  });
  const feed=$("tbLiveRoundFeed");
- if(feed)feed.innerHTML=(match.roundResults||[]).map(round=>{
+ if(feed)feed.innerHTML=(match.roundResults||[]).filter(round=>Number(round.round)<=towerBattleLiveDisplayedRoundCount).map(round=>{
   const ownWon=round.winner===match.you;
   const ownAttack=match.you==="one"?round.player_one_attack_tactic:round.player_two_attack_tactic;
   const ownDefense=match.you==="one"?round.player_one_defense_tactic:round.player_two_defense_tactic;
