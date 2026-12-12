@@ -384,16 +384,22 @@
    }else{
     activateAbilityVisual("player",round.playerAbility,launchTime);
     activateAbilityVisual("opponent",round.opponentAbility,launchTime+90);
-    const attacking=round.attackingSide==="player"?playerTower:opponentTower;
-    const defending=round.attackingSide==="player"?opponentTower:playerTower;
-    const color=round.attackingSide==="player"?palette.player.main:palette.opponent.main;
-    const landed=round.winnerSide===round.attackingSide,counterTactic=round.counterTactic||"precision";
-    const attackDamage=damageAmount(round.attackerScore,round.defenderScore,round.critical,round.attackerTactic==="disruption");
-    const counterDamage=damageAmount(round.defenderScore,round.attackerScore,false,counterTactic==="disruption");
-    dispatchAttack(attacking,defending,color,landed,launchTime,attackDamage,!!round.critical,round.attackerTactic==="disruption",round.attackerTactic);
-    dispatchAttack(defending,attacking,round.attackingSide==="player"?palette.opponent.main:palette.player.main,!landed,launchTime+140,counterDamage,false,counterTactic==="disruption",counterTactic);
-    defending.userData.shieldUntil=launchTime+TIMING.projectileMs+900;attacking.userData.shieldUntil=launchTime+TIMING.projectileMs+900;
-    if(round.defenderTactic==="counter")createAttackArc(defending,attacking,round.attackingSide==="player"?palette.opponent.bright:palette.player.bright,launchTime);
+    const playerLanded=round.playerLanded===true,opponentLanded=round.opponentLanded===true;
+    const playerDamage=damageAmount(round.playerAttack,round.playerEffectiveDefense,!!round.playerCritical,!!round.playerSabotage);
+    const opponentDamage=damageAmount(round.opponentAttack,round.opponentEffectiveDefense,!!round.opponentCritical,!!round.opponentSabotage);
+    dispatchAttack(playerTower,opponentTower,palette.player.main,playerLanded,launchTime,playerDamage,!!round.playerCritical,!!round.playerSabotage,round.playerAttackTactic);
+    dispatchAttack(opponentTower,playerTower,palette.opponent.main,opponentLanded,launchTime+90,opponentDamage,!!round.opponentCritical,!!round.opponentSabotage,round.opponentAttackTactic);
+    playerTower.userData.shieldUntil=launchTime+TIMING.projectileMs+900;
+    opponentTower.userData.shieldUntil=launchTime+TIMING.projectileMs+900;
+    if(round.playerCounter){
+     createAttackArc(playerTower,opponentTower,palette.player.bright,launchTime+240);
+     dispatchAttack(playerTower,opponentTower,palette.player.bright,true,launchTime+310,Math.min(8,4+round.playerDefense/150),false,false,"precision");
+    }
+    if(round.opponentCounter){
+     createAttackArc(opponentTower,playerTower,palette.opponent.bright,launchTime+340);
+     dispatchAttack(opponentTower,playerTower,palette.opponent.bright,true,launchTime+410,Math.min(8,4+round.opponentDefense/150),false,false,"precision");
+    }
+
    }
    const no=round.round||round.round_number||"";
    say(roundLabel,"РАУНД "+no+" / 3 · "+(meta.label||"АТАКА ЗАРЯЖЕНА"));
@@ -495,12 +501,11 @@
     if(index!==battle.lastFocusRound){
      battle.lastFocusRound=index;
      setCameraFocus(round.attackingSide,1);
-     if(attacker)attacker.userData.chargeUntil=time+1850;
+     [playerTower,opponentTower].forEach(tower=>{if(tower)tower.userData.chargeUntil=time+1850;});
      if(typeof battle.onRound==="function")battle.onRound(round);
     }
-    if(attacker)attacker.userData.chargeUntil=time+150;
-    if(target&&roundElapsed>900)target.userData.shieldUntil=Math.max(target.userData.shieldUntil,time+140);
-    say(status,roundElapsed<850?"ЭНЕРГИЯ НАКАПЛИВАЕТСЯ · СИСТЕМА НАВЕДЕНИЯ":"ЗАЩИТА ПРОТИВНИКА · ПРИГОТОВИТЬСЯ К УДАРУ");
+    [playerTower,opponentTower].forEach(tower=>{if(tower){tower.userData.chargeUntil=time+150;if(roundElapsed>760)tower.userData.shieldUntil=Math.max(tower.userData.shieldUntil,time+145);}});
+    say(status,roundElapsed<760?"ОБОЕ БАШНИ НАКАПЛИВАЮТ ЭНЕРГИЮ":"ЩИТЫ АКТИВНЫ · ОБМЕН УДАРАМИ");
    }
    if(roundElapsed>=1850&&battle.lastLaunchedRound!==round.round){
     battle.lastLaunchedRound=round.round;
