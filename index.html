@@ -5938,8 +5938,9 @@ function towerBuildOverview(mainStack=false,overviewMode=towerOverviewMode){
   const wallH=FLOOR_WALL_HEIGHT,windowH=1.78,windowY=.30+windowH/2;
   if(Number(floor.id)===0){
    if(window.OfficeCityEnvironment&&window.OfficeCityEnvironment.addGarageArchitecture){window.OfficeCityEnvironment.addGarageArchitecture(THREE,level,floorSize);}
-   // Reuse the same fixed garage storage/debris set that appears in the editable interior.
-   addGarageStarterSet(level,gs,TOWER_CELL);
+   // Mirror the editable Garage grid so its entrance edge faces the prefab workshop portal.
+   const garageStarterProps=new THREE.Group();garageStarterProps.position.set(-floorSize/2,0,floorSize/2);garageStarterProps.scale.z=-1;level.add(garageStarterProps);
+   addGarageStarterSet(garageStarterProps,gs,TOWER_CELL);
   }else{
    const floorId=Number(floor.id);
    const glassColors={1:0x9bc7d7,2:0xb6cbd3,3:0x3e879a,4:0x80b5c8,5:0x9eb8ca};
@@ -6011,7 +6012,7 @@ function towerBuildOverview(mainStack=false,overviewMode=towerOverviewMode){
   layout.forEach((o,i)=>{
    const model=createTowerLayoutModel(level,o);
    if(model){
-    const raw=model.position.clone();model.position.set(localStart+raw.x*scale,raw.y*scale,localStart+raw.z*scale);model.scale.multiplyScalar(scale);
+    const raw=model.position.clone(),garageMirror=isGarageOverview&&Number(floor.id)===0;model.position.set(localStart+raw.x*scale,raw.y*scale,garageMirror?-localStart-raw.z*scale:localStart+raw.z*scale);if(garageMirror)model.rotation.y=-model.rotation.y;model.scale.multiplyScalar(scale);
     model.traverse?.(node=>{if(node.isMesh){node.castShadow=false;node.receiveShadow=false;}});
     if(typeof model.userData?.update==="function")towerObjectUpdates.push(model.userData.update);
    }else{
