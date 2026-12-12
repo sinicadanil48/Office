@@ -7764,6 +7764,10 @@ function towerBattleLaunchMatch(match){
   ownPower:match.ownPower,rivalPower:match.rival.power,ownName:player,rivalName:match.rival.name,active:false
  });
  if(!towerBattleArenaController){toast("Анимация недоступна на этом устройстве — рассчитываем результат без неё");towerBattleCompleteMatch(match);return;}
+ if(skillButton&&!match.ranked&&!towerBattleArenaController.replaceResult){
+  skillButton.disabled=true;$("tbPracticeAbilityState").textContent="НЕДОСТУПНО";
+  $("tbPracticeAbilityCopy").textContent="Активное умение требует WebGL-арену";
+ }
  towerBattleArenaController.setActive(!document.hidden);
  towerBattleArenaController.play(match.result,{
   onRound:round=>towerBattleOnRound(match,round),
