@@ -364,8 +364,9 @@
         " vec3 d=normalize(vSkyDirection);float h=d.y;\n" +
         " float upper=smoothstep(0.0,0.58,max(0.0,h));\n" +
         " float zenith=smoothstep(0.28,0.98,max(0.0,h));\n" +
-        " vec3 sky=mix(uHorizon,uMid,upper);sky=mix(sky,uZenith,zenith);\n" +
-        " float lower=smoothstep(-0.56,0.0,h);sky=mix(uLower,uHorizon,lower);\n" +
+        " vec3 skyAbove=mix(uHorizon,uMid,upper);skyAbove=mix(skyAbove,uZenith,zenith);\n" +
+        " float lower=smoothstep(-0.56,0.0,h);vec3 skyBelow=mix(uLower,uHorizon,lower);\n" +
+        " vec3 sky=mix(skyBelow,skyAbove,step(0.0,h));\n" +
         " float glow=exp(-pow((h-0.045)*13.0,2.0));sky+=vec3(0.055,0.027,0.012)*glow;\n" +
         " gl_FragColor=vec4(sky,1.0);\n" +
         " #include <tonemapping_fragment>\n" +
