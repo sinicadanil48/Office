@@ -1720,7 +1720,13 @@ function ensureFirstOfficeLobby(){
  if(Number(activeFloorId)===1)state.layout=floorLayouts[1];
  threeSceneSignature="";
  save();
- if(Number(activeFloorId)===1){rebuildThreeScene();updateUI();}
+ if(Number(activeFloorId)===1){
+  // Defer the scene rebuild until the renderer has completed initialization.
+  requestAnimationFrame(()=>{
+   try{threeSceneSignature="";rebuildThreeScene();requestThreeRender();}
+   catch(rebuildError){console.error("Empty first-floor migration scene refresh failed.",rebuildError);}
+  });
+ }
  return true;
 }
 function updateExpansionUI(){
