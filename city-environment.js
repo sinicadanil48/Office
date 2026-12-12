@@ -215,7 +215,7 @@
   // Nearby buildings share instanced GPU batches, keeping draw-call count stable as the district grows.
   function addCityBuildingsBatched(THREE, parent, specs, shared, lowDetail) {
     var boxGeometry = new THREE.BoxGeometry(1, 1, 1), planeGeometry = new THREE.PlaneGeometry(1, 1);
-    var bodies = [[], [], []], bands = [], roofs = [], windows = [], vents = [], ventCaps = [], signPanels = [], antennas = [];
+    var bodies = [[], [], []], bands = [], roofs = [], windows = [], vents = [], ventCaps = [], signPanels = [], antennas = [], facadeFins = [], storefronts = [];
     var signFaces = new Map(), dummy = new THREE.Object3D();
     function addTransform(list, x, y, z, sx, sy, sz, color, yaw) {
       list.push({ x: x, y: y, z: z, sx: sx, sy: sy, sz: sz, color: color, yaw: yaw || 0 });
@@ -289,6 +289,31 @@
         addLocalBox(antennas, spec, yaw, -width * .27, height + .62, -depth * .24, .035, .72, .035);
         addLocalBox(antennas, spec, yaw, -width * .27, height + .94, -depth * .24, .16, .035, .035);
       }
+      // Modern office blocks receive vertical metal fins; brick blocks get a glazed retail podium.
+      if (style === 1) {
+        var finCount = Math.max(3, Math.min(7, Math.floor(frontCount / 2) + 1));
+        for (var fin = 0; fin < finCount; fin++) {
+          var finX = -width / 2 + .16 + fin * (width - .32) / Math.max(1, finCount - 1);
+          addLocalBox(facadeFins, spec, yaw, finX, height / 2 - .16, depth / 2 + .065, .035, height - .34, .075);
+        }
+        for (var sideFin = -1; sideFin <= 1; sideFin += 2) {
+          addLocalBox(facadeFins, spec, yaw, width / 2 + .065, height / 2 - .16, sideFin * (depth / 2 - .18), .075, height - .34, .035);
+        }
+      } else if (floors >= 5) {
+        addLocalBox(storefronts, spec, yaw, 0, .42, depth / 2 + .055, width * .70, .48, .055, 0xb9d3d5);
+        addLocalBox(bands, spec, yaw, 0, .70, depth / 2 + .075, width * .74, .045, .085, 0x263e4d);
+      }
+
+      // One landmark receives a stepped penthouse crown and a taller antenna silhouette.
+      if (spec.landmark) {
+        var crownW = width * .48, crownD = depth * .52, crownH = .72;
+        addLocalBox(bodies[style], spec, yaw, 0, height + crownH / 2 - .02, -.04, crownW, crownH, crownD, 0xffffff);
+        addLocalBox(roofs, spec, yaw, 0, height + crownH + .025, -.04, crownW + .18, .10, crownD + .18);
+        addLocalBox(bands, spec, yaw, 0, height + .18, depth / 2 + .018, width * .58, .045, .065, 0x41b8bd);
+        addLocalBox(antennas, spec, yaw, 0, height + crownH + .42, -.04, .035, .82, .035);
+        addLocalBox(antennas, spec, yaw, 0, height + crownH + .78, -.04, .18, .035, .035);
+      }
+
       if (floors >= 6) {
         var signLabel = spec.label || "CITY";
         addLocalBox(signPanels, spec, yaw, width * .24, height - .46, depth / 2 + .07, width * .36, .42, .08);
@@ -308,7 +333,9 @@
       ["CityBuildingRoofVents", boxGeometry, shared.vent, vents],
       ["CityBuildingVentCaps", boxGeometry, shared.metal, ventCaps],
       ["CityBuildingSigns", boxGeometry, shared.sign, signPanels],
-      ["CityBuildingAntennas", boxGeometry, shared.metal, antennas]
+      ["CityBuildingAntennas", boxGeometry, shared.metal, antennas],
+      ["CityBuildingFacadeFins", boxGeometry, shared.metal, facadeFins],
+      ["CityBuildingRetailFronts", boxGeometry, shared.carGlass, storefronts]
     ].forEach(function (batch) {
       var mesh = createBatch(batch[0], batch[1], batch[2], batch[3]);
       if (mesh) created.push(mesh);
@@ -732,7 +759,7 @@
       { x: -sideRoadX - 5.8, z: roadZ + 10.8, width: 4.25, depth: 3.9, floors: 8, style: 0, label: "OFFICE" },
       { x: sideRoadX + 5.8, z: roadZ + 10.8, width: 4.4, depth: 3.9, floors: 9, style: 1, label: "CITY" },
       { x: -7.2, z: farRoadZ + 5.2, width: 4.3, depth: 3.8, floors: 8, style: 2, label: "24/7" },
-      { x: 0, z: farRoadZ + 5.5, width: 4.5, depth: 3.8, floors: 10, style: 0, label: "CITY" },
+      { x: 0, z: farRoadZ + 5.5, width: 4.5, depth: 3.8, floors: 10, style: 0, label: "CITY", landmark: true },
       { x: 7.2, z: farRoadZ + 5.1, width: 4.2, depth: 3.8, floors: 7, style: 1, label: "OFFICE" },
       { x: -sideRoadX - 5.8, z: farRoadZ - 5.6, width: 4.0, depth: 3.8, floors: 8, style: 2 },
       { x: sideRoadX + 5.8, z: farRoadZ - 5.6, width: 4.2, depth: 3.8, floors: 9, style: 0 },
@@ -803,7 +830,7 @@
     var depth = Math.max(3.35, Math.min(4.0, Number(floorSize) * .82));
     var half = width / 2, front = depth / 2, back = -depth / 2, wallH = 2.32;
     var brickMap = createBrickTexture(THREE, "#a45f43", !!lowDetail);
-    var bumpMap = lowDetail ? brickMap : createBrickTexture(THREE, "#81766e");
+    var bumpMap = brickMap;
     var brick = new THREE.MeshStandardMaterial({ color: 0xc18b72, map: brickMap, bumpMap: bumpMap, bumpScale: lowDetail ? .012 : .025, roughness: .92, metalness: .015 });
     var steel = new THREE.MeshStandardMaterial({ color: 0x182936, metalness: .82, roughness: .28 });
     var steelLight = new THREE.MeshStandardMaterial({ color: 0x687a84, metalness: .72, roughness: .34 });
@@ -811,9 +838,26 @@
     var warm = new THREE.MeshStandardMaterial({ color: 0xffd69a, roughness: .25, emissive: 0xffa64d, emissiveIntensity: 1.3 });
     var cyan = new THREE.MeshStandardMaterial({ color: 0x48d6ca, roughness: .24, emissive: 0x168e8a, emissiveIntensity: 1.1 });
     var dark = new THREE.MeshStandardMaterial({ color: 0x101b25, roughness: .42, metalness: .42 });
-    var glass = new THREE.MeshPhysicalMaterial({ color: 0x77a8b8, roughness: .18, metalness: .24, transparent: true, opacity: .38, transmission: .1, depthWrite: false, side: THREE.DoubleSide });
+    var glass = new THREE.MeshStandardMaterial({ color: 0x77a8b8, roughness: .22, metalness: .2, transparent: true, opacity: .38, depthWrite: false, side: THREE.DoubleSide });
     var wood = new THREE.MeshStandardMaterial({ color: 0x856042, roughness: .72 });
-    var box = function (w, h, d, material, x, y, z) { return addMesh(THREE, group, new THREE.BoxGeometry(w, h, d), material, x, y, z); };
+    var boxGeometryCache = new Map(), sphereGeometryCache = new Map();
+    var getBoxGeometry = function (w, h, d) {
+      var key = [w, h, d].map(function (v) { return Number(v).toFixed(4); }).join("|");
+      var geometry = boxGeometryCache.get(key);
+      if (!geometry) { geometry = new THREE.BoxGeometry(w, h, d); boxGeometryCache.set(key, geometry); }
+      return geometry;
+    };
+    var getSphereGeometry = function (radius, widthSegments, heightSegments) {
+      var key = [radius, widthSegments, heightSegments].join("|");
+      var geometry = sphereGeometryCache.get(key);
+      if (!geometry) { geometry = new THREE.SphereGeometry(radius, widthSegments, heightSegments); sphereGeometryCache.set(key, geometry); }
+      return geometry;
+    };
+    var box = function (w, h, d, material, x, y, z) { return addMesh(THREE, group, getBoxGeometry(w, h, d), material, x, y, z); };
+    var sphere = function (radius, widthSegments, heightSegments, material, x, y, z) {
+      var mesh = new THREE.Mesh(getSphereGeometry(radius, widthSegments, heightSegments), material);
+      mesh.position.set(x, y, z); group.add(mesh); return mesh;
+    };
     box(width, .14, depth, concrete, 0, -.06, 0);
     box(width, wallH, .16, brick, 0, wallH / 2, back);
     box(.16, wallH, depth, brick, -half + .08, wallH / 2, 0);
@@ -834,14 +878,21 @@
     box(width * .52, .045, .09, cyan, 0, wallH + .31, back + .10);
 
     var openingW = Math.min(2.8, width * .66), openingH = 1.84;
+    var shutterW = openingW - .16, shutterH = openingH - .10, shutterZ = front + .16;
     box(openingW, .09, .08, steelLight, 0, openingH + .12, front + .12);
-    for (var slat = 0; slat < 5; slat++) box(openingW - .04, .035, .035, steel, 0, openingH + .16 + slat * .04, front + .12);
-    var door = new THREE.Group(); door.position.set(-openingW / 2 - .02, .08, front + .16); door.rotation.y = -.14; group.add(door);
-    var doorPanel = new THREE.Mesh(new THREE.BoxGeometry(.72, 1.66, .065), steel); doorPanel.position.set(-.34, .82, 0); door.add(doorPanel);
-    for (var pane = 0; pane < 3; pane++) {
-      var windowPane = new THREE.Mesh(new THREE.BoxGeometry(.17, .68, .012), glass);
-      windowPane.position.set(-.34, .9, .04 + pane * .001); door.add(windowPane);
+    // Closed full-width graphite roller shutter: no exposed interior gap or half-open leaf.
+    box(shutterW, shutterH, .075, steel, 0, shutterH / 2 + .035, shutterZ);
+    for (var slat = 0; slat < 10; slat++) {
+      var slatY = .14 + slat * (shutterH - .28) / 9;
+      box(shutterW - .045, .018, .018, steelLight, 0, slatY, shutterZ + .047);
     }
+    for (var pane = 0; pane < 3; pane++) {
+      var paneX = (pane - 1) * .55;
+      box(.34, .105, .014, dark, paneX, shutterH - .22, shutterZ + .049);
+      box(.29, .065, .008, glass, paneX, shutterH - .22, shutterZ + .058);
+    }
+    box(.48, .035, .022, cyan, 0, .20, shutterZ + .052);
+
 
     var rackX = -width * .31, rackZ = back + .48;
     box(.58, 1.48, .52, dark, rackX, .82, rackZ);
@@ -849,27 +900,23 @@
     for (var row = 0; row < 6; row++) {
       box(.4, .026, .016, cyan, rackX, .28 + row * .2, rackZ + .29);
       for (var led = 0; led < 3; led++) {
-        var indicator = new THREE.Mesh(new THREE.SphereGeometry(.018, 6, 5), led === 1 ? warm : cyan);
-        indicator.position.set(rackX - .14 + led * .13, .32 + row * .2, rackZ + .31); group.add(indicator);
+        var indicator = sphere(.018, 6, 5, led === 1 ? warm : cyan, rackX - .14 + led * .13, .32 + row * .2, rackZ + .31);
+
       }
     }
     for (var shelf = 0; shelf < 3; shelf++) {
       var shelfY = .52 + shelf * .42;
       box(.72, .045, .28, steelLight, width * .32, shelfY, back + .32);
       for (var crate = 0; crate < 3; crate++) {
-        var crateMesh = new THREE.Mesh(new THREE.BoxGeometry(.16, .17, .15), crate === 1 ? wood : concrete);
-        crateMesh.position.set(width * .32 - .23 + crate * .22, shelfY + .11, back + .33); group.add(crateMesh);
+        box(.16, .17, .15, crate === 1 ? wood : concrete, width * .32 - .23 + crate * .22, shelfY + .11, back + .33);
       }
     }
     for (var lampX = -1; lampX <= 1; lampX += 2) {
       var x = lampX * (openingW / 2 + .34);
       box(.15, .26, .11, steel, x, 1.72, front + .16);
-      var bulb = new THREE.Mesh(new THREE.SphereGeometry(.075, 10, 8), warm);
-      bulb.position.set(x, 1.71, front + .24); group.add(bulb);
-      var light = new THREE.PointLight(0xffbe78, .82, 4.2, 2);
-      light.position.set(x, 1.65, front + .38); group.add(light);
+      sphere(.075, 10, 8, warm, x, 1.71, front + .24);
     }
-    var acX = half + .16, acZ = -.2;
+    var acX = half - .58, acZ = -.2;
     box(.43, .6, .54, steel, acX, 1.45, acZ);
     var fan = new THREE.Mesh(new THREE.TorusGeometry(.17, .018, 7, 24), steelLight);
     fan.position.set(acX + .22, 1.45, acZ); fan.rotation.y = Math.PI / 2; group.add(fan);
@@ -877,10 +924,7 @@
     box(width * .8, .055, .045, cyan, 0, .16, front + .22);
     // Warm suspended service light illuminates the open workshop floor without a desk/worker prop.
     box(.24, .055, .24, steelLight, 0, wallH - .24, .20);
-    var ceilingDiffuser = new THREE.Mesh(new THREE.BoxGeometry(.52, .035, .34), warm);
-    ceilingDiffuser.position.set(0, wallH - .30, .20); group.add(ceilingDiffuser);
-    var ceilingLight = new THREE.PointLight(0xffc88e, .82, 5.2, 2);
-    ceilingLight.position.set(0, wallH - .46, .20); group.add(ceilingLight);
+    box(.52, .035, .34, warm, 0, wallH - .30, .20);
     box(width + .75, .045, .72, concrete, 0, -.052, front + .43);
     return group;
   }
