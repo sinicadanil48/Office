@@ -2273,7 +2273,7 @@ function updateUI(){
 const threeBackdrop=document.createElement("div");threeBackdrop.id="sceneBackdrop";document.body.insertBefore(threeBackdrop,document.body.firstChild);
 const threeCanvas=document.createElement("canvas");threeCanvas.id="threeRoom";document.body.insertBefore(threeCanvas,document.body.firstChild);
 const officeMobileGPU=/Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
-const officeThreePixelRatio=()=>Math.min(window.devicePixelRatio||1,officeMobileGPU?1.45:2);
+const officeThreePixelRatio=()=>Math.min(window.devicePixelRatio||1,officeMobileGPU?1.75:2);
 const threeRenderer=new THREE.WebGLRenderer({canvas:threeCanvas,antialias:true,alpha:true,powerPreference:"high-performance"});
 threeRenderer.setPixelRatio(officeThreePixelRatio());
 let threeContextLost=false,towerOverviewShadowReady=false;
