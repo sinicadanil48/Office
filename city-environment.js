@@ -610,9 +610,189 @@
       roadWidth: layout.roadWidth,
       outerSideRoadX: layout.outerSideRoadX
     });
-    return { assets: binPositions.length + planterPositions.length + totems.length, busStops: busStopCount };
+    var civicAssets = addCityCivicAssets(THREE, parent, shared, layout);
+    return {
+      assets: binPositions.length + planterPositions.length + totems.length +
+        civicAssets.kiosks + civicAssets.bicycles + civicAssets.bollards,
+      busStops: busStopCount, civicAssets: civicAssets
+    };
   }
 
+
+
+  // Civic mobility, information and street furniture are fitted to existing sidewalks.
+  // Every prop is checked against the established street-grid envelope before instancing.
+  function addCityCivicAssets(THREE, parent, shared, layout) {
+    var dummy = new THREE.Object3D(), bounds = layout.streetGridBounds;
+    function inside(x, z, halfX, halfZ) {
+      return !!bounds &&
+        x - (halfX || 0) >= bounds.minX && x + (halfX || 0) <= bounds.maxX &&
+        z - (halfZ || 0) >= bounds.minZ && z + (halfZ || 0) <= bounds.maxZ;
+    }
+    function place(mesh, index, x, y, z, yaw, sx, sy, sz) {
+      dummy.position.set(x, y, z); dummy.rotation.set(0, yaw || 0, 0);
+      dummy.scale.set(sx == null ? 1 : sx, sy == null ? 1 : sy, sz == null ? 1 : sz);
+      dummy.updateMatrix(); mesh.setMatrixAt(index, dummy.matrix);
+    }
+    function finish(mesh, name) {
+      mesh.name = name; mesh.instanceMatrix.needsUpdate = true;
+      mesh.frustumCulled = false; mesh.castShadow = false; mesh.receiveShadow = false;
+      parent.add(mesh);
+    }
+    var sidewalkOffset = layout.roadWidth / 2 + .65;
+    var kioskX = Math.min(layout.roadLength * .32, layout.outerSideRoadX - 4.5);
+    var kioskCandidates = [
+      { x: -kioskX, z: layout.roadZ + sidewalkOffset, side: 1 },
+      { x: kioskX, z: layout.roadZ + sidewalkOffset, side: 1 },
+      { x: -kioskX, z: layout.roadZ - sidewalkOffset, side: -1 },
+      { x: kioskX, z: layout.roadZ - sidewalkOffset, side: -1 }
+    ].filter(function (item) { return inside(item.x, item.z, .43, .46); });
+    var screenCanvas = document.createElement("canvas");
+    screenCanvas.width = 512; screenCanvas.height = 768;
+    var ctx = screenCanvas.getContext("2d"), gradient = ctx.createLinearGradient(0, 0, 512, 768);
+    gradient.addColorStop(0, "#102b3c"); gradient.addColorStop(1, "#071522");
+    ctx.fillStyle = gradient; ctx.fillRect(0, 0, 512, 768);
+    ctx.fillStyle = "#59d1c9"; ctx.fillRect(34, 36, 444, 9);
+    ctx.fillStyle = "#eaf4f1"; ctx.font = "900 48px Arial"; ctx.fillText("CITY GUIDE", 34, 112);
+    ctx.fillStyle = "#83aeb9"; ctx.font = "700 24px Arial"; ctx.fillText("CORPORATE DISTRICT", 34, 153);
+    ctx.fillStyle = "#183c50"; ctx.fillRect(34, 190, 444, 300);
+    ctx.strokeStyle = "rgba(120,205,202,.38)"; ctx.lineWidth = 5;
+    for (var mx = 82; mx < 470; mx += 78) { ctx.beginPath(); ctx.moveTo(mx,205); ctx.lineTo(mx,470); ctx.stroke(); }
+    for (var mz = 236; mz < 480; mz += 66) { ctx.beginPath(); ctx.moveTo(48,mz); ctx.lineTo(464,mz); ctx.stroke(); }
+    ctx.strokeStyle = "#e2b96e"; ctx.lineWidth = 13; ctx.beginPath();
+    ctx.moveTo(62,420); ctx.lineTo(420,238); ctx.stroke();
+    ctx.fillStyle = "#62e0d2"; ctx.beginPath(); ctx.arc(258,334,16,0,Math.PI*2); ctx.fill();
+    ctx.fillStyle = "#f4dfb6"; ctx.font = "900 27px Arial"; ctx.fillText("YOU ARE HERE",34,548);
+    ctx.fillStyle = "#9eb8c5"; ctx.font = "700 23px Arial";
+    ctx.fillText("BUS 01  ·  CENTRAL PLAZA",34,600);
+    ctx.fillText("BIKE SHARE  ·  PARKS",34,642); ctx.fillText("OFFICES  ·  SERVICES",34,684);
+    ctx.fillStyle = "#59d1c9"; ctx.fillRect(34,716,208,8);
+    var kioskScreenMaterial = new THREE.MeshBasicMaterial({
+      map: textureFromCanvas(THREE, screenCanvas), color: 0xffffff,
+      toneMapped: false, side: THREE.DoubleSide
+    });
+    var kioskUnit = new THREE.BoxGeometry(1,1,1);
+    var kioskBases = new THREE.InstancedMesh(kioskUnit, shared.streetPlanter, kioskCandidates.length);
+    var kioskBodies = new THREE.InstancedMesh(kioskUnit, shared.streetSteel, kioskCandidates.length);
+    var kioskCaps = new THREE.InstancedMesh(kioskUnit, shared.roof, kioskCandidates.length);
+    var kioskScreens = new THREE.InstancedMesh(new THREE.PlaneGeometry(.48,.82), kioskScreenMaterial, kioskCandidates.length);
+    kioskCandidates.forEach(function (item,index) {
+      place(kioskBases,index,item.x,.075,item.z,0,.82,.15,.58);
+      place(kioskBodies,index,item.x,.96,item.z,0,.68,1.68,.43);
+      place(kioskCaps,index,item.x,1.84,item.z,0,.78,.08,.53);
+      place(kioskScreens,index,item.x,1.04,item.z-item.side*.222,item.side>0?Math.PI:0,1,1,1);
+    });
+    finish(kioskBases,"CityCivicKioskBases");
+    finish(kioskBodies,"CityCivicInformationKiosks");
+    finish(kioskCaps,"CityCivicKioskCanopies");
+    finish(kioskScreens,"CityCivicKioskInteractiveMaps");
+
+    // Four compact bike docks are kept on the boulevard's existing sidewalk runs.
+    var bikeX = Math.min(layout.roadLength*.42, layout.outerSideRoadX+8.5);
+    var bikeStations = [
+      {x:-bikeX,z:layout.roadZ+sidewalkOffset,side:1},
+      {x:bikeX,z:layout.roadZ+sidewalkOffset,side:1},
+      {x:-bikeX,z:layout.roadZ-sidewalkOffset,side:-1},
+      {x:bikeX,z:layout.roadZ-sidewalkOffset,side:-1}
+    ].filter(function(item){return inside(item.x,item.z,1.5,.82);});
+    var bikes = [];
+    bikeStations.forEach(function(station){
+      [-.82,0,.82].forEach(function(offset){
+        var item={x:station.x+offset,z:station.z,side:station.side};
+        if(inside(item.x,item.z,.54,.34))bikes.push(item);
+      });
+    });
+    var wheelGeometry = new THREE.TorusGeometry(.225,.025,6,18); wheelGeometry.rotateY(Math.PI/2);
+    var wheels = new THREE.InstancedMesh(wheelGeometry,
+      new THREE.MeshStandardMaterial({color:0x202c35,roughness:.76,metalness:.16}),bikes.length*2);
+    var frames = new THREE.InstancedMesh(new THREE.CylinderGeometry(.016,.016,1,7),
+      new THREE.MeshStandardMaterial({color:0xffffff,roughness:.42,metalness:.58}),bikes.length*5);
+    var saddles = new THREE.InstancedMesh(new THREE.BoxGeometry(.25,.055,.13),
+      new THREE.MeshStandardMaterial({color:0x1b2730,roughness:.72,metalness:.08}),bikes.length);
+    var handlebars = new THREE.InstancedMesh(new THREE.BoxGeometry(.055,.045,.34),shared.streetSteel,bikes.length);
+    var docks = new THREE.InstancedMesh(new THREE.BoxGeometry(.16,.105,.30),shared.streetSteel,bikes.length);
+    var racks = new THREE.InstancedMesh(new THREE.BoxGeometry(2.75,.055,.055),shared.streetSteel,bikeStations.length);
+    var frameIndex=0,wheelIndex=0,axis=new THREE.Vector3(0,1,0);
+    function tube(mesh,index,a,b){
+      var direction=b.clone().sub(a);
+      dummy.position.copy(a).add(b).multiplyScalar(.5);
+      dummy.quaternion.setFromUnitVectors(axis,direction.clone().normalize());
+      dummy.scale.set(1,direction.length(),1);dummy.updateMatrix();mesh.setMatrixAt(index,dummy.matrix);
+    }
+    bikes.forEach(function(bike,index){
+      var rear=new THREE.Vector3(bike.x-.36,.235,bike.z),front=new THREE.Vector3(bike.x+.36,.235,bike.z);
+      var crank=new THREE.Vector3(bike.x+.02,.26,bike.z),seat=new THREE.Vector3(bike.x-.17,.55,bike.z);
+      var head=new THREE.Vector3(bike.x+.21,.53,bike.z);
+      [rear,front].forEach(function(point){
+        dummy.position.copy(point);dummy.quaternion.identity();dummy.scale.set(1,1,1);
+        dummy.updateMatrix();wheels.setMatrixAt(wheelIndex++,dummy.matrix);
+      });
+      [[rear,crank],[crank,seat],[seat,head],[head,front],[crank,front]].forEach(function(pair){
+        tube(frames,frameIndex++,pair[0],pair[1]);
+      });
+      dummy.position.set(bike.x-.17,.59,bike.z);dummy.quaternion.identity();dummy.scale.set(1,1,1);
+      dummy.updateMatrix();saddles.setMatrixAt(index,dummy.matrix);
+      dummy.position.set(bike.x+.23,.59,bike.z);dummy.updateMatrix();handlebars.setMatrixAt(index,dummy.matrix);
+      dummy.position.set(bike.x,.015,bike.z+bike.side*.30);dummy.updateMatrix();docks.setMatrixAt(index,dummy.matrix);
+      var color=new THREE.Color(index%3===0?0xe4b765:0x39bdb4);
+      for(var ti=0;ti<5;ti++)frames.setColorAt(index*5+ti,color);
+    });
+    bikeStations.forEach(function(station,index){
+      dummy.position.set(station.x,.11,station.z+station.side*.30);
+      dummy.rotation.set(0,0,0);dummy.scale.set(1,1,1);dummy.updateMatrix();racks.setMatrixAt(index,dummy.matrix);
+    });
+    finish(wheels,"CityBikeShareWheels");finish(frames,"CityBikeShareFrames");
+    finish(saddles,"CityBikeShareSaddles");finish(handlebars,"CityBikeShareHandlebars");
+    finish(docks,"CityBikeShareDockingPoints");finish(racks,"CityBikeShareRacks");
+
+    // Reflective bollards add a protected edge around each existing bus boarding area.
+    var stopX = Math.min(layout.roadLength*.24,layout.outerSideRoadX-7);
+    var stops=[{x:-stopX,z:layout.roadZ+sidewalkOffset,side:1},{x:stopX,z:layout.roadZ-sidewalkOffset,side:-1}];
+    var bollardPositions=[];
+    stops.forEach(function(stop){
+      [-2.10,2.10].forEach(function(dx){
+        var item={x:stop.x+dx,z:stop.z+stop.side*.64};
+        if(inside(item.x,item.z,.10,.10))bollardPositions.push(item);
+      });
+    });
+    var bollards=new THREE.InstancedMesh(new THREE.CylinderGeometry(.045,.065,.54,9),shared.streetSteel,bollardPositions.length);
+    var bands=new THREE.InstancedMesh(new THREE.CylinderGeometry(.067,.067,.075,9),
+      new THREE.MeshStandardMaterial({color:0xd4e1df,roughness:.42,metalness:.28}),bollardPositions.length);
+    bollardPositions.forEach(function(item,index){
+      place(bollards,index,item.x,.17,item.z,0,1,1,1);
+      place(bands,index,item.x,.31,item.z,0,1,1,1);
+    });
+    finish(bollards,"CityBusStopProtectiveBollards");
+    finish(bands,"CityBusStopBollardReflectors");
+    return {kiosks:kioskCandidates.length,bicycles:bikes.length,bollards:bollardPositions.length};
+  }
+
+  function addCityStreetBanners(THREE,parent,lampPositions,bounds){
+    function inside(item){
+      return item.x>bounds.minX+.30&&item.x<bounds.maxX-.30&&
+        item.z>bounds.minZ+.30&&item.z<bounds.maxZ-.30;
+    }
+    var selected=lampPositions.filter(inside).filter(function(_,index){return index%2===0;}).slice(0,10);
+    if(!selected.length)return 0;
+    var canvas=document.createElement("canvas");canvas.width=256;canvas.height=512;
+    var ctx=canvas.getContext("2d"),gradient=ctx.createLinearGradient(0,0,256,512);
+    gradient.addColorStop(0,"#1c5862");gradient.addColorStop(1,"#102b3c");
+    ctx.fillStyle=gradient;ctx.fillRect(0,0,256,512);
+    ctx.strokeStyle="#e6bf78";ctx.lineWidth=9;ctx.strokeRect(12,12,232,488);
+    ctx.fillStyle="#66ddd1";ctx.font="900 32px Arial";ctx.textAlign="center";ctx.fillText("CITY",128,104);
+    ctx.fillStyle="#f3e5c7";ctx.font="900 52px Arial";ctx.fillText("LIFE",128,174);
+    ctx.fillStyle="#b9d1d1";ctx.font="700 20px Arial";ctx.fillText("CORPORATE",128,264);ctx.fillText("DISTRICT",128,298);
+    ctx.fillStyle="#e6bf78";ctx.fillRect(62,354,132,8);ctx.fillStyle="#65d9ce";ctx.fillRect(82,396,92,8);
+    var material=new THREE.MeshBasicMaterial({map:textureFromCanvas(THREE,canvas),color:0xffffff,toneMapped:false,side:THREE.DoubleSide});
+    var banners=new THREE.InstancedMesh(new THREE.PlaneGeometry(.48,.92),material,selected.length),flag=new THREE.Object3D();
+    selected.forEach(function(item,index){
+      flag.position.set(item.x-.27,1.83,item.z);flag.rotation.set(0,index%2?Math.PI/2:0,0);
+      flag.scale.set(1,1,1);flag.updateMatrix();banners.setMatrixAt(index,flag.matrix);
+    });
+    banners.name="CityDistrictIdentityBanners";banners.frustumCulled=false;
+    banners.castShadow=false;banners.receiveShadow=false;banners.instanceMatrix.needsUpdate=true;
+    parent.add(banners);return selected.length;
+  }
 
   function addBusStopShelters(THREE, parent, shared, layout) {
     var roadSideOffset = layout.roadWidth / 2 + .65;
@@ -846,6 +1026,77 @@
     update(0);
     return update;
   }
+
+  function addCityTransitBuses(THREE,parent,roadZ,outerRoadZ,outerSideRoadX,shared){
+    var points=[
+      new THREE.Vector3(-outerSideRoadX+2.7,0,roadZ),new THREE.Vector3(outerSideRoadX-2.7,0,roadZ),
+      new THREE.Vector3(outerSideRoadX,0,roadZ+2.4),new THREE.Vector3(outerSideRoadX,0,outerRoadZ-2.4),
+      new THREE.Vector3(outerSideRoadX-2.7,0,outerRoadZ),new THREE.Vector3(-outerSideRoadX+2.7,0,outerRoadZ),
+      new THREE.Vector3(-outerSideRoadX,0,outerRoadZ+2.4),new THREE.Vector3(-outerSideRoadX,0,roadZ-2.4)
+    ];
+    var route=new THREE.CatmullRomCurve3(points,true,"centripetal",.18),length=Math.max(1,route.getLength()),samples=320;
+    var xs=new Float32Array(samples),zs=new Float32Array(samples),nx=new Float32Array(samples),nz=new Float32Array(samples),yaw=new Float32Array(samples);
+    for(var i=0;i<samples;i++){
+      var p=route.getPointAt(i/samples),t=route.getTangentAt(i/samples).normalize();
+      xs[i]=p.x;zs[i]=p.z;nx[i]=-t.z;nz[i]=t.x;yaw[i]=Math.atan2(-t.z,t.x);
+    }
+    var count=2;
+    var body=createInstance(THREE,parent,new THREE.BoxGeometry(3.34,.74,.92),
+      new THREE.MeshStandardMaterial({color:0xffffff,roughness:.48,metalness:.24}),count,true);
+    var roof=createInstance(THREE,parent,new THREE.BoxGeometry(3.12,.18,.86),shared.carRoof,count,true);
+    var sideGlass=createInstance(THREE,parent,new THREE.BoxGeometry(2.58,.34,.028),shared.carGlass,count*2,true);
+    var endGlass=createInstance(THREE,parent,new THREE.BoxGeometry(.028,.38,.68),shared.carGlass,count*2,true);
+    var wheels=createInstance(THREE,parent,new THREE.CylinderGeometry(.19,.19,.12,12),shared.rubber,count*4,true);
+    var lights=createInstance(THREE,parent,new THREE.BoxGeometry(.12,.105,.055),shared.headlight,count*2,true);
+    var rearLights=createInstance(THREE,parent,new THREE.BoxGeometry(.11,.13,.055),shared.taillight,count*2,true);
+    var routeCanvas=document.createElement("canvas");routeCanvas.width=384;routeCanvas.height=128;
+    var ctx=routeCanvas.getContext("2d");ctx.fillStyle="#102a39";ctx.fillRect(0,0,384,128);
+    ctx.fillStyle="#5ce0d4";ctx.fillRect(12,12,360,8);ctx.fillStyle="#f3e3bc";
+    ctx.font="900 58px Arial";ctx.textAlign="center";ctx.fillText("CITY BUS  01",192,82);
+    var routePanel=createInstance(THREE,parent,new THREE.PlaneGeometry(.78,.24),
+      new THREE.MeshBasicMaterial({map:textureFromCanvas(THREE,routeCanvas),toneMapped:false,side:THREE.DoubleSide}),count,true);
+    var meshes=[body,roof,sideGlass,endGlass,wheels,lights,rearLights,routePanel];
+    meshes.forEach(function(mesh){mesh.frustumCulled=false;mesh.castShadow=false;});
+    var vehicles=[
+      {start:.16,speed:2.12,direction:1,x:0,z:0,yaw:0},
+      {start:.64,speed:2.02,direction:-1,x:0,z:0,yaw:0}
+    ];
+    vehicles.forEach(function(vehicle,index){
+      body.setColorAt(index,new THREE.Color(index?0x2d6877:0x267d77));
+      roof.setColorAt(index,new THREE.Color(index?0xc3b18d:0xe1dfd0));
+    });
+    if(body.instanceColor)body.instanceColor.needsUpdate=true;
+    if(roof.instanceColor)roof.instanceColor.needsUpdate=true;
+    var dummy=new THREE.Object3D(),lastUpdate=-Infinity;
+    function place(mesh,index,vehicle,ox,oy,oz){
+      var c=Math.cos(vehicle.yaw),s=Math.sin(vehicle.yaw);
+      dummy.position.set(vehicle.x+ox*c+oz*s,-.04+oy,vehicle.z-ox*s+oz*c);
+      dummy.rotation.set(0,vehicle.yaw,0);dummy.scale.set(1,1,1);dummy.updateMatrix();mesh.setMatrixAt(index,dummy.matrix);
+    }
+    function update(time){
+      if(time-lastUpdate<1/30)return;lastUpdate=time;
+      vehicles.forEach(function(vehicle,index){
+        var progress=((vehicle.start+time*vehicle.speed*vehicle.direction/length)%1+1)%1;
+        var sample=progress*samples,a=Math.floor(sample)%samples,b=(a+1)%samples,blend=sample-Math.floor(sample);
+        var x=xs[a]+(xs[b]-xs[a])*blend,z=zs[a]+(zs[b]-zs[a])*blend;
+        var normalX=nx[a]+(nx[b]-nx[a])*blend,normalZ=nz[a]+(nz[b]-nz[a])*blend;
+        var delta=Math.atan2(Math.sin(yaw[b]-yaw[a]),Math.cos(yaw[b]-yaw[a]));
+        vehicle.x=x+normalX*1.37*vehicle.direction;vehicle.z=z+normalZ*1.37*vehicle.direction;
+        vehicle.yaw=yaw[a]+delta*blend+(vehicle.direction<0?Math.PI:0);
+        place(body,index,vehicle,0,.31,0);place(roof,index,vehicle,-.03,.76,0);
+        place(sideGlass,index*2,vehicle,-.06,.48,.475);place(sideGlass,index*2+1,vehicle,-.06,.48,-.475);
+        place(endGlass,index*2,vehicle,1.676,.49,0);place(endGlass,index*2+1,vehicle,-1.676,.49,0);
+        place(routePanel,index,vehicle,1.70,.83,0);
+        place(lights,index*2,vehicle,1.70,.13,.30);place(lights,index*2+1,vehicle,1.70,.13,-.30);
+        place(rearLights,index*2,vehicle,-1.70,.13,.30);place(rearLights,index*2+1,vehicle,-1.70,.13,-.30);
+        var wheel=index*4;
+        for(var side=-1;side<=1;side+=2)for(var axle=-1;axle<=1;axle+=2)place(wheels,wheel++,vehicle,axle*1.08,-.055,side*.40);
+      });
+      meshes.forEach(function(mesh){mesh.instanceMatrix.needsUpdate=true;});
+    }
+    update(0);parent.userData.transitBusCount=count;return update;
+  }
+
   function createSkyDome(THREE, parent) {
     var skyGeometry = new THREE.SphereGeometry(190, 48, 32);
     var skyMaterial = new THREE.ShaderMaterial({
@@ -1585,8 +1836,10 @@
     ]);
     var streetDetails = addCityStreetDetails(THREE, group, shared, {
       siteWidth: siteWidth, roadZ: roadZ, farRoadZ: farRoadZ,
-      roadLength: roadLength, roadWidth: roadWidth, outerSideRoadX: outerSideRoadX
+      roadLength: roadLength, roadWidth: roadWidth, outerSideRoadX: outerSideRoadX,
+      streetGridBounds: streetGridBounds
     });
+    var streetBannerCount = addCityStreetBanners(THREE, group, lampPositions, streetGridBounds);
 
     // Two instanced 360-degree silhouette rings dissolve into the fog at the actual horizon.
     addDistantSkylineRing(THREE, group, shared, 82, mobile ? 38 : 64, 880, 8, 18);
@@ -1596,12 +1849,11 @@
 
     var updateTraffic = addTraffic(THREE, group, roadZ, roadLength, shared, sideRoadX, backRoadZ, mobile);
     var updateOuterTraffic = addTraffic(THREE, group, frontRoadZ, roadLength, shared, outerSideRoadX, outerRoadZ, mobile, 204);
+    var updateTransitBuses = addCityTransitBuses(THREE, group, roadZ, outerRoadZ, outerSideRoadX, shared);
     var updatePedestrians = addPedestrians(THREE, group, roadZ, roadWidth, roadLength, sideRoadX, backRoadZ, outerRoadZ, frontRoadZ, farRoadZ, 11);
     function updateCityTraffic(time) {
-      updateTraffic(time);
-      updateOuterTraffic(time);
-      updatePedestrians(time);
-      trafficSignals(time);
+      updateTraffic(time); updateOuterTraffic(time); updateTransitBuses(time);
+      updatePedestrians(time); trafficSignals(time);
     }
     group.userData.mode = mode;
     group.userData.update = updateCityTraffic;
@@ -1618,6 +1870,11 @@
     group.userData.nearbyBuildingBatches = buildingBatchMetrics.batches;
     group.userData.trafficSignalCount = 4;
     group.userData.streetDetailsCount = streetDetails.assets;
+    group.userData.streetBannerCount = streetBannerCount;
+    group.userData.bicycleCount = streetDetails.civicAssets.bicycles;
+    group.userData.cityKioskCount = streetDetails.civicAssets.kiosks;
+    group.userData.streetBollardCount = streetDetails.civicAssets.bollards;
+    group.userData.transitBusCount = 2;
     group.userData.pedestrianCount = 20;
     return {
       group: group, update: updateCityTraffic, roadZ: roadZ, roadLength: roadLength,
@@ -1626,7 +1883,10 @@
       outerRoadZ: outerRoadZ, buildingCount: buildingBatchMetrics.count,
       buildingBatches: buildingBatchMetrics.batches,
       streetGridBounds: streetGridBounds, busStopCount: streetDetails.busStops,
-      trafficSignalCount: 4, streetDetailsCount: streetDetails.assets, pedestrianCount: 20
+      trafficSignalCount: 4, streetDetailsCount: streetDetails.assets,
+      streetBannerCount: streetBannerCount, bicycleCount: streetDetails.civicAssets.bicycles,
+      cityKioskCount: streetDetails.civicAssets.kiosks, streetBollardCount: streetDetails.civicAssets.bollards,
+      transitBusCount: 2, pedestrianCount: 20
     };
   }
   function addGarageArchitecture(THREE, parent, floorSize, lowDetail) {

@@ -162,9 +162,9 @@ assert.ok(html.includes("new THREE.MeshPhysicalMaterial({color:CORPORATE_TOWER_S
 assert.ok(html.includes("grid-template-columns:32px minmax(0,1fr)!important") && html.includes("overflow:hidden!important"), "Elevator contents must remain inside the responsive rail");
 assert.ok(towerSource.includes("labelZ=maxFloorSize/2+1.05"), "Floor labels must share one aligned facade axis");
 assert.ok(html.includes('pointer-events:none!important;touch-action:none'), "Tower UI overlay must let gestures reach the 3D canvas");
-assert.ok(html.includes('canvas.addEventListener("pointerdown",e=>'), "Tower orbit gestures must be captured on the 3D canvas");
-assert.ok(html.includes('moveByScreen(dx,dy)'), "Tower view must support actual panning");
-assert.ok(html.includes('data-pan="left"') && html.includes('data-pan="right"'), "Tower view must expose directional pan controls");
+assert.ok(html.includes('canvas.addEventListener("pointerdown",event=>'), "Tower/Garage rotation gestures must be captured on the 3D canvas");
+assert.ok(html.includes('towerOrbitYaw-=dx*.0065') && html.includes('towerOrbitPitch=clampTowerOverviewPitch(towerOrbitPitch+dy*.0048)'), "Tower and Garage gestures must rotate the scene instead of panning it");
+assert.ok(!html.includes('data-pan="left"') && !html.includes('data-pan="right"'), "Tower and Garage must not expose directional camera-pan controls");
 assert.ok(html.includes('towerOrbitPanY=0'), "Tower camera target must support vertical panning");
 assert.ok(html.includes('hasUpperFloors=OfficeBuildingFloors.towerProgress(buildingFloors).built>0') && html.includes('switcher.style.setProperty("display",hasUpperFloors&&!state.viewing&&floorPageActive&&!towerOverviewActive?"flex":"none","important")'), "Elevator must appear on the garage as soon as an upper floor exists");
 assert.ok(html.includes(".elevator-up") && html.includes(".elevator-down") && html.includes(".elevator-digit"), "Elevator up/down buttons and floor display must have distinct styles");
@@ -282,7 +282,14 @@ assert.ok(!html.includes('id="officeGrowthDiagnostics"') && !html.includes("INTR
 assert.ok(html.includes('id="officeGrowthVideo"') && html.includes('officeGrowthCinematic{position:fixed;inset:0') && html.includes("object-fit:contain"), "The replacement intro must render as a responsive full-screen video without cropping the source frame");
 console.log("Interface regression: " + required.length + " contracts passed");
 
-assert.ok(html.includes('threeCanvas.style.touchAction="none"') && html.includes('towerOrbitZoom=clamp(towerOrbitZoom*dist/gesture.distance,.4,3)'), "Garage and tower overview must preserve two-finger pinch zoom and pan without browser gesture interception");
+const towerOrbitStart = html.indexOf("let towerOrbitYaw=.55");
+const towerOrbitEnd = html.indexOf("function endgameResetCompany(startAt=", towerOrbitStart);
+const towerOrbitSource = html.slice(towerOrbitStart, towerOrbitEnd);
+assert.ok(towerOrbitSource.includes('tower-orbit-rotation') && towerOrbitSource.includes('ВРАЩЕНИЕ 360°'), "Garage and tower overview must expose rotation as the only camera control");
+assert.ok(!/data-pan=|data-mode=|data-orbit="in"|data-orbit="out"/.test(towerOrbitSource), "Garage and tower overview must not expose pan or zoom buttons");
+assert.ok(!towerOrbitSource.includes('towerOrbitZoom=clamp') && !towerOrbitSource.includes('Math.exp(-event.deltaY') && !towerOrbitSource.includes('dist/gesture.distance'), "Mouse wheel and pinch gestures must not zoom the garage or tower camera");
+assert.ok(towerOrbitSource.includes('mode:"multiRotate"') && towerOrbitSource.includes('towerOrbitYaw-=dx*.0065'), "Single-finger and multi-finger gestures must rotate the garage/tower camera");
+assert.ok(html.includes('id="city-rotate-only-controls"'), "Rotate-only controls must have a dedicated compact layout");
 assert.ok(html.includes("const cabX=.25,cabY=.015,cabZ=1.75,cabW=1.5,cabH=.76,cabD=.5") && html.includes("function garageCabinetReservedZone()") && html.includes("return{x:0,y:1,w:.5,h:1.5};"), "Garage cabinet must sit into the floor on a reserved three-cell 0.5 × 1.5 m footprint");
 assert.ok(!html.includes("box(safeN*.34,wallH-.075,.12,.92,.035,.055,teal)") && !html.includes("box(.12,wallH-.075,safeN*.34,.055,.035,.92,teal)"), "The two turquoise ceiling rails that obstruct garage placement must be removed");
 
@@ -382,6 +389,12 @@ assert.ok(citySource.includes("time - lastTrafficUpdate < 1 / 30"), "Instanced t
 assert.ok(citySource.includes("BatchedCityAsphalt") && citySource.includes("BatchedRoadWetness") && citySource.includes("BatchedCitySidewalks"), "Static roads and sidewalks must be batched rather than submitted as dozens of separate meshes");
 assert.ok(citySource.includes("routeSamples = 384") && citySource.includes("route.getPointAt(sampleIndex / routeSamples)"), "Traffic routes must be pre-sampled once before the animation loop");
 assert.ok(citySource.includes("function addPedestrians(") && citySource.includes("var updatePedestrians = addPedestrians(") && citySource.includes("updatePedestrians(time)"), "The city must include lightweight animated pedestrians on sidewalks and park paths");
+assert.ok(citySource.includes("function addCityCivicAssets(") && citySource.includes("CityCivicInformationKiosks") && citySource.includes("CityCivicKioskInteractiveMaps"), "The city must add public information kiosks without replacing existing architecture");
+assert.ok(citySource.includes("CityBikeShareWheels") && citySource.includes("CityBikeShareFrames") && citySource.includes("CityBikeShareRacks"), "The existing boulevard sidewalks must gain a batched public bicycle-share system");
+assert.ok(citySource.includes("CityBusStopProtectiveBollards") && citySource.includes("CityDistrictIdentityBanners"), "Bus stops and existing lamp posts must receive street-level safety and identity details");
+assert.ok(citySource.includes("function addCityTransitBuses(") && citySource.includes("var updateTransitBuses = addCityTransitBuses(") && citySource.includes("updateTransitBuses(time)") && citySource.includes("CITY BUS  01"), "Two animated public buses must use the existing connected roadway loop");
+assert.ok(citySource.includes("function inside(x, z, halfX, halfZ)") && citySource.includes("layout.streetGridBounds") && citySource.includes("inside(item.x,item.z,.43,.46)"), "New civic street assets must be constrained to the pre-existing street-grid envelope");
+
 assert.ok(html.includes("const renderInterval=officeMobileGPU?25:(1000/60)") && html.includes("if(!threeLastScheduledRenderAt||frameTime-threeLastScheduledRenderAt>=renderInterval)"), "The renderer must pace mobile GPU submissions instead of rendering at every requestAnimationFrame");
 assert.ok(html.includes("threeRenderer.shadowMap.autoUpdate=false;") && html.includes("threeRenderer.shadowMap.needsUpdate=true;") && html.includes("threeRenderer.shadowMap.autoUpdate=true;"), "The static city shadow map must be baked once in Tower view and restored for the animated office");
 assert.ok(html.includes("if(floorPageActive&&!towerOverviewActive&&!document.hidden)draw();"), "The hidden 2D office canvas must not redraw while the standalone tower fills the screen");
