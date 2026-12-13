@@ -2273,7 +2273,7 @@ function updateUI(){
 const threeBackdrop=document.createElement("div");threeBackdrop.id="sceneBackdrop";document.body.insertBefore(threeBackdrop,document.body.firstChild);
 const threeCanvas=document.createElement("canvas");threeCanvas.id="threeRoom";document.body.insertBefore(threeCanvas,document.body.firstChild);
 const officeMobileGPU=/Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
-const officeThreePixelRatio=()=>Math.min(window.devicePixelRatio||1,officeMobileGPU?1.75:2);
+const officeThreePixelRatio=()=>Math.min(window.devicePixelRatio||1,officeMobileGPU?1.45:2);
 const threeRenderer=new THREE.WebGLRenderer({canvas:threeCanvas,antialias:true,alpha:true,powerPreference:"high-performance"});
 threeRenderer.setPixelRatio(officeThreePixelRatio());
 let threeContextLost=false,towerOverviewShadowReady=false;
@@ -2284,7 +2284,7 @@ threeRenderer.outputColorSpace=THREE.SRGBColorSpace;threeRenderer.toneMapping=TH
 const threeScene=new THREE.Scene();threeScene.background=null;threeScene.fog=new THREE.Fog(0x111820,18,52);
 const threeAmbientLight=new THREE.AmbientLight(0x9aa9b8,.52);threeScene.add(threeAmbientLight);
 const threeHemisphereLight=new THREE.HemisphereLight(0xdde9f5,0x35414b,.46);threeScene.add(threeHemisphereLight);
-const keyLight=new THREE.DirectionalLight(0xffc89a,1.28);keyLight.position.set(-9,18,11);keyLight.castShadow=true;keyLight.shadow.mapSize.set(1024,1024);keyLight.shadow.camera.left=-18;keyLight.shadow.camera.right=18;keyLight.shadow.camera.top=18;keyLight.shadow.camera.bottom=-18;keyLight.shadow.bias=-.00035;keyLight.shadow.radius=4;threeScene.add(keyLight);
+const keyLight=new THREE.DirectionalLight(0xffc89a,1.28);keyLight.position.set(-9,18,11);keyLight.castShadow=true;keyLight.shadow.mapSize.set(officeMobileGPU?768:1024,officeMobileGPU?768:1024);keyLight.shadow.camera.left=-18;keyLight.shadow.camera.right=18;keyLight.shadow.camera.top=18;keyLight.shadow.camera.bottom=-18;keyLight.shadow.bias=-.00035;keyLight.shadow.radius=4;threeScene.add(keyLight);
 const fillLight=new THREE.DirectionalLight(0x566b80,.28);fillLight.position.set(12,9,-10);threeScene.add(fillLight);
 let threeEnvironmentGroup=null,threeEnvironmentTier=-1,threeAtmosphereTransition=null;
 let towerOverviewActive=false,towerOverviewMode="garage",towerOverviewGroup=null,threeBuildingStackGroup=null,threeBuildingStackSignature="",towerOverviewPrevious=null,towerOverviewFloorHits=[],towerOverviewWorkers=[],towerOverviewPulseMaterials=[];
@@ -4891,7 +4891,7 @@ function createITBranchPrototype(kind){
 }
 
 /* ── Dev 3D assembly editor: model loaders, per-cell assembly presets ── */
-const dev3dState={type:"desk_1",tab:"furniture",parts:[],selected:-1,assets:{},names:[],ready:false,loading:false,renderer:null,scene:null,camera:null,root:null,stage:null,raf:0,mixer:null,previewObjects:[],raycaster:null,pointer:null};
+const dev3dState={type:"desk_1",tab:"furniture",parts:[],selected:-1,assets:{},names:[],ready:false,loading:false,active:false,renderer:null,scene:null,camera:null,root:null,stage:null,raf:0,lastFrameAt:0,mixer:null,previewObjects:[],raycaster:null,pointer:null};
 const dev3dPresets=(()=>{try{const p=JSON.parse(localStorage.getItem("office_custom_presets")||"{}")||{};if(p.ceo){delete p.ceo;localStorage.setItem("office_custom_presets",JSON.stringify(p));}return p;}catch(e){return {};}})();const dev3dGameMixers=[],dev3dProceduralRigs=[],dev3dTypingControllers=[];
 const dev3dFurnitureMaterial=()=>new THREE.MeshStandardMaterial({map:dev3dState.atlas,roughness:.65});
 function dev3dStatus(t){const e=$("dev3dStatus");if(e)e.textContent=t;}
@@ -4914,8 +4914,10 @@ function dev3dInitView(){
  dev3dUpdateStage();
  dev3dState.root=new THREE.Group();dev3dState.scene.add(dev3dState.root);dev3dState.raycaster=new THREE.Raycaster();dev3dState.pointer=new THREE.Vector2();canvas.addEventListener("pointerdown",dev3dSelectPreviewObject);
  const resize=()=>{const w=canvas.clientWidth||360,h=canvas.clientHeight||300;dev3dState.renderer.setSize(w,h,false);dev3dState.camera.aspect=w/h;dev3dState.camera.updateProjectionMatrix();};new ResizeObserver(resize).observe(canvas);resize();
- const loop=()=>{dev3dState.raf=requestAnimationFrame(loop);if(dev3dState.mixer)dev3dState.mixer.update(.016);dev3dState.renderer.render(dev3dState.scene,dev3dState.camera);};loop();
+ if(dev3dState.active)dev3dSetActive(true);
 }
+function dev3dRenderFrame(now){dev3dState.raf=0;if(!dev3dState.active||document.hidden||!dev3dState.renderer)return;const time=Number(now)||performance.now(),dt=dev3dState.lastFrameAt?Math.min(.05,Math.max(.001,(time-dev3dState.lastFrameAt)/1000)):.016;dev3dState.lastFrameAt=time;if(dev3dState.mixer)dev3dState.mixer.update(dt);dev3dState.renderer.render(dev3dState.scene,dev3dState.camera);if(dev3dState.active&&!document.hidden)dev3dState.raf=requestAnimationFrame(dev3dRenderFrame);}
+function dev3dSetActive(active){dev3dState.active=!!active;if(!dev3dState.active||document.hidden){if(dev3dState.raf)cancelAnimationFrame(dev3dState.raf);dev3dState.raf=0;dev3dState.lastFrameAt=0;return;}if(dev3dState.renderer&&!dev3dState.raf){dev3dState.lastFrameAt=0;dev3dState.raf=requestAnimationFrame(dev3dRenderFrame);}}
 function dev3dCloneAsset(asset){const key=String(asset),kind=key.startsWith("prototype:")?key.slice(10):"",src=dev3dState.assets[asset]||(kind?((["agency_studio","agency_project","agency_contract_hub"].includes(kind))?createAgencyWorkplaceModel(kind):(["media_ads","media_studio","trade_terminal","invest_terminal"].includes(kind)?createBusinessBranchPrototype(kind):createITBranchPrototype(kind))):null);if(!src)return null;const obj=key.startsWith("character:")&&THREE.SkeletonUtils?THREE.SkeletonUtils.clone(src):src.clone(true);return obj;}
 function dev3dNormalize(obj,target=.84){obj.updateMatrixWorld(true);let b=new THREE.Box3().setFromObject(obj),size=b.getSize(new THREE.Vector3()),factor=target/Math.max(size.x,size.z,.0001);obj.scale.multiplyScalar(factor);obj.updateMatrixWorld(true);b.setFromObject(obj);const c=b.getCenter(new THREE.Vector3());obj.position.x-=c.x;obj.position.z-=c.z;obj.position.y-=b.min.y;obj.userData.dev3dPlacementOffset={x:obj.position.x,y:obj.position.y,z:obj.position.z};return obj;}
 function dev3dPlace(obj,p){const pivot=new THREE.Group();pivot.name="dev3dRotationPivot";pivot.add(obj);pivot.position.set(Number(p.x)||0,Number(p.y)||0,Number(p.z)||0);pivot.rotation.order="XYZ";pivot.rotation.set(THREE.MathUtils.degToRad(Number(p.rotX)||0),THREE.MathUtils.degToRad(Number(p.rot)||0),THREE.MathUtils.degToRad(Number(p.rotZ)||0));pivot.scale.setScalar(Number(p.scale)||1);return pivot;}
@@ -5006,8 +5008,8 @@ async function dev3dLoad(){
   dev3dStatus("Ошибка загрузки внешних моделей: "+(error.message||"неизвестная ошибка")+". Процедурные прототипы доступны.");
  }
 }
-function dev3dOpen(){if(!devUnlocked)return;const proto=dev3dState.type.startsWith("prototype_")?dev3dState.type.slice(10):null;dev3dState.parts=(dev3dPresets[dev3dPresetKey(dev3dState.type)]||dev3dPresets[dev3dState.type]|| (proto?[{asset:"prototype:"+proto,name:"3D прототип · "+proto,x:0,y:0,z:0,rot:0,scale:1}]:[])).map(p=>({...p}));dev3dRenderParts();$("dev3dModal").classList.add("show");$("dev3dModal").setAttribute("aria-hidden","false");dev3dInitView();dev3dLoad();}
-function dev3dClose(){$("dev3dModal").classList.remove("show");$("dev3dModal").setAttribute("aria-hidden","true");}
+function dev3dOpen(){if(!devUnlocked)return;const proto=dev3dState.type.startsWith("prototype_")?dev3dState.type.slice(10):null;dev3dState.parts=(dev3dPresets[dev3dPresetKey(dev3dState.type)]||dev3dPresets[dev3dState.type]|| (proto?[{asset:"prototype:"+proto,name:"3D прототип · "+proto,x:0,y:0,z:0,rot:0,scale:1}]:[])).map(p=>({...p}));dev3dRenderParts();$("dev3dModal").classList.add("show");$("dev3dModal").setAttribute("aria-hidden","false");dev3dInitView();dev3dSetActive(true);dev3dLoad();}
+function dev3dClose(){dev3dSetActive(false);$("dev3dModal").classList.remove("show");$("dev3dModal").setAttribute("aria-hidden","true");}
 function dev3dRenderLibrary(){
  const box=$("dev3dLibrary");if(!box)return;box.innerHTML="";
  const entries=dev3dState.tab==="furniture"?dev3dState.names:[{key:"character:employee",name:"Typing.glb — Сотрудник"}];
@@ -5949,8 +5951,7 @@ function updateAutomaticPartitionDoors(nowMs){
  if(!threeFurnitureGroup||!threeScene)return;
  const actors=[],seen=new Set();
  const addActor=actor=>{if(actor&&actor.getWorldPosition&&!seen.has(actor)){seen.add(actor);actors.push(actor);}};
- threeFurnitureGroup.traverse(g=>{if(g.userData?.character)addActor(g.userData.character);});
- threeOfficeControllers.forEach(c=>{if(c.character){c.character.userData.isWorker=true;addActor(c.character);}});
+  threeOfficeControllers.forEach(c=>{if(c.character){c.character.userData.isWorker=true;addActor(c.character);}});
  sysadminControllers.forEach(c=>{if(c.character){c.character.userData.isAdmin=true;addActor(c.character);}});
  threeAgencyStaffModels.forEach(m=>{if(m.holder){m.holder.userData.isWorker=true;addActor(m.holder);}});
  threeFurnitureGroup.traverse(g=>{const ch=g.userData?.character;if(ch){if(g.userData.object?.type==="sysadmin")ch.userData.isAdmin=true;else ch.userData.isWorker=true;addActor(ch);}});
@@ -5976,13 +5977,13 @@ function updateAutomaticPartitionDoors(nowMs){
   doorPivot.rotation.y=next;
  });
 }
-let threeRenderRaf=0,threeRenderLoopEnabled=false;
+let threeRenderRaf=0,threeRenderLoopEnabled=false,threeLastDoorUpdateAt=0;
 let threeLoopErrorAt=0,threeLoopFailureCount=0,threeLastScheduledRenderAt=0;
 function startThreeRenderLoop(){
  if(window.__officeGrowth3DActive||threeRenderLoopEnabled||threeContextLost)return;
  threeRenderLoopEnabled=true;
  threeLastScheduledRenderAt=0;
- const renderInterval=officeMobileGPU?25:(1000/60);
+ const renderInterval=officeMobileGPU?(1000/30):(1000/60);
  const frame=(frameTime)=>{
   if(!threeRenderLoopEnabled)return;
   try{
@@ -6834,7 +6835,6 @@ function renderThreeScene(){
   threeLastRenderAt=renderNow;
   return;
  }
- updateAutomaticPartitionDoors(renderNow);
  // Render at the display refresh rate; expensive scene-signature checks are throttled separately.
  if(renderNow-threeLastSceneCheckAt>=500){threeLastSceneCheckAt=renderNow;const sig=getThreeSceneSignature();if(sig!==threeSceneSignature)rebuildThreeScene();}
  const nowMs=performance.now();updateThreeAtmosphere(nowMs);if(officeIntroCinematic){const k=Math.min(1,Math.max(0,(nowMs-officeIntroCinematic.start)/officeIntroCinematic.duration)),pulse=Math.sin(k*Math.PI);keyLight.intensity=1.15+.22*pulse;fillLight.intensity=.28+.08*pulse;threeAmbientLight.intensity=.52+.07*pulse;threeCameraCacheKey="";updateThreeCamera();}const now=nowMs/1000,frameDt=Math.min(.05,Math.max(.001,(nowMs-(threeLastRenderAt||nowMs-16))/1000));threeLastRenderAt=nowMs;dev3dGameMixers.forEach(m=>m.update(frameDt));dev3dTypingControllers.forEach(r=>r.update(frameDt));dev3dProceduralRigs.forEach(r=>{const t=now+r.phase;r.arms.forEach((b,i)=>{b.rotation.z=Math.sin(t*4+i*.7)*.10;b.rotation.x=Math.sin(t*6+i)*.06;});r.heads.forEach(b=>{b.rotation.x=.035+Math.sin(t*.8)*.025;});});
@@ -6842,7 +6842,7 @@ function renderThreeScene(){
  threeOfficeControllers.forEach(controller=>controller.update(frameDt,now));threeAgencyStaffModels.forEach(m=>agencyStaffUpdate(m,frameDt,now));threeBranchStaffModels.forEach(m=>{m.character.userData.state=m.person.assigned===false?"idle":officeStaffWorkState(m.role.id);m.character.userData.update?.(now+m.phase);});threeFurnitureGroup?.children.forEach(node=>node.userData?.update?.(frameDt));officeEnsureVisitorMesh();officeIncident3DUpdate(frameDt,now);
  sysadminControllers.forEach(controller=>controller.update(frameDt,now));
  // Use the axis-aware proximity updater: detect approach from either side of the partition.
- updateAutomaticPartitionDoors(now);
+ if(nowMs-threeLastDoorUpdateAt>=1000/20){threeLastDoorUpdateAt=nowMs;updateAutomaticPartitionDoors(nowMs);}
  updateVip3DMarker(now);
  if(Date.now()>=sysadminNextBreakAt){
   const candidates=currentLayout().filter(o=>o.type==="desk"&&!sysadminIsBroken(o));
@@ -7550,6 +7550,7 @@ function go(page){
  $("floorActions").style.display=page==="floor"&&!buildPreviewState?"flex":"none";
  floorPageActive=page==="floor";updateBuildingFloorUI();
  if(page==="floor"){closeShop();draw();}
+ if(floorPageActive||towerOverviewActive)requestThreeRender();else stopThreeRenderLoop();
  if(page==="business"){businessRender();officeEndgameUI?.render();}
  if(page==="development")setTimeout(developmentCenter,60);
  if(page==="settings")settingsRender();
@@ -9292,19 +9293,19 @@ let last=performance.now(),incomeTimer=0;
 function spawnVip(){if(activeVip&&Date.now()>activeVip.expires)activeVip=null;if(!activeVip&&Date.now()-lastVipAt>=35000){const workers=state.layout.filter(o=>o.type==="ceo");const eligible=workers.length?workers:state.layout.filter(o=>o.type==="desk");if(eligible.length){const o=eligible[Math.floor(Math.random()*eligible.length)];activeVip={x:o.x,y:o.y,expires:Date.now()+15000};lastVipAt=Date.now();toast("Появилась VIP-сделка!");}}}
 function closeVipDeal(){if(!activeVip)return;const amount=companyIncomeFor()*15;state.balance+=amount;state.prestige+=5;floaters.push({x:activeVip.x,y:activeVip.y,amount,t:performance.now()});activeVip=null;const msg="СДЕЛКА! +"+money(amount)+" · +5 престижа";showNotice(msg);addEventFeed(msg);save();syncPlayer(false);updateUI();haptic();}
 const _officeMoodIncomeFor=incomeFor;incomeFor=function(layout,tier=floorTier,at=Date.now()){const total=_officeMoodIncomeFor(layout,tier,at),owner=buildingFloors.find(f=>floorLayouts[f.id]===layout);if(!owner||state.viewing)return total;const workers=layout.filter(o=>o.type==="desk"),controllerFor=o=>Number(owner.id)===Number(activeFloorId)?threeOfficeControllers.get(o):null,moods=workers.map(o=>controllerFor(o)?.mood??o.employeeSim?.mood??100);if(!moods.length)return total;const avg=moods.reduce((a,b)=>a+b,0)/moods.length,energies=workers.map(o=>controllerFor(o)?.energy??o.employeeSim?.energy??100),avgEnergy=energies.reduce((a,b)=>a+b,0)/energies.length;const moodFactor=1-Math.max(0,60-avg)*.0015,energyFactor=.45+avgEnergy*.0055;return total*moodFactor*energyFactor;};
-let gameFrameId=0;
-function scheduleGameLoop(){if(!gameFrameId&&!document.hidden)gameFrameId=requestAnimationFrame(tick);}
+let gameFrameId=0,lastBalanceDisplayAt=0,lastIncomeRecalcAt=0,cachedGameIncome=0;
+function scheduleGameLoop(){if(!gameFrameId&&!document.hidden)gameFrameId=window.setTimeout(()=>tick(performance.now()),50);}
 function tick(now){gameFrameId=0;spawnVip();
- const dt=Math.min((now-last)/1000,.1);last=now;officeNpcTick(dt);/* employee movement is handled by the unified 3D OfficeCharacterController */
- if(!state.viewing){const inc=companyIncomeFor();if(inc>0){const earned=inc*dt;state.balance+=earned;state.totalEarned+=earned;incomeTimer+=dt;if(incomeTimer>=3){incomeTimer=0;const workers=state.layout.filter(o=>o.type==="desk");workers.forEach(o=>floaters.push({x:o.x,y:o.y,amount:25,t:now}));localSave();updateUI();}}}
- if(!towerOverviewActive)updateLiveBalanceDisplay();
- if(floorPageActive&&!towerOverviewActive&&!document.hidden)draw();scheduleGameLoop();
+ const dt=Math.min((now-last)/1000,.25);last=now;officeNpcTick(dt);/* employee movement is handled by the unified 3D OfficeCharacterController */
+ if(!state.viewing){if(!lastIncomeRecalcAt||now-lastIncomeRecalcAt>=500){cachedGameIncome=companyIncomeFor();lastIncomeRecalcAt=now;}const inc=cachedGameIncome;if(inc>0){const earned=inc*dt;state.balance+=earned;state.totalEarned+=earned;incomeTimer+=dt;if(incomeTimer>=3){incomeTimer=0;const workers=state.layout.filter(o=>o.type==="desk");workers.forEach(o=>floaters.push({x:o.x,y:o.y,amount:25,t:now}));localSave();updateUI();}}}
+ if(!towerOverviewActive&&now-lastBalanceDisplayAt>=200){lastBalanceDisplayAt=now;updateLiveBalanceDisplay();}
+ if(floorPageActive&&!towerOverviewActive&&!document.hidden&&!threeRenderer)draw();scheduleGameLoop();
 }
 window.addEventListener("resize",resize);
 window.visualViewport?.addEventListener("resize",()=>{requestAnimationFrame(()=>{resize();if(floorPageActive&&!document.hidden)startThreeRenderLoop();});});
 window.addEventListener("orientationchange",()=>{requestAnimationFrame(()=>{resize();if(floorPageActive&&!document.hidden)startThreeRenderLoop();});});
 const officeTelegramWebApp=window.Telegram?.WebApp;if(officeTelegramWebApp?.onEvent){officeTelegramWebApp.onEvent("viewportChanged",()=>{requestAnimationFrame(()=>{resize();if(floorPageActive&&!document.hidden)startThreeRenderLoop();});});}
-document.addEventListener("visibilitychange",()=>{if(document.hidden){save();stopThreeRenderLoop();if(gameFrameId){cancelAnimationFrame(gameFrameId);gameFrameId=0;}}else{last=performance.now();scheduleGameLoop();if(floorPageActive||towerOverviewActive){if(floorPageActive)draw();resizeThree();requestThreeRender();startThreeRenderLoop();}}});
+document.addEventListener("visibilitychange",()=>{if(document.hidden){save();stopThreeRenderLoop();if(gameFrameId){clearTimeout(gameFrameId);gameFrameId=0;}dev3dSetActive(false);}else{last=performance.now();scheduleGameLoop();dev3dSetActive($("dev3dModal")?.classList.contains("show"));if(floorPageActive||towerOverviewActive){if(floorPageActive)draw();resizeThree();requestThreeRender();startThreeRenderLoop();}}});
 updateUI();renderTop();renderCompanies();businessEnsure();businessRender();resize();renderAllFurniturePreviews();scheduleGameLoop();$("hudPlayer").textContent=player;dev3dLoad();$("page-floor").querySelector(".stats").querySelectorAll(".stat").forEach(el=>$("hudStats").appendChild(el));$("topHud").appendChild($("page-floor").querySelector(".view-banner"));document.body.appendChild(canvas);document.body.appendChild($("shop"));document.body.appendChild($("upgradeCard"));resize();
 loadPlayer().then(async()=>{state.layout.forEach(o=>{if(!o.id)o.id=makeCyberObjectId();});window.__officePlayerReady=true;window.__officeTutorialPlayerId=String(playerId);requestAnimationFrame(()=>window.__officeIntroInit?.());await refreshLeaderboard();renderTop();renderCompanies();const nowOffline=Date.now(),offlineStart=Math.max(previousVisit,nowOffline-28800000),elapsed=Math.max(0,(nowOffline-offlineStart)/1000),inc=companyIncomeFor(nowOffline);if(elapsed>60&&inc>0){const cuts=[offlineStart,nowOffline],ddosEnd=cyberSecurityState.activeDebuffs.ddosUntil||0;if(ddosEnd>offlineStart&&ddosEnd<nowOffline)cuts.push(ddosEnd);Object.values(cyberSecurityState.activeDebuffs.blockedDesks||{}).forEach(until=>{if(until>offlineStart&&until<nowOffline)cuts.push(until);});cuts.sort((a,b)=>a-b);for(let n=0;n<cuts.length-1;n++){const a=cuts[n],b=cuts[n+1];if(b>a){const mid=a+(b-a)/2;offlineReward+=(b-a)/1000*companyIncomeFor(mid)*.5;}}offlineReward=Math.max(0,offlineReward);$("offlineText").textContent="Офис работал без вас "+Math.floor(elapsed/60)+" мин и принёс "+money(offlineReward)+".";$("offlineModal").classList.add("show");}localSave();cyberTick();setInterval(cyberTick,1000);fitLargeFloorCamera();resize();window.__officeTutorialLayout=()=>state.layout.some(o=>o.type==="desk");requestAnimationFrame(()=>{if(localStorage.getItem("office_tutorial_pending:"+playerId)==="1"&&(state.doorSetupCompleted||state.entranceDoorSide==="left"||state.entranceDoorSide==="right"))setTimeout(()=>window.__officeTutorialStart?.(),900);});});
 $("claimOffline").addEventListener("click",()=>{state.balance+=offlineReward;state.totalEarned+=offlineReward;offlineReward=0;$("offlineModal").classList.remove("show");save();syncPlayer(false);updateUI();haptic();});
