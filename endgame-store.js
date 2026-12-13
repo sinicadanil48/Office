@@ -56,18 +56,21 @@
  function myHolding(endgame){return endgame?.holdings?.directory?.find(h=>h.id===endgame?.holdings?.ownId)||null;}
  function ownedDistricts(endgame){const id=endgame?.holdings?.ownId;return id?(endgame?.districts?.items||[]).filter(d=>d.ownerId===id):[];}
  function modifiers(endgame){
-  const state=normalize(endgame),ipo=state.ipo,holding=myHolding(state),owned=ownedDistricts(state),has=id=>owned.some(d=>d.id===id);
-  const perk=ipo.perks;
+  const state=endgame&&typeof endgame==="object"?endgame:{},ipo=state.ipo||{},holdings=state.holdings||{},districts=state.districts||{};
+  const holding=(holdings.directory||[]).find(h=>h.id===holdings.ownId)||null,items=districts.items||[];
+  const has=id=>items.some(d=>d.id===id&&d.ownerId===holdings.ownId&&!!holdings.ownId);
+  const perk=ipo.perks||{},stars=clamp(ipo.lifetimeStars,0,100000);
   return Object.freeze({
-   incomeMultiplier:(1+.15*ipo.lifetimeStars)*(holding&&holding.level>=2?1.10:1)*(has("city")?1.20:1),
+   incomeMultiplier:(1+.15*stars)*(holding&&holding.level>=2?1.10:1)*(has("city")?1.20:1),
    prestigeMultiplier:has("government")?1.15:1,
-   constructionDiscount:Math.min(.38,perk.buildSpeed*.03+(has("port")?.15:0)),
-   furnitureDiscount:Math.min(.38,perk.furnitureDiscount*.05+(has("port")?.15:0)),
-   attackMultiplier:(1+perk.pvpPower*.05)*(holding&&holding.level>=3?1.03:1),
-   defenseMultiplier:(1+perk.pvpPower*.05)*(has("government")?1.15:1)*(holding&&holding.level>=3?1.08:1),
+   constructionDiscount:Math.min(.38,(Number(perk.buildSpeed)||0)*.03+(has("port")?.15:0)),
+   furnitureDiscount:Math.min(.38,(Number(perk.furnitureDiscount)||0)*.05+(has("port")?.15:0)),
+   attackMultiplier:(1+(Number(perk.pvpPower)||0)*.05)*(holding&&holding.level>=3?1.03:1),
+   defenseMultiplier:(1+(Number(perk.pvpPower)||0)*.05)*(has("government")?1.15:1)*(holding&&holding.level>=3?1.08:1),
    classDamageMultiplier:has("tech")?1.12:1,
-   eloSafe:has("suburb")||!!(holding&&holding.level>=4),
-   contractSlots:1+perk.contractSlots,
+   eloSafe:has("suburb"),
+   eloLossProtection:holding&&holding.level>=4?.25:0,
+   contractSlots:1+(Number(perk.contractSlots)||0),
    holdingIncomeBonus:holding&&holding.level>=2?.10:0
   });
  }
