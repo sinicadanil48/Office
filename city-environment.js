@@ -505,27 +505,26 @@
       new THREE.Vector3(-sideRoadX, 0, backRoadZ + 2.1)
     ];
     var route = new THREE.CatmullRomCurve3(curvePoints, true, "centripetal", .18);
-    var routeLength = Math.max(1, route.getLength());
-    var rnd = seeded(418 + (Number(trafficSeed) || 0)), cars = [];
-    for (var i = 0; i < count; i++) {
-      cars.push({
-        start: i / count + rnd() * .018,
-        speed: 2.25 + rnd() * .7,
-        direction: i % 2 ? -1 : 1,
-        x: 0, z: 0, yaw: 0
-      });
+    var routeLength = Math.max(1, route.getLength()), routeSamples = 384;
+    var routeX = new Float32Array(routeSamples), routeZ = new Float32Array(routeSamples);
+    var normalX = new Float32Array(routeSamples), normalZ = new Float32Array(routeSamples), routeYaw = new Float32Array(routeSamples);
+    for (var sampleIndex = 0; sampleIndex < routeSamples; sampleIndex++) {
+      var samplePoint = route.getPointAt(sampleIndex / routeSamples);
+      var sampleTangent = route.getTangentAt(sampleIndex / routeSamples).normalize();
+      routeX[sampleIndex] = samplePoint.x;routeZ[sampleIndex] = samplePoint.z;
+      normalX[sampleIndex] = -sampleTangent.z;normalZ[sampleIndex] = sampleTangent.x;
+      routeYaw[sampleIndex] = Math.atan2(-sampleTangent.z, sampleTangent.x);
     }
+    var rnd = seeded(418 + (Number(trafficSeed) || 0)), cars = [];
+    for (var i = 0; i < count; i++) cars.push({
+      start: i / count + rnd() * .018, speed: 2.25 + rnd() * .7,
+      direction: i % 2 ? -1 : 1, x: 0, z: 0, yaw: 0
+    });
     var dummy = new THREE.Object3D(), lastTrafficUpdate = -Infinity;
     function place(mesh, index, car, ox, oy, oz) {
       var yaw = car.yaw, cos = Math.cos(yaw), sin = Math.sin(yaw);
-      dummy.position.set(
-        car.x + ox * cos + oz * sin,
-        -.04 + oy,
-        car.z - ox * sin + oz * cos
-      );
-      dummy.rotation.set(0, yaw, 0);
-      dummy.scale.set(1, 1, 1);
-      dummy.updateMatrix();
+      dummy.position.set(car.x + ox * cos + oz * sin, -.04 + oy, car.z - ox * sin + oz * cos);
+      dummy.rotation.set(0, yaw, 0);dummy.scale.set(1, 1, 1);dummy.updateMatrix();
       mesh.setMatrixAt(index, dummy.matrix);
     }
     function update(time) {
@@ -533,31 +532,26 @@
       lastTrafficUpdate = time;
       cars.forEach(function (car, i) {
         var u = ((car.start + time * car.speed * car.direction / routeLength) % 1 + 1) % 1;
-        var point = route.getPointAt(u);
-        var tangent = route.getTangentAt(u).normalize();
-        if (car.direction < 0) tangent.negate();
-        var normal = new THREE.Vector3(-tangent.z, 0, tangent.x).normalize();
-        point.addScaledVector(normal, .54);
-        car.x = point.x; car.z = point.z;
-        car.yaw = Math.atan2(-tangent.z, tangent.x);
-
-        place(body, i, car, 0, 0, 0);
-        place(roof, i, car, -.04, .255, 0);
-        place(glass, i * 2, car, -.04, .28, .267);
-        place(glass, i * 2 + 1, car, -.04, .28, -.267);
-        place(headlights, i * 2, car, .61, .045, .205);
-        place(headlights, i * 2 + 1, car, .61, .045, -.205);
-        place(taillights, i * 2, car, -.61, .045, .205);
-        place(taillights, i * 2 + 1, car, -.61, .045, -.205);
+        var routePosition = u * routeSamples, sampleA = Math.floor(routePosition) % routeSamples;
+        var sampleB = (sampleA + 1) % routeSamples, blend = routePosition - Math.floor(routePosition);
+        var x = routeX[sampleA] + (routeX[sampleB] - routeX[sampleA]) * blend;
+        var z = routeZ[sampleA] + (routeZ[sampleB] - routeZ[sampleA]) * blend;
+        var nx = normalX[sampleA] + (normalX[sampleB] - normalX[sampleA]) * blend;
+        var nz = normalZ[sampleA] + (normalZ[sampleB] - normalZ[sampleA]) * blend;
+        var yawA = routeYaw[sampleA], yawB = routeYaw[sampleB];
+        var yawDelta = Math.atan2(Math.sin(yawB - yawA), Math.cos(yawB - yawA));
+        car.x = x + nx * .54 * car.direction;car.z = z + nz * .54 * car.direction;
+        car.yaw = yawA + yawDelta * blend + (car.direction < 0 ? Math.PI : 0);
+        place(body, i, car, 0, 0, 0);place(roof, i, car, -.04, .255, 0);
+        place(glass, i * 2, car, -.04, .28, .267);place(glass, i * 2 + 1, car, -.04, .28, -.267);
+        place(headlights, i * 2, car, .61, .045, .205);place(headlights, i * 2 + 1, car, .61, .045, -.205);
+        place(taillights, i * 2, car, -.61, .045, .205);place(taillights, i * 2 + 1, car, -.61, .045, -.205);
         if (headlightGlow) place(headlightGlow, i, car, 1.03, -.025, 0);
         var wheelIndex = i * 4;
-        for (var side = -1; side <= 1; side += 2) {
+        for (var side = -1; side <= 1; side += 2)
           for (var axle = -1; axle <= 1; axle += 2) place(wheels, wheelIndex++, car, axle * .39, -.035, side * .285);
-        }
       });
-      [body, roof, glass, headlights, taillights, wheels].forEach(function (mesh) {
-        mesh.instanceMatrix.needsUpdate = true;
-      });
+      [body, roof, glass, headlights, taillights, wheels].forEach(function (mesh) { mesh.instanceMatrix.needsUpdate = true; });
       if (headlightGlow) headlightGlow.instanceMatrix.needsUpdate = true;
     }
     update(0);
