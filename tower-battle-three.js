@@ -420,7 +420,7 @@
   let rivalPower=initial.rivalPower||{attack:80,defense:82,overall:81};
   let ownName=String(initial.ownName||"ВАША БАШНЯ"),rivalName=String(initial.rivalName||"СОПЕРНИК");
   let playerTower=null,opponentTower=null,centerCore=null,centerRing=null;
-  let width=320,height=260,active=false,destroyed=false,raf=0,observer=null;
+  let width=320,height=260,active=false,destroyed=false,raf=0,observer=null,lastFrameAt=0;
   let projectiles=[],beams=[],impacts=[],debris=[],roundQueue=[],liveSequence=null,battle=null,continuousBattle=null,finishSequence=null,finishedResult=null;
   let cameraTargetPosition=camera.position.clone();
   let cameraTargetLook=new THREE.Vector3(0,4,0);
@@ -1475,10 +1475,10 @@
    else animateLiveQueue(time);
    if(finishSequence)animateFinishSequence(time);
   }
-  function render(time){
+  function render(time,frameScale=1){
    const t=time*.001;
    centerCore.rotation.x=t*.55;centerCore.rotation.y=t*.9;centerRing.rotation.z=-t*.3;
-   centerGroup.children.slice(2).forEach((item,index)=>{item.rotation.y+=.0015*(index+1);});
+   centerGroup.children.slice(2).forEach((item,index)=>{item.rotation.y+=.0015*(index+1)*frameScale;});
    stars.rotation.y=t*.006;updateCity(time);
    [playerTower,opponentTower].forEach((tower,index)=>{
     if(!tower)return;
@@ -1526,9 +1526,11 @@
    camera.lookAt(look);
    updateFloatingLabels();animateBattle(time);updateEffects(time);renderer.render(scene,camera);
   }
+  const frameInterval=Number(view.innerWidth)<700?1000/30:1000/60;
   function frame(time){
    raf=0;if(destroyed||!active)return;
-   render(time||performance.now());
+   const now=Number(time)||performance.now();
+   if(!lastFrameAt||now-lastFrameAt>=frameInterval){const frameScale=lastFrameAt?Math.min(3,(now-lastFrameAt)/(1000/60)):1;lastFrameAt=now;render(now,frameScale);}
    if(active&&!destroyed)raf=view.requestAnimationFrame(frame);
   }
   const powerSignature=value=>JSON.stringify({attack:value?.attack,defense:value?.defense,overall:value?.overall,metrics:value?.metrics||{}});
@@ -1573,8 +1575,8 @@
   }
   function setActive(value){
    const next=!!value;if(next===active)return;active=next;
-   if(!active&&raf){view.cancelAnimationFrame(raf);raf=0;}
-   else if(active&&!destroyed&&!raf){resize();raf=view.requestAnimationFrame(frame);}
+   if(!active){lastFrameAt=0;if(raf){view.cancelAnimationFrame(raf);raf=0;}}
+   else if(active&&!destroyed&&!raf){lastFrameAt=0;resize();raf=view.requestAnimationFrame(frame);}
   }
   function destroy(){
    destroyed=true;active=false;finishSequence=null;continuousBattle=null;battle=null;roundQueue=[];liveSequence=null;if(raf)view.cancelAnimationFrame(raf);if(observer)observer.disconnect();else view.removeEventListener("resize",resize);
