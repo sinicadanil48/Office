@@ -48,7 +48,7 @@ assert.ok(source.includes("headlightBeamGeometry") && source.includes("beam.posi
 assert.ok(source.includes("hp<50?1:0") && source.includes("hp<=20?2"), "The tower facade must progressively lose office lighting as HP falls below half");
 assert.ok(source.includes("function releaseTree(target)") && source.includes("releaseTree(scene)") && source.includes("sharedTextureSet.forEach"), "The arena must dispose scene resources and procedural textures on exit");
 assert.ok(source.includes("renderer.setPixelRatio(Math.min(Number(view.devicePixelRatio)||1,Number(view.innerWidth)<700?1.12:1.35))"), "Mobile rendering must cap device pixel ratio for predictable fill-rate");
-assert.ok(source.includes("const frameInterval=1000/60;") && source.includes("render(now,frameScale)") && source.includes("lastFrameAt=0"), "Three.js tower battles must render at 60fps while preserving animation timing");
+assert.ok(source.includes("const frameInterval=1000/60;") && source.includes("frameAccumulator+=rafDelta") && source.includes("frameAccumulator>=frameInterval") && source.includes("render(now,frameScale)") && source.includes("lastFrameAt=0"), "Three.js tower battles must use a phase accumulator for smooth 60fps on 60/90/120Hz displays");
 
 assert.ok(source.includes("!emped") && source.includes("Math.max(playerTower.userData.shieldUntil") && source.includes("shieldStrength=Math.max"), "EMP must suppress shields and Fortify must preserve the empowered dome");
 assert.ok(source.includes("function createRocketModel(") && source.includes("new THREE.CylinderGeometry(.058,.071,.48,12)") && source.includes("trailPuffs") && source.includes("spread"), "Assault doctrine must launch detailed metallic rockets with separated exhaust and smoke puffs, not thin line trails");
