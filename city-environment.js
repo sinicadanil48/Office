@@ -1000,13 +1000,13 @@
       }
     });
 
-        function flushGroundBatch(name, material, segments, y) {
+        function flushGroundBatch(name, material, segments, y, receivesShadows) {
       if (!segments.length) return null;
       var mesh = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1), material, segments.length);
       var dummy = new THREE.Object3D();
       mesh.name = name;
       mesh.instanceMatrix.setUsage(THREE.StaticDrawUsage);
-      mesh.castShadow = false;mesh.receiveShadow = false;mesh.frustumCulled = false;
+      mesh.castShadow = false;mesh.receiveShadow = !!receivesShadows;mesh.frustumCulled = false;
       segments.forEach(function (item, index) {
         dummy.position.set(item.x, y, item.z);
         dummy.rotation.set(-Math.PI / 2, 0, 0);
@@ -1016,9 +1016,9 @@
       mesh.instanceMatrix.needsUpdate = true;roadSurfaces.add(mesh);
       return mesh;
     }
-    flushGroundBatch("BatchedCityAsphalt", asphalt, roadSegments, -.083);
-    flushGroundBatch("BatchedRoadWetness", wetMaterial, wetRoadSegments, -.077);
-    flushGroundBatch("BatchedCitySidewalks", sidewalkSegments, -.095);
+    flushGroundBatch("BatchedCityAsphalt", asphalt, roadSegments, -.083, true);
+    flushGroundBatch("BatchedRoadWetness", wetMaterial, wetRoadSegments, -.077, false);
+    flushGroundBatch("BatchedCitySidewalks", sidewalkMaterial, sidewalkSegments, -.095, false);
 
     // Batch all lane paint and crosswalks into one instanced draw instead of dozens of meshes.
     var roadMarkTransforms = [];
