@@ -1206,62 +1206,11 @@ body.tower-overview-active #threeRoom{z-index:40!important;display:block!importa
     <button class="tb-ghost-button" id="tbSearchCancel" type="button">ОТМЕНИТЬ ПОИСК</button>
    </div>
   </section>
-  <section class="tb-battle-view" data-battle-view="live">
-   <div class="tb-live-match-top">
-    <div><small id="tbLiveProtocol">LIVE PvP · СЕРВЕРНЫЙ МАТЧ</small><b id="tbLiveOpponentName">СОПЕРНИК</b></div>
-    <span class="tb-live-indicator"><i></i> ONLINE</span>
-   </div>
-   <div class="tb-scoreboard">
-    <div class="tb-score-side player"><small id="tbLiveOneName">ВАША БАШНЯ</small><b id="tbLiveOneScore">0</b></div>
-    <div class="tb-score-mid"><span>РАУНД</span><b id="tbLiveCurrentRound">1 / 3</b><div class="tb-round-dots"><i class="active"></i><i></i><i></i></div></div>
-    <div class="tb-score-side rival"><small id="tbLiveTwoName">СОПЕРНИК</small><b id="tbLiveTwoScore">0</b></div>
-   </div>
-   <div class="tb-live-arena" id="tbLiveArena">
-    <canvas aria-label="Трёхмерная арена живого PvP-матча"></canvas>
-    <div class="tb-live-arena-topline"><span data-arena-player>ВАША КОРПОРАЦИЯ</span><b>VS</b><span data-arena-opponent>СОПЕРНИК</span></div>
-    <div class="tb-live-arena-powerline"><span id="tbLiveOnePower">МОЩЬ —</span><span id="tbLiveTwoPower">МОЩЬ —</span></div>
-    <div class="tb-hp-hud" data-hp-hud>
-     <div class="tb-hp-side is-player" data-hp-player>
-      <div class="tb-hp-heading"><span>ВАША БАШНЯ</span><strong data-hp-player-value>100%</strong></div>
-      <div class="tb-hp-track"><i data-hp-player-bar></i></div>
-     </div>
-     <div class="tb-hp-side is-opponent" data-hp-opponent>
-      <div class="tb-hp-heading"><span>СОПЕРНИК</span><strong data-hp-opponent-value>100%</strong></div>
-      <div class="tb-hp-track"><i data-hp-opponent-bar></i></div>
-     </div>
-    </div>
-    <div class="tb-live-arena-footer"><i></i><span id="tbLiveArenaStatus" data-arena-status>ОЖИДАЕМ ПЕРВЫЙ ХОД</span></div>
-   </div>
-   <div class="tb-live-round-feed" id="tbLiveRoundFeed"></div>
-   <div class="tb-live-action-panel" id="tbLiveActionPanel">
-    <div class="tb-loadout-title"><b>ВАШ ХОД · РАУНД <span id="tbLiveActionRound">1</span></b><span>ВЫБЕРИТЕ АТАКУ И ЗАЩИТУ</span></div>
-    <div class="tb-loadout-group"><div class="tb-loadout-label"><b>АТАКА</b><small>Ваш удар по башне соперника</small></div>
-     <div class="tb-tactic-grid" id="tbLiveAttackChoices">
-      <button type="button" class="tb-tactic-option" data-live-attack="assault"><b>Штурм</b><small>Сильная атака</small></button>
-      <button type="button" class="tb-tactic-option" data-live-attack="breach"><b>Прорыв</b><small>Снос защиты</small></button>
-      <button type="button" class="tb-tactic-option" data-live-attack="precision"><b>Точность</b><small>Шанс крита</small></button>
-      <button type="button" class="tb-tactic-option" data-live-attack="disruption"><b>Диверсия</b><small>Срыв обороны</small></button>
-     </div>
-     <div class="tb-tactic-readout" id="tbLiveAttackReadout" aria-live="polite"><b id="tbLiveAttackReadoutTitle">Лобовой штурм</b><span id="tbLiveAttackReadoutStats">Модификаторы атаки</span></div>
-    </div>
-    <div class="tb-loadout-group"><div class="tb-loadout-label"><b>ОБОРОНА</b><small>Как удержать свою башню</small></div>
-     <div class="tb-tactic-grid" id="tbLiveDefenseChoices">
-      <button type="button" class="tb-tactic-option" data-live-defense="balanced"><b>Периметр</b><small>Ровная защита</small></button>
-      <button type="button" class="tb-tactic-option" data-live-defense="adaptive"><b>Адаптивный щит</b><small>Стабильный блок</small></button>
-      <button type="button" class="tb-tactic-option" data-live-defense="bastion"><b>Бастион</b><small>Максимальная броня</small></button>
-      <button type="button" class="tb-tactic-option" data-live-defense="counter"><b>Контрудар</b><small>Ответный урон</small></button>
-     </div>
-     <div class="tb-tactic-readout defensive" id="tbLiveDefenseReadout" aria-live="polite"><b id="tbLiveDefenseReadoutTitle">Бастион</b><span id="tbLiveDefenseReadoutStats">Модификаторы защиты</span></div>
-    </div>
-    <button type="button" class="tb-ability-button" id="tbLiveAbilityButton" aria-pressed="false"><span class="tb-ability-icon">⚡</span><span><b id="tbLiveAbilityName">ПЕРЕГРУЗКА</b><small id="tbLiveAbilityCopy">Один раз за матч · +22% к атаке</small></span><i id="tbLiveAbilityState">ГОТОВА</i></button>
-    <button class="tb-primary-button tb-live-submit" id="tbLiveSubmit" type="button"><span class="tb-button-icon">⚔</span><span><b>ОТПРАВИТЬ ХОД</b><small>ПОСЛЕ ОТПРАВКИ ИЗМЕНИТЬ ЕГО НЕЛЬЗЯ</small></span><svg viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></svg></button>
-   </div>
-   <div class="tb-live-waiting" id="tbLiveWaiting" hidden>
-    <div class="tb-live-wait-pulse"></div><b id="tbLiveWaitingTitle">ХО<section class="tb-battle-view tb-continuous-view" data-battle-view="live">
+  <section class="tb-battle-view tb-continuous-view" data-battle-view="live">
  <div class="tb-continuous-topbar">
-  <div class="tb-continuous-fighter player"><small>ВАША БАШНЯ</small><b id="tbLiveOneName">ВАША КОРПОРАЦИЯ</b><div class="tb-continuous-hp"><i data-hp-player-bar></i></div><strong data-hp-player-value>100%</strong></div>
+  <div class="tb-continuous-fighter player"><small>ВАША БАШНЯ</small><b id="tbLiveOneName">ВАША КОРПОРАЦИЯ</b><div class="tb-continuous-hp"><i id="tbLiveTopPlayerFill"></i></div><strong id="tbLiveTopPlayerHP">100%</strong></div>
   <div class="tb-continuous-center"><small>LIVE PvP</small><b id="tbLiveCombatTimer">00:00</b><span>РЕАЛЬНОЕ ВРЕМЯ</span></div>
-  <div class="tb-continuous-fighter rival"><small>СОПЕРНИК</small><b id="tbLiveTwoName">СОПЕРНИК</b><div class="tb-continuous-hp"><i data-hp-opponent-bar></i></div><strong data-hp-opponent-value>100%</strong></div>
+  <div class="tb-continuous-fighter rival"><small>СОПЕРНИК</small><b id="tbLiveTwoName">СОПЕРНИК</b><div class="tb-continuous-hp"><i id="tbLiveTopOpponentFill"></i></div><strong id="tbLiveTopOpponentHP">100%</strong></div>
  </div>
  <div class="tb-continuous-stage tb-live-continuous-stage" id="tbLiveArena">
   <canvas aria-label="Трёхмерная арена непрерывного PvP-боя"></canvas>
@@ -1281,9 +1230,9 @@ body.tower-overview-active #threeRoom{z-index:40!important;display:block!importa
 </section>
 <section class="tb-battle-view tb-continuous-view" data-battle-view="battle">
  <div class="tb-continuous-topbar">
-  <div class="tb-continuous-fighter player"><small>ВАША БАШНЯ</small><b id="tbLivePlayerName">ВАША КОРПОРАЦИЯ</b><div class="tb-continuous-hp"><i data-hp-player-bar></i></div><strong data-hp-player-value>100%</strong></div>
+  <div class="tb-continuous-fighter player"><small>ВАША БАШНЯ</small><b id="tbLivePlayerName">ВАША КОРПОРАЦИЯ</b><div class="tb-continuous-hp"><i id="tbPracticeTopPlayerFill"></i></div><strong id="tbPracticeTopPlayerHP">100%</strong></div>
   <div class="tb-continuous-center"><small>ТРЕНИРОВКА · AI</small><b id="tbPracticeCombatTimer">00:00</b><span>РЕАЛЬНОЕ ВРЕМЯ</span></div>
-  <div class="tb-continuous-fighter rival"><small>СОПЕРНИК</small><b id="tbLiveRivalName">AI · СОПЕРНИК</b><div class="tb-continuous-hp"><i data-hp-opponent-bar></i></div><strong data-hp-opponent-value>100%</strong></div>
+  <div class="tb-continuous-fighter rival"><small>СОПЕРНИК</small><b id="tbLiveRivalName">AI · СОПЕРНИК</b><div class="tb-continuous-hp"><i id="tbPracticeTopOpponentFill"></i></div><strong id="tbPracticeTopOpponentHP">100%</strong></div>
  </div>
  <div id="towerBattleArena" class="tb-continuous-stage tb-practice-continuous-stage">
   <canvas aria-label="Трёхмерная арена непрерывной тренировки"></canvas>
@@ -1302,7 +1251,48 @@ body.tower-overview-active #threeRoom{z-index:40!important;display:block!importa
  </div>
  <div class="tb-continuous-foot"><span id="tbArenaPlayerDoctrine">ТРЕНИРОВКА С ИИ</span><span id="tbArenaOpponentDoctrine">БЕЗ ИЗМЕНЕНИЯ ELO</span></div>
 </section>
-/div><div class="dev3d-tool-row"><button data-edit="apply">Применить</button><button data-edit="copy">Копировать JSON</button></div></div><canvas id="dev3dCanvas"></canvas><div class="dev3d-status" id="dev3dStatus">Загрузка 3D-библиотеки…</div></div>
+<section class="tb-battle-view" data-battle-view="result">
+   <div class="tb-result-screen" id="tbResultScreen">
+    <div class="tb-result-sparks">✦　✧　✦</div>
+    <div class="tb-result-kicker" id="tbResultKicker">МАТЧ ЗАВЕРШЁН</div>
+    <div class="tb-result-seal" id="tbResultSeal">♛</div>
+    <h2 id="tbResultTitle">ПОБЕДА!</h2>
+    <p id="tbResultCopy">Ваша корпорация одержала верх.</p>
+    <div class="tb-result-score">
+     <div><small id="tbResultPlayerName">ВАША БАШНЯ</small><b id="tbResultPlayerScore">2</b></div>
+     <span>:</span>
+     <div><small id="tbResultRivalName">СОПЕРНИК</small><b id="tbResultRivalScore">1</b></div>
+    </div>
+    <div class="tb-result-rewards" id="tbResultRewards"></div>
+     <div class="tb-result-analysis" id="tbResultAnalysis"></div>
+    <div class="tb-result-rounds" id="tbResultRounds"></div>
+    <button class="tb-primary-button" id="tbBattleRematch" type="button"><span class="tb-button-icon">⚔</span><span><b>СЛЕДУЮЩИЙ БОЙ</b><small>НОВЫЙ СОПЕРНИК · НОВЫЙ МАТЧ</small></span><svg viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></svg></button>
+    <button class="tb-ghost-button" id="tbBattleReturn" type="button">ВЕРНУТЬСЯ В ИГРУ</button>
+   </div>
+  </section>
+ </div>
+</div>
+<div id="devModal" aria-hidden="true">
+ <div class="dev-panel" role="dialog" aria-modal="true" aria-labelledby="devTitle">
+  <div class="dev-head"><h2 id="devTitle">🛠 Режим разработчика</h2><button class="dev-close" id="devClose" type="button">✕</button></div>
+  <div class="dev-section dev-account-section"><h3>АККАУНТ И СОХРАНЕНИЕ</h3><div class="dev-account-info" id="devAccountInfo">Проверка профиля…</div><button type="button" class="dev-account-copy" id="devCopyTelegramId">Скопировать Telegram ID</button><button type="button" class="dev-account-copy" id="devCloudRetry">Проверить / восстановить синхронизацию</button><div class="dev-note">Прогресс в облаке привязан к Telegram ID, а не к username. Dev-доступ закреплён за подтверждённым Telegram ID и не зависит от username.</div></div>
+  <div class="dev-section"><h3>БЫСТРЫЙ ПЕРЕХОД МЕЖДУ ЭТАЖАМИ</h3><div class="dev-floor-progress" id="devFloorProgress">Построено этажей: 1 / 5</div><div class="dev-floor-grid" id="devFloorGrid">
+   <button type="button" data-dev-floor="0">Гараж<br>5×5</button><button type="button" data-dev-floor="1">Этаж 1<br>7×7</button><button type="button" data-dev-floor="2">Этаж 2<br>7×7</button><button type="button" data-dev-floor="3">Этаж 3<br>7×7</button><button type="button" data-dev-floor="4">Этаж 4 · Пентхаус<br>7×7</button>
+  </div></div>
+  <div class="dev-section"><h3>СТРОИТЕЛЬСТВО И ПРОКАЧКА</h3><button class="dev-toggle" id="devFreeBuild" type="button"><span>Бесплатная стройка и апгрейд</span><strong id="devFreeBuildState">OFF</strong></button><div class="dev-note">При включении установка объектов и улучшение мебели стоят $0.</div></div>
+  <div class="dev-section"><h3>ИНСТРУМЕНТЫ 3D</h3><button class="dev-toggle" id="dev3dOpen" type="button"><span>Редактор 3D-сборок</span><strong>ОТКРЫТЬ</strong></button></div>
+  <div class="dev-section"><h3>БЫСТРЫЕ ТЕСТЫ</h3><div class="dev-action-grid">
+   <button type="button" id="devAddMoney">+$100 000 к балансу</button>
+   <button type="button" id="devAddPrestige">+100 ★ Престижа</button>
+   <button type="button" id="devSpawnVip">⚡ Вызвать VIP-сделку сейчас</button>
+   <button type="button" class="danger" id="devClearFurniture">🗑 Очистить мебель на этаже</button>
+   <button type="button" class="danger" id="devFullReset" style="grid-column:1/-1">🔄 Полный сброс в Подвал 5×5 ($2 500, 0 ★)</button>
+  </div></div>
+ </div>
+</div>
+<div id="dev3dModal" aria-hidden="true"><div class="dev3d-shell">
+ <div class="dev3d-head"><h2>Редактор 3D-сборок</h2><button class="dev-close" id="dev3dClose">Закрыть ✕</button></div>
+ <div class="dev3d-preview"><div class="dev3d-float-tools" id="dev3dFloatTools"><div class="dev3d-tool-caption" id="dev3dSelectedName">Выберите предмет на сцене</div><div class="dev3d-tool-row"><button data-edit="x-">←</button><button data-edit="z-">↑</button><button data-edit="z+">↓</button><button data-edit="x+">→</button><button data-edit="y-">Y−</button><button data-edit="y+">Y+</button></div><div class="dev3d-tool-row"><button data-edit="rotX-">X− 15°</button><button data-edit="rotX+">X+ 15°</button><button data-edit="rotY-">Y− 15°</button><button data-edit="rotY+">Y+ 15°</button><button data-edit="rotZ-">Z− 15°</button><button data-edit="rotZ+">Z+ 15°</button><button data-edit="scale-">− Scale</button><button data-edit="scale+">+ Scale</button><button data-edit="delete" class="dev3d-tool-delete">Удалить</button></div><div class="dev3d-tool-row"><button data-edit="apply">Применить</button><button data-edit="copy">Копировать JSON</button></div></div><canvas id="dev3dCanvas"></canvas><div class="dev3d-status" id="dev3dStatus">Загрузка 3D-библиотеки…</div></div>
  <div class="dev3d-side">
   <div class="dev-section"><h3>ТИП ОБЪЕКТА ИГРЫ</h3><select id="dev3dType"><option value="meeting">meeting — Переговорная</option><option value="security">security — Отдел безопасности</option><option value="prototype_itservice">IT · Сервисный отдел</option><option value="prototype_itdev">IT · Разработка</option><option value="prototype_itinfra">IT · Инфраструктура</option><option value="prototype_itsec">IT · Центр кибербезопасности (SOC)</option><option value="prototype_media_ads">Медиа · Рекламная станция</option><option value="prototype_media_studio">Медиа · Контент-студия</option><option value="prototype_trade_terminal">Торговля · Торговый терминал</option><option value="prototype_invest_terminal">Инвестиции · Инвестиционный терминал</option><option value="prototype_agency_studio">Агентство · Съёмочная студия (2×1)</option><option value="prototype_agency_project">Агентство · Проектная зона (2×1)</option><option value="prototype_agency_contract_hub">Агентство · Штаб крупных контрактов (2×1)</option><option value="desk_1">desk_1 — IT-стол · уровень 1</option><option value="desk_2">desk_2 — IT-стол · уровень 2</option><option value="desk_3">desk_3 — IT-стол · уровень 3</option><option value="desk_4">desk_4 — IT-стол · уровень 4</option></select></div>
   <div class="dev-section"><h3>БИБЛИОТЕКА ДЕТАЛЕЙ</h3><div class="dev3d-tabs"><button id="dev3dFurnitureTab" class="active">Мебель</button><button id="dev3dPeopleTab">Персонажи</button></div><div class="dev3d-library" id="dev3dLibrary"></div></div>
