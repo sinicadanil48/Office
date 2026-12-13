@@ -7713,7 +7713,7 @@ function towerBattleRemotePower(record){
  const branchIds=["it","media","agency","trade","invest"];
  const advancedTypes=new Set(["server","sysadmin","itservice","itdev","itinfra","itsec","agency_studio","agency_project","agency_contract_hub","media_ads","media_studio","trade_terminal","invest_terminal","ceo"]);
  const upgradeLevels=objects.reduce((sum,o)=>sum+Math.max(0,Math.min(20,(Number(o.level)||1)-1)),0);
- return window.OfficeTowerBattles.calculatePower({
+ const base=window.OfficeTowerBattles.calculatePower({
   prestige:Number(record?.prestige)||0,income:Number(record?.income)||0,floors,
   desks:objects.filter(o=>o.type==="desk").length,
   security:objects.filter(o=>o.type==="security"||o.type==="itsec").length,
@@ -7724,8 +7724,14 @@ function towerBattleRemotePower(record){
   objects:objects.length,upgradeLevels,
   upgradedObjects:objects.filter(o=>(Number(o.level)||1)>1).length,
   advancedObjects:objects.filter(o=>advancedTypes.has(o.type)).length,
-  wins:Number(decoded.towerBattle?.wins)||0
+  wins:Number(decoded.towerBattle?.rankedWins??decoded.towerBattle?.wins)||0
  });
+ const mods=window.OfficeEndgameStore.modifiers(decoded.endgame||{});
+ const battle=normalizeTowerBattleState(decoded.towerBattle),specialization=battle.specialization;
+ const classBoost=mods.classDamageMultiplier>1&&(specialization==="engineer"||specialization==="vanguard")?mods.classDamageMultiplier:1;
+ const attack=Math.round(base.attack*mods.attackMultiplier*classBoost),defense=Math.round(base.defense*mods.defenseMultiplier);
+ const incomeScore=Math.min(58,Math.log1p(Math.max(0,Number(record?.income)||0))*5.2);
+ return {...base,attack,defense,overall:Math.round((attack+defense)/2+incomeScore*.18)};
 }
 function towerBattleRemoteRating(record){const decoded=decodeCloudLayout(record?.layout,floorTier);return Math.max(100,Math.min(5000,Math.floor(Number(decoded.towerBattle?.rating)||1000)));}
 function towerBattleRemoteTactics(record){const decoded=decodeCloudLayout(record?.layout,floorTier),battle=normalizeTowerBattleState(decoded.towerBattle);return {attack:battle.tactic,defense:battle.defenseTactic};}
