@@ -346,7 +346,7 @@ assert.ok(html.includes("if(!mainStack){towerOverviewGroup=root;threeScene.add(r
 assert.ok(html.includes('city-environment.js?v=20261213-city-v13-shared-dual-sites'), "The updated procedural city module must use a new cache-busted URL");
 assert.ok(towerSource.includes('floorSiteX=!mainStack&&landscape?(Number(floor.id)===0?landscape.garageSiteX:landscape.towerSiteX):0'), "The live Garage floor and all Tower floors must be positioned on different permanent plots");
 assert.ok(towerSource.includes('IndependentGarageBuilding') && towerSource.includes('addGarageArchitecture(THREE,retainedGarage,TOWER_CELL*5)'), "The retired starter Garage must remain as a static structure on its own city plot after Tower construction");
-assert.ok(towerSource.includes('cityProjectedSpan') && towerSource.includes('Math.max(siteWidth,siteDepth)*1.3'), "The exterior camera must frame both building plots in the shared city");
+assert.ok(html.includes('cityProjectedSpan') && html.includes('Math.max(siteWidth,siteDepth)*1.3'), "The exterior camera must frame both building plots in the shared city");
 assert.ok(citySource.includes('addDistantSkylineRing(THREE, group, shared, 82, mobile ? 38 : 64, 880,') && citySource.includes('addDistantSkylineRing(THREE, group, shared, 246, mobile ? 78 : 116, 1290,'), "The same skyline seeds must be used regardless of the selected building");
 
 assert.ok(html.includes("floor01SelfBuildVersion:Number(state.floor01SelfBuildVersion)||0") && html.includes("floor01SelfBuildVersion:Number(meta?.floor01SelfBuildVersion)||0") && html.includes("state.floor01SelfBuildVersion=Number(local.floor01SelfBuildVersion)||0"), "The one-time empty-floor migration must persist through cloud and local saves");
