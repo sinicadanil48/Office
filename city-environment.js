@@ -764,6 +764,73 @@
     addBatch("CitySkylineAntennas", boxGeometry, shared.metal, antennaTransforms);
     return buildings;
   }
+  function addPedestrians(THREE, parent, roadZ, roadWidth, roadLength, sideRoadX, backRoadZ, outerRoadZ, frontRoadZ, farRoadZ, seedOffset) {
+    var offset = roadWidth / 2 + .65;
+    var paths = [
+      { axis: "x", fixed: roadZ - offset, start: -roadLength * .42, end: roadLength * .42 },
+      { axis: "x", fixed: roadZ + offset, start: -roadLength * .42, end: roadLength * .42 },
+      { axis: "z", fixed: -sideRoadX - offset, start: outerRoadZ + 1.5, end: frontRoadZ - 1.5 },
+      { axis: "z", fixed: sideRoadX + offset, start: outerRoadZ + 1.5, end: frontRoadZ - 1.5 },
+      { axis: "x", fixed: roadZ + 15.5, start: -7.1, end: 7.1 },
+      { axis: "x", fixed: farRoadZ - 14.5, start: -7.1, end: 7.1 }
+    ];
+    var random = seeded(9021 + (Number(seedOffset) || 0)), people = [];
+    paths.forEach(function (path) {
+      for (var lane = 0; lane < 2; lane++) people.push({
+        path: path, progress: random(), speed: .32 + random() * .23,
+        direction: lane ? -1 : 1, phase: random() * Math.PI * 2,
+        palette: Math.floor(random() * 6), skin: Math.floor(random() * 4)
+      });
+    });
+    var torsoColors = [0x476f84, 0x947552, 0x526d5b, 0x765468, 0x6f7a82, 0x9a6547];
+    var skinColors = [0xd6a783, 0xe7bd97, 0xb98266, 0x8f6049];
+    var pantsColor = new THREE.Color(0x26313b);
+    var torso = new THREE.InstancedMesh(new THREE.BoxGeometry(.19, .40, .14),
+      new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: .86, metalness: .02 }), people.length);
+    var heads = new THREE.InstancedMesh(new THREE.SphereGeometry(.088, 8, 6),
+      new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: .92, metalness: 0 }), people.length);
+    var limbs = new THREE.InstancedMesh(new THREE.BoxGeometry(.058, .29, .065),
+      new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: .88, metalness: .01 }), people.length * 4);
+    [torso, heads, limbs].forEach(function (mesh) {
+      mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);mesh.frustumCulled = false;
+      mesh.castShadow = false;mesh.receiveShadow = false;parent.add(mesh);
+    });
+    people.forEach(function (person, index) {
+      torso.setColorAt(index, new THREE.Color(torsoColors[person.palette]));
+      heads.setColorAt(index, new THREE.Color(skinColors[person.skin]));
+      limbs.setColorAt(index * 4, new THREE.Color(torsoColors[person.palette]));
+      limbs.setColorAt(index * 4 + 1, new THREE.Color(torsoColors[person.palette]));
+      limbs.setColorAt(index * 4 + 2, pantsColor);limbs.setColorAt(index * 4 + 3, pantsColor);
+    });
+    [torso, heads, limbs].forEach(function (mesh) { if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true; });
+    var dummy = new THREE.Object3D(), lastUpdate = -Infinity;
+    function setPart(mesh, index, x, y, z, yaw, swing) {
+      dummy.position.set(x, y, z);dummy.rotation.set(0, yaw, swing || 0);
+      dummy.scale.set(1, 1, 1);dummy.updateMatrix();mesh.setMatrixAt(index, dummy.matrix);
+    }
+    function update(time) {
+      // City time is already in seconds; 15 Hz is enough for convincing walk cycles.
+      if (time - lastUpdate < 1 / 15) return;
+      lastUpdate = time;
+      people.forEach(function (person, index) {
+        var path = person.path, length = path.end - path.start;
+        var progress = ((person.progress + time * person.speed * person.direction / length) % 1 + 1) % 1;
+        var along = path.start + progress * length;
+        var x = path.axis === "x" ? along : path.fixed + (index % 2 ? .18 : -.18);
+        var z = path.axis === "x" ? path.fixed + (index % 2 ? .18 : -.18) : along;
+        var yaw = path.axis === "x" ? (person.direction > 0 ? Math.PI / 2 : -Math.PI / 2) : (person.direction > 0 ? 0 : Math.PI);
+        var phase = time * 6.0 + person.phase,swing = Math.sin(phase) * .34,bob = Math.abs(Math.sin(phase)) * .025;
+        setPart(torso,index,x,.43+bob,z,yaw,0);setPart(heads,index,x,.705+bob,z,yaw,Math.sin(phase*.5)*.025);
+        var base=index*4;
+        setPart(limbs,base,x-Math.cos(yaw)*.14,.49+bob,z+Math.sin(yaw)*.14,yaw,-swing*.65);
+        setPart(limbs,base+1,x+Math.cos(yaw)*.14,.49+bob,z-Math.sin(yaw)*.14,yaw,swing*.65);
+        setPart(limbs,base+2,x-Math.cos(yaw)*.052,.20+bob,z+Math.sin(yaw)*.052,yaw,swing);
+        setPart(limbs,base+3,x+Math.cos(yaw)*.052,.20+bob,z-Math.sin(yaw)*.052,yaw,-swing);
+      });
+      torso.instanceMatrix.needsUpdate=true;heads.instanceMatrix.needsUpdate=true;limbs.instanceMatrix.needsUpdate=true;
+    }
+    update(0);return update;
+  }
   function create(THREE, options) {
     options = options || {};
     var mode = "shared"; // The same district is rendered around both independent building plots.
@@ -1215,9 +1282,9 @@
 
     var updateTraffic = addTraffic(THREE, group, roadZ, roadLength, shared, sideRoadX, backRoadZ, mobile);
     var updateOuterTraffic = addTraffic(THREE, group, frontRoadZ, roadLength, shared, outerSideRoadX, outerRoadZ, mobile, 204);
+    var updatePedestrians = addPedestrians(THREE, group, roadZ, roadWidth, roadLength, sideRoadX, backRoadZ, outerRoadZ, frontRoadZ, farRoadZ, 11);
     function updateCityTraffic(time) {
-      updateTraffic(time);
-      updateOuterTraffic(time);
+      updateTraffic(time);updateOuterTraffic(time);updatePedestrians(time);
     }
     group.userData.mode = mode;
     group.userData.update = updateCityTraffic;
