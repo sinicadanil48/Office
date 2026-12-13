@@ -1,128 +1,122 @@
 const assert = require("node:assert/strict");
 const Store = require("../endgame-store.js");
 const IPO = require("../ipoSystem.js");
-const Clan = require("../clanSystem.js");
-const City = require("../cityMapSystem.js");
+const ClanSystem = require("../clanSystem.js");
+const CityMap = require("../cityMapSystem.js");
 
-const identity = { id: "player-1", username: "@founder", name: "Founder" };
-const endgame = Store.createInitial(identity);
-assert.equal(endgame.version, 1);
-assert.equal(endgame.districts.items.length, 6, "The megacity must have six active districts");
-assert.equal(endgame.holdings.directory.filter(h => h.isBot).length, 4, "A new save must include AI holdings");
-assert.deepEqual(endgame.ipo.unlockedSkins, ["standard"]);
-assert.equal(Store.modifiers(endgame).incomeMultiplier, 1, "Fresh prestige has no global income boost");
+function run() {
+  const identity = { playerId: "test-player", playerName: "@test_player" };
+  const endgame = Store.normalize(null, identity);
+  assert.equal(endgame.map.districts.length, 8, "The city must seed eight distinct districts");
+  assert.ok(endgame.holdings.directory.filter(holding => holding.isAI).length >= 3, "The world must include testable AI holdings");
+  assert.equal(Store.modifiers(endgame).incomeMultiplier, 1, "A new account starts without endgame income modifiers");
 
-let cash = 100000;
-const toasts = [];
-const saved = { count: 0 };
-const save = () => { saved.count++; };
-const clans = Clan.create({
-  getEnd: () => endgame,
-  identity,
-  getBalance: () => cash,
-  getElo: () => 1650,
-  spend: amount => { if (cash < amount) return false; cash -= amount; return true; },
-  save,
-  onChange: () => {},
-  toast: message => toasts.push(message)
-});
+  let hasPenthouse = false;
+  const state = { balance: 249999, prestige: 0, totalEarned: 0, endgame };
+  let saved = 0;
+  let appliedSkin = "standard";
+  let resetArgs = null;
+  const ipo = IPO.create({
+    getState: () => state,
+    save: () => { saved += 1; },
+    hasPenthouse: () => hasPenthouse,
+    getMetrics: () => ({ furnitureValue: 850000, averageLevel: 2.4, rankedWins: 18, elo: 1460 }),
+    resetCompany: (startAt, capital) => {
+      resetArgs = { startAt, capital };
+      state.balance = capital;
+      state.prestige = 0;
+      state.totalEarned = 0;
+    },
+    applySkin: skin => { appliedSkin = skin; }
+  });
+  assert.equal(ipo.MIN_CAPITAL, 250000);
+  assert.equal(ipo.canPerform(), false, "IPO is locked without the Penthouse and minimum capital");
+  state.balance = 800000;
+  assert.equal(ipo.canPerform(), false, "Capital alone must not bypass the fifth-floor gate");
+  hasPenthouse = true;
+  assert.equal(ipo.canPerform(), true, "IPO unlocks after the fifth physical floor and capital threshold");
+  state.balance = 100000000;
+  const offer = ipo.getPreview();
+  assert.ok(offer.stars >= 4 && offer.shares >= 100 && offer.startCapital >= 2500);
+  const deal = ipo.perform("floor1");
+  assert.equal(deal.ok, true);
+  assert.equal(resetArgs.startAt, "floor1");
+  assert.equal(state.balance, offer.startCapital);
+  assert.equal(endgame.ipo.lifetimeStars, offer.stars);
+  assert.ok(endgame.ipo.unlockedSkins.includes("cyberpunk"), "The first IPO must unlock Cyberpunk");
+  assert.equal(ipo.setSkin("cyberpunk"), true);
+  assert.equal(appliedSkin, "cyberpunk");
+  assert.equal(ipo.buyPerk("attack").ok, true, "Prestige stars must purchase permanent shareholder perks");
+  const modifiersAfterIpo = Store.modifiers(endgame);
+  assert.ok(modifiersAfterIpo.incomeMultiplier >= 1.15);
+  assert.ok(modifiersAfterIpo.attackMultiplier > 1);
 
-const created = clans.createHolding({ name: "Northstar Group", tag: "NSTAR", emblem: "✦", color: "#b58b4b", minElo: 1200, elo: 1650 });
-assert.equal(created.ok, true, "Player can create a holding");
-assert.equal(cash, 75000, "Holding creation must charge its real fee");
-assert.equal(clans.getHolding().members[0].role, "president");
+  state.balance = 2000000;
+  let onChangeCount = 0;
+  const clans = ClanSystem.create({
+    getEnd: () => state.endgame,
+    identity: { id: identity.playerId, username: identity.playerName },
+    getBalance: () => state.balance,
+    getElo: () => 1280,
+    spend: amount => {
+      if (state.balance < amount) return false;
+      state.balance -= amount;
+      return true;
+    },
+    save: () => { saved += 1; },
+    onChange: () => { onChangeCount += 1; }
+  });
+  const created = clans.createHolding({ name: "Aurora Capital Group", tag: "AURA", color: "#b78a4c", emblem: "✦", minElo: 1100 });
+  assert.equal(created.ok, true, "A player must be able to create a holding");
+  assert.equal(clans.getHolding().members[0].role, "president");
+  assert.equal(clans.donate(100000).ok, true, "Treasury deposits must increase holding XP and level");
+  assert.ok(clans.getHolding().treasury >= 100000);
+  assert.ok(clans.getHolding().level >= 4, "Donations must unlock the common holding buffs");
+  assert.ok(clans.getBuffs().every(buff => buff.unlocked));
+  assert.equal(clans.sendChat("Проверка корпоративного чата").ok, true);
+  assert.equal(clans.getData().chat.at(-1).holdingId, clans.getHolding().id);
 
-const donated = clans.donate(25000);
-assert.equal(donated.ok, true);
-assert.equal(clans.getHolding().level, 2, "Treasury deposits must advance holding XP and level");
-assert.equal(clans.getBuffs().income, 0.1);
-assert.equal(Store.modifiers(endgame).incomeMultiplier, 1.1, "Level-two logistics hub must affect office income");
-assert.equal(clans.getHolding().members[0].weeklyContribution, 25000);
-assert.ok(clans.directory("", 1500).some(h => h.id === clans.getHolding().id), "Holding directory league filter must use the ELO threshold");
-assert.ok(!clans.directory("", 2000).some(h => h.id === clans.getHolding().id), "ELO league filter must exclude holdings below the selected rating band");
-endgame.holdings.weekStartedAt = clans.currentWeekStart(Date.now()) - 1;
-assert.equal(clans.rotateWeek(), true, "A new UTC week must trigger contribution rollover");
-assert.equal(clans.getHolding().members[0].weeklyContribution, 0, "Weekly member contribution must reset at week boundary");
-assert.equal(endgame.holdings.weeklyContribution, 0, "Weekly holding contribution must reset at week boundary");
-assert.equal(clans.sendChat("Строим новую штаб-квартиру"), true);
-assert.match(endgame.holdings.chat[0].text, /штаб-квартиру/);
+  const map = CityMap.create({
+    getEnd: () => state.endgame,
+    clans,
+    getBalance: () => state.balance,
+    spend: amount => {
+      if (state.balance < amount) return false;
+      state.balance -= amount;
+      return true;
+    },
+    save: () => { saved += 1; },
+    onChange: () => { onChangeCount += 1; }
+  });
+  const holdingId = clans.getHolding().id;
+  for (let index = 0; index < 4; index += 1) {
+    const result = map.recordBattle({ districtId: "starter-suburb", won: true, opponentName: "Городской гарнизон" });
+    assert.equal(result.ok, true);
+  }
+  assert.equal(map.getDistrict("starter-suburb").ownerId, holdingId, "A district changes owner when influence reaches the capture threshold");
+  assert.equal(map.fortify("starter-suburb").ok, true, "Controlled districts must be fortifiable");
+  assert.ok(map.getDistrict("starter-suburb").defensePoints > 28);
 
-const city = City.create({
-  getEnd: () => endgame,
-  clans,
-  save,
-  onChange: () => {},
-  toast: message => toasts.push(message),
-  getBalance: () => cash,
-  spend: amount => { if (cash < amount) return false; cash -= amount; return true; }
-});
-const suburb = city.getDistrict("suburb");
-assert.equal(suburb.ownerId, null, "Starter suburb begins as a neutral district");
-assert.equal(city.canAttack("suburb").ok, true);
-assert.equal(city.recordBattle({ districtId: "suburb", won: true }).captured, false);
-assert.equal(city.recordBattle({ districtId: "suburb", won: true }).captured, false);
-const capture = city.recordBattle({ districtId: "suburb", won: true });
-assert.equal(capture.captured, true, "Three successful district battles must capture the neutral suburb");
-assert.equal(city.getDistrict("suburb").ownerId, clans.getHolding().id);
-assert.equal(Store.modifiers(endgame).eloSafe, true, "Holding the starter suburb activates its rating-safety modifier");
+  const financial = map.getDistrict("financial-quarter");
+  for (let index = 0; index < 5; index += 1) map.recordBattle({ districtId: "financial-quarter", won: true });
+  assert.equal(financial.ownerId, holdingId, "The financial quarter can also be captured");
+  const treasuryBeforeDividend = clans.getHolding().treasury;
+  financial.nextRewardAt = Date.now() - 1;
+  map.tick(Date.now());
+  assert.ok(clans.getHolding().treasury > treasuryBeforeDividend, "Financial-quarter ownership pays dividends into the holding treasury");
 
-const fortified = city.fortify("suburb", 6000);
-assert.equal(fortified.ok, true);
-assert.ok(city.getDistrict("suburb").defensePoints > 30);
-assert.ok(clans.getHolding().treasury > 25000, "Fortification contribution must credit the holding treasury");
+  assert.ok(map.getDistricts().filter(district => district.ownerId === holdingId).length >= 2);
+  state.endgame.map.nextAiAt = Date.now() - 1;
+  assert.equal(map.tick(Date.now()), true, "The simulated city world must periodically process AI activity");
+  assert.ok(saved > 0 && onChangeCount > 0, "Actions must persist and refresh the connected interface");
 
-const finance = city.getDistrict("finance");
-finance.ownerId = clans.getHolding().id;
-endgame.districts.nextRewardAt = 1;
-city.tick(Date.now());
-assert.ok(clans.getHolding().treasury > 25000, "Financial district cycle must pay dividends into treasury");
+  const serialized = JSON.parse(JSON.stringify(state.endgame));
+  const restored = Store.normalize(serialized, identity);
+  assert.equal(restored.ipo.selectedSkin, "cyberpunk");
+  assert.equal(restored.holdings.myHoldingId, holdingId);
+  assert.equal(restored.map.districts.find(d => d.id === "starter-suburb").ownerId, holdingId);
+  assert.equal(restored.holdings.chat.at(-1).holdingId, holdingId);
+  console.log("Endgame IPO, holding, district control and AI simulation tests passed");
+}
 
-const ipoState = {
-  balance: 500000,
-  endgame: Store.createInitial(identity),
-  towerBattle: { rankedWins: 10, rating: 1800 }
-};
-ipoState.endgame.ipo.lifetimeStars = 0;
-const resetCalls = [];
-const ipo = IPO.create({
-  getState: () => ipoState,
-  hasPenthouse: () => true,
-  getMetrics: () => ({ furnitureValue: 120000, averageLevel: 2.4, rankedWins: 10, elo: 1800 }),
-  resetCompany: (startAt, capital) => { resetCalls.push({ startAt, capital }); ipoState.balance = capital; },
-  applySkin: () => {},
-  save: () => {},
-  onChange: () => {},
-  toast: message => toasts.push(message)
-});
-assert.equal(ipo.eligible().ready, true, "IPO unlock requires the built penthouse and qualifying capital");
-const deal = ipo.preview();
-assert.ok(deal.stars >= 1 && deal.shares > 0);
-const first = ipo.perform("garage");
-assert.equal(first.ok, true);
-assert.equal(ipoState.endgame.ipo.count, 1);
-assert.ok(ipoState.endgame.ipo.lifetimeStars >= 1);
-assert.ok(ipoState.endgame.ipo.unlockedSkins.includes("cyberpunk"), "First IPO unlocks Cyberpunk");
-assert.equal(ipoState.endgame.ipo.selectedSkin, "cyberpunk");
-assert.equal(resetCalls[0].startAt, "garage");
-
-ipoState.balance = 500000;
-const second = ipo.perform("floor1");
-assert.equal(second.ok, true);
-assert.ok(ipoState.endgame.ipo.unlockedSkins.includes("golden"), "Second IPO unlocks Golden Emirate");
-assert.equal(ipoState.endgame.ipo.selectedSkin, "golden");
-assert.equal(resetCalls[1].startAt, "floor1");
-assert.ok(ipoState.balance >= 2500, "IPO must restart with the configured starting capital");
-
-const perk = ipo.buyPerk("pvpPower");
-assert.equal(perk.ok, true);
-assert.equal(ipoState.endgame.ipo.perks.pvpPower, 1);
-assert.equal(ipoState.endgame.ipo.spentStars, perk.cost);
-assert.ok(Store.modifiers(ipoState.endgame).attackMultiplier > 1, "Shareholder PvP perk must affect tower attack");
-
-const normalized = Store.normalize(JSON.parse(JSON.stringify(endgame)), identity);
-assert.equal(normalized.districts.items.length, 6);
-assert.equal(normalized.holdings.ownId, clans.getHolding().id);
-assert.equal(Store.modifiers(normalized).incomeMultiplier >= 1.1, true);
-assert.ok(saved.count >= 4, "Mutations must request persistence");
-
-console.log("Endgame system tests passed");
+run();

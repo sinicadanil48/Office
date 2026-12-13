@@ -99,3 +99,60 @@ Architecture skins are selected in the IPO screen: the first placement unlocks *
 The endgame object is included in the existing browser local save and the player's Supabase `office-cloud` layout metadata; it therefore survives relaunch and normal per-player save restoration. Bot holdings, their seeded rosters and district AI actions provide a playable single-profile simulation without an empty map.
 
 The current mock holding directory/chat/territory simulation is **per player save**, not a shared authoritative world across different Telegram accounts. Existing ranked PvP remains server-authoritative, but clan membership, treasury transactions and district ownership are not yet backed by shared Supabase tables/Edge Functions. Do not treat local mock holdings or district influence as cross-player competitive state until that shared backend layer is deployed.
+
+
+## Endgame: IPO, corporate holdings and district control
+
+The endgame is implemented as five dependency-free browser modules and is mounted inside **Business → Империя акционеров**. The regular five-item bottom navigation remains unchanged; the IPO, holding and district tabs live inside the existing Business destination.
+
+### State architecture
+
+The endgame object is stored in the same player snapshot as balance, physical floors and PvP data. It is included in localStorage saves and in the existing Supabase player snapshot metadata.
+
+    state.endgame = {
+      version: 1,
+      ipo: {
+        lifetimeStars, availableStars, spentStars, shares, cycles,
+        selectedSkin, unlockedSkins,
+        tree: { construction, furniture, attack, defense, contracts },
+        startupCapital, lastIpoAt, lastDeal
+      },
+      holdings: {
+        myHoldingId,
+        directory: [{ id, name, tag, color, emblem, rating, level, xp,
+          treasury, minElo, isAI, members, districtIds }],
+        events, chat, lastWeeklyReset
+      },
+      map: {
+        selectedDistrictId, lastTickAt, nextAiAt,
+        districts: [{ id, ownerId, defensePoints, influenceByHolding,
+          nextRewardAt, fortifiedUntil, bonus }]
+      }
+    };
+
+- endgame-store.js owns the normalized schema, eight district definitions and all cross-system economic/combat modifiers.
+- ipoSystem.js calculates IPO offers, gates IPO on physical floor ID 5 (the real Penthouse) plus **$250,000**, resets the company cycle, awards permanent stars/shares, unlocks tower skins and sells shareholder perks.
+- clanSystem.js owns membership, roles, ELO entry requirements, treasury contributions, XP/levels, buffs, roster presence, chat and the event feed.
+- cityMapSystem.js owns district selection, influence, capture, fortification, financial dividends and periodic AI pressure.
+- endgame-ui.js renders the IPO dashboard, holding management and the interactive SVG city map.
+
+### Balance rules
+
+IPO stars are calculated from current balance, furniture value/average level, ranked wins and ELO. The offer is capped at 20 stars per IPO and issues shares from capital, furniture value and league results. Each lifetime star contributes +15% to the permanent global income multiplier. The first IPO unlocks **Неоновый Киберпанк**; the second unlocks **Золотой Эмират**. The player chooses whether to restart in the Garage or directly on physical floor 01.
+
+Shareholder perks cost unspent stars and persist across company resets: construction discount, furniture discount, attack, defense/ELO protection and additional contract capacity. Lifetime stars are not consumed when purchasing a perk; separate availableStars/spentStars balances prevent a perk purchase from reducing the global prestige multiplier.
+
+Holdings have President, Vice-president and Shareholder roles. Treasury deposits grant one holding XP per $2 and progress the shared level track. Level 2 unlocks the Logistics Hub (+10% office income), level 3 unlocks the Military Contract (+8% shield/defense), and level 4 unlocks the Legal Department (reduced ELO loss). The creator pays $25,000 to found a holding; joining an existing holding is free and checks its minimum ELO.
+
+The city has eight districts. Victories in the existing Three.js tower battle add influence to the attacking holding. Reaching the sector's influence threshold transfers ownership and activates its bonus. Owners can spend $2,500 to fortify a district. The Financial Quarter pays $7,500 daily to its owner's treasury. AI holdings periodically contest sectors; district combat is unranked and does not change player ELO.
+
+### Runtime and verification
+
+No build step is required. The modules are loaded by index.html before the main game client. To test locally, serve the repository root over HTTP and open index.html (the Telegram WebApp bridge can be absent; the client uses a guest profile).
+
+Run the endgame rules and persistence checks with:
+
+    node tests/endgame-systems.test.js
+    node tests/interface.test.js
+
+The holding directory and AI world are a persisted local/mock simulation, not a shared authoritative multiplayer clan service. Existing player saves continue to synchronize through the current player-cloud snapshot; cross-account shared clan membership, server-authoritative treasury transactions and Realtime chat would require dedicated Supabase tables/RPC policies before enabling competitive rewards in a live economy.

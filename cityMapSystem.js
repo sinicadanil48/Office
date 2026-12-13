@@ -1,83 +1,143 @@
 (function(root,factory){
- const api=factory(root.OfficeEndgameStore);
+ const api=factory();
  if(typeof module!=="undefined"&&module.exports)module.exports=api;
  if(root)root.OfficeCityMapSystem=api;
-})(typeof window!=="undefined"?window:globalThis,function(Store){
+})(typeof window!=="undefined"?window:globalThis,function(){
  "use strict";
- const MAX=100,clamp=(n,min,max)=>Math.max(min,Math.min(max,Number(n)||0));
- function create(options={}){
-  const getEnd=options.getEnd,clans=options.clans,save=options.save||(()=>{}),onChange=options.onChange||(()=>{}),toast=options.toast||(()=>{}),getBalance=options.getBalance||(()=>0),spend=options.spend||(()=>false);
-  const city=()=>getEnd().districts,me=()=>clans?.getHolding?.()||null,ownId=()=>me()?.id||null;
-  function select(id){if(!Store.DISTRICTS.some(d=>d.id===id))return false;city().selectedId=id;onChange();return true;}
-  function getDistrict(id=city().selectedId){return city().items.find(d=>d.id===id)||city().items[0];}
-  function progressFor(d,id=ownId()){return id?clamp(d.challengeProgress?.[id],0,MAX):0;}
-  function canAttack(id){
-   const h=me(),d=getDistrict(id);if(!h)return {ok:false,reason:"holding"};
-   if(h.level<1)return {ok:false,reason:"level"};
-   if(d.ownerId===h.id)return {ok:false,reason:"owned"};
-   return {ok:true,district:d,progress:progressFor(d,h.id)};
+ const DAY=86400000,ATTACK_COOLDOWN=12000,FORTIFY_COST=2500;
+ const whole=n=>Math.max(0,Math.floor(Number(n)||0));
+ const clamp=(n,min,max)=>Math.max(min,Math.min(max,n));
+ function create(options){
+  const settings=options||{},getEnd=typeof settings.getEnd==="function"?settings.getEnd:()=>({});
+  const getMap=()=>{const end=getEnd()||{};if(!end.map)end.map={districts:[],selectedDistrictId:"city-center",lastTickAt:Date.now(),nextAiAt:Date.now()+480000};if(!Array.isArray(end.map.districts))end.map.districts=[];return end.map;};
+  const getDistrict=id=>getMap().districts.find(d=>d.id===String(id))||null;
+  const getMyHolding=()=>settings.clans?.getHolding?.()||null;
+  const addEvent=(text,kind="district",holdingId=null)=>{
+   const end=getEnd(),events=end.holdings?.events;if(!Array.isArray(events))return;
+   events.push({id:"district_"+Date.now().toString(36)+"_"+Math.random().toString(36).slice(2,6),text:String(text).slice(0,180),kind,at:Date.now(),holdingId});end.holdings.events=events.slice(-40);
+  };
+  const save=()=>{try{settings.save?.();}catch(error){console.warn("City map save failed",error);}try{settings.onChange?.();}catch(error){console.warn("City map render failed",error);}};
+  function getProgress(districtId,holdingId){
+   const district=getDistrict(districtId);if(!district)return {points:0,target:100,percent:0};
+   const holding=holdingId||getMyHolding()?.id,points=whole(district.influenceByHolding?.[holding]);
+   const target=100+Math.round(whole(district.defensePoints)*.45);
+   return {points,target,percent:clamp(points/target*100,0,100)};
   }
-  function recordBattle({districtId,won,opponentName=""}={}){
-   const gate=canAttack(districtId);if(!gate.ok)return {ok:false,reason:gate.reason};
-   const d=gate.district,h=me(),current=progressFor(d,h.id),now=Date.now();
-   d.challengeProgress=d.challengeProgress||{};
-   if(won){
-    const base=34,contribution=Math.min(8,Math.floor((Number(h.level)||1)/2));
-    const next=Math.min(MAX,current+base+contribution);d.challengeProgress[h.id]=next;d.lastBattleAt=now;
-    Store.addEvent(getEnd(),"["+h.tag+"] одержал победу в районе «"+d.short+"» · влияние "+next+"%","district-win");
-    if(next>=MAX){
-     const old=city().items.find(x=>x.id===d.id)?.ownerId,previous= h;
-     d.ownerId=h.id;d.influence=100;d.defensePoints=Math.max(d.defensePoints,45);d.challengeProgress={};
-     Store.addEvent(getEnd(),"["+h.tag+"] захватил район «"+d.name+"»"+(old?" у соперника":"")+". Бонус района активирован.","district-capture");
-     toast("Район захвачен: "+d.name+" · бонус включён");
-     save();onChange();return {ok:true,captured:true,progress:100,owner:h.id};
-    }
-    toast("Победа в районе · влияние +"+(base+contribution)+"%");
+  function canAttack(districtId){
+   const district=getDistrict(districtId),holding=getMyHolding();
+   if(!holding)return {ok:false,reason:"no_holding",district};
+   if(!district)return {ok:false,reason:"not_found",district:null};
+   if(district.ownerId===holding.id)return {ok:false,reason:"owned",district};
+   if(Number(district.attackCooldownUntil)>Date.now())return {ok:false,reason:"cooldown",district,remainingMs:Number(district.attackCooldownUntil)-Date.now()};
+   return {ok:true,reason:"ready",district,defenderHolding:district.ownerId?getEnd().holdings.directory.find(h=>h.id===district.ownerId)||null:null};
+  }
+  function selectDistrict(districtId){
+   const district=getDistrict(districtId);if(!district)return false;
+   getMap().selectedDistrictId=district.id;return true;
+  }
+  function capture(district,holding,oldOwnerId){
+   const end=getEnd(),directory=end.holdings?.directory||[];
+   if(oldOwnerId){const old=directory.find(h=>h.id===oldOwnerId);if(old&&Array.isArray(old.districtIds))old.districtIds=old.districtIds.filter(id=>id!==district.id);}
+   district.ownerId=holding.id;district.defensePoints=clamp(Math.max(28,whole(district.defensePoints)),0,100);
+   district.influenceByHolding={};district.fortifiedUntil=0;district.lastAttackAt=Date.now();
+   if(!Array.isArray(holding.districtIds))holding.districtIds=[];
+   if(!holding.districtIds.includes(district.id))holding.districtIds.push(district.id);
+   const name=directory.find(h=>h.id===oldOwnerId)?.name||"нейтрального гарнизона";
+   addEvent("Холдинг ["+holding.tag+"] захватил район «"+district.name+"» у "+name,"capture",holding.id);
+   try{settings.toast?.("Район захвачен: "+district.short+" · бонус активирован");}catch(error){}
+  }
+  function recordBattle(result={}){
+   const district=getDistrict(result.districtId),holding=getMyHolding();
+   if(!district||!holding)return {ok:false,reason:"no_target"};
+   const now=Date.now();district.lastBattleAt=now;district.attackCooldownUntil=now+ATTACK_COOLDOWN;
+   const progress=getProgress(district.id,holding.id);
+   if(!result.won){
+    addEvent("Штурм района «"+district.short+"» отражён. Влияние не увеличено.","defense",holding.id);
+    save();return {ok:true,won:false,progress};
+   }
+   const gain=Math.round(clamp(34+Math.max(0,(Number(holding.rating)||1000)-1000)/180,34,48));
+   district.influenceByHolding= district.influenceByHolding||{};
+   district.influenceByHolding[holding.id]=whole(district.influenceByHolding[holding.id])+gain;
+   const next=getProgress(district.id,holding.id);
+   addEvent(holding.name+" получил "+gain+" очков влияния в районе «"+district.short+"» ("+Math.round(next.percent)+"%).","influence",holding.id);
+   const resultState={ok:true,won:true,gain,progress:next,captured:false};
+   if(next.percent>=100){
+    const previous=district.ownerId;capture(district,holding,previous);resultState.captured=true;resultState.previousOwnerId=previous;
    }else{
-    d.challengeProgress[h.id]=Math.max(0,current-8);d.defensePoints=Math.min(100,d.defensePoints+2);d.lastBattleAt=now;
-    Store.addEvent(getEnd(),"Штурм района «"+d.short+"» отбит защитником "+(opponentName||"гарнизоном"),"district-defence");
-    toast("Гарнизон удержал район · атака отбита");
+    try{settings.toast?.("Победа! +"+gain+" очков влияния · "+Math.round(next.percent)+"% контроля");}catch(error){}
    }
-   save();onChange();return {ok:true,captured:false,progress:d.challengeProgress[h.id]||0};
+   save();return resultState;
   }
-  function fortify(id,amount=6000){
-   const h=me(),d=getDistrict(id);if(!h)return {ok:false,reason:"holding"};
-   if(d.ownerId!==h.id)return {ok:false,reason:"not-owner"};
-   const cost=Math.max(1000,Math.floor(Number(amount)||6000));if(getBalance()<cost||!spend(cost))return {ok:false,reason:"funds",required:cost};
-   const gain=Math.max(5,Math.min(18,Math.round(cost/1500)));d.defensePoints=clamp(d.defensePoints+gain,0,100);d.influence=clamp(d.influence+Math.ceil(gain/2),0,100);
-   h.treasury+=Math.floor(cost*.1);Store.addEvent(getEnd(),"["+h.tag+"] укрепил оборону района «"+d.short+"» · защита +"+gain,"district-fortify");
-   save();onChange();toast("Оборона укреплена · +"+gain+" очков защиты");return {ok:true,gain};
+  function fortify(districtId){
+   const district=getDistrict(districtId),holding=getMyHolding();
+   if(!district||!holding||district.ownerId!==holding.id)return {ok:false,reason:"not_owned"};
+   if(whole(district.defensePoints)>=100)return {ok:false,reason:"maxed"};
+   if(typeof settings.spend==="function"&&!settings.spend(FORTIFY_COST))return {ok:false,reason:"funds",cost:FORTIFY_COST};
+   district.defensePoints=clamp(whole(district.defensePoints)+18,0,100);
+   district.fortifiedUntil=Date.now()+6*60*60*1000;
+   addEvent("Холдинг ["+holding.tag+"] укрепил район «"+district.short+"». Защита: "+district.defensePoints+" очков.","fortify",holding.id);
+   save();try{settings.toast?.("Оборона укреплена · +18 очков защиты");}catch(error){}
+   return {ok:true,defensePoints:district.defensePoints};
   }
-  function nextRewardAt(){return Number(city().nextRewardAt)||Date.now()+86400000;}
+  function aiAttack(map,now){
+   const end=getEnd(),holdingDirectory=end.holdings?.directory||[];
+   const bots=holdingDirectory.filter(h=>h.isAI);if(!bots.length)return false;
+   const myId=end.holdings?.myHoldingId;
+   const candidates=map.districts.filter(d=>d.ownerId&&d.ownerId!==myId);
+   const playerOwned=map.districts.filter(d=>d.ownerId===myId);
+   let target=null,attacker=null;
+   if(playerOwned.length){
+    target=playerOwned[Math.abs(Math.floor(now/480000))%playerOwned.length];
+    const current=whole(target.aiPressure);attacker=bots[Math.abs(Math.floor(now/300000))%bots.length];
+    target.aiPressure=current;
+    const attackStrength=8+Math.floor((Number(attacker.level)||1)*1.5);
+    target.influenceByHolding=target.influenceByHolding||{};
+    target.influenceByHolding[attacker.id]=whole(target.influenceByHolding[attacker.id])+attackStrength;
+    const threshold=100+Math.round(whole(target.defensePoints)*.45);
+    addEvent("Холдинг ["+attacker.tag+"] атакует район «"+target.short+"» · "+Math.min(100,Math.round(target.influenceByHolding[attacker.id]/threshold*100))+"% влияния.","ai-attack",attacker.id);
+    if(target.influenceByHolding[attacker.id]>=threshold){
+     const old=target.ownerId;target.ownerId=attacker.id;target.defensePoints=Math.max(28,whole(target.defensePoints)-5);target.influenceByHolding={};
+     const previous=holdingDirectory.find(h=>h.id===old);if(previous&&Array.isArray(previous.districtIds))previous.districtIds=previous.districtIds.filter(id=>id!==target.id);
+     attacker.districtIds=Array.isArray(attacker.districtIds)?attacker.districtIds:[];if(!attacker.districtIds.includes(target.id))attacker.districtIds.push(target.id);
+     addEvent("ИИ-холдинг ["+attacker.tag+"] перехватил район «"+target.short+"».","ai-capture",attacker.id);
+     try{settings.toast?.("Внимание: противник захватил район «"+target.short+"»");}catch(error){}
+    }
+   }else{
+    const neutral=map.districts.filter(d=>!d.ownerId);
+    if(!neutral.length)return false;
+    target=neutral[Math.abs(Math.floor(now/480000))%neutral.length];
+    attacker=bots[Math.abs(Math.floor(now/600000)+1)%bots.length];
+    target.influenceByHolding=target.influenceByHolding||{};
+    target.influenceByHolding[attacker.id]=whole(target.influenceByHolding[attacker.id])+10;
+    const threshold=100+Math.round(whole(target.defensePoints)*.45);
+    if(target.influenceByHolding[attacker.id]>=threshold){
+     target.ownerId=attacker.id;target.influenceByHolding={};attacker.districtIds=Array.isArray(attacker.districtIds)?attacker.districtIds:[];
+     if(!attacker.districtIds.includes(target.id))attacker.districtIds.push(target.id);
+     addEvent("ИИ-холдинг ["+attacker.tag+"] занял нейтральный район «"+target.short+"».","ai-capture",attacker.id);
+    }
+   }
+   return true;
+  }
   function tick(now=Date.now()){
-   const c=city();let changed=false;
-   if(now>=c.nextRewardAt){
-    const finance=c.items.find(d=>d.id==="finance");
-    if(finance?.ownerId){
-     const h=getEnd().holdings.directory.find(x=>x.id===finance.ownerId);
-     if(h){const payout=Math.max(2500,Math.floor((Number(h.level)||1)*4500+finance.defensePoints*100));h.treasury+=payout;Store.addEvent(getEnd(),"Финансовый квартал перечислил $"+payout.toLocaleString("ru-RU")+" в казну ["+h.tag+"]","dividend");changed=true;}
+   const map=getMap();let changed=false;
+   map.districts.forEach(d=>{
+    if(Number(d.nextRewardAt)<=now){
+     const holdingId=d.ownerId,dividend=whole(d.bonus?.dividends);
+     if(holdingId&&dividend>0){const owner=(getEnd().holdings?.directory||[]).find(h=>h.id===holdingId);if(owner)settings.clans?.depositTreasury?.(holdingId,dividend,"дивиденды финансового квартала");}
+     d.nextRewardAt=now+DAY;changed=true;
     }
-    c.nextRewardAt=now+86400000;changed=true;
+   });
+   if(Number(map.nextAiAt)<=now){
+    if(aiAttack(map,now))changed=true;
+    map.nextAiAt=now+6*60*1000+Math.floor((now%11)*37000);changed=true;
    }
-   if(now>=c.nextAiActionAt){
-    const bots=getEnd().holdings.directory.filter(h=>h.isBot&&h.id!==ownId()),targets=c.items.filter(d=>d.ownerId&&d.ownerId!==null&&d.ownerId!==ownId());
-    if(bots.length&&targets.length){
-     const bot=bots[Math.floor((now/60000)%bots.length)],target=targets[Math.floor((now/90000)%targets.length)];
-     if(target.ownerId!==bot.id){
-      target.defensePoints=Math.max(10,target.defensePoints-2);target.challengeProgress[bot.id]=clamp((Number(target.challengeProgress[bot.id])||0)+8,0,100);
-      Store.addEvent(getEnd(),"ИИ-холдинг ["+bot.tag+"] проводит разведку района «"+target.short+"»","ai-attack");changed=true;
-      if(target.challengeProgress[bot.id]>=100){
-       target.ownerId=bot.id;target.influence=100;target.challengeProgress={};Store.addEvent(getEnd(),"ИИ-холдинг ["+bot.tag+"] перехватил контроль над районом «"+target.short+"»","ai-capture");
-      }
-     }
-    }
-    c.nextAiActionAt=now+120000+Math.floor((now%7)*15000);changed=true;
-   }
-   if(changed){save();onChange();}
+   map.lastTickAt=now;
+   if(changed){settings.save?.();settings.onChange?.();}
    return changed;
   }
-  function snapshot(){return {districts:city().items,selected:getDistrict(),ownHolding:me(),nextRewardAt:nextRewardAt()};}
-  return Object.freeze({select,getDistrict,progressFor,canAttack,recordBattle,fortify,tick,snapshot,nextRewardAt});
+  function getDistricts(){return getMap().districts;}
+  function getSelected(){return getDistrict(getMap().selectedDistrictId)||getDistricts()[0]||null;}
+  return {FORTIFY_COST,getDistrict,getDistricts,getSelected,getProgress,canAttack,selectDistrict,recordBattle,fortify,tick};
  }
- return Object.freeze({MAX,create});
+ return {FORTIFY_COST,create};
 });

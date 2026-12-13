@@ -1,55 +1,105 @@
 (function(root,factory){
- const api=factory(root.OfficeEndgameStore);
+ const api=factory();
  if(typeof module!=="undefined"&&module.exports)module.exports=api;
  if(root)root.OfficeIPOSystem=api;
-})(typeof window!=="undefined"?window:globalThis,function(Store){
+})(typeof window!=="undefined"?window:globalThis,function(){
  "use strict";
  const MIN_CAPITAL=250000;
- const round=n=>Math.max(0,Math.floor(Number(n)||0));
- function create(options={}){
-  const getState=options.getState,save=options.save||(()=>{}),toast=options.toast||(()=>{}),onChange=options.onChange||(()=>{}),hasPenthouse=options.hasPenthouse||(()=>false),getMetrics=options.getMetrics||(()=>({}));
-  const end=()=>getState().endgame.ipo;
-  function eligible(){
-   const state=getState();return {unlocked:!!hasPenthouse(),capitalReady:round(state.balance)>=MIN_CAPITAL,ready:!!hasPenthouse()&&round(state.balance)>=MIN_CAPITAL};
+ const PERKS={
+  construction:{name:"Архитектурный консалтинг",description:"Снижает стоимость возведения этажей на 3,5% за уровень.",costs:[3,5,7,9],max:4},
+  furniture:{name:"Оптовые закупки",description:"Снижает стоимость мебели и оборудования на 4% за уровень.",costs:[3,5,7,9],max:4},
+  attack:{name:"Атакующий пакет акций",description:"+5% к атаке башни за уровень.",costs:[4,6,8,10,12],max:5},
+  defense:{name:"Защитный пакет акций",description:"+5% к броне башни и защита ELO от потерь.",costs:[4,6,8,10,12],max:5},
+  contracts:{name:"Диверсифицированный портфель",description:"+1 дополнительный слот контрактов за уровень.",costs:[6,10],max:2}
+ };
+ const SKINS=[
+  {id:"standard",name:"Классический",unlock:0,copy:"Фирменная архитектура корпорации",colors:["#718b96","#d6ae6b"]},
+  {id:"cyberpunk",name:"Неоновый Киберпанк",unlock:1,copy:"Тёмный металл, бирюзовые и фиолетовые контуры",colors:["#21d4d8","#8e5cff"]},
+  {id:"golden",name:"Золотой Эмират",unlock:2,copy:"Золотые перекрытия, тёплое стекло и шпиль",colors:["#e8c26b","#fff0a8"]}
+ ];
+ function clamp(n,min,max){return Math.max(min,Math.min(max,n));}
+ function whole(n){return Math.max(0,Math.floor(Number(n)||0));}
+ function create(options){
+  const settings=options||{};
+  const getState=typeof settings.getState==="function"?settings.getState:()=>({endgame:{}});
+  const getEnd=()=>{const state=getState()||{};if(!state.endgame)state.endgame={};return state.endgame;};
+  const getIpo=()=>{const end=getEnd();if(!end.ipo)end.ipo={lifetimeStars:0,availableStars:0,spentStars:0,shares:0,cycles:0,selectedSkin:"standard",unlockedSkins:["standard"],tree:{}};return end.ipo;};
+  const metrics=()=>{const value=typeof settings.getMetrics==="function"?settings.getMetrics()||{}:{};const state=getState()||{};return {
+   balance:whole(state.balance),furnitureValue:whole(value.furnitureValue),averageLevel:Math.max(1,Number(value.averageLevel)||1),
+   rankedWins:whole(value.rankedWins),elo:clamp(whole(value.elo)||1000,100,5000)
+  };};
+  const hasPenthouse=()=>typeof settings.hasPenthouse==="function"&&!!settings.hasPenthouse();
+  function getPreview(){
+   const m=metrics(),ipo=getIpo(),capitalFactor=Math.sqrt(m.balance/MIN_CAPITAL);
+   const furnitureFactor=Math.sqrt(m.furnitureValue/150000);
+   const leagueFactor=Math.min(5,Math.log1p(m.rankedWins)*.7+Math.max(0,m.elo-1000)/700);
+   const stars=Math.max(1,Math.min(20,Math.floor(.55*capitalFactor+.24*furnitureFactor+.16*leagueFactor)));
+   const shares=Math.max(100,Math.floor(m.balance/250+m.furnitureValue/100+m.rankedWins*150+Math.max(0,m.elo-1000)*10));
+   const nextLifetime=whole(ipo.lifetimeStars)+stars;
+   const nextCycle=whole(ipo.cycles)+1;
+   const startCapital=Math.min(250000,2500+nextLifetime*7500+Math.max(0,nextCycle-1)*2500);
+   const firstSkin=nextCycle===1?"cyberpunk":nextCycle===2?"golden":null;
+   return {balance:m.balance,furnitureValue:m.furnitureValue,averageLevel:m.averageLevel,rankedWins:m.rankedWins,elo:m.elo,stars,shares,
+    sharePrice:Math.max(1,Math.floor(m.balance/Math.max(1,shares))),startCapital,nextLifetime,nextCycle,firstSkin,
+    capitalFactor,furnitureFactor,leagueFactor};
   }
-  function preview(){
-   const s=getState(),m=getMetrics()||{},cash=round(s.balance),furnitureValue=round(m.furnitureValue),avgLevel=Math.max(1,Number(m.averageLevel)||1),rankedWins=round(m.rankedWins),elo=round(m.elo)||1000;
-   const capitalScore=Math.floor(Math.sqrt(Math.max(0,cash)/250000)*2.2);
-   const assetScore=Math.floor(Math.log10(1+furnitureValue/5000)*1.25);
-   const leagueScore=Math.floor(rankedWins/5)+Math.floor(Math.max(0,elo-1000)/500);
-   const stars=Math.max(1,Math.min(8,capitalScore+assetScore+leagueScore));
-   const shares=Math.max(100,Math.floor(cash/1000+furnitureValue/180+rankedWins*75+elo*.08));
-   const nextCapital=Math.min(250000,2500+Math.max(0,end().lifetimeStars+stars)*1800);
-   return Object.freeze({capital:cash,furnitureValue,averageLevel:avgLevel,rankedWins,elo,stars,shares,startingCapital:nextCapital,breakdown:{capital:capitalScore,assets:assetScore,league:leagueScore}});
+  function getEligibility(){
+   const m=metrics(),penthouse=hasPenthouse(),capital=m.balance>=MIN_CAPITAL,reasons=[];
+   if(!penthouse)reasons.push("Сначала постройте физический этаж 05 · Пентхаус.");
+   if(!capital)reasons.push("Для выхода на биржу требуется не менее $"+MIN_CAPITAL.toLocaleString("ru-RU")+".");
+   return {ready:penthouse&&capital,penthouse,capital,balance:m.balance,minimumCapital:MIN_CAPITAL,reasons};
+  }
+  function canPerform(){return getEligibility().ready;}
+  function persist(){
+   try{if(typeof settings.save==="function")settings.save();}catch(error){console.warn("IPO save failed",error);}
+   try{if(typeof settings.onChange==="function")settings.onChange();}catch(error){console.warn("IPO refresh failed",error);}
   }
   function perform(startAt="garage"){
-   const gate=eligible();if(!gate.unlocked){toast("Сначала постройте Этаж 05 · Пентхаус");return {ok:false,reason:"penthouse"};}
-   if(!gate.capitalReady){toast("Для IPO требуется не менее $250 000 свободного капитала");return {ok:false,reason:"capital"};}
-   const deal=preview(),ipo=end(),now=Date.now(),nextCount=ipo.count+1;
-   ipo.count=nextCount;ipo.lifetimeStars+=deal.stars;ipo.shares+=deal.shares;ipo.startingCapital=deal.startingCapital;
-   if(nextCount>=1&&!ipo.unlockedSkins.includes("cyberpunk"))ipo.unlockedSkins.push("cyberpunk");
-   if(nextCount>=2&&!ipo.unlockedSkins.includes("golden"))ipo.unlockedSkins.push("golden");
-   const skin=nextCount===1?"cyberpunk":nextCount===2?"golden":ipo.selectedSkin;
-   if(skin&&ipo.unlockedSkins.includes(skin))ipo.selectedSkin=skin;
-   ipo.history.unshift({id:"ipo_"+now,at:now,stars:deal.stars,shares:deal.shares,capital:deal.capital,furnitureValue:deal.furnitureValue,rankedWins:deal.rankedWins,skin,startingCapital:ipo.startingCapital});
-   ipo.history=ipo.history.slice(0,12);
-   const result={ok:true,deal,skin,count:nextCount,startAt:startAt==="floor1"?"floor1":"garage"};
-   options.resetCompany?.(result.startAt,ipo.startingCapital);
-   save();onChange();toast("IPO #"+nextCount+" завершено · +"+deal.stars+" ★ · "+deal.shares.toLocaleString("ru-RU")+" акций");
-   return result;
+   const gate=getEligibility();if(!gate.ready){const message=gate.reasons.join(" ");if(typeof settings.toast==="function")settings.toast(message);return {ok:false,reason:"locked",message};}
+   const state=getState()||{},ipo=getIpo(),offer=getPreview(),cycle=offer.nextCycle;
+   if(startAt!=="garage"&&startAt!=="floor1")startAt="garage";
+   ipo.lifetimeStars=whole(ipo.lifetimeStars)+offer.stars;
+   ipo.availableStars=whole(ipo.availableStars)+offer.stars;
+   ipo.shares=whole(ipo.shares)+offer.shares;
+   ipo.cycles=cycle;ipo.startupCapital=offer.startCapital;ipo.lastIpoAt=Date.now();
+   ipo.unlockedSkins=Array.isArray(ipo.unlockedSkins)?ipo.unlockedSkins:["standard"];
+   if(offer.firstSkin&&!ipo.unlockedSkins.includes(offer.firstSkin))ipo.unlockedSkins.push(offer.firstSkin);
+   ipo.lastDeal={cycle,stars:offer.stars,shares:offer.shares,capital:offer.balance,furnitureValue:offer.furnitureValue,rankedWins:offer.rankedWins,elo:offer.elo,startCapital:offer.startCapital,at:ipo.lastIpoAt,startAt};
+   if(typeof settings.resetCompany==="function")settings.resetCompany(startAt,offer.startCapital);
+   else{state.balance=offer.startCapital;state.prestige=0;state.totalEarned=0;}
+   if(typeof settings.toast==="function")settings.toast("IPO завершено: +"+offer.stars+" ★ · "+offer.shares.toLocaleString("ru-RU")+" акций. Новый квартал открыт.");
+   persist();
+   return {ok:true,offer,cycle,unlockedSkin:offer.firstSkin,startAt};
+  }
+  function getPerks(){
+   const ipo=getIpo(),tree=ipo.tree||{};
+   return Object.keys(PERKS).map(id=>{
+    const def=PERKS[id],level=whole(tree[id]),cost=level<def.max?def.costs[level]:null;
+    return {id,name:def.name,description:def.description,level,max:def.max,cost,available:whole(ipo.availableStars),maxed:level>=def.max};
+   });
   }
   function buyPerk(id){
-   const meta=Store?.PERKS?.[id];if(!meta)return {ok:false,reason:"unknown"};
-   const ipo=end(),rank=Number(ipo.perks[id])||0,cost=meta.cost(rank);
-   if(rank>=meta.max)return {ok:false,reason:"max"};
-   if(ipo.lifetimeStars-ipo.spentStars<cost)return {ok:false,reason:"stars",cost};
-   ipo.perks[id]=rank+1;ipo.spentStars+=cost;save();onChange();toast("Постоянный перк улучшен: "+meta.name);return {ok:true,rank:rank+1,cost};
+   const def=PERKS[id];if(!def)return {ok:false,reason:"unknown"};
+   const ipo=getIpo(),tree=ipo.tree||(ipo.tree={}),level=whole(tree[id]);
+   if(level>=def.max)return {ok:false,reason:"maxed"};
+   const cost=def.costs[level];if(whole(ipo.availableStars)<cost){if(typeof settings.toast==="function")settings.toast("Недостаточно свободных ★ Престижа");return {ok:false,reason:"stars",cost};}
+   ipo.availableStars=whole(ipo.availableStars)-cost;ipo.spentStars=whole(ipo.spentStars)+cost;tree[id]=level+1;
+   persist();if(typeof settings.toast==="function")settings.toast("Постоянный перк улучшен: "+def.name);
+   return {ok:true,id,level:level+1,cost};
   }
-  function selectSkin(id){
-   const ipo=end();if(!ipo.unlockedSkins.includes(id))return false;
-   ipo.selectedSkin=id;save();onChange();options.applySkin?.(id);return true;
+  function setSkin(id){
+   const skin=SKINS.find(item=>item.id===id),ipo=getIpo();if(!skin)return false;
+   if(!Array.isArray(ipo.unlockedSkins)||!ipo.unlockedSkins.includes(id)){if(typeof settings.toast==="function")settings.toast("Этот архитектурный стиль ещё не открыт");return false;}
+   ipo.selectedSkin=id;
+   try{settings.applySkin?.(id);}catch(error){console.warn("Tower skin apply failed",error);}
+   persist();if(typeof settings.toast==="function")settings.toast("Стиль башни изменён: "+skin.name);
+   return true;
   }
-  return Object.freeze({MIN_CAPITAL,eligible,preview,perform,buyPerk,selectSkin});
+  function getStatus(){
+   const gate=getEligibility(),p=getPreview(),ipo=getIpo();
+   return {...gate,preview:p,lifetimeStars:whole(ipo.lifetimeStars),availableStars:whole(ipo.availableStars),spentStars:whole(ipo.spentStars),shares:whole(ipo.shares),cycles:whole(ipo.cycles),selectedSkin:ipo.selectedSkin,unlockedSkins:[...(ipo.unlockedSkins||["standard"])]};
+  }
+  return {MIN_CAPITAL,PERKS,SKINS,getPreview,getEligibility,getStatus,canPerform,perform,getPerks,buyPerk,setSkin};
  }
- return Object.freeze({MIN_CAPITAL,create});
+ return {MIN_CAPITAL,PERKS,SKINS,create};
 });

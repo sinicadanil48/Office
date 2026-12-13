@@ -1282,11 +1282,11 @@ window.addEventListener("unhandledrejection",function(e){showOfficeFatal("Unhand
 <script src="./tower-battle-arena.js"></script>
 <script src="./tower-battle-three.js?v=20261212-cinematic-city-v10-pbr"></script>
 <script src="./tower-battle-live.js?v=20261212-classes-abilities-v1"></script>
-<script src="./endgame-store.js?v=20261213-endgame-v1"></script>
-<script src="./ipoSystem.js?v=20261213-endgame-v1"></script>
-<script src="./clanSystem.js?v=20261213-endgame-v1"></script>
-<script src="./cityMapSystem.js?v=20261213-endgame-v1"></script>
-<script src="./endgame-ui.js?v=20261213-endgame-v1"></script>
+<script src="./endgame-store.js?v=20261213-endgame-v2"></script>
+<script src="./ipoSystem.js?v=20261213-endgame-v2"></script>
+<script src="./clanSystem.js?v=20261213-endgame-v2"></script>
+<script src="./cityMapSystem.js?v=20261213-endgame-v2"></script>
+<script src="./endgame-ui.js?v=20261213-endgame-v2"></script>
 <script>
 (function(){
 "use strict";
@@ -7701,7 +7701,7 @@ function towerBattleCurrentPower(){
  });
  const mods=endgameModifiers(),specialization=normalizeTowerBattleState(state.towerBattle).specialization;
  const classBoost=mods.classDamageMultiplier>1&&(specialization==="engineer"||specialization==="vanguard")?mods.classDamageMultiplier:1;
- const attack=Math.round(power.attack*mods.attackMultiplier*classBoost),defense=Math.round(power.defense*mods.defenseMultiplier),incomeScore=Math.min(58,Math.log1p(Math.max(0,Number(power.metrics?.income)||0))*5.2);return {...power,attack,defense,overall:Math.round((attack+defense)/2+incomeScore*.18)};
+ const attack=Math.round(power.attack*mods.attackMultiplier*classBoost),defense=Math.round(power.defense*mods.defenseMultiplier*mods.shieldMultiplier),incomeScore=Math.min(58,Math.log1p(Math.max(0,Number(power.metrics?.income)||0))*5.2);return {...power,attack,defense,overall:Math.round((attack+defense)/2+incomeScore*.18)};
 }
 function towerBattleRemotePower(record){
  const decoded=decodeCloudLayout(record?.layout,floorTier);
@@ -9343,8 +9343,9 @@ officeEndgameUI=window.OfficeEndgameUI.create({
  services:{getEnd:()=>state.endgame,getBalance:()=>state.balance,getElo:()=>Number(state.towerBattle?.rating)||1000,getProgress:()=>OfficeBuildingFloors.towerProgress(buildingFloors),save,toast,go,endgameStartDistrictBattle}
 });
 setInterval(()=>{
+ const clanChanged=officeEndgameClans?.tick();
  const changed=officeEndgameMap?.tick();
- if(changed||$("page-business")?.classList.contains("active"))officeEndgameUI?.render();
+ if(changed||clanChanged||$("page-business")?.classList.contains("active"))officeEndgameUI?.render();
 },15000);
 window.__officeIntroBridge={
  getPlayerId:()=>String(playerId),
