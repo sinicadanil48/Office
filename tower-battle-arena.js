@@ -234,7 +234,8 @@
    const lineY=height*.88;ctx.strokeStyle="rgba(132,207,218,.13)";ctx.lineWidth=1;
    ctx.beginPath();ctx.moveTo(width*.08,lineY);ctx.lineTo(width*.92,lineY);ctx.stroke();
   }
-  const frameInterval=Number(root.ownerDocument.defaultView.innerWidth)<700?1000/30:1000/60;
+  const frameView=root.ownerDocument.defaultView;
+  const frameInterval=/Android|iPhone|iPad|iPod/i.test(frameView.navigator?.userAgent||"")||Math.min(Number(frameView.innerWidth)||Infinity,Number(frameView.innerHeight)||Infinity)<700?1000/30:1000/60;
   function frame(time){
    raf=0;
    if(destroyed||!active)return;
