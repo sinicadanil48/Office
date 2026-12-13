@@ -157,202 +157,668 @@
     return group;
   }
 
+  function calculateSiteLayout(towerSize, options) {
+    const opts = options || {};
+    const site = opts.site || {};
+    const size = Math.max(4.5, Number(towerSize) || Number(opts.towerSize) || 6.3);
+    const roadWidth = Math.max(3, Number(site.roadWidth) || 3.7);
+    const roadZ = Number.isFinite(Number(site.roadZ)) ? Number(site.roadZ) : Math.max(6.35, size / 2 + 3.2);
+    const roadNearEdge = roadZ - roadWidth / 2;
+    const roadClearance = 0.30;
+    const frontZ = roadNearEdge - roadClearance;
+    const backZ = -Math.max(4.95, size / 2 + 1.8);
+    const availableWidth = Number(site.siteWidth) > 0 ? Math.max(size + 4.8, Number(site.siteWidth) - 5.2) : size + 5.5;
+    const width = Math.max(size + 4.8, Math.min(13, Math.max(11.8, size + 5.4), availableWidth));
+    const halfWidth = width / 2;
+    const depth = Math.max(size + 2.4, frontZ - backZ);
+    const centerZ = (frontZ + backZ) / 2;
+    const safeFront = Math.min(frontZ, centerZ + depth / 2);
+    const entranceZ = safeFront - 0.98;
+    const fountain = { x: -Math.min(4.35, halfWidth - 1.45), z: -0.88, radius: 1.30 };
+    const parking = { x: Math.min(3.85, halfWidth - 2.0), z: -0.78, width: 3.70, depth: 3.05 };
+    const park = { x: 0, z: backZ + 0.92, width: Math.min(5.35, width - 2.0), depth: 1.58 };
+    const billboard = { x: -Math.min(4.55, halfWidth - 1.35), z: 1.48, width: 2.48, height: 1.55 };
+    const pylon = { x: halfWidth - 0.78, z: backZ + 0.82, radius: 0.55 };
+    return {
+      width, depth, centerZ, minX: -halfWidth, maxX: halfWidth, minZ: backZ,
+      maxZ: safeFront, frontZ: safeFront, backZ, roadZ, roadWidth,
+      roadNearEdge, roadClearance, towerSize: size, entrance: { x: 0, z: entranceZ, width: 3.8, depth: 0.98 },
+      fountain, parking, park, billboard, pylon
+    };
+  }
+
   function buildScene(THREE, parent, profile, options) {
     const target = normalize(profile || {});
-    const owned = target.unlockedAccessories;
-    if (!owned.length) return null;
+    const owned = target.unlockedAccessories.slice();
     const opts = options || {};
     const size = Math.max(4.5, Number(opts.towerSize) || 6.3);
-    const half = size / 2;
-    const ground = -0.055;
     const style = getSkin(target.towerSkinId);
+    const site = calculateSiteLayout(size, opts);
     const group = new THREE.Group();
     group.name = "CorporateTerritoryAccessories";
-    group.position.y = 0;
-    group.scale.setScalar(0.025);
     group.userData.accessoryIds = owned.slice();
+    group.userData.siteLayout = site;
     group.userData.spawnStart = (typeof performance !== "undefined" ? performance.now() : Date.now()) / 1000;
+    group.userData.disposed = false;
     parent.add(group);
 
-    const dark = makeMaterial(THREE, 0x172b37, 0.42, 0.62);
-    const steel = makeMaterial(THREE, style.frame, 0.32, 0.76);
-    const trim = makeMaterial(THREE, style.gold, 0.26, 0.72, { emissive: style.gold, emissiveIntensity: 0.12 });
-    const glow = makeMaterial(THREE, style.glow, 0.23, 0.38, { emissive: style.glow, emissiveIntensity: 0.9 });
-    const softGlow = makeMaterial(THREE, style.red, 0.28, 0.32, { emissive: style.red, emissiveIntensity: 0.72 });
-    const paving = makeMaterial(THREE, 0x64747b, 0.88, 0.08);
-    const concrete = makeMaterial(THREE, 0x343f48, 0.84, 0.16);
-    const white = makeMaterial(THREE, 0xe5edf0, 0.5, 0.18);
+    const hex = value => "#" + Number(value || 0).toString(16).padStart(6, "0");
+    const make = (color, roughness, metalness, extra) => makeMaterial(THREE, color, roughness, metalness, extra);
+    const darkTitanium = make(0x101b27, 0.28, 0.82);
+    const steel = make(style.frame, 0.26, 0.84, { envMapIntensity: 1.0 });
+    const champagne = make(style.gold, 0.20, 0.88, { clearcoat: 0.95, clearcoatRoughness: 0.08 });
+    const champagneSoft = make(style.gold, 0.27, 0.68, { emissive: style.gold, emissiveIntensity: 0.17 });
+    const glow = make(style.glow, 0.19, 0.48, { emissive: style.glow, emissiveIntensity: 1.15, toneMapped: false });
+    const secondaryGlow = make(style.red, 0.22, 0.48, { emissive: style.red, emissiveIntensity: 0.82, toneMapped: false });
+    const blackGranite = make(0x111a22, 0.16, 0.58, { clearcoat: 1, clearcoatRoughness: 0.06 });
+    const paleStone = make(0xc5c8c3, 0.28, 0.20, { clearcoat: 0.7, clearcoatRoughness: 0.12 });
+    const warmStone = make(0x817d72, 0.36, 0.18);
+    const timber = make(0x684b35, 0.48, 0.16);
+    const glass = make(0x5c9cae, 0.12, 0.38, { transparent: true, opacity: 0.42, depthWrite: false, metalness: 0.35 });
     const animations = [];
-    const remember = mesh => { if (mesh) animations.push(mesh); return mesh; };
-    const box = (p, w, h, d, material, x, y, z, rotation) => addBox(THREE, p, new THREE.BoxGeometry(w, h, d), material, x, y, z, rotation);
-    const cylinder = (p, rTop, rBottom, h, material, x, y, z, segments) => {
-      const mesh = new THREE.Mesh(new THREE.CylinderGeometry(rTop, rBottom, h, segments || 12), material);
-      mesh.position.set(x, y, z);
+    const billboards = [];
+    const fountainJets = [];
+    const sculptureRings = [];
+    const rotatingPylons = [];
+    const disposeTextures = new Set();
+
+    const add = (p, geometry, material, x, y, z, rotation, scale) => {
+      const mesh = new THREE.Mesh(geometry, material);
+      mesh.position.set(Number(x) || 0, Number(y) || 0, Number(z) || 0);
+      if (rotation) mesh.rotation.set(rotation.x || 0, rotation.y || 0, rotation.z || 0);
+      if (scale) mesh.scale.set(scale.x === undefined ? 1 : scale.x, scale.y === undefined ? 1 : scale.y, scale.z === undefined ? 1 : scale.z);
+      mesh.castShadow = false;
+      mesh.receiveShadow = false;
       p.add(mesh);
       return mesh;
     };
+    const box = (p, w, h, d, material, x, y, z, rotation) =>
+      add(p, new THREE.BoxGeometry(w, h, d), material, x, y, z, rotation);
+    const cylinder = (p, rt, rb, h, material, x, y, z, segments, rotation) =>
+      add(p, new THREE.CylinderGeometry(rt, rb, h, segments || 24), material, x, y, z, rotation);
     const torus = (p, radius, tube, material, x, y, z, horizontal) => {
-      const mesh = new THREE.Mesh(new THREE.TorusGeometry(radius, tube, 8, 40), material);
+      const mesh = add(p, new THREE.TorusGeometry(radius, tube, 12, 72), material, x, y, z);
       if (horizontal !== false) mesh.rotation.x = Math.PI / 2;
-      mesh.position.set(x, y, z);
-      p.add(mesh);
       return mesh;
     };
-    const front = half + 1.2;
-    const left = -half - 1.55;
-    const right = half + 1.6;
-    const back = -half - 1.55;
+    const plane = (p, w, h, material, x, y, z, rotation) =>
+      add(p, new THREE.PlaneGeometry(w, h), material, x, y, z, rotation);
+    const instanced = (p, geometry, material, transforms) => {
+      const mesh = addInstanced(THREE, p, geometry, material, transforms || []);
+      if (mesh) { mesh.castShadow = false; mesh.receiveShadow = false; mesh.frustumCulled = true; }
+      return mesh;
+    };
+    const textureFromCanvas = canvas => {
+      const texture = new THREE.CanvasTexture(canvas);
+      if (THREE.SRGBColorSpace) texture.colorSpace = THREE.SRGBColorSpace;
+      texture.anisotropy = Math.min(8, Number(opts.maxAnisotropy) || 4);
+      texture.needsUpdate = true;
+      disposeTextures.add(texture);
+      return texture;
+    };
+    const makeMarbleTexture = () => {
+      if (typeof document === "undefined") return null;
+      const canvas = document.createElement("canvas");
+      canvas.width = canvas.height = 512;
+      const ctx = canvas.getContext("2d");
+      if (!ctx) return null;
+      const gradient = ctx.createLinearGradient(0, 0, 512, 512);
+      gradient.addColorStop(0, "#777f84");
+      gradient.addColorStop(0.48, "#c7c9c4");
+      gradient.addColorStop(1, "#727b80");
+      ctx.fillStyle = gradient;
+      ctx.fillRect(0, 0, 512, 512);
+      let seed = 19381;
+      const random = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
+      for (let i = 0; i < 38; i++) {
+        const x = random() * 600 - 40, y = random() * 600 - 40;
+        ctx.beginPath();
+        ctx.moveTo(x, y);
+        ctx.bezierCurveTo(x + 70, y - 45, x + 120, y + 90, x + 250, y + 20);
+        ctx.bezierCurveTo(x + 310, y - 10, x + 340, y + 75, x + 430, y + 30);
+        ctx.strokeStyle = random() > 0.5 ? "rgba(255,255,255,.16)" : "rgba(18,30,39,.19)";
+        ctx.lineWidth = 0.8 + random() * 2.2;
+        ctx.stroke();
+        ctx.strokeStyle = "rgba(230,235,230,.08)";
+        ctx.lineWidth = 4 + random() * 5;
+        ctx.stroke();
+      }
+      for (let i = 0; i < 1800; i++) {
+        const shade = Math.round(120 + random() * 110);
+        ctx.fillStyle = "rgba(" + shade + "," + shade + "," + shade + ",.045)";
+        ctx.fillRect(random() * 512, random() * 512, 1 + random() * 2, 1 + random() * 2);
+      }
+      const texture = textureFromCanvas(canvas);
+      texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
+      texture.repeat.set(3.2, 2.4);
+      return texture;
+    };
+    const marbleTexture = makeMarbleTexture();
+    const podiumMaterial = new THREE.MeshStandardMaterial({
+      color: 0xffffff, map: marbleTexture, roughness: 0.26, metalness: 0.20,
+      clearcoat: 0.82, clearcoatRoughness: 0.12
+    });
+    const waterMaterial = make(0x54d8e1, 0.08, 0.32, {
+      transparent: true, opacity: 0.72, transmission: 0.18, thickness: 0.35,
+      emissive: 0x073f55, emissiveIntensity: 0.60, side: THREE.DoubleSide
+    });
+    const waterGlow = new THREE.MeshBasicMaterial({ color: style.glow, transparent: true, opacity: 0.58, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false });
+    const warmGlow = new THREE.MeshBasicMaterial({ color: 0xffd18a, transparent: true, opacity: 0.72, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false });
+    const glassBasic = new THREE.MeshBasicMaterial({ color: 0x8feaff, transparent: true, opacity: 0.92, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false });
+    const animationsRemember = mesh => { if (mesh) animations.push(mesh); return mesh; };
+
+    // The entire accessory composition lives on a dedicated, measured site platform.
+    // Its front edge is calculated from the actual road near edge with a permanent safety setback.
+    const podium = new THREE.Group();
+    podium.name = "CorporateGraniteMarbleStylobate";
+    podium.position.set(0, 0, site.centerZ);
+    group.add(podium);
+    const platform = box(podium, site.width, 0.28, site.depth, darkTitanium, 0, -0.19, 0);
+    platform.name = "StylobateFoundation";
+    box(podium, site.width - 0.16, 0.065, site.depth - 0.16, podiumMaterial, 0, -0.018, 0).name = "PolishedMarbleApron";
+    box(podium, site.width + 0.02, 0.045, site.depth + 0.02, champagneSoft, 0, -0.045, 0).name = "ChampagneMetalReveal";
+    const topY = 0.016;
+    const boundary = make(0x65727a, 0.31, 0.65);
+    const boundaryLight = new THREE.MeshBasicMaterial({ color: style.glow, toneMapped: false });
+    const halfW = site.width / 2, halfD = site.depth / 2;
+    for (const side of [-1, 1]) {
+      box(podium, site.width, 0.15, 0.10, boundary, 0, -0.01, side * (halfD - 0.055));
+      box(podium, 0.10, 0.15, site.depth, boundary, side * (halfW - 0.055), -0.01, 0);
+      box(podium, site.width - 0.22, 0.025, 0.035, boundaryLight, 0, 0.085, side * (halfD - 0.055));
+      box(podium, 0.035, 0.025, site.depth - 0.22, boundaryLight, side * (halfW - 0.055), 0.085, 0);
+    }
+    const jointMaterial = make(0x566168, 0.62, 0.16);
+    const tileGeometry = new THREE.BoxGeometry(1, 1, 1);
+    const joints = [];
+    for (let x = -halfW + 0.42; x < halfW - 0.3; x += 0.82) {
+      joints.push({ x, y: topY + 0.001, z: 0, sx: 0.008, sy: 0.004, sz: site.depth - 0.72 });
+    }
+    for (let z = -halfD + 0.42; z < halfD - 0.3; z += 0.82) {
+      joints.push({ x: 0, y: topY + 0.002, z, sx: site.width - 0.72, sy: 0.004, sz: 0.008 });
+    }
+    instanced(podium, tileGeometry, jointMaterial, joints);
+    // Fine, repeated bollards reinforce the property edge without extending onto the public road.
+    const edgePosts = [];
+    for (let x = -halfW + 0.55; x <= halfW - 0.55; x += 1.1) {
+      edgePosts.push({ x, y: 0.18, z: halfD - 0.16, sx: 0.035, sy: 0.34, sz: 0.035 });
+    }
+    instanced(podium, new THREE.CylinderGeometry(0.5, 0.5, 1, 12), steel, edgePosts);
+    // A continuous front setback marker makes the road boundary visually unambiguous.
+    const roadBoundary = box(podium, site.width - 0.20, 0.11, 0.12, darkTitanium, 0, 0.065, halfD - 0.09);
+    roadBoundary.name = "NoDriveRoadBoundary";
+    box(podium, site.width - 0.38, 0.018, 0.025, champagneSoft, 0, 0.135, halfD - 0.09);
+    const frontEdgeLabel = box(podium, site.width - 0.55, 0.018, 0.022, boundaryLight, 0, 0.149, halfD - 0.09);
+    frontEdgeLabel.name = "RoadSetbackLED";
+    group.userData.roadSafety = {
+      roadNearEdge: site.roadNearEdge,
+      clearance: site.roadClearance,
+      platformFront: site.maxZ,
+      gap: site.roadNearEdge - site.maxZ
+    };
+
+    const local = (slot, x, y, z) => ({ x: slot.x + x, y: y, z: slot.z + z });
 
     if (owned.includes("entrance")) {
-      const entrance = new THREE.Group();
-      entrance.name = "Slot_Front_GrandEntrance";
-      entrance.position.set(0, 0, front);
+      const slot = site.entrance, entrance = new THREE.Group();
+      entrance.name = "VIPAtriumGrandEntrance";
+      entrance.position.set(slot.x, 0, slot.z);
       group.add(entrance);
-      box(entrance, 2.25, 0.10, 2.3, concrete, 0, ground, 0.5);
-      box(entrance, 1.42, 0.025, 2.05, new THREE.MeshBasicMaterial({ color: 0x8d1228 }), 0, ground + 0.065, 0.45);
-      for (let step = 0; step < 3; step++) box(entrance, 1.9 - step * 0.16, 0.08, 0.28, white, 0, ground + 0.05 + step * 0.07, -0.62 + step * 0.22);
-      for (const x of [-0.92, 0.92]) {
-        box(entrance, 0.12, 2.08, 0.14, steel, x, 1.02, -0.35);
-        box(entrance, 0.035, 1.8, 0.035, trim, x, 1.02, -0.26);
+      const stairDark = make(0x101b24, 0.20, 0.56, { clearcoat: 1, clearcoatRoughness: 0.08 });
+      const stairTop = make(0x6d7880, 0.25, 0.30, { clearcoat: 0.8 });
+      box(entrance, 3.72, 0.12, 0.94, stairDark, 0, 0.08, 0.42);
+      box(entrance, 3.58, 0.035, 0.90, stairTop, 0, 0.158, 0.41);
+      for (let i = 0; i < 4; i++) {
+        const width = 3.40 - i * 0.12;
+        const step = box(entrance, width, 0.12, 0.18, stairDark, 0, 0.10 + i * 0.115, 0.12 + i * 0.18);
+        step.name = "MarbleEntryStep_" + i;
+        box(entrance, width - 0.06, 0.018, 0.045, champagneSoft, 0, 0.165 + i * 0.115, 0.205 + i * 0.18);
+        box(entrance, width - 0.16, 0.016, 0.025, boundaryLight, 0, 0.178 + i * 0.115, 0.212 + i * 0.18);
       }
-      box(entrance, 2.16, 0.16, 0.95, dark, 0, 2.08, -0.25);
-      box(entrance, 2.28, 0.045, 1.02, glow, 0, 2.17, -0.25);
-      box(entrance, 1.58, 0.06, 0.025, trim, 0, 1.86, -0.15);
-      const sign = addCanvasLabel(THREE, entrance, "CORPORATE HQ", 0, 1.92, -0.12, 1.4, 0.24, style.gold);
-      if (sign) sign.renderOrder = 5;
+      const carpet = make(0x751628, 0.42, 0.18, { clearcoat: 0.35 });
+      box(entrance, 1.38, 0.022, 0.76, carpet, 0, 0.22, 0.48);
+      box(entrance, 1.48, 0.025, 0.035, champagneSoft, 0, 0.232, 0.10);
+      box(entrance, 1.48, 0.025, 0.035, champagneSoft, 0, 0.232, 0.86);
+      // Glass-and-steel cantilever canopy with warm soffit panels and repeated downlights.
+      const canopy = new THREE.Group();
+      canopy.name = "AtriumCantileverCanopy";
+      canopy.position.set(0, 2.70, 0.36);
+      entrance.add(canopy);
+      box(canopy, 3.78, 0.12, 1.28, darkTitanium, 0, 0, 0);
+      box(canopy, 3.68, 0.065, 1.19, glass, 0, 0.075, 0);
+      box(canopy, 3.82, 0.035, 0.045, champagne, 0, -0.065, 0.61);
+      box(canopy, 3.82, 0.035, 0.045, glow, 0, -0.072, -0.61);
+      const downlights = [];
+      for (let x = -1.42; x <= 1.43; x += 0.47) for (const z of [-0.40, 0.30]) downlights.push({ x, y: -0.083, z, sx: 0.048, sy: 0.014, sz: 0.048 });
+      instanced(canopy, new THREE.SphereGeometry(0.5, 12, 8), warmGlow, downlights);
+      const support = [];
+      for (const x of [-1.62, 1.62]) support.push({ x, y: 1.38, z: 0.24, sx: 0.055, sy: 2.65, sz: 0.055 });
+      instanced(entrance, new THREE.BoxGeometry(1, 1, 1), steel, support);
+      for (const x of [-1.60, 1.60]) {
+        box(entrance, 0.10, 1.96, 0.10, champagne, x, 1.02, -0.13);
+        box(entrance, 0.034, 1.72, 0.035, glow, x, 1.05, -0.075);
+        const logoCanvas = document.createElement("canvas");
+        logoCanvas.width = 256; logoCanvas.height = 512;
+        const ctx = logoCanvas.getContext("2d");
+        if (ctx) {
+          ctx.fillStyle = "#071625"; ctx.fillRect(0, 0, 256, 512);
+          ctx.strokeStyle = hex(style.gold); ctx.lineWidth = 8; ctx.strokeRect(12, 12, 232, 488);
+          ctx.fillStyle = "#ffffff"; ctx.font = "900 35px Arial"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+          ctx.fillText("CORP", 128, 218); ctx.fillText("HQ", 128, 278);
+        }
+        const texture = textureFromCanvas(logoCanvas);
+        const labelMaterial = new THREE.MeshBasicMaterial({ map: texture, toneMapped: false });
+        plane(entrance, 0.14, 0.48, labelMaterial, x, 1.05, -0.02);
+      }
+      // Chrome stanchions and gold ropes are kept entirely within the privately owned apron.
+      const stanchions = [];
+      for (const x of [-1.98, 1.98]) for (const z of [0.20, 0.82]) stanchions.push({ x, y: 0.38, z, sx: 0.055, sy: 0.76, sz: 0.055 });
+      instanced(entrance, new THREE.CylinderGeometry(0.5, 0.72, 1, 16), champagne, stanchions);
+      const ropeCurve = (x, z) => new THREE.CatmullRomCurve3([
+        new THREE.Vector3(x, 0.68, z),
+        new THREE.Vector3(x, 0.52, z + 0.20),
+        new THREE.Vector3(x, 0.52, z + 0.42),
+        new THREE.Vector3(x, 0.68, z + 0.62)
+      ]);
+      for (const x of [-1.98, 1.98]) add(entrance, new THREE.TubeGeometry(ropeCurve(x, 0.20), 16, 0.028, 8, false), champagne, 0, 0, 0);
+      // The tallest point of the entire red runner remains behind the road-safe podium limit.
+      entrance.userData.roadMaxZ = slot.z + 0.92;
     }
 
     if (owned.includes("fountain")) {
-      const fountain = new THREE.Group();
-      fountain.name = "Slot_Left_NeonFountain";
-      fountain.position.set(left, 0, 0.1);
+      const slot = site.fountain, fountain = new THREE.Group();
+      fountain.name = "GrandMusicFountainBasin";
+      fountain.position.set(slot.x, 0, slot.z);
       group.add(fountain);
-      cylinder(fountain, 1.02, 1.12, 0.12, concrete, 0, ground, 0, 32);
-      cylinder(fountain, 0.83, 0.87, 0.065, glow, 0, ground + 0.065, 0, 32);
-      cylinder(fountain, 0.72, 0.75, 0.04, makeMaterial(THREE, 0x17435a, 0.12, 0.32, { transparent: true, opacity: 0.78 }), 0, ground + 0.095, 0, 32);
-      const ring = remember(torus(fountain, 0.7, 0.035, glow, 0, ground + 0.18, 0));
-      const water = cylinder(fountain, 0.12, 0.19, 0.78, softGlow, 0, ground + 0.5, 0, 16);
-      water.material.transparent = true;
-      water.material.opacity = 0.66;
-      remember(torus(fountain, 0.28, 0.018, softGlow, 0, ground + 0.72, 0));
-      for (const x of [-1.25, 1.25]) {
-        box(fountain, 0.94, 0.12, 0.34, steel, x, ground + 0.22, 1.25);
-        box(fountain, 0.92, 0.18, 0.07, trim, x, ground + 0.36, 1.37);
-        for (const legX of [-0.34, 0.34]) box(fountain, 0.07, 0.2, 0.07, dark, x + legX, ground + 0.1, 1.25);
-      }
-      const shrubs = [];
+      const base = cylinder(fountain, 1.34, 1.42, 0.28, blackGranite, 0, 0.15, 0, 64);
+      base.name = "PolishedGraniteFountainPlinth";
+      torus(fountain, 1.28, 0.075, champagneSoft, 0, 0.30, 0);
+      cylinder(fountain, 1.20, 1.24, 0.16, blackGranite, 0, 0.34, 0, 64);
+      torus(fountain, 1.12, 0.048, glow, 0, 0.43, 0);
+      const waterSurface = add(fountain, new THREE.CircleGeometry(1.06, 64), waterMaterial, 0, 0.435, 0, { x: -Math.PI / 2 });
+      waterSurface.name = "ReflectiveFountainWater";
+      const centralPedestal = cylinder(fountain, 0.24, 0.31, 0.64, champagneSoft, 0, 0.62, 0, 32);
+      cylinder(fountain, 0.40, 0.43, 0.12, blackGranite, 0, 0.88, 0, 48);
+      torus(fountain, 0.37, 0.045, champagne, 0, 0.96, 0);
+      const innerColumn = cylinder(fountain, 0.095, 0.13, 0.58, glassBasic, 0, 1.20, 0, 24);
+      innerColumn.material = glassBasic;
+      const centralCrown = torus(fountain, 0.22, 0.025, glow, 0, 1.47, 0);
+      animationsRemember(centralCrown);
+      const jetGeometry = new THREE.ConeGeometry(0.055, 1, 10, 1);
+      const jetTransforms = [];
       for (let i = 0; i < 10; i++) {
         const a = i * Math.PI * 2 / 10;
-        shrubs.push({ x: Math.cos(a) * 1.18, y: ground + 0.2, z: Math.sin(a) * 1.18, sx: 0.18, sy: 0.16, sz: 0.18 });
+        jetTransforms.push({ x: Math.cos(a) * 0.75, y: 0.78, z: Math.sin(a) * 0.75, sx: 0.85, sy: 0.35, sz: 0.85 });
       }
-      addInstanced(THREE, fountain, new THREE.IcosahedronGeometry(0.5, 0), makeMaterial(THREE, 0x318d68, 0.82, 0.02), shrubs);
+      const jets = instanced(fountain, jetGeometry, glassBasic, jetTransforms);
+      if (jets) fountainJets.push({ mesh: jets, transforms: jetTransforms, phase: 0.7, baseY: 0.78 });
+      const cascadeRing = torus(fountain, 0.68, 0.018, waterGlow, 0, 0.63, 0);
+      animationsRemember(cascadeRing);
+      // Recessed underwater light points.
+      const underwater = [];
+      for (let i = 0; i < 12; i++) {
+        const a = i * Math.PI * 2 / 12;
+        underwater.push({ x: Math.cos(a) * 0.98, y: 0.48, z: Math.sin(a) * 0.98, sx: 0.07, sy: 0.035, sz: 0.07 });
+      }
+      instanced(fountain, new THREE.SphereGeometry(0.5, 10, 8), waterGlow, underwater);
+      const benchPositions = [-1, 1];
+      benchPositions.forEach(side => {
+        const bench = new THREE.Group();
+        bench.position.set(side * 1.46, 0, 0.10);
+        fountain.add(bench);
+        box(bench, 0.48, 0.12, 1.08, darkTitanium, 0, 0.48, 0);
+        const slats = [];
+        for (let i = 0; i < 5; i++) slats.push({ x: 0, y: 0.55 + i * 0.035, z: -0.43 + i * 0.21, sx: 0.48, sy: 0.024, sz: 0.17 });
+        instanced(bench, new THREE.BoxGeometry(1, 1, 1), timber, slats);
+        for (const x of [-0.17, 0.17]) box(bench, 0.045, 0.42, 0.045, champagneSoft, x, 0.22, 0);
+      });
+      const lampPositions = [];
+      for (const a of [Math.PI / 4, Math.PI * 0.75, Math.PI * 1.25, Math.PI * 1.75]) {
+        lampPositions.push({ x: Math.cos(a) * 1.72, y: 0.54, z: Math.sin(a) * 1.72, sx: 0.045, sy: 1.05, sz: 0.045 });
+      }
+      instanced(fountain, new THREE.CylinderGeometry(0.5, 0.5, 1, 12), steel, lampPositions);
+      const lampCaps = lampPositions.map(item => ({ x: item.x, y: 1.12, z: item.z, sx: 0.10, sy: 0.10, sz: 0.10 }));
+      instanced(fountain, new THREE.SphereGeometry(0.5, 12, 8), warmGlow, lampCaps);
     }
 
     if (owned.includes("parking")) {
-      const parking = new THREE.Group();
-      parking.name = "Slot_Right_VIPPparking";
-      parking.position.set(right + 0.45, 0, 0.45);
+      const slot = site.parking, parking = new THREE.Group();
+      parking.name = "ExecutiveEVChargingPavilion";
+      parking.position.set(slot.x, 0, slot.z);
       group.add(parking);
-      box(parking, 4.0, 0.08, 3.35, concrete, 0, ground, 0);
-      box(parking, 3.86, 0.025, 3.22, paving, 0, ground + 0.05, 0);
-      for (const x of [-1.28, 1.28]) {
-        box(parking, 1.12, 0.018, 2.72, trim, x, ground + 0.075, 0);
-        box(parking, 0.78, 0.02, 0.065, white, x, ground + 0.09, -1.3);
-        buildCar(THREE, parking, x, -0.12, x < 0 ? 0x1e7990 : 0x485b76, style.gold);
-        box(parking, 0.18, 0.68, 0.18, dark, x < 0 ? -2.02 : 2.02, 0.34, 0.15);
-        box(parking, 0.24, 0.08, 0.24, glow, x < 0 ? -2.02 : 2.02, 0.73, 0.15);
-        box(parking, 0.10, 0.035, 0.14, white, x < 0 ? -2.02 : 2.02, 0.45, 0.25);
+      box(parking, slot.width, 0.13, slot.depth, darkTitanium, 0, 0.08, 0);
+      box(parking, slot.width - 0.10, 0.035, slot.depth - 0.10, warmStone, 0, 0.165, 0);
+      const bays = [];
+      for (let x of [-1.18, 0, 1.18]) {
+        box(parking, 0.022, 0.012, 2.55, champagneSoft, x - 0.55, 0.19, 0);
+        box(parking, 0.022, 0.012, 2.55, champagneSoft, x + 0.55, 0.19, 0);
+        box(parking, 1.08, 0.012, 0.022, champagneSoft, x, 0.19, -1.26);
+        box(parking, 1.08, 0.012, 0.022, champagneSoft, x, 0.19, 1.26);
+      }
+      // Three distinct executive vehicles retain individual silhouettes, glass and wheel details.
+      const buildExecutiveCar = (x, color, accentColor, modelIndex) => {
+        const car = new THREE.Group();
+        car.name = ["ExecutiveGT", "ElectricLuxurySedan", "CorporateSportCoupe"][modelIndex] || "ExecutiveVehicle";
+        car.position.set(x, 0.20, 0.02);
+        parking.add(car);
+        const body = make(color, 0.20, 0.72, { clearcoat: 1, clearcoatRoughness: 0.05 });
+        const bodyDark = make(0x111c29, 0.28, 0.60);
+        const tinted = make(0x153044, 0.12, 0.52, { transparent: true, opacity: 0.90, depthWrite: false });
+        const rubber = make(0x080d13, 0.88, 0.02);
+        const rim = make(accentColor, 0.19, 0.91);
+        const head = new THREE.MeshBasicMaterial({ color: 0xdffbff, toneMapped: false });
+        const tail = new THREE.MeshBasicMaterial({ color: style.red, toneMapped: false });
+        box(car, 0.92, 0.27, 1.92, body, 0, 0.36, 0);
+        box(car, 0.78, 0.12, 1.65, bodyDark, 0, 0.26, 0);
+        box(car, 0.70, 0.32, 0.90, body, 0, 0.62, -0.08);
+        box(car, 0.66, 0.23, 0.78, tinted, 0, 0.64, -0.08);
+        box(car, 0.62, 0.035, 0.12, body, 0, 0.78, -0.08);
+        box(car, 0.73, 0.045, 0.07, bodyDark, 0, 0.52, 0.88);
+        box(car, 0.26, 0.05, 0.035, head, -0.28, 0.42, 0.97);
+        box(car, 0.26, 0.05, 0.035, head, 0.28, 0.42, 0.97);
+        box(car, 0.24, 0.035, 0.035, tail, -0.28, 0.40, -0.97);
+        box(car, 0.24, 0.035, 0.035, tail, 0.28, 0.40, -0.97);
+        for (const wx of [-0.43, 0.43]) for (const wz of [-0.62, 0.62]) {
+          const wheel = cylinder(car, 0.19, 0.19, 0.12, rubber, wx, 0.28, wz, 24, { z: Math.PI / 2 });
+          const hub = cylinder(car, 0.125, 0.125, 0.126, rim, wx * 1.012, 0.28, wz, 16, { z: Math.PI / 2 });
+          torus(car, 0.125, 0.012, champagneSoft, wx * 1.015, 0.28, wz, false);
+        }
+        const lowerLine = box(car, 0.07, 0.055, 1.22, champagneSoft, 0.46, 0.26, 0);
+        lowerLine.rotation.z = 0.02;
+        if (modelIndex === 0) {
+          box(car, 0.86, 0.055, 0.12, bodyDark, 0, 0.73, -0.86);
+          box(car, 0.06, 0.16, 0.06, bodyDark, 0, 0.82, -0.85);
+        }
+        return car;
+      };
+      buildExecutiveCar(-1.18, 0x183d59, 0x9fb6c2, 0);
+      buildExecutiveCar(0, 0x9b273a, 0xd6b36f, 1);
+      buildExecutiveCar(1.18, 0x4c5968, 0xd5dfe6, 2);
+      // Solar canopy frame and glass roof.
+      const canopy = new THREE.Group();
+      canopy.name = "SolarCanopy";
+      canopy.position.set(0, 2.85, -0.04);
+      parking.add(canopy);
+      const supportTransforms = [];
+      for (const x of [-1.72, 1.72]) for (const z of [-1.25, 1.25]) supportTransforms.push({ x, y: -1.36, z, sx: 0.085, sy: 2.72, sz: 0.085 });
+      instanced(canopy, new THREE.BoxGeometry(1, 1, 1), steel, supportTransforms);
+      box(canopy, 3.78, 0.14, 2.82, darkTitanium, 0, 0, 0);
+      box(canopy, 3.70, 0.055, 2.72, glass, 0, 0.09, 0);
+      const solarPanels = [];
+      for (let x = -1.32; x <= 1.33; x += 0.88) for (let z = -0.86; z <= 0.87; z += 0.86) solarPanels.push({ x, y: 0.125, z, sx: 0.82, sy: 0.022, sz: 0.78 });
+      instanced(canopy, new THREE.BoxGeometry(1, 1, 1), make(0x183348, 0.16, 0.76, { emissive: 0x0b2538, emissiveIntensity: 0.24 }), solarPanels);
+      const panelLines = [];
+      for (let x = -1.32; x <= 1.33; x += 0.44) panelLines.push({ x, y: 0.145, z: 0, sx: 0.012, sy: 0.012, sz: 2.65 });
+      instanced(canopy, new THREE.BoxGeometry(1, 1, 1), champagneSoft, panelLines);
+      box(canopy, 3.78, 0.026, 0.055, glow, 0, -0.075, 1.35);
+      // Two rapid-charging columns with live-style indicators and docked cable loops.
+      for (const x of [-1.90, 1.90]) {
+        const charger = new THREE.Group();
+        charger.position.set(x, 0.18, 1.12);
+        parking.add(charger);
+        box(charger, 0.28, 0.86, 0.24, darkTitanium, 0, 0.43, 0);
+        box(charger, 0.22, 0.43, 0.025, steel, 0, 0.57, 0.13);
+        box(charger, 0.15, 0.055, 0.025, glow, 0, 0.72, 0.151);
+        box(charger, 0.035, 0.18, 0.026, warmGlow, 0, 0.40, 0.151);
+        torus(charger, 0.16, 0.018, champagneSoft, 0, 0.18, 0, false);
       }
     }
 
     if (owned.includes("park")) {
-      const park = new THREE.Group();
-      park.name = "Slot_Back_LandscapePark";
-      park.position.set(left * 0.72, 0, back * 0.76);
+      const slot = site.park, park = new THREE.Group();
+      park.name = "ExecutiveSculptureGarden";
+      park.position.set(slot.x, 0, slot.z);
       group.add(park);
-      box(park, 4.5, 0.07, 3.2, concrete, 0, ground, 0);
-      box(park, 0.76, 0.035, 3.0, paving, 0, ground + 0.045, 0);
-      const trunks = [], crowns = [], lamps = [], flowerbeds = [];
-      for (let i = 0; i < 7; i++) {
-        const z = -1.25 + i * 0.42;
-        const x = i % 2 ? -1.45 : 1.45;
-        trunks.push({ x, y: ground + 0.62, z, sx: 0.12, sy: 1.28, sz: 0.12 });
-        crowns.push({ x, y: ground + 1.62, z, sx: 0.72, sy: 0.86, sz: 0.72 });
-        lamps.push({ x: x * 0.64, y: ground + 0.94, z: z + 0.12 });
+      box(park, slot.width, 0.18, slot.depth, darkTitanium, 0, 0.09, 0);
+      box(park, slot.width - 0.12, 0.045, slot.depth - 0.12, warmStone, 0, 0.202, 0);
+      // Tree islands use tiered, non-spherical canopies and a single GPU instance batch per species.
+      const trunks = [], foliage = [], planters = [];
+      for (let i = 0; i < 3; i++) {
+        const x = -2.05 + i * 2.05;
+        box(park, 1.16, 0.28, 1.12, blackGranite, x, 0.34, -0.28);
+        box(park, 1.08, 0.05, 1.04, champagneSoft, x, 0.505, -0.28);
+        box(park, 0.94, 0.06, 0.90, make(0x263e36, 0.92, 0.03), x, 0.55, -0.28);
+        trunks.push({ x, y: 1.08, z: -0.28, sx: 0.16, sy: 1.20, sz: 0.16 });
+        for (let tier = 0; tier < 4; tier++) {
+          foliage.push({
+            x, y: 1.55 + tier * 0.40, z: -0.28,
+            sx: 1.02 - tier * 0.19, sy: 0.90, sz: 0.98 - tier * 0.18,
+            ry: (i % 2 ? 0.24 : -0.12) + tier * 0.10
+          });
+        }
       }
-      addInstanced(THREE, park, new THREE.CylinderGeometry(0.5, 0.5, 1, 7), makeMaterial(THREE, 0x76513a, 0.94, 0.02), trunks);
-      addInstanced(THREE, park, new THREE.IcosahedronGeometry(0.5, 1), makeMaterial(THREE, 0x2d865d, 0.86, 0.02), crowns);
-      addInstanced(THREE, park, new THREE.CylinderGeometry(0.032, 0.045, 1, 7), dark, lamps.map(item => ({ ...item, sy: 1 })));
-      addInstanced(THREE, park, new THREE.SphereGeometry(0.095, 8, 6), glow, lamps.map(item => ({ x: item.x, y: item.y + 0.48, z: item.z, sx: 1, sy: 1, sz: 1 })));
-      for (const x of [-1.78, 1.78]) {
-        box(park, 0.6, 0.18, 0.72, makeMaterial(THREE, 0x344c3e, 0.94, 0.02), x, ground + 0.13, 0);
-        flowerbeds.push({ x, y: ground + 0.34, z: 0, sx: 0.5, sy: 0.25, sz: 0.62 });
+      instanced(park, new THREE.CylinderGeometry(0.5, 0.5, 1, 12), make(0x6d5542, 0.78, 0.12), trunks);
+      instanced(park, new THREE.ConeGeometry(0.5, 1, 8, 1), make(0x285843, 0.88, 0.03), foliage);
+      const leafTips = [];
+      for (let i = 0; i < 3; i++) leafTips.push({ x: -2.05 + i * 2.05, y: 3.25, z: -0.28, sx: 0.22, sy: 0.72, sz: 0.22 });
+      instanced(park, new THREE.ConeGeometry(0.5, 1, 7), make(0x5c9469, 0.78, 0.04), leafTips);
+      // Under-canopy uplights and a warm, low-glare garden path.
+      const uplights = [];
+      for (const x of [-2.05, 0, 2.05]) uplights.push({ x, y: 0.72, z: 0.42, sx: 0.11, sy: 0.035, sz: 0.11 });
+      instanced(park, new THREE.CylinderGeometry(0.5, 0.5, 1, 16), champagneSoft, uplights);
+      const path = box(park, 5.02, 0.035, 0.28, podiumMaterial, 0, 0.235, 0.62);
+      path.name = "GardenPromenade";
+      const pathLights = [];
+      for (const x of [-2.2, -1.1, 0, 1.1, 2.2]) pathLights.push({ x, y: 0.34, z: 0.48, sx: 0.035, sy: 0.22, sz: 0.035 });
+      instanced(park, new THREE.CylinderGeometry(0.5, 0.5, 1, 10), steel, pathLights);
+      const pathCaps = pathLights.map(item => ({ x: item.x, y: 0.47, z: item.z, sx: 0.09, sy: 0.08, sz: 0.09 }));
+      instanced(park, new THREE.SphereGeometry(0.5, 10, 8), warmGlow, pathCaps);
+      // Premium slatted lounge bench with repeated timber elements in one draw call.
+      const bench = new THREE.Group();
+      bench.position.set(0, 0.24, 0.94);
+      park.add(bench);
+      const benchSlats = [];
+      for (let i = 0; i < 7; i++) benchSlats.push({ x: -0.98 + i * 0.325, y: 0.30, z: 0, sx: 0.29, sy: 0.055, sz: 0.48 });
+      instanced(bench, new THREE.BoxGeometry(1, 1, 1), timber, benchSlats);
+      for (const x of [-0.98, 0.98]) {
+        box(bench, 0.09, 0.22, 0.49, champagne, x, 0.11, 0);
+        box(bench, 0.09, 0.42, 0.055, steel, x, 0.30, -0.20);
       }
-      addInstanced(THREE, park, new THREE.IcosahedronGeometry(0.5, 0), makeMaterial(THREE, 0x67b88b, 0.78, 0.02), flowerbeds);
-      cylinder(park, 0.36, 0.42, 0.35, trim, 0, ground + 0.19, -1.24, 12);
-      cylinder(park, 0.18, 0.3, 0.52, white, 0, ground + 0.6, -1.24, 8);
-      addCanvasLabel(THREE, park, "CORPORATE", 0, ground + 1.12, -1.48, 1.2, 0.34, style.glow);
+      // Corporate kinetic sculpture: mirror-gold gyroscope around a faceted crystal.
+      const sculpture = new THREE.Group();
+      sculpture.name = "MirrorGoldCorporateGyroscope";
+      sculpture.position.set(0, 0.55, -0.28);
+      park.add(sculpture);
+      cylinder(sculpture, 0.68, 0.78, 0.20, blackGranite, 0, 0.10, 0, 48);
+      torus(sculpture, 0.62, 0.045, champagne, 0, 0.22, 0);
+      const outer = torus(sculpture, 0.56, 0.055, champagne, 0, 0.92, 0, false);
+      outer.rotation.x = 0.42;
+      outer.rotation.y = 0.20;
+      const middle = torus(sculpture, 0.42, 0.042, champagneSoft, 0, 0.92, 0, false);
+      middle.rotation.set(0.92, -0.35, 0.20);
+      const crystal = add(sculpture, new THREE.OctahedronGeometry(0.42, 1), make(0xdac18a, 0.12, 0.94, { clearcoat: 1 }), 0, 0.92, 0);
+      const core = add(sculpture, new THREE.IcosahedronGeometry(0.15, 1), glow, 0, 0.92, 0);
+      sculptureRings.push({ outer, middle, crystal, core });
+      // Compact warm bollard lights frame the sculpture garden entrance.
+      const bollards = [];
+      for (const x of [-2.55, 2.55]) bollards.push({ x, y: 0.42, z: 0.80, sx: 0.055, sy: 0.72, sz: 0.055 });
+      instanced(park, new THREE.CylinderGeometry(0.5, 0.5, 1, 12), champagneSoft, bollards);
+      const bollardHeads = bollards.map(item => ({ x: item.x, y: 0.81, z: item.z, sx: 0.14, sy: 0.12, sz: 0.14 }));
+      instanced(park, new THREE.SphereGeometry(0.5, 12, 8), warmGlow, bollardHeads);
     }
 
     if (owned.includes("billboard")) {
-      const board = new THREE.Group();
-      board.name = "Slot_Media_HolographicBillboard";
-      board.position.set(right * 0.88, 0, back * 0.82);
+      const slot = site.billboard, board = new THREE.Group();
+      board.name = "CurvedCorporateSkyBillboard";
+      board.position.set(slot.x, 0, slot.z);
       group.add(board);
-      for (const x of [-0.9, 0.9]) {
-        cylinder(board, 0.075, 2.9, 0.075, steel, x, 1.36, 0, 10);
-        box(board, 0.13, 0.06, 0.14, trim, x, 2.78, 0);
+      const pedestal = box(board, 1.35, 0.30, 0.54, blackGranite, 0, 0.16, 0);
+      pedestal.name = "BillboardGraniteFoot";
+      box(board, 1.42, 0.035, 0.60, champagneSoft, 0, 0.32, 0);
+      const supportPosts = [];
+      for (const x of [-0.92, 0.92]) supportPosts.push({ x, y: 1.78, z: 0, sx: 0.105, sy: 3.0, sz: 0.12 });
+      instanced(board, new THREE.BoxGeometry(1, 1, 1), steel, supportPosts);
+      box(board, 2.18, 0.12, 0.16, champagne, 0, 2.70, 0);
+      box(board, 2.30, 0.08, 0.20, darkTitanium, 0, 3.56, 0);
+      const screenCanvas = document.createElement("canvas");
+      screenCanvas.width = 1024; screenCanvas.height = 512;
+      const screenContext = screenCanvas.getContext("2d");
+      const brand = String(opts.username || opts.corporateName || "CORPORATE HQ").replace(/^@/, "").slice(0, 28);
+      const drawScreen = now => {
+        if (!screenContext) return;
+        const w = screenCanvas.width, h = screenCanvas.height;
+        const background = screenContext.createLinearGradient(0, 0, w, h);
+        background.addColorStop(0, "#061525");
+        background.addColorStop(0.48, "#102e43");
+        background.addColorStop(1, "#102029");
+        screenContext.fillStyle = background;
+        screenContext.fillRect(0, 0, w, h);
+        screenContext.strokeStyle = "rgba(103,218,228,.10)";
+        screenContext.lineWidth = 2;
+        for (let x = 0; x < w; x += 64) { screenContext.beginPath(); screenContext.moveTo(x, 0); screenContext.lineTo(x, h); screenContext.stroke(); }
+        for (let y = 0; y < h; y += 52) { screenContext.beginPath(); screenContext.moveTo(0, y); screenContext.lineTo(w, y); screenContext.stroke(); }
+        screenContext.shadowColor = hex(style.glow); screenContext.shadowBlur = 28;
+        screenContext.strokeStyle = hex(style.glow); screenContext.lineWidth = 6;
+        screenContext.beginPath();
+        for (let x = 0; x <= w; x += 10) {
+          const y = 320 + Math.sin(x * 0.016 + now * 0.0014) * 32 + Math.sin(x * 0.037 - now * 0.001) * 12;
+          if (!x) screenContext.moveTo(x, y); else screenContext.lineTo(x, y);
+        }
+        screenContext.stroke();
+        screenContext.shadowBlur = 0;
+        screenContext.fillStyle = "#eaf7fa";
+        screenContext.font = "900 76px Arial";
+        screenContext.fillText("CORPORATE CITY", 50, 112);
+        screenContext.fillStyle = hex(style.gold);
+        screenContext.font = "700 36px Arial";
+        screenContext.fillText("@" + brand, 54, 168);
+        screenContext.fillStyle = "rgba(179,224,230,.82)";
+        screenContext.font = "600 24px Arial";
+        screenContext.fillText("CAPITAL  •  TECHNOLOGY  •  INNOVATION", 54, 220);
+        screenContext.fillStyle = hex(style.glow);
+        screenContext.font = "800 26px Arial";
+        screenContext.fillText("LIVE MARKET  " + (100 + Math.round(8 * Math.sin(now * 0.0007))) + ".84  ▲", 54, 438);
+      };
+      drawScreen(0);
+      const screenTexture = textureFromCanvas(screenCanvas);
+      const curveWidth = 2.28, curveHeight = 1.30, segments = 28, radius = 3.5;
+      const positions = [], uvs = [], indices = [];
+      for (let row = 0; row <= 1; row++) for (let col = 0; col <= segments; col++) {
+        const u = col / segments, x = (u - 0.5) * curveWidth;
+        const z = 0.19 - (x * x) / (2 * radius);
+        positions.push(x, 2.03 + (row === 0 ? -curveHeight / 2 : curveHeight / 2), z);
+        uvs.push(u, row);
       }
-      box(board, 2.15, 1.45, 0.13, dark, 0, 2.1, 0);
-      box(board, 2.24, 1.55, 0.04, glow, 0, 2.1, 0.085);
-      box(board, 2.05, 1.35, 0.035, dark, 0, 2.1, 0.12);
-      addCanvasLabel(THREE, board, "CORPORATE HQ", 0, 2.1, 0.145, 1.96, 1.16, style.red);
-      remember(torus(board, 1.22, 0.022, softGlow, 0, 2.1, -0.08, false));
+      for (let col = 0; col < segments; col++) {
+        const a = col, b = col + 1, c = segments + 1 + col, d = c + 1;
+        indices.push(a, b, d, a, d, c);
+      }
+      const screenGeometry = new THREE.BufferGeometry();
+      screenGeometry.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
+      screenGeometry.setAttribute("uv", new THREE.Float32BufferAttribute(uvs, 2));
+      screenGeometry.setIndex(indices);
+      screenGeometry.computeVertexNormals();
+      const screenMaterial = new THREE.MeshBasicMaterial({ map: screenTexture, side: THREE.DoubleSide, toneMapped: false });
+      const curvedScreen = add(board, screenGeometry, screenMaterial, 0, 0, 0);
+      curvedScreen.name = "AnimatedCurvedLEDDisplay";
+      const frameTop = torus(board, 0.9, 0.028, glow, 0, 2.03, -0.03, false);
+      frameTop.scale.set(1.28, 0.78, 1);
+      const backShell = box(board, 2.24, 1.36, 0.12, darkTitanium, 0, 2.03, -0.17);
+      backShell.name = "BillboardLEDBackplate";
+      billboards.push({ texture: screenTexture, draw: drawScreen, lastUpdate: -Infinity });
     }
 
     if (owned.includes("pylon")) {
-      const pylon = new THREE.Group();
-      pylon.name = "Slot_Perimeter_DefensePylon";
-      pylon.position.set(right * 0.94, 0, back * 0.48);
+      const slot = site.pylon, pylon = new THREE.Group();
+      pylon.name = "OrbitalTeslaEnergyPylon";
+      pylon.position.set(slot.x, 0, slot.z);
       group.add(pylon);
-      cylinder(pylon, 0.42, 0.55, 0.32, dark, 0, ground + 0.16, 0, 8);
-      cylinder(pylon, 0.23, 0.3, 2.35, steel, 0, ground + 1.3, 0, 8);
-      for (let y = 0.48; y < 2.5; y += 0.68) {
-        remember(torus(pylon, 0.34 - (y * 0.035), 0.025, glow, 0, ground + y, 0));
+      cylinder(pylon, 0.52, 0.58, 0.22, darkTitanium, 0, 0.14, 0, 48);
+      cylinder(pylon, 0.42, 0.48, 0.09, champagneSoft, 0, 0.28, 0, 48);
+      torus(pylon, 0.42, 0.035, glow, 0, 0.34, 0);
+      cylinder(pylon, 0.27, 0.35, 2.25, steel, 0, 1.40, 0, 32);
+      cylinder(pylon, 0.18, 0.24, 2.05, glassBasic, 0, 1.43, 0, 32);
+      cylinder(pylon, 0.10, 0.16, 2.40, glow, 0, 1.46, 0, 24);
+      for (const y of [0.62, 1.18, 1.76, 2.30]) {
+        const collar = torus(pylon, 0.31 - y * 0.025, 0.022, champagne, 0, y, 0);
+        animationsRemember(collar);
       }
-      const orb = new THREE.Mesh(new THREE.IcosahedronGeometry(0.27, 1), new THREE.MeshBasicMaterial({ color: style.red }));
-      orb.position.set(0, ground + 2.65, 0);
-      pylon.add(orb);
-      remember(orb);
-      for (const a of [0, Math.PI / 2, Math.PI, Math.PI * 1.5]) {
-        const x = Math.cos(a) * 0.64, z = Math.sin(a) * 0.64;
-        cylinder(pylon, 0.045, 0.06, 0.9, trim, x, ground + 0.45, z, 8);
-        box(pylon, 0.14, 0.04, 0.14, glow, x, ground + 0.92, z);
-      }
+      const orbitalA = torus(pylon, 0.58, 0.035, glow, 0, 1.58, 0, false);
+      orbitalA.rotation.set(0.38, 0.20, 0.10);
+      const orbitalB = torus(pylon, 0.45, 0.026, champagne, 0, 1.58, 0, false);
+      orbitalB.rotation.set(1.08, -0.42, 0.28);
+      const orbitalC = torus(pylon, 0.36, 0.018, secondaryGlow, 0, 1.58, 0, false);
+      orbitalC.rotation.set(0.72, 0.78, 0.34);
+      rotatingPylons.push({ orbitalA, orbitalB, orbitalC, phase: Math.random() * Math.PI * 2 });
+      const crown = add(pylon, new THREE.OctahedronGeometry(0.34, 1), champagne, 0, 2.74, 0);
+      crown.name = "TitaniumEnergyCore";
+      const halo = torus(pylon, 0.74, 0.025, waterGlow, 0, 0.43, 0);
+      animationsRemember(halo);
+      const beam = cylinder(pylon, 0.045, 0.12, 2.7, glassBasic, 0, 2.0, 0, 20);
+      beam.material = new THREE.MeshBasicMaterial({ color: style.glow, transparent: true, opacity: 0.10, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false });
+      const coreLight = new THREE.PointLight(style.glow, 0.62, 4.4, 2);
+      coreLight.position.set(0, 1.8, 0);
+      pylon.add(coreLight);
+      rotatingPylons[rotatingPylons.length - 1].coreLight = coreLight;
     }
 
     group.userData.update = now => {
-      const elapsed = Math.max(0, now - group.userData.spawnStart);
-      const reveal = Math.min(1, elapsed / 0.72);
-      const eased = 1 - Math.pow(1 - reveal, 3);
-      group.scale.setScalar(0.025 + eased * 0.975);
+      if (group.userData.disposed) return;
+      const t = Number(now) || 0;
       animations.forEach((mesh, index) => {
-        if (mesh.geometry && mesh.geometry.type === "TorusGeometry") mesh.rotation.z = Math.sin(now * 0.9 + index * 0.4) * 0.08;
-        if (mesh.material && mesh.material.emissive) mesh.material.emissiveIntensity = 0.72 + Math.sin(now * 1.4 + index) * 0.16;
+        if (mesh.geometry && mesh.geometry.type === "TorusGeometry") {
+          mesh.rotation.z += 0.0012 * Math.sin(t * 0.7 + index * 0.3);
+        }
+        if (mesh.material && mesh.material.emissive) mesh.material.emissiveIntensity = 0.78 + Math.sin(t * 1.45 + index * 0.31) * 0.20;
+      });
+      fountainJets.forEach(entry => {
+        const dummy = new THREE.Object3D();
+        entry.transforms.forEach((item, index) => {
+          const pulse = 0.70 + 0.30 * Math.sin(t * 2.2 + index * 0.75 + entry.phase);
+          dummy.position.set(item.x, entry.baseY + pulse * 0.28, item.z);
+          dummy.rotation.set(0, 0, 0);
+          dummy.scale.set(item.sx, 0.30 + pulse * 0.70, item.sz);
+          dummy.updateMatrix();
+          entry.mesh.setMatrixAt(index, dummy.matrix);
+        });
+        entry.mesh.instanceMatrix.needsUpdate = true;
+      });
+      sculptureRings.forEach((entry, index) => {
+        entry.outer.rotation.y += 0.008;
+        entry.middle.rotation.x += 0.006;
+        entry.crystal.rotation.y -= 0.010;
+        entry.core.rotation.y += 0.014;
+        entry.core.scale.setScalar(1 + Math.sin(t * 2.4 + index) * 0.07);
+      });
+      rotatingPylons.forEach((entry, index) => {
+        entry.orbitalA.rotation.z += 0.009;
+        entry.orbitalB.rotation.x += 0.007;
+        entry.orbitalC.rotation.y -= 0.011;
+        if (entry.coreLight) entry.coreLight.intensity = 0.52 + Math.sin(t * 2.2 + index) * 0.12;
+      });
+      billboards.forEach(entry => {
+        if (t - entry.lastUpdate < 0.09) return;
+        entry.lastUpdate = t;
+        entry.draw(t * 1000);
+        entry.texture.needsUpdate = true;
       });
     };
     group.userData.dispose = () => {
+      if (group.userData.disposed) return;
+      group.userData.disposed = true;
+      const geometries = new Set(), materials = new Set(), textures = new Set(disposeTextures);
       group.traverse(node => {
-        if (node.geometry) node.geometry.dispose();
-        if (node.material) (Array.isArray(node.material) ? node.material : [node.material]).forEach(material => {
-          if (material.map) material.map.dispose();
-          material.dispose();
+        if (node.geometry) geometries.add(node.geometry);
+        if (!node.material) return;
+        (Array.isArray(node.material) ? node.material : [node.material]).forEach(material => {
+          if (!material) return;
+          materials.add(material);
+          ["map", "alphaMap", "aoMap", "bumpMap", "emissiveMap", "envMap", "lightMap", "metalnessMap", "normalMap", "roughnessMap"].forEach(key => {
+            if (material[key]) textures.add(material[key]);
+          });
         });
       });
+      geometries.forEach(geometry => geometry.dispose && geometry.dispose());
+      materials.forEach(material => material.dispose && material.dispose());
+      textures.forEach(texture => texture.dispose && texture.dispose());
     };
+    group.traverse(node => {
+      if (!node.isMesh) return;
+      node.castShadow = false;
+      node.receiveShadow = false;
+      if (node.material && !Array.isArray(node.material)) node.material.side = node.material.side || THREE.FrontSide;
+    });
     return group;
   }
-
   function decorateFloor(THREE, parent, skinId, floorSize, wallHeight, floorIndex) {
     const skin = getSkin(skinId);
     const size = Math.max(3, Number(floorSize) || 6.3);
@@ -597,5 +1063,5 @@
     return { open, close, render, destroy, buyAccessory, buySkin, selectSkin, getBonuses: () => bonuses(getProfile()), getProfile, getSkin: id => getSkin(id) };
   }
 
-  return Object.freeze({ SKINS, ACCESSORIES, normalize, bonuses, palette, buildScene, decorateFloor, decorateRoof, decorateOfficeFloor, create });
+  return Object.freeze({ SKINS, ACCESSORIES, normalize, bonuses, palette, calculateSiteLayout, buildScene, decorateFloor, decorateRoof, decorateOfficeFloor, create });
 });
