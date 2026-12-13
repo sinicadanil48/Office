@@ -110,6 +110,7 @@ function publicMatch(row: Record<string, any>, playerId: string, profile?: Recor
     you: isOne ? "one" : "two",
     currentRound: row.current_round,
     deadlineAt: row.round_deadline_at,
+    combatState: row.combat_state || null,
     playerOne: { name: row.player_one_name, power: row.player_one_power, rating: row.player_one_rating, specialization: SPECIALIZATIONS.has(row.player_one_loadout?.specialization) ? row.player_one_loadout.specialization : "vanguard" },
     playerTwo: { name: row.player_two_name, power: row.player_two_power, rating: row.player_two_rating, specialization: SPECIALIZATIONS.has(row.player_two_loadout?.specialization) ? row.player_two_loadout.specialization : "vanguard" },
     playerOneScore: row.player_one_score,
@@ -279,14 +280,30 @@ Deno.serve(async (request: Request) => {
       return json(data || { status: "cancelled" });
     }
     if (action === "state") {
-      const { data, error } = await admin.rpc("tower_battle_get_match_state", {
+      const { data, error } = await admin.rpc("tower_battle_tick", {
         p_match_id: String(body.matchId || ""),
-        p_player_id: playerId
+        p_player_id: playerId,
+        p_ability: null
       });
       if (error) throw error;
       const { data: profile, error: profileError } = await admin.rpc("tower_battle_get_profile", { p_player_id: playerId, p_username: username, p_initial_rating: initialRating });
       if (profileError) throw profileError;
       return json({ match: publicMatch(data, playerId, profile) });
+    }
+    if (action === "ability") {
+      const ability = String(body.ability || "");
+      if (!["volley", "shield", "emp"].includes(ability)) return json({ error: "Choose a valid active combat ability." }, 400);
+      const { data, error } = await admin.rpc("tower_battle_tick", {
+        p_match_id: String(body.matchId || ""),
+        p_player_id: playerId,
+        p_ability: ability
+      });
+      if (error) throw error;
+      const { data: profile, error: profileError } = await admin.rpc("tower_battle_get_profile", { p_player_id: playerId, p_username: username, p_initial_rating: initialRating });
+      if (profileError) throw profileError;
+      const state = publicMatch(data, playerId, profile);
+      if (data.status === "completed") await publishMatch(admin, data, [data.player_one_id, data.player_two_id]);
+      return json({ match: state });
     }
     if (action === "submit") {
       if (!ATTACKS.has(body.attack) || !DEFENCES.has(body.defense)) return json({ error: "Choose a valid attack and defence doctrine." }, 400);

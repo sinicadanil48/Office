@@ -22,7 +22,7 @@
  function blueprint(power={},side="player"){
   const metrics=power&&power.metrics||{};
   const overall=Math.max(1,Number(power.overall)||80);
-  const floors=clamp(Math.round(Number(metrics.floors)||overall/31),6,23);
+  const floors=clamp(Math.round(metrics.floors!==undefined&&metrics.floors!==null?Number(metrics.floors):overall/31),1,23);
   const upgrades=clamp(Math.round(Number(metrics.upgradeLevels||0)/5),0,12);
   return Object.freeze({side,floors,upgrades,height:3.65+floors*.41+upgrades*.055+Math.min(1.55,overall/1250),overall,
    attack:Math.max(1,Number(power.attack)||80),defense:Math.max(1,Number(power.defense)||82)});
@@ -40,7 +40,7 @@
   if(!root)return null;
   const canvas=root.querySelector("canvas");
   const view=root.ownerDocument&&root.ownerDocument.defaultView;
-  const THREE=view&&view.THREE;
+  const THREE=view&&view.THREE,previewMode=initial.preview===true;
   if(!canvas||!THREE||!THREE.WebGLRenderer)return null;
   let renderer;
   try{renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:true,powerPreference:"high-performance"});}
@@ -338,7 +338,7 @@
   let ownName=String(initial.ownName||"ВАША БАШНЯ"),rivalName=String(initial.rivalName||"СОПЕРНИК");
   let playerTower=null,opponentTower=null,centerCore=null,centerRing=null;
   let width=320,height=260,active=false,destroyed=false,raf=0,observer=null;
-  let projectiles=[],beams=[],impacts=[],debris=[],roundQueue=[],liveSequence=null,battle=null,finishSequence=null,finishedResult=null;
+  let projectiles=[],beams=[],impacts=[],debris=[],roundQueue=[],liveSequence=null,battle=null,continuousBattle=null,finishSequence=null,finishedResult=null;
   let cameraTargetPosition=camera.position.clone();
   let cameraTargetLook=new THREE.Vector3(0,4,0);
   const overviewPosition=camera.position.clone(),overviewLook=new THREE.Vector3(0,4,0);
@@ -559,9 +559,10 @@
   }
   function placeTowers(){
    disposeTower(playerTower);disposeTower(opponentTower);
-   playerTower=towerFor("player",ownPower);opponentTower=towerFor("opponent",rivalPower);
-   scene.add(playerTower,opponentTower);
-   const y=Math.min(playerTower.userData.spec.height,opponentTower.userData.spec.height)*.48+1.1;
+   playerTower=towerFor("player",ownPower);
+   if(previewMode){playerTower.position.x=0;playerTower.userData.baseX=0;opponentTower=null;scene.add(playerTower);}
+   else{opponentTower=towerFor("opponent",rivalPower);scene.add(playerTower,opponentTower);}
+   const y=previewMode?playerTower.userData.spec.height*.48+1.1:Math.min(playerTower.userData.spec.height,opponentTower.userData.spec.height)*.48+1.1;
    centerGroup.position.set(0,y,-.45);
   }
   placeTowers();
@@ -570,8 +571,9 @@
    renderer.setSize(width,height,false);camera.aspect=width/height;
    const maxHeight=Math.max(playerTower?.userData.spec.height||6,opponentTower?.userData.spec.height||6);
    const targetY=.34+maxHeight*.46,verticalFov=THREE.MathUtils.degToRad(camera.fov),horizontalFov=2*Math.atan(Math.tan(verticalFov/2)*camera.aspect);
-   const halfHeight=maxHeight*.57+1.65,halfWidth=4.3+1.75,distance=Math.max(halfHeight/Math.tan(verticalFov/2),halfWidth/Math.tan(horizontalFov/2))*1.12;
-   camera.position.set(0,targetY+distance*.21,distance);overviewPosition.copy(camera.position);overviewLook.set(0,targetY,0);cameraTargetPosition.copy(overviewPosition);cameraTargetLook.copy(overviewLook);camera.updateProjectionMatrix();
+   const halfHeight=maxHeight*.57+1.65,halfWidth=previewMode?2.45:5.7,distance=Math.max(halfHeight/Math.tan(verticalFov/2),halfWidth/Math.tan(horizontalFov/2))*1.12;
+   camera.position.set(distance*(previewMode?.28:.34),targetY+distance*(previewMode?.34:.38),distance*(previewMode?.88:.9));
+   overviewPosition.copy(camera.position);overviewLook.set(0,targetY,0);cameraTargetPosition.copy(overviewPosition);cameraTargetLook.copy(overviewLook);camera.updateProjectionMatrix();
   }
   function paintHealth(){
    ["player","opponent"].forEach(side=>{
@@ -606,15 +608,16 @@
     const ring=new THREE.Mesh(new THREE.TorusGeometry(radius,.035,7,40),new THREE.MeshBasicMaterial({color,transparent:true,opacity:.95,blending:THREE.AdditiveBlending}));
     ring.position.copy(position);ring.rotation.x=Math.PI/2;scene.add(ring);pushImpact({mesh:ring,start:time,duration,baseScale:1});
    };
-   if(ability==="overdrive"){
-    actor.userData.chargeUntil=time+1900;createImpactBurst(point,palette[side].bright,true);
+   if(ability==="overdrive"||ability==="volley"){
+    actor.userData.chargeUntil=time+VOLLEY_VISUAL_MS;createImpactBurst(point,palette[side].bright,true);
     ringAt(new THREE.Vector3(actor.position.x,.34+actor.userData.spec.height*.7,1.23),palette[side].bright,.72,1100);
-   }else if(ability==="fortify"){
-    actor.userData.shieldUntil=time+2450;actor.userData.shieldStrength=1.52;
+    if(target)for(let i=0;i<6;i++)addProjectile(actor,target,palette[side].bright,true,time+i*92,0,true,false,"assault",true,(i-2.5)*.09);
+   }else if(ability==="fortify"||ability==="shield"){
+    actor.userData.shieldUntil=time+3000;actor.userData.shieldStrength=1.62;
     createImpactBurst(new THREE.Vector3(actor.position.x,.34+actor.userData.spec.height*.52,1.23),palette[side].bright,true);
     ringAt(new THREE.Vector3(actor.position.x,.34+actor.userData.spec.height*.42,1.23),palette[side].bright,1.12,1050);
    }else if(ability==="emp"&&target){
-    target.userData.damageUntil=time+1450;target.userData.empUntil=time+1250;target.userData.chargeUntil=0;target.userData.shieldUntil=time+350;
+    target.userData.damageUntil=time+1450;target.userData.empUntil=time+2600;target.userData.chargeUntil=0;target.userData.shieldUntil=0;
     createImpactBurst(new THREE.Vector3(target.position.x,.34+target.userData.spec.height*.58,1.23),0x8beaff,true);
     createAttackArc(actor,target,0x8beaff,time+30);createAttackArc(actor,target,0x8beaff,time+90);
    }
@@ -950,6 +953,119 @@
    if(!tower)return;
    tower.userData.chargeUntil=time+180;
   }
+  const VOLLEY_VISUAL_MS=2100;
+  function setContinuousTimer(time){
+   if(!continuousBattle)return;
+   const label=root.ownerDocument.getElementById(continuousBattle.mode==="live"?"tbLiveCombatTimer":"tbPracticeCombatTimer");
+   if(!label)return;
+   const start=Number(continuousBattle.startedAt)||time;
+   const elapsed=Math.max(0,Math.floor((Date.now()-start)/1000));
+   label.textContent=String(Math.floor(elapsed/60)).padStart(2,"0")+":"+String(elapsed%60).padStart(2,"0");
+  }
+  function visualSalvo(from,to,color,landed,critical=false,launchTime=performance.now()){
+   if(!from||!to)return;
+   for(let i=0;i<5;i++)addProjectile(from,to,color,landed,launchTime+i*94,0,critical,false,"assault",true,(i-2)*.075);
+  }
+  function syncContinuous(next,initialSync=false){
+   const current=continuousBattle;if(!current||!next)return false;
+   current.state=next;
+   const hp=next.hp||{player:next.player_hp,opponent:next.opponent_hp};
+   const playerHp=clamp(Number(hp.player??next.player_hp??100),0,100);
+   const opponentHp=clamp(Number(hp.opponent??next.opponent_hp??100),0,100);
+   const previous={player:health.player,opponent:health.opponent};
+   health.player=playerHp;health.opponent=opponentHp;paintHealth();
+   [["player",playerTower,playerHp],["opponent",opponentTower,opponentHp]].forEach(([side,tower,value])=>{
+    if(!tower)return;
+    if(value<previous[side]){
+     updateDamageState(tower,value);tower.userData.damageUntil=performance.now()+1050;addDamageMark(tower);
+     const point=new THREE.Vector3(tower.position.x,.34+tower.userData.spec.height*.56,1.23);
+     createImpactBurst(point,value<previous[side]-17?0xffdda0:palette[side].bright,value<previous[side]-17);
+     showCombatCallout(side,previous[side]-value,false,false,false);
+    }
+    if(value<=0&&previous[side]>0)beginCollapse(tower);
+   });
+   const exchange=next.lastExchange||next.last_exchange;
+   const exchangeIndex=Number(next.exchangeIndex??next.exchange_index??exchange?.index)||0;
+   if(exchange&&exchangeIndex>current.lastExchangeIndex){
+    const playerDamage=Number(exchange.playerDamageToOpponent??exchange.player_one_damage_to_two)||0;
+    const opponentDamage=Number(exchange.opponentDamageToPlayer??exchange.player_two_damage_to_one)||0;
+    const at=performance.now();
+    visualSalvo(playerTower,opponentTower,palette.player.main,playerDamage>0,!!(exchange.playerCritical??exchange.player_one_critical),at);
+    visualSalvo(opponentTower,playerTower,palette.opponent.main,opponentDamage>0,!!(exchange.opponentCritical??exchange.player_two_critical),at+100);
+    current.lastExchangeIndex=exchangeIndex;
+    current.onState?.(next);
+   }else if(!initialSync)current.onState?.(next);
+   const ability=next.lastAbility||next.last_ability;
+   const abilitySeq=Number(ability?.seq)||0;
+   if(ability&&abilitySeq>current.lastAbilitySeq){
+    const owner=ability.side||ability.owner||"player",skill=ability.ability;
+    activateAbilityVisual(owner,skill,performance.now());
+    current.lastAbilitySeq=abilitySeq;
+    current.onState?.(next);
+   }
+   const started=Number(next.startedAt??next.started_at)||current.startedAt;
+   if(started&&started!==current.startedAt)current.startedAt=started;
+   setContinuousTimer(performance.now());
+   if((next.status||"active")==="completed"&&!current.finishAt){
+    current.finishAt=performance.now()+TIMING.collapseMs+420;
+    const winner=next.winnerSide||next.winner_side||null;
+    current.winnerSide=winner;
+    if(winner==="player")say(status,"ПОБЕДА · БАШНЯ СОПЕРНИКА РАЗРУШЕНА");
+    else if(winner==="opponent")say(status,"ПОРАЖЕНИЕ · ВАША БАШНЯ РАЗРУШЕНА");
+    else say(status,"МАТЧ ЗАВЕРШЁН · РЕЗУЛЬТАТ ЗАФИКСИРОВАН");
+   }
+   return true;
+  }
+  function playContinuous(meta={}){
+   if(previewMode||destroyed||!meta.state)return false;
+   roundQueue=[];liveSequence=null;battle=null;finishSequence=null;
+   projectiles.forEach(clearProjectile);projectiles=[];
+   beams.forEach(item=>{scene.remove(item.mesh);releaseTree(item.mesh);});beams=[];
+   resetHealth();
+   continuousBattle={
+    mode:meta.mode||"live",state:meta.state,startedAt:Number(meta.state.startedAt??meta.state.started_at)||Date.now(),
+    lastExchangeIndex:0,lastAbilitySeq:0,finishAt:0,winnerSide:null,onState:meta.onState||null,onComplete:meta.onComplete||null,
+    practiceEngine:root.ownerDocument.defaultView.OfficeTowerBattleRealtime||null,lastAiActionAt:0,onFrame:meta.onFrame||null,lastUiAt:0
+   };
+   finishedResult=null;
+   syncContinuous(meta.state,true);
+   say(roundLabel,"БОЙ В РЕАЛЬНОМ ВРЕМЕНИ");
+   say(status,"ОБМЕН ЗАЛПАМИ · БОЕВЫЕ СИСТЕМЫ АКТИВНЫ");
+   if(!active)setActive(true);
+   return true;
+  }
+  function useAbility(side,ability){
+   const current=continuousBattle;
+   if(!current||current.mode!=="practice"||!current.practiceEngine)return {ok:false,reason:"not-local"};
+   const response=current.practiceEngine.useAbility(current.state,side,ability,Date.now());
+   if(response.ok)syncContinuous(current.state);
+   return response;
+  }
+  function animateContinuous(time){
+   const current=continuousBattle;if(!current)return;
+   if(current.mode==="practice"&&current.state.status==="active"&&current.practiceEngine){
+    const engine=current.practiceEngine,now=Date.now(),state=current.state;
+    const ai=state.cooldowns?.opponent||{};
+    if(now- current.lastAiActionAt>550){
+     const effect=state.effects?.player||{};
+     let skill=null;
+     if(state.hp.player<73&&now>=Number(ai.shield||0))skill="shield";
+     else if(effect.volleyUntil>now&&now>=Number(ai.emp||0))skill="emp";
+     else if(state.exchangeIndex>1&&now>=Number(ai.volley||0)&&Math.random()<.42)skill="volley";
+     if(skill){engine.useAbility(state,"opponent",skill,now);current.lastAiActionAt=now;syncContinuous(state);}
+    }
+    const before=state.exchangeIndex;
+    engine.step(state,ownPower,rivalPower,now,Math.random);
+    if(state.exchangeIndex!==before||state.status!=="active")syncContinuous(state);
+   }
+   setContinuousTimer(time);
+   if(current.onFrame&&Date.now()-current.lastUiAt>220){current.lastUiAt=Date.now();current.onFrame(current.state);}
+   if(current.finishAt&&time>=current.finishAt&&!current.finishNotified){
+    current.finishNotified=true;
+    const winner=current.winnerSide||current.state.winnerSide||current.state.winner_side||null;
+    if(typeof current.onComplete==="function")current.onComplete({winnerSide:winner,state:current.state});
+   }
+  }
   function animatePractice(time){
    const roundDuration=TIMING.practiceRoundMs,elapsed=Math.max(0,time-battle.started);
    const completedCount=Math.min(3,Math.floor(elapsed/roundDuration));
@@ -1054,7 +1170,8 @@
    }
   }
   function animateBattle(time){
-   if(battle)animatePractice(time);
+   if(continuousBattle)animateContinuous(time);
+   else if(battle)animatePractice(time);
    else animateLiveQueue(time);
    if(finishSequence)animateFinishSequence(time);
   }
@@ -1118,6 +1235,7 @@
   }
   function play(result,meta={}){
    if(!result||!Array.isArray(result.rounds)||result.rounds.length!==3)return false;
+   continuousBattle=null;
    roundQueue=[];liveSequence=null;finishSequence=null;projectiles.forEach(clearProjectile);projectiles=[];beams.forEach(item=>{scene.remove(item.mesh);releaseTree(item.mesh);});beams=[];debris.forEach(item=>{if(item.light){scene.remove(item.light);}else{scene.remove(item.mesh);releaseTree(item.mesh);}});debris=[];
    impacts.forEach(item=>{scene.remove(item.mesh);releaseTree(item.mesh);});impacts=[];
    resetHealth();battle={result,started:performance.now(),completed:false,completedRounds:0,lastFocusRound:-1,lastLaunchedRound:0,onRound:meta.onRound||null,onRoundComplete:meta.onRoundComplete||null,onComplete:meta.onComplete||null};
@@ -1138,7 +1256,7 @@
   }
   function finish(winnerSide,onComplete){
    if(destroyed||!["player","opponent"].includes(winnerSide))return false;
-   battle=null;roundQueue=[];liveSequence=null;
+   continuousBattle=null;battle=null;roundQueue=[];liveSequence=null;
    finishSequence={winnerSide,loserSide:winnerSide==="player"?"opponent":"player",started:performance.now(),launched:false,
     onComplete:typeof onComplete==="function"?onComplete:null};
    cameraTargetPosition.copy(overviewPosition).add(new THREE.Vector3(0,.35,-1.7));cameraTargetLook.copy(overviewLook);
@@ -1152,7 +1270,7 @@
    else if(active&&!destroyed&&!raf){resize();raf=view.requestAnimationFrame(frame);}
   }
   function destroy(){
-   destroyed=true;active=false;finishSequence=null;battle=null;roundQueue=[];liveSequence=null;if(raf)view.cancelAnimationFrame(raf);if(observer)observer.disconnect();else view.removeEventListener("resize",resize);
+   destroyed=true;active=false;finishSequence=null;continuousBattle=null;battle=null;roundQueue=[];liveSequence=null;if(raf)view.cancelAnimationFrame(raf);if(observer)observer.disconnect();else view.removeEventListener("resize",resize);
    projectiles.forEach(clearProjectile);projectiles=[];beams.forEach(item=>{scene.remove(item.mesh);item.mesh.geometry.dispose();item.mesh.material.dispose();});beams=[];
    impacts.forEach(item=>{scene.remove(item.mesh);releaseTree(item.mesh);});impacts=[];
    debris.forEach(item=>{if(item.light){scene.remove(item.light);}else{scene.remove(item.mesh);releaseTree(item.mesh);}});debris=[];
@@ -1166,7 +1284,7 @@
   if(typeof view.ResizeObserver==="function"){observer=new view.ResizeObserver(resize);observer.observe(root);}
   else view.addEventListener("resize",resize);
   if(initial.active!==false)setActive(true);
-  return Object.freeze({update,play,playRound,replaceResult,finish,setActive,destroy,getHealth:()=>Object.freeze({player:health.player,opponent:health.opponent})});
+  return Object.freeze({update,play,playRound,replaceResult,playContinuous,syncContinuous,useAbility,finish,setActive,destroy,getHealth:()=>Object.freeze({player:health.player,opponent:health.opponent})});
  }
- return Object.freeze({version:11,blueprint,damageAmount,collapsePose,timing:TIMING,setTheme,getPalette,mount});
+ return Object.freeze({version:12,blueprint,damageAmount,collapsePose,timing:TIMING,setTheme,getPalette,mount});
 });

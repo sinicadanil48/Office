@@ -24,6 +24,7 @@ jobs:
           node --check tower-battle-arena.js
           node --check tower-battle-three.js
           node --check tower-battle-live.js
+          node --check tower-battle-realtime.js
           node --check office-events.js
           node --check telegram-cloud-backup.js
           node --check endgame-store.js
@@ -68,6 +69,8 @@ jobs:
         run: node tests/tower-battle-three.test.js
       - name: Live PvP transport tests
         run: node tests/tower-battle-live.test.js
+      - name: Continuous tower battle tests
+        run: node tests/tower-battle-realtime.test.js
       - name: Supabase cloud integration tests
         run: node tests/supabase-cloud.test.js
       - name: Endgame IPO, holding and district-control tests

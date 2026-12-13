@@ -64,6 +64,12 @@ async function main() {
       { matchId: "match-uuid", round: 2, attack: "precision", defense: "adaptive", ability: "overdrive" }
     );
 
+    const abilityResponse = await client.ability("match-uuid", "shield");
+    assert.equal(requests[3].url, "https://project.supabase.co/functions/v1/tower-battle");
+    assert.equal(JSON.parse(requests[3].options.body).action, "ability");
+    assert.equal(JSON.parse(requests[3].options.body).ability, "shield");
+    assert.ok(abilityResponse);
+
     let received = null;
     const unwatch = client.watch("match-uuid", value => { received = value; });
     assert.equal(subscribedTopic, "tower-battle:match-uuid");

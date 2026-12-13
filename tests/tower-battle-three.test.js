@@ -5,7 +5,7 @@ const arena=require("../tower-battle-three.js");
 
 const basic=arena.blueprint({attack:100,defense:110,overall:105});
 assert.equal(basic.side,"player");
-assert.equal(basic.floors,6,"A new office gets a readable minimum tower height");
+assert.equal(basic.floors,3,"The lobby and combat blueprint must use the current floor count/estimated starter height");
 assert.ok(basic.height>0&&basic.attack===100&&basic.defense===110);
 
 const advanced=arena.blueprint({
@@ -28,7 +28,7 @@ const root={
 assert.equal(arena.mount(root,{}),null,"A device without a loaded WebGL context must gracefully use the existing Canvas fallback");
 assert.equal(arena.mount(null,{}),null,"A missing arena root must be harmless");
 
-assert.equal(arena.version,11,"The arena API exposes the cinematic city and premium glass skyscrapers without changing combat contracts");
+assert.equal(arena.version,12,"The arena API exposes preview mode and continuous combat while preserving existing 3D assets");
 assert.ok(source.includes("function showAbilityCallout(") && source.includes("function activateAbilityVisual("), "The 3D battle renderer must visualize all three corporation abilities");
 assert.ok(source.includes("function dispatchAttack(") && source.includes("function addLaserBeam(") && source.includes("function createAttackArc("), "Doctrine-specific projectiles, laser breach and EMP arcs must be rendered");
 assert.ok(source.includes("function replaceResult(") && source.includes("uOpacity") && source.includes("FogExp2"), "The arena exposes dynamic practice ability results, Fresnel shields and atmospheric fog");
@@ -72,4 +72,8 @@ assert.ok(arena.damageAmount(1000,1,true,true)<=38,"HP damage must be capped to 
 
 assert.ok(source.includes("function createParticleBatch(") && source.includes("if(item.instanced){") && source.includes("createParticleBatch(shards"), "Impact sparks, smoke and tower fragments must use reusable instanced particle batches");
 assert.ok(source.includes("function updateDrones(time)") && source.includes("new THREE.InstancedMesh(shared.boxGeometry,droneBodyMaterial,3)") && source.includes("data.updateDrones?.(time)"), "Each skyscraper must deploy an animated patrol-drone formation without per-drone draw calls");
-console.log("Three.js tower battle: blueprints, fallback, HP damage, ability FX and full tower collapse passed");
+assert.ok(source.includes("previewMode=initial.preview===true") && source.includes("function playContinuous(meta={})") && source.includes("function syncContinuous(next,initialSync=false)"), "The 3D controller must support a live single-tower lobby preview and synchronized continuous HP");
+assert.ok(source.includes("function animateContinuous(time)") && source.includes("function useAbility(side,ability)") && source.includes("VOLLEY_VISUAL_MS"), "The arena must animate real-time exchanges and all three active combat skills");
+assert.ok(source.includes("camera.position.set(distance*(previewMode?.28:.34)") && source.includes("visualSalvo("), "The battle camera must use a three-quarter view and show visible continuous salvos");
+assert.equal(arena.timing.collapseMs,2600,"Continuous battle must preserve the base-pivot destruction animation");
+console.log("Three.js tower battle: single-tower preview, continuous combat, active abilities and collapse passed");

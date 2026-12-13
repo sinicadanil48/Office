@@ -861,6 +861,145 @@ body.tower-overview-active #threeRoom{z-index:40!important;display:block!importa
 @media(min-width:700px){#officeEndgame{max-width:920px;margin:0 auto}.eg-shell{grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}.eg-heading,.eg-tabbar{grid-column:1/-1}.eg-shell>.eg-card:nth-of-type(1){grid-column:1/-1}.eg-card{padding:17px}.eg-city-svg{max-height:340px}}
 @media(prefers-reduced-motion:reduce){.eg-map-region polygon{transition:none}}
 </style>
+<style id="tower-battle-continuous-redesign">
+/* Compact one-screen lobby */
+#towerBattleMode .tb-mode-shell{height:100dvh;min-height:0;overflow:hidden}
+#towerBattleMode .tb-compact-lobby{display:none;box-sizing:border-box;flex:1;min-height:0;overflow:hidden;padding:10px 12px max(10px,env(safe-area-inset-bottom));gap:9px}
+#towerBattleMode .tb-compact-lobby.active{display:flex}
+.tb-lobby-compact-top{flex:0 0 auto;padding:10px 11px 9px;border:1px solid rgba(148,185,203,.2);border-radius:15px;background:linear-gradient(145deg,rgba(18,43,61,.96),rgba(7,18,31,.96));box-shadow:0 12px 32px rgba(0,0,0,.2)}
+.tb-lobby-league{display:grid;grid-template-columns:38px minmax(0,1fr) auto;align-items:center;gap:9px}
+.tb-lobby-league-mark{display:grid;place-items:center;width:36px;height:36px;border:1px solid rgba(223,189,126,.38);border-radius:11px;background:linear-gradient(145deg,rgba(214,174,99,.18),rgba(96,72,39,.14));font-size:20px;color:#e3c48f;text-shadow:0 0 14px rgba(235,195,120,.35)}
+.tb-lobby-league-copy small,.tb-lobby-league-copy b,.tb-lobby-league-copy span,.tb-lobby-rating small,.tb-lobby-rating strong,.tb-lobby-rating span{display:block}
+.tb-lobby-league-copy small{font-size:7px;letter-spacing:.13em;color:#85a8bb;font-weight:900}
+.tb-lobby-league-copy b{margin-top:3px;font-size:12px;letter-spacing:.04em;color:#f1dfbb}
+.tb-lobby-league-copy span{margin-top:2px;font-size:7px;color:#7895a7}
+.tb-lobby-rating{text-align:right}
+.tb-lobby-rating small{font-size:6px;letter-spacing:.12em;color:#7e9cad}
+.tb-lobby-rating strong{margin-top:2px;font-size:16px;line-height:1.1;color:#f1d49a;font-variant-numeric:tabular-nums}
+.tb-lobby-rating span{margin-top:3px;font-size:7px;color:#8ee4cc}
+.tb-lobby-league-track{height:4px;margin:9px 0 8px;overflow:hidden;border-radius:20px;background:rgba(255,255,255,.09)}
+.tb-lobby-league-track i{display:block;width:0;height:100%;border-radius:inherit;background:linear-gradient(90deg,#9c743d,#ecd19a);box-shadow:0 0 10px rgba(220,183,117,.45)}
+.tb-lobby-participation{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.tb-lobby-participation small,.tb-lobby-participation b{display:block}
+.tb-lobby-participation small{font-size:6px;letter-spacing:.11em;color:#7e9cad}
+.tb-lobby-participation b{margin-top:3px;font-size:8px;color:#c4d9e2}
+.tb-lobby-participation button{flex:0 0 auto;min-height:30px;padding:0 11px;border:1px solid rgba(104,224,190,.35);border-radius:9px;background:rgba(42,151,126,.14);color:#91f0d7;font-size:7px;font-weight:950;letter-spacing:.05em}
+.tb-lobby-participation.joined button{border-color:rgba(220,184,119,.42);background:rgba(198,151,75,.14);color:#eed49e}
+.tb-lobby-preview-card{display:flex;flex-direction:column;flex:1 1 160px;min-height:135px;overflow:hidden;border:1px solid rgba(118,183,204,.24);border-radius:15px;background:linear-gradient(145deg,rgba(10,27,42,.96),rgba(5,14,25,.99));box-shadow:inset 0 1px rgba(255,255,255,.04)}
+.tb-lobby-preview-heading{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:9px 11px 0;color:#d4e5e9;font-size:8px;font-weight:950;letter-spacing:.1em}
+.tb-lobby-preview-heading b{font-size:6px;color:#668a9e;letter-spacing:.09em}
+.tb-lobby-preview-heading span:last-child{color:#e5c58b;font-variant-numeric:tabular-nums}
+.tb-lobby-preview{position:relative;flex:1;min-height:90px;overflow:hidden}
+.tb-lobby-preview canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.tb-lobby-preview-glow{position:absolute;inset:auto 0 0;height:27%;pointer-events:none;background:linear-gradient(0deg,rgba(6,16,27,.75),transparent)}
+.tb-lobby-preview-stats{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;padding:7px 8px 8px;border-top:1px solid rgba(126,182,201,.12);background:rgba(3,12,22,.58)}
+.tb-lobby-preview-stats>div{min-width:0;text-align:center}
+.tb-lobby-preview-stats small,.tb-lobby-preview-stats b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tb-lobby-preview-stats small{font-size:6px;font-weight:900;letter-spacing:.08em;color:#7897a8}
+.tb-lobby-preview-stats b{margin-top:3px;font-size:12px;color:#e6f0ee;font-variant-numeric:tabular-nums}
+.tb-lobby-preview-stats>div:nth-child(1) b{color:#8ee4d5}.tb-lobby-preview-stats>div:nth-child(2) b{color:#ffb1a2}.tb-lobby-preview-stats>div:nth-child(3) b{color:#e4c995}
+.tb-lobby-actions{flex:0 0 auto;display:grid;grid-template-columns:minmax(0,1fr) minmax(125px,.47fr);gap:7px}
+.tb-lobby-find{grid-column:1/-1;min-height:54px;margin:0}
+.tb-lobby-find .tb-button-icon{font-size:22px}
+.tb-lobby-practice{min-height:43px;display:grid;grid-template-columns:18px 1fr;grid-template-rows:auto auto;align-items:center;column-gap:5px;margin:0;padding:6px 9px}
+.tb-lobby-practice>span{grid-row:1/3;font-size:18px}
+.tb-lobby-practice b{font-size:8px;text-align:left}
+.tb-lobby-practice small{font-size:6px;text-align:left}
+.tb-lobby-actions .tb-queue-hint{align-self:center;margin:0;padding:0 2px;font-size:7px;line-height:1.35;text-align:left}
+.tb-lobby-history-panel{flex:0 0 auto;min-height:0;margin:0;padding:0 10px;border:1px solid rgba(120,169,189,.16);border-radius:11px;background:rgba(9,24,37,.72)}
+.tb-lobby-history-panel summary{display:flex;align-items:center;gap:9px;min-height:34px;list-style:none;cursor:pointer}
+.tb-lobby-history-panel summary::-webkit-details-marker{display:none}
+.tb-lobby-history-panel summary span{flex:1;font-size:7px;font-weight:950;letter-spacing:.12em;color:#9bb8c6}
+.tb-lobby-history-panel summary b{font-size:7px;color:#dbbf8b}
+.tb-lobby-history-panel summary i{font-style:normal;color:#7996a7;font-size:13px;transition:transform .2s}
+.tb-lobby-history-panel[open] summary i{transform:rotate(180deg)}
+.tb-lobby-history-panel #tbLobbyHistory{max-height:116px;overflow:auto;padding-bottom:7px}
+.tb-lobby-history-panel .tb-history-row{margin-top:4px;padding:6px}
+.tb-lobby-history-panel .tb-history-empty{padding:7px 0;font-size:8px}
+@media(min-width:650px){
+ #towerBattleMode .tb-compact-lobby{padding:14px 24px 18px;gap:12px}
+ .tb-lobby-compact-top{padding:13px 15px}
+ .tb-lobby-preview-card{min-height:200px}
+ .tb-lobby-actions{grid-template-columns:minmax(0,1fr) 230px;gap:10px}
+ .tb-lobby-find{min-height:62px}
+ .tb-lobby-practice{min-height:50px}
+}
+@media(max-height:700px){
+ #towerBattleMode .tb-compact-lobby{padding-top:6px;gap:6px}
+ .tb-lobby-compact-top{padding:7px 9px}
+ .tb-lobby-league-mark{width:30px;height:30px}
+ .tb-lobby-league-track{margin:6px 0}
+ .tb-lobby-preview-card{min-height:118px}
+ .tb-lobby-actions{gap:5px}
+ .tb-lobby-find{min-height:47px}
+ .tb-lobby-practice{min-height:38px}
+ .tb-lobby-history-panel summary{min-height:29px}
+}
+/* Full-screen continuous duel */
+#towerBattleMode.combat-open #tbLiveArena.tb-continuous-stage,
+#towerBattleMode.combat-open #towerBattleArena.tb-continuous-stage{height:auto!important;min-height:0!important;max-height:none!important;flex:1 1 auto!important;padding:0!important}
+#towerBattleMode.combat-open .tb-continuous-stage .tb-hp-hud{display:none!important}
+
+#towerBattleMode.combat-open .tb-mode-shell{height:100dvh;max-height:100dvh;overflow:hidden}
+#towerBattleMode.combat-open .tb-continuous-view.active{display:flex;flex-direction:column;box-sizing:border-box;width:100%;height:100dvh;min-height:0;overflow:hidden;gap:7px;padding:8px 10px max(10px,env(safe-area-inset-bottom))}
+.tb-continuous-topbar{position:relative;z-index:5;display:grid;grid-template-columns:minmax(0,1fr) 67px minmax(0,1fr);align-items:center;gap:7px;flex:0 0 auto}
+.tb-continuous-fighter{position:relative;min-width:0;padding:7px 8px 8px;border:1px solid rgba(127,185,203,.2);border-radius:10px;background:linear-gradient(145deg,rgba(6,23,36,.94),rgba(8,21,34,.84))}
+.tb-continuous-fighter small,.tb-continuous-fighter b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tb-continuous-fighter small{font-size:6px;letter-spacing:.11em;font-weight:950;color:#82a8b8}
+.tb-continuous-fighter b{margin-top:3px;font-size:8px;color:#dcebef}
+.tb-continuous-fighter strong{position:absolute;top:7px;right:8px;font-size:8px;color:#8ee5d2;font-variant-numeric:tabular-nums}
+.tb-continuous-fighter.rival strong{color:#ffb1c2}
+.tb-continuous-hp{height:6px;margin-top:7px;overflow:hidden;border-radius:12px;background:rgba(255,255,255,.09)}
+.tb-continuous-hp i{display:block;width:100%;height:100%;border-radius:inherit;background:linear-gradient(90deg,#188d79,#62e8c9);transition:width .34s ease}
+.tb-continuous-fighter.rival .tb-continuous-hp i{background:linear-gradient(90deg,#a84161,#ff9cb2)}
+.tb-continuous-center{text-align:center}
+.tb-continuous-center small,.tb-continuous-center b,.tb-continuous-center span{display:block}
+.tb-continuous-center small{font-size:6px;letter-spacing:.12em;color:#87a9b9;font-weight:950}
+.tb-continuous-center b{margin:2px 0;font-size:19px;line-height:1;color:#f2d6a0;font-variant-numeric:tabular-nums;text-shadow:0 0 14px rgba(228,186,113,.32)}
+.tb-continuous-center span{font-size:5px;letter-spacing:.09em;color:#66879a}
+.tb-continuous-stage{position:relative;isolation:isolate;flex:1 1 auto;min-height:0;width:100%;overflow:hidden;border:1px solid rgba(112,185,205,.34);border-radius:15px;background:#071626}
+.tb-continuous-stage canvas{position:absolute;inset:0;display:block;width:100%;height:100%;touch-action:pan-y}
+.tb-continuous-stage .tb-hp-hud{top:9px;left:9px;right:9px;gap:7px}
+.tb-continuous-stage .tb-hp-side{padding:5px 6px 6px;background:rgba(3,14,24,.75);backdrop-filter:blur(7px)}
+.tb-continuous-stage .tb-hp-heading{font-size:6px;margin-bottom:4px}
+.tb-continuous-stage .tb-hp-heading strong{font-size:8px}
+.tb-continuous-stage .tb-hp-track{height:5px}
+.tb-continuous-stage .tb-arena-topline{top:8px;left:10px;right:10px}
+.tb-continuous-stage .tb-arena-names{top:38px;left:10px;right:10px}
+.tb-continuous-phase{position:absolute;z-index:4;left:50%;bottom:8px;max-width:90%;transform:translateX(-50%);padding:6px 9px;border:1px solid rgba(125,201,206,.16);border-radius:8px;background:rgba(3,14,24,.82);color:#c3dce2;font-size:7px;font-weight:950;letter-spacing:.07em;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;pointer-events:none}
+.tb-skill-panel{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;flex:0 0 auto}
+.tb-active-skill{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:0;min-height:76px;padding:7px 4px 6px;border:1px solid rgba(227,177,108,.35);border-radius:11px;background:linear-gradient(150deg,rgba(87,58,27,.39),rgba(21,27,34,.93));color:#f3d9a5;box-shadow:inset 0 1px rgba(255,255,255,.05);overflow:hidden}
+.tb-active-skill:before{content:"";position:absolute;inset:auto 0 0;height:2px;background:linear-gradient(90deg,transparent,#d7ad6c,transparent)}
+.tb-active-skill .tb-skill-glyph{font-size:16px;line-height:1.15;color:#ffdfa0;text-shadow:0 0 12px rgba(252,193,101,.5)}
+.tb-active-skill b{margin-top:3px;font-size:7px;line-height:1.2;letter-spacing:.035em;text-align:center}
+.tb-active-skill small{margin-top:3px;font-size:5px;letter-spacing:.055em;color:#9fb3bb;text-align:center}
+.tb-active-skill i{margin-top:4px;font-size:6px;font-style:normal;font-weight:950;color:#a6f1dc;font-variant-numeric:tabular-nums}
+.tb-active-skill.shield{border-color:rgba(107,209,221,.35);background:linear-gradient(150deg,rgba(24,78,98,.37),rgba(14,26,38,.96));color:#a7eaf0}
+.tb-active-skill.emp{border-color:rgba(145,137,231,.36);background:linear-gradient(150deg,rgba(55,46,105,.38),rgba(16,23,40,.96));color:#c9c4ff}
+.tb-active-skill:disabled{opacity:.52;filter:saturate(.6)}
+.tb-active-skill.cooling:after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(5,13,22,.03),rgba(5,13,22,.65));pointer-events:none}
+.tb-continuous-foot{display:flex;justify-content:space-between;gap:8px;flex:0 0 auto;min-height:10px;color:#728e9e;font-size:6px;letter-spacing:.08em;font-weight:900}
+.tb-continuous-foot span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@media(min-width:650px){
+ #towerBattleMode.combat-open .tb-continuous-view.active{padding:12px 24px 18px;gap:10px}
+ .tb-continuous-topbar{grid-template-columns:minmax(0,1fr) 100px minmax(0,1fr);gap:14px}
+ .tb-continuous-fighter{padding:10px 12px}
+ .tb-continuous-fighter small{font-size:8px}.tb-continuous-fighter b{font-size:10px}
+ .tb-continuous-center b{font-size:25px}
+ .tb-continuous-stage{border-radius:18px}
+ .tb-skill-panel{gap:12px}.tb-active-skill{min-height:86px}
+ .tb-active-skill b{font-size:9px}.tb-active-skill small{font-size:7px}.tb-active-skill i{font-size:8px}
+}
+@media(max-height:650px){
+ #towerBattleMode.combat-open .tb-continuous-view.active{gap:5px;padding-top:5px}
+ .tb-continuous-topbar{gap:4px}
+ .tb-continuous-fighter{padding:5px 6px}
+ .tb-continuous-center b{font-size:16px}
+ .tb-continuous-stage{min-height:0}
+ .tb-active-skill{min-height:65px;padding:4px 3px}
+ .tb-active-skill .tb-skill-glyph{font-size:13px}
+}
+</style>
 </head>
 <body><div class="top-hud glass" id="topHud"><div class="hud-head"><div class="hud-brand">КОРПОРАТИВНЫЙ НЕБОСКРЁБ<b id="hudPlayer">Директор</b></div><div class="hud-floor" id="hudFloor">ВАШ ОФИС · ГАРАЖ · 5×5</div><button id="towerOverviewOpen" type="button" aria-label="Показать гараж">🚗 Гараж</button><button id="devButton" type="button" aria-label="Открыть режим разработчика">🛠 Dev</button></div><div class="hud-stats" id="hudStats"></div><div class="goal-line" id="directorGoal"><div class="goal-copy"><b>Цель директора</b> · Развивайте этаж<div class="goal-progress"><i id="goalFill"></i></div></div><button id="goalToggle" type="button">Цель</button></div></div><div class="floor-actions" id="floorActions"><button class="build" id="openShop">🔨 Строить</button><button id="moveBtn">↔ Переместить</button><button id="quickSell">💰 Продать</button></div><div class="install-bar glass" id="installBar"><span class="install-label" id="installLabel">Установка</span><button id="installRotate">↻ Повернуть</button><button id="cancelInstall">✕ Отмена</button></div><div class="build-preview-bar glass" id="buildPreviewBar" aria-live="polite"><div class="build-preview-info" id="buildPreviewInfo">Выберите клетку</div><button id="previewRotate">🔄 Повернуть</button><button class="preview-accept" id="previewAccept" disabled>✅ Принять</button><button id="previewCancel">✕ Отмена</button></div>
 <div id="app">
@@ -1021,81 +1160,41 @@ body.tower-overview-active #threeRoom{z-index:40!important;display:block!importa
    <div class="tb-mode-brand"><small>КОРПОРАТИВНАЯ ЛИГА</small><strong>БИТВА НЕБОСКРЁБОВ</strong></div>
    <div class="tb-season-chip"><small>СЕЗОН</small><b>01</b></div>
   </header>
-  <section class="tb-battle-view active" data-battle-view="lobby">
-   <div class="tb-lobby-hero">
-    <div class="tb-eyebrow"><i></i> РЕШАЕТ НЕ ТОЛЬКО СИЛА</div>
-    <h1>ПОДНИМИСЬ<br><span>ВЫШЕ ВСЕХ</span></h1>
-    <p>Выбирай боевые доктрины, усиливай слабые стороны башни и вызывай соперников. В рейтинге сражаются реальные директора, а тренировка с ИИ не меняет ELO.</p>
-   </div>
-   <div class="tb-showcase">
-    <div class="tb-showcase-skyline"></div>
-    <div class="tb-showcase-tower tb-showcase-player"><div class="tb-showcase-spire"></div><div class="tb-showcase-roof"></div><div class="tb-showcase-windows"></div><small>ВАША БАШНЯ</small></div>
-    <div class="tb-vs-mark">VS</div>
-    <div class="tb-showcase-tower tb-showcase-rival"><div class="tb-showcase-spire"></div><div class="tb-showcase-roof"></div><div class="tb-showcase-windows"></div><small>СОПЕРНИК</small></div>
-    <div class="tb-showcase-ground"></div>
-    <div class="tb-showcase-power"><span>МОЩЬ КОРПОРАЦИИ</span><b id="tbLobbyPower">—</b></div>
-   </div>
-   <div class="tb-director-card">
-    <div class="tb-director-avatar">♛</div><div class="tb-director-copy"><small>ДИРЕКТОР КОРПОРАЦИИ</small><b id="tbLobbyPlayer">Директор</b><span id="tbLobbyRank">РЕЙТИНГ · 1000 ELO</span></div>
-    <div class="tb-director-tag"><i></i><span id="tbLobbyStreak">СЕРИЯ · 0</span></div>
-   </div>
-   <div class="tb-power-brief" aria-label="Боевые характеристики корпорации">
-    <div class="tb-power-brief-head"><b>БОЕВОЙ ПРОФИЛЬ БАШНИ</b><span>СИЛА КОРПОРАЦИИ</span></div>
-    <div class="tb-power-brief-grid">
-     <div><small>АТАКА</small><b id="tbPowerAttack">—</b><i>Урон и прорыв</i></div>
-     <div><small>ОБОРОНА</small><b id="tbPowerDefense">—</b><i>Щиты и стойкость</i></div>
-     <div><small>ЭТАЖИ</small><b id="tbPowerFloors">—</b><i>Масштаб башни</i></div>
-    </div>
-    <div class="tb-power-brief-foot"><span>ТЕХНОЛОГИИ <b id="tbPowerTechnology">0</b></span><span>УЛУЧШЕНИЯ <b id="tbPowerUpgrades">0</b></span></div>
-   </div>
-   <div class="tb-lobby-stats">
-    <div><small>ПОБЕДЫ</small><b id="tbLobbyWins">0</b></div>
-    <div><small>ПОРАЖЕНИЯ</small><b id="tbLobbyLosses">0</b></div>
-    <div><small>ВИНРЕЙТ</small><b id="tbLobbyWinrate">0%</b></div>
-    <div><small>ОЧКИ СЕЗОНА</small><b id="tbLobbySeason">0</b></div>
-   </div>
-   <div class="tb-league-entry" id="tbLeagueEntry">
-     <div><small>ДОСТУП К РЕЙТИНГОВОЙ ЛИГЕ</small><b id="tbPvPModeCopy">МИРНЫЙ РЕЖИМ · РЕЙТИНГ ЗАКРЫТ</b></div>
-     <button id="tbPvPModeToggle" type="button">ВСТУПИТЬ В ЛИГУ</button>
-    </div>
-    <div class="tb-league-progress"><div class="tb-league-progress-head"><b id="tbLeagueName">БРОНЗА</b><span id="tbLeagueNext">ДО СЛЕДУЮЩЕЙ ЛИГИ · 200 ELO</span></div><div class="tb-league-track"><i id="tbLeagueFill"></i></div></div>
-    <div class="tb-specialization-panel">
-    <div class="tb-loadout-title"><b>СПЕЦИАЛИЗАЦИЯ КОРПОРАЦИИ</b><span>ПАССИВНЫЙ БОНУС + УНИКАЛЬНЫЙ НАВЫК</span></div>
-    <div class="tb-specialization-grid" id="tbSpecializations">
-     <button type="button" class="tb-specialization-option" data-specialization-id="vanguard"><span>⚔</span><b>АВАНГАРД</b><small>Атака +6% · оборона −1,5%</small><i>ПЕРЕГРУЗКА · +22% АТАКИ</i></button>
-     <button type="button" class="tb-specialization-option" data-specialization-id="bastion"><span>⬡</span><b>БАСТИОН</b><small>Оборона +7% · атака −1,5%</small><i>АБСОЛЮТНЫЙ ЩИТ · +24% ЗАЩИТЫ</i></button>
-     <button type="button" class="tb-specialization-option" data-specialization-id="engineer"><span>⌘</span><b>ИНЖЕНЕР</b><small>Атака и оборона +2,5%</small><i>ЭМИ · −18% АТАКИ ВРАГА</i></button>
-    </div>
-    <div class="tb-specialization-summary" id="tbSpecializationSummary"><b id="tbSpecializationName">АВАНГАРД</b><span id="tbSpecializationAbility">ПЕРЕГРУЗКА · один раунд +22% к атаке</span></div>
-   </div>
-   <div class="tb-loadout-panel">
-     <div class="tb-loadout-title"><b>БОЕВАЯ ДОКТРИНА</b><span>ВЫБЕРИ ПЛАН ДО НАЧАЛА МАТЧА</span></div>
-     <div class="tb-loadout-group"><div class="tb-loadout-label"><b>АТАКА</b><small>Как наносить основной урон</small></div>
-      <div class="tb-tactic-grid" id="tbAttackTactics">
-       <button type="button" class="tb-tactic-option" data-tactic-kind="attack" data-tactic-id="assault"><b>Штурм</b><small>Сильная атака</small></button>
-       <button type="button" class="tb-tactic-option" data-tactic-kind="attack" data-tactic-id="breach"><b>Прорыв</b><small>Снос защиты</small></button>
-       <button type="button" class="tb-tactic-option" data-tactic-kind="attack" data-tactic-id="precision"><b>Точность</b><small>Шанс крита</small></button>
-       <button type="button" class="tb-tactic-option" data-tactic-kind="attack" data-tactic-id="disruption"><b>Диверсия</b><small>Нестабильный удар</small></button>
-      </div>
-      <div class="tb-tactic-readout" id="tbAttackReadout" aria-live="polite"><b id="tbAttackReadoutTitle">Лобовой штурм</b><span id="tbAttackReadoutStats">Усиление атаки · критический удар</span></div>
-     </div>
-     <div class="tb-loadout-group"><div class="tb-loadout-label"><b>ОБОРОНА</b><small>Как удерживать башню</small></div>
-      <div class="tb-tactic-grid" id="tbDefenseTactics">
-       <button type="button" class="tb-tactic-option" data-tactic-kind="defense" data-tactic-id="balanced"><b>Периметр</b><small>Ровная защита</small></button>
-       <button type="button" class="tb-tactic-option" data-tactic-kind="defense" data-tactic-id="adaptive"><b>Адаптивный щит</b><small>Стабильный блок</small></button>
-       <button type="button" class="tb-tactic-option" data-tactic-kind="defense" data-tactic-id="bastion"><b>Бастион</b><small>Максимальная броня</small></button>
-       <button type="button" class="tb-tactic-option" data-tactic-kind="defense" data-tactic-id="counter"><b>Контрудар</b><small>Рискованный ответ</small></button>
-      </div>
-      <div class="tb-tactic-readout defensive" id="tbDefenseReadout" aria-live="polite"><b id="tbDefenseReadoutTitle">Бастион</b><span id="tbDefenseReadoutStats">Максимальная прочность щита</span></div>
-     </div>
-    </div>
-    <button class="tb-primary-button" id="tbBattleFindButton" type="button"><span class="tb-button-icon">⚔</span><span><b>ПОИСК В ЛИГЕ</b><small>РЕАЛЬНЫЕ ПРОФИЛИ · ТОЛЬКО УЧАСТНИКИ PvP</small></span><svg viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></svg></button>
-    <div class="tb-queue-hint" id="tbBattleQueueHint">Откройте игру в Telegram, чтобы искать реальных соперников.</div>
-    <button class="tb-practice-button" id="tbBattlePracticeButton" type="button"><span>◈</span><b>ТРЕНИРОВКА С ИИ</b><small>Проверить сборку без изменения ELO</small></button>
-    <div class="tb-history-panel"><div class="tb-history-head"><b>ПОСЛЕДНИЕ МАТЧИ</b><span id="tbHistoryCount">0 БОЁВ</span></div><div id="tbLobbyHistory"><div class="tb-history-empty">История матчей появится после первого боя.</div></div></div>
-    <div class="tb-lobby-footnote"><span>●</span> В рейтинге участвуют только игроки, добровольно включившие соревновательный режим. Тренировка всегда доступна отдельно.</div>
-  </section>
-  <section class="tb-battle-view" data-battle-view="searching">
+  <section class="tb-battle-view active tb-compact-lobby" data-battle-view="lobby">
+ <div class="tb-lobby-compact-top">
+  <div class="tb-lobby-league">
+   <div class="tb-lobby-league-mark">♛</div>
+   <div class="tb-lobby-league-copy"><small>КОРПОРАТИВНАЯ ЛИГА</small><b id="tbLeagueName">БРОНЗА · 1000 ELO</b><span id="tbLeagueNext">ДО СЛЕДУЮЩЕЙ ЛИГИ</span></div>
+   <div class="tb-lobby-rating"><small>РЕЙТИНГ</small><strong id="tbLobbyRank">1000 ELO</strong><span id="tbLobbyStreak">СЕРИЯ · 0</span></div>
+  </div>
+  <div class="tb-lobby-league-track"><i id="tbLeagueFill"></i></div>
+  <div class="tb-lobby-participation" id="tbLeagueEntry">
+   <div><small>УЧАСТИЕ В РЕЙТИНГЕ</small><b id="tbPvPModeCopy">МИРНЫЙ РЕЖИМ · РЕЙТИНГ ЗАКРЫТ</b></div>
+   <button id="tbPvPModeToggle" type="button">ВСТУПИТЬ В ЛИГУ</button>
+  </div>
+ </div>
+ <div class="tb-lobby-preview-card">
+  <div class="tb-lobby-preview-heading"><span>ВАША БАШНЯ</span><b>3D · LIVE BLUEPRINT</b><span id="tbLobbyPower">— МОЩЬ</span></div>
+  <div id="tbLobbyPreview" class="tb-lobby-preview"><canvas aria-label="Трёхмерный предпросмотр вашей корпоративной башни"></canvas><div class="tb-lobby-preview-glow"></div></div>
+  <div class="tb-lobby-preview-stats">
+   <div><small>АТАКА</small><b id="tbPowerAttack">—</b></div>
+   <div><small>ОБОРОНА</small><b id="tbPowerDefense">—</b></div>
+   <div><small>ЭТАЖИ</small><b id="tbPowerFloors">—</b></div>
+   <div><small>ТЕХНОЛОГИИ</small><b id="tbPowerTechnology">0</b></div>
+   <div><small>УЛУЧШЕНИЯ</small><b id="tbPowerUpgrades">0</b></div>
+  </div>
+ </div>
+ <div class="tb-lobby-actions">
+  <button class="tb-primary-button tb-lobby-find" id="tbBattleFindButton" type="button"><span class="tb-button-icon">⚔</span><span><b>НАЙТИ СОПЕРНИКА (PvP)</b><small>ЖИВОЙ РЕЙТИНГОВЫЙ МАТЧ · 20–25 СЕК</small></span><svg viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></svg></button>
+  <button class="tb-practice-button tb-lobby-practice" id="tbBattlePracticeButton" type="button"><span>◈</span><b>ТРЕНИРОВКА С ИИ</b><small>Без изменения ELO</small></button>
+  <div class="tb-queue-hint" id="tbBattleQueueHint">Включите рейтинговый режим, чтобы искать реальные корпорации.</div>
+ </div>
+ <details class="tb-history-panel tb-lobby-history-panel">
+  <summary><span>ПОСЛЕДНИЕ МАТЧИ</span><b id="tbHistoryCount">0 БОЁВ</b><i>⌄</i></summary>
+  <div id="tbLobbyHistory"><div class="tb-history-empty">История матчей появится после первого боя.</div></div>
+ </details>
+</section>
+<section class="tb-battle-view" data-battle-view="searching">
    <div class="tb-search-screen">
     <div class="tb-search-emblem"><span></span><span></span><span></span><b>VS</b></div>
     <div class="tb-eyebrow">МАТЧМЕЙКИНГ · 1 × 1</div>
@@ -1158,89 +1257,52 @@ body.tower-overview-active #threeRoom{z-index:40!important;display:block!importa
     <button class="tb-primary-button tb-live-submit" id="tbLiveSubmit" type="button"><span class="tb-button-icon">⚔</span><span><b>ОТПРАВИТЬ ХОД</b><small>ПОСЛЕ ОТПРАВКИ ИЗМЕНИТЬ ЕГО НЕЛЬЗЯ</small></span><svg viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></svg></button>
    </div>
    <div class="tb-live-waiting" id="tbLiveWaiting" hidden>
-    <div class="tb-live-wait-pulse"></div><b id="tbLiveWaitingTitle">ХОД ОТПРАВЛЕН</b><span id="tbLiveWaitingCopy">Ожидаем решение соперника. Раунд завершится автоматически после двух ходов.</span>
-   </div>
-   <div class="tb-live-safety-note">Ходы принимает сервер. Если соперник потеряет соединение, раунд завершится по таймеру.</div>
-  </section>
-  <section class="tb-battle-view" data-battle-view="battle">
-   <div class="tb-live-header"><div><small id="tbLiveMode">БОЕВОЙ ПРОТОКОЛ · 1 НА 1</small><b id="tbLiveOpponent">СОПЕРНИК</b></div><span class="tb-live-indicator"><i></i> МАТЧ 1 × 1</span></div>
-   <div class="tb-scoreboard">
-    <div class="tb-score-side player"><small id="tbLivePlayerName">ВАША БАШНЯ</small><b id="tbLivePlayerScore">0</b></div>
-    <div class="tb-score-mid"><span>РАУНД</span><b id="tbLiveRound">1 / 3</b><div class="tb-round-dots"><i class="active"></i><i></i><i></i></div></div>
-    <div class="tb-score-side rival"><small id="tbLiveRivalName">СОПЕРНИК</small><b id="tbLiveRivalScore">0</b></div>
-   </div>
-   <div id="towerBattleArena" class="tb-arena-stage">
-    <canvas aria-label="Анимированная битва двух небоскрёбов"></canvas>
-    <div class="tb-arena-topline"><span>АВТОБОЙ</span><span data-arena-round>ПОДГОТОВКА К БОЮ</span></div>
-    <div class="tb-arena-names"><span data-arena-player>ВАША БАШНЯ</span><span data-arena-opponent>СОПЕРНИК</span></div>
-    <div class="tb-hp-hud" data-hp-hud>
-     <div class="tb-hp-side is-player" data-hp-player>
-      <div class="tb-hp-heading"><span>ВАША БАШНЯ · HP</span><strong data-hp-player-value>100%</strong></div>
-      <div class="tb-hp-track"><i data-hp-player-bar></i></div>
-     </div>
-     <div class="tb-hp-side is-opponent" data-hp-opponent>
-      <div class="tb-hp-heading"><span>БАШНЯ СОПЕРНИКА · HP</span><strong data-hp-opponent-value>100%</strong></div>
-      <div class="tb-hp-track"><i data-hp-opponent-bar></i></div>
-     </div>
-    </div>
-    <div class="tb-arena-status" data-arena-status>КОМАНДЫ ГОТОВЯТСЯ К АТАКЕ</div>
-   </div>
-   <div class="tb-round-feed" id="tbRoundFeed">
-    <div class="tb-round-card" data-round-card="1"><span>01</span><div><b>РАУНД 1</b><small>ОЖИДАНИЕ</small></div><i></i></div>
-    <div class="tb-round-card" data-round-card="2"><span>02</span><div><b>РАУНД 2</b><small>ОЖИДАНИЕ</small></div><i></i></div>
-    <div class="tb-round-card" data-round-card="3"><span>03</span><div><b>РАУНД 3</b><small>ОЖИДАНИЕ</small></div><i></i></div>
-   </div>
-   <button class="tb-practice-skill" id="tbPracticeAbilityButton" type="button" aria-pressed="false">
-    <span class="tb-practice-skill-icon">⚡</span><span class="tb-practice-skill-copy"><b id="tbPracticeAbilityName">ПЕРЕГРУЗКА</b><small id="tbPracticeAbilityCopy">Один заряд · эффект в следующем раунде</small></span><i id="tbPracticeAbilityState">ГОТОВА · 1 ЗАРЯД</i>
-   </button>
-   <div class="tb-battle-bottom" aria-live="polite">
-    <span id="tbArenaPlayerDoctrine">ВАША ТАКТИКА · ПОДГОТОВКА</span>
-    <span id="tbArenaOpponentDoctrine">ТАКТИКА СОПЕРНИКА · ПОДГОТОВКА</span>
-    <b id="tbArenaAbilityDoctrine">АКТИВНОЕ УМЕНИЕ · ОДИН ЗАРЯД</b>
-   </div>
-  </section>
-  <section class="tb-battle-view" data-battle-view="result">
-   <div class="tb-result-screen" id="tbResultScreen">
-    <div class="tb-result-sparks">✦　✧　✦</div>
-    <div class="tb-result-kicker" id="tbResultKicker">МАТЧ ЗАВЕРШЁН</div>
-    <div class="tb-result-seal" id="tbResultSeal">♛</div>
-    <h2 id="tbResultTitle">ПОБЕДА!</h2>
-    <p id="tbResultCopy">Ваша корпорация одержала верх.</p>
-    <div class="tb-result-score">
-     <div><small id="tbResultPlayerName">ВАША БАШНЯ</small><b id="tbResultPlayerScore">2</b></div>
-     <span>:</span>
-     <div><small id="tbResultRivalName">СОПЕРНИК</small><b id="tbResultRivalScore">1</b></div>
-    </div>
-    <div class="tb-result-rewards" id="tbResultRewards"></div>
-     <div class="tb-result-analysis" id="tbResultAnalysis"></div>
-    <div class="tb-result-rounds" id="tbResultRounds"></div>
-    <button class="tb-primary-button" id="tbBattleRematch" type="button"><span class="tb-button-icon">⚔</span><span><b>СЛЕДУЮЩИЙ БОЙ</b><small>НОВЫЙ СОПЕРНИК · НОВЫЙ МАТЧ</small></span><svg viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></svg></button>
-    <button class="tb-ghost-button" id="tbBattleReturn" type="button">ВЕРНУТЬСЯ В ИГРУ</button>
-   </div>
-  </section>
+    <div class="tb-live-wait-pulse"></div><b id="tbLiveWaitingTitle">ХО<section class="tb-battle-view tb-continuous-view" data-battle-view="live">
+ <div class="tb-continuous-topbar">
+  <div class="tb-continuous-fighter player"><small>ВАША БАШНЯ</small><b id="tbLiveOneName">ВАША КОРПОРАЦИЯ</b><div class="tb-continuous-hp"><i data-hp-player-bar></i></div><strong data-hp-player-value>100%</strong></div>
+  <div class="tb-continuous-center"><small>LIVE PvP</small><b id="tbLiveCombatTimer">00:00</b><span>РЕАЛЬНОЕ ВРЕМЯ</span></div>
+  <div class="tb-continuous-fighter rival"><small>СОПЕРНИК</small><b id="tbLiveTwoName">СОПЕРНИК</b><div class="tb-continuous-hp"><i data-hp-opponent-bar></i></div><strong data-hp-opponent-value>100%</strong></div>
  </div>
-</div>
-<div id="devModal" aria-hidden="true">
- <div class="dev-panel" role="dialog" aria-modal="true" aria-labelledby="devTitle">
-  <div class="dev-head"><h2 id="devTitle">🛠 Режим разработчика</h2><button class="dev-close" id="devClose" type="button">✕</button></div>
-  <div class="dev-section dev-account-section"><h3>АККАУНТ И СОХРАНЕНИЕ</h3><div class="dev-account-info" id="devAccountInfo">Проверка профиля…</div><button type="button" class="dev-account-copy" id="devCopyTelegramId">Скопировать Telegram ID</button><button type="button" class="dev-account-copy" id="devCloudRetry">Проверить / восстановить синхронизацию</button><div class="dev-note">Прогресс в облаке привязан к Telegram ID, а не к username. Dev-доступ закреплён за подтверждённым Telegram ID и не зависит от username.</div></div>
-  <div class="dev-section"><h3>БЫСТРЫЙ ПЕРЕХОД МЕЖДУ ЭТАЖАМИ</h3><div class="dev-floor-progress" id="devFloorProgress">Построено этажей: 1 / 5</div><div class="dev-floor-grid" id="devFloorGrid">
-   <button type="button" data-dev-floor="0">Гараж<br>5×5</button><button type="button" data-dev-floor="1">Этаж 1<br>7×7</button><button type="button" data-dev-floor="2">Этаж 2<br>7×7</button><button type="button" data-dev-floor="3">Этаж 3<br>7×7</button><button type="button" data-dev-floor="4">Этаж 4 · Пентхаус<br>7×7</button>
-  </div></div>
-  <div class="dev-section"><h3>СТРОИТЕЛЬСТВО И ПРОКАЧКА</h3><button class="dev-toggle" id="devFreeBuild" type="button"><span>Бесплатная стройка и апгрейд</span><strong id="devFreeBuildState">OFF</strong></button><div class="dev-note">При включении установка объектов и улучшение мебели стоят $0.</div></div>
-  <div class="dev-section"><h3>ИНСТРУМЕНТЫ 3D</h3><button class="dev-toggle" id="dev3dOpen" type="button"><span>Редактор 3D-сборок</span><strong>ОТКРЫТЬ</strong></button></div>
-  <div class="dev-section"><h3>БЫСТРЫЕ ТЕСТЫ</h3><div class="dev-action-grid">
-   <button type="button" id="devAddMoney">+$100 000 к балансу</button>
-   <button type="button" id="devAddPrestige">+100 ★ Престижа</button>
-   <button type="button" id="devSpawnVip">⚡ Вызвать VIP-сделку сейчас</button>
-   <button type="button" class="danger" id="devClearFurniture">🗑 Очистить мебель на этаже</button>
-   <button type="button" class="danger" id="devFullReset" style="grid-column:1/-1">🔄 Полный сброс в Подвал 5×5 ($2 500, 0 ★)</button>
-  </div></div>
+ <div class="tb-continuous-stage tb-live-continuous-stage" id="tbLiveArena">
+  <canvas aria-label="Трёхмерная арена непрерывного PvP-боя"></canvas>
+  <div class="tb-live-arena-topline"><span data-arena-player>ВАША БАШНЯ</span><b>VS</b><span data-arena-opponent>СОПЕРНИК</span></div>
+  <div class="tb-hp-hud" data-hp-hud>
+   <div class="tb-hp-side is-player" data-hp-player><div class="tb-hp-heading"><span>ВАША БАШНЯ</span><strong data-hp-player-value>100%</strong></div><div class="tb-hp-track"><i data-hp-player-bar></i></div></div>
+   <div class="tb-hp-side is-opponent" data-hp-opponent><div class="tb-hp-heading"><span>СОПЕРНИК</span><strong data-hp-opponent-value>100%</strong></div><div class="tb-hp-track"><i data-hp-opponent-bar></i></div></div>
+  </div>
+  <div class="tb-continuous-phase" data-arena-status id="tbLiveArenaStatus">СИСТЕМЫ ОРУЖИЯ АКТИВНЫ</div>
  </div>
-</div>
-<div id="dev3dModal" aria-hidden="true"><div class="dev3d-shell">
- <div class="dev3d-head"><h2>Редактор 3D-сборок</h2><button class="dev-close" id="dev3dClose">Закрыть ✕</button></div>
- <div class="dev3d-preview"><div class="dev3d-float-tools" id="dev3dFloatTools"><div class="dev3d-tool-caption" id="dev3dSelectedName">Выберите предмет на сцене</div><div class="dev3d-tool-row"><button data-edit="x-">←</button><button data-edit="z-">↑</button><button data-edit="z+">↓</button><button data-edit="x+">→</button><button data-edit="y-">Y−</button><button data-edit="y+">Y+</button></div><div class="dev3d-tool-row"><button data-edit="rotX-">X− 15°</button><button data-edit="rotX+">X+ 15°</button><button data-edit="rotY-">Y− 15°</button><button data-edit="rotY+">Y+ 15°</button><button data-edit="rotZ-">Z− 15°</button><button data-edit="rotZ+">Z+ 15°</button><button data-edit="scale-">− Scale</button><button data-edit="scale+">+ Scale</button><button data-edit="delete" class="dev3d-tool-delete">Удалить</button></div><div class="dev3d-tool-row"><button data-edit="apply">Применить</button><button data-edit="copy">Копировать JSON</button></div></div><canvas id="dev3dCanvas"></canvas><div class="dev3d-status" id="dev3dStatus">Загрузка 3D-библиотеки…</div></div>
+ <div class="tb-skill-panel" id="tbLiveSkillPanel">
+  <button class="tb-active-skill" type="button" data-battle-skill="volley" data-battle-surface="live"><span class="tb-skill-glyph">⚡</span><b>ЗАЛП /<br>ПЕРЕГРУЗКА</b><small>МОЩНЫЙ УДАР</small><i data-skill-cooldown>ГОТОВА</i></button>
+  <button class="tb-active-skill shield" type="button" data-battle-skill="shield" data-battle-surface="live"><span class="tb-skill-glyph">⬡</span><b>ЭНЕРГОЩИТ</b><small>−80% УРОНА · 3 СЕК</small><i data-skill-cooldown>ГОТОВА</i></button>
+  <button class="tb-active-skill emp" type="button" data-battle-skill="emp" data-battle-surface="live"><span class="tb-skill-glyph">⌁</span><b>ЭМИ-ИМПУЛЬС</b><small>СБОЙ ОРУЖИЯ ВРАГА</small><i data-skill-cooldown>ГОТОВА</i></button>
+ </div>
+ <div class="tb-continuous-foot"><span id="tbLiveProtocol">СЕРВЕРНЫЙ МАТЧ · ОБМЕН ЗАЛПАМИ 1,8 СЕК</span><span id="tbLiveArenaStatusFoot">ОЖИДАНИЕ</span></div>
+</section>
+<section class="tb-battle-view tb-continuous-view" data-battle-view="battle">
+ <div class="tb-continuous-topbar">
+  <div class="tb-continuous-fighter player"><small>ВАША БАШНЯ</small><b id="tbLivePlayerName">ВАША КОРПОРАЦИЯ</b><div class="tb-continuous-hp"><i data-hp-player-bar></i></div><strong data-hp-player-value>100%</strong></div>
+  <div class="tb-continuous-center"><small>ТРЕНИРОВКА · AI</small><b id="tbPracticeCombatTimer">00:00</b><span>РЕАЛЬНОЕ ВРЕМЯ</span></div>
+  <div class="tb-continuous-fighter rival"><small>СОПЕРНИК</small><b id="tbLiveRivalName">AI · СОПЕРНИК</b><div class="tb-continuous-hp"><i data-hp-opponent-bar></i></div><strong data-hp-opponent-value>100%</strong></div>
+ </div>
+ <div id="towerBattleArena" class="tb-continuous-stage tb-practice-continuous-stage">
+  <canvas aria-label="Трёхмерная арена непрерывной тренировки"></canvas>
+  <div class="tb-arena-topline"><span>АВТОБОЙ</span><span data-arena-round>БОЙ В РЕАЛЬНОМ ВРЕМЕНИ</span></div>
+  <div class="tb-arena-names"><span data-arena-player>ВАША БАШНЯ</span><span data-arena-opponent>AI СОПЕРНИК</span></div>
+  <div class="tb-hp-hud" data-hp-hud>
+   <div class="tb-hp-side is-player" data-hp-player><div class="tb-hp-heading"><span>ВАША БАШНЯ</span><strong data-hp-player-value>100%</strong></div><div class="tb-hp-track"><i data-hp-player-bar></i></div></div>
+   <div class="tb-hp-side is-opponent" data-hp-opponent><div class="tb-hp-heading"><span>СОПЕРНИК</span><strong data-hp-opponent-value>100%</strong></div><div class="tb-hp-track"><i data-hp-opponent-bar></i></div></div>
+  </div>
+  <div class="tb-arena-status tb-continuous-phase" data-arena-status>БОЙ НАЧИНАЕТСЯ</div>
+ </div>
+ <div class="tb-skill-panel" id="tbPracticeSkillPanel">
+  <button class="tb-active-skill" type="button" data-battle-skill="volley" data-battle-surface="practice"><span class="tb-skill-glyph">⚡</span><b>ЗАЛП /<br>ПЕРЕГРУЗКА</b><small>МОЩНЫЙ УДАР</small><i data-skill-cooldown>ГОТОВА</i></button>
+  <button class="tb-active-skill shield" type="button" data-battle-skill="shield" data-battle-surface="practice"><span class="tb-skill-glyph">⬡</span><b>ЭНЕРГОЩИТ</b><small>−80% УРОНА · 3 СЕК</small><i data-skill-cooldown>ГОТОВА</i></button>
+  <button class="tb-active-skill emp" type="button" data-battle-skill="emp" data-battle-surface="practice"><span class="tb-skill-glyph">⌁</span><b>ЭМИ-ИМПУЛЬС</b><small>СБОЙ ОРУЖИЯ ВРАГА</small><i data-skill-cooldown>ГОТОВА</i></button>
+ </div>
+ <div class="tb-continuous-foot"><span id="tbArenaPlayerDoctrine">ТРЕНИРОВКА С ИИ</span><span id="tbArenaOpponentDoctrine">БЕЗ ИЗМЕНЕНИЯ ELO</span></div>
+</section>
+/div><div class="dev3d-tool-row"><button data-edit="apply">Применить</button><button data-edit="copy">Копировать JSON</button></div></div><canvas id="dev3dCanvas"></canvas><div class="dev3d-status" id="dev3dStatus">Загрузка 3D-библиотеки…</div></div>
  <div class="dev3d-side">
   <div class="dev-section"><h3>ТИП ОБЪЕКТА ИГРЫ</h3><select id="dev3dType"><option value="meeting">meeting — Переговорная</option><option value="security">security — Отдел безопасности</option><option value="prototype_itservice">IT · Сервисный отдел</option><option value="prototype_itdev">IT · Разработка</option><option value="prototype_itinfra">IT · Инфраструктура</option><option value="prototype_itsec">IT · Центр кибербезопасности (SOC)</option><option value="prototype_media_ads">Медиа · Рекламная станция</option><option value="prototype_media_studio">Медиа · Контент-студия</option><option value="prototype_trade_terminal">Торговля · Торговый терминал</option><option value="prototype_invest_terminal">Инвестиции · Инвестиционный терминал</option><option value="prototype_agency_studio">Агентство · Съёмочная студия (2×1)</option><option value="prototype_agency_project">Агентство · Проектная зона (2×1)</option><option value="prototype_agency_contract_hub">Агентство · Штаб крупных контрактов (2×1)</option><option value="desk_1">desk_1 — IT-стол · уровень 1</option><option value="desk_2">desk_2 — IT-стол · уровень 2</option><option value="desk_3">desk_3 — IT-стол · уровень 3</option><option value="desk_4">desk_4 — IT-стол · уровень 4</option></select></div>
   <div class="dev-section"><h3>БИБЛИОТЕКА ДЕТАЛЕЙ</h3><div class="dev3d-tabs"><button id="dev3dFurnitureTab" class="active">Мебель</button><button id="dev3dPeopleTab">Персонажи</button></div><div class="dev3d-library" id="dev3dLibrary"></div></div>
@@ -1280,7 +1342,8 @@ window.addEventListener("unhandledrejection",function(e){showOfficeFatal("Unhand
 <script src="./office-events.js"></script>
 <script src="./tower-battles.js?v=20261212-counterstrike-hit-routing-v8"></script>
 <script src="./tower-battle-arena.js"></script>
-<script src="./tower-battle-three.js?v=20261212-cinematic-city-v10-pbr"></script>
+<script src="./tower-battle-realtime.js?v=20261213-continuous-v1"></script>
+<script src="./tower-battle-three.js?v=20261213-continuous-v12"></script>
 <script src="./tower-battle-live.js?v=20261212-classes-abilities-v1"></script>
 <script src="./endgame-store.js?v=20261213-endgame-v3"></script>
 <script src="./ipoSystem.js?v=20261213-endgame-v3"></script>
@@ -8642,6 +8705,290 @@ function towerBattleArenaVisibility(){
   towerBattleLiveRefreshState().catch(error=>console.warn("Live PvP resume refresh failed",error));
  }
 }
+let towerBattlePreviewController=null;
+function towerBattleRealtimeStateForMatch(match){
+ const raw=match?.combatState||{},one=match?.you==="one",ownCooldowns=one?raw.player_one_cooldowns:raw.player_two_cooldowns,rivalCooldowns=one?raw.player_two_cooldowns:raw.player_one_cooldowns;
+ const ownShield=one?raw.player_one_shield_until:raw.player_two_shield_until,rivalShield=one?raw.player_two_shield_until:raw.player_one_shield_until;
+ const ownVolley=one?raw.player_one_volley_until:raw.player_two_volley_until,rivalVolley=one?raw.player_two_volley_until:raw.player_one_volley_until;
+ const toMs=value=>Number(value||0)*1000;
+ const ownHp=Number(one?raw.player_one_hp:raw.player_two_hp),rivalHp=Number(one?raw.player_two_hp:raw.player_one_hp);
+ const last=raw.last_exchange||{},ability=raw.last_ability||null;
+ let lastAbility=null;
+ if(ability){
+  const rowOneOwner=ability.owner==="player";
+  lastAbility={side:(rowOneOwner===one)?"player":"opponent",ability:ability.ability,at:toMs(ability.at),seq:Number(ability.seq)||0};
+ }
+ return {
+  status:raw.status||match?.status||"active",winnerSide:match?.winner?(match.winner===match.you?"player":"opponent"):null,
+  startedAt:toMs(raw.started_at),exchangeIndex:Number(raw.exchange_index)||0,
+  hp:{player:Number.isFinite(ownHp)?ownHp:100,opponent:Number.isFinite(rivalHp)?rivalHp:100},
+  cooldowns:{
+   player:Object.fromEntries(["volley","shield","emp"].map(key=>[key,toMs(ownCooldowns?.[key])])),
+   opponent:Object.fromEntries(["volley","shield","emp"].map(key=>[key,toMs(rivalCooldowns?.[key])]))
+  },
+  effects:{
+   player:{shieldUntil:toMs(ownShield),volleyUntil:toMs(ownVolley),empUntil:toMs(one?raw.player_one_emp_until:raw.player_two_emp_until)},
+   opponent:{shieldUntil:toMs(rivalShield),volleyUntil:toMs(rivalVolley),empUntil:toMs(one?raw.player_two_emp_until:raw.player_one_emp_until)}
+  },
+  lastExchange:last.index?{
+   index:Number(last.index),at:toMs(last.at),
+   playerDamageToOpponent:Number(one?last.player_one_damage_to_two:last.player_two_damage_to_one)||0,
+   opponentDamageToPlayer:Number(one?last.player_two_damage_to_one:last.player_one_damage_to_two)||0,
+   playerCritical:!!(one?last.player_one_critical:last.player_two_critical),
+   opponentCritical:!!(one?last.player_two_critical:last.player_one_critical)
+  }:null,lastAbility
+ };
+}
+function towerBattleRenderSkillPanel(surface,combatState){
+ const root=$(surface==="live"?"tbLiveSkillPanel":"tbPracticeSkillPanel");
+ const stateValue=combatState||{},cooldowns=stateValue.cooldowns?.player||{},hp=stateValue.hp||{};
+ if(root){
+  const now=Date.now();
+  root.querySelectorAll("[data-battle-skill]").forEach(button=>{
+   const id=button.dataset.battleSkill,readyAt=Number(cooldowns[id])||0,remaining=Math.max(0,(readyAt-now)/1000);
+   const cooling=remaining>.08,disabled=stateValue.status==="completed"||cooling;
+   button.disabled=disabled;button.classList.toggle("cooling",cooling);
+   const label=button.querySelector("[data-skill-cooldown]");
+   if(label)label.textContent=cooling?(remaining.toFixed(1).replace(".",",")+" СЕК"):(stateValue.status==="completed"?"ЗАВЕРШЕНО":"ГОТОВА");
+  });
+ }
+ const suffix=surface==="live"?"Live":"Practice",own=Math.max(0,Math.min(100,Number(hp.player??100))),rival=Math.max(0,Math.min(100,Number(hp.opponent??100)));
+ const write=(id,value)=>{const el=$(id);if(el)el.textContent=value;};
+ const fill=(id,value)=>{const el=$(id);if(el)el.style.width=value+"%";};
+ write("tb"+suffix+"TopPlayerHP",Math.round(own)+"%");write("tb"+suffix+"TopOpponentHP",Math.round(rival)+"%");
+ fill("tb"+suffix+"TopPlayerFill",own);fill("tb"+suffix+"TopOpponentFill",rival);
+}
+function towerBattleEnsurePreview(){
+ const host=$("tbLobbyPreview");if(!host||!window.OfficeTowerBattleThree)return;
+ const power=towerBattleCurrentPower();
+ if(!towerBattlePreviewController){
+  towerBattlePreviewController=window.OfficeTowerBattleThree.mount(host,{ownPower:power,rivalPower:power,ownName:player,preview:true,active:false});
+  towerBattlePreviewController?.setActive(!document.hidden);
+ }else towerBattlePreviewController.update({ownPower:power,ownName:player});
+}
+function towerBattleRenderLobby(){
+ const battle=normalizeTowerBattleState(state.towerBattle),power=towerBattleCurrentPower();
+ const set=(id,value)=>{const el=$(id);if(el)el.textContent=String(value);};
+ const live=towerBattleLiveProfile||null,rating=live?Number(live.rating)||1000:battle.rating;
+ const joined=!state.peace,find=$("tbBattleFindButton"),entry=$("tbLeagueEntry");
+ set("tbLobbyPower",power.overall.toLocaleString("ru-RU")+" МОЩЬ");set("tbLobbyRank",rating.toLocaleString("ru-RU")+" ELO");
+ set("tbLobbyStreak","СЕРИЯ · "+(live?Number(live.streak)||0:Number(battle.streak)||0));
+ set("tbPowerAttack",Number(power.attack||0).toLocaleString("ru-RU"));set("tbPowerDefense",Number(power.defense||0).toLocaleString("ru-RU"));
+ set("tbPowerFloors",Number(power.metrics?.floors||0));set("tbPowerTechnology",Number(power.metrics?.developmentNodes||0));set("tbPowerUpgrades",Number(power.metrics?.upgradeLevels||0));
+ entry?.classList.toggle("joined",joined);
+ set("tbPvPModeCopy",joined?"РЕЙТИНГОВЫЙ РЕЖИМ АКТИВЕН":"МИРНЫЙ РЕЖИМ · РЕЙТИНГ ЗАКРЫТ");
+ const toggle=$("tbPvPModeToggle");if(toggle)toggle.textContent=joined?"ВЫЙТИ ИЗ ЛИГИ":"ВСТУПИТЬ В ЛИГУ";
+ if(find)find.disabled=!joined||!tgUser||!tg?.initData;
+ const progress=window.OfficeTowerBattles?.leagueProgress(rating);
+ if(progress){set("tbLeagueName",progress.league.name.toUpperCase()+" · "+rating.toLocaleString("ru-RU")+" ELO");set("tbLeagueNext",progress.next?"ДО "+progress.next.name.toUpperCase()+" · "+progress.pointsToNext+" ELO":"ВЕРХНЯЯ ЛИГА");const fill=$("tbLeagueFill");if(fill)fill.style.width=Math.round(progress.progress*100)+"%";}
+ const hint=$("tbBattleQueueHint");
+ if(hint)hint.textContent=!joined?"Вступите в лигу для поиска реальных игроков.":(!tgUser||!tg?.initData?"Откройте игру внутри Telegram для рейтингового PvP.":"Вы готовы к подбору соперника.");
+ towerBattleRenderHistory(battle);
+ if($("towerBattleMode")?.classList.contains("show"))towerBattleEnsurePreview();
+}
+function towerBattleLaunchMatch(match){
+ if(!match||towerBattleCurrentMatch!==match)return;
+ towerBattlePracticeClearAbilityWindow();
+ const skin=state.endgame?.ipo?.selectedSkin||"standard";
+ const themes={cyberpunk:{main:0x25e5e8,deep:0x151a32,glass:0x30446d,bright:0xa86bff,secondary:0x8d6dff},golden:{main:0xe8c26b,deep:0x493317,glass:0x78603b,bright:0xffe7a3,secondary:0xffd15a}};
+ window.OfficeTowerBattleThree?.setTheme("player",themes[skin]||{main:0x43d8cd,deep:0x172e37,glass:0x31535b,bright:0xffd18a,secondary:0x89f3e7});
+ towerBattleSetView("battle");
+ const rival=match.rival||{},set=(id,value)=>{const el=$(id);if(el)el.textContent=String(value??"");};
+ set("tbLivePlayerName",String(player).toUpperCase());set("tbLiveRivalName",String(rival.name||"AI СОПЕРНИК").toUpperCase());
+ set("tbArenaPlayerDoctrine","ТРЕНИРОВКА С ИИ");set("tbArenaOpponentDoctrine",rival.label||"АВТОМАТИЧЕСКИЙ СОПЕРНИК");
+ towerBattleArenaController?.destroy();towerBattleArenaController=null;
+ const host=$("towerBattleArena");if(!host)return;
+ towerBattleArenaController=window.OfficeTowerBattleThree?.mount(host,{ownPower:match.ownPower,rivalPower:rival.power,ownName:player,rivalName:rival.name,active:false});
+ if(!towerBattleArenaController){toast("WebGL-арена недоступна на этом устройстве.");towerBattleSetView("lobby");return;}
+ const engine=window.OfficeTowerBattleRealtime;
+ if(!engine){toast("Модуль непрерывного боя не загрузился.");towerBattleSetView("lobby");return;}
+ match.combatState=engine.createState(Date.now());match.usedAbilities=[];
+ towerBattleArenaController.playContinuous({
+  mode:"practice",state:match.combatState,
+  onState:combatState=>{towerBattleRenderSkillPanel("practice",combatState);const status=$("tbArenaPlayerDoctrine");if(status)status.textContent="ОБМЕН ЗАЛПАМИ · "+(combatState.exchangeIndex||0)+" ОБМЕНОВ";},
+  onFrame:combatState=>towerBattleRenderSkillPanel("practice",combatState),
+  onComplete:result=>{
+   if(towerBattleCurrentMatch!==match||match.committed)return;
+   match.won=result.winnerSide==="player";match.result={winner:match.won?"attacker":"defender",attackerWins:match.won?1:0,defenderWins:match.won?0:1,rounds:[]};
+   towerBattleCompleteMatch(match);
+  }
+ });
+ towerBattleArenaController.setActive(!document.hidden);towerBattleRenderSkillPanel("practice",match.combatState);
+}
+function towerBattleCompleteMatch(match){
+ if(towerBattleCurrentMatch!==match||match.committed)return;
+ if(!match.result){const s=match.combatState||{};match.won=s.winnerSide==="player";match.result={winner:match.won?"attacker":"defender",attackerWins:match.won?1:0,defenderWins:match.won?0:1,rounds:[]};}
+ const outcome=towerBattleCommitMatch(match);if(!outcome)return;
+ towerBattleArenaController?.destroy();towerBattleArenaController=null;
+ const won=outcome.won,rival=match.rival||{},screen=$("tbResultScreen");
+ if(screen)screen.classList.toggle("loss",!won);
+ const set=(id,value)=>{const el=$(id);if(el)el.textContent=String(value??"");};
+ set("tbResultKicker",match.ranked?"МАТЧ ЛИГИ · HP ДО 0%":"ТРЕНИРОВКА · HP ДО 0%");
+ set("tbResultTitle",won?"ПОБЕДА!":"ПОРАЖЕНИЕ");
+ set("tbResultCopy",won?"Вы уничтожили башню соперника в непрерывном бою.":"Башня соперника оказалась устойчивее. Перестройте тактику прямо в следующем бою.");
+ set("tbResultSeal",won?"♛":"⚡");set("tbResultPlayerName",String(player).toUpperCase());set("tbResultRivalName",String(rival.name||"СОПЕРНИК").toUpperCase());
+ set("tbResultPlayerScore",won?"1":"0");set("tbResultRivalScore",won?"0":"1");
+ const rewards=[];
+ if(outcome.reward)rewards.push('<span class="tb-reward-chip">+$'+Math.floor(outcome.reward).toLocaleString("ru-RU")+'</span>');
+ if(outcome.prestigeReward)rewards.push('<span class="tb-reward-chip">+'+outcome.prestigeReward+' ★ ПРЕСТИЖ</span>');
+ if(match.ranked)rewards.push('<span class="tb-reward-chip">'+(outcome.ratingDelta>0?"+":"")+outcome.ratingDelta+' ELO</span><span class="tb-reward-chip">+'+(won?25:5)+' ОЧКОВ СЕЗОНА</span>');
+ if(!rewards.length)rewards.push('<span class="tb-reward-chip">БЕЗ ИЗМЕНЕНИЯ ELO</span>');
+ $("tbResultRewards").innerHTML=rewards.join("");
+ const s=match.combatState||{},elapsed=Math.max(0,Math.round(((s.finishedAt||Date.now())-(s.startedAt||Date.now()))/1000));
+ const abilities=(match.usedAbilities||[]).map(id=>({volley:"Залп / Перегрузка",shield:"Энергощит",emp:"ЭМИ-импульс"})[id]).join(" · ")||"Не активированы";
+ $("tbResultAnalysis").innerHTML='<div><b>ДЛИТЕЛЬНОСТЬ</b><small>'+String(Math.floor(elapsed/60)).padStart(2,"0")+':'+String(elapsed%60).padStart(2,"0")+' · непрерывная схватка</small></div><div><b>БОЕВАЯ МОЩЬ</b><small>Атака '+Number(match.ownPower?.attack||0)+' · оборона '+Number(match.ownPower?.defense||0)+'</small></div><div><b>АКТИВНЫЕ УМЕНИЯ</b><small>'+escapeHtml(abilities)+'</small></div><div><b>РЕЖИМ</b><small>'+(match.ranked?"Серверный рейтинг":"Тренировка с ИИ")+'</small></div>';
+ $("tbResultRounds").innerHTML='<div class="tb-result-round"><div><b>НЕПРЕРЫВНЫЙ БОЙ · 100% → 0% HP</b><small>Без раундов и тактических пауз · залпы каждые 1,8 секунды</small></div><strong>'+(won?"ПОБЕДА":"ПОРАЖЕНИЕ")+'</strong></div>';
+ towerBattleSetView("result");towerBattleRenderLobby();
+}
+function towerBattleStartMatchmaking(queueMode="ranked"){
+ if(towerBattleMenuPhase!=="lobby"&&towerBattleMenuPhase!=="result")return;
+ if(queueMode==="ranked"&&state.peace){toast("Сначала вступите в рейтинговую лигу");return;}
+ if(queueMode==="ranked"){towerBattleStartLiveQueue();return;}
+ if(!window.OfficeTowerBattles||!window.OfficeTowerBattleRealtime||!window.OfficeTowerBattleThree){toast("Боевой модуль не загрузился");return;}
+ const token=++towerBattleSearchToken;towerBattleSetView("searching");
+ const status=$("tbSearchStatus"),opponent=$("tbSearchOpponent"),meta=$("tbSearchOpponentMeta");
+ if(status)status.textContent="Подбираем учебного соперника…";if(opponent)opponent.textContent="ПОИСК…";if(meta)meta.textContent="ТРЕНИРОВОЧНЫЙ РЕЖИМ";
+ const messages=["Сравниваем боевую мощь башен…","Загружаем схему городской арены…","Настраиваем симуляцию непрерывного боя…"];
+ let index=0;towerBattleSearchInterval=setInterval(()=>{const el=$("tbSearchStatus");if(el)el.textContent=messages[(++index)%messages.length];},620);
+ window.setTimeout(()=>{
+  if(token!==towerBattleSearchToken)return;
+  if(towerBattleSearchInterval){clearInterval(towerBattleSearchInterval);towerBattleSearchInterval=0;}
+  const rival=towerBattleChooseOpponent("practice");
+  if(!rival){towerBattleSetView("lobby");toast("Не удалось подобрать учебного соперника.");return;}
+  if(status)status.textContent="Соперник найден: "+rival.name;if(opponent)opponent.textContent=String(rival.name).toUpperCase();if(meta)meta.textContent=rival.label+" · МОЩЬ "+rival.power.overall;
+  const own=towerBattleCurrentPower();towerBattleCurrentMatch={id:token,createdAt:Date.now(),ownPower:own,rival,ranked:false,queueMode:"practice",committed:false,usedAbilities:[]};
+  towerBattleLaunchMatch(towerBattleCurrentMatch);
+ },850);
+}
+function towerBattlePracticeAbility(){return false;}
+function towerBattleOnRound(){}
+function towerBattleOnRoundComplete(){}
+function towerBattleRenderLiveCombat(match){
+ if(!match)return null;
+ const own=match.you==="one"?match.playerOne:match.playerTwo,rival=match.you==="one"?match.playerTwo:match.playerOne;
+ const ownPower=own?.power||{},rivalPower=rival?.power||{},normalized=towerBattleRealtimeStateForMatch(match);
+ const set=(id,value)=>{const el=$(id);if(el)el.textContent=String(value??"");};
+ set("tbLiveOneName",String(own?.name||player).toUpperCase());set("tbLiveTwoName",String(rival?.name||"СОПЕРНИК").toUpperCase());
+ set("tbLiveProtocol","LIVE PvP · "+Number(ownPower.overall||0).toLocaleString("ru-RU")+" VS "+Number(rivalPower.overall||0).toLocaleString("ru-RU"));
+ return {own,rival,ownPower,rivalPower,normalized};
+}
+function towerBattleLiveEnsureArena(match,own,rival){
+ if(!window.OfficeTowerBattleThree)return;
+ const root=$("tbLiveArena");if(!root)return;
+ const stateValue=towerBattleRealtimeStateForMatch(match);
+ if(!towerBattleLiveArenaController){
+  towerBattleLiveArenaController=window.OfficeTowerBattleThree.mount(root,{ownPower:own.power,rivalPower:rival.power,ownName:own.name||player,rivalName:rival.name||"Соперник",active:false});
+  towerBattleLiveArenaPlayedRounds=0;
+ }
+ if(!towerBattleLiveArenaController)return;
+ if(stateValue.startedAt){
+  if(!towerBattleLiveArenaPlayedRounds){
+   towerBattleLiveArenaPlayedRounds=1;
+   towerBattleLiveArenaController.playContinuous({
+    mode:"live",state:stateValue,
+    onState:value=>towerBattleRenderSkillPanel("live",value),
+    onFrame:value=>towerBattleRenderSkillPanel("live",value),
+    onComplete:()=>towerBattleLiveComplete(towerBattleLiveMatch||match)
+   });
+  }else towerBattleLiveArenaController.syncContinuous(stateValue);
+  towerBattleRenderSkillPanel("live",stateValue);
+ }
+ towerBattleLiveArenaController.setActive(towerBattleMenuPhase==="live"&&!document.hidden);
+}
+function towerBattleLiveRenderMatch(match){
+ if(!match)return;towerBattleLiveMatch=match;
+ const view=towerBattleRenderLiveCombat(match);if(!view)return;
+ towerBattleLiveEnsureArena(match,view.own,view.rival);
+ const normalized=view.normalized,status=$("tbLiveArenaStatus"),foot=$("tbLiveArenaStatusFoot");
+ if(status&&match.status==="active")status.textContent=match.mySubmitted?"КОМАНДА ПРИНЯТА · АРЕНА ПРОДОЛЖАЕТСЯ":"НЕПРЕРЫВНЫЙ БОЙ · АВТОМАТИЧЕСКИЙ ОГОНЬ";
+ if(foot)foot.textContent=match.status==="completed"?"МАТЧ ЗАВЕРШЁН":("ЗАЛП №"+(normalized.exchangeIndex||0));
+ if(match.profile)towerBattleLiveProfile=match.profile;
+ if(match.status==="completed"){towerBattleLiveStopSync();towerBattleRenderSkillPanel("live",normalized);}
+}
+function towerBattleLiveOpenMatch(match){
+ if(!match)return;towerBattleLiveStopSync();
+ towerBattleLiveArenaController?.destroy();towerBattleLiveArenaController=null;towerBattleLiveArenaPlayedRounds=0;towerBattleLiveResultQueued=false;
+ towerBattleLiveSearching=false;towerBattleLiveMatch=match;towerBattleCurrentMatch={id:match.id,queueMode:"ranked",live:true,committed:false};
+ towerBattleSetView("live");towerBattleLiveRenderMatch(match);
+ towerBattleLiveUnwatch=towerBattleLiveClient?.watch(match.id,()=>towerBattleLiveRefreshState().catch(error=>console.warn("Realtime match refresh failed",error)),status=>{
+  if(status==="CHANNEL_ERROR"||status==="TIMED_OUT")console.warn("Realtime unavailable; polling remains active");
+ });
+ towerBattleLiveStatePolling=setInterval(()=>{if(towerBattleMenuPhase==="live")towerBattleLiveRefreshState().catch(error=>console.warn("Live match poll failed",error));},480);
+ towerBattleLiveRefreshState().catch(error=>console.warn("Initial live match refresh failed",error));
+}
+function towerBattleLiveAbilityUsed(){return false;}
+async function towerBattleLiveToggleAbility(){return towerBattleLiveUseSkill("volley");}
+async function towerBattleLiveSubmit(){return towerBattleLiveRefreshState();}
+async function towerBattleLiveUseSkill(ability){
+ const match=towerBattleLiveMatch;if(!match||match.status!=="active"||towerBattleLiveSubmitting)return;
+ if(!towerBattleLiveClient){toast("Нет соединения с сервером боя.");return;}
+ towerBattleLiveSubmitting=true;
+ try{const response=await towerBattleLiveClient.ability(match.id,ability);if(response?.match)towerBattleLiveRenderMatch(response.match);}
+ catch(error){toast(error.message||"Сервер не принял боевое умение");}
+ finally{towerBattleLiveSubmitting=false;}
+}
+function towerBattleLiveComplete(match){
+ if(!match||match.status!=="completed"||match._resultShown)return;match._resultShown=true;
+ const won=match.winner===match.you,own=match.you==="one"?match.playerOne:match.playerTwo,rival=match.you==="one"?match.playerTwo:match.playerOne;
+ const set=(id,value)=>{const el=$(id);if(el)el.textContent=String(value??"");};
+ $("tbResultScreen")?.classList.toggle("loss",!won);
+ set("tbResultKicker","LIVE PvP · НЕПРЕРЫВНЫЙ БОЙ");set("tbResultTitle",won?"ПОБЕДА!":"ПОРАЖЕНИЕ");
+ set("tbResultCopy",won?"Вы уничтожили башню соперника. Сервер подтвердил результат и обновил ELO.":"Башня соперника удержалась. Сервер подтвердил результат и обновил рейтинг.");
+ set("tbResultSeal",won?"♛":"⚡");set("tbResultPlayerName",String(own?.name||player).toUpperCase());set("tbResultRivalName",String(rival?.name||"СОПЕРНИК").toUpperCase());
+ set("tbResultPlayerScore",won?"1":"0");set("tbResultRivalScore",won?"0":"1");
+ const delta=Number(match.myRatingDelta)||0;$("tbResultRewards").innerHTML='<span class="tb-reward-chip">'+(delta>0?"+":"")+delta+' ELO · СЕРВЕР</span><span class="tb-reward-chip">+'+(won?25:5)+' ОЧКОВ СЕЗОНА</span>';
+ const raw=match.combatState||{},exchanges=Number(raw.exchange_index)||0,elapsed=Math.max(0,Math.round((Number(raw.finished_at||Date.now()/1000)-Number(raw.started_at||Date.now()/1000))));
+ $("tbResultAnalysis").innerHTML='<div><b>ДЛИТЕЛЬНОСТЬ</b><small>'+String(Math.floor(elapsed/60)).padStart(2,"0")+':'+String(elapsed%60).padStart(2,"0")+' · '+exchanges+' обменов залпами</small></div><div><b>ВАШИ ПОПАДАНИЯ</b><small>Синхронно рассчитаны сервером по HP и характеристикам башен.</small></div><div><b>РЕЙТИНГ</b><small>'+(delta>0?"+":"")+delta+' ELO · серверный расчёт</small></div><div><b>СИСТЕМА БОЯ</b><small>1,8 секунды между залпами · навыки с кулдауном 7 секунд.</small></div>';
+ $("tbResultRounds").innerHTML='<div class="tb-result-round"><div><b>ЕДИНАЯ СХВАТКА · 100% → 0% HP</b><small>Без раундов, ожидания чужого хода и тактических пауз.</small></div><strong>'+(won?"ПОБЕДА":"ПОРАЖЕНИЕ")+'</strong></div>';
+ if(!match.historySaved){
+  const battle=normalizeTowerBattleState(state.towerBattle);
+  if(!battle.history.some(item=>item.liveMatchId===String(match.id))){
+   battle.history.push({opponentId:"",liveMatchId:String(match.id),name:String(rival?.name||"Соперник"),kind:"ranked",won,reward:0,at:Date.now(),attackerWins:won?1:0,defenderWins:won?0:1,ratingDelta:delta,ratingAfter:Number(match.profile?.rating||towerBattleLiveProfile?.rating||1000),rounds:[]});
+   state.towerBattle=normalizeTowerBattleState(battle);save();
+  }
+  match.historySaved=true;
+ }
+ towerBattleLiveProfile=match.profile||towerBattleLiveProfile;towerBattleLiveStopSync();
+ towerBattleLiveArenaController?.destroy();towerBattleLiveArenaController=null;
+ towerBattleCurrentMatch={id:match.id,queueMode:"ranked",live:true,committed:true};towerBattleLiveLeaderboardFetchedAt=0;
+ towerBattleSetView("result");towerBattleRenderLobby();
+}
+function openTowerBattleMode(){
+ const root=$("towerBattleMode");if(!root)return;
+ setNavMore(false);root.classList.add("show");root.setAttribute("aria-hidden","false");document.body.classList.add("tower-battle-open");
+ const app=$("app");if(app){app.inert=true;app.setAttribute("aria-hidden","true");}
+ towerBattleRenderLobby();towerBattleSetView("lobby");towerBattleEnsurePreview();
+ towerBattleRefreshLiveProfile().catch(error=>console.warn("Live PvP profile unavailable",error));
+ $(".battle-nav-btn")?.classList.add("active");haptic();
+}
+function closeTowerBattleMode(){
+ if(towerBattleMenuPhase==="battle"||towerBattleMenuPhase==="live"){toast("Сражение уже началось. Завершите текущий матч.");return;}
+ if(towerBattleMenuPhase==="searching")towerBattleCancelSearch();
+ towerBattleSearchToken++;if(towerBattleSearchInterval){clearInterval(towerBattleSearchInterval);towerBattleSearchInterval=0;}
+ towerBattleArenaController?.destroy();towerBattleArenaController=null;towerBattleLiveStopSync();
+ towerBattleLiveArenaController?.destroy();towerBattleLiveArenaController=null;towerBattleLiveArenaPlayedRounds=0;
+ towerBattlePreviewController?.destroy();towerBattlePreviewController=null;
+ const root=$("towerBattleMode");if(root){root.classList.remove("show");root.setAttribute("aria-hidden","true");}
+ document.body.classList.remove("tower-battle-open");const app=$("app");if(app){app.inert=false;app.removeAttribute("aria-hidden");}
+ $(".battle-nav-btn")?.classList.remove("active");towerBattleMenuPhase="closed";towerBattleCurrentMatch=null;
+}
+function towerBattleArenaVisibility(){
+ towerBattlePreviewController?.setActive(towerBattleMenuPhase==="lobby"&&!document.hidden&&$("towerBattleMode")?.classList.contains("show"));
+ towerBattleArenaController?.setActive(towerBattleMenuPhase==="battle"&&!document.hidden);
+ towerBattleLiveArenaController?.setActive(towerBattleMenuPhase==="live"&&!document.hidden);
+ if(towerBattleMenuPhase==="live"&&towerBattleLiveMatch?.id&&!document.hidden)towerBattleLiveRefreshState().catch(error=>console.warn("Live PvP resume refresh failed",error));
+}
+async function towerBattleHandleActiveSkill(event){
+ const button=event.target.closest("[data-battle-skill]");if(!button)return;
+ const skill=button.dataset.battleSkill,surface=button.dataset.battleSurface;
+ if(surface==="practice"){
+  const response=towerBattleArenaController?.useAbility("player",skill);
+  if(!response?.ok){if(response?.reason==="cooldown")toast("Умение ещё перезаряжается.");return;}
+  towerBattleCurrentMatch?.usedAbilities?.push(skill);towerBattleRenderSkillPanel("practice",towerBattleCurrentMatch?.combatState);haptic();return;
+ }
+ if(surface==="live"){await towerBattleLiveUseSkill(skill);haptic();}
+}
+$("towerBattleMode")?.addEventListener("click",event=>{towerBattleHandleActiveSkill(event).catch(error=>console.warn("Battle skill failed",error));});
 $("tbBattleFindButton")?.addEventListener("click",()=>towerBattleStartMatchmaking("ranked"));
 $("tbBattlePracticeButton")?.addEventListener("click",()=>towerBattleStartMatchmaking("practice"));
 $("tbPvPModeToggle")?.addEventListener("click",towerBattleToggleLeague);
