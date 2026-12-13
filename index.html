@@ -9299,7 +9299,10 @@ function endgameStartDistrictBattle(districtId){
  if(!window.OfficeTowerBattles||!window.OfficeTowerBattleArena){toast("Боевой модуль не загрузился");return false;}
  const own=towerBattleCurrentPower(),rivalBase=towerBattleChooseOpponent("practice");
  if(!rivalBase){toast("Не удалось подобрать районного соперника");return false;}
- const rival={...rivalBase,name:gate.district.ownerId?(officeEndgameClans.directory("",1).find(h=>h.id===gate.district.ownerId)?.name||"Корпоративный гарнизон"):"Городской гарнизон",label:"ЗАЩИТНИК РАЙОНА",ranked:false,rating:1000};
+ const defendingHolding=gate.district.ownerId?state.endgame.holdings.directory.find(h=>h.id===gate.district.ownerId)||null:null;
+ const defenderScale=defendingHolding?Math.max(.82,Math.min(1.42,.82+(Number(defendingHolding.rating||1000)-1000)/5000+(Number(defendingHolding.level||1)-1)*.055)):Math.max(.88,Math.min(1.22,.84+Number(gate.district.defensePoints||30)/300));
+ const rivalPower={...rivalBase.power,attack:Math.round((Number(rivalBase.power.attack)||100)*defenderScale),defense:Math.round((Number(rivalBase.power.defense)||100)*defenderScale),overall:Math.round((Number(rivalBase.power.overall)||100)*defenderScale)};
+ const rival={...rivalBase,power:rivalPower,name:defendingHolding?defendingHolding.name:"Городской гарнизон",label:defendingHolding?"КОРПОРАТИВНЫЙ ЗАЩИТНИК":"ГОРОДСКОЙ ГАРНИЗОН",ranked:false,rating:defendingHolding?.rating||1000};
  const loadout=normalizeTowerBattleState(state.towerBattle),token=++towerBattleSearchToken,seed=(Date.now()^(token*2246822519)^Math.floor(Math.random()*0xffffffff))>>>0;
  const plans={playerAttack:loadout.tactic,playerDefense:loadout.defenseTactic,playerSpecialization:loadout.specialization,playerAbility:false,playerAbilityRound:2,opponentAttack:rival.tactics?.attack,opponentDefense:rival.tactics?.defense,opponentSpecialization:rival.specialization||"bastion",opponentAbilityRound:2};
  const result=window.OfficeTowerBattles.resolveBattle(own,rival.power,towerBattleSeededRandom(seed),plans);
