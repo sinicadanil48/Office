@@ -510,7 +510,7 @@ assert.ok(html.includes('function towerBattleCurrentPower()') && html.includes('
 assert.ok(html.includes('if(state.viewing&&page!=="floor"){toast("В гостевом режиме доступен только осмотр башни и этажей");return;}') && html.includes('body.office-guest-readonly .bottom-nav button:not([data-page=floor])'), "Guest mode must block non-inspection navigation and keep the floor/elevator route isolated");
 
 assert.ok(citySource.includes("var sectorCount = 8") && citySource.includes("Math.atan2(item.z, item.x)") && citySource.includes("CitySkylineBuildings"), "Distant skyline instances must be partitioned into cullable sectors without removing geometry");
-assert.ok(battleThreeSource.includes("const labelProjectScratch=new THREE.Vector3()") && battleThreeSource.includes("projectileShieldScratch") && battleThreeSource.includes("flightDirectionScratch") && battleThreeSource.includes("cameraLookScratch"), "Battle animation must reuse temporary vector objects instead of allocating them on every rendered frame");
+assert.ok(battleThreeSource.includes("const labelProjectScratch=new THREE.Vector3()") && battleThreeSource.includes("const shieldFrameScratch=") && battleThreeSource.includes("scratch:{origin:new THREE.Vector3()") && battleThreeSource.includes("cameraLookScratch"), "Battle animation must reuse per-entity trajectory vectors and prepared shield matrices instead of allocating them on every rendered frame");
 const battleViewStart=html.indexOf("function towerBattleSetView(view)");
 const battleViewEnd=html.indexOf("function towerBattleRenderLoadout()",battleViewStart);
 const battleViewSource=html.slice(battleViewStart,battleViewEnd);
