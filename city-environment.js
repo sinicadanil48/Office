@@ -1398,16 +1398,14 @@
       color: 0x657486, roughness: .96, metalness: .025,
       fog: true, vertexColors: true
     });
-    var buildings = new THREE.InstancedMesh(boxGeometry, bodyMaterial, count);
-    buildings.name = "DistantSkylineRing";
-    buildings.instanceMatrix.setUsage(THREE.StaticDrawUsage);
-    buildings.frustumCulled = true;
-
     var windowMaterial = new THREE.MeshBasicMaterial({
       color: 0xffffff, vertexColors: true, fog: true,
       transparent: false, depthTest: true, depthWrite: true
     });
-    var windowTransforms = [], roofTransforms = [], antennaTransforms = [];
+    // Split each 360-degree ring into spatial sectors. Three.js can then reject
+    // whole unseen sectors instead of submitting every window around the player.
+    var sectorCount = 8, sectorAngle = Math.PI * 2 / sectorCount;
+    var buildingTransforms = [], windowTransforms = [], roofTransforms = [], antennaTransforms = [];
     var dummy = new THREE.Object3D(), rnd = seeded(seed);
     function pushWindow(centerX, centerZ, yaw, localX, localY, localZ, sx, sy, sz, color, width, depth) {
       var c = Math.cos(yaw), sn = Math.sin(yaw);
@@ -1419,25 +1417,43 @@
       });
     }
     function addBatch(name, geometry, material, transforms) {
-      if (!transforms.length) return null;
-      var mesh = new THREE.InstancedMesh(geometry, material, transforms.length);
-      mesh.name = name;
-      mesh.instanceMatrix.setUsage(THREE.StaticDrawUsage);
-      transforms.forEach(function (item, index) {
-        dummy.position.set(item.x, item.y, item.z);
-        dummy.rotation.set(0, item.yaw || 0, 0);
-        dummy.scale.set(item.sx, item.sy, item.sz);
-        dummy.updateMatrix();
-        mesh.setMatrixAt(index, dummy.matrix);
-        if (item.color != null) mesh.setColorAt(index, new THREE.Color(item.color));
-      });
-      mesh.instanceMatrix.needsUpdate = true;
-      if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
-      enableStaticBatchCulling(mesh);
-      mesh.castShadow = false;
-      mesh.receiveShadow = false;
-      parent.add(mesh);
-      return mesh;
+      if (!transforms.length) return [];
+      var sectors = Array.from({ length: sectorCount }, function () { return []; });
+      for (var itemIndex = 0; itemIndex < transforms.length; itemIndex++) {
+        var item = transforms[itemIndex];
+        var angle = Math.atan2(item.z, item.x);
+        var sectorIndex = Math.floor((angle + Math.PI) / sectorAngle);
+        sectorIndex = Math.max(0, Math.min(sectorCount - 1, sectorIndex));
+        sectors[sectorIndex].push(item);
+      }
+      var meshes = [];
+      for (var sector = 0; sector < sectorCount; sector++) {
+        var sectorItems = sectors[sector];
+        if (!sectorItems.length) continue;
+        var mesh = new THREE.InstancedMesh(geometry, material, sectorItems.length);
+        mesh.name = name + "_Sector_" + sector;
+        mesh.instanceMatrix.setUsage(THREE.StaticDrawUsage);
+        for (var index = 0; index < sectorItems.length; index++) {
+          var entry = sectorItems[index];
+          dummy.position.set(entry.x, entry.y, entry.z);
+          dummy.rotation.set(0, entry.yaw || 0, 0);
+          dummy.scale.set(entry.sx, entry.sy, entry.sz);
+          dummy.updateMatrix();
+          mesh.setMatrixAt(index, dummy.matrix);
+          if (entry.color != null) {
+            var instanceColor = entry.color.isColor ? entry.color : new THREE.Color(entry.color);
+            mesh.setColorAt(index, instanceColor);
+          }
+        }
+        mesh.instanceMatrix.needsUpdate = true;
+        if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+        mesh.castShadow = false;
+        mesh.receiveShadow = false;
+        enableStaticBatchCulling(mesh);
+        parent.add(mesh);
+        meshes.push(mesh);
+      }
+      return meshes;
     }
 
     for (var i = 0; i < count; i++) {
@@ -1448,13 +1464,12 @@
       var height = minHeight + rnd() * (maxHeight - minHeight);
       var yaw = angle + (rnd() - .5) * .34;
 
-      dummy.position.set(centerX, height * .5 - .18, centerZ);
-      dummy.rotation.set(0, yaw, 0);
-      dummy.scale.set(width, height, depth);
-      dummy.updateMatrix();
-      buildings.setMatrixAt(i, dummy.matrix);
       var shade = .76 + rnd() * .38;
-      buildings.setColorAt(i, new THREE.Color(0x34495f).multiplyScalar(shade));
+      buildingTransforms.push({
+        x: centerX, y: height * .5 - .18, z: centerZ,
+        sx: width, sy: height, sz: depth, yaw: yaw,
+        color: new THREE.Color(0x34495f).multiplyScalar(shade)
+      });
 
       // Setback roof crowns and occasional antennae break up the continuous box silhouette.
       if (rnd() > .34) {
@@ -1507,10 +1522,7 @@
       }
     }
 
-    buildings.instanceMatrix.needsUpdate = true;
-    if (buildings.instanceColor) buildings.instanceColor.needsUpdate = true;
-    enableStaticBatchCulling(buildings);
-    parent.add(buildings);
+    addBatch("CitySkylineBuildings", boxGeometry, bodyMaterial, buildingTransforms);
     addBatch("CitySkylineWindows", boxGeometry, windowMaterial, windowTransforms);
     addBatch("CitySkylineRoofCrowns", boxGeometry, shared.roof, roofTransforms);
     addBatch("CitySkylineAntennas", boxGeometry, shared.metal, antennaTransforms);
