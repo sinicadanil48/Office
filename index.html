@@ -120,7 +120,7 @@ html,body{overscroll-behavior:none;overflow:hidden;position:fixed;inset:0;width:
 #room{position:fixed;inset:0;z-index:2;background:transparent!important}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/three@0.152.2/build/three.min.js"></script>
-<script src="./city-environment.js?v=20261213-city-v13-shared-dual-sites"></script>
+<script src="./city-environment.js?v=20261213-city-v14-single-active-plot-performance"></script>
 <script src="./GridSystem.js"></script>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.152.2/build/three.module.js"}}</script>
 <style>
@@ -5946,32 +5946,29 @@ function towerBuildOverview(mainStack=false,overviewMode=towerOverviewMode,inclu
   group.position.set(startX,-.085,z);parent.add(group);towerCars.push({group,startX,z,speed});
  };
  const buildTowerLandscape=()=>{
-  // The city is one fixed district. Both construction plots remain in the same coordinates
-  // regardless of which building is currently selected in the overview.
-  const citySiteSize=Math.max(TOWER_CELL*7,maxFloorSize),
+  // City coordinates never change when the player moves from the Garage to the Tower.
+  // The single central apron is replaced in-place with the active building footprint.
+  const garageMode=overviewMode==="garage",citySiteSize=TOWER_CELL*7,
    siteWidth=citySiteSize+11.5,siteDepth=citySiteSize+8.8,siteCenterZ=2,siteTop=-.16,
-   towerSiteX=4.7,garageSiteX=-4.7;
-  const foundation=makeMat(0x354752,.82,.2),paving=makeMat(0x859196,.88,.08),
-   joint=makeMat(0x34434c,.72,.28),curb=makeMat(0xb9c2c2,.82,.12);
-  const addBuildingPlot=(centerX,width,depth)=>{
-   box(root,width,.16,depth,foundation,centerX,-.24,0);
-   box(root,width+.22,.12,depth+.22,joint,centerX,-.34,0);
-   box(root,width-.34,.025,depth-.34,paving,centerX,siteTop+.013,0);
+   activePlotWidth=garageMode?TOWER_CELL*5+.70:citySiteSize+.70,
+   activePlotDepth=garageMode?TOWER_CELL*5+.70:citySiteSize+.70;
+  const foundation=makeMat(garageMode?0x4b5961:0x354752,.82,.2),
+   paving=makeMat(0x859196,.88,.08),joint=makeMat(0x34434c,.72,.28),curb=makeMat(0xb9c2c2,.82,.12);
+  const addBuildingPlot=(width,depth)=>{
+   box(root,width,.16,depth,foundation,0,-.24,0);
+   box(root,width+.22,.12,depth+.22,joint,0,-.34,0);
+   box(root,width-.34,.025,depth-.34,paving,0,siteTop+.013,0);
    const tileStep=.62;
-   for(let x=centerX-width/2+.20;x<centerX+width/2-.1;x+=tileStep)
-    box(root,.012,.008,depth-.38,joint,x,siteTop+.03,0);
-   for(let z=-depth/2+.20;z<depth/2-.1;z+=tileStep)
-    box(root,width-.38,.008,.012,joint,centerX,siteTop+.03,z);
+   for(let x=-width/2+.20;x<width/2-.1;x+=tileStep)box(root,.012,.008,depth-.38,joint,x,siteTop+.03,0);
+   for(let z=-depth/2+.20;z<depth/2-.1;z+=tileStep)box(root,width-.38,.008,.012,joint,0,siteTop+.03,z);
    for(const side of [-1,1]){
-    box(root,.14,.12,depth+.18,curb,centerX+side*(width/2+.02),siteTop+.02,0);
-    box(root,width+.18,.12,.14,curb,centerX,siteTop+.02,side*(depth/2+.02));
+    box(root,.14,.12,depth+.18,curb,side*(width/2+.02),siteTop+.02,0);
+    box(root,width+.18,.12,.14,curb,0,siteTop+.02,side*(depth/2+.02));
    }
   };
-  const towerPlotSize=citySiteSize+.70,garagePlotWidth=TOWER_CELL*5+.70,garagePlotDepth=TOWER_CELL*5+.70;
-  addBuildingPlot(towerSiteX,towerPlotSize,towerPlotSize);
-  addBuildingPlot(garageSiteX,garagePlotWidth,garagePlotDepth);
+  addBuildingPlot(activePlotWidth,activePlotDepth);
   const roadZ=siteCenterZ+siteDepth*.29;
-  return {citySiteSize,siteWidth,siteDepth,siteCenterZ,roadZ,siteTop,towerSiteX,garageSiteX,towerPlotSize,garagePlotWidth,garagePlotDepth};
+  return {citySiteSize,siteWidth,siteDepth,siteCenterZ,roadZ,siteTop,activePlotWidth,activePlotDepth,garageMode};
  };
  const landscape=!mainStack?buildTowerLandscape():null;
  let cityEnvironment=null;
@@ -5984,33 +5981,19 @@ function towerBuildOverview(mainStack=false,overviewMode=towerOverviewMode,inclu
    console.error("Office City environment failed; continuing with the building-only overview.",cityError);
   }
  }
- // Two permanent and independent building foundations on the same city map.
+ // Only the selected building occupies the central apron at any moment.
  if(!mainStack&&landscape){
-  const towerFoundationSize=landscape.citySiteSize+.42,garageFoundationSize=TOWER_CELL*5+.42;
-  const towerFoundation=makeMat(0x263b4b,.72,.28),towerFoundationTrim=makeMat(0x81949e,.38,.62),
-   garageFoundation=makeMat(0x4b5961,.78,.18),garageFoundationTrim=makeMat(0x87949a,.48,.42),
+  const plotWidth=landscape.activePlotWidth,plotDepth=landscape.activePlotDepth,
+   foundation=makeMat(landscape.garageMode?0x4b5961:0x263b4b,.76,.22),
+   trim=makeMat(landscape.garageMode?0x87949a:0x81949e,.38,.52),
    lobbyMarker=makeMat(0x2a8793,.34,.45,{emissive:0x15505b,emissiveIntensity:.42});
-  box(root,towerFoundationSize,.18,towerFoundationSize,towerFoundation,landscape.towerSiteX,-.17,0);
-  box(root,towerFoundationSize+.08,.045,towerFoundationSize+.08,towerFoundationTrim,landscape.towerSiteX,-.055,0);
-  box(root,garageFoundationSize,.18,garageFoundationSize,garageFoundation,landscape.garageSiteX,-.17,0);
-  box(root,garageFoundationSize+.08,.045,garageFoundationSize+.08,garageFoundationTrim,landscape.garageSiteX,-.055,0);
-  if(floors.some(floor=>Number(floor.id)!==0))
-   box(root,towerFoundationSize*.28,.08,.12,lobbyMarker,landscape.towerSiteX,-.005,landscape.citySiteSize/2+.15);
-  // Once the starter garage floor is retired from progression, its workshop shell
-  // remains a city building on its own plot instead of being moved or merged with the tower.
-  if(overviewMode==="tower"&&!floors.some(floor=>Number(floor.id)===0)&&includeCity&&window.OfficeCityEnvironment?.addGarageArchitecture){
-   const retainedGarage=new THREE.Group();retainedGarage.name="IndependentGarageBuilding";
-   retainedGarage.position.x=landscape.garageSiteX;root.add(retainedGarage);
-   try{window.OfficeCityEnvironment.addGarageArchitecture(THREE,retainedGarage,TOWER_CELL*5);}
-   catch(garageError){console.warn("The reserved Garage plot could not render its workshop shell.",garageError);}
-  }
-  label(root,"ГАРАЖ",landscape.garageSiteX,.42,landscape.garagePlotDepth/2+.62,false);
-  label(root,"НЕБОСКРЁБ",landscape.towerSiteX,.42,landscape.towerPlotSize/2+.62,true);
+  box(root,plotWidth,.18,plotDepth,foundation,0,-.17,0);
+  box(root,plotWidth+.08,.045,plotDepth+.08,trim,0,-.055,0);
+  if(!landscape.garageMode)box(root,plotWidth*.28,.08,.12,lobbyMarker,0,-.005,plotDepth/2+.15);
  }
  const buildTowerFloor=(floor,index)=>{
-  const y=index*FLOOR_SPACING,active=Number(floor.id)===Number(activeFloorId),level=new THREE.Group(),
-  floorSiteX=!mainStack&&landscape?(Number(floor.id)===0?landscape.garageSiteX:landscape.towerSiteX):0;
-  level.position.set(floorSiteX,y,0);level.name="BuildingFloor_"+floor.id;level.visible=!(mainStack&&active);root.add(level);floorGroups.push({id:floor.id,group:level});
+  const y=index*FLOOR_SPACING,active=Number(floor.id)===Number(activeFloorId),level=new THREE.Group();
+  level.position.set(0,y,0);level.name="BuildingFloor_"+floor.id;level.visible=!(mainStack&&active);root.add(level);floorGroups.push({id:floor.id,group:level});
   const gs=Math.max(5,Number(floor.gridSize)||5),floorSize=floorSizeFor(floor),half=floorSize/2;
   const foundation=makeMat(0x59656b,.88,.08),floorSurface=makeArchitecturalFloorMaterial(Number(floor.id),gs);
   const wall=makeMat(CORPORATE_TOWER_STYLE.frameBand,.38,.74,{envMapIntensity:.68}),frame=makeMat(CORPORATE_TOWER_STYLE.frame,.25,.88,{envMapIntensity:.82}),glass=makeMat(CORPORATE_TOWER_STYLE.glass,.18,.42,{transparent:true,opacity:.27,depthWrite:false,emissive:CORPORATE_TOWER_STYLE.glassEmissive,emissiveIntensity:.22,side:THREE.DoubleSide});
@@ -6127,7 +6110,7 @@ function towerBuildOverview(mainStack=false,overviewMode=towerOverviewMode,inclu
  if(upperFloorPreviewOn&&!mainStack&&overviewMode==="tower"){
   const plan=OfficeBuildingFloors.nextPlan(buildingFloors,gridSize);
   if(plan){
-   const y=floors.length*FLOOR_SPACING,preview=new THREE.Group(),previewSize=plan.gridSize*TOWER_CELL,previewHalf=previewSize/2;preview.position.set(landscape?.towerSiteX||0,y,0);root.add(preview);
+   const y=floors.length*FLOOR_SPACING,preview=new THREE.Group(),previewSize=plan.gridSize*TOWER_CELL,previewHalf=previewSize/2;preview.position.set(0,y,0);root.add(preview);
    const ghost=makeMat(0x718493,.72,.1,{transparent:true,opacity:.36,depthWrite:false}),glow=makeMat(0x4ea0b5,.28,.2,{transparent:true,opacity:.38,emissive:0x16465b,emissiveIntensity:.55});
    box(preview,previewSize+.28,.16,previewSize+.28,ghost,0,-.08,0);box(preview,previewSize,2.0,.13,ghost,0,1.0,-previewHalf);box(preview,.13,2.0,previewSize,ghost,-previewHalf,1.0,0);
    for(let i=0;i<4;i++)box(preview,previewSize*.18,.95,.035,glow,-previewSize*.33+i*previewSize*.22,.82,-previewHalf-.07);
@@ -6136,7 +6119,7 @@ function towerBuildOverview(mainStack=false,overviewMode=towerOverviewMode,inclu
   }
  }
  let roofBeacon=null;
- const roofGroup=new THREE.Group();roofGroup.name="TowerRoofOnDedicatedPlot";roofGroup.position.x=landscape?.towerSiteX||0;root.add(roofGroup);
+ const roofGroup=new THREE.Group();roofGroup.name="ActiveTowerRoof";roofGroup.position.x=0;root.add(roofGroup);
  const buildPenthouseRoof=()=>{
   if(mainStack||isGarageOverview||!floors.length)return;
   const topFloor=floors[floors.length-1],topId=Number(topFloor.id),topIndex=floors.length-1;
@@ -6214,8 +6197,8 @@ function updateTowerOverviewUI(){
  const progress=OfficeBuildingFloors.towerProgress(buildingFloors),garageMode=progress.built===0;
  const heading=$("towerOverviewHeading"),status=$("towerOverviewStatus"),footer=$("towerOverviewFooter");
  if(heading)heading.textContent=garageMode?"СТАРТОВАЯ ЛОКАЦИЯ · ГАРАЖ":"КОРПОРАТИВНЫЙ НЕБОСКРЁБ";
- if(status)status.textContent="ЭТАЖЕЙ БАШНИ: "+progress.built+" / "+progress.max+" · "+(garageMode?"Гараж · отдельный участок слева · 10×10":"Небоскрёб · отдельный участок справа · 14×14");
- if(footer)footer.textContent="ЕДИНЫЙ ГОРОД · ГАРАЖ СЛЕВА · НЕБОСКРЁБ СПРАВА";
+ if(status)status.textContent="ЭТАЖЕЙ БАШНИ: "+progress.built+" / "+progress.max+" · "+(garageMode?"Гараж · стартовая площадка · 10×10":"Небоскрёб · заменённая площадка · 14×14");
+ if(footer)footer.textContent="ЕДИНЫЙ ГОРОД · ОДНА ПЛОЩАДКА · ЗДАНИЕ ЗАМЕНЯЕТСЯ";
 }
 function towerOverviewEnsureUI(){
  let ui=$("towerOverviewUI");if(ui)return ui;
