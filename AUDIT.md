@@ -197,3 +197,13 @@ Reference URLs:
 ### Verification
 - Interface regression checks cover the dedicated Battle navigation item, overlay presence, all four states, matchmaking, arena mounting, delayed reward commit and removal of the embedded/manual arena.
 - Tower battle engine tests continue to validate prestige/office/development-map power, automatic tactics and upset outcomes. Telegram WebView/device rendering and actual multiplayer backend authority remain outside automated browser CI.
+
+
+## Living city district — 2026-12-13
+
+- Added four instanced, animated traffic signal assemblies at key street intersections. Signal phases update at a bounded 4 Hz cadence without adding point lights to the scene.
+- Added branded Central Plaza wayfinding totems, pocket-park waste bins, layered planter boxes and shrub clusters. New street props use instanced meshes and shared materials to keep draw-call growth controlled.
+- Expanded sidewalk circulation from the boulevard and inner side streets onto the front and rear cross-street pavements. The city now animates 20 lightweight pedestrian agents.
+- Introduced five visual road-vehicle profiles (including compact cars, taller delivery vans and taxis with roof markers) while preserving the existing 10 vehicles per traffic loop and both moving traffic circuits.
+- Kept the full-detail city configuration, original building/skyline batches, existing vehicles, Garage architecture and Tower/Office scene lifecycle intact. The browser cache key and interface regression checks were advanced with the city module.
+- Automated syntax and repository regression checks are run by GitHub Actions. Telegram WebView appearance and touch performance still require a device-side visual check.
