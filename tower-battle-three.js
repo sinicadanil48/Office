@@ -888,12 +888,13 @@
    opponent:{inverse:new THREE.Matrix4(),start:new THREE.Vector3(),end:new THREE.Vector3(),hit:new THREE.Vector3()}
   };
   function prepareArenaWorldMatrices(){
-   const towers=[playerTower,opponentTower];
-   for(let index=0;index<towers.length;index++){
-    const tower=towers[index];if(!tower)continue;
-    tower.updateMatrixWorld(true);
-    const scratch=shieldFrameScratch[tower.userData.side];
-    if(scratch&&tower.userData.shield)scratch.inverse.copy(tower.userData.shield.matrixWorld).invert();
+   if(playerTower){
+    playerTower.updateMatrixWorld(true);
+    shieldFrameScratch.player.inverse.copy(playerTower.userData.shield.matrixWorld).invert();
+   }
+   if(opponentTower){
+    opponentTower.updateMatrixWorld(true);
+    shieldFrameScratch.opponent.inverse.copy(opponentTower.userData.shield.matrixWorld).invert();
    }
   }
   function shieldIntersection(tower,start,end,time){
