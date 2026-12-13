@@ -730,6 +730,7 @@
    const shield=data.shield;tower.updateMatrixWorld(true);
    const a=shield.worldToLocal(start.clone()),b=shield.worldToLocal(end.clone()),scale=shield.scale;
    const p=new THREE.Vector3(a.x/scale.x,a.y/scale.y,a.z/scale.z),q=new THREE.Vector3(b.x/scale.x,b.y/scale.y,b.z/scale.z),d=q.clone().sub(p);
+   if(p.lengthSq()<=1)return start.clone();
    const A=d.dot(d),B=2*p.dot(d),C=p.dot(p)-1,discriminant=B*B-4*A*C;
    if(discriminant<0||A<1e-9)return null;
    const root=Math.sqrt(discriminant),t1=(-B-root)/(2*A),t2=(-B+root)/(2*A);
