@@ -2216,15 +2216,6 @@
     var fan = new THREE.Mesh(new THREE.TorusGeometry(.17, .018, 7, 24), steelLight);
     fan.position.set(acX + .22, 1.45, acZ); fan.rotation.y = Math.PI / 2; group.add(fan);
     for (var vent = 0; vent < 5; vent++) box(.025, .34, .38, steelLight, acX + .225, 1.45, acZ - .16 + vent * .08);
-    // One compact warm luminaire sits above the shutter; no cyan strip is reflected onto the road.
-    box(.38, .075, .09, steel, 0, wallH - .12, front + .10);
-    box(.24, .025, .025, warm, 0, wallH - .12, front + .155);
-    var garageDoorLight = new THREE.PointLight(0xffdfbd, .14, 3.4, 2);
-    garageDoorLight.position.set(0, wallH - .22, front + .48);
-    group.add(garageDoorLight);
-    // Warm suspended service light illuminates the open workshop floor without a desk/worker prop.
-    box(.24, .055, .24, steelLight, 0, wallH - .24, .20);
-    box(.52, .035, .34, warm, 0, wallH - .30, .20);
     box(width + .75, .045, .72, concrete, 0, -.052, front + .43);
     return group;
   }
