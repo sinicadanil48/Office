@@ -227,3 +227,5 @@ Reference URLs:
 
 
 - Follow-up geometry review: tactile boarding pads are rotated into the horizontal sidewalk plane. The exported street-grid envelope now includes the full main-boulevard length as well as the outer cross-streets; this metadata does not alter any geometry.
+
+- Corrected the perimeter regression assertion to compare against the measured v16 baseline: 9 existing road segments (10 `addRoad(` occurrences including the function declaration) and 34 nearby building specs. The previous assertion incorrectly expected only one call-site.
