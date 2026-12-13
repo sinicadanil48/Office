@@ -9,6 +9,16 @@
   player:{main:0x43d8cd,deep:0x172e37,glass:0x31535b,bright:0xffd18a,secondary:0x89f3e7},
   opponent:{main:0xff7658,deep:0x3e2b2a,glass:0x70483d,bright:0xffb078,secondary:0xff9a70}
  };
+ function setTheme(side,colors={}){
+  if(!palette[side])return false;
+  ["main","deep","glass","bright","secondary"].forEach(key=>{
+   const value=colors[key];if(value===undefined||value===null)return;
+   const parsed=typeof value==="string"?parseInt(value.replace(/^#/,""),16):Number(value);
+   if(Number.isFinite(parsed))palette[side][key]=parsed>>>0;
+  });
+  return true;
+ }
+ function getPalette(){return Object.freeze({player:Object.freeze({...palette.player}),opponent:Object.freeze({...palette.opponent})});}
  function blueprint(power={},side="player"){
   const metrics=power&&power.metrics||{};
   const overall=Math.max(1,Number(power.overall)||80);
@@ -1158,5 +1168,5 @@
   if(initial.active!==false)setActive(true);
   return Object.freeze({update,play,playRound,replaceResult,finish,setActive,destroy,getHealth:()=>Object.freeze({player:health.player,opponent:health.opponent})});
  }
- return Object.freeze({version:10,blueprint,damageAmount,collapsePose,timing:TIMING,mount});
+ return Object.freeze({version:11,blueprint,damageAmount,collapsePose,timing:TIMING,setTheme,getPalette,mount});
 });
