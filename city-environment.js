@@ -259,6 +259,13 @@
     mesh.instanceMatrix.setUsage(dynamic ? THREE.DynamicDrawUsage : THREE.StaticDrawUsage);
     mesh.frustumCulled = true; parent.add(mesh); return mesh;
   }
+  // Immutable instance batches can be safely rejected by the camera when their computed bounds are off-screen.
+  function enableStaticBatchCulling(mesh) {
+    if (!mesh) return mesh;
+    if (typeof mesh.computeBoundingSphere === "function") mesh.computeBoundingSphere();
+    mesh.frustumCulled = true;
+    return mesh;
+  }
   function addCityBuilding(THREE, parent, spec, shared, lowDetail) {
     var group = new THREE.Group(); group.position.set(spec.x, 0, spec.z); parent.add(group);
     var width = spec.width, depth = spec.depth, floors = spec.floors, height = floors * .72 + .62;
@@ -337,9 +344,8 @@
       });
       mesh.instanceMatrix.needsUpdate = true;
       if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
-      // Multi-building instance bounds can become stale as the camera or city rotates.
-      // Keep these compact shared batches in the render list and let the depth buffer resolve visibility.
-      mesh.frustumCulled = false;
+      // These matrices are immutable after construction; their computed bounds remain valid while the camera orbits.
+      enableStaticBatchCulling(mesh);
       mesh.castShadow = false;
       mesh.receiveShadow = true;
       if (material.transparent) {
@@ -541,7 +547,7 @@
     var green = createInstance(THREE, parent, bulbGeometry, bulbMaterial, count, false);
     var meshes = [poles, arms, housings, red, amber, green];
     meshes.forEach(function (mesh) {
-      mesh.frustumCulled = false;
+      enableStaticBatchCulling(mesh);
       mesh.castShadow = false;
       mesh.receiveShadow = false;
     });
@@ -638,7 +644,7 @@
       dummy.position.set(x,y,z);dummy.rotation.set(0,yaw||0,0);dummy.scale.set(sx,sy,sz);dummy.updateMatrix();mesh.setMatrixAt(index,dummy.matrix);
     }
     function finish(mesh,name){
-      mesh.name=name;mesh.instanceMatrix.needsUpdate=true;mesh.frustumCulled=false;
+      mesh.name=name;mesh.instanceMatrix.needsUpdate=true;enableStaticBatchCulling(mesh);
       mesh.castShadow=false;mesh.receiveShadow=true;parent.add(mesh);
     }
     var paveGeo=new THREE.PlaneGeometry(1,1);paveGeo.rotateX(-Math.PI/2);
@@ -715,7 +721,7 @@
     function finish(mesh, name) {
       mesh.name = name;
       mesh.instanceMatrix.needsUpdate = true;
-      mesh.frustumCulled = false;
+      enableStaticBatchCulling(mesh);
       mesh.castShadow = false;
       mesh.receiveShadow = false;
       parent.add(mesh);
@@ -823,7 +829,7 @@
     }
     function finish(mesh, name) {
       mesh.name = name; mesh.instanceMatrix.needsUpdate = true;
-      mesh.frustumCulled = false; mesh.castShadow = false; mesh.receiveShadow = false;
+      enableStaticBatchCulling(mesh); mesh.castShadow = false; mesh.receiveShadow = false;
       parent.add(mesh);
     }
     var sidewalkOffset = layout.roadWidth / 2 + .65;
@@ -976,8 +982,8 @@
       flag.position.set(item.x-.27,1.83,item.z);flag.rotation.set(0,index%2?Math.PI/2:0,0);
       flag.scale.set(1,1,1);flag.updateMatrix();banners.setMatrixAt(index,flag.matrix);
     });
-    banners.name="CityDistrictIdentityBanners";banners.frustumCulled=false;
-    banners.castShadow=false;banners.receiveShadow=false;banners.instanceMatrix.needsUpdate=true;
+    banners.name="CityDistrictIdentityBanners";banners.instanceMatrix.needsUpdate=true;enableStaticBatchCulling(banners);
+    banners.castShadow=false;banners.receiveShadow=false;
     parent.add(banners);return selected.length;
   }
 
@@ -1001,7 +1007,7 @@
     function finish(mesh, name) {
       mesh.name = name;
       mesh.instanceMatrix.needsUpdate = true;
-      mesh.frustumCulled = false;
+      enableStaticBatchCulling(mesh);
       mesh.castShadow = false;
       mesh.receiveShadow = false;
       parent.add(mesh);
@@ -1384,7 +1390,7 @@
     var buildings = new THREE.InstancedMesh(boxGeometry, bodyMaterial, count);
     buildings.name = "DistantSkylineRing";
     buildings.instanceMatrix.setUsage(THREE.StaticDrawUsage);
-    buildings.frustumCulled = false;
+    enableStaticBatchCulling(buildings);
 
     var windowMaterial = new THREE.MeshBasicMaterial({
       color: 0xffffff, vertexColors: true, fog: true,
@@ -1416,7 +1422,7 @@
       });
       mesh.instanceMatrix.needsUpdate = true;
       if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
-      mesh.frustumCulled = false;
+      enableStaticBatchCulling(mesh);
       mesh.castShadow = false;
       mesh.receiveShadow = false;
       parent.add(mesh);
@@ -1886,7 +1892,7 @@
       lawn.rotation.x = -Math.PI / 2;
       lawn.position.set(x, -.188, z);
       lawn.receiveShadow = false;
-      lawn.frustumCulled = false;
+      lawn.frustumCulled = true;
       group.add(lawn);
     }
     addUrbanLawn(0, roadZ + 15.5, 18, 10, "NorthBlockGreen");
@@ -1936,7 +1942,6 @@
       legs.name = "CityParkBenchSupports";
       [seats, backs, legs].forEach(function (mesh) {
         mesh.instanceMatrix.setUsage(THREE.StaticDrawUsage);
-        mesh.frustumCulled = false;
         mesh.castShadow = false;
         mesh.receiveShadow = true;
       });
@@ -1961,6 +1966,7 @@
       });
       [seats, backs, legs].forEach(function (mesh) {
         mesh.instanceMatrix.needsUpdate = true;
+        enableStaticBatchCulling(mesh);
         group.add(mesh);
       });
     }
