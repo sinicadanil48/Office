@@ -257,7 +257,8 @@
   function createInstance(THREE, parent, geometry, material, count, dynamic) {
     var mesh = new THREE.InstancedMesh(geometry, material, count);
     mesh.instanceMatrix.setUsage(dynamic ? THREE.DynamicDrawUsage : THREE.StaticDrawUsage);
-    mesh.frustumCulled = true; parent.add(mesh); return mesh;
+    // Dynamic instance matrices move beyond their initial bounds (traffic, buses); keep them visible.
+    mesh.frustumCulled = !dynamic; parent.add(mesh); return mesh;
   }
   // Immutable instance batches can be safely rejected by the camera when their computed bounds are off-screen.
   function enableStaticBatchCulling(mesh) {
@@ -1199,7 +1200,7 @@
       mesh.setMatrixAt(index, dummy.matrix);
     }
     function update(time) {
-      if (time - lastTrafficUpdate < 1 / 30) return;
+      if (time - lastTrafficUpdate < 1 / 60) return;
       lastTrafficUpdate = time;
       cars.forEach(function (car, i) {
         var laneRoute=car.direction>0?forwardRoute:reverseRoute;
@@ -1272,7 +1273,7 @@
       dummy.rotation.set(0,vehicle.yaw,0);dummy.scale.set(1,1,1);dummy.updateMatrix();mesh.setMatrixAt(index,dummy.matrix);
     }
     function update(time){
-      if(time-lastUpdate<1/30)return;lastUpdate=time;
+      if(time-lastUpdate<1/60)return;lastUpdate=time;
       vehicles.forEach(function(vehicle,index){
         var laneRoute=vehicle.direction>0?forwardRoute:reverseRoute;
         var progress=((vehicle.start+time*vehicle.speed*vehicle.direction/laneRoute.length)%1+1)%1;
@@ -1554,7 +1555,7 @@
     }
     function update(time) {
       // City time is already in seconds; 15 Hz is enough for convincing walk cycles.
-      if (time - lastUpdate < 1 / 15) return;
+      if (time - lastUpdate < 1 / 30) return;
       lastUpdate = time;
       people.forEach(function (person, index) {
         var path = person.path, length = path.end - path.start;
@@ -1767,14 +1768,14 @@
       var dummy = new THREE.Object3D();
       mesh.name = name;
       mesh.instanceMatrix.setUsage(THREE.StaticDrawUsage);
-      mesh.castShadow = false;mesh.receiveShadow = !!receivesShadows;mesh.frustumCulled = false;
+      mesh.castShadow = false;mesh.receiveShadow = !!receivesShadows;mesh.frustumCulled = true;
       segments.forEach(function (item, index) {
         dummy.position.set(item.x, y, item.z);
         dummy.rotation.set(-Math.PI / 2, 0, 0);
         dummy.scale.set(item.width, item.depth, 1);
         dummy.updateMatrix();mesh.setMatrixAt(index, dummy.matrix);
       });
-      mesh.instanceMatrix.needsUpdate = true;roadSurfaces.add(mesh);
+      mesh.instanceMatrix.needsUpdate = true;enableStaticBatchCulling(mesh);roadSurfaces.add(mesh);
       return mesh;
     }
     flushGroundBatch("BatchedCityAsphalt", asphalt, roadSegments, -.083, true);
