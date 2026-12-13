@@ -641,12 +641,6 @@
     });
     var headlightGlow = lowDetail ? null : createInstance(THREE, parent, glowGeo, glowMaterial, count, true);
     var palette = [0x526e82, 0xb9a17c, 0x8c4f46, 0x303d49, 0x9a9da0, 0x314f4e, 0xc18a52, 0x394a60, 0x35485d, 0x817d72];
-    cars.forEach(function (car, index) {
-      body.setColorAt(index, new THREE.Color(car.profile.taxi ? 0xc69b47 : palette[index % palette.length]));
-      roof.setColorAt(index, new THREE.Color(car.profile.roofColor));
-    });
-    if (body.instanceColor) body.instanceColor.needsUpdate = true;
-    if (roof.instanceColor) roof.instanceColor.needsUpdate = true;
 
     var curvePoints = [
       new THREE.Vector3(-sideRoadX + 2.1, 0, backRoadZ),
@@ -685,6 +679,13 @@
         direction: i % 2 ? -1 : 1, x: 0, z: 0, yaw: 0
       });
     }
+    // Apply instance colors only after the traffic roster has been constructed.
+    cars.forEach(function (car, index) {
+      body.setColorAt(index, new THREE.Color(car.profile.taxi ? 0xc69b47 : palette[index % palette.length]));
+      roof.setColorAt(index, new THREE.Color(car.profile.roofColor));
+    });
+    if (body.instanceColor) body.instanceColor.needsUpdate = true;
+    if (roof.instanceColor) roof.instanceColor.needsUpdate = true;
     var taxiSigns = createInstance(THREE, parent, new THREE.BoxGeometry(.20, .045, .12),
       new THREE.MeshBasicMaterial({ color: 0xf1c76b, toneMapped: false }), count, true);
     taxiSigns.frustumCulled = false;

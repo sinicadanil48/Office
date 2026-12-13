@@ -207,3 +207,11 @@ Reference URLs:
 - Introduced five visual road-vehicle profiles (including compact cars, taller delivery vans and taxis with roof markers) while preserving the existing 10 vehicles per traffic loop and both moving traffic circuits.
 - Kept the full-detail city configuration, original building/skyline batches, existing vehicles, Garage architecture and Tower/Office scene lifecycle intact. The browser cache key and interface regression checks were advanced with the city module.
 - Automated syntax and repository regression checks are run by GitHub Actions. Telegram WebView appearance and touch performance still require a device-side visual check.
+
+
+## City rendering regression fix — 2026-12-13
+
+- Fixed a runtime initialization-order regression in `addTraffic`: per-instance car and roof colors are now assigned only after the car roster exists. Previously the premature `cars.forEach` threw during city construction, causing the guarded city factory to return only the building overview.
+- Added an interface regression assertion that enforces the vehicle-roster-before-paint ordering.
+- Advanced the city script cache key to v16 so Telegram WebView clients do not reuse the broken v15 script.
+- No road, district, boundary, building, Garage or Tower geometry was changed as part of this recovery.
