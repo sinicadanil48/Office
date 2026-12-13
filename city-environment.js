@@ -469,7 +469,7 @@
     ctx.fillStyle = glow; ctx.fillRect(0, 0, 128, 128);
     return textureFromCanvas(THREE, canvas, 1, 1);
   }
-  function addTraffic(THREE, parent, roadZ, roadLength, shared, sideRoadX, backRoadZ, lowDetail) {
+  function addTraffic(THREE, parent, roadZ, roadLength, shared, sideRoadX, backRoadZ, lowDetail, trafficSeed) {
     var count = lowDetail ? 4 : 10;
     var bodyGeo = new THREE.BoxGeometry(1.26, .29, .62);
     var roofGeo = new THREE.BoxGeometry(.72, .29, .52);
@@ -506,7 +506,7 @@
     ];
     var route = new THREE.CatmullRomCurve3(curvePoints, true, "centripetal", .18);
     var routeLength = Math.max(1, route.getLength());
-    var rnd = seeded(418), cars = [];
+    var rnd = seeded(418 + (Number(trafficSeed) || 0)), cars = [];
     for (var i = 0; i < count; i++) {
       cars.push({
         start: i / count + rnd() * .018,
@@ -648,33 +648,126 @@
     });
   }
   function addDistantSkylineRing(THREE, parent, shared, radius, count, seed, minHeight, maxHeight) {
-    var geometry = new THREE.BoxGeometry(1, 1, 1);
-    var material = new THREE.MeshStandardMaterial({
+    var boxGeometry = new THREE.BoxGeometry(1, 1, 1);
+    var bodyMaterial = new THREE.MeshStandardMaterial({
       color: 0x657486, roughness: .96, metalness: .025,
       fog: true, vertexColors: true
     });
-    var buildings = new THREE.InstancedMesh(geometry, material, count);
+    var buildings = new THREE.InstancedMesh(boxGeometry, bodyMaterial, count);
     buildings.name = "DistantSkylineRing";
     buildings.instanceMatrix.setUsage(THREE.StaticDrawUsage);
     buildings.frustumCulled = false;
+
+    var windowMaterial = new THREE.MeshBasicMaterial({
+      color: 0xffffff, vertexColors: true, fog: true,
+      transparent: false, depthTest: true, depthWrite: true
+    });
+    var windowTransforms = [], roofTransforms = [], antennaTransforms = [];
     var dummy = new THREE.Object3D(), rnd = seeded(seed);
+    function pushWindow(centerX, centerZ, yaw, localX, localY, localZ, sx, sy, sz, color, width, depth) {
+      var c = Math.cos(yaw), sn = Math.sin(yaw);
+      windowTransforms.push({
+        x: centerX + localX * c + localZ * sn,
+        y: localY,
+        z: centerZ - localX * sn + localZ * c,
+        yaw: yaw, sx: sx, sy: sy, sz: sz, color: color
+      });
+    }
+    function addBatch(name, geometry, material, transforms) {
+      if (!transforms.length) return null;
+      var mesh = new THREE.InstancedMesh(geometry, material, transforms.length);
+      mesh.name = name;
+      mesh.instanceMatrix.setUsage(THREE.StaticDrawUsage);
+      transforms.forEach(function (item, index) {
+        dummy.position.set(item.x, item.y, item.z);
+        dummy.rotation.set(0, item.yaw || 0, 0);
+        dummy.scale.set(item.sx, item.sy, item.sz);
+        dummy.updateMatrix();
+        mesh.setMatrixAt(index, dummy.matrix);
+        if (item.color != null) mesh.setColorAt(index, new THREE.Color(item.color));
+      });
+      mesh.instanceMatrix.needsUpdate = true;
+      if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+      mesh.frustumCulled = false;
+      mesh.castShadow = false;
+      mesh.receiveShadow = false;
+      parent.add(mesh);
+      return mesh;
+    }
+
     for (var i = 0; i < count; i++) {
       var angle = i / count * Math.PI * 2 + (rnd() - .5) * .045;
-      var r = radius + (rnd() - .5) * 13;
-      var width = 2.2 + rnd() * 2.8;
-      var depth = 2.2 + rnd() * 2.7;
+      var r = radius + (rnd() - .5) * Math.min(18, radius * .075);
+      var centerX = Math.cos(angle) * r, centerZ = Math.sin(angle) * r;
+      var width = 2.2 + rnd() * 2.8, depth = 2.2 + rnd() * 2.7;
       var height = minHeight + rnd() * (maxHeight - minHeight);
-      dummy.position.set(Math.cos(angle) * r, height * .5 - .18, Math.sin(angle) * r);
-      dummy.rotation.set(0, angle + (rnd() - .5) * .2, 0);
+      var yaw = angle + (rnd() - .5) * .34;
+
+      dummy.position.set(centerX, height * .5 - .18, centerZ);
+      dummy.rotation.set(0, yaw, 0);
       dummy.scale.set(width, height, depth);
       dummy.updateMatrix();
       buildings.setMatrixAt(i, dummy.matrix);
-      var shade = .78 + rnd() * .35;
+      var shade = .76 + rnd() * .38;
       buildings.setColorAt(i, new THREE.Color(0x34495f).multiplyScalar(shade));
+
+      // Setback roof crowns and occasional antennae break up the continuous box silhouette.
+      if (rnd() > .34) {
+        var crownHeight = .24 + rnd() * .52;
+        roofTransforms.push({
+          x: centerX, y: height + crownHeight * .5 - .12, z: centerZ,
+          sx: width * (.48 + rnd() * .20), sy: crownHeight,
+          sz: depth * (.48 + rnd() * .20), yaw: yaw,
+          color: rnd() > .5 ? 0x566873 : 0x344955
+        });
+      }
+      if (rnd() > .52) {
+        var mastHeight = .34 + rnd() * 1.05;
+        antennaTransforms.push({
+          x: centerX - Math.sin(yaw) * depth * .12,
+          y: height + mastHeight * .5 - .02,
+          z: centerZ - Math.cos(yaw) * depth * .12,
+          sx: .045, sy: mastHeight, sz: .045, yaw: yaw, color: 0x8b9ba0
+        });
+        if (rnd() > .45) {
+          antennaTransforms.push({
+            x: centerX - Math.sin(yaw) * depth * .12,
+            y: height + mastHeight * .72,
+            z: centerZ - Math.cos(yaw) * depth * .12,
+            sx: .23, sy: .035, sz: .035, yaw: yaw, color: 0x71858d
+          });
+        }
+      }
+
+      // A restrained, batched window grid gives the skyline readable scale without per-building meshes.
+      var rows = Math.max(3, Math.min(16, Math.floor(height / 1.35)));
+      var frontCols = Math.max(2, Math.min(6, Math.floor(width / .62)));
+      var sideCols = Math.max(2, Math.min(6, Math.floor(depth / .62)));
+      for (var row = 0; row < rows; row++) {
+        var windowY = .36 + row * (height - .62) / rows;
+        for (var col = 0; col < frontCols; col++) {
+          var frontX = -width / 2 + (col + .5) * width / frontCols;
+          var litFront = rnd() < .31;
+          var frontColor = litFront ? (rnd() < .14 ? 0x78c6cf : 0xffd49a) : 0x263e52;
+          pushWindow(centerX, centerZ, yaw, frontX, windowY, depth / 2 + .022,
+            Math.max(.11, width / frontCols * .34), .22, .028, frontColor);
+        }
+        for (var side = 0; side < sideCols; side++) {
+          var sideZ = -depth / 2 + (side + .5) * depth / sideCols;
+          var litSide = rnd() < .27;
+          var sideColor = litSide ? (rnd() < .12 ? 0x78c6cf : 0xffc986) : 0x26394b;
+          pushWindow(centerX, centerZ, yaw, width / 2 + .022, windowY, sideZ,
+            .028, .22, Math.max(.11, depth / sideCols * .34), sideColor);
+        }
+      }
     }
+
     buildings.instanceMatrix.needsUpdate = true;
     if (buildings.instanceColor) buildings.instanceColor.needsUpdate = true;
     parent.add(buildings);
+    addBatch("CitySkylineWindows", boxGeometry, windowMaterial, windowTransforms);
+    addBatch("CitySkylineRoofCrowns", boxGeometry, shared.roof, roofTransforms);
+    addBatch("CitySkylineAntennas", boxGeometry, shared.metal, antennaTransforms);
     return buildings;
   }
   function create(THREE, options) {
@@ -729,7 +822,13 @@
       }),
       headlight: mat(0xfff3dc, .2, .08, { emissive: 0xffe9c6, emissiveIntensity: .82 }),
       taillight: mat(0xe6493f, .22, .08, { emissive: 0xb81f23, emissiveIntensity: 1.25 }),
-      rubber: mat(0x101820, .92)
+      rubber: mat(0x101820, .92),
+      parkStone: mat(0x6e7c80, .78, .16),
+      parkWood: mat(0x806248, .82, .04),
+      parkWater: mat(0x75b9c5, .18, .34, {
+        transparent: true, opacity: .68, depthWrite: false,
+        emissive: 0x12313a, emissiveIntensity: .24
+      })
     };
 
     // The full spherical shader sky has no rectangular horizon or camera-facing card.
@@ -750,10 +849,14 @@
     group.add(ground);
     addCityBoundaryFog(THREE, group, mobile);
 
-    var roadLength = Math.max(68, siteWidth + 52);
+    var roadLength = Math.max(94, siteWidth + 82);
     var sideRoadX = siteWidth / 2 + 5.4;
+    var outerSideRoadX = sideRoadX + 21.5;
     var backRoadZ = centerZ - siteDepth / 2 - 8.5;
     var roadWidth = 3.7;
+    var frontRoadZ = roadZ + 27.5;
+    var farRoadZ = backRoadZ - 15.5;
+    var outerRoadZ = farRoadZ - 27.5;
     var asphalt = mat(0xffffff, .38, .24, { map: asphaltTexture, color: 0xffffff });
     var wetMaterial = new THREE.MeshBasicMaterial({
       color: 0x98a4a8,
@@ -788,18 +891,23 @@
       walk.position.set(x, -.095, z);
       roadSurfaces.add(walk);
     }
-    // Three horizontal streets are continuous; each side street is split at the cross streets.
-    // Asphalt and wet overlays only touch at their edges, never occupy the same intersection footprint.
+    // A five-street district grid surrounds the tower; every junction is built from non-overlapping road segments.
+    var districtRoadWidth = outerSideRoadX * 2 + roadWidth;
     addRoad(0, roadZ, roadLength, roadWidth, "horizontal");
-    addRoad(0, backRoadZ, sideRoadX * 2 + roadWidth, roadWidth, "horizontal");
-    var farRoadZ = backRoadZ - 15.5;
-    addRoad(0, farRoadZ, sideRoadX * 2 + roadWidth, roadWidth, "horizontal");
-    for (var side = -1; side <= 1; side += 2) {
-      var xRoad = side * sideRoadX;
+    addRoad(0, frontRoadZ, districtRoadWidth, roadWidth, "horizontal");
+    addRoad(0, backRoadZ, districtRoadWidth, roadWidth, "horizontal");
+    addRoad(0, farRoadZ, districtRoadWidth, roadWidth, "horizontal");
+    addRoad(0, outerRoadZ, districtRoadWidth, roadWidth, "horizontal");
+    var sideRoadXs = [-outerSideRoadX, -sideRoadX, sideRoadX, outerSideRoadX];
+    sideRoadXs.forEach(function (xRoad) {
+      var frontSegment = frontRoadZ - roadZ - roadWidth;
       var nearSegment = roadZ - backRoadZ - roadWidth;
       var farSegment = backRoadZ - farRoadZ - roadWidth;
+      var outerSegment = farRoadZ - outerRoadZ - roadWidth;
+      addRoad(xRoad, (frontRoadZ + roadZ) / 2, roadWidth, frontSegment, "vertical");
       addRoad(xRoad, (roadZ + backRoadZ) / 2, roadWidth, nearSegment, "vertical");
       addRoad(xRoad, (backRoadZ + farRoadZ) / 2, roadWidth, farSegment, "vertical");
+      addRoad(xRoad, (farRoadZ + outerRoadZ) / 2, roadWidth, outerSegment, "vertical");
     }
 
     function addHorizontalSidewalkRuns(z, span, skippedRoadXs) {
@@ -820,22 +928,27 @@
       });
       if (maxZ > cursor) addSidewalk(x, (cursor + maxZ) / 2, 1.3, maxZ - cursor);
     }
-    var sideRoadXs = [-sideRoadX, sideRoadX];
-    var crossStreetZs = [farRoadZ, backRoadZ, roadZ];
-    [roadZ, backRoadZ, farRoadZ].forEach(function (streetZ) {
-      var span = streetZ === roadZ ? roadLength : sideRoadX * 2 + roadWidth;
+    var crossStreetZs = [outerRoadZ, farRoadZ, backRoadZ, roadZ, frontRoadZ];
+    var crossStreetSpecs = [
+      { z: frontRoadZ, span: districtRoadWidth },
+      { z: roadZ, span: roadLength },
+      { z: backRoadZ, span: districtRoadWidth },
+      { z: farRoadZ, span: districtRoadWidth },
+      { z: outerRoadZ, span: districtRoadWidth }
+    ];
+    crossStreetSpecs.forEach(function (street) {
       for (var walkSide = -1; walkSide <= 1; walkSide += 2) {
-        addHorizontalSidewalkRuns(streetZ + walkSide * (roadWidth / 2 + .65), span, sideRoadXs);
+        addHorizontalSidewalkRuns(street.z + walkSide * (roadWidth / 2 + .65), street.span, sideRoadXs);
       }
     });
-    for (var sideWalk = -1; sideWalk <= 1; sideWalk += 2) {
+    sideRoadXs.forEach(function (walkRoadX) {
       for (var edgeSide = -1; edgeSide <= 1; edgeSide += 2) {
-        var walkX = sideWalk * sideRoadX + edgeSide * (roadWidth / 2 + .65);
-        addVerticalSidewalkRuns(walkX, farRoadZ - roadWidth / 2, roadZ + roadWidth / 2, crossStreetZs);
+        var walkX = walkRoadX + edgeSide * (roadWidth / 2 + .65);
+        addVerticalSidewalkRuns(walkX, outerRoadZ - roadWidth / 2, frontRoadZ + roadWidth / 2, crossStreetZs);
       }
-    }
+    });
 
-    // Batch all lane paint and crosswalks into one instanced draw instead of dozens of meshes.
+        // Batch all lane paint and crosswalks into one instanced draw instead of dozens of meshes.
     var roadMarkTransforms = [];
     function addRoadMark(x, z, width, depth, y) { roadMarkTransforms.push({ x: x, z: z, width: width, depth: depth, y: y }); }
     function addHorizontalLaneMarks(streetZ, minX, maxX, skipRoadXs) {
@@ -850,30 +963,26 @@
         if (!atJunction) addRoadMark(streetX, z, .04, 1.05, -.06);
       }
     }
-    addHorizontalLaneMarks(roadZ, -roadLength / 2 + 1.5, roadLength / 2 - 1, sideRoadXs);
-    addHorizontalLaneMarks(backRoadZ, -sideRoadX + 1.4, sideRoadX - 1.4, sideRoadXs);
-    addHorizontalLaneMarks(farRoadZ, -sideRoadX + 1.4, sideRoadX - 1.4, sideRoadXs);
-    for (var sideLane = -1; sideLane <= 1; sideLane += 2) {
-      var xRoad = sideLane * sideRoadX;
+    crossStreetSpecs.forEach(function (street) {
+      var minX = street.z === roadZ ? -roadLength / 2 + 1.5 : -outerSideRoadX + 1.4;
+      var maxX = street.z === roadZ ? roadLength / 2 - 1 : outerSideRoadX - 1.4;
+      addHorizontalLaneMarks(street.z, minX, maxX, sideRoadXs);
+    });
+    sideRoadXs.forEach(function (xRoad) {
+      addVerticalLaneMarks(xRoad, outerRoadZ + roadWidth / 2 + 1, farRoadZ - roadWidth / 2 - 1, [outerRoadZ, farRoadZ]);
       addVerticalLaneMarks(xRoad, farRoadZ + roadWidth / 2 + 1, backRoadZ - roadWidth / 2 - 1, [farRoadZ, backRoadZ]);
       addVerticalLaneMarks(xRoad, backRoadZ + roadWidth / 2 + 1, roadZ - roadWidth / 2 - 1, [backRoadZ, roadZ]);
-    }
-    function addCrosswalk(centerX, centerZ, alongX) {
-      for (var stripe = 0; stripe < 9; stripe++) {
-        if (alongX) addRoadMark(centerX - .72 + stripe * .18, centerZ, .14, 1.72, -.058);
-        else addRoadMark(centerX, centerZ - .72 + stripe * .18, 1.72, .14, -.058);
-      }
-    }
-    for (var sign = -1; sign <= 1; sign += 2) {
-      addCrosswalk(sign * sideRoadX, roadZ - roadWidth * .5 - .45, false);
-      addCrosswalk(sign * sideRoadX, backRoadZ + roadWidth * .5 + .45, false);
-      addCrosswalk(sign * sideRoadX, farRoadZ + roadWidth * .5 + .45, false);
-    }
-    [roadZ, backRoadZ, farRoadZ].forEach(function (streetZ) {
-      addCrosswalk(-sideRoadX + roadWidth * .5 + .45, streetZ, true);
-      addCrosswalk(sideRoadX - roadWidth * .5 - .45, streetZ, true);
+      addVerticalLaneMarks(xRoad, roadZ + roadWidth / 2 + 1, frontRoadZ - roadWidth / 2 - 1, [roadZ, frontRoadZ]);
     });
-    var roadMarkings = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), marking, roadMarkTransforms.length);
+    crossStreetSpecs.forEach(function (street) {
+      sideRoadXs.forEach(function (xRoad) {
+        addCrosswalk(xRoad, street.z - roadWidth * .5 - .45, false);
+        addCrosswalk(xRoad, street.z + roadWidth * .5 + .45, false);
+      });
+      addCrosswalk(-outerSideRoadX + roadWidth * .5 + .45, street.z, true);
+      addCrosswalk(outerSideRoadX - roadWidth * .5 - .45, street.z, true);
+    });
+        var roadMarkings = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), marking, roadMarkTransforms.length);
     var roadMarkDummy = new THREE.Object3D();
     roadMarkTransforms.forEach(function (item, index) {
       roadMarkDummy.position.set(item.x, item.y, item.z);
@@ -908,7 +1017,19 @@
       { x: -sideRoadX - 11.7, z: backRoadZ + 5.3, width: 3.7, depth: 3.6, floors: 6, style: 1 },
       { x: sideRoadX + 11.7, z: backRoadZ + 5.3, width: 3.7, depth: 3.6, floors: 6, style: 2 },
       { x: -sideRoadX - 11.7, z: roadZ - 7.2, width: 3.9, depth: 3.7, floors: 7, style: 0 },
-      { x: sideRoadX + 11.7, z: roadZ - 5.2, width: 3.9, depth: 3.7, floors: 8, style: 1 }
+      { x: sideRoadX + 11.7, z: roadZ - 5.2, width: 3.9, depth: 3.7, floors: 8, style: 1 },
+      { x: -sideRoadX - 16.4, z: roadZ - 5.4, width: 4.1, depth: 3.8, floors: 9, style: 1, label: "BANK" },
+      { x: sideRoadX + 16.4, z: roadZ - 5.4, width: 4.0, depth: 3.8, floors: 7, style: 0, label: "MARKET" },
+      { x: -sideRoadX - 16.4, z: backRoadZ + 5.3, width: 3.9, depth: 3.7, floors: 8, style: 2 },
+      { x: sideRoadX + 16.4, z: backRoadZ + 5.3, width: 4.2, depth: 3.8, floors: 10, style: 1, label: "MEDIA" },
+      { x: -sideRoadX - 16.4, z: farRoadZ + 5.2, width: 4.0, depth: 3.8, floors: 11, style: 1, label: "HOTEL", landmark: true },
+      { x: sideRoadX + 16.4, z: farRoadZ + 5.2, width: 4.1, depth: 3.8, floors: 8, style: 0 },
+      { x: -sideRoadX - 16.4, z: farRoadZ - 5.3, width: 4.2, depth: 3.9, floors: 10, style: 2 },
+      { x: sideRoadX + 16.4, z: farRoadZ - 5.3, width: 4.0, depth: 3.8, floors: 9, style: 1 },
+      { x: -sideRoadX - 16.4, z: roadZ + 21.6, width: 4.0, depth: 3.7, floors: 8, style: 0, label: "STUDIO" },
+      { x: sideRoadX + 16.4, z: roadZ + 21.6, width: 4.1, depth: 3.7, floors: 10, style: 1, label: "CAPITAL" },
+      { x: -sideRoadX - 16.4, z: outerRoadZ + 5.2, width: 4.1, depth: 3.8, floors: 12, style: 1, label: "TOWER", landmark: true },
+      { x: sideRoadX + 16.4, z: outerRoadZ + 5.2, width: 4.1, depth: 3.8, floors: 9, style: 2 }
     ];
     var buildingBatchMetrics = addCityBuildingsBatched(THREE, group, specs, shared, mobile);
 
@@ -934,6 +1055,99 @@
     addUrbanLawn(-sideRoadX - 18, (backRoadZ + farRoadZ) / 2, 5, 8, "WestBlockGreenB");
     addUrbanLawn(sideRoadX + 18, (backRoadZ + farRoadZ) / 2, 5, 8, "EastBlockGreenB");
 
+    // Pocket parks get real paths, seating and small illuminated fountains rather than plain green rectangles.
+    function addParkFountain(centerZ, name) {
+      var fountain = new THREE.Group();
+      fountain.name = name;
+      fountain.position.set(0, 0, centerZ);
+      group.add(fountain);
+      var base = new THREE.Mesh(new THREE.CylinderGeometry(1.08, 1.18, .22, 28), shared.parkStone);
+      base.position.y = -.075;
+      fountain.add(base);
+      var lip = new THREE.Mesh(new THREE.TorusGeometry(1.00, .055, 8, 36), shared.metal);
+      lip.rotation.x = Math.PI / 2;
+      lip.position.y = .045;
+      fountain.add(lip);
+      var water = new THREE.Mesh(new THREE.CircleGeometry(.91, 36), shared.parkWater);
+      water.rotation.x = -Math.PI / 2;
+      water.position.y = .041;
+      water.renderOrder = 2;
+      fountain.add(water);
+      var column = new THREE.Mesh(new THREE.CylinderGeometry(.16, .25, .48, 14), shared.parkStone);
+      column.position.y = .28;
+      fountain.add(column);
+      var upperBowl = new THREE.Mesh(new THREE.TorusGeometry(.34, .055, 8, 28), shared.metal);
+      upperBowl.rotation.x = Math.PI / 2;
+      upperBowl.position.y = .52;
+      fountain.add(upperBowl);
+      var finial = new THREE.Mesh(new THREE.SphereGeometry(.18, 12, 10), shared.parkWater);
+      finial.position.y = .67;
+      fountain.add(finial);
+    }
+    function addParkBenches(positions) {
+      if (!positions.length) return;
+      var unit = new THREE.BoxGeometry(1, 1, 1);
+      var seats = new THREE.InstancedMesh(unit, shared.parkWood, positions.length);
+      var backs = new THREE.InstancedMesh(unit, shared.parkWood, positions.length);
+      var legs = new THREE.InstancedMesh(unit, shared.metal, positions.length * 4);
+      seats.name = "CityParkBenches";
+      backs.name = "CityParkBenchBacks";
+      legs.name = "CityParkBenchSupports";
+      [seats, backs, legs].forEach(function (mesh) {
+        mesh.instanceMatrix.setUsage(THREE.StaticDrawUsage);
+        mesh.frustumCulled = false;
+        mesh.castShadow = false;
+        mesh.receiveShadow = true;
+      });
+      var dummy = new THREE.Object3D();
+      function place(mesh, index, item, lx, ly, lz, sx, sy, sz) {
+        var c = Math.cos(item.yaw), sn = Math.sin(item.yaw);
+        dummy.position.set(item.x + lx * c + lz * sn, ly, item.z - lx * sn + lz * c);
+        dummy.rotation.set(0, item.yaw, 0);
+        dummy.scale.set(sx, sy, sz);
+        dummy.updateMatrix();
+        mesh.setMatrixAt(index, dummy.matrix);
+      }
+      positions.forEach(function (item, index) {
+        place(seats, index, item, 0, .25, 0, 1.62, .11, .42);
+        place(backs, index, item, 0, .57, -.17, 1.62, .52, .10);
+        var support = 0;
+        [-.64, .64].forEach(function (x) {
+          [-.14, .14].forEach(function (z) {
+            place(legs, index * 4 + support++, item, x, .025, z, .09, .43, .09);
+          });
+        });
+      });
+      [seats, backs, legs].forEach(function (mesh) {
+        mesh.instanceMatrix.needsUpdate = true;
+        group.add(mesh);
+      });
+    }
+    function addParkPaths(centerZ) {
+      var horizontal = new THREE.Mesh(new THREE.PlaneGeometry(16.2, .72), shared.stone);
+      horizontal.rotation.x = -Math.PI / 2;
+      horizontal.position.set(0, -.171, centerZ);
+      group.add(horizontal);
+      var vertical = new THREE.Mesh(new THREE.PlaneGeometry(.72, 8.4), shared.stone);
+      vertical.rotation.x = -Math.PI / 2;
+      vertical.position.set(0, -.170, centerZ);
+      group.add(vertical);
+    }
+    addParkPaths(roadZ + 15.5);
+    addParkPaths(farRoadZ - 14.5);
+    addParkFountain(roadZ + 15.5, "NorthDistrictFountain");
+    addParkFountain(farRoadZ - 14.5, "SouthDistrictFountain");
+    addParkBenches([
+      { x: -4.8, z: roadZ + 12.4, yaw: Math.PI / 2 },
+      { x: 4.8, z: roadZ + 18.6, yaw: -Math.PI / 2 },
+      { x: -4.8, z: roadZ + 18.6, yaw: Math.PI / 2 },
+      { x: 4.8, z: roadZ + 12.4, yaw: -Math.PI / 2 },
+      { x: -4.8, z: farRoadZ - 11.4, yaw: Math.PI / 2 },
+      { x: 4.8, z: farRoadZ - 17.6, yaw: -Math.PI / 2 },
+      { x: -4.8, z: farRoadZ - 17.6, yaw: Math.PI / 2 },
+      { x: 4.8, z: farRoadZ - 11.4, yaw: -Math.PI / 2 }
+    ]);
+
     // A plaza/green strip frames the building but leaves the central approach unobstructed.
     var trees = [
       { x: -siteWidth * .5 - 2.0, z: roadZ + 3.35, scale: .88 },
@@ -945,7 +1159,19 @@
       { x: -siteWidth * .5 - 2.0, z: backRoadZ + 3.35, scale: .82 },
       { x: siteWidth * .5 + 2.0, z: backRoadZ + 3.35, scale: .82 },
       { x: -siteWidth * .5 - 2.0, z: farRoadZ - 3.35, scale: .9 },
-      { x: siteWidth * .5 + 2.0, z: farRoadZ - 3.35, scale: .9 }
+      { x: siteWidth * .5 + 2.0, z: farRoadZ - 3.35, scale: .9 },
+      { x: -6.5, z: roadZ + 12.7, scale: .92 },
+      { x: 6.5, z: roadZ + 12.7, scale: .92 },
+      { x: -6.5, z: roadZ + 18.3, scale: .92 },
+      { x: 6.5, z: roadZ + 18.3, scale: .92 },
+      { x: -6.5, z: farRoadZ - 12.0, scale: .9 },
+      { x: 6.5, z: farRoadZ - 12.0, scale: .9 },
+      { x: -6.5, z: farRoadZ - 17.0, scale: .9 },
+      { x: 6.5, z: farRoadZ - 17.0, scale: .9 },
+      { x: -outerSideRoadX - 3.05, z: (frontRoadZ + roadZ) * .5, scale: .84 },
+      { x: outerSideRoadX + 3.05, z: (frontRoadZ + roadZ) * .5, scale: .84 },
+      { x: -outerSideRoadX - 3.05, z: (farRoadZ + outerRoadZ) * .5, scale: .84 },
+      { x: outerSideRoadX + 3.05, z: (farRoadZ + outerRoadZ) * .5, scale: .84 }
     ];
     addTreeInstances(THREE, group, trees, shared, mobile);
     var lampPositions = [
@@ -958,27 +1184,46 @@
       { x: -siteWidth * .5 - 1.8, z: backRoadZ + roadWidth / 2 + .62 },
       { x: siteWidth * .5 + 1.8, z: backRoadZ + roadWidth / 2 + .62 },
       { x: -siteWidth * .5 - 1.8, z: farRoadZ - roadWidth / 2 - .62 },
-      { x: siteWidth * .5 + 1.8, z: farRoadZ - roadWidth / 2 - .62 }
+      { x: siteWidth * .5 + 1.8, z: farRoadZ - roadWidth / 2 - .62 },
+      { x: -outerSideRoadX - roadWidth / 2 - .62, z: (frontRoadZ + roadZ) * .5 },
+      { x: outerSideRoadX + roadWidth / 2 + .62, z: (frontRoadZ + roadZ) * .5 },
+      { x: -outerSideRoadX - roadWidth / 2 - .62, z: (farRoadZ + outerRoadZ) * .5 },
+      { x: outerSideRoadX + roadWidth / 2 + .62, z: (farRoadZ + outerRoadZ) * .5 },
+      { x: -outerSideRoadX - roadWidth / 2 - .62, z: frontRoadZ + roadWidth / 2 + .62 },
+      { x: outerSideRoadX + roadWidth / 2 + .62, z: frontRoadZ + roadWidth / 2 + .62 },
+      { x: -outerSideRoadX - roadWidth / 2 - .62, z: outerRoadZ - roadWidth / 2 - .62 },
+      { x: outerSideRoadX + roadWidth / 2 + .62, z: outerRoadZ - roadWidth / 2 - .62 }
     ];
     addLampInstances(THREE, group, lampPositions, shared, mobile);
 
     // Two instanced 360-degree silhouette rings dissolve into the fog at the actual horizon.
     addDistantSkylineRing(THREE, group, shared, 82, mobile ? 38 : 64, mode === "garage" ? 880 : 881, 8, 18);
     addDistantSkylineRing(THREE, group, shared, 126, mobile ? 46 : 72, mode === "garage" ? 990 : 991, 11, 24);
+    addDistantSkylineRing(THREE, group, shared, 178, mobile ? 62 : 92, mode === "garage" ? 1180 : 1181, 17, 34);
+    addDistantSkylineRing(THREE, group, shared, 246, mobile ? 78 : 116, mode === "garage" ? 1290 : 1291, 22, 48);
 
-    var updateTraffic = addTraffic(THREE, group, roadZ, roadLength, shared, sideRoadX, farRoadZ, mobile);
+    var updateTraffic = addTraffic(THREE, group, roadZ, roadLength, shared, sideRoadX, backRoadZ, mobile);
+    var updateOuterTraffic = addTraffic(THREE, group, frontRoadZ, roadLength, shared, outerSideRoadX, outerRoadZ, mobile, 204);
+    function updateCityTraffic(time) {
+      updateTraffic(time);
+      updateOuterTraffic(time);
+    }
     group.userData.mode = mode;
-    group.userData.update = updateTraffic;
+    group.userData.update = updateCityTraffic;
     group.userData.roadZ = roadZ;
     group.userData.sideRoadX = sideRoadX;
+    group.userData.outerSideRoadX = outerSideRoadX;
     group.userData.backRoadZ = backRoadZ;
     group.userData.farRoadZ = farRoadZ;
+    group.userData.frontRoadZ = frontRoadZ;
+    group.userData.outerRoadZ = outerRoadZ;
     group.userData.nearbyBuildingCount = buildingBatchMetrics.count;
     group.userData.nearbyBuildingBatches = buildingBatchMetrics.batches;
     return {
-      group: group, update: updateTraffic, roadZ: roadZ, roadLength: roadLength,
-      siteWidth: siteWidth, sideRoadX: sideRoadX, backRoadZ: backRoadZ,
-      farRoadZ: farRoadZ, buildingCount: buildingBatchMetrics.count,
+      group: group, update: updateCityTraffic, roadZ: roadZ, roadLength: roadLength,
+      siteWidth: siteWidth, sideRoadX: sideRoadX, outerSideRoadX: outerSideRoadX,
+      backRoadZ: backRoadZ, farRoadZ: farRoadZ, frontRoadZ: frontRoadZ,
+      outerRoadZ: outerRoadZ, buildingCount: buildingBatchMetrics.count,
       buildingBatches: buildingBatchMetrics.batches
     };
   }
