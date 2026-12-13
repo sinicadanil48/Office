@@ -32,7 +32,7 @@
   let rivalPower=initial.rivalPower||{attack:80,defense:82,overall:81};
   let ownName=String(initial.ownName||"ВАША БАШНЯ");
   let rivalName=String(initial.rivalName||"СОПЕРНИК");
-  let active=false,destroyed=false,raf=0,width=320,height=236,dpr=1;
+  let active=false,destroyed=false,raf=0,width=320,height=236,dpr=1,lastFrameAt=0;
   let battle=null,finishedResult=null;
   const started=()=>typeof performance!=="undefined"?performance.now():Date.now();
   function setText(el,value){if(el)el.textContent=String(value||"");}
@@ -234,11 +234,12 @@
    const lineY=height*.88;ctx.strokeStyle="rgba(132,207,218,.13)";ctx.lineWidth=1;
    ctx.beginPath();ctx.moveTo(width*.08,lineY);ctx.lineTo(width*.92,lineY);ctx.stroke();
   }
+  const frameInterval=Number(root.ownerDocument.defaultView.innerWidth)<700?1000/30:1000/60;
   function frame(time){
    raf=0;
    if(destroyed||!active)return;
-   if(!canvas.width||!canvas.height)resize();
-   draw(time||started());
+   const now=Number(time)||started();
+   if(!lastFrameAt||now-lastFrameAt>=frameInterval){lastFrameAt=now;if(!canvas.width||!canvas.height)resize();draw(now);}
    if(active&&!destroyed)raf=root.ownerDocument.defaultView.requestAnimationFrame(frame);
   }
   function update(next={}){
@@ -260,8 +261,8 @@
    const next=!!value;
    if(next===active)return;
    active=next;
-   if(!active&&raf){root.ownerDocument.defaultView.cancelAnimationFrame(raf);raf=0;}
-   else if(active&&!destroyed&&!raf)raf=root.ownerDocument.defaultView.requestAnimationFrame(frame);
+   if(!active){lastFrameAt=0;if(raf){root.ownerDocument.defaultView.cancelAnimationFrame(raf);raf=0;}}
+   else if(active&&!destroyed&&!raf){lastFrameAt=0;raf=root.ownerDocument.defaultView.requestAnimationFrame(frame);}
   }
   function destroy(){
    destroyed=true;if(raf)root.ownerDocument.defaultView.cancelAnimationFrame(raf);
