@@ -873,23 +873,14 @@
     var roadSurfaces = new THREE.Group();
     roadSurfaces.name = "ConnectedStreetGrid";
     group.add(roadSurfaces);
-
+    // Asphalt, wet overlays and sidewalks each use one instanced GPU batch.
+    var roadSegments = [], wetRoadSegments = [], sidewalkSegments = [];
     function addRoad(x, z, width, depth, axis) {
-      var road = new THREE.Mesh(new THREE.PlaneGeometry(width, depth), asphalt);
-      road.rotation.x = -Math.PI / 2;
-      road.position.set(x, -.083, z);
-      road.receiveShadow = true;
-      roadSurfaces.add(road);
-      var wet = new THREE.Mesh(new THREE.PlaneGeometry(width, depth), wetMaterial);
-      wet.rotation.x = -Math.PI / 2;
-      wet.position.set(x, -.077, z);
-      roadSurfaces.add(wet);
+      roadSegments.push({ x: x, z: z, width: width, depth: depth });
+      wetRoadSegments.push({ x: x, z: z, width: width, depth: depth });
     }
     function addSidewalk(x, z, width, depth) {
-      var walk = new THREE.Mesh(new THREE.PlaneGeometry(width, depth), sidewalkMaterial);
-      walk.rotation.x = -Math.PI / 2;
-      walk.position.set(x, -.095, z);
-      roadSurfaces.add(walk);
+      sidewalkSegments.push({ x: x, z: z, width: width, depth: depth });
     }
     // A five-street district grid surrounds the tower; every junction is built from non-overlapping road segments.
     var districtRoadWidth = outerSideRoadX * 2 + roadWidth;
@@ -948,7 +939,27 @@
       }
     });
 
-        // Batch all lane paint and crosswalks into one instanced draw instead of dozens of meshes.
+        function flushGroundBatch(name, material, segments, y) {
+      if (!segments.length) return null;
+      var mesh = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1), material, segments.length);
+      var dummy = new THREE.Object3D();
+      mesh.name = name;
+      mesh.instanceMatrix.setUsage(THREE.StaticDrawUsage);
+      mesh.castShadow = false;mesh.receiveShadow = false;mesh.frustumCulled = false;
+      segments.forEach(function (item, index) {
+        dummy.position.set(item.x, y, item.z);
+        dummy.rotation.set(-Math.PI / 2, 0, 0);
+        dummy.scale.set(item.width, item.depth, 1);
+        dummy.updateMatrix();mesh.setMatrixAt(index, dummy.matrix);
+      });
+      mesh.instanceMatrix.needsUpdate = true;roadSurfaces.add(mesh);
+      return mesh;
+    }
+    flushGroundBatch("BatchedCityAsphalt", asphalt, roadSegments, -.083);
+    flushGroundBatch("BatchedRoadWetness", wetMaterial, wetRoadSegments, -.077);
+    flushGroundBatch("BatchedCitySidewalks", sidewalkSegments, -.095);
+
+    // Batch all lane paint and crosswalks into one instanced draw instead of dozens of meshes.
     var roadMarkTransforms = [];
     function addRoadMark(x, z, width, depth, y) { roadMarkTransforms.push({ x: x, z: z, width: width, depth: depth, y: y }); }
     function addHorizontalLaneMarks(streetZ, minX, maxX, skipRoadXs) {
