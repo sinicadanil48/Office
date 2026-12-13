@@ -176,7 +176,7 @@
     const entranceZ = safeFront - 0.98;
     const fountain = { x: -Math.min(4.35, halfWidth - 1.45), z: -0.88, radius: 1.30 };
     const parking = { x: Math.min(3.85, halfWidth - 2.0), z: -0.78, width: 3.70, depth: 3.05 };
-    const park = { x: 0, z: backZ + 0.92, width: Math.min(5.35, width - 2.0), depth: 1.58 };
+    const park = { x: 0, z: backZ + 1.02, width: Math.min(5.35, width - 2.0), depth: 1.58 };
     const billboard = { x: -Math.min(4.55, halfWidth - 1.35), z: 1.48, width: 2.48, height: 1.55 };
     const pylon = { x: halfWidth - 0.78, z: backZ + 0.82, radius: 0.55 };
     return {
@@ -498,7 +498,7 @@
       const buildExecutiveCar = (x, color, accentColor, modelIndex) => {
         const car = new THREE.Group();
         car.name = ["ExecutiveGT", "ElectricLuxurySedan", "CorporateSportCoupe"][modelIndex] || "ExecutiveVehicle";
-        car.position.set(x, 0.20, 0.02);
+        car.position.set(x, 0.09, 0.02);
         parking.add(car);
         const body = make(color, 0.20, 0.72, { clearcoat: 1, clearcoatRoughness: 0.05 });
         const bodyDark = make(0x111c29, 0.28, 0.60);
