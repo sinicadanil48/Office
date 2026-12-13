@@ -29,7 +29,7 @@ const root={
 assert.equal(arena.mount(root,{}),null,"A device without a loaded WebGL context must gracefully use the existing Canvas fallback");
 assert.equal(arena.mount(null,{}),null,"A missing arena root must be harmless");
 
-assert.equal(arena.version,15,"The arena API exposes the rebuilt city arena, curved weapons and exact shield collision");
+assert.equal(arena.version,16,"The arena API exposes the rebuilt city arena, curved weapons and exact shield collision");
 const sphereEntry=arena.intersectUnitSphereSegment({x:-2,y:0,z:0},{x:2,y:0,z:0});
 assert.ok(Math.abs(sphereEntry-.25)<1e-9,"Shield collision must return the first segment contact with the unit sphere");
 assert.equal(arena.intersectUnitSphereSegment({x:0,y:0,z:0},{x:2,y:0,z:0}),0,"A projectile already inside an active shield must be stopped at its current position");
@@ -59,6 +59,8 @@ assert.ok(source.includes("function clearBeam(") && source.includes("beams.forEa
 assert.ok(source.includes("function shieldIntersection(") && source.includes("const hitT=intersectUnitSphereSegment(localStart,localEnd);") && source.includes("shieldHit=shieldIntersection(item.to,previousPoint,point,time);") && source.includes("item.to.userData.shield.getWorldPosition(new THREE.Vector3())"), "Rockets must target the shield centre and collide with the correctly transformed ellipsoid surface");
 assert.ok(source.includes("shieldIntersection(item.to,previous,end,time)") && source.includes("function placeBeamSegment(") && source.includes("for(let rest=index+1;rest<count;rest++)item.segments[rest].visible=false"), "Curved laser segments and pulses must stop at the first shield contact");
 assert.ok(source.includes("function rocketTrajectory(") && source.includes("function laserTrajectory(") && source.includes("phase=weaponIndex*") && source.includes("Math.sin(t*Math.PI*2+phase)"), "Rocket and laser paths must visibly weave by weapon index, spread and launch phase");
+assert.ok(source.includes("const entryBase=new THREE.Mesh(shared.boxGeometry,env.deck)") && source.includes("entryDoors=new THREE.InstancedMesh") && source.includes("const canopy=new THREE.Mesh(shared.boxGeometry,env.platform)") && source.includes("lobbyPlanters"), "Battle towers must have a visible glass corporate entrance, canopy, lit signage and landscaped entrance planters");
+assert.ok(source.includes("camera.position.set(distance*(previewMode?.28:.42),targetY+distance*(previewMode?.34:.54),distance*(previewMode?.88:.85))"), "The main battle view must use a higher three-quarter camera while preserving the dedicated lobby-preview angle");
 assert.ok(source.includes("arenaFoundation") && source.includes("factionPads") && source.includes("arenaPylons") && source.includes("arenaScreenTexture"), "The battle environment must render a raised corporate plaza, faction pads, perimeter pylons and animated arena signage");
 assert.ok(source.includes("color:0xc2e0e5") && source.includes("opacity:.42"), "The skyscrapers must expose brighter premium glass and readable office interiors");
 assert.ok(source.includes("effects=next.effects||{}") && source.includes("visualNow+(shieldUntil-epochNow)"), "Realtime shield state must be mapped from epoch time into the renderer clock");
