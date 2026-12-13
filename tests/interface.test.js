@@ -439,4 +439,5 @@ assert.ok(ipoSource.includes('MIN_CAPITAL=250000') && ipoSource.includes('functi
 assert.ok(clanSource.includes('function createHolding(') && clanSource.includes('function donate(') && clanSource.includes('function sendChat('), "Holdings must support creation, treasury investment and chat");
 assert.ok(districtSource.includes('function recordBattle(') && districtSource.includes('function fortify(') && districtSource.includes('function tick('), "Districts must support battle influence, fortification and scheduled AI actions");
 assert.ok(endgameUiSource.includes('function renderIpo(') && endgameUiSource.includes('function renderMap(') && endgameUiSource.includes('eg-city-svg'), "Endgame UI must include the IPO dashboard and interactive SVG city map");
+assert.ok(endgameUiSource.includes("Кнопка IPO откроется после постройки") && endgameUiSource.includes("eligible?"), "The IPO action must remain hidden before the Penthouse and capital requirements are met");
 assert.ok(![endgameStoreSource,ipoSource,clanSource,districtSource,endgameUiSource].some(source=>/TODO|FIXME/.test(source)), "Endgame modules must not contain unfinished TODO/FIXME placeholders");

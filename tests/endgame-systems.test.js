@@ -68,6 +68,12 @@ function run() {
   });
   const created = clans.createHolding({ name: "Aurora Capital Group", tag: "AURA", color: "#b78a4c", emblem: "✦", minElo: 1100 });
   assert.equal(created.ok, true, "A player must be able to create a holding");
+  assert.equal(ipo.perform("garage").ok, true, "A second IPO must also be available after rebuilding the capital threshold");
+  assert.ok(endgame.ipo.unlockedSkins.includes("golden"), "The second IPO must unlock Golden Emirates");
+  assert.ok(endgame.holdings.events.some(event => event.kind === "ipo"), "An IPO must appear in the player's holding event feed");
+  assert.equal(ipo.buyPerk("contracts").ok, true);
+  assert.equal(ipo.buyPerk("contracts").ok, true);
+  assert.equal(Store.modifiers(endgame).contractSlots, 3, "The shareholder tree must unlock a third contract slot");
   assert.equal(clans.getHolding().members[0].role, "president");
   assert.equal(clans.donate(100000).ok, true, "Treasury deposits must increase holding XP and level");
   assert.ok(clans.getHolding().treasury >= 100000);
@@ -112,7 +118,8 @@ function run() {
 
   const serialized = JSON.parse(JSON.stringify(state.endgame));
   const restored = Store.normalize(serialized, identity);
-  assert.equal(restored.ipo.selectedSkin, "cyberpunk");
+  assert.ok(restored.ipo.unlockedSkins.includes("cyberpunk"));
+  assert.ok(restored.ipo.unlockedSkins.includes("golden"));
   assert.equal(restored.holdings.myHoldingId, holdingId);
   assert.equal(restored.map.districts.find(d => d.id === "starter-suburb").ownerId, holdingId);
   assert.equal(restored.holdings.chat.at(-1).holdingId, holdingId);

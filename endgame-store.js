@@ -124,10 +124,12 @@
   return base;
  }
  function modifiers(endgame={}){
-  const safe=normalize(endgame,endgame?.identity||{}),ipo=safe.ipo,tree=ipo.tree||{},myId=safe.holdings.myHoldingId;
-  const holding=safe.holdings.directory.find(h=>h.id===myId)||null,level=holding?holding.level:1;
+  const safe=endgame&&typeof endgame==="object"?endgame:{},ipo=safe.ipo||{},tree=ipo.tree||{};
+  const holdings=safe.holdings||{},directory=Array.isArray(holdings.directory)?holdings.directory:[];
+  const myId=holdings.myHoldingId,holding=directory.find(h=>h.id===myId)||null,level=holding?Number(holding.level)||1:1;
   let districtIncome=0,classDamage=0,construction=0,furniture=0,defense=0,attack=0,prestige=0,shield=0,eloSafe=false;
-  safe.map.districts.forEach(d=>{
+  const districts=Array.isArray(safe.map?.districts)?safe.map.districts:[];
+  districts.forEach(d=>{
    if(!myId||d.ownerId!==myId)return;
    const b=d.bonus||{};
    districtIncome+=Number(b.income)||0;classDamage+=Number(b.classDamage)||0;
@@ -136,7 +138,7 @@
    shield+=Number(b.shield)||0;eloSafe=eloSafe||!!b.eloSafe;
   });
   const clanIncome=level>=2?.10:0,clanShield=level>=3?.08:0,clanElo=level>=4?.12:0;
-  const lifetimeStars=clamp(ipo.lifetimeStars,0,10000);
+  const lifetimeStars=clamp(int(ipo.lifetimeStars),0,10000);
   return {
    incomeMultiplier:(1+lifetimeStars*.15)*(1+districtIncome+clanIncome),prestigeMultiplier:1+prestige,
    constructionDiscount:clamp(construction+(Number(tree.construction)||0)*.035,0,.65),

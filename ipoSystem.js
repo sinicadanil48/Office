@@ -31,7 +31,7 @@
   const hasPenthouse=()=>typeof settings.hasPenthouse==="function"&&!!settings.hasPenthouse();
   function getPreview(){
    const m=metrics(),ipo=getIpo(),capitalFactor=Math.sqrt(m.balance/MIN_CAPITAL);
-   const furnitureFactor=Math.sqrt(m.furnitureValue/150000);
+   const furnitureFactor=Math.sqrt((m.furnitureValue/150000)*Math.max(.5,m.averageLevel));
    const leagueFactor=Math.min(5,Math.log1p(m.rankedWins)*.7+Math.max(0,m.elo-1000)/700);
    const stars=Math.max(1,Math.min(20,Math.floor(.55*capitalFactor+.24*furnitureFactor+.16*leagueFactor)));
    const shares=Math.max(100,Math.floor(m.balance/250+m.furnitureValue/100+m.rankedWins*150+Math.max(0,m.elo-1000)*10));
@@ -65,6 +65,11 @@
    ipo.unlockedSkins=Array.isArray(ipo.unlockedSkins)?ipo.unlockedSkins:["standard"];
    if(offer.firstSkin&&!ipo.unlockedSkins.includes(offer.firstSkin))ipo.unlockedSkins.push(offer.firstSkin);
    ipo.lastDeal={cycle,stars:offer.stars,shares:offer.shares,capital:offer.balance,furnitureValue:offer.furnitureValue,rankedWins:offer.rankedWins,elo:offer.elo,startCapital:offer.startCapital,at:ipo.lastIpoAt,startAt};
+   const holdingId=state.endgame?.holdings?.myHoldingId,holding=state.endgame?.holdings?.directory?.find(item=>item.id===holdingId);
+   if(holding&&Array.isArray(state.endgame.holdings.events)){
+    state.endgame.holdings.events.push({id:"ipo_"+Date.now().toString(36),text:String(state.endgame.identity?.playerName||"Игрок")+" провёл IPO №"+cycle+" · +"+offer.stars+" ★ · "+offer.shares.toLocaleString("ru-RU")+" акций",kind:"ipo",holdingId,at:ipo.lastIpoAt});
+    state.endgame.holdings.events=state.endgame.holdings.events.slice(-40);
+   }
    if(typeof settings.resetCompany==="function")settings.resetCompany(startAt,offer.startCapital);
    else{state.balance=offer.startCapital;state.prestige=0;state.totalEarned=0;}
    if(typeof settings.toast==="function")settings.toast("IPO завершено: +"+offer.stars+" ★ · "+offer.shares.toLocaleString("ru-RU")+" акций. Новый квартал открыт.");
