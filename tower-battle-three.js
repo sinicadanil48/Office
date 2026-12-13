@@ -1488,16 +1488,18 @@
    stars.rotation.y=t*.006;updateCity(time);
    for(let index=0;index<2;index++){
     const tower=index===0?playerTower:opponentTower;
-    if(!tower)return;
+    if(!tower)continue;
     const data=tower.userData;data.updateDrones?.(time);
     const hit=data.damageUntil>time,emped=data.empUntil>time,shielded=data.shieldUntil>time&&!emped,charging=data.chargeUntil>time;
-    (data.weaponRigs||[]).forEach(rig=>{
+    const weaponRigs=data.weaponRigs||[];
+    for(let rigIndex=0;rigIndex<weaponRigs.length;rigIndex++){
+     const rig=weaponRigs[rigIndex];
      const firing=rig.fireUntil>time,flash=firing?(.65+.35*Math.sin(time*.07)):0;
      rig.barrel.position.x=rig.baseBarrelX-(firing?.045*Math.max(0,Math.sin(time*.09)):0);
      rig.muzzleCore.material.opacity=firing?.9:.16;
      rig.muzzleRing.material.opacity=firing?.48+.44*flash:.28;
      rig.muzzleRing.rotation.x=time*.008;
-    });
+    }
     data.beacon.material.emissive.setHex(emped?0x8beaff:palette[data.side].main);
     data.beacon.material.emissiveIntensity=emped?2.8:charging?3.3:1.55+.8*(.5+.5*Math.sin(t*3+index));
     data.bodyMaterial.emissiveIntensity=emped?1.35:hit?1.7:charging ? .9 : .12;
