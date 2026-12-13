@@ -622,29 +622,45 @@
    ring.position.copy(point);scene.add(ring);pushImpact({mesh:ring,start:performance.now(),duration:620,baseScale:1});
    return point;
   }
+  function createParticleBatch(particles,geometry,materialValue,duration,smoke=false){
+   if(!particles.length)return;
+   const mesh=new THREE.InstancedMesh(geometry,materialValue,particles.length);
+   mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+   mesh.frustumCulled=false;mesh.castShadow=false;mesh.receiveShadow=false;
+   const dummy=new THREE.Object3D();
+   particles.forEach((particle,index)=>{
+    dummy.position.copy(particle.position);dummy.rotation.set(0,0,0);
+    dummy.scale.setScalar(particle.scale||.09);dummy.updateMatrix();
+    mesh.setMatrixAt(index,dummy.matrix);
+    if(particle.color!=null)mesh.setColorAt(index,new THREE.Color(particle.color));
+   });
+   mesh.instanceMatrix.needsUpdate=true;
+   if(mesh.instanceColor)mesh.instanceColor.needsUpdate=true;
+   scene.add(mesh);
+   pushDebris({mesh,start:performance.now(),duration,particles,instanced:true,smoke});
+  }
   function createImpactBurst(position,color,heavy=true){
    const ring=new THREE.Mesh(new THREE.TorusGeometry(.24,.045,8,36),new THREE.MeshBasicMaterial({color,transparent:true,opacity:.95,depthWrite:false,blending:THREE.AdditiveBlending}));
    ring.position.copy(position);ring.rotation.x=Math.PI/2;scene.add(ring);
    pushImpact({mesh:ring,start:performance.now(),duration:850,baseScale:1});
-   const count=heavy?26:15;
+   const count=heavy?26:15,sparks=[];
    for(let i=0;i<count;i++){
     const sparkColor=i%3===0?0xfff0c3:i%3===1?0xffbc66:color;
-    const geometry=i%3===0?new THREE.BoxGeometry(.09,.09,.09):new THREE.SphereGeometry(.055,7,6);
-    const mesh=new THREE.Mesh(geometry,new THREE.MeshBasicMaterial({color:sparkColor,transparent:true,opacity:.98}));
-    mesh.position.copy(position);
-    scene.add(mesh);
     const angle=Math.random()*Math.PI*2,speed=.8+Math.random()*(heavy?3.8:2.5);
-    pushDebris({mesh,start:performance.now(),duration:650+Math.random()*700,
+    sparks.push({
+     position:position.clone(),
      velocity:new THREE.Vector3(Math.cos(angle)*speed,1.0+Math.random()*(heavy?4.5:2.8),Math.sin(angle)*speed*.55),
-     gravity:heavy?5.8:4.2,spin:(Math.random()-.5)*8});
+     gravity:heavy?5.8:4.2,spin:(Math.random()-.5)*8,scale:i%3===0?.09:.055,color:sparkColor
+    });
    }
-   for(let i=0;i<(heavy?7:4);i++){
-    const smokeMaterial=new THREE.MeshBasicMaterial({color:0x647783,transparent:true,opacity:.2,depthWrite:false});
-    const smoke=new THREE.Mesh(new THREE.SphereGeometry(.15+Math.random()*.14,8,7),smokeMaterial);
-    smoke.position.copy(position);smoke.position.x+=(Math.random()-.5)*.55;scene.add(smoke);
-    pushDebris({mesh:smoke,start:performance.now(),duration:1100+Math.random()*800,
-     velocity:new THREE.Vector3((Math.random()-.5)*.6,.65+Math.random()*.7,(Math.random()-.5)*.3),gravity:-.12,spin:0,smoke:true});
-   }
+   createParticleBatch(sparks,shared.boxGeometry,new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.98,depthWrite:false,blending:THREE.AdditiveBlending}),1350,false);
+   const smokeCount=heavy?7:4,smoke=[];
+   for(let i=0;i<smokeCount;i++)smoke.push({
+    position:position.clone().add(new THREE.Vector3((Math.random()-.5)*.55,0,0)),
+    velocity:new THREE.Vector3((Math.random()-.5)*.6,.65+Math.random()*.7,(Math.random()-.5)*.3),
+    gravity:-.12,spin:0,scale:.15+Math.random()*.14,color:0x647783
+   });
+   createParticleBatch(smoke,shared.sphereGeometry,new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.2,depthWrite:false}),1900,true);
    cameraShakeUntil=performance.now()+(heavy?640:480);cameraShakeStrength=Math.max(cameraShakeStrength,heavy ? .28 : .17);
    impactLight.color.setHex(color);impactLight.position.copy(position);impactLightPeak=heavy?72:46;impactLightUntil=performance.now()+360;triggerArenaFlash(color,heavy ? .32 : .2);
   }
@@ -654,25 +670,24 @@
    data.collapse={startedAt:now,direction};
    createImpactBurst(new THREE.Vector3(tower.position.x,.52,1.23),palette[data.side].main,true);
    triggerArenaFlash(palette[data.side].bright,.42);cameraShakeUntil=now+920;cameraShakeStrength=Math.max(cameraShakeStrength,.4);impactLight.color.setHex(palette[data.side].bright);impactLight.position.set(tower.position.x,.9,1.23);impactLightPeak=112;impactLightUntil=now+620;
-    for(let i=0;i<34;i++){
+   const shards=[];
+   for(let i=0;i<34;i++){
     const width=.12+Math.random()*.2,height=.1+Math.random()*.2,depth=.1+Math.random()*.12;
-    const shard=new THREE.Mesh(new THREE.BoxGeometry(width,height,depth),new THREE.MeshStandardMaterial({
-     color:i%3===0?palette[data.side].bright:palette[data.side].deep,emissive:palette[data.side].main,emissiveIntensity:.22,
-     metalness:.45,roughness:.48,transparent:true,opacity:.96
-    }));
-    shard.position.set(tower.position.x+(Math.random()-.5)*1.1,.55+Math.random()*data.spec.height,1.25+(Math.random()-.5)*.35);
-    scene.add(shard);
-    pushDebris({mesh:shard,start:now,duration:1450+Math.random()*900,
+    shards.push({
+     position:new THREE.Vector3(tower.position.x+(Math.random()-.5)*1.1,.55+Math.random()*data.spec.height,1.25+(Math.random()-.5)*.35),
      velocity:new THREE.Vector3(direction*(1.2+Math.random()*2.8),.9+Math.random()*2.5,(Math.random()-.5)*1.25),
-     gravity:7.2,spin:(Math.random()-.5)*10});
+     gravity:7.2,spin:(Math.random()-.5)*10,scale:Math.max(width,height,depth),
+     color:i%3===0?palette[data.side].bright:palette[data.side].deep
+    });
    }
-   for(let i=0;i<8;i++){
-    const smokeMaterial=new THREE.MeshBasicMaterial({color:0x758895,transparent:true,opacity:.24,depthWrite:false});
-    const smoke=new THREE.Mesh(new THREE.SphereGeometry(.22+Math.random()*.2,8,7),smokeMaterial);
-    smoke.position.set(tower.position.x+(Math.random()-.5)*1.2,.22+Math.random()*.2,1.2+(Math.random()-.5)*.5);scene.add(smoke);
-    pushDebris({mesh:smoke,start:now,duration:1500+Math.random()*800,
-     velocity:new THREE.Vector3((Math.random()-.5)*.7,.45+Math.random()*.55,(Math.random()-.5)*.3),gravity:-.12,spin:0,smoke:true});
-   }
+   createParticleBatch(shards,shared.boxGeometry,new THREE.MeshStandardMaterial({color:0xffffff,emissive:palette[data.side].main,emissiveIntensity:.22,metalness:.45,roughness:.48,transparent:true,opacity:.96}),2350,false);
+   const smoke=[];
+   for(let i=0;i<8;i++)smoke.push({
+    position:new THREE.Vector3(tower.position.x+(Math.random()-.5)*1.2,.22+Math.random()*.2,1.2+(Math.random()-.5)*.5),
+    velocity:new THREE.Vector3((Math.random()-.5)*.7,.45+Math.random()*.55,(Math.random()-.5)*.3),
+    gravity:-.12,spin:0,scale:.22+Math.random()*.2,color:0x758895
+   });
+   createParticleBatch(smoke,shared.sphereGeometry,new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.24,depthWrite:false}),2300,true);
   }
   function applyDamage(targetSide,amount,critical=false,sabotage=false){
    const target=targetSide==="player"?playerTower:opponentTower;
