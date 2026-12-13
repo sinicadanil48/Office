@@ -584,20 +584,24 @@
     amber.name = "CityTrafficSignalAmber";
     green.name = "CityTrafficSignalGreen";
     var lastUpdate = -Infinity;
+    var redOn = new THREE.Color(0xff4650), redOff = new THREE.Color(0x42161c);
+    var amberOn = new THREE.Color(0xffd166), amberOff = new THREE.Color(0x44351d);
+    var greenOn = new THREE.Color(0x45e0a0), greenOff = new THREE.Color(0x173b2e);
     function update(time) {
       if (time - lastUpdate < .25) return;
       lastUpdate = time;
-      positions.forEach(function (item, index) {
+      for (var index = 0; index < positions.length; index++) {
+        var item = positions[index];
         var phase = ((Number(time) || 0) + (Number(item.offset) || 0)) % 18;
         if (phase < 0) phase += 18;
         var isGreen = phase < 8, isAmber = phase >= 8 && phase < 10, isRed = phase >= 10;
-        red.setColorAt(index, new THREE.Color(isRed ? 0xff4650 : 0x42161c));
-        amber.setColorAt(index, new THREE.Color(isAmber ? 0xffd166 : 0x44351d));
-        green.setColorAt(index, new THREE.Color(isGreen ? 0x45e0a0 : 0x173b2e));
-      });
-      [red, amber, green].forEach(function (mesh) {
-        if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
-      });
+        red.setColorAt(index, isRed ? redOn : redOff);
+        amber.setColorAt(index, isAmber ? amberOn : amberOff);
+        green.setColorAt(index, isGreen ? greenOn : greenOff);
+      }
+      if (red.instanceColor) red.instanceColor.needsUpdate = true;
+      if (amber.instanceColor) amber.instanceColor.needsUpdate = true;
+      if (green.instanceColor) green.instanceColor.needsUpdate = true;
     }
     update(0);
     return update;
@@ -1213,28 +1217,31 @@
     function update(time) {
       if (time - lastTrafficUpdate < 1 / 60) return;
       lastTrafficUpdate = time;
-      cars.forEach(function (car, i) {
-        var laneRoute=car.direction>0?forwardRoute:reverseRoute;
-        var u=((car.start+time*car.speed*car.direction/laneRoute.length)%1+1)%1;
-        var routePosition=u*laneRoute.samples,sampleA=Math.floor(routePosition)%laneRoute.samples;
-        var sampleB=(sampleA+1)%laneRoute.samples,blend=routePosition-Math.floor(routePosition);
-        var yawA=laneRoute.yaw[sampleA],yawB=laneRoute.yaw[sampleB];
-        var yawDelta=Math.atan2(Math.sin(yawB-yawA),Math.cos(yawB-yawA));
-        car.x=laneRoute.x[sampleA]+(laneRoute.x[sampleB]-laneRoute.x[sampleA])*blend;
-        car.z=laneRoute.z[sampleA]+(laneRoute.z[sampleB]-laneRoute.z[sampleA])*blend;
-        car.yaw=yawA+yawDelta*blend+(car.direction<0?Math.PI:0);
+      for (var i = 0; i < cars.length; i++) {
+        var car = cars[i], laneRoute = car.direction > 0 ? forwardRoute : reverseRoute;
+        var u = ((car.start + time * car.speed * car.direction / laneRoute.length) % 1 + 1) % 1;
+        var routePosition = u * laneRoute.samples, sampleA = Math.floor(routePosition) % laneRoute.samples;
+        var sampleB = (sampleA + 1) % laneRoute.samples, blend = routePosition - Math.floor(routePosition);
+        var yawA = laneRoute.yaw[sampleA], yawB = laneRoute.yaw[sampleB];
+        var yawDelta = Math.atan2(Math.sin(yawB - yawA), Math.cos(yawB - yawA));
+        car.x = laneRoute.x[sampleA] + (laneRoute.x[sampleB] - laneRoute.x[sampleA]) * blend;
+        car.z = laneRoute.z[sampleA] + (laneRoute.z[sampleB] - laneRoute.z[sampleA]) * blend;
+        car.yaw = yawA + yawDelta * blend + (car.direction < 0 ? Math.PI : 0);
         place(body, i, car, 0, 0, 0, car.profile.body);
         place(roof, i, car, -.04, .255, 0, car.profile.roof);
         place(taxiSigns, i, car, -.04, .445, 0, car.profile.taxi ? [1, 1, 1] : [0, 0, 0]);
-        place(glass, i * 2, car, -.04, .28, .267);place(glass, i * 2 + 1, car, -.04, .28, -.267);
-        place(headlights, i * 2, car, .61, .045, .205);place(headlights, i * 2 + 1, car, .61, .045, -.205);
-        place(taillights, i * 2, car, -.61, .045, .205);place(taillights, i * 2 + 1, car, -.61, .045, -.205);
+        place(glass, i * 2, car, -.04, .28, .267); place(glass, i * 2 + 1, car, -.04, .28, -.267);
+        place(headlights, i * 2, car, .61, .045, .205); place(headlights, i * 2 + 1, car, .61, .045, -.205);
+        place(taillights, i * 2, car, -.61, .045, .205); place(taillights, i * 2 + 1, car, -.61, .045, -.205);
         if (headlightGlow) place(headlightGlow, i, car, 1.03, -.025, 0);
         var wheelIndex = i * 4;
         for (var side = -1; side <= 1; side += 2)
           for (var axle = -1; axle <= 1; axle += 2) place(wheels, wheelIndex++, car, axle * .39, -.035, side * .285);
-      });
-      [body, roof, glass, headlights, taillights, wheels, taxiSigns].forEach(function (mesh) { mesh.instanceMatrix.needsUpdate = true; });
+      }
+      body.instanceMatrix.needsUpdate = true; roof.instanceMatrix.needsUpdate = true;
+      glass.instanceMatrix.needsUpdate = true; headlights.instanceMatrix.needsUpdate = true;
+      taillights.instanceMatrix.needsUpdate = true; wheels.instanceMatrix.needsUpdate = true;
+      taxiSigns.instanceMatrix.needsUpdate = true;
       if (headlightGlow) headlightGlow.instanceMatrix.needsUpdate = true;
     }
     update(0);
@@ -1285,25 +1292,25 @@
     }
     function update(time){
       if(time-lastUpdate<1/60)return;lastUpdate=time;
-      vehicles.forEach(function(vehicle,index){
-        var laneRoute=vehicle.direction>0?forwardRoute:reverseRoute;
-        var progress=((vehicle.start+time*vehicle.speed*vehicle.direction/laneRoute.length)%1+1)%1;
-        var sample=progress*laneRoute.samples,a=Math.floor(sample)%laneRoute.samples;
-        var b=(a+1)%laneRoute.samples,blend=sample-Math.floor(sample);
-        var delta=Math.atan2(Math.sin(laneRoute.yaw[b]-laneRoute.yaw[a]),Math.cos(laneRoute.yaw[b]-laneRoute.yaw[a]));
-        vehicle.x=laneRoute.x[a]+(laneRoute.x[b]-laneRoute.x[a])*blend;
-        vehicle.z=laneRoute.z[a]+(laneRoute.z[b]-laneRoute.z[a])*blend;
-        vehicle.yaw=laneRoute.yaw[a]+delta*blend+(vehicle.direction<0?Math.PI:0);
-        place(body,index,vehicle,0,.31,0);place(roof,index,vehicle,-.03,.76,0);
-        place(sideGlass,index*2,vehicle,-.06,.48,.475);place(sideGlass,index*2+1,vehicle,-.06,.48,-.475);
-        place(endGlass,index*2,vehicle,1.676,.49,0);place(endGlass,index*2+1,vehicle,-1.676,.49,0);
+      for (var index = 0; index < vehicles.length; index++) {
+        var vehicle = vehicles[index], laneRoute = vehicle.direction > 0 ? forwardRoute : reverseRoute;
+        var progress = ((vehicle.start + time * vehicle.speed * vehicle.direction / laneRoute.length) % 1 + 1) % 1;
+        var sample = progress * laneRoute.samples, a = Math.floor(sample) % laneRoute.samples;
+        var b = (a + 1) % laneRoute.samples, blend = sample - Math.floor(sample);
+        var delta = Math.atan2(Math.sin(laneRoute.yaw[b] - laneRoute.yaw[a]), Math.cos(laneRoute.yaw[b] - laneRoute.yaw[a]));
+        vehicle.x = laneRoute.x[a] + (laneRoute.x[b] - laneRoute.x[a]) * blend;
+        vehicle.z = laneRoute.z[a] + (laneRoute.z[b] - laneRoute.z[a]) * blend;
+        vehicle.yaw = laneRoute.yaw[a] + delta * blend + (vehicle.direction < 0 ? Math.PI : 0);
+        place(body,index,vehicle,0,.31,0); place(roof,index,vehicle,-.03,.76,0);
+        place(sideGlass,index*2,vehicle,-.06,.48,.475); place(sideGlass,index*2+1,vehicle,-.06,.48,-.475);
+        place(endGlass,index*2,vehicle,1.676,.49,0); place(endGlass,index*2+1,vehicle,-1.676,.49,0);
         place(routePanel,index,vehicle,1.70,.83,0);
-        place(lights,index*2,vehicle,1.70,.13,.30);place(lights,index*2+1,vehicle,1.70,.13,-.30);
-        place(rearLights,index*2,vehicle,-1.70,.13,.30);place(rearLights,index*2+1,vehicle,-1.70,.13,-.30);
+        place(lights,index*2,vehicle,1.70,.13,.30); place(lights,index*2+1,vehicle,1.70,.13,-.30);
+        place(rearLights,index*2,vehicle,-1.70,.13,.30); place(rearLights,index*2+1,vehicle,-1.70,.13,-.30);
         var wheel=index*4;
         for(var side=-1;side<=1;side+=2)for(var axle=-1;axle<=1;axle+=2)place(wheels,wheel++,vehicle,axle*1.08,-.055,side*.40);
-      });
-      meshes.forEach(function(mesh){mesh.instanceMatrix.needsUpdate=true;});
+      }
+      for (var meshIndex = 0; meshIndex < meshes.length; meshIndex++) meshes[meshIndex].instanceMatrix.needsUpdate = true;
     }
     update(0);parent.userData.transitBusCount=count;return update;
   }
@@ -1580,21 +1587,21 @@
       // City time is already in seconds; 15 Hz is enough for convincing walk cycles.
       if (time - lastUpdate < 1 / 30) return;
       lastUpdate = time;
-      people.forEach(function (person, index) {
-        var path = person.path, length = path.end - path.start;
+      for (var index = 0; index < people.length; index++) {
+        var person = people[index], path = person.path, length = path.end - path.start;
         var progress = ((person.progress + time * person.speed * person.direction / length) % 1 + 1) % 1;
         var along = path.start + progress * length;
         var x = path.axis === "x" ? along : path.fixed + (index % 2 ? .18 : -.18);
         var z = path.axis === "x" ? path.fixed + (index % 2 ? .18 : -.18) : along;
         var yaw = path.axis === "x" ? (person.direction > 0 ? Math.PI / 2 : -Math.PI / 2) : (person.direction > 0 ? 0 : Math.PI);
-        var phase = time * 6.0 + person.phase,swing = Math.sin(phase) * .34,bob = Math.abs(Math.sin(phase)) * .025;
-        setPart(torso,index,x,.43+bob,z,yaw,0);setPart(heads,index,x,.705+bob,z,yaw,Math.sin(phase*.5)*.025);
-        var base=index*4;
+        var phase = time * 6.0 + person.phase, swing = Math.sin(phase) * .34, bob = Math.abs(Math.sin(phase)) * .025;
+        setPart(torso,index,x,.43+bob,z,yaw,0); setPart(heads,index,x,.705+bob,z,yaw,Math.sin(phase*.5)*.025);
+        var base = index * 4;
         setPart(limbs,base,x-Math.cos(yaw)*.14,.49+bob,z+Math.sin(yaw)*.14,yaw,-swing*.65);
         setPart(limbs,base+1,x+Math.cos(yaw)*.14,.49+bob,z-Math.sin(yaw)*.14,yaw,swing*.65);
         setPart(limbs,base+2,x-Math.cos(yaw)*.052,.20+bob,z+Math.sin(yaw)*.052,yaw,swing);
         setPart(limbs,base+3,x+Math.cos(yaw)*.052,.20+bob,z-Math.sin(yaw)*.052,yaw,-swing);
-      });
+      }
       torso.instanceMatrix.needsUpdate=true;heads.instanceMatrix.needsUpdate=true;limbs.instanceMatrix.needsUpdate=true;
     }
     update(0);return update;

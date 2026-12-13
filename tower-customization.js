@@ -782,42 +782,41 @@
     group.userData.update = now => {
       if (group.userData.disposed) return;
       const t = Number(now) || 0;
-      animations.forEach((mesh, index) => {
-        if (mesh.geometry && mesh.geometry.type === "TorusGeometry") {
-          mesh.rotation.z += 0.0012 * Math.sin(t * 0.7 + index * 0.3);
-        }
+      for (let index = 0; index < animations.length; index++) {
+        const mesh = animations[index];
+        if (mesh.geometry && mesh.geometry.type === "TorusGeometry") mesh.rotation.z += 0.0012 * Math.sin(t * 0.7 + index * 0.3);
         if (mesh.material && mesh.material.emissive) mesh.material.emissiveIntensity = 0.78 + Math.sin(t * 1.45 + index * 0.31) * 0.20;
-      });
-      fountainJets.forEach(entry => {
-        entry.transforms.forEach((item, index) => {
-          const pulse = 0.70 + 0.30 * Math.sin(t * 2.2 + index * 0.75 + entry.phase);
+      }
+      for (let entryIndex = 0; entryIndex < fountainJets.length; entryIndex++) {
+        const entry = fountainJets[entryIndex];
+        for (let index = 0; index < entry.transforms.length; index++) {
+          const item = entry.transforms[index], pulse = 0.70 + 0.30 * Math.sin(t * 2.2 + index * 0.75 + entry.phase);
           jetDummy.position.set(item.x, entry.baseY + pulse * 0.28, item.z);
           jetDummy.rotation.set(0, 0, 0);
           jetDummy.scale.set(item.sx, 0.30 + pulse * 0.70, item.sz);
           jetDummy.updateMatrix();
           entry.mesh.setMatrixAt(index, jetDummy.matrix);
-        });
+        }
         entry.mesh.instanceMatrix.needsUpdate = true;
-      });
-      sculptureRings.forEach((entry, index) => {
-        entry.outer.rotation.y += 0.008;
-        entry.middle.rotation.x += 0.006;
-        entry.crystal.rotation.y -= 0.010;
-        entry.core.rotation.y += 0.014;
+      }
+      for (let index = 0; index < sculptureRings.length; index++) {
+        const entry = sculptureRings[index];
+        entry.outer.rotation.y += 0.008; entry.middle.rotation.x += 0.006;
+        entry.crystal.rotation.y -= 0.010; entry.core.rotation.y += 0.014;
         entry.core.scale.setScalar(1 + Math.sin(t * 2.4 + index) * 0.07);
-      });
-      rotatingPylons.forEach((entry, index) => {
-        entry.orbitalA.rotation.z += 0.009;
-        entry.orbitalB.rotation.x += 0.007;
-        entry.orbitalC.rotation.y -= 0.011;
+      }
+      for (let index = 0; index < rotatingPylons.length; index++) {
+        const entry = rotatingPylons[index];
+        entry.orbitalA.rotation.z += 0.009; entry.orbitalB.rotation.x += 0.007; entry.orbitalC.rotation.y -= 0.011;
         if (entry.coreLight) entry.coreLight.intensity = 0.52 + Math.sin(t * 2.2 + index) * 0.12;
-      });
-      billboards.forEach(entry => {
-        if (t - entry.lastUpdate < 0.09) return;
+      }
+      for (let index = 0; index < billboards.length; index++) {
+        const entry = billboards[index];
+        if (t - entry.lastUpdate < 0.09) continue;
         entry.lastUpdate = t;
         entry.draw(t * 1000);
         entry.texture.needsUpdate = true;
-      });
+      }
     };
     group.userData.dispose = () => {
       if (group.userData.disposed) return;

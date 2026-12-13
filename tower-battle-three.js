@@ -89,15 +89,15 @@
    function updateFloatingLabels(){
     if(!floatingLabels.length)return;
     camera.updateMatrixWorld();
-    floatingLabels.forEach(item=>{
-     if(!item.node.isConnected)return;
-     const tower=item.side==="player"?playerTower:opponentTower;if(!tower)return;
+    for(let index=0;index<floatingLabels.length;index++){
+     const item=floatingLabels[index];if(!item.node.isConnected)continue;
+     const tower=item.side==="player"?playerTower:opponentTower;if(!tower)continue;
      const point=labelProjectScratch.set(tower.position.x,.34+tower.userData.spec.height*item.heightFactor,.82).project(camera);
      const x=(point.x*.5+.5)*width,y=(-point.y*.5+.5)*height;
      item.node.style.left=clamp(x,34,width-34)+"px";
      item.node.style.top=clamp(y-item.stackIndex*42,30,height-38)+"px";
      item.node.style.transform="translate(-50%,-110%)";
-    });
+    }
    }
    function triggerArenaFlash(color,alpha=.22){
     if(!flashLayer||!view.requestAnimationFrame)return;
@@ -387,8 +387,13 @@
   const trafficEpoch=performance.now();
   function updateCity(time){
    const elapsed=Math.max(0,(time-trafficEpoch)/1000);
-   traffic.forEach(item=>{const span=22;let z=((item.baseZ+elapsed*item.speed+span/2)%span+span)%span-span/2;item.group.position.z=z;});
-   streetLights.forEach(item=>{item.glow.intensity=4.5+.65*(.5+.5*Math.sin(time*.002+item.phase));});
+   for(let index=0;index<traffic.length;index++){
+    const item=traffic[index],span=22,z=((item.baseZ+elapsed*item.speed+span/2)%span+span)%span-span/2;
+    item.group.position.z=z;
+   }
+   for(let index=0;index<streetLights.length;index++){
+    const item=streetLights[index];item.glow.intensity=4.5+.65*(.5+.5*Math.sin(time*.002+item.phase));
+   }
   }
   const platformGeometry=new THREE.BoxGeometry(3.65,.27,3.18);
   const ringGeometry=new THREE.EdgesGeometry(new THREE.BoxGeometry(3.69,.29,3.22));
@@ -590,8 +595,8 @@
    function updateDrones(time){
     if(time-lastDroneUpdate<1000/24)return;
     lastDroneUpdate=time;
-    dronePhases.forEach((phase,index)=>{
-     const direction=side==="player"?1:-1,angle=time*.00068*direction+phase;
+    for(let index=0;index<dronePhases.length;index++){
+     const phase=dronePhases[index],direction=side==="player"?1:-1,angle=time*.00068*direction+phase;
      const radius=1.28,x=Math.cos(angle)*radius,z=Math.sin(angle)*.92*radius;
      const y=.34+spec.height+.76+Math.sin(time*.0021+phase)*.11;
      droneDummy.position.set(x,y,z);droneDummy.rotation.set(.035*Math.sin(time*.003+phase),-angle+Math.PI/2,.045*Math.cos(time*.002+phase));
@@ -604,7 +609,7 @@
       droneDummy.position.set(x+Math.cos(angle)*sideOffset,y+.045,z-Math.sin(angle)*sideOffset);
       droneDummy.rotation.set(0,0,0);droneDummy.scale.set(.055,.055,.055);droneDummy.updateMatrix();droneLeds.setMatrixAt(base,droneDummy.matrix);
      }
-    });
+    }
     droneBodies.instanceMatrix.needsUpdate=true;droneRotors.instanceMatrix.needsUpdate=true;droneLeds.instanceMatrix.needsUpdate=true;
    }
    updateDrones(0);

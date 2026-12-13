@@ -6422,12 +6422,22 @@ function towerBuildOverview(mainStack=false,overviewMode=towerOverviewMode,inclu
  const territoryDecor=!mainStack&&window.OfficeTowerCustomization?window.OfficeTowerCustomization.buildScene(THREE,root,state,{towerSize:maxFloorSize,site:landscape,corporateName:state.viewing?.nick||player,username:state.viewing?.username||state.viewing?.nick||player}):null;
  root.userData.animate=now=>{
   if(cityEnvironment&&cityEnvironment.update){try{cityEnvironment.update(now);}catch(cityError){console.warn("Office City traffic animation stopped safely.",cityError);cityEnvironment.update=null;}}
-  animationWorkers.forEach(w=>{const t=now*2.6+w.phase;w.left.rotation.z=-.42+Math.sin(t)*.035;w.right.rotation.z=.42+Math.cos(t*1.08)*.035;w.head.rotation.y=Math.sin(now*.55+w.phase)*.05;});
-  towerObjectUpdates.forEach(update=>{try{update(now);}catch(error){}});
-  animationPulseMaterials.forEach((m,i)=>{m.emissiveIntensity=.24+.08*Math.sin(now*1.15+i*.4);});
-  towerCars.forEach(car=>{const range=(landscape?.siteWidth||maxFloorSize+7)-2,x=((car.startX+now*car.speed+range*.5)%range+range)%range-range*.5;car.group.position.x=x;});
+  for(let index=0;index<animationWorkers.length;index++){
+   const w=animationWorkers[index],t=now*2.6+w.phase;
+   w.left.rotation.z=-.42+Math.sin(t)*.035;w.right.rotation.z=.42+Math.cos(t*1.08)*.035;w.head.rotation.y=Math.sin(now*.55+w.phase)*.05;
+  }
+  for(let index=0;index<towerObjectUpdates.length;index++){try{towerObjectUpdates[index](now);}catch(error){}}
+  for(let index=0;index<animationPulseMaterials.length;index++){
+   const material=animationPulseMaterials[index];material.emissiveIntensity=.24+.08*Math.sin(now*1.15+index*.4);
+  }
+  const carRange=(landscape?.siteWidth||maxFloorSize+7)-2;
+  for(let index=0;index<towerCars.length;index++){
+   const car=towerCars[index],x=((car.startX+now*car.speed+carRange*.5)%carRange+carRange)%carRange-carRange*.5;
+   car.group.position.x=x;
+  }
   if(territoryDecor?.userData?.update)territoryDecor.userData.update(now);
-  if(beacon)beacon.intensity=1.6+.3*Math.sin(now*2.1);if(roofBeacon)roofBeacon.intensity=1.0+.28*Math.sin(now*1.6);
+  if(beacon)beacon.intensity=1.6+.3*Math.sin(now*2.1);
+  if(roofBeacon)roofBeacon.intensity=1.0+.28*Math.sin(now*1.6);
  };
  root.userData.floorMeshes=floorMeshes;root.userData.floorGroups=floorGroups;root.userData.previewHit=previewHit;root.userData.site=landscape;
  if(mainStack){root.position.set(0,0,0);threeBuildingStackGroup=root;threeScene.add(root);}
