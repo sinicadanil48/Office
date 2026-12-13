@@ -763,10 +763,11 @@
    data.structure.add(mark);data.damageMarks.push(mark);
   }
   function shieldSurfacePoint(tower,position){
-   const point=position.clone(),data=tower.userData,centerY=tower.position.y+.34+data.spec.height*.5;
-   const vertical=clamp((point.y-centerY)/data.shield.scale.y,-.92,.92);
-   point.z=tower.position.z+data.shield.scale.z*Math.sqrt(1-vertical*vertical)+.035;
-   return point;
+   const shield=tower.userData.shield;tower.updateMatrixWorld(true);
+   const local=shield.worldToLocal(position.clone());
+   if(local.lengthSq()<1e-8)local.set(0,0,1);
+   local.normalize();
+   return shield.localToWorld(local);
   }
   function createShieldContact(tower,position,color){
    if(!tower||!position)return null;
@@ -1099,7 +1100,7 @@
       if(!item.visualOnly)showCombatCallout(item.to.userData.side,0,false,false,true);
      }else if(item.landed&&!item.visualOnly)applyDamage(item.to.userData.side,item.damage,item.critical,item.sabotage);
      else if(!item.landed&&!item.visualOnly){item.to.userData.shieldUntil=time+1450;showCombatCallout(item.to.userData.side,0,false,false,true);createImpactBurst(trajectory(1),0x9fefff,true);}
-     else if(item.visualOnly&&item.landed)createImpactBurst(laserTrajectory(item.from,item.to,1,item.weaponIndex||0,item.launchTime),item.color,false);
+     else if(item.visualOnly&&item.landed)createImpactBurst(trajectory(1),item.color,false);
      return false;
     }
     return true;
