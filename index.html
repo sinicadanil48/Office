@@ -1372,7 +1372,7 @@ window.addEventListener("unhandledrejection",function(e){showOfficeFatal("Unhand
 <script src="./clanSystem.js?v=20261213-endgame-v3"></script>
 <script src="./cityMapSystem.js?v=20261213-endgame-v3"></script>
 <script src="./endgame-ui.js?v=20261213-endgame-v3"></script>
-<script src="./tower-customization.js?v=20261213-territory-architecture-v1"></script>
+<script src="./tower-customization.js?v=20261213-territory-atrium-v2"></script>
 <script>
 (function(){
 "use strict";
@@ -6204,8 +6204,8 @@ function towerBuildOverview(mainStack=false,overviewMode=towerOverviewMode,inclu
    }
   };
   addBuildingPlot(activePlotWidth,activePlotDepth);
-  const roadZ=siteCenterZ+siteDepth*.29;
-  return {citySiteSize,siteWidth,siteDepth,siteCenterZ,roadZ,siteTop,activePlotWidth,activePlotDepth,garageMode};
+  const roadWidth=3.7,roadZ=siteCenterZ+siteDepth*.29;
+  return {citySiteSize,siteWidth,siteDepth,siteCenterZ,roadZ,roadWidth,siteTop,activePlotWidth,activePlotDepth,garageMode};
  };
  const landscape=!mainStack?buildTowerLandscape():null;
  let cityEnvironment=null;
@@ -6411,7 +6411,7 @@ function towerBuildOverview(mainStack=false,overviewMode=towerOverviewMode,inclu
  if(window.OfficeTowerCustomization&&floors.length&&Number(floors[floors.length-1]?.id)>0)window.OfficeTowerCustomization.decorateRoof(THREE,roofGroup,state.towerSkinId||"standard",maxFloorSize,(floors.length-1)*FLOOR_SPACING+FLOOR_WALL_HEIGHT+.11);
  let beacon=null;
  if(!mainStack){const towerX=landscape?.towerSiteX||0;beacon=new THREE.PointLight(0x42c8e8,1.8,15);beacon.position.set(towerX+maxFloorSize*.35,(floors.length-1)*FLOOR_SPACING+2.8,-maxFloorSize*.34);root.add(beacon);const warm=new THREE.PointLight(0xf4bd62,1.0,12);warm.position.set(towerX-maxFloorSize*.32,Math.max(1,(floors.length-1)*FLOOR_SPACING+1.8),maxFloorSize*.25);root.add(warm);}
- const territoryDecor=!mainStack&&window.OfficeTowerCustomization?window.OfficeTowerCustomization.buildScene(THREE,root,state,{towerSize:maxFloorSize}):null;
+ const territoryDecor=!mainStack&&window.OfficeTowerCustomization?window.OfficeTowerCustomization.buildScene(THREE,root,state,{towerSize:maxFloorSize,site:landscape,corporateName:state.viewing?.nick||player,username:state.viewing?.username||state.viewing?.nick||player}):null;
  root.userData.animate=now=>{
   if(cityEnvironment&&cityEnvironment.update){try{cityEnvironment.update(now);}catch(cityError){console.warn("Office City traffic animation stopped safely.",cityError);cityEnvironment.update=null;}}
   animationWorkers.forEach(w=>{const t=now*2.6+w.phase;w.left.rotation.z=-.42+Math.sin(t)*.035;w.right.rotation.z=.42+Math.cos(t*1.08)*.035;w.head.rotation.y=Math.sin(now*.55+w.phase)*.05;});
