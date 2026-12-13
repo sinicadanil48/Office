@@ -224,3 +224,6 @@ Reference URLs:
 - Exposed the existing street-grid bounds as scene metadata so future city additions can be checked against the established perimeter.
 - Did not move, resize or add roads, blocks, nearby buildings, skyline rings, city fog boundaries, camera framing, the Garage or the Tower.
 - Advanced the procedural city cache key and added regression assertions for the original street footprint and the in-bounds shelter placement.
+
+
+- Follow-up geometry review: tactile boarding pads are rotated into the horizontal sidewalk plane. The exported street-grid envelope now includes the full main-boulevard length as well as the outer cross-streets; this metadata does not alter any geometry.

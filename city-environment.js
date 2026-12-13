@@ -680,8 +680,10 @@
         side: THREE.DoubleSide, depthWrite: false
       });
     })(), stops.length);
+    var tactileGeometry = new THREE.PlaneGeometry(2.85, .24);
+    tactileGeometry.rotateX(-Math.PI / 2);
     var tactileStrips = new THREE.InstancedMesh(
-      new THREE.PlaneGeometry(2.85, .24),
+      tactileGeometry,
       new THREE.MeshStandardMaterial({ color: 0xb9a77d, roughness: .92, metalness: 0 }),
       stops.length
     );
@@ -703,7 +705,7 @@
       place(benchSupports, index * 2 + 1, stop.x + .62, .25, stop.z + stop.side * .12, 0, .09, .50, .09);
       place(signCases, index, stop.x + 1.60, 1.88, stop.z - stop.side * .57, signYaw, .48, .88, .10);
       place(signFaces, index, stop.x + 1.60, 1.88, stop.z - stop.side * .625, signYaw, 1, 1, 1);
-      place(tactileStrips, index, stop.x - .12, -.078, stop.z - stop.side * .50, -Math.PI / 2, 1, 1, 1);
+      place(tactileStrips, index, stop.x - .12, -.078, stop.z - stop.side * .50, 0, 1, 1, 1);
     });
 
     finish(posts, "CityBusStopShelterPosts");
@@ -1405,9 +1407,10 @@
     ];
     var buildingBatchMetrics = addCityBuildingsBatched(THREE, group, specs, shared, mobile);
     // Fixed perimeter of the existing connected street grid; used for future in-bounds additions.
+    var streetGridHalfWidth = Math.max(roadLength, districtRoadWidth) / 2 + roadWidth / 2;
     var streetGridBounds = {
-      minX: -outerSideRoadX - roadWidth / 2,
-      maxX: outerSideRoadX + roadWidth / 2,
+      minX: -streetGridHalfWidth,
+      maxX: streetGridHalfWidth,
       minZ: outerRoadZ - roadWidth / 2,
       maxZ: frontRoadZ + roadWidth / 2
     };
