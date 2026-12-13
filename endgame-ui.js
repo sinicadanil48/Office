@@ -10,7 +10,7 @@
  function create(options={}){
   const root=options.root||document.getElementById("officeEndgame"),ipo=options.ipo,clans=options.clans,map=options.map,services=options.services||{};
   if(!root)return Object.freeze({render(){},destroy(){}});
-  let tab="ipo",query="",filterLevel=1,selectedDistrict="city",bound=false;
+  let tab="ipo",query="",filterRating=0,selectedDistrict="city",bound=false;
   const state=()=>services.getEnd(),balance=()=>Number(services.getBalance?.())||0;
   function tabBar(){return '<div class="eg-tabbar"><button data-eg-tab="ipo" class="'+(tab==="ipo"?"active":"")+'">IPO · Перерождение</button><button data-eg-tab="holdings" class="'+(tab==="holdings"?"active":"")+'">Холдинг</button><button data-eg-tab="map" class="'+(tab==="map"?"active":"")+'">Карта районов</button></div>';}
   function card(title,body,extra=""){return '<section class="eg-card '+extra+'"><div class="eg-card-title">'+title+'</div>'+body+'</section>';}
@@ -37,7 +37,7 @@
     card("ИСТОРИЯ РАЗМЕЩЕНИЙ",history);
   }
   function renderDirectory(){
-   const list=clans.directory(query,filterLevel),own=clans.getHolding();
+   const list=clans.directory(query,filterRating),own=clans.getHolding();
    const entries=list.map(h=>{
     const buttonLabel=own?"ВЫ УЖЕ В ХОЛДИНГЕ":"ВСТУПИТЬ";
     return `<article class="eg-holding-row">
@@ -50,9 +50,10 @@
    return card("КАТАЛОГ ХОЛДИНГОВ · ИИ И ИГРОКИ",`<div class="eg-search-row">
     <input id="egClanSearch" value="${esc(query)}" placeholder="Поиск по названию или тегу">
     <select id="egClanFilter">
-      <option value="1" ${filterLevel===1?"selected":""}>Все уровни</option>
-      <option value="3" ${filterLevel===3?"selected":""}>Уровень 3+</option>
-      <option value="5" ${filterLevel===5?"selected":""}>Уровень 5+</option>
+      <option value="0" ${filterRating===0?"selected":""}>Все лиги</option>
+      <option value="1100" ${filterRating===1100?"selected":""}>Серебро · 1100+ ELO</option>
+      <option value="1500" ${filterRating===1500?"selected":""}>Золото · 1500+ ELO</option>
+      <option value="2000" ${filterRating===2000?"selected":""}>Элита · 2000+ ELO</option>
     </select></div><div class="eg-holding-list">${entries}</div>`);
   }
   function renderOwnHolding(){
@@ -113,7 +114,7 @@
     }
    });
    root.addEventListener("change",event=>{
-    if(event.target.id==="egClanFilter"){filterLevel=Number(event.target.value)||1;renderDirectoryOnly();}
+    if(event.target.id==="egClanFilter"){filterRating=Number(event.target.value)||0;renderDirectoryOnly();}
     if(event.target.id==="egIpoStart")return;
    });
    root.addEventListener("keydown",event=>{
