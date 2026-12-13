@@ -1537,5 +1537,5 @@
   if(initial.active!==false)setActive(true);
   return Object.freeze({update,play,playRound,replaceResult,playContinuous,syncContinuous,useAbility,finish,setActive,destroy,getHealth:()=>Object.freeze({player:health.player,opponent:health.opponent})});
  }
- return Object.freeze({version:15,blueprint,damageAmount,collapsePose,intersectUnitSphereSegment,timing:TIMING,setTheme,getPalette,mount});
+ return Object.freeze({version:16,blueprint,damageAmount,collapsePose,intersectUnitSphereSegment,timing:TIMING,setTheme,getPalette,mount});
 });
