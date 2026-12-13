@@ -2206,6 +2206,12 @@
         box(.16, .17, .15, crate === 1 ? wood : concrete, width * .32 - .23 + crate * .22, shelfY + .11, back + .33);
       }
     }
+    // One compact warm luminaire sits above the shutter; this is a wall-mounted entrance light, not a ceiling fixture.
+    box(.38, .075, .09, steel, 0, wallH - .12, front + .10);
+    box(.24, .025, .025, warm, 0, wallH - .12, front + .155);
+    var garageDoorLight = new THREE.PointLight(0xffdfbd, .14, 3.4, 2);
+    garageDoorLight.position.set(0, wallH - .22, front + .48);
+    group.add(garageDoorLight);
     for (var lampX = -1; lampX <= 1; lampX += 2) {
       var x = lampX * (openingW / 2 + .34);
       box(.15, .26, .11, steel, x, 1.72, front + .16);
