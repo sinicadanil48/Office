@@ -13,7 +13,7 @@ const battleSpecializationMigration = fs.readFileSync(path.join(__dirname, "..",
 const battleRoundBalanceMigration = fs.readFileSync(path.join(__dirname, "..", "supabase", "migrations", "20261212190000_tower_battle_round_balance.sql"), "utf8");
 const battleDamageSnapshotMigration = fs.readFileSync(path.join(__dirname, "..", "supabase", "migrations", "20261212193000_tower_battle_hit_damage_snapshots.sql"), "utf8");
 const battleRealtimeSource = fs.readFileSync(path.join(__dirname, "..", "tower-battle-realtime.js"), "utf8");
-const battleHpOnlyMigration = fs.readFileSync(path.join(__dirname, "..", "supabase", "migrations", "20261213211603_tower_battle_hp_only_completion.sql"), "utf8");
+const battleHpOnlyMigration = fs.readFileSync(path.join(__dirname, "..", "supabase", "migrations", "20261213211600_tower_battle_hp_only_completion.sql"), "utf8");
 const cloudSource = fs.readFileSync(path.join(__dirname, "..", "supabase", "functions", "office-cloud", "index.ts"), "utf8");
 
 const required = [
@@ -117,6 +117,7 @@ assert.ok(html.includes("towerFloorsBuilt:builtFloors") && html.includes("towerF
 assert.ok(html.includes('function towerBattleLiveUseSkill(ability)') && html.includes('towerBattleLiveClient.ability(match.id,ability)'), "Active PvP skills must be sent to the server rather than applied locally");
 assert.ok(html.includes('function towerBattleRenderSkillPanel(') && html.includes('COOLDOWN')===false && html.includes('ГОТОВА'), "Combat controls must expose live cooldown state");
 assert.ok(battleRealtimeSource.includes('EXCHANGE_MS=1800') && battleRealtimeSource.includes('COOLDOWN_MS=7000') && battleRealtimeSource.includes('SHIELD_MS=3000') && battleRealtimeSource.includes('EMP_MS=2600'), "The practice combat model must use the same 1.8-second salvo and active-skill durations as live PvP");
+assert.ok(battleRealtimeSource.includes("MAX_DURATION_MS=Number.POSITIVE_INFINITY") && !battleRealtimeSource.includes("at-state.startedAt>=MAX_DURATION_MS"), "Practice combat must not settle on an elapsed-time cutoff");
 assert.ok(battleRealtimeSource.includes('function step(') && battleRealtimeSource.includes('function useAbility(') && battleRealtimeSource.includes('function applyShield('), "The client combat simulation must independently model hit points, shield absorption, reflection and ability cooldowns");
 assert.ok(liveTransportSource.includes('ability:(matchId,ability)=>request("ability",{matchId,ability})'), "The live PvP transport must expose a dedicated in-match ability action");
 assert.ok(liveServerSource.includes('admin.rpc("tower_battle_tick"') && liveServerSource.includes('action === "ability"') && liveServerSource.includes('combatState: row.combat_state || null'), "The edge function must publish authoritative continuous combat snapshots and accept active skills");
