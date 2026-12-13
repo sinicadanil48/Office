@@ -332,23 +332,15 @@
     }
     function createBatch(name, geometry, material, transforms) {
       if (!transforms.length) return null;
-      var mesh = new THREE.InstancedMesh(geometry, material, transforms.length);
-      mesh.name = name;
-      mesh.instanceMatrix.setUsage(THREE.StaticDrawUsage);
-      transforms.forEach(function (item, index) {
-        dummy.position.set(item.x, item.y, item.z);
-        dummy.rotation.set(0, item.yaw, 0);
-        dummy.scale.set(item.sx, item.sy, item.sz);
-        dummy.updateMatrix();
-        mesh.setMatrixAt(index, dummy.matrix);
-        if (item.color != null) mesh.setColorAt(index, new THREE.Color(item.color));
+      // Split long boulevard batches into compact spatial cells. A single district-wide batch
+      // has a huge bounding sphere and effectively defeats frustum culling while viewing the tower.
+      var cellSize = 24, cells = new Map(), batches = new THREE.Group();
+      batches.name = name;
+      transforms.forEach(function (item) {
+        var key = Math.floor(item.x / cellSize) + ":" + Math.floor(item.z / cellSize);
+        if (!cells.has(key)) cells.set(key, []);
+        cells.get(key).push(item);
       });
-      mesh.instanceMatrix.needsUpdate = true;
-      if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
-      // These matrices are immutable after construction; their computed bounds remain valid while the camera orbits.
-      enableStaticBatchCulling(mesh);
-      mesh.castShadow = false;
-      mesh.receiveShadow = true;
       if (material.transparent) {
         material.depthTest = true;
         material.depthWrite = false;
@@ -359,8 +351,27 @@
         material.depthWrite = true;
         material.side = THREE.FrontSide;
       }
-      parent.add(mesh);
-      return mesh;
+      cells.forEach(function (items, cellKey) {
+        var mesh = new THREE.InstancedMesh(geometry, material, items.length);
+        mesh.name = name + "_cell_" + cellKey;
+        mesh.instanceMatrix.setUsage(THREE.StaticDrawUsage);
+        items.forEach(function (item, index) {
+          dummy.position.set(item.x, item.y, item.z);
+          dummy.rotation.set(0, item.yaw, 0);
+          dummy.scale.set(item.sx, item.sy, item.sz);
+          dummy.updateMatrix();
+          mesh.setMatrixAt(index, dummy.matrix);
+          if (item.color != null) mesh.setColorAt(index, new THREE.Color(item.color));
+        });
+        mesh.instanceMatrix.needsUpdate = true;
+        if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+        enableStaticBatchCulling(mesh);
+        mesh.castShadow = false;
+        mesh.receiveShadow = true;
+        batches.add(mesh);
+      });
+      parent.add(batches);
+      return batches;
     }
     specs.forEach(function (spec) {
       var width = spec.width, depth = spec.depth, floors = spec.floors;
