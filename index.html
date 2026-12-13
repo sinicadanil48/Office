@@ -2276,9 +2276,15 @@ const officeMobileGPU=/Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
 const officeThreePixelRatio=()=>Math.min(window.devicePixelRatio||1,officeMobileGPU?1.75:2);
 const threeRenderer=new THREE.WebGLRenderer({canvas:threeCanvas,antialias:true,alpha:true,powerPreference:"high-performance"});
 threeRenderer.setPixelRatio(officeThreePixelRatio());
+let threeAdaptivePixelRatio=officeThreePixelRatio(),threeAdaptiveSlowFrames=0,threeAdaptiveFastFrames=0;
+function setThreeAdaptivePixelRatio(value){
+ const base=officeThreePixelRatio(),minimum=Math.min(1.25,base),next=Math.max(minimum,Math.min(base,Number(value)||base));
+ if(Math.abs(next-threeAdaptivePixelRatio)<.015)return;
+ threeAdaptivePixelRatio=next;threeRenderer.setPixelRatio(next);
+}
 let threeContextLost=false,towerOverviewShadowReady=false;
 threeCanvas.addEventListener("webglcontextlost",event=>{event.preventDefault();threeContextLost=true;stopThreeRenderLoop();const footer=$("towerOverviewFooter");if(towerOverviewActive&&footer)footer.textContent="МОБИЛЬНЫЙ GPU ПЕРЕЗАГРУЖАЕТ 3D-СЦЕНУ…";console.warn("Office WebGL context lost in embedded browser.");});
-threeCanvas.addEventListener("webglcontextrestored",()=>{threeContextLost=false;threeSceneSignature="";threeRenderer.setPixelRatio(officeThreePixelRatio());towerOverviewShadowReady=false;threeRenderer.shadowMap.autoUpdate=true;threeRenderer.resetState();try{if(towerOverviewActive){if(towerOverviewGroup){threeScene.remove(towerOverviewGroup);disposeThreeTree(towerOverviewGroup);towerOverviewGroup=null;}towerBuildOverview(false,towerOverviewMode);}else rebuildThreeScene();}catch(rebuildError){console.error("Office scene rebuild after WebGL context restoration failed.",rebuildError);}resizeThree();requestThreeRender();startThreeRenderLoop();console.info("Office WebGL context restored and scene rebuilt.");});
+threeCanvas.addEventListener("webglcontextrestored",()=>{threeContextLost=false;threeSceneSignature="";setThreeAdaptivePixelRatio(officeThreePixelRatio());threeAdaptiveSlowFrames=0;threeAdaptiveFastFrames=0;towerOverviewShadowReady=false;threeRenderer.shadowMap.autoUpdate=true;threeRenderer.resetState();try{if(towerOverviewActive){if(towerOverviewGroup){threeScene.remove(towerOverviewGroup);disposeThreeTree(towerOverviewGroup);towerOverviewGroup=null;}towerBuildOverview(false,towerOverviewMode);}else rebuildThreeScene();}catch(rebuildError){console.error("Office scene rebuild after WebGL context restoration failed.",rebuildError);}resizeThree();requestThreeRender();startThreeRenderLoop();console.info("Office WebGL context restored and scene rebuilt.");});
 threeRenderer.shadowMap.enabled=true;threeRenderer.shadowMap.type=THREE.PCFSoftShadowMap;
 threeRenderer.outputColorSpace=THREE.SRGBColorSpace;threeRenderer.toneMapping=THREE.ACESFilmicToneMapping;threeRenderer.toneMappingExposure=1.12;
 const threeScene=new THREE.Scene();threeScene.background=null;threeScene.fog=new THREE.Fog(0x111820,18,52);
@@ -5988,7 +5994,16 @@ function startThreeRenderLoop(){
   if(!threeRenderLoopEnabled)return;
   try{
    const rafDelta=threeLastRafAt?Math.min(100,Math.max(0,frameTime-threeLastRafAt)):renderInterval;
-   threeLastRafAt=frameTime;threeRenderAccumulator+=rafDelta;
+   threeLastRafAt=frameTime;
+   if(officeMobileGPU&&towerOverviewActive){
+    if(rafDelta>19.5){threeAdaptiveSlowFrames++;threeAdaptiveFastFrames=0;}
+    else{threeAdaptiveSlowFrames=Math.max(0,threeAdaptiveSlowFrames-1);if(rafDelta<18)threeAdaptiveFastFrames++;else threeAdaptiveFastFrames=0;}
+    if(threeAdaptiveSlowFrames>=24){setThreeAdaptivePixelRatio(threeAdaptivePixelRatio-.10);threeAdaptiveSlowFrames=0;threeAdaptiveFastFrames=0;}
+    else if(threeAdaptiveFastFrames>=600&&threeAdaptivePixelRatio<officeThreePixelRatio()){setThreeAdaptivePixelRatio(threeAdaptivePixelRatio+.05);threeAdaptiveFastFrames=0;}
+   }else if(threeAdaptivePixelRatio<officeThreePixelRatio()){
+    setThreeAdaptivePixelRatio(officeThreePixelRatio());threeAdaptiveSlowFrames=0;threeAdaptiveFastFrames=0;
+   }
+   threeRenderAccumulator+=rafDelta;
    // A phase accumulator keeps a true 60fps target on 60/90/120Hz displays without exceeding it.
    if(threeRenderAccumulator>=renderInterval){
     threeRenderAccumulator%=renderInterval;threeLastScheduledRenderAt=frameTime;
@@ -6708,6 +6723,7 @@ function closeTowerOverview(){
  if(!towerOverviewActive)return false;
  const previous=towerOverviewPrevious;
  towerOverviewActive=false;
+ setThreeAdaptivePixelRatio(officeThreePixelRatio());threeAdaptiveSlowFrames=0;threeAdaptiveFastFrames=0;
  threeRenderer.shadowMap.autoUpdate=true;
  threeRenderer.shadowMap.needsUpdate=true;
  towerOverviewShadowReady=false;
