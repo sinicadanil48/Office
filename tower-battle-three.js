@@ -996,7 +996,7 @@
     const t=clamp((time-item.launchTime)/item.duration,0,1),toShielded=item.to.userData.shieldUntil>time;
     const a=weaponOrigin(item.from,item.weaponIndex||0),b=new THREE.Vector3(item.to.position.x,.34+item.to.userData.spec.height*.58,1.23);
     const previousT=clamp((time-item.launchTime-dt*1000)/item.duration,0,1),previousPoint=laserTrajectory(item.from,item.to,previousT,item.weaponIndex||0,item.launchTime);
-    const end=laserTrajectory(item.from,item.to,t,item.weaponIndex||0,item.launchTime),shieldHit=shieldIntersection(item.to,previousPoint,end,time),visibleEnd=shieldHit||end;
+    const end=laserTrajectory(item.from,item.to,t,item.weaponIndex||0,item.launchTime),shieldHit=shieldIntersection(item.to,a,end,time),visibleEnd=shieldHit||end;
     const delta=visibleEnd.clone().sub(a),length=delta.length();
     item.mesh.position.copy(a).add(visibleEnd).multiplyScalar(.5);item.mesh.scale.set(1,Math.max(.001,length),1);
     item.mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),delta.clone().normalize());
