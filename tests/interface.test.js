@@ -13,7 +13,7 @@ const battleSpecializationMigration = fs.readFileSync(path.join(__dirname, "..",
 const battleRoundBalanceMigration = fs.readFileSync(path.join(__dirname, "..", "supabase", "migrations", "20261212190000_tower_battle_round_balance.sql"), "utf8");
 const battleDamageSnapshotMigration = fs.readFileSync(path.join(__dirname, "..", "supabase", "migrations", "20261212193000_tower_battle_hit_damage_snapshots.sql"), "utf8");
 const battleRealtimeSource = fs.readFileSync(path.join(__dirname, "..", "tower-battle-realtime.js"), "utf8");
-const battleContinuousMigration = fs.readFileSync(path.join(__dirname, "..", "supabase", "migrations", "20261213100000_tower_battle_continuous.sql"), "utf8");
+const battleContinuousMigration = fs.readFileSync(path.join(__dirname, "..", "supabase", "migrations", "20261213200045_tower_battle_continuous.sql"), "utf8");
 const cloudSource = fs.readFileSync(path.join(__dirname, "..", "supabase", "functions", "office-cloud", "index.ts"), "utf8");
 
 const required = [
