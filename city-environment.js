@@ -908,7 +908,7 @@
       addRoad(xRoad, (roadZ + backRoadZ) / 2, roadWidth, nearSegment, "vertical");
       addRoad(xRoad, (backRoadZ + farRoadZ) / 2, roadWidth, farSegment, "vertical");
       addRoad(xRoad, (farRoadZ + outerRoadZ) / 2, roadWidth, outerSegment, "vertical");
-    }
+    });
 
     function addHorizontalSidewalkRuns(z, span, skippedRoadXs) {
       var minX = -span / 2, maxX = span / 2, cursor = minX;
