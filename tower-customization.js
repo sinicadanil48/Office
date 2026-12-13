@@ -526,7 +526,7 @@
           push(vehicleParts.taillights, side * 0.28, y + 0.40, z - 0.97, 0.24, 0.035, 0.035);
         }
         for (const wx of [-0.43, 0.43]) for (const wz of [-0.62, 0.62]) {
-          push(vehicleParts.wheels, wx, y + 0.28, z + wz, 1, 1, 1, 0x080d13, 0, Math.PI / 2);
+          push(vehicleParts.wheels, wx, y + 0.28, z + wz, 1, 1, 1, undefined, 0, Math.PI / 2);
           push(vehicleParts.hubs, wx * 1.012, y + 0.28, z + wz, 1, 1, 1, vehicle.rim, 0, Math.PI / 2);
           push(vehicleParts.wheelRings, wx * 1.015, y + 0.28, z + wz, 1, 1, 1, 0xcaa966, Math.PI / 2);
         }
