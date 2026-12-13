@@ -500,44 +500,67 @@
         box(parking, 1.08, 0.012, 0.022, champagneSoft, x, 0.19, 1.26);
       }
       // Three distinct executive vehicles retain individual silhouettes, glass and wheel details.
-      const buildExecutiveCar = (x, color, accentColor, modelIndex) => {
-        const car = new THREE.Group();
-        car.name = ["ExecutiveGT", "ElectricLuxurySedan", "CorporateSportCoupe"][modelIndex] || "ExecutiveVehicle";
-        car.position.set(x, 0.09, 0.02);
-        parking.add(car);
-        const body = make(color, 0.20, 0.72, { clearcoat: 1, clearcoatRoughness: 0.05 });
-        const bodyDark = make(0x111c29, 0.28, 0.60);
-        const tinted = make(0x153044, 0.12, 0.52, { transparent: true, opacity: 0.90, depthWrite: false });
-        const rubber = make(0x080d13, 0.88, 0.02);
-        const rim = make(accentColor, 0.19, 0.91);
-        const head = new THREE.MeshBasicMaterial({ color: 0xdffbff, toneMapped: false });
-        const tail = new THREE.MeshBasicMaterial({ color: style.red, toneMapped: false });
-        box(car, 0.92, 0.27, 1.92, body, 0, 0.36, 0);
-        box(car, 0.78, 0.12, 1.65, bodyDark, 0, 0.26, 0);
-        box(car, 0.70, 0.32, 0.90, body, 0, 0.62, -0.08);
-        box(car, 0.66, 0.23, 0.78, tinted, 0, 0.64, -0.08);
-        box(car, 0.62, 0.035, 0.12, body, 0, 0.78, -0.08);
-        box(car, 0.73, 0.045, 0.07, bodyDark, 0, 0.52, 0.88);
-        box(car, 0.26, 0.05, 0.035, head, -0.28, 0.42, 0.97);
-        box(car, 0.26, 0.05, 0.035, head, 0.28, 0.42, 0.97);
-        box(car, 0.24, 0.035, 0.035, tail, -0.28, 0.40, -0.97);
-        box(car, 0.24, 0.035, 0.035, tail, 0.28, 0.40, -0.97);
-        for (const wx of [-0.43, 0.43]) for (const wz of [-0.62, 0.62]) {
-          const wheel = cylinder(car, 0.19, 0.19, 0.12, rubber, wx, 0.28, wz, 24, { z: Math.PI / 2 });
-          const hub = cylinder(car, 0.125, 0.125, 0.126, rim, wx * 1.012, 0.28, wz, 16, { z: Math.PI / 2 });
-          torus(car, 0.125, 0.012, champagneSoft, wx * 1.015, 0.28, wz, false);
-        }
-        const lowerLine = box(car, 0.07, 0.055, 1.22, champagneSoft, 0.46, 0.26, 0);
-        lowerLine.rotation.z = 0.02;
-        if (modelIndex === 0) {
-          box(car, 0.86, 0.055, 0.12, bodyDark, 0, 0.73, -0.86);
-          box(car, 0.06, 0.16, 0.06, bodyDark, 0, 0.82, -0.85);
-        }
-        return car;
+      // Batch the three complete vehicle models by shared geometry/material.
+      // This keeps their full body, glazing, wheels and lighting while reducing dozens of draw calls.
+      const vehicleSpecs = [
+        { x: -1.18, color: 0x183d59, rim: 0x9fb6c2, model: 0 },
+        { x: 0, color: 0x9b273a, rim: 0xd6b36f, model: 1 },
+        { x: 1.18, color: 0x4c5968, rim: 0xd5dfe6, model: 2 }
+      ];
+      const vehicleParts = {
+        body: [], lower: [], cabin: [], glass: [], roof: [], rearBumper: [],
+        headlights: [], taillights: [], wheels: [], hubs: [], wheelRings: [], sideLines: [], spoilers: [], spoilerPosts: []
       };
-      buildExecutiveCar(-1.18, 0x183d59, 0x9fb6c2, 0);
-      buildExecutiveCar(0, 0x9b273a, 0xd6b36f, 1);
-      buildExecutiveCar(1.18, 0x4c5968, 0xd5dfe6, 2);
+      vehicleSpecs.forEach(vehicle => {
+        const x = vehicle.x, y = 0.09, z = 0.02;
+        const push = (list, px, py, pz, sx, sy, sz, color, ry, rz) =>
+          list.push({ x: x + px, y: y + py, z: z + pz, sx, sy, sz, color, ry: ry || 0, rz: rz || 0 });
+        push(vehicleParts.body, 0, y + 0.36, z, 0.92, 0.27, 1.92, vehicle.color);
+        push(vehicleParts.lower, 0, y + 0.26, z, 0.78, 0.12, 1.65);
+        push(vehicleParts.cabin, 0, y + 0.62, z - 0.08, 0.70, 0.32, 0.90, vehicle.color);
+        push(vehicleParts.glass, 0, y + 0.64, z - 0.08, 0.66, 0.23, 0.78);
+        push(vehicleParts.roof, 0, y + 0.78, z - 0.08, 0.62, 0.035, 0.12, vehicle.color);
+        push(vehicleParts.rearBumper, 0, y + 0.52, z + 0.88, 0.73, 0.045, 0.07);
+        for (const side of [-1, 1]) {
+          push(vehicleParts.headlights, side * 0.28, y + 0.42, z + 0.97, 0.26, 0.05, 0.035);
+          push(vehicleParts.taillights, side * 0.28, y + 0.40, z - 0.97, 0.24, 0.035, 0.035);
+        }
+        for (const wx of [-0.43, 0.43]) for (const wz of [-0.62, 0.62]) {
+          push(vehicleParts.wheels, wx, y + 0.28, z + wz, 1, 1, 1, 0x080d13, 0, Math.PI / 2);
+          push(vehicleParts.hubs, wx * 1.012, y + 0.28, z + wz, 1, 1, 1, vehicle.rim, 0, Math.PI / 2);
+          push(vehicleParts.wheelRings, wx * 1.015, y + 0.28, z + wz, 1, 1, 1, 0xcaa966, Math.PI / 2);
+        }
+        push(vehicleParts.sideLines, 0.46, y + 0.26, z, 1, 1, 1, 0xd6bb83, 0, 0.02);
+        if (vehicle.model === 0) {
+          push(vehicleParts.spoilers, 0, y + 0.73, z - 0.86, 0.86, 0.055, 0.12);
+          push(vehicleParts.spoilerPosts, 0, y + 0.82, z - 0.85, 0.06, 0.16, 0.06);
+        }
+      });
+      const bodyMaterial = make(0xffffff, 0.20, 0.72, { vertexColors: true, clearcoat: 1, clearcoatRoughness: 0.05 });
+      const lowerMaterial = make(0x111c29, 0.28, 0.60);
+      const tintedMaterial = make(0x153044, 0.12, 0.52, { transparent: true, opacity: 0.90, depthWrite: false });
+      const rubberMaterial = make(0x080d13, 0.88, 0.02);
+      const rimMaterial = make(0xffffff, 0.19, 0.91, { vertexColors: true });
+      const headMaterial = new THREE.MeshBasicMaterial({ color: 0xdffbff, toneMapped: false });
+      const tailMaterial = new THREE.MeshBasicMaterial({ color: style.red, toneMapped: false });
+      const bodyBatch = instanced(parking, new THREE.BoxGeometry(0.92, 0.27, 1.92), bodyMaterial, vehicleParts.body);
+      const lowerBatch = instanced(parking, new THREE.BoxGeometry(0.78, 0.12, 1.65), lowerMaterial, vehicleParts.lower);
+      const cabinBatch = instanced(parking, new THREE.BoxGeometry(0.70, 0.32, 0.90), bodyMaterial, vehicleParts.cabin);
+      const glassBatch = instanced(parking, new THREE.BoxGeometry(0.66, 0.23, 0.78), tintedMaterial, vehicleParts.glass);
+      const roofBatch = instanced(parking, new THREE.BoxGeometry(0.62, 0.035, 0.12), bodyMaterial, vehicleParts.roof);
+      const bumperBatch = instanced(parking, new THREE.BoxGeometry(0.73, 0.045, 0.07), lowerMaterial, vehicleParts.rearBumper);
+      const headBatch = instanced(parking, new THREE.BoxGeometry(0.26, 0.05, 0.035), headMaterial, vehicleParts.headlights);
+      const tailBatch = instanced(parking, new THREE.BoxGeometry(0.24, 0.035, 0.035), tailMaterial, vehicleParts.taillights);
+      const wheelBatch = instanced(parking, new THREE.CylinderGeometry(0.19, 0.19, 0.12, 24), rubberMaterial, vehicleParts.wheels);
+      const hubBatch = instanced(parking, new THREE.CylinderGeometry(0.125, 0.125, 0.126, 16), rimMaterial, vehicleParts.hubs);
+      const wheelRingBatch = instanced(parking, new THREE.TorusGeometry(0.125, 0.012, 12, 32), champagneSoft, vehicleParts.wheelRings);
+      const sideLineBatch = instanced(parking, new THREE.BoxGeometry(0.07, 0.055, 1.22), champagneSoft, vehicleParts.sideLines);
+      const spoilerBatch = instanced(parking, new THREE.BoxGeometry(0.86, 0.055, 0.12), lowerMaterial, vehicleParts.spoilers);
+      const spoilerPostBatch = instanced(parking, new THREE.BoxGeometry(0.06, 0.16, 0.06), lowerMaterial, vehicleParts.spoilerPosts);
+      [bodyBatch, lowerBatch, cabinBatch, glassBatch, roofBatch, bumperBatch, headBatch, tailBatch,
+        wheelBatch, hubBatch, wheelRingBatch, sideLineBatch, spoilerBatch, spoilerPostBatch].forEach((mesh, index) => {
+        if (mesh) mesh.name = "ExecutiveFleetPart_" + index;
+      });
       // Solar canopy frame and glass roof.
       const canopy = new THREE.Group();
       canopy.name = "SolarCanopy";
