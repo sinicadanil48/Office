@@ -68,6 +68,7 @@ function run() {
   });
   const created = clans.createHolding({ name: "Aurora Capital Group", tag: "AURA", color: "#b78a4c", emblem: "✦", minElo: 1100 });
   assert.equal(created.ok, true, "A player must be able to create a holding");
+  state.balance = 100000000;
   assert.equal(ipo.perform("garage").ok, true, "A second IPO must also be available after rebuilding the capital threshold");
   assert.ok(endgame.ipo.unlockedSkins.includes("golden"), "The second IPO must unlock Golden Emirates");
   assert.ok(endgame.holdings.events.some(event => event.kind === "ipo"), "An IPO must appear in the player's holding event feed");
