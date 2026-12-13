@@ -38,7 +38,22 @@
   }
   function renderDirectory(){
    const list=clans.directory(query,filterLevel),own=clans.getHolding();
-   return card("КАТАЛОГ ХОЛДИНГОВ · ИИ И ИГРОКИ",'<div class="eg-search-row"><input id="egClanSearch" value="'+esc(query)+'" placeholder="Поиск по названию или тегу"><select id="egClanFilter"><option value="1" '+(filterLevel===1?"selected":"")+'>Все уровни</option><option value="3" '+(filterLevel===3?"selected":"")+'>Уровень 3+</option><option value="5" '+(filterLevel===5?"selected":"")+'>Уровень 5+</option></select></div><div class="eg-holding-list">'+list.map(h=>'<article class="eg-holding-row"><i style="--hold-color:'+esc(h.color)+'">'+esc(h.emblem)+'</i><div><b>'+esc(h.name)+' <span>['+esc(h.tag)+']</span></b><small>Ур. '+h.level+' · ELO '+h.rating+' · вход от '+h.minElo+' · '+(h.members?.length||0)+' участников</small></div><button data-eg-join="'+esc(h.id)+'" '+(own?"disabled":"")+'>'+(own?"ВСТУПИТЬ КОНТРОЛЬ":"ВСТУПИТЬ")+'</button></article>').join("")||'<div class="eg-muted">По вашему фильтру холдингов не найдено.</div>'}</div>');
+   const entries=list.map(h=>{
+    const buttonLabel=own?"ВЫ УЖЕ В ХОЛДИНГЕ":"ВСТУПИТЬ";
+    return `<article class="eg-holding-row">
+      <i style="--hold-color:${esc(h.color)}">${esc(h.emblem)}</i>
+      <div><b>${esc(h.name)} <span>[${esc(h.tag)}]</span></b>
+      <small>Ур. ${h.level} · ELO ${h.rating} · вход от ${h.minElo} · ${h.members?.length||0} участников</small></div>
+      <button data-eg-join="${esc(h.id)}" ${own?"disabled":""}>${buttonLabel}</button>
+    </article>`;
+   }).join("")||'<div class="eg-muted">По вашему фильтру холдингов не найдено.</div>';
+   return card("КАТАЛОГ ХОЛДИНГОВ · ИИ И ИГРОКИ",`<div class="eg-search-row">
+    <input id="egClanSearch" value="${esc(query)}" placeholder="Поиск по названию или тегу">
+    <select id="egClanFilter">
+      <option value="1" ${filterLevel===1?"selected":""}>Все уровни</option>
+      <option value="3" ${filterLevel===3?"selected":""}>Уровень 3+</option>
+      <option value="5" ${filterLevel===5?"selected":""}>Уровень 5+</option>
+    </select></div><div class="eg-holding-list">${entries}</div>`);
   }
   function renderOwnHolding(){
    const h=clans.getHolding();if(!h)return card("ОСНОВАТЬ КОРПОРАТИВНЫЙ ХОЛДИНГ",'<p class="eg-muted">Создайте собственный союз или вступите в один из холдингов каталога. Основание стоит $25 000. Холдинг сохраняет уровень, казну и участников после IPO.</p><form id="egCreateClan" class="eg-form"><label>Название холдинга<input name="name" maxlength="36" placeholder="Например, Northstar Group" required minlength="3"></label><div class="eg-grid2"><label>Тег<input name="tag" maxlength="5" placeholder="NSTAR" required minlength="2"></label><label>Эмблема<select name="emblem"><option>◈</option><option>♜</option><option>⬡</option><option>✦</option><option>⚙</option><option>♛</option></select></label><label>Цвет флага<input name="color" type="color" value="#c59a53"></label><label>Минимальный ELO<input name="minElo" type="number" min="100" max="5000" step="100" value="1000"></label></div><button class="eg-primary" type="submit">ОСНОВАТЬ ХОЛДИНГ · $25 000</button></form>')+
