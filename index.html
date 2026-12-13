@@ -8296,11 +8296,16 @@ function towerBattleLaunchMatch(match){
  const set=(id,value)=>{const el=$(id);if(el)el.textContent=String(value);};
  set("tbLiveOpponent",name);set("tbLiveMode",match.ranked?"ЛИГА · БОЕВОЙ СЛЕПОК ПРОФИЛЯ":"ТРЕНИРОВОЧНЫЙ БОЙ · ИИ");set("tbLivePlayerName",String(player).toUpperCase());set("tbLiveRivalName",name);
  set("tbLivePlayerScore","0");set("tbLiveRivalScore","0");set("tbLiveRound","1 / 3");
+ const openingRound=match.result?.rounds?.[0]||{};
+ const tacticLabelFor=side=>(openingRound.attackingSide===side?openingRound.attackerLabel:openingRound.defenderLabel)||"ТАКТИЧЕСКАЯ СХЕМА";
+ set("tbArenaPlayerDoctrine","ВАША ТАКТИКА · "+tacticLabelFor("player"));
+ set("tbArenaOpponentDoctrine","ТАКТИКА СОПЕРНИКА · "+tacticLabelFor("opponent"));
  $("tbRoundFeed").querySelectorAll("[data-round-card]").forEach(card=>{card.classList.remove("active","done","won","lost");card.querySelector("small").textContent="ОЖИДАНИЕ";});
  document.querySelectorAll(".tb-round-dots i").forEach((dot,index)=>{dot.classList.toggle("active",index===0);dot.classList.remove("won","lost");});
  towerBattleArenaController?.destroy();towerBattleArenaController=null;
  const arena=$("towerBattleArena");
  const skillButton=$("tbPracticeAbilityButton"),loadout=normalizeTowerBattleState(state.towerBattle),specialization=window.OfficeTowerBattles?.getSpecialization(loadout.specialization);
+ set("tbArenaAbilityDoctrine",match.ranked?"АКТИВНОЕ УМЕНИЕ · НЕДОСТУПНО":"СПЕЦИАЛИЗАЦИЯ · "+(specialization?.abilityLabel||"АКТИВНОЕ УМЕНИЕ"));
  if(skillButton){
   skillButton.hidden=!!match.ranked;skillButton.disabled=true;
   skillButton.classList.remove("used","expired","window-open");skillButton.setAttribute("aria-pressed","false");
@@ -8331,6 +8336,10 @@ function towerBattleOnRound(match,round){
  if(round.round===2&&!match.activeAbilityUsed)towerBattlePracticeOpenAbilityWindow(match);
  const set=(id,value)=>{const el=$(id);if(el)el.textContent=String(value);};
  const roundIndex=Number(round.round)||1;
+ const playerTactic=round.attackingSide==="player"?round.attackerLabel:round.defenderLabel;
+ const rivalTactic=round.attackingSide==="opponent"?round.attackerLabel:round.defenderLabel;
+ set("tbArenaPlayerDoctrine","ВАША ТАКТИКА · "+(playerTactic||"—"));
+ set("tbArenaOpponentDoctrine","ТАКТИКА СОПЕРНИКА · "+(rivalTactic||"—"));
  set("tbLiveRound",roundIndex+" / 3");
  const dots=document.querySelectorAll(".tb-round-dots i");
  dots.forEach((dot,index)=>{
