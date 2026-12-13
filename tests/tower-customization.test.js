@@ -6,6 +6,28 @@ assert.equal(Customization.ACCESSORIES.length, 6, "all six territory accessories
 assert.deepEqual(Customization.SKINS.map(item => item.id), ["standard", "cyberpunk", "golden", "biotech", "citadel"]);
 assert.equal(new Set(Customization.ACCESSORIES.map(item => item.slot)).size, 6, "each accessory owns a dedicated automatic slot");
 
+const site = Customization.calculateSiteLayout(6.3, {
+  site: { siteWidth: 17.8, siteDepth: 15.1, roadZ: 6.379, roadWidth: 3.7 }
+});
+assert.ok(site.maxZ < site.roadNearEdge, "The architectural podium must stop before the road edge");
+assert.ok(Math.abs((site.roadNearEdge - site.maxZ) - site.roadClearance) < 1e-9, "The podium must preserve its defined road safety clearance");
+assert.ok(site.entrance.z + 0.92 <= site.maxZ, "The VIP carpet and entry steps must remain on the podium");
+assert.ok(site.fountain.x - site.fountain.radius >= site.minX && site.fountain.x + site.fountain.radius <= site.maxX, "The complete fountain bowl must fit inside the property boundary");
+assert.ok(site.parking.x - site.parking.width / 2 >= site.minX && site.parking.x + site.parking.width / 2 <= site.maxX, "The full EV parking pavilion must fit inside the property boundary");
+assert.ok(site.park.z - site.park.depth / 2 >= site.minZ && site.park.z + site.park.depth / 2 <= site.maxZ, "The sculpture garden must fit inside the property boundary");
+assert.ok(site.billboard.x - site.billboard.width / 2 >= site.minX && site.billboard.x + site.billboard.width / 2 <= site.maxX, "The curved media billboard must stay inside the property boundary");
+assert.ok(site.pylon.x + site.pylon.radius <= site.maxX, "The Tesla pylon must stay inside the property boundary");
+assert.ok(site.maxX < 7 && site.minX > -7, "The estate must keep a deliberate setback from the district side streets");
+assert.ok(site.roadClearance >= 0.25, "Road clearance must never be less than 25 cm");
+
+const designSource = require("node:fs").readFileSync(require("node:path").join(__dirname, "..", "tower-customization.js"), "utf8");
+for (const nodeName of ["VIPAtriumGrandEntrance", "GrandMusicFountainBasin", "ExecutiveEVChargingPavilion", "ExecutiveSculptureGarden", "CurvedCorporateSkyBillboard", "OrbitalTeslaEnergyPylon", "CorporateGraniteMarbleStylobate"]) {
+  assert.ok(designSource.includes('name = "' + nodeName + '"'), "The full premium 3D assembly must include " + nodeName);
+}
+assert.ok(designSource.includes("new THREE.CanvasTexture(canvas)") && designSource.includes("new THREE.InstancedMesh"), "The media display must use a procedural CanvasTexture and repeated architectural details must be instanced");
+assert.ok(designSource.includes("group.userData.dispose = () =>") && designSource.includes("node.castShadow = false") && designSource.includes("node.receiveShadow = false"), "Territory resources must be disposable and must not create black blob shadows");
+
+
 const migrated = Customization.normalize({
   endgame: { ipo: { selectedSkin: "cyberpunk", unlockedSkins: ["standard", "cyberpunk", "golden"] } },
   unlockedAccessories: ["entrance", "entrance", "unknown"]
