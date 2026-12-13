@@ -621,6 +621,37 @@
    },128,128);
    const emblem=new THREE.Mesh(new THREE.PlaneGeometry(.58,.62),new THREE.MeshBasicMaterial({map:emblemTexture,transparent:true,opacity:.84,side:THREE.DoubleSide,depthWrite:false,blending:THREE.AdditiveBlending}));
    emblem.position.set(0,.34+spec.height*.58,depth/2+.085);structure.add(emblem);
+
+   const entryBase=new THREE.Mesh(shared.boxGeometry,env.deck);
+   entryBase.scale.set(1.56,.16,.68);entryBase.position.set(0,.31,depth/2+.29);structure.add(entryBase);
+   const entrySteps=new THREE.Group();
+   const stepLower=new THREE.Mesh(shared.boxGeometry,trimMaterial);stepLower.scale.set(1.82,.095,.34);stepLower.position.set(0,.16,depth/2+.56);entrySteps.add(stepLower);
+   const stepUpper=new THREE.Mesh(shared.boxGeometry,env.platform);stepUpper.scale.set(1.58,.075,.29);stepUpper.position.set(0,.245,depth/2+.42);entrySteps.add(stepUpper);
+   structure.add(entrySteps);
+   const entryPosts=new THREE.InstancedMesh(shared.boxGeometry,trimMaterial,2);
+   [-.72,.72].forEach((x,index)=>{
+    dummy.position.set(x,.96,depth/2+.13);dummy.scale.set(.075,1.27,.09);dummy.rotation.set(0,0,0);dummy.updateMatrix();entryPosts.setMatrixAt(index,dummy.matrix);
+   });
+   entryPosts.instanceMatrix.needsUpdate=true;structure.add(entryPosts);
+   const entryDoors=new THREE.InstancedMesh(shared.boxGeometry,glassWindowMaterial,2);
+   [-.23,.23].forEach((x,index)=>{
+    dummy.position.set(x,.84,depth/2+.145);dummy.scale.set(.445,.96,.042);dummy.rotation.set(0,0,0);dummy.updateMatrix();entryDoors.setMatrixAt(index,dummy.matrix);
+   });
+   entryDoors.instanceMatrix.needsUpdate=true;structure.add(entryDoors);
+   const doorSeam=new THREE.Mesh(shared.boxGeometry,goldMaterial);
+   doorSeam.scale.set(.025,.84,.025);doorSeam.position.set(0,.83,depth/2+.178);structure.add(doorSeam);
+   const canopy=new THREE.Mesh(shared.boxGeometry,env.platform);
+   canopy.scale.set(1.72,.12,.62);canopy.position.set(0,1.54,depth/2+.35);structure.add(canopy);
+   const canopyLight=new THREE.Mesh(shared.boxGeometry,new THREE.MeshBasicMaterial({color:colors.secondary,transparent:true,opacity:.9,blending:THREE.AdditiveBlending}));
+   canopyLight.scale.set(1.48,.025,.035);canopyLight.position.set(0,1.475,depth/2+.665);structure.add(canopyLight);
+   const entrySign=new THREE.Mesh(shared.boxGeometry,accentMaterial);
+   entrySign.scale.set(.82,.14,.045);entrySign.position.set(0,1.72,depth/2+.15);structure.add(entrySign);
+   const lobbyPlanters=[];
+   for(const x of [-.98,.98]){
+    const pot=new THREE.Mesh(shared.boxGeometry,env.curb);pot.scale.set(.23,.27,.23);pot.position.set(x,.47,depth/2+.4);structure.add(pot);
+    const leaves=new THREE.Mesh(shared.sphereGeometry,env.foliage);leaves.scale.set(.24,.34,.23);leaves.position.set(x,.76,depth/2+.4);structure.add(leaves);
+    lobbyPlanters.push(pot,leaves);
+   }
    const shieldMaterial=new THREE.ShaderMaterial({
     uniforms:{uColor:{value:new THREE.Color(colors.bright)},uOpacity:{value:0}},
     vertexShader:"varying vec3 vNormal; varying vec3 vView; void main(){ vec4 mv=modelViewMatrix*vec4(position,1.0); vNormal=normalize(normalMatrix*normal); vView=normalize(-mv.xyz); gl_Position=projectionMatrix*mv; }",
@@ -671,7 +702,7 @@
    const maxHeight=Math.max(playerTower?.userData.spec.height||6,opponentTower?.userData.spec.height||6);
    const targetY=.34+maxHeight*.46,verticalFov=THREE.MathUtils.degToRad(camera.fov),horizontalFov=2*Math.atan(Math.tan(verticalFov/2)*camera.aspect);
    const halfHeight=maxHeight*.57+1.65,halfWidth=previewMode?2.45:5.7,distance=Math.max(halfHeight/Math.tan(verticalFov/2),halfWidth/Math.tan(horizontalFov/2))*1.12;
-   camera.position.set(distance*(previewMode?.28:.34),targetY+distance*(previewMode?.34:.38),distance*(previewMode?.88:.9));
+   camera.position.set(distance*(previewMode?.28:.42),targetY+distance*(previewMode?.34:.54),distance*(previewMode?.88:.85));
    overviewPosition.copy(camera.position);overviewLook.set(0,targetY,0);cameraTargetPosition.copy(overviewPosition);cameraTargetLook.copy(overviewLook);camera.updateProjectionMatrix();
   }
   function paintHealth(){
