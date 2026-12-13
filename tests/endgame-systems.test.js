@@ -38,6 +38,12 @@ assert.equal(clans.getHolding().level, 2, "Treasury deposits must advance holdin
 assert.equal(clans.getBuffs().income, 0.1);
 assert.equal(Store.modifiers(endgame).incomeMultiplier, 1.1, "Level-two logistics hub must affect office income");
 assert.equal(clans.getHolding().members[0].weeklyContribution, 25000);
+assert.ok(clans.directory("", 1500).some(h => h.id === clans.getHolding().id), "Holding directory league filter must use the ELO threshold");
+assert.ok(!clans.directory("", 2000).some(h => h.id === clans.getHolding().id), "ELO league filter must exclude holdings below the selected rating band");
+endgame.holdings.weekStartedAt = clans.currentWeekStart(Date.now()) - 1;
+assert.equal(clans.rotateWeek(), true, "A new UTC week must trigger contribution rollover");
+assert.equal(clans.getHolding().members[0].weeklyContribution, 0, "Weekly member contribution must reset at week boundary");
+assert.equal(endgame.holdings.weeklyContribution, 0, "Weekly holding contribution must reset at week boundary");
 assert.equal(clans.sendChat("Строим новую штаб-квартиру"), true);
 assert.match(endgame.holdings.chat[0].text, /штаб-квартиру/);
 
