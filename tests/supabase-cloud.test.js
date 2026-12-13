@@ -17,7 +17,7 @@ test("client targets the configured Supabase project using a publishable key", (
 
 test("browser never reads or writes the protected players table directly", () => {
   assert.doesNotMatch(html, /\bdb\.from\(["']players["']\)/);
-  for (const action of ["load", "save", "delete", "leaderboard"]) {
+  for (const action of ["load", "profile", "save", "delete", "leaderboard"]) {
     assert.match(html, new RegExp('officeCloudRequest\\("' + action + '"'));
     assert.match(cloudFunction, new RegExp('case "' + action + '"'));
   }

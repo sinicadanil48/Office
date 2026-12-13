@@ -181,6 +181,19 @@ Deno.serve(async (request: Request) => {
         return json({ player });
       }
 
+      case "profile": {
+        const targetPlayerId = String(body.targetPlayerId || "").trim();
+        if (!targetPlayerId || targetPlayerId.length > 128) {
+          throw new HttpError("Invalid target player id", 400);
+        }
+        const { data: targetPlayer, error } = await admin.from("players")
+          .select(PLAYER_FIELDS)
+          .eq("id", targetPlayerId)
+          .maybeSingle();
+        if (error) throw error;
+        return json({ player: targetPlayer || null });
+      }
+
       case "save": {
         const player = normalizePlayer(body.player, playerId, username);
         const { data, error } = await admin.from("players")

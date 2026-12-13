@@ -484,3 +484,13 @@ assert.ok(citySource.includes("group.userData.busStopCount = streetDetails.busSt
 assert.ok(citySource.includes("var roadLength = Math.max(94, siteWidth + 82)") && citySource.includes("var sideRoadX = siteWidth / 2 + 5.4") && citySource.includes("var outerSideRoadX = sideRoadX + 21.5") && citySource.includes("var frontRoadZ = roadZ + 27.5") && citySource.includes("var outerRoadZ = farRoadZ - 27.5"), "The city's established road footprint must not expand when adding street furniture");
 assert.equal((citySource.match(/addRoad\(/g)||[]).length, 10, "The new transport stops must not change the existing nine road-segment calls plus addRoad definition");
 assert.ok((citySource.match(/var specs = \[/g)||[]).length===1 && nearbyBuildingCount===34, "The city must retain the exact existing set of 34 nearby buildings and must not add a new block");
+
+assert.ok(html.includes('tower-customization.js') && html.includes('OfficeTowerCustomization.normalize(state)'), "Unified architecture and territory profile state is loaded and normalized");
+assert.ok(html.includes('unlockedAccessories') && html.includes('towerSkinId'), "Local and cloud snapshots persist the selected architecture and territory");
+assert.ok(html.includes('function officeEnterGuestProfile(record)') && html.includes('function officeExitGuestProfile()'), "Guest profile switching preserves and restores the local player state");
+assert.ok(html.includes('officeCloudRequest("profile"') && html.includes('case "profile"'), "Guest player profiles can be loaded through the authenticated read-only cloud action");
+assert.ok(html.includes('function officeGuestBackToOverview()') && html.includes('towerOverviewActive)return true'), "Back from a guest floor returns to the guest tower overview without exiting the visit");
+assert.ok(html.includes('data-visit-player') && html.includes('OfficeVisitPlayer'), "Leaderboard, holding members and chat messages expose a shared guest visit action");
+assert.ok(html.includes('office-guest-readonly') && html.includes('if(state.viewing)return;'), "Guest view hides mutation controls and prevents local/cloud writes");
+assert.ok(html.includes('decorateOfficeFloor') && html.includes('decorateRoof') && html.includes('buildScene(THREE,root,state'), "Architecture and automatic procedural accessories are integrated into tower and office scenes");
+assert.ok(battleThreeSource.includes('architectureSkin==="biotech"') && battleThreeSource.includes('architectureSkin==="citadel"'), "The battle tower receives the owner's architecture palette and style geometry");

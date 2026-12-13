@@ -32,6 +32,7 @@ jobs:
           node --check clanSystem.js
           node --check cityMapSystem.js
           node --check endgame-ui.js
+          node --check tower-customization.js
           node - <<'NODE'
           const fs = require('node:fs');
           const vm = require('node:vm');
@@ -75,6 +76,8 @@ jobs:
         run: node tests/supabase-cloud.test.js
       - name: Endgame IPO, holding and district-control tests
         run: node tests/endgame-systems.test.js
+      - name: Territory and architecture customization tests
+        run: node tests/tower-customization.test.js
       - name: Interface regression tests
         run: node tests/interface.test.js
       - name: Office event eligibility tests

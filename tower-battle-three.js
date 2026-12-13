@@ -6,8 +6,8 @@
  "use strict";
  const clamp=(n,min,max)=>Math.max(min,Math.min(max,n));
  const palette={
-  player:{main:0x43d8cd,deep:0x172e37,glass:0x31535b,bright:0xffd18a,secondary:0x89f3e7},
-  opponent:{main:0xff7658,deep:0x3e2b2a,glass:0x70483d,bright:0xffb078,secondary:0xff9a70}
+  player:{main:0x43d8cd,deep:0x172e37,glass:0x31535b,bright:0xffd18a,secondary:0x89f3e7,style:"standard"},
+  opponent:{main:0xff7658,deep:0x3e2b2a,glass:0x70483d,bright:0xffb078,secondary:0xff9a70,style:"standard"}
  };
  function setTheme(side,colors={}){
   if(!palette[side])return false;
@@ -16,6 +16,7 @@
    const parsed=typeof value==="string"?parseInt(value.replace(/^#/,""),16):Number(value);
    if(Number.isFinite(parsed))palette[side][key]=parsed>>>0;
   });
+  if(["standard","cyberpunk","golden","biotech","citadel"].includes(colors.style))palette[side].style=colors.style;
   return true;
  }
  function getPalette(){return Object.freeze({player:Object.freeze({...palette.player}),opponent:Object.freeze({...palette.opponent})});}
@@ -426,21 +427,22 @@
   const overviewPosition=camera.position.clone(),overviewLook=new THREE.Vector3(0,4,0);
   let cameraShakeUntil=0,cameraShakeStrength=0;
   function towerFor(side,power){
-   const spec=blueprint(power,side),colors=palette[side],group=new THREE.Group();
+   const spec=blueprint(power,side),colors=Object.assign({},palette[side],power&&power.towerPalette||{}),architectureSkin=String(power?.towerSkinId||colors.style||"standard"),group=new THREE.Group();
    const width=2.78,depth=2.34,rows=spec.floors,floorHeight=spec.height/rows;
-   const bodyMaterial=material(0x263740,0x294a51,{emissiveIntensity:.3,metalness:.78,roughness:.24,envMapIntensity:.72});
-   const frameMaterial=material(0x596c73,0x243b43,{emissiveIntensity:.24,metalness:.9,roughness:.2,envMapIntensity:1.05});
-   const trimMaterial=material(0x92a2a3,0x35474a,{emissiveIntensity:.2,metalness:.86,roughness:.22,envMapIntensity:.9});
-   const accentMaterial=material(colors.secondary,colors.main,{emissiveIntensity:.72,metalness:.64,roughness:.24});
-   const goldMaterial=material(0xc69b61,0xc58b49,{emissiveIntensity:.42,metalness:.78,roughness:.26});
+   colors.style=architectureSkin;
+   const bodyMaterial=material(colors.deep,colors.deep,{emissiveIntensity:.3,metalness:.82,roughness:.22,envMapIntensity:.78});
+   const frameMaterial=material(colors.deep,colors.main,{emissiveIntensity:.32,metalness:.92,roughness:.19,envMapIntensity:1.05});
+   const trimMaterial=material(colors.bright,colors.bright,{emissiveIntensity:.22,metalness:.9,roughness:.2,envMapIntensity:.9});
+   const accentMaterial=material(colors.secondary,colors.main,{emissiveIntensity:.86,metalness:.64,roughness:.24});
+   const goldMaterial=material(colors.bright,colors.bright,{emissiveIntensity:.42,metalness:.82,roughness:.22});
    const glassWindowMaterial=new THREE.MeshPhysicalMaterial({
-    color:0xc2e0e5,metalness:.16,roughness:.12,transmission:.075,transparent:true,opacity:.42,
+    color:colors.glass,metalness:.2,roughness:.12,transmission:.075,transparent:true,opacity:.42,
     clearcoat:.9,clearcoatRoughness:.1,envMapIntensity:1.28,side:THREE.DoubleSide
    });
-   glassWindowMaterial.emissive=new THREE.Color(0x273b3e);glassWindowMaterial.emissiveIntensity=.24;
-   const glassColor=new THREE.Color(0x76979d),darkColor=new THREE.Color(side==="player"?0x172b32:0x302725);
+   glassWindowMaterial.emissive=new THREE.Color(colors.deep);glassWindowMaterial.emissiveIntensity=.24;
+   const glassColor=new THREE.Color(colors.glass),darkColor=new THREE.Color(colors.deep);
    const warmColor=new THREE.Color(0xe5bd83),coolColor=new THREE.Color(colors.secondary);
-   const floorMaterial=material(0x687579,0x222f32,{metalness:.28,roughness:.52});
+   const floorMaterial=material(colors.deep,colors.deep,{metalness:.46,roughness:.38});
    const deskMaterial=material(0x625b50,0x211c16,{metalness:.38,roughness:.48});
    const monitorMaterial=material(0x142c33,colors.main,{emissiveIntensity:1.75,metalness:.2,roughness:.2});
    const interiorLightMaterial=new THREE.MeshBasicMaterial({color:0xffdca2});
@@ -666,6 +668,60 @@
    shieldHex.scale.copy(shield.scale).multiplyScalar(1.012);shieldHex.position.copy(shield.position);structure.add(shieldHex);
    const shieldRing=new THREE.Mesh(new THREE.TorusGeometry(1.25,.025,8,56),new THREE.MeshBasicMaterial({color:colors.secondary,transparent:true,opacity:.12,blending:THREE.AdditiveBlending}));
    shieldRing.position.y=.34+spec.height*.47;shieldRing.rotation.x=Math.PI/2;shieldRing.scale.set(1.7,.95,1);structure.add(shieldRing);
+   if(architectureSkin==="biotech"){
+    const planterMaterial=material(0x536e61,0x26392d,{metalness:.18,roughness:.88});
+    const leafMaterial=material(0x3b9a68,0x174d32,{metalness:.06,roughness:.9});
+    const solarMaterial=material(0x24465f,0x15344a,{metalness:.72,roughness:.22});
+    const planters=new THREE.InstancedMesh(shared.boxGeometry,planterMaterial,rows*4);
+    const leaves=new THREE.InstancedMesh(shared.sphereGeometry,leafMaterial,rows*4);
+    const panels=new THREE.InstancedMesh(shared.boxGeometry,solarMaterial,6);
+    const detailDummy=new THREE.Object3D();let planterIndex=0;
+    for(let row=0;row<rows;row++){
+     const y=.34+(row+.18)*floorHeight;
+     for(const x of [-width*.38,width*.38])for(const z of [-depth*.43,depth*.43]){
+      detailDummy.position.set(x,y,z);detailDummy.scale.set(.34,.11,.24);detailDummy.rotation.set(0,0,0);detailDummy.updateMatrix();planters.setMatrixAt(planterIndex,detailDummy.matrix);
+      detailDummy.position.set(x,y+.16,z);detailDummy.scale.set(.25,.32,.2);detailDummy.updateMatrix();leaves.setMatrixAt(planterIndex,detailDummy.matrix);
+      planterIndex++;
+     }
+    }
+    let panelIndex=0;
+    for(const x of [-.7,0,.7])for(const z of [-.32,.32]){
+     detailDummy.position.set(x,.34+spec.height+.17,z);detailDummy.scale.set(.58,.035,.42);detailDummy.rotation.set(-.12,0,0);detailDummy.updateMatrix();panels.setMatrixAt(panelIndex++,detailDummy.matrix);
+    }
+    [planters,leaves,panels].forEach(mesh=>{mesh.instanceMatrix.needsUpdate=true;mesh.castShadow=false;mesh.receiveShadow=false;structure.add(mesh);});
+   }else if(architectureSkin==="citadel"){
+    const braceMaterial=material(colors.deep,colors.deep,{metalness:.9,roughness:.26});
+    const tacticalMaterial=material(colors.secondary,colors.main,{emissiveIntensity:1.25,metalness:.5,roughness:.25});
+    for(const sideX of [-1,1]){
+     const brace=new THREE.Mesh(new THREE.BoxGeometry(.2,spec.height*.96,.24),braceMaterial);
+     brace.position.set(sideX*1.22,.34+spec.height*.49,0);brace.rotation.z=sideX*.18;structure.add(brace);
+     const stripe=new THREE.Mesh(shared.boxGeometry,tacticalMaterial);stripe.scale.set(.055,spec.height*.82,.28);
+     stripe.position.set(sideX*1.34,.34+spec.height*.48,.02);stripe.rotation.z=sideX*.18;structure.add(stripe);
+    }
+    for(let row=0;row<rows;row++){
+     const stripe=new THREE.Mesh(shared.boxGeometry,tacticalMaterial);stripe.scale.set(width+.08,.028,.045);
+     stripe.position.set(0,.34+(row+1)*floorHeight,-depth/2-.04);structure.add(stripe);
+    }
+   }else if(architectureSkin==="golden"){
+    const crownMaterial=material(colors.bright,colors.bright,{emissiveIntensity:.34,metalness:.9,roughness:.18});
+    for(let index=0;index<4;index++){
+     const x=-.66+index*.44,bar=new THREE.Mesh(shared.boxGeometry,crownMaterial);
+     bar.scale.set(.1,.72+((index===1||index===2)?0.35:0),.1);
+     bar.position.set(x,.34+spec.height+.38+((index===1||index===2)?0.17:0),0);structure.add(bar);
+    }
+    const crown=new THREE.Mesh(new THREE.ConeGeometry(.38,.48,5),crownMaterial);
+    crown.position.set(0,.34+spec.height+1.02,0);structure.add(crown);
+   }else if(architectureSkin==="cyberpunk"){
+    const neon=new THREE.MeshBasicMaterial({color:colors.main,transparent:true,opacity:.88,blending:THREE.AdditiveBlending});
+    for(let row=0;row<=rows;row++){
+     const y=.34+row*floorHeight;
+     for(const z of [-depth/2-.025,depth/2+.025]){
+      const strip=new THREE.Mesh(shared.boxGeometry,neon);strip.scale.set(width+.12,.028,.045);strip.position.set(0,y,z);structure.add(strip);
+     }
+    }
+    const hologram=new THREE.Mesh(new THREE.OctahedronGeometry(.2,1),new THREE.MeshBasicMaterial({color:colors.secondary,emissive:colors.secondary,emissiveIntensity:1.8}));
+    hologram.position.set(.48,.34+spec.height+2.18,0);structure.add(hologram);
+   }
    const baseX=side==="player"?-4.3:4.3;group.position.x=baseX;
    group.userData={side,spec,structure,collapsePivot,beacon,roofHalo,helipadRing,helipadInner,shield,shieldWire,shieldHex,shieldRing,weaponRigs,glow:baseGlow,bodyMaterial,windows,updateDrones,
     damageUntil:0,shieldUntil:0,shieldStrength:1,empUntil:0,chargeUntil:0,impactCount:0,baseX,damageMarks:[],collapse:null,damageTier:0};
