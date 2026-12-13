@@ -400,7 +400,12 @@ assert.ok(cityBusSource.includes("busWheelGeometry.rotateZ(Math.PI/2)") && cityB
 
 assert.ok(citySource.includes("function inside(x, z, halfX, halfZ)") && citySource.includes("layout.streetGridBounds") && citySource.includes("inside(item.x, item.z, .43, .46)"), "New civic street assets must be constrained to the pre-existing street-grid envelope");
 
-assert.ok(html.includes("const renderInterval=officeMobileGPU?25:(1000/60)") && html.includes("if(!threeLastScheduledRenderAt||frameTime-threeLastScheduledRenderAt>=renderInterval)"), "The renderer must pace mobile GPU submissions instead of rendering at every requestAnimationFrame");
+assert.ok(html.includes("const renderInterval=officeMobileGPU?(1000/30):(1000/60)") && html.includes("if(!threeLastScheduledRenderAt||frameTime-threeLastScheduledRenderAt>=renderInterval)"), "The full Office and Tower renderer must pace mobile GPU submissions at 30fps");
+assert.ok(html.includes("officeMobileGPU?1.45:2") && html.includes("keyLight.shadow.mapSize.set(officeMobileGPU?768:1024,officeMobileGPU?768:1024)"), "Mobile WebGL pixel density and shadow-map allocation must be bounded without removing geometry or shadows");
+assert.ok(html.includes("window.setTimeout(()=>tick(performance.now()),50)") && html.includes("lastIncomeRecalcAt>=500") && html.includes("lastBalanceDisplayAt>=200"), "Economy and HUD updates must be paced independently of the display refresh rate");
+assert.ok(html.includes("function dev3dSetActive(active)") && html.includes("function dev3dClose(){dev3dSetActive(false)") && !html.includes("const loop=()=>{dev3dState.raf=requestAnimationFrame(loop)"), "The developer 3D editor must stop its WebGL loop when closed");
+assert.ok(html.includes("if(floorPageActive||towerOverviewActive)requestThreeRender();else stopThreeRenderLoop();"), "The Office WebGL loop must stop when the player navigates to a non-3D page");
+assert.ok(html.includes("if(nowMs-threeLastDoorUpdateAt>=1000/20){threeLastDoorUpdateAt=nowMs;updateAutomaticPartitionDoors(nowMs);}") && !html.includes("updateAutomaticPartitionDoors(renderNow);"), "Animated partition door proximity must run once at a bounded cadence with a single scene traversal");
 assert.ok(html.includes("threeRenderer.shadowMap.autoUpdate=false;") && html.includes("threeRenderer.shadowMap.needsUpdate=true;") && html.includes("threeRenderer.shadowMap.autoUpdate=true;"), "The static city shadow map must be baked once in Tower view and restored for the animated office");
 assert.ok(html.includes("if(floorPageActive&&!towerOverviewActive&&!document.hidden)draw();"), "The hidden 2D office canvas must not redraw while the standalone tower fills the screen");
 
