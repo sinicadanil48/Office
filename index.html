@@ -7697,11 +7697,11 @@ function towerBattleCurrentPower(){
   branches:branchIds.filter(id=>progress.includes(id)).length,
   objects:objects.length,upgradeLevels,upgradedObjects,
   advancedObjects:objects.filter(o=>advancedTypes.has(o.type)).length,
-  employees,wins:normalizeTowerBattleState(state.towerBattle).wins
+  employees,wins:normalizeTowerBattleState(state.towerBattle).rankedWins
  });
  const mods=endgameModifiers(),specialization=normalizeTowerBattleState(state.towerBattle).specialization;
  const classBoost=mods.classDamageMultiplier>1&&(specialization==="engineer"||specialization==="vanguard")?mods.classDamageMultiplier:1;
- return {...power,attack:Math.round(power.attack*mods.attackMultiplier*classBoost),defense:Math.round(power.defense*mods.defenseMultiplier)};
+ const attack=Math.round(power.attack*mods.attackMultiplier*classBoost),defense=Math.round(power.defense*mods.defenseMultiplier),incomeScore=Math.min(58,Math.log1p(Math.max(0,Number(power.metrics?.income)||0))*5.2);return {...power,attack,defense,overall:Math.round((attack+defense)/2+incomeScore*.18)};
 }
 function towerBattleRemotePower(record){
  const decoded=decodeCloudLayout(record?.layout,floorTier);
