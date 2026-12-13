@@ -239,27 +239,27 @@
   let impactLightUntil=0,impactLightPeak=0;
   const ground=new THREE.Mesh(new THREE.PlaneGeometry(48,42),env.floor);ground.rotation.x=-Math.PI/2;ground.position.set(0,-.2,-2.2);scene.add(ground);
   const arenaFoundation=new THREE.Mesh(new THREE.CylinderGeometry(12.45,13.05,.34,16),env.platform);
-  arenaFoundation.position.set(0,-.245,-2.2);arenaFoundation.receiveShadow=true;scene.add(arenaFoundation);
+  arenaFoundation.position.set(0,-.245,-2.2);arenaFoundation.receiveShadow=true;arenaFoundation.visible=!previewMode;scene.add(arenaFoundation);
   const foundationRim=new THREE.Mesh(new THREE.TorusGeometry(12.28,.075,10,128),new THREE.MeshBasicMaterial({color:0x5cded5,transparent:true,opacity:.72,blending:THREE.AdditiveBlending}));
-  foundationRim.rotation.x=Math.PI/2;foundationRim.position.set(0,-.066,-2.2);scene.add(foundationRim);
+  foundationRim.rotation.x=Math.PI/2;foundationRim.position.set(0,-.066,-2.2);foundationRim.visible=!previewMode;scene.add(foundationRim);
   const foundationInnerRim=new THREE.Mesh(new THREE.TorusGeometry(11.62,.026,7,128),new THREE.MeshBasicMaterial({color:0x9bb7b5,transparent:true,opacity:.34}));
-  foundationInnerRim.rotation.x=Math.PI/2;foundationInnerRim.position.set(0,-.061,-2.2);scene.add(foundationInnerRim);
+  foundationInnerRim.rotation.x=Math.PI/2;foundationInnerRim.position.set(0,-.061,-2.2);foundationInnerRim.visible=!previewMode;scene.add(foundationInnerRim);
   for(let index=0;index<16;index++){
    const angle=index*Math.PI/8,guide=new THREE.Mesh(shared.boxGeometry,new THREE.MeshBasicMaterial({color:index%2?0x4abeb8:0xe0b77b,transparent:true,opacity:.58,blending:THREE.AdditiveBlending}));
-   guide.scale.set(1.05,.018,.042);guide.position.set(Math.cos(angle)*11.88,-.057,-2.2+Math.sin(angle)*11.88);guide.rotation.y=-angle;scene.add(guide);
+   guide.scale.set(1.05,.018,.042);guide.position.set(Math.cos(angle)*11.88,-.057,-2.2+Math.sin(angle)*11.88);guide.rotation.y=-angle;guide.visible=!previewMode;scene.add(guide);
   }
   const factionPads=[];
   for(const side of [-1,1]){
    const factionColor=side<0?palette.player.secondary:palette.opponent.secondary;
    const pad=new THREE.Mesh(new THREE.CylinderGeometry(2.03,2.22,.18,8),env.deck);
-   pad.position.set(side*4.3,-.045,0);scene.add(pad);
+   pad.position.set(side*4.3,-.045,0);pad.visible=!previewMode;scene.add(pad);
    const padRim=new THREE.Mesh(new THREE.TorusGeometry(2.02,.045,9,72),new THREE.MeshBasicMaterial({color:factionColor,transparent:true,opacity:.82,blending:THREE.AdditiveBlending}));
-   padRim.rotation.x=Math.PI/2;padRim.position.set(side*4.3,.052,0);scene.add(padRim);
+   padRim.rotation.x=Math.PI/2;padRim.position.set(side*4.3,.052,0);padRim.visible=!previewMode;scene.add(padRim);
    const padInner=new THREE.Mesh(new THREE.TorusGeometry(1.82,.018,6,72),new THREE.MeshBasicMaterial({color:0xd9e8e4,transparent:true,opacity:.4}));
-   padInner.rotation.x=Math.PI/2;padInner.position.set(side*4.3,.056,0);scene.add(padInner);
+   padInner.rotation.x=Math.PI/2;padInner.position.set(side*4.3,.056,0);padInner.visible=!previewMode;scene.add(padInner);
    for(let index=0;index<4;index++){
     const angle=Math.PI*.25+index*Math.PI*.5,marker=new THREE.Mesh(shared.boxGeometry,new THREE.MeshBasicMaterial({color:factionColor,transparent:true,opacity:.88}));
-    marker.scale.set(.34,.022,.055);marker.position.set(side*4.3+Math.cos(angle)*2.12,.06,Math.sin(angle)*2.12);marker.rotation.y=-angle;scene.add(marker);
+    marker.scale.set(.34,.022,.055);marker.position.set(side*4.3+Math.cos(angle)*2.12,.06,Math.sin(angle)*2.12);marker.rotation.y=-angle;marker.visible=!previewMode;scene.add(marker);
    }
    factionPads.push({side,padRim,padInner});
   }
@@ -272,8 +272,8 @@
    lightBar.position.y=1.82;pylon.add(lightBar);
    const cap=new THREE.Mesh(new THREE.OctahedronGeometry(.2,1),new THREE.MeshBasicMaterial({color:0xe5f5ee,emissive:side<0?0x287a79:0x8e3d2c,emissiveIntensity:1.6}));
    cap.position.y=2.58;pylon.add(cap);
-   pylon.position.set(side*9.15,0,z);scene.add(pylon);
-   const glow=new THREE.PointLight(side<0?0x5ce8db:0xff9a72,4.2,8,2);glow.position.set(side*9.15,2.1,z);scene.add(glow);
+   pylon.position.set(side*9.15,0,z);pylon.visible=!previewMode;scene.add(pylon);
+   const glow=new THREE.PointLight(side<0?0x5ce8db:0xff9a72,4.2,8,2);glow.position.set(side*9.15,2.1,z);glow.visible=!previewMode;scene.add(glow);
    arenaPylons.push({lightBar,cap,glow,phase:side+z});
   }
   const arenaScreenTexture=makeCanvasTexture((ctx,w,h)=>{
@@ -289,8 +289,8 @@
   const arenaScreens=[];
   for(const side of [-1,1]){
    const panel=new THREE.Mesh(new THREE.PlaneGeometry(2.25,1.12),new THREE.MeshBasicMaterial({map:arenaScreenTexture,transparent:true,opacity:.94,side:THREE.DoubleSide}));
-   panel.position.set(side*8.15,3.55,-1.7);panel.rotation.y=side<0?.16:-.16;scene.add(panel);
-   const frame=new THREE.Mesh(shared.boxGeometry,env.steel);frame.scale.set(2.36,1.23,.09);frame.position.set(side*8.15,3.55,-1.78);scene.add(frame);panel.position.z=-1.72;
+   panel.position.set(side*8.15,3.55,-1.7);panel.rotation.y=side<0?.16:-.16;panel.visible=!previewMode;scene.add(panel);
+   const frame=new THREE.Mesh(shared.boxGeometry,env.steel);frame.scale.set(2.36,1.23,.09);frame.position.set(side*8.15,3.55,-1.78);frame.visible=!previewMode;scene.add(frame);panel.position.z=-1.72;
    arenaScreens.push(panel);
   }
   const road=new THREE.Mesh(new THREE.PlaneGeometry(6.15,25),env.asphalt);road.rotation.x=-Math.PI/2;road.position.set(0,-.075,-1.45);road.visible=!previewMode;scene.add(road);
@@ -938,8 +938,8 @@
    }
    triggerArenaFlash(color,.18);
   }
-  function laserTrajectory(from,to,t,weaponIndex=0,launchTime=0){
-   const a=weaponOrigin(from,weaponIndex),b=to.userData.shield.getWorldPosition(new THREE.Vector3()),phase=weaponIndex*2.6+(launchTime%1103)*.0065;
+  function laserTrajectory(from,to,t,weaponIndex=0,launchTime=0,origin=null,target=null){
+   const a=origin||weaponOrigin(from,weaponIndex),b=target||to.userData.shield.getWorldPosition(new THREE.Vector3()),phase=weaponIndex*2.6+(launchTime%1103)*.0065;
    const point=a.clone().lerp(b,t),wave=Math.sin(t*Math.PI),weave=Math.sin(t*Math.PI*2+phase);
    point.y+=wave*(.34+Math.abs(Math.sin(phase))*.46)+weave*.16;
    point.z+=wave*Math.cos(phase)*.72+weave*.13;
@@ -1037,6 +1037,10 @@
    scene.remove(item.mesh);releaseTree(item.mesh);
    (item.trailPuffs||[]).forEach(puff=>{scene.remove(puff);releaseTree(puff);});
   }
+  function clearBeam(item){
+   if(!item)return;scene.remove(item.mesh);releaseTree(item.mesh);
+   (item.pulses||[]).forEach(node=>{scene.remove(node);releaseTree(node);});
+  }
   let lastEffectsTime=0;
   const debrisDummy=new THREE.Object3D();
   function updateEffects(time){
@@ -1069,10 +1073,11 @@
    });
    projectiles=keep;
    beams=beams.filter(item=>{
-    const t=clamp((time-item.launchTime)/item.duration,0,1),a=weaponOrigin(item.from,item.weaponIndex||0);
+    const t=clamp((time-item.launchTime)/item.duration,0,1),a=weaponOrigin(item.from,item.weaponIndex||0),b=item.to.userData.shield.getWorldPosition(new THREE.Vector3());
+    const trajectory=progress=>laserTrajectory(item.from,item.to,progress,item.weaponIndex||0,item.launchTime,a,b);
     const count=item.segments.length;let previous=a.clone(),shieldHit=null,visibleFraction=t;
     for(let index=0;index<count;index++){
-     const pathT=t*(index+1)/count,end=laserTrajectory(item.from,item.to,pathT,item.weaponIndex||0,item.launchTime);
+     const pathT=t*(index+1)/count,end=trajectory(pathT);
      const contact=shieldIntersection(item.to,previous,end,time);
      if(contact){end.copy(contact);shieldHit=contact;visibleFraction=pathT;}
      placeBeamSegment(item.segments[index],previous,end,item.width);
@@ -1084,17 +1089,16 @@
     item.coreMaterial.opacity=.98*(1-t*.48);
     (item.pulses||[]).forEach((node,index)=>{
      const progress=Math.min(visibleFraction,clamp(t*(1.15+index*.1)+index*.14,0,1));
-     node.position.copy(laserTrajectory(item.from,item.to,progress,item.weaponIndex||0,item.launchTime));
+     node.position.copy(trajectory(progress));
      node.scale.setScalar((.88+Math.sin(time*.04+index)*.24)*(item.visualOnly?.72:1.12));node.material.opacity=(1-t*.58)*.92;
     });
     if(shieldHit||t>=1){
-     scene.remove(item.mesh);releaseTree(item.mesh);
-     (item.pulses||[]).forEach(node=>{scene.remove(node);releaseTree(node);});
+     clearBeam(item);
      if(shieldHit){
       createShieldContact(item.to,shieldHit,item.color);createImpactBurst(shieldHit,item.color,true);
       if(!item.visualOnly)showCombatCallout(item.to.userData.side,0,false,false,true);
      }else if(item.landed&&!item.visualOnly)applyDamage(item.to.userData.side,item.damage,item.critical,item.sabotage);
-     else if(!item.landed&&!item.visualOnly){item.to.userData.shieldUntil=time+1450;showCombatCallout(item.to.userData.side,0,false,false,true);createImpactBurst(laserTrajectory(item.from,item.to,1,item.weaponIndex||0,item.launchTime),0x9fefff,true);}
+     else if(!item.landed&&!item.visualOnly){item.to.userData.shieldUntil=time+1450;showCombatCallout(item.to.userData.side,0,false,false,true);createImpactBurst(trajectory(1),0x9fefff,true);}
      else if(item.visualOnly&&item.landed)createImpactBurst(laserTrajectory(item.from,item.to,1,item.weaponIndex||0,item.launchTime),item.color,false);
      return false;
     }
@@ -1228,7 +1232,7 @@
    if(previewMode||destroyed||!meta.state)return false;
    roundQueue=[];liveSequence=null;battle=null;finishSequence=null;
    projectiles.forEach(clearProjectile);projectiles=[];
-   beams.forEach(item=>{scene.remove(item.mesh);releaseTree(item.mesh);});beams=[];
+   beams.forEach(clearBeam);beams=[];
    resetHealth();
    continuousBattle={
     mode:meta.mode||"live",state:meta.state,startedAt:Number(meta.state.startedAt??meta.state.started_at)||Date.now(),
@@ -1486,7 +1490,7 @@
   }
   function destroy(){
    destroyed=true;active=false;finishSequence=null;continuousBattle=null;battle=null;roundQueue=[];liveSequence=null;if(raf)view.cancelAnimationFrame(raf);if(observer)observer.disconnect();else view.removeEventListener("resize",resize);
-   projectiles.forEach(clearProjectile);projectiles=[];beams.forEach(item=>{scene.remove(item.mesh);item.mesh.geometry.dispose();item.mesh.material.dispose();});beams=[];
+   projectiles.forEach(clearProjectile);projectiles=[];beams.forEach(clearBeam);beams=[];
    impacts.forEach(item=>{scene.remove(item.mesh);releaseTree(item.mesh);});impacts=[];
    debris.forEach(item=>{if(item.light){scene.remove(item.light);}else{scene.remove(item.mesh);releaseTree(item.mesh);}});debris=[];
    disposeTower(playerTower);disposeTower(opponentTower);
