@@ -488,7 +488,7 @@ assert.ok((citySource.match(/var specs = \[/g)||[]).length===1 && nearbyBuilding
 assert.ok(html.includes('tower-customization.js') && html.includes('OfficeTowerCustomization.normalize(state)'), "Unified architecture and territory profile state is loaded and normalized");
 assert.ok(html.includes('unlockedAccessories') && html.includes('towerSkinId'), "Local and cloud snapshots persist the selected architecture and territory");
 assert.ok(html.includes('function officeEnterGuestProfile(record)') && html.includes('function officeExitGuestProfile()'), "Guest profile switching preserves and restores the local player state");
-assert.ok(html.includes('officeCloudRequest("profile"') && html.includes('case "profile"'), "Guest player profiles can be loaded through the authenticated read-only cloud action");
+assert.ok(html.includes('officeCloudRequest("profile"') && cloudSource.includes('case "profile"'), "Guest player profiles can be loaded through the authenticated read-only cloud action");
 assert.ok(html.includes('function officeGuestBackToOverview()') && html.includes('towerOverviewActive)return true'), "Back from a guest floor returns to the guest tower overview without exiting the visit");
 assert.ok(html.includes('data-visit-player') && html.includes('OfficeVisitPlayer'), "Leaderboard, holding members and chat messages expose a shared guest visit action");
 assert.ok(html.includes('office-guest-readonly') && html.includes('if(state.viewing)return;'), "Guest view hides mutation controls and prevents local/cloud writes");
