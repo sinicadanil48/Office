@@ -47,11 +47,11 @@
   camera.position.set(0,10.2,23);camera.lookAt(0,4.2,0);
   const $=selector=>root.querySelector(selector);
    const pushDebris=item=>{
-    if(debris.length>=190){const old=debris.shift();if(old.light)scene.remove(old.light);else{scene.remove(old.mesh);old.mesh.geometry?.dispose();old.mesh.material?.dispose();}}
+    if(debris.length>=190){const old=debris.shift();if(old.light)scene.remove(old.light);else{scene.remove(old.mesh);releaseTree(old.mesh);}}
     debris.push(item);
    };
    const pushImpact=item=>{
-    if(impacts.length>=48){const old=impacts.shift();scene.remove(old.mesh);old.mesh.geometry?.dispose();old.mesh.material?.dispose();}
+    if(impacts.length>=48){const old=impacts.shift();scene.remove(old.mesh);releaseTree(old.mesh);}
     impacts.push(item);
    };
    function trackFloatingLabel(node,side,heightFactor=.64){
@@ -578,13 +578,22 @@
   function updateDamageState(tower,hp){
    if(!tower)return;const data=tower.userData,tier=hp<=20?2:hp<50?1:0;
    data.windows.forEach((windowRecord,index)=>{
-     const seed=(index*17+(data.side==="player"?3:11))%19,off=tier===2?seed<16:tier===1?seed<9:false;
-     windowRecord.mesh.setColorAt(windowRecord.index,off?windowRecord.darkColor:windowRecord.baseColor);
-     windowRecord.mesh.instanceColor.needsUpdate=true;
+    const seed=(index*17+(data.side==="player"?3:11))%19,off=tier===2?seed<16:tier===1?seed<9:false;
+    windowRecord.mesh.setColorAt(windowRecord.index,off?windowRecord.darkColor:windowRecord.baseColor);
+    windowRecord.mesh.instanceColor.needsUpdate=true;
+   });
+   if(tier>data.damageTier){
+    const point=new THREE.Vector3(tower.position.x,.34+data.spec.height*(tier===2?.62:.48),1.23);
+    createImpactBurst(point,tier===2?0xffb36e:palette[data.side].bright,tier===2);
+    const smoke=[];
+    for(let i=0;i<(tier===2?4:2);i++)smoke.push({
+     position:point.clone().add(new THREE.Vector3((Math.random()-.5)*.9,0,0)),
+     velocity:new THREE.Vector3((Math.random()-.5)*.3,.55+Math.random()*.45,0),
+     gravity:-.12,spin:0,scale:.12+Math.random()*.1,color:0x526674
     });
-   if(tier>data.damageTier){const point=new THREE.Vector3(tower.position.x,.34+data.spec.height*(tier===2 ? .62 : .48),1.23);createImpactBurst(point,tier===2?0xffb36e:palette[data.side].bright,tier===2);
-    for(let i=0;i<(tier===2?4:2);i++){const smoke=new THREE.Mesh(new THREE.SphereGeometry(.12+Math.random()*.1,7,6),new THREE.MeshBasicMaterial({color:0x526674,transparent:true,opacity:.26,depthWrite:false}));smoke.position.copy(point);smoke.position.x+=(Math.random()-.5)*.9;scene.add(smoke);pushDebris({mesh:smoke,start:performance.now(),duration:1250+Math.random()*450,velocity:new THREE.Vector3((Math.random()-.5)*.3,.55+Math.random()*.45,0),gravity:-.12,spin:0,smoke:true});}
-   }data.damageTier=tier;
+    createParticleBatch(smoke,shared.sphereGeometry,new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.26,depthWrite:false}),1700,true);
+   }
+   data.damageTier=tier;
   }
   function resetHealth(){
    health.player=100;health.opponent=100;finishSequence=null;
@@ -810,6 +819,7 @@
    item.trail.geometry.dispose();item.trail.material.dispose();
   }
   let lastEffectsTime=0;
+  const debrisDummy=new THREE.Object3D();
   function updateEffects(time){
    const dt=lastEffectsTime?clamp((time-lastEffectsTime)/1000,0,.05):1/60;lastEffectsTime=time;
    const keep=[];
@@ -846,7 +856,7 @@
    });
    impacts=impacts.filter(item=>{
     const t=(time-item.start)/item.duration;
-    if(t>=1){scene.remove(item.mesh);item.mesh.geometry.dispose();item.mesh.material.dispose();return false;}
+    if(t>=1){scene.remove(item.mesh);releaseTree(item.mesh);return false;}
     item.mesh.scale.set(.55+t*4,.55+t*4,.55+t*4);
     item.mesh.material.opacity=(1-t)*.95;return true;
    });
@@ -855,11 +865,31 @@
     const t=(time-item.start)/item.duration;
     if(t>=1){
      if(item.light){scene.remove(item.light);}
-     else{scene.remove(item.mesh);item.mesh.geometry.dispose();item.mesh.material.dispose();}
+     else{scene.remove(item.mesh);releaseTree(item.mesh);}
      return false;
     }
     if(item.light){item.light.intensity=(1-t)*80;return true;}
     const seconds=Math.max(0,(time-item.start)/1000);
+    if(item.instanced){
+     item.particles.forEach((particle,index)=>{
+      particle.position.x+=particle.velocity.x*dt;
+      particle.position.y+=particle.velocity.y*dt;
+      particle.position.z+=particle.velocity.z*dt;
+      particle.velocity.y-=particle.gravity*dt;
+      if(!item.smoke&&particle.position.y<.08){
+       particle.position.y=.08;particle.velocity.y=Math.abs(particle.velocity.y)*.24;
+       particle.velocity.x*=.76;particle.velocity.z*=.76;particle.spin*=.72;
+      }
+      debrisDummy.position.copy(particle.position);
+      debrisDummy.rotation.set(particle.spin*seconds*.5,particle.spin*seconds*.25,particle.spin*seconds);
+      const scale=particle.scale*(item.smoke?1+t*1.15:Math.max(.22,1-t*.62));
+      debrisDummy.scale.setScalar(scale);debrisDummy.updateMatrix();
+      item.mesh.setMatrixAt(index,debrisDummy.matrix);
+     });
+     item.mesh.instanceMatrix.needsUpdate=true;
+     item.mesh.material.opacity=(item.smoke?.24:.98)*(1-t);
+     return true;
+    }
     item.mesh.position.x+=item.velocity.x*dt;
     item.mesh.position.y+=item.velocity.y*dt;
     item.mesh.position.z+=item.velocity.z*dt;
@@ -1043,8 +1073,8 @@
   }
   function play(result,meta={}){
    if(!result||!Array.isArray(result.rounds)||result.rounds.length!==3)return false;
-   roundQueue=[];liveSequence=null;finishSequence=null;projectiles.forEach(clearProjectile);projectiles=[];beams.forEach(item=>{scene.remove(item.mesh);releaseTree(item.mesh);});beams=[];debris.forEach(item=>{if(item.light){scene.remove(item.light);}else{scene.remove(item.mesh);item.mesh.geometry.dispose();item.mesh.material.dispose();}});debris=[];
-   impacts.forEach(item=>{scene.remove(item.mesh);item.mesh.geometry.dispose();item.mesh.material.dispose();});impacts=[];
+   roundQueue=[];liveSequence=null;finishSequence=null;projectiles.forEach(clearProjectile);projectiles=[];beams.forEach(item=>{scene.remove(item.mesh);releaseTree(item.mesh);});beams=[];debris.forEach(item=>{if(item.light){scene.remove(item.light);}else{scene.remove(item.mesh);releaseTree(item.mesh);}});debris=[];
+   impacts.forEach(item=>{scene.remove(item.mesh);releaseTree(item.mesh);});impacts=[];
    resetHealth();battle={result,started:performance.now(),completed:false,completedRounds:0,lastFocusRound:-1,lastLaunchedRound:0,onRound:meta.onRound||null,onRoundComplete:meta.onRoundComplete||null,onComplete:meta.onComplete||null};
    finishedResult=null;cameraTargetPosition.copy(overviewPosition);cameraTargetLook.copy(overviewLook);
    say(status,"АРЕНА АКТИВИРОВАНА · ГОТОВНОСТЬ К БОЮ");say(roundLabel,"БОЕВОЙ ПРОТОКОЛ · 3 РАУНДА");
@@ -1079,8 +1109,8 @@
   function destroy(){
    destroyed=true;active=false;finishSequence=null;battle=null;roundQueue=[];liveSequence=null;if(raf)view.cancelAnimationFrame(raf);if(observer)observer.disconnect();else view.removeEventListener("resize",resize);
    projectiles.forEach(clearProjectile);projectiles=[];beams.forEach(item=>{scene.remove(item.mesh);item.mesh.geometry.dispose();item.mesh.material.dispose();});beams=[];
-   impacts.forEach(item=>{scene.remove(item.mesh);item.mesh.geometry.dispose();item.mesh.material.dispose();});impacts=[];
-   debris.forEach(item=>{if(item.light){scene.remove(item.light);}else{scene.remove(item.mesh);item.mesh.geometry.dispose();item.mesh.material.dispose();}});debris=[];
+   impacts.forEach(item=>{scene.remove(item.mesh);releaseTree(item.mesh);});impacts=[];
+   debris.forEach(item=>{if(item.light){scene.remove(item.light);}else{scene.remove(item.mesh);releaseTree(item.mesh);}});debris=[];
    disposeTower(playerTower);disposeTower(opponentTower);
    releaseTree(scene);Object.values(env).forEach(materialValue=>releaseMaterial(materialValue,true));
    sharedGeometrySet.forEach(geometry=>{if(geometry&&!disposedGeometries.has(geometry)){disposedGeometries.add(geometry);geometry.dispose();}});
