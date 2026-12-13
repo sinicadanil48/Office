@@ -757,6 +757,110 @@ body.tower-overview-active #threeRoom{z-index:40!important;display:block!importa
 #towerBattleMode .tb-battle-bottom b{grid-column:1/-1;justify-self:center;max-width:100%;padding:5px 10px;border:1px solid rgba(236,190,118,.24);border-radius:99px;background:rgba(90,63,29,.18);color:#f1d09a;font-size:7px;letter-spacing:.08em;text-align:center;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 @media(max-width:390px){#towerBattleMode .tb-battle-bottom span{font-size:6px;padding:6px 5px}}
 </style>
+<style id="office-endgame-ui">
+#officeEndgame{padding:10px 0 calc(28px + env(safe-area-inset-bottom));color:#dce7f3}
+.eg-shell{display:grid;gap:12px;min-width:0}
+.eg-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding:8px 2px}
+.eg-heading small,.eg-card-title,.eg-map-head,.eg-district-bonus small{font-size:9px;letter-spacing:1.35px;color:#c9a76b;font-weight:900}
+.eg-heading h2{margin:5px 0 3px;font-size:22px;letter-spacing:-.4px;color:#f5f8fc}
+.eg-heading p{margin:0;color:#8da2ba;font-size:11px}
+.eg-season{border:1px solid #6d5734;color:#d9b66f;border-radius:20px;padding:7px 10px;font-size:9px;font-weight:900;white-space:nowrap;background:#c4951910}
+.eg-tabbar{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;padding:5px;border:1px solid #263953;border-radius:15px;background:#0a1422}
+.eg-tabbar button{border:0;border-radius:10px;padding:11px 6px;background:transparent;color:#8296ac;font-size:10px;font-weight:900;line-height:1.2}
+.eg-tabbar button.active{background:linear-gradient(135deg,#243951,#192b40);color:#f3d18c;box-shadow:inset 0 0 0 1px #8f713f66}
+.eg-card{min-width:0;padding:14px;border:1px solid #263a55;border-radius:17px;background:linear-gradient(145deg,#142238f2,#0e1929f5);box-shadow:0 12px 30px #02071125}
+.eg-card-title{margin:0 0 12px}
+.eg-ipo-hero,.eg-holding-hero{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px;border:1px solid #66502f;border-radius:14px;background:radial-gradient(circle at 85% 20%,#b9903a24,transparent 42%),linear-gradient(135deg,#182b40,#111e30)}
+.eg-ipo-hero small,.eg-deal small,.eg-holding-hero small{display:block;color:#a6b8ca;font-size:9px;letter-spacing:1px;font-weight:800}
+.eg-ipo-hero strong{display:block;font-size:30px;line-height:1.2;color:#f0ca7a;margin:5px 0}
+.eg-ipo-hero span,.eg-holding-hero span{display:block;font-size:10px;color:#96abc1}
+.eg-orbit{width:62px;height:62px;flex:0 0 62px;border-radius:50%;display:grid;place-content:center;text-align:center;color:#e6c27a;font-size:9px;letter-spacing:1px;border:1px solid #a9874f;background:radial-gradient(circle,#3a3429,#111d2b 68%);box-shadow:0 0 24px #d3a45420}
+.eg-orbit b{font-size:18px}
+.eg-status{display:grid;grid-template-columns:9px 1fr;gap:2px 8px;align-items:center;margin:12px 0 8px}
+.eg-status i{grid-row:span 2;width:8px;height:8px;border-radius:50%;background:#738397;box-shadow:0 0 0 4px #7183991a}
+.eg-status i.ready{background:#45d7ae;box-shadow:0 0 0 4px #45d7ae20}
+.eg-status b{font-size:12px;color:#e9f1fb}
+.eg-status small{font-size:10px;color:#8ca1b7}
+.eg-kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin:12px 0}
+.eg-kpis>div{border:1px solid #2a405d;border-radius:11px;padding:9px;background:#0d1928}
+.eg-kpis small{display:block;font-size:8px;letter-spacing:.7px;color:#879eb5;font-weight:800}
+.eg-kpis b{display:block;margin-top:5px;font-size:15px;color:#e8f0fa}
+.eg-deal{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px;border:1px solid #7b6238;border-radius:12px;background:linear-gradient(100deg,#6b54251e,#0c192a)}
+.eg-deal strong{display:block;color:#f4d184;font-size:27px;margin:4px 0}
+.eg-deal span{font-size:10px;color:#9eb0c4}
+.eg-deal>div:last-child{text-align:right}
+.eg-deal>div:last-child b{display:block;color:#f3d18c;font-size:17px;margin-top:7px}
+.eg-breakdown{display:flex;flex-wrap:wrap;gap:7px;margin:10px 0;color:#8da4bc;font-size:9px}
+.eg-breakdown span{padding:5px 8px;border-radius:8px;background:#16263a}
+.eg-breakdown b{color:#d6b574;margin-left:4px}
+.eg-progress-copy{display:flex;justify-content:space-between;gap:8px;margin:9px 0 5px;color:#9db0c5;font-size:10px}
+.eg-progress-copy b{color:#e5c57f}
+.eg-track{height:7px;border-radius:12px;background:#071321;overflow:hidden;border:1px solid #2b3c54}
+.eg-track i{display:block;height:100%;border-radius:inherit;background:linear-gradient(90deg,#96723a,#e7c77f);box-shadow:0 0 12px #d5a74a44}
+.eg-track.teal i{background:linear-gradient(90deg,#137c83,#43d5c9)}
+.eg-form-row{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:13px 0}
+.eg-form-row label,.eg-form label{font-size:10px;color:#aabbd0}
+.eg-form-row select,.eg-form input,.eg-form select,.eg-search-row input,.eg-search-row select,.eg-donate-row input,.eg-chat-send input{min-width:0;width:100%;border:1px solid #334964;border-radius:10px;background:#0a1727;color:#eaf1f8;padding:10px;font-size:12px;outline:none}
+.eg-form-row select{max-width:180px}
+.eg-primary,.eg-perk button,.eg-holding-row button,.eg-member button,.eg-donate-row button,.eg-chat-send button{border:1px solid #8b6d3c;border-radius:11px;padding:12px 14px;background:linear-gradient(135deg,#8e6e3d,#5d492b);color:#fff3d4;font-size:10px;font-weight:900;letter-spacing:.55px}
+.eg-primary{width:100%;margin-top:10px;padding:14px}
+.eg-primary:disabled,.eg-perk button:disabled,.eg-holding-row button:disabled{opacity:.42;filter:grayscale(.55)}
+.eg-warning{margin-top:10px;padding:10px;border-left:2px solid #bc9756;border-radius:7px;background:#b98c2612;color:#b8c5d5;font-size:10px;line-height:1.5}
+.eg-perk-balance{display:flex;justify-content:space-between;gap:6px;flex-wrap:wrap;margin-bottom:10px;color:#98abc0;font-size:10px}
+.eg-perk-balance b{color:#eacc80}.eg-perk-balance span{color:#71879e}
+.eg-perk-list{display:grid;gap:7px}
+.eg-perk{display:flex;align-items:center;justify-content:space-between;gap:9px;padding:10px;border:1px solid #2a3e59;border-radius:12px;background:#0c1929}
+.eg-perk>div{min-width:0}.eg-perk b{display:block;color:#e0eaf4;font-size:11px}.eg-perk small,.eg-perk span{display:block;color:#8299b1;font-size:9px;line-height:1.4;margin-top:4px}.eg-perk button{flex:0 0 auto;padding:9px 10px;font-size:8px}
+.eg-skins{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+.eg-skin{display:flex;flex-direction:column;align-items:flex-start;gap:5px;min-width:0;padding:10px 8px;border-radius:12px;border:1px solid #2b3d55;background:#0c1827;color:#dbe5f1;text-align:left}
+.eg-skin.active{border-color:#b9904e;background:#b98c2918}
+.eg-skin i{width:100%;height:26px;border-radius:7px;background:linear-gradient(135deg,var(--skin-color),#17283d 75%);box-shadow:inset 0 0 0 1px #ffffff18}
+.eg-skin span{font-size:9px;font-weight:900;line-height:1.2}.eg-skin small{font-size:8px;color:#8499b0;line-height:1.35}.eg-skin b{font-size:8px;color:#e5c27b}
+.eg-list-row{display:flex;justify-content:space-between;gap:8px;padding:9px 2px;border-bottom:1px solid #24364e;color:#a9bad0;font-size:10px}
+.eg-list-row b{color:#e0c17f;text-align:right}
+.eg-muted{font-size:10px;color:#8398b0;line-height:1.5}
+.eg-search-row{display:grid;grid-template-columns:minmax(0,1fr) 112px;gap:7px;margin-bottom:8px}
+.eg-holding-list{display:grid;gap:7px}
+.eg-holding-row{display:grid;grid-template-columns:36px minmax(0,1fr) auto;align-items:center;gap:9px;padding:9px;border:1px solid #2a3b54;border-radius:12px;background:#0c1928}
+.eg-holding-row>i,.eg-holding-hero>i{width:34px;height:34px;display:grid;place-items:center;border-radius:10px;background:color-mix(in srgb,var(--hold-color) 20%,#0a1422);border:1px solid var(--hold-color);font-style:normal;color:var(--hold-color);font-weight:900}
+.eg-holding-row b{display:block;font-size:10px;color:#e6edf6}.eg-holding-row b span{color:#d9b978}.eg-holding-row small{display:block;margin-top:4px;font-size:8px;color:#8298b0;line-height:1.4}.eg-holding-row button{padding:8px;font-size:8px}
+.eg-form{display:grid;gap:10px}.eg-form label{display:grid;gap:6px}.eg-grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.eg-form input[type=color]{height:38px;padding:3px}
+.eg-members{display:grid;gap:4px}
+.eg-member{display:grid;grid-template-columns:29px minmax(0,1fr) auto auto;gap:7px;align-items:center;padding:8px 0;border-bottom:1px solid #253850}
+.eg-avatar{width:28px;height:28px;border-radius:9px;display:grid;place-items:center;background:#24354a;color:#d6b77a}
+.eg-member b{display:block;font-size:10px;color:#e4edf7}.eg-member small{display:block;margin-top:3px;color:#879db4;font-size:8px}
+.eg-member>i{font-style:normal;font-size:7px;color:#71869b}.eg-member>i.online{color:#56d7a8}
+.eg-member button{padding:7px;font-size:7px}
+.eg-holding-hero>i{width:44px;height:44px;font-size:21px}.eg-holding-hero>div{flex:1;min-width:0}.eg-holding-hero b{display:block;color:#e4c57f;font-size:13px;margin:4px 0}.eg-holding-hero>strong{font-size:13px;color:#e4c57f}
+.eg-buff-list{display:grid;gap:6px;margin:12px 0}.eg-buff-list>div{display:flex;justify-content:space-between;gap:8px;padding:8px;border-radius:9px;background:#0b1828}.eg-buff-list b{font-size:9px;color:#d8e3ef}.eg-buff-list span{font-size:9px;color:#94a9be;text-align:right}
+.eg-donate-row,.eg-chat-send{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:7px;margin:10px 0}
+.eg-donate-row button,.eg-chat-send button{padding:10px;font-size:8px}
+.eg-week-note{margin-top:10px;color:#8ea4bb;font-size:9px}
+.eg-feed,.eg-chat{display:grid;gap:7px}
+.eg-feed-row{display:grid;grid-template-columns:40px 1fr;gap:7px;padding:7px 0;border-bottom:1px solid #25364c}.eg-feed-row small,.eg-chat-row small{font-size:8px;color:#7389a0}.eg-feed-row span{font-size:9px;color:#b9c9d8;line-height:1.45}
+.eg-chat-row{display:grid;grid-template-columns:auto 1fr auto;gap:7px;align-items:start;padding:7px;border-radius:9px;background:#0b1828}.eg-chat-row b{font-size:9px;color:#e2c482}.eg-chat-row span{font-size:9px;color:#bfccdb;overflow-wrap:anywhere}.eg-chat-row small{white-space:nowrap}
+.eg-text-button{border:0;background:transparent;color:#a98562;font-size:8px;font-weight:900;padding:8px}
+.eg-map-head{display:flex;justify-content:space-between;margin-bottom:5px}
+.eg-city-svg{width:100%;max-height:300px;display:block;margin:0 auto;overflow:visible}
+.eg-road{fill:none;stroke:#53657a;stroke-width:6;stroke-dasharray:3 10;opacity:.38}
+.eg-map-region{cursor:pointer;outline:none}.eg-map-region polygon{transition:fill-opacity .16s,stroke-width .16s}.eg-map-region.selected polygon{fill-opacity:.38;filter:drop-shadow(0 0 8px #c59a5344)}.eg-map-region:focus polygon{stroke:#f3d48f;stroke-width:3}
+.eg-map-icon{font-size:18px;pointer-events:none}.eg-map-label{fill:#e2ebf5;font-size:9px;font-weight:900;pointer-events:none;text-shadow:0 1px 3px #000}
+.eg-map-legend{display:flex;justify-content:center;flex-wrap:wrap;gap:13px;margin:3px 0 13px;color:#9aadc2;font-size:8px}
+.eg-map-legend i{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:5px;background:#75869a}.eg-map-legend i.mine{background:#d1a958}.eg-map-legend i.rival{background:#40bfc0}
+.eg-map-council{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 12px;border-top:1px solid #273850}
+.eg-map-identity{display:flex;justify-content:space-between;gap:6px;margin-top:11px;padding:9px;border:1px solid #30445e;border-radius:10px;color:#8398b0;font-size:8px}
+.eg-map-identity b{font-size:9px;text-align:right}
+.eg-district-owner{display:flex;align-items:center;gap:9px;margin-bottom:9px}.eg-flag{width:38px;height:38px;border:1px solid var(--hold-color);border-radius:11px;display:grid;place-items:center;background:color-mix(in srgb,var(--hold-color) 18%,#091423);color:var(--hold-color);font-size:18px}
+.eg-district-owner>div{flex:1;min-width:0}.eg-district-owner small{display:block;font-size:8px;color:#849bb2;letter-spacing:1px}.eg-district-owner b{display:block;margin-top:4px;color:#e2ebf5;font-size:10px;line-height:1.3}.eg-district-owner>strong{font-size:12px;color:#e0c181}
+.eg-district-bonus{margin:12px 0;padding:11px;border:1px solid #655132;border-radius:11px;background:#bf932015}.eg-district-bonus b{display:block;margin-top:5px;color:#e4c27c;font-size:11px}.eg-district-bonus p{margin:6px 0 0;color:#91a5bc;font-size:9px;line-height:1.4}
+.eg-map-meta{display:flex;justify-content:space-between;margin-top:10px;color:#90a5bb;font-size:9px}.eg-map-meta b{color:#dfc17f}
+.eg-rule{display:grid;gap:4px;margin:8px 0;padding:9px;border-radius:9px;background:#0d1a2a}.eg-rule b{font-size:10px;color:#e5c681}.eg-rule span{font-size:9px;line-height:1.45;color:#92a7bd}
+.eg-membership-empty{margin-top:8px;padding:10px;border-radius:10px;background:#0d1a2a;color:#849ab1;font-size:9px;line-height:1.45}
+@media(max-width:390px){.eg-card{padding:11px}.eg-tabbar button{font-size:9px}.eg-heading h2{font-size:19px}.eg-holding-row{grid-template-columns:30px minmax(0,1fr) auto}.eg-holding-row>i{width:29px;height:29px}.eg-holding-row button{padding:7px 6px}.eg-skins{gap:5px}.eg-skin{padding:8px 6px}.eg-map-council{grid-template-columns:1fr}}
+@media(min-width:700px){#officeEndgame{max-width:920px;margin:0 auto}.eg-shell{grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}.eg-heading,.eg-tabbar{grid-column:1/-1}.eg-shell>.eg-card:nth-of-type(1){grid-column:1/-1}.eg-card{padding:17px}.eg-city-svg{max-height:340px}}
+@media(prefers-reduced-motion:reduce){.eg-map-region polygon{transition:none}}
+</style>
 </head>
 <body><div class="top-hud glass" id="topHud"><div class="hud-head"><div class="hud-brand">КОРПОРАТИВНЫЙ НЕБОСКРЁБ<b id="hudPlayer">Директор</b></div><div class="hud-floor" id="hudFloor">ВАШ ОФИС · ГАРАЖ · 5×5</div><button id="towerOverviewOpen" type="button" aria-label="Показать гараж">🚗 Гараж</button><button id="devButton" type="button" aria-label="Открыть режим разработчика">🛠 Dev</button></div><div class="hud-stats" id="hudStats"></div><div class="goal-line" id="directorGoal"><div class="goal-copy"><b>Цель директора</b> · Развивайте этаж<div class="goal-progress"><i id="goalFill"></i></div></div><button id="goalToggle" type="button">Цель</button></div></div><div class="floor-actions" id="floorActions"><button class="build" id="openShop">🔨 Строить</button><button id="moveBtn">↔ Переместить</button><button id="quickSell">💰 Продать</button></div><div class="install-bar glass" id="installBar"><span class="install-label" id="installLabel">Установка</span><button id="installRotate">↻ Повернуть</button><button id="cancelInstall">✕ Отмена</button></div><div class="build-preview-bar glass" id="buildPreviewBar" aria-live="polite"><div class="build-preview-info" id="buildPreviewInfo">Выберите клетку</div><button id="previewRotate">🔄 Повернуть</button><button class="preview-accept" id="previewAccept" disabled>✅ Принять</button><button id="previewCancel">✕ Отмена</button></div>
 <div id="app">
@@ -6220,6 +6324,14 @@ function rebuildPhysicalFloorStack(){
  threeBuildingStackSignature=JSON.stringify([activeFloorId,!!state.viewing,buildingFloors.length]);
 }
 
+function applyEndgameTowerSkin(skin=state.endgame?.ipo?.selectedSkin||"standard"){
+ CORPORATE_TOWER_STYLE=Object.freeze(corporateTowerStyleFor(skin));
+ const themes={cyberpunk:{main:0x25e5e8,deep:0x151a32,glass:0x30446d,bright:0xa86bff,secondary:0x8d6dff},golden:{main:0xe8c26b,deep:0x493317,glass:0x78603b,bright:0xffe7a3,secondary:0xffd15a}};
+ window.OfficeTowerBattleThree?.setTheme("player",themes[skin]||{main:0x43d8cd,deep:0x172e37,glass:0x31535b,bright:0xffd18a,secondary:0x89f3e7});
+ if(typeof towerOverviewActive!=="undefined"&&towerOverviewActive){towerBuildOverview(false,towerOverviewMode,true);updateTowerOverviewUI();}
+ else if(typeof rebuildThreeScene==="function"){threeSceneSignature="";rebuildThreeScene();}
+ requestThreeRender?.();
+}
 function updateTowerOverviewUI(){
  const progress=OfficeBuildingFloors.towerProgress(buildingFloors),garageMode=progress.built===0;
  const heading=$("towerOverviewHeading"),status=$("towerOverviewStatus"),footer=$("towerOverviewFooter");
@@ -9147,6 +9259,65 @@ let towerOrbitYaw=.55,towerOrbitPitch=.58,towerOrbitZoom=1.04,towerOrbitPanX=0,t
  };
  if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",attach,{once:true});else attach();
 })()
+function endgameResetCompany(startAt="garage",capital=2500){
+ const persistent=state.endgame,battle=state.towerBattle;
+ resetCorporateProgressState();
+ state.endgame=persistent;state.towerBattle=battle;state.balance=Math.max(2500,Math.floor(Number(capital)||2500));state.prestige=0;state.totalEarned=0;
+ if(startAt==="floor1"){
+  floorLayouts={1:[]};buildingFloors=[{id:1,name:"Этаж 1",label:"ЭТАЖ 01",type:"office",gridSize:7,createdAt:Date.now(),built:true}];activeFloorId=1;gridSize=7;floorTier=1;
+  state.floorLayouts=floorLayouts;state.buildingFloors=buildingFloors;state.activeFloorId=1;state.gridSize=7;state.floorTier=1;state.layout=[];
+  towerOverviewMode="tower";state.firstOfficeLobbyGifted=true;state.floor01SelfBuildVersion=1;
+ }else{towerOverviewMode="garage";}
+ state.selected=null;state.sellMode=false;state.viewing=null;state.layout=[];
+ applyEndgameTowerSkin(state.endgame.ipo.selectedSkin);
+ save();syncPlayer(false);updateUI();renderTop();renderCompanies();resize();draw();
+ officeEndgameUI?.render();
+}
+function endgameStartDistrictBattle(districtId){
+ if(!officeEndgameMap||!officeEndgameClans?.getHolding()){toast("Для захвата районов нужен корпоративный холдинг");return false;}
+ const gate=officeEndgameMap.canAttack(districtId);if(!gate.ok){toast(gate.reason==="owned"?"Этот район уже под вашим контролем":"Выберите доступный район");return false;}
+ if(towerBattleMenuPhase!=="lobby"&&towerBattleMenuPhase!=="result"){toast("Сначала завершите текущую битву");return false;}
+ if(!window.OfficeTowerBattles||!window.OfficeTowerBattleArena){toast("Боевой модуль не загрузился");return false;}
+ const own=towerBattleCurrentPower(),rivalBase=towerBattleChooseOpponent("practice");
+ if(!rivalBase){toast("Не удалось подобрать районного соперника");return false;}
+ const rival={...rivalBase,name:gate.district.ownerId?(officeEndgameClans.directory("",1).find(h=>h.id===gate.district.ownerId)?.name||"Корпоративный гарнизон"):"Городской гарнизон",label:"ЗАЩИТНИК РАЙОНА",ranked:false,rating:1000};
+ const loadout=normalizeTowerBattleState(state.towerBattle),token=++towerBattleSearchToken,seed=(Date.now()^(token*2246822519)^Math.floor(Math.random()*0xffffffff))>>>0;
+ const plans={playerAttack:loadout.tactic,playerDefense:loadout.defenseTactic,playerSpecialization:loadout.specialization,playerAbility:false,playerAbilityRound:2,opponentAttack:rival.tactics?.attack,opponentDefense:rival.tactics?.defense,opponentSpecialization:rival.specialization||"bastion",opponentAbilityRound:2};
+ const result=window.OfficeTowerBattles.resolveBattle(own,rival.power,towerBattleSeededRandom(seed),plans);
+ const match={id:token,createdAt:Date.now(),ownPower:own,rival,result,ranked:false,queueMode:"district",districtId,committed:false,seed,plans,activeAbilityUsed:false};
+ endgamePendingDistrictBattle=districtId;towerBattleCurrentMatch=match;openTowerBattleMode();towerBattleCurrentMatch=match;towerBattleLaunchMatch(match);return true;
+}
+function officeEndgameRefresh(){
+ updateUI();officeEndgameUI?.render();renderTop();
+}
+officeEndgameClans=window.OfficeClanSystem.create({
+ getEnd:()=>state.endgame,identity:{id:String(playerId),username:tgUser?.username?"@"+tgUser.username:player},
+ getBalance:()=>state.balance,getElo:()=>Number(state.towerBattle?.rating)||1000,
+ spend:amount=>{if(state.balance<amount)return false;state.balance-=amount;save();updateUI();return true;},
+ save,onChange:officeEndgameRefresh,toast
+});
+officeEndgameMap=window.OfficeCityMapSystem.create({
+ getEnd:()=>state.endgame,clans:officeEndgameClans,save,onChange:officeEndgameRefresh,toast,
+ getBalance:()=>state.balance,spend:amount=>{if(state.balance<amount)return false;state.balance-=amount;save();updateUI();return true;}
+});
+officeEndgameIpo=window.OfficeIPOSystem.create({
+ getState:()=>state,save,onChange:officeEndgameRefresh,toast,
+ hasPenthouse:()=>buildingFloors.some(f=>Number(f?.id)===5&&f.built!==false),
+ getMetrics:()=>{
+  const objects=companyAllObjects(),wins=Number(normalizeTowerBattleState(state.towerBattle).rankedWins)||0;
+  const furnitureValue=objects.reduce((sum,o)=>sum+Math.max(0,Number(TYPES[o.type]?.cost)||0)*Math.max(1,Number(o.level)||1),0);
+  return {furnitureValue,averageLevel:objects.length?objects.reduce((s,o)=>s+Math.max(1,Number(o.level)||1),0)/objects.length:1,rankedWins:wins,elo:Number(state.towerBattle?.rating)||1000};
+ },
+ resetCompany:endgameResetCompany,applySkin:applyEndgameTowerSkin
+});
+officeEndgameUI=window.OfficeEndgameUI.create({
+ root:$("officeEndgame"),ipo:officeEndgameIpo,clans:officeEndgameClans,map:officeEndgameMap,
+ services:{getEnd:()=>state.endgame,getBalance:()=>state.balance,getElo:()=>Number(state.towerBattle?.rating)||1000,getProgress:()=>OfficeBuildingFloors.towerProgress(buildingFloors),save,toast,go,endgameStartDistrictBattle}
+});
+setInterval(()=>{
+ const changed=officeEndgameMap?.tick();
+ if(changed||$("page-business")?.classList.contains("active"))officeEndgameUI?.render();
+},15000);
 window.__officeIntroBridge={
  getPlayerId:()=>String(playerId),
  getProgress:()=>{
