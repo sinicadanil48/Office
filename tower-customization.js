@@ -173,7 +173,7 @@
     const depth = Math.max(size + 2.4, frontZ - backZ);
     const centerZ = (frontZ + backZ) / 2;
     const safeFront = Math.min(frontZ, centerZ + depth / 2);
-    const entranceZ = safeFront - 0.98;
+    const entranceZ = safeFront - 1.08;
     const fountain = { x: -Math.min(4.35, halfWidth - 1.45), z: -0.88, radius: 1.30 };
     const parking = { x: Math.min(3.85, halfWidth - 2.0), z: -0.78, width: 3.70, depth: 3.05 };
     const park = { x: 0, z: backZ + 1.02, width: Math.min(5.35, width - 2.0), depth: 1.58 };
@@ -463,7 +463,7 @@
       const benchPositions = [-1, 1];
       benchPositions.forEach(side => {
         const bench = new THREE.Group();
-        bench.position.set(side * 1.46, 0, 0.10);
+        bench.position.set(side * 1.12, 0, 1.48);
         fountain.add(bench);
         box(bench, 0.48, 0.12, 1.08, darkTitanium, 0, 0.48, 0);
         const slats = [];
@@ -551,7 +551,7 @@
       instanced(canopy, new THREE.BoxGeometry(1, 1, 1), champagneSoft, panelLines);
       box(canopy, 3.78, 0.026, 0.055, glow, 0, -0.075, 1.35);
       // Two rapid-charging columns with live-style indicators and docked cable loops.
-      for (const x of [-1.90, 1.90]) {
+      for (const x of [-1.78, 1.78]) {
         const charger = new THREE.Group();
         charger.position.set(x, 0.18, 1.12);
         parking.add(charger);
