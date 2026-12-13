@@ -120,7 +120,7 @@ html,body{overscroll-behavior:none;overflow:hidden;position:fixed;inset:0;width:
 #room{position:fixed;inset:0;z-index:2;background:transparent!important}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/three@0.152.2/build/three.min.js"></script>
-<script src="./city-environment.js?v=20261214-city-v21-spatial-culling-60fps"></script>
+<script src="./city-environment.js?v=20261214-city-v22-sector-frustum"></script>
 <script src="./GridSystem.js"></script>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.152.2/build/three.module.js"}}</script>
 <style>
@@ -1365,7 +1365,7 @@ window.addEventListener("unhandledrejection",function(e){showOfficeFatal("Unhand
 <script src="./tower-battles.js?v=20261212-counterstrike-hit-routing-v8"></script>
 <script src="./tower-battle-arena.js?v=20261214-canvas-arena-60fps"></script>
 <script src="./tower-battle-realtime.js?v=20261213-hp-only-v2"></script>
-<script src="./tower-battle-three.js?v=20261214-webgl-arena-60fps"></script>
+<script src="./tower-battle-three.js?v=20261214-webgl-arena-single-loop-v2"></script>
 <script src="./tower-battle-live.js?v=20261212-classes-abilities-v1"></script>
 <script src="./endgame-store.js?v=20261213-endgame-v3"></script>
 <script src="./ipoSystem.js?v=20261213-endgame-v3"></script>
@@ -2276,15 +2276,10 @@ const officeMobileGPU=/Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
 const officeThreePixelRatio=()=>Math.min(window.devicePixelRatio||1,officeMobileGPU?1.75:2);
 const threeRenderer=new THREE.WebGLRenderer({canvas:threeCanvas,antialias:true,alpha:true,powerPreference:"high-performance"});
 threeRenderer.setPixelRatio(officeThreePixelRatio());
-let threeAdaptivePixelRatio=officeThreePixelRatio(),threeAdaptiveSlowFrames=0,threeAdaptiveFastFrames=0;
-function setThreeAdaptivePixelRatio(value){
- const base=officeThreePixelRatio(),minimum=Math.min(1.25,base),next=Math.max(minimum,Math.min(base,Number(value)||base));
- if(Math.abs(next-threeAdaptivePixelRatio)<.015)return;
- threeAdaptivePixelRatio=next;threeRenderer.setPixelRatio(next);
-}
+
 let threeContextLost=false,towerOverviewShadowReady=false;
 threeCanvas.addEventListener("webglcontextlost",event=>{event.preventDefault();threeContextLost=true;stopThreeRenderLoop();const footer=$("towerOverviewFooter");if(towerOverviewActive&&footer)footer.textContent="МОБИЛЬНЫЙ GPU ПЕРЕЗАГРУЖАЕТ 3D-СЦЕНУ…";console.warn("Office WebGL context lost in embedded browser.");});
-threeCanvas.addEventListener("webglcontextrestored",()=>{threeContextLost=false;threeSceneSignature="";setThreeAdaptivePixelRatio(officeThreePixelRatio());threeAdaptiveSlowFrames=0;threeAdaptiveFastFrames=0;towerOverviewShadowReady=false;threeRenderer.shadowMap.autoUpdate=true;threeRenderer.resetState();try{if(towerOverviewActive){if(towerOverviewGroup){threeScene.remove(towerOverviewGroup);disposeThreeTree(towerOverviewGroup);towerOverviewGroup=null;}towerBuildOverview(false,towerOverviewMode);}else rebuildThreeScene();}catch(rebuildError){console.error("Office scene rebuild after WebGL context restoration failed.",rebuildError);}resizeThree();requestThreeRender();startThreeRenderLoop();console.info("Office WebGL context restored and scene rebuilt.");});
+threeCanvas.addEventListener("webglcontextrestored",()=>{threeContextLost=false;threeSceneSignature="";threeRenderer.setPixelRatio(officeThreePixelRatio());towerOverviewShadowReady=false;threeRenderer.shadowMap.autoUpdate=true;threeRenderer.resetState();try{if(towerOverviewActive){if(towerOverviewGroup){threeScene.remove(towerOverviewGroup);disposeThreeTree(towerOverviewGroup);towerOverviewGroup=null;}towerBuildOverview(false,towerOverviewMode);}else rebuildThreeScene();}catch(rebuildError){console.error("Office scene rebuild after WebGL context restoration failed.",rebuildError);}resizeThree();requestThreeRender();startThreeRenderLoop();console.info("Office WebGL context restored and scene rebuilt.");});
 threeRenderer.shadowMap.enabled=true;threeRenderer.shadowMap.type=THREE.PCFSoftShadowMap;
 threeRenderer.outputColorSpace=THREE.SRGBColorSpace;threeRenderer.toneMapping=THREE.ACESFilmicToneMapping;threeRenderer.toneMappingExposure=1.12;
 const threeScene=new THREE.Scene();threeScene.background=null;threeScene.fog=new THREE.Fog(0x111820,18,52);
@@ -5986,7 +5981,7 @@ function updateAutomaticPartitionDoors(nowMs){
 let threeRenderRaf=0,threeRenderLoopEnabled=false,threeLastDoorUpdateAt=0;
 let threeLoopErrorAt=0,threeLoopFailureCount=0,threeLastScheduledRenderAt=0,threeLastRafAt=0,threeRenderAccumulator=0;
 function startThreeRenderLoop(){
- if(window.__officeGrowth3DActive||threeRenderLoopEnabled||threeContextLost)return;
+ if(window.__officeGrowth3DActive||threeRenderLoopEnabled||threeContextLost||document.hidden||document.body.classList.contains("tower-battle-open"))return;
  threeRenderLoopEnabled=true;
  threeLastScheduledRenderAt=0;threeLastRafAt=0;threeRenderAccumulator=0;
  const renderInterval=1000/60;
@@ -5995,14 +5990,6 @@ function startThreeRenderLoop(){
   try{
    const rafDelta=threeLastRafAt?Math.min(100,Math.max(0,frameTime-threeLastRafAt)):renderInterval;
    threeLastRafAt=frameTime;
-   if(officeMobileGPU&&towerOverviewActive){
-    if(rafDelta>19.5){threeAdaptiveSlowFrames++;threeAdaptiveFastFrames=0;}
-    else{threeAdaptiveSlowFrames=Math.max(0,threeAdaptiveSlowFrames-1);if(rafDelta<18)threeAdaptiveFastFrames++;else threeAdaptiveFastFrames=0;}
-    if(threeAdaptiveSlowFrames>=24){setThreeAdaptivePixelRatio(threeAdaptivePixelRatio-.10);threeAdaptiveSlowFrames=0;threeAdaptiveFastFrames=0;}
-    else if(threeAdaptiveFastFrames>=600&&threeAdaptivePixelRatio<officeThreePixelRatio()){setThreeAdaptivePixelRatio(threeAdaptivePixelRatio+.05);threeAdaptiveFastFrames=0;}
-   }else if(threeAdaptivePixelRatio<officeThreePixelRatio()){
-    setThreeAdaptivePixelRatio(officeThreePixelRatio());threeAdaptiveSlowFrames=0;threeAdaptiveFastFrames=0;
-   }
    threeRenderAccumulator+=rafDelta;
    // A phase accumulator keeps a true 60fps target on 60/90/120Hz displays without exceeding it.
    if(threeRenderAccumulator>=renderInterval){
@@ -6044,7 +6031,7 @@ function startThreeRenderLoop(){
  threeRenderRaf=requestAnimationFrame(frame);
 }
 function stopThreeRenderLoop(){threeRenderLoopEnabled=false;threeLastScheduledRenderAt=0;threeLastRafAt=0;threeRenderAccumulator=0;if(threeRenderRaf){cancelAnimationFrame(threeRenderRaf);threeRenderRaf=0;}}
-function requestThreeRender(){if(!window.__officeGrowth3DActive&&threeRenderer&&(floorPageActive||towerOverviewActive)&&!document.hidden)startThreeRenderLoop();}
+function requestThreeRender(){if(!window.__officeGrowth3DActive&&threeRenderer&&(floorPageActive||towerOverviewActive)&&!document.hidden&&!document.body.classList.contains("tower-battle-open"))startThreeRenderLoop();}
 
 const OFFICE_ACHIEVEMENTS=[
  {id:"firstDesk",title:"Первое рабочее место",desc:"Постройте первый IT-стол.",icon:"🪑",goal:1,reward:300,progress:()=>state.layout.filter(o=>o.type==="desk").length},
@@ -6723,7 +6710,7 @@ function closeTowerOverview(){
  if(!towerOverviewActive)return false;
  const previous=towerOverviewPrevious;
  towerOverviewActive=false;
- setThreeAdaptivePixelRatio(officeThreePixelRatio());threeAdaptiveSlowFrames=0;threeAdaptiveFastFrames=0;
+ threeRenderer.setPixelRatio(officeThreePixelRatio());
  threeRenderer.shadowMap.autoUpdate=true;
  threeRenderer.shadowMap.needsUpdate=true;
  towerOverviewShadowReady=false;
@@ -6807,7 +6794,7 @@ function closeTowerOverview(){
 
 
 function renderThreeScene(){
- if(!threeRenderer||!threeWidth||!threeHeight||(!floorPageActive&&!towerOverviewActive)||document.hidden)return;
+ if(!threeRenderer||!threeWidth||!threeHeight||(!floorPageActive&&!towerOverviewActive)||document.hidden||document.body.classList.contains("tower-battle-open"))return;
  const renderNow=performance.now();
  if(window.__officeGrowth3DActive){return;}
  // The standalone Tower view shares the renderer, but must not update the hidden Office simulation.
@@ -7893,11 +7880,13 @@ let towerBattleLiveQueuePolling=0,towerBattleLiveStatePolling=0,towerBattleLiveU
 let towerBattleLiveActionRound=0,towerBattleLiveAction={attack:"assault",defense:"bastion"},towerBattleLiveSubmitting=false;
 function towerBattleSetView(view){
  const root=$("towerBattleMode");if(!root)return;
- if(view!=="battle")towerBattleArenaController?.setActive(false);
- if(view!=="live")towerBattleLiveArenaController?.setActive(false);
+ towerBattleMenuPhase=view;
+ const active=!document.hidden&&root.classList.contains("show");
+ towerBattlePreviewController?.setActive(view==="lobby"&&active);
+ towerBattleArenaController?.setActive(view==="battle"&&active);
+ towerBattleLiveArenaController?.setActive(view==="live"&&active);
  root.querySelectorAll("[data-battle-view]").forEach(el=>el.classList.toggle("active",el.dataset.battleView===view));
  root.classList.toggle("combat-open",view==="battle"||view==="live");
- towerBattleMenuPhase=view;
 }
 function towerBattleRenderLoadout(){
  const battle=normalizeTowerBattleState(state.towerBattle);
@@ -8005,6 +7994,8 @@ function openTowerBattleMode(){
  setNavMore(false);
  root.classList.add("show");root.setAttribute("aria-hidden","false");
  document.body.classList.add("tower-battle-open");
+ stopThreeRenderLoop();
+ dev3dSetActive(false);
  const app=$("app");if(app){app.inert=true;app.setAttribute("aria-hidden","true");}
  towerBattleRenderLobby();towerBattleSetView("lobby");
  towerBattleRefreshLiveProfile().catch(error=>console.warn("Live PvP profile unavailable",error));
@@ -8023,6 +8014,11 @@ function closeTowerBattleMode(){
  const app=$("app");if(app){app.inert=false;app.removeAttribute("aria-hidden");}
  $(".battle-nav-btn")?.classList.remove("active");
  towerBattleMenuPhase="closed";towerBattleCurrentMatch=null;
+ dev3dSetActive($("dev3dModal")?.classList.contains("show"));
+ if(!document.hidden){
+  if(floorPageActive||towerOverviewActive){requestThreeRender();startThreeRenderLoop();}
+  scheduleGameLoop();
+ }
 }
 
 async function towerBattleRefreshLiveProfile(){
@@ -8760,9 +8756,11 @@ function towerBattleCompleteMatch(match){
  towerBattleRenderLobby();
 }
 function towerBattleArenaVisibility(){
- towerBattleArenaController?.setActive(towerBattleMenuPhase==="battle"&&!document.hidden);
- towerBattleLiveArenaController?.setActive(towerBattleMenuPhase==="live"&&!document.hidden);
- if(towerBattleMenuPhase==="live"&&towerBattleLiveMatch?.id&&!document.hidden){
+ const visible=!document.hidden&&$("towerBattleMode")?.classList.contains("show");
+ towerBattlePreviewController?.setActive(towerBattleMenuPhase==="lobby"&&visible);
+ towerBattleArenaController?.setActive(towerBattleMenuPhase==="battle"&&visible);
+ towerBattleLiveArenaController?.setActive(towerBattleMenuPhase==="live"&&visible);
+ if(towerBattleMenuPhase==="live"&&towerBattleLiveMatch?.id&&visible){
   towerBattleLiveRefreshState().catch(error=>console.warn("Live PvP resume refresh failed",error));
  }
 }
@@ -8824,8 +8822,8 @@ function towerBattleEnsurePreview(){
  const power=towerBattleCurrentPower();
  if(!towerBattlePreviewController){
   towerBattlePreviewController=window.OfficeTowerBattleThree.mount(host,{ownPower:power,rivalPower:power,ownName:player,preview:true,active:false});
-  towerBattlePreviewController?.setActive(!document.hidden);
  }else towerBattlePreviewController.update({ownPower:power,ownName:player});
+ towerBattlePreviewController?.setActive(towerBattleMenuPhase==="lobby"&&!document.hidden&&$("towerBattleMode")?.classList.contains("show"));
 }
 function towerBattleRenderLobby(){
  const battle=normalizeTowerBattleState(state.towerBattle),power=towerBattleCurrentPower();
@@ -9022,6 +9020,8 @@ function towerBattleLiveComplete(match){
 function openTowerBattleMode(){
  const root=$("towerBattleMode");if(!root)return;
  setNavMore(false);root.classList.add("show");root.setAttribute("aria-hidden","false");document.body.classList.add("tower-battle-open");
+ stopThreeRenderLoop();
+ dev3dSetActive(false);
  const app=$("app");if(app){app.inert=true;app.setAttribute("aria-hidden","true");}
  towerBattleRenderLobby();towerBattleSetView("lobby");towerBattleEnsurePreview();
  towerBattleRefreshLiveProfile().catch(error=>console.warn("Live PvP profile unavailable",error));
@@ -9037,12 +9037,18 @@ function closeTowerBattleMode(){
  const root=$("towerBattleMode");if(root){root.classList.remove("show");root.setAttribute("aria-hidden","true");}
  document.body.classList.remove("tower-battle-open");const app=$("app");if(app){app.inert=false;app.removeAttribute("aria-hidden");}
  $(".battle-nav-btn")?.classList.remove("active");towerBattleMenuPhase="closed";towerBattleCurrentMatch=null;
+ dev3dSetActive($("dev3dModal")?.classList.contains("show"));
+ if(!document.hidden){
+  if(floorPageActive||towerOverviewActive){requestThreeRender();startThreeRenderLoop();}
+  scheduleGameLoop();
+ }
 }
 function towerBattleArenaVisibility(){
- towerBattlePreviewController?.setActive(towerBattleMenuPhase==="lobby"&&!document.hidden&&$("towerBattleMode")?.classList.contains("show"));
- towerBattleArenaController?.setActive(towerBattleMenuPhase==="battle"&&!document.hidden);
- towerBattleLiveArenaController?.setActive(towerBattleMenuPhase==="live"&&!document.hidden);
- if(towerBattleMenuPhase==="live"&&towerBattleLiveMatch?.id&&!document.hidden)towerBattleLiveRefreshState().catch(error=>console.warn("Live PvP resume refresh failed",error));
+ const visible=!document.hidden&&$("towerBattleMode")?.classList.contains("show");
+ towerBattlePreviewController?.setActive(towerBattleMenuPhase==="lobby"&&visible);
+ towerBattleArenaController?.setActive(towerBattleMenuPhase==="battle"&&visible);
+ towerBattleLiveArenaController?.setActive(towerBattleMenuPhase==="live"&&visible);
+ if(towerBattleMenuPhase==="live"&&towerBattleLiveMatch?.id&&visible)towerBattleLiveRefreshState().catch(error=>console.warn("Live PvP resume refresh failed",error));
 }
 async function towerBattleHandleActiveSkill(event){
  const button=event.target.closest("[data-battle-skill]");if(!button)return;
@@ -9313,17 +9319,17 @@ function closeVipDeal(){if(!activeVip)return;const amount=companyIncomeFor()*15;
 const _officeMoodIncomeFor=incomeFor;incomeFor=function(layout,tier=floorTier,at=Date.now()){const total=_officeMoodIncomeFor(layout,tier,at),owner=buildingFloors.find(f=>floorLayouts[f.id]===layout);if(!owner||state.viewing)return total;const workers=layout.filter(o=>o.type==="desk"),controllerFor=o=>Number(owner.id)===Number(activeFloorId)?threeOfficeControllers.get(o):null,moods=workers.map(o=>controllerFor(o)?.mood??o.employeeSim?.mood??100);if(!moods.length)return total;const avg=moods.reduce((a,b)=>a+b,0)/moods.length,energies=workers.map(o=>controllerFor(o)?.energy??o.employeeSim?.energy??100),avgEnergy=energies.reduce((a,b)=>a+b,0)/energies.length;const moodFactor=1-Math.max(0,60-avg)*.0015,energyFactor=.45+avgEnergy*.0055;return total*moodFactor*energyFactor;};
 let gameFrameId=0,lastBalanceDisplayAt=0,lastIncomeRecalcAt=0,cachedGameIncome=0;
 function scheduleGameLoop(){if(!gameFrameId&&!document.hidden)gameFrameId=window.setTimeout(()=>tick(performance.now()),50);}
-function tick(now){gameFrameId=0;spawnVip();
- const dt=Math.min((now-last)/1000,.25);last=now;officeNpcTick(dt);/* employee movement is handled by the unified 3D OfficeCharacterController */
- if(!state.viewing){if(!lastIncomeRecalcAt||now-lastIncomeRecalcAt>=500){cachedGameIncome=companyIncomeFor();lastIncomeRecalcAt=now;}const inc=cachedGameIncome;if(inc>0){const earned=inc*dt;state.balance+=earned;state.totalEarned+=earned;incomeTimer+=dt;if(incomeTimer>=3){incomeTimer=0;const workers=state.layout.filter(o=>o.type==="desk");workers.forEach(o=>floaters.push({x:o.x,y:o.y,amount:25,t:now}));localSave();updateUI();}}}
- if(!towerOverviewActive&&now-lastBalanceDisplayAt>=200){lastBalanceDisplayAt=now;updateLiveBalanceDisplay();}
- if(floorPageActive&&!towerOverviewActive&&!document.hidden&&!threeRenderer)draw();scheduleGameLoop();
+function tick(now){gameFrameId=0;const battleOverlayOpen=document.body.classList.contains("tower-battle-open");if(!battleOverlayOpen)spawnVip();
+ const dt=Math.min((now-last)/1000,.25);last=now;if(!battleOverlayOpen)officeNpcTick(dt);/* employee movement is handled by the unified 3D OfficeCharacterController */
+ if(!state.viewing){if(!lastIncomeRecalcAt||now-lastIncomeRecalcAt>=500){cachedGameIncome=companyIncomeFor();lastIncomeRecalcAt=now;}const inc=cachedGameIncome;if(inc>0){const earned=inc*dt;state.balance+=earned;state.totalEarned+=earned;incomeTimer+=dt;if(incomeTimer>=3){incomeTimer=0;if(!battleOverlayOpen){const workers=state.layout.filter(o=>o.type==="desk");workers.forEach(o=>floaters.push({x:o.x,y:o.y,amount:25,t:now}));updateUI();}localSave();}}}
+ if(!battleOverlayOpen&&!towerOverviewActive&&now-lastBalanceDisplayAt>=200){lastBalanceDisplayAt=now;updateLiveBalanceDisplay();}
+ if(floorPageActive&&!towerOverviewActive&&!document.hidden&&!threeRenderer&&!battleOverlayOpen)draw();scheduleGameLoop();
 }
 window.addEventListener("resize",resize);
 window.visualViewport?.addEventListener("resize",()=>{requestAnimationFrame(()=>{resize();if(floorPageActive&&!document.hidden)startThreeRenderLoop();});});
 window.addEventListener("orientationchange",()=>{requestAnimationFrame(()=>{resize();if(floorPageActive&&!document.hidden)startThreeRenderLoop();});});
 const officeTelegramWebApp=window.Telegram?.WebApp;if(officeTelegramWebApp?.onEvent){officeTelegramWebApp.onEvent("viewportChanged",()=>{requestAnimationFrame(()=>{resize();if(floorPageActive&&!document.hidden)startThreeRenderLoop();});});}
-document.addEventListener("visibilitychange",()=>{if(document.hidden){save();stopThreeRenderLoop();if(gameFrameId){clearTimeout(gameFrameId);gameFrameId=0;}dev3dSetActive(false);}else{last=performance.now();scheduleGameLoop();dev3dSetActive($("dev3dModal")?.classList.contains("show"));if(floorPageActive||towerOverviewActive){if(floorPageActive)draw();resizeThree();requestThreeRender();startThreeRenderLoop();}}});
+document.addEventListener("visibilitychange",()=>{if(document.hidden){save();stopThreeRenderLoop();if(gameFrameId){clearTimeout(gameFrameId);gameFrameId=0;}dev3dSetActive(false);}else{last=performance.now();scheduleGameLoop();dev3dSetActive($("dev3dModal")?.classList.contains("show"));if((floorPageActive||towerOverviewActive)&&!document.body.classList.contains("tower-battle-open")){if(floorPageActive)draw();resizeThree();requestThreeRender();startThreeRenderLoop();}}});
 updateUI();renderTop();renderCompanies();businessEnsure();businessRender();resize();renderAllFurniturePreviews();scheduleGameLoop();$("hudPlayer").textContent=player;dev3dLoad();$("page-floor").querySelector(".stats").querySelectorAll(".stat").forEach(el=>$("hudStats").appendChild(el));$("topHud").appendChild($("page-floor").querySelector(".view-banner"));document.body.appendChild(canvas);document.body.appendChild($("shop"));document.body.appendChild($("upgradeCard"));resize();
 loadPlayer().then(async()=>{state.layout.forEach(o=>{if(!o.id)o.id=makeCyberObjectId();});window.__officePlayerReady=true;window.__officeTutorialPlayerId=String(playerId);requestAnimationFrame(()=>window.__officeIntroInit?.());await refreshLeaderboard();renderTop();renderCompanies();const nowOffline=Date.now(),offlineStart=Math.max(previousVisit,nowOffline-28800000),elapsed=Math.max(0,(nowOffline-offlineStart)/1000),inc=companyIncomeFor(nowOffline);if(elapsed>60&&inc>0){const cuts=[offlineStart,nowOffline],ddosEnd=cyberSecurityState.activeDebuffs.ddosUntil||0;if(ddosEnd>offlineStart&&ddosEnd<nowOffline)cuts.push(ddosEnd);Object.values(cyberSecurityState.activeDebuffs.blockedDesks||{}).forEach(until=>{if(until>offlineStart&&until<nowOffline)cuts.push(until);});cuts.sort((a,b)=>a-b);for(let n=0;n<cuts.length-1;n++){const a=cuts[n],b=cuts[n+1];if(b>a){const mid=a+(b-a)/2;offlineReward+=(b-a)/1000*companyIncomeFor(mid)*.5;}}offlineReward=Math.max(0,offlineReward);$("offlineText").textContent="Офис работал без вас "+Math.floor(elapsed/60)+" мин и принёс "+money(offlineReward)+".";$("offlineModal").classList.add("show");}localSave();cyberTick();setInterval(()=>{if(!document.hidden)cyberTick();},1000);fitLargeFloorCamera();resize();window.__officeTutorialLayout=()=>state.layout.some(o=>o.type==="desk");requestAnimationFrame(()=>{if(localStorage.getItem("office_tutorial_pending:"+playerId)==="1"&&(state.doorSetupCompleted||state.entranceDoorSide==="left"||state.entranceDoorSide==="right"))setTimeout(()=>window.__officeTutorialStart?.(),900);});});
 $("claimOffline").addEventListener("click",()=>{state.balance+=offlineReward;state.totalEarned+=offlineReward;offlineReward=0;$("offlineModal").classList.remove("show");save();syncPlayer(false);updateUI();haptic();});
