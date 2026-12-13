@@ -604,7 +604,120 @@
     finish(totemBases, "CityDistrictWayfindingBases");
     finish(totemBodies, "CityDistrictWayfinding");
     finish(totemFaces, "CityDistrictWayfindingScreens");
-    return { assets: binPositions.length + planterPositions.length + totems.length };
+    var busStopCount = addBusStopShelters(THREE, parent, shared, {
+      roadZ: layout.roadZ,
+      roadLength: layout.roadLength,
+      roadWidth: layout.roadWidth,
+      outerSideRoadX: layout.outerSideRoadX
+    });
+    return { assets: binPositions.length + planterPositions.length + totems.length, busStops: busStopCount };
+  }
+
+
+  function addBusStopShelters(THREE, parent, shared, layout) {
+    var roadSideOffset = layout.roadWidth / 2 + .65;
+    // Stops sit on the two existing boulevard sidewalks. Their complete footprint stays
+    // inside the current street-grid envelope; no new roads, blocks or boundary changes.
+    var stopX = Math.min(layout.roadLength * .24, layout.outerSideRoadX - 7);
+    var stops = [
+      { x: -stopX, z: layout.roadZ + roadSideOffset, side: 1, route: "A" },
+      { x: stopX, z: layout.roadZ - roadSideOffset, side: -1, route: "B" }
+    ];
+    var dummy = new THREE.Object3D();
+    function place(mesh, index, x, y, z, yaw, sx, sy, sz) {
+      dummy.position.set(x, y, z);
+      dummy.rotation.set(0, yaw || 0, 0);
+      dummy.scale.set(sx == null ? 1 : sx, sy == null ? 1 : sy, sz == null ? 1 : sz);
+      dummy.updateMatrix();
+      mesh.setMatrixAt(index, dummy.matrix);
+    }
+    function finish(mesh, name) {
+      mesh.name = name;
+      mesh.instanceMatrix.needsUpdate = true;
+      mesh.frustumCulled = false;
+      mesh.castShadow = false;
+      mesh.receiveShadow = false;
+      parent.add(mesh);
+    }
+
+    var posts = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), shared.streetSteel, stops.length * 4);
+    var roofs = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), shared.roof, stops.length);
+    var rearGlass = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), shared.shopGlass, stops.length);
+    var sideGlass = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), shared.shopGlass, stops.length * 2);
+    var benches = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), shared.parkWood, stops.length);
+    var benchSupports = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), shared.streetSteel, stops.length * 2);
+    var signCases = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), shared.streetSteel, stops.length);
+    var signFaces = new THREE.InstancedMesh(new THREE.PlaneGeometry(.38, .68), (function () {
+      var canvas = document.createElement("canvas");
+      canvas.width = 256;
+      canvas.height = 448;
+      var context = canvas.getContext("2d");
+      var gradient = context.createLinearGradient(0, 0, 256, 448);
+      gradient.addColorStop(0, "#18364b");
+      gradient.addColorStop(1, "#0b1c2b");
+      context.fillStyle = gradient;
+      context.fillRect(0, 0, 256, 448);
+      context.strokeStyle = "#59d1c9";
+      context.lineWidth = 8;
+      context.strokeRect(12, 12, 232, 424);
+      context.textAlign = "center";
+      context.fillStyle = "#74e0d7";
+      context.font = "900 35px Arial";
+      context.fillText("CITY BUS", 128, 82);
+      context.fillStyle = "#f4e4c4";
+      context.font = "900 74px Arial";
+      context.fillText("01", 128, 194);
+      context.fillStyle = "#b7cbd4";
+      context.font = "700 24px Arial";
+      context.fillText("CENTRAL", 128, 258);
+      context.fillText("PLAZA", 128, 292);
+      context.fillStyle = "#e7c982";
+      context.font = "900 24px Arial";
+      context.fillText("ROUTE", 128, 370);
+      var texture = textureFromCanvas(THREE, canvas);
+      return new THREE.MeshBasicMaterial({
+        map: texture, color: 0xffffff, toneMapped: false,
+        side: THREE.DoubleSide, depthWrite: false
+      });
+    })(), stops.length);
+    var tactileStrips = new THREE.InstancedMesh(
+      new THREE.PlaneGeometry(2.85, .24),
+      new THREE.MeshStandardMaterial({ color: 0xb9a77d, roughness: .92, metalness: 0 }),
+      stops.length
+    );
+
+    stops.forEach(function (stop, index) {
+      var signYaw = stop.side > 0 ? Math.PI : 0;
+      var postIndex = index * 4;
+      [-1, 1].forEach(function (xSide) {
+        [-1, 1].forEach(function (zSide) {
+          place(posts, postIndex++, stop.x + xSide * 1.62, 1.05, stop.z + zSide * .46, 0, .075, 2.10, .075);
+        });
+      });
+      place(roofs, index, stop.x, 2.17, stop.z, 0, 3.48, .15, 1.05);
+      place(rearGlass, index, stop.x, 1.10, stop.z + stop.side * .465, 0, 3.12, 1.48, .035);
+      place(sideGlass, index * 2, stop.x - 1.62, 1.10, stop.z, 0, .035, 1.48, .91);
+      place(sideGlass, index * 2 + 1, stop.x + 1.62, 1.10, stop.z, 0, .035, 1.48, .91);
+      place(benches, index, stop.x - .10, .53, stop.z + stop.side * .12, 0, 1.95, .12, .39);
+      place(benchSupports, index * 2, stop.x - .82, .25, stop.z + stop.side * .12, 0, .09, .50, .09);
+      place(benchSupports, index * 2 + 1, stop.x + .62, .25, stop.z + stop.side * .12, 0, .09, .50, .09);
+      place(signCases, index, stop.x + 1.60, 1.88, stop.z - stop.side * .57, signYaw, .48, .88, .10);
+      place(signFaces, index, stop.x + 1.60, 1.88, stop.z - stop.side * .625, signYaw, 1, 1, 1);
+      place(tactileStrips, index, stop.x - .12, -.078, stop.z - stop.side * .50, -Math.PI / 2, 1, 1, 1);
+    });
+
+    finish(posts, "CityBusStopShelterPosts");
+    finish(roofs, "CityBusStopShelterRoofs");
+    finish(rearGlass, "CityBusStopShelterRearGlass");
+    finish(sideGlass, "CityBusStopShelterSideGlass");
+    finish(benches, "CityBusStopBenches");
+    finish(benchSupports, "CityBusStopBenchSupports");
+    finish(signCases, "CityBusStopRouteCases");
+    finish(signFaces, "CityBusStopRouteDisplays");
+    finish(tactileStrips, "CityBusStopTactilePaving");
+
+    parent.userData.busStopCount = stops.length;
+    return stops.length;
   }
 
   function createHeadlightTexture(THREE) {
@@ -1291,6 +1404,13 @@
       { x: sideRoadX + 16.4, z: outerRoadZ + 5.2, width: 4.1, depth: 3.8, floors: 9, style: 2 }
     ];
     var buildingBatchMetrics = addCityBuildingsBatched(THREE, group, specs, shared, mobile);
+    // Fixed perimeter of the existing connected street grid; used for future in-bounds additions.
+    var streetGridBounds = {
+      minX: -outerSideRoadX - roadWidth / 2,
+      maxX: outerSideRoadX + roadWidth / 2,
+      minZ: outerRoadZ - roadWidth / 2,
+      maxZ: frontRoadZ + roadWidth / 2
+    };
 
     // Carefully placed lawn islands sit in the outer blocks, never under roads or building footprints.
     var lawnTexture = createGrassTexture(THREE, mobile);
@@ -1461,7 +1581,8 @@
       { x: outerSideRoadX + 2.55, z: backRoadZ - 2.55, yaw: Math.PI * .75, offset: 13.5 }
     ]);
     var streetDetails = addCityStreetDetails(THREE, group, shared, {
-      siteWidth: siteWidth, roadZ: roadZ, farRoadZ: farRoadZ
+      siteWidth: siteWidth, roadZ: roadZ, farRoadZ: farRoadZ,
+      roadLength: roadLength, roadWidth: roadWidth, outerSideRoadX: outerSideRoadX
     });
 
     // Two instanced 360-degree silhouette rings dissolve into the fog at the actual horizon.
@@ -1488,6 +1609,8 @@
     group.userData.farRoadZ = farRoadZ;
     group.userData.frontRoadZ = frontRoadZ;
     group.userData.outerRoadZ = outerRoadZ;
+    group.userData.streetGridBounds = streetGridBounds;
+    group.userData.busStopCount = streetDetails.busStops;
     group.userData.nearbyBuildingCount = buildingBatchMetrics.count;
     group.userData.nearbyBuildingBatches = buildingBatchMetrics.batches;
     group.userData.trafficSignalCount = 4;
@@ -1499,6 +1622,7 @@
       backRoadZ: backRoadZ, farRoadZ: farRoadZ, frontRoadZ: frontRoadZ,
       outerRoadZ: outerRoadZ, buildingCount: buildingBatchMetrics.count,
       buildingBatches: buildingBatchMetrics.batches,
+      streetGridBounds: streetGridBounds, busStopCount: streetDetails.busStops,
       trafficSignalCount: 4, streetDetailsCount: streetDetails.assets, pedestrianCount: 20
     };
   }

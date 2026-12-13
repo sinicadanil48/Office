@@ -215,3 +215,12 @@ Reference URLs:
 - Added an interface regression assertion that enforces the vehicle-roster-before-paint ordering.
 - Advanced the city script cache key to v16 so Telegram WebView clients do not reuse the broken v15 script.
 - No road, district, boundary, building, Garage or Tower geometry was changed as part of this recovery.
+
+
+## Existing boulevard public transport — 2026-12-13
+
+- Added two compact glass-and-steel bus shelters to the existing main-boulevard sidewalks, with benches, route displays and tactile boarding strips.
+- All new shelter instances are placed using the existing road centreline, sidewalk offset and road-grid width. The new objects remain inside the existing street-grid envelope.
+- Exposed the existing street-grid bounds as scene metadata so future city additions can be checked against the established perimeter.
+- Did not move, resize or add roads, blocks, nearby buildings, skyline rings, city fog boundaries, camera framing, the Garage or the Tower.
+- Advanced the procedural city cache key and added regression assertions for the original street footprint and the in-bounds shelter placement.
