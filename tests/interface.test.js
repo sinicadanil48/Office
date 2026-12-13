@@ -407,7 +407,7 @@ assert.ok(html.includes("function dev3dSetActive(active)") && html.includes("fun
 assert.ok(html.includes("if(floorPageActive||towerOverviewActive)requestThreeRender();else stopThreeRenderLoop();"), "The Office WebGL loop must stop when the player navigates to a non-3D page");
 assert.ok(html.includes("if(nowMs-threeLastDoorUpdateAt>=1000/20){threeLastDoorUpdateAt=nowMs;updateAutomaticPartitionDoors(nowMs);}") && !html.includes("updateAutomaticPartitionDoors(renderNow);"), "Animated partition door proximity must run once at a bounded cadence with a single scene traversal");
 assert.ok(html.includes("threeRenderer.shadowMap.autoUpdate=false;") && html.includes("threeRenderer.shadowMap.needsUpdate=true;") && html.includes("threeRenderer.shadowMap.autoUpdate=true;"), "The static city shadow map must be baked once in Tower view and restored for the animated office");
-assert.ok(html.includes("if(floorPageActive&&!towerOverviewActive&&!document.hidden)draw();"), "The hidden 2D office canvas must not redraw while the standalone tower fills the screen");
+assert.ok(html.includes("if(floorPageActive&&!towerOverviewActive&&!document.hidden&&!threeRenderer)draw();"), "The legacy 2D canvas must run only when WebGL is unavailable and the office floor is active");
 
 assert.ok(citySource.includes("CityBuildingFacadeFins") && citySource.includes("CityBuildingRetailFronts") && citySource.includes("landmark: true"), "The city must include differentiated glass facades, street-level shopfronts and a stepped landmark crown");
 assert.ok(citySource.includes("Closed full-width graphite roller shutter") && citySource.includes("var shutterW = openingW - .16"), "The standalone founder Garage must render a fully closed sectional door");
