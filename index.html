@@ -854,6 +854,7 @@ body.tower-overview-active #threeRoom{z-index:40!important;display:block!importa
  <div class="panel"><div class="row"><div><b>Основной доход офиса</b><div class="muted" style="font-size:10px;margin-top:3px">Постоянный доход от офиса сохраняется.</div></div><strong class="green" id="businessBaseIncome">$0/сек</strong></div></div>
  <div id="businessActive"></div><div id="businessAgencyStaff"></div><div class="section-head"><h2>Предложения</h2><span id="businessRefreshLabel"></span></div><div id="businessOffers"></div><div id="businessBranchOps"></div>
  <div class="panel"><small class="muted">Бонус-заказы — отдельная работа поверх постоянного дохода. Принятие заказа не уменьшает основной доход; награда начисляется отдельно после выполнения.</small></div>
+ <div id="officeEndgame"></div>
 </section>
 
 <section class="page modal-page" id="page-development">
@@ -1177,6 +1178,11 @@ window.addEventListener("unhandledrejection",function(e){showOfficeFatal("Unhand
 <script src="./tower-battle-arena.js"></script>
 <script src="./tower-battle-three.js?v=20261212-cinematic-city-v10-pbr"></script>
 <script src="./tower-battle-live.js?v=20261212-classes-abilities-v1"></script>
+<script src="./endgame-store.js?v=20261213-endgame-v1"></script>
+<script src="./ipoSystem.js?v=20261213-endgame-v1"></script>
+<script src="./clanSystem.js?v=20261213-endgame-v1"></script>
+<script src="./cityMapSystem.js?v=20261213-endgame-v1"></script>
+<script src="./endgame-ui.js?v=20261213-endgame-v1"></script>
 <script>
 (function(){
 "use strict";
@@ -1384,6 +1390,8 @@ let state={balance:2500,prestige:0,layout:[],floorTier:0,gridSize:5,investments:
 document.addEventListener("click",function(e){const b=e.target.closest("[data-entrance-side]");if(!b)return;e.preventDefault();e.stopPropagation();const side=b.dataset.entranceSide;if(side!=="left"&&side!=="right")return;state.entranceDoorSide=side;state.doorSetupCompleted=true;try{save();}catch(err){console.error("Door save failed",err);}const gate=document.getElementById("entranceGate");if(gate){gate.classList.remove("show");gate.style.display="none";}try{rebuildThreeScene();updateUI();draw();if(window.startOfficeEntryWalk)window.startOfficeEntryWalk(side);else if(window.playOfficeEntranceDoor)window.playOfficeEntranceDoor();toast("Входная дверь установлена "+(side==="left"?"слева":"справа"));haptic();}catch(err){console.error("Door setup update failed",err);}},true);
 let hasLocalCyberSecurityState=false;
 try{const saved=JSON.parse(localStorage.getItem(KEY)||"null");if(saved&&typeof saved==="object"){state={...state,...saved,viewing:null,selected:null,sellMode:false};hasLocalCyberSecurityState=!!saved.cyberSecurityState;if(Array.isArray(saved.developmentProgress))state.developmentProgress=saved.developmentProgress;if(typeof saved.developmentSpecialization==="string")state.developmentSpecialization=saved.developmentSpecialization;}}catch(e){}
+state.endgame=window.OfficeEndgameStore.normalize(state.endgame,{playerId,playerName:player});
+let officeEndgameIpo=null,officeEndgameClans=null,officeEndgameMap=null,officeEndgameUI=null,endgamePendingDistrictBattle=null;
 state.towerBattle=normalizeTowerBattleState(state.towerBattle);
 if(!state.entranceDoorSide){try{const pending=localStorage.getItem("office_entrance_side_pending");if(pending==="left"||pending==="right"){state.entranceDoorSide=pending;state.doorSetupCompleted=true;localStorage.removeItem("office_entrance_side_pending");}}catch(e){}}state.layout=(Array.isArray(state.layout)?state.layout:[]).filter(o=>o&&o.type!=="boss");if(!state.entranceDoorSide){const legacyDoor=state.layout.find(o=>o.type==="entrance_door");if(legacyDoor)state.entranceDoorSide=String(legacyDoor.edgeKey||"").includes(":x:")?"right":"left";}state.layout=state.layout.filter(o=>o.type!=="entrance_door");state.dailyBonus=state.dailyBonus&&typeof state.dailyBonus==="object"?state.dailyBonus:{lastClaimDay:-1,streak:0};state.dailyBonus.lastClaimDay=Number.isFinite(Number(state.dailyBonus.lastClaimDay))?Number(state.dailyBonus.lastClaimDay):-1;state.dailyBonus.streak=Math.max(0,Number(state.dailyBonus.streak)||0);state.achievementClaims=Array.isArray(state.achievementClaims)?[...new Set(state.achievementClaims.filter(x=>typeof x==="string"))]:[];if(state.entranceDoorSide)state.doorSetupCompleted=true;else if(localStorage.getItem(KEY)!==null){state.entranceDoorSide="left";state.doorSetupCompleted=true;}
 function makeCyberObjectId(){return "office_"+Date.now().toString(36)+"_"+Math.random().toString(36).slice(2,9);}
@@ -1444,12 +1452,12 @@ function decodeCloudLayout(raw,fallbackTier=floorTier,restoredBalance=null,resto
  const arr=Array.isArray(raw)?raw:[],meta=arr.find(o=>o&&o.type==="__meta");let tier=fallbackTier;
  if(meta&&meta.floorTier!==undefined&&Number.isInteger(Number(meta.floorTier))&&Number(meta.floorTier)>=0&&Number(meta.floorTier)<=4)tier=Number(meta.floorTier);
  else if(meta&&meta.gridSize)tier=legacyTier(meta.gridSize);
- const decoded={layout:arr.filter(o=>o&&o.type!=="__meta"&&o.type!=="boss"),floorLayouts:meta?.floorLayouts&&typeof meta.floorLayouts==="object"?meta.floorLayouts:null,activeFloorId:Number(meta?.activeFloorId)||0,floorTier:tier,gridSize:FLOORS[tier].gridSize,cyberSecurityState:meta?.cyberSecurityState||null,businessBonus:meta?.businessBonus||null,officeIncidents:meta?.officeIncidents||null,developmentProgress:meta?.developmentProgress||null,developmentSpecialization:meta?.developmentSpecialization||null,npcOffice:meta?.npcOffice||null,entranceDoorSide:meta?.entranceDoorSide||null,doorSetupCompleted:!!meta?.doorSetupCompleted,investments:meta?.investments&&typeof meta.investments==="object"?meta.investments:null,totalEarned:Number(meta?.totalEarned)||0,dailyBonus:meta?.dailyBonus&&typeof meta.dailyBonus==="object"?meta.dailyBonus:null,achievementClaims:Array.isArray(meta?.achievementClaims)?meta.achievementClaims:[],towerBattle:meta?.towerBattle&&typeof meta.towerBattle==="object"?meta.towerBattle:null,buildingFloors:Array.isArray(meta?.buildingFloors)?meta.buildingFloors:null,firstOfficeLobbyGifted:!!meta?.firstOfficeLobbyGifted,floor01SelfBuildVersion:Number(meta?.floor01SelfBuildVersion)||0,balance:Number(restoredBalance),prestige:Number(restoredPrestige)};
+ const decoded={endgame:meta?.endgame&&typeof meta.endgame==="object"?meta.endgame:null,layout:arr.filter(o=>o&&o.type!=="__meta"&&o.type!=="boss"),floorLayouts:meta?.floorLayouts&&typeof meta.floorLayouts==="object"?meta.floorLayouts:null,activeFloorId:Number(meta?.activeFloorId)||0,floorTier:tier,gridSize:FLOORS[tier].gridSize,cyberSecurityState:meta?.cyberSecurityState||null,businessBonus:meta?.businessBonus||null,officeIncidents:meta?.officeIncidents||null,developmentProgress:meta?.developmentProgress||null,developmentSpecialization:meta?.developmentSpecialization||null,npcOffice:meta?.npcOffice||null,entranceDoorSide:meta?.entranceDoorSide||null,doorSetupCompleted:!!meta?.doorSetupCompleted,investments:meta?.investments&&typeof meta.investments==="object"?meta.investments:null,totalEarned:Number(meta?.totalEarned)||0,dailyBonus:meta?.dailyBonus&&typeof meta.dailyBonus==="object"?meta.dailyBonus:null,achievementClaims:Array.isArray(meta?.achievementClaims)?meta.achievementClaims:[],towerBattle:meta?.towerBattle&&typeof meta.towerBattle==="object"?meta.towerBattle:null,buildingFloors:Array.isArray(meta?.buildingFloors)?meta.buildingFloors:null,firstOfficeLobbyGifted:!!meta?.firstOfficeLobbyGifted,floor01SelfBuildVersion:Number(meta?.floor01SelfBuildVersion)||0,balance:Number(restoredBalance),prestige:Number(restoredPrestige)};
  return isLegacyBrokenResetSnapshot(decoded)?cleanLegacyBrokenResetSnapshot(decoded):decoded;
 }
-function cloudLayout(){return [...state.layout,{type:"__meta",floorTier,gridSize,floorLayouts:state.floorLayouts,activeFloorId,cyberSecurityState,businessBonus:state.businessBonus,officeIncidents:state.officeIncidents,developmentProgress:state.developmentProgress,developmentSpecialization:state.developmentSpecialization||null,npcOffice:state.npcOffice,entranceDoorSide:state.entranceDoorSide||null,doorSetupCompleted:!!state.doorSetupCompleted,investments:state.investments||{},totalEarned:Number(state.totalEarned)||0,dailyBonus:state.dailyBonus||{lastClaimDay:-1,streak:0},achievementClaims:Array.isArray(state.achievementClaims)?state.achievementClaims:[],towerBattle:normalizeTowerBattleState(state.towerBattle),buildingFloors:buildingFloors,firstOfficeLobbyGifted:!!state.firstOfficeLobbyGifted,floor01SelfBuildVersion:Number(state.floor01SelfBuildVersion)||0}];}
+function cloudLayout(){return [...state.layout,{type:"__meta",floorTier,gridSize,floorLayouts:state.floorLayouts,activeFloorId,cyberSecurityState,businessBonus:state.businessBonus,officeIncidents:state.officeIncidents,developmentProgress:state.developmentProgress,developmentSpecialization:state.developmentSpecialization||null,npcOffice:state.npcOffice,entranceDoorSide:state.entranceDoorSide||null,doorSetupCompleted:!!state.doorSetupCompleted,investments:state.investments||{},totalEarned:Number(state.totalEarned)||0,dailyBonus:state.dailyBonus||{lastClaimDay:-1,streak:0},achievementClaims:Array.isArray(state.achievementClaims)?state.achievementClaims:[],towerBattle:normalizeTowerBattleState(state.towerBattle),buildingFloors:buildingFloors,firstOfficeLobbyGifted:!!state.firstOfficeLobbyGifted,floor01SelfBuildVersion:Number(state.floor01SelfBuildVersion)||0,endgame:state.endgame}];}
 window.__officeCloudRestorePending=true;window.__officeCloudRestoreReady=new Promise(resolve=>{let settled=false;const finish=()=>{if(settled)return;settled=true;window.__officeCloudRestorePending=false;resolve();};window.__officeCloudRestoreResolve=finish;setTimeout(finish,5000);});
-function localSave(){if(window.__officeCloudRestorePending)return;try{localStorage.setItem(KEY,JSON.stringify({balance:state.balance,prestige:state.prestige,layout:state.layout,floorLayouts:state.floorLayouts,buildingFloors,activeFloorId,floorTier,gridSize,investments:state.investments,peace:state.peace,totalEarned:state.totalEarned,dailyBonus:state.dailyBonus||{lastClaimDay:-1,streak:0},achievementClaims:Array.isArray(state.achievementClaims)?state.achievementClaims:[],towerBattle:normalizeTowerBattleState(state.towerBattle),firstOfficeLobbyGifted:!!state.firstOfficeLobbyGifted,floor01SelfBuildVersion:Number(state.floor01SelfBuildVersion)||0,cyberSecurityState,businessBonus:state.businessBonus,officeIncidents:state.officeIncidents,developmentProgress:state.developmentProgress,developmentSpecialization:state.developmentSpecialization||null,npcOffice:state.npcOffice,entranceDoorSide:state.entranceDoorSide||null,doorSetupCompleted:!!state.doorSetupCompleted,lastVisit:Date.now()}));}catch(e){}}
+function localSave(){if(window.__officeCloudRestorePending)return;try{localStorage.setItem(KEY,JSON.stringify({balance:state.balance,prestige:state.prestige,layout:state.layout,floorLayouts:state.floorLayouts,buildingFloors,activeFloorId,floorTier,gridSize,investments:state.investments,peace:state.peace,totalEarned:state.totalEarned,dailyBonus:state.dailyBonus||{lastClaimDay:-1,streak:0},achievementClaims:Array.isArray(state.achievementClaims)?state.achievementClaims:[],towerBattle:normalizeTowerBattleState(state.towerBattle),firstOfficeLobbyGifted:!!state.firstOfficeLobbyGifted,floor01SelfBuildVersion:Number(state.floor01SelfBuildVersion)||0,endgame:state.endgame,cyberSecurityState,businessBonus:state.businessBonus,officeIncidents:state.officeIncidents,developmentProgress:state.developmentProgress,developmentSpecialization:state.developmentSpecialization||null,npcOffice:state.npcOffice,entranceDoorSide:state.entranceDoorSide||null,doorSetupCompleted:!!state.doorSetupCompleted,lastVisit:Date.now()}));}catch(e){}}
 function cloudPayload(){return {id:playerId,username:player,balance:Math.floor(state.balance),income:companyIncomeFor(),prestige:companyPrestigeFor(),mode:state.peace?"peace":"compete",layout:cloudLayout(),updated_at:new Date().toISOString()};}
 let cloudSaveQueue=Promise.resolve(),cloudSaveRevision=0;
 async function syncPlayer(showError=false){await window.__officeCloudRestoreReady;localSave();if(!tg?.initData){cloudReady=false;cloudError="Войдите через Telegram для облачной синхронизации";if(showError)toast("Облако доступно после входа через Telegram");return false;}const revision=++cloudSaveRevision;cloudSaveQueue=cloudSaveQueue.then(async()=>{try{const payload=cloudPayload();payload.updated_at=new Date().toISOString();await officeCloudRequest("save",{player:payload});cloudReady=true;cloudError="";return true;}catch(err){cloudReady=false;cloudError=err?.message||err?.details||String(err);console.warn("Supabase save failed:",err);if(showError)toast("Синхронизация не удалась: "+cloudError.slice(0,90));return false;}});return cloudSaveQueue;}
@@ -1469,7 +1477,7 @@ function restoreLocalPlayerSnapshot(local){
  const restored=OfficeBuildingFloors.normalize({buildingFloors:Array.isArray(local.buildingFloors)?local.buildingFloors:[],floorLayouts:rawLayouts,activeFloorId:savedActive,gridSize:Number(local.gridSize)||FLOORS[floorTier].gridSize});
  buildingFloors=restored.floors;floorLayouts=restored.floorLayouts;activeFloorId=restored.activeFloorId;gridSize=restored.gridSize;
  state.buildingFloors=buildingFloors;state.floorLayouts=floorLayouts;state.activeFloorId=activeFloorId;state.gridSize=gridSize;state.layout=floorLayouts[activeFloorId]||[];
- state.balance=Math.max(0,Number(local.balance)||0);state.prestige=Number(local.prestige)||0;state.investments=local.investments&&typeof local.investments==="object"?local.investments:{};state.peace=local.peace!==false;state.totalEarned=Math.max(0,Number(local.totalEarned)||0);
+ state.balance=Math.max(0,Number(local.balance)||0);state.prestige=Number(local.prestige)||0;if(local.endgame)state.endgame=window.OfficeEndgameStore.normalize(local.endgame,{playerId,playerName:player});state.investments=local.investments&&typeof local.investments==="object"?local.investments:{};state.peace=local.peace!==false;state.totalEarned=Math.max(0,Number(local.totalEarned)||0);
  state.dailyBonus=local.dailyBonus&&typeof local.dailyBonus==="object"?local.dailyBonus:{lastClaimDay:-1,streak:0};state.achievementClaims=Array.isArray(local.achievementClaims)?[...new Set(local.achievementClaims)]:[];
  state.businessBonus=local.businessBonus||state.businessBonus;state.officeIncidents=local.officeIncidents||state.officeIncidents;state.towerBattle=normalizeTowerBattleState(local.towerBattle||state.towerBattle);
  if(Array.isArray(local.developmentProgress))state.developmentProgress=developmentNormalizeProgress(local.developmentProgress);
@@ -1490,7 +1498,7 @@ async function loadPlayer(){
  }
  try{const localStamp=Number(local?.lastVisit)||0;const cloud=await officeCloudRequest("load");const data=cloud.player||null;if(data){const cloudStamp=Date.parse(data.updated_at||"")||0;
  if(local&&localStamp>cloudStamp){console.info("Save recovery: local save is newer than cloud; uploading local state.");restoreLocalPlayerSnapshot(local);await syncPlayer(false);}
- else{previousVisit=Number(cloudStamp)||previousVisit;state.balance=Number(data.balance??2500);const decoded=decodeCloudLayout(data.layout,floorTier,data.balance,data.prestige);if(decoded.progressResetAt)resetCorporateProgressState();floorTier=decoded.floorTier;gridSize=FLOORS[floorTier].gridSize;state.floorTier=floorTier;state.gridSize=gridSize;if(decoded.floorLayouts&&typeof decoded.floorLayouts==="object"){floorLayouts=decoded.floorLayouts;state.floorLayouts=floorLayouts;Object.keys(floorLayouts).forEach(k=>{if(!Array.isArray(floorLayouts[k]))floorLayouts[k]=[];});}if(Array.isArray(decoded.buildingFloors))buildingFloors=decoded.buildingFloors;const restoredBuilding=OfficeBuildingFloors.normalize({buildingFloors,floorLayouts,activeFloorId:decoded.activeFloorId,gridSize:decoded.gridSize||gridSize});buildingFloors=restoredBuilding.floors;floorLayouts=restoredBuilding.floorLayouts;activeFloorId=restoredBuilding.activeFloorId;gridSize=restoredBuilding.gridSize;state.buildingFloors=buildingFloors;state.floorLayouts=floorLayouts;state.activeFloorId=activeFloorId;state.gridSize=gridSize;state.layout=decoded.layout;state.floorLayouts[activeFloorId]=decoded.layout;state.floorTier=floorTier;state.gridSize=gridSize;state.prestige=(Number(data.prestige)||0)-buildingFloors.reduce((sum,f)=>sum+basePrestigeFor(floorLayouts[f.id]||[]),0);state.peace=data.mode!=="compete";state.investments=decoded.investments||state.investments||{};state.totalEarned=Math.max(Number(state.totalEarned)||0,Number(decoded.totalEarned)||0);state.dailyBonus=decoded.dailyBonus||state.dailyBonus||{lastClaimDay:-1,streak:0};state.towerBattle=normalizeTowerBattleState(decoded.towerBattle||state.towerBattle);state.achievementClaims=Array.isArray(decoded.achievementClaims)?[...new Set(decoded.achievementClaims)]:state.achievementClaims||[];if(decoded.cyberSecurityState&&!hasLocalCyberSecurityState)restoreCyberSecurityState(decoded.cyberSecurityState);if(decoded.businessBonus)state.businessBonus=decoded.businessBonus;if(decoded.officeIncidents)state.officeIncidents=decoded.officeIncidents;if(Array.isArray(decoded.developmentProgress))state.developmentProgress=developmentNormalizeProgress(decoded.developmentProgress);else state.developmentProgress=developmentNormalizeProgress(state.developmentProgress);if(decoded.developmentSpecialization)state.developmentSpecialization=decoded.developmentSpecialization;if(decoded.entranceDoorSide)state.entranceDoorSide=decoded.entranceDoorSide;state.doorSetupCompleted=!!(state.entranceDoorSide||decoded.doorSetupCompleted);state.firstOfficeLobbyGifted=!!decoded.firstOfficeLobbyGifted;state.floor01SelfBuildVersion=Number(decoded.floor01SelfBuildVersion)||0;if(!state.entranceDoorSide&&state.doorSetupCompleted)state.entranceDoorSide="left";state.layout.forEach(o=>{if(!o.id)o.id=makeCyberObjectId();});}}
+ else{previousVisit=Number(cloudStamp)||previousVisit;state.balance=Number(data.balance??2500);const decoded=decodeCloudLayout(data.layout,floorTier,data.balance,data.prestige);if(decoded.endgame)state.endgame=window.OfficeEndgameStore.normalize(decoded.endgame,{playerId,playerName:player});if(decoded.progressResetAt)resetCorporateProgressState();floorTier=decoded.floorTier;gridSize=FLOORS[floorTier].gridSize;state.floorTier=floorTier;state.gridSize=gridSize;if(decoded.floorLayouts&&typeof decoded.floorLayouts==="object"){floorLayouts=decoded.floorLayouts;state.floorLayouts=floorLayouts;Object.keys(floorLayouts).forEach(k=>{if(!Array.isArray(floorLayouts[k]))floorLayouts[k]=[];});}if(Array.isArray(decoded.buildingFloors))buildingFloors=decoded.buildingFloors;const restoredBuilding=OfficeBuildingFloors.normalize({buildingFloors,floorLayouts,activeFloorId:decoded.activeFloorId,gridSize:decoded.gridSize||gridSize});buildingFloors=restoredBuilding.floors;floorLayouts=restoredBuilding.floorLayouts;activeFloorId=restoredBuilding.activeFloorId;gridSize=restoredBuilding.gridSize;state.buildingFloors=buildingFloors;state.floorLayouts=floorLayouts;state.activeFloorId=activeFloorId;state.gridSize=gridSize;state.layout=decoded.layout;state.floorLayouts[activeFloorId]=decoded.layout;state.floorTier=floorTier;state.gridSize=gridSize;state.prestige=(Number(data.prestige)||0)/Math.max(.01,window.OfficeEndgameStore.modifiers(state.endgame).prestigeMultiplier)-buildingFloors.reduce((sum,f)=>sum+basePrestigeFor(floorLayouts[f.id]||[]),0)-Number(state.endgame?.ipo?.lifetimeStars||0);state.peace=data.mode!=="compete";state.investments=decoded.investments||state.investments||{};state.totalEarned=Math.max(Number(state.totalEarned)||0,Number(decoded.totalEarned)||0);state.dailyBonus=decoded.dailyBonus||state.dailyBonus||{lastClaimDay:-1,streak:0};state.towerBattle=normalizeTowerBattleState(decoded.towerBattle||state.towerBattle);state.achievementClaims=Array.isArray(decoded.achievementClaims)?[...new Set(decoded.achievementClaims)]:state.achievementClaims||[];if(decoded.cyberSecurityState&&!hasLocalCyberSecurityState)restoreCyberSecurityState(decoded.cyberSecurityState);if(decoded.businessBonus)state.businessBonus=decoded.businessBonus;if(decoded.officeIncidents)state.officeIncidents=decoded.officeIncidents;if(Array.isArray(decoded.developmentProgress))state.developmentProgress=developmentNormalizeProgress(decoded.developmentProgress);else state.developmentProgress=developmentNormalizeProgress(state.developmentProgress);if(decoded.developmentSpecialization)state.developmentSpecialization=decoded.developmentSpecialization;if(decoded.entranceDoorSide)state.entranceDoorSide=decoded.entranceDoorSide;state.doorSetupCompleted=!!(state.entranceDoorSide||decoded.doorSetupCompleted);state.firstOfficeLobbyGifted=!!decoded.firstOfficeLobbyGifted;state.floor01SelfBuildVersion=Number(decoded.floor01SelfBuildVersion)||0;if(!state.entranceDoorSide&&state.doorSetupCompleted)state.entranceDoorSide="left";state.layout.forEach(o=>{if(!o.id)o.id=makeCyberObjectId();});}}
  else{if(local){console.warn("Cloud row missing; restoring from local save.");restoreLocalPlayerSnapshot(local);await syncPlayer(false);}else{await officeCloudRequest("save",{player:cloudPayload()});}}
  cloudReady=true;state.developmentProgress=developmentNormalizeProgress(state.developmentProgress);state.buildingFloors=buildingFloors;threeSceneSignature="";localSave();updateUI();developmentRenderMap();resize();}catch(err){cloudReady=false;cloudError=err?.message||err?.details||String(err);console.warn("Supabase load failed:",err);if(local){restoreLocalPlayerSnapshot(local);state.buildingFloors=buildingFloors;threeSceneSignature="";localSave();updateUI();developmentRenderMap();resize();}toast("Облако: "+cloudError.slice(0,100));}}
 function toast(message){
@@ -1586,8 +1594,11 @@ function incomeFor(layout,tier=floorTier,at=Date.now()){
 function basePrestigeFor(layout){return layout.reduce((s,o)=>s+(TYPES[o.type]?.prestige||0)+Math.max(0,(Number(o.level)||1)-1)*5,0);}function prestigeFor(layout){return Math.max(0,basePrestigeFor(layout)+state.prestige);}
 const currentLayout=()=>state.viewing?state.viewing.layout:state.layout;
 function activeBuildingFloor(){return OfficeBuildingFloors.getFloor(buildingFloors,activeFloorId)||buildingFloors[0]||{id:0,name:"Подвал",label:"ПОДВАЛ",gridSize:gridSize};}
-function companyIncomeFor(at=Date.now()){if(state.viewing)return incomeFor(state.layout,floorTier,at);return buildingFloors.reduce((sum,f)=>sum+incomeFor(floorLayouts[f.id]||[],floorTier,at),0);}
-function companyPrestigeFor(){return Math.max(0,buildingFloors.reduce((sum,f)=>sum+basePrestigeFor(floorLayouts[f.id]||[]),0)+state.prestige);}
+function endgameModifiers(){return window.OfficeEndgameStore.modifiers(state.endgame);}
+function officeEndgameFurnitureCost(base){return Math.max(1,Math.floor((Number(base)||0)*(1-endgameModifiers().furnitureDiscount)));}
+function officeEndgameFloorCost(base){return Math.max(1,Math.floor((Number(base)||0)*(1-endgameModifiers().constructionDiscount)));}
+function companyIncomeFor(at=Date.now()){if(state.viewing)return incomeFor(state.layout,floorTier,at);const base=buildingFloors.reduce((sum,f)=>sum+incomeFor(floorLayouts[f.id]||[],floorTier,at),0);return base*endgameModifiers().incomeMultiplier;}
+function companyPrestigeFor(){const base=Math.max(0,buildingFloors.reduce((sum,f)=>sum+basePrestigeFor(floorLayouts[f.id]||[]),0)+state.prestige+Number(state.endgame?.ipo?.lifetimeStars||0));return Math.floor(base*endgameModifiers().prestigeMultiplier);}
 function companyObjectCount(){return buildingFloors.reduce((sum,f)=>sum+(floorLayouts[f.id]||[]).length,0);}
 function companyAllObjects(){return Object.values(floorLayouts||{}).flatMap(items=>Array.isArray(items)?items:[]);}
 function academyOpenBuild(type){
@@ -1653,9 +1664,9 @@ function updateBuildingFloorUI(){
  if(up)up.disabled=activeId>=highestBuiltFloorId;
  if(purchase){
   purchase.style.display=canBuild&&floorPageActive?"flex":"none";
-  purchase.disabled=!plan||state.balance<plan.cost;
-  purchase.textContent=plan?"＋ ЭТАЖ "+String(plan.id).padStart(2,"0")+" · "+money(plan.cost):"МАКСИМУМ ЭТАЖЕЙ";
-  purchase.setAttribute("aria-label",plan?"Купить этаж "+plan.id+" за "+money(plan.cost):"Достигнут лимит этажей");
+  const effectiveCost=plan?officeEndgameFloorCost(plan.cost):0;purchase.disabled=!plan||state.balance<effectiveCost;
+  purchase.textContent=plan?"＋ ЭТАЖ "+String(plan.id).padStart(2,"0")+" · "+money(effectiveCost):"МАКСИМУМ ЭТАЖЕЙ";
+  purchase.setAttribute("aria-label",plan?"Купить этаж "+plan.id+" за "+money(effectiveCost):"Достигнут лимит этажей");
   purchase.title=plan?"Мгновенно построить следующий этаж":"Достигнут лимит этажей";
  }
 }
@@ -1699,7 +1710,9 @@ function stepBuildingFloor(direction){
  return switchBuildingFloor(target);
 }
 function buildBuildingFloor(){
- const result=OfficeBuildingFloors.purchase({floors:buildingFloors,floorLayouts,balance:state.balance,currentGridSize:gridSize,now:Date.now()});
+ const originalPlan=OfficeBuildingFloors.nextPlan(buildingFloors,gridSize,Date.now()),effectiveCost=originalPlan?officeEndgameFloorCost(originalPlan.cost):0;
+  const result=OfficeBuildingFloors.purchase({floors:buildingFloors,floorLayouts,balance:state.balance+(originalPlan?originalPlan.cost-effectiveCost:0),currentGridSize:gridSize,now:Date.now()});
+  if(result.ok){result.balance=state.balance-effectiveCost;result.plan={...result.plan,cost:effectiveCost};}
  if(!result.ok){
   toast(result.reason==="funds"?"Для нового этажа нужно "+money(result.required):"Все доступные этажи уже построены");
   updateBuildingFloorUI();return false;
@@ -1745,20 +1758,20 @@ function ensureFirstOfficeLobby(){
  return true;
 }
 function updateExpansionUI(){
- const next=FLOORS[floorTier+1],prestige=companyPrestigeFor(),stage3Open=(Array.isArray(state.developmentProgress)?state.developmentProgress:[]).includes("stage3"),needsStage3=floorTier===0&&!stage3Open;
- const status=next?"Следующий уровень компании: "+next.name+"\\nБонус: +"+next.bonus+"% ко всему доходу\\nПрестиж: "+prestige+" / "+next.reqPrestige+" ★\\nСтоимость развития: "+money(next.cost)+(needsStage3?"\\nТребование: открыть этап III «Маленький офис» на карте развития":""):"Максимальный уровень компании — Пентхаус · доход ×2.0";
- if($("shopExpansionStatus"))$("shopExpansionStatus").textContent=status;if($("officeExpansionStatus"))$("officeExpansionStatus").textContent=status;
- ["expandShopBtn","expandOfficeBtn"].forEach(id=>{const b=$(id);if(!b)return;b.disabled=!next||prestige<next.reqPrestige||state.balance<next.cost||!!state.viewing;b.textContent=!next?"Максимальный уровень":needsStage3?"🔒 Этап III · Маленький офис":"🏢 Повысить уровень компании · "+money(next.cost);});
-}
+  const next=FLOORS[floorTier+1],prestige=companyPrestigeFor(),stage3Open=(Array.isArray(state.developmentProgress)?state.developmentProgress:[]).includes("stage3"),needsStage3=floorTier===0&&!stage3Open,effectiveCost=next?officeEndgameFloorCost(next.cost):0;
+  const status=next?"Следующий уровень компании: "+next.name+"\\nБонус: +"+next.bonus+"% ко всему доходу\\nПрестиж: "+prestige+" / "+next.reqPrestige+" ★\\nСтоимость развития: "+money(effectiveCost)+(needsStage3?"\\nТребование: открыть этап III «Маленький офис» на карте развития":""):"Максимальный уровень компании — Пентхаус · доход ×2.0";
+  if($("shopExpansionStatus"))$("shopExpansionStatus").textContent=status;if($("officeExpansionStatus"))$("officeExpansionStatus").textContent=status;
+  ["expandShopBtn","expandOfficeBtn"].forEach(id=>{const b=$(id);if(!b)return;b.disabled=!next||prestige<next.reqPrestige||state.balance<effectiveCost||!!state.viewing;b.textContent=!next?"Максимальный уровень":needsStage3?"🔒 Этап III · Маленький офис":"🏢 Повысить уровень компании · "+money(effectiveCost);});
+ }
 function buyExpansion(){
- const next=FLOORS[floorTier+1];if(!next){toast("Вы уже на самом высоком этаже");return;}
- const prestige=companyPrestigeFor(),stage3Open=(Array.isArray(state.developmentProgress)?state.developmentProgress:[]).includes("stage3");
- if(floorTier===0&&!stage3Open){toast("Для переезда откройте этап III «Маленький офис» на карте развития");go("development");developmentSelectNode("stage3");return;}
- if(prestige<next.reqPrestige){toast("Недостаточно престижа: нужно "+next.reqPrestige+" ★");return;}
- if(state.balance<next.cost){toast("Недостаточно денег для переезда");return;}
- state.balance-=next.cost;floorTier=next.tier;state.floorTier=floorTier;gridSize=activeBuildingFloor().gridSize;state.gridSize=gridSize;buildingFloors=buildingFloors.map(f=>({...f,tier:floorTier}));state.buildingFloors=buildingFloors;
- pointer=null;cameraZoom=1;cameraOffsetX=0;cameraOffsetY=0;threePanX=0;threePanZ=0;resize();fitLargeFloorCamera();save();syncPlayer(false);updateUI();haptic();toast("Переезд выполнен! Доход офиса увеличен!");officeTelegramNotify("floor_unlocked","floor-tier-"+floorTier);
-}
+  const next=FLOORS[floorTier+1];if(!next){toast("Вы уже на самом высоком этаже");return;}
+  const prestige=companyPrestigeFor(),stage3Open=(Array.isArray(state.developmentProgress)?state.developmentProgress:[]).includes("stage3");
+  if(floorTier===0&&!stage3Open){toast("Для переезда откройте этап III «Маленький офис» на карте развития");go("development");developmentSelectNode("stage3");return;}
+  if(prestige<next.reqPrestige){toast("Недостаточно престижа: нужно "+next.reqPrestige+" ★");return;}
+  const effectiveCost=officeEndgameFloorCost(next.cost);if(state.balance<effectiveCost){toast("Недостаточно денег для переезда");return;}
+  state.balance-=effectiveCost;floorTier=next.tier;state.floorTier=floorTier;gridSize=activeBuildingFloor().gridSize;state.gridSize=gridSize;buildingFloors=buildingFloors.map(f=>({...f,tier:floorTier}));state.buildingFloors=buildingFloors;
+  pointer=null;cameraZoom=1;cameraOffsetX=0;cameraOffsetY=0;threePanX=0;threePanZ=0;resize();fitLargeFloorCamera();save();syncPlayer(false);updateUI();haptic();toast("Переезд выполнен! Доход офиса увеличен!");officeTelegramNotify("floor_unlocked","floor-tier-"+floorTier);
+ }
 
 const CYBER_ATTACKS=[
  {type:"ddos",weight:25,name:"DDoS-атака",danger:"Низкий / слабый",description:"Поток вредоносного трафика перегружает сетевую инфраструктуру компании."},
@@ -3875,10 +3888,13 @@ function addGarageRollerDoor(parent,n,wallH=1.2){
  // A small amber service marker remains the only bright accent.
  boxMesh(parent,x-clearWidth*.27,.17,z+.158,.012,.055,.012,warm);
 }
-const CORPORATE_TOWER_STYLE=Object.freeze({
- frame:0x202a30,frameBand:0x263239,glass:0x8ba9ae,glassEmissive:0x273b3e,
- cyan:0x42cfc6,gold:0xd4ad70,warm:0xf4c987,shadow:0x111b21
-});
+function corporateTowerStyleFor(skin){
+ const base={frame:0x202a30,frameBand:0x263239,glass:0x8ba9ae,glassEmissive:0x273b3e,cyan:0x42cfc6,gold:0xd4ad70,warm:0xf4c987,shadow:0x111b21};
+ if(skin==="cyberpunk")return {...base,frame:0x101827,frameBand:0x18263e,glass:0x567ca2,glassEmissive:0x1e3268,cyan:0x25dfe7,gold:0xb17bff,warm:0x58e8ed,shadow:0x070b17};
+ if(skin==="golden")return {...base,frame:0x594323,frameBand:0x745a31,glass:0xc6aa76,glassEmissive:0x5c421c,cyan:0xe8c66d,gold:0xffd66e,warm:0xffe6a3,shadow:0x211606};
+ return base;
+}
+let CORPORATE_TOWER_STYLE=Object.freeze(corporateTowerStyleFor(state.endgame?.ipo?.selectedSkin||"standard"));
 function corporateTowerFacadeProfile(span,wallHeight){
  const width=Math.max(3,Number(span)||3),height=Math.max(.8,Number(wallHeight)||1.2);
  const count=Math.max(3,Math.min(8,Math.floor((width-.24)/1.62)));
@@ -6136,7 +6152,7 @@ function towerBuildOverview(mainStack=false,overviewMode=towerOverviewMode,inclu
   const topFloor=floors[floors.length-1],topId=Number(topFloor.id),topIndex=floors.length-1;
   if(topId<=0)return;
   const roofSize=floorSizeFor(topFloor),roofY=topIndex*FLOOR_SPACING+FLOOR_WALL_HEIGHT+.11,half=roofSize/2;
-  const roof=makeMat(0x263744,.42,.64),roofGold=makeMat(0xe4bd70,.28,.72,{emissive:0x6d4718,emissiveIntensity:.62});
+  const roof=makeMat(CORPORATE_TOWER_STYLE.frameBand,.42,.64),roofGold=makeMat(CORPORATE_TOWER_STYLE.gold,.28,.72,{emissive:CORPORATE_TOWER_STYLE.gold,emissiveIntensity:.62});
   if(topId<5){
    // A sealed service roof caps the highest occupied storey until the penthouse is built.
    const parapet=makeMat(0x344b58,.48,.56),vent=makeMat(0x566a75,.46,.62),ventMetal=makeMat(0x9caeb2,.34,.72);
@@ -7302,7 +7318,7 @@ function go(page){
  $("floorActions").style.display=page==="floor"&&!buildPreviewState?"flex":"none";
  floorPageActive=page==="floor";updateBuildingFloorUI();
  if(page==="floor"){closeShop();draw();}
- if(page==="business")businessRender();
+ if(page==="business"){businessRender();officeEndgameUI?.render();}
  if(page==="development")setTimeout(developmentCenter,60);
  if(page==="settings")settingsRender();
  if(page==="office"){renderPlayerProfile();renderAcademy();if(db)refreshLeaderboard();}
@@ -7320,7 +7336,7 @@ function refreshShopLockOverlays(){document.querySelectorAll("#shop .item[data-t
 function closeShop(){$("shop").classList.remove("open");$("installBar").classList.remove("show");}
 function showUpgradeCard(index){
  const o=state.layout[index];if(!o)return;
- const name=TYPES[o.type]?.name||"Объект",level=Math.max(1,Number(o.level)||1),baseCost=Math.floor(TYPES[o.type].cost*(.65+level*.45)),freeUpgrade=!!devFreeBuild,cost=freeUpgrade?0:baseCost;
+ const name=TYPES[o.type]?.name||"Объект",level=Math.max(1,Number(o.level)||1),baseCost=officeEndgameFurnitureCost(Math.floor(TYPES[o.type].cost*(.65+level*.45))),freeUpgrade=!!devFreeBuild,cost=freeUpgrade?0:baseCost;
  const coffee=o.type==="coffee",security=o.type==="security",sysadmin=o.type==="sysadmin",reception=o.type==="reception",upgradeable=o.type==="desk"||coffee||security||sysadmin||reception,maxed=(coffee||security||sysadmin)&&level>=4||reception&&level>=2;
  const mitigation=[0,5,10,15,20][Math.min(4,level)]||0;
  const desc=reception?(level===1?"1 работник на стойке · следующий уровень: 2 работника":"2 работника на стойке · максимальный уровень"):security?"Снижение финансового ущерба "+mitigation+"% · базовая защита +25%":sysadmin?"Ремонтирует IT-столы уровня "+level+" и ниже":coffee?"Бонус: "+(25+Math.min(3,level-1)*5)+"% к доходу соседних IT-столов · бодрость 45 сек":(TYPES[o.type].base||0)+"$/сек";
@@ -7421,10 +7437,10 @@ function buildFootprintValid(type,x,y,rot,ignoreObject=null){
  const candidate=objectPlacementBounds({type,x,y,rot})||{x,y,w:1,h:1},w=candidate.w,h=candidate.h;
  return placementBoundsClear(x,y,w,h,ignoreObject,type)&&officeSubGridCanPlace(type,x,y,rot,w,h,ignoreObject);
 }
-function buildCellValid(x,y){return x>=0&&x<gridSize&&y>=0&&y<gridSize&&buildFootprintValid(buildPreviewState.type,x,y,buildPreviewState.rot)&&(devFreeBuild||state.balance>=TYPES[buildPreviewState.type].cost);}
+function buildCellValid(x,y){return x>=0&&x<gridSize&&y>=0&&y<gridSize&&buildFootprintValid(buildPreviewState.type,x,y,buildPreviewState.rot)&&(devFreeBuild||state.balance>=officeEndgameFurnitureCost(TYPES[buildPreviewState.type].cost));}
 function updateBuildPreviewVisual(){
  if(!buildPreviewState||!threePreviewGroup)return;
- const p=buildPreviewState,isDecor=isDecorType(p.type),canPay=p.movingObject||devFreeBuild||state.balance>=TYPES[p.type].cost;
+ const p=buildPreviewState,isDecor=isDecorType(p.type),canPay=p.movingObject||devFreeBuild||state.balance>=officeEndgameFurnitureCost(TYPES[p.type].cost);
  let snap=isDecor?decorSnap(p,p.x,p.y):null;
  let placeValid=(isDecor?snap.valid:buildFootprintValid(p.type,p.x,p.y,p.rot,p.movingObject||null));
  const layoutStamp=state.layout.map(o=>(o.id||"")+":"+o.type+":"+o.x+":"+o.y+":"+o.rot).join("|"),validationKey=[p.type,p.x,p.y,p.rot,p.movingObject?.id||"",state.entranceDoorSide||"",layoutStamp].join("~");
@@ -7500,7 +7516,7 @@ function confirmBuildPreview(){
  if(!p.valid){updateBuildPreviewVisual();if(p.type==="entrance_door"&&decorEntranceExists(p.movingObject))toast("На этаже уже установлена входная дверь");else if(DECOR_PAINT_TYPES.has(p.type))toast("Картина устанавливается только на свободную стену");else if(p.reason==="reserved-passage")toast("Оставьте свободную клетку для прохода");else if(p.reason==="blocks-access")toast("Перегородка перекрывает путь к рабочему месту");else toast("Предмет пересекается с другим объектом, выходит за границы или недостаточно средств");return;}
  const t=TYPES[p.type];
  if(p.movingObject){p.movingObject.x=p.x;p.movingObject.y=p.y;p.movingObject.rot=p.rot;if(isDecorType(p.type)){const decorY=DECOR_PAINT_TYPES.has(p.type)?0.78:(DECOR_FLOOR_TYPES.has(p.type)?0.012:0.006);Object.assign(p.movingObject,{posX:p.posX,posY:decorY,posZ:p.posZ,worldX:p.posX,worldY:decorY,worldZ:p.posZ,z:p.posZ,rotationY:p.rotationY,edgeKey:p.edgeKey,wallKey:p.wallKey,floor:floorTier});}clearBuildPreview();save();syncPlayer(false);updateUI();haptic();toast(t.name+" перемещён");draw();return;}
- if(p.type==="entrance_door"){state.entranceDoorSide=p.entranceSide||"left";clearBuildPreview();save();syncPlayer(false);updateUI();rebuildThreeScene();draw();toast("Входная дверь установлена · "+(state.entranceDoorSide==="left"?"слева":"справа"));return;}const chargeBuild=!devFreeBuild;if(chargeBuild)state.balance-=t.cost;
+ if(p.type==="entrance_door"){state.entranceDoorSide=p.entranceSide||"left";clearBuildPreview();save();syncPlayer(false);updateUI();rebuildThreeScene();draw();toast("Входная дверь установлена · "+(state.entranceDoorSide==="left"?"слева":"справа"));return;}const chargeBuild=!devFreeBuild,effectiveBuildCost=officeEndgameFurnitureCost(t.cost);if(chargeBuild)state.balance-=effectiveBuildCost;
  const placed={id:makeCyberObjectId(),type:p.type,x:p.x,y:p.y,rot:p.rot,level:1,floor:floorTier};if(isDecorType(p.type)){const decorY=DECOR_PAINT_TYPES.has(p.type)?0.78:(DECOR_FLOOR_TYPES.has(p.type)?0.012:0.006);Object.assign(placed,{posX:p.posX,posY:decorY,posZ:p.posZ,worldX:p.posX,worldY:decorY,worldZ:p.posZ,z:p.posZ,rotationY:p.rotationY,edgeKey:p.edgeKey,wallKey:p.wallKey,floor:floorTier});}state.layout.push(placed);clearBuildPreview();save();syncPlayer(false);updateUI();haptic();toast(t.name+" установлен");draw();
 }
 function selectBuild(type){const card=$("shop").querySelector(`[data-type="${type}"]`);if(card?.classList.contains("shop-item-locked")){toast("Пока что закрыто");return;}state.sellMode=false;beginBuildPreview(type);updateUI();}
@@ -7539,7 +7555,7 @@ function towerBattleCurrentPower(){
  const upgradedObjects=objects.filter(o=>(Number(o.level)||1)>1).length;
  const branchIds=["it","media","agency","trade","invest"];
  const employees=[...(Array.isArray(state.businessBonus?.agencyStaff)?state.businessBonus.agencyStaff:[]),...(Array.isArray(state.businessBonus?.branchOps?.staff)?state.businessBonus.branchOps.staff:[])].filter(person=>person&&person.hired!==false&&person.assigned!==false).length;
- return window.OfficeTowerBattles.calculatePower({
+ const power=window.OfficeTowerBattles.calculatePower({
   prestige:companyPrestigeFor(),income:companyIncomeFor(),
   floors:OfficeBuildingFloors.towerProgress(buildingFloors).built||0,
   desks:objects.filter(o=>o.type==="desk").length,
@@ -7552,6 +7568,9 @@ function towerBattleCurrentPower(){
   advancedObjects:objects.filter(o=>advancedTypes.has(o.type)).length,
   employees,wins:normalizeTowerBattleState(state.towerBattle).wins
  });
+ const mods=endgameModifiers(),specialization=normalizeTowerBattleState(state.towerBattle).specialization;
+ const classBoost=mods.classDamageMultiplier>1&&(specialization==="engineer"||specialization==="vanguard")?mods.classDamageMultiplier:1;
+ return {...power,attack:Math.round(power.attack*mods.attackMultiplier*classBoost),defense:Math.round(power.defense*mods.defenseMultiplier)};
 }
 function towerBattleRemotePower(record){
  const decoded=decodeCloudLayout(record?.layout,floorTier);
@@ -8291,6 +8310,9 @@ function towerBattlePracticeAbility(){
 function towerBattleLaunchMatch(match){
  if(!match||towerBattleCurrentMatch!==match)return;
  towerBattlePracticeClearAbilityWindow();
+ const skin=state.endgame?.ipo?.selectedSkin||"standard";
+ const battleThemes={cyberpunk:{main:0x25e5e8,deep:0x151a32,glass:0x30446d,bright:0xa86bff,secondary:0x8d6dff},golden:{main:0xe8c26b,deep:0x493317,glass:0x78603b,bright:0xffe7a3,secondary:0xffd15a}};
+ window.OfficeTowerBattleThree?.setTheme("player",battleThemes[skin]||{main:0x43d8cd,deep:0x172e37,glass:0x31535b,bright:0xffd18a,secondary:0x89f3e7});
  towerBattleSetView("battle");
  const name=String(match.rival.name||"Соперник").toUpperCase();
  const set=(id,value)=>{const el=$(id);if(el)el.textContent=String(value);};
@@ -8405,6 +8427,7 @@ function towerBattleCommitMatch(match){
  if(match.ranked){
   const expected=1/(1+Math.pow(10,((Number(rival.rating)||1000)-battle.rating)/400));
   ratingDelta=Math.round(32*((won?1:0)-expected));
+  const protections=endgameModifiers();if(ratingDelta<0){if(protections.eloSafe)ratingDelta=0;else ratingDelta=Math.ceil(ratingDelta*(1-protections.eloLossProtection));}
   battle.rating=Math.max(100,Math.min(5000,battle.rating+ratingDelta));
   battle.lastRatingDelta=ratingDelta;battle.seasonPoints+=won?25:5;
  }
@@ -8423,6 +8446,7 @@ function towerBattleCommitMatch(match){
   }))
  });
  state.towerBattle=normalizeTowerBattleState(battle);
+ if(match.queueMode==="district"&&match.districtId&&officeEndgameMap){officeEndgameMap.recordBattle({districtId:match.districtId,won,opponentName:rival.name});endgamePendingDistrictBattle=null;}
  const tacticLog=result.rounds.map(round=>"Раунд "+round.round+": "+(round.attackingSide==="player"?"ваша атака":"атака соперника")+" · "+round.attackerLabel+" / "+round.defenderLabel+" · "+round.attackerScore+":"+round.defenderScore).join(" · ");
  const summary=(won?"ПОБЕДА":"ПОРАЖЕНИЕ")+" · "+rival.name+" · "+result.attackerWins+":"+result.defenderWins+(won?" · Награда "+money(reward)+" · +"+prestigeReward+" ★":" · без штрафа")+(match.ranked?" · ELO "+(ratingDelta>0?"+":"")+ratingDelta:"");
  addEventFeed(summary+" · "+tacticLog);
