@@ -772,7 +772,7 @@
   }
   function create(THREE, options) {
     options = options || {};
-    var mode = options.mode === "garage" ? "garage" : "tower";
+    var mode = "shared"; // The same district is rendered around both independent building plots.
     var mobile = false;
     textureAnisotropy = 4;
     var siteWidth = Math.max(9, Number(options.siteWidth) || 14);
@@ -1203,10 +1203,10 @@
     addLampInstances(THREE, group, lampPositions, shared, mobile);
 
     // Two instanced 360-degree silhouette rings dissolve into the fog at the actual horizon.
-    addDistantSkylineRing(THREE, group, shared, 82, mobile ? 38 : 64, mode === "garage" ? 880 : 881, 8, 18);
-    addDistantSkylineRing(THREE, group, shared, 126, mobile ? 46 : 72, mode === "garage" ? 990 : 991, 11, 24);
-    addDistantSkylineRing(THREE, group, shared, 178, mobile ? 62 : 92, mode === "garage" ? 1180 : 1181, 17, 34);
-    addDistantSkylineRing(THREE, group, shared, 246, mobile ? 78 : 116, mode === "garage" ? 1290 : 1291, 22, 48);
+    addDistantSkylineRing(THREE, group, shared, 82, mobile ? 38 : 64, 880, 8, 18);
+    addDistantSkylineRing(THREE, group, shared, 126, mobile ? 46 : 72, 990, 11, 24);
+    addDistantSkylineRing(THREE, group, shared, 178, mobile ? 62 : 92, 1180, 17, 34);
+    addDistantSkylineRing(THREE, group, shared, 246, mobile ? 78 : 116, 1290, 22, 48);
 
     var updateTraffic = addTraffic(THREE, group, roadZ, roadLength, shared, sideRoadX, backRoadZ, mobile);
     var updateOuterTraffic = addTraffic(THREE, group, frontRoadZ, roadLength, shared, outerSideRoadX, outerRoadZ, mobile, 204);

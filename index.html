@@ -120,7 +120,7 @@ html,body{overscroll-behavior:none;overflow:hidden;position:fixed;inset:0;width:
 #room{position:fixed;inset:0;z-index:2;background:transparent!important}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/three@0.152.2/build/three.min.js"></script>
-<script src="./city-environment.js?v=20261213-city-v12-metropolis-expansion"></script>
+<script src="./city-environment.js?v=20261213-city-v13-shared-dual-sites"></script>
 <script src="./GridSystem.js"></script>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.152.2/build/three.module.js"}}</script>
 <style>
@@ -5656,13 +5656,15 @@ function updateThreeCamera(){
   // Keep the overview camera deterministic: bounds from imported furniture/transparent hit meshes
   // are not reliable on mobile WebGL and can push the whole building outside the frustum.
   const aspect=Math.max(.32,threeWidth/Math.max(1,threeHeight)),garage=OfficeBuildingFloors.getFloor(buildingFloors,0),overviewFloors=towerOverviewMode==="garage"?(garage?[garage]:[]):OfficeBuildingFloors.towerFloors(buildingFloors),count=Math.max(1,overviewFloors.length+(towerOverviewMode==="tower"&&upperFloorPreviewOn?1:0)),spacing=2.55,maxGrid=overviewFloors.reduce((max,floor)=>Math.max(max,Number(floor.gridSize)||5),5),pitch=clampTowerOverviewPitch(towerOrbitPitch),yaw=towerOrbitYaw;
-  const overviewCameraKey=["tower",towerOverviewMode,threeWidth,threeHeight,count,maxGrid,towerOrbitYaw,towerOrbitPitch,towerOrbitZoom,towerOrbitPanX,towerOrbitPanY,towerOrbitPanZ].join("|");
+  const site=towerOverviewGroup?.userData?.site||{},siteWidth=Math.max(0,Number(site.siteWidth)||0),siteDepth=Math.max(0,Number(site.siteDepth)||0);
+  const overviewCameraKey=["tower",towerOverviewMode,threeWidth,threeHeight,count,maxGrid,siteWidth,siteDepth,towerOrbitYaw,towerOrbitPitch,towerOrbitZoom,towerOrbitPanX,towerOrbitPanY,towerOrbitPanZ].join("|");
   if(overviewCameraKey===threeCameraCacheKey)return;
-  const baseHeight=Math.max(towerOverviewMode==="garage"?14:17.5,count*2.65+6.5,maxGrid*.9+(count>2?12:8.5));
-  const horizontalSpan=Math.max(maxGrid*.9+2.8,Math.abs(Math.cos(yaw))*maxGrid*.9+Math.abs(Math.sin(yaw))*maxGrid*.9);
-  const h=Math.max(baseHeight,horizontalSpan/aspect*1.08);
+  const baseHeight=Math.max(17.5,count*2.65+6.5,maxGrid*.9+(count>2?12:8.5));
+  const cityProjectedSpan=Math.abs(Math.cos(yaw))*siteWidth+Math.abs(Math.sin(yaw))*siteDepth;
+  const horizontalSpan=Math.max(maxGrid*.9+2.8,Math.abs(Math.cos(yaw))*maxGrid*.9+Math.abs(Math.sin(yaw))*maxGrid*.9,cityProjectedSpan);
+  const h=Math.max(baseHeight,horizontalSpan/aspect*1.08,siteDepth*1.08);
   threeCamera.left=-h*aspect*.5;threeCamera.right=h*aspect*.5;threeCamera.top=h*.5;threeCamera.bottom=-h*.5;threeCamera.zoom=towerOrbitZoom;threeCamera.near=.1;threeCamera.far=500;
-  const targetY=Math.max(0,(count-1)*spacing*.58+(towerOverviewMode==="garage"?.25:.8)),radius=Math.max(towerOverviewMode==="garage"?18:23,count*3.35+9),targetX=towerOrbitPanX,targetZ=towerOrbitPanZ,targetCenterY=targetY+towerOrbitPanY;
+  const targetY=Math.max(.8,(count-1)*spacing*.58+.8),radius=Math.max(23,count*3.35+9,Math.max(siteWidth,siteDepth)*1.3),targetX=towerOrbitPanX,targetZ=towerOrbitPanZ,targetCenterY=targetY+towerOrbitPanY;
   threeCamera.position.set(targetX+Math.sin(yaw)*Math.cos(pitch)*radius,targetCenterY+Math.sin(pitch)*radius,targetZ+Math.cos(yaw)*Math.cos(pitch)*radius);threeCamera.up.set(0,1,0);
   threeCamera.lookAt(targetX,targetCenterY,targetZ);threeCamera.updateProjectionMatrix();threeCamera.updateMatrixWorld(true);threeCameraCacheKey=overviewCameraKey;return;
  }
@@ -5944,43 +5946,71 @@ function towerBuildOverview(mainStack=false,overviewMode=towerOverviewMode,inclu
   group.position.set(startX,-.085,z);parent.add(group);towerCars.push({group,startX,z,speed});
  };
  const buildTowerLandscape=()=>{
-  const garage=overviewMode==="garage",siteWidth=garage?maxFloorSize+5.2:maxFloorSize+7.2,siteDepth=garage?maxFloorSize+5.4:maxFloorSize+8.8,siteCenterZ=garage?1:2,siteTop=-.16;
-  const foundation=makeMat(garage?0x4b5961:0x354752,.82,.2),paving=makeMat(0x859196,.88,.08),joint=makeMat(0x34434c,.72,.28),curb=makeMat(0xb9c2c2,.82,.12);
-  box(root,siteWidth,.16,siteDepth,foundation,0,-.24,siteCenterZ);
-  box(root,siteWidth+.22,.12,siteDepth+.22,joint,0,-.34,siteCenterZ);
-  box(root,siteWidth-.34,.025,siteDepth-.34,paving,0,siteTop+.013,siteCenterZ);
-  const tileStep=.62;
-  for(let x=-siteWidth/2+.20;x<siteWidth/2-.1;x+=tileStep)box(root,.012,.008,siteDepth-.38,joint,x,siteTop+.03,siteCenterZ);
-  for(let z=siteCenterZ-siteDepth/2+.20;z<siteCenterZ+siteDepth/2-.1;z+=tileStep)box(root,siteWidth-.38,.008,.012,joint,0,siteTop+.03,z);
-  for(const side of [-1,1]){
-   box(root,.14,.12,siteDepth+.18,curb,side*(siteWidth/2+.02),siteTop+.02,siteCenterZ);
-   box(root,siteWidth+.18,.12,.14,curb,0,siteTop+.02,siteCenterZ+side*(siteDepth/2+.02));
-  }
-  const roadZ=garage?siteCenterZ+siteDepth*.29:maxFloorSize/2+3.1;
-  return {siteWidth,siteDepth,siteCenterZ,roadZ,siteTop};
+  // The city is one fixed district. Both construction plots remain in the same coordinates
+  // regardless of which building is currently selected in the overview.
+  const citySiteSize=Math.max(TOWER_CELL*7,maxFloorSize),
+   siteWidth=citySiteSize+11.5,siteDepth=citySiteSize+8.8,siteCenterZ=2,siteTop=-.16,
+   towerSiteX=4.7,garageSiteX=-4.7;
+  const foundation=makeMat(0x354752,.82,.2),paving=makeMat(0x859196,.88,.08),
+   joint=makeMat(0x34434c,.72,.28),curb=makeMat(0xb9c2c2,.82,.12);
+  const addBuildingPlot=(centerX,width,depth)=>{
+   box(root,width,.16,depth,foundation,centerX,-.24,0);
+   box(root,width+.22,.12,depth+.22,joint,centerX,-.34,0);
+   box(root,width-.34,.025,depth-.34,paving,centerX,siteTop+.013,0);
+   const tileStep=.62;
+   for(let x=centerX-width/2+.20;x<centerX+width/2-.1;x+=tileStep)
+    box(root,.012,.008,depth-.38,joint,x,siteTop+.03,0);
+   for(let z=-depth/2+.20;z<depth/2-.1;z+=tileStep)
+    box(root,width-.38,.008,.012,joint,centerX,siteTop+.03,z);
+   for(const side of [-1,1]){
+    box(root,.14,.12,depth+.18,curb,centerX+side*(width/2+.02),siteTop+.02,0);
+    box(root,width+.18,.12,.14,curb,centerX,siteTop+.02,side*(depth/2+.02));
+   }
+  };
+  const towerPlotSize=citySiteSize+.70,garagePlotWidth=TOWER_CELL*5+.70,garagePlotDepth=TOWER_CELL*5+.70;
+  addBuildingPlot(towerSiteX,towerPlotSize,towerPlotSize);
+  addBuildingPlot(garageSiteX,garagePlotWidth,garagePlotDepth);
+  const roadZ=siteCenterZ+siteDepth*.29;
+  return {citySiteSize,siteWidth,siteDepth,siteCenterZ,roadZ,siteTop,towerSiteX,garageSiteX,towerPlotSize,garagePlotWidth,garagePlotDepth};
  };
  const landscape=!mainStack?buildTowerLandscape():null;
  let cityEnvironment=null;
  if(!mainStack&&includeCity&&window.OfficeCityEnvironment&&window.OfficeCityEnvironment.create){
   try{
-   cityEnvironment=window.OfficeCityEnvironment.create(THREE,{mode:overviewMode,siteWidth:landscape&&landscape.siteWidth,siteDepth:landscape&&landscape.siteDepth,siteCenterZ:landscape&&landscape.siteCenterZ,roadZ:landscape&&landscape.roadZ,mobile:officeMobileGPU});
+   cityEnvironment=window.OfficeCityEnvironment.create(THREE,{mode:"shared",siteWidth:landscape&&landscape.siteWidth,siteDepth:landscape&&landscape.siteDepth,siteCenterZ:landscape&&landscape.siteCenterZ,roadZ:landscape&&landscape.roadZ,mobile:officeMobileGPU});
    if(cityEnvironment&&cityEnvironment.group)root.add(cityEnvironment.group);
   }catch(cityError){
    cityEnvironment=null;
    console.error("Office City environment failed; continuing with the building-only overview.",cityError);
   }
  }
- // Independent office tower foundation; the Garage is not used as the tower podium.
- if(!mainStack&&overviewMode==="tower"&&floors.length){
-  const firstTowerSize=floorSizeFor(floors[0]),towerFoundationSize=firstTowerSize+.42;
-  const towerFoundation=makeMat(0x263b4b,.72,.28),towerFoundationTrim=makeMat(0x81949e,.38,.62),lobbyMarker=makeMat(0x2a8793,.34,.45,{emissive:0x15505b,emissiveIntensity:.42});
-  box(root,towerFoundationSize,.18,towerFoundationSize,towerFoundation,0,-.17,0);
-  box(root,towerFoundationSize+.08,.045,towerFoundationSize+.08,towerFoundationTrim,0,-.055,0);
-  box(root,firstTowerSize*.28,.08,.12,lobbyMarker,0,-.005,firstTowerSize/2+.15);
+ // Two permanent and independent building foundations on the same city map.
+ if(!mainStack&&landscape){
+  const towerFoundationSize=landscape.citySiteSize+.42,garageFoundationSize=TOWER_CELL*5+.42;
+  const towerFoundation=makeMat(0x263b4b,.72,.28),towerFoundationTrim=makeMat(0x81949e,.38,.62),
+   garageFoundation=makeMat(0x4b5961,.78,.18),garageFoundationTrim=makeMat(0x87949a,.48,.42),
+   lobbyMarker=makeMat(0x2a8793,.34,.45,{emissive:0x15505b,emissiveIntensity:.42});
+  box(root,towerFoundationSize,.18,towerFoundationSize,towerFoundation,landscape.towerSiteX,-.17,0);
+  box(root,towerFoundationSize+.08,.045,towerFoundationSize+.08,towerFoundationTrim,landscape.towerSiteX,-.055,0);
+  box(root,garageFoundationSize,.18,garageFoundationSize,garageFoundation,landscape.garageSiteX,-.17,0);
+  box(root,garageFoundationSize+.08,.045,garageFoundationSize+.08,garageFoundationTrim,landscape.garageSiteX,-.055,0);
+  if(floors.some(floor=>Number(floor.id)!==0))
+   box(root,towerFoundationSize*.28,.08,.12,lobbyMarker,landscape.towerSiteX,-.005,landscape.citySiteSize/2+.15);
+  // Once the starter garage floor is retired from progression, its workshop shell
+  // remains a city building on its own plot instead of being moved or merged with the tower.
+  if(overviewMode==="tower"&&!floors.some(floor=>Number(floor.id)===0)&&includeCity&&window.OfficeCityEnvironment?.addGarageArchitecture){
+   const retainedGarage=new THREE.Group();retainedGarage.name="IndependentGarageBuilding";
+   retainedGarage.position.x=landscape.garageSiteX;root.add(retainedGarage);
+   try{window.OfficeCityEnvironment.addGarageArchitecture(THREE,retainedGarage,TOWER_CELL*5);}
+   catch(garageError){console.warn("The reserved Garage plot could not render its workshop shell.",garageError);}
+  }
+  label(root,"ГАРАЖ",landscape.garageSiteX,.42,landscape.garagePlotDepth/2+.62,false);
+  label(root,"НЕБОСКРЁБ",landscape.towerSiteX,.42,landscape.towerPlotSize/2+.62,true);
  }
  const buildTowerFloor=(floor,index)=>{
-  const y=index*FLOOR_SPACING,active=Number(floor.id)===Number(activeFloorId),level=new THREE.Group();
-  level.position.set(0,y,0);level.name="BuildingFloor_"+floor.id;level.visible=!(mainStack&&active);root.add(level);floorGroups.push({id:floor.id,group:level});
+  const y=index*FLOOR_SPACING,active=Number(floor.id)===Number(activeFloorId),level=new THREE.Group(),
+  floorSiteX=!mainStack&&landscape?(Number(floor.id)===0?landscape.garageSiteX:landscape.towerSiteX):0;
+  level.position.set(floorSiteX,y,0);level.name="BuildingFloor_"+floor.id;level.visible=!(mainStack&&active);root.add(level);floorGroups.push({id:floor.id,group:level});
   const gs=Math.max(5,Number(floor.gridSize)||5),floorSize=floorSizeFor(floor),half=floorSize/2;
   const foundation=makeMat(0x59656b,.88,.08),floorSurface=makeArchitecturalFloorMaterial(Number(floor.id),gs);
   const wall=makeMat(CORPORATE_TOWER_STYLE.frameBand,.38,.74,{envMapIntensity:.68}),frame=makeMat(CORPORATE_TOWER_STYLE.frame,.25,.88,{envMapIntensity:.82}),glass=makeMat(CORPORATE_TOWER_STYLE.glass,.18,.42,{transparent:true,opacity:.27,depthWrite:false,emissive:CORPORATE_TOWER_STYLE.glassEmissive,emissiveIntensity:.22,side:THREE.DoubleSide});
@@ -6097,7 +6127,7 @@ function towerBuildOverview(mainStack=false,overviewMode=towerOverviewMode,inclu
  if(upperFloorPreviewOn&&!mainStack&&overviewMode==="tower"){
   const plan=OfficeBuildingFloors.nextPlan(buildingFloors,gridSize);
   if(plan){
-   const y=floors.length*FLOOR_SPACING,preview=new THREE.Group(),previewSize=plan.gridSize*TOWER_CELL,previewHalf=previewSize/2;preview.position.y=y;root.add(preview);
+   const y=floors.length*FLOOR_SPACING,preview=new THREE.Group(),previewSize=plan.gridSize*TOWER_CELL,previewHalf=previewSize/2;preview.position.set(landscape?.towerSiteX||0,y,0);root.add(preview);
    const ghost=makeMat(0x718493,.72,.1,{transparent:true,opacity:.36,depthWrite:false}),glow=makeMat(0x4ea0b5,.28,.2,{transparent:true,opacity:.38,emissive:0x16465b,emissiveIntensity:.55});
    box(preview,previewSize+.28,.16,previewSize+.28,ghost,0,-.08,0);box(preview,previewSize,2.0,.13,ghost,0,1.0,-previewHalf);box(preview,.13,2.0,previewSize,ghost,-previewHalf,1.0,0);
    for(let i=0;i<4;i++)box(preview,previewSize*.18,.95,.035,glow,-previewSize*.33+i*previewSize*.22,.82,-previewHalf-.07);
@@ -6106,6 +6136,7 @@ function towerBuildOverview(mainStack=false,overviewMode=towerOverviewMode,inclu
   }
  }
  let roofBeacon=null;
+ const roofGroup=new THREE.Group();roofGroup.name="TowerRoofOnDedicatedPlot";roofGroup.position.x=landscape?.towerSiteX||0;root.add(roofGroup);
  const buildPenthouseRoof=()=>{
   if(mainStack||isGarageOverview||!floors.length)return;
   const topFloor=floors[floors.length-1],topId=Number(topFloor.id),topIndex=floors.length-1;
@@ -6115,52 +6146,52 @@ function towerBuildOverview(mainStack=false,overviewMode=towerOverviewMode,inclu
   if(topId<5){
    // A sealed service roof caps the highest occupied storey until the penthouse is built.
    const parapet=makeMat(0x344b58,.48,.56),vent=makeMat(0x566a75,.46,.62),ventMetal=makeMat(0x9caeb2,.34,.72);
-   box(root,roofSize+.38,.18,roofSize+.38,roof,0,roofY,0);
-   box(root,roofSize+.40,.045,roofSize+.40,roofGold,0,roofY+.11,0);
+   box(roofGroup,roofSize+.38,.18,roofSize+.38,roof,0,roofY,0);
+   box(roofGroup,roofSize+.40,.045,roofSize+.40,roofGold,0,roofY+.11,0);
    const parapetOffset=half+.14,parapetY=roofY+.20;
-   box(root,roofSize+.38,.22,.10,parapet,0,parapetY,parapetOffset);
-   box(root,roofSize+.38,.22,.10,parapet,0,parapetY,-parapetOffset);
-   box(root,.10,.22,roofSize+.18,parapet,parapetOffset,parapetY,0);
-   box(root,.10,.22,roofSize+.18,parapet,-parapetOffset,parapetY,0);
+   box(roofGroup,roofSize+.38,.22,.10,parapet,0,parapetY,parapetOffset);
+   box(roofGroup,roofSize+.38,.22,.10,parapet,0,parapetY,-parapetOffset);
+   box(roofGroup,.10,.22,roofSize+.18,parapet,parapetOffset,parapetY,0);
+   box(roofGroup,.10,.22,roofSize+.18,parapet,-parapetOffset,parapetY,0);
    const ventX=-roofSize*.22,ventZ=-roofSize*.18;
-   box(root,.92,.22,.68,vent,ventX,roofY+.20,ventZ);
-   box(root,.56,.18,.46,vent,roofSize*.20,roofY+.18,roofSize*.20);
-   cylinder(root,.13,.13,.05,12,ventMetal,ventX-.22,roofY+.335,ventZ);
-   cylinder(root,.13,.13,.05,12,ventMetal,ventX+.22,roofY+.335,ventZ);
-   cylinder(root,.09,.09,.045,12,ventMetal,roofSize*.20,roofY+.292,roofSize*.20);
+   box(roofGroup,.92,.22,.68,vent,ventX,roofY+.20,ventZ);
+   box(roofGroup,.56,.18,.46,vent,roofSize*.20,roofY+.18,roofSize*.20);
+   cylinder(roofGroup,.13,.13,.05,12,ventMetal,ventX-.22,roofY+.335,ventZ);
+   cylinder(roofGroup,.13,.13,.05,12,ventMetal,ventX+.22,roofY+.335,ventZ);
+   cylinder(roofGroup,.09,.09,.045,12,ventMetal,roofSize*.20,roofY+.292,roofSize*.20);
    return;
   }
   if(topId===5){
    const halfSize=roofSize/2,pad=makeMat(0x40525e,.7,.25);
-   box(root,roofSize+.38,.18,roofSize+.38,roof,0,roofY,0);
-   box(root,roofSize+.40,.055,roofSize+.40,roofGold,0,roofY+.11,0);
+   box(roofGroup,roofSize+.38,.18,roofSize+.38,roof,0,roofY,0);
+   box(roofGroup,roofSize+.40,.055,roofSize+.40,roofGold,0,roofY+.11,0);
    for(const side of [-1,1]){
-    box(root,roofSize+.32,.42,.09,roof,0,roofY+.38,side*(halfSize+.16));
-    box(root,.09,.42,roofSize+.32,roof,side*(halfSize+.16),roofY+.38,0);
+    box(roofGroup,roofSize+.32,.42,.09,roof,0,roofY+.38,side*(halfSize+.16));
+    box(roofGroup,.09,.42,roofSize+.32,roof,side*(halfSize+.16),roofY+.38,0);
    }
-   const helipad=new THREE.Mesh(new THREE.CircleGeometry(1.02,32),pad);helipad.rotation.x=-Math.PI/2;helipad.position.set(0,roofY+.15,0);root.add(helipad);
-    const ring=new THREE.Mesh(new THREE.TorusGeometry(1.02,.025,6,48),roofGold);ring.rotation.x=Math.PI/2;ring.position.set(0,roofY+.17,0);root.add(ring);animationPulseMaterials.push(roofGold);
+   const helipad=new THREE.Mesh(new THREE.CircleGeometry(1.02,32),pad);helipad.rotation.x=-Math.PI/2;helipad.position.set(0,roofY+.15,0);roofGroup.add(helipad);
+    const ring=new THREE.Mesh(new THREE.TorusGeometry(1.02,.025,6,48),roofGold);ring.rotation.x=Math.PI/2;ring.position.set(0,roofY+.17,0);roofGroup.add(ring);animationPulseMaterials.push(roofGold);
     const helipadHalo=new THREE.Mesh(new THREE.TorusGeometry(.78,.014,6,48),new THREE.MeshBasicMaterial({color:0x54d9d0,transparent:true,opacity:.88,blending:THREE.AdditiveBlending}));
-    helipadHalo.rotation.x=Math.PI/2;helipadHalo.position.set(0,roofY+.19,0);root.add(helipadHalo);
+    helipadHalo.rotation.x=Math.PI/2;helipadHalo.position.set(0,roofY+.19,0);roofGroup.add(helipadHalo);
     const hMat=makeMat(0xf5f2e7,.5,.1);
-    box(root,.15,.018,.95,hMat,-.24,roofY+.17,0);box(root,.15,.018,.95,hMat,.24,roofY+.17,0);box(root,.63,.018,.14,hMat,0,roofY+.17,0);
-    cylinder(root,.045,.09,1.42,8,roofGold,-.16,roofY+.91,-halfSize*.30);
-    cylinder(root,.012,.045,.78,8,roofGold,-.16,roofY+2.01,-halfSize*.30);
-    const antennaTip=new THREE.Mesh(new THREE.ConeGeometry(.055,.34,7),roofGold);antennaTip.position.set(-.16,roofY+2.55,-halfSize*.30);root.add(antennaTip);
+    box(roofGroup,.15,.018,.95,hMat,-.24,roofY+.17,0);box(roofGroup,.15,.018,.95,hMat,.24,roofY+.17,0);box(roofGroup,.63,.018,.14,hMat,0,roofY+.17,0);
+    cylinder(roofGroup,.045,.09,1.42,8,roofGold,-.16,roofY+.91,-halfSize*.30);
+    cylinder(roofGroup,.012,.045,.78,8,roofGold,-.16,roofY+2.01,-halfSize*.30);
+    const antennaTip=new THREE.Mesh(new THREE.ConeGeometry(.055,.34,7),roofGold);antennaTip.position.set(-.16,roofY+2.55,-halfSize*.30);roofGroup.add(antennaTip);
     const rooftopBeacon=new THREE.Mesh(new THREE.SphereGeometry(.085,12,10),new THREE.MeshStandardMaterial({color:0xffe6bc,emissive:0x47d7cc,emissiveIntensity:2.1,metalness:.16,roughness:.18}));
-    rooftopBeacon.position.set(-.16,roofY+2.76,-halfSize*.30);root.add(rooftopBeacon);
+    rooftopBeacon.position.set(-.16,roofY+2.76,-halfSize*.30);roofGroup.add(rooftopBeacon);
     const rooftopHalo=new THREE.Mesh(new THREE.TorusGeometry(.24,.012,6,40),new THREE.MeshBasicMaterial({color:0xffd58d,transparent:true,opacity:.85,blending:THREE.AdditiveBlending}));
-    rooftopHalo.position.set(-.16,roofY+2.5,-halfSize*.30);root.add(rooftopHalo);
-    for(let i=0;i<8;i++){const a=i*Math.PI/4,lamp=new THREE.Mesh(new THREE.SphereGeometry(.035,7,6),new THREE.MeshBasicMaterial({color:0x70e9df,transparent:true,opacity:.9}));lamp.position.set(Math.cos(a)*1.13,roofY+.22,Math.sin(a)*1.13);root.add(lamp);}
+    rooftopHalo.position.set(-.16,roofY+2.5,-halfSize*.30);roofGroup.add(rooftopHalo);
+    for(let i=0;i<8;i++){const a=i*Math.PI/4,lamp=new THREE.Mesh(new THREE.SphereGeometry(.035,7,6),new THREE.MeshBasicMaterial({color:0x70e9df,transparent:true,opacity:.9}));lamp.position.set(Math.cos(a)*1.13,roofY+.22,Math.sin(a)*1.13);roofGroup.add(lamp);}
    for(const x of [-halfSize+.25,halfSize-.25])for(const z of [-halfSize+.25,halfSize-.25]){
-    const lamp=new THREE.Mesh(new THREE.SphereGeometry(.055,8,6),roofGold);lamp.position.set(x,roofY+.30,z);root.add(lamp);
+    const lamp=new THREE.Mesh(new THREE.SphereGeometry(.055,8,6),roofGold);lamp.position.set(x,roofY+.30,z);roofGroup.add(lamp);
    }
-   roofBeacon=new THREE.PointLight(0xffd18a,1.25,7);roofBeacon.position.set(0,roofY+.65,0);root.add(roofBeacon);
+   roofBeacon=new THREE.PointLight(0xffd18a,1.25,7);roofBeacon.position.set(0,roofY+.65,0);roofGroup.add(roofBeacon);
   }
  };
  buildPenthouseRoof();
  let beacon=null;
- if(!mainStack){beacon=new THREE.PointLight(0x42c8e8,1.8,15);beacon.position.set(maxFloorSize*.35,(floors.length-1)*FLOOR_SPACING+2.8,-maxFloorSize*.34);root.add(beacon);const warm=new THREE.PointLight(0xf4bd62,1.0,12);warm.position.set(-maxFloorSize*.32,Math.max(1,(floors.length-1)*FLOOR_SPACING+1.8),maxFloorSize*.25);root.add(warm);}
+ if(!mainStack){const towerX=landscape?.towerSiteX||0;beacon=new THREE.PointLight(0x42c8e8,1.8,15);beacon.position.set(towerX+maxFloorSize*.35,(floors.length-1)*FLOOR_SPACING+2.8,-maxFloorSize*.34);root.add(beacon);const warm=new THREE.PointLight(0xf4bd62,1.0,12);warm.position.set(towerX-maxFloorSize*.32,Math.max(1,(floors.length-1)*FLOOR_SPACING+1.8),maxFloorSize*.25);root.add(warm);}
  root.userData.animate=now=>{
   if(cityEnvironment&&cityEnvironment.update){try{cityEnvironment.update(now);}catch(cityError){console.warn("Office City traffic animation stopped safely.",cityError);cityEnvironment.update=null;}}
   animationWorkers.forEach(w=>{const t=now*2.6+w.phase;w.left.rotation.z=-.42+Math.sin(t)*.035;w.right.rotation.z=.42+Math.cos(t*1.08)*.035;w.head.rotation.y=Math.sin(now*.55+w.phase)*.05;});
@@ -6183,8 +6214,8 @@ function updateTowerOverviewUI(){
  const progress=OfficeBuildingFloors.towerProgress(buildingFloors),garageMode=progress.built===0;
  const heading=$("towerOverviewHeading"),status=$("towerOverviewStatus"),footer=$("towerOverviewFooter");
  if(heading)heading.textContent=garageMode?"СТАРТОВАЯ ЛОКАЦИЯ · ГАРАЖ":"КОРПОРАТИВНЫЙ НЕБОСКРЁБ";
- if(status)status.textContent="ЭТАЖЕЙ БАШНИ: "+progress.built+" / "+progress.max+" · "+(garageMode?"Стартовый гараж · 10×10":"Башня 14×14 · собственный фундамент");
- if(footer)footer.textContent=garageMode?"Стартовый проходной этап · после покупки этажа 01 гараж будет удалён":"Выберите этаж башни для перехода · башня стоит на собственном фундаменте";
+ if(status)status.textContent="ЭТАЖЕЙ БАШНИ: "+progress.built+" / "+progress.max+" · "+(garageMode?"Гараж · отдельный участок слева · 10×10":"Небоскрёб · отдельный участок справа · 14×14");
+ if(footer)footer.textContent="ЕДИНЫЙ ГОРОД · ГАРАЖ СЛЕВА · НЕБОСКРЁБ СПРАВА";
 }
 function towerOverviewEnsureUI(){
  let ui=$("towerOverviewUI");if(ui)return ui;
