@@ -1526,7 +1526,7 @@
    camera.lookAt(look);
    updateFloatingLabels();animateBattle(time);updateEffects(time);renderer.render(scene,camera);
   }
-  const frameInterval=Number(view.innerWidth)<700?1000/30:1000/60;
+  const frameInterval=/Android|iPhone|iPad|iPod/i.test(view.navigator?.userAgent||"")||Math.min(Number(view.innerWidth)||Infinity,Number(view.innerHeight)||Infinity)<700?1000/30:1000/60;
   function frame(time){
    raf=0;if(destroyed||!active)return;
    const now=Number(time)||performance.now();
