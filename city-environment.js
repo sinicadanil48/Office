@@ -1522,7 +1522,7 @@
       }
     }
 
-    addBatch("CitySkylineBuildings", boxGeometry, bodyMaterial, buildingTransforms);
+    var buildings = addBatch("CitySkylineBuildings", boxGeometry, bodyMaterial, buildingTransforms);
     addBatch("CitySkylineWindows", boxGeometry, windowMaterial, windowTransforms);
     addBatch("CitySkylineRoofCrowns", boxGeometry, shared.roof, roofTransforms);
     addBatch("CitySkylineAntennas", boxGeometry, shared.metal, antennaTransforms);
