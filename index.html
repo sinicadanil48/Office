@@ -5983,7 +5983,7 @@ function startThreeRenderLoop(){
  if(window.__officeGrowth3DActive||threeRenderLoopEnabled||threeContextLost)return;
  threeRenderLoopEnabled=true;
  threeLastScheduledRenderAt=0;
- const renderInterval=officeMobileGPU?(1000/30):(1000/60);
+ const renderInterval=1000/60;
  const frame=(frameTime)=>{
   if(!threeRenderLoopEnabled)return;
   try{
