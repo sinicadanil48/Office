@@ -498,4 +498,4 @@ assert.ok(battleThreeSource.includes('architectureSkin==="biotech"') && battleTh
 
 assert.ok(html.includes('function towerBattleCurrentPower()') && html.includes('let defense=Math.round(power.defense*mods.defenseMultiplier*mods.shieldMultiplier);const territoryBonus=window.OfficeTowerCustomization.bonuses(state);defense=Math.round(defense*(1+territoryBonus.shield))'), "The energy pylon shield bonus must be applied through a mutable, calculated PvP defense value");
 
-assert.ok(html.includes('if(state.viewing&&page!=="floor"){toast("В гостевом режиме доступен только осмотр башни и этажей");return;}') && html.includes('body.office-guest-readonly .bottom-nav button:not([data-page="floor"])'), "Guest mode must block non-inspection navigation and keep the floor/elevator route isolated");
+assert.ok(html.includes('if(state.viewing&&page!=="floor"){toast("В гостевом режиме доступен только осмотр башни и этажей");return;}') && html.includes('body.office-guest-readonly .bottom-nav button:not([data-page=floor])'), "Guest mode must block non-inspection navigation and keep the floor/elevator route isolated");
