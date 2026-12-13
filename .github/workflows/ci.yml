@@ -26,6 +26,11 @@ jobs:
           node --check tower-battle-live.js
           node --check office-events.js
           node --check telegram-cloud-backup.js
+          node --check endgame-store.js
+          node --check ipoSystem.js
+          node --check clanSystem.js
+          node --check cityMapSystem.js
+          node --check endgame-ui.js
           node - <<'NODE'
           const fs = require('node:fs');
           const vm = require('node:vm');
@@ -65,6 +70,8 @@ jobs:
         run: node tests/tower-battle-live.test.js
       - name: Supabase cloud integration tests
         run: node tests/supabase-cloud.test.js
+      - name: Endgame IPO, holding and district-control tests
+        run: node tests/endgame-systems.test.js
       - name: Interface regression tests
         run: node tests/interface.test.js
       - name: Office event eligibility tests
