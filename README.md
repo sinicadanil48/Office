@@ -73,3 +73,29 @@ Telegram WebApp identity and haptic feedback are used when available. The `offic
 
 ## Local save recovery
 On startup the game compares the local player snapshot with the Supabase row timestamp. The newer local state is restored before it is uploaded; when Supabase is unavailable, an available local snapshot is restored and remains playable. When the new project has no row yet, a local Telegram player's save is uploaded to it on first launch after the backend deployment.
+
+## Endgame progression: IPO, holdings and megacity control
+
+The endgame layer is mounted inside **Business** (open it from the **Ещё** menu). It is split into small browser modules:
+- `endgame-store.js` — versioned endgame state, normalization, district definitions, AI holding seed and shared gameplay modifiers.
+- `ipoSystem.js` — Penthouse + $250,000 IPO gate, share/prestige quote, persistent shareholder perks, two architecture skin unlocks and company-cycle reset.
+- `clanSystem.js` — player-created/joinable holdings, officer roles, treasury XP/levels, event feed and holding chat.
+- `cityMapSystem.js` — six-district map model, district influence, fortification, financial-quarter dividends and periodic AI attacks.
+- `endgame-ui.js` — responsive premium IPO, Holdings and City Map screens. The SVG district map is interactive and opens the existing full-screen 3D skyscraper battle.
+- `tests/endgame-systems.test.js` — progression, treasury, capture, fortification, dividends, IPO and permanent perk regression tests.
+
+### Unlock and gameplay flow
+
+1. Build physical floor **05 · Penthouse** and accumulate at least **$250,000**. The IPO desk becomes available in Business.
+2. Review the placement quote. Capital, furniture value, ranked wins and ELO contribute to the share/stars estimate. Confirming IPO resets current-cycle cash, floor layouts, furniture and company progression. Lifetime prestige, shares, shareholder perks, architecture skins, battle record, holding and district control remain saved. Choose a new start at the Garage or floor 01.
+3. Spend uncommitted prestige stars in the Shareholder Tree. Each star contributes +15% to the persistent income multiplier; purchased perks additionally discount construction/furniture, improve attack/defence and unlock one additional active bonus-contract slot.
+4. Create a holding for $25,000 or join an AI holding from the directory. Treasury deposits grant holding XP and level buffs; use the member list, event feed and holding chat for coordination.
+5. Select a district. Winning its 3D garrison battle adds influence; at 100% the holding takes control and activates that district's bonus. Owned sectors can be fortified. The Finance district pays dividends on its daily cycle.
+
+Architecture skins are selected in the IPO screen: the first placement unlocks **Neon Cyberpunk**, and the second unlocks **Golden Emirate**. These palettes are applied to the player tower materials and to the player's 3D battle tower.
+
+### Persistence and multiplayer boundary
+
+The endgame object is included in the existing browser local save and the player's Supabase `office-cloud` layout metadata; it therefore survives relaunch and normal per-player save restoration. Bot holdings, their seeded rosters and district AI actions provide a playable single-profile simulation without an empty map.
+
+The current mock holding directory/chat/territory simulation is **per player save**, not a shared authoritative world across different Telegram accounts. Existing ranked PvP remains server-authoritative, but clan membership, treasury transactions and district ownership are not yet backed by shared Supabase tables/Edge Functions. Do not treat local mock holdings or district influence as cross-player competitive state until that shared backend layer is deployed.
