@@ -393,6 +393,11 @@ assert.ok(citySource.includes("function addCityCivicAssets(") && citySource.incl
 assert.ok(citySource.includes("CityBikeShareWheels") && citySource.includes("CityBikeShareFrames") && citySource.includes("CityBikeShareRacks"), "The existing boulevard sidewalks must gain a batched public bicycle-share system");
 assert.ok(citySource.includes("CityBusStopProtectiveBollards") && citySource.includes("CityDistrictIdentityBanners"), "Bus stops and existing lamp posts must receive street-level safety and identity details");
 assert.ok(citySource.includes("function addCityTransitBuses(") && citySource.includes("var updateTransitBuses = addCityTransitBuses(") && citySource.includes("updateTransitBuses(time)") && citySource.includes("CITY BUS  01"), "Two animated public buses must use the existing connected roadway loop");
+const cityBusStart = citySource.indexOf("function addCityTransitBuses(");
+const cityBusEnd = citySource.indexOf("function createSkyDome(", cityBusStart);
+const cityBusSource = citySource.slice(cityBusStart, cityBusEnd);
+assert.ok(cityBusSource.includes("busWheelGeometry.rotateZ(Math.PI/2)") && cityBusSource.includes("routePanelGeometry.rotateY(Math.PI/2)"), "Transit buses must orient their axle geometry and route display toward the direction of travel");
+
 assert.ok(citySource.includes("function inside(x, z, halfX, halfZ)") && citySource.includes("layout.streetGridBounds") && citySource.includes("inside(item.x, item.z, .43, .46)"), "New civic street assets must be constrained to the pre-existing street-grid envelope");
 
 assert.ok(html.includes("const renderInterval=officeMobileGPU?25:(1000/60)") && html.includes("if(!threeLastScheduledRenderAt||frameTime-threeLastScheduledRenderAt>=renderInterval)"), "The renderer must pace mobile GPU submissions instead of rendering at every requestAnimationFrame");

@@ -1046,14 +1046,18 @@
     var roof=createInstance(THREE,parent,new THREE.BoxGeometry(3.12,.18,.86),shared.carRoof,count,true);
     var sideGlass=createInstance(THREE,parent,new THREE.BoxGeometry(2.58,.34,.028),shared.carGlass,count*2,true);
     var endGlass=createInstance(THREE,parent,new THREE.BoxGeometry(.028,.38,.68),shared.carGlass,count*2,true);
-    var wheels=createInstance(THREE,parent,new THREE.CylinderGeometry(.19,.19,.12,12),shared.rubber,count*4,true);
+    var busWheelGeometry=new THREE.CylinderGeometry(.19,.19,.12,12);
+    busWheelGeometry.rotateZ(Math.PI/2);
+    var wheels=createInstance(THREE,parent,busWheelGeometry,shared.rubber,count*4,true);
     var lights=createInstance(THREE,parent,new THREE.BoxGeometry(.12,.105,.055),shared.headlight,count*2,true);
     var rearLights=createInstance(THREE,parent,new THREE.BoxGeometry(.11,.13,.055),shared.taillight,count*2,true);
     var routeCanvas=document.createElement("canvas");routeCanvas.width=384;routeCanvas.height=128;
     var ctx=routeCanvas.getContext("2d");ctx.fillStyle="#102a39";ctx.fillRect(0,0,384,128);
     ctx.fillStyle="#5ce0d4";ctx.fillRect(12,12,360,8);ctx.fillStyle="#f3e3bc";
     ctx.font="900 58px Arial";ctx.textAlign="center";ctx.fillText("CITY BUS  01",192,82);
-    var routePanel=createInstance(THREE,parent,new THREE.PlaneGeometry(.78,.24),
+    var routePanelGeometry=new THREE.PlaneGeometry(.78,.24);
+    routePanelGeometry.rotateY(Math.PI/2);
+    var routePanel=createInstance(THREE,parent,routePanelGeometry,
       new THREE.MeshBasicMaterial({map:textureFromCanvas(THREE,routeCanvas),toneMapped:false,side:THREE.DoubleSide}),count,true);
     var meshes=[body,roof,sideGlass,endGlass,wheels,lights,rearLights,routePanel];
     meshes.forEach(function(mesh){mesh.frustumCulled=false;mesh.castShadow=false;});
