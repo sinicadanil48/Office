@@ -1,5 +1,7 @@
 const assert=require("node:assert/strict");
 const arena=require("../tower-battle-arena.js");
+const arenaSource=require("node:fs").readFileSync(require("node:path").join(__dirname,"..","tower-battle-arena.js"),"utf8");
+assert.ok(arenaSource.includes("const frameInterval=/Android|iPhone|iPad|iPod/i.test(frameView.navigator?.userAgent||\"\")||Math.min(Number(frameView.innerWidth)||Infinity,Number(frameView.innerHeight)||Infinity)<700?1000/30:1000/60"),"Canvas fallback battles must also cap mobile frame rendering in portrait and landscape");
 
 function makeContext(){
  const gradient={addColorStop(){}};
