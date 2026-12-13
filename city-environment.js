@@ -547,7 +547,6 @@
     var green = createInstance(THREE, parent, bulbGeometry, bulbMaterial, count, false);
     var meshes = [poles, arms, housings, red, amber, green];
     meshes.forEach(function (mesh) {
-      enableStaticBatchCulling(mesh);
       mesh.castShadow = false;
       mesh.receiveShadow = false;
     });
@@ -568,7 +567,7 @@
       set(amber, index, item.x + frontX, 2.64, item.z + frontZ, yaw, 1, 1, 1);
       set(green, index, item.x + frontX, 2.41, item.z + frontZ, yaw, 1, 1, 1);
     });
-    meshes.forEach(function (mesh) { mesh.instanceMatrix.needsUpdate = true; });
+    meshes.forEach(function (mesh) { mesh.instanceMatrix.needsUpdate = true; enableStaticBatchCulling(mesh); });
     red.name = "CityTrafficSignalRed";
     amber.name = "CityTrafficSignalAmber";
     green.name = "CityTrafficSignalGreen";
@@ -1390,7 +1389,7 @@
     var buildings = new THREE.InstancedMesh(boxGeometry, bodyMaterial, count);
     buildings.name = "DistantSkylineRing";
     buildings.instanceMatrix.setUsage(THREE.StaticDrawUsage);
-    enableStaticBatchCulling(buildings);
+    buildings.frustumCulled = true;
 
     var windowMaterial = new THREE.MeshBasicMaterial({
       color: 0xffffff, vertexColors: true, fog: true,
@@ -1498,6 +1497,7 @@
 
     buildings.instanceMatrix.needsUpdate = true;
     if (buildings.instanceColor) buildings.instanceColor.needsUpdate = true;
+    enableStaticBatchCulling(buildings);
     parent.add(buildings);
     addBatch("CitySkylineWindows", boxGeometry, windowMaterial, windowTransforms);
     addBatch("CitySkylineRoofCrowns", boxGeometry, shared.roof, roofTransforms);
