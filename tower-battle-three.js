@@ -463,6 +463,40 @@
     dummy.scale.set(.045,.045,.045);dummy.rotation.set(0,0,0);dummy.updateMatrix();roofLamps.setMatrixAt(i,dummy.matrix);
    }
    roofLamps.instanceMatrix.needsUpdate=true;structure.add(roofLamps);
+   const droneBodyMaterial=material(0x25323a,colors.main,{emissiveIntensity:.28,metalness:.82,roughness:.28});
+   const droneRotorMaterial=material(0x78868b,0x202c32,{emissiveIntensity:.12,metalness:.78,roughness:.34});
+   const droneLightMaterial=new THREE.MeshBasicMaterial({color:colors.secondary});
+   const droneBodies=new THREE.InstancedMesh(shared.boxGeometry,droneBodyMaterial,3);
+   const droneRotors=new THREE.InstancedMesh(shared.boxGeometry,droneRotorMaterial,6);
+   const droneLeds=new THREE.InstancedMesh(shared.sphereGeometry,droneLightMaterial,6);
+   [droneBodies,droneRotors,droneLeds].forEach(mesh=>{
+    mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);mesh.frustumCulled=false;
+    mesh.castShadow=false;mesh.receiveShadow=false;structure.add(mesh);
+   });
+   const dronePhases=[0,Math.PI*2/3,Math.PI*4/3],droneDummy=new THREE.Object3D();
+   let lastDroneUpdate=-Infinity;
+   function updateDrones(time){
+    if(time-lastDroneUpdate<1000/24)return;
+    lastDroneUpdate=time;
+    dronePhases.forEach((phase,index)=>{
+     const direction=side==="player"?1:-1,angle=time*.00068*direction+phase;
+     const radius=1.28,x=Math.cos(angle)*radius,z=Math.sin(angle)*.92*radius;
+     const y=.34+spec.height+.76+Math.sin(time*.0021+phase)*.11;
+     droneDummy.position.set(x,y,z);droneDummy.rotation.set(.035*Math.sin(time*.003+phase),-angle+Math.PI/2,.045*Math.cos(time*.002+phase));
+     droneDummy.scale.set(.24,.075,.17);droneDummy.updateMatrix();droneBodies.setMatrixAt(index,droneDummy.matrix);
+     for(let rotor=0;rotor<2;rotor++){
+      const sideOffset=rotor===0?-.22:.22,base=index*2+rotor;
+      droneDummy.position.set(x+Math.cos(angle)*sideOffset,y+.025,z-Math.sin(angle)*sideOffset);
+      droneDummy.rotation.set(0,time*.017*(rotor?1:-1)+phase,0);
+      droneDummy.scale.set(.19,.018,.028);droneDummy.updateMatrix();droneRotors.setMatrixAt(base,droneDummy.matrix);
+      droneDummy.position.set(x+Math.cos(angle)*sideOffset,y+.045,z-Math.sin(angle)*sideOffset);
+      droneDummy.rotation.set(0,0,0);droneDummy.scale.set(.055,.055,.055);droneDummy.updateMatrix();droneLeds.setMatrixAt(base,droneDummy.matrix);
+     }
+    });
+    droneBodies.instanceMatrix.needsUpdate=true;droneRotors.instanceMatrix.needsUpdate=true;droneLeds.instanceMatrix.needsUpdate=true;
+   }
+   updateDrones(0);
+
    const mast=new THREE.Mesh(new THREE.CylinderGeometry(.025,.055,.82,9),goldMaterial);
    mast.position.set(.48,.34+spec.height+.72,0);structure.add(mast);
    const spire=new THREE.Mesh(new THREE.ConeGeometry(.055,.52,9),goldMaterial);
@@ -493,7 +527,7 @@
    const shieldRing=new THREE.Mesh(new THREE.TorusGeometry(1.25,.025,8,56),new THREE.MeshBasicMaterial({color:colors.secondary,transparent:true,opacity:.12,blending:THREE.AdditiveBlending}));
    shieldRing.position.y=.34+spec.height*.47;shieldRing.rotation.x=Math.PI/2;shieldRing.scale.set(1.7,.95,1);structure.add(shieldRing);
    const baseX=side==="player"?-4.3:4.3;group.position.x=baseX;
-   group.userData={side,spec,structure,collapsePivot,beacon,roofHalo,helipadRing,helipadInner,shield,shieldWire,shieldHex,shieldRing,glow:baseGlow,bodyMaterial,windows,
+   group.userData={side,spec,structure,collapsePivot,beacon,roofHalo,helipadRing,helipadInner,shield,shieldWire,shieldHex,shieldRing,glow:baseGlow,bodyMaterial,windows,updateDrones,
     damageUntil:0,shieldUntil:0,shieldStrength:1,empUntil:0,chargeUntil:0,impactCount:0,baseX,damageMarks:[],collapse:null,damageTier:0};
    return group;
   }
@@ -1021,7 +1055,8 @@
    stars.rotation.y=t*.006;updateCity(time);
    [playerTower,opponentTower].forEach((tower,index)=>{
     if(!tower)return;
-    const data=tower.userData,hit=data.damageUntil>time,emped=data.empUntil>time,shielded=data.shieldUntil>time&&!emped,charging=data.chargeUntil>time;
+    const data=tower.userData;data.updateDrones?.(time);
+    const hit=data.damageUntil>time,emped=data.empUntil>time,shielded=data.shieldUntil>time&&!emped,charging=data.chargeUntil>time;
     data.beacon.material.emissive.setHex(emped?0x8beaff:palette[data.side].main);
     data.beacon.material.emissiveIntensity=emped?2.8:charging?3.3:1.55+.8*(.5+.5*Math.sin(t*3+index));
     data.bodyMaterial.emissiveIntensity=emped?1.35:hit?1.7:charging ? .9 : .12;
