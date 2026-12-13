@@ -235,7 +235,7 @@
    ctx.beginPath();ctx.moveTo(width*.08,lineY);ctx.lineTo(width*.92,lineY);ctx.stroke();
   }
   const frameView=root.ownerDocument.defaultView;
-  const frameInterval=/Android|iPhone|iPad|iPod/i.test(frameView.navigator?.userAgent||"")||Math.min(Number(frameView.innerWidth)||Infinity,Number(frameView.innerHeight)||Infinity)<700?1000/30:1000/60;
+  const frameInterval=1000/60;
   function frame(time){
    raf=0;
    if(destroyed||!active)return;
