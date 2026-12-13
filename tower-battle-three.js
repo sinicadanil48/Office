@@ -33,6 +33,20 @@
   const ratio=Math.max(.35,Number(attack)||1)/Math.max(1,Number(defense)||1);
   return clamp(14+ratio*12+(critical?8:0)+(sabotage?5:0),14,38);
  }
+ function intersectUnitSphereSegment(start,end){
+  const px=Number(start?.x)||0,py=Number(start?.y)||0,pz=Number(start?.z)||0;
+  const dx=(Number(end?.x)||0)-px,dy=(Number(end?.y)||0)-py,dz=(Number(end?.z)||0)-pz;
+  const c=px*px+py*py+pz*pz-1;
+  if(c<=0)return 0;
+  const a=dx*dx+dy*dy+dz*dz;
+  if(a<1e-12)return null;
+  const b=2*(px*dx+py*dy+pz*dz),discriminant=b*b-4*a*c;
+  if(discriminant<0)return null;
+  const root=Math.sqrt(discriminant),near=(-b-root)/(2*a),far=(-b+root)/(2*a);
+  if(near>=0&&near<=1)return near;
+  if(far>=0&&far<=1)return far;
+  return null;
+ }
  function collapsePose(progress,direction=1){
   const t=clamp(Number(progress)||0,0,1),eased=1-Math.pow(1-t,3),lean=direction<0?-1:1;
   return Object.freeze({tilt:lean*1.16*eased,shift:-lean*.52*eased,drop:.24*eased});
@@ -185,6 +199,8 @@
    headlightBeamGeometry:new THREE.ConeGeometry(.32,1.65,14,1,true),
    poleGeometry:new THREE.CylinderGeometry(.025,.045,1,7),
    sphereGeometry:new THREE.SphereGeometry(1,9,7),
+   laserBeamGeometry:new THREE.CylinderGeometry(.78,1,1,12,1,true),
+   laserCoreGeometry:new THREE.CylinderGeometry(.2,.24,1,10,1,true),
    hexTexture,asphaltTexture,concreteTexture
   };
   const env={
@@ -222,6 +238,61 @@
   const impactLight=new THREE.PointLight(0xffffff,0,18,2);scene.add(impactLight);
   let impactLightUntil=0,impactLightPeak=0;
   const ground=new THREE.Mesh(new THREE.PlaneGeometry(48,42),env.floor);ground.rotation.x=-Math.PI/2;ground.position.set(0,-.2,-2.2);scene.add(ground);
+  const arenaFoundation=new THREE.Mesh(new THREE.CylinderGeometry(12.45,13.05,.34,16),env.platform);
+  arenaFoundation.position.set(0,-.245,-2.2);arenaFoundation.receiveShadow=true;scene.add(arenaFoundation);
+  const foundationRim=new THREE.Mesh(new THREE.TorusGeometry(12.28,.075,10,128),new THREE.MeshBasicMaterial({color:0x5cded5,transparent:true,opacity:.72,blending:THREE.AdditiveBlending}));
+  foundationRim.rotation.x=Math.PI/2;foundationRim.position.set(0,-.066,-2.2);scene.add(foundationRim);
+  const foundationInnerRim=new THREE.Mesh(new THREE.TorusGeometry(11.62,.026,7,128),new THREE.MeshBasicMaterial({color:0x9bb7b5,transparent:true,opacity:.34}));
+  foundationInnerRim.rotation.x=Math.PI/2;foundationInnerRim.position.set(0,-.061,-2.2);scene.add(foundationInnerRim);
+  for(let index=0;index<16;index++){
+   const angle=index*Math.PI/8,guide=new THREE.Mesh(shared.boxGeometry,new THREE.MeshBasicMaterial({color:index%2?0x4abeb8:0xe0b77b,transparent:true,opacity:.58,blending:THREE.AdditiveBlending}));
+   guide.scale.set(1.05,.018,.042);guide.position.set(Math.cos(angle)*11.88,-.057,-2.2+Math.sin(angle)*11.88);guide.rotation.y=-angle;scene.add(guide);
+  }
+  const factionPads=[];
+  for(const side of [-1,1]){
+   const factionColor=side<0?palette.player.secondary:palette.opponent.secondary;
+   const pad=new THREE.Mesh(new THREE.CylinderGeometry(2.03,2.22,.18,8),env.deck);
+   pad.position.set(side*4.3,-.045,0);scene.add(pad);
+   const padRim=new THREE.Mesh(new THREE.TorusGeometry(2.02,.045,9,72),new THREE.MeshBasicMaterial({color:factionColor,transparent:true,opacity:.82,blending:THREE.AdditiveBlending}));
+   padRim.rotation.x=Math.PI/2;padRim.position.set(side*4.3,.052,0);scene.add(padRim);
+   const padInner=new THREE.Mesh(new THREE.TorusGeometry(1.82,.018,6,72),new THREE.MeshBasicMaterial({color:0xd9e8e4,transparent:true,opacity:.4}));
+   padInner.rotation.x=Math.PI/2;padInner.position.set(side*4.3,.056,0);scene.add(padInner);
+   for(let index=0;index<4;index++){
+    const angle=Math.PI*.25+index*Math.PI*.5,marker=new THREE.Mesh(shared.boxGeometry,new THREE.MeshBasicMaterial({color:factionColor,transparent:true,opacity:.88}));
+    marker.scale.set(.34,.022,.055);marker.position.set(side*4.3+Math.cos(angle)*2.12,.06,Math.sin(angle)*2.12);marker.rotation.y=-angle;scene.add(marker);
+   }
+   factionPads.push({side,padRim,padInner});
+  }
+  const arenaPylons=[];
+  for(const side of [-1,1])for(const z of [-7.8,5.3]){
+   const pylon=new THREE.Group(),base=new THREE.Mesh(new THREE.CylinderGeometry(.28,.38,.28,8),env.steel);
+   base.position.y=.12;pylon.add(base);
+   const column=new THREE.Mesh(new THREE.CylinderGeometry(.09,.16,2.25,8),env.steel);column.position.y=1.36;pylon.add(column);
+   const lightBar=new THREE.Mesh(new THREE.CylinderGeometry(.135,.135,.82,8),new THREE.MeshBasicMaterial({color:side<0?0x5ce8db:0xff9a72,transparent:true,opacity:.72,blending:THREE.AdditiveBlending}));
+   lightBar.position.y=1.82;pylon.add(lightBar);
+   const cap=new THREE.Mesh(new THREE.OctahedronGeometry(.2,1),new THREE.MeshBasicMaterial({color:0xe5f5ee,emissive:side<0?0x287a79:0x8e3d2c,emissiveIntensity:1.6}));
+   cap.position.y=2.58;pylon.add(cap);
+   pylon.position.set(side*9.15,0,z);scene.add(pylon);
+   const glow=new THREE.PointLight(side<0?0x5ce8db:0xff9a72,4.2,8,2);glow.position.set(side*9.15,2.1,z);scene.add(glow);
+   arenaPylons.push({lightBar,cap,glow,phase:side+z});
+  }
+  const arenaScreenTexture=makeCanvasTexture((ctx,w,h)=>{
+   const bg=ctx.createLinearGradient(0,0,w,h);bg.addColorStop(0,"#102433");bg.addColorStop(.55,"#1b3c46");bg.addColorStop(1,"#111f2d");
+   ctx.fillStyle=bg;ctx.fillRect(0,0,w,h);
+   ctx.strokeStyle="rgba(116,244,226,.9)";ctx.lineWidth=7;ctx.strokeRect(12,12,w-24,h-24);
+   ctx.strokeStyle="rgba(255,207,146,.65)";ctx.lineWidth=2;ctx.strokeRect(26,26,w-52,h-52);
+   ctx.textAlign="center";ctx.textBaseline="middle";
+   ctx.fillStyle="#f1d29e";ctx.font="bold 48px Arial";ctx.fillText("CORPORATE",w/2,h*.39);
+   ctx.fillStyle="#8ff4e7";ctx.font="bold 66px Arial";ctx.fillText("BATTLE",w/2,h*.67);
+   ctx.fillStyle="rgba(220,244,241,.72)";ctx.font="18px Arial";ctx.fillText("EXECUTIVE DISTRICT · ARENA",w/2,h*.86);
+  },512,256);
+  const arenaScreens=[];
+  for(const side of [-1,1]){
+   const panel=new THREE.Mesh(new THREE.PlaneGeometry(2.25,1.12),new THREE.MeshBasicMaterial({map:arenaScreenTexture,transparent:true,opacity:.94,side:THREE.DoubleSide}));
+   panel.position.set(side*8.15,3.55,-1.7);panel.rotation.y=side<0?.16:-.16;scene.add(panel);
+   const frame=new THREE.Mesh(shared.boxGeometry,env.steel);frame.scale.set(2.36,1.23,.09);frame.position.set(side*8.15,3.55,-1.78);scene.add(frame);panel.position.z=-1.72;
+   arenaScreens.push(panel);
+  }
   const road=new THREE.Mesh(new THREE.PlaneGeometry(6.15,25),env.asphalt);road.rotation.x=-Math.PI/2;road.position.set(0,-.075,-1.45);road.visible=!previewMode;scene.add(road);
   const sidewalks=[];
   for(const side of [-1,1]){
@@ -357,19 +428,19 @@
   function towerFor(side,power){
    const spec=blueprint(power,side),colors=palette[side],group=new THREE.Group();
    const width=2.78,depth=2.34,rows=spec.floors,floorHeight=spec.height/rows;
-   const bodyMaterial=material(0x1b252c,0x243b42,{emissiveIntensity:.22,metalness:.82,roughness:.29,envMapIntensity:.46});
-   const frameMaterial=material(0x252e34,0x18272e,{emissiveIntensity:.2,metalness:.9,roughness:.23,envMapIntensity:.82});
-   const trimMaterial=material(0x49545a,0x202c32,{emissiveIntensity:.16,metalness:.84,roughness:.29,envMapIntensity:.72});
+   const bodyMaterial=material(0x263740,0x294a51,{emissiveIntensity:.3,metalness:.78,roughness:.24,envMapIntensity:.72});
+   const frameMaterial=material(0x596c73,0x243b43,{emissiveIntensity:.24,metalness:.9,roughness:.2,envMapIntensity:1.05});
+   const trimMaterial=material(0x92a2a3,0x35474a,{emissiveIntensity:.2,metalness:.86,roughness:.22,envMapIntensity:.9});
    const accentMaterial=material(colors.secondary,colors.main,{emissiveIntensity:.72,metalness:.64,roughness:.24});
    const goldMaterial=material(0xc69b61,0xc58b49,{emissiveIntensity:.42,metalness:.78,roughness:.26});
    const glassWindowMaterial=new THREE.MeshPhysicalMaterial({
-    color:0x9ab5bd,metalness:.28,roughness:.17,transmission:.035,transparent:true,opacity:.34,
+    color:0xc2e0e5,metalness:.16,roughness:.12,transmission:.075,transparent:true,opacity:.42,
     clearcoat:.9,clearcoatRoughness:.1,envMapIntensity:1.28,side:THREE.DoubleSide
    });
    glassWindowMaterial.emissive=new THREE.Color(0x273b3e);glassWindowMaterial.emissiveIntensity=.24;
    const glassColor=new THREE.Color(0x76979d),darkColor=new THREE.Color(side==="player"?0x172b32:0x302725);
    const warmColor=new THREE.Color(0xe5bd83),coolColor=new THREE.Color(colors.secondary);
-   const floorMaterial=material(0x3a4141,0x171c1c,{metalness:.38,roughness:.64});
+   const floorMaterial=material(0x687579,0x222f32,{metalness:.28,roughness:.52});
    const deskMaterial=material(0x625b50,0x211c16,{metalness:.38,roughness:.48});
    const monitorMaterial=material(0x142c33,colors.main,{emissiveIntensity:1.75,metalness:.2,roughness:.2});
    const interiorLightMaterial=new THREE.MeshBasicMaterial({color:0xffdca2});
@@ -725,19 +796,13 @@
   }
   function shieldIntersection(tower,start,end,time){
    if(!tower||!start||!end)return null;
-   const data=tower.userData;
-   if(data.shieldUntil<=time||data.empUntil>time||data.collapse)return null;
-   const shield=data.shield;tower.updateMatrixWorld(true);
-   const a=shield.worldToLocal(start.clone()),b=shield.worldToLocal(end.clone()),scale=shield.scale;
-   const p=new THREE.Vector3(a.x/scale.x,a.y/scale.y,a.z/scale.z),q=new THREE.Vector3(b.x/scale.x,b.y/scale.y,b.z/scale.z),d=q.clone().sub(p);
-   if(p.lengthSq()<=1)return start.clone();
-   const A=d.dot(d),B=2*p.dot(d),C=p.dot(p)-1,discriminant=B*B-4*A*C;
-   if(discriminant<0||A<1e-9)return null;
-   const root=Math.sqrt(discriminant),t1=(-B-root)/(2*A),t2=(-B+root)/(2*A);
-   const hitT=[t1,t2].filter(v=>v>=0&&v<=1).sort((x,y)=>x-y)[0];
-   if(hitT===undefined)return null;
-   const local=p.addScaledVector(d,hitT).multiply(scale);
-   return shield.localToWorld(local);
+   const data=tower.userData,shield=data.shield;
+   if(!shield||data.shieldUntil<=time||data.empUntil>time||data.collapse)return null;
+   tower.updateMatrixWorld(true);
+   const localStart=shield.worldToLocal(start.clone()),localEnd=shield.worldToLocal(end.clone());
+   const hitT=intersectUnitSphereSegment(localStart,localEnd);
+   if(hitT===null)return null;
+   return start.clone().lerp(end,hitT);
   }
   function createImpactBurst(position,color,heavy=true){
    const ring=new THREE.Mesh(new THREE.TorusGeometry(.24,.045,8,36),new THREE.MeshBasicMaterial({color,transparent:true,opacity:.95,depthWrite:false,blending:THREE.AdditiveBlending}));
@@ -816,12 +881,13 @@
    return rig?.muzzle?.getWorldPosition(new THREE.Vector3())||new THREE.Vector3(tower.position.x,.34+tower.userData.spec.height+.5,1.23);
   }
   function rocketTrajectory(item,t,a,b){
-   const point=a.clone().lerp(b,t),phase=(item.weaponIndex||0)*1.71+(item.launchTime%997)*.006;
-   const arc=item.tactic==="precision"?.58:item.tactic==="disruption"?1.5:1.02;
-   point.y+=Math.sin(t*Math.PI)*(arc+Math.sin(phase)*.24);
-   point.x+=Math.sin(t*Math.PI)*(item.spread+Math.sin(phase)*.34);
-   point.z+=Math.sin(t*Math.PI)*(Math.cos(phase)*.28+(item.spread||0)*.62);
-   point.y+=Math.sin(t*Math.PI*2+phase)*.12;return point;
+   const point=a.clone().lerp(b,t),phase=(item.weaponIndex||0)*2.35+(item.launchTime%1301)*.006+(item.spread||0)*3.1;
+   const wave=Math.sin(t*Math.PI),weave=Math.sin(t*Math.PI*2+phase);
+   const arc=item.tactic==="precision"?.92:item.tactic==="disruption"?2.05:1.42;
+   point.y+=wave*(arc+.52*Math.abs(Math.sin(phase)))+weave*.2;
+   point.x+=wave*((item.spread||0)*2.25+Math.sin(phase)*.88)+weave*.22;
+   point.z+=wave*(Math.cos(phase)*.82+(item.spread||0)*.7)+weave*.18;
+   return point;
   }
   function createRocketModel(color,tactic){
    const root=new THREE.Group(),orbiters=[];
@@ -873,23 +939,34 @@
    triggerArenaFlash(color,.18);
   }
   function laserTrajectory(from,to,t,weaponIndex=0,launchTime=0){
-   const a=weaponOrigin(from,weaponIndex),b=new THREE.Vector3(to.position.x,.34+to.userData.spec.height*.58,1.23),phase=weaponIndex*2.15+(launchTime%733)*.008;
-   const point=a.clone().lerp(b,t);
-   point.y+=Math.sin(t*Math.PI)*(.16+Math.abs(Math.sin(phase))*.18);
-   point.z+=Math.sin(t*Math.PI)*Math.sin(phase)*.34;
-   point.x+=Math.sin(t*Math.PI)*Math.cos(phase)*.18;return point;
+   const a=weaponOrigin(from,weaponIndex),b=to.userData.shield.getWorldPosition(new THREE.Vector3()),phase=weaponIndex*2.6+(launchTime%1103)*.0065;
+   const point=a.clone().lerp(b,t),wave=Math.sin(t*Math.PI),weave=Math.sin(t*Math.PI*2+phase);
+   point.y+=wave*(.34+Math.abs(Math.sin(phase))*.46)+weave*.16;
+   point.z+=wave*Math.cos(phase)*.72+weave*.13;
+   point.x+=wave*(Math.sin(phase)*.78+(weaponIndex%2?-.22:.22))+weave*.16;
+   return point;
+  }
+  function placeBeamSegment(segment,start,end,width){
+   const delta=end.clone().sub(start),length=delta.length();
+   segment.visible=length>.001;segment.position.copy(start).add(end).multiplyScalar(.5);
+   segment.scale.set(width,Math.max(.001,length),width);
+   segment.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),delta.lengthSq()>1e-10?delta.normalize():new THREE.Vector3(0,1,0));
   }
   function addLaserBeam(from,to,color,landed,launchTime,damage,critical,sabotage,visualOnly=false,width=.15,duration=1120,weaponIndex=0){
+   const mesh=new THREE.Group(),segments=[],segmentCount=8;
    const outerMaterial=new THREE.MeshBasicMaterial({color,transparent:true,opacity:.34,depthWrite:false,blending:THREE.AdditiveBlending,side:THREE.DoubleSide});
-   const mesh=new THREE.Mesh(new THREE.CylinderGeometry(width*.78,width,1,16,1,true),outerMaterial);
    const coreMaterial=new THREE.MeshBasicMaterial({color:0xf5ffff,transparent:true,opacity:.99,depthWrite:false,blending:THREE.AdditiveBlending,side:THREE.DoubleSide});
-   const core=new THREE.Mesh(new THREE.CylinderGeometry(width*.2,width*.24,1,12,1,true),coreMaterial);mesh.add(core);scene.add(mesh);
+   for(let index=0;index<segmentCount;index++){
+    const segment=new THREE.Mesh(shared.laserBeamGeometry,outerMaterial);
+    const core=new THREE.Mesh(shared.laserCoreGeometry,coreMaterial);core.scale.set(.28,1,.28);segment.add(core);mesh.add(segment);segments.push(segment);
+   }
+   scene.add(mesh);
    const pulses=[];
    for(let index=0;index<3;index++){
     const pulse=new THREE.Mesh(new THREE.SphereGeometry(width*(index===0?1.35:1.02),12,10),new THREE.MeshBasicMaterial({color:0xe9ffff,transparent:true,opacity:.94,depthWrite:false,blending:THREE.AdditiveBlending}));
     scene.add(pulse);pulses.push(pulse);
    }
-   beams.push({mesh,coreMaterial,pulses,from,to,color,landed,launchTime,duration,damage,critical,sabotage,visualOnly,weaponIndex});
+   beams.push({mesh,segments,width,coreMaterial,pulses,from,to,color,landed,launchTime,duration,damage,critical,sabotage,visualOnly,weaponIndex});
    const source=weaponOrigin(from,weaponIndex);
    const ring=new THREE.Mesh(new THREE.TorusGeometry(width*2.2,.025,7,36),new THREE.MeshBasicMaterial({color,transparent:true,opacity:.98,blending:THREE.AdditiveBlending}));
    ring.position.copy(source);ring.quaternion.setFromUnitVectors(new THREE.Vector3(0,0,1),new THREE.Vector3(from.userData.side==="player"?1:-1,0,0));scene.add(ring);
@@ -967,8 +1044,7 @@
    const keep=[];
    projectiles.forEach(item=>{
     const t=clamp((time-item.launchTime)/item.duration,0,1);
-    const fromShielded=item.from.userData.shieldUntil>item.launchTime,toShielded=item.to.userData.shieldUntil>time;
-    const a=weaponOrigin(item.from,item.weaponIndex),b=new THREE.Vector3(item.to.position.x,.34+item.to.userData.spec.height*.64,toShielded?item.to.userData.shield.scale.z+.035:1.23);
+    const a=weaponOrigin(item.from,item.weaponIndex),b=item.to.userData.shield.getWorldPosition(new THREE.Vector3());
     const previousT=clamp((time-item.launchTime-dt*1000)/item.duration,0,1),previousPoint=rocketTrajectory(item,previousT,a,b);
     const point=rocketTrajectory(item,t,a,b),shieldHit=shieldIntersection(item.to,previousPoint,point,time);
     const flightDirection=point.clone().sub(previousPoint).normalize();
@@ -993,15 +1069,24 @@
    });
    projectiles=keep;
    beams=beams.filter(item=>{
-    const t=clamp((time-item.launchTime)/item.duration,0,1),toShielded=item.to.userData.shieldUntil>time;
-    const a=weaponOrigin(item.from,item.weaponIndex||0),b=new THREE.Vector3(item.to.position.x,.34+item.to.userData.spec.height*.58,1.23);
-    const previousT=clamp((time-item.launchTime-dt*1000)/item.duration,0,1),previousPoint=laserTrajectory(item.from,item.to,previousT,item.weaponIndex||0,item.launchTime);
-    const end=laserTrajectory(item.from,item.to,t,item.weaponIndex||0,item.launchTime),shieldHit=shieldIntersection(item.to,a,end,time),visibleEnd=shieldHit||end;
-    const delta=visibleEnd.clone().sub(a),length=delta.length();
-    item.mesh.position.copy(a).add(visibleEnd).multiplyScalar(.5);item.mesh.scale.set(1,Math.max(.001,length),1);
-    item.mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),delta.clone().normalize());
-    const pulse=.82+.18*Math.sin(time*.035);item.mesh.material.opacity=(item.visualOnly?.22:.42)*(1-t*.48)*pulse;item.coreMaterial.opacity=.98*(1-t*.48);
-    (item.pulses||[]).forEach((node,index)=>{const progress=clamp(t*(1.25+index*.08)+index*.18,0,1);node.position.copy(a).lerp(visibleEnd,progress);node.scale.setScalar((.88+Math.sin(time*.04+index)*.24)*(item.visualOnly?.72:1.12));node.material.opacity=(1-t*.58)*.92;});
+    const t=clamp((time-item.launchTime)/item.duration,0,1),a=weaponOrigin(item.from,item.weaponIndex||0);
+    const count=item.segments.length;let previous=a.clone(),shieldHit=null,visibleFraction=t;
+    for(let index=0;index<count;index++){
+     const pathT=t*(index+1)/count,end=laserTrajectory(item.from,item.to,pathT,item.weaponIndex||0,item.launchTime);
+     const contact=shieldIntersection(item.to,previous,end,time);
+     if(contact){end.copy(contact);shieldHit=contact;visibleFraction=pathT;}
+     placeBeamSegment(item.segments[index],previous,end,item.width);
+     previous=end;
+     if(shieldHit){for(let rest=index+1;rest<count;rest++)item.segments[rest].visible=false;break;}
+    }
+    const pulse=.82+.18*Math.sin(time*.035);
+    item.segments.forEach(segment=>{segment.material.opacity=(item.visualOnly?.22:.42)*(1-t*.48)*pulse;});
+    item.coreMaterial.opacity=.98*(1-t*.48);
+    (item.pulses||[]).forEach((node,index)=>{
+     const progress=Math.min(visibleFraction,clamp(t*(1.15+index*.1)+index*.14,0,1));
+     node.position.copy(laserTrajectory(item.from,item.to,progress,item.weaponIndex||0,item.launchTime));
+     node.scale.setScalar((.88+Math.sin(time*.04+index)*.24)*(item.visualOnly?.72:1.12));node.material.opacity=(1-t*.58)*.92;
+    });
     if(shieldHit||t>=1){
      scene.remove(item.mesh);releaseTree(item.mesh);
      (item.pulses||[]).forEach(node=>{scene.remove(node);releaseTree(node);});
@@ -1009,8 +1094,8 @@
       createShieldContact(item.to,shieldHit,item.color);createImpactBurst(shieldHit,item.color,true);
       if(!item.visualOnly)showCombatCallout(item.to.userData.side,0,false,false,true);
      }else if(item.landed&&!item.visualOnly)applyDamage(item.to.userData.side,item.damage,item.critical,item.sabotage);
-     else if(!item.landed&&!item.visualOnly){item.to.userData.shieldUntil=time+1450;showCombatCallout(item.to.userData.side,0,false,false,true);createImpactBurst(end,0x9fefff,true);}
-     else if(item.visualOnly&&item.landed)createImpactBurst(end,item.color,false);
+     else if(!item.landed&&!item.visualOnly){item.to.userData.shieldUntil=time+1450;showCombatCallout(item.to.userData.side,0,false,false,true);createImpactBurst(laserTrajectory(item.from,item.to,1,item.weaponIndex||0,item.launchTime),0x9fefff,true);}
+     else if(item.visualOnly&&item.landed)createImpactBurst(laserTrajectory(item.from,item.to,1,item.weaponIndex||0,item.launchTime),item.color,false);
      return false;
     }
     return true;
@@ -1089,8 +1174,16 @@
    const opponentHp=clamp(Number(hp.opponent??next.opponent_hp??100),0,100);
    const previous={player:health.player,opponent:health.opponent};
    health.player=playerHp;health.opponent=opponentHp;paintHealth();
+   const effects=next.effects||{},epochNow=Date.now(),visualNow=performance.now();
    [["player",playerTower,playerHp],["opponent",opponentTower,opponentHp]].forEach(([side,tower,value])=>{
     if(!tower)return;
+    const effect=effects[side]||effects[side==="player"?"player_one":"player_two"]||null;
+    if(effect){
+     const shieldUntil=Number(effect.shieldUntil??effect.shield_until)||0,empUntil=Number(effect.empUntil??effect.emp_until)||0;
+     tower.userData.shieldUntil=shieldUntil>epochNow?visualNow+(shieldUntil-epochNow):0;
+     tower.userData.empUntil=empUntil>epochNow?visualNow+(empUntil-epochNow):0;
+     tower.userData.shieldStrength=shieldUntil>epochNow?1.62:1;
+    }
     if(value<previous[side]){
      updateDamageState(tower,value);tower.userData.damageUntil=performance.now()+1050;addDamageMark(tower);
      const point=new THREE.Vector3(tower.position.x,.34+tower.userData.spec.height*.56,1.23);
@@ -1408,5 +1501,5 @@
   if(initial.active!==false)setActive(true);
   return Object.freeze({update,play,playRound,replaceResult,playContinuous,syncContinuous,useAbility,finish,setActive,destroy,getHealth:()=>Object.freeze({player:health.player,opponent:health.opponent})});
  }
- return Object.freeze({version:14,blueprint,damageAmount,collapsePose,timing:TIMING,setTheme,getPalette,mount});
+ return Object.freeze({version:15,blueprint,damageAmount,collapsePose,intersectUnitSphereSegment,timing:TIMING,setTheme,getPalette,mount});
 });
