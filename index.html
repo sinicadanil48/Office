@@ -7817,7 +7817,7 @@ function towerBattleCurrentPower(){
  });
  const mods=endgameModifiers(),specialization=normalizeTowerBattleState(state.towerBattle).specialization;
  const classBoost=mods.classDamageMultiplier>1&&(specialization==="engineer"||specialization==="vanguard")?mods.classDamageMultiplier:1;
- const attack=Math.round(power.attack*mods.attackMultiplier*classBoost),defense=Math.round(power.defense*mods.defenseMultiplier*mods.shieldMultiplier),incomeScore=Math.min(58,Math.log1p(Math.max(0,Number(power.metrics?.income)||0))*5.2);const territoryBonus=window.OfficeTowerCustomization.bonuses(state);defense=Math.round(defense*(1+territoryBonus.shield));return {...power,attack,defense,overall:Math.round((attack+defense)/2+incomeScore*.18),towerFloorsBuilt:builtFloors,towerSkinId:state.towerSkinId||"standard",towerPalette:window.OfficeTowerCustomization.palette(state.towerSkinId||"standard")};
+ const attack=Math.round(power.attack*mods.attackMultiplier*classBoost),incomeScore=Math.min(58,Math.log1p(Math.max(0,Number(power.metrics?.income)||0))*5.2);let defense=Math.round(power.defense*mods.defenseMultiplier*mods.shieldMultiplier);const territoryBonus=window.OfficeTowerCustomization.bonuses(state);defense=Math.round(defense*(1+territoryBonus.shield));return {...power,attack,defense,overall:Math.round((attack+defense)/2+incomeScore*.18),towerFloorsBuilt:builtFloors,towerSkinId:state.towerSkinId||"standard",towerPalette:window.OfficeTowerCustomization.palette(state.towerSkinId||"standard")};
 }
 function towerBattleCanFightFromFloor(){
  const built=OfficeBuildingFloors.towerProgress(buildingFloors).built||0;

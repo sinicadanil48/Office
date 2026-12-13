@@ -494,3 +494,5 @@ assert.ok(html.includes('data-visit-player') && html.includes('OfficeVisitPlayer
 assert.ok(html.includes('office-guest-readonly') && html.includes('if(state.viewing)return;'), "Guest view hides mutation controls and prevents local/cloud writes");
 assert.ok(html.includes('decorateOfficeFloor') && html.includes('decorateRoof') && html.includes('buildScene(THREE,root,state'), "Architecture and automatic procedural accessories are integrated into tower and office scenes");
 assert.ok(battleThreeSource.includes('architectureSkin==="biotech"') && battleThreeSource.includes('architectureSkin==="citadel"'), "The battle tower receives the owner's architecture palette and style geometry");
+
+assert.ok(html.includes('function towerBattleCurrentPower()') && html.includes('let defense=Math.round(power.defense*mods.defenseMultiplier*mods.shieldMultiplier);const territoryBonus=window.OfficeTowerCustomization.bonuses(state);defense=Math.round(defense*(1+territoryBonus.shield))'), "The energy pylon shield bonus must be applied through a mutable, calculated PvP defense value");
