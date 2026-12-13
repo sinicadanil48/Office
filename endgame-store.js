@@ -16,7 +16,7 @@
   buildSpeed:{name:"Инженерный штат",description:"Снижение цены строительства этажей на 3% за уровень.",max:5,cost:rank=>rank+1},
   furnitureDiscount:{name:"Оптовые закупки",description:"Снижение стоимости мебели и улучшений на 5% за уровень.",max:5,cost:rank=>rank+1},
   pvpPower:{name:"Боевой синдикат",description:"+5% к атаке и защите башни за уровень.",max:5,cost:rank=>rank+2},
-  contractSlots:{name:"Диверсифицированный портфель",description:"+1 дополнительный активный слот контрактов за уровень.",max:2,cost:rank=>rank+3}
+  contractSlots:{name:"Диверсифицированный портфель",description:"+1 дополнительный активный слот контрактов.",max:1,cost:rank=>rank+3}
  };
  const BOT_HOLDINGS=[
   {id:"bot-helix",name:"Helix Dynamics",tag:"HLX",emblem:"◈",color:"#40c8c0",minElo:900,rating:1840,level:4,treasury:184000,xp:184000,online:3,description:"Технологический холдинг"},
