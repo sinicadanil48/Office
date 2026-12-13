@@ -216,11 +216,14 @@
     const timber = make(0x684b35, 0.48, 0.16);
     const glass = make(0x5c9cae, 0.12, 0.38, { transparent: true, opacity: 0.42, depthWrite: false, metalness: 0.35 });
     const animations = [];
+    const geometryCache = new Map();
+    const cachedGeometry = (key, factory) => { let geometry = geometryCache.get(key); if (!geometry) { geometry = factory(); geometryCache.set(key, geometry); } return geometry; };
     const billboards = [];
     const fountainJets = [];
     const sculptureRings = [];
     const rotatingPylons = [];
     const disposeTextures = new Set();
+    const jetDummy = new THREE.Object3D();
 
     const add = (p, geometry, material, x, y, z, rotation, scale) => {
       const mesh = new THREE.Mesh(geometry, material);
@@ -233,16 +236,18 @@
       return mesh;
     };
     const box = (p, w, h, d, material, x, y, z, rotation) =>
-      add(p, new THREE.BoxGeometry(w, h, d), material, x, y, z, rotation);
-    const cylinder = (p, rt, rb, h, material, x, y, z, segments, rotation) =>
-      add(p, new THREE.CylinderGeometry(rt, rb, h, segments || 24), material, x, y, z, rotation);
+      add(p, cachedGeometry("box:" + [w,h,d].join(","), () => new THREE.BoxGeometry(w, h, d)), material, x, y, z, rotation);
+    const cylinder = (p, rt, rb, h, material, x, y, z, segments, rotation) => {
+      const detail = segments || 24;
+      return add(p, cachedGeometry("cylinder:" + [rt,rb,h,detail].join(","), () => new THREE.CylinderGeometry(rt, rb, h, detail)), material, x, y, z, rotation);
+    };
     const torus = (p, radius, tube, material, x, y, z, horizontal) => {
-      const mesh = add(p, new THREE.TorusGeometry(radius, tube, 12, 72), material, x, y, z);
+      const mesh = add(p, cachedGeometry("torus:" + [radius,tube,12,72].join(","), () => new THREE.TorusGeometry(radius, tube, 12, 72)), material, x, y, z);
       if (horizontal !== false) mesh.rotation.x = Math.PI / 2;
       return mesh;
     };
     const plane = (p, w, h, material, x, y, z, rotation) =>
-      add(p, new THREE.PlaneGeometry(w, h), material, x, y, z, rotation);
+      add(p, cachedGeometry("plane:" + [w,h].join(","), () => new THREE.PlaneGeometry(w, h)), material, x, y, z, rotation);
     const instanced = (p, geometry, material, transforms) => {
       const mesh = addInstanced(THREE, p, geometry, material, transforms || []);
       if (mesh) { mesh.castShadow = false; mesh.receiveShadow = false; mesh.frustumCulled = true; }
@@ -761,14 +766,13 @@
         if (mesh.material && mesh.material.emissive) mesh.material.emissiveIntensity = 0.78 + Math.sin(t * 1.45 + index * 0.31) * 0.20;
       });
       fountainJets.forEach(entry => {
-        const dummy = new THREE.Object3D();
         entry.transforms.forEach((item, index) => {
           const pulse = 0.70 + 0.30 * Math.sin(t * 2.2 + index * 0.75 + entry.phase);
-          dummy.position.set(item.x, entry.baseY + pulse * 0.28, item.z);
-          dummy.rotation.set(0, 0, 0);
-          dummy.scale.set(item.sx, 0.30 + pulse * 0.70, item.sz);
-          dummy.updateMatrix();
-          entry.mesh.setMatrixAt(index, dummy.matrix);
+          jetDummy.position.set(item.x, entry.baseY + pulse * 0.28, item.z);
+          jetDummy.rotation.set(0, 0, 0);
+          jetDummy.scale.set(item.sx, 0.30 + pulse * 0.70, item.sz);
+          jetDummy.updateMatrix();
+          entry.mesh.setMatrixAt(index, jetDummy.matrix);
         });
         entry.mesh.instanceMatrix.needsUpdate = true;
       });
@@ -808,6 +812,7 @@
         });
       });
       geometries.forEach(geometry => geometry.dispose && geometry.dispose());
+      geometryCache.clear();
       materials.forEach(material => material.dispose && material.dispose());
       textures.forEach(texture => texture.dispose && texture.dispose());
     };
