@@ -443,11 +443,7 @@
     const trim = makeMaterial(THREE, skin.gold, 0.32, 0.68);
     const center = size / 2;
     if (skinId === "biotech") {
-      const pots = [];
-      for (const x of [0.42, size - 0.42]) pots.push({ x, y: 0.12, z: 0.42, sx: 0.25, sy: 0.24, sz: 0.25 });
-      addInstanced(THREE, parent, new THREE.CylinderGeometry(0.5, 0.5, 1, 7), trim, pots);
-      const leaves = pots.map(item => ({ x: item.x, y: 0.42, z: item.z, sx: 0.45, sy: 0.52, sz: 0.45 }));
-      addInstanced(THREE, parent, new THREE.IcosahedronGeometry(0.5, 1), makeMaterial(THREE, 0x4d9d6d, 0.88, 0.02), leaves);
+      // Corner planters are intentionally omitted from office floors.
     } else if (skinId === "citadel") {
       for (const x of [0.15, size - 0.15]) addBox(THREE, parent, new THREE.BoxGeometry(0.055, 1.1, 0.055), band, x, 0.54, 0.15);
     } else {
