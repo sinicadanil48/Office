@@ -429,8 +429,9 @@ assert.ok(citySource.includes('addUrbanLawn(0, roadZ + 15.5, 18, 10, "NorthBlock
 assert.ok(citySource.includes("var garageDoorLight = new THREE.PointLight(0xffdfbd, .14, 3.4, 2)") && citySource.includes("garageDoorLight.position.set(0, wallH - .22, front + .48)"), "The Garage entrance must have a compact warm over-door light with physically correct quadratic decay");
 assert.ok(!citySource.includes("box(width * .8, .055, .045, cyan, 0, .16, front + .22)") && citySource.includes("One compact warm luminaire sits above the shutter"), "The cyan ground-level Garage strip must not generate a coloured road reflection");
 
-assert.ok(html.includes('id="tbArenaPlayerDoctrine"') && html.includes('id="tbArenaOpponentDoctrine"') && html.includes('id="tbArenaAbilityDoctrine"'), "The full-screen battle HUD must show both live tactics and the active specialization");
-assert.ok(html.includes('tb-battle-live-tactics-polish') && html.includes('set("tbArenaPlayerDoctrine"') && html.includes('set("tbArenaOpponentDoctrine"'), "Battle tactics must be presented in a dedicated polished strip and updated on each round");
+assert.ok(html.includes('id="tbLiveCombatTimer"') && html.includes('id="tbLiveArenaStatus"') && html.includes('id="tbLiveProtocol"') && html.includes('id="tbLiveSkillPanel"'), "The live PvP HUD must show elapsed time, combat phase and the live skill panel");
+assert.ok(html.includes('id="tbPracticeCombatTimer"') && html.includes('id="tbPracticeSkillPanel"') && html.includes('id="tbPracticeTopPlayerHP"') && html.includes('id="tbPracticeTopOpponentHP"'), "The continuous AI arena must expose elapsed time, both HP values and the same three active skills");
+
 assert.ok(citySource.includes('flushGroundBatch("BatchedCityAsphalt", asphalt, roadSegments, -.083, true)') && citySource.includes('flushGroundBatch("BatchedCitySidewalks", sidewalkMaterial, sidewalkSegments, -.095, false)'), "Batched city roads must preserve asphalt shadow receiving and render sidewalks with their own material");
 assert.ok(citySource.includes('function sampleRoadLaneRoute(path,samples)') && citySource.includes('function addPedestrians(') && citySource.includes('updatePedestrians(time)'), "The city must combine cached lane-centre paths with lightweight pedestrian movement");
 
