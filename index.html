@@ -4165,10 +4165,7 @@ function addRoom3D(){
   };
   splitTexturedWall("z",leftWallMat);splitTexturedWall("x",rightWallMat);addGarageRollerDoor(threeFloorGroup,n,wallH);
   threeFloorGroup.userData.basementWalls={entranceOpening:false,garageDoor:true};
-  const lampGlow=new THREE.PointLight(0xffd19a,1.55,5.8,2);lampGlow.position.set(.12,2.15,n*.72);threeFloorGroup.add(lampGlow);
   const windowGlow=new THREE.PointLight(0xffe2bf,.62,4.8,2);windowGlow.position.set(n/2,1.05,.12);threeFloorGroup.add(windowGlow);
-  const garageCeilingBulb=new THREE.Mesh(new THREE.SphereGeometry(.075,10,8),mat(0xffd9a8,.24,.05,{emissive:0xffbd76,emissiveIntensity:1.35}));garageCeilingBulb.position.set(n/2,1.28,n*.45);threeFloorGroup.add(garageCeilingBulb);
-  const garageCeilingLight=new THREE.PointLight(0xffc98d,.72,5.6,2);garageCeilingLight.position.set(n/2,1.18,n*.45);threeFloorGroup.add(garageCeilingLight);
   applyBasementTextures();
  }else{
   // Upper-floor perimeter walls have a physical opening where the entrance door is installed.
@@ -4211,8 +4208,6 @@ const wallH=1.2,wallBase=0,wallHeight=wallH;
   });
  }; splitOfficeWall("z");splitOfficeWall("x");
   // Shared curtain-wall frame: dark steel beams, warm ceiling light and cyan/gold corner reveals.
-  boxMesh(threeFloorGroup,n/2,wallH-.045,-.11,n+.24,.105,.25,facadeBand);
-  boxMesh(threeFloorGroup,-.11,wallH-.045,n/2,.25,.105,n+.24,facadeBand);
   boxMesh(threeFloorGroup,n/2,wallH-.14,.075,n*.72,.024,.035,interiorGlow);
   boxMesh(threeFloorGroup,.075,wallH-.14,n/2,.035,.024,n*.72,interiorGlow);
   const column=(x,z)=>{boxMesh(threeFloorGroup,x,0,z,.145,wallH,.145,columnFrame);boxMesh(threeFloorGroup,x+.018,.08,z+.018,.025,wallH-.16,.025,columnAccent);};
@@ -4222,14 +4217,6 @@ const wallH=1.2,wallBase=0,wallHeight=wallH;
   boxMesh(threeFloorGroup,-.11,0,n/2,.20,.085,n+.24,sillMat);
   const warmInteriorLight=new THREE.PointLight(0xffc98d,.72,Math.max(7,n*1.45),2);warmInteriorLight.position.set(n*.47,wallH-.20,n*.44);threeFloorGroup.add(warmInteriorLight);
   const cyanInteriorLight=new THREE.PointLight(0x58d9d0,.22,Math.max(4,n*.72),2);cyanInteriorLight.position.set(n*.74,wallH*.62,n*.64);threeFloorGroup.add(cyanInteriorLight);
-  // Compact warm LED ceiling panels sit near the facade perimeter and leave furniture sightlines open.
-  const ceilingPanelMat=mat(0xffe4c4,.22,.06,{emissive:0xffc889,emissiveIntensity:1.45});
-  const ceilingFrameMat=mat(0x1e2c37,.34,.72);
-  for(const [px,pz] of [[n*.28,n*.23],[n*.72,n*.72]]){
-   boxMesh(threeFloorGroup,px,1.78,pz,.78,.045,.42,ceilingFrameMat);
-   boxMesh(threeFloorGroup,px,1.805,pz,.66,.018,.30,ceilingPanelMat);
-   const panelLight=new THREE.PointLight(0xffd5a1,.38,5.8,2);panelLight.position.set(px,1.60,pz);threeFloorGroup.add(panelLight);
-  }
   const skirtingMat=mat(CORPORATE_TOWER_STYLE.frameBand,.42,.68);
   boxMesh(threeFloorGroup,n/2,.055,.012,n-.18,.10,.07,skirtingMat);
   boxMesh(threeFloorGroup,.012,.055,n/2,.07,.10,n-.18,skirtingMat);
@@ -6312,13 +6299,10 @@ function towerBuildOverview(mainStack=false,overviewMode=towerOverviewMode,inclu
      box(level,.035,.23,.055,doorGold,-.045,.92,doorZ+side*.13);box(level,.035,.23,.055,doorGold,.045,.92,doorZ+side*.13);
      box(level,1.38,.055,.24,doorGold,0,.035,doorZ+side*.035);box(level,1.50,.035,.19,accentMat,0,2.10,doorZ+side*.015);
     }
-    if(floorId>=3){if(axis==="z")box(level,floorSize,.045,.11,accentMat,0,wallH-.04,offset);else box(level,.11,.045,floorSize,accentMat,offset,wallH-.04,0);}
    };
     for(const axis of ["z","x"])for(const side of [-1,1])buildFacadeFace(axis,side);
     const floorBand=makeMat(CORPORATE_TOWER_STYLE.frameBand,.28,.9),warmInterior=makeMat(CORPORATE_TOWER_STYLE.warm,.34,.12,{emissive:CORPORATE_TOWER_STYLE.warm,emissiveIntensity:.82});
     for(const side of [-1,1]){
-     box(level,floorSize+.20,.075,.14,floorBand,0,wallH-.035,side*(half+.02));
-     box(level,.14,.075,floorSize+.20,floorBand,side*(half+.02),wallH-.035,0);
      box(level,floorSize*.62,.026,.045,warmInterior,0,wallH-.24,side*(half-.48));
     }
     for(const x of [-half+.055,half-.055])for(const z of [-half+.055,half-.055]){
