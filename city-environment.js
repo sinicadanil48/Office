@@ -47,6 +47,25 @@
     }
     return textureFromCanvas(THREE, canvas, 1.8, 1);
   }
+  function createCourtyardPavingTexture(THREE, lowDetail) {
+    var canvas=document.createElement("canvas"),size=lowDetail?256:512;
+    canvas.width=canvas.height=size;
+    var ctx=canvas.getContext("2d"),rnd=seeded(77219),tile=size/8;
+    ctx.fillStyle="#4b565b";ctx.fillRect(0,0,size,size);
+    for(var row=0;row<8;row++)for(var col=0;col<8;col++){
+      var offset=row%2?tile*.5:0,shade=91+Math.floor(rnd()*30);
+      ctx.fillStyle="rgb("+shade+","+(shade+8)+","+(shade+11)+")";
+      ctx.fillRect(col*tile+offset+2,row*tile+2,tile-4,tile-4);
+      ctx.fillStyle="rgba(224,232,226,.06)";ctx.fillRect(col*tile+offset+4,row*tile+4,tile-8,2);
+    }
+    for(var i=0;i<(lowDetail?700:3200);i++){
+      var alpha=.018+rnd()*.075;
+      ctx.fillStyle=rnd()>.5?"rgba(235,240,235,"+alpha+")":"rgba(8,15,20,"+alpha+")";
+      ctx.fillRect(rnd()*size,rnd()*size,.6+rnd()*2.2,.6+rnd()*2.2);
+    }
+    return textureFromCanvas(THREE,canvas,2.2,1.8);
+  }
+
   function createGrassTexture(THREE, lowDetail) {
     var canvas = document.createElement("canvas");
     var size = lowDetail ? 128 : 256;
@@ -93,6 +112,57 @@
     }
     return textureFromCanvas(THREE, canvas, 4.5, 2.4);
   }
+  function applyCityPbrShader(material,profile){
+    if(!material||material.userData.officeCityPbrProfile)return material;
+    var profileName=String(profile||"stone");
+    var previousCacheKey=material.customProgramCacheKey?material.customProgramCacheKey.bind(material):function(){return"";};
+    material.onBeforeCompile=function(shader){
+      shader.vertexShader=shader.vertexShader.replace("#include <common>","#include <common>\nvarying vec3 vCityWorldPosition;");
+      shader.vertexShader=shader.vertexShader.replace("#include <worldpos_vertex>","#include <worldpos_vertex>\nvCityWorldPosition=worldPosition.xyz;");
+      shader.fragmentShader=shader.fragmentShader.replace("#include <common>",
+        "#include <common>\n"+
+        "varying vec3 vCityWorldPosition;\n"+
+        "float cityPbrNoise(vec3 p){float a=sin(dot(p,vec3(12.9898,78.233,37.719)));"+
+        "float b=sin(dot(p.yzx,vec3(39.346,11.135,83.155)));return 0.5+0.25*a+0.25*b;}\n");
+      var detail="";
+      if(profileName==="asphalt"){
+        detail="float cityCoarse=cityPbrNoise(vCityWorldPosition*vec3(.42,.18,.42));\n"+
+          "float cityFine=cityPbrNoise(vCityWorldPosition*vec3(18.0,23.0,18.0));\n"+
+          "float cityWear=cityPbrNoise(vCityWorldPosition*vec3(2.7,.9,2.7));\n"+
+          "float cityRoadGrain=sin(vCityWorldPosition.x*31.0+cityPbrNoise(vCityWorldPosition*1.7)*4.0)*sin(vCityWorldPosition.z*27.0+vCityWorldPosition.x*.7);\n"+
+          "diffuseColor.rgb*=.91+cityCoarse*.13+cityFine*.045+cityRoadGrain*.008;\n"+
+          "diffuseColor.rgb*=.985+cityWear*.025;\n";
+      }else if(profileName==="brick"){
+        detail="float cityCoarse=cityPbrNoise(vCityWorldPosition*vec3(2.3,5.2,2.3));\n"+
+          "float cityFine=cityPbrNoise(vCityWorldPosition*vec3(22.0,27.0,22.0));\n"+
+          "float cityMortar=smoothstep(.91,.985,fract(vCityWorldPosition.y*8.0));\n"+
+          "diffuseColor.rgb*=.91+cityCoarse*.12+cityFine*.035;\n"+
+          "diffuseColor.rgb*=1.0-cityMortar*.045;\n";
+      }else if(profileName==="concrete"){
+        detail="float cityCoarse=cityPbrNoise(vCityWorldPosition*vec3(1.15,2.8,1.15));\n"+
+          "float cityFine=cityPbrNoise(vCityWorldPosition*vec3(23.0,29.0,23.0));\n"+
+          "float cityStain=cityPbrNoise(vCityWorldPosition*vec3(.35,.8,.35));\n"+
+          "diffuseColor.rgb*=.93+cityCoarse*.10+cityFine*.028;\n"+
+          "diffuseColor.rgb*=.97+cityStain*.045;\n";
+      }else if(profileName==="grass"){
+        detail="float cityCoarse=cityPbrNoise(vCityWorldPosition*vec3(1.8,4.0,1.8));\n"+
+          "float cityFine=cityPbrNoise(vCityWorldPosition*vec3(29.0,25.0,29.0));\n"+
+          "diffuseColor.rgb*=.90+cityCoarse*.16+cityFine*.06;\n";
+      }else{
+        detail="float cityCoarse=cityPbrNoise(vCityWorldPosition*vec3(1.6,3.2,1.6));\n"+
+          "float cityFine=cityPbrNoise(vCityWorldPosition*vec3(22.0,28.0,22.0));\n"+
+          "diffuseColor.rgb*=.92+cityCoarse*.11+cityFine*.035;\n";
+      }
+      shader.fragmentShader=shader.fragmentShader.replace("#include <color_fragment>","#include <color_fragment>\n"+detail);
+      shader.fragmentShader=shader.fragmentShader.replace("#include <roughnessmap_fragment>",
+        "#include <roughnessmap_fragment>\n"+
+        "float cityRoughnessNoise=cityPbrNoise(vCityWorldPosition*vec3(15.0,19.0,15.0));\n"+
+        "roughnessFactor=clamp(roughnessFactor+(cityRoughnessNoise-.5)*.12,.045,1.0);\n");
+    };
+    material.customProgramCacheKey=function(){return previousCacheKey()+"|office-city-pbr-v2|"+profileName;};
+    material.userData.officeCityPbrProfile=profileName;material.needsUpdate=true;return material;
+  }
+
   function createWindowTexture(THREE, tier, seed, lowDetail) {
     var canvas = document.createElement("canvas");
     var scale = lowDetail ? .5 : 1, width = 1024 * scale, height = 512 * scale;
@@ -516,6 +586,123 @@
     return update;
   }
 
+  function addResidentialCourtyards(THREE,parent,specs,shared,layout){
+    var roadRows=[layout.roadZ,layout.backRoadZ,layout.farRoadZ,layout.outerRoadZ,layout.frontRoadZ];
+    var roadColumns=[-layout.outerSideRoadX,-layout.sideRoadX,layout.sideRoadX,layout.outerSideRoadX];
+    var bounds=layout.streetGridBounds,yards=[];
+    function intersects(a,b){return a.minX<b.maxX&&a.maxX>b.minX&&a.minZ<b.maxZ&&a.maxZ>b.minZ;}
+    function clear(candidate,owner){
+      if(!bounds||candidate.minX<bounds.minX+.18||candidate.maxX>bounds.maxX-.18||
+         candidate.minZ<bounds.minZ+.18||candidate.maxZ>bounds.maxZ-.18)return false;
+      for(var r=0;r<roadRows.length;r++)if(Math.abs(candidate.z-roadRows[r])<candidate.depth/2+layout.roadWidth/2+.16)return false;
+      for(var x=0;x<roadColumns.length;x++)if(Math.abs(candidate.x-roadColumns[x])<candidate.width/2+layout.roadWidth/2+.16)return false;
+      for(var i=0;i<specs.length;i++){
+        var other=specs[i];if(other===owner)continue;
+        var building={minX:other.x-other.width/2-.12,maxX:other.x+other.width/2+.12,
+          minZ:other.z-other.depth/2-.12,maxZ:other.z+other.depth/2+.12};
+        if(intersects(candidate,building))return false;
+      }
+      var greens=layout.publicGreenZones||[];
+      for(var g=0;g<greens.length;g++){
+        var zone=greens[g],green={minX:zone.x-zone.width/2,maxX:zone.x+zone.width/2,
+          minZ:zone.z-zone.depth/2,maxZ:zone.z+zone.depth/2};
+        if(intersects(candidate,green))return false;
+      }
+      var trees=layout.treePositions||[];
+      for(var t=0;t<trees.length;t++){
+        var tree=trees[t],treeBox={minX:tree.x-.8,maxX:tree.x+.8,minZ:tree.z-.8,maxZ:tree.z+.8};
+        if(intersects(candidate,treeBox))return false;
+      }
+      for(var j=0;j<yards.length;j++)if(intersects(candidate,yards[j]))return false;
+      return true;
+    }
+    specs.forEach(function(spec,index){
+      if(spec.label||spec.landmark||spec.floors>8)return;
+      var nearest=roadRows.reduce(function(best,row){return Math.abs(row-spec.z)<Math.abs(best-spec.z)?row:best;},roadRows[0]);
+      var away=nearest>spec.z?-1:1,width=Math.min(3.3,Math.max(2.45,spec.width*.76)),depth=1.52;
+      var options=[
+        {x:spec.x,z:spec.z+away*(spec.depth/2+depth/2+.16),width:width,depth:depth,away:away},
+        {x:spec.x,z:spec.z-away*(spec.depth/2+depth/2+.16),width:width,depth:depth,away:-away}
+      ];
+      for(var k=0;k<options.length;k++){
+        var item=options[k];
+        item.minX=item.x-item.width/2;item.maxX=item.x+item.width/2;
+        item.minZ=item.z-item.depth/2;item.maxZ=item.z+item.depth/2;
+        if(!clear(item,spec))continue;
+        item.owner=spec;item.specIndex=index;yards.push(item);break;
+      }
+    });
+    if(!yards.length)return{count:0,trees:0};
+    var dummy=new THREE.Object3D();
+    function set(mesh,index,x,y,z,sx,sy,sz,yaw){
+      dummy.position.set(x,y,z);dummy.rotation.set(0,yaw||0,0);dummy.scale.set(sx,sy,sz);dummy.updateMatrix();mesh.setMatrixAt(index,dummy.matrix);
+    }
+    function finish(mesh,name){
+      mesh.name=name;mesh.instanceMatrix.needsUpdate=true;mesh.frustumCulled=false;
+      mesh.castShadow=false;mesh.receiveShadow=true;parent.add(mesh);
+    }
+    var paveGeo=new THREE.PlaneGeometry(1,1);paveGeo.rotateX(-Math.PI/2);
+    var grassGeo=new THREE.PlaneGeometry(1,1);grassGeo.rotateX(-Math.PI/2);
+    var paving=new THREE.InstancedMesh(paveGeo,shared.yardPaving,yards.length);
+    var lawns=new THREE.InstancedMesh(grassGeo,shared.yardGrass,yards.length);
+    var paths=new THREE.InstancedMesh(grassGeo,shared.yardPaving,yards.length);
+    var unit=new THREE.BoxGeometry(1,1,1);
+    var hedges=new THREE.InstancedMesh(unit,shared.leafB,yards.length*5);
+    var planters=new THREE.InstancedMesh(unit,shared.streetPlanter,yards.length*2);
+    var shrubs=new THREE.InstancedMesh(new THREE.IcosahedronGeometry(.22,0),shared.leafA,yards.length*6);
+    var seats=new THREE.InstancedMesh(unit,shared.parkWood,yards.length);
+    var backs=new THREE.InstancedMesh(unit,shared.parkWood,yards.length);
+    var legs=new THREE.InstancedMesh(unit,shared.streetSteel,yards.length*4);
+    var posts=new THREE.InstancedMesh(new THREE.CylinderGeometry(.025,.04,.68,8),shared.streetSteel,yards.length*2);
+    var bulbs=new THREE.InstancedMesh(new THREE.SphereGeometry(.10,10,8),shared.yardLight,yards.length*2);
+    var gardenTrees=[];
+    yards.forEach(function(yard,index){
+      var spec=yard.owner,away=yard.away,w=yard.width,d=yard.depth;
+      set(paving,index,yard.x,-.176,yard.z,w,1,d);
+      set(lawns,index,yard.x,-.168,yard.z+away*d*.10,w*.60,1,d*.62);
+      set(paths,index,yard.x,-.169,spec.z+away*(spec.depth/2+.08),.72,1,.32);
+      var h=index*5;
+      set(hedges,h,yard.x-w/2+.08,.22,yard.z,.16,.44,d);
+      set(hedges,h+1,yard.x+w/2-.08,.22,yard.z,.16,.44,d);
+      var farZ=yard.z+away*(d/2-.08);
+      set(hedges,h+2,yard.x,.22,farZ,w,.44,.16);
+      var nearZ=yard.z-away*(d/2-.08),gap=.82,front=(w-gap)/2;
+      set(hedges,h+3,yard.x-(gap/2+front/2),.22,nearZ,front,.44,.16);
+      set(hedges,h+4,yard.x+(gap/2+front/2),.22,nearZ,front,.44,.16);
+      [-1,1].forEach(function(side){
+        var pi=index*2+(side>0?1:0),px=yard.x+side*w*.34,pz=yard.z+away*.30;
+        set(planters,pi,px,.10,pz,.52,.20,.42);
+        for(var shrub=0;shrub<3;shrub++){
+          var si=pi*3+shrub;
+          set(shrubs,si,px+(shrub-1)*.14,.31,pz+(1-shrub)*.035,.85,1,.85);
+        }
+      });
+      set(seats,index,yard.x,.31,yard.z-away*.27,1.02,.10,.34);
+      set(backs,index,yard.x,.49,yard.z-away*.41,1.02,.34,.08);
+      [[-.42,-.10],[-.42,.10],[.42,-.10],[.42,.10]].forEach(function(p,j){
+        set(legs,index*4+j,yard.x+p[0],.15,yard.z-away*.27+p[1],.07,.30,.07);
+      });
+      [-1,1].forEach(function(side){
+        var li=index*2+(side>0?1:0),lx=yard.x+side*(w/2-.20),lz=yard.z-away*(d/2-.23);
+        set(posts,li,lx,.34,lz,.10,1,.10);set(bulbs,li,lx,.73,lz,1,1,1);
+      });
+      gardenTrees.push({x:yard.x+Math.max(-.55,Math.min(.55,w*.25)),z:yard.z+away*d*.24,scale:.48});
+    });
+    finish(paving,"CityResidentialCourtyardPaving");
+    finish(lawns,"CityResidentialCourtyardLawns");
+    finish(paths,"CityResidentialCourtyardPaths");
+    finish(hedges,"CityResidentialCourtyardHedges");
+    finish(planters,"CityResidentialCourtyardPlanters");
+    finish(shrubs,"CityResidentialCourtyardShrubClusters");
+    finish(seats,"CityResidentialCourtyardBenches");
+    finish(backs,"CityResidentialCourtyardBenchBacks");
+    finish(legs,"CityResidentialCourtyardBenchSupports");
+    finish(posts,"CityResidentialCourtyardLanternPosts");
+    finish(bulbs,"CityResidentialCourtyardLanterns");
+    addTreeInstances(THREE,parent,gardenTrees,shared,false);
+    return{count:yards.length,trees:gardenTrees.length};
+  }
+
   function addCityStreetDetails(THREE, parent, shared, layout) {
     var dummy = new THREE.Object3D();
     function set(mesh, index, x, y, z, yaw, sx, sy, sz) {
@@ -914,6 +1101,35 @@
     ctx.fillStyle = glow; ctx.fillRect(0, 0, 128, 128);
     return textureFromCanvas(THREE, canvas, 1, 1);
   }
+  function createRoadLaneRoute(THREE,halfRoadSpan,roadZ,backRoadZ,laneOffset){
+    var topZ=Math.min(roadZ,backRoadZ)+laneOffset,bottomZ=Math.max(roadZ,backRoadZ)-laneOffset;
+    var leftX=-halfRoadSpan+laneOffset,rightX=halfRoadSpan-laneOffset;
+    var radius=Math.min(1.30,Math.max(.90,Math.min((rightX-leftX)*.045,(bottomZ-topZ)*.085)));
+    var y=-.035;
+    function point(x,z){return new THREE.Vector3(x,y,z);}
+    var start=point(leftX+radius,topZ),path=new THREE.CurvePath();
+    function line(a,b){path.add(new THREE.LineCurve3(a,b));}
+    function turn(a,c,b){path.add(new THREE.QuadraticBezierCurve3(a,c,b));}
+    var tr=point(rightX-radius,topZ);line(start,tr);
+    turn(tr,point(rightX,topZ),point(rightX,topZ+radius));
+    var rb=point(rightX,bottomZ-radius);line(point(rightX,topZ+radius),rb);
+    turn(rb,point(rightX,bottomZ),point(rightX-radius,bottomZ));
+    var bl=point(leftX+radius,bottomZ);line(point(rightX-radius,bottomZ),bl);
+    turn(bl,point(leftX,bottomZ),point(leftX,bottomZ-radius));
+    var lt=point(leftX,topZ+radius);line(point(leftX,bottomZ-radius),lt);
+    turn(lt,point(leftX,topZ),start);
+    path.autoClose=false;return path;
+  }
+  function sampleRoadLaneRoute(path,samples){
+    var routeLength=Math.max(.001,path.getLength());
+    var routeX=new Float32Array(samples),routeZ=new Float32Array(samples),routeYaw=new Float32Array(samples);
+    for(var i=0;i<samples;i++){
+      var p=path.getPointAt(i/samples),t=path.getTangentAt(i/samples).normalize();
+      routeX[i]=p.x;routeZ[i]=p.z;routeYaw[i]=Math.atan2(-t.z,t.x);
+    }
+    return{length:routeLength,x:routeX,z:routeZ,yaw:routeYaw,samples:samples};
+  }
+
   function addTraffic(THREE, parent, roadZ, roadLength, shared, sideRoadX, backRoadZ, lowDetail, trafficSeed) {
     var count = lowDetail ? 4 : 10;
     var bodyGeo = new THREE.BoxGeometry(1.26, .29, .62);
@@ -937,27 +1153,10 @@
     var headlightGlow = lowDetail ? null : createInstance(THREE, parent, glowGeo, glowMaterial, count, true);
     var palette = [0x526e82, 0xb9a17c, 0x8c4f46, 0x303d49, 0x9a9da0, 0x314f4e, 0xc18a52, 0x394a60, 0x35485d, 0x817d72];
 
-    var curvePoints = [
-      new THREE.Vector3(-sideRoadX + 2.1, 0, backRoadZ),
-      new THREE.Vector3(sideRoadX - 2.1, 0, backRoadZ),
-      new THREE.Vector3(sideRoadX, 0, backRoadZ + 2.1),
-      new THREE.Vector3(sideRoadX, 0, roadZ - 2.1),
-      new THREE.Vector3(sideRoadX - 2.1, 0, roadZ),
-      new THREE.Vector3(-sideRoadX + 2.1, 0, roadZ),
-      new THREE.Vector3(-sideRoadX, 0, roadZ - 2.1),
-      new THREE.Vector3(-sideRoadX, 0, backRoadZ + 2.1)
-    ];
-    var route = new THREE.CatmullRomCurve3(curvePoints, true, "centripetal", .18);
-    var routeLength = Math.max(1, route.getLength()), routeSamples = 384;
-    var routeX = new Float32Array(routeSamples), routeZ = new Float32Array(routeSamples);
-    var normalX = new Float32Array(routeSamples), normalZ = new Float32Array(routeSamples), routeYaw = new Float32Array(routeSamples);
-    for (var sampleIndex = 0; sampleIndex < routeSamples; sampleIndex++) {
-      var samplePoint = route.getPointAt(sampleIndex / routeSamples);
-      var sampleTangent = route.getTangentAt(sampleIndex / routeSamples).normalize();
-      routeX[sampleIndex] = samplePoint.x;routeZ[sampleIndex] = samplePoint.z;
-      normalX[sampleIndex] = -sampleTangent.z;normalZ[sampleIndex] = sampleTangent.x;
-      routeYaw[sampleIndex] = Math.atan2(-sampleTangent.z, sampleTangent.x);
-    }
+    // Independent centreline per direction: positions never receive a second lateral normal offset.
+    var routeSamples=512;
+    var forwardRoute=sampleRoadLaneRoute(createRoadLaneRoute(THREE,sideRoadX,roadZ,backRoadZ,.58),routeSamples);
+    var reverseRoute=sampleRoadLaneRoute(createRoadLaneRoute(THREE,sideRoadX,roadZ,backRoadZ,-.58),routeSamples);
     var vehicleProfiles = [
       { body: [1, 1, 1], roof: [1, 1, 1], roofColor: 0x263b4a },
       { body: [1.08, 1.02, 1.04], roof: [1.10, 1.08, 1.06], roofColor: 0x304656 },
@@ -998,17 +1197,15 @@
       if (time - lastTrafficUpdate < 1 / 30) return;
       lastTrafficUpdate = time;
       cars.forEach(function (car, i) {
-        var u = ((car.start + time * car.speed * car.direction / routeLength) % 1 + 1) % 1;
-        var routePosition = u * routeSamples, sampleA = Math.floor(routePosition) % routeSamples;
-        var sampleB = (sampleA + 1) % routeSamples, blend = routePosition - Math.floor(routePosition);
-        var x = routeX[sampleA] + (routeX[sampleB] - routeX[sampleA]) * blend;
-        var z = routeZ[sampleA] + (routeZ[sampleB] - routeZ[sampleA]) * blend;
-        var nx = normalX[sampleA] + (normalX[sampleB] - normalX[sampleA]) * blend;
-        var nz = normalZ[sampleA] + (normalZ[sampleB] - normalZ[sampleA]) * blend;
-        var yawA = routeYaw[sampleA], yawB = routeYaw[sampleB];
-        var yawDelta = Math.atan2(Math.sin(yawB - yawA), Math.cos(yawB - yawA));
-        car.x = x + nx * .54 * car.direction;car.z = z + nz * .54 * car.direction;
-        car.yaw = yawA + yawDelta * blend + (car.direction < 0 ? Math.PI : 0);
+        var laneRoute=car.direction>0?forwardRoute:reverseRoute;
+        var u=((car.start+time*car.speed*car.direction/laneRoute.length)%1+1)%1;
+        var routePosition=u*laneRoute.samples,sampleA=Math.floor(routePosition)%laneRoute.samples;
+        var sampleB=(sampleA+1)%laneRoute.samples,blend=routePosition-Math.floor(routePosition);
+        var yawA=laneRoute.yaw[sampleA],yawB=laneRoute.yaw[sampleB];
+        var yawDelta=Math.atan2(Math.sin(yawB-yawA),Math.cos(yawB-yawA));
+        car.x=laneRoute.x[sampleA]+(laneRoute.x[sampleB]-laneRoute.x[sampleA])*blend;
+        car.z=laneRoute.z[sampleA]+(laneRoute.z[sampleB]-laneRoute.z[sampleA])*blend;
+        car.yaw=yawA+yawDelta*blend+(car.direction<0?Math.PI:0);
         place(body, i, car, 0, 0, 0, car.profile.body);
         place(roof, i, car, -.04, .255, 0, car.profile.roof);
         place(taxiSigns, i, car, -.04, .445, 0, car.profile.taxi ? [1, 1, 1] : [0, 0, 0]);
@@ -1028,18 +1225,10 @@
   }
 
   function addCityTransitBuses(THREE,parent,roadZ,outerRoadZ,outerSideRoadX,shared){
-    var points=[
-      new THREE.Vector3(-outerSideRoadX+2.7,0,roadZ),new THREE.Vector3(outerSideRoadX-2.7,0,roadZ),
-      new THREE.Vector3(outerSideRoadX,0,roadZ+2.4),new THREE.Vector3(outerSideRoadX,0,outerRoadZ-2.4),
-      new THREE.Vector3(outerSideRoadX-2.7,0,outerRoadZ),new THREE.Vector3(-outerSideRoadX+2.7,0,outerRoadZ),
-      new THREE.Vector3(-outerSideRoadX,0,outerRoadZ+2.4),new THREE.Vector3(-outerSideRoadX,0,roadZ-2.4)
-    ];
-    var route=new THREE.CatmullRomCurve3(points,true,"centripetal",.18),length=Math.max(1,route.getLength()),samples=320;
-    var xs=new Float32Array(samples),zs=new Float32Array(samples),nx=new Float32Array(samples),nz=new Float32Array(samples),yaw=new Float32Array(samples);
-    for(var i=0;i<samples;i++){
-      var p=route.getPointAt(i/samples),t=route.getTangentAt(i/samples).normalize();
-      xs[i]=p.x;zs[i]=p.z;nx[i]=-t.z;nz[i]=t.x;yaw[i]=Math.atan2(-t.z,t.x);
-    }
+    // The longer bus body uses a dedicated lane centreline inside the same asphalt width.
+    var samples=512;
+    var forwardRoute=sampleRoadLaneRoute(createRoadLaneRoute(THREE,outerSideRoadX,roadZ,outerRoadZ,1.02),samples);
+    var reverseRoute=sampleRoadLaneRoute(createRoadLaneRoute(THREE,outerSideRoadX,roadZ,outerRoadZ,-1.02),samples);
     var count=2;
     var body=createInstance(THREE,parent,new THREE.BoxGeometry(3.34,.74,.92),
       new THREE.MeshStandardMaterial({color:0xffffff,roughness:.48,metalness:.24}),count,true);
@@ -1080,13 +1269,14 @@
     function update(time){
       if(time-lastUpdate<1/30)return;lastUpdate=time;
       vehicles.forEach(function(vehicle,index){
-        var progress=((vehicle.start+time*vehicle.speed*vehicle.direction/length)%1+1)%1;
-        var sample=progress*samples,a=Math.floor(sample)%samples,b=(a+1)%samples,blend=sample-Math.floor(sample);
-        var x=xs[a]+(xs[b]-xs[a])*blend,z=zs[a]+(zs[b]-zs[a])*blend;
-        var normalX=nx[a]+(nx[b]-nx[a])*blend,normalZ=nz[a]+(nz[b]-nz[a])*blend;
-        var delta=Math.atan2(Math.sin(yaw[b]-yaw[a]),Math.cos(yaw[b]-yaw[a]));
-        vehicle.x=x+normalX*1.37*vehicle.direction;vehicle.z=z+normalZ*1.37*vehicle.direction;
-        vehicle.yaw=yaw[a]+delta*blend+(vehicle.direction<0?Math.PI:0);
+        var laneRoute=vehicle.direction>0?forwardRoute:reverseRoute;
+        var progress=((vehicle.start+time*vehicle.speed*vehicle.direction/laneRoute.length)%1+1)%1;
+        var sample=progress*laneRoute.samples,a=Math.floor(sample)%laneRoute.samples;
+        var b=(a+1)%laneRoute.samples,blend=sample-Math.floor(sample);
+        var delta=Math.atan2(Math.sin(laneRoute.yaw[b]-laneRoute.yaw[a]),Math.cos(laneRoute.yaw[b]-laneRoute.yaw[a]));
+        vehicle.x=laneRoute.x[a]+(laneRoute.x[b]-laneRoute.x[a])*blend;
+        vehicle.z=laneRoute.z[a]+(laneRoute.z[b]-laneRoute.z[a])*blend;
+        vehicle.yaw=laneRoute.yaw[a]+delta*blend+(vehicle.direction<0?Math.PI:0);
         place(body,index,vehicle,0,.31,0);place(roof,index,vehicle,-.03,.76,0);
         place(sideGlass,index*2,vehicle,-.06,.48,.475);place(sideGlass,index*2+1,vehicle,-.06,.48,-.475);
         place(endGlass,index*2,vehicle,1.676,.49,0);place(endGlass,index*2+1,vehicle,-1.676,.49,0);
@@ -1440,8 +1630,20 @@
       }),
       streetSteel: mat(0x536773, .48, .62),
       streetBin: mat(0x31515b, .58, .48),
-      streetPlanter: mat(0x48575d, .86, .08)
+      streetPlanter: mat(0x48575d, .86, .08),
+      yardPaving: mat(0xffffff, .88, .04, { map: createCourtyardPavingTexture(THREE, mobile) }),
+      yardGrass: mat(0xffffff, .98, 0, { map: createGrassTexture(THREE, mobile) }),
+      yardLight: mat(0xe9cb8b, .22, .08, { emissive: 0xffc66c, emissiveIntensity: 1.05 })
     };
+    applyCityPbrShader(shared.brick, "brick");
+    applyCityPbrShader(shared.darkBrick, "brick");
+    applyCityPbrShader(shared.concrete, "concrete");
+    applyCityPbrShader(shared.roof, "stone");
+    applyCityPbrShader(shared.stone, "stone");
+    applyCityPbrShader(shared.streetSteel, "stone");
+    applyCityPbrShader(shared.streetPlanter, "stone");
+    applyCityPbrShader(shared.yardPaving, "stone");
+    applyCityPbrShader(shared.yardGrass, "grass");
 
     // The full spherical shader sky has no rectangular horizon or camera-facing card.
     createSkyDome(THREE, group);
@@ -1470,6 +1672,7 @@
     var farRoadZ = backRoadZ - 15.5;
     var outerRoadZ = farRoadZ - 27.5;
     var asphalt = mat(0xffffff, .38, .24, { map: asphaltTexture, color: 0xffffff });
+    applyCityPbrShader(asphalt, "asphalt");
     var wetMaterial = new THREE.MeshBasicMaterial({
       color: 0x98a4a8,
       transparent: true,
@@ -1480,6 +1683,7 @@
       side: THREE.FrontSide
     });
     var sidewalkMaterial = mat(0x7d898f, .9, .025);
+    applyCityPbrShader(sidewalkMaterial, "stone");
     var marking = new THREE.MeshBasicMaterial({ color: 0xe7ece8, transparent: true, opacity: .88 });
     var curbMaterial = mat(0xb2bbbc, .82, .12);
     var roadSurfaces = new THREE.Group();
@@ -1810,6 +2014,20 @@
       { x: -outerSideRoadX - 3.05, z: (farRoadZ + outerRoadZ) * .5, scale: .84 },
       { x: outerSideRoadX + 3.05, z: (farRoadZ + outerRoadZ) * .5, scale: .84 }
     ];
+    var publicGreenZones = [
+      { x: 0, z: roadZ + 15.5, width: 18, depth: 10 },
+      { x: 0, z: farRoadZ - 14.5, width: 18, depth: 10 },
+      { x: -sideRoadX - 18, z: (roadZ + backRoadZ) / 2, width: 5, depth: 8 },
+      { x: sideRoadX + 18, z: (roadZ + backRoadZ) / 2, width: 5, depth: 8 },
+      { x: -sideRoadX - 18, z: (backRoadZ + farRoadZ) / 2, width: 5, depth: 8 },
+      { x: sideRoadX + 18, z: (backRoadZ + farRoadZ) / 2, width: 5, depth: 8 }
+    ];
+    var courtyardMetrics = addResidentialCourtyards(THREE, group, specs, shared, {
+      roadZ: roadZ, backRoadZ: backRoadZ, farRoadZ: farRoadZ,
+      outerRoadZ: outerRoadZ, frontRoadZ: frontRoadZ,
+      roadWidth: roadWidth, sideRoadX: sideRoadX, outerSideRoadX: outerSideRoadX,
+      streetGridBounds: streetGridBounds, treePositions: trees, publicGreenZones: publicGreenZones
+    });
     addTreeInstances(THREE, group, trees, shared, mobile);
     var lampPositions = [
       { x: -roadLength * .34, z: roadZ + roadWidth / 2 + .62 },
@@ -1873,6 +2091,8 @@
     group.userData.nearbyBuildingCount = buildingBatchMetrics.count;
     group.userData.nearbyBuildingBatches = buildingBatchMetrics.batches;
     group.userData.trafficSignalCount = 4;
+    group.userData.residentialCourtyardCount = courtyardMetrics.count;
+    group.userData.residentialGardenTreeCount = courtyardMetrics.trees;
     group.userData.streetDetailsCount = streetDetails.assets;
     group.userData.streetBannerCount = streetBannerCount;
     group.userData.bicycleCount = streetDetails.civicAssets.bicycles;
@@ -1885,6 +2105,7 @@
       siteWidth: siteWidth, sideRoadX: sideRoadX, outerSideRoadX: outerSideRoadX,
       backRoadZ: backRoadZ, farRoadZ: farRoadZ, frontRoadZ: frontRoadZ,
       outerRoadZ: outerRoadZ, buildingCount: buildingBatchMetrics.count,
+      residentialCourtyardCount: courtyardMetrics.count, residentialGardenTreeCount: courtyardMetrics.trees,
       buildingBatches: buildingBatchMetrics.batches,
       streetGridBounds: streetGridBounds, busStopCount: streetDetails.busStops,
       trafficSignalCount: 4, streetDetailsCount: streetDetails.assets,

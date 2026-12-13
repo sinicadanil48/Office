@@ -229,3 +229,11 @@ Reference URLs:
 - Follow-up geometry review: tactile boarding pads are rotated into the horizontal sidewalk plane. The exported street-grid envelope now includes the full main-boulevard length as well as the outer cross-streets; this metadata does not alter any geometry.
 
 - Corrected the perimeter regression assertion to compare against the measured v16 baseline: 9 existing road segments (10 `addRoad(` occurrences including the function declaration) and 34 nearby building specs. The previous assertion incorrectly expected only one call-site.
+
+
+## 2026-12-13 — Lane-locked traffic, procedural PBR and residential courtyards
+
+- Replaced Catmull-Rom centre routes plus a second normal offset with pre-sampled, rounded lane-centre paths for each travel direction. Cars and buses use independent opposing lane paths and no longer apply a second lateral offset during animation.
+- Added world-space procedural PBR detail to brick, dark brick, concrete, asphalt, stone, and courtyard materials. The shader modifies albedo and roughness while retaining MeshStandardMaterial lighting, maps, emissive response, and shadow behaviour.
+- Added compact residential courtyards using only collision-free gaps around existing low/mid-rise buildings: paving, inset lawn, hedge/fence borders, gate openings, planters, shrubs, benches, lanterns and garden trees.
+- The city perimeter, cross streets, road lengths, nearby building set and skyline bounds are unchanged. Courtyard candidates are rejected when they intersect the current road grid, an existing building, another courtyard, an existing pocket park/tree, or the fixed street-grid bounds.
