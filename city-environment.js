@@ -963,6 +963,12 @@
         if (!atJunction) addRoadMark(streetX, z, .04, 1.05, -.06);
       }
     }
+    function addCrosswalk(centerX, centerZ, alongX) {
+      for (var stripe = 0; stripe < 9; stripe++) {
+        if (alongX) addRoadMark(centerX - .72 + stripe * .18, centerZ, .14, 1.72, -.058);
+        else addRoadMark(centerX, centerZ - .72 + stripe * .18, 1.72, .14, -.058);
+      }
+    }
     crossStreetSpecs.forEach(function (street) {
       var minX = street.z === roadZ ? -roadLength / 2 + 1.5 : -outerSideRoadX + 1.4;
       var maxX = street.z === roadZ ? roadLength / 2 - 1 : outerSideRoadX - 1.4;
