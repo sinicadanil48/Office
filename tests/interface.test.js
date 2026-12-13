@@ -421,3 +421,22 @@ assert.ok(html.includes('id="tbArenaPlayerDoctrine"') && html.includes('id="tbAr
 assert.ok(html.includes('tb-battle-live-tactics-polish') && html.includes('set("tbArenaPlayerDoctrine"') && html.includes('set("tbArenaOpponentDoctrine"'), "Battle tactics must be presented in a dedicated polished strip and updated on each round");
 assert.ok(citySource.includes('flushGroundBatch("BatchedCityAsphalt", asphalt, roadSegments, -.083, true)') && citySource.includes('flushGroundBatch("BatchedCitySidewalks", sidewalkMaterial, sidewalkSegments, -.095, false)'), "Batched city roads must preserve asphalt shadow receiving and render sidewalks with their own material");
 assert.ok(citySource.includes('routeSamples = 384') && citySource.includes('function addPedestrians(') && citySource.includes('updatePedestrians(time)'), "The city must combine cached traffic paths with lightweight pedestrian movement");
+
+const endgameStoreSource = fs.readFileSync(path.join(__dirname, "..", "endgame-store.js"), "utf8");
+const ipoSource = fs.readFileSync(path.join(__dirname, "..", "ipoSystem.js"), "utf8");
+const clanSource = fs.readFileSync(path.join(__dirname, "..", "clanSystem.js"), "utf8");
+const districtSource = fs.readFileSync(path.join(__dirname, "..", "cityMapSystem.js"), "utf8");
+const endgameUiSource = fs.readFileSync(path.join(__dirname, "..", "endgame-ui.js"), "utf8");
+assert.ok(html.includes('id="officeEndgame"') && html.includes('./endgame-ui.js'), "The Business page must mount the IPO, holding and district UI modules");
+assert.ok(html.includes('state.endgame=window.OfficeEndgameStore.normalize') && html.includes('endgame:state.endgame'), "Endgame state must be normalized and included in both browser and cloud save metadata");
+assert.ok(html.includes('hasPenthouse:()=>buildingFloors.some(f=>Number(f?.id)===5'), "IPO eligibility must be tied to the physical fifth floor, Penthouse");
+assert.ok(html.includes('function endgameResetCompany(') && html.includes('resetCorporateProgressState()') && html.includes('state.endgame=persistent'), "IPO must reset the corporate cycle while restoring persistent endgame and battle data");
+assert.ok(html.includes('function endgameStartDistrictBattle(') && html.includes('queueMode:"district"') && html.includes('officeEndgameMap.recordBattle'), "District attacks must use the existing Three.js tower battle and record the completed match");
+assert.ok(html.includes('function applyEndgameTowerSkin(') && html.includes('corporateTowerStyleFor') && battleThreeSource.includes('function setTheme('), "IPO skins must change tower overview materials and the 3D battle palette");
+assert.ok(html.includes('endgameModifiers().incomeMultiplier') && html.includes('officeEndgameFurnitureCost') && html.includes('officeEndgameFloorCost'), "Prestige and shareholder/territory discounts must modify live economy calculations");
+assert.ok(endgameStoreSource.includes('lifetimeStars') && endgameStoreSource.includes('classDamageMultiplier') && endgameStoreSource.includes('constructionDiscount'), "The endgame store must expose permanent prestige, combat and construction modifiers");
+assert.ok(ipoSource.includes('MIN_CAPITAL=250000') && ipoSource.includes('function perform(') && ipoSource.includes('unlockedSkins'), "IPO must calculate offers, gate on capital and unlock permanent tower brands");
+assert.ok(clanSource.includes('function createHolding(') && clanSource.includes('function donate(') && clanSource.includes('function sendChat('), "Holdings must support creation, treasury investment and chat");
+assert.ok(districtSource.includes('function recordBattle(') && districtSource.includes('function fortify(') && districtSource.includes('function tick('), "Districts must support battle influence, fortification and scheduled AI actions");
+assert.ok(endgameUiSource.includes('function renderIpo(') && endgameUiSource.includes('function renderMap(') && endgameUiSource.includes('eg-city-svg'), "Endgame UI must include the IPO dashboard and interactive SVG city map");
+assert.ok(![endgameStoreSource,ipoSource,clanSource,districtSource,endgameUiSource].some(source=>/TODO|FIXME/.test(source)), "Endgame modules must not contain unfinished TODO/FIXME placeholders");
