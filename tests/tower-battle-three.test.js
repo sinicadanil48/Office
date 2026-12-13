@@ -29,7 +29,7 @@ const root={
 assert.equal(arena.mount(root,{}),null,"A device without a loaded WebGL context must gracefully use the existing Canvas fallback");
 assert.equal(arena.mount(null,{}),null,"A missing arena root must be harmless");
 
-assert.equal(arena.version,13,"The arena API exposes exact building floors, preview podiums and cinematic arsenal effects");
+assert.equal(arena.version,14,"The arena API exposes exact floors, cinematic weapons and active shield collision");
 assert.ok(source.includes("function showAbilityCallout(") && source.includes("function activateAbilityVisual("), "The 3D battle renderer must visualize all three corporation abilities");
 assert.ok(source.includes("function dispatchAttack(") && source.includes("function addLaserBeam(") && source.includes("function createAttackArc("), "Doctrine-specific projectiles, laser breach and EMP arcs must be rendered");
 assert.ok(source.includes("function replaceResult(") && source.includes("uOpacity") && source.includes("FogExp2"), "The arena exposes dynamic practice ability results, Fresnel shields and atmospheric fog");
@@ -39,7 +39,7 @@ assert.ok(source.includes("scene.environment=skyEnvironment") && source.includes
 assert.ok(source.includes("new THREE.MeshPhysicalMaterial(") && source.includes("ceilingPanels=new THREE.InstancedMesh") && source.includes("monitors=new THREE.InstancedMesh"), "Tower facades must combine physical glass with visible, instanced office interiors");
 assert.ok(source.includes("env.warmWindow,2200") && source.includes("new THREE.InstancedMesh(shared.skylineWindowGeometry"), "The distant city skyline must stay within its instanced window capacity");
 assert.ok(source.includes("const shieldHex=new THREE.Mesh(new THREE.SphereGeometry") && source.includes("function createShieldContact("), "Defensive shields must show a spherical hex field and localised hit cells");
-assert.ok(source.includes("item.coreMaterial.opacity=.98*(1-t*.48)") && source.includes("function createAttackArc(") && source.includes("new THREE.TorusGeometry(.34+index*.12,.045,9,40)") && source.includes("createShieldContact(item.to,b,item.color)"), "Lasers must have a bright animated core, EMP must create expanding shock rings and blocked hits must spark on the shield");
+assert.ok(source.includes("item.coreMaterial.opacity=.98*(1-t*.48)") && source.includes("function createAttackArc(") && source.includes("new THREE.TorusGeometry(.34+index*.12,.045,9,40)") && source.includes("function shieldIntersection("), "Lasers must have a bright animated core, EMP must create expanding shock rings and active shields must have real collision geometry");
 assert.ok(source.includes("headlightBeamGeometry") && source.includes("beam.position.set(lx,.16,1.5)"), "Moving city traffic must include visible soft headlight beams");
 assert.ok(source.includes("hp<50?1:0") && source.includes("hp<=20?2"), "The tower facade must progressively lose office lighting as HP falls below half");
 assert.ok(source.includes("function releaseTree(target)") && source.includes("releaseTree(scene)") && source.includes("sharedTextureSet.forEach"), "The arena must dispose scene resources and procedural textures on exit");
@@ -50,6 +50,9 @@ assert.ok(source.includes("function createRocketModel(") && source.includes("new
 assert.ok(!source.includes("trailGeometry")&&!source.includes("trailPositions")&&!source.includes("new THREE.Line(trail"), "Rocket trails must use separated exhaust puffs instead of a thin connected line");
 assert.ok(source.includes("road.visible=!previewMode") && source.includes("if(!previewMode){scene.add(car);traffic.push") && source.includes("showcaseBase"), "The lobby tower preview must use an architectural display podium and never place traffic through the building");
 assert.ok(source.includes("const weaponRigs=[]") && source.includes("function weaponOrigin(") && source.includes("function addLaserBeam("), "Each tower must have roof-mounted weapon hardpoints with world-space firing origins and animated laser weapons");
+assert.ok(source.includes("function shieldIntersection(") && source.includes("if(p.lengthSq()<=1)return start.clone();") && source.includes("const shieldHit=shieldIntersection(item.to,previousPoint,point,time);"), "Rockets must detonate on the active ellipsoid shield surface, including when already inside it");
+assert.ok(source.includes("const shieldHit=shieldIntersection(item.to,previousPoint,end,time)") && source.includes("const visibleEnd=shieldHit||end"), "Laser beams and their pulses must terminate at the shield surface rather than pass through");
+assert.ok(source.includes("function rocketTrajectory(") && source.includes("function laserTrajectory(") && source.includes("const phase=weaponIndex*"), "Rocket and laser paths must vary by weapon index and launch phase");
 assert.ok(source.includes("float alpha=(0.02+fresnel*0.2)*uOpacity") && source.includes("(.055+.06*shieldPulse)*data.shieldStrength"), "The shield must stay translucent enough to preserve the skyscraper facade and windows");
 assert.ok(source.includes("const impactLight=new THREE.PointLight(0xffffff,0,18,2)") && source.includes("pushDebris({"), "The mobile arena must reuse impact lighting and cap transient particle allocation");
 assert.ok(source.includes("round.playerLanded===true") && source.includes("round.opponentLanded===true"), "Practice battle rendering must consume independent hit results for both towers");
