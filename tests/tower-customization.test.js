@@ -12,6 +12,9 @@ const site = Customization.calculateSiteLayout(6.3, {
 assert.ok(site.maxZ < site.roadNearEdge, "The architectural podium must stop before the road edge");
 assert.ok(Math.abs((site.roadNearEdge - site.maxZ) - site.roadClearance) < 1e-9, "The podium must preserve its defined road safety clearance");
 assert.ok(site.entrance.z + 0.92 <= site.maxZ, "The VIP carpet and entry steps must remain on the podium");
+assert.ok(site.entrance.z + 1.0 <= site.maxZ, "The full cantilever canopy projection must stay behind the podium edge");
+assert.ok(site.fountain.x - 1.12 - 0.24 >= site.minX, "The fountain's left lounge bench must remain inside the property line");
+assert.ok(site.parking.x + 1.78 + 0.14 <= site.maxX, "The outer EV charging column must remain inside the property line");
 assert.ok(site.fountain.x - site.fountain.radius >= site.minX && site.fountain.x + site.fountain.radius <= site.maxX, "The complete fountain bowl must fit inside the property boundary");
 assert.ok(site.parking.x - site.parking.width / 2 >= site.minX && site.parking.x + site.parking.width / 2 <= site.maxX, "The full EV parking pavilion must fit inside the property boundary");
 assert.ok(site.park.z - site.park.depth / 2 >= site.minZ && site.park.z + site.park.depth / 2 <= site.maxZ, "The sculpture garden must fit inside the property boundary");
