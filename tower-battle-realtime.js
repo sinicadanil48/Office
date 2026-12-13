@@ -4,7 +4,7 @@
  if(root)root.OfficeTowerBattleRealtime=api;
 })(typeof window!=="undefined"?window:globalThis,function(){
  "use strict";
- const EXCHANGE_MS=1800,COOLDOWN_MS=7000,SHIELD_MS=3000,EMP_MS=2600,VOLLEY_MS=2100,MAX_DURATION_MS=25200;
+ const EXCHANGE_MS=1800,COOLDOWN_MS=7000,SHIELD_MS=3000,EMP_MS=2600,VOLLEY_MS=2100,MAX_DURATION_MS=Number.POSITIVE_INFINITY;
  const clamp=(n,min,max)=>Math.max(min,Math.min(max,n));
  const numeric=(n,fallback=0)=>Number.isFinite(Number(n))?Number(n):fallback;
  function createState(now=Date.now()){
@@ -65,10 +65,6 @@
    };
    state.nextExchangeAt+=EXCHANGE_MS;
    if(state.hp.player<=0||state.hp.opponent<=0){
-    state.status="completed";
-    state.winnerSide=state.hp.player===state.hp.opponent?"draw":state.hp.player>state.hp.opponent?"player":"opponent";
-    state.finishedAt=at;
-   }else if(at-state.startedAt>=MAX_DURATION_MS){
     state.status="completed";
     state.winnerSide=state.hp.player===state.hp.opponent?"draw":state.hp.player>state.hp.opponent?"player":"opponent";
     state.finishedAt=at;
