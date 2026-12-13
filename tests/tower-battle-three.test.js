@@ -70,4 +70,6 @@ assert.equal(arena.damageAmount(100,100,false,false),26,"A balanced hit should r
 assert.ok(arena.damageAmount(140,90,true,true)>arena.damageAmount(100,100,false,false),"Critical breach/sabotage must cause additional damage");
 assert.ok(arena.damageAmount(1000,1,true,true)<=38,"HP damage must be capped to preserve multiple tactical exchanges");
 
+assert.ok(source.includes("function createParticleBatch(") && source.includes("if(item.instanced){") && source.includes("createParticleBatch(shards"), "Impact sparks, smoke and tower fragments must use reusable instanced particle batches");
+assert.ok(source.includes("function updateDrones(time)") && source.includes("new THREE.InstancedMesh(shared.boxGeometry,droneBodyMaterial,3)") && source.includes("data.updateDrones?.(time)"), "Each skyscraper must deploy an animated patrol-drone formation without per-drone draw calls");
 console.log("Three.js tower battle: blueprints, fallback, HP damage, ability FX and full tower collapse passed");
