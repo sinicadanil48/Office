@@ -60,10 +60,26 @@
    const target=h.members.find(m=>String(m.id)===String(memberId));if(!target||target.id===me)return false;
    if(target.role==="president")return false;target.role=role;event(target.username+" назначен: "+(role==="vice"?"Вице-президент":"Акционер"),"role");return true;
   }
-  function directory(query="",minLevel=0){
-   const q=String(query||"").toLowerCase();return state().directory.filter(h=>!q||h.name.toLowerCase().includes(q)||h.tag.toLowerCase().includes(q)).filter(h=>(Number(h.level)||1)>=Number(minLevel)).slice(0,30);
+  function currentWeekStart(now=Date.now()){
+   const date=new Date(now),daysSinceMonday=(date.getUTCDay()+6)%7;
+   date.setUTCHours(0,0,0,0);date.setUTCDate(date.getUTCDate()-daysSinceMonday);return date.getTime();
   }
-  return Object.freeze({createHolding,join,leave,donate,sendChat,getBuffs,promote,directory,getHolding:holding,getState:state,getMemberRole:()=>self().role});
+  function rotateWeek(){
+   const hstate=state(),start=currentWeekStart();
+   if((Number(hstate.weekStartedAt)||0)>=start)return false;
+   hstate.weekStartedAt=start;hstate.weeklyContribution=0;
+   hstate.directory.forEach(company=>(company.members||[]).forEach(member=>{member.weeklyContribution=0;}));
+   Store.addEvent(getEnd(),"Началась новая корпоративная неделя · статистика вкладов обновлена","weekly-reset");
+   save();onChange();return true;
+  }
+  function directory(query="",minRating=0){
+   rotateWeek();
+   const q=String(query||"").toLowerCase(),rating=Math.max(0,Number(minRating)||0);
+   return state().directory.filter(h=>!q||h.name.toLowerCase().includes(q)||h.tag.toLowerCase().includes(q)).filter(h=>(Number(h.rating)||1000)>=rating).slice(0,30);
+  }
+  function currentHolding(){rotateWeek();return holding();}
+  function currentState(){rotateWeek();return state();}
+  return Object.freeze({createHolding,join,leave,donate,sendChat,getBuffs,promote,directory,getHolding:currentHolding,getState:currentState,getMemberRole:()=>self().role,rotateWeek,currentWeekStart});
  }
  return Object.freeze({LEVEL_XP,levelFor,create});
 });
