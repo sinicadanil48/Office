@@ -32,7 +32,7 @@
   let rivalPower=initial.rivalPower||{attack:80,defense:82,overall:81};
   let ownName=String(initial.ownName||"ВАША БАШНЯ");
   let rivalName=String(initial.rivalName||"СОПЕРНИК");
-  let active=false,destroyed=false,raf=0,width=320,height=236,dpr=1,lastFrameAt=0;
+  let active=false,destroyed=false,raf=0,width=320,height=236,dpr=1,lastFrameAt=0,lastRafAt=0,frameAccumulator=0;
   let battle=null,finishedResult=null;
   const started=()=>typeof performance!=="undefined"?performance.now():Date.now();
   function setText(el,value){if(el)el.textContent=String(value||"");}
@@ -239,9 +239,10 @@
   function frame(time){
    raf=0;
    if(destroyed||!active)return;
-   const now=Number(time)||started();
-   if(!lastFrameAt||now-lastFrameAt>=frameInterval){lastFrameAt=now;if(!canvas.width||!canvas.height)resize();draw(now);}
-   if(active&&!destroyed)raf=root.ownerDocument.defaultView.requestAnimationFrame(frame);
+   const now=Number(time)||started(),rafDelta=lastRafAt?Math.min(100,Math.max(0,now-lastRafAt)):frameInterval;
+   lastRafAt=now;frameAccumulator+=rafDelta;
+   if(frameAccumulator>=frameInterval){frameAccumulator%=frameInterval;lastFrameAt=now;if(!canvas.width||!canvas.height)resize();draw(now);}
+   if(active&&!destroyed)raf=frameView.requestAnimationFrame(frame);
   }
   function update(next={}){
    if(next.ownPower)ownPower=next.ownPower;
@@ -262,11 +263,11 @@
    const next=!!value;
    if(next===active)return;
    active=next;
-   if(!active){lastFrameAt=0;if(raf){root.ownerDocument.defaultView.cancelAnimationFrame(raf);raf=0;}}
-   else if(active&&!destroyed&&!raf){lastFrameAt=0;raf=root.ownerDocument.defaultView.requestAnimationFrame(frame);}
+   if(!active){lastFrameAt=0;lastRafAt=0;frameAccumulator=0;if(raf){root.ownerDocument.defaultView.cancelAnimationFrame(raf);raf=0;}}
+   else if(active&&!destroyed&&!raf){lastFrameAt=0;lastRafAt=0;frameAccumulator=0;raf=frameView.requestAnimationFrame(frame);}
   }
   function destroy(){
-   destroyed=true;if(raf)root.ownerDocument.defaultView.cancelAnimationFrame(raf);
+   destroyed=true;lastFrameAt=0;lastRafAt=0;frameAccumulator=0;if(raf)root.ownerDocument.defaultView.cancelAnimationFrame(raf);
    if(observer)observer.disconnect();
    root.ownerDocument.defaultView.removeEventListener("resize",resize);
   }
