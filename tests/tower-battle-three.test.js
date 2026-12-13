@@ -92,6 +92,6 @@ assert.ok(source.includes("function createParticleBatch(") && source.includes("i
 assert.ok(source.includes("function updateDrones(time)") && source.includes("new THREE.InstancedMesh(shared.boxGeometry,droneBodyMaterial,3)") && source.includes("data.updateDrones?.(time)"), "Each skyscraper must deploy an animated patrol-drone formation without per-drone draw calls");
 assert.ok(source.includes("previewMode=initial.preview===true") && source.includes("function playContinuous(meta={})") && source.includes("function syncContinuous(next,initialSync=false)"), "The 3D controller must support a live single-tower lobby preview and synchronized continuous HP");
 assert.ok(source.includes("function animateContinuous(time)") && source.includes("function useAbility(side,ability)") && source.includes("VOLLEY_VISUAL_MS"), "The arena must animate real-time exchanges and all three active combat skills");
-assert.ok(source.includes("camera.position.set(distance*(previewMode?.28:.34)") && source.includes("visualSalvo("), "The battle camera must use a three-quarter view and show visible continuous salvos");
+assert.ok(source.includes("camera.position.set(distance*(previewMode?.28:.42)") && source.includes("visualSalvo("), "The battle camera must use a three-quarter view and show visible continuous salvos");
 assert.equal(arena.timing.collapseMs,2600,"Continuous battle must preserve the base-pivot destruction animation");
 console.log("Three.js tower battle: single-tower preview, continuous combat, active abilities and collapse passed");
