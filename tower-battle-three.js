@@ -92,7 +92,7 @@
     floatingLabels.forEach(item=>{
      if(!item.node.isConnected)return;
      const tower=item.side==="player"?playerTower:opponentTower;if(!tower)return;
-     const point=new THREE.Vector3(tower.position.x,.34+tower.userData.spec.height*item.heightFactor,.82).project(camera);
+     const point=labelProjectScratch.set(tower.position.x,.34+tower.userData.spec.height*item.heightFactor,.82).project(camera);
      const x=(point.x*.5+.5)*width,y=(-point.y*.5+.5)*height;
      item.node.style.left=clamp(x,34,width-34)+"px";
      item.node.style.top=clamp(y-item.stackIndex*42,30,height-38)+"px";
@@ -109,6 +109,7 @@
   const calloutLayer=root.ownerDocument.createElement("div");calloutLayer.className="tb-hit-callouts";calloutLayer.setAttribute("aria-hidden","true");root.appendChild(calloutLayer);
    const flashLayer=root.ownerDocument.createElement("div");flashLayer.className="tb-arena-flash";flashLayer.setAttribute("aria-hidden","true");root.appendChild(flashLayer);
    const floatingLabels=[];
+   const labelProjectScratch=new THREE.Vector3();
   const status=$("[data-arena-status]")||$("#tbLiveArenaStatus");
   const roundLabel=$("[data-arena-round]")||$("#tbLiveArenaRound");
   const ownLabel=$("[data-arena-player]")||$("#tbLiveArenaPlayer");
@@ -1130,17 +1131,19 @@
    (item.pulses||[]).forEach(node=>{scene.remove(node);releaseTree(node);});
   }
   let lastEffectsTime=0;
+  const projectileShieldScratch=new THREE.Vector3(),beamShieldScratch=new THREE.Vector3();
+  const rocketUpAxis=new THREE.Vector3(0,1,0),flightDirectionScratch=new THREE.Vector3();
   const debrisDummy=new THREE.Object3D();
   function updateEffects(time){
    const dt=lastEffectsTime?clamp((time-lastEffectsTime)/1000,0,.05):1/60;lastEffectsTime=time;
    const keep=[];
    projectiles.forEach(item=>{
     const t=clamp((time-item.launchTime)/item.duration,0,1);
-    const a=weaponOrigin(item.from,item.weaponIndex),b=item.to.userData.shield.getWorldPosition(new THREE.Vector3());
+    const a=weaponOrigin(item.from,item.weaponIndex),b=item.to.userData.shield.getWorldPosition(projectileShieldScratch);
     const previousT=clamp((time-item.launchTime-dt*1000)/item.duration,0,1),previousPoint=rocketTrajectory(item,previousT,a,b);
     const point=rocketTrajectory(item,t,a,b),shieldHit=shieldIntersection(item.to,previousPoint,point,time);
-    const flightDirection=point.clone().sub(previousPoint).normalize();
-    item.mesh.position.copy(point);item.mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),flightDirection);
+    const flightDirection=flightDirectionScratch.copy(point).sub(previousPoint).normalize();
+    item.mesh.position.copy(point);item.mesh.quaternion.setFromUnitVectors(rocketUpAxis,flightDirection);
     item.mesh.scale.setScalar(.96+Math.sin(time*.045)*.045);
     (item.orbiters||[]).forEach((scout,index)=>{const angle=time*.012+index*Math.PI*2/3;scout.position.set(Math.cos(angle)*.22,Math.sin(angle*1.4)*.12,Math.sin(angle)*.22);});
     (item.trailPuffs||[]).forEach((puff,index)=>{
@@ -1161,7 +1164,7 @@
    });
    projectiles=keep;
    beams=beams.filter(item=>{
-    const t=clamp((time-item.launchTime)/item.duration,0,1),a=weaponOrigin(item.from,item.weaponIndex||0),b=item.to.userData.shield.getWorldPosition(new THREE.Vector3());
+    const t=clamp((time-item.launchTime)/item.duration,0,1),a=weaponOrigin(item.from,item.weaponIndex||0),b=item.to.userData.shield.getWorldPosition(beamShieldScratch);
     const trajectory=progress=>laserTrajectory(item.from,item.to,progress,item.weaponIndex||0,item.launchTime,a,b);
     const count=item.segments.length;let previous=a.clone(),shieldHit=null,visibleFraction=t;
     for(let index=0;index<count;index++){
@@ -1475,12 +1478,16 @@
    else animateLiveQueue(time);
    if(finishSequence)animateFinishSequence(time);
   }
+  const cameraLookScratch=new THREE.Vector3();
   function render(time,frameScale=1){
    const t=time*.001;
    centerCore.rotation.x=t*.55;centerCore.rotation.y=t*.9;centerRing.rotation.z=-t*.3;
-   centerGroup.children.slice(2).forEach((item,index)=>{item.rotation.y+=.0015*(index+1)*frameScale;});
+   for(let index=2;index<centerGroup.children.length;index++){
+    centerGroup.children[index].rotation.y+=.0015*(index-1)*frameScale;
+   }
    stars.rotation.y=t*.006;updateCity(time);
-   [playerTower,opponentTower].forEach((tower,index)=>{
+   for(let index=0;index<2;index++){
+    const tower=index===0?playerTower:opponentTower;
     if(!tower)return;
     const data=tower.userData;data.updateDrones?.(time);
     const hit=data.damageUntil>time,emped=data.empUntil>time,shielded=data.shieldUntil>time&&!emped,charging=data.chargeUntil>time;
@@ -1515,13 +1522,13 @@
      data.structure.position.set(0,-.34,0);
      const shake=hit?Math.sin(time*.08+index)*.055:0;tower.position.set(data.baseX+shake,0,0);
     }
-   });
+   }
    const shakeTime=Math.max(0,cameraShakeUntil-time);
    const shake=shakeTime>0?cameraShakeStrength*(shakeTime/540):0;
    const jitterX=Math.sin(time*.09)*shake,jitterY=Math.cos(time*.12)*shake*.55;
    camera.position.lerp(cameraTargetPosition,.045);
    camera.position.x+=Math.sin(t*.52)*.035+jitterX;camera.position.y+=Math.cos(t*.43)*.025+jitterY;
-   const look=new THREE.Vector3().copy(cameraTargetLook);
+   const look=cameraLookScratch.copy(cameraTargetLook);
    look.x+=Math.sin(t*.37)*.035+jitterX*.18;look.y+=Math.cos(t*.41)*.022+jitterY*.12;
    camera.lookAt(look);
    updateFloatingLabels();animateBattle(time);updateEffects(time);renderer.render(scene,camera);
