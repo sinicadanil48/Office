@@ -5978,18 +5978,20 @@ function updateAutomaticPartitionDoors(nowMs){
  });
 }
 let threeRenderRaf=0,threeRenderLoopEnabled=false,threeLastDoorUpdateAt=0;
-let threeLoopErrorAt=0,threeLoopFailureCount=0,threeLastScheduledRenderAt=0;
+let threeLoopErrorAt=0,threeLoopFailureCount=0,threeLastScheduledRenderAt=0,threeLastRafAt=0,threeRenderAccumulator=0;
 function startThreeRenderLoop(){
  if(window.__officeGrowth3DActive||threeRenderLoopEnabled||threeContextLost)return;
  threeRenderLoopEnabled=true;
- threeLastScheduledRenderAt=0;
+ threeLastScheduledRenderAt=0;threeLastRafAt=0;threeRenderAccumulator=0;
  const renderInterval=1000/60;
  const frame=(frameTime)=>{
   if(!threeRenderLoopEnabled)return;
   try{
-   // Keep the full-detail scene, but cap mobile GPU submissions at ~40fps.
-   if(!threeLastScheduledRenderAt||frameTime-threeLastScheduledRenderAt>=renderInterval){
-    threeLastScheduledRenderAt=frameTime;
+   const rafDelta=threeLastRafAt?Math.min(100,Math.max(0,frameTime-threeLastRafAt)):renderInterval;
+   threeLastRafAt=frameTime;threeRenderAccumulator+=rafDelta;
+   // A phase accumulator keeps a true 60fps target on 60/90/120Hz displays without exceeding it.
+   if(threeRenderAccumulator>=renderInterval){
+    threeRenderAccumulator%=renderInterval;threeLastScheduledRenderAt=frameTime;
     renderThreeScene();
     threeLoopFailureCount=0;
    }
@@ -6026,7 +6028,7 @@ function startThreeRenderLoop(){
  };
  threeRenderRaf=requestAnimationFrame(frame);
 }
-function stopThreeRenderLoop(){threeRenderLoopEnabled=false;threeLastScheduledRenderAt=0;if(threeRenderRaf){cancelAnimationFrame(threeRenderRaf);threeRenderRaf=0;}}
+function stopThreeRenderLoop(){threeRenderLoopEnabled=false;threeLastScheduledRenderAt=0;threeLastRafAt=0;threeRenderAccumulator=0;if(threeRenderRaf){cancelAnimationFrame(threeRenderRaf);threeRenderRaf=0;}}
 function requestThreeRender(){if(!window.__officeGrowth3DActive&&threeRenderer&&(floorPageActive||towerOverviewActive)&&!document.hidden)startThreeRenderLoop();}
 
 const OFFICE_ACHIEVEMENTS=[
