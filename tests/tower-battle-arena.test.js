@@ -1,7 +1,7 @@
 const assert=require("node:assert/strict");
 const arena=require("../tower-battle-arena.js");
 const arenaSource=require("node:fs").readFileSync(require("node:path").join(__dirname,"..","tower-battle-arena.js"),"utf8");
-assert.ok(arenaSource.includes("const frameInterval=1000/60;"),"Canvas fallback battles must also render at 60fps");
+assert.ok(arenaSource.includes("const frameInterval=1000/60;")&&arenaSource.includes("frameAccumulator+=rafDelta")&&arenaSource.includes("frameAccumulator>=frameInterval"),"Canvas fallback battles must also phase-accumulate 60fps on common display refresh rates");
 
 function makeContext(){
  const gradient={addColorStop(){}};
