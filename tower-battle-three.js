@@ -794,14 +794,9 @@
     const commandTower=new THREE.Mesh(new THREE.CylinderGeometry(.22,.38,.86,6),profileFrame);
     commandTower.position.y=towerTop+.75;structure.add(commandTower);
    }
-   if(skin==="biotech"||skin==="cyberpunk")profile.userData.distinctiveSilhouette=true;
-   profile.userData.skinId=skin;
-   profile.userData.totalHeight=top;
-   freezeThreeStaticTransforms(profile);
-   return profile;
-  }
-  buildTowerArchitectureProfile();
- let previewHit=null;
+   structure.userData.architectureSkinId=architectureSkin;
+   structure.userData.hasStructuralProfile=true;
+   if(architectureSkin==="biotech"){
     const planterMaterial=material(0x536e61,0x26392d,{metalness:.18,roughness:.88});
     const leafMaterial=material(0x3b9a68,0x174d32,{metalness:.06,roughness:.9});
     const solarMaterial=material(0x24465f,0x15344a,{metalness:.72,roughness:.22});
