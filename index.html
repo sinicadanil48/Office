@@ -6376,141 +6376,169 @@ function towerBuildOverview(mainStack=false,overviewMode=towerOverviewMode,inclu
  // These external profiles are structural geometry and remain outside the editable office volume.
  function buildTowerArchitectureProfile(){
   if(mainStack||isGarageOverview||!floors.length)return null;
-  const skin=String(state.towerSkinId||"standard"),height=(floors.length-1)*FLOOR_SPACING+FLOOR_WALL_HEIGHT;
+  const skin=String(state.towerSkinId||"standard");
+  const height=(floors.length-1)*FLOOR_SPACING+FLOOR_WALL_HEIGHT;
   const half=maxFloorSize/2,front=half+.12,side=half+.12,top=height;
   const profile=new THREE.Group();profile.name="TowerArchitectureProfile_"+skin;root.add(profile);
-  const frame=makeMat(CORPORATE_TOWER_STYLE.frame,.34,.82,{envMapIntensity:.85});
-  const trim=makeMat(CORPORATE_TOWER_STYLE.frameBand,.28,.84,{metalness:.86});
-  const gold=makeMat(CORPORATE_TOWER_STYLE.gold,.24,.82,{emissive:CORPORATE_TOWER_STYLE.gold,emissiveIntensity:.22});
-  const accent=makeMat(CORPORATE_TOWER_STYLE.glow,.22,.52,{emissive:CORPORATE_TOWER_STYLE.glow,emissiveIntensity:.82});
-  const secondary=makeMat(CORPORATE_TOWER_STYLE.warm,.25,.58,{emissive:CORPORATE_TOWER_STYLE.warm,emissiveIntensity:.2});
-  const glass=makeMat(CORPORATE_TOWER_STYLE.glass,.16,.34,{transparent:true,opacity:.30,depthWrite:false,emissive:CORPORATE_TOWER_STYLE.glassEmissive,emissiveIntensity:.18});
+  const frame=makeMat(CORPORATE_TOWER_STYLE.frame,.30,.86,{envMapIntensity:.92});
+  const trim=makeMat(CORPORATE_TOWER_STYLE.frameBand,.26,.88,{metalness:.9});
+  const gold=makeMat(CORPORATE_TOWER_STYLE.gold,.20,.86,{emissive:CORPORATE_TOWER_STYLE.gold,emissiveIntensity:.18});
+  const accent=makeMat(CORPORATE_TOWER_STYLE.glow,.22,.58,{emissive:CORPORATE_TOWER_STYLE.glow,emissiveIntensity:.74});
+  const secondary=makeMat(CORPORATE_TOWER_STYLE.warm,.25,.58,{emissive:CORPORATE_TOWER_STYLE.warm,emissiveIntensity:.18});
+  const glass=makeMat(CORPORATE_TOWER_STYLE.glass,.14,.36,{transparent:true,opacity:.27,depthWrite:false,emissive:CORPORATE_TOWER_STYLE.glassEmissive,emissiveIntensity:.2,side:THREE.DoubleSide});
   const beam=(w,h,d,material,x,y,z,rz=0,rx=0)=>{const mesh=box(profile,w,h,d,material,x,y,z);mesh.rotation.set(rx,0,rz);return mesh;};
-  const addPillar=(x,z,rTop,rBottom,material,segments=8)=>cylinder(profile,rTop,rBottom,Math.max(1.2,top+.18),segments,material,x,(top+.18)/2,z);
+  const pillar=(x,z,rTop,rBottom,material,segments=10)=>cylinder(profile,rTop,rBottom,Math.max(1.2,top+.2),segments,material,x,(top+.2)/2,z);
+  const torus=(radius,tube,material,x,y,z)=>{const mesh=new THREE.Mesh(new THREE.TorusGeometry(radius,tube,9,56),material);mesh.position.set(x,y,z);profile.add(mesh);return mesh;};
+  const addCrownLabel=(text,x,y,z)=>{
+   const c=document.createElement("canvas");c.width=512;c.height=128;
+   const ctx=c.getContext("2d");if(!ctx)return;
+   ctx.fillStyle="#091725";ctx.fillRect(0,0,512,128);ctx.strokeStyle="#"+Number(CORPORATE_TOWER_STYLE.gold).toString(16).padStart(6,"0");ctx.lineWidth=5;ctx.strokeRect(4,4,504,120);
+   ctx.fillStyle="#f1f5ef";ctx.font="900 48px Arial";ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillText(String(text).slice(0,18),256,64);
+   const texture=new THREE.CanvasTexture(c);texture.colorSpace=THREE.SRGBColorSpace;
+   const sprite=new THREE.Mesh(new THREE.PlaneGeometry(1.9,.48),new THREE.MeshBasicMaterial({map:texture,transparent:true,toneMapped:false,side:THREE.DoubleSide}));
+   sprite.position.set(x,y,z);profile.add(sprite);
+  };
   if(skin==="standard"){
-   // Four champagne corner mullions, two transfer belts and a distinct mechanical crown.
+   // A restrained high-rise: four deep corner megacolumns, transfer belts and a glazed mechanical crown.
    for(const x of [-1,1])for(const z of [-1,1]){
-    beam(.18,top+.16,.18,frame,x*(half+.10),top/2,z*(half+.10));
-    beam(.045,top-.24,.045,gold,x*(half+.205),top/2,z*(half+.205));
-   }
-   for(const level of [Math.max(1,Math.floor(floors.length*.5)),floors.length-1]){
-    const y=level*FLOOR_SPACING+.12;
-    beam(maxFloorSize+.62,.105,.18,trim,0,y,front);
-    beam(maxFloorSize+.62,.105,.18,trim,0,y,-front);
-    beam(.18,.105,maxFloorSize+.62,trim,side,y,0);
-    beam(.18,.105,maxFloorSize+.62,trim,-side,y,0);
-   }
-   beam(maxFloorSize*.70,.24,maxFloorSize*.70,trim,0,top+.16,0);
-   beam(maxFloorSize*.46,.82,maxFloorSize*.46,glass,0,top+.64,0);
-   for(const x of [-.78,.78])beam(.09,1.0,.09,gold,x,top+.66,0);
-  }else if(skin==="cyberpunk"){
-   // Offset exoskeleton blades, diagonal braces, suspended skybridges and a split neon crown.
-   const bladeX=half+.46;
-   for(const x of [-bladeX,bladeX]){
-    beam(.28,top+1.15,.22,frame,x,top/2+.24,0);
-    beam(.075,top+.82,.075,accent,x+(x<0?-.17:.17),top/2+.20,.16);
-    for(const z of [-side,side])beam(.16,top*.56,.18,frame,x,top*.62,z);
-   }
-   for(const z of [front,-front]){
-    for(const sideSign of [-1,1]){
-     const brace=beam(.13,top*.91,.15,trim,sideSign*1.34,top*.5,z,sideSign*.31);
-     brace.position.x+=sideSign*.06;
-     beam(.11,top*.91,.16,accent,sideSign*1.34,top*.5,z,-sideSign*.31);
-    }
-   }
-   for(const y of [top*.38,top*.72]){
-    beam(maxFloorSize+1.05,.14,.42,frame,0,y,front+.18);
-    beam(maxFloorSize+1.05,.14,.42,frame,0,y,-front-.18);
-    beam(.42,.14,maxFloorSize+.70,frame,side+.18,y,0);
-    beam(.42,.14,maxFloorSize+.70,frame,-side-.18,y,0);
-   }
-   for(const x of [-.82,.82]){
-    cylinder(profile,.075,.15,1.8,8,trim,x,top+.88,0);
-    const spire=new THREE.Mesh(new THREE.ConeGeometry(.15,.72,6),accent);spire.position.set(x,top+2.12,0);profile.add(spire);
-   }
-   const crownRing=new THREE.Mesh(new THREE.TorusGeometry(1.12,.035,8,48),accent);crownRing.position.set(0,top+1.9,0);profile.add(crownRing);
-  }else if(skin==="golden"){
-   // Four classical colonnades, two broad setbacks and an unmistakable tapered crown.
-   for(const x of [-1,1])for(const z of [-1,1]){
-    addPillar(x*(half+.14),z*(half+.14),.12,.20,gold,10);
-    cylinder(profile,.28,.30,.15,10,trim,x*(half+.14),.22,z*(half+.14));
-    cylinder(profile,.22,.28,.16,10,gold,x*(half+.14),top+.10,z*(half+.14));
+    pillar(x*(half+.13),z*(half+.13),.105,.18,frame,10);
+    beam(.045,top*.92,.045,gold,x*(half+.255),top*.48,z*(half+.255));
+    beam(.22,.20,.22,trim,x*(half+.13),.22,z*(half+.13));
    }
    for(const level of [Math.max(1,Math.floor(floors.length*.34)),Math.max(2,Math.floor(floors.length*.68)),floors.length-1]){
-    const y=level*FLOOR_SPACING+.18,ledge=maxFloorSize+(level===floors.length-1?.82:.48);
-    beam(ledge,.16,.20,gold,0,y,front);
-    beam(ledge,.16,.20,gold,0,y,-front);
-    beam(.20,.16,ledge,gold,side,y,0);
-    beam(.20,.16,ledge,gold,-side,y,0);
+    const y=level*FLOOR_SPACING+.13,w=maxFloorSize+(level===floors.length-1?.74:.42);
+    beam(w,.14,.22,trim,0,y,front+.04);beam(w,.14,.22,trim,0,y,-front-.04);
+    beam(.22,.14,w,trim,side+.04,y,0);beam(.22,.14,w,trim,-side-.04,y,0);
+    beam(w*.72,.025,.035,accent,0,y+.085,front+.17);
    }
-   beam(maxFloorSize*.78,.28,maxFloorSize*.78,trim,0,top+.22,0);
-   cylinder(profile,.72,1.24,1.22,8,gold,0,top+.94,0);
-   cylinder(profile,.46,.74,.46,8,trim,0,top+1.78,0);
-   const crown=new THREE.Mesh(new THREE.ConeGeometry(.72,.94,8),gold);crown.position.set(0,top+2.48,0);profile.add(crown);
-   for(let i=0;i<8;i++){
-    const a=i*Math.PI/4,x=Math.cos(a)*1.02,z=Math.sin(a)*1.02;
-    cylinder(profile,.055,.10,.95,6,gold,x,top+.98,z);
-    const finial=new THREE.Mesh(new THREE.ConeGeometry(.12,.34,6),secondary);finial.position.set(x,top+1.62,z);profile.add(finial);
+   beam(maxFloorSize*.74,.22,maxFloorSize*.74,trim,0,top+.16,0);
+   beam(maxFloorSize*.56,.90,maxFloorSize*.52,frame,0,top+.70,0);
+   beam(maxFloorSize*.48,.055,maxFloorSize*.44,glass,0,top+1.18,0);
+   for(const x of [-.92,.92]){
+    beam(.085,1.35,.085,gold,x,top+.82,0);
+    const beacon=new THREE.Mesh(new THREE.SphereGeometry(.085,12,10),accent);beacon.position.set(x,top+1.55,0);profile.add(beacon);
+   }
+   addCrownLabel("CORPORATE HQ",0,top+.92,half*.30);
+  }else if(skin==="cyberpunk"){
+   // Twin offset spires with a diagonal exoskeleton and two suspended transfer bridges.
+   const bladeX=half+.48;
+   for(const x of [-bladeX,bladeX]){
+    beam(.34,top+1.7,.32,frame,x,top*.5+.52,0);
+    beam(.085,top+1.38,.09,accent,x+(x<0?-.19:.19),top*.5+.50,.18);
+    for(const z of [-side-.10,side+.10]){
+     const rib=beam(.18,top*.84,.22,trim,x*.58,top*.50,z,x<0?-.24:.24);
+     rib.position.x+=x<0?-.12:.12;
+    }
+    pillar(x,0,.09,.16,accent,8);
+    const spike=new THREE.Mesh(new THREE.ConeGeometry(.18,.88,6),secondary);spike.position.set(x,top+1.55,0);profile.add(spike);
+   }
+   for(const z of [front+.18,-front-.18]){
+    for(const y of [top*.28,top*.56,top*.82]){
+     beam(maxFloorSize+1.10,.15,.46,frame,0,y,z);
+     beam(maxFloorSize*.42,.10,.045,accent,0,y+.10,z+(z>0?.25:-.25));
+    }
+    for(const sign of [-1,1]){
+     beam(.15,top*.93,.17,trim,sign*1.25,top*.49,z,sign*.30);
+     beam(.09,top*.78,.10,accent,sign*1.50,top*.48,z,-sign*.28);
+    }
+   }
+   const crownRing=torus(1.24,.035,accent,0,top+1.82,0);crownRing.rotation.x=Math.PI/2;
+   for(const x of [-.72,.72]){
+    pillar(x,0,.055,.12,trim,8);
+    const orb=new THREE.Mesh(new THREE.OctahedronGeometry(.17,1),accent);orb.position.set(x,top+2.55,0);profile.add(orb);
+   }
+  }else if(skin==="golden"){
+   // Monumental luxury tower: real stepped setbacks, classical colonnade and a faceted lantern crown.
+   for(const x of [-1,1])for(const z of [-1,1]){
+    pillar(x*(half+.16),z*(half+.16),.14,.24,gold,12);
+    cylinder(profile,.26,.32,.18,12,trim,x*(half+.16),.22,z*(half+.16));
+    cylinder(profile,.22,.30,.16,12,gold,x*(half+.16),top+.08,z*(half+.16));
+   }
+   for(const level of [Math.max(1,Math.floor(floors.length*.28)),Math.max(2,Math.floor(floors.length*.56)),Math.max(3,floors.length-1)]){
+    const y=level*FLOOR_SPACING+.17,ledge=maxFloorSize+(level===floors.length-1?1.05:.56);
+    beam(ledge,.22,.25,gold,0,y,front+.04);beam(ledge,.22,.25,gold,0,y,-front-.04);
+    beam(.25,.22,ledge,gold,side+.04,y,0);beam(.25,.22,ledge,gold,-side-.04,y,0);
+    beam(ledge*.72,.05,.06,secondary,0,y+.13,front+.19);
+   }
+   beam(maxFloorSize*.86,.34,maxFloorSize*.86,trim,0,top+.20,0);
+   cylinder(profile,.76,1.15,.88,10,gold,0,top+.76,0);
+   cylinder(profile,.52,.78,.42,10,trim,0,top+1.42,0);
+   const crown=new THREE.Mesh(new THREE.ConeGeometry(.78,1.15,10),gold);crown.position.set(0,top+2.18,0);profile.add(crown);
+   for(let i=0;i<10;i++){
+    const angle=i*Math.PI/5,x=Math.cos(angle)*1.12,z=Math.sin(angle)*1.12;
+    pillar(x,z,.045,.085,.72,gold,8);
+    const finial=new THREE.Mesh(new THREE.ConeGeometry(.095,.30,6),secondary);finial.position.set(x,top+1.28,z);profile.add(finial);
    }
   }else if(skin==="biotech"){
-   // Continuous planted terraces, vertical green ribs and a glass rooftop conservatory.
-   const planters=[],foliage=[],terraceFrames=[];
-   const unitBoxGeometry=towerGeometry("box|1|1|1",()=>new THREE.BoxGeometry(1,1,1));
+   // A vertical garden campus: continuous balconies, real planter lips, vertical fins and a conservatory crown.
+   const terraceFrames=[],planters=[],foliage=[];
    for(let floorIndex=0;floorIndex<floors.length;floorIndex++){
-    const y=floorIndex*FLOOR_SPACING+.38;
-    for(const x of [-1,1]){
-     for(const z of [-1,1]){
-      const px=x*(half+.16),pz=z*(half+.16);
-      terraceFrames.push({x:px,y:y,z:pz,sx:.38,sy:.14,sz:.38});
-      planters.push({x:px*.82,y:y+.22,z:pz*.82,sx:.42,sy:.12,sz:.40});
-      foliage.push({x:px*.82,y:y+.45,z:pz*.82,sx:.32,sy:.36,sz:.30,ry:floorIndex*.37+x*.2+z*.13});
+    const y=floorIndex*FLOOR_SPACING+.40;
+    const offsets=[-1,1];
+    for(const sign of offsets){
+     terraceFrames.push({x:0,y,z:sign*(half+.19),sx:maxFloorSize+.66,sy:.12,sz:.34});
+     terraceFrames.push({x:sign*(half+.19),y,z:0,sx:.34,sy:.12,sz:maxFloorSize+.66});
+     for(let i=0;i<5;i++){
+      const along=-half+.48+i*((maxFloorSize-.96)/4);
+      planters.push({x:along,y:y+.17,z:sign*(half+.22),sx:.54,sy:.14,sz:.28});
+      foliage.push({x:along-.10,y:y+.42,z:sign*(half+.23),sx:.24,sy:.34,sz:.22,ry:floorIndex*.31+i*.6});
+      foliage.push({x:along+.13,y:y+.39,z:sign*(half+.22),sx:.21,sy:.28,sz:.21,ry:floorIndex*.27+i*.42});
      }
     }
    }
-   const terraceMesh=new THREE.InstancedMesh(unitBoxGeometry,trim,terraceFrames.length);
-   const planterMesh=new THREE.InstancedMesh(unitBoxGeometry,frame,planters.length);
-   const leafMaterial=makeMat(0x39875b,.86,.04,{roughness:.9});
+   const unitBox=towerGeometry("box|1|1|1",()=>new THREE.BoxGeometry(1,1,1));
+   const terraceMesh=new THREE.InstancedMesh(unitBox,trim,terraceFrames.length);
+   const planterMesh=new THREE.InstancedMesh(unitBox,frame,planters.length);
+   const leafMaterial=makeMat(0x39875b,.90,.025,{roughness:.94});
    const foliageMesh=new THREE.InstancedMesh(new THREE.IcosahedronGeometry(.5,1),leafMaterial,foliage.length);
    const dummy=new THREE.Object3D();
-   const writeInstances=(mesh,items)=>{for(let index=0;index<items.length;index++){const item=items[index];dummy.position.set(item.x,item.y,item.z);dummy.rotation.set(item.rx||0,item.ry||0,item.rz||0);dummy.scale.set(item.sx,item.sy,item.sz);dummy.updateMatrix();mesh.setMatrixAt(index,dummy.matrix);}mesh.instanceMatrix.needsUpdate=true;};
-   writeInstances(terraceMesh,terraceFrames);writeInstances(planterMesh,planters);writeInstances(foliageMesh,foliage);
+   const write=(mesh,items)=>{for(let i=0;i<items.length;i++){const item=items[i];dummy.position.set(item.x,item.y,item.z);dummy.rotation.set(item.rx||0,item.ry||0,item.rz||0);dummy.scale.set(item.sx,item.sy,item.sz);dummy.updateMatrix();mesh.setMatrixAt(i,dummy.matrix);}mesh.instanceMatrix.needsUpdate=true;};
+   write(terraceMesh,terraceFrames);write(planterMesh,planters);write(foliageMesh,foliage);
    profile.add(terraceMesh,planterMesh,foliageMesh);
    for(const x of [-1,1]){
-    beam(.13,top+.2,.13,frame,x*(half+.16),top/2,0);
-    beam(.045,top+.1,.045,accent,x*(half+.25),top/2,.14);
+    beam(.14,top+.3,.14,frame,x*(half+.19),top/2,0);
+    beam(.045,top+.14,.045,accent,x*(half+.32),top/2,.12);
    }
-   const greenhouseMaterial=new THREE.MeshPhysicalMaterial({color:0x9bdac5,transparent:true,opacity:.19,roughness:.12,metalness:.12,clearcoat:1,depthWrite:false,side:THREE.DoubleSide});
-   const dome=new THREE.Mesh(new THREE.SphereGeometry(1,24,12,0,Math.PI*2,0,Math.PI/2),greenhouseMaterial);
-   dome.scale.set(1.24,.78,1.02);dome.position.set(0,top+.30,0);profile.add(dome);
+   const greenhouseMaterial=new THREE.MeshPhysicalMaterial({color:0x9bdac5,transparent:true,opacity:.21,roughness:.10,metalness:.08,clearcoat:1,depthWrite:false,side:THREE.DoubleSide});
+   const dome=new THREE.Mesh(new THREE.SphereGeometry(1,28,14,0,Math.PI*2,0,Math.PI/2),greenhouseMaterial);
+   dome.scale.set(1.42,.84,1.18);dome.position.set(0,top+.34,0);profile.add(dome);
+   for(let i=0;i<12;i++){
+    const angle=i*Math.PI/6;
+    beam(.035,.88,.035,accent,Math.cos(angle)*1.12,top+.69,Math.sin(angle)*.92);
+   }
+   const ring=torus(1.27,.032,trim,0,top+.30,0);ring.rotation.x=Math.PI/2;
+   const solarCanopy=new THREE.InstancedMesh(unitBox,makeMat(0x20485a,.2,.78),8);
    for(let i=0;i<8;i++){
-    const a=i*Math.PI/4;
-    beam(.035,.76,.035,accent,Math.cos(a)*.95,top+.66,Math.sin(a)*.78);
+    const x=-1.05+i*.30;const dummySolar=new THREE.Object3D();
+    dummySolar.position.set(x,top+.90,-.38);dummySolar.scale.set(.25,.035,.68);dummySolar.rotation.set(-.12,0,0);dummySolar.updateMatrix();solarCanopy.setMatrixAt(i,dummySolar.matrix);
    }
-   const greenhouseRing=new THREE.Mesh(new THREE.TorusGeometry(1.12,.035,8,48),trim);greenhouseRing.position.set(0,top+.28,0);profile.add(greenhouseRing);
+   solarCanopy.instanceMatrix.needsUpdate=true;profile.add(solarCanopy);
   }else if(skin==="citadel"){
-   // Heavy corner bastions, angled load-bearing buttresses and a defensive crown.
-   const bastionHeight=top+1.1;
+   // Defensive monolith: corner bastions, angled load-bearing buttresses and a crenellated parapet.
+   const bastionHeight=top+1.35;
    for(const x of [-1,1])for(const z of [-1,1]){
-    const px=x*(half+.34),pz=z*(half+.30);
-    cylinder(profile,.25,.47,bastionHeight,6,frame,px,bastionHeight/2,pz);
-    const armor=beam(.43,bastionHeight*.92,.28,trim,px,top*.48,pz,x*.22);
-    const slit=beam(.055,top*.72,.045,accent,px+x*.20,top*.48,pz+z*.18,x*.22);
-    cylinder(profile,.32,.38,.18,6,trim,px,top+.1,pz);
-    const cap=new THREE.Mesh(new THREE.ConeGeometry(.33,.56,6),frame);cap.position.set(px,top+.47,pz);profile.add(cap);
+    const px=x*(half+.36),pz=z*(half+.30);
+    cylinder(profile,.24,.48,bastionHeight,6,frame,px,bastionHeight/2,pz);
+    const armor=beam(.48,bastionHeight*.94,.34,trim,px,top*.48,pz,x*.21);
+    const slit=beam(.052,top*.70,.04,accent,px+x*.24,top*.48,pz+z*.17,x*.21);
+    slit.position.x+=x*.03;
+    cylinder(profile,.34,.40,.20,6,trim,px,top+.10,pz);
+    const cap=new THREE.Mesh(new THREE.ConeGeometry(.35,.60,6),frame);cap.position.set(px,top+.50,pz);profile.add(cap);
    }
-   for(const y of [top*.25,top*.52,top*.78]){
-    beam(.15,.18,maxFloorSize+1.15,trim,0,y,front+.12);
-    beam(.15,.18,maxFloorSize+1.15,trim,0,y,-front-.12);
-    beam(maxFloorSize+1.15,.18,.15,trim,side+.12,y,0);
-    beam(maxFloorSize+1.15,.18,.15,trim,-side-.12,y,0);
+   for(const y of [top*.22,top*.49,top*.76]){
+    beam(maxFloorSize+1.18,.19,.18,trim,0,y,front+.14);
+    beam(maxFloorSize+1.18,.19,.18,trim,0,y,-front-.14);
+    beam(.18,.19,maxFloorSize+1.18,trim,side+.14,y,0);
+    beam(.18,.19,maxFloorSize+1.18,trim,-side-.14,y,0);
    }
-   for(let index=0;index<9;index++){
-    const x=-half+index*(maxFloorSize/8);
-    beam(.22,.42,.18,frame,x,top+.22,front);
-    beam(.22,.42,.18,frame,x,top+.22,-front);
+   for(let i=0;i<11;i++){
+    const x=-half+.12+i*((maxFloorSize-.24)/10);
+    beam(.20,.52,.20,frame,x,top+.25,front+.08);
+    beam(.20,.52,.20,frame,x,top+.25,-front-.08);
    }
-   beam(.78,.32,.78,trim,0,top+.20,0);
-   cylinder(profile,.24,.34,.76,8,frame,0,top+.68,0);
+   beam(maxFloorSize*.82,.28,maxFloorSize*.82,trim,0,top+.17,0);
+   cylinder(profile,.30,.44,.92,8,frame,0,top+.72,0);
+   const crown=new THREE.Mesh(new THREE.ConeGeometry(.38,.60,8),accent);crown.position.set(0,top+1.48,0);profile.add(crown);
   }
   profile.userData.skinId=skin;
   profile.userData.totalHeight=top;
