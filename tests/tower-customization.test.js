@@ -39,6 +39,8 @@ for (const nodeName of ["VIPAtriumGrandEntrance", "GrandMusicFountainBasin", "Ex
 }
 assert.ok(designSource.includes("new THREE.CanvasTexture(canvas)") && designSource.includes("new THREE.InstancedMesh"), "The media display must use a procedural CanvasTexture and repeated architectural details must be instanced");
 assert.ok(designSource.includes("const geometryCache = new Map()") && designSource.includes('cachedGeometry("box:') && designSource.includes('cachedGeometry("cylinder:'), "Repeated accessory primitives must reuse GPU geometry instead of allocating duplicate buffers");
+assert.ok(designSource.includes('const unitBoxGeometry = cachedGeometry("box:unit", () => new THREE.BoxGeometry(1, 1, 1))'), "The shared unit box cache must initialize from a real geometry factory");
+assert.ok(!designSource.includes('const unitBoxGeometry = cachedGeometry("box:unit", () => unitBoxGeometry)'), "The unit box cache factory must not access its own uninitialized binding");
 assert.ok(designSource.includes("const jetDummy = new THREE.Object3D()") && !designSource.includes("const dummy = new THREE.Object3D();\n        entry.transforms.forEach"), "Fountain animation must reuse its matrix helper instead of allocating every rendered frame");
 assert.ok(designSource.includes("ExecutiveFleetPart_") && !designSource.includes("const buildExecutiveCar ="), "The three complete premium vehicles must be batched by shared instanced geometry to reduce draw calls");
 assert.ok(designSource.includes("group.userData.dispose = () =>") && designSource.includes("node.castShadow = false") && designSource.includes("node.receiveShadow = false"), "Territory resources must be disposable and must not create black blob shadows");
