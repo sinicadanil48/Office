@@ -6086,9 +6086,12 @@ function towerBuildOverview(mainStack=false,overviewMode=towerOverviewMode,inclu
    }
   });
   if(Number(floor.id)>0&&window.OfficeTowerCustomization){
+   const initialArchitectureSkin=state.towerSkinId||"standard";
    const architectureDetails=new THREE.Group();architectureDetails.name="ArchitectureFloorDetails_"+floor.id;level.add(architectureDetails);
-   window.OfficeTowerCustomization.decorateFloor(THREE,architectureDetails,state.towerSkinId||"standard",floorSize,wallH,index);
-   freezeThreeStaticTransforms(architectureDetails);floorEntry.architectureDetails=architectureDetails;
+   window.OfficeTowerCustomization.decorateFloor(THREE,architectureDetails,initialArchitectureSkin,floorSize,wallH,index);
+   freezeThreeStaticTransforms(architectureDetails);
+   floorEntry.architectureDetails=architectureDetails;
+   floorEntry.architectureDetailsBySkin=new Map([[initialArchitectureSkin,architectureDetails]]);
   }
   floorMeshes.push({id:floor.id,mesh:base,active});
   if(mainStack&&!active){
@@ -6358,10 +6361,12 @@ function towerBuildOverview(mainStack=false,overviewMode=towerOverviewMode,inclu
  };
  buildPenthouseRoof();
  let roofArchitectureDetails=null;
+ const roofArchitectureDetailsCache=new Map();
  if(window.OfficeTowerCustomization&&floors.length&&Number(floors[floors.length-1]?.id)>0){
-  roofArchitectureDetails=new THREE.Group();roofArchitectureDetails.name="RoofArchitectureDetails";roofGroup.add(roofArchitectureDetails);
-  window.OfficeTowerCustomization.decorateRoof(THREE,roofArchitectureDetails,state.towerSkinId||"standard",maxFloorSize,(floors.length-1)*FLOOR_SPACING+FLOOR_WALL_HEIGHT+.11);
-  freezeThreeStaticTransforms(roofArchitectureDetails);
+  const initialArchitectureSkin=state.towerSkinId||"standard";
+  roofArchitectureDetails=new THREE.Group();roofArchitectureDetails.name="RoofArchitectureDetails_"+initialArchitectureSkin;roofGroup.add(roofArchitectureDetails);
+  window.OfficeTowerCustomization.decorateRoof(THREE,roofArchitectureDetails,initialArchitectureSkin,maxFloorSize,(floors.length-1)*FLOOR_SPACING+FLOOR_WALL_HEIGHT+.11);
+  freezeThreeStaticTransforms(roofArchitectureDetails);roofArchitectureDetailsCache.set(initialArchitectureSkin,roofArchitectureDetails);
  }
  freezeThreeStaticTransforms(roofGroup);
  root.userData.updateArchitecture=(skinId)=>{
@@ -6370,7 +6375,6 @@ function towerBuildOverview(mainStack=false,overviewMode=towerOverviewMode,inclu
    for(const material of materials||[]){
     if(material.color)material.color.setHex(color);
     if(emissiveColor!==undefined&&material.emissive)material.emissive.setHex(emissiveColor);
-    material.needsUpdate=true;
    }
   };
   for(const entry of floorGroups){
@@ -6386,26 +6390,31 @@ function towerBuildOverview(mainStack=false,overviewMode=towerOverviewMode,inclu
     entry.floorFinish.material=makeArchitecturalFloorMaterial(Number(entry.id),entry.gridSize,selected);
     previous?.dispose?.();
    }
-   if(entry.architectureDetails){
-    const old=entry.architectureDetails;entry.group.remove(old);disposeThreeTree(old);entry.architectureDetails=null;
-   }
+   if(entry.architectureDetails)entry.architectureDetails.visible=false;
    if(Number(entry.id)>0&&window.OfficeTowerCustomization){
-    const details=new THREE.Group();details.name="ArchitectureFloorDetails_"+entry.id;entry.group.add(details);
-    window.OfficeTowerCustomization.decorateFloor(THREE,details,selected,entry.floorSize,entry.wallHeight,entry.id);
-    freezeThreeStaticTransforms(details);entry.architectureDetails=details;
+    const cache=entry.architectureDetailsBySkin||(entry.architectureDetailsBySkin=new Map());
+    let details=cache.get(selected);
+    if(!details){
+     details=new THREE.Group();details.name="ArchitectureFloorDetails_"+entry.id+"_"+selected;entry.group.add(details);
+     window.OfficeTowerCustomization.decorateFloor(THREE,details,selected,entry.floorSize,entry.wallHeight,entry.id);
+     freezeThreeStaticTransforms(details);cache.set(selected,details);
+    }
+    details.visible=true;entry.architectureDetails=details;
    }
   }
   const roofColorMap={frame:style.frame,band:style.frameBand,glass:style.glass,accent:style.cyan,gold:style.gold,warm:style.warm};
   for(const [role,materials] of Object.entries(roofStyleMaterials)){
    setMaterialColor(materials,roofColorMap[role],role==="glass"?style.glassEmissive:role==="accent"?style.cyan:role==="gold"?style.gold:role==="warm"?style.warm:undefined);
   }
-  if(roofArchitectureDetails){
-   const old=roofArchitectureDetails;roofGroup.remove(old);disposeThreeTree(old);roofArchitectureDetails=null;
-  }
+  if(roofArchitectureDetails)roofArchitectureDetails.visible=false;
   if(window.OfficeTowerCustomization&&floors.length&&Number(floors[floors.length-1]?.id)>0){
-   roofArchitectureDetails=new THREE.Group();roofArchitectureDetails.name="RoofArchitectureDetails";roofGroup.add(roofArchitectureDetails);
-   window.OfficeTowerCustomization.decorateRoof(THREE,roofArchitectureDetails,selected,maxFloorSize,(floors.length-1)*FLOOR_SPACING+FLOOR_WALL_HEIGHT+.11);
-   freezeThreeStaticTransforms(roofArchitectureDetails);
+   roofArchitectureDetails=roofArchitectureDetailsCache.get(selected)||null;
+   if(!roofArchitectureDetails){
+    roofArchitectureDetails=new THREE.Group();roofArchitectureDetails.name="RoofArchitectureDetails_"+selected;roofGroup.add(roofArchitectureDetails);
+    window.OfficeTowerCustomization.decorateRoof(THREE,roofArchitectureDetails,selected,maxFloorSize,(floors.length-1)*FLOOR_SPACING+FLOOR_WALL_HEIGHT+.11);
+    freezeThreeStaticTransforms(roofArchitectureDetails);roofArchitectureDetailsCache.set(selected,roofArchitectureDetails);
+   }
+   roofArchitectureDetails.visible=true;
   }
   if(towerArchitectureProfile)towerArchitectureProfile.visible=false;
   if(towerArchitectureProfileCache.has(selected)){
