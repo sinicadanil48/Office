@@ -370,6 +370,51 @@
     skylineWindowCount++;
    }
   }
+  // A layered business district replaces the flat row of cube silhouettes behind the arena.
+  const skylineLandmarks=[
+   {x:-11.1,z:-19.5,w:2.25,d:1.55,h:10.4,type:"artdeco"},
+   {x:-8.35,z:-22.8,w:1.72,d:1.35,h:7.6,type:"glass"},
+   {x:9.15,z:-20.2,w:2.10,d:1.48,h:9.2,type:"stepped"},
+   {x:12.0,z:-24.2,w:1.95,d:1.42,h:8.1,type:"glass"},
+   {x:-14.0,z:-27.5,w:2.2,d:1.7,h:7.2,type:"stepped"},
+   {x:14.5,z:-29.0,w:2.35,d:1.8,h:8.6,type:"artdeco"}
+  ];
+  const skylineTrim=material(0x364b57,0x152832,{metalness:.72,roughness:.36});
+  const skylineGlass=material(0x547b89,0x173a47,{emissiveIntensity:.56,metalness:.22,roughness:.2});
+  const landmarkDummy=new THREE.Object3D();
+  for(let buildingIndex=0;buildingIndex<skylineLandmarks.length;buildingIndex++){
+   const item=skylineLandmarks[buildingIndex];
+   const block=new THREE.Mesh(shared.boxGeometry,env.skyline);
+   block.scale.set(item.w,item.h,item.d);block.position.set(item.x,item.h/2-.08,item.z);skyline.add(block);
+   const podium=new THREE.Mesh(shared.boxGeometry,skylineTrim);
+   podium.scale.set(item.w+.22,.36,item.d+.20);podium.position.set(item.x,.12,item.z);skyline.add(podium);
+   const roofCap=new THREE.Mesh(shared.boxGeometry,skylineTrim);
+   roofCap.scale.set(item.w+.16,.16,item.d+.14);roofCap.position.set(item.x,item.h-.04,item.z);skyline.add(roofCap);
+   const frontZ=item.z+item.d/2+.025,rows=Math.floor(item.h/.54),cols=Math.max(2,Math.floor(item.w/.30));
+   for(let row=0;row<rows;row++)for(let col=0;col<cols;col++){
+    landmarkDummy.position.set(item.x+(col-(cols-1)/2)*(item.w/(cols+.15)),.43+row*.52,frontZ);
+    landmarkDummy.scale.set(.12,.22,.025);landmarkDummy.rotation.set(0,0,0);landmarkDummy.updateMatrix();
+    skylineWindows.setMatrixAt(skylineWindowCount,landmarkDummy.matrix);
+    const color=(row+col+buildingIndex)%6===0?0x77c8ca:(row+buildingIndex)%4===0?0xffd5a0:0xc2d0cf;
+    skylineWindows.setColorAt(skylineWindowCount,new THREE.Color(color));
+    skylineWindowCount++;
+   }
+   for(const side of [-1,1]){
+    const fin=new THREE.Mesh(shared.boxGeometry,skylineTrim);
+    fin.scale.set(.065,item.h*.92,.12);fin.position.set(item.x+side*(item.w*.39),item.h*.47,item.z+item.d/2+.04);skyline.add(fin);
+   }
+   if(item.type==="artdeco"){
+    const crown=new THREE.Mesh(new THREE.CylinderGeometry(.10,.62,1.15,4),skylineTrim);
+    crown.rotation.y=Math.PI/4;crown.position.set(item.x,item.h+.60,item.z);skyline.add(crown);
+    const needle=new THREE.Mesh(shared.poleGeometry,skylineTrim);
+    needle.scale.set(.42,1.65,.42);needle.position.set(item.x,item.h+1.93,item.z);skyline.add(needle);
+   }else if(item.type==="stepped"){
+    const setback=new THREE.Mesh(shared.boxGeometry,env.skyline);
+    setback.scale.set(item.w*.70,.9,item.d*.72);setback.position.set(item.x,item.h+.46,item.z);skyline.add(setback);
+    const beacon=new THREE.Mesh(new THREE.OctahedronGeometry(.16,1),env.coolWindow);
+    beacon.position.set(item.x,item.h+1.05,item.z);skyline.add(beacon);
+   }
+  }
   skylineWindows.count=skylineWindowCount;skylineWindows.instanceMatrix.needsUpdate=true;
   if(skylineWindows.instanceColor)skylineWindows.instanceColor.needsUpdate=true;skyline.add(skylineWindows);
   const park=new THREE.Group();park.name="ExecutiveArenaLandscapedDistrict";scene.add(park);
