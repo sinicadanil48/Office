@@ -1372,7 +1372,7 @@ window.addEventListener("unhandledrejection",function(e){showOfficeFatal("Unhand
 <script src="./clanSystem.js?v=20261213-endgame-v3"></script>
 <script src="./cityMapSystem.js?v=20261213-endgame-v3"></script>
 <script src="./endgame-ui.js?v=20261213-endgame-v3"></script>
-<script src="./tower-customization.js?v=20261214-unit-box-cache-fix-v1"></script>
+<script src="./tower-customization.js?v=20261214-architecture-only-insignia-v1"></script>
 <script>
 (function(){
 "use strict";
@@ -6136,7 +6136,7 @@ function towerBuildOverview(mainStack=false,overviewMode=towerOverviewMode,inclu
   if(skin==="standard"){
    // A restrained high-rise: four deep corner megacolumns, transfer belts and a glazed mechanical crown.
    for(const x of [-1,1])for(const z of [-1,1]){
-    pillar(x*(half+.13),z*(half+.13),.105,.18,frame,10);
+    pillar(x*(half+.24),z*(half+.24),.105,.18,frame,10);
     beam(.045,top*.92,.045,gold,x*(half+.255),top*.48,z*(half+.255));
     beam(.22,.20,.22,trim,x*(half+.13),.22,z*(half+.13));
    }
@@ -6177,9 +6177,9 @@ function towerBuildOverview(mainStack=false,overviewMode=towerOverviewMode,inclu
   }else if(skin==="golden"){
    // A real stepped luxury profile with a classical colonnade and a faceted lantern crown.
    for(const x of [-1,1])for(const z of [-1,1]){
-    pillar(x*(half+.16),z*(half+.16),.14,.24,gold,12);
-    cylinder(profile,.26,.32,.18,12,trim,x*(half+.16),.22,z*(half+.16));
-    cylinder(profile,.22,.30,.16,12,gold,x*(half+.16),top+.08,z*(half+.16));
+    pillar(x*(half+.31),z*(half+.31),.14,.24,gold,12);
+    cylinder(profile,.18,.22,.18,12,trim,x*(half+.34),.22,z*(half+.34));
+    cylinder(profile,.18,.22,.16,12,gold,x*(half+.36),top+.08,z*(half+.36));
    }
    for(const level of [Math.max(1,Math.floor(floors.length*.28)),Math.max(2,Math.floor(floors.length*.56)),Math.max(3,floors.length-1)]){
     const y=level*FLOOR_SPACING+.17,ledge=maxFloorSize+(level===floors.length-1?1.05:.56);
@@ -6425,7 +6425,6 @@ function towerBuildOverview(mainStack=false,overviewMode=towerOverviewMode,inclu
  };
  let beacon=null;
  if(!mainStack){const towerX=landscape?.towerSiteX||0;beacon=new THREE.PointLight(0x42c8e8,1.8,15);beacon.position.set(towerX+maxFloorSize*.35,(floors.length-1)*FLOOR_SPACING+2.8,-maxFloorSize*.34);root.add(beacon);const warm=new THREE.PointLight(0xf4bd62,1.0,12);warm.position.set(towerX-maxFloorSize*.32,Math.max(1,(floors.length-1)*FLOOR_SPACING+1.8),maxFloorSize*.25);root.add(warm);}
- const territoryDecor=!mainStack&&window.OfficeTowerCustomization?window.OfficeTowerCustomization.buildScene(THREE,root,state,{towerSize:maxFloorSize,site:landscape,corporateName:state.viewing?.nick||player,username:state.viewing?.username||state.viewing?.nick||player}):null;
  root.userData.animate=now=>{
   if(cityEnvironment&&cityEnvironment.update){try{cityEnvironment.update(now);}catch(cityError){console.warn("Office City traffic animation stopped safely.",cityError);cityEnvironment.update=null;}}
   for(let index=0;index<animationWorkers.length;index++){
@@ -6441,7 +6440,6 @@ function towerBuildOverview(mainStack=false,overviewMode=towerOverviewMode,inclu
    const car=towerCars[index],x=((car.startX+now*car.speed+carRange*.5)%carRange+carRange)%carRange-carRange*.5;
    car.group.position.x=x;
   }
-  if(territoryDecor?.userData?.update)territoryDecor.userData.update(now);
   if(beacon)beacon.intensity=1.6+.3*Math.sin(now*2.1);
   if(roofBeacon)roofBeacon.intensity=1.0+.28*Math.sin(now*1.6);
  };
