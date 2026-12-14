@@ -3822,7 +3822,7 @@ function makeArchitecturalFloorMaterial(tier,n,skinId=state.towerSkinId||"standa
  textures.map.repeat.set(repeat,repeat);textures.bumpMap.repeat.set(repeat,repeat);textures.roughnessMap.repeat.set(repeat,repeat);
  return new THREE.MeshStandardMaterial({color:0xffffff,map:textures.map,bumpMap:textures.bumpMap,bumpScale:.018,roughnessMap:textures.roughnessMap,roughness:textures.roughness,metalness:textures.metal});
 }
-function corporateTowerStyleForfunction corporateTowerStyleFor(skin){
+function corporateTowerStyleFor(skin){
  const base={frame:0x202a30,frameBand:0x263239,glass:0x8ba9ae,glassEmissive:0x273b3e,cyan:0x42cfc6,gold:0xd4ad70,warm:0xf4c987,shadow:0x111b21};
  if(skin==="cyberpunk")return {...base,frame:0x101827,frameBand:0x18263e,glass:0x567ca2,glassEmissive:0x1e3268,cyan:0x25dfe7,gold:0xb17bff,warm:0x58e8ed,shadow:0x070b17};
  if(skin==="golden")return {...base,frame:0x594323,frameBand:0x745a31,glass:0xc6aa76,glassEmissive:0x5c421c,cyan:0xe8c66d,gold:0xffd66e,warm:0xffe6a3,shadow:0x211606};
