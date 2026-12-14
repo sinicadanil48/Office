@@ -22,7 +22,7 @@
     const target = profile && typeof profile === "object" ? profile : {};
     const legacy = target.endgame && target.endgame.ipo ? target.endgame.ipo : {};
     const legacyUnlocked = Array.isArray(legacy.unlockedSkins) ? legacy.unlockedSkins : [];
-    const imported = legacyUnlocked.filter(id => id === "standard" || id === "cyberpunk" || id === "golden");
+    const imported = legacyUnlocked.filter(id => VALID_SKINS.has(id));
     const unlockedSkins = unique([...(Array.isArray(target.unlockedTowerSkins) ? target.unlockedTowerSkins : ["standard"]), ...imported])
       .filter(id => VALID_SKINS.has(id));
     if (!unlockedSkins.includes("standard")) unlockedSkins.unshift("standard");
