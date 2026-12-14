@@ -924,9 +924,12 @@
    const profileTrim=material(colors.bright,colors.bright,{metalness:.88,roughness:.22,emissiveIntensity:.3});
    const profileGlow=new THREE.MeshBasicMaterial({color:colors.secondary,transparent:true,opacity:.88,blending:THREE.AdditiveBlending,depthWrite:false});
    const profileGlass=material(colors.glass,colors.main,{transparent:true,opacity:.24,depthWrite:false,metalness:.2,roughness:.12});
+   const profileBeamBatches=new Map();
    const profileBeam=(w,h,d,mat,x,y,z,rz=0,rx=0)=>{
-    const mesh=new THREE.Mesh(shared.boxGeometry,mat);
-    mesh.scale.set(w,h,d);mesh.position.set(x,y,z);mesh.rotation.set(rx,0,rz);structure.add(mesh);return mesh;
+    const transform=new THREE.Object3D();
+    transform.scale.set(w,h,d);transform.position.set(x,y,z);transform.rotation.set(rx,0,rz);
+    let batch=profileBeamBatches.get(mat);if(!batch){batch=[];profileBeamBatches.set(mat,batch);}
+    batch.push(transform);return transform;
    };
    const towerTop=.34+spec.height;
    if(architectureSkin==="standard"){
@@ -952,31 +955,22 @@
     }
     profileBeam(2.08,.055,1.82,profileGlow,0,towerTop+1.12,0);
    }else if(architectureSkin==="cyberpunk"){
-    // Two offset towers, diagonal exoskeletons and elevated bridge decks make a readable split silhouette.
-    for(const x of [-1,1]){
-     profileBeam(.32,spec.height+1.62,.26,profileFrame,x*1.66,towerTop*.5+.58,0);
-     profileBeam(.075,spec.height+1.18,.08,profileGlow,x*1.82,towerTop*.5+.54,.18);
-     for(const z of [-1,1]){
-      const brace=profileBeam(.16,spec.height*.94,.20,profileTrim,x*1.02,towerTop*.50,z*1.22,x*.30);
-      brace.position.x+=x*.13;
-      profileBeam(.085,spec.height*.82,.10,profileGlow,x*1.19,towerTop*.48,z*1.34,-x*.28);
-     }
-     const bladeCap=new THREE.Mesh(new THREE.ConeGeometry(.20,.82,6),profileGlow);
-     bladeCap.position.set(x*1.66,towerTop+1.60,0);structure.add(bladeCap);
+    // Neo-industrial tower: calm asymmetric fins, precise transfer belts and one offset crown mast.
+    const finX=1.50;
+    for(const sign of [-1,1]){
+     profileBeam(.24,spec.height+1.05,.30,profileFrame,sign*finX,towerTop*.5+.32,0,sign*.055);
+     profileBeam(.045,spec.height+.72,.05,profileGlow,sign*(finX+.16),towerTop*.5+.28,.10,sign*.055);
     }
-    for(const y of [.34,.70]){
-     profileBeam(3.72,.18,.50,profileFrame,0,towerTop*y,1.36);
-     profileBeam(3.72,.18,.50,profileFrame,0,towerTop*y,-1.36);
-     profileBeam(.5,.18,2.94,profileFrame,1.60,towerTop*y,0);
-     profileBeam(.5,.18,2.94,profileFrame,-1.60,towerTop*y,0);
-     profileBeam(3.25,.035,.035,profileGlow,0,towerTop*y+.12,1.64);
+    for(const y of [.36,.71]){
+     for(const z of [-1,1])profileBeam(3.26,.12,.20,profileTrim,0,towerTop*y,z*1.22);
+     for(const x of [-1,1])profileBeam(.20,.12,2.48,profileTrim,x*1.50,towerTop*y,0);
+     profileBeam(2.65,.03,.035,profileGlow,0,towerTop*y+.075,1.37);
     }
-    const crownRing=new THREE.Mesh(new THREE.TorusGeometry(1.15,.035,8,48),profileGlow);
-    crownRing.position.y=towerTop+1.82;structure.add(crownRing);
-    for(const x of [-.78,.78]){
-     const mast=new THREE.Mesh(new THREE.CylinderGeometry(.04,.11,1.55,8),profileTrim);
-     mast.position.set(x,towerTop+1.05,0);structure.add(mast);
-    }
+    profileBeam(2.62,.18,2.10,profileFrame,0,towerTop+.16,0);
+    profileBeam(1.68,.74,1.38,profileGlass,.22,towerTop+.62,0);
+    profileBeam(2.10,.045,.04,profileGlow,0,towerTop+1.02,0);
+    profileBeam(.12,1.22,.12,profileTrim,.72,towerTop+.80,-.34);
+    profileBeam(.04,.82,.04,profileGlow,.80,towerTop+.88,-.30);
    }else if(architectureSkin==="golden"){
     // A real stepped luxury profile: colonnaded corners, three setbacks and a faceted lantern crown.
     for(const x of [-1,1])for(const z of [-1,1]){
@@ -1072,6 +1066,11 @@
     commandTower.position.y=towerTop+.75;structure.add(commandTower);
     const commandCap=new THREE.Mesh(new THREE.ConeGeometry(.28,.48,6),profileGlow);
     commandCap.position.y=towerTop+1.42;structure.add(commandCap);
+   }
+   for(const [batchMaterial,transforms] of profileBeamBatches){
+    const batch=new THREE.InstancedMesh(shared.boxGeometry,batchMaterial,transforms.length);
+    for(let index=0;index<transforms.length;index++){transforms[index].updateMatrix();batch.setMatrixAt(index,transforms[index].matrix);}
+    batch.instanceMatrix.needsUpdate=true;batch.castShadow=false;batch.receiveShadow=false;structure.add(batch);
    }
    structure.userData.architectureSkinId=architectureSkin;
    structure.userData.hasStructuralProfile=true;
