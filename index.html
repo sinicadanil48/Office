@@ -6136,9 +6136,11 @@ function towerBuildOverview(mainStack=false,overviewMode=towerOverviewMode,inclu
  // materials remain independent, while shared GPU geometry is disposed once with the scene.
  const towerPrimitiveGeometries=new Map();
  const towerGeometry=(key,create)=>{let geometry=towerPrimitiveGeometries.get(key);if(!geometry){geometry=create();towerPrimitiveGeometries.set(key,geometry);}return geometry;};
- const box=(parent,w,h,d,material,x,y,z)=>{const geometry=towerGeometry("box|"+[w,h,d].join("|"),()=>new THREE.BoxGeometry(w,h,d)),mesh=new THREE.Mesh(geometry,material);mesh.position.set(x,y,z);parent.add(mesh);return mesh;};
- const cylinder=(parent,rt,rb,h,segments,material,x,y,z)=>{const geometry=towerGeometry("cylinder|"+[rt,rb,h,segments].join("|"),()=>new THREE.CylinderGeometry(rt,rb,h,segments)),mesh=new THREE.Mesh(geometry,material);mesh.position.set(x,y,z);parent.add(mesh);return mesh;};
- const sphere=(parent,r,material,x,y,z,sx=1,sy=1,sz=1)=>{const geometry=towerGeometry("sphere|"+r,()=>new THREE.SphereGeometry(r,8,6)),mesh=new THREE.Mesh(geometry,material);mesh.position.set(x,y,z);mesh.scale.set(sx,sy,sz);parent.add(mesh);return mesh;};
+ const unitBoxGeometry=towerGeometry("box|1|1|1",()=>new THREE.BoxGeometry(1,1,1));
+ const unitSphereGeometry=towerGeometry("sphere|unit",()=>new THREE.SphereGeometry(1,10,8));
+ const box=(parent,w,h,d,material,x,y,z)=>{const mesh=new THREE.Mesh(unitBoxGeometry,material);mesh.position.set(x,y,z);mesh.scale.set(w,h,d);parent.add(mesh);return mesh;};
+ const cylinder=(parent,rt,rb,h,segments,material,x,y,z)=>{const radius=Math.max(Math.abs(rt),Math.abs(rb),.0001),top=rt/radius,bottom=rb/radius,key="cylinder|"+[top.toFixed(4),bottom.toFixed(4),segments].join("|"),geometry=towerGeometry(key,()=>new THREE.CylinderGeometry(top,bottom,1,segments)),mesh=new THREE.Mesh(geometry,material);mesh.position.set(x,y,z);mesh.scale.set(radius,h,radius);parent.add(mesh);return mesh;};
+ const sphere=(parent,r,material,x,y,z,sx=1,sy=1,sz=1)=>{const mesh=new THREE.Mesh(unitSphereGeometry,material);mesh.position.set(x,y,z);mesh.scale.set(r*sx,r*sy,r*sz);parent.add(mesh);return mesh;};
  const label=(parent,text,x,y,z,active)=>{const c=document.createElement("canvas");c.width=640;c.height=180;const g=c.getContext("2d");g.fillStyle=active?"rgba(8,21,34,.96)":"rgba(8,14,24,.96)";g.fillRect(0,0,640,180);g.strokeStyle=active?"#e8bd68":"#91a6bd";g.lineWidth=9;g.strokeRect(5,5,630,170);g.fillStyle=active?"#fff0c8":"#e2e8f0";g.font="900 58px Arial";g.textAlign="center";g.textBaseline="middle";g.shadowColor="#000";g.shadowBlur=8;g.fillText(String(text||"ЭТАЖ").toUpperCase(),320,92,590);const texture=new THREE.CanvasTexture(c);texture.colorSpace=THREE.SRGBColorSpace;const sprite=new THREE.Mesh(new THREE.PlaneGeometry(2.55,.72),new THREE.MeshBasicMaterial({map:texture,transparent:true,side:THREE.DoubleSide,depthWrite:false}));sprite.position.set(x,y,z);sprite.renderOrder=10;parent.add(sprite);};
  const addPlant=(parent,x,z,active)=>{const pot=makeMat(active?0xb77b41:0x544d42,.86),leaf=makeMat(active?0x3e9b69:0x244033,.82);cylinder(parent,.12,.15,.2,7,pot,x,.1,z);sphere(parent,.22,leaf,x,.38,z,.72,1.1,.72);for(let i=0;i<4;i++){const a=i*Math.PI/2,mesh=new THREE.Mesh(new THREE.ConeGeometry(.075,.34,5),leaf);mesh.position.set(x+Math.cos(a)*.12,.43,z+Math.sin(a)*.12);mesh.rotation.z=Math.cos(a)*-.38;mesh.rotation.x=Math.sin(a)*.38;parent.add(mesh);}};
  const addWorker=(parent,x,z,color,phase=0,active=true)=>{const group=new THREE.Group();group.position.set(x,0,z);parent.add(group);const shirt=makeMat(active?color:Math.floor(color*.34),.78),pants=makeMat(active?0x27374b:0x121b25,.86),skin=makeMat(active?0xe7bd91:0x665c55,.82),hair=makeMat(active?0x2b211b:0x161b22,.9),shoe=makeMat(active?0x111827:0x0a1018,.7);box(group,.19,.25,.14,shirt,0,.38,0);const head=sphere(group,.095,skin,0,.58,.01,.95,1.1,.9);sphere(group,.098,hair,0,.65,-.005,1.03,.55,.98);const left=box(group,.055,.22,.06,shirt,-.13,.37,.025),right=box(group,.055,.22,.06,shirt,.13,.37,.025);left.rotation.z=-.42;right.rotation.z=.42;box(group,.065,.22,.07,pants,-.055,.15,.015);box(group,.065,.22,.07,pants,.055,.15,.015);box(group,.07,.045,.12,shoe,-.055,.035,.045);box(group,.07,.045,.12,shoe,.055,.035,.045);animationWorkers.push({left,right,head,phase,active});};
@@ -6391,7 +6393,8 @@ function towerBuildOverview(mainStack=false,overviewMode=towerOverviewMode,inclu
   const accent=makeMat(CORPORATE_TOWER_STYLE.glow,.22,.58,{emissive:CORPORATE_TOWER_STYLE.glow,emissiveIntensity:.74});
   const secondary=makeMat(CORPORATE_TOWER_STYLE.warm,.25,.58,{emissive:CORPORATE_TOWER_STYLE.warm,emissiveIntensity:.18});
   const glass=makeMat(CORPORATE_TOWER_STYLE.glass,.14,.36,{transparent:true,opacity:.27,depthWrite:false,emissive:CORPORATE_TOWER_STYLE.glassEmissive,emissiveIntensity:.2,side:THREE.DoubleSide});
-  const beam=(w,h,d,material,x,y,z,rz=0,rx=0)=>{const mesh=box(profile,w,h,d,material,x,y,z);mesh.rotation.set(rx,0,rz);return mesh;};
+  const beamBatches=new Map();
+  const beam=(w,h,d,material,x,y,z,rz=0,rx=0)=>{const transform=new THREE.Object3D();transform.position.set(x,y,z);transform.scale.set(w,h,d);transform.rotation.set(rx,0,rz);let batch=beamBatches.get(material);if(!batch){batch=[];beamBatches.set(material,batch);}batch.push(transform);return transform;};
   const pillar=(x,z,rTop,rBottom,material,segments=10)=>cylinder(profile,rTop,rBottom,Math.max(1.2,top+.2),segments,material,x,(top+.2)/2,z);
   const torus=(radius,tube,material,x,y,z)=>{const mesh=new THREE.Mesh(new THREE.TorusGeometry(radius,tube,9,56),material);mesh.position.set(x,y,z);profile.add(mesh);return mesh;};
   const addCrownLabel=(text,x,y,z)=>{
@@ -6544,6 +6547,11 @@ function towerBuildOverview(mainStack=false,overviewMode=towerOverviewMode,inclu
    beam(maxFloorSize*.82,.28,maxFloorSize*.82,trim,0,top+.17,0);
    cylinder(profile,.30,.44,.92,8,frame,0,top+.72,0);
    const crown=new THREE.Mesh(new THREE.ConeGeometry(.38,.60,8),accent);crown.position.set(0,top+1.48,0);profile.add(crown);
+  }
+  for(const [material,transforms] of beamBatches){
+   const batch=new THREE.InstancedMesh(unitBoxGeometry,material,transforms.length);
+   for(let index=0;index<transforms.length;index++){transforms[index].updateMatrix();batch.setMatrixAt(index,transforms[index].matrix);}
+   batch.instanceMatrix.needsUpdate=true;batch.castShadow=false;batch.receiveShadow=false;profile.add(batch);
   }
   profile.userData.skinId=skin;
   profile.userData.totalHeight=top;
