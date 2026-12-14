@@ -479,6 +479,7 @@
    showcaseEdge.rotation.x=Math.PI/2;showcaseEdge.position.set(0,.012,-1.45);scene.add(showcaseEdge);
    const showcaseInset=new THREE.Mesh(new THREE.CylinderGeometry(2.78,2.9,.025,8),new THREE.MeshBasicMaterial({color:0x29414a,transparent:true,opacity:.82}));
    showcaseInset.position.set(0,.015,-1.45);scene.add(showcaseInset);
+   const previewStreetLights=[];
 
    // The lobby is a city showcase, not a cut-out tower on a blank plinth.
    // Keep the main combat lane hidden so no preview traffic crosses the hero building.
@@ -547,7 +548,6 @@
    if(previewWindows.instanceColor)previewWindows.instanceColor.needsUpdate=true;
    previewDistrict.add(previewWindows);
 
-   const previewStreetLights=[];
    for(const side of [-1,1]){
     const x=side*3.95,z=-7.2;
     const post=new THREE.Mesh(shared.poleGeometry,env.streetLamp);
