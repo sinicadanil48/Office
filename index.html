@@ -6372,6 +6372,151 @@ function towerBuildOverview(mainStack=false,overviewMode=towerOverviewMode,inclu
   }
  };
  floors.forEach(buildTowerFloor);
+ // The five skins now have separate architectural massing, not just different facade materials.
+ // These external profiles are structural geometry and remain outside the editable office volume.
+ function buildTowerArchitectureProfile(){
+  if(mainStack||isGarageOverview||!floors.length)return null;
+  const skin=String(state.towerSkinId||"standard"),height=(floors.length-1)*FLOOR_SPACING+FLOOR_WALL_HEIGHT;
+  const half=maxFloorSize/2,front=half+.12,side=half+.12,top=height;
+  const profile=new THREE.Group();profile.name="TowerArchitectureProfile_"+skin;root.add(profile);
+  const frame=makeMat(CORPORATE_TOWER_STYLE.frame,.34,.82,{envMapIntensity:.85});
+  const trim=makeMat(CORPORATE_TOWER_STYLE.frameBand,.28,.84,{metalness:.86});
+  const gold=makeMat(CORPORATE_TOWER_STYLE.gold,.24,.82,{emissive:CORPORATE_TOWER_STYLE.gold,emissiveIntensity:.22});
+  const accent=makeMat(CORPORATE_TOWER_STYLE.glow,.22,.52,{emissive:CORPORATE_TOWER_STYLE.glow,emissiveIntensity:.82});
+  const secondary=makeMat(CORPORATE_TOWER_STYLE.warm,.25,.58,{emissive:CORPORATE_TOWER_STYLE.warm,emissiveIntensity:.2});
+  const glass=makeMat(CORPORATE_TOWER_STYLE.glass,.16,.34,{transparent:true,opacity:.30,depthWrite:false,emissive:CORPORATE_TOWER_STYLE.glassEmissive,emissiveIntensity:.18});
+  const beam=(w,h,d,material,x,y,z,rz=0,rx=0)=>{const mesh=box(profile,w,h,d,material,x,y,z);mesh.rotation.set(rx,0,rz);return mesh;};
+  const addPillar=(x,z,rTop,rBottom,material,segments=8)=>cylinder(profile,rTop,rBottom,Math.max(1.2,top+.18),segments,material,x,(top+.18)/2,z);
+  if(skin==="standard"){
+   // Four champagne corner mullions, two transfer belts and a distinct mechanical crown.
+   for(const x of [-1,1])for(const z of [-1,1]){
+    beam(.18,top+.16,.18,frame,x*(half+.10),top/2,z*(half+.10));
+    beam(.045,top-.24,.045,gold,x*(half+.205),top/2,z*(half+.205));
+   }
+   for(const level of [Math.max(1,Math.floor(floors.length*.5)),floors.length-1]){
+    const y=level*FLOOR_SPACING+.12;
+    beam(maxFloorSize+.62,.105,.18,trim,0,y,front);
+    beam(maxFloorSize+.62,.105,.18,trim,0,y,-front);
+    beam(.18,.105,maxFloorSize+.62,trim,side,y,0);
+    beam(.18,.105,maxFloorSize+.62,trim,-side,y,0);
+   }
+   beam(maxFloorSize*.70,.24,maxFloorSize*.70,trim,0,top+.16,0);
+   beam(maxFloorSize*.46,.82,maxFloorSize*.46,glass,0,top+.64,0);
+   for(const x of [-.78,.78])beam(.09,1.0,.09,gold,x,top+.66,0);
+  }else if(skin==="cyberpunk"){
+   // Offset exoskeleton blades, diagonal braces, suspended skybridges and a split neon crown.
+   const bladeX=half+.46;
+   for(const x of [-bladeX,bladeX]){
+    beam(.28,top+1.15,.22,frame,x,top/2+.24,0);
+    beam(.075,top+.82,.075,accent,x+(x<0?-.17:.17),top/2+.20,.16);
+    for(const z of [-side,side])beam(.16,top*.56,.18,frame,x,top*.62,z);
+   }
+   for(const z of [front,-front]){
+    for(const sideSign of [-1,1]){
+     const brace=beam(.13,top*.91,.15,trim,sideSign*1.34,top*.5,z,sideSign*.31);
+     brace.position.x+=sideSign*.06;
+     beam(.11,top*.91,.16,accent,sideSign*1.34,top*.5,z,-sideSign*.31);
+    }
+   }
+   for(const y of [top*.38,top*.72]){
+    beam(maxFloorSize+1.05,.14,.42,frame,0,y,front+.18);
+    beam(maxFloorSize+1.05,.14,.42,frame,0,y,-front-.18);
+    beam(.42,.14,maxFloorSize+.70,frame,side+.18,y,0);
+    beam(.42,.14,maxFloorSize+.70,frame,-side-.18,y,0);
+   }
+   for(const x of [-.82,.82]){
+    cylinder(profile,.075,.15,1.8,8,trim,x,top+.88,0);
+    const spire=new THREE.Mesh(new THREE.ConeGeometry(.15,.72,6),accent);spire.position.set(x,top+2.12,0);profile.add(spire);
+   }
+   const crownRing=new THREE.Mesh(new THREE.TorusGeometry(1.12,.035,8,48),accent);crownRing.position.set(0,top+1.9,0);profile.add(crownRing);
+  }else if(skin==="golden"){
+   // Four classical colonnades, two broad setbacks and an unmistakable tapered crown.
+   for(const x of [-1,1])for(const z of [-1,1]){
+    addPillar(x*(half+.14),z*(half+.14),.12,.20,gold,10);
+    cylinder(profile,.28,.30,.15,10,trim,x*(half+.14),.22,z*(half+.14));
+    cylinder(profile,.22,.28,.16,10,gold,x*(half+.14),top+.10,z*(half+.14));
+   }
+   for(const level of [Math.max(1,Math.floor(floors.length*.34)),Math.max(2,Math.floor(floors.length*.68)),floors.length-1]){
+    const y=level*FLOOR_SPACING+.18,ledge=maxFloorSize+(level===floors.length-1?.82:.48);
+    beam(ledge,.16,.20,gold,0,y,front);
+    beam(ledge,.16,.20,gold,0,y,-front);
+    beam(.20,.16,ledge,gold,side,y,0);
+    beam(.20,.16,ledge,gold,-side,y,0);
+   }
+   beam(maxFloorSize*.78,.28,maxFloorSize*.78,trim,0,top+.22,0);
+   cylinder(profile,.72,1.24,1.22,8,gold,0,top+.94,0);
+   cylinder(profile,.46,.74,.46,8,trim,0,top+1.78,0);
+   const crown=new THREE.Mesh(new THREE.ConeGeometry(.72,.94,8),gold);crown.position.set(0,top+2.48,0);profile.add(crown);
+   for(let i=0;i<8;i++){
+    const a=i*Math.PI/4,x=Math.cos(a)*1.02,z=Math.sin(a)*1.02;
+    cylinder(profile,.055,.10,.95,6,gold,x,top+.98,z);
+    const finial=new THREE.Mesh(new THREE.ConeGeometry(.12,.34,6),secondary);finial.position.set(x,top+1.62,z);profile.add(finial);
+   }
+  }else if(skin==="biotech"){
+   // Continuous planted terraces, vertical green ribs and a glass rooftop conservatory.
+   const planters=[],foliage=[],terraceFrames=[];
+   for(let floorIndex=0;floorIndex<floors.length;floorIndex++){
+    const y=floorIndex*FLOOR_SPACING+.38;
+    for(const x of [-1,1]){
+     for(const z of [-1,1]){
+      const px=x*(half+.16),pz=z*(half+.16);
+      terraceFrames.push({x:px,y:y,z:pz,sx:.38,sy:.14,sz:.38});
+      planters.push({x:px*.82,y:y+.22,z:pz*.82,sx:.42,sy:.12,sz:.40});
+      foliage.push({x:px*.82,y:y+.45,z:pz*.82,sx:.32,sy:.36,sz:.30,ry:floorIndex*.37+x*.2+z*.13});
+     }
+    }
+   }
+   const terraceMesh=new THREE.InstancedMesh(shared.boxGeometry,trim,terraceFrames.length);
+   const planterMesh=new THREE.InstancedMesh(shared.boxGeometry,frame,planters.length);
+   const leafMaterial=makeMat(0x39875b,.86,.04,{roughness:.9});
+   const foliageMesh=new THREE.InstancedMesh(new THREE.IcosahedronGeometry(.5,1),leafMaterial,foliage.length);
+   const dummy=new THREE.Object3D();
+   const writeInstances=(mesh,items)=>{for(let index=0;index<items.length;index++){const item=items[index];dummy.position.set(item.x,item.y,item.z);dummy.rotation.set(item.rx||0,item.ry||0,item.rz||0);dummy.scale.set(item.sx,item.sy,item.sz);dummy.updateMatrix();mesh.setMatrixAt(index,dummy.matrix);}mesh.instanceMatrix.needsUpdate=true;};
+   writeInstances(terraceMesh,terraceFrames);writeInstances(planterMesh,planters);writeInstances(foliageMesh,foliage);
+   profile.add(terraceMesh,planterMesh,foliageMesh);
+   for(const x of [-1,1]){
+    beam(.13,top+.2,.13,frame,x*(half+.16),top/2,0);
+    beam(.045,top+.1,.045,accent,x*(half+.25),top/2,.14);
+   }
+   const greenhouseMaterial=new THREE.MeshPhysicalMaterial({color:0x9bdac5,transparent:true,opacity:.19,roughness:.12,metalness:.12,clearcoat:1,depthWrite:false,side:THREE.DoubleSide});
+   const dome=new THREE.Mesh(new THREE.SphereGeometry(1,24,12,0,Math.PI*2,0,Math.PI/2),greenhouseMaterial);
+   dome.scale.set(1.24,.78,1.02);dome.position.set(0,top+.30,0);profile.add(dome);
+   for(let i=0;i<8;i++){
+    const a=i*Math.PI/4;
+    beam(.035,.76,.035,accent,Math.cos(a)*.95,top+.66,Math.sin(a)*.78);
+   }
+   const greenhouseRing=new THREE.Mesh(new THREE.TorusGeometry(1.12,.035,8,48),trim);greenhouseRing.position.set(0,top+.28,0);profile.add(greenhouseRing);
+  }else if(skin==="citadel"){
+   // Heavy corner bastions, angled load-bearing buttresses and a defensive crown.
+   const bastionHeight=top+1.1;
+   for(const x of [-1,1])for(const z of [-1,1]){
+    const px=x*(half+.34),pz=z*(half+.30);
+    cylinder(profile,.25,.47,bastionHeight,6,frame,px,bastionHeight/2,pz);
+    const armor=beam(.43,bastionHeight*.92,.28,trim,px,top*.48,pz,x*.22);
+    const slit=beam(.055,top*.72,.045,accent,px+x*.20,top*.48,pz+z*.18,x*.22);
+    cylinder(profile,.32,.38,.18,6,trim,px,top+.1,pz);
+    const cap=new THREE.Mesh(new THREE.ConeGeometry(.33,.56,6),frame);cap.position.set(px,top+.47,pz);profile.add(cap);
+   }
+   for(const y of [top*.25,top*.52,top*.78]){
+    beam(.15,.18,maxFloorSize+1.15,trim,0,y,front+.12);
+    beam(.15,.18,maxFloorSize+1.15,trim,0,y,-front-.12);
+    beam(maxFloorSize+1.15,.18,.15,trim,side+.12,y,0);
+    beam(maxFloorSize+1.15,.18,.15,trim,-side-.12,y,0);
+   }
+   for(let index=0;index<9;index++){
+    const x=-half+index*(maxFloorSize/8);
+    beam(.22,.42,.18,frame,x,top+.22,front);
+    beam(.22,.42,.18,frame,x,top+.22,-front);
+   }
+   beam(.78,.32,.78,trim,0,top+.20,0);
+   cylinder(profile,.24,.34,.76,8,frame,0,top+.68,0);
+  }
+  profile.userData.skinId=skin;
+  profile.userData.totalHeight=top;
+  freezeThreeStaticTransforms(profile);
+  return profile;
+ }
+ buildTowerArchitectureProfile();
  let previewHit=null;
  if(upperFloorPreviewOn&&!mainStack&&overviewMode==="tower"){
   const plan=OfficeBuildingFloors.nextPlan(buildingFloors,gridSize);
