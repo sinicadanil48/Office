@@ -5848,8 +5848,18 @@ function towerBuildOverview(mainStack=false,overviewMode=towerOverviewMode,inclu
  const makeMat=(color,roughness=.72,metalness=0,extra={})=>new THREE.MeshStandardMaterial({color,roughness,metalness,...extra});
  // Reuse immutable primitive buffers across repeated architectural parts. Mesh transforms and
  // materials remain independent, while shared GPU geometry is disposed once with the scene.
- const towerPrimitiveGeometries=new Map();
- const towerGeometry=(key,create)=>{let geometry=towerPrimitiveGeometries.get(key);if(!geometry){geometry=create();towerPrimitiveGeometries.set(key,geometry);}return geometry;};
+ const towerPrimitiveGeometries=new Map(),towerSharedGeometrySet=new Set();
+ const towerGeometry=(key,create)=>{let geometry=towerPrimitiveGeometries.get(key);if(!geometry){geometry=create();towerPrimitiveGeometries.set(key,geometry);towerSharedGeometrySet.add(geometry);}return geometry;};
+ const disposeTowerArchitectureSubtree=group=>{
+  if(!group)return;
+  const geometries=new Set(),materials=new Set(),textures=new Set(),sharedTextures=Array.from(towerArchitectureFloorTextureCache.values()).flatMap(entry=>[entry.map,entry.bumpMap,entry.roughnessMap].filter(Boolean));
+  group.traverse(node=>{
+   if(node.geometry&&!towerSharedGeometrySet.has(node.geometry))geometries.add(node.geometry);
+   const list=Array.isArray(node.material)?node.material:(node.material?[node.material]:[]);
+   list.forEach(material=>{if(!material)return;materials.add(material);["map","alphaMap","aoMap","bumpMap","emissiveMap","normalMap","roughnessMap"].forEach(key=>{const texture=material[key];if(texture&&!sharedTextures.includes(texture))textures.add(texture);});});
+  });
+  geometries.forEach(geometry=>geometry.dispose?.());materials.forEach(material=>material.dispose?.());textures.forEach(texture=>texture.dispose?.());
+ };
  const unitBoxGeometry=towerGeometry("box|1|1|1",()=>new THREE.BoxGeometry(1,1,1));
  const unitSphereGeometry=towerGeometry("sphere|unit",()=>new THREE.SphereGeometry(1,10,8));
  const box=(parent,w,h,d,material,x,y,z)=>{const mesh=new THREE.Mesh(unitBoxGeometry,material);mesh.position.set(x,y,z);mesh.scale.set(w,h,d);parent.add(mesh);return mesh;};
@@ -6285,7 +6295,7 @@ function towerBuildOverview(mainStack=false,overviewMode=towerOverviewMode,inclu
   freezeThreeStaticTransforms(profile);
   return profile;
  }
- buildTowerArchitectureProfile();
+ let towerArchitectureProfile=buildTowerArchitectureProfile();
  let previewHit=null;
  if(upperFloorPreviewOn&&!mainStack&&overviewMode==="tower"){
   const plan=OfficeBuildingFloors.nextPlan(buildingFloors,gridSize);
@@ -6300,15 +6310,17 @@ function towerBuildOverview(mainStack=false,overviewMode=towerOverviewMode,inclu
  }
  let roofBeacon=null;
  const roofGroup=new THREE.Group();roofGroup.name="ActiveTowerRoof";roofGroup.position.x=0;root.add(roofGroup);
+ const roofStyleMaterials={frame:[],band:[],glass:[],accent:[],gold:[],warm:[]};
+ const rememberRoofStyleMaterial=(role,material)=>{if(material&&roofStyleMaterials[role])roofStyleMaterials[role].push(material);return material;};
  const buildPenthouseRoof=()=>{
   if(mainStack||isGarageOverview||!floors.length)return;
   const topFloor=floors[floors.length-1],topId=Number(topFloor.id),topIndex=floors.length-1;
   if(topId<=0)return;
   const roofSize=floorSizeFor(topFloor),roofY=topIndex*FLOOR_SPACING+FLOOR_WALL_HEIGHT+.11,half=roofSize/2;
-  const roof=makeMat(CORPORATE_TOWER_STYLE.frameBand,.42,.64),roofGold=makeMat(CORPORATE_TOWER_STYLE.gold,.28,.72,{emissive:CORPORATE_TOWER_STYLE.gold,emissiveIntensity:.62});
+  const roof=rememberRoofStyleMaterial("band",makeMat(CORPORATE_TOWER_STYLE.frameBand,.42,.64)),roofGold=rememberRoofStyleMaterial("gold",makeMat(CORPORATE_TOWER_STYLE.gold,.28,.72,{emissive:CORPORATE_TOWER_STYLE.gold,emissiveIntensity:.62}));
   if(topId<5){
    // A sealed service roof caps the highest occupied storey until the penthouse is built.
-   const parapet=makeMat(0x344b58,.48,.56),vent=makeMat(0x566a75,.46,.62),ventMetal=makeMat(0x9caeb2,.34,.72);
+   const parapet=rememberRoofStyleMaterial("frame",makeMat(CORPORATE_TOWER_STYLE.frame,.48,.56)),vent=rememberRoofStyleMaterial("frame",makeMat(CORPORATE_TOWER_STYLE.frameBand,.46,.62)),ventMetal=rememberRoofStyleMaterial("gold",makeMat(CORPORATE_TOWER_STYLE.gold,.34,.72));
    box(roofGroup,roofSize+.38,.18,roofSize+.38,roof,0,roofY,0);
    box(roofGroup,roofSize+.40,.045,roofSize+.40,roofGold,0,roofY+.11,0);
    const parapetOffset=half+.14,parapetY=roofY+.20;
@@ -6325,7 +6337,7 @@ function towerBuildOverview(mainStack=false,overviewMode=towerOverviewMode,inclu
    return;
   }
   if(topId===5){
-   const halfSize=roofSize/2,pad=makeMat(0x40525e,.7,.25);
+   const halfSize=roofSize/2,pad=rememberRoofStyleMaterial("frame",makeMat(CORPORATE_TOWER_STYLE.frameBand,.7,.25));
    box(roofGroup,roofSize+.38,.18,roofSize+.38,roof,0,roofY,0);
    box(roofGroup,roofSize+.40,.055,roofSize+.40,roofGold,0,roofY+.11,0);
    for(const side of [-1,1]){
@@ -6353,7 +6365,12 @@ function towerBuildOverview(mainStack=false,overviewMode=towerOverviewMode,inclu
   }
  };
  buildPenthouseRoof();
- if(window.OfficeTowerCustomization&&floors.length&&Number(floors[floors.length-1]?.id)>0)window.OfficeTowerCustomization.decorateRoof(THREE,roofGroup,state.towerSkinId||"standard",maxFloorSize,(floors.length-1)*FLOOR_SPACING+FLOOR_WALL_HEIGHT+.11);
+ let roofArchitectureDetails=null;
+ if(window.OfficeTowerCustomization&&floors.length&&Number(floors[floors.length-1]?.id)>0){
+  roofArchitectureDetails=new THREE.Group();roofArchitectureDetails.name="RoofArchitectureDetails";roofGroup.add(roofArchitectureDetails);
+  window.OfficeTowerCustomization.decorateRoof(THREE,roofArchitectureDetails,state.towerSkinId||"standard",maxFloorSize,(floors.length-1)*FLOOR_SPACING+FLOOR_WALL_HEIGHT+.11);
+  freezeThreeStaticTransforms(roofArchitectureDetails);
+ }
  freezeThreeStaticTransforms(roofGroup);
  let beacon=null;
  if(!mainStack){const towerX=landscape?.towerSiteX||0;beacon=new THREE.PointLight(0x42c8e8,1.8,15);beacon.position.set(towerX+maxFloorSize*.35,(floors.length-1)*FLOOR_SPACING+2.8,-maxFloorSize*.34);root.add(beacon);const warm=new THREE.PointLight(0xf4bd62,1.0,12);warm.position.set(towerX-maxFloorSize*.32,Math.max(1,(floors.length-1)*FLOOR_SPACING+1.8),maxFloorSize*.25);root.add(warm);}
