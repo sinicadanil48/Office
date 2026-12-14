@@ -186,8 +186,9 @@
     const entranceZ = towerHalf + 0.12;
     // Side assets sit outside the complete tower keep-out envelope, including facade fins and cantilevers.
     const fountain = { x: -(towerHalf + fountainExtent + sideClearance), z: -0.88, radius: 1.30, extent: fountainExtent };
-    const parking = { x: towerHalf + parkingWidth / 2 + sideClearance, z: -0.78, width: parkingWidth, depth: 3.05 };
-    const park = { x: 0, z: backZ + parkDepth / 2 + 0.05, width: Math.min(5.35, width - 2.0), depth: parkDepth };
+    const parkingExtent = 1.94; // Includes the outer charger columns and solar canopy overhang.
+    const parking = { x: towerHalf + parkingExtent + sideClearance, z: -0.78, width: parkingWidth, depth: 3.05, extent: parkingExtent };
+    const park = { x: 0, z: backZ + parkDepth / 2 + 0.35, width: Math.min(5.35, width - 2.0), depth: parkDepth };
     const billboard = { x: -(towerHalf + 2.48 / 2 + sideClearance), z: 1.48, width: 2.48, height: 1.55 };
     const pylon = { x: halfWidth - 0.82, z: backZ + 0.78, radius: 0.55 };
     const towerKeepOut = { minX: -towerHalf, maxX: towerHalf, minZ: -towerHalf, maxZ: towerHalf, clearance: sideClearance };
