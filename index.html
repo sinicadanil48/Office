@@ -5848,18 +5848,8 @@ function towerBuildOverview(mainStack=false,overviewMode=towerOverviewMode,inclu
  const makeMat=(color,roughness=.72,metalness=0,extra={})=>new THREE.MeshStandardMaterial({color,roughness,metalness,...extra});
  // Reuse immutable primitive buffers across repeated architectural parts. Mesh transforms and
  // materials remain independent, while shared GPU geometry is disposed once with the scene.
- const towerPrimitiveGeometries=new Map(),towerSharedGeometrySet=new Set();
- const towerGeometry=(key,create)=>{let geometry=towerPrimitiveGeometries.get(key);if(!geometry){geometry=create();towerPrimitiveGeometries.set(key,geometry);towerSharedGeometrySet.add(geometry);}return geometry;};
- const disposeTowerArchitectureSubtree=group=>{
-  if(!group)return;
-  const geometries=new Set(),materials=new Set(),textures=new Set(),sharedTextures=Array.from(towerArchitectureFloorTextureCache.values()).flatMap(entry=>[entry.map,entry.bumpMap,entry.roughnessMap].filter(Boolean));
-  group.traverse(node=>{
-   if(node.geometry&&!towerSharedGeometrySet.has(node.geometry))geometries.add(node.geometry);
-   const list=Array.isArray(node.material)?node.material:(node.material?[node.material]:[]);
-   list.forEach(material=>{if(!material)return;materials.add(material);["map","alphaMap","aoMap","bumpMap","emissiveMap","normalMap","roughnessMap"].forEach(key=>{const texture=material[key];if(texture&&!sharedTextures.includes(texture))textures.add(texture);});});
-  });
-  geometries.forEach(geometry=>geometry.dispose?.());materials.forEach(material=>material.dispose?.());textures.forEach(texture=>texture.dispose?.());
- };
+ const towerPrimitiveGeometries=new Map();
+ const towerGeometry=(key,create)=>{let geometry=towerPrimitiveGeometries.get(key);if(!geometry){geometry=create();towerPrimitiveGeometries.set(key,geometry);}return geometry;};
  const unitBoxGeometry=towerGeometry("box|1|1|1",()=>new THREE.BoxGeometry(1,1,1));
  const unitSphereGeometry=towerGeometry("sphere|unit",()=>new THREE.SphereGeometry(1,10,8));
  const box=(parent,w,h,d,material,x,y,z)=>{const mesh=new THREE.Mesh(unitBoxGeometry,material);mesh.position.set(x,y,z);mesh.scale.set(w,h,d);parent.add(mesh);return mesh;};
