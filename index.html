@@ -3818,8 +3818,8 @@ function makeArchitecturalFloorMaterial(tier,n,skinId=state.towerSkinId||"standa
   textures={map:makeTexture(canvas,THREE.SRGBColorSpace),bumpMap:makeTexture(bump,THREE.NoColorSpace),roughnessMap:makeTexture(rough,THREE.NoColorSpace),roughness:p.rough,metalness:p.metal};
   towerArchitectureFloorTextureCache.set(id,textures);
  }
- const repeat=Math.max(.65,Math.min(1.5,(Number(n)||7)/7));
- textures.map.repeat.set(repeat,repeat);textures.bumpMap.repeat.set(repeat,repeat);textures.roughnessMap.repeat.set(repeat,repeat);
+ // Shared cached textures keep immutable UV repeats, preventing one floor's grid size
+ // from mutating every other floor that uses this architecture material.
  return new THREE.MeshStandardMaterial({color:0xffffff,map:textures.map,bumpMap:textures.bumpMap,bumpScale:.018,roughnessMap:textures.roughnessMap,roughness:textures.roughness,metalness:textures.metal});
 }
 function corporateTowerStyleFor(skin){
