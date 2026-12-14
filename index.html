@@ -6203,29 +6203,34 @@ function towerBuildOverview(mainStack=false,overviewMode=towerOverviewMode,inclu
   group.position.set(startX,-.085,z);parent.add(group);towerCars.push({group,startX,z,speed});
  };
  const buildTowerLandscape=()=>{
-  // City coordinates never change when the player moves from the Garage to the Tower.
-  // The single central apron is replaced in-place with the active building footprint.
-  const garageMode=overviewMode==="garage",citySiteSize=TOWER_CELL*7,
+  // The private plot follows the largest built floor, not a legacy 7×7 starter footprint.
+  const garageMode=overviewMode==="garage",citySiteSize=Math.max(TOWER_CELL*7,maxFloorSize),
    siteWidth=citySiteSize+11.5,siteDepth=citySiteSize+8.8,siteCenterZ=2,siteTop=-.16,
-   activePlotWidth=garageMode?TOWER_CELL*5+.70:citySiteSize+.70,
-   activePlotDepth=garageMode?TOWER_CELL*5+.70:citySiteSize+.70;
+   roadWidth=3.7,requestedRoadZ=siteCenterZ+siteDepth*.29,
+   estateLayout=!garageMode&&window.OfficeTowerCustomization?.calculateSiteLayout
+    ?window.OfficeTowerCustomization.calculateSiteLayout(maxFloorSize,{site:{siteWidth,siteDepth,roadZ:requestedRoadZ,roadWidth}})
+    :null,
+   activePlotWidth=garageMode?TOWER_CELL*5+.70:(estateLayout?.width||citySiteSize+.70),
+   activePlotDepth=garageMode?TOWER_CELL*5+.70:(estateLayout?.depth||citySiteSize+.70),
+   activePlotCenterZ=garageMode?0:(estateLayout?.centerZ||0);
   const foundation=makeMat(garageMode?0x4b5961:0x354752,.82,.2),
    paving=makeMat(0x859196,.88,.08),joint=makeMat(0x34434c,.72,.28),curb=makeMat(0xb9c2c2,.82,.12);
-  const addBuildingPlot=(width,depth)=>{
-   box(root,width,.16,depth,foundation,0,-.24,0);
-   box(root,width+.22,.12,depth+.22,joint,0,-.34,0);
-   box(root,width-.34,.025,depth-.34,paving,0,siteTop+.013,0);
+  const addBuildingPlot=(width,depth,centerZ=0)=>{
+   const plotRoot=new THREE.Group();plotRoot.name="ActiveBuildingPlot";plotRoot.position.z=centerZ;root.add(plotRoot);
+   box(plotRoot,width,.16,depth,foundation,0,-.24,0);
+   box(plotRoot,width+.22,.12,depth+.22,joint,0,-.34,0);
+   box(plotRoot,width-.34,.025,depth-.34,paving,0,siteTop+.013,0);
    const tileStep=.62;
-   for(let x=-width/2+.20;x<width/2-.1;x+=tileStep)box(root,.012,.008,depth-.38,joint,x,siteTop+.03,0);
-   for(let z=-depth/2+.20;z<depth/2-.1;z+=tileStep)box(root,width-.38,.008,.012,joint,0,siteTop+.03,z);
+   for(let x=-width/2+.20;x<width/2-.1;x+=tileStep)box(plotRoot,.012,.008,depth-.38,joint,x,siteTop+.03,0);
+   for(let z=-depth/2+.20;z<depth/2-.1;z+=tileStep)box(plotRoot,width-.38,.008,.012,joint,0,siteTop+.03,z);
    for(const side of [-1,1]){
-    box(root,.14,.12,depth+.18,curb,side*(width/2+.02),siteTop+.02,0);
-    box(root,width+.18,.12,.14,curb,0,siteTop+.02,side*(depth/2+.02));
+    box(plotRoot,.14,.12,depth+.18,curb,side*(width/2+.02),siteTop+.02,0);
+    box(plotRoot,width+.18,.12,.14,curb,0,siteTop+.02,side*(depth/2+.02));
    }
   };
-  addBuildingPlot(activePlotWidth,activePlotDepth);
-  const roadWidth=3.7,roadZ=siteCenterZ+siteDepth*.29;
-  return {citySiteSize,siteWidth,siteDepth,siteCenterZ,roadZ,roadWidth,siteTop,activePlotWidth,activePlotDepth,garageMode};
+  addBuildingPlot(activePlotWidth,activePlotDepth,activePlotCenterZ);
+  const roadZ=estateLayout?.roadZ||requestedRoadZ;
+  return {citySiteSize,siteWidth,siteDepth,siteCenterZ,roadZ,roadWidth,siteTop,activePlotWidth,activePlotDepth,activePlotCenterZ,estateLayout,garageMode};
  };
  const landscape=!mainStack?buildTowerLandscape():null;
  let cityEnvironment=null;
