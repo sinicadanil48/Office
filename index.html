@@ -6453,7 +6453,7 @@ function towerBuildOverview(mainStack=false,overviewMode=towerOverviewMode,inclu
     const orb=new THREE.Mesh(new THREE.OctahedronGeometry(.17,1),accent);orb.position.set(x,top+2.02,0);profile.add(orb);
    }
   }else if(skin==="golden"){
-   // Monumental luxury tower: real stepped setbacks, classical colonnade and a faceted lantern crown.
+   // A real stepped luxury profile with a classical colonnade and a faceted lantern crown.
    for(const x of [-1,1])for(const z of [-1,1]){
     pillar(x*(half+.16),z*(half+.16),.14,.24,gold,12);
     cylinder(profile,.26,.32,.18,12,trim,x*(half+.16),.22,z*(half+.16));
@@ -6519,7 +6519,7 @@ function towerBuildOverview(mainStack=false,overviewMode=towerOverviewMode,inclu
    }
    solarCanopy.instanceMatrix.needsUpdate=true;profile.add(solarCanopy);
   }else if(skin==="citadel"){
-   // Defensive monolith: corner bastions, angled load-bearing buttresses and a crenellated parapet.
+   // Fortified corporate monolith: corner bastions, angled load-bearing buttresses and a crenellated parapet.
    const bastionHeight=top+1.35;
    for(const x of [-1,1])for(const z of [-1,1]){
     const px=x*(half+.36),pz=z*(half+.30);
