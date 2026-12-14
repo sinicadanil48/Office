@@ -28,6 +28,7 @@ assert.ok(Math.abs(site.fountain.x) - site.fountain.extent >= tower.maxX + site.
 assert.ok(site.parking.x - site.parking.extent >= tower.maxX + site.towerKeepOut.clearance - 1e-9, "The full EV pavilion, charging columns and solar canopy must sit outside the right-side tower keep-out envelope");
 assert.ok(site.parking.x + site.parking.extent <= site.maxX + 1e-9, "The complete charging pavilion must remain within the private property boundary");
 assert.ok(site.park.z + site.park.depth / 2 <= tower.minZ - 0.45, "The sculpture garden must clear the rear facade");
+assert.ok(site.park.width / 2 >= 2.78, "Layered garden tree crowns and branch tips must remain inside the paved garden court");
 assert.ok(Math.abs(site.billboard.x) - site.billboard.width / 2 >= tower.maxX + site.towerKeepOut.clearance - 1e-9, "The media billboard must not intersect the skyscraper footprint");
 assert.ok(site.pylon.x + site.pylon.radius <= site.maxX, "The pylon must remain within the widened private plot");
 assert.ok(site.roadClearance >= 0.25, "Road clearance must never be less than 25 cm");
