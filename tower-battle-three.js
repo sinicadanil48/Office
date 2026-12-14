@@ -588,7 +588,9 @@
       :shared.boxGeometry;
    const core=new THREE.Mesh(coreGeometry,bodyMaterial);
    const customCoreGeometry=architectureSkin==="golden"||architectureSkin==="biotech"||architectureSkin==="citadel";
-   core.scale.set(architectureSkin==="golden"?1.55:architectureSkin==="biotech"?1.22:.86,customCoreGeometry?1:spec.height,architectureSkin==="golden"?1.38:architectureSkin==="biotech"?1.18:.92);
+   const coreScaleX=architectureSkin==="golden"?1.55:architectureSkin==="biotech"?1.22:architectureSkin==="citadel"?1.42:.86;
+   const coreScaleZ=architectureSkin==="golden"?1.38:architectureSkin==="biotech"?1.18:architectureSkin==="citadel"?1.35:.92;
+   core.scale.set(coreScaleX,customCoreGeometry?1:spec.height,coreScaleZ);
    core.position.set(0,.34+spec.height/2,-.01);structure.add(core);
    const frameColumns=new THREE.InstancedMesh(shared.boxGeometry,frameMaterial,4);
    const frameDummy=new THREE.Object3D();let frameIndex=0;
