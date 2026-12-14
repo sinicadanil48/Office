@@ -6428,33 +6428,25 @@ function towerBuildOverview(mainStack=false,overviewMode=towerOverviewMode,inclu
    }
    addCrownLabel("CORPORATE HQ",0,top+.92,half*.30);
   }else if(skin==="cyberpunk"){
-   // Twin offset spires with a diagonal exoskeleton and two suspended transfer bridges.
-   const bladeX=half+.48;
-   for(const x of [-bladeX,bladeX]){
-    beam(.34,top+1.7,.32,frame,x,top*.5+.52,0);
-    beam(.085,top+1.38,.09,accent,x+(x<0?-.19:.19),top*.5+.50,.18);
-    for(const z of [-side-.10,side+.10]){
-     const rib=beam(.18,top*.84,.22,trim,x*.58,top*.50,z,x<0?-.24:.24);
-     rib.position.x+=x<0?-.12:.12;
-    }
-    pillar(x,0,.09,.16,accent,8);
-    const spike=new THREE.Mesh(new THREE.ConeGeometry(.18,.88,6),secondary);spike.position.set(x,top+1.55,0);profile.add(spike);
+   // Neo-industrial minimalism: two calm structural fins, precise transfer belts and a single offset crown.
+   const finX=half+.20;
+   for(const sign of [-1,1]){
+    beam(.24,top+1.05,.30,frame,sign*finX,top*.5+.34,0,sign*.055);
+    beam(.045,top+.72,.055,accent,sign*(finX+.16),top*.5+.28,.10,sign*.055);
    }
-   for(const z of [front+.18,-front-.18]){
-    for(const y of [top*.28,top*.56,top*.82]){
-     beam(maxFloorSize+1.10,.15,.46,frame,0,y,z);
-     beam(maxFloorSize*.42,.10,.045,accent,0,y+.10,z+(z>0?.25:-.25));
-    }
+   for(const level of [.34,.70]){
+    const y=top*level;
     for(const sign of [-1,1]){
-     beam(.15,top*.93,.17,trim,sign*half*.43,top*.49,z,sign*.30);
-     beam(.09,top*.78,.10,accent,sign*half*.51,top*.48,z,-sign*.28);
+     beam(maxFloorSize+.54,.11,.22,trim,0,y,sign*(half+.10));
+     beam(.22,.11,maxFloorSize+.54,trim,sign*(half+.10),y,0);
+     beam(maxFloorSize*.62,.028,.035,accent,0,y+.075,sign*(half+.23));
     }
    }
-   const crownRing=torus(1.24,.035,accent,0,top+1.82,0);crownRing.rotation.x=Math.PI/2;
-   for(const x of [-.72,.72]){
-    cylinder(profile,.055,.12,.92,8,trim,x,top+1.45,0);
-    const orb=new THREE.Mesh(new THREE.OctahedronGeometry(.17,1),accent);orb.position.set(x,top+2.02,0);profile.add(orb);
-   }
+   beam(maxFloorSize*.82,.18,maxFloorSize*.78,frame,0,top+.15,0);
+   beam(maxFloorSize*.58,.78,maxFloorSize*.52,glass,half*.12,top+.60,0);
+   beam(maxFloorSize*.64,.045,maxFloorSize*.58,accent,0,top+1.02,0);
+   beam(.13,1.42,.13,trim,half*.24,top+.86,-half*.12);
+   beam(.045,.92,.045,accent,half*.24,top+1.04,-half*.12);
   }else if(skin==="golden"){
    // A real stepped luxury profile with a classical colonnade and a faceted lantern crown.
    for(const x of [-1,1])for(const z of [-1,1]){
