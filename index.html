@@ -6106,6 +6106,18 @@ function renderPlayerProfile(){
  const progressLabel=$("playerDevelopment");if(progressLabel)progressLabel.title="Открыто "+progress+" из "+totalProgress+" узлов развития. Построено этажей: "+floors.built+" из "+floors.max+".";
 }
 
+function freezeThreeStaticTransforms(root){
+ if(!root||typeof root.traverse!=="function")return 0;
+ let count=0;
+ root.traverse(node=>{
+  if(typeof node.updateMatrix==="function")node.updateMatrix();
+  node.matrixAutoUpdate=false;
+  node.matrixWorldNeedsUpdate=true;
+  count++;
+ });
+ root.updateMatrixWorld(true);
+ return count;
+}
 function towerBuildOverview(mainStack=false,overviewMode=towerOverviewMode,includeCity=true){
  if(!mainStack)towerOverviewShadowReady=false;
  if(!mainStack&&OfficeBuildingFloors.towerProgress(buildingFloors).built>0)overviewMode="tower";
@@ -6220,7 +6232,12 @@ function towerBuildOverview(mainStack=false,overviewMode=towerOverviewMode,inclu
  if(!mainStack&&includeCity&&window.OfficeCityEnvironment&&window.OfficeCityEnvironment.create){
   try{
    cityEnvironment=window.OfficeCityEnvironment.create(THREE,{mode:"shared",siteWidth:landscape&&landscape.siteWidth,siteDepth:landscape&&landscape.siteDepth,siteCenterZ:landscape&&landscape.siteCenterZ,roadZ:landscape&&landscape.roadZ,mobile:officeMobileGPU});
-   if(cityEnvironment&&cityEnvironment.group)root.add(cityEnvironment.group);
+   if(cityEnvironment&&cityEnvironment.group){
+    root.add(cityEnvironment.group);
+    // City motion is driven by InstancedMesh buffers, not Object3D transforms.
+    // Freeze the whole city hierarchy so the renderer does not recompose hundreds of static matrices per frame.
+    freezeThreeStaticTransforms(cityEnvironment.group);
+   }
   }catch(cityError){
    cityEnvironment=null;
    console.error("Office City environment failed; continuing with the building-only overview.",cityError);
@@ -6330,6 +6347,8 @@ function towerBuildOverview(mainStack=false,overviewMode=towerOverviewMode,inclu
    box(level,floorSize*.34,.50,.045,screen,0,1.05,-half+.10);
    for(let i=0;i<4;i++)box(level,.035,.32,.025,accent,-floorSize*.12+i*floorSize*.08,1.05,-half+.14);
   }
+  // The floor shell, glazing and architectural facade are static during the exterior view.
+  freezeThreeStaticTransforms(level);
   const layout=floorLayouts[floor.id]||[],scale=TOWER_CELL,localStart=-gs*scale/2;
   // The exterior Garage view and the editable room consume the same persisted floorLayouts entry.
   layout.forEach((o,i)=>{
@@ -6342,7 +6361,11 @@ function towerBuildOverview(mainStack=false,overviewMode=towerOverviewMode,inclu
     const x=localStart+((Number(o.x)||0)+.5)*scale,z=localStart+((Number(o.y)||0)+.5)*scale;addEquipment(level,x,z,active);
    }
   });
-  if(Number(floor.id)>0&&window.OfficeTowerCustomization)window.OfficeTowerCustomization.decorateFloor(THREE,level,state.towerSkinId||"standard",floorSize,wallH,index);
+  if(Number(floor.id)>0&&window.OfficeTowerCustomization){
+   const decorStart=level.children.length;
+   window.OfficeTowerCustomization.decorateFloor(THREE,level,state.towerSkinId||"standard",floorSize,wallH,index);
+   for(let decorIndex=decorStart;decorIndex<level.children.length;decorIndex++)freezeThreeStaticTransforms(level.children[decorIndex]);
+  }
   floorMeshes.push({id:floor.id,mesh:base,active});
   if(mainStack&&!active){
    level.traverse(node=>{if(!node.isMesh)return;const fade=material=>{if(!material)return material;const copy=material.clone();copy.transparent=true;copy.opacity=.13;copy.depthWrite=false;copy.needsUpdate=true;return copy;};node.material=Array.isArray(node.material)?node.material.map(fade):fade(node.material);});
@@ -6417,6 +6440,7 @@ function towerBuildOverview(mainStack=false,overviewMode=towerOverviewMode,inclu
  };
  buildPenthouseRoof();
  if(window.OfficeTowerCustomization&&floors.length&&Number(floors[floors.length-1]?.id)>0)window.OfficeTowerCustomization.decorateRoof(THREE,roofGroup,state.towerSkinId||"standard",maxFloorSize,(floors.length-1)*FLOOR_SPACING+FLOOR_WALL_HEIGHT+.11);
+ freezeThreeStaticTransforms(roofGroup);
  let beacon=null;
  if(!mainStack){const towerX=landscape?.towerSiteX||0;beacon=new THREE.PointLight(0x42c8e8,1.8,15);beacon.position.set(towerX+maxFloorSize*.35,(floors.length-1)*FLOOR_SPACING+2.8,-maxFloorSize*.34);root.add(beacon);const warm=new THREE.PointLight(0xf4bd62,1.0,12);warm.position.set(towerX-maxFloorSize*.32,Math.max(1,(floors.length-1)*FLOOR_SPACING+1.8),maxFloorSize*.25);root.add(warm);}
  const territoryDecor=!mainStack&&window.OfficeTowerCustomization?window.OfficeTowerCustomization.buildScene(THREE,root,state,{towerSize:maxFloorSize,site:landscape,corporateName:state.viewing?.nick||player,username:state.viewing?.username||state.viewing?.nick||player}):null;
@@ -6440,7 +6464,9 @@ function towerBuildOverview(mainStack=false,overviewMode=towerOverviewMode,inclu
   if(roofBeacon)roofBeacon.intensity=1.0+.28*Math.sin(now*1.6);
  };
  root.userData.floorMeshes=floorMeshes;root.userData.floorGroups=floorGroups;root.userData.previewHit=previewHit;root.userData.site=landscape;
- if(mainStack){root.position.set(0,0,0);threeBuildingStackGroup=root;threeScene.add(root);}
+ // The overview root itself never moves; only explicitly animated children keep auto-updating matrices.
+ root.updateMatrix();root.matrixAutoUpdate=false;root.matrixWorldNeedsUpdate=true;
+ if(mainStack){root.position.set(0,0,0);root.updateMatrix();threeBuildingStackGroup=root;threeScene.add(root);}
  return root;
 }
 function rebuildPhysicalFloorStack(){
@@ -6643,7 +6669,13 @@ function openBuildingOverview(mode){
    return;
   }
  }
- towerOverviewPrevious={floorPageActive,cameraObject:threeCamera,root:threeRoot.visible,stack:threeBuildingStackGroup?.visible,environment:threeEnvironmentGroup?.visible,upper:upperFloorPreviewGroup?.visible,backdrop:threeBackdrop.style.visibility,canvas:{visibility:threeCanvas.style.visibility,display:threeCanvas.style.display,opacity:threeCanvas.style.opacity,zIndex:threeCanvas.style.zIndex,pointerEvents:threeCanvas.style.pointerEvents},room:{visibility:canvas.style.visibility,pointerEvents:canvas.style.pointerEvents},background:threeScene.background,fog:threeScene.fog,atmosphere:threeAtmosphereTransition,camera:{position:threeCamera.position.clone(),quaternion:threeCamera.quaternion.clone(),up:threeCamera.up.clone(),zoom:threeCamera.zoom,left:threeCamera.left,right:threeCamera.right,top:threeCamera.top,bottom:threeCamera.bottom,near:threeCamera.near,far:threeCamera.far}};
+ towerOverviewPrevious={floorPageActive,cameraObject:threeCamera,root:threeRoot.visible,stack:threeBuildingStackGroup?.visible,environment:threeEnvironmentGroup?.visible,upper:upperFloorPreviewGroup?.visible,sceneMatrixAutoUpdate:threeScene.matrixAutoUpdate,detachedSceneGroups:[],backdrop:threeBackdrop.style.visibility,canvas:{visibility:threeCanvas.style.visibility,display:threeCanvas.style.display,opacity:threeCanvas.style.opacity,zIndex:threeCanvas.style.zIndex,pointerEvents:threeCanvas.style.pointerEvents},room:{visibility:canvas.style.visibility,pointerEvents:canvas.style.pointerEvents},background:threeScene.background,fog:threeScene.fog,atmosphere:threeAtmosphereTransition,camera:{position:threeCamera.position.clone(),quaternion:threeCamera.quaternion.clone(),up:threeCamera.up.clone(),zoom:threeCamera.zoom,left:threeCamera.left,right:threeCamera.right,top:threeCamera.top,bottom:threeCamera.bottom,near:threeCamera.near,far:threeCamera.far}};
+ // These roots are invisible in Tower mode. Detach them rather than merely hiding them:
+ // WebGLRenderer still walks hidden Object3D hierarchies when updating world matrices.
+ for(const group of [threeRoot,threeBuildingStackGroup,threeEnvironmentGroup]){
+  if(group&&group.parent===threeScene){towerOverviewPrevious.detachedSceneGroups.push(group);threeScene.remove(group);}
+ }
+ threeScene.updateMatrix();threeScene.matrixAutoUpdate=false;threeScene.updateMatrixWorld(true);
  // Use a dedicated orthographic camera for the Tower view. Office entry/floor cameras remain untouched.
  threeCamera=new THREE.OrthographicCamera(-12,12,12,-12,.1,1000);
  towerOverviewActive=true;$("buildingFloorSwitcher")?.style.setProperty("display","none","important");
@@ -6735,6 +6767,9 @@ function closeTowerOverview(){
  const ui=$("towerOverviewUI");if(ui)ui.classList.remove("show");
  document.body.classList.remove("tower-overview-active");
  if(previous){
+  for(const group of previous.detachedSceneGroups||[])if(group&&!group.parent)threeScene.add(group);
+  threeScene.matrixAutoUpdate=previous.sceneMatrixAutoUpdate!==false;
+  if(threeScene.matrixAutoUpdate)threeScene.updateMatrix();
   threeRoot.visible=previous.root!==false;
   if(threeBuildingStackGroup)threeBuildingStackGroup.visible=previous.stack!==false;
   if(threeEnvironmentGroup)threeEnvironmentGroup.visible=previous.environment!==false;
