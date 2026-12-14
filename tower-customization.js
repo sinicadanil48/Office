@@ -151,42 +151,31 @@
     const towerHalf = size / 2;
     const roadWidth = Math.max(3, Number(site.roadWidth) || 3.7);
     const roadClearance = 0.30;
-    const entranceProjection = 1.12;
-    // Keep the entire private apron between the tower facade and the public road.
-    const minimumRoadZ = towerHalf + roadWidth / 2 + roadClearance + entranceProjection;
+    const frontApron = 1.12;
+    const minimumRoadZ = towerHalf + roadWidth / 2 + roadClearance + frontApron;
     const requestedRoadZ = Number.isFinite(Number(site.roadZ)) ? Number(site.roadZ) : size / 2 + 3.27;
     const roadZ = Math.max(requestedRoadZ, minimumRoadZ);
     const roadNearEdge = roadZ - roadWidth / 2;
     const frontZ = roadNearEdge - roadClearance;
     const siteDepth = Math.max(1, Number(site.siteDepth) || 0);
-    const parkDepth = 1.58;
-    const sideClearance = 1.0;
-    const fountainExtent = 1.78;
-    const parkingWidth = 3.70;
-    const backZ = -Math.max(4.95, towerHalf + parkDepth + sideClearance + 0.20);
+    const rearApron = 2.78;
+    const backZ = -Math.max(4.95, towerHalf + rearApron);
     const requestedWidth = Number(site.siteWidth) > 0 ? Number(site.siteWidth) - 0.8 : size + 9.2;
     const width = Math.max(size + 10.0, Math.min(18, requestedWidth));
     const halfWidth = width / 2;
-    const depth = Math.max(size + parkDepth + sideClearance + 0.2, frontZ - backZ);
+    const depth = Math.max(size + rearApron, frontZ - backZ);
     const centerZ = (frontZ + backZ) / 2;
-    const safeFront = frontZ;
-    const entranceZ = towerHalf + 0.12;
-    // Side assets sit outside the complete tower keep-out envelope, including facade fins and cantilevers.
-    const fountain = { x: -(towerHalf + fountainExtent + sideClearance), z: -0.88, radius: 1.30, extent: fountainExtent };
-    const parkingExtent = 1.94; // Includes the outer charger columns and solar canopy overhang.
-    const parking = { x: towerHalf + parkingExtent + sideClearance, z: -0.78, width: parkingWidth, depth: 3.05, extent: parkingExtent };
-    const park = { x: 0, z: backZ + parkDepth / 2 + 0.35, width: Math.min(5.85, width - 1.6), depth: parkDepth };
-    const billboard = { x: -(towerHalf + 2.48 / 2 + sideClearance), z: 1.48, width: 2.48, height: 1.55 };
-    // Includes the animated orbital ring, not only the central pylon column.
-    const pylon = { x: halfWidth - 0.82, z: backZ + 0.78, radius: 0.76 };
-    const towerKeepOut = { minX: -towerHalf, maxX: towerHalf, minZ: -towerHalf, maxZ: towerHalf, clearance: sideClearance };
+    const towerKeepOut = {
+      minX: -towerHalf,
+      maxX: towerHalf,
+      minZ: -towerHalf,
+      maxZ: towerHalf,
+      clearance: 0.22
+    };
     return {
       width, depth, centerZ, minX: -halfWidth, maxX: halfWidth, minZ: backZ,
-      maxZ: safeFront, frontZ: safeFront, backZ, roadZ, roadWidth,
-      roadNearEdge, roadClearance, towerSize: size, towerHalf, towerKeepOut,
-      entrance: { x: 0, z: entranceZ, width: 3.8, depth: 1.0 },
-      fountain, parking, park, billboard, pylon,
-      siteDepth, accessoryMargins: { sideClearance, entranceProjection }
+      maxZ: frontZ, frontZ, backZ, roadZ, roadWidth, roadNearEdge, roadClearance,
+      towerSize: size, towerHalf, towerKeepOut, siteDepth
     };
   }
 
