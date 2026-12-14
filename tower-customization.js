@@ -9,7 +9,7 @@
     { id: "standard", name: "Классический бизнес-центр", short: "Классика", price: 0, currency: "cash", copy: "Графитовый каркас, прозрачное стекло и золотая вертолётная площадка.", frame: 0x202a30, band: 0x263239, glass: 0x8ba9ae, glow: 0x42cfc6, gold: 0xd4ad70, red: 0xe9a35a },
     { id: "cyberpunk", name: "Киберпанк Неон", short: "Неон", price: 28000, currency: "cash", copy: "Архитектура техно-минимализма: графитовые плоскости, асимметричные стеклянные объёмы и холодные световые линии.", frame: 0x182733, band: 0x263b48, glass: 0x668d9a, glow: 0x50d4d0, gold: 0xa5c7cb, red: 0xf0ad72 },
     { id: "golden", name: "Золотой Эмират", short: "Luxury Gold", price: 125000, currency: "cash", copy: "Премиальная архитектура с золотыми колоннами, ступенчатой короной и бронзовым остеклением.", frame: 0x594323, band: 0x745a31, glass: 0xc6aa76, glow: 0xe8c66d, gold: 0xffd66e, red: 0xffe6a3 },
-    { id: "biotech", name: "Эко-Технопарк", short: "Bio-Tech", price: 52000, currency: "cash", copy: "Светлый алюминий, зелёные террасы, живые фасады и солнечная кровля.", frame: 0xb5c4c0, band: 0x859d94, glass: 0x9bc9c1, glow: 0x61d69a, gold: 0xcce7a8, red: 0x76bd8e },
+    { id: "biotech", name: "Эко-Технопарк", short: "Bio-Tech", price: 52000, currency: "cash", copy: "Светлый алюминий, чистые архитектурные террасы, стеклянная корона и солнечная кровля.", frame: 0xb5c4c0, band: 0x859d94, glass: 0x9bc9c1, glow: 0x61d69a, gold: 0xcce7a8, red: 0x76bd8e },
     { id: "citadel", name: "Цитадель", short: "Citadel", price: 210000, currency: "cash", copy: "Массивный корпоративный монолит с угловыми бастионами, усиленными поясами и защищённой короной.", frame: 0x252b35, band: 0x343b49, glass: 0x4a5565, glow: 0xff4a55, gold: 0x8997a9, red: 0xe52f48 }
   ];
 
