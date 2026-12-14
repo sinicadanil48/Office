@@ -6372,6 +6372,57 @@ function towerBuildOverview(mainStack=false,overviewMode=towerOverviewMode,inclu
   freezeThreeStaticTransforms(roofArchitectureDetails);
  }
  freezeThreeStaticTransforms(roofGroup);
+ root.userData.updateArchitecture=(skinId)=>{
+  const style=CORPORATE_TOWER_STYLE,selected=["standard","cyberpunk","golden","biotech","citadel"].includes(skinId)?skinId:"standard";
+  const setMaterialColor=(materials,color,emissiveColor)=>{
+   for(const material of materials||[]){
+    if(material.color)material.color.setHex(color);
+    if(emissiveColor!==undefined&&material.emissive)material.emissive.setHex(emissiveColor);
+    material.needsUpdate=true;
+   }
+  };
+  for(const entry of floorGroups){
+   const refs=entry.styleMaterials||{};
+   setMaterialColor(refs.frame,style.frame);
+   setMaterialColor(refs.band,style.frameBand);
+   setMaterialColor(refs.glass,style.glass,style.glassEmissive);
+   setMaterialColor(refs.accent,style.cyan,style.cyan);
+   setMaterialColor(refs.gold,style.gold,style.gold);
+   setMaterialColor(refs.warm,style.warm,style.warm);
+   if(entry.floorFinish&&Number(entry.id)>0){
+    const previous=entry.floorFinish.material;
+    entry.floorFinish.material=makeArchitecturalFloorMaterial(Number(entry.id),entry.gridSize,selected);
+    previous?.dispose?.();
+   }
+   if(entry.architectureDetails){
+    const old=entry.architectureDetails;entry.group.remove(old);disposeThreeTree(old);entry.architectureDetails=null;
+   }
+   if(Number(entry.id)>0&&window.OfficeTowerCustomization){
+    const details=new THREE.Group();details.name="ArchitectureFloorDetails_"+entry.id;entry.group.add(details);
+    window.OfficeTowerCustomization.decorateFloor(THREE,details,selected,entry.floorSize,entry.wallHeight,entry.id);
+    freezeThreeStaticTransforms(details);entry.architectureDetails=details;
+   }
+  }
+  const roofColorMap={frame:style.frame,band:style.frameBand,glass:style.glass,accent:style.cyan,gold:style.gold,warm:style.warm};
+  for(const [role,materials] of Object.entries(roofStyleMaterials)){
+   setMaterialColor(materials,roofColorMap[role],role==="glass"?style.glassEmissive:role==="accent"?style.cyan:role==="gold"?style.gold:role==="warm"?style.warm:undefined);
+  }
+  if(roofArchitectureDetails){
+   const old=roofArchitectureDetails;roofGroup.remove(old);disposeThreeTree(old);roofArchitectureDetails=null;
+  }
+  if(window.OfficeTowerCustomization&&floors.length&&Number(floors[floors.length-1]?.id)>0){
+   roofArchitectureDetails=new THREE.Group();roofArchitectureDetails.name="RoofArchitectureDetails";roofGroup.add(roofArchitectureDetails);
+   window.OfficeTowerCustomization.decorateRoof(THREE,roofArchitectureDetails,selected,maxFloorSize,(floors.length-1)*FLOOR_SPACING+FLOOR_WALL_HEIGHT+.11);
+   freezeThreeStaticTransforms(roofArchitectureDetails);
+  }
+  if(towerArchitectureProfile){
+   const old=towerArchitectureProfile;root.remove(old);disposeTowerArchitectureSubtree(old);towerArchitectureProfile=null;
+  }
+  towerArchitectureProfile=buildTowerArchitectureProfile();
+  root.updateMatrixWorld(true);
+  threeCameraCacheKey="";
+  requestThreeRender?.();
+ };
  let beacon=null;
  if(!mainStack){const towerX=landscape?.towerSiteX||0;beacon=new THREE.PointLight(0x42c8e8,1.8,15);beacon.position.set(towerX+maxFloorSize*.35,(floors.length-1)*FLOOR_SPACING+2.8,-maxFloorSize*.34);root.add(beacon);const warm=new THREE.PointLight(0xf4bd62,1.0,12);warm.position.set(towerX-maxFloorSize*.32,Math.max(1,(floors.length-1)*FLOOR_SPACING+1.8),maxFloorSize*.25);root.add(warm);}
  const territoryDecor=!mainStack&&window.OfficeTowerCustomization?window.OfficeTowerCustomization.buildScene(THREE,root,state,{towerSize:maxFloorSize,site:landscape,corporateName:state.viewing?.nick||player,username:state.viewing?.username||state.viewing?.nick||player}):null;
