@@ -469,8 +469,8 @@
    const pole=new THREE.Mesh(shared.poleGeometry,env.streetLamp);pole.scale.set(.8,2.2,.8);pole.position.y=1.08;lamp.add(pole);
    const arm=new THREE.Mesh(shared.boxGeometry,env.streetLamp);arm.scale.set(.58,.065,.07);arm.position.set(-side*.25,2.14,0);lamp.add(arm);
    const head=new THREE.Mesh(shared.boxGeometry,env.lampGlow);head.scale.set(.24,.055,.16);head.position.set(-side*.48,2.1,0);lamp.add(head);
-   lamp.position.set(x,0,z);lamp.visible=!previewMode;scene.add(lamp);
-   const glow=new THREE.PointLight(0xffdca5,5.2,7.5,2);glow.position.set(x-side*.46,2.02,z);glow.visible=!previewMode;scene.add(glow);streetLights.push({glow,phase:i+side});
+   lamp.position.set(x,0,z);scene.add(lamp);
+   const glow=new THREE.PointLight(0xffdca5,previewMode?2.8:5.2,7.5,2);glow.position.set(x-side*.46,2.02,z);scene.add(glow);streetLights.push({glow,phase:i+side});
   }
   if(previewMode){
    const showcaseBase=new THREE.Mesh(new THREE.CylinderGeometry(3.12,3.34,.22,8),env.deck);
@@ -479,6 +479,120 @@
    showcaseEdge.rotation.x=Math.PI/2;showcaseEdge.position.set(0,.012,-1.45);scene.add(showcaseEdge);
    const showcaseInset=new THREE.Mesh(new THREE.CylinderGeometry(2.78,2.9,.025,8),new THREE.MeshBasicMaterial({color:0x29414a,transparent:true,opacity:.82}));
    showcaseInset.position.set(0,.015,-1.45);scene.add(showcaseInset);
+
+   // The lobby is a city showcase, not a cut-out tower on a blank plinth.
+   // Keep the main combat lane hidden so no preview traffic crosses the hero building.
+   const previewDistrict=new THREE.Group();previewDistrict.name="LobbyCorporateBoulevard";scene.add(previewDistrict);
+   const boulevard=new THREE.Mesh(new THREE.PlaneGeometry(29,4.2),env.asphalt);
+   boulevard.rotation.x=-Math.PI/2;boulevard.position.set(0,-.078,-7.55);previewDistrict.add(boulevard);
+   for(const side of [-1,1]){
+    const sidewalk=new THREE.Mesh(new THREE.PlaneGeometry(29,1.05),env.sidewalk);
+    sidewalk.rotation.x=-Math.PI/2;sidewalk.position.set(0,-.066,-7.55+side*2.65);previewDistrict.add(sidewalk);
+    const curb=new THREE.Mesh(shared.boxGeometry,env.curb);
+    curb.scale.set(29,.13,.14);curb.position.set(0,-.018,-7.55+side*2.10);previewDistrict.add(curb);
+    const verge=new THREE.Mesh(new THREE.PlaneGeometry(29,.48),env.lawn);
+    verge.rotation.x=-Math.PI/2;verge.position.set(0,-.062,-7.55+side*3.35);previewDistrict.add(verge);
+   }
+   for(let index=0;index<19;index++){
+    const dash=new THREE.Mesh(shared.boxGeometry,env.lane);
+    dash.scale.set(.76,.014,.045);dash.position.set(-13.1+index*1.46,-.052,-7.55);previewDistrict.add(dash);
+   }
+   const previewBlocks=[
+    {x:-6.35,z:-11.15,w:3.15,d:2.45,h:5.9,kind:"stepped"},
+    {x:6.35,z:-11.15,w:3.15,d:2.45,h:6.6,kind:"glass"},
+    {x:-10.0,z:-13.65,w:2.5,d:2.25,h:4.5,kind:"artdeco"},
+    {x:10.0,z:-13.65,w:2.5,d:2.25,h:5.0,kind:"stepped"}
+   ];
+   const previewWindowTransforms=[];
+   const previewBuildingMaterials=[env.skyline,skylineGlass,skylineTrim];
+   previewBlocks.forEach((item,buildingIndex)=>{
+    const mass=new THREE.Mesh(shared.boxGeometry,buildingIndex%2?skylineGlass:env.skyline);
+    mass.scale.set(item.w,item.h,item.d);mass.position.set(item.x,item.h*.5-.07,item.z);previewDistrict.add(mass);
+    const podium=new THREE.Mesh(shared.boxGeometry,skylineTrim);
+    podium.scale.set(item.w+.24,.38,item.d+.22);podium.position.set(item.x,.12,item.z);previewDistrict.add(podium);
+    const roofLine=new THREE.Mesh(shared.boxGeometry,skylineTrim);
+    roofLine.scale.set(item.w+.18,.15,item.d+.16);roofLine.position.set(item.x,item.h-.03,item.z);previewDistrict.add(roofLine);
+    const cols=Math.max(3,Math.floor(item.w/.42)),rows=Math.floor(item.h/.62);
+    for(let row=0;row<rows;row++)for(let col=0;col<cols;col++){
+     previewWindowTransforms.push({
+      x:item.x+(col-(cols-1)/2)*(item.w/(cols+.15)),
+      y:.48+row*.58,z:item.z+item.d/2+.025,
+      sx:.17,sy:.27,sz:.026,
+      color:(row+col+buildingIndex)%7===0?0x71d7d2:(row+buildingIndex)%4===0?0xffd5a4:0xc2d1d0
+     });
+    }
+    for(const side of [-1,1]){
+     const fin=new THREE.Mesh(shared.boxGeometry,skylineTrim);
+     fin.scale.set(.07,item.h*.9,.12);fin.position.set(item.x+side*item.w*.40,item.h*.47,item.z+item.d/2+.045);previewDistrict.add(fin);
+    }
+    if(item.kind==="artdeco"){
+     const crown=new THREE.Mesh(new THREE.CylinderGeometry(.10,.52,.9,4),skylineTrim);
+     crown.rotation.y=Math.PI/4;crown.position.set(item.x,item.h+.48,item.z);previewDistrict.add(crown);
+     const needle=new THREE.Mesh(shared.poleGeometry,skylineTrim);
+     needle.scale.set(.42,1.3,.42);needle.position.set(item.x,item.h+1.55,item.z);previewDistrict.add(needle);
+    }else if(item.kind==="stepped"){
+     const setback=new THREE.Mesh(shared.boxGeometry,env.skyline);
+     setback.scale.set(item.w*.70,.82,item.d*.72);setback.position.set(item.x,item.h+.42,item.z);previewDistrict.add(setback);
+    }
+   });
+   const previewWindows=new THREE.InstancedMesh(shared.skylineWindowGeometry,env.warmWindow,previewWindowTransforms.length);
+   const previewWindowDummy=new THREE.Object3D();
+   previewWindowTransforms.forEach((item,index)=>{
+    previewWindowDummy.position.set(item.x,item.y,item.z);
+    previewWindowDummy.scale.set(item.sx,item.sy,item.sz);previewWindowDummy.rotation.set(0,0,0);
+    previewWindowDummy.updateMatrix();previewWindows.setMatrixAt(index,previewWindowDummy.matrix);
+    previewWindows.setColorAt(index,new THREE.Color(item.color));
+   });
+   previewWindows.instanceMatrix.needsUpdate=true;
+   if(previewWindows.instanceColor)previewWindows.instanceColor.needsUpdate=true;
+   previewDistrict.add(previewWindows);
+
+   const previewStreetLights=[];
+   for(const side of [-1,1]){
+    const x=side*3.95,z=-7.2;
+    const post=new THREE.Mesh(shared.poleGeometry,env.streetLamp);
+    post.scale.set(.95,2.25,.95);post.position.set(x,1.1,z);previewDistrict.add(post);
+    const arm=new THREE.Mesh(shared.boxGeometry,env.streetLamp);
+    arm.scale.set(.64,.07,.08);arm.position.set(x-side*.26,2.18,z);previewDistrict.add(arm);
+    const lamp=new THREE.Mesh(shared.sphereGeometry,env.lampGlow);
+    lamp.scale.set(.15,.065,.13);lamp.position.set(x-side*.54,2.14,z);previewDistrict.add(lamp);
+    const spill=new THREE.PointLight(0xffdfb5,4.2,8,2);
+    spill.position.set(x-side*.54,2.05,z);previewDistrict.add(spill);previewStreetLights.push({spill,phase:side});
+   }
+   const districtSignCanvas=root.ownerDocument.createElement("canvas");
+   districtSignCanvas.width=768;districtSignCanvas.height=192;
+   const districtSignContext=districtSignCanvas.getContext("2d");
+   if(districtSignContext){
+    const gradient=districtSignContext.createLinearGradient(0,0,768,192);
+    gradient.addColorStop(0,"#0b1c2b");gradient.addColorStop(.55,"#153e4c");gradient.addColorStop(1,"#0b1b2a");
+    districtSignContext.fillStyle=gradient;districtSignContext.fillRect(0,0,768,192);
+    districtSignContext.strokeStyle="#b99963";districtSignContext.lineWidth=7;districtSignContext.strokeRect(8,8,752,176);
+    districtSignContext.fillStyle="#f1f0e8";districtSignContext.font="900 48px Arial";districtSignContext.textAlign="center";districtSignContext.textBaseline="middle";
+    districtSignContext.fillText("CORPORATE QUARTER",384,78);
+    districtSignContext.fillStyle="#89d9d3";districtSignContext.font="600 23px Arial";districtSignContext.fillText("EXECUTIVE BUSINESS DISTRICT",384,132);
+   }
+   const districtSignTexture=new THREE.CanvasTexture(districtSignCanvas);
+   districtSignTexture.colorSpace=THREE.SRGBColorSpace;
+   const districtSign=new THREE.Mesh(new THREE.PlaneGeometry(2.6,.68),new THREE.MeshBasicMaterial({map:districtSignTexture,side:THREE.DoubleSide,toneMapped:false}));
+   districtSign.position.set(-4.4,2.5,-7.05);districtSign.rotation.y=.12;previewDistrict.add(districtSign);
+
+   // Two static display vehicles sit on the transverse street, never on the combat fire lane.
+   const previewCar=(x,z,paint,rotation)=>{
+    const car=new THREE.Group();
+    const bodyMat=material(paint,0x101820,{metalness:.62,roughness:.27,clearcoat:.65});
+    const body=new THREE.Mesh(shared.boxGeometry,bodyMat);body.scale.set(.82,.25,1.40);body.position.y=.23;car.add(body);
+    const cabin=new THREE.Mesh(shared.boxGeometry,env.carGlass);cabin.scale.set(.62,.27,.68);cabin.position.set(0,.46,-.08);car.add(cabin);
+    for(const wx of [-.40,.40])for(const wz of [-.45,.45]){
+     const wheel=new THREE.Mesh(shared.wheelGeometry,env.tire);wheel.rotation.z=Math.PI/2;wheel.position.set(wx,.15,wz);car.add(wheel);
+    }
+    for(const lx of [-.25,.25]){
+     const head=new THREE.Mesh(shared.boxGeometry,env.headlight);head.scale.set(.13,.06,.025);head.position.set(lx,.27,.715);car.add(head);
+     const tail=new THREE.Mesh(shared.boxGeometry,env.taillight);tail.scale.set(.13,.055,.025);tail.position.set(lx,.27,-.715);car.add(tail);
+    }
+    car.position.set(x,0,z);car.rotation.y=rotation;previewDistrict.add(car);
+   };
+   previewCar(-8.25,-7.52,0x435f68,Math.PI/2);
+   previewCar(8.35,-7.52,0x806447,-Math.PI/2);
   }
   const traffic=[];
   function makeCar(x,z,speed,paint){
@@ -509,7 +623,10 @@
     item.group.position.z=z;
    }
    for(let index=0;index<streetLights.length;index++){
-    const item=streetLights[index];item.glow.intensity=4.5+.65*(.5+.5*Math.sin(time*.002+item.phase));
+    const item=streetLights[index];item.glow.intensity=(previewMode?2.5:4.5)+.55*(.5+.5*Math.sin(time*.002+item.phase));
+   }
+   if(previewMode)for(let index=0;index<previewStreetLights.length;index++){
+    const item=previewStreetLights[index];item.spill.intensity=3.7+.55*Math.sin(time*.0018+item.phase);
    }
   }
   const platformGeometry=new THREE.BoxGeometry(3.65,.27,3.18);
@@ -1074,7 +1191,7 @@
    renderer.setSize(width,height,false);camera.aspect=width/height;
    const maxHeight=Math.max(playerTower?.userData.spec.height||6,opponentTower?.userData.spec.height||6);
    const targetY=.34+maxHeight*.46,verticalFov=THREE.MathUtils.degToRad(camera.fov),horizontalFov=2*Math.atan(Math.tan(verticalFov/2)*camera.aspect);
-   const halfHeight=maxHeight*.57+1.65,halfWidth=previewMode?2.45:5.7,distance=Math.max(halfHeight/Math.tan(verticalFov/2),halfWidth/Math.tan(horizontalFov/2))*1.12;
+   const halfHeight=maxHeight*.57+1.65,halfWidth=previewMode?3.75:5.7,distance=Math.max(halfHeight/Math.tan(verticalFov/2),halfWidth/Math.tan(horizontalFov/2))*1.12;
    camera.position.set(distance*(previewMode?.28:.42),targetY+distance*(previewMode?.34:.54),distance*(previewMode?.88:.85));
    overviewPosition.copy(camera.position);overviewLook.set(0,targetY,0);cameraTargetPosition.copy(overviewPosition);cameraTargetLook.copy(overviewLook);camera.updateProjectionMatrix();
   }
@@ -2008,5 +2125,5 @@
   if(initial.active!==false)setActive(true);
   return Object.freeze({update,play,playRound,replaceResult,playContinuous,syncContinuous,useAbility,finish,setActive,destroy,getHealth:()=>Object.freeze({player:health.player,opponent:health.opponent})});
  }
- return Object.freeze({version:16,blueprint,damageAmount,collapsePose,intersectUnitSphereSegment,timing:TIMING,setTheme,getPalette,mount});
+ return Object.freeze({version:17,blueprint,damageAmount,collapsePose,intersectUnitSphereSegment,timing:TIMING,setTheme,getPalette,mount});
 });
