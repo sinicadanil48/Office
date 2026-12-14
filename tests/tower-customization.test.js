@@ -20,7 +20,15 @@ assert.ok(site.parking.x - site.parking.width / 2 >= site.minX && site.parking.x
 assert.ok(site.park.z - site.park.depth / 2 >= site.minZ && site.park.z + site.park.depth / 2 <= site.maxZ, "The sculpture garden must fit inside the property boundary");
 assert.ok(site.billboard.x - site.billboard.width / 2 >= site.minX && site.billboard.x + site.billboard.width / 2 <= site.maxX, "The curved media billboard must stay inside the property boundary");
 assert.ok(site.pylon.x + site.pylon.radius <= site.maxX, "The Tesla pylon must stay inside the property boundary");
-assert.ok(site.maxX < 7 && site.minX > -7, "The estate must keep a deliberate setback from the district side streets");
+const tower = site.towerKeepOut;
+assert.ok(site.maxX < 9 && site.minX > -9, "The redesigned estate must remain inside the city-owned plot");
+assert.ok(site.entrance.z >= tower.maxZ + 0.10, "The complete grand entrance must begin outside the tower facade");
+assert.ok(site.entrance.z + 1.0 <= site.maxZ, "The entrance canopy must remain within the private apron and clear of the public road");
+assert.ok(Math.abs(site.fountain.x) - site.fountain.extent >= tower.maxX + site.towerKeepOut.clearance - 1e-9, "The fountain, lamps and lounge benches must sit beyond the left-side tower keep-out envelope");
+assert.ok(site.parking.x - site.parking.width / 2 >= tower.maxX + site.towerKeepOut.clearance - 1e-9, "The complete EV pavilion must sit outside the right-side tower keep-out envelope");
+assert.ok(site.park.z + site.park.depth / 2 <= tower.minZ - 0.45, "The sculpture garden must clear the rear facade");
+assert.ok(Math.abs(site.billboard.x) - site.billboard.width / 2 >= tower.maxX + site.towerKeepOut.clearance - 1e-9, "The media billboard must not intersect the skyscraper footprint");
+assert.ok(site.pylon.x + site.pylon.radius <= site.maxX, "The pylon must remain within the widened private plot");
 assert.ok(site.roadClearance >= 0.25, "Road clearance must never be less than 25 cm");
 
 const designSource = require("node:fs").readFileSync(require("node:path").join(__dirname, "..", "tower-customization.js"), "utf8");
