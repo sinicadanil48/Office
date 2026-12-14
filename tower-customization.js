@@ -260,7 +260,7 @@
       p.add(mesh);
       return mesh;
     };
-    const unitBoxGeometry = cachedGeometry("box:unit", () => new THREE.BoxGeometry(1, 1, 1));
+    const unitBoxGeometry = cachedGeometry("box:unit", () => unitBoxGeometry);
     const box = (p, w, h, d, material, x, y, z, rotation) =>
       add(p, unitBoxGeometry, material, x, y, z, rotation, { x: w, y: h, z: d });
     const cylinder = (p, rt, rb, h, material, x, y, z, segments = 20, rotation) => {
@@ -318,7 +318,7 @@
     for (let z = -halfD + 0.52; z < halfD - 0.4; z += 1.04) {
       paverMarks.push({ x: 0, y: 0.024, z, sx: site.width - 0.8, sy: 0.004, sz: 0.009 });
     }
-    instanced(podium, new THREE.BoxGeometry(1, 1, 1), make(0x56636a, 0.6, 0.18), paverMarks, "EstateStonePaverGrid");
+    instanced(podium, unitBoxGeometry, make(0x56636a, 0.6, 0.18), paverMarks, "EstateStonePaverGrid");
     const edgePosts = [];
     for (let x = -halfW + 0.62; x <= halfW - 0.62; x += 1.24) {
       edgePosts.push({ x, y: 0.18, z: halfD - 0.16, sx: 0.035, sy: 0.30, sz: 0.035 });
@@ -435,7 +435,7 @@
         bayLines.push({ x: x - 0.55, y: 0.229, z: 0, sx: 0.014, sy: 0.008, sz: 2.48 });
         bayLines.push({ x: x + 0.55, y: 0.229, z: 0, sx: 0.014, sy: 0.008, sz: 2.48 });
       }
-      instanced(parking, new THREE.BoxGeometry(1, 1, 1), champagneSoft, bayLines, "EVBayMarkings");
+      instanced(parking, unitBoxGeometry, champagneSoft, bayLines, "EVBayMarkings");
       const vehicleSpecs = [
         { x: -1.18, color: 0x24465f, rim: 0xb7c9c8 },
         { x: 0, color: 0x7d3438, rim: 0xd7b978 },
@@ -549,7 +549,7 @@
       park.add(bench);
       const slats = [];
       for (let index = 0; index < 7; index++) slats.push({ x: -0.96 + index * 0.32, y: 0.28, z: 0, sx: 0.28, sy: 0.045, sz: 0.40 });
-      instanced(bench, new THREE.BoxGeometry(1, 1, 1), timber, slats, "GardenBenchSlats");
+      instanced(bench, unitBoxGeometry, timber, slats, "GardenBenchSlats");
       for (const x of [-0.98, 0.98]) {
         box(bench, 0.08, 0.18, 0.42, champagne, x, 0.10, 0);
         box(bench, 0.08, 0.35, 0.045, steel, x, 0.28, -0.17);
@@ -582,7 +582,7 @@
       box(board, 1.62, 0.026, 0.62, champagneSoft, 0, 0.30, 0);
       const posts = [];
       for (const x of [-0.96, 0.96]) posts.push({ x, y: 1.54, z: -0.02, sx: 0.095, sy: 2.70, sz: 0.12 });
-      instanced(board, new THREE.BoxGeometry(1, 1, 1), steel, posts, "MediaDisplaySupportPosts");
+      instanced(board, unitBoxGeometry, steel, posts, "MediaDisplaySupportPosts");
       const screenCanvas = document.createElement("canvas");
       screenCanvas.width = 1024; screenCanvas.height = 512;
       const screenContext = screenCanvas.getContext("2d");
