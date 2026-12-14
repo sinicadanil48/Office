@@ -270,7 +270,7 @@ assert.ok(!/data-pan=|data-mode=|data-orbit="in"|data-orbit="out"/.test(towerOrb
 assert.ok(!towerOrbitSource.includes('towerOrbitZoom=clamp') && !towerOrbitSource.includes('Math.exp(-event.deltaY') && !towerOrbitSource.includes('dist/gesture.distance'), "Mouse wheel and pinch gestures must not zoom the garage or tower camera");
 assert.ok(towerOrbitSource.includes('mode:"multiRotate"') && towerOrbitSource.includes('towerOrbitYaw-=dx*.0065'), "Single-finger and multi-finger gestures must rotate the garage/tower camera");
 assert.ok(html.includes('id="city-rotate-only-controls"'), "Rotate-only controls must have a dedicated compact layout");
-assert.ok(html.includes("const cabX=.25,cabY=.015,cabZ=1.75,cabW=1.5,cabH=.76,cabD=.5") && html.includes("function garageCabinetReservedZone()") && html.includes("return{x:0,y:1,w:.5,h:1.5};"), "Garage cabinet must sit into the floor on a reserved three-cell 0.5 × 1.5 m footprint");
+assert.ok(html.includes("function garageCabinetReservedZone()") && html.includes("return{x:0,y:1,w:.5,h:1.5};") && html.includes("garageCabinetZoneIntersects(candidate)"), "The Garage reserved cabinet footprint remains protected from object placement");
 assert.ok(!html.includes("box(safeN*.34,wallH-.075,.12,.92,.035,.055,teal)") && !html.includes("box(.12,wallH-.075,safeN*.34,.055,.035,.92,teal)"), "The two turquoise ceiling rails that obstruct garage placement must be removed");
 
 assert.ok(html.includes('src="./tower-battles.js?v=20261212-counterstrike-hit-routing-v8"') && html.includes('src="./tower-battle-arena.js?v=20261214-canvas-arena-60fps"') && html.includes('id="towerBattleMode"'), "The battle engine and full-screen battle mode must load independently from the game pages");
