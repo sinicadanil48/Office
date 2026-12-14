@@ -6419,9 +6419,9 @@ function towerBuildOverview(mainStack=false,overviewMode=towerOverviewMode,inclu
    beam(maxFloorSize*.74,.22,maxFloorSize*.74,trim,0,top+.16,0);
    beam(maxFloorSize*.56,.90,maxFloorSize*.52,frame,0,top+.70,0);
    beam(maxFloorSize*.48,.055,maxFloorSize*.44,glass,0,top+1.18,0);
-   for(const x of [-.92,.92]){
-    beam(.085,1.35,.085,gold,x,top+.82,0);
-    const beacon=new THREE.Mesh(new THREE.SphereGeometry(.085,12,10),accent);beacon.position.set(x,top+1.55,0);profile.add(beacon);
+   for(const x of [-maxFloorSize*.22,maxFloorSize*.22]){
+    beam(.095,1.35,.095,gold,x,top+.82,0);
+    const beacon=new THREE.Mesh(new THREE.SphereGeometry(.09,12,10),accent);beacon.position.set(x,top+1.55,0);profile.add(beacon);
    }
    addCrownLabel("CORPORATE HQ",0,top+.92,half*.30);
   }else if(skin==="cyberpunk"){
@@ -6443,14 +6443,14 @@ function towerBuildOverview(mainStack=false,overviewMode=towerOverviewMode,inclu
      beam(maxFloorSize*.42,.10,.045,accent,0,y+.10,z+(z>0?.25:-.25));
     }
     for(const sign of [-1,1]){
-     beam(.15,top*.93,.17,trim,sign*1.25,top*.49,z,sign*.30);
-     beam(.09,top*.78,.10,accent,sign*1.50,top*.48,z,-sign*.28);
+     beam(.15,top*.93,.17,trim,sign*half*.43,top*.49,z,sign*.30);
+     beam(.09,top*.78,.10,accent,sign*half*.51,top*.48,z,-sign*.28);
     }
    }
    const crownRing=torus(1.24,.035,accent,0,top+1.82,0);crownRing.rotation.x=Math.PI/2;
    for(const x of [-.72,.72]){
-    pillar(x,0,.055,.12,trim,8);
-    const orb=new THREE.Mesh(new THREE.OctahedronGeometry(.17,1),accent);orb.position.set(x,top+2.55,0);profile.add(orb);
+    cylinder(profile,.055,.12,.92,8,trim,x,top+1.45,0);
+    const orb=new THREE.Mesh(new THREE.OctahedronGeometry(.17,1),accent);orb.position.set(x,top+2.02,0);profile.add(orb);
    }
   }else if(skin==="golden"){
    // Monumental luxury tower: real stepped setbacks, classical colonnade and a faceted lantern crown.
