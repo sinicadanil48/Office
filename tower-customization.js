@@ -458,7 +458,7 @@
       return mesh;
     };
     const addFrontPanel = (x, y, w, h, material) => add(w, h, .008, material, x, y, -.006);
-    const addLeftPanel = (z, y, w, h, material) => add(.008, h, w, -.006, y, z);
+    const addLeftPanel = (z, y, w, h, material) => add(.008, h, w, material, -.006, y, z);
     const addFloorLine = (x, z, w, d, material) => add(w, .003, d, material, x, .004, z);
 
     // Flat inlays sit on the slab; wall ornaments remain flush with the two cutaway wall faces.
