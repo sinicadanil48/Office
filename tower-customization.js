@@ -226,8 +226,8 @@
 
     // All profile details are mounted entirely outside the floor footprint.
     // Their inner faces keep a minimum clearance of 3 cm from the walkable slab.
-    const edge = half + .105;
-    const corner = half + .13;
+    const edge = half + .20;
+    const corner = half + .22;
     const addOuterBelt = (y, thickness, depth, material, extend = .22) => {
       for (const sign of [-1, 1]) {
         addBox(size + extend, thickness, depth, material, 0, y, sign * edge);
@@ -265,7 +265,7 @@
       addOuterBelt(h * .76, .13, .20, trim, .38);
       addOuterBelt(h * .76 + .095, .025, .04, secondary, .40);
     } else if (skinId === "biotech") {
-      // Clean aluminium/ceramic exoskeleton. No planters, leaves or balcony objects.
+      // Clean aluminium/ceramic exoskeleton with narrow external structural ledges.
       addCornerFins(.105, frame);
       for (const sign of [-1, 1]) {
         addBox(.035, h * .94, .035, accent, sign * (edge + .07), h * .50, .08);
