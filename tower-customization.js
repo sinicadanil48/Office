@@ -13,14 +13,7 @@
     { id: "citadel", name: "Цитадель", short: "Citadel", price: 210000, currency: "cash", copy: "Массивный корпоративный монолит с угловыми бастионами, усиленными поясами и защищённой короной.", frame: 0x252b35, band: 0x343b49, glass: 0x4a5565, glow: 0xff4a55, gold: 0x8997a9, red: 0xe52f48 }
   ];
 
-  const ACCESSORIES = [
-    { id: "entrance", name: "Парадный вход", slot: "Передний вход", price: 5000, prestige: 12, income: 0, shield: 0, copy: "Козырёк, стеклянные пилоны, ступени и красная дорожка." },
-    { id: "fountain", name: "Неоновый фонтан", slot: "Левый сквер", price: 18000, prestige: 20, income: 6, shield: 0, copy: "Светящееся водное кольцо, каскад и две зоны отдыха." },
-    { id: "parking", name: "VIP-парковка", slot: "Правая парковка", price: 30000, prestige: 18, income: 12, shield: 0, copy: "Три представительских электрокара, стеклянный навес и зарядные терминалы." },
-    { id: "park", name: "Ландшафтный парк", slot: "Задний сквер", price: 22000, prestige: 28, income: 4, shield: 0, copy: "Аллея деревьев, фонари, клумбы и корпоративная скульптура." },
-    { id: "billboard", name: "Голографический медиафасад", slot: "Медиа-зона", price: 45000, prestige: 35, income: 20, shield: 0, copy: "Объёмный экран с названием корпорации и динамическим свечением." },
-    { id: "pylon", name: "Защитный энергопилон", slot: "Периметр участка", price: 60000, prestige: 12, income: 4, shield: 0.06, copy: "Техно-пилон с энергетическим контуром: +6% к защите в PvP." }
-  ];
+  const ACCESSORIES = [];
 
   const VALID_SKINS = new Set(SKINS.map(item => item.id));
   const VALID_ACCESSORIES = new Set(ACCESSORIES.map(item => item.id));
@@ -39,20 +32,14 @@
     if (!unlockedSkins.includes(selected)) unlockedSkins.push(selected);
     target.towerSkinId = selected;
     target.unlockedTowerSkins = unlockedSkins;
-    target.unlockedAccessories = unique(target.unlockedAccessories).filter(id => VALID_ACCESSORIES.has(id));
+    // Territory accessories have been removed from the game. Clear legacy purchases and bonuses.
+    target.unlockedAccessories = [];
     return target;
   }
 
-  function bonuses(profile) {
-    const target = normalize(profile || {});
-    return target.unlockedAccessories.reduce((sum, id) => {
-      const item = ACCESSORIES.find(entry => entry.id === id);
-      if (!item) return sum;
-      sum.prestige += item.prestige;
-      sum.incomePerSecond += item.income;
-      sum.shield += item.shield;
-      return sum;
-    }, { prestige: 0, incomePerSecond: 0, shield: 0 });
+  function bonuses() {
+    // Kept as a compatibility API for the battle power calculation; removed accessories grant no bonuses.
+    return { prestige: 0, incomePerSecond: 0, shield: 0 };
   }
 
   function getSkin(id) { return SKINS.find(item => item.id === id) || SKINS[0]; }
@@ -203,521 +190,105 @@
     };
   }
 
-  function buildScene(THREE, parent, profile, options) {
-    const target = normalize(profile || {});
-    const owned = target.unlockedAccessories.slice();
-    const opts = options || {};
-    const size = Math.max(4.5, Number(opts.towerSize) || 6.3);
-    const style = getSkin(target.towerSkinId);
-    const site = calculateSiteLayout(size, opts);
-    const group = new THREE.Group();
-    group.name = "CorporateTerritoryAccessories";
-    group.userData.accessoryIds = owned.slice();
-    group.userData.siteLayout = site;
-    group.userData.spawnStart = (typeof performance !== "undefined" ? performance.now() : Date.now()) / 1000;
-    group.userData.disposed = false;
-    parent.add(group);
+  function buildScene() {
+    // Compatibility shim: all territory/accessory geometry has been removed.
+    // Tower architecture is rendered by the dedicated skyscraper profile only.
+    return null;
+  }
 
-    const hex = value => "#" + Number(value || 0).toString(16).padStart(6, "0");
-    const make = (color, roughness, metalness, extra) => makeMaterial(THREE, color, roughness, metalness, extra);
-    const geometryCache = new Map();
-    const cachedGeometry = (key, factory) => {
-      let geometry = geometryCache.get(key);
-      if (!geometry) { geometry = factory(); geometryCache.set(key, geometry); }
-      return geometry;
-    };
-    const animations = [];
-    const billboards = [];
-    const fountainJets = [];
-    const sculptureRings = [];
-    const rotatingPylons = [];
-    const disposeTextures = new Set();
-    const jetDummy = new THREE.Object3D();
-    const darkTitanium = make(0x111c29, 0.27, 0.82, { clearcoat: 0.84, clearcoatRoughness: 0.12 });
-    const graphite = make(0x263542, 0.36, 0.78);
-    const steel = make(style.frame, 0.25, 0.86, { envMapIntensity: 1.05 });
-    const champagne = make(style.gold, 0.19, 0.9, { clearcoat: 1, clearcoatRoughness: 0.08 });
-    const champagneSoft = make(style.gold, 0.28, 0.68, { emissive: style.gold, emissiveIntensity: 0.16 });
-    const glow = make(style.glow, 0.2, 0.48, { emissive: style.glow, emissiveIntensity: 0.92 });
-    const secondaryGlow = make(style.red, 0.22, 0.5, { emissive: style.red, emissiveIntensity: 0.55 });
-    const stone = make(0x77838a, 0.31, 0.28, { clearcoat: 0.52 });
-    const warmStone = make(0x46525a, 0.48, 0.2);
-    const glass = make(0x6da2b0, 0.12, 0.42, { transparent: true, opacity: 0.48, depthWrite: false, side: THREE.DoubleSide });
-    const water = make(0x438e9e, 0.08, 0.32, { transparent: true, opacity: 0.76, transmission: 0.12, thickness: 0.32, emissive: 0x073448, emissiveIntensity: 0.4, side: THREE.DoubleSide });
-    const leafDark = make(0x254638, 0.9, 0.02);
-    const leafLight = make(0x57906a, 0.88, 0.02);
-    const timber = make(0x654b39, 0.56, 0.12);
-    const warmGlow = new THREE.MeshBasicMaterial({ color: 0xffdca9, transparent: true, opacity: 0.82, toneMapped: false });
-    const glassGlow = new THREE.MeshBasicMaterial({ color: style.glow, transparent: true, opacity: 0.72, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false });
-
-    const add = (p, geometry, material, x, y, z, rotation, scale) => {
-      const mesh = new THREE.Mesh(geometry, material);
-      mesh.position.set(Number(x) || 0, Number(y) || 0, Number(z) || 0);
-      if (rotation) mesh.rotation.set(rotation.x || 0, rotation.y || 0, rotation.z || 0);
-      if (scale) mesh.scale.set(scale.x === undefined ? 1 : scale.x, scale.y === undefined ? 1 : scale.y, scale.z === undefined ? 1 : scale.z);
+  function decorateFloor(THREE, parent, skinId, floorSize, wallHeight, floorIndex) {
+    const skin = getSkin(skinId), size = Math.max(4, Number(floorSize) || 6.3);
+    const half = size / 2, h = Math.max(.8, Number(wallHeight) || 2.1);
+    const frame = makeMaterial(THREE, skin.frame, .30, .84);
+    const trim = makeMaterial(THREE, skin.gold, .24, .88, { clearcoat: .82 });
+    const accent = makeMaterial(THREE, skin.glow, .24, .62, { emissive: skin.glow, emissiveIntensity: .34 });
+    const secondary = makeMaterial(THREE, skin.red, .28, .58, { emissive: skin.red, emissiveIntensity: .22 });
+    const stone = makeMaterial(THREE, skin.band, .46, .42);
+    const unitBox = new THREE.BoxGeometry(1, 1, 1);
+    const addBox = (w, height, d, material, x, y, z, rz = 0) => {
+      const mesh = new THREE.Mesh(unitBox, material);
+      mesh.position.set(x, y, z);
+      mesh.scale.set(w, height, d);
+      mesh.rotation.z = rz;
       mesh.castShadow = false;
       mesh.receiveShadow = false;
-      p.add(mesh);
+      parent.add(mesh);
       return mesh;
     };
-    const unitBoxGeometry = cachedGeometry("box:unit", () => new THREE.BoxGeometry(1, 1, 1));
-    const box = (p, w, h, d, material, x, y, z, rotation) =>
-      add(p, unitBoxGeometry, material, x, y, z, rotation, { x: w, y: h, z: d });
-    const cylinder = (p, rt, rb, h, material, x, y, z, segments = 20, rotation) => {
-      const radius = Math.max(Math.abs(rt), Math.abs(rb), 0.0001);
-      const top = rt / radius, bottom = rb / radius;
-      const geometry = cachedGeometry("cylinder:" + [top.toFixed(4), bottom.toFixed(4), segments].join(","), () => new THREE.CylinderGeometry(top, bottom, 1, segments));
-      return add(p, geometry, material, x, y, z, rotation, { x: radius, y: h, z: radius });
-    };
-    const torus = (p, radius, tube, material, x, y, z, horizontal = true) => {
-      const mesh = add(p, cachedGeometry("torus:" + [radius, tube, 10, 56].join(","), () => new THREE.TorusGeometry(radius, tube, 8, 28)), material, x, y, z);
-      if (horizontal) mesh.rotation.x = Math.PI / 2;
+    const addCylinder = (radiusTop, radiusBottom, height, material, x, y, z, segments = 10) => {
+      const mesh = new THREE.Mesh(new THREE.CylinderGeometry(radiusTop, radiusBottom, height, segments), material);
+      mesh.position.set(x, y, z);
+      mesh.castShadow = false;
+      mesh.receiveShadow = false;
+      parent.add(mesh);
       return mesh;
     };
-    const plane = (p, w, h, material, x, y, z, rotation) =>
-      add(p, cachedGeometry("plane:" + [w, h].join(","), () => new THREE.PlaneGeometry(w, h)), material, x, y, z, rotation);
-    const instanced = (p, geometry, material, transforms, name) => {
-      const mesh = addInstanced(THREE, p, geometry, material, transforms || []);
-      if (mesh) {
-        mesh.castShadow = false;
-        mesh.receiveShadow = false;
-        mesh.frustumCulled = true;
-        if (name) mesh.name = name;
-      }
-      return mesh;
-    };
-    const textureFromCanvas = canvas => {
-      const texture = new THREE.CanvasTexture(canvas);
-      if (THREE.SRGBColorSpace) texture.colorSpace = THREE.SRGBColorSpace;
-      texture.anisotropy = Math.min(8, Number(opts.maxAnisotropy) || 4);
-      texture.needsUpdate = true;
-      disposeTextures.add(texture);
-      return texture;
-    };
 
-    // A restrained basalt-and-stone campus plinth ties every purchased asset into one design.
-    const podium = new THREE.Group();
-    podium.name = "CorporateGraniteMarbleStylobate";
-    podium.position.set(0, 0, site.centerZ);
-    group.add(podium);
-    const halfW = site.width / 2, halfD = site.depth / 2;
-    box(podium, site.width, 0.30, site.depth, darkTitanium, 0, -0.19, 0);
-    box(podium, site.width - 0.16, 0.075, site.depth - 0.16, stone, 0, -0.018, 0);
-    box(podium, site.width + 0.03, 0.035, site.depth + 0.03, champagneSoft, 0, -0.065, 0);
-    const boundary = make(0x52636c, 0.34, 0.72);
-    for (const side of [-1, 1]) {
-      box(podium, site.width - 0.22, 0.13, 0.085, boundary, 0, -0.005, side * (halfD - 0.055));
-      box(podium, 0.085, 0.13, site.depth - 0.22, boundary, side * (halfW - 0.055), -0.005, 0);
-      box(podium, site.width - 0.42, 0.018, 0.025, glassGlow, 0, 0.077, side * (halfD - 0.055));
-      box(podium, 0.025, 0.018, site.depth - 0.42, glassGlow, side * (halfW - 0.055), 0.077, 0);
-    }
-    const paverMarks = [];
-    for (let x = -halfW + 0.52; x < halfW - 0.4; x += 1.04) {
-      paverMarks.push({ x, y: 0.023, z: 0, sx: 0.009, sy: 0.004, sz: site.depth - 0.8 });
-    }
-    for (let z = -halfD + 0.52; z < halfD - 0.4; z += 1.04) {
-      paverMarks.push({ x: 0, y: 0.024, z, sx: site.width - 0.8, sy: 0.004, sz: 0.009 });
-    }
-    instanced(podium, unitBoxGeometry, make(0x56636a, 0.6, 0.18), paverMarks, "EstateStonePaverGrid");
-    const edgePosts = [];
-    for (let x = -halfW + 0.62; x <= halfW - 0.62; x += 1.24) {
-      edgePosts.push({ x, y: 0.18, z: halfD - 0.16, sx: 0.035, sy: 0.30, sz: 0.035 });
-    }
-    instanced(podium, new THREE.CylinderGeometry(0.5, 0.5, 1, 12), steel, edgePosts, "EstatePerimeterBollards");
-    const roadBoundary = box(podium, site.width - 0.22, 0.10, 0.12, darkTitanium, 0, 0.065, halfD - 0.09);
-    roadBoundary.name = "NoDriveRoadBoundary";
-    box(podium, site.width - 0.44, 0.018, 0.024, champagneSoft, 0, 0.126, halfD - 0.09);
-    group.userData.roadSafety = {
-      roadNearEdge: site.roadNearEdge,
-      clearance: site.roadClearance,
-      platformFront: site.maxZ,
-      gap: site.roadNearEdge - site.maxZ
-    };
-
-    if (owned.includes("entrance")) {
-      const slot = site.entrance;
-      const entrance = new THREE.Group();
-      entrance.name = "VIPAtriumGrandEntrance";
-      entrance.position.set(slot.x, 0, slot.z);
-      group.add(entrance);
-      box(entrance, 3.78, 0.20, 1.02, darkTitanium, 0, 0.10, 0.42);
-      box(entrance, 3.56, 0.035, 0.90, champagneSoft, 0, 0.218, 0.42);
-      for (let step = 0; step < 3; step++) {
-        const width = 3.28 - step * 0.16;
-        box(entrance, width, 0.105, 0.20, step === 1 ? graphite : warmStone, 0, 0.085 + step * 0.095, 0.12 + step * 0.19);
-        box(entrance, width - 0.08, 0.012, 0.032, champagneSoft, 0, 0.143 + step * 0.095, 0.205 + step * 0.19);
-      }
-      const portal = new THREE.Group();
-      portal.name = "ApexGlazedEntryPortal";
-      entrance.add(portal);
-      for (const x of [-1.52, 1.52]) {
-        box(portal, 0.22, 2.72, 0.30, darkTitanium, x, 1.39, -0.16);
-        box(portal, 0.075, 2.48, 0.035, champagne, x, 1.39, 0.015);
-        box(portal, 0.045, 2.28, 0.022, glassGlow, x, 1.38, 0.038);
-      }
-      box(portal, 3.26, 0.24, 0.34, darkTitanium, 0, 2.73, -0.16);
-      box(portal, 3.05, 0.055, 0.08, champagne, 0, 2.58, 0.03);
-      box(portal, 1.28, 1.62, 0.055, glass, -0.34, 1.10, 0.03);
-      box(portal, 1.28, 1.62, 0.055, glass, 0.34, 1.10, 0.03);
-      box(portal, 0.035, 1.48, 0.028, champagneSoft, 0, 1.10, 0.072);
-      const canopy = new THREE.Group();
-      canopy.name = "FloatingGlassEntryCanopy";
-      canopy.position.set(0, 2.82, 0.38);
-      entrance.add(canopy);
-      box(canopy, 3.78, 0.13, 1.20, darkTitanium, 0, 0, 0);
-      box(canopy, 3.60, 0.045, 1.07, glass, 0, 0.09, 0);
-      box(canopy, 3.74, 0.026, 0.035, champagne, 0, -0.075, 0.56);
-      box(canopy, 3.74, 0.022, 0.035, glassGlow, 0, -0.08, -0.56);
-      const downlights = [];
-      for (let x = -1.35; x <= 1.36; x += 0.45) {
-        downlights.push({ x, y: -0.085, z: -0.32, sx: 0.045, sy: 0.014, sz: 0.045 });
-      }
-      instanced(canopy, new THREE.SphereGeometry(0.5, 10, 8), warmGlow, downlights, "AtriumCanopyDownlights");
-      const signCanvas = document.createElement("canvas");
-      signCanvas.width = 512; signCanvas.height = 144;
-      const signContext = signCanvas.getContext("2d");
-      if (signContext) {
-        signContext.fillStyle = "#071725"; signContext.fillRect(0, 0, 512, 144);
-        signContext.strokeStyle = hex(style.gold); signContext.lineWidth = 6; signContext.strokeRect(5, 5, 502, 134);
-        signContext.fillStyle = "#f3f5ef"; signContext.font = "900 48px Arial"; signContext.textAlign = "center"; signContext.textBaseline = "middle";
-        signContext.fillText(String(opts.corporateName || "CORPORATE HQ").toUpperCase().slice(0, 22), 256, 72, 460);
-      }
-      const signTexture = textureFromCanvas(signCanvas);
-      plane(portal, 1.85, 0.48, new THREE.MeshBasicMaterial({ map: signTexture, toneMapped: false }), 0, 2.18, 0.045);
-      entrance.userData.roadMaxZ = slot.z + 1.0;
-    }
-
-    if (owned.includes("fountain")) {
-      const slot = site.fountain;
-      const fountain = new THREE.Group();
-      fountain.name = "GrandMusicFountainBasin";
-      fountain.position.set(slot.x, 0, slot.z);
-      group.add(fountain);
-      cylinder(fountain, 1.31, 1.40, 0.25, darkTitanium, 0, 0.14, 0, 56);
-      cylinder(fountain, 1.20, 1.28, 0.09, champagneSoft, 0, 0.30, 0, 56);
-      cylinder(fountain, 1.12, 1.16, 0.12, graphite, 0, 0.36, 0, 56);
-      const waterSurface = add(fountain, new THREE.CircleGeometry(1.02, 56), water, 0, 0.431, 0, { x: -Math.PI / 2 });
-      waterSurface.name = "ReflectiveFountainWater";
-      torus(fountain, 1.12, 0.045, champagne, 0, 0.43, 0);
-      cylinder(fountain, 0.22, 0.30, 0.52, steel, 0, 0.69, 0, 28);
-      cylinder(fountain, 0.36, 0.42, 0.10, darkTitanium, 0, 0.98, 0, 32);
-      const crown = torus(fountain, 0.34, 0.035, glow, 0, 1.05, 0);
-      animations.push(crown);
-      cylinder(fountain, 0.075, 0.12, 0.62, glassGlow, 0, 1.33, 0, 18);
-      const jetGeometry = new THREE.ConeGeometry(0.055, 0.78, 8, 1);
-      const jetTransforms = [];
-      for (let i = 0; i < 8; i++) {
-        const angle = i * Math.PI * 2 / 8;
-        jetTransforms.push({ x: Math.cos(angle) * 0.77, y: 0.77, z: Math.sin(angle) * 0.77, sx: 0.72, sy: 0.5, sz: 0.72 });
-      }
-      const jets = instanced(fountain, jetGeometry, glassGlow, jetTransforms, "FountainJetArray");
-      if (jets) fountainJets.push({ mesh: jets, transforms: jetTransforms, phase: 0.7, baseY: 0.77 });
-      for (const side of [-1, 1]) {
-        const bench = new THREE.Group();
-        bench.position.set(side * 1.02, 0, 1.28);
-        fountain.add(bench);
-        box(bench, 0.42, 0.10, 0.86, timber, 0, 0.42, 0);
-        box(bench, 0.06, 0.28, 0.78, darkTitanium, 0, 0.25, -0.08);
-        for (let leg = -1; leg <= 1; leg += 2) box(bench, 0.07, 0.34, 0.07, champagneSoft, 0, 0.17, leg * 0.29);
-      }
-    }
-
-    if (owned.includes("parking")) {
-      const slot = site.parking;
-      const parking = new THREE.Group();
-      parking.name = "ExecutiveEVChargingPavilion";
-      parking.position.set(slot.x, 0, slot.z);
-      group.add(parking);
-      box(parking, slot.width, 0.18, slot.depth, darkTitanium, 0, 0.10, 0);
-      box(parking, slot.width - 0.16, 0.035, slot.depth - 0.16, warmStone, 0, 0.205, 0);
-      const bayLines = [];
-      for (const x of [-1.18, 0, 1.18]) {
-        bayLines.push({ x: x - 0.55, y: 0.229, z: 0, sx: 0.014, sy: 0.008, sz: 2.48 });
-        bayLines.push({ x: x + 0.55, y: 0.229, z: 0, sx: 0.014, sy: 0.008, sz: 2.48 });
-      }
-      instanced(parking, unitBoxGeometry, champagneSoft, bayLines, "EVBayMarkings");
-      const vehicleSpecs = [
-        { x: -1.18, color: 0x24465f, rim: 0xb7c9c8 },
-        { x: 0, color: 0x7d3438, rim: 0xd7b978 },
-        { x: 1.18, color: 0x53616b, rim: 0xd7e0df }
-      ];
-      const vehicleParts = { body: [], lower: [], cabin: [], glass: [], wheels: [], hubs: [], headlights: [], taillights: [] };
-      vehicleSpecs.forEach(vehicle => {
-        const x = vehicle.x, z = 0;
-        const push = (list, px, py, pz, sx, sy, sz, color, rz = 0) =>
-          list.push({ x: x + px, y: py, z: z + pz, sx, sy, sz, color, rz });
-        push(vehicleParts.lower, 0, 0.30, 0, 0.80, 0.11, 1.55);
-        push(vehicleParts.body, 0, 0.41, 0, 0.94, 0.30, 1.82, vehicle.color);
-        push(vehicleParts.cabin, 0, 0.67, -0.08, 0.69, 0.30, 0.90, vehicle.color);
-        push(vehicleParts.glass, 0, 0.68, -0.08, 0.65, 0.22, 0.80);
-        for (const wx of [-0.43, 0.43]) for (const wz of [-0.58, 0.58]) {
-          push(vehicleParts.wheels, wx, 0.29, wz, 1, 1, 1, undefined, Math.PI / 2);
-          push(vehicleParts.hubs, wx * 1.012, 0.29, wz, 1, 1, 1, vehicle.rim, Math.PI / 2);
-        }
-        for (const lx of [-0.29, 0.29]) {
-          push(vehicleParts.headlights, lx, 0.45, 0.91, 0.16, 0.045, 0.035);
-          push(vehicleParts.taillights, lx, 0.43, -0.91, 0.16, 0.035, 0.035);
-        }
-      });
-      const bodyMaterial = make(0xffffff, 0.19, 0.76, { vertexColors: true, clearcoat: 1, clearcoatRoughness: 0.06 });
-      const wheelMaterial = make(0x090f16, 0.86, 0.04);
-      const hubMaterial = make(0xffffff, 0.2, 0.92, { vertexColors: true });
-      const glassMaterial = make(0x193346, 0.13, 0.62, { transparent: true, opacity: 0.92, depthWrite: false });
-      const lightMaterial = new THREE.MeshBasicMaterial({ color: 0xffe6bd, toneMapped: false });
-      const fleet = [
-        instanced(parking, new THREE.BoxGeometry(0.94, 0.30, 1.82), bodyMaterial, vehicleParts.body, "ExecutiveFleetPart_0"),
-        instanced(parking, new THREE.BoxGeometry(0.80, 0.11, 1.55), darkTitanium, vehicleParts.lower, "ExecutiveFleetPart_1"),
-        instanced(parking, new THREE.BoxGeometry(0.69, 0.30, 0.90), bodyMaterial, vehicleParts.cabin, "ExecutiveFleetPart_2"),
-        instanced(parking, new THREE.BoxGeometry(0.65, 0.22, 0.80), glassMaterial, vehicleParts.glass, "ExecutiveFleetPart_3"),
-        instanced(parking, new THREE.CylinderGeometry(0.18, 0.18, 0.12, 18), wheelMaterial, vehicleParts.wheels, "ExecutiveFleetPart_4"),
-        instanced(parking, new THREE.CylinderGeometry(0.115, 0.115, 0.125, 14), hubMaterial, vehicleParts.hubs, "ExecutiveFleetPart_5"),
-        instanced(parking, new THREE.BoxGeometry(0.16, 0.045, 0.035), lightMaterial, vehicleParts.headlights, "ExecutiveFleetPart_6"),
-        instanced(parking, new THREE.BoxGeometry(0.16, 0.035, 0.035), secondaryGlow, vehicleParts.taillights, "ExecutiveFleetPart_7")
-      ];
-      const canopy = new THREE.Group();
-      canopy.name = "GlassVIPCanopy";
-      canopy.position.set(0, 2.78, 0);
-      parking.add(canopy);
-      const canopyFrame = make(0xb7c4c3, 0.26, 0.68, { clearcoat: 0.9 });
-      const canopyGlass = make(0x82aab3, 0.16, 0.42, { transparent: true, opacity: 0.82, depthWrite: false, clearcoat: 1 });
-      const supports = [];
-      for (const x of [-1.68, 1.68]) for (const z of [-1.22, 1.22]) {
-        supports.push({ x, y: -1.22, z, sx: 0.075, sy: 2.44, sz: 0.075 });
-      }
-      instanced(canopy, unitBoxGeometry, canopyFrame, supports, "SolarCanopySupports");
-      box(canopy, 3.66, 0.095, 2.76, canopyFrame, 0, 0, 0);
-      box(canopy, 3.54, 0.035, 2.64, canopyGlass, 0, 0.058, 0);
-      box(canopy, 3.58, 0.025, 0.035, champagneSoft, 0, -0.035, 1.34);
-      box(canopy, 3.58, 0.025, 0.035, champagneSoft, 0, -0.035, -1.34);
-      // Pale blue photovoltaic glazing replaces the old nearly-black slats above the vehicles.
-      const solarPanels = [];
-      for (let x = -0.84; x <= 0.85; x += 1.68) {
-        solarPanels.push({ x, y: 0.079, z: 0, sx: 1.55, sy: 0.012, sz: 2.28 });
-      }
-      instanced(canopy, unitBoxGeometry, make(0x668d99, 0.20, 0.36, { emissive: 0x274d5a, emissiveIntensity: 0.10, transparent: true, opacity: 0.68 }), solarPanels, "PhotovoltaicGlassPanels");
-      for (const x of [-1.78, 1.78]) {
-        const charger = new THREE.Group();
-        charger.position.set(x, 0.18, 1.12);
-        parking.add(charger);
-        box(charger, 0.27, 0.78, 0.24, darkTitanium, 0, 0.39, 0);
-        box(charger, 0.20, 0.34, 0.025, steel, 0, 0.54, 0.13);
-        box(charger, 0.13, 0.035, 0.025, glow, 0, 0.69, 0.15);
-        torus(charger, 0.12, 0.014, champagneSoft, 0, 0.16, 0);
-      }
-    }
-
-    if (owned.includes("park")) {
-      const slot = site.park;
-      const park = new THREE.Group();
-      park.name = "ExecutiveSculptureGarden";
-      park.position.set(slot.x, 0, slot.z);
-      group.add(park);
-      box(park, slot.width + 0.16, 0.22, slot.depth + 0.12, darkTitanium, 0, 0.11, 0);
-      box(park, slot.width + 0.06, 0.025, slot.depth + 0.04, champagneSoft, 0, 0.235, 0);
-      box(park, slot.width - 0.12, 0.045, slot.depth - 0.10, make(0x263d35, 0.96, 0.02), 0, 0.25, 0);
-      const trunks = [], branches = [], canopies = [], groundCover = [];
-      const treeXs = [-2.05, 0, 2.05];
-      treeXs.forEach((x, treeIndex) => {
-        box(park, 1.35, 0.16, 1.18, graphite, x, 0.32, -0.16);
-        box(park, 1.24, 0.025, 1.08, champagneSoft, x, 0.412, -0.16);
-        trunks.push({ x, y: 1.02, z: -0.16, sx: 0.12, sy: 1.18, sz: 0.12 });
-        for (let branch = 0; branch < 3; branch++) {
-          const side = branch - 1;
-          branches.push({ x: x + side * 0.13, y: 1.62 + Math.abs(side) * 0.07, z: -0.16 + (branch % 2 ? 0.12 : -0.12), sx: 0.045, sy: 0.46, sz: 0.045, rz: side * 0.32 });
-        }
-        const clusters = [
-          { dx: -0.22, dy: 1.92, dz: -0.10, sx: 0.50, sy: 0.45, sz: 0.48 },
-          { dx: 0.23, dy: 2.02, dz: 0.12, sx: 0.46, sy: 0.44, sz: 0.46 },
-          { dx: 0, dy: 2.28, dz: -0.02, sx: 0.48, sy: 0.48, sz: 0.44 }
-        ];
-        clusters.forEach((item, index) => canopies.push({
-          x: x + item.dx, y: item.dy, z: -0.16 + item.dz,
-          sx: item.sx, sy: item.sy, sz: item.sz, ry: treeIndex * 0.4 + index * 0.62
-        }));
-        for (let tuft = 0; tuft < 5; tuft++) {
-          groundCover.push({ x: x - 0.48 + tuft * 0.24, y: 0.58, z: 0.43, sx: 0.10, sy: 0.24 + (tuft % 2) * 0.08, sz: 0.10, rz: (tuft - 2) * 0.12 });
-        }
-      });
-      instanced(park, new THREE.CylinderGeometry(0.5, 0.5, 1, 12), make(0x634b39, 0.82, 0.08), trunks, "GardenTreeTrunks");
-      instanced(park, new THREE.CylinderGeometry(0.5, 0.5, 1, 8), timber, branches, "GardenTreeBranches");
-      instanced(park, new THREE.IcosahedronGeometry(0.5, 0), leafDark, canopies, "GardenTreeCanopies");
-      instanced(park, new THREE.ConeGeometry(0.5, 1, 5), leafLight, groundCover, "GardenOrnamentalGrasses");
-      const promenade = box(park, 5.10, 0.035, 0.24, stone, 0, 0.22, 0.60);
-      promenade.name = "GardenStonePromenade";
-      const bench = new THREE.Group();
-      bench.position.set(0, 0.24, 0.91);
-      park.add(bench);
-      const slats = [];
-      for (let index = 0; index < 7; index++) slats.push({ x: -0.96 + index * 0.32, y: 0.28, z: 0, sx: 0.28, sy: 0.045, sz: 0.40 });
-      instanced(bench, unitBoxGeometry, timber, slats, "GardenBenchSlats");
-      for (const x of [-0.98, 0.98]) {
-        box(bench, 0.08, 0.18, 0.42, champagne, x, 0.10, 0);
-        box(bench, 0.08, 0.35, 0.045, steel, x, 0.28, -0.17);
-      }
-      const sculpture = new THREE.Group();
-      sculpture.name = "MirrorGoldCorporateGyroscope";
-      sculpture.position.set(0, 0.45, -0.28);
-      park.add(sculpture);
-      cylinder(sculpture, 0.52, 0.62, 0.16, darkTitanium, 0, 0.08, 0, 32);
-      torus(sculpture, 0.48, 0.035, champagne, 0, 0.17, 0);
-      const outer = torus(sculpture, 0.43, 0.043, champagne, 0, 0.68, 0, false);
-      outer.rotation.x = 0.48; outer.rotation.y = 0.20;
-      const middle = torus(sculpture, 0.31, 0.032, champagneSoft, 0, 0.68, 0, false);
-      middle.rotation.set(0.92, -0.35, 0.20);
-      const crystal = add(sculpture, new THREE.OctahedronGeometry(0.30, 1), make(0xdac18a, 0.12, 0.94, { clearcoat: 1 }), 0, 0.68, 0);
-      const core = add(sculpture, new THREE.IcosahedronGeometry(0.12, 0), glow, 0, 0.68, 0);
-      sculptureRings.push({ outer, middle, crystal, core });
-      const uplights = [];
-      for (const x of treeXs) uplights.push({ x, y: 0.52, z: 0.43, sx: 0.09, sy: 0.03, sz: 0.09 });
-      instanced(park, new THREE.CylinderGeometry(0.5, 0.5, 1, 12), champagneSoft, uplights, "GardenUplightArray");
-    }
-
-    if (owned.includes("billboard")) {
-      const slot = site.billboard;
-      const board = new THREE.Group();
-      board.name = "CurvedCorporateSkyBillboard";
-      board.position.set(slot.x, 0, slot.z);
-      group.add(board);
-      box(board, 1.55, 0.28, 0.60, darkTitanium, 0, 0.15, 0);
-      box(board, 1.62, 0.026, 0.62, champagneSoft, 0, 0.30, 0);
-      const posts = [];
-      for (const x of [-0.96, 0.96]) posts.push({ x, y: 1.54, z: -0.02, sx: 0.095, sy: 2.70, sz: 0.12 });
-      instanced(board, unitBoxGeometry, steel, posts, "MediaDisplaySupportPosts");
-      const screenCanvas = document.createElement("canvas");
-      screenCanvas.width = 1024; screenCanvas.height = 512;
-      const screenContext = screenCanvas.getContext("2d");
-      const brand = String(opts.username || opts.corporateName || "CORPORATE HQ").replace(/^@/, "").slice(0, 28);
-      const drawScreen = now => {
-        if (!screenContext) return;
-        const w = screenCanvas.width, h = screenCanvas.height;
-        const background = screenContext.createLinearGradient(0, 0, w, h);
-        background.addColorStop(0, "#071725");
-        background.addColorStop(0.55, "#16374a");
-        background.addColorStop(1, "#101d29");
-        screenContext.fillStyle = background; screenContext.fillRect(0, 0, w, h);
-        screenContext.strokeStyle = "rgba(130,206,205,.18)"; screenContext.lineWidth = 2;
-        for (let x = 0; x < w; x += 72) { screenContext.beginPath(); screenContext.moveTo(x, 0); screenContext.lineTo(x, h); screenContext.stroke(); }
-        screenContext.shadowColor = hex(style.glow); screenContext.shadowBlur = 18;
-        screenContext.strokeStyle = hex(style.glow); screenContext.lineWidth = 5;
-        screenContext.beginPath();
-        for (let x = 0; x <= w; x += 12) {
-          const y = 318 + Math.sin(x * 0.014 + now * 0.001) * 26 + Math.sin(x * 0.031 - now * 0.0007) * 10;
-          if (!x) screenContext.moveTo(x, y); else screenContext.lineTo(x, y);
-        }
-        screenContext.stroke(); screenContext.shadowBlur = 0;
-        screenContext.fillStyle = "#eef5f1"; screenContext.font = "900 76px Arial";
-        screenContext.fillText("CORPORATE", 48, 112);
-        screenContext.fillStyle = hex(style.gold); screenContext.font = "700 36px Arial";
-        screenContext.fillText("@" + brand, 52, 172);
-        screenContext.fillStyle = "rgba(200,225,225,.82)"; screenContext.font = "600 24px Arial";
-        screenContext.fillText("BUSINESS DISTRICT  /  HEADQUARTERS", 52, 224);
-      };
-      drawScreen(0);
-      const screenTexture = textureFromCanvas(screenCanvas);
-      const screen = plane(board, 2.22, 1.22, new THREE.MeshBasicMaterial({ map: screenTexture, toneMapped: false, side: THREE.DoubleSide }), 0, 1.96, 0.12);
-      screen.name = "AnimatedCorporateMediaScreen";
-      box(board, 2.34, 1.34, 0.12, darkTitanium, 0, 1.96, -0.035);
-      box(board, 2.38, 0.05, 0.10, champagne, 0, 2.66, 0.02);
-      billboards.push({ texture: screenTexture, draw: drawScreen, lastUpdate: -Infinity });
-    }
-
-    if (owned.includes("pylon")) {
-      const slot = site.pylon;
-      const pylon = new THREE.Group();
-      pylon.name = "OrbitalTeslaEnergyPylon";
-      pylon.position.set(slot.x, 0, slot.z);
-      group.add(pylon);
-      cylinder(pylon, 0.52, 0.58, 0.20, darkTitanium, 0, 0.11, 0, 40);
-      cylinder(pylon, 0.40, 0.48, 0.09, champagneSoft, 0, 0.25, 0, 40);
-      torus(pylon, 0.42, 0.028, glow, 0, 0.31, 0);
-      cylinder(pylon, 0.24, 0.34, 2.20, steel, 0, 1.40, 0, 28);
-      cylinder(pylon, 0.14, 0.20, 1.98, glassGlow, 0, 1.42, 0, 24);
-      cylinder(pylon, 0.08, 0.14, 2.38, glow, 0, 1.45, 0, 20);
-      for (const y of [0.58, 1.12, 1.72, 2.24]) torus(pylon, 0.29 - y * 0.018, 0.018, champagneSoft, 0, y, 0);
-      const orbitalA = torus(pylon, 0.55, 0.032, glow, 0, 1.56, 0, false);
-      orbitalA.rotation.set(0.34, 0.18, 0.10);
-      const orbitalB = torus(pylon, 0.44, 0.024, champagne, 0, 1.56, 0, false);
-      orbitalB.rotation.set(1.04, -0.42, 0.26);
-      const orbitalC = torus(pylon, 0.34, 0.016, secondaryGlow, 0, 1.56, 0, false);
-      orbitalC.rotation.set(0.72, 0.76, 0.32);
-      const core = add(pylon, new THREE.OctahedronGeometry(0.28, 1), champagne, 0, 2.67, 0);
-      const coreLight = new THREE.PointLight(style.glow, 0.52, 3.5, 2);
-      coreLight.position.set(0, 2.68, 0); pylon.add(coreLight);
-      rotatingPylons.push({ orbitalA, orbitalB, orbitalC, phase: Math.random() * Math.PI * 2, coreLight });
-      const footing = torus(pylon, 0.64, 0.022, glassGlow, 0, 0.37, 0);
-      animations.push(footing);
-    }
-
-    group.userData.update = now => {
-      const t = (Number(now) || 0) / 1000;
-      for (let index = 0; index < animations.length; index++) {
-        const mesh = animations[index];
-        if (mesh.geometry && mesh.geometry.type === "TorusGeometry") mesh.rotation.z += 0.0011 * Math.sin(t * 0.7 + index * 0.3);
-        if (mesh.material && mesh.material.emissive) mesh.material.emissiveIntensity = 0.54 + Math.sin(t * 1.35 + index * 0.31) * 0.12;
-      }
-      for (let entryIndex = 0; entryIndex < fountainJets.length; entryIndex++) {
-        const entry = fountainJets[entryIndex];
-        for (let index = 0; index < entry.transforms.length; index++) {
-          const item = entry.transforms[index], pulse = 0.68 + 0.32 * Math.sin(t * 2.1 + index * 0.74 + entry.phase);
-          jetDummy.position.set(item.x, entry.baseY + pulse * 0.18, item.z);
-          jetDummy.rotation.set(0, 0, 0);
-          jetDummy.scale.set(item.sx, 0.36 + pulse * 0.54, item.sz);
-          jetDummy.updateMatrix();
-          entry.mesh.setMatrixAt(index, jetDummy.matrix);
-        }
-        entry.mesh.instanceMatrix.needsUpdate = true;
-      }
-      for (let index = 0; index < sculptureRings.length; index++) {
-        const entry = sculptureRings[index];
-        entry.outer.rotation.y += 0.006;
-        entry.middle.rotation.x += 0.004;
-        entry.crystal.rotation.y -= 0.008;
-        entry.core.rotation.y += 0.011;
-        entry.core.scale.setScalar(1 + Math.sin(t * 2.2 + index) * 0.055);
-      }
-      for (let index = 0; index < rotatingPylons.length; index++) {
-        const entry = rotatingPylons[index];
-        entry.orbitalA.rotation.z += 0.007;
-        entry.orbitalB.rotation.x += 0.005;
-        entry.orbitalC.rotation.y -= 0.008;
-        if (entry.coreLight) entry.coreLight.intensity = 0.48 + Math.sin(t * 2.0 + index) * 0.12;
-      }
-      for (let index = 0; index < billboards.length; index++) {
-        const entry = billboards[index];
-        if (t - entry.lastUpdate < 0.18) continue;
-        entry.lastUpdate = t;
-        entry.draw(t * 1000);
-        entry.texture.needsUpdate = true;
+    // All profile details are mounted entirely outside the floor footprint.
+    // Their inner faces keep a minimum clearance of 3 cm from the walkable slab.
+    const edge = half + .105;
+    const corner = half + .13;
+    const addOuterBelt = (y, thickness, depth, material, extend = .22) => {
+      for (const sign of [-1, 1]) {
+        addBox(size + extend, thickness, depth, material, 0, y, sign * edge);
+        addBox(depth, thickness, size + extend, material, sign * edge, y, 0);
       }
     };
-    group.userData.dispose = () => {
-      if (group.userData.disposed) return;
-      group.userData.disposed = true;
-      const geometries = new Set(), materials = new Set(), textures = new Set(disposeTextures);
-      group.traverse(node => {
-        if (node.geometry) geometries.add(node.geometry);
-        if (!node.material) return;
-        (Array.isArray(node.material) ? node.material : [node.material]).forEach(material => {
-          if (!material) return;
-          materials.add(material);
-          ["map", "alphaMap", "aoMap", "bumpMap", "emissiveMap", "envMap", "lightMap", "metalnessMap", "normalMap", "roughnessMap"].forEach(key => {
-            if (material[key]) textures.add(material[key]);
-          });
-        });
-      });
-      geometries.forEach(geometry => geometry.dispose && geometry.dispose());
-      geometryCache.clear();
-      materials.forEach(material => material.dispose && material.dispose());
-      textures.forEach(texture => texture.dispose && texture.dispose());
+    const addCornerFins = (width, material, height = h) => {
+      for (const x of [-1, 1]) for (const z of [-1, 1]) {
+        addBox(width, height, width, material, x * corner, height / 2, z * corner);
+      }
     };
-    group.traverse(node => {
-      if (!node.isMesh) return;
-      node.castShadow = false;
-      node.receiveShadow = false;
-      if (node.material && !Array.isArray(node.material)) node.material.side = node.material.side || THREE.FrontSide;
-    });
-    return group;
+
+    if (skinId === "standard") {
+      addCornerFins(.12, frame);
+      for (const x of [-1, 1]) for (const z of [-1, 1]) {
+        addBox(.026, h * .88, .026, trim, x * (corner + .08), h * .49, z * (corner + .08));
+      }
+      addOuterBelt(h * .74, .10, .13, trim, .28);
+      addOuterBelt(h * .74 + .075, .018, .035, accent, .30);
+    } else if (skinId === "cyberpunk") {
+      for (const sign of [-1, 1]) {
+        const fin = addBox(.19, h + .08, .24, frame, sign * edge, h * .52, 0, sign * .035);
+        fin.userData.architecturePart = "external-fin";
+        addBox(.028, h * .78, .035, accent, sign * (edge + .13), h * .51, .08, sign * .035);
+        addBox(size * .58, .022, .025, accent, 0, h * .20, sign * (edge + .08));
+      }
+      addOuterBelt(h * .36, .07, .13, stone, .22);
+      addOuterBelt(h * .70, .07, .13, stone, .22);
+    } else if (skinId === "golden") {
+      for (const x of [-1, 1]) for (const z of [-1, 1]) {
+        addCylinder(.105, .145, h + .06, trim, x * corner, h / 2, z * corner, 12);
+        addCylinder(.19, .19, .09, accent, x * corner, h - .045, z * corner, 12);
+        addCylinder(.16, .19, .07, trim, x * corner, .05, z * corner, 12);
+      }
+      addOuterBelt(h * .76, .13, .20, trim, .38);
+      addOuterBelt(h * .76 + .095, .025, .04, secondary, .40);
+    } else if (skinId === "biotech") {
+      // Clean aluminium/ceramic exoskeleton. No planters, leaves or balcony objects.
+      addCornerFins(.105, frame);
+      for (const sign of [-1, 1]) {
+        addBox(.035, h * .94, .035, accent, sign * (edge + .07), h * .50, .08);
+        addBox(size + .22, .045, .12, trim, 0, h * .82, sign * edge);
+        addBox(.12, .045, size + .22, trim, sign * edge, h * .82, 0);
+      }
+      addOuterBelt(h * .18, .045, .10, stone, .22);
+    } else if (skinId === "citadel") {
+      for (const x of [-1, 1]) for (const z of [-1, 1]) {
+        const buttress = addBox(.28, h * 1.02, .34, frame, x * corner, h * .51, z * corner, x * -.12);
+        buttress.userData.architecturePart = "external-buttress";
+        addBox(.045, h * .76, .035, secondary, x * (corner + .16), h * .49, z * (corner + .16));
+      }
+      addOuterBelt(h * .28, .14, .20, stone, .42);
+      addOuterBelt(h * .62, .14, .20, trim, .42);
+    }
+
+    parent.userData.architectureSkinId = skinId;
+    parent.userData.architectureFloorId = Number(floorIndex) || 0;
+    parent.userData.walkableClearance = .03;
+    return parent;
   }
+
   function decorateFloor(THREE, parent, skinId, floorSize, wallHeight, floorIndex) {
     const skin = getSkin(skinId), size = Math.max(3, Number(floorSize) || 6.3);
     const half = size / 2, h = Math.max(.8, Number(wallHeight) || 2.1);
@@ -866,46 +437,93 @@
   }
 
   function decorateOfficeFloor(THREE, parent, skinId, span, floorId) {
-    const skin = getSkin(skinId), size = Math.max(4, Number(span) || 7), half = size / 2;
-    const band = makeMaterial(THREE, skin.glow, .26, .56, { emissive: skin.glow, emissiveIntensity: .46 });
-    const trim = makeMaterial(THREE, skin.gold, .28, .74);
-    const frame = makeMaterial(THREE, skin.frame, .34, .82);
+    const skin = getSkin(skinId), size = Math.max(4, Number(span) || 7);
+    const half = size / 2;
+    const group = new THREE.Group();
+    group.name = "OfficeArchitectureTrim_" + skinId + "_" + floorId;
+    parent.add(group);
     const unitBox = new THREE.BoxGeometry(1, 1, 1);
-    const beam = (w, h, d, material, x, y, z, rz = 0) => {
+    const frame = makeMaterial(THREE, skin.frame, .34, .82);
+    const trim = makeMaterial(THREE, skin.gold, .25, .82);
+    const accent = makeMaterial(THREE, skin.glow, .25, .62, { emissive: skin.glow, emissiveIntensity: .26 });
+    const panel = makeMaterial(THREE, skin.band, .52, .28);
+    const red = makeMaterial(THREE, skin.red, .32, .62, { emissive: skin.red, emissiveIntensity: .18 });
+    const add = (w, h, d, material, x, y, z) => {
       const mesh = new THREE.Mesh(unitBox, material);
-      mesh.position.set(x, y, z); mesh.scale.set(w, h, d); mesh.rotation.z = rz; parent.add(mesh); return mesh;
+      mesh.position.set(x, y, z);
+      mesh.scale.set(w, h, d);
+      mesh.castShadow = false;
+      mesh.receiveShadow = false;
+      group.add(mesh);
+      return mesh;
     };
+    const addFrontPanel = (x, y, w, h, material) => add(w, h, .008, material, x, y, -.006);
+    const addLeftPanel = (z, y, w, h, material) => add(.008, h, w, -.006, y, z);
+    const addFloorLine = (x, z, w, d, material) => add(w, .003, d, material, x, .004, z);
+
+    // Flat inlays sit on the slab; wall ornaments remain flush with the two cutaway wall faces.
+    // Nothing occupies the usable cell area at furniture height.
+    const lineOffset = .075;
+    addFloorLine(size / 2, lineOffset, size - .18, .012, trim);
+    addFloorLine(size / 2, size - lineOffset, size - .18, .012, trim);
+    addFloorLine(lineOffset, size / 2, .012, size - .18, trim);
+    addFloorLine(size - lineOffset, size / 2, .012, size - .18, trim);
+
+    const wallRail = (material, y, thickness = .035) => {
+      addFrontPanel(size / 2, y, size - .16, thickness, material);
+      addLeftPanel(size / 2, y, size - .16, thickness, material);
+    };
+    const verticalWallAccent = (material, positions, width = .035, height = .62) => {
+      positions.forEach(position => {
+        addFrontPanel(position, .60, width, height, material);
+        addLeftPanel(position, .60, width, height, material);
+      });
+    };
+
     if (skinId === "standard") {
-      beam(size * .84, .035, .045, trim, half, .065, .18);
-      for (const x of [.12, size - .12]) beam(.035, .95, .035, frame, x, .48, .12);
+      wallRail(frame, .12, .045);
+      wallRail(trim, 1.08, .035);
+      verticalWallAccent(trim, [size * .20, size * .50, size * .80], .018, .50);
     } else if (skinId === "cyberpunk") {
-      for (const x of [.14, size - .14]) beam(.055, 1.02, .07, frame, x, .52, .12, x < half ? -.045 : .045);
-      beam(size * .72, .035, .05, trim, half, .08, .14);
-      beam(size * .34, .022, .035, band, half * 1.12, .09, .18);
+      wallRail(frame, .14, .07);
+      wallRail(accent, .96, .018);
+      verticalWallAccent(accent, [size * .18, size * .50, size * .82], .012, .72);
+      [size * .18, size * .82].forEach(position => {
+        addFrontPanel(position, .34, .11, .16, panel);
+        addLeftPanel(position, .34, .11, .16, panel);
+      });
     } else if (skinId === "golden") {
-      beam(size * .86, .075, .11, trim, half, .08, .16);
-      for (const x of [.16, size - .16]) {
-        const column = new THREE.Mesh(new THREE.CylinderGeometry(.055, .075, .92, 8), trim);
-        column.position.set(x, .48, .16); parent.add(column);
-      }
+      wallRail(trim, .13, .065);
+      wallRail(trim, 1.10, .045);
+      verticalWallAccent(trim, [size * .16, size * .50, size * .84], .045, .84);
+      [size * .16, size * .84].forEach(position => {
+        addFrontPanel(position, .60, .12, .68, panel);
+        addLeftPanel(position, .60, .12, .68, panel);
+      });
     } else if (skinId === "biotech") {
-      const planters = [], leaves = [];
-      for (const x of [.62, size - .62]) {
-        planters.push({ x, y: .09, z: .20, sx: .35, sy: .18, sz: .34 });
-        leaves.push({ x, y: .31, z: .20, sx: .23, sy: .30, sz: .22 });
-      }
-      addInstanced(THREE, parent, new THREE.BoxGeometry(1, 1, 1), frame, planters);
-      addInstanced(THREE, parent, new THREE.IcosahedronGeometry(.5, 1), makeMaterial(THREE, 0x4d9769, .9, .02), leaves);
-      beam(size * .78, .025, .035, band, half, .07, .14);
+      wallRail(frame, .12, .04);
+      wallRail(accent, 1.02, .018);
+      verticalWallAccent(accent, [size * .25, size * .50, size * .75], .014, .70);
+      [size * .25, size * .75].forEach(position => {
+        addFrontPanel(position, .60, .10, .60, panel);
+        addLeftPanel(position, .60, .10, .60, panel);
+      });
     } else if (skinId === "citadel") {
-      for (const x of [.14, size - .14]) {
-        const pier = beam(.18, 1.16, .24, frame, x, .54, .12, x < half ? -.10 : .10);
-        pier.userData.armoredPier = true;
-      }
-      beam(size * .86, .055, .10, trim, half, .08, .16);
+      wallRail(frame, .15, .09);
+      wallRail(trim, 1.04, .045);
+      verticalWallAccent(frame, [size * .18, size * .50, size * .82], .065, .86);
+      [size * .18, size * .82].forEach(position => {
+        addFrontPanel(position, .60, .13, .80, panel);
+        addLeftPanel(position, .60, .13, .80, panel);
+      });
+      addFrontPanel(size * .50, .60, .022, .30, red);
+      addLeftPanel(size * .50, .60, .022, .30, red);
     }
-    parent.userData.architectureSkinId = skinId;
-    parent.userData.architectureFloorId = Number(floorId) || 0;
+
+    group.userData.architectureSkinId = skinId;
+    group.userData.architectureFloorId = Number(floorId) || 0;
+    group.userData.walkableClearance = 0;
+    return group;
   }
 
   function ensureStyles() {
@@ -915,41 +533,45 @@
     style.textContent = [
       "#towerCustomizationPanel{position:fixed;inset:0;z-index:140;display:none;align-items:flex-end;justify-content:center;background:rgba(3,8,15,.72);backdrop-filter:blur(14px);padding:12px}",
       "#towerCustomizationPanel.show{display:flex}",
-      ".tc-card{width:min(760px,100%);max-height:min(86dvh,820px);overflow:auto;border:1px solid rgba(148,185,208,.22);border-radius:24px;background:linear-gradient(150deg,#142433,#0a1420 72%);box-shadow:0 24px 80px rgba(0,0,0,.5);color:#eaf1f5;padding:18px}",
+      ".tc-card{width:min(820px,100%);max-height:min(88dvh,860px);overflow:auto;border:1px solid rgba(148,185,208,.22);border-radius:24px;background:linear-gradient(150deg,#142433,#0a1420 72%);box-shadow:0 24px 80px rgba(0,0,0,.5);color:#eaf1f5;padding:18px}",
       ".tc-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}.tc-head small{color:#8aa2b4;font-size:10px;letter-spacing:.16em}.tc-head h2{margin:5px 0 0;font-size:20px}.tc-close{border:1px solid #536a7c;background:#1a2c3b;color:#eaf1f5;border-radius:12px;padding:9px 12px}",
-      ".tc-tabs{display:flex;gap:8px;margin:17px 0 14px}.tc-tabs button{flex:1;border:1px solid #354c5d;background:#132432;color:#aabdc8;border-radius:12px;padding:11px 8px;font-size:12px}.tc-tabs button.active{border-color:#59c9c5;color:#efffff;background:#1a3b46}",
-      ".tc-balance{display:flex;gap:12px;color:#b9c9d2;font-size:12px;margin:0 0 12px}.tc-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.tc-item{border:1px solid rgba(143,171,192,.19);border-radius:16px;background:rgba(18,36,51,.88);padding:13px;min-width:0}.tc-item h3{margin:0 0 5px;font-size:14px}.tc-item p{margin:0;color:#9eb0bc;font-size:11px;line-height:1.45;min-height:44px}.tc-meta{display:flex;flex-wrap:wrap;gap:6px;margin:9px 0;color:#c7d4dc;font-size:10px}.tc-meta span{padding:5px 7px;border-radius:8px;background:#203746}.tc-action{width:100%;border:1px solid #4d8991;background:linear-gradient(115deg,#235968,#1e3949);color:#f3ffff;border-radius:11px;padding:10px;font-weight:800;font-size:11px}.tc-action:disabled{opacity:.42}.tc-item.owned{border-color:rgba(83,198,168,.38)}.tc-item.selected{box-shadow:inset 0 0 0 1px #e6c47b}.tc-footer{color:#78909f;font-size:10px;line-height:1.5;margin:13px 2px 0}",
-      "@media(max-width:520px){#towerCustomizationPanel{padding:0}.tc-card{border-radius:22px 22px 0 0;max-height:90dvh;padding:16px 13px calc(16px + env(safe-area-inset-bottom))}.tc-grid{grid-template-columns:1fr}.tc-item p{min-height:0}}"
+      ".tc-balance{color:#c6d3db;font-size:12px;margin:12px 0}",
+      ".tc-current{display:flex;justify-content:space-between;gap:12px;padding:10px 12px;margin:13px 0 14px;border:1px solid rgba(87,201,195,.26);border-radius:12px;background:rgba(20,54,62,.42);color:#9bb2bf;font-size:10px;letter-spacing:.08em}.tc-current b{color:#a7f0e2;font-size:12px;letter-spacing:0;text-align:right}",
+      ".tc-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px}.tc-item{border:1px solid rgba(143,171,192,.19);border-radius:17px;background:rgba(18,36,51,.88);padding:13px;min-width:0}.tc-item h3{margin:11px 0 5px;font-size:14px}.tc-item p{margin:0;color:#9eb0bc;font-size:11px;line-height:1.45;min-height:42px}.tc-meta{display:flex;flex-wrap:wrap;gap:6px;margin:9px 0;color:#c7d4dc;font-size:10px}.tc-meta span{padding:5px 7px;border-radius:8px;background:#203746}.tc-action{width:100%;border:1px solid #4d8991;background:linear-gradient(115deg,#235968,#1e3949);color:#f3ffff;border-radius:11px;padding:10px;font-weight:800;font-size:11px}.tc-action:disabled{opacity:.52}.tc-item.owned{border-color:rgba(83,198,168,.38)}.tc-item.selected{box-shadow:inset 0 0 0 1px #e6c47b}",
+      ".tc-swatch{height:74px;border-radius:12px;overflow:hidden;position:relative;background:linear-gradient(90deg,var(--tc-frame),#1b2b37 54%,var(--tc-frame));border:1px solid rgba(255,255,255,.12)}.tc-swatch:before{content:'';position:absolute;left:13%;right:13%;top:10px;bottom:0;background:linear-gradient(90deg,transparent 0 7%,rgba(180,220,230,.24) 7% 9%,transparent 9% 91%,rgba(180,220,230,.24) 91% 93%,transparent 93%),repeating-linear-gradient(90deg,rgba(170,215,225,.24) 0 2px,transparent 2px 16px);border:1px solid rgba(255,255,255,.12);box-shadow:0 0 18px color-mix(in srgb,var(--tc-glow) 24%,transparent)}.tc-swatch i{position:absolute;left:50%;top:9px;bottom:0;width:8px;transform:translateX(-50%);background:var(--tc-gold);box-shadow:0 0 12px var(--tc-gold)}.tc-swatch b{position:absolute;left:38%;right:38%;top:7px;height:7px;background:var(--tc-glow);border-radius:50%;box-shadow:0 0 15px var(--tc-glow)}.tc-swatch em{position:absolute;left:12%;right:12%;bottom:0;height:5px;background:var(--tc-gold);opacity:.7}",
+      ".tc-footer{color:#78909f;font-size:10px;line-height:1.5;margin:13px 2px 0}",
+      "@media(max-width:520px){#towerCustomizationPanel{padding:0}.tc-card{border-radius:22px 22px 0 0;max-height:91dvh;padding:16px 13px calc(16px + env(safe-area-inset-bottom))}.tc-grid{grid-template-columns:1fr}.tc-item p{min-height:0}}"
     ].join("");
     document.head.appendChild(style);
   }
 
   function create(options) {
     const settings = options || {};
-    let activeTab = "terrain";
     let panel = null;
     let disposed = false;
     const getProfile = () => normalize(typeof settings.getProfile === "function" ? settings.getProfile() : {});
     const readonly = () => typeof settings.isReadOnly === "function" && settings.isReadOnly();
-    const changed = () => {
-      try { if (typeof settings.save === "function") settings.save(); } catch (error) { console.warn("Territory save failed", error); }
-      try { if (typeof settings.onChange === "function") settings.onChange(); } catch (error) { console.warn("Territory refresh failed", error); }
-      render();
-    };
     const toast = message => { try { settings.toast && settings.toast(message); } catch (error) {} };
     const money = value => "$" + Math.max(0, Math.floor(Number(value) || 0)).toLocaleString("ru-RU");
-    const stars = value => Math.max(0, Math.floor(Number(value) || 0)).toLocaleString("ru-RU") + " ★";
 
-    function buyAccessory(id) {
-      if (readonly()) return { ok: false, reason: "readonly" };
-      const item = ACCESSORIES.find(entry => entry.id === id);
-      const profile = getProfile();
-      if (!item || profile.unlockedAccessories.includes(id)) return { ok: false, reason: "owned" };
-      if (typeof settings.spendCash !== "function" || !settings.spendCash(item.price)) return { ok: false, reason: "funds" };
-      profile.unlockedAccessories.push(id);
-      changed();
-      toast(item.name + " добавлен на территорию");
-      return { ok: true, item };
+    function buyAccessory() {
+      return { ok: false, reason: "removed" };
+    }
+
+    function applySelectedSkin(id) {
+      try {
+        if (typeof settings.applySkin === "function") settings.applySkin(id);
+      } catch (error) {
+        console.warn("Tower architecture skin apply failed", error);
+      }
+    }
+
+    function changed() {
+      try { if (typeof settings.save === "function") settings.save(); }
+      catch (error) { console.warn("Architecture save failed", error); }
+      try { if (typeof settings.onChange === "function") settings.onChange(); }
+      catch (error) { console.warn("Architecture UI refresh failed", error); }
+      render();
     }
 
     function buySkin(id) {
@@ -959,7 +581,7 @@
       if (!skin || profile.unlockedTowerSkins.includes(id)) return { ok: false, reason: "owned" };
       const paid = skin.currency === "stars"
         ? (typeof settings.spendStars === "function" && settings.spendStars(skin.price))
-        : (typeof settings.spendCash === "function" && settings.spendCash(skin.price));
+        : (skin.price === 0 || (typeof settings.spendCash === "function" && settings.spendCash(skin.price)));
       if (!paid) return { ok: false, reason: "funds" };
       profile.unlockedTowerSkins.push(id);
       profile.towerSkinId = id;
@@ -969,6 +591,8 @@
           profile.endgame.ipo.unlockedSkins = unique([...(profile.endgame.ipo.unlockedSkins || []), id]);
         }
       }
+      // Apply exactly once. Rebuilding the entire Tower scene twice was a major source of switching stalls.
+      applySelectedSkin(id);
       changed();
       toast("Архитектура изменена: " + skin.name);
       return { ok: true, skin };
@@ -978,9 +602,10 @@
       if (readonly()) return false;
       const profile = getProfile();
       if (!VALID_SKINS.has(id) || !profile.unlockedTowerSkins.includes(id)) return false;
+      if (profile.towerSkinId === id) return true;
       profile.towerSkinId = id;
       if (profile.endgame && profile.endgame.ipo) profile.endgame.ipo.selectedSkin = id;
-      try { settings.applySkin && settings.applySkin(id); } catch (error) { console.warn("Tower architecture skin apply failed", error); }
+      applySelectedSkin(id);
       changed();
       toast("Выбран стиль: " + getSkin(id).name);
       return true;
@@ -989,31 +614,24 @@
     function render() {
       if (!panel || disposed || !panel.classList.contains("show")) return;
       const profile = getProfile();
-      const stats = bonuses(profile);
-      const tabs = '<button type="button" data-tc-tab="terrain" class="' + (activeTab === "terrain" ? "active" : "") + '">Территория / Экстерьер</button><button type="button" data-tc-tab="architecture" class="' + (activeTab === "architecture" ? "active" : "") + '">Архитектура башни</button>';
-      const balance = '<div class="tc-balance"><span>Баланс: <b>' + money(typeof settings.getBalance === "function" ? settings.getBalance() : 0) + '</b></span><span>Свободные звёзды: <b>' + stars(typeof settings.getStars === "function" ? settings.getStars() : 0) + '</b></span></div>';
-      let cards = "";
-      if (activeTab === "terrain") {
-        cards = ACCESSORIES.map(item => {
-          const owned = profile.unlockedAccessories.includes(item.id);
-          const parts = [item.slot, "+" + item.prestige + " ★"];
-          if (item.income) parts.push("+" + item.income + " $/сек");
-          if (item.shield) parts.push("+" + Math.round(item.shield * 100) + "% к щиту PvP");
-          return '<article class="tc-item ' + (owned ? "owned" : "") + '"><h3>' + item.name + '</h3><p>' + item.copy + '</p><div class="tc-meta">' + parts.map(part => '<span>' + part + '</span>').join("") + '</div><button class="tc-action" type="button" data-tc-buy-accessory="' + item.id + '" ' + (owned || readonly() ? "disabled" : "") + '>' + (owned ? "УСТАНОВЛЕНО · " + item.slot : "КУПИТЬ · " + money(item.price)) + '</button></article>';
-        }).join("");
-      } else {
-        cards = SKINS.map(skin => {
-          const owned = profile.unlockedTowerSkins.includes(skin.id);
-          const selected = profile.towerSkinId === skin.id;
-          const price = skin.price === 0 ? "БЕСПЛАТНО" : skin.currency === "stars" ? stars(skin.price) : money(skin.price);
-          const action = selected ? "АКТИВЕН" : owned ? "ПРИМЕНИТЬ" : "ОТКРЫТЬ · " + price;
-          const data = owned ? 'data-tc-select-skin="' + skin.id + '"' : 'data-tc-buy-skin="' + skin.id + '"';
-          return '<article class="tc-item ' + (owned ? "owned" : "") + ' ' + (selected ? "selected" : "") + '"><h3>' + skin.name + '</h3><p>' + skin.copy + '</p><div class="tc-meta"><span>' + skin.short + '</span><span>' + price + '</span></div><button class="tc-action" type="button" ' + data + ' ' + (selected || readonly() ? "disabled" : "") + '>' + action + '</button></article>';
-        }).join("");
-      }
-      panel.querySelector(".tc-body").innerHTML = '<div class="tc-grid">' + cards + '</div><p class="tc-footer">Объекты ставятся автоматически в фиксированные зоны участка. Бонусы начисляются постоянно; архитектурный профиль применяется к башне, офисному этажу и боевой башне.</p>';
-      panel.querySelector(".tc-tabs").innerHTML = tabs;
-      panel.querySelector(".tc-balance").innerHTML = balance.slice(balance.indexOf(">") + 1, balance.lastIndexOf("</div>"));
+      const cards = SKINS.map(skin => {
+        const owned = profile.unlockedTowerSkins.includes(skin.id);
+        const selected = profile.towerSkinId === skin.id;
+        const price = skin.price === 0 ? "БЕСПЛАТНО" : money(skin.price);
+        const action = selected ? "АКТИВНА" : owned ? "ПРИМЕНИТЬ" : "ОТКРЫТЬ · " + price;
+        const data = owned ? 'data-tc-select-skin="' + skin.id + '"' : 'data-tc-buy-skin="' + skin.id + '"';
+        return '<article class="tc-item ' + (owned ? "owned" : "") + ' ' + (selected ? "selected" : "") + '">' +
+          '<div class="tc-swatch" style="--tc-frame:#' + skin.frame.toString(16).padStart(6, "0") + ';--tc-glow:#' + skin.glow.toString(16).padStart(6, "0") + ';--tc-gold:#' + skin.gold.toString(16).padStart(6, "0") + '"><i></i><b></b><em></em></div>' +
+          '<h3>' + skin.name + '</h3><p>' + skin.copy + '</p>' +
+          '<div class="tc-meta"><span>' + skin.short + '</span><span>' + price + '</span></div>' +
+          '<button class="tc-action" type="button" ' + data + ' ' + (selected || readonly() ? "disabled" : "") + '>' + action + '</button></article>';
+      }).join("");
+      const balance = typeof settings.getBalance === "function" ? settings.getBalance() : 0;
+      panel.querySelector(".tc-body").innerHTML =
+        '<div class="tc-current">АКТИВНАЯ АРХИТЕКТУРА <b>' + getSkin(profile.towerSkinId).name + '</b></div>' +
+        '<div class="tc-grid">' + cards + '</div>' +
+        '<p class="tc-footer">Каждый стиль меняет силуэт небоскрёба, корону, центральную эмблему, фасад, остекление и отделку пола и стен на этажах. Все декоративные элементы вынесены за границы рабочей площади.</p>';
+      if (panel.querySelector(".tc-balance")) panel.querySelector(".tc-balance").textContent = "Баланс: " + money(balance);
     }
 
     function ensurePanel() {
@@ -1021,15 +639,18 @@
       ensureStyles();
       panel = document.createElement("div");
       panel.id = "towerCustomizationPanel";
-      panel.innerHTML = '<section class="tc-card" role="dialog" aria-modal="true" aria-label="Кастомизация башни"><div class="tc-head"><div><small>ПЕРСОНАЛИЗАЦИЯ КОРПОРАЦИИ</small><h2>Территория и архитектура</h2></div><button type="button" class="tc-close" data-tc-close>Закрыть</button></div><div class="tc-tabs"></div><div class="tc-balance"></div><div class="tc-body"></div></section>';
+      panel.innerHTML = '<section class="tc-card" role="dialog" aria-modal="true" aria-label="Архитектура башни">' +
+        '<div class="tc-head"><div><small>ПЕРСОНАЛИЗАЦИЯ КОРПОРАЦИИ</small><h2>Архитектура башни</h2></div>' +
+        '<button type="button" class="tc-close" data-tc-close>Закрыть</button></div>' +
+        '<div class="tc-balance"></div><div class="tc-body"></div></section>';
       panel.addEventListener("click", event => {
         if (event.target === panel || event.target.closest("[data-tc-close]")) { close(); return; }
-        const tab = event.target.closest("[data-tc-tab]");
-        if (tab) { activeTab = tab.dataset.tcTab === "architecture" ? "architecture" : "terrain"; render(); return; }
-        const accessory = event.target.closest("[data-tc-buy-accessory]");
-        if (accessory) { const result = buyAccessory(accessory.dataset.tcBuyAccessory); if (!result.ok && result.reason === "funds") toast("Недостаточно средств для покупки"); return; }
         const buy = event.target.closest("[data-tc-buy-skin]");
-        if (buy) { const result = buySkin(buy.dataset.tcBuySkin); if (!result.ok && result.reason === "funds") toast("Недостаточно валюты для открытия стиля"); return; }
+        if (buy) {
+          const result = buySkin(buy.dataset.tcBuySkin);
+          if (!result.ok && result.reason === "funds") toast("Недостаточно средств для покупки архитектуры");
+          return;
+        }
         const select = event.target.closest("[data-tc-select-skin]");
         if (select) selectSkin(select.dataset.tcSelectSkin);
       });
@@ -1037,10 +658,9 @@
       return panel;
     }
 
-    function open(tab) {
+    function open() {
       if (readonly()) { toast("Кастомизация недоступна в гостевом режиме"); return false; }
       ensurePanel();
-      if (tab === "architecture" || tab === "terrain") activeTab = tab;
       panel.classList.add("show");
       render();
       return true;
@@ -1048,7 +668,11 @@
 
     function close() { if (panel) panel.classList.remove("show"); }
     function destroy() { disposed = true; if (panel) panel.remove(); panel = null; }
-    return { open, close, render, destroy, buyAccessory, buySkin, selectSkin, getBonuses: () => bonuses(getProfile()), getProfile, getSkin: id => getSkin(id) };
+    return {
+      open, close, render, destroy, buyAccessory, buySkin, selectSkin,
+      getBonuses: () => ({ prestige: 0, incomePerSecond: 0, shield: 0 }),
+      getProfile, getSkin: id => getSkin(id)
+    };
   }
 
   return Object.freeze({ SKINS, ACCESSORIES, normalize, bonuses, palette, calculateSiteLayout, buildScene, decorateFloor, decorateRoof, decorateOfficeFloor, create });
