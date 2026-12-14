@@ -161,29 +161,43 @@
     const opts = options || {};
     const site = opts.site || {};
     const size = Math.max(4.5, Number(towerSize) || Number(opts.towerSize) || 6.3);
+    const towerHalf = size / 2;
     const roadWidth = Math.max(3, Number(site.roadWidth) || 3.7);
-    const roadZ = Number.isFinite(Number(site.roadZ)) ? Number(site.roadZ) : Math.max(6.35, size / 2 + 3.2);
-    const roadNearEdge = roadZ - roadWidth / 2;
     const roadClearance = 0.30;
+    const entranceProjection = 1.12;
+    // Keep the entire private apron between the tower facade and the public road.
+    const minimumRoadZ = towerHalf + roadWidth / 2 + roadClearance + entranceProjection;
+    const requestedRoadZ = Number.isFinite(Number(site.roadZ)) ? Number(site.roadZ) : size / 2 + 3.27;
+    const roadZ = Math.max(requestedRoadZ, minimumRoadZ);
+    const roadNearEdge = roadZ - roadWidth / 2;
     const frontZ = roadNearEdge - roadClearance;
-    const backZ = -Math.max(4.95, size / 2 + 1.8);
-    const availableWidth = Number(site.siteWidth) > 0 ? Math.max(size + 4.8, Number(site.siteWidth) - 5.2) : size + 5.5;
-    const width = Math.max(size + 4.8, Math.min(13, Math.max(11.8, size + 5.4), availableWidth));
+    const siteDepth = Math.max(1, Number(site.siteDepth) || 0);
+    const parkDepth = 1.58;
+    const sideClearance = 1.0;
+    const fountainExtent = 1.78;
+    const parkingWidth = 3.70;
+    const backZ = -Math.max(4.95, towerHalf + parkDepth + sideClearance + 0.20);
+    const requestedWidth = Number(site.siteWidth) > 0 ? Number(site.siteWidth) - 0.8 : size + 9.2;
+    const width = Math.max(size + 8.0, Math.min(18, requestedWidth));
     const halfWidth = width / 2;
-    const depth = Math.max(size + 2.4, frontZ - backZ);
+    const depth = Math.max(size + parkDepth + sideClearance + 0.2, frontZ - backZ);
     const centerZ = (frontZ + backZ) / 2;
-    const safeFront = Math.min(frontZ, centerZ + depth / 2);
-    const entranceZ = safeFront - 1.08;
-    const fountain = { x: -Math.min(4.35, halfWidth - 1.45), z: -0.88, radius: 1.30 };
-    const parking = { x: Math.min(3.85, halfWidth - 2.0), z: -0.78, width: 3.70, depth: 3.05 };
-    const park = { x: 0, z: backZ + 1.02, width: Math.min(5.35, width - 2.0), depth: 1.58 };
-    const billboard = { x: -Math.min(4.55, halfWidth - 1.35), z: 1.48, width: 2.48, height: 1.55 };
-    const pylon = { x: halfWidth - 0.78, z: backZ + 0.82, radius: 0.55 };
+    const safeFront = frontZ;
+    const entranceZ = towerHalf + 0.12;
+    // Side assets sit outside the complete tower keep-out envelope, including facade fins and cantilevers.
+    const fountain = { x: -(towerHalf + fountainExtent + sideClearance), z: -0.88, radius: 1.30, extent: fountainExtent };
+    const parking = { x: towerHalf + parkingWidth / 2 + sideClearance, z: -0.78, width: parkingWidth, depth: 3.05 };
+    const park = { x: 0, z: backZ + parkDepth / 2 + 0.05, width: Math.min(5.35, width - 2.0), depth: parkDepth };
+    const billboard = { x: -(towerHalf + 2.48 / 2 + sideClearance), z: 1.48, width: 2.48, height: 1.55 };
+    const pylon = { x: halfWidth - 0.82, z: backZ + 0.78, radius: 0.55 };
+    const towerKeepOut = { minX: -towerHalf, maxX: towerHalf, minZ: -towerHalf, maxZ: towerHalf, clearance: sideClearance };
     return {
       width, depth, centerZ, minX: -halfWidth, maxX: halfWidth, minZ: backZ,
       maxZ: safeFront, frontZ: safeFront, backZ, roadZ, roadWidth,
-      roadNearEdge, roadClearance, towerSize: size, entrance: { x: 0, z: entranceZ, width: 3.8, depth: 0.98 },
-      fountain, parking, park, billboard, pylon
+      roadNearEdge, roadClearance, towerSize: size, towerHalf, towerKeepOut,
+      entrance: { x: 0, z: entranceZ, width: 3.8, depth: 1.0 },
+      fountain, parking, park, billboard, pylon,
+      siteDepth, accessoryMargins: { sideClearance, entranceProjection }
     };
   }
 
@@ -596,32 +610,51 @@
       park.name = "ExecutiveSculptureGarden";
       park.position.set(slot.x, 0, slot.z);
       group.add(park);
-      box(park, slot.width, 0.18, slot.depth, darkTitanium, 0, 0.09, 0);
-      box(park, slot.width - 0.12, 0.045, slot.depth - 0.12, warmStone, 0, 0.202, 0);
-      // Tree islands use tiered, non-spherical canopies and a single GPU instance batch per species.
-      const trunks = [], foliage = [], planters = [];
-      for (let i = 0; i < 3; i++) {
-        const x = -2.05 + i * 2.05;
-        box(park, 1.16, 0.28, 1.12, blackGranite, x, 0.34, -0.28);
-        box(park, 1.08, 0.05, 1.04, champagneSoft, x, 0.505, -0.28);
-        box(park, 0.94, 0.06, 0.90, make(0x263e36, 0.92, 0.03), x, 0.55, -0.28);
-        trunks.push({ x, y: 1.08, z: -0.28, sx: 0.16, sy: 1.20, sz: 0.16 });
-        for (let tier = 0; tier < 4; tier++) {
-          foliage.push({
-            x, y: 1.55 + tier * 0.40, z: -0.28,
-            sx: 1.02 - tier * 0.19, sy: 0.90, sz: 0.98 - tier * 0.18,
-            ry: (i % 2 ? 0.24 : -0.12) + tier * 0.10
-          });
+      box(park, slot.width + 0.18, 0.26, slot.depth + 0.16, blackGranite, 0, 0.13, 0);
+      box(park, slot.width + 0.08, 0.045, slot.depth + 0.06, champagneSoft, 0, 0.285, 0);
+      box(park, slot.width - 0.08, 0.06, slot.depth - 0.08, make(0x263e36, 0.96, 0.02), 0, 0.30, 0);
+      // Thin porcelain paver inserts give the rear court a deliberate architectural rhythm.
+      for (let tile = -2; tile <= 2; tile++) {
+        box(park, 0.018, 0.008, slot.depth - 0.22, champagneSoft, tile * 0.92, 0.334, 0);
+      }
+      // The garden is a designed plaza, not a row of primitive cone bushes:
+      // raised basalt beds, layered low-poly canopies, branching trunks and a stone promenade.
+      const trunks = [], branches = [], canopyOuter = [], canopyInner = [], planters = [];
+      const treeXs = [-2.05, 0, 2.05];
+      for (let i = 0; i < treeXs.length; i++) {
+        const x = treeXs[i];
+        box(park, 1.42, 0.30, 1.18, blackGranite, x, 0.34, -0.28);
+        box(park, 1.34, 0.045, 1.10, champagneSoft, x, 0.515, -0.28);
+        box(park, 1.20, 0.07, 0.96, make(0x263e36, 0.92, 0.03), x, 0.56, -0.28);
+        trunks.push({ x, y: 1.14, z: -0.28, sx: 0.14, sy: 1.28, sz: 0.14 });
+        for (let branch = 0; branch < 3; branch++) {
+          const side = branch - 1;
+          branches.push({ x: x + side * 0.17, y: 1.78 + Math.abs(side) * 0.08, z: -0.28 + (branch % 2 ? 0.13 : -0.13), sx: 0.055, sy: 0.62, sz: 0.055, rz: side * 0.32 });
+        }
+        const lobes = [
+          { x: -0.30, y: 2.10, z: -0.17, sx: 0.72, sy: 0.72, sz: 0.70 },
+          { x: 0.28, y: 2.12, z: 0.12, sx: 0.68, sy: 0.68, sz: 0.68 },
+          { x: 0.00, y: 2.47, z: -0.02, sx: 0.65, sy: 0.72, sz: 0.62 },
+          { x: -0.06, y: 1.87, z: 0.28, sx: 0.48, sy: 0.48, sz: 0.46 }
+        ];
+        lobes.forEach((lobe, index) => {
+          const target = index === 2 ? canopyInner : canopyOuter;
+          target.push({ x: x + lobe.x, y: lobe.y, z: -0.28 + lobe.z, sx: lobe.sx, sy: lobe.sy, sz: lobe.sz, ry: i * 0.31 + index * 0.52, rx: (index - 1) * 0.08 });
+        });
+        // A low hedge and ornamental grasses soften the granite without hiding the building.
+        for (let tuft = 0; tuft < 5; tuft++) {
+          const tx = x - 0.46 + tuft * 0.23;
+          planters.push({ x: tx, y: 0.72, z: 0.42, sx: 0.12, sy: 0.36 + (tuft % 2) * 0.12, sz: 0.12 });
         }
       }
-      instanced(park, new THREE.CylinderGeometry(0.5, 0.5, 1, 12), make(0x6d5542, 0.78, 0.12), trunks);
-      instanced(park, new THREE.ConeGeometry(0.5, 1, 8, 1), make(0x285843, 0.88, 0.03), foliage);
-      const leafTips = [];
-      for (let i = 0; i < 3; i++) leafTips.push({ x: -2.05 + i * 2.05, y: 3.25, z: -0.28, sx: 0.22, sy: 0.72, sz: 0.22 });
-      instanced(park, new THREE.ConeGeometry(0.5, 1, 7), make(0x5c9469, 0.78, 0.04), leafTips);
-      // Under-canopy uplights and a warm, low-glare garden path.
+      instanced(park, new THREE.CylinderGeometry(0.5, 0.5, 1, 14), make(0x6d5542, 0.78, 0.12), trunks);
+      instanced(park, new THREE.CylinderGeometry(0.5, 0.5, 1, 8), timber, branches);
+      instanced(park, new THREE.IcosahedronGeometry(0.5, 1), make(0x285843, 0.88, 0.03), canopyOuter);
+      instanced(park, new THREE.IcosahedronGeometry(0.5, 1), make(0x4a865c, 0.82, 0.03), canopyInner);
+      instanced(park, new THREE.ConeGeometry(0.5, 1, 5, 1), make(0x79a76d, 0.82, 0.02), planters);
+      // Recessed floor washers and a framed porcelain-stone promenade.
       const uplights = [];
-      for (const x of [-2.05, 0, 2.05]) uplights.push({ x, y: 0.72, z: 0.42, sx: 0.11, sy: 0.035, sz: 0.11 });
+      for (const x of treeXs) uplights.push({ x, y: 0.70, z: 0.42, sx: 0.11, sy: 0.035, sz: 0.11 });
       instanced(park, new THREE.CylinderGeometry(0.5, 0.5, 1, 16), champagneSoft, uplights);
       const path = box(park, 5.02, 0.035, 0.28, podiumMaterial, 0, 0.235, 0.62);
       path.name = "GardenPromenade";
