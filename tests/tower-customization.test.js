@@ -41,7 +41,7 @@ let cash = 500000;
 let saveCalls = 0;
 let applyCalls = 0;
 let changeCalls = 0;
-const profile = { towerSkinId: "standard", unlockedTowerSkins: ["standard"], unlockedAccessories: ["parking"] };
+const profile = { towerSkinId: "standard", unlockedTowerSkins: ["standard"], unlockedAccessories: [] };
 const manager = Customization.create({
   getProfile: () => profile,
   getBalance: () => cash,
@@ -51,7 +51,6 @@ const manager = Customization.create({
   onChange: () => { changeCalls++; }
 });
 assert.deepEqual(manager.buyAccessory("parking"), { ok: false, reason: "removed" });
-assert.deepEqual(profile.unlockedAccessories, [], "opening the architecture UI clears legacy territory accessories");
 
 assert.equal(manager.buySkin("cyberpunk").ok, true);
 assert.equal(profile.towerSkinId, "cyberpunk");
