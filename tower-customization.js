@@ -16,7 +16,7 @@
   const ACCESSORIES = [
     { id: "entrance", name: "Парадный вход", slot: "Передний вход", price: 5000, prestige: 12, income: 0, shield: 0, copy: "Козырёк, стеклянные пилоны, ступени и красная дорожка." },
     { id: "fountain", name: "Неоновый фонтан", slot: "Левый сквер", price: 18000, prestige: 20, income: 6, shield: 0, copy: "Светящееся водное кольцо, каскад и две зоны отдыха." },
-    { id: "parking", name: "VIP-парковка", slot: "Правая парковка", price: 30000, prestige: 18, income: 12, shield: 0, copy: "Два представительских электрокара и зарядные терминалы." },
+    { id: "parking", name: "VIP-парковка", slot: "Правая парковка", price: 30000, prestige: 18, income: 12, shield: 0, copy: "Три представительских электрокара, стеклянный навес и зарядные терминалы." },
     { id: "park", name: "Ландшафтный парк", slot: "Задний сквер", price: 22000, prestige: 28, income: 4, shield: 0, copy: "Аллея деревьев, фонари, клумбы и корпоративная скульптура." },
     { id: "billboard", name: "Голографический медиафасад", slot: "Медиа-зона", price: 45000, prestige: 35, income: 20, shield: 0, copy: "Объёмный экран с названием корпорации и динамическим свечением." },
     { id: "pylon", name: "Защитный энергопилон", slot: "Периметр участка", price: 60000, prestige: 12, income: 4, shield: 0.06, copy: "Техно-пилон с энергетическим контуром: +6% к защите в PvP." }
@@ -475,21 +475,26 @@
         instanced(parking, new THREE.BoxGeometry(0.16, 0.035, 0.035), secondaryGlow, vehicleParts.taillights, "ExecutiveFleetPart_7")
       ];
       const canopy = new THREE.Group();
-      canopy.name = "SolarCanopy";
+      canopy.name = "GlassVIPCanopy";
       canopy.position.set(0, 2.78, 0);
       parking.add(canopy);
+      const canopyFrame = make(0xb7c4c3, 0.26, 0.68, { clearcoat: 0.9 });
+      const canopyGlass = make(0x82aab3, 0.16, 0.42, { transparent: true, opacity: 0.82, depthWrite: false, clearcoat: 1 });
       const supports = [];
       for (const x of [-1.68, 1.68]) for (const z of [-1.22, 1.22]) {
         supports.push({ x, y: -1.22, z, sx: 0.075, sy: 2.44, sz: 0.075 });
       }
-      instanced(canopy, new THREE.BoxGeometry(1, 1, 1), steel, supports, "SolarCanopySupports");
-      box(canopy, 3.66, 0.13, 2.76, darkTitanium, 0, 0, 0);
-      box(canopy, 3.56, 0.045, 2.66, glass, 0, 0.085, 0);
+      instanced(canopy, unitBoxGeometry, canopyFrame, supports, "SolarCanopySupports");
+      box(canopy, 3.66, 0.095, 2.76, canopyFrame, 0, 0, 0);
+      box(canopy, 3.54, 0.035, 2.64, canopyGlass, 0, 0.058, 0);
+      box(canopy, 3.58, 0.025, 0.035, champagneSoft, 0, -0.035, 1.34);
+      box(canopy, 3.58, 0.025, 0.035, champagneSoft, 0, -0.035, -1.34);
+      // Pale blue photovoltaic glazing replaces the old nearly-black slats above the vehicles.
       const solarPanels = [];
-      for (let x = -1.26; x <= 1.27; x += 0.84) for (let z = -0.86; z <= 0.87; z += 0.86) {
-        solarPanels.push({ x, y: 0.118, z, sx: 0.76, sy: 0.018, sz: 0.76 });
+      for (let x = -0.84; x <= 0.85; x += 1.68) {
+        solarPanels.push({ x, y: 0.079, z: 0, sx: 1.55, sy: 0.012, sz: 2.28 });
       }
-      instanced(canopy, new THREE.BoxGeometry(1, 1, 1), make(0x1e3e55, 0.18, 0.78, { emissive: 0x0b2538, emissiveIntensity: 0.18 }), solarPanels, "PhotovoltaicCanopyPanels");
+      instanced(canopy, unitBoxGeometry, make(0x668d99, 0.20, 0.36, { emissive: 0x274d5a, emissiveIntensity: 0.10, transparent: true, opacity: 0.68 }), solarPanels, "PhotovoltaicGlassPanels");
       for (const x of [-1.78, 1.78]) {
         const charger = new THREE.Group();
         charger.position.set(x, 0.18, 1.12);
