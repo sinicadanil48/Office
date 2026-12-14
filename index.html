@@ -3884,7 +3884,7 @@ function addRoom3D(){
   applyBasementTextures();
  }else{
   // Upper-floor perimeter walls have a physical opening where the entrance door is installed.
-  const floorMat=makeArchitecturalFloorMaterial(activeFloorId,n),wallMat=mat(CORPORATE_TOWER_STYLE.frame,.34,.84,{envMapIntensity:.72}),slabSize=n+.44;
+  const floorMat=makeArchitecturalFloorMaterial(activeFloorId,n,state.towerSkinId||"standard"),wallMat=mat(CORPORATE_TOWER_STYLE.frame,.34,.84,{envMapIntensity:.72}),slabSize=n+.44;
   const cityWindowTexture=window.OfficeCityEnvironment?window.OfficeCityEnvironment.createWindowTexture(THREE,tier,Number(activeFloorId)||1):null;
   // One continuous slab replaces the separately tinted top finish that produced a second floor colour.
   floor=new THREE.Mesh(new THREE.BoxGeometry(slabSize,.28,slabSize),floorMat);
@@ -6464,7 +6464,11 @@ function applyEndgameTowerSkin(skin=state.towerSkinId||state.endgame?.ipo?.selec
  CORPORATE_TOWER_STYLE=Object.freeze(corporateTowerStyleFor(selected));
  const battlePalette=window.OfficeTowerCustomization.palette(selected);
  window.OfficeTowerBattleThree?.setTheme("player",battlePalette);
- if(typeof towerOverviewActive!=="undefined"&&towerOverviewActive){towerBuildOverview(false,towerOverviewMode,true);updateTowerOverviewUI();}
+ if(typeof towerOverviewActive!=="undefined"&&towerOverviewActive){
+  if(towerOverviewGroup?.userData?.updateArchitecture)towerOverviewGroup.userData.updateArchitecture(selected);
+  else towerBuildOverview(false,towerOverviewMode,true);
+  updateTowerOverviewUI();
+ }
  else if(typeof rebuildThreeScene==="function"&&threeRenderer&&threeScene){threeSceneSignature="";rebuildThreeScene();}
  requestThreeRender?.();
 }
