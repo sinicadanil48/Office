@@ -919,215 +919,41 @@
    const shieldRing=new THREE.Mesh(new THREE.TorusGeometry(1.25,.025,8,56),new THREE.MeshBasicMaterial({color:colors.secondary,transparent:true,opacity:.12,blending:THREE.AdditiveBlending}));
    shieldRing.position.y=.34+spec.height*.47;shieldRing.rotation.x=Math.PI/2;shieldRing.scale.set(1.7,.95,1);structure.add(shieldRing);
 
-   // High-contrast structural profiles: each skin changes the building silhouette and facade depth.
-   const profileFrame=material(colors.deep,colors.deep,{metalness:.9,roughness:.24});
-   const profileTrim=material(colors.bright,colors.bright,{metalness:.88,roughness:.22,emissiveIntensity:.3});
-   const profileGlow=new THREE.MeshBasicMaterial({color:colors.secondary,transparent:true,opacity:.88,blending:THREE.AdditiveBlending,depthWrite:false});
-   const profileGlass=material(colors.glass,colors.main,{transparent:true,opacity:.24,depthWrite:false,metalness:.2,roughness:.12});
-   const profileBeamBatches=new Map();
-   const profileBeam=(w,h,d,mat,x,y,z,rz=0,rx=0)=>{
-    const transform=new THREE.Object3D();
-    transform.scale.set(w,h,d);transform.position.set(x,y,z);transform.rotation.set(rx,0,rz);
-    let batch=profileBeamBatches.get(mat);if(!batch){batch=[];profileBeamBatches.set(mat,batch);}
-    batch.push(transform);return transform;
-   };
+   // Reuse the exact exterior architecture builders from the Tower tab.
+   // Combat-only systems (turrets, shields, drones and the helipad) stay independent.
    const towerTop=.34+spec.height;
-   if(architectureSkin==="standard"){
-    // Landmark corporate tower: deep corner columns, transfer belts and a glazed mechanical lantern.
-    for(const x of [-1,1])for(const z of [-1,1]){
-     profileBeam(.18,spec.height+.35,.18,profileFrame,x*1.48,towerTop*.5,z*1.25);
-     profileBeam(.045,spec.height+.08,.045,goldMaterial,x*1.60,towerTop*.5,z*1.36);
-     const capital=new THREE.Mesh(new THREE.CylinderGeometry(.15,.19,.16,10),profileTrim);
-     capital.position.set(x*1.48,.46,z*1.25);structure.add(capital);
-    }
-    for(const y of [.30,.66,.94]){
-     profileBeam(3.35,.13,.22,profileTrim,0,towerTop*y,1.22);
-     profileBeam(3.35,.13,.22,profileTrim,0,towerTop*y,-1.22);
-     profileBeam(.22,.13,2.52,profileTrim,1.47,towerTop*y,0);
-     profileBeam(.22,.13,2.52,profileTrim,-1.47,towerTop*y,0);
-    }
-    profileBeam(2.42,.24,2.12,profileFrame,0,towerTop+.18,0);
-    profileBeam(1.82,.82,1.62,profileGlass,0,towerTop+.68,0);
-    for(const x of [-.76,.76]){
-     profileBeam(.075,1.15,.075,profileTrim,x,towerTop+.72,0);
-     const marker=new THREE.Mesh(new THREE.SphereGeometry(.075,12,10),profileGlow);
-     marker.position.set(x,towerTop+1.34,0);structure.add(marker);
-    }
-    profileBeam(2.08,.055,1.82,profileGlow,0,towerTop+1.12,0);
-   }else if(architectureSkin==="cyberpunk"){
-    // Neo-industrial tower: calm asymmetric fins, precise transfer belts and one offset crown mast.
-    const finX=1.50;
-    for(const sign of [-1,1]){
-     profileBeam(.24,spec.height+1.05,.30,profileFrame,sign*finX,towerTop*.5+.32,0,sign*.055);
-     profileBeam(.045,spec.height+.72,.05,profileGlow,sign*(finX+.16),towerTop*.5+.28,.10,sign*.055);
-    }
-    for(const y of [.36,.71]){
-     for(const z of [-1,1])profileBeam(3.26,.12,.20,profileTrim,0,towerTop*y,z*1.22);
-     for(const x of [-1,1])profileBeam(.20,.12,2.48,profileTrim,x*1.50,towerTop*y,0);
-     profileBeam(2.65,.03,.035,profileGlow,0,towerTop*y+.075,1.37);
-    }
-    profileBeam(2.62,.18,2.10,profileFrame,0,towerTop+.16,0);
-    profileBeam(1.68,.74,1.38,profileGlass,.22,towerTop+.62,0);
-    profileBeam(2.10,.045,.04,profileGlow,0,towerTop+1.02,0);
-    profileBeam(.12,1.22,.12,profileTrim,.72,towerTop+.80,-.34);
-    profileBeam(.04,.82,.04,profileGlow,.80,towerTop+.88,-.30);
-   }else if(architectureSkin==="golden"){
-    // A real stepped luxury profile: colonnaded corners, three setbacks and a faceted lantern crown.
-    for(const x of [-1,1])for(const z of [-1,1]){
-     const column=new THREE.Mesh(new THREE.CylinderGeometry(.12,.20,spec.height+.48,10),profileTrim);
-     column.position.set(x*1.48,towerTop*.5,z*1.23);structure.add(column);
-     for(const y of [.32,towerTop-.10]){
-      const capital=new THREE.Mesh(new THREE.CylinderGeometry(.22,.22,.14,10),goldMaterial);
-      capital.position.set(x*1.48,y,z*1.23);structure.add(capital);
-     }
-    }
-    for(const row of [.28,.58,.86]){
-     const ledge=3.28+(row>.8?.38:0);
-     profileBeam(ledge,.16,.25,profileTrim,0,towerTop*row,1.24);
-     profileBeam(ledge,.16,.25,profileTrim,0,towerTop*row,-1.24);
-     profileBeam(.25,.16,2.58,profileTrim,1.48,towerTop*row,0);
-     profileBeam(.25,.16,2.58,profileTrim,-1.48,towerTop*row,0);
-    }
-    const crownBase=new THREE.Mesh(new THREE.CylinderGeometry(.72,1.12,.52,10),profileTrim);
-    crownBase.position.y=towerTop+.28;structure.add(crownBase);
-    const lantern=new THREE.Mesh(new THREE.CylinderGeometry(.55,.78,.85,10),goldMaterial);
-    lantern.position.y=towerTop+.90;structure.add(lantern);
-    const crown=new THREE.Mesh(new THREE.ConeGeometry(.78,1.02,10),profileTrim);
-    crown.position.y=towerTop+1.84;structure.add(crown);
-    for(let i=0;i<10;i++){
-     const a=i*Math.PI/5,x=Math.cos(a)*.94,z=Math.sin(a)*.82;
-     const finial=new THREE.Mesh(new THREE.ConeGeometry(.085,.35,6),profileGlow);
-     finial.position.set(x,towerTop+1.18,z);structure.add(finial);
-    }
-   }else if(architectureSkin==="biotech"){
-    // Vertical green terraces wrap all four facades; a transparent conservatory closes the roof.
-    const terraceItems=[],planterItems=[],leafItems=[];
+   const towerArchitecture=window.OfficeTowerCustomization;
+   let sharedArchitectureFloorCount=0;
+   if(towerArchitecture&&typeof towerArchitecture.decorateFloor==="function"){
+    const profileSize=4;
     for(let row=0;row<rows;row++){
-     const y=.34+(row+.25)*floorHeight;
+     const floorProfile=new THREE.Group();
+     floorProfile.name="TowerTabArchitectureFloor_"+row;
+     floorProfile.position.y=.34+row*floorHeight;
+     floorProfile.scale.set(width/profileSize,1,depth/profileSize);
+     structure.add(floorProfile);
+     towerArchitecture.decorateFloor(THREE,floorProfile,architectureSkin,profileSize,floorHeight,row);
+     floorProfile.traverse(node=>{if(node.isMesh){node.castShadow=false;node.receiveShadow=false;}});
+     sharedArchitectureFloorCount++;
+    }
+   }else{
+    // Defensive compact fallback while the shared customization bundle is unavailable.
+    const fallbackMaterial=material(colors.bright,colors.bright,{metalness:.86,roughness:.24});
+    const fallbackBars=new THREE.InstancedMesh(shared.boxGeometry,fallbackMaterial,rows*8);
+    const fallbackDummy=new THREE.Object3D();let fallbackIndex=0;
+    for(let row=0;row<rows;row++){
+     const y=.34+(row+.5)*floorHeight;
      for(const side of [-1,1]){
-      terraceItems.push({x:0,y,z:side*1.27,sx:3.26,sy:.11,sz:.34});
-      terraceItems.push({x:side*1.48,y,z:0,sx:.34,sy:.11,sz:2.68});
-      for(let index=0;index<4;index++){
-       const x=-1.05+index*.70,z=side*1.36;
-       planterItems.push({x,y:y+.13,z,sx:.46,sy:.13,sz:.28});
-       leafItems.push({x:x-.12,y:y+.34,z:z+side*.02,sx:.25,sy:.32,sz:.22,ry:row*.3+index*.5});
-       leafItems.push({x:x+.14,y:y+.35,z:z+side*.025,sx:.22,sy:.29,sz:.20,ry:row*.4+index*.7});
-      }
+      fallbackDummy.position.set(0,y,side*(depth/2+.11));fallbackDummy.scale.set(width+.16,.07,.12);fallbackDummy.updateMatrix();fallbackBars.setMatrixAt(fallbackIndex++,fallbackDummy.matrix);
+      fallbackDummy.position.set(side*(width/2+.11),y,0);fallbackDummy.scale.set(.12,.07,depth+.16);fallbackDummy.updateMatrix();fallbackBars.setMatrixAt(fallbackIndex++,fallbackDummy.matrix);
      }
     }
-    const terraceMesh=new THREE.InstancedMesh(shared.boxGeometry,profileFrame,terraceItems.length);
-    const planterMesh=new THREE.InstancedMesh(shared.boxGeometry,profileTrim,planterItems.length);
-    const leafMaterial=material(0x3c8b5a,0x18452e,{metalness:.03,roughness:.91});
-    const leafMesh=new THREE.InstancedMesh(shared.sphereGeometry,leafMaterial,leafItems.length);
-    const dummy=new THREE.Object3D();
-    const write=(mesh,items)=>{for(let index=0;index<items.length;index++){const item=items[index];dummy.position.set(item.x,item.y,item.z);dummy.rotation.set(item.rx||0,item.ry||0,item.rz||0);dummy.scale.set(item.sx,item.sy,item.sz);dummy.updateMatrix();mesh.setMatrixAt(index,dummy.matrix);}mesh.instanceMatrix.needsUpdate=true;};
-    write(terraceMesh,terraceItems);write(planterMesh,planterItems);write(leafMesh,leafItems);
-    structure.add(terraceMesh,planterMesh,leafMesh);
-    for(const x of [-1,1]){
-     profileBeam(.12,spec.height+.35,.12,profileFrame,x*1.48,towerTop*.5,0);
-     profileBeam(.045,spec.height+.18,.05,leafMaterial,x*1.60,towerTop*.5,.12);
-    }
-    const greenhouseMat=new THREE.MeshPhysicalMaterial({color:0x9bdac5,transparent:true,opacity:.20,roughness:.1,metalness:.08,clearcoat:1,depthWrite:false,side:THREE.DoubleSide});
-    const dome=new THREE.Mesh(new THREE.SphereGeometry(.92,24,12,0,Math.PI*2,0,Math.PI/2),greenhouseMat);
-    dome.scale.set(1.55,.96,1.18);dome.position.y=towerTop+.34;structure.add(dome);
-    const greenhouseRing=new THREE.Mesh(new THREE.TorusGeometry(1.35,.035,8,48),profileGlow);
-    greenhouseRing.position.y=towerTop+.34;structure.add(greenhouseRing);
-    const roofGarden=new THREE.InstancedMesh(shared.boxGeometry,profileTrim,6);
-    for(let i=0;i<6;i++){
-     const dummy=new THREE.Object3D();dummy.position.set(-.90+i*.36,towerTop+.24,-.56);dummy.scale.set(.30,.055,.32);dummy.updateMatrix();roofGarden.setMatrixAt(i,dummy.matrix);
-    }
-    roofGarden.instanceMatrix.needsUpdate=true;structure.add(roofGarden);
-   }else if(architectureSkin==="citadel"){
-    // Fortified corporate monolith with true tapered bastions, angled braces and a crown parapet.
-    for(const x of [-1,1])for(const z of [-1,1]){
-     const bastion=new THREE.Mesh(new THREE.CylinderGeometry(.22,.46,spec.height+1.05,5),profileFrame);
-     bastion.rotation.y=Math.PI/5;bastion.position.set(x*1.52,towerTop*.5+.42,z*1.28);structure.add(bastion);
-     const cap=new THREE.Mesh(new THREE.ConeGeometry(.38,.62,5),profileTrim);
-     cap.position.set(x*1.52,towerTop+.82,z*1.28);structure.add(cap);
-     profileBeam(.34,spec.height*.92,.28,profileTrim,x*1.38,towerTop*.49,z*1.14,x*.20);
-    }
-    for(const x of [-1,1]){
-     profileBeam(.20,spec.height*.95,.22,profileFrame,x*1.26,towerTop*.49,0,x*.18);
-     profileBeam(.05,spec.height*.80,.06,profileGlow,x*1.42,towerTop*.49,.04,x*.18);
-    }
-    for(let index=0;index<11;index++){
-     const x=-1.43+index*.286;
-     profileBeam(.20,.38,.18,profileFrame,x,towerTop+.18,1.23);
-     profileBeam(.20,.38,.18,profileFrame,x,towerTop+.18,-1.23);
-    }
-    for(const y of [.28,.52,.76]){
-     profileBeam(3.52,.17,.22,profileTrim,0,towerTop*y,1.23);
-     profileBeam(3.52,.17,.22,profileTrim,0,towerTop*y,-1.23);
-     profileBeam(.22,.17,2.48,profileTrim,1.46,towerTop*y,0);
-     profileBeam(.22,.17,2.48,profileTrim,-1.46,towerTop*y,0);
-    }
-    profileBeam(1.0,.38,1.0,profileTrim,0,towerTop+.18,0);
-    const commandTower=new THREE.Mesh(new THREE.CylinderGeometry(.22,.38,.86,6),profileFrame);
-    commandTower.position.y=towerTop+.75;structure.add(commandTower);
-    const commandCap=new THREE.Mesh(new THREE.ConeGeometry(.28,.48,6),profileGlow);
-    commandCap.position.y=towerTop+1.42;structure.add(commandCap);
-   }
-   for(const [batchMaterial,transforms] of profileBeamBatches){
-    const batch=new THREE.InstancedMesh(shared.boxGeometry,batchMaterial,transforms.length);
-    for(let index=0;index<transforms.length;index++){transforms[index].updateMatrix();batch.setMatrixAt(index,transforms[index].matrix);}
-    batch.instanceMatrix.needsUpdate=true;batch.castShadow=false;batch.receiveShadow=false;structure.add(batch);
+    fallbackBars.instanceMatrix.needsUpdate=true;fallbackBars.castShadow=false;fallbackBars.receiveShadow=false;structure.add(fallbackBars);
    }
    structure.userData.architectureSkinId=architectureSkin;
    structure.userData.hasStructuralProfile=true;
-   if(architectureSkin==="biotech"){
-    const planterMaterial=material(0x536e61,0x26392d,{metalness:.18,roughness:.88});
-    const leafMaterial=material(0x3b9a68,0x174d32,{metalness:.06,roughness:.9});
-    const solarMaterial=material(0x24465f,0x15344a,{metalness:.72,roughness:.22});
-    const planters=new THREE.InstancedMesh(shared.boxGeometry,planterMaterial,rows*4);
-    const leaves=new THREE.InstancedMesh(shared.sphereGeometry,leafMaterial,rows*4);
-    const panels=new THREE.InstancedMesh(shared.boxGeometry,solarMaterial,6);
-    const detailDummy=new THREE.Object3D();let planterIndex=0;
-    for(let row=0;row<rows;row++){
-     const y=.34+(row+.18)*floorHeight;
-     for(const x of [-width*.38,width*.38])for(const z of [-depth*.43,depth*.43]){
-      detailDummy.position.set(x,y,z);detailDummy.scale.set(.34,.11,.24);detailDummy.rotation.set(0,0,0);detailDummy.updateMatrix();planters.setMatrixAt(planterIndex,detailDummy.matrix);
-      detailDummy.position.set(x,y+.16,z);detailDummy.scale.set(.25,.32,.2);detailDummy.updateMatrix();leaves.setMatrixAt(planterIndex,detailDummy.matrix);
-      planterIndex++;
-     }
-    }
-    let panelIndex=0;
-    for(const x of [-.7,0,.7])for(const z of [-.32,.32]){
-     detailDummy.position.set(x,.34+spec.height+.17,z);detailDummy.scale.set(.58,.035,.42);detailDummy.rotation.set(-.12,0,0);detailDummy.updateMatrix();panels.setMatrixAt(panelIndex++,detailDummy.matrix);
-    }
-    [planters,leaves,panels].forEach(mesh=>{mesh.instanceMatrix.needsUpdate=true;mesh.castShadow=false;mesh.receiveShadow=false;structure.add(mesh);});
-   }else if(architectureSkin==="citadel"){
-    const braceMaterial=material(colors.deep,colors.deep,{metalness:.9,roughness:.26});
-    const tacticalMaterial=material(colors.secondary,colors.main,{emissiveIntensity:1.25,metalness:.5,roughness:.25});
-    for(const sideX of [-1,1]){
-     const brace=new THREE.Mesh(new THREE.BoxGeometry(.2,spec.height*.96,.24),braceMaterial);
-     brace.position.set(sideX*1.22,.34+spec.height*.49,0);brace.rotation.z=sideX*.18;structure.add(brace);
-     const stripe=new THREE.Mesh(shared.boxGeometry,tacticalMaterial);stripe.scale.set(.055,spec.height*.82,.28);
-     stripe.position.set(sideX*1.34,.34+spec.height*.48,.02);stripe.rotation.z=sideX*.18;structure.add(stripe);
-    }
-    for(let row=0;row<rows;row++){
-     const stripe=new THREE.Mesh(shared.boxGeometry,tacticalMaterial);stripe.scale.set(width+.08,.028,.045);
-     stripe.position.set(0,.34+(row+1)*floorHeight,-depth/2-.04);structure.add(stripe);
-    }
-   }else if(architectureSkin==="golden"){
-    const crownMaterial=material(colors.bright,colors.bright,{emissiveIntensity:.34,metalness:.9,roughness:.18});
-    for(let index=0;index<4;index++){
-     const x=-.66+index*.44,bar=new THREE.Mesh(shared.boxGeometry,crownMaterial);
-     bar.scale.set(.1,.72+((index===1||index===2)?0.35:0),.1);
-     bar.position.set(x,.34+spec.height+.38+((index===1||index===2)?0.17:0),0);structure.add(bar);
-    }
-    const crown=new THREE.Mesh(new THREE.ConeGeometry(.38,.48,5),crownMaterial);
-    crown.position.set(0,.34+spec.height+1.02,0);structure.add(crown);
-   }else if(architectureSkin==="cyberpunk"){
-    const neon=new THREE.MeshBasicMaterial({color:colors.main,transparent:true,opacity:.88,blending:THREE.AdditiveBlending});
-    for(let row=0;row<=rows;row++){
-     const y=.34+row*floorHeight;
-     for(const z of [-depth/2-.025,depth/2+.025]){
-      const strip=new THREE.Mesh(shared.boxGeometry,neon);strip.scale.set(width+.12,.028,.045);strip.position.set(0,y,z);structure.add(strip);
-     }
-    }
-    const hologram=new THREE.Mesh(new THREE.OctahedronGeometry(.2,1),new THREE.MeshBasicMaterial({color:colors.secondary,emissive:colors.secondary,emissiveIntensity:1.8}));
-    hologram.position.set(.48,.34+spec.height+2.18,0);structure.add(hologram);
-   }
+   structure.userData.sharesTowerTabArchitecture=sharedArchitectureFloorCount===rows;
+   structure.userData.architectureFloorCount=sharedArchitectureFloorCount;
    const baseX=side==="player"?-4.3:4.3;group.position.x=baseX;
    group.userData={side,spec,structure,collapsePivot,beacon,roofHalo,helipadRing,helipadInner,shield,shieldWire,shieldHex,shieldRing,weaponRigs,glow:baseGlow,bodyMaterial,windows,updateDrones,
     damageUntil:0,shieldUntil:0,shieldStrength:1,empUntil:0,chargeUntil:0,impactCount:0,baseX,damageMarks:[],collapse:null,damageTier:0};

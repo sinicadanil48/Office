@@ -17,19 +17,20 @@ grid.rebuild([service],o=>({x:o.x,y:o.y,w:1,h:1}),5);
 assert.equal(grid.getCell({x:4,z:6}).interactionSlots.length,1);
 assert.equal(grid.getCell({x:4,z:6}).interactionSlots[0].type,"work");
 assert.equal(grid.getCell({x:4,z:7}).passageSlots.length,1,"functional service units reserve a traversal strip");
-// Desks no longer reserve a second approach row past their interaction cells.
+// The desk employee interaction cell stays open; walls start one extra 0.5 m cell away.
 grid.rebuild([desk],o=>({x:o.x,y:o.y,w:1,h:1}),5);
-assert.equal(grid.getCell({x:4,z:7}).passageSlots.length,0,"a standard desk does not reserve a second approach strip");
-assert.equal(grid.wallIntersectsReservedPassage({type:"wall_partition",x:1,y:2,rot:0}),false);
-assert.equal(grid.canPlaceWall({type:"wall_partition",x:1,y:2,rot:0},[],{x:0,z:0}).valid,true);
-assert.equal(grid.wallIntersectsReservedPassage({type:"wall_partition",x:1,y:2.25,rot:0}),false);
-assert.equal(grid.wallIntersectsReservedPassage({type:"wall_partition",x:1,y:2.5,rot:0}),false);
-assert.equal(grid.canPlaceWall({type:"wall_partition",x:1,y:2.5,rot:0},[],{x:0,z:0}).valid,true);
-assert.equal(grid.canPlaceWall({type:"wall_partition",x:1,y:2.75,rot:0},[],{x:0,z:0}).valid,true);
+assert.equal(grid.getCell({x:2,z:4}).interactionSlots.length,1,"the employee's 0.5 m working cell is reserved");
+for (const type of ["wall_partition","wall_door","glass_partition_1","glass_partition_2","glass_wall_door","wall_partition_small"]) {
+  const candidate={type,x:1,y:2,rot:0};
+  assert.equal(grid.wallIntersectsReservedPassage(candidate),true,type+" must keep the employee cell free");
+}
+assert.equal(grid.wallIntersectsReservedPassage({type:"wall_partition",x:1,y:2.25,rot:0}),true,"walls cannot cut through the employee cell");
+assert.equal(grid.wallIntersectsReservedPassage({type:"wall_partition",x:1,y:2.5,rot:0}),false,"the divider may start after one extra small cell");
+assert.equal(grid.canPlaceWall({type:"wall_partition",x:1,y:2.5,rot:0},[],{x:0,z:0}).valid,true,"a divider may be installed one small cell behind the employee");
+assert.equal(grid.wallIntersectsReservedPassage({type:"wall_partition",x:1,y:2.75,rot:0}),false);
 assert.equal(grid.canPlaceWall({type:"wall_partition",x:3,y:2,rot:0},[],{x:0,z:0}).valid,true);
 
-// A door may share the workstation's one free entry subcell; its doorway
-// reserves exactly one small square on each side.
+// A door may be placed on the far edge of the reserved employee cell.
 const door={type:"wall_door",x:1,y:2.5,rot:0};
 assert.equal(grid.wallIntersectsReservedPassage(door),false);
 assert.equal(grid.canPlaceWall(door,[],{x:0,z:0}).valid,true);
@@ -40,10 +41,12 @@ assert.deepEqual(JSON.parse(JSON.stringify(grid.wallDoorBufferRects(door))),[
 assert.equal(grid.wallIntersectsDoorBuffer({type:"wall_partition",x:1.5,y:2,rot:1},[door]),true);
 assert.equal(grid.wallIntersectsDoorBuffer({type:"wall_partition",x:3.5,y:2,rot:1},[door]),false);
 
-// The same one-subcell rule applies to a workstation rotated by 90 degrees.
+// The same employee clearance is preserved when a desk is rotated by 90 degrees.
 const rotatedGrid=new Grid(5),rotatedDesk={id:"desk-rotated",type:"desk",x:1,y:1,rot:1};
 rotatedGrid.rebuild([rotatedDesk],o=>({x:o.x,y:o.y,w:1,h:1}),5);
-assert.equal(rotatedGrid.wallIntersectsReservedPassage({type:"wall_partition",x:2.25,y:1,rot:1}),false);
+assert.equal(rotatedGrid.getCell({x:4,z:2}).interactionSlots.length,1,"the rotated employee cell remains reserved");
+assert.equal(rotatedGrid.wallIntersectsReservedPassage({type:"wall_partition",x:2,y:1,rot:1}),true);
+assert.equal(rotatedGrid.wallIntersectsReservedPassage({type:"wall_partition",x:2.25,y:1,rot:1}),true);
 assert.equal(rotatedGrid.wallIntersectsReservedPassage({type:"wall_partition",x:2.5,y:1,rot:1}),false);
 assert.equal(rotatedGrid.canPlaceWall({type:"wall_door",x:2.5,y:1,rot:1},[],{x:0,z:0}).valid,true);
 const functionalStations=["itservice","itdev","itinfra","itsec","agency_studio","agency_project","agency_contract_hub","media_ads","media_studio","trade_terminal","invest_terminal"];

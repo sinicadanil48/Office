@@ -165,10 +165,7 @@
     }
 
     _passages(type, r, rotation) {
-      // Desk interaction cells already provide staff access; no second approach strip is needed.
-      if (type === "desk") return [];
       if (
-        type !== "desk" &&
         type !== "sysadmin" &&
         type !== "ceo" &&
         type !== "manager" &&
@@ -466,8 +463,9 @@
         start < max - EPS && start + length > min + EPS;
 
       for (const record of this.objects.values()) {
-        if (record.object?.type === "desk") continue;
-        const entries = record.entries || [];
+        const entries = record.object?.type === "desk"
+          ? [...(record.entries || []), ...(record.passages || [])]
+          : record.entries || [];
         const occupied = record.cells || [];
         if (!entries.length || !occupied.length) continue;
 

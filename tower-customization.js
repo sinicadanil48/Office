@@ -186,35 +186,19 @@
   function decorateFloor(THREE, parent, skinId, floorSize, wallHeight, floorIndex) {
     const skin = getSkin(skinId), size = Math.max(4, Number(floorSize) || 6.3);
     const half = size / 2, h = Math.max(.8, Number(wallHeight) || 2.1);
-    const frame = makeMaterial(THREE, skin.frame, .30, .84);
-    const trim = makeMaterial(THREE, skin.gold, .24, .88, { clearcoat: .82 });
+    const frame = makeMaterial(THREE, skin.frame, .30, .84), trim = makeMaterial(THREE, skin.gold, .24, .88, { clearcoat: .82 });
     const accent = makeMaterial(THREE, skin.glow, .24, .62, { emissive: skin.glow, emissiveIntensity: .34 });
     const secondary = makeMaterial(THREE, skin.red, .28, .58, { emissive: skin.red, emissiveIntensity: .22 });
-    const stone = makeMaterial(THREE, skin.band, .46, .42);
-    const unitBox = new THREE.BoxGeometry(1, 1, 1);
+    const stone = makeMaterial(THREE, skin.band, .46, .42), unitBox = new THREE.BoxGeometry(1, 1, 1), boxBatches = new Map();
     const addBox = (w, height, d, material, x, y, z, rz = 0) => {
-      const mesh = new THREE.Mesh(unitBox, material);
-      mesh.position.set(x, y, z);
-      mesh.scale.set(w, height, d);
-      mesh.rotation.z = rz;
-      mesh.castShadow = false;
-      mesh.receiveShadow = false;
-      parent.add(mesh);
-      return mesh;
+      let items = boxBatches.get(material); if (!items) { items = []; boxBatches.set(material, items); }
+      items.push({ x, y, z, sx: w, sy: height, sz: d, rz });
     };
-    const addCylinder = (radiusTop, radiusBottom, height, material, x, y, z, segments = 10) => {
-      const mesh = new THREE.Mesh(new THREE.CylinderGeometry(radiusTop, radiusBottom, height, segments), material);
-      mesh.position.set(x, y, z);
-      mesh.castShadow = false;
-      mesh.receiveShadow = false;
-      parent.add(mesh);
-      return mesh;
+    const addCylinder = (rt, rb, height, material, x, y, z, segments = 10) => {
+      const mesh = new THREE.Mesh(new THREE.CylinderGeometry(rt, rb, height, segments), material);
+      mesh.position.set(x, y, z); mesh.castShadow = false; mesh.receiveShadow = false; parent.add(mesh); return mesh;
     };
-
-    // All profile details are mounted entirely outside the floor footprint.
-    // Their inner faces keep a minimum clearance of 3 cm from the walkable slab.
-    const edge = half + .20;
-    const corner = half + .22;
+    const edge = half + .20, corner = half + .22;
     const addOuterBelt = (y, thickness, depth, material, extend = .22) => {
       for (const sign of [-1, 1]) {
         addBox(size + extend, thickness, depth, material, 0, y, sign * edge);
@@ -222,37 +206,35 @@
       }
     };
     const addCornerFins = (width, material, height = h) => {
-      for (const x of [-1, 1]) for (const z of [-1, 1]) {
-        addBox(width, height, width, material, x * corner, height / 2, z * corner);
-      }
+      for (const x of [-1, 1]) for (const z of [-1, 1]) addBox(width, height, width, material, x * corner, height / 2, z * corner);
     };
-
     if (skinId === "standard") {
       addCornerFins(.12, frame);
-      for (const x of [-1, 1]) for (const z of [-1, 1]) {
-        addBox(.026, h * .88, .026, trim, x * (corner + .08), h * .49, z * (corner + .08));
-      }
-      addOuterBelt(h * .74, .10, .13, trim, .28);
-      addOuterBelt(h * .74 + .075, .018, .035, accent, .30);
+      for (const x of [-1, 1]) for (const z of [-1, 1]) addBox(.026, h * .88, .026, trim, x * (corner + .08), h * .49, z * (corner + .08));
+      addOuterBelt(h * .74, .10, .13, trim, .28); addOuterBelt(h * .74 + .075, .018, .035, accent, .30);
     } else if (skinId === "cyberpunk") {
+      // Asymmetric neo-industrial exoskeleton with diagonal braces and three luminous transfer belts.
       for (const sign of [-1, 1]) {
-        const fin = addBox(.19, h + .08, .24, frame, sign * edge, h * .52, 0, sign * .035);
-        fin.userData.architecturePart = "external-fin";
-        addBox(.028, h * .78, .035, accent, sign * (edge + .13), h * .51, .08, sign * .035);
-        addBox(size * .58, .022, .025, accent, 0, h * .20, sign * (edge + .08));
+        addBox(.22, h + .14, .28, frame, sign * edge, h * .52, 0, sign * .045);
+        addBox(.035, h * .84, .045, accent, sign * (edge + .14), h * .51, .08, sign * .045);
+        addBox(size * .58, .035, .035, accent, 0, h * .16, sign * (edge + .06));
+        addBox(size * .30, .026, .035, secondary, sign * size * .29, h * .88, sign * (edge + .065));
       }
-      addOuterBelt(h * .36, .07, .13, stone, .22);
-      addOuterBelt(h * .70, .07, .13, stone, .22);
+      for (const sign of [-1, 1]) {
+        addBox(size * .27, h * .60, .075, trim, sign * size * .25, h * .50, sign * (half + .13), sign * .15);
+        addBox(.075, h * .60, size * .27, trim, sign * (half + .13), h * .50, sign * size * .25, -sign * .15);
+      }
+      addOuterBelt(h * .28, .09, .16, stone, .30); addOuterBelt(h * .56, .075, .14, trim, .34);
+      addOuterBelt(h * .84, .10, .18, frame, .38); addOuterBelt(h * .84 + .065, .018, .045, accent, .40);
     } else if (skinId === "golden") {
       for (const x of [-1, 1]) for (const z of [-1, 1]) {
         addCylinder(.105, .145, h + .06, trim, x * corner, h / 2, z * corner, 12);
         addCylinder(.19, .19, .09, accent, x * corner, h - .045, z * corner, 12);
         addCylinder(.16, .19, .07, trim, x * corner, .05, z * corner, 12);
       }
-      addOuterBelt(h * .76, .13, .20, trim, .38);
-      addOuterBelt(h * .76 + .095, .025, .04, secondary, .40);
+      addOuterBelt(h * .76, .13, .20, trim, .38); addOuterBelt(h * .76 + .095, .025, .04, secondary, .40);
     } else if (skinId === "biotech") {
-      // Clean aluminium/ceramic exoskeleton with narrow external structural ledges.
+      // Living facade trellises are attached outside the walkable office perimeter.
       addCornerFins(.105, frame);
       for (const sign of [-1, 1]) {
         addBox(.035, h * .94, .035, accent, sign * (edge + .07), h * .50, .08);
@@ -260,20 +242,40 @@
         addBox(.12, .045, size + .22, trim, sign * edge, h * .82, 0);
       }
       addOuterBelt(h * .18, .045, .10, stone, .22);
-    } else if (skinId === "citadel") {
-      for (const x of [-1, 1]) for (const z of [-1, 1]) {
-        const buttress = addBox(.28, h * 1.02, .34, frame, x * corner, h * .51, z * corner, x * -.12);
-        buttress.userData.architecturePart = "external-buttress";
-        addBox(.045, h * .76, .035, secondary, x * (corner + .16), h * .49, z * (corner + .16));
+      const stemMat = makeMaterial(THREE, 0x397d55, .86, .02), leafMat = makeMaterial(THREE, 0x3f9962, .88, .01);
+      const flowerMat = makeMaterial(THREE, 0xe7c2d7, .55, .02);
+      const stemItems = [], leafItems = [], flowers = [];
+      for (const face of [{a:"z",s:-1},{a:"z",s:1},{a:"x",s:-1},{a:"x",s:1}]) {
+        for (let vine = 0; vine < 2; vine++) for (let segment = 0; segment < 6; segment++) {
+          const along = -half + .62 + vine * Math.max(.9, size * .46), y = .18 + segment * Math.max(.12, (h - .36) / 6);
+          const drift = Math.sin(segment * .9 + vine * 1.4) * .075, x = along + drift, z = face.s * (half + .245);
+          stemItems.push(face.a === "z" ? {x,y:y+.09,z,sx:.026,sy:.18,sz:.024,rz:drift*1.4} : {x:face.s*(half+.245),y:y+.09,z:along+drift,sx:.024,sy:.18,sz:.026,rz:-drift*1.4});
+          for (const side of [-1,1]) leafItems.push(face.a === "z"
+            ? {x:x+side*.105,y:y+.13,z:z+face.s*.012,sx:.115,sy:.048,sz:.025,rz:side*.52}
+            : {x:x+face.s*.012,y:y+.13,z:along+drift+side*.105,sx:.025,sy:.048,sz:.115,rz:side*.52});
+          if (segment === 2 || segment === 5) flowers.push(face.a === "z"
+            ? {x:x+.02,y:y+.20,z:z+face.s*.025,sx:.075,sy:.075,sz:.055}
+            : {x:x+face.s*.025,y:y+.20,z:along+drift+.02,sx:.055,sy:.075,sz:.075});
+        }
       }
-      addOuterBelt(h * .28, .14, .20, stone, .42);
-      addOuterBelt(h * .62, .14, .20, trim, .42);
+      addInstanced(THREE,parent,unitBox,stemMat,stemItems);
+      addInstanced(THREE,parent,new THREE.SphereGeometry(1,7,5),leafMat,leafItems);
+      addInstanced(THREE,parent,new THREE.IcosahedronGeometry(1,0),flowerMat,flowers);
+      parent.userData.verticalGardenFacade=true;
+    } else if (skinId === "citadel") {
+      for (const x of [-1,1]) for (const z of [-1,1]) {
+        addBox(.28,h*1.02,.34,frame,x*corner,h*.51,z*corner,x*-.12);
+        addBox(.045,h*.76,.035,secondary,x*(corner+.16),h*.49,z*(corner+.16));
+      }
+      addOuterBelt(h*.28,.14,.20,stone,.42); addOuterBelt(h*.62,.14,.20,trim,.42);
     }
-
-    parent.userData.architectureSkinId = skinId;
-    parent.userData.architectureFloorId = Number(floorIndex) || 0;
-    parent.userData.walkableClearance = .03;
-    return parent;
+    // Batch every repeated box profile by material instead of creating per-beam Mesh objects.
+    for (const [material, transforms] of boxBatches) {
+      const batch = addInstanced(THREE,parent,unitBox,material,transforms);
+      if (batch) batch.userData.architectureBatch = skinId;
+    }
+    parent.userData.architectureSkinId=skinId; parent.userData.architectureFloorId=Number(floorIndex)||0;
+    parent.userData.walkableClearance=.03; return parent;
   }
 
   function decorateRoof(THREE, parent, skinId, roofSize, roofY) {
@@ -344,93 +346,63 @@
   }
 
   function decorateOfficeFloor(THREE, parent, skinId, span, floorId) {
-    const skin = getSkin(skinId), size = Math.max(4, Number(span) || 7);
-    const half = size / 2;
-    const group = new THREE.Group();
-    group.name = "OfficeArchitectureTrim_" + skinId + "_" + floorId;
-    parent.add(group);
-    const unitBox = new THREE.BoxGeometry(1, 1, 1);
-    const frame = makeMaterial(THREE, skin.frame, .34, .82);
-    const trim = makeMaterial(THREE, skin.gold, .25, .82);
-    const accent = makeMaterial(THREE, skin.glow, .25, .62, { emissive: skin.glow, emissiveIntensity: .26 });
-    const panel = makeMaterial(THREE, skin.band, .52, .28);
-    const red = makeMaterial(THREE, skin.red, .32, .62, { emissive: skin.red, emissiveIntensity: .18 });
-    const add = (w, h, d, material, x, y, z) => {
-      const mesh = new THREE.Mesh(unitBox, material);
-      mesh.position.set(x, y, z);
-      mesh.scale.set(w, h, d);
-      mesh.castShadow = false;
-      mesh.receiveShadow = false;
-      group.add(mesh);
-      return mesh;
-    };
-    const addFrontPanel = (x, y, w, h, material) => add(w, h, .008, material, x, y, -.006);
-    const addLeftPanel = (z, y, w, h, material) => add(.008, h, w, material, -.006, y, z);
-    const addFloorLine = (x, z, w, d, material) => add(w, .003, d, material, x, .004, z);
-
-    // Flat inlays sit on the slab; wall ornaments remain flush with the two cutaway wall faces.
-    // Nothing occupies the usable cell area at furniture height.
-    const lineOffset = .075;
-    addFloorLine(size / 2, lineOffset, size - .18, .012, trim);
-    addFloorLine(size / 2, size - lineOffset, size - .18, .012, trim);
-    addFloorLine(lineOffset, size / 2, .012, size - .18, trim);
-    addFloorLine(size - lineOffset, size / 2, .012, size - .18, trim);
-
-    const wallRail = (material, y, thickness = .035) => {
-      addFrontPanel(size / 2, y, size - .16, thickness, material);
-      addLeftPanel(size / 2, y, size - .16, thickness, material);
-    };
-    const verticalWallAccent = (material, positions, width = .035, height = .62) => {
-      positions.forEach(position => {
-        addFrontPanel(position, .60, width, height, material);
-        addLeftPanel(position, .60, width, height, material);
-      });
-    };
-
-    if (skinId === "standard") {
-      wallRail(frame, .12, .045);
-      wallRail(trim, 1.08, .035);
-      verticalWallAccent(trim, [size * .20, size * .50, size * .80], .018, .50);
-    } else if (skinId === "cyberpunk") {
-      wallRail(frame, .14, .07);
-      wallRail(accent, .96, .018);
-      verticalWallAccent(accent, [size * .18, size * .50, size * .82], .012, .72);
-      [size * .18, size * .82].forEach(position => {
-        addFrontPanel(position, .34, .11, .16, panel);
-        addLeftPanel(position, .34, .11, .16, panel);
-      });
-    } else if (skinId === "golden") {
-      wallRail(trim, .13, .065);
-      wallRail(trim, 1.10, .045);
-      verticalWallAccent(trim, [size * .16, size * .50, size * .84], .045, .84);
-      [size * .16, size * .84].forEach(position => {
-        addFrontPanel(position, .60, .12, .68, panel);
-        addLeftPanel(position, .60, .12, .68, panel);
-      });
-    } else if (skinId === "biotech") {
-      wallRail(frame, .12, .04);
-      wallRail(accent, 1.02, .018);
-      verticalWallAccent(accent, [size * .25, size * .50, size * .75], .014, .70);
-      [size * .25, size * .75].forEach(position => {
-        addFrontPanel(position, .60, .10, .60, panel);
-        addLeftPanel(position, .60, .10, .60, panel);
-      });
-    } else if (skinId === "citadel") {
-      wallRail(frame, .15, .09);
-      wallRail(trim, 1.04, .045);
-      verticalWallAccent(frame, [size * .18, size * .50, size * .82], .065, .86);
-      [size * .18, size * .82].forEach(position => {
-        addFrontPanel(position, .60, .13, .80, panel);
-        addLeftPanel(position, .60, .13, .80, panel);
-      });
-      addFrontPanel(size * .50, .60, .022, .30, red);
-      addLeftPanel(size * .50, .60, .022, .30, red);
+    const skin=getSkin(skinId),size=Math.max(4,Number(span)||7),group=new THREE.Group();
+    group.name="OfficeArchitectureTrim_"+skinId+"_"+floorId;parent.add(group);
+    const unitBox=new THREE.BoxGeometry(1,1,1),frame=makeMaterial(THREE,skin.frame,.34,.82),trim=makeMaterial(THREE,skin.gold,.25,.82);
+    const accent=makeMaterial(THREE,skin.glow,.25,.62,{emissive:skin.glow,emissiveIntensity:.26}),panel=makeMaterial(THREE,skin.band,.52,.28);
+    const red=makeMaterial(THREE,skin.red,.32,.62,{emissive:skin.red,emissiveIntensity:.18}),boxBatches=new Map();
+    const add=(w,h,d,material,x,y,z)=>{let items=boxBatches.get(material);if(!items){items=[];boxBatches.set(material,items);}items.push({x,y,z,sx:w,sy:h,sz:d});};
+    const addFrontPanel=(x,y,w,h,m)=>add(w,h,.008,m,x,y,-.006),addLeftPanel=(z,y,w,h,m)=>add(.008,h,w,m,-.006,y,z),addFloorLine=(x,z,w,d,m)=>add(w,.003,d,m,x,.004,z);
+    const lineOffset=.075;
+    addFloorLine(size/2,lineOffset,size-.18,.012,trim);addFloorLine(size/2,size-lineOffset,size-.18,.012,trim);
+    addFloorLine(lineOffset,size/2,.012,size-.18,trim);addFloorLine(size-lineOffset,size/2,.012,size-.18,trim);
+    const wallRail=(m,y,t=.035)=>{addFrontPanel(size/2,y,size-.16,t,m);addLeftPanel(size/2,y,size-.16,t,m);};
+    const verticalWallAccent=(m,positions,w=.035,h=.62)=>positions.forEach(p=>{addFrontPanel(p,.60,w,h,m);addLeftPanel(p,.60,w,h,m);});
+    if(skinId==="standard"){
+      wallRail(frame,.12,.045);wallRail(trim,1.08,.035);verticalWallAccent(trim,[size*.20,size*.50,size*.80],.018,.50);
+    }else if(skinId==="cyberpunk"){
+      wallRail(frame,.14,.07);wallRail(accent,.96,.018);verticalWallAccent(accent,[size*.18,size*.50,size*.82],.012,.72);
+      [size*.18,size*.82].forEach(p=>{addFrontPanel(p,.34,.11,.16,panel);addLeftPanel(p,.34,.11,.16,panel);});
+      [size*.30,size*.70].forEach(p=>{addFrontPanel(p,.73,.22,.025,red);addLeftPanel(p,.73,.22,.025,red);});
+    }else if(skinId==="golden"){
+      wallRail(trim,.13,.065);wallRail(trim,1.10,.045);verticalWallAccent(trim,[size*.16,size*.50,size*.84],.045,.84);
+      [size*.16,size*.84].forEach(p=>{addFrontPanel(p,.60,.12,.68,panel);addLeftPanel(p,.60,.12,.68,panel);});
+    }else if(skinId==="biotech"){
+      wallRail(frame,.12,.04);wallRail(accent,1.02,.018);verticalWallAccent(accent,[size*.25,size*.50,size*.75],.014,.70);
+      [size*.25,size*.75].forEach(p=>{addFrontPanel(p,.60,.10,.60,panel);addLeftPanel(p,.60,.10,.60,panel);});
+      // Climbing vines and delicate blooms are flush to the two wall faces, not floor-standing plants.
+      const vineStemGeometry=new THREE.CylinderGeometry(.010,.018,.18,5),vineLeafGeometry=new THREE.SphereGeometry(1,7,5),vineFlowerGeometry=new THREE.IcosahedronGeometry(1,0);
+      const vineStemMaterial=makeMaterial(THREE,0x397d55,.86,.02),vineLeafMaterials=[makeMaterial(THREE,0x37945b,.88,.01),makeMaterial(THREE,0x70b878,.82,.01)];
+      const flowerMaterials=[makeMaterial(THREE,0xe9c5d6,.54,.02),makeMaterial(THREE,0xf0d99c,.58,.02),makeMaterial(THREE,0xd5c4f0,.56,.02)];
+      const stems=[],leaves=[[],[]],flowers=[[],[],[]];
+      for(const face of ["front","left"])for(let vine=0;vine<4;vine++)for(let step=0;step<6;step++){
+        const along=.42+vine*(size-.84)/3,y=.20+step*.145,drift=Math.sin(step*.78+vine*.8)*.075;
+        const x=face==="front"?along+drift:.025,z=face==="front"?.025:along+drift;
+        stems.push({x,y:y+.09,z,rx:0,ry:0,rz:face==="front"?drift*1.3:drift*1.3});
+        for(const side of [-1,1]){
+          const spread=side*(.085+(step%2)*.018),leaf=face==="front"
+            ?{x:x+spread,y:y+.035,z:z+.018,sx:.105,sy:.046,sz:.022,rz:side*.56+Math.sin(step+vine)*.14}
+            :{x:x+.018,y:y+.035,z:z+spread,sx:.022,sy:.046,sz:.105,rz:side*.56+Math.sin(step+vine)*.14};
+          leaves[(step+vine+(side>0?1:0))%2].push(leaf);
+        }
+        if(step===2||step===5){
+          const index=(vine+step)%3;
+          flowers[index].push(face==="front"?{x:x+.02,y:y+.16,z:z+.036,sx:.055,sy:.055,sz:.04}:{x:x+.036,y:y+.16,z:z+.02,sx:.04,sy:.055,sz:.055});
+        }
+      }
+      const stemMesh=addInstanced(THREE,group,vineStemGeometry,vineStemMaterial,stems);
+      if(stemMesh)stemMesh.userData.wallMountedVines=true;
+      for(let i=0;i<2;i++){const mesh=addInstanced(THREE,group,vineLeafGeometry,vineLeafMaterials[i],leaves[i]);if(mesh)mesh.userData.wallMountedVines=true;}
+      for(let i=0;i<3;i++){const mesh=addInstanced(THREE,group,vineFlowerGeometry,flowerMaterials[i],flowers[i]);if(mesh)mesh.userData.wallMountedFlowers=true;}
+      group.userData.wallMountedVines=true;group.userData.growingOffice=true;
+    }else if(skinId==="citadel"){
+      wallRail(frame,.15,.09);wallRail(trim,1.04,.045);verticalWallAccent(frame,[size*.18,size*.50,size*.82],.065,.86);
+      [size*.18,size*.82].forEach(p=>{addFrontPanel(p,.60,.13,.80,panel);addLeftPanel(p,.60,.13,.80,panel);});
+      addFrontPanel(size*.50,.60,.022,.30,red);addLeftPanel(size*.50,.60,.022,.30,red);
     }
-
-    group.userData.architectureSkinId = skinId;
-    group.userData.architectureFloorId = Number(floorId) || 0;
-    group.userData.walkableClearance = 0;
-    return group;
+    for(const [material,transforms] of boxBatches)addInstanced(THREE,group,unitBox,material,transforms);
+    group.userData.architectureSkinId=skinId;group.userData.architectureFloorId=Number(floorId)||0;
+    group.userData.walkableClearance=0;return group;
   }
 
   function ensureStyles() {

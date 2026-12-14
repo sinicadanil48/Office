@@ -83,9 +83,11 @@ assert.ok(designSource.includes("const ACCESSORIES = [];"), "the accessory catal
 assert.ok(designSource.includes("function buildScene()") && designSource.includes("all territory/accessory geometry has been removed"), "the old territory scene entry point is retained only as a harmless compatibility stub");
 assert.ok(!designSource.includes("data-tc-buy-accessory") && !designSource.includes("Территория / Экстерьер"), "the UI no longer offers accessory purchases or a territory tab");
 assert.ok(!floorDecoration.includes("foliage") && !floorDecoration.includes("planter") && !floorDecoration.includes("makePlant"), "exterior architecture trim contains no plants or planters");
-assert.ok(!roomDecoration.includes("foliage") && !roomDecoration.includes("planter") && !roomDecoration.includes("makePlant"), "office floor architecture trim contains no plants or floor-occupying props");
+assert.ok(roomDecoration.includes("wallMountedVines") && roomDecoration.includes("growingOffice") && roomDecoration.includes("vineStemGeometry"), "the Eco-Techno Park office uses wall-mounted climbing vines and flowering plants");
+assert.ok(roomDecoration.includes("addInstanced(THREE,group") && roomDecoration.includes("walkableClearance") && !roomDecoration.includes("createPottedPlant"), "the vertical garden is batched and keeps walkable floor cells clear");
+assert.ok(floorDecoration.includes("addInstanced(THREE,parent,unitBox") && floorDecoration.includes("boxBatches"), "exterior profile beams are instanced by material to reduce draw calls");
 assert.ok(roomDecoration.includes("walkableClearance"), "the room architecture trim documents its clear floor envelope");
 assert.ok(roomDecoration.includes("addFloorLine") && roomDecoration.includes("addFrontPanel") && roomDecoration.includes("addLeftPanel"), "each style has floor inlays and two-wall architectural panels");
-assert.ok(designSource.includes("const addLeftPanel = (z, y, w, h, material) => add(.008, h, w, material, -.006, y, z)"), "left-wall panels keep their material and correct wall-space placement");
+assert.ok(roomDecoration.includes("addLeftPanel=") && roomDecoration.includes("wallMountedVines"), "the living facade detail attaches to both cutaway office walls");
 
-console.log("Architecture-only tower customization, migration, cash unlocks and floor-clearance checks passed");
+console.log("Architecture-only customization, instancing, vertical garden and floor-clearance checks passed");

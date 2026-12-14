@@ -1576,15 +1576,15 @@ function normalizeTowerBattleState(value){
   nextBattleAt:Math.max(0,Number(s.nextBattleAt)||0),lastBattleAt:Math.max(0,Number(s.lastBattleAt)||0),history
  };
 }
-let state={balance:2500,prestige:0,layout:[],floorTier:0,gridSize:5,investments:{},peace:true,selected:null,rotation:0,sellMode:false,viewing:null,totalEarned:0,businessBonus:null,officeIncidents:null,developmentProgress:["root","stage1"],developmentSpecialization:null,entranceDoorSide:null,doorSetupCompleted:false,dailyBonus:{lastClaimDay:-1,streak:0},achievementClaims:[],buildingFloors:[],firstOfficeLobbyGifted:false,floor01SelfBuildVersion:0,towerSkinId:"standard",unlockedTowerSkins:["standard"],unlockedAccessories:[],towerBattle:createTowerBattleState()};
-document.addEventListener("click",function(e){const b=e.target.closest("[data-entrance-side]");if(!b)return;e.preventDefault();e.stopPropagation();const side=b.dataset.entranceSide;if(side!=="left"&&side!=="right")return;state.entranceDoorSide=side;state.doorSetupCompleted=true;try{save();}catch(err){console.error("Door save failed",err);}const gate=document.getElementById("entranceGate");if(gate){gate.classList.remove("show");gate.style.display="none";}try{rebuildThreeScene();updateUI();draw();if(window.startOfficeEntryWalk)window.startOfficeEntryWalk(side);else if(window.playOfficeEntranceDoor)window.playOfficeEntranceDoor();toast("Входная дверь установлена "+(side==="left"?"слева":"справа"));haptic();}catch(err){console.error("Door setup update failed",err);}},true);
+let state={balance:2500,prestige:0,layout:[],floorTier:0,gridSize:5,investments:{},peace:true,selected:null,rotation:0,sellMode:false,viewing:null,totalEarned:0,businessBonus:null,officeIncidents:null,developmentProgress:["root","stage1"],developmentSpecialization:null,entranceDoorSide:"center",doorSetupCompleted:true,dailyBonus:{lastClaimDay:-1,streak:0},achievementClaims:[],buildingFloors:[],firstOfficeLobbyGifted:false,floor01SelfBuildVersion:0,towerSkinId:"standard",unlockedTowerSkins:["standard"],unlockedAccessories:[],towerBattle:createTowerBattleState()};
+// The entrance is fixed in the facade; the legacy left/right selector has been retired.
 let hasLocalCyberSecurityState=false;
 try{const saved=JSON.parse(localStorage.getItem(KEY)||"null");if(saved&&typeof saved==="object"){state={...state,...saved,viewing:null,selected:null,sellMode:false};hasLocalCyberSecurityState=!!saved.cyberSecurityState;if(Array.isArray(saved.developmentProgress))state.developmentProgress=saved.developmentProgress;if(typeof saved.developmentSpecialization==="string")state.developmentSpecialization=saved.developmentSpecialization;}}catch(e){}
 state.endgame=window.OfficeEndgameStore.normalize(state.endgame,{playerId,playerName:player});
 window.OfficeTowerCustomization.normalize(state);
 let officeEndgameIpo=null,officeEndgameClans=null,officeEndgameMap=null,officeEndgameUI=null,endgamePendingDistrictBattle=null;
 state.towerBattle=normalizeTowerBattleState(state.towerBattle);
-if(!state.entranceDoorSide){try{const pending=localStorage.getItem("office_entrance_side_pending");if(pending==="left"||pending==="right"){state.entranceDoorSide=pending;state.doorSetupCompleted=true;localStorage.removeItem("office_entrance_side_pending");}}catch(e){}}state.layout=(Array.isArray(state.layout)?state.layout:[]).filter(o=>o&&o.type!=="boss");if(!state.entranceDoorSide){const legacyDoor=state.layout.find(o=>o.type==="entrance_door");if(legacyDoor)state.entranceDoorSide=String(legacyDoor.edgeKey||"").includes(":x:")?"right":"left";}state.layout=state.layout.filter(o=>o.type!=="entrance_door");state.dailyBonus=state.dailyBonus&&typeof state.dailyBonus==="object"?state.dailyBonus:{lastClaimDay:-1,streak:0};state.dailyBonus.lastClaimDay=Number.isFinite(Number(state.dailyBonus.lastClaimDay))?Number(state.dailyBonus.lastClaimDay):-1;state.dailyBonus.streak=Math.max(0,Number(state.dailyBonus.streak)||0);state.achievementClaims=Array.isArray(state.achievementClaims)?[...new Set(state.achievementClaims.filter(x=>typeof x==="string"))]:[];if(state.entranceDoorSide)state.doorSetupCompleted=true;else if(localStorage.getItem(KEY)!==null){state.entranceDoorSide="left";state.doorSetupCompleted=true;}
+if(!state.entranceDoorSide){try{const pending=localStorage.getItem("office_entrance_side_pending");if(pending==="left"||pending==="right"){state.entranceDoorSide=pending;state.doorSetupCompleted=true;localStorage.removeItem("office_entrance_side_pending");}}catch(e){}}state.layout=(Array.isArray(state.layout)?state.layout:[]).filter(o=>o&&o.type!=="boss");if(!state.entranceDoorSide){const legacyDoor=state.layout.find(o=>o.type==="entrance_door");if(legacyDoor)state.entranceDoorSide=String(legacyDoor.edgeKey||"").includes(":x:")?"right":"left";}state.layout=state.layout.filter(o=>o.type!=="entrance_door");state.dailyBonus=state.dailyBonus&&typeof state.dailyBonus==="object"?state.dailyBonus:{lastClaimDay:-1,streak:0};state.dailyBonus.lastClaimDay=Number.isFinite(Number(state.dailyBonus.lastClaimDay))?Number(state.dailyBonus.lastClaimDay):-1;state.dailyBonus.streak=Math.max(0,Number(state.dailyBonus.streak)||0);state.achievementClaims=Array.isArray(state.achievementClaims)?[...new Set(state.achievementClaims.filter(x=>typeof x==="string"))]:[];state.entranceDoorSide="center";state.doorSetupCompleted=true;
 function makeCyberObjectId(){return "office_"+Date.now().toString(36)+"_"+Math.random().toString(36).slice(2,9);}
 state.layout.forEach(o=>{if(!o.id)o.id=makeCyberObjectId();});
 const CYBER_ATTACK_INTERVAL_MIN=600000,CYBER_ATTACK_INTERVAL_MAX=900000;
@@ -1635,7 +1635,7 @@ function cleanLegacyBrokenResetSnapshot(snapshot={}){
   dailyBonus:{lastClaimDay:-1,streak:0},achievementClaims:[],
   businessBonus:null,officeIncidents:{active:null,history:[],nextAt:Date.now()+240000,stats:{resolved:0,missed:0,rewards:0,costs:0}},
   developmentProgress:["root","stage1"],developmentSpecialization:null,npcOffice:null,
-  entranceDoorSide:null,doorSetupCompleted:false,cyberSecurityState:cyberDefaults(),
+  entranceDoorSide:"center",doorSetupCompleted:true,cyberSecurityState:cyberDefaults(),
   progressResetAt:Date.now()
  };
 }
@@ -1674,7 +1674,7 @@ function restoreLocalPlayerSnapshot(local){
  if(Array.isArray(local.developmentProgress))state.developmentProgress=developmentNormalizeProgress(local.developmentProgress);
  if(local.developmentSpecialization)state.developmentSpecialization=local.developmentSpecialization;
  if(local.npcOffice)state.npcOffice=local.npcOffice;
- state.entranceDoorSide=local.entranceDoorSide||null;state.doorSetupCompleted=!!(state.entranceDoorSide||local.doorSetupCompleted);
+ state.entranceDoorSide="center";state.doorSetupCompleted=true;
  if(local.cyberSecurityState)restoreCyberSecurityState(local.cyberSecurityState);
  previousVisit=Number(local.lastVisit)||previousVisit;
  state.selected=null;state.sellMode=false;state.viewing=null;state.floorLayouts[activeFloorId]=state.layout;
@@ -1689,7 +1689,7 @@ async function loadPlayer(){
  }
  try{const localStamp=Number(local?.lastVisit)||0;const cloud=await officeCloudRequest("load");const data=cloud.player||null;if(data){const cloudStamp=Date.parse(data.updated_at||"")||0;
  if(local&&localStamp>cloudStamp){console.info("Save recovery: local save is newer than cloud; uploading local state.");restoreLocalPlayerSnapshot(local);await syncPlayer(false);}
- else{previousVisit=Number(cloudStamp)||previousVisit;state.balance=Number(data.balance??2500);const decoded=decodeCloudLayout(data.layout,floorTier,data.balance,data.prestige);if(decoded.endgame)state.endgame=window.OfficeEndgameStore.normalize(decoded.endgame,{playerId,playerName:player});state.towerSkinId=decoded.towerSkinId||state.towerSkinId||"standard";state.unlockedTowerSkins=Array.isArray(decoded.unlockedTowerSkins)?decoded.unlockedTowerSkins:["standard"];state.unlockedAccessories=Array.isArray(decoded.unlockedAccessories)?decoded.unlockedAccessories:[];window.OfficeTowerCustomization.normalize(state);if(decoded.progressResetAt)resetCorporateProgressState();floorTier=decoded.floorTier;gridSize=FLOORS[floorTier].gridSize;state.floorTier=floorTier;state.gridSize=gridSize;if(decoded.floorLayouts&&typeof decoded.floorLayouts==="object"){floorLayouts=decoded.floorLayouts;state.floorLayouts=floorLayouts;Object.keys(floorLayouts).forEach(k=>{if(!Array.isArray(floorLayouts[k]))floorLayouts[k]=[];});}if(Array.isArray(decoded.buildingFloors))buildingFloors=decoded.buildingFloors;const restoredBuilding=OfficeBuildingFloors.normalize({buildingFloors,floorLayouts,activeFloorId:decoded.activeFloorId,gridSize:decoded.gridSize||gridSize});buildingFloors=restoredBuilding.floors;floorLayouts=restoredBuilding.floorLayouts;activeFloorId=restoredBuilding.activeFloorId;gridSize=restoredBuilding.gridSize;state.buildingFloors=buildingFloors;state.floorLayouts=floorLayouts;state.activeFloorId=activeFloorId;state.gridSize=gridSize;state.layout=decoded.layout;state.floorLayouts[activeFloorId]=decoded.layout;state.floorTier=floorTier;state.gridSize=gridSize;state.prestige=(Number(data.prestige)||0)/Math.max(.01,window.OfficeEndgameStore.modifiers(state.endgame).prestigeMultiplier)-buildingFloors.reduce((sum,f)=>sum+basePrestigeFor(floorLayouts[f.id]||[]),0)-Number(state.endgame?.ipo?.lifetimeStars||0);state.peace=data.mode!=="compete";state.investments=decoded.investments||state.investments||{};state.totalEarned=Math.max(Number(state.totalEarned)||0,Number(decoded.totalEarned)||0);state.dailyBonus=decoded.dailyBonus||state.dailyBonus||{lastClaimDay:-1,streak:0};state.towerBattle=normalizeTowerBattleState(decoded.towerBattle||state.towerBattle);state.achievementClaims=Array.isArray(decoded.achievementClaims)?[...new Set(decoded.achievementClaims)]:state.achievementClaims||[];if(decoded.cyberSecurityState&&!hasLocalCyberSecurityState)restoreCyberSecurityState(decoded.cyberSecurityState);if(decoded.businessBonus)state.businessBonus=decoded.businessBonus;if(decoded.officeIncidents)state.officeIncidents=decoded.officeIncidents;if(Array.isArray(decoded.developmentProgress))state.developmentProgress=developmentNormalizeProgress(decoded.developmentProgress);else state.developmentProgress=developmentNormalizeProgress(state.developmentProgress);if(decoded.developmentSpecialization)state.developmentSpecialization=decoded.developmentSpecialization;if(decoded.entranceDoorSide)state.entranceDoorSide=decoded.entranceDoorSide;state.doorSetupCompleted=!!(state.entranceDoorSide||decoded.doorSetupCompleted);state.firstOfficeLobbyGifted=!!decoded.firstOfficeLobbyGifted;state.floor01SelfBuildVersion=Number(decoded.floor01SelfBuildVersion)||0;if(!state.entranceDoorSide&&state.doorSetupCompleted)state.entranceDoorSide="left";state.layout.forEach(o=>{if(!o.id)o.id=makeCyberObjectId();});}}
+ else{previousVisit=Number(cloudStamp)||previousVisit;state.balance=Number(data.balance??2500);const decoded=decodeCloudLayout(data.layout,floorTier,data.balance,data.prestige);if(decoded.endgame)state.endgame=window.OfficeEndgameStore.normalize(decoded.endgame,{playerId,playerName:player});state.towerSkinId=decoded.towerSkinId||state.towerSkinId||"standard";state.unlockedTowerSkins=Array.isArray(decoded.unlockedTowerSkins)?decoded.unlockedTowerSkins:["standard"];state.unlockedAccessories=Array.isArray(decoded.unlockedAccessories)?decoded.unlockedAccessories:[];window.OfficeTowerCustomization.normalize(state);if(decoded.progressResetAt)resetCorporateProgressState();floorTier=decoded.floorTier;gridSize=FLOORS[floorTier].gridSize;state.floorTier=floorTier;state.gridSize=gridSize;if(decoded.floorLayouts&&typeof decoded.floorLayouts==="object"){floorLayouts=decoded.floorLayouts;state.floorLayouts=floorLayouts;Object.keys(floorLayouts).forEach(k=>{if(!Array.isArray(floorLayouts[k]))floorLayouts[k]=[];});}if(Array.isArray(decoded.buildingFloors))buildingFloors=decoded.buildingFloors;const restoredBuilding=OfficeBuildingFloors.normalize({buildingFloors,floorLayouts,activeFloorId:decoded.activeFloorId,gridSize:decoded.gridSize||gridSize});buildingFloors=restoredBuilding.floors;floorLayouts=restoredBuilding.floorLayouts;activeFloorId=restoredBuilding.activeFloorId;gridSize=restoredBuilding.gridSize;state.buildingFloors=buildingFloors;state.floorLayouts=floorLayouts;state.activeFloorId=activeFloorId;state.gridSize=gridSize;state.layout=decoded.layout;state.floorLayouts[activeFloorId]=decoded.layout;state.floorTier=floorTier;state.gridSize=gridSize;state.prestige=(Number(data.prestige)||0)/Math.max(.01,window.OfficeEndgameStore.modifiers(state.endgame).prestigeMultiplier)-buildingFloors.reduce((sum,f)=>sum+basePrestigeFor(floorLayouts[f.id]||[]),0)-Number(state.endgame?.ipo?.lifetimeStars||0);state.peace=data.mode!=="compete";state.investments=decoded.investments||state.investments||{};state.totalEarned=Math.max(Number(state.totalEarned)||0,Number(decoded.totalEarned)||0);state.dailyBonus=decoded.dailyBonus||state.dailyBonus||{lastClaimDay:-1,streak:0};state.towerBattle=normalizeTowerBattleState(decoded.towerBattle||state.towerBattle);state.achievementClaims=Array.isArray(decoded.achievementClaims)?[...new Set(decoded.achievementClaims)]:state.achievementClaims||[];if(decoded.cyberSecurityState&&!hasLocalCyberSecurityState)restoreCyberSecurityState(decoded.cyberSecurityState);if(decoded.businessBonus)state.businessBonus=decoded.businessBonus;if(decoded.officeIncidents)state.officeIncidents=decoded.officeIncidents;if(Array.isArray(decoded.developmentProgress))state.developmentProgress=developmentNormalizeProgress(decoded.developmentProgress);else state.developmentProgress=developmentNormalizeProgress(state.developmentProgress);if(decoded.developmentSpecialization)state.developmentSpecialization=decoded.developmentSpecialization;state.entranceDoorSide="center";state.doorSetupCompleted=true;state.firstOfficeLobbyGifted=!!decoded.firstOfficeLobbyGifted;state.floor01SelfBuildVersion=Number(decoded.floor01SelfBuildVersion)||0;if(!state.entranceDoorSide&&state.doorSetupCompleted)state.entranceDoorSide="left";state.layout.forEach(o=>{if(!o.id)o.id=makeCyberObjectId();});}}
  else{if(local){console.warn("Cloud row missing; restoring from local save.");restoreLocalPlayerSnapshot(local);await syncPlayer(false);}else{await officeCloudRequest("save",{player:cloudPayload()});}}
  cloudReady=true;state.developmentProgress=developmentNormalizeProgress(state.developmentProgress);state.buildingFloors=buildingFloors;applyEndgameTowerSkin(state.towerSkinId||"standard");threeSceneSignature="";localSave();updateUI();developmentRenderMap();resize();}catch(err){cloudReady=false;cloudError=err?.message||err?.details||String(err);console.warn("Supabase load failed:",err);if(local){restoreLocalPlayerSnapshot(local);state.buildingFloors=buildingFloors;applyEndgameTowerSkin(state.towerSkinId||"standard");threeSceneSignature="";localSave();updateUI();developmentRenderMap();resize();}toast("Облако: "+cloudError.slice(0,100));}}
 function toast(message){
@@ -3844,8 +3844,8 @@ function addRoom3D(){
  if(threeFloorGroup){threeRoot.remove(threeFloorGroup);disposeThreeTree(threeFloorGroup);}
  threeFloorGroup=new THREE.Group();threeRoot.add(threeFloorGroup);
  const n=currentGridSize(),tier=currentFloorTier();let floor;
- const entrance=activeFloorId>0&&state.entranceDoorSide?{type:"entrance_door",edgeKey:state.entranceDoorSide==="left"?"outer:x:0":"outer:z:0",posX:state.entranceDoorSide==="right"?.78:0,posZ:state.entranceDoorSide==="left"?.78:0}:null;
- const doorWidth=.66,doorHeight=.9;
+ const entrance=activeFloorId===1?{type:"entrance_door",edgeKey:"outer:z:0",posX:n/2,posZ:-.12}:null;
+ const doorWidth=1.34,doorHeight=1.08;
  const isDoorOn=(axis)=>!!entrance&&String(entrance.edgeKey||"").startsWith("outer:"+axis+":");
  if(activeFloorId===0){
   // Basement floor and textured outer walls, split around the entrance opening.
@@ -5018,7 +5018,7 @@ function officeNpcApproach(obj,kind,from){
  if(Math.hypot(last.x*.5+.25-world.x,last.y*.5+.25-world.z)>.025)path.push(exact);
  return path;
 }
-function officeEntranceWorldPoint(){return state.entranceDoorSide==="left"?{x:-.12,z:.78}:{x:.78,z:-.12};}
+function officeEntranceWorldPoint(){return{x:currentGridSize()/2,z:-.12};}
 function officeEntranceCell(){const p=officeEntranceWorldPoint(),n=currentGridSize()*2;return{x:Math.max(0,Math.min(n-1,Math.floor(p.x*2))),y:Math.max(0,Math.min(n-1,Math.floor(p.z*2)))};}
 function officeSetExitPath(v){
  const from={x:Math.max(0,Math.min(currentGridSize()*2-1,Math.floor(v.pos.x*2))),y:Math.max(0,Math.min(currentGridSize()*2-1,Math.floor(v.pos.y*2)))},goal=officeEntranceCell(),path=officePath(from,goal,null);
@@ -5043,7 +5043,7 @@ function officeClearVisitorMesh(){
  officeNpcRuntime.mesh=null;
 }
 function officeStartVisitor(){
- if(state.viewing||floorTier<1||!state.entranceDoorSide)return;
+ if(state.viewing||activeFloorId!==1)return;
  officeClearVisitorMesh();
  const rec=state.layout.find(o=>o.type==="reception"),mgrs=state.layout.filter(o=>o.type==="manager");if(!rec||!mgrs.length)return;
  const target=officeVisitorWorldTarget(rec,"reception");if(!target)return;
@@ -5122,8 +5122,8 @@ function officeVisitorSetTarget(v,kind,obj=null){
  let target;
  if(kind==="manager"||kind==="reception")target=officeVisitorWorldTarget(obj,kind);
  else{
-  const side=state.entranceDoorSide;
-  target=side==="left"?new THREE.Vector3(.20,0,.78):new THREE.Vector3(.78,0,.20);
+  const entrancePoint=officeEntranceWorldPoint();
+   target=new THREE.Vector3(entrancePoint.x,0,entrancePoint.z-.18);
  }
  if(!target)return false;
  target.y=0;v.target=target;v.phase=kind==="manager"?"toManager":kind==="reception"?"toReception":"toExit";
@@ -5380,16 +5380,25 @@ const DoorWallSystem={
 const DecorModels={
  createPartitionWall(cellSize=1,wallHeight=1.2){const g=new THREE.Group(),wmat=mat(0xe5e7eb,.86,0,{transparent:true,opacity:.5,depthWrite:false}),tmat=mat(0x374151,.6,0,{transparent:true,opacity:.5,depthWrite:false}),w=new THREE.Mesh(new THREE.BoxGeometry(cellSize,wallHeight,.12),wmat);w.position.y=wallHeight/2;w.castShadow=true;w.receiveShadow=true;g.add(w);const trim=new THREE.Mesh(new THREE.BoxGeometry(cellSize+.02,.045,.15),tmat);trim.position.y=.0225;g.add(trim);g.userData.isWallSurface=true;return g;},
  createPartitionWallWithDoor(cellSize=1,wallHeight=1.2){return DoorWallSystem.createCompleteWallWithDoor(cellSize,wallHeight);},
- createEntranceDoor(cellSize=1){
-  const g=new THREE.Group(),w=.66,h=2.15,frame=mat(0x1f2937,.4,.35),leaf=mat(0x111827,.35),glass=new THREE.MeshStandardMaterial({color:0x93c5fd,transparent:true,opacity:.48,roughness:.1,metalness:.2}),gold=mat(0xfbbf24,.2,.8);
-  [-1,1].forEach(s=>{const p=new THREE.Mesh(new THREE.BoxGeometry(.07,h,.16),frame);p.position.set(s*w/2,h/2,0);g.add(p);});
-  const beam=new THREE.Mesh(new THREE.BoxGeometry(w+.1,.1,.16),frame);beam.position.y=h;g.add(beam);
-  const leafW=w/2-.04,pivots=[];
-  [-1,1].forEach(side=>{const pivot=new THREE.Group();pivot.position.set(side*(w/2-.02),.02,.025);g.add(pivot);pivots.push(pivot);const panel=new THREE.Mesh(new THREE.BoxGeometry(leafW,h-.12,.055),leaf);panel.position.set(-side*leafW/2,(h-.12)/2,0);pivot.add(panel);const gl=new THREE.Mesh(new THREE.BoxGeometry(leafW*.58,(h-.12)*.48,.06),glass);gl.position.set(-side*leafW/2,(h-.12)*.52,.012);pivot.add(gl);const bar=new THREE.Mesh(new THREE.CylinderGeometry(.012,.012,.35,8),gold);bar.position.set(-side*.045,1,.045);pivot.add(bar);});
-  const sign=new THREE.Mesh(new THREE.BoxGeometry(.34,.1,.05),mat(0x10b981,.3,.1,{emissive:0x059669,emissiveIntensity:.35}));sign.position.y=h+.12;g.add(sign);
-  let angle=0;g.userData.updateDoor=(open,dt)=>{const target=open?1.18:0,alpha=1-Math.exp(-Math.max(0,dt||0)*8);angle+=(target-angle)*alpha;pivots[0].rotation.y=-angle;pivots[1].rotation.y=angle;};
-  g.userData.isDecorativeEntrance=true;g.userData.isAnimatedDoor=true;g.userData.isFunctionalDoor=true;return g;
- }, createPainting(variant=1){const cfg={1:{w:.42,h:.42,frame:0x78350f,art:0xe07a5f},2:{w:.55,h:.72,frame:0x1f2937,art:0x3b82f6},3:{w:.82,h:.42,frame:0xd97706,art:0x10b981}}[variant]||{w:.42,h:.42,frame:0x78350f,art:0xe07a5f};const g=new THREE.Group(),fr=new THREE.Mesh(new THREE.BoxGeometry(cfg.w,cfg.h,.045),mat(cfg.frame,.45)),canvas=new THREE.Mesh(new THREE.PlaneGeometry(cfg.w-.06,cfg.h-.06),mat(cfg.art,.4));g.add(fr);canvas.position.z=.026;g.add(canvas);const accent=new THREE.Mesh(new THREE.CircleGeometry(Math.min(cfg.w,cfg.h)*.22,20),mat(variant===2?0xffd166:0x3d405b,.5));accent.position.set(-cfg.w*.12,.04,.03);g.add(accent);g.position.y=1.55;return g;},
+ createEntranceDoor(cellSize=1.34){
+   const g=new THREE.Group(),w=Math.max(1.05,Number(cellSize)||1.34),height=2.15,frame=mat(0x1f3546,.32,.78),glass=new THREE.MeshPhysicalMaterial({color:0x9bdce8,transparent:true,opacity:.36,roughness:.10,metalness:.18,clearcoat:1,depthWrite:false,side:THREE.DoubleSide}),gold=mat(0xd6b36e,.24,.8);
+   const add=(width,h,d,m,x,y,z)=>{const q=new THREE.Mesh(new THREE.BoxGeometry(width,h,d),m);q.position.set(x,y,z);q.castShadow=false;q.receiveShadow=false;g.add(q);return q;};
+   for(const side of [-1,1]){add(.055,height,.12,frame,side*w/2,height/2,0);add(.022,height-.10,.025,gold,side*(w/2-.045),height/2,.055);}
+   add(w+.10,.075,.13,frame,0,height-.02,0);add(w+.12,.045,.15,gold,0,.045,0);
+   const sliders=[];
+   for(const side of [-1,1]){
+    const slider=new THREE.Group();slider.position.set(side*w*.245,.075,.038);g.add(slider);sliders.push({slider,side});
+    const leafWidth=w*.50-.035,leafHeight=height-.14;
+    const pane=new THREE.Mesh(new THREE.BoxGeometry(leafWidth,leafHeight,.036),glass);pane.position.set(0,leafHeight/2,0);pane.castShadow=false;slider.add(pane);
+    for(const x of [-leafWidth/2,leafWidth/2]){const stile=new THREE.Mesh(new THREE.BoxGeometry(.024,leafHeight,.055),frame);stile.position.set(x,leafHeight/2,.012);slider.add(stile);}
+    for(const y of [.055,leafHeight-.055]){const rail=new THREE.Mesh(new THREE.BoxGeometry(leafWidth,.024,.055),gold);rail.position.set(0,y,.015);slider.add(rail);}
+    const handle=new THREE.Mesh(new THREE.BoxGeometry(.018,.28,.035),gold);handle.position.set(-side*.055,.98,.045);slider.add(handle);
+   }
+   const sensor=add(.18,.055,.055,mat(0x14b8a6,.25,.3,{emissive:0x0d9488,emissiveIntensity:.8}),0,height+.075,.012);
+   let openness=0;
+   g.userData.updateDoor=(open,dt)=>{const target=open?1:0,alpha=1-Math.exp(-Math.max(0,dt||0)*8);openness+=(target-openness)*alpha;sliders.forEach(({slider,side})=>{slider.position.x=side*w*(.245+.27*openness);});sensor.material.emissiveIntensity=.35+openness*.75;};
+   g.userData.isDecorativeEntrance=true;g.userData.isAnimatedDoor=true;g.userData.isFunctionalDoor=true;g.userData.isPanoramicSlidingDoor=true;return g;
+  }, createPainting(variant=1){const cfg={1:{w:.42,h:.42,frame:0x78350f,art:0xe07a5f},2:{w:.55,h:.72,frame:0x1f2937,art:0x3b82f6},3:{w:.82,h:.42,frame:0xd97706,art:0x10b981}}[variant]||{w:.42,h:.42,frame:0x78350f,art:0xe07a5f};const g=new THREE.Group(),fr=new THREE.Mesh(new THREE.BoxGeometry(cfg.w,cfg.h,.045),mat(cfg.frame,.45)),canvas=new THREE.Mesh(new THREE.PlaneGeometry(cfg.w-.06,cfg.h-.06),mat(cfg.art,.4));g.add(fr);canvas.position.z=.026;g.add(canvas);const accent=new THREE.Mesh(new THREE.CircleGeometry(Math.min(cfg.w,cfg.h)*.22,20),mat(variant===2?0xffd166:0x3d405b,.5));accent.position.set(-cfg.w*.12,.04,.03);g.add(accent);g.position.y=1.55;return g;},
  createPottedPlant(variant='monstera'){const g=new THREE.Group(),colors={monstera:0xd97706,cactus:0xe5e7eb,palm:0x374151},pot=new THREE.Mesh(new THREE.CylinderGeometry(.14,.105,.22,14),mat(colors[variant]||colors.monstera,.65));pot.position.y=.11;g.add(pot);const soil=new THREE.Mesh(new THREE.CylinderGeometry(.13,.13,.025,14),mat(0x3e2723,.9));soil.position.y=.22;g.add(soil);if(variant==='cactus'){const m=mat(0x15803d,.7),tr=new THREE.Mesh(new THREE.CylinderGeometry(.045,.055,.55,10),m);tr.position.y=.51;g.add(tr);for(const s of [-1,1]){const arm=new THREE.Mesh(new THREE.CylinderGeometry(.03,.035,.22,8),m);arm.position.set(s*.09,.48,0);arm.rotation.z=s*.45;g.add(arm);}}else if(variant==='palm'){const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.025,.04,.5,8),mat(0x713f12,.8));trunk.position.y=.48;g.add(trunk);for(let i=0;i<7;i++){const a=i*Math.PI*2/7,leaf=new THREE.Mesh(new THREE.ConeGeometry(.11,.48,5),mat(0x22c55e,.55));leaf.position.set(Math.cos(a)*.18,.72,Math.sin(a)*.18);leaf.rotation.z=-Math.cos(a)*.8;leaf.rotation.x=Math.sin(a)*.8;g.add(leaf);}}else{for(let i=0;i<6;i++){const a=i*1.047,leaf=new THREE.Mesh(new THREE.DodecahedronGeometry(.14,1),mat(i%2?0x14532d:0x16a34a,.5));leaf.position.set(Math.cos(a)*.1,.38+(i%3)*.08,Math.sin(a)*.1);g.add(leaf);}}return g;},
  createBookshelf(){const g=new THREE.Group(),w=.62,h=1.12,d=.28,wood=mat(0x78350f,.65),back=mat(0x451a03,.8);for(const x of [-w/2+.025,w/2-.025]){const side=new THREE.Mesh(new THREE.BoxGeometry(.05,h,d),wood);side.position.set(x,h/2,0);g.add(side);}const backPanel=new THREE.Mesh(new THREE.BoxGeometry(w-.04,h,.02),back);backPanel.position.set(0,h/2,-d/2+.01);g.add(backPanel);for(let k=0;k<5;k++){const y=.055+k*.255,shelf=new THREE.Mesh(new THREE.BoxGeometry(w,.035,d),wood);shelf.position.y=y;g.add(shelf);if(k<4){let x=-.25;for(let n=0;n<6;n++){const bw=.035+(n%3)*.012,bh=.145+(n%4)*.012,book=new THREE.Mesh(new THREE.BoxGeometry(bw,bh,.21),mat([0xdc2626,0x2563eb,0x16a34a,0xd97706,0x7c3aed,0x0891b2][(n+k)%6],.5));book.position.set(x+bw/2,y+bh/2+.02,.02);g.add(book);x+=bw+.01;}}}return g;},
  createGlassPartition(length=1,wallHeight=1.2){const g=new THREE.Group(),glass=new THREE.MeshPhysicalMaterial({color:0x91d5e8,roughness:.12,metalness:.12,transparent:true,opacity:.42,depthWrite:false,side:THREE.DoubleSide,clearcoat:.9,clearcoatRoughness:.08}),frame=mat(0x344c60,.28,.78),dark=mat(0x1e3547,.38,.72);const pane=new THREE.Mesh(new THREE.BoxGeometry(Math.max(.12,length-.08),wallHeight-.12,.045),glass);pane.position.y=wallHeight/2;pane.castShadow=false;pane.receiveShadow=true;g.add(pane);const rail=(y,h,m)=>{const q=new THREE.Mesh(new THREE.BoxGeometry(length+.02,h,.09),m);q.position.set(0,y,0);g.add(q);};rail(.025,.05,dark);rail(wallHeight-.025,.05,dark);const postPositions=length>=.9?[-length/2,0,length/2]:[-length/2,length/2];for(const x of postPositions){const post=new THREE.Mesh(new THREE.BoxGeometry(.045,wallHeight,.09),frame);post.position.set(x,wallHeight/2,0);g.add(post);}g.userData.isWallSurface=true;g.userData.isGlassWall=true;g.userData.wallLength=length;return g;},
@@ -5405,7 +5414,7 @@ const DECOR_TYPES=new Set([...DECOR_FLOOR_TYPES,...DECOR_WALL_TYPES,...DECOR_PAI
 function isDecorType(t){return DECOR_TYPES.has(t);}
 function decorEdgeKey(x,y,rot){return (rot%2===0?"z":"x")+":"+x+":"+y;}
 function decorEdgePosition(o){const r=(Number(o.rot)||0)%2,half=wallSegmentLength(o)/2;return r===0?{x:o.x+half,z:o.y}:{x:o.x,z:o.y+half};}
-function createDecor3D(parent,o){const g=new THREE.Group();parent.add(g);let model;if(o.type==="wall_partition")model=DecorModels.createPartitionWall(1,1.2);else if(o.type==="wall_partition_small")model=DecorModels.createPartitionWall(.5,1.2);else if(o.type==="wall_door")model=DoorWallSystem.createCompleteWallWithDoor(1,1.2);else if(o.type==="glass_partition_1")model=DecorModels.createGlassPartition(.5,1.2);else if(o.type==="glass_partition_2")model=DecorModels.createGlassPartition(1,1.2);else if(o.type==="glass_wall_door")model=DecorModels.createGlassWallWithDoor(1,1.2);else if(o.type==="entrance_door"){model=DecorModels.createEntranceDoor(1);model.scale.y=.42;g.userData.updateDoor=(open,dt)=>model.userData.updateDoor?.(open,dt);}else if(o.type.startsWith("painting_")){model=DecorModels.createPainting(Number(o.type.slice(-1)));model.position.y=0;}else if(o.type.startsWith("plant_")){model=DecorModels.createPottedPlant(o.type.replace("plant_",""));model.scale.multiplyScalar(.82);}else if(o.type==="bookshelf"){model=DecorModels.createBookshelf();model.scale.set(.86,1,.58);}if(model){g.add(model);if(isDoorWallType(o.type)){g.userData.doorLeaf=model.userData.doorLeaf;g.userData.hingePivot=model.userData.hingePivot;g.userData.modularDoorSystem=true;}}g.userData.object=o;const rot=(Number(o.rot)||0)*Math.PI/2;if(isWallDecorType(o.type)){const p=decorEdgePosition(o);g.position.set(p.x,0.006,p.z);g.rotation.y=rot;}else if(o.type==="entrance_door"){g.position.set(Number(o.posX??o.x)||0,Number(o.posY)||0,Number(o.posZ??o.y)||0);g.rotation.y=Number(o.rotationY??rot);}else if(o.type.startsWith("painting_")){g.position.set(Number(o.posX??(o.x+.5)),Number(o.posY)||0.78,Number(o.posZ??(o.y+.5)));g.rotation.y=Number(o.rotationY??rot);}else{const b=objectPlacementBounds(o)||{x:Number(o.x)||0,y:Number(o.y)||0,w:1,h:1};g.position.set(Number(o.posX??(b.x+b.w/2)),Number(o.posY??(DECOR_FLOOR_TYPES.has(o.type)?0.012:0)),Number(o.posZ??(b.y+b.h/2)));g.rotation.y=Number(o.rotationY??rot);}return g;}
+function createDecor3D(parent,o){const g=new THREE.Group();parent.add(g);let model;if(o.type==="wall_partition")model=DecorModels.createPartitionWall(1,1.2);else if(o.type==="wall_partition_small")model=DecorModels.createPartitionWall(.5,1.2);else if(o.type==="wall_door")model=DoorWallSystem.createCompleteWallWithDoor(1,1.2);else if(o.type==="glass_partition_1")model=DecorModels.createGlassPartition(.5,1.2);else if(o.type==="glass_partition_2")model=DecorModels.createGlassPartition(1,1.2);else if(o.type==="glass_wall_door")model=DecorModels.createGlassWallWithDoor(1,1.2);else if(o.type==="entrance_door"){model=DecorModels.createEntranceDoor(1.34);model.scale.y=.50;g.userData.updateDoor=(open,dt)=>model.userData.updateDoor?.(open,dt);}else if(o.type.startsWith("painting_")){model=DecorModels.createPainting(Number(o.type.slice(-1)));model.position.y=0;}else if(o.type.startsWith("plant_")){model=DecorModels.createPottedPlant(o.type.replace("plant_",""));model.scale.multiplyScalar(.82);}else if(o.type==="bookshelf"){model=DecorModels.createBookshelf();model.scale.set(.86,1,.58);}if(model){g.add(model);if(isDoorWallType(o.type)){g.userData.doorLeaf=model.userData.doorLeaf;g.userData.hingePivot=model.userData.hingePivot;g.userData.modularDoorSystem=true;}}g.userData.object=o;const rot=(Number(o.rot)||0)*Math.PI/2;if(isWallDecorType(o.type)){const p=decorEdgePosition(o);g.position.set(p.x,0.006,p.z);g.rotation.y=rot;}else if(o.type==="entrance_door"){g.position.set(Number(o.posX??o.x)||0,Number(o.posY)||0,Number(o.posZ??o.y)||0);g.rotation.y=Number(o.rotationY??rot);}else if(o.type.startsWith("painting_")){g.position.set(Number(o.posX??(o.x+.5)),Number(o.posY)||0.78,Number(o.posZ??(o.y+.5)));g.rotation.y=Number(o.rotationY??rot);}else{const b=objectPlacementBounds(o)||{x:Number(o.x)||0,y:Number(o.y)||0,w:1,h:1};g.position.set(Number(o.posX??(b.x+b.w/2)),Number(o.posY??(DECOR_FLOOR_TYPES.has(o.type)?0.012:0)),Number(o.posZ??(b.y+b.h/2)));g.rotation.y=Number(o.rotationY??rot);}return g;}
 let threeAgencyStaffModels=[],threeBranchStaffModels=[];
 function createAgencyStaffBadge(role){
  const c=document.createElement("canvas");c.width=160;c.height=48;const ctx=c.getContext("2d");ctx.fillStyle="rgba(15,23,42,.9)";ctx.strokeStyle="rgba(255,255,255,.35)";ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(16,4);ctx.lineTo(144,4);ctx.quadraticCurveTo(156,4,156,16);ctx.lineTo(156,32);ctx.quadraticCurveTo(156,44,144,44);ctx.lineTo(16,44);ctx.quadraticCurveTo(4,44,4,32);ctx.lineTo(4,16);ctx.quadraticCurveTo(4,4,16,4);ctx.closePath();ctx.fill();ctx.stroke();ctx.fillStyle="#f8fafc";ctx.font="bold 18px Arial";ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillText(role.name.toUpperCase(),80,25);const tex=new THREE.CanvasTexture(c);tex.colorSpace=THREE.SRGBColorSpace;const sprite=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,transparent:true,depthTest:false}));sprite.scale.set(.42,.13,1);sprite.position.y=.82;return sprite;
@@ -5570,7 +5579,7 @@ function rebuildThreeScene(){
  });
  threeOfficeControllers.clear();dev3dGameMixers.forEach(m=>m.stopAllAction());dev3dGameMixers.length=0;dev3dProceduralRigs.length=0;dev3dTypingControllers.length=0;const tier=currentFloorTier(),n=currentGridSize();if(tier!==threeEnvironmentTier)setThreeAtmosphere(tier,n);threeSceneSignature=getThreeSceneSignature();if(threeFurnitureGroup){threeRoot.remove(threeFurnitureGroup);disposeThreeTree(threeFurnitureGroup);}officeNpcRuntime.mesh=null;
  if(visitorSnapshot&&officeNpcRuntime.visitor)officeNpcRuntime.visitor.rebuildSnapshot=visitorSnapshot;
- officeEntranceDoor3D=null;threeRoot.position.set(activeFloorWorldOffset(),0,activeFloorWorldOffset());threeRoot.updateMatrixWorld(true);threeFurnitureGroup=new THREE.Group();threeRoot.add(threeFurnitureGroup);threeWorkerGroups.clear();addRoom3D();if(activeFloorId===0)addGarageStarterSet(threeFurnitureGroup,currentGridSize());const floor=currentLayout();if(activeFloorId>0&&state.entranceDoorSide){const doorObj={type:"entrance_door",x:0,y:0,rot:state.entranceDoorSide==="left"?1:0,posX:state.entranceDoorSide==="right"?.78:-.12,posY:0,posZ:state.entranceDoorSide==="left"?.78:-.12,rotationY:state.entranceDoorSide==="left"?Math.PI/2:0,edgeKey:state.entranceDoorSide==="right"?"outer:z:0":"outer:x:0",floor:floorTier};officeEntranceDoor3D=createDecor3D(threeFurnitureGroup,doorObj);}
+ officeEntranceDoor3D=null;threeRoot.position.set(activeFloorWorldOffset(),0,activeFloorWorldOffset());threeRoot.updateMatrixWorld(true);threeFurnitureGroup=new THREE.Group();threeRoot.add(threeFurnitureGroup);threeWorkerGroups.clear();addRoom3D();if(activeFloorId===0)addGarageStarterSet(threeFurnitureGroup,currentGridSize());const floor=currentLayout();if(activeFloorId===1){const doorObj={type:"entrance_door",x:0,y:0,rot:0,posX:currentGridSize()/2,posY:0,posZ:-.12,rotationY:0,edgeKey:"outer:z:0",floor:floorTier};officeEntranceDoor3D=createDecor3D(threeFurnitureGroup,doorObj);}
  floor.forEach(o=>{let g;switch(o.type){case"desk":g=createDesk(threeFurnitureGroup,o);threeWorkerGroups.set(o,g);break;case"ceo":g=createCEO(threeFurnitureGroup,o);break;case"coffee":g=createCoffee(threeFurnitureGroup,o);break;case"foodmachine":g=createFoodMachine(threeFurnitureGroup,o);break;case"watercooler":g=createWaterCooler(threeFurnitureGroup,o);break;case"server":g=createServer(threeFurnitureGroup,o);break;case"meeting":g=createMeeting(threeFurnitureGroup,o);break;case"security":g=createSecurity(threeFurnitureGroup,o);break;case"reception":g=createReception(threeFurnitureGroup,o);break;case"manager":g=createManagerDesk(threeFurnitureGroup,o);break;case"agency_studio":case"agency_project":case"agency_contract_hub":g=createAgencyWorkplace(threeFurnitureGroup,o);break;case"itservice":case"itdev":case"itinfra":case"itsec":g=createITBranchModel(threeFurnitureGroup,o,o.type);break;case"media_ads":case"media_studio":case"trade_terminal":case"invest_terminal":g=createBusinessBranchModel(threeFurnitureGroup,o,o.type);break;default:if(isDecorType(o.type))g=createDecor3D(threeFurnitureGroup,o);}if(g){g.userData.object=o;g.traverse(mesh=>{if(mesh.isMesh){mesh.userData.entity=o;mesh.userData.pickable=mesh.userData.isDoorLeaf?false:true;if(mesh.userData.isDoorLeaf)mesh.raycast=function(){};}});if(o.type==="desk")attachCyberLockIndicator(g);}});
  floor.forEach(o=>{if(o.type==="ceo"||o.type==="desk"||o.type==="coffee"||o.type==="foodmachine"||o.type==="watercooler"||o.type==="security"||o.type==="reception"||o.type==="manager"||isDecorType(o.type))return;const key=o.type;const custom=dev3dUsePreset(threeFurnitureGroup,o,key);if(custom){const base=threeFurnitureGroup.children.find(c=>c.userData.object===o);if(base)base.visible=false;}});
  // Tag every final renderable mesh after custom/preset substitutions so picking maps to the owning layout entity.
@@ -5598,7 +5607,7 @@ function startOfficeEntryWalk(side){
  threeCameraCacheKey="";
  if(window.playOfficeEntranceDoor)window.playOfficeEntranceDoor();
  requestThreeRender();
- if(localStorage.getItem("office_tutorial_pending:"+playerId)==="1")setTimeout(()=>window.__officeTutorialStart?.(),1050);
+ // The MP4 completion handoff owns onboarding; no competing entry-walk timer.
 }
 window.startOfficeEntryWalk=startOfficeEntryWalk;
 // Legacy interface contract retained for regression checks; tower mode now uses orbit positioning.
@@ -6148,26 +6157,32 @@ function towerBuildOverview(mainStack=false,overviewMode=towerOverviewMode,inclu
    }
    addCrownLabel("CORPORATE HQ",0,top+.92,half*.30);
   }else if(skin==="cyberpunk"){
-   // Neo-industrial minimalism: two calm structural fins, precise transfer belts and a single offset crown.
-   const finX=half+.20;
-   for(const sign of [-1,1]){
-    beam(.24,top+1.05,.30,frame,sign*finX,top*.5+.34,0,sign*.055);
-    beam(.045,top+.72,.055,accent,sign*(finX+.16),top*.5+.28,.10,sign*.055);
-   }
-   for(const level of [.34,.70]){
-    const y=top*level;
+    // High-tech neon monolith: split exoskeletons, diagonal cross-bracing and a layered signal crown.
+    const finX=half+.22,braceSpan=maxFloorSize*.34;
     for(const sign of [-1,1]){
-     beam(maxFloorSize+.54,.11,.22,trim,0,y,sign*(half+.10));
-     beam(.22,.11,maxFloorSize+.54,trim,sign*(half+.10),y,0);
-     beam(maxFloorSize*.62,.028,.035,accent,0,y+.075,sign*(half+.23));
+     beam(.30,top+1.28,.34,frame,sign*finX,top*.5+.40,0,sign*.045);
+     beam(.052,top+.94,.058,accent,sign*(finX+.18),top*.5+.34,.12,sign*.045);
+     beam(braceSpan,.075,.10,trim,sign*maxFloorSize*.27,top*.48,front+.16,sign*.19);
+     beam(braceSpan,.075,.10,trim,sign*maxFloorSize*.27,top*.48,-front-.16,-sign*.19);
+     beam(.10,top*.48,.12,secondary,sign*(finX-.21),top*.49,front+.15,sign*.035);
     }
-   }
-   beam(maxFloorSize*.82,.18,maxFloorSize*.78,frame,0,top+.15,0);
-   beam(maxFloorSize*.58,.78,maxFloorSize*.52,glass,half*.12,top+.60,0);
-   beam(maxFloorSize*.64,.045,maxFloorSize*.58,accent,0,top+1.02,0);
-   beam(.13,1.42,.13,trim,half*.24,top+.86,-half*.12);
-   beam(.045,.92,.045,accent,half*.24,top+1.04,-half*.12);
-  }else if(skin==="golden"){
+    for(const level of [.26,.52,.78]){
+     const y=top*level,w=maxFloorSize+(level===.78?.86:.54);
+     for(const sign of [-1,1]){
+      beam(w,.14,.24,trim,0,y,sign*(half+.12));beam(.24,.14,w,trim,sign*(half+.12),y,0);
+      beam(w*.70,.032,.045,accent,0,y+.09,sign*(half+.27));beam(.06,.06,w*.62,secondary,sign*(half+.18),y+.08,0);
+     }
+    }
+    beam(maxFloorSize*.92,.20,maxFloorSize*.82,frame,0,top+.16,0);
+    beam(maxFloorSize*.70,.085,maxFloorSize*.62,trim,half*.12,top+.30,-half*.05);
+    beam(maxFloorSize*.54,.76,maxFloorSize*.48,glass,half*.20,top+.76,-half*.10);
+    beam(maxFloorSize*.72,.045,.055,accent,0,top+1.18,front*.16);
+    beam(.16,1.56,.16,trim,half*.30,top+.94,-half*.19);beam(.048,1.10,.048,accent,half*.30+.10,top+1.10,-half*.19);
+    beam(.12,.78,.12,frame,-half*.34,top+.62,half*.18,-.12);
+    for(const sign of [-1,1]){const beacon=new THREE.Mesh(new THREE.OctahedronGeometry(.095,1),accent);beacon.position.set(sign*(half+.37),top*.82,front+.30);profile.add(beacon);}
+    const crownRing=new THREE.Mesh(new THREE.TorusGeometry(maxFloorSize*.20,.025,7,48),accent);crownRing.position.set(half*.18,top+1.27,-half*.08);crownRing.rotation.x=Math.PI/2;profile.add(crownRing);
+    addCrownLabel("NEON CORE",half*.18,top+1.58,-half*.08);
+   }else if(skin==="golden"){
    // A real stepped luxury profile with a classical colonnade and a faceted lantern crown.
    for(const x of [-1,1])for(const z of [-1,1]){
     pillar(x*(half+.31),z*(half+.31),.14,.24,gold,12);
@@ -7654,8 +7669,9 @@ function garageCabinetZoneIntersects(bounds){
  const zone=garageCabinetReservedZone();
  return !!zone&&!!bounds&&placementIntersects(bounds,zone,.0001);
 }
-function placementEntranceClear(x,y,w,h){const side=state.entranceDoorSide;if(activeFloorId===0||!side)return true;const lane=side==="left"?{x:0,y:.28,w:1.5,h:1}:{x:.28,y:0,w:1,h:1.5};return !placementIntersects({x,y,w,h},lane);}
-function wallIntersectsEntranceLane(wall){const side=state.entranceDoorSide;if(activeFloorId===0||!side)return false;const lane=side==="left"?{x:0,y:.28,w:1.5,h:1}:{x:.28,y:0,w:1,h:1.5},r=((Number(wall.rot)||0)%2+2)%2,len=wallSegmentLength(wall),segment=r===0?{x:wall.x,y:wall.y-.035,w:len,h:.07}:{x:wall.x-.035,y:wall.y,w:.07,h:len};return placementIntersects(lane,segment);}
+function officeEntranceLane(){return{x:Math.max(0,currentGridSize()/2-.75),y:0,w:1.5,h:1.5};}
+function placementEntranceClear(x,y,w,h){if(activeFloorId!==1)return true;return !placementIntersects({x,y,w,h},officeEntranceLane());}
+function wallIntersectsEntranceLane(wall){if(activeFloorId!==1)return false;const lane=officeEntranceLane(),r=((Number(wall.rot)||0)%2+2)%2,len=wallSegmentLength(wall),segment=r===0?{x:wall.x,y:wall.y-.035,w:len,h:.07}:{x:wall.x-.035,y:wall.y,w:.07,h:len};return placementIntersects(lane,segment);}
 function placementBoundsClear(x,y,w,h,ignoreObject=null,candidateType="__candidate"){const n=gridSize,eps=.0001,candidate={x,y,w,h},probe={type:candidateType,x,y,_placementBounds:candidate};if(x<-.0001||y<-.0001||x+w>n+.0001||y+h>n+.0001||!placementEntranceClear(x,y,w,h)||garageDebrisZoneIntersects(candidate)||garageCabinetZoneIntersects(candidate))return false;const layout=currentLayout();for(const o of layout){if(o===ignoreObject)continue;const b=objectPlacementBounds(o);if(b&&placementIntersects(candidate,b,eps))return false;}for(const wall of layout){if(wall===ignoreObject||!isWallDecorType(wall.type))continue;if(wallEdgeIntersectsFurniture(wall,[probe]))return false;if(isDoorWallType(wall.type)&&wallDoorZoneCells(wall).some(zone=>placementIntersects(candidate,zone,eps)))return false;}for(const o of layout){if(o===ignoreObject||o.type!=="desk")continue;const rt=employeeMotion.get(employeeKey(o));if(rt&&rt.state==="walk"&&rt.pos&&rt.pos.x>x-.18&&rt.pos.x<x+w+.18&&rt.pos.y>y-.18&&rt.pos.y<y+h+.18)return false;}if(candidateType==="desk"){const desk={type:candidateType,x,y,_placementBounds:{x,y,w,h}},next=layout.filter(o=>o!==ignoreObject).concat(desk);if(!deskHasOfficeAccess(next,desk,n))return false;}return true;}
  function objectFootprintCells(o){if(!o)return[];if(isDecorType(o.type)&&!DECOR_FLOOR_TYPES.has(o.type))return[];const b=objectPlacementBounds(o);if(!b)return[];return b.w===2?[{x:b.x,y:b.y},{x:b.x+1,y:b.y}]:b.h===2?[{x:b.x,y:b.y},{x:b.x,y:b.y+1}]:[{x:b.x,y:b.y}];}
 function objectHitCells(o){return o&&isDecorType(o.type)&&!DECOR_FLOOR_TYPES.has(o.type)?[{x:o.x,y:o.y}]:objectFootprintCells(o);}
@@ -9233,7 +9249,7 @@ function officeEnterGuestProfile(record){
  state.developmentProgress=developmentNormalizeProgress(Array.isArray(decoded.developmentProgress)?decoded.developmentProgress:["root","stage1"]);
  state.developmentSpecialization=decoded.developmentSpecialization||null;
  state.businessBonus=decoded.businessBonus||null;state.officeIncidents=decoded.officeIncidents||null;state.npcOffice=decoded.npcOffice||null;
- state.entranceDoorSide=decoded.entranceDoorSide||null;state.doorSetupCompleted=!!(decoded.doorSetupCompleted||decoded.entranceDoorSide);
+ state.entranceDoorSide="center";state.doorSetupCompleted=true;
  state.totalEarned=Math.max(0,Number(decoded.totalEarned)||0);state.dailyBonus=decoded.dailyBonus||{lastClaimDay:-1,streak:0};
  state.achievementClaims=Array.isArray(decoded.achievementClaims)?decoded.achievementClaims:[];
  state.towerSkinId=guestSkin;state.unlockedTowerSkins=guestUnlockedSkins;state.unlockedAccessories=guestAccessories;
@@ -9323,7 +9339,7 @@ function resetCorporateProgressState(){
   selected:null,rotation:0,sellMode:false,viewing:null,totalEarned:0,
   floorLayouts,buildingFloors,activeFloorId:0,
   businessBonus:null,developmentProgress:["root","stage1"],developmentSpecialization:null,
-  npcOffice:null,entranceDoorSide:null,doorSetupCompleted:false,
+  npcOffice:null,entranceDoorSide:"center",doorSetupCompleted:true,
   towerSkinId:"standard",unlockedTowerSkins:["standard"],unlockedAccessories:[],
   dailyBonus:{lastClaimDay:-1,streak:0},achievementClaims:[],firstOfficeLobbyGifted:false,floor01SelfBuildVersion:0,
   officeIncidents:{active:null,history:[],nextAt:Date.now()+240000,stats:{resolved:0,missed:0,rewards:0,costs:0}}
@@ -9369,7 +9385,7 @@ window.addEventListener("orientationchange",()=>{requestAnimationFrame(()=>{resi
 const officeTelegramWebApp=window.Telegram?.WebApp;if(officeTelegramWebApp?.onEvent){officeTelegramWebApp.onEvent("viewportChanged",()=>{requestAnimationFrame(()=>{resize();if(floorPageActive&&!document.hidden)startThreeRenderLoop();});});}
 document.addEventListener("visibilitychange",()=>{if(document.hidden){save();stopThreeRenderLoop();if(gameFrameId){clearTimeout(gameFrameId);gameFrameId=0;}dev3dSetActive(false);}else{last=performance.now();scheduleGameLoop();dev3dSetActive($("dev3dModal")?.classList.contains("show"));if((floorPageActive||towerOverviewActive)&&!document.body.classList.contains("tower-battle-open")){if(floorPageActive)draw();resizeThree();requestThreeRender();startThreeRenderLoop();}}});
 updateUI();renderTop();renderCompanies();businessEnsure();businessRender();resize();renderAllFurniturePreviews();scheduleGameLoop();$("hudPlayer").textContent=player;dev3dLoad();$("page-floor").querySelector(".stats").querySelectorAll(".stat").forEach(el=>$("hudStats").appendChild(el));$("topHud").appendChild($("page-floor").querySelector(".view-banner"));document.body.appendChild(canvas);document.body.appendChild($("shop"));document.body.appendChild($("upgradeCard"));resize();
-loadPlayer().then(async()=>{state.layout.forEach(o=>{if(!o.id)o.id=makeCyberObjectId();});window.__officePlayerReady=true;window.__officeTutorialPlayerId=String(playerId);requestAnimationFrame(()=>window.__officeIntroInit?.());await refreshLeaderboard();renderTop();renderCompanies();const nowOffline=Date.now(),offlineStart=Math.max(previousVisit,nowOffline-28800000),elapsed=Math.max(0,(nowOffline-offlineStart)/1000),inc=companyIncomeFor(nowOffline);if(elapsed>60&&inc>0){const cuts=[offlineStart,nowOffline],ddosEnd=cyberSecurityState.activeDebuffs.ddosUntil||0;if(ddosEnd>offlineStart&&ddosEnd<nowOffline)cuts.push(ddosEnd);Object.values(cyberSecurityState.activeDebuffs.blockedDesks||{}).forEach(until=>{if(until>offlineStart&&until<nowOffline)cuts.push(until);});cuts.sort((a,b)=>a-b);for(let n=0;n<cuts.length-1;n++){const a=cuts[n],b=cuts[n+1];if(b>a){const mid=a+(b-a)/2;offlineReward+=(b-a)/1000*companyIncomeFor(mid)*.5;}}offlineReward=Math.max(0,offlineReward);$("offlineText").textContent="Офис работал без вас "+Math.floor(elapsed/60)+" мин и принёс "+money(offlineReward)+".";$("offlineModal").classList.add("show");}localSave();cyberTick();setInterval(()=>{if(!document.hidden)cyberTick();},1000);fitLargeFloorCamera();resize();window.__officeTutorialLayout=()=>state.layout.some(o=>o.type==="desk");requestAnimationFrame(()=>{if(localStorage.getItem("office_tutorial_pending:"+playerId)==="1"&&(state.doorSetupCompleted||state.entranceDoorSide==="left"||state.entranceDoorSide==="right"))setTimeout(()=>window.__officeTutorialStart?.(),900);});});
+loadPlayer().then(async()=>{state.layout.forEach(o=>{if(!o.id)o.id=makeCyberObjectId();});window.__officePlayerReady=true;window.__officeTutorialSetContext?.(playerId,()=>state.layout.some(o=>o.type==="desk"));window.__officeTutorialTryStart?.();requestAnimationFrame(()=>window.__officeIntroInit?.());await refreshLeaderboard();renderTop();renderCompanies();const nowOffline=Date.now(),offlineStart=Math.max(previousVisit,nowOffline-28800000),elapsed=Math.max(0,(nowOffline-offlineStart)/1000),inc=companyIncomeFor(nowOffline);if(elapsed>60&&inc>0){const cuts=[offlineStart,nowOffline],ddosEnd=cyberSecurityState.activeDebuffs.ddosUntil||0;if(ddosEnd>offlineStart&&ddosEnd<nowOffline)cuts.push(ddosEnd);Object.values(cyberSecurityState.activeDebuffs.blockedDesks||{}).forEach(until=>{if(until>offlineStart&&until<nowOffline)cuts.push(until);});cuts.sort((a,b)=>a-b);for(let n=0;n<cuts.length-1;n++){const a=cuts[n],b=cuts[n+1];if(b>a){const mid=a+(b-a)/2;offlineReward+=(b-a)/1000*companyIncomeFor(mid)*.5;}}offlineReward=Math.max(0,offlineReward);$("offlineText").textContent="Офис работал без вас "+Math.floor(elapsed/60)+" мин и принёс "+money(offlineReward)+".";$("offlineModal").classList.add("show");}localSave();cyberTick();setInterval(()=>{if(!document.hidden)cyberTick();},1000);fitLargeFloorCamera();resize();window.__officeTutorialLayout=()=>state.layout.some(o=>o.type==="desk");window.__officeTutorialTryStart?.();});
 $("claimOffline").addEventListener("click",()=>{state.balance+=offlineReward;state.totalEarned+=offlineReward;offlineReward=0;$("offlineModal").classList.remove("show");save();syncPlayer(false);updateUI();haptic();});
 window.addEventListener("pagehide",()=>localSave());
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)cyberTick();});
@@ -10066,18 +10082,10 @@ body.office-intro-playing #officeGrowthCinematic{display:block!important;visibil
   </div>
   <div class="intro-route"><span>ГАРАЖ</span><i></i><span>КОМАНДА</span><i></i><span>НЕБОСКРЁБ</span></div>
   <button class="intro-start" id="officeIntroStart" type="button"><span>НАЧАТЬ ПУТЬ</span><b>↗</b></button>
-  <div class="intro-foot">Начни с гаража. Сторону входа в офис выберешь при открытии первого этажа.</div>
+  <div class="intro-foot">Панорамный вход закреплён по центру фасада и открывается для посетителей автоматически.</div>
  </div>
 </div>
-<div id="entranceGate">
- <div class="gate-card">
-  <h2>🚪 Установка входа в офис</h2>
-  <p>Это обязательный первый этап. Выберите, в какой внешней стене будет вход. Дверь устанавливается бесплатно, не занимает клетку, не перемещается вместе с объектами и сохраняется при повышении этажа.</p>
-  <div class="gate-options">
-   <button type="button" data-entrance-side="left">Слева<small>Вход в левой стене</small></button>
-   <button type="button" data-entrance-side="right">Справа<small>Вход в правой стене</small></button>
-  </div>
- </div>
+<div id="entranceGate" hidden aria-hidden="true"></div>
 </div>
 <script>
 (function(){
@@ -10225,7 +10233,7 @@ body.office-intro-playing #officeGrowthCinematic{display:block!important;visibil
   }
  }
  function enterGame(result={}){
-  if(result.completed===true||result.skipped===true)markSeen();
+  if(result.completed===true||result.skipped===true)markSeen();window.__officeIntroCompleted=true;
   active=false;
   resetStoryCaptions();
   try{video?.pause();}catch(e){}
@@ -10236,13 +10244,9 @@ body.office-intro-playing #officeGrowthCinematic{display:block!important;visibil
   if(status)status.hidden=true;
   if(progressFill)progressFill.style.transform="scaleX(0)";
   window.__officeIntroBridge?.showGame?.();
-  const progress=getProgress();
-  if(gate){
-   const needsEntryChoice=!!progress.hasOfficeFloor&&Number(progress.activeFloorId)===1&&!progress.hasDoor;
-   gate.classList.toggle("show",needsEntryChoice);
-   gate.style.display=needsEntryChoice?"":"none";
-  }
-  window.__officeIntro3D=null;
+  if(gate){gate.classList.remove("show");gate.style.display="none";gate.hidden=true;}
+   window.__officeIntro3D=null;
+   requestAnimationFrame(()=>requestAnimationFrame(()=>window.__officeTutorialTryStart?.()));
  }
  function openIntro(options={}){
   const replay=!!options.replay;
@@ -10254,6 +10258,7 @@ body.office-intro-playing #officeGrowthCinematic{display:block!important;visibil
    }catch(e){}
   }
   active=true;
+  window.__officeIntroCompleted=false;
   resetStoryCaptions();
   intro?.classList.remove("show","leaving");
   overlay?.classList.remove("video-error","needs-gesture");
@@ -10371,6 +10376,15 @@ body.office-intro-playing #officeGrowthCinematic{display:block!important;visibil
 #officeTutorial{display:none;position:fixed;inset:0;z-index:99930;pointer-events:none}
 #officeTutorial.show{display:block}
 #officeTutorial .tutorial-card{position:absolute;top:calc(152px + env(safe-area-inset-top));left:12px;right:12px;width:min(520px,calc(100vw - 24px));margin:0 auto;padding:15px 16px 13px;border:1px solid rgba(112,164,188,.62);border-radius:18px;background:linear-gradient(145deg,rgba(13,31,49,.97),rgba(7,17,30,.97));box-shadow:0 18px 48px #000b,inset 0 1px #ffffff10;backdrop-filter:blur(18px);color:#eaf3fb;pointer-events:auto;animation:officeTutorialIn .3s cubic-bezier(.2,.8,.2,1) both}
+#officeTutorial .tutorial-visual{position:relative;height:112px;margin:6px 0 11px;overflow:hidden;border:1px solid rgba(101,164,183,.36);border-radius:13px;background:radial-gradient(ellipse at 50% 30%,rgba(62,151,154,.25),transparent 62%),linear-gradient(145deg,#132d43,#0a1728);transition:opacity .28s ease,transform .28s cubic-bezier(.2,.8,.2,1),filter .28s ease}
+#officeTutorial .tutorial-visual.is-changing{opacity:0;transform:translateX(14px) scale(.98);filter:blur(5px)}
+#officeTutorial .tutorial-visual svg{display:block;width:100%;height:100%;overflow:visible}
+#officeTutorial .tutorial-visual .art-glow{filter:drop-shadow(0 0 7px rgba(83,224,205,.55))}
+#officeTutorial .tutorial-visual .art-float{animation:officeTutorialFloat 3s ease-in-out infinite}
+#officeTutorial .tutorial-visual .art-draw{stroke-dasharray:240;stroke-dashoffset:240;animation:officeTutorialDraw 1.05s .12s ease forwards}
+@keyframes officeTutorialFloat{50%{transform:translateY(-5px)}}
+@keyframes officeTutorialDraw{to{stroke-dashoffset:0}}
+
 #officeTutorial .tutorial-top{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}
 #officeTutorial .tutorial-kicker{display:flex;align-items:center;gap:7px;color:#67d8ca;font-size:8px;font-weight:950;letter-spacing:.16em}
 #officeTutorial .tutorial-dot{width:7px;height:7px;border-radius:50%;background:#61daca;box-shadow:0 0 12px #61daca}
@@ -10386,12 +10400,14 @@ body.office-intro-playing #officeGrowthCinematic{display:block!important;visibil
 #shop .item.office-tutorial-focus{z-index:99935!important}
 @keyframes officeTutorialPulse{50%{outline-color:#62d8cf;box-shadow:0 0 0 8px #62d8cf26,0 0 30px #62d8cf88}}
 @keyframes officeTutorialIn{from{opacity:0;transform:translateY(-8px) scale(.985)}to{opacity:1;transform:translateY(0) scale(1)}}
-@media(max-width:390px){#officeTutorial .tutorial-card{top:calc(144px + env(safe-area-inset-top));padding:12px 13px}#officeTutorial h2{font-size:14px}#officeTutorial p{font-size:10px}}
-@media(prefers-reduced-motion:reduce){#officeTutorial .tutorial-card,#officeTutorial .office-tutorial-focus{animation:none!important}}
+@media(max-width:390px){#officeTutorial .tutorial-card{top:calc(144px + env(safe-area-inset-top));padding:12px 13px}#officeTutorial h2{font-size:14px}#officeTutorial p{font-size:10px}#officeTutorial .tutorial-visual{height:94px}}
+@media(max-height:700px){#officeTutorial .tutorial-card{top:calc(88px + env(safe-area-inset-top))}#officeTutorial .tutorial-visual{height:82px;margin:4px 0 8px}}
+@media(prefers-reduced-motion:reduce){#officeTutorial .tutorial-card,#officeTutorial .office-tutorial-focus,#officeTutorial .tutorial-visual .art-float,#officeTutorial .tutorial-visual .art-draw{animation:none!important}#officeTutorial .tutorial-visual{transition:none!important}}
 </style>
 <div id="officeTutorial" aria-live="polite" aria-atomic="true">
  <section class="tutorial-card">
   <div class="tutorial-top"><div class="tutorial-kicker"><span class="tutorial-dot"></span> ПЕРВЫЕ ШАГИ ДИРЕКТОРА</div><span class="tutorial-count" id="officeTutorialCount">ШАГ 1 / 4</span></div>
+  <div class="tutorial-visual" id="officeTutorialArt" aria-hidden="true"></div>
   <h2 id="officeTutorialTitle">Добро пожаловать в свой гараж</h2>
   <p id="officeTutorialCopy"></p>
   <div class="tutorial-actions"><button type="button" class="tutorial-skip" id="officeTutorialSkip">Пропустить обучение</button><button type="button" class="tutorial-next" id="officeTutorialNext">Начать</button></div>
@@ -10399,9 +10415,9 @@ body.office-intro-playing #officeGrowthCinematic{display:block!important;visibil
 </div>
 <script>
 (function(){
- const root=document.getElementById("officeTutorial"),title=document.getElementById("officeTutorialTitle"),copy=document.getElementById("officeTutorialCopy"),count=document.getElementById("officeTutorialCount"),next=document.getElementById("officeTutorialNext"),skip=document.getElementById("officeTutorialSkip");
+ const root=document.getElementById("officeTutorial"),title=document.getElementById("officeTutorialTitle"),copy=document.getElementById("officeTutorialCopy"),count=document.getElementById("officeTutorialCount"),next=document.getElementById("officeTutorialNext"),skip=document.getElementById("officeTutorialSkip"),art=document.getElementById("officeTutorialArt");
  if(!root||!title||!copy||!next||!skip)return;
- let step=-1,active=false;
+ let step=-1,active=false,startQueued=false;
  const marker=()=> "office_tutorial_pending:"+String(window.__officeTutorialPlayerId||"");
  function playerMarker(){return "office_tutorial_pending:"+String(window.__officeTutorialPlayerId||"");}
  function clearFocus(){document.querySelectorAll(".office-tutorial-focus").forEach(el=>el.classList.remove("office-tutorial-focus"));}
@@ -10412,15 +10428,16 @@ body.office-intro-playing #officeGrowthCinematic{display:block!important;visibil
  }
  function render(index){
   const stages=[
-   {title:"Добро пожаловать в свой гараж",copy:"Это твоя стартовая база. Здесь появится первая команда, а затем ты откроешь полноценный офис. Начнём с одного рабочего места.",target:null,button:"Начать"},
-   {title:"Открой строительство",copy:"Нажми «Строить» внизу экрана. В каталоге находятся рабочие места, оборудование и декорации.",target:"#openShop",button:"Открыть каталог"},
-   {title:"Выбери IT-стол",copy:"Оставь категорию «Персонал» и выбери IT-стол первого уровня за $500. Вместе с ним появится первый сотрудник.",target:'#shop [data-type="desk"]',button:"Выбрать IT-стол"},
-   {title:"Размести первое рабочее место",copy:"Передвинь полупрозрачный IT-стол на свободную клетку пола. Когда контур станет зелёным, нажми «Установить». Подсветка показывает кнопку подтверждения.",target:"#previewAccept",button:"",waitForPlacement:true},
-   {title:"Компания начала работать",copy:"Готово! Сотрудник уже работает за компьютером, а доход начисляется автоматически. Следующая цель — карта развития: открывай новые возможности и расширяй офис.",target:"#goalToggle",button:"Показать карту развития",complete:true}
+   {title:"Добро пожаловать в свой гараж",copy:"Это твоя стартовая база. Здесь появится первая команда, а затем ты откроешь полноценный офис. Начнём с одного рабочего места.",target:null,button:"Начать",art:'<svg viewBox="0 0 520 132"><path d="M92 93 252 17 428 90 264 130Z" fill="#203d53" stroke="#82b6c4"/><path d="M92 93V43l160-70v44M428 90V40L252-27" fill="none" stroke="#8eb0bf" stroke-width="3"/><g class="art-float"><path d="m210 83 45-22 54 22-46 23Z" fill="#d5aa62"/><path d="m210 83V67l46-22v16Z" fill="#a97840"/><path d="m255 61 54 22V67l-53-22Z" fill="#f3cf86"/></g><path d="M363 56V28l8-5 9 5v28" stroke="#4dd1b2" stroke-width="3" fill="none" class="art-glow"/></svg>'},
+   {title:"Открой строительство",copy:"Нажми «Строить» внизу экрана. В каталоге находятся рабочие места, оборудование и декорации.",target:"#openShop",button:"Открыть каталог",art:'<svg viewBox="0 0 520 132"><rect x="144" y="6" width="232" height="120" rx="14" fill="#142b42" stroke="#83afc0"/><rect x="160" y="18" width="200" height="18" rx="6" fill="#203d56"/><g class="art-float"><rect x="164" y="48" width="55" height="65" rx="8" fill="#213e54" stroke="#69c8c0"/><path d="m178 81 13-15 13 15v20h-26Z" fill="#4d9eac"/><rect x="234" y="48" width="55" height="65" rx="8" fill="#213e54" stroke="#d7ae69"/><rect x="249" y="62" width="25" height="22" rx="3" fill="#d7ae69"/><rect x="304" y="48" width="55" height="65" rx="8" fill="#213e54" stroke="#8c81d2"/><path d="m316 91 14-26 16 26Z" fill="#8c81d2"/></g><path d="M115 65h22m-11-11v22m260-11h22m-11-11v22" stroke="#59d3c7" stroke-width="3" class="art-glow"/></svg>'},
+   {title:"Выбери IT-стол",copy:"Оставь категорию «Персонал» и выбери IT-стол первого уровня за $500. Вместе с ним появится первый сотрудник.",target:'#shop [data-type="desk"]',button:"Выбрать IT-стол",art:'<svg viewBox="0 0 520 132"><path d="M137 101h246M165 94V65h190v29" fill="none" stroke="#b48b58" stroke-width="7"/><rect x="221" y="15" width="76" height="52" rx="5" fill="#152b3e" stroke="#6de0d0" stroke-width="3"/><rect x="229" y="23" width="60" height="36" rx="2" fill="#1e7481"/><path d="m239 49 12-10 9 6 14-13" fill="none" stroke="#c1f3df" stroke-width="3"/><g class="art-float"><circle cx="187" cy="42" r="15" fill="#d5a77c"/><path d="M171 40q16-28 32 0v5h-32Z" fill="#24364a"/><path d="M166 93q4-36 22-36 20 0 24 36Z" fill="#437d9a"/></g><path d="M324 93V75m-8 9 8-9 8 9" stroke="#56d8b8" stroke-width="3" fill="none" class="art-glow"/></svg>'},
+   {title:"Размести первое рабочее место",copy:"Передвинь полупрозрачный IT-стол на свободную клетку пола. Когда контур станет зелёным, нажми «Установить». Подсветка показывает кнопку подтверждения.",target:"#previewAccept",button:"",waitForPlacement:true,art:'<svg viewBox="0 0 520 132"><path d="M122 95 259 30 398 93 258 128Z" fill="#1b344a" stroke="#7899ad"/><path d="m168 73 92-44 92 42-93 45Z" fill="none" stroke="#6b8da2" stroke-dasharray="5 6"/><path d="m168 73 92 43V88l-92-43Z" fill="#4b9d91" fill-opacity=".26" stroke="#5fe0b8" stroke-width="2"/><g class="art-float"><path d="m199 68 55-25 62 25-57 28Z" fill="#a7e4c9" fill-opacity=".35" stroke="#63dfb7" stroke-width="2"/></g><path d="m365 24 12 12 24-29" fill="none" stroke="#67e5b7" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" class="art-glow"/></svg>'},
+   {title:"Компания начала работать",copy:"Готово! Сотрудник уже работает за компьютером, а доход начисляется автоматически. Следующая цель — карта развития: открывай новые возможности и расширяй офис.",target:"#goalToggle",button:"Показать карту развития",complete:true,art:'<svg viewBox="0 0 520 132"><path d="M110 116h300" stroke="#5f8193" stroke-width="3"/><path d="M193 115V60l52-19 54 19v55Z" fill="#284c62" stroke="#9bc5ce" stroke-width="2"/><path d="M245 115V27l63-24 64 24v88Z" fill="#19384e" stroke="#70d8ca" stroke-width="2"/><path d="M260 35h18v14h-18zm32-9h18v14h-18zm-32 31h18v14h-18zm32-8h18v14h-18zm-32 31h18v14h-18z" fill="#e1c282"/><path d="M306 3v-9m-6 7h12" stroke="#75ead5" stroke-width="3" class="art-glow"/><path d="M385 93 400 79l13 7 15-23" fill="none" stroke="#62e0b7" stroke-width="4" class="art-draw"/></svg>'}
   ];
   const item=stages[index];if(!item)return finish();step=index;active=true;root.classList.add("show");document.body.classList.add("office-tutorial-active");
   title.textContent=item.title;copy.textContent=item.copy;count.textContent=index===0?"ПЕРВЫЙ ШАГ":index===4?"ГОТОВО":"ШАГ "+index+" / 3";
   next.hidden=!!item.waitForPlacement;next.disabled=false;next.textContent=item.button||"";
+  if(art){art.classList.add("is-changing");art.innerHTML=item.art||"";requestAnimationFrame(()=>requestAnimationFrame(()=>art.classList.remove("is-changing")));}
   focus(item.target);
  }
  function openShop(){const b=document.getElementById("openShop"),s=document.getElementById("shop");if(s&&!s.classList.contains("open"))b?.click();}
@@ -10439,16 +10456,24 @@ body.office-intro-playing #officeGrowthCinematic{display:block!important;visibil
   if(step===3&&event.target.closest("#previewAccept"))setTimeout(()=>{if(active&&step===3&&window.__officeTutorialHasDesk?.())render(4);},80);
  },false);
  next.addEventListener("click",()=>{if(step===3){next.textContent="Ожидаю установку…";next.disabled=true;}});
- window.__officeTutorialStart=function(){
+ window.__officeTutorialTryStart=function(){
+  if(startQueued||active||window.__officeIntroCompleted!==true||window.__officePlayerReady!==true||!window.__officeTutorialPlayerId||document.body.classList.contains("office-intro-playing")||document.hidden)return;
   if(!localStorage.getItem(playerMarker()))return;
-  if(!(window.__officeTutorialHasDesk?.())){render(0);return;}
-  render(4);
+  startQueued=true;
+  requestAnimationFrame(()=>requestAnimationFrame(()=>{
+   startQueued=false;
+   if(active||window.__officeIntroCompleted!==true||window.__officePlayerReady!==true||document.body.classList.contains("office-intro-playing")||document.hidden||!localStorage.getItem(playerMarker()))return;
+   if(!(window.__officeTutorialHasDesk?.()))render(0);else render(4);
+  }));
  };
+ window.__officeTutorialStart=window.__officeTutorialTryStart;
+ document.addEventListener("visibilitychange",()=>{if(!document.hidden)window.__officeTutorialTryStart?.();});
  window.__officeTutorialReset=finish;
  window.__officeTutorialHasDesk=()=>!!(window.__officeTutorialLayout?.()||false);
  window.__officeTutorialSetContext=function(player,hasDesk){
   window.__officeTutorialPlayerId=String(player||"");
   window.__officeTutorialLayout=()=>!!hasDesk();
+  window.__officeTutorialTryStart?.();
  };
 })();
 </script>
