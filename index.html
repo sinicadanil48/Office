@@ -1372,7 +1372,7 @@ window.addEventListener("unhandledrejection",function(e){showOfficeFatal("Unhand
 <script src="./clanSystem.js?v=20261213-endgame-v3"></script>
 <script src="./cityMapSystem.js?v=20261213-endgame-v3"></script>
 <script src="./endgame-ui.js?v=20261213-endgame-v3"></script>
-<script src="./tower-customization.js?v=20261214-architecture-only-insignia-v1"></script>
+<script src="./tower-customization.js?v=20261214-architecture-only-insignia-v2"></script>
 <script>
 (function(){
 "use strict";
@@ -6463,7 +6463,7 @@ function rebuildPhysicalFloorStack(){
 function applyEndgameTowerSkin(skin=state.towerSkinId||state.endgame?.ipo?.selectedSkin||"standard"){
  const selected=window.OfficeTowerCustomization.SKINS.some(item=>item.id===skin)?skin:"standard";
  state.towerSkinId=selected;window.OfficeTowerCustomization.normalize(state);
- if(state.endgame?.ipo&&["standard","cyberpunk","golden"].includes(selected))state.endgame.ipo.selectedSkin=selected;
+ if(state.endgame?.ipo)state.endgame.ipo.selectedSkin=selected;
  CORPORATE_TOWER_STYLE=Object.freeze(corporateTowerStyleFor(selected));
  const battlePalette=window.OfficeTowerCustomization.palette(selected);
  window.OfficeTowerBattleThree?.setTheme("player",battlePalette);
