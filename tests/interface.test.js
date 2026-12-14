@@ -15,6 +15,7 @@ const battleDamageSnapshotMigration = fs.readFileSync(path.join(__dirname, "..",
 const battleRealtimeSource = fs.readFileSync(path.join(__dirname, "..", "tower-battle-realtime.js"), "utf8");
 const battleHpOnlyMigration = fs.readFileSync(path.join(__dirname, "..", "supabase", "migrations", "20261213211600_tower_battle_hp_only_completion.sql"), "utf8");
 const cloudSource = fs.readFileSync(path.join(__dirname, "..", "supabase", "functions", "office-cloud", "index.ts"), "utf8");
+const towerCustomizationSource = fs.readFileSync(path.join(__dirname, "..", "tower-customization.js"), "utf8");
 
 const required = [
   'id="navMoreButton"',
@@ -507,10 +508,11 @@ assert.ok(html.includes('officeCloudRequest("profile"') && cloudSource.includes(
 assert.ok(html.includes('function officeGuestBackToOverview()') && html.includes('towerOverviewActive)return true'), "Back from a guest floor returns to the guest tower overview without exiting the visit");
 assert.ok(html.includes('data-visit-player') && html.includes('OfficeVisitPlayer'), "Leaderboard, holding members and chat messages expose a shared guest visit action");
 assert.ok(html.includes('office-guest-readonly') && html.includes('if(state.viewing)return;'), "Guest view hides mutation controls and prevents local/cloud writes");
-assert.ok(html.includes('decorateOfficeFloor') && html.includes('decorateRoof') && html.includes('buildScene(THREE,root,state'), "Architecture and automatic procedural accessories are integrated into tower and office scenes");
+assert.ok(html.includes("decorateOfficeFloor") && html.includes("decorateRoof") && towerCustomizationSource.includes("function buildScene()") && towerCustomizationSource.includes("all territory/accessory geometry has been removed") && !html.includes("buildScene(THREE,root,state"), "Tower and office scenes retain architecture trim while the territory accessory renderer is removed");
+assert.ok(towerCustomizationSource.includes("const ACCESSORIES = [];") && towerCustomizationSource.includes("target.unlockedAccessories = [];"), "All legacy territory accessories and their saved ownership are removed");
 assert.ok(battleThreeSource.includes('architectureSkin==="biotech"') && battleThreeSource.includes('architectureSkin==="citadel"'), "The battle tower receives the owner's architecture palette and style geometry");
 
-assert.ok(html.includes('function towerBattleCurrentPower()') && html.includes('let defense=Math.round(power.defense*mods.defenseMultiplier*mods.shieldMultiplier);const territoryBonus=window.OfficeTowerCustomization.bonuses(state);defense=Math.round(defense*(1+territoryBonus.shield))'), "The energy pylon shield bonus must be applied through a mutable, calculated PvP defense value");
+assert.ok(towerCustomizationSource.includes("function bonuses()") && towerCustomizationSource.includes("return { prestige: 0, incomePerSecond: 0, shield: 0 }"), "Removing territory accessories also removes their prestige, income and PvP shield bonuses");
 
 assert.ok(html.includes('if(state.viewing&&page!=="floor"){toast("В гостевом режиме доступен только осмотр башни и этажей");return;}') && html.includes('body.office-guest-readonly .bottom-nav button:not([data-page=floor])'), "Guest mode must block non-inspection navigation and keep the floor/elevator route isolated");
 
@@ -526,10 +528,13 @@ assert.ok(html.includes('&&!document.body.classList.contains("tower-battle-open"
 assert.ok(!html.includes("setThreeAdaptivePixelRatio") && !html.includes("threeAdaptivePixelRatio"), "Performance handling must not reduce the rendering resolution to hide frame-time problems");
 
 assert.ok(towerSource.includes("const towerPrimitiveGeometries=new Map()") && towerSource.includes('towerGeometry("box|1|1|1"') && towerSource.includes('key="cylinder|"') && towerSource.includes('new THREE.CylinderGeometry(top,bottom,1,segments)') && towerSource.includes('towerGeometry("sphere|unit"'), "The Tower overview must reuse immutable box, cylinder and sphere GPU buffers across repeated architectural parts");
-assert.ok(towerSource.includes('const unitBox=towerGeometry("box|1|1|1",()=>new THREE.BoxGeometry(1,1,1));') && towerSource.includes("new THREE.InstancedMesh(unitBox,trim,terraceFrames.length)") && towerSource.includes("new THREE.InstancedMesh(unitBox,frame,planters.length)") && !towerSource.includes("shared.boxGeometry"), "The Bio-Tech tower profile must use its scoped cached unit-box geometry instead of an undefined shared cache");
+assert.ok(towerSource.includes('const unitBox=towerGeometry("box|1|1|1",()=>new THREE.BoxGeometry(1,1,1));') && towerSource.includes("new THREE.InstancedMesh(unitBox,trim,terraceFrames.length)") && !towerSource.includes("planters.length") && !towerSource.includes("foliage.length"), "The Bio-Tech tower profile batches its plant-free structural terraces with the shared unit-box geometry");
 
 assert.ok(html.includes("function buildTowerArchitectureProfile()") && html.includes('if(skin==="standard"){') && html.includes('else if(skin==="cyberpunk"){') && html.includes('else if(skin==="golden"){') && html.includes('else if(skin==="biotech"){') && html.includes('else if(skin==="citadel"){') && html.includes("freezeThreeStaticTransforms(profile);"), "Exterior skyscraper architecture must have five distinct structural profiles and rooflines");
-assert.ok(html.includes("tower-customization.js?v=20261214-unit-box-cache-fix-v1"), "The reworked estate accessories and site layout must use a fresh WebView cache version");
+assert.ok(html.includes("tower-customization.js?v=20261214-architecture-only-insignia-v1"), "The architecture-only module uses a fresh Telegram WebView cache version");
 assert.ok(battleThreeSource.includes('previewDistrict.name="LobbyCorporateBoulevard"') && battleThreeSource.includes("previewBlocks") && battleThreeSource.includes("previewStreetLights") && battleThreeSource.includes("previewCar(-8.25,-7.52"), "The lobby preview must open with a complete surrounding business district and preview traffic away from the combat lane");
-assert.ok(html.includes("A vertical garden campus") && html.includes("Fortified corporate monolith") && html.includes("A real stepped luxury profile"), "The five tower architectures must use distinct structural massing and facade systems");
+assert.ok(html.includes("Clean aluminium/ceramic exoskeleton") && html.includes("Fortified corporate monolith") && html.includes("A real stepped luxury profile"), "The five tower architectures retain differentiated structure and the Bio-Tech facade is plant-free");
+assert.ok(html.includes("TowerCentralInsignia_") && html.includes("new THREE.ShapeGeometry(shape)") && html.includes("new THREE.OctahedronGeometry(.43,0)"), "Every tower architecture receives a distinct central facade insignia");
 assert.ok(towerSource.includes("beamBatches=new Map()") && towerSource.includes("new THREE.InstancedMesh(unitBoxGeometry,material,transforms.length)") && towerSource.includes("Neo-industrial minimalism"), "Exterior tower beams must be batched and cyberpunk must use the restrained asymmetrical crown design");
+assert.ok(towerSource.includes("root.userData.updateArchitecture=(skinId)=>") && html.includes("towerOverviewGroup.userData.updateArchitecture(selected)"), "Changing architecture updates only the facade, roof and floor trim without rebuilding city traffic or office assets");
+assert.ok(html.includes("towerArchitectureFloorTextureCache = new Map()") && html.includes('makeArchitecturalFloorMaterial(activeFloorId,n,state.towerSkinId||"standard")'), "Floor textures are cached by architecture and shared by the exterior and editable floor views");
