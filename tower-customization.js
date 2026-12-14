@@ -260,12 +260,17 @@
       p.add(mesh);
       return mesh;
     };
+    const unitBoxGeometry = cachedGeometry("box:unit", () => new THREE.BoxGeometry(1, 1, 1));
     const box = (p, w, h, d, material, x, y, z, rotation) =>
-      add(p, cachedGeometry("box:" + [w, h, d].join(","), () => new THREE.BoxGeometry(w, h, d)), material, x, y, z, rotation);
-    const cylinder = (p, rt, rb, h, material, x, y, z, segments = 24, rotation) =>
-      add(p, cachedGeometry("cylinder:" + [rt, rb, h, segments].join(","), () => new THREE.CylinderGeometry(rt, rb, h, segments)), material, x, y, z, rotation);
+      add(p, unitBoxGeometry, material, x, y, z, rotation, { x: w, y: h, z: d });
+    const cylinder = (p, rt, rb, h, material, x, y, z, segments = 20, rotation) => {
+      const radius = Math.max(Math.abs(rt), Math.abs(rb), 0.0001);
+      const top = rt / radius, bottom = rb / radius;
+      const geometry = cachedGeometry("cylinder:" + [top.toFixed(4), bottom.toFixed(4), segments].join(","), () => new THREE.CylinderGeometry(top, bottom, 1, segments));
+      return add(p, geometry, material, x, y, z, rotation, { x: radius, y: h, z: radius });
+    };
     const torus = (p, radius, tube, material, x, y, z, horizontal = true) => {
-      const mesh = add(p, cachedGeometry("torus:" + [radius, tube, 10, 56].join(","), () => new THREE.TorusGeometry(radius, tube, 10, 56)), material, x, y, z);
+      const mesh = add(p, cachedGeometry("torus:" + [radius, tube, 10, 56].join(","), () => new THREE.TorusGeometry(radius, tube, 8, 28)), material, x, y, z);
       if (horizontal) mesh.rotation.x = Math.PI / 2;
       return mesh;
     };
@@ -530,7 +535,7 @@
       });
       instanced(park, new THREE.CylinderGeometry(0.5, 0.5, 1, 12), make(0x634b39, 0.82, 0.08), trunks, "GardenTreeTrunks");
       instanced(park, new THREE.CylinderGeometry(0.5, 0.5, 1, 8), timber, branches, "GardenTreeBranches");
-      instanced(park, new THREE.IcosahedronGeometry(0.5, 1), leafDark, canopies, "GardenTreeCanopies");
+      instanced(park, new THREE.IcosahedronGeometry(0.5, 0), leafDark, canopies, "GardenTreeCanopies");
       instanced(park, new THREE.ConeGeometry(0.5, 1, 5), leafLight, groundCover, "GardenOrnamentalGrasses");
       const promenade = box(park, 5.10, 0.035, 0.24, stone, 0, 0.22, 0.60);
       promenade.name = "GardenStonePromenade";
@@ -555,7 +560,7 @@
       const middle = torus(sculpture, 0.31, 0.032, champagneSoft, 0, 0.68, 0, false);
       middle.rotation.set(0.92, -0.35, 0.20);
       const crystal = add(sculpture, new THREE.OctahedronGeometry(0.30, 1), make(0xdac18a, 0.12, 0.94, { clearcoat: 1 }), 0, 0.68, 0);
-      const core = add(sculpture, new THREE.IcosahedronGeometry(0.12, 1), glow, 0, 0.68, 0);
+      const core = add(sculpture, new THREE.IcosahedronGeometry(0.12, 0), glow, 0, 0.68, 0);
       sculptureRings.push({ outer, middle, crystal, core });
       const uplights = [];
       for (const x of treeXs) uplights.push({ x, y: 0.52, z: 0.43, sx: 0.09, sy: 0.03, sz: 0.09 });
@@ -715,9 +720,19 @@
     const trim = makeMaterial(THREE, skin.gold, .23, .86, { clearcoat: .8 });
     const accent = makeMaterial(THREE, skin.glow, .24, .58, { emissive: skin.glow, emissiveIntensity: .6 });
     const secondary = makeMaterial(THREE, skin.red, .28, .58, { emissive: skin.red, emissiveIntensity: .34 });
-    const add = (geometry, material, x, y, z, rotation) => addBox(THREE, parent, geometry, material, x, y, z, rotation);
-    const box = (w, height, d, material, x, y, z, rotation) =>
-      add(new THREE.BoxGeometry(w, height, d), material, x, y, z, rotation);
+    const unitBox = new THREE.BoxGeometry(1, 1, 1);
+    const add = (geometry, material, x, y, z, rotation) => {
+      const mesh = new THREE.Mesh(geometry, material);
+      mesh.position.set(x || 0, y || 0, z || 0);
+      if (rotation) mesh.rotation.set(rotation.x || 0, rotation.y || 0, rotation.z || 0);
+      parent.add(mesh);
+      return mesh;
+    };
+    const box = (w, height, d, material, x, y, z, rotation) => {
+      const mesh = add(unitBox, material, x, y, z, rotation);
+      mesh.scale.set(w, height, d);
+      return mesh;
+    };
     const corniceY = h - .09, outer = half + .10;
     if (skinId === "standard") {
       for (const x of [-1, 1]) for (const z of [-1, 1]) {
@@ -727,17 +742,18 @@
       box(size + .22, .075, .16, trim, 0, corniceY, half + .05);
       box(.16, .075, size + .22, trim, half + .05, corniceY, 0);
     } else if (skinId === "cyberpunk") {
+      // Restrained neo-industrial fins and two thin transfer belts; no diagonal neon lattice.
       for (const side of [-1, 1]) {
-        const blade = box(.19, h * 1.04, .20, frame, side * (half + .18), h * .52, 0);
-        blade.rotation.z = side * -.08;
-        const light = box(.035, h * .78, .04, accent, side * (half + .31), h * .50, .10);
-        light.rotation.z = side * -.08;
+        const blade = box(.16, h * 1.04, .22, frame, side * (half + .14), h * .52, 0);
+        blade.rotation.z = side * .045;
+        const light = box(.028, h * .82, .035, accent, side * (half + .24), h * .50, .08);
+        light.rotation.z = side * .045;
       }
-      for (const y of [.23, .72]) {
-        box(size + .64, .095, .30, frame, 0, h * y, half + .18);
-        box(.30, .095, size + .64, frame, half + .18, h * y, 0);
+      for (const y of [.34, .72]) {
+        box(size + .34, .075, .18, frame, 0, h * y, half + .12);
+        box(.18, .075, size + .34, frame, half + .12, h * y, 0);
       }
-      box(size * .55, .045, .045, secondary, 0, h * .16, -half - .14);
+      box(size * .62, .025, .035, accent, 0, h * .16, -half - .12);
     } else if (skinId === "golden") {
       for (const x of [-1, 1]) for (const z of [-1, 1]) {
         const column = new THREE.Mesh(new THREE.CylinderGeometry(.085, .13, h + .10, 10), trim);
@@ -759,9 +775,9 @@
         foliage.push({ x, y: .24, z: half + .18, sx: .22, sy: .27 + (i % 2) * .06, sz: .20 });
       }
       for (const x of [-1, 1]) ribs.push({ x: x * (half + .10), y: h / 2, z: 0, sx: .075, sy: h, sz: .075 });
-      addInstanced(THREE, parent, new THREE.BoxGeometry(1, 1, 1), frame, trays);
-      addInstanced(THREE, parent, new THREE.IcosahedronGeometry(.5, 1), makeMaterial(THREE, 0x4c9667, .9, .02), foliage);
-      addInstanced(THREE, parent, new THREE.BoxGeometry(1, 1, 1), accent, ribs);
+      addInstanced(THREE, parent, unitBox, frame, trays);
+      addInstanced(THREE, parent, new THREE.IcosahedronGeometry(.5, 0), makeMaterial(THREE, 0x4c9667, .9, .02), foliage);
+      addInstanced(THREE, parent, unitBox, accent, ribs);
       box(size + .24, .045, .09, trim, 0, corniceY, half + .12);
     } else if (skinId === "citadel") {
       for (const x of [-1, 1]) {
@@ -783,7 +799,11 @@
     const trim = makeMaterial(THREE, skin.gold, .23, .88, { emissive: skin.gold, emissiveIntensity: .2 });
     const accent = makeMaterial(THREE, skin.glow, .22, .58, { emissive: skin.glow, emissiveIntensity: .8 });
     const secondary = makeMaterial(THREE, skin.red, .25, .6, { emissive: skin.red, emissiveIntensity: .55 });
-    const box = (w, h, d, material, x, y, z) => addBox(THREE, parent, new THREE.BoxGeometry(w, h, d), material, x, y, z);
+    const unitBox = new THREE.BoxGeometry(1, 1, 1);
+    const box = (w, h, d, material, x, y, z) => {
+      const mesh = new THREE.Mesh(unitBox, material);
+      mesh.position.set(x, y, z); mesh.scale.set(w, h, d); parent.add(mesh); return mesh;
+    };
     if (skinId === "standard") {
       box(size * .72, .28, size * .72, frame, 0, roofY + .15, 0);
       box(size * .49, .85, size * .44, trim, 0, roofY + .69, 0);
@@ -794,15 +814,12 @@
       const beacon = new THREE.Mesh(new THREE.SphereGeometry(.11, 12, 10), new THREE.MeshBasicMaterial({ color: skin.glow }));
       beacon.position.set(0, roofY + 1.44, 0); parent.add(beacon);
     } else if (skinId === "cyberpunk") {
-      for (const x of [-.82, .82]) {
-        box(.16, 2.15, .16, frame, x, roofY + 1.06, 0);
-        const spike = new THREE.Mesh(new THREE.ConeGeometry(.15, .65, 6), accent);
-        spike.position.set(x, roofY + 2.43, 0); parent.add(spike);
-      }
-      const ring = new THREE.Mesh(new THREE.TorusGeometry(1.05, .035, 8, 48), secondary);
-      ring.position.y = roofY + 1.93; parent.add(ring);
-      ring.rotation.x = Math.PI / 2;
-      box(size * .62, .08, .62, frame, 0, roofY + .12, 0);
+      // Low, offset signal crown with an architectural canopy and a single slim mast.
+      box(size * .78, .14, size * .72, frame, 0, roofY + .10, 0);
+      box(size * .54, .08, size * .46, trim, size * .10, roofY + .20, -size * .06);
+      box(.10, 1.18, .10, frame, size * .28, roofY + .76, -.04);
+      box(.035, .88, .035, accent, size * .28 + .07, roofY + .84, .02);
+      box(size * .46, .025, .035, accent, -size * .10, roofY + .27, size * .12);
     } else if (skinId === "golden") {
       const plinth = new THREE.Mesh(new THREE.CylinderGeometry(.60, 1.08, .48, 8), trim);
       plinth.position.y = roofY + .32; parent.add(plinth);
@@ -819,9 +836,9 @@
       const solarMaterial = makeMaterial(THREE, 0x244d62, .22, .78, { emissive: 0x12374b, emissiveIntensity: .2 });
       for (let i = 0; i < 8; i++) solar.push({ x: -size * .34 + i * size * .098, y: roofY + .20, z: -size * .25, sx: .34, sy: .045, sz: .72, rx: -.14 });
       for (let i = 0; i < 8; i++) solar.push({ x: -size * .34 + i * size * .098, y: roofY + .20, z: size * .25, sx: .34, sy: .045, sz: .72, rx: -.14 });
-      addInstanced(THREE, parent, new THREE.BoxGeometry(1, 1, 1), solarMaterial, solar);
+      addInstanced(THREE, parent, unitBox, solarMaterial, solar);
       for (const x of [-size * .34, size * .34]) ribs.push({ x, y: roofY + .72, z: 0, sx: .055, sy: 1.42, sz: .055 });
-      addInstanced(THREE, parent, new THREE.BoxGeometry(1, 1, 1), trim, ribs);
+      addInstanced(THREE, parent, unitBox, trim, ribs);
       const glassMat = new THREE.MeshPhysicalMaterial({ color: 0x9bdac5, transparent: true, opacity: .20, roughness: .12, metalness: .08, clearcoat: 1, depthWrite: false, side: THREE.DoubleSide });
       const dome = new THREE.Mesh(new THREE.SphereGeometry(1, 24, 12, 0, Math.PI * 2, 0, Math.PI / 2), glassMat);
       dome.scale.set(1.25, .82, 1.02); dome.position.y = roofY + .28; parent.add(dome);
@@ -848,16 +865,18 @@
     const band = makeMaterial(THREE, skin.glow, .26, .56, { emissive: skin.glow, emissiveIntensity: .46 });
     const trim = makeMaterial(THREE, skin.gold, .28, .74);
     const frame = makeMaterial(THREE, skin.frame, .34, .82);
+    const unitBox = new THREE.BoxGeometry(1, 1, 1);
     const beam = (w, h, d, material, x, y, z, rz = 0) => {
-      const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), material);
-      mesh.position.set(x, y, z); mesh.rotation.z = rz; parent.add(mesh); return mesh;
+      const mesh = new THREE.Mesh(unitBox, material);
+      mesh.position.set(x, y, z); mesh.scale.set(w, h, d); mesh.rotation.z = rz; parent.add(mesh); return mesh;
     };
     if (skinId === "standard") {
       beam(size * .84, .035, .045, trim, half, .065, .18);
       for (const x of [.12, size - .12]) beam(.035, .95, .035, frame, x, .48, .12);
     } else if (skinId === "cyberpunk") {
-      for (const x of [.12, size - .12]) beam(.045, 1.10, .045, band, x, .54, .12, x < half ? -.09 : .09);
-      beam(size * .76, .025, .04, trim, half, .08, .16);
+      for (const x of [.14, size - .14]) beam(.055, 1.02, .07, frame, x, .52, .12, x < half ? -.045 : .045);
+      beam(size * .72, .035, .05, trim, half, .08, .14);
+      beam(size * .34, .022, .035, band, half * 1.12, .09, .18);
     } else if (skinId === "golden") {
       beam(size * .86, .075, .11, trim, half, .08, .16);
       for (const x of [.16, size - .16]) {
