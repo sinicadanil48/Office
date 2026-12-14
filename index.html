@@ -1365,14 +1365,14 @@ window.addEventListener("unhandledrejection",function(e){showOfficeFatal("Unhand
 <script src="./tower-battles.js?v=20261212-counterstrike-hit-routing-v8"></script>
 <script src="./tower-battle-arena.js?v=20261214-canvas-arena-60fps"></script>
 <script src="./tower-battle-realtime.js?v=20261213-hp-only-v2"></script>
-<script src="./tower-battle-three.js?v=20261214-architectural-arena-v5"></script>
+<script src="./tower-battle-three.js?v=20261214-architectural-arena-v6"></script>
 <script src="./tower-battle-live.js?v=20261212-classes-abilities-v1"></script>
 <script src="./endgame-store.js?v=20261213-endgame-v3"></script>
 <script src="./ipoSystem.js?v=20261213-endgame-v3"></script>
 <script src="./clanSystem.js?v=20261213-endgame-v3"></script>
 <script src="./cityMapSystem.js?v=20261213-endgame-v3"></script>
 <script src="./endgame-ui.js?v=20261213-endgame-v3"></script>
-<script src="./tower-customization.js?v=20261214-estate-layout-architecture-v2"></script>
+<script src="./tower-customization.js?v=20261214-estate-layout-architecture-v3"></script>
 <script>
 (function(){
 "use strict";
@@ -6466,7 +6466,7 @@ function towerBuildOverview(mainStack=false,overviewMode=towerOverviewMode,inclu
    const crown=new THREE.Mesh(new THREE.ConeGeometry(.78,1.15,10),gold);crown.position.set(0,top+2.18,0);profile.add(crown);
    for(let i=0;i<10;i++){
     const angle=i*Math.PI/5,x=Math.cos(angle)*1.12,z=Math.sin(angle)*1.12;
-    pillar(x,z,.045,.085,.72,gold,8);
+    pillar(x,z,.045,.085,gold,8);
     const finial=new THREE.Mesh(new THREE.ConeGeometry(.095,.30,6),secondary);finial.position.set(x,top+1.28,z);profile.add(finial);
    }
   }else if(skin==="biotech"){
