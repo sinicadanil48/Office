@@ -68,7 +68,7 @@ assert.deepEqual(Customization.palette("citadel"), {
   style: "citadel"
 });
 
-let cash = 100000;
+let cash = 500000;
 let stars = 100;
 let saveCalls = 0;
 let applyCalls = 0;
@@ -87,9 +87,18 @@ assert.equal(manager.buyAccessory("entrance").ok, true);
 assert.equal(manager.buyAccessory("entrance").reason, "owned");
 assert.equal(manager.buySkin("cyberpunk").ok, true);
 assert.equal(profile.towerSkinId, "cyberpunk");
+const starsBeforePremium = stars;
+assert.equal(manager.buySkin("golden").ok, true, "Golden Emirate must be purchasable with in-game cash");
+assert.equal(manager.buySkin("citadel").ok, true, "Citadel must be purchasable with in-game cash");
+assert.equal(profile.towerSkinId, "citadel");
+assert.equal(stars, starsBeforePremium, "Premium tower architectures must not consume premium stars");
+assert.equal(Customization.SKINS.find(skin => skin.id === "golden").currency, "cash");
+assert.equal(Customization.SKINS.find(skin => skin.id === "citadel").currency, "cash");
 assert.equal(manager.selectSkin("standard"), true);
-assert.ok(saveCalls >= 3, "purchases and style changes persist");
-assert.ok(applyCalls >= 2, "skin changes notify the scene renderer");
+assert.ok(saveCalls >= 5, "purchases and style changes persist");
+assert.ok(applyCalls >= 4, "skin changes notify the scene renderer");
+assert.ok(designSource.includes('name = "GlassVIPCanopy"') && designSource.includes("PhotovoltaicGlassPanels") && designSource.includes("0x668d99"), "VIP parking must use a light glass canopy instead of dark slats above the vehicles");
+assert.ok(designSource.includes('cachedGeometry("box:unit"') && designSource.includes('new THREE.BoxGeometry(1, 1, 1)'), "Accessory assemblies must scale a shared unit box instead of allocating dimension-specific box buffers");
 
 const readOnly = Customization.create({
   getProfile: () => profile,
