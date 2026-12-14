@@ -6250,13 +6250,13 @@ function towerBuildOverview(mainStack=false,overviewMode=towerOverviewMode,inclu
  }
  // Only the selected building occupies the central apron at any moment.
  if(!mainStack&&landscape){
-  const plotWidth=landscape.activePlotWidth,plotDepth=landscape.activePlotDepth,
+  const plotWidth=landscape.activePlotWidth,plotDepth=landscape.activePlotDepth,plotCenterZ=Number(landscape.activePlotCenterZ)||0,
    foundation=makeMat(landscape.garageMode?0x4b5961:0x263b4b,.76,.22),
    trim=makeMat(landscape.garageMode?0x87949a:0x81949e,.38,.52),
    lobbyMarker=makeMat(0x2a8793,.34,.45,{emissive:0x15505b,emissiveIntensity:.42});
-  box(root,plotWidth,.18,plotDepth,foundation,0,-.17,0);
-  box(root,plotWidth+.08,.045,plotDepth+.08,trim,0,-.055,0);
-  if(!landscape.garageMode)box(root,plotWidth*.28,.08,.12,lobbyMarker,0,-.005,plotDepth/2+.15);
+  box(root,plotWidth,.18,plotDepth,foundation,0,-.17,plotCenterZ);
+  box(root,plotWidth+.08,.045,plotDepth+.08,trim,0,-.055,plotCenterZ);
+  if(!landscape.garageMode)box(root,plotWidth*.28,.08,.12,lobbyMarker,0,-.005,plotCenterZ+plotDepth/2+.15);
  }
  const buildTowerFloor=(floor,index)=>{
   const y=index*FLOOR_SPACING,active=Number(floor.id)===Number(activeFloorId),level=new THREE.Group();
