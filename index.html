@@ -6455,6 +6455,7 @@ function towerBuildOverview(mainStack=false,overviewMode=towerOverviewMode,inclu
   }else if(skin==="biotech"){
    // Continuous planted terraces, vertical green ribs and a glass rooftop conservatory.
    const planters=[],foliage=[],terraceFrames=[];
+   const unitBoxGeometry=towerGeometry("box|1|1|1",()=>new THREE.BoxGeometry(1,1,1));
    for(let floorIndex=0;floorIndex<floors.length;floorIndex++){
     const y=floorIndex*FLOOR_SPACING+.38;
     for(const x of [-1,1]){
@@ -6466,8 +6467,8 @@ function towerBuildOverview(mainStack=false,overviewMode=towerOverviewMode,inclu
      }
     }
    }
-   const terraceMesh=new THREE.InstancedMesh(shared.boxGeometry,trim,terraceFrames.length);
-   const planterMesh=new THREE.InstancedMesh(shared.boxGeometry,frame,planters.length);
+   const terraceMesh=new THREE.InstancedMesh(unitBoxGeometry,trim,terraceFrames.length);
+   const planterMesh=new THREE.InstancedMesh(unitBoxGeometry,frame,planters.length);
    const leafMaterial=makeMat(0x39875b,.86,.04,{roughness:.9});
    const foliageMesh=new THREE.InstancedMesh(new THREE.IcosahedronGeometry(.5,1),leafMaterial,foliage.length);
    const dummy=new THREE.Object3D();
