@@ -6285,7 +6285,9 @@ function towerBuildOverview(mainStack=false,overviewMode=towerOverviewMode,inclu
   freezeThreeStaticTransforms(profile);
   return profile;
  }
+ const towerArchitectureProfileCache=new Map();
  let towerArchitectureProfile=buildTowerArchitectureProfile();
+ if(towerArchitectureProfile)towerArchitectureProfileCache.set(state.towerSkinId||"standard",towerArchitectureProfile);
  let previewHit=null;
  if(upperFloorPreviewOn&&!mainStack&&overviewMode==="tower"){
   const plan=OfficeBuildingFloors.nextPlan(buildingFloors,gridSize);
@@ -6405,10 +6407,14 @@ function towerBuildOverview(mainStack=false,overviewMode=towerOverviewMode,inclu
    window.OfficeTowerCustomization.decorateRoof(THREE,roofArchitectureDetails,selected,maxFloorSize,(floors.length-1)*FLOOR_SPACING+FLOOR_WALL_HEIGHT+.11);
    freezeThreeStaticTransforms(roofArchitectureDetails);
   }
-  if(towerArchitectureProfile){
-   const old=towerArchitectureProfile;root.remove(old);disposeTowerArchitectureSubtree(old);towerArchitectureProfile=null;
+  if(towerArchitectureProfile)towerArchitectureProfile.visible=false;
+  if(towerArchitectureProfileCache.has(selected)){
+   towerArchitectureProfile=towerArchitectureProfileCache.get(selected);
+   towerArchitectureProfile.visible=true;
+  }else{
+   towerArchitectureProfile=buildTowerArchitectureProfile();
+   if(towerArchitectureProfile)towerArchitectureProfileCache.set(selected,towerArchitectureProfile);
   }
-  towerArchitectureProfile=buildTowerArchitectureProfile();
   root.updateMatrixWorld(true);
   threeCameraCacheKey="";
   requestThreeRender?.();
