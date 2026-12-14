@@ -526,3 +526,6 @@ assert.ok(html.includes('&&!document.body.classList.contains("tower-battle-open"
 assert.ok(!html.includes("setThreeAdaptivePixelRatio") && !html.includes("threeAdaptivePixelRatio"), "Performance handling must not reduce the rendering resolution to hide frame-time problems");
 
 assert.ok(towerSource.includes("const towerPrimitiveGeometries=new Map()") && towerSource.includes('towerGeometry("box|"') && towerSource.includes('towerGeometry("cylinder|"') && towerSource.includes('towerGeometry("sphere|"'), "The Tower overview must reuse immutable box, cylinder and sphere GPU buffers across repeated architectural parts");
+
+assert.ok(html.includes("function buildTowerArchitectureProfile()") && html.includes('if(skin==="standard"){') && html.includes('else if(skin==="cyberpunk"){') && html.includes('else if(skin==="golden"){') && html.includes('else if(skin==="biotech"){') && html.includes('else if(skin==="citadel"){'), "Exterior skyscraper architecture must have five distinct structural profiles and rooflines");
+assert.ok(html.includes("const towerKeepOut")===false || html.includes("towerOverviewGroup.userData"), "Exterior architecture must remain part of the existing full-quality Tower scene");
