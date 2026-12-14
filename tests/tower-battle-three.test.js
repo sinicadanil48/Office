@@ -29,7 +29,7 @@ const root={
 assert.equal(arena.mount(root,{}),null,"A device without a loaded WebGL context must gracefully use the existing Canvas fallback");
 assert.equal(arena.mount(null,{}),null,"A missing arena root must be harmless");
 
-assert.equal(arena.version,16,"The arena API exposes the rebuilt city arena, curved weapons and exact shield collision");
+assert.equal(arena.version,17,"The arena API exposes the rebuilt city arena, curved weapons and exact shield collision");
 const sphereEntry=arena.intersectUnitSphereSegment({x:-2,y:0,z:0},{x:2,y:0,z:0});
 assert.ok(Math.abs(sphereEntry-.25)<1e-9,"Shield collision must return the first segment contact with the unit sphere");
 assert.equal(arena.intersectUnitSphereSegment({x:0,y:0,z:0},{x:2,y:0,z:0}),0,"A projectile already inside an active shield must be stopped at its current position");
@@ -54,6 +54,7 @@ assert.ok(source.includes("!emped") && source.includes("Math.max(playerTower.use
 assert.ok(source.includes("function createRocketModel(") && source.includes("new THREE.CylinderGeometry(.058,.071,.48,12)") && source.includes("trailPuffs") && source.includes("spread"), "Assault doctrine must launch detailed metallic rockets with separated exhaust and smoke puffs, not thin line trails");
 assert.ok(!source.includes("trailGeometry")&&!source.includes("trailPositions")&&!source.includes("new THREE.Line(trail"), "Rocket trails must use separated exhaust puffs instead of a thin connected line");
 assert.ok(source.includes("road.visible=!previewMode") && source.includes("if(!previewMode){scene.add(car);traffic.push") && source.includes("showcaseBase"), "The lobby tower preview must use an architectural display podium and never place traffic through the building");
+assert.ok(source.includes('previewDistrict.name="LobbyCorporateBoulevard"') && source.includes("new THREE.PlaneGeometry(29,4.2)") && source.includes("previewCar(-8.25,-7.52") && source.includes("halfWidth=previewMode?3.75:5.7"), "The battle lobby must show a wider urban boulevard with flank towers and static cars outside the combat lane");
 assert.ok(source.includes("const weaponRigs=[]") && source.includes("function weaponOrigin(") && source.includes("function addLaserBeam("), "Each tower must have roof-mounted weapon hardpoints with world-space firing origins and animated laser weapons");
 assert.ok(source.includes("function shieldSurfacePoint(") && source.includes("local.normalize();") && source.includes("return shield.localToWorld(local);"), "Shield hit flashes must render at the true world-space impact point, including the far side of the dome");
 assert.ok(source.includes("function clearBeam(") && source.includes("beams.forEach(clearBeam)") && source.includes("item.segments.length"), "The segmented laser beam and its pulses must be safely disposed when battles reset or the arena closes");
