@@ -29,7 +29,7 @@ const root={
 assert.equal(arena.mount(root,{}),null,"A device without a loaded WebGL context must gracefully use the existing Canvas fallback");
 assert.equal(arena.mount(null,{}),null,"A missing arena root must be harmless");
 
-assert.equal(arena.version,17,"The arena API exposes the rebuilt city arena, curved weapons and exact shield collision");
+assert.equal(arena.version,18,"The arena API exposes the rebuilt city arena, curved weapons and exact shield collision");
 const sphereEntry=arena.intersectUnitSphereSegment({x:-2,y:0,z:0},{x:2,y:0,z:0});
 assert.ok(Math.abs(sphereEntry-.25)<1e-9,"Shield collision must return the first segment contact with the unit sphere");
 assert.equal(arena.intersectUnitSphereSegment({x:0,y:0,z:0},{x:2,y:0,z:0}),0,"A projectile already inside an active shield must be stopped at its current position");
@@ -110,6 +110,7 @@ assert.ok(source.includes("if(node.textContent!==text)node.textContent=text") &&
 assert.ok(source.includes("if(centerGroup.visible){") && source.includes("if(Math.abs(data.collapsePivot.rotation.x-pivotX)>.00001"), "Hidden arena ornaments must not animate and idle tower pivots must not be rewritten every rendered frame");
 
 assert.ok(source.includes('if(architectureSkin==="standard"){') && source.includes('else if(architectureSkin==="cyberpunk"){') && source.includes('else if(architectureSkin==="golden"){') && source.includes('else if(architectureSkin==="biotech"){') && source.includes('else if(architectureSkin==="citadel"){'), "Every battle tower skin must have its own structural massing branch rather than only palette changes");
+assert.ok(source.includes("profileBeamBatches=new Map()") && source.includes("new THREE.InstancedMesh(shared.boxGeometry,batchMaterial,transforms.length)") && source.includes("Neo-industrial tower"), "Battle tower structural beams must be batched by material and the cyberpunk silhouette must use the new restrained design");
 assert.ok(source.includes("const coreGeometry=architectureSkin===") && source.includes("const coreScaleX=architectureSkin===") && source.includes("structure.userData.hasStructuralProfile=true"), "Battle tower structural cores must change geometry and proportions for the selected architectural style");
 assert.ok(source.includes("terraceItems=[]") && source.includes("const greenhouseMat=") && source.includes("new THREE.CylinderGeometry(.22,.46,spec.height+1.05,5)"), "Bio-Tech and Citadel towers must use their distinctive planted terraces and armored bastions");
 assert.ok(source.includes('const pavingTexture=makeCanvasTexture') && source.includes('const turfTexture=makeCanvasTexture') && source.includes('ExecutiveArenaLandscapedDistrict'), "The arena ground must use detailed stone paving and landscaped turf instead of a flat grey floor and primitive bushes");
