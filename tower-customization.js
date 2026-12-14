@@ -16,8 +16,6 @@
   const ACCESSORIES = [];
 
   const VALID_SKINS = new Set(SKINS.map(item => item.id));
-  const VALID_ACCESSORIES = new Set(ACCESSORIES.map(item => item.id));
-  const clamp = (value, min, max) => Math.max(min, Math.min(max, Number(value) || 0));
   const unique = values => [...new Set((Array.isArray(values) ? values : []).filter(value => typeof value === "string"))];
 
   function normalize(profile) {
