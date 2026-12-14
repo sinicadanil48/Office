@@ -709,101 +709,176 @@
     return group;
   }
   function decorateFloor(THREE, parent, skinId, floorSize, wallHeight, floorIndex) {
-    const skin = getSkin(skinId);
-    const size = Math.max(3, Number(floorSize) || 6.3);
-    const half = size / 2;
-    const y = Math.max(0.8, Number(wallHeight) || 2.1);
-    const accent = makeMaterial(THREE, skin.glow, 0.26, 0.52, { emissive: skin.glow, emissiveIntensity: 0.72 });
-    const secondary = makeMaterial(THREE, skin.red, 0.28, 0.5, { emissive: skin.red, emissiveIntensity: 0.44 });
-    const metal = makeMaterial(THREE, skin.gold, 0.32, 0.78);
-    const frame = makeMaterial(THREE, skin.frame, 0.44, 0.72);
-    const line = 0.035;
+    const skin = getSkin(skinId), size = Math.max(3, Number(floorSize) || 6.3);
+    const half = size / 2, h = Math.max(.8, Number(wallHeight) || 2.1);
+    const frame = makeMaterial(THREE, skin.frame, .34, .82);
+    const trim = makeMaterial(THREE, skin.gold, .23, .86, { clearcoat: .8 });
+    const accent = makeMaterial(THREE, skin.glow, .24, .58, { emissive: skin.glow, emissiveIntensity: .6 });
+    const secondary = makeMaterial(THREE, skin.red, .28, .58, { emissive: skin.red, emissiveIntensity: .34 });
+    const add = (geometry, material, x, y, z, rotation) => addBox(THREE, parent, geometry, material, x, y, z, rotation);
+    const box = (w, height, d, material, x, y, z, rotation) =>
+      add(new THREE.BoxGeometry(w, height, d), material, x, y, z, rotation);
+    const corniceY = h - .09, outer = half + .10;
     if (skinId === "standard") {
-      const band = makeMaterial(THREE, 0xd4ad70, 0.3, 0.78, { emissive: 0x6a4b22, emissiveIntensity: 0.16 });
-      addBox(THREE, parent, new THREE.BoxGeometry(size + 0.22, 0.035, 0.045), band, 0, y - 0.02, half + 0.09);
-      addBox(THREE, parent, new THREE.BoxGeometry(0.045, 0.035, size + 0.22), band, half + 0.09, y - 0.02, 0);
+      for (const x of [-1, 1]) for (const z of [-1, 1]) {
+        box(.105, h, .105, frame, x * outer, h / 2, z * outer);
+        box(.026, h * .84, .026, trim, x * (outer + .06), h * .49, z * (outer + .06));
+      }
+      box(size + .22, .075, .16, trim, 0, corniceY, half + .05);
+      box(.16, .075, size + .22, trim, half + .05, corniceY, 0);
     } else if (skinId === "cyberpunk") {
-      addBox(THREE, parent, new THREE.BoxGeometry(size + 0.25, line, 0.055), accent, 0, y - 0.025, half + 0.1);
-      addBox(THREE, parent, new THREE.BoxGeometry(0.055, line, size + 0.25), secondary, half + 0.1, y - 0.025, 0);
-      for (const x of [-half, half]) addBox(THREE, parent, new THREE.BoxGeometry(0.045, y, 0.045), accent, x, y / 2, half + 0.1);
+      for (const side of [-1, 1]) {
+        const blade = box(.19, h * 1.04, .20, frame, side * (half + .18), h * .52, 0);
+        blade.rotation.z = side * -.08;
+        const light = box(.035, h * .78, .04, accent, side * (half + .31), h * .50, .10);
+        light.rotation.z = side * -.08;
+      }
+      for (const y of [.23, .72]) {
+        box(size + .64, .095, .30, frame, 0, h * y, half + .18);
+        box(.30, .095, size + .64, frame, half + .18, h * y, 0);
+      }
+      box(size * .55, .045, .045, secondary, 0, h * .16, -half - .14);
     } else if (skinId === "golden") {
-      for (const side of [-1, 1]) {
-        addBox(THREE, parent, new THREE.BoxGeometry(size + 0.2, 0.065, 0.1), metal, 0, y - 0.03, side * (half + 0.08));
-        addBox(THREE, parent, new THREE.BoxGeometry(0.1, 0.065, size + 0.2), metal, side * (half + 0.08), y - 0.03, 0);
+      for (const x of [-1, 1]) for (const z of [-1, 1]) {
+        const column = new THREE.Mesh(new THREE.CylinderGeometry(.085, .13, h + .10, 10), trim);
+        column.position.set(x * (half + .13), h / 2, z * (half + .13));
+        parent.add(column);
+        const capital = new THREE.Mesh(new THREE.CylinderGeometry(.18, .18, .10, 10), accent);
+        capital.position.set(x * (half + .13), h - .04, z * (half + .13));
+        parent.add(capital);
       }
-      for (const x of [-half + 0.09, half - 0.09]) addBox(THREE, parent, new THREE.BoxGeometry(0.08, y, 0.08), metal, x, y / 2, half + 0.06);
+      for (const side of [-1, 1]) {
+        box(size + .40, .10, .22, trim, 0, corniceY, side * (half + .12));
+        box(.22, .10, size + .40, trim, side * (half + .12), corniceY, 0);
+      }
     } else if (skinId === "biotech") {
-      const planters = [], leaves = [];
-      for (let i = 0; i < 5; i++) {
-        const x = -half + 0.5 + i * ((size - 1) / 4);
-        planters.push({ x, y: -0.005, z: half + 0.16, sx: 0.36, sy: 0.08, sz: 0.28 });
-        leaves.push({ x, y: 0.19, z: half + 0.16, sx: 0.2, sy: 0.32, sz: 0.18 });
+      const trays = [], foliage = [], ribs = [];
+      for (let i = 0; i < 6; i++) {
+        const x = -half + .48 + i * ((size - .96) / 5);
+        trays.push({ x, y: .035, z: half + .18, sx: .33, sy: .075, sz: .28 });
+        foliage.push({ x, y: .24, z: half + .18, sx: .22, sy: .27 + (i % 2) * .06, sz: .20 });
       }
-      addInstanced(THREE, parent, new THREE.BoxGeometry(1, 1, 1), frame, planters);
-      addInstanced(THREE, parent, new THREE.IcosahedronGeometry(0.5, 0), makeMaterial(THREE, 0x58a778, 0.86, 0.02), leaves);
-      addBox(THREE, parent, new THREE.BoxGeometry(size + 0.2, 0.025, 0.035), accent, 0, y - 0.03, half + 0.12);
+      for (const x of [-1, 1]) ribs.push({ x: x * (half + .10), y: h / 2, z: 0, sx: .075, sy: h, sz: .075 });
+      addInstanced(THREE, parent, new THREE.BoxGeometry(1, 1, 1), frame, trays);
+      addInstanced(THREE, parent, new THREE.IcosahedronGeometry(.5, 1), makeMaterial(THREE, 0x4c9667, .9, .02), foliage);
+      addInstanced(THREE, parent, new THREE.BoxGeometry(1, 1, 1), accent, ribs);
+      box(size + .24, .045, .09, trim, 0, corniceY, half + .12);
     } else if (skinId === "citadel") {
-      for (const side of [-1, 1]) {
-        addBox(THREE, parent, new THREE.BoxGeometry(0.22, y * 1.05, 0.26), frame, side * (half + 0.08), y * 0.5, side * (half + 0.08), { z: side * -0.15 });
-        addBox(THREE, parent, new THREE.BoxGeometry(size + 0.24, 0.052, 0.08), secondary, 0, y - 0.035, side * (half + 0.1));
+      for (const x of [-1, 1]) {
+        const pier = box(.30, h * 1.08, .42, frame, x * (half + .12), h * .52, 0);
+        pier.rotation.z = x * -.16;
+        box(.075, h * .72, .055, secondary, x * (half + .25), h * .49, half + .17);
       }
-      for (const side of [-1, 1]) addBox(THREE, parent, new THREE.BoxGeometry(0.06, 0.035, size + 0.24), secondary, side * (half + 0.1), y - 0.035, 0);
+      for (const side of [-1, 1]) {
+        box(size + .38, .13, .22, frame, 0, corniceY, side * (half + .12));
+        box(.22, .13, size + .38, frame, side * (half + .12), corniceY, 0);
+      }
     }
     parent.userData.architectureSkinId = skinId;
   }
 
   function decorateRoof(THREE, parent, skinId, roofSize, roofY) {
-    const skin = getSkin(skinId);
-    const size = Math.max(3, Number(roofSize) || 6.3);
-    const accent = makeMaterial(THREE, skin.glow, 0.25, 0.58, { emissive: skin.glow, emissiveIntensity: 0.85 });
-    const metal = makeMaterial(THREE, skin.gold, 0.28, 0.78, { emissive: skin.gold, emissiveIntensity: 0.16 });
-    const dark = makeMaterial(THREE, skin.frame, 0.42, 0.66);
-    if (skinId === "biotech") {
-      const panelMaterial = makeMaterial(THREE, 0x234f60, 0.22, 0.72, { emissive: 0x153448, emissiveIntensity: 0.22 });
-      const panels = [];
-      for (let i = 0; i < 8; i++) panels.push({ x: -size * 0.34 + i * size * 0.098, y: roofY + 0.16, z: -size * 0.27, sx: 0.34, sy: 0.045, sz: 0.72, rx: -0.16 });
-      addInstanced(THREE, parent, new THREE.BoxGeometry(1, 1, 1), panelMaterial, panels);
-      for (const x of [-size * 0.34, size * 0.34]) {
-        addBox(THREE, parent, new THREE.BoxGeometry(0.08, 1.4, 0.08), metal, x, roofY + 0.72, 0);
-        addBox(THREE, parent, new THREE.BoxGeometry(0.035, 1.05, 0.035), accent, x, roofY + 0.8, 0);
+    const skin = getSkin(skinId), size = Math.max(3, Number(roofSize) || 6.3), half = size / 2;
+    const frame = makeMaterial(THREE, skin.frame, .32, .82);
+    const trim = makeMaterial(THREE, skin.gold, .23, .88, { emissive: skin.gold, emissiveIntensity: .2 });
+    const accent = makeMaterial(THREE, skin.glow, .22, .58, { emissive: skin.glow, emissiveIntensity: .8 });
+    const secondary = makeMaterial(THREE, skin.red, .25, .6, { emissive: skin.red, emissiveIntensity: .55 });
+    const box = (w, h, d, material, x, y, z) => addBox(THREE, parent, new THREE.BoxGeometry(w, h, d), material, x, y, z);
+    if (skinId === "standard") {
+      box(size * .72, .28, size * .72, frame, 0, roofY + .15, 0);
+      box(size * .49, .85, size * .44, trim, 0, roofY + .69, 0);
+      for (const x of [-.78, .78]) {
+        box(.075, 1.35, .075, frame, x, roofY + .83, 0);
+        box(.025, 1.08, .03, accent, x, roofY + .88, .06);
       }
+      const beacon = new THREE.Mesh(new THREE.SphereGeometry(.11, 12, 10), new THREE.MeshBasicMaterial({ color: skin.glow }));
+      beacon.position.set(0, roofY + 1.44, 0); parent.add(beacon);
     } else if (skinId === "cyberpunk") {
-      addBox(THREE, parent, new THREE.BoxGeometry(0.11, 2.2, 0.11), dark, 0, roofY + 1.15, 0);
-      const orb = new THREE.Mesh(new THREE.IcosahedronGeometry(0.32, 1), new THREE.MeshBasicMaterial({ color: skin.glow }));
-      orb.position.set(0, roofY + 2.35, 0);
-      parent.add(orb);
-      const ring = new THREE.Mesh(new THREE.TorusGeometry(0.52, 0.025, 8, 40), accent);
-      ring.position.set(0, roofY + 2.25, 0);
-      parent.add(ring);
+      for (const x of [-.82, .82]) {
+        box(.16, 2.15, .16, frame, x, roofY + 1.06, 0);
+        const spike = new THREE.Mesh(new THREE.ConeGeometry(.15, .65, 6), accent);
+        spike.position.set(x, roofY + 2.43, 0); parent.add(spike);
+      }
+      const ring = new THREE.Mesh(new THREE.TorusGeometry(1.05, .035, 8, 48), secondary);
+      ring.position.y = roofY + 1.93; parent.add(ring);
+      ring.rotation.x = Math.PI / 2;
+      box(size * .62, .08, .62, frame, 0, roofY + .12, 0);
     } else if (skinId === "golden") {
-      for (let i = 0; i < 4; i++) {
-        const x = -0.72 + i * 0.48;
-        addBox(THREE, parent, new THREE.BoxGeometry(0.11, 0.85 + (i === 1 || i === 2 ? 0.4 : 0), 0.11), metal, x, roofY + 0.44 + (i === 1 || i === 2 ? 0.2 : 0), 0);
+      const plinth = new THREE.Mesh(new THREE.CylinderGeometry(.60, 1.08, .48, 8), trim);
+      plinth.position.y = roofY + .32; parent.add(plinth);
+      for (let i = 0; i < 8; i++) {
+        const angle = i * Math.PI / 4, x = Math.cos(angle) * .84, z = Math.sin(angle) * .84;
+        const column = new THREE.Mesh(new THREE.CylinderGeometry(.045, .075, 1.10, 8), trim);
+        column.position.set(x, roofY + .92, z); parent.add(column);
       }
-      const crown = new THREE.Mesh(new THREE.ConeGeometry(0.55, 0.8, 5), metal);
-      crown.position.set(0, roofY + 1.35, 0);
-      parent.add(crown);
+      const crown = new THREE.Mesh(new THREE.ConeGeometry(.72, 1.05, 8), trim);
+      crown.position.y = roofY + 1.52; parent.add(crown);
+      box(size * .70, .12, size * .70, frame, 0, roofY + .08, 0);
+    } else if (skinId === "biotech") {
+      const solar = [], ribs = [];
+      const solarMaterial = makeMaterial(THREE, 0x244d62, .22, .78, { emissive: 0x12374b, emissiveIntensity: .2 });
+      for (let i = 0; i < 8; i++) solar.push({ x: -size * .34 + i * size * .098, y: roofY + .20, z: -size * .25, sx: .34, sy: .045, sz: .72, rx: -.14 });
+      for (let i = 0; i < 8; i++) solar.push({ x: -size * .34 + i * size * .098, y: roofY + .20, z: size * .25, sx: .34, sy: .045, sz: .72, rx: -.14 });
+      addInstanced(THREE, parent, new THREE.BoxGeometry(1, 1, 1), solarMaterial, solar);
+      for (const x of [-size * .34, size * .34]) ribs.push({ x, y: roofY + .72, z: 0, sx: .055, sy: 1.42, sz: .055 });
+      addInstanced(THREE, parent, new THREE.BoxGeometry(1, 1, 1), trim, ribs);
+      const glassMat = new THREE.MeshPhysicalMaterial({ color: 0x9bdac5, transparent: true, opacity: .20, roughness: .12, metalness: .08, clearcoat: 1, depthWrite: false, side: THREE.DoubleSide });
+      const dome = new THREE.Mesh(new THREE.SphereGeometry(1, 24, 12, 0, Math.PI * 2, 0, Math.PI / 2), glassMat);
+      dome.scale.set(1.25, .82, 1.02); dome.position.y = roofY + .28; parent.add(dome);
+      const ring = new THREE.Mesh(new THREE.TorusGeometry(1.16, .028, 8, 48), accent);
+      ring.position.y = roofY + .28; ring.rotation.x = Math.PI / 2; parent.add(ring);
     } else if (skinId === "citadel") {
-      for (const side of [-1, 1]) {
-        addBox(THREE, parent, new THREE.BoxGeometry(0.28, 1.5, 0.28), dark, side * size * 0.35, roofY + 0.72, 0, { z: side * -0.18 });
+      for (const x of [-1, 1]) for (const z of [-1, 1]) {
+        const bastion = new THREE.Mesh(new THREE.CylinderGeometry(.19, .36, 1.48, 6), frame);
+        bastion.position.set(x * (half - .22), roofY + .70, z * (half - .22)); parent.add(bastion);
+        const cap = new THREE.Mesh(new THREE.ConeGeometry(.30, .50, 6), trim);
+        cap.position.set(x * (half - .22), roofY + 1.69, z * (half - .22)); parent.add(cap);
       }
-      addBox(THREE, parent, new THREE.BoxGeometry(size * 0.72, 0.055, 0.09), accent, 0, roofY + 0.23, size * 0.34);
+      box(size + .20, .20, .22, frame, 0, roofY + .14, half - .12);
+      box(.22, .20, size + .20, frame, half - .12, roofY + .14, 0);
+      const command = new THREE.Mesh(new THREE.CylinderGeometry(.22, .34, .88, 8), frame);
+      command.position.set(0, roofY + .58, 0); parent.add(command);
+      const beacon = new THREE.Mesh(new THREE.OctahedronGeometry(.18, 1), secondary);
+      beacon.position.set(0, roofY + 1.12, 0); parent.add(beacon);
     }
   }
 
   function decorateOfficeFloor(THREE, parent, skinId, span, floorId) {
-    const skin = getSkin(skinId);
-    const size = Math.max(4, Number(span) || 7);
-    const band = makeMaterial(THREE, skin.glow, 0.28, 0.56, { emissive: skin.glow, emissiveIntensity: 0.42 });
-    const trim = makeMaterial(THREE, skin.gold, 0.32, 0.68);
-    const center = size / 2;
-    if (skinId === "biotech") {
-      // Corner planters are intentionally omitted from office floors.
+    const skin = getSkin(skinId), size = Math.max(4, Number(span) || 7), half = size / 2;
+    const band = makeMaterial(THREE, skin.glow, .26, .56, { emissive: skin.glow, emissiveIntensity: .46 });
+    const trim = makeMaterial(THREE, skin.gold, .28, .74);
+    const frame = makeMaterial(THREE, skin.frame, .34, .82);
+    const beam = (w, h, d, material, x, y, z, rz = 0) => {
+      const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), material);
+      mesh.position.set(x, y, z); mesh.rotation.z = rz; parent.add(mesh); return mesh;
+    };
+    if (skinId === "standard") {
+      beam(size * .84, .035, .045, trim, half, .065, .18);
+      for (const x of [.12, size - .12]) beam(.035, .95, .035, frame, x, .48, .12);
+    } else if (skinId === "cyberpunk") {
+      for (const x of [.12, size - .12]) beam(.045, 1.10, .045, band, x, .54, .12, x < half ? -.09 : .09);
+      beam(size * .76, .025, .04, trim, half, .08, .16);
+    } else if (skinId === "golden") {
+      beam(size * .86, .075, .11, trim, half, .08, .16);
+      for (const x of [.16, size - .16]) {
+        const column = new THREE.Mesh(new THREE.CylinderGeometry(.055, .075, .92, 8), trim);
+        column.position.set(x, .48, .16); parent.add(column);
+      }
+    } else if (skinId === "biotech") {
+      const planters = [], leaves = [];
+      for (const x of [.62, size - .62]) {
+        planters.push({ x, y: .09, z: .20, sx: .35, sy: .18, sz: .34 });
+        leaves.push({ x, y: .31, z: .20, sx: .23, sy: .30, sz: .22 });
+      }
+      addInstanced(THREE, parent, new THREE.BoxGeometry(1, 1, 1), frame, planters);
+      addInstanced(THREE, parent, new THREE.IcosahedronGeometry(.5, 1), makeMaterial(THREE, 0x4d9769, .9, .02), leaves);
+      beam(size * .78, .025, .035, band, half, .07, .14);
     } else if (skinId === "citadel") {
-      for (const x of [0.15, size - 0.15]) addBox(THREE, parent, new THREE.BoxGeometry(0.055, 1.1, 0.055), band, x, 0.54, 0.15);
-    } else {
-      const line = skinId === "golden" ? trim : band;
-      addBox(THREE, parent, new THREE.BoxGeometry(size * 0.82, 0.028, 0.045), line, center, 0.07, 0.18);
+      for (const x of [.14, size - .14]) {
+        const pier = beam(.18, 1.16, .24, frame, x, .54, .12, x < half ? -.10 : .10);
+        pier.userData.armoredPier = true;
+      }
+      beam(size * .86, .055, .10, trim, half, .08, .16);
     }
     parent.userData.architectureSkinId = skinId;
     parent.userData.architectureFloorId = Number(floorId) || 0;
