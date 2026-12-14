@@ -178,7 +178,7 @@
     const parkingWidth = 3.70;
     const backZ = -Math.max(4.95, towerHalf + parkDepth + sideClearance + 0.20);
     const requestedWidth = Number(site.siteWidth) > 0 ? Number(site.siteWidth) - 0.8 : size + 9.2;
-    const width = Math.max(size + 8.0, Math.min(18, requestedWidth));
+    const width = Math.max(size + 10.0, Math.min(18, requestedWidth));
     const halfWidth = width / 2;
     const depth = Math.max(size + parkDepth + sideClearance + 0.2, frontZ - backZ);
     const centerZ = (frontZ + backZ) / 2;
