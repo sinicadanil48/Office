@@ -174,14 +174,45 @@
    }
   });
   const concreteTexture=makeCanvasTexture((ctx,w,h)=>{
-   ctx.fillStyle="#8b8b83";ctx.fillRect(0,0,w,h);
-   for(let i=0;i<900;i++){
+   ctx.fillStyle="#747d7d";ctx.fillRect(0,0,w,h);
+   for(let i=0;i<1400;i++){
     const x=Math.random()*w,y=Math.random()*h;
-    ctx.fillStyle=i%2?"rgba(255,255,255,.045)":"rgba(22,28,31,.055)";
+    ctx.fillStyle=i%3===0?"rgba(255,255,255,.07)":"rgba(15,24,28,.085)";
     ctx.fillRect(x,y,1+Math.random()*4,1+Math.random()*3);
    }
-   ctx.strokeStyle="rgba(28,36,39,.11)";ctx.lineWidth=2;
-   for(let y=64;y<h;y+=128){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(w,y);ctx.stroke();}
+   ctx.strokeStyle="rgba(22,34,40,.16)";ctx.lineWidth=2;
+   for(let y=48;y<h;y+=96){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(w,y);ctx.stroke();}
+  });
+  const pavingTexture=makeCanvasTexture((ctx,w,h)=>{
+   ctx.fillStyle="#596469";ctx.fillRect(0,0,w,h);
+   const tile=64;
+   for(let y=0;y<h;y+=tile)for(let x=0;x<w;x+=tile){
+    const shade=78+((x/tile*7+y/tile*11)%4)*5;
+    const gradient=ctx.createLinearGradient(x,y,x+tile,y+tile);
+    gradient.addColorStop(0,"rgb("+(shade+12)+","+(shade+16)+","+(shade+18)+")");
+    gradient.addColorStop(1,"rgb("+shade+","+(shade+4)+","+(shade+6)+")");
+    ctx.fillStyle=gradient;ctx.fillRect(x+2,y+2,tile-4,tile-4);
+    ctx.strokeStyle="rgba(17,27,32,.42)";ctx.lineWidth=2;ctx.strokeRect(x+1,y+1,tile-2,tile-2);
+    ctx.strokeStyle="rgba(225,232,224,.08)";ctx.lineWidth=1;
+    ctx.beginPath();ctx.moveTo(x+7,y+tile-8);ctx.lineTo(x+tile-9,y+7);ctx.stroke();
+   }
+   for(let i=0;i<1100;i++){
+    ctx.fillStyle=i%2?"rgba(240,245,238,.045)":"rgba(8,17,22,.07)";
+    ctx.fillRect(Math.random()*w,Math.random()*h,1+Math.random()*2,1+Math.random()*2);
+   }
+  });
+  const turfTexture=makeCanvasTexture((ctx,w,h)=>{
+   ctx.fillStyle="#20392e";ctx.fillRect(0,0,w,h);
+   for(let i=0;i<5200;i++){
+    const x=Math.random()*w,y=Math.random()*h;
+    ctx.strokeStyle=i%4===0?"rgba(132,170,113,.38)":"rgba(75,125,83,.26)";
+    ctx.lineWidth=.6+Math.random()*1.1;
+    ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+(Math.random()-.5)*5,y-2-Math.random()*8);ctx.stroke();
+   }
+   for(let i=0;i<120;i++){
+    ctx.fillStyle="rgba(173,190,126,.13)";
+    ctx.beginPath();ctx.arc(Math.random()*w,Math.random()*h,1+Math.random()*2,0,Math.PI*2);ctx.fill();
+   }
   });
   const hexTexture=makeCanvasTexture((ctx,w,h)=>{
    ctx.clearRect(0,0,w,h);ctx.strokeStyle="rgba(142,255,241,.82)";ctx.lineWidth=2.2;
@@ -193,7 +224,7 @@
     ctx.closePath();ctx.stroke();
    }
   });
-  asphaltTexture.repeat.set(1.15,2.8);concreteTexture.repeat.set(5,4);hexTexture.repeat.set(1,1);
+  asphaltTexture.repeat.set(1.15,2.8);concreteTexture.repeat.set(5,4);pavingTexture.repeat.set(5,3.8);turfTexture.repeat.set(2.6,7.5);hexTexture.repeat.set(1,1);
   const shared={
    boxGeometry:new THREE.BoxGeometry(1,1,1),
    windowGeometry:new THREE.BoxGeometry(.5,.3,.035),
@@ -207,13 +238,15 @@
    sphereGeometry:new THREE.SphereGeometry(1,9,7),
    laserBeamGeometry:new THREE.CylinderGeometry(.78,1,1,12,1,true),
    laserCoreGeometry:new THREE.CylinderGeometry(.2,.24,1,10,1,true),
-   hexTexture,asphaltTexture,concreteTexture
+   hexTexture,asphaltTexture,concreteTexture,pavingTexture,turfTexture
   };
   const env={
-   floor:material(0x7d817d,0x071522,{map:concreteTexture,metalness:.08,roughness:.88}),
+   floor:material(0x909a98,0x071522,{map:pavingTexture,metalness:.08,roughness:.86}),
    asphalt:material(0x8b9698,0x09131a,{map:asphaltTexture,metalness:.23,roughness:.3}),
    platform:material(0x29343a,0x0d1d24,{metalness:.8,roughness:.3}),
-   sidewalk:material(0x77786f,0x111719,{map:concreteTexture,metalness:.12,roughness:.82}),
+   sidewalk:material(0x9ca5a0,0x111719,{map:pavingTexture,metalness:.12,roughness:.84}),
+   lawn:material(0x72906d,0x0d1b14,{map:turfTexture,metalness:0,roughness:1}),
+   soil:material(0x2d3b31,0x101b14,{roughness:.98,metalness:0}),
    curb:material(0x40474a,0x091116,{metalness:.68,roughness:.42}),
    steel:material(0x222b31,0x172b32,{emissiveIntensity:.28,metalness:.88,roughness:.24}),
    skyline:material(0x18232c,0x07111a,{metalness:.42,roughness:.65}),
@@ -339,16 +372,51 @@
   }
   skylineWindows.count=skylineWindowCount;skylineWindows.instanceMatrix.needsUpdate=true;
   if(skylineWindows.instanceColor)skylineWindows.instanceColor.needsUpdate=true;skyline.add(skylineWindows);
-  const park=new THREE.Group();scene.add(park);
+  const park=new THREE.Group();park.name="ExecutiveArenaLandscapedDistrict";scene.add(park);
+  const canopyTransforms=[],trunkTransforms=[],branchTransforms=[],grassTransforms=[];
   for(const side of [-1,1]){
+   const lawn=new THREE.Mesh(new THREE.PlaneGeometry(2.25,22.4),env.lawn);
+   lawn.rotation.x=-Math.PI/2;lawn.position.set(side*6.55,-.043,-1.55);park.add(lawn);
+   const lawnEdge=new THREE.Mesh(shared.boxGeometry,env.curb);
+   lawnEdge.scale.set(.075,.09,22.4);lawnEdge.position.set(side*5.38,-.005,-1.55);park.add(lawnEdge);
+   const walkEdge=new THREE.Mesh(shared.boxGeometry,env.deckEdge);
+   walkEdge.scale.set(.035,.025,22.2);walkEdge.position.set(side*7.66,-.018,-1.55);park.add(walkEdge);
    for(let i=0;i<4;i++){
-    const z=-7.6+i*4.15,x=side*(6.55+(i%2)*.28);
-    const planter=new THREE.Mesh(shared.boxGeometry,env.curb);planter.scale.set(1.18,.27,1.18);planter.position.set(x,.04,z);park.add(planter);
-    const trunk=new THREE.Mesh(shared.poleGeometry,env.treeTrunk);trunk.scale.set(.12,1.05,.12);trunk.position.set(x,.66,z);park.add(trunk);
-    const crown=new THREE.Mesh(shared.sphereGeometry,env.foliage);crown.scale.set(.61,.76,.58);crown.position.set(x,1.48,z);park.add(crown);
-    const crown2=new THREE.Mesh(shared.sphereGeometry,env.foliage);crown2.scale.set(.46,.58,.45);crown2.position.set(x+.25,1.75,z-.14);park.add(crown2);
+    const z=-7.6+i*4.15,x=side*(6.48+(i%2)*.20);
+    const bed=new THREE.Mesh(shared.boxGeometry,env.curb);bed.scale.set(1.56,.34,1.52);bed.position.set(x,.08,z);park.add(bed);
+    const soil=new THREE.Mesh(shared.boxGeometry,env.soil);soil.scale.set(1.40,.035,1.36);soil.position.set(x,.265,z);park.add(soil);
+    const rim=new THREE.Mesh(shared.boxGeometry,env.platform);rim.scale.set(1.48,.055,1.44);rim.position.set(x,.292,z);park.add(rim);
+    trunkTransforms.push({x,y:.98,z,sx:.16,sy:1.55,sz:.16});
+    for(let branch=0;branch<3;branch++){
+     const lean=branch-1;
+     branchTransforms.push({x:x+lean*.13,y:1.72+Math.abs(lean)*.06,z:z+(branch%2?.13:-.13),sx:.075,sy:.65,sz:.075,rz:lean*.32});
+    }
+    const crownLobes=[
+     {dx:-.34,dy:2.08,dz:-.15,sx:.73,sy:.73,sz:.70},
+     {dx:.30,dy:2.12,dz:.16,sx:.66,sy:.69,sz:.65},
+     {dx:0,dy:2.48,dz:-.02,sx:.66,sy:.72,sz:.62},
+     {dx:-.08,dy:1.86,dz:.30,sx:.48,sy:.49,sz:.44}
+    ];
+    for(let index=0;index<crownLobes.length;index++){
+     const lobe=crownLobes[index];
+     canopyTransforms.push({x:x+lobe.dx,y:lobe.dy,z:z+lobe.dz,sx:lobe.sx,sy:lobe.sy,sz:lobe.sz,ry:i*.22+index*.47,rx:(index-1)*.07});
+    }
+    for(let tuft=0;tuft<7;tuft++){
+     const tx=x-.55+tuft*.18;
+     grassTransforms.push({x:tx,y:.48,z:z+.56,sx:.12,sy:.30+(tuft%3)*.06,sz:.12,rz:(tuft-3)*.13});
+    }
    }
   }
+  const trunkBatch=new THREE.InstancedMesh(shared.poleGeometry,env.treeTrunk,trunkTransforms.length);
+  const branchBatch=new THREE.InstancedMesh(shared.poleGeometry,env.treeTrunk,branchTransforms.length);
+  const crownGeometry=new THREE.IcosahedronGeometry(.5,1);
+  const crownBatch=new THREE.InstancedMesh(crownGeometry,env.foliage,canopyTransforms.length);
+  const grassBatch=new THREE.InstancedMesh(new THREE.ConeGeometry(.5,1,5,1),new THREE.MeshStandardMaterial({color:0x668b59,roughness:.94}),grassTransforms.length);
+  const matrixDummy=new THREE.Object3D();
+  const writeBatch=(mesh,items)=>{for(let index=0;index<items.length;index++){const item=items[index];matrixDummy.position.set(item.x,item.y,item.z);matrixDummy.rotation.set(item.rx||0,item.ry||0,item.rz||0);matrixDummy.scale.set(item.sx,item.sy,item.sz);matrixDummy.updateMatrix();mesh.setMatrixAt(index,matrixDummy.matrix);}mesh.instanceMatrix.needsUpdate=true;};
+  writeBatch(trunkBatch,trunkTransforms);writeBatch(branchBatch,branchTransforms);writeBatch(crownBatch,canopyTransforms);writeBatch(grassBatch,grassTransforms);
+  park.add(trunkBatch,branchBatch,crownBatch,grassBatch);
+  // Long stone planters, grass strips and layered tree crowns replace the old spherical bushes.
   const streetLights=[];
   for(const side of [-1,1])for(let i=0;i<2;i++){
    const x=side*3.35,z=-5.4+i*10.4;
