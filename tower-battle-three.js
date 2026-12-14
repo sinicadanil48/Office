@@ -759,7 +759,6 @@
    const addTowerDynamics=tower=>{
     if(!tower)return;
     const data=tower.userData;
-    if(data.collapsePivot)dynamicNodes.add(data.collapsePivot);
     if(data.shieldWire)dynamicNodes.add(data.shieldWire);
     if(data.shieldRing)dynamicNodes.add(data.shieldRing);
     if(data.shieldHex)dynamicNodes.add(data.shieldHex);
@@ -1633,9 +1632,15 @@
      if(Math.abs(tower.position.x-x)>.00001||Math.abs(tower.position.y)>.00001||Math.abs(tower.position.z)>.00001){
       tower.position.set(x,0,0);tower.updateMatrix();
      }
-     data.collapsePivot.rotation.set(.025*Math.sin(t*1.4),0,pose.tilt);
+     const pivotX=.025*Math.sin(t*1.4),pivotZ=pose.tilt;
+     if(Math.abs(data.collapsePivot.rotation.x-pivotX)>.00001||Math.abs(data.collapsePivot.rotation.y)>.00001||Math.abs(data.collapsePivot.rotation.z-pivotZ)>.00001){
+      data.collapsePivot.rotation.set(pivotX,0,pivotZ);data.collapsePivot.updateMatrix();
+     }
     }else{
-     data.collapsePivot.rotation.set(hit?Math.sin(time*.055+index)*.012:0,Math.sin(t*.38+index)*.022,0);
+     const pivotX=hit?Math.sin(time*.055+index)*.012:0;
+     if(Math.abs(data.collapsePivot.rotation.x-pivotX)>.00001||Math.abs(data.collapsePivot.rotation.y)>.00001||Math.abs(data.collapsePivot.rotation.z)>.00001){
+      data.collapsePivot.rotation.set(pivotX,0,0);data.collapsePivot.updateMatrix();
+     }
      const shake=hit?Math.sin(time*.08+index)*.055:0,x=data.baseX+shake;
      if(Math.abs(tower.position.x-x)>.00001||Math.abs(tower.position.y)>.00001||Math.abs(tower.position.z)>.00001){
       tower.position.set(x,0,0);tower.updateMatrix();
