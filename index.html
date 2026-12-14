@@ -3840,6 +3840,42 @@ function corporateTowerFacadeProfile(span,wallHeight){
   center:edge+paneWidth/2+i*(paneWidth+gap),width:paneWidth,bottom,height:windowHeight
  }))});
 }
+function garageDoorOpeningWidth(gridSize){
+ const span=Math.max(3,Number(gridSize)||5);
+ // Keep the playable garage opening aligned with the exterior garage facade.
+ return Math.min(2.8,span*.66);
+}
+function addGarageRollerDoor(parent,gridSize,wallHeight){
+ if(!parent)return null;
+ const span=Math.max(3,Number(gridSize)||5),height=Math.max(.9,Number(wallHeight)||1.2);
+ const opening=garageDoorOpeningWidth(span),doorHeight=Math.min(1.04,Math.max(.72,height-.16));
+ const center=span/2,left=center-opening/2,bottom=.04,frontZ=-.166;
+ const frameMat=new THREE.MeshStandardMaterial({color:0x26333b,roughness:.48,metalness:.62});
+ const shutterMat=new THREE.MeshStandardMaterial({color:0x596a73,roughness:.56,metalness:.48});
+ const slatMat=new THREE.MeshStandardMaterial({color:0x93a0a5,roughness:.44,metalness:.58});
+ const accentMat=new THREE.MeshStandardMaterial({color:0x43c9c1,roughness:.38,metalness:.38,emissive:0x15514e,emissiveIntensity:.32});
+ const root=new THREE.Group();root.name="GarageRollerDoor";
+ const addBox=(w,h,d,x,y,z,material)=>{
+  const mesh=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),material);
+  mesh.position.set(x,y,z);mesh.castShadow=false;mesh.receiveShadow=false;root.add(mesh);return mesh;
+ };
+ // One static shutter panel with shallow horizontal slats; no per-frame animation.
+ const panelWidth=Math.max(.5,opening-.09);
+ addBox(panelWidth,doorHeight,.038,center,bottom+doorHeight/2,frontZ,shutterMat);
+ const slatCount=Math.max(6,Math.floor(doorHeight/.11));
+ for(let i=0;i<slatCount;i++){
+  const y=bottom+(i+.5)*doorHeight/slatCount;
+  addBox(panelWidth-.035,.016,.012,center,y,frontZ-.026,slatMat);
+ }
+ // Side guides and compact top roller housing keep the opening edges clean.
+ addBox(.045,doorHeight+.055,.072,left+.027,bottom+doorHeight/2,frontZ-.004,frameMat);
+ addBox(.045,doorHeight+.055,.072,left+opening-.027,bottom+doorHeight/2,frontZ-.004,frameMat);
+ addBox(opening+.13,.09,.13,center,bottom+doorHeight+.055,frontZ,frameMat);
+ addBox(opening-.15,.025,.018,center,bottom+.025,frontZ-.032,slatMat);
+ addBox(.22,.018,.014,center,bottom+.16,frontZ-.035,accentMat);
+ parent.add(root);
+ return root;
+}
 function addRoom3D(){
  if(threeFloorGroup){threeRoot.remove(threeFloorGroup);disposeThreeTree(threeFloorGroup);}
  threeFloorGroup=new THREE.Group();threeRoot.add(threeFloorGroup);
