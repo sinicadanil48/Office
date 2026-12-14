@@ -114,7 +114,11 @@
   const roundLabel=$("[data-arena-round]")||$("#tbLiveArenaRound");
   const ownLabel=$("[data-arena-player]")||$("#tbLiveArenaPlayer");
   const rivalLabel=$("[data-arena-opponent]")||$("#tbLiveArenaOpponent");
-  const say=(node,value)=>{if(node)node.textContent=String(value??"");};
+  const say=(node,value)=>{
+   if(!node)return;
+   const text=String(value??"");
+   if(node.textContent!==text)node.textContent=text;
+  };
   const hpNodes={
    player:{bar:$("[data-hp-player-bar]"),value:$("[data-hp-player-value]"),side:$("[data-hp-player]")},
    opponent:{bar:$("[data-hp-opponent-bar]"),value:$("[data-hp-opponent-value]"),side:$("[data-hp-opponent]")}
@@ -749,6 +753,32 @@
   function disposeTower(group){
    if(!group)return;scene.remove(group);releaseTree(group);
   }
+  function freezeStaticArenaTransforms(){
+   const dynamicNodes=new Set([stars]);
+   for(let index=0;index<traffic.length;index++)dynamicNodes.add(traffic[index].group);
+   const addTowerDynamics=tower=>{
+    if(!tower)return;
+    const data=tower.userData;
+    if(data.collapsePivot)dynamicNodes.add(data.collapsePivot);
+    if(data.shieldWire)dynamicNodes.add(data.shieldWire);
+    if(data.shieldRing)dynamicNodes.add(data.shieldRing);
+    if(data.shieldHex)dynamicNodes.add(data.shieldHex);
+    if(data.roofHalo)dynamicNodes.add(data.roofHalo);
+    const rigs=data.weaponRigs||[];
+    for(let index=0;index<rigs.length;index++){
+     if(rigs[index].barrel)dynamicNodes.add(rigs[index].barrel);
+     if(rigs[index].muzzleRing)dynamicNodes.add(rigs[index].muzzleRing);
+    }
+   };
+   addTowerDynamics(playerTower);addTowerDynamics(opponentTower);
+   scene.traverse(node=>{
+    if(typeof node.updateMatrix==="function")node.updateMatrix();
+    node.matrixAutoUpdate=dynamicNodes.has(node);
+    node.matrixWorldNeedsUpdate=true;
+   });
+   // The scene origin is immutable. Only the small set above keeps per-frame local matrix updates.
+   scene.updateMatrix();scene.matrixAutoUpdate=false;scene.updateMatrixWorld(true);
+  }
   function placeTowers(){
    disposeTower(playerTower);disposeTower(opponentTower);
    playerTower=towerFor("player",ownPower);
@@ -756,6 +786,7 @@
    else{opponentTower=towerFor("opponent",rivalPower);scene.add(playerTower,opponentTower);}
    const y=previewMode?playerTower.userData.spec.height*.48+1.1:Math.min(playerTower.userData.spec.height,opponentTower.userData.spec.height)*.48+1.1;
    centerGroup.position.set(0,y,-.45);
+   freezeStaticArenaTransforms();
   }
   placeTowers();
   function resize(){
@@ -840,7 +871,9 @@
     if(!tower)return;const data=tower.userData;
     data.damageMarks.forEach(mark=>{mark.parent?.remove(mark);mark.geometry.dispose();mark.material.dispose();});
     data.damageMarks=[];data.collapse=null;data.damageUntil=0;data.shieldUntil=0;data.shieldStrength=1;data.empUntil=0;data.chargeUntil=0;data.impactCount=0;data.damageTier=0;data.windows.forEach(windowRecord=>{windowRecord.mesh.setColorAt(windowRecord.index,windowRecord.baseColor);windowRecord.mesh.instanceColor.needsUpdate=true;});data.shield.material.uniforms.uOpacity.value=0;data.shieldWire.material.opacity=0;
-    tower.rotation.set(0,0,0);tower.position.set(data.baseX,0,0);tower.scale.set(1,1,1);data.collapsePivot.rotation.set(0,0,0);data.collapsePivot.position.set(0,.34,0);data.structure.rotation.set(0,0,0);data.structure.position.set(0,-.34,0);
+    tower.rotation.set(0,0,0);tower.position.set(data.baseX,0,0);tower.scale.set(1,1,1);tower.updateMatrix();
+    data.collapsePivot.rotation.set(0,0,0);data.collapsePivot.position.set(0,.34,0);data.collapsePivot.updateMatrix();
+    data.structure.rotation.set(0,0,0);data.structure.position.set(0,-.34,0);data.structure.updateMatrix();
    });
    paintHealth();
   }
@@ -893,14 +926,10 @@
    opponent:{inverse:new THREE.Matrix4(),start:new THREE.Vector3(),end:new THREE.Vector3(),hit:new THREE.Vector3()}
   };
   function prepareArenaWorldMatrices(){
-   if(playerTower){
-    playerTower.updateMatrixWorld(true);
-    shieldFrameScratch.player.inverse.copy(playerTower.userData.shield.matrixWorld).invert();
-   }
-   if(opponentTower){
-    opponentTower.updateMatrixWorld(true);
-    shieldFrameScratch.opponent.inverse.copy(opponentTower.userData.shield.matrixWorld).invert();
-   }
+   // Static scene nodes have frozen local matrices; this updates only animated transforms.
+   scene.updateMatrixWorld();
+   if(playerTower)shieldFrameScratch.player.inverse.copy(playerTower.userData.shield.matrixWorld).invert();
+   if(opponentTower)shieldFrameScratch.opponent.inverse.copy(opponentTower.userData.shield.matrixWorld).invert();
   }
   function shieldIntersection(tower,start,end,time){
    if(!tower||!start||!end)return null;
@@ -1329,12 +1358,15 @@
    tower.userData.chargeUntil=time+180;
   }
   const VOLLEY_VISUAL_MS=2100;
+  let lastDisplayedCombatSecond=-1;
   function setContinuousTimer(time){
    if(!continuousBattle)return;
    const label=root.ownerDocument.getElementById(continuousBattle.mode==="live"?"tbLiveCombatTimer":"tbPracticeCombatTimer");
    if(!label)return;
    const start=Number(continuousBattle.startedAt)||time;
    const elapsed=Math.max(0,Math.floor((Date.now()-start)/1000));
+   if(elapsed===lastDisplayedCombatSecond)return;
+   lastDisplayedCombatSecond=elapsed;
    label.textContent=String(Math.floor(elapsed/60)).padStart(2,"0")+":"+String(elapsed%60).padStart(2,"0");
   }
   function visualSalvo(from,to,color,landed,critical=false,launchTime=performance.now()){
@@ -1411,6 +1443,7 @@
     lastExchangeIndex:0,lastAbilitySeq:0,finishAt:0,winnerSide:null,onState:meta.onState||null,onComplete:meta.onComplete||null,
     practiceEngine:root.ownerDocument.defaultView.OfficeTowerBattleRealtime||null,lastAiActionAt:0,onFrame:meta.onFrame||null,lastUiAt:0
    };
+   lastDisplayedCombatSecond=-1;
    finishedResult=null;
    syncContinuous(meta.state,true);
    say(roundLabel,"БОЙ В РЕАЛЬНОМ ВРЕМЕНИ");
@@ -1562,9 +1595,9 @@
   const cameraLookScratch=new THREE.Vector3();
   function render(time,frameScale=1){
    const t=time*.001;
-   centerCore.rotation.x=t*.55;centerCore.rotation.y=t*.9;centerRing.rotation.z=-t*.3;
-   for(let index=2;index<centerGroup.children.length;index++){
-    centerGroup.children[index].rotation.y+=.0015*(index-1)*frameScale;
+   if(centerGroup.visible){
+    centerCore.rotation.x=t*.55;centerCore.rotation.y=t*.9;centerRing.rotation.z=-t*.3;
+    for(let index=2;index<centerGroup.children.length;index++)centerGroup.children[index].rotation.y+=.0015*(index-1)*frameScale;
    }
    stars.rotation.y=t*.006;updateCity(time);
    for(let index=0;index<2;index++){
@@ -1596,14 +1629,17 @@
     data.roofHalo.rotation.z=t*.42*(index?-1:1);
     data.helipadRing.material.opacity=.72+.22*(.5+.5*Math.sin(t*2.1+index));
     if(data.collapse){
-     const pose=collapsePose((time-data.collapse.startedAt)/TIMING.collapseMs,data.collapse.direction);
-     tower.rotation.set(0,0,0);tower.position.set(data.baseX,0,0);
-     data.collapsePivot.position.set(0,.34,0);data.collapsePivot.rotation.set(.025*Math.sin(t*1.4),0,pose.tilt);
-     data.structure.position.set(0,-.34,0);
+     const pose=collapsePose((time-data.collapse.startedAt)/TIMING.collapseMs,data.collapse.direction),x=data.baseX;
+     if(Math.abs(tower.position.x-x)>.00001||Math.abs(tower.position.y)>.00001||Math.abs(tower.position.z)>.00001){
+      tower.position.set(x,0,0);tower.updateMatrix();
+     }
+     data.collapsePivot.rotation.set(.025*Math.sin(t*1.4),0,pose.tilt);
     }else{
-     tower.rotation.set(0,0,0);data.collapsePivot.position.set(0,.34,0);data.collapsePivot.rotation.set(hit?Math.sin(time*.055+index)*.012:0,Math.sin(t*.38+index)*.022,0);
-     data.structure.position.set(0,-.34,0);
-     const shake=hit?Math.sin(time*.08+index)*.055:0;tower.position.set(data.baseX+shake,0,0);
+     data.collapsePivot.rotation.set(hit?Math.sin(time*.055+index)*.012:0,Math.sin(t*.38+index)*.022,0);
+     const shake=hit?Math.sin(time*.08+index)*.055:0,x=data.baseX+shake;
+     if(Math.abs(tower.position.x-x)>.00001||Math.abs(tower.position.y)>.00001||Math.abs(tower.position.z)>.00001){
+      tower.position.set(x,0,0);tower.updateMatrix();
+     }
     }
    }
    const shakeTime=Math.max(0,cameraShakeUntil-time);
