@@ -112,3 +112,12 @@ for (const size of [6.3, 7.2]) {
   assert.ok(sized.parking.x + sized.parking.extent <= sized.maxX + 1e-9, "The widened site must still contain the full EV pavilion");
   assert.ok(sized.park.z + sized.park.depth / 2 <= envelope.minZ - 0.45, "The rear garden must clear a larger tower footprint");
 }
+
+const penthouseSite = Customization.calculateSiteLayout(12.6, {
+  site: { siteWidth: 24.1, siteDepth: 21.4, roadZ: 8.206, roadWidth: 3.7 }
+});
+assert.ok(penthouseSite.width >= 22.6 && penthouseSite.depth >= 16.4, "A 14×14 penthouse must get a private plot large enough for the redesigned landscape");
+assert.ok(penthouseSite.fountain.x - penthouseSite.fountain.extent >= penthouseSite.minX - 1e-9, "The full fountain assembly must remain inside the expanded estate boundary");
+assert.ok(penthouseSite.parking.x + penthouseSite.parking.extent <= penthouseSite.maxX + 1e-9, "The solar EV pavilion must remain inside the expanded estate boundary");
+assert.ok(penthouseSite.pylon.x + penthouseSite.pylon.radius <= penthouseSite.maxX + 1e-9, "The orbital energy pylon must remain inside the expanded estate boundary");
+assert.ok(penthouseSite.roadNearEdge > penthouseSite.maxZ, "The road and driveway must stay beyond the private estate frontage");
