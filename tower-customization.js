@@ -260,7 +260,7 @@
       p.add(mesh);
       return mesh;
     };
-    const unitBoxGeometry = cachedGeometry("box:unit", () => unitBoxGeometry);
+    const unitBoxGeometry = cachedGeometry("box:unit", () => new THREE.BoxGeometry(1, 1, 1));
     const box = (p, w, h, d, material, x, y, z, rotation) =>
       add(p, unitBoxGeometry, material, x, y, z, rotation, { x: w, y: h, z: d });
     const cylinder = (p, rt, rb, h, material, x, y, z, segments = 20, rotation) => {
