@@ -13,6 +13,7 @@ const site = Customization.calculateSiteLayout(6.3, {
 });
 assert.ok(site.maxZ < site.roadNearEdge, "the tower podium keeps its road clearance");
 assert.ok(site.towerKeepOut.maxX < site.maxX && site.towerKeepOut.minX > site.minX, "the tower footprint remains inside its private plot");
+for (const removed of ["entrance", "fountain", "parking", "park", "billboard", "pylon"]) assert.equal(Object.prototype.hasOwnProperty.call(site, removed), false, "site layout no longer tracks accessory placement: " + removed);
 
 const migrated = Customization.normalize({
   endgame: { ipo: { selectedSkin: "cyberpunk", unlockedSkins: ["standard", "cyberpunk", "golden"] } },
