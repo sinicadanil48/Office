@@ -25,7 +25,8 @@ assert.ok(site.maxX < 9 && site.minX > -9, "The redesigned estate must remain in
 assert.ok(site.entrance.z >= tower.maxZ + 0.10, "The complete grand entrance must begin outside the tower facade");
 assert.ok(site.entrance.z + 1.0 <= site.maxZ, "The entrance canopy must remain within the private apron and clear of the public road");
 assert.ok(Math.abs(site.fountain.x) - site.fountain.extent >= tower.maxX + site.towerKeepOut.clearance - 1e-9, "The fountain, lamps and lounge benches must sit beyond the left-side tower keep-out envelope");
-assert.ok(site.parking.x - site.parking.width / 2 >= tower.maxX + site.towerKeepOut.clearance - 1e-9, "The complete EV pavilion must sit outside the right-side tower keep-out envelope");
+assert.ok(site.parking.x - site.parking.extent >= tower.maxX + site.towerKeepOut.clearance - 1e-9, "The full EV pavilion, charging columns and solar canopy must sit outside the right-side tower keep-out envelope");
+assert.ok(site.parking.x + site.parking.extent <= site.maxX + 1e-9, "The complete charging pavilion must remain within the private property boundary");
 assert.ok(site.park.z + site.park.depth / 2 <= tower.minZ - 0.45, "The sculpture garden must clear the rear facade");
 assert.ok(Math.abs(site.billboard.x) - site.billboard.width / 2 >= tower.maxX + site.towerKeepOut.clearance - 1e-9, "The media billboard must not intersect the skyscraper footprint");
 assert.ok(site.pylon.x + site.pylon.radius <= site.maxX, "The pylon must remain within the widened private plot");
@@ -99,3 +100,14 @@ assert.equal(readOnly.buySkin("golden").reason, "readonly");
 assert.equal(readOnly.selectSkin("standard"), false);
 
 console.log("Territory accessories, architecture skins, migration, bonuses and read-only purchases passed");
+
+for (const size of [6.3, 7.2]) {
+  const sized = Customization.calculateSiteLayout(size, {
+    site: { siteWidth: 17.8, siteDepth: 17.1, roadZ: 6.379, roadWidth: 3.7 }
+  });
+  const envelope = sized.towerKeepOut;
+  assert.ok(Math.abs(sized.fountain.x) - sized.fountain.extent >= envelope.maxX + envelope.clearance - 1e-9, "The complete fountain assembly must clear a larger tower footprint");
+  assert.ok(sized.parking.x - sized.parking.extent >= envelope.maxX + envelope.clearance - 1e-9, "The entire EV pavilion must clear a larger tower footprint");
+  assert.ok(sized.parking.x + sized.parking.extent <= sized.maxX + 1e-9, "The widened site must still contain the full EV pavilion");
+  assert.ok(sized.park.z + sized.park.depth / 2 <= envelope.minZ - 0.45, "The rear garden must clear a larger tower footprint");
+}
