@@ -1863,7 +1863,7 @@ function academyGoTo(action,node,type,tab){
  if(action==="business"){go("business");return;}
  if(action==="buyFloor"){go("office");$("buildingFloorPurchaseCard")?.scrollIntoView?.({block:"center",behavior:"smooth"});return;}
  if(action==="expand"){go("office");$("officeExpansion")?.scrollIntoView?.({block:"center",behavior:"smooth"});return;}
- if(action==="battle"){go("top");$("towerBattleBoard")?.scrollIntoView?.({block:"center",behavior:"smooth"});return;}
+ if(action==="battle"){openTowerBattleMode();return;}
  if(action==="endgame"){go("business");setTimeout(()=>{officeEndgameUI?.setTab(tab||"ipo");$("officeEndgame")?.scrollIntoView?.({block:"start",behavior:"smooth"});},90);}
 }
 function renderAcademy(){
