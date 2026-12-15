@@ -10877,6 +10877,35 @@ body.office-intro-playing #officeGrowthCinematic{display:block!important;visibil
 @media(prefers-reduced-motion:reduce){#officePageCoach{transition:none!important}}
 @media(max-height:700px){#officeTutorial .tutorial-card{top:calc(112px + env(safe-area-inset-top));max-height:44vh}#officeTutorial .tutorial-visual{height:45px;margin:3px 0 5px}}
 @media(prefers-reduced-motion:reduce){#officeTutorial .tutorial-card,#officeTutorial .office-tutorial-focus,#officeTutorial .tutorial-visual .art-float,#officeTutorial .tutorial-visual .art-draw{animation:none!important}#officeTutorial .tutorial-visual{transition:none!important}}
+/* Compact first-run guide: keep the 3D office visible while the tutorial is open. */
+#officeTutorial .tutorial-card{
+ top:calc(132px + env(safe-area-inset-top));
+ width:min(400px,calc(100vw - 20px));
+ padding:8px 10px 8px;
+ border-radius:13px;
+ max-height:min(30vh,230px);
+ overflow-y:auto;
+}
+#officeTutorial .tutorial-visual{height:44px;margin:3px 0 5px;border-radius:9px}
+#officeTutorial .tutorial-top{margin-bottom:3px}
+#officeTutorial .tutorial-kicker{font-size:7px;letter-spacing:.13em}
+#officeTutorial .tutorial-count{font-size:7px}
+#officeTutorial h2{font-size:12px;line-height:1.16;margin:0 0 3px}
+#officeTutorial p{font-size:9px;line-height:1.28}
+#officeTutorial .tutorial-actions{margin-top:6px;gap:7px}
+#officeTutorial button{min-height:28px;padding:6px 8px;font-size:8px}
+@media(max-width:390px){
+ #officeTutorial .tutorial-card{top:calc(126px + env(safe-area-inset-top));width:calc(100vw - 16px);padding:7px 9px;max-height:min(29vh,214px)}
+ #officeTutorial .tutorial-visual{height:40px;margin:2px 0 4px}
+ #officeTutorial h2{font-size:11px}
+ #officeTutorial p{font-size:8.5px;line-height:1.25}
+ #officeTutorial button{min-height:27px;padding:5px 7px;font-size:8px}
+}
+@media(max-height:700px){
+ #officeTutorial .tutorial-card{top:calc(102px + env(safe-area-inset-top));max-height:31vh}
+ #officeTutorial .tutorial-visual{height:34px;margin:2px 0 3px}
+ #officeTutorial .tutorial-actions{margin-top:5px}
+}
 </style>
 <div id="officeTutorial" aria-live="polite" aria-atomic="true">
  <section class="tutorial-card">
