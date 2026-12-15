@@ -295,16 +295,17 @@ assert.ok(html.includes('id="officeGrowthVideo"') && html.includes('id="officeGr
 assert.ok(html.includes('#officeGrowthCinematic.video-error #officeGrowthContinue{display:block}') && html.includes('continueButton?.addEventListener("click"'), "If the video cannot be decoded or fetched, the player must offer a working continue-to-game fallback");
 assert.ok(!html.includes('id="officeGrowthDiagnostics"') && !html.includes("INTRO_MODULE_UNAVAILABLE") && !html.includes("INTRO_WATCHDOG_TIMEOUT"), "Obsolete Three.js diagnostic UI and renderer failure states must be removed with the retired module");
 assert.ok(html.includes('id="officeGrowthVideo"') && html.includes('officeGrowthCinematic{position:fixed;inset:0') && html.includes("object-fit:contain"), "The replacement intro must render as a responsive full-screen video without cropping the source frame");
+assert.ok(html.includes("max-height:min(30vh,230px)") && html.includes("max-height:min(29vh,214px)"), "The first-run tutorial must stay compact on mobile screens");
 console.log("Interface regression: " + required.length + " contracts passed");
 
 const towerOrbitStart = html.indexOf("let towerOrbitYaw=.55");
 const towerOrbitEnd = html.indexOf("function endgameResetCompany(startAt=", towerOrbitStart);
 const towerOrbitSource = html.slice(towerOrbitStart, towerOrbitEnd);
-assert.ok(towerOrbitSource.includes('tower-orbit-rotation') && towerOrbitSource.includes('ВРАЩЕНИЕ 360°'), "Garage and tower overview must expose rotation as the only camera control");
+assert.ok(!towerOrbitSource.includes('tower-orbit-rotation') && !towerOrbitSource.includes('ВРАЩЕНИЕ 360°') && !towerOrbitSource.includes('data-orbit="reset"'), "The tower overview must not render the 360° rotation card or reset button");
 assert.ok(!/data-pan=|data-mode=|data-orbit="in"|data-orbit="out"/.test(towerOrbitSource), "Garage and tower overview must not expose pan or zoom buttons");
 assert.ok(!towerOrbitSource.includes('towerOrbitZoom=clamp') && !towerOrbitSource.includes('Math.exp(-event.deltaY') && !towerOrbitSource.includes('dist/gesture.distance'), "Mouse wheel and pinch gestures must not zoom the garage or tower camera");
 assert.ok(towerOrbitSource.includes('mode:"multiRotate"') && towerOrbitSource.includes('towerOrbitYaw-=dx*.0065'), "Single-finger and multi-finger gestures must rotate the garage/tower camera");
-assert.ok(html.includes('id="city-rotate-only-controls"'), "Rotate-only controls must have a dedicated compact layout");
+assert.ok(!html.includes('id="city-rotate-only-controls"') && !html.includes('#towerOverviewUI #towerOrbitControls'), "The removed rotation and reset controls must not leave visible UI styles");
 assert.ok(html.includes("function garageCabinetReservedZone()") && html.includes("return{x:0,y:1,w:.5,h:1.5};") && html.includes("garageCabinetZoneIntersects(candidate)"), "The Garage reserved cabinet footprint remains protected from object placement");
 assert.ok(!html.includes("box(safeN*.34,wallH-.075,.12,.92,.035,.055,teal)") && !html.includes("box(.12,wallH-.075,safeN*.34,.055,.035,.92,teal)"), "The two turquoise ceiling rails that obstruct garage placement must be removed");
 
