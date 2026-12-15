@@ -551,3 +551,5 @@ assert.ok(html.includes("if(floors.length>1)beam(.12,.78,.12,frame"), "The last 
 assert.ok(html.includes('width:1.0,bottom:0,height:1.72') && html.includes('box(level,.08,1.76,.16,doorFrame,-.54,.88,doorZ)'), "The external facade door and its cut-out must both fit two 0.5 m cells");
 assert.ok(html.includes("insignia.position.set(0,firstFloorOnly?2.07:top*.52,front+.13)") && html.includes("insignia.scale.setScalar(.35)"), "The first-floor insignia must be mounted above the external +Z entrance lintel");
 assert.ok(towerCustomizationSource.includes("sign > 0 && Number(floorIndex) === 0 && y - thickness / 2 < 1.82") && towerCustomizationSource.includes("const opening = 1.18"), "First-floor architecture trim must reserve the entrance-side facade opening");
+
+assert.ok(html.includes("const addPortalClearStrip=(width,thickness,depth,material,y,z)=>") && html.includes("addPortalClearStrip(floorSize*.62,.026,.045,warmInterior") && html.includes("addPortalClearStrip(floorSize*.46,.022,.035,warmInterior"), "Both the low sill light and upper facade light must be split around the external entrance");
