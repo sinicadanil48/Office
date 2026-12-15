@@ -281,6 +281,7 @@ for(const milestone of ["firstDesk","firstContract","firstTowerFloor","employeeC
  assert.ok(academyIds.includes(milestone), "The corporate campaign must include the "+milestone+" milestone");
 }
 assert.ok(academySource.includes('data-academy-action="') && academySource.includes('data-academy-tab="') && html.includes('if(action==="buyFloor")') && html.includes('if(action==="endgame")'), "Each Academy milestone must route to the relevant game system, including tower construction and Endgame");
+assert.ok(html.includes('if(action==="battle"){openTowerBattleMode();return;}'), "The first-win campaign objective must open the dedicated battle arena, not the leaderboard");
 assert.ok(html.includes('const allDesks=companyAllObjects().filter(o=>o.type==="desk").length') && html.includes('if(n.id==="stage4"&&allDesks<3)') && html.includes('if(n.id==="stage9"&&(Number(floorTier||0)<2||allDesks<5))'), "Technology-tree office staffing requirements must count desks across every physical floor");
 
 assert.ok(html.includes("waitForEmployee:true") && html.includes("window.__officeTutorialOnEmployeeOpen=function") && html.includes("window.__officeShowPageCoach=function"), "Onboarding must continue through employee inspection and first-visit explanations for tabs");
