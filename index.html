@@ -6291,7 +6291,7 @@ function towerBuildOverview(mainStack=false,overviewMode=towerOverviewMode,inclu
     beam(maxFloorSize*.54,.76,maxFloorSize*.48,glass,half*.20,top+.76,-half*.10);
     beam(maxFloorSize*.72,.045,.055,accent,0,top+1.18,front*.16);
     if(floors.length>1){beam(.16,1.56,.16,trim,half*.30,top+.94,-half*.19);beam(.048,1.10,.048,accent,half*.30+.10,top+1.10,-half*.19);}
-    beam(.12,.78,.12,frame,-half*.34,top+.62,half*.18,-.12);
+    if(floors.length>1)beam(.12,.78,.12,frame,-half*.34,top+.62,half*.18,-.12);
     for(const sign of [-1,1]){const beacon=new THREE.Mesh(new THREE.OctahedronGeometry(.095,1),accent);beacon.position.set(sign*(half+.37),top*.82,front+.30);profile.add(beacon);}
     const crownRing=new THREE.Mesh(new THREE.TorusGeometry(maxFloorSize*.20,.025,7,48),accent);crownRing.position.set(half*.18,top+1.27,-half*.08);crownRing.rotation.x=Math.PI/2;profile.add(crownRing);
     addCrownLabel("NEON CORE",half*.18,top+1.58,-half*.08);
