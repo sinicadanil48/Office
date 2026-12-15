@@ -647,10 +647,11 @@ assert.ok(architectureUpdate.split("disposeThreeTree(previous)").length - 1 >= 2
 const developmentStatusStart = html.indexOf("function developmentNodeState(n)");
 const developmentUnlockStart = html.indexOf("function developmentUnlock(id)");
 const developmentDetailStart = html.indexOf("function developmentRenderDetail()");
-const developmentMapStart = html.indexOf("function developmentRenderMap()");
+const developmentDetailEnd = html.indexOf("\nfunction ", developmentDetailStart + 10);
 const developmentStatus = html.slice(developmentStatusStart, developmentUnlockStart);
 const developmentUnlock = html.slice(developmentUnlockStart, developmentDetailStart);
-const developmentDetail = html.slice(developmentDetailStart, developmentMapStart);
+const developmentDetail = html.slice(developmentDetailStart, developmentDetailEnd);
+assert.ok(developmentDetailEnd > developmentDetailStart, "Development detail renderer must remain a bounded function");
 assert.ok(html.includes('["stage4","stage5"]'), "Stage V must follow Stage IV in the development graph");
 assert.ok(!developmentStatus.includes('n.id==="stage5"&&completedContracts<1'), "Stage V must not be locked behind a completed bonus contract");
 assert.ok(!developmentUnlock.includes('id==="stage5"&&Number(state.businessBonus?.completed||0)<1'), "The Stage V unlock action must not reintroduce a bonus-contract prerequisite");
