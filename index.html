@@ -6527,11 +6527,11 @@ function towerBuildOverview(mainStack=false,overviewMode=towerOverviewMode,inclu
   layout.forEach((o,i)=>{
    const model=createTowerLayoutModel(level,o);
    if(model){
-    const raw=model.position.clone(),garageMirror=isGarageOverview&&Number(floor.id)===0;model.position.set(localStart+raw.x*scale,raw.y*scale,garageMirror?-localStart-raw.z*scale:localStart+raw.z*scale);if(garageMirror)model.rotation.y=-model.rotation.y;model.scale.multiplyScalar(scale);
+    const raw=model.position.clone(),garageMirror=isGarageOverview&&Number(floor.id)===0;model.position.set(localStart+raw.x*scale,raw.y*scale,garageMirror?-localStart-raw.z*scale:localStart+raw.z*scale);if(garageMirror)model.rotation.y=-model.rotation.y;model.scale.multiplyScalar(scale);if(garageMirror&&!(isWallDecorType(o.type)||isDecorType(o.type)&&!DECOR_FLOOR_TYPES.has(o.type))){level.updateMatrixWorld(true);model.updateMatrixWorld(true);const bounds=new THREE.Box3().setFromObject(model),edge=scale*.34,min=localStart+edge,max=-localStart-edge,dx=bounds.min.x<min?min-bounds.min.x:bounds.max.x>max?max-bounds.max.x:0,dz=bounds.min.z<min?min-bounds.min.z:bounds.max.z>max?max-bounds.max.z:0;model.position.x+=dx;model.position.z+=dz;model.updateMatrixWorld(true);}
     model.traverse?.(node=>{if(node.isMesh){node.castShadow=false;node.receiveShadow=false;}});
     if(typeof model.userData?.update==="function")towerObjectUpdates.push(model.userData.update);
    }else{
-    const x=localStart+((Number(o.x)||0)+.5)*scale,z=localStart+((Number(o.y)||0)+.5)*scale;addEquipment(level,x,z,active);
+    let x=localStart+((Number(o.x)||0)+.5)*scale,z=localStart+((Number(o.y)||0)+.5)*scale;if(garageMirror&&!(isWallDecorType(o.type)||isDecorType(o.type)&&!DECOR_FLOOR_TYPES.has(o.type))){const edge=scale*.55,min=localStart+edge,max=-localStart-edge;x=Math.max(min,Math.min(max,x));z=Math.max(min,Math.min(max,z));}addEquipment(level,x,z,active);
    }
   });
   if(Number(floor.id)>0&&window.OfficeTowerCustomization){
@@ -7388,7 +7388,7 @@ function renderThreeScene(){
   if(o?.type==="desk"){
    const broken=sysadminIsBroken(o);
    if(ud.isBroken!==broken)setDeskBrokenVisual(o.id||sysadminDeskKey(o),broken);
-   if(broken){ud.brokenScreenController?.update(now);if(ud.character)ud.character.userData.state="idle_broken";}
+   if(broken){ud.brokenScreenController?.update(now);if(ud.character)ud.character.userData.state="idle_broken";if(!state.viewing&&!$("officeRepairCoach")?.classList.contains("show"))sysadminShowFirstRepairTutorial(o);}
    if(ud.cyberLockIndicator)ud.cyberLockIndicator.visible=(lockMap[o.id]||0)>lockNow;
   }
   if(ud.updateCyberAlert){ud.setCyberAlert?.(threatActive);ud.updateCyberAlert(now);}
@@ -8229,23 +8229,16 @@ function garageCabinetZoneIntersects(bounds){
 }
 function fitGarageObjectInsideRoom(object){
  if(state.viewing||activeFloorId!==0||!object||object.visible===false||!threeRoot||!window.OfficeSubGridSystem?.clampBoundsInside)return {valid:true,dx:0,dz:0};
- const n=currentGridSize();
- threeRoot.updateMatrixWorld(true);object.updateMatrixWorld(true);
+ const placed=object.userData?.object;if(placed&&(isWallDecorType(placed.type)||isDecorType(placed.type)&&!DECOR_FLOOR_TYPES.has(placed.type)))return {valid:true,dx:0,dz:0};
+ const n=currentGridSize();threeRoot.updateMatrixWorld(true);object.updateMatrixWorld(true);
  const origin=threeRoot.getWorldPosition(new THREE.Vector3()),box=new THREE.Box3().setFromObject(object);
- const correction=window.OfficeSubGridSystem.clampBoundsInside(
-  {minX:box.min.x,maxX:box.max.x,minZ:box.min.z,maxZ:box.max.z},
-  {x:origin.x,z:origin.z,w:n,d:n},.025
- );
- if(!correction.valid)return correction;
- if(Math.abs(correction.dx)>1e-6)object.position.x+=correction.dx;
- if(Math.abs(correction.dz)>1e-6)object.position.z+=correction.dz;
- if(Math.abs(correction.dx)>1e-6||Math.abs(correction.dz)>1e-6)object.updateMatrixWorld(true);
- return correction;
+ const correction=window.OfficeSubGridSystem.clampBoundsInside({minX:box.min.x,maxX:box.max.x,minZ:box.min.z,maxZ:box.max.z},{x:origin.x,z:origin.z,w:n,d:n},.25);
+ if(!correction.valid)return correction;if(Math.abs(correction.dx)>1e-6)object.position.x+=correction.dx;if(Math.abs(correction.dz)>1e-6)object.position.z+=correction.dz;if(Math.abs(correction.dx)>1e-6||Math.abs(correction.dz)>1e-6)object.updateMatrixWorld(true);return correction;
 }
 function officeEntranceLane(){return{x:Math.max(0,currentGridSize()/2-.5),y:0,w:1,h:.5};}
 function placementEntranceClear(x,y,w,h){if(activeFloorId!==1)return true;return !placementIntersects({x,y,w,h},officeEntranceLane());}
 function wallIntersectsEntranceLane(wall){if(activeFloorId!==1)return false;const lane=officeEntranceLane(),r=((Number(wall.rot)||0)%2+2)%2,len=wallSegmentLength(wall),segment=r===0?{x:wall.x,y:wall.y-.035,w:len,h:.07}:{x:wall.x-.035,y:wall.y,w:.07,h:len};return placementIntersects(lane,segment);}
-function placementBoundsClear(x,y,w,h,ignoreObject=null,candidateType="__candidate"){const n=gridSize,eps=.0001,candidate={x,y,w,h},probe={type:candidateType,x,y,_placementBounds:candidate};if(x<-.0001||y<-.0001||x+w>n+.0001||y+h>n+.0001||!placementEntranceClear(x,y,w,h)||garageDebrisZoneIntersects(candidate)||garageCabinetZoneIntersects(candidate))return false;const layout=currentLayout();for(const o of layout){if(o===ignoreObject)continue;const b=objectPlacementBounds(o);if(b&&placementIntersects(candidate,b,eps))return false;}for(const wall of layout){if(wall===ignoreObject||!isWallDecorType(wall.type))continue;if(wallEdgeIntersectsFurniture(wall,[probe]))return false;if(isDoorWallType(wall.type)&&wallDoorZoneCells(wall).some(zone=>placementIntersects(candidate,zone,eps)))return false;}for(const o of layout){if(o===ignoreObject||o.type!=="desk")continue;const rt=employeeMotion.get(employeeKey(o));if(rt&&rt.state==="walk"&&rt.pos&&rt.pos.x>x-.18&&rt.pos.x<x+w+.18&&rt.pos.y>y-.18&&rt.pos.y<y+h+.18)return false;}if(candidateType==="desk"){const desk={type:candidateType,x,y,_placementBounds:{x,y,w,h}},next=layout.filter(o=>o!==ignoreObject).concat(desk);if(!deskHasOfficeAccess(next,desk,n))return false;}return true;}
+function placementBoundsClear(x,y,w,h,ignoreObject=null,candidateType="__candidate"){const n=gridSize,eps=.0001,garageInset=activeFloorId===0&&!state.viewing?0.25:0,candidate={x,y,w,h},probe={type:candidateType,x,y,_placementBounds:candidate};if(x<garageInset-.0001||y<garageInset-.0001||x+w>n-garageInset+.0001||y+h>n-garageInset+.0001||!placementEntranceClear(x,y,w,h)||garageDebrisZoneIntersects(candidate)||garageCabinetZoneIntersects(candidate))return false;const layout=currentLayout();for(const o of layout){if(o===ignoreObject)continue;const b=objectPlacementBounds(o);if(b&&placementIntersects(candidate,b,eps))return false;}for(const wall of layout){if(wall===ignoreObject||!isWallDecorType(wall.type))continue;if(wallEdgeIntersectsFurniture(wall,[probe]))return false;if(isDoorWallType(wall.type)&&wallDoorZoneCells(wall).some(zone=>placementIntersects(candidate,zone,eps)))return false;}for(const o of layout){if(o===ignoreObject||o.type!=="desk")continue;const rt=employeeMotion.get(employeeKey(o));if(rt&&rt.state==="walk"&&rt.pos&&rt.pos.x>x-.18&&rt.pos.x<x+w+.18&&rt.pos.y>y-.18&&rt.pos.y<y+h+.18)return false;}if(candidateType==="desk"){const desk={type:candidateType,x,y,_placementBounds:{x,y,w,h}},next=layout.filter(o=>o!==ignoreObject).concat(desk);if(!deskHasOfficeAccess(next,desk,n))return false;}return true;}
  function objectFootprintCells(o){if(!o)return[];if(isDecorType(o.type)&&!DECOR_FLOOR_TYPES.has(o.type))return[];const b=objectPlacementBounds(o);if(!b)return[];return b.w===2?[{x:b.x,y:b.y},{x:b.x+1,y:b.y}]:b.h===2?[{x:b.x,y:b.y},{x:b.x,y:b.y+1}]:[{x:b.x,y:b.y}];}
 function objectHitCells(o){return o&&isDecorType(o.type)&&!DECOR_FLOOR_TYPES.has(o.type)?[{x:o.x,y:o.y}]:objectFootprintCells(o);}
 function decorOccupiedEdge(key,ignore=null){return state.layout.some(o=>o!==ignore&&isWallDecorType(o.type)&&o.edgeKey===key);}
@@ -10017,37 +10010,14 @@ function sysadminPersist(){try{localStorage.setItem("office_broken_desks_v1",JSO
 try{sysadminBrokenDesks=JSON.parse(localStorage.getItem("office_broken_desks_v1")||"{}")||{};}catch(e){sysadminBrokenDesks={};}
 function sysadminDeskKey(o){return String(o.id||[floorTier,o.x,o.y,o.level].join("_"));}
 function sysadminIsBroken(o){return !!sysadminBrokenDesks[sysadminDeskKey(o)];}
-let sysadminRepairHighlight=null,sysadminRepairCoachChecked=false;
-function sysadminRepairCoachKey(){return "office_repair_coach_seen:"+String(playerId||"local");}
-function sysadminRepairCoachDone(){
- const panel=$("officeRepairCoach");panel?.classList.remove("show");
- if(sysadminRepairHighlight){threeScene?.remove(sysadminRepairHighlight);sysadminRepairHighlight.geometry?.dispose?.();sysadminRepairHighlight.material?.dispose?.();sysadminRepairHighlight=null;}
- try{localStorage.setItem(sysadminRepairCoachKey(),"1");}catch(e){}
-}
+let sysadminRepairHighlight=null,sysadminRepairTargetId=null,sysadminRepairTargetGroup=null;
+function sysadminClearRepairHighlight(){if(!sysadminRepairHighlight)return;threeScene?.remove(sysadminRepairHighlight);sysadminRepairHighlight.geometry?.dispose?.();sysadminRepairHighlight.material?.dispose?.();sysadminRepairHighlight=null;}
+function sysadminRepairCoachDone(){const remaining=currentLayout().filter(o=>o.type==="desk"&&sysadminIsBroken(o));if(remaining.length){sysadminShowFirstRepairTutorial(remaining[0]);return;}$("officeRepairCoach")?.classList.remove("show");sysadminClearRepairHighlight();sysadminRepairTargetId=null;sysadminRepairTargetGroup=null;}
 function sysadminShowFirstRepairTutorial(desk){
- if(!desk||state.viewing||sysadminRepairCoachChecked)return false;
- const storageKey=sysadminRepairCoachKey();
- try{if(localStorage.getItem(storageKey)==="1"){sysadminRepairCoachChecked=true;return false;}}catch(e){}
- const panel=$("officeRepairCoach"),copy=$("officeRepairCoachCopy");
- if(!panel||!copy)return false;
- sysadminRepairCoachChecked=true;
- const price=150*Math.max(1,Math.min(4,Number(desk.level)||1));
- copy.textContent="Компьютер сотрудника неисправен. Нажми прямо на выделенный монитор, чтобы восстановить его. Самостоятельный ремонт стоит "+money(price)+".";
- panel.classList.add("show");
- $("officeRepairCoachDismiss").onclick=sysadminRepairCoachDone;
- const group=threeFurnitureGroup?.children.find(item=>item.userData?.object===desk);
- let screen=null;group?.traverse(node=>{if(!screen&&node.isMesh&&node.userData?.breakdownScreen)screen=node;});
- if(screen&&threeScene){
-  group.updateMatrixWorld(true);
-  sysadminRepairHighlight=new THREE.BoxHelper(screen,0xf5bd5b);
-  sysadminRepairHighlight.material.depthTest=false;
-  sysadminRepairHighlight.material.transparent=true;
-  sysadminRepairHighlight.material.opacity=.98;
-  sysadminRepairHighlight.renderOrder=999;
-  threeScene.add(sysadminRepairHighlight);
-  sysadminRepairHighlight.update();
- }
- return true;
+ if(!desk)return false;const panel=$("officeRepairCoach"),copy=$("officeRepairCoachCopy");if(!panel||!copy)return false;if(state.viewing){panel.classList.remove("show");return false;}
+ const broken=currentLayout().filter(o=>o.type==="desk"&&sysadminIsBroken(o)),targetId=sysadminDeskKey(desk),group=threeFurnitureGroup?.children.find(item=>item.userData?.object===desk);
+ if(targetId!==sysadminRepairTargetId||group!==sysadminRepairTargetGroup){sysadminClearRepairHighlight();sysadminRepairTargetId=targetId;sysadminRepairTargetGroup=group||null;let screen=null;group?.traverse(node=>{if(!screen&&node.isMesh&&node.userData?.breakdownScreen)screen=node;});if(screen&&threeScene){group.updateMatrixWorld(true);sysadminRepairHighlight=new THREE.BoxHelper(screen,0xf5bd5b);sysadminRepairHighlight.material.depthTest=false;sysadminRepairHighlight.material.transparent=true;sysadminRepairHighlight.material.opacity=.98;sysadminRepairHighlight.renderOrder=999;threeScene.add(sysadminRepairHighlight);sysadminRepairHighlight.update();}}
+ const price=150*Math.max(1,Math.min(4,Number(desk.level)||1)),capable=currentLayout().some(o=>o.type==="sysadmin"&&Number(o.level||1)>=Number(desk.level||1));copy.textContent=(capable?"Сисадмин направлен на автоматический ремонт.":"Нажми на выделенный монитор, чтобы починить компьютер вручную за "+money(price)+".")+(broken.length>1?" Неисправных ПК: "+broken.length+".":"");panel.classList.add("show");return true;
 }
 
 function sysadminSetBroken(o,value){
@@ -11159,7 +11129,7 @@ body.office-intro-playing #officeGrowthCinematic{display:block!important;visibil
 </div>
 <div id="officeRepairCoach" aria-live="polite" aria-atomic="true">
  <section class="repair-coach-card">
-  <div class="repair-coach-heading"><span class="repair-coach-indicator"></span><b>ПЕРВЫЙ СБОЙ КОМПЬЮТЕРА</b><button type="button" id="officeRepairCoachDismiss" aria-label="Закрыть подсказку">×</button></div>
+  <div class="repair-coach-heading"><span class="repair-coach-indicator"></span><b>ТРЕБУЕТСЯ РЕМОНТ КОМПЬЮТЕРА</b></div>
   <p id="officeRepairCoachCopy">Нажми на стол или монитор неисправного компьютера, чтобы запустить ремонт.</p>
  </section>
 </div>
