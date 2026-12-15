@@ -640,7 +640,7 @@ assert.ok(architectureUpdateStart >= 0 && architectureUpdateEnd > architectureUp
 const architectureUpdate = html.slice(architectureUpdateStart, architectureUpdateEnd);
 assert.ok(architectureUpdate.includes("entry.architectureDetails.userData.skinId!==selected"), "Floor architecture updates must detect a real skin change");
 assert.ok(architectureUpdate.includes("roofArchitectureDetails.userData.skinId!==selected"), "Roof architecture updates must detect a real skin change");
-assert.ok((architectureUpdate.match(/disposeThreeTree\\(previous\\)/g) || []).length >= 2, "Old floor and roof decoration resources must be disposed on skin changes");
+assert.ok(architectureUpdate.split("disposeThreeTree(previous)").length - 1 >= 2, "Old floor and roof decoration resources must be disposed on skin changes");
 
 // Stage V has only the declared Stage IV dependency; contracts remain requirements for
 // VIP deals and Stage X, but are not an undocumented prerequisite for Stage V.
@@ -656,4 +656,4 @@ assert.ok(!developmentStatus.includes('n.id==="stage5"&&completedContracts<1'), 
 assert.ok(!developmentUnlock.includes('id==="stage5"&&Number(state.businessBonus?.completed||0)<1'), "The Stage V unlock action must not reintroduce a bonus-contract prerequisite");
 assert.ok(!developmentDetail.includes('n.id==="stage5"&&completed<1'), "The Stage V button must not be disabled by an undocumented contract gate");
 assert.ok(!developmentDetail.includes("завершить 1 бонус-заказ"), "Stage V details must not advertise a false prerequisite");
-assert.ok((developmentDetail.match(/companyAllObjects\\(\\)\\.filter\\(o=>o.type==="desk"\\)\\.length/g) || []).length >= 4, "Development details must show desk counts across all floors, matching the actual unlock checks");
+assert.ok(developmentDetail.split('companyAllObjects().filter(o=>o.type==="desk").length').length - 1 >= 4, "Development details must show desk counts across all floors, matching the actual unlock checks");
