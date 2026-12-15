@@ -6171,9 +6171,9 @@ function officeOpenQuickPanel(kind){
  }
  const title=$("officeQuickTitle"),content=$("officeQuickContent");
  if(kind==="employee"){
-  const roster=officeEmployeeRoster(),total=roster.length,active=roster.filter(person=>person.status!=="Не назначен").length,departments=new Set(roster.map(person=>person.department)).size,floors=new Set(roster.filter(person=>person.floorId!==null).map(person=>person.floorId)).size;
+  const roster=officeEmployeeRoster(),total=roster.length,active=roster.filter(person=>person.status!=="Не назначен").length,departments=new Set(roster.map(person=>person.department)).size;
   title.textContent="Работники корпорации";
-  const totalLabel=total===1?"сотрудник":total>=2&&total<=4?"сотрудника":"сотрудников";
+  const totalMod10=total%10,totalMod100=total%100,totalLabel=totalMod10===1&&totalMod100!==11?"сотрудник":totalMod10>=2&&totalMod10<=4&&(totalMod100<12||totalMod100>14)?"сотрудника":"сотрудников";
   const rows=roster.map(person=>'<div class="office-quick-row"><span class="office-quick-icon">'+person.icon+'</span><div><b>'+escapeHtml(person.name)+'</b><small>'+escapeHtml(person.department+" · "+person.location)+'</small></div><strong class="employee-quick-status'+(person.status==="Не назначен"?" is-idle":"")+'">'+escapeHtml(person.status)+'</strong></div>').join("");
   content.innerHTML='<section class="employee-quick-hero"><div class="employee-quick-avatar">👨‍💼</div><div><small>КОМАНДА КОРПОРАЦИИ</small><b>'+(total?total+" "+totalLabel:"Команда пока не создана")+'</b><span>'+(total?"Список сотрудников со всех этажей и из всех бизнес-направлений":"Построй рабочие места и нанимай специалистов, чтобы расширять штат.")+'</span></div></section><div class="employee-quick-stats"><div><small>СОТРУДНИКИ</small><b>'+total+'</b></div><div><small>АКТИВНЫЕ</small><b>'+active+'</b></div><div><small>ОТДЕЛЫ</small><b>'+departments+'</b></div></div>'+(rows?'<div class="employee-quick-list">'+rows+'</div>':'<div class="office-quick-summary">Пока в корпорации нет сотрудников. Начни с IT-стола или стойки ресепшена.</div>');
  }else if(kind==="daily"){
