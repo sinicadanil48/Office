@@ -620,7 +620,7 @@ assert.ok(html.includes('url("./AaJ5BoyuUbhav6u0v3qfhA-AaJ5Boyu977lI93yP-dcRw.jp
 assert.ok(html.includes("max-height:min(30vh,230px)") && html.includes("max-height:min(29vh,214px)"), "The first-run tutorial card must remain compact on mobile screens");
 console.log("Player, business, exchange and tower UI regression tests passed");
 
-assert.ok(html.includes('id="vip_deals"') && html.includes('vip_deals:16000') && html.includes('completedContracts>=2'), "VIP deals must be a development-tree unlock gated by two completed contracts");
+assert.ok(html.includes('id:"vip_deals"') && html.includes('vip_deals:16000') && html.includes('completedContracts>=2'), "VIP deals must be a development-tree unlock gated by two completed contracts");
 assert.ok(html.includes('Number(activeFloorId)!==1') && html.includes('function officeNpcTick(dt){if(state.viewing||floorTier<1||Number(activeFloorId)!==1)'), "Reception visitors must only appear on the first built office floor, never in the Garage");
 assert.ok(html.includes('Number(activeFloorId)<1') && html.includes('targetFloorId??activeFloorId'), "Urgent office events and their 3D visitors must be restricted to the active office floor");
 assert.ok(html.includes('office-incident-backdrop{inset:calc(148px + env(safe-area-inset-top))') && html.includes('background:transparent!important'), "Urgent event cards must remain compact at the top without a fullscreen dimming layer");
