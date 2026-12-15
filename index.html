@@ -1372,7 +1372,7 @@ window.addEventListener("unhandledrejection",function(e){showOfficeFatal("Unhand
 <script src="./clanSystem.js?v=20261213-endgame-v3"></script>
 <script src="./cityMapSystem.js?v=20261213-endgame-v3"></script>
 <script src="./endgame-ui.js?v=20261213-endgame-v3"></script>
-<script src="./tower-customization.js?v=20261215-entrance-clearance-v4"></script>
+<script src="./tower-customization.js?v=20261215-entrance-clearance-v5"></script>
 <script>
 (function(){
 "use strict";
@@ -6138,7 +6138,7 @@ function towerBuildOverview(mainStack=false,overviewMode=towerOverviewMode,inclu
    const buildFacadeFace=(axis,side)=>{
     const offset=side*(half+.035),windows=[];
     profile.panes.forEach(pane=>windows.push({center:pane.center-half,width:pane.width,bottom:pane.bottom,height:pane.height}));
-    const entryOpening=floorId===1&&axis==="z"&&side===1?{center:0,width:1.34,bottom:0,height:1.98}:null;
+    const entryOpening=floorId===1&&axis==="z"&&side===1?{center:0,width:1.0,bottom:0,height:1.72}:null;
     if(entryOpening){for(let i=windows.length-1;i>=0;i--)if(Math.abs(windows[i].center-entryOpening.center)<(windows[i].width+entryOpening.width)/2+.04)windows.splice(i,1);}
     const openings=entryOpening?[...windows,entryOpening]:windows;
     const addSolid=(start,end,bottom,top)=>{const width=end-start,height=top-bottom;if(width<.025||height<.025)return;const center=(start+end)/2,midY=(bottom+top)/2;if(axis==="z")box(level,width+.04,height,.15,wall,center,midY,offset);else box(level,.15,height,width+.04,wall,offset,midY,center);};
@@ -6157,11 +6157,12 @@ function towerBuildOverview(mainStack=false,overviewMode=towerOverviewMode,inclu
     });
     if(entryOpening){
      const doorZ=offset+side*.12,doorFrame=rememberStyleMaterial("frame",makeMat(CORPORATE_TOWER_STYLE.frame,.3,.72)),doorGlass=rememberStyleMaterial("glass",makeMat(CORPORATE_TOWER_STYLE.glass,.16,.28,{transparent:true,opacity:.48,depthWrite:false,emissive:CORPORATE_TOWER_STYLE.glassEmissive,emissiveIntensity:.42})),doorGold=rememberStyleMaterial("gold",makeMat(CORPORATE_TOWER_STYLE.gold,.26,.7,{emissive:CORPORATE_TOWER_STYLE.gold,emissiveIntensity:.4}));
-     box(level,.10,2.02,.16,doorFrame,-.70,1.01,doorZ);box(level,.10,2.02,.16,doorFrame,.70,1.01,doorZ);box(level,1.48,.10,.16,doorFrame,0,2.03,doorZ);
-     box(level,1.30,1.88,.045,doorGlass,0,.97,doorZ+side*.055);box(level,.035,1.82,.05,doorFrame,0,.97,doorZ+side*.09);
-     for(const x of [-.32,.32]){box(level,.55,1.78,.025,doorGlass,x,.97,doorZ+side*.085);box(level,.018,1.78,.035,doorGold,x-.275,.97,doorZ+side*.095);box(level,.018,1.78,.035,doorGold,x+.275,.97,doorZ+side*.095);}
-     box(level,.035,.23,.055,doorGold,-.045,.92,doorZ+side*.13);box(level,.035,.23,.055,doorGold,.045,.92,doorZ+side*.13);
-     box(level,1.38,.055,.24,doorGold,0,.035,doorZ+side*.035);box(level,1.50,.035,.19,accentMat,0,2.10,doorZ+side*.015);
+     // The external portal is exactly two 0.5 m cells wide, matching the playable floor grid.
+     box(level,.08,1.76,.16,doorFrame,-.54,.88,doorZ);box(level,.08,1.76,.16,doorFrame,.54,.88,doorZ);box(level,1.12,.09,.16,doorFrame,0,1.78,doorZ);
+     box(level,.94,1.58,.045,doorGlass,0,.81,doorZ+side*.055);box(level,.035,1.52,.05,doorFrame,0,.81,doorZ+side*.09);
+     for(const x of [-.23,.23]){box(level,.40,1.50,.025,doorGlass,x,.81,doorZ+side*.085);box(level,.018,1.50,.035,doorGold,x-.20,.81,doorZ+side*.095);box(level,.018,1.50,.035,doorGold,x+.20,.81,doorZ+side*.095);}
+     box(level,.035,.20,.055,doorGold,-.035,.78,doorZ+side*.13);box(level,.035,.20,.055,doorGold,.035,.78,doorZ+side*.13);
+     box(level,1.08,.055,.24,doorGold,0,.035,doorZ+side*.035);box(level,1.14,.035,.19,accentMat,0,1.86,doorZ+side*.015);
     }
    };
     for(const axis of ["z","x"])for(const side of [-1,1])buildFacadeFace(axis,side);
@@ -6231,7 +6232,7 @@ function towerBuildOverview(mainStack=false,overviewMode=towerOverviewMode,inclu
   const beam=(w,h,d,material,x,y,z,rz=0,rx=0)=>{
    const add=(width,centerX)=>{const transform=new THREE.Object3D();transform.position.set(centerX,y,z);transform.scale.set(width,h,d);transform.rotation.set(rx,0,rz);let batch=beamBatches.get(material);if(!batch){batch=[];beamBatches.set(material,batch);}batch.push(transform);return transform;};
    // The front (-Z) elevation keeps a real opening above the first-floor entrance.
-   const crossesFirstDoor=z<0&&Math.abs(z)>=half-.04&&y-h/2<1.17&&y+h/2>.02&&w>1.28&&Math.abs(rz)<.001&&Math.abs(rx)<.001;
+   const crossesFirstDoor=z>0&&Math.abs(z)>=half-.04&&y-h/2<1.82&&y+h/2>.02&&w>1.28&&Math.abs(rz)<.001&&Math.abs(rx)<.001;
    if(crossesFirstDoor){const gap=1.18,segment=(w-gap)/2;if(segment>.08){add(segment,x-(gap+segment)/2);add(segment,x+(gap+segment)/2);}return null;}
    return add(w,x);
   };
@@ -6386,9 +6387,9 @@ function towerBuildOverview(mainStack=false,overviewMode=towerOverviewMode,inclu
   // A unique corporate insignia sits on the central front elevation, never on a walkable floor.
   const insignia=new THREE.Group();insignia.name="TowerCentralInsignia_"+skin;
   const firstFloorOnly=floors.length===1;
-  insignia.position.set(0,firstFloorOnly?1.72:top*.52,-front-.13);
-  insignia.rotation.y=Math.PI;
-  if(firstFloorOnly)insignia.scale.setScalar(.74);
+  // The exterior entrance is on the +Z elevation. Keep the one-storey badge above its lintel.
+  insignia.position.set(0,firstFloorOnly?2.07:top*.52,front+.13);
+  if(firstFloorOnly)insignia.scale.setScalar(.35);
   profile.add(insignia);
   const insigniaPlate=new THREE.Mesh(new THREE.CircleGeometry(.68,40),makeMat(0x101c28,.34,.68,{emissive:0x0b1722,emissiveIntensity:.18}));
   insignia.add(insigniaPlate);
