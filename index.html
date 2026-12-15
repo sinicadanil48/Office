@@ -7708,6 +7708,7 @@ function go(page){
  floorPageActive=page==="floor";updateBuildingFloorUI();
  if(page==="floor"){closeShop();draw();}
  if(floorPageActive||towerOverviewActive)requestThreeRender();else stopThreeRenderLoop();
+ window.__officeShowPageCoach?.(page);
  if(page==="business"){businessRender();officeEndgameUI?.render();}
  if(page==="development")setTimeout(developmentCenter,60);
  if(page==="settings")settingsRender();
@@ -7733,7 +7734,7 @@ function showUpgradeCard(index){
  const controller=o.type==="desk"?threeOfficeControllers.get(o):null,employee=null,workerStatus=controller?({resting:"Спит · нажмите, чтобы взбодрить",working:"Работает",broken:"Компьютер сломан",to_coffee:"Идёт за кофе",drinking:"Пьёт кофе",returning:"Возвращается",needTo:"Идёт за едой/водой",needPause:"Перерыв"}[controller.phase]||"Работает"):"",energy=controller?Math.round(controller.energy??100):0;
  const securityInfo=security?'<div class="cyber-upgrade-info"><b>КИБЕРЗАЩИТА · УРОВЕНЬ '+level+'/4</b><small>Уровень 2: скидка 10% на экстренную защиту · Уровень 3: автоотражение DDoS и шифровальщика · Уровень 4: предупреждение за 60 секунд.</small></div>':"";
  $("upgradeCard").innerHTML='<div class="upgrade-top"><div class="upgrade-title-wrap">'+spriteMarkup(o.type,64,level)+'<div><b>'+escapeHtml(name)+'</b><small>Уровень '+level+(o.type==="desk"?" / 4+":security?" / 4":reception?" / 2":"")+" · "+escapeHtml(desc)+'</small></div></div><button id="closeUpgrade">✕</button></div>'+(o.type==="desk"?'<div class="employee-status"><canvas id="employeePortrait" width="58" height="58"></canvas><div><b>'+workerStatus+'</b><small>Настроение '+Math.round(controller?.mood??100)+'% · Бодрость</small><div class="employee-mood"><i style="width:'+energy+'%"></i></div><small>'+energy+'% · '+(energy>75?"Отличное":energy>45?"Нормальное":"Низкое")+' состояние</small><small>🍱 Сытость '+Math.round(controller?.hunger??100)+'% · 💧 Вода '+Math.round(controller?.thirst??100)+'%</small><small>Стресс '+Math.round(controller?.stress??0)+'% · Общение '+Math.round(controller?.social??0)+'%</small></div></div>':"")+securityInfo+'<div class="upgrade-actions">'+(upgradeable?'<button id="upgradeObject" class="primary" '+(maxed?'disabled':'')+'>'+(maxed?"Максимальный уровень":'Улучшить за '+money(cost))+'</button>':'')+'<button id="sellObject" class="danger" style="margin-top:7px">Продать · вернуть '+money(Math.floor(TYPES[o.type].cost*.5))+'</button></div>';
- $("upgradeCard").classList.add("show");renderAllFurniturePreviews();
+ $("upgradeCard").classList.add("show");renderAllFurniturePreviews();window.__officeTutorialOnEmployeeOpen?.(o);
  if(o.type==="desk"){const pc=$("employeePortrait"),pr=pc.getContext("2d"),oldCtx=ctx,oldCellW=cellW;pc.width=116;pc.height=116;pr.setTransform(2,0,0,2,0,0);pr.clearRect(0,0,58,58);ctx=pr;cellW=18;drawWorker(29,51,"work",0,false);ctx=oldCtx;cellW=oldCellW;}
  $("closeUpgrade").onclick=()=>$("upgradeCard").classList.remove("show");
  if($("upgradeObject"))$("upgradeObject").onclick=()=>{
@@ -8146,6 +8147,7 @@ function openTowerBattleMode(){
  const root=$("towerBattleMode");if(!root)return;
  setNavMore(false);
  root.classList.add("show");root.setAttribute("aria-hidden","false");
+ window.__officeShowPageCoach?.("battle");
  document.body.classList.add("tower-battle-open");
  stopThreeRenderLoop();
  dev3dSetActive(false);
@@ -10499,7 +10501,34 @@ body.office-intro-playing #officeGrowthCinematic{display:block!important;visibil
 #shop .item.office-tutorial-focus{z-index:99935!important}
 @keyframes officeTutorialPulse{50%{outline-color:#62d8cf;box-shadow:0 0 0 8px #62d8cf26,0 0 30px #62d8cf88}}
 @keyframes officeTutorialIn{from{opacity:0;transform:translateY(-8px) scale(.985)}to{opacity:1;transform:translateY(0) scale(1)}}
-@media(max-width:390px){#officeTutorial .tutorial-card{top:calc(144px + env(safe-area-inset-top));padding:12px 13px}#officeTutorial h2{font-size:14px}#officeTutorial p{font-size:10px}#officeTutorial .tutorial-visual{height:94px}}
+#officeTutorial .tutorial-card{top:calc(158px + env(safe-area-inset-top));width:min(440px,calc(100vw - 20px));padding:10px 12px 9px;border-radius:14px;max-height:42vh;overflow-y:auto;scrollbar-width:none}
+#officeTutorial .tutorial-card::-webkit-scrollbar{display:none}
+#officeTutorial .tutorial-visual{height:62px;margin:4px 0 7px;border-radius:10px}
+#officeTutorial .tutorial-top{margin-bottom:5px}
+#officeTutorial h2{font-size:14px;margin-bottom:4px}
+#officeTutorial p{font-size:10px;line-height:1.35}
+#officeTutorial .tutorial-actions{margin-top:8px}
+#officeTutorial button{min-height:32px;padding:7px 10px;font-size:9px}
+@media(max-width:390px){#officeTutorial .tutorial-card{top:calc(154px + env(safe-area-inset-top));padding:9px 10px;width:calc(100vw - 16px)}#officeTutorial h2{font-size:13px}#officeTutorial p{font-size:9px}#officeTutorial .tutorial-visual{height:54px;margin:3px 0 6px}}
+@media(max-height:700px){#officeTutorial .tutorial-card{top:calc(112px + env(safe-area-inset-top));max-height:44vh}#officeTutorial .tutorial-visual{height:45px;margin:3px 0 5px}}
+#officeRepairCoach{display:none;position:fixed;z-index:99960;top:calc(164px + env(safe-area-inset-top));left:10px;right:10px;pointer-events:none}
+#officeRepairCoach.show{display:block}
+#officeRepairCoach .repair-coach-card{width:min(420px,100%);margin:0 auto;padding:10px 12px 11px;border:1px solid rgba(232,174,79,.78);border-radius:14px;background:linear-gradient(145deg,rgba(40,34,25,.97),rgba(17,26,38,.97));box-shadow:0 12px 34px #0009,0 0 22px rgba(245,185,66,.16);backdrop-filter:blur(16px);pointer-events:auto}
+#officeRepairCoach .repair-coach-heading{display:flex;align-items:center;gap:7px;color:#ffdc9b;font-size:9px;letter-spacing:.08em}
+#officeRepairCoach .repair-coach-heading b{flex:1}
+#officeRepairCoach .repair-coach-indicator{width:7px;height:7px;border-radius:50%;background:#fbbf24;box-shadow:0 0 10px #fbbf24}
+#officeRepairCoach .repair-coach-heading button{width:25px;height:25px;border:1px solid #735b36;border-radius:8px;background:#3a3023;color:#ffe4b1;font-size:16px}
+#officeRepairCoach p{margin:6px 0 0;color:#e8d9bd;font-size:10px;line-height:1.4}
+#officePageCoach{position:fixed;z-index:99950;top:calc(84px + env(safe-area-inset-top));left:10px;right:10px;max-width:420px;margin:0 auto;padding:10px 12px;border:1px solid rgba(105,174,188,.42);border-radius:13px;background:rgba(13,30,47,.97);box-shadow:0 12px 30px #0008;color:#e8f3fa;display:flex;align-items:flex-start;gap:9px;opacity:0;transform:translateY(-7px);pointer-events:none;transition:opacity .2s ease,transform .2s ease}
+#officePageCoach.show{opacity:1;transform:translateY(0);pointer-events:auto}
+#officePageCoach .page-coach-copy{min-width:0;flex:1;font-size:10px;line-height:1.4;color:#bbcad8}
+#officePageCoach .page-coach-copy b{display:block;margin-bottom:3px;color:#76d8d0;font-size:9px;letter-spacing:.1em}
+#officePageCoach button{flex:0 0 auto;padding:6px 8px;border:1px solid #526c80;border-radius:8px;background:#1a3044;color:#dcebf4;font-size:9px;font-weight:800}
+.employee-first-guide{display:flex;flex-direction:column;gap:4px;margin:9px 0;padding:9px 10px;border:1px solid rgba(104,197,190,.34);border-radius:10px;background:linear-gradient(120deg,rgba(32,112,111,.17),rgba(38,63,82,.24))}
+.employee-first-guide b{color:#74d7cd;font-size:8px;letter-spacing:.11em}
+.employee-first-guide span{color:#c3d6e1;font-size:10px;line-height:1.42}
+@media(max-height:700px){#officeRepairCoach{top:calc(112px + env(safe-area-inset-top))}#officePageCoach{top:calc(66px + env(safe-area-inset-top))}}
+@media(prefers-reduced-motion:reduce){#officePageCoach{transition:none!important}}
 @media(max-height:700px){#officeTutorial .tutorial-card{top:calc(88px + env(safe-area-inset-top))}#officeTutorial .tutorial-visual{height:82px;margin:4px 0 8px}}
 @media(prefers-reduced-motion:reduce){#officeTutorial .tutorial-card,#officeTutorial .office-tutorial-focus,#officeTutorial .tutorial-visual .art-float,#officeTutorial .tutorial-visual .art-draw{animation:none!important}#officeTutorial .tutorial-visual{transition:none!important}}
 </style>
@@ -10510,6 +10539,12 @@ body.office-intro-playing #officeGrowthCinematic{display:block!important;visibil
   <h2 id="officeTutorialTitle">Добро пожаловать в свой гараж</h2>
   <p id="officeTutorialCopy"></p>
   <div class="tutorial-actions"><button type="button" class="tutorial-skip" id="officeTutorialSkip">Пропустить обучение</button><button type="button" class="tutorial-next" id="officeTutorialNext">Начать</button></div>
+ </section>
+</div>
+<div id="officeRepairCoach" aria-live="polite" aria-atomic="true">
+ <section class="repair-coach-card">
+  <div class="repair-coach-heading"><span class="repair-coach-indicator"></span><b>ПЕРВЫЙ СБОЙ КОМПЬЮТЕРА</b><button type="button" id="officeRepairCoachDismiss" aria-label="Закрыть подсказку">×</button></div>
+  <p id="officeRepairCoachCopy">Компьютер сотрудника неисправен. Нажми прямо на выделенный монитор, чтобы запустить ремонт.</p>
  </section>
 </div>
 <script>
@@ -10527,15 +10562,17 @@ body.office-intro-playing #officeGrowthCinematic{display:block!important;visibil
  }
  function render(index){
   const stages=[
-   {title:"Добро пожаловать в свой гараж",copy:"Это твоя стартовая база. Здесь появится первая команда, а затем ты откроешь полноценный офис. Начнём с одного рабочего места.",target:null,button:"Начать",art:'<svg viewBox="0 0 520 132"><path d="M92 93 252 17 428 90 264 130Z" fill="#203d53" stroke="#82b6c4"/><path d="M92 93V43l160-70v44M428 90V40L252-27" fill="none" stroke="#8eb0bf" stroke-width="3"/><g class="art-float"><path d="m210 83 45-22 54 22-46 23Z" fill="#d5aa62"/><path d="m210 83V67l46-22v16Z" fill="#a97840"/><path d="m255 61 54 22V67l-53-22Z" fill="#f3cf86"/></g><path d="M363 56V28l8-5 9 5v28" stroke="#4dd1b2" stroke-width="3" fill="none" class="art-glow"/></svg>'},
+   {title:"Твоя стартовая база",copy:"Это гараж — первая точка развития корпорации. Здесь ты разместишь первых сотрудников, а затем превратишь площадку в полноценный офис.",target:null,button:"Начать",art:'<svg viewBox="0 0 520 132"><defs><linearGradient id="garageWall" x2="0" y2="1"><stop stop-color="#41647b"/><stop offset="1" stop-color="#172f45"/></linearGradient><linearGradient id="garageGlass" x2="1" y2="1"><stop stop-color="#75d9dc" stop-opacity=".82"/><stop offset="1" stop-color="#1b526c" stop-opacity=".72"/></linearGradient><linearGradient id="garageFloor" x2="0" y2="1"><stop stop-color="#506b7e"/><stop offset="1" stop-color="#172b3b"/></linearGradient><linearGradient id="garageCar" x2="0" y2="1"><stop stop-color="#eac47a"/><stop offset="1" stop-color="#98612f"/></linearGradient><filter id="garageGlow"><feGaussianBlur stdDeviation="5"/></filter></defs><ellipse cx="260" cy="111" rx="190" ry="15" fill="#061321" opacity=".8"/><path d="M92 80 218 19h191l54 45-126 50H151Z" fill="url(#garageFloor)" stroke="#66869a" stroke-width="1.5"/><path d="m130 77 103-49h154l48 35-104 43H170Z" fill="#0c1d2c" stroke="#7193a5" stroke-width="2"/><path d="m149 72 88-40h135l37 28-88 38H181Z" fill="url(#garageWall)" stroke="#8ab2bd" stroke-width="1.5"/><path d="m243 32 129 0 37 28-1 35-127 0-38-22Z" fill="#10283c" stroke="#84b2bf" stroke-width="2"/><path d="m253 39 111 0 29 22-1 27-110 0-29-17Z" fill="url(#garageGlass)" stroke="#8be2da" stroke-width="1.3"/><path d="M309 40v47m-54-30 139 0" stroke="#b7f3e7" stroke-opacity=".48" stroke-width="2"/><path d="m156 72 87-40v55l-87 39Z" fill="#24445b" stroke="#7898a9" stroke-width="1.5"/><path d="m171 71 59-27v35l-59 27Z" fill="#112638" stroke="#5d8296"/><path d="M177 75 225 53v4l-48 23m0 7 48-22v4l-48 22m0 7 48-22v4l-48 22" fill="none" stroke="#7897a4" stroke-width="1.6"/><path d="m125 82 31-15v40l-31 13Z" fill="#142d42" stroke="#6b8fa0"/><path d="m128 85 25-12v29l-25 11Z" fill="#1e5c70"/><path d="m135 91 12-6v15l-12 6Z" fill="#7be0cd" opacity=".8"/><path d="m230 22 178 0 20 14-181 0Z" fill="#8ca7b2"/><path d="m239 19 153 0 17 7-155 0Z" fill="#d2bd8e"/><path d="m250 14 116 0 14 5-117 0Z" fill="#fff0c8" opacity=".8"/><path d="M283 15h64" stroke="#61ddcf" stroke-width="3" stroke-linecap="round" filter="url(#garageGlow)" opacity=".8"/><path d="m185 94 83-38 99 40-83 34Z" fill="#20394b" stroke="#6e91a4"/><g class="art-float"><path d="m230 91 35-17 58 22-36 19Z" fill="url(#garageCar)" stroke="#f4d396" stroke-width="1.6"/><path d="m241 86 23-11 38 14-24 12Z" fill="#17344a" stroke="#9cd8d7"/><path d="m268 75 17-8 22 8-17 9Z" fill="#20556a"/><path d="m228 91 2 10 56 19 2-6m35-20 1 10-37 18" fill="none" stroke="#9b6b3d" stroke-width="2"/><ellipse cx="250" cy="108" rx="9" ry="5" fill="#0b1722" stroke="#8ba3af" stroke-width="2"/><ellipse cx="307" cy="115" rx="9" ry="5" fill="#0b1722" stroke="#8ba3af" stroke-width="2"/><path d="m232 93 9 2m64 16 8-2" stroke="#ffe0a2" stroke-width="3" stroke-linecap="round"/></g><path d="m405 70 27-13 18 9-27 13Z" fill="#d7b16d"/><path d="m414 70 17-8 8 4-17 9Z" fill="#fff0c8"/><path d="m105 108 54-23 13 6-54 25Z" fill="#77d7ca" opacity=".35"/><path d="m91 80 36 17m292-15 28 11" stroke="#86d7d0" stroke-width="2" opacity=".7"/><text x="281" y="56" fill="#e1fff7" font-size="7" font-weight="800" letter-spacing="2">OFFICE / GARAGE 01</text><text x="155" y="125" fill="#9bb6c5" font-size="7" letter-spacing="2">STARTER BASE</text></svg>'},
    {title:"Открой строительство",copy:"Нажми «Строить» внизу экрана. В каталоге находятся рабочие места, оборудование и декорации.",target:"#openShop",button:"Открыть каталог",art:'<svg viewBox="0 0 520 132"><rect x="144" y="6" width="232" height="120" rx="14" fill="#142b42" stroke="#83afc0"/><rect x="160" y="18" width="200" height="18" rx="6" fill="#203d56"/><g class="art-float"><rect x="164" y="48" width="55" height="65" rx="8" fill="#213e54" stroke="#69c8c0"/><path d="m178 81 13-15 13 15v20h-26Z" fill="#4d9eac"/><rect x="234" y="48" width="55" height="65" rx="8" fill="#213e54" stroke="#d7ae69"/><rect x="249" y="62" width="25" height="22" rx="3" fill="#d7ae69"/><rect x="304" y="48" width="55" height="65" rx="8" fill="#213e54" stroke="#8c81d2"/><path d="m316 91 14-26 16 26Z" fill="#8c81d2"/></g><path d="M115 65h22m-11-11v22m260-11h22m-11-11v22" stroke="#59d3c7" stroke-width="3" class="art-glow"/></svg>'},
    {title:"Выбери IT-стол",copy:"Оставь категорию «Персонал» и выбери IT-стол первого уровня за $500. Вместе с ним появится первый сотрудник.",target:'#shop [data-type="desk"]',button:"Выбрать IT-стол",art:'<svg viewBox="0 0 520 132"><path d="M137 101h246M165 94V65h190v29" fill="none" stroke="#b48b58" stroke-width="7"/><rect x="221" y="15" width="76" height="52" rx="5" fill="#152b3e" stroke="#6de0d0" stroke-width="3"/><rect x="229" y="23" width="60" height="36" rx="2" fill="#1e7481"/><path d="m239 49 12-10 9 6 14-13" fill="none" stroke="#c1f3df" stroke-width="3"/><g class="art-float"><circle cx="187" cy="42" r="15" fill="#d5a77c"/><path d="M171 40q16-28 32 0v5h-32Z" fill="#24364a"/><path d="M166 93q4-36 22-36 20 0 24 36Z" fill="#437d9a"/></g><path d="M324 93V75m-8 9 8-9 8 9" stroke="#56d8b8" stroke-width="3" fill="none" class="art-glow"/></svg>'},
    {title:"Размести первое рабочее место",copy:"Передвинь полупрозрачный IT-стол на свободную клетку пола. Когда контур станет зелёным, нажми «Установить». Подсветка показывает кнопку подтверждения.",target:"#previewAccept",button:"",waitForPlacement:true,art:'<svg viewBox="0 0 520 132"><path d="M122 95 259 30 398 93 258 128Z" fill="#1b344a" stroke="#7899ad"/><path d="m168 73 92-44 92 42-93 45Z" fill="none" stroke="#6b8da2" stroke-dasharray="5 6"/><path d="m168 73 92 43V88l-92-43Z" fill="#4b9d91" fill-opacity=".26" stroke="#5fe0b8" stroke-width="2"/><g class="art-float"><path d="m199 68 55-25 62 25-57 28Z" fill="#a7e4c9" fill-opacity=".35" stroke="#63dfb7" stroke-width="2"/></g><path d="m365 24 12 12 24-29" fill="none" stroke="#67e5b7" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" class="art-glow"/></svg>'},
-   {title:"Компания начала работать",copy:"Готово! Сотрудник уже работает за компьютером, а доход начисляется автоматически. Следующая цель — карта развития: открывай новые возможности и расширяй офис.",target:"#goalToggle",button:"Показать карту развития",complete:true,art:'<svg viewBox="0 0 520 132"><path d="M110 116h300" stroke="#5f8193" stroke-width="3"/><path d="M193 115V60l52-19 54 19v55Z" fill="#284c62" stroke="#9bc5ce" stroke-width="2"/><path d="M245 115V27l63-24 64 24v88Z" fill="#19384e" stroke="#70d8ca" stroke-width="2"/><path d="M260 35h18v14h-18zm32-9h18v14h-18zm-32 31h18v14h-18zm32-8h18v14h-18zm-32 31h18v14h-18z" fill="#e1c282"/><path d="M306 3v-9m-6 7h12" stroke="#75ead5" stroke-width="3" class="art-glow"/><path d="M385 93 400 79l13 7 15-23" fill="none" stroke="#62e0b7" stroke-width="4" class="art-draw"/></svg>'}
-  ];
+   {title:"Открой карточку сотрудника",copy:"Первый сотрудник уже на месте. Нажми прямо на его рабочее место в 3D, чтобы открыть личную карточку и посмотреть состояние.",target:null,button:"",waitForEmployee:true,art:'<svg viewBox="0 0 520 132"><path d="m132 100 130-62 127 61-128 36Z" fill="#203c51" stroke="#799eb0"/><path d="m205 79 53-25 58 26-54 27Z" fill="#936a43" stroke="#e6c58e"/><rect x="232" y="20" width="54" height="45" rx="5" fill="#142c40" stroke="#77dbd0" stroke-width="3"/><rect x="238" y="26" width="42" height="31" rx="2" fill="#176071"/><circle cx="337" cy="56" r="13" fill="#d6a57d"/><path d="M322 53q15-24 30 0v5h-30Z" fill="#293d53"/><path d="M317 101q3-36 20-36t20 36Z" fill="#398a9a"/><path d="m373 26 12 12 23-25" stroke="#65d9c8" stroke-width="4" fill="none" stroke-linecap="round" class="art-glow"/></svg>'},
+   {title:"Карточка сотрудника",copy:"Здесь видны настроение, бодрость, сытость и вода. При первом открытии карточки каждого типа сотрудника появится своя короткая подсказка. Нажми «К вкладкам», чтобы продолжить.",target:"#upgradeCard",button:"К вкладкам",art:'<svg viewBox="0 0 520 132"><rect x="145" y="10" width="230" height="112" rx="13" fill="#14283b" stroke="#6d9db0"/><circle cx="190" cy="53" r="19" fill="#d9aa81"/><path d="M170 50q20-31 40 0v7h-40Z" fill="#24394d"/><path d="M164 109q5-42 26-42 22 0 27 42Z" fill="#3c8292"/><g fill="#b9d4df"><rect x="235" y="35" width="105" height="7" rx="3"/><rect x="235" y="52" width="75" height="5" rx="2"/><rect x="235" y="67" width="112" height="5" rx="2"/></g><rect x="235" y="85" width="112" height="9" rx="4" fill="#263e53"/><rect x="235" y="85" width="77" height="9" rx="4" fill="#55cbb1"/><path d="m357 25 10 10 19-21" stroke="#f3cb7c" stroke-width="4" fill="none" stroke-linecap="round"/></svg>'},
+   {title:"Ориентируйся по вкладкам",copy:"Панель внизу всегда под рукой: «Офис» — строительство и сотрудники, «Игрок» — профиль и задания, «Развитие» — новые возможности, «Бой» — арена. В «Ещё» находятся бизнес, рейтинг и настройки. При первом входе в раздел появится короткое объяснение.",target:".bottom-nav",button:"Завершить",complete:true,art:'<svg viewBox="0 0 520 132"><rect x="105" y="27" width="310" height="78" rx="18" fill="#14283b" stroke="#7097a9"/><g fill="#203e54" stroke="#547b90"><rect x="119" y="39" width="57" height="53" rx="9"/><rect x="190" y="39" width="57" height="53" rx="9"/><rect x="261" y="39" width="57" height="53" rx="9"/><rect x="332" y="39" width="69" height="53" rx="9"/></g><g stroke="#75dfcf" stroke-width="3" fill="none"><path d="M137 57h22v22h-22zM208 59a9 9 0 1 1 18 0v17h-18zM276 76l13-18 13 18M350 65h30m-15-15v30"/></g><path d="M119 17h282" stroke="#d7b16d" stroke-width="3" stroke-linecap="round"/></svg>'}
+  ];;
   const item=stages[index];if(!item)return finish();step=index;active=true;root.classList.add("show");document.body.classList.add("office-tutorial-active");
-  title.textContent=item.title;copy.textContent=item.copy;count.textContent=index===0?"ПЕРВЫЙ ШАГ":index===4?"ГОТОВО":"ШАГ "+index+" / 3";
-  next.hidden=!!item.waitForPlacement;next.disabled=false;next.textContent=item.button||"";
+  title.textContent=item.title;copy.textContent=item.copy;count.textContent=index===0?"ПЕРВЫЙ ШАГ":"ШАГ "+(index+1)+" / 7";
+  next.hidden=!!(item.waitForPlacement||item.waitForEmployee);next.disabled=false;next.textContent=item.button||"";
   if(art){art.classList.add("is-changing");art.innerHTML=item.art||"";requestAnimationFrame(()=>requestAnimationFrame(()=>art.classList.remove("is-changing")));}
   focus(item.target);
  }
@@ -10545,8 +10582,12 @@ body.office-intro-playing #officeGrowthCinematic{display:block!important;visibil
   if(step===0){render(1);return;}
   if(step===1){openShop();render(2);return;}
   if(step===2){chooseDesk();render(3);return;}
-  if(step===4){const goal=document.getElementById("goalToggle");finish();if(goal)goal.click();else if(typeof go==="function")go("development");return;}
+  if(step===5){render(6);return;}
+  if(step===6){finish();return;}
  }
+ window.__officeTutorialOnEmployeeOpen=function(object){
+  if(active&&step===4&&object?.type==="desk")render(5);
+ };
  next.addEventListener("click",continueStep);skip.addEventListener("click",finish);
  document.addEventListener("click",event=>{
   if(!active)return;
@@ -10573,6 +10614,31 @@ body.office-intro-playing #officeGrowthCinematic{display:block!important;visibil
   window.__officeTutorialPlayerId=String(player||"");
   window.__officeTutorialLayout=()=>!!hasDesk();
   window.__officeTutorialTryStart?.();
+ };
+ const pageCoachCopy={
+  office:["ПРОФИЛЬ ИГРОКА","Здесь собраны твой рейтинг, статистика боёв, достижения и план развития директора."],
+  development:["КАРТА РАЗВИТИЯ","Открывай узлы последовательно: новые помещения, бонусы, контракты и возможности корпорации."],
+  business:["БИЗНЕС","Принимай контракты, следи за сроками и управляй специалистами, чтобы получать дополнительный доход."],
+  top:["РЕЙТИНГ","Сравнивай престиж и результаты корпораций. Здесь видно, как ты продвигаешься среди других игроков."],
+  settings:["НАСТРОЙКИ","Управляй интерфейсом, звуком, сохранением и параметрами игры."],
+  battle:["АРЕНА БОЯ","Здесь можно собрать боевую тактику, найти соперника и следить за результатами матчей."]
+ };
+ let pageCoachTimer=0;
+ window.__officeShowPageCoach=function(page){
+  const item=pageCoachCopy[page];if(!item)return;
+  const player=String(window.__officeTutorialPlayerId||"local"),key="office_page_intro:"+player+":"+page;
+  try{if(localStorage.getItem(key)==="1")return;localStorage.setItem(key,"1");}catch(e){}
+  let coach=document.getElementById("officePageCoach");
+  if(!coach){
+   coach=document.createElement("div");coach.id="officePageCoach";
+   coach.innerHTML='<div class="page-coach-copy"><b></b><span></span></div><button type="button">Понятно</button>';
+   document.body.appendChild(coach);
+   coach.querySelector("button").addEventListener("click",()=>coach.classList.remove("show"));
+  }
+  coach.querySelector(".page-coach-copy b").textContent=item[0];
+  coach.querySelector(".page-coach-copy span").textContent=item[1];
+  coach.classList.add("show");
+  clearTimeout(pageCoachTimer);pageCoachTimer=setTimeout(()=>coach.classList.remove("show"),6500);
  };
 })();
 </script>
