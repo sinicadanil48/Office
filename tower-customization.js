@@ -35,6 +35,20 @@
     return target;
   }
 
+  // Resolve facade belt positions against the actual number of purchased storeys.
+  // Ratios are measured across the built floors; one purchased floor can never
+  // produce profile bands at the elevations of floors 02–05.
+  function resolveProfileLevels(floorCount, ratios) {
+    const count = clamp(Math.floor(Number(floorCount) || 0), 0, MAX_FLOORS - 1);
+    if (!count) return [];
+    const last = count - 1;
+    const requested = Array.isArray(ratios) ? ratios : [];
+    return [...new Set(requested
+      .map(value => Number(value))
+      .filter(value => Number.isFinite(value))
+      .map(value => clamp(Math.floor(Math.max(0, value) * count), 0, last)))].sort((a, b) => a - b);
+  }
+
   function bonuses() {
     // Kept as a compatibility API for the battle power calculation; removed accessories grant no bonuses.
     return { prestige: 0, incomePerSecond: 0, shield: 0 };
@@ -563,5 +577,5 @@
     };
   }
 
-  return Object.freeze({ SKINS, ACCESSORIES, normalize, bonuses, palette, calculateSiteLayout, buildScene, decorateFloor, decorateRoof, decorateOfficeFloor, create });
+  return Object.freeze({ SKINS, ACCESSORIES, normalize, bonuses, resolveProfileLevels, palette, calculateSiteLayout, buildScene, decorateFloor, decorateRoof, decorateOfficeFloor, create });
 });
