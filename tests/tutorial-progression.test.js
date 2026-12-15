@@ -17,6 +17,10 @@ const required = [
 ];
 for (const title of required) assert.ok(html.includes(title), "missing tutorial stage: " + title);
 assert.ok(html.includes('count.textContent="ШАГ "+(index+1)+" / "+stageCount'), "tutorial counter must reflect all 20 stages");
+assert.ok(html.includes('id="officeTutorialProgress"') && html.includes('progressFill.style.width=progressPercent+"%"') && html.includes('aria-valuetext'), "tutorial must expose accessible visual progress across all stages");
+assert.ok(html.includes('if(index===6)document.getElementById("upgradeCard")?.classList.remove("show")') && html.includes('target:".bottom-nav"'), "step seven must close the employee card and highlight the bottom navigation");
+assert.ok(html.includes('next.textContent=item.button||((item.waitForPlacement||item.waitForEmployee)?"":"Дальше")'), "every actionable tutorial step must have a visible next-step label");
+assert.ok(html.includes('#officeTutorial .tutorial-progress i{display:block!important'), "tutorial progress must use a visible compact progress bar");
 assert.ok(html.includes("if(step>=5&&step<stageCount-1){render(step+1);return;}"), "advanced tutorial stages must remain reachable");
 assert.ok(html.includes('openMore:"business"') && html.includes('openMore:"exchange"') && html.includes('nav-more-link[data-page="business"]') && html.includes('nav-more-link[data-page="exchange"]'), "tutorial steps must open their exact More submenu entries");
 assert.ok(html.includes('button:"Дальше"') && html.includes('button:"Завершить обучение"'), "course completion must remain reserved for the final stage");
