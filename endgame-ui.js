@@ -32,15 +32,11 @@
   const getBalance=()=>Math.max(0,Number(services.getBalance?.())||0);
   const notify=message=>{try{services.toast?.(message);}catch(error){}};
   function renderIpo(){
-   const status=ipo.getStatus(),offer=status.preview,eligible=status.ready,skins=ipo.SKINS||[];
+   const status=ipo.getStatus(),offer=status.preview,eligible=status.ready;
    const eligibility=status.reasons.length?status.reasons.map(reason=>'<div class="eg-warning">'+escapeHtml(reason)+'</div>').join(""):'<div class="eg-status"><i class="ready"></i><b>Корпорация готова к IPO</b><small>Пентхаус построен, минимальный капитал достигнут.</small></div>';
    const perks=ipo.getPerks().map(perk=>{
     const buttonText=perk.maxed?"МАКСИМУМ":"Купить · "+perk.cost+" ★";
     return '<div class="eg-perk"><div><b>'+escapeHtml(perk.name)+'</b><small>'+escapeHtml(perk.description)+'</small><span>Уровень '+perk.level+' / '+perk.max+'</span></div><button type="button" data-eg-perk="'+perk.id+'" '+(perk.maxed||status.availableStars<perk.cost?'disabled':'')+'>'+buttonText+'</button></div>';
-   }).join("");
-   const skinCards=skins.map(skin=>{
-    const unlocked=status.unlockedSkins.includes(skin.id),active=status.selectedSkin===skin.id;
-    return '<button type="button" class="eg-skin '+(active?"active":"")+'" data-eg-skin="'+skin.id+'" '+(!unlocked?'disabled':'')+' style="--skin-color:'+skin.colors[0]+'"><i></i><span>'+escapeHtml(skin.name)+'</span><small>'+escapeHtml(skin.copy)+'</small><b>'+(active?"ВЫБРАН":unlocked?"ОТКРЫТ":"IPO №"+skin.unlock)+'</b></button>';
    }).join("");
    const lastDeal=getEnd().ipo?.lastDeal;
    const built=Number(services.getProgress?.()?.built)||0,maxFloors=Number(services.getProgress?.()?.max)||5;
@@ -53,7 +49,7 @@
     '<div class="eg-warning">IPO обнуляет баланс, этажи и текущую компанию. Пожизненные ★, акции, перки холдинга и архитектурные стили сохраняются. Перед подтверждением проверьте стартовый вариант.</div>'+
     (lastDeal?'<div class="eg-list-row"><span>Последнее IPO · '+dateTime(lastDeal.at)+'</span><b>Цикл '+lastDeal.cycle+' · +'+lastDeal.stars+' ★</b></div>':"")+
    '</div><div class="eg-card"><div class="eg-card-title">ДРЕВО АКЦИОНЕРОВ · ВЕЧНЫЕ ПЕРКИ</div><div class="eg-perk-balance"><b>Свободно '+status.availableStars+' ★</b><span>Потрачено '+status.spentStars+' ★ · заработано '+status.lifetimeStars+' ★</span></div><div class="eg-perk-list">'+perks+'</div></div>'+
-   '<div class="eg-card"><div class="eg-card-title">АРХИТЕКТУРНЫЙ БРЕНД · СКИНЫ IPO</div><div class="eg-muted">Выбранный стиль применяется к внешней 3D-башне и к вашей башне в PvP-арене.</div><div class="eg-skins" style="margin-top:11px">'+skinCards+'</div></div>';
+   '<div class="eg-card eg-architecture-note"><div class="eg-card-title">АРХИТЕКТУРА КОРПОРАЦИИ</div><div class="eg-muted">Внешний вид небоскрёба и архитектурные стили настраиваются отдельно во вкладке «Башня» → «Архитектура». Выбранный стиль применяется к 3D-башне и PvP-арене.</div></div>';
   }
   function renderHolding(){
    const holding=getHolding(),data=getData(),directory=data.directory||[];
@@ -123,7 +119,7 @@
    const tab=event.target.closest("[data-eg-tab]");if(tab){activeTab=tab.dataset.egTab;render();return;}
    const district=event.target.closest("[data-eg-district]");if(district){map.selectDistrict(district.dataset.egDistrict);activeTab="map";render();return;}
    const perk=event.target.closest("[data-eg-perk]");if(perk){ipo.buyPerk(perk.dataset.egPerk);render();return;}
-   const skin=event.target.closest("[data-eg-skin]");if(skin){ipo.setSkin(skin.dataset.egSkin);render();return;}
+
    const ipoButton=event.target.closest("[data-eg-ipo]");if(ipoButton){
     const start=rootNode.querySelector("#egIpoStart")?.value||"garage",status=ipo.getStatus();
     if(status.ready&&(!root.confirm||root.confirm("Провести IPO? Баланс и текущие этажи будут сброшены. Пожизненные ★, акции, перки и скины сохранятся."))){ipo.perform(start);activeTab="ipo";render();}
