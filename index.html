@@ -1068,7 +1068,6 @@ body.tower-overview-active #threeRoom{z-index:40!important;display:block!importa
 <div class="room-top"><span class="room-tag" id="roomLabel">ГАРАЖ · 5 × 5</span><button id="clearSelection">Снять выбор</button></div>
 <canvas id="room"></canvas>
 </div>
-<button id="buildingFloorPurchase" class="building-floor-purchase" type="button" aria-label="Построить следующий этаж">＋ ПОСТРОИТЬ ЭТАЖ</button>
 <div id="buildingFloorSwitcher" class="building-floor-switcher" style="display:none">
  <div class="elevator-shell">
   <span class="elevator-brand">ЛИФТ</span>
@@ -1138,9 +1137,15 @@ body.tower-overview-active #threeRoom{z-index:40!important;display:block!importa
   <div class="player-development-line"><div><span>Корпоративное развитие</span><b id="playerDevelopment">2 / 10</b></div><div class="player-development-track"><i id="playerProgressFill"></i></div></div>
   <div class="player-shortcuts"><button id="playerAchievements" type="button">🏆 Достижения</button><button id="playerDailyBonus" type="button">🎁 Ежедневный бонус</button></div>
  </div>
+ <div class="panel cab-floor-purchase-panel" id="buildingFloorPurchaseCard">
+  <div class="row"><div><h3>Покупка следующего этажа</h3><span class="cab-panel-note">ПОСТЕПЕННОЕ СТРОИТЕЛЬСТВО БАШНИ</span></div><b class="floor-purchase-progress" id="buildingFloorPurchaseProgress">0 / 5</b></div>
+  <div class="floor-purchase-track"><i id="buildingFloorPurchaseFill"></i></div>
+  <div class="muted floor-purchase-status" id="buildingFloorPurchaseStatus">Построй первый IT-офис, накопи средства и открой этаж 01.</div>
+  <button id="buildingFloorPurchase" class="building-floor-purchase" type="button" aria-label="Построить следующий этаж">＋ КУПИТЬ ЭТАЖ</button>
+ </div>
  <div class="panel" id="directorAcademy"><div class="academy-loading">Подготовка плана развития…</div></div>
  <div class="panel cab-mode-panel"><div class="row"><div><h3>Соревновательный режим</h3><small class="muted" id="modeText">Развитие без борьбы за Пентхаус</small></div><button class="switch" id="modeSwitch" type="button" aria-label="Переключить режим" aria-pressed="false"></button></div></div>
- <div class="panel" id="officeExpansion"><div class="row"><h3>Расширение башни</h3><span class="cab-panel-note">СЛЕДУЮЩИЙ ЭТАЖ</span></div><div class="muted" id="officeExpansionStatus">Переезд на следующий этаж</div><button class="primary" id="expandOfficeBtn" type="button" style="width:100%">📐 Расширить этаж</button></div>
+ <div class="panel" id="officeExpansion"><div class="row"><h3>Уровень офиса</h3><span class="cab-panel-note">ПЛОЩАДЬ И ЭФФЕКТИВНОСТЬ</span></div><div class="muted" id="officeExpansionStatus">Повышение уровня открывает большую площадь и бонус к доходу.</div><button class="primary" id="expandOfficeBtn" type="button" style="width:100%">📐 Повысить уровень офиса</button></div>
  <div class="panel cab-social-panel"><h3>Команда и приглашения</h3><button class="settings-action" id="inviteColleagues" type="button">✉️ Пригласить коллегу</button><small class="muted">Награды за приглашения начисляются только после серверной проверки.</small></div>
  <div class="panel cab-save-panel"><h3>Сохранение и данные</h3><small class="muted">Прогресс синхронизируется с Supabase; при отсутствии сети используется локальная копия.</small><button class="danger" id="resetBtn">Сбросить прогресс</button></div>
 </section>
@@ -1596,7 +1601,7 @@ function normalizeTowerBattleState(value){
   nextBattleAt:Math.max(0,Number(s.nextBattleAt)||0),lastBattleAt:Math.max(0,Number(s.lastBattleAt)||0),history
  };
 }
-let state={balance:2500,prestige:0,layout:[],floorTier:0,gridSize:5,investments:{},peace:true,selected:null,rotation:0,sellMode:false,viewing:null,totalEarned:0,businessBonus:null,officeIncidents:null,developmentProgress:["root","stage1"],developmentSpecialization:null,entranceDoorSide:"center",doorSetupCompleted:true,dailyBonus:{lastClaimDay:-1,streak:0},achievementClaims:[],buildingFloors:[],firstOfficeLobbyGifted:false,floor01SelfBuildVersion:0,towerSkinId:"standard",unlockedTowerSkins:["standard"],unlockedAccessories:[],towerBattle:createTowerBattleState()};
+let state={balance:2500,prestige:0,layout:[],floorTier:0,gridSize:5,investments:{},peace:true,selected:null,rotation:0,sellMode:false,viewing:null,totalEarned:0,businessBonus:null,officeIncidents:null,developmentProgress:["root","stage1"],developmentSpecialization:null,campaignProgress:{},entranceDoorSide:"center",doorSetupCompleted:true,dailyBonus:{lastClaimDay:-1,streak:0},achievementClaims:[],buildingFloors:[],firstOfficeLobbyGifted:false,floor01SelfBuildVersion:0,towerSkinId:"standard",unlockedTowerSkins:["standard"],unlockedAccessories:[],towerBattle:createTowerBattleState()};
 // The entrance is fixed in the facade; the legacy left/right selector has been retired.
 let hasLocalCyberSecurityState=false;
 try{const saved=JSON.parse(localStorage.getItem(KEY)||"null");if(saved&&typeof saved==="object"){state={...state,...saved,viewing:null,selected:null,sellMode:false};hasLocalCyberSecurityState=!!saved.cyberSecurityState;if(Array.isArray(saved.developmentProgress))state.developmentProgress=saved.developmentProgress;if(typeof saved.developmentSpecialization==="string")state.developmentSpecialization=saved.developmentSpecialization;}}catch(e){}
@@ -1851,45 +1856,80 @@ function academyOpenBuild(type){
   item?.scrollIntoView?.({block:"nearest",inline:"center",behavior:"smooth"});
  },70);
 }
-function academyGoTo(action,node,type){
+function academyGoTo(action,node,type,tab){
  if(action==="build"){academyOpenBuild(type||"desk");return;}
  if(action==="development"){go("development");if(node)setTimeout(()=>developmentSelectNode(node),70);return;}
  if(action==="business"){go("business");return;}
- if(action==="expand"){go("office");$("officeExpansion")?.scrollIntoView?.({block:"nearest",behavior:"smooth"});return;}
- if(action==="battle"){go("top");$("towerBattleBoard")?.scrollIntoView?.({block:"nearest",behavior:"smooth"});}
+ if(action==="buyFloor"){go("office");$("buildingFloorPurchaseCard")?.scrollIntoView?.({block:"center",behavior:"smooth"});return;}
+ if(action==="expand"){go("office");$("officeExpansion")?.scrollIntoView?.({block:"center",behavior:"smooth"});return;}
+ if(action==="battle"){go("top");$("towerBattleBoard")?.scrollIntoView?.({block:"center",behavior:"smooth"});return;}
+ if(action==="endgame"){go("business");setTimeout(()=>{officeEndgameUI?.setTab(tab||"ipo");$("officeEndgame")?.scrollIntoView?.({block:"start",behavior:"smooth"});},90);}
 }
 function renderAcademy(){
  const root=$("directorAcademy");if(!root)return;
  const objects=companyAllObjects(),progress=Array.isArray(state.developmentProgress)?state.developmentProgress:[];
  const completedContracts=Math.max(0,Number(state.businessBonus?.completed)||0);
- const towerProgress=OfficeBuildingFloors.towerProgress(buildingFloors),battle=normalizeTowerBattleState(state.towerBattle);
+ const towerProgress=OfficeBuildingFloors.towerProgress(buildingFloors);
+ const battle=normalizeTowerBattleState(state.towerBattle);
+ const deskCount=objects.filter(o=>o.type==="desk").length;
+ const myHoldingId=state.endgame?.holdings?.myHoldingId||null;
+ const holdings=Array.isArray(state.endgame?.holdings?.directory)?state.endgame.holdings.directory:[];
+ const myHolding=holdings.find(item=>item.id===myHoldingId)||null;
+ const ownedDistricts=(state.endgame?.map?.districts||[]).filter(d=>myHoldingId&&d.ownerId===myHoldingId).length;
+ const campaign=state.campaignProgress&&typeof state.campaignProgress==="object"&&!Array.isArray(state.campaignProgress)?state.campaignProgress:(state.campaignProgress={});
+ let campaignChanged=false;
+ const milestone=(id,condition)=>{
+  if(condition&&campaign[id]!==true){campaign[id]=true;campaignChanged=true;}
+  return campaign[id]===true||!!condition;
+ };
+ const hasCoffee=objects.some(o=>o.type==="coffee");
+ const hasFood=objects.some(o=>o.type==="foodmachine");
+ const hasWater=objects.some(o=>o.type==="watercooler");
+ const hasSecurity=objects.some(o=>o.type==="security"||o.type==="itsec");
+ const branchNodes=progress.includes("stage6");
+ const specialty=!!state.developmentSpecialization&&progress.includes("stage5");
  const tasks=[
-  {id:"desk",title:"Создай первое рабочее место",copy:"Размести IT-стол. Он запускает сотрудника и постоянный доход.",done:objects.some(o=>o.type==="desk"),action:"build",type:"desk",button:"Открыть строительство"},
-  {id:"contract",title:"Выполни первый контракт",copy:"Открой узел «Первые заказы», прими бонус-заказ и забери награду.",done:completedContracts>0,action:progress.includes("stage2")?"business":"development",node:"stage2",button:progress.includes("stage2")?"К бонус-заказам":"Открыть этап II"},
-  {id:"floor",title:"Возведи первый этаж башни",copy:"Накопи нужные средства и престиж, затем расширь гараж до офисного этажа.",done:Number(towerProgress.built)>=1,action:"expand",button:"Перейти к расширению"},
-  {id:"security",title:"Установи защиту корпорации",copy:"Добавь отдел безопасности. Он укрепляет оборону в битвах небоскрёбов.",done:objects.some(o=>o.type==="security"||o.type==="itsec"),action:"build",type:"security",button:"Выбрать защиту"},
-  {id:"battle",title:"Одержи первую победу",copy:"Пройди тренировочный бой или вызови директора из соревновательной лиги.",done:battle.wins>0,action:"battle",button:"Открыть арену"}
+  {id:"firstDesk",title:"Запусти первое рабочее место",copy:"Размести IT-стол и запусти постоянный доход. Это первая точка роста корпорации.",done:milestone("firstDesk",deskCount>0||progress.includes("stage4")||towerProgress.built>0),action:"build",type:"desk",button:"Выбрать IT-стол"},
+  {id:"contractsUnlocked",title:"Открой первые заказы",copy:"Разблокируй этап II на карте развития. Контракты дают отдельные награды поверх дохода офиса.",done:milestone("contractsUnlocked",progress.includes("stage2")),action:"development",node:"stage2",button:"Открыть этап II"},
+  {id:"firstContract",title:"Выполни первый контракт",copy:"Прими бонус-заказ во вкладке «Бизнес», выполни условия и забери первую награду.",done:milestone("firstContract",completedContracts>0),action:"business",button:"Перейти к контрактам"},
+  {id:"firstTowerFloor",title:"Построй первый этаж башни",copy:"Купи этаж 01. Гараж сменится полноценным офисным этажом, а лифт откроет переходы между этажами.",done:milestone("firstTowerFloor",towerProgress.ids.includes(1)),action:"buyFloor",button:"Купить этаж 01"},
+  {id:"teamOfThree",title:"Собери первую команду",copy:"Размести минимум три IT-стола на действующих этажах. Этап IV даст бонус за командную инфраструктуру.",done:milestone("teamOfThree",deskCount>=3||progress.includes("stage4")),action:"build",type:"desk",button:"Добавить IT-стол"},
+  {id:"employeeCare",title:"Обеспечь сотрудников всем необходимым",copy:"Поставь кофемашину, автомат с едой и кулер. Команда сможет восстанавливать бодрость, сытость и воду.",done:milestone("employeeCare",hasCoffee&&hasFood&&hasWater),action:"build",type:hasCoffee?(hasFood?(hasWater?"desk":"watercooler"):"foodmachine"):"coffee",button:"Открыть оборудование"},
+  {id:"officeTierOne",title:"Повышай уровень офиса",copy:"Открой этап III и улучши площадь офиса. Это отдельное улучшение помещения, не покупка нового физического этажа башни.",done:milestone("officeTierOne",Number(floorTier)>=1),action:"expand",button:"Повысить уровень офиса"},
+  {id:"security",title:"Защити корпорацию",copy:"Установи отдел безопасности. Он укрепляет башню и готовит компанию к соревновательным боям.",done:milestone("security",hasSecurity),action:"build",type:"security",button:"Выбрать защиту"},
+  {id:"firstWin",title:"Одержи первую победу",copy:"Проведи тренировочный или рейтинговый бой. Победа открывает путь к более серьёзной конкуренции.",done:milestone("firstWin",battle.wins>0),action:"battle",button:"Открыть арену"},
+  {id:"specialization",title:"Выбери специализацию компании",copy:"После этапа V выбери главное направление: IT, медиа, агентство, торговля или инвестиции.",done:milestone("specialization",specialty),action:"development",node:"stage5",button:"Выбрать направление"},
+  {id:"mainBranch",title:"Полностью развей основное направление",copy:"Пройди все узлы выбранной ветки. Это откроет диверсификацию и позволит строить многопрофильную компанию.",done:milestone("mainBranch",branchNodes),action:"development",node:"stage6",button:"Развить ветку"},
+  {id:"diversification",title:"Открой диверсификацию",copy:"Развивай второе направление и дополнительные уровни. Этап VII превращает одну специализацию в портфель услуг.",done:milestone("diversification",progress.includes("stage7")),action:"development",node:"stage7",button:"Открыть этап VII"},
+  {id:"regionalScale",title:"Создай региональную компанию",copy:"Для этапа IX нужны офис уровня «Бизнес-центр» (tier 2) и пять IT-столов на любых этажах.",done:milestone("regionalScale",progress.includes("stage9")),action:"development",node:"stage9",button:"Проверить требования этапа IX"},
+  {id:"businessEmpire",title:"Заверши корпоративное развитие",copy:"Открой этап X: пять завершённых контрактов и четыре специализации. Это финальная ступень обычной корпоративной прогрессии.",done:milestone("businessEmpire",progress.includes("stage10")),action:"development",node:"stage10",button:"Открыть этап X"},
+  {id:"penthouse",title:"Построй Пентхаус",copy:"Возведи все пять физических этажей башни. Пентхаус завершает строительство и открывает IPO.",done:milestone("penthouse",towerProgress.ids.includes(5)),action:"buyFloor",button:"Купить следующий этаж"},
+  {id:"ipo",title:"Проведи первое IPO",copy:"Накопи не менее $250 000 и построй Пентхаус. IPO перезапускает компанию, но сохраняет пожизненные звёзды, акции, перки и открытые скины.",done:milestone("ipo",Number(state.endgame?.ipo?.cycles||0)>0),action:"endgame",tab:"ipo",button:"Открыть IPO"},
+  {id:"holding",title:"Вступи в корпоративный холдинг",copy:"Создай собственный холдинг за $25 000 или вступи в действующий. Холдинг открывает общую казну и пассивные бонусы.",done:milestone("holding",!!myHolding),action:"endgame",tab:"holding",button:"Открыть холдинги"},
+  {id:"district",title:"Захвати район мегаполиса",copy:"С холдингом участвуй в битве за район. Победа в 3D-бою накапливает влияние и позволяет установить свой флаг.",done:milestone("district",ownedDistricts>0),action:"endgame",tab:"map",button:"Открыть карту районов"}
  ];
+ if(campaignChanged)save();
  const doneCount=tasks.filter(task=>task.done).length,activeIndex=tasks.findIndex(task=>!task.done),active=tasks[activeIndex];
- const signature=[doneCount,activeIndex,completedContracts,towerProgress.built,objects.filter(o=>o.type==="security"||o.type==="itsec").length,objects.filter(o=>o.type==="desk").length,battle.wins].join(":");
+ const signature=[tasks.map(task=>task.done?"1":"0").join(""),activeIndex,Math.floor(state.balance/5000),Math.floor(towerProgress.built),floorTier,completedContracts,deskCount,battle.wins,ownedDistricts].join(":");
  if(root.dataset.signature===signature)return;
  root.dataset.signature=signature;
  const steps=tasks.map((task,index)=>{
   const status=task.done?"done":index===activeIndex?"current":"locked",mark=task.done?"✓":String(index+1).padStart(2,"0");
   return '<div class="academy-step '+status+'"><span class="academy-step-mark">'+mark+'</span><span class="academy-step-copy"><b>'+task.title+'</b><small>'+task.copy+'</small></span><span class="academy-step-state">'+(task.done?"ГОТОВО":index===activeIndex?"ТЕКУЩЕЕ":"ПОЗЖЕ")+'</span></div>';
  }).join("");
- root.innerHTML='<div class="academy-heading"><div><small class="academy-eyebrow">ПОШАГОВОЕ ОБУЧЕНИЕ</small><h3>План развития директора</h3></div><b class="academy-count">'+doneCount+' / '+tasks.length+'</b></div><div class="academy-progress"><i style="width:'+(doneCount/tasks.length*100)+'%"></i></div><div class="academy-steps">'+steps+'</div>'+(active?'<div class="academy-next"><div><small>СЛЕДУЮЩАЯ ЦЕЛЬ</small><b>'+active.title+'</b></div><button type="button" data-academy-action="'+active.action+'" data-academy-node="'+(active.node||"")+'" data-academy-type="'+(active.type||"")+'">'+active.button+'</button></div>':'<div class="academy-complete"><b>Обучение завершено</b><small>Все базовые системы освоены. Продолжай развивать корпорацию и сражаться за место в лиге.</small><button type="button" data-academy-action="battle">Перейти на арену</button></div>');
+ root.innerHTML='<div class="academy-heading"><div><small class="academy-eyebrow">ГЛАВНАЯ КАМПАНИЯ · ОТ СТАРТА ДО ЭНДГЕЙМА</small><h3>Путь к бизнес-империи</h3></div><b class="academy-count">'+doneCount+' / '+tasks.length+'</b></div><div class="academy-progress"><i style="width:'+(doneCount/tasks.length*100)+'%"></i></div><div class="academy-steps">'+steps+'</div>'+(active?'<div class="academy-next"><div><small>СЛЕДУЮЩАЯ ЦЕЛЬ</small><b>'+active.title+'</b></div><button type="button" data-academy-action="'+active.action+'" data-academy-node="'+(active.node||"")+'" data-academy-type="'+(active.type||"")+'" data-academy-tab="'+(active.tab||"")+'">'+active.button+'</button></div>':'<div class="academy-complete"><b>Основная кампания завершена</b><small>От гаража до контроля района мегаполиса. Дальше развивай новые IPO-циклы, улучшай вечные перки и удерживай территории.</small><button type="button" data-academy-action="endgame" data-academy-tab="ipo">Вернуться к эндгейму</button></div>');
 }
 if(!window.__officeAcademyClickBound){
  window.__officeAcademyClickBound=true;
- $("directorAcademy")?.addEventListener("click",event=>{const button=event.target.closest("[data-academy-action]");if(button)academyGoTo(button.dataset.academyAction,button.dataset.academyNode,button.dataset.academyType);});
+ $("directorAcademy")?.addEventListener("click",event=>{const button=event.target.closest("[data-academy-action]");if(button)academyGoTo(button.dataset.academyAction,button.dataset.academyNode,button.dataset.academyType,button.dataset.academyTab);});
 }
 function updateBuildingFloorUI(){
  const active=activeBuildingFloor(),activeId=Math.max(0,Number(active?.id??activeFloorId)||0);
  const highestBuiltFloorId=buildingFloors.reduce((max,floor)=>Math.max(max,Number(floor?.id)||0),0);
  const switcher=$("buildingFloorSwitcher"),purchase=$("buildingFloorPurchase"),plan=OfficeBuildingFloors.nextPlan(buildingFloors,gridSize);
- const canBuild=!state.viewing&&activeId===highestBuiltFloorId&&!!plan;
- const hasUpperFloors=OfficeBuildingFloors.towerProgress(buildingFloors).built>0;
+ const progress=OfficeBuildingFloors.towerProgress(buildingFloors),canBuild=!state.viewing&&!!plan;
+ const isPlayerPage=$("page-office")?.classList.contains("active");
+ const hasUpperFloors=progress.built>0;
  if(switcher)switcher.style.setProperty("display",hasUpperFloors&&floorPageActive&&!towerOverviewActive?"flex":"none","important");
  const digit=$("buildingFloorNumber"),floorLabel=$("buildingFloorLabel"),count=$("buildingFloorCount");
  if(digit)digit.textContent=activeId===0?"G":String(activeId).padStart(2,"0");
@@ -1898,15 +1938,26 @@ function updateBuildingFloorUI(){
  const down=$("buildingFloorDown"),up=$("buildingFloorUp");
  if(down)down.disabled=activeId<=(hasUpperFloors?1:0);
  if(up)up.disabled=activeId>=highestBuiltFloorId;
+ const progressLabel=$("buildingFloorPurchaseProgress"),progressFill=$("buildingFloorPurchaseFill"),status=$("buildingFloorPurchaseStatus");
+ if(progressLabel)progressLabel.textContent=progress.built+" / "+progress.max+" этажей";
+ if(progressFill)progressFill.style.width=(progress.built/progress.max*100)+"%";
  if(purchase){
-  purchase.style.display=canBuild&&floorPageActive?"flex":"none";
-  const effectiveCost=plan?officeEndgameFloorCost(plan.cost):0;purchase.disabled=!plan||state.balance<effectiveCost;
-  purchase.textContent=plan?"＋ ЭТАЖ "+String(plan.id).padStart(2,"0")+" · "+money(effectiveCost):"МАКСИМУМ ЭТАЖЕЙ";
-  purchase.setAttribute("aria-label",plan?"Купить этаж "+plan.id+" за "+money(effectiveCost):"Достигнут лимит этажей");
-  purchase.title=plan?"Мгновенно построить следующий этаж":"Достигнут лимит этажей";
+  purchase.style.setProperty("display",isPlayerPage&&!state.viewing&&!towerOverviewActive?"flex":"none","important");
+  const effectiveCost=plan?officeEndgameFloorCost(plan.cost):0,missing=Math.max(0,effectiveCost-state.balance);
+  purchase.disabled=!canBuild||state.balance<effectiveCost;
+  purchase.textContent=plan?"＋ КУПИТЬ ЭТАЖ "+String(plan.id).padStart(2,"0")+" · "+money(effectiveCost):"БАШНЯ ПОСТРОЕНА";
+  purchase.setAttribute("aria-label",plan?"Купить "+plan.name+" за "+money(effectiveCost):"Все физические этажи башни уже построены");
+  purchase.title=plan?"Построить "+plan.name+" за "+money(effectiveCost):"Пентхаус завершён";
+  if(status){
+   if(!plan)status.textContent="Все пять физических этажей построены. Пентхаус открыт — следующая крупная цель: накопить $250 000 и провести IPO.";
+   else{
+    const nextName=plan.id===5?"Пентхаус":"этаж "+String(plan.id).padStart(2,"0");
+    const context=plan.id===1?"Покупка первого этажа заменит стартовый гараж полноценным офисом.":plan.id===5?"Пентхаус завершает башню и открывает возможность IPO.":"Новый этаж расширит корпоративную башню и станет отдельной площадкой для команды.";
+    status.textContent="Построено: "+progress.built+" / "+progress.max+". Следующая цель — "+nextName+" за "+money(effectiveCost)+". "+context+(missing>0?" Не хватает "+money(missing)+".":" Средств достаточно для покупки.");
+   }
+  }
  }
 }
-
 function animateElevatorFloorChange(direction){
  const panel=$("buildingFloorSwitcher"),display=$("buildingFloorDisplay");
  if(!panel||panel.style.display==="none")return;
@@ -1996,9 +2047,9 @@ function ensureFirstOfficeLobby(){
 }
 function updateExpansionUI(){
   const next=FLOORS[floorTier+1],prestige=companyPrestigeFor(),stage3Open=(Array.isArray(state.developmentProgress)?state.developmentProgress:[]).includes("stage3"),needsStage3=floorTier===0&&!stage3Open,effectiveCost=next?officeEndgameFloorCost(next.cost):0;
-  const status=next?"Следующий уровень компании: "+next.name+"\\nБонус: +"+next.bonus+"% ко всему доходу\\nПрестиж: "+prestige+" / "+next.reqPrestige+" ★\\nСтоимость развития: "+money(effectiveCost)+(needsStage3?"\\nТребование: открыть этап III «Маленький офис» на карте развития":""):"Максимальный уровень компании — Пентхаус · доход ×2.0";
+  const status=next?"Следующий уровень площади: "+next.name+"\\nБонус: +"+next.bonus+"% ко всему доходу\\nПрестиж: "+prestige+" / "+next.reqPrestige+" ★\\nСтоимость улучшения: "+money(effectiveCost)+(needsStage3?"\\nТребование: открыть этап III «Маленький офис» на карте развития":""):"Максимальный уровень площади компании достигнут.";
   if($("shopExpansionStatus"))$("shopExpansionStatus").textContent=status;if($("officeExpansionStatus"))$("officeExpansionStatus").textContent=status;
-  ["expandShopBtn","expandOfficeBtn"].forEach(id=>{const b=$(id);if(!b)return;b.disabled=!next||prestige<next.reqPrestige||state.balance<effectiveCost||!!state.viewing;b.textContent=!next?"Максимальный уровень":needsStage3?"🔒 Этап III · Маленький офис":"🏢 Повысить уровень компании · "+money(effectiveCost);});
+  ["expandShopBtn","expandOfficeBtn"].forEach(id=>{const b=$(id);if(!b)return;b.disabled=!next||prestige<next.reqPrestige||state.balance<effectiveCost||!!state.viewing;b.textContent=!next?"Максимальный уровень":needsStage3?"🔒 Этап III · Маленький офис":"🏢 Повысить уровень офиса · "+money(effectiveCost);});
  }
 function buyExpansion(){
   const next=FLOORS[floorTier+1];if(!next){toast("Вы уже на самом высоком этаже");return;}
@@ -2007,7 +2058,7 @@ function buyExpansion(){
   if(prestige<next.reqPrestige){toast("Недостаточно престижа: нужно "+next.reqPrestige+" ★");return;}
   const effectiveCost=officeEndgameFloorCost(next.cost);if(state.balance<effectiveCost){toast("Недостаточно денег для переезда");return;}
   state.balance-=effectiveCost;floorTier=next.tier;state.floorTier=floorTier;gridSize=activeBuildingFloor().gridSize;state.gridSize=gridSize;buildingFloors=buildingFloors.map(f=>({...f,tier:floorTier}));state.buildingFloors=buildingFloors;
-  pointer=null;cameraZoom=1;cameraOffsetX=0;cameraOffsetY=0;threePanX=0;threePanZ=0;resize();fitLargeFloorCamera();save();syncPlayer(false);updateUI();haptic();toast("Переезд выполнен! Доход офиса увеличен!");officeTelegramNotify("floor_unlocked","floor-tier-"+floorTier);
+  pointer=null;cameraZoom=1;cameraOffsetX=0;cameraOffsetY=0;threePanX=0;threePanZ=0;resize();fitLargeFloorCamera();save();syncPlayer(false);updateUI();haptic();toast("Уровень офиса повышен. Площадь и доход компании увеличены.");officeTelegramNotify("floor_unlocked","floor-tier-"+floorTier);
  }
 
 const CYBER_ATTACKS=[
@@ -7683,15 +7734,30 @@ if(!owned.has("stage7"))["stage8","stage9","stage10"].forEach(id=>owned.delete(i
 if(!owned.has("stage8"))["stage9","stage10"].forEach(id=>owned.delete(id));
 if(!owned.has("stage9"))owned.delete("stage10");
 return DEVELOPMENT_NODES.filter(n=>owned.has(n.id)).map(n=>n.id);}
-function developmentNodeState(n){state.developmentProgress=developmentNormalizeProgress(state.developmentProgress);const owned=state.developmentProgress;if(owned.includes(n.id))return "unlocked";const parent=DEVELOPMENT_EDGES.find(e=>e[1]===n.id)?.[0];
-if(["it","media","agency","trade","invest"].includes(n.id)){if(!owned.includes("stage5"))return "locked";if(n.id===state.developmentSpecialization)return "available";return owned.includes("stage6")?"available":"locked";}
-if(n.id==="stage6")return developmentMainBranchComplete(owned)?"available":"locked";
-if(n.id==="stage7"&&(["it","media","agency","trade","invest"].filter(k=>owned.includes(k)).length<2||["itservice","itdev","itinfra","itsec","mediaads","mediastudio","agencyteam","agencylarge","trademarket","investportfolio"].filter(k=>owned.includes(k)).length<2))return "locked";
-if(n.id==="stage8"&&(["it","media","agency","trade","invest"].filter(k=>owned.includes(k)).length<3||["itservice","itdev","itinfra","itsec","mediaads","mediastudio","agencyteam","agencylarge","trademarket","investportfolio"].filter(k=>owned.includes(k)).length<4))return "locked";
-if(n.id==="stage9"&&(Number(floorTier||0)<2||state.layout.filter(o=>o.type==="desk").length<5))return "locked";
-if(n.id==="stage10"&&(Number(state.businessBonus?.completed||0)<5||["it","media","agency","trade","invest"].filter(k=>owned.includes(k)).length<4))return "locked";
-return parent&&owned.includes(parent)?"available":"locked";}
-function developmentUnlock(id){const n=DEVELOPMENT_NODES.find(x=>x.id===id);if(!n||developmentNodeState(n)!=="available"||state.developmentProgress.includes(id))return;if(id==="stage4"&&state.layout.filter(o=>o.type==="desk").length<3){toast("Для этапа IV нужно разместить минимум 3 IT-стола");go("build");return;}if(id==="stage5"&&Number(state.businessBonus?.completed||0)<1){toast("Для этапа V нужно выполнить хотя бы 1 бонус-заказ");go("business");return;}if(id==="stage6"&&!developmentMainBranchComplete(state.developmentProgress)){toast("Сначала полностью развейте основное направление: все его уровни должны быть открыты");return;}if(id==="stage7"&&(["it","media","agency","trade","invest"].filter(k=>state.developmentProgress.includes(k)).length<2||["itservice","itdev","itinfra","itsec","mediaads","mediastudio","agencyteam","agencylarge","trademarket","investportfolio"].filter(k=>state.developmentProgress.includes(k)).length<2)){toast("Этап VII требует 2 специализации и 2 развитых уровня");return;}if(id==="stage8"&&(["it","media","agency","trade","invest"].filter(k=>state.developmentProgress.includes(k)).length<3||["itservice","itdev","itinfra","itsec","mediaads","mediastudio","agencyteam","agencylarge","trademarket","investportfolio"].filter(k=>state.developmentProgress.includes(k)).length<4)){toast("Этап VIII требует 3 специализации и 4 развитых уровня");return;}if(id==="stage9"&&(Number(floorTier||0)<2||state.layout.filter(o=>o.type==="desk").length<5)){toast("Этап IX требует Бизнес-центр (tier 2) и минимум 5 IT-столов");go("build");return;}if(id==="stage10"&&(Number(state.businessBonus?.completed||0)<5||["it","media","agency","trade","invest"].filter(k=>state.developmentProgress.includes(k)).length<4)){toast("Этап X требует 5 завершённых бонус-заказов и 4 специализации");go("business");return;}const cost=DEVELOPMENT_COSTS[id]||0;if(state.balance<cost){toast("Недостаточно денег для открытия");return;}state.balance-=cost;state.developmentProgress=developmentNormalizeProgress([...state.developmentProgress,id]);save();updateUI();developmentRenderMap();toast("Открыто: "+n.title);officeTelegramNotify("branch_unlocked","development-node-"+id);haptic();}
+function developmentNodeState(n){
+ state.developmentProgress=developmentNormalizeProgress(state.developmentProgress);
+ const owned=state.developmentProgress;
+ if(owned.includes(n.id))return "unlocked";
+ const parent=DEVELOPMENT_EDGES.find(edge=>edge[1]===n.id)?.[0];
+ const allDesks=companyAllObjects().filter(o=>o.type==="desk").length;
+ const completedContracts=Math.max(0,Number(state.businessBonus?.completed)||0);
+ const specializations=["it","media","agency","trade","invest"].filter(id=>owned.includes(id)).length;
+ const developedLevels=["itservice","itdev","itinfra","itsec","mediaads","mediastudio","agencyteam","agencylarge","trademarket","investportfolio"].filter(id=>owned.includes(id)).length;
+ if(["it","media","agency","trade","invest"].includes(n.id)){
+  if(!owned.includes("stage5"))return "locked";
+  if(n.id===state.developmentSpecialization)return "available";
+  return owned.includes("stage6")?"available":"locked";
+ }
+ if(n.id==="stage4"&&allDesks<3)return "locked";
+ if(n.id==="stage5"&&completedContracts<1)return "locked";
+ if(n.id==="stage6")return developmentMainBranchComplete(owned)?"available":"locked";
+ if(n.id==="stage7"&&(specializations<2||developedLevels<2))return "locked";
+ if(n.id==="stage8"&&(specializations<3||developedLevels<4))return "locked";
+ if(n.id==="stage9"&&(Number(floorTier||0)<2||allDesks<5))return "locked";
+ if(n.id==="stage10"&&(Number(state.businessBonus?.completed||0)<5||specializations<4))return "locked";
+ return parent&&owned.includes(parent)?"available":"locked";
+}
+function developmentUnlock(id){const n=DEVELOPMENT_NODES.find(x=>x.id===id);if(!n||developmentNodeState(n)!=="available"||state.developmentProgress.includes(id))return;if(id==="stage4"&&companyAllObjects().filter(o=>o.type==="desk").length<3){toast("Для этапа IV нужно разместить минимум 3 IT-стола на любых этажах");academyOpenBuild("desk");return;}if(id==="stage5"&&Number(state.businessBonus?.completed||0)<1){toast("Для этапа V нужно выполнить хотя бы 1 бонус-заказ");go("business");return;}if(id==="stage6"&&!developmentMainBranchComplete(state.developmentProgress)){toast("Сначала полностью развейте основное направление: все его уровни должны быть открыты");return;}if(id==="stage7"&&(["it","media","agency","trade","invest"].filter(k=>state.developmentProgress.includes(k)).length<2||["itservice","itdev","itinfra","itsec","mediaads","mediastudio","agencyteam","agencylarge","trademarket","investportfolio"].filter(k=>state.developmentProgress.includes(k)).length<2)){toast("Этап VII требует 2 специализации и 2 развитых уровня");return;}if(id==="stage8"&&(["it","media","agency","trade","invest"].filter(k=>state.developmentProgress.includes(k)).length<3||["itservice","itdev","itinfra","itsec","mediaads","mediastudio","agencyteam","agencylarge","trademarket","investportfolio"].filter(k=>state.developmentProgress.includes(k)).length<4)){toast("Этап VIII требует 3 специализации и 4 развитых уровня");return;}if(id==="stage9"&&(Number(floorTier||0)<2||companyAllObjects().filter(o=>o.type==="desk").length<5)){toast("Этап IX требует Бизнес-центр (tier 2) и минимум 5 IT-столов на любых этажах");academyOpenBuild("desk");return;}if(id==="stage10"&&(Number(state.businessBonus?.completed||0)<5||["it","media","agency","trade","invest"].filter(k=>state.developmentProgress.includes(k)).length<4)){toast("Этап X требует 5 завершённых бонус-заказов и 4 специализации");go("business");return;}const cost=DEVELOPMENT_COSTS[id]||0;if(state.balance<cost){toast("Недостаточно денег для открытия");return;}state.balance-=cost;state.developmentProgress=developmentNormalizeProgress([...state.developmentProgress,id]);save();updateUI();developmentRenderMap();toast("Открыто: "+n.title);officeTelegramNotify("branch_unlocked","development-node-"+id);haptic();}
 function developmentRenderMap(){
  const svg=$("devMapLines"),nodes=$("devMapNodes"),zones=$("devMapZones");
  if(!svg||!nodes)return;
@@ -9549,7 +9615,7 @@ function resetCorporateProgressState(){
   balance:2500,prestige:0,floorTier:0,gridSize:5,investments:{},peace:true,
   selected:null,rotation:0,sellMode:false,viewing:null,totalEarned:0,
   floorLayouts,buildingFloors,activeFloorId:0,
-  businessBonus:null,developmentProgress:["root","stage1"],developmentSpecialization:null,
+  businessBonus:null,developmentProgress:["root","stage1"],developmentSpecialization:null,campaignProgress:{},
   npcOffice:null,entranceDoorSide:"center",doorSetupCompleted:true,
   towerSkinId:"standard",unlockedTowerSkins:["standard"],unlockedAccessories:[],
   dailyBonus:{lastClaimDay:-1,streak:0},achievementClaims:[],firstOfficeLobbyGifted:false,floor01SelfBuildVersion:0,
@@ -11200,25 +11266,52 @@ body.floor-scene-transition #threeRoom{filter:blur(1.1px) brightness(1.14);opaci
 <style id="office-tab-surfaces-polish-20261215">
 .page.modal-page .section-head{
  margin:14px 1px 9px!important;padding:10px 12px!important;min-height:42px;
- border:1px solid rgba(119,158,181,.23)!important;border-radius:13px!important;
- background:linear-gradient(112deg,#eef5f8 0%,#fbfdff 74%)!important;
- box-shadow:inset 3px 0 0 #62c9bd,0 5px 16px rgba(31,59,84,.055)!important
+ border:1px solid rgba(119,158,181,.25)!important;border-radius:13px!important;
+ background:linear-gradient(112deg,#183149 0%,#102337 74%)!important;
+ box-shadow:inset 3px 0 0 #62c9bd,0 6px 18px rgba(0,0,0,.22)!important
 }
-.page.modal-page .section-head h2{color:#20394f;font-size:14px;font-weight:900;letter-spacing:-.02em}
-.page.modal-page .section-head span{color:#71889b;font-size:8px;font-weight:900;letter-spacing:.105em}
+.page.modal-page .section-head h2{color:#eaf3fa!important;font-size:14px;font-weight:900;letter-spacing:-.02em}
+.page.modal-page .section-head span{color:#91a9be!important;font-size:8px;font-weight:900;letter-spacing:.105em}
 .page.modal-page .panel{
- border:1px solid rgba(129,158,180,.23)!important;border-radius:15px!important;
- background:linear-gradient(145deg,#fff 0%,#f8fbfd 100%)!important;
- box-shadow:0 7px 20px rgba(28,55,80,.065),inset 0 1px rgba(255,255,255,.92)!important
+ border:1px solid rgba(119,158,181,.22)!important;border-radius:15px!important;
+ background:linear-gradient(145deg,#172c42 0%,#0d1d30 100%)!important;
+ color:#e4edf5!important;box-shadow:0 8px 22px rgba(0,0,0,.24),inset 0 1px rgba(255,255,255,.035)!important
 }
-.page.modal-page .panel h3{color:#243d53;font-weight:850;letter-spacing:-.012em}
-.page.modal-page .panel .muted{color:#73879a}
+.page.modal-page .panel h3{color:#e4edf5!important;font-weight:850;letter-spacing:-.012em}
+.page.modal-page .panel .muted{color:#91a7bb!important}
 .page.modal-page .settings-action,.page.modal-page .settings-toggle{
  border-radius:11px;transition:transform .16s ease,box-shadow .16s ease,border-color .16s ease
 }
 .page.modal-page .settings-action:active,.page.modal-page .settings-toggle:active{transform:translateY(1px)}
 .page.modal-page .settings-action:focus-visible,.page.modal-page .settings-toggle:focus-visible{outline:2px solid #68cfc3;outline-offset:2px}
-@media(prefers-reduced-motion:reduce){.page.modal-page .settings-action,.page.modal-page .settings-toggle{transition:none!important}}
+#page-office .cab-floor-purchase-panel{background:radial-gradient(ellipse at 92% 0%,rgba(215,166,83,.12),transparent 42%),linear-gradient(145deg,#172f45,#0d1d30)!important}
+#page-office .cab-floor-purchase-panel .floor-purchase-progress{color:#f0d093;font-size:11px;font-variant-numeric:tabular-nums}
+#page-office .cab-floor-purchase-panel .floor-purchase-track{height:5px;margin:9px 0;border-radius:8px;background:rgba(140,169,196,.16);overflow:hidden}
+#page-office .cab-floor-purchase-panel .floor-purchase-track i{display:block;width:0;height:100%;border-radius:8px;background:linear-gradient(90deg,#bd8640,#efd18c 52%,#59d2c8);transition:width .25s ease}
+#page-office .cab-floor-purchase-panel .floor-purchase-status{font-size:9px;line-height:1.45;margin:7px 0 10px}
+#page-office #buildingFloorPurchase{
+ position:relative!important;inset:auto!important;display:flex;align-items:center;justify-content:center;
+ width:100%!important;min-height:42px!important;margin:0!important;padding:10px 12px!important;
+ border:1px solid rgba(249,211,137,.64)!important;border-radius:11px!important;
+ background:linear-gradient(145deg,#8e622a,#543817)!important;color:#fff0c8!important;
+ font-size:9px!important;font-weight:950!important;letter-spacing:.035em!important;
+ box-shadow:0 7px 18px rgba(0,0,0,.24),inset 0 1px rgba(255,255,255,.12)!important
+}
+#page-office #buildingFloorPurchase:disabled{opacity:.42!important;filter:grayscale(.45)!important}
+#page-office .cab-floor-purchase-panel .cab-panel-note{display:block;margin-top:3px}
+#buildingFloorSwitcher{width:min(104px,calc(100vw - 24px))!important}
+#buildingFloorSwitcher .elevator-shell{
+ grid-template-columns:28px minmax(0,1fr)!important;grid-template-rows:14px 31px 31px!important;
+ gap:3px!important;padding:5px!important;border-radius:14px!important
+}
+#buildingFloorSwitcher .building-floor-step{
+ width:28px!important;min-width:28px!important;max-width:28px!important;
+ height:30px!important;min-height:30px!important;border-radius:9px!important;font-size:11px!important
+}
+#buildingFloorSwitcher .elevator-display{min-height:64px!important;border-radius:10px!important}
+#buildingFloorSwitcher .elevator-digit{font-size:24px!important}
+#buildingFloorSwitcher .elevator-brand{font-size:7px!important}
+@media(prefers-reduced-motion:reduce){.page.modal-page .settings-action,.page.modal-page .settings-toggle,#buildingFloorSwitcher .floor-purchase-track i{transition:none!important}}
 </style>
 </body>
 </html>
