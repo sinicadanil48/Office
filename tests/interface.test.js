@@ -614,4 +614,8 @@ assert.ok(exchangeSource.includes('function sell(') && exchangeSource.includes('
 assert.ok(towerCustomizationSource.includes('tc-preview') && towerCustomizationSource.includes('architecture-previews.webp'), "Tower design cards must use artwork previews");
 assert.ok(html.includes('tower-overview-tabs'), "Tower overview must expose the improved top navigation");
 assert.ok(html.includes('.tb-lobby-preview-card{min-height:116px'), "Battle preview card must use the compact design");
+const tutorialAtlas = "AaJ5BoyuUbhav6u0v3qfhA-AaJ5Boyu977lI93yP-dcRw.jpg.png";
+assert.ok(fs.existsSync(path.join(__dirname, "..", tutorialAtlas)) && fs.statSync(path.join(__dirname, "..", tutorialAtlas)).size > 0, "The Canva tutorial sprite atlas must be present in the project root");
+assert.ok(html.includes('url("./AaJ5BoyuUbhav6u0v3qfhA-AaJ5Boyu977lI93yP-dcRw.jpg.png")') && html.includes('art.style.backgroundSize="300% 400%"') && html.includes("spriteColumn*50") && html.includes("spriteRow*(100/3)"), "The first-run tutorial must display the matching crop from the 3x4 Canva sprite atlas");
+assert.ok(html.includes("max-height:min(30vh,230px)") && html.includes("max-height:min(29vh,214px)"), "The first-run tutorial card must remain compact on mobile screens");
 console.log("Player, business, exchange and tower UI regression tests passed");
