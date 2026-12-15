@@ -83,6 +83,8 @@ jobs:
         run: node tests/office-exchange.test.js
       - name: Interface regression tests
         run: node tests/interface.test.js
+      - name: Tutorial progression and garage boundary tests
+        run: node tests/tutorial-progression.test.js
       - name: Office event eligibility tests
         run: node tests/office-events.test.js
       - name: Check floor persistence safeguards

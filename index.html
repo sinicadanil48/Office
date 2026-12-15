@@ -5932,7 +5932,13 @@ function rebuildThreeScene(){
  floor.forEach(o=>{let g;switch(o.type){case"desk":g=createDesk(threeFurnitureGroup,o);threeWorkerGroups.set(o,g);break;case"ceo":g=createCEO(threeFurnitureGroup,o);break;case"coffee":g=createCoffee(threeFurnitureGroup,o);break;case"foodmachine":g=createFoodMachine(threeFurnitureGroup,o);break;case"watercooler":g=createWaterCooler(threeFurnitureGroup,o);break;case"server":g=createServer(threeFurnitureGroup,o);break;case"meeting":g=createMeeting(threeFurnitureGroup,o);break;case"security":g=createSecurity(threeFurnitureGroup,o);break;case"reception":g=createReception(threeFurnitureGroup,o);break;case"manager":g=createManagerDesk(threeFurnitureGroup,o);break;case"agency_studio":case"agency_project":case"agency_contract_hub":g=createAgencyWorkplace(threeFurnitureGroup,o);break;case"itservice":case"itdev":case"itinfra":case"itsec":g=createITBranchModel(threeFurnitureGroup,o,o.type);break;case"media_ads":case"media_studio":case"trade_terminal":case"invest_terminal":g=createBusinessBranchModel(threeFurnitureGroup,o,o.type);break;default:if(isDecorType(o.type))g=createDecor3D(threeFurnitureGroup,o);}if(g){g.userData.object=o;g.traverse(mesh=>{if(mesh.isMesh){mesh.userData.entity=o;mesh.userData.pickable=mesh.userData.isDoorLeaf?false:true;if(mesh.userData.isDoorLeaf)mesh.raycast=function(){};}});if(o.type==="desk")attachCyberLockIndicator(g);}});
  floor.forEach(o=>{if(o.type==="ceo"||o.type==="desk"||o.type==="coffee"||o.type==="foodmachine"||o.type==="watercooler"||o.type==="security"||o.type==="reception"||o.type==="manager"||isDecorType(o.type))return;const key=o.type;const custom=dev3dUsePreset(threeFurnitureGroup,o,key);if(custom){const base=threeFurnitureGroup.children.find(c=>c.userData.object===o);if(base)base.visible=false;}});
  // Tag every final renderable mesh after custom/preset substitutions so picking maps to the owning layout entity.
- floor.forEach(o=>{const root=threeFurnitureGroup.children.find(g=>g.userData.object===o);if(root)root.traverse(mesh=>{if(mesh.isMesh){mesh.userData.entity=o;mesh.userData.pickable=!mesh.userData.isDoorLeaf;if(mesh.userData.isDoorLeaf)mesh.raycast=function(){};}});});
+ floor.forEach(o=>{
+  const roots=threeFurnitureGroup.children.filter(g=>g.userData.object===o);
+  roots.forEach(root=>{
+   if(activeFloorId===0&&objectPlacementBounds(o))fitGarageObjectInsideRoom(root);
+   root.traverse(mesh=>{if(mesh.isMesh){mesh.userData.entity=o;mesh.userData.pickable=!mesh.userData.isDoorLeaf;if(mesh.userData.isDoorLeaf)mesh.raycast=function(){};}});
+  });
+ });
  floor.forEach(o=>{if(o.type!=="desk"&&o.type!=="ceo"&&o.type!=="security")return;const dg=threeFurnitureGroup.children.find(c=>c.userData.object===o),character=dg?.userData.character;if(dg&&character)threeOfficeControllers.set(o,new OfficeCharacterController({character,deskGroup:dg,scene:threeScene,getCoffeeMachineGroup:()=>threeFurnitureGroup?.children.find(c=>c.userData.object?.type==="coffee")||null,getNeedMachineGroup:type=>threeFurnitureGroup?.children.find(c=>c.userData.object?.type===type)||null}));});
  // Restore preserved controller state after the new meshes/controllers exist.
  threeOfficeControllers.forEach((c,o)=>{const snap=employeeSnapshots.get(o)||employeeRuntimeSnapshots.get(o);if(!snap)return;employeeRuntimeSnapshots.set(o,snap);c.phase=snap.phase;c.timer=snap.timer;c.speed=snap.speed;c.coffeeBoost=snap.coffeeBoost;c.energy=snap.energy??c.energy;c.hunger=snap.hunger;c.thirst=snap.thirst;c.mood=snap.mood;c.stress=snap.stress;c.social=snap.social;c.relations=snap.relations;c.socialCooldown=snap.socialCooldown;c.conflictCooldown=snap.conflictCooldown;c.needType=snap.needType;if(snap.target)c.target.copy(snap.target);c._navPoints=snap.navPoints;c._navTarget=snap.navTarget;c._navLastPos=snap.navLastPos;c._navStuck=snap.navStuck;c._yieldPoint=snap.yieldPoint;c._navGoalObject=snap.navGoalObject;c._navGoalKind=snap.navGoalKind;c._navAnchorObject=snap.navAnchorObject;c._navAnchorLocal=snap.navAnchorLocal;c._navAnchor=snap.navAnchorObject?threeFurnitureGroup?.children.find(g=>g.userData.object===snap.navAnchorObject)||null:null;c._navRetryCooldown=snap.navRetryCooldown;c._stuckCheckPos=snap.stuckCheckPos;c._stuckCheckTimer=snap.stuckCheckTimer;if(snap.state)c.character.userData.state=snap.state;
@@ -6230,8 +6236,8 @@ function officeInviteColleague(){
  panel.classList.add("show");haptic();
 }
 function officeInitQuickActions(){
- const actions=document.createElement("div");actions.id="officeQuickActions";actions.innerHTML='<button type="button" data-quick-employee aria-label="Работник" title="Работник">👤</button><button type="button" aria-label="Достижения" title="Достижения">🏆</button><button type="button" aria-label="Ежедневный бонус" title="Ежедневный бонус">🎁</button>';
- actions.querySelector("[data-quick-employee]").addEventListener("click",()=>officeOpenQuickPanel("employee"));actions.children[1].addEventListener("click",()=>officeOpenQuickPanel("achievements"));actions.children[2].addEventListener("click",()=>officeOpenQuickPanel("daily"));document.body.appendChild(actions);
+ const actions=document.createElement("div");actions.id="officeQuickActions";actions.innerHTML='<button type="button" data-quick-employee aria-label="Работник" title="Работник">👤</button><button type="button" aria-label="Достижения" title="Достижения">🏆</button><button type="button" aria-label="Ежедневный бонус" title="Ежедневный бонус">🎁</button><button type="button" data-quick-tutorial aria-label="Обучение" title="Обучение">📘</button>';
+ actions.querySelector("[data-quick-employee]").addEventListener("click",()=>officeOpenQuickPanel("employee"));actions.children[1].addEventListener("click",()=>officeOpenQuickPanel("achievements"));actions.children[2].addEventListener("click",()=>officeOpenQuickPanel("daily"));actions.querySelector("[data-quick-tutorial]").addEventListener("click",()=>window.__officeTutorialReplay?.());document.body.appendChild(actions);
  $("inviteColleagues")?.addEventListener("click",officeInviteColleague);
  $("playerAchievements")?.addEventListener("click",()=>officeOpenQuickPanel("achievements"));
  $("playerDailyBonus")?.addEventListener("click",()=>officeOpenQuickPanel("daily"));
@@ -8199,12 +8205,14 @@ function garageDebrisReservedZone(n=currentGridSize()){
  return{x:Number(n)-size,y:Number(n)-size,w:size,h:size};
 }
 function garageDebrisAccessExclusionZone(n=currentGridSize()){
- const debris=garageDebrisReservedZone(n);
- if(!debris)return null;
- // Exclude one extra 0.5 m build cell around the rubbish pile, clipped to the garage grid.
- const pad=.5,left=Math.max(0,debris.x-pad),top=Math.max(0,debris.y-pad);
- const right=Math.min(Number(n),debris.x+debris.w+pad),bottom=Math.min(Number(n),debris.y+debris.h+pad);
- return{x:left,y:top,w:Math.max(0,right-left),h:Math.max(0,bottom-top)};
+ // Reserve only the 4x4 waste footprint itself; the additional perimeter cell stays usable.
+ return garageDebrisReservedZone(n);
+}
+function garageFixedAccessExclusionZones(n=currentGridSize()){
+ const zones=[],debris=garageDebrisAccessExclusionZone(n),cabinet=garageCabinetReservedZone();
+ if(debris)zones.push(debris);
+ if(cabinet)zones.push(cabinet);
+ return zones;
 }
 function garageDebrisZoneIntersects(bounds){
  const zone=garageDebrisReservedZone();
@@ -8218,6 +8226,21 @@ function garageCabinetReservedZone(){
 function garageCabinetZoneIntersects(bounds){
  const zone=garageCabinetReservedZone();
  return !!zone&&!!bounds&&placementIntersects(bounds,zone,.0001);
+}
+function fitGarageObjectInsideRoom(object){
+ if(state.viewing||activeFloorId!==0||!object||object.visible===false||!threeRoot||!window.OfficeSubGridSystem?.clampBoundsInside)return {valid:true,dx:0,dz:0};
+ const n=currentGridSize();
+ threeRoot.updateMatrixWorld(true);object.updateMatrixWorld(true);
+ const origin=threeRoot.getWorldPosition(new THREE.Vector3()),box=new THREE.Box3().setFromObject(object);
+ const correction=window.OfficeSubGridSystem.clampBoundsInside(
+  {minX:box.min.x,maxX:box.max.x,minZ:box.min.z,maxZ:box.max.z},
+  {x:origin.x,z:origin.z,w:n,d:n},.025
+ );
+ if(!correction.valid)return correction;
+ if(Math.abs(correction.dx)>1e-6)object.position.x+=correction.dx;
+ if(Math.abs(correction.dz)>1e-6)object.position.z+=correction.dz;
+ if(Math.abs(correction.dx)>1e-6||Math.abs(correction.dz)>1e-6)object.updateMatrixWorld(true);
+ return correction;
 }
 function officeEntranceLane(){return{x:Math.max(0,currentGridSize()/2-.5),y:0,w:1,h:.5};}
 function placementEntranceClear(x,y,w,h){if(activeFloorId!==1)return true;return !placementIntersects({x,y,w,h},officeEntranceLane());}
@@ -8270,8 +8293,7 @@ function getOfficeSubGrid(ignoreObject=null){
  if(!officeSubGridCache||officeSubGridCacheKey!==stamp){
   officeSubGridCache=new window.OfficeSubGridSystem(size);
   officeSubGridCache.rebuild(layout,objectPlacementBounds,size,ignoreObject);
-  const debrisAccessZone=garageDebrisAccessExclusionZone(size);
-  officeSubGridCache.setAccessExclusionZones(debrisAccessZone?[debrisAccessZone]:[],GARAGE_DEBRIS_ACCESS_TYPES);
+  officeSubGridCache.setAccessExclusionZones(garageFixedAccessExclusionZones(size),GARAGE_DEBRIS_ACCESS_TYPES);
   officeSubGridCacheKey=stamp;
  }
  officeSubGridCacheFrame=frame;officeSubGridCacheIgnore=ignoreKey;return officeSubGridCache;
@@ -8296,8 +8318,15 @@ function updateBuildPreviewVisual(){
  // Keep the preview exactly under the pointer. Invalid positions stay red; never teleport to another cell.
  const isValidPlacement=!!placeValid&&!!canPay;
  p.valid=isValidPlacement;if(isDecor&&snap){Object.assign(p,snap);p.valid=isValidPlacement;}p.reason=snap?.reason||(isValidPlacement?null:canPay?"invalid-placement":"insufficient-funds");
- if(p.ghost){if(isDecor)p.ghost.position.set(p.posX??0,DECOR_PAINT_TYPES.has(p.type)?0.78:(p.posY??(DECOR_FLOOR_TYPES.has(p.type)?0.012:0.006)),p.posZ??0);else{const bounds=objectPlacementBounds({type:p.type,x:p.x,y:p.y,rot:p.rot})||{x:p.x,y:p.y,w:1,h:1};p.ghost.position.set(bounds.x+bounds.w/2,0,bounds.y+bounds.h/2);}p.ghost.rotation.y=isDecor?(p.rotationY||p.rot*Math.PI/2):p.rot*Math.PI/2;p.ghost.traverse(o=>{if(!o.isMesh||!o.material)return;const ms=Array.isArray(o.material)?o.material:[o.material];ms.forEach(m=>{if(!m.userData.previewBaseColor)m.userData.previewBaseColor=m.color.clone();m.color.copy(m.userData.previewBaseColor).lerp(new THREE.Color(isValidPlacement?0x43e6c1:0xff4d61),.26);});});}
- const bounds=objectPlacementBounds({type:p.type,x:p.x,y:p.y,rot:p.rot})||{x:p.x,y:p.y,w:1,h:1},cx=bounds.x+bounds.w/2,cz=bounds.y+bounds.h/2,angle=(Number(p.rot)||0)*Math.PI/2;if(p.frame){p.frame.position.set(cx,.018,cz);p.frame.rotation.y=angle;}if(p.outline){p.outline.position.set(cx,.025,cz);p.outline.rotation.y=angle;}if(p.cellHighlights?.length){p.cellHighlights.forEach(v=>{v.fill.position.set(cx,.018,cz);v.edge.position.set(cx,.025,cz);v.fill.rotation.y=angle;v.edge.rotation.y=angle;v.fill.material.color.setHex(isValidPlacement?0x35e3bb:0xff4358);v.fill.material.opacity=isValidPlacement?.24:.34;v.edge.material.color.setHex(isValidPlacement?0x8effe5:0xff8290);});}
+ let garagePreviewCorrection={dx:0,dz:0};
+ if(p.ghost){
+  if(isDecor)p.ghost.position.set(p.posX??0,DECOR_PAINT_TYPES.has(p.type)?0.78:(p.posY??(DECOR_FLOOR_TYPES.has(p.type)?0.012:0.006)),p.posZ??0);
+  else{const bounds=objectPlacementBounds({type:p.type,x:p.x,y:p.y,rot:p.rot})||{x:p.x,y:p.y,w:1,h:1};p.ghost.position.set(bounds.x+bounds.w/2,0,bounds.y+bounds.h/2);}
+  p.ghost.rotation.y=isDecor?(p.rotationY||p.rot*Math.PI/2):p.rot*Math.PI/2;
+  if(activeFloorId===0&&(!isDecor||DECOR_FLOOR_TYPES.has(p.type)))garagePreviewCorrection=fitGarageObjectInsideRoom(p.ghost);
+  p.ghost.traverse(o=>{if(!o.isMesh||!o.material)return;const ms=Array.isArray(o.material)?o.material:[o.material];ms.forEach(m=>{if(!m.userData.previewBaseColor)m.userData.previewBaseColor=m.color.clone();m.color.copy(m.userData.previewBaseColor).lerp(new THREE.Color(isValidPlacement?0x43e6c1:0xff4d61),.26);});});
+ }
+ const bounds=objectPlacementBounds({type:p.type,x:p.x,y:p.y,rot:p.rot})||{x:p.x,y:p.y,w:1,h:1},cx=bounds.x+bounds.w/2+(garagePreviewCorrection.dx||0),cz=bounds.y+bounds.h/2+(garagePreviewCorrection.dz||0),angle=(Number(p.rot)||0)*Math.PI/2;if(p.frame){p.frame.position.set(cx,.018,cz);p.frame.rotation.y=angle;}if(p.outline){p.outline.position.set(cx,.025,cz);p.outline.rotation.y=angle;}if(p.cellHighlights?.length){p.cellHighlights.forEach(v=>{v.fill.position.set(cx,.018,cz);v.edge.position.set(cx,.025,cz);v.fill.rotation.y=angle;v.edge.rotation.y=angle;v.fill.material.color.setHex(isValidPlacement?0x35e3bb:0xff4358);v.fill.material.opacity=isValidPlacement?.24:.34;v.edge.material.color.setHex(isValidPlacement?0x8effe5:0xff8290);});}
  if(window.OfficeSubGridSystem&&!isDecor){
   const previewBounds=objectPlacementBounds({type:p.type,x:p.x,y:p.y,rot:p.rot})||{w:1,h:1},gw=previewBounds.w,gh=previewBounds.h;
   const overlayKey=[p.type,p.x,p.y,p.rot,isValidPlacement?1:0].join(":");
@@ -11138,7 +11167,7 @@ body.office-intro-playing #officeGrowthCinematic{display:block!important;visibil
 (function(){
  const root=document.getElementById("officeTutorial"),title=document.getElementById("officeTutorialTitle"),copy=document.getElementById("officeTutorialCopy"),count=document.getElementById("officeTutorialCount"),next=document.getElementById("officeTutorialNext"),skip=document.getElementById("officeTutorialSkip"),art=document.getElementById("officeTutorialArt");
  if(!root||!title||!copy||!next||!skip)return;
- let step=-1,active=false,startQueued=false;
+ let step=-1,active=false,startQueued=false,stageCount=0;
  const marker=()=> "office_tutorial_pending:"+String(window.__officeTutorialPlayerId||"");
  function playerMarker(){return "office_tutorial_pending:"+String(window.__officeTutorialPlayerId||"");}
  function clearFocus(){document.querySelectorAll(".office-tutorial-focus").forEach(el=>el.classList.remove("office-tutorial-focus"));}
@@ -11160,18 +11189,34 @@ body.office-intro-playing #officeGrowthCinematic{display:block!important;visibil
    {title:"Заботься о команде",copy:"У каждого сотрудника есть бодрость, сытость, вода и настроение. Проверяй карточки, устраняй поломки и не перекрывай проходы к кофемашине и кулеру.",target:null,button:"Дальше",art:'<svg viewBox="0 0 520 132"><rect x="118" y="12" width="284" height="108" rx="14" fill="#142b40" stroke="#709eb0"/><circle cx="170" cy="49" r="15" fill="#d8a980"/><path d="M151 48q19-27 38 0v5h-38Z" fill="#26394d"/><path d="M145 105q3-39 25-39t25 39Z" fill="#397f94"/><g fill="#203f55"><rect x="218" y="32" width="145" height="13" rx="6"/><rect x="218" y="56" width="145" height="13" rx="6"/><rect x="218" y="80" width="145" height="13" rx="6"/></g><rect x="220" y="34" width="112" height="9" rx="4" fill="#5ed5b9"/><rect x="220" y="58" width="88" height="9" rx="4" fill="#e1bd78"/><rect x="220" y="82" width="128" height="9" rx="4" fill="#69b7d4"/><path d="m374 38 7 7 14-17" fill="none" stroke="#78e4c8" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg>'},
    {title:"Развивай корпорацию",copy:"На карте «Развитие» открывай этапы последовательно. Новые узлы дают оборудование, специализации и доступ к новым способам заработка. Вкладка «Бизнес» помогает управлять контрактами и дополнительным доходом.",target:null,button:"Дальше",art:'<svg viewBox="0 0 520 132"><path d="M105 99 205 36l108 56 104-59" fill="none" stroke="#547c91" stroke-width="5" stroke-linecap="round" stroke-dasharray="7 7"/><g><circle cx="108" cy="97" r="14" fill="#284d5d" stroke="#69d6c6" stroke-width="3"/><circle cx="207" cy="36" r="16" fill="#2c5b62" stroke="#e4bd76" stroke-width="3"/><circle cx="313" cy="92" r="16" fill="#2c5b62" stroke="#69d6c6" stroke-width="3"/><circle cx="417" cy="33" r="16" fill="#253b52" stroke="#8aa7bb" stroke-width="3"/></g><path d="m200 36 7-7 7 7m92 56 7-7 7 7m97-59 7-7 7 7" fill="none" stroke="#e5c27d" stroke-width="3"/><rect x="170" y="108" width="180" height="16" rx="8" fill="#1d354a"/><rect x="170" y="108" width="112" height="16" rx="8" fill="#56c6b7"/></svg>'},
    {title:"Построй настоящий небоскрёб",copy:"Когда накопишь средства, открой Этаж 01, затем следующие этажи. После первой покупки станет доступна «Архитектура башни»: выбирай внешний стиль. Каждый купленный этаж добавляет ровно один уровень силуэту здания.",target:null,button:"Завершить обучение",complete:true,art:'<svg viewBox="0 0 520 132"><path d="M144 112h232" stroke="#5d8295" stroke-width="4" stroke-linecap="round"/><g stroke="#82b8c2" stroke-width="2"><rect x="182" y="70" width="156" height="42" rx="2" fill="#1a3e55"/><rect x="199" y="39" width="122" height="31" rx="2" fill="#1b5266"/><rect x="216" y="15" width="88" height="24" rx="2" fill="#225f70"/></g><g stroke="#9fe3d3" stroke-width="3" opacity=".8"><path d="M202 81h116M202 94h116M219 50h82M219 61h82M233 25h53"/></g><path d="M260 15V4" stroke="#e7c37a" stroke-width="3"/><circle cx="260" cy="5" r="4" fill="#f3d48f"/><path d="m352 48 13 13 26-30" fill="none" stroke="#6de0c2" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg>'}
+  
+   ,
+   {title:"Забирай ежедневные награды",copy:"В быстрых действиях есть ежедневный бонус и достижения. Забирай награду за вход: серия растёт по календарным дням UTC и может увеличить выплату до $1 700. В достижениях награда доступна после выполнения цели.",target:"#officeQuickActions",button:"Дальше",art:'<svg viewBox="0 0 520 132"><rect x="174" y="12" width="172" height="108" rx="14" fill="#172f45" stroke="#78b8c5"/><path d="M260 28c-18 0-30 12-30 27 0 14 12 23 30 23s30-9 30-23c0-15-12-27-30-27Z" fill="#d9b36f"/><path d="M245 54h30m-15-15v30" stroke="#fff1cd" stroke-width="4" stroke-linecap="round"/><rect x="207" y="88" width="106" height="12" rx="6" fill="#25495e"/><rect x="207" y="88" width="72" height="12" rx="6" fill="#5ed5bd"/><text x="260" y="113" fill="#b9d6df" text-anchor="middle" font-size="8">DAILY REWARD</text></svg>'},
+   {title:"Следуй кампании от старта до эндгейма",copy:"В профиле директора найди карточку «Путь к бизнес-империи». Она отслеживает 18 реальных целей: первый стол, контракты, команда, забота о сотрудниках, специализации, пять этажей, IPO и захват района. Кнопка следующей цели ведёт прямо к нужному разделу.",target:"#directorAcademy",button:"Дальше",art:'<svg viewBox="0 0 520 132"><path d="M94 93 178 42l84 47 82-56 82 48" fill="none" stroke="#6b9eb1" stroke-width="5" stroke-dasharray="7 7"/><g fill="#18384d" stroke="#65d5c6" stroke-width="3"><circle cx="94" cy="93" r="13"/><circle cx="178" cy="42" r="13"/><circle cx="262" cy="89" r="13"/><circle cx="344" cy="33" r="13"/><circle cx="426" cy="81" r="13"/></g><path d="m420 73 7 8 15-17" stroke="#fff0c8" stroke-width="3" fill="none" stroke-linecap="round"/></svg>'},
+   {title:"Зарабатывай на контрактах",copy:"После открытия этапа II переходи в «Бизнес». Принимай доступные заказы, выполняй условия до срока и забирай награду. Для проектных контрактов назначай подходящих специалистов; бонус-заказы дают отдельный быстрый доход.",target:"#navMoreButton",button:"Дальше",art:'<svg viewBox="0 0 520 132"><rect x="188" y="12" width="144" height="108" rx="10" fill="#172e43" stroke="#73a8ba"/><rect x="207" y="27" width="106" height="12" rx="4" fill="#31556c"/><path d="M208 52h100m-100 16h74m-74 16h91" stroke="#b4cbd7" stroke-width="5" stroke-linecap="round"/><circle cx="298" cy="94" r="13" fill="#2f8d7f"/><path d="m291 94 5 5 10-12" stroke="#e0fff5" stroke-width="3" fill="none" stroke-linecap="round"/></svg>'},
+   {title:"Открывай развитие и специализации",copy:"На карте развития выполняй требования и открывай узлы последовательно. После этапа V выбери направление: IT, медиа, агентство, торговля или инвестиции. Заверши главную ветку, затем расширяй корпорацию через диверсификацию. VIP-клиенты открываются до выбора специализации после двух бонус-заказов.",target:".nav-btn[data-page='development']",button:"Дальше",art:'<svg viewBox="0 0 520 132"><g fill="#17384b" stroke="#63d7c6" stroke-width="3"><circle cx="130" cy="65" r="22"/><circle cx="260" cy="28" r="22"/><circle cx="260" cy="102" r="22"/><circle cx="390" cy="65" r="22"/></g><path d="m152 59 86-25m-86 43 86 20m44-69 72 31m-72 43 72-31" stroke="#8db3c2" stroke-width="4" fill="none"/><g fill="#e9c47d"><circle cx="130" cy="65" r="7"/><circle cx="260" cy="28" r="7"/><circle cx="260" cy="102" r="7"/><circle cx="390" cy="65" r="7"/></g></svg>'},
+   {title:"Работай с фондовым рынком",copy:"В «Бирже корпораций» покупай и продавай акции пяти компаний. Котировки обновляются каждые 15 секунд; покупки и продажи имеют комиссию 1%. Дивиденды по акциям накапливаются отдельно — забирай их кнопкой выплаты в рыночном интерфейсе.",target:"#navMoreButton",button:"Дальше",art:'<svg viewBox="0 0 520 132"><path d="M118 96h284" stroke="#446a80" stroke-width="3"/><path d="m130 82 57-26 48 13 57-42 51 24 48-31" fill="none" stroke="#62dbc4" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><g fill="#e9c37d"><circle cx="187" cy="56" r="5"/><circle cx="235" cy="69" r="5"/><circle cx="292" cy="27" r="5"/><circle cx="343" cy="51" r="5"/><circle cx="391" cy="20" r="5"/></g></svg>'},
+   {title:"Освой арену и рейтинговую лигу",copy:"Открой «Бой», проверь боевую конфигурацию и выбери тренировочный или рейтинговый формат. Рейтинговые победы повышают ELO, поражения влияют на рейтинг; сначала изучи умения, защиту и последовательность действий в тренировке.",target:"[data-open-battle]",button:"Дальше",art:'<svg viewBox="0 0 520 132"><path d="M145 104 260 19l115 85-115 18Z" fill="#183a50" stroke="#72a9b9" stroke-width="2"/><path d="m174 93 86-51 86 51" fill="none" stroke="#62dac5" stroke-width="4"/><path d="M260 48v41m-18-20 18-21 18 21" stroke="#e8c47e" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round"/><circle cx="260" cy="69" r="10" fill="#245f6b" stroke="#b2f3e5" stroke-width="2"/></svg>'},
+   {title:"Расширяй башню через лифт",copy:"Покупай до пяти физических этажей. Каждый этаж хранит собственную планировку; лифт переключает действующий офис. После покупки этажа 01 гараж окончательно заменяется офисом. Архитектуру башни можно выбирать после первого этажа.",target:"#buildingFloorPurchase",button:"Дальше",art:'<svg viewBox="0 0 520 132"><g stroke="#78b7c3" stroke-width="2"><rect x="202" y="72" width="116" height="43" fill="#17394f"/><rect x="215" y="43" width="90" height="29" fill="#1b5265"/><rect x="228" y="18" width="64" height="25" fill="#22697a"/></g><g stroke="#a8e8db" stroke-width="3"><path d="M214 87h92M214 100h92M226 55h68M240 30h40"/></g><path d="M260 18V4" stroke="#e5c27c" stroke-width="3"/><circle cx="260" cy="4" r="4" fill="#e5c27c"/></svg>'},
+   {title:"Проведи IPO и перероди корпорацию",copy:"Для IPO нужны все пять этажей с Пентхаусом и не менее $250 000. Перерождение запускает новый корпоративный цикл: текущая компания начинается заново, но пожизненные звёзды, акции, постоянные перки и открытые архитектурные стили сохраняются.",target:"#officeEndgame",button:"Дальше",art:'<svg viewBox="0 0 520 132"><circle cx="260" cy="66" r="43" fill="#17384d" stroke="#d8b36c" stroke-width="3"/><circle cx="260" cy="66" r="28" fill="none" stroke="#63d8c6" stroke-width="4" stroke-dasharray="9 6"/><path d="M260 25v24m0 34v24m-41-41h24m34 0h24" stroke="#e8c57e" stroke-width="4" stroke-linecap="round"/><text x="260" y="71" fill="#fff0c9" font-size="16" font-weight="800" text-anchor="middle">IPO</text></svg>'},
+   {title:"Вступи в холдинг и развивай общую казну",copy:"Создай холдинг за $25 000 или вступи в существующий. Казна — общий бюджет: взносы и доход районов пополняют её; $2 взноса дают 1 XP, победа в районном бою — 75 XP, оборона — 20 XP, захват — 400 XP. Уровни 2–10 открывают постоянные бонусы.",target:"#officeEndgame",button:"Дальше",art:'<svg viewBox="0 0 520 132"><g fill="#17384d" stroke="#6fd9ca" stroke-width="3"><circle cx="260" cy="35" r="17"/><circle cx="190" cy="91" r="15"/><circle cx="330" cy="91" r="15"/></g><path d="M246 48 205 79m69-31 41 31" stroke="#dcb873" stroke-width="4"/><rect x="226" y="76" width="68" height="34" rx="8" fill="#244f63" stroke="#dcb873" stroke-width="2"/><path d="M239 88h42m-42 10h42" stroke="#f0d398" stroke-width="3"/></svg>'},
+   {title:"Борись за районы и удерживай их",copy:"Карта районов доступна холдингу. Победы накапливают влияние; достигнув 100%, холдинг захватывает район и получает его бонус. ИИ-холдинги периодически атакуют владения — укрепляй оборону за $5 000 из общей казны (+18 защиты), а не из личного баланса.",target:"#officeEndgame",button:"Завершить обучение",art:'<svg viewBox="0 0 520 132"><path d="M260 14 324 38v35c0 25-27 42-64 55-37-13-64-30-64-55V38Z" fill="#1a4056" stroke="#e0ba75" stroke-width="3"/><path d="m260 33 12 24 27 4-20 19 5 27-24-13-24 13 5-27-20-19 27-4Z" fill="#63d8c6"/><circle cx="260" cy="69" r="56" fill="none" stroke="#6e9fb1" stroke-width="2" stroke-dasharray="5 6"/></svg>'}
   ];
+  stageCount=stages.length;
   const item=stages[index];if(!item)return finish();step=index;active=true;root.classList.add("show");document.body.classList.add("office-tutorial-active");
-  title.textContent=item.title;copy.textContent=item.copy;count.textContent="ШАГ "+(index+1)+" / 10";
+  title.textContent=item.title;copy.textContent=item.copy;count.textContent="ШАГ "+(index+1)+" / "+stageCount;
   next.hidden=!!(item.waitForPlacement||item.waitForEmployee);next.disabled=false;next.textContent=item.button||"";
   if(art){
-   art.classList.add("is-changing");
-   art.replaceChildren();
-   const spriteIndex=Math.max(0,Math.min(9,index)),spriteColumn=spriteIndex%3,spriteRow=Math.floor(spriteIndex/3);
-   art.style.backgroundImage='url("./AaJ5BoyuUbhav6u0v3qfhA-AaJ5Boyu977lI93yP-dcRw.jpg.png")';
-   art.style.backgroundSize="300% 400%";
-   art.style.backgroundRepeat="no-repeat";
-   art.style.backgroundPosition=(spriteColumn*50)+"% "+(spriteRow*(100/3))+"%";
+   art.classList.add("is-changing");art.replaceChildren();
+   if(index>9&&item.art){
+    art.style.backgroundImage="none";art.style.backgroundSize="";art.style.backgroundRepeat="";art.style.backgroundPosition="";
+    art.innerHTML=item.art;
+   }else{
+    const spriteIndex=Math.max(0,Math.min(9,index)),spriteColumn=spriteIndex%3,spriteRow=Math.floor(spriteIndex/3);
+    art.style.backgroundImage='url("./AaJ5BoyuUbhav6u0v3qfhA-AaJ5Boyu977lI93yP-dcRw.jpg.png")';
+    art.style.backgroundSize="300% 400%";art.style.backgroundRepeat="no-repeat";
+    art.style.backgroundPosition=(spriteColumn*50)+"% "+(spriteRow*(100/3))+"%";
+   }
    requestAnimationFrame(()=>requestAnimationFrame(()=>art.classList.remove("is-changing")));
   }
   focus(item.target);
@@ -11182,11 +11227,8 @@ body.office-intro-playing #officeGrowthCinematic{display:block!important;visibil
   if(step===0){render(1);return;}
   if(step===1){openShop();render(2);return;}
   if(step===2){chooseDesk();render(3);return;}
-  if(step===5){render(6);return;}
-  if(step===6){render(7);return;}
-  if(step===7){render(8);return;}
-  if(step===8){render(9);return;}
-  if(step===9){finish();return;}
+  if(step>=5&&step<stageCount-1){render(step+1);return;}
+  if(step===stageCount-1)finish();
  }
  window.__officeTutorialOnEmployeeOpen=function(object){
   if(active&&step===4&&object?.type==="desk")render(5);
@@ -11212,6 +11254,7 @@ body.office-intro-playing #officeGrowthCinematic{display:block!important;visibil
  window.__officeTutorialStart=window.__officeTutorialTryStart;
  document.addEventListener("visibilitychange",()=>{if(!document.hidden)window.__officeTutorialTryStart?.();});
  window.__officeTutorialReset=finish;
+ window.__officeTutorialReplay=function(){render(0);};
  window.__officeTutorialHasDesk=()=>!!(window.__officeTutorialLayout?.()||false);
  window.__officeTutorialSetContext=function(player,hasDesk){
   window.__officeTutorialPlayerId=String(player||"");
@@ -11219,14 +11262,14 @@ body.office-intro-playing #officeGrowthCinematic{display:block!important;visibil
   window.__officeTutorialTryStart?.();
  };
  const pageCoachCopy={
-  floor:["ТВОЙ ОФИС","Строй помещение, размещай рабочие места и оборудование, открывай сотрудников и управляй этажами корпорации."],
-  office:["ПРОФИЛЬ ДИРЕКТОРА","Здесь собраны твой рейтинг, статистика боёв, достижения и личный прогресс."],
-  development:["КАРТА РАЗВИТИЯ","Открывай узлы последовательно: новые помещения, бонусы, контракты и возможности корпорации."],
-  business:["БИЗНЕС","Принимай контракты, следи за сроками и управляй специалистами, чтобы получать дополнительный доход."],
-  top:["РЕЙТИНГ","Сравнивай престиж и результаты корпораций. Здесь видно, как ты продвигаешься среди других игроков."],
-  exchange:["БИРЖА КОРПОРАЦИЙ","Следи за рыночной лентой, выбирай инвестиционные возможности и контролируй портфель."],
-  settings:["НАСТРОЙКИ","Управляй интерфейсом, звуком, сохранением и параметрами игры."],
-  battle:["АРЕНА БОЯ","Здесь можно собрать боевую тактику, найти соперника и следить за результатами матчей."]
+  floor:["ТВОЙ ОФИС","Каталог «Строить» размещает мебель по клеткам. Зелёный контур означает допустимое место, красный — конфликт габаритов или прохода. Поворот меняет сторону доступа; стол открывает карточку сотрудника, где можно улучшить или продать объект. После покупки этажа используй лифт и кнопку покупки следующего уровня."],
+  office:["ПРОФИЛЬ ДИРЕКТОРА","Здесь личный рейтинг, прогресс и карточка «Путь к бизнес-империи». Быстрые кнопки открывают список работников, ежедневный бонус, достижения и повторное обучение. Награду за вход забирай раз в календарный день UTC; достижения оплачиваются после выполнения целей."],
+  development:["КАРТА РАЗВИТИЯ","Открывай этапы только после выполнения требований. Этап V даёт выбор основного направления: IT, медиа, агентство, торговля или инвестиции. Завершение основной ветки открывает диверсификацию; VIP-клиенты доступны до выбора специализации после двух бонус-заказов."],
+  business:["БИЗНЕС","Здесь принимай бонус-заказы и клиентские контракты, следи за сроками, требованиями и наградами. В проектных направлениях подбирай работников нужных ролей и назначай их на задачи. Контракты — отдельный доход поверх пассивной выручки офиса."],
+  top:["РЕЙТИНГ","Сравнивай корпорации по престижу и боевому рейтингу. ELO меняется в рейтинговых матчах; результаты и победы помогают оценить прогресс перед открытием следующих этапов кампании."],
+  exchange:["БИРЖА КОРПОРАЦИЙ","Покупай и продавай акции пяти компаний. Котировки обновляются каждые 15 секунд, комиссия каждой сделки — 1% (минимум $1). Смотри стоимость портфеля, среднюю цену и прибыль/убыток; дивиденды накапливаются отдельно и забираются вручную."],
+  settings:["НАСТРОЙКИ","Управляй доступными параметрами интерфейса и звука. Прогресс хранится в сохранении; облачная синхронизация помогает продолжить игру на другом устройстве."],
+  battle:["АРЕНА БОЯ","Перед поиском соперника проверь боевую конфигурацию и доступные умения. Тренировочный бой подходит для знакомства с механикой, рейтинговая лига влияет на ELO. Не начинай новый матч, пока предыдущий не завершён."]
  };
  let pageCoachTimer=0;
  window.__officeShowPageCoach=function(page){

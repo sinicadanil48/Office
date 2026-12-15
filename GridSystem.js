@@ -19,6 +19,20 @@
       this.reset(size);
     }
 
+    static clampBoundsInside(bounds, room, padding = 0.02) {
+      if (!bounds || !room) return { valid: false, dx: 0, dz: 0, reason: "invalid-bounds" };
+      const values = [bounds.minX,bounds.maxX,bounds.minZ,bounds.maxZ,room.x,room.z,room.w,room.d,padding].map(Number);
+      if (!values.every(Number.isFinite) || values[1] < values[0] || values[3] < values[2] || values[6] <= 0 || values[7] <= 0) {
+        return { valid: false, dx: 0, dz: 0, reason: "invalid-bounds" };
+      }
+      const [minX,maxX,minZ,maxZ,roomX,roomZ,roomW,roomD,rawPadding] = values;
+      const pad=Math.max(0,rawPadding),left=roomX+pad,right=roomX+roomW-pad,near=roomZ+pad,far=roomZ+roomD-pad;
+      const width=maxX-minX,depth=maxZ-minZ;
+      if(width>right-left+1e-6||depth>far-near+1e-6)return {valid:false,dx:0,dz:0,reason:"object-too-large"};
+      const fittedMinX=Math.max(left,Math.min(minX,right-width)),fittedMinZ=Math.max(near,Math.min(minZ,far-depth));
+      return {valid:true,dx:fittedMinX-minX,dz:fittedMinZ-minZ};
+    }
+
     reset(size = this.size) {
       const numericSize = Number(size);
       this.size = Number.isFinite(numericSize) && numericSize > 0 ? numericSize : 1;

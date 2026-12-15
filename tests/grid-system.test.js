@@ -108,4 +108,23 @@ doorRouteGrid.rebuild(barrier.map((wall,index)=>index===2?{...wall,type:"glass_w
 const throughDoor=doorRouteGrid.findPath({x:5,z:3},[{x:5,z:4}]);
 assert.ok(Array.isArray(throughDoor)&&throughDoor.length===2,"A* must route directly through the centered glass doorway");
 
-console.log("GridSystem: subcell clearance, doorway buffers and navigation checks passed");
+// Only the waste footprint is reserved. The adjacent 0.5 m perimeter is not padded away.
+const oneCellClearanceGrid=new Grid(5);
+oneCellClearanceGrid.setAccessExclusionZones([{x:3,y:3,w:2,h:2}],["desk"]);
+assert.equal(oneCellClearanceGrid.canPlace("desk",{x:2,y:2,w:1,h:1},0).valid,true,"outer half-metre access cell remains usable");
+assert.equal(oneCellClearanceGrid.canPlace("desk",{x:2.5,y:2,w:1,h:1},0).reason,"blocked-access-zone","access cell entering the waste area is blocked");
+
+// The wall cabinet uses the same staff/service interaction-zone protection.
+const cabinetAccessGrid=new Grid(5);
+cabinetAccessGrid.setAccessExclusionZones([{x:0,y:1,w:.5,h:1.5}],["desk","coffee","foodmachine","watercooler"]);
+assert.equal(cabinetAccessGrid.canPlace("desk",{x:0,y:.5,w:1,h:1},0).reason,"blocked-access-zone","desk front interaction cell must not overlap the cabinet zone");
+
+assert.deepEqual(JSON.parse(JSON.stringify(Grid.clampBoundsInside(
+  {minX:-.12,maxX:.72,minZ:-.08,maxZ:.62},
+  {x:0,z:0,w:5,d:5},.025
+))),{valid:true,dx:.145,dz:.105});
+assert.equal(Grid.clampBoundsInside(
+  {minX:-1,maxX:6,minZ:0,maxZ:1},{x:0,z:0,w:5,d:5},.025
+).valid,false,"oversized furniture must be rejected");
+
+console.log("GridSystem: subcell clearance, cabinet access, physical bounds and navigation checks passed");
