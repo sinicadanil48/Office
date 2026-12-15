@@ -628,3 +628,32 @@ assert.ok(html.includes('office-requested-employee-event-tutorial-polish') && ht
 assert.ok(html.includes('employee-profile') && html.includes('workerMeta[o.type]') && html.includes('employee-profile-metrics'), "All employee workstations must use the unified worker profile card");
 assert.ok(html.includes('media_ads:{role:"Медиа-команда"') && html.includes('agency_contract_hub:{role:"Контрактная команда"') && html.includes('sysadmin:{role:"Системный администратор"'), "The shared worker card must cover operational, agency and IT employees");
 assert.ok(html.includes('lastVipAt=Date.now()') && html.includes('Number(activeFloorId)!==1){activeVip=null;return;}'), "VIP deals must not appear on game start or while the player is in the Garage");
+
+
+// Tower architecture switching must retain only the selected skin's floor and roof details.
+// This prevents hidden per-skin meshes/materials from accumulating in the live city scene.
+assert.ok(!html.includes("architectureDetailsBySkin"), "Tower floors must not retain hidden per-skin decoration groups");
+assert.ok(!html.includes("roofArchitectureDetailsCache"), "The roof must not retain hidden per-skin decoration groups");
+const architectureUpdateStart = html.indexOf("root.userData.updateArchitecture=(skinId)=>");
+const architectureUpdateEnd = html.indexOf("let beacon=null;", architectureUpdateStart);
+assert.ok(architectureUpdateStart >= 0 && architectureUpdateEnd > architectureUpdateStart, "Tower architecture updater must remain present");
+const architectureUpdate = html.slice(architectureUpdateStart, architectureUpdateEnd);
+assert.ok(architectureUpdate.includes("entry.architectureDetails.userData.skinId!==selected"), "Floor architecture updates must detect a real skin change");
+assert.ok(architectureUpdate.includes("roofArchitectureDetails.userData.skinId!==selected"), "Roof architecture updates must detect a real skin change");
+assert.ok((architectureUpdate.match(/disposeThreeTree\\(previous\\)/g) || []).length >= 2, "Old floor and roof decoration resources must be disposed on skin changes");
+
+// Stage V has only the declared Stage IV dependency; contracts remain requirements for
+// VIP deals and Stage X, but are not an undocumented prerequisite for Stage V.
+const developmentStatusStart = html.indexOf("function developmentNodeState(n)");
+const developmentUnlockStart = html.indexOf("function developmentUnlock(id)");
+const developmentDetailStart = html.indexOf("function developmentRenderDetail()");
+const developmentMapStart = html.indexOf("function developmentRenderMap()");
+const developmentStatus = html.slice(developmentStatusStart, developmentUnlockStart);
+const developmentUnlock = html.slice(developmentUnlockStart, developmentDetailStart);
+const developmentDetail = html.slice(developmentDetailStart, developmentMapStart);
+assert.ok(html.includes('["stage4","stage5"]'), "Stage V must follow Stage IV in the development graph");
+assert.ok(!developmentStatus.includes('n.id==="stage5"&&completedContracts<1'), "Stage V must not be locked behind a completed bonus contract");
+assert.ok(!developmentUnlock.includes('id==="stage5"&&Number(state.businessBonus?.completed||0)<1'), "The Stage V unlock action must not reintroduce a bonus-contract prerequisite");
+assert.ok(!developmentDetail.includes('n.id==="stage5"&&completed<1'), "The Stage V button must not be disabled by an undocumented contract gate");
+assert.ok(!developmentDetail.includes("завершить 1 бонус-заказ"), "Stage V details must not advertise a false prerequisite");
+assert.ok((developmentDetail.match(/companyAllObjects\\(\\)\\.filter\\(o=>o.type==="desk"\\)\\.length/g) || []).length >= 4, "Development details must show desk counts across all floors, matching the actual unlock checks");
