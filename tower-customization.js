@@ -39,14 +39,15 @@
   // Ratios are measured across the built floors; one purchased floor can never
   // produce profile bands at the elevations of floors 02–05.
   function resolveProfileLevels(floorCount, ratios) {
-    const count = clamp(Math.floor(Number(floorCount) || 0), 0, MAX_FLOORS - 1);
+    // Floor IDs 01–05 are the five purchasable tower storeys.
+    const count = Math.max(0, Math.min(5, Math.floor(Number(floorCount) || 0)));
     if (!count) return [];
     const last = count - 1;
     const requested = Array.isArray(ratios) ? ratios : [];
     return [...new Set(requested
       .map(value => Number(value))
       .filter(value => Number.isFinite(value))
-      .map(value => clamp(Math.floor(Math.max(0, value) * count), 0, last)))].sort((a, b) => a - b);
+      .map(value => Math.max(0, Math.min(last, Math.floor(Math.max(0, value) * count)))))].sort((a, b) => a - b);
   }
 
   function bonuses() {
