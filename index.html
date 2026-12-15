@@ -8146,6 +8146,27 @@ function go(page){
  if(page==="top"){renderTop();if(db)refreshLeaderboard();}
  haptic();
 }
+// Public bridge for the isolated first-run tutorial IIFE.
+window.__officeTutorialNavigate=function(route){
+ route=route||{};
+ const battleRoot=document.getElementById("towerBattleMode");
+ if(route.page==="battle"){
+  if(!battleRoot?.classList.contains("show"))openTowerBattleMode();
+ }else{
+  if(battleRoot?.classList.contains("show"))closeTowerBattleMode();
+  if(route.page)go(route.page);
+ }
+ if(route.openShop||route.category)openShop();
+ if(route.category)document.querySelector('#shopCategories [data-category="'+route.category+'"]')?.click();
+ if(route.node)developmentSelectNode(route.node);
+ if(route.endgameTab)officeEndgameUI?.setTab(route.endgameTab);
+ if(route.jump){
+  const jumpButton=document.querySelector('[data-business-jump="'+route.jump+'"]');
+  if(jumpButton)jumpButton.click();
+  else document.getElementById(route.jump)?.scrollIntoView?.({block:"start",behavior:"smooth"});
+ }
+ return true;
+};
 // Restore delegated bottom navigation routing
 if(!window.__officeNavBound){window.__officeNavBound=true;document.querySelector(".bottom-nav").addEventListener("click",e=>{const battle=e.target.closest("[data-open-battle]");if(battle){e.preventDefault();openTowerBattleMode();return;}const btn=e.target.closest(".nav-btn[data-page]");if(btn){e.preventDefault();go(btn.dataset.page);}});}
 $("navMoreButton")?.addEventListener("click",event=>{event.preventDefault();event.stopPropagation();setNavMore(!$("navMoreMenu")?.classList.contains("show"));});
@@ -11171,30 +11192,16 @@ body.office-intro-playing #officeGrowthCinematic{display:block!important;visibil
  function clearFocus(){document.querySelectorAll(".office-tutorial-focus").forEach(el=>el.classList.remove("office-tutorial-focus"));}
  function focus(selector){clearFocus();const el=selector?document.querySelector(selector):null;if(el){el.classList.add("office-tutorial-focus");const fixedSurface=el.closest("#officeQuickActions,.bottom-nav,.nav-more-menu")||window.getComputedStyle?.(el)?.position==="fixed";if(!fixedSurface)el.scrollIntoView?.({block:"nearest",inline:"nearest",behavior:"smooth"});}}
  function navigateTutorialStep(item){
-  const route=item.route||{},battleRoot=document.getElementById("towerBattleMode");
+  const route=item.route||{};
   if(item.openMore){
    const menu=document.getElementById("navMoreMenu"),button=document.getElementById("navMoreButton");
    if(!menu?.classList.contains("show"))button?.click();
    menu?.querySelector('.nav-more-link[data-page="'+item.openMore+'"]')?.click();
-  }else if(route.page==="battle"){
-   if(!battleRoot?.classList.contains("show"))openTowerBattleMode();
-  }else{
-   if(battleRoot?.classList.contains("show"))closeTowerBattleMode();
-   if(route.page)go(route.page);
+  }else if(typeof window.__officeTutorialNavigate==="function"){
+   window.__officeTutorialNavigate(route);
   }
-  if(route.openShop||route.category)openShop();
-  if(route.category){
-   document.querySelector('#shopCategories [data-category="'+route.category+'"]')?.click();
-  }
-  if(route.node)setTimeout(()=>developmentSelectNode(route.node),90);
-  if(route.endgameTab)setTimeout(()=>officeEndgameUI?.setTab(route.endgameTab),110);
-  if(route.jump)setTimeout(()=>{
-   const jumpButton=document.querySelector('[data-business-jump="'+route.jump+'"]');
-   if(jumpButton)jumpButton.click();
-   else document.getElementById(route.jump)?.scrollIntoView?.({block:"start",behavior:"smooth"});
-  },90);
   const target=item.target;
-  if(target)setTimeout(()=>focus(target),150);
+  if(target)setTimeout(()=>focus(target),180);
   else clearFocus();
  }
  function finish(){
