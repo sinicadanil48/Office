@@ -152,5 +152,5 @@
   function getSelected(){return getDistrict(getMap().selectedDistrictId)||getDistricts()[0]||null;}
   return {FORTIFY_COST,AI_TICK_MS,getDistrict,getDistricts,getSelected,getProgress,canAttack,selectDistrict,recordBattle,fortify,tick};
  }
- return {FORTIFY_COST,create};
+ return {FORTIFY_COST,AI_TICK_MS,create};
 });
