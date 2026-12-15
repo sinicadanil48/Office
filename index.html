@@ -11173,7 +11173,7 @@ body.office-intro-playing #officeGrowthCinematic{display:block!important;visibil
    {title:"Борись за районы и удерживай их",copy:"Карта районов доступна холдингу. Победы накапливают влияние; достигнув 100%, холдинг захватывает район и получает его бонус. ИИ-холдинги периодически атакуют владения — укрепляй оборону за $5 000 из общей казны (+18 защиты), а не из личного баланса.",target:"#officeEndgame",button:"Завершить обучение",art:'<svg viewBox="0 0 520 132"><path d="M260 14 324 38v35c0 25-27 42-64 55-37-13-64-30-64-55V38Z" fill="#1a4056" stroke="#e0ba75" stroke-width="3"/><path d="m260 33 12 24 27 4-20 19 5 27-24-13-24 13 5-27-20-19 27-4Z" fill="#63d8c6"/><circle cx="260" cy="69" r="56" fill="none" stroke="#6e9fb1" stroke-width="2" stroke-dasharray="5 6"/></svg>'}
   ];
   stageCount=stages.length;
-  const item=stages[index];if(!item)return finish();step=index;active=true;root.classList.add("show");document.body.classList.add("office-tutorial-active");
+  const item=stages[index];if(!item)return finish();step=index;if(index===6)document.getElementById("upgradeCard")?.classList.remove("show");active=true;root.classList.add("show");document.body.classList.add("office-tutorial-active");
   title.textContent=item.title;copy.textContent=item.copy;count.textContent="ШАГ "+(index+1)+" / "+stageCount;
   next.hidden=!!(item.waitForPlacement||item.waitForEmployee);next.disabled=false;next.textContent=item.button||"";
   if(art){
