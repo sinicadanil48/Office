@@ -8156,7 +8156,10 @@ window.__officeTutorialNavigate=function(route){
   if(battleRoot?.classList.contains("show"))closeTowerBattleMode();
   if(route.page)go(route.page);
  }
- if(route.openShop||route.category)openShop();
+ if(route.openShop||route.category){
+  const shopPanel=document.getElementById("shop"),shopButton=document.getElementById("openShop");
+  if(shopPanel&&!shopPanel.classList.contains("open"))shopButton?.click();
+ }
  if(route.category)document.querySelector('#shopCategories [data-category="'+route.category+'"]')?.click();
  if(route.node)developmentSelectNode(route.node);
  if(route.endgameTab)officeEndgameUI?.setTab(route.endgameTab);
