@@ -10953,7 +10953,16 @@ body.office-intro-playing #officeGrowthCinematic{display:block!important;visibil
   const item=stages[index];if(!item)return finish();step=index;active=true;root.classList.add("show");document.body.classList.add("office-tutorial-active");
   title.textContent=item.title;copy.textContent=item.copy;count.textContent="ШАГ "+(index+1)+" / 10";
   next.hidden=!!(item.waitForPlacement||item.waitForEmployee);next.disabled=false;next.textContent=item.button||"";
-  if(art){art.classList.add("is-changing");art.innerHTML=item.art||"";requestAnimationFrame(()=>requestAnimationFrame(()=>art.classList.remove("is-changing")));}
+  if(art){
+   art.classList.add("is-changing");
+   art.replaceChildren();
+   const spriteIndex=Math.max(0,Math.min(9,index)),spriteColumn=spriteIndex%3,spriteRow=Math.floor(spriteIndex/3);
+   art.style.backgroundImage='url("./AaJ5BoyuUbhav6u0v3qfhA-AaJ5Boyu977lI93yP-dcRw.jpg.png")';
+   art.style.backgroundSize="300% 400%";
+   art.style.backgroundRepeat="no-repeat";
+   art.style.backgroundPosition=(spriteColumn*50)+"% "+(spriteRow*(100/3))+"%";
+   requestAnimationFrame(()=>requestAnimationFrame(()=>art.classList.remove("is-changing")));
+  }
   focus(item.target);
  }
  function openShop(){const b=document.getElementById("openShop"),s=document.getElementById("shop");if(s&&!s.classList.contains("open"))b?.click();}
