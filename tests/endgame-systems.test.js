@@ -118,7 +118,6 @@ function run() {
   financial.nextRewardAt = Date.now() - 1;
   map.tick(Date.now());
   assert.ok(clans.getHolding().treasury > treasuryBeforeDividend, "District dividends pay into the holding treasury every 24 hours");
-  assert.ok(state.endgame.map.nextAiAt-Date.now()>=CityMap.AI_TICK_MS-1000,"The next AI territory operation is scheduled about six minutes later");
 
   assert.ok(map.getDistricts().filter(district => district.ownerId === holdingId).length >= 2);
   const holding=clans.getHolding();
@@ -131,6 +130,7 @@ function run() {
   assert.ok(topHoldingModifiers.incomeMultiplier>1.2,"Level 10 adds permanent corporate income");
   state.endgame.map.nextAiAt = Date.now() - 1;
   assert.equal(map.tick(Date.now()), true, "The simulated city world must periodically process AI activity");
+  assert.ok(state.endgame.map.nextAiAt-Date.now()>=CityMap.AI_TICK_MS-1000,"The next AI territory operation is scheduled about six minutes later");
   assert.ok(saved > 0 && onChangeCount > 0, "Actions must persist and refresh the connected interface");
 
   const serialized = JSON.parse(JSON.stringify(state.endgame));
