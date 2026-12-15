@@ -6,6 +6,13 @@ const Customization = require("../tower-customization.js");
 assert.equal(Customization.SKINS.length, 5, "the five tower architecture styles remain available");
 assert.deepEqual(Customization.SKINS.map(item => item.id), ["standard", "cyberpunk", "golden", "biotech", "citadel"]);
 assert.equal(Customization.ACCESSORIES.length, 0, "all territory accessories are removed");
+// Architecture profile levels are always clamped to purchased floors.
+assert.deepEqual(Customization.resolveProfileLevels(1, [0, .34, .68, .99]), [0], "one purchased floor must have only one facade belt level");
+assert.deepEqual(Customization.resolveProfileLevels(2, [0, .34, .68, .99]), [0, 1], "two purchased floors must not produce a third profile level");
+assert.deepEqual(Customization.resolveProfileLevels(5, [0, .28, .56, .99]), [0, 1, 2, 4], "five floors keep distinct facade levels within their actual stack");
+assert.deepEqual(Customization.resolveProfileLevels(0, [0, .5, 1]), [], "an empty tower has no facade levels");
+assert.deepEqual(Customization.resolveProfileLevels(99, [0, .5, 1]), [0, 2, 4], "profile levels are capped at the five purchasable floors");
+
 assert.ok(Customization.SKINS.every(skin => skin.currency === "cash"), "all paid architecture styles use in-game cash");
 
 const site = Customization.calculateSiteLayout(6.3, {
