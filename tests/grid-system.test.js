@@ -119,10 +119,13 @@ const cabinetAccessGrid=new Grid(5);
 cabinetAccessGrid.setAccessExclusionZones([{x:0,y:1,w:.5,h:1.5}],["desk","coffee","foodmachine","watercooler"]);
 assert.equal(cabinetAccessGrid.canPlace("desk",{x:0,y:.5,w:1,h:1},0).reason,"blocked-access-zone","desk front interaction cell must not overlap the cabinet zone");
 
-assert.deepEqual(JSON.parse(JSON.stringify(Grid.clampBoundsInside(
+const garageFit=Grid.clampBoundsInside(
   {minX:-.12,maxX:.72,minZ:-.08,maxZ:.62},
   {x:0,z:0,w:5,d:5},.025
-))),{valid:true,dx:.145,dz:.105});
+);
+assert.equal(garageFit.valid,true);
+assert.ok(Math.abs(garageFit.dx-.145)<1e-9,"garage X correction should be 0.145 m");
+assert.ok(Math.abs(garageFit.dz-.105)<1e-9,"garage Z correction should be 0.105 m");
 assert.equal(Grid.clampBoundsInside(
   {minX:-1,maxX:6,minZ:0,maxZ:1},{x:0,z:0,w:5,d:5},.025
 ).valid,false,"oversized furniture must be rejected");
