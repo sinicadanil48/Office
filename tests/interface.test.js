@@ -535,7 +535,7 @@ assert.ok(towerSource.includes("root.userData.updateArchitecture=(skinId)=>") &&
 assert.ok(html.includes("towerArchitectureFloorTextureCache = new Map()") && html.includes('makeArchitecturalFloorMaterial(activeFloorId,n,state.towerSkinId||"standard")'), "Floor textures are cached by architecture and shared by the exterior and editable floor views");
 
 assert.ok(html.includes("doorWidth=1.0") && html.includes("const entranceGap=doorWidth+.12") && html.includes("frontSegment"), "The first-floor sill and facade opening must not span across the two-cell sliding door");
-assert.ok(html.includes("TowerCentralInsignia_") && html.includes("firstFloorOnly?1.72:top*.52") && html.includes("insignia.rotation.y=Math.PI"), "The tower insignia must face the real entrance facade and sit above the single-floor doorway");
+assert.ok(html.includes("TowerCentralInsignia_") && html.includes("firstFloorOnly?2.07:top*.52") && html.includes("insignia.position.set(0,firstFloorOnly?2.07:top*.52,front+.13)"), "The tower insignia must face the real +Z entrance facade and sit above the single-floor lintel");
 assert.ok(html.includes("crossesFirstDoor=z>0") && html.includes("const gap=1.18") && html.includes("if(floors.length>1)for(const x of"), "External architectural belts and single-floor crowns must preserve the entry opening and avoid stray rooftop rods");
 assert.ok(html.includes('customize.style.display=guest||garageMode||progress.built<=0?"none":"";'), "The Architecture button must not be visible in the Garage overview");
 assert.ok(html.includes("renderNow-towerOverviewLastAnimationAt>=1000/30") && html.includes("nowMs-threeLastIncidentScanAt>=250"), "Peripheral city animation and incident scans must not compete with the 60fps render loop");
