@@ -31,6 +31,22 @@
   const getData=()=>getEnd().holdings||{events:[],chat:[],directory:[]};
   const getBalance=()=>Math.max(0,Number(services.getBalance?.())||0);
   const notify=message=>{try{services.toast?.(message);}catch(error){}};
+  function ensureGoalStyles(){
+   if(!root.document?.head||root.document.getElementById("officeEndgameGoalStyles"))return;
+   const style=root.document.createElement("style");style.id="officeEndgameGoalStyles";
+   style.textContent=".eg-goal-card{position:relative;overflow:hidden;margin:0 0 12px;padding:14px 15px;border:1px solid rgba(94,194,181,.24);border-radius:16px;background:linear-gradient(115deg,rgba(17,48,57,.97),rgba(14,32,49,.98) 66%,rgba(22,39,57,.98));box-shadow:inset 0 1px rgba(255,255,255,.035)}.eg-goal-top{display:flex;align-items:center;justify-content:space-between;gap:12px;color:#8eabb7;font-size:9px;font-weight:900;letter-spacing:.15em}.eg-goal-percent{color:#8ce0cd;font-size:11px;letter-spacing:0}.eg-goal-title{display:block;margin:7px 0 4px;color:#edf7f6;font-size:14px;font-weight:900;line-height:1.25}.eg-goal-copy{display:block;color:#a6bbc5;font-size:10px;line-height:1.45}.eg-goal-track{height:6px;margin-top:11px;overflow:hidden;border-radius:8px;background:rgba(143,177,190,.15)}.eg-goal-track i{display:block;height:100%;border-radius:8px;background:linear-gradient(90deg,#348e91,#71d4b7);transition:width .25s ease}.eg-goal-meta{display:flex;justify-content:space-between;gap:10px;margin-top:8px;color:#7998a8;font-size:9px}.eg-goal-meta b{color:#d2e3e8;font-weight:800}.eg-goal-card.complete{border-color:rgba(93,201,159,.38)}.eg-goal-card.complete .eg-goal-percent{color:#82e8b7}.eg-goal-card.complete .eg-goal-track i{background:linear-gradient(90deg,#339b7d,#82e8b7)}";
+   root.document.head.appendChild(style);
+  }
+  function goalPanel({kicker,title,description,percent=0,meta="",complete=false}={}){
+   ensureGoalStyles();
+   const progress=clamp(Math.round(Number(percent)||0),0,100);
+   return '<section class="eg-goal-card'+(complete?' complete':'')+'" aria-label="'+escapeHtml(kicker||"Цель")+'">'+
+    '<div class="eg-goal-top"><span>'+escapeHtml(kicker||"ЦЕЛЬ")+'</span><b class="eg-goal-percent">'+(complete?"ВЫПОЛНЕНО":progress+"%")+'</b></div>'+
+    '<b class="eg-goal-title">'+escapeHtml(title||"Следующая цель")+'</b>'+
+    '<span class="eg-goal-copy">'+escapeHtml(description||"Продолжайте развитие компании.")+'</span>'+
+    '<div class="eg-goal-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="'+progress+'"><i style="width:'+progress+'%"></i></div>'+
+    '<div class="eg-goal-meta"><span>ПРОГРЕСС</span><b>'+escapeHtml(meta||progress+"%")+'</b></div></section>';
+  }
   function renderIpo(){
    const status=ipo.getStatus(),offer=status.preview,eligible=status.ready;
    const eligibility=status.reasons.length?status.reasons.map(reason=>'<div class="eg-warning">'+escapeHtml(reason)+'</div>').join(""):'<div class="eg-status"><i class="ready"></i><b>Корпорация готова к IPO</b><small>Пентхаус построен, минимальный капитал достигнут.</small></div>';
@@ -40,7 +56,10 @@
    }).join("");
    const lastDeal=getEnd().ipo?.lastDeal;
    const built=Number(services.getProgress?.()?.built)||0,maxFloors=Number(services.getProgress?.()?.max)||5;
-   return '<div class="eg-card"><div class="eg-card-title">ФОНДОВЫЙ РЫНОК · ПЕРЕРОЖДЕНИЕ</div><div class="eg-ipo-hero"><div><small>ПОЖИЗНЕННЫЕ ЗВЁЗДЫ ПРЕСТИЖА</small><strong>'+stars(status.lifetimeStars)+'</strong><span>Цикл корпорации №'+(status.cycles+1)+' · Этажи '+built+' / '+maxFloors+'</span></div><div class="eg-orbit"><b>'+status.cycles+'</b> IPO</div></div>'+
+   const capitalTarget=Number(ipo.MIN_CAPITAL)||250000,balance=getBalance();
+   const goalPercent=Math.round((Math.min(1,built/Math.max(1,maxFloors))+Math.min(1,balance/capitalTarget))*50);
+   const goal=goalPanel({kicker:"ЦЕЛЬ ПЕРЕРОЖДЕНИЯ",title:"Подготовить корпорацию к IPO",description:status.ready?"Условия выполнены. Можно провести IPO и начать новый корпоративный цикл.":"Постройте физический этаж 05 · Пентхаус и накопите установленный капитал.",percent:goalPercent,meta:"Этажи "+built+"/"+maxFloors+" · капитал "+money(balance)+"/"+money(capitalTarget),complete:status.ready});
+   return goal+'<div class="eg-card"><div class="eg-card-title">ФОНДОВЫЙ РЫНОК · ПЕРЕРОЖДЕНИЕ</div><div class="eg-ipo-hero"><div><small>ПОЖИЗНЕННЫЕ ЗВЁЗДЫ ПРЕСТИЖА</small><strong>'+stars(status.lifetimeStars)+'</strong><span>Цикл корпорации №'+(status.cycles+1)+' · Этажи '+built+' / '+maxFloors+'</span></div><div class="eg-orbit"><b>'+status.cycles+'</b> IPO</div></div>'+
     '<div class="eg-kpis"><div><small>СВОБОДНЫЕ ★ ДЛЯ ПЕРКОВ</small><b>'+status.availableStars.toLocaleString("ru-RU")+'</b></div><div><small>НАКОПЛЕНО АКЦИЙ</small><b>'+status.shares.toLocaleString("ru-RU")+'</b></div><div><small>ГЛОБАЛЬНЫЙ МНОЖИТЕЛЬ</small><b>×'+(1+status.lifetimeStars*.15).toFixed(2)+'</b></div><div><small>СТАРТОВЫЙ КАПИТАЛ</small><b>'+money(getEnd().ipo?.startupCapital||2500)+'</b></div></div>'+
     '<div class="eg-card-title">ПРЕДПРОСМОТР СДЕЛКИ</div><div class="eg-deal"><div><small>ВЫ ПОЛУЧИТЕ</small><strong>+'+offer.stars+' ★</strong><span>Новые акции после листинга</span></div><div><small>ВЫПУСК АКЦИЙ</small><b>+'+offer.shares.toLocaleString("ru-RU")+'</b><span>Стартовый капитал '+money(offer.startCapital)+'</span></div></div>'+
     '<div class="eg-breakdown"><span>Капитал <b>'+money(offer.balance)+'</b></span><span>Мебель <b>'+money(offer.furnitureValue)+'</b></span><span>Победы лиги <b>'+offer.rankedWins+'</b></span><span>ELO <b>'+offer.elo+'</b></span><span>Средний уровень мебели <b>'+offer.averageLevel.toFixed(1)+'</b></span></div>'+
@@ -53,12 +72,21 @@
   }
   function renderHolding(){
    const holding=getHolding(),data=getData(),directory=data.directory||[];
+   let holdingGoal;
+   if(!holding){
+    holdingGoal=goalPanel({kicker:"ЦЕЛЬ ХОЛДИНГА",title:"Создать или выбрать холдинг",description:"Оснуйте собственный союз акционеров или вступите в действующий холдинг, чтобы открыть общую казну и территориальные бонусы.",percent:0,meta:"0 / 1 холдинг",complete:false});
+   }else{
+    const level=Math.max(1,Math.min(10,Number(holding.level)||1)),atMaxLevel=level>=10;
+    const treasuryTarget=100000,xpTarget=Number(clans.LEVEL_XP?.[level])||0;
+    const goalPercent=atMaxLevel?Math.min(100,Math.round((Number(holding.treasury)||0)/treasuryTarget*100)):Math.min(100,Math.round((Number(holding.xp)||0)/Math.max(1,xpTarget)*100));
+    holdingGoal=goalPanel({kicker:"ЦЕЛЬ ХОЛДИНГА",title:atMaxLevel?"Накопить $100 000 в казне":"Достичь "+(level+1)+" уровня холдинга",description:atMaxLevel?"Максимальный уровень развития достигнут. Укрепляйте общую казну и поддерживайте активность участников.":"Каждые $2, внесённые в казну, дают 1 XP и приближают холдинг к следующему уровню.",percent:goalPercent,meta:atMaxLevel?money(holding.treasury)+"/"+money(treasuryTarget):Number(holding.xp||0).toLocaleString("ru-RU")+"/"+xpTarget.toLocaleString("ru-RU")+" XP",complete:atMaxLevel&&Number(holding.treasury)>=treasuryTarget});
+   }
    if(!holding){
     const listings=clans.getListings(searchQuery,searchLeague).map(h=>{
      const rating=Number(h.rating)||1000,league=leagueFor(rating),count=(h.members||[]).length;
      return '<div class="eg-holding-row" style="--hold-color:'+escapeHtml(h.color)+'"><i>'+escapeHtml(h.emblem)+'</i><div><b>'+escapeHtml(h.name)+' <span>['+escapeHtml(h.tag)+']</span></b><small>'+escapeHtml(LEAGUES[league])+' · ELO '+rating+' · Ур. '+h.level+' · '+count+'/'+30+' участников · вход от '+h.minElo+'</small></div><button type="button" data-eg-join="'+escapeHtml(h.id)+'" '+(Number(services.getElo?.()||1000)<Number(h.minElo)||count>=30?'disabled':'')+'>ВСТУПИТЬ</button></div>';
     }).join("");
-    return '<div class="eg-card"><div class="eg-card-title">КОРПОРАТИВНЫЙ ХОЛДИНГ · ОСНОВАТЬ КОМПАНИЮ</div><div class="eg-muted">Создайте союз акционеров, соберите казну и откройте общие баффы. В мире уже работают ИИ-холдинги — можно вступить в них для тестирования без ожидания других игроков.</div>'+
+    return holdingGoal+'<div class="eg-card"><div class="eg-card-title">КОРПОРАТИВНЫЙ ХОЛДИНГ · ОСНОВАТЬ КОМПАНИЮ</div><div class="eg-muted">Создайте союз акционеров, соберите казну и откройте общие баффы. В мире уже работают ИИ-холдинги — можно вступить в них для тестирования без ожидания других игроков.</div>'+
      '<form id="egCreateHoldingForm" class="eg-form" style="margin-top:13px"><label>Название холдинга<input name="name" maxlength="36" minlength="3" placeholder="Например, Aurora Group" required></label><div class="eg-grid2"><label>Тег · 2–5 символов<input name="tag" maxlength="5" minlength="2" placeholder="AURA" required></label><label>Эмблема<select name="emblem"><option>◈</option><option>✦</option><option>⬢</option><option>♜</option><option>⚡</option><option>◆</option></select></label></div><div class="eg-grid2"><label>Цвет флага<input type="color" name="color" value="#c69b58"></label><label>Минимальный ELO<input type="number" name="minElo" min="0" max="5000" value="1000"></label></div><button class="eg-primary" type="submit">ОСНОВАТЬ ХОЛДИНГ · '+money(clans.CREATE_COST||25000)+'</button></form></div>'+
      '<div class="eg-card"><div class="eg-card-title">ДЕЙСТВУЮЩИЕ ХОЛДИНГИ · '+listings.length+'</div><form id="egSearchForm" class="eg-search-row"><input name="query" value="'+escapeHtml(searchQuery)+'" placeholder="Поиск по названию или тегу"><select name="league"><option value="all" '+(searchLeague==="all"?"selected":"")+'>Все лиги</option><option value="bronze" '+(searchLeague==="bronze"?"selected":"")+'>Бронза</option><option value="silver" '+(searchLeague==="silver"?"selected":"")+'>Серебро</option><option value="gold" '+(searchLeague==="gold"?"selected":"")+'>Золото</option><option value="diamond" '+(searchLeague==="diamond"?"selected":"")+'>Алмаз</option></select></form><div class="eg-holding-list">'+(listings||"")+'</div><div class="eg-week-note">Вступление бесплатно. Требование по ELO указано в карточке. В списке присутствуют тестовые ИИ-холдинги с симулируемой активностью.</div></div>';
    }
@@ -70,7 +98,7 @@
    const messages=(data.chat||[]).filter(m=>!m.holdingId||m.holdingId===holding.id).slice(-12).map(m=>'<div class="eg-chat-row"><b>'+escapeHtml(m.username)+'</b><span>'+escapeHtml(m.text)+'</span><small>'+dateTime(m.at)+'</small>'+(m.userId&&String(m.userId)!==String(clans.getMember?.(holding)?.id)?'<button type="button" data-visit-player="'+escapeHtml(m.userId)+'" style="border:1px solid #527481;border-radius:9px;padding:6px 8px;background:#183345;color:#eaf7fa;font-size:9px;font-weight:800">ОФИС</button>':'')+'</div>').join("");
    const events=(data.events||[]).filter(e=>!e.holdingId||e.holdingId===holding.id).slice(-8).reverse().map(e=>'<div class="eg-feed-row"><small>'+dateTime(e.at)+'</small><span>'+escapeHtml(e.text)+'</span></div>').join("");
    const self=clans.getMember?.(holding);
-   return '<div class="eg-card"><div class="eg-card-title">КОРПОРАТИВНЫЙ ХОЛДИНГ · ЛИЧНЫЙ КАБИНЕТ</div><div class="eg-holding-hero" style="--hold-color:'+escapeHtml(holding.color)+'"><i>'+escapeHtml(holding.emblem)+'</i><div><small>['+escapeHtml(holding.tag)+'] · '+escapeHtml(holding.name)+'</small><b>Уровень '+holding.level+' · '+escapeHtml(ROLES[self?.role]||"Акционер")+'</b><span>ELO холдинга '+holding.rating+' · '+(holding.members||[]).length+' участников</span></div><strong>'+money(holding.treasury)+'</strong></div>'+
+   return holdingGoal+'<div class="eg-card"><div class="eg-card-title">КОРПОРАТИВНЫЙ ХОЛДИНГ · ЛИЧНЫЙ КАБИНЕТ</div><div class="eg-holding-hero" style="--hold-color:'+escapeHtml(holding.color)+'"><i>'+escapeHtml(holding.emblem)+'</i><div><small>['+escapeHtml(holding.tag)+'] · '+escapeHtml(holding.name)+'</small><b>Уровень '+holding.level+' · '+escapeHtml(ROLES[self?.role]||"Акционер")+'</b><span>ELO холдинга '+holding.rating+' · '+(holding.members||[]).length+' участников</span></div><strong>'+money(holding.treasury)+'</strong></div>'+
     '<div class="eg-kpis"><div><small>КАЗНА ХОЛДИНГА</small><b>'+money(holding.treasury)+'</b></div><div><small>ОПЫТ ХОЛДИНГА</small><b>'+Number(holding.xp||0).toLocaleString("ru-RU")+' XP</b></div></div>'+
     '<div class="eg-card-title">ОБЩИЕ ПАССИВНЫЕ УЛУЧШЕНИЯ</div><div class="eg-buff-list">'+buffs+'</div>'+
     '<form id="egDonateForm" class="eg-donate-row"><input type="number" name="amount" min="100" step="100" placeholder="Сумма инвестиции · от $100" required><button type="submit">ВЛОЖИТЬ В КАЗНУ</button></form>'+
@@ -97,10 +125,15 @@
    }).join("");
    const ownerColor=districtOwner?.color||"#75869b",ownerName=districtOwner?districtOwner.name:"Нейтральный гарнизон";
    const ownDistrict=!!(holding&&selected?.ownerId===holding.id);
+   const districtGoal=!holding
+    ?goalPanel({kicker:"ЦЕЛЬ РАЙОНА",title:"Вступить в корпоративный холдинг",description:"Для участия в борьбе за мегаполис сначала создайте холдинг или присоединитесь к действующему.",percent:0,meta:"Холдинг не выбран",complete:false})
+    :ownDistrict
+     ?goalPanel({kicker:"ЦЕЛЬ РАЙОНА",title:"Укрепить район «"+selected.short+"»",description:"Повышайте защиту подконтрольного сектора, чтобы соперникам было сложнее его захватить.",percent:selected.defensePoints,meta:"Оборона "+selected.defensePoints+"/100",complete:Number(selected.defensePoints)>=100})
+     :goalPanel({kicker:"ЦЕЛЬ РАЙОНА",title:"Захватить район «"+selected.short+"»",description:"Побеждайте в 3D-штурмах выбранного сектора. Победы увеличивают влияние вашего холдинга.",percent:myProgress.percent,meta:"Влияние "+myProgress.points+"/"+myProgress.target,complete:myProgress.percent>=100});
    const button=ownDistrict?'<button type="button" class="eg-primary" data-eg-fortify="'+selected.id+'" '+(selected.defensePoints>=100?"disabled":"")+'>УКРЕПИТЬ ОБОРОНУ · '+money(map.FORTIFY_COST||2500)+'</button>':
     '<button type="button" class="eg-primary" data-eg-attack="'+selected.id+'" '+(!attackGate.ok?'disabled':'')+'>ШТУРМОВАТЬ РАЙОН · 3D-БОЙ</button>';
    const reason=!holding?"Вступите в холдинг, чтобы участвовать в битве за мегаполис.":attackGate.reason==="cooldown"?"Следующий штурм доступен через "+shortTime(attackGate.remainingMs):"Победа в 3D-бою добавляет очки влияния. При достижении 100% флаг холдинга сменит владельца.";
-   return '<div class="eg-card"><div class="eg-card-title">БИТВА ЗА МЕГАПОЛИС · КАРТА ВЛАДЕНИЯ</div><div class="eg-muted">Восемь районов, каждый со своим постоянным бонусом. Выберите сектор на карте, чтобы увидеть владельца, защиту и доступное действие.</div><svg class="eg-city-svg" viewBox="0 0 460 275" role="group" aria-label="Интерактивная карта районов мегаполиса">'+roads+svgShapes+'</svg><div class="eg-map-legend"><span><i class="mine"></i>Ваш холдинг</span><span><i class="rival"></i>Соперник</span><span><i></i>Нейтральный сектор</span></div><div class="eg-map-council">'+regionRows+'</div></div>'+
+   return districtGoal+'<div class="eg-card"><div class="eg-card-title">БИТВА ЗА МЕГАПОЛИС · КАРТА ВЛАДЕНИЯ</div><div class="eg-muted">Восемь районов, каждый со своим постоянным бонусом. Выберите сектор на карте, чтобы увидеть владельца, защиту и доступное действие.</div><svg class="eg-city-svg" viewBox="0 0 460 275" role="group" aria-label="Интерактивная карта районов мегаполиса">'+roads+svgShapes+'</svg><div class="eg-map-legend"><span><i class="mine"></i>Ваш холдинг</span><span><i class="rival"></i>Соперник</span><span><i></i>Нейтральный сектор</span></div><div class="eg-map-council">'+regionRows+'</div></div>'+
     '<div class="eg-card"><div class="eg-card-title">СЕКТОР · '+escapeHtml(selected?.name||"Район")+'</div><div class="eg-district-owner" style="--hold-color:'+escapeHtml(ownerColor)+'"><span class="eg-flag">'+escapeHtml(districtOwner?.emblem||"⚑")+'</span><div><small>ТЕКУЩИЙ КОНТРОЛЬ</small><b>'+escapeHtml(ownerName)+'</b></div><strong>'+(selected?.defensePoints||0)+'/100</strong></div>'+
     '<div class="eg-district-bonus"><small>БОНУС РАЙОНА</small><b>'+escapeHtml(selected?.bonusTitle||"Нет бонуса")+'</b><p>'+escapeHtml(selected?.description||"")+'</p></div>'+
     '<div class="eg-progress-copy"><span>Ваше влияние</span><b>'+Math.round(myProgress.percent)+'% · '+myProgress.points+'/'+myProgress.target+'</b></div><div class="eg-track teal"><i style="width:'+myProgress.percent+'%"></i></div>'+

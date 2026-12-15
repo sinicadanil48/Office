@@ -1485,8 +1485,8 @@ window.addEventListener("unhandledrejection",function(e){showOfficeFatal("Unhand
 <script src="./ipoSystem.js?v=20261213-endgame-v3"></script>
 <script src="./clanSystem.js?v=20261213-endgame-v3"></script>
 <script src="./cityMapSystem.js?v=20261213-endgame-v3"></script>
-<script src="./endgame-ui.js?v=20261213-endgame-v3"></script>
-<script src="./tower-customization.js?v=20261215-portrait-architecture-v1"></script>
+<script src="./endgame-ui.js?v=20261215-goals-v1"></script>
+<script src="./tower-customization.js?v=20261215-svg-architecture-v1"></script>
 <script src="./office-exchange.js?v=20261215-market-v1"></script>
 <script>
 (function(){
@@ -7929,22 +7929,22 @@ const DEVELOPMENT_NODES=[
 {id:"stage8",title:"Корпоративная структура",subtitle:"Этап VIII · масштабирование",icon:"🏙️",x:700,y:1120,req:"Этап VII + 3 специализации + 4 развитых уровня",desc:"Несколько направлений превращаются в устойчивую структуру: компания получает дополнительную эффективность за глубину развития.",effects:"+8% к доходу и +8% к наградам бонус-заказов."},
 {id:"stage9",title:"Региональная компания",subtitle:"Этап IX · физический масштаб",icon:"🏢",x:1050,y:1120,req:"Этап VIII + бизнес-центр (tier 2 или выше) + 5 IT-столов",desc:"Компания закрепляет масштабирование не только в направлениях бизнеса, но и в офисной инфраструктуре. Требуется офис уровня Бизнес-центр (tier 2) или выше.",effects:"+10% к основному доходу и +10% к бонус-заказам."},
 {id:"stage10",title:"Бизнес-империя",subtitle:"Этап X · зрелая корпорация",icon:"👑",x:1400,y:1120,req:"Этап IX + 5 завершённых бонус-заказов + 4 специализации",desc:"Финальная ступень корпоративного развития: зрелая компания с диверсифицированным портфелем, развитой инфраструктурой и опытом исполнения контрактов.",effects:"+15% к основному доходу и +15% к наградам бонус-заказов. Финальный статус развития."},
-{id:"it",title:"IT и технологии",subtitle:"Специализация · I",icon:"💻",x:1500,y:180,req:"Этап V",desc:"Технические услуги, инфраструктура, разработка, аудит и защита систем.",effects:"Технические проекты и сервисные контракты."},
-{id:"itservice",title:"Сервисный отдел",subtitle:"IT · уровень I",icon:"🛠️",x:1740,y:180,req:"IT-направление",desc:"Первый уровень IT: простые сервисные задачи и обслуживание систем.",effects:"Небольшие технические заказы."},
-{id:"itdev",title:"Разработка",subtitle:"IT · уровень II",icon:"⌨️",x:1960,y:180,req:"Сервисный отдел",desc:"Создание и внедрение решений для клиентов.",effects:"Проекты разработки."},
-{id:"itinfra",title:"Инфраструктура",subtitle:"IT · уровень III",icon:"🖥️",x:2180,y:180,req:"Разработка",desc:"Расширение серверных и корпоративных систем.",effects:"Более сложные технические проекты."},
-{id:"itsec",title:"Кибербезопасность",subtitle:"IT · уровень IV",icon:"🛡️",x:2400,y:180,req:"Инфраструктура",desc:"Защита инфраструктуры, аудит безопасности и специальные проекты.",effects:"Киберзащитные контракты и улучшения."},
-{id:"media",title:"Медиа",subtitle:"Специализация · I",icon:"📣",x:1500,y:340,req:"Этап V",desc:"Контент, реклама, продвижение, аудитория и кампании.",effects:"Рекламные и медийные задания."},
-{id:"mediaads",title:"Рекламные кампании",subtitle:"Медиа · уровень I",icon:"📢",x:1740,y:340,req:"Медиа-направление",desc:"Запуск рекламных кампаний с выбором бюджета и целей.",effects:"Рекламные задания."},
-{id:"mediastudio",title:"Контент-студия",subtitle:"Медиа · уровень II",icon:"🎬",x:1960,y:340,req:"Рекламные кампании",desc:"Производство контента и развитие медийных проектов.",effects:"Более крупные кампании."},
-{id:"agency",title:"Агентство",subtitle:"Специализация · I",icon:"🤝",x:1500,y:500,req:"Этап V",desc:"Контракты, сроки, подбор сотрудников, качество и выполнение клиентских проектов.",effects:"Контрактный игровой цикл."},
-{id:"agencyteam",title:"Команда проектов",subtitle:"Агентство · уровень I",icon:"🧑‍💼",x:1740,y:500,req:"Агентство",desc:"Назначение сотрудников на проекты и распределение ресурсов.",effects:"Командные контрактные задания."},
-{id:"agencylarge",title:"Крупные контракты",subtitle:"Агентство · уровень II",icon:"📑",x:1960,y:500,req:"Команда проектов",desc:"Многоэтапные проекты с более высокой наградой и требованиями. После открытия доступен штаб крупных контрактов.",effects:"Штаб крупных контрактов и сложные проекты."},
-{id:"trade",title:"Торговля",subtitle:"Специализация · I",icon:"📦",x:1500,y:660,req:"Этап V",desc:"Сделки, оборот капитала, закупка и продажа ресурсов.",effects:"Торговые механики."},
-{id:"trademarket",title:"Торговые операции",subtitle:"Торговля · уровень I",icon:"🔄",x:1740,y:660,req:"Торговля",desc:"Небольшие сделки с оценкой рисков и потенциальной прибыли.",effects:"Торговые предложения."},
-{id:"invest",title:"Инвестиции",subtitle:"Специализация · I",icon:"📊",x:1500,y:820,req:"Этап V",desc:"Вложения в проекты с разными сроками, доходностью и рисками.",effects:"Инвестиционные возможности."},
-{id:"investportfolio",title:"Портфель активов",subtitle:"Инвестиции · уровень I",icon:"💼",x:1740,y:820,req:"Инвестиции",desc:"Постепенное расширение портфеля и распределение капитала.",effects:"Несколько инвестиционных вариантов."},
-{id:"vip_deals",title:"VIP-клиенты",subtitle:"Специальные возможности · VIP",icon:"💎",x:1840,y:1010,req:"Этап V + 2 бонус-заказа",desc:"Открой закрытый канал корпоративных клиентов. После разблокировки VIP-переговоры будут иногда появляться в офисе.",effects:"Периодические VIP-сделки с дополнительной наградой."}
+{id:"it",title:"IT и технологии",subtitle:"Специализация · I",icon:"💻",x:1620,y:180,req:"Этап V",desc:"Технические услуги, инфраструктура, разработка, аудит и защита систем.",effects:"Технические проекты и сервисные контракты."},
+{id:"itservice",title:"Сервисный отдел",subtitle:"IT · уровень I",icon:"🛠️",x:1860,y:180,req:"IT-направление",desc:"Первый уровень IT: простые сервисные задачи и обслуживание систем.",effects:"Небольшие технические заказы."},
+{id:"itdev",title:"Разработка",subtitle:"IT · уровень II",icon:"⌨️",x:2080,y:180,req:"Сервисный отдел",desc:"Создание и внедрение решений для клиентов.",effects:"Проекты разработки."},
+{id:"itinfra",title:"Инфраструктура",subtitle:"IT · уровень III",icon:"🖥️",x:2300,y:180,req:"Разработка",desc:"Расширение серверных и корпоративных систем.",effects:"Более сложные технические проекты."},
+{id:"itsec",title:"Кибербезопасность",subtitle:"IT · уровень IV",icon:"🛡️",x:2520,y:180,req:"Инфраструктура",desc:"Защита инфраструктуры, аудит безопасности и специальные проекты.",effects:"Киберзащитные контракты и улучшения."},
+{id:"media",title:"Медиа",subtitle:"Специализация · I",icon:"📣",x:1620,y:340,req:"Этап V",desc:"Контент, реклама, продвижение, аудитория и кампании.",effects:"Рекламные и медийные задания."},
+{id:"mediaads",title:"Рекламные кампании",subtitle:"Медиа · уровень I",icon:"📢",x:1860,y:340,req:"Медиа-направление",desc:"Запуск рекламных кампаний с выбором бюджета и целей.",effects:"Рекламные задания."},
+{id:"mediastudio",title:"Контент-студия",subtitle:"Медиа · уровень II",icon:"🎬",x:2080,y:340,req:"Рекламные кампании",desc:"Производство контента и развитие медийных проектов.",effects:"Более крупные кампании."},
+{id:"agency",title:"Агентство",subtitle:"Специализация · I",icon:"🤝",x:1620,y:500,req:"Этап V",desc:"Контракты, сроки, подбор сотрудников, качество и выполнение клиентских проектов.",effects:"Контрактный игровой цикл."},
+{id:"agencyteam",title:"Команда проектов",subtitle:"Агентство · уровень I",icon:"🧑‍💼",x:1860,y:500,req:"Агентство",desc:"Назначение сотрудников на проекты и распределение ресурсов.",effects:"Командные контрактные задания."},
+{id:"agencylarge",title:"Крупные контракты",subtitle:"Агентство · уровень II",icon:"📑",x:2080,y:500,req:"Команда проектов",desc:"Многоэтапные проекты с более высокой наградой и требованиями. После открытия доступен штаб крупных контрактов.",effects:"Штаб крупных контрактов и сложные проекты."},
+{id:"trade",title:"Торговля",subtitle:"Специализация · I",icon:"📦",x:1620,y:660,req:"Этап V",desc:"Сделки, оборот капитала, закупка и продажа ресурсов.",effects:"Торговые механики."},
+{id:"trademarket",title:"Торговые операции",subtitle:"Торговля · уровень I",icon:"🔄",x:1860,y:660,req:"Торговля",desc:"Небольшие сделки с оценкой рисков и потенциальной прибыли.",effects:"Торговые предложения."},
+{id:"invest",title:"Инвестиции",subtitle:"Специализация · I",icon:"📊",x:1620,y:820,req:"Этап V",desc:"Вложения в проекты с разными сроками, доходностью и рисками.",effects:"Инвестиционные возможности."},
+{id:"investportfolio",title:"Портфель активов",subtitle:"Инвестиции · уровень I",icon:"💼",x:1860,y:820,req:"Инвестиции",desc:"Постепенное расширение портфеля и распределение капитала.",effects:"Несколько инвестиционных вариантов."},
+{id:"vip_deals",title:"VIP-клиенты",subtitle:"Специальные возможности · VIP",icon:"💎",x:1420,y:420,req:"После этапа V · до выбора специализации + 2 бонус-заказа",desc:"Открой закрытый канал VIP-клиентов перед выбором основного направления. Для доступа нужны два завершённых бонус-заказа.",effects:"Периодические VIP-переговоры с дополнительной наградой."}
 ];
 const DEVELOPMENT_EDGES=[["root","stage1"],["stage1","stage2"],["stage2","stage3"],["stage3","stage4"],["stage4","stage5"],["stage5","it"],["it","itservice"],["itservice","itdev"],["itdev","itinfra"],["itinfra","itsec"],["stage5","media"],["media","mediaads"],["mediaads","mediastudio"],["stage5","agency"],["agency","agencyteam"],["agencyteam","agencylarge"],["stage5","trade"],["trade","trademarket"],["stage5","invest"],["invest","investportfolio"],["stage5","vip_deals"],["itsec","stage6"],["mediastudio","stage6"],["agencylarge","stage6"],["trademarket","stage6"],["investportfolio","stage6"],["stage6","stage7"],["stage7","stage8"],["stage8","stage9"],["stage9","stage10"]];
 let developmentSelectedNode=(()=>{try{const saved=localStorage.getItem("office_dev_selected_node");return saved&&saved!=="root"?saved:"stage2";}catch(e){return "stage2";}})(),devMapScale=.42,devMapX=5,devMapY=20,devMapDragging=false,devMapPointer=null;
@@ -8007,13 +8007,13 @@ function developmentRenderMap(){
  if(zones){
   const zoneData=[
    {kind:"main",title:"КОРПОРАТИВНЫЙ МАРШРУТ",note:"СТАРТ · КОМАНДА · УПРАВЛЕНИЕ",x:35,y:310,w:1325,h:220},
-   {kind:"branch-it",title:"01 · IT И ТЕХНОЛОГИИ",note:"ИНФРАСТРУКТУРА · РАЗРАБОТКА · ЗАЩИТА",x:1430,y:95,w:1120,h:145},
-   {kind:"branch-media",title:"02 · МЕДИА",note:"РЕКЛАМА · КОНТЕНТ · ПРОДВИЖЕНИЕ",x:1430,y:255,w:1120,h:145},
-   {kind:"branch-agency",title:"03 · АГЕНТСТВО",note:"КОМАНДЫ · ПРОЕКТЫ · КОНТРАКТЫ",x:1430,y:415,w:1120,h:145},
-   {kind:"branch-trade",title:"04 · ТОРГОВЛЯ",note:"ОБОРОТ · СДЕЛКИ · РЫНОК",x:1430,y:575,w:1120,h:145},
-   {kind:"branch-invest",title:"05 · ИНВЕСТИЦИИ",note:"КАПИТАЛ · АКТИВЫ · ПОРТФЕЛЬ",x:1430,y:735,w:1120,h:145},
+   {kind:"branch-it",title:"01 · IT И ТЕХНОЛОГИИ",note:"ИНФРАСТРУКТУРА · РАЗРАБОТКА · ЗАЩИТА",x:1550,y:95,w:1120,h:145},
+   {kind:"branch-media",title:"02 · МЕДИА",note:"РЕКЛАМА · КОНТЕНТ · ПРОДВИЖЕНИЕ",x:1550,y:255,w:1120,h:145},
+   {kind:"branch-agency",title:"03 · АГЕНТСТВО",note:"КОМАНДЫ · ПРОЕКТЫ · КОНТРАКТЫ",x:1550,y:415,w:1120,h:145},
+   {kind:"branch-trade",title:"04 · ТОРГОВЛЯ",note:"ОБОРОТ · СДЕЛКИ · РЫНОК",x:1550,y:575,w:1120,h:145},
+   {kind:"branch-invest",title:"05 · ИНВЕСТИЦИИ",note:"КАПИТАЛ · АКТИВЫ · ПОРТФЕЛЬ",x:1550,y:735,w:1120,h:145},
    {kind:"scale",title:"МАСШТАБИРОВАНИЕ КОМПАНИИ",note:"ДИВЕРСИФИКАЦИЯ · СЕТЬ · БИЗНЕС-ИМПЕРИЯ",x:210,y:1030,w:1300,h:235},
-    {kind:"vip-zone",title:"СПЕЦИАЛЬНЫЕ ВОЗМОЖНОСТИ",note:"VIP-КЛИЕНТЫ · ЗАКРЫТЫЕ ПЕРЕГОВОРЫ",x:1560,y:915,w:760,h:205}
+    {kind:"vip-zone",title:"VIP · ДО СПЕЦИАЛИЗАЦИИ",note:"ЗАКРЫТЫЕ КОРПОРАТИВНЫЕ КЛИЕНТЫ",x:1340,y:315,w:255,h:210}
   ];
   zones.innerHTML=zoneData.map(z=>'<div class="dev-map-zone '+z.kind+'" style="left:'+z.x+'px;top:'+z.y+'px;width:'+z.w+'px;height:'+z.h+'px"><span>'+z.title+'</span><small>'+z.note+'</small></div>').join("");
  }
@@ -10191,22 +10191,83 @@ class SysadminRepairController{
  seatTarget(){this.deskGroup.updateMatrixWorld(true);const p=this.deskGroup.userData.seatLocalPos.clone();this.deskGroup.localToWorld(p);p.y=0;return this.worldToSceneTarget(p);}
  dockAtSeat(){if(!this.character||!this.deskGroup)return;this.deskGroup.updateMatrixWorld(true);if(this.character.parent!==this.deskGroup)this.deskGroup.attach(this.character);this.character.position.copy(this.deskGroup.userData.seatLocalPos);this.character.rotation.set(0,this.deskGroup.userData.seatLocalRotY||0,0);this.character.userData.setRepairingTool?.(false);this.character.userData.setHasCup?.(false);this.character.userData.state="sit";this.phase="idle";this.targetDesk=null;this.coffeeGroup=null;this.route=[];this.routeIndex=0;this.timer=0;}
  returnToSeat(){this.phase="return";this.retryTimer=0;this.route=[];this.routeIndex=0;this.character.userData.setRepairingTool?.(false);this.character.userData.setHasCup?.(false);this.character.userData.state="walk";if(this.character.parent!==this.scene)this.scene.attach(this.character);this.character.position.y=0;this.target.copy(this.seatTarget());this.routeTo(this.target);}
- startRepair(desk){if(!desk||!currentLayout().includes(desk)||!sysadminIsBroken(desk))return false;const dg=threeFurnitureGroup?.children.find(g=>g.userData.object===desk);if(!dg)return false;this.targetDesk=desk;if(this.character.parent!==this.scene)this.scene.attach(this.character);this.character.position.y=0;const candidates=[];objectFootprintCells(desk).forEach(c=>[[c.x+.5,c.y-.06],[c.x+.5,c.y+1.06],[c.x-.06,c.y+.5],[c.x+1.06,c.y+.5],[c.x-.06,c.y-.06],[c.x+1.06,c.y-.06],[c.x-.06,c.y+1.06],[c.x+1.06,c.y+1.06]].forEach(([x,z])=>candidates.push({x,z})));const start=this.character.position.clone(),deskWorld=dg.getWorldPosition(new THREE.Vector3()),deskLocal=this.worldToSceneTarget(new THREE.Vector3(deskWorld.x,0,deskWorld.z));this.collisionSnapshot=sysadminCollisionSnapshot([this.ownDesk(),desk],this.character);let best=null,bestRoute=[],bestLength=Infinity;for(const p of candidates){const local=this.worldToSceneTarget(new THREE.Vector3(p.x,0,p.z));if(!sysadminBoundsClear(local.x,local.z)||!sysadminHasRepairLineOfSight(local,deskLocal))continue;const route=sysadminBuildRoute(start,local,[this.ownDesk(),desk],this.character,this.collisionSnapshot);if(!route.length&&!sysadminWallOnlyClear(start,local,[this.ownDesk(),desk]))continue;let length=route.length?route.reduce((sum,q,i)=>i?sum+Math.hypot(q.x-route[i-1].x,q.z-route[i-1].z):0,0):Math.hypot(local.x-start.x,local.z-start.z);if(length<bestLength){best=local;bestRoute=route;bestLength=length;}}if(!best){this.targetDesk=null;this.phase="idle";this.route=[];this.routeIndex=0;this.failedDeskUntil.set(sysadminDeskKey(desk),Date.now()+2500);return false;}this.target.copy(best);this.phase="toDesk";this.character.userData.setRepairingTool?.(false);this.character.userData.state="walk";this.route=bestRoute;this.routeIndex=bestRoute.length>1?1:0;this.routeFailures=0;this.progressTimer=0;this.progressPos=start.clone();this.retryTimer=0;if(!this.route.length)this.routeTo(best,[desk]);return true;}
- chooseBroken(){return currentLayout().filter(o=>o.type==="desk"&&sysadminIsBroken(o)&&Number(o.level||1)<=Number(this.ownDesk()?.level||1)&&!(this.failedDeskUntil.get(sysadminDeskKey(o))>Date.now())).sort((a,b)=>Math.hypot(a.x+.5-this.character.position.x,a.y+.5-this.character.position.z)-Math.hypot(b.x+.5-this.character.position.x,b.y+.5-this.character.position.z))[0]||null;}
+ repairApproach(targetObject,targetGroup){
+  if(!targetObject||!targetGroup)return null;
+  this.scene.updateMatrixWorld(true);targetGroup.updateMatrixWorld(true);
+  const bounds=new THREE.Box3().makeEmpty(),helperCharacter=targetGroup.userData?.character;
+  targetGroup.traverse(node=>{
+   if(!node.isMesh)return;
+   let parent=node,insideCharacter=false;
+   while(parent&&parent!==targetGroup){if(parent===helperCharacter){insideCharacter=true;break;}parent=parent.parent;}
+   if(insideCharacter)return;
+   const worldBounds=new THREE.Box3().setFromObject(node);if(worldBounds.isEmpty())return;
+   for(const x of [worldBounds.min.x,worldBounds.max.x])for(const y of [worldBounds.min.y,worldBounds.max.y])for(const z of [worldBounds.min.z,worldBounds.max.z]){
+    const local=this.worldToSceneTarget(new THREE.Vector3(x,y,z));bounds.expandByPoint(new THREE.Vector3(local.x,0,local.z));
+   }
+  });
+  if(bounds.isEmpty()){
+   const world=targetGroup.getWorldPosition(new THREE.Vector3()),center=this.worldToSceneTarget(new THREE.Vector3(world.x,0,world.z));
+   bounds.min.set(center.x-.32,0,center.z-.32);bounds.max.set(center.x+.32,0,center.z+.32);
+  }
+  const center=bounds.getCenter(new THREE.Vector3()),min=bounds.min,max=bounds.max,gap=.18;
+  const candidates=[
+   {x:min.x-gap,z:center.z},{x:max.x+gap,z:center.z},{x:center.x,z:min.z-gap},{x:center.x,z:max.z+gap},
+   {x:min.x-gap,z:min.z-gap},{x:max.x+gap,z:min.z-gap},{x:min.x-gap,z:max.z+gap},{x:max.x+gap,z:max.z+gap}
+  ];
+  const world=targetGroup.getWorldPosition(new THREE.Vector3()),targetLocal=this.worldToSceneTarget(new THREE.Vector3(world.x,0,world.z)),start=this.character.position.clone(),ignore=[this.ownDesk(),targetObject];
+  this.collisionSnapshot=sysadminCollisionSnapshot(ignore,this.character);
+  let best=null,bestRoute=[],bestLength=Infinity;
+  for(const candidate of candidates){
+   const local=new THREE.Vector3(candidate.x,0,candidate.z);
+   if(!sysadminBoundsClear(local.x,local.z)||!sysadminHasRepairLineOfSight(local,targetLocal))continue;
+   let route=sysadminBuildRoute(start,local,ignore,this.character,this.collisionSnapshot);
+   if(route.length)route=sysadminCenterDoorRoute(route,ignore,this.collisionSnapshot);
+   if(!route.length&&sysadminWallOnlyClear(start,local,ignore))route=[{x:local.x,z:local.z}];
+   if(!route.length)continue;
+   const last=route[route.length-1];
+   if(Math.hypot(last.x-local.x,last.z-local.z)>.04&&sysadminWallOnlyClear(last,local,ignore))route.push({x:local.x,z:local.z});
+   const length=route.reduce((sum,point,index)=>index?sum+Math.hypot(point.x-route[index-1].x,point.z-route[index-1].z):0,0);
+   if(length<bestLength){best=local;bestRoute=route;bestLength=length;}
+  }
+  return best?{point:best,route:bestRoute}:null;
+ }
+ startRepair(desk){
+  if(!desk||!currentLayout().includes(desk)||!sysadminIsBroken(desk))return false;
+  const dg=threeFurnitureGroup?.children.find(group=>group.userData?.object===desk);if(!dg)return false;
+  this.targetDesk=desk;if(this.character.parent!==this.scene)this.scene.attach(this.character);this.character.position.y=0;
+  const approach=this.repairApproach(desk,dg);
+  if(!approach){this.targetDesk=null;this.phase="idle";this.route=[];this.routeIndex=0;this.failedDeskUntil.set(sysadminDeskKey(desk),Date.now()+2500);return false;}
+  const start=this.character.position.clone();this.target.copy(approach.point);this.phase="toDesk";
+  this.character.userData.setRepairingTool?.(false);this.character.userData.state="walk";
+  this.route=approach.route;this.routeIndex=this.route.length>1?1:0;this.routeFailures=0;this.progressTimer=0;this.progressPos=start.clone();this.retryTimer=0;
+  return true;
+ }
+ chooseBroken(){
+  return currentLayout().filter(object=>object.type==="desk"&&sysadminIsBroken(object)&&Number(object.level||1)<=Number(this.ownDesk()?.level||1)&&!(this.failedDeskUntil.get(sysadminDeskKey(object))>Date.now()))
+   .map(desk=>{
+    const group=threeFurnitureGroup?.children.find(item=>item.userData?.object===desk);
+    if(!group)return {desk,distance:Infinity};
+    const world=group.getWorldPosition(new THREE.Vector3()),local=this.worldToSceneTarget(new THREE.Vector3(world.x,0,world.z));
+    return {desk,distance:Math.hypot(local.x-this.character.position.x,local.z-this.character.position.z)};
+   }).sort((a,b)=>a.distance-b.distance)[0]?.desk||null;
+ }
+
  releaseIncidentClaim(){if(this.incidentTask&&sysadminIncidentClaims.get(this.incidentTask)===this)sysadminIncidentClaims.delete(this.incidentTask);this.incidentTask=null;this.incidentTargetObject=null;this.incidentMode="diagnose";}
  failIncidentVisit(){const incident=this.incidentTask,target=this.incidentTargetObject,canRetry=!!(incident?.sysadminRepairRequested&&state.officeIncidents?.active===incident&&target&&currentLayout().includes(target)&&threeFurnitureGroup?.children.some(g=>g.userData?.object===target)&&[...sysadminControllers.values()].some(c=>c!==this&&c.deskGroup?.userData?.object&&currentLayout().includes(c.deskGroup.userData.object)));this.releaseIncidentClaim();if(incident?.sysadminRepairRequested&&!canRetry)officeIncidentSysadminRepairFailed(incident);}
  startIncidentVisit(incident,mode="diagnose"){
   if(!incident||incident.staffSupport!=="sysadmin"||state.viewing||this.failedIncidentId===incident||(mode!=="repair"&&incident.sysadminDiagnosedAt))return false;
   const owner=sysadminIncidentClaims.get(incident);if(owner&&owner!==this)return false;
-  const target=officeIncident3DTarget(incident);if(!target||!currentLayout().includes(target)){this.failedIncidentId=incident;if(incident.sysadminRepairRequested)officeIncidentSysadminRepairFailed(incident);return false;}
-  const dg=threeFurnitureGroup?.children.find(g=>g.userData?.object===target);if(!dg){this.failedIncidentId=incident;if(incident.sysadminRepairRequested)officeIncidentSysadminRepairFailed(incident);return false;}
-  if(this.character.parent!==this.scene)this.scene.attach(this.character);this.character.position.y=0;const world=dg.getWorldPosition(new THREE.Vector3()),targetLocal=this.worldToSceneTarget(new THREE.Vector3(world.x,0,world.z)),start=this.character.position.clone();this.collisionSnapshot=sysadminCollisionSnapshot([this.ownDesk(),target],this.character);
-  const candidates=[];objectFootprintCells(target).forEach(cell=>[[cell.x+.5,cell.y-.06],[cell.x+.5,cell.y+1.06],[cell.x-.06,cell.y+.5],[cell.x+1.06,cell.y+.5],[cell.x-.06,cell.y-.06],[cell.x+1.06,cell.y-.06],[cell.x-.06,cell.y+1.06],[cell.x+1.06,cell.y+1.06]].forEach(([x,z])=>candidates.push({x,z})));
-  let best=null,bestRoute=[],bestLength=Infinity;for(const p of candidates){const local=this.worldToSceneTarget(new THREE.Vector3(p.x,0,p.z));if(!sysadminBoundsClear(local.x,local.z)||!sysadminHasRepairLineOfSight(local,targetLocal))continue;const route=sysadminBuildRoute(start,local,[this.ownDesk(),target],this.character,this.collisionSnapshot);if(!route.length&&!sysadminWallOnlyClear(start,local,[this.ownDesk(),target]))continue;let length=route.length?route.reduce((sum,q,i)=>i?sum+Math.hypot(q.x-route[i-1].x,q.z-route[i-1].z):0,0):Math.hypot(local.x-start.x,local.z-start.z);if(length<bestLength){best=local;bestRoute=route;bestLength=length;}}
-  if(!best){this.failedIncidentId=incident;if(incident.sysadminRepairRequested)officeIncidentSysadminRepairFailed(incident);return false;}
+  const target=officeIncident3DTarget(incident);
+  if(!target||!currentLayout().includes(target)){this.failedIncidentId=incident;if(incident.sysadminRepairRequested)officeIncidentSysadminRepairFailed(incident);return false;}
+  const dg=threeFurnitureGroup?.children.find(group=>group.userData?.object===target);
+  if(!dg){this.failedIncidentId=incident;if(incident.sysadminRepairRequested)officeIncidentSysadminRepairFailed(incident);return false;}
+  if(this.character.parent!==this.scene)this.scene.attach(this.character);this.character.position.y=0;
+  const start=this.character.position.clone(),approach=this.repairApproach(target,dg);
+  if(!approach){this.failedIncidentId=incident;if(incident.sysadminRepairRequested)officeIncidentSysadminRepairFailed(incident);return false;}
   sysadminIncidentClaims.set(incident,this);this.incidentTask=incident;this.incidentTargetObject=target;this.targetDesk=target;this.incidentMode=mode;
-  this.target.copy(best);this.phase="incidentToTarget";this.character.userData.setRepairingTool?.(false);this.character.userData.state="walk";
-  this.route=bestRoute;this.routeIndex=bestRoute.length>1?1:0;this.routeFailures=0;this.progressTimer=0;this.progressPos=start.clone();this.retryTimer=0;if(!this.route.length)this.routeTo(best,[target]);return true;
+  this.target.copy(approach.point);this.phase="incidentToTarget";this.character.userData.setRepairingTool?.(false);this.character.userData.state="walk";
+  this.route=approach.route;this.routeIndex=this.route.length>1?1:0;this.routeFailures=0;this.progressTimer=0;this.progressPos=start.clone();this.retryTimer=0;
+  return true;
  }
  update(dt,time){if(!this.character?.parent||!this.deskGroup?.parent)return;this.character.userData.update?.(time);
   const activeIncident=!state.viewing?state.officeIncidents?.active:null;
@@ -10242,7 +10303,7 @@ class SysadminRepairController{
    this.character.userData.setRepairingTool?.(false);this.character.userData.setHasCup?.(false);
    this.phase="idle";
   }
-  const broken=this.chooseBroken();if(activeIncident?.sysadminRepairRequested&&(this.phase==="return"||this.phase==="idle")&&this.startIncidentVisit(activeIncident,"repair"))return;if(this.phase==="idle"){const incident=activeIncident;if(incident?.staffSupport==="sysadmin"&&this.startIncidentVisit(incident,incident.sysadminRepairRequested?"repair":"diagnose"))return;if(broken){if(this.startRepair(broken))return;return;}if(this.character.parent!==this.deskGroup||this.character.userData.state!=="sit")this.dockAtSeat();return;}if(this.phase==="toDesk"){if(!this.route.length){this.retryTimer+=dt;if(this.retryTimer>=.45&&this.routeFailures<5){this.retryTimer=0;this.routeTo(this.target,this.targetDesk?[this.targetDesk]:[]);}if(this.routeFailures>=5){if(this.targetDesk)this.failedDeskUntil.set(sysadminDeskKey(this.targetDesk),Date.now()+8000);this.targetDesk=null;this.returnToSeat();return;}}if(!this.targetDesk||!currentLayout().includes(this.targetDesk)||!sysadminIsBroken(this.targetDesk)){this.targetDesk=null;this.returnToSeat();return;}if(this.move(dt)){const wp=this.character.position,dg=threeFurnitureGroup?.children.find(g=>g.userData.object===this.targetDesk),deskWorld=dg?.getWorldPosition(new THREE.Vector3()),deskLocal=deskWorld?this.worldToSceneTarget(new THREE.Vector3(deskWorld.x,0,deskWorld.z)):null;if(!deskWorld||!deskLocal||Math.hypot(wp.x-this.target.x,wp.z-this.target.z)>.30||!sysadminHasRepairLineOfSight({x:wp.x,z:wp.z},deskLocal)){this.failedDeskUntil.set(sysadminDeskKey(this.targetDesk),Date.now()+12000);this.targetDesk=null;this.returnToSeat();return;}this.character.userData.state="repair";this.character.userData.setRepairingTool?.(true);this.timer=this._repairRemainingAfterRepath??4;this._repairRemainingAfterRepath=null;this.phase="repair";}else if(this.routeFailures>4||this.progressTimer>3.5){this.failedDeskUntil.set(sysadminDeskKey(this.targetDesk),Date.now()+8000);this.targetDesk=null;this.returnToSeat();}return;}if(this.phase==="repair"){const dg=threeFurnitureGroup?.children.find(g=>g.userData.object===this.targetDesk),dw=dg?.getWorldPosition(new THREE.Vector3()),dl=dw?this.worldToSceneTarget(new THREE.Vector3(dw.x,0,dw.z)):null;if(!this.targetDesk||!currentLayout().includes(this.targetDesk)||!sysadminIsBroken(this.targetDesk)||!dl||Math.hypot(this.character.position.x-this.target.x,this.character.position.z-this.target.z)>.30||!sysadminHasRepairLineOfSight({x:this.character.position.x,z:this.character.position.z},dl)){this.character.userData.setRepairingTool?.(false);this.targetDesk=null;const n=this.chooseBroken();if(n&&this.startRepair(n))return;this.returnToSeat();return;}this.timer-=dt;if(this.timer<=0){sysadminSetBroken(this.targetDesk,false);sysadminNotify("КОМПЬЮТЕР ВОССТАНОВЛЕН · Сисадмин завершил ремонт.",true);this.character.userData.setRepairingTool?.(false);this.targetDesk=null;const next=this.chooseBroken();if(next&&this.startRepair(next))return;this.returnToSeat();}return;}if(this.phase==="return"){const seat=this.seatTarget();if(this.target.distanceTo(seat)>.08){this.target.copy(seat);this.route=[];this.routeIndex=0;}if(!this.route.length){this.retryTimer+=dt;if(this.retryTimer>=.5){this.retryTimer=0;if(!this.routeTo(this.target))this.retryTimer=.35;}}if(this.route.length&&this.move(dt))this.dockAtSeat();return;}if(this.phase.startsWith("coffee"))this.returnToSeat();}
+  const broken=this.chooseBroken();if(activeIncident?.sysadminRepairRequested&&(this.phase==="return"||this.phase==="idle")&&this.startIncidentVisit(activeIncident,"repair"))return;if(this.phase==="idle"){const incident=activeIncident;if(incident?.staffSupport==="sysadmin"&&this.startIncidentVisit(incident,incident.sysadminRepairRequested?"repair":"diagnose"))return;if(broken){if(this.startRepair(broken))return;return;}if(this.character.parent!==this.deskGroup||this.character.userData.state!=="sit")this.dockAtSeat();return;}if(this.phase==="toDesk"){if(!this.route.length){this.retryTimer+=dt;if(this.retryTimer>=.45&&this.routeFailures<5){this.retryTimer=0;this.routeTo(this.target,this.targetDesk?[this.targetDesk]:[]);}if(this.routeFailures>=5){if(this.targetDesk)this.failedDeskUntil.set(sysadminDeskKey(this.targetDesk),Date.now()+8000);this.targetDesk=null;this.returnToSeat();return;}}if(!this.targetDesk||!currentLayout().includes(this.targetDesk)||!sysadminIsBroken(this.targetDesk)){this.targetDesk=null;this.returnToSeat();return;}if(this.move(dt)){const wp=this.character.position,dg=threeFurnitureGroup?.children.find(g=>g.userData.object===this.targetDesk),deskWorld=dg?.getWorldPosition(new THREE.Vector3()),deskLocal=deskWorld?this.worldToSceneTarget(new THREE.Vector3(deskWorld.x,0,deskWorld.z)):null;if(!deskWorld||!deskLocal||Math.hypot(wp.x-this.target.x,wp.z-this.target.z)>.30||!sysadminHasRepairLineOfSight({x:wp.x,z:wp.z},deskLocal)){this.failedDeskUntil.set(sysadminDeskKey(this.targetDesk),Date.now()+12000);this.targetDesk=null;this.returnToSeat();return;}this.character.userData.state="repair";this.character.userData.setRepairingTool?.(true);this.timer=this._repairRemainingAfterRepath??4;this._repairRemainingAfterRepath=null;this.phase="repair";}else if(this.routeFailures>4||this.progressTimer>3.5){this.failedDeskUntil.set(sysadminDeskKey(this.targetDesk),Date.now()+8000);this.targetDesk=null;this.returnToSeat();}return;}if(this.phase==="repair"){const dg=threeFurnitureGroup?.children.find(g=>g.userData.object===this.targetDesk),dw=dg?.getWorldPosition(new THREE.Vector3()),dl=dw?this.worldToSceneTarget(new THREE.Vector3(dw.x,0,dw.z)):null;if(dl){const faceX=dl.x-this.character.position.x,faceZ=dl.z-this.character.position.z;if(Math.hypot(faceX,faceZ)>.001){const desired=Math.atan2(faceX,faceZ),delta=Math.atan2(Math.sin(desired-this.character.rotation.y),Math.cos(desired-this.character.rotation.y));this.character.rotation.y+=delta*Math.min(1,Math.max(0,dt)*9);}}if(!this.targetDesk||!currentLayout().includes(this.targetDesk)||!sysadminIsBroken(this.targetDesk)||!dl||Math.hypot(this.character.position.x-this.target.x,this.character.position.z-this.target.z)>.30||!sysadminHasRepairLineOfSight({x:this.character.position.x,z:this.character.position.z},dl)){this.character.userData.setRepairingTool?.(false);this.targetDesk=null;const n=this.chooseBroken();if(n&&this.startRepair(n))return;this.returnToSeat();return;}this.timer-=dt;if(this.timer<=0){sysadminSetBroken(this.targetDesk,false);sysadminNotify("КОМПЬЮТЕР ВОССТАНОВЛЕН · Сисадмин завершил ремонт.",true);this.character.userData.setRepairingTool?.(false);this.targetDesk=null;const next=this.chooseBroken();if(next&&this.startRepair(next))return;this.returnToSeat();}return;}if(this.phase==="return"){const seat=this.seatTarget();if(this.target.distanceTo(seat)>.08){this.target.copy(seat);this.route=[];this.routeIndex=0;}if(!this.route.length){this.retryTimer+=dt;if(this.retryTimer>=.5){this.retryTimer=0;if(!this.routeTo(this.target))this.retryTimer=.35;}}if(this.route.length&&this.move(dt))this.dockAtSeat();return;}if(this.phase.startsWith("coffee"))this.returnToSeat();}
  forceDock(){this.dockAtSeat();}
  dispose(preserveIncident=false){if(!preserveIncident&&this.incidentTask?.sysadminRepairRequested)officeIncidentSysadminRepairFailed(this.incidentTask);this.releaseIncidentClaim();if(this.character?.parent!==this.deskGroup)this.character.parent?.remove(this.character);}
 }

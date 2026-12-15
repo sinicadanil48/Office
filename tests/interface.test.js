@@ -559,7 +559,7 @@ assert.ok(towerSource.includes("const towerPrimitiveGeometries=new Map()") && to
 assert.ok(towerSource.includes('const unitBox=towerGeometry("box|1|1|1",()=>new THREE.BoxGeometry(1,1,1));') && towerSource.includes("new THREE.InstancedMesh(unitBox,trim,terraceFrames.length)") && !towerSource.includes("planters.length") && !towerSource.includes("foliage.length"), "The Bio-Tech tower profile batches its plant-free structural terraces with the shared unit-box geometry");
 
 assert.ok(html.includes("function buildTowerArchitectureProfile()") && html.includes('if(skin==="standard"){') && html.includes('else if(skin==="cyberpunk"){') && html.includes('else if(skin==="golden"){') && html.includes('else if(skin==="biotech"){') && html.includes('else if(skin==="citadel"){') && html.includes("freezeThreeStaticTransforms(profile);"), "Exterior skyscraper architecture must have five distinct structural profiles and rooflines");
-assert.ok(html.includes("tower-customization.js?v=20261215-portrait-architecture-v1"), "The architecture-only module uses a fresh Telegram WebView cache version");
+assert.ok(html.includes("tower-customization.js?v=20261215-svg-architecture-v1"), "The architecture-only module uses a fresh Telegram WebView cache version");
 assert.ok(battleThreeSource.includes('previewDistrict.name="LobbyCorporateBoulevard"') && battleThreeSource.includes("previewBlocks") && battleThreeSource.includes("previewStreetLights") && battleThreeSource.includes("previewCar(-8.25,-7.52"), "The lobby preview must open with a complete surrounding business district and preview traffic away from the combat lane");
 assert.ok(html.includes("Clean aluminium/ceramic exoskeleton") && html.includes("Fortified corporate monolith") && html.includes("A real stepped luxury profile"), "The five tower architectures retain differentiated structure and the Bio-Tech facade is plant-free");
 assert.ok(html.includes("TowerCentralInsignia_") && html.includes("new THREE.ShapeGeometry(shape)") && html.includes("new THREE.OctahedronGeometry(.43,0)"), "Every tower architecture receives a distinct central facade insignia");
@@ -575,7 +575,7 @@ assert.ok(html.includes("renderNow-towerOverviewLastAnimationAt>=1000/30") && ht
 assert.ok(html.includes("nowMs-threeLastPreviewUpdateAt>=250") && html.includes("ud.updateCyberAlert(now);"), "Preview updates are throttled separately from live employee incident state");
 assert.ok(html.includes("Low-profile service grilles replace three protruding roof posts"), "The single-floor service roof must not show isolated vertical vent posts");
 
-assert.ok(html.includes('tower-customization.js?v=20261215-portrait-architecture-v1') && towerCustomizationSource.includes('const opening = 1.18') && towerCustomizationSource.includes('Number(floorIndex) === 0'), "The architecture module cache and first-floor facade trim must preserve the main entrance");
+assert.ok(html.includes('tower-customization.js?v=20261215-svg-architecture-v1') && towerCustomizationSource.includes('const opening = 1.18') && towerCustomizationSource.includes('Number(floorIndex) === 0'), "The architecture module cache and first-floor facade trim must preserve the main entrance");
 
 assert.ok(html.includes('const mastHeight=floors.length===1?top:top+1.28') && html.includes('const mastHeight=floors.length===1?top:top+.24') && html.includes('top+(floors.length===1?.18:1.35)'), "Single-floor Cyberpunk, Bio-Tech and Citadel profiles must stop secondary uprights at the roofline instead of showing loose-looking rods");
 
@@ -611,7 +611,7 @@ assert.ok(html.includes('officeExchangeRender()'), "Exchange UI must render live
 assert.ok(html.includes('stockMarket:state.stockMarket||null'), "Exchange portfolio must be included in cloud persistence");
 assert.ok(exchangeSource.includes('function claimDividends'), "Exchange module must provide dividend collection");
 assert.ok(exchangeSource.includes('function sell(') && exchangeSource.includes('function buy('), "Exchange module must support both trade directions");
-assert.ok(towerCustomizationSource.includes('tc-preview') && towerCustomizationSource.includes('AaJ5IPN1lpowU3Td5TM9vg-AaJ5IPN1okbKY2BZvM6pKQ.jpg.png'), "Tower design cards must use the exact portrait Canva artwork from the game folder");
+assert.ok(towerCustomizationSource.includes("function architecturePreviewSvg(id)") && towerCustomizationSource.includes("architecturePreviewSvg(skin.id)") && !towerCustomizationSource.includes("AaJ5IPN1lpowU3Td5TM9vg-AaJ5IPN1okbKY2BZvM6pKQ.jpg.png"), "Each tower design card must render its own inline SVG artwork");
 assert.ok(html.includes('tower-overview-tabs'), "Tower overview must expose the improved top navigation");
 assert.ok(html.includes('.tb-lobby-preview-card{min-height:116px'), "Battle preview card must use the compact design");
 const tutorialAtlas = "AaJ5BoyuUbhav6u0v3qfhA-AaJ5Boyu977lI93yP-dcRw.jpg.png";
@@ -684,3 +684,9 @@ const employeePanelSource = html.slice(employeePanelStart, employeePanelEnd);
 assert.ok(employeePanelSource.includes("officeEmployeeRoster()"), "Left employee panel must render the full company roster");
 assert.ok(!employeePanelSource.includes('state.layout.filter(o=>o&&o.type==="desk")'), "Left employee panel must not be restricted to active-floor IT desks");
 assert.ok(!employeePanelSource.includes("desks.slice(0,8)"), "Employee panel must not silently truncate the office roster");
+
+
+assert.ok(html.includes("repairApproach(targetObject,targetGroup)") && html.includes("new THREE.Box3().setFromObject(node)") && html.includes("sysadminBuildRoute(start,local,ignore"), "Sysadmin repair routes must be planned from the real rendered equipment bounds and reachable approach points");
+assert.ok(!html.includes("objectFootprintCells(desk).forEach(c=>[[c.x+.5") && !html.includes("objectFootprintCells(target).forEach(cell=>[[cell.x+.5"), "Sysadmin must not convert grid-cell coordinates into scene-space repair destinations");
+assert.ok(endgameUiSource.includes("function goalPanel(") && endgameUiSource.includes("ЦЕЛЬ ПЕРЕРОЖДЕНИЯ") && endgameUiSource.includes("ЦЕЛЬ ХОЛДИНГА") && endgameUiSource.includes("ЦЕЛЬ РАЙОНА"), "Each endgame tab must present a live, state-derived goal and progress indicator");
+assert.ok(endgameUiSource.includes("clans.LEVEL_XP?.[level]") && endgameUiSource.includes("map.getProgress(selected.id,holding.id)") && endgameUiSource.includes("ipo.MIN_CAPITAL"), "Endgame goals must follow the actual IPO, holding XP and district influence rules");

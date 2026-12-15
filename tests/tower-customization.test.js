@@ -14,6 +14,10 @@ assert.deepEqual(Customization.resolveProfileLevels(0, [0, .5, 1]), [], "an empt
 assert.deepEqual(Customization.resolveProfileLevels(99, [0, .5, 1]), [0, 2, 4], "profile levels are capped at the five purchasable floors");
 
 assert.ok(Customization.SKINS.every(skin => skin.currency === "cash"), "all paid architecture styles use in-game cash");
+const architecturePreviews = Customization.SKINS.map(skin => Customization.architecturePreviewSvg(skin.id));
+assert.ok(architecturePreviews.every(svg => svg.startsWith("<svg ") && svg.includes("</svg>")), "every tower style must render self-contained SVG artwork");
+assert.equal(new Set(architecturePreviews).size, 5, "each tower architecture must have a distinct vector preview");
+assert.ok(architecturePreviews.every(svg => !/<image\b|<foreignObject\b|https?:\/\//i.test(svg)), "architecture previews must not depend on raster or remote assets");
 
 const site = Customization.calculateSiteLayout(6.3, {
   site: { siteWidth: 17.8, siteDepth: 15.1, roadZ: 6.379, roadWidth: 3.7 }
