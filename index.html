@@ -6271,8 +6271,10 @@ function towerBuildOverview(mainStack=false,overviewMode=towerOverviewMode,inclu
     // High-tech neon monolith: split exoskeletons, diagonal cross-bracing and a layered signal crown.
     const finX=half+.22,braceSpan=maxFloorSize*.34;
     for(const sign of [-1,1]){
-     beam(.30,top+1.28,.34,frame,sign*finX,top*.5+.40,0,sign*.045);
-     beam(.052,top+.94,.058,accent,sign*(finX+.18),top*.5+.34,.12,sign*.045);
+     const mastHeight=floors.length===1?top:top+1.28;
+     const accentHeight=floors.length===1?top*.88:top+.94;
+     beam(.30,mastHeight,.34,frame,sign*finX,mastHeight/2,0,sign*.045);
+     beam(.052,accentHeight,.058,accent,sign*(finX+.18),accentHeight/2,.12,sign*.045);
      beam(braceSpan,.075,.10,trim,sign*maxFloorSize*.27,top*.48,front+.16,sign*.19);
      beam(braceSpan,.075,.10,trim,sign*maxFloorSize*.27,top*.48,-front-.16,-sign*.19);
      beam(.10,top*.48,.12,secondary,sign*(finX-.21),top*.49,front+.15,sign*.035);
@@ -6334,8 +6336,10 @@ function towerBuildOverview(mainStack=false,overviewMode=towerOverviewMode,inclu
    }
    terraceMesh.instanceMatrix.needsUpdate=true;profile.add(terraceMesh);
    for(const sign of [-1,1]){
-    beam(.12,top+.24,.12,frame,sign*(half+.22),top/2,0);
-    beam(.035,top+.12,.035,accent,sign*(half+.32),top/2,.08);
+    const mastHeight=floors.length===1?top:top+.24;
+    const accentHeight=floors.length===1?top*.92:top+.12;
+    beam(.12,mastHeight,.12,frame,sign*(half+.22),mastHeight/2,0);
+    beam(.035,accentHeight,.035,accent,sign*(half+.32),accentHeight/2,.08);
     beam(maxFloorSize+.30,.035,.055,trim,0,top*.82,sign*(half+.26));
    }
    const greenhouseMaterial=new THREE.MeshPhysicalMaterial({color:0x9bdac5,transparent:true,opacity:.21,roughness:.10,metalness:.08,clearcoat:1,depthWrite:false,side:THREE.DoubleSide});
@@ -6354,7 +6358,7 @@ function towerBuildOverview(mainStack=false,overviewMode=towerOverviewMode,inclu
    solarCanopy.instanceMatrix.needsUpdate=true;profile.add(solarCanopy);
   }else if(skin==="citadel"){
    // Fortified corporate monolith: corner bastions, angled load-bearing buttresses and a crenellated parapet.
-   const bastionHeight=top+1.35;
+   const bastionHeight=top+(floors.length===1?.18:1.35);
    for(const x of [-1,1])for(const z of [-1,1]){
     const px=x*(half+.36),pz=z*(half+.30);
     cylinder(profile,.24,.48,bastionHeight,6,frame,px,bastionHeight/2,pz);
@@ -6362,7 +6366,7 @@ function towerBuildOverview(mainStack=false,overviewMode=towerOverviewMode,inclu
     const slit=beam(.052,top*.70,.04,accent,px+x*.24,top*.48,pz+z*.17,x*.21);
     slit.position.x+=x*.03;
     cylinder(profile,.34,.40,.20,6,trim,px,top+.10,pz);
-    const cap=new THREE.Mesh(new THREE.ConeGeometry(.35,.60,6),frame);cap.position.set(px,top+.50,pz);profile.add(cap);
+    if(floors.length>1){const cap=new THREE.Mesh(new THREE.ConeGeometry(.35,.60,6),frame);cap.position.set(px,top+.50,pz);profile.add(cap);}
    }
    for(const y of [top*.22,top*.49,top*.76]){
     beam(maxFloorSize+1.18,.19,.18,trim,0,y,front+.14);
