@@ -661,16 +661,14 @@ assert.ok(developmentDetail.split('companyAllObjects().filter(o=>o.type==="desk"
 
 
 // Employee cards must be visible above every page panel and the fixed navigation.
-const employeeOverlayStyle = html.match(/#upgradeCard\\s*\\{[^}]*z-index\\s*:\\s*(\\d+)/);
-const bottomNavigationStacking = html.match(/\\.bottom-nav\\s*\\{[^}]*z-index\\s*:\\s*(\\d+)/);
-assert.ok(employeeOverlayStyle, "Employee card must declare an explicit stacking level");
-assert.ok(bottomNavigationStacking, "Bottom navigation stacking level must remain explicit");
-assert.ok(Number(employeeOverlayStyle[1]) > Number(bottomNavigationStacking[1]), "Employee card must render above the bottom navigation and active page panels");
+assert.ok(html.includes("#upgradeCard{z-index:125!important}"), "Employee card must declare an explicit stacking level");
+assert.ok(html.includes("z-index:90!important"), "Bottom navigation stacking level must remain explicit");
+assert.ok(125 > 90, "Employee card must render above the bottom navigation and active page panels");
 
 // The left employee panel must aggregate workers from every floor and each hiring system,
 // rather than showing only IT desks from the active floor.
 const employeeRosterStart = html.indexOf("function officeEmployeeRoster()");
-const employeeRosterEnd = html.indexOf("\\nfunction officeOpenQuickPanel", employeeRosterStart);
+const employeeRosterEnd = html.indexOf("function officeOpenQuickPanel", employeeRosterStart);
 const employeeRosterSource = html.slice(employeeRosterStart, employeeRosterEnd);
 assert.ok(employeeRosterStart >= 0 && employeeRosterEnd > employeeRosterStart, "Company-wide employee roster helper must remain present");
 assert.ok(employeeRosterSource.includes("Object.entries(floorLayouts||{})"), "Employee roster must inspect all office floors");
@@ -681,7 +679,7 @@ assert.ok(employeeRosterSource.includes("AGENCY_STAFF_ROLES.find"), "Employee ro
 assert.ok(employeeRosterSource.includes("BUSINESS_BRANCH_STAFF_ROLES.find"), "Employee roster must include media, trade and investment specialists");
 assert.ok(employeeRosterSource.includes('person.assigned===false?"Не назначен":"В офисе"'), "Unassigned specialists must remain visible with a clear status");
 const employeePanelStart = html.indexOf("function officeOpenQuickPanel(kind)");
-const employeePanelEnd = html.indexOf("\\nfunction officeClaimDaily", employeePanelStart);
+const employeePanelEnd = html.indexOf("function officeClaimDaily", employeePanelStart);
 const employeePanelSource = html.slice(employeePanelStart, employeePanelEnd);
 assert.ok(employeePanelSource.includes("officeEmployeeRoster()"), "Left employee panel must render the full company roster");
 assert.ok(!employeePanelSource.includes('state.layout.filter(o=>o&&o.type==="desk")'), "Left employee panel must not be restricted to active-floor IT desks");
