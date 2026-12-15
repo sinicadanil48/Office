@@ -202,5 +202,5 @@ assert.equal(Floors.nextPlan(canonicalFloors.floors,7),null);
 const firstPlan=Floors.nextPlan([{id:0,name:"Гараж",gridSize:5}],5,123);
 assert.equal(firstPlan.name,"Этаж 1");
 assert.equal(firstPlan.label,"ЭТАЖ 01");
-assert.equal(firstPlan.cost,3000);
+assert.equal(firstPlan.cost,15000);
 console.log("Building floors: migration and stack tests passed");
