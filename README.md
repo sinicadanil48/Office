@@ -17,7 +17,7 @@ Serve the repository root over HTTP (for example with VS Code Live Server). Open
 ## Physical floors
 The **＋ ПОСТРОИТЬ ЭТАЖ** preview is a real construction flow:
 1. Preview the next floor shell, glazing, desks, computers, server racks and plants.
-2. Confirm construction. The price for floor 2 is $3,000; later floors cost $9,000, $27,000 and $81,000. Maximum: five physical floors.
+2. Confirm construction. The first physical office floor costs $15,000; subsequent floors cost $45,000, $135,000, $405,000 and $1,215,000. Maximum: five physical floors. The starting IT desk costs $1,000 and generates $15 per second; passive-income objects are priced against their longer payback periods.
 3. The starter garage room (floor ID 0) uses a 5×5 placement grid (10×10 subcells) only until office floor 01 is purchased. After purchase it is permanently removed from playable floor navigation; legacy saves pointing at floor 0 migrate to floor 01. Office floors (IDs 1–5) use the 7×7 placement grid (14×14 subcells).
 4. After the first office floor is purchased, the Garage is deleted permanently: its floor record, layout and garage-only interior are removed. The active location becomes floor 01, and neither the lift, developer floor shortcuts nor the tower overview can reopen the Garage. Legacy saves are migrated automatically.
 5. The tower is a separate structure on its own full-width foundation/lobby; the Garage is never stacked below it. Tower floors 01–04 are capped by a service roof with a parapet and ventilation; floor 05 replaces it with the VIP helicopter roof, H pad and gold spire.
