@@ -545,3 +545,5 @@ assert.ok(html.includes("Low-profile service grilles replace three protruding ro
 assert.ok(html.includes('tower-customization.js?v=20261215-entrance-clearance-v4') && towerCustomizationSource.includes('const opening = 1.18') && towerCustomizationSource.includes('Number(floorIndex) === 0'), "The architecture module cache and first-floor facade trim must preserve the main entrance");
 
 assert.ok(html.includes('const mastHeight=floors.length===1?top:top+1.28') && html.includes('const mastHeight=floors.length===1?top:top+.24') && html.includes('top+(floors.length===1?.18:1.35)'), "Single-floor Cyberpunk, Bio-Tech and Citadel profiles must stop secondary uprights at the roofline instead of showing loose-looking rods");
+
+assert.ok(html.includes("if(floors.length>1)beam(.12,.78,.12,frame"), "The last angled Cyberpunk rooftop strut is omitted on a one-floor tower");
