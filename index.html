@@ -4097,7 +4097,7 @@ function addGarageStarterSet(parent,n,scale=1){
  box(zoneStart+zoneInset,.016,debrisZ,stripe,.012,baySpan,yellow);
  box(safeN-zoneInset,.016,debrisZ,stripe,.012,baySpan,yellow);
  // Timber pallet and an irregular stack of cardboard, bags and discarded packing material.
- box(debrisX,.035,debrisZ,debrisSize*.82,.065,debrisSize*.78,palletWood);
+ box(debrisX,.035,debrisZ,debrisBaySize*.82,.065,debrisBaySize*.78,palletWood);
  for(let i=0;i<3;i++)box(debrisX-.38+i*.36,.105,debrisZ+.31,.28,.055,.055,palletWood);
  const boxOne=box(debrisX-.25,.105,debrisZ-.20,.58,.48,.54,cartonA);
  const boxTwo=box(debrisX+.26,.105,debrisZ-.15,.56,.42,.52,cartonB);
@@ -4114,7 +4114,7 @@ function addGarageStarterSet(parent,n,scale=1){
  const scrap=box(debrisX+.05,.91,debrisZ-.20,.82,.055,.095,scrapMetal);scrap.rotation.y=.18;
  const plank=box(debrisX-.16,.86,debrisZ+.12,.72,.045,.075,palletWood);plank.rotation.y=-.24;
  // A small amber service marker finishes the storage corner without adding a walkable obstacle.
- box(debrisX,.022,debrisZ-debrisSize*.39,.30,.014,.022,warm);
+ box(debrisX,.022,debrisZ-debrisBaySize*.39,.30,.014,.022,warm);
  [boxOne,boxTwo,boxThree,boxFour,bagOne,bagTwo].forEach(object=>{if(object)object.userData.garageFixedProp=true;});
 }
 function addGarageRollerDoor(parent,n,wallH=1.2){
