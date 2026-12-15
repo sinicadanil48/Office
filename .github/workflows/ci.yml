@@ -31,6 +31,7 @@ jobs:
           node --check ipoSystem.js
           node --check clanSystem.js
           node --check cityMapSystem.js
+          node --check office-exchange.js
           node --check endgame-ui.js
           node --check tower-customization.js
           node - <<'NODE'
@@ -78,6 +79,8 @@ jobs:
         run: node tests/endgame-systems.test.js
       - name: Territory and architecture customization tests
         run: node tests/tower-customization.test.js
+      - name: Office exchange tests
+        run: node tests/office-exchange.test.js
       - name: Interface regression tests
         run: node tests/interface.test.js
       - name: Office event eligibility tests

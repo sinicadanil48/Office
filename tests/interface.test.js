@@ -16,6 +16,7 @@ const battleRealtimeSource = fs.readFileSync(path.join(__dirname, "..", "tower-b
 const battleHpOnlyMigration = fs.readFileSync(path.join(__dirname, "..", "supabase", "migrations", "20261213211600_tower_battle_hp_only_completion.sql"), "utf8");
 const cloudSource = fs.readFileSync(path.join(__dirname, "..", "supabase", "functions", "office-cloud", "index.ts"), "utf8");
 const towerCustomizationSource = fs.readFileSync(path.join(__dirname, "..", "tower-customization.js"), "utf8");
+const exchangeSource = fs.readFileSync(path.join(__dirname, "..", "office-exchange.js"), "utf8");
 
 const required = [
   'id="navMoreButton"',
@@ -595,3 +596,21 @@ assert.ok(html.includes("if(simulationDt>0)this.object.employeeSim={energy:this.
 assert.ok(html.includes("if(simulationDt>0)this.object.employeeSim={energy:this.energy,hunger:this.hunger") && html.includes("this.phase=\"broken\";return;") && html.includes("this.character.userData.state=\"sleep\";this.character.userData.update(time);return;"), "Broken and resting employees must still persist their batched simulation values on early-return paths");
 
 assert.ok(html.includes("this._pathfindingAccumulator=(this._pathfindingAccumulator||0)+dt") && html.includes("this._pathfindingAccumulator<1/30") && html.includes("const ps=this._pathSearch;let budget=64"), "Employee route search must be sliced at 30Hz while movement and rendering keep their 60Hz cadence");
+
+
+assert.ok(html.includes('id="playerAchievements"'), "The player page must expose a dedicated achievements card");
+assert.ok(!html.includes('id="playerBattleRecord"'), "Battle wins must not appear in the director's personal file");
+assert.ok(!html.includes('id="playerBestStreak"'), "Battle streak must not appear in the director's personal file");
+assert.ok(html.includes('id="officeTierBadge"'), "Office level card must show the current/next level");
+assert.ok(html.includes('id="businessSummaryStats"'), "Business hub must have a compact overview");
+assert.ok(html.includes('data-business-jump="businessOffers"'), "Business hub must expose section navigation");
+assert.ok(html.includes('data-ex-buy='), "Exchange must provide share purchase controls");
+assert.ok(html.includes('data-ex-sell='), "Exchange must provide share sale controls");
+assert.ok(html.includes('officeExchangeRender()'), "Exchange UI must render live portfolio data");
+assert.ok(html.includes('stockMarket:state.stockMarket||null'), "Exchange portfolio must be included in cloud persistence");
+assert.ok(exchangeSource.includes('function claimDividends'), "Exchange module must provide dividend collection");
+assert.ok(exchangeSource.includes('function sell(') && exchangeSource.includes('function buy('), "Exchange module must support both trade directions");
+assert.ok(towerCustomizationSource.includes('tc-preview') && towerCustomizationSource.includes('architecture-previews.webp'), "Tower design cards must use artwork previews");
+assert.ok(html.includes('tower-overview-tabs'), "Tower overview must expose the improved top navigation");
+assert.ok(html.includes('.tb-lobby-preview-card{min-height:116px'), "Battle preview card must use the compact design");
+console.log("Player, business, exchange and tower UI regression tests passed");
