@@ -690,3 +690,10 @@ assert.ok(html.includes("repairApproach(targetObject,targetGroup)") && html.incl
 assert.ok(!html.includes("objectFootprintCells(desk).forEach(c=>[[c.x+.5") && !html.includes("objectFootprintCells(target).forEach(cell=>[[cell.x+.5"), "Sysadmin must not convert grid-cell coordinates into scene-space repair destinations");
 assert.ok(endgameUiSource.includes("function goalPanel(") && endgameUiSource.includes("ЦЕЛЬ ПЕРЕРОЖДЕНИЯ") && endgameUiSource.includes("ЦЕЛЬ ХОЛДИНГА") && endgameUiSource.includes("ЦЕЛЬ РАЙОНА"), "Each endgame tab must present a live, state-derived goal and progress indicator");
 assert.ok(endgameUiSource.includes("clans.LEVEL_XP?.[level]") && endgameUiSource.includes("map.getProgress(selected.id,holding.id)") && endgameUiSource.includes("ipo.MIN_CAPITAL"), "Endgame goals must follow the actual IPO, holding XP and district influence rules");
+
+
+assert.ok(html.includes('if(towerBattleMenuPhase==="battle"||towerBattleMenuPhase==="live")') && html.includes('["closed","lobby","result"].includes(towerBattleMenuPhase)'), "District battles may launch from the closed overlay but cannot interrupt an active fight");
+assert.ok(html.includes('const debrisBaySize=2,zoneStart=safeN-debrisBaySize') && html.includes('return{x:Number(n)-size,y:Number(n)-size,w:size,h:size};'), "The Garage rubbish bay and reserved footprint must be exactly 4×4 half-metre cells");
+assert.ok(html.includes("garageDebrisReservedZone(n)") && html.includes("const debris=garageDebrisReservedZone(n)") && html.includes("localX>debris.x-.08"), "Employee route planning and 3D movement keep desk-worker passages outside the rubbish bay");
+assert.ok(html.includes("cityMapSystem.js?v=20261215-holding-economy-v2") && html.includes("clanSystem.js?v=20261215-holding-economy-v2"), "The updated clan and district systems load with fresh WebView cache versions");
+assert.ok(endgameUiSource.includes("ЗАЧЕМ НУЖНО ПЕРЕРОЖДЕНИЕ") && endgameUiSource.includes("КАК РАБОТАЕТ ХОЛДИНГ") && endgameUiSource.includes("ЗАЧЕМ ЗАВОЁВЫВАТЬ РАЙОНЫ"), "Each endgame tab explains why it exists and what its resources do");

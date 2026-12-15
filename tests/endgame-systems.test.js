@@ -79,7 +79,7 @@ function run() {
   assert.equal(clans.donate(100000).ok, true, "Treasury deposits must increase holding XP and level");
   assert.ok(clans.getHolding().treasury >= 100000);
   assert.ok(clans.getHolding().level >= 4, "Donations must unlock the common holding buffs");
-  assert.ok(clans.getBuffs().every(buff => buff.unlocked));
+  assert.ok(clans.getBuffs().filter(buff => buff.level <= 4).every(buff => buff.unlocked));
   assert.equal(clans.sendChat("Проверка корпоративного чата").ok, true);
   assert.equal(clans.getData().chat.at(-1).holdingId, clans.getHolding().id);
 
@@ -96,12 +96,19 @@ function run() {
     onChange: () => { onChangeCount += 1; }
   });
   const holdingId = clans.getHolding().id;
+  assert.equal(clans.getBuffs().length, 9, "Holding progression must contain rewards for levels 2–10");
+  const xpBeforeDistrictBattles=clans.getHolding().xp;
+  const treasuryBeforeFortify=clans.getHolding().treasury;
+  const personalBalanceBeforeFortify=state.balance;
   for (let index = 0; index < 4; index += 1) {
     const result = map.recordBattle({ districtId: "starter-suburb", won: true, opponentName: "Городской гарнизон" });
     assert.equal(result.ok, true);
   }
   assert.equal(map.getDistrict("starter-suburb").ownerId, holdingId, "A district changes owner when influence reaches the capture threshold");
-  assert.equal(map.fortify("starter-suburb").ok, true, "Controlled districts must be fortifiable");
+  assert.ok(clans.getHolding().xp>=xpBeforeDistrictBattles+700,"District wins and capturing a district grant clan XP");
+  assert.equal(map.fortify("starter-suburb").ok, true, "Controlled districts must be fortified from the shared treasury");
+  assert.equal(state.balance,personalBalanceBeforeFortify,"District fortification does not spend the director's personal balance");
+  assert.equal(clans.getHolding().treasury,treasuryBeforeFortify-5000,"Fortification spends $5,000 from the holding treasury");
   assert.ok(map.getDistrict("starter-suburb").defensePoints > 28);
 
   const financial = map.getDistrict("financial-quarter");
@@ -110,9 +117,18 @@ function run() {
   const treasuryBeforeDividend = clans.getHolding().treasury;
   financial.nextRewardAt = Date.now() - 1;
   map.tick(Date.now());
-  assert.ok(clans.getHolding().treasury > treasuryBeforeDividend, "Financial-quarter ownership pays dividends into the holding treasury");
+  assert.ok(clans.getHolding().treasury > treasuryBeforeDividend, "District dividends pay into the holding treasury every 24 hours");
+  assert.ok(state.endgame.map.nextAiAt-Date.now()>=CityMap.AI_TICK_MS-1000,"The next AI territory operation is scheduled about six minutes later");
 
   assert.ok(map.getDistricts().filter(district => district.ownerId === holdingId).length >= 2);
+  const holding=clans.getHolding();
+  holding.xp=ClanSystem.LEVEL_XP[9];
+  clans.addExperience(holding.id,1,"тест развития");
+  assert.equal(holding.level,10,"Holding XP can unlock all ten levels");
+  const topHoldingModifiers=Store.modifiers(endgame);
+  assert.ok(topHoldingModifiers.constructionDiscount>=.05&&topHoldingModifiers.attackMultiplier>1&&topHoldingModifiers.defenseMultiplier>1,"Levels 5–7 affect construction, attack and defense");
+  assert.ok(topHoldingModifiers.districtDividendMultiplier>=1.1&&topHoldingModifiers.eloLossProtection>=.17&&topHoldingModifiers.prestigeMultiplier>=1.05,"Levels 8–9 affect territory dividends, ELO safety and prestige");
+  assert.ok(topHoldingModifiers.incomeMultiplier>1.2,"Level 10 adds permanent corporate income");
   state.endgame.map.nextAiAt = Date.now() - 1;
   assert.equal(map.tick(Date.now()), true, "The simulated city world must periodically process AI activity");
   assert.ok(saved > 0 && onChangeCount > 0, "Actions must persist and refresh the connected interface");

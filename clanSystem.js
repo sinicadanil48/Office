@@ -68,20 +68,44 @@
    }
    data.myHoldingId=null;event(username+" покинул холдинг ["+holding.tag+"]","leave",holding);changed();notify("Вы вышли из холдинга");return {ok:true};
   }
+  function applyExperience(holding,amount,reason="активность холдинга"){
+   const value=whole(amount);if(!holding||!value)return {ok:false,reason:"invalid"};
+   const oldLevel=whole(holding.level)||1;
+   holding.xp=whole(holding.xp)+value;
+   while(holding.level<10&&holding.xp>=LEVEL_XP[holding.level])holding.level++;
+   event(reason+" · +"+value.toLocaleString("ru-RU")+" XP","experience",holding);
+   if(holding.level>oldLevel)event("Холдинг ["+holding.tag+"] достиг "+holding.level+" уровня. Открыто новое постоянное преимущество.","level",holding);
+   return {ok:true,amount:value,xp:holding.xp,level:holding.level,levelsGained:holding.level-oldLevel};
+  }
   function donate(amount){
    const holding=getHolding(),member=getMember(holding),value=whole(amount);
    if(!holding||!member)return {ok:false,reason:"not_member"};
    if(value<100)return {ok:false,reason:"minimum",minimum:100};
    if(value>100000000)return {ok:false,reason:"maximum"};
    if(typeof settings.spend==="function"&&!settings.spend(value))return {ok:false,reason:"funds"};
-   holding.treasury=whole(holding.treasury)+value;holding.xp=whole(holding.xp)+Math.floor(value/2);
+   holding.treasury=whole(holding.treasury)+value;
+   const experience=applyExperience(holding,Math.floor(value/2),"взнос участника");
    member.weeklyContribution=whole(member.weeklyContribution)+value;
-   holding.rating=clamp(Math.round((Number(holding.rating)||1000)+Math.min(3,value/500000)),100,5000);
-   const oldLevel=whole(holding.level)||1;
-   while(holding.level<10&&holding.xp>=LEVEL_XP[holding.level])holding.level++;
-   event(username+" инвестировал "+value.toLocaleString("ru-RU")+" $ в казну","treasury",holding);
-   if(holding.level>oldLevel)event("Холдинг ["+holding.tag+"] достиг "+holding.level+" уровня. Открыты общие пассивные баффы.","level",holding);
-   changed();notify("В казну внесено $"+value.toLocaleString("ru-RU"));return {ok:true,amount:value,treasury:holding.treasury,level:holding.level};
+   event(username+" пополнил общую казну на "+value.toLocaleString("ru-RU")+" $","treasury",holding);
+   changed();notify("В общую казну внесено $"+value.toLocaleString("ru-RU")+" · +"+experience.amount+" XP");
+   return {ok:true,amount:value,treasury:holding.treasury,xp:holding.xp,level:holding.level};
+  }
+  function addExperience(holdingId,amount,reason="активность холдинга"){
+   const holding=getData().directory.find(item=>item.id===String(holdingId))||(!holdingId?getHolding():null);
+   if(!holding)return {ok:false,reason:"not_found"};
+   const result=applyExperience(holding,amount,reason);
+   if(!result.ok)return result;
+   changed();return result;
+  }
+  function spendTreasury(amount,reason="укрепление районов"){
+   const holding=getHolding(),value=whole(amount);
+   if(!holding||!getMember(holding))return {ok:false,reason:"not_member"};
+   if(value<1)return {ok:false,reason:"minimum"};
+   const available=whole(holding.treasury);
+   if(available<value)return {ok:false,reason:"treasury_funds",cost:value,available};
+   holding.treasury=available-value;
+   event("Из общей казны списано "+value.toLocaleString("ru-RU")+" $ · "+reason,"treasury-spend",holding);
+   changed();return {ok:true,amount:value,treasury:holding.treasury};
   }
   function sendChat(text){
    const holding=getHolding();if(!holding||!getMember(holding))return {ok:false,reason:"not_member"};
@@ -101,9 +125,15 @@
   function getBuffs(holding=getHolding()){
    const level=whole(holding?.level)||1;
    return [
-    {id:"logistics",name:"Логистический хаб",description:"+10% к доходу офиса",unlocked:level>=2,value:level>=2?"+10%":"Уровень 2"},
-    {id:"military",name:"Военный подряд",description:"+8% к прочности щитов в бою",unlocked:level>=3,value:level>=3?"+8%":"Уровень 3"},
-    {id:"legal",name:"Юридический отдел",description:"Снижает потерю ELO на 12% при поражении",unlocked:level>=4,value:level>=4?"−12%":"Уровень 4"}
+    {id:"logistics",level:2,name:"Логистический хаб",description:"+10% к доходу офиса",unlocked:level>=2,value:"+10% · уровень 2"},
+    {id:"military",level:3,name:"Военный подряд",description:"+8% к прочности щитов в бою",unlocked:level>=3,value:"+8% · уровень 3"},
+    {id:"legal",level:4,name:"Юридический отдел",description:"На 12% меньше потеря ELO при поражении",unlocked:level>=4,value:"−12% · уровень 4"},
+    {id:"construction",level:5,name:"Строительный консорциум",description:"−5% к стоимости этажей и мебели",unlocked:level>=5,value:"−5% · уровень 5"},
+    {id:"tactics",level:6,name:"Тактическая академия",description:"+5% к атаке башни и урону боевых умений",unlocked:level>=6,value:"+5% · уровень 6"},
+    {id:"security",level:7,name:"Центр безопасности",description:"+5% к защите башни",unlocked:level>=7,value:"+5% · уровень 7"},
+    {id:"districtFinance",level:8,name:"Финансовый резерв",description:"+10% к ежедневным выплатам захваченных районов",unlocked:level>=8,value:"+10% · уровень 8"},
+    {id:"prestige",level:9,name:"Инвестиционный фонд",description:"+5% к престижу и ещё −5% потери ELO",unlocked:level>=9,value:"+5% · уровень 9"},
+    {id:"corporateNetwork",level:10,name:"Глобальная корпорация",description:"Ещё +10% к доходу и −5% к стоимости строительства",unlocked:level>=10,value:"Премиальный пакет · уровень 10"}
    ];
   }
   function depositTreasury(holdingId,amount,reason="дивиденды"){
@@ -123,7 +153,7 @@
    }
    if(changedState)settings.save?.();return changedState;
   }
-  return {CREATE_COST,LEVEL_XP,getData,getHolding,getMember,getListings,createHolding,join,leave,donate,sendChat,setRole,getBuffs,depositTreasury,canManage,tick};
+  return {CREATE_COST,LEVEL_XP,getData,getHolding,getMember,getListings,createHolding,join,leave,donate,addExperience,spendTreasury,sendChat,setRole,getBuffs,depositTreasury,canManage,tick};
  }
  return {CREATE_COST,LEVEL_XP,create};
 });

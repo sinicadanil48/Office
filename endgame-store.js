@@ -9,14 +9,14 @@
  const int=(v,f=0)=>Number.isFinite(Number(v))?Math.floor(Number(v)):f;
  const safeColor=v=>/^#[0-9a-f]{6}$/i.test(String(v||""))?String(v):"#718096";
  const DISTRICTS=[
-  {id:"city-center",name:"Деловой центр · Сити",short:"Сити",icon:"🏙",kind:"business",bonusTitle:"+20% к доходу",description:"Главный деловой кластер усиливает базовый доход всех участников холдинга.",bonus:{income:.20},defense:34,ownerId:"ai-northstar"},
-  {id:"technopark",name:"Технопарк",short:"Технопарк",icon:"⌘",kind:"technology",bonusTitle:"+12% к урону умений",description:"Инженеры и Авангард наносят больше урона активными умениями.",bonus:{classDamage:.12},defense:30,ownerId:"ai-vertex"},
-  {id:"industrial-port",name:"Промышленный порт",short:"Порт",icon:"⚓",kind:"industry",bonusTitle:"−15% к строительству и мебели",description:"Складские мощности снижают стоимость строительства этажей и мебели.",bonus:{constructionDiscount:.15,furnitureDiscount:.15},defense:38,ownerId:"ai-iron"},
-  {id:"financial-quarter",name:"Финансовый квартал",short:"Финансы",icon:"₿",kind:"finance",bonusTitle:"Ежедневные дивиденды",description:"Казна холдинга получает ежедневную выплату за контроль финансового центра.",bonus:{dividends:7500},defense:42,ownerId:"ai-northstar"},
-  {id:"government-sector",name:"Правительственный сектор",short:"Правительство",icon:"⚖",kind:"government",bonusTitle:"+15% к защите и +5% к престижу",description:"Административная инфраструктура усиливает защиту башни и репутацию.",bonus:{defense:.15,prestige:.05},defense:48,ownerId:"ai-vertex"},
-  {id:"starter-suburb",name:"Стартовый пригород",short:"Пригород",icon:"⌂",kind:"starter",bonusTitle:"Без потери ELO",description:"Учебная зона для новичков. За бои в секторе рейтинг не теряется.",bonus:{eloSafe:true},defense:18,ownerId:null},
-  {id:"harbor-docks",name:"Доковый район",short:"Доковый",icon:"⚓",kind:"logistics",bonusTitle:"+8% к щитам",description:"Логистический узел укрепляет защитные системы башни.",bonus:{shield:.08},defense:28,ownerId:"ai-iron"},
-  {id:"innovation-campus",name:"Инновационный кампус",short:"Кампус",icon:"✧",kind:"research",bonusTitle:"+5% к доходу и атаке",description:"Исследовательские центры поддерживают коммерческие и боевые операции.",bonus:{income:.05,attack:.05},defense:32,ownerId:null}
+  {id:"city-center",name:"Деловой центр · Сити",short:"Сити",icon:"🏙",kind:"business",bonusTitle:"+20% к доходу",description:"Главный деловой кластер усиливает базовый доход всех участников холдинга.",bonus:{income:.20,treasuryDaily:2500},defense:34,ownerId:"ai-northstar"},
+  {id:"technopark",name:"Технопарк",short:"Технопарк",icon:"⌘",kind:"technology",bonusTitle:"+12% к урону умений",description:"Инженеры и Авангард наносят больше урона активными умениями.",bonus:{classDamage:.12,treasuryDaily:2200},defense:30,ownerId:"ai-vertex"},
+  {id:"industrial-port",name:"Промышленный порт",short:"Порт",icon:"⚓",kind:"industry",bonusTitle:"−15% к строительству и мебели",description:"Складские мощности снижают стоимость строительства этажей и мебели.",bonus:{constructionDiscount:.15,furnitureDiscount:.15,treasuryDaily:3000},defense:38,ownerId:"ai-iron"},
+  {id:"financial-quarter",name:"Финансовый квартал",short:"Финансы",icon:"₿",kind:"finance",bonusTitle:"Ежедневные дивиденды",description:"Казна холдинга получает ежедневную выплату за контроль финансового центра.",bonus:{dividends:7500,treasuryDaily:7500},defense:42,ownerId:"ai-northstar"},
+  {id:"government-sector",name:"Правительственный сектор",short:"Правительство",icon:"⚖",kind:"government",bonusTitle:"+15% к защите и +5% к престижу",description:"Административная инфраструктура усиливает защиту башни и репутацию.",bonus:{defense:.15,prestige:.05,treasuryDaily:2500},defense:48,ownerId:"ai-vertex"},
+  {id:"starter-suburb",name:"Стартовый пригород",short:"Пригород",icon:"⌂",kind:"starter",bonusTitle:"Без потери ELO",description:"Учебная зона для новичков. За бои в секторе рейтинг не теряется.",bonus:{eloSafe:true,treasuryDaily:1000},defense:18,ownerId:null},
+  {id:"harbor-docks",name:"Доковый район",short:"Доковый",icon:"⚓",kind:"logistics",bonusTitle:"+8% к щитам",description:"Логистический узел укрепляет защитные системы башни.",bonus:{shield:.08,treasuryDaily:2000},defense:28,ownerId:"ai-iron"},
+  {id:"innovation-campus",name:"Инновационный кампус",short:"Кампус",icon:"✧",kind:"research",bonusTitle:"+5% к доходу и атаке",description:"Исследовательские центры поддерживают коммерческие и боевые операции.",bonus:{income:.05,attack:.05,treasuryDaily:2800},defense:32,ownerId:null}
  ];
  const BOT_HOLDINGS=[
   {id:"ai-northstar",name:"Northstar Capital",tag:"NSC",color:"#37b9b1",emblem:"✦",rating:1460,level:3,xp:18500,treasury:128000,minElo:900,isAI:true,districtIds:["city-center","financial-quarter"],members:[
@@ -37,7 +37,7 @@
   ]}
  ];
  function defaultMap(now){
-  return {selectedDistrictId:"city-center",lastTickAt:now,nextAiAt:now+8*60*1000,districts:DISTRICTS.map(d=>({
+  return {selectedDistrictId:"city-center",lastTickAt:now,nextAiAt:now+6*60*1000,districts:DISTRICTS.map(d=>({
    id:d.id,name:d.name,short:d.short,icon:d.icon,kind:d.kind,bonusTitle:d.bonusTitle,description:d.description,bonus:Object.assign({},d.bonus),
    ownerId:d.ownerId,defensePoints:d.defense,influenceByHolding:{},lastBattleAt:0,lastAttackAt:0,fortifiedUntil:0,
    nextRewardAt:now+DAY,rewardIntervalMs:DAY,attackCooldownUntil:0
@@ -104,7 +104,7 @@
   base.map={
    selectedDistrictId:String(map.selectedDistrictId||"city-center"),
    lastTickAt:Math.max(0,Number(map.lastTickAt)||now),
-   nextAiAt:Math.max(0,Number(map.nextAiAt)||now+8*60*1000),
+   nextAiAt:Math.max(0,Number(map.nextAiAt)||now+6*60*1000),
    districts:DISTRICTS.map(def=>{
     const d=savedById.get(def.id)||{},ownerPresent=Object.prototype.hasOwnProperty.call(d,"ownerId");
     const owner=ownerPresent?(typeof d.ownerId==="string"&&validOwners.has(d.ownerId)?d.ownerId:null):def.ownerId;
@@ -137,16 +137,19 @@
    defense+=Number(b.defense)||0;attack+=Number(b.attack)||0;prestige+=Number(b.prestige)||0;
    shield+=Number(b.shield)||0;eloSafe=eloSafe||!!b.eloSafe;
   });
-  const clanIncome=level>=2?.10:0,clanShield=level>=3?.08:0,clanElo=level>=4?.12:0;
+  const clanIncome=(level>=2?.10:0)+(level>=10?.10:0);
+  const clanShield=level>=3?.08:0,clanElo=(level>=4?.12:0)+(level>=9?.05:0);
+  const clanConstruction=(level>=5?.05:0)+(level>=10?.05:0);
+  const clanAttack=level>=6?.05:0,clanDefense=level>=7?.05:0,clanDistrictDividend=level>=8?.10:0,clanPrestige=level>=9?.05:0;
   const lifetimeStars=clamp(int(ipo.lifetimeStars),0,10000);
   return {
-   incomeMultiplier:(1+lifetimeStars*.15)*(1+districtIncome+clanIncome),prestigeMultiplier:1+prestige,
-   constructionDiscount:clamp(construction+(Number(tree.construction)||0)*.035,0,.65),
-   furnitureDiscount:clamp(furniture+(Number(tree.furniture)||0)*.04,0,.65),
-   attackMultiplier:1+attack+(Number(tree.attack)||0)*.05,defenseMultiplier:1+defense+(Number(tree.defense)||0)*.05,
-   classDamageMultiplier:1+classDamage,shieldMultiplier:1+shield+clanShield,eloSafe,
+   incomeMultiplier:(1+lifetimeStars*.15)*(1+districtIncome+clanIncome),prestigeMultiplier:1+prestige+clanPrestige,
+   constructionDiscount:clamp(construction+clanConstruction+(Number(tree.construction)||0)*.035,0,.65),
+   furnitureDiscount:clamp(furniture+(level>=5?.05:0)+(Number(tree.furniture)||0)*.04,0,.65),
+   attackMultiplier:1+attack+clanAttack+(Number(tree.attack)||0)*.05,defenseMultiplier:1+defense+clanDefense+(Number(tree.defense)||0)*.05,
+   classDamageMultiplier:1+classDamage+clanAttack,shieldMultiplier:1+shield+clanShield,eloSafe,
    eloLossProtection:clamp(clanElo+(Number(tree.defense)||0)*.015,0,.6),contractSlots:1+(Number(tree.contracts)||0),
-   districtIncomeBonus:districtIncome,holdingLevel:level
+   districtDividendMultiplier:1+clanDistrictDividend,districtIncomeBonus:districtIncome,holdingLevel:level
   };
  }
  return {VERSION,DISTRICTS,BOT_HOLDINGS,DAY,createDefault,normalize,modifiers};

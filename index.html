@@ -1481,11 +1481,11 @@ window.addEventListener("unhandledrejection",function(e){showOfficeFatal("Unhand
 <script src="./tower-battle-realtime.js?v=20261213-hp-only-v2"></script>
 <script src="./tower-battle-three.js?v=20261214-shared-tower-profile-v9"></script>
 <script src="./tower-battle-live.js?v=20261212-classes-abilities-v1"></script>
-<script src="./endgame-store.js?v=20261213-endgame-v3"></script>
+<script src="./endgame-store.js?v=20261215-holding-economy-v2"></script>
 <script src="./ipoSystem.js?v=20261213-endgame-v3"></script>
-<script src="./clanSystem.js?v=20261213-endgame-v3"></script>
-<script src="./cityMapSystem.js?v=20261213-endgame-v3"></script>
-<script src="./endgame-ui.js?v=20261215-goals-v1"></script>
+<script src="./clanSystem.js?v=20261215-holding-economy-v2"></script>
+<script src="./cityMapSystem.js?v=20261215-holding-economy-v2"></script>
+<script src="./endgame-ui.js?v=20261215-endgame-purpose-v2"></script>
 <script src="./tower-customization.js?v=20261215-svg-architecture-v1"></script>
 <script src="./office-exchange.js?v=20261215-market-v1"></script>
 <script>
@@ -4089,13 +4089,13 @@ function addGarageStarterSet(parent,n,scale=1){
  // No lower bumper rail: keep the cabinet base and left-side passage visually clean.
  // Keep the cabinet top and garage-door approach free of decorative rails that interfere with placement.
  box(safeN*.50,.025,.085,.84,.018,.018,warm);
- // A marked no-build waste-storage bay in the far corner.
- const debrisSize=Math.min(1.3,Math.max(1.15,safeN*.26)),zoneStart=safeN-debrisSize-.45,debrisX=zoneStart+debrisSize*.51,debrisZ=zoneStart+debrisSize*.51;
- const stripe=.022,zoneInset=.035;
- box(zoneStart+debrisSize/2,.016,zoneStart+zoneInset,debrisSize-zoneInset*2,.012,stripe,yellow);
- box(zoneStart+debrisSize/2,.016,safeN-zoneInset,debrisSize-zoneInset*2,.012,stripe,yellow);
- box(zoneStart+zoneInset,.016,zoneStart+debrisSize/2,stripe,.012,debrisSize-zoneInset*2,yellow);
- box(safeN-zoneInset,.016,zoneStart+debrisSize/2,stripe,.012,debrisSize-zoneInset*2,yellow);
+ // Waste storage is a fixed 2 × 2 m bay: exactly 4 × 4 half-metre build cells.
+ const debrisBaySize=2,zoneStart=safeN-debrisBaySize,debrisX=zoneStart+debrisBaySize/2,debrisZ=zoneStart+debrisBaySize/2;
+ const stripe=.022,zoneInset=.035,baySpan=debrisBaySize-zoneInset*2;
+ box(debrisX,.016,zoneStart+zoneInset,baySpan,.012,stripe,yellow);
+ box(debrisX,.016,safeN-zoneInset,baySpan,.012,stripe,yellow);
+ box(zoneStart+zoneInset,.016,debrisZ,stripe,.012,baySpan,yellow);
+ box(safeN-zoneInset,.016,debrisZ,stripe,.012,baySpan,yellow);
  // Timber pallet and an irregular stack of cardboard, bags and discarded packing material.
  box(debrisX,.035,debrisZ,debrisSize*.82,.065,debrisSize*.78,palletWood);
  for(let i=0;i<3;i++)box(debrisX-.38+i*.36,.105,debrisZ+.31,.28,.055,.055,palletWood);
@@ -5152,6 +5152,8 @@ function brokenDeskLike(obj){return !!(obj?.type==="desk"&&typeof sysadminIsBrok
 function officeCharacterCanMove(controller,x,z,ignoreCharacters=false,allowObject=null){
  const n=currentGridSize(),floorOffset=activeFloorWorldOffset(),localX=x-floorOffset,localZ=z-floorOffset;
  if(localX<.12||localZ<.12||localX>n-.12||localZ>n-.12)return false;
+ const debris=garageDebrisReservedZone(n);
+ if(debris&&localX>debris.x-.08&&localX<debris.x+debris.w+.08&&localZ>debris.y-.08&&localZ<debris.y+debris.h+.08)return false;
  const subGrid=getOfficeSubGrid();if(subGrid&&!subGrid.isWalkableWorld(localX,localZ,controller?.object||null))return false;
  // Only partitions and wall segments are solid. All floor furniture/props are pass-through.
  for(const g of threeFurnitureGroup?.children||[]){
@@ -7542,7 +7544,8 @@ function employeeKey(o){return Number(o.x||0).toFixed(2)+":"+Number(o.y||0).toFi
 function validFloorCell(x,y,n=currentGridSize()){return Number.isFinite(x)&&Number.isFinite(y)&&Math.abs(x*2-Math.round(x*2))<1e-6&&Math.abs(y*2-Math.round(y*2))<1e-6&&x>=0&&y>=0&&x<n&&y<n;}
 // Employees use direct point-to-point routes. Furniture is visual only for navigation.
 function freeEmployeeCell(x,y,layout,desk,n=currentGridSize()){
- if(!validFloorCell(x,y,n))return false;const px=x+.5,py=y+.5,r=.17;
+ if(!validFloorCell(x,y,n))return false;const px=x+.5,py=y+.5,r=.17,debris=garageDebrisReservedZone(n);
+ if(debris&&px+r>debris.x&&px-r<debris.x+debris.w&&py+r>debris.y&&py-r<debris.y+debris.h)return false;
  return !layout.some(o=>{if(o===desk)return false;const b=objectPlacementBounds(o);if(!b)return false;const dx=Math.max(b.x-px,0,px-(b.x+b.w)),dy=Math.max(b.y-py,0,py-(b.y+b.h));return Math.hypot(dx,dy)<r;});
 }
 function employeePathEdgeClear(ax,ay,bx,by,layout){const a={x:ax+.5,y:ay+.5},b={x:bx+.5,y:by+.5};return !layout.some(o=>{if(!isWallDecorType(o.type))return false;const r=((Number(o.rot)||0)%2+2)%2,len=wallSegmentLength(o);if(r===0&&Math.abs(b.y-a.y)>.001&&((a.y<=o.y&&b.y>=o.y)||(b.y<=o.y&&a.y>=o.y))){const t=(o.y-a.y)/(b.y-a.y),px=a.x+(b.x-a.x)*t;return px>=o.x-.02&&px<=o.x+len+.02&&(!isDoorWallType(o.type)||Math.abs(px-(o.x+len/2))>.31);}if(r===1&&Math.abs(b.x-a.x)>.001&&((a.x<=o.x&&b.x>=o.x)||(b.x<=o.x&&a.x>=o.x))){const t=(o.x-a.x)/(b.x-a.x),py=a.y+(b.y-a.y)*t;return py>=o.y-.02&&py<=o.y+len+.02&&(!isDoorWallType(o.type)||Math.abs(py-(o.y+len/2))>.31);}return false;});}
@@ -8179,15 +8182,14 @@ function showUpgradeCard(index){
  $("sellObject").onclick=()=>{const at=state.layout.indexOf(o);if(at<0)return;const controller=threeOfficeControllers.get(o);if(controller){controller.dispose();threeOfficeControllers.delete(o);}if(o.type==="desk")delete cyberSecurityState.activeDebuffs.blockedDesks[o.id];state.layout.splice(at,1);state.balance+=Math.floor(TYPES[o.type].cost*.5);save();syncPlayer(false);updateUI();$("upgradeCard").classList.remove("show");draw();toast("Объект продан · возвращено "+money(Math.floor(TYPES[o.type].cost*.5)));};
 }
 function objectPlacementBounds(o){if(!o||isDecorType(o.type)&&!DECOR_FLOOR_TYPES.has(o.type))return null;if(o._placementBounds)return o._placementBounds;const smallFootprints={watercooler:[.5,.5],plant_monstera:[.5,.5],plant_cactus:[.5,.5],plant_palm:[.5,.5],foodmachine:[1,.5],bookshelf:[1,.5]};const footprint=smallFootprints[o.type];if(footprint){const rotated=((Number(o.rot)||0)%2)!==0;return{x:Number(o.x)||0,y:Number(o.y)||0,w:rotated?footprint[1]:footprint[0],h:rotated?footprint[0]:footprint[1]};}const wide=o.type==="reception"||o.type==="meeting"||o.type==="agency_studio"||o.type==="agency_project"||o.type==="agency_contract_hub";let w=wide?2:1,h=1;if(wide&&((Number(o.rot)||0)%2)!==0){w=1;h=2;}return{x:Number(o.x)||0,y:Number(o.y)||0,w,h};}
- function placementPathExists(layout,start,targets,ignoreDesk,n){const key=(x,y)=>x+","+y,free=(x,y)=>{if(x<0||y<0||x>=n||y>=n)return false;const px=x*.5+.25,py=y*.5+.25;return !layout.some(o=>{if(o===ignoreDesk)return false;const b=objectPlacementBounds(o);return b&&px>b.x+.025&&px<b.x+b.w-.025&&py>b.y+.025&&py<b.y+b.h-.025;});},edgeClear=(ax,ay,bx,by)=>{const a={x:ax*.5+.25,y:ay*.5+.25},b={x:bx*.5+.25,y:by*.5+.25};return !layout.some(o=>{if(!isWallDecorType(o.type))return false;const r=((Number(o.rot)||0)%2+2)%2;if(r===0&&Math.abs(b.y-a.y)>.001&&((a.y<=o.y&&b.y>=o.y)||(b.y<=o.y&&a.y>=o.y))){const t=(o.y-a.y)/(b.y-a.y),px=a.x+(b.x-a.x)*t;return px>=o.x-.02&&px<=o.x+wallSegmentLength(o)+.02&&(!isDoorWallType(o.type)||Math.abs(px-(o.x+wallSegmentLength(o)/2))>.31);}if(r===1&&Math.abs(b.x-a.x)>.001&&((a.x<=o.x&&b.x>=o.x)||(b.x<=o.x&&a.x>=o.x))){const t=(o.x-a.x)/(b.x-a.x),py=a.y+(b.y-a.y)*t;return py>=o.y-.02&&py<=o.y+wallSegmentLength(o)+.02&&(!isDoorWallType(o.type)||Math.abs(py-(o.y+wallSegmentLength(o)/2))>.31);}return false;});},targetSet=new Set(targets.map(p=>key(p.x,p.y))),q=[],seen=new Set();let seed=null;if(free(start.x,start.y))seed=start;else{for(let radius=1;radius<=2&&!seed;radius++)for(let y=start.y-radius;y<=start.y+radius&&!seed;y++)for(let x=start.x-radius;x<=start.x+radius;x++)if(Math.abs(x-start.x)+Math.abs(y-start.y)<=radius&&free(x,y)){seed={x,y};break;}}if(!seed)return false;q.push(seed);seen.add(key(seed.x,seed.y));for(let i=0;i<q.length;i++){const p=q[i],k=key(p.x,p.y);if(targetSet.has(k))return true;for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){const x=p.x+dx,y=p.y+dy,nk=key(x,y);if(seen.has(nk)||!free(x,y)||!edgeClear(p.x,p.y,x,y))continue;seen.add(nk);q.push({x,y});}}return false;}
+ function placementPathExists(layout,start,targets,ignoreDesk,n){const key=(x,y)=>x+","+y,free=(x,y)=>{if(x<0||y<0||x>=n||y>=n)return false;const px=x*.5+.25,py=y*.5+.25,debris=garageDebrisReservedZone();if(debris&&px>debris.x&&px<debris.x+debris.w&&py>debris.y&&py<debris.y+debris.h)return false;return !layout.some(o=>{if(o===ignoreDesk)return false;const b=objectPlacementBounds(o);return b&&px>b.x+.025&&px<b.x+b.w-.025&&py>b.y+.025&&py<b.y+b.h-.025;});},edgeClear=(ax,ay,bx,by)=>{const a={x:ax*.5+.25,y:ay*.5+.25},b={x:bx*.5+.25,y:by*.5+.25};return !layout.some(o=>{if(!isWallDecorType(o.type))return false;const r=((Number(o.rot)||0)%2+2)%2;if(r===0&&Math.abs(b.y-a.y)>.001&&((a.y<=o.y&&b.y>=o.y)||(b.y<=o.y&&a.y>=o.y))){const t=(o.y-a.y)/(b.y-a.y),px=a.x+(b.x-a.x)*t;return px>=o.x-.02&&px<=o.x+wallSegmentLength(o)+.02&&(!isDoorWallType(o.type)||Math.abs(px-(o.x+wallSegmentLength(o)/2))>.31);}if(r===1&&Math.abs(b.x-a.x)>.001&&((a.x<=o.x&&b.x>=o.x)||(b.x<=o.x&&a.x>=o.x))){const t=(o.x-a.x)/(b.x-a.x),py=a.y+(b.y-a.y)*t;return py>=o.y-.02&&py<=o.y+wallSegmentLength(o)+.02&&(!isDoorWallType(o.type)||Math.abs(py-(o.y+wallSegmentLength(o)/2))>.31);}return false;});},targetSet=new Set(targets.map(p=>key(p.x,p.y))),q=[],seen=new Set();let seed=null;if(free(start.x,start.y))seed=start;else{for(let radius=1;radius<=2&&!seed;radius++)for(let y=start.y-radius;y<=start.y+radius&&!seed;y++)for(let x=start.x-radius;x<=start.x+radius;x++)if(Math.abs(x-start.x)+Math.abs(y-start.y)<=radius&&free(x,y)){seed={x,y};break;}}if(!seed)return false;q.push(seed);seen.add(key(seed.x,seed.y));for(let i=0;i<q.length;i++){const p=q[i],k=key(p.x,p.y);if(targetSet.has(k))return true;for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){const x=p.x+dx,y=p.y+dy,nk=key(x,y);if(seen.has(nk)||!free(x,y)||!edgeClear(p.x,p.y,x,y))continue;seen.add(nk);q.push({x,y});}}return false;}
  function deskHasOfficeAccess(layout,desk,n){const b=objectPlacementBounds(desk);if(!b)return true;const door=officeEntranceWorldPoint(),start={x:Math.max(0,Math.min(n*2-1,Math.floor(door.x*2))),y:Math.max(0,Math.min(n*2-1,Math.floor(door.z*2)))},targets=[];for(let y=0;y<n*2;y++)for(let x=0;x<n*2;x++){const px=x*.5+.25,py=y*.5+.25,dx=Math.max(b.x-px,0,px-(b.x+b.w)),dy=Math.max(b.y-py,0,py-(b.y+b.h));if(Math.hypot(dx,dy)<=.36)targets.push({x,y});}return placementPathExists(layout,start,targets,desk,n*2);}
  function placementIntersects(a,b,eps=.0001){return a.x<b.x+b.w-eps&&a.x+a.w>b.x+eps&&a.y<b.y+b.h-eps&&a.y+a.h>b.y+eps;}
 function garageDebrisReservedZone(n=currentGridSize()){
  if(state.viewing||activeFloorId!==0)return null;
- const debrisSize=Math.min(1.3,Math.max(1.15,Number(n)*.26)),workerClearance=.10,inset=.40;
- // The compact rubbish pile is pulled 0.45 m away from the back/side wall; reserve only its visible footprint and a thin margin.
- const size=debrisSize+workerClearance;
- return{x:n-size-inset,y:n-size-inset,w:size,h:size};
+ // Four-by-four half-metre cells are reserved exclusively for the fixed rubbish pile.
+ const size=2;if(Number(n)<size)return null;
+ return{x:Number(n)-size,y:Number(n)-size,w:size,h:size};
 }
 function garageDebrisZoneIntersects(bounds){
  const zone=garageDebrisReservedZone();
@@ -10536,7 +10538,9 @@ function endgameResetCompany(startAt="garage",capital=2500){
 function endgameStartDistrictBattle(districtId){
  if(!officeEndgameMap||!officeEndgameClans?.getHolding()){toast("Для захвата районов нужен корпоративный холдинг");return false;}
  const gate=officeEndgameMap.canAttack(districtId);if(!gate.ok){toast(gate.reason==="owned"?"Этот район уже под вашим контролем":"Выберите доступный район");return false;}
- if(towerBattleMenuPhase!=="lobby"&&towerBattleMenuPhase!=="result"){toast("Сначала завершите текущую битву");return false;}
+ if(towerBattleMenuPhase==="battle"||towerBattleMenuPhase==="live"){toast("Сначала завершите активный бой");return false;}
+ if(towerBattleMenuPhase==="searching")towerBattleCancelSearch();
+ if(!["closed","lobby","result"].includes(towerBattleMenuPhase)){toast("Боевой экран занят. Закройте текущую операцию и повторите штурм");return false;}
  if(!window.OfficeTowerBattles||!window.OfficeTowerBattleArena){toast("Боевой модуль не загрузился");return false;}
  const own=towerBattleCurrentPower(),rivalBase=towerBattleChooseOpponent("practice");
  if(!rivalBase){toast("Не удалось подобрать районного соперника");return false;}
