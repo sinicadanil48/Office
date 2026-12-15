@@ -8081,7 +8081,31 @@ function showUpgradeCard(index){
  const coffee=o.type==="coffee",security=o.type==="security",sysadmin=o.type==="sysadmin",reception=o.type==="reception",upgradeable=o.type==="desk"||coffee||security||sysadmin||reception,maxed=(coffee||security||sysadmin)&&level>=4||reception&&level>=2;
  const mitigation=[0,5,10,15,20][Math.min(4,level)]||0;
  const desc=reception?(level===1?"1 работник на стойке · следующий уровень: 2 работника":"2 работника на стойке · максимальный уровень"):security?"Снижение финансового ущерба "+mitigation+"% · базовая защита +25%":sysadmin?"Ремонтирует IT-столы уровня "+level+" и ниже":coffee?"Бонус: "+(25+Math.min(3,level-1)*5)+"% к доходу соседних IT-столов · бодрость 45 сек":(TYPES[o.type].base||0)+"$/сек";
- const controller=o.type==="desk"?threeOfficeControllers.get(o):null,employee=null,workerStatus=controller?({resting:"Спит · нажмите, чтобы взбодрить",working:"Работает",broken:"Компьютер сломан",to_coffee:"Идёт за кофе",drinking:"Пьёт кофе",returning:"Возвращается",needTo:"Идёт за едой/водой",needPause:"Перерыв"}[controller.phase]||"Работает"):"",energy=controller?Math.round(controller.energy??100):0;
+ const controller=o.type==="desk"?threeOfficeControllers.get(o):null,sysadminController=o.type==="sysadmin"?sysadminControllers.get(o):null,sim=o.employeeSim||{},energy=Math.round(controller?.energy??sim.energy??100),mood=Math.round(controller?.mood??sim.mood??100),hunger=Math.round(controller?.hunger??sim.hunger??100),thirst=Math.round(controller?.thirst??sim.thirst??100),stress=Math.round(controller?.stress??sim.stress??0);
+ const employeeGroup=threeFurnitureGroup?.children.find(g=>g.userData?.object===o),employeeCharacters=Array.isArray(employeeGroup?.userData?.characters)?employeeGroup.userData.characters:(employeeGroup?.userData?.character?[employeeGroup.userData.character]:(employeeGroup?.userData?.worker?[employeeGroup.userData.worker]:[]));
+ const workerMeta={
+  desk:{role:"IT-специалист",unit:"IT · РАБОЧЕЕ МЕСТО",icon:"⌨️",description:"Выполняет рабочие задачи и поддерживает базовую производительность офиса."},
+  ceo:{role:"Генеральный директор",unit:"РУКОВОДСТВО КОРПОРАЦИИ",icon:"👔",description:"Повышает доход и престиж корпорации. Центральная фигура управления компанией."},
+  sysadmin:{role:"Системный администратор",unit:"IT · ТЕХНИЧЕСКАЯ ПОДДЕРЖКА",icon:"🛠️",description:"Автоматически диагностирует и ремонтирует компьютеры своего уровня и ниже."},
+  reception:{role:"Администратор ресепшена",unit:"СЛУЖБА ПРИЁМА",icon:"☎️",description:"Встречает посетителей и направляет их к сотрудникам. Второй уровень стойки добавляет второго администратора."},
+  manager:{role:"Офис-менеджер",unit:"АДМИНИСТРАТИВНЫЙ ОТДЕЛ",icon:"📋",description:"Координирует задачи офиса и проводит встречи с посетителями и партнёрами."},
+  agency_studio:{role:"Команда агентства",unit:"КРЕАТИВ И ПРОДЮСИРОВАНИЕ",icon:"🎬",description:"Создаёт контент и ведёт клиентские проекты. Назначай роли сотрудникам в разделе «Бизнес»."},
+  agency_project:{role:"Проектная команда",unit:"УПРАВЛЕНИЕ ПРОЕКТАМИ",icon:"🧩",description:"Планирует задачи, распределяет нагрузку и координирует выполнение клиентских работ."},
+  agency_contract_hub:{role:"Контрактная команда",unit:"ШТАБ КРУПНЫХ КОНТРАКТОВ",icon:"📑",description:"Управляет крупными заказами, бюджетами и этапами исполнения."},
+  media_ads:{role:"Медиа-команда",unit:"РЕКЛАМНЫЙ ОТДЕЛ",icon:"📣",description:"Ведёт рекламные кампании и отвечает за рост аудитории и охват."},
+  media_studio:{role:"Контент-команда",unit:"МЕДИА · ПРОИЗВОДСТВО",icon:"🎥",description:"Производит контент и поддерживает медийные проекты."},
+  trade_terminal:{role:"Торговый аналитик",unit:"ТОРГОВЫЙ ОТДЕЛ",icon:"📦",description:"Отслеживает рыночные сигналы и помогает проводить торговые операции."},
+  invest_terminal:{role:"Инвестиционный аналитик",unit:"ИНВЕСТИЦИОННЫЙ ОТДЕЛ",icon:"📊",description:"Анализирует активы и поддерживает инвестиционный портфель."},
+  itservice:{role:"IT-инженер",unit:"IT · СЕРВИС",icon:"🧰",description:"Выполняет обслуживание рабочих мест и решает технические обращения."},
+  itdev:{role:"Разработчик",unit:"IT · РАЗРАБОТКА",icon:"💻",description:"Создаёт и сопровождает цифровые продукты и внутренние инструменты."},
+  itinfra:{role:"Инженер инфраструктуры",unit:"IT · ИНФРАСТРУКТУРА",icon:"🖥️",description:"Поддерживает серверы, сеть и корпоративную инфраструктуру."},
+  itsec:{role:"Специалист безопасности",unit:"IT · КИБЕРБЕЗОПАСНОСТЬ",icon:"🛡️",description:"Следит за защитой данных, доступами и киберугрозами."}
+ };
+ const profile=workerMeta[o.type],isEmployee=!!profile;
+ const phaseLabel=controller?({resting:"Восстанавливает силы",working:"Работает",broken:"Компьютер неисправен",to_coffee:"Идёт за кофе",drinking:"Перерыв · кофе",returning:"Возвращается на место",needTo:"Идёт за едой или водой",needPause:"Восстанавливает потребности"}[controller.phase]||"На рабочем месте"):sysadminController?({idle:"На рабочем месте",toDesk:"Направляется к компьютеру",repair:"Ремонтирует оборудование",return:"Возвращается к рабочему месту",incidentToTarget:"Выезд на диагностику",incidentDiagnose:"Диагностирует неисправность",incidentRepair:"Устраняет неисправность"}[sysadminController.phase]||"На рабочем месте"):o.type==="reception"?(employeeCharacters.some(ch=>ch.userData?.state==="listen")?"Общается с посетителем":"Принимает посетителей"):o.type==="manager"?(employeeCharacters.some(ch=>ch.userData?.state==="talk")?"Проводит переговоры":"Координирует офис"):"На рабочем месте";
+ const branchCount=o.type.startsWith("agency_")?(Array.isArray(state.businessBonus?.agencyStaff)?state.businessBonus.agencyStaff.length:0):o.type.startsWith("media_")?(businessBranchTeam("media")?.length||0):o.type==="trade_terminal"?(businessBranchTeam("trade")?.length||0):o.type==="invest_terminal"?(businessBranchTeam("invest")?.length||0):o.type.startsWith("it")?(businessBranchTeam("it")?.length||0):0;
+ const employeeCount=Math.max(employeeCharacters.length,branchCount,(["desk","ceo","sysadmin","manager"].includes(o.type)?1:0));
+ const employeeProfile=isEmployee?'<section class="employee-profile"><div class="employee-profile-head"><span class="employee-profile-avatar">'+profile.icon+'</span><div class="employee-profile-identity"><small>'+profile.unit+'</small><b>'+profile.role+'</b><span>Уровень '+level+(o.type==="desk"?" / 4+":security?" / 4":reception?" / 2":"")+' · '+employeeCount+' '+(employeeCount===1?"сотрудник":employeeCount>=2&&employeeCount<=4?"сотрудника":"сотрудников")+'</span></div></div><div class="employee-profile-status"><i></i>'+phaseLabel+'</div>'+(controller?'<div class="employee-profile-metrics"><div><small>Бодрость</small><b>'+energy+'%</b><i><em style="width:'+energy+'%"></em></i></div><div><small>Настроение</small><b>'+mood+'%</b><i><em style="width:'+mood+'%"></em></i></div><div><small>Сытость</small><b>'+hunger+'%</b><i><em style="width:'+hunger+'%"></em></i></div><div><small>Вода</small><b>'+thirst+'%</b><i><em style="width:'+thirst+'%"></em></i></div><div><small>Стресс</small><b>'+stress+'%</b><i><em style="width:'+Math.max(0,100-stress)+'%"></em></i></div></div>':'<div class="employee-profile-facts"><span><small>Штат</small><b>'+employeeCount+'</b></span><span><small>Уровень</small><b>'+level+'</b></span><span><small>Доход</small><b>'+(Number(TYPES[o.type]?.base)||0)+' $/сек</b></span></div>')+'<p>'+profile.description+'</p></section>':"";
  const securityInfo=security?'<div class="cyber-upgrade-info"><b>КИБЕРЗАЩИТА · УРОВЕНЬ '+level+'/4</b><small>Уровень 2: скидка 10% на экстренную защиту · Уровень 3: автоотражение DDoS и шифровальщика · Уровень 4: предупреждение за 60 секунд.</small></div>':"";
  const employeeGuideCopy={
   desk:"Этот сотрудник работает за выбранным компьютером. Следи за бодростью, настроением, сытостью и водой — состояние влияет на его эффективность.",
@@ -8098,9 +8122,8 @@ function showUpgradeCard(index){
   const employeeKey=String(playerId||"local")+":"+String(o.id||[floorTier,o.x,o.y,o.type].join("_")),storageKey="office_employee_intro:"+employeeKey;
   try{if(localStorage.getItem(storageKey)!=="1"){localStorage.setItem(storageKey,"1");employeeGuide='<div class="employee-first-guide"><b>ПЕРВОЕ ЗНАКОМСТВО</b><span>'+escapeHtml(employeeGuideCopy[o.type])+'</span></div>';}}catch(e){}
  }
- $("upgradeCard").innerHTML='<div class="upgrade-top"><div class="upgrade-title-wrap">'+spriteMarkup(o.type,64,level)+'<div><b>'+escapeHtml(name)+'</b><small>Уровень '+level+(o.type==="desk"?" / 4+":security?" / 4":reception?" / 2":"")+" · "+escapeHtml(desc)+'</small></div></div><button id="closeUpgrade">✕</button></div>'+(o.type==="desk"?'<div class="employee-status"><canvas id="employeePortrait" width="58" height="58"></canvas><div><b>'+workerStatus+'</b><small>Настроение '+Math.round(controller?.mood??100)+'% · Бодрость</small><div class="employee-mood"><i style="width:'+energy+'%"></i></div><small>'+energy+'% · '+(energy>75?"Отличное":energy>45?"Нормальное":"Низкое")+' состояние</small><small>🍱 Сытость '+Math.round(controller?.hunger??100)+'% · 💧 Вода '+Math.round(controller?.thirst??100)+'%</small><small>Стресс '+Math.round(controller?.stress??0)+'% · Общение '+Math.round(controller?.social??0)+'%</small></div></div>':"")+securityInfo+employeeGuide+'<div class="upgrade-actions">'+(upgradeable?'<button id="upgradeObject" class="primary" '+(maxed?'disabled':'')+'>'+(maxed?"Максимальный уровень":'Улучшить за '+money(cost))+'</button>':'')+'<button id="sellObject" class="danger" style="margin-top:7px">Продать · вернуть '+money(Math.floor(TYPES[o.type].cost*.5))+'</button></div>';
+ $("upgradeCard").innerHTML='<div class="upgrade-top"><div class="upgrade-title-wrap">'+spriteMarkup(o.type,64,level)+'<div><b>'+escapeHtml(name)+'</b><small>Уровень '+level+(o.type==="desk"?" / 4+":security?" / 4":reception?" / 2":"")+" · "+escapeHtml(desc)+'</small></div></div><button id="closeUpgrade">✕</button></div>'+employeeProfile+securityInfo+employeeGuide+'<div class="upgrade-actions">'+(upgradeable?'<button id="upgradeObject" class="primary" '+(maxed?'disabled':'')+'>'+(maxed?"Максимальный уровень":'Улучшить за '+money(cost))+'</button>':'')+'<button id="sellObject" class="danger" style="margin-top:7px">Продать · вернуть '+money(Math.floor(TYPES[o.type].cost*.5))+'</button></div>';
  $("upgradeCard").classList.add("show");renderAllFurniturePreviews();window.__officeTutorialOnEmployeeOpen?.(o);
- if(o.type==="desk"){const pc=$("employeePortrait"),pr=pc.getContext("2d"),oldCtx=ctx,oldCellW=cellW;pc.width=116;pc.height=116;pr.setTransform(2,0,0,2,0,0);pr.clearRect(0,0,58,58);ctx=pr;cellW=18;drawWorker(29,51,"work",0,false);ctx=oldCtx;cellW=oldCellW;}
  $("closeUpgrade").onclick=()=>$("upgradeCard").classList.remove("show");
  if($("upgradeObject"))$("upgradeObject").onclick=()=>{
   if(maxed)return;if(!devFreeBuild&&state.balance<baseCost){toast("Недостаточно средств");return;}
@@ -11662,5 +11685,30 @@ body.floor-scene-transition #threeRoom{filter:blur(1.1px) brightness(1.14);opaci
 .office-incident-card>small{font-size:8px!important;line-height:1.25!important}
 @media(max-width:420px){.office-incident-backdrop{inset:calc(142px + env(safe-area-inset-top)) 7px auto!important}.office-incident-card{padding:9px 10px!important}.office-incident-actions{gap:5px!important}.office-incident-actions button{padding:6px!important}}
 </style>
+
+<style id="office-employee-profile-polish">
+#upgradeCard .employee-profile{margin:9px 0 7px;padding:10px;border:1px solid rgba(89,169,186,.3);border-radius:13px;background:linear-gradient(135deg,rgba(19,54,76,.72),rgba(12,29,46,.7));color:#eaf3fa}
+#upgradeCard .employee-profile-head{display:flex;align-items:center;gap:9px;min-width:0}
+#upgradeCard .employee-profile-avatar{width:42px;height:42px;flex:0 0 42px;display:grid;place-items:center;border-radius:12px;background:linear-gradient(145deg,#244b63,#162c43);border:1px solid rgba(118,205,216,.3);font-size:21px}
+#upgradeCard .employee-profile-identity{min-width:0;flex:1}
+#upgradeCard .employee-profile-identity small{display:block;color:#81c7d2;font-size:7px;font-weight:900;letter-spacing:.1em;line-height:1.25}
+#upgradeCard .employee-profile-identity b{display:block;margin:2px 0;color:#f1f7fb;font-size:11px;line-height:1.2}
+#upgradeCard .employee-profile-identity span{display:block;color:#a6bacb;font-size:8px}
+#upgradeCard .employee-profile-status{display:flex;align-items:center;gap:6px;margin:8px 0;padding:6px 8px;border-radius:8px;background:rgba(53,110,117,.2);color:#bceee1;font-size:9px;font-weight:800}
+#upgradeCard .employee-profile-status i{width:6px;height:6px;border-radius:50%;background:#50d1a2;box-shadow:0 0 8px #50d1a2}
+#upgradeCard .employee-profile-metrics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+#upgradeCard .employee-profile-metrics>div{min-width:0;padding:6px 7px;border-radius:8px;background:rgba(255,255,255,.045)}
+#upgradeCard .employee-profile-metrics small{font-size:8px;color:#a8becd}
+#upgradeCard .employee-profile-metrics b{float:right;font-size:9px;color:#eff8fc}
+#upgradeCard .employee-profile-metrics i{display:block;height:4px;margin-top:5px;border-radius:6px;background:#344a5d;overflow:hidden}
+#upgradeCard .employee-profile-metrics em{display:block;height:100%;border-radius:6px;background:linear-gradient(90deg,#d9a64e,#56d4a9)}
+#upgradeCard .employee-profile-facts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+#upgradeCard .employee-profile-facts span{min-width:0;padding:7px;border-radius:8px;background:rgba(255,255,255,.045)}
+#upgradeCard .employee-profile-facts small{display:block;font-size:7px;color:#9eb4c6}
+#upgradeCard .employee-profile-facts b{display:block;margin-top:3px;font-size:10px;color:#eaf4fb;overflow-wrap:anywhere}
+#upgradeCard .employee-profile>p{margin:8px 1px 0;color:#b9c9d7;font-size:9px;line-height:1.35}
+@media(max-width:390px){#upgradeCard .employee-profile{padding:8px;margin:7px 0}#upgradeCard .employee-profile-avatar{width:36px;height:36px;flex-basis:36px;font-size:18px}#upgradeCard .employee-profile-identity b{font-size:10px}}
+</style>
+
 </body>
 </html>
