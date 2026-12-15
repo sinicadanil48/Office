@@ -6163,35 +6163,24 @@ function officeClaimAchievement(id){
  save();syncPlayer(false);updateUI();officeOpenQuickPanel("achievements");toast("Достижение получено: "+a.title+" · +"+money(a.reward));haptic();
 }
 function officeInviteColleague(){
- const uid=tgUser?.id?String(tgUser.id):String(playerId||"guest");
- const base=window.location.origin+window.location.pathname,inviteUrl=base+"?ref="+encodeURIComponent(uid);
- const shareText="Присоединяйся к моей офисной корпорации!";
+ const botUrl="https://t.me/OfficeCorporationBot";
+ const shareText="Присоединяйся к нашей игре! Развивай свой небоскрёб вместе с нами.";
  let panel=$("officeInvitePanel");
  if(!panel){
   panel=document.createElement("div");panel.id="officeInvitePanel";
-  panel.innerHTML='<section class="office-invite-card" role="dialog" aria-modal="true" aria-labelledby="officeInviteTitle"><button class="office-invite-close" type="button" data-invite-close aria-label="Закрыть">×</button><div class="office-invite-kicker"><i></i> ПРИГЛАШЕНИЕ В КОРПОРАЦИЮ</div><div class="office-invite-art" aria-hidden="true"><span></span><i></i><b></b><em></em><small></small></div><h2 id="officeInviteTitle">Построим империю вместе</h2><p>Пригласи друга в свой офис. Развивайте корпорации, открывайте этажи и соревнуйтесь на арене.</p><div class="office-invite-link-label">ТВОЯ ПЕРСОНАЛЬНАЯ ССЫЛКА</div><div class="office-invite-url" id="officeInviteUrl"></div><div class="office-invite-actions"><button type="button" class="office-invite-share" data-invite-share>Поделиться приглашением</button><button type="button" class="office-invite-copy" data-invite-copy>Скопировать ссылку</button></div><small class="office-invite-foot">Друг присоединится по твоей персональной ссылке.</small></section>';
+  panel.innerHTML='<section class="office-invite-card" role="dialog" aria-modal="true" aria-labelledby="officeInviteTitle"><button class="office-invite-close" type="button" data-invite-close aria-label="Закрыть">×</button><div class="office-invite-kicker"><i></i> ПРИГЛАШЕНИЕ В ИГРУ</div><div class="office-invite-art" aria-hidden="true"><span></span><i></i><b></b><em></em><small></small></div><h2 id="officeInviteTitle">Построим империю вместе</h2><p>Пригласи друзей в нашу игру. Развивайте небоскрёбы, открывайте этажи и соревнуйтесь на арене.</p><div class="office-invite-actions"><button type="button" class="office-invite-share" data-invite-share>Поделиться игрой</button></div><small class="office-invite-foot">В приглашении будет ссылка на Telegram-бот игры.</small></section>';
   document.body.appendChild(panel);
   panel.addEventListener("click",async event=>{
    if(event.target===panel||event.target.closest("[data-invite-close]")){panel.classList.remove("show");return;}
-   const url=panel.dataset.inviteUrl||"";
-   const copy=async()=>{
-    try{
-     if(navigator.clipboard?.writeText)await navigator.clipboard.writeText(url);
-     else{const field=document.createElement("textarea");field.value=url;field.style.position="fixed";field.style.opacity="0";document.body.appendChild(field);field.select();const ok=document.execCommand("copy");field.remove();if(!ok)throw new Error("copy failed");}
-     toast("Ссылка приглашения скопирована");
-    }catch(error){toast(url);}
-   };
-   if(event.target.closest("[data-invite-copy]")){await copy();return;}
    if(event.target.closest("[data-invite-share]")){
-    const shareUrl="https://t.me/share/url?url="+encodeURIComponent(url)+"&text="+encodeURIComponent(shareText);
+    const shareUrl="https://t.me/share/url?url="+encodeURIComponent(botUrl)+"&text="+encodeURIComponent(shareText);
     if(officeTelegramWebApp?.openTelegramLink){officeTelegramWebApp.openTelegramLink(shareUrl);haptic();return;}
-    if(navigator.share){try{await navigator.share({title:"Корпоративный небоскрёб",text:shareText,url});return;}catch(error){if(error?.name==="AbortError")return;}}
-    await copy();
+    if(navigator.share){try{await navigator.share({title:"Корпоративный небоскрёб",text:shareText,url:botUrl});return;}catch(error){if(error?.name==="AbortError")return;}}
+    if(officeTelegramWebApp?.openLink){officeTelegramWebApp.openLink(botUrl);return;}
+    window.open(botUrl,"_blank","noopener,noreferrer");
    }
   });
  }
- panel.dataset.inviteUrl=inviteUrl;
- $("officeInviteUrl").textContent=inviteUrl;
  panel.classList.add("show");haptic();
 }
 function officeInitQuickActions(){
