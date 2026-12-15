@@ -32,6 +32,7 @@ jobs:
           node --check clanSystem.js
           node --check cityMapSystem.js
           node --check office-exchange.js
+          node --check office-economy.js
           node --check endgame-ui.js
           node --check tower-customization.js
           node - <<'NODE'
@@ -81,6 +82,8 @@ jobs:
         run: node tests/tower-customization.test.js
       - name: Office exchange tests
         run: node tests/office-exchange.test.js
+      - name: Workforce and office economy tests
+        run: node tests/office-economy.test.js
       - name: Interface regression tests
         run: node tests/interface.test.js
       - name: Tutorial progression and garage boundary tests
