@@ -5048,7 +5048,11 @@ if(simulationDt>0&&this.stress>70&&this.conflictCooldown<=0&&Math.random()<simul
    officeHeapPush(this._pathSearch.open,{...st,f:0});
   }
   if(this._pathSearch){
-   const ps=this._pathSearch;let budget=48;
+   // Incremental A* search runs at 30Hz with a slightly larger slice; actual character movement stays at 60Hz.
+   this._pathfindingAccumulator=(this._pathfindingAccumulator||0)+dt;
+   if(this._pathfindingAccumulator<1/30)return false;
+   this._pathfindingAccumulator%=1/30;
+   const ps=this._pathSearch;let budget=64;
    while(budget-->0&&ps.open.length&&!ps.found){
     const cur=officeHeapPop(ps.open),ck=ps.toKey(cur.x,cur.z);if(ps.closed.has(ck))continue;ps.closed.add(ck);ps.iterations++;
     if(cur.x===ps.en.x&&cur.z===ps.en.z){ps.found=cur;break;}
