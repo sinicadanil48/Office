@@ -10199,8 +10199,9 @@ let towerOrbitYaw=.55,towerOrbitPitch=.58,towerOrbitZoom=1.04,towerOrbitPanX=0,t
 })()
 function endgameResetCompany(startAt="garage",capital=2500){
  const persistent=state.endgame,battle=state.towerBattle;
+ const campaignProgress=state.campaignProgress&&typeof state.campaignProgress==="object"&&!Array.isArray(state.campaignProgress)?{...state.campaignProgress}:{};
  resetCorporateProgressState();
- state.endgame=persistent;state.towerBattle=battle;state.balance=Math.max(2500,Math.floor(Number(capital)||2500));state.prestige=0;state.totalEarned=0;
+ state.endgame=persistent;state.towerBattle=battle;state.campaignProgress=campaignProgress;state.balance=Math.max(2500,Math.floor(Number(capital)||2500));state.prestige=0;state.totalEarned=0;
  if(startAt==="floor1"){
   floorLayouts={1:[]};buildingFloors=[{id:1,name:"Этаж 1",label:"ЭТАЖ 01",type:"office",gridSize:7,createdAt:Date.now(),built:true}];activeFloorId=1;gridSize=7;floorTier=1;
   state.floorLayouts=floorLayouts;state.buildingFloors=buildingFloors;state.activeFloorId=1;state.gridSize=7;state.floorTier=1;state.layout=[];
