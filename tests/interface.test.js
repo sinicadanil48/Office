@@ -556,3 +556,7 @@ assert.ok(html.includes("const addPortalClearStrip=(width,thickness,depth,materi
 
 assert.ok(towerCustomizationSource.includes('const clearFrontDoor = face.a === "z" && face.s > 0 && Number(floorIndex) === 0') && towerCustomizationSource.includes("half - .62"), "Bio-Tech climbing vines must leave both sides of the first-floor entrance clear");
 assert.ok(html.includes("if(floorIndex===0&&sign>0)") && html.includes("const width=maxFloorSize+.56,gap=1.18"), "The Bio-Tech first-floor terrace beam must be split around the external entrance");
+
+assert.ok(html.includes("this._simulationAccumulator=(this._simulationAccumulator||0)+Math.max(0,Number(dt)||0)") && html.includes("this._simulationAccumulator>=.20") && html.includes("nearby=currentLayout().filter"), "Employee needs, nearby-object comfort scans and persistent stats must be budgeted at 5Hz while character motion remains on the render cadence");
+assert.ok(html.includes("simulationDt*.045") && html.includes("simulationDt*.065") && html.includes("simulationDt*.012"), "Employee stat decay and social conflict probabilities must use accumulated elapsed time so lowering simulation frequency does not alter their rates");
+assert.ok(html.includes("if(simulationDt>0)this.object.employeeSim={energy:this.energy,hunger:this.hunger"), "Employee simulation snapshots must be persisted at the lower-frequency state tick rather than allocated every frame");
