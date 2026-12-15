@@ -14,6 +14,8 @@
       this.cells = [];
       this.objects = new Map();
       this.walls = [];
+      this.accessExclusionZones = [];
+      this.accessExclusionTypes = new Set();
       this.reset(size);
     }
 
@@ -36,6 +38,28 @@
       );
       this.objects.clear();
       this.walls = [];
+      this.accessExclusionZones = [];
+      this.accessExclusionTypes = new Set();
+    }
+
+    setAccessExclusionZones(zones = [], types = []) {
+      this.accessExclusionZones = (Array.isArray(zones) ? zones : [])
+        .filter(zone =>
+          zone &&
+          [zone.x, zone.y, zone.w, zone.h].every(value => Number.isFinite(Number(value))) &&
+          Number(zone.w) > 0 &&
+          Number(zone.h) > 0
+        )
+        .map(zone => ({
+          x: Number(zone.x),
+          y: Number(zone.y),
+          w: Number(zone.w),
+          h: Number(zone.h),
+        }));
+      this.accessExclusionTypes = new Set(
+        (Array.isArray(types) ? types : []).map(type => String(type)),
+      );
+      return this;
     }
 
     inside(p) {
@@ -332,6 +356,21 @@
         b.passages.some((p) => !this.inside(p))
       ) {
         return { valid: false, reason: "out-of-bounds", ...b };
+      }
+
+      if (
+        this.accessExclusionTypes.has(type) &&
+        [...b.entries, ...b.passages].some(p => {
+          const cell = { x: p.x * 0.5, y: p.z * 0.5, w: 0.5, h: 0.5 };
+          return this.accessExclusionZones.some(zone =>
+            cell.x < zone.x + zone.w - 1e-6 &&
+            cell.x + cell.w > zone.x + 1e-6 &&
+            cell.y < zone.y + zone.h - 1e-6 &&
+            cell.y + cell.h > zone.y + 1e-6
+          );
+        })
+      ) {
+        return { valid: false, reason: "blocked-access-zone", ...b };
       }
 
       if (
