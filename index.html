@@ -6111,17 +6111,33 @@ const OFFICE_ACHIEVEMENTS=[
 function officeDailyDay(){return Math.floor(Date.now()/86400000);}
 function officeDailyStatus(){const daily=state.dailyBonus||{lastClaimDay:-1,streak:0},today=officeDailyDay(),claimed=Number(daily.lastClaimDay)===today,streak=claimed?Math.max(1,Number(daily.streak)||1):(Number(daily.lastClaimDay)===today-1?Math.max(0,Number(daily.streak)||0)+1:1),reward=500+Math.min(6,streak-1)*200;return{claimed,streak,reward};}
 function officeOpenQuickPanel(kind){
- let panel=$("officeQuickPanel");if(!panel){panel=document.createElement("div");panel.id="officeQuickPanel";panel.innerHTML='<div class="office-quick-card"><div class="office-quick-head"><h2 id="officeQuickTitle"></h2><button class="office-quick-close" data-quick-close type="button">Закрыть</button></div><div id="officeQuickContent"></div></div>';document.body.appendChild(panel);panel.addEventListener("click",event=>{if(event.target===panel||event.target.closest("[data-quick-close]")){panel.classList.remove("show");return;}const daily=event.target.closest("[data-daily-claim]");if(daily){officeClaimDaily();return;}const claim=event.target.closest("[data-achievement-claim]");if(claim)officeClaimAchievement(claim.dataset.achievementClaim);});}
+ let panel=$("officeQuickPanel");
+ if(!panel){
+  panel=document.createElement("div");panel.id="officeQuickPanel";
+  panel.innerHTML='<div class="office-quick-card"><div class="office-quick-head"><h2 id="officeQuickTitle"></h2><button class="office-quick-close" data-quick-close type="button">Закрыть</button></div><div id="officeQuickContent"></div></div>';
+  document.body.appendChild(panel);
+  panel.addEventListener("click",event=>{
+   if(event.target===panel||event.target.closest("[data-quick-close]")){panel.classList.remove("show");return;}
+   const daily=event.target.closest("[data-daily-claim]");if(daily){officeClaimDaily();return;}
+   const claim=event.target.closest("[data-achievement-claim]");if(claim)officeClaimAchievement(claim.dataset.achievementClaim);
+  });
+ }
  const title=$("officeQuickTitle"),content=$("officeQuickContent");
  if(kind==="daily"){
-  const d=officeDailyStatus();title.textContent="Ежедневный бонус";
-  content.innerHTML='<div class="office-quick-summary">Заходите каждый день, чтобы увеличивать награду. Серия сейчас: <b>'+d.streak+'</b> дн. Следующая награда: <b class="gold">'+money(d.reward)+'</b>.</div><div class="office-quick-row"><div class="office-quick-icon">🎁</div><div><b>'+(d.claimed?"Сегодня уже получено":"Бонус за вход")+'</b><small>'+(d.claimed?"Следующий бонус будет доступен после смены дня по UTC.":"Награда начисляется один раз за календарный день по UTC.")+'</small></div><button data-daily-claim '+(d.claimed?"disabled":"")+'>'+(d.claimed?"Получено":"Забрать "+money(d.reward))+'</button></div>';
+  const d=officeDailyStatus();title.textContent="Ежедневная награда";
+  const days=Array.from({length:7},(_,i)=>'<span class="'+(i<Math.min(7,d.streak)?"done":"")+'"><i></i><small>ДЕНЬ '+(i+1)+'</small></span>').join("");
+  content.innerHTML='<section class="daily-reward-hero"><div class="daily-reward-heading"><span>НАГРАДА ЗА ВХОД</span><b>СЕРИЯ · '+d.streak+' ДН.</b></div><div class="daily-reward-main"><div class="daily-reward-icon">🎁</div><div><small>СЕГОДНЯШНЯЯ НАГРАДА</small><strong>'+money(d.reward)+'</strong><p>'+(d.claimed?"Сегодняшний бонус уже зачислен. Возвращайтесь завтра.":"Заберите награду за вход и продолжайте серию ежедневных посещений.")+'</p></div></div><div class="daily-reward-days">'+days+'</div><div class="daily-reward-bottom"><span>Ежедневная серия повышает награду до <b>$1 700</b>.</span><button data-daily-claim '+(d.claimed?"disabled":"")+'>'+(d.claimed?"✓ Получено":"Забрать награду")+'</button></div></section><div class="office-quick-summary">Новая серия начинается после календарного дня без входа. День сменяется по UTC.</div>';
  }else{
   title.textContent="Достижения";
   const claimed=Array.isArray(state.achievementClaims)?state.achievementClaims:[];
-  let completed=0;
-  content.innerHTML=OFFICE_ACHIEVEMENTS.map(a=>{const progress=Math.max(0,Number(a.progress())||0),done=progress>=a.goal,isClaimed=claimed.includes(a.id);if(done)completed++;const visual=Math.min(100,progress/a.goal*100);return '<div class="office-quick-row"><div class="office-quick-icon">'+a.icon+'</div><div><b>'+a.title+'</b><small>'+a.desc+'<br>Прогресс: '+Math.min(progress,a.goal).toLocaleString("ru-RU")+' / '+a.goal.toLocaleString("ru-RU")+' · награда '+money(a.reward)+'</small><div style="height:4px;background:#30445e;border-radius:4px;margin-top:6px;overflow:hidden"><i style="display:block;width:'+visual+'%;height:100%;background:#d9a64a"></i></div></div><button data-achievement-claim="'+a.id+'" '+(!done||isClaimed?"disabled":"")+'>'+(isClaimed?"Получено":done?"Забрать":"Выполнить")+'</button></div>';}).join("");
-  content.insertAdjacentHTML("afterbegin",'<div class="office-quick-summary">Выполнено условий: <b>'+completed+' / '+OFFICE_ACHIEVEMENTS.length+'</b>. Награды за каждое достижение можно забрать один раз.</div>');
+  let completed=0,claimable=0;
+  const cards=OFFICE_ACHIEVEMENTS.map(a=>{
+   const progress=Math.max(0,Number(a.progress())||0),done=progress>=a.goal,isClaimed=claimed.includes(a.id);
+   if(done)completed++;if(done&&!isClaimed)claimable++;
+   const visual=Math.min(100,progress/a.goal*100);
+   return '<article class="office-achievement-card '+(done?"ready ":"")+(isClaimed?"claimed":"")+'"><div class="office-achievement-symbol">'+a.icon+'</div><div class="office-achievement-main"><div class="office-achievement-top"><b>'+a.title+'</b><span>+'+money(a.reward)+'</span></div><small>'+a.desc+'</small><div class="office-achievement-progress"><i style="width:'+visual+'%"></i></div><div class="office-achievement-meta"><span>'+Math.min(progress,a.goal).toLocaleString("ru-RU")+' / '+a.goal.toLocaleString("ru-RU")+'</span><span>'+(isClaimed?"ПОЛУЧЕНО":done?"ГОТОВО":"В РАБОТЕ")+'</span></div></div><button data-achievement-claim="'+a.id+'" '+(!done||isClaimed?"disabled":"")+'>'+(isClaimed?"✓":done?"Забрать":"В пути")+'</button></article>';
+  }).join("");
+  content.innerHTML='<div class="office-achievement-summary"><div><small>ВЫПОЛНЕНО</small><b>'+completed+' <i>/ '+OFFICE_ACHIEVEMENTS.length+'</i></b></div><div><small>ДОСТУПНО НАГРАД</small><b>'+claimable+'</b></div><div class="office-achievement-summary-track"><i style="width:'+(completed/OFFICE_ACHIEVEMENTS.length*100)+'%"></i></div></div><div class="office-achievement-list">'+cards+'</div>';
  }
  panel.classList.add("show");haptic();
 }
@@ -6140,11 +6156,34 @@ function officeClaimAchievement(id){
 function officeInviteColleague(){
  const uid=tgUser?.id?String(tgUser.id):String(playerId||"guest");
  const base=window.location.origin+window.location.pathname,inviteUrl=base+"?ref="+encodeURIComponent(uid);
- const shareUrl="https://t.me/share/url?url="+encodeURIComponent(inviteUrl)+"&text="+encodeURIComponent("Присоединяйся к моей офисной корпорации!");
- if(officeTelegramWebApp?.openTelegramLink){officeTelegramWebApp.openTelegramLink(shareUrl);haptic();return;}
- if(navigator.share){navigator.share({title:"Корпоративный небоскрёб",text:"Присоединяйся к моей офисной корпорации!",url:inviteUrl}).catch(()=>{});return;}
- if(navigator.clipboard?.writeText){navigator.clipboard.writeText(inviteUrl).then(()=>toast("Ссылка приглашения скопирована")).catch(()=>toast(inviteUrl));return;}
- toast(inviteUrl);
+ const shareText="Присоединяйся к моей офисной корпорации!";
+ let panel=$("officeInvitePanel");
+ if(!panel){
+  panel=document.createElement("div");panel.id="officeInvitePanel";
+  panel.innerHTML='<section class="office-invite-card" role="dialog" aria-modal="true" aria-labelledby="officeInviteTitle"><button class="office-invite-close" type="button" data-invite-close aria-label="Закрыть">×</button><div class="office-invite-kicker"><i></i> ПРИГЛАШЕНИЕ В КОРПОРАЦИЮ</div><div class="office-invite-art" aria-hidden="true"><span></span><i></i><b></b><em></em><small></small></div><h2 id="officeInviteTitle">Построим империю вместе</h2><p>Пригласи друга в свой офис. Развивайте корпорации, открывайте этажи и соревнуйтесь на арене.</p><div class="office-invite-link-label">ТВОЯ ПЕРСОНАЛЬНАЯ ССЫЛКА</div><div class="office-invite-url" id="officeInviteUrl"></div><div class="office-invite-actions"><button type="button" class="office-invite-share" data-invite-share>Поделиться приглашением</button><button type="button" class="office-invite-copy" data-invite-copy>Скопировать ссылку</button></div><small class="office-invite-foot">Друг присоединится по твоей персональной ссылке.</small></section>';
+  document.body.appendChild(panel);
+  panel.addEventListener("click",async event=>{
+   if(event.target===panel||event.target.closest("[data-invite-close]")){panel.classList.remove("show");return;}
+   const url=panel.dataset.inviteUrl||"";
+   const copy=async()=>{
+    try{
+     if(navigator.clipboard?.writeText)await navigator.clipboard.writeText(url);
+     else{const field=document.createElement("textarea");field.value=url;field.style.position="fixed";field.style.opacity="0";document.body.appendChild(field);field.select();const ok=document.execCommand("copy");field.remove();if(!ok)throw new Error("copy failed");}
+     toast("Ссылка приглашения скопирована");
+    }catch(error){toast(url);}
+   };
+   if(event.target.closest("[data-invite-copy]")){await copy();return;}
+   if(event.target.closest("[data-invite-share]")){
+    const shareUrl="https://t.me/share/url?url="+encodeURIComponent(url)+"&text="+encodeURIComponent(shareText);
+    if(officeTelegramWebApp?.openTelegramLink){officeTelegramWebApp.openTelegramLink(shareUrl);haptic();return;}
+    if(navigator.share){try{await navigator.share({title:"Корпоративный небоскрёб",text:shareText,url});return;}catch(error){if(error?.name==="AbortError")return;}}
+    await copy();
+   }
+  });
+ }
+ panel.dataset.inviteUrl=inviteUrl;
+ $("officeInviteUrl").textContent=inviteUrl;
+ panel.classList.add("show");haptic();
 }
 function officeInitQuickActions(){
  const actions=document.createElement("div");actions.id="officeQuickActions";actions.innerHTML='<button type="button" aria-label="Достижения" title="Достижения">🏆</button><button type="button" aria-label="Ежедневный бонус" title="Ежедневный бонус">🎁</button>';
@@ -9816,23 +9855,35 @@ setInterval(()=>{if(!document.hidden)syncPlayer(false);},15000);setInterval(()=>
 /* SYSADMIN + COMPUTER BREAKDOWN SYSTEM */
 
 function sysadminTryManualRepair(event){
- if(state.viewing||!threeCamera||!threeFurnitureGroup||event.button!==0)return;
- const rect=canvas.getBoundingClientRect();threePointer.x=((event.clientX-rect.left)/rect.width)*2-1;threePointer.y=-((event.clientY-rect.top)/rect.height)*2+1;
+ if(state.viewing||!threeCamera||!threeFurnitureGroup||(event.button!==undefined&&event.button!==0))return;
+ const rect=canvas.getBoundingClientRect();if(!rect.width||!rect.height)return;
+ threePointer.x=((event.clientX-rect.left)/rect.width)*2-1;threePointer.y=-((event.clientY-rect.top)/rect.height)*2+1;
  threeRaycaster.setFromCamera(threePointer,threeCamera);
  const hits=threeRaycaster.intersectObjects(threeFurnitureGroup.children,true);
+ let desk=null;
  for(const hit of hits){
-  let node=hit.object,screenHit=false;while(node&&node.parent!==threeFurnitureGroup){if(node.userData?.breakdownScreen)screenHit=true;node=node.parent;}
-  const desk=node?.userData?.object;if(!screenHit||!desk||desk.type!=="desk"||!sysadminIsBroken(desk))continue;
-  event.preventDefault();event.stopImmediatePropagation();
-  const capable=currentLayout().some(o=>o.type==="sysadmin"&&Number(o.level||1)>=Number(desk.level||1));if(capable){sysadminNotify("Сисадмин уже направляется на ремонт.");return;}const maxAdmin=currentLayout().filter(o=>o.type==="sysadmin").reduce((m,o)=>Math.max(m,Number(o.level)||1),0);if(maxAdmin>0&&maxAdmin<Number(desk.level||1))sysadminNotify("Требуется Сисадмин ур. "+(Number(desk.level)||1)+" (или ручной ремонт)");
-  const price=150*Math.max(1,Math.min(4,Number(desk.level)||1));
-  if(state.balance<price){sysadminNotify("Недостаточно средств для ремонта: $"+price);return;}
-  if(!confirm("Сломанный компьютер. Выполнить самостоятельный ремонт за $"+price+"?"))return;
-  state.balance-=price;sysadminSetBroken(desk,false);sysadminRepairCoachDone();save();updateUI();sysadminNotify("КОМПЬЮТЕР ВОССТАНОВЛЕН · Ремонт выполнен самостоятельно. Списано $"+price,true);return;
+  let node=hit.object;
+  while(node&&node!==threeFurnitureGroup){
+   const candidate=node.userData?.object;
+   if(candidate?.type==="desk"&&sysadminIsBroken(candidate)){desk=candidate;break;}
+   node=node.parent;
+  }
+  if(desk)break;
  }
+ if(!desk)return;
+ event.preventDefault();event.stopImmediatePropagation();
+ const capable=currentLayout().some(o=>o.type==="sysadmin"&&Number(o.level||1)>=Number(desk.level||1));
+ if(capable){sysadminNotify("Сисадмин уже направляется на ремонт.");return;}
+ const maxAdmin=currentLayout().filter(o=>o.type==="sysadmin").reduce((m,o)=>Math.max(m,Number(o.level)||1),0);
+ if(maxAdmin>0&&maxAdmin<Number(desk.level||1))sysadminNotify("Требуется Сисадмин ур. "+(Number(desk.level)||1)+" (или ручной ремонт)");
+ const price=150*Math.max(1,Math.min(4,Number(desk.level)||1));
+ if(state.balance<price){sysadminNotify("Недостаточно средств для ремонта: $"+price);return;}
+ if(!confirm("Сломанный компьютер. Выполнить самостоятельный ремонт за $"+price+"?"))return;
+ state.balance-=price;sysadminSetBroken(desk,false);sysadminRepairCoachDone();save();updateUI();
+ sysadminNotify("КОМПЬЮТЕР ВОССТАНОВЛЕН · Ремонт выполнен самостоятельно. Списано $"+price,true);return;
 }
-canvas.addEventListener("click",sysadminTryManualRepair);
-
+canvas.addEventListener("pointerdown",sysadminTryManualRepair,{capture:true});
+canvas.addEventListener("click",sysadminTryManualRepair,{capture:true});
 let sysadminBrokenDesks = {};
 let sysadminNextBreakAt = Date.now() + 45000 + Math.random()*45000;
 const sysadminControllers = new Map();
@@ -10920,7 +10971,7 @@ body.office-intro-playing #officeGrowthCinematic{display:block!important;visibil
 <div id="officeRepairCoach" aria-live="polite" aria-atomic="true">
  <section class="repair-coach-card">
   <div class="repair-coach-heading"><span class="repair-coach-indicator"></span><b>ПЕРВЫЙ СБОЙ КОМПЬЮТЕРА</b><button type="button" id="officeRepairCoachDismiss" aria-label="Закрыть подсказку">×</button></div>
-  <p id="officeRepairCoachCopy">Компьютер сотрудника неисправен. Нажми прямо на выделенный монитор, чтобы запустить ремонт.</p>
+  <p id="officeRepairCoachCopy">Нажми на стол или монитор неисправного компьютера, чтобы запустить ремонт.</p>
  </section>
 </div>
 <script>
@@ -11482,6 +11533,103 @@ body.floor-scene-transition #threeRoom{filter:blur(1.1px) brightness(1.14);opaci
 #buildingFloorSwitcher .elevator-digit{font-size:24px!important}
 #buildingFloorSwitcher .elevator-brand{font-size:7px!important}
 @media(prefers-reduced-motion:reduce){.page.modal-page .settings-action,.page.modal-page .settings-toggle,#buildingFloorSwitcher .floor-purchase-track i{transition:none!important}}
+</style>
+
+<style id="office-requested-polish-20261215">
+#towerOverviewUI .tower-overview-toolbar{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"title actions" "tabs tabs";align-items:center;gap:10px;padding:12px;border-color:rgba(132,177,200,.25);background:linear-gradient(145deg,rgba(8,23,39,.94),rgba(7,15,28,.9));box-shadow:0 16px 38px rgba(0,0,0,.4)}
+#towerOverviewUI .tower-overview-title{grid-area:title;min-width:0}
+#towerOverviewUI .tower-overview-title small{font-size:8px;letter-spacing:.14em;color:#89a9bb}
+#towerOverviewUI .tower-overview-title b{font-size:12px;line-height:1.2;color:#edf8fb;letter-spacing:.035em}
+#towerOverviewUI #towerOverviewStatus{display:block;margin-top:5px;color:#91c9c4;font-size:9px;font-weight:800;letter-spacing:.06em}
+#towerOverviewUI .tower-overview-actions{grid-area:actions}
+#towerOverviewUI #towerOverviewClose{padding:9px 11px;border-color:rgba(116,190,186,.38);background:linear-gradient(145deg,#244d55,#16333e);color:#d8fff7;border-radius:11px;white-space:nowrap}
+#towerOverviewUI .tower-overview-tabs{grid-area:tabs;display:flex;gap:6px;padding:4px;border:1px solid rgba(123,162,183,.2);border-radius:13px;background:rgba(2,10,20,.48);pointer-events:auto}
+#towerOverviewUI .tower-overview-tab{flex:1;min-height:36px;display:grid;place-items:center;padding:7px 10px;border:1px solid transparent;border-radius:9px;background:transparent;color:#9eb4c5;font-size:10px;font-weight:850;letter-spacing:.02em;text-align:center}
+#towerOverviewUI .tower-overview-tab.active{border-color:rgba(87,203,187,.36);background:linear-gradient(145deg,rgba(43,117,112,.42),rgba(21,62,70,.46));color:#d8fff6;box-shadow:inset 0 1px rgba(255,255,255,.07)}
+#towerOverviewUI .tower-overview-footer{border-color:rgba(132,177,200,.2);background:rgba(7,19,32,.88);color:#b4cbd7}
+@media(max-width:390px){#towerOverviewUI .tower-overview-toolbar{left:8px;right:8px;top:calc(8px + env(safe-area-inset-top));padding:10px;gap:8px}#towerOverviewUI .tower-overview-title b{font-size:10px}#towerOverviewUI .tower-overview-title small{font-size:7px}#towerOverviewUI #towerOverviewClose{padding:8px;font-size:9px}#towerOverviewUI .tower-overview-tab{min-height:33px;font-size:9px}}
+.battle-nav-btn:not(.active){color:#859db5!important;background:transparent!important;border-color:transparent!important;box-shadow:none!important}
+.battle-nav-btn:not(.active) .ni{color:inherit!important;filter:none!important}
+.battle-nav-btn:not(.active) span:last-child{font-weight:750!important;letter-spacing:.01em!important}
+.battle-nav-btn:after{display:none!important}
+#page-office .cab-save-panel{border:1px solid rgba(226,91,104,.42)!important;background:linear-gradient(145deg,rgba(77,28,39,.92),rgba(39,18,29,.96))!important;box-shadow:inset 0 1px rgba(255,220,220,.045),0 8px 24px rgba(24,0,8,.2)!important}
+#page-office .cab-save-panel h3{color:#ffc0c5}
+#page-office .cab-save-panel .muted{color:#d8aab1}
+#page-office .cab-save-panel #resetBtn{width:100%;margin-top:11px;padding:11px 13px;border:1px solid rgba(255,143,151,.56);border-radius:11px;background:linear-gradient(145deg,#9a2938,#641b2a);color:#fff0f1;font-weight:900;box-shadow:0 7px 18px rgba(104,16,34,.24)}
+#page-office .cab-save-panel #resetBtn:active{transform:translateY(1px);background:#571522}
+#officeQuickPanel .office-quick-card{width:min(100%,520px);max-height:min(84vh,760px);padding:16px;border-color:rgba(119,168,196,.3);background:radial-gradient(ellipse at 85% 0%,rgba(54,151,154,.16),transparent 42%),linear-gradient(155deg,#1a2c43,#0a1422)}
+#officeQuickPanel .office-quick-head{margin-bottom:14px}
+#officeQuickPanel .office-quick-head h2{font-size:17px;letter-spacing:-.02em}
+#officeQuickPanel .office-quick-close{border:1px solid rgba(138,174,197,.25);background:rgba(117,151,178,.12);color:#d4e5f1}
+.daily-reward-hero{padding:15px;border:1px solid rgba(235,193,111,.29);border-radius:17px;background:radial-gradient(ellipse at 15% 0%,rgba(224,175,88,.19),transparent 50%),linear-gradient(145deg,#26394d,#172638 72%);box-shadow:inset 0 1px rgba(255,255,255,.06)}
+.daily-reward-heading{display:flex;justify-content:space-between;align-items:center;gap:8px;color:#e8c781;font-size:9px;font-weight:950;letter-spacing:.12em}
+.daily-reward-heading b{padding:6px 8px;border:1px solid rgba(231,191,112,.22);border-radius:8px;background:rgba(5,14,25,.25);font-size:8px;letter-spacing:.05em}
+.daily-reward-main{display:flex;align-items:center;gap:13px;margin:17px 0}
+.daily-reward-icon{width:58px;height:58px;flex:0 0 58px;display:grid;place-items:center;border:1px solid rgba(245,207,135,.33);border-radius:16px;background:linear-gradient(145deg,#70582f,#3c352b);font-size:29px;box-shadow:0 9px 22px rgba(0,0,0,.18)}
+.daily-reward-main>div:last-child{min-width:0}
+.daily-reward-main small{display:block;color:#a8bed0;font-size:8px;font-weight:900;letter-spacing:.12em}
+.daily-reward-main strong{display:block;margin-top:3px;color:#ffe0a0;font-size:29px;line-height:1.1;font-variant-numeric:tabular-nums}
+.daily-reward-main p{margin:5px 0 0;color:#b8cbd8;font-size:10px;line-height:1.4}
+.daily-reward-days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px;margin:13px 0}
+.daily-reward-days>span{display:grid;justify-items:center;gap:6px;padding:8px 2px 6px;border:1px solid rgba(127,160,185,.16);border-radius:9px;background:rgba(5,14,26,.28)}
+.daily-reward-days>span i{width:8px;height:8px;border-radius:50%;background:#40566c}
+.daily-reward-days>span.done{border-color:rgba(83,198,168,.32);background:rgba(32,119,95,.12)}
+.daily-reward-days>span.done i{background:#75d8b7;box-shadow:0 0 9px rgba(117,216,183,.48)}
+.daily-reward-days>span small{color:#91a9bc;font-size:6px;font-weight:900;letter-spacing:.04em}
+.daily-reward-bottom{display:flex;align-items:center;justify-content:space-between;gap:10px;padding-top:12px;border-top:1px solid rgba(151,180,200,.16)}
+.daily-reward-bottom>span{color:#a7bac9;font-size:9px;line-height:1.35}
+.daily-reward-bottom>span b{color:#f3d28e}
+.daily-reward-bottom button{flex:0 0 auto;min-height:38px;padding:8px 12px;border:1px solid #e4ba70;border-radius:10px;background:linear-gradient(145deg,#a87834,#704b20);color:#fff0c8;font-size:10px;font-weight:950}
+.daily-reward-bottom button:disabled{border-color:#516779;background:#293b4e;color:#a5b4c0}
+#officeQuickPanel .office-quick-summary{margin-top:10px;border-color:rgba(126,165,190,.18);background:rgba(9,20,34,.64);color:#a9bdcb}
+.office-achievement-summary{display:grid;grid-template-columns:1fr 1fr;gap:10px;position:relative;padding:13px;margin-bottom:11px;border:1px solid rgba(109,172,188,.23);border-radius:14px;background:linear-gradient(120deg,rgba(29,91,96,.23),rgba(27,45,65,.58))}
+.office-achievement-summary>div:not(.office-achievement-summary-track){display:grid;gap:4px}
+.office-achievement-summary small{color:#91aabd;font-size:7px;font-weight:950;letter-spacing:.1em}
+.office-achievement-summary b{color:#edf7f8;font-size:20px;font-variant-numeric:tabular-nums}
+.office-achievement-summary b i{color:#8199ad;font-size:11px;font-style:normal}
+.office-achievement-summary-track{grid-column:1/-1;height:5px;overflow:hidden;border-radius:6px;background:#253c50}
+.office-achievement-summary-track i{display:block;height:100%;border-radius:inherit;background:linear-gradient(90deg,#4baea5,#e2bf79)}
+.office-achievement-list{display:grid;gap:8px}
+.office-achievement-card{display:grid;grid-template-columns:39px minmax(0,1fr) auto;gap:9px;align-items:center;padding:10px;border:1px solid rgba(124,157,183,.15);border-radius:13px;background:linear-gradient(145deg,rgba(29,48,68,.8),rgba(12,25,41,.82))}
+.office-achievement-card.ready{border-color:rgba(214,174,99,.29);background:linear-gradient(145deg,rgba(65,53,35,.38),rgba(16,30,45,.85))}
+.office-achievement-card.claimed{opacity:.72}
+.office-achievement-symbol{width:37px;height:37px;display:grid;place-items:center;border-radius:11px;background:rgba(117,151,181,.14);font-size:19px}
+.office-achievement-main{min-width:0}
+.office-achievement-top{display:flex;align-items:center;justify-content:space-between;gap:6px}
+.office-achievement-top b{overflow:hidden;color:#e5f1f7;font-size:10px;text-overflow:ellipsis;white-space:nowrap}
+.office-achievement-top span{flex:0 0 auto;color:#e6c27f;font-size:8px;font-weight:950}
+.office-achievement-main>small{display:block;margin-top:3px;color:#9eb2c3;font-size:8px;line-height:1.35}
+.office-achievement-progress{height:4px;margin-top:7px;overflow:hidden;border-radius:5px;background:#2c4358}
+.office-achievement-progress i{display:block;height:100%;border-radius:inherit;background:linear-gradient(90deg,#50b9a9,#e4bf79)}
+.office-achievement-meta{display:flex;justify-content:space-between;gap:6px;margin-top:4px;color:#7f9aaf;font-size:7px;font-weight:850;letter-spacing:.04em}
+.office-achievement-card>button{min-width:62px;padding:7px 8px;border:1px solid rgba(216,178,108,.35);border-radius:9px;background:rgba(126,87,35,.25);color:#f5dba5;font-size:8px;font-weight:950}
+.office-achievement-card>button:disabled{border-color:rgba(114,143,166,.14);background:rgba(85,109,130,.11);color:#8196a8}
+@media(max-width:390px){#officeQuickPanel{padding-left:8px;padding-right:8px}#officeQuickPanel .office-quick-card{padding:12px}.daily-reward-hero{padding:11px}.daily-reward-main strong{font-size:25px}.daily-reward-bottom{align-items:stretch;flex-direction:column}.daily-reward-bottom button{width:100%}.office-achievement-card{grid-template-columns:32px minmax(0,1fr) auto;gap:7px;padding:8px}.office-achievement-symbol{width:31px;height:31px;font-size:16px}.office-achievement-top b{font-size:9px}.office-achievement-card>button{min-width:50px;padding:7px 5px;font-size:7px}}
+#officeInvitePanel{display:none;position:fixed;inset:0;z-index:12000;align-items:center;justify-content:center;padding:20px;background:rgba(2,8,17,.8);backdrop-filter:blur(11px)}
+#officeInvitePanel.show{display:flex}
+.office-invite-card{position:relative;width:min(100%,380px);overflow:hidden;padding:22px;border:1px solid rgba(119,203,197,.3);border-radius:22px;background:radial-gradient(ellipse at 50% 0%,rgba(73,177,169,.2),transparent 45%),linear-gradient(155deg,#172e43,#0a1525 76%);box-shadow:0 28px 80px rgba(0,0,0,.58);text-align:center}
+.office-invite-close{position:absolute;top:11px;right:11px;width:32px;height:32px;border:1px solid rgba(151,184,204,.19);border-radius:10px;background:rgba(9,20,32,.55);color:#d6e6ef;font-size:20px}
+.office-invite-kicker{display:flex;justify-content:center;align-items:center;gap:7px;color:#9ad9d0;font-size:8px;font-weight:950;letter-spacing:.15em}
+.office-invite-kicker i{width:6px;height:6px;border-radius:50%;background:#65d7c6;box-shadow:0 0 10px #65d7c6}
+.office-invite-art{position:relative;height:118px;margin:17px 0 13px;overflow:hidden;border:1px solid rgba(124,190,192,.18);border-radius:16px;background:linear-gradient(180deg,#19374b,#0d1d30 78%,#0a1423)}
+.office-invite-art:before{content:"";position:absolute;left:0;right:0;bottom:0;height:35px;background:linear-gradient(180deg,transparent,rgba(23,54,67,.85))}
+.office-invite-art span,.office-invite-art i,.office-invite-art b,.office-invite-art em,.office-invite-art small{position:absolute;bottom:22px;width:42px;border:1px solid rgba(123,202,198,.55);border-bottom:0;border-radius:5px 5px 0 0;background:linear-gradient(180deg,rgba(65,132,147,.68),rgba(21,51,70,.96));box-shadow:inset 0 0 12px rgba(96,198,185,.12)}
+.office-invite-art span{left:calc(50% - 21px);height:83px;width:46px}
+.office-invite-art i{left:calc(50% - 70px);height:54px;width:33px;opacity:.8}
+.office-invite-art b{left:calc(50% + 37px);height:65px;width:36px;opacity:.85}
+.office-invite-art em{left:calc(50% - 105px);height:35px;width:26px;opacity:.55}
+.office-invite-art small{left:calc(50% + 78px);height:43px;width:25px;opacity:.6}
+.office-invite-art span:after,.office-invite-art i:after,.office-invite-art b:after,.office-invite-art em:after,.office-invite-art small:after{content:"";position:absolute;inset:9px 6px;background:repeating-linear-gradient(90deg,rgba(145,223,218,.65) 0 3px,transparent 3px 11px),repeating-linear-gradient(0deg,transparent 0 10px,rgba(145,223,218,.4) 10px 12px)}
+.office-invite-card h2{margin:0;color:#f1f8fb;font-size:22px;letter-spacing:-.035em}
+.office-invite-card>p{margin:9px auto 16px;max-width:310px;color:#a9c0cf;font-size:11px;line-height:1.5}
+.office-invite-link-label{margin-bottom:6px;text-align:left;color:#87a4b9;font-size:7px;font-weight:950;letter-spacing:.13em}
+.office-invite-url{overflow:hidden;padding:11px 12px;border:1px solid rgba(120,172,191,.2);border-radius:10px;background:rgba(3,12,23,.5);color:#d3e8ee;font-size:10px;text-align:left;text-overflow:ellipsis;white-space:nowrap}
+.office-invite-actions{display:grid;gap:8px;margin-top:12px}
+.office-invite-actions button{min-height:42px;border-radius:11px;font-size:10px;font-weight:950}
+.office-invite-share{border:1px solid rgba(97,210,195,.56);background:linear-gradient(145deg,#287d79,#165357);color:#edfffb;box-shadow:0 8px 22px rgba(18,115,105,.18)}
+.office-invite-copy{border:1px solid rgba(134,169,193,.24);background:rgba(83,116,143,.13);color:#c6d9e7}
+.office-invite-foot{display:block;margin-top:11px;color:#718da3;font-size:8px}
+@media(max-width:380px){.office-invite-card{padding:18px 15px}.office-invite-card h2{font-size:19px}}
 </style>
 </body>
 </html>
