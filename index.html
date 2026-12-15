@@ -6114,6 +6114,49 @@ const OFFICE_ACHIEVEMENTS=[
 ];
 function officeDailyDay(){return Math.floor(Date.now()/86400000);}
 function officeDailyStatus(){const daily=state.dailyBonus||{lastClaimDay:-1,streak:0},today=officeDailyDay(),claimed=Number(daily.lastClaimDay)===today,streak=claimed?Math.max(1,Number(daily.streak)||1):(Number(daily.lastClaimDay)===today-1?Math.max(0,Number(daily.streak)||0)+1:1),reward=500+Math.min(6,streak-1)*200;return{claimed,streak,reward};}
+function officeEmployeeRoster(){
+ const roster=[],counts={};
+ const add=(name,icon,department,location,status="В офисе",floorId=null)=>{
+  counts[name]=(counts[name]||0)+1;
+  roster.push({name:counts[name]>1?name+" №"+counts[name]:name,icon,department,location,status,floorId});
+ };
+ const floorName=id=>{
+  const n=Number(id),floor=(Array.isArray(buildingFloors)?buildingFloors:[]).find(item=>Number(item?.id)===n);
+  return n===0?"Гараж":String(floor?.label||floor?.name||("Этаж "+String(n).padStart(2,"0")));
+ };
+ const floorStaff={
+  desk:{name:"IT-специалист",icon:"⌨️",department:"IT · рабочие места"},
+  ceo:{name:"Генеральный директор",icon:"👔",department:"Руководство"},
+  sysadmin:{name:"Системный администратор",icon:"🛠️",department:"IT · техническая поддержка"},
+  reception:{name:"Администратор ресепшена",icon:"☎️",department:"Служба приёма"},
+  manager:{name:"Офис-менеджер",icon:"📋",department:"Административный отдел"},
+  itservice:{name:"IT-инженер",icon:"🧰",department:"IT · сервис"},
+  itdev:{name:"Разработчик",icon:"💻",department:"IT · разработка"},
+  itinfra:{name:"Инженер инфраструктуры",icon:"🖥️",department:"IT · инфраструктура"},
+  itsec:{name:"Специалист безопасности",icon:"🛡️",department:"IT · кибербезопасность"}
+ };
+ Object.entries(floorLayouts||{}).forEach(([floorId,objects])=>{
+  (Array.isArray(objects)?objects:[]).forEach(object=>{
+   const profile=floorStaff[object?.type];if(!profile)return;
+   const level=Math.max(1,Number(object.level)||1),quantity=object.type==="reception"&&level>=2?2:1,location=floorName(floorId)+(object.type==="desk"||object.type==="sysadmin"?" · уровень "+level:"");
+   for(let i=0;i<quantity;i++)add(profile.name,profile.icon,profile.department,location,"В офисе",Number(floorId));
+  });
+ });
+ const business=state.businessBonus&&typeof state.businessBonus==="object"?state.businessBonus:{};
+ const agencyStaff=Array.isArray(business.agencyStaff)?business.agencyStaff:[];
+ agencyStaff.forEach(person=>{
+  const role=AGENCY_STAFF_ROLES.find(item=>item.id===person?.role);
+  add(role?.name||"Специалист агентства",role?.icon||"👤","Агентство","Корпоративный штат",person?.assigned===false?"Не назначен":"В офисе",null);
+ });
+ const branchStaff=Array.isArray(business.branchOps?.staff)?business.branchOps.staff:[];
+ branchStaff.forEach(person=>{
+  const role=BUSINESS_BRANCH_STAFF_ROLES.find(item=>item.id===person?.role);
+  if(!role)return;
+  const department=role.kind==="media"?"Медиа":role.kind==="trade"?"Торговля":role.kind==="invest"?"Инвестиции":"Специализированный отдел";
+  add(role.name,role.icon,department,"Корпоративный штат",person.assigned===false?"Не назначен":"В офисе",null);
+ });
+ return roster;
+}
 function officeOpenQuickPanel(kind){
  let panel=$("officeQuickPanel");
  if(!panel){
@@ -6128,10 +6171,11 @@ function officeOpenQuickPanel(kind){
  }
  const title=$("officeQuickTitle"),content=$("officeQuickContent");
  if(kind==="employee"){
-  const desks=state.layout.filter(o=>o&&o.type==="desk"),total=desks.length,topLevel=desks.reduce((max,o)=>Math.max(max,Math.max(1,Number(o.level)||1)),0),income=desks.reduce((sum,o)=>sum+Math.max(0,Number(TYPES.desk?.base)||0)*Math.max(1,Number(o.level)||1),0);
-  title.textContent="Работник";
-  const roster=desks.slice(0,8).map((o,i)=>'<div class="office-quick-row"><span class="office-quick-icon">👨‍💻</span><div><b>Сотрудник №'+(i+1)+'</b><small>Рабочее место · уровень '+Math.max(1,Number(o.level)||1)+'</small></div><strong class="employee-quick-status">В офисе</strong></div>').join("");
-  content.innerHTML='<section class="employee-quick-hero"><div class="employee-quick-avatar">👨‍💼</div><div><small>КОМАНДА КОРПОРАЦИИ</small><b>'+(total?total+" "+(total===1?"рабочее место":total<5?"рабочих места":"рабочих мест"):"Команда пока не создана")+'</b><span>'+(total?"Сотрудники готовы к работе":"Построй IT-стол, чтобы нанять первого сотрудника")+"</span></div></section><div class=\"employee-quick-stats\"><div><small>СОТРУДНИКИ</small><b>"+total+"</b></div><div><small>МАКС. УРОВЕНЬ СТОЛА</small><b>"+(total?topLevel:0)+"</b></div><div><small>БАЗОВЫЙ ДОХОД</small><b>"+money(income)+"</b></div></div>"+(roster?'<div class="employee-quick-list">'+roster+(total>8?'<small class="employee-quick-more">И ещё '+(total-8)+' рабочих мест</small>':"")+'</div>':'<div class="office-quick-summary">Открой строительство и добавь первый IT-стол в категорию «Персонал».</div>');
+  const roster=officeEmployeeRoster(),total=roster.length,active=roster.filter(person=>person.status!=="Не назначен").length,departments=new Set(roster.map(person=>person.department)).size,floors=new Set(roster.filter(person=>person.floorId!==null).map(person=>person.floorId)).size;
+  title.textContent="Работники корпорации";
+  const totalLabel=total===1?"сотрудник":total>=2&&total<=4?"сотрудника":"сотрудников";
+  const rows=roster.map(person=>'<div class="office-quick-row"><span class="office-quick-icon">'+person.icon+'</span><div><b>'+escapeHtml(person.name)+'</b><small>'+escapeHtml(person.department+" · "+person.location)+'</small></div><strong class="employee-quick-status'+(person.status==="Не назначен"?" is-idle":"")+'">'+escapeHtml(person.status)+'</strong></div>').join("");
+  content.innerHTML='<section class="employee-quick-hero"><div class="employee-quick-avatar">👨‍💼</div><div><small>КОМАНДА КОРПОРАЦИИ</small><b>'+(total?total+" "+totalLabel:"Команда пока не создана")+'</b><span>'+(total?"Список сотрудников со всех этажей и из всех бизнес-направлений":"Построй рабочие места и нанимай специалистов, чтобы расширять штат.")+'</span></div></section><div class="employee-quick-stats"><div><small>СОТРУДНИКИ</small><b>'+total+'</b></div><div><small>АКТИВНЫЕ</small><b>'+active+'</b></div><div><small>ОТДЕЛЫ</small><b>'+departments+'</b></div></div>'+(rows?'<div class="employee-quick-list">'+rows+'</div>':'<div class="office-quick-summary">Пока в корпорации нет сотрудников. Начни с IT-стола или стойки ресепшена.</div>');
  }else if(kind==="daily"){
   const d=officeDailyStatus();title.textContent="Ежедневная награда";
   const days=Array.from({length:7},(_,i)=>'<span class="'+(i<Math.min(7,d.streak)?"done":"")+'"><i></i><small>ДЕНЬ '+(i+1)+'</small></span>').join("");
@@ -11711,5 +11755,10 @@ body.floor-scene-transition #threeRoom{filter:blur(1.1px) brightness(1.14);opaci
 @media(max-width:390px){#upgradeCard .employee-profile{padding:8px;margin:7px 0}#upgradeCard .employee-profile-avatar{width:36px;height:36px;flex-basis:36px;font-size:18px}#upgradeCard .employee-profile-identity b{font-size:10px}}
 </style>
 
+<style id="office-employee-roster-overlay-fix">
+/* Employee cards must render above the active page panels and bottom navigation. */
+#upgradeCard{z-index:125!important}
+.employee-quick-status.is-idle{color:#f2c879}
+</style>
 </body>
 </html>
