@@ -1152,7 +1152,7 @@
   }
 
   function addTraffic(THREE, parent, roadZ, roadLength, shared, sideRoadX, backRoadZ, lowDetail, trafficSeed) {
-    var count = lowDetail ? 4 : 10;
+    var count = lowDetail ? 6 : 10;
     var bodyGeo = new THREE.BoxGeometry(1.26, .29, .62);
     var roofGeo = new THREE.BoxGeometry(.72, .29, .52);
     var glassGeo = new THREE.BoxGeometry(.59, .19, .014);
@@ -1215,7 +1215,7 @@
       mesh.setMatrixAt(index, dummy.matrix);
     }
     function update(time) {
-      if (time - lastTrafficUpdate < 1 / 60) return;
+      if (time - lastTrafficUpdate < (lowDetail ? 1 / 30 : 1 / 60)) return;
       lastTrafficUpdate = time;
       for (var i = 0; i < cars.length; i++) {
         var car = cars[i], laneRoute = car.direction > 0 ? forwardRoute : reverseRoute;
@@ -1609,8 +1609,8 @@
   function create(THREE, options) {
     options = options || {};
     var mode = "shared"; // The same district is rendered around both independent building plots.
-    var mobile = false;
-    textureAnisotropy = 4;
+    var mobile = options.mobile === true || options.lowDetail === true;
+    textureAnisotropy = mobile ? 2 : 4;
     var siteWidth = Math.max(9, Number(options.siteWidth) || 14);
     var siteDepth = Math.max(10, Number(options.siteDepth) || 15);
     var centerZ = Number(options.siteCenterZ) || 0;
