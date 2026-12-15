@@ -6,7 +6,7 @@
   "use strict";
 
   const MAX_FLOORS = 6;
-  const COSTS = [0, 3000, 9000, 27000, 81000, 243000];
+  const COSTS = [0, 15000, 45000, 135000, 405000, 1215000];
   const UPPER_FLOOR_GRID = 7;
   const clamp = (n, min, max) => Math.min(max, Math.max(min, n));
   const numericId = value => Number.isInteger(Number(value)) && Number(value) >= 0 ? Number(value) : null;
@@ -256,7 +256,7 @@
       type: "office",
       gridSize: UPPER_FLOOR_GRID,
       createdAt: Math.max(0, Number(now) || Date.now()),
-      cost: COSTS[count + 1] ?? Math.round(3000 * Math.pow(3, count))
+      cost: COSTS[count + 1] ?? Math.round(15000 * Math.pow(3, count))
     };
   }
 
