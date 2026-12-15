@@ -8244,7 +8244,7 @@ $("previewAccept").addEventListener("click",confirmBuildPreview);
 $("previewCancel").addEventListener("click",()=>{if(buildPreviewState){clearBuildPreview();toast("Размещение отменено");}});
 $("goalToggle").addEventListener("click",()=>{const next=DEVELOPMENT_NODES.find(n=>developmentNodeState(n)==="available");go("development");if(next)developmentSelectNode(next.id);else toast("Все доступные цели развития уже открыты");haptic();});
 function showNotice(msg){const n=$("notice");if(!n)return false;const text=String(msg??"").trim();clearTimeout(showNotice.timer);if(!text){n.textContent="";n.classList.remove("show");console.warn("Skipped an empty success notice");return false;}n.textContent=text;n.style.color="#eafff6";n.setAttribute("role","status");n.setAttribute("aria-live","polite");n.classList.add("show");showNotice.timer=setTimeout(()=>n.classList.remove("show"),3600);return true;}
-function addEventFeed(msg){const el=document.createElement("div");el.className="feed";el.textContent=new Date().toLocaleTimeString("ru-RU")+" "+msg;$("feed").prepend(el);while($("feed").children.length>7)$("feed").lastElementChild.remove();}
+function addEventFeed(msg){const feed=$("feed");if(!feed)return;const el=document.createElement("div");el.className="feed";el.textContent=new Date().toLocaleTimeString("ru-RU")+" "+msg;feed.prepend(el);while(feed.children.length>7)feed.lastElementChild.remove();}
 let leaderboardRefreshInFlight=false;
 async function refreshLeaderboard(){
  if(!db||leaderboardRefreshInFlight)return;leaderboardRefreshInFlight=true;
@@ -8257,7 +8257,7 @@ const botPlayers=[];
 function isTelegramPlayer(p){return p&&/^\d+$/.test(String(p.id||""));}
 let interceptReadyAt=0;
 function showNotice(msg){const n=$("notice");if(!n)return false;const text=String(msg??"").trim();clearTimeout(showNotice.timer);if(!text){n.textContent="";n.classList.remove("show");console.warn("Skipped an empty success notice");return false;}n.textContent=text;n.style.color="#eafff6";n.setAttribute("role","status");n.setAttribute("aria-live","polite");n.classList.add("show");showNotice.timer=setTimeout(()=>n.classList.remove("show"),3600);return true;}
-function addEventFeed(msg){const el=document.createElement("div");el.className="feed";el.textContent=new Date().toLocaleTimeString("ru-RU")+" "+msg;$("feed").prepend(el);while($("feed").children.length>7)$("feed").lastElementChild.remove();}
+function addEventFeed(msg){const feed=$("feed");if(!feed)return;const el=document.createElement("div");el.className="feed";el.textContent=new Date().toLocaleTimeString("ru-RU")+" "+msg;feed.prepend(el);while(feed.children.length>7)feed.lastElementChild.remove();}
 function towerBattleCurrentPower(){
  const objects=companyAllObjects(),progress=Array.isArray(state.developmentProgress)?state.developmentProgress:[],builtFloors=OfficeBuildingFloors.towerProgress(buildingFloors).built||0;
  const techIds=["it","media","agency","trade","invest","itservice","itdev","itinfra","itsec","mediaads","mediastudio","agencyteam","agencylarge","trademarket","investportfolio"];
@@ -9715,10 +9715,11 @@ $("leaderboard").addEventListener("click",e=>{const b=e.target.closest("[data-in
 $("modeSwitch").addEventListener("click",()=>{state.peace=!state.peace;save();syncPlayer(true);updateUI();renderTop();haptic();toast(state.peace?"Включён мирный режим":"Вы вступили в лигу битв небоскрёбов");});
 const firms=[];
 function renderCompanies(){
+ const companiesRoot=$("companies");if(!companiesRoot)return;
  const others=remotePlayers.filter(p=>isTelegramPlayer(p)&&String(p.id)!==playerId).slice(0,30);
- $("companies").innerHTML=others.map(p=>'<div class="panel"><div class="company"><div class="logo">♙</div><div class="company-info"><b>'+escapeHtml(p.username||("Директор "+String(p.id).slice(-4)))+'</b><small>'+(p.mode==="compete"?"В гонке за Пентхаус":"Мирный")+' · '+money(Number(p.income)||0)+'/сек</small></div><button class="invest" data-invest="'+escapeHtml(String(p.id))+'">Вложить $250</button></div><div class="muted" style="font-size:10px;margin-top:8px">Престиж: '+(Number(p.prestige)||0)+' ★ · Вложено: '+money(state.investments[p.id]||0)+'</div></div>').join("")||'<div class="panel empty-note">Другие реальные игроки появятся здесь после регистрации.</div>';
+ companiesRoot.innerHTML=others.map(p=>'<div class="panel"><div class="company"><div class="logo">♙</div><div class="company-info"><b>'+escapeHtml(p.username||("Директор "+String(p.id).slice(-4)))+'</b><small>'+(p.mode==="compete"?"В гонке за Пентхаус":"Мирный")+' · '+money(Number(p.income)||0)+'/сек</small></div><button class="invest" data-invest="'+escapeHtml(String(p.id))+'">Вложить $250</button></div><div class="muted" style="font-size:10px;margin-top:8px">Престиж: '+(Number(p.prestige)||0)+' ★ · Вложено: '+money(state.investments[p.id]||0)+'</div></div>').join("")||'<div class="panel empty-note">Другие реальные игроки появятся здесь после регистрации.</div>';
 }
-$("companies").addEventListener("click",e=>{const b=e.target.closest("[data-invest]");if(!b)return;const id=b.dataset.invest;if(state.balance<250){toast("Недостаточно средств");return;}state.balance-=250;state.investments[id]=(state.investments[id]||0)+250;save();syncPlayer(true);updateUI();renderCompanies();haptic();toast("Инвестиция $250 учтена в демо-портфеле");});
+$("companies")?.addEventListener("click",e=>{const b=e.target.closest("[data-invest]");if(!b)return;const id=b.dataset.invest;if(state.balance<250){toast("Недостаточно средств");return;}state.balance-=250;state.investments[id]=(state.investments[id]||0)+250;save();syncPlayer(true);updateUI();renderCompanies();haptic();toast("Инвестиция $250 учтена в демо-портфеле");});
 
 
 $("dev3dOpen").addEventListener("click",dev3dOpen);$("dev3dClose").addEventListener("click",dev3dClose);
