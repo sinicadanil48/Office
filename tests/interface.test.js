@@ -56,7 +56,7 @@ const required = [
   'OfficeGameEvents.eligibleIncidents(OFFICE_INCIDENTS,activeFloorPlacedEntries())',
   'function cyberSecurityLevel(){return window.OfficeGameEvents?.cyberSecurityLevel(companyPlacedEntries())||0;}',
   'companyPlacedEntries().map(entry=>entry.object).filter(o=>o.type==="desk"&&!cyberDeskBlocked(o))',
-  'function spawnVip(){if(activeVip&&Date.now()>activeVip.expires)activeVip=null;',
+  'function spawnVip(){if(!(state.developmentProgress||[]).includes("vip_deals")',
   'if(eligible.length){const o=eligible[Math.floor(Math.random()*eligible.length)];',
   'if(candidates.length){const chosen=candidates[Math.floor(Math.random()*candidates.length)];',
 
@@ -611,7 +611,7 @@ assert.ok(html.includes('officeExchangeRender()'), "Exchange UI must render live
 assert.ok(html.includes('stockMarket:state.stockMarket||null'), "Exchange portfolio must be included in cloud persistence");
 assert.ok(exchangeSource.includes('function claimDividends'), "Exchange module must provide dividend collection");
 assert.ok(exchangeSource.includes('function sell(') && exchangeSource.includes('function buy('), "Exchange module must support both trade directions");
-assert.ok(towerCustomizationSource.includes('tc-preview') && towerCustomizationSource.includes('architecture-previews.webp'), "Tower design cards must use artwork previews");
+assert.ok(towerCustomizationSource.includes('tc-preview') && towerCustomizationSource.includes('AaJ5IPN1lpowU3Td5TM9vg-AaJ5IPN1okbKY2BZvM6pKQ.jpg.png'), "Tower design cards must use the exact portrait Canva artwork from the game folder");
 assert.ok(html.includes('tower-overview-tabs'), "Tower overview must expose the improved top navigation");
 assert.ok(html.includes('.tb-lobby-preview-card{min-height:116px'), "Battle preview card must use the compact design");
 const tutorialAtlas = "AaJ5BoyuUbhav6u0v3qfhA-AaJ5Boyu977lI93yP-dcRw.jpg.png";
@@ -619,3 +619,12 @@ assert.ok(fs.existsSync(path.join(__dirname, "..", tutorialAtlas)) && fs.statSyn
 assert.ok(html.includes('url("./AaJ5BoyuUbhav6u0v3qfhA-AaJ5Boyu977lI93yP-dcRw.jpg.png")') && html.includes('art.style.backgroundSize="300% 400%"') && html.includes("spriteColumn*50") && html.includes("spriteRow*(100/3)"), "The first-run tutorial must display the matching crop from the 3x4 Canva sprite atlas");
 assert.ok(html.includes("max-height:min(30vh,230px)") && html.includes("max-height:min(29vh,214px)"), "The first-run tutorial card must remain compact on mobile screens");
 console.log("Player, business, exchange and tower UI regression tests passed");
+
+assert.ok(html.includes('id="vip_deals"') && html.includes('vip_deals:16000') && html.includes('completedContracts>=2'), "VIP deals must be a development-tree unlock gated by two completed contracts");
+assert.ok(html.includes('Number(activeFloorId)!==1') && html.includes('function officeNpcTick(dt){if(state.viewing||floorTier<1||Number(activeFloorId)!==1)'), "Reception visitors must only appear on the first built office floor, never in the Garage");
+assert.ok(html.includes('Number(activeFloorId)<1') && html.includes('targetFloorId??activeFloorId'), "Urgent office events and their 3D visitors must be restricted to the active office floor");
+assert.ok(html.includes('office-incident-backdrop{inset:calc(148px + env(safe-area-inset-top))') && html.includes('background:transparent!important'), "Urgent event cards must remain compact at the top without a fullscreen dimming layer");
+assert.ok(html.includes('office-requested-employee-event-tutorial-polish') && html.includes('overflow:hidden!important') && html.includes('-webkit-line-clamp:2'), "Tutorial cards must be compact, must not scroll vertically, and must clamp their copy");
+assert.ok(html.includes('employee-profile') && html.includes('workerMeta[o.type]') && html.includes('employee-profile-metrics'), "All employee workstations must use the unified worker profile card");
+assert.ok(html.includes('media_ads:{role:"Медиа-команда"') && html.includes('agency_contract_hub:{role:"Контрактная команда"') && html.includes('sysadmin:{role:"Системный администратор"'), "The shared worker card must cover operational, agency and IT employees");
+assert.ok(html.includes('lastVipAt=Date.now()') && html.includes('Number(activeFloorId)!==1){activeVip=null;return;}'), "VIP deals must not appear on game start or while the player is in the Garage");
