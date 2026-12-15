@@ -1559,7 +1559,7 @@ async function officeCloudRequest(action,payload={}){
  if(!response.ok)throw new Error(data.error||("Облачный сервер вернул "+response.status));
  return data;
 }
-let cloudReady=false,cloudError="",saveTimer=null,remotePlayers=[],leaderboardMode="prestige",activeVip=null,lastVipAt=0,offlineReward=0;let previousVisit=(()=>{try{return Number(JSON.parse(localStorage.getItem(KEY)||"{}").lastVisit)||Date.now();}catch(e){return Date.now();}})();
+let cloudReady=false,cloudError="",saveTimer=null,remotePlayers=[],leaderboardMode="prestige",activeVip=null,lastVipAt=Date.now(),offlineReward=0;let previousVisit=(()=>{try{return Number(JSON.parse(localStorage.getItem(KEY)||"{}").lastVisit)||Date.now();}catch(e){return Date.now();}})();
 const TYPES={
  itservice:{name:"IT · Сервисный отдел",cost:2400,base:35,prestige:8,icon:"🛠️",requiresNode:"itservice"},
  itdev:{name:"IT · Разработка",cost:3800,base:55,prestige:15,icon:"⌨️",requiresNode:"itdev"},
@@ -2342,7 +2342,7 @@ function officeIncidentOpen(incident){const s=officeIncidentState(),target=windo
 function officeIncidentHasStaffSupport(a){return a?.staffSupport==="sysadmin"&&activeFloorPlacedEntries().some(entry=>entry.object.type==="sysadmin");}
 function officeIncidentDiscount(a){const mitigation=Array.isArray(a?.mitigation)?a.mitigation:[],objects=activeFloorPlacedEntries().map(entry=>entry.object),progress=Array.isArray(state.developmentProgress)?state.developmentProgress:[],itBuildings=["itdesk","server","itservice","itinfra","itsec"],hasRelevantBuilding=mitigation.some(id=>id==="it"?objects.some(o=>itBuildings.includes(o.type)):objects.some(o=>o.type===id)),hasRelevantProgress=mitigation.some(id=>progress.includes(id)),base=hasRelevantBuilding?0.5:hasRelevantProgress?0.7:1;return base*(officeIncidentHasStaffSupport(a)?0.85:1);}
 
-function officeIncidentRender(){const s=officeIncidentState(),m=$("officeIncidentModal");if(!m)return;if(!s.active){m.classList.remove("show");return;}const a=s.active;if(a.sysadminRepairRequested){m.classList.remove("show");return;}$("officeIncidentTitle").textContent=a.title;$("officeIncidentDesc").textContent=a.desc;const discount=officeIncidentDiscount(a),actions=Array.isArray(a.actions)?a.actions:null;if(actions){$("officeIncidentActions").innerHTML=actions.map(o=>{const cost=Math.round((o.cost||0)*discount),disabled=state.balance<cost;return '<button data-office-incident="'+o.id+'" '+(disabled?'disabled':'')+'><b>'+o.title+'</b><span class="office-incident-action-desc">'+o.desc+(cost?' · стоимость '+money(cost):o.reward?' · награда '+money(o.reward):'')+'</span></button>';}).join("");$("officeIncidentFoot").textContent="Срок ответа: "+Math.max(0,Math.ceil((a.deadline-Date.now())/1000))+" сек. Выбор повлияет на бюджет и результат отдела.";}else{const cost=Math.max(0,Math.round((a.cost||0)*discount));$("officeIncidentActions").innerHTML='<button data-office-incident="resolve" '+(state.balance<cost||a.sysadminRepairRequested?'disabled':'')+'><b>'+(a.sysadminRepairRequested?"Сисадмин устраняет неисправность…":"Решить сейчас · "+money(cost))+'</b>'+(a.sysadminRepairRequested?"Выполняется ремонт оборудования":"Вызвать специалиста и устранить проблему")+'</button><button data-office-incident="wait"><b>Отложить решение</b>Не тратить деньги сейчас</button>';$("officeIncidentFoot").textContent=(a.sysadminRepairRequested?"Сисадмин выполняет ремонт. Средства будут списаны после завершения работы. ":officeIncidentHasStaffSupport(a)?"Сисадмин проведёт диагностику и устранит неисправность после вашего решения. ":"")+(discount<1?"Профильная IT-инфраструктура или развитие дополнительно снижают стоимость.":"Решение можно отложить, но событие может иметь последствия.");}m.classList.add("show");}
+function officeIncidentRender(){const s=officeIncidentState(),m=$("officeIncidentModal");if(!m)return;if(!s.active||state.viewing||Number(activeFloorId)<1||Number(s.active.targetFloorId??activeFloorId)!==Number(activeFloorId)){m.classList.remove("show");return;}const a=s.active;if(a.sysadminRepairRequested){m.classList.remove("show");return;}$("officeIncidentTitle").textContent=a.title;$("officeIncidentDesc").textContent=a.desc;const discount=officeIncidentDiscount(a),actions=Array.isArray(a.actions)?a.actions:null;if(actions){$("officeIncidentActions").innerHTML=actions.map(o=>{const cost=Math.round((o.cost||0)*discount),disabled=state.balance<cost;return '<button data-office-incident="'+o.id+'" '+(disabled?'disabled':'')+'><b>'+o.title+'</b><span class="office-incident-action-desc">'+o.desc+(cost?' · стоимость '+money(cost):o.reward?' · награда '+money(o.reward):'')+'</span></button>';}).join("");$("officeIncidentFoot").textContent="Срок ответа: "+Math.max(0,Math.ceil((a.deadline-Date.now())/1000))+" сек. Выбор повлияет на бюджет и результат отдела.";}else{const cost=Math.max(0,Math.round((a.cost||0)*discount));$("officeIncidentActions").innerHTML='<button data-office-incident="resolve" '+(state.balance<cost||a.sysadminRepairRequested?'disabled':'')+'><b>'+(a.sysadminRepairRequested?"Сисадмин устраняет неисправность…":"Решить сейчас · "+money(cost))+'</b>'+(a.sysadminRepairRequested?"Выполняется ремонт оборудования":"Вызвать специалиста и устранить проблему")+'</button><button data-office-incident="wait"><b>Отложить решение</b>Не тратить деньги сейчас</button>';$("officeIncidentFoot").textContent=(a.sysadminRepairRequested?"Сисадмин выполняет ремонт. Средства будут списаны после завершения работы. ":officeIncidentHasStaffSupport(a)?"Сисадмин проведёт диагностику и устранит неисправность после вашего решения. ":"")+(discount<1?"Профильная IT-инфраструктура или развитие дополнительно снижают стоимость.":"Решение можно отложить, но событие может иметь последствия.");}m.classList.add("show");}
 function officeIncidentSysadminRepairComplete(incident){const s=officeIncidentState();if(s.active!==incident||!incident.sysadminRepairRequested)return;incident.sysadminRepairRequested=false;incident.sysadminRepairStartedAt=null;incident.sysadminRepairCompleted=true;officeIncidentResolve("resolve",true);}
 function officeIncidentSysadminRepairFailed(incident){const s=officeIncidentState();if(s.active!==incident||!incident.sysadminRepairRequested)return;incident.sysadminRepairRequested=false;incident.sysadminRepairStartedAt=null;incident.sysadminRepairError=true;toast("Сисадмин не смог добраться до оборудования. Попробуйте ещё раз.");officeIncidentRender();save();}
 function officeIncidentResolve(choice,sysadminConfirmed=false){const s=officeIncidentState(),a=s.active;if(!a)return;
@@ -2354,7 +2354,9 @@ function officeIncidentResolve(choice,sysadminConfirmed=false){const s=officeInc
  else{s.stats.missed++;s.history.push({id:a.id,resolved:false,at:now});if(a.kind==="server"||a.kind==="power"||a.kind==="network"){cyberSecurityState.activeDebuffs.ddosUntil=Math.max(cyberSecurityState.activeDebuffs.ddosUntil||0,now+(a.kind==="network"?150000:120000));toast(a.kind==="network"?"Последствия: офисная сеть нестабильна, доход временно снижен":"Последствия: доход временно снижен");}else if(a.kind==="desk"){const d=state.layout.find(o=>o.type==="desk");if(d)cyberSecurityState.activeDebuffs.blockedDesks[d.id]=now+90000;toast("Рабочее место временно остановлено");}else toast("Заявка отложена");}
  s.history=s.history.slice(-20);s.active=null;s.nextAt=now+240000+Math.random()*240000;save();syncPlayer(false);updateUI();officeIncidentRender();}
 function officeIncidentTick(){
- const incidentState=officeIncidentState(),now=Date.now(),pool=officeIncidentEligible();
+ const incidentState=officeIncidentState(),now=Date.now();
+ if(state.viewing||Number(activeFloorId)<1||(incidentState.active&&Number(incidentState.active.targetFloorId??activeFloorId)!==Number(activeFloorId))){officeIncidentRender();officeIncident3DClear();return;}
+ const pool=officeIncidentEligible();
  if(incidentState.active&&!pool.some(incident=>incident.id===incidentState.active.id)){
   incidentState.active=null;incidentState.nextAt=now+240000;officeIncidentRender();officeIncident3DClear();save();return;
  }
@@ -2391,6 +2393,7 @@ function officeIncident3DClear(){
 }
 function officeIncident3DUpdate(dt,now){
  const a=state.viewing?null:state.officeIncidents?.active;
+ if(Number(activeFloorId)<1||(a&&Number(a.targetFloorId??activeFloorId)!==Number(activeFloorId))){officeIncident3DClear();return;}
  if(!a||!threeFurnitureGroup){if(officeIncident3D.activeId)officeIncident3DClear();return;}
  const target=officeIncident3DTarget(a);if(!target){if(officeIncident3D.activeId)officeIncident3DClear();return;}
  const root=threeFurnitureGroup.children.find(g=>g.userData?.object===target)||null;
@@ -5386,7 +5389,7 @@ function officeClearVisitorMesh(){
  officeNpcRuntime.mesh=null;
 }
 function officeStartVisitor(){
- if(state.viewing||activeFloorId!==1)return;
+ if(state.viewing||floorTier<1||Number(activeFloorId)!==1)return;
  officeClearVisitorMesh();
  const rec=state.layout.find(o=>o.type==="reception"),mgrs=state.layout.filter(o=>o.type==="manager");if(!rec||!mgrs.length)return;
  const target=officeVisitorWorldTarget(rec,"reception");if(!target)return;
@@ -5478,7 +5481,8 @@ function officeVisitorSetTarget(v,kind,obj=null){
  return true;
 }
 function officeEnsureVisitorMesh(){
- if(!threeFurnitureGroup||!officeNpcRuntime.visitor)return;
+ if(!threeFurnitureGroup)return;
+ if(state.viewing||floorTier<1||Number(activeFloorId)!==1||!officeNpcRuntime.visitor){officeClearVisitorMesh();return;}
  const v=officeNpcRuntime.visitor;
  if(!officeNpcRuntime.mesh){
   const ch=createOfficeCharacter({variantIndex:(v.id||1)%5});officeApplyVisitorOutfit(ch,v.id||1);ch.scale.setScalar(1);ch.userData.visitor=true;threeFurnitureGroup.add(ch);officeNpcRuntime.mesh=ch;
@@ -5526,7 +5530,7 @@ function officeUpdateEntranceDoor(dt){
  if(v){const x=v.pos.x-.5,z=v.pos.y-.5;open=Math.hypot(x-p.x,z-p.z)<.92;}
  officeEntranceDoor3D?.userData?.updateDoor?.(open,dt);
 }
-function officeNpcTick(dt){if(floorTier<1||state.viewing)return;officeMoveVisitor(dt);if(!officeNpcRuntime.visitor&&Date.now()>=officeNpcRuntime.nextAt)officeStartVisitor();officeUpdateEntranceDoor(dt);}
+function officeNpcTick(dt){if(state.viewing||floorTier<1||Number(activeFloorId)!==1){if(officeNpcRuntime.visitor){officeClearVisitorMesh();officeNpcRuntime.visitor=null;}officeUpdateEntranceDoor(dt);return;}officeMoveVisitor(dt);if(!officeNpcRuntime.visitor&&Date.now()>=officeNpcRuntime.nextAt)officeStartVisitor();officeUpdateEntranceDoor(dt);}
 function createReception(parent,o){
  const g=new THREE.Group();parent.add(g);
  const wood=mat(0x282b30,.34,.28),walnut=mat(0x624638,.3,.22),stone=mat(0xd8d5ce,.24,.08),dark=mat(0x101923,.24,.4),brass=mat(0xc5a46a,.22,.78),metal=mat(0x9caab5,.2,.82),blue=mat(0x18394d,.25,.32),screen=mat(0x071d2b,.18,.38,{emissive:0x1689b8,emissiveIntensity:.48}),green=mat(0x4ca88b,.32,.12);
@@ -7893,15 +7897,16 @@ const DEVELOPMENT_NODES=[
 {id:"trade",title:"Торговля",subtitle:"Специализация · I",icon:"📦",x:1500,y:660,req:"Этап V",desc:"Сделки, оборот капитала, закупка и продажа ресурсов.",effects:"Торговые механики."},
 {id:"trademarket",title:"Торговые операции",subtitle:"Торговля · уровень I",icon:"🔄",x:1740,y:660,req:"Торговля",desc:"Небольшие сделки с оценкой рисков и потенциальной прибыли.",effects:"Торговые предложения."},
 {id:"invest",title:"Инвестиции",subtitle:"Специализация · I",icon:"📊",x:1500,y:820,req:"Этап V",desc:"Вложения в проекты с разными сроками, доходностью и рисками.",effects:"Инвестиционные возможности."},
-{id:"investportfolio",title:"Портфель активов",subtitle:"Инвестиции · уровень I",icon:"💼",x:1740,y:820,req:"Инвестиции",desc:"Постепенное расширение портфеля и распределение капитала.",effects:"Несколько инвестиционных вариантов."}
+{id:"investportfolio",title:"Портфель активов",subtitle:"Инвестиции · уровень I",icon:"💼",x:1740,y:820,req:"Инвестиции",desc:"Постепенное расширение портфеля и распределение капитала.",effects:"Несколько инвестиционных вариантов."},
+{id:"vip_deals",title:"VIP-клиенты",subtitle:"Специальные возможности · VIP",icon:"💎",x:1840,y:1010,req:"Этап V + 2 бонус-заказа",desc:"Открой закрытый канал корпоративных клиентов. После разблокировки VIP-переговоры будут иногда появляться в офисе.",effects:"Периодические VIP-сделки с дополнительной наградой."}
 ];
-const DEVELOPMENT_EDGES=[["root","stage1"],["stage1","stage2"],["stage2","stage3"],["stage3","stage4"],["stage4","stage5"],["stage5","it"],["it","itservice"],["itservice","itdev"],["itdev","itinfra"],["itinfra","itsec"],["stage5","media"],["media","mediaads"],["mediaads","mediastudio"],["stage5","agency"],["agency","agencyteam"],["agencyteam","agencylarge"],["stage5","trade"],["trade","trademarket"],["stage5","invest"],["invest","investportfolio"],["itsec","stage6"],["mediastudio","stage6"],["agencylarge","stage6"],["trademarket","stage6"],["investportfolio","stage6"],["stage6","stage7"],["stage7","stage8"],["stage8","stage9"],["stage9","stage10"]];
+const DEVELOPMENT_EDGES=[["root","stage1"],["stage1","stage2"],["stage2","stage3"],["stage3","stage4"],["stage4","stage5"],["stage5","it"],["it","itservice"],["itservice","itdev"],["itdev","itinfra"],["itinfra","itsec"],["stage5","media"],["media","mediaads"],["mediaads","mediastudio"],["stage5","agency"],["agency","agencyteam"],["agencyteam","agencylarge"],["stage5","trade"],["trade","trademarket"],["stage5","invest"],["invest","investportfolio"],["stage5","vip_deals"],["itsec","stage6"],["mediastudio","stage6"],["agencylarge","stage6"],["trademarket","stage6"],["investportfolio","stage6"],["stage6","stage7"],["stage7","stage8"],["stage8","stage9"],["stage9","stage10"]];
 let developmentSelectedNode=(()=>{try{const saved=localStorage.getItem("office_dev_selected_node");return saved&&saved!=="root"?saved:"stage2";}catch(e){return "stage2";}})(),devMapScale=.42,devMapX=5,devMapY=20,devMapDragging=false,devMapPointer=null;
-const DEVELOPMENT_COSTS={stage2:500,stage3:1500,stage4:3500,stage5:8000,stage6:12000,it:3000,media:3000,agency:3000,trade:3000,invest:3000,itservice:1800,itdev:2800,itinfra:4500,itsec:7000,mediaads:1800,mediastudio:3500,agencyteam:1800,agencylarge:4000,trademarket:1800,investportfolio:2500,stage7:25000,stage8:60000,stage9:120000,stage10:250000};
+const DEVELOPMENT_COSTS={stage2:500,stage3:1500,stage4:3500,stage5:8000,stage6:12000,it:3000,media:3000,agency:3000,trade:3000,invest:3000,itservice:1800,itdev:2800,itinfra:4500,itsec:7000,mediaads:1800,mediastudio:3500,agencyteam:1800,agencylarge:4000,trademarket:1800,investportfolio:2500,vip_deals:16000,stage7:25000,stage8:60000,stage9:120000,stage10:250000};
 function developmentMainBranchNodes(){const id=state.developmentSpecialization;return id==="it"?["it","itservice","itdev","itinfra","itsec"]:id==="media"?["media","mediaads","mediastudio"]:id==="agency"?["agency","agencyteam","agencylarge"]:id==="trade"?["trade","trademarket"]:id==="invest"?["invest","investportfolio"]:[];}
 function developmentMainBranchComplete(progress=state.developmentProgress){const p=new Set(Array.isArray(progress)?progress:[]),nodes=developmentMainBranchNodes();return !!state.developmentSpecialization&&nodes.length>0&&nodes.every(id=>p.has(id));}
 function developmentNormalizeProgress(progress){const known=new Set(DEVELOPMENT_NODES.map(n=>n.id)),owned=new Set(["root","stage1"]);(Array.isArray(progress)?progress:[]).forEach(id=>{if(known.has(id))owned.add(id);});
-if(!owned.has("stage5")){["stage6","it","media","agency","trade","invest","itservice","itdev","itinfra","itsec","mediaads","mediastudio","agencyteam","agencylarge","trademarket","investportfolio","stage7","stage8","stage9","stage10"].forEach(id=>owned.delete(id));return DEVELOPMENT_NODES.filter(n=>owned.has(n.id)).map(n=>n.id);}
+if(!owned.has("stage5")){["stage6","it","media","agency","trade","invest","itservice","itdev","itinfra","itsec","mediaads","mediastudio","agencyteam","agencylarge","trademarket","investportfolio","vip_deals","stage7","stage8","stage9","stage10"].forEach(id=>owned.delete(id));return DEVELOPMENT_NODES.filter(n=>owned.has(n.id)).map(n=>n.id);}
 const roots=["it","media","agency","trade","invest"],desc={it:["itservice","itdev","itinfra","itsec"],media:["mediaads","mediastudio"],agency:["agencyteam","agencylarge"],trade:["trademarket"],invest:["investportfolio"]},main=developmentMainBranchNodes();
 if(!state.developmentSpecialization){["stage6",...roots,...Object.values(desc).flat(),"stage7","stage8","stage9","stage10"].forEach(id=>owned.delete(id));}
 else{
@@ -7929,7 +7934,8 @@ function developmentNodeState(n){
   if(n.id===state.developmentSpecialization)return "available";
   return owned.includes("stage6")?"available":"locked";
  }
- if(n.id==="stage4"&&allDesks<3)return "locked";
+ if(n.id==="vip_deals")return owned.includes("stage5")&&completedContracts>=2?"available":"locked";
+  if(n.id==="stage4"&&allDesks<3)return "locked";
  if(n.id==="stage5"&&completedContracts<1)return "locked";
  if(n.id==="stage6")return developmentMainBranchComplete(owned)?"available":"locked";
  if(n.id==="stage7"&&(specializations<2||developedLevels<2))return "locked";
@@ -7961,7 +7967,8 @@ function developmentRenderMap(){
    {kind:"branch-agency",title:"03 · АГЕНТСТВО",note:"КОМАНДЫ · ПРОЕКТЫ · КОНТРАКТЫ",x:1430,y:415,w:1120,h:145},
    {kind:"branch-trade",title:"04 · ТОРГОВЛЯ",note:"ОБОРОТ · СДЕЛКИ · РЫНОК",x:1430,y:575,w:1120,h:145},
    {kind:"branch-invest",title:"05 · ИНВЕСТИЦИИ",note:"КАПИТАЛ · АКТИВЫ · ПОРТФЕЛЬ",x:1430,y:735,w:1120,h:145},
-   {kind:"scale",title:"МАСШТАБИРОВАНИЕ КОМПАНИИ",note:"ДИВЕРСИФИКАЦИЯ · СЕТЬ · БИЗНЕС-ИМПЕРИЯ",x:210,y:1030,w:1300,h:235}
+   {kind:"scale",title:"МАСШТАБИРОВАНИЕ КОМПАНИИ",note:"ДИВЕРСИФИКАЦИЯ · СЕТЬ · БИЗНЕС-ИМПЕРИЯ",x:210,y:1030,w:1300,h:235},
+    {kind:"vip-zone",title:"СПЕЦИАЛЬНЫЕ ВОЗМОЖНОСТИ",note:"VIP-КЛИЕНТЫ · ЗАКРЫТЫЕ ПЕРЕГОВОРЫ",x:1560,y:915,w:760,h:205}
   ];
   zones.innerHTML=zoneData.map(z=>'<div class="dev-map-zone '+z.kind+'" style="left:'+z.x+'px;top:'+z.y+'px;width:'+z.w+'px;height:'+z.h+'px"><span>'+z.title+'</span><small>'+z.note+'</small></div>').join("");
  }
@@ -9828,7 +9835,7 @@ function resetCorporateProgressState(){
 $("devFullReset").addEventListener("click",()=>{if(!devUnlocked)return;resetCorporateProgressState();closeShop();$("upgradeCard").classList.remove("show");save();syncPlayer(false);updateUI();renderTop();renderCompanies();resize();updateDevPanel();window.__officeIntroRestart?.();haptic();toast("Полный сброс: новая компания · $2 500 · 0 ★");});
 $("resetBtn").addEventListener("click",async()=>{if(!confirm("СБРОСИТЬ ПРОГРЕСС?\\n\\nБудут удалены офис, этажи, баланс, развитие и достижения. После сброса запустится вступительная заставка и обучение. Действие нельзя отменить."))return;resetCorporateProgressState();save();if(window.__officeIntroRestart)window.__officeIntroRestart();const synced=await syncPlayer(true);updateUI();renderTop();renderCompanies();resize();draw();go("floor");toast(synced?"Прогресс сброшен · новая компания готова":"Прогресс сброшен локально · облако пока недоступно");});
 let last=performance.now(),incomeTimer=0;
-function spawnVip(){if(activeVip&&Date.now()>activeVip.expires)activeVip=null;if(!activeVip&&Date.now()-lastVipAt>=35000){const workers=state.layout.filter(o=>o.type==="ceo");const eligible=workers.length?workers:state.layout.filter(o=>o.type==="desk");if(eligible.length){const o=eligible[Math.floor(Math.random()*eligible.length)];activeVip={x:o.x,y:o.y,expires:Date.now()+15000};lastVipAt=Date.now();toast("Появилась VIP-сделка!");}}}
+function spawnVip(){if(!(state.developmentProgress||[]).includes("vip_deals")||state.viewing||Number(activeFloorId)!==1){activeVip=null;return;}if(activeVip&&Date.now()>activeVip.expires)activeVip=null;if(!activeVip&&Date.now()-lastVipAt>=35000){const workers=state.layout.filter(o=>o.type==="ceo");const eligible=workers.length?workers:state.layout.filter(o=>o.type==="desk");if(eligible.length){const o=eligible[Math.floor(Math.random()*eligible.length)];activeVip={x:o.x,y:o.y,expires:Date.now()+15000};lastVipAt=Date.now();toast("Появилась VIP-сделка!");}}}
 function closeVipDeal(){if(!activeVip)return;const amount=companyIncomeFor()*15;state.balance+=amount;state.prestige+=5;floaters.push({x:activeVip.x,y:activeVip.y,amount,t:performance.now()});activeVip=null;const msg="СДЕЛКА! +"+money(amount)+" · +5 престижа";showNotice(msg);addEventFeed(msg);save();syncPlayer(false);updateUI();haptic();}
 const _officeMoodIncomeFor=incomeFor;incomeFor=function(layout,tier=floorTier,at=Date.now()){const total=_officeMoodIncomeFor(layout,tier,at),owner=buildingFloors.find(f=>floorLayouts[f.id]===layout);if(!owner||state.viewing)return total;const workers=layout.filter(o=>o.type==="desk"),controllerFor=o=>Number(owner.id)===Number(activeFloorId)?threeOfficeControllers.get(o):null,moods=workers.map(o=>controllerFor(o)?.mood??o.employeeSim?.mood??100);if(!moods.length)return total;const avg=moods.reduce((a,b)=>a+b,0)/moods.length,energies=workers.map(o=>controllerFor(o)?.energy??o.employeeSim?.energy??100),avgEnergy=energies.reduce((a,b)=>a+b,0)/energies.length;const moodFactor=1-Math.max(0,60-avg)*.0015,energyFactor=.45+avgEnergy*.0055;return total*moodFactor*energyFactor;};
 let gameFrameId=0,lastBalanceDisplayAt=0,lastIncomeRecalcAt=0,cachedGameIncome=0;
@@ -11629,6 +11636,31 @@ body.floor-scene-transition #threeRoom{filter:blur(1.1px) brightness(1.14);opaci
 .office-invite-copy{border:1px solid rgba(134,169,193,.24);background:rgba(83,116,143,.13);color:#c6d9e7}
 .office-invite-foot{display:block;margin-top:11px;color:#718da3;font-size:8px}
 @media(max-width:380px){.office-invite-card{padding:18px 15px}.office-invite-card h2{font-size:19px}}
+</style>
+
+<style id="office-requested-employee-event-tutorial-polish">
+#officeTutorial .tutorial-card{width:min(360px,calc(100vw - 18px))!important;max-height:min(33vh,214px)!important;overflow:hidden!important;padding:7px 9px!important;top:calc(116px + env(safe-area-inset-top))!important;border-radius:13px!important}
+#officeTutorial .tutorial-visual{width:min(100%,112px)!important;height:auto!important;aspect-ratio:4/3!important;flex:0 0 auto!important;margin:3px auto 5px!important}
+#officeTutorial h2{font-size:11px!important;line-height:1.16!important;margin:0 0 3px!important}
+#officeTutorial p{display:-webkit-box!important;-webkit-box-orient:vertical!important;-webkit-line-clamp:3!important;overflow:hidden!important;font-size:8.5px!important;line-height:1.2!important;margin:0!important}
+#officeTutorial .tutorial-top{margin-bottom:2px!important}
+#officeTutorial .tutorial-kicker,#officeTutorial .tutorial-count{font-size:7px!important}
+#officeTutorial .tutorial-actions{margin-top:5px!important;gap:6px!important}
+#officeTutorial button{min-height:26px!important;padding:5px 7px!important;font-size:8px!important}
+@media(max-width:390px){#officeTutorial .tutorial-card{top:calc(108px + env(safe-area-inset-top))!important;width:calc(100vw - 14px)!important;max-height:min(31vh,196px)!important;padding:6px 8px!important}#officeTutorial .tutorial-visual{width:92px!important;aspect-ratio:4/3!important;margin:2px auto 4px!important}#officeTutorial p{-webkit-line-clamp:2!important;font-size:8px!important;line-height:1.18!important}#officeTutorial h2{font-size:10px!important}}
+@media(max-height:700px){#officeTutorial .tutorial-card{top:calc(92px + env(safe-area-inset-top))!important;max-height:min(31vh,186px)!important}#officeTutorial .tutorial-visual{width:84px!important}#officeTutorial p{-webkit-line-clamp:2!important}}
+.office-incident-backdrop{inset:calc(148px + env(safe-area-inset-top)) 9px auto!important;z-index:65!important;background:transparent!important;display:none!important;align-items:flex-start!important;justify-content:center!important;padding:0!important;pointer-events:none!important}
+.office-incident-backdrop.show{display:flex!important}
+.office-incident-card{width:min(100%,430px)!important;max-height:min(35dvh,270px)!important;overflow-y:auto!important;padding:10px 12px!important;border-radius:13px!important;background:rgba(15,31,49,.95)!important;border-color:rgba(217,170,91,.58)!important;box-shadow:0 9px 24px rgba(0,0,0,.24)!important;backdrop-filter:blur(14px)!important;pointer-events:auto!important}
+.office-incident-kicker{font-size:8px!important;letter-spacing:1.1px!important}
+.office-incident-card h2{font-size:13px!important;margin:4px 0!important;line-height:1.2!important}
+.office-incident-card p{font-size:10px!important;line-height:1.3!important;margin:4px 0!important}
+.office-incident-actions{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:6px!important;margin:7px 0!important}
+.office-incident-actions button{min-width:0!important;padding:7px 8px!important;font-size:10px!important;line-height:1.2!important}
+.office-incident-actions button b{font-size:10px!important;margin-bottom:2px!important}
+.office-incident-actions .office-incident-action-desc{font-size:9px!important;line-height:1.25!important}
+.office-incident-card>small{font-size:8px!important;line-height:1.25!important}
+@media(max-width:420px){.office-incident-backdrop{inset:calc(142px + env(safe-area-inset-top)) 7px auto!important}.office-incident-card{padding:9px 10px!important}.office-incident-actions{gap:5px!important}.office-incident-actions button{padding:6px!important}}
 </style>
 </body>
 </html>
