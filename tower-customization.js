@@ -201,7 +201,7 @@
     const edge = half + .20, corner = half + .22;
     const addOuterBelt = (y, thickness, depth, material, extend = .22) => {
       for (const sign of [-1, 1]) {
-        if (sign < 0 && Number(floorIndex) === 0 && y - thickness / 2 < 1.17 && y + thickness / 2 > .02) {
+        if (sign > 0 && Number(floorIndex) === 0 && y - thickness / 2 < 1.82 && y + thickness / 2 > .02) {
           const opening = 1.18, segment = (size + extend - opening) / 2;
           if (segment > .08) {
             addBox(segment, thickness, depth, material, -(opening + segment) / 2, y, sign * edge);
