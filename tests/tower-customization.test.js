@@ -16,7 +16,7 @@ assert.deepEqual(Customization.resolveProfileLevels(99, [0, .5, 1]), [0, 2, 4], 
 assert.ok(Customization.SKINS.every(skin => skin.currency === "cash"), "all paid architecture styles use in-game cash");
 const architecturePreviews = Customization.SKINS.map(skin => Customization.architecturePreviewSvg(skin.id));
 assert.equal(new Set(architecturePreviews).size, 5, "each tower architecture must have a distinct vector preview");
-assert.ok(architecturePreviews.every(svg => !/<image\b|<foreignObject\b|https?:\/\//i.test(svg)), "architecture previews must not depend on raster or remote assets");
+assert.ok(architecturePreviews.every(svg => svg.startsWith("<svg ") && svg.includes("</svg>") && !svg.includes("<image") && !svg.includes("<foreignObject") && !svg.includes('href="http') && !svg.includes('src="http')), "architecture previews must be complete, self-contained SVG without raster or external assets");
 
 const site = Customization.calculateSiteLayout(6.3, {
   site: { siteWidth: 17.8, siteDepth: 15.1, roadZ: 6.379, roadWidth: 3.7 }
