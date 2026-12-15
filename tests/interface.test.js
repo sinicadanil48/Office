@@ -272,9 +272,9 @@ assert.ok(playerMarkup.includes('<h3>Покупка следующего эта�
 assert.ok(html.includes('updateDevPanel();go("floor");animateElevatorFloorChange(1);'), "Buying a physical floor from the Player tab must return to the newly built Office floor");
 assert.ok(html.includes('campaignProgress:state.campaignProgress&&typeof state.campaignProgress==="object"?state.campaignProgress:{}') && html.includes('campaignProgress:meta?.campaignProgress') && html.includes('if(local.campaignProgress&&typeof local.campaignProgress==="object"') && html.includes('if(decoded.campaignProgress&&typeof decoded.campaignProgress==="object"'), "Campaign milestones must survive local saves and Supabase cloud round-trips");
 const academyStart=html.indexOf("function renderAcademy(){");
-const academyEnd=html.indexOf("\\nif(!window.__officeAcademyClickBound)",academyStart);
+const academyEnd=html.indexOf("\nif(!window.__officeAcademyClickBound)",academyStart);
 const academySource=html.slice(academyStart,academyEnd);
-const academyIds=[...academySource.matchAll(/\\{id:"([^"]+)",title:/g)].map(match=>match[1]);
+const academyIds=[...academySource.matchAll(/\{id:"([^"]+)",title:/g)].map(match=>match[1]);
 assert.equal(academyIds.length,18, "The Director Academy must guide a full 18-milestone campaign from the first desk to city-district ownership");
 for(const milestone of ["firstDesk","firstContract","firstTowerFloor","employeeCare","officeTierOne","specialization","mainBranch","diversification","businessEmpire","penthouse","ipo","holding","district"]){
  assert.ok(academyIds.includes(milestone), "The corporate campaign must include the "+milestone+" milestone");
