@@ -260,7 +260,7 @@ assert.ok(html.includes('office-tab-surfaces-polish-20261215') && html.includes(
 const floorMarkupStart=html.indexOf('<section class="page active" id="page-floor">');
 const playerMarkupStart=html.indexOf('<section class="page modal-page" id="page-office">');
 const topMarkupStart=html.indexOf('<section class="page modal-page" id="page-top">');
-assert.ok(floorMarkupStart>=0&&playerMarkupStart>floorMarkupStart&&topMarkupStart>playerMarkupStart, "Office and Player tab markup must remain separate");
+assert.ok(floorMarkupStart>=0&&topMarkupStart>floorMarkupStart&&playerMarkupStart>topMarkupStart, "Office and Player tab markup must remain separate");
 const officeMarkup=html.slice(floorMarkupStart,html.indexOf('<section class="page modal-page" id="page-top">',floorMarkupStart));
 const playerMarkup=html.slice(playerMarkupStart,html.indexOf('<section class="page modal-page" id="page-business">',playerMarkupStart));
 assert.ok(!officeMarkup.includes('id="buildingFloorPurchase"') && playerMarkup.includes('id="buildingFloorPurchaseCard"') && playerMarkup.includes('id="buildingFloorPurchase"'), "Physical tower floor purchases must be removed from the Office screen and live in the Player tab");
