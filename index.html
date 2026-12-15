@@ -9883,7 +9883,6 @@ function sysadminTryManualRepair(event){
  sysadminNotify("КОМПЬЮТЕР ВОССТАНОВЛЕН · Ремонт выполнен самостоятельно. Списано $"+price,true);return;
 }
 canvas.addEventListener("pointerdown",sysadminTryManualRepair,{capture:true});
-canvas.addEventListener("click",sysadminTryManualRepair,{capture:true});
 let sysadminBrokenDesks = {};
 let sysadminNextBreakAt = Date.now() + 45000 + Math.random()*45000;
 const sysadminControllers = new Map();
