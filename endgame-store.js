@@ -138,7 +138,7 @@
    shield+=Number(b.shield)||0;eloSafe=eloSafe||!!b.eloSafe;
   });
   const clanIncome=(level>=2?.10:0)+(level>=10?.10:0);
-  const clanShield=level>=3?.08:0,clanElo=(level>=4?.12:0)+(level>=9?.05:0);
+  const clanShield=level>=3?.08:0,clanElo=level>=9?.17:level>=4?.12:0;
   const clanConstruction=(level>=5?.05:0)+(level>=10?.05:0);
   const clanAttack=level>=6?.05:0,clanDefense=level>=7?.05:0,clanDistrictDividend=level>=8?.10:0,clanPrestige=level>=9?.05:0;
   const lifetimeStars=clamp(int(ipo.lifetimeStars),0,10000);
