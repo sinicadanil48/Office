@@ -23,7 +23,7 @@
  function teamProductivity(workers){
   const list=Array.isArray(workers)?workers.filter(worker=>worker&&typeof worker==="object"):[];
   if(!list.length)return 1;
-  return clamp(list.reduce((sum,worker)=>sum+employeeProductivity(worker),0)/list.length,.25,1);
+  return clamp(list.reduce((sum,worker)=>sum+employeeProductivity(worker),0)/list.length,0,1);
  }
  return {employeeProductivity,teamProductivity};
 });
