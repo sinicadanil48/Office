@@ -526,7 +526,7 @@ assert.ok(towerSource.includes("const towerPrimitiveGeometries=new Map()") && to
 assert.ok(towerSource.includes('const unitBox=towerGeometry("box|1|1|1",()=>new THREE.BoxGeometry(1,1,1));') && towerSource.includes("new THREE.InstancedMesh(unitBox,trim,terraceFrames.length)") && !towerSource.includes("planters.length") && !towerSource.includes("foliage.length"), "The Bio-Tech tower profile batches its plant-free structural terraces with the shared unit-box geometry");
 
 assert.ok(html.includes("function buildTowerArchitectureProfile()") && html.includes('if(skin==="standard"){') && html.includes('else if(skin==="cyberpunk"){') && html.includes('else if(skin==="golden"){') && html.includes('else if(skin==="biotech"){') && html.includes('else if(skin==="citadel"){') && html.includes("freezeThreeStaticTransforms(profile);"), "Exterior skyscraper architecture must have five distinct structural profiles and rooflines");
-assert.ok(html.includes("tower-customization.js?v=20261215-entrance-clearance-v5"), "The architecture-only module uses a fresh Telegram WebView cache version");
+assert.ok(html.includes("tower-customization.js?v=20261215-entrance-clearance-v6"), "The architecture-only module uses a fresh Telegram WebView cache version");
 assert.ok(battleThreeSource.includes('previewDistrict.name="LobbyCorporateBoulevard"') && battleThreeSource.includes("previewBlocks") && battleThreeSource.includes("previewStreetLights") && battleThreeSource.includes("previewCar(-8.25,-7.52"), "The lobby preview must open with a complete surrounding business district and preview traffic away from the combat lane");
 assert.ok(html.includes("Clean aluminium/ceramic exoskeleton") && html.includes("Fortified corporate monolith") && html.includes("A real stepped luxury profile"), "The five tower architectures retain differentiated structure and the Bio-Tech facade is plant-free");
 assert.ok(html.includes("TowerCentralInsignia_") && html.includes("new THREE.ShapeGeometry(shape)") && html.includes("new THREE.OctahedronGeometry(.43,0)"), "Every tower architecture receives a distinct central facade insignia");
@@ -542,7 +542,7 @@ assert.ok(html.includes("renderNow-towerOverviewLastAnimationAt>=1000/30") && ht
 assert.ok(html.includes("nowMs-threeLastPreviewUpdateAt>=250") && html.includes("ud.updateCyberAlert(now);"), "Preview updates are throttled separately from live employee incident state");
 assert.ok(html.includes("Low-profile service grilles replace three protruding roof posts"), "The single-floor service roof must not show isolated vertical vent posts");
 
-assert.ok(html.includes('tower-customization.js?v=20261215-entrance-clearance-v5') && towerCustomizationSource.includes('const opening = 1.18') && towerCustomizationSource.includes('Number(floorIndex) === 0'), "The architecture module cache and first-floor facade trim must preserve the main entrance");
+assert.ok(html.includes('tower-customization.js?v=20261215-entrance-clearance-v6') && towerCustomizationSource.includes('const opening = 1.18') && towerCustomizationSource.includes('Number(floorIndex) === 0'), "The architecture module cache and first-floor facade trim must preserve the main entrance");
 
 assert.ok(html.includes('const mastHeight=floors.length===1?top:top+1.28') && html.includes('const mastHeight=floors.length===1?top:top+.24') && html.includes('top+(floors.length===1?.18:1.35)'), "Single-floor Cyberpunk, Bio-Tech and Citadel profiles must stop secondary uprights at the roofline instead of showing loose-looking rods");
 
@@ -553,3 +553,6 @@ assert.ok(html.includes("insignia.position.set(0,firstFloorOnly?2.07:top*.52,fro
 assert.ok(towerCustomizationSource.includes("sign > 0 && Number(floorIndex) === 0 && y - thickness / 2 < 1.82") && towerCustomizationSource.includes("const opening = 1.18"), "First-floor architecture trim must reserve the entrance-side facade opening");
 
 assert.ok(html.includes("const addPortalClearStrip=(width,thickness,depth,material,y,z)=>") && html.includes("addPortalClearStrip(floorSize*.62,.026,.045,warmInterior") && html.includes("addPortalClearStrip(floorSize*.46,.022,.035,warmInterior"), "Both the low sill light and upper facade light must be split around the external entrance");
+
+assert.ok(towerCustomizationSource.includes('const clearFrontDoor = face.a === "z" && face.s > 0 && Number(floorIndex) === 0') && towerCustomizationSource.includes("half - .62"), "Bio-Tech climbing vines must leave both sides of the first-floor entrance clear");
+assert.ok(html.includes("if(floorIndex===0&&sign>0)") && html.includes("const width=maxFloorSize+.56,gap=1.18"), "The Bio-Tech first-floor terrace beam must be split around the external entrance");
