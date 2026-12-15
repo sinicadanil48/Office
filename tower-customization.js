@@ -255,7 +255,8 @@
       const stemItems = [], leafItems = [], flowers = [];
       for (const face of [{a:"z",s:-1},{a:"z",s:1},{a:"x",s:-1},{a:"x",s:1}]) {
         for (let vine = 0; vine < 2; vine++) for (let segment = 0; segment < 6; segment++) {
-          const along = -half + .62 + vine * Math.max(.9, size * .46), y = .18 + segment * Math.max(.12, (h - .36) / 6);
+          const clearFrontDoor = face.a === "z" && face.s > 0 && Number(floorIndex) === 0;
+          const along = clearFrontDoor ? (vine === 0 ? -half + .62 : half - .62) : -half + .62 + vine * Math.max(.9, size * .46), y = .18 + segment * Math.max(.12, (h - .36) / 6);
           const drift = Math.sin(segment * .9 + vine * 1.4) * .075, x = along + drift, z = face.s * (half + .245);
           stemItems.push(face.a === "z" ? {x,y:y+.09,z,sx:.026,sy:.18,sz:.024,rz:drift*1.4} : {x:face.s*(half+.245),y:y+.09,z:along+drift,sx:.024,sy:.18,sz:.026,rz:-drift*1.4});
           for (const side of [-1,1]) leafItems.push(face.a === "z"
