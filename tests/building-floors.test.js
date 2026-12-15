@@ -52,7 +52,7 @@ assert.deepEqual(Floors.COSTS,[0,15000,45000,135000,405000,1215000]);
 const blocked=Floors.purchase({...migrated,balance:14999,currentGridSize:5,now:100});
 assert.equal(blocked.ok,false);
 assert.equal(blocked.reason,"funds");
-assert.equal(blocked.balance,2999);
+assert.equal(blocked.balance,14999);
 assert.equal(migrated.floors.length,1);
 
 const first=Floors.purchase({...migrated,balance:16183,currentGridSize:5,now:100});
@@ -70,7 +70,7 @@ assert.equal(Floors.canVisitFloor(first.floors,1),true);
 assert.equal(Floors.normalize({buildingFloors:first.floors,floorLayouts:first.floorLayouts,activeFloorId:0,gridSize:5}).activeFloorId,1,"legacy saves that still point at the starter basement migrate to floor 01");
 
 first.floorLayouts[1].push({id:"desk-1",type:"desk",x:2,y:2});
-const second=Floors.purchase({...first,balance:15000,currentGridSize:7,now:200});
+const second=Floors.purchase({...first,balance:57000,currentGridSize:7,now:200});
 assert.equal(second.ok,true);
 assert.equal(second.floor.id,2);
 assert.equal(second.floor.gridSize,7);
@@ -90,7 +90,7 @@ assert.equal(fifth.ok,true);
 assert.equal(fifth.floor.id,5);
 assert.equal(fifth.floor.name,"Этаж 5 · Пентхаус");
 assert.equal(fifth.plan.cost,1215000);
-assert.equal(fifth.balance,57000);
+assert.equal(fifth.balance,15000);
 assert.deepEqual(Floors.towerProgress(fifth.floors),{built:5,max:5,ids:[1,2,3,4,5]});
 
 const historicalFloors=[
