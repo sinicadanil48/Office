@@ -6167,15 +6167,23 @@ function towerBuildOverview(mainStack=false,overviewMode=towerOverviewMode,inclu
    };
     for(const axis of ["z","x"])for(const side of [-1,1])buildFacadeFace(axis,side);
     const floorBand=rememberStyleMaterial("band",makeMat(CORPORATE_TOWER_STYLE.frameBand,.28,.9)),warmInterior=rememberStyleMaterial("warm",makeMat(CORPORATE_TOWER_STYLE.warm,.34,.12,{emissive:CORPORATE_TOWER_STYLE.warm,emissiveIntensity:.82}));
+    const addPortalClearStrip=(width,thickness,depth,material,y,z)=>{
+     const gap=1.18,segment=Math.max(0,(width-gap)/2);
+     if(segment<=.06)return;
+     const offset=(gap+segment)/2;
+     box(level,segment,thickness,depth,material,-offset,y,z);
+     box(level,segment,thickness,depth,material,offset,y,z);
+    };
     for(const side of [-1,1]){
-     box(level,floorSize*.62,.026,.045,warmInterior,0,wallH-.24,side*(half-.48));
+     if(side>0)addPortalClearStrip(floorSize*.62,.026,.045,warmInterior,wallH-.24,side*(half-.48));
+     else box(level,floorSize*.62,.026,.045,warmInterior,0,wallH-.24,side*(half-.48));
     }
     for(const x of [-half+.055,half-.055])for(const z of [-half+.055,half-.055]){
      box(level,.14,wallH,.14,frameMat,x,wallH/2,z);
      box(level,.026,wallH-.18,.026,accentMat,x,wallH/2,z);
     }
     box(level,floorSize*.46,.022,.035,warmInterior,0,.24,-half+.30);
-    box(level,floorSize*.46,.022,.035,warmInterior,0,.24,half-.30);
+    addPortalClearStrip(floorSize*.46,.022,.035,warmInterior,.24,half-.30);
    // Floor numbers are omitted from the facade; the building silhouette is the wayfinding.
   }
   if(Number(floor.id)===5){
