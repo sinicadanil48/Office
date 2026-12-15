@@ -1372,7 +1372,7 @@ window.addEventListener("unhandledrejection",function(e){showOfficeFatal("Unhand
 <script src="./clanSystem.js?v=20261213-endgame-v3"></script>
 <script src="./cityMapSystem.js?v=20261213-endgame-v3"></script>
 <script src="./endgame-ui.js?v=20261213-endgame-v3"></script>
-<script src="./tower-customization.js?v=20261215-entrance-clearance-v5"></script>
+<script src="./tower-customization.js?v=20261215-entrance-clearance-v6"></script>
 <script>
 (function(){
 "use strict";
@@ -6333,7 +6333,10 @@ function towerBuildOverview(mainStack=false,overviewMode=towerOverviewMode,inclu
    for(let floorIndex=0;floorIndex<floors.length;floorIndex++){
     const y=floorIndex*FLOOR_SPACING+.40;
     for(const sign of [-1,1]){
-     terraceFrames.push({x:0,y,z:sign*(half+.28),sx:maxFloorSize+.56,sy:.12,sz:.24});
+     if(floorIndex===0&&sign>0){
+      const width=maxFloorSize+.56,gap=1.18,segment=(width-gap)/2,offset=(gap+segment)/2;
+      if(segment>.08){terraceFrames.push({x:-offset,y,z:sign*(half+.28),sx:segment,sy:.12,sz:.24});terraceFrames.push({x:offset,y,z:sign*(half+.28),sx:segment,sy:.12,sz:.24});}
+     }else terraceFrames.push({x:0,y,z:sign*(half+.28),sx:maxFloorSize+.56,sy:.12,sz:.24});
      terraceFrames.push({x:sign*(half+.28),y,z:0,sx:.24,sy:.12,sz:maxFloorSize+.56});
     }
    }
