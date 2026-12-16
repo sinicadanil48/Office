@@ -40,6 +40,7 @@ function run() {
   hasPenthouse = false;
   state.balance = 800000;
   assert.equal(ipo.canPerform(), false, "Capital alone must not bypass the fifth-floor gate");
+  hasPenthouse = true;
   assert.equal(ipo.canPerform(), true, "IPO unlocks after the fifth physical floor and capital threshold");
   state.balance = 100000000;
   state.treasuryReserve = 250000;
