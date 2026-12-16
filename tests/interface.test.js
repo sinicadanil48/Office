@@ -703,7 +703,7 @@ assert.ok(!employeePanelSource.includes("desks.slice(0,8)"), "Employee panel mus
 
 assert.ok(html.includes("repairApproach(targetObject,targetGroup)") && html.includes("new THREE.Box3().setFromObject(node)") && html.includes("sysadminBuildRoute(start,local,ignore"), "Sysadmin repair routes must be planned from the real rendered equipment bounds and reachable approach points");
 assert.ok(!html.includes("objectFootprintCells(desk).forEach(c=>[[c.x+.5") && !html.includes("objectFootprintCells(target).forEach(cell=>[[cell.x+.5"), "Sysadmin must not convert grid-cell coordinates into scene-space repair destinations");
-assert.ok(endgameUiSource.includes("function goalPanel(") && endgameUiSource.includes("ЦЕЛЬ ПЕРЕРОЖДЕНИЯ") && endgameUiSource.includes("ЦЕЛЬ ХОЛДИНГА") && endgameUiSource.includes("ЦЕЛЬ РАЙОНА"), "Each endgame tab must present a live, state-derived goal and progress indicator");
+assert.ok(endgameUiSource.includes("function goalPanel(") && endgameUiSource.includes("ЦЕЛЬ ПЕРЕРОЖДЕНИЯ") && endgameUiSource.includes("ЦЕЛЬ КЛАНА") && endgameUiSource.includes("ЦЕЛЬ РАЙОНА"), "Each endgame tab must present a live, state-derived goal and progress indicator");
 assert.ok(endgameUiSource.includes("clans.LEVEL_XP?.[level]") && endgameUiSource.includes("map.getProgress(selected.id,holding.id)") && endgameUiSource.includes("ipo.MIN_CAPITAL"), "Endgame goals must follow the actual IPO, holding XP and district influence rules");
 
 
