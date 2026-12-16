@@ -77,7 +77,7 @@
   const analysts=clamp(Math.floor(Number(values.analysts)||0),0,6);
   const managers=clamp(Math.floor(Number(values.managers)||0),0,6);
   const portfolioUnlocked=values.portfolioUnlocked===true;
-  return {feeDiscount:clamp(analysts*.05+managers*.12+(portfolioUnlocked?.05:0),0,.5),dividendMultiplier:roundMoney(1+analysts*.08+managers*.15+(portfolioUnlocked?.05:0))};
+  return {feeDiscount:roundMoney(clamp(analysts*.05+managers*.12+(portfolioUnlocked?.05:0),0,.5)),dividendMultiplier:roundMoney(1+analysts*.08+managers*.15+(portfolioUnlocked?.05:0))};
  }
  const DEFAULT_POLICY_ID="balanced";
  const POLICY_PROFILES=Object.freeze({
