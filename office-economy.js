@@ -27,10 +27,58 @@
  }
  const OPERATING_RATES=Object.freeze({
   payroll:.12,
+  deskSalaryPerSecond:.45,
   utilities:.035,
   maintenance:.025,
   assetMaintenancePerSecond:.00000012
  });
+ const SPECIALIST_SALARIES=Object.freeze({
+  agency:Object.freeze({creative:.18,account:.23,analyst:.25,producer:.38}),
+  branch:Object.freeze({media_strategist:.22,content_producer:.32,trader:.25,risk_analyst:.31,investment_analyst:.30,portfolio_manager:.42})
+ });
+ function calculateStaffPayroll(input={}){
+  const values=input&&typeof input==="object"?input:{};
+  const employeeCount=clamp(Math.floor(Number(values.employeeCount)||0),0,10000);
+  const sumStaff=(list,table)=>{
+   const rows=Array.isArray(list)?list:[],seen=new Set();let total=0,count=0;
+   rows.forEach(person=>{
+    if(!person||typeof person!=="object"||person.hired===false)return;
+    const role=String(person.role||""),salary=Number(table[role]);
+    if(!Number.isFinite(salary)||salary<0)return;
+    const key=String(person.id||role);
+    if(seen.has(key))return;
+    seen.add(key);total+=salary;count++;
+   });
+   return {count,total};
+  };
+  const agency=sumStaff(values.agencyStaff,SPECIALIST_SALARIES.agency);
+  const branch=sumStaff(values.branchStaff,SPECIALIST_SALARIES.branch);
+  const deskPayrollPerSecond=roundMoney(employeeCount*OPERATING_RATES.deskSalaryPerSecond);
+  const specialistPayrollPerSecond=roundMoney(agency.total+branch.total);
+  return {employeeCount,agencyCount:agency.count,branchCount:branch.count,deskPayrollPerSecond,specialistPayrollPerSecond,totalPayrollPerSecond:roundMoney(deskPayrollPerSecond+specialistPayrollPerSecond)};
+ }
+ function roundMoney(value){return Math.round((Number(value)||0)*1e8)/1e8;}
+ function calculateDemand(input={}){
+  const values=input&&typeof input==="object"?input:{};
+  const workstations=clamp(Math.floor(Number(values.workstations??values.employeeCount)||0),0,10000);
+  const completedContracts=clamp(Number(values.completedContracts)||0,0,100000);
+  const audience=clamp(Number(values.audience)||0,0,100000000);
+  const builtFloors=clamp(Number(values.builtFloors)||0,0,5);
+  const branches=clamp(Number(values.branches)||0,0,5);
+  const developmentNodes=clamp(Number(values.developmentNodes)||0,0,100);
+  const demandUnits=roundMoney(2.5+builtFloors*1.2+Math.min(6,completedContracts*.35)+Math.min(8,audience/800)+branches*.45+Math.min(2.4,developmentNodes*.12));
+  const utilization=workstations?clamp(demandUnits/workstations,.35,1.12):1;
+  const servedWorkstations=roundMoney(Math.min(workstations,demandUnits));
+  const idleWorkstations=roundMoney(Math.max(0,workstations-servedWorkstations));
+  return {workstations,demandUnits,utilization,servedWorkstations,idleWorkstations,overCapacity:idleWorkstations>0};
+ }
+ function marketBenefits(input={}){
+  const values=input&&typeof input==="object"?input:{};
+  const analysts=clamp(Math.floor(Number(values.analysts)||0),0,6);
+  const managers=clamp(Math.floor(Number(values.managers)||0),0,6);
+  const portfolioUnlocked=values.portfolioUnlocked===true;
+  return {feeDiscount:clamp(analysts*.05+managers*.12+(portfolioUnlocked?.05:0),0,.5),dividendMultiplier:roundMoney(1+analysts*.08+managers*.15+(portfolioUnlocked?.05:0))};
+ }
  const DEFAULT_POLICY_ID="balanced";
  const POLICY_PROFILES=Object.freeze({
   balanced:Object.freeze({id:"balanced",name:"Сбалансированная",description:"Базовый режим: стабильные расходы и обычная производительность.",productivityMultiplier:1,payrollMultiplier:1,utilitiesMultiplier:1,maintenanceMultiplier:1}),
@@ -49,14 +97,20 @@
   const assetValue=Math.max(0,Number(values.assetValue)||0);
   const policy=policyProfile(values.policyId??values.policy);
   const roundRate=value=>Math.round((value+Number.EPSILON)*1e8)/1e8;
-  const payrollPerSecond=roundRate(grossIncomePerSecond*OPERATING_RATES.payroll*policy.payrollMultiplier);
+  const staff=calculateStaffPayroll(values);
+  const extraStaffPayrollPerSecond=Math.max(0,Number(values.staffPayrollPerSecond)||0);
+  const deskPayrollPerSecond=roundRate((staff.deskPayrollPerSecond)*policy.payrollMultiplier);
+  const specialistPayrollPerSecond=roundRate((staff.specialistPayrollPerSecond+extraStaffPayrollPerSecond)*policy.payrollMultiplier);
+  const basePayrollPerSecond=roundRate(grossIncomePerSecond*OPERATING_RATES.payroll*policy.payrollMultiplier);
+  const payrollPerSecond=roundRate(basePayrollPerSecond+deskPayrollPerSecond+specialistPayrollPerSecond);
   const utilitiesPerSecond=roundRate(grossIncomePerSecond*OPERATING_RATES.utilities*policy.utilitiesMultiplier);
   const maintenancePerSecond=roundRate((grossIncomePerSecond*OPERATING_RATES.maintenance+assetValue*OPERATING_RATES.assetMaintenancePerSecond)*policy.maintenanceMultiplier);
   const expensesPerSecond=roundRate(payrollPerSecond+utilitiesPerSecond+maintenancePerSecond);
   const netIncomePerSecond=roundRate(grossIncomePerSecond-expensesPerSecond);
   return {
-   policyId:policy.id,assetValue,grossIncomePerSecond,payrollPerSecond,utilitiesPerSecond,maintenancePerSecond,
-   expensesPerSecond,netIncomePerSecond,
+   policyId:policy.id,assetValue,grossIncomePerSecond,payrollPerSecond,basePayrollPerSecond,deskPayrollPerSecond,specialistPayrollPerSecond,
+   employeeCount:staff.employeeCount,agencyCount:staff.agencyCount,branchCount:staff.branchCount,
+   utilitiesPerSecond,maintenancePerSecond,expensesPerSecond,netIncomePerSecond,
    profitMarginPercent:grossIncomePerSecond>0?roundRate(netIncomePerSecond/grossIncomePerSecond*100):0
   };
  }
@@ -129,5 +183,5 @@
    change,successChance:profile.successChance,riskReduction:profile.riskReduction,durationMs:profile.durationMs
   };
  }
- return {OPERATING_RATES,DEFAULT_POLICY_ID,POLICY_PROFILES,normalizePolicyId,policyProfile,employeeProductivity,teamProductivity,calculateFinancials,settleCashFlow,transferReserve,estimateRunway,capitalOperationProfile,resolveCapitalOperation};
+ return {OPERATING_RATES,SPECIALIST_SALARIES,DEFAULT_POLICY_ID,POLICY_PROFILES,normalizePolicyId,policyProfile,employeeProductivity,teamProductivity,calculateStaffPayroll,calculateDemand,marketBenefits,calculateFinancials,settleCashFlow,transferReserve,estimateRunway,capitalOperationProfile,resolveCapitalOperation};
 });
