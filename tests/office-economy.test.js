@@ -68,7 +68,7 @@ assert.ok(managedLoss.payout > investLoss.payout, "A portfolio manager must redu
 assert.equal(investWin.durationMs, 240000);
 assert.equal(Economy.capitalOperationProfile("unknown"), null);
 
-assert.ok(html.includes('src="./office-economy.js?v=20261216-corporate-strategy-v3"'), "The workforce model must load before the main game script");
+assert.ok(html.includes('src="./office-economy.js?v=20261216-demand-payroll-v4"'), "The workforce model must load before the main game script");
 assert.ok(html.includes("function incomeDeskUnavailable(o,at=Date.now())"), "Desk uptime must be centralized before income calculation");
 assert.ok(html.includes('typeof sysadminIsBroken==="function"&&sysadminIsBroken(o)'), "Broken computers must be excluded from office income");
 assert.ok(html.includes("function businessITCount(type){return companyAllObjects().filter(o=>o.type===type).length;}"), "IT operations must count equipment across every physical floor");
@@ -143,5 +143,11 @@ assert.ok(html.includes("function businessDemandProfile()")&&html.includes("dema
 assert.ok(html.includes("employeeCount:objects.filter(o=>o.type===\"desk\").length")&&html.includes("branchStaff:state.businessBonus?.branchOps?.staff"),"Financial reports must include actual workforce and specialist compensation");
 assert.ok(html.includes("businessAgencyCommittedIds")&&html.includes("staffConflict"),"An agency specialist must not be assigned to simultaneous active client contracts");
 assert.ok(html.includes("getBenefits:()=>{const staff=Array.isArray(state.businessBonus?.branchOps?.staff)"),"The investment team must affect the shared stock exchange through the portfolio benefit adapter");
+
+assert.ok(html.includes("office-exchange.js?v=20261216-specialist-market-v2"),"The stock exchange specialist integration must invalidate stale browser caches");
+assert.ok(html.includes("id=\"businessPayrollBreakdown\"")&&html.includes("SPECIALIST_SALARIES.branch[role.id]"),"The Business Centre must disclose recurring employee and specialist salaries");
+assert.ok(html.includes("Зарплата начисляется, даже когда сотрудник не назначен на проект")&&html.includes("их зарплата продолжает списываться"),"Unassigned specialists must be clearly disclosed as recurring payroll costs");
+assert.ok(html.includes("function companyRecordReceipt(amount)")&&html.includes("companyRecordReceipt(a.reward)")&&html.includes("companyRecordReceipt(o.payout)"),"Contract, media and capital-operation receipts must be reflected in lifetime income statistics");
+assert.ok(html.includes("companyRecordReceipt(amount);state.prestige+=5"),"VIP deal receipts must be counted consistently with other earned rewards");
 
 console.log("Office economy: employee productivity, business cash flow, operating costs and cross-floor IT operations passed");
