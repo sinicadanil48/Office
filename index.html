@@ -8355,7 +8355,7 @@ window.__officeTutorialNavigate=function(route){
   if(shopPanel&&!shopPanel.classList.contains("open"))shopButton?.click();
  }
  if(route.category)document.querySelector('#shopCategories [data-category="'+route.category+'"]')?.click();
- if(route.closeShop)closeShop();
+ if(route.closeShop)$("shop")?.classList.remove("open");
  if(route.node)developmentSelectNode(route.node);
  if(route.endgameTab)officeEndgameUI?.setTab(route.endgameTab);
  if(route.jump){
