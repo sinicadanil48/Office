@@ -119,10 +119,10 @@
      if(fortifiedUntil>now)defensePoints=clamp(baseDefensePoints+fortificationBonus,0,100);
      else{fortificationBonus=0;defensePoints=baseDefensePoints;fortifiedUntil=0;}
     }else if(fortifiedUntil>0){
-     const legacyBonus=Math.min(18,rawDefense);
-     baseDefensePoints=Math.max(0,rawDefense-legacyBonus);
-     if(fortifiedUntil>now){fortificationBonus=legacyBonus;defensePoints=rawDefense;}
-     else{defensePoints=baseDefensePoints;fortifiedUntil=0;}
+     const legacyBase=Math.min(rawDefense,Math.max(28,def.defense)),legacyBonus=Math.min(18,Math.max(0,rawDefense-legacyBase));
+     baseDefensePoints=legacyBase;
+     if(fortifiedUntil>now){fortificationBonus=legacyBonus;defensePoints=legacyBase+legacyBonus;}
+     else{fortificationBonus=0;defensePoints=legacyBase;fortifiedUntil=0;}
     }
     return {
      id:def.id,name:def.name,short:def.short,icon:def.icon,kind:def.kind,bonusTitle:def.bonusTitle,description:def.description,bonus:Object.assign({},def.bonus),
