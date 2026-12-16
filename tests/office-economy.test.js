@@ -80,6 +80,9 @@ assert.ok(html.includes('id="businessFinanceSummary"') && html.includes('id="bus
 assert.ok(html.includes('function companyFinancialsFor(at=Date.now())') && html.includes('window.OfficeEconomy.calculateFinancials'), "Company finance must use the shared economy model");
 assert.ok(html.includes('state.balance=Math.max(0,(Number(state.balance)||0)+delta)'), "Operating losses must never push a player's cash balance into debt");
 assert.ok(html.includes('offlineReward+=seconds*finance.netIncomePerSecond') && html.includes('offlineGrossReward+=seconds*finance.grossIncomePerSecond'), "Offline rewards and expenses must use the same financial model");
+assert.ok(html.includes('if(offlineReward<0){state.balance=Math.max(0,(Number(state.balance)||0)+offlineReward)'), "Offline operating losses must be settled automatically and must not create debt");
+assert.ok(html.includes('if(offlineReward>0){state.balance=Math.max(0,(Number(state.balance)||0)+offlineReward)'), "Positive offline profit must be claimed once by the player");
+assert.ok(html.includes('offlineGrossReward=0;localSave();'), "Settled offline losses must be persisted without being charged a second time");
 assert.ok(html.includes('resolveCapitalOperation("trade"') && html.includes('resolveCapitalOperation("invest"'), "Risky capital operations must use the shared, tested payoff model");
 assert.ok(html.includes('tradeProfile.lossMax') && html.includes('investProfile.lossMax') && html.includes('Фактический результат:'), "The business UI must disclose downside ranges and actual operation results");
 assert.ok(html.includes('tradeProfile.expectedReturn') && html.includes('investProfile.expectedReturn'), "The business UI must display expected return alongside probability and risk");
