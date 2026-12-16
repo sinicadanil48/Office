@@ -72,7 +72,7 @@ assert.ok(html.includes('src="./office-economy.js?v=20261216-corporate-strategy-
 assert.ok(html.includes("function incomeDeskUnavailable(o,at=Date.now())"), "Desk uptime must be centralized before income calculation");
 assert.ok(html.includes('typeof sysadminIsBroken==="function"&&sysadminIsBroken(o)'), "Broken computers must be excluded from office income");
 assert.ok(html.includes("function businessITCount(type){return companyAllObjects().filter(o=>o.type===type).length;}"), "IT operations must count equipment across every physical floor");
-assert.ok(html.includes("window.OfficeEconomy.employeeProductivity({") && html.includes('sum+=o.type==="desk"?base*employeeOutput(o):base'), "Only active workstation output must scale with the shared employee productivity model");
+assert.ok(html.includes("window.OfficeEconomy.employeeProductivity({") && html.includes('sum+=o.type==="desk"?base*employeeOutput(o)*demandUtilization:base') && html.includes('sum+=(TYPES.desk?.base||15)*bonus*employeeOutput(d)*demandUtilization'), "Only active workstation output must scale with the shared employee productivity model");
 assert.ok(html.includes("return window.OfficeEconomy?.teamProductivity?.(stats)??1"), "The Business dashboard must summarize the same team productivity model");
 assert.ok(html.includes('incomeDeskUnavailable(o,at)') && !html.includes("return total*window.OfficeEconomy.teamProductivity(stats)"), "Employee conditions must not reduce passive income from unrelated office objects");
 assert.ok(html.includes('id="businessWorkforceEfficiency"') && html.includes('id="businessWorkforceAdvice"'), "The Business dashboard must explain current team efficiency");
