@@ -136,6 +136,12 @@ assert.ok(lowDemand.utilization<1,"Excess workstations must not all generate ful
 assert.ok(developedDemand.demandUnits>lowDemand.demandUnits&&developedDemand.utilization>lowDemand.utilization,"Completed contracts, advertising reach, branches and research must grow client demand");
 assert.equal(Economy.calculateDemand({workstations:0}).utilization,1,"A company with no desks must not receive a utilization penalty");
 assert.ok(developedDemand.utilization<=1.12&&developedDemand.utilization>=.35,"Demand utilization must stay inside safe economy bounds");
+const lowReputationDemand=Economy.calculateDemand({workstations:10,builtFloors:1,reputation:0});
+const highReputationDemand=Economy.calculateDemand({workstations:10,builtFloors:1,reputation:100});
+assert.equal(lowReputationDemand.reputationMultiplier,.75,"A damaged corporate reputation must reduce addressable customer demand");
+assert.equal(highReputationDemand.reputationMultiplier,1.25,"A strong corporate reputation must expand addressable customer demand");
+assert.ok(highReputationDemand.demandUnits>lowReputationDemand.demandUnits,"Reputation must create a measurable difference in customer demand");
+
 const portfolioBenefits=Economy.marketBenefits({analysts:1,managers:1,portfolioUnlocked:true});
 assert.equal(portfolioBenefits.feeDiscount,.22,"Investment analysts and portfolio managers must reduce exchange fees");
 assert.equal(portfolioBenefits.dividendMultiplier,1.28,"Investment staff and portfolio development must improve dividends");
@@ -149,5 +155,9 @@ assert.ok(html.includes("id=\"businessPayrollBreakdown\"")&&html.includes("SPECI
 assert.ok(html.includes("Зарплата начисляется, даже когда сотрудник не назначен на проект")&&html.includes("их зарплата продолжает списываться"),"Unassigned specialists must be clearly disclosed as recurring payroll costs");
 assert.ok(html.includes("function companyRecordReceipt(amount)")&&html.includes("companyRecordReceipt(a.reward)")&&html.includes("companyRecordReceipt(o.payout)"),"Contract, media and capital-operation receipts must be reflected in lifetime income statistics");
 assert.ok(html.includes("companyRecordReceipt(amount);state.prestige+=5"),"VIP deal receipts must be counted consistently with other earned rewards");
+assert.ok(html.includes("reputationHistory")&&html.includes("businessAdjustReputation"),"Business reputation changes must be recorded and survive through the existing business save object");
+assert.ok(html.includes("businessRecordClientSuccess(a,b)")&&html.includes("businessAdjustReputation(o.kind===\"studio\"?.8:.3,\"media_campaign\"), "Successful contracts and media delivery must improve reputation");
+assert.ok(html.includes("reputation:state.businessBonus?.reputation??50")&&html.includes("id=\"businessDemandReadout\""),"Reputation must flow into the demand model and be visible in the Business Centre");
+assert.ok(html.includes("reputation:50,reputationHistory:[]")&&html.includes("Number(b.reputation):50"),"Legacy business saves must initialize with neutral reputation");
 
 console.log("Office economy: employee productivity, business cash flow, operating costs and cross-floor IT operations passed");
