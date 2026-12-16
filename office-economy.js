@@ -92,7 +92,7 @@
  const DEFAULT_POLICY_ID="balanced";
  const POLICY_PROFILES=Object.freeze({
   balanced:Object.freeze({id:"balanced",name:"Сбалансированная",description:"Базовый режим: стабильные расходы и обычная производительность.",productivityMultiplier:1,payrollMultiplier:1,utilitiesMultiplier:1,maintenanceMultiplier:1}),
-  lean:Object.freeze({id:"lean",name:"Экономия",description:"−8% выпуск · −28% ФОТ · −18% коммунальные · +30% обслуживание. Подходит офисам с большим количеством пассивных активов.",productivityMultiplier:.92,payrollMultiplier:.72,utilitiesMultiplier:.82,maintenanceMultiplier:1.30}),
+  lean:Object.freeze({id:"lean",name:"Экономия",description:"−8% выпуск · −28% ФОТ · −18% коммунальные · +30% обслуживание. Подходит компаниям с высокой выручкой относительно стоимости активов и умеренной нагрузкой на обслуживание.",productivityMultiplier:.92,payrollMultiplier:.72,utilitiesMultiplier:.82,maintenanceMultiplier:1.30}),
   growth:Object.freeze({id:"growth",name:"Экспансия",description:"+16% выпуск · +38% ФОТ · +22% коммунальные · +15% обслуживание. Выгоднее при высокой загрузке рабочих мест.",productivityMultiplier:1.16,payrollMultiplier:1.38,utilitiesMultiplier:1.22,maintenanceMultiplier:1.15}),
   premium:Object.freeze({id:"premium",name:"Премиум-сервис",description:"+8% выпуск · +22% ФОТ · +12% коммунальные · −38% обслуживание. Снижает нагрузку на обслуживание дорогих активов.",productivityMultiplier:1.08,payrollMultiplier:1.22,utilitiesMultiplier:1.12,maintenanceMultiplier:.62})
  });
