@@ -66,11 +66,14 @@
   const builtFloors=clamp(Number(values.builtFloors)||0,0,5);
   const branches=clamp(Number(values.branches)||0,0,5);
   const developmentNodes=clamp(Number(values.developmentNodes)||0,0,100);
-  const demandUnits=roundMoney(2.5+builtFloors*1.2+Math.min(6,completedContracts*.35)+Math.min(8,audience/800)+branches*.45+Math.min(2.4,developmentNodes*.12));
+  const reputation=clamp(Number(values.reputation??50),0,100);
+  const reputationMultiplier=roundMoney(.75+reputation*.005);
+  const baseDemand=2.5+builtFloors*1.2+Math.min(6,completedContracts*.35)+Math.min(8,audience/800)+branches*.45+Math.min(2.4,developmentNodes*.12);
+  const demandUnits=roundMoney(baseDemand*reputationMultiplier);
   const utilization=workstations?clamp(demandUnits/workstations,.35,1.12):1;
   const servedWorkstations=roundMoney(Math.min(workstations,demandUnits));
   const idleWorkstations=roundMoney(Math.max(0,workstations-servedWorkstations));
-  return {workstations,demandUnits,utilization,servedWorkstations,idleWorkstations,overCapacity:idleWorkstations>0};
+  return {workstations,reputation,reputationMultiplier,baseDemand:roundMoney(baseDemand),demandUnits,utilization,servedWorkstations,idleWorkstations,overCapacity:idleWorkstations>0};
  }
  function marketBenefits(input={}){
   const values=input&&typeof input==="object"?input:{};
