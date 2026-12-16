@@ -10789,7 +10789,7 @@ officeEndgameIpo=window.OfficeIPOSystem.create({
 });
 officeEndgameUI=window.OfficeEndgameUI.create({
  root:$("officeEndgame"),ipo:officeEndgameIpo,clans:officeEndgameClans,map:officeEndgameMap,
- services:{getEnd:()=>state.endgame,getBalance:()=>state.balance,getElo:()=>Number(state.towerBattle?.rating)||1000,getProgress:()=>OfficeBuildingFloors.towerProgress(buildingFloors),save,toast,go,endgameStartDistrictBattle}
+ services:{getEnd:()=>state.endgame,getBalance:()=>state.balance+Math.max(0,Number(state.treasuryReserve)||0),getElo:()=>Number(state.towerBattle?.rating)||1000,getProgress:()=>OfficeBuildingFloors.towerProgress(buildingFloors),save,toast,go,endgameStartDistrictBattle}
 });
 let officeTowerCustomization=window.OfficeTowerCustomization.create({
  getProfile:()=>state,getBalance:()=>state.balance,getStars:()=>Number(state.endgame?.ipo?.availableStars)||0,
