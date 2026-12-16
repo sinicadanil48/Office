@@ -2008,7 +2008,7 @@ function companyWorkforceProductivity(){
 function businessRenderSummary(b){
  const root=$("businessSummaryStats");if(!root)return;
  const active=[b.active,b.extraActive,b.extraActive2].filter(Boolean).length,completed=Math.max(0,Number(b.completed)||0),team=businessAgencyStaff().length+businessBranchStaff().length,reputation=Math.round(Number(b.reputation??50));
- root.innerHTML='<div><small>АКТИВНЫЕ ЗАКАЗЫ</small><b>'+active+'</b></div><div><small>ВЫПОЛНЕНО</small><b>'+completed+'</b></div><div><small>КОМАНДА</small><b>'+team+' / 10</b></div><div><small>РЕПУТАЦИЯ</small><b>'+reputation+' / 100</b></div>';
+ root.innerHTML='<div><small>АКТИВНЫЕ ЗАКАЗЫ</small><b>'+active+'</b></div><div><small>ВЫПОЛНЕНО</small><b>'+completed+'</b></div><div><small>КОМАНДА</small><b>'+team+' / 10</b></div><div><small>РЕПУТАЦИЯ</small><b id="businessReputation">'+reputation+' / 100</b></div>';
 }
 function businessRenderCapital(finance=companyFinancialsFor()){
  const profile=window.OfficeEconomy.policyProfile(state.companyPolicy),options=$("businessPolicyOptions");
