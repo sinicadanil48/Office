@@ -513,6 +513,7 @@ assert.ok(ipoSource.includes('MIN_CAPITAL=250000') && ipoSource.includes('functi
 assert.ok(clanSource.includes('function createHolding(') && clanSource.includes('function donate(') && clanSource.includes('function sendChat('), "Holdings must support creation, treasury investment and chat");
 assert.ok(districtSource.includes('function recordBattle(') && districtSource.includes('function fortify(') && districtSource.includes('function tick('), "Districts must support battle influence, fortification and scheduled AI actions");
 assert.ok(endgameUiSource.includes('function renderIpo(') && endgameUiSource.includes('function renderMap(') && endgameUiSource.includes('eg-city-svg'), "Endgame UI must include the IPO dashboard and interactive SVG city map");
+assert.ok(endgameUiSource.includes('const tabs=[["ipo","IPO · Перерождение"],["clan","Клан"]]') && endgameUiSource.includes('data-eg-clan-tab="') && endgameUiSource.includes('clanSubTab==="districts"?renderMap():renderHolding()'), "IPO must be separate from Clan, with district map nested inside Clan");
 assert.ok(endgameUiSource.includes("Кнопка IPO откроется после постройки") && endgameUiSource.includes("eligible?"), "The IPO action must remain hidden before the Penthouse and capital requirements are met");
 assert.ok(![endgameStoreSource,ipoSource,clanSource,districtSource,endgameUiSource].some(source=>/TODO|FIXME/.test(source)), "Endgame modules must not contain unfinished TODO/FIXME placeholders");
 
@@ -700,7 +701,7 @@ assert.ok(!employeePanelSource.includes("desks.slice(0,8)"), "Employee panel mus
 
 assert.ok(html.includes("repairApproach(targetObject,targetGroup)") && html.includes("new THREE.Box3().setFromObject(node)") && html.includes("sysadminBuildRoute(start,local,ignore"), "Sysadmin repair routes must be planned from the real rendered equipment bounds and reachable approach points");
 assert.ok(!html.includes("objectFootprintCells(desk).forEach(c=>[[c.x+.5") && !html.includes("objectFootprintCells(target).forEach(cell=>[[cell.x+.5"), "Sysadmin must not convert grid-cell coordinates into scene-space repair destinations");
-assert.ok(endgameUiSource.includes("function goalPanel(") && endgameUiSource.includes("ЦЕЛЬ ПЕРЕРОЖДЕНИЯ") && endgameUiSource.includes("ЦЕЛЬ ХОЛДИНГА") && endgameUiSource.includes("ЦЕЛЬ РАЙОНА"), "Each endgame tab must present a live, state-derived goal and progress indicator");
+assert.ok(endgameUiSource.includes("function goalPanel(") && endgameUiSource.includes("ЦЕЛЬ ПЕРЕРОЖДЕНИЯ") && endgameUiSource.includes("ЦЕЛЬ КЛАНА") && endgameUiSource.includes("ЦЕЛЬ РАЙОНА"), "Each endgame tab must present a live, state-derived goal and progress indicator");
 assert.ok(endgameUiSource.includes("clans.LEVEL_XP?.[level]") && endgameUiSource.includes("map.getProgress(selected.id,holding.id)") && endgameUiSource.includes("ipo.MIN_CAPITAL"), "Endgame goals must follow the actual IPO, holding XP and district influence rules");
 
 
@@ -708,4 +709,4 @@ assert.ok(html.includes('if(towerBattleMenuPhase==="battle"||towerBattleMenuPhas
 assert.ok(html.includes('const debrisBaySize=2,zoneStart=safeN-debrisBaySize') && html.includes('return{x:Number(n)-size,y:Number(n)-size,w:size,h:size};'), "The Garage rubbish bay and reserved footprint must be exactly 4×4 half-metre cells");
 assert.ok(html.includes("garageDebrisReservedZone(n)") && html.includes("const debris=garageDebrisReservedZone(n)") && html.includes("localX>debris.x-.08"), "Employee route planning and 3D movement keep desk-worker passages outside the rubbish bay");
 assert.ok(html.includes("cityMapSystem.js?v=20261215-holding-economy-v2") && html.includes("clanSystem.js?v=20261215-holding-economy-v2"), "The updated clan and district systems load with fresh WebView cache versions");
-assert.ok(endgameUiSource.includes("ЗАЧЕМ НУЖНО ПЕРЕРОЖДЕНИЕ") && endgameUiSource.includes("КАК РАБОТАЕТ ХОЛДИНГ") && endgameUiSource.includes("ЗАЧЕМ ЗАВОЁВЫВАТЬ РАЙОНЫ"), "Each endgame tab explains why it exists and what its resources do");
+assert.ok(endgameUiSource.includes("ЗАЧЕМ НУЖНО ПЕРЕРОЖДЕНИЕ") && endgameUiSource.includes("КАК РАБОТАЕТ КЛАН") && endgameUiSource.includes("ЗАЧЕМ ЗАВОЁВЫВАТЬ РАЙОНЫ"), "Each endgame tab explains why it exists and what its resources do");
