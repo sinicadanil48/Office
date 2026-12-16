@@ -12,4 +12,37 @@ const cashBefore=state.balance,claimed=exchange.claimDividends(now);assert.equal
 const sold=exchange.sell("NSTR",25,now+1000);assert.equal(sold.ok,true);assert.equal(state.stockMarket.holdings.northstar,75);assert.equal(state.balance>cashBefore,true);assert.equal(state.stockMarket.transactions.at(-1).type,"SELL");
 assert.equal(exchange.sell("UNKNOWN",1,now).reason,"unknown_company");assert.equal(exchange.buy("NSTR",0,now).reason,"invalid_quantity");
 const restored=Exchange.create({getState:()=>state,getBalance:()=>state.balance,adjustBalance:amount=>{state.balance+=amount;}});assert.equal(restored.snapshot(now).companies.find(r=>r.company.id==="northstar").quantity,75);assert.ok(restored.snapshot(now).transactions.length>=3);
+
+const benefitState={balance:100000,stockMarket:null};
+const specialistExchange=Exchange.create({
+ getState:()=>benefitState,
+ getBalance:()=>benefitState.balance,
+ adjustBalance:amount=>{benefitState.balance=Math.max(0,benefitState.balance+amount);},
+ getBenefits:()=>({feeDiscount:.22,dividendMultiplier:1.28})
+});
+const specialistSnapshot=specialistExchange.snapshot(now);
+assert.equal(specialistSnapshot.feeDiscount,.22);
+assert.equal(specialistSnapshot.dividendMultiplier,1.28);
+assert.equal(specialistSnapshot.feeRate,.0078);
+const specialistBuy=specialistExchange.buy("NSTR",10,now);
+assert.equal(specialistBuy.fee,12,"Investment specialists must lower the actual purchase commission");
+
+const baseDividendState=JSON.parse(JSON.stringify(state));
+baseDividendState.stockMarket.lastDividendAt=now;
+baseDividendState.stockMarket.lastTickAt=now;
+baseDividendState.stockMarket.pendingDividend=0;
+const specialistDividendState=JSON.parse(JSON.stringify(baseDividendState));
+const baseDividendExchange=Exchange.create({
+ getState:()=>baseDividendState,getBalance:()=>baseDividendState.balance,adjustBalance:amount=>{baseDividendState.balance+=amount;},
+ getBenefits:()=>({feeDiscount:0,dividendMultiplier:1})
+});
+const specialistDividendExchange=Exchange.create({
+ getState:()=>specialistDividendState,getBalance:()=>specialistDividendState.balance,adjustBalance:amount=>{specialistDividendState.balance+=amount;},
+ getBenefits:()=>({feeDiscount:.22,dividendMultiplier:1.28})
+});
+const baseDividend=baseDividendExchange.snapshot(now+60000).pendingDividend;
+const specialistDividend=specialistDividendExchange.snapshot(now+60000).pendingDividend;
+assert.ok(baseDividend>0&&specialistDividend>baseDividend,"Portfolio specialists must improve dividends from shares already held");
+assert.ok(Math.abs(specialistDividend/baseDividend-1.28)<.02,"Dividend benefits must follow the configured specialist multiplier");
+
 console.log("Office exchange simulation tests passed");
