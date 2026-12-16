@@ -27,6 +27,7 @@
    const district=getDistrict(districtId),holding=getMyHolding();
    if(!holding)return {ok:false,reason:"no_holding",district};
    if(!district)return {ok:false,reason:"not_found",district:null};
+   if(typeof settings.canBattle==="function"&&!settings.canBattle())return {ok:false,reason:"office_required",district};
    if(district.ownerId===holding.id)return {ok:false,reason:"owned",district};
    if(Number(district.attackCooldownUntil)>Date.now())return {ok:false,reason:"cooldown",district,remainingMs:Number(district.attackCooldownUntil)-Date.now()};
    return {ok:true,reason:"ready",district,defenderHolding:district.ownerId?getEnd().holdings.directory.find(h=>h.id===district.ownerId)||null:null};
@@ -55,11 +56,13 @@
    const now=Date.now();district.lastBattleAt=now;district.attackCooldownUntil=now+ATTACK_COOLDOWN;
    const progress=getProgress(district.id,holding.id);
    settings.clans?.addExperience?.(holding.id,result.won?75:20,result.won?"победа в районном штурме":"участие в защите района");
+   const contribution=settings.clans?.recordBattleContribution?.(result.score|| (result.won?100:30),"районная битва «"+district.short+"»")||null;
    if(!result.won){
     addEvent("Штурм района «"+district.short+"» отражён. Влияние не увеличено.","defense",holding.id);
     save();return {ok:true,won:false,progress};
    }
-   const gain=Math.round(clamp(34+Math.max(0,(Number(holding.rating)||1000)-1000)/180,34,48));
+   const activityBonus=contribution?.ok?Math.min(10,Math.floor(contribution.weeklyBattleScore/200)*2):0;
+   const gain=Math.round(clamp(34+Math.max(0,(Number(holding.rating)||1000)-1000)/180+activityBonus,34,58));
    district.influenceByHolding= district.influenceByHolding||{};
    district.influenceByHolding[holding.id]=whole(district.influenceByHolding[holding.id])+gain;
    const next=getProgress(district.id,holding.id);
