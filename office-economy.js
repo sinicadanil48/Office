@@ -25,16 +25,10 @@
   if(!list.length)return 1;
   return clamp(list.reduce((sum,worker)=>sum+employeeProductivity(worker),0)/list.length,0,1);
  }
- const OPERATING_RATES=Object.freeze({
-  payroll:.12,
-  deskSalaryPerSecond:.45,
-  utilities:.035,
-  maintenance:.025,
-  assetMaintenancePerSecond:.00000012
- });
+ const OPERATING_RATES=Object.freeze({payroll:0,deskSalaryPerSecond:0,utilities:0,maintenance:0,assetMaintenancePerSecond:0});
  const SPECIALIST_SALARIES=Object.freeze({
-  agency:Object.freeze({creative:.18,account:.23,analyst:.25,producer:.38}),
-  branch:Object.freeze({media_strategist:.22,content_producer:.32,trader:.25,risk_analyst:.31,investment_analyst:.30,portfolio_manager:.42})
+  agency:Object.freeze({creative:0,account:0,analyst:0,producer:0}),
+  branch:Object.freeze({media_strategist:0,content_producer:0,trader:0,risk_analyst:0,investment_analyst:0,portfolio_manager:0})
  });
  function calculateStaffPayroll(input={}){
   const values=input&&typeof input==="object"?input:{};
@@ -91,10 +85,10 @@
  }
  const DEFAULT_POLICY_ID="balanced";
  const POLICY_PROFILES=Object.freeze({
-  balanced:Object.freeze({id:"balanced",name:"Сбалансированная",description:"Базовый режим: стабильные расходы и обычная производительность.",productivityMultiplier:1,payrollMultiplier:1,utilitiesMultiplier:1,maintenanceMultiplier:1}),
-  lean:Object.freeze({id:"lean",name:"Экономия",description:"−8% выпуск · −28% ФОТ · −18% коммунальные · +30% обслуживание. Подходит компаниям с высокой выручкой относительно стоимости активов и умеренной нагрузкой на обслуживание.",productivityMultiplier:.92,payrollMultiplier:.72,utilitiesMultiplier:.82,maintenanceMultiplier:1.30}),
-  growth:Object.freeze({id:"growth",name:"Экспансия",description:"+16% выпуск · +38% ФОТ · +22% коммунальные · +15% обслуживание. Выгоднее при высокой загрузке рабочих мест.",productivityMultiplier:1.16,payrollMultiplier:1.38,utilitiesMultiplier:1.22,maintenanceMultiplier:1.15}),
-  premium:Object.freeze({id:"premium",name:"Премиум-сервис",description:"+8% выпуск · +22% ФОТ · +12% коммунальные · −38% обслуживание. Снижает нагрузку на обслуживание дорогих активов.",productivityMultiplier:1.08,payrollMultiplier:1.22,utilitiesMultiplier:1.12,maintenanceMultiplier:.62})
+  balanced:Object.freeze({id:"balanced",name:"Сбалансированная",description:"Сбалансированная производительность без обязательных операционных списаний.",productivityMultiplier:1,payrollMultiplier:1,utilitiesMultiplier:1,maintenanceMultiplier:1}),
+  lean:Object.freeze({id:"lean",name:"Экономия",description:"−8% производительность. Подходит для накопления капитала и осторожного расширения.",productivityMultiplier:.92,payrollMultiplier:.72,utilitiesMultiplier:.82,maintenanceMultiplier:1.30}),
+  growth:Object.freeze({id:"growth",name:"Экспансия",description:"+16% производительность. Подходит для быстрого масштабирования при высоком спросе.",productivityMultiplier:1.16,payrollMultiplier:1.38,utilitiesMultiplier:1.22,maintenanceMultiplier:1.15}),
+  premium:Object.freeze({id:"premium",name:"Премиум-сервис",description:"+8% производительность. Универсальный режим для развитой корпорации.",productivityMultiplier:1.08,payrollMultiplier:1.22,utilitiesMultiplier:1.12,maintenanceMultiplier:.62})
  });
  function normalizePolicyId(value){
   const id=String(value||DEFAULT_POLICY_ID);
@@ -104,24 +98,16 @@
  function calculateFinancials(input={}){
   const values=input&&typeof input==="object"?input:{};
   const grossIncomePerSecond=Math.max(0,Number(values.grossIncomePerSecond??values.grossIncome)||0);
-  const assetValue=Math.max(0,Number(values.assetValue)||0);
-  const policy=policyProfile(values.policyId??values.policy);
-  const roundRate=value=>Math.round((value+Number.EPSILON)*1e8)/1e8;
-  const staff=calculateStaffPayroll(values);
-  const extraStaffPayrollPerSecond=Math.max(0,Number(values.staffPayrollPerSecond)||0);
-  const deskPayrollPerSecond=roundRate((staff.deskPayrollPerSecond)*policy.payrollMultiplier);
-  const specialistPayrollPerSecond=roundRate((staff.specialistPayrollPerSecond+extraStaffPayrollPerSecond)*policy.payrollMultiplier);
-  const basePayrollPerSecond=roundRate(grossIncomePerSecond*OPERATING_RATES.payroll*policy.payrollMultiplier);
-  const payrollPerSecond=roundRate(basePayrollPerSecond+deskPayrollPerSecond+specialistPayrollPerSecond);
-  const utilitiesPerSecond=roundRate(grossIncomePerSecond*OPERATING_RATES.utilities*policy.utilitiesMultiplier);
-  const maintenancePerSecond=roundRate((grossIncomePerSecond*OPERATING_RATES.maintenance+assetValue*OPERATING_RATES.assetMaintenancePerSecond)*policy.maintenanceMultiplier);
-  const expensesPerSecond=roundRate(payrollPerSecond+utilitiesPerSecond+maintenancePerSecond);
-  const netIncomePerSecond=roundRate(grossIncomePerSecond-expensesPerSecond);
+  const policy=policyProfile(values.policyId??values.policy),staff=calculateStaffPayroll(values);
+  // Office is a growth Tycoon: employee headcount and infrastructure never trigger recurring cash deductions.
+  // Staff condition, demand and workstation uptime affect production; capital is spent only on player-chosen purchases.
+  const zero=0,netIncomePerSecond=roundMoney(grossIncomePerSecond);
   return {
-   policyId:policy.id,assetValue,grossIncomePerSecond,payrollPerSecond,basePayrollPerSecond,deskPayrollPerSecond,specialistPayrollPerSecond,
+   policyId:policy.id,assetValue:Math.max(0,Number(values.assetValue)||0),grossIncomePerSecond,
+   payrollPerSecond:zero,basePayrollPerSecond:zero,deskPayrollPerSecond:zero,specialistPayrollPerSecond:zero,
    employeeCount:staff.employeeCount,agencyCount:staff.agencyCount,branchCount:staff.branchCount,
-   utilitiesPerSecond,maintenancePerSecond,expensesPerSecond,netIncomePerSecond,
-   profitMarginPercent:grossIncomePerSecond>0?roundRate(netIncomePerSecond/grossIncomePerSecond*100):0
+   utilitiesPerSecond:zero,maintenancePerSecond:zero,expensesPerSecond:zero,netIncomePerSecond,
+   profitMarginPercent:grossIncomePerSecond>0?100:0
   };
  }
  function settleCashFlow(balance,reserve,delta){
