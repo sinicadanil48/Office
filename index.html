@@ -1990,13 +1990,34 @@ function incomeDeskUnavailable(o,at=Date.now()){
 }
 function incomeFor(layout,tier=floorTier,at=Date.now()){
  let sum=0;
- layout.forEach(o=>{if(incomeDeskUnavailable(o,at))return;const t=TYPES[o.type];if(t)sum+=(t.base||0)+(Number(o.baseBonus)||0);});
+ const isCompanyLayout=!state.viewing&&buildingFloors.some(f=>floorLayouts[f.id]===layout);
+ const ownerFloor=isCompanyLayout?buildingFloors.find(f=>floorLayouts[f.id]===layout):null;
+ const productivityCache=new Map();
+ const employeeOutput=o=>{
+  if(!isCompanyLayout||!window.OfficeEconomy?.employeeProductivity)return 1;
+  if(productivityCache.has(o))return productivityCache.get(o);
+  const controller=ownerFloor&&Number(ownerFloor.id)===Number(activeFloorId)&&typeof threeOfficeControllers!=="undefined"?threeOfficeControllers.get(o):null,sim=o.employeeSim||{};
+  const factor=window.OfficeEconomy.employeeProductivity({
+   energy:controller?.energy??sim.energy??100,
+   mood:controller?.mood??sim.mood??100,
+   hunger:controller?.hunger??sim.hunger??100,
+   thirst:controller?.thirst??sim.thirst??100,
+   stress:controller?.stress??sim.stress??0
+  });
+  productivityCache.set(o,factor);return factor;
+ };
+ layout.forEach(o=>{
+  if(incomeDeskUnavailable(o,at))return;
+  const t=TYPES[o.type];if(!t)return;
+  const base=(t.base||0)+(Number(o.baseBonus)||0);
+  sum+=o.type==="desk"?base*employeeOutput(o):base;
+ });
  layout.filter(o=>o.type==="desk"&&!incomeDeskUnavailable(o,at)).forEach(d=>{
   let bonus=0;
   layout.forEach(o=>{if(o===d)return;const dist=Math.abs(o.x-d.x)+Math.abs(o.y-d.y);if(dist<=1){if(o.type==="coffee")bonus+=.25*(1+Math.max(0,Math.min(3,(Number(o.level)||1)-1))*.2);if(o.type==="server")bonus+=.15*(1+Math.max(0,(o.level||1)-1)*.1);}});
-  sum+=(TYPES.desk?.base||15)*bonus;
+  sum+=(TYPES.desk?.base||15)*bonus*employeeOutput(d);
  });
- const tierMult=FLOORS[Math.max(0,Math.min(4,Number(tier)||0))].incomeMult;let devMult=1;const isCompanyLayout=!state.viewing&&buildingFloors.some(f=>floorLayouts[f.id]===layout);if(isCompanyLayout){const p=Array.isArray(state.developmentProgress)?state.developmentProgress:[];if(p.includes("stage3"))devMult+=.10;if(p.includes("stage4")&&layout.filter(o=>o.type==="desk").length>=3)devMult+=.08;if(p.includes("stage5"))devMult+=.10;if(p.includes("stage7"))devMult+=.05;if(p.includes("stage8"))devMult+=.08;if(p.includes("stage9"))devMult+=.10;if(p.includes("stage10"))devMult+=.15;const branchBonuses={it:.08,media:.05,agency:.06,trade:.08,invest:.07};["it","media","agency","trade","invest"].forEach(id=>{if(p.includes(id))devMult+=branchBonuses[id];});const levels=["itservice","itdev","itinfra","itsec","mediaads","mediastudio","agencyteam","agencylarge","trademarket","investportfolio"];levels.forEach(id=>{if(p.includes(id))devMult+=.025;});}return sum*tierMult*devMult*(isCompanyLayout&&(cyberSecurityState.activeDebuffs.ddosUntil||0)>at?.7:1);
+ const tierMult=FLOORS[Math.max(0,Math.min(4,Number(tier)||0))].incomeMult;let devMult=1;if(isCompanyLayout){const p=Array.isArray(state.developmentProgress)?state.developmentProgress:[];if(p.includes("stage3"))devMult+=.10;if(p.includes("stage4")&&layout.filter(o=>o.type==="desk").length>=3)devMult+=.08;if(p.includes("stage5"))devMult+=.10;if(p.includes("stage7"))devMult+=.05;if(p.includes("stage8"))devMult+=.08;if(p.includes("stage9"))devMult+=.10;if(p.includes("stage10"))devMult+=.15;const branchBonuses={it:.08,media:.05,agency:.06,trade:.08,invest:.07};["it","media","agency","trade","invest"].forEach(id=>{if(p.includes(id))devMult+=branchBonuses[id];});const levels=["itservice","itdev","itinfra","itsec","mediaads","mediastudio","agencyteam","agencylarge","trademarket","investportfolio"];levels.forEach(id=>{if(p.includes(id))devMult+=.025;});}return sum*tierMult*devMult*(isCompanyLayout&&(cyberSecurityState.activeDebuffs.ddosUntil||0)>at?.7:1);
 }
 function basePrestigeFor(layout){return layout.reduce((s,o)=>s+(TYPES[o.type]?.prestige||0)+Math.max(0,(Number(o.level)||1)-1)*5,0);}function prestigeFor(layout){return Math.max(0,basePrestigeFor(layout)+state.prestige);}
 const currentLayout=()=>state.viewing?state.viewing.layout:state.layout;
@@ -10023,7 +10044,7 @@ $("resetBtn").addEventListener("click",async()=>{if(!confirm("СБРОСИТЬ �
 let last=performance.now(),incomeTimer=0;
 function spawnVip(){if(!(state.developmentProgress||[]).includes("vip_deals")||state.viewing||Number(activeFloorId)!==1){activeVip=null;return;}if(activeVip&&Date.now()>activeVip.expires)activeVip=null;if(!activeVip&&Date.now()-lastVipAt>=35000){const workers=state.layout.filter(o=>o.type==="ceo");const eligible=workers.length?workers:state.layout.filter(o=>o.type==="desk");if(eligible.length){const o=eligible[Math.floor(Math.random()*eligible.length)];activeVip={x:o.x,y:o.y,expires:Date.now()+15000};lastVipAt=Date.now();toast("Появилась VIP-сделка!");}}}
 function closeVipDeal(){if(!activeVip)return;const amount=companyIncomeFor()*15;state.balance+=amount;state.prestige+=5;floaters.push({x:activeVip.x,y:activeVip.y,amount,t:performance.now()});activeVip=null;const msg="СДЕЛКА! +"+money(amount)+" · +5 престижа";showNotice(msg);addEventFeed(msg);save();syncPlayer(false);updateUI();haptic();}
-const _officeMoodIncomeFor=incomeFor;incomeFor=function(layout,tier=floorTier,at=Date.now()){const total=_officeMoodIncomeFor(layout,tier,at),owner=buildingFloors.find(f=>floorLayouts[f.id]===layout);if(!owner||state.viewing||!window.OfficeEconomy?.teamProductivity)return total;const workers=layout.filter(o=>o.type==="desk"&&!incomeDeskUnavailable(o,at));if(!workers.length)return total;const stats=workers.map(o=>{const controller=Number(owner.id)===Number(activeFloorId)?threeOfficeControllers.get(o):null,sim=o.employeeSim||{};return {energy:controller?.energy??sim.energy??100,mood:controller?.mood??sim.mood??100,hunger:controller?.hunger??sim.hunger??100,thirst:controller?.thirst??sim.thirst??100,stress:controller?.stress??sim.stress??0};});return total*window.OfficeEconomy.teamProductivity(stats);};
+// Employee needs are applied per workstation inside incomeFor(), not to passive furniture income.
 let gameFrameId=0,lastBalanceDisplayAt=0,lastIncomeRecalcAt=0,cachedGameIncome=0;
 function scheduleGameLoop(){if(!gameFrameId&&!document.hidden)gameFrameId=window.setTimeout(()=>tick(performance.now()),50);}
 function tick(now){gameFrameId=0;const battleOverlayOpen=document.body.classList.contains("tower-battle-open");if(!battleOverlayOpen)spawnVip();
