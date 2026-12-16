@@ -2400,12 +2400,18 @@ function cyberCreateThreat(stage,attackAt){
  Object.assign(t,cyberQuotePrices());return t;
 }
 function cyberMoney(n){return "$"+Math.round(n).toLocaleString("ru-RU");}
+function cyberReputationDamageFor(t){
+ const base=t?.type==="ddos"?.8:t?.type==="server_hack"||t?.type==="fraud"?3.5:t?.type==="data_theft"?4.5:t?.type==="ransomware"?2.5:3.5;
+ const mitigation=Math.max(0,Math.min(.9,Number(cyberFinancialMitigation())||0));
+ return Math.max(.5,Math.round(base*(1-mitigation*.5)*10)/10);
+}
 function cyberConsequencesText(t){
- if(t.type==="ddos")return "Снижение общего дохода на 30% на 2 часа.";
- if(t.type==="server_hack")return "Списание "+t.damagePct.toFixed(1)+"% текущего баланса (потери уменьшаются защитой отдела).";
- if(t.type==="data_theft")return "Потеря "+t.prestigePct.toFixed(1)+"% текущего престижа.";
- if(t.type==="ransomware")return "Блокировка одного действующего IT-стола на 1 час.";
- return "Списание "+t.damagePct.toFixed(1)+"% текущего баланса (потери уменьшаются защитой отдела).";
+ const reputationLoss=cyberReputationDamageFor(t),brand=" Репутация компании: −"+reputationLoss.toFixed(1)+" п.";
+ if(t.type==="ddos")return "Снижение общего дохода на 30% на 2 часа."+brand;
+ if(t.type==="server_hack")return "Списание "+t.damagePct.toFixed(1)+"% текущего баланса (потери уменьшаются защитой отдела)."+brand;
+ if(t.type==="data_theft")return "Потеря "+t.prestigePct.toFixed(1)+"% текущего престижа."+brand;
+ if(t.type==="ransomware")return "Блокировка одного действующего IT-стола на 1 час."+brand;
+ return "Списание "+t.damagePct.toFixed(1)+"% текущего баланса (потери уменьшаются защитой отдела)."+brand;
 }
 function cyberEnsureModal(){
  if(cyberModal)return cyberModal;
@@ -2450,7 +2456,7 @@ function cyberFinishThreat(outcome,detail,notify=true,completedAt=Date.now()){
  if(notify)cyberResultNotification(outcome==="reflected",detail);
 }
 function cyberApplyConsequences(t,occurredAt=Date.now()){
- const now=occurredAt,mitigation=cyberFinancialMitigation();let detail="";
+ const now=occurredAt,mitigation=cyberFinancialMitigation(),reputationLoss=cyberReputationDamageFor(t);let detail="";
  if(t.type==="ddos"){
   cyberSecurityState.activeDebuffs.ddosUntil=Math.max(cyberSecurityState.activeDebuffs.ddosUntil||0,now+CYBER_TWO_HOURS);detail="Доход снижен на 30% на 2 часа.";
  }else if(t.type==="server_hack"||t.type==="fraud"){
@@ -2463,7 +2469,7 @@ function cyberApplyConsequences(t,occurredAt=Date.now()){
   if(candidates.length){const desk=candidates[Math.floor(Math.random()*candidates.length)];cyberSecurityState.activeDebuffs.blockedDesks[desk.id]=now+CYBER_ONE_HOUR;detail="Заблокирован IT-стол на 1 час.";}
   else detail="Нет доступных IT-столов для блокировки.";
  }
- state.balance=Math.max(0,state.balance);state.prestige=Math.max(-basePrestigeFor(state.layout),state.prestige);
+ state.balance=Math.max(0,state.balance);state.prestige=Math.max(-basePrestigeFor(state.layout),state.prestige);businessAdjustReputation(-reputationLoss,"security_breach");detail+=" Репутация компании снижена на "+reputationLoss.toFixed(1)+" п.";
  cyberFinishThreat("damage",detail,false,occurredAt);cyberResultNotification(false,detail);
 }
 function cyberBeginResponse(){
