@@ -167,5 +167,6 @@ assert.ok(html.includes('businessAdjustReputation(o.kind==="studio"?.8:.3,"media
 
 assert.ok(html.includes("getMarketSignals:()=>{")&&html.includes("northstar:1+")&&html.includes("nova:1+"),"The stock exchange must receive sector fundamentals from company development and reputation");
 assert.ok(html.includes("row.fundamentalSignal")&&html.includes("Фундаментал "),"The stock exchange UI must distinguish sector fundamentals from short-term price movements");
+assert.ok(html.includes("ownedDistricts=(Array.isArray(state.endgame?.map?.districts)?state.endgame.map.districts:[])")&&html.includes("hasDistrict(\"industry\")")&&html.includes("hasDistrict(\"research\")"),"Captured city districts must influence matching sector fundamentals");
 
 console.log("Office economy: employee productivity, business cash flow, operating costs and cross-floor IT operations passed");
