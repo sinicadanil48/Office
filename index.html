@@ -1517,6 +1517,10 @@ if(tg){try{tg.ready();tg.expand();if(typeof tg.disableVerticalSwipes==="function
 const applyTelegramViewport=()=>{const h=Math.max(1,Math.round(Number(tg?.viewportStableHeight)||Number(tg?.viewportHeight)||window.innerHeight||document.documentElement.clientHeight||1));document.documentElement.style.setProperty("--tg-viewport-height",h+"px");};
 applyTelegramViewport();if(typeof tg?.onEvent==="function")tg.onEvent("viewportChanged",applyTelegramViewport);window.addEventListener("resize",applyTelegramViewport,{passive:true});
 const $=id=>document.getElementById(id);
+// Инициализируем состояние сисадмина до восстановления сохранения и запуска симуляции.
+let sysadminBrokenDesks = {};
+let sysadminNextBreakAt = Date.now() + 45000 + Math.random()*45000;
+const sysadminControllers = new Map();
 const money=n=>"$"+Math.floor(n).toLocaleString("ru-RU");const moneyRate=n=>"$"+(Number(n)||0).toLocaleString("ru-RU",{minimumFractionDigits:2,maximumFractionDigits:2});const moneyFlow=n=>{const value=Number(n)||0;return value<-.00001?"−"+money(Math.abs(value)):money(Math.max(0,value));};const moneyFlowRate=n=>{const value=Number(n)||0;return value<-.00001?"−"+moneyRate(Math.abs(value)):moneyRate(Math.max(0,value));};
 let officeSettings={reduceMotion:false,haptics:true};try{const saved=JSON.parse(localStorage.getItem("office_ui_settings")||"{}");officeSettings={...officeSettings,...saved};}catch(e){}if(officeSettings.reduceMotion)document.body.classList.add("reduce-motion");const haptic=()=>{if(!officeSettings.haptics)return;try{if(tg&&tg.HapticFeedback)tg.HapticFeedback.impactOccurred("light");}catch(e){}};
 const tgUser=tg?.initDataUnsafe?.user||null;
@@ -10247,9 +10251,7 @@ function sysadminTryManualRepair(event){
  sysadminNotify("КОМПЬЮТЕР ВОССТАНОВЛЕН · Ремонт выполнен самостоятельно. Списано $"+price,true);return;
 }
 canvas.addEventListener("pointerdown",sysadminTryManualRepair,{capture:true});
-let sysadminBrokenDesks = {};
-let sysadminNextBreakAt = Date.now() + 45000 + Math.random()*45000;
-const sysadminControllers = new Map();
+
 function sysadminPersist(){try{localStorage.setItem("office_broken_desks_v1",JSON.stringify(sysadminBrokenDesks));}catch(e){}}
 try{sysadminBrokenDesks=JSON.parse(localStorage.getItem("office_broken_desks_v1")||"{}")||{};}catch(e){sysadminBrokenDesks={};}
 function sysadminDeskKey(o){return String(o.id||[floorTier,o.x,o.y,o.level].join("_"));}
