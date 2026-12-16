@@ -26,11 +26,39 @@ assert.equal(Economy.teamProductivity([rested]), 1);
 assert.ok(Economy.teamProductivity([rested, { ...rested, isBroken: true }]) < 1);
 assert.equal(Economy.teamProductivity([{ available: false }]), 0, "A team containing only unavailable workers must have zero active productivity");
 
+const tradeBase = Economy.capitalOperationProfile("trade");
+const tradeTeam = Economy.capitalOperationProfile("trade", { trader: 1, riskAnalyst: 1 });
+assert.equal(tradeBase.successChance, 0.68, "Trade must start with a balanced base success chance");
+assert.ok(tradeTeam.successChance > tradeBase.successChance, "Traders and risk analysts must improve deal odds");
+assert.ok(tradeTeam.riskReduction > 0, "Risk analysts must reduce trade losses");
+const tradeWin = Economy.resolveCapitalOperation("trade", 1000, {}, 0, 0);
+const tradeLoss = Economy.resolveCapitalOperation("trade", 1000, {}, 1, 1);
+const protectedLoss = Economy.resolveCapitalOperation("trade", 1000, { riskAnalyst: 1 }, 1, 1);
+assert.equal(tradeWin.payout, 1070, "A minimum successful trade must pay the documented +7% floor");
+assert.equal(tradeLoss.payout, 750, "A maximum unprotected trade loss must be capped at -25%");
+assert.ok(protectedLoss.payout > tradeLoss.payout, "A risk analyst must reduce the downside of a failed trade");
+assert.equal(tradeWin.durationMs, 90000);
+
+const investBase = Economy.capitalOperationProfile("invest");
+const investTeam = Economy.capitalOperationProfile("invest", { investmentAnalyst: 1, portfolioManager: 1 });
+assert.equal(investBase.successChance, 0.68, "Investments must not be near-guaranteed for an unstaffed portfolio");
+assert.ok(investTeam.successChance > investBase.successChance && investTeam.riskReduction > 0);
+const investWin = Economy.resolveCapitalOperation("invest", 1000, {}, 0, 0);
+const investLoss = Economy.resolveCapitalOperation("invest", 1000, {}, 1, 1);
+const managedLoss = Economy.resolveCapitalOperation("invest", 1000, { portfolioManager: 1 }, 1, 1);
+assert.equal(investWin.payout, 1080, "A minimum successful investment must pay the documented +8% floor");
+assert.equal(investLoss.payout, 720, "A maximum unprotected investment loss must be capped at -28%");
+assert.ok(managedLoss.payout > investLoss.payout, "A portfolio manager must reduce investment downside");
+assert.equal(investWin.durationMs, 240000);
+assert.equal(Economy.capitalOperationProfile("unknown"), null);
+
 assert.ok(html.includes('src="./office-economy.js?v=20261216-workforce-v1"'), "The workforce model must load before the main game script");
 assert.ok(html.includes("function incomeDeskUnavailable(o,at=Date.now())"), "Desk uptime must be centralized before income calculation");
 assert.ok(html.includes('typeof sysadminIsBroken==="function"&&sysadminIsBroken(o)'), "Broken computers must be excluded from office income");
 assert.ok(html.includes("function businessITCount(type){return companyAllObjects().filter(o=>o.type===type).length;}"), "IT operations must count equipment across every physical floor");
 assert.ok(html.includes("window.OfficeEconomy.teamProductivity(stats)"), "The income calculation must use the shared workforce productivity model");
 assert.ok(html.includes('id="businessWorkforceEfficiency"') && html.includes('id="businessWorkforceAdvice"'), "The Business dashboard must explain current team efficiency");
+assert.ok(html.includes('resolveCapitalOperation("trade"') && html.includes('resolveCapitalOperation("invest"'), "Risky capital operations must use the shared, tested payoff model");
+assert.ok(html.includes('tradeProfile.lossMax') && html.includes('investProfile.lossMax') && html.includes('Фактический результат:'), "The business UI must disclose downside ranges and actual operation results");
 
 console.log("Office economy: employee needs, broken desks, team productivity and cross-floor IT operations passed");
