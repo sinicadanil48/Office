@@ -25,5 +25,38 @@
   if(!list.length)return 1;
   return clamp(list.reduce((sum,worker)=>sum+employeeProductivity(worker),0)/list.length,0,1);
  }
- return {employeeProductivity,teamProductivity};
+ function capitalOperationProfile(kind,team={}){
+  const roles=team&&typeof team==="object"?team:{};
+  const count=id=>clamp(Math.floor(Number(roles[id])||0),0,6);
+  if(kind==="trade"){
+   return {
+    durationMs:90000,
+    successChance:clamp(.68+count("trader")*.07+count("riskAnalyst")*.04,.68,.90),
+    riskReduction:clamp(count("riskAnalyst")*.18,0,.35),
+    winMin:.07,winMax:.20,lossMin:.08,lossMax:.25
+   };
+  }
+  if(kind==="invest"){
+   return {
+    durationMs:240000,
+    successChance:clamp(.68+count("investmentAnalyst")*.06+count("portfolioManager")*.04,.68,.90),
+    riskReduction:clamp(count("portfolioManager")*.18,0,.36),
+    winMin:.08,winMax:.22,lossMin:.10,lossMax:.28
+   };
+  }
+  return null;
+ }
+ function resolveCapitalOperation(kind,stake,team={},successRoll=Math.random(),returnRoll=Math.random()){
+  const profile=capitalOperationProfile(kind,team),amount=Math.max(0,Math.floor(Number(stake)||0));
+  if(!profile||!amount)return {ok:false,reason:"invalid"};
+  const success=clamp(Number(successRoll)||0,0,1)<profile.successChance,roll=clamp(Number(returnRoll)||0,0,1);
+  const change=success
+   ?profile.winMin+roll*(profile.winMax-profile.winMin)
+   :-(profile.lossMin+roll*(profile.lossMax-profile.lossMin)*(1-profile.riskReduction));
+  return {
+   ok:true,success,stake:amount,payout:Math.max(0,Math.round(amount*(1+change))),
+   change,successChance:profile.successChance,riskReduction:profile.riskReduction,durationMs:profile.durationMs
+  };
+ }
+ return {employeeProductivity,teamProductivity,capitalOperationProfile,resolveCapitalOperation};
 });
