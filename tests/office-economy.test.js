@@ -4,6 +4,15 @@ const path = require("node:path");
 const Economy = require("../office-economy.js");
 const html = fs.readFileSync(path.join(__dirname, "..", "index.html"), "utf8");
 
+const finance = Economy.calculateFinancials({ grossIncomePerSecond: 100, assetValue: 10000 });
+assert.equal(finance.payrollPerSecond, 12, "Payroll must be visible as a predictable share of gross revenue");
+assert.equal(finance.utilitiesPerSecond, 3.5, "Utilities must scale with business activity");
+assert.ok(Math.abs(finance.maintenancePerSecond - 2.5012) < 1e-10, "Maintenance must include turnover and asset-based upkeep");
+assert.ok(Math.abs(finance.netIncomePerSecond - 81.9988) < 1e-10, "The cash-flow model must deduct all operating costs from gross income");
+const loss = Economy.calculateFinancials({ grossIncomePerSecond: 0.1, assetValue: 1000000 });
+assert.ok(loss.netIncomePerSecond < 0, "A poorly utilized asset base must be able to produce a real operating loss");
+assert.ok(loss.expensesPerSecond > loss.grossIncomePerSecond, "Operating expenses must be fully represented in loss-making scenarios");
+
 const rested = { energy: 100, mood: 100, hunger: 100, thirst: 100, stress: 0 };
 const normal = Economy.employeeProductivity(rested);
 assert.equal(normal, 1, "A rested, healthy employee must work at full productivity");
@@ -59,7 +68,7 @@ assert.ok(managedLoss.payout > investLoss.payout, "A portfolio manager must redu
 assert.equal(investWin.durationMs, 240000);
 assert.equal(Economy.capitalOperationProfile("unknown"), null);
 
-assert.ok(html.includes('src="./office-economy.js?v=20261216-workforce-v1"'), "The workforce model must load before the main game script");
+assert.ok(html.includes('src="./office-economy.js?v=20261216-tycoon-cashflow-v2"'), "The workforce model must load before the main game script");
 assert.ok(html.includes("function incomeDeskUnavailable(o,at=Date.now())"), "Desk uptime must be centralized before income calculation");
 assert.ok(html.includes('typeof sysadminIsBroken==="function"&&sysadminIsBroken(o)'), "Broken computers must be excluded from office income");
 assert.ok(html.includes("function businessITCount(type){return companyAllObjects().filter(o=>o.type===type).length;}"), "IT operations must count equipment across every physical floor");
@@ -67,9 +76,13 @@ assert.ok(html.includes("window.OfficeEconomy.employeeProductivity({") && html.i
 assert.ok(html.includes("return window.OfficeEconomy?.teamProductivity?.(stats)??1"), "The Business dashboard must summarize the same team productivity model");
 assert.ok(html.includes('incomeDeskUnavailable(o,at)') && !html.includes("return total*window.OfficeEconomy.teamProductivity(stats)"), "Employee conditions must not reduce passive income from unrelated office objects");
 assert.ok(html.includes('id="businessWorkforceEfficiency"') && html.includes('id="businessWorkforceAdvice"'), "The Business dashboard must explain current team efficiency");
+assert.ok(html.includes('id="businessFinanceSummary"') && html.includes('id="businessNetIncome"') && html.includes('id="businessProfitMargin"'), "The Business dashboard must show full cash-flow accounting");
+assert.ok(html.includes('function companyFinancialsFor(at=Date.now())') && html.includes('window.OfficeEconomy.calculateFinancials'), "Company finance must use the shared economy model");
+assert.ok(html.includes('state.balance=Math.max(0,(Number(state.balance)||0)+delta)'), "Operating losses must never push a player's cash balance into debt");
+assert.ok(html.includes('offlineReward+=seconds*finance.netIncomePerSecond') && html.includes('offlineGrossReward+=seconds*finance.grossIncomePerSecond'), "Offline rewards and expenses must use the same financial model");
 assert.ok(html.includes('resolveCapitalOperation("trade"') && html.includes('resolveCapitalOperation("invest"'), "Risky capital operations must use the shared, tested payoff model");
 assert.ok(html.includes('tradeProfile.lossMax') && html.includes('investProfile.lossMax') && html.includes('Фактический результат:'), "The business UI must disclose downside ranges and actual operation results");
 assert.ok(html.includes('tradeProfile.expectedReturn') && html.includes('investProfile.expectedReturn'), "The business UI must display expected return alongside probability and risk");
 assert.ok(html.includes("Итог станет известен после завершения.") && html.includes("Закрыть'+(now<b.trade.finishAt?'':' · '+money(b.trade.payout))"), "Trade outcomes and payout must stay hidden until settlement");
 
-console.log("Office economy: employee needs, broken desks, team productivity and cross-floor IT operations passed");
+console.log("Office economy: employee productivity, business cash flow, operating costs and cross-floor IT operations passed");
