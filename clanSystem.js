@@ -42,8 +42,8 @@
    if(elo<minElo)return {ok:false,reason:"elo",minElo,elo};
    if(typeof settings.spend==="function"&&!settings.spend(CREATE_COST))return {ok:false,reason:"funds",cost:CREATE_COST};
    const data=getData(),id="holding_"+Date.now().toString(36)+"_"+Math.random().toString(36).slice(2,8);
-   const holding={id,name,tag,color:validColor(input.color),emblem:String(input.emblem||"◈").slice(0,3),rating:elo,level:1,xp:0,treasury:0,minElo,isAI:false,districtIds:[],upgrades:{},createdAt:Date.now(),
-    members:[{id:playerId,username,role:"president",elo,weeklyContribution:0,online:true,isAI:false,lastSeen:Date.now()}]};
+   const holding={id,name,tag,color:validColor(input.color),emblem:String(input.emblem||"◈").slice(0,3),rating:elo,level:1,xp:0,treasury:0,weeklyBattleScore:0,totalBattleScore:0,minElo,isAI:false,districtIds:[],upgrades:{},createdAt:Date.now(),
+    members:[{id:playerId,username,role:"president",elo,weeklyContribution:0,weeklyBattleScore:0,totalBattleScore:0,online:true,isAI:false,lastSeen:Date.now()}]};
    data.directory.unshift(holding);data.myHoldingId=id;event(username+" основал холдинг ["+tag+"] "+name,"create",holding);changed();
    notify("Холдинг ["+tag+"] зарегистрирован");return {ok:true,holding};
   }
@@ -55,7 +55,7 @@
    if((holding.members||[]).length>=MAX_MEMBERS)return {ok:false,reason:"full"};
    if(memberIndex(holding)>=0)return {ok:false,reason:"already_member"};
    holding.members=Array.isArray(holding.members)?holding.members:[];
-   holding.members.push({id:playerId,username,role:"shareholder",elo,weeklyContribution:0,online:true,isAI:false,lastSeen:Date.now()});
+   holding.members.push({id:playerId,username,role:"shareholder",elo,weeklyContribution:0,weeklyBattleScore:0,totalBattleScore:0,online:true,isAI:false,lastSeen:Date.now()});
    data.myHoldingId=holding.id;event(username+" вступил в холдинг ["+holding.tag+"]","join",holding);changed();notify("Вы вступили в холдинг ["+holding.tag+"]");return {ok:true,holding};
   }
   function leave(){
@@ -89,6 +89,20 @@
    event(username+" пополнил общую казну на "+value.toLocaleString("ru-RU")+" $","treasury",holding);
    changed();notify("В общую казну внесено $"+value.toLocaleString("ru-RU")+" · +"+experience.amount+" XP");
    return {ok:true,amount:value,treasury:holding.treasury,xp:holding.xp,level:holding.level};
+  }
+  function recordBattleContribution(points,reason="участие в районной битве"){
+   const holding=getHolding(),member=getMember(holding),value=clamp(whole(points),0,100000);
+   if(!holding||!member)return {ok:false,reason:"not_member"};
+   if(!value)return {ok:false,reason:"invalid"};
+   member.weeklyBattleScore=whole(member.weeklyBattleScore)+value;
+   member.totalBattleScore=whole(member.totalBattleScore)+value;
+   holding.weeklyBattleScore=whole(holding.weeklyBattleScore)+value;
+   holding.totalBattleScore=whole(holding.totalBattleScore)+value;
+   const experience=Math.max(1,Math.floor(value/25));
+   applyExperience(holding,experience,reason+" · боевой вклад "+value);
+   event(username+" добавил "+value+" очков командного боевого вклада","battle-contribution",holding);
+   changed();
+   return {ok:true,points:value,weeklyBattleScore:member.weeklyBattleScore,totalBattleScore:member.totalBattleScore,holdingWeeklyBattleScore:holding.weeklyBattleScore,xp:experience};
   }
   function addExperience(holdingId,amount,reason="активность холдинга"){
    const holding=getData().directory.find(item=>item.id===String(holdingId))||(!holdingId?getHolding():null);
@@ -149,11 +163,11 @@
     if(!!m.online!==online){m.online=online;m.lastSeen=online?now:m.lastSeen;changedState=true;}
    }));
    if(now-(Number(data.lastWeeklyReset)||now)>=7*86400000){
-    data.directory.forEach(h=>(h.members||[]).forEach(m=>{m.weeklyContribution=0;}));data.lastWeeklyReset=now;changedState=true;
+    data.directory.forEach(h=>{h.weeklyBattleScore=0;(h.members||[]).forEach(m=>{m.weeklyContribution=0;m.weeklyBattleScore=0;});});data.lastWeeklyReset=now;changedState=true;
    }
    if(changedState)settings.save?.();return changedState;
   }
-  return {CREATE_COST,LEVEL_XP,getData,getHolding,getMember,getListings,createHolding,join,leave,donate,addExperience,spendTreasury,sendChat,setRole,getBuffs,depositTreasury,canManage,tick};
+  return {CREATE_COST,LEVEL_XP,getData,getHolding,getMember,getListings,createHolding,join,leave,donate,recordBattleContribution,addExperience,spendTreasury,sendChat,setRole,getBuffs,depositTreasury,canManage,tick};
  }
  return {CREATE_COST,LEVEL_XP,create};
 });
