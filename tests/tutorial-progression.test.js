@@ -30,7 +30,7 @@ assert.ok(tutorialStages.includes('route:{"page":"floor","closeShop":true'), "Tu
 assert.ok(tutorialStages.includes('route:{"highlightOnly":true,"section":"БОЙ"') && tutorialStages.includes('target:".battle-nav-btn"') && !tutorialStages.includes('route:{"page":"battle"'), "Tutorial step sixteen must only highlight Battle and must not navigate into AI training");
 assert.ok(tutorialStages.includes('route:{"page":"clan","endgameTab":"clan"') && tutorialStages.includes('route:{"page":"clan","endgameTab":"districts"'), "Clan and district tutorial steps must open their new Clan destinations");
 assert.ok(tutorialStages.includes('route:{"page":"clan","endgameTab":"ipo"') && tutorialStages.includes('section":"ЕЩЁ → КЛАН","subsection":"IPO · ПЕРЕРОЖДЕНИЕ"'), "IPO tutorial step must open the IPO tab under the dedicated Clan destination");
-assert.ok(html.includes("if(route.closeShop)closeShop();"), "The tutorial route bridge must apply explicit close-shop actions");
+assert.ok(html.includes('if(route.closeShop)$("shop")?.classList.remove("open");') && html.includes('if(route.closeShop)$("shop")?.classList.remove("open");') && html.includes('target:"#previewAccept"'), "Tutorial step four must close only the Build catalog and leave the placement confirmation available");
 assert.ok(html.includes("Награда за минуту:"), "business offers must expose reward relative to completion time");
 assert.ok(html.includes('button:"Дальше"') && html.includes('button:"Завершить обучение"'), "course completion must remain reserved for the final stage");
 assert.ok(html.includes("window.__officeTutorialReplay=function(){render(0);}"), "the completed tutorial must be replayable");
