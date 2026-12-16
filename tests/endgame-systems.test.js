@@ -37,6 +37,7 @@ function run() {
   hasPenthouse = true;
   assert.equal(ipo.canPerform(), true, "The liquidity reserve must count toward the $250,000 IPO threshold");
   state.treasuryReserve = 0;
+  hasPenthouse = false;
   state.balance = 800000;
   assert.equal(ipo.canPerform(), false, "Capital alone must not bypass the fifth-floor gate");
   assert.equal(ipo.canPerform(), true, "IPO unlocks after the fifth physical floor and capital threshold");
