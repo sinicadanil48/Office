@@ -25,6 +25,27 @@
   if(!list.length)return 1;
   return clamp(list.reduce((sum,worker)=>sum+employeeProductivity(worker),0)/list.length,0,1);
  }
+ const OPERATING_RATES=Object.freeze({
+  payroll:.12,
+  utilities:.035,
+  maintenance:.025,
+  assetMaintenancePerSecond:.00000012
+ });
+ function calculateFinancials(input={}){
+  const values=input&&typeof input==="object"?input:{};
+  const grossIncomePerSecond=Math.max(0,Number(values.grossIncomePerSecond??values.grossIncome)||0);
+  const assetValue=Math.max(0,Number(values.assetValue)||0);
+  const payrollPerSecond=grossIncomePerSecond*OPERATING_RATES.payroll;
+  const utilitiesPerSecond=grossIncomePerSecond*OPERATING_RATES.utilities;
+  const maintenancePerSecond=grossIncomePerSecond*OPERATING_RATES.maintenance+assetValue*OPERATING_RATES.assetMaintenancePerSecond;
+  const expensesPerSecond=payrollPerSecond+utilitiesPerSecond+maintenancePerSecond;
+  const netIncomePerSecond=grossIncomePerSecond-expensesPerSecond;
+  return {
+   grossIncomePerSecond,assetValue,payrollPerSecond,utilitiesPerSecond,maintenancePerSecond,
+   expensesPerSecond,netIncomePerSecond,
+   profitMarginPercent:grossIncomePerSecond>0?netIncomePerSecond/grossIncomePerSecond*100:0
+  };
+ }
  function capitalOperationProfile(kind,team={}){
   const roles=team&&typeof team==="object"?team:{};
   const count=id=>clamp(Math.floor(Number(roles[id])||0),0,6);
@@ -62,5 +83,5 @@
    change,successChance:profile.successChance,riskReduction:profile.riskReduction,durationMs:profile.durationMs
   };
  }
- return {employeeProductivity,teamProductivity,capitalOperationProfile,resolveCapitalOperation};
+ return {OPERATING_RATES,employeeProductivity,teamProductivity,calculateFinancials,capitalOperationProfile,resolveCapitalOperation};
 });
