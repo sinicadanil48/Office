@@ -35,15 +35,16 @@
   const values=input&&typeof input==="object"?input:{};
   const grossIncomePerSecond=Math.max(0,Number(values.grossIncomePerSecond??values.grossIncome)||0);
   const assetValue=Math.max(0,Number(values.assetValue)||0);
-  const payrollPerSecond=grossIncomePerSecond*OPERATING_RATES.payroll;
-  const utilitiesPerSecond=grossIncomePerSecond*OPERATING_RATES.utilities;
-  const maintenancePerSecond=grossIncomePerSecond*OPERATING_RATES.maintenance+assetValue*OPERATING_RATES.assetMaintenancePerSecond;
-  const expensesPerSecond=payrollPerSecond+utilitiesPerSecond+maintenancePerSecond;
-  const netIncomePerSecond=grossIncomePerSecond-expensesPerSecond;
+  const roundRate=value=>Math.round((value+Number.EPSILON)*1e8)/1e8;
+  const payrollPerSecond=roundRate(grossIncomePerSecond*OPERATING_RATES.payroll);
+  const utilitiesPerSecond=roundRate(grossIncomePerSecond*OPERATING_RATES.utilities);
+  const maintenancePerSecond=roundRate(grossIncomePerSecond*OPERATING_RATES.maintenance+assetValue*OPERATING_RATES.assetMaintenancePerSecond);
+  const expensesPerSecond=roundRate(payrollPerSecond+utilitiesPerSecond+maintenancePerSecond);
+  const netIncomePerSecond=roundRate(grossIncomePerSecond-expensesPerSecond);
   return {
    grossIncomePerSecond,assetValue,payrollPerSecond,utilitiesPerSecond,maintenancePerSecond,
    expensesPerSecond,netIncomePerSecond,
-   profitMarginPercent:grossIncomePerSecond>0?netIncomePerSecond/grossIncomePerSecond*100:0
+   profitMarginPercent:grossIncomePerSecond>0?roundRate(netIncomePerSecond/grossIncomePerSecond*100):0
   };
  }
  function capitalOperationProfile(kind,team={}){
