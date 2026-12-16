@@ -33,6 +33,7 @@ assert.ok(tradeTeam.successChance > tradeBase.successChance, "Traders and risk a
 assert.ok(tradeTeam.riskReduction > 0, "Risk analysts must reduce trade losses");
 const tradeExpectedReturn = tradeBase.successChance * (tradeBase.winMin + tradeBase.winMax) / 2 - (1 - tradeBase.successChance) * (tradeBase.lossMin + (tradeBase.lossMax - tradeBase.lossMin) / 2 * (1 - tradeBase.riskReduction));
 assert.ok(tradeExpectedReturn > 0 && tradeExpectedReturn < 0.05, "Unstaffed trading must have a modest, non-dominant expected return");
+assert.ok(Math.abs(tradeBase.expectedReturn-tradeExpectedReturn)<1e-12 && tradeTeam.expectedReturn>tradeBase.expectedReturn, "The UI's expected return must match the payoff distribution and improve with specialists");
 assert.ok(tradeTeam.successChance > tradeBase.successChance && tradeTeam.riskReduction > tradeBase.riskReduction);
 const tradeWin = Economy.resolveCapitalOperation("trade", 1000, {}, 0, 0);
 const tradeLoss = Economy.resolveCapitalOperation("trade", 1000, {}, 1, 1);
@@ -48,6 +49,7 @@ assert.equal(investBase.successChance, 0.68, "Investments must not be near-guara
 assert.ok(investTeam.successChance > investBase.successChance && investTeam.riskReduction > 0);
 const investExpectedReturn = investBase.successChance * (investBase.winMin + investBase.winMax) / 2 - (1 - investBase.successChance) * (investBase.lossMin + (investBase.lossMax - investBase.lossMin) / 2 * (1 - investBase.riskReduction));
 assert.ok(investExpectedReturn > 0 && investExpectedReturn < 0.05, "Unstaffed investing must have a modest, non-dominant expected return");
+assert.ok(Math.abs(investBase.expectedReturn-investExpectedReturn)<1e-12 && investTeam.expectedReturn>investBase.expectedReturn, "Portfolio staff must improve expected return through transparent chance and downside modifiers");
 const investWin = Economy.resolveCapitalOperation("invest", 1000, {}, 0, 0);
 const investLoss = Economy.resolveCapitalOperation("invest", 1000, {}, 1, 1);
 const managedLoss = Economy.resolveCapitalOperation("invest", 1000, { portfolioManager: 1 }, 1, 1);
@@ -67,6 +69,7 @@ assert.ok(html.includes('incomeDeskUnavailable(o,at)') && !html.includes("return
 assert.ok(html.includes('id="businessWorkforceEfficiency"') && html.includes('id="businessWorkforceAdvice"'), "The Business dashboard must explain current team efficiency");
 assert.ok(html.includes('resolveCapitalOperation("trade"') && html.includes('resolveCapitalOperation("invest"'), "Risky capital operations must use the shared, tested payoff model");
 assert.ok(html.includes('tradeProfile.lossMax') && html.includes('investProfile.lossMax') && html.includes('Фактический результат:'), "The business UI must disclose downside ranges and actual operation results");
+assert.ok(html.includes('tradeProfile.expectedReturn') && html.includes('investProfile.expectedReturn'), "The business UI must display expected return alongside probability and risk");
 assert.ok(html.includes("Итог станет известен после завершения.") && html.includes("Закрыть'+(now<b.trade.finishAt?'':' · '+money(b.trade.payout))"), "Trade outcomes and payout must stay hidden until settlement");
 
 console.log("Office economy: employee needs, broken desks, team productivity and cross-floor IT operations passed");
