@@ -1223,7 +1223,7 @@ body.tower-overview-active #threeRoom{z-index:40!important;display:block!importa
  <div class="section-head"><div><h2>Биржа корпораций</h2><span>ВНУТРИИГРОВОЙ РЫНОК АКЦИЙ</span></div><span class="exchange-market-badge"><i></i> МОДЕЛЬНЫЙ РЫНОК</span></div>
  <div class="exchange-index-card panel"><div class="exchange-index-copy"><small>ИНДЕКС КОРПОРАЦИЙ</small><b id="exchangeIndexValue">1 000,0</b><span id="exchangeIndexChange" class="exchange-change neutral">0,00%</span></div><div class="exchange-index-chart" id="exchangeIndexChart"></div><div class="exchange-index-foot"><span>5 игровых компаний</span><span id="exchangeMarketStatus">Обновление котировок каждые 15 сек.</span></div></div>
  <div class="exchange-kpis"><div class="panel"><small>СТОИМОСТЬ ПОРТФЕЛЯ</small><b id="portfolio">$0</b></div><div class="panel"><small>НЕРЕАЛИЗОВАННЫЙ РЕЗУЛЬТАТ</small><b id="exchangeUnrealized">$0</b></div><div class="panel"><small>РЕАЛИЗОВАННАЯ ПРИБЫЛЬ</small><b id="exchangeRealized">$0</b></div><div class="panel"><small>ДЕНЬГИ НА СЧЁТЕ</small><b id="exchangeCash">$0</b></div></div>
- <div class="panel exchange-rules"><div class="exchange-rules-icon">i</div><div><b>Что здесь происходит?</b><small>Покупайте акции игровых корпораций, держите их в портфеле или продавайте по текущей цене. Котировки меняются каждые 15 секунд, за владение начисляются дивиденды. Базовая комиссия — 1%. Инвестиционные аналитики и портфельный управляющий в офисе улучшают условия сделок и дивиденды. Это игровая экономика, не реальные биржевые данные.</small></div></div>
+ <div class="panel exchange-rules"><div class="exchange-rules-icon">i</div><div><b>Что здесь происходит?</b><small>Покупайте акции игровых корпораций, держите их в портфеле или продавайте по текущей цене. Котировки меняются каждые 15 секунд, за владение начисляются дивиденды. Базовая комиссия — 1%. Инвестиционные аналитики и портфельный управляющий в офисе улучшают условия сделок и дивиденды. Котировки также отражают состояние отраслей: IT, инвестиции, строительство, загрузку и клиентскую репутацию вашей корпорации. Это игровая экономика, не реальные биржевые данные.</small></div></div>
  <div class="section-head"><h2>Рынок акций</h2><span>ПОКУПКА / ПРОДАЖА</span></div><div id="exchangeCompanies" class="exchange-companies"></div>
  <div class="section-head"><h2>Мой портфель</h2><span>ВАШИ ДОЛИ В КОМПАНИЯХ</span></div>
  <div class="panel exchange-portfolio-card"><div class="exchange-portfolio-head"><div><small>ДИВИДЕНДЫ К ПОЛУЧЕНИЮ</small><b id="exchangeDividendPending">$0</b></div><button class="primary" type="button" data-ex-claim-dividends disabled>Забрать</button></div><div id="exchangeHoldings" class="exchange-holdings"><div class="empty-note">Пока нет купленных акций. Выберите компанию выше.</div></div><div class="exchange-portfolio-foot"><span>Вложено: <b id="exchangeInvested">$0</b></span><span>Общий результат: <b id="exchangeTotalPnl">$0</b></span></div></div>
@@ -1507,7 +1507,7 @@ window.addEventListener("unhandledrejection",function(e){showOfficeFatal("Unhand
 <script src="./cityMapSystem.js?v=20261215-holding-economy-v2"></script>
 <script src="./endgame-ui.js?v=20261215-endgame-purpose-v2"></script>
 <script src="./tower-customization.js?v=20261215-svg-architecture-v1"></script>
-<script src="./office-exchange.js?v=20261216-specialist-market-v2"></script>
+<script src="./office-exchange.js?v=20261216-corporate-fundamentals-v3"></script>
 <script src="./office-economy.js?v=20261216-demand-payroll-v4"></script>
 <script>
 (function(){
@@ -1795,6 +1795,18 @@ officeExchange=window.OfficeExchange.create({
  getState:()=>state,getBalance:()=>state.balance,
  adjustBalance:delta=>{const amount=Math.round(Number(delta)||0);state.balance=Math.max(0,(Number(state.balance)||0)+amount);if(amount>0)state.totalEarned=(Number(state.totalEarned)||0)+amount;},
  getBenefits:()=>{const staff=Array.isArray(state.businessBonus?.branchOps?.staff)?state.businessBonus.branchOps.staff:[],progress=Array.isArray(state.developmentProgress)?state.developmentProgress:[];return window.OfficeEconomy.marketBenefits({analysts:staff.filter(x=>x?.assigned!==false&&x?.role==="investment_analyst").length,managers:staff.filter(x=>x?.assigned!==false&&x?.role==="portfolio_manager").length,portfolioUnlocked:progress.includes("investportfolio")});},
+ getMarketSignals:()=>{
+  const progress=Array.isArray(state.developmentProgress)?state.developmentProgress:[],objects=companyAllObjects(),staff=Array.isArray(state.businessBonus?.branchOps?.staff)?state.businessBonus.branchOps.staff:[],stats=state.businessBonus?.branchOps?.stats||{},built=OfficeBuildingFloors.towerProgress(buildingFloors).built||0,reputation=Number(state.businessBonus?.reputation??50),demand=businessDemandProfile();
+  const activeStaff=role=>staff.filter(person=>person?.assigned!==false&&person?.role===role).length;
+  const advancedIT=objects.filter(o=>["server","sysadmin","itservice","itdev","itinfra","itsec"].includes(o.type)).length;
+  return {
+   northstar:1+(progress.includes("it")?.04:0)+Math.min(.04,advancedIT*.004)+(progress.includes("itinfra")?.015:0),
+   vertex:1+(progress.includes("invest")?.035:0)+activeStaff("investment_analyst")*.012+activeStaff("portfolio_manager")*.018+(progress.includes("investportfolio")?.015:0),
+   iron:1+Math.min(.08,built*.012+objects.length*.0005),
+   solara:1+Math.max(-.05,Math.min(.05,(demand.utilization-1)*.18))+(progress.includes("itinfra")?.01:0),
+   nova:1+(progress.includes("media")?.035:0)+Math.min(.05,Math.max(0,Number(stats.audience)||0)/100000)+Math.max(-.02,Math.min(.02,(reputation-50)*.0004))
+  };
+ },
  onChange:()=>{save();updateUI();}
 });
 function officeExchangeBars(values){
@@ -1811,8 +1823,8 @@ function officeExchangeRender(){
  const marketStatus=$("exchangeMarketStatus");if(marketStatus)marketStatus.textContent="Комиссия "+(data.feeRate*100).toFixed(2)+"% · дивиденды ×"+data.dividendMultiplier.toFixed(2)+" · обновлено "+new Date(data.lastTickAt||Date.now()).toLocaleTimeString("ru-RU",{hour:"2-digit",minute:"2-digit",second:"2-digit"});
  const companyRoot=$("exchangeCompanies");
  if(companyRoot)companyRoot.innerHTML=data.companies.map(row=>{
-  const c=row.company,positive=row.changePercent>=0,trend=positive?"positive":"negative";
-  return '<article class="exchange-company-card"><div class="exchange-company-head"><span class="exchange-company-icon">'+c.icon+'</span><span class="exchange-company-name"><b>'+c.name+'</b><small>'+c.ticker+' · '+c.sector+'</small></span><span class="exchange-company-quote"><b>'+money(row.price)+'</b><small class="'+trend+'">'+(positive?"+":"")+row.changePercent.toFixed(2).replace(".",",")+'% к базе</small></span></div><p>'+c.description+'</p><div class="exchange-company-chart '+trend+'">'+officeExchangeBars(row.history)+'</div><div class="exchange-company-owned"><span>В портфеле: <b>'+row.quantity+' шт.</b></span><span>Средняя цена: <b>'+(row.quantity?money(row.averageCost):"—")+'</b></span></div><div class="exchange-trade-controls"><label><span>Количество</span><input type="number" min="1" max="10000" step="1" inputmode="numeric" value="1" data-ex-quantity="'+c.ticker+'" aria-label="Количество акций '+c.name+'"></label><button type="button" class="exchange-buy" data-ex-buy="'+c.ticker+'">Купить</button><button type="button" class="exchange-sell" data-ex-sell="'+c.ticker+'" '+(row.quantity<1?"disabled":"") +'>Продать</button></div></article>';
+  const c=row.company,positive=row.changePercent>=0,trend=positive?"positive":"negative",fundamentalChange=(row.fundamentalSignal-1)*100,fundamentalTrend=fundamentalChange>=0?"positive":"negative";
+  return '<article class="exchange-company-card"><div class="exchange-company-head"><span class="exchange-company-icon">'+c.icon+'</span><span class="exchange-company-name"><b>'+c.name+'</b><small>'+c.ticker+' · '+c.sector+'</small></span><span class="exchange-company-quote"><b>'+money(row.price)+'</b><small class="'+trend+'">'+(positive?"+":"")+row.changePercent.toFixed(2).replace(".",",")+'% к базе</small><small class="'+fundamentalTrend+'">Фундаментал '+(fundamentalChange>=0?"+":"")+fundamentalChange.toFixed(1).replace(".",",")+'%</small></span></div><p>'+c.description+'</p><div class="exchange-company-chart '+trend+'">'+officeExchangeBars(row.history)+'</div><div class="exchange-company-owned"><span>В портфеле: <b>'+row.quantity+' шт.</b></span><span>Средняя цена: <b>'+(row.quantity?money(row.averageCost):"—")+'</b></span></div><div class="exchange-trade-controls"><label><span>Количество</span><input type="number" min="1" max="10000" step="1" inputmode="numeric" value="1" data-ex-quantity="'+c.ticker+'" aria-label="Количество акций '+c.name+'"></label><button type="button" class="exchange-buy" data-ex-buy="'+c.ticker+'">Купить</button><button type="button" class="exchange-sell" data-ex-sell="'+c.ticker+'" '+(row.quantity<1?"disabled":"") +'>Продать</button></div></article>';
  }).join("");
  const holdings=$("exchangeHoldings");
  if(holdings){const owned=data.companies.filter(row=>row.quantity>0);holdings.innerHTML=owned.length?owned.map(row=>'<div class="exchange-holding-row"><span><b>'+row.company.ticker+'</b><small>'+row.company.name+' · '+row.quantity+' акц.</small></span><span><b>'+money(row.value)+'</b><small class="'+(row.unrealizedPnl>=0?"positive":"negative")+'">'+(row.unrealizedPnl>=0?"+":"")+money(row.unrealizedPnl)+'</small></span></div>').join(""):'<div class="empty-note">Пока нет купленных акций. Выберите компанию выше.</div>';}
