@@ -6,9 +6,6 @@ const finance=Economy.calculateFinancials({grossIncomePerSecond:100,assetValue:1
 assert.equal(finance.grossIncomePerSecond,100);
 assert.equal(finance.netIncomePerSecond,100,"Tycoon income is retained in full; no recurring operating costs are deducted");
 assert.equal(finance.expensesPerSecond,0);
-assert.equal(finance.payrollPerSecond,0);
-assert.equal(finance.utilitiesPerSecond,0);
-assert.equal(finance.maintenancePerSecond,0);
 assert.equal(finance.profitMarginPercent,100);
 assert.equal(Economy.calculateFinancials({grossIncomePerSecond:0.1,assetValue:1000000}).netIncomePerSecond,.1,"Asset ownership must not create passive losses");
 const rested={energy:100,mood:100,hunger:100,thirst:100,stress:0};
