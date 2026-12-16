@@ -10,7 +10,7 @@ Object.freeze({id:"nova",ticker:"NVMA",name:"Nova Media",sector:"Медиа",ico
 ]);
 const clamp=(v,min,max)=>Math.min(max,Math.max(min,v)),roundMoney=v=>Math.round((Number(v)||0)*100)/100,roundRate=v=>Math.round((Number(v)||0)*1e6)/1e6,asObject=v=>v&&typeof v==="object"&&!Array.isArray(v)?v:{};
 function create(options){
-const cfg=options||{},getState=typeof cfg.getState==="function"?cfg.getState:()=>({}),getBalance=typeof cfg.getBalance==="function"?cfg.getBalance:()=>0,adjustBalance=typeof cfg.adjustBalance==="function"?cfg.adjustBalance:()=>{},onChange=typeof cfg.onChange==="function"?cfg.onChange:()=>{},getBenefits=typeof cfg.getBenefits==="function"?cfg.getBenefits:()=>({}),getMarketSignals=typeof cfg.getMarketSignals==="function"?cfg.getMarketSignals:()=>({});
+const cfg=options||{},getState=typeof cfg.getState==="function"?cfg.getState:()=>({}),getBalance=typeof cfg.getBalance==="function"?cfg.getBalance:()=>0,adjustBalance=typeof cfg.adjustBalance==="function"?cfg.adjustBalance:()=>{},onChange=typeof cfg.onChange==="function"?cfg.onChange:()=>{},getBenefits=typeof cfg.getBenefits==="function"?cfg.getBenefits:()=>({}),getMarketSignals=typeof cfg.getMarketSignals==="function"?cfg.getMarketSignals:()=>({}),isReadOnly=typeof cfg.isReadOnly==="function"?cfg.isReadOnly:()=>false;
 function marketBenefits(){const raw=asObject(getBenefits()||{});return {feeDiscount:clamp(Number(raw.feeDiscount)||0,0,.5),dividendMultiplier:clamp(Number(raw.dividendMultiplier)||1,1,2.5)};}
 function marketSignals(){const raw=asObject(getMarketSignals()||{});return Object.fromEntries(COMPANIES.map(company=>{const value=Number(raw[company.id]);return [company.id,roundRate(clamp(Number.isFinite(value)?value:1,.8,1.2))];}));}
 function ensure(now){
@@ -42,16 +42,19 @@ for(let i=0;i<historyLength;i++){const ratios=rows.map(r=>r.history[r.history.le
 const benefits=marketBenefits();return{companies:rows,portfolioValue,investedValue,unrealizedPnl,realizedPnl:m.realizedPnl,totalPnl:roundMoney(unrealizedPnl+m.realizedPnl),pendingDividend:m.pendingDividend,claimableDividend:Math.floor(m.pendingDividend),cash:Number(getBalance())||0,feeRate:roundRate(FEE_RATE*(1-benefits.feeDiscount)),feeDiscount:benefits.feeDiscount,dividendMultiplier:benefits.dividendMultiplier,marketIndex:roundMoney(marketIndex),marketChangePercent:(marketIndex/1000-1)*100,indexHistory,transactions:m.transactions.slice().reverse(),tick:m.tick,nextTickIn:Math.max(0,TICK_MS-Math.max(0,time-m.lastTickAt)),lastTickAt:m.lastTickAt};
 }
 function buy(key,quantity,now){
+if(isReadOnly())return{ok:false,reason:"readonly"};
 const c=resolve(key);if(!c)return{ok:false,reason:"unknown_company"};const count=Math.floor(Number(quantity));if(!Number.isFinite(count)||count<1||count>10000)return{ok:false,reason:"invalid_quantity"};
 const m=advance(now),benefits=marketBenefits(),price=m.quotes[c.id],gross=roundMoney(price*count),feeRate=FEE_RATE*(1-benefits.feeDiscount),fee=Math.max(1,Math.ceil(gross*feeRate)),total=roundMoney(gross+fee),balance=Number(getBalance())||0;if(balance<total)return{ok:false,reason:"insufficient_funds",required:total,balance};
 const old=m.holdings[c.id]||0,oldCost=old*(m.averageCost[c.id]||0),next=old+count;adjustBalance(-total);m.holdings[c.id]=next;m.averageCost[c.id]=roundMoney((oldCost+total)/next);log(m,{type:"BUY",ticker:c.ticker,quantity:count,price,fee,cashDelta:-total,createdAt:now});notify();return{ok:true,ticker:c.ticker,quantity:count,price,fee,feeRate,total};
 }
 function sell(key,quantity,now){
+if(isReadOnly())return{ok:false,reason:"readonly"};
 const c=resolve(key);if(!c)return{ok:false,reason:"unknown_company"};const count=Math.floor(Number(quantity));if(!Number.isFinite(count)||count<1||count>10000)return{ok:false,reason:"invalid_quantity"};
 const m=advance(now),owned=m.holdings[c.id]||0;if(owned<count)return{ok:false,reason:"not_enough_shares",owned};const benefits=marketBenefits(),price=m.quotes[c.id],gross=roundMoney(price*count),feeRate=FEE_RATE*(1-benefits.feeDiscount),fee=Math.max(1,Math.ceil(gross*feeRate)),proceeds=Math.max(0,roundMoney(gross-fee)),costBasis=roundMoney((m.averageCost[c.id]||0)*count),profit=roundMoney(proceeds-costBasis);
 adjustBalance(proceeds);m.holdings[c.id]=owned-count;if(!m.holdings[c.id])m.averageCost[c.id]=0;m.realizedPnl=roundMoney(m.realizedPnl+profit);log(m,{type:"SELL",ticker:c.ticker,quantity:count,price,fee,cashDelta:proceeds,profit,createdAt:now});notify();return{ok:true,ticker:c.ticker,quantity:count,price,fee,feeRate,proceeds,profit};
 }
 function claimDividends(now){
+if(isReadOnly())return{ok:false,reason:"readonly"};
 const m=advance(now),amount=Math.floor(m.pendingDividend);if(amount<1)return{ok:false,reason:"no_dividends",pending:m.pendingDividend};m.pendingDividend=roundMoney(m.pendingDividend-amount);adjustBalance(amount);log(m,{type:"DIVIDEND",ticker:"—",price:amount,cashDelta:amount,createdAt:now});notify();return{ok:true,amount,remaining:m.pendingDividend};
 }
 return Object.freeze({companies:COMPANIES,feeRate:FEE_RATE,tickMs:TICK_MS,snapshot,buy,sell,claimDividends});
