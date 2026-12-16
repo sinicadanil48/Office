@@ -156,7 +156,7 @@
   const clanConstruction=(level>=5?.05:0)+(level>=10?.05:0);
   const clanAttack=level>=6?.05:0,clanDefense=level>=7?.05:0,clanDistrictDividend=level>=8?.10:0,clanPrestige=level>=9?.05:0;
   const lifetimeStars=clamp(int(ipo.lifetimeStars),0,10000);
-  const prestigeIncomeMultiplier=1+Math.min(lifetimeStars,20)*.08+Math.min(Math.max(0,lifetimeStars-20),30)*.04+Math.max(0,lifetimeStars-50)*.02;
+  const prestigeIncomeMultiplier=1+Math.min(lifetimeStars,20)*.15+Math.min(Math.max(0,lifetimeStars-20),30)*.08+Math.min(Math.max(0,lifetimeStars-50),50)*.04+Math.max(0,lifetimeStars-100)*.02;
   return {
    incomeMultiplier:prestigeIncomeMultiplier*(1+districtIncome+clanIncome),prestigeMultiplier:1+prestige+clanPrestige,
    constructionDiscount:clamp(construction+clanConstruction+(Number(tree.construction)||0)*.035,0,.65),
