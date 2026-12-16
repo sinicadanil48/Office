@@ -154,7 +154,7 @@
    const clanContent=clanSubTab==="districts"?renderMap():renderHolding();
    const content=activeTab==="ipo"?renderIpo():'<div class="eg-tabbar eg-clan-subtabs">'+clanBar+'</div>'+clanContent;
    const holding=getHolding(),progress=services.getProgress?.()||{},built=Number(progress.built)||0;
-   rootNode.innerHTML='<div class="eg-shell"><div class="eg-heading"><div><small>ENDGAME · КОРПОРАТИВНАЯ ЭВОЛЮЦИЯ</small><h2>Империя акционеров</h2><p>Перерождение, клани и борьба за контроль над мегаполисом.</p></div><span class="eg-season">'+built+'/5 ЭТАЖЕЙ</span></div><div class="eg-tabbar">'+tabBar+'</div>'+content+'</div>';
+   rootNode.innerHTML='<div class="eg-shell"><div class="eg-heading"><div><small>ENDGAME · КОРПОРАТИВНАЯ ЭВОЛЮЦИЯ</small><h2>Империя акционеров</h2><p>Проводите IPO отдельно, а клан развивайте вместе с участниками и захватывайте районы.</p></div><span class="eg-season">'+built+'/5 ЭТАЖЕЙ</span></div><div class="eg-tabbar">'+tabBar+'</div>'+content+'</div>';
   }
   function handleClick(event){
    const tab=event.target.closest("[data-eg-tab]");if(tab){activeTab=tab.dataset.egTab;render();return;}
