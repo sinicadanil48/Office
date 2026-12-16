@@ -142,6 +142,13 @@ assert.equal(lowReputationDemand.reputationMultiplier,.75,"A damaged corporate r
 assert.equal(highReputationDemand.reputationMultiplier,1.25,"A strong corporate reputation must expand addressable customer demand");
 assert.ok(highReputationDemand.demandUnits>lowReputationDemand.demandUnits,"Reputation must create a measurable difference in customer demand");
 
+const excellentService=Economy.calculateClientReputationDelta({quality:.25,workforceProductivity:1});
+const reducedService=Economy.calculateClientReputationDelta({quality:.25,workforceProductivity:.5});
+const failedService=Economy.calculateClientReputationDelta({quality:0,workforceProductivity:.25});
+assert.ok(excellentService>reducedService,"High employee energy, mood and workstation uptime must improve reputation earned from a delivered contract");
+assert.ok(failedService<0,"A severely neglected workforce must be able to lose customer trust after a poor contract delivery");
+assert.ok(excellentService<=4.5&&failedService>=-1.5,"Contract-service reputation changes must remain bounded");
+
 const portfolioBenefits=Economy.marketBenefits({analysts:1,managers:1,portfolioUnlocked:true});
 assert.equal(portfolioBenefits.feeDiscount,.22,"Investment analysts and portfolio managers must reduce exchange fees");
 assert.equal(portfolioBenefits.dividendMultiplier,1.28,"Investment staff and portfolio development must improve dividends");
@@ -168,5 +175,7 @@ assert.ok(html.includes('businessAdjustReputation(o.kind==="studio"?.8:.3,"media
 assert.ok(html.includes("getMarketSignals:()=>{")&&html.includes("northstar:1+")&&html.includes("nova:1+"),"The stock exchange must receive sector fundamentals from company development and reputation");
 assert.ok(html.includes("row.fundamentalSignal")&&html.includes("Фундаментал "),"The stock exchange UI must distinguish sector fundamentals from short-term price movements");
 assert.ok(html.includes("ownedDistricts=(Array.isArray(state.endgame?.map?.districts)?state.endgame.map.districts:[])")&&html.includes("hasDistrict(\"industry\")")&&html.includes("hasDistrict(\"research\")"),"Captured city districts must influence matching sector fundamentals");
+
+assert.ok(html.includes("calculateClientReputationDelta({quality,workforceProductivity})")&&html.includes("companyWorkforceProductivity():1"),"Completed client orders must use actual employee condition and computer uptime when changing reputation");
 
 console.log("Office economy: employee productivity, business cash flow, operating costs and cross-floor IT operations passed");
