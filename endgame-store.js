@@ -79,13 +79,13 @@
     tag:String(h.tag||defaultValue.tag||"HOLD").toUpperCase().replace(/[^A-Z0-9]/g,"").slice(0,5)||"HOLD",
     color:safeColor(h.color||defaultValue.color),emblem:String(h.emblem||defaultValue.emblem||"◈").slice(0,3),
     rating:clamp(int(h.rating,defaultValue.rating||1000),100,5000),level:clamp(int(h.level,1),1,10),
-    xp:clamp(int(h.xp),0,1e9),treasury:clamp(int(h.treasury),0,1e12),minElo:clamp(int(h.minElo),0,5000),
+    xp:clamp(int(h.xp),0,1e9),treasury:clamp(int(h.treasury),0,1e12),weeklyBattleScore:clamp(int(h.weeklyBattleScore),0,1e12),totalBattleScore:clamp(int(h.totalBattleScore),0,1e12),minElo:clamp(int(h.minElo),0,5000),
     isAI:!!h.isAI||!!defaultValue.isAI,districtIds:Array.isArray(h.districtIds)?h.districtIds.map(String).slice(0,8):[],
     upgrades:Object.assign({},h.upgrades||{}),
     members:members.slice(0,30).map((m,index)=>({
      id:String(m?.id||("member-"+index)).slice(0,80),username:String(m?.username||"@акционер").slice(0,40),
      role:["president","vice","shareholder"].includes(m?.role)?m.role:"shareholder",
-     elo:clamp(int(m?.elo,1000),100,5000),weeklyContribution:clamp(int(m?.weeklyContribution),0,1e10),
+     elo:clamp(int(m?.elo,1000),100,5000),weeklyContribution:clamp(int(m?.weeklyContribution),0,1e10),weeklyBattleScore:clamp(int(m?.weeklyBattleScore),0,1e10),totalBattleScore:clamp(int(m?.totalBattleScore),0,1e12),
      online:!!m?.online,isAI:!!m?.isAI,lastSeen:Math.max(0,Number(m?.lastSeen)||0)
     }))
    });
@@ -156,8 +156,9 @@
   const clanConstruction=(level>=5?.05:0)+(level>=10?.05:0);
   const clanAttack=level>=6?.05:0,clanDefense=level>=7?.05:0,clanDistrictDividend=level>=8?.10:0,clanPrestige=level>=9?.05:0;
   const lifetimeStars=clamp(int(ipo.lifetimeStars),0,10000);
+  const prestigeIncomeMultiplier=1+Math.min(lifetimeStars,20)*.08+Math.min(Math.max(0,lifetimeStars-20),30)*.04+Math.max(0,lifetimeStars-50)*.02;
   return {
-   incomeMultiplier:(1+lifetimeStars*.15)*(1+districtIncome+clanIncome),prestigeMultiplier:1+prestige+clanPrestige,
+   incomeMultiplier:prestigeIncomeMultiplier*(1+districtIncome+clanIncome),prestigeMultiplier:1+prestige+clanPrestige,
    constructionDiscount:clamp(construction+clanConstruction+(Number(tree.construction)||0)*.035,0,.65),
    furnitureDiscount:clamp(furniture+(level>=5?.05:0)+(Number(tree.furniture)||0)*.04,0,.65),
    attackMultiplier:1+attack+clanAttack+(Number(tree.attack)||0)*.05,defenseMultiplier:1+defense+clanDefense+(Number(tree.defense)||0)*.05,
