@@ -147,7 +147,7 @@ function run() {
   assert.ok(firstFortify.fortifiedUntil>Date.now(),"Fortification must have a visible six-hour expiry");
   assert.equal(state.balance,personalBalanceBeforeFortify,"District fortification does not spend the director's personal balance");
   assert.equal(clans.getHolding().treasury,treasuryBeforeFortify-5000,"Fortification spends $5,000 from the holding treasury");
-  const secondFortify=map.fortify("starter-suburb");
+  const secondFortify=map.fortify("starter-suburb",Date.now()+1000);
   assert.equal(secondFortify.ok,true,"A second treasury payment must be able to reinforce an active fortification");
   assert.equal(secondFortify.defensePoints,64,"Repeated fortifications stack up to the district defense cap");
   assert.equal(secondFortify.fortificationBonus,36);
