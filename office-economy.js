@@ -25,10 +25,10 @@
   if(!list.length)return 1;
   return clamp(list.reduce((sum,worker)=>sum+employeeProductivity(worker),0)/list.length,0,1);
  }
- const OPERATING_RATES=Object.freeze({payroll:0,deskSalaryPerSecond:0,utilities:0,maintenance:0,assetMaintenancePerSecond:0});
+ const OPERATING_RATES=Object.freeze({payroll:0.45,deskSalaryPerSecond:0.45,utilities:0.15,maintenance:0.000002,assetMaintenancePerSecond:0.000002});
  const SPECIALIST_SALARIES=Object.freeze({
-  agency:Object.freeze({creative:0,account:0,analyst:0,producer:0}),
-  branch:Object.freeze({media_strategist:0,content_producer:0,trader:0,risk_analyst:0,investment_analyst:0,portfolio_manager:0})
+  agency:Object.freeze({creative:0.7,account:0.8,analyst:1,producer:1.2}),
+  branch:Object.freeze({media_strategist:0.9,content_producer:0.8,trader:1.1,risk_analyst:1.2,investment_analyst:1.2,portfolio_manager:1.5})
  });
  function calculateStaffPayroll(input={}){
   const values=input&&typeof input==="object"?input:{};
@@ -85,7 +85,7 @@
  }
  const DEFAULT_POLICY_ID="balanced";
  const POLICY_PROFILES=Object.freeze({
-  balanced:Object.freeze({id:"balanced",name:"Сбалансированная",description:"Сбалансированная производительность без обязательных операционных списаний.",productivityMultiplier:1,payrollMultiplier:1,utilitiesMultiplier:1,maintenanceMultiplier:1}),
+  balanced:Object.freeze({id:"balanced",name:"Сбалансированная",description:"Базовый режим с умеренными зарплатами, коммунальными и сервисными расходами.",productivityMultiplier:1,payrollMultiplier:1,utilitiesMultiplier:1,maintenanceMultiplier:1}),
   lean:Object.freeze({id:"lean",name:"Экономия",description:"−8% производительность. Подходит для накопления капитала и осторожного расширения.",productivityMultiplier:.92,payrollMultiplier:.72,utilitiesMultiplier:.82,maintenanceMultiplier:1.30}),
   growth:Object.freeze({id:"growth",name:"Экспансия",description:"+16% производительность. Подходит для быстрого масштабирования при высоком спросе.",productivityMultiplier:1.16,payrollMultiplier:1.38,utilitiesMultiplier:1.22,maintenanceMultiplier:1.15}),
   premium:Object.freeze({id:"premium",name:"Премиум-сервис",description:"+8% производительность. Универсальный режим для развитой корпорации.",productivityMultiplier:1.08,payrollMultiplier:1.22,utilitiesMultiplier:1.12,maintenanceMultiplier:.62})
@@ -103,15 +103,23 @@
   const values=input&&typeof input==="object"?input:{};
   const grossIncomePerSecond=Math.max(0,Number(values.grossIncomePerSecond??values.grossIncome)||0);
   const policy=policyProfile(values.policyId??values.policy),staff=calculateStaffPayroll(values);
-  // Office is a growth Tycoon: employee headcount and infrastructure never trigger recurring cash deductions.
-  // Staff condition, demand and workstation uptime affect production; capital is spent only on player-chosen purchases.
-  const zero=0,netIncomePerSecond=roundMoney(grossIncomePerSecond);
+  const baseGrossIncomePerSecond=grossIncomePerSecond;
+  const gross=calculatePolicyOutput(baseGrossIncomePerSecond,policy.id);
+  const basePayrollPerSecond=staff.totalPayrollPerSecond;
+  const deskPayrollPerSecond=roundMoney(staff.deskPayrollPerSecond*policy.payrollMultiplier);
+  const specialistPayrollPerSecond=roundMoney(staff.specialistPayrollPerSecond*policy.payrollMultiplier);
+  const payrollPerSecond=roundMoney(deskPayrollPerSecond+specialistPayrollPerSecond);
+  const utilitiesPerSecond=roundMoney(staff.employeeCount*OPERATING_RATES.utilities*policy.utilitiesMultiplier);
+  const assetValue=Math.max(0,Number(values.assetValue)||0);
+  const maintenancePerSecond=roundMoney(assetValue*OPERATING_RATES.assetMaintenancePerSecond*policy.maintenanceMultiplier);
+  const expensesPerSecond=roundMoney(payrollPerSecond+utilitiesPerSecond+maintenancePerSecond);
+  const netIncomePerSecond=roundMoney(gross-expensesPerSecond);
   return {
-   policyId:policy.id,assetValue:Math.max(0,Number(values.assetValue)||0),grossIncomePerSecond,
-   payrollPerSecond:zero,basePayrollPerSecond:zero,deskPayrollPerSecond:zero,specialistPayrollPerSecond:zero,
+   policyId:policy.id,assetValue,baseGrossIncomePerSecond,grossIncomePerSecond:gross,
+   payrollPerSecond,basePayrollPerSecond,deskPayrollPerSecond,specialistPayrollPerSecond,
    employeeCount:staff.employeeCount,agencyCount:staff.agencyCount,branchCount:staff.branchCount,
-   utilitiesPerSecond:zero,maintenancePerSecond:zero,expensesPerSecond:zero,netIncomePerSecond,
-   profitMarginPercent:grossIncomePerSecond>0?100:0
+   utilitiesPerSecond,maintenancePerSecond,expensesPerSecond,netIncomePerSecond,
+   profitMarginPercent:gross>0?roundMoney(netIncomePerSecond/gross*100):0
   };
  }
  function settleCashFlow(balance,reserve,delta){
