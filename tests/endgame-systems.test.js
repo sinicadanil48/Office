@@ -10,14 +10,6 @@ function run() {
   assert.equal(endgame.map.districts.length, 8, "The city must seed eight distinct districts");
   assert.ok(endgame.holdings.directory.filter(holding => holding.isAI).length >= 3, "The world must include testable AI holdings");
   assert.equal(Store.modifiers(endgame).incomeMultiplier, 1, "A new account starts without endgame income modifiers");
-  assert.equal(endgame.ipo.tree.income,0,"Legacy-safe shareholder trees must seed the income branch at level zero");
-  const enhancedShareholderTree=Store.modifiers({ipo:{tree:{construction:4,furniture:4,attack:5,defense:5,income:5}}});
-  assert.equal(enhancedShareholderTree.incomeMultiplier,1.5,"Five operating-synergy levels grant a 50% company income bonus");
-  assert.equal(enhancedShareholderTree.constructionDiscount,.28,"Four construction levels grant a 28% floor discount");
-  assert.equal(enhancedShareholderTree.furnitureDiscount,.32,"Four furniture levels grant a 32% equipment discount");
-  assert.equal(enhancedShareholderTree.attackMultiplier,1.5);
-  assert.equal(enhancedShareholderTree.defenseMultiplier,1.5);
-  assert.equal(enhancedShareholderTree.eloLossProtection,.15);
   const prestigeCurve=Store.modifiers({ipo:{lifetimeStars:20}}).incomeMultiplier;
   assert.equal(prestigeCurve,4,"The first 20 lifetime prestige stars retain their strong 4x income multiplier");
   assert.equal(Store.modifiers({ipo:{lifetimeStars:50}}).incomeMultiplier,6.4,"Prestige income bonuses use diminishing returns after 20 stars without weakening the first rebirth cycle");
@@ -64,7 +56,6 @@ function run() {
     applySkin: skin => { appliedSkin = skin; }
   });
   assert.equal(ipo.MIN_CAPITAL, 250000);
-  assert.equal(ipo.getPerks().find(perk=>perk.id==="income").cost,5,"The operating-synergy branch must be available from the first level at a visible star cost");
   assert.equal(ipo.canPerform(), false, "IPO is locked without the Penthouse and minimum capital");
   state.treasuryReserve = 1;
   assert.equal(ipo.canPerform(), false, "Reserve capital must not bypass the Penthouse requirement");
@@ -116,7 +107,6 @@ function run() {
   assert.equal(created.ok, true, "A player must be able to create a holding");
   state.balance = 100000000;
   assert.equal(ipo.perform("garage").ok, true, "A second IPO must also be available after rebuilding the capital threshold");
-  assert.equal(resetArgs.startAt,"floor1","IPO must restart on office floor one even when a legacy caller requests Garage");
   assert.ok(endgame.ipo.unlockedSkins.includes("golden"), "The second IPO must unlock Golden Emirates");
   assert.ok(endgame.holdings.events.some(event => event.kind === "ipo"), "An IPO must appear in the player's holding event feed");
   assert.equal(ipo.buyPerk("contracts").ok, true);

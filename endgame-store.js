@@ -47,7 +47,7 @@
   const now=Date.now();
   return {
    version:VERSION,
-   ipo:{lifetimeStars:0,availableStars:0,spentStars:0,shares:0,cycles:0,selectedSkin:"standard",unlockedSkins:["standard"],tree:{construction:0,furniture:0,attack:0,defense:0,contracts:0,income:0},startupCapital:2500,lastIpoAt:0,lastDeal:null},
+   ipo:{lifetimeStars:0,availableStars:0,spentStars:0,shares:0,cycles:0,selectedSkin:"standard",unlockedSkins:["standard"],tree:{construction:0,furniture:0,attack:0,defense:0,contracts:0},startupCapital:2500,lastIpoAt:0,lastDeal:null},
    holdings:{myHoldingId:null,directory:BOT_HOLDINGS.map(h=>JSON.parse(JSON.stringify(h))),events:[],chat:[],lastWeeklyReset:now},
    map:defaultMap(now),
    identity:{playerId:String(identity.playerId||""),playerName:String(identity.playerName||"Директор")}
@@ -158,12 +158,12 @@
   const lifetimeStars=clamp(int(ipo.lifetimeStars),0,10000);
   const prestigeIncomeMultiplier=1+Math.min(lifetimeStars,20)*.15+Math.min(Math.max(0,lifetimeStars-20),30)*.08+Math.min(Math.max(0,lifetimeStars-50),50)*.04+Math.max(0,lifetimeStars-100)*.02;
   return {
-   incomeMultiplier:prestigeIncomeMultiplier*(1+districtIncome+clanIncome)*(1+Math.min(5,Math.max(0,Number(tree.income)||0))*.10),prestigeMultiplier:1+prestige+clanPrestige,
-   constructionDiscount:clamp(construction+clanConstruction+(Number(tree.construction)||0)*.07,0,.65),
-   furnitureDiscount:clamp(furniture+(level>=5?.05:0)+(Number(tree.furniture)||0)*.08,0,.65),
-   attackMultiplier:1+attack+clanAttack+(Number(tree.attack)||0)*.10,defenseMultiplier:1+defense+clanDefense+(Number(tree.defense)||0)*.10,
+   incomeMultiplier:prestigeIncomeMultiplier*(1+districtIncome+clanIncome),prestigeMultiplier:1+prestige+clanPrestige,
+   constructionDiscount:clamp(construction+clanConstruction+(Number(tree.construction)||0)*.035,0,.65),
+   furnitureDiscount:clamp(furniture+(level>=5?.05:0)+(Number(tree.furniture)||0)*.04,0,.65),
+   attackMultiplier:1+attack+clanAttack+(Number(tree.attack)||0)*.05,defenseMultiplier:1+defense+clanDefense+(Number(tree.defense)||0)*.05,
    classDamageMultiplier:1+classDamage+clanAttack,shieldMultiplier:1+shield+clanShield,eloSafe,
-   eloLossProtection:clamp(clanElo+(Number(tree.defense)||0)*.03,0,.6),contractSlots:1+(Number(tree.contracts)||0),
+   eloLossProtection:clamp(clanElo+(Number(tree.defense)||0)*.015,0,.6),contractSlots:1+(Number(tree.contracts)||0),
    districtDividendMultiplier:1+clanDistrictDividend,districtIncomeBonus:districtIncome,holdingLevel:level
   };
  }

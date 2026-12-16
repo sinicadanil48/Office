@@ -8,7 +8,7 @@
   {id:"city-center",x:92,y:67},{id:"technopark",x:225,y:42},{id:"industrial-port",x:355,y:70},{id:"financial-quarter",x:158,y:142},
   {id:"government-sector",x:292,y:145},{id:"starter-suburb",x:82,y:220},{id:"harbor-docks",x:220,y:226},{id:"innovation-campus",x:370,y:214}
  ];
- const ROLES={president:"Президент",vice:"Вице-президент",shareholder:"Участник"};
+ const ROLES={president:"Президент",vice:"Вице-президент",shareholder:"Акционер"};
  const LEAGUES={bronze:"Бронза",silver:"Серебро",gold:"Золото",diamond:"Алмаз"};
  const escapeHtml=value=>String(value??"").replace(/[&<>"']/g,char=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[char]));
  const money=value=>"$"+Math.floor(Number(value)||0).toLocaleString("ru-RU");
@@ -25,7 +25,7 @@
  const leagueFor=rating=>Number(rating)>=1500?"diamond":Number(rating)>=1300?"gold":Number(rating)>=1100?"silver":"bronze";
  function create(options){
   const settings=options||{},rootNode=settings.root,ipo=settings.ipo,clans=settings.clans,map=settings.map,services=settings.services||{};
-  let activeTab="ipo",clanSubTab="overview",searchQuery="",searchLeague="all",destroyed=false;
+  let activeTab="ipo",searchQuery="",searchLeague="all",destroyed=false;
   const getEnd=()=>services.getEnd?.()||{};
   const getHolding=()=>clans?.getHolding?.()||null;
   const getData=()=>getEnd().holdings||{events:[],chat:[],directory:[]};
@@ -59,38 +59,38 @@
    const capitalTarget=Number(ipo.MIN_CAPITAL)||250000,balance=getBalance();
    const goalPercent=Math.round((Math.min(1,built/Math.max(1,maxFloors))+Math.min(1,balance/capitalTarget))*50);
    const goal=goalPanel({kicker:"ЦЕЛЬ ПЕРЕРОЖДЕНИЯ",title:"Подготовить корпорацию к IPO",description:status.ready?"Условия выполнены. Можно провести IPO и начать новый корпоративный цикл.":"Постройте физический этаж 05 · Пентхаус и накопите установленный капитал.",percent:goalPercent,meta:"Этажи "+built+"/"+maxFloors+" · капитал "+money(balance)+"/"+money(capitalTarget),complete:status.ready});
-   const ipoPurpose='<div class="eg-card"><div class="eg-card-title">ЗАЧЕМ НУЖНО ПЕРЕРОЖДЕНИЕ</div><div class="eg-muted">IPO — обмен развитой компании на постоянный престиж. Оценка учитывает капитал, мебель и её уровень, победы лиги и ELO; за неё начисляются ★ Престижа и новые акции. За ★ покупаются вечные бонусы к доходу, строительству, мебели, атаке, защите и числу контрактов. После IPO текущий баланс, мебель и этажи сбрасываются, но ★, акции, перки, открытые архитектуры, клан и контроль районов сохраняются. Каждый следующий цикл повышает стартовый капитал.</div></div>';
+   const ipoPurpose='<div class="eg-card"><div class="eg-card-title">ЗАЧЕМ НУЖНО ПЕРЕРОЖДЕНИЕ</div><div class="eg-muted">IPO — обмен развитой компании на постоянный престиж. Оценка учитывает капитал, мебель и её уровень, победы лиги и ELO; за неё начисляются ★ Престижа и новые акции. За ★ покупаются вечные бонусы к доходу, строительству, мебели, атаке, защите и числу контрактов. После IPO текущий баланс, мебель и этажи сбрасываются, но ★, акции, перки, открытые архитектуры, холдинг и контроль районов сохраняются. Каждый следующий цикл повышает стартовый капитал.</div></div>';
    return goal+ipoPurpose+'<div class="eg-card"><div class="eg-card-title">ФОНДОВЫЙ РЫНОК · ПЕРЕРОЖДЕНИЕ</div><div class="eg-ipo-hero"><div><small>ПОЖИЗНЕННЫЕ ЗВЁЗДЫ ПРЕСТИЖА</small><strong>'+stars(status.lifetimeStars)+'</strong><span>Цикл корпорации №'+(status.cycles+1)+' · Этажи '+built+' / '+maxFloors+'</span></div><div class="eg-orbit"><b>'+status.cycles+'</b> IPO</div></div>'+
     '<div class="eg-kpis"><div><small>СВОБОДНЫЕ ★ ДЛЯ ПЕРКОВ</small><b>'+status.availableStars.toLocaleString("ru-RU")+'</b></div><div><small>НАКОПЛЕНО АКЦИЙ</small><b>'+status.shares.toLocaleString("ru-RU")+'</b></div><div><small>ГЛОБАЛЬНЫЙ МНОЖИТЕЛЬ</small><b>×'+(1+status.lifetimeStars*.15).toFixed(2)+'</b></div><div><small>СТАРТОВЫЙ КАПИТАЛ</small><b>'+money(getEnd().ipo?.startupCapital||2500)+'</b></div></div>'+
     '<div class="eg-card-title">ПРЕДПРОСМОТР СДЕЛКИ</div><div class="eg-deal"><div><small>ВЫ ПОЛУЧИТЕ</small><strong>+'+offer.stars+' ★</strong><span>Новые акции после листинга</span></div><div><small>ВЫПУСК АКЦИЙ</small><b>+'+offer.shares.toLocaleString("ru-RU")+'</b><span>Стартовый капитал '+money(offer.startCapital)+'</span></div></div>'+
     '<div class="eg-breakdown"><span>Капитал всего <b>'+money(offer.balance)+'</b></span><span>Свободные средства <b>'+money(offer.freeCash)+'</b></span><span>Резерв ликвидности <b>'+money(offer.liquidityReserve)+'</b></span><span>Мебель <b>'+money(offer.furnitureValue)+'</b></span><span>Победы лиги <b>'+offer.rankedWins+'</b></span><span>ELO <b>'+offer.elo+'</b></span><span>Средний уровень мебели <b>'+offer.averageLevel.toFixed(1)+'</b></span></div>'+
-    eligibility+'<div class="eg-form-row"><b>Новый стартовый объект</b><span>Этаж 01 · первый офис уже открыт</span></div>'+
+    eligibility+'<div class="eg-form-row"><label for="egIpoStart">Новый стартовый объект</label><select id="egIpoStart"><option value="garage">Гараж · чистый лист</option><option value="floor1">Этаж 01 · офис</option></select></div>'+
     (eligible?'<button type="button" class="eg-primary" data-eg-ipo>ПРОВЕСТИ IPO · ПЕРЕРОДИТЬ КОРПОРАЦИЮ</button>':'<div class="eg-membership-empty">Кнопка IPO откроется после постройки физического этажа 05 · Пентхаус и накопления капитала не менее '+money(ipo.MIN_CAPITAL||250000)+'.</div>')+
-    '<div class="eg-warning">IPO обнуляет баланс, этажи и текущую компанию. Пожизненные ★, акции, перки клана и архитектурные стили сохраняются. Перед подтверждением проверьте стартовый вариант.</div>'+
+    '<div class="eg-warning">IPO обнуляет баланс, этажи и текущую компанию. Пожизненные ★, акции, перки холдинга и архитектурные стили сохраняются. Перед подтверждением проверьте стартовый вариант.</div>'+
     (lastDeal?'<div class="eg-list-row"><span>Последнее IPO · '+dateTime(lastDeal.at)+'</span><b>Цикл '+lastDeal.cycle+' · +'+lastDeal.stars+' ★</b></div>':"")+
    '</div><div class="eg-card"><div class="eg-card-title">ДРЕВО АКЦИОНЕРОВ · ВЕЧНЫЕ ПЕРКИ</div><div class="eg-perk-balance"><b>Свободно '+status.availableStars+' ★</b><span>Потрачено '+status.spentStars+' ★ · заработано '+status.lifetimeStars+' ★</span></div><div class="eg-perk-list">'+perks+'</div></div>'+
    '<div class="eg-card eg-architecture-note"><div class="eg-card-title">АРХИТЕКТУРА КОРПОРАЦИИ</div><div class="eg-muted">Внешний вид небоскрёба и архитектурные стили настраиваются отдельно во вкладке «Башня» → «Архитектура». Выбранный стиль применяется к 3D-башне и PvP-арене.</div></div>';
   }
   function renderHolding(){
    const holding=getHolding(),data=getData(),directory=data.directory||[];
-   const holdingPurpose='<div class="eg-card"><div class="eg-card-title">КАК РАБОТАЕТ КЛАН</div><div class="eg-muted">КАЗНА — общий бюджет союза: её пополняют взносы участников и ежедневный доход районов. Только из казны оплачивается укрепление захваченных районов: $5 000 дают +18 защиты. ОПЫТ — развитие организации: за каждые $2 взноса начисляется 1 XP, победа в районном бою даёт 75 XP, участие в обороне — 20 XP, захват территории — ещё 400 XP. Уровни 2–10 открывают постоянные бонусы всему клану. Личный баланс директора на укрепление не тратится.</div></div>';
+   const holdingPurpose='<div class="eg-card"><div class="eg-card-title">КАК РАБОТАЕТ ХОЛДИНГ</div><div class="eg-muted">КАЗНА — общий бюджет союза: её пополняют взносы участников и ежедневный доход районов. Только из казны оплачивается укрепление захваченных районов: $5 000 дают +18 защиты. ОПЫТ — развитие организации: за каждые $2 взноса начисляется 1 XP, победа в районном бою даёт 75 XP, участие в обороне — 20 XP, захват территории — ещё 400 XP. Уровни 2–10 открывают постоянные бонусы всему холдингу. Личный баланс директора на укрепление не тратится.</div></div>';
    let holdingGoal;
    if(!holding){
-    holdingGoal=goalPanel({kicker:"ЦЕЛЬ КЛАНА",title:"Создать или выбрать клан",description:"Создайте собственную команду или вступите в действующий клан, чтобы открыть общую казну и территориальные бонусы.",percent:0,meta:"0 / 1 клан",complete:false});
+    holdingGoal=goalPanel({kicker:"ЦЕЛЬ ХОЛДИНГА",title:"Создать или выбрать холдинг",description:"Оснуйте собственный союз акционеров или вступите в действующий холдинг, чтобы открыть общую казну и территориальные бонусы.",percent:0,meta:"0 / 1 холдинг",complete:false});
    }else{
     const level=Math.max(1,Math.min(10,Number(holding.level)||1)),atMaxLevel=level>=10;
     const treasuryTarget=5000,xpStart=Number(clans.LEVEL_XP?.[level-1])||0,xpTarget=Number(clans.LEVEL_XP?.[level])||0;
     const goalPercent=atMaxLevel?Math.min(100,Math.round((Number(holding.treasury)||0)/treasuryTarget*100)):Math.min(100,Math.round((Number(holding.xp||0)-xpStart)/Math.max(1,xpTarget-xpStart)*100));
-    holdingGoal=goalPanel({kicker:"ЦЕЛЬ КЛАНА",title:atMaxLevel?"Подготовить казну к укреплению района":"Достичь "+(level+1)+" уровня клана",description:atMaxLevel?"Максимальный уровень достигнут. Поддерживайте запас казны: укрепление одного района стоит $5 000.":"Опыт дают взносы, победы и захват районов. Следующий уровень откроет новый постоянный бонус всему клану.",percent:goalPercent,meta:atMaxLevel?money(holding.treasury)+"/"+money(treasuryTarget):Number(holding.xp||0).toLocaleString("ru-RU")+"/"+xpTarget.toLocaleString("ru-RU")+" XP",complete:atMaxLevel&&Number(holding.treasury)>=treasuryTarget});
+    holdingGoal=goalPanel({kicker:"ЦЕЛЬ ХОЛДИНГА",title:atMaxLevel?"Подготовить казну к укреплению района":"Достичь "+(level+1)+" уровня холдинга",description:atMaxLevel?"Максимальный уровень достигнут. Поддерживайте запас казны: укрепление одного района стоит $5 000.":"Опыт дают взносы, победы и захват районов. Следующий уровень откроет новый постоянный бонус всему холдингу.",percent:goalPercent,meta:atMaxLevel?money(holding.treasury)+"/"+money(treasuryTarget):Number(holding.xp||0).toLocaleString("ru-RU")+"/"+xpTarget.toLocaleString("ru-RU")+" XP",complete:atMaxLevel&&Number(holding.treasury)>=treasuryTarget});
    }
    if(!holding){
     const listings=clans.getListings(searchQuery,searchLeague).map(h=>{
      const rating=Number(h.rating)||1000,league=leagueFor(rating),count=(h.members||[]).length;
      return '<div class="eg-holding-row" style="--hold-color:'+escapeHtml(h.color)+'"><i>'+escapeHtml(h.emblem)+'</i><div><b>'+escapeHtml(h.name)+' <span>['+escapeHtml(h.tag)+']</span></b><small>'+escapeHtml(LEAGUES[league])+' · ELO '+rating+' · Ур. '+h.level+' · '+count+'/'+30+' участников · вход от '+h.minElo+'</small></div><button type="button" data-eg-join="'+escapeHtml(h.id)+'" '+(Number(services.getElo?.()||1000)<Number(h.minElo)||count>=30?'disabled':'')+'>ВСТУПИТЬ</button></div>';
     }).join("");
-    return holdingGoal+holdingPurpose+'<div class="eg-card"><div class="eg-card-title">СОЗДАТЬ КЛАН · ОБЩАЯ КАЗНА И РАЙОНЫ</div><div class="eg-muted">Создайте команду игроков, соберите общую казну и откройте корпоративные бонусы. В мире уже действуют ИИ-кланы — можно вступить в них для тестирования без ожидания других игроков.</div>'+
-     '<form id="egCreateHoldingForm" class="eg-form" style="margin-top:13px"><label>Название клана<input name="name" maxlength="36" minlength="3" placeholder="Например, Aurora Group" required></label><div class="eg-grid2"><label>Тег · 2–5 символов<input name="tag" maxlength="5" minlength="2" placeholder="AURA" required></label><label>Эмблема<select name="emblem"><option>◈</option><option>✦</option><option>⬢</option><option>♜</option><option>⚡</option><option>◆</option></select></label></div><div class="eg-grid2"><label>Цвет флага<input type="color" name="color" value="#c69b58"></label><label>Минимальный ELO<input type="number" name="minElo" min="0" max="5000" value="1000"></label></div><button class="eg-primary" type="submit">ОСНОВАТЬ КЛАН · '+money(clans.CREATE_COST||25000)+'</button></form></div>'+
-     '<div class="eg-card"><div class="eg-card-title">ДЕЙСТВУЮЩИЕ КЛАНЫ · '+listings.length+'</div><form id="egSearchForm" class="eg-search-row"><input name="query" value="'+escapeHtml(searchQuery)+'" placeholder="Поиск по названию или тегу"><select name="league"><option value="all" '+(searchLeague==="all"?"selected":"")+'>Все лиги</option><option value="bronze" '+(searchLeague==="bronze"?"selected":"")+'>Бронза</option><option value="silver" '+(searchLeague==="silver"?"selected":"")+'>Серебро</option><option value="gold" '+(searchLeague==="gold"?"selected":"")+'>Золото</option><option value="diamond" '+(searchLeague==="diamond"?"selected":"")+'>Алмаз</option></select></form><div class="eg-holding-list">'+(listings||"")+'</div><div class="eg-week-note">Вступление бесплатно. Требование по ELO указано в карточке. В списке присутствуют тестовые ИИ-кланы с симулируемой активностью.</div></div>';
+    return holdingGoal+holdingPurpose+'<div class="eg-card"><div class="eg-card-title">КОРПОРАТИВНЫЙ ХОЛДИНГ · ОСНОВАТЬ КОМПАНИЮ</div><div class="eg-muted">Создайте союз акционеров, соберите казну и откройте общие баффы. В мире уже работают ИИ-холдинги — можно вступить в них для тестирования без ожидания других игроков.</div>'+
+     '<form id="egCreateHoldingForm" class="eg-form" style="margin-top:13px"><label>Название холдинга<input name="name" maxlength="36" minlength="3" placeholder="Например, Aurora Group" required></label><div class="eg-grid2"><label>Тег · 2–5 символов<input name="tag" maxlength="5" minlength="2" placeholder="AURA" required></label><label>Эмблема<select name="emblem"><option>◈</option><option>✦</option><option>⬢</option><option>♜</option><option>⚡</option><option>◆</option></select></label></div><div class="eg-grid2"><label>Цвет флага<input type="color" name="color" value="#c69b58"></label><label>Минимальный ELO<input type="number" name="minElo" min="0" max="5000" value="1000"></label></div><button class="eg-primary" type="submit">ОСНОВАТЬ ХОЛДИНГ · '+money(clans.CREATE_COST||25000)+'</button></form></div>'+
+     '<div class="eg-card"><div class="eg-card-title">ДЕЙСТВУЮЩИЕ ХОЛДИНГИ · '+listings.length+'</div><form id="egSearchForm" class="eg-search-row"><input name="query" value="'+escapeHtml(searchQuery)+'" placeholder="Поиск по названию или тегу"><select name="league"><option value="all" '+(searchLeague==="all"?"selected":"")+'>Все лиги</option><option value="bronze" '+(searchLeague==="bronze"?"selected":"")+'>Бронза</option><option value="silver" '+(searchLeague==="silver"?"selected":"")+'>Серебро</option><option value="gold" '+(searchLeague==="gold"?"selected":"")+'>Золото</option><option value="diamond" '+(searchLeague==="diamond"?"selected":"")+'>Алмаз</option></select></form><div class="eg-holding-list">'+(listings||"")+'</div><div class="eg-week-note">Вступление бесплатно. Требование по ELO указано в карточке. В списке присутствуют тестовые ИИ-холдинги с симулируемой активностью.</div></div>';
    }
    const members=(holding.members||[]).map(member=>{
     const role=ROLES[member.role]||"Акционер",online=!!member.online,canPromote=clans.getMember?.(holding)?.role==="president"&&!member.isAI&&member.role!=="president";
@@ -100,13 +100,13 @@
    const messages=(data.chat||[]).filter(m=>!m.holdingId||m.holdingId===holding.id).slice(-12).map(m=>'<div class="eg-chat-row"><b>'+escapeHtml(m.username)+'</b><span>'+escapeHtml(m.text)+'</span><small>'+dateTime(m.at)+'</small>'+(m.userId&&String(m.userId)!==String(clans.getMember?.(holding)?.id)?'<button type="button" data-visit-player="'+escapeHtml(m.userId)+'" style="border:1px solid #527481;border-radius:9px;padding:6px 8px;background:#183345;color:#eaf7fa;font-size:9px;font-weight:800">ОФИС</button>':'')+'</div>').join("");
    const events=(data.events||[]).filter(e=>!e.holdingId||e.holdingId===holding.id).slice(-8).reverse().map(e=>'<div class="eg-feed-row"><small>'+dateTime(e.at)+'</small><span>'+escapeHtml(e.text)+'</span></div>').join("");
    const self=clans.getMember?.(holding);
-   return holdingGoal+holdingPurpose+'<div class="eg-card"><div class="eg-card-title">КЛАН · ПАНЕЛЬ УПРАВЛЕНИЯ</div><div class="eg-holding-hero" style="--hold-color:'+escapeHtml(holding.color)+'"><i>'+escapeHtml(holding.emblem)+'</i><div><small>['+escapeHtml(holding.tag)+'] · '+escapeHtml(holding.name)+'</small><b>Уровень '+holding.level+' · '+escapeHtml(ROLES[self?.role]||"Участник")+'</b><span>ELO клана '+holding.rating+' · '+(holding.members||[]).length+' участников</span></div><strong>'+money(holding.treasury)+'</strong></div>'+
-    '<div class="eg-kpis"><div><small>КАЗНА КЛАНА</small><b>'+money(holding.treasury)+'</b></div><div><small>ОПЫТ КЛАНА</small><b>'+Number(holding.xp||0).toLocaleString("ru-RU")+' XP</b></div></div>'+
+   return holdingGoal+holdingPurpose+'<div class="eg-card"><div class="eg-card-title">КОРПОРАТИВНЫЙ ХОЛДИНГ · ЛИЧНЫЙ КАБИНЕТ</div><div class="eg-holding-hero" style="--hold-color:'+escapeHtml(holding.color)+'"><i>'+escapeHtml(holding.emblem)+'</i><div><small>['+escapeHtml(holding.tag)+'] · '+escapeHtml(holding.name)+'</small><b>Уровень '+holding.level+' · '+escapeHtml(ROLES[self?.role]||"Акционер")+'</b><span>ELO холдинга '+holding.rating+' · '+(holding.members||[]).length+' участников</span></div><strong>'+money(holding.treasury)+'</strong></div>'+
+    '<div class="eg-kpis"><div><small>КАЗНА ХОЛДИНГА</small><b>'+money(holding.treasury)+'</b></div><div><small>ОПЫТ ХОЛДИНГА</small><b>'+Number(holding.xp||0).toLocaleString("ru-RU")+' XP</b></div></div>'+
     '<div class="eg-card-title">ОБЩИЕ ПАССИВНЫЕ УЛУЧШЕНИЯ</div><div class="eg-buff-list">'+buffs+'</div>'+
     '<form id="egDonateForm" class="eg-donate-row"><input type="number" name="amount" min="100" step="100" placeholder="Сумма инвестиции · от $100" required><button type="submit">ВЛОЖИТЬ В КАЗНУ</button></form>'+
-    '<div class="eg-week-note">Ваш вклад в казну: '+money(self?.weeklyContribution)+' · боевой вклад за неделю: '+Number(self?.weeklyBattleScore||0)+' очков. Активность в районных боях повышает влияние клана; взносы в казну дают XP.</div></div>'+
-    '<div class="eg-card"><div class="eg-card-title">УЧАСТНИКИ КЛАНА · '+(holding.members||[]).length+'/'+30+'</div><div class="eg-members">'+members+'</div><button type="button" class="eg-text-button" data-eg-leave>ПОКИНУТЬ КЛАН</button></div>'+
-    '<div class="eg-card"><div class="eg-card-title">ЧАТ КЛАНА</div><div class="eg-chat">'+(messages||'<div class="eg-muted">Сообщений пока нет. Оставьте первое сообщение.</div>')+'</div><form id="egChatForm" class="eg-chat-send"><input name="message" maxlength="180" placeholder="Сообщение участникам…" required><button type="submit">ОТПРАВИТЬ</button></form></div>'+
+    '<div class="eg-week-note">Ваш вклад в казну: '+money(self?.weeklyContribution)+' · боевой вклад за неделю: '+Number(self?.weeklyBattleScore||0)+' очков. Активность в районных боях повышает влияние холдинга; взносы в казну дают XP.</div></div>'+
+    '<div class="eg-card"><div class="eg-card-title">АКЦИОНЕРЫ · '+(holding.members||[]).length+'/'+30+'</div><div class="eg-members">'+members+'</div><button type="button" class="eg-text-button" data-eg-leave>ПОКИНУТЬ ХОЛДИНГ</button></div>'+
+    '<div class="eg-card"><div class="eg-card-title">КОРПОРАТИВНЫЙ ЧАТ</div><div class="eg-chat">'+(messages||'<div class="eg-muted">Сообщений пока нет. Оставьте первое сообщение.</div>')+'</div><form id="egChatForm" class="eg-chat-send"><input name="message" maxlength="180" placeholder="Сообщение участникам…" required><button type="submit">ОТПРАВИТЬ</button></form></div>'+
     '<div class="eg-card"><div class="eg-card-title">ЛЕНТА СОБЫТИЙ</div><div class="eg-feed">'+(events||'<div class="eg-muted">Событий пока нет.</div>')+'</div></div>';
   }
   function renderMap(){
@@ -130,55 +130,44 @@
    const fortificationActive=Number(selected?.fortifiedUntil)>now,fortificationRemaining=fortificationActive?shortTime(Number(selected.fortifiedUntil)-now):"Не активно";
    const dailyTreasury=Number(selected?.bonus?.treasuryDaily??selected?.bonus?.dividends)||0;
    const districtGoal=!holding
-    ?goalPanel({kicker:"ЦЕЛЬ РАЙОНА",title:"Вступить в корпоративный клан",description:"Для участия в борьбе за мегаполис сначала создайте клан или присоединитесь к действующему.",percent:0,meta:"Клан не выбран",complete:false})
+    ?goalPanel({kicker:"ЦЕЛЬ РАЙОНА",title:"Вступить в корпоративный холдинг",description:"Для участия в борьбе за мегаполис сначала создайте холдинг или присоединитесь к действующему.",percent:0,meta:"Холдинг не выбран",complete:false})
     :ownDistrict
-     ?goalPanel({kicker:"ЦЕЛЬ РАЙОНА",title:"Укрепить район «"+selected.short+"»",description:"Вкладывайте средства клана в укрепление: +18 защиты на 6 часов. Повторный взнос продлевает срок и может усилить защиту.",percent:selected.defensePoints,meta:"Оборона "+selected.defensePoints+"/100",complete:Number(selected.defensePoints)>=100})
-     :goalPanel({kicker:"ЦЕЛЬ РАЙОНА",title:"Захватить район «"+selected.short+"»",description:"Побеждайте в 3D-штурмах выбранного сектора. Победы увеличивают влияние вашего клана.",percent:myProgress.percent,meta:"Влияние "+myProgress.points+"/"+myProgress.target,complete:myProgress.percent>=100});
+     ?goalPanel({kicker:"ЦЕЛЬ РАЙОНА",title:"Укрепить район «"+selected.short+"»",description:"Вкладывайте средства холдинга в укрепление: +18 защиты на 6 часов. Повторный взнос продлевает срок и может усилить защиту.",percent:selected.defensePoints,meta:"Оборона "+selected.defensePoints+"/100",complete:Number(selected.defensePoints)>=100})
+     :goalPanel({kicker:"ЦЕЛЬ РАЙОНА",title:"Захватить район «"+selected.short+"»",description:"Побеждайте в 3D-штурмах выбранного сектора. Победы увеличивают влияние вашего холдинга.",percent:myProgress.percent,meta:"Влияние "+myProgress.points+"/"+myProgress.target,complete:myProgress.percent>=100});
    const button=ownDistrict?'<button type="button" class="eg-primary" data-eg-fortify="'+selected.id+'" '+(Number(selected.baseDefensePoints??selected.defensePoints)+Number(selected.fortificationBonus||0)>=100?"disabled":"") +'>'+(fortificationActive?"УСИЛИТЬ УКРЕПЛЕНИЕ":"УКРЕПИТЬ ОБОРОНУ")+' · '+money(map.FORTIFY_COST||5000)+'</button>':
     '<button type="button" class="eg-primary" data-eg-attack="'+selected.id+'" '+(!attackGate.ok?'disabled':'')+'>ШТУРМОВАТЬ РАЙОН · 3D-БОЙ</button>';
-   const reason=!holding?"Вступите в клан, чтобы участвовать в битве за мегаполис.":attackGate.reason==="office_required"?"Битвы за районы откроются после покупки первого этажа офиса.":attackGate.reason==="cooldown"?"Следующий штурм доступен через "+shortTime(attackGate.remainingMs):"Победа в 3D-бою добавляет очки влияния. При достижении 100% флаг клана сменит владельца.";
-   const mapPurpose='<div class="eg-card"><div class="eg-card-title">ЗАЧЕМ ЗАВОЁВЫВАТЬ РАЙОНЫ И КОГДА ОНИ ОБНОВЛЯЮТСЯ</div><div class="eg-muted">Захват не сбрасывает район: он меняет владельца. Клан получает указанный пассивный бонус и ежедневный доход в общую казну. ИИ-кланы делают очередной ход каждые 6 минут: накапливают влияние и могут отобрать сектор. Победы дают влияние и XP; при 100% влияния район переходит к победителю. Поддерживайте казну и укрепляйте свои сектора.</div><div class="eg-list-row"><span>Следующий ход городских кланов</span><b>'+shortTime(aiNextAt-now)+'</b></div><div class="eg-list-row"><span>Частота районных выплат</span><b>Каждые 24 часа</b></div></div>';
-   return districtGoal+mapPurpose+'<div class="eg-card"><div class="eg-card-title">БИТВА ЗА МЕГАПОЛИС · КАРТА ВЛАДЕНИЯ</div><div class="eg-muted">Восемь районов. Выберите сектор, чтобы увидеть владельца, оборону, пассивный бонус и ежедневное поступление в казну.</div><svg class="eg-city-svg" viewBox="0 0 460 275" role="group" aria-label="Интерактивная карта районов мегаполиса">'+roads+svgShapes+'</svg><div class="eg-map-legend"><span><i class="mine"></i>Ваш клан</span><span><i class="rival"></i>Соперник</span><span><i></i>Нейтральный сектор</span></div><div class="eg-map-council">'+regionRows+'</div></div>'+
+   const reason=!holding?"Вступите в холдинг, чтобы участвовать в битве за мегаполис.":attackGate.reason==="office_required"?"Битвы за районы откроются после покупки первого этажа офиса.":attackGate.reason==="cooldown"?"Следующий штурм доступен через "+shortTime(attackGate.remainingMs):"Победа в 3D-бою добавляет очки влияния. При достижении 100% флаг холдинга сменит владельца.";
+   const mapPurpose='<div class="eg-card"><div class="eg-card-title">ЗАЧЕМ ЗАВОЁВЫВАТЬ РАЙОНЫ И КОГДА ОНИ ОБНОВЛЯЮТСЯ</div><div class="eg-muted">Захват не сбрасывает район: он меняет владельца. Холдинг получает указанный пассивный бонус и ежедневный доход в общую казну. ИИ-холдинги делают очередной ход каждые 6 минут: накапливают влияние и могут отобрать сектор. Победы дают влияние и XP; при 100% влияния район переходит к победителю. Поддерживайте казну и укрепляйте свои сектора.</div><div class="eg-list-row"><span>Следующий ход городских холдингов</span><b>'+shortTime(aiNextAt-now)+'</b></div><div class="eg-list-row"><span>Частота районных выплат</span><b>Каждые 24 часа</b></div></div>';
+   return districtGoal+mapPurpose+'<div class="eg-card"><div class="eg-card-title">БИТВА ЗА МЕГАПОЛИС · КАРТА ВЛАДЕНИЯ</div><div class="eg-muted">Восемь районов. Выберите сектор, чтобы увидеть владельца, оборону, пассивный бонус и ежедневное поступление в казну.</div><svg class="eg-city-svg" viewBox="0 0 460 275" role="group" aria-label="Интерактивная карта районов мегаполиса">'+roads+svgShapes+'</svg><div class="eg-map-legend"><span><i class="mine"></i>Ваш холдинг</span><span><i class="rival"></i>Соперник</span><span><i></i>Нейтральный сектор</span></div><div class="eg-map-council">'+regionRows+'</div></div>'+
     '<div class="eg-card"><div class="eg-card-title">СЕКТОР · '+escapeHtml(selected?.name||"Район")+'</div><div class="eg-district-owner" style="--hold-color:'+escapeHtml(ownerColor)+'"><span class="eg-flag">'+escapeHtml(districtOwner?.emblem||"⚑")+'</span><div><small>ТЕКУЩИЙ КОНТРОЛЬ</small><b>'+escapeHtml(ownerName)+'</b></div><strong>'+(selected?.defensePoints||0)+'/100</strong></div>'+
     '<div class="eg-district-bonus"><small>БОНУС РАЙОНА</small><b>'+escapeHtml(selected?.bonusTitle||"Нет бонуса")+'</b><p>'+escapeHtml(selected?.description||"")+'</p></div>'+
     '<div class="eg-progress-copy"><span>Ваше влияние</span><b>'+Math.round(myProgress.percent)+'% · '+myProgress.points+'/'+myProgress.target+'</b></div><div class="eg-track teal"><i style="width:'+myProgress.percent+'%"></i></div>'+
     '<div class="eg-map-meta"><span>Базовая защита</span><b>'+Math.round(Number(selected?.baseDefensePoints??selected?.defensePoints)||0)+'/100</b></div><div class="eg-map-meta"><span>Временное укрепление</span><b>'+(fortificationActive?"+"+Math.round(Number(selected?.fortificationBonus)||0)+" · "+fortificationRemaining:"Не активно")+'</b></div><div class="eg-map-meta"><span>Общая защита</span><b>'+Math.round(Number(selected?.defensePoints)||0)+'/100</b></div><div class="eg-map-meta"><span>Доход района за 24 часа</span><b>'+money(dailyTreasury)+'</b></div><div class="eg-map-meta"><span>Следующая выплата</span><b>'+shortTime((Number(selected?.nextRewardAt)||now+86400000)-now)+'</b></div>'+
     '<div class="eg-warning">'+escapeHtml(reason)+'</div>'+button+'</div>';
   }
-  function renderClan(){
-   const tabs=[["overview","Обзор"],["districts","Районы"]];
-   const tabBar=tabs.map(([id,label])=>'<button type="button" data-eg-clan-tab="'+id+'" class="'+(clanSubTab===id?"active":"")+'">'+label+'</button>').join("");
-   const content=clanSubTab==="districts"?renderMap():renderHolding();
-   return '<div class="eg-clan-inner"><div class="eg-tabbar eg-subtabbar">'+tabBar+'</div>'+content+'</div>';
-  }
   function render(){
    if(destroyed||!rootNode)return;
-   const tabs=[["ipo","IPO · Перерождение"],["clan","Клан"]];
+   const tabs=[["ipo","IPO · Перерождение"],["holding","Холдинг"],["map","Карта районов"]];
    const tabBar=tabs.map(([id,label])=>'<button type="button" data-eg-tab="'+id+'" class="'+(activeTab===id?"active":"")+'">'+label+'</button>').join("");
-   const content=activeTab==="ipo"?renderIpo():renderClan();
+   const content=activeTab==="ipo"?renderIpo():activeTab==="holding"?renderHolding():renderMap();
    const holding=getHolding(),progress=services.getProgress?.()||{},built=Number(progress.built)||0;
-   const headingTitle=activeTab==="ipo"?"Империя акционеров":holding?.name||"Клан";
-   const headingKicker=activeTab==="ipo"?"IPO · ПУТЬ К ПЕРЕРОЖДЕНИЮ":"СООБЩЕСТВО · КЛАНОВОЕ РАЗВИТИЕ";
-   const headingCopy=activeTab==="ipo"?"Создавайте капитал, выводите корпорацию на биржу и открывайте постоянные преимущества.":holding?"["+holding.tag+"] · Уровень "+holding.level+" · "+(holding.members||[]).length+" участников":"Создайте клан или вступите в действующую команду, чтобы вместе развивать казну и завоёвывать районы.";
-   const headingStat=activeTab==="ipo"?built+"/5 ЭТАЖЕЙ":holding?"УР. "+holding.level+" · "+(holding.members||[]).length+"/30":"8 РАЙОНОВ";
-   rootNode.innerHTML='<div class="eg-shell"><div class="eg-heading"><div><small>'+escapeHtml(headingKicker)+'</small><h2>'+escapeHtml(headingTitle)+'</h2><p>'+escapeHtml(headingCopy)+'</p></div><span class="eg-season">'+escapeHtml(headingStat)+'</span></div><div class="eg-tabbar">'+tabBar+'</div>'+content+'</div>';
+   rootNode.innerHTML='<div class="eg-shell"><div class="eg-heading"><div><small>ENDGAME · КОРПОРАТИВНАЯ ЭВОЛЮЦИЯ</small><h2>Империя акционеров</h2><p>Перерождение, холдинги и борьба за контроль над мегаполисом.</p></div><span class="eg-season">'+built+'/5 ЭТАЖЕЙ</span></div><div class="eg-tabbar">'+tabBar+'</div>'+content+'</div>';
   }
   function handleClick(event){
    const tab=event.target.closest("[data-eg-tab]");if(tab){activeTab=tab.dataset.egTab;render();return;}
-   const clanTab=event.target.closest("[data-eg-clan-tab]");if(clanTab){clanSubTab=clanTab.dataset.egClanTab;activeTab="clan";render();return;}
-   const district=event.target.closest("[data-eg-district]");if(district){map.selectDistrict(district.dataset.egDistrict);activeTab="clan";clanSubTab="districts";render();return;}
+   const district=event.target.closest("[data-eg-district]");if(district){map.selectDistrict(district.dataset.egDistrict);activeTab="map";render();return;}
    const perk=event.target.closest("[data-eg-perk]");if(perk){ipo.buyPerk(perk.dataset.egPerk);render();return;}
 
    const ipoButton=event.target.closest("[data-eg-ipo]");if(ipoButton){
-    const start=rootNode.querySelector("#egIpoStart")?.value||"floor1",status=ipo.getStatus();
+    const start=rootNode.querySelector("#egIpoStart")?.value||"garage",status=ipo.getStatus();
     if(status.ready&&(!root.confirm||root.confirm("Провести IPO? Баланс и текущие этажи будут сброшены. Пожизненные ★, акции, перки и скины сохранятся."))){ipo.perform(start);activeTab="ipo";render();}
     return;
    }
-   const join=event.target.closest("[data-eg-join]");if(join){const result=clans.join(join.dataset.egJoin);if(!result.ok)notify(result.reason==="elo"?"Недостаточный ELO для вступления":result.reason==="full"?"В клане нет мест":"Не удалось вступить");render();return;}
-   const leave=event.target.closest("[data-eg-leave]");if(leave){if(!root.confirm||root.confirm("Покинуть текущий клан?")){clans.leave();render();}return;}
+   const join=event.target.closest("[data-eg-join]");if(join){const result=clans.join(join.dataset.egJoin);if(!result.ok)notify(result.reason==="elo"?"Недостаточный ELO для вступления":result.reason==="full"?"В холдинге нет мест":"Не удалось вступить");render();return;}
+   const leave=event.target.closest("[data-eg-leave]");if(leave){if(!root.confirm||root.confirm("Покинуть текущий холдинг?")){clans.leave();render();}return;}
    const promote=event.target.closest("[data-eg-promote]");if(promote){const result=clans.setRole(promote.dataset.egPromote,"vice");if(!result.ok)notify("Не удалось изменить роль участника");render();return;}
    const attack=event.target.closest("[data-eg-attack]");if(attack){const result=services.endgameStartDistrictBattle?.(attack.dataset.egAttack);if(result===false)render();return;}
-   const fortify=event.target.closest("[data-eg-fortify]");if(fortify){const result=map.fortify(fortify.dataset.egFortify);if(!result.ok)notify(result.reason==="treasury_funds"?"В казне клана недостаточно средств. Пополните её взносами или районными дивидендами.":"Не удалось укрепить район");render();}
+   const fortify=event.target.closest("[data-eg-fortify]");if(fortify){const result=map.fortify(fortify.dataset.egFortify);if(!result.ok)notify(result.reason==="treasury_funds"?"В казне холдинга недостаточно средств. Пополните её взносами или районными дивидендами.":"Не удалось укрепить район");render();}
   }
   function handleSubmit(event){
    const form=event.target;if(!(form instanceof root.HTMLFormElement))return;
@@ -186,8 +175,8 @@
    const formData=new root.FormData(form);
    if(form.id==="egCreateHoldingForm"){
     const result=clans.createHolding({name:formData.get("name"),tag:formData.get("tag"),emblem:formData.get("emblem"),color:formData.get("color"),minElo:formData.get("minElo")});
-    if(!result.ok)notify(result.reason==="funds"?"Для основания нужно "+money(result.cost):result.reason==="elo"?"Ваш ELO ниже установленного порога":"Проверьте название и тег клана");
-    else{activeTab="clan";clanSubTab="overview";}render();return;
+    if(!result.ok)notify(result.reason==="funds"?"Для основания нужно "+money(result.cost):result.reason==="elo"?"Ваш ELO ниже установленного порога":"Проверьте название и тег холдинга");
+    else activeTab="holding";render();return;
    }
    if(form.id==="egSearchForm"){searchQuery=String(formData.get("query")||"");searchLeague=String(formData.get("league")||"all");render();return;}
    if(form.id==="egDonateForm"){
@@ -199,7 +188,7 @@
   }
   rootNode?.addEventListener("click",handleClick);
   rootNode?.addEventListener("submit",handleSubmit);
-  return {render,renderIpo,renderHolding,renderMap,renderClan,setTab(tab){if(tab==="ipo"){activeTab="ipo";}else if(tab==="holding"||tab==="clan"||tab==="overview"){activeTab="clan";clanSubTab="overview";}else if(tab==="map"||tab==="districts"){activeTab="clan";clanSubTab="districts";}render();},destroy(){destroyed=true;rootNode?.removeEventListener("click",handleClick);rootNode?.removeEventListener("submit",handleSubmit);}};
+  return {render,renderIpo,renderHolding,renderMap,setTab(tab){if(["ipo","holding","map"].includes(tab)){activeTab=tab;render();}},destroy(){destroyed=true;rootNode?.removeEventListener("click",handleClick);rootNode?.removeEventListener("submit",handleSubmit);}};
  }
  return {create};
 });

@@ -3,8 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#0B1120">
+<meta name="theme-color" content="#091321">
 <title>Корпоративный небоскрёб</title>
+<meta name="description" content="Браузерная экономическая игра и Telegram Mini App про строительство корпоративной башни, управление офисом и PvP-битвы небоскрёбов.">
+<meta property="og:title" content="Корпоративный небоскрёб">
+<meta property="og:description" content="Браузерная экономическая игра и Telegram Mini App про строительство корпоративной башни, управление офисом и PvP-битвы небоскрёбов.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@600;700&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
 <script src="https://telegram.org/js/telegram-web-app.js">
 </script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -1159,7 +1165,7 @@ body.tower-overview-active #threeRoom{z-index:40!important;display:block!importa
 @media(max-width:390px){.exchange-index-card{grid-template-columns:minmax(0,1fr) 92px}.exchange-index-copy b{font-size:21px}.exchange-company-head{grid-template-columns:30px minmax(0,1fr) auto;gap:6px}.exchange-company-quote b{font-size:12px}.exchange-trade-controls{grid-template-columns:68px minmax(0,1fr) minmax(0,1fr);gap:4px}.exchange-trade-controls button{font-size:8px}.exchange-portfolio-foot{font-size:7px}.player-achievements-card{gap:7px;padding:9px}#towerOverviewUI .tower-overview-actions button{font-size:8px;padding:6px 7px}}
 </style>
 </head>
-<body><div class="top-hud glass" id="topHud"><div class="hud-head"><div class="hud-brand">КОРПОРАТИВНЫЙ НЕБОСКРЁБ<b id="hudPlayer">Директор</b></div><div class="hud-floor" id="hudFloor">ВАШ ОФИС · ГАРАЖ · 5×5</div><button id="towerOverviewOpen" type="button" aria-label="Показать гараж">🚗 Гараж</button><button id="devButton" type="button" aria-label="Открыть режим разработчика">🛠 Dev</button></div><div class="hud-stats" id="hudStats"></div><div class="goal-line" id="directorGoal"><div class="goal-copy"><b>Цель директора</b> · Развивайте этаж<div class="goal-progress"><i id="goalFill"></i></div></div><button id="goalToggle" type="button">Цель</button></div></div><div class="floor-actions" id="floorActions"><button class="build" id="openShop">🔨 Строить</button><button id="moveBtn">↔ Переместить</button><button id="quickSell">💰 Продать</button></div><div class="install-bar glass" id="installBar"><span class="install-label" id="installLabel">Установка</span><button id="installRotate">↻ Повернуть</button><button id="cancelInstall">✕ Отмена</button></div><div class="build-preview-bar glass" id="buildPreviewBar" aria-live="polite"><div class="build-preview-info" id="buildPreviewInfo">Выберите клетку</div><button id="previewRotate">🔄 Повернуть</button><button class="preview-accept" id="previewAccept" disabled>✅ Принять</button><button id="previewCancel">✕ Отмена</button></div>
+<body><div id="officeFloatingRewards" class="office-floating-rewards" aria-hidden="true"></div><div class="top-hud glass" id="topHud"><div class="hud-head"><div class="hud-brand">КОРПОРАТИВНЫЙ НЕБОСКРЁБ<b id="hudPlayer">Директор</b></div><div class="hud-floor" id="hudFloor">ВАШ ОФИС · ГАРАЖ · 5×5</div><button id="towerOverviewOpen" type="button" aria-label="Показать гараж">🚗 Гараж</button><button id="devButton" type="button" aria-label="Открыть режим разработчика">🛠 Dev</button></div><div class="hud-stats" id="hudStats"></div><div class="hud-synergy-line" id="hudSynergyLine">Комфорт 0% · Синергия +0% · Среда: Стартовый минимум</div><div class="goal-line" id="directorGoal"><div class="goal-copy"><b>Цель директора</b> · Развивайте этаж<div class="goal-progress"><i id="goalFill"></i></div></div><button id="goalToggle" type="button">Цель</button></div></div><div class="floor-actions" id="floorActions"><button class="build" id="openShop">🔨 Строить</button><button id="moveBtn">↔ Переместить</button><button id="quickSell">💰 Продать</button></div><div class="install-bar glass" id="installBar"><span class="install-label" id="installLabel">Установка</span><button id="installRotate">↻ Повернуть</button><button id="cancelInstall">✕ Отмена</button></div><div class="build-preview-bar glass" id="buildPreviewBar" aria-live="polite"><div class="build-preview-info" id="buildPreviewInfo">Выберите клетку</div><button id="previewRotate">🔄 Повернуть</button><button class="preview-accept" id="previewAccept" disabled>✅ Принять</button><button id="previewCancel">✕ Отмена</button></div>
 <div id="app">
 <header><div class="brand">▰ КОРПОРАТИВНЫЙ <span>НЕБОСКРЁБ</span></div><div class="profile"><b id="playerName">Вы (Директор)</b>ВАШ ОФИС · ЭТАЖ 01</div></header>
 <main>
@@ -1260,14 +1266,10 @@ body.tower-overview-active #threeRoom{z-index:40!important;display:block!importa
 </section>
 <section class="page modal-page" id="page-business">
  <div class="section-head"><div><h2>Бизнес-центр</h2><span>ПОСТОЯННЫЙ ДОХОД · ЗАКАЗЫ · КОМАНДА</span></div><span class="business-live-chip">УПРАВЛЕНИЕ</span></div>
-  <div class="panel business-income-card"><div class="business-income-top"><div><small>ВАЛОВАЯ ВЫРУЧКА / СЕК</small><b class="green" id="businessBaseIncome">$0/сек</b></div><span class="business-income-icon">↗</span></div><div class="business-workforce-readout"><span>ЭФФЕКТИВНОСТЬ КОМАНДЫ</span><b id="businessWorkforceEfficiency">—</b><small id="businessWorkforceAdvice">Размести IT-столы, чтобы сформировать команду.</small><small id="businessDemandReadout" class="business-demand-readout">Спрос зависит от клиентов, выполненных контрактов, рекламного охвата и репутации.</small></div><div class="business-finance-grid" id="businessFinanceSummary"><div class="net"><small>ЧИСТАЯ ВЫРУЧКА / СЕК</small><b id="businessNetIncome">$0/сек</b></div></div><div class="business-finance-foot" id="businessProfitMargin">РЕНТАБЕЛЬНОСТЬ: 100%</div><div class="business-policy-block"><div class="business-policy-title">СТРАТЕГИЯ УПРАВЛЕНИЯ КОМПАНИЕЙ</div><div class="business-policy-options" id="businessPolicyOptions"></div><small id="businessPolicyNote" class="business-policy-note"></small></div><div class="business-reserve-block"><div class="business-reserve-title"><b>РЕЗЕРВ ЛИКВИДНОСТИ</b><strong id="businessReserveAmount">$0</strong></div><div class="business-reserve-stats"><span>Свободные средства <b id="businessCashAmount">$0</b></span><span>Запас хода при убытке <b id="businessRunway">—</b></span></div><div class="business-reserve-controls"><input id="businessReserveTransferAmount" type="number" min="1" step="100" inputmode="numeric" placeholder="Сумма перевода"><button type="button" data-business-reserve="deposit">В резерв</button><button type="button" data-business-reserve="withdraw">Снять</button></div><small class="business-policy-note">Резерв отделён от свободного баланса. При операционном убытке сначала расходуется баланс, затем резерв. Для покупок резерв можно предварительно вернуть на счёт.</small></div><div class="business-summary-grid" id="businessSummaryStats"><div><small>АКТИВНЫЕ ЗАКАЗЫ</small><b>0</b></div><div><small>ВЫПОЛНЕНО</small><b>0</b></div><div><small>КОМАНДА</small><b>0 / 4</b></div></div></div>
- <nav class="business-nav" aria-label="Разделы бизнеса"><button type="button" data-business-jump="businessActive">Заказы</button><button type="button" data-business-jump="businessAgencyStaff">Команда</button><button type="button" data-business-jump="businessOffers">Предложения</button><button type="button" data-business-jump="businessBranchOps">Специализации</button></nav>
- <div id="businessActive" class="business-stack"></div><div id="businessAgencyStaff" class="business-stack"></div><div class="section-head"><h2>Предложения</h2><span id="businessRefreshLabel"></span></div><div id="businessOffers" class="business-stack"></div><div id="businessBranchOps" class="business-stack"></div>
+   <div class="panel business-income-card"><div class="business-income-top"><div><small>ВАЛОВАЯ ВЫРУЧКА / СЕК</small><b class="green" id="businessBaseIncome">$0/сек</b></div><span class="business-income-icon">↗</span></div><div class="business-workforce-readout"><span>ЭФФЕКТИВНОСТЬ КОМАНДЫ</span><b id="businessWorkforceEfficiency">—</b><small id="businessWorkforceAdvice">Размести IT-столы, чтобы сформировать команду.</small><small id="businessDemandReadout" class="business-demand-readout">Спрос зависит от клиентов, выполненных контрактов, рекламного охвата и репутации.</small></div><div class="business-finance-grid" id="businessFinanceSummary"><div class="net"><small>ЧИСТАЯ ВЫРУЧКА / СЕК</small><b id="businessNetIncome">$0/сек</b></div></div><div class="business-finance-foot" id="businessProfitMargin">РЕНТАБЕЛЬНОСТЬ: 100%</div><div class="business-policy-block"><div class="business-policy-title">СТРАТЕГИЯ УПРАВЛЕНИЯ КОМПАНИЕЙ</div><div class="business-policy-options" id="businessPolicyOptions"></div><small id="businessPolicyNote" class="business-policy-note"></small></div><div class="business-reserve-block"><div class="business-reserve-title"><b>РЕЗЕРВ ЛИКВИДНОСТИ</b><strong id="businessReserveAmount">$0</strong></div><div class="business-reserve-stats"><span>Свободные средства <b id="businessCashAmount">$0</b></span><span>Доход резерва <b id="businessReserveYield" class="green">+$0,00/сек</b></span><span>Запас хода <b id="businessRunway">—</b></span></div><div class="business-reserve-presets"><button type="button" data-business-reserve-preset="0.25">25% счёта</button><button type="button" data-business-reserve-preset="0.5">50% счёта</button><button type="button" data-business-reserve-preset="1">Всё в резерв</button><button type="button" data-business-reserve-preset="withdrawAll">Вернуть всё</button></div><div class="business-reserve-controls"><input id="businessReserveTransferAmount" type="number" min="1" step="100" inputmode="numeric" placeholder="Сумма перевода"><button type="button" data-business-reserve="deposit">В резерв</button><button type="button" data-business-reserve="withdraw">Снять</button></div><small class="business-policy-note">Резерв приносит пассивный процент (в «Режиме резерва» доходность ×1.5) и защищён от импульсивных трат.</small></div><div class="business-summary-grid" id="businessSummaryStats"><div><small>АКТИВНЫЕ ЗАКАЗЫ</small><b>0</b></div><div><small>ВЫПОЛНЕНО</small><b>0</b></div><div><small>КОМАНДА</small><b>0 / 4</b></div></div></div>
+  <nav class="business-nav" aria-label="Разделы бизнеса"><button type="button" data-business-jump="businessActive">Заказы</button><button type="button" data-business-jump="businessAgencyStaff">Команда</button><button type="button" data-business-jump="businessOffers">Предложения</button><button type="button" data-business-jump="businessBranchOps">Специализации</button></nav>
+  <div id="businessActive" class="business-stack"></div><div id="businessAgencyStaff" class="business-stack"></div><div class="section-head"><h2>Предложения</h2><div class="business-offers-tools"><span id="businessRefreshLabel"></span><button type="button" class="business-refresh-btn" id="businessRefreshBtn">↻ Обновить</button></div></div><div id="businessOffers" class="business-stack"></div><div id="businessBranchOps" class="business-stack"></div>
  <div class="panel business-help-note"><b>Как работает бизнес</b><small class="muted">Выбирайте операционную стратегию под структуру компании: экономия снижает выпуск, экспансия повышает производительность, премиум-сервис даёт сбалансированный прирост. Обязательных списаний за персонал, коммунальные услуги и обслуживание активов нет. Резерв можно использовать для планируемых крупных покупок. Контракты, специалисты и инвестиции создают дополнительные источники капитала.</small></div>
-</section>
-
-<section class="page modal-page" id="page-clan">
- <div class="section-head"><div><h2>Клан</h2><span>СООБЩЕСТВО · КАЗНА · КОНТРОЛЬ РАЙОНОВ</span></div><span class="business-live-chip">КОРПОРАЦИЯ</span></div>
  <div id="officeEndgame"></div>
 </section>
 
@@ -1303,6 +1305,7 @@ body.tower-overview-active #threeRoom{z-index:40!important;display:block!importa
  <div class="panel"><h3>Интерфейс</h3>
   <div class="settings-row"><div><b>Уменьшить анимации</b><small>Отключает переходы и декоративные движения интерфейса.</small></div><button class="settings-toggle" id="settingMotion" type="button" aria-pressed="false">ВЫКЛ</button></div>
   <div class="settings-row"><div><b>Тактильный отклик</b><small>Лёгкая вибрация при нажатии в Telegram.</small></div><button class="settings-toggle" id="settingHaptics" type="button" aria-pressed="true">ВКЛ</button></div>
+  <div class="settings-row"><div><b>Звуковые эффекты</b><small>Лёгкий синтезированный отклик кассы, улучшений и строительства.</small></div><button class="settings-toggle" id="settingSoundFx" type="button" aria-pressed="true">ВКЛ</button></div>
  </div>
  <div class="panel"><h3>Карта развития</h3><p class="muted settings-desc">Управление масштабом карты, если она сдвинулась или слишком приблизилась.</p><button class="settings-action" id="settingsMapCenter">⌖ Вернуть карту к исходному виду</button></div>
  <div class="panel"><h3>Сохранение и синхронизация</h3><div class="settings-cloud" id="settingsCloudStatus">Проверка статуса…</div><p class="muted settings-desc">Сохранение остаётся локальным даже при проблемах с интернетом. При подключении облако синхронизируется автоматически.</p><button class="settings-action primary" id="settingsSyncNow">☁️ Синхронизировать сейчас</button></div>
@@ -1317,7 +1320,6 @@ body.tower-overview-active #threeRoom{z-index:40!important;display:block!importa
  <button class="nav-btn nav-more-trigger" id="navMoreButton" type="button" aria-expanded="false" aria-controls="navMoreMenu"><span class="ni" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/></svg></span><span>Ещё</span></button>
  <div class="nav-more-menu" id="navMoreMenu">
   <button class="nav-more-link" type="button" data-page="business"><span>▤</span><span><b>Бизнес</b><small>Доход, контракты и команда</small></span></button>
-  <button class="nav-more-link" type="button" data-page="clan"><span>♜</span><span><b>Клан</b><small>Участники, общая казна и районы</small></span></button>
   <button class="nav-more-link" type="button" data-page="top"><span>♜</span><span><b>Рейтинг</b><small>Сравнение компаний</small></span></button>
   <button class="nav-more-link" type="button" data-page="exchange"><span>⇄</span><span><b>Биржа</b><small>Рынок и инвестиционный портфель</small></span></button>
   <button class="nav-more-link" type="button" data-page="settings"><span>⚙</span><span><b>Настройки</b><small>Интерфейс и сохранение</small></span></button>
@@ -1530,7 +1532,8 @@ let sysadminBrokenDesks = {};
 let sysadminNextBreakAt = Date.now() + 45000 + Math.random()*45000;
 const sysadminControllers = new Map();
 const money=n=>"$"+Math.floor(n).toLocaleString("ru-RU");const moneyRate=n=>"$"+(Number(n)||0).toLocaleString("ru-RU",{minimumFractionDigits:2,maximumFractionDigits:2});const moneyFlow=n=>{const value=Number(n)||0;return value<-.00001?"−"+money(Math.abs(value)):money(Math.max(0,value));};const moneyFlowRate=n=>{const value=Number(n)||0;return value<-.00001?"−"+moneyRate(Math.abs(value)):moneyRate(Math.max(0,value));};
-let officeSettings={reduceMotion:false,haptics:true};try{const saved=JSON.parse(localStorage.getItem("office_ui_settings")||"{}");officeSettings={...officeSettings,...saved};}catch(e){}if(officeSettings.reduceMotion)document.body.classList.add("reduce-motion");const haptic=()=>{if(!officeSettings.haptics)return;try{if(tg&&tg.HapticFeedback)tg.HapticFeedback.impactOccurred("light");}catch(e){}};
+let officeSettings={reduceMotion:false,haptics:true,soundFx:true};try{const saved=JSON.parse(localStorage.getItem("office_ui_settings")||"{}");officeSettings={...officeSettings,...saved};}catch(e){}if(officeSettings.reduceMotion)document.body.classList.add("reduce-motion");const haptic=()=>{if(!officeSettings.haptics)return;try{if(tg&&tg.HapticFeedback)tg.HapticFeedback.impactOccurred("light");}catch(e){}};
+const officeAudio=(()=>{let ctx=null;const unlock=()=>{try{const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return null;if(!ctx)ctx=new AC();if(ctx.state==="suspended")ctx.resume().catch(()=>{});return ctx;}catch(_){return null;}};const tone=(freq,dur=.09,type="triangle",vol=.05,delay=0)=>{if(!officeSettings.soundFx)return;const c=unlock();if(!c)return;try{const t=c.currentTime+delay,o=c.createOscillator(),g=c.createGain();o.type=type;o.frequency.setValueAtTime(freq,t);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(vol,t+.012);g.gain.exponentialRampToValueAtTime(.0001,t+dur);o.connect(g);g.connect(c.destination);o.start(t);o.stop(t+dur+.02);}catch(_){}};return{play(kind){if(!officeSettings.soundFx)return;if(kind==="cash"){tone(660,.08,"triangle",.045,0);tone(880,.12,"sine",.05,.055);}else if(kind==="build"){tone(240,.07,"triangle",.05,0);tone(360,.1,"triangle",.045,.045);}else if(kind==="upgrade"){tone(440,.07,"triangle",.045,0);tone(587,.08,"triangle",.045,.05);tone(784,.14,"sine",.05,.1);}else if(kind==="tap"){tone(520,.06,"sine",.04,0);tone(720,.08,"sine",.035,.04);}else if(kind==="error"){tone(190,.12,"sawtooth",.03,0);}else{tone(420,.05,"sine",.028,0);}}};})();
 const tgUser=tg?.initDataUnsafe?.user||null;
 async function officeTelegramNotify(type,eventKey){
  try{
@@ -1827,7 +1830,7 @@ function officeExchangeBars(values){
  const list=Array.isArray(values)?values.slice(-24):[],min=list.length?Math.min(...list):0,max=list.length?Math.max(...list):1,range=Math.max(.01,max-min);
  return list.map(value=>'<i style="height:'+Math.max(12,Math.min(100,18+(value-min)/range*82))+'%"></i>').join("");
 }
-function officeExchangeRender(){
+ function officeExchangeRender(){
  const root=$("page-exchange");if(!root||!officeExchange)return;
  const data=officeExchange.snapshot(Date.now()),set=(id,value)=>{const el=$(id);if(el)el.textContent=String(value);};
  set("exchangeIndexValue",data.marketIndex.toLocaleString("ru-RU",{minimumFractionDigits:1,maximumFractionDigits:1}));
@@ -1838,7 +1841,10 @@ function officeExchangeRender(){
  const companyRoot=$("exchangeCompanies");
  if(companyRoot)companyRoot.innerHTML=data.companies.map(row=>{
   const c=row.company,positive=row.changePercent>=0,trend=positive?"positive":"negative",fundamentalChange=(row.fundamentalSignal-1)*100,fundamentalTrend=fundamentalChange>=0?"positive":"negative";
-  return '<article class="exchange-company-card"><div class="exchange-company-head"><span class="exchange-company-icon">'+c.icon+'</span><span class="exchange-company-name"><b>'+c.name+'</b><small>'+c.ticker+' · '+c.sector+'</small></span><span class="exchange-company-quote"><b>'+money(row.price)+'</b><small class="'+trend+'">'+(positive?"+":"")+row.changePercent.toFixed(2).replace(".",",")+'% к базе</small><small class="'+fundamentalTrend+'">Фундаментал '+(fundamentalChange>=0?"+":"")+fundamentalChange.toFixed(1).replace(".",",")+'%</small></span></div><p>'+c.description+'</p><div class="exchange-company-chart '+trend+'">'+officeExchangeBars(row.history)+'</div><div class="exchange-company-owned"><span>В портфеле: <b>'+row.quantity+' шт.</b></span><span>Средняя цена: <b>'+(row.quantity?money(row.averageCost):"—")+'</b></span></div><div class="exchange-trade-controls"><label><span>Количество</span><input type="number" min="1" max="10000" step="1" inputmode="numeric" value="1" data-ex-quantity="'+c.ticker+'" aria-label="Количество акций '+c.name+'"></label><button type="button" class="exchange-buy" data-ex-buy="'+c.ticker+'">Купить</button><button type="button" class="exchange-sell" data-ex-sell="'+c.ticker+'" '+(row.quantity<1?"disabled":"") +'>Продать</button></div></article>';
+  const maxAffordable=Math.max(1,Math.min(10000,Math.floor(data.cash/Math.max(1,row.price*(1+data.feeRate)))));
+  const pnlPct=row.quantity>0&&row.averageCost>0?((row.price-row.averageCost)/row.averageCost)*100:0;
+  const pnlBadge=row.quantity>0?'<span class="ex-pnl-tag '+(row.unrealizedPnl>=0?"positive":"negative")+'">'+(row.unrealizedPnl>=0?"+":"")+money(row.unrealizedPnl)+' ('+(pnlPct>=0?"+":"")+pnlPct.toFixed(1)+'%)</span>':"";
+  return '<article class="exchange-company-card"><div class="exchange-company-head"><span class="exchange-company-icon">'+c.icon+'</span><span class="exchange-company-name"><b>'+c.name+'</b><small>'+c.ticker+' · '+c.sector+'</small></span><span class="exchange-company-quote"><b>'+money(row.price)+'</b><small class="'+trend+'">'+(positive?"+":"")+row.changePercent.toFixed(2).replace(".",",")+'% к базе</small><small class="'+fundamentalTrend+'">Фундаментал '+(fundamentalChange>=0?"+":"")+fundamentalChange.toFixed(1).replace(".",",")+'%</small></span></div><p>'+c.description+'</p><div class="exchange-company-chart '+trend+'">'+officeExchangeBars(row.history)+'</div><div class="exchange-company-owned"><span>В портфеле: <b>'+row.quantity+' шт.</b> '+pnlBadge+'</span><span>Средняя цена: <b>'+(row.quantity?money(row.averageCost):"—")+'</b></span></div><div class="exchange-qty-presets"><button type="button" data-ex-qty-preset="1" data-ex-ticker="'+c.ticker+'">×1</button><button type="button" data-ex-qty-preset="5" data-ex-ticker="'+c.ticker+'">×5</button><button type="button" data-ex-qty-preset="25" data-ex-ticker="'+c.ticker+'">×25</button><button type="button" data-ex-qty-preset="'+maxAffordable+'" data-ex-ticker="'+c.ticker+'">МАКС ('+maxAffordable+')</button>'+(row.quantity>0?'<button type="button" class="ex-sell-all" data-ex-sell-all="'+c.ticker+'">Продать всё</button>':'')+'</div><div class="exchange-trade-controls"><label><span>Количество</span><input type="number" min="1" max="10000" step="1" inputmode="numeric" value="1" data-ex-quantity="'+c.ticker+'" aria-label="Количество акций '+c.name+'"></label><button type="button" class="exchange-buy" data-ex-buy="'+c.ticker+'">Купить</button><button type="button" class="exchange-sell" data-ex-sell="'+c.ticker+'" '+(row.quantity<1?"disabled":"") +'>Продать</button></div></article>';
  }).join("");
  const holdings=$("exchangeHoldings");
  if(holdings){const owned=data.companies.filter(row=>row.quantity>0);holdings.innerHTML=owned.length?owned.map(row=>'<div class="exchange-holding-row"><span><b>'+row.company.ticker+'</b><small>'+row.company.name+' · '+row.quantity+' акц.</small></span><span><b>'+money(row.value)+'</b><small class="'+(row.unrealizedPnl>=0?"positive":"negative")+'">'+(row.unrealizedPnl>=0?"+":"")+money(row.unrealizedPnl)+'</small></span></div>').join(""):'<div class="empty-note">Пока нет купленных акций. Выберите компанию выше.</div>';}
@@ -1853,13 +1859,17 @@ function officeExchangeRender(){
 }
 function officeExchangeHandleClick(event){
  const root=$("page-exchange");if(!root||!officeExchange)return;
+ const presetBtn=event.target.closest("[data-ex-qty-preset]");
+ if(presetBtn){const t=presetBtn.dataset.exTicker,inp=root.querySelector('[data-ex-quantity="'+t+'"]');if(inp){inp.value=String(Math.max(1,Math.floor(Number(presetBtn.dataset.exQtyPreset)||1)));officeAudio.play("ui");haptic();}return;}
+ const sellAllBtn=event.target.closest("[data-ex-sell-all]");
+ if(sellAllBtn){const t=sellAllBtn.dataset.exSellAll,row=officeExchange.snapshot(Date.now()).companies.find(r=>r.company.ticker===t);if(row&&row.quantity>0){const res=officeExchange.sell(t,row.quantity,Date.now());if(res.ok){officeAudio.play("cash");toast("Проданы все акции "+t+" ("+res.quantity+" шт.)");haptic();}}return;}
  const buyButton=event.target.closest("[data-ex-buy]"),sellButton=event.target.closest("[data-ex-sell]"),claimButton=event.target.closest("[data-ex-claim-dividends]");
- if(claimButton){const result=officeExchange.claimDividends(Date.now());if(result.ok)toast("Дивиденды зачислены: "+money(result.amount));else toast("Пока накоплено меньше $1");return;}
+ if(claimButton){const result=officeExchange.claimDividends(Date.now());if(result.ok){officeAudio.play("cash");toast("Дивиденды зачислены: "+money(result.amount));}else toast("Пока накоплено меньше $1");return;}
  const button=buyButton||sellButton;if(!button)return;
  const ticker=button.getAttribute(buyButton?"data-ex-buy":"data-ex-sell"),input=root.querySelector('[data-ex-quantity="'+ticker+'"]'),quantity=Math.floor(Number(input?.value)||0);
  const result=buyButton?officeExchange.buy(ticker,quantity,Date.now()):officeExchange.sell(ticker,quantity,Date.now());
- if(!result.ok){const messages={insufficient_funds:"Недостаточно денег для покупки",not_enough_shares:"В портфеле недостаточно таких акций",invalid_quantity:"Укажите количество акций от 1 до 10 000",unknown_company:"Компания не найдена"};toast(messages[result.reason]||"Не удалось выполнить операцию");return;}
- if(input)input.value="1";toast((buyButton?"Куплено ":"Продано ")+result.quantity+" акц. "+result.ticker);haptic();
+ if(!result.ok){officeAudio.play("error");const messages={insufficient_funds:"Недостаточно денег для покупки",not_enough_shares:"В портфеле недостаточно таких акций",invalid_quantity:"Укажите количество акций от 1 до 10 000",unknown_company:"Компания не найдена"};toast(messages[result.reason]||"Не удалось выполнить операцию");return;}
+ if(input)input.value="1";officeAudio.play("cash");toast((buyButton?"Куплено ":"Продано ")+result.quantity+" акц. "+result.ticker);haptic();
 }
 const exchangeRoot=$("page-exchange");if(exchangeRoot&&!exchangeRoot.dataset.exchangeBound){exchangeRoot.dataset.exchangeBound="1";exchangeRoot.addEventListener("click",officeExchangeHandleClick);}
 setInterval(()=>{if(document.hidden)return;const page=$("page-exchange");if(page&&page.classList.contains("active"))officeExchangeRender();},5000);
@@ -1933,9 +1943,19 @@ const BONUS_CONTRACT_POOL=[
 function businessITCount(type){return companyAllObjects().filter(o=>o.type===type).length;}
 function businessITContractBonus(o){if(!o?.itContract)return {reward:0,speed:0,built:0};const p=Array.isArray(state.developmentProgress)?state.developmentProgress:[],built=businessITCount(o.requiresBuilding),reward=Math.min(.28,built*.06+(p.includes("it") ? .08 : 0)+(p.includes("stage8") ? .04 : 0)),speed=Math.min(.22,built*.05+(p.includes("itinfra") ? .05 : 0)+(p.includes("itsec") ? .04 : 0));return {reward,speed,built};}
 function businessAvailableContracts(){const p=Array.isArray(state.developmentProgress)?state.developmentProgress:[];return BONUS_CONTRACT_POOL.filter(o=>(!o.requires||p.includes(o.requires))&&(!o.requiresBuilding||businessITCount(o.requiresBuilding)>0));}
-function businessEnsure(){if(!state.businessBonus||typeof state.businessBonus!=="object")state.businessBonus={offers:[],active:null,extraActive:null,extraActive2:null,nextRefreshAt:0,completed:0,reputation:50,reputationHistory:[]};const b=state.businessBonus;if(!Array.isArray(b.offers))b.offers=[];if(!Object.prototype.hasOwnProperty.call(b,"extraActive2"))b.extraActive2=null;b.reputation=Math.max(0,Math.min(100,Number.isFinite(Number(b.reputation))?Number(b.reputation):50));if(!Array.isArray(b.reputationHistory))b.reputationHistory=[];b.reputationHistory=b.reputationHistory.slice(-20);if(!b.offers.length||Date.now()>=Number(b.nextRefreshAt||0))businessRefreshOffers(true);return b;}
+function businessEnsure(){if(!state.businessBonus||typeof state.businessBonus!=="object")state.businessBonus={offers:[],active:null,extraActive:null,extraActive2:null,nextRefreshAt:0,completed:0,completedStreak:0,reputation:50,reputationHistory:[]};const b=state.businessBonus;if(!Array.isArray(b.offers))b.offers=[];if(!Object.prototype.hasOwnProperty.call(b,"extraActive2"))b.extraActive2=null;b.completedStreak=Math.max(0,Number(b.completedStreak)||0);b.reputation=Math.max(0,Math.min(100,Number.isFinite(Number(b.reputation))?Number(b.reputation):50));if(!Array.isArray(b.reputationHistory))b.reputationHistory=[];b.reputationHistory=b.reputationHistory.slice(-20);if(!b.offers.length||Date.now()>=Number(b.nextRefreshAt||0))businessRefreshOffers(true);return b;}
 function businessMutationBlocked(){if(!state.viewing)return false;toast("Действия недоступны при просмотре чужой корпорации");return true;}
-function businessRefreshOffers(force=false){if(state.viewing)return;if(!state.businessBonus||typeof state.businessBonus!=="object")state.businessBonus={offers:[],active:null,nextRefreshAt:0,completed:0};const b=state.businessBonus;if(!force&&Date.now()<b.nextRefreshAt){toast("Предложения ещё не обновились");return;}const pool=businessAvailableContracts();b.offers=[...pool].sort(()=>Math.random()-.5).slice(0,3).map((o,i)=>({...o,id:"bonus_"+Date.now().toString(36)+"_"+i,accepted:false}));b.nextRefreshAt=Date.now()+30*60*1000;save();businessRender();if(!force)toast("Список бонус-заказов обновлён");}
+function businessRefreshOffers(force=false){if(state.viewing)return;if(!state.businessBonus||typeof state.businessBonus!=="object")state.businessBonus={offers:[],active:null,nextRefreshAt:0,completed:0,completedStreak:0};const b=state.businessBonus;if(!force&&Date.now()<b.nextRefreshAt){toast("Предложения ещё не обновились");return;}const pool=businessAvailableContracts();b.offers=[...pool].sort(()=>Math.random()-.5).slice(0,3).map((o,i)=>({...o,id:"bonus_"+Date.now().toString(36)+"_"+i,accepted:false}));b.nextRefreshAt=Date.now()+30*60*1000;save();businessRender();if(!force)toast("Список бонус-заказов обновлён");}
+function businessForceRefresh(){
+ if(businessMutationBlocked())return;
+ const b=businessEnsure(),cooldown=Math.max(0,Number(b.nextRefreshAt||0)-Date.now());
+ if(cooldown<=0){businessRefreshOffers(true);officeAudio?.play("ui");toast("Список контрактов обновлён бесплатно");return;}
+ const fee=200;
+ if(state.balance<fee){officeAudio?.play("error");toast("Нужно "+money(fee)+" для мгновенного обновления контрактов");return;}
+ state.balance-=fee;
+ businessRefreshOffers(true);
+ officeAudio?.play("ui");updateUI();toast("Контракты обновлены досрочно · −"+money(fee));
+}
 function developmentBusinessMultiplier(){const p=Array.isArray(state.developmentProgress)?state.developmentProgress:[];if(!p.includes("stage2"))return 1;let m=1;if(p.includes("stage3"))m+=.15;if(p.includes("stage4"))m+=.15;if(p.includes("stage5"))m+=.10;if(p.includes("stage7"))m+=.05;if(p.includes("stage8"))m+=.08;if(p.includes("stage9"))m+=.10;if(p.includes("stage10"))m+=.15;const branch={it:.08,media:.12,agency:.08,trade:.12,invest:.10};["it","media","agency","trade","invest"].forEach(k=>{if(p.includes(k))m+=branch[k];});const levels=["itservice","itdev","itinfra","itsec","mediaads","mediastudio","agencyteam","agencylarge","trademarket","investportfolio"];levels.forEach(id=>{if(p.includes(id))m+=.04;});return m;}
 function businessAccept(id){
  if(businessMutationBlocked())return;
@@ -1945,17 +1965,18 @@ function businessAccept(id){
  if(o.requires&&!p.includes(o.requires)){toast("Сначала откройте узел развития: "+(DEVELOPMENT_NODES.find(n=>n.id===o.requires)?.title||o.requires));go("development");developmentSelectNode(o.requires);return;}
  if(o.requiresBuilding&&!businessITCount(o.requiresBuilding)){toast("Постройте соответствующий IT-объект, чтобы принять этот контракт");go("build");return;}
  const committedStaff=businessAgencyCommittedIds(b),staffConflict=(o.assignedStaffIds||[]).find(id=>committedStaff.has(id));if(staffConflict){toast("Один из специалистов уже занят другим действующим контрактом. Перераспределите команду.");return;}
- o.accepted=true;const mult=developmentBusinessMultiplier(),agency=businessAgencyBonuses(o,o.assignedStaffIds||[]),itBonus=businessITContractBonus(o),baseDuration=Number(o.duration)||0,baseReward=Math.round((Number(o.reward)||0)*mult),finalDuration=Math.max(30000,Math.round(baseDuration*(1-agency.speed-itBonus.speed)));
- const contract={...o,reward:Math.round(baseReward*(1+agency.reward+itBonus.reward)),duration:finalDuration,agencyStaffIds:agency.staffIds,agencySpeedBonus:agency.speed,agencyRewardBonus:agency.reward,itRewardBonus:itBonus.reward,itSpeedBonus:itBonus.speed,developmentMultiplier:mult,startedAt:Date.now(),finishAt:Date.now()+finalDuration};
+ o.accepted=true;const mult=developmentBusinessMultiplier(),policy=window.OfficeEconomy?.policyProfile?.(state.companyPolicy),policyReward=Math.max(.5,Number(policy?.contractRewardMultiplier)||1),policySpeed=Math.max(0,Number(policy?.contractSpeedBonus)||0),streakBonus=Math.min(.30,Math.max(0,Number(b.completedStreak)||0)*.05),agency=businessAgencyBonuses(o,o.assignedStaffIds||[]),itBonus=businessITContractBonus(o),baseDuration=Number(o.duration)||0,baseReward=Math.round((Number(o.reward)||0)*mult*policyReward),finalDuration=Math.max(30000,Math.round(baseDuration*(1-Math.min(.65,agency.speed+itBonus.speed+policySpeed))));
+ const contract={...o,reward:Math.round(baseReward*(1+agency.reward+itBonus.reward+streakBonus)),duration:finalDuration,agencyStaffIds:agency.staffIds,agencySpeedBonus:agency.speed,agencyRewardBonus:agency.reward,itRewardBonus:itBonus.reward,itSpeedBonus:itBonus.speed,streakBonus,developmentMultiplier:mult,startedAt:Date.now(),finishAt:Date.now()+finalDuration};
  if(!b.active)b.active=contract;else if(!b.extraActive)b.extraActive=contract;else if(slots>2&&!b.extraActive2)b.extraActive2=contract;
- save();businessRender();toast("Контракт принят · свободные слоты обновлены");haptic();
+ save();businessRender();officeAudio?.play("ui");toast("Контракт принят · серия +"+Math.round(streakBonus*100)+"%");haptic();
 }
 function companyRecordReceipt(amount){if(state.viewing)return 0;const value=Math.max(0,Number(amount)||0);state.balance=Math.max(0,(Number(state.balance)||0)+value);state.totalEarned=(Number(state.totalEarned)||0)+value;return value;}
 function businessAdjustReputation(delta,reason){
  if(state.viewing)return {before:0,value:0,delta:0};
  const b=state.businessBonus&&typeof state.businessBonus==="object"?state.businessBonus:(state.businessBonus={});
  const before=Math.max(0,Math.min(100,Number.isFinite(Number(b.reputation))?Number(b.reputation):50));
- const next=Math.max(0,Math.min(100,Math.round((before+(Number(delta)||0))*10)/10));
+ const rawDelta=Number(delta)||0,policyMult=rawDelta>0?(Number(window.OfficeEconomy?.policyProfile?.(state.companyPolicy)?.reputationMultiplier)||1):1;
+ const next=Math.max(0,Math.min(100,Math.round((before+rawDelta*policyMult)*10)/10));
  const change=Math.round((next-before)*10)/10;b.reputation=next;
  if(change){if(!Array.isArray(b.reputationHistory))b.reputationHistory=[];b.reputationHistory.push({delta:change,value:next,reason:String(reason||"business").slice(0,32),at:Date.now()});b.reputationHistory=b.reputationHistory.slice(-20);}
  return {before,value:next,delta:change};
@@ -1969,17 +1990,17 @@ function businessRecordClientSuccess(contract,b=state.businessBonus){
 function businessClaim(){
  if(businessMutationBlocked())return;
  const b=businessEnsure(),a=b.active;if(!a||Date.now()<a.finishAt)return;
- companyRecordReceipt(a.reward);b.completed=(Number(b.completed)||0)+1;businessRecordClientSuccess(a,b);b.active=null;save();syncPlayer(false);updateUI();businessRender();toast("Бонус получен: +"+money(a.reward));officeTelegramNotify("contract_complete","bonus-contract-"+String(a.id||a.finishAt));haptic();
+ companyRecordReceipt(a.reward);b.completed=(Number(b.completed)||0)+1;b.completedStreak=Math.min(6,(Number(b.completedStreak)||0)+1);businessRecordClientSuccess(a,b);b.active=null;save();syncPlayer(false);updateUI();businessRender();officeAudio?.play("cash");spawnFloatingReward?.(Math.max(2,currentGridSize()/2),Math.max(2,currentGridSize()/2),"+"+money(a.reward),"gold");toast("Бонус получен: +"+money(a.reward)+(b.completedStreak>1?" · серия ×"+b.completedStreak:""));officeTelegramNotify("contract_complete","bonus-contract-"+String(a.id||a.finishAt));haptic();
 }
 function businessClaimExtra(){
  if(businessMutationBlocked())return;
  const b=businessEnsure(),a=b.extraActive;if(!a||Date.now()<a.finishAt)return;
- companyRecordReceipt(a.reward);b.completed=(Number(b.completed)||0)+1;businessRecordClientSuccess(a,b);b.extraActive=null;save();syncPlayer(false);updateUI();businessRender();toast("Дополнительный контракт завершён: +"+money(a.reward));officeTelegramNotify("contract_complete","bonus-contract-extra-"+String(a.id||a.finishAt));haptic();
+ companyRecordReceipt(a.reward);b.completed=(Number(b.completed)||0)+1;b.completedStreak=Math.min(6,(Number(b.completedStreak)||0)+1);businessRecordClientSuccess(a,b);b.extraActive=null;save();syncPlayer(false);updateUI();businessRender();officeAudio?.play("cash");spawnFloatingReward?.(Math.max(2,currentGridSize()/2),Math.max(2,currentGridSize()/2),"+"+money(a.reward),"gold");toast("Дополнительный контракт завершён: +"+money(a.reward));officeTelegramNotify("contract_complete","bonus-contract-extra-"+String(a.id||a.finishAt));haptic();
 }
 function businessClaimExtra2(){
  if(businessMutationBlocked())return;
  const b=businessEnsure(),a=b.extraActive2;if(!a||Date.now()<a.finishAt)return;
- companyRecordReceipt(a.reward);b.completed=(Number(b.completed)||0)+1;businessRecordClientSuccess(a,b);b.extraActive2=null;save();syncPlayer(false);updateUI();businessRender();toast("Третий контракт завершён: +"+money(a.reward));officeTelegramNotify("contract_complete","bonus-contract-extra2-"+String(a.id||a.finishAt));haptic();
+ companyRecordReceipt(a.reward);b.completed=(Number(b.completed)||0)+1;b.completedStreak=Math.min(6,(Number(b.completedStreak)||0)+1);businessRecordClientSuccess(a,b);b.extraActive2=null;save();syncPlayer(false);updateUI();businessRender();officeAudio?.play("cash");spawnFloatingReward?.(Math.max(2,currentGridSize()/2),Math.max(2,currentGridSize()/2),"+"+money(a.reward),"gold");toast("Третий контракт завершён: +"+money(a.reward));officeTelegramNotify("contract_complete","bonus-contract-extra2-"+String(a.id||a.finishAt));haptic();
 }
 const AGENCY_STAFF_ROLES=[
  {id:"creative",name:"Креативщик",icon:"🎨",desc:"Концепции и визуальное направление",cost:750,requires:"agency",color:0x9b70d8},
@@ -2041,8 +2062,8 @@ function companyWorkforceProductivity(){
 }
 function businessRenderSummary(b){
  const root=$("businessSummaryStats");if(!root)return;
- const active=[b.active,b.extraActive,b.extraActive2].filter(Boolean).length,completed=Math.max(0,Number(b.completed)||0),team=businessAgencyStaff().length+businessBranchStaff().length,reputation=Math.round(Number(b.reputation??50));
- root.innerHTML='<div><small>АКТИВНЫЕ ЗАКАЗЫ</small><b>'+active+'</b></div><div><small>ВЫПОЛНЕНО</small><b>'+completed+'</b></div><div><small>КОМАНДА</small><b>'+team+' / 10</b></div><div><small>РЕПУТАЦИЯ</small><b id="businessReputation">'+reputation+' / 100</b></div>';
+ const active=[b.active,b.extraActive,b.extraActive2].filter(Boolean).length,completed=Math.max(0,Number(b.completed)||0),streak=Math.min(6,Math.max(0,Number(b.completedStreak)||0)),team=businessAgencyStaff().length+businessBranchStaff().length,reputation=Math.round(Number(b.reputation??50));
+ root.innerHTML='<div><small>АКТИВНЫЕ ЗАКАЗЫ</small><b>'+active+'</b></div><div><small>ВЫПОЛНЕНО · СЕРИЯ +'+Math.min(30,streak*5)+'%</small><b>'+completed+'</b></div><div><small>КОМАНДА</small><b>'+team+' / 10</b></div><div><small>РЕПУТАЦИЯ</small><b id="businessReputation">'+reputation+' / 100</b></div>';
 }
 function businessRenderCapital(finance=companyFinancialsFor()){
  const profile=window.OfficeEconomy.policyProfile(state.companyPolicy),options=$("businessPolicyOptions");
@@ -2050,7 +2071,7 @@ function businessRenderCapital(finance=companyFinancialsFor()){
   if(options.dataset.rendered!=="1"){
    options.innerHTML=Object.values(window.OfficeEconomy.POLICY_PROFILES).map(item=>{
     const percent=Math.round((item.productivityMultiplier-1)*100);
-    const effect=percent===0?"БАЗОВАЯ МОЩНОСТЬ":(percent>0?"+"+percent+"% ПРОИЗВОДИТЕЛЬНОСТЬ":percent+"% ПРОИЗВОДИТЕЛЬНОСТЬ");
+    const effect=percent===0?"БАЗОВАЯ МОЩНОСТЬ":(percent>0?"+"+percent+"% ВЫРУЧКА":percent+"% ВЫРУЧКА");
     return '<button type="button" class="business-policy-option" data-business-policy="'+item.id+'"><b>'+item.name+'</b><span class="business-policy-effect">'+effect+'</span><small>'+item.description+'</small></button>';
    }).join("");
    options.dataset.rendered="1";
@@ -2061,32 +2082,41 @@ function businessRenderCapital(finance=companyFinancialsFor()){
  const set=(id,value)=>{const el=$(id);if(el)el.textContent=value;};
  set("businessCashAmount",money(state.balance));
  set("businessReserveAmount",money(state.treasuryReserve));
+ const reserveYield=window.OfficeEconomy.calculateReserveYieldPerSecond?.(state.treasuryReserve,state.companyPolicy)||0;
+ set("businessReserveYield",reserveYield>0?"+"+moneyRate(reserveYield)+"/сек · ×"+(profile.reserveApyMultiplier||1).toFixed(2):"Пополните резерв для пассивного %");
  const runway=window.OfficeEconomy.estimateRunway(state.balance,state.treasuryReserve,finance.netIncomePerSecond);
  let runwayLabel="Положительный денежный поток";
  if(runway!==null){const seconds=Math.floor(runway);runwayLabel=seconds>=86400?Math.floor(seconds/86400)+" дн. "+Math.floor(seconds%86400/3600)+" ч.":seconds>=3600?Math.floor(seconds/3600)+" ч. "+Math.floor(seconds%3600/60)+" мин.":seconds>=60?Math.floor(seconds/60)+" мин. "+seconds%60+" сек.":seconds+" сек.";}
  set("businessRunway",runwayLabel);
  const reputation=$("businessReputation");if(reputation)reputation.textContent=Math.round(Number(state.businessBonus?.reputation??50))+"/100";
  const reserveInput=$("businessReserveTransferAmount");if(reserveInput)reserveInput.disabled=!!state.viewing;
- document.querySelectorAll("[data-business-reserve]").forEach(button=>button.disabled=!!state.viewing);
+ document.querySelectorAll("[data-business-reserve],[data-business-reserve-preset]").forEach(button=>button.disabled=!!state.viewing);
 }
 function businessSetPolicy(policyId){
  if(state.viewing){toast("В режиме просмотра нельзя менять стратегию чужой компании");return false;}
  const next=window.OfficeEconomy.normalizePolicyId(policyId);
  if(next===state.companyPolicy)return true;
- state.companyPolicy=next;save();updateUI();businessRender();toast("Стратегия компании изменена: "+window.OfficeEconomy.policyProfile(next).name);return true;
+ state.companyPolicy=next;save();updateUI();businessRender();officeAudio?.play("ui");toast("Стратегия компании изменена: "+window.OfficeEconomy.policyProfile(next).name);return true;
 }
-function businessReserveTransfer(direction){
+function businessReserveTransfer(direction,explicitAmount=null){
  if(state.viewing){toast("В режиме просмотра нельзя управлять чужой казной");return false;}
- const amount=$("businessReserveTransferAmount")?.value;
+ const amount=explicitAmount!==null?explicitAmount:$("businessReserveTransferAmount")?.value;
  const result=window.OfficeEconomy.transferReserve(state.balance,state.treasuryReserve,amount,direction);
- if(!result.ok){toast(result.reason==="amount"?"Укажите сумму больше нуля":result.reason==="cash"?"Недостаточно свободных средств":result.reason==="reserve"?"В резерве недостаточно средств":"Операция недоступна");return false;}
+ if(!result.ok){officeAudio?.play("error");toast(result.reason==="amount"?"Укажите сумму больше нуля":result.reason==="cash"?"Недостаточно свободных средств":result.reason==="reserve"?"В резерве недостаточно средств":"Операция недоступна");return false;}
  state.balance=result.balance;state.treasuryReserve=result.reserve;
- if($("businessReserveTransferAmount"))$("businessReserveTransferAmount").value="";
- save();updateUI();businessRenderFinancials();toast((direction==="deposit"?"В резерв переведено ":"Из резерва возвращено ")+money(result.transferred));return true;
+ if(explicitAmount===null&&$("businessReserveTransferAmount"))$("businessReserveTransferAmount").value="";
+ save();updateUI();businessRenderFinancials();officeAudio?.play("cash");toast((direction==="deposit"?"В резерв переведено ":"Из резерва возвращено ")+money(result.transferred));return true;
+}
+function businessReservePreset(mode){
+ if(state.viewing)return false;
+ if(mode==="withdrawAll")return businessReserveTransfer("withdraw",Math.floor(Number(state.treasuryReserve)||0));
+ const ratio=Math.max(0,Math.min(1,Number(mode)||0));
+ const amount=Math.floor((Number(state.balance)||0)*ratio);
+ return businessReserveTransfer("deposit",amount);
 }
 function businessRenderDemand(){
  const demand=businessDemandProfile(),readout=$("businessDemandReadout");
- if(readout)readout.textContent=!demand.workstations?"Спрос формируется по мере накопления клиентской базы.":"Загрузка "+Math.round(demand.utilization*100)+"% · спрос "+demand.demandUnits.toFixed(1)+" / "+demand.workstations+" мест · репутация "+Math.round(demand.reputation)+"/100"+(demand.overCapacity?" · часть мощностей простаивает":" · мощности используются");
+ if(readout)readout.textContent=!demand.workstations?"Спрос формируется по мере накопления клиентской базы.":"Загрузка "+Math.round(demand.utilization*100)+"% · спрос "+demand.demandUnits.toFixed(1)+" / "+demand.workstations+" мест · комфорт "+Math.round(demand.comfortScore||0)+" · репутация "+Math.round(demand.reputation)+"/100"+(demand.overCapacity?" · часть мощностей простаивает":" · мощности используются");
 }
 function businessRenderFinancials(finance=companyFinancialsFor()){
  const set=(id,value)=>{const el=$(id);if(el)el.textContent=value;};
@@ -2099,12 +2129,12 @@ function businessRenderFinancials(finance=companyFinancialsFor()){
  if(net){net.textContent=moneyFlowRate(finance.netIncomePerSecond)+"/сек";net.classList.toggle("positive",finance.netIncomePerSecond>=0);net.classList.toggle("negative",finance.netIncomePerSecond<0);}
  set("businessProfitMargin",finance.grossIncomePerSecond>0?"РЕНТАБЕЛЬНОСТЬ: "+Math.round(finance.profitMarginPercent)+"%":"РЕНТАБЕЛЬНОСТЬ: —");businessRenderCapital(finance);businessRenderDemand();
 }
-function businessRender(){const b=businessEnsure();businessRenderFinancials();const workforce=companyAllObjects().filter(o=>o.type==="desk"),efficiency=companyWorkforceProductivity(),efficiencyLabel=$("businessWorkforceEfficiency"),efficiencyAdvice=$("businessWorkforceAdvice");if(efficiencyLabel)efficiencyLabel.textContent=!workforce.length?"—":Math.round(efficiency*100)+"%";if(efficiencyAdvice)efficiencyAdvice.textContent=!workforce.length?"Размести IT-столы, чтобы сформировать команду.":efficiency>=.94?"Команда работает эффективно. Поддерживай запасы еды, воды и отдых.":efficiency>=.78?"Часть сотрудников устала или нуждается в еде и воде. Проверь карточки работников.":"Производительность снижена. Проверь бодрость, настроение, сытость, воду и неисправные компьютеры.";businessRenderSummary(b);const active=$("businessActive");if(!b.active)active.innerHTML='<div class="panel"><h3>Нет активного заказа</h3><small class="muted">Выберите один бонус-заказ. Количество одновременных заказов увеличивается в древе акционеров.</small></div>';else{const a=b.active,r=Math.max(0,a.finishAt-Date.now()),ready=r<=0;active.innerHTML='<div class="panel" style="border-color:'+(ready?'#287d5b':'#8b672d')+'"><div class="row"><h3 style="margin:0">'+a.icon+' '+a.title+'</h3><b class="gold">'+money(a.reward)+'</b></div><p class="muted" style="font-size:11px;line-height:1.45">'+a.desc+'</p>'+(a.agencyStaffIds?.length?'<small class="green">Команда: '+a.agencyStaffIds.map(id=>businessAgencyStaff().find(x=>x.id===id)).filter(Boolean).map(x=>AGENCY_STAFF_ROLES.find(r=>r.id===x.role)?.name||x.role).join(", ")+' · ускорение '+Math.round((a.agencySpeedBonus||0)*100)+'% · бонус награды '+Math.round((a.agencyRewardBonus||0)*100)+'%</small>':'')+'<div class="row" style="margin:8px 0"><span class="muted">'+(ready?'Работа завершена':'Выполняется')+'</span><b>'+(ready?'Можно забрать награду':Math.ceil(r/1000)+' сек.')+'</b></div>'+(ready?'<button class="primary" data-business-claim style="width:100%">Забрать бонус '+money(a.reward)+'</button>':'<div style="height:6px;border-radius:9px;background:#23334c;overflow:hidden"><i style="display:block;height:100%;width:'+Math.max(0,Math.min(100,100-r/(a.duration||1)*100))+'%;background:#10b981"></i></div>')+'</div>';}if(b.extraActive){const a=b.extraActive,r=Math.max(0,a.finishAt-Date.now()),ready=r<=0;active.insertAdjacentHTML("beforeend",'<div class="panel" style="border-color:'+(ready?'#287d5b':'#8b672d')+'"><div class="row"><h3 style="margin:0">'+a.icon+' '+a.title+'</h3><b class="gold">'+money(a.reward)+'</b></div><div class="row" style="margin:7px 0"><small class="muted">'+(ready?'Дополнительный контракт выполнен':'Дополнительный контракт · '+Math.ceil(r/1000)+' сек.')+'</small><button data-business-claim-extra '+(ready?'':'disabled style="opacity:.45"')+'>Забрать</button></div></div>');}
-if(b.extraActive2){const a=b.extraActive2,r=Math.max(0,a.finishAt-Date.now()),ready=r<=0;active.insertAdjacentHTML("beforeend",'<div class="panel" style="border-color:'+(ready?'#287d5b':'#8b672d')+'"><div class="row"><h3 style="margin:0">'+a.icon+' '+a.title+'</h3><b class="gold">'+money(a.reward)+'</b></div><div class="row" style="margin:7px 0"><small class="muted">'+(ready?'Третий контракт выполнен':'Третий контракт · '+Math.ceil(r/1000)+' сек.')+'</small><button data-business-claim-extra2 '+(ready?'':'disabled style="opacity:.45"')+'>Забрать</button></div></div>');}
+function businessRender(){const b=businessEnsure();businessRenderFinancials();const workforce=companyAllObjects().filter(o=>o.type==="desk"),efficiency=companyWorkforceProductivity(),efficiencyLabel=$("businessWorkforceEfficiency"),efficiencyAdvice=$("businessWorkforceAdvice");if(efficiencyLabel)efficiencyLabel.textContent=!workforce.length?"—":Math.round(efficiency*100)+"%";if(efficiencyAdvice)efficiencyAdvice.textContent=!workforce.length?"Размести IT-столы, чтобы сформировать команду.":efficiency>=.94?"Команда работает эффективно. Поддерживай запасы еды, воды и отдых.":efficiency>=.78?"Часть сотрудников устала или нуждается в еде и воде. Проверь карточки работников.":"Производительность снижена. Проверь бодрость, настроение, сытость, воду и неисправные компьютеры.";businessRenderSummary(b);const active=$("businessActive");if(!b.active)active.innerHTML='<div class="panel"><h3>Нет активного заказа</h3><small class="muted">Выберите один бонус-заказ. Количество одновременных заказов увеличивается в древе акционеров.</small></div>';else{const a=b.active,r=Math.max(0,a.finishAt-Date.now()),ready=r<=0,pct=Math.max(0,Math.min(100,100-r/(a.duration||1)*100));active.innerHTML='<div class="panel" style="border-color:'+(ready?'#287d5b':'#8b672d')+'"><div class="row"><h3 style="margin:0">'+a.icon+' '+a.title+'</h3><b class="gold">'+money(a.reward)+'</b></div><p class="muted" style="font-size:11px;line-height:1.45">'+a.desc+'</p>'+(a.agencyStaffIds?.length?'<small class="green">Команда: '+a.agencyStaffIds.map(id=>businessAgencyStaff().find(x=>x.id===id)).filter(Boolean).map(x=>AGENCY_STAFF_ROLES.find(r=>r.id===x.role)?.name||x.role).join(", ")+' · ускорение '+Math.round((a.agencySpeedBonus||0)*100)+'% · бонус награды '+Math.round((a.agencyRewardBonus||0)*100)+'%</small>':'')+'<div class="row" style="margin:8px 0"><span class="muted">'+(ready?'Работа завершена':'Выполняется')+'</span><b>'+(ready?'Можно забрать награду':Math.ceil(r/1000)+' сек.')+'</b></div>'+(ready?'<button class="primary" data-business-claim style="width:100%">Забрать бонус '+money(a.reward)+'</button>':'<div class="contract-progress-track"><i style="width:'+pct+'%"></i></div>')+'</div>';}if(b.extraActive){const a=b.extraActive,r=Math.max(0,a.finishAt-Date.now()),ready=r<=0,pct=Math.max(0,Math.min(100,100-r/(a.duration||1)*100));active.insertAdjacentHTML("beforeend",'<div class="panel" style="border-color:'+(ready?'#287d5b':'#8b672d')+'"><div class="row"><h3 style="margin:0">'+a.icon+' '+a.title+'</h3><b class="gold">'+money(a.reward)+'</b></div><div class="row" style="margin:7px 0"><small class="muted">'+(ready?'Дополнительный контракт выполнен':'Дополнительный контракт · '+Math.ceil(r/1000)+' сек.')+'</small><button class="'+(ready?'primary':'')+'" data-business-claim-extra '+(ready?'':'disabled style="opacity:.45"')+'>'+(ready?'Забрать '+money(a.reward):Math.ceil(r/1000)+' сек.')+'</button></div>'+(!ready?'<div class="contract-progress-track"><i style="width:'+pct+'%"></i></div>':'')+'</div>');}
+if(b.extraActive2){const a=b.extraActive2,r=Math.max(0,a.finishAt-Date.now()),ready=r<=0,pct=Math.max(0,Math.min(100,100-r/(a.duration||1)*100));active.insertAdjacentHTML("beforeend",'<div class="panel" style="border-color:'+(ready?'#287d5b':'#8b672d')+'"><div class="row"><h3 style="margin:0">'+a.icon+' '+a.title+'</h3><b class="gold">'+money(a.reward)+'</b></div><div class="row" style="margin:7px 0"><small class="muted">'+(ready?'Третий контракт выполнен':'Третий контракт · '+Math.ceil(r/1000)+' сек.')+'</small><button class="'+(ready?'primary':'')+'" data-business-claim-extra2 '+(ready?'':'disabled style="opacity:.45"')+'>'+(ready?'Забрать '+money(a.reward):Math.ceil(r/1000)+' сек.')+'</button></div>'+(!ready?'<div class="contract-progress-track"><i style="width:'+pct+'%"></i></div>':'')+'</div>');}
 const slots=endgameModifiers().contractSlots,occupied=(b.active?1:0)+(b.extraActive?1:0)+(b.extraActive2?1:0),hasFreeSlot=occupied<slots;const committedStaff=businessAgencyCommittedIds(b);
- const offers=$("businessOffers"),stage2=(Array.isArray(state.developmentProgress)?state.developmentProgress:[]).includes("stage2"),mult=developmentBusinessMultiplier(),agencyStaff=businessAgencyStaff();offers.innerHTML=stage2?(b.offers.map(o=>{if(!Array.isArray(o.assignedStaffIds))o.assignedStaffIds=[];const staffChoices=o.requires?agencyStaff.map(st=>{const role=AGENCY_STAFF_ROLES.find(r=>r.id===st.role),selected=o.assignedStaffIds.includes(st.id),busy=committedStaff.has(st.id),disabled=o.accepted||!hasFreeSlot||(busy&&!selected);return '<button data-agency-assign="'+o.id+'" data-staff-id="'+st.id+'" '+(disabled?'disabled style="opacity:.45"':'')+' style="margin:3px;padding:5px 8px;border-radius:8px;background:#1b2940;border:1px solid #2a3a55;'+(selected?'border:1px solid #10b981;color:#10b981;':'')+'">'+(selected?'✓ ':'')+(role?.icon||'👤')+' '+(role?.name||st.role)+(busy&&!selected?' · занят':'')+'</button>';}).join(""):'';const staffBonus=businessAgencyBonuses(o,o.assignedStaffIds),itBonus=businessITContractBonus(o),finalReward=Math.round((Number(o.reward)||0)*mult*(1+staffBonus.reward+itBonus.reward)),finalDuration=Math.max(30000,Math.round(o.duration*(1-staffBonus.speed-itBonus.speed)));
-return '<div class="panel"><div class="row"><h3 style="margin:0">'+o.icon+' '+o.title+'</h3><b class="gold">+'+money(finalReward)+'</b></div><p class="muted" style="font-size:11px;line-height:1.45">'+o.desc+'</p>'+(o.requires?'<small class="muted">Назначьте специалистов для ускорения и повышения награды:</small><div style="display:flex;flex-wrap:wrap;margin:4px 0">'+(staffChoices||'<small class="muted">Пока нет нанятых специалистов.</small>')+'</div><small class="green">Предварительно: −'+Math.round(staffBonus.speed*100)+'% времени · +'+Math.round(staffBonus.reward*100)+'% награды</small>':'')+'<div class="row"><small class="muted">Время: '+Math.ceil(finalDuration/60000)+' мин. · Награда за минуту: '+money(Math.round(finalReward/(finalDuration/60000)))+'/мин.'+(o.itContract?' · IT-бонус +'+Math.round(itBonus.reward*100)+'% / −'+Math.round(itBonus.speed*100)+'% · объект: '+itBonus.built:'')+'</small><button class="primary" data-business-accept="'+o.id+'" '+(!hasFreeSlot||o.accepted?'disabled style="opacity:.45"':'')+'>'+(o.accepted?'Принят':'Принять заказ')+'</button></div></div>';}).join("")||'<div class="panel muted">Пока нет предложений.</div>'):'<div class="panel"><h3>🔒 Бонус-заказы недоступны</h3><p class="muted">Откройте этап II «Первые заказы» в карте развития компании, чтобы начать выполнять клиентские заказы.</p><button class="primary" data-open-development>Перейти к развитию</button></div>';businessAgencyStaffRender();businessBranchRender();const wait=Math.max(0,b.nextRefreshAt-Date.now());$("businessRefreshLabel").textContent=wait?"Новые через "+Math.ceil(wait/60000)+" мин.":"Обновление доступно";}
-$("page-business").addEventListener("click",e=>{const policy=e.target.closest("[data-business-policy]");if(policy){businessSetPolicy(policy.dataset.businessPolicy);return;}const reserve=e.target.closest("[data-business-reserve]");if(reserve){businessReserveTransfer(reserve.dataset.businessReserve);return;}const jump=e.target.closest("[data-business-jump]");if(jump){const target=$(jump.dataset.businessJump);if(target)target.scrollIntoView({behavior:window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth",block:"start"});return;}const btn=e.target.closest("[data-business-accept]");if(btn)businessAccept(btn.dataset.businessAccept);const assign=e.target.closest("[data-agency-assign]");if(assign)businessAgencyAssign(assign.dataset.agencyAssign,assign.dataset.staffId);const hire=e.target.closest("[data-agency-hire]");if(hire)businessAgencyHire(hire.dataset.agencyHire);if(e.target.closest("[data-business-claim]"))businessClaim();if(e.target.closest("[data-business-claim-extra]"))businessClaimExtra();if(e.target.closest("[data-business-claim-extra2]"))businessClaimExtra2();const branchHire=e.target.closest("[data-branch-hire]");if(branchHire)businessBranchStaffHire(branchHire.dataset.branchHire);const branchStaffToggle=e.target.closest("[data-branch-staff-toggle]");if(branchStaffToggle)businessBranchStaffToggle(branchStaffToggle.dataset.branchStaffToggle);const bm=e.target.closest("[data-branch-media]");if(bm)businessBranchStartMedia(bm.dataset.branchMedia);if(e.target.closest("[data-branch-media-claim]"))businessBranchClaimMedia();const bt=e.target.closest("[data-branch-trade]");if(bt)businessBranchStartTrade(bt.dataset.branchTrade);if(e.target.closest("[data-branch-trade-claim]"))businessBranchClaimTrade();const bi=e.target.closest("[data-branch-invest]");if(bi)businessBranchStartInvest(bi.dataset.branchInvest);if(e.target.closest("[data-branch-invest-claim]"))businessBranchClaimInvest();if(e.target.closest("[data-open-development]")){go("development");developmentSelectNode("stage2");}if(e.target.closest("[data-open-agency-development]")){go("development");developmentSelectNode("agency");}});
+ const offers=$("businessOffers"),stage2=(Array.isArray(state.developmentProgress)?state.developmentProgress:[]).includes("stage2"),mult=developmentBusinessMultiplier(),policy=window.OfficeEconomy?.policyProfile?.(state.companyPolicy),policyReward=Math.max(.5,Number(policy?.contractRewardMultiplier)||1),policySpeed=Math.max(0,Number(policy?.contractSpeedBonus)||0),streakBonus=Math.min(.30,Math.max(0,Number(b.completedStreak)||0)*.05),agencyStaff=businessAgencyStaff();offers.innerHTML=stage2?(b.offers.map(o=>{if(!Array.isArray(o.assignedStaffIds))o.assignedStaffIds=[];const staffChoices=o.requires?agencyStaff.map(st=>{const role=AGENCY_STAFF_ROLES.find(r=>r.id===st.role),selected=o.assignedStaffIds.includes(st.id),busy=committedStaff.has(st.id),disabled=o.accepted||!hasFreeSlot||(busy&&!selected);return '<button data-agency-assign="'+o.id+'" data-staff-id="'+st.id+'" '+(disabled?'disabled style="opacity:.45"':'')+' style="margin:3px;padding:5px 8px;border-radius:8px;background:#1b2940;border:1px solid #2a3a55;'+(selected?'border:1px solid #10b981;color:#10b981;':'')+'">'+(selected?'✓ ':'')+(role?.icon||'👤')+' '+(role?.name||st.role)+(busy&&!selected?' · занят':'')+'</button>';}).join(""):'';const staffBonus=businessAgencyBonuses(o,o.assignedStaffIds),itBonus=businessITContractBonus(o),finalReward=Math.round((Number(o.reward)||0)*mult*policyReward*(1+staffBonus.reward+itBonus.reward+streakBonus)),finalDuration=Math.max(30000,Math.round(o.duration*(1-Math.min(.65,staffBonus.speed+itBonus.speed+policySpeed))));
+return '<div class="panel"><div class="row"><h3 style="margin:0">'+o.icon+' '+o.title+'</h3><b class="gold">+'+money(finalReward)+'</b></div><p class="muted" style="font-size:11px;line-height:1.45">'+o.desc+'</p>'+(o.requires?'<small class="muted">Назначьте специалистов для ускорения и повышения награды:</small><div style="display:flex;flex-wrap:wrap;margin:4px 0">'+(staffChoices||'<small class="muted">Пока нет нанятых специалистов.</small>')+'</div><small class="green">Предварительно: −'+Math.round(staffBonus.speed*100)+'% времени · +'+Math.round(staffBonus.reward*100)+'% награды</small>':'')+'<div class="row"><small class="muted">Время: '+Math.ceil(finalDuration/60000)+' мин. · Награда за минуту: '+money(Math.round(finalReward/(finalDuration/60000)))+'/мин.'+(streakBonus>0?' · серия +'+Math.round(streakBonus*100)+'%':'')+(o.itContract?' · IT-бонус +'+Math.round(itBonus.reward*100)+'% / −'+Math.round(itBonus.speed*100)+'% · объект: '+itBonus.built:'')+'</small><button class="primary" data-business-accept="'+o.id+'" '+(!hasFreeSlot||o.accepted?'disabled style="opacity:.45"':'')+'>'+(o.accepted?'Принят':'Принять заказ')+'</button></div></div>';}).join("")||'<div class="panel muted">Пока нет предложений.</div>'):'<div class="panel"><h3>🔒 Бонус-заказы недоступны</h3><p class="muted">Откройте этап II «Первые заказы» в карте развития компании, чтобы начать выполнять клиентские заказы.</p><button class="primary" data-open-development>Перейти к развитию</button></div>';businessAgencyStaffRender();businessBranchRender();const wait=Math.max(0,b.nextRefreshAt-Date.now());$("businessRefreshLabel").textContent=wait?"Новые через "+Math.ceil(wait/60000)+" мин.":"Обновление доступно";const refreshBtn=$("businessRefreshBtn");if(refreshBtn){refreshBtn.textContent=wait?"↻ Обновить ($200)":"↻ Обновить бесплатно";refreshBtn.disabled=!!state.viewing;}}
+$("page-business").addEventListener("click",e=>{if(e.target.closest("#businessRefreshBtn")){businessForceRefresh();return;}const preset=e.target.closest("[data-business-reserve-preset]");if(preset){businessReservePreset(preset.dataset.businessReservePreset);return;}const policy=e.target.closest("[data-business-policy]");if(policy){businessSetPolicy(policy.dataset.businessPolicy);return;}const reserve=e.target.closest("[data-business-reserve]");if(reserve){businessReserveTransfer(reserve.dataset.businessReserve);return;}const jump=e.target.closest("[data-business-jump]");if(jump){const target=$(jump.dataset.businessJump);if(target)target.scrollIntoView({behavior:window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth",block:"start"});return;}const btn=e.target.closest("[data-business-accept]");if(btn)businessAccept(btn.dataset.businessAccept);const assign=e.target.closest("[data-agency-assign]");if(assign)businessAgencyAssign(assign.dataset.agencyAssign,assign.dataset.staffId);const hire=e.target.closest("[data-agency-hire]");if(hire)businessAgencyHire(hire.dataset.agencyHire);if(e.target.closest("[data-business-claim]"))businessClaim();if(e.target.closest("[data-business-claim-extra]"))businessClaimExtra();if(e.target.closest("[data-business-claim-extra2]"))businessClaimExtra2();const branchHire=e.target.closest("[data-branch-hire]");if(branchHire)businessBranchStaffHire(branchHire.dataset.branchHire);const branchStaffToggle=e.target.closest("[data-branch-staff-toggle]");if(branchStaffToggle)businessBranchStaffToggle(branchStaffToggle.dataset.branchStaffToggle);const bm=e.target.closest("[data-branch-media]");if(bm)businessBranchStartMedia(bm.dataset.branchMedia);if(e.target.closest("[data-branch-media-claim]"))businessBranchClaimMedia();const bt=e.target.closest("[data-branch-trade]");if(bt)businessBranchStartTrade(bt.dataset.branchTrade);if(e.target.closest("[data-branch-trade-claim]"))businessBranchClaimTrade();const bi=e.target.closest("[data-branch-invest]");if(bi)businessBranchStartInvest(bi.dataset.branchInvest);if(e.target.closest("[data-branch-invest-claim]"))businessBranchClaimInvest();if(e.target.closest("[data-open-development]")){go("development");developmentSelectNode("stage2");}if(e.target.closest("[data-open-agency-development]")){go("development");developmentSelectNode("agency");}});
 setInterval(()=>{const pageActive=$("page-business")?.classList.contains("active");if(document.hidden||!pageActive)return;businessRenderFinancials();if(state.businessBonus?.active||state.businessBonus?.extraActive||state.businessBonus?.extraActive2||state.businessBonus?.branchOps?.media||state.businessBonus?.branchOps?.trade||state.businessBonus?.branchOps?.invest)businessRender();},1000);
 setInterval(officeIncidentTick,15000);
 if(!window.__officeIncidentClickBound){window.__officeIncidentClickBound=true;document.addEventListener("click",e=>{const b=e.target.closest("[data-office-incident]");if(b){e.preventDefault();officeIncidentResolve(b.dataset.officeIncident);}});}
@@ -2137,10 +2167,16 @@ function incomeFor(layout,tier=floorTier,at=Date.now(),demandUtilization=1){
   const base=(t.base||0)+(Number(o.baseBonus)||0);
   sum+=o.type==="desk"?base*employeeOutput(o)*demandUtilization:base;
  });
+ const floorSynergies=window.OfficeEconomy?.calculateObjectSynergies?window.OfficeEconomy.calculateObjectSynergies(layout,null):null;
  layout.filter(o=>o.type==="desk"&&!incomeDeskUnavailable(o,at)).forEach(d=>{
   let bonus=0;
-  layout.forEach(o=>{if(o===d)return;const dist=Math.abs(o.x-d.x)+Math.abs(o.y-d.y);if(dist<=1){if(o.type==="coffee")bonus+=.25*(1+Math.max(0,Math.min(3,(Number(o.level)||1)-1))*.2);if(o.type==="server")bonus+=.15*(1+Math.max(0,(o.level||1)-1)*.1);}});
-  sum+=(TYPES.desk?.base||15)*bonus*employeeOutput(d)*demandUtilization;
+  if(window.OfficeEconomy?.calculateObjectSynergies){
+   bonus=window.OfficeEconomy.calculateObjectSynergies(layout,d).receivedBonus;
+  }else{
+   layout.forEach(o=>{if(o===d)return;const dist=Math.abs(o.x-d.x)+Math.abs(o.y-d.y);if(dist<=1){if(o.type==="coffee")bonus+=.25*(1+Math.max(0,Math.min(3,(Number(o.level)||1)-1))*.2);if(o.type==="server")bonus+=.15*(1+Math.max(0,(o.level||1)-1)*.1);}});
+  }
+  const deskBase=(TYPES.desk?.base||15)+(Number(d.baseBonus)||0);
+  sum+=deskBase*bonus*employeeOutput(d)*demandUtilization;
  });
  const tierMult=FLOORS[Math.max(0,Math.min(4,Number(tier)||0))].incomeMult;let devMult=1;
  if(isCompanyLayout){
@@ -2151,9 +2187,49 @@ function incomeFor(layout,tier=floorTier,at=Date.now(),demandUtilization=1){
   const levels=["itservice","itdev","itinfra","itsec","mediaads","mediastudio","agencyteam","agencylarge","trademarket","investportfolio"];
   levels.forEach(id=>{if(p.includes(id))devMult+=.025;});
  }
+ const comfort=floorSynergies?.comfort;
+ const comfortMult=comfort?(1+(Number(comfort.comfortIncomeBonus)||0)+(Number(comfort.setBonus)||0)):1;
  const cyberMultiplier=(isCompanyLayout&&(cyberSecurityState.activeDebuffs.ddosUntil||0)>at)?0.7:1;
- const operatingOutput=sum*tierMult*devMult*cyberMultiplier;
+ const operatingOutput=sum*tierMult*devMult*comfortMult*cyberMultiplier;
  return window.OfficeEconomy?.calculatePolicyOutput?window.OfficeEconomy.calculatePolicyOutput(operatingOutput,state.companyPolicy):operatingOutput;
+}
+function activeFloorSynergySummary(){
+ const layout=currentLayout()||[];
+ const comfort=window.OfficeEconomy?.calculateComfortScore?.(layout)||{score:0,tierLabel:"Стартовый минимум",setCount:0,setBonus:0,comfortIncomeBonus:0};
+ const managerCount=layout.filter(o=>o.type==="manager").length;
+ const managerPct=Math.min(25,managerCount*10);
+ const totalPct=Math.round(((Number(comfort.comfortIncomeBonus)||0)+(Number(comfort.setBonus)||0))*100)+managerPct;
+ const policy=window.OfficeEconomy?.policyProfile?.(state.companyPolicy);
+ const reserveYield=window.OfficeEconomy?.calculateReserveYieldPerSecond?.(state.treasuryReserve,state.companyPolicy)||0;
+ return {comfort,managerCount,managerPct,totalPct,policy,reserveYield};
+}
+function updateLiveShopChips(){
+ const root=$("shop");if(!root)return;
+ const currentIncome=companyIncomeFor(),layout=currentLayout()||[],demand=businessDemandProfile();
+ root.querySelectorAll(".item[data-type]").forEach(card=>{
+  const type=card.dataset.type,def=TYPES[type];if(!def)return;
+  let chip=card.querySelector(".shop-roi-chip");
+  if(!chip){chip=document.createElement("span");chip.className="shop-roi-chip";card.appendChild(chip);}
+  const effectiveCost=officeEndgameFurnitureCost(def.cost);
+  const base=Number(def.base)||0;
+  let label="";
+  if(base>0){
+   const approxDelta=base*(type==="desk"?Math.max(.5,demand.utilization):1);
+   const sec=window.OfficeEconomy?.calculatePaybackSeconds?.(effectiveCost,approxDelta);
+   if(sec&&sec<7200)label=sec>=60?"⏱ Окупаемость ~"+Math.round(sec/60)+" м":"⏱ Окупаемость ~"+sec+" с";
+  }else if(type==="coffee"){
+   label="☕ +25% соседним IT";
+  }else if(type==="manager"){
+   label="⚡ +10% всем IT на этаже";
+  }else if(type==="reception"){
+   label="📈 Спрос клиентов +6%";
+  }else{
+   const cp=window.OfficeEconomy?.COMFORT_POINTS?.[type]||0;
+   if(cp>0)label="✨ Комфорт +"+cp+(type==="watercooler"||type==="foodmachine"?" · аура IT":"");
+  }
+  chip.textContent=label;
+  chip.style.display=label?"inline-flex":"none";
+ });
 }
 function basePrestigeFor(layout){return layout.reduce((s,o)=>s+(TYPES[o.type]?.prestige||0)+Math.max(0,(Number(o.level)||1)-1)*5,0);}function prestigeFor(layout){return Math.max(0,basePrestigeFor(layout)+state.prestige);}
 const currentLayout=()=>state.viewing?state.viewing.layout:state.layout;
@@ -2164,7 +2240,10 @@ function officeEndgameFloorCost(base){return Math.max(1,Math.floor((Number(base)
 function businessDemandProfile(){
  const progress=Array.isArray(state.developmentProgress)?state.developmentProgress:[];
  const branchIds=["it","media","agency","trade","invest"],stats=state.businessBonus?.branchOps?.stats||{};
- return window.OfficeEconomy.calculateDemand({workstations:companyAllObjects().filter(o=>o.type==="desk").length,completedContracts:state.businessBonus?.completed,audience:stats.audience,reputation:state.businessBonus?.reputation??50,builtFloors:OfficeBuildingFloors.towerProgress(buildingFloors).built,branches:branchIds.filter(id=>progress.includes(id)).length,developmentNodes:progress.filter(id=>id!=="root").length});
+ const objects=companyAllObjects();
+ const comfortScore=window.OfficeEconomy?.calculateComfortScore?window.OfficeEconomy.calculateComfortScore(objects).score:0;
+ const receptionLevel=objects.filter(o=>o.type==="reception").reduce((s,o)=>Math.max(s,Math.max(1,Number(o.level)||1)),0);
+ return window.OfficeEconomy.calculateDemand({workstations:objects.filter(o=>o.type==="desk").length,completedContracts:state.businessBonus?.completed,audience:stats.audience,reputation:state.businessBonus?.reputation??50,comfortScore,receptionLevel,builtFloors:OfficeBuildingFloors.towerProgress(buildingFloors).built,branches:branchIds.filter(id=>progress.includes(id)).length,developmentNodes:progress.filter(id=>id!=="root").length});
 }
 function companyIncomeFor(at=Date.now()){const demand=businessDemandProfile(),base=buildingFloors.reduce((sum,f)=>sum+incomeFor(floorLayouts[f.id]||[],floorTier,at,demand.utilization),0);return base*endgameModifiers().incomeMultiplier+window.OfficeTowerCustomization.bonuses(state).incomePerSecond;}
 function companyPrestigeFor(){const base=Math.max(0,buildingFloors.reduce((sum,f)=>sum+basePrestigeFor(floorLayouts[f.id]||[]),0)+state.prestige+Number(state.endgame?.ipo?.lifetimeStars||0));return Math.floor(base*endgameModifiers().prestigeMultiplier)+window.OfficeTowerCustomization.bonuses(state).prestige;}
@@ -2197,7 +2276,7 @@ function academyGoTo(action,node,type,tab,subsection){
  if(action==="buyFloor"){go("office");$("buildingFloorPurchaseCard")?.scrollIntoView?.({block:"center",behavior:"smooth"});return;}
  if(action==="expand"){go("office");$("officeExpansion")?.scrollIntoView?.({block:"center",behavior:"smooth"});return;}
  if(action==="battle"){openTowerBattleMode();return;}
- if(action==="endgame"){go("clan");setTimeout(()=>{officeEndgameUI?.setTab(tab||"ipo");$("officeEndgame")?.scrollIntoView?.({block:"start",behavior:"smooth"});},90);}
+ if(action==="endgame"){go("business");setTimeout(()=>{officeEndgameUI?.setTab(tab||"ipo");$("officeEndgame")?.scrollIntoView?.({block:"start",behavior:"smooth"});},90);}
 }
 function renderAcademy(){
  const root=$("directorAcademy");if(!root)return;
@@ -2701,7 +2780,7 @@ $("objectCount").textContent=companyObjectCount();$("cabIncome").textContent=mon
  if(!$("officeGuestReadonlyStyles")){const guestStyle=document.createElement("style");guestStyle.id="officeGuestReadonlyStyles";guestStyle.textContent="body.office-guest-readonly #shop,body.office-guest-readonly .section-head,body.office-guest-readonly #floorActions,body.office-guest-readonly #buildingFloorPurchase,body.office-guest-readonly #clearSelection,body.office-guest-readonly #modeSwitch,body.office-guest-readonly #modeText,body.office-guest-readonly #openShop,body.office-guest-readonly #expandOfficeBtn,body.office-guest-readonly #expandShopBtn,body.office-guest-readonly #navMoreButton,body.office-guest-readonly .bottom-nav button:not([data-page=floor]){display:none!important}body.office-guest-readonly #buildingFloorSwitcher{display:flex!important}body.office-guest-readonly #floorActions button,body.office-guest-readonly #shop button{pointer-events:none!important}#towerOverviewUI .tower-overview-actions{display:flex;gap:8px;align-items:center}#towerOverviewUI .tower-overview-actions button{border:1px solid rgba(140,184,199,.3);border-radius:11px;background:rgba(19,38,53,.92);color:#eaf4f6;padding:9px 11px;font-size:11px;font-weight:800}";document.head.appendChild(guestStyle);}
  if(state.viewing){$("viewLabel").textContent="Просмотр корпорации: "+state.viewing.nick+" · Престиж "+prestigeTotal+" ★ · Этажей: "+OfficeBuildingFloors.towerProgress(buildingFloors).built+"/"+OfficeBuildingFloors.towerProgress(buildingFloors).max;$("returnBtn").textContent="← К башне";}else $("returnBtn").textContent="Вернуться к себе";
  $("shop").querySelectorAll(".item").forEach(b=>b.classList.toggle("selected",b.dataset.type===state.selected&&!state.viewing));$("hudPlayer").textContent=state.viewing?state.viewing.nick:player;const hudFloorMeta=state.viewing?FLOORS[currentFloorTier()]:activeBuildingFloor();const hudFloorLabel=String(state.viewing?(hudFloorMeta?.floorLabel||hudFloorMeta?.label||hudFloorMeta?.name):(hudFloorMeta?.label||hudFloorMeta?.name)||"ПОДВАЛ").replace(/\s*[·•]\s*$/,"");const hudGridSize=Math.max(1,Number(currentGridSize())||1),towerProgress=OfficeBuildingFloors.towerProgress(buildingFloors),officeFloorCount=towerProgress.built;$("hudFloor").textContent=(state.viewing?"ОСМОТР · "+state.viewing.nick:"ВАШ ОФИС")+" · "+hudFloorLabel+" · "+(hudGridSize*2)+"×"+(hudGridSize*2)+" · ЭТАЖЕЙ БАШНИ: "+towerProgress.built+" / "+towerProgress.max;const towerButton=$("towerOverviewOpen");if(towerButton){const hasOfficeFloors=officeFloorCount>0;towerButton.textContent=hasOfficeFloors?"🏙 Башня":"🚗 Гараж";towerButton.setAttribute("aria-label",hasOfficeFloors?"Показать небоскрёб":"Показать гараж");}updateExpansionUI();updateBuildingFloorUI();if(devUnlocked&&$("devModal")?.classList.contains("show"))updateDevPanel();const nextDirectorGoal=DEVELOPMENT_NODES.find(n=>developmentNodeState(n)==="available");const goalCopy=$("directorGoal").querySelector(".goal-copy");if(goalCopy){goalCopy.querySelector("b").textContent=nextDirectorGoal?"Цель директора · "+nextDirectorGoal.title:"Цель директора";goalCopy.querySelector(".goal-progress").setAttribute("aria-label",nextDirectorGoal?nextDirectorGoal.desc:"Развитие завершено");}const developmentProgressCount=(state.developmentProgress||[]).length,developmentProgressTotal=Math.max(1,DEVELOPMENT_NODES.length);$("goalFill").style.width=Math.min(100,developmentProgressCount/developmentProgressTotal*100)+"%";
- $("sellBtn").classList.toggle("active",state.sellMode);$("moveBtn").classList.toggle("active",moveMode);refreshShopLockOverlays();if($("page-office")?.classList.contains("active"))renderAcademy();
+ $("sellBtn").classList.toggle("active",state.sellMode);$("moveBtn").classList.toggle("active",moveMode);refreshShopLockOverlays();updateLiveShopChips();const synEl=$("hudSynergyLine");if(synEl){const syn=activeFloorSynergySummary();synEl.innerHTML='<span>Уют <b>'+syn.comfort.score+'/100</b></span><span>Сеты <b>'+syn.comfort.setCount+'/3</b></span><span>Бонус <b>+'+syn.totalPct+'%</b></span><span>'+(syn.reserveYield>0?'Резерв <b>+'+moneyRate(syn.reserveYield)+'/с</b>':(syn.policy?.name||'Баланс'))+'</span>';}if($("page-office")?.classList.contains("active"))renderAcademy();
 }
 
 // Three.js scene: orthographic 2:1 isometric view. The legacy canvas remains a transparent
@@ -5431,12 +5510,14 @@ class OfficeCharacterController{
    this.conflictCooldown-=simulationDt;
    const needPenalty=(this.hunger<25?1.4:0)+(this.thirst<25?1.8:0);
    nearby=currentLayout().filter(o=>o!==this.object&&Math.abs(o.x-this.object.x)+Math.abs(o.y-this.object.y)<=2);
-   const comfort=nearby.some(o=>["plant_monstera","plant_palm","plant_cactus","bookshelf","coffee"].includes(o.type))?.035:0;
+   const floorComfort=window.OfficeEconomy?.calculateComfortScore?.(currentLayout());
+   const comfort=(nearby.some(o=>["plant_monstera","plant_palm","plant_cactus","painting_1","painting_2","painting_3","bookshelf","coffee","watercooler"].includes(o.type))?.035:0)+(floorComfort?.stressReliefBonus||0);
    const crowd=nearby.filter(o=>o.type==="desk").length>2?.025:0;
-   this.stress=Math.max(0,Math.min(100,this.stress+simulationDt*((needPenalty?needPenalty*.18:0)+(brokenDeskLike(this.object)?0.07:0)+crowd-comfort-.025-(this.coffeeBoost>0?.06:0))));
+   const fatigueMult=Math.max(.5,Number(window.OfficeEconomy?.policyProfile?.(state.companyPolicy)?.fatigueMultiplier)||1);
+   this.stress=Math.max(0,Math.min(100,this.stress+simulationDt*((needPenalty?needPenalty*.18:0)+(brokenDeskLike(this.object)?0.07:0)+crowd*fatigueMult-comfort-.025-(this.coffeeBoost>0?.06:0))));
    this.mood=Math.max(0,Math.min(100,this.mood+simulationDt*(needPenalty?-needPenalty*.12:(this.stress>65?-.035:.025+comfort)+(this.coffeeBoost>0?.06:0))));
   }
- const brokenDesk=this.deskGroup.userData.object?.type==="desk"&&typeof sysadminIsBroken==="function"&&sysadminIsBroken(this.deskGroup.userData.object);if(brokenDesk){if(this.character.parent!==this.deskGroup)this.forceDock();if(simulationDt>0)this.object.employeeSim={energy:this.energy,hunger:this.hunger,thirst:this.thirst,mood:this.mood,stress:this.stress,social:this.social,relations:this.relations,socialCooldown:this.socialCooldown,conflictCooldown:this.conflictCooldown};this.character.userData.state="idle_broken";this.character.userData.update(time);this.phase="broken";return;}if(this.phase==="broken"){this.phase="working";this.timer=45+Math.random()*65;this.character.userData.state="sit";}this.character.userData.update(time);if(this.phase==="working"){this.energy=Math.max(0,this.energy-dt*(this.coffeeBoost>0?.025:.075));if(this.energy<=8){this.phase="resting";this.timer=0;this.character.userData.state="sleep";this.object.employeeSim={...(this.object.employeeSim||{}),energy:this.energy};this.character.userData.update(time);return;}}else if(this.phase==="resting"){this.energy=Math.min(100,this.energy+dt*.32);if(this.energy>=68){this.phase="working";this.timer=35+Math.random()*30;this.character.userData.state="sit";}else{if(simulationDt>0)this.object.employeeSim={energy:this.energy,hunger:this.hunger,thirst:this.thirst,mood:this.mood,stress:this.stress,social:this.social,relations:this.relations,socialCooldown:this.socialCooldown,conflictCooldown:this.conflictCooldown};this.character.userData.state="sleep";this.character.userData.update(time);return;}}if(simulationDt>0)this.object.employeeSim={energy:this.energy,hunger:this.hunger,thirst:this.thirst,mood:this.mood,stress:this.stress,social:this.social,relations:this.relations,socialCooldown:this.socialCooldown,conflictCooldown:this.conflictCooldown};this.timer-=dt;
+ const brokenDesk=this.deskGroup.userData.object?.type==="desk"&&typeof sysadminIsBroken==="function"&&sysadminIsBroken(this.deskGroup.userData.object);if(brokenDesk){if(this.character.parent!==this.deskGroup)this.forceDock();if(simulationDt>0)this.object.employeeSim={energy:this.energy,hunger:this.hunger,thirst:this.thirst,mood:this.mood,stress:this.stress,social:this.social,relations:this.relations,socialCooldown:this.socialCooldown,conflictCooldown:this.conflictCooldown};this.character.userData.state="idle_broken";this.character.userData.update(time);this.phase="broken";return;}if(this.phase==="broken"){this.phase="working";this.timer=45+Math.random()*65;this.character.userData.state="sit";}this.character.userData.update(time);if(this.phase==="working"){const workerFatigue=Math.max(.5,Number(window.OfficeEconomy?.policyProfile?.(state.companyPolicy)?.fatigueMultiplier)||1);this.energy=Math.max(0,this.energy-dt*(this.coffeeBoost>0?.025:.075)*workerFatigue);if(this.energy<=8){this.phase="resting";this.timer=0;this.character.userData.state="sleep";this.object.employeeSim={...(this.object.employeeSim||{}),energy:this.energy};this.character.userData.update(time);return;}}else if(this.phase==="resting"){this.energy=Math.min(100,this.energy+dt*.32);if(this.energy>=68){this.phase="working";this.timer=35+Math.random()*30;this.character.userData.state="sit";}else{if(simulationDt>0)this.object.employeeSim={energy:this.energy,hunger:this.hunger,thirst:this.thirst,mood:this.mood,stress:this.stress,social:this.social,relations:this.relations,socialCooldown:this.socialCooldown,conflictCooldown:this.conflictCooldown};this.character.userData.state="sleep";this.character.userData.update(time);return;}}if(simulationDt>0)this.object.employeeSim={energy:this.energy,hunger:this.hunger,thirst:this.thirst,mood:this.mood,stress:this.stress,social:this.social,relations:this.relations,socialCooldown:this.socialCooldown,conflictCooldown:this.conflictCooldown};this.timer-=dt;
  if(this.phase==="working"){if(this.hunger<38&&this.getNeedMachineGroup?.("foodmachine")){this.beginNeed("foodmachine");return;}if(this.thirst<34&&this.getNeedMachineGroup?.("watercooler")){this.beginNeed("watercooler");return;}// Temporary: disable social/relaxation excursions while employee navigation is stabilized.
 if(this.socialCooldown<=0)this.socialCooldown=28+Math.random()*35;
 if(simulationDt>0&&this.stress>70&&this.conflictCooldown<=0&&Math.random()<simulationDt*.012){const conflictCandidates=nearby.filter(o=>o.type==="desk"&&Number(this.relations[String(o.id||employeeKey(o))]||0)<12);if(conflictCandidates.length){const rival=conflictCandidates[Math.floor(Math.random()*conflictCandidates.length)],rkey=String(rival.id||employeeKey(rival)),rctrl=threeOfficeControllers.get(rival);this.conflictCooldown=150+Math.random()*90;this.stress=Math.max(0,this.stress-12);this.mood=Math.max(0,this.mood-10);this.relations[rkey]=Math.max(-50,(Number(this.relations[rkey])||0)-8);if(rctrl){rctrl.relations[String(this.object.id||employeeKey(this.object))]=Math.max(-50,(Number(rctrl.relations[String(this.object.id||employeeKey(this.object))])||0)-8);rctrl.stress=Math.min(100,rctrl.stress+12);rctrl.mood=Math.max(0,rctrl.mood-10);rctrl.conflictCooldown=Math.max(rctrl.conflictCooldown,120);rctrl.object.employeeSim={...rctrl.object.employeeSim,stress:rctrl.stress,mood:rctrl.mood,relations:rctrl.relations,conflictCooldown:rctrl.conflictCooldown};}this.object.employeeSim={energy:this.energy,hunger:this.hunger,thirst:this.thirst,mood:this.mood,stress:this.stress,social:this.social,relations:this.relations,socialCooldown:this.socialCooldown,conflictCooldown:this.conflictCooldown};if(Math.random()<.45)toast("Конфликт между сотрудниками: отношения ухудшились");}}if(this.timer<=0){const coffee=this.getCoffeeMachineGroup?.();if(!coffee){this.timer=12;return;}this.queueForCoffee(coffee);}}
@@ -8083,14 +8164,14 @@ function handleRoomTap(e){
  if(state.sellMode){
   if(i>=0){
    if(pendingSellEntity!==picked){pendingSellEntity=picked;toast("Объект выделен. Нажмите по нему ещё раз для подтверждения продажи.");draw();return;}
-   pendingSellEntity=null;const o=picked,controller=threeOfficeControllers.get(o);if(controller){controller.dispose();threeOfficeControllers.delete(o);}if(o.type==="desk")sysadminCleanupRemovedDesk(o);state.layout.splice(i,1);state.balance+=Math.floor(TYPES[o.type].cost*.5);save();updateUI();toast("Объект продан · возвращено "+money(TYPES[o.type].cost*.5));
+   pendingSellEntity=null;const o=picked,refund=Math.floor(TYPES[o.type].cost*.5),controller=threeOfficeControllers.get(o);if(controller){controller.dispose();threeOfficeControllers.delete(o);}if(o.type==="desk")delete cyberSecurityState.activeDebuffs.blockedDesks[o.id];state.layout.splice(i,1);state.balance+=refund;save();updateUI();officeAudio?.play("cash");spawnFloatingReward?.(o.x+.5,o.y+.5,"+"+money(refund),"gold");toast("Объект продан · возвращено "+money(refund));
   }else{pendingSellEntity=null;clearSellHighlight();toast("Наведите на объект для продажи");}
   draw();return;
  }
  pendingSellEntity=null;
  if(moveMode){if(i>=0){beginMovePreview(i);}else toast("Нажмите непосредственно на объект, который хотите переместить");return;}
- if(state.selected){if(i>=0){toast("Нажмите по объекту или выберите свободное место");return;}if(!buildFootprintValid(state.selected,c.x,c.y,state.rotation)){toast("Предмет пересекается с другим объектом или выходит за границы этажа");return;}const movingEmployee=state.layout.some(o=>{if(o.type!=="desk")return false;const rt=employeeMotion.get(employeeKey(o));return rt&&rt.state==="walk"&&rt.pos.x>=c.x&&rt.pos.x<c.x+.5&&rt.pos.y>=c.y&&rt.pos.y<c.y+.5;});if(movingEmployee){toast("Сотрудник проходит по этой клетке");return;}const t=TYPES[state.selected];if(!devFreeBuild&&state.balance<t.cost){toast("Недостаточно средств");return;}if(!devFreeBuild)state.balance-=t.cost;state.layout.push({id:makeCyberObjectId(),type:state.selected,x:c.x,y:c.y,rot:state.rotation,level:(state.selected==="security"||state.selected==="sysadmin")?1:undefined});save();state.selected=null;closeShop();updateUI();haptic();toast(t.name+" установлен");draw();return;}
- if(i>=0){if(state.layout[i].type==="desk"){const worker=threeOfficeControllers.get(state.layout[i]);if(worker?.encourageFromTap()){const bonus=worker.lastTapBonus||20;state.balance+=bonus;state.totalEarned+=bonus;floaters.push({x:state.layout[i].x,y:state.layout[i].y,amount:bonus,t:performance.now()});updateUI();save();toast("Сотрудник вернулся к работе · +"+money(bonus));haptic();return;}}showUpgradeCard(i);return;}
+ if(state.selected){if(i>=0){toast("Нажмите по объекту или выберите свободное место");return;}if(!buildFootprintValid(state.selected,c.x,c.y,state.rotation)){officeAudio?.play("error");toast("Предмет пересекается с другим объектом или выходит за границы этажа");return;}const movingEmployee=state.layout.some(o=>{if(o.type!=="desk")return false;const rt=employeeMotion.get(employeeKey(o));return rt&&rt.state==="walk"&&rt.pos.x>=c.x&&rt.pos.x<c.x+.5&&rt.pos.y>=c.y&&rt.pos.y<c.y+.5;});if(movingEmployee){toast("Сотрудник проходит по этой клетке");return;}const t=TYPES[state.selected];if(!devFreeBuild&&state.balance<t.cost){officeAudio?.play("error");toast("Недостаточно средств");return;}if(!devFreeBuild)state.balance-=t.cost;state.layout.push({id:makeCyberObjectId(),type:state.selected,x:c.x,y:c.y,rot:state.rotation,level:(state.selected==="security"||state.selected==="sysadmin")?1:undefined});save();state.selected=null;closeShop();updateUI();officeAudio?.play("build");spawnFloatingReward?.(c.x+.5,c.y+.5,t.name,"cyan");haptic();toast(t.name+" установлен");draw();return;}
+ if(i>=0){if(state.layout[i].type==="desk"){const worker=threeOfficeControllers.get(state.layout[i]);if(worker?.encourageFromTap()){const bonus=worker.lastTapBonus||20;state.balance+=bonus;state.totalEarned+=bonus;floaters.push({x:state.layout[i].x,y:state.layout[i].y,amount:bonus,t:performance.now()});updateUI();save();officeAudio?.play("cash");spawnFloatingReward?.(state.layout[i].x+.5,state.layout[i].y+.5,"+"+money(bonus),"gold");toast("Сотрудник вернулся к работе · +"+money(bonus));haptic();return;}}officeAudio?.play("tap");showUpgradeCard(i);return;}
  if(currentGridSize()>=11){quickBuildCell={x:c.x,y:c.y};$("shop").classList.add("open");toast("Выберите объект — предпросмотр откроется в малой клетке "+(Math.floor(c.x*2)+1)+", "+(Math.floor(c.y*2)+1));return;}
  toast("Выберите действие или объект в магазине");
 }
@@ -8291,11 +8372,12 @@ function developmentCenter(animate=true){
  developmentPanFrame=requestAnimationFrame(step);
 }
 function settingsPersist(){localStorage.setItem("office_ui_settings",JSON.stringify(officeSettings));document.body.classList.toggle("reduce-motion",officeSettings.reduceMotion);settingsRender();}
-function settingsRender(){const motion=$("settingMotion"),haptics=$("settingHaptics"),cloud=$("settingsCloudStatus");if(motion){motion.textContent=officeSettings.reduceMotion?"ВКЛ":"ВЫКЛ";motion.classList.toggle("on",officeSettings.reduceMotion);motion.setAttribute("aria-pressed",String(officeSettings.reduceMotion));}if(haptics){haptics.textContent=officeSettings.haptics?"ВКЛ":"ВЫКЛ";haptics.classList.toggle("on",officeSettings.haptics);haptics.setAttribute("aria-pressed",String(officeSettings.haptics));}if(cloud){const local=localStorage.getItem(KEY)!==null?"Локальная копия сохранена":"Локальная копия пока не создана";cloud.innerHTML=(cloudReady?"<b style=\"color:#10b981\">☁️ Облако синхронизировано</b>":db?"<b style=\"color:#f59e0b\">☁️ Синхронизация не подтверждена</b>":"<b style=\"color:#ef4444\">☁️ Облачный клиент недоступен</b>")+"<br><small>"+local+(cloudError?"<br>Причина: "+String(cloudError).replace(/[&<>]/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;"}[ch])):"")+"</small>";}}
+function settingsRender(){const motion=$("settingMotion"),haptics=$("settingHaptics"),soundFx=$("settingSoundFx"),cloud=$("settingsCloudStatus");if(motion){motion.textContent=officeSettings.reduceMotion?"ВКЛ":"ВЫКЛ";motion.classList.toggle("on",officeSettings.reduceMotion);motion.setAttribute("aria-pressed",String(officeSettings.reduceMotion));}if(haptics){haptics.textContent=officeSettings.haptics?"ВКЛ":"ВЫКЛ";haptics.classList.toggle("on",officeSettings.haptics);haptics.setAttribute("aria-pressed",String(officeSettings.haptics));}if(soundFx){const fxOn=officeSettings.soundFx!==false;soundFx.textContent=fxOn?"ВКЛ":"ВЫКЛ";soundFx.classList.toggle("on",fxOn);soundFx.setAttribute("aria-pressed",String(fxOn));}if(cloud){const local=localStorage.getItem(KEY)!==null?"Локальная копия сохранена":"Локальная копия пока не создана";cloud.innerHTML=(cloudReady?"<b style=\"color:#10b981\">☁️ Облако синхронизировано</b>":db?"<b style=\"color:#f59e0b\">☁️ Синхронизация не подтверждена</b>":"<b style=\"color:#ef4444\">☁️ Облачный клиент недоступен</b>")+"<br><small>"+local+(cloudError?"<br>Причина: "+String(cloudError).replace(/[&<>]/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;"}[ch])):"")+"</small>";}}
 $("settingMotion").addEventListener("click",()=>{officeSettings.reduceMotion=!officeSettings.reduceMotion;settingsPersist();});
 $("settingHaptics").addEventListener("click",()=>{officeSettings.haptics=!officeSettings.haptics;settingsPersist();haptic();});
+$("settingSoundFx")?.addEventListener("click",()=>{officeSettings.soundFx=officeSettings.soundFx===false;settingsPersist();if(officeSettings.soundFx)officeAudio?.play("ui");});
 $("settingsSyncNow").addEventListener("click",async()=>{const b=$("settingsSyncNow");b.disabled=true;b.textContent="⏳ Синхронизация…";const ok=await syncPlayer(true);b.disabled=false;b.textContent="☁️ Синхронизировать сейчас";settingsRender();toast(ok?"Синхронизация завершена":"Не удалось синхронизировать — локальный прогресс сохранён");});
-$("settingsReset").addEventListener("click",()=>{officeSettings={reduceMotion:false,haptics:true};settingsPersist();toast("Настройки интерфейса сброшены");});
+$("settingsReset").addEventListener("click",()=>{officeSettings={reduceMotion:false,haptics:true,soundFx:true};settingsPersist();toast("Настройки интерфейса сброшены");});
 async function restartGameFromSettings(){if(!confirm("НАЧАТЬ ИГРУ ЗАНОВО?\\n\\nБудут удалены офис, баланс, этажи, инвестиции, развитие, бизнес-бонусы и состояние кибербезопасности. Действие нельзя отменить."))return;const b=$("settingsRestartGame");if(b){b.disabled=true;b.textContent="⏳ Сброс…";}resetCorporateProgressState();if(window.__officeIntroRestart)window.__officeIntroRestart();else window.__officeIntroOpen?.();let cloudReset=false;if(db){try{await officeCloudRequest("delete");cloudReady=true;cloudError="";cloudReset=true;}catch(err){cloudError=err?.message||String(err);cloudReady=false;}}localSave();const saved=await syncPlayer(false);if(b){b.disabled=false;b.textContent="⟲ Начать игру заново";}updateUI();renderTop();renderCompanies();resize();draw();developmentRenderMap();settingsRender();go("floor");const entranceGate=document.getElementById("entranceGate");if(entranceGate){entranceGate.classList.remove("show");entranceGate.style.display="none";}try{localStorage.setItem("office_intro_pending","1");localStorage.removeItem("office_intro_seen");}catch(e){}toast(cloudReset&&saved?"Игра начата заново · облачное сохранение сброшено":saved?"Игра начата заново · прогресс сброшен":"Новый прогресс сохранён локально; облако пока недоступно");}
 $("settingsRestartGame").addEventListener("click",restartGameFromSettings);const entranceGate=$("entranceGate");const needsEntryChoice=Number(activeFloorId)===1&&!state.doorSetupCompleted&&!state.entranceDoorSide;if(entranceGate){entranceGate.classList.toggle("show",needsEntryChoice);entranceGate.style.display=needsEntryChoice?"":"none";}
 $("devMapNodes").addEventListener("click",e=>{const b=e.target.closest("[data-dev-node]");if(b)developmentSelectNode(b.dataset.devNode);});
@@ -8323,7 +8405,7 @@ function go(page){
  document.body.classList.toggle("development-fullscreen",page==="development");
  document.querySelectorAll(".page").forEach(p=>p.classList.toggle("active",p.id==="page-"+page));
  document.querySelectorAll(".nav-btn[data-page]").forEach(b=>b.classList.toggle("active",b.dataset.page===page));
- const secondary=["business","clan","top","exchange","settings"].includes(page),more=$("navMoreButton");
+ const secondary=["business","top","exchange","settings"].includes(page),more=$("navMoreButton");
  if(more)more.classList.toggle("active",secondary);
  setNavMore(false);
  $("floorActions").style.display=page==="floor"&&!buildPreviewState?"flex":"none";
@@ -8331,8 +8413,7 @@ function go(page){
  if(page==="floor"){closeShop();draw();}
  if(floorPageActive||towerOverviewActive)requestThreeRender();else stopThreeRenderLoop();
  window.__officeShowPageCoach?.(page);
- if(page==="business"){businessRender();}
- if(page==="clan"){officeEndgameUI?.setTab("clan");officeEndgameUI?.render();}
+ if(page==="business"){businessRender();officeEndgameUI?.render();}
  if(page==="development")setTimeout(developmentCenter,60);
  if(page==="settings")settingsRender();
  if(page==="exchange")officeExchangeRender();
@@ -8355,7 +8436,6 @@ window.__officeTutorialNavigate=function(route){
   if(shopPanel&&!shopPanel.classList.contains("open"))shopButton?.click();
  }
  if(route.category)document.querySelector('#shopCategories [data-category="'+route.category+'"]')?.click();
- if(route.closeShop)$("shop")?.classList.remove("open");
  if(route.node)developmentSelectNode(route.node);
  if(route.endgameTab)officeEndgameUI?.setTab(route.endgameTab);
  if(route.jump){
@@ -8374,6 +8454,28 @@ $("devMapExit")?.addEventListener("click",()=>go("floor"));
 
 function refreshShopLockOverlays(){document.querySelectorAll("#shop .item[data-type]").forEach(card=>{const type=card.dataset.type,def=TYPES[type]||{},req=def.requires,node=def.requiresNode,progress=state.developmentProgress||[],locked=(req&&!progress.includes(req))||(node&&!progress.includes(node))||((type==="reception"||type==="manager")&&floorTier<1);card.classList.toggle("shop-item-locked",!!locked);card.title=locked?"Откройте требуемый узел карты развития":"";});}
 function closeShop(){$("shop").classList.remove("open");$("installBar").classList.remove("show");}
+function spawnFloatingReward(gridX,gridZ,text,tone="emerald"){
+ try{
+  if(document.hidden||!floorPageActive||towerOverviewActive||officeSettings?.reduceMotion)return;
+  const layer=$("officeFloatingRewards");if(!layer||!threeCamera||!threeRoot||!threeCanvas)return;
+  const rect=threeCanvas.getBoundingClientRect();if(!rect.width||!rect.height)return;
+  const pt=new THREE.Vector3(Number(gridX)||0,1.25,Number(gridZ)||0);
+  threeRoot.updateMatrixWorld(true);threeRoot.localToWorld(pt);pt.project(threeCamera);
+  if(pt.z<-1||pt.z>1)return;
+  const x=rect.left+(pt.x+1)*rect.width/2,y=rect.top+(1-pt.y)*rect.height/2;
+  if(x<16||x>window.innerWidth-16||y<52||y>window.innerHeight-80)return;
+  while(layer.children.length>=14)layer.firstElementChild?.remove();
+  const node=document.createElement("span");
+  node.className="office-float-chip tone-"+tone;
+  node.textContent=String(text||"");
+  node.style.left=Math.round(x)+"px";
+  node.style.top=Math.round(y)+"px";
+  layer.appendChild(node);
+  const cleanup=()=>{if(node.parentNode)node.remove();};
+  node.addEventListener("animationend",cleanup,{once:true});
+  setTimeout(cleanup,1180);
+ }catch(e){}
+}
 function showUpgradeCard(index){
  const o=state.layout[index];if(!o)return;
  const name=TYPES[o.type]?.name||"Объект",level=Math.max(1,Number(o.level)||1),baseCost=officeEndgameFurnitureCost(Math.floor(TYPES[o.type].cost*(.65+level*.45))),freeUpgrade=!!devFreeBuild,cost=freeUpgrade?0:baseCost;
@@ -8387,7 +8489,7 @@ function showUpgradeCard(index){
   ceo:{role:"Генеральный директор",unit:"РУКОВОДСТВО КОРПОРАЦИИ",icon:"👔",description:"Повышает доход и престиж корпорации. Центральная фигура управления компанией."},
   sysadmin:{role:"Системный администратор",unit:"IT · ТЕХНИЧЕСКАЯ ПОДДЕРЖКА",icon:"🛠️",description:"Автоматически диагностирует и ремонтирует компьютеры своего уровня и ниже."},
   reception:{role:"Администратор ресепшена",unit:"СЛУЖБА ПРИЁМА",icon:"☎️",description:"Встречает посетителей и направляет их к сотрудникам. Второй уровень стойки добавляет второго администратора."},
-  manager:{role:"Офис-менеджер",unit:"АДМИНИСТРАТИВНЫЙ ОТДЕЛ",icon:"📋",description:"Координирует задачи офиса и проводит встречи с посетителями и партнёрами."},
+  manager:{role:"Офис-менеджер",unit:"АДМИНИСТРАТИВНЫЙ ОТДЕЛ",icon:"📋",description:"Координирует задачи офиса и усиливает все IT-столы этажа на +10%."},
   agency_studio:{role:"Команда агентства",unit:"КРЕАТИВ И ПРОДЮСИРОВАНИЕ",icon:"🎬",description:"Создаёт контент и ведёт клиентские проекты. Назначай роли сотрудникам в разделе «Бизнес»."},
   agency_project:{role:"Проектная команда",unit:"УПРАВЛЕНИЕ ПРОЕКТАМИ",icon:"🧩",description:"Планирует задачи, распределяет нагрузку и координирует выполнение клиентских работ."},
   agency_contract_hub:{role:"Контрактная команда",unit:"ШТАБ КРУПНЫХ КОНТРАКТОВ",icon:"📑",description:"Управляет крупными заказами, бюджетами и этапами исполнения."},
@@ -8401,10 +8503,24 @@ function showUpgradeCard(index){
   itsec:{role:"Специалист безопасности",unit:"IT · КИБЕРБЕЗОПАСНОСТЬ",icon:"🛡️",description:"Следит за защитой данных, доступами и киберугрозами."}
  };
  const profile=workerMeta[o.type],isEmployee=!!profile;
- const phaseLabel=controller?({resting:"Восстанавливает силы",working:"Работает",broken:"Компьютер неисправен",to_coffee:"Идёт за кофе",drinking:"Перерыв · кофе",returning:"Возвращается на место",needTo:"Идёт за едой или водой",needPause:"Восстанавливает потребности"}[controller.phase]||"На рабочем месте"):sysadminController?({idle:"На рабочем месте",toDesk:"Направляется к компьютеру",repair:"Ремонтирует оборудование",return:"Возвращается к рабочему месту",incidentToTarget:"Выезд на диагностику",incidentDiagnose:"Диагностирует неисправность",incidentRepair:"Устраняет неисправность"}[sysadminController.phase]||"На рабочем месте"):o.type==="reception"?(employeeCharacters.some(ch=>ch.userData?.state==="listen")?"Общается с посетителем":"Принимает посетителей"):o.type==="manager"?(employeeCharacters.some(ch=>ch.userData?.state==="talk")?"Проводит переговоры":"Координирует офис"):"На рабочем месте";
+ const phaseLabel=controller?({resting:"Восстанавливает силы",working:"Работает",broken:"Компьютер неисправен",to_coffee:"Идёт за кофе",drinking:"Перерыв · кофе",returning:"Возвращается на место",needTo:"Идёт за едой или водой",needPause:"Восстанавливает потребности"}[controller.phase]||"На рабочем месте"):sysadminController?({idle:"На рабочем месте",toDesk:"Направляется к компьютеру",repair:"Ремонтирует оборудование",return:"Возвращается к рабочему месту",incidentToTarget:"Выезд на диагностику",incidentDiagnose:"Диагностирует неисправность",incidentRepair:"Устраняет неисправность"}[sysadminController.phase]||"На рабочему месте"):o.type==="reception"?(employeeCharacters.some(ch=>ch.userData?.state==="listen")?"Общается с посетителем":"Принимает посетителей"):o.type==="manager"?(employeeCharacters.some(ch=>ch.userData?.state==="talk")?"Проводит переговоры":"Координирует офис"):"На рабочем месте";
  const branchCount=o.type.startsWith("agency_")?(Array.isArray(state.businessBonus?.agencyStaff)?state.businessBonus.agencyStaff.length:0):o.type.startsWith("media_")?(businessBranchTeam("media")?.length||0):o.type==="trade_terminal"?(businessBranchTeam("trade")?.length||0):o.type==="invest_terminal"?(businessBranchTeam("invest")?.length||0):o.type.startsWith("it")?(businessBranchTeam("it")?.length||0):0;
  const employeeCount=Math.max(employeeCharacters.length,branchCount,(["desk","ceo","sysadmin","manager"].includes(o.type)?1:0));
  const employeeProfile=isEmployee?'<section class="employee-profile"><div class="employee-profile-head"><span class="employee-profile-avatar">'+profile.icon+'</span><div class="employee-profile-identity"><small>'+profile.unit+'</small><b>'+profile.role+'</b><span>Уровень '+level+(o.type==="desk"?" / 4+":security?" / 4":reception?" / 2":"")+' · '+employeeCount+' '+(employeeCount===1?"сотрудник":employeeCount>=2&&employeeCount<=4?"сотрудника":"сотрудников")+'</span></div></div><div class="employee-profile-status"><i></i>'+phaseLabel+'</div>'+(controller?'<div class="employee-profile-metrics"><div><small>Бодрость</small><b>'+energy+'%</b><i><em style="width:'+energy+'%"></em></i></div><div><small>Настроение</small><b>'+mood+'%</b><i><em style="width:'+mood+'%"></em></i></div><div><small>Сытость</small><b>'+hunger+'%</b><i><em style="width:'+hunger+'%"></em></i></div><div><small>Вода</small><b>'+thirst+'%</b><i><em style="width:'+thirst+'%"></em></i></div><div><small>Стресс</small><b>'+stress+'%</b><i><em style="width:'+Math.max(0,100-stress)+'%"></em></i></div></div>':'<div class="employee-profile-facts"><span><small>Штат</small><b>'+employeeCount+'</b></span><span><small>Уровень</small><b>'+level+'</b></span><span><small>Доход</small><b>'+(Number(TYPES[o.type]?.base)||0)+' $/сек</b></span></div>')+'<p>'+profile.description+'</p></section>':"";
+ const syn=window.OfficeEconomy?.calculateObjectSynergies?.(state.layout,o);
+ let synergyBox="";
+ if(syn){
+  const comfortPts=window.OfficeEconomy?.COMFORT_POINTS?.[o.type]||0;
+  const upgradeDelta=(!security&&!sysadmin&&upgradeable&&!maxed)?Math.max(1,Math.floor((TYPES[o.type].base||0)*.15)):0;
+  const paybackSec=upgradeDelta>0?window.OfficeEconomy?.calculatePaybackSeconds?.(cost,upgradeDelta):null;
+  const facts=[];
+  if(o.type==="desk")facts.push("Синергия места: <b>+"+Math.round((syn.receivedBonus||0)*100)+"%</b>");
+  if(syn.affectedDesks>0)facts.push("Усилено мест: <b>"+syn.affectedDesks+"</b>");
+  if(comfortPts>0)facts.push("Уют этажа: <b>+"+comfortPts+"</b> ("+syn.comfort.score+"/100)");
+  if(paybackSec)facts.push("Окупаемость апгрейда: <b>~"+(paybackSec>=60?Math.round(paybackSec/60)+" мин":paybackSec+" сек")+"</b>");
+  if(facts.length)synergyBox='<div class="upgrade-synergy-box">'+facts.map(f=>'<span>'+f+'</span>').join("")+'</div>';
+ }
+ const canQuickBoost=!!controller&&(controller.energy<92||controller.stress>15||controller.phase==="resting");
  const securityInfo=security?'<div class="cyber-upgrade-info"><b>КИБЕРЗАЩИТА · УРОВЕНЬ '+level+'/4</b><small>Уровень 2: скидка 10% на экстренную защиту · Уровень 3: автоотражение DDoS и шифровальщика · Уровень 4: предупреждение за 60 секунд.</small></div>':"";
  const employeeGuideCopy={
   desk:"Этот сотрудник работает за выбранным компьютером. Следи за бодростью, настроением, сытостью и водой — состояние влияет на его эффективность.",
@@ -8421,16 +8537,33 @@ function showUpgradeCard(index){
   const employeeKey=String(playerId||"local")+":"+String(o.id||[floorTier,o.x,o.y,o.type].join("_")),storageKey="office_employee_intro:"+employeeKey;
   try{if(localStorage.getItem(storageKey)!=="1"){localStorage.setItem(storageKey,"1");employeeGuide='<div class="employee-first-guide"><b>ПЕРВОЕ ЗНАКОМСТВО</b><span>'+escapeHtml(employeeGuideCopy[o.type])+'</span></div>';}}catch(e){}
  }
- $("upgradeCard").innerHTML='<div class="upgrade-top"><div class="upgrade-title-wrap">'+spriteMarkup(o.type,64,level)+'<div><b>'+escapeHtml(name)+'</b><small>Уровень '+level+(o.type==="desk"?" / 4+":security?" / 4":reception?" / 2":"")+" · "+escapeHtml(desc)+'</small></div></div><button id="closeUpgrade">✕</button></div>'+employeeProfile+securityInfo+employeeGuide+'<div class="upgrade-actions">'+(upgradeable?'<button id="upgradeObject" class="primary" '+(maxed?'disabled':'')+'>'+(maxed?"Максимальный уровень":'Улучшить за '+money(cost))+'</button>':'')+'<button id="sellObject" class="danger" style="margin-top:7px">Продать · вернуть '+money(Math.floor(TYPES[o.type].cost*.5))+'</button></div>';
+ $("upgradeCard").innerHTML='<div class="upgrade-top"><div class="upgrade-title-wrap">'+spriteMarkup(o.type,64,level)+'<div><b>'+escapeHtml(name)+'</b><small>Уровень '+level+(o.type==="desk"?" / 4+":security?" / 4":reception?" / 2":"")+" · "+escapeHtml(desc)+'</small></div></div><button id="closeUpgrade">✕</button></div>'+employeeProfile+synergyBox+securityInfo+employeeGuide+'<div class="upgrade-actions">'+(canQuickBoost?'<button id="quickBoostWorker" class="quick-boost-btn" type="button">⚡ Взбодрить сотрудника</button>':'')+(upgradeable?'<button id="upgradeObject" class="primary" '+(maxed?'disabled':'')+'>'+(maxed?"Максимальный уровень":'Улучшить за '+money(cost))+'</button>':'')+'<button id="sellObject" class="danger" style="margin-top:7px">Продать · вернуть '+money(Math.floor(TYPES[o.type].cost*.5))+'</button></div>';
  $("upgradeCard").classList.add("show");renderAllFurniturePreviews();window.__officeTutorialOnEmployeeOpen?.(o);
  $("closeUpgrade").onclick=()=>$("upgradeCard").classList.remove("show");
+ if($("quickBoostWorker")&&controller){
+  $("quickBoostWorker").onclick=()=>{
+   const boosted=controller.encourageFromTap();
+   if(boosted){
+    const bonus=controller.lastTapBonus||20;
+    state.balance+=bonus;state.totalEarned+=bonus;
+    officeAudio?.play("cash");spawnFloatingReward?.(o.x+.5,o.y+.5,"+"+money(bonus),"gold");
+    toast("Сотрудник взбодрён · +"+money(bonus));
+   }else{
+    controller.energy=100;controller.mood=Math.min(100,controller.mood+12);controller.stress=Math.max(0,controller.stress-15);controller.coffeeBoost=Math.max(controller.coffeeBoost,90);
+    o.employeeSim={...(o.employeeSim||{}),energy:controller.energy,mood:controller.mood,stress:controller.stress};
+    officeAudio?.play("ui");spawnFloatingReward?.(o.x+.5,o.y+.5,"⚡ 100%","cyan");
+    toast("Тонус восстановлен · +90 сек фокуса");
+   }
+   save();updateUI();showUpgradeCard(index);
+  };
+ }
  if($("upgradeObject"))$("upgradeObject").onclick=()=>{
-  if(maxed)return;if(!devFreeBuild&&state.balance<baseCost){toast("Недостаточно средств");return;}
+  if(maxed)return;if(!devFreeBuild&&state.balance<baseCost){officeAudio?.play("error");toast("Недостаточно средств");return;}
   if(!devFreeBuild)state.balance-=baseCost;o.level=level+1;
   if(!security&&!sysadmin)o.baseBonus=(o.baseBonus||0)+Math.max(1,Math.floor((TYPES[o.type].base||0)*.15));
-  save();syncPlayer(false);updateUI();$("upgradeCard").classList.remove("show");renderAllFurniturePreviews();draw();toast(reception?"Ресепшен улучшен до уровня "+o.level+" · работников: 2":security?"Уровень отдела безопасности повышен до "+o.level:sysadmin?"Сисадмин теперь ремонтирует ПК до "+o.level+" уровня":"Уровень объекта повышен");
+  save();syncPlayer(false);updateUI();$("upgradeCard").classList.remove("show");renderAllFurniturePreviews();draw();officeAudio?.play("upgrade");spawnFloatingReward?.(o.x+.5,o.y+.5,"УР. "+o.level,"gold");toast(reception?"Ресепшен улучшен до уровня "+o.level+" · работников: 2":security?"Уровень отдела безопасности повышен до "+o.level:sysadmin?"Сисадмин теперь ремонтирует ПК до "+o.level+" уровня":"Уровень объекта повышен");
  };
- $("sellObject").onclick=()=>{const at=state.layout.indexOf(o);if(at<0)return;const controller=threeOfficeControllers.get(o);if(controller){controller.dispose();threeOfficeControllers.delete(o);}if(o.type==="desk")sysadminCleanupRemovedDesk(o);state.layout.splice(at,1);state.balance+=Math.floor(TYPES[o.type].cost*.5);save();syncPlayer(false);updateUI();$("upgradeCard").classList.remove("show");draw();toast("Объект продан · возвращено "+money(Math.floor(TYPES[o.type].cost*.5)));};
+ $("sellObject").onclick=()=>{const at=state.layout.indexOf(o);if(at<0)return;const refund=Math.floor(TYPES[o.type].cost*.5),controller=threeOfficeControllers.get(o);if(controller){controller.dispose();threeOfficeControllers.delete(o);}if(o.type==="desk")delete cyberSecurityState.activeDebuffs.blockedDesks[o.id];state.layout.splice(at,1);state.balance+=refund;save();syncPlayer(false);updateUI();$("upgradeCard").classList.remove("show");draw();officeAudio?.play("cash");spawnFloatingReward?.(o.x+.5,o.y+.5,"+"+money(refund),"gold");toast("Объект продан · возвращено "+money(refund));};
 }
 function objectPlacementBounds(o){if(!o||isDecorType(o.type)&&!DECOR_FLOOR_TYPES.has(o.type))return null;if(o._placementBounds)return o._placementBounds;const smallFootprints={watercooler:[.5,.5],plant_monstera:[.5,.5],plant_cactus:[.5,.5],plant_palm:[.5,.5],foodmachine:[1,.5],bookshelf:[1,.5]};const footprint=smallFootprints[o.type];if(footprint){const rotated=((Number(o.rot)||0)%2)!==0;return{x:Number(o.x)||0,y:Number(o.y)||0,w:rotated?footprint[1]:footprint[0],h:rotated?footprint[0]:footprint[1]};}const wide=o.type==="reception"||o.type==="meeting"||o.type==="agency_studio"||o.type==="agency_project"||o.type==="agency_contract_hub";let w=wide?2:1,h=1;if(wide&&((Number(o.rot)||0)%2)!==0){w=1;h=2;}return{x:Number(o.x)||0,y:Number(o.y)||0,w,h};}
  function placementPathExists(layout,start,targets,ignoreDesk,n){const key=(x,y)=>x+","+y,free=(x,y)=>{if(x<0||y<0||x>=n||y>=n)return false;const px=x*.5+.25,py=y*.5+.25,debris=garageDebrisReservedZone();if(debris&&px>debris.x&&px<debris.x+debris.w&&py>debris.y&&py<debris.y+debris.h)return false;return !layout.some(o=>{if(o===ignoreDesk)return false;const b=objectPlacementBounds(o);return b&&px>b.x+.025&&px<b.x+b.w-.025&&py>b.y+.025&&py<b.y+b.h-.025;});},edgeClear=(ax,ay,bx,by)=>{const a={x:ax*.5+.25,y:ay*.5+.25},b={x:bx*.5+.25,y:by*.5+.25};return !layout.some(o=>{if(!isWallDecorType(o.type))return false;const r=((Number(o.rot)||0)%2+2)%2;if(r===0&&Math.abs(b.y-a.y)>.001&&((a.y<=o.y&&b.y>=o.y)||(b.y<=o.y&&a.y>=o.y))){const t=(o.y-a.y)/(b.y-a.y),px=a.x+(b.x-a.x)*t;return px>=o.x-.02&&px<=o.x+wallSegmentLength(o)+.02&&(!isDoorWallType(o.type)||Math.abs(px-(o.x+wallSegmentLength(o)/2))>.31);}if(r===1&&Math.abs(b.x-a.x)>.001&&((a.x<=o.x&&b.x>=o.x)||(b.x<=o.x&&a.x>=o.x))){const t=(o.x-a.x)/(b.x-a.x),py=a.y+(b.y-a.y)*t;return py>=o.y-.02&&py<=o.y+wallSegmentLength(o)+.02&&(!isDoorWallType(o.type)||Math.abs(py-(o.y+wallSegmentLength(o)/2))>.31);}return false;});},targetSet=new Set(targets.map(p=>key(p.x,p.y))),q=[],seen=new Set();let seed=null;if(free(start.x,start.y))seed=start;else{for(let radius=1;radius<=2&&!seed;radius++)for(let y=start.y-radius;y<=start.y+radius&&!seed;y++)for(let x=start.x-radius;x<=start.x+radius;x++)if(Math.abs(x-start.x)+Math.abs(y-start.y)<=radius&&free(x,y)){seed={x,y};break;}}if(!seed)return false;q.push(seed);seen.add(key(seed.x,seed.y));for(let i=0;i<q.length;i++){const p=q[i],k=key(p.x,p.y);if(targetSet.has(k))return true;for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){const x=p.x+dx,y=p.y+dy,nk=key(x,y);if(seen.has(nk)||!free(x,y)||!edgeClear(p.x,p.y,x,y))continue;seen.add(nk);q.push({x,y});}}return false;}
@@ -8573,12 +8706,40 @@ function updateBuildPreviewVisual(){
    p.subGridOverlay=new THREE.Group();p.subGridOverlay.name="OfficeSubGridPreview";threePreviewGroup.add(p.subGridOverlay);
    const cells=new window.OfficeSubGridSystem(currentGridSize()).previewCells(p.type,p.x,p.y,p.rot,gw,gh);
    const addTile=(cell,color,opacity)=>{const mesh=new THREE.Mesh(new THREE.PlaneGeometry(.46,.46),new THREE.MeshBasicMaterial({color,transparent:true,opacity,side:THREE.DoubleSide,depthWrite:false}));mesh.rotation.x=-Math.PI/2;mesh.position.set((cell.x+.5)*.5,.034,(cell.z+.5)*.5);mesh.renderOrder=5;p.subGridOverlay.add(mesh);};
-   cells.occupied.forEach(c=>addTile(c,isValidPlacement?0x16a879:0xe34d5d,.42));cells.entries.forEach(c=>addTile(c,0x3b9cff,.48));(cells.passages||[]).forEach(c=>addTile(c,0x14b8a6,.34));p._subGridOverlayKey=overlayKey;
+   cells.occupied.forEach(c=>addTile(c,isValidPlacement?0x16a879:0xe34d5d,.42));cells.entries.forEach(c=>addTile(c,0x3b9cff,.48));(cells.passages||[]).forEach(c=>addTile(c,0x14b8a6,.34));
+   p._subGridOverlayKey=overlayKey;
   }
  }
- const cost=p.movingObject?"БЕСПЛАТНО · перемещение":(devFreeBuild?"БЕСПЛАТНО":money(TYPES[p.type].cost));
+ const synCandidate={type:p.type,x:p.x,y:p.y,rot:p.rot,level:p.movingObject?.level||1};
+ const synKey=[p.type,p.x,p.y,p.rot,isValidPlacement?1:0,layoutStamp].join("|");
+ const synPreview=window.OfficeEconomy?.calculateObjectSynergies?window.OfficeEconomy.calculateObjectSynergies(state.layout.filter(o=>o!==p.movingObject),synCandidate):null;
+ if(p._synergyKey!==synKey){
+  if(p.synergyOverlay){threePreviewGroup.remove(p.synergyOverlay);disposeThreeTree(p.synergyOverlay);p.synergyOverlay=null;}
+  if(synPreview&&synPreview.links?.length){
+   p.synergyOverlay=new THREE.Group();p.synergyOverlay.name="OfficeSynergyPreview";threePreviewGroup.add(p.synergyOverlay);
+   const lineColor=isValidPlacement?0xf0c975:0xff6b7a;
+   const ringMat=new THREE.MeshBasicMaterial({color:lineColor,transparent:true,opacity:.68,side:THREE.DoubleSide,depthWrite:false});
+   const lineMat=new THREE.LineBasicMaterial({color:0x4ce0cc,transparent:true,opacity:.82});
+   synPreview.links.slice(0,8).forEach(link=>{
+    const lo=link.object,lb=objectPlacementBounds(lo)||{x:lo.x,y:lo.y,w:1,h:1};
+    const lx=lb.x+lb.w/2,lz=lb.y+lb.h/2;
+    const pts=[new THREE.Vector3(cx,.07,cz),new THREE.Vector3((cx+lx)/2,.26,(cz+lz)/2),new THREE.Vector3(lx,.07,lz)];
+    const curveGeo=new THREE.BufferGeometry().setFromPoints(pts);
+    p.synergyOverlay.add(new THREE.Line(curveGeo,lineMat));
+    const ring=new THREE.Mesh(new THREE.RingGeometry(.22,.28,18),ringMat);
+    ring.rotation.x=-Math.PI/2;ring.position.set(lx,.038,lz);ring.renderOrder=6;
+    p.synergyOverlay.add(ring);
+   });
+  }
+  p._synergyKey=synKey;
+ }
+ const cost=p.movingObject?"БЕСПЛАТНО · перемещение":(devFreeBuild?"БЕСПЛАТНО":money(officeEndgameFurnitureCost(TYPES[p.type].cost)));
  let detail=isDecor?((p.type==="wall_partition"||p.type==="wall_door")?"ребро "+(p.rot%2===0?"между рядами":"между колонками"):DECOR_PAINT_TYPES.has(p.type)?(p.wallKey?"стена · "+p.wallKey:"не найдена стена"):p.type==="entrance_door"?"внешняя стена · "+(decorEntranceExists(p.movingObject)?"дверь уже есть":""): "малая клетка "+(Math.floor(p.x*2)+1)+", "+(Math.floor(p.y*2)+1)):"малая клетка "+(Math.floor(p.x*2)+1)+", "+(Math.floor(p.y*2)+1);
- const reasonText=isValidPlacement?" · доступно":p.reason==="reserved-garage-storage"?" · Угол зарезервирован под склад хлама":p.reason==="reserved-passage"?" · Оставьте свободную маленькую клетку для прохода":p.reason==="blocks-access"?" · Перегородка перекрывает путь к рабочему месту":p.reason==="door-buffer"?" · Буфер прохода двери должен оставаться свободным":p.reason==="blocked-door-zone"?" · Место входа должно оставаться свободным":p.reason==="occupied-edge"?" · Это ребро уже занято стеной":p.reason==="intersects-furniture"?" · Стена пересекает мебель":p.reason==="insufficient-funds"?" · недостаточно средств":" · нужно свободное ребро / клетка";
+ const synBadges=[];
+ if(synPreview?.links?.length)synBadges.push("🔗 синергий: "+synPreview.links.length+(synPreview.receivedBonus>0?" (+"+Math.round(synPreview.receivedBonus*100)+"%)":""));
+ else if(synPreview?.affectedDesks>0)synBadges.push("⚡ усилит мест: "+synPreview.affectedDesks);
+ if(window.OfficeEconomy?.COMFORT_POINTS?.[p.type])synBadges.push("✨ уют +"+window.OfficeEconomy.COMFORT_POINTS[p.type]);
+ const reasonText=isValidPlacement?(synBadges.length?" · "+synBadges.join(" · "):" · доступно"):p.reason==="reserved-garage-storage"?" · Угол зарезервирован под склад хлама":p.reason==="reserved-passage"?" · Оставьте свободную маленькую клетку для прохода":p.reason==="blocks-access"?" · Перегородка перекрывает путь к рабочему месту":p.reason==="door-buffer"?" · Буфер прохода двери должен оставаться свободным":p.reason==="blocked-door-zone"?" · Место входа должно оставаться свободным":p.reason==="occupied-edge"?" · Это ребро уже занято стеной":p.reason==="intersects-furniture"?" · Стена пересекает мебель":p.reason==="insufficient-funds"?" · недостаточно средств":" · нужно свободное ребро / клетка";
  $("buildPreviewInfo").textContent=TYPES[p.type].name+" · "+cost+" · "+detail+reasonText;
  const accept=$("previewAccept");accept.disabled=!isValidPlacement;accept.setAttribute("aria-disabled",String(!isValidPlacement));
 }
@@ -8628,11 +8789,11 @@ function confirmBuildPreview(){
  const p=buildPreviewState;if(!p)return;
  // Confirmation always performs a fresh authoritative placement check.
  updateBuildPreviewVisual();
- if(!p.valid){updateBuildPreviewVisual();if(p.type==="entrance_door"&&decorEntranceExists(p.movingObject))toast("На этаже уже установлена входная дверь");else if(DECOR_PAINT_TYPES.has(p.type))toast("Картина устанавливается только на свободную стену");else if(p.reason==="reserved-passage")toast("Оставьте свободную клетку для прохода");else if(p.reason==="blocks-access")toast("Перегородка перекрывает путь к рабочему месту");else toast("Предмет пересекается с другим объектом, выходит за границы или недостаточно средств");return;}
+ if(!p.valid){officeAudio?.play("error");updateBuildPreviewVisual();if(p.type==="entrance_door"&&decorEntranceExists(p.movingObject))toast("На этаже уже установлена входная дверь");else if(DECOR_PAINT_TYPES.has(p.type))toast("Картина устанавливается только на свободную стену");else if(p.reason==="reserved-passage")toast("Оставьте свободную клетку для прохода");else if(p.reason==="blocks-access")toast("Перегородка перекрывает путь к рабочему месту");else toast("Предмет пересекается с другим объектом, выходит за границы или недостаточно средств");return;}
  const t=TYPES[p.type];
- if(p.movingObject){p.movingObject.x=p.x;p.movingObject.y=p.y;p.movingObject.rot=p.rot;if(isDecorType(p.type)){const decorY=DECOR_PAINT_TYPES.has(p.type)?0.78:(DECOR_FLOOR_TYPES.has(p.type)?0.012:0.006);Object.assign(p.movingObject,{posX:p.posX,posY:decorY,posZ:p.posZ,worldX:p.posX,worldY:decorY,worldZ:p.posZ,z:p.posZ,rotationY:p.rotationY,edgeKey:p.edgeKey,wallKey:p.wallKey,floor:floorTier});}clearBuildPreview();save();syncPlayer(false);updateUI();haptic();toast(t.name+" перемещён");draw();return;}
- if(p.type==="entrance_door"){state.entranceDoorSide=p.entranceSide||"left";clearBuildPreview();save();syncPlayer(false);updateUI();rebuildThreeScene();draw();toast("Входная дверь установлена · "+(state.entranceDoorSide==="left"?"слева":"справа"));return;}const chargeBuild=!devFreeBuild,effectiveBuildCost=officeEndgameFurnitureCost(t.cost);if(chargeBuild)state.balance-=effectiveBuildCost;
- const placed={id:makeCyberObjectId(),type:p.type,x:p.x,y:p.y,rot:p.rot,level:1,floor:floorTier};if(isDecorType(p.type)){const decorY=DECOR_PAINT_TYPES.has(p.type)?0.78:(DECOR_FLOOR_TYPES.has(p.type)?0.012:0.006);Object.assign(placed,{posX:p.posX,posY:decorY,posZ:p.posZ,worldX:p.posX,worldY:decorY,worldZ:p.posZ,z:p.posZ,rotationY:p.rotationY,edgeKey:p.edgeKey,wallKey:p.wallKey,floor:floorTier});}state.layout.push(placed);clearBuildPreview();save();syncPlayer(false);updateUI();haptic();toast(t.name+" установлен");draw();
+ if(p.movingObject){p.movingObject.x=p.x;p.movingObject.y=p.y;p.movingObject.rot=p.rot;if(isDecorType(p.type)){const decorY=DECOR_PAINT_TYPES.has(p.type)?0.78:(DECOR_FLOOR_TYPES.has(p.type)?0.012:0.006);Object.assign(p.movingObject,{posX:p.posX,posY:decorY,posZ:p.posZ,worldX:p.posX,worldY:decorY,worldZ:p.posZ,z:p.posZ,rotationY:p.rotationY,edgeKey:p.edgeKey,wallKey:p.wallKey,floor:floorTier});}clearBuildPreview();save();syncPlayer(false);updateUI();officeAudio?.play("build");haptic();toast(t.name+" перемещён");draw();return;}
+ if(p.type==="entrance_door"){state.entranceDoorSide=p.entranceSide||"left";clearBuildPreview();save();syncPlayer(false);updateUI();rebuildThreeScene();officeAudio?.play("build");draw();toast("Входная дверь установлена · "+(state.entranceDoorSide==="left"?"слева":"справа"));return;}const chargeBuild=!devFreeBuild,effectiveBuildCost=officeEndgameFurnitureCost(t.cost);if(chargeBuild)state.balance-=effectiveBuildCost;
+ const placed={id:makeCyberObjectId(),type:p.type,x:p.x,y:p.y,rot:p.rot,level:1,floor:floorTier};if(isDecorType(p.type)){const decorY=DECOR_PAINT_TYPES.has(p.type)?0.78:(DECOR_FLOOR_TYPES.has(p.type)?0.012:0.006);Object.assign(placed,{posX:p.posX,posY:decorY,posZ:p.posZ,worldX:p.posX,worldY:decorY,worldZ:p.posZ,z:p.posZ,rotationY:p.rotationY,edgeKey:p.edgeKey,wallKey:p.wallKey,floor:floorTier});}state.layout.push(placed);const px=p.x+.5,pz=p.y+.5;clearBuildPreview();save();syncPlayer(false);updateUI();officeAudio?.play("build");const cp=window.OfficeEconomy?.COMFORT_POINTS?.[p.type];spawnFloatingReward?.(px,pz,t.base?"+"+moneyRate(t.base)+"/с":(cp?"Уют +"+cp:t.name),"cyan");haptic();toast(t.name+" установлен");draw();
 }
 function selectBuild(type){const card=$("shop").querySelector(`[data-type="${type}"]`);if(card?.classList.contains("shop-item-locked")){toast("Пока что закрыто");return;}state.sellMode=false;beginBuildPreview(type);updateUI();}
 
@@ -10191,12 +10352,11 @@ function resetCorporateProgressState(){
  window.__officeSubGridInvalidate?.();
 }
 
-function resetRebirthCounter(){const ipo=state.endgame?.ipo;if(!ipo)return;ipo.cycles=0;ipo.startupCapital=2500;ipo.lastIpoAt=0;ipo.lastDeal=null;}
-$("devFullReset").addEventListener("click",()=>{if(!devUnlocked)return;resetCorporateProgressState();resetRebirthCounter();closeShop();$("upgradeCard").classList.remove("show");save();syncPlayer(false);updateUI();renderTop();renderCompanies();resize();updateDevPanel();window.__officeIntroRestart?.();haptic();toast("Полный сброс: новая компания · $2 500 · 0 ★");});
-$("resetBtn").addEventListener("click",async()=>{if(!confirm("СБРОСИТЬ ПРОГРЕСС?\\n\\nБудут удалены офис, этажи, баланс, развитие и достижения. После сброса запустится вступительная заставка и обучение. Действие нельзя отменить."))return;resetCorporateProgressState();resetRebirthCounter();save();if(window.__officeIntroRestart)window.__officeIntroRestart();const synced=await syncPlayer(true);updateUI();renderTop();renderCompanies();resize();draw();go("floor");toast(synced?"Прогресс сброшен · новая компания готова":"Прогресс сброшен локально · облако пока недоступно");});
+$("devFullReset").addEventListener("click",()=>{if(!devUnlocked)return;resetCorporateProgressState();closeShop();$("upgradeCard").classList.remove("show");save();syncPlayer(false);updateUI();renderTop();renderCompanies();resize();updateDevPanel();window.__officeIntroRestart?.();haptic();toast("Полный сброс: новая компания · $2 500 · 0 ★");});
+$("resetBtn").addEventListener("click",async()=>{if(!confirm("СБРОСИТЬ ПРОГРЕСС?\\n\\nБудут удалены офис, этажи, баланс, развитие и достижения. После сброса запустится вступительная заставка и обучение. Действие нельзя отменить."))return;resetCorporateProgressState();save();if(window.__officeIntroRestart)window.__officeIntroRestart();const synced=await syncPlayer(true);updateUI();renderTop();renderCompanies();resize();draw();go("floor");toast(synced?"Прогресс сброшен · новая компания готова":"Прогресс сброшен локально · облако пока недоступно");});
 let last=performance.now(),incomeTimer=0;
 function spawnVip(){if(!(state.developmentProgress||[]).includes("vip_deals")||state.viewing||Number(activeFloorId)!==1){activeVip=null;return;}if(activeVip&&Date.now()>activeVip.expires)activeVip=null;if(!activeVip&&Date.now()-lastVipAt>=35000){const workers=state.layout.filter(o=>o.type==="ceo");const eligible=workers.length?workers:state.layout.filter(o=>o.type==="desk");if(eligible.length){const o=eligible[Math.floor(Math.random()*eligible.length)];activeVip={x:o.x,y:o.y,expires:Date.now()+15000};lastVipAt=Date.now();toast("Появилась VIP-сделка!");}}}
-function closeVipDeal(){if(state.viewing||!activeVip)return;const amount=companyIncomeFor()*15;companyRecordReceipt(amount);state.prestige+=5;floaters.push({x:activeVip.x,y:activeVip.y,amount,t:performance.now()});activeVip=null;const msg="СДЕЛКА! +"+money(amount)+" · +5 престижа";showNotice(msg);addEventFeed(msg);save();syncPlayer(false);updateUI();haptic();}
+function closeVipDeal(){if(state.viewing||!activeVip)return;const amount=companyIncomeFor()*15;companyRecordReceipt(amount);state.prestige+=5;floaters.push({x:activeVip.x,y:activeVip.y,amount,t:performance.now()});spawnFloatingReward?.(activeVip.x+.5,activeVip.y+.5,"+"+money(amount),"gold");officeAudio?.play("cash");activeVip=null;const msg="СДЕЛКА! +"+money(amount)+" · +5 престижа";showNotice(msg);addEventFeed(msg);save();syncPlayer(false);updateUI();haptic();}
 // Employee needs are applied per workstation inside incomeFor(), not to passive furniture income.
 let gameFrameId=0,lastBalanceDisplayAt=0,lastIncomeRecalcAt=0,cachedGameIncome=0,cachedGameGrossIncome=0;
 function scheduleGameLoop(){if(!gameFrameId&&!document.hidden)gameFrameId=window.setTimeout(()=>tick(performance.now()),50);}
@@ -10209,8 +10369,14 @@ if(!state.viewing){
     cachedGameGrossIncome=finance.grossIncomePerSecond;
     lastIncomeRecalcAt=now;
    }
+   const reserveRate=window.OfficeEconomy?.calculateReserveYieldPerSecond?.(state.treasuryReserve,state.companyPolicy)||0;
+   if(reserveRate>0){
+    const yieldDelta=reserveRate*dt;
+    state.treasuryReserve=(Number(state.treasuryReserve)||0)+yieldDelta;
+    state.totalEarned=(Number(state.totalEarned)||0)+yieldDelta;
+   }
    const flow=cachedGameIncome;
-   if(Math.abs(flow)>0.000001||cachedGameGrossIncome>0){
+   if(Math.abs(flow)>0.000001||cachedGameGrossIncome>0||reserveRate>0){
     const delta=flow*dt;
     const settled=window.OfficeEconomy.settleCashFlow(state.balance,state.treasuryReserve,delta);state.balance=settled.balance;state.treasuryReserve=settled.reserve;
     state.totalEarned=(Number(state.totalEarned)||0)+cachedGameGrossIncome*dt;
@@ -10219,7 +10385,13 @@ if(!state.viewing){
      incomeTimer=0;
      if(!battleOverlayOpen){
       const workers=state.layout.filter(o=>o.type==="desk");
-      workers.forEach(o=>floaters.push({x:o.x,y:o.y,amount:25,t:now}));
+      const perDeskBase=Math.max(1,Math.round((cachedGameIncome*3)/Math.max(1,workers.length)));
+      workers.slice(0,4).forEach((o,idx)=>{
+       const deskRate=Math.max(1,Math.round(((TYPES.desk?.base||15)+(Number(o.baseBonus)||0))*3));
+       const amt=workers.length?perDeskBase:deskRate;
+       floaters.push({x:o.x,y:o.y,amount:amt,t:now});
+       if(idx<3&&floorPageActive&&!towerOverviewActive)spawnFloatingReward?.(o.x+.5,o.y+.5,"+"+money(amt),"emerald");
+      });
       updateUI();
      }
      localSave();
@@ -10298,13 +10470,6 @@ function sysadminSetBroken(o,value){
  if(!o)return;
  setDeskBrokenVisual(o.id||sysadminDeskKey(o),!!value);
  if(!value)sysadminRepairCoachDone();
-}
-function sysadminCleanupRemovedDesk(o){
- if(!o||o.type!=="desk")return;
- delete sysadminBrokenDesks[sysadminDeskKey(o)];
- try{localStorage.setItem("office_broken_desks_v1",JSON.stringify(sysadminBrokenDesks));}catch(error){}
- delete cyberSecurityState.activeDebuffs.blockedDesks[o.id];
- sysadminRepairCoachDone();
 }
 
 function sysadminNotify(msg,success=false){if(success&&typeof showNotice==="function"){showNotice(msg);return;}if(typeof toast==="function")toast(msg);else console.info(msg);}
@@ -10821,7 +10986,7 @@ let towerOrbitYaw=.55,towerOrbitPitch=.58,towerOrbitZoom=1.04,towerOrbitPanX=0,t
  };
  if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",attach,{once:true});else attach();
 })()
-function endgameResetCompany(startAt="floor1",capital=2500){
+function endgameResetCompany(startAt="garage",capital=2500){
  const persistent=state.endgame,battle=state.towerBattle;
  const campaignProgress=state.campaignProgress&&typeof state.campaignProgress==="object"&&!Array.isArray(state.campaignProgress)?{...state.campaignProgress}:{};
  resetCorporateProgressState();
@@ -10837,7 +11002,7 @@ function endgameResetCompany(startAt="floor1",capital=2500){
  officeEndgameUI?.render();
 }
 function endgameStartDistrictBattle(districtId){
- if(!officeEndgameMap||!officeEndgameClans?.getHolding()){toast("Для захвата районов нужен клан");return false;}
+ if(!officeEndgameMap||!officeEndgameClans?.getHolding()){toast("Для захвата районов нужен корпоративный холдинг");return false;}
  const gate=officeEndgameMap.canAttack(districtId);if(!gate.ok){toast(gate.reason==="owned"?"Этот район уже под вашим контролем":"Выберите доступный район");return false;}
  if(towerBattleMenuPhase==="battle"||towerBattleMenuPhase==="live"){toast("Сначала завершите активный бой");return false;}
  if(towerBattleMenuPhase==="searching")towerBattleCancelSearch();
@@ -10893,7 +11058,7 @@ applyEndgameTowerSkin(state.towerSkinId||"standard");
 setInterval(()=>{
  const clanChanged=officeEndgameClans?.tick();
  const changed=officeEndgameMap?.tick();
- if(changed||clanChanged||$("page-clan")?.classList.contains("active"))officeEndgameUI?.render();
+ if(changed||clanChanged||$("page-business")?.classList.contains("active"))officeEndgameUI?.render();
 },15000);
 window.__officeIntroBridge={
  getPlayerId:()=>String(playerId),
@@ -11114,11 +11279,14 @@ body.office-intro-playing #officeGrowthCinematic{display:block!important;visibil
   if(storyTitle)storyTitle.textContent=first.title;
   if(storyCopy)storyCopy.textContent=first.copy;
  }
- function updateStoryCaptions(){
-  if(!active||!video||!storyCaption||!finalTitle)return;
-  const duration=Number(video.duration),time=Number(video.currentTime);
+ let fallbackTimer=0;
+ function stopFallbackTimeline(){if(fallbackTimer){clearInterval(fallbackTimer);fallbackTimer=0;}}
+ function updateStoryCaptions(timeOverride,durationOverride){
+  if(!active||!storyCaption||!finalTitle)return;
+  const duration=Number.isFinite(durationOverride)?durationOverride:Number(video?.duration);
+  const time=Number.isFinite(timeOverride)?timeOverride:Number(video?.currentTime);
   if(!Number.isFinite(duration)||duration<=0||!Number.isFinite(time))return;
-  const finalWindow=Math.min(5.3,Math.max(3.2,duration*.18));
+  const finalWindow=Math.min(5.3,Math.max(2.6,duration*.22));
   const showFinal=time>=Math.max(0,duration-finalWindow);
   if(showFinal){
    storyCaption.classList.add("is-hidden");
@@ -11150,13 +11318,20 @@ body.office-intro-playing #officeGrowthCinematic{display:block!important;visibil
   updateStoryCaptions();
  }
  function showPlaybackError(error){
-  console.warn("Office intro MP4 playback failed.",error||video?.error||"Unknown media error");
+  console.warn("Office intro MP4 unavailable, starting procedural showcase.",error||video?.error||"Media fallback");
   overlay?.classList.remove("needs-gesture");
   overlay?.classList.add("video-error");
-  if(status){
-   status.hidden=false;
-   status.textContent="Не удалось загрузить видео. Проверьте подключение или продолжите в игру.";
-  }
+  if(status)status.hidden=true;
+  stopFallbackTimeline();
+  const started=performance.now(),totalSec=9.5;
+  fallbackTimer=window.setInterval(()=>{
+   if(!active){stopFallbackTimeline();return;}
+   const elapsed=(performance.now()-started)/1000;
+   const frac=Math.max(0,Math.min(1,elapsed/totalSec));
+   if(progressFill)progressFill.style.transform="scaleX("+frac+")";
+   updateStoryCaptions(Math.min(totalSec,elapsed),totalSec);
+   if(elapsed>=totalSec){stopFallbackTimeline();}
+  },80);
  }
  function onPlayRejected(error){
   if(!active)return;
@@ -11173,6 +11348,7 @@ body.office-intro-playing #officeGrowthCinematic{display:block!important;visibil
  function enterGame(result={}){
   if(result.completed===true||result.skipped===true)markSeen();window.__officeIntroCompleted=true;
   active=false;
+  stopFallbackTimeline();
   resetStoryCaptions();
   try{video?.pause();}catch(e){}
   overlay?.classList.remove("active","needs-gesture","video-error");
@@ -11195,6 +11371,7 @@ body.office-intro-playing #officeGrowthCinematic{display:block!important;visibil
     if(id)localStorage.setItem("office_tutorial_pending:"+id,"1");
    }catch(e){}
   }
+  stopFallbackTimeline();
   active=true;
   window.__officeIntroCompleted=false;
   resetStoryCaptions();
@@ -11222,6 +11399,7 @@ body.office-intro-playing #officeGrowthCinematic{display:block!important;visibil
  }
  function closeIntro(){
   active=false;
+  stopFallbackTimeline();
   try{video?.pause();}catch(e){}
   overlay?.classList.remove("active","needs-gesture","video-error");
   overlay?.setAttribute("aria-hidden","true");
@@ -11431,7 +11609,7 @@ body.office-intro-playing #officeGrowthCinematic{display:block!important;visibil
    const menu=document.getElementById("navMoreMenu"),button=document.getElementById("navMoreButton");
    if(!menu?.classList.contains("show"))button?.click();
    menu?.querySelector('.nav-more-link[data-page="'+item.openMore+'"]')?.click();
-  }else if(!route.highlightOnly&&typeof window.__officeTutorialNavigate==="function"){
+  }else if(typeof window.__officeTutorialNavigate==="function"){
    window.__officeTutorialNavigate(route);
   }
   const target=item.target;
@@ -11447,7 +11625,7 @@ body.office-intro-playing #officeGrowthCinematic{display:block!important;visibil
    {title:"Твоя стартовая база",copy:"Это гараж — первая точка развития корпорации. Здесь ты разместишь первых сотрудников, а затем превратишь площадку в полноценный офис.",route:{"page":"floor","section":"ОФИС","subsection":"СТАРТОВАЯ ПЛОЩАДКА"},target:null,button:"Начать",art:'<svg viewBox="0 0 520 132" preserveAspectRatio="xMidYMid meet"><defs><linearGradient id="garageWall" x2="0" y2="1"><stop stop-color="#41647b"/><stop offset="1" stop-color="#172f45"/></linearGradient><linearGradient id="garageGlass" x2="1" y2="1"><stop stop-color="#75d9dc" stop-opacity=".82"/><stop offset="1" stop-color="#1b526c" stop-opacity=".72"/></linearGradient><linearGradient id="garageFloor" x2="0" y2="1"><stop stop-color="#506b7e"/><stop offset="1" stop-color="#172b3b"/></linearGradient><linearGradient id="garageCar" x2="0" y2="1"><stop stop-color="#eac47a"/><stop offset="1" stop-color="#98612f"/></linearGradient><filter id="garageGlow"><feGaussianBlur stdDeviation="5"/></filter></defs><ellipse cx="260" cy="111" rx="190" ry="15" fill="#061321" opacity=".8"/><path d="M92 80 218 19h191l54 45-126 50H151Z" fill="url(#garageFloor)" stroke="#66869a" stroke-width="1.5"/><path d="m130 77 103-49h154l48 35-104 43H170Z" fill="#0c1d2c" stroke="#7193a5" stroke-width="2"/><path d="m149 72 88-40h135l37 28-88 38H181Z" fill="url(#garageWall)" stroke="#8ab2bd" stroke-width="1.5"/><path d="m243 32 129 0 37 28-1 35-127 0-38-22Z" fill="#10283c" stroke="#84b2bf" stroke-width="2"/><path d="m253 39 111 0 29 22-1 27-110 0-29-17Z" fill="url(#garageGlass)" stroke="#8be2da" stroke-width="1.3"/><path d="M309 40v47m-54-30 139 0" stroke="#b7f3e7" stroke-opacity=".48" stroke-width="2"/><path d="m156 72 87-40v55l-87 39Z" fill="#24445b" stroke="#7898a9" stroke-width="1.5"/><path d="m171 71 59-27v35l-59 27Z" fill="#112638" stroke="#5d8296"/><path d="M177 75 225 53v4l-48 23m0 7 48-22v4l-48 22m0 7 48-22v4l-48 22" fill="none" stroke="#7897a4" stroke-width="1.6"/><path d="m125 82 31-15v40l-31 13Z" fill="#142d42" stroke="#6b8fa0"/><path d="m128 85 25-12v29l-25 11Z" fill="#1e5c70"/><path d="m135 91 12-6v15l-12 6Z" fill="#7be0cd" opacity=".8"/><path d="m230 22 178 0 20 14-181 0Z" fill="#8ca7b2"/><path d="m239 19 153 0 17 7-155 0Z" fill="#d2bd8e"/><path d="m250 14 116 0 14 5-117 0Z" fill="#fff0c8" opacity=".8"/><path d="M283 15h64" stroke="#61ddcf" stroke-width="3" stroke-linecap="round" filter="url(#garageGlow)" opacity=".8"/><path d="m185 94 83-38 99 40-83 34Z" fill="#20394b" stroke="#6e91a4"/><g class="art-float"><path d="m230 91 35-17 58 22-36 19Z" fill="url(#garageCar)" stroke="#f4d396" stroke-width="1.6"/><path d="m241 86 23-11 38 14-24 12Z" fill="#17344a" stroke="#9cd8d7"/><path d="m268 75 17-8 22 8-17 9Z" fill="#20556a"/><path d="m228 91 2 10 56 19 2-6m35-20 1 10-37 18" fill="none" stroke="#9b6b3d" stroke-width="2"/><ellipse cx="250" cy="108" rx="9" ry="5" fill="#0b1722" stroke="#8ba3af" stroke-width="2"/><ellipse cx="307" cy="115" rx="9" ry="5" fill="#0b1722" stroke="#8ba3af" stroke-width="2"/><path d="m232 93 9 2m64 16 8-2" stroke="#ffe0a2" stroke-width="3" stroke-linecap="round"/></g><path d="m405 70 27-13 18 9-27 13Z" fill="#d7b16d"/><path d="m414 70 17-8 8 4-17 9Z" fill="#fff0c8"/><path d="m105 108 54-23 13 6-54 25Z" fill="#77d7ca" opacity=".35"/><path d="m91 80 36 17m292-15 28 11" stroke="#86d7d0" stroke-width="2" opacity=".7"/><text x="281" y="56" fill="#e1fff7" font-size="7" font-weight="800" letter-spacing="2">OFFICE / GARAGE 01</text><text x="155" y="125" fill="#9bb6c5" font-size="7" letter-spacing="2">STARTER BASE</text></svg>'},
    {title:"Открой строительство",copy:"Нажми «Строить» внизу экрана. В карточках каталога указаны цена и практический эффект каждого объекта.",route:{"page":"floor","section":"ОФИС","subsection":"КАТАЛОГ · СТРОИТЕЛЬСТВО"},target:"#openShop",button:"Открыть каталог",art:'<svg viewBox="0 0 520 132"><rect x="144" y="6" width="232" height="120" rx="14" fill="#142b42" stroke="#83afc0"/><rect x="160" y="18" width="200" height="18" rx="6" fill="#203d56"/><g class="art-float"><rect x="164" y="48" width="55" height="65" rx="8" fill="#213e54" stroke="#69c8c0"/><path d="m178 81 13-15 13 15v20h-26Z" fill="#4d9eac"/><rect x="234" y="48" width="55" height="65" rx="8" fill="#213e54" stroke="#d7ae69"/><rect x="249" y="62" width="25" height="22" rx="3" fill="#d7ae69"/><rect x="304" y="48" width="55" height="65" rx="8" fill="#213e54" stroke="#8c81d2"/><path d="m316 91 14-26 16 26Z" fill="#8c81d2"/></g><path d="M115 65h22m-11-11v22m260-11h22m-11-11v22" stroke="#59d3c7" stroke-width="3" class="art-glow"/></svg>'},
    {title:"Выбери IT-стол",copy:"Оставь категорию «Персонал» и выбери IT-стол первого уровня за $1 000. Вместе с ним появится первый сотрудник.",route:{"page":"floor","category":"personnel","section":"ОФИС","subsection":"СТРОИТЕЛЬСТВО · ПЕРСОНАЛ"},target:'#shop [data-type="desk"]',button:"Выбрать IT-стол",art:'<svg viewBox="0 0 520 132"><path d="M137 101h246M165 94V65h190v29" fill="none" stroke="#b48b58" stroke-width="7"/><rect x="221" y="15" width="76" height="52" rx="5" fill="#152b3e" stroke="#6de0d0" stroke-width="3"/><rect x="229" y="23" width="60" height="36" rx="2" fill="#1e7481"/><path d="m239 49 12-10 9 6 14-13" fill="none" stroke="#c1f3df" stroke-width="3"/><g class="art-float"><circle cx="187" cy="42" r="15" fill="#d5a77c"/><path d="M171 40q16-28 32 0v5h-32Z" fill="#24364a"/><path d="M166 93q4-36 22-36 20 0 24 36Z" fill="#437d9a"/></g><path d="M324 93V75m-8 9 8-9 8 9" stroke="#56d8b8" stroke-width="3" fill="none" class="art-glow"/></svg>'},
-   {title:"Размести первое рабочее место",copy:"Передвинь полупрозрачный IT-стол на свободную клетку пола. Когда контур станет зелёным, нажми «Установить». Подсветка показывает кнопку подтверждения.",route:{"page":"floor","closeShop":true,"section":"ОФИС","subsection":"РАЗМЕЩЕНИЕ · СЕТКА"},target:"#previewAccept",button:"",waitForPlacement:true,art:'<svg viewBox="0 0 520 132"><path d="M122 95 259 30 398 93 258 128Z" fill="#1b344a" stroke="#7899ad"/><path d="m168 73 92-44 92 42-93 45Z" fill="none" stroke="#6b8da2" stroke-dasharray="5 6"/><path d="m168 73 92 43V88l-92-43Z" fill="#4b9d91" fill-opacity=".26" stroke="#5fe0b8" stroke-width="2"/><g class="art-float"><path d="m199 68 55-25 62 25-57 28Z" fill="#a7e4c9" fill-opacity=".35" stroke="#63dfb7" stroke-width="2"/></g><path d="m365 24 12 12 24-29" fill="none" stroke="#67e5b7" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" class="art-glow"/></svg>'},
+   {title:"Размести первое рабочее место",copy:"Передвинь полупрозрачный IT-стол на свободную клетку пола. Когда контур станет зелёным, нажми «Установить». Подсветка показывает кнопку подтверждения.",route:{"page":"floor","category":"personnel","section":"ОФИС","subsection":"РАЗМЕЩЕНИЕ · СЕТКА"},target:"#previewAccept",button:"",waitForPlacement:true,art:'<svg viewBox="0 0 520 132"><path d="M122 95 259 30 398 93 258 128Z" fill="#1b344a" stroke="#7899ad"/><path d="m168 73 92-44 92 42-93 45Z" fill="none" stroke="#6b8da2" stroke-dasharray="5 6"/><path d="m168 73 92 43V88l-92-43Z" fill="#4b9d91" fill-opacity=".26" stroke="#5fe0b8" stroke-width="2"/><g class="art-float"><path d="m199 68 55-25 62 25-57 28Z" fill="#a7e4c9" fill-opacity=".35" stroke="#63dfb7" stroke-width="2"/></g><path d="m365 24 12 12 24-29" fill="none" stroke="#67e5b7" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" class="art-glow"/></svg>'},
    {title:"Открой карточку сотрудника",copy:"Первый сотрудник уже на месте. Нажми прямо на его рабочее место в 3D, чтобы открыть личную карточку и посмотреть состояние.",route:{"page":"floor","section":"ОФИС","subsection":"3D · РАБОЧЕЕ МЕСТО"},target:null,button:"",waitForEmployee:true,art:'<svg viewBox="0 0 520 132"><path d="m132 100 130-62 127 61-128 36Z" fill="#203c51" stroke="#799eb0"/><path d="m205 79 53-25 58 26-54 27Z" fill="#936a43" stroke="#e6c58e"/><rect x="232" y="20" width="54" height="45" rx="5" fill="#142c40" stroke="#77dbd0" stroke-width="3"/><rect x="238" y="26" width="42" height="31" rx="2" fill="#176071"/><circle cx="337" cy="56" r="13" fill="#d6a57d"/><path d="M322 53q15-24 30 0v5h-30Z" fill="#293d53"/><path d="M317 101q3-36 20-36t20 36Z" fill="#398a9a"/><path d="m373 26 12 12 23-25" stroke="#65d9c8" stroke-width="4" fill="none" stroke-linecap="round" class="art-glow"/></svg>'},
    {title:"Карточка сотрудника",copy:"Здесь видны настроение, бодрость, сытость и вода. При первом открытии нового типа сотрудника появится отдельная полезная подсказка. Нажми «К вкладкам», чтобы продолжить.",route:{"page":"floor","section":"ОФИС","subsection":"КАРТОЧКА · СОСТОЯНИЕ"},target:null,button:"К вкладкам",art:'<svg viewBox="0 0 520 132"><rect x="145" y="10" width="230" height="112" rx="13" fill="#14283b" stroke="#6d9db0"/><circle cx="190" cy="53" r="19" fill="#d9aa81"/><path d="M170 50q20-31 40 0v7h-40Z" fill="#24394d"/><path d="M164 109q5-42 26-42 22 0 27 42Z" fill="#3c8292"/><g fill="#b9d4df"><rect x="235" y="35" width="105" height="7" rx="3"/><rect x="235" y="52" width="75" height="5" rx="2"/><rect x="235" y="67" width="112" height="5" rx="2"/></g><rect x="235" y="85" width="112" height="9" rx="4" fill="#263e53"/><rect x="235" y="85" width="77" height="9" rx="4" fill="#55cbb1"/><path d="m357 25 10 10 19-21" stroke="#f3cb7c" stroke-width="4" fill="none" stroke-linecap="round"/></svg>'},
    {title:"Ориентируйся по вкладкам",copy:"Карточка сотрудника закрывается автоматически. Внизу — «Офис», «Игрок», «Развитие» и «Бой». В «Ещё» — бизнес, рейтинг и настройки.",route:{"page":"floor","section":"НАВИГАЦИЯ","subsection":"ОСНОВНОЕ МЕНЮ · РАЗДЕЛ «ЕЩЁ»"},target:".bottom-nav",button:"Дальше",complete:true,art:'<svg viewBox="0 0 520 132"><rect x="105" y="27" width="310" height="78" rx="18" fill="#14283b" stroke="#7097a9"/><g fill="#203e54" stroke="#547b90"><rect x="119" y="39" width="57" height="53" rx="9"/><rect x="190" y="39" width="57" height="53" rx="9"/><rect x="261" y="39" width="57" height="53" rx="9"/><rect x="332" y="39" width="69" height="53" rx="9"/></g><g stroke="#75dfcf" stroke-width="3" fill="none"><path d="M137 57h22v22h-22zM208 59a9 9 0 1 1 18 0v17h-18zM276 76l13-18 13 18M350 65h30m-15-15v30"/></g><path d="M119 17h282" stroke="#d7b16d" stroke-width="3" stroke-linecap="round"/></svg>'}
@@ -11462,11 +11640,11 @@ body.office-intro-playing #officeGrowthCinematic{display:block!important;visibil
    {title:"Зарабатывай на контрактах",copy:"Нажми «Ещё» → «Бизнес». Принимай заказы, выполняй условия до срока и забирай награду. Для проектных контрактов назначай подходящих специалистов.",route:{"page":"business","jump":"businessOffers","section":"ЕЩЁ → БИЗНЕС","subsection":"ПРЕДЛОЖЕНИЯ · КОНТРАКТЫ"},target:'.business-nav [data-business-jump="businessOffers"]',openMore:"business",button:"Дальше",art:'<svg viewBox="0 0 520 132"><rect x="188" y="12" width="144" height="108" rx="10" fill="#172e43" stroke="#73a8ba"/><rect x="207" y="27" width="106" height="12" rx="4" fill="#31556c"/><path d="M208 52h100m-100 16h74m-74 16h91" stroke="#b4cbd7" stroke-width="5" stroke-linecap="round"/><circle cx="298" cy="94" r="13" fill="#2f8d7f"/><path d="m291 94 5 5 10-12" stroke="#e0fff5" stroke-width="3" fill="none" stroke-linecap="round"/></svg>'},
    {title:"Открывай развитие и специализации",copy:"Открывай узлы по требованиям. После этапа V выбери специализацию: IT, медиа, агентство, торговля или инвестиции. Завершив главную ветку, развивай корпорацию через диверсификацию.",route:{"page":"development","node":"stage5","section":"РАЗВИТИЕ","subsection":"СПЕЦИАЛИЗАЦИИ · ЭТАП V"},target:'#devMapNodes [data-dev-node="stage5"]',button:"Дальше",art:'<svg viewBox="0 0 520 132"><g fill="#17384b" stroke="#63d7c6" stroke-width="3"><circle cx="130" cy="65" r="22"/><circle cx="260" cy="28" r="22"/><circle cx="260" cy="102" r="22"/><circle cx="390" cy="65" r="22"/></g><path d="m152 59 86-25m-86 43 86 20m44-69 72 31m-72 43 72-31" stroke="#8db3c2" stroke-width="4" fill="none"/><g fill="#e9c47d"><circle cx="130" cy="65" r="7"/><circle cx="260" cy="28" r="7"/><circle cx="260" cy="102" r="7"/><circle cx="390" cy="65" r="7"/></g></svg>'},
    {title:"Работай с фондовым рынком",copy:"Нажми «Ещё» → «Биржа». Изучай котировки, покупай и продавай акции; учитывай комиссию 1% и забирай дивиденды.",route:{"page":"exchange","section":"ЕЩЁ → БИРЖА","subsection":"АКЦИИ · ПОРТФЕЛЬ · ДИВИДЕНДЫ"},target:"#exchangeCompanies .company",openMore:"exchange",button:"Дальше",art:'<svg viewBox="0 0 520 132"><path d="M118 96h284" stroke="#446a80" stroke-width="3"/><path d="m130 82 57-26 48 13 57-42 51 24 48-31" fill="none" stroke="#62dbc4" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><g fill="#e9c37d"><circle cx="187" cy="56" r="5"/><circle cx="235" cy="69" r="5"/><circle cx="292" cy="27" r="5"/><circle cx="343" cy="51" r="5"/><circle cx="391" cy="20" r="5"/></g></svg>'},
-   {title:"Освой арену и рейтинговую лигу",copy:"Нажми «Бой» в нижней навигации, чтобы самостоятельно открыть арену. Кнопка подсвечена — переход не выполняется автоматически.",route:{"highlightOnly":true,"section":"БОЙ","subsection":"АРЕНА И РЕЙТИНГОВАЯ ЛИГА"},target:".battle-nav-btn",button:"Дальше",art:'<svg viewBox="0 0 520 132"><path d="M145 104 260 19l115 85-115 18Z" fill="#183a50" stroke="#72a9b9" stroke-width="2"/><path d="m174 93 86-51 86 51" fill="none" stroke="#62dac5" stroke-width="4"/><path d="M260 48v41m-18-20 18-21 18 21" stroke="#e8c47e" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round"/><circle cx="260" cy="69" r="10" fill="#245f6b" stroke="#b2f3e5" stroke-width="2"/></svg>'},
+   {title:"Освой арену и рейтинговую лигу",copy:"В «Бою» проверь конфигурацию башни. Тренируйся против ИИ; рейтинговые матчи меняют ELO. Сначала изучи умения, щиты и тайминг атак в тренировочном режиме.",route:{"page":"battle","section":"БОЙ","subsection":"ТРЕНИРОВКА · РЕЙТИНГОВАЯ ЛИГА"},target:"#tbBattlePracticeButton",button:"Дальше",art:'<svg viewBox="0 0 520 132"><path d="M145 104 260 19l115 85-115 18Z" fill="#183a50" stroke="#72a9b9" stroke-width="2"/><path d="m174 93 86-51 86 51" fill="none" stroke="#62dac5" stroke-width="4"/><path d="M260 48v41m-18-20 18-21 18 21" stroke="#e8c47e" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round"/><circle cx="260" cy="69" r="10" fill="#245f6b" stroke="#b2f3e5" stroke-width="2"/></svg>'},
    {title:"Расширяй башню через лифт",copy:"Построй до пяти физических этажей. У каждого своя планировка, лифт переключает активный офис. После покупки Этаж 01 гараж сменится офисом; стиль башни выбирается в архитектуре.",route:{"page":"office","section":"ИГРОК","subsection":"БАШНЯ · ЛИФТ И ФИЗИЧЕСКИЕ ЭТАЖИ"},target:"#buildingFloorPurchaseCard",button:"Дальше",art:'<svg viewBox="0 0 520 132"><g stroke="#78b7c3" stroke-width="2"><rect x="202" y="72" width="116" height="43" fill="#17394f"/><rect x="215" y="43" width="90" height="29" fill="#1b5265"/><rect x="228" y="18" width="64" height="25" fill="#22697a"/></g><g stroke="#a8e8db" stroke-width="3"><path d="M214 87h92M214 100h92M226 55h68M240 30h40"/></g><path d="M260 18V4" stroke="#e5c27c" stroke-width="3"/><circle cx="260" cy="4" r="4" fill="#e5c27c"/></svg>'},
-   {title:"Проведи IPO и перероди корпорацию",copy:"Для IPO нужны пять этажей с Пентхаусом и минимум $250 000. Перерождение начинает новый цикл, сохраняя пожизненные звёзды, акции, постоянные перки и открытые стили башни.",route:{"page":"clan","endgameTab":"ipo","section":"ЕЩЁ → КЛАН","subsection":"IPO · ПЕРЕРОЖДЕНИЕ"},target:'#officeEndgame [data-eg-tab="ipo"]',button:"Дальше",art:'<svg viewBox="0 0 520 132"><circle cx="260" cy="66" r="43" fill="#17384d" stroke="#d8b36c" stroke-width="3"/><circle cx="260" cy="66" r="28" fill="none" stroke="#63d8c6" stroke-width="4" stroke-dasharray="9 6"/><path d="M260 25v24m0 34v24m-41-41h24m34 0h24" stroke="#e8c57e" stroke-width="4" stroke-linecap="round"/><text x="260" y="71" fill="#fff0c9" font-size="16" font-weight="800" text-anchor="middle">IPO</text></svg>'},
-   {title:"Вступи в клан и развивай общую казну",copy:"Создай клан за $25 000 или вступи в действующий. Взносы и доход районов пополняют общую казну, командный опыт открывает постоянные бонусы всем участникам.",route:{"page":"clan","endgameTab":"clan","section":"ЕЩЁ → КЛАН","subsection":"УЧАСТНИКИ · ОБЩАЯ КАЗНА"},target:'#officeEndgame [data-eg-clan-tab="overview"]',button:"Дальше",art:'<svg viewBox="0 0 520 132"><g fill="#17384d" stroke="#6fd9ca" stroke-width="3"><circle cx="260" cy="35" r="17"/><circle cx="190" cy="91" r="15"/><circle cx="330" cy="91" r="15"/></g><path d="M246 48 205 79m69-31 41 31" stroke="#dcb873" stroke-width="4"/><rect x="226" y="76" width="68" height="34" rx="8" fill="#244f63" stroke="#dcb873" stroke-width="2"/><path d="M239 88h42m-42 10h42" stroke="#f0d398" stroke-width="3"/></svg>'},
-   {title:"Борись за районы и удерживай их",copy:"Набери 100% влияния, чтобы захватить район и получить бонус. Конкурирующие кланы могут атаковать владения; укрепляй оборону за $5 000 из общей казны (+18 защиты), а не из личного баланса.",route:{"page":"clan","endgameTab":"districts","section":"ЕЩЁ → КЛАН","subsection":"РАЙОНЫ · КОНТРОЛЬ ГОРОДА"},target:'#officeEndgame [data-eg-clan-tab="districts"]',button:"Завершить обучение",art:'<svg viewBox="0 0 520 132"><path d="M260 14 324 38v35c0 25-27 42-64 55-37-13-64-30-64-55V38Z" fill="#1a4056" stroke="#e0ba75" stroke-width="3"/><path d="m260 33 12 24 27 4-20 19 5 27-24-13-24 13 5-27-20-19 27-4Z" fill="#63d8c6"/><circle cx="260" cy="69" r="56" fill="none" stroke="#6e9fb1" stroke-width="2" stroke-dasharray="5 6"/></svg>'}
+   {title:"Проведи IPO и перероди корпорацию",copy:"Для IPO нужны пять этажей с Пентхаусом и минимум $250 000. Перерождение начинает новый цикл, сохраняя пожизненные звёзды, акции, постоянные перки и открытые стили башни.",route:{"page":"business","endgameTab":"ipo","section":"ЕЩЁ → БИЗНЕС","subsection":"ЭНДГЕЙМ · IPO"},target:'#officeEndgame [data-eg-tab="ipo"]',button:"Дальше",art:'<svg viewBox="0 0 520 132"><circle cx="260" cy="66" r="43" fill="#17384d" stroke="#d8b36c" stroke-width="3"/><circle cx="260" cy="66" r="28" fill="none" stroke="#63d8c6" stroke-width="4" stroke-dasharray="9 6"/><path d="M260 25v24m0 34v24m-41-41h24m34 0h24" stroke="#e8c57e" stroke-width="4" stroke-linecap="round"/><text x="260" y="71" fill="#fff0c9" font-size="16" font-weight="800" text-anchor="middle">IPO</text></svg>'},
+   {title:"Вступи в холдинг и развивай общую казну",copy:"Создай холдинг за $25 000 или вступи в другой. Казна общая: взносы и доход районов пополняют бюджет, опыт повышает уровень и открывает постоянные корпоративные бонусы.",route:{"page":"business","endgameTab":"holding","section":"ЕЩЁ → БИЗНЕС","subsection":"ХОЛДИНГ · ОБЩАЯ КАЗНА"},target:'#officeEndgame [data-eg-tab="holding"]',button:"Дальше",art:'<svg viewBox="0 0 520 132"><g fill="#17384d" stroke="#6fd9ca" stroke-width="3"><circle cx="260" cy="35" r="17"/><circle cx="190" cy="91" r="15"/><circle cx="330" cy="91" r="15"/></g><path d="M246 48 205 79m69-31 41 31" stroke="#dcb873" stroke-width="4"/><rect x="226" y="76" width="68" height="34" rx="8" fill="#244f63" stroke="#dcb873" stroke-width="2"/><path d="M239 88h42m-42 10h42" stroke="#f0d398" stroke-width="3"/></svg>'},
+   {title:"Борись за районы и удерживай их",copy:"Набери 100% влияния, чтобы захватить район и получить его бонус. ИИ-холдинги могут атаковать владения; усиливай оборону за $5 000 из общей казны (+18 защиты), а не из личного баланса.",route:{"page":"business","endgameTab":"map","section":"ЕЩЁ → БИЗНЕС","subsection":"КАРТА ГОРОДА · РАЙОНЫ"},target:'#officeEndgame [data-eg-tab="map"]',button:"Завершить обучение",art:'<svg viewBox="0 0 520 132"><path d="M260 14 324 38v35c0 25-27 42-64 55-37-13-64-30-64-55V38Z" fill="#1a4056" stroke="#e0ba75" stroke-width="3"/><path d="m260 33 12 24 27 4-20 19 5 27-24-13-24 13 5-27-20-19 27-4Z" fill="#63d8c6"/><circle cx="260" cy="69" r="56" fill="none" stroke="#6e9fb1" stroke-width="2" stroke-dasharray="5 6"/></svg>'}
   ];
   stageCount=stages.length;
   const item=stages[index];if(!item)return finish();step=index;if(index===6)document.getElementById("upgradeCard")?.classList.remove("show");active=true;root.classList.add("show");document.body.classList.add("office-tutorial-active");
@@ -12233,3 +12411,52 @@ body.floor-scene-transition #threeRoom{filter:blur(1.1px) brightness(1.14);opaci
 #officeTutorial .tutorial-progress i{display:block!important;width:0;height:100%;border-radius:inherit;background:linear-gradient(90deg,#57cdbb,#e9c27b)!important;box-shadow:0 0 8px rgba(87,205,187,.4)!important;transition:width .24s ease!important}
 @media(prefers-reduced-motion:reduce){#officeTutorial .tutorial-progress i{transition:none!important}}
 </style>
+<style id="office-tycoon-overhaul-2026">
+:root{
+ --tycoon-obsidian:#091321;
+ --tycoon-surface:#0f1f33;
+ --tycoon-surface-2:#142840;
+ --tycoon-brass:#e7b860;
+ --tycoon-brass-soft:rgba(231,184,96,.34);
+ --tycoon-emerald:#4ad6c0;
+ --tycoon-border:rgba(130,174,205,.22);
+ --tycoon-text:#edf3fa;
+ --tycoon-muted:#90a6be;
+}
+body,#app{font-family:"Manrope",Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+#balance,.balance-live-fraction,#income,#prestige,#cabIncome,#cabPrestige,#cabInvest,#portfolio,#exchangeIndexValue,#exchangeUnrealized,#exchangeRealized,#exchangeCash,#exchangeDividendPending,#businessCashAmount,#businessReserveAmount,#businessNetIncome,#businessBaseIncome,.stat strong,.shop .item strong,.hud-synergy-line b,.upgrade-synergy-box b{font-family:"JetBrains Mono","Manrope",monospace;font-variant-numeric:tabular-nums}
+.page.modal-page .panel,.panel{background:linear-gradient(155deg,rgba(15,31,51,.96),rgba(9,19,33,.97));border-color:var(--tycoon-border);box-shadow:0 12px 28px rgba(3,9,18,.42),inset 0 1px rgba(255,255,255,.04)}
+.primary{background:linear-gradient(135deg,#f1c978,#d29a3b);color:#171004;border:1px solid rgba(255,232,179,.4);box-shadow:0 6px 18px rgba(210,154,59,.24)}
+.primary:hover{filter:brightness(1.06)}
+.office-floating-rewards{position:fixed;inset:0;pointer-events:none;z-index:26;overflow:hidden}
+.office-float-chip{position:absolute;transform:translate(-50%,-50%);padding:3px 7px;border-radius:7px;font-family:"JetBrains Mono",monospace;font-size:11px;font-weight:800;letter-spacing:.01em;white-space:nowrap;backdrop-filter:blur(4px);animation:officeFloatRise 1.12s cubic-bezier(.22,.78,.28,1) forwards;will-change:transform,opacity;box-shadow:0 4px 12px rgba(0,0,0,.4)}
+.office-float-chip.tone-emerald{color:#a8ffea;background:rgba(12,56,47,.84);border:1px solid rgba(74,214,192,.48)}
+.office-float-chip.tone-gold{color:#ffe4a8;background:rgba(62,44,14,.88);border:1px solid rgba(231,184,96,.56)}
+.office-float-chip.tone-cyan{color:#bfeaff;background:rgba(14,42,68,.88);border:1px solid rgba(114,192,240,.5)}
+@keyframes officeFloatRise{0%{opacity:0;transform:translate(-50%,-20%) scale(.88)}18%{opacity:1;transform:translate(-50%,-55%) scale(1.04)}100%{opacity:0;transform:translate(-50%,-190%) scale(.96)}}
+.hud-synergy-line{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;margin:4px 0 2px;padding:4px 9px;border-radius:8px;background:rgba(9,19,33,.72);border:1px solid rgba(130,174,205,.18);color:var(--tycoon-muted);font-size:10px;line-height:1.2}
+.hud-synergy-line span{display:inline-flex;align-items:center;gap:4px;white-space:nowrap}
+.hud-synergy-line span+span:before{content:"·";opacity:.45;margin-right:4px}
+.hud-synergy-line b{color:var(--tycoon-emerald);font-weight:700}
+#shop .item{position:relative}
+#shop .shop-roi-chip{display:inline-flex;align-items:center;margin-top:2px;font-size:8.5px;font-weight:700;letter-spacing:.01em;color:#7de6d2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.business-reserve-yield{display:block;margin-top:3px;font-size:10px;font-weight:700;color:#4ad6c0;font-family:"JetBrains Mono",monospace;font-variant-numeric:tabular-nums}
+.business-reserve-presets,.exchange-qty-presets{display:flex;flex-wrap:wrap;gap:6px;margin-top:7px}
+.business-reserve-presets button,.exchange-qty-presets button,#businessRefreshBtn{background:rgba(20,40,64,.9);border:1px solid rgba(130,174,205,.26);color:#d7e5f4;border-radius:8px;padding:6px 9px;font-size:10px;font-weight:700;transition:border-color .15s ease,background .15s ease}
+.business-reserve-presets button:hover:not(:disabled),.exchange-qty-presets button:hover:not(:disabled),#businessRefreshBtn:hover:not(:disabled){border-color:var(--tycoon-brass-soft);background:rgba(32,58,90,.96);color:#fff2d0}
+.exchange-qty-presets{margin-top:8px}
+.exchange-holding-pnl{display:inline-block;margin-left:6px;font-size:10px;font-weight:800;font-family:"JetBrains Mono",monospace}
+.exchange-holding-pnl.up{color:#4ad6c0}.exchange-holding-pnl.down{color:#ff8492}
+.contract-progress-track{height:6px;border-radius:9px;background:#1b2b42;overflow:hidden;margin-top:6px;border:1px solid rgba(130,174,205,.16)}
+.contract-progress-track i{display:block;height:100%;border-radius:inherit;background:linear-gradient(90deg,#4ad6c0,#e7b860);transition:width .3s ease}
+.upgrade-synergy-box{display:flex;flex-wrap:wrap;gap:6px 12px;margin:8px 0 4px;padding:8px 10px;border-radius:10px;background:rgba(12,29,48,.82);border:1px solid rgba(74,214,192,.24);font-size:10.5px;color:#b8cbe0}
+.upgrade-synergy-box b{color:#7de6d2}
+.quick-boost-btn{width:100%;margin-bottom:7px;padding:10px 13px;border-radius:10px;font-size:12px;font-weight:800;background:linear-gradient(135deg,#1d5669,#153a4d);border:1px solid rgba(74,214,192,.48);color:#c5fff4}
+.quick-boost-btn:hover{filter:brightness(1.1)}
+#officeGrowthCinematic.video-error{background:radial-gradient(circle at 20% 25%,rgba(34,79,112,.55),transparent 52%),radial-gradient(circle at 80% 75%,rgba(196,144,54,.28),transparent 55%),linear-gradient(155deg,#060e1a,#0d1b2e 52%,#07111e)}
+#officeGrowthCinematic.video-error #officeGrowthVideo{opacity:0;pointer-events:none}
+#officeGrowthCinematic.video-error:before{content:"";position:absolute;inset:-25%;background:conic-gradient(from 90deg at 50% 50%,transparent,rgba(74,214,192,.12),transparent 42%,rgba(231,184,96,.14),transparent 78%);animation:tycoonIntroGlow 14s linear infinite;pointer-events:none}
+@keyframes tycoonIntroGlow{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.office-float-chip,#officeGrowthCinematic.video-error:before,.contract-progress-track i{animation:none!important;transition:none!important}}
+</style>
+

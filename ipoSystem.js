@@ -6,12 +6,11 @@
  "use strict";
  const MIN_CAPITAL=250000;
  const PERKS={
-  construction:{name:"Архитектурный консалтинг",description:"Снижает стоимость возведения этажей на 7% за уровень (до 28%).",costs:[3,5,7,9],max:4},
-  furniture:{name:"Оптовые закупки",description:"Снижает стоимость мебели и оборудования на 8% за уровень (до 32%).",costs:[3,5,7,9],max:4},
-  attack:{name:"Атакующий пакет акций",description:"+10% к атаке башни за уровень (до 50%).",costs:[4,6,8,10,12],max:5},
-  defense:{name:"Защитный пакет акций",description:"+10% к защите и +3% к защите рейтинга от потерь за уровень.",costs:[4,6,8,10,12],max:5},
-  contracts:{name:"Диверсифицированный портфель",description:"+1 дополнительный слот контрактов за уровень.",costs:[6,10],max:2},
-  income:{name:"Операционная синергия",description:"+10% к доходу всех офисов за уровень (до 50%).",costs:[5,8,12,16,20],max:5}
+  construction:{name:"Архитектурный консалтинг",description:"Снижает стоимость возведения этажей на 3,5% за уровень.",costs:[3,5,7,9],max:4},
+  furniture:{name:"Оптовые закупки",description:"Снижает стоимость мебели и оборудования на 4% за уровень.",costs:[3,5,7,9],max:4},
+  attack:{name:"Атакующий пакет акций",description:"+5% к атаке башни за уровень.",costs:[4,6,8,10,12],max:5},
+  defense:{name:"Защитный пакет акций",description:"+5% к броне башни и защита ELO от потерь.",costs:[4,6,8,10,12],max:5},
+  contracts:{name:"Диверсифицированный портфель",description:"+1 дополнительный слот контрактов за уровень.",costs:[6,10],max:2}
  };
  const SKINS=[
   {id:"standard",name:"Классический",unlock:0,copy:"Фирменная архитектура корпорации",colors:["#718b96","#d6ae6b"]},
@@ -55,10 +54,10 @@
    try{if(typeof settings.save==="function")settings.save();}catch(error){console.warn("IPO save failed",error);}
    try{if(typeof settings.onChange==="function")settings.onChange();}catch(error){console.warn("IPO refresh failed",error);}
   }
-  function perform(startAt="floor1"){
+  function perform(startAt="garage"){
    const gate=getEligibility();if(!gate.ready){const message=gate.reasons.join(" ");if(typeof settings.toast==="function")settings.toast(message);return {ok:false,reason:"locked",message};}
    const state=getState()||{},ipo=getIpo(),offer=getPreview(),cycle=offer.nextCycle;
-   startAt="floor1";
+   if(startAt!=="garage"&&startAt!=="floor1")startAt="garage";
    ipo.lifetimeStars=whole(ipo.lifetimeStars)+offer.stars;
    ipo.availableStars=whole(ipo.availableStars)+offer.stars;
    ipo.shares=whole(ipo.shares)+offer.shares;
