@@ -28,7 +28,7 @@ assert.ok(!html.includes("business-policy-block")&&!html.includes("business-rese
 assert.ok(html.includes("state.balance=Math.max(0,Number(state.balance)||0)+Math.max(0,Number(decoded.treasuryReserve)||0)")&&html.includes("state.balance=Math.max(0,Number(state.balance)||0)+Math.max(0,Number(local.treasuryReserve)||0)"),"Legacy reserve funds migrate to main cash");
 assert.ok(html.includes("const flow=Math.max(0,cachedGameGrossIncome)")&&html.includes("state.balance=Math.max(0,Number(state.balance)||0)+delta"),"Only positive office revenue is added to cash");
 assert.ok(!Object.keys(Economy).some(key=>/Reserve|Policy|settleCashFlow|StaffPayroll/.test(key)),"Reserve and policy APIs removed");
-assert.ok(html.includes("offlineReward+=seconds*finance.netIncomePerSecond"));
+assert.ok(html.includes("offlineReward+=seconds*Math.max(0,finance.grossIncomePerSecond)"));
 assert.ok(html.includes('if(!towerBattleCanFightFromFloor()){toast("Битвы откроются после покупки первого этажа офиса.");return;}'));
 assert.ok(html.includes('battleNav.hidden=!battleAllowed'));
 assert.ok(html.includes("garageInset=0"));
@@ -40,6 +40,5 @@ const syn=Economy.calculateObjectSynergies([
  {type:"desk",x:1,y:1},{type:"coffee",x:2,y:1},{type:"plant_monstera",x:1,y:1.5},{type:"manager",x:4,y:4}
 ],{type:"desk",x:1,y:1});
 assert.ok(syn.receivedBonus>=0.40&&syn.links.length>=2,"Desk receives coffee, decor, and manager floor-wide synergies");
-assert.ok(Economy.calculateReserveYieldPerSecond(100000,"lean")>Economy.calculateReserveYieldPerSecond(100000,"balanced"),"Lean reserve policy yields higher compound reserve returns");
 assert.equal(Economy.calculatePaybackSeconds(1000,20),50);
 console.log("OfficeEconomy: positive-only Tycoon income, synergies, comfort, staff productivity, demand and capital operations passed");
