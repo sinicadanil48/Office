@@ -119,6 +119,9 @@ const cabinetAccessGrid=new Grid(5);
 cabinetAccessGrid.setAccessExclusionZones([{x:0,y:1,w:.5,h:1.5}],["desk","coffee","foodmachine","watercooler"]);
 assert.equal(cabinetAccessGrid.canPlace("desk",{x:0,y:.5,w:1,h:1},0).reason,"blocked-access-zone","desk front interaction cell must not overlap the cabinet zone");
 
+// A 2.5 cm fit tolerance keeps objects flush to the wall while preventing mesh clipping.
+const garageWallFit=Grid.clampBoundsInside({minX:0,maxX:.5,minZ:1,maxZ:1.5},{x:0,z:0,w:5,d:5},.025);
+assert.equal(garageWallFit.valid,true,"a half-cell placement directly beside the garage wall must remain available");
 const garageFit=Grid.clampBoundsInside(
   {minX:-.12,maxX:.72,minZ:-.08,maxZ:.62},
   {x:0,z:0,w:5,d:5},.025
