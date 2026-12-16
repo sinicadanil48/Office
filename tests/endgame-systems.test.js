@@ -12,7 +12,7 @@ function run() {
   assert.equal(Store.modifiers(endgame).incomeMultiplier, 1, "A new account starts without endgame income modifiers");
 
   let hasPenthouse = false;
-  const state = { balance: 249999, prestige: 0, totalEarned: 0, endgame };
+  const state = { balance: 249999, treasuryReserve: 0, prestige: 0, totalEarned: 0, endgame };
   let saved = 0;
   let appliedSkin = "standard";
   let resetArgs = null;
@@ -26,22 +26,32 @@ function run() {
       state.balance = capital;
       state.prestige = 0;
       state.totalEarned = 0;
+      state.treasuryReserve = 0;
     },
     applySkin: skin => { appliedSkin = skin; }
   });
   assert.equal(ipo.MIN_CAPITAL, 250000);
   assert.equal(ipo.canPerform(), false, "IPO is locked without the Penthouse and minimum capital");
+  state.treasuryReserve = 1;
+  assert.equal(ipo.canPerform(), false, "Reserve capital must not bypass the Penthouse requirement");
+  hasPenthouse = true;
+  assert.equal(ipo.canPerform(), true, "The liquidity reserve must count toward the $250,000 IPO threshold");
+  state.treasuryReserve = 0;
   state.balance = 800000;
   assert.equal(ipo.canPerform(), false, "Capital alone must not bypass the fifth-floor gate");
-  hasPenthouse = true;
   assert.equal(ipo.canPerform(), true, "IPO unlocks after the fifth physical floor and capital threshold");
   state.balance = 100000000;
+  state.treasuryReserve = 250000;
   const offer = ipo.getPreview();
+  assert.equal(offer.balance,100250000,"IPO valuation must include reserve and free cash");
+  assert.equal(offer.freeCash,100000000);
+  assert.equal(offer.liquidityReserve,250000);
   assert.ok(offer.stars >= 4 && offer.shares >= 100 && offer.startCapital >= 2500);
   const deal = ipo.perform("floor1");
   assert.equal(deal.ok, true);
   assert.equal(resetArgs.startAt, "floor1");
   assert.equal(state.balance, offer.startCapital);
+  assert.equal(state.treasuryReserve,0,"The new company cycle must start with an empty reserve after the old cycle capital is valued");
   assert.equal(endgame.ipo.lifetimeStars, offer.stars);
   assert.ok(endgame.ipo.unlockedSkins.includes("cyberpunk"), "The first IPO must unlock Cyberpunk");
   assert.equal(ipo.setSkin("cyberpunk"), true);
