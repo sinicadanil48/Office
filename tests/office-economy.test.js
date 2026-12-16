@@ -37,5 +37,5 @@ assert.ok(html.includes("function companyFinancialsFor(at=Date.now())")&&html.in
 assert.ok(html.includes("offlineReward+=seconds*finance.netIncomePerSecond"));
 assert.ok(html.includes('if(!towerBattleCanFightFromFloor()){toast("Битвы откроются после покупки первого этажа офиса.");return;}'));
 assert.ok(html.includes('battleNav.hidden=!battleAllowed'));
-assert.ok(html.includes("garageInset=activeFloorId===0&&!state.viewing?0.025:0"));
+assert.ok(html.includes("garageInset=0"));
 console.log("OfficeEconomy: full-revenue Tycoon cashflow, staff productivity, demand and capital operations passed");
