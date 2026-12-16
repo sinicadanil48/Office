@@ -144,7 +144,7 @@ Shareholder perks cost unspent stars and persist across company resets: construc
 
 Holdings have President, Vice-president and Shareholder roles. Treasury deposits grant one holding XP per $2 and progress the shared level track. Level 2 unlocks the Logistics Hub (+10% office income), level 3 unlocks the Military Contract (+8% shield/defense), and level 4 unlocks the Legal Department (reduced ELO loss). The creator pays $25,000 to found a holding; joining an existing holding is free and checks its minimum ELO.
 
-The city has eight districts. Victories in the existing Three.js tower battle add influence to the attacking holding. Reaching the sector's influence threshold transfers ownership and activates its bonus. Owners can spend $2,500 to fortify a district. The Financial Quarter pays $7,500 daily to its owner's treasury. AI holdings periodically contest sectors; district combat is unranked and does not change player ELO.
+The city has eight districts. Victories in the existing Three.js tower battle add influence to the attacking holding. Reaching the sector's influence threshold transfers ownership and activates its bonus. Owners can spend $5,000 from the shared holding treasury to add up to 18 temporary defense points for six hours. Repeated payments stack temporary defense up to the district cap and refresh the six-hour timer; expiry restores base defense, and a district takeover clears the previous owner's temporary fortification. The Financial Quarter pays $7,500 daily to its owner's treasury. AI holdings periodically contest sectors; district combat is unranked and does not change player ELO.
 
 ### Runtime and verification
 
