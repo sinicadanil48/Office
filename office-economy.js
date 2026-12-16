@@ -29,20 +29,24 @@
   const roles=team&&typeof team==="object"?team:{};
   const count=id=>clamp(Math.floor(Number(roles[id])||0),0,6);
   if(kind==="trade"){
-   return {
+   const profile={
     durationMs:90000,
     successChance:clamp(.68+count("trader")*.07+count("riskAnalyst")*.04,.68,.90),
     riskReduction:clamp(count("riskAnalyst")*.18,0,.35),
     winMin:.07,winMax:.20,lossMin:.08,lossMax:.25
    };
+   profile.expectedReturn=profile.successChance*(profile.winMin+profile.winMax)/2-(1-profile.successChance)*(profile.lossMin+(profile.lossMax-profile.lossMin)/2*(1-profile.riskReduction));
+   return profile;
   }
   if(kind==="invest"){
-   return {
+   const profile={
     durationMs:240000,
     successChance:clamp(.68+count("investmentAnalyst")*.06+count("portfolioManager")*.04,.68,.90),
     riskReduction:clamp(count("portfolioManager")*.18,0,.36),
     winMin:.08,winMax:.22,lossMin:.10,lossMax:.28
    };
+   profile.expectedReturn=profile.successChance*(profile.winMin+profile.winMax)/2-(1-profile.successChance)*(profile.lossMin+(profile.lossMax-profile.lossMin)/2*(1-profile.riskReduction));
+   return profile;
   }
   return null;
  }
