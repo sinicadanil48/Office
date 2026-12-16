@@ -11,6 +11,28 @@ function run() {
   assert.ok(endgame.holdings.directory.filter(holding => holding.isAI).length >= 3, "The world must include testable AI holdings");
   assert.equal(Store.modifiers(endgame).incomeMultiplier, 1, "A new account starts without endgame income modifiers");
 
+  const legacyActive = JSON.parse(JSON.stringify(endgame));
+  const legacyActiveDistrict = legacyActive.map.districts.find(d => d.id === "starter-suburb");
+  legacyActiveDistrict.ownerId = "ai-northstar";
+  legacyActiveDistrict.defensePoints = 46;
+  legacyActiveDistrict.fortifiedUntil = Date.now() + 60 * 60 * 1000;
+  delete legacyActiveDistrict.baseDefensePoints;
+  delete legacyActiveDistrict.fortificationBonus;
+  const migratedActive = Store.normalize(legacyActive, identity).map.districts.find(d => d.id === "starter-suburb");
+  assert.equal(migratedActive.baseDefensePoints, 28, "Legacy fortifications must recover the district's base defense");
+  assert.equal(migratedActive.fortificationBonus, 18, "Legacy saves must preserve an active temporary fortification bonus");
+  assert.equal(migratedActive.defensePoints, 46);
+  assert.ok(migratedActive.fortifiedUntil > Date.now());
+
+  const legacyExpired = JSON.parse(JSON.stringify(legacyActive));
+  legacyExpired.map.districts.find(d => d.id === "starter-suburb").fortifiedUntil = Date.now() - 1;
+  const migratedExpired = Store.normalize(legacyExpired, identity).map.districts.find(d => d.id === "starter-suburb");
+  assert.equal(migratedExpired.baseDefensePoints, 28);
+  assert.equal(migratedExpired.fortificationBonus, 0, "Expired legacy fortifications must not remain as permanent defense");
+  assert.equal(migratedExpired.defensePoints, 28);
+  assert.equal(migratedExpired.fortifiedUntil, 0);
+
+
   let hasPenthouse = false;
   const state = { balance: 249999, treasuryReserve: 0, prestige: 0, totalEarned: 0, endgame };
   let saved = 0;
@@ -118,10 +140,25 @@ function run() {
   }
   assert.equal(map.getDistrict("starter-suburb").ownerId, holdingId, "A district changes owner when influence reaches the capture threshold");
   assert.ok(clans.getHolding().xp>=xpBeforeDistrictBattles+700,"District wins and capturing a district grant clan XP");
-  assert.equal(map.fortify("starter-suburb").ok, true, "Controlled districts must be fortified from the shared treasury");
+  const firstFortify=map.fortify("starter-suburb");
+  assert.equal(firstFortify.ok, true, "Controlled districts must be fortified from the shared treasury");
+  assert.equal(firstFortify.defensePoints,46,"The first fortification adds 18 temporary defense points to the captured district base");
+  assert.equal(firstFortify.fortificationBonus,18);
+  assert.ok(firstFortify.fortifiedUntil>Date.now(),"Fortification must have a visible six-hour expiry");
   assert.equal(state.balance,personalBalanceBeforeFortify,"District fortification does not spend the director's personal balance");
   assert.equal(clans.getHolding().treasury,treasuryBeforeFortify-5000,"Fortification spends $5,000 from the holding treasury");
-  assert.ok(map.getDistrict("starter-suburb").defensePoints > 28);
+  const secondFortify=map.fortify("starter-suburb");
+  assert.equal(secondFortify.ok,true,"A second treasury payment must be able to reinforce an active fortification");
+  assert.equal(secondFortify.defensePoints,64,"Repeated fortifications stack up to the district defense cap");
+  assert.equal(secondFortify.fortificationBonus,36);
+  assert.ok(secondFortify.fortifiedUntil>firstFortify.fortifiedUntil,"Reinforcement must refresh the six-hour timer");
+  assert.equal(clans.getHolding().treasury,treasuryBeforeFortify-10000,"Each reinforcement must spend the shared treasury, not personal cash");
+  const fortifiedDistrict=map.getDistrict("starter-suburb");
+  state.endgame.map.nextAiAt=secondFortify.fortifiedUntil+CityMap.AI_TICK_MS;
+  assert.equal(map.tick(secondFortify.fortifiedUntil),true,"The map tick must expire temporary fortification when its timer ends");
+  assert.equal(fortifiedDistrict.defensePoints,28,"Expired bonuses must restore the district's base defense");
+  assert.equal(fortifiedDistrict.fortificationBonus,0);
+  assert.equal(fortifiedDistrict.fortifiedUntil,0);
 
   const financial = map.getDistrict("financial-quarter");
   for (let index = 0; index < 5; index += 1) map.recordBattle({ districtId: "financial-quarter", won: true });
