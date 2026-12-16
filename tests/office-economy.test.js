@@ -160,4 +160,9 @@ assert.ok(html.includes("businessRecordClientSuccess(a,b)")&&html.includes('busi
 assert.ok(html.includes("reputation:state.businessBonus?.reputation??50")&&html.includes("id=\"businessDemandReadout\""),"Reputation must flow into the demand model and be visible in the Business Centre");
 assert.ok(html.includes("reputation:50,reputationHistory:[]")&&html.includes("Number(b.reputation):50"),"Legacy business saves must initialize with neutral reputation");
 
+assert.ok(html.includes('id="businessReputation"')&&html.includes("reputation:state.businessBonus?.reputation??50"),"The Business Centre must display the current customer-trust score used by demand");
+assert.ok(html.includes("function cyberReputationDamageFor(t)")&&html.includes('businessAdjustReputation(-reputationLoss,"security_breach")'),"Cyber incidents must reduce reputation using the same mitigation value shown in the warning");
+assert.ok(html.includes("Репутация компании: −")&&html.includes("reputationLoss.toFixed(1)"),"The cyber warning must preview its reputational impact before the player chooses a response");
+assert.ok(html.includes('businessAdjustReputation(o.kind==="studio"?.8:.3,"media_campaign")'),"Media deliveries must create a reputation benefit that contributes to market demand");
+
 console.log("Office economy: employee productivity, business cash flow, operating costs and cross-floor IT operations passed");
