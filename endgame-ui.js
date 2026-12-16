@@ -8,7 +8,7 @@
   {id:"city-center",x:92,y:67},{id:"technopark",x:225,y:42},{id:"industrial-port",x:355,y:70},{id:"financial-quarter",x:158,y:142},
   {id:"government-sector",x:292,y:145},{id:"starter-suburb",x:82,y:220},{id:"harbor-docks",x:220,y:226},{id:"innovation-campus",x:370,y:214}
  ];
- const ROLES={president:"Президент",vice:"Вице-президент",shareholder:"Акционер"};
+ const ROLES={president:"Президент",vice:"Вице-президент",shareholder:"Участник"};
  const LEAGUES={bronze:"Бронза",silver:"Серебро",gold:"Золото",diamond:"Алмаз"};
  const escapeHtml=value=>String(value??"").replace(/[&<>"']/g,char=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[char]));
  const money=value=>"$"+Math.floor(Number(value)||0).toLocaleString("ru-RU");
@@ -76,7 +76,7 @@
    const holdingPurpose='<div class="eg-card"><div class="eg-card-title">КАК РАБОТАЕТ КЛАН</div><div class="eg-muted">КАЗНА — общий бюджет союза: её пополняют взносы участников и ежедневный доход районов. Только из казны оплачивается укрепление захваченных районов: $5 000 дают +18 защиты. ОПЫТ — развитие организации: за каждые $2 взноса начисляется 1 XP, победа в районном бою даёт 75 XP, участие в обороне — 20 XP, захват территории — ещё 400 XP. Уровни 2–10 открывают постоянные бонусы всему клану. Личный баланс директора на укрепление не тратится.</div></div>';
    let holdingGoal;
    if(!holding){
-    holdingGoal=goalPanel({kicker:"ЦЕЛЬ КЛАНА",title:"Создать или выбрать клан",description:"Оснуйте собственный союз акционеров или вступите в действующий клан, чтобы открыть общую казну и территориальные бонусы.",percent:0,meta:"0 / 1 клан",complete:false});
+    holdingGoal=goalPanel({kicker:"ЦЕЛЬ КЛАНА",title:"Создать или выбрать клан",description:"Создайте собственную команду или вступите в действующий клан, чтобы открыть общую казну и территориальные бонусы.",percent:0,meta:"0 / 1 клан",complete:false});
    }else{
     const level=Math.max(1,Math.min(10,Number(holding.level)||1)),atMaxLevel=level>=10;
     const treasuryTarget=5000,xpStart=Number(clans.LEVEL_XP?.[level-1])||0,xpTarget=Number(clans.LEVEL_XP?.[level])||0;
@@ -100,13 +100,13 @@
    const messages=(data.chat||[]).filter(m=>!m.holdingId||m.holdingId===holding.id).slice(-12).map(m=>'<div class="eg-chat-row"><b>'+escapeHtml(m.username)+'</b><span>'+escapeHtml(m.text)+'</span><small>'+dateTime(m.at)+'</small>'+(m.userId&&String(m.userId)!==String(clans.getMember?.(holding)?.id)?'<button type="button" data-visit-player="'+escapeHtml(m.userId)+'" style="border:1px solid #527481;border-radius:9px;padding:6px 8px;background:#183345;color:#eaf7fa;font-size:9px;font-weight:800">ОФИС</button>':'')+'</div>').join("");
    const events=(data.events||[]).filter(e=>!e.holdingId||e.holdingId===holding.id).slice(-8).reverse().map(e=>'<div class="eg-feed-row"><small>'+dateTime(e.at)+'</small><span>'+escapeHtml(e.text)+'</span></div>').join("");
    const self=clans.getMember?.(holding);
-   return holdingGoal+holdingPurpose+'<div class="eg-card"><div class="eg-card-title">КОРПОРАТИВНЫЙ КЛАН · ЛИЧНЫЙ КАБИНЕТ</div><div class="eg-holding-hero" style="--hold-color:'+escapeHtml(holding.color)+'"><i>'+escapeHtml(holding.emblem)+'</i><div><small>['+escapeHtml(holding.tag)+'] · '+escapeHtml(holding.name)+'</small><b>Уровень '+holding.level+' · '+escapeHtml(ROLES[self?.role]||"Акционер")+'</b><span>ELO клана '+holding.rating+' · '+(holding.members||[]).length+' участников</span></div><strong>'+money(holding.treasury)+'</strong></div>'+
+   return holdingGoal+holdingPurpose+'<div class="eg-card"><div class="eg-card-title">КЛАН · ПАНЕЛЬ УПРАВЛЕНИЯ</div><div class="eg-holding-hero" style="--hold-color:'+escapeHtml(holding.color)+'"><i>'+escapeHtml(holding.emblem)+'</i><div><small>['+escapeHtml(holding.tag)+'] · '+escapeHtml(holding.name)+'</small><b>Уровень '+holding.level+' · '+escapeHtml(ROLES[self?.role]||"Участник")+'</b><span>ELO клана '+holding.rating+' · '+(holding.members||[]).length+' участников</span></div><strong>'+money(holding.treasury)+'</strong></div>'+
     '<div class="eg-kpis"><div><small>КАЗНА КЛАНА</small><b>'+money(holding.treasury)+'</b></div><div><small>ОПЫТ КЛАНА</small><b>'+Number(holding.xp||0).toLocaleString("ru-RU")+' XP</b></div></div>'+
     '<div class="eg-card-title">ОБЩИЕ ПАССИВНЫЕ УЛУЧШЕНИЯ</div><div class="eg-buff-list">'+buffs+'</div>'+
     '<form id="egDonateForm" class="eg-donate-row"><input type="number" name="amount" min="100" step="100" placeholder="Сумма инвестиции · от $100" required><button type="submit">ВЛОЖИТЬ В КАЗНУ</button></form>'+
     '<div class="eg-week-note">Ваш вклад в казну: '+money(self?.weeklyContribution)+' · боевой вклад за неделю: '+Number(self?.weeklyBattleScore||0)+' очков. Активность в районных боях повышает влияние клана; взносы в казну дают XP.</div></div>'+
-    '<div class="eg-card"><div class="eg-card-title">АКЦИОНЕРЫ · '+(holding.members||[]).length+'/'+30+'</div><div class="eg-members">'+members+'</div><button type="button" class="eg-text-button" data-eg-leave>ПОКИНУТЬ КЛАН</button></div>'+
-    '<div class="eg-card"><div class="eg-card-title">КОРПОРАТИВНЫЙ ЧАТ</div><div class="eg-chat">'+(messages||'<div class="eg-muted">Сообщений пока нет. Оставьте первое сообщение.</div>')+'</div><form id="egChatForm" class="eg-chat-send"><input name="message" maxlength="180" placeholder="Сообщение участникам…" required><button type="submit">ОТПРАВИТЬ</button></form></div>'+
+    '<div class="eg-card"><div class="eg-card-title">УЧАСТНИКИ КЛАНА · '+(holding.members||[]).length+'/'+30+'</div><div class="eg-members">'+members+'</div><button type="button" class="eg-text-button" data-eg-leave>ПОКИНУТЬ КЛАН</button></div>'+
+    '<div class="eg-card"><div class="eg-card-title">ЧАТ КЛАНА</div><div class="eg-chat">'+(messages||'<div class="eg-muted">Сообщений пока нет. Оставьте первое сообщение.</div>')+'</div><form id="egChatForm" class="eg-chat-send"><input name="message" maxlength="180" placeholder="Сообщение участникам…" required><button type="submit">ОТПРАВИТЬ</button></form></div>'+
     '<div class="eg-card"><div class="eg-card-title">ЛЕНТА СОБЫТИЙ</div><div class="eg-feed">'+(events||'<div class="eg-muted">Событий пока нет.</div>')+'</div></div>';
   }
   function renderMap(){
