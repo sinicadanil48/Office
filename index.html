@@ -9565,7 +9565,7 @@ function towerBattleCommitMatch(match){
   }))
  });
  state.towerBattle=normalizeTowerBattleState(battle);
- if(match.queueMode==="district"&&match.districtId&&officeEndgameMap){officeEndgameMap.recordBattle({districtId:match.districtId,won,opponentName:rival.name});endgamePendingDistrictBattle=null;}
+ if(match.queueMode==="district"&&match.districtId&&officeEndgameMap){officeEndgameMap.recordBattle({districtId:match.districtId,won,opponentName:rival.name,score:(won?100:30)+Math.abs((Number(result.attackerWins)||0)-(Number(result.defenderWins)||0))*10});endgamePendingDistrictBattle=null;}
  const tacticLog=result.rounds.map(round=>"Раунд "+round.round+": "+(round.attackingSide==="player"?"ваша атака":"атака соперника")+" · "+round.attackerLabel+" / "+round.defenderLabel+" · "+round.attackerScore+":"+round.defenderScore).join(" · ");
  const summary=(won?"ПОБЕДА":"ПОРАЖЕНИЕ")+" · "+rival.name+" · "+result.attackerWins+":"+result.defenderWins+(won?" · Награда "+money(reward)+" · +"+prestigeReward+" ★":" · без штрафа")+(match.ranked?" · ELO "+(ratingDelta>0?"+":"")+ratingDelta:"");
  addEventFeed(summary+" · "+tacticLog);
@@ -10834,7 +10834,7 @@ officeEndgameClans=window.OfficeClanSystem.create({
  save,onChange:officeEndgameRefresh,toast
 });
 officeEndgameMap=window.OfficeCityMapSystem.create({
- getEnd:()=>state.endgame,clans:officeEndgameClans,save,onChange:officeEndgameRefresh,toast,
+ getEnd:()=>state.endgame,clans:officeEndgameClans,save,onChange:officeEndgameRefresh,toast,canBattle:()=>towerBattleCanFightFromFloor(),
  getBalance:()=>state.balance,spend:amount=>{if(state.balance<amount)return false;state.balance-=amount;save();updateUI();return true;}
 });
 officeEndgameIpo=window.OfficeIPOSystem.create({
