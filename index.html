@@ -1799,12 +1799,14 @@ officeExchange=window.OfficeExchange.create({
   const progress=Array.isArray(state.developmentProgress)?state.developmentProgress:[],objects=companyAllObjects(),staff=Array.isArray(state.businessBonus?.branchOps?.staff)?state.businessBonus.branchOps.staff:[],stats=state.businessBonus?.branchOps?.stats||{},built=OfficeBuildingFloors.towerProgress(buildingFloors).built||0,reputation=Number(state.businessBonus?.reputation??50),demand=businessDemandProfile();
   const activeStaff=role=>staff.filter(person=>person?.assigned!==false&&person?.role===role).length;
   const advancedIT=objects.filter(o=>["server","sysadmin","itservice","itdev","itinfra","itsec"].includes(o.type)).length;
+  const holdingId=state.endgame?.holdings?.myHoldingId,ownedDistricts=(Array.isArray(state.endgame?.map?.districts)?state.endgame.map.districts:[]).filter(d=>holdingId&&d.ownerId===holdingId),districtKinds=new Set(ownedDistricts.map(d=>d.kind));
+  const hasDistrict=kind=>districtKinds.has(kind),territory=ownedDistricts.length;
   return {
-   northstar:1+(progress.includes("it")?.04:0)+Math.min(.04,advancedIT*.004)+(progress.includes("itinfra")?.015:0),
-   vertex:1+(progress.includes("invest")?.035:0)+activeStaff("investment_analyst")*.012+activeStaff("portfolio_manager")*.018+(progress.includes("investportfolio")?.015:0),
-   iron:1+Math.min(.08,built*.012+objects.length*.0005),
-   solara:1+Math.max(-.05,Math.min(.05,(demand.utilization-1)*.18))+(progress.includes("itinfra")?.01:0),
-   nova:1+(progress.includes("media")?.035:0)+Math.min(.05,Math.max(0,Number(stats.audience)||0)/100000)+Math.max(-.02,Math.min(.02,(reputation-50)*.0004))
+   northstar:1+(progress.includes("it")?.04:0)+Math.min(.04,advancedIT*.004)+(progress.includes("itinfra")?.015:0)+(hasDistrict("technology")?.012:0)+(hasDistrict("government")?.008:0)+(hasDistrict("business")?.006:0),
+   vertex:1+(progress.includes("invest")?.035:0)+activeStaff("investment_analyst")*.012+activeStaff("portfolio_manager")*.018+(progress.includes("investportfolio")?.015:0)+(hasDistrict("technology")?.012:0)+(hasDistrict("research")?.02:0)+(hasDistrict("finance")?.008:0),
+   iron:1+Math.min(.08,built*.012+objects.length*.0005)+(hasDistrict("industry")?.02:0)+(hasDistrict("logistics")?.012:0),
+   solara:1+Math.max(-.05,Math.min(.05,(demand.utilization-1)*.18))+(progress.includes("itinfra")?.01:0)+(hasDistrict("logistics")?.01:0),
+   nova:1+(progress.includes("media")?.035:0)+Math.min(.05,Math.max(0,Number(stats.audience)||0)/100000)+Math.max(-.02,Math.min(.02,(reputation-50)*.0004))+(hasDistrict("business")?.012:0)+Math.min(.01,territory*.002)
   };
  },
  onChange:()=>{save();updateUI();}
