@@ -26,6 +26,7 @@
   if(!list.length)return 1;
   return clamp(list.reduce((sum,worker)=>sum+employeeProductivity(worker),0)/list.length,0,1);
  }
+ const SPECIALIST_SALARIES=Object.freeze({branch:Object.freeze({media_strategist:0,content_producer:0,trader:0,risk_analyst:0,investment_analyst:0,portfolio_manager:0})});
  const COMFORT_POINTS=Object.freeze({
   plant_cactus:4,plant_monstera:6,plant_palm:8,
   painting_1:4,painting_2:6,painting_3:9,
@@ -178,5 +179,5 @@
    change,successChance:profile.successChance,riskReduction:profile.riskReduction,durationMs:profile.durationMs
   };
  }
- return {COMFORT_POINTS,stat,employeeProductivity,teamProductivity,calculateComfortScore,objectCenter,calculateObjectSynergies,calculateDemand,calculateClientReputationDelta,calculatePaybackSeconds,marketBenefits,calculateFinancials,capitalOperationProfile,resolveCapitalOperation};
+ return {SPECIALIST_SALARIES,COMFORT_POINTS,stat,employeeProductivity,teamProductivity,calculateComfortScore,objectCenter,calculateObjectSynergies,calculateDemand,calculateClientReputationDelta,calculatePaybackSeconds,marketBenefits,calculateFinancials,capitalOperationProfile,resolveCapitalOperation};
 });
