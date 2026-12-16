@@ -5,6 +5,7 @@
 })(typeof window!=="undefined"?window:globalThis,function(){
  "use strict";
  const clamp=(value,min,max)=>Math.max(min,Math.min(max,value));
+ const roundMoney=value=>Math.round((Number(value)||0)*100)/100;
  function stat(value,fallback=100){
   const number=Number(value);
   return Number.isFinite(number)?clamp(number,0,100):fallback;
