@@ -156,5 +156,5 @@
    change,successChance:profile.successChance,riskReduction:profile.riskReduction,durationMs:profile.durationMs
   };
  }
- return {COMFORT_POINTS,calculatePaybackSeconds,marketBenefits,calculateFinancials,capitalOperationProfile,resolveCapitalOperation};
+ return {COMFORT_POINTS,stat,employeeProductivity,teamProductivity,calculateComfortScore,objectCenter,calculateObjectSynergies,calculatePaybackSeconds,marketBenefits,calculateFinancials,capitalOperationProfile,resolveCapitalOperation};
 });
