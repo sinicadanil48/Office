@@ -177,6 +177,22 @@ function run() {
   assert.ok(topHoldingModifiers.constructionDiscount>=.05&&topHoldingModifiers.attackMultiplier>1&&topHoldingModifiers.defenseMultiplier>1,"Levels 5–7 affect construction, attack and defense");
   assert.ok(topHoldingModifiers.districtDividendMultiplier>=1.1&&topHoldingModifiers.eloLossProtection>=.17&&topHoldingModifiers.prestigeMultiplier>=1.05,"Levels 8–9 affect territory dividends, ELO safety and prestige");
   assert.ok(topHoldingModifiers.incomeMultiplier>1.2,"Level 10 adds permanent corporate income");
+  const aiNow=Date.now()+5000,playerDistricts=map.getDistricts().filter(d=>d.ownerId===holdingId);
+  const aiTarget=playerDistricts[Math.abs(Math.floor(aiNow/480000))%playerDistricts.length];
+  const aiBots=state.endgame.holdings.directory.filter(h=>h.isAI);
+  const aiAttacker=aiBots[Math.abs(Math.floor(aiNow/300000))%aiBots.length];
+  const permanentDefense=Number(aiTarget.baseDefensePoints)||Number(aiTarget.defensePoints)||28;
+  aiTarget.baseDefensePoints=permanentDefense;aiTarget.fortificationBonus=18;aiTarget.defensePoints=permanentDefense+18;aiTarget.fortifiedUntil=aiNow+60*60*1000;
+  const aiThreshold=100+Math.round(aiTarget.defensePoints*.45),aiStrength=8+Math.floor((Number(aiAttacker.level)||1)*1.5);
+  aiTarget.influenceByHolding[aiAttacker.id]=aiThreshold-aiStrength;
+  state.endgame.map.nextAiAt=aiNow;
+  assert.equal(map.tick(aiNow),true,"The AI must resolve its scheduled territory attack");
+  assert.equal(aiTarget.ownerId,aiAttacker.id,"An AI capture must transfer district ownership");
+  assert.equal(aiTarget.defensePoints,Math.max(28,permanentDefense-5),"A captured district must retain only its permanent base defense after the takeover penalty");
+  assert.equal(aiTarget.baseDefensePoints,aiTarget.defensePoints);
+  assert.equal(aiTarget.fortificationBonus,0,"Temporary fortifications must not transfer to a new district owner");
+  assert.equal(aiTarget.fortifiedUntil,0,"A takeover must clear the former owner's fortification timer");
+
   state.endgame.map.nextAiAt = Date.now() - 1;
   assert.equal(map.tick(Date.now()), true, "The simulated city world must periodically process AI activity");
   assert.ok(state.endgame.map.nextAiAt-Date.now()>=CityMap.AI_TICK_MS-1000,"The next AI territory operation is scheduled about six minutes later");
