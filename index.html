@@ -1509,6 +1509,7 @@ window.addEventListener("unhandledrejection",function(e){showOfficeFatal("Unhand
  const comfortPoints={plant_cactus:4,plant_monstera:6,plant_palm:8,painting_1:4,painting_2:6,painting_3:9,bookshelf:7,watercooler:4,coffee:4,foodmachine:5,glass_partition_1:3,glass_partition_2:5,glass_wall_door:5,reception:5,manager:4};
  const comfort=layout=>{const list=Array.isArray(layout)?layout:[],points=list.reduce((s,o)=>s+(comfortPoints[o.type]||0),0),score=clamp(Math.round(points),0,100);return{points,score,tierLabel:score>=80?"Флагманский комфорт":score>=50?"Уютный офис":score>=20?"Базовая среда":"Стартовый минимум",greenery:0,art:0,amenities:0,hasDesk:list.some(o=>o.type==="desk"),hasCare:list.some(o=>["coffee","watercooler","foodmachine"].includes(o.type)),hasComfort:list.some(o=>!!comfortPoints[o.type]),hasLead:list.some(o=>["manager","reception","ceo"].includes(o.type)),hasSec:list.some(o=>["security","itsec","sysadmin"].includes(o.type)),setCount:0,setBonus:0,comfortIncomeBonus:score*.0018,stressReliefBonus:score*.0035};};
  window.OfficeEconomy={
+  SPECIALIST_SALARIES:{branch:{}},
   COMFORT_POINTS:comfortPoints,stat:(v,d=100)=>Number.isFinite(Number(v))?clamp(v,0,100):d,
   employeeProductivity:w=>w&&(w.available===false||w.isBroken)?0:1,teamProductivity:()=>1,
   calculateComfortScore:comfort,
