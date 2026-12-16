@@ -114,6 +114,27 @@
   const dividendMultiplier=clamp(1+analysts*.04+managers*.06+(portfolioUnlocked?.08:0),1,2.5);
   return {feeDiscount,dividendMultiplier};
  }
+ function calculateDemand(input={}){
+  const v=input&&typeof input==="object"?input:{};
+  const workstations=Math.max(0,Number(v.workstations)||0);
+  const completedContracts=Math.max(0,Number(v.completedContracts)||0);
+  const audience=Math.max(0,Number(v.audience)||0);
+  const builtFloors=Math.max(0,Number(v.builtFloors)||0);
+  const branches=Math.max(0,Number(v.branches)||0);
+  const developmentNodes=Math.max(0,Number(v.developmentNodes)||0);
+  const reputation=clamp(Number(v.reputation??50)||0,0,100);
+  const comfortScore=clamp(Number(v.comfortScore)||0,0,100);
+  const receptionLevel=Math.max(0,Number(v.receptionLevel)||0);
+  const demandUnits=Math.max(0,1+builtFloors*1.5+completedContracts*.35+audience/450+branches*1.2+developmentNodes*.18+reputation*.015+comfortScore*.01+receptionLevel*.5);
+  const utilization=workstations>0?clamp(demandUnits/workstations,0,1):1;
+  return {workstations,demandUnits,utilization,overCapacity:demandUnits>workstations,comfortScore,reputation};
+ }
+ function calculateClientReputationDelta(input={}){
+  const v=input&&typeof input==="object"?input:{};
+  const quality=clamp(Number(v.quality)||0,0,1);
+  const productivity=clamp(Number(v.workforceProductivity??1)||0,0,1);
+  return roundMoney(quality*productivity*4);
+ }
  function calculateFinancials(input={}){
   const values=input&&typeof input==="object"?input:{};
   const grossIncomePerSecond=Math.max(0,Number(values.grossIncomePerSecond??values.grossIncome)||0);
@@ -156,5 +177,5 @@
    change,successChance:profile.successChance,riskReduction:profile.riskReduction,durationMs:profile.durationMs
   };
  }
- return {COMFORT_POINTS,stat,employeeProductivity,teamProductivity,calculateComfortScore,objectCenter,calculateObjectSynergies,calculatePaybackSeconds,marketBenefits,calculateFinancials,capitalOperationProfile,resolveCapitalOperation};
+ return {COMFORT_POINTS,stat,employeeProductivity,teamProductivity,calculateComfortScore,objectCenter,calculateObjectSynergies,calculateDemand,calculateClientReputationDelta,calculatePaybackSeconds,marketBenefits,calculateFinancials,capitalOperationProfile,resolveCapitalOperation};
 });
