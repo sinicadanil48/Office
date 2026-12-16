@@ -41,7 +41,7 @@
    const permanentDefense=clamp(whole(district.baseDefensePoints??district.defensePoints),0,100);
    district.ownerId=holding.id;district.defensePoints=clamp(Math.max(28,permanentDefense),0,100);
    district.baseDefensePoints=district.defensePoints;district.fortificationBonus=0;
-   district.influenceByHolding={};district.fortifiedUntil=0;district.lastAttackAt=Date.now();
+   district.influenceByHolding={};district.fortifiedUntil=0;district.lastAttackAt=Date.now();district.nextRewardAt=Date.now()+DAY;
    if(!Array.isArray(holding.districtIds))holding.districtIds=[];
    if(!holding.districtIds.includes(district.id))holding.districtIds.push(district.id);
    const name=directory.find(h=>h.id===oldOwnerId)?.name||"нейтрального гарнизона";
@@ -107,7 +107,7 @@
     addEvent("Холдинг ["+attacker.tag+"] атакует район «"+target.short+"» · "+Math.min(100,Math.round(target.influenceByHolding[attacker.id]/threshold*100))+"% влияния.","ai-attack",attacker.id);
     if(target.influenceByHolding[attacker.id]>=threshold){
      const old=target.ownerId,permanentDefense=clamp(whole(target.baseDefensePoints??target.defensePoints),0,100),capturedDefense=Math.max(28,permanentDefense-5);
-     target.ownerId=attacker.id;target.defensePoints=capturedDefense;target.baseDefensePoints=capturedDefense;target.fortificationBonus=0;target.fortifiedUntil=0;target.influenceByHolding={};
+     target.ownerId=attacker.id;target.defensePoints=capturedDefense;target.baseDefensePoints=capturedDefense;target.fortificationBonus=0;target.fortifiedUntil=0;target.nextRewardAt=now+DAY;target.influenceByHolding={};
      const previous=holdingDirectory.find(h=>h.id===old);if(previous&&Array.isArray(previous.districtIds))previous.districtIds=previous.districtIds.filter(id=>id!==target.id);
      attacker.districtIds=Array.isArray(attacker.districtIds)?attacker.districtIds:[];if(!attacker.districtIds.includes(target.id))attacker.districtIds.push(target.id);
      settings.clans?.addExperience?.(attacker.id,300,"захват ИИ-холдингом района «"+target.short+"»");
@@ -123,7 +123,7 @@
     target.influenceByHolding[attacker.id]=whole(target.influenceByHolding[attacker.id])+10;
     const threshold=100+Math.round(whole(target.defensePoints)*.45);
     if(target.influenceByHolding[attacker.id]>=threshold){
-     target.ownerId=attacker.id;target.baseDefensePoints=clamp(whole(target.defensePoints),0,100);target.fortificationBonus=0;target.fortifiedUntil=0;target.influenceByHolding={};attacker.districtIds=Array.isArray(attacker.districtIds)?attacker.districtIds:[];
+     target.ownerId=attacker.id;target.baseDefensePoints=clamp(whole(target.defensePoints),0,100);target.fortificationBonus=0;target.fortifiedUntil=0;target.nextRewardAt=now+DAY;target.influenceByHolding={};attacker.districtIds=Array.isArray(attacker.districtIds)?attacker.districtIds:[];
      if(!attacker.districtIds.includes(target.id))attacker.districtIds.push(target.id);
      settings.clans?.addExperience?.(attacker.id,300,"захват ИИ-холдингом района «"+target.short+"»");
      addEvent("ИИ-холдинг ["+attacker.tag+"] занял нейтральный район «"+target.short+"».","ai-capture",attacker.id);
