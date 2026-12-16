@@ -71,10 +71,11 @@
    }
    save();return resultState;
   }
-  function fortify(districtId){
+  function fortify(districtId,now=Date.now()){
    const district=getDistrict(districtId),holding=getMyHolding();
    if(!district||!holding||district.ownerId!==holding.id)return {ok:false,reason:"not_owned"};
-   const now=Date.now(),base=clamp(whole(district.baseDefensePoints??district.defensePoints),0,100),active=Number(district.fortifiedUntil)>now;
+   now=Number.isFinite(Number(now))?Number(now):Date.now();
+   const base=clamp(whole(district.baseDefensePoints??district.defensePoints),0,100),active=Number(district.fortifiedUntil)>now;
    const currentBonus=active?clamp(whole(district.fortificationBonus),0,100-base):0;
    const nextBonus=Math.min(72,100-base,currentBonus+18);
    if(nextBonus<=currentBonus)return {ok:false,reason:"maxed"};
