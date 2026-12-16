@@ -150,7 +150,7 @@ assert.ok(html.includes("employeeCount:objects.filter(o=>o.type===\"desk\").leng
 assert.ok(html.includes("businessAgencyCommittedIds")&&html.includes("staffConflict"),"An agency specialist must not be assigned to simultaneous active client contracts");
 assert.ok(html.includes("getBenefits:()=>{const staff=Array.isArray(state.businessBonus?.branchOps?.staff)"),"The investment team must affect the shared stock exchange through the portfolio benefit adapter");
 
-assert.ok(html.includes("office-exchange.js?v=20261216-specialist-market-v2"),"The stock exchange specialist integration must invalidate stale browser caches");
+assert.ok(html.includes("office-exchange.js?v=20261216-corporate-fundamentals-v3"),"The stock exchange specialist integration must invalidate stale browser caches");
 assert.ok(html.includes("id=\"businessPayrollBreakdown\"")&&html.includes("SPECIALIST_SALARIES.branch[role.id]"),"The Business Centre must disclose recurring employee and specialist salaries");
 assert.ok(html.includes("Зарплата начисляется, даже когда сотрудник не назначен на проект")&&html.includes("их зарплата продолжает списываться"),"Unassigned specialists must be clearly disclosed as recurring payroll costs");
 assert.ok(html.includes("function companyRecordReceipt(amount)")&&html.includes("companyRecordReceipt(a.reward)")&&html.includes("companyRecordReceipt(o.payout)"),"Contract, media and capital-operation receipts must be reflected in lifetime income statistics");
@@ -164,5 +164,8 @@ assert.ok(html.includes('id="businessReputation"')&&html.includes("reputation:st
 assert.ok(html.includes("function cyberReputationDamageFor(t)")&&html.includes('businessAdjustReputation(-reputationLoss,"security_breach")'),"Cyber incidents must reduce reputation using the same mitigation value shown in the warning");
 assert.ok(html.includes("Репутация компании: −")&&html.includes("reputationLoss.toFixed(1)"),"The cyber warning must preview its reputational impact before the player chooses a response");
 assert.ok(html.includes('businessAdjustReputation(o.kind==="studio"?.8:.3,"media_campaign")'),"Media deliveries must create a reputation benefit that contributes to market demand");
+
+assert.ok(html.includes("getMarketSignals:()=>{")&&html.includes("northstar:1+")&&html.includes("nova:1+"),"The stock exchange must receive sector fundamentals from company development and reputation");
+assert.ok(html.includes("row.fundamentalSignal")&&html.includes("Фундаментал "),"The stock exchange UI must distinguish sector fundamentals from short-term price movements");
 
 console.log("Office economy: employee productivity, business cash flow, operating costs and cross-floor IT operations passed");
