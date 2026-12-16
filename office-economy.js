@@ -58,6 +58,13 @@
   return {employeeCount,agencyCount:agency.count,branchCount:branch.count,deskPayrollPerSecond,specialistPayrollPerSecond,totalPayrollPerSecond:roundMoney(deskPayrollPerSecond+specialistPayrollPerSecond)};
  }
  function roundMoney(value){return Math.round((Number(value)||0)*1e8)/1e8;}
+ function calculateClientReputationDelta(input={}){
+  const values=input&&typeof input==="object"?input:{};
+  const productivity=clamp(Number(values.workforceProductivity??1),0,1);
+  const quality=clamp(Number(values.quality)||0,0,.75);
+  const serviceAdjustment=productivity>=.95?.8:productivity>=.8?.3:productivity>=.65?-.4:productivity>=.45?-1:-1.6;
+  return roundMoney(clamp(1+quality*4+serviceAdjustment,-1.5,4.5));
+ }
  function calculateDemand(input={}){
   const values=input&&typeof input==="object"?input:{};
   const workstations=clamp(Math.floor(Number(values.workstations??values.employeeCount)||0),0,10000);
@@ -186,5 +193,5 @@
    change,successChance:profile.successChance,riskReduction:profile.riskReduction,durationMs:profile.durationMs
   };
  }
- return {OPERATING_RATES,SPECIALIST_SALARIES,DEFAULT_POLICY_ID,POLICY_PROFILES,normalizePolicyId,policyProfile,employeeProductivity,teamProductivity,calculateStaffPayroll,calculateDemand,marketBenefits,calculateFinancials,settleCashFlow,transferReserve,estimateRunway,capitalOperationProfile,resolveCapitalOperation};
+ return {OPERATING_RATES,SPECIALIST_SALARIES,DEFAULT_POLICY_ID,POLICY_PROFILES,normalizePolicyId,policyProfile,employeeProductivity,teamProductivity,calculateStaffPayroll,calculateDemand,calculateClientReputationDelta,marketBenefits,calculateFinancials,settleCashFlow,transferReserve,estimateRunway,capitalOperationProfile,resolveCapitalOperation};
 });
