@@ -105,6 +105,15 @@
   if(c<=0||d<=1e-6)return null;
   return Math.round(c/d);
  }
+ function marketBenefits(input={}){
+  const values=input&&typeof input==="object"?input:{};
+  const analysts=Math.max(0,Math.floor(Number(values.analysts)||0));
+  const managers=Math.max(0,Math.floor(Number(values.managers)||0));
+  const portfolioUnlocked=values.portfolioUnlocked===true;
+  const feeDiscount=clamp(analysts*.025+managers*.015+(portfolioUnlocked?.025:0),0,.5);
+  const dividendMultiplier=clamp(1+analysts*.04+managers*.06+(portfolioUnlocked?.08:0),1,2.5);
+  return {feeDiscount,dividendMultiplier};
+ }
  function calculateFinancials(input={}){
   const values=input&&typeof input==="object"?input:{};
   const grossIncomePerSecond=Math.max(0,Number(values.grossIncomePerSecond??values.grossIncome)||0);
