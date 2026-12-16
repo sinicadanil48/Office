@@ -178,4 +178,8 @@ assert.ok(html.includes("ownedDistricts=(Array.isArray(state.endgame?.map?.distr
 
 assert.ok(html.includes("calculateClientReputationDelta({quality,workforceProductivity})")&&html.includes("companyWorkforceProductivity():1"),"Completed client orders must use actual employee condition and computer uptime when changing reputation");
 
+assert.ok(html.includes('businessAdjustReputation(incidentReputation,"office_event")'),"Successful office incidents must improve reputation using actual employee service quality");
+assert.ok(html.includes('businessAdjustReputation(-.6,"office_event_missed")')&&html.includes('businessAdjustReputation(a.kind==="request"?-1.2:-1.6,"office_event_missed")'),"Missed office opportunities and unresolved operational incidents must reduce reputation");
+assert.ok(html.includes("Успешное решение укрепляет репутацию; пропуск срока снижает доверие клиентов.")&&html.includes("Репутация компании зависит от своевременной реакции."),"The incident interface must communicate business reputation consequences before choosing an action");
+
 console.log("Office economy: employee productivity, business cash flow, operating costs and cross-floor IT operations passed");
