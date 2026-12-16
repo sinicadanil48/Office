@@ -31,21 +31,66 @@
   maintenance:.025,
   assetMaintenancePerSecond:.00000012
  });
+ const DEFAULT_POLICY_ID="balanced";
+ const POLICY_PROFILES=Object.freeze({
+  balanced:Object.freeze({id:"balanced",name:"Сбалансированная",description:"Базовый режим: стабильные расходы и обычная производительность.",productivityMultiplier:1,payrollMultiplier:1,utilitiesMultiplier:1,maintenanceMultiplier:1}),
+  lean:Object.freeze({id:"lean",name:"Экономия",description:"−8% выпуск · −28% ФОТ · −18% коммунальные · +30% обслуживание. Подходит офисам с большим количеством пассивных активов.",productivityMultiplier:.92,payrollMultiplier:.72,utilitiesMultiplier:.82,maintenanceMultiplier:1.30}),
+  growth:Object.freeze({id:"growth",name:"Экспансия",description:"+16% выпуск · +38% ФОТ · +22% коммунальные · +15% обслуживание. Выгоднее при высокой загрузке рабочих мест.",productivityMultiplier:1.16,payrollMultiplier:1.38,utilitiesMultiplier:1.22,maintenanceMultiplier:1.15}),
+  premium:Object.freeze({id:"premium",name:"Премиум-сервис",description:"+8% выпуск · +22% ФОТ · +12% коммунальные · −38% обслуживание. Снижает нагрузку на обслуживание дорогих активов.",productivityMultiplier:1.08,payrollMultiplier:1.22,utilitiesMultiplier:1.12,maintenanceMultiplier:.62})
+ });
+ function normalizePolicyId(value){
+  const id=String(value||DEFAULT_POLICY_ID);
+  return Object.prototype.hasOwnProperty.call(POLICY_PROFILES,id)?id:DEFAULT_POLICY_ID;
+ }
+ function policyProfile(value){return POLICY_PROFILES[normalizePolicyId(value)];}
  function calculateFinancials(input={}){
   const values=input&&typeof input==="object"?input:{};
   const grossIncomePerSecond=Math.max(0,Number(values.grossIncomePerSecond??values.grossIncome)||0);
   const assetValue=Math.max(0,Number(values.assetValue)||0);
+  const policy=policyProfile(values.policyId??values.policy);
   const roundRate=value=>Math.round((value+Number.EPSILON)*1e8)/1e8;
-  const payrollPerSecond=roundRate(grossIncomePerSecond*OPERATING_RATES.payroll);
-  const utilitiesPerSecond=roundRate(grossIncomePerSecond*OPERATING_RATES.utilities);
-  const maintenancePerSecond=roundRate(grossIncomePerSecond*OPERATING_RATES.maintenance+assetValue*OPERATING_RATES.assetMaintenancePerSecond);
+  const payrollPerSecond=roundRate(grossIncomePerSecond*OPERATING_RATES.payroll*policy.payrollMultiplier);
+  const utilitiesPerSecond=roundRate(grossIncomePerSecond*OPERATING_RATES.utilities*policy.utilitiesMultiplier);
+  const maintenancePerSecond=roundRate((grossIncomePerSecond*OPERATING_RATES.maintenance+assetValue*OPERATING_RATES.assetMaintenancePerSecond)*policy.maintenanceMultiplier);
   const expensesPerSecond=roundRate(payrollPerSecond+utilitiesPerSecond+maintenancePerSecond);
   const netIncomePerSecond=roundRate(grossIncomePerSecond-expensesPerSecond);
   return {
-   grossIncomePerSecond,assetValue,payrollPerSecond,utilitiesPerSecond,maintenancePerSecond,
+   policyId:policy.id,assetValue,grossIncomePerSecond,payrollPerSecond,utilitiesPerSecond,maintenancePerSecond,
    expensesPerSecond,netIncomePerSecond,
    profitMarginPercent:grossIncomePerSecond>0?roundRate(netIncomePerSecond/grossIncomePerSecond*100):0
   };
+ }
+ function settleCashFlow(balance,reserve,delta){
+  const roundRate=value=>Math.round((value+Number.EPSILON)*1e8)/1e8;
+  let cash=Math.max(0,Number(balance)||0),buffer=Math.max(0,Number(reserve)||0),flow=Number(delta);
+  if(!Number.isFinite(flow))flow=0;
+  if(flow>=0)cash=roundRate(cash+flow);
+  else{
+   let loss=-flow;
+   const cashUsed=Math.min(cash,loss);cash=roundRate(cash-cashUsed);loss=roundRate(loss-cashUsed);
+   const reserveUsed=Math.min(buffer,loss);buffer=roundRate(buffer-reserveUsed);loss=roundRate(loss-reserveUsed);
+   return {balance:cash,reserve:buffer,cashUsed,reserveUsed,unfunded:Math.max(0,loss)};
+  }
+  return {balance:cash,reserve:buffer,cashUsed:0,reserveUsed:0,unfunded:0};
+ }
+ function transferReserve(balance,reserve,amount,direction){
+  const cash=Math.max(0,Number(balance)||0),buffer=Math.max(0,Number(reserve)||0),value=Math.max(0,Math.floor(Number(amount)||0));
+  if(!value)return {ok:false,reason:"amount",balance:cash,reserve:buffer,transferred:0};
+  if(direction==="deposit"){
+   const transferred=Math.min(cash,value);
+   if(!transferred)return {ok:false,reason:"cash",balance:cash,reserve:buffer,transferred:0};
+   return {ok:true,reason:null,balance:cash-transferred,reserve:buffer+transferred,transferred};
+  }
+  if(direction==="withdraw"){
+   const transferred=Math.min(buffer,value);
+   if(!transferred)return {ok:false,reason:"reserve",balance:cash,reserve:buffer,transferred:0};
+   return {ok:true,reason:null,balance:cash+transferred,reserve:buffer-transferred,transferred};
+  }
+  return {ok:false,reason:"direction",balance:cash,reserve:buffer,transferred:0};
+ }
+ function estimateRunway(balance,reserve,netIncomePerSecond){
+  const burn=Math.max(0,-(Number(netIncomePerSecond)||0)),liquidity=Math.max(0,Number(balance)||0)+Math.max(0,Number(reserve)||0);
+  return burn>1e-8?liquidity/burn:null;
  }
  function capitalOperationProfile(kind,team={}){
   const roles=team&&typeof team==="object"?team:{};
@@ -84,5 +129,5 @@
    change,successChance:profile.successChance,riskReduction:profile.riskReduction,durationMs:profile.durationMs
   };
  }
- return {OPERATING_RATES,employeeProductivity,teamProductivity,calculateFinancials,capitalOperationProfile,resolveCapitalOperation};
+ return {OPERATING_RATES,DEFAULT_POLICY_ID,POLICY_PROFILES,normalizePolicyId,policyProfile,employeeProductivity,teamProductivity,calculateFinancials,settleCashFlow,transferReserve,estimateRunway,capitalOperationProfile,resolveCapitalOperation};
 });
