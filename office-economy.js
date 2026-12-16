@@ -95,6 +95,10 @@
   return Object.prototype.hasOwnProperty.call(POLICY_PROFILES,id)?id:DEFAULT_POLICY_ID;
  }
  function policyProfile(value){return POLICY_PROFILES[normalizePolicyId(value)];}
+ function calculatePolicyOutput(baseValue,policyId){
+  const base=Math.max(0,Number(baseValue)||0);
+  return roundMoney(base*policyProfile(policyId).productivityMultiplier);
+ }
  function calculateFinancials(input={}){
   const values=input&&typeof input==="object"?input:{};
   const grossIncomePerSecond=Math.max(0,Number(values.grossIncomePerSecond??values.grossIncome)||0);
@@ -179,5 +183,5 @@
    change,successChance:profile.successChance,riskReduction:profile.riskReduction,durationMs:profile.durationMs
   };
  }
- return {OPERATING_RATES,SPECIALIST_SALARIES,DEFAULT_POLICY_ID,POLICY_PROFILES,normalizePolicyId,policyProfile,employeeProductivity,teamProductivity,calculateStaffPayroll,calculateDemand,calculateClientReputationDelta,marketBenefits,calculateFinancials,settleCashFlow,transferReserve,estimateRunway,capitalOperationProfile,resolveCapitalOperation};
+ return {OPERATING_RATES,SPECIALIST_SALARIES,DEFAULT_POLICY_ID,POLICY_PROFILES,normalizePolicyId,policyProfile,calculatePolicyOutput,employeeProductivity,teamProductivity,calculateStaffPayroll,calculateDemand,calculateClientReputationDelta,marketBenefits,calculateFinancials,settleCashFlow,transferReserve,estimateRunway,capitalOperationProfile,resolveCapitalOperation};
 });
