@@ -45,4 +45,22 @@ const specialistDividend=specialistDividendExchange.snapshot(now+60000).pendingD
 assert.ok(baseDividend>0&&specialistDividend>baseDividend,"Portfolio specialists must improve dividends from shares already held");
 assert.ok(Math.abs(specialistDividend/baseDividend-1.28)<.02,"Dividend benefits must follow the configured specialist multiplier");
 
+
+const neutralMarketState={balance:100000,stockMarket:null};
+const strongMarketState={balance:100000,stockMarket:null};
+const neutralMarket=Exchange.create({getState:()=>neutralMarketState,getBalance:()=>neutralMarketState.balance,getMarketSignals:()=>({northstar:1})});
+const strongMarket=Exchange.create({getState:()=>strongMarketState,getBalance:()=>strongMarketState.balance,getMarketSignals:()=>({northstar:1.2})});
+const marketStart=now+10000000;
+neutralMarket.snapshot(marketStart);
+strongMarket.snapshot(marketStart);
+for(let index=1;index<=5;index++){
+ const at=marketStart+index*24*Exchange.TICK_MS;
+ neutralMarket.snapshot(at);
+ strongMarket.snapshot(at);
+}
+const neutralQuote=neutralMarket.snapshot(marketStart+5*24*Exchange.TICK_MS).companies.find(row=>row.company.id==="northstar");
+const strongQuote=strongMarket.snapshot(marketStart+5*24*Exchange.TICK_MS).companies.find(row=>row.company.id==="northstar");
+assert.equal(strongQuote.fundamentalSignal,1.2,"Market snapshots must expose the current sector fundamentals");
+assert.ok(strongQuote.price>neutralQuote.price,"Stronger corporate fundamentals must improve the corresponding sector share price over time");
+
 console.log("Office exchange simulation tests passed");
