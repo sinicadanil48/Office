@@ -306,7 +306,7 @@ assert.ok(html.includes('target:') && html.includes('officeQuickActions button[t
 assert.ok(html.includes('data-type="server" data-category="itbranch"') && html.includes('data-type="meeting" data-category="personnel"') && html.includes('data-type="security" data-category="itbranch"'), "Server rack, meeting room and security belong in IT or personnel categories, not Decorations");
 assert.ok((html.match(/<small>Даёт:/g)||[]).length>=36 && html.includes('+$15/сек; нанимает программиста') && html.includes('не добавляет пассивный доход'), "Every construction card must explain its active or passive gameplay effect");
 assert.ok(html.includes('function sysadminRepairCoachDone(){const remaining=currentLayout().filter(o=>o.type==="desk"&&sysadminIsBroken(o));') && !html.includes('id="officeRepairCoachDismiss"') && html.includes('ТРЕБУЕТСЯ РЕМОНТ КОМПЬЮТЕРА'), "The repair alert remains until all broken PCs are repaired and cannot be dismissed");
-assert.ok(html.includes('garageInset=activeFloorId===0&&!state.viewing?0.025:0') && html.includes('w:n,d:n},.025);') && html.includes('edge=scale*.34'), "Garage placement allows the wall-adjacent half-cell while preserving a small physical fit tolerance");
+assert.ok(html.includes('garageInset=0') && html.includes('w:n,d:n},.025);') && html.includes('edge=scale*.34'), "Garage placement allows the wall-adjacent half-cell while preserving a small physical fit tolerance");
 console.log("Interface regression: " + required.length + " contracts passed");
 
 const towerOrbitStart = html.indexOf("let towerOrbitYaw=.55");
