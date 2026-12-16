@@ -12,7 +12,7 @@ const clamp=(v,min,max)=>Math.min(max,Math.max(min,v)),roundMoney=v=>Math.round(
 function create(options){
 const cfg=options||{},getState=typeof cfg.getState==="function"?cfg.getState:()=>({}),getBalance=typeof cfg.getBalance==="function"?cfg.getBalance:()=>0,adjustBalance=typeof cfg.adjustBalance==="function"?cfg.adjustBalance:()=>{},onChange=typeof cfg.onChange==="function"?cfg.onChange:()=>{},getBenefits=typeof cfg.getBenefits==="function"?cfg.getBenefits:()=>({}),getMarketSignals=typeof cfg.getMarketSignals==="function"?cfg.getMarketSignals:()=>({});
 function marketBenefits(){const raw=asObject(getBenefits()||{});return {feeDiscount:clamp(Number(raw.feeDiscount)||0,0,.5),dividendMultiplier:clamp(Number(raw.dividendMultiplier)||1,1,2.5)};}
-function marketSignals(){const raw=asObject(getMarketSignals()||{});return Object.fromEntries(COMPANIES.map(company=>[company.id,roundRate(clamp(Number(raw[company.id])||1,.8,1.2))]));}
+function marketSignals(){const raw=asObject(getMarketSignals()||{});return Object.fromEntries(COMPANIES.map(company=>{const value=Number(raw[company.id]);return [company.id,roundRate(clamp(Number.isFinite(value)?value:1,.8,1.2))];}));}
 function ensure(now){
 const owner=getState()||{},time=Number.isFinite(Number(now))?Number(now):Date.now();let market=asObject(owner.stockMarket);
 if(!Object.keys(market).length){market={version:1,quotes:{},history:{},holdings:{},averageCost:{},realizedPnl:0,pendingDividend:0,lastDividendAt:time,lastTickAt:time,tick:0,transactions:[]};owner.stockMarket=market;}
