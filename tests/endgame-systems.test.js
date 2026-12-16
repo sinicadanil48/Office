@@ -10,6 +10,9 @@ function run() {
   assert.equal(endgame.map.districts.length, 8, "The city must seed eight distinct districts");
   assert.ok(endgame.holdings.directory.filter(holding => holding.isAI).length >= 3, "The world must include testable AI holdings");
   assert.equal(Store.modifiers(endgame).incomeMultiplier, 1, "A new account starts without endgame income modifiers");
+  const prestigeCurve=Store.modifiers({ipo:{lifetimeStars:20}}).incomeMultiplier;
+  assert.equal(prestigeCurve,2.6,"The first 20 lifetime prestige stars grant a strong but controlled 2.6x income multiplier");
+  assert.equal(Store.modifiers({ipo:{lifetimeStars:50}}).incomeMultiplier,3.8,"Prestige income bonuses use diminishing returns after 20 stars");
 
   const legacyActive = JSON.parse(JSON.stringify(endgame));
   const legacyActiveDistrict = legacyActive.map.districts.find(d => d.id === "starter-suburb");
@@ -131,6 +134,8 @@ function run() {
   });
   const holdingId = clans.getHolding().id;
   assert.equal(clans.getBuffs().length, 9, "Holding progression must contain rewards for levels 2–10");
+  const lockedMap=CityMap.create({getEnd:()=>state.endgame,clans,canBattle:()=>false});
+  assert.equal(lockedMap.canAttack("starter-suburb").reason,"office_required","Territory battles must remain locked until the first office floor is purchased");
   const xpBeforeDistrictBattles=clans.getHolding().xp;
   const treasuryBeforeFortify=clans.getHolding().treasury;
   const personalBalanceBeforeFortify=state.balance;
@@ -141,6 +146,8 @@ function run() {
   assert.equal(map.getDistrict("starter-suburb").ownerId, holdingId, "A district changes owner when influence reaches the capture threshold");
   assert.ok(map.getDistrict("starter-suburb").nextRewardAt>Date.now(),"A newly captured district must start a fresh 24-hour dividend period for its new owner");
   assert.ok(clans.getHolding().xp>=xpBeforeDistrictBattles+700,"District wins and capturing a district grant clan XP");
+  assert.ok(clans.getMember().weeklyBattleScore>=400,"Every district battle records the active member contribution for the team score");
+  assert.ok(clans.getHolding().weeklyBattleScore>=400,"The holding aggregates its members’ weekly battle contribution");
   const firstFortify=map.fortify("starter-suburb");
   assert.equal(firstFortify.ok, true, "Controlled districts must be fortified from the shared treasury");
   assert.equal(firstFortify.defensePoints,46,"The first fortification adds 18 temporary defense points to the captured district base");
