@@ -39,7 +39,7 @@
  function defaultMap(now){
   return {selectedDistrictId:"city-center",lastTickAt:now,nextAiAt:now+6*60*1000,districts:DISTRICTS.map(d=>({
    id:d.id,name:d.name,short:d.short,icon:d.icon,kind:d.kind,bonusTitle:d.bonusTitle,description:d.description,bonus:Object.assign({},d.bonus),
-   ownerId:d.ownerId,defensePoints:d.defense,influenceByHolding:{},lastBattleAt:0,lastAttackAt:0,fortifiedUntil:0,
+   ownerId:d.ownerId,defensePoints:d.defense,baseDefensePoints:d.defense,fortificationBonus:0,influenceByHolding:{},lastBattleAt:0,lastAttackAt:0,fortifiedUntil:0,
    nextRewardAt:now+DAY,rewardIntervalMs:DAY,attackCooldownUntil:0
   }))};
  }
@@ -110,11 +110,25 @@
     const owner=ownerPresent?(typeof d.ownerId==="string"&&validOwners.has(d.ownerId)?d.ownerId:null):def.ownerId;
     const influence=d.influenceByHolding&&typeof d.influenceByHolding==="object"?d.influenceByHolding:{},safeInfluence={};
     Object.keys(influence).slice(0,20).forEach(id=>{if(validOwners.has(id))safeInfluence[id]=clamp(int(influence[id]),0,200);});
+    let fortifiedUntil=Math.max(0,Number(d.fortifiedUntil)||0);
+    const rawDefense=clamp(int(d.defensePoints,def.defense),0,100),hasFortificationData=d.baseDefensePoints!==undefined&&d.baseDefensePoints!==null&&d.fortificationBonus!==undefined&&d.fortificationBonus!==null;
+    let baseDefensePoints=rawDefense,fortificationBonus=0,defensePoints=rawDefense;
+    if(hasFortificationData){
+     baseDefensePoints=clamp(int(d.baseDefensePoints,rawDefense),0,100);
+     fortificationBonus=clamp(int(d.fortificationBonus),0,100-baseDefensePoints);
+     if(fortifiedUntil>now)defensePoints=clamp(baseDefensePoints+fortificationBonus,0,100);
+     else{fortificationBonus=0;defensePoints=baseDefensePoints;fortifiedUntil=0;}
+    }else if(fortifiedUntil>0){
+     const legacyBonus=Math.min(18,rawDefense);
+     baseDefensePoints=Math.max(0,rawDefense-legacyBonus);
+     if(fortifiedUntil>now){fortificationBonus=legacyBonus;defensePoints=rawDefense;}
+     else{defensePoints=baseDefensePoints;fortifiedUntil=0;}
+    }
     return {
      id:def.id,name:def.name,short:def.short,icon:def.icon,kind:def.kind,bonusTitle:def.bonusTitle,description:def.description,bonus:Object.assign({},def.bonus),
-     ownerId:owner,defensePoints:clamp(int(d.defensePoints,def.defense),0,100),influenceByHolding:safeInfluence,
+     ownerId:owner,defensePoints,baseDefensePoints,fortificationBonus,influenceByHolding:safeInfluence,
      lastBattleAt:Math.max(0,Number(d.lastBattleAt)||0),lastAttackAt:Math.max(0,Number(d.lastAttackAt)||0),
-     fortifiedUntil:Math.max(0,Number(d.fortifiedUntil)||0),nextRewardAt:Math.max(0,Number(d.nextRewardAt)||now+DAY),
+     fortifiedUntil,nextRewardAt:Math.max(0,Number(d.nextRewardAt)||now+DAY),
      rewardIntervalMs:DAY,attackCooldownUntil:Math.max(0,Number(d.attackCooldownUntil)||0)
     };
    })
