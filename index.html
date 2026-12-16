@@ -1497,7 +1497,32 @@ window.addEventListener("unhandledrejection",function(e){showOfficeFatal("Unhand
 <script src="./endgame-ui.js?v=20261215-endgame-purpose-v2"></script>
 <script src="./tower-customization.js?v=20261215-svg-architecture-v1"></script>
 <script src="./office-exchange.js?v=20261216-corporate-fundamentals-v3"></script>
-<script src="./office-economy.js?v=20261216-tycoon-cashflow-v1"></script>
+<script src="./office-economy.js?v=20261217-economy-boot-guard-v2"></script>
+<script>
+/* Fail-safe: the game must remain playable if a cached/failed economy asset is unavailable. */
+(function(){
+ "use strict";
+ const api=window.OfficeEconomy;
+ if(api&&typeof api.calculateFinancials==="function")return;
+ console.error("OfficeEconomy asset unavailable; activating built-in compatibility layer.");
+ const clamp=(v,min,max)=>Math.max(min,Math.min(max,Number(v)||0));
+ const comfortPoints={plant_cactus:4,plant_monstera:6,plant_palm:8,painting_1:4,painting_2:6,painting_3:9,bookshelf:7,watercooler:4,coffee:4,foodmachine:5,glass_partition_1:3,glass_partition_2:5,glass_wall_door:5,reception:5,manager:4};
+ const comfort=layout=>{const list=Array.isArray(layout)?layout:[],points=list.reduce((s,o)=>s+(comfortPoints[o.type]||0),0),score=clamp(Math.round(points),0,100);return{points,score,tierLabel:score>=80?"Флагманский комфорт":score>=50?"Уютный офис":score>=20?"Базовая среда":"Стартовый минимум",greenery:0,art:0,amenities:0,hasDesk:list.some(o=>o.type==="desk"),hasCare:list.some(o=>["coffee","watercooler","foodmachine"].includes(o.type)),hasComfort:list.some(o=>!!comfortPoints[o.type]),hasLead:list.some(o=>["manager","reception","ceo"].includes(o.type)),hasSec:list.some(o=>["security","itsec","sysadmin"].includes(o.type)),setCount:0,setBonus:0,comfortIncomeBonus:score*.0018,stressReliefBonus:score*.0035};};
+ window.OfficeEconomy={
+  COMFORT_POINTS:comfortPoints,stat:(v,d=100)=>Number.isFinite(Number(v))?clamp(v,0,100):d,
+  employeeProductivity:w=>w&&(w.available===false||w.isBroken)?0:1,teamProductivity:()=>1,
+  calculateComfortScore:comfort,
+  objectCenter:o=>({x:(Number(o?.x)||0)+.5,y:(Number(o?.y)||0)+.5}),
+  calculateObjectSynergies:(layout,target)=>({receivedBonus:0,auraPercentGiven:0,affectedDesks:0,links:[],comfort:comfort(layout),managerCount:0,receptionLevel:0,floorAuraPct:0}),
+  calculateDemand:v=>{const workstations=Math.max(0,Number(v?.workstations)||0),demandUnits=Math.max(0,1+(Number(v?.builtFloors)||0)*1.5+(Number(v?.completedContracts)||0)*.35+(Number(v?.audience)||0)/450+(Number(v?.branches)||0)*1.2+(Number(v?.developmentNodes)||0)*.18+(Number(v?.reputation)||50)*.015+(Number(v?.comfortScore)||0)*.01+(Number(v?.receptionLevel)||0)*.5);return{workstations,demandUnits,utilization:workstations?clamp(demandUnits/workstations,0,1):1,overCapacity:demandUnits>workstations,comfortScore:Number(v?.comfortScore)||0,reputation:Number(v?.reputation)||50};},
+  calculateClientReputationDelta:v=>Math.round(clamp(v?.quality,0,1)*clamp(v?.workforceProductivity??1,0,1)*400)/100,
+  calculatePaybackSeconds:(cost,delta)=>cost>0&&delta>1e-6?Math.round(cost/delta):null,
+  marketBenefits:v=>({feeDiscount:clamp((Number(v?.analysts)||0)*.025+(Number(v?.managers)||0)*.015+(v?.portfolioUnlocked?.025:0),0,.5),dividendMultiplier:clamp(1+(Number(v?.analysts)||0)*.04+(Number(v?.managers)||0)*.06+(v?.portfolioUnlocked?.08:0),1,2.5)}),
+  calculateFinancials:v=>{const grossIncomePerSecond=Math.max(0,Number(v?.grossIncomePerSecond??v?.grossIncome)||0);return{grossIncomePerSecond,netIncomePerSecond:grossIncomePerSecond,expensesPerSecond:0,profitMarginPercent:grossIncomePerSecond?100:0};},
+  capitalOperationProfile:()=>null,resolveCapitalOperation:()=>({ok:false,reason:"unavailable"})
+ };
+})();
+</script>
 <script>
 (function(){
 "use strict";
