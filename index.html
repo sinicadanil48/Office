@@ -1792,8 +1792,8 @@ async function syncPlayer(showError=false){if(state.viewing)return false;await w
 let officeExchange=null,officeExchangeLastTick=-1;
 function save(){if(state.viewing)return;window.__officeSubGridInvalidate?.();localSave();clearTimeout(saveTimer);saveTimer=setTimeout(()=>syncPlayer(false),400);}
 officeExchange=window.OfficeExchange.create({
- getState:()=>state,getBalance:()=>state.balance,
- adjustBalance:delta=>{const amount=Math.round(Number(delta)||0);state.balance=Math.max(0,(Number(state.balance)||0)+amount);if(amount>0)state.totalEarned=(Number(state.totalEarned)||0)+amount;},
+ getState:()=>state,getBalance:()=>state.balance,isReadOnly:()=>!!state.viewing,
+ adjustBalance:delta=>{if(state.viewing)return;const amount=Math.round(Number(delta)||0);state.balance=Math.max(0,(Number(state.balance)||0)+amount);if(amount>0)state.totalEarned=(Number(state.totalEarned)||0)+amount;},
  getBenefits:()=>{const staff=Array.isArray(state.businessBonus?.branchOps?.staff)?state.businessBonus.branchOps.staff:[],progress=Array.isArray(state.developmentProgress)?state.developmentProgress:[];return window.OfficeEconomy.marketBenefits({analysts:staff.filter(x=>x?.assigned!==false&&x?.role==="investment_analyst").length,managers:staff.filter(x=>x?.assigned!==false&&x?.role==="portfolio_manager").length,portfolioUnlocked:progress.includes("investportfolio")});},
  getMarketSignals:()=>{
   const progress=Array.isArray(state.developmentProgress)?state.developmentProgress:[],objects=companyAllObjects(),staff=Array.isArray(state.businessBonus?.branchOps?.staff)?state.businessBonus.branchOps.staff:[],stats=state.businessBonus?.branchOps?.stats||{},built=OfficeBuildingFloors.towerProgress(buildingFloors).built||0,reputation=Number(state.businessBonus?.reputation??50),demand=businessDemandProfile();
