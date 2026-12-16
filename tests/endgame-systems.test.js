@@ -139,6 +139,7 @@ function run() {
     assert.equal(result.ok, true);
   }
   assert.equal(map.getDistrict("starter-suburb").ownerId, holdingId, "A district changes owner when influence reaches the capture threshold");
+  assert.ok(map.getDistrict("starter-suburb").nextRewardAt>Date.now(),"A newly captured district must start a fresh 24-hour dividend period for its new owner");
   assert.ok(clans.getHolding().xp>=xpBeforeDistrictBattles+700,"District wins and capturing a district grant clan XP");
   const firstFortify=map.fortify("starter-suburb");
   assert.equal(firstFortify.ok, true, "Controlled districts must be fortified from the shared treasury");
@@ -192,6 +193,7 @@ function run() {
   assert.equal(aiTarget.baseDefensePoints,aiTarget.defensePoints);
   assert.equal(aiTarget.fortificationBonus,0,"Temporary fortifications must not transfer to a new district owner");
   assert.equal(aiTarget.fortifiedUntil,0,"A takeover must clear the former owner's fortification timer");
+  assert.ok(aiTarget.nextRewardAt>aiNow,"An AI takeover must start a fresh dividend period instead of inheriting the former owner unpaid time");
 
   state.endgame.map.nextAiAt = Date.now() - 1;
   assert.equal(map.tick(Date.now()), true, "The simulated city world must periodically process AI activity");
