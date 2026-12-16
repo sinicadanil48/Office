@@ -501,7 +501,10 @@ const ipoSource = fs.readFileSync(path.join(__dirname, "..", "ipoSystem.js"), "u
 const clanSource = fs.readFileSync(path.join(__dirname, "..", "clanSystem.js"), "utf8");
 const districtSource = fs.readFileSync(path.join(__dirname, "..", "cityMapSystem.js"), "utf8");
 const endgameUiSource = fs.readFileSync(path.join(__dirname, "..", "endgame-ui.js"), "utf8");
-assert.ok(html.includes('id="officeEndgame"') && html.includes('./endgame-ui.js'), "The Business page must mount the IPO, holding and district UI modules");
+assert.ok(html.includes('id="officeEndgame"') && html.includes('./endgame-ui.js') && html.includes('id="page-clan"') && html.includes('data-page="clan"'), "IPO and Clan systems must mount on a dedicated Clan page in the More menu");
+assert.ok(endgameUiSource.includes("function renderClan()") && endgameUiSource.includes('data-eg-clan-tab="') && endgameUiSource.includes('activeTab==="ipo"?renderIpo():renderClan()'), "Districts must be an inner tab of the Clan screen, not a top-level endgame destination");
+assert.ok(html.includes("function resetRebirthCounter()") && (html.match(/resetCorporateProgressState\(\);resetRebirthCounter\(\);/g)||[]).length>=2, "Both player and developer full resets must reset the rebirth-cycle counter");
+assert.ok(ipoSource.includes('function perform(startAt="floor1")') && ipoSource.includes('startAt="floor1";'), "IPO must always restart from physical office floor one");
 assert.ok(html.includes('state.endgame=window.OfficeEndgameStore.normalize') && html.includes('endgame:state.endgame'), "Endgame state must be normalized and included in both browser and cloud save metadata");
 assert.ok(html.includes('hasPenthouse:()=>buildingFloors.some(f=>Number(f?.id)===5'), "IPO eligibility must be tied to the physical fifth floor, Penthouse");
 assert.ok(html.includes('function endgameResetCompany(') && html.includes('resetCorporateProgressState()') && html.includes('state.endgame=persistent'), "IPO must reset the corporate cycle while restoring persistent endgame and battle data");
