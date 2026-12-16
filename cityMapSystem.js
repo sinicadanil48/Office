@@ -39,6 +39,7 @@
    const end=getEnd(),directory=end.holdings?.directory||[];
    if(oldOwnerId){const old=directory.find(h=>h.id===oldOwnerId);if(old&&Array.isArray(old.districtIds))old.districtIds=old.districtIds.filter(id=>id!==district.id);}
    district.ownerId=holding.id;district.defensePoints=clamp(Math.max(28,whole(district.defensePoints)),0,100);
+   district.baseDefensePoints=district.defensePoints;district.fortificationBonus=0;
    district.influenceByHolding={};district.fortifiedUntil=0;district.lastAttackAt=Date.now();
    if(!Array.isArray(holding.districtIds))holding.districtIds=[];
    if(!holding.districtIds.includes(district.id))holding.districtIds.push(district.id);
@@ -73,14 +74,18 @@
   function fortify(districtId){
    const district=getDistrict(districtId),holding=getMyHolding();
    if(!district||!holding||district.ownerId!==holding.id)return {ok:false,reason:"not_owned"};
-   if(whole(district.defensePoints)>=100)return {ok:false,reason:"maxed"};
+   const now=Date.now(),base=clamp(whole(district.baseDefensePoints??district.defensePoints),0,100),active=Number(district.fortifiedUntil)>now;
+   const currentBonus=active?clamp(whole(district.fortificationBonus),0,100-base):0;
+   const nextBonus=Math.min(72,100-base,currentBonus+18);
+   if(nextBonus<=currentBonus)return {ok:false,reason:"maxed"};
    const payment=settings.clans?.spendTreasury?.(FORTIFY_COST,"укрепление района «"+district.short+"»");
    if(!payment?.ok)return {ok:false,reason:payment?.reason==="treasury_funds"?"treasury_funds":"treasury_unavailable",cost:FORTIFY_COST,available:payment?.available||0};
-   district.defensePoints=clamp(whole(district.defensePoints)+18,0,100);
-   district.fortifiedUntil=Date.now()+6*60*60*1000;
-   addEvent("Холдинг ["+holding.tag+"] укрепил район «"+district.short+"». Защита: "+district.defensePoints+" очков.","fortify",holding.id);
-   save();try{settings.toast?.("Оборона укреплена за счёт казны · +18 очков защиты");}catch(error){}
-   return {ok:true,defensePoints:district.defensePoints,treasury:payment.treasury,spent:payment.amount};
+   district.baseDefensePoints=base;district.fortificationBonus=nextBonus;
+   district.defensePoints=clamp(base+nextBonus,0,100);
+   district.fortifiedUntil=now+6*60*60*1000;
+   addEvent("Холдинг ["+holding.tag+"] укрепил район «"+district.short+"». Временная защита: +"+nextBonus+" · всего "+district.defensePoints+"/100 на 6 часов.","fortify",holding.id);
+   save();try{settings.toast?.("Оборона укреплена за счёт казны · +18 очков на 6 часов");}catch(error){}
+   return {ok:true,defensePoints:district.defensePoints,fortificationBonus:nextBonus,fortifiedUntil:district.fortifiedUntil,treasury:payment.treasury,spent:payment.amount};
   }
   function aiAttack(map,now){
    const end=getEnd(),holdingDirectory=end.holdings?.directory||[];
@@ -126,6 +131,13 @@
   function tick(now=Date.now()){
    const map=getMap();let changed=false;
    map.districts.forEach(d=>{
+    const fortifiedUntil=Number(d.fortifiedUntil)||0;
+    if(fortifiedUntil>0&&fortifiedUntil<=now){
+     const base=clamp(whole(d.baseDefensePoints??d.defensePoints),0,100);
+     d.baseDefensePoints=base;d.fortificationBonus=0;d.defensePoints=base;d.fortifiedUntil=0;
+     addEvent("Временное укрепление района «"+d.short+"» завершилось. Базовая защита восстановлена: "+base+"/100.","fortify-expired",d.ownerId||null);
+     changed=true;
+    }
     const dueAt=Number(d.nextRewardAt)||now+DAY;
     if(dueAt<=now){
      const periods=Math.max(1,Math.floor((now-dueAt)/DAY)+1),holdingId=d.ownerId;
