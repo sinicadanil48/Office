@@ -63,4 +63,18 @@ const strongQuote=strongMarket.snapshot(marketStart+5*24*Exchange.TICK_MS).compa
 assert.equal(strongQuote.fundamentalSignal,1.2,"Market snapshots must expose the current sector fundamentals");
 assert.ok(strongQuote.price>neutralQuote.price,"Stronger corporate fundamentals must improve the corresponding sector share price over time");
 
+
+const readonlyState={balance:1000,stockMarket:null};
+const readonlyExchange=Exchange.create({
+ getState:()=>readonlyState,
+ getBalance:()=>readonlyState.balance,
+ isReadOnly:()=>true,
+ adjustBalance:amount=>{readonlyState.balance+=amount;}
+});
+assert.equal(readonlyExchange.buy("NSTR",1,now).reason,"readonly","Guest company views must reject stock purchases");
+assert.equal(readonlyExchange.sell("NSTR",1,now).reason,"readonly","Guest company views must reject stock sales");
+assert.equal(readonlyExchange.claimDividends(now).reason,"readonly","Guest company views must reject dividend claims");
+assert.equal(readonlyState.balance,1000,"Read-only exchange actions must never move guest cash");
+assert.equal(readonlyState.stockMarket,null,"Read-only exchange actions must not create or mutate a guest portfolio");
+
 console.log("Office exchange simulation tests passed");
