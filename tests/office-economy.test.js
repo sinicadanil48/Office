@@ -187,4 +187,9 @@ assert.ok(html.includes("function companyRecordReceipt(amount){if(state.viewing)
 assert.ok(html.includes("function officeIncidentResolve(choice,sysadminConfirmed=false){if(state.viewing)return;")&&html.includes("function closeVipDeal(){if(state.viewing||!activeVip)return;"),"Office incidents and VIP rewards must not mutate a viewed corporation");
 assert.ok(html.includes("function businessRefreshOffers(force=false){if(state.viewing)return;"),"Guest company visits must not refresh contract boards");
 
+assert.ok(html.includes("function businessMutationBlocked()")&&html.includes("function businessRefreshOffers(force=false){if(state.viewing)return;"),"Guest company views must not refresh contract boards or execute business actions");
+assert.ok(html.includes("function companyRecordReceipt(amount){if(state.viewing)return 0;")&&html.includes("if(state.viewing)return {before:0,value:0,delta:0};"),"Centralized cash and reputation updates must remain read-only for guest profiles");
+assert.ok(html.includes("function officeIncidentResolve(choice,sysadminConfirmed=false){if(state.viewing)return;")&&html.includes("function closeVipDeal(){if(state.viewing||!activeVip)return;"),"Incidents and VIP transactions must not mutate a viewed corporation");
+assert.ok(html.includes("isReadOnly:()=>!!state.viewing")&&html.includes("if(state.viewing)return;const amount=Math.round(Number(delta)||0)"),"The stock exchange adapter must propagate and enforce guest read-only state");
+
 console.log("Office economy: employee productivity, business cash flow, operating costs and cross-floor IT operations passed");
