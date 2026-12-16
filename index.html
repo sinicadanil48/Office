@@ -1947,7 +1947,9 @@ function businessAdjustReputation(delta,reason){
 }
 function businessRecordClientSuccess(contract,b=state.businessBonus){
  const quality=Math.min(.55,Math.max(0,Number(contract?.agencyRewardBonus)||0)+Math.max(0,Number(contract?.itRewardBonus)||0));
- return businessAdjustReputation(1+Math.round(quality*4),"client_contract");
+ const workforceProductivity=typeof companyWorkforceProductivity==="function"?companyWorkforceProductivity():1;
+ const delta=window.OfficeEconomy.calculateClientReputationDelta({quality,workforceProductivity});
+ return businessAdjustReputation(delta,"client_contract");
 }
 function businessClaim(){
  const b=businessEnsure(),a=b.active;if(!a||Date.now()<a.finishAt)return;
