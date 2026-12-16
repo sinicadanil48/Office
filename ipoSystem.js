@@ -25,7 +25,7 @@
   const getEnd=()=>{const state=getState()||{};if(!state.endgame)state.endgame={};return state.endgame;};
   const getIpo=()=>{const end=getEnd();if(!end.ipo)end.ipo={lifetimeStars:0,availableStars:0,spentStars:0,shares:0,cycles:0,selectedSkin:"standard",unlockedSkins:["standard"],tree:{}};return end.ipo;};
   const metrics=()=>{const value=typeof settings.getMetrics==="function"?settings.getMetrics()||{}:{};const state=getState()||{};return {
-   balance:whole(state.balance),furnitureValue:whole(value.furnitureValue),averageLevel:Math.max(1,Number(value.averageLevel)||1),
+   balance:whole(Number(state.balance)+Math.max(0,Number(state.treasuryReserve)||0)),freeCash:whole(state.balance),liquidityReserve:whole(state.treasuryReserve),furnitureValue:whole(value.furnitureValue),averageLevel:Math.max(1,Number(value.averageLevel)||1),
    rankedWins:whole(value.rankedWins),elo:clamp(whole(value.elo)||1000,100,5000)
   };};
   const hasPenthouse=()=>typeof settings.hasPenthouse==="function"&&!!settings.hasPenthouse();
@@ -39,7 +39,7 @@
    const nextCycle=whole(ipo.cycles)+1;
    const startCapital=Math.min(250000,2500+nextLifetime*7500+Math.max(0,nextCycle-1)*2500);
    const firstSkin=nextCycle===1?"cyberpunk":nextCycle===2?"golden":null;
-   return {balance:m.balance,furnitureValue:m.furnitureValue,averageLevel:m.averageLevel,rankedWins:m.rankedWins,elo:m.elo,stars,shares,
+   return {balance:m.balance,freeCash:m.freeCash,liquidityReserve:m.liquidityReserve,furnitureValue:m.furnitureValue,averageLevel:m.averageLevel,rankedWins:m.rankedWins,elo:m.elo,stars,shares,
     sharePrice:Math.max(1,Math.floor(m.balance/Math.max(1,shares))),startCapital,nextLifetime,nextCycle,firstSkin,
     capitalFactor,furnitureFactor,leagueFactor};
   }
@@ -47,7 +47,7 @@
    const m=metrics(),penthouse=hasPenthouse(),capital=m.balance>=MIN_CAPITAL,reasons=[];
    if(!penthouse)reasons.push("Сначала постройте физический этаж 05 · Пентхаус.");
    if(!capital)reasons.push("Для выхода на биржу требуется не менее $"+MIN_CAPITAL.toLocaleString("ru-RU")+".");
-   return {ready:penthouse&&capital,penthouse,capital,balance:m.balance,minimumCapital:MIN_CAPITAL,reasons};
+   return {ready:penthouse&&capital,penthouse,capital,balance:m.balance,freeCash:m.freeCash,liquidityReserve:m.liquidityReserve,minimumCapital:MIN_CAPITAL,reasons};
   }
   function canPerform(){return getEligibility().ready;}
   function persist(){
