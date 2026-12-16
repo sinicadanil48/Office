@@ -11,8 +11,8 @@ function run() {
   assert.ok(endgame.holdings.directory.filter(holding => holding.isAI).length >= 3, "The world must include testable AI holdings");
   assert.equal(Store.modifiers(endgame).incomeMultiplier, 1, "A new account starts without endgame income modifiers");
   const prestigeCurve=Store.modifiers({ipo:{lifetimeStars:20}}).incomeMultiplier;
-  assert.equal(prestigeCurve,2.6,"The first 20 lifetime prestige stars grant a strong but controlled 2.6x income multiplier");
-  assert.equal(Store.modifiers({ipo:{lifetimeStars:50}}).incomeMultiplier,3.8,"Prestige income bonuses use diminishing returns after 20 stars");
+  assert.equal(prestigeCurve,4,"The first 20 lifetime prestige stars retain their strong 4x income multiplier");
+  assert.equal(Store.modifiers({ipo:{lifetimeStars:50}}).incomeMultiplier,6.4,"Prestige income bonuses use diminishing returns after 20 stars without weakening the first rebirth cycle");
 
   const legacyActive = JSON.parse(JSON.stringify(endgame));
   const legacyActiveDistrict = legacyActive.map.districts.find(d => d.id === "starter-suburb");
