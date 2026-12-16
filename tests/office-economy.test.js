@@ -156,7 +156,7 @@ assert.ok(html.includes("Зарплата начисляется, даже ко�
 assert.ok(html.includes("function companyRecordReceipt(amount)")&&html.includes("companyRecordReceipt(a.reward)")&&html.includes("companyRecordReceipt(o.payout)"),"Contract, media and capital-operation receipts must be reflected in lifetime income statistics");
 assert.ok(html.includes("companyRecordReceipt(amount);state.prestige+=5"),"VIP deal receipts must be counted consistently with other earned rewards");
 assert.ok(html.includes("reputationHistory")&&html.includes("businessAdjustReputation"),"Business reputation changes must be recorded and survive through the existing business save object");
-assert.ok(html.includes("businessRecordClientSuccess(a,b)")&&html.includes("businessAdjustReputation(o.kind===\"studio\"?.8:.3,\"media_campaign\"), "Successful contracts and media delivery must improve reputation");
+assert.ok(html.includes("businessRecordClientSuccess(a,b)")&&html.includes('businessAdjustReputation(o.kind==="studio"?.8:.3,"media_campaign")'),"Successful contracts and media delivery must improve reputation");
 assert.ok(html.includes("reputation:state.businessBonus?.reputation??50")&&html.includes("id=\"businessDemandReadout\""),"Reputation must flow into the demand model and be visible in the Business Centre");
 assert.ok(html.includes("reputation:50,reputationHistory:[]")&&html.includes("Number(b.reputation):50"),"Legacy business saves must initialize with neutral reputation");
 
