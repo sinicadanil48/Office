@@ -118,7 +118,7 @@ assert.ok(html.includes("if(offlineReward>0){const settled=window.OfficeEconomy.
 assert.ok(html.includes('id="businessPolicyOptions"') && html.includes('data-business-policy="'),"The Business Centre must render selectable company operating strategies");
 assert.ok(html.includes('id="businessReserveAmount"') && html.includes('data-business-reserve="deposit"') && html.includes('data-business-reserve="withdraw"'),"The Business Centre must expose a separate transferable liquidity reserve");
 assert.ok(html.includes("companyPolicy:window.OfficeEconomy.normalizePolicyId(state.companyPolicy)") && html.includes("treasuryReserve:Math.max(0,Number(state.treasuryReserve)||0)"),"Company policy and reserve must be included in the cloud save snapshot");
-assert.ok(html.includes("companyPolicy:window.OfficeEconomy.normalizePolicyId(local.companyPolicy)") && html.includes("treasuryReserve:Math.max(0,Number(local.treasuryReserve)||0)"),"Company policy and reserve must be restored from local saves");
+assert.ok(html.includes("state.companyPolicy=window.OfficeEconomy.normalizePolicyId(local.companyPolicy)") && html.includes("treasuryReserve:Math.max(0,Number(local.treasuryReserve)||0)"),"Company policy and reserve must be restored from local saves");
 assert.ok(html.includes("policyId:state.companyPolicy") && html.includes("productivityMultiplier"),"The active company strategy must feed both operating costs and workstation productivity");
 
 console.log("Office economy: employee productivity, business cash flow, operating costs and cross-floor IT operations passed");
