@@ -121,4 +121,27 @@ assert.ok(html.includes("companyPolicy:window.OfficeEconomy.normalizePolicyId(st
 assert.ok(html.includes("state.companyPolicy=window.OfficeEconomy.normalizePolicyId(local.companyPolicy)") && html.includes("state.treasuryReserve=Math.max(0,Number(local.treasuryReserve)||0)"),"Company policy and reserve must be restored from local saves");
 assert.ok(html.includes("policyId:state.companyPolicy") && html.includes("productivityMultiplier"),"The active company strategy must feed both operating costs and workstation productivity");
 
+const staffPayroll=Economy.calculateStaffPayroll({employeeCount:3,agencyStaff:[{id:"agency-a",role:"creative"},{id:"agency-b",role:"producer"}],branchStaff:[{id:"branch-a",role:"portfolio_manager",assigned:false}]});
+assert.equal(staffPayroll.deskPayrollPerSecond,1.35,"Each IT workstation must carry a recurring employee salary");
+assert.equal(staffPayroll.specialistPayrollPerSecond,0.98,"Agency and branch specialists must have role-based recurring salaries");
+assert.equal(staffPayroll.totalPayrollPerSecond,2.33,"The payroll model must include desk operators and specialist headcount");
+assert.equal(staffPayroll.agencyCount,2);assert.equal(staffPayroll.branchCount,1);
+const staffFinance=Economy.calculateFinancials({grossIncomePerSecond:100,assetValue:10000,employeeCount:3,agencyStaff:[{id:"agency-a",role:"creative"},{id:"agency-b",role:"producer"}],branchStaff:[{id:"branch-a",role:"portfolio_manager",assigned:false}]});
+assert.equal(staffFinance.payrollPerSecond,14.33,"Payroll must include the revenue-based component plus actual team salaries");
+assert.equal(staffFinance.deskPayrollPerSecond,1.35);assert.equal(staffFinance.specialistPayrollPerSecond,0.98);
+assert.ok(Economy.calculateFinancials({grossIncomePerSecond:100,assetValue:10000,employeeCount:3,agencyStaff:[{id:"agency-a",role:"creative"}],policyId:"growth"}).payrollPerSecond>staffFinance.payrollPerSecond,"Growth strategy must scale fixed salaries as well as revenue payroll");
+const lowDemand=Economy.calculateDemand({workstations:10,builtFloors:1});
+const developedDemand=Economy.calculateDemand({workstations:10,builtFloors:1,completedContracts:10,audience:3200,branches:3,developmentNodes:10});
+assert.ok(lowDemand.utilization<1,"Excess workstations must not all generate full output without enough client demand");
+assert.ok(developedDemand.demandUnits>lowDemand.demandUnits&&developedDemand.utilization>lowDemand.utilization,"Completed contracts, advertising reach, branches and research must grow client demand");
+assert.equal(Economy.calculateDemand({workstations:0}).utilization,1,"A company with no desks must not receive a utilization penalty");
+assert.ok(developedDemand.utilization<=1.12&&developedDemand.utilization>=.35,"Demand utilization must stay inside safe economy bounds");
+const portfolioBenefits=Economy.marketBenefits({analysts:1,managers:1,portfolioUnlocked:true});
+assert.equal(portfolioBenefits.feeDiscount,.22,"Investment analysts and portfolio managers must reduce exchange fees");
+assert.equal(portfolioBenefits.dividendMultiplier,1.28,"Investment staff and portfolio development must improve dividends");
+assert.ok(html.includes("function businessDemandProfile()")&&html.includes("demandUtilization"),"The company demand model must reduce workstation income when capacity exceeds demand");
+assert.ok(html.includes("employeeCount:objects.filter(o=>o.type===\"desk\").length")&&html.includes("branchStaff:state.businessBonus?.branchOps?.staff"),"Financial reports must include actual workforce and specialist compensation");
+assert.ok(html.includes("businessAgencyCommittedIds")&&html.includes("staffConflict"),"An agency specialist must not be assigned to simultaneous active client contracts");
+assert.ok(html.includes("getBenefits:()=>{const staff=Array.isArray(state.businessBonus?.branchOps?.staff)"),"The investment team must affect the shared stock exchange through the portfolio benefit adapter");
+
 console.log("Office economy: employee productivity, business cash flow, operating costs and cross-floor IT operations passed");
