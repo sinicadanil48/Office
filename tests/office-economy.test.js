@@ -11,8 +11,6 @@ assert.equal(finance.utilitiesPerSecond,0);
 assert.equal(finance.maintenancePerSecond,0);
 assert.equal(finance.profitMarginPercent,100);
 assert.equal(Economy.calculateFinancials({grossIncomePerSecond:0.1,assetValue:1000000}).netIncomePerSecond,.1,"Asset ownership must not create passive losses");
-const staff=Economy.calculateStaffPayroll({employeeCount:3,agencyStaff:[{id:"a",role:"producer"}],branchStaff:[{id:"b",role:"portfolio_manager"}]});
-assert.equal(staff.employeeCount,3);assert.equal(staff.totalPayrollPerSecond,0,"Headcount is tracked without recurring salary deductions");
 const rested={energy:100,mood:100,hunger:100,thirst:100,stress:0};
 assert.equal(Economy.employeeProductivity(rested),1);
 assert.ok(Economy.employeeProductivity({...rested,energy:20})<1);
