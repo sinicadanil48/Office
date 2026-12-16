@@ -1517,6 +1517,8 @@ if(tg){try{tg.ready();tg.expand();if(typeof tg.disableVerticalSwipes==="function
 const applyTelegramViewport=()=>{const h=Math.max(1,Math.round(Number(tg?.viewportStableHeight)||Number(tg?.viewportHeight)||window.innerHeight||document.documentElement.clientHeight||1));document.documentElement.style.setProperty("--tg-viewport-height",h+"px");};
 applyTelegramViewport();if(typeof tg?.onEvent==="function")tg.onEvent("viewportChanged",applyTelegramViewport);window.addEventListener("resize",applyTelegramViewport,{passive:true});
 const $=id=>document.getElementById(id);
+// Время последнего визита используется при восстановлении сохранения и расчёте офлайн-дохода.
+let previousVisit=Date.now();
 // Инициализируем состояние сисадмина до восстановления сохранения и запуска симуляции.
 let sysadminBrokenDesks = {};
 let sysadminNextBreakAt = Date.now() + 45000 + Math.random()*45000;
