@@ -10150,14 +10150,26 @@ async function officeVisitPlayer(target){
  const id=String(typeof target==="object"?(target?.id||target?.player_id||target?.user_id||""):target||"");
  if(!id)return false;
  if(id===String(playerId)){toast("Это ваш офис");return false;}
- let record=typeof target==="object"?target:remotePlayers.find(item=>String(item.id)===id)||null;
- if(!record||!Array.isArray(record.layout)){
-  record=officeMockGuestProfile(id)||record;
-  if(!record&&tg?.initData){
-   try{const response=await officeCloudRequest("profile",{targetPlayerId:id});record=response?.player||null;if(record){remotePlayers=[...(remotePlayers||[]).filter(item=>String(item.id)!==id),record];}}catch(error){console.warn("Guest profile fetch failed",error);toast("Не удалось загрузить профиль игрока");return false;}
+ const mock=officeMockGuestProfile(id);
+ let record=mock||(typeof target==="object"?target:remotePlayers.find(item=>String(item.id)===id)||null);
+ // Ranking rows are snapshots. Fetch the authoritative saved layout before entering
+ // another corporation so the inspection never relies on a stale/partial leaderboard row.
+ if(!mock&&tg?.initData){
+  try{
+   const response=await officeCloudRequest("profile",{targetPlayerId:id});
+   if(response?.player&&Array.isArray(response.player.layout)){
+    record=response.player;
+    remotePlayers=[...(remotePlayers||[]).filter(item=>String(item.id)!==id),record];
+   }
+  }catch(error){
+   console.warn("Fresh guest profile fetch failed; using cached leaderboard profile",error);
+   if(!record||!Array.isArray(record.layout)){
+    toast("Не удалось загрузить объекты офиса игрока");
+    return false;
+   }
   }
  }
- if(!record){toast("Профиль игрока пока недоступен");return false;}
+ if(!record||!Array.isArray(record.layout)){toast("Профиль игрока пока недоступен");return false;}
  return officeEnterGuestProfile(record);
 }
 function officeEnterGuestProfile(record){
@@ -10165,8 +10177,18 @@ function officeEnterGuestProfile(record){
  if(state.viewing){toast("Сначала завершите текущий просмотр корпорации");return false;}
  const decoded=record.profile&&typeof record.profile==="object"?record.profile:decodeCloudLayout(record.layout,floorTier,record.balance,record.prestige);
  const rawLayouts=decoded.floorLayouts&&typeof decoded.floorLayouts==="object"?{...decoded.floorLayouts}:{};
- const savedActive=Number.isInteger(Number(decoded.activeFloorId))?Number(decoded.activeFloorId):0;
- if(Array.isArray(decoded.layout)&&!Array.isArray(rawLayouts[savedActive]))rawLayouts[savedActive]=decoded.layout;
+ const profileMeta=Array.isArray(record.layout)?record.layout.find(item=>item&&item.type==="__meta"):null;
+ const hasSavedActiveFloor=!!profileMeta&&Object.prototype.hasOwnProperty.call(profileMeta,"activeFloorId");
+ let savedActive=hasSavedActiveFloor?Math.max(0,Number(decoded.activeFloorId)||0):0;
+ const hasPopulatedOfficeLayout=Object.entries(rawLayouts).some(([id,items])=>Number(id)>0&&Array.isArray(items)&&items.some(item=>item&&item.type!=="__meta"&&item.type!=="boss"));
+ const rootLayoutHasObjects=Array.isArray(decoded.layout)&&decoded.layout.some(item=>item&&item.type!=="__meta"&&item.type!=="boss");
+ // Legacy saves did not store floorLayouts/activeFloorId in __meta. Their root
+ // layout was the active office floor, not the Garage; migrate it to floor 01.
+ if(!hasSavedActiveFloor&&!hasPopulatedOfficeLayout&&Number(decoded.floorTier)>0&&rootLayoutHasObjects){
+  savedActive=1;rawLayouts[1]=decoded.layout;
+ }else if(rootLayoutHasObjects&&(!Array.isArray(rawLayouts[savedActive])||(!rawLayouts[savedActive].some(item=>item&&item.type!=="__meta"&&item.type!=="boss")&&savedActive>0))){
+  rawLayouts[savedActive]=decoded.layout;
+ }
  let rawFloors=Array.isArray(decoded.buildingFloors)&&decoded.buildingFloors.length?decoded.buildingFloors.slice():[{id:0,name:"Гараж",label:"ГАРАЖ",gridSize:5,built:true}];
  if(!rawFloors.some(item=>Number(item?.id)===0)&&!rawFloors.some(item=>Number(item?.id)>0))rawFloors.unshift({id:0,name:"Гараж",label:"ГАРАЖ",gridSize:5,built:true});
  if(Number(decoded.floorTier)>0&&!rawFloors.some(item=>Number(item?.id)>0))rawFloors.push({id:1,name:"Офис",label:"ЭТАЖ 01",gridSize:8,built:true});
@@ -10174,7 +10196,7 @@ function officeEnterGuestProfile(record){
  const guestFloors=normalized.floors,guestLayouts=normalized.floorLayouts;
  const guestProgress=OfficeBuildingFloors.towerProgress(guestFloors);
  const firstOfficeFloor=guestFloors.filter(item=>Number(item?.id)>0&&item?.built!==false).sort((a,b)=>Number(a.id)-Number(b.id))[0];
- const guestActiveId=firstOfficeFloor?Number(firstOfficeFloor.id):0;
+ const guestActiveId=OfficeBuildingFloors.guestStartFloor(guestFloors,guestLayouts,savedActive);
  const guestFloor=OfficeBuildingFloors.getFloor(guestFloors,guestActiveId)||guestFloors[0];
  const ownFields=["buildingFloors","floorLayouts","activeFloorId","gridSize","floorTier","endgame","balance","prestige","investments","peace","towerBattle","developmentProgress","developmentSpecialization","businessBonus","officeIncidents","npcOffice","cyberSecurityState","entranceDoorSide","doorSetupCompleted","totalEarned","dailyBonus","achievementClaims","firstOfficeLobbyGifted","floor01SelfBuildVersion","towerSkinId","unlockedTowerSkins","unlockedAccessories"];
  const ownState={};ownFields.forEach(key=>{ownState[key]=state[key];});
@@ -10204,8 +10226,9 @@ function officeEnterGuestProfile(record){
  state.viewing={id:String(record.id),username,nick:"@"+username,prestige:Number(record.prestige)||0,layout:guestLayouts[guestActiveId]||[],floorLayouts:guestLayouts,buildingFloors:guestFloors,gridSize:gridSize,floorTier:floorTier,activeFloorId:guestActiveId,unlockedFloors:guestProgress.built,profileData:decoded,returnState};
  state.selected=null;state.sellMode=false;moveMode=false;pendingSellEntity=null;
  document.body.classList.add("office-guest-readonly");
- go("floor");applyEndgameTowerSkin(state.towerSkinId);updateUI();resize();draw();
- openBuildingOverview(guestProgress.built>0?"tower":"garage");
+ go("floor");floorPageActive=true;applyEndgameTowerSkin(state.towerSkinId);
+ threeSceneSignature="";rebuildThreeScene();fitLargeFloorCamera();
+ updateUI();updateBuildingFloorUI();resize();draw();startThreeRenderLoop();
  return true;
 }
 function officeGuestBackToOverview(){
