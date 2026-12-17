@@ -360,8 +360,8 @@
     const hasObjects = items => Array.isArray(items) && items.some(item =>
       item && typeof item === "object" && item.type !== "__meta" && item.type !== "boss"
     );
-    const fallbackLayout = hasObjects(rootLayout) ? rootLayout : garageLayout;
-    const hasFallbackObjects = hasObjects(fallbackLayout);
+    const hasRootObjects = hasObjects(rootLayout);
+    const hasGarageObjects = hasObjects(garageLayout);
     const populatedOfficeIds = Object.entries(layouts)
       .filter(([id, items]) => Number(id) > 0 && hasObjects(items))
       .map(([id]) => Number(id))
@@ -371,10 +371,26 @@
       : firstOfficeId;
     let restored = false;
 
-    if (hasFallbackObjects && targetId !== null && !hasObjects(layouts[targetId])) {
-      layouts[targetId] = fallbackLayout.map(item => ({ ...item }));
+    // Root layout is the saved active room on older clients; restore it only
+    // when the corresponding floor array is empty.
+    if (hasRootObjects && targetId !== null && !hasObjects(layouts[targetId])) {
+      layouts[targetId] = rootLayout.map(item => ({ ...item }));
       restored = true;
-      if (floors.length) delete layouts[0];
+    }
+
+    // Some historical saves kept the starter room in floorLayouts[0] after
+    // buying floor 01. Move those objects into floor 01 even when another
+    // office floor is currently selected.
+    if (hasGarageObjects && firstOfficeId !== null) {
+      const currentFirstFloor = Array.isArray(layouts[firstOfficeId]) ? layouts[firstOfficeId] : [];
+      const signature = item => item?.id ? "id:" + String(item.id) : "json:" + JSON.stringify(item);
+      const known = new Set(currentFirstFloor.map(signature));
+      const missingGarageObjects = garageLayout.filter(item => !known.has(signature(item)));
+      if (missingGarageObjects.length) {
+        layouts[firstOfficeId] = [...currentFirstFloor, ...missingGarageObjects.map(item => ({ ...item }))];
+        restored = true;
+      }
+      delete layouts[0];
     }
 
     const activeFloorId = requestedActive > 0
