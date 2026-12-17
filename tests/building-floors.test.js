@@ -43,6 +43,20 @@ const activeOfficeGrid=Floors.normalize({
 });
 assert.equal(activeOfficeGrid.activeFloorId,1);
 assert.equal(activeOfficeGrid.gridSize,7,"active grid size must be resolved by floor ID after garage removal");
+const normalizedGarageRecovery = Floors.normalize({
+  buildingFloors:[{id:1,name:"Этаж 1",gridSize:7,createdAt:100,built:true}],
+  floorLayouts:{0:[{id:"saved-garage-desk",type:"desk",x:1,y:1}],1:[]},
+  activeFloorId:1,gridSize:7
+});
+assert.equal(normalizedGarageRecovery.floorLayouts[1][0].id,"saved-garage-desk","normalization must preserve the starter Garage layout when an office floor already exists");
+assert.equal(normalizedGarageRecovery.floorLayouts[0],undefined,"recovered Garage data must be removed from its retired floor");
+const normalizedGarageMerge = Floors.normalize({
+  buildingFloors:[{id:1,name:"Этаж 1",gridSize:7,createdAt:100,built:true}],
+  floorLayouts:{0:[{id:"saved-garage-desk",type:"desk",x:1,y:1},{id:"second-garage-desk",type:"desk",x:2,y:1}],1:[{id:"saved-garage-desk",type:"desk",x:1,y:1}]},
+  activeFloorId:1,gridSize:7
+});
+assert.deepEqual(normalizedGarageMerge.floorLayouts[1].map(item=>item.id),["saved-garage-desk","second-garage-desk"],"normalization must merge missing Garage objects without duplicating already migrated items");
+
 assert.equal(legacyFloorAfterClear.floors.length,1,"clearing furniture must not delete an inferred built floor");
 assert.equal(legacyFloorAfterClear.floors[0].id,1);
 assert.equal(legacyFloorAfterClear.floorLayouts[0],undefined,"retired Garage data must not return after reload");
