@@ -68,4 +68,4 @@ const syn=Economy.calculateObjectSynergies([
 ],{type:"desk",x:1,y:1});
 assert.ok(syn.receivedBonus>=0.40&&syn.links.length>=2,"Desk receives coffee, decor, and manager floor-wide synergies");
 assert.equal(Economy.calculatePaybackSeconds(1000,20),50);
-console.log("OfficeEconomy: positive-only Tycoon income, synergies, comfort, staff productivity, demand and capital operations passed");
+console.log("OfficeEconomy: payroll, operating expenses, career progression, net cashflow, synergies, comfort, demand and capital operations passed");
