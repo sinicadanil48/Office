@@ -673,7 +673,8 @@ assert.ok(html.includes('Number(activeFloorId)<1') && html.includes('targetFloor
 assert.ok(html.includes('office-incident-backdrop{inset:calc(148px + env(safe-area-inset-top))') && html.includes('background:transparent!important'), "Urgent event cards must remain compact at the top without a fullscreen dimming layer");
 assert.ok(html.includes('office-requested-employee-event-tutorial-polish') && html.includes('overflow:hidden!important') && html.includes('-webkit-line-clamp:2'), "Tutorial cards must be compact, must not scroll vertically, and must clamp their copy");
 assert.ok(html.includes('employee-profile') && html.includes('workerMeta[o.type]') && html.includes('employee-profile-metrics'), "All employee workstations must use the unified worker profile card");
-assert.ok(html.includes('media_ads:{role:"Медиа-команда"') && html.includes('agency_contract_hub:{role:"Контрактная команда"') && html.includes('sysadmin:{role:"Системный администратор"'), "The shared worker card must cover operational, agency and IT employees");
+assert.ok(html.includes('media_ads:{role:"Медиа-команда"') && html.includes('agency_contract_hub:{role:"Контрактная команда"') && html.includes('sysadmin:{role:"Системный администратор"') && html.includes('security:{role:"Сотрудник службы безопасности"'), "The shared worker card must cover operational, agency, IT and security employees");
+assert.ok(html.includes('const baseEmployeeCount=window.OfficeEconomy?.EMPLOYEE_SALARIES?.[o.type]!==undefined?(o.type==="reception"&&level>=2?2:1):0,employeeCount=baseEmployeeCount+branchCount'), "Employee card headcount must include the workstation role and all hired branch specialists");
 assert.ok(html.includes('lastVipAt=Date.now()') && html.includes('Number(activeFloorId)!==1){activeVip=null;return;}'), "VIP deals must not appear on game start or while the player is in the Garage");
 
 
