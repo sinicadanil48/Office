@@ -1509,8 +1509,8 @@ window.addEventListener("unhandledrejection",function(e){showOfficeFatal("Unhand
 <script src="./ipoSystem.js?v=20261213-endgame-v3"></script>
 <script src="./clanSystem.js?v=20261217-clan-system-v2"></script>
 <script src="./cityMapSystem.js?v=20261215-holding-economy-v2"></script>
-<script src="./endgame-ui.js?v=20261217-clan-command-v3"></script>
-<script src="./office-clans-client.js?v=20261217-clan-cloud-v2"></script>
+<script src="./endgame-ui.js?v=20261217-clan-command-v4"></script>
+<script src="./office-clans-client.js?v=20261217-clan-cloud-v3"></script>
 <script src="./tower-customization.js?v=20261215-svg-architecture-v1"></script>
 <script src="./office-exchange.js?v=20261216-corporate-fundamentals-v3"></script>
 <script src="./office-economy.js?v=20261217-specialist-api-v4"></script>
@@ -11436,7 +11436,7 @@ function officeEndgameRefresh(){
 }
 officeEndgameClans=window.OfficeClanSystem.create({
  getEnd:()=>state.endgame,identity:{id:String(playerId),username:tgUser?.username?"@"+tgUser.username:player},
- getBalance:()=>state.balance,getElo:()=>Number(state.towerBattle?.rating)||1000,getPrestige:()=>companyPrestigeFor(),
+ getBalance:()=>state.balance,getElo:()=>Number(state.towerBattle?.rating)||1000,getPrestige:()=>companyPrestigeFor(),getLevel:()=>Number(OfficeBuildingFloors.towerProgress(buildingFloors).built)||0,
  spend:amount=>{if(state.balance<amount)return false;state.balance-=amount;save();updateUI();return true;},
  save,onChange:officeEndgameRefresh,toast
 });
