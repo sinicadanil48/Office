@@ -115,3 +115,56 @@ body.office-offers-open{overflow:hidden}
 .building-floor-option,.building-floor-card{border:1px solid rgba(130,174,205,.24);border-radius:13px;background:linear-gradient(145deg,rgba(26,47,69,.95),rgba(10,24,40,.98));box-shadow:inset 0 1px rgba(255,255,255,.045),0 7px 18px rgba(0,0,0,.2)}
 .building-floor-option.selected,.building-floor-card.selected{border-color:rgba(238,192,109,.72);box-shadow:0 0 0 1px rgba(238,192,109,.24),0 10px 20px rgba(0,0,0,.3)}
 @media(max-width:390px){#officeExpansion.office-tier-card{padding:10px!important}#officeExpansion .office-tier-head h3{font-size:13px}#officeExpansion .office-tier-status{font-size:9px;padding:8px}#shop .item{min-height:94px;padding:8px!important}}
+
+
+/* Compact top HUD: preserve every control and metric while reducing vertical footprint. */
+#topHud{
+  top:calc(8px + env(safe-area-inset-top))!important;
+  left:8px!important;right:8px!important;
+  padding:6px 8px!important;gap:4px!important;border-radius:13px!important;
+  box-shadow:0 7px 22px rgba(0,0,0,.32)!important;
+}
+#topHud .hud-head{gap:5px!important;min-height:25px}
+#topHud .hud-brand{font-size:8px!important;line-height:1.05;letter-spacing:.35px!important}
+#topHud .hud-brand b{font-size:10px!important;margin-top:1px!important}
+#topHud .hud-floor{font-size:8px!important;line-height:1.1}
+#topHud .hud-head button{flex:0 0 auto;min-height:25px!important;padding:4px 6px!important;border-radius:7px!important;font-size:8px!important;line-height:1!important}
+#topHud .hud-stats{gap:4px!important}
+#topHud .hud-stats .stat{padding:4px 6px!important;border-radius:8px!important;min-height:39px;display:flex;flex-direction:column;justify-content:center}
+#topHud .hud-stats .stat small{font-size:7px!important;line-height:1!important;margin-bottom:2px!important}
+#topHud .hud-stats .stat strong{font-size:clamp(10px,2.9vw,13px)!important;line-height:1.05!important}
+#topHud #hudSynergyLine{grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:3px!important;padding:0!important;margin:0!important}
+#topHud #hudSynergyLine span{padding:3px 5px!important;gap:1px!important;border-radius:7px!important;font-size:6.5px!important;line-height:1!important;letter-spacing:.025em!important}
+#topHud #hudSynergyLine span b{font-size:9px!important;line-height:1!important}
+#topHud .goal-line{gap:5px!important;font-size:8px!important;line-height:1.1!important}
+#topHud .goal-line .goal-copy{display:flex;align-items:center;gap:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#topHud .goal-line .goal-copy>div{display:none!important}
+#topHud .goal-line b{font-size:8px!important;white-space:nowrap}
+#topHud .goal-line button{padding:4px 7px!important;font-size:8px!important;line-height:1!important}
+@media(max-width:480px){
+ #topHud{left:5px!important;right:5px!important;padding:5px 6px!important;gap:3px!important;border-radius:11px!important}
+ #topHud .hud-head{gap:4px!important}
+ #topHud .hud-brand{font-size:7px!important;max-width:31vw}
+ #topHud .hud-brand b{font-size:9px!important}
+ #topHud .hud-floor{font-size:7px!important}
+ #topHud .hud-head button{min-height:23px!important;padding:4px 5px!important;font-size:7px!important}
+ #topHud .hud-stats{gap:3px!important}
+ #topHud .hud-stats .stat{min-height:34px;padding:3px 5px!important}
+ #topHud .hud-stats .stat small{font-size:6px!important}
+ #topHud .hud-stats .stat strong{font-size:11px!important}
+ #topHud #hudSynergyLine span{padding:3px 4px!important;font-size:6px!important}
+ #topHud #hudSynergyLine span b{font-size:8px!important}
+ #topHud .goal-line{font-size:7px!important}
+ #topHud .goal-line button{font-size:7px!important;padding:4px 6px!important}
+}
+@media(max-width:350px){
+ #topHud .hud-brand{max-width:27vw}
+ #topHud .hud-floor{font-size:6px!important}
+ #topHud .hud-head button{font-size:6px!important;padding:3px 4px!important}
+ #topHud #hudSynergyLine span{font-size:5.5px!important}
+}
+@media(max-height:650px){
+ #topHud{top:calc(4px + env(safe-area-inset-top))!important;padding:4px 6px!important;gap:2px!important}
+ #topHud .hud-stats .stat{min-height:31px;padding:3px 5px!important}
+ #topHud .goal-line .goal-copy>div{display:none!important}
+}
