@@ -199,6 +199,21 @@ assert.equal(canonicalFloors.floors[4].type,"office");
 assert.equal(canonicalFloors.floors[4].label,"ЭТАЖ 05 · ПЕНТХАУС");
 assert.equal(canonicalFloors.floorLayouts[0],undefined);
 assert.equal(Floors.nextPlan(canonicalFloors.floors,7),null);
+const visitFloors=[
+  {id:1,name:"Этаж 1",gridSize:7,built:true},
+  {id:2,name:"Этаж 2",gridSize:7,built:true},
+  {id:3,name:"Этаж 3",gridSize:7,built:true}
+];
+const visitLayouts={
+  1:[],
+  2:[{id:"floor2-desk",type:"desk",x:1,y:1}],
+  3:[{id:"floor3-desk-a",type:"desk",x:1,y:1},{id:"floor3-desk-b",type:"desk",x:2,y:1}]
+};
+assert.equal(Floors.guestStartFloor(visitFloors,visitLayouts,1),3,"visiting a player must not strand the viewer on an empty first floor");
+assert.equal(Floors.guestStartFloor(visitFloors,visitLayouts,2),2,"the saved active floor is preferred when it contains objects");
+assert.equal(Floors.guestStartFloor(visitFloors,{1:[],2:[],3:[]},2),2,"an empty saved floor remains the fallback if the whole tower is empty");
+assert.equal(Floors.guestStartFloor([{id:0,name:"Гараж",gridSize:5}],{0:[{id:"garage",type:"desk"}]},0),0,"garage-only profiles remain visitable");
+
 const firstPlan=Floors.nextPlan([{id:0,name:"Гараж",gridSize:5}],5,123);
 assert.equal(firstPlan.name,"Этаж 1");
 assert.equal(firstPlan.label,"ЭТАЖ 01");
