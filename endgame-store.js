@@ -158,9 +158,9 @@
   const lifetimeStars=clamp(int(ipo.lifetimeStars),0,10000);
   const prestigeIncomeMultiplier=1+Math.min(lifetimeStars,20)*.15+Math.min(Math.max(0,lifetimeStars-20),30)*.08+Math.min(Math.max(0,lifetimeStars-50),50)*.04+Math.max(0,lifetimeStars-100)*.02;
   return {
-   incomeMultiplier:prestigeIncomeMultiplier*(1+districtIncome+clanIncome),prestigeMultiplier:1+prestige+clanPrestige,
+   incomeMultiplier:prestigeIncomeMultiplier*(1+districtIncome+clanIncome+(Number(tree.operating)||0)*.06+(level>=10?.04:0)),prestigeMultiplier:1+prestige+clanPrestige,
    constructionDiscount:clamp(construction+clanConstruction+(Number(tree.construction)||0)*.035,0,.65),
-   operatingCostMultiplier:clamp(1-(Number(tree.operating)||0)*.06-(level>=10?.04:0),.7,1),
+   operatingCostMultiplier:1,
    furnitureDiscount:clamp(furniture+(level>=5?.05:0)+(Number(tree.furniture)||0)*.04,0,.65),
    attackMultiplier:1+attack+clanAttack+(Number(tree.attack)||0)*.05,defenseMultiplier:1+defense+clanDefense+(Number(tree.defense)||0)*.05,
    classDamageMultiplier:1+classDamage+clanAttack,shieldMultiplier:1+shield+clanShield,eloSafe,
