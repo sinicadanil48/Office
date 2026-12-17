@@ -3,3 +3,6 @@ verify_jwt = false
 
 [functions.tower-battle]
 verify_jwt = false
+
+[functions.office-clans]
+verify_jwt = false
