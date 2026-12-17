@@ -107,8 +107,9 @@ assert.equal(debrisAccessGrid.canPlace("coffee",{x:1,y:1,w:1,h:1},0).reason,"blo
 assert.equal(debrisAccessGrid.canPlace("foodmachine",{x:1,y:1,w:1,h:.5},0).reason,"blocked-access-zone","food machine front cell must stay clear");
 assert.equal(debrisAccessGrid.canPlace("watercooler",{x:1,y:1,w:.5,h:.5},0).reason,"blocked-access-zone","water cooler front cell must stay clear");
 const passageOnlyGrid=new Grid(5);
-passageOnlyGrid.setAccessExclusionZones([{x:1,y:2.5,w:.5,h:.5}],["sysadmin"]);
-assert.equal(passageOnlyGrid.canPlace("sysadmin",{x:1,y:1,w:1,h:1},0).reason,"blocked-access-zone","a reserved second passage cell must also stay clear");
+passageOnlyGrid.setAccessExclusionZones([{x:1,y:2.5,w:.5,h:.5}],["itservice"]);
+assert.equal(passageOnlyGrid.canPlace("itservice",{x:1,y:1,w:1,h:1},0).reason,"blocked-access-zone","functional service units retain their reserved second passage cell");
+assert.equal(passageOnlyGrid.canPlace("sysadmin",{x:1,y:1,w:1,h:1},0).valid,true,"ordinary staff workstations no longer reserve a second passage cell");
 const unrelatedFurnitureGrid=new Grid(5);
 unrelatedFurnitureGrid.setAccessExclusionZones([{x:1,y:2,w:.5,h:.5}],["desk","sysadmin","coffee","foodmachine","watercooler"]);
 assert.equal(unrelatedFurnitureGrid.canPlace("plant",{x:1,y:1,w:1,h:1},0).valid,true,"ordinary furniture is not affected by the access-only exclusion");
