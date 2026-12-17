@@ -68,7 +68,7 @@
     online:dateValue(member.last_seen_at)>Date.now()-120000,
     lastSeen:dateValue(member.last_seen_at),
     isAI:false
-   })):[];
+   }));
 
    const memberCount=safeInt(row.member_count??members.length);
    if(!members.length&&memberCount>0){
@@ -98,7 +98,7 @@
     districtIds:[]
    };
   }
-  function applySnapshot(data){
+  function applySnapshot(data,updateBalance=false){
    const end=getEnd()||{};
    if(!end.holdings)end.holdings={directory:[],events:[],chat:[],invitations:[]};
    if(!end.map)end.map={districts:[]};
