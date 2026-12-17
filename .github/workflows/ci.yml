@@ -31,6 +31,7 @@ jobs:
           node --check endgame-store.js
           node --check ipoSystem.js
           node --check clanSystem.js
+          node --check office-clans-client.js
           node --check cityMapSystem.js
           node --check office-exchange.js
           node --check office-economy.js
