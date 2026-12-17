@@ -6535,10 +6535,15 @@ function officeEmployeeRoster(){
  const add=(name,icon,department,location,status="В офисе",floorId=null,person=null,kind="office",role=null)=>{
   counts[name]=(counts[name]||0)+1;
   const salaryTable=kind==="agency"?window.OfficeEconomy.SPECIALIST_SALARIES.agency:kind==="branch"?window.OfficeEconomy.SPECIALIST_SALARIES.branch:window.OfficeEconomy.EMPLOYEE_SALARIES;
-  const salaryRate=Number(salaryTable?.[role||person?.type])||0;
+  const baseSalary=Number(salaryTable?.[role||person?.type])||0;
   const career=window.OfficeEconomy.employeeCareerProgress(person?.employeeCareer||{});
+  const employeeLevel=Math.max(1,Number(person?.level)||1);
+  const wageFactor=kind==="office"?1+(employeeLevel-1)*.08+(career.level-1)*.025:1+(career.level-1)*.035;
+  const salaryRate=Math.round(baseSalary*wageFactor*100)/100;
+  const trainingCost=baseSalary>0?1200*career.level+Math.round(baseSalary*220):0;
+  const dismissalCost=kind==="agency"||kind==="branch"?Math.ceil(salaryRate*30):0;
   const staffId=kind==="office"?String(person?.id||[person?.type,person?.x,person?.y].join(":")):String(person?.id||"");
-  roster.push({name:counts[name]>1?name+" №"+counts[name]:name,icon,department,location,status,floorId,kind,staffId,salaryRate,careerLevel:career.level,careerProgress:career.progress,careerMaxed:career.maxed});
+  roster.push({name:counts[name]>1?name+" №"+counts[name]:name,icon,department,location,status,floorId,kind,staffId,salaryRate,trainingCost,dismissalCost,careerLevel:career.level,careerProgress:career.progress,careerMaxed:career.maxed});
  };
  const floorName=id=>{
   const n=Number(id),floor=(Array.isArray(buildingFloors)?buildingFloors:[]).find(item=>Number(item?.id)===n);
@@ -6571,14 +6576,20 @@ function officeEmployeeRoster(){
   });
  });
  const business=state.businessBonus&&typeof state.businessBonus==="object"?state.businessBonus:{};
+ const runningContracts=[business.active,business.extraActive,business.extraActive2].filter(contract=>contract&&Number(contract.finishAt)>Date.now());
  (Array.isArray(business.agencyStaff)?business.agencyStaff:[]).forEach(person=>{
   const role=AGENCY_STAFF_ROLES.find(item=>item.id===person?.role);
-  add(role?.name||"Специалист агентства",role?.icon||"👤","Агентство","Корпоративный штат",person?.assigned===false?"Не назначен":"В офисе",null,person,"agency",person?.role);
+  const busy=runningContracts.some(contract=>(Array.isArray(contract.agencyStaffIds)?contract.agencyStaffIds:[]).includes(person?.id));
+  const status=person?.assigned===false?"Не назначен":busy?"На клиентском контракте":"Свободен · ждёт проект";
+  add(role?.name||"Специалист агентства",role?.icon||"👤","Агентство","Корпоративный штат",status,null,person,"agency",person?.role);
  });
+ const runningOperations=[business.branchOps?.media,business.branchOps?.trade,business.branchOps?.invest].filter(operation=>operation&&Number(operation.finishAt)>Date.now());
  (Array.isArray(business.branchOps?.staff)?business.branchOps.staff:[]).forEach(person=>{
   const role=BUSINESS_BRANCH_STAFF_ROLES.find(item=>item.id===person?.role);if(!role)return;
   const department=role.kind==="media"?"Медиа":role.kind==="trade"?"Торговля":role.kind==="invest"?"Инвестиции":"Специализированный отдел";
-  add(role.name,role.icon,department,"Корпоративный штат",person.assigned===false?"Не назначен":"В офисе",null,person,"branch",person?.role);
+  const busy=runningOperations.some(operation=>(Array.isArray(operation.staffIds)?operation.staffIds:[]).includes(person?.id));
+  const status=person.assigned===false?"Не назначен":busy?"На профильной операции":"Свободен · ждёт задачу";
+  add(role.name,role.icon,department,"Корпоративный штат",status,null,person,"branch",person?.role);
  });
  return roster;
 }
@@ -6664,7 +6675,7 @@ function officeOpenQuickPanel(kind){
   const roster=officeEmployeeRoster(),total=roster.length,active=roster.filter(person=>person.status!=="Не назначен").length,departments=new Set(roster.map(person=>person.department)).size;
   title.textContent="Работники корпорации";
   const totalMod10=total%10,totalMod100=total%100,totalLabel=totalMod10===1&&totalMod100!==11?"сотрудник":totalMod10>=2&&totalMod10<=4&&(totalMod100<12||totalMod100>14)?"сотрудника":"сотрудников";
-  const rows=roster.map(person=>'<div class="office-quick-row"><span class="office-quick-icon">'+person.icon+'</span><div><b>'+escapeHtml(person.name)+'</b><small>'+escapeHtml(person.department+" · "+person.location)+'</small><small class="employee-quick-meta">Уровень '+person.careerLevel+'/5 · оклад '+moneyRate(person.salaryRate)+'/сек</small></div><div class="employee-quick-actions"><strong class="employee-quick-status'+(person.status==="Не назначен"?" is-idle":"")+'">'+escapeHtml(person.status)+'</strong>'+(person.salaryRate>0&&!person.careerMaxed?'<button type="button" data-train-kind="'+person.kind+'" data-train-staff="'+escapeHtml(person.staffId)+'">Обучить</button>':'')+(person.kind==="agency"||person.kind==="branch"?'<button type="button" class="employee-dismiss-btn" data-staff-dismiss-kind="'+person.kind+'" data-staff-dismiss="'+escapeHtml(person.staffId)+'" title="Компенсация равна 30 секундам оклада">Уволить</button>':'')+'</div></div>').join("");
+  const rows=roster.map(person=>'<div class="office-quick-row"><span class="office-quick-icon">'+person.icon+'</span><div><b>'+escapeHtml(person.name)+'</b><small>'+escapeHtml(person.department+" · "+person.location)+'</small><small class="employee-quick-meta">Уровень '+person.careerLevel+'/5 · оклад '+moneyRate(person.salaryRate)+'/сек</small></div><div class="employee-quick-actions"><strong class="employee-quick-status'+(person.status==="Не назначен"?" is-idle":"")+'">'+escapeHtml(person.status)+'</strong>'+(person.salaryRate>0&&!person.careerMaxed?'<button type="button" data-train-kind="'+person.kind+'" data-train-staff="'+escapeHtml(person.staffId)+'" title="Стоимость: '+money(person.trainingCost)+'">Обучить · '+money(person.trainingCost)+'</button>':'')+(person.kind==="agency"||person.kind==="branch"?'<button type="button" class="employee-dismiss-btn" data-staff-dismiss-kind="'+person.kind+'" data-staff-dismiss="'+escapeHtml(person.staffId)+'" title="Компенсация: '+money(person.dismissalCost)+'">Уволить · '+money(person.dismissalCost)+'</button>':'')+'</div></div>').join("");
   const development=Array.isArray(state.developmentProgress)?state.developmentProgress:[];
   const agencyStaff=businessAgencyStaff(),agencyUnlocked=development.includes("agency");
   const agencyHiring=agencyUnlocked
