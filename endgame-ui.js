@@ -109,7 +109,7 @@
     '<div class="eg-card-title">ОБЩИЕ ПАССИВНЫЕ УЛУЧШЕНИЯ</div><div class="eg-buff-list">'+buffs+'</div>'+
     '<form id="egDonateForm" class="eg-donate-row"><input type="number" name="amount" min="100" step="100" placeholder="Сумма инвестиции · от $100" required><button type="submit">ВЛОЖИТЬ В КАЗНУ</button></form>'+
     '<div class="eg-week-note">Ваш вклад в казну: '+money(self?.weeklyContribution)+' · боевой вклад за неделю: '+Number(self?.weeklyBattleScore||0)+' очков. Активность в районных боях повышает влияние клана; взносы в казну дают XP.</div></div>'+
-    '+requirementsPanel+'<div class="eg-card"><div class="eg-card-title">АКЦИОНЕРЫ · '+(holding.members||[]).length+'/'+30+'</div><div class="eg-members">'+members+'</div><button type="button" class="eg-text-button" data-eg-leave>ПОКИНУТЬ ХОЛДИНГ</button></div>'+
+    requirementsPanel+'<div class="eg-card"><div class="eg-card-title">АКЦИОНЕРЫ · '+(holding.members||[]).length+'/'+30+'</div><div class="eg-members">'+members+'</div><button type="button" class="eg-text-button" data-eg-leave>ПОКИНУТЬ ХОЛДИНГ</button></div>'+
     '<div class="eg-card"><div class="eg-card-title">КОРПОРАТИВНЫЙ ЧАТ</div><div class="eg-chat">'+(messages||'<div class="eg-muted">Сообщений пока нет. Оставьте первое сообщение.</div>')+'</div><form id="egChatForm" class="eg-chat-send"><input name="message" maxlength="180" placeholder="Сообщение участникам…" required><button type="submit">ОТПРАВИТЬ</button></form></div>'+
     '<div class="eg-card"><div class="eg-card-title">ЛЕНТА СОБЫТИЙ</div><div class="eg-feed">'+(events||'<div class="eg-muted">Событий пока нет.</div>')+'</div></div>';
   }
