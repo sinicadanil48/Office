@@ -51,12 +51,13 @@
    try{data=await response.json();}catch(error){}
    if(!response.ok)throw new Error(String(data.error||("Clan service returned "+response.status)));
    if(!data||data.ok!==true)throw new Error(String(data?.error||"Invalid clan service response"));
-   applySnapshot(data);
+   applySnapshot(data,action==="create"||action==="donate");
    return data.result||{ok:true};
   }
 
   function mapClan(row,currentMember,memberRows,applicationRows){
-   const members=Array.isArray(memberRows)?memberRows.map(member=>({
+   const sourceMembers=Array.isArray(memberRows)&&memberRows.length?memberRows:(Array.isArray(row.members)?row.members:[]);
+   const members=sourceMembers.map(member=>({
     id:String(member.player_id||""),
     username:String(member.username||"@акционер"),
     role:ROLE_MAP[member.role]||"shareholder",
@@ -147,17 +148,21 @@
     if(!remote)return local;
     const owner=remote.owner_clan_id?String(remote.owner_clan_id):null;
     const challenger=remote.challenger_clan_id?String(remote.challenger_clan_id):null;
-    const influence=Object.assign({},local.influenceByHolding||{});
+    const influence={};
     if(challenger&&safeInt(remote.attack_score)>0)influence[challenger]=safeInt(remote.attack_score);
+    if(owner&&safeInt(remote.defense_score)>0)influence[owner]=safeInt(remote.defense_score);
+    const baseDefense=clamp(safeInt(remote.base_defense),0,100);
+    const fortificationBonus=Number(remote.fortified_until)>0&&Date.parse(remote.fortified_until)>Date.now()?clamp(safeInt(remote.fortification_bonus),0,72):0;
     return Object.assign({},local,{
      ownerId:owner,
      challengerClanId:challenger,
      attackScore:safeInt(remote.attack_score),
      defenseScore:safeInt(remote.defense_score),
-     defensePoints:clamp(safeInt(remote.base_defense),0,100),
-     baseDefensePoints:clamp(safeInt(remote.base_defense),0,100),
-     fortificationBonus:0,
-     fortifiedUntil:0,
+     defensePoints:clamp(baseDefense+fortificationBonus,0,100),
+     baseDefensePoints:baseDefense,
+     fortificationBonus,
+     fortifiedUntil:fortificationBonus?dateValue(remote.fortified_until):0,
+     warTarget:100+(baseDefense+fortificationBonus)*2,
      influenceByHolding:influence,
      warStartedAt:remote.war_started_at?dateValue(remote.war_started_at):0,
      warEndsAt:remote.war_ends_at?dateValue(remote.war_ends_at):0,
@@ -166,7 +171,7 @@
      bonus:Object.assign({},local.bonus||{},remote.bonus||{})
     });
    });
-   if(Number.isFinite(Number(data.balance)))setBalance(Math.max(0,Number(data.balance)));
+   if(updateBalance&&Number.isFinite(Number(data.balance)))setBalance(Math.max(0,Number(data.balance)));
    snapshot={
     unlocked:!!data.unlocked,player:data.player||null,activity:data.activity||{},
     member:data.member||null,clan:currentRow,members:memberRows,clans:remoteRows,
@@ -219,7 +224,7 @@
    isAvailable,isConnected,isLoading,getSnapshot,getError,
    request,refresh,applySnapshot,createClan,join,requestJoin,invite,
    respondInvitation,reviewApplication,donate,setRole,transferLeadership,
-   removeMember,updateSettings,leave,sendChat,contribute
+   removeMember,updateSettings,leave,sendChat,contribute,fortify:async territoryId=>action("fortify",{territoryId:String(territoryId||"")})
   };
  }
  return {create};
