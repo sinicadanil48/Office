@@ -1828,7 +1828,7 @@ let officeExchange=null,officeExchangeLastTick=-1;
 function save(){if(state.viewing)return;window.__officeSubGridInvalidate?.();localSave();clearTimeout(saveTimer);saveTimer=setTimeout(()=>syncPlayer(false),400);}
 officeExchange=window.OfficeExchange.create({
  getState:()=>state,getBalance:()=>state.balance,isReadOnly:()=>!!state.viewing,
- adjustBalance:delta=>{if(state.viewing)return;const amount=Math.round(Number(delta)||0);state.balance=Math.max(0,(Number(state.balance)||0)+amount);if(amount>0)state.totalEarned=(Number(state.totalEarned)||0)+amount;},
+ adjustBalance:delta=>{if(state.viewing)return;const amount=Math.round(Number(delta)||0);if(amount>0)companyRecordReceipt(amount);else state.balance=Math.max(0,(Number(state.balance)||0)+amount);},
  getBenefits:()=>{const staff=Array.isArray(state.businessBonus?.branchOps?.staff)?state.businessBonus.branchOps.staff:[],progress=Array.isArray(state.developmentProgress)?state.developmentProgress:[];return window.OfficeEconomy.marketBenefits({analysts:staff.filter(x=>x?.assigned!==false&&x?.role==="investment_analyst").length,managers:staff.filter(x=>x?.assigned!==false&&x?.role==="portfolio_manager").length,portfolioUnlocked:progress.includes("investportfolio")});},
  getMarketSignals:()=>{
   const progress=Array.isArray(state.developmentProgress)?state.developmentProgress:[],objects=companyAllObjects(),staff=Array.isArray(state.businessBonus?.branchOps?.staff)?state.businessBonus.branchOps.staff:[],stats=state.businessBonus?.branchOps?.stats||{},built=OfficeBuildingFloors.towerProgress(buildingFloors).built||0,reputation=Number(state.businessBonus?.reputation??50),demand=businessDemandProfile();
@@ -1991,12 +1991,12 @@ function businessAccept(id){
  if(!b.active)b.active=contract;else if(!b.extraActive)b.extraActive=contract;else if(slots>2&&!b.extraActive2)b.extraActive2=contract;
  save();businessRender();officeAudio?.play("ui");toast("Контракт принят · серия +"+Math.round(streakBonus*100)+"%");haptic();
 }
-function companyRecordReceipt(amount){
+function companyRecordReceipt(amount,countAsEarned=true){
  if(state.viewing)return 0;
  const value=Math.max(0,Number(amount)||0),arrears=Math.max(0,Number(state.workforceArrears)||0),paid=Math.min(value,arrears);
  state.workforceArrears=arrears-paid;
  state.balance=Math.max(0,Number(state.balance)||0)+value-paid;
- state.totalEarned=(Number(state.totalEarned)||0)+value;
+ if(countAsEarned)state.totalEarned=(Number(state.totalEarned)||0)+value;
  return value;
 }
 function businessAdjustReputation(delta,reason){
@@ -2752,7 +2752,7 @@ function officeIncidentResolve(choice,sysadminConfirmed=false){if(state.viewing)
  if(choice==="wait"&&a.sysadminRepairRequested){a.sysadminRepairRequested=false;sysadminControllers.forEach(c=>{if(c.incidentTask===a){c.releaseIncidentClaim();c.targetDesk=null;c.character.userData.setRepairingTool?.(false);c.returnToSeat();}});}
  const now=Date.now(),actions=Array.isArray(a.actions)?a.actions:null;
  if(actions){const action=actions.find(o=>o.id===choice);if(!action&&choice!=="wait")return;const cost=action?Math.max(0,Math.round((action.cost||0)*officeIncidentDiscount(a))):0;if(state.balance<cost){toast("Недостаточно средств для этого решения");return;}if(action){state.balance-=cost;let reward=Math.max(0,Number(action.reward)||0);if(action.bonusRole){const kind=a.id==="investor_visit"?"invest":a.id==="media_request"?"media":a.id==="trade_signal"?"trade":"agency";const specialist=kind==="agency"?businessAgencyStaff().some(x=>x.role===action.bonusRole):businessBranchTeam(kind).some(x=>x.role===action.bonusRole);if(specialist)reward=Math.round(reward*1.2);}companyRecordReceipt(reward);if(action.audience){const stats=businessBranchState().stats;stats.audience=(Number(stats.audience)||0)+action.audience;}const incidentQuality=Math.min(.55,Math.max(0,(Number(action.audience)||0)/15000+reward/20000)),incidentReputation=window.OfficeEconomy.calculateClientReputationDelta({quality:incidentQuality,workforceProductivity:companyWorkforceProductivity()});businessAdjustReputation(incidentReputation,"office_event");s.stats.resolved++;s.stats.costs+=cost;s.stats.rewards+=reward;s.history.push({id:a.id,choice,at:now,cost,reward});toast(reward?"Событие обработано · результат "+money(reward-cost):"Решение принято");}else{businessAdjustReputation(-.6,"office_event_missed");s.stats.missed++;s.history.push({id:a.id,choice:"expired",at:now,resolved:false});toast("Срок события истёк · репутация снижена");}}
- else if(choice==="resolve"){const cost=Math.max(0,Math.round((a.cost||0)*officeIncidentDiscount(a)));if(state.balance<cost){toast("Недостаточно средств для устранения");return;}state.balance-=cost;if(a.kind==="request")state.balance+=Math.round(cost*.35);businessAdjustReputation((a.kind==="request"?1.0:.6)+(sysadminConfirmed?.3:0),"office_event_resolved");s.stats.resolved++;s.stats.costs+=cost;s.history.push({id:a.id,resolved:true,at:now,cost});const successMessage=a.kind==="request"?"Заявка выполнена · сотрудник доволен":a.id==="network_outage"?(officeIncidentHasStaffSupport(a)?"Сеть восстановлена · сисадмин проверил соединение":"Сеть восстановлена"):officeIncidentHasStaffSupport(a)?"Неисправность устранена · сисадмин помог с диагностикой":"Проблема устранена";toast(successMessage);if(sysadminConfirmed&&typeof showNotice==="function")showNotice("ЗАДАЧА ВЫПОЛНЕНА · "+successMessage);}
+ else if(choice==="resolve"){const cost=Math.max(0,Math.round((a.cost||0)*officeIncidentDiscount(a)));if(state.balance<cost){toast("Недостаточно средств для устранения");return;}state.balance-=cost;if(a.kind==="request")companyRecordReceipt(Math.round(cost*.35),false);businessAdjustReputation((a.kind==="request"?1.0:.6)+(sysadminConfirmed?.3:0),"office_event_resolved");s.stats.resolved++;s.stats.costs+=cost;s.history.push({id:a.id,resolved:true,at:now,cost});const successMessage=a.kind==="request"?"Заявка выполнена · сотрудник доволен":a.id==="network_outage"?(officeIncidentHasStaffSupport(a)?"Сеть восстановлена · сисадмин проверил соединение":"Сеть восстановлена"):officeIncidentHasStaffSupport(a)?"Неисправность устранена · сисадмин помог с диагностикой":"Проблема устранена";toast(successMessage);if(sysadminConfirmed&&typeof showNotice==="function")showNotice("ЗАДАЧА ВЫПОЛНЕНА · "+successMessage);}
  else{businessAdjustReputation(a.kind==="request"?-1.2:-1.6,"office_event_missed");s.stats.missed++;s.history.push({id:a.id,resolved:false,at:now});if(a.kind==="server"||a.kind==="power"||a.kind==="network"){cyberSecurityState.activeDebuffs.ddosUntil=Math.max(cyberSecurityState.activeDebuffs.ddosUntil||0,now+(a.kind==="network"?150000:120000));toast(a.kind==="network"?"Последствия: офисная сеть нестабильна, доход временно снижен":"Последствия: доход временно снижен");}else if(a.kind==="desk"){const d=state.layout.find(o=>o.type==="desk");if(d)cyberSecurityState.activeDebuffs.blockedDesks[d.id]=now+90000;toast("Рабочее место временно остановлено · репутация снижена");}else toast("Заявка отложена · репутация снижена");}
  s.history=s.history.slice(-20);s.active=null;s.nextAt=now+240000+Math.random()*240000;save();syncPlayer(false);updateUI();officeIncidentRender();}
 function officeIncidentTick(){
@@ -5835,7 +5835,7 @@ function officeMoveVisitor(dt){
   if(v.phase==="talk"){
    const mgr=state.layout.find(o=>o.type==="manager"&&(o.id||employeeKey(o))===v.managerId),dg=mgr&&threeFurnitureGroup?.children.find(g=>g.userData.object===mgr),manager=dg?.userData.character;
    if(manager&&v.managerTalkPose){manager.position.set(v.managerTalkPose.x,manager.position.y,v.managerTalkPose.z);manager.rotation.y=v.managerTalkPose.rotationY;manager.userData.state="manager_work";v.managerTalkPose=null;}
-   state.balance+=v.reward;state.totalEarned=(state.totalEarned||0)+v.reward;officeNpcRuntime.completed++;state.npcOffice={completed:officeNpcRuntime.completed};save();syncPlayer(false);updateUI();toast("Переговоры завершены: +"+money(v.reward));officeVisitorSetTarget(v,"exit");return;
+   companyRecordReceipt(v.reward);officeNpcRuntime.completed++;state.npcOffice={completed:officeNpcRuntime.completed};save();syncPlayer(false);updateUI();toast("Переговоры завершены: +"+money(v.reward));officeVisitorSetTarget(v,"exit");return;
   }
  }
  if(v.phase==="exitDoor"){v.timer-=dt;if(v.timer<=0){officeClearVisitorMesh();officeNpcRuntime.visitor=null;}return;}
@@ -6659,14 +6659,14 @@ function officeOpenQuickPanel(kind){
 }
 function officeClaimDaily(){
  const d=officeDailyStatus();if(d.claimed){toast("Ежедневный бонус уже получен");return;}
- state.dailyBonus={lastClaimDay:officeDailyDay(),streak:d.streak};state.balance+=d.reward;state.totalEarned=(Number(state.totalEarned)||0)+d.reward;
+ state.dailyBonus={lastClaimDay:officeDailyDay(),streak:d.streak};companyRecordReceipt(d.reward);
  save();syncPlayer(false);updateUI();officeOpenQuickPanel("daily");toast("Ежедневный бонус: +"+money(d.reward));haptic();
 }
 function officeClaimAchievement(id){
  const a=OFFICE_ACHIEVEMENTS.find(x=>x.id===id);if(!a)return;
  const claims=Array.isArray(state.achievementClaims)?state.achievementClaims:[];
  if(claims.includes(id)||Number(a.progress())<a.goal){toast("Достижение пока не выполнено");return;}
- state.achievementClaims=[...claims,id];state.balance+=a.reward;state.totalEarned=(Number(state.totalEarned)||0)+a.reward;
+ state.achievementClaims=[...claims,id];companyRecordReceipt(a.reward);
  save();syncPlayer(false);updateUI();officeOpenQuickPanel("achievements");toast("Достижение получено: "+a.title+" · +"+money(a.reward));haptic();
 }
 function officeInviteColleague(){
@@ -8320,14 +8320,14 @@ function handleRoomTap(e){
  if(state.sellMode){
   if(i>=0){
    if(pendingSellEntity!==picked){pendingSellEntity=picked;toast("Объект выделен. Нажмите по нему ещё раз для подтверждения продажи.");draw();return;}
-   pendingSellEntity=null;const o=picked,refund=Math.floor(TYPES[o.type].cost*.5),controller=threeOfficeControllers.get(o);if(controller){controller.dispose();threeOfficeControllers.delete(o);}if(o.type==="desk")delete cyberSecurityState.activeDebuffs.blockedDesks[o.id];state.layout.splice(i,1);state.balance+=refund;save();updateUI();officeAudio?.play("cash");spawnFloatingReward?.(o.x+.5,o.y+.5,"+"+money(refund),"gold");toast("Объект продан · возвращено "+money(refund));
+   pendingSellEntity=null;const o=picked,refund=Math.floor(TYPES[o.type].cost*.5),controller=threeOfficeControllers.get(o);if(controller){controller.dispose();threeOfficeControllers.delete(o);}if(o.type==="desk")delete cyberSecurityState.activeDebuffs.blockedDesks[o.id];state.layout.splice(i,1);companyRecordReceipt(refund,false);save();updateUI();officeAudio?.play("cash");spawnFloatingReward?.(o.x+.5,o.y+.5,"+"+money(refund),"gold");toast("Объект продан · возвращено "+money(refund));
   }else{pendingSellEntity=null;clearSellHighlight();toast("Наведите на объект для продажи");}
   draw();return;
  }
  pendingSellEntity=null;
  if(moveMode){if(i>=0){beginMovePreview(i);}else toast("Нажмите непосредственно на объект, который хотите переместить");return;}
  if(state.selected){if(i>=0){toast("Нажмите по объекту или выберите свободное место");return;}if(!buildFootprintValid(state.selected,c.x,c.y,state.rotation)){officeAudio?.play("error");toast("Предмет пересекается с другим объектом или выходит за границы этажа");return;}const movingEmployee=state.layout.some(o=>{if(o.type!=="desk")return false;const rt=employeeMotion.get(employeeKey(o));return rt&&rt.state==="walk"&&rt.pos.x>=c.x&&rt.pos.x<c.x+.5&&rt.pos.y>=c.y&&rt.pos.y<c.y+.5;});if(movingEmployee){toast("Сотрудник проходит по этой клетке");return;}const t=TYPES[state.selected];if(!devFreeBuild&&state.balance<t.cost){officeAudio?.play("error");toast("Недостаточно средств");return;}if(!devFreeBuild)state.balance-=t.cost;state.layout.push({id:makeCyberObjectId(),type:state.selected,x:c.x,y:c.y,rot:state.rotation,level:(state.selected==="security"||state.selected==="sysadmin")?1:undefined});save();state.selected=null;closeShop();updateUI();officeAudio?.play("build");spawnFloatingReward?.(c.x+.5,c.y+.5,t.name,"cyan");haptic();toast(t.name+" установлен");draw();return;}
- if(i>=0){if(state.layout[i].type==="desk"){const worker=threeOfficeControllers.get(state.layout[i]);if(worker?.encourageFromTap()){const bonus=worker.lastTapBonus||20;state.balance+=bonus;state.totalEarned+=bonus;floaters.push({x:state.layout[i].x,y:state.layout[i].y,amount:bonus,t:performance.now()});updateUI();save();officeAudio?.play("cash");spawnFloatingReward?.(state.layout[i].x+.5,state.layout[i].y+.5,"+"+money(bonus),"gold");toast("Сотрудник вернулся к работе · +"+money(bonus));haptic();return;}}officeAudio?.play("tap");showUpgradeCard(i);return;}
+ if(i>=0){if(state.layout[i].type==="desk"){const worker=threeOfficeControllers.get(state.layout[i]);if(worker?.encourageFromTap()){const bonus=worker.lastTapBonus||20;companyRecordReceipt(bonus);floaters.push({x:state.layout[i].x,y:state.layout[i].y,amount:bonus,t:performance.now()});updateUI();save();officeAudio?.play("cash");spawnFloatingReward?.(state.layout[i].x+.5,state.layout[i].y+.5,"+"+money(bonus),"gold");toast("Сотрудник вернулся к работе · +"+money(bonus));haptic();return;}}officeAudio?.play("tap");showUpgradeCard(i);return;}
  if(currentGridSize()>=11){quickBuildCell={x:c.x,y:c.y};$("shop").classList.add("open");toast("Выберите объект — предпросмотр откроется в малой клетке "+(Math.floor(c.x*2)+1)+", "+(Math.floor(c.y*2)+1));return;}
  toast("Выберите действие или объект в магазине");
 }
@@ -9933,7 +9933,7 @@ function towerBattleCommitMatch(match){
   battle.lastRatingDelta=ratingDelta;battle.seasonPoints+=won?25:5;
  }
  battle.battles++;
- if(won){battle.wins++;battle.streak++;battle.bestStreak=Math.max(battle.bestStreak,battle.streak);if(match.ranked)battle.rankedWins++;else battle.practiceWins++;state.balance+=reward;state.totalEarned=(Number(state.totalEarned)||0)+reward;state.prestige+=prestigeReward;}
+ if(won){battle.wins++;battle.streak++;battle.bestStreak=Math.max(battle.bestStreak,battle.streak);if(match.ranked)battle.rankedWins++;else battle.practiceWins++;companyRecordReceipt(reward);state.prestige+=prestigeReward;}
  else{battle.losses++;battle.streak=0;}
  battle.lastBattleAt=now;battle.nextBattleAt=0;
  battle.history.push({
