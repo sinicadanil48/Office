@@ -29,6 +29,9 @@ const baseDeskPayroll=Economy.calculateWorkforceEconomics({objects:[{type:"desk"
 const experienced=Economy.calculateWorkforceEconomics({objects:[{type:"desk",cost:1000,employeeCareer:{xp:43200}}]});
 assert.ok(experienced.deskPayrollPerSecond>baseDeskPayroll.deskPayrollPerSecond,"Experienced workers command a higher wage");
 assert.ok(Economy.EMPLOYEE_SALARIES.ceo>Economy.EMPLOYEE_SALARIES.desk);
+assert.ok(Economy.EMPLOYEE_SALARIES.desk>=3.5,"A workstation must carry a meaningful recurring wage so hiring is an economic decision");
+assert.ok(Economy.EMPLOYEE_SALARIES.itsec>Economy.EMPLOYEE_SALARIES.itservice,"Higher-specialization IT roles should cost more to retain");
+assert.ok(workforce.facilityPerSecond>0&&workforce.maintenancePerSecond>0,"Built floors and owned assets must incur upkeep");
 assert.ok(Economy.SPECIALIST_SALARIES.agency.producer>0&&Economy.SPECIALIST_SALARIES.branch.portfolio_manager>0);
 const rested={energy:100,mood:100,hunger:100,thirst:100,stress:0};
 assert.equal(Economy.employeeProductivity(rested),1);
@@ -46,6 +49,8 @@ assert.ok(staffedTrade.successChance>trade.successChance);
 assert.equal(Economy.resolveCapitalOperation("trade",1000,{},0,0).payout,1070);
 assert.equal(Economy.resolveCapitalOperation("invest",1000,{},0,0).payout,1080);
 assert.ok(html.includes("function companyFinancialsFor(at=Date.now())")&&html.includes("window.OfficeEconomy.calculateFinancials"));
+assert.ok(html.includes("calculateWorkforceEconomics?.({")&&html.includes("operatingCostMultiplier:modifiers.operatingCostMultiplier"),"Live company finances must include every floor, specialist payroll, operating costs and permanent efficiency perks");
+assert.ok(html.includes("id=\"businessFinanceReadout\"")&&html.includes("ЧИСТАЯ ПРИБЫЛЬ / СЕК")&&html.includes("Непокрытые расходы"),"The Business page must explain gross revenue, net profit and unpaid operating costs");
 assert.ok(!html.includes("business-policy-block")&&!html.includes("business-reserve-block")&&!html.includes("data-business-policy")&&!html.includes("data-business-reserve"),"Policy and reserve UI removed");
 assert.ok(html.includes("state.balance=Math.max(0,Number(state.balance)||0)+Math.max(0,Number(state.treasuryReserve)||0)")&&html.includes("state.balance=Math.max(0,Number(state.balance)||0)+Math.max(0,Number(decoded.treasuryReserve)||0)")&&html.includes("state.balance=Math.max(0,Number(state.balance)||0)+Math.max(0,Number(local.treasuryReserve)||0)"),"Legacy reserve funds migrate to main cash");
 assert.ok(html.includes("const flow=Number(cachedGameIncome)||0")&&html.includes("state.workforceArrears")&&html.includes("const due=-delta"),"Net cashflow pays operating costs and tracks unpaid bills rather than crediting gross revenue as profit");
