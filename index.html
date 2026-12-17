@@ -1285,6 +1285,7 @@ body.tower-overview-active #threeRoom{z-index:40!important;display:block!importa
   <div class="settings-row"><div><b>Тактильный отклик</b><small>Лёгкая вибрация при нажатии в Telegram.</small></div><button class="settings-toggle" id="settingHaptics" type="button" aria-pressed="true">ВКЛ</button></div>
   <div class="settings-row"><div><b>Звуковые эффекты</b><small>Лёгкий синтезированный отклик кассы, улучшений и строительства.</small></div><button class="settings-toggle" id="settingSoundFx" type="button" aria-pressed="true">ВКЛ</button></div>
  </div>
+ <div class="panel"><h3>Производительность</h3><div class="settings-row"><div><b>Диагностика производительности</b><small>FPS, время кадра, ресурсы WebGL и активность города. Запись до 5 минут.</small></div><button class="settings-toggle" id="settingPerformance" type="button" aria-pressed="false">ВЫКЛ</button></div><button class="settings-action" id="performanceExport" type="button">Скопировать отчёт диагностики</button><small id="performanceStatus" class="muted" aria-live="polite"></small></div>
  <div class="panel"><h3>Карта развития</h3><p class="muted settings-desc">Управление масштабом карты, если она сдвинулась или слишком приблизилась.</p><button class="settings-action" id="settingsMapCenter">⌖ Вернуть карту к исходному виду</button></div>
  <div class="panel"><h3>Сохранение и синхронизация</h3><div class="settings-cloud" id="settingsCloudStatus">Проверка статуса…</div><p class="muted settings-desc">Сохранение остаётся локальным даже при проблемах с интернетом. При подключении облако синхронизируется автоматически.</p><button class="settings-action primary" id="settingsSyncNow">☁️ Синхронизировать сейчас</button></div>
  <div class="panel"><h3>Данные и приложение</h3><div class="settings-row"><div><b>Версия интерфейса</b><small>Office · Telegram Mini App</small></div><span class="settings-value">v1</span></div><button class="settings-action" id="settingsIntroReplay">▶ Посмотреть интро</button><button class="settings-action" id="settingsReset">Сбросить настройки интерфейса</button><small class="muted">Сбросит только настройки этой вкладки. Игровой прогресс, баланс и офис не затрагиваются.</small><div class="settings-danger"><b>Начать игру заново</b><small>Удалит ваш офис, баланс, инвестиции, развитие и достижения. Это действие необратимо.</small><button class="settings-action danger" id="settingsRestartGame">⟲ Начать игру заново</button></div></div>
@@ -6643,6 +6644,35 @@ function updateAutomaticPartitionDoors(nowMs){
 }
 let threeRenderRaf=0,threeRenderLoopEnabled=false,threeLastDoorUpdateAt=0,threeLastPreviewUpdateAt=0,threeLastIncidentScanAt=0;
 let threeLoopErrorAt=0,threeLoopFailureCount=0,threeLastScheduledRenderAt=0,threeLastRafAt=0,threeRenderAccumulator=0;
+const officePerf={enabled:false,timer:0,started:0,frames:0,cpu:0,maxCpu:0,samples:[],last:0,raf:0,displayFrames:0,lastReport:null};
+function officePerfFrame(t){if(!officePerf.enabled)return;officePerf.frames++;officePerf.cpu+=t;officePerf.maxCpu=Math.max(officePerf.maxCpu,t);}
+function officePerfDisplayFrame(){officePerf.raf=0;if(!officePerf.enabled||document.hidden)return;officePerf.displayFrames++;officePerf.raf=requestAnimationFrame(officePerfDisplayFrame);}
+function officePerfSample(){
+ if(!officePerf.enabled||document.hidden)return;
+ const now=performance.now(),seconds=(now-officePerf.last)/1000;if(seconds<=0)return;
+ const p=officePerf,info=threeRenderer?.info,active=threeRenderLoopEnabled&&!document.body.classList.contains("tower-battle-open"),city=towerOverviewActive;
+ const sample={second:Math.round((now-p.started)/1000),view:document.body.classList.contains("tower-battle-open")?"battle":city?"city":floorPageActive?"office":document.querySelector(".page.active")?.id||"menu",displayFps:Math.round(p.displayFrames/seconds),mainFps:Math.round(p.frames/seconds),cpuMs:p.frames?+(p.cpu/p.frames).toFixed(2):null,maxCpuMs:p.frames?+p.maxCpu.toFixed(2):null,mainLoop:active,cityActive:city,cityAttached:!!(towerOverviewGroup&&towerOverviewGroup.parent===threeScene),drawCalls:active&&p.frames?info?.render.calls??null:null,triangles:active&&p.frames?info?.render.triangles??null:null,geometries:info?.memory.geometries??null,textures:info?.memory.textures??null,heapMB:performance.memory?Math.round(performance.memory.usedJSHeapSize/1048576):null};
+ p.samples.push(sample);p.last=now;p.frames=0;p.cpu=0;p.maxCpu=0;p.displayFrames=0;
+ const panel=document.getElementById("officePerfOverlay");if(panel)panel.textContent=sample.view+" | FPS "+sample.displayFps+" / 3D "+sample.mainFps+"\nCPU "+(sample.cpuMs??"—")+" ms | Calls "+(sample.drawCalls??"—")+"\nTriangles "+(sample.triangles??"—")+" | G/T "+sample.geometries+"/"+sample.textures+"\nГород "+(sample.cityActive?"ВКЛ":"ВЫКЛ")+" | Цикл "+(sample.mainLoop?"ВКЛ":"ВЫКЛ")+" | "+sample.second+"с";
+ if(sample.second>=300)officePerfSet(false);
+}
+function officePerfSet(enabled){
+ const p=officePerf;clearInterval(p.timer);cancelAnimationFrame(p.raf);p.timer=0;p.raf=0;
+ if(enabled){p.samples=[];p.started=p.last=performance.now();p.frames=p.cpu=p.maxCpu=p.displayFrames=0;}
+ p.enabled=enabled;const btn=document.getElementById("settingPerformance"),panel=document.getElementById("officePerfOverlay");
+ if(btn){btn.textContent=enabled?"ВКЛ":"ВЫКЛ";btn.classList.toggle("on",enabled);btn.setAttribute("aria-pressed",String(enabled));}
+ if(panel){panel.hidden=!enabled;if(enabled)panel.textContent="Сбор показателей…";}
+ if(enabled){p.timer=setInterval(officePerfSample,1000);p.raf=requestAnimationFrame(officePerfDisplayFrame);}
+ else if(p.samples.length){p.lastReport={samples:p.samples.slice(),summary:Object.fromEntries([...new Set(p.samples.map(s=>s.view))].map(view=>{const rows=p.samples.filter(s=>s.view===view);return [view,{meanDisplayFps:Math.round(rows.reduce((n,s)=>n+s.displayFps,0)/rows.length),minDisplayFps:Math.min(...rows.map(s=>s.displayFps)),samples:rows.length}];}))};}
+}
+function officePerfInit(){
+ const btn=document.getElementById("settingPerformance");if(!btn)return;
+ const panel=document.createElement("pre");panel.id="officePerfOverlay";panel.hidden=true;panel.style.cssText="position:fixed;top:calc(env(safe-area-inset-top,0px) + 95px);left:6px;z-index:2147483640;pointer-events:none;background:rgba(8,15,24,.88);color:#b8f5d6;padding:6px 8px;border-radius:7px;font:10px/1.35 monospace;margin:0;white-space:pre-wrap";document.body.appendChild(panel);
+ btn.addEventListener("click",()=>officePerfSet(!officePerf.enabled));
+ document.getElementById("performanceExport").addEventListener("click",async()=>{const status=document.getElementById("performanceStatus");const report=officePerf.enabled?{samples:officePerf.samples}:officePerf.lastReport;if(!report){status.textContent="Сначала включите диагностику.";return;}const value=JSON.stringify(report,null,2);try{await navigator.clipboard.writeText(value);status.textContent="Отчёт скопирован.";}catch{const area=document.createElement("textarea");area.value=value;area.readOnly=true;area.style.cssText="width:100%;height:100px";status.replaceChildren(area);area.select();status.append(" Скопируйте выделенный текст вручную.");}});
+ document.addEventListener("visibilitychange",()=>{if(!officePerf.enabled)return;if(document.hidden){cancelAnimationFrame(officePerf.raf);officePerf.raf=0;}else{officePerf.last=performance.now();officePerf.frames=officePerf.cpu=officePerf.maxCpu=officePerf.displayFrames=0;if(!officePerf.raf)officePerf.raf=requestAnimationFrame(officePerfDisplayFrame);}});
+}
+document.addEventListener("DOMContentLoaded",officePerfInit,{once:true});
 function startThreeRenderLoop(){
  if(window.__officeGrowth3DActive||threeRenderLoopEnabled||threeContextLost||document.hidden||(!floorPageActive&&!towerOverviewActive)||document.body.classList.contains("tower-battle-open"))return;
  threeRenderLoopEnabled=true;
@@ -6658,7 +6688,9 @@ function startThreeRenderLoop(){
    // A phase accumulator keeps a true 60fps target on 60/90/120Hz displays without exceeding it.
    if(threeRenderAccumulator>=renderInterval){
     threeRenderAccumulator%=renderInterval;threeLastScheduledRenderAt=frameTime;
+    const perfStart=officePerf.enabled?performance.now():0;
     renderThreeScene();
+    if(officePerf.enabled)officePerfFrame(performance.now()-perfStart);
     threeLoopFailureCount=0;
    }
   }catch(loopError){
