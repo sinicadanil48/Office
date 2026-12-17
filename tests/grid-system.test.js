@@ -103,12 +103,13 @@ for(let rot=0;rot<4;rot++){
   routeGrid.rebuild([target],()=>bounds,5);
   const access=routeGrid.blueprint("desk",bounds,rot).entries;
   assert.equal(access.length,2,"repair desk rotation "+rot+" exposes both employee access cells");
-  const entry=access[0];
-  const start=rot===0?{x:entry.x,z:entry.z+3}:rot===1?{x:entry.x+3,z:entry.z}:rot===2?{x:entry.x,z:0}:{x:0,z:entry.z};
-  const route=routeGrid.findPath(start,[entry]);
-  assert.ok(Array.isArray(route)&&route.length>0,"sysadmin can route to the reserved access cell for desk rotation "+rot);
-  assert.deepEqual(JSON.parse(JSON.stringify(route[route.length-1])),{x:entry.x,z:entry.z},"repair route ends on the reserved access cell");
-  assert.ok(route.every(cell=>routeGrid.getCell(cell)?.isWalkable),"repair route never enters occupied desk cells");
+  for(const entry of access){
+    const start=rot===0?{x:entry.x,z:entry.z+3}:rot===1?{x:entry.x+3,z:entry.z}:rot===2?{x:entry.x,z:0}:{x:0,z:entry.z};
+    const route=routeGrid.findPath(start,[entry]);
+    assert.ok(Array.isArray(route)&&route.length>0,"sysadmin can route to both reserved access cells for desk rotation "+rot);
+    assert.deepEqual(JSON.parse(JSON.stringify(route[route.length-1])),{x:entry.x,z:entry.z},"repair route ends on each reserved access cell");
+    assert.ok(route.every(cell=>routeGrid.getCell(cell)?.isWalkable),"repair route never enters occupied desk cells");
+  }
 }
 
 // The access and passage strips remain full-width for every workstation rotation.
