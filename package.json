@@ -8,7 +8,7 @@
     "dev": "node server.js",
     "start": "node server.js",
     "build": "node -e \"const fs=require('node:fs');if(!fs.existsSync('index.html'))process.exit(1);console.log('Static site ready');\"",
-    "lint": "node --check server.js && node --check GridSystem.js && node --check building-floors.js && node --check city-environment.js && node --check cityMapSystem.js && node --check clanSystem.js && node --check endgame-store.js && node --check endgame-ui.js && node --check ipoSystem.js && node --check office-economy.js && node --check office-events.js && node --check office-tycoon-overhaul.js && node --check office-exchange.js && node --check telegram-cloud-backup.js && node --check tower-battle-arena.js && node --check tower-battle-live.js && node --check tower-battle-realtime.js && node --check tower-battle-three.js && node --check tower-battles.js && node --check tower-customization.js"
+    "lint": "node --check server.js && node --check GridSystem.js && node --check building-floors.js && node --check city-environment.js && node --check cityMapSystem.js && node --check clanSystem.js && node --check office-clans-client.js && node --check endgame-store.js && node --check endgame-ui.js && node --check ipoSystem.js && node --check office-economy.js && node --check office-events.js && node --check office-tycoon-overhaul.js && node --check office-exchange.js && node --check telegram-cloud-backup.js && node --check tower-battle-arena.js && node --check tower-battle-live.js && node --check tower-battle-realtime.js && node --check tower-battle-three.js && node --check tower-battles.js && node --check tower-customization.js"
   },
   "dependencies": {
     "express": "^5.3.0"
