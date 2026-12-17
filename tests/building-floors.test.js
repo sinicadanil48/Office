@@ -247,6 +247,25 @@ const guestGarageLayoutRecovery = Floors.restoreGuestRootLayout({
 assert.equal(guestGarageLayoutRecovery.floorLayouts[1][0].id,"garage-saved-desk","legacy Garage arrays must recover into an empty built first floor");
 assert.equal(guestGarageLayoutRecovery.floorLayouts[0],undefined,"recovered Garage objects must not render twice");
 assert.equal(guestGarageLayoutRecovery.activeFloorId,1);
+const garageWithHigherActiveFloor = Floors.restoreGuestRootLayout({
+  buildingFloors:[{id:1,built:true},{id:2,built:true}],
+  floorLayouts:{0:[{id:"garage-to-floor-one",type:"desk",x:2,y:2}],1:[],2:[{id:"floor-two-desk",type:"desk",x:3,y:3}]},
+  activeFloorId:2,
+  floorTier:2,
+  layout:[{id:"floor-two-desk",type:"desk",x:3,y:3}]
+});
+assert.equal(garageWithHigherActiveFloor.floorLayouts[1][0].id,"garage-to-floor-one","Garage objects must migrate into floor 01 even while the owner is active on floor 02");
+assert.equal(garageWithHigherActiveFloor.floorLayouts[2][0].id,"floor-two-desk","the active upper-floor layout must remain intact");
+assert.equal(garageWithHigherActiveFloor.floorLayouts[0],undefined);
+
+const duplicateGarageRecovery = Floors.restoreGuestRootLayout({
+  buildingFloors:[{id:1,built:true}],
+  floorLayouts:{0:[{id:"same-object",type:"desk"}],1:[{id:"same-object",type:"desk"}]},
+  activeFloorId:1,
+  layout:[{id:"same-object",type:"desk"}]
+});
+assert.equal(duplicateGarageRecovery.floorLayouts[1].length,1,"recovery must not duplicate furniture already present on floor 01");
+
 
 
 const guestLegacyActiveSecond = Floors.restoreGuestRootLayout({
