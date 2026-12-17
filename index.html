@@ -2219,6 +2219,67 @@ function companyWorkforceTick(now=Date.now()){
 let lastWorkforceXpCloudSyncAt=0;
 setInterval(officeIncidentTick,15000);
 setInterval(()=>{if(!document.hidden)companyWorkforceTick();},15000);
+function companyAdvanceOfflineCareer(startAt,endAt){
+ if(state.viewing||!window.OfficeEconomy?.employeeCareerLevel||!window.OfficeEconomy?.employeeProductivity)return {trained:0,levelUps:0};
+ const from=Math.max(0,Number(startAt)||0),to=Math.max(from,Number(endAt)||0),elapsed=Math.min(28800000,to-from);
+ if(elapsed<60000)return {trained:0,levelUps:0};
+ const end=from+elapsed,offlineRate=.5,bonus=state.businessBonus&&typeof state.businessBonus==="object"?state.businessBonus:{};
+ let trained=0,levelUps=0;
+ const gainCareer=(person,workMs,productivity=1)=>{
+  if(!person||typeof person!=="object")return;
+  const career=person.employeeCareer&&typeof person.employeeCareer==="object"?person.employeeCareer:(person.employeeCareer={xp:0});
+  const oldLevel=window.OfficeEconomy.employeeCareerLevel(career.xp||0),oldXp=Math.max(0,Number(career.xp)||0);
+  const added=Math.min(43200-oldXp,Math.max(0,Number(workMs)||0)/1000*offlineRate*Math.max(0,Number(productivity)||0));
+  if(added<=0)return;
+  career.xp=Math.round((oldXp+added)*100)/100;
+  career.level=window.OfficeEconomy.employeeCareerLevel(career.xp);
+  trained++;if(career.level>oldLevel)levelUps++;
+ };
+ // Merge overlapping assignments so nobody receives double XP for simultaneous work.
+ const activeSeconds=(records,staffId,field)=>{
+  const intervals=(Array.isArray(records)?records:[]).filter(record=>
+   record&&Array.isArray(record[field])&&record[field].some(value=>String(value)===String(staffId))&&
+   Number(record.finishAt||end)>from&&Number(record.startedAt||from)<end
+  ).map(record=>[
+   Math.max(from,Number(record.startedAt)||from),
+   Math.min(end,Number(record.finishAt)||end)
+  ]).filter(range=>range[1]>range[0]).sort((a,b)=>a[0]-b[0]);
+  let total=0,start=0,finish=0;
+  intervals.forEach(range=>{
+   if(!finish||range[0]>finish){total+=Math.max(0,finish-start);start=range[0];finish=range[1];}
+   else finish=Math.max(finish,range[1]);
+  });
+  return total+Math.max(0,finish-start);
+ };
+ // Office employees earn career XP at half speed while offline.
+ companyAllObjects().forEach(object=>{
+  if(!object||window.OfficeEconomy.EMPLOYEE_SALARIES?.[object.type]===undefined)return;
+  if(object.type==="desk"&&incomeDeskUnavailable(object,from))return;
+  const sim=object.employeeSim||{};
+  const productivity=object.type==="desk"?window.OfficeEconomy.employeeProductivity({
+   energy:sim.energy??100,mood:sim.mood??100,hunger:sim.hunger??100,thirst:sim.thirst??100,stress:sim.stress??0
+  }):1;
+  const count=object.type==="reception"&&Number(object.level)>=2?2:1;
+  gainCareer(object,elapsed,productivity*count);
+ });
+ const runningContracts=[bonus.active,bonus.extraActive,bonus.extraActive2].filter(contract=>
+  contract&&Number(contract.finishAt||end)>from&&Number(contract.startedAt||from)<end
+ );
+ (Array.isArray(bonus.agencyStaff)?bonus.agencyStaff:[]).forEach(person=>{
+  if(person?.assigned===false)return;
+  gainCareer(person,activeSeconds(runningContracts,person?.id,"agencyStaffIds"));
+ });
+ const branchOps=bonus.branchOps&&typeof bonus.branchOps==="object"?bonus.branchOps:{};
+ const runningOperations=[branchOps.media,branchOps.trade,branchOps.invest].filter(operation=>
+  operation&&Number(operation.finishAt||end)>from&&Number(operation.startedAt||from)<end
+ );
+ (Array.isArray(branchOps.staff)?branchOps.staff:[]).forEach(person=>{
+  if(person?.assigned===false)return;
+  gainCareer(person,activeSeconds(runningOperations,person?.id,"staffIds"));
+ });
+ if(trained)save();
+ return {trained,levelUps,seconds:elapsed/1000};
+}
 if(!window.__officeIncidentClickBound){window.__officeIncidentClickBound=true;document.addEventListener("click",e=>{const b=e.target.closest("[data-office-incident]");if(b){e.preventDefault();officeIncidentResolve(b.dataset.officeIncident);}});}
 
 function cyberDeskBlocked(o,at=Date.now()){return !!(o&&o.id&&(cyberSecurityState.activeDebuffs.blockedDesks?.[o.id]||0)>at);}
@@ -10708,8 +10769,8 @@ const officeTelegramWebApp=window.Telegram?.WebApp;if(officeTelegramWebApp?.onEv
 document.addEventListener("visibilitychange",()=>{if(document.hidden){save();stopThreeRenderLoop();if(gameFrameId){clearTimeout(gameFrameId);gameFrameId=0;}dev3dSetActive(false);}else{last=performance.now();scheduleGameLoop();dev3dSetActive($("dev3dModal")?.classList.contains("show"));if((floorPageActive||towerOverviewActive)&&!document.body.classList.contains("tower-battle-open")){if(floorPageActive)draw();resizeThree();requestThreeRender();startThreeRenderLoop();}}});
 updateUI();renderTop();renderCompanies();businessEnsure();businessRender();resize();renderAllFurniturePreviews();scheduleGameLoop();$("hudPlayer").textContent=player;dev3dLoad();$("page-floor").querySelector(".stats").querySelectorAll(".stat").forEach(el=>$("hudStats").appendChild(el));$("topHud").appendChild($("page-floor").querySelector(".view-banner"));document.body.appendChild(canvas);document.body.appendChild($("shop"));document.body.appendChild($("upgradeCard"));resize();
 loadPlayer().then(async()=>{state.layout.forEach(o=>{if(!o.id)o.id=makeCyberObjectId();});window.__officePlayerReady=true;window.__officeTutorialSetContext?.(playerId,()=>state.layout.some(o=>o.type==="desk"));window.__officeTutorialTryStart?.();requestAnimationFrame(()=>window.__officeIntroInit?.());await refreshLeaderboard();renderTop();renderCompanies();const nowOffline=Date.now(),offlineStart=Math.max(previousVisit,nowOffline-28800000),elapsed=Math.max(0,(nowOffline-offlineStart)/1000);offlineReward=0;offlineGrossReward=0;let offlineOperatingExpense=0;if(elapsed>60){const cuts=[offlineStart,nowOffline],ddosEnd=cyberSecurityState.activeDebuffs.ddosUntil||0;if(ddosEnd>offlineStart&&ddosEnd<nowOffline)cuts.push(ddosEnd);Object.values(cyberSecurityState.activeDebuffs.blockedDesks||{}).forEach(until=>{if(until>offlineStart&&until<nowOffline)cuts.push(until);});cuts.sort((a,b)=>a-b);for(let n=0;n<cuts.length-1;n++){const a=cuts[n],b=cuts[n+1];if(b>a){const mid=a+(b-a)/2,seconds=(b-a)/1000*.5,finance=companyFinancialsFor(mid);offlineGrossReward+=seconds*Math.max(0,finance.grossIncomePerSecond);const net=seconds*finance.netIncomePerSecond;if(net>=0)offlineReward+=net;else offlineOperatingExpense+=-net;}}if(offlineOperatingExpense>0){const available=Math.max(0,Number(state.balance)||0),paid=Math.min(available,offlineOperatingExpense);state.balance=available-paid;state.workforceArrears=Math.max(0,Number(state.workforceArrears)||0)+(offlineOperatingExpense-paid);}
-if(Math.abs(offlineReward)>.01||offlineOperatingExpense>.01){
- const summary=offlineOperatingExpense>.01?"расходы составили "+money(offlineOperatingExpense)+", чистая прибыль "+money(offlineReward)+".":"офис принёс чистую прибыль "+money(Math.max(0,offlineReward))+"."; 
+const offlineCareer=companyAdvanceOfflineCareer(offlineStart,nowOffline);if(Math.abs(offlineReward)>.01||offlineOperatingExpense>.01||offlineCareer.levelUps>0){
+ const summary=(offlineOperatingExpense>.01?"расходы составили "+money(offlineOperatingExpense)+", чистая прибыль "+money(offlineReward)+".":"офис принёс чистую прибыль "+money(Math.max(0,offlineReward))+".")+(offlineCareer.levelUps?" Квалификацию повысили сотрудников: "+offlineCareer.levelUps+".":""); 
  $("offlineText").textContent="Офис работал без вас "+Math.floor(elapsed/60)+" мин: "+summary;
  $("claimOffline").textContent=offlineReward>0?"Забрать прибыль":"Понятно";
  $("offlineModal").classList.add("show");
