@@ -3012,8 +3012,8 @@ function cyberTick(){
 }
 function updateLiveBalanceDisplay(){
  const el=$("balance");if(!el)return;
- const whole=Math.floor(Math.max(0,Number(state.balance)||0)).toLocaleString("ru-RU");
- el.textContent="$"+whole;el.setAttribute("aria-label","Баланс: $"+whole);
+ const whole=Math.floor(Math.max(0,Number(state.balance)||0)).toLocaleString("ru-RU"),label="$"+whole;
+ if(el.textContent!==label){el.textContent=label;el.setAttribute("aria-label","Баланс: "+label);}
 }
 function updateUI(){
  ensureFirstOfficeLobby();
@@ -4762,7 +4762,7 @@ function batchOfficeArchitecture(group){
   const first=meshes[0],batch=new THREE.InstancedMesh(new THREE.BoxGeometry(1,1,1),first.material,meshes.length);
   batch.name="OfficeStaticArchitecture";batch.castShadow=first.castShadow;batch.receiveShadow=first.receiveShadow;batch.renderOrder=first.renderOrder;batch.layers.mask=first.layers.mask;
   meshes.forEach((mesh,i)=>{const p=mesh.geometry.parameters;scale.set(mesh.scale.x*p.width,mesh.scale.y*p.height,mesh.scale.z*p.depth);matrix.compose(mesh.position,mesh.quaternion,scale);batch.setMatrixAt(i,matrix);});
-  batch.instanceMatrix.needsUpdate=true;batch.computeBoundingSphere();batch.computeBoundingBox();
+  batch.instanceMatrix.needsUpdate=true;batch.computeBoundingSphere();batch.computeBoundingBox();batch.updateMatrix();batch.matrixAutoUpdate=false;
   for(const mesh of meshes){group.remove(mesh);mesh.geometry.dispose();}
   group.add(batch);
  }
@@ -4816,7 +4816,7 @@ function addRoom3D(){
   const windowBackdropTransforms=[];
   // One continuous slab replaces the separately tinted top finish that produced a second floor colour.
   floor=new THREE.Mesh(new THREE.BoxGeometry(slabSize,.28,slabSize),floorMat);
-  floor.position.set(n/2,-.14,n/2);floor.receiveShadow=true;floor.castShadow=false;threeFloorGroup.add(floor);
+  floor.position.set(n/2,-.14,n/2);floor.receiveShadow=true;floor.castShadow=false;floor.updateMatrix();floor.matrixAutoUpdate=false;threeFloorGroup.add(floor);
   
 const wallH=1.2,wallBase=0,wallHeight=wallH;
   const facadeBand=mat(CORPORATE_TOWER_STYLE.frameBand,.28,.9),interiorGlow=mat(CORPORATE_TOWER_STYLE.warm,.34,.12,{emissive:CORPORATE_TOWER_STYLE.warm,emissiveIntensity:.9});
@@ -4862,8 +4862,8 @@ const wallH=1.2,wallBase=0,wallHeight=wallH;
   }
   boxMesh(threeFloorGroup,n/2,0,n+.11,n+.24,.085,.20,sillMat);
   boxMesh(threeFloorGroup,-.11,0,n/2,.20,.085,n+.24,sillMat);
-  const warmInteriorLight=new THREE.PointLight(0xffc98d,.72,Math.max(7,n*1.45),2);warmInteriorLight.position.set(n*.47,wallH-.20,n*.44);threeFloorGroup.add(warmInteriorLight);
-  const cyanInteriorLight=new THREE.PointLight(0x58d9d0,.22,Math.max(4,n*.72),2);cyanInteriorLight.position.set(n*.74,wallH*.62,n*.64);threeFloorGroup.add(cyanInteriorLight);
+  const warmInteriorLight=new THREE.PointLight(0xffc98d,.72,Math.max(7,n*1.45),2);warmInteriorLight.position.set(n*.47,wallH-.20,n*.44);warmInteriorLight.updateMatrix();warmInteriorLight.matrixAutoUpdate=false;threeFloorGroup.add(warmInteriorLight);
+  const cyanInteriorLight=new THREE.PointLight(0x58d9d0,.22,Math.max(4,n*.72),2);cyanInteriorLight.position.set(n*.74,wallH*.62,n*.64);cyanInteriorLight.updateMatrix();cyanInteriorLight.matrixAutoUpdate=false;threeFloorGroup.add(cyanInteriorLight);
   const skirtingMat=mat(CORPORATE_TOWER_STYLE.frameBand,.42,.68);
   boxMesh(threeFloorGroup,n/2,.055,.012,n-.18,.10,.07,skirtingMat);
   boxMesh(threeFloorGroup,.012,.055,n/2,.07,.10,n-.18,skirtingMat);
@@ -8058,7 +8058,7 @@ function closeTowerOverview(){
 
 // Reuse the full-resolution shadow map only while all visible shadow casters
 // and the light transform are unchanged. Animated/skinned meshes stay live.
-let officeShadowSnapshot=null;
+let officeShadowSnapshot=null,officeShadowEpoch=0;
 function officeRefreshShadows(){
  const shadow=threeRenderer.shadowMap;
  threeScene.updateMatrixWorld();
@@ -8066,11 +8066,11 @@ function officeRefreshShadows(){
  // If any caster changes, render the full shadow map. Avoid allocating a
  // second snapshot every frame; keep records and update them in place.
  const records=previous||new Map();let changed=!previous||shadow.autoUpdate||shadow.needsUpdate;
- let count=0;const seen=new Set();
+ const epoch=++officeShadowEpoch;let count=0;
  const track=(node,extra="")=>{
-  if(seen.has(node))return;seen.add(node);count++;
   const elements=node.matrixWorld.elements,old=records.get(node);
-  if(!old){changed=true;records.set(node,{matrix:elements.slice(),extra});return;}
+  if(old?.epoch===epoch)return;count++;
+  if(!old){changed=true;records.set(node,{matrix:elements.slice(),extra,epoch});return;}old.epoch=epoch;
   if(old.extra!==extra){changed=true;old.extra=extra;}
   for(let i=0;i<16;i++){if(elements[i]!==old.matrix[i]){changed=true;old.matrix[i]=elements[i];}}
  };
@@ -8082,7 +8082,7 @@ function officeRefreshShadows(){
   const signature=[g?.uuid,g?.attributes?.position?.version,g?.index?.version,node.instanceMatrix?.version,...materials.map(m=>m?[m.uuid,m.version,m.visible,m.side,m.shadowSide,m.alphaTest,m.opacity,m.map?.version,m.alphaMap?.version].join(":"):"")].join("|");
   track(node,signature);
  });
- if(records.size!==count){changed=true;for(const node of records.keys())if(!seen.has(node))records.delete(node);}
+ if(records.size!==count){changed=true;for(const node of records.keys())if(records.get(node).epoch!==epoch)records.delete(node);}
  officeShadowSnapshot=records;shadow.autoUpdate=false;shadow.needsUpdate=changed;
 }
 function renderThreeScene(){
@@ -8169,7 +8169,7 @@ function renderThreeScene(){
  const hover=threeFloorGroup?.userData.hoverTile,hoverActive=!!(pointer&&!buildPreviewState&&!state.viewing&&(state.selected||moveMode)&&pointer.x>=0&&pointer.y>=0&&pointer.x<currentGridSize()&&pointer.y<currentGridSize());
  if(hover){hover.visible=hoverActive;if(hoverActive)hover.position.set(pointer.x+.25,0,pointer.y+.25);}
  const moveGrid=threeFloorGroup?.userData.moveGrid;if(moveGrid){const shopOpen=!!$("shop")?.classList.contains("open"),buildMode=!!(state.selected||buildPreviewState||shopOpen);moveGrid.visible=!!(!state.viewing&&(moveMode||state.sellMode||buildMode));}
- updateThreeCamera();officeRefreshShadows();officeGpuBegin();try{threeRenderer.render(threeScene,threeCamera);}finally{officeGpuEnd();}
+ updateThreeCamera();officeRefreshShadows();officeGpuBegin();const worldAuto=threeScene.matrixWorldAutoUpdate;threeScene.matrixWorldAutoUpdate=false;try{threeRenderer.render(threeScene,threeCamera);}finally{threeScene.matrixWorldAutoUpdate=worldAuto;officeGpuEnd();}
 }
 
 function resizeThree(){const r=threeCanvas.getBoundingClientRect();threeWidth=Math.max(1,Math.round(r.width||window.innerWidth||1));threeHeight=Math.max(1,Math.round(r.height||window.innerHeight||1));threeRenderer.setSize(threeWidth,threeHeight,false);if(!threeCamera){threeCamera=new THREE.OrthographicCamera(-10,10,10,-10,.1,200);}threeCameraCacheKey="";updateThreeCamera();requestThreeRender();}
