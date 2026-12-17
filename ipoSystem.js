@@ -38,7 +38,7 @@
    const shares=Math.max(100,Math.floor(m.balance/250+m.furnitureValue/100+m.rankedWins*150+Math.max(0,m.elo-1000)*10));
    const nextLifetime=whole(ipo.lifetimeStars)+stars;
    const nextCycle=whole(ipo.cycles)+1;
-   const minimumCapital=MIN_CAPITAL*Math.pow(4,whole(ipo.cycles));
+   const minimumCapital=MIN_CAPITAL*Math.pow(8,whole(ipo.cycles));
    const startCapital=Math.min(250000,2500+nextLifetime*7500+Math.max(0,nextCycle-1)*2500);
    const firstSkin=nextCycle===1?"cyberpunk":nextCycle===2?"golden":null;
    return {balance:m.balance,freeCash:m.freeCash,liquidityReserve:m.liquidityReserve,furnitureValue:m.furnitureValue,averageLevel:m.averageLevel,rankedWins:m.rankedWins,elo:m.elo,stars,shares,minimumCapital,
@@ -46,7 +46,7 @@
     capitalFactor,furnitureFactor,leagueFactor};
   }
   function getEligibility(){
-   const m=metrics(),penthouse=hasPenthouse(),minimumCapital=MIN_CAPITAL*Math.pow(4,whole(getIpo().cycles)),capital=m.balance>=minimumCapital,reasons=[];
+   const m=metrics(),penthouse=hasPenthouse(),minimumCapital=MIN_CAPITAL*Math.pow(8,whole(getIpo().cycles)),capital=m.balance>=minimumCapital,reasons=[];
    if(!penthouse)reasons.push("Сначала постройте физический этаж 05 · Пентхаус.");
    if(!capital)reasons.push("Для IPO цикла №"+(whole(getIpo().cycles)+1)+" требуется не менее $"+minimumCapital.toLocaleString("ru-RU")+".");
    return {ready:penthouse&&capital,penthouse,capital,balance:m.balance,freeCash:m.freeCash,liquidityReserve:m.liquidityReserve,minimumCapital,reasons};
