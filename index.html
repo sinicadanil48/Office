@@ -2407,7 +2407,7 @@ function buildBuildingFloor(){
  const entranceGate=$("entranceGate");
  const needsEntryChoice=result.plan.id===1&&!state.doorSetupCompleted&&!state.entranceDoorSide;
  if(entranceGate){entranceGate.classList.toggle("show",needsEntryChoice);entranceGate.style.display=needsEntryChoice?"":"none";}
- save();syncPlayer(false);haptic();toast(result.plan.id===1?"Переезд завершён: открыт Этаж 01, гараж удалён · "+money(result.plan.cost):"Построен "+activeBuildingFloor().name+" · "+money(result.plan.cost));
+ save();syncPlayer(false);haptic();toast(result.plan.id===1?"Переезд завершён: объекты гаража перенесены на Этаж 01 · "+money(result.plan.cost):"Построен "+activeBuildingFloor().name+" · "+money(result.plan.cost));
  officeTelegramNotify("floor_unlocked","building-floor-"+activeFloorId);return true;
 }
 $("buildingFloorDown")?.addEventListener("click",()=>stepBuildingFloor(-1));
@@ -2420,7 +2420,8 @@ function ensureFirstOfficeLobby(){
  // One-time migration: remove the old auto-furnished starter lobby from existing saves.
  // Future furniture is player-authored and must never be repopulated automatically.
  if(Number(state.floor01SelfBuildVersion)>=1){state.firstOfficeLobbyGifted=true;return false;}
- floorLayouts[1]=[];
+ const existingLayout=Array.isArray(floorLayouts[1])?floorLayouts[1]:[];
+ floorLayouts[1]=existingLayout.filter(item=>!String(item?.id||"").startsWith("floor01-lobby-"));
  state.floorLayouts=floorLayouts;
  state.firstOfficeLobbyGifted=true;
  state.floor01SelfBuildVersion=1;
