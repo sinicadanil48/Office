@@ -4,7 +4,7 @@
   if (!doc) return;
   const byId = id => doc.getElementById(id);
   const call = (name, ...args) => {
-    const fn = root[name];
+    const fn = root.OfficeBusinessActions?.[name] || root[name];
     if (typeof fn === "function") return fn(...args);
   };
   function dispatchBusinessAction(event) {
@@ -126,6 +126,10 @@
       if (event.target === offersModal || event.target.closest("[data-offer-close]")) {
         closeOffers();
         return;
+      }
+      if(event.target.closest("#businessRefreshBtn,[data-business-accept],[data-agency-assign],[data-agency-hire],[data-branch-hire],[data-branch-staff-toggle],[data-branch-media],[data-branch-media-claim],[data-branch-trade],[data-branch-trade-claim],[data-branch-invest],[data-branch-invest-claim],[data-open-development],[data-open-agency-development]")){
+        event.preventDefault();
+        event.stopPropagation();
       }
       dispatchBusinessAction(event);
     });
