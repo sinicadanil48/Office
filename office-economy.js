@@ -26,7 +26,64 @@
   if(!list.length)return 1;
   return clamp(list.reduce((sum,worker)=>sum+employeeProductivity(worker),0)/list.length,0,1);
  }
- const SPECIALIST_SALARIES=Object.freeze({branch:Object.freeze({media_strategist:0,content_producer:0,trader:0,risk_analyst:0,investment_analyst:0,portfolio_manager:0})});
+ const EMPLOYEE_SALARIES=Object.freeze({
+  desk:2.4,ceo:8,sysadmin:3.2,reception:1.6,manager:3.4,security:3.6,
+  itservice:4.2,itdev:5.8,itinfra:6.5,itsec:7.5,
+  agency_studio:3.2,agency_project:2.6,agency_contract_hub:4.8,
+  media_ads:3.1,media_studio:4.1,trade_terminal:3.5,invest_terminal:3.9
+ });
+ const SPECIALIST_SALARIES=Object.freeze({
+  agency:Object.freeze({creative:1.35,account:1.7,analyst:1.8,producer:2.5}),
+  branch:Object.freeze({media_strategist:1.55,content_producer:2.2,trader:1.8,risk_analyst:2.2,investment_analyst:2.2,portfolio_manager:2.65})
+ });
+ const EMPLOYEE_CAREER_XP=Object.freeze([0,900,3600,10800,25200,43200]);
+ function employeeCareerLevel(xp){const value=Math.max(0,Number(xp)||0);let level=1;for(let i=1;i<EMPLOYEE_CAREER_XP.length;i++){if(value<EMPLOYEE_CAREER_XP[i])break;level=i+1;}return level;}
+ function employeeCareerProgress(input={}){
+  const xp=Math.max(0,Number(typeof input==="object"?input.xp:input)||0),level=employeeCareerLevel(xp),next=EMPLOYEE_CAREER_XP[level]||EMPLOYEE_CAREER_XP.at(-1),start=EMPLOYEE_CAREER_XP[level-1]||0;
+  return {xp,level,nextXp:next,progress:level>=5?1:clamp((xp-start)/Math.max(1,next-start),0,1),maxed:level>=5};
+ }
+ function calculateWorkforceEconomics(input={}){
+  const values=input&&typeof input==="object"?input:{},objects=Array.isArray(values.objects)?values.objects:[],agency=Array.isArray(values.agencyStaff)?values.agencyStaff:[],branch=Array.isArray(values.branchStaff)?values.branchStaff:[];
+  let deskPayrollPerSecond=0,officePayrollPerSecond=0,agencyPayrollPerSecond=0,branchPayrollPerSecond=0,employeeCount=0,agencyCount=0,branchCount=0,deskCount=0,poweredObjects=0,assetValue=0;
+  objects.forEach(object=>{
+   if(!object||typeof object.type!=="string")return;
+   const type=object.type,baseSalary=EMPLOYEE_SALARIES[type],level=clamp(Math.floor(Number(object.level)||1),1,10);
+   const cost=Math.max(0,Number(object.cost??object.baseCost)||0);
+   assetValue+=cost*level;
+   if(baseSalary!==undefined){
+    const headcount=type==="reception"&&level>=2?2:1,career=employeeCareerLevel(object.employeeCareer?.xp??object.careerXp??0);
+    const salary=roundMoney(baseSalary*headcount*(1+(level-1)*.08+(career-1)*.025));
+    if(type==="desk"){deskPayrollPerSecond+=salary;deskCount+=headcount;}else officePayrollPerSecond+=salary;
+    employeeCount+=headcount;
+   }
+   if(["desk","server","sysadmin","itservice","itdev","itinfra","itsec","coffee","foodmachine","watercooler","agency_studio","agency_project","agency_contract_hub","media_ads","media_studio","trade_terminal","invest_terminal"].includes(type))poweredObjects++;
+  });
+  const sumSpecialists=(list,table,kind)=>{
+   let total=0,count=0;
+   list.forEach(person=>{
+    if(!person||typeof person.role!=="string")return;
+    const wage=Number(table[person.role]);
+    if(!Number.isFinite(wage)||wage<=0)return;
+    const career=employeeCareerLevel(person.career?.xp??person.employeeCareer?.xp??person.careerXp??0);
+    total+=wage*(1+(career-1)*.035);count++;
+   });
+   return {payroll:roundMoney(total),count};
+  };
+  const agencyResult=sumSpecialists(agency,SPECIALIST_SALARIES.agency,"agency"),branchResult=sumSpecialists(branch,SPECIALIST_SALARIES.branch,"branch");
+  agencyPayrollPerSecond=agencyResult.payroll;agencyCount=agencyResult.count;
+  branchPayrollPerSecond=branchResult.payroll;branchCount=branchResult.count;
+  const builtFloors=Math.max(0,Math.floor(Number(values.builtFloors)||0));
+  const utilitiesPerSecond=roundMoney(builtFloors*.22+poweredObjects*.035);
+  const maintenancePerSecond=roundMoney(assetValue*.000002);
+  const payrollPerSecond=roundMoney(deskPayrollPerSecond+officePayrollPerSecond+agencyPayrollPerSecond+branchPayrollPerSecond);
+  const facilityPerSecond=roundMoney(builtFloors*.18);
+  const employees=employeeCount+agencyCount+branchCount;
+  return {employeeCount:employees,officeEmployeeCount:employeeCount,agencyCount,branchCount,deskCount,
+   deskPayrollPerSecond:roundMoney(deskPayrollPerSecond),officePayrollPerSecond:roundMoney(officePayrollPerSecond),
+   agencyPayrollPerSecond,branchPayrollPerSecond,specialistPayrollPerSecond:roundMoney(officePayrollPerSecond+agencyPayrollPerSecond+branchPayrollPerSecond),
+   payrollPerSecond,utilitiesPerSecond,maintenancePerSecond,facilityPerSecond,
+   assetValue:roundMoney(assetValue),expensesPerSecond:roundMoney(payrollPerSecond+utilitiesPerSecond+maintenancePerSecond+facilityPerSecond)};
+ }
  const COMFORT_POINTS=Object.freeze({
   plant_cactus:4,plant_monstera:6,plant_palm:8,
   painting_1:4,painting_2:6,painting_3:9,
@@ -140,7 +197,23 @@
  function calculateFinancials(input={}){
   const values=input&&typeof input==="object"?input:{};
   const grossIncomePerSecond=Math.max(0,Number(values.grossIncomePerSecond??values.grossIncome)||0);
-  return {grossIncomePerSecond,netIncomePerSecond:grossIncomePerSecond,expensesPerSecond:0,profitMarginPercent:grossIncomePerSecond>0?100:0};
+  const payrollPerSecond=Math.max(0,Number(values.payrollPerSecond)||0);
+  const utilitiesPerSecond=Math.max(0,Number(values.utilitiesPerSecond)||0);
+  const maintenancePerSecond=Math.max(0,Number(values.maintenancePerSecond)||0);
+  const facilityPerSecond=Math.max(0,Number(values.facilityPerSecond)||0);
+  const operatingCostMultiplier=clamp(Number(values.operatingCostMultiplier??1),.2,1);
+  const payroll=roundMoney(payrollPerSecond*operatingCostMultiplier);
+  const utilities=roundMoney(utilitiesPerSecond*operatingCostMultiplier);
+  const maintenance=roundMoney(maintenancePerSecond*operatingCostMultiplier);
+  const facility=roundMoney(facilityPerSecond*operatingCostMultiplier);
+  const expensesPerSecond=roundMoney(payroll+utilities+maintenance+facility);
+  const netIncomePerSecond=roundMoney(grossIncomePerSecond-expensesPerSecond);
+  return {grossIncomePerSecond,netIncomePerSecond,expensesPerSecond,payrollPerSecond:payroll,
+   utilitiesPerSecond:utilities,maintenancePerSecond:maintenance,facilityPerSecond:facility,
+   employeeCount:Math.max(0,Math.floor(Number(values.employeeCount)||0)),
+   deskPayrollPerSecond:roundMoney(Number(values.deskPayrollPerSecond)||0),
+   specialistPayrollPerSecond:roundMoney(Number(values.specialistPayrollPerSecond)||0),
+   profitMarginPercent:grossIncomePerSecond>0?roundMoney(netIncomePerSecond/grossIncomePerSecond*100):0};
  }
  function capitalOperationProfile(kind,team={}){
   const roles=team&&typeof team==="object"?team:{};
@@ -179,5 +252,5 @@
    change,successChance:profile.successChance,riskReduction:profile.riskReduction,durationMs:profile.durationMs
   };
  }
- return {SPECIALIST_SALARIES,COMFORT_POINTS,stat,employeeProductivity,teamProductivity,calculateComfortScore,objectCenter,calculateObjectSynergies,calculateDemand,calculateClientReputationDelta,calculatePaybackSeconds,marketBenefits,calculateFinancials,capitalOperationProfile,resolveCapitalOperation};
+ return {EMPLOYEE_SALARIES,SPECIALIST_SALARIES,EMPLOYEE_CAREER_XP,employeeCareerLevel,employeeCareerProgress,calculateWorkforceEconomics,COMFORT_POINTS,stat,employeeProductivity,teamProductivity,calculateComfortScore,objectCenter,calculateObjectSynergies,calculateDemand,calculateClientReputationDelta,calculatePaybackSeconds,marketBenefits,calculateFinancials,capitalOperationProfile,resolveCapitalOperation};
 });
