@@ -10367,7 +10367,7 @@ loadPlayer().then(async()=>{state.layout.forEach(o=>{if(!o.id)o.id=makeCyberObje
  $("claimOffline").textContent=offlineReward>=0?"Забрать прибыль":"Понятно";
  $("offlineModal").classList.add("show");
 }}localSave();cyberTick();setInterval(()=>{if(!document.hidden)cyberTick();},1000);fitLargeFloorCamera();resize();window.__officeTutorialLayout=()=>state.layout.some(o=>o.type==="desk");window.__officeTutorialTryStart?.();});
-$("claimOffline").addEventListener("click",()=>{if(offlineReward>0){state.balance=Math.max(0,Number(state.balance)||0)+offlineReward;state.totalEarned=(Number(state.totalEarned)||0)+offlineReward;}offlineReward=0;offlineGrossReward=0;$("offlineModal").classList.remove("show");$("claimOffline").textContent="Забрать прибыль";save();syncPlayer(false);updateUI();haptic();});
+$("claimOffline").addEventListener("click",()=>{if(offlineReward>0){state.balance=Math.max(0,Number(state.balance)||0)+offlineReward;state.totalEarned=(Number(state.totalEarned)||0)+offlineReward;}offlineReward=0;$("offlineModal").classList.remove("show");$("claimOffline").textContent="Забрать прибыль";save();syncPlayer(false);updateUI();haptic();});
 window.addEventListener("pagehide",()=>localSave());
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)cyberTick();});
 setInterval(()=>{if(!document.hidden)syncPlayer(false);},15000);setInterval(()=>{if(!document.hidden&&($("#page-office")?.classList.contains("active")||$("#page-top")?.classList.contains("active")))refreshLeaderboard();},20000);
