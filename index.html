@@ -2201,8 +2201,8 @@ function companyWorkforceTick(now=Date.now()){
   if(person?.assigned===false||!branchWorking.has(person?.id))return;
   gainCareer(person,15);
  });
- const arrearsPenalty=companyWorkforceArrearsTick(now);
- if(changed||arrearsPenalty>0){
+ const arrearsReview=companyWorkforceArrearsTick(now),arrearsPenalty=arrearsReview.penalty;
+ if(changed||arrearsPenalty>0||arrearsReview.updated){
   save();
   if(levelUps){
    updateUI();
@@ -2224,14 +2224,19 @@ function companyWorkforceTick(now=Date.now()){
 function companyWorkforceArrearsTick(now=Date.now()){
  const arrears=Math.max(0,Number(state.workforceArrears)||0);
  const finance=companyFinancialsFor(now),threshold=Math.max(100,Math.max(0,Number(finance.expensesPerSecond)||0)*60);
- if(arrears<threshold){state.workforceArrearsLastPenaltyAt=now;return 0;}
- const last=Math.max(0,Number(state.workforceArrearsLastPenaltyAt)||now),elapsed=Math.max(0,now-last);
- if(elapsed<60000)return 0;
+ const last=Math.max(0,Number(state.workforceArrearsLastPenaltyAt)||0);
+ if(arrears<threshold){
+  if(last>0){state.workforceArrearsLastPenaltyAt=0;return{updated:true,penalty:0};}
+  return{updated:false,penalty:0};
+ }
+ if(last<=0){state.workforceArrearsLastPenaltyAt=now;return{updated:true,penalty:0};}
+ const elapsed=Math.max(0,now-last);
+ if(elapsed<60000)return{updated:false,penalty:0};
  const minutes=Math.min(5,Math.floor(elapsed/60000));
- if(minutes<=0)return 0;
+ if(minutes<=0)return{updated:false,penalty:0};
  state.workforceArrearsLastPenaltyAt=now;
  businessAdjustReputation(-.5*minutes,"unpaid_payroll");
- return minutes;
+ return{updated:true,penalty:minutes};
 }
 let lastWorkforceXpCloudSyncAt=0;
 setInterval(officeIncidentTick,15000);
