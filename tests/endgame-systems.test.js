@@ -90,11 +90,13 @@ function run() {
 
   state.balance = 2000000;
   let onChangeCount = 0;
+  let playerPrestige = 100;
   const clans = ClanSystem.create({
     getEnd: () => state.endgame,
     identity: { id: identity.playerId, username: identity.playerName },
     getBalance: () => state.balance,
     getElo: () => 1280,
+    getPrestige: () => playerPrestige,
     spend: amount => {
       if (state.balance < amount) return false;
       state.balance -= amount;
@@ -103,8 +105,31 @@ function run() {
     save: () => { saved += 1; },
     onChange: () => { onChangeCount += 1; }
   });
-  const created = clans.createHolding({ name: "Aurora Capital Group", tag: "AURA", color: "#b78a4c", emblem: "✦", minElo: 1100 });
-  assert.equal(created.ok, true, "A player must be able to create a holding");
+  const prestigeLocked = clans.createHolding({ name: "Prestige Locked Group", tag: "LOCK", minElo: 1100, minPrestige: 101 });
+  assert.equal(prestigeLocked.ok, false, "A clan founder must meet the configured prestige requirement");
+  assert.equal(prestigeLocked.reason, "prestige");
+  const created = clans.createHolding({ name: "Aurora Capital Group", tag: "AURA", color: "#b78a4c", emblem: "✦", minElo: 1100, minPrestige: 100 });
+  assert.equal(created.ok, true, "A player must be able to create a holding when both entry thresholds are met");
+  assert.equal(created.holding.minPrestige, 100, "The prestige requirement must be stored on the clan record");
+  const guestEndgame = JSON.parse(JSON.stringify(state.endgame));
+  guestEndgame.holdings.myHoldingId = null;
+  let guestElo = 1000, guestPrestige = 200;
+  const guestClans = ClanSystem.create({
+    getEnd: () => guestEndgame,
+    identity: { id: "guest-player", username: "@guest_player" },
+    getElo: () => guestElo,
+    getPrestige: () => guestPrestige
+  });
+  assert.equal(guestClans.join(created.holding.id).reason, "elo", "Joining requires the minimum ELO threshold");
+  guestElo = 1200;
+  assert.equal(clans.updateRequirements({ minElo: 1200, minPrestige: 150 }).ok, true, "The clan president can change admission requirements after creation");
+  assert.equal(clans.getHolding().minElo, 1200);
+  assert.equal(clans.getHolding().minPrestige, 150);
+  guestPrestige = 149;
+  assert.equal(guestClans.join(created.holding.id).reason, "prestige", "Joining requires the minimum prestige threshold too");
+  assert.equal(guestClans.updateRequirements({ minElo: 0, minPrestige: 0 }).reason, "permission", "Non-presidents cannot change admission requirements");
+  guestPrestige = 150;
+  assert.equal(guestClans.join(created.holding.id).ok, true, "Players meeting both thresholds can join the clan");
   state.balance = 100000000;
   assert.equal(ipo.perform("garage").ok, true, "A second IPO must also be available after rebuilding the capital threshold");
   assert.ok(endgame.ipo.unlockedSkins.includes("golden"), "The second IPO must unlock Golden Emirates");
