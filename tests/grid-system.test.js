@@ -59,6 +59,22 @@ for(const type of functionalStations){
   assert.ok(passage&&passage.passageSlots.some(entry=>entry.furnitureId===type),type+" passage slot");
 }
 
+// Staff navigation must route around solid furniture and respect partitions.
+const staffRouteGrid=new Grid(5);
+const staffDesk={id:"staff-route-desk",type:"desk",x:2,y:2};
+staffRouteGrid.rebuild([staffDesk],o=>({x:o.x,y:o.y,w:1,h:1}),5);
+const aroundFurniture=staffRouteGrid.findPath({x:1,z:5},[{x:8,z:5}]);
+assert.ok(Array.isArray(aroundFurniture)&&aroundFurniture.length>2,"staff route must go around occupied furniture cells");
+assert.ok(aroundFurniture.every(p=>!(p.x>=4&&p.x<=5&&p.z>=4&&p.z<=5)),"staff route must never pass through furniture");
+const staffWallGrid=new Grid(5);
+const staffWall=Array.from({length:5},(_,x)=>({type:"wall_partition",x,y:2,rot:0}));
+staffWallGrid.rebuild(staffWall,()=>null,5);
+assert.equal(staffWallGrid.findPath({x:5,z:3},[{x:5,z:4}]),null,"staff route must not cross a solid partition");
+const staffDoorGrid=new Grid(5);
+staffDoorGrid.rebuild(staffWall.map((wall,index)=>index===2?{...wall,type:"glass_wall_door"}:wall),()=>null,5);
+const staffDoorPath=staffDoorGrid.findPath({x:5,z:3},[{x:5,z:4}]);
+assert.ok(Array.isArray(staffDoorPath)&&staffDoorPath.length===2,"staff route must use a real doorway");
+
 // All office employee stations share the IT desk's single small access cell.
 // No additional passage cell is reserved for an employee workstation.
 for (const [type, footprint] of [
