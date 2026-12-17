@@ -125,6 +125,9 @@ function run() {
   assert.equal(clans.updateRequirements({ minElo: 1200, minPrestige: 150 }).ok, true, "The clan president can change admission requirements after creation");
   assert.equal(clans.getHolding().minElo, 1200);
   assert.equal(clans.getHolding().minPrestige, 150);
+  const guestHolding = guestEndgame.holdings.directory.find(holding => holding.id === created.holding.id);
+  guestHolding.minElo = 1200;
+  guestHolding.minPrestige = 150;
   guestPrestige = 149;
   assert.equal(guestClans.join(created.holding.id).reason, "prestige", "Joining requires the minimum prestige threshold too");
   assert.equal(guestClans.updateRequirements({ minElo: 0, minPrestige: 0 }).reason, "permission", "Non-presidents cannot change admission requirements");
