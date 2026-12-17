@@ -1248,11 +1248,17 @@ body.tower-overview-active #threeRoom{z-index:40!important;display:block!importa
 </section>
 <section class="page modal-page" id="page-business">
  <div class="section-head"><div><h2>Бизнес-центр</h2><span>ПОСТОЯННЫЙ ДОХОД · ЗАКАЗЫ · КОМАНДА</span></div><span class="business-live-chip">УПРАВЛЕНИЕ</span></div>
-   <div class="panel business-income-card"><div class="business-income-top"><div><small>ВАЛОВАЯ ВЫРУЧКА / СЕК</small><b class="green" id="businessBaseIncome">$0/сек</b></div><span class="business-income-icon">↗</span></div><div class="business-workforce-readout"><span>ЭФФЕКТИВНОСТЬ КОМАНДЫ</span><b id="businessWorkforceEfficiency">—</b><small id="businessWorkforceAdvice">Размести IT-столы, чтобы сформировать команду.</small><small id="businessDemandReadout" class="business-demand-readout">Спрос зависит от клиентов, выполненных контрактов, рекламного охвата и репутации.</small></div><div class="business-finance-grid" id="businessFinanceSummary"><div class="net"><small>ЧИСТАЯ ВЫРУЧКА / СЕК</small><b id="businessNetIncome">$0/сек</b></div></div><div class="business-finance-foot" id="businessProfitMargin">РЕНТАБЕЛЬНОСТЬ: 100%</div><div class="business-cash-readout"><span>БАЛАНС КОМПАНИИ</span><b id="businessCashAmount">$0</b></div><div class="business-summary-grid" id="businessSummaryStats"><div><small>АКТИВНЫЕ ЗАКАЗЫ</small><b>0</b></div><div><small>ВЫПОЛНЕНО</small><b>0</b></div><div><small>КОМАНДА</small><b>0 / 4</b></div></div></div>
-  <nav class="business-nav" aria-label="Разделы бизнеса"><button type="button" data-business-jump="businessActive">Заказы</button><button type="button" data-business-jump="businessAgencyStaff">Команда</button><button type="button" data-business-jump="businessOffers">Предложения</button><button type="button" data-business-jump="businessBranchOps">Специализации</button></nav>
-  <div id="businessActive" class="business-stack"></div><div id="businessAgencyStaff" class="business-stack"></div><div class="section-head"><h2>Предложения</h2><div class="business-offers-tools"><span id="businessRefreshLabel"></span><button type="button" class="business-refresh-btn" id="businessRefreshBtn">↻ Обновить</button></div></div><div id="businessOffers" class="business-stack"></div><div id="businessBranchOps" class="business-stack"></div>
+  <nav class="business-nav" aria-label="Разделы бизнеса"><button type="button" data-business-jump="businessActive">Заказы</button><button type="button" data-business-jump="businessOffers">Предложения</button><button type="button" data-business-jump="businessBranchOps">Специализации</button></nav>
+  <div id="businessActive" class="business-stack"></div><div class="section-head"><h2>Предложения</h2><div class="business-offers-tools"><span id="businessRefreshLabel"></span><button type="button" class="business-refresh-btn" id="businessRefreshBtn">↻ Обновить</button></div></div><div id="businessOffers" class="business-stack"></div><div id="businessBranchOps" class="business-stack"></div>
  <div class="panel business-help-note"><b>Как работает бизнес</b><small class="muted">Офис постоянно приносит положительный доход. Увеличивайте число рабочих мест, развивайте этажи, улучшайте оборудование, повышайте комфорт и репутацию. Контракты, специалисты и инвестиции добавляют новые источники прибыли. Все поступления сразу зачисляются на баланс компании.</small></div>
- <div id="officeEndgame"></div>
+ </section>
+
+<section class="page modal-page" id="page-ipo">
+ <div id="officeEndgameIpo"></div>
+</section>
+
+<section class="page modal-page" id="page-clan">
+ <div id="officeEndgameClan"></div>
 </section>
 
 <section class="page modal-page" id="page-development">
@@ -1301,7 +1307,8 @@ body.tower-overview-active #threeRoom{z-index:40!important;display:block!importa
  <button class="nav-btn battle-nav-btn" type="button" data-open-battle aria-label="Открыть битву небоскрёбов"><span class="ni" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 20V9l4-3v14M10 20V4l4-2v18M16 20v-9l4-3v12M2 20h20"/><path d="m6 11 2 2 2-2m4-3 2 2 2-2"/></svg></span><span>Бой</span></button>
  <button class="nav-btn nav-more-trigger" id="navMoreButton" type="button" aria-expanded="false" aria-controls="navMoreMenu"><span class="ni" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/></svg></span><span>Ещё</span></button>
  <div class="nav-more-menu" id="navMoreMenu">
-  <button class="nav-more-link" type="button" data-page="business"><span>▤</span><span><b>Бизнес</b><small>Доход, контракты и команда</small></span></button>
+  <button class="nav-more-link" type="button" data-page="business"><span>▤</span><span><b>Бизнес</b><small>Доход и контракты</small></span></button>
+  <button class="nav-more-link" type="button" data-page="clan"><span>♛</span><span><b>Клан</b><small>Союз и контроль районов</small></span></button>
   <button class="nav-more-link" type="button" data-page="top"><span>♜</span><span><b>Рейтинг</b><small>Сравнение компаний</small></span></button>
   <button class="nav-more-link" type="button" data-page="exchange"><span>⇄</span><span><b>Биржа</b><small>Рынок и инвестиционный портфель</small></span></button>
   <button class="nav-more-link" type="button" data-page="settings"><span>⚙</span><span><b>Настройки</b><small>Интерфейс и сохранение</small></span></button>
