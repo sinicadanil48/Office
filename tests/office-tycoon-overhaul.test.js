@@ -18,7 +18,7 @@ assert.ok(js.includes("businessAccept") && js.includes("businessForceRefresh") &
 assert.ok(js.includes("businessBranchStaffHire") && js.includes("businessBranchStaffToggle") && js.includes("businessBranchStartMedia") && js.includes("businessBranchStartTrade") && js.includes("businessBranchStartInvest"), "Specialist hiring, assignment, media, trade and investment operations must remain connected");
 assert.ok(html.includes("window.OfficeBusinessActions={")&&html.includes("officeTrainCompanyStaff,go,developmentSelectNode"), "The modal must call the game-scope business handlers and development navigation instead of inaccessible window globals");
 assert.ok(html.includes("body:not(.office-main-floor-active) #officeQuickActions")&&html.includes("body:not(.office-main-floor-active) #officeRepairCoach"), "Left quick navigation and repair guidance must be hidden whenever another tab is active");
-assert.ok(html.includes("top:calc(184px + env(safe-area-inset-top))"), "Repair guidance must sit below the compact top HUD");
+assert.ok(html.includes("top:calc(196px + env(safe-area-inset-top))"), "Repair guidance must sit below the compact top HUD");
 assert.ok(html.includes("min-height:130px!important")&&html.includes("grid-template-columns:42px minmax(0,1fr)!important"), "Construction item cards must use flexible text rows and never overflow their cells");
 assert.ok(css.includes(".business-tycoon-finance{")&&css.includes(".business-tycoon-finance .business-finance-grid"), "The live operating statement must remain legible on mobile");
 assert.ok(js.includes("originalQuickOpen.apply"), "Employee quick-panel rendering must preserve the original panel behavior");
