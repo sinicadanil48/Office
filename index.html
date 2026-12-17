@@ -10622,38 +10622,54 @@ class SysadminRepairController{
  repairApproach(targetObject,targetGroup){
   if(!targetObject||!targetGroup)return null;
   this.scene.updateMatrixWorld(true);targetGroup.updateMatrixWorld(true);
-  const bounds=new THREE.Box3().makeEmpty(),helperCharacter=targetGroup.userData?.character;
-  targetGroup.traverse(node=>{
-   if(!node.isMesh)return;
-   let parent=node,insideCharacter=false;
-   while(parent&&parent!==targetGroup){if(parent===helperCharacter){insideCharacter=true;break;}parent=parent.parent;}
-   if(insideCharacter)return;
-   const worldBounds=new THREE.Box3().setFromObject(node);if(worldBounds.isEmpty())return;
-   for(const x of [worldBounds.min.x,worldBounds.max.x])for(const y of [worldBounds.min.y,worldBounds.max.y])for(const z of [worldBounds.min.z,worldBounds.max.z]){
-    const local=this.worldToSceneTarget(new THREE.Vector3(x,y,z));bounds.expandByPoint(new THREE.Vector3(local.x,0,local.z));
-   }
-  });
-  if(bounds.isEmpty()){
-   const world=targetGroup.getWorldPosition(new THREE.Vector3()),center=this.worldToSceneTarget(new THREE.Vector3(world.x,0,world.z));
-   bounds.min.set(center.x-.32,0,center.z-.32);bounds.max.set(center.x+.32,0,center.z+.32);
-  }
-  const center=bounds.getCenter(new THREE.Vector3()),min=bounds.min,max=bounds.max,gap=.18;
-  const candidates=[
-   {x:min.x-gap,z:center.z},{x:max.x+gap,z:center.z},{x:center.x,z:min.z-gap},{x:center.x,z:max.z+gap},
-   {x:min.x-gap,z:min.z-gap},{x:max.x+gap,z:min.z-gap},{x:min.x-gap,z:max.z+gap},{x:max.x+gap,z:max.z+gap}
-  ];
   const world=targetGroup.getWorldPosition(new THREE.Vector3()),targetLocal=this.worldToSceneTarget(new THREE.Vector3(world.x,0,world.z)),start=this.character.position.clone(),ignore=[this.ownDesk(),targetObject];
   this.collisionSnapshot=sysadminCollisionSnapshot(ignore,this.character);
+  const offset=activeFloorWorldOffset(),bounds=objectPlacementBounds(targetObject);
+  let accessCells=[];
+  // Repair approach is restricted to the same reserved employee access cells
+  // used by desk placement. Never choose an arbitrary side of a desk.
+  if(bounds&&window.OfficeSubGridSystem){
+   const grid=new window.OfficeSubGridSystem(currentGridSize());
+   accessCells=grid.blueprint(targetObject.type,bounds,targetObject.rot).entries||[];
+  }
+  let candidates=accessCells.map(cell=>({
+   x:(cell.x+.5)*.5+offset,
+   z:(cell.z+.5)*.5+offset,
+   accessCell:cell
+  }));
+  // Keep a geometry fallback only for incident equipment that has no employee
+  // interaction slot in GridSystem; normal desks always use the reserved cells.
+  if(!candidates.length){
+   const box=new THREE.Box3().makeEmpty(),helperCharacter=targetGroup.userData?.character;
+   targetGroup.traverse(node=>{
+    if(!node.isMesh)return;
+    let parent=node,insideCharacter=false;
+    while(parent&&parent!==targetGroup){if(parent===helperCharacter){insideCharacter=true;break;}parent=parent.parent;}
+    if(insideCharacter)return;
+    const wb=new THREE.Box3().setFromObject(node);if(wb.isEmpty())return;
+    for(const x of [wb.min.x,wb.max.x])for(const y of [wb.min.y,wb.max.y])for(const z of [wb.min.z,wb.max.z]){
+     const p=this.worldToSceneTarget(new THREE.Vector3(x,y,z));box.expandByPoint(new THREE.Vector3(p.x,0,p.z));
+    }
+   });
+   if(box.isEmpty()){box.min.set(targetLocal.x-.32,0,targetLocal.z-.32);box.max.set(targetLocal.x+.32,0,targetLocal.z+.32);}
+   const center=box.getCenter(new THREE.Vector3()),min=box.min,max=box.max,gap=.18;
+   candidates=[
+    {x:min.x-gap,z:center.z},{x:max.x+gap,z:center.z},{x:center.x,z:min.z-gap},{x:center.x,z:max.z+gap},
+    {x:min.x-gap,z:min.z-gap},{x:max.x+gap,z:min.z-gap},{x:min.x-gap,z:max.z+gap},{x:max.x+gap,z:max.z+gap}
+   ];
+  }
   let best=null,bestRoute=[],bestLength=Infinity;
   for(const candidate of candidates){
    const local=new THREE.Vector3(candidate.x,0,candidate.z);
    if(!sysadminBoundsClear(local.x,local.z)||!sysadminHasRepairLineOfSight(local,targetLocal))continue;
    let route=sysadminBuildRoute(start,local,ignore,this.character,this.collisionSnapshot);
    if(route.length)route=sysadminCenterDoorRoute(route,ignore,this.collisionSnapshot);
-   if(!route.length&&sysadminWallOnlyClear(start,local,ignore))route=[{x:local.x,z:local.z}];
    if(!route.length)continue;
    const last=route[route.length-1];
-   if(Math.hypot(last.x-local.x,last.z-local.z)>.04&&sysadminWallOnlyClear(last,local,ignore))route.push({x:local.x,z:local.z});
+   if(Math.hypot(last.x-local.x,last.z-local.z)>.04){
+    if(!sysadminSegmentClear(last,local,ignore,this.collisionSnapshot,this.character))continue;
+    route.push({x:local.x,z:local.z});
+   }
    const length=route.reduce((sum,point,index)=>index?sum+Math.hypot(point.x-route[index-1].x,point.z-route[index-1].z):0,0);
    if(length<bestLength){best=local;bestRoute=route;bestLength=length;}
   }
