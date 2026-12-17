@@ -4745,6 +4745,28 @@ function addGarageRollerDoor(parent,n,wallH=1.2){
  // A small amber service marker remains the only bright accent.
  boxMesh(parent,x-clearWidth*.27,.17,z+.158,.012,.055,.012,warm);
 }
+// Batch only immutable, opaque architectural boxes. Keep transparent sorting,
+ // interactive furniture, textured surfaces and animated nodes unchanged.
+function batchOfficeArchitecture(group){
+ const buckets=new Map();
+ for(const mesh of group.children){
+  const material=mesh.material,geo=mesh.geometry,p=geo?.parameters;
+  if(!mesh.isMesh||mesh.isInstancedMesh||mesh.children.length||!mesh.visible||geo?.type!=="BoxGeometry"||!p||Array.isArray(material)||!material||material.transparent||material.transmission>0||material.map||material.normalMap||material.displacementMap||material.alphaMap||material.bumpMap||material.roughnessMap||material.metalnessMap||material.aoMap||material.lightMap||material.emissiveMap||mesh.userData.entity||mesh.userData.pickable||mesh.userData.update||p.widthSegments!==1||p.heightSegments!==1||p.depthSegments!==1)continue;
+  const key=[material.uuid,mesh.castShadow,mesh.receiveShadow,mesh.renderOrder,mesh.layers.mask].join("|");
+  if(!buckets.has(key))buckets.set(key,[]);
+  buckets.get(key).push(mesh);
+ }
+ const matrix=new THREE.Matrix4(),scale=new THREE.Vector3();
+ for(const meshes of buckets.values()){
+  if(meshes.length<3)continue;
+  const first=meshes[0],batch=new THREE.InstancedMesh(new THREE.BoxGeometry(1,1,1),first.material,meshes.length);
+  batch.name="OfficeStaticArchitecture";batch.castShadow=first.castShadow;batch.receiveShadow=first.receiveShadow;batch.renderOrder=first.renderOrder;batch.layers.mask=first.layers.mask;
+  meshes.forEach((mesh,i)=>{const p=mesh.geometry.parameters;scale.set(mesh.scale.x*p.width,mesh.scale.y*p.height,mesh.scale.z*p.depth);matrix.compose(mesh.position,mesh.quaternion,scale);batch.setMatrixAt(i,matrix);});
+  batch.instanceMatrix.needsUpdate=true;batch.computeBoundingSphere();batch.computeBoundingBox();
+  for(const mesh of meshes){group.remove(mesh);mesh.geometry.dispose();}
+  group.add(batch);
+ }
+}
 function addRoom3D(){
  if(threeFloorGroup){threeRoot.remove(threeFloorGroup);disposeThreeTree(threeFloorGroup);}
  threeFloorGroup=new THREE.Group();threeRoot.add(threeFloorGroup);
@@ -4861,6 +4883,7 @@ const wallH=1.2,wallBase=0,wallHeight=wallH;
  boxMesh(hoverGroup,.035,.002,.25,.018,.012,.44,hoverMat);
  boxMesh(hoverGroup,.465,.002,.25,.018,.012,.44,hoverMat);
  hoverGroup.visible=false;threeFloorGroup.add(hoverGroup);threeFloorGroup.userData.hoverTile=hoverGroup;
+ if(Number(activeFloorId)>0)batchOfficeArchitecture(threeFloorGroup);
  if(Number(activeFloorId)>0&&window.OfficeTowerCustomization)window.OfficeTowerCustomization.decorateOfficeFloor(THREE,threeFloorGroup,state.towerSkinId||"standard",n,activeFloorId);
 }
 function createITBranchModel(parent,o,kind){const g=createITBranchPrototype(kind);parent.add(g);g.position.set((Number(o.x)||0)+.5,0,(Number(o.y)||0)+.5);g.rotation.y=(Number(o.rot)||0)*Math.PI/2;return g;}
