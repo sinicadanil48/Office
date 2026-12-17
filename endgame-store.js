@@ -47,7 +47,7 @@
   const now=Date.now();
   return {
    version:VERSION,
-   ipo:{lifetimeStars:0,availableStars:0,spentStars:0,shares:0,cycles:0,selectedSkin:"standard",unlockedSkins:["standard"],tree:{construction:0,furniture:0,attack:0,defense:0,contracts:0},startupCapital:2500,lastIpoAt:0,lastDeal:null},
+   ipo:{lifetimeStars:0,availableStars:0,spentStars:0,shares:0,cycles:0,selectedSkin:"standard",unlockedSkins:["standard"],tree:{construction:0,furniture:0,attack:0,defense:0,contracts:0,operating:0},startupCapital:2500,lastIpoAt:0,lastDeal:null},
    holdings:{myHoldingId:null,directory:BOT_HOLDINGS.map(h=>JSON.parse(JSON.stringify(h))),events:[],chat:[],lastWeeklyReset:now},
    map:defaultMap(now),
    identity:{playerId:String(identity.playerId||""),playerName:String(identity.playerName||"Директор")}
@@ -66,7 +66,7 @@
    tree:Object.assign({},base.ipo.tree,ipo.tree||{}),startupCapital:clamp(int(ipo.startupCapital,2500),2500,10000000),
    lastIpoAt:Math.max(0,Number(ipo.lastIpoAt)||0),lastDeal:ipo.lastDeal&&typeof ipo.lastDeal==="object"?ipo.lastDeal:null
   };
-  Object.keys(base.ipo.tree).forEach(id=>{base.ipo.tree[id]=clamp(int(base.ipo.tree[id]),0,id==="contracts"?2:id==="construction"||id==="furniture"?4:5);});
+  Object.keys(base.ipo.tree).forEach(id=>{base.ipo.tree[id]=clamp(int(base.ipo.tree[id]),0,id==="contracts"?2:id==="construction"||id==="furniture"||id==="operating"?4:5);});
   const holdings=raw.holdings&&typeof raw.holdings==="object"?raw.holdings:{};
   const supplied=Array.isArray(holdings.directory)?holdings.directory:[];
   const byId=new Map();
@@ -160,6 +160,7 @@
   return {
    incomeMultiplier:prestigeIncomeMultiplier*(1+districtIncome+clanIncome),prestigeMultiplier:1+prestige+clanPrestige,
    constructionDiscount:clamp(construction+clanConstruction+(Number(tree.construction)||0)*.035,0,.65),
+   operatingCostMultiplier:clamp(1-(Number(tree.operating)||0)*.06-(level>=10?.04:0),.7,1),
    furnitureDiscount:clamp(furniture+(level>=5?.05:0)+(Number(tree.furniture)||0)*.04,0,.65),
    attackMultiplier:1+attack+clanAttack+(Number(tree.attack)||0)*.05,defenseMultiplier:1+defense+clanDefense+(Number(tree.defense)||0)*.05,
    classDamageMultiplier:1+classDamage+clanAttack,shieldMultiplier:1+shield+clanShield,eloSafe,
