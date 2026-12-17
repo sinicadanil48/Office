@@ -555,3 +555,206 @@ body.office-offers-open{overflow:hidden}
   .bottom-nav .nav-btn,#officeQuickActions button{transition:none!important}
   .nav-more-menu{transition:none!important}
 }
+
+
+/* Office Tycoon responsive command centre — desktop, laptop and wide mobile */
+:root{
+  --office-surface:rgba(12,24,38,.94);
+  --office-surface-raised:rgba(20,37,55,.94);
+  --office-line:rgba(133,174,197,.20);
+  --office-cyan:#78ded0;
+  --office-gold:#e9bd73;
+}
+@media (min-width:760px) and (max-width:1179px){
+  .top-hud{left:50%!important;right:auto!important;transform:translateX(-50%)!important;width:min(760px,calc(100vw - 28px))!important}
+  .modal-page{left:50%!important;right:auto!important;transform:translateX(-50%)!important;width:min(820px,calc(100vw - 28px))!important;max-height:none!important}
+  #shop{left:50%!important;right:auto!important;transform:translateX(-50%)!important;width:min(760px,calc(100vw - 28px))!important}
+  #page-business #businessOffers{grid-template-columns:repeat(2,minmax(0,1fr))}
+  #page-business #businessActive{grid-template-columns:repeat(2,minmax(0,1fr))}
+  #page-exchange .exchange-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}
+  #page-exchange .exchange-companies{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media (min-width:1180px){
+  /* Desktop command rail replaces the phone dock without changing its buttons or handlers. */
+  .bottom-nav{
+    position:fixed!important;z-index:90!important;
+    left:14px!important;right:auto!important;top:50%!important;bottom:auto!important;
+    transform:translateY(-50%)!important;
+    width:82px!important;height:auto!important;max-height:calc(100dvh - 32px)!important;
+    margin:0!important;padding:10px 7px!important;
+    display:flex!important;flex-direction:column!important;align-items:stretch!important;
+    gap:6px!important;overflow:visible!important;
+    border:1px solid rgba(126,176,195,.22)!important;border-radius:22px!important;
+    background:linear-gradient(180deg,rgba(13,29,45,.96),rgba(6,15,27,.96))!important;
+    box-shadow:0 20px 55px rgba(0,0,0,.54),inset 0 1px rgba(255,255,255,.07)!important;
+    backdrop-filter:blur(22px)!important;-webkit-backdrop-filter:blur(22px)!important;
+  }
+  .bottom-nav .nav-btn{
+    width:100%!important;min-width:0!important;min-height:64px!important;height:auto!important;
+    flex:0 0 auto!important;display:flex!important;flex-direction:column!important;
+    align-items:center!important;justify-content:center!important;gap:6px!important;
+    padding:9px 3px!important;border:1px solid transparent!important;border-radius:14px!important;
+    white-space:normal!important;color:#8298ad!important;
+  }
+  .bottom-nav .nav-btn .ni{width:28px!important;height:27px!important;font-size:20px!important}
+  .bottom-nav .nav-btn .ni svg{width:23px!important;height:23px!important}
+  .bottom-nav .nav-btn>span:last-child{font-size:9px!important;line-height:1.15!important;font-weight:850!important;letter-spacing:.015em!important}
+  .bottom-nav .nav-btn.active{
+    color:#f3d49a!important;border-color:rgba(227,187,115,.28)!important;
+    background:linear-gradient(145deg,rgba(126,91,43,.32),rgba(52,47,37,.22))!important;
+    box-shadow:inset 0 1px rgba(255,255,255,.08),0 8px 20px rgba(0,0,0,.22)!important;
+  }
+  .bottom-nav .nav-btn:not(.active):hover{
+    color:#d5e7ee!important;background:rgba(79,151,154,.10)!important;
+    border-color:rgba(113,200,194,.16)!important;transform:translateY(-1px)!important;
+  }
+  .bottom-nav .nav-more-menu{
+    left:calc(100% + 12px)!important;right:auto!important;bottom:0!important;
+    width:236px!important;max-width:calc(100vw - 126px)!important;
+    transform:translateX(-8px) scale(.98)!important;transform-origin:left bottom!important;
+  }
+  .bottom-nav .nav-more-menu.show{transform:translateX(0) scale(1)!important}
+  .bottom-nav .nav-more-link{min-height:50px!important}
+  .bottom-nav .nav-more-link>span:first-child{width:34px!important;height:34px!important}
+  .bottom-nav .nav-more-link b{font-size:11px!important}
+  .bottom-nav .nav-more-link small{font-size:9px!important}
+
+  /* Wide command deck: two compact rows, keeping the real HUD values and DOM intact. */
+  #topHud,.top-hud{
+    left:108px!important;right:22px!important;top:14px!important;
+    transform:none!important;width:auto!important;max-width:none!important;
+    display:grid!important;grid-template-columns:minmax(260px,.92fr) minmax(420px,1.55fr)!important;
+    grid-template-rows:auto auto auto!important;align-items:center!important;
+    column-gap:16px!important;row-gap:8px!important;
+    padding:12px 16px!important;border-radius:20px!important;
+    background:linear-gradient(115deg,rgba(12,29,46,.97),rgba(7,17,30,.94))!important;
+    border:1px solid rgba(132,179,199,.25)!important;
+    box-shadow:0 18px 48px rgba(0,0,0,.44),inset 0 1px rgba(255,255,255,.08)!important;
+  }
+  #topHud .hud-head{
+    grid-column:1!important;grid-row:1!important;
+    grid-template-columns:minmax(0,1fr) auto auto!important;
+    gap:10px!important;min-width:0!important;
+  }
+  #topHud .hud-brand{font-size:9px!important;letter-spacing:.12em!important;white-space:normal!important}
+  #topHud .hud-brand b{font-size:14px!important;margin-top:4px!important}
+  #topHud .hud-floor{font-size:9px!important;max-width:170px!important}
+  #topHud #towerOverviewOpen{min-height:34px!important;padding:8px 10px!important;font-size:10px!important}
+  #topHud #devButton{width:30px!important;height:30px!important}
+  #topHud .hud-stats{
+    grid-column:2!important;grid-row:1!important;
+    grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:7px!important;
+  }
+  #topHud .hud-stats .stat{
+    min-height:54px!important;padding:8px 10px!important;border-radius:13px!important;
+    background:linear-gradient(145deg,rgba(26,48,67,.88),rgba(10,23,38,.94))!important;
+  }
+  #topHud .hud-stats .stat small{font-size:8px!important;margin-bottom:5px!important}
+  #topHud .hud-stats .stat strong{font-size:clamp(14px,1.1vw,19px)!important;line-height:1.15!important}
+  #topHud #hudSynergyLine{
+    grid-column:1/-1!important;grid-row:2!important;
+    grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:7px!important;margin:0!important;padding:0!important;
+  }
+  #topHud #hudSynergyLine span{
+    padding:7px 10px!important;border-radius:10px!important;font-size:8px!important;
+    background:rgba(17,38,53,.72)!important;
+  }
+  #topHud #hudSynergyLine span b{font-size:12px!important}
+  #topHud .goal-line{
+    grid-column:1/-1!important;grid-row:3!important;
+    padding:7px 10px!important;gap:10px!important;font-size:9px!important;
+    border:1px solid rgba(112,155,177,.16)!important;border-radius:11px!important;
+    background:rgba(5,15,26,.34)!important;
+  }
+  #topHud .goal-line .goal-copy{display:block!important;white-space:normal!important}
+  #topHud .goal-line .goal-copy>div{display:block!important;max-width:420px!important}
+  #topHud .goal-line button{font-size:9px!important;padding:7px 10px!important}
+
+  /* The contextual action rail moves to the right edge on desktop, away from the nav. */
+  body.office-main-floor-active:not(.tower-overview-active) #officeQuickActions{
+    left:auto!important;right:20px!important;top:calc(174px + env(safe-area-inset-top))!important;
+    flex-direction:column!important;gap:8px!important;
+  }
+  #officeQuickActions button{width:46px!important;height:46px!important;border-radius:14px!important}
+  #officeQuickPanel{padding:24px 24px 24px 116px!important}
+  #officeQuickPanel .office-quick-card{width:min(620px,calc(100vw - 150px))!important;max-height:calc(100dvh - 48px)!important}
+  #officeQuickActions .office-quick-offer-count{right:-4px!important;top:-4px!important}
+
+  /* Real in-game tabs become broad workspaces instead of narrow phone sheets. */
+  .modal-page{
+    left:108px!important;right:20px!important;top:154px!important;bottom:18px!important;
+    transform:none!important;width:auto!important;max-width:none!important;max-height:none!important;
+    padding:22px 24px!important;border-radius:22px!important;
+    background:linear-gradient(145deg,rgba(9,20,33,.98),rgba(7,15,26,.98))!important;
+    border:1px solid rgba(120,165,190,.23)!important;
+    box-shadow:0 24px 70px rgba(0,0,0,.62),inset 0 1px rgba(255,255,255,.035)!important;
+    scrollbar-width:thin;scrollbar-color:#405b70 transparent;
+  }
+  .modal-page>.section-head:first-child{margin:0 0 18px!important;padding-bottom:13px!important;border-bottom:1px solid rgba(135,174,196,.14)!important}
+  .modal-page>.section-head:first-child h2{font-size:21px!important;letter-spacing:-.025em!important}
+  .modal-page .panel{border-radius:16px!important}
+  .modal-page .panel h3{font-size:14px!important}
+  .modal-page button:not(.nav-btn){transition:transform .16s ease,border-color .16s ease,filter .16s ease!important}
+  .modal-page button:not(:disabled):hover{filter:brightness(1.09)}
+  .modal-page button:focus-visible,.bottom-nav button:focus-visible{outline:2px solid #78ded0!important;outline-offset:3px!important}
+
+  /* Business becomes a two-column management desk: active work on the left, market on the right. */
+  #page-business{
+    display:none!important;grid-template-columns:minmax(0,1fr) minmax(340px,.9fr);
+    grid-template-rows:auto auto minmax(0,1fr) auto auto;align-content:start;gap:12px!important;
+  }
+  #page-business.active{display:grid!important}
+  #page-business>.section-head:first-child{grid-column:1/-1;grid-row:1;margin-bottom:0!important}
+  #page-business>.business-nav{grid-column:1/-1;grid-row:2;display:flex!important;gap:8px!important;padding:5px!important;border:1px solid rgba(126,174,195,.15)!important;border-radius:13px!important;background:rgba(11,25,39,.76)!important}
+  #page-business>.business-nav button{flex:1;min-height:38px;border-radius:9px!important;font-size:10px!important}
+  #page-business>#businessActive{grid-column:1;grid-row:3/5;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-content:start;gap:10px!important}
+  #page-business>.section-head:not(:first-child){grid-column:2;grid-row:3;margin:0!important;align-self:end}
+  #page-business>#businessOffers{grid-column:2;grid-row:4;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-content:start;gap:10px!important}
+  #page-business>#businessBranchOps{grid-column:1/-1;grid-row:5;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px!important}
+  #page-business>.business-help-note{grid-column:1/-1;grid-row:6}
+  #page-business #businessOffers>.panel,#page-business #businessActive>.panel,#page-business #businessBranchOps>.panel{min-width:0;margin:0!important}
+  #page-business .business-nav button{white-space:nowrap}
+
+  /* Development technology map gets enough height and a stable desktop detail pane. */
+  #page-development .dev-map-shell{min-height:calc(100dvh - 220px)!important;height:auto!important}
+  #page-development .dev-map-toolbar{top:12px!important;left:14px!important;right:14px!important}
+  #page-development .dev-map-status{top:84px!important;left:14px!important;right:14px!important}
+  #page-development .dev-map-viewport{inset:164px 14px 150px!important}
+  #page-development #devMapDetail{left:auto!important;right:14px!important;bottom:14px!important;max-width:min(420px,38%)!important;max-height:126px!important}
+  #page-development .dev-map-jumps{left:14px!important;right:14px!important;top:142px!important}
+  #page-development .dev-map-legend{left:18px!important;bottom:18px!important}
+
+  /* Holding, city and market screens use a dashboard grid on desktop. */
+  #page-clan #officeEndgameClan{max-width:none!important}
+  #page-clan #officeEndgameClan .panel{margin-bottom:12px!important}
+  #page-exchange .exchange-kpis{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:10px!important}
+  #page-exchange .exchange-companies{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:12px!important}
+  #page-exchange .exchange-portfolio-card{padding:18px!important}
+  #page-exchange .exchange-index-card{display:grid!important;grid-template-columns:190px minmax(0,1fr)!important;align-items:center!important;gap:18px!important}
+  #page-exchange .exchange-index-chart{min-height:100px!important}
+  #page-exchange .exchange-rules{display:flex!important;gap:14px!important;padding:15px!important}
+  #page-exchange .exchange-rules small{line-height:1.6!important}
+
+  /* Construction and employee panels should use the extra width rather than stay phone-sized. */
+  #shop{left:108px!important;right:22px!important;bottom:20px!important;transform:none!important;width:min(900px,calc(100vw - 150px))!important;max-height:calc(100dvh - 210px)!important}
+  #shop .item{min-height:116px!important}
+  #upgradeCard{left:108px!important;right:22px!important;bottom:20px!important;width:min(680px,calc(100vw - 150px))!important;max-height:calc(100dvh - 190px)!important}
+  #officeOfferModal{padding:24px 22px 24px 108px!important}
+}
+@media (min-width:1500px){
+  #topHud,.top-hud{left:116px!important;right:28px!important;grid-template-columns:minmax(310px,.82fr) minmax(600px,1.65fr)!important;padding:14px 19px!important;column-gap:22px!important}
+  .modal-page{left:116px!important;right:28px!important;padding:26px 30px!important}
+  #officeQuickActions{right:26px!important}
+  #page-business{grid-template-columns:minmax(0,1.08fr) minmax(460px,.92fr)!important}
+  #page-business>#businessOffers{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+}
+@media (min-width:1180px) and (max-height:760px){
+  #topHud,.top-hud{top:8px!important;padding:8px 12px!important;row-gap:5px!important}
+  #topHud .hud-stats .stat{min-height:42px!important;padding:5px 8px!important}
+  .modal-page{top:136px!important;bottom:12px!important;padding:16px 20px!important}
+  #page-development .dev-map-viewport{inset:145px 14px 118px!important}
+  #shop{max-height:calc(100dvh - 170px)!important}
+}
+@media (prefers-reduced-motion:reduce){
+  .bottom-nav,.bottom-nav *,.modal-page button,#officeQuickActions button{scroll-behavior:auto!important;transition:none!important;animation:none!important}
+}
