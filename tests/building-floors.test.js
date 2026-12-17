@@ -237,6 +237,17 @@ const guestLegacyRoot = Floors.restoreGuestRootLayout({
 assert.equal(guestLegacyRoot.activeFloorId,1,"a purchased office floor must replace a stale Garage active-floor pointer");
 assert.equal(guestLegacyRoot.floorLayouts[1][0].id,"root-office-desk","legacy root objects must be restored into the empty first office floor");
 assert.equal(Floors.guestStartFloor([{id:1,name:"Этаж 1",gridSize:7,built:true}],guestLegacyRoot.floorLayouts,guestLegacyRoot.activeFloorId),1);
+const guestGarageLayoutRecovery = Floors.restoreGuestRootLayout({
+  buildingFloors:[{id:1,name:"Этаж 1",gridSize:7,built:true,createdAt:100}],
+  floorLayouts:{0:[{id:"garage-saved-desk",type:"desk",x:1,y:1}],1:[]},
+  activeFloorId:1,
+  floorTier:1,
+  layout:[]
+});
+assert.equal(guestGarageLayoutRecovery.floorLayouts[1][0].id,"garage-saved-desk","legacy Garage arrays must recover into an empty built first floor");
+assert.equal(guestGarageLayoutRecovery.floorLayouts[0],undefined,"recovered Garage objects must not render twice");
+assert.equal(guestGarageLayoutRecovery.activeFloorId,1);
+
 
 const guestLegacyActiveSecond = Floors.restoreGuestRootLayout({
   buildingFloors:[{id:1,built:true},{id:2,built:true}],
