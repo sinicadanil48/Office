@@ -239,6 +239,15 @@ Deno.serve(async (request: Request) => {
         p_entry_type: ["open","request","closed"].includes(String(body.entryType)) ? String(body.entryType) : "open"
       });
       if (error) throw new HttpError(error.message || "clan_create_failed", 400);
+      const minLevel = Math.max(0, Math.min(5, safeInt(body.minLevel)));
+      if (minLevel > 0) {
+        const { error: levelError } = await admin.rpc("office_clan_update_settings", {
+          p_player_id: playerId, p_description: null, p_entry_type: null,
+          p_min_elo: null, p_min_prestige: null, p_min_level: minLevel,
+          p_color: null, p_emblem: null
+        });
+        if (levelError) throw new HttpError(levelError.message || "clan_level_requirement_failed", 400);
+      }
       result = data;
     } else if (action === "join") {
       const { data, error } = await admin.rpc("office_clan_join", {
