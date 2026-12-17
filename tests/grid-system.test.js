@@ -75,8 +75,8 @@ staffDoorGrid.rebuild(staffWall.map((wall,index)=>index===2?{...wall,type:"glass
 const staffDoorPath=staffDoorGrid.findPath({x:5,z:3},[{x:5,z:4}]);
 assert.ok(Array.isArray(staffDoorPath)&&staffDoorPath.length===2,"staff route must use a real doorway");
 
-// All office employee stations share the IT desk's single small access cell.
-// No additional passage cell is reserved for an employee workstation.
+// All office employee stations reserve the same full-width access and passage
+// strips as IT workstations, including every 0.5 m cell across the workstation.
 for (const [type, footprint] of [
   ["sysadmin", {x:1,y:1,w:1,h:1}],
   ["ceo", {x:1,y:1,w:1,h:1}],
@@ -87,21 +87,24 @@ for (const [type, footprint] of [
   const staffGrid = new Grid(5);
   const staffObject = {id:"staff-"+type,type,x:1,y:1};
   staffGrid.rebuild([staffObject],()=>footprint,5);
-  const access = staffGrid.blueprint(type,footprint,0).entries;
-  assert.equal(access.length,1,type+" reserves exactly one small employee access cell");
-  assert.equal(staffGrid.objects.get(staffObject.id).passages.length,0,type+" does not reserve a second passage cell");
-  assert.equal(staffGrid.canPlace(type,{x:1,y:1,w:footprint.w,h:footprint.h},0).reason,"occupied");
+  const record=staffGrid.objects.get(staffObject.id);
+  const expectedWidth=Math.round(footprint.w*2);
+  assert.equal(record.entries.length,expectedWidth,type+" reserves the full workstation width for employee access");
+  assert.equal(record.passages.length,expectedWidth,type+" reserves the full workstation width for passage");
+  assert.ok(record.entries.every(p=>p.type==="work"),type+" access cells are work slots");
+  assert.ok(record.passages.every(p=>p.type==="work"),type+" passage cells are work slots");
 }
 
-// A one-cell staff access point remains one cell for every workstation rotation.
+// The access and passage strips remain full-width for every workstation rotation.
 for (const [type,base] of [["sysadmin",{w:1,h:1}],["ceo",{w:1,h:1}],["manager",{w:1,h:1}],["security",{w:1,h:1}],["reception",{w:2,h:1}]]) {
   for (let rot=0;rot<4;rot++) {
     const w=rot%2?base.h:base.w,h=rot%2?base.w:base.h,rotGrid=new Grid(5);
     const object={id:type+"-rotation-"+rot,type,x:1,y:1,rot};
     rotGrid.rebuild([object],()=>({x:1,y:1,w,h}),5);
     const record=rotGrid.objects.get(object.id);
-    assert.equal(record.entries.length,1,type+" rotation "+rot+" has one access cell");
-    assert.equal(record.passages.length,0,type+" rotation "+rot+" has no extra passage cell");
+    const expectedWidth=Math.round((rot%2?h:w)*2);
+    assert.equal(record.entries.length,expectedWidth,type+" rotation "+rot+" has full-width access");
+    assert.equal(record.passages.length,expectedWidth,type+" rotation "+rot+" has full-width passage");
   }
 }
 
