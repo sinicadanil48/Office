@@ -1147,7 +1147,7 @@ body.tower-overview-active #threeRoom{z-index:40!important;display:block!importa
 </style>
 <link rel="stylesheet" href="./office-tycoon-overhaul.css?v=20261217-hud-v9">
 </head>
-<body><div id="officeFloatingRewards" class="office-floating-rewards" aria-hidden="true"></div><div class="top-hud glass" id="topHud"><div class="hud-head"><div class="hud-brand">КОРПОРАТИВНЫЙ НЕБОСКРЁБ<b id="hudPlayer">Директор</b></div><div class="hud-floor" id="hudFloor">ВАШ ОФИС · ГАРАЖ · 5×5</div><button id="towerOverviewOpen" type="button" aria-label="Показать гараж">🚗 Гараж</button><button id="devButton" type="button" aria-label="Открыть режим разработчика">🛠 Dev</button></div><div class="hud-stats" id="hudStats"></div><div class="hud-synergy-line" id="hudSynergyLine">Комфорт 0% · Синергия +0% · Среда: Стартовый минимум</div><div class="goal-line" id="directorGoal"><div class="goal-copy"><b>Цель директора</b> · Развивайте этаж<div class="goal-progress"><i id="goalFill"></i></div></div><button id="goalToggle" type="button">Цель</button></div></div><div class="floor-actions" id="floorActions"><button class="build" id="openShop">🔨 Строить</button><button id="moveBtn">↔ Переместить</button><button id="quickSell">💰 Продать</button></div><div class="install-bar glass" id="installBar"><span class="install-label" id="installLabel">Установка</span><button id="installRotate">↻ Повернуть</button><button id="cancelInstall">✕ Отмена</button></div><div class="build-preview-bar glass" id="buildPreviewBar" aria-live="polite"><div class="build-preview-info" id="buildPreviewInfo">Выберите клетку</div><button id="previewRotate">🔄 Повернуть</button><button class="preview-accept" id="previewAccept" disabled>✅ Принять</button><button id="previewCancel">✕ Отмена</button></div>
+<body><div id="officeFloatingRewards" class="office-floating-rewards" aria-hidden="true"></div><div class="top-hud glass" id="topHud"><div class="hud-head"><div class="hud-brand">КОРПОРАТИВНЫЙ НЕБОСКРЁБ<b id="hudPlayer">Директор</b></div><div class="hud-floor" id="hudFloor">ВАШ ОФИС · ГАРАЖ · 5×5</div><button id="towerOverviewOpen" type="button" aria-label="Показать гараж" hidden>🚗 Гараж</button><button id="devButton" type="button" aria-label="Открыть режим разработчика">🛠 Dev</button></div><div class="hud-stats" id="hudStats"></div><div class="hud-synergy-line" id="hudSynergyLine">Комфорт 0% · Синергия +0% · Среда: Стартовый минимум</div><div class="goal-line" id="directorGoal"><div class="goal-copy"><b>Цель директора</b> · Развивайте этаж<div class="goal-progress"><i id="goalFill"></i></div></div><button id="goalToggle" type="button">Цель</button></div></div><div class="floor-actions" id="floorActions"><button class="build" id="openShop">🔨 Строить</button><button id="moveBtn">↔ Переместить</button><button id="quickSell">💰 Продать</button></div><div class="install-bar glass" id="installBar"><span class="install-label" id="installLabel">Установка</span><button id="installRotate">↻ Повернуть</button><button id="cancelInstall">✕ Отмена</button></div><div class="build-preview-bar glass" id="buildPreviewBar" aria-live="polite"><div class="build-preview-info" id="buildPreviewInfo">Выберите клетку</div><button id="previewRotate">🔄 Повернуть</button><button class="preview-accept" id="previewAccept" disabled>✅ Принять</button><button id="previewCancel">✕ Отмена</button></div>
 <div id="app">
 <header><div class="brand">▰ КОРПОРАТИВНЫЙ <span>НЕБОСКРЁБ</span></div><div class="profile"><b id="playerName">Вы (Директор)</b>ВАШ ОФИС · ЭТАЖ 01</div></header>
 <main>
@@ -1302,7 +1302,7 @@ body.tower-overview-active #threeRoom{z-index:40!important;display:block!importa
 </main>
 <nav class="bottom-nav" aria-label="Основная навигация">
  <button class="nav-btn active" data-page="floor"><span class="ni" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg></span><span>Офис</span></button>
- <button class="nav-btn" data-page="office"><span class="ni" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="7" r="3.5"/><path d="M5 21c.5-4.1 2.8-6.2 7-6.2s6.5 2.1 7 6.2z"/></svg></span><span>Игрок</span></button>
+ <button class="nav-btn tower-overview-nav-btn" id="towerOverviewNavButton" type="button" aria-label="Открыть гараж или небоскрёб"><span class="ni" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 21V8l8-5 8 5v13M2 21h20M8 11h2m4 0h2M8 15h2m4 0h2M10 21v-3h4v3"/></svg></span><span id="towerOverviewNavLabel">Гараж</span></button>\n <button class="nav-btn" data-page="office"><span class="ni" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="7" r="3.5"/><path d="M5 21c.5-4.1 2.8-6.2 7-6.2s6.5 2.1 7 6.2z"/></svg></span><span>Игрок</span></button>
  <button class="nav-btn" data-page="development"><span class="ni" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="6" cy="6" r="2.5"/><circle cx="18" cy="6" r="2.5"/><circle cx="6" cy="18" r="2.5"/><circle cx="18" cy="18" r="2.5"/><path d="M8.5 6h7M6 8.5v7m12-7v7M8.5 18h7"/></svg></span><span>Развитие</span></button>
  <button class="nav-btn battle-nav-btn" type="button" data-open-battle aria-label="Открыть битву небоскрёбов"><span class="ni" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 20V9l4-3v14M10 20V4l4-2v18M16 20v-9l4-3v12M2 20h20"/><path d="m6 11 2 2 2-2m4-3 2 2 2-2"/></svg></span><span>Бой</span></button>
  <button class="nav-btn nav-more-trigger" id="navMoreButton" type="button" aria-expanded="false" aria-controls="navMoreMenu"><span class="ni" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/></svg></span><span>Ещё</span></button>
@@ -1313,7 +1313,7 @@ body.tower-overview-active #threeRoom{z-index:40!important;display:block!importa
   <button class="nav-more-link" type="button" data-page="exchange"><span>⇄</span><span><b>Биржа</b><small>Рынок и инвестиционный портфель</small></span></button>
   <button class="nav-more-link" type="button" data-page="settings"><span>⚙</span><span><b>Настройки</b><small>Интерфейс и сохранение</small></span></button>
  </div>
-</nav>
+</nav><script id="office-tower-overview-nav-binding">(()=>{const nav=document.getElementById("towerOverviewNavButton");const trigger=document.getElementById("towerOverviewOpen");if(nav&&!nav.dataset.bound){nav.dataset.bound="1";nav.addEventListener("click",()=>trigger?.click());}const sync=()=>{const label=document.getElementById("towerOverviewNavLabel");if(label&&trigger)label.textContent=(trigger.getAttribute("aria-label")||"").includes("небоскрёб")?"Башня":"Гараж";};if(trigger){new MutationObserver(sync).observe(trigger,{attributes:true,attributeFilter:["aria-label"]});sync();}})();</script>
 </div>
 <div id="towerBattleMode" class="tower-battle-mode-screen" aria-hidden="true">
  <div class="tb-mode-glow tb-mode-glow-one"></div><div class="tb-mode-glow tb-mode-glow-two"></div><div class="tb-mode-grid"></div>
@@ -13038,5 +13038,28 @@ body,#app{font-family:"Manrope",Inter,-apple-system,BlinkMacSystemFont,"Segoe UI
   html body #topHud #towerOverviewOpen,html body #topHud #devButton{width:32px!important;min-width:32px!important;max-width:32px!important;height:32px!important;min-height:32px!important}
   html body #topHud .hud-stats .stat{height:43px!important;min-height:43px!important;padding:4px 5px!important}
   html body #topHud #hudSynergyLine span{padding:4px 5px!important;font-size:6.5px!important}
+}
+</style>
+
+
+<style id="office-garage-bottom-nav-redesign">
+/* Dedicated garage / skyscraper destination in the primary navigation. */
+html body #app>.bottom-nav{grid-template-columns:repeat(6,minmax(0,1fr))!important}
+html body #app>.bottom-nav .tower-overview-nav-btn{color:#8edbd5!important}
+html body #app>.bottom-nav .tower-overview-nav-btn .ni{color:#8edbd5!important}
+html body #app>.bottom-nav .tower-overview-nav-btn.active{
+  color:#ffe2a8!important;border-color:rgba(235,192,119,.28)!important;
+  background:linear-gradient(145deg,rgba(151,105,44,.30),rgba(70,58,39,.2))!important;
+}
+html body #app>.bottom-nav .tower-overview-nav-btn.active .ni{color:#ffe2a8!important}
+html body #app>.bottom-nav .tower-overview-nav-btn svg{width:22px;height:22px}
+@media(max-width:390px){
+ html body #app>.bottom-nav{gap:2px!important;padding:4px!important}
+ html body #app>.bottom-nav .nav-btn{padding-left:0!important;padding-right:0!important}
+ html body #app>.bottom-nav .nav-btn>span:last-child{font-size:7px!important}
+ html body #app>.bottom-nav .nav-btn .ni{font-size:17px!important}
+}
+@media(min-width:1024px){
+ html body #app>.bottom-nav{grid-template-columns:repeat(6,minmax(0,1fr))!important}
 }
 </style>
