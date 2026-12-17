@@ -168,6 +168,7 @@ function run() {
   });
   const holdingId = clans.getHolding().id;
   assert.equal(clans.getBuffs().length, 9, "Holding progression must contain rewards for levels 2–10");
+  assert.ok(clans.getBuffs().find(buff => buff.id === "corporateNetwork").description.includes("операционным расходам"), "The final holding level must explain its recurring-cost reduction");
   const lockedMap=CityMap.create({getEnd:()=>state.endgame,clans,canBattle:()=>false});
   assert.equal(lockedMap.canAttack("starter-suburb").reason,"office_required","Territory battles must remain locked until the first office floor is purchased");
   const xpBeforeDistrictBattles=clans.getHolding().xp;
