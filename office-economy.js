@@ -111,19 +111,37 @@
   const h=o.type==="watercooler"||o.type?.startsWith("plant_")||o.type==="foodmachine"||o.type==="bookshelf"?.5:wide?(rot?2:1):1;
   return {x:(Number(o.x)||0)+w/2,y:(Number(o.y)||0)+h/2};
  }
- function calculateObjectSynergies(layout,target){
+ function createSynergyContext(layout){
   const list=Array.isArray(layout)?layout.filter(o=>o&&typeof o.type==="string"):[];
   const comfort=calculateComfortScore(list);
   const managerCount=list.filter(o=>o.type==="manager").length;
   const managerCareerStrength=list.filter(o=>o.type==="manager").reduce((sum,o)=>sum+1+(employeeCareerLevel(o.employeeCareer?.xp||0)-1)*.025,0);
   const receptionLevel=list.filter(o=>o.type==="reception").reduce((sum,o)=>sum+Math.max(1,Number(o.level)||1)*(1+(employeeCareerLevel(o.employeeCareer?.xp||0)-1)*.05),0);
   const floorAuraPct=Math.min(25,managerCareerStrength*10)+Math.round((comfort.comfortIncomeBonus+comfort.setBonus)*100);
+  const buckets=new Map(),cell=2;
+  for(const [index,o] of list.entries()){
+   const c=objectCenter(o),key=Math.floor(c.x/cell)+":"+Math.floor(c.y/cell);
+   if(!buckets.has(key))buckets.set(key,[]);
+   buckets.get(key).push({index,o});
+  }
+  function nearby(target){
+   const c=objectCenter(target),x=Math.floor(c.x/cell),y=Math.floor(c.y/cell),found=[];
+   for(let dx=-1;dx<=1;dx++)for(let dy=-1;dy<=1;dy++){
+    const bucket=buckets.get((x+dx)+":"+(y+dy));if(bucket)found.push(...bucket);
+   }
+   return found.sort((a,b)=>a.index-b.index).map(entry=>entry.o);
+  }
+  return {layout,list,comfort,managerCount,managerCareerStrength,receptionLevel,floorAuraPct,nearby};
+ }
+ function calculateObjectSynergies(layout,target,context){
+  const ctx=context&&context.layout===layout?context:createSynergyContext(layout);
+  const {list,comfort,managerCount,managerCareerStrength,receptionLevel,floorAuraPct}=ctx;
   if(!target)return {receivedBonus:0,auraPercentGiven:0,affectedDesks:0,links:[],comfort,managerCount,managerCareerStrength,receptionLevel,floorAuraPct};
   const tc=objectCenter(target),links=[];
   let coffeeBonus=0,serverBonus=0,decorBonus=0,affectedDesks=0;
   const isComfortProvider=target.type?.startsWith("plant_")||target.type?.startsWith("painting_")||target.type==="bookshelf"||target.type==="watercooler"||target.type==="foodmachine";
   const isTechProvider=target.type==="coffee"||target.type==="server";
-  list.forEach(o=>{
+  (target.type==="desk"?ctx.nearby(target):list).forEach(o=>{
    if(o===target)return;
    const oc=objectCenter(o);
    const dist=Math.abs(oc.x-tc.x)+Math.abs(oc.y-tc.y);
@@ -234,5 +252,5 @@
    change,successChance:profile.successChance,riskReduction:profile.riskReduction,durationMs:profile.durationMs
   };
  }
- return {EMPLOYEE_SALARIES,SPECIALIST_SALARIES,EMPLOYEE_CAREER_XP,employeeCareerLevel,employeeCareerProgress,calculateWorkforceEconomics,COMFORT_POINTS,stat,employeeProductivity,teamProductivity,calculateComfortScore,objectCenter,calculateObjectSynergies,calculateDemand,calculateClientReputationDelta,calculatePaybackSeconds,marketBenefits,calculateFinancials,capitalOperationProfile,resolveCapitalOperation};
+ return {EMPLOYEE_SALARIES,SPECIALIST_SALARIES,EMPLOYEE_CAREER_XP,employeeCareerLevel,employeeCareerProgress,calculateWorkforceEconomics,COMFORT_POINTS,stat,employeeProductivity,teamProductivity,calculateComfortScore,objectCenter,createSynergyContext,calculateObjectSynergies,calculateDemand,calculateClientReputationDelta,calculatePaybackSeconds,marketBenefits,calculateFinancials,capitalOperationProfile,resolveCapitalOperation};
 });

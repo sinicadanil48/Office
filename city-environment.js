@@ -2,6 +2,10 @@
   "use strict";
 
   var textureAnisotropy = 4;
+  // Same Y-rotation/scale/translation as Object3D.updateMatrix(), without Euler/quaternion work for every car part.
+  function writeTrafficMatrix(matrix,x,y,z,c,s,sx,sy,sz){
+    return matrix.set(c*sx,0,s*sz,x, 0,sy,0,y, -s*sx,0,c*sz,z, 0,0,0,1);
+  }
   function seeded(seed) {
     var value = (Number(seed) || 1) >>> 0;
     return function () {
@@ -1204,15 +1208,11 @@
     var taxiSigns = createInstance(THREE, parent, new THREE.BoxGeometry(.20, .045, .12),
       new THREE.MeshBasicMaterial({ color: 0xf1c76b, toneMapped: false }), count, true);
     taxiSigns.frustumCulled = false;
-    var dummy = new THREE.Object3D(), lastTrafficUpdate = -Infinity;
+    var trafficMatrix = new THREE.Matrix4(), lastTrafficUpdate = -Infinity, unitScale=[1,1,1], zeroScale=[0,0,0];
     function place(mesh, index, car, ox, oy, oz, scale) {
-      var yaw = car.yaw, cos = Math.cos(yaw), sin = Math.sin(yaw);
-      dummy.position.set(car.x + ox * cos + oz * sin, -.04 + oy, car.z - ox * sin + oz * cos);
-      dummy.rotation.set(0, yaw, 0);
-      var dimensions = scale || [1, 1, 1];
-      dummy.scale.set(dimensions[0], dimensions[1], dimensions[2]);
-      dummy.updateMatrix();
-      mesh.setMatrixAt(index, dummy.matrix);
+      var cos=car.cosYaw,sin=car.sinYaw,dimensions=scale||unitScale;
+      writeTrafficMatrix(trafficMatrix,car.x+ox*cos+oz*sin,-.04+oy,car.z-ox*sin+oz*cos,cos,sin,dimensions[0],dimensions[1],dimensions[2]);
+      mesh.setMatrixAt(index,trafficMatrix);
     }
     function update(time) {
       if (time - lastTrafficUpdate < (lowDetail ? 1 / 30 : 1 / 60)) return;
@@ -1227,9 +1227,10 @@
         car.x = laneRoute.x[sampleA] + (laneRoute.x[sampleB] - laneRoute.x[sampleA]) * blend;
         car.z = laneRoute.z[sampleA] + (laneRoute.z[sampleB] - laneRoute.z[sampleA]) * blend;
         car.yaw = yawA + yawDelta * blend + (car.direction < 0 ? Math.PI : 0);
+        car.cosYaw=Math.cos(car.yaw);car.sinYaw=Math.sin(car.yaw);
         place(body, i, car, 0, 0, 0, car.profile.body);
         place(roof, i, car, -.04, .255, 0, car.profile.roof);
-        place(taxiSigns, i, car, -.04, .445, 0, car.profile.taxi ? [1, 1, 1] : [0, 0, 0]);
+        place(taxiSigns, i, car, -.04, .445, 0, car.profile.taxi ? unitScale : zeroScale);
         place(glass, i * 2, car, -.04, .28, .267); place(glass, i * 2 + 1, car, -.04, .28, -.267);
         place(headlights, i * 2, car, .61, .045, .205); place(headlights, i * 2 + 1, car, .61, .045, -.205);
         place(taillights, i * 2, car, -.61, .045, .205); place(taillights, i * 2 + 1, car, -.61, .045, -.205);
@@ -1284,11 +1285,11 @@
     });
     if(body.instanceColor)body.instanceColor.needsUpdate=true;
     if(roof.instanceColor)roof.instanceColor.needsUpdate=true;
-    var dummy=new THREE.Object3D(),lastUpdate=-Infinity;
+    var trafficMatrix=new THREE.Matrix4(),lastUpdate=-Infinity;
     function place(mesh,index,vehicle,ox,oy,oz){
-      var c=Math.cos(vehicle.yaw),s=Math.sin(vehicle.yaw);
-      dummy.position.set(vehicle.x+ox*c+oz*s,-.04+oy,vehicle.z-ox*s+oz*c);
-      dummy.rotation.set(0,vehicle.yaw,0);dummy.scale.set(1,1,1);dummy.updateMatrix();mesh.setMatrixAt(index,dummy.matrix);
+      var c=vehicle.cosYaw,s=vehicle.sinYaw;
+      writeTrafficMatrix(trafficMatrix,vehicle.x+ox*c+oz*s,-.04+oy,vehicle.z-ox*s+oz*c,c,s,1,1,1);
+      mesh.setMatrixAt(index,trafficMatrix);
     }
     function update(time){
       if(time-lastUpdate<1/60)return;lastUpdate=time;
@@ -1301,6 +1302,7 @@
         vehicle.x = laneRoute.x[a] + (laneRoute.x[b] - laneRoute.x[a]) * blend;
         vehicle.z = laneRoute.z[a] + (laneRoute.z[b] - laneRoute.z[a]) * blend;
         vehicle.yaw = laneRoute.yaw[a] + delta * blend + (vehicle.direction < 0 ? Math.PI : 0);
+        vehicle.cosYaw=Math.cos(vehicle.yaw);vehicle.sinYaw=Math.sin(vehicle.yaw);
         place(body,index,vehicle,0,.31,0); place(roof,index,vehicle,-.03,.76,0);
         place(sideGlass,index*2,vehicle,-.06,.48,.475); place(sideGlass,index*2+1,vehicle,-.06,.48,-.475);
         place(endGlass,index*2,vehicle,1.676,.49,0); place(endGlass,index*2+1,vehicle,-1.676,.49,0);
@@ -2265,6 +2267,7 @@
 
   root.OfficeCityEnvironment = {
     create: create,
+    writeTrafficMatrix: writeTrafficMatrix,
     createBrickTexture: createBrickTexture,
     createWindowTexture: createWindowTexture,
     createSkyTexture: createSkyTexture,

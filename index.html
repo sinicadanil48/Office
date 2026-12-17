@@ -126,7 +126,7 @@ html,body{overscroll-behavior:none;overflow:hidden;position:fixed;inset:0;width:
 #room{position:fixed;inset:0;z-index:2;background:transparent!important}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/three@0.152.2/build/three.min.js"></script>
-<script src="./city-environment.js?v=20261215-city-mobile-balanced-v23"></script>
+<script src="./city-environment.js?v=20261217-traffic-matrix-v24"></script>
 <script src="./GridSystem.js?v=20261217-sysadmin-route-access-v2"></script>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.152.2/build/three.module.js"}}</script>
 <style>
@@ -1513,9 +1513,9 @@ window.addEventListener("unhandledrejection",function(e){showOfficeFatal("Unhand
 <script src="./office-clans-client.js?v=20261217-clan-cloud-v3"></script>
 <script src="./tower-customization.js?v=20261215-svg-architecture-v1"></script>
 <script src="./office-exchange.js?v=20261216-corporate-fundamentals-v3"></script>
-<script src="./office-economy.js?v=20261217-specialist-api-v4"></script>
+<script src="./office-economy.js?v=20261217-spatial-synergy-v5"></script>
 <script src="./office-growth.js?v=20261217-growth-v1"></script>
-<link rel="stylesheet" href="./office-growth.css?v=20261217-growth-v1">
+<link rel="stylesheet" href="./office-growth.css?v=20261217-growth-v2">
 <script>
 /* Fail-safe: the game must remain playable if a cached/failed economy asset is unavailable. */
 (function(){
@@ -2169,18 +2169,21 @@ function officeGrowthRender(){
   host.addEventListener("click",event=>{const btn=event.target.closest("[data-growth-project]");if(btn&&!btn.disabled)officeGrowthAction(btn.dataset.growthProject,btn.dataset.growthAction);});
  }
  const now=Date.now(),raw=state.businessBonus?.growthPrograms,m=officeGrowthMetrics(),items=window.OfficeGrowth.inspect(raw,m,now),effects=officeGrowthBenefits(now),done=items.filter(p=>p.status==="done").length;
- const signature=JSON.stringify([items.map(p=>[p.id,p.status,Math.ceil(p.remainingMs/1000),p.checks]),done,effects]);
+ const signature=JSON.stringify([items.map(p=>[p.id,p.status,Math.ceil(p.remainingMs/1000),p.checks]),done,effects,!!window.__officePlayerReady]);
  if(host.dataset.signature===signature)return;host.dataset.signature=signature;
  const labels={done:"Внедрено",ready:"Готово",active:"В работе",locked:"Требования",busy:"Другая программа",funds:"Не хватает капитала",available:"Доступно"};
  const benefit=p=>[p.income?"+"+Math.round(p.income*100)+"% дохода офиса":"",p.demand?"+"+p.demand+" ед. спроса":"",p.contractsBonus?"+"+Math.round(p.contractsBonus*100)+"% новых контрактов":""].filter(Boolean).join(" · ");
  const fmt=ms=>{const sec=Math.ceil(ms/1000);return Math.floor(sec/60)+":"+String(sec%60).padStart(2,"0");};
+ const expanded=host.querySelector("details")?.open||false;
+ const focused=host.contains(document.activeElement)?document.activeElement?.dataset?.growthProject:null;
  const card=p=>{
   const active=p.status==="active",ready=p.status==="ready",can=p.status==="available";
   const pct=active?Math.max(0,Math.min(100,100-p.remainingMs/(p.minutes*60000)*100)):ready||p.status==="done"?100:0;
   const checks=p.checks.filter(r=>!r.met).map(r=>r.label).join(" · ");
   return '<article class="growth-project" data-status="'+p.status+'"><div class="growth-project-head"><small>'+labels[p.status]+'</small><b>'+money(p.cost)+'</b></div><h4>'+p.title+'</h4><p>'+p.desc+'</p><strong>'+benefit(p)+'</strong><span class="growth-detail">'+(active?"Осталось "+fmt(p.remainingMs):ready?"Внедрите результат":checks||p.minutes+" мин. · один раз за цикл")+'</span><div class="growth-progress"><i style="width:'+pct+'%"></i></div><button type="button" data-growth-project="'+p.id+'" data-growth-action="'+(ready?"claim":"start")+'" '+((can||ready)&&window.__officePlayerReady?"":"disabled")+'>'+(ready?"Внедрить":can?"Инвестировать":labels[p.status])+'</button></article>';
  };
- host.innerHTML='<header class="growth-head"><div><small>СТРАТЕГИЯ · КАПИТАЛЬНЫЕ ВЛОЖЕНИЯ</small><h3>Программы роста</h3></div><b>'+done+' / '+items.length+'</b></header><p>Выберите, во что вложить капитал: производство, клиентская сеть или качество услуг. Одна программа выполняется одновременно; результат действует до следующего IPO. Без обязательных платежей.</p><div class="growth-summary"><span>Доход <b>+'+Math.round((effects.incomeMultiplier-1)*100)+'%</b></span><span>Спрос <b>+'+effects.demandUnits+'</b></span><span>Контракты <b>+'+Math.round((effects.contractMultiplier-1)*100)+'%</b></span></div><div class="growth-grid">'+items.map(card).join("")+'</div>';
+ host.innerHTML='<header class="growth-head"><div><small>СТРАТЕГИЯ · КАПИТАЛЬНЫЕ ВЛОЖЕНИЯ</small><h3>Программы роста</h3></div><b>'+done+' / '+items.length+'</b></header><p>Выберите, во что вложить капитал: производство, клиентская сеть или качество услуг. Одна программа выполняется одновременно; результат действует до следующего IPO. Без обязательных платежей.</p><div class="growth-summary"><span>Доход <b>+'+Math.round((effects.incomeMultiplier-1)*100)+'%</b></span><span>Спрос <b>+'+effects.demandUnits+'</b></span><span>Контракты <b>+'+Math.round((effects.contractMultiplier-1)*100)+'%</b></span></div><div class="growth-grid">'+items.filter(p=>["active","ready","available","funds"].includes(p.status)).map(card).join("")+'</div><details class="growth-more" '+(expanded?"open":"")+'><summary>Все остальные программы · '+items.filter(p=>!["active","ready","available","funds"].includes(p.status)).length+'</summary><div class="growth-grid">'+items.filter(p=>!["active","ready","available","funds"].includes(p.status)).map(card).join("")+'</div></details>';
+ if(focused)host.querySelector('[data-growth-project="'+focused+'"]:not(:disabled)')?.focus({preventScroll:true});
 }
 
 function businessRenderFinancials(finance=companyFinancialsFor()){
@@ -2391,11 +2394,12 @@ function incomeFor(layout,tier=floorTier,at=Date.now(),demandUtilization=1){
   const base=(t.base||0)+(Number(o.baseBonus)||0);
   sum+=base*employeeOutput(o)*(o.type==="desk"?demandUtilization:1);
  });
- const floorSynergies=window.OfficeEconomy?.calculateObjectSynergies?window.OfficeEconomy.calculateObjectSynergies(layout,null):null;
+ const synergyContext=window.OfficeEconomy?.createSynergyContext?.(layout);
+ const floorSynergies=window.OfficeEconomy?.calculateObjectSynergies?window.OfficeEconomy.calculateObjectSynergies(layout,null,synergyContext):null;
  layout.filter(o=>o.type==="desk"&&!incomeDeskUnavailable(o,at)).forEach(d=>{
   let bonus=0;
   if(window.OfficeEconomy?.calculateObjectSynergies){
-   bonus=window.OfficeEconomy.calculateObjectSynergies(layout,d).receivedBonus;
+   bonus=window.OfficeEconomy.calculateObjectSynergies(layout,d,synergyContext).receivedBonus;
   }else{
    layout.forEach(o=>{if(o===d)return;const dist=Math.abs(o.x-d.x)+Math.abs(o.y-d.y);if(dist<=1){if(o.type==="coffee")bonus+=.25*(1+Math.max(0,Math.min(3,(Number(o.level)||1)-1))*.2);if(o.type==="server")bonus+=.15*(1+Math.max(0,(o.level||1)-1)*.1);}});
   }
@@ -2509,6 +2513,7 @@ function academyGoTo(action,node,type,tab,subsection){
  if(action==="business"){
   go("business");
   if(subsection==="offers"){setTimeout(()=>window.officeOpenOffers?.(),90);return;}
+  if(subsection==="growth"){officeGrowthRender();setTimeout(()=>$("officeGrowthPrograms")?.scrollIntoView?.({block:"start",behavior:"smooth"}),90);return;}
   if(subsection==="specialties"){setTimeout(()=>window.officeOpenQuickPanel?.("employee"),90);return;}
   if(subsection==="team"){setTimeout(()=>window.officeOpenQuickPanel?.("employee"),90);return;}
   if(subsection==="active"){go("tasks");setTimeout(()=>$("businessActive")?.scrollIntoView?.({block:"start",behavior:"smooth"}),90);return;}
@@ -2550,6 +2555,7 @@ function renderAcademy(){
   {id:"firstDesk",title:"Запусти первое рабочее место",copy:"Размести IT-стол и запусти постоянный доход. Это первая точка роста корпорации.",done:milestone("firstDesk",deskCount>0||progress.includes("stage4")||towerProgress.built>0),action:"build",type:"desk",button:"Выбрать IT-стол"},
   {id:"contractsUnlocked",title:"Открой первые заказы",copy:"Разблокируй этап II на карте развития. Контракты дают отдельные награды поверх дохода офиса.",done:milestone("contractsUnlocked",progress.includes("stage2")),action:"development",node:"stage2",button:"Открыть этап II"},
   {id:"firstContract",title:"Выполни первый контракт",copy:"Прими бонус-заказ во вкладке «Бизнес», выполни условия и забери первую награду.",done:milestone("firstContract",completedContracts>0),action:"business",subsection:"offers",button:"Перейти к контрактам"},
+  {id:"growthProgram",title:"Внедри программу роста",copy:"Инвестируй часть капитала в производство или клиентскую сеть. Программа повышает эффективность до следующего IPO.",done:milestone("growthProgram",Object.keys(window.OfficeGrowth?.normalize(state.businessBonus?.growthPrograms).done||{}).length>0),action:"business",subsection:"growth",button:"Выбрать программу"},
   {id:"firstTowerFloor",title:"Построй первый этаж башни",copy:"Купи этаж 01. Гараж сменится полноценным офисным этажом, а лифт откроет переходы между этажами.",done:milestone("firstTowerFloor",towerProgress.ids.includes(1)),action:"buyFloor",button:"Купить этаж 01"},
   {id:"teamOfThree",title:"Собери первую команду",copy:"Размести минимум три IT-стола на действующих этажах. Этап IV даст бонус за командную инфраструктуру.",done:milestone("teamOfThree",deskCount>=3||progress.includes("stage4")),action:"build",type:"desk",button:"Добавить IT-стол"},
   {id:"employeeCare",title:"Обеспечь сотрудников всем необходимым",copy:"Поставь кофемашину, автомат с едой и кулер. Команда сможет восстанавливать бодрость, сытость и воду.",done:milestone("employeeCare",hasCoffee&&hasFood&&hasWater),action:"build",type:hasCoffee?(hasFood?(hasWater?"desk":"watercooler"):"foodmachine"):"coffee",button:"Открыть оборудование"},
@@ -2575,6 +2581,7 @@ function renderAcademy(){
   firstDesk:["ОФИС","СТРОИТЕЛЬСТВО · ПЕРСОНАЛ"],
   contractsUnlocked:["РАЗВИТИЕ","КАРТА · ЭТАП II"],
   firstContract:["БИЗНЕС","ПРЕДЛОЖЕНИЯ · КОНТРАКТЫ"],
+  growthProgram:["БИЗНЕС","СТРАТЕГИЯ · ПРОГРАММЫ РОСТА"],
   firstTowerFloor:["ИГРОК","БАШНЯ · ФИЗИЧЕСКИЕ ЭТАЖИ"],
   teamOfThree:["ОФИС","СТРОИТЕЛЬСТВО · РАБОЧИЕ МЕСТА"],
   employeeCare:["ОФИС","СТРОИТЕЛЬСТВО · ЕДА И НАПИТКИ"],
@@ -2591,12 +2598,23 @@ function renderAcademy(){
   holding:["ХОЛДИНГ","ОБЩАЯ КАЗНА · УЧАСТИЕ"],
   district:["КАРТА ГОРОДА","РАЙОНЫ · КОНТРОЛЬ ТЕРРИТОРИЙ"]
  };
- const steps=tasks.map((task,index)=>{
+ const chapters=[
+  {name:"I · Стартап",ids:["firstDesk","contractsUnlocked","firstContract","growthProgram"]},
+  {name:"II · Собственный офис",ids:["firstTowerFloor","teamOfThree","employeeCare","officeTierOne","security","firstWin"]},
+  {name:"III · Корпорация",ids:["specialization","mainBranch","diversification","regionalScale","businessEmpire","penthouse"]},
+  {name:"IV · Империя",ids:["ipo","holding","district"]}
+ ];
+ const stepMarkup=tasks.map((task,index)=>{
   const status=task.done?"done":index===activeIndex?"current":"locked",mark=task.done?"✓":String(index+1).padStart(2,"0"),route=routeMeta[task.id]||["ИГРА","ОСНОВНАЯ ЦЕЛЬ"];
   const subsection=task.subsection||"";
   return '<button type="button" class="academy-step '+status+'" data-academy-action="'+task.action+'" data-academy-node="'+(task.node||"")+'" data-academy-type="'+(task.type||"")+'" data-academy-tab="'+(task.tab||"")+'" data-academy-subsection="'+subsection+'" aria-label="Перейти: '+route[0]+' · '+route[1]+' · '+task.title+'"><span class="academy-step-mark">'+mark+'</span><span class="academy-step-copy"><b>'+task.title+'</b><small>'+task.copy+'</small><em class="academy-step-route">'+route[0]+' › '+route[1]+'</em></span><span class="academy-step-state">'+(task.done?"ГОТОВО":index===activeIndex?"ТЕКУЩЕЕ":"ПОЗЖЕ")+' <i aria-hidden="true">›</i></span></button>';
+ });
+ const openChapter=root.querySelector("details[open]")?.dataset.chapter;
+ const steps=chapters.map((chapter,index)=>{
+  const indices=chapter.ids.map(id=>tasks.findIndex(t=>t.id===id)).filter(i=>i>=0),completed=indices.filter(i=>tasks[i].done).length,current=indices.includes(activeIndex);
+  return '<details class="academy-chapter" data-chapter="'+index+'" '+((current||openChapter===String(index))?"open":"")+'><summary><span>'+chapter.name+'</span><b>'+completed+' / '+indices.length+'</b></summary><div>'+indices.map(i=>stepMarkup[i]).join("")+'</div></details>';
  }).join("");
- root.innerHTML='<div class="academy-heading"><div><small class="academy-eyebrow">ПОШАГОВОЕ ОБУЧЕНИЕ · ОТ СТАРТА ДО ЭНДГЕЙМА</small><h3>Путь к бизнес-империи</h3></div><b class="academy-count">'+doneCount+' / '+tasks.length+'</b></div><div class="academy-progress"><i style="width:'+(doneCount/tasks.length*100)+'%"></i></div><div class="academy-steps">'+steps+'</div>'+(active?'<div class="academy-next"><div><small>СЛЕДУЮЩАЯ ЦЕЛЬ</small><b>'+active.title+'</b></div><button type="button" data-academy-action="'+active.action+'" data-academy-node="'+(active.node||"")+'" data-academy-type="'+(active.type||"")+'" data-academy-tab="'+(active.tab||"")+'" data-academy-subsection="'+(active.subsection||"")+'">'+active.button+'</button></div>':'<div class="academy-complete"><b>Основная кампания завершена</b><small>От гаража до контроля района мегаполиса. Дальше развивай новые IPO-циклы, улучшай вечные перки и удерживай территории.</small><button type="button" data-academy-action="endgame" data-academy-tab="ipo">Вернуться к эндгейму</button></div>');
+ root.innerHTML='<div class="academy-heading"><div><small class="academy-eyebrow">ПОШАГОВОЕ ОБУЧЕНИЕ · ОТ СТАРТА ДО ЭНДГЕЙМА</small><h3>Путь к бизнес-империи</h3></div><b class="academy-count">'+doneCount+' / '+tasks.length+'</b></div><div class="academy-progress"><i style="width:'+(doneCount/tasks.length*100)+'%"></i></div>'+(active?'<div class="academy-next"><div><small>СЛЕДУЮЩАЯ ЦЕЛЬ</small><b>'+active.title+'</b></div><button type="button" data-academy-action="'+active.action+'" data-academy-node="'+(active.node||"")+'" data-academy-type="'+(active.type||"")+'" data-academy-tab="'+(active.tab||"")+'" data-academy-subsection="'+(active.subsection||"")+'">'+active.button+'</button></div>':'<div class="academy-complete"><b>Основная кампания завершена</b><small>История корпорации завершена: от гаража до контроля района мегаполиса. Статус основателя империи сохранён. Свободный режим: IPO, вечные перки, биржа, холдинг и удержание территорий.</small><button type="button" data-academy-action="endgame" data-academy-tab="ipo">Продолжить в свободном режиме</button></div>')+'<div class="academy-steps">'+steps+'</div>';
 }
 if(!window.__officeAcademyClickBound){
  window.__officeAcademyClickBound=true;
@@ -10839,7 +10857,7 @@ window.addEventListener("orientationchange",()=>{requestAnimationFrame(()=>{resi
 const officeTelegramWebApp=window.Telegram?.WebApp;if(officeTelegramWebApp?.onEvent){officeTelegramWebApp.onEvent("viewportChanged",()=>{requestAnimationFrame(()=>{resize();if(floorPageActive&&!document.hidden)startThreeRenderLoop();});});}
 document.addEventListener("visibilitychange",()=>{if(document.hidden){save();stopThreeRenderLoop();if(gameFrameId){clearTimeout(gameFrameId);gameFrameId=0;}dev3dSetActive(false);}else{last=performance.now();scheduleGameLoop();dev3dSetActive($("dev3dModal")?.classList.contains("show"));if((floorPageActive||towerOverviewActive)&&!document.body.classList.contains("tower-battle-open")){if(floorPageActive)draw();resizeThree();requestThreeRender();startThreeRenderLoop();}}});
 updateUI();renderTop();renderCompanies();businessEnsure();businessRender();resize();renderAllFurniturePreviews();scheduleGameLoop();$("hudPlayer").textContent=player;dev3dLoad();$("page-floor").querySelector(".stats").querySelectorAll(".stat").forEach(el=>$("hudStats").appendChild(el));$("topHud").appendChild($("page-floor").querySelector(".view-banner"));document.body.appendChild(canvas);document.body.appendChild($("shop"));document.body.appendChild($("upgradeCard"));resize();
-loadPlayer().then(async()=>{state.layout.forEach(o=>{if(!o.id)o.id=makeCyberObjectId();});window.__officePlayerReady=true;window.__officeTutorialSetContext?.(playerId,()=>state.layout.some(o=>o.type==="desk"));window.__officeTutorialTryStart?.();requestAnimationFrame(()=>window.__officeIntroInit?.());await refreshLeaderboard();renderTop();renderCompanies();const nowOffline=Date.now(),offlineStart=Math.max(previousVisit,nowOffline-28800000),elapsed=Math.max(0,(nowOffline-offlineStart)/1000);offlineReward=0;offlineGrossReward=0;let offlineOperatingExpense=0,offlineNetResult=0;if(elapsed>60){const cuts=[offlineStart,nowOffline],ddosEnd=cyberSecurityState.activeDebuffs.ddosUntil||0;if(ddosEnd>offlineStart&&ddosEnd<nowOffline)cuts.push(ddosEnd);Object.values(cyberSecurityState.activeDebuffs.blockedDesks||{}).forEach(until=>{if(until>offlineStart&&until<nowOffline)cuts.push(until);});cuts.sort((a,b)=>a-b);for(let n=0;n<cuts.length-1;n++){const a=cuts[n],b=cuts[n+1];if(b>a){const mid=a+(b-a)/2,seconds=(b-a)/1000*.5,finance=companyFinancialsFor(mid);offlineGrossReward+=seconds*Math.max(0,finance.grossIncomePerSecond);offlineNetResult+=seconds*finance.netIncomePerSecond;}}offlineReward=Math.max(0,offlineGrossReward);offlineOperatingExpense=0;state.workforceArrears=0;
+loadPlayer().then(async()=>{state.layout.forEach(o=>{if(!o.id)o.id=makeCyberObjectId();});window.__officePlayerReady=true;window.__officeTutorialSetContext?.(playerId,()=>state.layout.some(o=>o.type==="desk"));window.__officeTutorialTryStart?.();requestAnimationFrame(()=>window.__officeIntroInit?.());await refreshLeaderboard();renderTop();renderCompanies();const nowOffline=Date.now(),offlineStart=Math.max(previousVisit,nowOffline-28800000),elapsed=Math.max(0,(nowOffline-offlineStart)/1000);offlineReward=0;offlineGrossReward=0;let offlineOperatingExpense=0,offlineNetResult=0;if(elapsed>60){const cuts=[offlineStart,nowOffline];Object.values(window.OfficeGrowth?.normalize(state.businessBonus?.growthPrograms).done||{}).forEach(at=>{if(at>offlineStart&&at<nowOffline)cuts.push(at);});const ddosEnd=cyberSecurityState.activeDebuffs.ddosUntil||0;if(ddosEnd>offlineStart&&ddosEnd<nowOffline)cuts.push(ddosEnd);Object.values(cyberSecurityState.activeDebuffs.blockedDesks||{}).forEach(until=>{if(until>offlineStart&&until<nowOffline)cuts.push(until);});cuts.sort((a,b)=>a-b);for(let n=0;n<cuts.length-1;n++){const a=cuts[n],b=cuts[n+1];if(b>a){const mid=a+(b-a)/2,seconds=(b-a)/1000*.5,finance=companyFinancialsFor(mid);offlineGrossReward+=seconds*Math.max(0,finance.grossIncomePerSecond);offlineNetResult+=seconds*finance.netIncomePerSecond;}}offlineReward=Math.max(0,offlineGrossReward);offlineOperatingExpense=0;state.workforceArrears=0;
 const offlineCareer=companyAdvanceOfflineCareer(offlineStart,nowOffline);if(Math.abs(offlineReward)>.01||offlineOperatingExpense>.01||offlineCareer.levelUps>0){
  const summary="офис принёс доход "+money(Math.max(0,offlineReward))+"."+(offlineCareer.levelUps?" Квалификацию повысили сотрудников: "+offlineCareer.levelUps+".":""); 
  $("offlineText").textContent="Офис работал без вас "+Math.floor(elapsed/60)+" мин: "+summary;
