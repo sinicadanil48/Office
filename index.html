@@ -1483,7 +1483,7 @@ window.addEventListener("unhandledrejection",function(e){showOfficeFatal("Unhand
 ;
 })();
 </script>
-<script src="./building-floors.js?v=20261217-guest-layout-restore-v3"></script>
+<script src="./building-floors.js?v=20261217-garage-object-transfer-v4"></script>
 <script src="./office-events.js"></script>
 <script src="./tower-battles.js?v=20261212-counterstrike-hit-routing-v8"></script>
 <script src="./tower-battle-arena.js?v=20261214-canvas-arena-60fps"></script>
@@ -2398,8 +2398,8 @@ function buildBuildingFloor(){
  }
  if(buildPreviewState)clearBuildPreview();
  state.balance=result.balance;buildingFloors=result.floors;floorLayouts=result.floorLayouts;activeFloorId=result.activeFloorId;gridSize=result.gridSize;
- state.buildingFloors=buildingFloors;state.floorLayouts=floorLayouts;state.activeFloorId=activeFloorId;state.gridSize=gridSize;floorLayouts[activeFloorId]=[];
- if(result.plan.id===1){floorLayouts[1]=[];state.firstOfficeLobbyGifted=true;state.floor01SelfBuildVersion=1;state.layout=floorLayouts[1];}
+ state.buildingFloors=buildingFloors;state.floorLayouts=floorLayouts;state.activeFloorId=activeFloorId;state.gridSize=gridSize;if(!Array.isArray(floorLayouts[activeFloorId]))floorLayouts[activeFloorId]=[];
+ if(result.plan.id===1){state.firstOfficeLobbyGifted=true;state.floor01SelfBuildVersion=1;state.layout=floorLayouts[1];}
  state.selected=null;state.sellMode=false;moveMode=false;pointer=null;cameraZoom=1;cameraOffsetX=0;cameraOffsetY=0;threePanX=0;threePanZ=0;
  threeSceneSignature="";rebuildThreeScene();fitLargeFloorCamera();resize();updateUI();
  updateBuildingFloorUI();if(devUnlocked)updateDevPanel();go("floor");animateElevatorFloorChange(1);
