@@ -70,5 +70,11 @@ const syn=Economy.calculateObjectSynergies([
  {type:"desk",x:1,y:1},{type:"coffee",x:2,y:1},{type:"plant_monstera",x:1,y:1.5},{type:"manager",x:4,y:4}
 ],{type:"desk",x:1,y:1});
 assert.ok(syn.receivedBonus>=0.40&&syn.links.length>=2,"Desk receives coffee, decor, and manager floor-wide synergies");
+const skilledManager=Economy.calculateObjectSynergies([{type:"manager",employeeCareer:{xp:43200}}],{type:"desk",x:1,y:1});
+const starterManager=Economy.calculateObjectSynergies([{type:"manager",employeeCareer:{xp:0}}],{type:"desk",x:1,y:1});
+assert.ok(skilledManager.managerBonus>starterManager.managerBonus,"Manager career improves the real IT team aura");
+const starterReception=Economy.calculateObjectSynergies([{type:"reception",level:1,employeeCareer:{xp:0}}],null);
+const skilledReception=Economy.calculateObjectSynergies([{type:"reception",level:1,employeeCareer:{xp:43200}}],null);
+assert.ok(skilledReception.receptionLevel>starterReception.receptionLevel,"Reception career increases client demand capacity");
 assert.equal(Economy.calculatePaybackSeconds(1000,20),50);
 console.log("OfficeEconomy: payroll, operating expenses, career progression, net cashflow, synergies, comfort, demand and capital operations passed");
