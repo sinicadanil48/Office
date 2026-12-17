@@ -3010,15 +3010,21 @@ function cyberTick(){
  }
  if(changed){save();updateUI();}
 }
+let gameFrameId=0,lastBalanceDisplayAt=0,lastIncomeRecalcAt=0,cachedGameIncome=0,cachedGameGrossIncome=0;
 function updateLiveBalanceDisplay(){
  const el=$("balance");if(!el)return;
  const whole=Math.floor(Math.max(0,Number(state.balance)||0)).toLocaleString("ru-RU"),label="$"+whole;
  if(el.textContent!==label){el.textContent=label;el.setAttribute("aria-label","Баланс: "+label);}
 }
+function updatePassiveIncomeHUD(finance){
+ const inc=finance.netIncomePerSecond,label=moneyFlow(inc);
+ for(const id of ["income","cabIncome"]){const el=$(id);if(!el)continue;if(el.textContent!==label)el.textContent=label;el.classList.toggle("negative",inc<0);el.classList.toggle("positive",inc>=0);}
+}
 function updateUI(){
  ensureFirstOfficeLobby();
  const battleNav=$(".battle-nav-btn"),battleAllowed=towerBattleCanFightFromFloor();if(battleNav){battleNav.hidden=!battleAllowed;battleNav.style.display=battleAllowed?"":"none";battleNav.setAttribute("aria-hidden",String(!battleAllowed));}
 const finance=companyFinancialsFor(),inc=finance.netIncomePerSecond,prestigeTotal=companyPrestigeFor();businessRenderFinancials(finance);
+ cachedGameIncome=finance.netIncomePerSecond;cachedGameGrossIncome=finance.grossIncomePerSecond;lastIncomeRecalcAt=performance.now();
 updateLiveBalanceDisplay();$("income").textContent=moneyFlow(inc);$("income").classList.toggle("negative",inc<0);$("income").classList.toggle("positive",inc>=0);$("prestige").textContent=prestigeTotal+" ★";
 $("objectCount").textContent=companyObjectCount();$("cabIncome").textContent=moneyFlow(inc);$("cabIncome").classList.toggle("negative",inc<0);$("cabIncome").classList.toggle("positive",inc>=0);$("cabPrestige").textContent=prestigeTotal+" ★";
  $("cabInvest").textContent=money(officeExchange?officeExchange.snapshot().portfolioValue:0);
@@ -10950,16 +10956,17 @@ let last=performance.now(),incomeTimer=0;
 function spawnVip(){if(!(state.developmentProgress||[]).includes("vip_deals")||state.viewing||Number(activeFloorId)!==1){activeVip=null;return;}if(activeVip&&Date.now()>activeVip.expires)activeVip=null;if(!activeVip&&Date.now()-lastVipAt>=35000){const workers=state.layout.filter(o=>o.type==="ceo");const eligible=workers.length?workers:state.layout.filter(o=>o.type==="desk");if(eligible.length){const o=eligible[Math.floor(Math.random()*eligible.length)];activeVip={x:o.x,y:o.y,expires:Date.now()+15000};lastVipAt=Date.now();toast("Появилась VIP-сделка!");}}}
 function closeVipDeal(){if(state.viewing||!activeVip)return;const amount=Math.max(0,companyFinancialsFor().netIncomePerSecond)*15;companyRecordReceipt(amount);state.prestige+=5;floaters.push({x:activeVip.x,y:activeVip.y,amount,t:performance.now()});spawnFloatingReward?.(activeVip.x+.5,activeVip.y+.5,"+"+money(amount),"gold");officeAudio?.play("cash");activeVip=null;const msg="СДЕЛКА! +"+money(amount)+" · +5 престижа";showNotice(msg);addEventFeed(msg);save();syncPlayer(false);updateUI();haptic();}
 // Employee needs are applied per workstation inside incomeFor(), not to passive furniture income.
-let gameFrameId=0,lastBalanceDisplayAt=0,lastIncomeRecalcAt=0,cachedGameIncome=0,cachedGameGrossIncome=0;
+
 function scheduleGameLoop(){if(!gameFrameId&&!document.hidden)gameFrameId=window.setTimeout(()=>tick(performance.now()),50);}
 function tick(now){gameFrameId=0;const battleOverlayOpen=document.body.classList.contains("tower-battle-open");if(!battleOverlayOpen)spawnVip();
  const dt=Math.min((now-last)/1000,.25);last=now;if(!battleOverlayOpen&&floorPageActive&&!towerOverviewActive)officeNpcTick(dt);/* employee movement is handled by the unified 3D OfficeCharacterController */
 if(!state.viewing){
-   if(!lastIncomeRecalcAt||now-lastIncomeRecalcAt>=500){
+   if(!lastIncomeRecalcAt||now-lastIncomeRecalcAt>=1000){
     const finance=companyFinancialsFor();
     cachedGameIncome=finance.netIncomePerSecond;
     cachedGameGrossIncome=finance.grossIncomePerSecond;
     lastIncomeRecalcAt=now;
+    if(!battleOverlayOpen&&!towerOverviewActive)updatePassiveIncomeHUD(finance);
    }
    const flow=Number(cachedGameIncome)||0;
    if(Math.abs(flow)>.0001||cachedGameGrossIncome>.0001){
@@ -10970,22 +10977,11 @@ if(!state.viewing){
     incomeTimer+=dt;
     if(incomeTimer>=3){
      incomeTimer=0;
-     if(!battleOverlayOpen){
-      const workers=state.layout.filter(o=>o.type==="desk");
-      const perDeskBase=Math.max(1,Math.round((cachedGameGrossIncome*3)/Math.max(1,workers.length)));
-      workers.slice(0,4).forEach((o,idx)=>{
-       const deskRate=Math.max(1,Math.round(((TYPES.desk?.base||15)+(Number(o.baseBonus)||0))*3));
-       const amt=workers.length?perDeskBase:deskRate;
-       if(!threeRenderer&&floorPageActive&&!towerOverviewActive)floaters.push({x:o.x,y:o.y,amount:amt,t:now});
-       if(idx<3&&floorPageActive&&!towerOverviewActive)spawnFloatingReward?.(o.x+.5,o.y+.5,"+"+money(amt),"emerald");
-      });
-      updateUI();
-     }
      localSave();
     }
    }
   }
- if(!battleOverlayOpen&&!towerOverviewActive&&now-lastBalanceDisplayAt>=200){lastBalanceDisplayAt=now;updateLiveBalanceDisplay();}
+ if(!battleOverlayOpen&&!towerOverviewActive&&now-lastBalanceDisplayAt>=1000){lastBalanceDisplayAt=now;updateLiveBalanceDisplay();}
  if(floorPageActive&&!towerOverviewActive&&!document.hidden&&!threeRenderer&&!battleOverlayOpen)draw();scheduleGameLoop();
 }
 window.addEventListener("resize",resize);
