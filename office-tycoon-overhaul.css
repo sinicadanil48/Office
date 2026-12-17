@@ -1478,3 +1478,182 @@ html body #app>.bottom-nav .nav-more-link>span:first-child{
     animation:none!important;transition:none!important;scroll-behavior:auto!important;
   }
 }
+
+
+/* OFFICE — compact mobile executive HUD correction */
+@media(max-width:759px){
+  html body #topHud{
+    left:50%!important;right:auto!important;top:calc(7px + env(safe-area-inset-top,0px))!important;
+    transform:translateX(-50%)!important;width:calc(100vw - 18px)!important;
+    max-width:660px!important;display:grid!important;grid-template-columns:minmax(0,1fr)!important;
+    grid-template-rows:auto auto auto auto!important;gap:6px!important;
+    padding:8px 9px 8px!important;border-radius:18px!important;
+  }
+  html body #topHud .hud-head{
+    display:grid!important;
+    grid-template-columns:minmax(0,1fr) minmax(0,.72fr) 34px 34px!important;
+    grid-template-rows:1fr!important;align-items:center!important;
+    gap:6px!important;width:100%!important;min-width:0!important;
+  }
+  html body #topHud .hud-brand{
+    grid-column:1!important;grid-row:1!important;
+    min-width:0!important;max-width:100%!important;
+    overflow:hidden!important;font-size:7.5px!important;
+    line-height:1.2!important;letter-spacing:.11em!important;
+    white-space:normal!important;
+  }
+  html body #topHud .hud-brand b{
+    display:block!important;margin-top:3px!important;
+    overflow:hidden!important;text-overflow:ellipsis!important;
+    white-space:nowrap!important;font-size:11px!important;
+    line-height:1.15!important;letter-spacing:0!important;
+  }
+  html body #topHud .hud-floor{
+    grid-column:2!important;grid-row:1!important;
+    min-width:0!important;width:auto!important;max-width:100%!important;
+    max-height:29px!important;overflow:hidden!important;
+    display:-webkit-box!important;-webkit-box-orient:vertical!important;
+    -webkit-line-clamp:2!important;
+    white-space:normal!important;overflow-wrap:anywhere!important;
+    text-align:right!important;font-size:7px!important;
+    line-height:1.25!important;letter-spacing:.025em!important;
+  }
+  html body #topHud #towerOverviewOpen,
+  html body #topHud #devButton{
+    position:static!important;top:auto!important;right:auto!important;
+    width:34px!important;min-width:34px!important;max-width:34px!important;
+    height:34px!important;min-height:34px!important;
+    padding:0!important;display:grid!important;place-items:center!important;
+    border-radius:11px!important;font-size:0!important;line-height:0!important;
+    overflow:hidden!important;
+  }
+  html body #topHud #towerOverviewOpen{grid-column:3!important;grid-row:1!important}
+  html body #topHud #devButton{grid-column:4!important;grid-row:1!important}
+  html body #topHud #towerOverviewOpen::before{
+    content:"🚗";font-size:17px;line-height:1;
+  }
+  html body #topHud #devButton::before{
+    content:"🛠";font-size:16px;line-height:1;
+  }
+
+  html body #topHud .hud-stats{
+    grid-column:1!important;grid-row:2!important;
+    display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;
+    align-items:stretch!important;gap:5px!important;width:100%!important;
+    margin:0!important;
+  }
+  html body #topHud .hud-stats .stat{
+    display:flex!important;flex-direction:column!important;
+    justify-content:center!important;align-items:flex-start!important;
+    min-width:0!important;min-height:48px!important;height:48px!important;
+    margin:0!important;padding:6px 8px!important;
+    border:1px solid rgba(146,184,205,.17)!important;
+    border-radius:12px!important;
+    background:linear-gradient(145deg,rgba(255,255,255,.07),rgba(255,255,255,.025))!important;
+    box-shadow:inset 0 1px rgba(255,255,255,.035)!important;
+  }
+  html body #topHud .hud-stats .stat small{
+    display:block!important;max-width:100%!important;
+    overflow:hidden!important;text-overflow:ellipsis!important;
+    white-space:nowrap!important;margin:0 0 3px!important;
+    color:#91a9bc!important;font-size:6.8px!important;
+    line-height:1.1!important;letter-spacing:.09em!important;
+  }
+  html body #topHud .hud-stats .stat strong{
+    display:block!important;max-width:100%!important;min-width:0!important;
+    overflow:hidden!important;text-overflow:ellipsis!important;
+    white-space:nowrap!important;color:#f1f6fa!important;
+    font-size:clamp(11px,3.3vw,14px)!important;line-height:1.1!important;
+    font-weight:900!important;font-variant-numeric:tabular-nums!important;
+  }
+
+  /* Keep comfort, sets and bonus on one compact horizontal line. */
+  html body #topHud #hudSynergyLine{
+    grid-column:1!important;grid-row:3!important;
+    display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;
+    align-items:center!important;justify-items:stretch!important;
+    gap:5px!important;width:100%!important;min-width:0!important;
+    margin:0!important;padding:0!important;
+    border:0!important;background:transparent!important;
+    text-align:left!important;font-size:8px!important;line-height:1.1!important;
+  }
+  html body #topHud #hudSynergyLine span{
+    display:flex!important;flex-direction:row!important;
+    align-items:center!important;justify-content:space-between!important;
+    gap:4px!important;min-width:0!important;width:auto!important;
+    min-height:27px!important;margin:0!important;padding:5px 7px!important;
+    border:1px solid rgba(134,177,197,.15)!important;
+    border-radius:9px!important;
+    background:rgba(11,26,41,.78)!important;
+    color:#9cb2c4!important;font-size:7px!important;
+    white-space:nowrap!important;overflow:hidden!important;
+  }
+  html body #topHud #hudSynergyLine span+span::before{
+    display:none!important;content:none!important;
+  }
+  html body #topHud #hudSynergyLine span b{
+    color:#8ee4d6!important;font-size:8px!important;
+    font-weight:900!important;white-space:nowrap!important;
+  }
+
+  html body #topHud .goal-line{
+    grid-column:1!important;grid-row:4!important;
+    display:flex!important;align-items:center!important;
+    gap:7px!important;min-width:0!important;margin:0!important;
+    padding:6px 8px!important;border-radius:11px!important;
+    border:1px solid rgba(222,181,114,.17)!important;
+    background:linear-gradient(100deg,rgba(128,91,42,.14),rgba(18,39,52,.35))!important;
+    font-size:8px!important;
+  }
+  html body #topHud .goal-line .goal-copy{
+    flex:1 1 auto!important;min-width:0!important;
+    overflow:hidden!important;color:#b9c9d6!important;
+    white-space:nowrap!important;text-overflow:ellipsis!important;
+    font-size:8px!important;line-height:1.25!important;
+  }
+  html body #topHud .goal-line .goal-copy b{color:#f2d5a0!important}
+  html body #topHud .goal-progress{
+    width:100%!important;height:3px!important;
+    margin-top:4px!important;border-radius:5px!important;
+    background:rgba(144,170,188,.18)!important;
+  }
+  html body #topHud .goal-progress i{
+    height:100%!important;border-radius:inherit!important;
+    background:linear-gradient(90deg,#c99449,#f1d08b,#68d9c9)!important;
+  }
+  html body #topHud #goalToggle{
+    flex:0 0 auto!important;min-width:0!important;
+    min-height:27px!important;height:27px!important;
+    padding:4px 8px!important;border-radius:9px!important;
+    font-size:8px!important;
+  }
+
+  /* The content below the now-shorter HUD gets a little more breathing room. */
+  html body #app .modal-page{
+    top:calc(142px + env(safe-area-inset-top,0px))!important;
+  }
+  html body #viewBanner{top:calc(118px + env(safe-area-inset-top,0px))!important}
+}
+@media(max-width:390px){
+  html body #topHud{padding:7px 8px!important;gap:5px!important}
+  html body #topHud .hud-head{grid-template-columns:minmax(0,1fr) minmax(0,.68fr) 32px 32px!important;gap:5px!important}
+  html body #topHud #towerOverviewOpen,
+  html body #topHud #devButton{width:32px!important;min-width:32px!important;max-width:32px!important;height:32px!important;min-height:32px!important}
+  html body #topHud .hud-stats{gap:4px!important}
+  html body #topHud .hud-stats .stat{min-height:45px!important;height:45px!important;padding:5px 6px!important}
+  html body #topHud #hudSynergyLine{gap:4px!important}
+  html body #topHud #hudSynergyLine span{padding:4px 5px!important;font-size:6.5px!important}
+  html body #topHud #hudSynergyLine span b{font-size:7.5px!important}
+  html body #topHud .goal-line{padding:5px 7px!important}
+}
+@media(max-height:700px) and (max-width:759px){
+  html body #topHud{top:calc(5px + env(safe-area-inset-top,0px))!important;gap:4px!important;padding:6px 8px!important}
+  html body #topHud .hud-stats .stat{min-height:40px!important;height:40px!important}
+  html body #topHud #hudSynergyLine span{min-height:24px!important;padding:4px 5px!important}
+  html body #topHud .goal-line{padding:4px 7px!important}
+  html body #app .modal-page{top:calc(130px + env(safe-area-inset-top,0px))!important}
+}
+@media(prefers-reduced-motion:reduce){
+  html body #topHud #towerOverviewOpen,
+  html body #topHud #devButton{transition:none!important}
+}
