@@ -10172,8 +10172,8 @@ async function officeVisitPlayer(target){
     const freshProfile=response.player;
     const freshObjects=officeGuestRecordObjectCount(freshProfile);
     const cachedObjects=officeGuestRecordObjectCount(leaderboardSnapshot);
-    record=freshObjects===0&&cachedObjects>0?leaderboardSnapshot:freshProfile;
-    if(record===leaderboardSnapshot)console.warn("Fresh guest profile has no furniture; using populated leaderboard snapshot");
+    record=cachedObjects>freshObjects?leaderboardSnapshot:freshProfile;
+    if(record===leaderboardSnapshot)console.warn("Fresh guest profile has fewer saved objects; using the more complete leaderboard snapshot");
     else remotePlayers=[...(remotePlayers||[]).filter(item=>String(item.id)!==id),record];
    }
   }catch(error){
@@ -10219,6 +10219,13 @@ function officeEnterGuestProfile(record){
  const guestProgress=OfficeBuildingFloors.towerProgress(guestFloors);
  const guestActiveId=officeGuestStartFloor(guestFloors,guestLayouts,savedActive);
  const guestFloor=OfficeBuildingFloors.getFloor(guestFloors,guestActiveId)||guestFloors[0];
+  const guestObjectCount=Object.values(guestLayouts).reduce((sum,items)=>sum+(Array.isArray(items)?items.filter(item=>item&&typeof item==="object"&&item.type!=="__meta"&&item.type!=="boss").length:0),0);
+  if(!guestObjectCount){
+   console.warn("Guest profile has no saved placed objects after layout recovery",{playerId:String(record.id),income:Number(record.income)||0,floorIds:guestFloors.map(item=>Number(item.id)),activeFloorId:guestActiveId,rootObjects:Array.isArray(decoded.layout)?decoded.layout.length:0});
+   toast("В сохранённой планировке игрока нет объектов. Его доход ("+money(Number(record.income)||0)+"/сек) хранится отдельно.");
+  }else{
+   console.info("Guest office layout loaded",{playerId:String(record.id),activeFloorId:guestActiveId,activeFloorObjects:(guestLayouts[guestActiveId]||[]).length,totalObjects:guestObjectCount});
+  }
  const ownFields=["buildingFloors","floorLayouts","activeFloorId","gridSize","floorTier","endgame","balance","prestige","investments","peace","towerBattle","developmentProgress","developmentSpecialization","businessBonus","officeIncidents","npcOffice","cyberSecurityState","entranceDoorSide","doorSetupCompleted","totalEarned","dailyBonus","achievementClaims","firstOfficeLobbyGifted","floor01SelfBuildVersion","towerSkinId","unlockedTowerSkins","unlockedAccessories"];
  const ownState={};ownFields.forEach(key=>{ownState[key]=state[key];});
  const returnState={ownState,buildingFloors,floorLayouts,activeFloorId,gridSize,floorTier,cyberSecurityState};
