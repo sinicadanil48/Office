@@ -206,99 +206,214 @@
     '<section class="eg-card"><div class="eg-card-title">КЛАНОВЫЙ ЧАТ</div><div class="eg-chat">'+(messages||'<div class="eg-empty-state"><b>Чат пока пуст</b><span>Напишите первое сообщение участникам.</span></div>')+'</div>'+chatForm+'</section>';
   }
     function renderMap(){
-   const districts=map.getDistricts(),holding=getHolding(),data=getData(),directory=data.directory||[];
-   const selected=map.getSelected()||districts[0],districtOwner=selected?directory.find(h=>h.id===selected.ownerId):null;
-   const myProgress=selected&&holding?map.getProgress(selected.id,holding.id):{points:0,target:100,percent:0};
-   const attackGate=selected?map.canAttack(selected.id):{ok:false,reason:"not_found"};
+   const holding=viewHolding(),data=getData(),directory=data.directory||[],displayDirectory=isDemo()&&holding?[...directory,holding]:directory;
+   const sourceDistricts=getDisplayDistricts(holding),selectedId=map.getSelected()?.id||sourceDistricts[0]?.id;
+   const districts=sourceDistricts,selected=districts.find(d=>d.id===selectedId)||districts[0];
+   const districtOwner=selected?displayDirectory.find(h=>h.id===selected.ownerId):null;
+   const rawProgress=selected&&holding?(isDemo()?Number(selected.influenceByHolding?.[holding.id])||0:map.getProgress(selected.id,holding.id).points):0;
+   const target=selected?100+Math.round((Number(selected.defensePoints)||0)*.45):100;
+   const myProgress=selected&&holding?(isDemo()?{points:rawProgress,target,percent:clamp(rawProgress/target*100,0,100)}:map.getProgress(selected.id,holding.id)):{points:0,target,percent:0};
+   const attackGate=selected&&!isDemo()&&holding?map.canAttack(selected.id):{ok:false,reason:isDemo()?"demo":holding?"not_available":"no_holding"};
    const now=Date.now(),aiNextAt=Number(data.map?.nextAiAt)||now+6*60*1000;
+   const statusOf=d=>d.ownerId===holding?.id?"ВАШ КЛАН":d.ownerId?"ЗАНЯТ СОПЕРНИКОМ":Object.values(d.influenceByHolding||{}).some(v=>Number(v)>0)?"ИДЁТ БОРЬБА":"СВОБОДЕН";
    const svgShapes=SHAPES.map(shape=>{
     const d=districts.find(item=>item.id===shape.id);if(!d)return "";
-    const owner=directory.find(h=>h.id===d.ownerId),color=owner?.color||"#586c83",chosen=selected?.id===d.id;
+    const owner=displayDirectory.find(h=>h.id===d.ownerId),color=owner?.color||"#586c83",chosen=selected?.id===d.id;
     return '<g class="eg-map-region '+(chosen?"selected":"")+'" data-eg-district="'+d.id+'" tabindex="0" role="button" aria-label="'+escapeHtml(d.name)+'" aria-pressed="'+(chosen?"true":"false")+'"><polygon points="'+shape.x+','+(shape.y-38)+' '+(shape.x+72)+','+shape.y+' '+shape.x+','+(shape.y+38)+' '+(shape.x-72)+','+shape.y+'" fill="'+escapeHtml(color)+'" fill-opacity="'+(owner?.id===holding?.id?".34":owner?".23":".11")+'" stroke="'+escapeHtml(color)+'" stroke-width="'+(chosen?3:1.6)+'"/><text x="'+shape.x+'" y="'+(shape.y-4)+'" text-anchor="middle" class="eg-map-icon">'+escapeHtml(d.icon)+'</text><text x="'+shape.x+'" y="'+(shape.y+12)+'" text-anchor="middle" class="eg-map-label">'+escapeHtml(d.short)+'</text></g>';
    }).join("");
    const roads='<path class="eg-road" d="M92 67 L225 42 L355 70 L292 145 L220 226 L82 220 L158 142 L92 67 M225 42 L158 142 M355 70 L292 145 M158 142 L82 220 M292 145 L370 214 M158 142 L220 226"/>';
    const regionRows=districts.map(d=>{
-    const owner=directory.find(h=>h.id===d.ownerId),mine=!!(holding&&d.ownerId===holding.id);
-    return '<div class="eg-list-row"><span>'+escapeHtml(d.icon)+' '+escapeHtml(d.short)+'</span><b style="color:'+escapeHtml(owner?.color||"#718096")+'">'+(mine?"ВАШ ФЛАГ":owner?"["+escapeHtml(owner.tag)+"]":"НЕЙТРАЛЬНО")+'</b></div>';
+    const owner=displayDirectory.find(h=>h.id===d.ownerId),mine=!!(holding&&d.ownerId===holding.id),contested=Object.values(d.influenceByHolding||{}).some(v=>Number(v)>0);
+    return '<div class="eg-region-row '+(mine?"mine":"")+'"><span>'+escapeHtml(d.icon)+' '+escapeHtml(d.name)+'</span><b style="color:'+escapeHtml(owner?.color||"#718096")+'">'+(mine?"ВАШ ФЛАГ":owner?"["+escapeHtml(owner.tag)+"]":contested?"СПОРНЫЙ":"СВОБОДЕН")+'</b><small>'+escapeHtml(d.bonusTitle)+'</small></div>';
    }).join("");
    const ownerColor=districtOwner?.color||"#75869b",ownerName=districtOwner?districtOwner.name:"Нейтральный гарнизон";
    const ownDistrict=!!(holding&&selected?.ownerId===holding.id);
    const fortificationActive=Number(selected?.fortifiedUntil)>now,fortificationRemaining=fortificationActive?shortTime(Number(selected.fortifiedUntil)-now):"Не активно";
    const dailyTreasury=Number(selected?.bonus?.treasuryDaily??selected?.bonus?.dividends)||0;
+   const attackers=Object.entries(selected?.influenceByHolding||{}).filter(([,v])=>Number(v)>0).sort((a,b)=>Number(b[1])-Number(a[1])).slice(0,4);
+   const influenceRows=attackers.map(([idValue,value])=>{
+    const group=displayDirectory.find(h=>h.id===idValue),percent=clamp(Number(value)/target*100,0,100);
+    return '<div class="eg-influence-row"><div><b>'+escapeHtml(group?.name||"Неизвестный клан")+'</b><span>'+Number(value)+' / '+target+'</span></div><i><em style="width:'+percent+'%;background:'+(group?.color||"#4ec5c1")+'"></em></i></div>';
+   }).join("");
    const districtGoal=!holding
-    ?goalPanel({kicker:"ЦЕЛЬ РАЙОНА",title:"Вступить в корпоративный клан",description:"Для участия в борьбе за мегаполис сначала создайте клан или присоединитесь к действующему.",percent:0,meta:"Клан не выбран",complete:false})
+    ?goalPanel({kicker:"КЛАНОВАЯ КАРТА",title:"Вступить в корпоративный клан",description:"Для участия в борьбе за мегаполис сначала создайте клан или присоединитесь к действующему.",percent:0,meta:"Клан не выбран",complete:false})
     :ownDistrict
-     ?goalPanel({kicker:"ЦЕЛЬ РАЙОНА",title:"Укрепить район «"+selected.short+"»",description:"Вкладывайте средства клана в укрепление: +18 защиты на 6 часов. Повторный взнос продлевает срок и может усилить защиту.",percent:selected.defensePoints,meta:"Оборона "+selected.defensePoints+"/100",complete:Number(selected.defensePoints)>=100})
-     :goalPanel({kicker:"ЦЕЛЬ РАЙОНА",title:"Захватить район «"+selected.short+"»",description:"Побеждайте в 3D-штурмах выбранного сектора. Победы увеличивают влияние вашего клана.",percent:myProgress.percent,meta:"Влияние "+myProgress.points+"/"+myProgress.target,complete:myProgress.percent>=100});
-   const button=ownDistrict?'<button type="button" class="eg-primary" data-eg-fortify="'+selected.id+'" '+(Number(selected.baseDefensePoints??selected.defensePoints)+Number(selected.fortificationBonus||0)>=100?"disabled":"") +'>'+(fortificationActive?"УСИЛИТЬ УКРЕПЛЕНИЕ":"УКРЕПИТЬ ОБОРОНУ")+' · '+money(map.FORTIFY_COST||5000)+'</button>':
-    '<button type="button" class="eg-primary" data-eg-attack="'+selected.id+'" '+(!attackGate.ok?'disabled':'')+'>ШТУРМОВАТЬ РАЙОН · 3D-БОЙ</button>';
-   const reason=!holding?"Вступите в клан, чтобы участвовать в битве за мегаполис.":attackGate.reason==="office_required"?"Битвы за районы откроются после покупки первого этажа офиса.":attackGate.reason==="cooldown"?"Следующий штурм доступен через "+shortTime(attackGate.remainingMs):"Победа в 3D-бою добавляет очки влияния. При достижении 100% флаг клана сменит владельца.";
-   const mapPurpose='<div class="eg-card"><div class="eg-card-title">ЗАЧЕМ ЗАВОЁВЫВАТЬ РАЙОНЫ И КОГДА ОНИ ОБНОВЛЯЮТСЯ</div><div class="eg-muted">Захват не сбрасывает район: он меняет владельца. Клан получает указанный пассивный бонус и ежедневный доход в общую казну. ИИ-клани делают очередной ход каждые 6 минут: накапливают влияние и могут отобрать сектор. Победы дают влияние и XP; при 100% влияния район переходит к победителю. Поддерживайте казну и укрепляйте свои сектора.</div><div class="eg-list-row"><span>Следующий ход городских кланов</span><b>'+shortTime(aiNextAt-now)+'</b></div><div class="eg-list-row"><span>Частота районных выплат</span><b>Каждые 24 часа</b></div></div>';
-   return districtGoal+mapPurpose+'<div class="eg-card"><div class="eg-card-title">БИТВА ЗА МЕГАПОЛИС · КАРТА ВЛАДЕНИЯ</div><div class="eg-muted">Восемь районов. Выберите сектор, чтобы увидеть владельца, оборону, пассивный бонус и ежедневное поступление в казну.</div><svg class="eg-city-svg" viewBox="0 0 460 275" role="group" aria-label="Интерактивная карта районов мегаполиса">'+roads+svgShapes+'</svg><div class="eg-map-legend"><span><i class="mine"></i>Ваш клан</span><span><i class="rival"></i>Соперник</span><span><i></i>Нейтральный сектор</span></div><div class="eg-map-council">'+regionRows+'</div></div>'+
-    '<div class="eg-card"><div class="eg-card-title">СЕКТОР · '+escapeHtml(selected?.name||"Район")+'</div><div class="eg-district-owner" style="--hold-color:'+escapeHtml(ownerColor)+'"><span class="eg-flag">'+escapeHtml(districtOwner?.emblem||"⚑")+'</span><div><small>ТЕКУЩИЙ КОНТРОЛЬ</small><b>'+escapeHtml(ownerName)+'</b></div><strong>'+(selected?.defensePoints||0)+'/100</strong></div>'+
-    '<div class="eg-district-bonus"><small>БОНУС РАЙОНА</small><b>'+escapeHtml(selected?.bonusTitle||"Нет бонуса")+'</b><p>'+escapeHtml(selected?.description||"")+'</p></div>'+
+     ?goalPanel({kicker:"КОНТРОЛЬ ТЕРРИТОРИИ",title:"Укрепить район «"+selected.short+"»",description:"Казна оплачивает оборонительные укрепления. Повторный взнос добавляет защиту и продлевает шестичасовой срок.",percent:selected.defensePoints,meta:"Оборона "+selected.defensePoints+"/100",complete:Number(selected.defensePoints)>=100})
+     :goalPanel({kicker:"КОНТРОЛЬ ТЕРРИТОРИИ",title:"Захватить район «"+selected.short+"»",description:"Побеждайте в 3D-штурмах выбранного сектора. Победы увеличивают влияние вашего клана.",percent:myProgress.percent,meta:"Влияние "+myProgress.points+"/"+myProgress.target,complete:myProgress.percent>=100});
+   const disabled=isDemo()||!holding;
+   const button=ownDistrict
+    ?'<button type="button" class="eg-primary" data-eg-fortify="'+selected.id+'" '+(disabled||Number(selected.baseDefensePoints??selected.defensePoints)+Number(selected.fortificationBonus||0)>=100?"disabled":"") +'>'+(fortificationActive?"УСИЛИТЬ УКРЕПЛЕНИЕ":"УКРЕПИТЬ ОБОРОНУ")+' · '+money(map.FORTIFY_COST||5000)+'</button>'
+    :'<button type="button" class="eg-primary" data-eg-attack="'+selected.id+'" '+(!attackGate.ok?'disabled':'')+'>АТАКОВАТЬ РАЙОН · 3D-БОЙ</button>';
+   const reason=isDemo()?"Демонстрационная карта: боевые действия отключены.":!holding?"Вступите в клан, чтобы участвовать в битве за мегаполис.":attackGate.reason==="office_required"?"Битвы за районы откроются после покупки первого этажа офиса.":attackGate.reason==="cooldown"?"Следующий штурм доступен через "+shortTime(attackGate.remainingMs):"Победа в 3D-бою добавляет очки влияния. При достижении 100% флаг клана сменит владельца.";
+   const districtPurpose='<section class="eg-card"><div class="eg-card-title">СЕЗОН И ПРАВИЛА ТЕРРИТОРИЙ</div><div class="eg-muted">Территория не сбрасывается между циклами: меняется её владелец. Клан получает пассивный бонус и ежедневный доход в казну. ИИ-кланы обновляют стратегию каждые 6 минут, выплаты по территориям приходят раз в 24 часа. Захват требует накопить влияние в победах, защита оплачивается из казны.</div><div class="eg-map-meta"><span>Следующее обновление ИИ</span><b>'+shortTime(aiNextAt-now)+'</b></div><div class="eg-map-meta"><span>До следующей выплаты района</span><b>'+shortTime((Number(selected?.nextRewardAt)||now+86400000)-now)+'</b></div></section>';
+   const attackersPanel='<section class="eg-card"><div class="eg-card-title">АТАКУЮЩИЕ И ВЛИЯНИЕ</div>'+(influenceRows||'<div class="eg-empty-state"><b>Активных атак нет</b><span>Здесь появятся кланы, набирающие влияние на этот район.</span></div>')+'</section>';
+   return districtGoal+districtPurpose+
+    '<section class="eg-card"><div class="eg-card-title">КАРТА МЕГАПОЛИСА · 8 РАЙОНОВ</div><div class="eg-muted">Выберите сектор на карте или в списке ниже. Цвет отмечает текущего владельца, контур — выбранный район.</div><svg class="eg-city-svg" viewBox="0 0 460 275" role="group" aria-label="Интерактивная карта районов мегаполиса">'+roads+svgShapes+'</svg><div class="eg-map-legend"><span><i class="mine"></i>Ваш клан</span><span><i class="rival"></i>Соперник</span><span><i></i>Свободно</span></div><div class="eg-region-grid">'+regionRows+'</div></section>'+
+    '<section class="eg-card"><div class="eg-card-title">РАЙОН · '+escapeHtml(selected?.name||"Сектор")+'</div><div class="eg-district-owner" style="--hold-color:'+escapeHtml(ownerColor)+'"><span class="eg-flag">'+escapeHtml(districtOwner?.emblem||"⚑")+'</span><div><small>ТЕКУЩИЙ КОНТРОЛЬ · '+escapeHtml(statusOf(selected))+'</small><b>'+escapeHtml(ownerName)+'</b></div><strong>'+(selected?.defensePoints||0)+'/100</strong></div>'+
+    '<div class="eg-district-bonus"><small>ПАССИВНЫЙ БОНУС РАЙОНА</small><b>'+escapeHtml(selected?.bonusTitle||"Нет бонуса")+'</b><p>'+escapeHtml(selected?.description||"")+'</p></div>'+
     '<div class="eg-progress-copy"><span>Ваше влияние</span><b>'+Math.round(myProgress.percent)+'% · '+myProgress.points+'/'+myProgress.target+'</b></div><div class="eg-track teal"><i style="width:'+myProgress.percent+'%"></i></div>'+
-    '<div class="eg-map-meta"><span>Базовая защита</span><b>'+Math.round(Number(selected?.baseDefensePoints??selected?.defensePoints)||0)+'/100</b></div><div class="eg-map-meta"><span>Временное укрепление</span><b>'+(fortificationActive?"+"+Math.round(Number(selected?.fortificationBonus)||0)+" · "+fortificationRemaining:"Не активно")+'</b></div><div class="eg-map-meta"><span>Общая защита</span><b>'+Math.round(Number(selected?.defensePoints)||0)+'/100</b></div><div class="eg-map-meta"><span>Доход района за 24 часа</span><b>'+money(dailyTreasury)+'</b></div><div class="eg-map-meta"><span>Следующая выплата</span><b>'+shortTime((Number(selected?.nextRewardAt)||now+86400000)-now)+'</b></div>'+
-    '<div class="eg-warning">'+escapeHtml(reason)+'</div>'+button+'</div>';
+    '<div class="eg-map-meta"><span>Базовая защита</span><b>'+Math.round(Number(selected?.baseDefensePoints??selected?.defensePoints)||0)+'/100</b></div><div class="eg-map-meta"><span>Временное укрепление</span><b>'+(fortificationActive?"+"+Math.round(Number(selected?.fortificationBonus)||0)+" · "+fortificationRemaining:"Не активно")+'</b></div><div class="eg-map-meta"><span>Общая защита</span><b>'+Math.round(Number(selected?.defensePoints)||0)+'/100</b></div><div class="eg-map-meta"><span>Доход района за 24 часа</span><b>'+money(dailyTreasury)+'</b></div><div class="eg-warning">'+escapeHtml(reason)+'</div>'+button+'</section>'+attackersPanel;
   }
   function render(){
    if(destroyed||!rootNode)return;
    if(mode==="ipo"){
-    rootNode.innerHTML='<div class="eg-shell"><div class="eg-heading"><div><small>АКЦИОНЕРНЫЙ КАПИТАЛ · НОВЫЙ ЦИКЛ</small><h2>Перерождение · IPO</h2><p>Обменивайте развитую корпорацию на пожизненный престиж и постоянные преимущества.</p></div></div>'+renderIpo()+'</div>';
+    rootNode.innerHTML='<div class="eg-shell"><div class="eg-heading"><div><small>АКЦИОНЕРНЫЙ КАПИТАЛ · НОВЫЙ ЦИКЛ</small><h2>Перерождение · IPO</h2><p>Обменивайте развитую корпорацию на пожизненный престиж и постоянные преимущества.</p></div></div>'+renderIpo()+renderModal()+'</div>';
     return;
    }
+   const progress=services.getProgress?.()||{},built=Number(progress.built)||0;
+   const holding=viewHolding(),isMember=!!holding;
+   const demoToggle='<div class="eg-demo-switch"><span>ПРЕДПРОСМОТР</span><button type="button" data-eg-demo="member" class="'+(demoMode==="member"?"active":"")+'">В клане</button><button type="button" data-eg-demo="guest" class="'+(demoMode==="guest"?"active":"")+'">Без клана</button><button type="button" data-eg-demo="real" class="'+(!demoMode?"active":"")+'">Реальный профиль</button></div>';
    if(mode==="clan"){
-    const clanTabs=[["overview","Обзор"],["districts","Районы"]];
-    const clanBar=clanTabs.map(([id,label])=>'<button type="button" data-eg-clan-tab="'+id+'" class="'+(clanSubTab===id?"active":"")+'">'+label+'</button>').join("");
-    const clanContent=clanSubTab==="districts"?renderMap():renderHolding();
-    const progress=services.getProgress?.()||{},built=Number(progress.built)||0;
-    rootNode.innerHTML='<div class="eg-shell"><div class="eg-heading"><div><small>КОРПОРАТИВНЫЕ СОЮЗЫ · МЕГАПОЛИС</small><h2>Клан</h2><p>Создавайте корпоративные союзы, развивайте общую казну и боритесь за контроль над районами.</p></div><span class="eg-season">'+built+'/5 ЭТАЖЕЙ</span></div><div class="eg-tabbar eg-clan-subtabs">'+clanBar+'</div>'+clanContent+'</div>';
+    const clanTabs=isMember?[["overview","Обзор"],["members","Участники"],["districts","Территории"],["activity","Лига и активность"]]:[];
+    const clanBar=isMember?'<div class="eg-tabbar eg-clan-subtabs">'+clanTabs.map(([id,label])=>'<button type="button" data-eg-clan-tab="'+id+'" class="'+(clanSubTab===id?"active":"")+'">'+label+'</button>').join("")+'</div>':"";
+    const clanContent=!isMember?renderVisitor():clanSubTab==="members"?renderMembers():clanSubTab==="districts"?renderMap():clanSubTab==="activity"?renderActivity():renderHolding();
+    rootNode.innerHTML='<div class="eg-shell eg-clan-shell"><div class="eg-heading"><div><small>КОРПОРАТИВНЫЕ СОЮЗЫ · МЕГАПОЛИС</small><h2>Клан</h2><p>Развивайте общую экономику, усиливайте команду и контролируйте районы города.</p></div><span class="eg-season">'+built+'/5 ЭТАЖЕЙ</span></div>'+demoToggle+clanBar+clanContent+renderModal()+'</div>';
     return;
    }
    const tabs=[["ipo","IPO · Перерождение"],["clan","Клан"]];
    const tabBar=tabs.map(([id,label])=>'<button type="button" data-eg-tab="'+id+'" class="'+(activeTab===id?"active":"")+'">'+label+'</button>').join("");
-   const clanTabs=[["overview","Обзор"],["districts","Районы"]];
-   const clanBar=clanTabs.map(([id,label])=>'<button type="button" data-eg-clan-tab="'+id+'" class="'+(clanSubTab===id?"active":"")+'">'+label+'</button>').join("");
-   const clanContent=clanSubTab==="districts"?renderMap():renderHolding();
-   const content=activeTab==="ipo"?renderIpo():'<div class="eg-tabbar eg-clan-subtabs">'+clanBar+'</div>'+clanContent;
-   const holding=getHolding(),progress=services.getProgress?.()||{},built=Number(progress.built)||0;
-   rootNode.innerHTML='<div class="eg-shell"><div class="eg-heading"><div><small>ENDGAME · КОРПОРАТИВНАЯ ЭВОЛЮЦИЯ</small><h2>Империя акционеров</h2><p>Проводите IPO отдельно, а клан развивайте вместе с участниками и захватывайте районы.</p></div><span class="eg-season">'+built+'/5 ЭТАЖЕЙ</span></div><div class="eg-tabbar">'+tabBar+'</div>'+content+'</div>';
+   const clanTabs=isMember?[["overview","Обзор"],["members","Участники"],["districts","Территории"],["activity","Лига и активность"]]:[];
+   const clanBar=isMember?'<div class="eg-tabbar eg-clan-subtabs">'+clanTabs.map(([id,label])=>'<button type="button" data-eg-clan-tab="'+id+'" class="'+(clanSubTab===id?"active":"")+'">'+label+'</button>').join("")+'</div>':"";
+   const clanContent=!isMember?renderVisitor():clanSubTab==="members"?renderMembers():clanSubTab==="districts"?renderMap():clanSubTab==="activity"?renderActivity():renderHolding();
+   const content=activeTab==="ipo"?renderIpo():clanBar+clanContent;
+   rootNode.innerHTML='<div class="eg-shell"><div class="eg-heading"><div><small>ENDGAME · КОРПОРАТИВНАЯ ЭВОЛЮЦИЯ</small><h2>Империя акционеров</h2><p>Проводите IPO отдельно, а клан развивайте вместе с участниками и захватывайте районы.</p></div><span class="eg-season">'+built+'/5 ЭТАЖЕЙ</span></div><div class="eg-tabbar">'+tabBar+'</div>'+demoToggle+content+renderModal()+'</div>';
   }
   function handleClick(event){
-   const tab=event.target.closest("[data-eg-tab]");if(tab){activeTab=tab.dataset.egTab;render();return;}
-   const clanTab=event.target.closest("[data-eg-clan-tab]");if(clanTab){clanSubTab=clanTab.dataset.egClanTab;activeTab="clan";render();return;}
-   const district=event.target.closest("[data-eg-district]");if(district){map.selectDistrict(district.dataset.egDistrict);activeTab="clan";clanSubTab="districts";render();return;}
-   const perk=event.target.closest("[data-eg-perk]");if(perk){ipo.buyPerk(perk.dataset.egPerk);render();return;}
-
-   const ipoButton=event.target.closest("[data-eg-ipo]");if(ipoButton){
-    const start=rootNode.querySelector("#egIpoStart")?.value||"garage",status=ipo.getStatus();
-    if(status.ready&&(!root.confirm||root.confirm("Провести IPO? Баланс и текущие этажи будут сброшены. Пожизненные ★, акции, перки и скины сохранятся."))){ipo.perform("floor1");activeTab="ipo";render();}
+   const target=event.target;
+   const demo=target.closest("[data-eg-demo]");if(demo){
+    demoMode=demo.dataset.egDemo==="real"?null:demo.dataset.egDemo;
+    if(demoMode==="member")clanSubTab="overview";
+    if(demoMode==="guest")visitorTab="catalog";
+    pendingModal=null;render();return;
+   }
+   const visitor=target.closest("[data-eg-visitor-tab]");if(visitor){visitorTab=visitor.dataset.egVisitorTab;render();return;}
+   const filter=target.closest("[data-eg-filter]");if(filter){searchFilter=filter.dataset.egFilter;render();return;}
+   const cancel=target.closest("[data-eg-cancel]");if(cancel){pendingModal=null;render();return;}
+   const confirm=target.closest("[data-eg-confirm]");if(confirm&&pendingModal){
+    const action=pendingModal.action;pendingModal=null;
+    try{action?.();}catch(error){console.error("Clan action failed",error);notify("Не удалось выполнить действие");}
+    render();return;
+   }
+   const backdrop=target.matches?.("[data-eg-modal-backdrop]")?target:null;if(backdrop){pendingModal=null;render();return;}
+   const tab=target.closest("[data-eg-tab]");if(tab){activeTab=tab.dataset.egTab;render();return;}
+   const clanTab=target.closest("[data-eg-clan-tab]");if(clanTab){clanSubTab=clanTab.dataset.egClanTab;activeTab="clan";render();return;}
+   const district=target.closest("[data-eg-district]");if(district){map.selectDistrict(district.dataset.egDistrict);activeTab="clan";clanSubTab="districts";render();return;}
+   const perk=target.closest("[data-eg-perk]");if(perk){ipo.buyPerk(perk.dataset.egPerk);render();return;}
+   const ipoButton=target.closest("[data-eg-ipo]");if(ipoButton){
+    const status=ipo.getStatus();
+    if(status.ready)confirmAction("Провести IPO?","Баланс, мебель и текущие этажи будут сброшены. Пожизненные звёзды, акции, перки и скины сохранятся.",()=>{ipo.perform("floor1");activeTab="ipo";},"Провести IPO",true);
     return;
    }
-   const join=event.target.closest("[data-eg-join]");if(join){const result=clans.join(join.dataset.egJoin);if(!result.ok)notify(result.reason==="elo"?"Недостаточный ELO для вступления":result.reason==="prestige"?"Недостаточно престижа для вступления":result.reason==="full"?"В клане нет мест":"Не удалось вступить");render();return;}
-   const leave=event.target.closest("[data-eg-leave]");if(leave){if(!root.confirm||root.confirm("Покинуть текущий клан?")){clans.leave();render();}return;}
-   const promote=event.target.closest("[data-eg-promote]");if(promote){const result=clans.setRole(promote.dataset.egPromote,"vice");if(!result.ok)notify("Не удалось изменить роль участника");render();return;}
-   const attack=event.target.closest("[data-eg-attack]");if(attack){const result=services.endgameStartDistrictBattle?.(attack.dataset.egAttack);if(result===false)render();return;}
-   const fortify=event.target.closest("[data-eg-fortify]");if(fortify){const result=map.fortify(fortify.dataset.egFortify);if(!result.ok)notify(result.reason==="treasury_funds"?"В казне клана недостаточно средств. Пополните её взносами или районными дивидендами.":"Не удалось укрепить район");render();}
+   const join=target.closest("[data-eg-join]");if(join){
+    if(isDemo()){notify("В демонстрации нельзя вступать в кланы");return;}
+    const result=clans.join(join.dataset.egJoin);
+    if(!result.ok)resultMessage(result,"Не удалось вступить в клан");
+    else{demoMode=null;clanSubTab="overview";}
+    render();return;
+   }
+   const apply=target.closest("[data-eg-apply]");if(apply){
+    if(isDemo()){notify("В демонстрации нельзя отправлять заявки");return;}
+    const result=clans.requestJoin(apply.dataset.egApply);
+    if(!result.ok)resultMessage(result,"Не удалось отправить заявку");
+    render();return;
+   }
+   const leave=target.closest("[data-eg-leave]");if(leave){
+    confirmAction("Покинуть клан?","После выхода вы потеряете доступ к общей казне, клановым бонусам и участию в территориальных операциях.",()=>{const result=clans.leave();if(!result.ok)resultMessage(result);clanSubTab="overview";},"Покинуть клан",true);return;
+   }
+   const quickDonate=target.closest("[data-eg-quick-donate]");if(quickDonate){
+    if(isDemo())return;
+    const value=Number(quickDonate.dataset.egQuickDonate)||10000;
+    confirmAction("Внести "+money(value)+" в казну?","Сумма будет списана с личного баланса и зачислена в общую казну клана.",()=>{const result=clans.donate(value);if(!result.ok)resultMessage(result,"Не удалось внести средства");},"Внести средства");return;
+   }
+   const copy=target.closest("[data-eg-copy-invite]");if(copy){
+    const holding=getHolding();if(!holding)return;
+    const url=new URL(root.location?.href||"https://t.me/");
+    url.searchParams.set("clan",holding.id);
+    const text=url.toString();
+    const copied=()=>notify("Ссылка на клан скопирована");
+    if(root.navigator?.clipboard?.writeText)root.navigator.clipboard.writeText(text).then(copied).catch(()=>notify("Не удалось скопировать ссылку"));
+    else{
+     const input=root.document.createElement("textarea");input.value=text;root.document.body.appendChild(input);input.select();
+     const success=root.document.execCommand?.("copy");input.remove();notify(success?"Ссылка на клан скопирована":"Копирование недоступно в этом браузере");
+    }
+    return;
+   }
+   const acceptInvite=target.closest("[data-eg-accept-invite]");if(acceptInvite){
+    if(isDemo())return;
+    const result=clans.acceptInvitation(acceptInvite.dataset.egAcceptInvite);
+    if(!result.ok)resultMessage(result,"Приглашение не удалось принять");
+    else{demoMode=null;visitorTab="catalog";clanSubTab="overview";}
+    render();return;
+   }
+   const declineInvite=target.closest("[data-eg-decline-invite]");if(declineInvite){
+    if(isDemo())return;
+    const result=clans.declineInvitation(declineInvite.dataset.egDeclineInvite);
+    if(!result.ok)resultMessage(result,"Не удалось отклонить приглашение");
+    render();return;
+   }
+   const approve=target.closest("[data-eg-approve]");if(approve){
+    const result=clans.approveApplication(approve.dataset.egApprove);
+    if(!result.ok)resultMessage(result,"Не удалось одобрить заявку");render();return;
+   }
+   const reject=target.closest("[data-eg-reject]");if(reject){
+    const result=clans.rejectApplication(reject.dataset.egReject);
+    if(!result.ok)resultMessage(result,"Не удалось отклонить заявку");render();return;
+   }
+   const roleSave=target.closest("[data-eg-role-save]");if(roleSave){
+    const memberId=roleSave.dataset.egRoleSave,select=rootNode.querySelector('[data-eg-role-select="'+memberId+'"]');
+    const result=clans.setRole(memberId,select?.value||"shareholder");
+    if(!result.ok)resultMessage(result,"Не удалось изменить роль участника");else notify("Роль участника обновлена");render();return;
+   }
+   const transfer=target.closest("[data-eg-transfer]");if(transfer){
+    const member=(getHolding()?.members||[]).find(m=>String(m.id)===String(transfer.dataset.egTransfer));
+    confirmAction("Передать главенство?","Участник "+(member?.username||"перейдёт")+" станет главой клана. Вы получите роль офицера.",()=>{const result=clans.transferLeadership(transfer.dataset.egTransfer);if(!result.ok)resultMessage(result);},"Передать руководство",true);return;
+   }
+   const kick=target.closest("[data-eg-kick]");if(kick){
+    const member=(getHolding()?.members||[]).find(m=>String(m.id)===String(kick.dataset.egKick));
+    confirmAction("Исключить участника?","Участник "+(member?.username||"будет")+" удалён из состава клана.",()=>{const result=clans.removeMember(kick.dataset.egKick);if(!result.ok)resultMessage(result);},"Исключить",true);return;
+   }
+   const promote=target.closest("[data-eg-promote]");if(promote){
+    const result=clans.setRole(promote.dataset.egPromote,"vice");if(!result.ok)resultMessage(result);render();return;
+   }
+   const attack=target.closest("[data-eg-attack]");if(attack){
+    const result=services.endgameStartDistrictBattle?.(attack.dataset.egAttack);if(result===false)render();return;
+   }
+   const fortify=target.closest("[data-eg-fortify]");if(fortify){
+    const result=map.fortify(fortify.dataset.egFortify);if(!result.ok)notify(result.reason==="treasury_funds"?"В казне клана недостаточно средств. Пополните её взносами или районными дивидендами.":"Не удалось укрепить район");render();
+   }
   }
   function handleSubmit(event){
    const form=event.target;if(!(form instanceof root.HTMLFormElement))return;
    event.preventDefault();
    const formData=new root.FormData(form);
    if(form.id==="egCreateHoldingForm"){
-    const result=clans.createHolding({name:formData.get("name"),tag:formData.get("tag"),emblem:formData.get("emblem"),color:formData.get("color"),minElo:formData.get("minElo"),minPrestige:formData.get("minPrestige")});
-    if(!result.ok)notify(result.reason==="funds"?"Для основания нужно "+money(result.cost):result.reason==="elo"?"Ваш ELO ниже установленного порога":result.reason==="prestige"?"Ваш престиж ниже установленного порога":"Проверьте название и тег клана");
-    else activeTab="clan";render();return;
+    if(isDemo())return;
+    const result=clans.createHolding({
+     name:formData.get("name"),tag:formData.get("tag"),description:formData.get("description"),
+     emblem:formData.get("emblem"),color:formData.get("color"),entryType:formData.get("entryType"),
+     minElo:formData.get("minElo"),minPrestige:formData.get("minPrestige"),minLevel:formData.get("minLevel")
+    });
+    if(!result.ok)resultMessage(result,"Проверьте название, тег и параметры регистрации");
+    else{demoMode=null;clanSubTab="overview";visitorTab="catalog";}
+    render();return;
+   }
+   if(form.id==="egClanSettingsForm"){
+    const result=clans.updateSettings({
+     description:formData.get("description"),entryType:formData.get("entryType"),
+     minElo:formData.get("minElo"),minPrestige:formData.get("minPrestige"),minLevel:formData.get("minLevel"),
+     emblem:formData.get("emblem"),color:formData.get("color")
+    });
+    if(!result.ok)resultMessage(result,"Не удалось сохранить настройки");else notify("Настройки клана сохранены");
+    render();return;
    }
    if(form.id==="egRequirementsForm"){
     const result=clans.updateRequirements({minElo:formData.get("minElo"),minPrestige:formData.get("minPrestige")});
-    if(!result.ok)notify("Изменять требования может только президент клана");
-    else notify("Новые требования к вступлению сохранены");
+    if(!result.ok)notify("Изменять требования может только глава клана");else notify("Требования к вступлению сохранены");
     render();return;
    }
-   if(form.id==="egSearchForm"){searchQuery=String(formData.get("query")||"");searchLeague=String(formData.get("league")||"all");render();return;}
+   if(form.id==="egSearchForm"){searchQuery=String(formData.get("query")||"");render();return;}
    if(form.id==="egDonateForm"){
-    const result=clans.donate(formData.get("amount"));if(!result.ok)notify(result.reason==="funds"?"Недостаточно средств":"Минимальный взнос — $100");render();return;
+    const result=clans.donate(formData.get("amount"));if(!result.ok)resultMessage(result,"Минимальный взнос — $100");render();return;
    }
    if(form.id==="egChatForm"){
     const result=clans.sendChat(formData.get("message"));if(!result.ok)notify("Не удалось отправить сообщение");render();return;
@@ -306,7 +421,7 @@
   }
   rootNode?.addEventListener("click",handleClick);
   rootNode?.addEventListener("submit",handleSubmit);
-  return {render,renderIpo,renderHolding,renderMap,setTab(tab){if(mode==="ipo"){activeTab="ipo";}else if(mode==="clan"){activeTab="clan";clanSubTab=tab==="map"||tab==="districts"?"districts":"overview";}else if(tab==="ipo"){activeTab="ipo";}else if(tab==="holding"||tab==="clan"||tab==="overview"){activeTab="clan";clanSubTab="overview";}else if(tab==="map"||tab==="districts"){activeTab="clan";clanSubTab="districts";}render();},destroy(){destroyed=true;rootNode?.removeEventListener("click",handleClick);rootNode?.removeEventListener("submit",handleSubmit);}};
+  return {render,renderIpo,renderHolding,renderMap,renderMembers,renderActivity,setTab(tab){if(mode==="ipo"){activeTab="ipo";}else if(mode==="clan"){activeTab="clan";clanSubTab=["members","districts","activity"].includes(tab)?tab:"overview";}else if(tab==="ipo"){activeTab="ipo";}else if(["holding","clan","overview"].includes(tab)){activeTab="clan";clanSubTab="overview";}else if(["members","activity","map","districts"].includes(tab)){activeTab="clan";clanSubTab=tab==="map"?"districts":tab;}render();},destroy(){destroyed=true;rootNode?.removeEventListener("click",handleClick);rootNode?.removeEventListener("submit",handleSubmit);}};
  }
  return {create};
 });
