@@ -6530,6 +6530,7 @@ function agencyStaffUpdate(agent,dt,time){
  }
 }
 function rebuildThreeScene(){
+ officeShadowSnapshot=null;
  window.__officeSubGridInvalidate?.();clearSellHighlight();pendingSellEntity=null;
  // Preserve each employee's live animation/movement state across furniture rebuilds.
  const employeeSnapshots=new Map();
@@ -6708,8 +6709,8 @@ function startThreeRenderLoop(){
    threeLastRafAt=frameTime;
    threeRenderAccumulator+=rafDelta;
    // A phase accumulator keeps a true 60fps target on 60/90/120Hz displays without exceeding it.
-   if(threeRenderAccumulator>=renderInterval){
-    threeRenderAccumulator%=renderInterval;threeLastScheduledRenderAt=frameTime;
+   if(threeRenderAccumulator>=renderInterval-.5){
+    threeRenderAccumulator=Math.max(0,threeRenderAccumulator-renderInterval)%renderInterval;threeLastScheduledRenderAt=frameTime;
     const perfStart=officePerf.enabled?performance.now():0;
     renderThreeScene();
     if(officePerf.enabled)officePerfFrame(performance.now()-perfStart);
@@ -8030,6 +8031,29 @@ function closeTowerOverview(){
 }
 
 
+// Reuse the full-resolution shadow map only while all visible shadow casters
+// and the light transform are unchanged. Animated/skinned meshes stay live.
+let officeShadowSnapshot=null;
+function officeRefreshShadows(){
+ const shadow=threeRenderer.shadowMap;
+ threeScene.updateMatrixWorld();
+ const previous=officeShadowSnapshot,next=new Map();let changed=!previous||shadow.autoUpdate||shadow.needsUpdate;
+ const track=(node,extra="")=>{
+  const elements=node.matrixWorld.elements,old=previous?.get(node);
+  if(!old||old.extra!==extra||elements.some((v,i)=>v!==old.matrix[i]))changed=true;
+  next.set(node,{matrix:elements.slice(),extra});
+ };
+ threeScene.traverseVisible(node=>{
+  if(node.isLight&&node.castShadow){track(node);if(node.target){node.target.updateWorldMatrix(true,false);track(node.target);}if(node.shadow?.camera)track(node.shadow.camera,node.shadow.camera.projectionMatrix.elements.join(","));}
+  if(!node.castShadow||!(node.isMesh||node.isLine||node.isPoints))return;
+  if(node.isSkinnedMesh||node.morphTargetInfluences||node.isInstancedMesh&&node.name!=="OfficeStaticArchitecture"){changed=true;}
+  const g=node.geometry,materials=Array.isArray(node.material)?node.material:[node.material];
+  const signature=[g?.uuid,g?.attributes?.position?.version,g?.index?.version,node.instanceMatrix?.version,...materials.map(m=>m?[m.uuid,m.version,m.visible,m.side,m.shadowSide,m.alphaTest,m.opacity,m.map?.version,m.alphaMap?.version].join(":"):"")].join("|");
+  track(node,signature);
+ });
+ if(previous?.size!==next.size)changed=true;
+ officeShadowSnapshot=next;shadow.autoUpdate=false;shadow.needsUpdate=changed;
+}
 function renderThreeScene(){
  if(!threeRenderer||!threeWidth||!threeHeight||(!floorPageActive&&!towerOverviewActive)||document.hidden||document.body.classList.contains("tower-battle-open"))return;
  const renderNow=performance.now();
@@ -8114,7 +8138,7 @@ function renderThreeScene(){
  const hover=threeFloorGroup?.userData.hoverTile,hoverActive=!!(pointer&&!buildPreviewState&&!state.viewing&&(state.selected||moveMode)&&pointer.x>=0&&pointer.y>=0&&pointer.x<currentGridSize()&&pointer.y<currentGridSize());
  if(hover){hover.visible=hoverActive;if(hoverActive)hover.position.set(pointer.x+.25,0,pointer.y+.25);}
  const moveGrid=threeFloorGroup?.userData.moveGrid;if(moveGrid){const shopOpen=!!$("shop")?.classList.contains("open"),buildMode=!!(state.selected||buildPreviewState||shopOpen);moveGrid.visible=!!(!state.viewing&&(moveMode||state.sellMode||buildMode));}
- updateThreeCamera();threeRenderer.render(threeScene,threeCamera);
+ updateThreeCamera();officeRefreshShadows();threeRenderer.render(threeScene,threeCamera);
 }
 
 function resizeThree(){const r=threeCanvas.getBoundingClientRect();threeWidth=Math.max(1,Math.round(r.width||window.innerWidth||1));threeHeight=Math.max(1,Math.round(r.height||window.innerHeight||1));threeRenderer.setSize(threeWidth,threeHeight,false);if(!threeCamera){threeCamera=new THREE.OrthographicCamera(-10,10,10,-10,.1,200);}threeCameraCacheKey="";updateThreeCamera();requestThreeRender();}
