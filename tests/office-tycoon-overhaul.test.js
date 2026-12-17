@@ -22,6 +22,7 @@ assert.ok(html.includes("top:calc(196px + env(safe-area-inset-top))"), "Repair g
 assert.ok(html.includes("min-height:130px!important")&&html.includes("grid-template-columns:42px minmax(0,1fr)!important"), "Construction item cards must use flexible text rows and never overflow their cells");
 assert.ok(css.includes(".business-tycoon-finance{")&&css.includes(".business-tycoon-finance .business-finance-grid"), "The live operating statement must remain legible on mobile");
 assert.ok(html.includes('panel.dataset.kind=kind')&&html.includes('quickPanel.dataset.kind==="employee"'), "Background employee level-ups must refresh only the active employee panel");
+assert.ok(html.includes('filter(contract=>contract&&Number(contract.finishAt||0)>now)')&&html.includes('filter(operation=>operation&&Number(operation.finishAt||0)>now)'), "Assigned specialists earn career XP only while their project is actively running");
 assert.ok(html.includes("Покрытие")||html.includes("coverageLabel")&&html.includes("Ликвидность: "), "The business statement must show how long current cash covers recurring operating costs");
 assert.ok(js.includes("originalQuickOpen.apply"), "Employee quick-panel rendering must preserve the original panel behavior");
 assert.ok(js.includes('oldModePanel.hidden = true') && html.includes('id="tbPvPModeToggle"'), "The office duplicate must be hidden while the native league control remains in the battle lobby");
