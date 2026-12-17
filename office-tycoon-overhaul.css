@@ -840,3 +840,131 @@ body.office-offers-open{overflow:hidden}
   html body #shop{left:108px!important;right:22px!important;bottom:20px!important;transform:none!important;width:min(900px,calc(100vw - 150px))!important}
   html body #upgradeCard{left:108px!important;right:22px!important;bottom:20px!important;width:min(680px,calc(100vw - 150px))!important}
 }
+
+
+/* City map and holding: responsive layout for the real endgame-ui module. */
+@media (min-width:700px){
+  html body #app #page-clan #officeEndgameClan{width:100%!important;max-width:none!important;margin:0!important}
+  html body #app #page-clan #officeEndgameClan>.eg-shell{
+    width:100%!important;max-width:none!important;margin:0!important;
+    display:grid!important;grid-template-columns:minmax(0,1.08fr) minmax(340px,.92fr)!important;
+    align-items:start!important;gap:14px!important;
+  }
+  html body #app #page-clan #officeEndgameClan .eg-shell>.eg-heading,
+  html body #app #page-clan #officeEndgameClan .eg-shell>.eg-tabbar,
+  html body #app #page-clan #officeEndgameClan .eg-shell>.eg-goal-card{grid-column:1/-1!important}
+  html body #app #page-clan #officeEndgameClan .eg-shell>.eg-card:nth-of-type(1){grid-column:1/-1!important}
+  html body #app #page-clan #officeEndgameClan .eg-card{
+    min-width:0!important;padding:19px!important;border-radius:18px!important;
+    border:1px solid rgba(133,174,197,.16)!important;
+    background:linear-gradient(145deg,rgba(17,34,51,.96),rgba(9,20,33,.98))!important;
+    box-shadow:inset 0 1px rgba(255,255,255,.035),0 12px 30px rgba(0,0,0,.12)!important;
+  }
+  html body #app #page-clan #officeEndgameClan .eg-card-title{
+    color:#e7c68c!important;font-size:10px!important;font-weight:950!important;
+    letter-spacing:.14em!important;line-height:1.45!important;margin-bottom:10px!important;
+  }
+  html body #app #page-clan #officeEndgameClan .eg-muted{
+    color:#9aafbf!important;font-size:10px!important;line-height:1.65!important;
+  }
+  html body #app #page-clan #officeEndgameClan .eg-heading h2{
+    font-size:clamp(22px,2.1vw,30px)!important;letter-spacing:-.035em!important;
+  }
+  html body #app #page-clan #officeEndgameClan .eg-heading p{
+    max-width:760px!important;font-size:11px!important;line-height:1.65!important;
+  }
+  html body #app #page-clan #officeEndgameClan .eg-tabbar{
+    display:flex!important;gap:7px!important;padding:5px!important;border-radius:14px!important;
+    border:1px solid rgba(133,174,197,.15)!important;background:rgba(9,22,36,.88)!important;
+  }
+  html body #app #page-clan #officeEndgameClan .eg-tabbar button{
+    min-height:40px!important;padding:0 18px!important;border-radius:10px!important;
+    font-size:10px!important;font-weight:900!important;
+  }
+  html body #app #page-clan #officeEndgameClan .eg-city-svg{
+    width:100%!important;height:auto!important;max-height:460px!important;
+    margin:10px auto 8px!important;overflow:visible!important;
+    filter:drop-shadow(0 10px 24px rgba(0,0,0,.15));
+  }
+  html body #app #page-clan #officeEndgameClan .eg-map-region polygon{
+    transition:fill-opacity .18s ease,stroke-width .18s ease,filter .18s ease!important;
+  }
+  html body #app #page-clan #officeEndgameClan .eg-map-region:hover polygon{
+    fill-opacity:.48!important;stroke-width:2.5!important;filter:drop-shadow(0 0 7px rgba(118,222,208,.22))!important;
+  }
+  html body #app #page-clan #officeEndgameClan .eg-map-icon{font-size:20px!important}
+  html body #app #page-clan #officeEndgameClan .eg-map-label{font-size:10px!important}
+  html body #app #page-clan #officeEndgameClan .eg-map-legend{
+    justify-content:flex-start!important;gap:18px!important;margin:8px 0 14px!important;
+    padding:9px 11px!important;border:1px solid rgba(133,174,197,.12)!important;
+    border-radius:11px!important;background:rgba(3,13,24,.24)!important;font-size:9px!important;
+  }
+  html body #app #page-clan #officeEndgameClan .eg-map-council{
+    grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:0 16px!important;
+  }
+  html body #app #page-clan #officeEndgameClan .eg-list-row{
+    min-width:0!important;gap:8px!important;padding:10px 2px!important;
+    border-bottom:1px solid rgba(130,166,190,.11)!important;font-size:9px!important;
+  }
+  html body #app #page-clan #officeEndgameClan .eg-list-row span{min-width:0!important;overflow-wrap:anywhere!important}
+  html body #app #page-clan #officeEndgameClan .eg-district-owner{
+    padding:12px!important;border:1px solid rgba(133,174,197,.14)!important;
+    border-radius:13px!important;background:rgba(4,14,25,.34)!important;
+  }
+  html body #app #page-clan #officeEndgameClan .eg-district-owner b{font-size:12px!important}
+  html body #app #page-clan #officeEndgameClan .eg-district-bonus{
+    padding:14px!important;border-radius:13px!important;background:linear-gradient(130deg,rgba(150,111,53,.13),rgba(15,27,40,.5))!important;
+  }
+  html body #app #page-clan #officeEndgameClan .eg-district-bonus b{font-size:13px!important}
+  html body #app #page-clan #officeEndgameClan .eg-district-bonus p{font-size:10px!important;line-height:1.6!important}
+  html body #app #page-clan #officeEndgameClan .eg-map-meta{
+    padding:8px 0!important;border-bottom:1px solid rgba(130,166,190,.09)!important;
+    gap:12px!important;font-size:9px!important;
+  }
+  html body #app #page-clan #officeEndgameClan .eg-map-meta b{text-align:right!important}
+  html body #app #page-clan #officeEndgameClan .eg-kpis{
+    display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:10px!important;
+  }
+  html body #app #page-clan #officeEndgameClan .eg-kpis>div{
+    padding:14px!important;border-radius:13px!important;background:rgba(3,13,24,.38)!important;
+    border:1px solid rgba(133,174,197,.12)!important;
+  }
+  html body #app #page-clan #officeEndgameClan .eg-kpis small{font-size:8px!important;letter-spacing:.12em!important}
+  html body #app #page-clan #officeEndgameClan .eg-kpis b{font-size:18px!important}
+  html body #app #page-clan #officeEndgameClan .eg-holding-hero{
+    display:grid!important;grid-template-columns:48px minmax(0,1fr) auto!important;
+    gap:13px!important;padding:16px!important;border-radius:15px!important;
+  }
+  html body #app #page-clan #officeEndgameClan .eg-holding-hero>i{width:48px!important;height:48px!important;font-size:23px!important}
+  html body #app #page-clan #officeEndgameClan .eg-holding-hero>div{min-width:0!important}
+  html body #app #page-clan #officeEndgameClan .eg-holding-hero>div b{font-size:14px!important}
+  html body #app #page-clan #officeEndgameClan .eg-holding-hero>strong{font-size:16px!important}
+  html body #app #page-clan #officeEndgameClan .eg-buff-list{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+  html body #app #page-clan #officeEndgameClan .eg-holding-row{
+    grid-template-columns:38px minmax(0,1fr) auto!important;gap:12px!important;padding:12px!important;
+    border:1px solid rgba(133,174,197,.12)!important;border-radius:12px!important;background:rgba(4,14,25,.3)!important;
+  }
+  html body #app #page-clan #officeEndgameClan .eg-holding-row>i{width:36px!important;height:36px!important}
+  html body #app #page-clan #officeEndgameClan .eg-holding-row b{font-size:11px!important}
+  html body #app #page-clan #officeEndgameClan .eg-holding-row small{font-size:9px!important;line-height:1.5!important}
+  html body #app #page-clan #officeEndgameClan .eg-holding-row button{min-height:34px!important;padding:8px 12px!important;font-size:9px!important}
+}
+@media (max-width:699px){
+  html body #app #page-clan #officeEndgameClan>.eg-shell{
+    display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:10px!important;
+    width:100%!important;max-width:none!important;margin:0!important;
+  }
+  html body #app #page-clan #officeEndgameClan .eg-shell>.eg-heading,
+  html body #app #page-clan #officeEndgameClan .eg-shell>.eg-tabbar,
+  html body #app #page-clan #officeEndgameClan .eg-shell>.eg-goal-card,
+  html body #app #page-clan #officeEndgameClan .eg-shell>.eg-card{grid-column:1!important;min-width:0!important}
+  html body #app #page-clan #officeEndgameClan .eg-city-svg{width:100%!important;height:auto!important;max-height:280px!important}
+  html body #app #page-clan #officeEndgameClan .eg-map-council{grid-template-columns:1fr!important}
+  html body #app #page-clan #officeEndgameClan .eg-map-label{font-size:8px!important}
+  html body #app #page-clan #officeEndgameClan .eg-map-icon{font-size:16px!important}
+  html body #app #page-clan #officeEndgameClan .eg-holding-hero{grid-template-columns:40px minmax(0,1fr)!important}
+  html body #app #page-clan #officeEndgameClan .eg-holding-hero>strong{grid-column:2!important}
+  html body #app #page-clan #officeEndgameClan .eg-kpis{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+  html body #app #page-clan #officeEndgameClan .eg-holding-row{grid-template-columns:30px minmax(0,1fr)!important}
+  html body #app #page-clan #officeEndgameClan .eg-holding-row button{grid-column:2!important;justify-self:start!important}
+}
