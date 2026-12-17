@@ -1602,7 +1602,7 @@ async function officeCloudRequest(action,payload={}){
  if(!response.ok)throw new Error(data.error||("Облачный сервер вернул "+response.status));
  return data;
 }
-let cloudReady=false,cloudError="",saveTimer=null,remotePlayers=[],leaderboardMode="prestige",activeVip=null,lastVipAt=Date.now(),offlineReward=0;
+let cloudReady=false,cloudError="",saveTimer=null,remotePlayers=[],leaderboardMode="prestige",activeVip=null,lastVipAt=Date.now(),offlineReward=0,offlineGrossReward=0;
 const TYPES={
  itservice:{name:"IT · Сервисный отдел",cost:7500,base:24,prestige:8,icon:"🛠️",requiresNode:"itservice"},
  itdev:{name:"IT · Разработка",cost:12000,base:42,prestige:15,icon:"⌨️",requiresNode:"itdev"},
