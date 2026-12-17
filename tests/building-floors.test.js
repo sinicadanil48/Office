@@ -213,6 +213,34 @@ assert.equal(Floors.guestStartFloor(visitFloors,visitLayouts,1),3,"visiting a pl
 assert.equal(Floors.guestStartFloor(visitFloors,visitLayouts,2),2,"the saved active floor is preferred when it contains objects");
 assert.equal(Floors.guestStartFloor(visitFloors,{1:[],2:[],3:[]},2),2,"an empty saved floor remains the fallback if the whole tower is empty");
 assert.equal(Floors.guestStartFloor([{id:0,name:"Гараж",gridSize:5}],{0:[{id:"garage",type:"desk"}]},0),0,"garage-only profiles remain visitable");
+const guestLegacyRoot = Floors.restoreGuestRootLayout({
+  buildingFloors:[{id:1,name:"Этаж 1",gridSize:7,built:true,createdAt:100}],
+  floorLayouts:{1:[]},
+  activeFloorId:0,
+  floorTier:0,
+  layout:[{id:"root-office-desk",type:"desk",x:2,y:2}]
+});
+assert.equal(guestLegacyRoot.activeFloorId,1,"a purchased office floor must replace a stale Garage active-floor pointer");
+assert.equal(guestLegacyRoot.floorLayouts[1][0].id,"root-office-desk","legacy root objects must be restored into the empty first office floor");
+assert.equal(Floors.guestStartFloor([{id:1,name:"Этаж 1",gridSize:7,built:true}],guestLegacyRoot.floorLayouts,guestLegacyRoot.activeFloorId),1);
+
+const guestLegacyActiveSecond = Floors.restoreGuestRootLayout({
+  buildingFloors:[{id:1,built:true},{id:2,built:true}],
+  floorLayouts:{1:[{id:"floor1-existing",type:"desk"}],2:[]},
+  activeFloorId:2,
+  layout:[{id:"root-floor2-desk",type:"desk"}]
+});
+assert.equal(guestLegacyActiveSecond.floorLayouts[2][0].id,"root-floor2-desk","a root layout must restore to the saved active office floor without overwriting other floors");
+
+const guestPreservesPopulatedFloors = Floors.restoreGuestRootLayout({
+  buildingFloors:[{id:1,built:true},{id:2,built:true}],
+  floorLayouts:{1:[{id:"floor1",type:"desk"}],2:[{id:"floor2",type:"desk"}]},
+  activeFloorId:0,
+  layout:[{id:"legacy-stale-root",type:"desk"}]
+});
+assert.equal(guestPreservesPopulatedFloors.floorLayouts[1][0].id,"floor1","a stale root layout must never overwrite a populated saved floor");
+assert.equal(guestPreservesPopulatedFloors.floorLayouts[2][0].id,"floor2");
+
 
 const firstPlan=Floors.nextPlan([{id:0,name:"Гараж",gridSize:5}],5,123);
 assert.equal(firstPlan.name,"Этаж 1");
