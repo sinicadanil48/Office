@@ -12986,3 +12986,57 @@ body,#app{font-family:"Manrope",Inter,-apple-system,BlinkMacSystemFont,"Segoe UI
 @media(prefers-reduced-motion:reduce){.office-float-chip,#officeGrowthCinematic.video-error:before,.contract-progress-track i{animation:none!important;transition:none!important}}
 </style>
 
+
+
+<style id="office-hud-final-compact-fix">
+/* This block is intentionally last: legacy inline styles above must not override the live HUD. */
+@media(max-width:759px){
+  html body #topHud{
+    left:50%!important;right:auto!important;top:calc(7px + env(safe-area-inset-top,0px))!important;
+    transform:translateX(-50%)!important;width:calc(100vw - 18px)!important;max-width:660px!important;
+    display:grid!important;grid-template-columns:minmax(0,1fr)!important;grid-template-rows:auto auto auto auto!important;
+    gap:6px!important;padding:8px 9px!important;border-radius:18px!important;
+    background:linear-gradient(145deg,rgba(13,29,46,.98),rgba(5,15,27,.98))!important;
+  }
+  html body #topHud .hud-head{
+    display:grid!important;grid-template-columns:minmax(0,1fr) minmax(0,.72fr) 34px 34px!important;
+    grid-template-rows:1fr!important;gap:6px!important;align-items:center!important;width:100%!important;
+  }
+  html body #topHud .hud-brand{grid-column:1!important;grid-row:1!important;min-width:0!important;font-size:7.5px!important;line-height:1.2!important;letter-spacing:.1em!important}
+  html body #topHud .hud-brand b{display:block!important;margin-top:3px!important;font-size:11px!important;line-height:1.15!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important}
+  html body #topHud .hud-floor{grid-column:2!important;grid-row:1!important;width:auto!important;max-width:100%!important;min-width:0!important;max-height:29px!important;overflow:hidden!important;display:-webkit-box!important;-webkit-box-orient:vertical!important;-webkit-line-clamp:2!important;text-align:right!important;font-size:7px!important;line-height:1.25!important}
+  html body #topHud #towerOverviewOpen,html body #topHud #devButton{
+    position:static!important;grid-row:1!important;width:34px!important;min-width:34px!important;max-width:34px!important;
+    height:34px!important;min-height:34px!important;padding:0!important;display:grid!important;place-items:center!important;
+    border-radius:11px!important;font-size:0!important;line-height:0!important;overflow:hidden!important;
+  }
+  html body #topHud #towerOverviewOpen{grid-column:3!important}
+  html body #topHud #devButton{grid-column:4!important}
+  html body #topHud #towerOverviewOpen:before{content:"🚗";font-size:17px;line-height:1}
+  html body #topHud #devButton:before{content:"🛠";font-size:16px;line-height:1}
+  html body #topHud .hud-stats{grid-column:1!important;grid-row:2!important;display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:5px!important;width:100%!important;margin:0!important}
+  html body #topHud .hud-stats .stat{display:flex!important;flex-direction:column!important;justify-content:center!important;min-width:0!important;height:46px!important;min-height:46px!important;margin:0!important;padding:5px 7px!important;border:1px solid rgba(146,184,205,.18)!important;border-radius:11px!important;background:rgba(255,255,255,.045)!important}
+  html body #topHud .hud-stats .stat small{display:block!important;margin:0 0 3px!important;font-size:6.8px!important;line-height:1.1!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important}
+  html body #topHud .hud-stats .stat strong{display:block!important;max-width:100%!important;font-size:clamp(11px,3.3vw,14px)!important;line-height:1.1!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important}
+  html body #topHud #hudSynergyLine{
+    grid-column:1!important;grid-row:3!important;display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;
+    gap:5px!important;width:100%!important;margin:0!important;padding:0!important;border:0!important;background:transparent!important;
+    text-align:left!important;font-size:8px!important;line-height:1.1!important;
+  }
+  html body #topHud #hudSynergyLine span{display:flex!important;align-items:center!important;justify-content:space-between!important;gap:3px!important;min-width:0!important;min-height:26px!important;margin:0!important;padding:4px 6px!important;border:1px solid rgba(134,177,197,.16)!important;border-radius:8px!important;background:rgba(11,26,41,.82)!important;font-size:7px!important;white-space:nowrap!important;overflow:hidden!important}
+  html body #topHud #hudSynergyLine span+span:before{display:none!important;content:none!important}
+  html body #topHud #hudSynergyLine span b{font-size:8px!important;color:#8ee4d6!important}
+  html body #topHud .goal-line{grid-column:1!important;grid-row:4!important;display:flex!important;align-items:center!important;gap:7px!important;min-width:0!important;margin:0!important;padding:5px 7px!important;border-radius:10px!important}
+  html body #topHud .goal-line .goal-copy{flex:1 1 auto!important;min-width:0!important;overflow:hidden!important;white-space:nowrap!important;text-overflow:ellipsis!important;font-size:8px!important;line-height:1.2!important}
+  html body #topHud .goal-progress{height:3px!important;margin-top:4px!important}
+  html body #topHud #goalToggle{flex:0 0 auto!important;min-height:26px!important;height:26px!important;padding:4px 8px!important;font-size:8px!important}
+  html body #app .modal-page{top:calc(132px + env(safe-area-inset-top,0px))!important}
+}
+@media(max-width:390px){
+  html body #topHud{gap:5px!important;padding:7px 8px!important}
+  html body #topHud .hud-head{grid-template-columns:minmax(0,1fr) minmax(0,.66fr) 32px 32px!important;gap:5px!important}
+  html body #topHud #towerOverviewOpen,html body #topHud #devButton{width:32px!important;min-width:32px!important;max-width:32px!important;height:32px!important;min-height:32px!important}
+  html body #topHud .hud-stats .stat{height:43px!important;min-height:43px!important;padding:4px 5px!important}
+  html body #topHud #hudSynergyLine span{padding:4px 5px!important;font-size:6.5px!important}
+}
+</style>
