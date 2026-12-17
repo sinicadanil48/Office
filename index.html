@@ -2145,7 +2145,7 @@ if(b.extraActive2){const a=b.extraActive2,r=Math.max(0,a.finishAt-Date.now()),re
 const slots=endgameModifiers().contractSlots,occupied=(b.active?1:0)+(b.extraActive?1:0)+(b.extraActive2?1:0),hasFreeSlot=occupied<slots;const committedStaff=businessAgencyCommittedIds(b);
  const offers=$("businessOffers"),stage2=(Array.isArray(state.developmentProgress)?state.developmentProgress:[]).includes("stage2"),mult=developmentBusinessMultiplier(),streakBonus=Math.min(.30,Math.max(0,Number(b.completedStreak)||0)*.05),agencyStaff=businessAgencyStaff();offers.innerHTML=stage2?(b.offers.map(o=>{if(!Array.isArray(o.assignedStaffIds))o.assignedStaffIds=[];const staffChoices=o.requires?agencyStaff.map(st=>{const role=AGENCY_STAFF_ROLES.find(r=>r.id===st.role),selected=o.assignedStaffIds.includes(st.id),busy=committedStaff.has(st.id),disabled=o.accepted||!hasFreeSlot||(busy&&!selected);return '<button data-agency-assign="'+o.id+'" data-staff-id="'+st.id+'" '+(disabled?'disabled style="opacity:.45"':'')+' style="margin:3px;padding:5px 8px;border-radius:8px;background:#1b2940;border:1px solid #2a3a55;'+(selected?'border:1px solid #10b981;color:#10b981;':'')+'">'+(selected?'✓ ':'')+(role?.icon||'👤')+' '+(role?.name||st.role)+(busy&&!selected?' · занят':'')+'</button>';}).join(""):'';const staffBonus=businessAgencyBonuses(o,o.assignedStaffIds),itBonus=businessITContractBonus(o),finalReward=Math.round((Number(o.reward)||0)*mult*(1+staffBonus.reward+itBonus.reward+streakBonus)),finalDuration=Math.max(30000,Math.round(o.duration*(1-Math.min(.65,staffBonus.speed+itBonus.speed))));
 return '<div class="panel"><div class="row"><h3 style="margin:0">'+o.icon+' '+o.title+'</h3><b class="gold">+'+money(finalReward)+'</b></div><p class="muted" style="font-size:11px;line-height:1.45">'+o.desc+'</p>'+(o.requires?'<small class="muted">Назначьте специалистов для ускорения и повышения награды:</small><div style="display:flex;flex-wrap:wrap;margin:4px 0">'+(staffChoices||'<small class="muted">Пока нет нанятых специалистов.</small>')+'</div><small class="green">Предварительно: −'+Math.round(staffBonus.speed*100)+'% времени · +'+Math.round(staffBonus.reward*100)+'% награды</small>':'')+'<div class="row"><small class="muted">Время: '+Math.ceil(finalDuration/60000)+' мин. · Награда за минуту: '+money(Math.round(finalReward/(finalDuration/60000)))+'/мин.'+(streakBonus>0?' · серия +'+Math.round(streakBonus*100)+'%':'')+(o.itContract?' · IT-бонус +'+Math.round(itBonus.reward*100)+'% / −'+Math.round(itBonus.speed*100)+'% · объект: '+itBonus.built:'')+'</small><button class="primary" data-business-accept="'+o.id+'" '+(!hasFreeSlot||o.accepted?'disabled style="opacity:.45"':'')+'>'+(o.accepted?'Принят':'Принять заказ')+'</button></div></div>';}).join("")||'<div class="panel muted">Пока нет предложений.</div>'):'<div class="panel"><h3>🔒 Бонус-заказы недоступны</h3><p class="muted">Откройте этап II «Первые заказы» в карте развития компании, чтобы начать выполнять клиентские заказы.</p><button class="primary" data-open-development>Перейти к развитию</button></div>';businessBranchRender();const wait=Math.max(0,b.nextRefreshAt-Date.now());$("businessRefreshLabel").textContent=wait?"Новые через "+Math.ceil(wait/60000)+" мин.":"Обновление доступно";const refreshBtn=$("businessRefreshBtn");if(refreshBtn){refreshBtn.textContent=wait?"↻ Обновить ($200)":"↻ Обновить бесплатно";refreshBtn.disabled=!!state.viewing;}}
-window.OfficeBusinessActions={businessForceRefresh,businessAccept,businessAgencyAssign,businessAgencyHire,businessClaim,businessClaimExtra,businessClaimExtra2,businessBranchStaffHire,businessBranchStaffToggle,businessBranchStartMedia,businessBranchClaimMedia,businessBranchStartTrade,businessBranchClaimTrade,businessBranchStartInvest,businessBranchClaimInvest,officeTrainCompanyStaff,go,developmentSelectNode};
+window.OfficeBusinessActions={businessForceRefresh,businessAccept,businessAgencyAssign,businessAgencyHire,businessClaim,businessClaimExtra,businessClaimExtra2,businessBranchStaffHire,businessBranchStaffToggle,businessBranchStartMedia,businessBranchClaimMedia,businessBranchStartTrade,businessBranchClaimTrade,businessBranchStartInvest,businessBranchClaimInvest,officeTrainCompanyStaff,officeDismissSpecialist,go,developmentSelectNode};
 $("page-business").addEventListener("click",e=>{if(e.target.closest("#businessRefreshBtn")){businessForceRefresh();return;}const jump=e.target.closest("[data-business-jump]");if(jump){const target=$(jump.dataset.businessJump);if(target)target.scrollIntoView({behavior:window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth",block:"start"});return;}const btn=e.target.closest("[data-business-accept]");if(btn)businessAccept(btn.dataset.businessAccept);const assign=e.target.closest("[data-agency-assign]");if(assign)businessAgencyAssign(assign.dataset.agencyAssign,assign.dataset.staffId);const hire=e.target.closest("[data-agency-hire]");if(hire)businessAgencyHire(hire.dataset.agencyHire);if(e.target.closest("[data-business-claim]"))businessClaim();if(e.target.closest("[data-business-claim-extra]"))businessClaimExtra();if(e.target.closest("[data-business-claim-extra2]"))businessClaimExtra2();const branchHire=e.target.closest("[data-branch-hire]");if(branchHire)businessBranchStaffHire(branchHire.dataset.branchHire);const branchStaffToggle=e.target.closest("[data-branch-staff-toggle]");if(branchStaffToggle)businessBranchStaffToggle(branchStaffToggle.dataset.branchStaffToggle);const bm=e.target.closest("[data-branch-media]");if(bm)businessBranchStartMedia(bm.dataset.branchMedia);if(e.target.closest("[data-branch-media-claim]"))businessBranchClaimMedia();const bt=e.target.closest("[data-branch-trade]");if(bt)businessBranchStartTrade(bt.dataset.branchTrade);if(e.target.closest("[data-branch-trade-claim]"))businessBranchClaimTrade();const bi=e.target.closest("[data-branch-invest]");if(bi)businessBranchStartInvest(bi.dataset.branchInvest);if(e.target.closest("[data-branch-invest-claim]"))businessBranchClaimInvest();if(e.target.closest("[data-open-development]")){go("development");developmentSelectNode("stage2");}if(e.target.closest("[data-open-agency-development]")){go("development");developmentSelectNode("agency");}});
 setInterval(()=>{const pageActive=$("page-business")?.classList.contains("active");if(document.hidden||!pageActive)return;businessRenderFinancials();if(state.businessBonus?.active||state.businessBonus?.extraActive||state.businessBonus?.extraActive2||state.businessBonus?.branchOps?.media||state.businessBonus?.branchOps?.trade||state.businessBonus?.branchOps?.invest)businessRender();},1000);
 function companyWorkforceTick(now=Date.now()){
@@ -6606,6 +6606,39 @@ function officeTrainCompanyStaff(kind,id){
  else officeOpenQuickPanel("employee");
  toast("Квалификация повышена до уровня "+career.level+" · "+money(cost));haptic();
 }
+function officeDismissSpecialist(kind,id){
+ if(businessMutationBlocked())return;
+ if(kind!=="agency"&&kind!=="branch")return;
+ const b=businessEnsure(),now=Date.now();
+ let roster=null,person=null,baseSalary=0;
+ if(kind==="agency"){
+  roster=businessAgencyStaff();person=roster.find(item=>String(item.id)===String(id));
+  baseSalary=Number(window.OfficeEconomy.SPECIALIST_SALARIES.agency?.[person?.role])||0;
+  const running=[b.active,b.extraActive,b.extraActive2].some(contract=>contract&&Number(contract.finishAt)>now&&(Array.isArray(contract.agencyStaffIds)?contract.agencyStaffIds:[]).includes(id));
+  if(running){toast("Специалист занят на выполняющемся контракте. Дождитесь завершения проекта.");return;}
+ }else{
+  roster=businessBranchStaff();person=roster.find(item=>String(item.id)===String(id));
+  baseSalary=Number(window.OfficeEconomy.SPECIALIST_SALARIES.branch?.[person?.role])||0;
+  const operations=[b.branchOps?.media,b.branchOps?.trade,b.branchOps?.invest];
+  const running=operations.some(operation=>operation&&Number(operation.finishAt)>now&&(Array.isArray(operation.staffIds)?operation.staffIds:[]).includes(id));
+  if(running){toast("Специалист участвует в выполняющейся операции. Дождитесь её завершения.");return;}
+ }
+ if(!person||!baseSalary)return;
+ const careerLevel=window.OfficeEconomy.employeeCareerLevel(person.employeeCareer?.xp||0);
+ const currentWage=baseSalary*(1+Math.max(0,careerLevel-1)*.035);
+ const severance=Math.ceil(currentWage*30);
+ if(state.balance<severance){toast("Для увольнения требуется компенсация "+money(severance));return;}
+ const name=kind==="agency"?(AGENCY_STAFF_ROLES.find(role=>role.id===person.role)?.name||"специалист"):(BUSINESS_BRANCH_STAFF_ROLES.find(role=>role.id===person.role)?.name||"специалист");
+ roster.splice(roster.indexOf(person),1);
+ // Remove stale links so the released specialist is not shown as committed to future work.
+ (Array.isArray(b.offers)?b.offers:[]).forEach(offer=>{offer.assignedStaffIds=(Array.isArray(offer.assignedStaffIds)?offer.assignedStaffIds:[]).filter(staffId=>String(staffId)!==String(id));});
+ [b.active,b.extraActive,b.extraActive2].filter(Boolean).forEach(contract=>{if(Number(contract.finishAt)<=now&&Array.isArray(contract.agencyStaffIds))contract.agencyStaffIds=contract.agencyStaffIds.filter(staffId=>String(staffId)!==String(id));});
+ [b.branchOps?.media,b.branchOps?.trade,b.branchOps?.invest].filter(Boolean).forEach(operation=>{if(Number(operation.finishAt)<=now&&Array.isArray(operation.staffIds))operation.staffIds=operation.staffIds.filter(staffId=>String(staffId)!==String(id));});
+ state.balance-=severance;
+ save();syncPlayer(false);updateUI();businessRender();officeOpenQuickPanel("employee");
+ toast("Уволен: "+name+" · компенсация "+money(severance)+" · зарплата снята с расходов");
+ haptic();
+}
 function officeOpenQuickPanel(kind){
  let panel=$("officeQuickPanel");
  if(!panel){
@@ -6616,6 +6649,8 @@ function officeOpenQuickPanel(kind){
    if(event.target===panel||event.target.closest("[data-quick-close]")){panel.classList.remove("show");return;}
    const daily=event.target.closest("[data-daily-claim]");if(daily){officeClaimDaily();return;}
    const claim=event.target.closest("[data-achievement-claim]");if(claim){officeClaimAchievement(claim.dataset.achievementClaim);return;}
+   const staffDismiss=event.target.closest("[data-staff-dismiss-kind][data-staff-dismiss]");
+   if(staffDismiss){officeDismissSpecialist(staffDismiss.dataset.staffDismissKind,staffDismiss.dataset.staffDismiss);return;}
    const staffTrain=event.target.closest("[data-train-kind][data-train-staff]");
    if(staffTrain){officeTrainCompanyStaff(staffTrain.dataset.trainKind,staffTrain.dataset.trainStaff);return;}
    const agencyHire=event.target.closest("[data-agency-hire]");
@@ -6629,7 +6664,7 @@ function officeOpenQuickPanel(kind){
   const roster=officeEmployeeRoster(),total=roster.length,active=roster.filter(person=>person.status!=="Не назначен").length,departments=new Set(roster.map(person=>person.department)).size;
   title.textContent="Работники корпорации";
   const totalMod10=total%10,totalMod100=total%100,totalLabel=totalMod10===1&&totalMod100!==11?"сотрудник":totalMod10>=2&&totalMod10<=4&&(totalMod100<12||totalMod100>14)?"сотрудника":"сотрудников";
-  const rows=roster.map(person=>'<div class="office-quick-row"><span class="office-quick-icon">'+person.icon+'</span><div><b>'+escapeHtml(person.name)+'</b><small>'+escapeHtml(person.department+" · "+person.location)+'</small><small class="employee-quick-meta">Уровень '+person.careerLevel+'/5 · оклад '+moneyRate(person.salaryRate)+'/сек</small></div><div class="employee-quick-actions"><strong class="employee-quick-status'+(person.status==="Не назначен"?" is-idle":"")+'">'+escapeHtml(person.status)+'</strong>'+(person.salaryRate>0&&!person.careerMaxed?'<button type="button" data-train-kind="'+person.kind+'" data-train-staff="'+escapeHtml(person.staffId)+'">Обучить</button>':'')+'</div></div>').join("");
+  const rows=roster.map(person=>'<div class="office-quick-row"><span class="office-quick-icon">'+person.icon+'</span><div><b>'+escapeHtml(person.name)+'</b><small>'+escapeHtml(person.department+" · "+person.location)+'</small><small class="employee-quick-meta">Уровень '+person.careerLevel+'/5 · оклад '+moneyRate(person.salaryRate)+'/сек</small></div><div class="employee-quick-actions"><strong class="employee-quick-status'+(person.status==="Не назначен"?" is-idle":"")+'">'+escapeHtml(person.status)+'</strong>'+(person.salaryRate>0&&!person.careerMaxed?'<button type="button" data-train-kind="'+person.kind+'" data-train-staff="'+escapeHtml(person.staffId)+'">Обучить</button>':'')+(person.kind==="agency"||person.kind==="branch"?'<button type="button" class="employee-dismiss-btn" data-staff-dismiss-kind="'+person.kind+'" data-staff-dismiss="'+escapeHtml(person.staffId)+'" title="Компенсация равна 30 секундам оклада">Уволить</button>':'')+'</div></div>').join("");
   const development=Array.isArray(state.developmentProgress)?state.developmentProgress:[];
   const agencyStaff=businessAgencyStaff(),agencyUnlocked=development.includes("agency");
   const agencyHiring=agencyUnlocked
