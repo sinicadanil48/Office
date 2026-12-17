@@ -13063,3 +13063,16 @@ html body #app>.bottom-nav .tower-overview-nav-btn svg{width:22px;height:22px}
  html body #app>.bottom-nav{grid-template-columns:repeat(6,minmax(0,1fr))!important}
 }
 </style>
+<style id="office-hide-legacy-garage-hud-trigger">
+@media(max-width:759px){
+ html body #topHud .hud-head{grid-template-columns:minmax(0,1fr) minmax(0,.72fr) 34px!important}
+ html body #topHud #towerOverviewOpen[hidden]{display:none!important}
+ html body #topHud #devButton{grid-column:3!important;grid-row:1!important}
+}
+@media(max-width:390px){
+ html body #topHud .hud-head{grid-template-columns:minmax(0,1fr) minmax(0,.66fr) 32px!important}
+}
+@media(min-width:760px){
+ html body #topHud #towerOverviewOpen[hidden]{display:none!important}
+}
+</style>
