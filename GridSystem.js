@@ -6,8 +6,6 @@
   const isWall = wall => !!wall && WALL_TYPES.has(wall.type);
   const isDoorWall = wall => !!wall && (wall.type === "wall_door" || wall.type === "glass_wall_door");
   const wallLength = wall => wall?.type === "wall_partition_small" || wall?.type === "glass_partition_1" ? 0.5 : 1;
-  // Staff workstations use the same single 0.5 m employee access cell as the IT desk.
-  const SINGLE_CELL_EMPLOYEE_TYPES = new Set(["sysadmin", "ceo", "manager", "security", "reception"]);
 
   class OfficeSubGridSystem {
     constructor(size = 5) {
@@ -173,20 +171,10 @@
         const addEntrySide = (d) => {
           if (d[0] === 0) {
             const z = d[1] > 0 ? r.z + r.h : r.z - 1;
-            if (SINGLE_CELL_EMPLOYEE_TYPES.has(type)) {
-              const x = r.x + Math.floor((r.w - 1) / 2);
-              out.push({ x, z, type: kind });
-            } else {
-              for (let x = r.x; x < r.x + r.w; x++) out.push({ x, z, type: kind });
-            }
+            for (let x = r.x; x < r.x + r.w; x++) out.push({ x, z, type: kind });
           } else {
             const x = d[0] > 0 ? r.x + r.w : r.x - 1;
-            if (SINGLE_CELL_EMPLOYEE_TYPES.has(type)) {
-              const z = r.z + Math.floor((r.h - 1) / 2);
-              out.push({ x, z, type: kind });
-            } else {
-              for (let z = r.z; z < r.z + r.h; z++) out.push({ x, z, type: kind });
-            }
+            for (let z = r.z; z < r.z + r.h; z++) out.push({ x, z, type: kind });
           }
         };
 
@@ -210,9 +198,7 @@
     }
 
     _passages(type, r, rotation) {
-      // The employee access cell is the only reserved cell for staff stations.
-      // Unlike the legacy two-cell buffer, this matches the proven IT-desk flow.
-      if (SINGLE_CELL_EMPLOYEE_TYPES.has(type)) return [];
+      // Employee stations reserve the full workstation access width, matching IT workstations.
       if (
         type !== "sysadmin" &&
         type !== "ceo" &&
