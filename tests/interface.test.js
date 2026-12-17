@@ -501,7 +501,7 @@ const ipoSource = fs.readFileSync(path.join(__dirname, "..", "ipoSystem.js"), "u
 const clanSource = fs.readFileSync(path.join(__dirname, "..", "clanSystem.js"), "utf8");
 const districtSource = fs.readFileSync(path.join(__dirname, "..", "cityMapSystem.js"), "utf8");
 const endgameUiSource = fs.readFileSync(path.join(__dirname, "..", "endgame-ui.js"), "utf8");
-assert.ok(html.includes('id="officeEndgame"') && html.includes('./endgame-ui.js'), "The Business page must mount the IPO, holding and district UI modules");
+assert.ok(html.includes('id="officeEndgameIpo"') && html.includes('id="officeEndgameClan"') && html.includes('id="page-ipo"') && html.includes('id="page-clan"') && html.includes('./endgame-ui.js'), "IPO and Clan must mount in separate dedicated navigation pages");
 assert.ok(html.includes('state.endgame=window.OfficeEndgameStore.normalize') && html.includes('endgame:state.endgame'), "Endgame state must be normalized and included in both browser and cloud save metadata");
 assert.ok(html.includes('hasPenthouse:()=>buildingFloors.some(f=>Number(f?.id)===5'), "IPO eligibility must be tied to the physical fifth floor, Penthouse");
 assert.ok(html.includes('function endgameResetCompany(') && html.includes('resetCorporateProgressState()') && html.includes('state.endgame=persistent'), "IPO must reset the corporate cycle while restoring persistent endgame and battle data");
