@@ -3821,7 +3821,7 @@ const OfficeApplianceModels={
   const darkTrimMat = new THREE.MeshStandardMaterial({ color: 0x2b303a, roughness: 0.6 });
   const recessMat = new THREE.MeshStandardMaterial({ color: 0xdbe0e6, roughness: 0.5 });
   const bottleMat = new THREE.MeshPhysicalMaterial({
-    color: 0x3b9eff, transparent: true, opacity: 0.45, roughness: 0.1, transmission: 0.5, ior: 1.33
+    color: 0x3b9eff, transparent: true, opacity: 0.45, roughness: 0.1, transmission: 0, ior: 1.33
   });
   const waterMat = new THREE.MeshStandardMaterial({ color: 0x0077be, transparent: true, opacity: 0.75, roughness: 0.1 });
 
@@ -3960,7 +3960,7 @@ function createFoodMachine(parent,o){const g=createFoodMachineModel();parent.add
 function createWaterCooler(parent,o){
  const g=createWaterCoolerModel();parent.add(g);
  // A spare full-size water jug stands beside the cooler on the floor.
- const spare=new THREE.Group(),plastic=new THREE.MeshPhysicalMaterial({color:0x65b9e8,transparent:true,opacity:.48,roughness:.16,metalness:0,transmission:.22,ior:1.33}),water=new THREE.MeshStandardMaterial({color:0x168ac2,transparent:true,opacity:.62,roughness:.12}),cap=new THREE.MeshStandardMaterial({color:0x1767a0,roughness:.38,metalness:.08}),label=new THREE.MeshStandardMaterial({color:0xe9f7ff,roughness:.62});
+ const spare=new THREE.Group(),plastic=new THREE.MeshPhysicalMaterial({color:0x65b9e8,transparent:true,opacity:.48,roughness:.16,metalness:0,transmission:0,ior:1.33}),water=new THREE.MeshStandardMaterial({color:0x168ac2,transparent:true,opacity:.62,roughness:.12}),cap=new THREE.MeshStandardMaterial({color:0x1767a0,roughness:.38,metalness:.08}),label=new THREE.MeshStandardMaterial({color:0xe9f7ff,roughness:.62});
  const profile=[new THREE.Vector2(.105,0),new THREE.Vector2(.125,.025),new THREE.Vector2(.13,.07),new THREE.Vector2(.13,.29),new THREE.Vector2(.12,.34),new THREE.Vector2(.075,.39),new THREE.Vector2(.047,.42),new THREE.Vector2(.047,.46)];
  const shell=new THREE.Mesh(new THREE.LatheGeometry(profile,32),plastic);shell.castShadow=true;shell.receiveShadow=true;spare.add(shell);
  const waterBody=new THREE.Mesh(new THREE.CylinderGeometry(.116,.116,.25,32),water);waterBody.position.y=.17;spare.add(waterBody);
@@ -13010,6 +13010,17 @@ body.tower-overview-active #officeQuickActions{display:none!important}
 #officeQuickPanel .employee-quick-finance>div{min-width:0}
 #officeQuickPanel .employee-quick-finance small{display:block;color:#8da9bf;font-size:7px;font-weight:900;letter-spacing:.06em;line-height:1.25}
 #officeQuickPanel .employee-quick-finance b{display:block;margin-top:4px;color:#f1d49a;font-size:10px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+</style>
+<style>
+/* Persistent HUD panels are nearly opaque; avoid filtering the live WebGL canvas behind them. */
+body.office-main-floor-active .top-hud,
+body.office-main-floor-active .bottom-nav,
+body.office-main-floor-active .elevator-shell,
+body.office-main-floor-active #officeQuickActions button,
+body.office-main-floor-active #officeRepairCoach .repair-coach-card {
+ backdrop-filter:none!important;
+ -webkit-backdrop-filter:none!important;
+}
 </style>
 </body>
 </html>
