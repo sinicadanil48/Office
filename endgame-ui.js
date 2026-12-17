@@ -147,6 +147,18 @@
   }
   function render(){
    if(destroyed||!rootNode)return;
+   if(mode==="ipo"){
+    rootNode.innerHTML='<div class="eg-shell"><div class="eg-heading"><div><small>АКЦИОНЕРНЫЙ КАПИТАЛ · НОВЫЙ ЦИКЛ</small><h2>Перерождение · IPO</h2><p>Обменивайте развитую корпорацию на пожизненный престиж и постоянные преимущества.</p></div></div>'+renderIpo()+'</div>';
+    return;
+   }
+   if(mode==="clan"){
+    const clanTabs=[["overview","Обзор"],["districts","Районы"]];
+    const clanBar=clanTabs.map(([id,label])=>'<button type="button" data-eg-clan-tab="'+id+'" class="'+(clanSubTab===id?"active":"")+'">'+label+'</button>').join("");
+    const clanContent=clanSubTab==="districts"?renderMap():renderHolding();
+    const progress=services.getProgress?.()||{},built=Number(progress.built)||0;
+    rootNode.innerHTML='<div class="eg-shell"><div class="eg-heading"><div><small>КОРПОРАТИВНЫЕ СОЮЗЫ · МЕГАПОЛИС</small><h2>Клан</h2><p>Создавайте корпоративные союзы, развивайте общую казну и боритесь за контроль над районами.</p></div><span class="eg-season">'+built+'/5 ЭТАЖЕЙ</span></div><div class="eg-tabbar eg-clan-subtabs">'+clanBar+'</div>'+clanContent+'</div>';
+    return;
+   }
    const tabs=[["ipo","IPO · Перерождение"],["clan","Клан"]];
    const tabBar=tabs.map(([id,label])=>'<button type="button" data-eg-tab="'+id+'" class="'+(activeTab===id?"active":"")+'">'+label+'</button>').join("");
    const clanTabs=[["overview","Обзор"],["districts","Районы"]];
@@ -178,9 +190,15 @@
    event.preventDefault();
    const formData=new root.FormData(form);
    if(form.id==="egCreateHoldingForm"){
-    const result=clans.createHolding({name:formData.get("name"),tag:formData.get("tag"),emblem:formData.get("emblem"),color:formData.get("color"),minElo:formData.get("minElo")});
-    if(!result.ok)notify(result.reason==="funds"?"Для основания нужно "+money(result.cost):result.reason==="elo"?"Ваш ELO ниже установленного порога":"Проверьте название и тег клана");
-    else activeTab="holding";render();return;
+    const result=clans.createHolding({name:formData.get("name"),tag:formData.get("tag"),emblem:formData.get("emblem"),color:formData.get("color"),minElo:formData.get("minElo"),minPrestige:formData.get("minPrestige")});
+    if(!result.ok)notify(result.reason==="funds"?"Для основания нужно "+money(result.cost):result.reason==="elo"?"Ваш ELO ниже установленного порога":result.reason==="prestige"?"Ваш престиж ниже установленного порога":"Проверьте название и тег клана");
+    else activeTab="clan";render();return;
+   }
+   if(form.id==="egRequirementsForm"){
+    const result=clans.updateRequirements({minElo:formData.get("minElo"),minPrestige:formData.get("minPrestige")});
+    if(!result.ok)notify("Изменять требования может только президент клана");
+    else notify("Новые требования к вступлению сохранены");
+    render();return;
    }
    if(form.id==="egSearchForm"){searchQuery=String(formData.get("query")||"");searchLeague=String(formData.get("league")||"all");render();return;}
    if(form.id==="egDonateForm"){
@@ -192,7 +210,7 @@
   }
   rootNode?.addEventListener("click",handleClick);
   rootNode?.addEventListener("submit",handleSubmit);
-  return {render,renderIpo,renderHolding,renderMap,setTab(tab){if(tab==="ipo"){activeTab="ipo";}else if(tab==="holding"||tab==="clan"||tab==="overview"){activeTab="clan";clanSubTab="overview";}else if(tab==="map"||tab==="districts"){activeTab="clan";clanSubTab="districts";}render();},destroy(){destroyed=true;rootNode?.removeEventListener("click",handleClick);rootNode?.removeEventListener("submit",handleSubmit);}};
+  return {render,renderIpo,renderHolding,renderMap,setTab(tab){if(mode==="ipo"){activeTab="ipo";}else if(mode==="clan"){activeTab="clan";clanSubTab=tab==="map"||tab==="districts"?"districts":"overview";}else if(tab==="ipo"){activeTab="ipo";}else if(tab==="holding"||tab==="clan"||tab==="overview"){activeTab="clan";clanSubTab="overview";}else if(tab==="map"||tab==="districts"){activeTab="clan";clanSubTab="districts";}render();},destroy(){destroyed=true;rootNode?.removeEventListener("click",handleClick);rootNode?.removeEventListener("submit",handleSubmit);}};
  }
  return {create};
 });
