@@ -6416,7 +6416,7 @@ function officeEmployeeRoster(){
   const salaryTable=kind==="agency"?window.OfficeEconomy.SPECIALIST_SALARIES.agency:kind==="branch"?window.OfficeEconomy.SPECIALIST_SALARIES.branch:window.OfficeEconomy.EMPLOYEE_SALARIES;
   const salaryRate=Number(salaryTable?.[role||person?.type])||0;
   const career=window.OfficeEconomy.employeeCareerProgress(person?.employeeCareer||{});
-  const staffId=kind==="office"?String(person?.id||[floorId,person?.type,person?.x,person?.y].join(":")):String(person?.id||"");
+  const staffId=kind==="office"?String(person?.id||[person?.type,person?.x,person?.y].join(":")):String(person?.id||"");
   roster.push({name:counts[name]>1?name+" №"+counts[name]:name,icon,department,location,status,floorId,kind,staffId,salaryRate,careerLevel:career.level,careerProgress:career.progress,careerMaxed:career.maxed});
  };
  const floorName=id=>{
@@ -8609,7 +8609,7 @@ function showUpgradeCard(index){
  $("upgradeCard").innerHTML='<div class="upgrade-top"><div class="upgrade-title-wrap">'+spriteMarkup(o.type,64,level)+'<div><b>'+escapeHtml(name)+'</b><small>Уровень '+level+(o.type==="desk"?" / 4+":security?" / 4":reception?" / 2":"")+" · "+escapeHtml(desc)+'</small></div></div><button id="closeUpgrade">✕</button></div>'+employeeProfile+employeeCareerPanel+objectProfile+synergyBox+securityInfo+employeeGuide+'<div class="upgrade-actions">'+(canQuickBoost?'<button id="quickBoostWorker" class="quick-boost-btn" type="button">⚡ Взбодрить сотрудника</button>':'')+(upgradeable?'<button id="upgradeObject" class="primary" '+(maxed?'disabled':'')+'>'+(maxed?"Максимальный уровень":'Улучшить за '+money(cost))+'</button>':'')+'<button id="sellObject" class="danger" style="margin-top:7px">Продать · вернуть '+money(Math.floor(TYPES[o.type].cost*.5))+'</button></div>';
  $("upgradeCard").classList.add("show");renderAllFurniturePreviews();window.__officeTutorialOnEmployeeOpen?.(o);
  $("closeUpgrade").onclick=()=>$("upgradeCard").classList.remove("show");
- if($("trainWorker"))$("trainWorker").onclick=()=>officeTrainEmployee(index);
+ if($("trainWorker"))$("trainWorker").onclick=()=>officeTrainCompanyStaff("office",String(o.id||[o.type,o.x,o.y].join(":")));
  if($("quickBoostWorker")&&controller){
   $("quickBoostWorker").onclick=()=>{
    const boosted=controller.encourageFromTap();
