@@ -6405,9 +6405,13 @@ function officeDailyDay(){return Math.floor(Date.now()/86400000);}
 function officeDailyStatus(){const daily=state.dailyBonus||{lastClaimDay:-1,streak:0},today=officeDailyDay(),claimed=Number(daily.lastClaimDay)===today,streak=claimed?Math.max(1,Number(daily.streak)||1):(Number(daily.lastClaimDay)===today-1?Math.max(0,Number(daily.streak)||0)+1:1),reward=500+Math.min(6,streak-1)*200;return{claimed,streak,reward};}
 function officeEmployeeRoster(){
  const roster=[],counts={};
- const add=(name,icon,department,location,status="В офисе",floorId=null)=>{
+ const add=(name,icon,department,location,status="В офисе",floorId=null,person=null,kind="office",role=null)=>{
   counts[name]=(counts[name]||0)+1;
-  roster.push({name:counts[name]>1?name+" №"+counts[name]:name,icon,department,location,status,floorId});
+  const salaryTable=kind==="agency"?window.OfficeEconomy.SPECIALIST_SALARIES.agency:kind==="branch"?window.OfficeEconomy.SPECIALIST_SALARIES.branch:window.OfficeEconomy.EMPLOYEE_SALARIES;
+  const salaryRate=Number(salaryTable?.[role||person?.type])||0;
+  const career=window.OfficeEconomy.employeeCareerProgress(person?.employeeCareer||{});
+  const staffId=kind==="office"?String(person?.id||[floorId,person?.type,person?.x,person?.y].join(":")):String(person?.id||"");
+  roster.push({name:counts[name]>1?name+" №"+counts[name]:name,icon,department,location,status,floorId,kind,staffId,salaryRate,careerLevel:career.level,careerProgress:career.progress,careerMaxed:career.maxed});
  };
  const floorName=id=>{
   const n=Number(id),floor=(Array.isArray(buildingFloors)?buildingFloors:[]).find(item=>Number(item?.id)===n);
@@ -6419,32 +6423,57 @@ function officeEmployeeRoster(){
   sysadmin:{name:"Системный администратор",icon:"🛠️",department:"IT · техническая поддержка"},
   reception:{name:"Администратор ресепшена",icon:"☎️",department:"Служба приёма"},
   manager:{name:"Офис-менеджер",icon:"📋",department:"Административный отдел"},
+  security:{name:"Сотрудник службы безопасности",icon:"🛡️",department:"Безопасность офиса"},
   itservice:{name:"IT-инженер",icon:"🧰",department:"IT · сервис"},
   itdev:{name:"Разработчик",icon:"💻",department:"IT · разработка"},
   itinfra:{name:"Инженер инфраструктуры",icon:"🖥️",department:"IT · инфраструктура"},
-  itsec:{name:"Специалист безопасности",icon:"🛡️",department:"IT · кибербезопасность"}
+  itsec:{name:"Специалист кибербезопасности",icon:"🛡️",department:"IT · кибербезопасность"},
+  agency_studio:{name:"Креативный продюсер",icon:"🎬",department:"Агентство · производство"},
+  agency_project:{name:"Менеджер проектов",icon:"🧩",department:"Агентство · проекты"},
+  agency_contract_hub:{name:"Контрактный менеджер",icon:"📑",department:"Агентство · крупные контракты"},
+  media_ads:{name:"Медиа-специалист",icon:"📣",department:"Медиа · реклама"},
+  media_studio:{name:"Контент-продюсер",icon:"🎥",department:"Медиа · производство"},
+  trade_terminal:{name:"Торговый аналитик",icon:"📦",department:"Торговый отдел"},
+  invest_terminal:{name:"Инвестиционный аналитик",icon:"📊",department:"Инвестиционный отдел"}
  };
  Object.entries(floorLayouts||{}).forEach(([floorId,objects])=>{
   (Array.isArray(objects)?objects:[]).forEach(object=>{
    const profile=floorStaff[object?.type];if(!profile)return;
    const level=Math.max(1,Number(object.level)||1),quantity=object.type==="reception"&&level>=2?2:1,location=floorName(floorId)+(object.type==="desk"||object.type==="sysadmin"?" · уровень "+level:"");
-   for(let i=0;i<quantity;i++)add(profile.name,profile.icon,profile.department,location,"В офисе",Number(floorId));
+   for(let i=0;i<quantity;i++)add(profile.name,profile.icon,profile.department,location,"В офисе",Number(floorId),object,"office");
   });
  });
  const business=state.businessBonus&&typeof state.businessBonus==="object"?state.businessBonus:{};
- const agencyStaff=Array.isArray(business.agencyStaff)?business.agencyStaff:[];
- agencyStaff.forEach(person=>{
+ (Array.isArray(business.agencyStaff)?business.agencyStaff:[]).forEach(person=>{
   const role=AGENCY_STAFF_ROLES.find(item=>item.id===person?.role);
-  add(role?.name||"Специалист агентства",role?.icon||"👤","Агентство","Корпоративный штат",person?.assigned===false?"Не назначен":"В офисе",null);
+  add(role?.name||"Специалист агентства",role?.icon||"👤","Агентство","Корпоративный штат",person?.assigned===false?"Не назначен":"В офисе",null,person,"agency",person?.role);
  });
- const branchStaff=Array.isArray(business.branchOps?.staff)?business.branchOps.staff:[];
- branchStaff.forEach(person=>{
-  const role=BUSINESS_BRANCH_STAFF_ROLES.find(item=>item.id===person?.role);
-  if(!role)return;
+ (Array.isArray(business.branchOps?.staff)?business.branchOps.staff:[]).forEach(person=>{
+  const role=BUSINESS_BRANCH_STAFF_ROLES.find(item=>item.id===person?.role);if(!role)return;
   const department=role.kind==="media"?"Медиа":role.kind==="trade"?"Торговля":role.kind==="invest"?"Инвестиции":"Специализированный отдел";
-  add(role.name,role.icon,department,"Корпоративный штат",person.assigned===false?"Не назначен":"В офисе",null);
+  add(role.name,role.icon,department,"Корпоративный штат",person.assigned===false?"Не назначен":"В офисе",null,person,"branch",person?.role);
  });
  return roster;
+}
+function officeTrainCompanyStaff(kind,id){
+ if(businessMutationBlocked())return;
+ let person=null,role=null,salary=0;
+ if(kind==="office"){
+  person=companyAllObjects().find(object=>String(object.id||[object.type,object.x,object.y].join(":"))===String(id));
+  role=person?.type;salary=Number(window.OfficeEconomy.EMPLOYEE_SALARIES?.[role])||0;
+ }else if(kind==="agency"){
+  person=businessAgencyStaff().find(item=>String(item.id)===String(id));role=person?.role;salary=Number(window.OfficeEconomy.SPECIALIST_SALARIES.agency?.[role])||0;
+ }else if(kind==="branch"){
+  person=businessBranchStaff().find(item=>String(item.id)===String(id));role=person?.role;salary=Number(window.OfficeEconomy.SPECIALIST_SALARIES.branch?.[role])||0;
+ }
+ if(!person||!salary)return;
+ person.employeeCareer=person.employeeCareer&&typeof person.employeeCareer==="object"?person.employeeCareer:{xp:0};
+ const career=person.employeeCareer,progress=window.OfficeEconomy.employeeCareerProgress(career),cost=1200*progress.level+Math.round(salary*220);
+ if(progress.maxed){toast("Сотрудник уже достиг 5-го уровня квалификации");return;}
+ if(state.balance<cost){toast("Для обучения требуется "+money(cost));return;}
+ const from=window.OfficeEconomy.EMPLOYEE_CAREER_XP[progress.level-1]||0,to=window.OfficeEconomy.EMPLOYEE_CAREER_XP[progress.level]||from;
+ state.balance-=cost;career.xp=Math.max(Number(career.xp)||0,from)+(to-from)*.45;career.level=window.OfficeEconomy.employeeCareerLevel(career.xp);
+ save();updateUI();officeOpenQuickPanel("employee");toast("Квалификация повышена до уровня "+career.level+" · "+money(cost));haptic();
 }
 function officeOpenQuickPanel(kind){
  let panel=$("officeQuickPanel");
