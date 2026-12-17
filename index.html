@@ -4785,8 +4785,8 @@ function addRoom3D(){
   const wallH=1.2,wallThickness=.22;
   const garageBrickTexture=window.OfficeCityEnvironment?window.OfficeCityEnvironment.createBrickTexture(THREE,"#a45f43"):null;
   const garageWallMaterial=new THREE.MeshStandardMaterial({color:0xc18b72,map:garageBrickTexture,roughness:.93,metalness:.015});
-  const leftWallMat=Array.from({length:6},()=>garageWallMaterial);
-  const rightWallMat=Array.from({length:6},()=>garageWallMaterial);
+  const leftWallMat=garageWallMaterial;
+  const rightWallMat=garageWallMaterial;
   const splitTexturedWall=(axis,materials)=>{
    const doorOn=isDoorOn(axis),center=axis==="z"?Number(entrance?.posX??entrance?.x+.5):Number(entrance?.posZ??entrance?.y+.5);
    const add=(along,len,y,h)=>{if(len<=.005||h<=.005)return;const center=along;const geo=axis==="z"?new THREE.BoxGeometry(len,h,wallThickness):new THREE.BoxGeometry(wallThickness,h,len),m=new THREE.Mesh(geo,materials);m.position.set(axis==="z"?center:-wallThickness/2,y+h/2,axis==="z"?-wallThickness/2:center);m.castShadow=true;m.receiveShadow=true;threeFloorGroup.add(m);};
@@ -4821,7 +4821,7 @@ function addRoom3D(){
 const wallH=1.2,wallBase=0,wallHeight=wallH;
   const facadeBand=mat(CORPORATE_TOWER_STYLE.frameBand,.28,.9),interiorGlow=mat(CORPORATE_TOWER_STYLE.warm,.34,.12,{emissive:CORPORATE_TOWER_STYLE.warm,emissiveIntensity:.9});
   const columnFrame=mat(CORPORATE_TOWER_STYLE.frame,.25,.88),columnAccent=mat(CORPORATE_TOWER_STYLE.gold,.25,.78,{emissive:CORPORATE_TOWER_STYLE.gold,emissiveIntensity:.24});
-  const glass=new THREE.MeshPhysicalMaterial({color:CORPORATE_TOWER_STYLE.glass,metalness:.26,roughness:.17,transmission:.045,transparent:true,opacity:.43,clearcoat:.96,clearcoatRoughness:.10,depthWrite:false,side:THREE.DoubleSide,emissive:CORPORATE_TOWER_STYLE.glassEmissive,emissiveIntensity:.22,envMapIntensity:1.15});
+  const glass=new THREE.MeshPhysicalMaterial({color:CORPORATE_TOWER_STYLE.glass,metalness:.26,roughness:.17,transmission:0,transparent:true,opacity:.43,clearcoat:.96,clearcoatRoughness:.10,depthWrite:false,side:THREE.DoubleSide,emissive:CORPORATE_TOWER_STYLE.glassEmissive,emissiveIntensity:.22,envMapIntensity:1.15});
    const frame=mat(CORPORATE_TOWER_STYLE.frame,.25,.88,{envMapIntensity:.82}),accent=mat(CORPORATE_TOWER_STYLE.gold,.25,.78,{emissive:CORPORATE_TOWER_STYLE.gold,emissiveIntensity:.24});
    const splitOfficeWall=(axis)=>{
   const doorOn=isDoorOn(axis),doorCenter=axis==="z"?Number(entrance?.posX??.78):Number(entrance?.posZ??.78);
@@ -4882,9 +4882,9 @@ const wallH=1.2,wallBase=0,wallHeight=wallH;
  boxMesh(hoverGroup,.035,.002,.25,.018,.012,.44,hoverMat);
  boxMesh(hoverGroup,.465,.002,.25,.018,.012,.44,hoverMat);
  hoverGroup.visible=false;threeFloorGroup.add(hoverGroup);threeFloorGroup.userData.hoverTile=hoverGroup;
- if(Number(activeFloorId)>0)batchOfficeArchitecture(threeFloorGroup);
+ batchOfficeArchitecture(threeFloorGroup);
  if(Number(activeFloorId)>0&&window.OfficeTowerCustomization)window.OfficeTowerCustomization.decorateOfficeFloor(THREE,threeFloorGroup,state.towerSkinId||"standard",n,activeFloorId);
- if(Number(activeFloorId)>0)batchOfficeArchitecture(threeFloorGroup);
+ batchOfficeArchitecture(threeFloorGroup);
 }
 function createITBranchModel(parent,o,kind){const g=createITBranchPrototype(kind);parent.add(g);g.position.set((Number(o.x)||0)+.5,0,(Number(o.y)||0)+.5);g.rotation.y=(Number(o.rot)||0)*Math.PI/2;return g;}
 function createBusinessBranchModel(parent,o,kind){const g=createBusinessBranchPrototype(kind);parent.add(g);g.position.set((Number(o.x)||0)+.5,0,(Number(o.y)||0)+.5);g.rotation.y=(Number(o.rot)||0)*Math.PI/2+(kind==="invest_terminal"?Math.PI:0);g.userData.branchModel=kind;return g;}
@@ -6673,7 +6673,7 @@ const officePerf={enabled:false,timer:0,started:0,frames:0,cpu:0,maxCpu:0,sample
 // Asynchronous GPU timer queries: never block on a GPU result.
 let officeGpuPending=null,officeGpuActive=null,officeGpuSum=0,officeGpuCount=0,officeGpuSupported=null;
 function officeGpuBegin(){
- if(!officePerf.enabled||towerOverviewActive||!threeRenderer||officeGpuPending||officeGpuActive)return;
+ if(!officePerf.enabled||towerOverviewActive||!threeRenderer||officeGpuPending||officeGpuActive||officeGpuSupported===false)return;
  try{const gl=threeRenderer.getContext(),ext=gl.getExtension("EXT_disjoint_timer_query_webgl2");officeGpuSupported=!!ext;if(!ext||gl.isContextLost())return;const query=gl.createQuery();if(!query)return;gl.beginQuery(ext.TIME_ELAPSED_EXT,query);officeGpuActive={gl,ext,query};}catch{officeGpuSupported=false;}
 }
 function officeGpuEnd(){
