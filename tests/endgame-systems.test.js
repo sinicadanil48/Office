@@ -81,6 +81,12 @@ function run() {
   assert.equal(state.treasuryReserve,0,"The new company cycle must start with an empty reserve after the old cycle capital is valued");
   assert.equal(endgame.ipo.lifetimeStars, offer.stars);
   assert.ok(endgame.ipo.unlockedSkins.includes("cyberpunk"), "The first IPO must unlock Cyberpunk");
+  state.balance = 999999;
+  assert.equal(ipo.canPerform(), false, "The second IPO must require $1,000,000 after the first rebirth");
+  state.balance = 1000000;
+  assert.equal(ipo.canPerform(), true, "The second IPO unlocks at its escalated $1,000,000 capital target");
+  assert.equal(Store.modifiers({ipo:{tree:{operating:2}}}).operatingCostMultiplier,0.88,"Permanent IPO operating perks reduce company overhead");
+  assert.equal(IPO.PERKS.operating.max,4,"Operating efficiency must have four permanent progression levels");
   assert.equal(ipo.setSkin("cyberpunk"), true);
   assert.equal(appliedSkin, "cyberpunk");
   assert.equal(ipo.buyPerk("attack").ok, true, "Prestige stars must purchase permanent shareholder perks");
