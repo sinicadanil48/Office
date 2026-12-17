@@ -27,14 +27,14 @@
   return clamp(list.reduce((sum,worker)=>sum+employeeProductivity(worker),0)/list.length,0,1);
  }
  const EMPLOYEE_SALARIES=Object.freeze({
-  desk:2.4,ceo:8,sysadmin:3.2,reception:1.6,manager:3.4,security:3.6,
-  itservice:4.2,itdev:5.8,itinfra:6.5,itsec:7.5,
-  agency_studio:3.2,agency_project:2.6,agency_contract_hub:4.8,
-  media_ads:3.1,media_studio:4.1,trade_terminal:3.5,invest_terminal:3.9
+  desk:3.8,ceo:10.5,sysadmin:4.4,reception:2.1,manager:4.5,security:4.8,
+  itservice:5.2,itdev:7,itinfra:7.5,itsec:8.5,
+  agency_studio:4.2,agency_project:3.8,agency_contract_hub:6.3,
+  media_ads:3.5,media_studio:4.5,trade_terminal:4.4,invest_terminal:4.8
  });
  const SPECIALIST_SALARIES=Object.freeze({
-  agency:Object.freeze({creative:1.35,account:1.7,analyst:1.8,producer:2.5}),
-  branch:Object.freeze({media_strategist:1.55,content_producer:2.2,trader:1.8,risk_analyst:2.2,investment_analyst:2.2,portfolio_manager:2.65})
+  agency:Object.freeze({creative:2,account:2.5,analyst:2.8,producer:3.6}),
+  branch:Object.freeze({media_strategist:2.2,content_producer:2.8,trader:2.5,risk_analyst:3,investment_analyst:3,portfolio_manager:3.6})
  });
  const EMPLOYEE_CAREER_XP=Object.freeze([0,900,3600,10800,25200,43200]);
  function employeeCareerLevel(xp){const value=Math.max(0,Number(xp)||0);let level=1;for(let i=1;i<EMPLOYEE_CAREER_XP.length;i++){if(value<EMPLOYEE_CAREER_XP[i])break;level=i+1;}return level;}
@@ -73,12 +73,14 @@
   agencyPayrollPerSecond=agencyResult.payroll;agencyCount=agencyResult.count;
   branchPayrollPerSecond=branchResult.payroll;branchCount=branchResult.count;
   const builtFloors=Math.max(0,Math.floor(Number(values.builtFloors)||0));
-  const utilitiesPerSecond=roundMoney(builtFloors*.22+poweredObjects*.035);
-  const maintenancePerSecond=roundMoney(assetValue*.000002);
+  // Operating costs scale with the real estate and equipment footprint.
+  // Wages are the main strategic pressure; utilities and maintenance stay predictable.
+  const utilitiesPerSecond=roundMoney(builtFloors*.32+poweredObjects*.055);
+  const maintenancePerSecond=roundMoney(assetValue*.0000045);
   const payrollPerSecond=roundMoney(deskPayrollPerSecond+officePayrollPerSecond+agencyPayrollPerSecond+branchPayrollPerSecond);
-  const facilityPerSecond=roundMoney(builtFloors*.18);
+  const facilityPerSecond=roundMoney(builtFloors*.35);
   const employees=employeeCount+agencyCount+branchCount;
-  return {employeeCount:employees,officeEmployeeCount:employeeCount,agencyCount,branchCount,deskCount,
+  return {employeeCount:employees,officeEmployeeCount:employeeCount,agencyCount,branchCount,deskCount,poweredObjects,
    deskPayrollPerSecond:roundMoney(deskPayrollPerSecond),officePayrollPerSecond:roundMoney(officePayrollPerSecond),
    agencyPayrollPerSecond,branchPayrollPerSecond,specialistPayrollPerSecond:roundMoney(officePayrollPerSecond+agencyPayrollPerSecond+branchPayrollPerSecond),
    payrollPerSecond,utilitiesPerSecond,maintenancePerSecond,facilityPerSecond,
@@ -211,8 +213,16 @@
   return {grossIncomePerSecond,netIncomePerSecond,expensesPerSecond,payrollPerSecond:payroll,
    utilitiesPerSecond:utilities,maintenancePerSecond:maintenance,facilityPerSecond:facility,
    employeeCount:Math.max(0,Math.floor(Number(values.employeeCount)||0)),
+   officeEmployeeCount:Math.max(0,Math.floor(Number(values.officeEmployeeCount)||0)),
+   agencyCount:Math.max(0,Math.floor(Number(values.agencyCount)||0)),
+   branchCount:Math.max(0,Math.floor(Number(values.branchCount)||0)),
+   deskCount:Math.max(0,Math.floor(Number(values.deskCount)||0)),
    deskPayrollPerSecond:roundMoney(Number(values.deskPayrollPerSecond)||0),
+   officePayrollPerSecond:roundMoney(Number(values.officePayrollPerSecond)||0),
+   agencyPayrollPerSecond:roundMoney(Number(values.agencyPayrollPerSecond)||0),
+   branchPayrollPerSecond:roundMoney(Number(values.branchPayrollPerSecond)||0),
    specialistPayrollPerSecond:roundMoney(Number(values.specialistPayrollPerSecond)||0),
+   operatingCostMultiplier,
    profitMarginPercent:grossIncomePerSecond>0?roundMoney(netIncomePerSecond/grossIncomePerSecond*100):0};
  }
  function capitalOperationProfile(kind,team={}){
