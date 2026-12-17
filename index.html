@@ -1257,7 +1257,7 @@ body.tower-overview-active #threeRoom{z-index:40!important;display:block!importa
  <div class="section-head"><div><h2>Задания</h2><span>АКТИВНЫЕ КОНТРАКТЫ · БОНУС-ЗАКАЗЫ · ПРОГРЕСС</span></div><span class="business-live-chip">LIVE</span></div>
  <p class="muted tasks-intro">Текущие заказы корпорации и дополнительные бонусные задания. Выполняйте контракты, чтобы получать выплаты, укреплять репутацию и развивать команду.</p>
  <div id="businessActive" class="business-stack"></div>
- <div class="tasks-footer"><b>Нужны новые задания?</b><span>Откройте каталог контрактов и специализаций.</span><button type="button" data-page="business">Открыть контракты</button></div>
+ <div class="tasks-footer"><b>Нужны новые задания?</b><span>Откройте каталог контрактов и специализаций.</span><button type="button" data-task-open-contracts>Открыть контракты</button></div>
 </section>
 <section class="page modal-page" id="page-ipo">
  <div id="officeEndgameIpo"></div>
@@ -8705,7 +8705,7 @@ function go(page){
  document.body.classList.toggle("development-fullscreen",page==="development");
  document.querySelectorAll(".page").forEach(p=>p.classList.toggle("active",p.id==="page-"+page));
  document.querySelectorAll(".nav-btn[data-page]").forEach(b=>b.classList.toggle("active",b.dataset.page===page));
- const secondary=["business","clan","top","exchange","settings"].includes(page),more=$("navMoreButton");
+ const secondary=["business","tasks","clan","top","exchange","settings"].includes(page),more=$("navMoreButton");
  if(more)more.classList.toggle("active",secondary);
  setNavMore(false);
  $("floorActions").style.display=page==="floor"&&!buildPreviewState?"flex":"none";
@@ -8713,7 +8713,7 @@ function go(page){
  if(page==="floor"){closeShop();draw();}
  if(floorPageActive||towerOverviewActive)requestThreeRender();else stopThreeRenderLoop();
  window.__officeShowPageCoach?.(page);
- if(page==="business")businessRender();
+ if(page==="business"||page==="tasks")businessRender();
  if(page==="ipo")officeEndgameUI?.render();
  if(page==="clan")officeClanUI?.render();
  if(page==="development")setTimeout(developmentCenter,60);
@@ -13192,3 +13192,11 @@ body.tower-overview-active #topHud{transform:translateX(-50%)!important;animatio
 #topHud .goal-line,#topHud #directorGoal{display:none!important}
 #page-tasks .business-stack{display:grid;gap:8px}
 </style>
+<script id="office-tasks-navigation-binding">
+document.addEventListener("click",event=>{
+ const button=event.target.closest("#page-tasks [data-task-open-contracts]");
+ if(!button)return;
+ event.preventDefault();
+ if(typeof go==="function")go("business");
+});
+</script>
