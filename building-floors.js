@@ -314,6 +314,21 @@
     return { built: officeFloors.length, max: MAX_FLOORS - 1, ids: officeFloors.map(floor => Number(floor.id)) };
   }
 
+  // Pick a useful first floor when inspecting another player's corporation.
+  // Prefer their saved active floor when it contains objects; otherwise show
+  // the populated office floor with the most content instead of an empty floor 01.
+  function guestStartFloor(floors, layouts = {}, preferredId = null) {
+    const offices = towerFloors(floors).filter(floor => floor?.built !== false);
+    if (!offices.length) return getFloor(floors, 0)?.id ?? 0;
+    const countObjects = floor => (Array.isArray(layouts?.[floor.id]) ? layouts[floor.id] : [])
+      .filter(item => item && typeof item === "object" && item.type !== "__meta" && item.type !== "boss").length;
+    const preferred = offices.find(floor => Number(floor.id) === Number(preferredId));
+    if (preferred && countObjects(preferred) > 0) return Number(preferred.id);
+    const populated = offices.filter(floor => countObjects(floor) > 0)
+      .sort((a, b) => countObjects(b) - countObjects(a) || Number(a.id) - Number(b.id));
+    return Number((populated[0] || preferred || offices[0]).id);
+  }
+
   // Floor 0 is a one-time starter room and is removed when the first office floor is purchased.
   function canVisitFloor(floors, id) {
     const wanted = numericId(id);
@@ -321,5 +336,5 @@
     return wanted !== 0 || towerProgress(floors).built === 0;
   }
 
-  return { MAX_FLOORS, COSTS, UPPER_FLOOR_GRID, normalize, nextPlan, purchase, getFloor, towerFloors, towerProgress, canVisitFloor };
+  return { MAX_FLOORS, COSTS, UPPER_FLOOR_GRID, normalize, nextPlan, purchase, getFloor, towerFloors, towerProgress, guestStartFloor, canVisitFloor };
 });
