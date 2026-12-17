@@ -266,7 +266,8 @@
    if(mode==="clan"){
     const clanTabs=isMember?[["overview","Обзор"],["members","Участники"],["districts","Территории"],["activity","Лига и активность"]]:[];
     const clanBar=isMember?'<div class="eg-tabbar eg-clan-subtabs">'+clanTabs.map(([id,label])=>'<button type="button" data-eg-clan-tab="'+id+'" class="'+(clanSubTab===id?"active":"")+'">'+label+'</button>').join("")+'</div>':"";
-    const clanContent=!isMember?renderVisitor():clanSubTab==="members"?renderMembers():clanSubTab==="districts"?renderMap():clanSubTab==="activity"?renderActivity():renderHolding();
+    const overviewOrMap=clanSubTab==="districts"?renderMap():renderHolding();
+    const clanContent=!isMember?renderVisitor():clanSubTab==="members"?renderMembers():clanSubTab==="activity"?renderActivity():overviewOrMap;
     rootNode.innerHTML='<div class="eg-shell eg-clan-shell"><div class="eg-heading"><div><small>КОРПОРАТИВНЫЕ СОЮЗЫ · МЕГАПОЛИС</small><h2>Клан</h2><p>Развивайте общую экономику, усиливайте команду и контролируйте районы города.</p></div><span class="eg-season">'+built+'/5 ЭТАЖЕЙ</span></div>'+demoToggle+clanBar+clanContent+renderModal()+'</div>';
     return;
    }
@@ -274,7 +275,8 @@
    const tabBar=tabs.map(([id,label])=>'<button type="button" data-eg-tab="'+id+'" class="'+(activeTab===id?"active":"")+'">'+label+'</button>').join("");
    const clanTabs=isMember?[["overview","Обзор"],["members","Участники"],["districts","Территории"],["activity","Лига и активность"]]:[];
    const clanBar=isMember?'<div class="eg-tabbar eg-clan-subtabs">'+clanTabs.map(([id,label])=>'<button type="button" data-eg-clan-tab="'+id+'" class="'+(clanSubTab===id?"active":"")+'">'+label+'</button>').join("")+'</div>':"";
-   const clanContent=!isMember?renderVisitor():clanSubTab==="members"?renderMembers():clanSubTab==="districts"?renderMap():clanSubTab==="activity"?renderActivity():renderHolding();
+   const overviewOrMap=clanSubTab==="districts"?renderMap():renderHolding();
+   const clanContent=!isMember?renderVisitor():clanSubTab==="members"?renderMembers():clanSubTab==="activity"?renderActivity():overviewOrMap;
    const content=activeTab==="ipo"?renderIpo():clanBar+clanContent;
    rootNode.innerHTML='<div class="eg-shell"><div class="eg-heading"><div><small>ENDGAME · КОРПОРАТИВНАЯ ЭВОЛЮЦИЯ</small><h2>Империя акционеров</h2><p>Проводите IPO отдельно, а клан развивайте вместе с участниками и захватывайте районы.</p></div><span class="eg-season">'+built+'/5 ЭТАЖЕЙ</span></div><div class="eg-tabbar">'+tabBar+'</div>'+demoToggle+content+renderModal()+'</div>';
   }
