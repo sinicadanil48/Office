@@ -4617,7 +4617,7 @@ function makeArchitecturalFloorMaterial(tier,n,skinId=state.towerSkinId||"standa
  }
  // A detached office and multiple exterior floors can own the same three maps.
  // Keep UVs immutable and release the maps with the last material using them.
- const material=new THREE.MeshStandardMaterial({color:0xffffff,map:textures.map,bumpMap:textures.bumpMap,bumpScale:.018,roughnessMap:textures.roughnessMap,roughness:textures.roughness,metalness:textures.metalness});
+ const material=new THREE.MeshBasicMaterial({color:0xffffff,map:textures.map});
  textures.owners=(textures.owners||0)+1;
  function releaseFloorMaps(){
   material.removeEventListener("dispose",releaseFloorMaps);
@@ -8079,8 +8079,12 @@ function officeRefreshShadows(){
   if(!node.castShadow||!(node.isMesh||node.isLine||node.isPoints))return;
   if(node.isSkinnedMesh||node.morphTargetInfluences||node.isInstancedMesh&&node.name!=="OfficeStaticArchitecture"){changed=true;}
   const g=node.geometry,materials=Array.isArray(node.material)?node.material:[node.material];
-  const signature=[g?.uuid,g?.attributes?.position?.version,g?.index?.version,node.instanceMatrix?.version,...materials.map(m=>m?[m.uuid,m.version,m.visible,m.side,m.shadowSide,m.alphaTest,m.opacity,m.map?.version,m.alphaMap?.version].join(":"):"")].join("|");
-  track(node,signature);
+  track(node);
+  const record=records.get(node),fields=record.fields||(record.fields=[]);let k=0;
+  const check=value=>{if(fields[k]!==value){changed=true;fields[k]=value;}k++;};
+  check(g);check(g?.attributes?.position?.version);check(g?.index?.version);check(node.instanceMatrix?.version);
+  for(const m of materials){check(m);check(m?.version);check(m?.visible);check(m?.side);check(m?.shadowSide);check(m?.alphaTest);check(m?.opacity);check(m?.map?.version);check(m?.alphaMap?.version);}
+  if(fields.length!==k){fields.length=k;changed=true;}
  });
  if(records.size!==count){changed=true;for(const node of records.keys())if(records.get(node).epoch!==epoch)records.delete(node);}
  officeShadowSnapshot=records;shadow.autoUpdate=false;shadow.needsUpdate=changed;
