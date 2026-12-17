@@ -60,8 +60,22 @@ assert.equal(first.ok,true);
 assert.equal(first.balance,1183);
 assert.equal(first.activeFloorId,1);
 assert.equal(first.floor.gridSize,7);
-assert.deepEqual(first.floorLayouts[1],[]);
+assert.deepEqual(first.floorLayouts[1].map(item=>item.id),["desk-0"],"the first office purchase must move the starter Garage furniture into floor 01");
 assert.equal(first.floorLayouts[0],undefined,"the first office purchase permanently deletes the Garage layout");
+assert.equal(first.floorLayouts[1][0].x,1,"Garage object coordinates are preserved when the new office is larger");
+assert.equal(first.floorLayouts[1][0].y,1);
+const largeGaragePurchase=Floors.purchase({
+  floors:[{id:0,name:"Гараж",gridSize:13,built:true}],
+  floorLayouts:{0:[
+    {id:"garage-far-desk",type:"desk",x:11,y:10},
+    {id:"garage-partition",type:"wall_partition",x:6,y:6,rot:0,edgeKey:"z:6:6"}
+  ]},
+  balance:20000,currentGridSize:13,now:150
+});
+assert.equal(largeGaragePurchase.ok,true);
+assert.equal(largeGaragePurchase.floorLayouts[1].length,2,"all Garage objects must survive downscaling into floor 01");
+assert.ok(largeGaragePurchase.floorLayouts[1].every(item=>item.x<=7&&item.y<=7),"migrated objects must fit the first office floor bounds");
+
 assert.deepEqual(first.floors.map(f=>f.id),[1]);
 assert.deepEqual(Floors.towerFloors(first.floors).map(f=>f.id),[1]);
 assert.deepEqual(Floors.towerProgress(first.floors),{built:1,max:5,ids:[1]});
