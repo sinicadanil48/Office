@@ -710,3 +710,5 @@ assert.ok(html.includes('const debrisBaySize=2,zoneStart=safeN-debrisBaySize') &
 assert.ok(html.includes("garageDebrisReservedZone(n)") && html.includes("const debris=garageDebrisReservedZone(n)") && html.includes("localX>debris.x-.08"), "Employee route planning and 3D movement keep desk-worker passages outside the rubbish bay");
 assert.ok(html.includes("cityMapSystem.js?v=20261215-holding-economy-v2") && html.includes("clanSystem.js?v=20261215-holding-economy-v2"), "The updated clan and district systems load with fresh WebView cache versions");
 assert.ok(endgameUiSource.includes("ЗАЧЕМ НУЖНО ПЕРЕРОЖДЕНИЕ") && endgameUiSource.includes("КАК РАБОТАЕТ КЛАН") && endgameUiSource.includes("ЗАЧЕМ ЗАВОЁВЫВАТЬ РАЙОНЫ"), "Each endgame tab explains why it exists and what its resources do");
+
+assert.ok(html.includes('<script src="./GridSystem.js?v=20261217-employee-access-width-v1"></script>'), "GridSystem updates must bypass stale Telegram WebView cache");
