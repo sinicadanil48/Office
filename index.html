@@ -10618,7 +10618,7 @@ if(!state.viewing){
     lastIncomeRecalcAt=now;
    }
    const flow=Number(cachedGameIncome)||0;
-   if(Math.abs(flow)>.0001){
+   if(Math.abs(flow)>.0001||cachedGameGrossIncome>.0001){
     const delta=flow*dt;
     if(delta>=0){
      const arrears=Math.max(0,Number(state.workforceArrears)||0),arrearsPaid=Math.min(delta,arrears);
