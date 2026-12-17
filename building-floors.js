@@ -202,7 +202,22 @@
       .filter(([id, entry]) => id === 0 || Number(entry.createdAt) > 0 || entry.built === true || entry.unlocked === true)
       .map(([id]) => id);
     const hasPurchasedOffice = purchasedFloorIds.some(id => id > 0) || populatedLayoutIds.some(id => id > 0);
-    if (hasPurchasedOffice) delete layouts[0];
+    if (hasPurchasedOffice) {
+      // If an older save still contains its placed objects in the starter Garage,
+      // move them into the first purchased office floor before retiring floor 0.
+      const firstOfficeId = Math.min(...[...purchasedFloorIds, ...populatedLayoutIds].filter(id => id > 0));
+      const garageObjects = Array.isArray(layouts[0]) ? layouts[0] : [];
+      const officeObjects = Array.isArray(layouts[firstOfficeId]) ? layouts[firstOfficeId] : [];
+      const hasObjects = items => items.some(item => item && typeof item === "object" && item.type !== "__meta" && item.type !== "boss");
+      if (firstOfficeId > 0 && hasObjects(garageObjects)) {
+        const signature = item => item?.id ? "id:" + String(item.id) : "json:" + JSON.stringify(item);
+        const known = new Set(officeObjects.map(signature));
+        const missing = garageObjects.filter(item => !known.has(signature(item)));
+        if (!hasObjects(officeObjects)) layouts[firstOfficeId] = garageObjects;
+        else if (missing.length) layouts[firstOfficeId] = [...officeObjects, ...missing];
+      }
+      delete layouts[0];
+    }
     const maxId = Math.max(0, ...populatedLayoutIds, ...purchasedFloorIds);
     const count = clamp(maxId + 1, 1, MAX_FLOORS);
     const firstFloorId = hasPurchasedOffice ? 1 : 0;
