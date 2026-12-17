@@ -93,7 +93,7 @@
     isAI:false,createdAt:dateValue(row.created_at),
     members,applications:(applicationRows||[]).map(app=>({
      id:String(app.id),playerId:String(app.player_id),username:String(app.username||"@директор"),
-     elo:safeInt(app.elo)||1000,prestige:safeInt(app.prestige),level:0,at:dateValue(app.created_at)
+     elo:safeInt(app.elo)||1000,prestige:safeInt(app.prestige),level:safeInt(app.level),at:dateValue(app.created_at)
     })),
     districtIds:[]
    };
