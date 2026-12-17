@@ -241,3 +241,317 @@ body.office-offers-open{overflow:hidden}
 #officeQuickPanel .employee-quick-career-max{display:block;margin-top:3px;color:#a8d9bd;font-size:7px;font-weight:900;letter-spacing:.04em}
 #officeQuickPanel .employee-quick-career-track{display:block;height:4px;max-width:180px;margin-top:4px;overflow:hidden;border-radius:6px;background:rgba(120,151,174,.18)}
 #officeQuickPanel .employee-quick-career-track i{display:block;height:100%;border-radius:6px;background:linear-gradient(90deg,#2c9d88,#81ddbf)}
+
+
+/* Office visual system — refined corporate navigation and contract market. */
+/* Keep the live HUD compact; make its hierarchy consistent with the rest of the tycoon UI. */
+#topHud{
+  border:1px solid rgba(111,178,190,.25)!important;
+  border-radius:17px!important;
+  background:
+    radial-gradient(ellipse at 2% 0%,rgba(55,137,143,.12),transparent 42%),
+    linear-gradient(145deg,rgba(13,28,44,.97),rgba(6,15,27,.97))!important;
+  box-shadow:0 13px 34px rgba(0,0,0,.42),inset 0 1px rgba(255,255,255,.065)!important;
+  backdrop-filter:blur(20px) saturate(1.15)!important;
+}
+#topHud .hud-head{align-items:center!important}
+#topHud .hud-brand{
+  position:relative!important;
+  min-height:25px!important;
+  padding-left:29px!important;
+  color:#90a8bb!important;
+  letter-spacing:.075em!important;
+}
+#topHud .hud-brand:before{
+  content:"O";position:absolute;left:0;top:50%;transform:translateY(-50%);
+  display:grid;place-items:center;width:22px;height:22px;border-radius:8px;
+  border:1px solid rgba(104,207,194,.38);
+  background:linear-gradient(145deg,rgba(50,119,119,.4),rgba(14,39,52,.92));
+  color:#9ce7d7;font:900 12px/1 "Manrope",sans-serif;
+  box-shadow:inset 0 1px rgba(255,255,255,.09),0 4px 12px rgba(0,0,0,.25);
+}
+#topHud .hud-brand b{color:#e6c17e!important;font-weight:900!important;letter-spacing:.015em!important}
+#topHud .hud-floor{
+  width:max-content;max-width:100%;justify-self:end;
+  padding:5px 8px!important;border:1px solid rgba(115,153,176,.2)!important;
+  border-radius:8px;background:rgba(95,133,156,.075);
+  color:#afc2d2!important;font-weight:800;letter-spacing:.045em;
+}
+#topHud .hud-head button{
+  border:1px solid rgba(111,158,179,.26)!important;
+  border-radius:9px!important;
+  background:linear-gradient(145deg,rgba(34,58,77,.92),rgba(17,34,50,.96))!important;
+  color:#d5e5ed!important;font-weight:800!important;
+  box-shadow:inset 0 1px rgba(255,255,255,.055)!important;
+}
+#topHud #towerOverviewOpen{border-color:rgba(91,194,179,.35)!important;color:#a8e8d8!important}
+#topHud #devButton{color:#a7bac8!important}
+#topHud .hud-stats .stat{
+  border:1px solid rgba(116,153,176,.19)!important;
+  background:linear-gradient(145deg,rgba(27,48,66,.9),rgba(12,27,42,.96))!important;
+  box-shadow:inset 0 1px rgba(255,255,255,.035)!important;
+}
+#topHud .hud-stats .stat:nth-child(1){border-color:rgba(95,198,177,.25)!important}
+#topHud .hud-stats .stat:nth-child(1) strong{color:#9fe4cf!important}
+#topHud .hud-stats .stat:nth-child(2) strong{color:#dce8f3!important}
+#topHud .hud-stats .stat:nth-child(3){border-color:rgba(220,180,112,.22)!important}
+#topHud .hud-stats .stat:nth-child(3) strong{color:#ebc987!important}
+#topHud #hudSynergyLine span{
+  border-color:rgba(113,158,178,.19)!important;
+  background:rgba(17,36,52,.72)!important;
+}
+#topHud .goal-line{
+  padding:5px 7px!important;border:1px solid rgba(112,155,177,.16);
+  border-radius:9px;background:rgba(5,15,26,.36);
+}
+#topHud .goal-line b{color:#a5e0d4!important}
+#topHud .goal-line button{
+  border:1px solid rgba(96,190,177,.28)!important;
+  border-radius:8px!important;background:rgba(40,105,101,.18)!important;
+  color:#b3e8dc!important;font-weight:900!important;
+}
+
+/* Quick-action rail: secondary destinations stay visually distinct from the main tabs. */
+#officeQuickActions{gap:7px!important}
+#officeQuickActions button{
+  border:1px solid rgba(114,157,179,.3)!important;
+  border-radius:13px!important;
+  background:linear-gradient(150deg,rgba(24,44,62,.97),rgba(7,19,32,.98))!important;
+  color:#d8e8ef!important;
+  box-shadow:0 8px 19px rgba(0,0,0,.36),inset 0 1px rgba(255,255,255,.06)!important;
+}
+#officeQuickActions button:hover{
+  border-color:rgba(98,213,195,.62)!important;
+  box-shadow:0 9px 22px rgba(0,0,0,.42),0 0 16px rgba(71,190,173,.12)!important;
+}
+#officeQuickActions [data-quick-offers]{
+  border-color:rgba(220,184,119,.48)!important;
+  background:linear-gradient(145deg,rgba(67,54,34,.97),rgba(27,27,27,.98))!important;
+  color:#f1d49a!important;
+}
+#officeQuickActions .office-quick-offer-count{
+  border-color:#f3dfb2!important;
+  background:linear-gradient(145deg,#e9c47c,#ad7938)!important;
+  color:#21190d!important;
+}
+
+/* Main bottom navigation: a compact floating dock with clear active-state feedback. */
+.bottom-nav{
+  border:1px solid rgba(107,164,181,.27)!important;
+  border-radius:20px!important;
+  background:linear-gradient(145deg,rgba(13,29,45,.97),rgba(5,13,24,.97))!important;
+  box-shadow:0 16px 38px rgba(0,0,0,.52),inset 0 1px rgba(255,255,255,.065)!important;
+  backdrop-filter:blur(22px) saturate(1.2)!important;
+}
+.bottom-nav .nav-btn{
+  position:relative!important;
+  border:1px solid transparent!important;
+  border-radius:13px!important;
+  color:#879bad!important;
+  transition:background .16s ease,color .16s ease,border-color .16s ease,transform .16s ease!important;
+}
+.bottom-nav .nav-btn .ni{
+  border-radius:9px!important;
+  color:inherit!important;
+  transition:background .16s ease,filter .16s ease!important;
+}
+.bottom-nav .nav-btn .ni svg{
+  stroke:currentColor!important;
+  filter:none!important;
+}
+.bottom-nav .nav-btn>span:last-child{
+  color:inherit!important;font-size:8px!important;font-weight:800!important;
+  letter-spacing:.025em;line-height:1.05!important;
+}
+.bottom-nav .nav-btn.active{
+  border-color:rgba(95,208,190,.28)!important;
+  background:linear-gradient(145deg,rgba(35,100,98,.3),rgba(16,54,59,.42))!important;
+  color:#9ce8d7!important;
+  box-shadow:inset 0 1px rgba(255,255,255,.055),0 4px 14px rgba(0,0,0,.18)!important;
+}
+.bottom-nav .nav-btn.active:before{
+  content:"";position:absolute;top:3px;left:50%;width:17px;height:2px;
+  transform:translateX(-50%);border-radius:3px;
+  background:linear-gradient(90deg,#67cdbd,#b3e8d9);
+  box-shadow:0 0 10px rgba(95,216,195,.42);
+}
+.bottom-nav .nav-btn.active .ni{
+  background:rgba(75,172,160,.12)!important;
+  filter:drop-shadow(0 0 7px rgba(89,210,190,.16))!important;
+}
+.bottom-nav .battle-nav-btn:not(.active){color:#a0a9b8!important}
+.bottom-nav .nav-more-trigger.active{
+  border-color:rgba(94,206,191,.3)!important;
+  color:#afe8df!important;background:rgba(34,103,103,.22)!important;
+}
+.nav-more-menu{
+  border:1px solid rgba(104,165,181,.3)!important;
+  border-radius:17px!important;
+  background:linear-gradient(155deg,rgba(18,38,55,.99),rgba(5,15,27,.99))!important;
+  box-shadow:0 20px 46px rgba(0,0,0,.58),inset 0 1px rgba(255,255,255,.06)!important;
+}
+.nav-more-link{
+  border-color:rgba(120,165,185,.1)!important;
+  border-radius:12px!important;
+  background:linear-gradient(145deg,rgba(34,58,76,.36),rgba(11,25,39,.48))!important;
+}
+.nav-more-link>span:first-child{
+  border:1px solid rgba(101,188,181,.16)!important;
+  background:rgba(51,131,129,.16)!important;color:#a5e7db!important;
+}
+.nav-more-link b{color:#e5edf3!important}
+.nav-more-link small{color:#91a8ba!important}
+.nav-more-link:hover{border-color:rgba(94,207,188,.27)!important;background:rgba(42,112,106,.16)!important}
+
+/* Offers & contracts: sharper hierarchy, readable rewards and clear primary actions. */
+#officeOfferModal{
+  background:rgba(2,7,13,.88)!important;
+  backdrop-filter:blur(16px) saturate(.8)!important;
+  -webkit-backdrop-filter:blur(16px) saturate(.8)!important;
+}
+.office-offer-surface{
+  position:relative!important;
+  width:min(620px,100%)!important;
+  border:1px solid rgba(113,177,183,.28)!important;
+  border-radius:21px!important;
+  background:
+    radial-gradient(ellipse at 100% 0%,rgba(61,147,143,.12),transparent 38%),
+    linear-gradient(155deg,#111e2a 0%,#080f18 100%)!important;
+  box-shadow:0 30px 90px rgba(0,0,0,.78),inset 0 1px rgba(255,255,255,.06)!important;
+}
+.office-offer-surface:before{
+  content:"";position:absolute;left:18px;right:18px;top:0;height:2px;
+  border-radius:0 0 3px 3px;
+  background:linear-gradient(90deg,transparent,rgba(103,215,196,.8),rgba(227,190,125,.55),transparent);
+  pointer-events:none;
+}
+.office-offer-header{
+  padding:17px 17px 13px!important;
+  border-color:rgba(114,160,177,.18)!important;
+  background:linear-gradient(145deg,rgba(21,42,58,.38),rgba(8,18,29,.12))!important;
+}
+.office-offer-heading>small{color:#80c8c0!important;letter-spacing:.17em!important}
+.office-offer-heading h2{
+  color:#f0f5f7!important;font-size:19px!important;
+  letter-spacing:-.025em;line-height:1.15!important;
+}
+.office-offer-heading>span{color:#9db0bd!important;max-width:42ch}
+.office-offer-count{
+  padding:6px 8px;border:1px solid rgba(102,207,186,.25);
+  border-radius:9px;background:rgba(47,126,112,.13);
+  color:#a5e3d2!important;font-size:8px!important;
+}
+.office-offer-close{
+  border-color:rgba(120,161,182,.3)!important;
+  border-radius:10px!important;
+  background:rgba(28,48,64,.78)!important;
+  color:#dce9ef!important;
+}
+.office-offer-tools{
+  padding:10px 16px 2px!important;
+  border-top:1px solid rgba(125,161,180,.08);
+  border-bottom:1px solid rgba(125,161,180,.09);
+}
+.office-offer-tools .business-offers-tools{gap:8px!important}
+.office-offer-tools #businessRefreshLabel{
+  color:#98b0bc!important;font-size:9px!important;font-weight:700;
+}
+.office-offer-tools #businessRefreshBtn{
+  min-height:34px!important;padding:7px 11px!important;
+  border:1px solid rgba(101,188,180,.28)!important;
+  border-radius:10px!important;
+  background:rgba(35,93,91,.19)!important;
+  color:#b7e7dd!important;font-weight:800!important;
+}
+.office-offer-list{padding:13px 15px 17px!important}
+#officeOfferModal #businessOffers{gap:11px!important}
+#officeOfferModal #businessOffers>.panel{
+  position:relative!important;overflow:hidden!important;
+  display:grid!important;gap:8px!important;
+  padding:14px 14px 13px 16px!important;margin:0!important;
+  border:1px solid rgba(112,157,180,.22)!important;
+  border-radius:16px!important;
+  background:linear-gradient(145deg,rgba(23,43,59,.97),rgba(10,23,36,.99))!important;
+  box-shadow:0 9px 22px rgba(0,0,0,.3),inset 0 1px rgba(255,255,255,.04)!important;
+}
+#officeOfferModal #businessOffers>.panel:before{
+  content:"";position:absolute;left:0;top:12px;bottom:12px;width:2px;
+  border-radius:0 3px 3px 0;background:linear-gradient(180deg,#67cdbb,#2d716d);
+  opacity:.86;pointer-events:none;
+}
+#officeOfferModal #businessOffers>.panel:first-child{
+  border-color:rgba(207,177,119,.32)!important;
+  background:linear-gradient(145deg,rgba(49,44,33,.52),rgba(12,24,35,.99))!important;
+}
+#officeOfferModal #businessOffers>.panel:first-child:before{
+  background:linear-gradient(180deg,#e7c27f,#a57d45)!important;
+}
+#officeOfferModal #businessOffers>.panel h3{
+  color:#edf4f6!important;font-size:13px!important;font-weight:900!important;
+}
+#officeOfferModal #businessOffers>.panel p{
+  margin:0!important;color:#a8bbc6!important;
+  font-size:10px!important;line-height:1.5!important;
+}
+#officeOfferModal #businessOffers>.panel .gold{
+  color:#edce91!important;font-size:13px!important;font-weight:900!important;
+  white-space:nowrap;
+}
+#officeOfferModal #businessOffers>.panel .green{
+  color:#8ee0c4!important;font-weight:800!important;
+}
+#officeOfferModal #businessOffers>.panel .row{
+  align-items:center!important;gap:10px!important;
+}
+#officeOfferModal #businessOffers>.panel .row small{
+  color:#95aab8!important;font-size:8px!important;line-height:1.45!important;
+}
+#officeOfferModal #businessOffers>.panel [data-agency-assign]{
+  min-height:29px!important;padding:6px 9px!important;
+  border:1px solid rgba(115,161,183,.2)!important;
+  border-radius:9px!important;background:rgba(22,42,57,.9)!important;
+  color:#d3e2e8!important;font-size:9px!important;font-weight:800!important;
+}
+#officeOfferModal #businessOffers>.panel [data-agency-assign]:not(:disabled):hover{
+  border-color:rgba(102,213,194,.5)!important;background:rgba(42,108,102,.28)!important;
+}
+#officeOfferModal #businessOffers button.primary[data-business-accept]:not(:disabled),
+#officeOfferModal #businessOffers button.primary[data-business-claim]:not(:disabled){
+  min-height:35px!important;padding:8px 12px!important;
+  border:1px solid rgba(154,224,208,.42)!important;
+  border-radius:10px!important;
+  background:linear-gradient(135deg,#83d9c6,#49a995)!important;
+  color:#08221e!important;font-size:10px!important;font-weight:900!important;
+  box-shadow:0 6px 16px rgba(47,159,137,.16),inset 0 1px rgba(255,255,255,.35)!important;
+}
+#officeOfferModal #businessOffers button.primary[data-business-accept]:disabled{
+  border-color:rgba(119,139,154,.2)!important;
+  background:rgba(70,87,100,.32)!important;color:#8495a2!important;
+  box-shadow:none!important;
+}
+#officeOfferModal #businessOffers button.primary[data-open-development]{
+  background:linear-gradient(135deg,#e8c27d,#bd914e)!important;
+  color:#23190b!important;
+}
+#officeOfferModal #businessOffers button:focus-visible,
+#officeOfferModal .office-offer-close:focus-visible,
+#officeOfferModal #businessRefreshBtn:focus-visible{
+  outline:2px solid #8ce2d2!important;outline-offset:3px!important;
+}
+#officeOfferModal .office-offer-list{scrollbar-color:#506979 transparent!important}
+@media(max-width:430px){
+  #officeOfferModal{padding:calc(7px + env(safe-area-inset-top)) 7px calc(7px + env(safe-area-inset-bottom))!important}
+  .office-offer-surface{border-radius:17px!important}
+  .office-offer-header{padding:12px 11px 10px!important}
+  .office-offer-heading h2{font-size:15px!important}
+  .office-offer-heading>span{font-size:9px!important}
+  .office-offer-list{padding:10px 9px 13px!important}
+  #officeOfferModal #businessOffers>.panel{padding:11px 10px 11px 13px!important;gap:7px!important}
+  #officeOfferModal #businessOffers>.panel .row{gap:7px!important}
+  #officeOfferModal #businessOffers>.panel .row small{font-size:7px!important}
+  #officeOfferModal #businessOffers button.primary[data-business-accept]:not(:disabled){min-height:33px!important;padding:7px 9px!important;font-size:9px!important}
+}
+@media(prefers-reduced-motion:reduce){
+  .bottom-nav .nav-btn,#officeQuickActions button{transition:none!important}
+  .nav-more-menu{transition:none!important}
+}
