@@ -2125,7 +2125,7 @@ function businessRenderFinancials(finance=companyFinancialsFor()){
  if(readout){
   const facility=finance.utilitiesPerSecond+finance.maintenancePerSecond+finance.facilityPerSecond;
   const arrears=Math.max(0,Number(state.workforceArrears)||0),freeCash=Math.max(0,Number(state.balance)||0);
-  const expenseRate=Math.max(0,Number(finance.expensesPerSecond)||0),coverage=expenseRate>0?freeCash/expenseRate:Infinity;
+  const expenseRate=Math.max(0,Number(finance.expensesPerSecond)||0),arrearsPenaltyThreshold=Math.max(100,expenseRate*60),coverage=expenseRate>0?freeCash/expenseRate:Infinity;
   const coverageLabel=!Number.isFinite(coverage)?"Не ограничено":coverage>=86400?Math.floor(coverage/86400)+" д "+Math.floor(coverage%86400/3600)+" ч":coverage>=3600?Math.floor(coverage/3600)+" ч "+Math.floor(coverage%3600/60)+" мин":coverage>=60?Math.floor(coverage/60)+" мин "+Math.floor(coverage%60)+" сек":Math.floor(coverage)+" сек";
   readout.innerHTML='<div class="business-tycoon-finance-head"><div><small>ФИНАНСОВАЯ МОДЕЛЬ КОРПОРАЦИИ</small><b>Движение капитала</b></div><span>ЧИСТЫЙ ПОТОК</span></div>'+
    '<div class="business-finance-grid">'+
@@ -2135,8 +2135,8 @@ function businessRenderFinancials(finance=companyFinancialsFor()){
     '<div><small>РЕНТАБЕЛЬНОСТЬ</small><b>'+Math.round(finance.profitMarginPercent)+'%</b></div>'+
     '<div class="net"><small>ЧИСТАЯ ПРИБЫЛЬ / СЕК</small><b class="'+(finance.netIncomePerSecond>=0?"positive":"negative")+'">'+moneyFlowRate(finance.netIncomePerSecond)+'/сек</b></div>'+
    '</div>'+
-   '<div class="business-tycoon-finance-foot"><span>Штат: '+(finance.employeeCount||0)+' · IT-места: '+(finance.deskCount||0)+'</span><span>Свободный капитал: '+money(freeCash)+'</span><span>Ликвидность: '+coverageLabel+' расходов</span><span>Непокрытые расходы: '+money(arrears)+'</span></div>'+
-   '<p>Зарплаты, коммунальные расходы, содержание этажей и обслуживание оборудования списываются постоянно. При нехватке денег неоплаченная сумма накапливается как задолженность и погашается будущей прибылью.</p>';
+   '<div class="business-tycoon-finance-foot"><span>Штат: '+(finance.employeeCount||0)+' · IT-места: '+(finance.deskCount||0)+'</span><span>Свободный капитал: '+money(freeCash)+'</span><span>Ликвидность: '+coverageLabel+' расходов</span><span>Непокрытые расходы: '+money(arrears)+'</span><span>Порог штрафа репутации: '+money(arrearsPenaltyThreshold)+'</span></div>'+
+   '<p>Зарплаты, коммунальные расходы, содержание этажей и обслуживание оборудования списываются постоянно. При нехватке денег неоплаченная сумма накапливается как задолженность и погашается будущей прибылью.'+(arrears>=arrearsPenaltyThreshold?' Просрочка выше порога снижает репутацию на 0,5 пункта за минуту.':' До порога просрочки репутационного штрафа осталось '+money(Math.max(0,arrearsPenaltyThreshold-arrears))+'.')+'</p>';
  }
  businessRenderCapital(finance);businessRenderDemand();
 }
@@ -2201,7 +2201,8 @@ function companyWorkforceTick(now=Date.now()){
   if(person?.assigned===false||!branchWorking.has(person?.id))return;
   gainCareer(person,15);
  });
- if(changed){
+ const arrearsPenalty=companyWorkforceArrearsTick(now);
+ if(changed||arrearsPenalty>0){
   save();
   if(levelUps){
    updateUI();
@@ -2209,12 +2210,28 @@ function companyWorkforceTick(now=Date.now()){
    if(quickPanel?.classList.contains("show")&&quickPanel.dataset.kind==="employee")officeOpenQuickPanel("employee");
    toast(levelUps===1?"Сотрудник повысил квалификацию":"Повысили квалификацию сотрудников: "+levelUps);
   }
+  if(arrearsPenalty>0){
+   if($("page-business")?.classList.contains("active"))businessRender();
+   toast("Просрочка расходов снизила репутацию на "+(arrearsPenalty*.5).toFixed(1)+" п.");
+  }
   if(now-lastWorkforceXpCloudSyncAt>=60000){
    lastWorkforceXpCloudSyncAt=now;
    if(db)syncPlayer(false);
   }
  }
  return trained;
+}
+function companyWorkforceArrearsTick(now=Date.now()){
+ const arrears=Math.max(0,Number(state.workforceArrears)||0);
+ const finance=companyFinancialsFor(now),threshold=Math.max(100,Math.max(0,Number(finance.expensesPerSecond)||0)*60);
+ if(arrears<threshold){state.workforceArrearsLastPenaltyAt=now;return 0;}
+ const last=Math.max(0,Number(state.workforceArrearsLastPenaltyAt)||now),elapsed=Math.max(0,now-last);
+ if(elapsed<60000)return 0;
+ const minutes=Math.min(5,Math.floor(elapsed/60000));
+ if(minutes<=0)return 0;
+ state.workforceArrearsLastPenaltyAt=now;
+ businessAdjustReputation(-.5*minutes,"unpaid_payroll");
+ return minutes;
 }
 let lastWorkforceXpCloudSyncAt=0;
 setInterval(officeIncidentTick,15000);
