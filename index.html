@@ -6446,7 +6446,11 @@ function officeOpenQuickPanel(kind){
   panel.addEventListener("click",event=>{
    if(event.target===panel||event.target.closest("[data-quick-close]")){panel.classList.remove("show");return;}
    const daily=event.target.closest("[data-daily-claim]");if(daily){officeClaimDaily();return;}
-   const claim=event.target.closest("[data-achievement-claim]");if(claim)officeClaimAchievement(claim.dataset.achievementClaim);
+   const claim=event.target.closest("[data-achievement-claim]");if(claim){officeClaimAchievement(claim.dataset.achievementClaim);return;}
+   const agencyHire=event.target.closest("[data-agency-hire]");
+   if(agencyHire){businessAgencyHire(agencyHire.dataset.agencyHire);officeOpenQuickPanel("employee");return;}
+   const agencyDevelopment=event.target.closest("[data-open-agency-development]");
+   if(agencyDevelopment){panel.classList.remove("show");go("development");developmentSelectNode("agency");return;}
   });
  }
  const title=$("officeQuickTitle"),content=$("officeQuickContent");
@@ -6455,7 +6459,12 @@ function officeOpenQuickPanel(kind){
   title.textContent="Работники корпорации";
   const totalMod10=total%10,totalMod100=total%100,totalLabel=totalMod10===1&&totalMod100!==11?"сотрудник":totalMod10>=2&&totalMod10<=4&&(totalMod100<12||totalMod100>14)?"сотрудника":"сотрудников";
   const rows=roster.map(person=>'<div class="office-quick-row"><span class="office-quick-icon">'+person.icon+'</span><div><b>'+escapeHtml(person.name)+'</b><small>'+escapeHtml(person.department+" · "+person.location)+'</small></div><strong class="employee-quick-status'+(person.status==="Не назначен"?" is-idle":"")+'">'+escapeHtml(person.status)+'</strong></div>').join("");
-  content.innerHTML='<section class="employee-quick-hero"><div class="employee-quick-avatar">👨‍💼</div><div><small>КОМАНДА КОРПОРАЦИИ</small><b>'+(total?total+" "+totalLabel:"Команда пока не создана")+'</b><span>'+(total?"Список сотрудников со всех этажей и из всех бизнес-направлений":"Построй рабочие места и нанимай специалистов, чтобы расширять штат.")+'</span></div></section><div class="employee-quick-stats"><div><small>СОТРУДНИКИ</small><b>'+total+'</b></div><div><small>АКТИВНЫЕ</small><b>'+active+'</b></div><div><small>ОТДЕЛЫ</small><b>'+departments+'</b></div></div>'+(rows?'<div class="employee-quick-list">'+rows+'</div>':'<div class="office-quick-summary">Пока в корпорации нет сотрудников. Начни с IT-стола или стойки ресепшена.</div>');
+  const development=Array.isArray(state.developmentProgress)?state.developmentProgress:[];
+  const agencyStaff=businessAgencyStaff(),agencyUnlocked=development.includes("agency");
+  const agencyHiring=agencyUnlocked
+   ?'<section class="agency-hiring-panel"><div class="agency-hiring-head"><div><b>НАЙМ · АГЕНТСТВО</b><small>'+agencyStaff.length+' / 4 специалистов · специалисты усиливают клиентские контракты</small></div><span>🤝</span></div>'+AGENCY_STAFF_ROLES.map(role=>{const hired=agencyStaff.some(person=>person.role===role.id),available=businessAgencyRoleUnlocked(role),canHire=available&&!hired&&agencyStaff.length<4&&state.balance>=role.cost,status=hired?"Уже в штате":!available?"Требуется: "+(DEVELOPMENT_NODES.find(node=>node.id===role.requires)?.title||role.requires):agencyStaff.length>=4?"Лимит команды достигнут":state.balance<role.cost?"Недостаточно средств":money(role.cost);return '<article class="agency-hiring-row"><div class="agency-hiring-icon">'+escapeHtml(role.icon)+'</div><div class="agency-hiring-copy"><b>'+escapeHtml(role.name)+'</b><small>'+escapeHtml(role.desc)+'</small><span>'+escapeHtml(status)+'</span></div>'+(hired?'<span class="agency-hired-chip">Нанят</span>':'<button type="button" data-agency-hire="'+escapeHtml(role.id)+'" '+(canHire?'':'disabled')+'>Нанять</button>')+'</article>';}).join("")+'</section>'
+   :'<section class="agency-hiring-panel agency-hiring-locked"><div class="agency-hiring-head"><div><b>НАЙМ · АГЕНТСТВО</b><small>Найм откроется после изучения специализации «Агентство».</small></div><span>🔒</span></div><button type="button" data-open-agency-development>ОТКРЫТЬ НА КАРТЕ РАЗВИТИЯ</button></section>';
+  content.innerHTML='<section class="employee-quick-hero"><div class="employee-quick-avatar">👨‍💼</div><div><small>КОМАНДА КОРПОРАЦИИ</small><b>'+(total?total+" "+totalLabel:"Команда пока не создана")+'</b><span>'+(total?"Список сотрудников со всех этажей и из всех бизнес-направлений":"Построй рабочие места и нанимай специалистов, чтобы расширять штат.")+'</span></div></section><div class="employee-quick-stats"><div><small>СОТРУДНИКИ</small><b>'+total+'</b></div><div><small>АКТИВНЫЕ</small><b>'+active+'</b></div><div><small>ОТДЕЛЫ</small><b>'+departments+'</b></div></div>'+(rows?'<div class="employee-quick-list" aria-label="Список работников корпорации">'+rows+'</div>':'<div class="office-quick-summary">Пока в корпорации нет сотрудников. Начни с IT-стола или стойки ресепшена.</div>')+agencyHiring;
  }else if(kind==="daily"){
   const d=officeDailyStatus();title.textContent="Ежедневная награда";
   const days=Array.from({length:7},(_,i)=>'<span class="'+(i<Math.min(7,d.streak)?"done":"")+'"><i></i><small>ДЕНЬ '+(i+1)+'</small></span>').join("");
@@ -6508,8 +6517,8 @@ function officeInviteColleague(){
  panel.classList.add("show");haptic();
 }
 function officeInitQuickActions(){
- const actions=document.createElement("div");actions.id="officeQuickActions";actions.innerHTML='<button type="button" data-quick-employee aria-label="Работник" title="Работник">👤</button><button type="button" aria-label="Достижения" title="Достижения">🏆</button><button type="button" aria-label="Ежедневный бонус" title="Ежедневный бонус">🎁</button><button type="button" data-quick-tutorial aria-label="Обучение" title="Обучение">📘</button>';
- actions.querySelector("[data-quick-employee]").addEventListener("click",()=>officeOpenQuickPanel("employee"));actions.children[1].addEventListener("click",()=>officeOpenQuickPanel("achievements"));actions.children[2].addEventListener("click",()=>officeOpenQuickPanel("daily"));actions.querySelector("[data-quick-tutorial]").addEventListener("click",()=>window.__officeTutorialReplay?.());document.body.appendChild(actions);
+ const actions=document.createElement("div");actions.id="officeQuickActions";actions.innerHTML='<button type="button" data-quick-employee aria-label="Работники корпорации" title="Работники корпорации">👤</button><button type="button" data-quick-ipo aria-label="Перерождение" title="Перерождение">♻️</button><button type="button" data-quick-achievements aria-label="Достижения" title="Достижения">🏆</button><button type="button" data-quick-daily aria-label="Ежедневный бонус" title="Ежедневный бонус">🎁</button><button type="button" data-quick-tutorial aria-label="Обучение" title="Обучение">📘</button>';
+ actions.querySelector("[data-quick-employee]").addEventListener("click",()=>officeOpenQuickPanel("employee"));actions.querySelector("[data-quick-ipo]").addEventListener("click",()=>go("ipo"));actions.querySelector("[data-quick-achievements]").addEventListener("click",()=>officeOpenQuickPanel("achievements"));actions.querySelector("[data-quick-daily]").addEventListener("click",()=>officeOpenQuickPanel("daily"));actions.querySelector("[data-quick-tutorial]").addEventListener("click",()=>window.__officeTutorialReplay?.());document.body.appendChild(actions);
  $("inviteColleagues")?.addEventListener("click",officeInviteColleague);
  $("playerAchievements")?.addEventListener("click",()=>officeOpenQuickPanel("achievements"));
  $("playerDailyBonus")?.addEventListener("click",()=>officeOpenQuickPanel("daily"));
@@ -12409,6 +12418,34 @@ body.floor-scene-transition #threeRoom{filter:blur(1.1px) brightness(1.14);opaci
 @media(max-width:360px){#page-business .business-summary-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}.business-payroll-breakdown{display:block;color:#8199ad;font-size:7px;line-height:1.3;margin-top:3px}
 </style>
 <script src="./office-tycoon-overhaul.js?v=20261217-tycoon-ui-v1"></script>
+
+<style id="office-left-nav-business-contracts-and-staff-v1">
+/* The employee roster scrolls independently so its summary and agency hiring remain accessible. */
+#officeQuickPanel .employee-quick-list{max-height:min(42vh,420px);overflow-y:auto;overscroll-behavior:contain;padding-right:6px;scrollbar-width:thin;scrollbar-color:#526b88 transparent}
+#officeQuickPanel .employee-quick-list::-webkit-scrollbar{width:5px}
+#officeQuickPanel .employee-quick-list::-webkit-scrollbar-thumb{background:#526b88;border-radius:8px}
+#officeQuickPanel .agency-hiring-panel{margin-top:14px;padding:12px;border:1px solid #344d68;border-radius:14px;background:linear-gradient(145deg,#17263b,#0b1424);color:#f8fafc}
+#officeQuickPanel .agency-hiring-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:8px}
+#officeQuickPanel .agency-hiring-head b{display:block;color:#f8fafc;font-size:10px;letter-spacing:.08em}
+#officeQuickPanel .agency-hiring-head small{display:block;color:#9eb0c8;font-size:10px;margin-top:3px;line-height:1.4}
+#officeQuickPanel .agency-hiring-head>span{font-size:20px}
+#officeQuickPanel .agency-hiring-row{display:grid;grid-template-columns:34px minmax(0,1fr) auto;gap:9px;align-items:center;padding:9px 0;border-top:1px solid #293d56}
+#officeQuickPanel .agency-hiring-icon{display:grid;place-items:center;width:32px;height:32px;border-radius:10px;background:#223750;font-size:17px}
+#officeQuickPanel .agency-hiring-copy{min-width:0}
+#officeQuickPanel .agency-hiring-copy b{display:block;color:#eef4fb;font-size:11px}
+#officeQuickPanel .agency-hiring-copy small{display:block;color:#9eb0c8;font-size:9px;line-height:1.35;margin-top:2px}
+#officeQuickPanel .agency-hiring-copy span{display:block;color:#e8c887;font-size:9px;margin-top:3px}
+#officeQuickPanel .agency-hiring-row button,#officeQuickPanel .agency-hiring-locked button{border:1px solid #52718d;border-radius:9px;padding:7px 9px;background:#20374f;color:#eaf3fb;font-size:9px;font-weight:900}
+#officeQuickPanel .agency-hiring-row button:disabled{opacity:.42}
+#officeQuickPanel .agency-hired-chip{color:#7ee0b6;font-size:9px;font-weight:900}
+#officeQuickPanel .agency-hiring-locked button{width:100%;margin-top:8px}
+#businessOffers>.panel,#businessOffers .panel{background:linear-gradient(150deg,#17263b,#0b1424)!important;border:1px solid #344d68!important;color:#f8fafc!important;box-shadow:0 12px 28px rgba(0,0,0,.24)!important}
+#businessOffers .panel h3,#businessOffers .panel b{color:#f1f5f9}
+#businessOffers .panel .muted{color:#a7b8cc}
+#businessOffers .panel .green{color:#76dfb8}
+#businessOffers .panel .gold{color:#f4cf88}
+#businessOffers .panel button[data-agency-assign]{color:#eaf2fb!important;background:#1a3048!important;border-color:#3a5874!important}
+</style>
 </body>
 </html>
 <style id="office-gameplay-balance-and-layout-polish">
