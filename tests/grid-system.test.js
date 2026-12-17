@@ -122,7 +122,7 @@ assert.equal(debrisAccessGrid.canPlace("coffee",{x:1,y:1,w:1,h:1},0).reason,"blo
 assert.equal(debrisAccessGrid.canPlace("foodmachine",{x:1,y:1,w:1,h:.5},0).reason,"blocked-access-zone","food machine front cell must stay clear");
 assert.equal(debrisAccessGrid.canPlace("watercooler",{x:1,y:1,w:.5,h:.5},0).reason,"blocked-access-zone","water cooler front cell must stay clear");
 const passageOnlyGrid=new Grid(5);
-passageOnlyGrid.setAccessExclusionZones([{x:1,y:2.5,w:.5,h:.5}],["itservice"]);
+passageOnlyGrid.setAccessExclusionZones([{x:1,y:2.5,w:.5,h:.5}],["itservice","sysadmin"]);
 assert.equal(passageOnlyGrid.canPlace("itservice",{x:1,y:1,w:1,h:1},0).reason,"blocked-access-zone","functional service units retain their reserved second passage cell");
 assert.equal(passageOnlyGrid.canPlace("sysadmin",{x:1,y:1,w:1,h:1},0).reason,"blocked-access-zone","employee workstation passage width must match the IT workstation passage strip");
 const unrelatedFurnitureGrid=new Grid(5);
