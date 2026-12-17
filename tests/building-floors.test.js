@@ -261,6 +261,27 @@ const guestGarageLayoutRecovery = Floors.restoreGuestRootLayout({
 assert.equal(guestGarageLayoutRecovery.floorLayouts[1][0].id,"garage-saved-desk","legacy Garage arrays must recover into an empty built first floor");
 assert.equal(guestGarageLayoutRecovery.floorLayouts[0],undefined,"recovered Garage objects must not render twice");
 assert.equal(guestGarageLayoutRecovery.activeFloorId,1);
+
+const guestLargeGarageRecovery = Floors.restoreGuestRootLayout({
+  buildingFloors:[{id:0,name:"Гараж",gridSize:13,built:true},{id:1,name:"Этаж 1",gridSize:7,built:true,createdAt:100}],
+  floorLayouts:{0:[
+    {id:"old-garage-far-desk",type:"desk",x:11,y:10},
+    {id:"old-garage-plant",type:"plant_palm",x:12,y:12}
+  ],1:[]},
+  activeFloorId:1,
+  gridSize:13,
+  layout:[]
+});
+assert.equal(guestLargeGarageRecovery.floorLayouts[1].length,2,"expanded Garage furniture must migrate into the office even for existing tower profiles");
+assert.ok(guestLargeGarageRecovery.floorLayouts[1].every(item=>item.x<=7&&item.y<=7),"legacy Garage furniture must be remapped inside the 7x7 office floor");
+assert.equal(guestLargeGarageRecovery.floorLayouts[0],undefined);
+
+const normalizedLargeGarageRecovery = Floors.normalize({
+  buildingFloors:[{id:0,name:"Гараж",gridSize:13,built:true},{id:1,name:"Этаж 1",gridSize:7,built:true,createdAt:100}],
+  floorLayouts:{0:[{id:"normalized-far-desk",type:"desk",x:11,y:10}],1:[]},
+  activeFloorId:1,gridSize:7
+});
+assert.ok(normalizedLargeGarageRecovery.floorLayouts[1].every(item=>item.x<=7&&item.y<=7),"normalization must downscale legacy Garage coordinates into the office bounds");
 const garageWithHigherActiveFloor = Floors.restoreGuestRootLayout({
   buildingFloors:[{id:1,built:true},{id:2,built:true}],
   floorLayouts:{0:[{id:"garage-to-floor-one",type:"desk",x:2,y:2}],1:[],2:[{id:"floor-two-desk",type:"desk",x:3,y:3}]},
