@@ -2096,7 +2096,7 @@ function businessRenderFinancials(finance=companyFinancialsFor()){
  const set=(id,value)=>{const el=$(id);if(el)el.textContent=value;};
  set("businessBaseIncome",moneyRate(finance.grossIncomePerSecond)+"/сек");
  set("businessPayroll",moneyRate(finance.payrollPerSecond)+"/сек");
- set("businessPayrollBreakdown","IT-столы "+moneyRate(finance.deskPayrollPerSecond)+"/сек · остальные сотрудники "+moneyRate(finance.specialistPayrollPerSecond)+"/сек · "+(finance.employeeCount+finance.agencyCount+finance.branchCount)+" сотрудников");
+ set("businessPayrollBreakdown","IT-столы "+moneyRate(finance.deskPayrollPerSecond)+"/сек · остальные сотрудники "+moneyRate(finance.specialistPayrollPerSecond)+"/сек · "+finance.employeeCount+" сотрудников");
  set("businessUtilities",moneyRate(finance.utilitiesPerSecond)+"/сек");
  set("businessMaintenance",moneyRate(finance.maintenancePerSecond+finance.facilityPerSecond)+"/сек");
  const net=$("businessNetIncome");
@@ -11715,7 +11715,7 @@ body.office-intro-playing #officeGrowthCinematic{display:block!important;visibil
 #officeTutorial button{min-height:32px;padding:7px 10px;font-size:9px}
 @media(max-width:390px){#officeTutorial .tutorial-card{top:calc(154px + env(safe-area-inset-top));padding:9px 10px;width:calc(100vw - 16px)}#officeTutorial h2{font-size:13px}#officeTutorial p{font-size:9px}#officeTutorial .tutorial-visual{height:54px;margin:3px 0 6px}}
 @media(max-height:700px){#officeTutorial .tutorial-card{top:calc(112px + env(safe-area-inset-top));max-height:44vh}#officeTutorial .tutorial-visual{height:45px;margin:3px 0 5px}}
-#officeRepairCoach{display:none;position:fixed;z-index:99960;top:calc(184px + env(safe-area-inset-top));left:10px;right:10px;pointer-events:none}
+#officeRepairCoach{display:none;position:fixed;z-index:99960;top:calc(196px + env(safe-area-inset-top));left:10px;right:10px;pointer-events:none}
 #officeRepairCoach.show{display:block}
 #officeRepairCoach .repair-coach-card{width:min(420px,100%);margin:0 auto;padding:10px 12px 11px;border:1px solid rgba(232,174,79,.78);border-radius:14px;background:linear-gradient(145deg,rgba(40,34,25,.97),rgba(17,26,38,.97));box-shadow:0 12px 34px #0009,0 0 22px rgba(245,185,66,.16);backdrop-filter:blur(16px);pointer-events:auto}
 #officeRepairCoach .repair-coach-heading{display:flex;align-items:center;gap:7px;color:#ffdc9b;font-size:9px;letter-spacing:.08em}
