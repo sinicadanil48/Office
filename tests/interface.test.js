@@ -545,6 +545,11 @@ assert.ok((citySource.match(/var specs = \[/g)||[]).length===1 && nearbyBuilding
 assert.ok(html.includes('tower-customization.js') && html.includes('OfficeTowerCustomization.normalize(state)'), "Unified architecture and territory profile state is loaded and normalized");
 assert.ok(html.includes('unlockedAccessories') && html.includes('towerSkinId'), "Local and cloud snapshots persist the selected architecture and territory");
 assert.ok(html.includes('function officeEnterGuestProfile(record)') && html.includes('function officeExitGuestProfile()'), "Guest profile switching preserves and restores the local player state");
+assert.ok(html.includes('Fresh guest profile fetch failed; using cached leaderboard profile') && html.includes('officeCloudRequest("profile",{targetPlayerId:id})'), "Visiting another player must fetch their latest saved layout instead of relying on an old leaderboard snapshot");
+assert.ok(html.includes('OfficeBuildingFloors.guestStartFloor(guestFloors,guestLayouts,savedActive)'), "Guest visit must open the saved or most populated office floor, not always floor 01");
+assert.ok(html.includes('rebuildThreeScene();fitLargeFloorCamera();') && html.includes('floorPageActive=true;applyEndgameTowerSkin(state.towerSkinId)'), "Guest visit must render the selected floor interior immediately");
+assert.ok(html.includes('!hasSavedActiveFloor&&!hasPopulatedOfficeLayout&&Number(decoded.floorTier)>0&&rootLayoutHasObjects'), "Legacy guest profiles without floor metadata must migrate their saved office objects to floor 01");
+assert.ok(floorSource.includes("function guestStartFloor(") && floorSource.includes("const populated = offices.filter"), "Floor helper must prefer populated floors during guest inspection");
 assert.ok(html.includes('officeCloudRequest("profile"') && cloudSource.includes('case "profile"'), "Guest player profiles can be loaded through the authenticated read-only cloud action");
 assert.ok(html.includes('function officeGuestBackToOverview()') && html.includes('towerOverviewActive)return true'), "Back from a guest floor returns to the guest tower overview without exiting the visit");
 assert.ok(html.includes('data-visit-player') && html.includes('OfficeVisitPlayer'), "Leaderboard, holding members and chat messages expose a shared guest visit action");
