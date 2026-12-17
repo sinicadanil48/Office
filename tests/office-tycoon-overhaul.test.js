@@ -10,8 +10,8 @@ const battle = read("tower-battle-three.js");
 const ci = read(".github/workflows/ci.yml");
 const pkg = JSON.parse(read("package.json"));
 
-assert.ok(html.includes('office-tycoon-overhaul.css?v=20261217-tycoon-ui-v1'), "The compact Tycoon interface stylesheet must be loaded");
-assert.ok(html.includes('office-tycoon-overhaul.js?v=20261217-tycoon-ui-v1'), "The Tycoon interface controller must be loaded");
+assert.match(html, /office-tycoon-overhaul\.css(?:\?v=[^\'"]+)?/, "The compact Tycoon interface stylesheet must be loaded");
+assert.match(html, /office-tycoon-overhaul\.js(?:\?v=[^\'"]+)?/, "The Tycoon interface controller must be loaded");
 assert.ok(js.includes('offersModal.id = "officeOfferModal"') && js.includes("officeOpenOffers"), "Offers must open in their own accessible modal window");
 assert.ok(js.includes('data-quick-offers') && js.includes("data-offer-count"), "The left quick-action panel must expose offers and a live counter");
 assert.ok(js.includes("businessAccept") && js.includes("businessForceRefresh") && js.includes("businessAgencyAssign"), "Offer acceptance, refresh and specialist assignment actions must remain connected");
