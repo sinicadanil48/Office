@@ -4813,6 +4813,7 @@ function addRoom3D(){
   // Upper-floor perimeter walls have a physical opening where the entrance door is installed.
   const floorMat=makeArchitecturalFloorMaterial(activeFloorId,n,state.towerSkinId||"standard"),wallMat=mat(CORPORATE_TOWER_STYLE.frame,.34,.84,{envMapIntensity:.72}),slabSize=n+.44;
   const cityWindowTexture=window.OfficeCityEnvironment?window.OfficeCityEnvironment.createWindowTexture(THREE,tier,Number(activeFloorId)||1):null;
+  const windowBackdropTransforms=[];
   // One continuous slab replaces the separately tinted top finish that produced a second floor colour.
   floor=new THREE.Mesh(new THREE.BoxGeometry(slabSize,.28,slabSize),floorMat);
   floor.position.set(n/2,-.14,n/2);floor.receiveShadow=true;floor.castShadow=false;threeFloorGroup.add(floor);
@@ -4832,10 +4833,7 @@ const wallH=1.2,wallBase=0,wallHeight=wallH;
    const frame=mat(CORPORATE_TOWER_STYLE.frame,.25,.88,{envMapIntensity:.82}),accent=mat(CORPORATE_TOWER_STYLE.gold,.25,.78,{emissive:CORPORATE_TOWER_STYLE.gold,emissiveIntensity:.24});
    openings.filter(w=>w.kind==="window").forEach(w=>{
    if(cityWindowTexture){
-    const cityBackdrop=new THREE.Mesh(new THREE.PlaneGeometry(Math.max(.08,w.width-.07),Math.max(.08,w.height-.07)),new THREE.MeshBasicMaterial({map:cityWindowTexture,side:THREE.DoubleSide,depthWrite:false}));
-    if(axis==="z")cityBackdrop.position.set(w.center,w.bottom+w.height/2,-.232);
-    else{cityBackdrop.rotation.y=Math.PI/2;cityBackdrop.position.set(-.232,w.bottom+w.height/2,w.center);}
-    cityBackdrop.renderOrder=-1;threeFloorGroup.add(cityBackdrop);
+    windowBackdropTransforms.push({axis,center:w.center,y:w.bottom+w.height/2,width:Math.max(.08,w.width-.07),height:Math.max(.08,w.height-.07)});
    }
    const offset=.025,centerY=w.bottom+w.height/2,verticalHeight=Math.max(.06,w.height-.07),verticalBottom=w.bottom+(w.height-verticalHeight)/2;
    // boxMesh() uses the lower face as its Y origin; keep the glazing inside the opening.
@@ -4849,6 +4847,7 @@ const wallH=1.2,wallBase=0,wallHeight=wallH;
    if(activeFloorId>=3)rail(w.center,w.bottom+(w.height-.025)/2,w.width,.025,.075,accent);
   });
  }; splitOfficeWall("z");splitOfficeWall("x");
+  if(windowBackdropTransforms.length){const batch=new THREE.InstancedMesh(new THREE.PlaneGeometry(1,1),new THREE.MeshBasicMaterial({map:cityWindowTexture,side:THREE.DoubleSide,depthWrite:false}),windowBackdropTransforms.length),dummy=new THREE.Object3D();batch.name="OfficeWindowBackdrops";batch.renderOrder=-1;windowBackdropTransforms.forEach((w,i)=>{dummy.position.set(w.axis==="z"?w.center:-.232,w.y,w.axis==="z"?-.232:w.center);dummy.rotation.y=w.axis==="z"?0:Math.PI/2;dummy.scale.set(w.width,w.height,1);dummy.updateMatrix();batch.setMatrixAt(i,dummy.matrix);});batch.instanceMatrix.needsUpdate=true;batch.computeBoundingSphere();threeFloorGroup.add(batch);}
   // Shared curtain-wall frame: dark steel beams, warm ceiling light and cyan/gold corner reveals.
   boxMesh(threeFloorGroup,n/2,wallH-.14,.075,n*.72,.024,.035,interiorGlow);
   boxMesh(threeFloorGroup,.075,wallH-.14,n/2,.035,.024,n*.72,interiorGlow);
@@ -8405,8 +8404,12 @@ function renderFurniturePreview(el,type,size,level=1){
 }
 // Real Three.js thumbnails for the IT desk and coffee machine in the build shop.
 let shopPreviewRenderer=null,shopPreviewScene=null,shopPreviewCamera=null;
+const shopPreviewCache=new Map();
+function releaseShopPreviewRenderer(){if(!shopPreviewRenderer)return;shopPreviewRenderer.dispose();shopPreviewRenderer.forceContextLoss();shopPreviewRenderer=null;shopPreviewScene=null;shopPreviewCamera=null;}
 function renderShop3DPreview(el,type,level=1){
  if(!el||!window.THREE)return false;
+ const cacheKey=type+":"+level,cached=shopPreviewCache.get(cacheKey);
+ if(cached){el.width=112;el.height=112;el.style.width="56px";el.style.height="56px";el.getContext("2d").drawImage(cached,0,0);return true;}
  try{
   if(!shopPreviewRenderer){
    const off=document.createElement("canvas");
@@ -8431,12 +8434,13 @@ function renderShop3DPreview(el,type,level=1){
   shopPreviewRenderer.render(shopPreviewScene,shopPreviewCamera);
   el.width=112;el.height=112;el.style.width="56px";el.style.height="56px";
   const c2=el.getContext("2d");c2.clearRect(0,0,112,112);c2.drawImage(shopPreviewRenderer.domElement,0,0,112,112);
+  const snapshot=document.createElement("canvas");snapshot.width=snapshot.height=112;snapshot.getContext("2d").drawImage(el,0,0);if(shopPreviewCache.size>=64)shopPreviewCache.delete(shopPreviewCache.keys().next().value);shopPreviewCache.set(cacheKey,snapshot);
   shopPreviewScene.remove(model);disposeThreeTree(model);
   return true;
  }catch(e){console.warn("3D shop preview failed",type,e);return false;}
 }
 function renderAllFurniturePreviews(){
- document.querySelectorAll("#shop canvas.sprite-preview[data-sprite]").forEach(el=>{const t=el.dataset.sprite;if(["desk","coffee","server","meeting","security","sysadmin","ceo"].includes(t)){if(!renderShop3DPreview(el,t,Number(el.dataset.level)||1))renderFurniturePreview(el,t,56,1);}else renderFurniturePreview(el,t,56,1);});
+ try{document.querySelectorAll("#shop canvas.sprite-preview[data-sprite]").forEach(el=>{const t=el.dataset.sprite;if(["desk","coffee","server","meeting","security","sysadmin","ceo"].includes(t)){if(!renderShop3DPreview(el,t,Number(el.dataset.level)||1))renderFurniturePreview(el,t,56,1);}else renderFurniturePreview(el,t,56,1);});}finally{releaseShopPreviewRenderer();}
  document.querySelectorAll("#upgradeCard canvas.sprite-preview[data-preview-type]").forEach(el=>renderFurniturePreview(el,el.dataset.previewType,64,Number(el.dataset.level)||1));
 }
 function synergyCells(o){
