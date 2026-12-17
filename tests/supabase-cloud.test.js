@@ -10,6 +10,7 @@ const migration = fs.readFileSync(path.join(root, "supabase", "migrations", "202
 const cloudFunction = fs.readFileSync(path.join(root, "supabase", "functions", "office-cloud", "index.ts"), "utf8");
 const clanMigration = fs.readFileSync(path.join(root, "supabase", "migrations", "20261217205222_office_clans_cross_account_multiplayer.sql"), "utf8");
 const fortificationMigration = fs.readFileSync(path.join(root, "supabase", "migrations", "20261217210000_office_clan_territory_fortification.sql"), "utf8");
+const levelMigration = fs.readFileSync(path.join(root, "supabase", "migrations", "20261217220000_office_clan_admission_office_level.sql"), "utf8");
 const clanFunction = fs.readFileSync(path.join(root, "supabase", "functions", "office-clans", "index.ts"), "utf8");
 const clanClient = fs.readFileSync(path.join(root, "office-clans-client.js"), "utf8");
 const clanUi = fs.readFileSync(path.join(root, "endgame-ui.js"), "utf8");
@@ -75,4 +76,8 @@ test("shared clan tables and RPCs are restricted to the service role", () => {
   assert.match(fortificationMigration, /function public\.office_clan_fortify/);
   assert.match(fortificationMigration, /treasury=treasury-5000/);
   assert.match(fortificationMigration, /fortified_until/);
+  assert.match(levelMigration, /office_player_office_level/);
+  assert.match(levelMigration, /office_level_requirement/);
+  assert.match(levelMigration, /add column if not exists level integer/);
+  assert.match(clanFunction, /p_min_level/);
 });
