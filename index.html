@@ -4555,9 +4555,7 @@ function makeArchitecturalFloorMaterial(tier,n,skinId=state.towerSkinId||"standa
  let textures=towerArchitectureFloorTextureCache.get(id);
  if(!textures){
   const canvas=document.createElement("canvas");canvas.width=canvas.height=512;
-  const bump=document.createElement("canvas");bump.width=bump.height=512;
-  const rough=document.createElement("canvas");rough.width=rough.height=512;
-  const ctx=canvas.getContext("2d"),bctx=bump.getContext("2d"),rctx=rough.getContext("2d");
+  const ctx=canvas.getContext("2d");
   const palettes={
    standard:{base:"#343d45",edge:"#87949b",grout:"#121d27",accent:"#c9a66c",rough:.34,metal:.34},
    cyberpunk:{base:"#1d2c3b",edge:"#587b91",grout:"#091722",accent:"#42dce6",rough:.28,metal:.48},
@@ -4569,8 +4567,7 @@ function makeArchitecturalFloorMaterial(tier,n,skinId=state.towerSkinId||"standa
   let seed=18371+["standard","cyberpunk","golden","biotech","citadel"].indexOf(id)*251;
   const rand=()=>{seed=(seed*16807)%2147483647;return(seed-1)/2147483646;};
   ctx.fillStyle=p.grout;ctx.fillRect(0,0,512,512);
-  bctx.fillStyle="#555";bctx.fillRect(0,0,512,512);
-  rctx.fillStyle="#b9b9b9";rctx.fillRect(0,0,512,512);
+
   const tile=124;
   for(let row=0;row<4;row++)for(let col=0;col<4;col++){
    const x=col*128+2,y=row*128+2;
@@ -4603,16 +4600,16 @@ function makeArchitecturalFloorMaterial(tier,n,skinId=state.towerSkinId||"standa
     ctx.fillStyle="rgba(217,83,96,.36)";ctx.fillRect(x+tile-20,y+12,5,12);
    }
    for(let j=0;j<90;j++){const px=x+rand()*tile,py=y+rand()*tile,noise=.01+shade*.20;ctx.fillStyle=rand()>.5?"rgba(255,255,255,"+noise+")":"rgba(0,0,0,"+noise+")";ctx.fillRect(px,py,1+rand()*2,1+rand()*2);}
-   bctx.fillStyle="#999";bctx.fillRect(x,y,tile,tile);bctx.strokeStyle="#303030";bctx.lineWidth=5;bctx.strokeRect(x+2,y+2,tile-4,tile-4);
-   rctx.fillStyle="rgb("+Math.round(150+rand()*40)+","+Math.round(150+rand()*40)+","+Math.round(150+rand()*40)+")";rctx.fillRect(x,y,tile,tile);
+
+   rand();rand();rand(); // Preserve the deterministic colour texture sequence.
   }
   for(let i=0;i<1800;i++){
    const x=rand()*512,y=rand()*512,a=.012+rand()*.028;
    ctx.fillStyle=rand()>.5?"rgba(255,255,255,"+a+")":"rgba(0,0,0,"+a+")";ctx.fillRect(x,y,1+rand()*2,1+rand()*2);
-   const v=Math.round(125+rand()*95);bctx.fillStyle="rgba("+v+","+v+","+v+",.10)";bctx.fillRect(x,y,1,1);
+   rand();
   }
   const makeTexture=(source,colorSpace)=>{const tex=new THREE.CanvasTexture(source);tex.colorSpace=colorSpace;tex.wrapS=tex.wrapT=THREE.RepeatWrapping;tex.repeat.set(1,1);tex.anisotropy=Math.min(8,threeRenderer.capabilities.getMaxAnisotropy());tex.needsUpdate=true;tex.userData.officeSharedArchitectureTexture=true;return tex;};
-  textures={map:makeTexture(canvas,THREE.SRGBColorSpace),bumpMap:makeTexture(bump,THREE.NoColorSpace),roughnessMap:makeTexture(rough,THREE.NoColorSpace),roughness:p.rough,metalness:p.metal};
+  textures={map:makeTexture(canvas,THREE.SRGBColorSpace)};
   towerArchitectureFloorTextureCache.set(id,textures);
  }
  // A detached office and multiple exterior floors can own the same three maps.
@@ -4623,7 +4620,7 @@ function makeArchitecturalFloorMaterial(tier,n,skinId=state.towerSkinId||"standa
   material.removeEventListener("dispose",releaseFloorMaps);
   if(--textures.owners>0)return;
   towerArchitectureFloorTextureCache.delete(id);
-  textures.map.dispose();textures.bumpMap.dispose();textures.roughnessMap.dispose();
+  textures.map.dispose();
  }
  material.addEventListener("dispose",releaseFloorMaps);
  return material;
