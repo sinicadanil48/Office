@@ -550,7 +550,6 @@ assert.ok(html.includes("function officeGuestRecordObjectCount(record)") && html
 assert.ok(html.includes('./building-floors.js?v=20261217-garage-object-transfer-v4'), "Guest floor helper module must use a cache-busted URL so Telegram WebViews cannot keep an older export");
 assert.ok(html.includes("function officeGuestStartFloor(floors,layouts,preferredId)") && html.includes('typeof helper==="function"'), "Guest visit must keep working when an already-open WebView still has an older cached floor module");
 assert.ok(html.includes('OfficeBuildingFloors.restoreGuestRootLayout({') && html.includes('floorLayouts:decoded.floorLayouts'), "Guest inspection must repair legacy root-only layouts before selecting a floor");
-assert.ok(html.includes('./building-floors.js?v=20261217-guest-layout-restore-v3'), "Guest root layout restoration must load the current module in Telegram WebViews");
 assert.ok(html.includes('officeGuestStartFloor(guestFloors,guestLayouts,savedActive)'), "Guest visit must open the saved or most populated office floor, not always floor 01");
 assert.ok(html.includes('rebuildThreeScene();fitLargeFloorCamera();') && html.includes('floorPageActive=true;applyEndgameTowerSkin(state.towerSkinId)'), "Guest visit must render the selected floor interior immediately");
 assert.ok(floorSource.includes("function restoreGuestRootLayout(") && floorSource.includes("requestedActive > 0 || populatedOfficeIds.length === 0"), "Legacy guest profiles must migrate root objects when their saved active-floor pointer is stale");
