@@ -329,6 +329,47 @@
     return Number((populated[0] || preferred || offices[0]).id);
   }
 
+  // Recover the root layout from older cloud snapshots. Older clients saved the
+  // currently visible room in the root array even when activeFloorId was stale (0).
+  function restoreGuestRootLayout(input = {}) {
+    const layouts = {};
+    const sourceLayouts = input.floorLayouts && typeof input.floorLayouts === "object" ? input.floorLayouts : {};
+    for (const [key, value] of Object.entries(sourceLayouts)) {
+      const id = numericId(key);
+      if (id !== null) layouts[id] = Array.isArray(value) ? value.slice() : [];
+    }
+    const floors = towerFloors(Array.isArray(input.buildingFloors) ? input.buildingFloors : [])
+      .filter(floor => floor?.built !== false);
+    const firstOfficeId = Number(floors[0]?.id) || (Number(input.floorTier) > 0 ? 1 : null);
+    const requestedActive = numericId(input.activeFloorId);
+    const rootLayout = Array.isArray(input.layout) ? input.layout.filter(item =>
+      item && typeof item === "object" && item.type !== "__meta" && item.type !== "boss"
+    ) : [];
+    const hasRootObjects = rootLayout.length > 0;
+    const hasObjects = items => Array.isArray(items) && items.some(item =>
+      item && typeof item === "object" && item.type !== "__meta" && item.type !== "boss"
+    );
+    const populatedOfficeIds = Object.entries(layouts)
+      .filter(([id, items]) => Number(id) > 0 && hasObjects(items))
+      .map(([id]) => Number(id))
+      .sort((a, b) => a - b);
+    const targetId = requestedActive !== null && requestedActive > 0
+      ? requestedActive
+      : firstOfficeId;
+    let restored = false;
+
+    if (hasRootObjects && targetId !== null && !hasObjects(layouts[targetId]) &&
+        (requestedActive > 0 || populatedOfficeIds.length === 0)) {
+      layouts[targetId] = rootLayout;
+      restored = true;
+    }
+
+    const activeFloorId = requestedActive > 0
+      ? requestedActive
+      : (populatedOfficeIds[0] || (restored ? targetId : (firstOfficeId ?? 0)));
+    return { floorLayouts: layouts, activeFloorId };
+  }
+
   // Floor 0 is a one-time starter room and is removed when the first office floor is purchased.
   function canVisitFloor(floors, id) {
     const wanted = numericId(id);
@@ -336,5 +377,5 @@
     return wanted !== 0 || towerProgress(floors).built === 0;
   }
 
-  return { MAX_FLOORS, COSTS, UPPER_FLOOR_GRID, normalize, nextPlan, purchase, getFloor, towerFloors, towerProgress, guestStartFloor, canVisitFloor };
+  return { MAX_FLOORS, COSTS, UPPER_FLOOR_GRID, normalize, nextPlan, purchase, getFloor, towerFloors, towerProgress, guestStartFloor, restoreGuestRootLayout, canVisitFloor };
 });
