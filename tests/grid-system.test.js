@@ -95,6 +95,22 @@ for (const [type, footprint] of [
   assert.ok(record.passages.every(p=>p.type==="work"),type+" passage cells are work slots");
 }
 
+// A sysadmin repair route must terminate on the real two-cell employee
+// interaction strip of the broken desk, for every desk rotation.
+for(let rot=0;rot<4;rot++){
+  const routeGrid=new Grid(5),target={id:"repair-desk-"+rot,type:"desk",x:1,y:1,rot};
+  const bounds={x:1,y:1,w:1,h:1};
+  routeGrid.rebuild([target],()=>bounds,5);
+  const access=routeGrid.blueprint("desk",bounds,rot).entries;
+  assert.equal(access.length,2,"repair desk rotation "+rot+" exposes both employee access cells");
+  const entry=access[0];
+  const start=rot===0?{x:entry.x,z:entry.z+3}:rot===1?{x:entry.x+3,z:entry.z}:rot===2?{x:entry.x,z:entry.z-3}:{x:entry.x-3,z:entry.z};
+  const route=routeGrid.findPath(start,[entry]);
+  assert.ok(Array.isArray(route)&&route.length>0,"sysadmin can route to the reserved access cell for desk rotation "+rot);
+  assert.deepEqual(JSON.parse(JSON.stringify(route[route.length-1])),{x:entry.x,z:entry.z},"repair route ends on the reserved access cell");
+  assert.ok(route.every(cell=>routeGrid.getCell(cell)?.isWalkable),"repair route never enters occupied desk cells");
+}
+
 // The access and passage strips remain full-width for every workstation rotation.
 for (const [type,base] of [["sysadmin",{w:1,h:1}],["ceo",{w:1,h:1}],["manager",{w:1,h:1}],["security",{w:1,h:1}],["reception",{w:2,h:1}]]) {
   for (let rot=0;rot<4;rot++) {
