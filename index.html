@@ -1483,7 +1483,7 @@ window.addEventListener("unhandledrejection",function(e){showOfficeFatal("Unhand
 ;
 })();
 </script>
-<script src="./building-floors.js?v=20261217-guest-floor-helper-v2"></script>
+<script src="./building-floors.js?v=20261217-guest-layout-restore-v3"></script>
 <script src="./office-events.js"></script>
 <script src="./tower-battles.js?v=20261212-counterstrike-hit-routing-v8"></script>
 <script src="./tower-battle-arena.js?v=20261214-canvas-arena-60fps"></script>
@@ -10187,19 +10187,15 @@ function officeEnterGuestProfile(record){
  if(!record||!record.id||String(record.id)===String(playerId))return false;
  if(state.viewing){toast("Сначала завершите текущий просмотр корпорации");return false;}
  const decoded=record.profile&&typeof record.profile==="object"?record.profile:decodeCloudLayout(record.layout,floorTier,record.balance,record.prestige);
- const rawLayouts=decoded.floorLayouts&&typeof decoded.floorLayouts==="object"?{...decoded.floorLayouts}:{};
- const profileMeta=Array.isArray(record.layout)?record.layout.find(item=>item&&item.type==="__meta"):null;
- const hasSavedActiveFloor=!!profileMeta&&Object.prototype.hasOwnProperty.call(profileMeta,"activeFloorId");
- let savedActive=hasSavedActiveFloor?Math.max(0,Number(decoded.activeFloorId)||0):0;
- const hasPopulatedOfficeLayout=Object.entries(rawLayouts).some(([id,items])=>Number(id)>0&&Array.isArray(items)&&items.some(item=>item&&item.type!=="__meta"&&item.type!=="boss"));
- const rootLayoutHasObjects=Array.isArray(decoded.layout)&&decoded.layout.some(item=>item&&item.type!=="__meta"&&item.type!=="boss");
- // Legacy saves did not store floorLayouts/activeFloorId in __meta. Their root
- // layout was the active office floor, not the Garage; migrate it to floor 01.
- if(!hasSavedActiveFloor&&!hasPopulatedOfficeLayout&&Number(decoded.floorTier)>0&&rootLayoutHasObjects){
-  savedActive=1;rawLayouts[1]=decoded.layout;
- }else if(rootLayoutHasObjects&&(!Array.isArray(rawLayouts[savedActive])||(!rawLayouts[savedActive].some(item=>item&&item.type!=="__meta"&&item.type!=="boss")&&savedActive>0))){
-  rawLayouts[savedActive]=decoded.layout;
- }
+ const restoredGuestLayout=OfficeBuildingFloors.restoreGuestRootLayout({
+  buildingFloors:Array.isArray(decoded.buildingFloors)?decoded.buildingFloors:[],
+  floorLayouts:decoded.floorLayouts&&typeof decoded.floorLayouts==="object"?decoded.floorLayouts:{},
+  activeFloorId:decoded.activeFloorId,
+  floorTier:decoded.floorTier,
+  layout:decoded.layout
+ });
+ const rawLayouts=restoredGuestLayout.floorLayouts;
+ let savedActive=restoredGuestLayout.activeFloorId;
  let rawFloors=Array.isArray(decoded.buildingFloors)&&decoded.buildingFloors.length?decoded.buildingFloors.slice():[{id:0,name:"Гараж",label:"ГАРАЖ",gridSize:5,built:true}];
  if(!rawFloors.some(item=>Number(item?.id)===0)&&!rawFloors.some(item=>Number(item?.id)>0))rawFloors.unshift({id:0,name:"Гараж",label:"ГАРАЖ",gridSize:5,built:true});
  if(Number(decoded.floorTier)>0&&!rawFloors.some(item=>Number(item?.id)>0))rawFloors.push({id:1,name:"Офис",label:"ЭТАЖ 01",gridSize:8,built:true});
