@@ -67,7 +67,7 @@ async function verifyTelegram(initData: string, botToken: string) {
   if (!user?.id || !/^\d+$/.test(String(user.id))) throw new HttpError("Telegram user id is invalid", 401);
   return user;
 }
-function toClanCard(row: Record<string, any>) {
+function toClanCard(row: Record<string, any>, includeMemberIds = false) {
   const nested = Array.isArray(row.office_clan_members) ? row.office_clan_members : [];
   const memberCount = nested.length;
   const ratings = nested.map((m: any) => Number(m?.elo) || 1000);
@@ -77,7 +77,7 @@ function toClanCard(row: Record<string, any>) {
   const memberPower = nested.reduce((sum: number, m: any) =>
     sum + (Number(m?.elo) || 1000) * 20 + (Number(m?.contribution_points) || 0) * 2, 0);
   const members = nested.map((m: any) => ({
-    id: String(m.player_id || ""), username: String(m.username || "@акционер"),
+    ...(includeMemberIds ? { id: String(m.player_id || "") } : {}), username: String(m.username || "@акционер"),
     role: String(m.role || "member"), elo: Number(m.elo) || 1000,
     contribution_points: Number(m.contribution_points) || 0,
     weekly_treasury_contribution: Number(m.weekly_treasury_contribution) || 0,
@@ -150,7 +150,7 @@ async function loadOverview(admin: any, playerId: string, playerRow: Record<stri
   const currentClan = clanResult.data ? toClanCard({
     ...clanResult.data,
     office_clan_members: currentMembers
-  }) : null;
+  }, true) : null;
   const onlineCutoff = Date.now() - 120000;
   const normalizedMembers = currentMembers.map((row: any) => ({
     ...row,
@@ -178,7 +178,10 @@ async function loadOverview(admin: any, playerId: string, playerRow: Record<stri
     members: normalizedMembers,
     clans,
     territories: territoriesResult.data || [],
-    applications: applicationsResult.data || [],
+    applications: (applicationsResult.data || []).map((app: any) => ({
+      id: app.id, username: app.username, elo: app.elo, prestige: app.prestige,
+      level: app.level, created_at: app.created_at
+    })),
     invitations,
     events: (eventsResult.data || []).reverse(),
     messages: (messagesResult.data || []).reverse()
