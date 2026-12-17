@@ -10195,7 +10195,6 @@ function officeEnterGuestProfile(record){
  const normalized=OfficeBuildingFloors.normalize({buildingFloors:rawFloors,floorLayouts:rawLayouts,activeFloorId:savedActive,gridSize:Number(decoded.gridSize)||FLOORS[Math.max(0,Math.min(4,Number(decoded.floorTier)||0))].gridSize});
  const guestFloors=normalized.floors,guestLayouts=normalized.floorLayouts;
  const guestProgress=OfficeBuildingFloors.towerProgress(guestFloors);
- const firstOfficeFloor=guestFloors.filter(item=>Number(item?.id)>0&&item?.built!==false).sort((a,b)=>Number(a.id)-Number(b.id))[0];
  const guestActiveId=OfficeBuildingFloors.guestStartFloor(guestFloors,guestLayouts,savedActive);
  const guestFloor=OfficeBuildingFloors.getFloor(guestFloors,guestActiveId)||guestFloors[0];
  const ownFields=["buildingFloors","floorLayouts","activeFloorId","gridSize","floorTier","endgame","balance","prestige","investments","peace","towerBattle","developmentProgress","developmentSpecialization","businessBonus","officeIncidents","npcOffice","cyberSecurityState","entranceDoorSide","doorSetupCompleted","totalEarned","dailyBonus","achievementClaims","firstOfficeLobbyGifted","floor01SelfBuildVersion","towerSkinId","unlockedTowerSkins","unlockedAccessories"];
