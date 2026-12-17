@@ -19,14 +19,15 @@ const finance=Economy.calculateFinancials({grossIncomePerSecond:100,...workforce
 assert.equal(finance.grossIncomePerSecond,100);
 assert.ok(finance.netIncomePerSecond<100,"Payroll, facilities, utilities and equipment maintenance must reduce net profit");
 assert.equal(finance.expensesPerSecond,workforce.expensesPerSecond);
-assert.equal(finance.profitMarginPercent,Math.round(finance.netIncomePerSecond));
+assert.ok(Math.abs(finance.profitMarginPercent-finance.netIncomePerSecond)<.01,"Profit margin must match net profit when gross revenue is $100/sec");
 const efficiencyFinance=Economy.calculateFinancials({grossIncomePerSecond:100,...workforce,operatingCostMultiplier:.7});
 assert.ok(efficiencyFinance.expensesPerSecond<finance.expensesPerSecond,"IPO operating efficiency must reduce recurring expenses");
 assert.equal(Economy.employeeCareerLevel(0),1);
 assert.equal(Economy.employeeCareerLevel(3600),3);
 assert.equal(Economy.employeeCareerProgress({xp:43200}).maxed,true);
+const baseDeskPayroll=Economy.calculateWorkforceEconomics({objects:[{type:"desk",cost:1000}]});
 const experienced=Economy.calculateWorkforceEconomics({objects:[{type:"desk",cost:1000,employeeCareer:{xp:43200}}]});
-assert.ok(experienced.deskPayrollPerSecond>workforce.deskPayrollPerSecond-2.4,"Experienced workers command a higher wage");
+assert.ok(experienced.deskPayrollPerSecond>baseDeskPayroll.deskPayrollPerSecond,"Experienced workers command a higher wage");
 assert.ok(Economy.EMPLOYEE_SALARIES.ceo>Economy.EMPLOYEE_SALARIES.desk);
 assert.ok(Economy.SPECIALIST_SALARIES.agency.producer>0&&Economy.SPECIALIST_SALARIES.branch.portfolio_manager>0);
 const rested={energy:100,mood:100,hunger:100,thirst:100,stress:0};
