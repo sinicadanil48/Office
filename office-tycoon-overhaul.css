@@ -225,3 +225,13 @@ body.office-offers-open{overflow:hidden}
   .business-tycoon-finance .business-finance-grid small{font-size:6px}
   .business-tycoon-finance .business-finance-grid b{font-size:10px}
 }
+
+
+/* Dismissal is a deliberate personnel action with a visible severance cost. */
+#officeQuickPanel .employee-quick-actions{display:flex;flex-direction:column;align-items:flex-end;gap:4px;min-width:76px}
+#officeQuickPanel .employee-dismiss-btn{
+  padding:5px 8px;border:1px solid rgba(202,105,112,.36);border-radius:8px;
+  background:rgba(95,40,49,.24);color:#e6a3a8;font-size:8px;font-weight:800;
+  white-space:nowrap;line-height:1.2
+}
+#officeQuickPanel .employee-dismiss-btn:hover{border-color:rgba(225,126,133,.65);background:rgba(116,47,58,.42);color:#ffd7d9}
