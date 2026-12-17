@@ -546,7 +546,9 @@ assert.ok(html.includes('tower-customization.js') && html.includes('OfficeTowerC
 assert.ok(html.includes('unlockedAccessories') && html.includes('towerSkinId'), "Local and cloud snapshots persist the selected architecture and territory");
 assert.ok(html.includes('function officeEnterGuestProfile(record)') && html.includes('function officeExitGuestProfile()'), "Guest profile switching preserves and restores the local player state");
 assert.ok(html.includes('Fresh guest profile fetch failed; using cached leaderboard profile') && html.includes('officeCloudRequest("profile",{targetPlayerId:id})'), "Visiting another player must fetch their latest saved layout instead of relying on an old leaderboard snapshot");
-assert.ok(html.includes('OfficeBuildingFloors.guestStartFloor(guestFloors,guestLayouts,savedActive)'), "Guest visit must open the saved or most populated office floor, not always floor 01");
+assert.ok(html.includes('./building-floors.js?v=20261217-guest-floor-helper-v2'), "Guest floor helper module must use a cache-busted URL so Telegram WebViews cannot keep an older export");
+assert.ok(html.includes("function officeGuestStartFloor(floors,layouts,preferredId)") && html.includes('typeof helper==="function"'), "Guest visit must keep working when an already-open WebView still has an older cached floor module");
+assert.ok(html.includes('officeGuestStartFloor(guestFloors,guestLayouts,savedActive)'), "Guest visit must open the saved or most populated office floor, not always floor 01");
 assert.ok(html.includes('rebuildThreeScene();fitLargeFloorCamera();') && html.includes('floorPageActive=true;applyEndgameTowerSkin(state.towerSkinId)'), "Guest visit must render the selected floor interior immediately");
 assert.ok(html.includes('!hasSavedActiveFloor&&!hasPopulatedOfficeLayout&&Number(decoded.floorTier)>0&&rootLayoutHasObjects'), "Legacy guest profiles without floor metadata must migrate their saved office objects to floor 01");
 assert.ok(floorSource.includes("function guestStartFloor(") && floorSource.includes("const populated = offices.filter"), "Floor helper must prefer populated floors during guest inspection");
