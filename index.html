@@ -10146,20 +10146,33 @@ function officeMockGuestProfile(id){
  const meta={floorTier:Math.min(4,Math.max(1,template.floors-1)),gridSize:8,activeFloorId:template.floors,floorLayouts,buildingFloors:floors,developmentProgress:["root","stage1","stage2","stage3","stage4"],towerSkinId:template.skin,unlockedTowerSkins:["standard",template.skin],unlockedAccessories:template.accessories,businessBonus:{branchOps:{staff:[{id:key+"_media_staff",role:"media_strategist",assigned:true},{id:key+"_trader_staff",role:"trader",assigned:true},{id:key+"_investment_staff",role:"investment_analyst",assigned:true}] }},totalEarned:template.prestige*18,investments:{},towerBattle:{rating:1080+template.floors*90,wins:template.floors*3,rankedWins:template.floors*2},endgame:{ipo:{selectedSkin:template.skin,unlockedSkins:["standard",template.skin],availableStars:0,spentStars:0,lifetimeStars:0}}};
  return {id:String(id),username:template.username,prestige:template.prestige,balance:template.balance,income:template.floors*35,mode:"peace",layout:[{type:"__meta",...meta}],profile:decodeCloudLayout([{type:"__meta",...meta}],0,template.balance,template.prestige)};
 }
+function officeGuestRecordObjectCount(record){
+ if(!record)return 0;
+ const decoded=record.profile&&typeof record.profile==="object"?record.profile:decodeCloudLayout(record.layout,floorTier,record.balance,record.prestige);
+ const count=items=>Array.isArray(items)?items.filter(item=>item&&typeof item==="object"&&item.type!=="__meta"&&item.type!=="boss").length:0;
+ const floorTotal=decoded.floorLayouts&&typeof decoded.floorLayouts==="object"
+  ?Object.values(decoded.floorLayouts).reduce((sum,items)=>sum+count(items),0):0;
+ return Math.max(floorTotal,count(decoded.layout));
+}
 async function officeVisitPlayer(target){
  const id=String(typeof target==="object"?(target?.id||target?.player_id||target?.user_id||""):target||"");
  if(!id)return false;
  if(id===String(playerId)){toast("Это ваш офис");return false;}
  const mock=officeMockGuestProfile(id);
  let record=mock||(typeof target==="object"?target:remotePlayers.find(item=>String(item.id)===id)||null);
+ const leaderboardSnapshot=record;
  // Ranking rows are snapshots. Fetch the authoritative saved layout before entering
  // another corporation so the inspection never relies on a stale/partial leaderboard row.
  if(!mock&&tg?.initData){
   try{
    const response=await officeCloudRequest("profile",{targetPlayerId:id});
    if(response?.player&&Array.isArray(response.player.layout)){
-    record=response.player;
-    remotePlayers=[...(remotePlayers||[]).filter(item=>String(item.id)!==id),record];
+    const freshProfile=response.player;
+    const freshObjects=officeGuestRecordObjectCount(freshProfile);
+    const cachedObjects=officeGuestRecordObjectCount(leaderboardSnapshot);
+    record=freshObjects===0&&cachedObjects>0?leaderboardSnapshot:freshProfile;
+    if(record===leaderboardSnapshot)console.warn("Fresh guest profile has no furniture; using populated leaderboard snapshot");
+    else remotePlayers=[...(remotePlayers||[]).filter(item=>String(item.id)!==id),record];
    }
   }catch(error){
    console.warn("Fresh guest profile fetch failed; using cached leaderboard profile",error);
