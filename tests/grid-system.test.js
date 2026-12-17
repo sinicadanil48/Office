@@ -93,6 +93,18 @@ for (const [type, footprint] of [
   assert.equal(staffGrid.canPlace(type,{x:1,y:1,w:footprint.w,h:footprint.h},0).reason,"occupied");
 }
 
+// A one-cell staff access point remains one cell for every workstation rotation.
+for (const [type,base] of [["sysadmin",{w:1,h:1}],["ceo",{w:1,h:1}],["manager",{w:1,h:1}],["security",{w:1,h:1}],["reception",{w:2,h:1}]]) {
+  for (let rot=0;rot<4;rot++) {
+    const w=rot%2?base.h:base.w,h=rot%2?base.w:base.h,rotGrid=new Grid(5);
+    const object={id:type+"-rotation-"+rot,type,x:1,y:1,rot};
+    rotGrid.rebuild([object],()=>({x:1,y:1,w,h}),5);
+    const record=rotGrid.objects.get(object.id);
+    assert.equal(record.entries.length,1,type+" rotation "+rot+" has one access cell");
+    assert.equal(record.passages.length,0,type+" rotation "+rot+" has no extra passage cell");
+  }
+}
+
 // Garage rubbish clearance: worker access/passage cells and service interaction cells
 // cannot overlap the debris area or its one-half-metre perimeter buffer.
 const debrisAccessGrid=new Grid(5);
