@@ -1483,7 +1483,7 @@ window.addEventListener("unhandledrejection",function(e){showOfficeFatal("Unhand
 ;
 })();
 </script>
-<script src="./building-floors.js"></script>
+<script src="./building-floors.js?v=20261217-guest-floor-helper-v2"></script>
 <script src="./office-events.js"></script>
 <script src="./tower-battles.js?v=20261212-counterstrike-hit-routing-v8"></script>
 <script src="./tower-battle-arena.js?v=20261214-canvas-arena-60fps"></script>
@@ -10172,6 +10172,17 @@ async function officeVisitPlayer(target){
  if(!record||!Array.isArray(record.layout)){toast("Профиль игрока пока недоступен");return false;}
  return officeEnterGuestProfile(record);
 }
+function officeGuestStartFloor(floors,layouts,preferredId){
+ const helper=OfficeBuildingFloors?.guestStartFloor;
+ if(typeof helper==="function")return helper(floors,layouts,preferredId);
+ // Compatibility fallback for a stale module still present in an already-open Telegram WebView.
+ const offices=OfficeBuildingFloors.towerFloors(floors).filter(floor=>floor?.built!==false);
+ if(!offices.length)return OfficeBuildingFloors.getFloor(floors,0)?.id??0;
+ const count=floor=>(Array.isArray(layouts?.[floor.id])?layouts[floor.id]:[]).filter(item=>item&&typeof item==="object"&&item.type!=="__meta"&&item.type!=="boss").length;
+ const preferred=offices.find(floor=>Number(floor.id)===Number(preferredId));
+ const populated=offices.filter(floor=>count(floor)>0).sort((a,b)=>count(b)-count(a)||Number(a.id)-Number(b.id));
+ return Number((populated[0]||preferred||offices[0]).id);
+}
 function officeEnterGuestProfile(record){
  if(!record||!record.id||String(record.id)===String(playerId))return false;
  if(state.viewing){toast("Сначала завершите текущий просмотр корпорации");return false;}
@@ -10195,7 +10206,7 @@ function officeEnterGuestProfile(record){
  const normalized=OfficeBuildingFloors.normalize({buildingFloors:rawFloors,floorLayouts:rawLayouts,activeFloorId:savedActive,gridSize:Number(decoded.gridSize)||FLOORS[Math.max(0,Math.min(4,Number(decoded.floorTier)||0))].gridSize});
  const guestFloors=normalized.floors,guestLayouts=normalized.floorLayouts;
  const guestProgress=OfficeBuildingFloors.towerProgress(guestFloors);
- const guestActiveId=OfficeBuildingFloors.guestStartFloor(guestFloors,guestLayouts,savedActive);
+ const guestActiveId=officeGuestStartFloor(guestFloors,guestLayouts,savedActive);
  const guestFloor=OfficeBuildingFloors.getFloor(guestFloors,guestActiveId)||guestFloors[0];
  const ownFields=["buildingFloors","floorLayouts","activeFloorId","gridSize","floorTier","endgame","balance","prestige","investments","peace","towerBattle","developmentProgress","developmentSpecialization","businessBonus","officeIncidents","npcOffice","cyberSecurityState","entranceDoorSide","doorSetupCompleted","totalEarned","dailyBonus","achievementClaims","firstOfficeLobbyGifted","floor01SelfBuildVersion","towerSkinId","unlockedTowerSkins","unlockedAccessories"];
  const ownState={};ownFields.forEach(key=>{ownState[key]=state[key];});
