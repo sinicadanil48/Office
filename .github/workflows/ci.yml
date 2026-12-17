@@ -91,6 +91,8 @@ jobs:
         run: node tests/office-growth.test.js
       - name: Spatial synergy and traffic matrix tests
         run: node tests/office-performance.test.js
+      - name: Office UX and game rules regression tests
+        run: node tests/office-ui-fixes.test.js
       - name: Interface regression tests
         run: node tests/interface.test.js
       - name: Office Tycoon UI and architecture release tests

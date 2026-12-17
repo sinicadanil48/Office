@@ -74,7 +74,7 @@ function run() {
   assert.equal(offer.freeCash,100000000);
   assert.equal(offer.liquidityReserve,250000);
   assert.ok(offer.stars >= 4 && offer.shares >= 100 && offer.startCapital >= 2500);
-  const deal = ipo.perform("floor1");
+  const deal = ipo.perform();
   assert.equal(deal.ok, true);
   assert.equal(resetArgs.startAt, "floor1");
   assert.equal(state.balance, offer.startCapital);
@@ -141,7 +141,10 @@ function run() {
   guestPrestige = 150;
   assert.equal(guestClans.join(created.holding.id).ok, true, "Players meeting both thresholds can join the clan");
   state.balance = 100000000;
-  assert.equal(ipo.perform("garage").ok, true, "A second IPO must also be available after rebuilding the capital threshold");
+  const secondDeal=ipo.perform("garage");
+  assert.equal(secondDeal.ok,true,"A second IPO must be available after reaching its higher threshold");
+  assert.equal(secondDeal.startAt,"floor1","Legacy garage callers must be forced into the first office");
+  assert.equal(resetArgs.startAt,"floor1","The company reset always starts on the first office floor");
   assert.ok(endgame.ipo.unlockedSkins.includes("golden"), "The second IPO must unlock Golden Emirates");
   assert.ok(endgame.holdings.events.some(event => event.kind === "ipo"), "An IPO must appear in the player's holding event feed");
   assert.equal(ipo.buyPerk("contracts").ok, true);

@@ -56,10 +56,10 @@
    try{if(typeof settings.save==="function")settings.save();}catch(error){console.warn("IPO save failed",error);}
    try{if(typeof settings.onChange==="function")settings.onChange();}catch(error){console.warn("IPO refresh failed",error);}
   }
-  function perform(startAt="garage"){
+  function perform(){
+   const startAt="floor1";
    const gate=getEligibility();if(!gate.ready){const message=gate.reasons.join(" ");if(typeof settings.toast==="function")settings.toast(message);return {ok:false,reason:"locked",message};}
    const state=getState()||{},ipo=getIpo(),offer=getPreview(),cycle=offer.nextCycle;
-   if(startAt!=="garage"&&startAt!=="floor1")startAt="garage";
    ipo.lifetimeStars=whole(ipo.lifetimeStars)+offer.stars;
    ipo.availableStars=whole(ipo.availableStars)+offer.stars;
    ipo.shares=whole(ipo.shares)+offer.shares;
