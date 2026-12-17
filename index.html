@@ -2119,7 +2119,7 @@ function incomeFor(layout,tier=floorTier,at=Date.now(),demandUtilization=1){
  const ownerFloor=isCompanyLayout?buildingFloors.find(f=>floorLayouts[f.id]===layout):null;
  const productivityCache=new Map();
  const employeeOutput=o=>{
-  if(!isCompanyLayout)return 1;if(!window.OfficeEconomy?.employeeProductivity)return 1;
+  if(!isCompanyLayout||!window.OfficeEconomy?.EMPLOYEE_SALARIES?.[o?.type]||!window.OfficeEconomy?.employeeProductivity)return 1;
   if(productivityCache.has(o))return productivityCache.get(o);
   const controller=ownerFloor&&Number(ownerFloor.id)===Number(activeFloorId)&&typeof threeOfficeControllers!=="undefined"?threeOfficeControllers.get(o):null,sim=o.employeeSim||{};
   const factor=window.OfficeEconomy.employeeProductivity({
@@ -2129,13 +2129,15 @@ function incomeFor(layout,tier=floorTier,at=Date.now(),demandUtilization=1){
    thirst:controller?.thirst??sim.thirst??100,
    stress:controller?.stress??sim.stress??0
   });
-  productivityCache.set(o,factor);return factor;
+  const career=window.OfficeEconomy.employeeCareerLevel?.(o.employeeCareer?.xp||0)||1;
+  const skilledFactor=Math.min(1.15,factor*(1+(career-1)*.025));
+  productivityCache.set(o,skilledFactor);return skilledFactor;
  };
  layout.forEach(o=>{
   if(incomeDeskUnavailable(o,at))return;
   const t=TYPES[o.type];if(!t)return;
   const base=(t.base||0)+(Number(o.baseBonus)||0);
-  sum+=o.type==="desk"?base*employeeOutput(o)*demandUtilization:base;
+  sum+=base*employeeOutput(o)*(o.type==="desk"?demandUtilization:1);
  });
  const floorSynergies=window.OfficeEconomy?.calculateObjectSynergies?window.OfficeEconomy.calculateObjectSynergies(layout,null):null;
  layout.filter(o=>o.type==="desk"&&!incomeDeskUnavailable(o,at)).forEach(d=>{
