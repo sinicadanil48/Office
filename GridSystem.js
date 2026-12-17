@@ -249,7 +249,6 @@
       };
 
       addPassageSide(dir);
-      if (type === "manager") addPassageSide(dirs[rot]);
       return out;
     }
 
