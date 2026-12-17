@@ -2232,7 +2232,7 @@ function incomeFor(layout,tier=floorTier,at=Date.now(),demandUtilization=1){
    stress:controller?.stress??sim.stress??0
   });
   const career=window.OfficeEconomy.employeeCareerLevel?.(o.employeeCareer?.xp||0)||1;
-  const skilledFactor=Math.min(1.15,factor*(1+(career-1)*.025));
+  const skilledFactor=Math.min(1.25,factor*(1+(career-1)*.05));
   productivityCache.set(o,skilledFactor);return skilledFactor;
  };
  layout.forEach(o=>{
@@ -6625,7 +6625,9 @@ function officeOpenQuickPanel(kind){
   const agencyHiring=agencyUnlocked
    ?'<section class="agency-hiring-panel"><div class="agency-hiring-head"><div><b>НАЙМ · АГЕНТСТВО</b><small>'+agencyStaff.length+' / 4 специалистов · опыт усиливает скорость и награды контрактов</small></div><span>🤝</span></div>'+AGENCY_STAFF_ROLES.map(role=>{const hiredPerson=agencyStaff.find(person=>person.role===role.id),hired=!!hiredPerson,career=window.OfficeEconomy.employeeCareerProgress(hiredPerson?.employeeCareer||{}),salary=window.OfficeEconomy.SPECIALIST_SALARIES.agency[role.id]||0,available=businessAgencyRoleUnlocked(role),canHire=available&&!hired&&agencyStaff.length<4&&state.balance>=role.cost,status=hired?"В штате · уровень "+career.level+"/5 · оклад "+moneyRate(salary)+"/сек":!available?"Требуется: "+(DEVELOPMENT_NODES.find(node=>node.id===role.requires)?.title||role.requires):agencyStaff.length>=4?"Лимит команды достигнут":state.balance<role.cost?"Недостаточно средств":money(role.cost);return '<article class="agency-hiring-row"><div class="agency-hiring-icon">'+escapeHtml(role.icon)+'</div><div class="agency-hiring-copy"><b>'+escapeHtml(role.name)+'</b><small>'+escapeHtml(role.desc)+'</small><span>'+escapeHtml(status)+'</span></div>'+(hired?(career.maxed?'<span class="agency-hired-chip">Максимум</span>':'<button type="button" data-train-kind="agency" data-train-staff="'+escapeHtml(hiredPerson.id)+'">Обучить</button>'):'<button type="button" data-agency-hire="'+escapeHtml(role.id)+'" '+(canHire?'':'disabled')+'>Нанять</button>')+'</article>';}).join("")+'</section>'
    :'<section class="agency-hiring-panel agency-hiring-locked"><div class="agency-hiring-head"><div><b>НАЙМ · АГЕНТСТВО</b><small>Найм откроется после изучения специализации «Агентство».</small></div><span>🔒</span></div><button type="button" data-open-agency-development>ОТКРЫТЬ НА КАРТЕ РАЗВИТИЯ</button></section>';
-  content.innerHTML='<section class="employee-quick-hero"><div class="employee-quick-avatar">👨‍💼</div><div><small>КОМАНДА КОРПОРАЦИИ</small><b>'+(total?total+" "+totalLabel:"Команда пока не создана")+'</b><span>'+(total?"Список сотрудников со всех этажей и из всех бизнес-направлений":"Построй рабочие места и нанимай специалистов, чтобы расширять штат.")+'</span></div></section><div class="employee-quick-stats"><div><small>СОТРУДНИКИ</small><b>'+total+'</b></div><div><small>АКТИВНЫЕ</small><b>'+active+'</b></div><div><small>ОТДЕЛЫ</small><b>'+departments+'</b></div></div>'+(rows?'<div class="employee-quick-list" aria-label="Список работников корпорации">'+rows+'</div>':'<div class="office-quick-summary">Пока в корпорации нет сотрудников. Начни с IT-стола или стойки ресепшена.</div>')+agencyHiring;
+  const workforceFinance=companyFinancialsFor(),operatingOnly=Math.max(0,workforceFinance.expensesPerSecond-workforceFinance.payrollPerSecond),arrears=Math.max(0,Number(state.workforceArrears)||0);
+  const employeeFinance='<section class="employee-quick-finance"><div><small>ФОНД ЗАРПЛАТ</small><b>'+moneyRate(workforceFinance.payrollPerSecond)+'/сек</b></div><div><small>ЭКСПЛУАТАЦИЯ</small><b>'+moneyRate(operatingOnly)+'/сек</b></div><div><small>ДОЛГ ПО РАСХОДАМ</small><b>'+money(arrears)+'</b></div></section>';
+  content.innerHTML='<section class="employee-quick-hero"><div class="employee-quick-avatar">👨‍💼</div><div><small>КОМАНДА КОРПОРАЦИИ</small><b>'+(total?total+" "+totalLabel:"Команда пока не создана")+'</b><span>'+(total?"Список сотрудников со всех этажей и из всех бизнес-направлений":"Построй рабочие места и нанимай специалистов, чтобы расширять штат.")+'</span></div></section><div class="employee-quick-stats"><div><small>СОТРУДНИКИ</small><b>'+total+'</b></div><div><small>АКТИВНЫЕ</small><b>'+active+'</b></div><div><small>ОТДЕЛЫ</small><b>'+departments+'</b></div></div>'+employeeFinance+(rows?'<div class="employee-quick-list" aria-label="Список работников корпорации">'+rows+'</div>':'<div class="office-quick-summary">Пока в корпорации нет сотрудников. Начни с IT-стола или стойки ресепшена.</div>')+agencyHiring;
  }else if(kind==="daily"){
   const d=officeDailyStatus();title.textContent="Ежедневная награда";
   const days=Array.from({length:7},(_,i)=>'<span class="'+(i<Math.min(7,d.streak)?"done":"")+'"><i></i><small>ДЕНЬ '+(i+1)+'</small></span>').join("");
@@ -12736,6 +12738,13 @@ body.tower-overview-active #officeQuickActions{display:none!important}
  #shop .item .decor-emoji,#shop .item .item-emoji,#shop .item .sprite-preview{max-width:36px!important}
  #upgradeCard{max-height:calc(100dvh - 175px - env(safe-area-inset-top))!important}
 }
+</style>
+
+<style id="office-employee-finance-summary-v1">
+#officeQuickPanel .employee-quick-finance{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin:9px 0;padding:9px;border:1px solid rgba(115,159,187,.2);border-radius:11px;background:rgba(9,24,41,.82)}
+#officeQuickPanel .employee-quick-finance>div{min-width:0}
+#officeQuickPanel .employee-quick-finance small{display:block;color:#8da9bf;font-size:7px;font-weight:900;letter-spacing:.06em;line-height:1.25}
+#officeQuickPanel .employee-quick-finance b{display:block;margin-top:4px;color:#f1d49a;font-size:10px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
 </style>
 </body>
 </html>
