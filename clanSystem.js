@@ -12,7 +12,8 @@
  function create(options){
   const settings=options||{},getEnd=typeof settings.getEnd==="function"?settings.getEnd:()=>({});
   const identity=settings.identity||{},playerId=String(identity.id||"local-player"),username=String(identity.username||"@директор");
-  const getData=()=>{const end=getEnd()||{};if(!end.holdings)end.holdings={myHoldingId:null,directory:[],events:[],chat:[]};if(!Array.isArray(end.holdings.directory))end.holdings.directory=[];if(!Array.isArray(end.holdings.events))end.holdings.events=[];if(!Array.isArray(end.holdings.chat))end.holdings.chat=[];return end.holdings;};
+  const getPrestige=typeof settings.getPrestige==="function"?settings.getPrestige:()=>0;
+  const getData=()=>{const end=getEnd()||{};if(!end.holdings)end.holdings={myHoldingId:null,directory:[],events:[],chat:[]};if(!Array.isArray(end.holdings.directory))end.holdings.directory=[];if(!Array.isArray(end.holdings.events))end.holdings.events=[];if(!Array.isArray(end.holdings.chat))end.holdings.chat=[];end.holdings.directory.forEach(h=>{if(!h||typeof h!=="object")return;h.minElo=clamp(whole(h.minElo),0,5000);h.minPrestige=clamp(whole(h.minPrestige),0,1000000000);});return end.holdings;};
   const getHolding=()=>{const data=getData();return data.directory.find(h=>h.id===data.myHoldingId)||null;};
   const memberIndex=holding=>Array.isArray(holding?.members)?holding.members.findIndex(m=>String(m.id)===playerId):-1;
   const getMember=holding=>{const h=holding||getHolding(),index=h?memberIndex(h):-1;return index>=0?h.members[index]:null;};
@@ -36,13 +37,14 @@
   function createHolding(input={}){
    if(getHolding())return {ok:false,reason:"already_member"};
    const name=String(input.name||"").trim().replace(/\s+/g," "),tag=String(input.tag||"").trim().toUpperCase().replace(/[^A-Z0-9]/g,"").slice(0,5);
-   const minElo=clamp(whole(input.minElo),0,5000),elo=typeof settings.getElo==="function"?whole(settings.getElo()):1000;
+   const minElo=clamp(whole(input.minElo),0,5000),minPrestige=clamp(whole(input.minPrestige),0,1000000000),elo=typeof settings.getElo==="function"?whole(settings.getElo()):1000,prestige=whole(getPrestige());
    if(name.length<3||name.length>36)return {ok:false,reason:"name"};
    if(tag.length<2||tag.length>5)return {ok:false,reason:"tag"};
    if(elo<minElo)return {ok:false,reason:"elo",minElo,elo};
+   if(prestige<minPrestige)return {ok:false,reason:"prestige",minPrestige,prestige};
    if(typeof settings.spend==="function"&&!settings.spend(CREATE_COST))return {ok:false,reason:"funds",cost:CREATE_COST};
    const data=getData(),id="holding_"+Date.now().toString(36)+"_"+Math.random().toString(36).slice(2,8);
-   const holding={id,name,tag,color:validColor(input.color),emblem:String(input.emblem||"◈").slice(0,3),rating:elo,level:1,xp:0,treasury:0,weeklyBattleScore:0,totalBattleScore:0,minElo,isAI:false,districtIds:[],upgrades:{},createdAt:Date.now(),
+   const holding={id,name,tag,color:validColor(input.color),emblem:String(input.emblem||"◈").slice(0,3),rating:elo,level:1,xp:0,treasury:0,weeklyBattleScore:0,totalBattleScore:0,minElo,minPrestige,isAI:false,districtIds:[],upgrades:{},createdAt:Date.now(),
     members:[{id:playerId,username,role:"president",elo,weeklyContribution:0,weeklyBattleScore:0,totalBattleScore:0,online:true,isAI:false,lastSeen:Date.now()}]};
    data.directory.unshift(holding);data.myHoldingId=id;event(username+" основал холдинг ["+tag+"] "+name,"create",holding);changed();
    notify("Холдинг ["+tag+"] зарегистрирован");return {ok:true,holding};
@@ -50,13 +52,23 @@
   function join(id){
    const data=getData();if(getHolding())return {ok:false,reason:"already_member"};
    const holding=data.directory.find(h=>h.id===String(id));if(!holding)return {ok:false,reason:"not_found"};
-   const elo=typeof settings.getElo==="function"?whole(settings.getElo()):1000;
-   if(elo<whole(holding.minElo))return {ok:false,reason:"elo",minElo:whole(holding.minElo),elo};
+   const elo=typeof settings.getElo==="function"?whole(settings.getElo()):1000,prestige=whole(getPrestige()),minElo=whole(holding.minElo),minPrestige=whole(holding.minPrestige);
+   if(elo<minElo)return {ok:false,reason:"elo",minElo,elo};
+   if(prestige<minPrestige)return {ok:false,reason:"prestige",minPrestige,prestige};
    if((holding.members||[]).length>=MAX_MEMBERS)return {ok:false,reason:"full"};
    if(memberIndex(holding)>=0)return {ok:false,reason:"already_member"};
    holding.members=Array.isArray(holding.members)?holding.members:[];
    holding.members.push({id:playerId,username,role:"shareholder",elo,weeklyContribution:0,weeklyBattleScore:0,totalBattleScore:0,online:true,isAI:false,lastSeen:Date.now()});
    data.myHoldingId=holding.id;event(username+" вступил в холдинг ["+holding.tag+"]","join",holding);changed();notify("Вы вступили в холдинг ["+holding.tag+"]");return {ok:true,holding};
+  }
+  function updateRequirements(input={}){
+   const holding=getHolding(),member=getMember(holding);
+   if(!holding||member?.role!=="president")return {ok:false,reason:"permission"};
+   const minElo=clamp(whole(input.minElo),0,5000),minPrestige=clamp(whole(input.minPrestige),0,1000000000);
+   holding.minElo=minElo;holding.minPrestige=minPrestige;
+   event(username+" изменил требования к вступлению: "+minElo+" ELO · "+minPrestige+" престижа","requirements",holding);
+   changed();notify("Требования клана обновлены");
+   return {ok:true,holding,minElo,minPrestige};
   }
   function leave(){
    const data=getData(),holding=getHolding();if(!holding)return {ok:false,reason:"not_member"};
@@ -167,7 +179,7 @@
    }
    if(changedState)settings.save?.();return changedState;
   }
-  return {CREATE_COST,LEVEL_XP,getData,getHolding,getMember,getListings,createHolding,join,leave,donate,recordBattleContribution,addExperience,spendTreasury,sendChat,setRole,getBuffs,depositTreasury,canManage,tick};
+  return {CREATE_COST,LEVEL_XP,getData,getHolding,getMember,getListings,createHolding,join,updateRequirements,leave,donate,recordBattleContribution,addExperience,spendTreasury,sendChat,setRole,getBuffs,depositTreasury,canManage,tick};
  }
  return {CREATE_COST,LEVEL_XP,create};
 });
