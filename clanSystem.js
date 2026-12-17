@@ -52,8 +52,6 @@
 
   function getPower(holding){
    if(!holding)return 0;
-   const stored=whole(holding.power);
-   if(stored>0)return stored;
    const members=Array.isArray(holding.members)?holding.members:[];
    const level=whole(holding.level)||1;
    const memberPower=members.reduce((sum,m)=>sum+whole(m?.elo)*20+Math.floor(whole(m?.weeklyBattleScore)*2),0);
