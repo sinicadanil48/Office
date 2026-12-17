@@ -1657,3 +1657,34 @@ html body #app>.bottom-nav .nav-more-link>span:first-child{
   html body #topHud #towerOverviewOpen,
   html body #topHud #devButton{transition:none!important}
 }
+
+
+/* Left-side quick navigation panels must start below the fixed top HUD. */
+#officeQuickPanel{
+  z-index:20000!important;
+  align-items:center!important;
+  justify-content:center!important;
+  overflow-y:auto!important;
+  overscroll-behavior:contain!important;
+  padding:calc(196px + env(safe-area-inset-top,0px)) 10px calc(78px + env(safe-area-inset-bottom,0px))!important;
+}
+#officeQuickPanel .office-quick-card{
+  position:relative!important;
+  flex:0 1 auto!important;
+  width:min(100%,520px)!important;
+  max-height:calc(100dvh - 274px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px))!important;
+  min-height:0!important;
+  margin:0 auto!important;
+  overflow-x:hidden!important;
+  overflow-y:auto!important;
+  overscroll-behavior:contain!important;
+}
+@media(max-height:620px){
+  #officeQuickPanel{
+    padding-top:calc(154px + env(safe-area-inset-top,0px))!important;
+    padding-bottom:calc(68px + env(safe-area-inset-bottom,0px))!important;
+  }
+  #officeQuickPanel .office-quick-card{
+    max-height:calc(100dvh - 222px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px))!important;
+  }
+}
