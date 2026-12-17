@@ -210,10 +210,12 @@
       const officeObjects = Array.isArray(layouts[firstOfficeId]) ? layouts[firstOfficeId] : [];
       const hasObjects = items => items.some(item => item && typeof item === "object" && item.type !== "__meta" && item.type !== "boss");
       if (firstOfficeId > 0 && hasObjects(garageObjects)) {
+        const garageGrid = sourceById.get(0)?.gridSize || fallbackGrid;
+        const migratedGarageObjects = remapFloorLayout(garageObjects, garageGrid, UPPER_FLOOR_GRID);
         const signature = item => item?.id ? "id:" + String(item.id) : "json:" + JSON.stringify(item);
         const known = new Set(officeObjects.map(signature));
-        const missing = garageObjects.filter(item => !known.has(signature(item)));
-        if (!hasObjects(officeObjects)) layouts[firstOfficeId] = garageObjects;
+        const missing = migratedGarageObjects.filter(item => !known.has(signature(item)));
+        if (!hasObjects(officeObjects)) layouts[firstOfficeId] = migratedGarageObjects;
         else if (missing.length) layouts[firstOfficeId] = [...officeObjects, ...missing];
       }
       delete layouts[0];
@@ -372,11 +374,19 @@
     const garageLayout = Array.isArray(layouts[0]) ? layouts[0].filter(item =>
       item && typeof item === "object" && item.type !== "__meta" && item.type !== "boss"
     ) : [];
+    const garageFloor = Array.isArray(input.buildingFloors)
+      ? input.buildingFloors.find(floor => Number(floor?.id) === 0)
+      : null;
+    const garageGrid = clamp(Math.round(Number(garageFloor?.gridSize) || Number(input.gridSize) || UPPER_FLOOR_GRID), 5, 13);
+    const migratedGarageLayout = remapFloorLayout(garageLayout, garageGrid, UPPER_FLOOR_GRID);
+    const migratedRootLayout = numericId(input.activeFloorId) === 0
+      ? remapFloorLayout(rootLayout, garageGrid, UPPER_FLOOR_GRID)
+      : rootLayout;
     const hasObjects = items => Array.isArray(items) && items.some(item =>
       item && typeof item === "object" && item.type !== "__meta" && item.type !== "boss"
     );
-    const hasRootObjects = hasObjects(rootLayout);
-    const hasGarageObjects = hasObjects(garageLayout);
+    const hasRootObjects = hasObjects(migratedRootLayout);
+    const hasGarageObjects = hasObjects(migratedGarageLayout);
     const populatedOfficeIds = Object.entries(layouts)
       .filter(([id, items]) => Number(id) > 0 && hasObjects(items))
       .map(([id]) => Number(id))
@@ -389,7 +399,7 @@
     // Root layout is the saved active room on older clients; restore it only
     // when the corresponding floor array is empty.
     if (hasRootObjects && targetId !== null && !hasObjects(layouts[targetId])) {
-      layouts[targetId] = rootLayout.map(item => ({ ...item }));
+      layouts[targetId] = migratedRootLayout.map(item => ({ ...item }));
       restored = true;
     }
 
@@ -400,7 +410,7 @@
       const currentFirstFloor = Array.isArray(layouts[firstOfficeId]) ? layouts[firstOfficeId] : [];
       const signature = item => item?.id ? "id:" + String(item.id) : "json:" + JSON.stringify(item);
       const known = new Set(currentFirstFloor.map(signature));
-      const missingGarageObjects = garageLayout.filter(item => !known.has(signature(item)));
+      const missingGarageObjects = migratedGarageLayout.filter(item => !known.has(signature(item)));
       if (missingGarageObjects.length) {
         layouts[firstOfficeId] = [...currentFirstFloor, ...missingGarageObjects.map(item => ({ ...item }))];
         restored = true;
