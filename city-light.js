@@ -1,0 +1,97 @@
+(function (root) {
+  "use strict";
+  function create(THREE, scene, renderer, lowPower) {
+    const exposure = renderer.toneMappingExposure, shadowType = renderer.shadowMap.type;
+    const sun = new THREE.DirectionalLight();
+    sun.position.set(-21, 22, 18);
+    sun.target.position.set(0, 0, 6);
+    sun.castShadow = true;
+    const resolution = lowPower ? 1024 : 2048;
+    sun.shadow.mapSize.set(resolution, resolution);
+    Object.assign(sun.shadow.camera, { left: -21, right: 21, top: 21, bottom: -21, near: 1, far: 68 });
+    sun.shadow.camera.updateProjectionMatrix();
+    Object.assign(sun.shadow, { radius: 3, normalBias: .035, bias: -.00023 });
+    const sky = new THREE.HemisphereLight();
+    scene.add(sun, sun.target, sky);
+    scene.fog = new THREE.Fog(0xffe6c6, 24, 84);
+    scene.background = scene.fog.color;
+    renderer.shadowMap.type = THREE.PCFShadowMap;
+    function apply(group, evening) {
+      sun.color.set(evening ? 0xb5caff : 0xffdfaf);
+      sun.intensity = evening ? .68 : 1.84;
+      sky.color.set(evening ? 0x889cdd : 0xd7e9ff);
+      sky.groundColor.set(evening ? 0xad807c : 0xf0c6a9);
+      sky.intensity = evening ? .7 : .89;
+      renderer.toneMappingExposure = evening ? .89 : 1.03;
+      scene.fog.color.set(evening ? 0x787dac : 0xffe7d4);
+      const dome = group.getObjectByName('SeamlessGradientSkyDome');
+      if (dome) {
+        const u = dome.material.uniforms;
+        u.uHorizon.value.copy(scene.fog.color);
+        u.uLower.value.copy(scene.fog.color);
+        u.uMid.value.set(evening ? 0x435683 : 0x82c8eb);
+        u.uZenith.value.set(evening ? 0x202849 : 0x4e92c5);
+      }
+      group.traverse(object => {
+        const m = object.material;
+        if (m?.userData?.lightLevels) {
+          const value = m.userData.lightLevels[evening ? 1 : 0];
+          if (m.emissive) m.emissiveIntensity = value;
+          else m.opacity = value;
+        }
+      });
+      renderer.shadowMap.needsUpdate = true;
+    }
+    function dispose() {
+      scene.remove(sun, sun.target, sky);
+      sun.shadow.dispose();
+      renderer.shadowMap.type = shadowType;
+      renderer.toneMappingExposure = exposure;
+    }
+    return { apply, dispose };
+  }
+
+  // A sky reflection along the glazing, without a second scene render or a cubemap.
+  function glass(material) {
+    material.onBeforeCompile = shader => {
+      shader.fragmentShader = shader.fragmentShader.replace('#include <output_fragment>', `
+        vec3 viewRay = normalize(vViewPosition);
+        vec3 reflected = inverseTransformDirection(reflect(-viewRay, normal), viewMatrix);
+        float fresnel = pow(1.0 - clamp(dot(viewRay, normal), 0.0, 1.0), 3.0);
+        vec3 skyTint = mix(vec3(.028,.085,.12), vec3(.56,.84,1.), smoothstep(-.48,.65,reflected.y));
+        outgoingLight += skyTint * (.34 + .55 * fresnel);
+        #include <output_fragment>
+      `);
+    };
+    return material;
+  }
+  function officeWindows(THREE, material, floor) {
+    // The alpha of the physical glazing still reveals the player's placed furniture.
+    const canvas = document.createElement('canvas');
+    canvas.width = 256; canvas.height = 128;
+    const ctx = canvas.getContext('2d');
+    ctx.fillStyle = '#122732';
+    ctx.fillRect(0,0,256,128);
+    for (let i=0; i<4; i++) {
+      const x = i * 64;
+      const lit = (floor * 3 + i * 2) % 7 < 3;
+      const g = ctx.createLinearGradient(0,0,0,128);
+      g.addColorStop(0,lit ? '#ffda97' : '#6499ab');
+      g.addColorStop(.24,lit ? '#e5a464' : '#264c68');
+      g.addColorStop(1,'#193d4a');
+      ctx.fillStyle = g;
+      ctx.fillRect(x+1, 0, 62, 128);
+      ctx.fillStyle = lit ? '#fff1be' : '#85b3c5';
+      ctx.fillRect(x+6,10,52,3);
+      if ((floor+i)%3===0) {
+        ctx.fillStyle = '#244454';
+        for(let y=21;y<58;y+=6)ctx.fillRect(x,y,64,3);
+      }
+    }
+    material.emissiveMap = new THREE.CanvasTexture(canvas);
+    material.emissiveMap.colorSpace = THREE.SRGBColorSpace;
+    material.emissive.set(0xffffff);
+    material.userData.lightLevels = [.12, 1.14];
+  }
+  root.OfficeCityLight = { create, glass, officeWindows };
+})(globalThis);
