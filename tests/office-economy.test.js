@@ -49,6 +49,7 @@ assert.ok(staffedTrade.successChance>trade.successChance);
 assert.equal(Economy.resolveCapitalOperation("trade",1000,{},0,0).payout,1070);
 assert.equal(Economy.resolveCapitalOperation("invest",1000,{},0,0).payout,1080);
 assert.ok(html.includes("function companyFinancialsFor(at=Date.now())")&&html.includes("window.OfficeEconomy.calculateFinancials"));
+assert.ok(html.includes("companyRecordReceipt(o.payout,false);state.totalEarned=(Number(state.totalEarned)||0)+Math.max(0,Number(o.payout)-Number(o.stake))"),"Trading and investment principal is restored to cash without counting as earned revenue");
 assert.ok(html.includes("calculateWorkforceEconomics?.({")&&html.includes("operatingCostMultiplier:modifiers.operatingCostMultiplier"),"Live company finances must include every floor, specialist payroll, operating costs and permanent efficiency perks");
 assert.ok(html.includes("id=\"businessFinanceReadout\"")&&html.includes("ЧИСТАЯ ПРИБЫЛЬ / СЕК")&&html.includes("Непокрытые расходы"),"The Business page must explain gross revenue, net profit and unpaid operating costs");
 assert.ok(!html.includes("business-policy-block")&&!html.includes("business-reserve-block")&&!html.includes("data-business-policy")&&!html.includes("data-business-reserve"),"Policy and reserve UI removed");
@@ -58,7 +59,7 @@ assert.ok(html.includes("state.totalEarned=(Number(state.totalEarned)||0)+Math.m
 assert.ok(html.includes("workforceArrears:Math.max(0,Number(state.workforceArrears)||0)")&&html.includes("Number(decoded.workforceArrears)||0"),"Unpaid operating expenses must survive local and cloud save restoration");
 assert.ok(html.includes("const value=Math.max(0,Number(amount)||0),arrears=Math.max(0,Number(state.workforceArrears)||0),paid=Math.min(value,arrears)")&&html.includes("state.workforceArrears=arrears-paid"),"Contract, VIP and business receipts must reduce unpaid operating expenses before becoming free cash");
 assert.ok(!Object.keys(Economy).some(key=>/Reserve|Policy|settleCashFlow|StaffPayroll/.test(key)),"Reserve and policy APIs removed");
-assert.ok(html.includes("const net=seconds*finance.netIncomePerSecond")&&html.includes("offlineOperatingExpense"),"Offline operations use net profit and still charge recurring expenses");
+assert.ok(html.includes("offlineNetResult+=seconds*finance.netIncomePerSecond")&&html.includes("offlineReward=Math.max(0,offlineNetResult);offlineOperatingExpense=Math.max(0,-offlineNetResult)"),"Offline operations net all profit and operating expense segments before charging cash and arrears");
 assert.ok(html.includes('if(!towerBattleCanFightFromFloor()){toast("Битвы откроются после покупки первого этажа офиса.");return;}'));
 assert.ok(html.includes('battleNav.hidden=!battleAllowed'));
 assert.ok(html.includes("garageInset=0"));
