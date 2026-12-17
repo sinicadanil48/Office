@@ -1987,3 +1987,12 @@ html body #app>.bottom-nav .nav-more-link>span:first-child{
   #page-clan #officeEndgameClan .eg-search-row{flex-direction:column}
   #page-clan #officeEndgameClan .eg-search-row button{width:100%}
 }
+
+#page-clan #officeEndgameClan .eg-defender-row{
+  display:grid;grid-template-columns:10px minmax(0,1fr) auto;gap:8px;align-items:center;
+  padding:8px 0;border-bottom:1px solid rgba(133,174,197,.1);
+}
+#page-clan #officeEndgameClan .eg-defender-row b{color:#dce7ec;font-size:9px}
+#page-clan #officeEndgameClan .eg-defender-row small{color:#859dac;font-size:8px}
+#page-clan #officeEndgameClan .eg-cost-line .eg-good{color:#78dbb3}
+#page-clan #officeEndgameClan .eg-cost-line .eg-bad{color:#ff9d9d}
