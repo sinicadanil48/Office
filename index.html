@@ -6518,7 +6518,11 @@ function officeTrainCompanyStaff(kind,id){
  if(state.balance<cost){toast("Для обучения требуется "+money(cost));return;}
  const from=window.OfficeEconomy.EMPLOYEE_CAREER_XP[progress.level-1]||0,to=window.OfficeEconomy.EMPLOYEE_CAREER_XP[progress.level]||from;
  state.balance-=cost;career.xp=Math.max(Number(career.xp)||0,from)+(to-from)*.45;career.level=window.OfficeEconomy.employeeCareerLevel(career.xp);
- save();updateUI();officeOpenQuickPanel("employee");toast("Квалификация повышена до уровня "+career.level+" · "+money(cost));haptic();
+ save();updateUI();
+ const quickPanelOpen=$("officeQuickPanel")?.classList.contains("show");
+ if(kind==="office"&&!quickPanelOpen){const cardIndex=state.layout.indexOf(person);if(cardIndex>=0)showUpgradeCard(cardIndex);}
+ else officeOpenQuickPanel("employee");
+ toast("Квалификация повышена до уровня "+career.level+" · "+money(cost));haptic();
 }
 function officeOpenQuickPanel(kind){
  let panel=$("officeQuickPanel");
