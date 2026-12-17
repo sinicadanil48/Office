@@ -20,7 +20,13 @@ assert.ok(js.includes("originalQuickOpen.apply"), "Employee quick-panel renderin
 assert.ok(js.includes('oldModePanel.hidden = true') && html.includes('id="tbPvPModeToggle"'), "The office duplicate must be hidden while the native league control remains in the battle lobby");
 assert.ok(css.includes("#hudSynergyLine span") && css.includes("#officeQuickActions button:hover"), "Compact HUD indicators and quick-action interaction states must be styled");
 assert.ok(css.includes("#leaderboard .player:nth-child(1)") && css.includes("#leaderboard .player:nth-child(2)") && css.includes("#leaderboard .player:nth-child(3)"), "The top three leaderboard positions must have distinct medal treatments");
-assert.ok(css.includes("#page-business .business-income-top{display:none!important}"), "Gross income per second must be removed from the business UI");
+assert.ok(css.includes("#page-business .business-income-top{display:none!important}"), "Legacy gross-income styles stay hidden");
+assert.ok(!html.includes('class="panel business-income-card"'), "Duplicate business efficiency, net income and cash cards must be removed");
+assert.ok(html.includes('id="page-clan"') && html.includes('data-page="clan"'), "Clan management must live on its own page under the More navigation");
+assert.ok(html.includes('id="page-ipo"') && html.includes('data-quick-ipo'), "Rebirth must have its own left-side quick-navigation icon and page");
+assert.ok(html.includes('data-agency-hire="') && html.includes('НАЙМ · АГЕНТСТВО'), "Agency hiring must be located in the corporation workers panel");
+assert.ok(css.includes("#officeQuickPanel .employee-quick-list{max-height:min(44vh,440px)!important;overflow-y:auto!important"), "The corporation worker roster must be independently scrollable");
+assert.ok(css.includes("#officeOfferModal #businessOffers>.panel{border-color:rgba(101,121,143,.25)!important;background:linear-gradient(150deg,#151f2b 0%,#0b121b 100%)!important"), "Contract cards must use a dark graphite palette");
 assert.ok(html.includes('b.disabled=id==="expandOfficeBtn"?!next||!!state.viewing:'), "Office level requirements must remain inspectable before sufficient resources are available");
 assert.ok(!html.includes('target:\'.business-nav [data-business-jump="businessOffers"]\''), "The tutorial must point to the new offers launcher");
 assert.ok(battle.includes("floorHeight=2.32,floorStep=2.55") && battle.includes("const width=4.5,depth=4.5"), "Battle architecture must use the requested physical dimensions");

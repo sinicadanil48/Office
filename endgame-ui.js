@@ -183,7 +183,7 @@
     if(status.ready&&(!root.confirm||root.confirm("Провести IPO? Баланс и текущие этажи будут сброшены. Пожизненные ★, акции, перки и скины сохранятся."))){ipo.perform("floor1");activeTab="ipo";render();}
     return;
    }
-   const join=event.target.closest("[data-eg-join]");if(join){const result=clans.join(join.dataset.egJoin);if(!result.ok)notify(result.reason==="elo"?"Недостаточный ELO для вступления":result.reason==="full"?"В клане нет мест":"Не удалось вступить");render();return;}
+   const join=event.target.closest("[data-eg-join]");if(join){const result=clans.join(join.dataset.egJoin);if(!result.ok)notify(result.reason==="elo"?"Недостаточный ELO для вступления":result.reason==="prestige"?"Недостаточно престижа для вступления":result.reason==="full"?"В клане нет мест":"Не удалось вступить");render();return;}
    const leave=event.target.closest("[data-eg-leave]");if(leave){if(!root.confirm||root.confirm("Покинуть текущий клан?")){clans.leave();render();}return;}
    const promote=event.target.closest("[data-eg-promote]");if(promote){const result=clans.setRole(promote.dataset.egPromote,"vice");if(!result.ok)notify("Не удалось изменить роль участника");render();return;}
    const attack=event.target.closest("[data-eg-attack]");if(attack){const result=services.endgameStartDistrictBattle?.(attack.dataset.egAttack);if(result===false)render();return;}

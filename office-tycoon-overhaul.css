@@ -168,3 +168,32 @@ body.office-offers-open{overflow:hidden}
  #topHud .hud-stats .stat{min-height:31px;padding:3px 5px!important}
  #topHud .goal-line .goal-copy>div{display:none!important}
 }
+
+
+/* Dark graphite palette for client offers and contracts. */
+#officeOfferModal{background:rgba(1,4,9,.96)!important}
+.office-offer-surface{border-color:rgba(108,127,148,.28)!important;background:linear-gradient(155deg,#111923 0%,#080d14 100%)!important;box-shadow:0 28px 90px rgba(0,0,0,.82),inset 0 1px rgba(255,255,255,.035)!important}
+.office-offer-header{border-color:rgba(112,132,153,.18)!important;background:rgba(7,12,19,.34)}
+.office-offer-heading>small{color:#8fa4ba!important}
+.office-offer-heading h2{color:#edf2f7!important}
+.office-offer-heading>span{color:#96a5b5!important}
+.office-offer-count{color:#b9c9d8!important}
+.office-offer-close{border-color:#3a4a5b!important;background:#1a2531!important;color:#dce5ed!important}
+.office-offer-tools{background:rgba(6,11,17,.32)}
+.office-offer-tools #businessRefreshLabel{color:#93a2b2!important}
+.office-offer-tools #businessRefreshBtn{border:1px solid #405163!important;background:#1b2734!important;color:#dce6ee!important}
+.office-offer-list{scrollbar-color:#445465 #0b1119}
+#officeOfferModal #businessOffers>.panel{border-color:rgba(101,121,143,.25)!important;background:linear-gradient(150deg,#151f2b 0%,#0b121b 100%)!important;box-shadow:0 9px 22px rgba(0,0,0,.34),inset 0 1px rgba(255,255,255,.025)!important}
+#officeOfferModal #businessOffers>.panel h3{color:#e8eef4!important}
+#officeOfferModal #businessOffers>.panel p,#officeOfferModal #businessOffers>.panel small{color:#a7b3bf!important}
+#officeOfferModal #businessOffers>.panel .gold{color:#d7c08d!important}
+#officeOfferModal #businessOffers>.panel .green{color:#83cbb2!important}
+#officeOfferModal #businessOffers .row button,#officeOfferModal #businessOffers [data-agency-assign]{border:1px solid #405164!important;background:#202d3b!important;color:#e3ebf2!important}
+#officeOfferModal #businessOffers [data-business-accept]:not(:disabled){border:1px solid #5b6d7f!important;background:#2a3948!important;color:#f1f5f8!important}
+#officeOfferModal #businessOffers button:disabled{filter:grayscale(.25);opacity:.42}
+#officeOfferModal #businessOffers button:not(:disabled):hover{border-color:#7c94a8!important;background:#304355!important;filter:none!important}
+
+/* Worker roster remains independently scrollable in Telegram and mobile WebViews. */
+#officeQuickPanel .employee-quick-list{max-height:min(44vh,440px)!important;overflow-y:auto!important;overflow-x:hidden!important;overscroll-behavior:contain!important;-webkit-overflow-scrolling:touch;touch-action:pan-y;scrollbar-width:thin;scrollbar-color:#647789 transparent}
+#officeQuickPanel .employee-quick-list::-webkit-scrollbar{width:5px}
+#officeQuickPanel .employee-quick-list::-webkit-scrollbar-thumb{background:#647789;border-radius:8px}
