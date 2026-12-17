@@ -1510,6 +1510,7 @@ window.addEventListener("unhandledrejection",function(e){showOfficeFatal("Unhand
 <script src="./clanSystem.js?v=20261217-clan-system-v2"></script>
 <script src="./cityMapSystem.js?v=20261215-holding-economy-v2"></script>
 <script src="./endgame-ui.js?v=20261217-clan-command-v2"></script>
+<script src="./office-clans-client.js?v=20261217-clan-cloud-v1"></script>
 <script src="./tower-customization.js?v=20261215-svg-architecture-v1"></script>
 <script src="./office-exchange.js?v=20261216-corporate-fundamentals-v3"></script>
 <script src="./office-economy.js?v=20261217-specialist-api-v4"></script>
@@ -11429,6 +11430,7 @@ function endgameStartDistrictBattle(districtId){
  const match={id:token,createdAt:Date.now(),ownPower:own,rival,result,ranked:false,queueMode:"district",districtId,committed:false,seed,plans,activeAbilityUsed:false};
  endgamePendingDistrictBattle=districtId;towerBattleCurrentMatch=match;openTowerBattleMode();towerBattleCurrentMatch=match;towerBattleLaunchMatch(match);return true;
 }
+let officeClanCloud=null;
 function officeEndgameRefresh(){
  updateUI();officeEndgameUI?.render();officeClanUI?.render();renderTop();
 }
@@ -11438,6 +11440,13 @@ officeEndgameClans=window.OfficeClanSystem.create({
  spend:amount=>{if(state.balance<amount)return false;state.balance-=amount;save();updateUI();return true;},
  save,onChange:officeEndgameRefresh,toast
 });
+officeClanCloud=window.OfficeClanCloud?.create({
+ endpoint:SUPABASE_URL+"/functions/v1/office-clans",apiKey:SUPABASE_KEY,
+ getInitData:()=>tg?.initData||"",getPlayerId:()=>tg?.initData?String(playerId):"",
+ getEnd:()=>state.endgame,getBalance:()=>state.balance,
+ setBalance:value=>{state.balance=Math.max(0,Number(value)||0);save();updateUI();},
+ onChange:()=>officeEndgameRefresh(),toast
+})||null;
 officeEndgameMap=window.OfficeCityMapSystem.create({
  getEnd:()=>state.endgame,clans:officeEndgameClans,save,onChange:officeEndgameRefresh,toast,canBattle:()=>towerBattleCanFightFromFloor(),
  getBalance:()=>state.balance,spend:amount=>{if(state.balance<amount)return false;state.balance-=amount;save();updateUI();return true;}
@@ -11452,13 +11461,19 @@ officeEndgameIpo=window.OfficeIPOSystem.create({
  },
  resetCompany:endgameResetCompany,applySkin:applyEndgameTowerSkin
 });
-const endgameServices={getEnd:()=>state.endgame,getBalance:()=>state.balance,getElo:()=>Number(state.towerBattle?.rating)||1000,getPrestige:()=>companyPrestigeFor(),getProgress:()=>OfficeBuildingFloors.towerProgress(buildingFloors),save,toast,go,endgameStartDistrictBattle};
+const endgameServices={getEnd:()=>state.endgame,getBalance:()=>state.balance,getElo:()=>Number(state.towerBattle?.rating)||1000,getPrestige:()=>companyPrestigeFor(),getProgress:()=>OfficeBuildingFloors.towerProgress(buildingFloors),save,toast,go,endgameStartDistrictBattle,clanCloud:officeClanCloud};
 officeEndgameUI=window.OfficeEndgameUI.create({
  root:$("officeEndgameIpo"),mode:"ipo",ipo:officeEndgameIpo,clans:officeEndgameClans,map:officeEndgameMap,services:endgameServices
 });
 officeClanUI=window.OfficeEndgameUI.create({
  root:$("officeEndgameClan"),mode:"clan",ipo:officeEndgameIpo,clans:officeEndgameClans,map:officeEndgameMap,services:endgameServices
 });
+if(officeClanCloud?.isAvailable()){
+ window.__officeCloudRestoreReady.then(async()=>{
+  try{await syncPlayer(false);await officeClanCloud.refresh(true);}
+  catch(error){console.warn("Shared clan server is not ready:",error?.message||error);}
+ });
+}
 let officeTowerCustomization=window.OfficeTowerCustomization.create({
  getProfile:()=>state,getBalance:()=>state.balance,getStars:()=>Number(state.endgame?.ipo?.availableStars)||0,
  spendCash:amount=>{const cost=Math.max(0,Number(amount)||0);if(state.viewing||state.balance<cost)return false;state.balance-=cost;return true;},
@@ -11470,6 +11485,7 @@ applyEndgameTowerSkin(state.towerSkinId||"standard");
 setInterval(()=>{
  const clanChanged=officeEndgameClans?.tick();
  const changed=officeEndgameMap?.tick();
+ if(!document.hidden&&$("page-clan")?.classList.contains("active")&&officeClanCloud?.isAvailable())officeClanCloud.refresh().catch(error=>{console.warn("Shared clan refresh failed:",error?.message||error);});
  if(changed||clanChanged||$("page-clan")?.classList.contains("active")||$("page-ipo")?.classList.contains("active")){officeEndgameUI?.render();officeClanUI?.render();}
 },15000);
 window.__officeIntroBridge={
