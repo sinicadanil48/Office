@@ -10977,6 +10977,14 @@ if(!state.viewing){
     incomeTimer+=dt;
     if(incomeTimer>=3){
      incomeTimer=0;
+     if(!battleOverlayOpen&&floorPageActive&&!towerOverviewActive){
+      const workers=currentLayout().filter(o=>o.type==="desk"&&!sysadminIsBroken(o)&&!cyberDeskBlocked(o));
+      const perDeskBase=Math.max(1,Math.round((cachedGameGrossIncome*3)/Math.max(1,workers.length)));
+      workers.slice(0,3).forEach(o=>{
+       if(!threeRenderer)floaters.push({x:o.x,y:o.y,amount:perDeskBase,t:now});
+       spawnFloatingReward?.(o.x+.5,o.y+.5,"+"+money(perDeskBase),"emerald");
+      });
+     }
      localSave();
     }
    }
