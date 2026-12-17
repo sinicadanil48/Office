@@ -11455,6 +11455,9 @@ rebuildThreeScene=function(){
   return {ch,wp,wr,state:ch.userData.state,phase:c.phase,timer:c.timer,speed:c.speed,coffeeBoost:c.coffeeBoost,energy:c.energy,hunger:c.hunger,thirst:c.thirst,mood:c.mood,stress:c.stress,social:c.social,relations:{...(c.relations||{})},socialCooldown:c.socialCooldown,conflictCooldown:c.conflictCooldown,needType:c.needType,target:c.target?.clone(),navTarget:c._navTarget?{...c._navTarget}:null,navPoints:c._navPoints?.map(p=>({...p})),navLastPos:c._navLastPos?{...c._navLastPos}:null,navStuck:c._navStuck,yieldPoint:c._yieldPoint?{...c._yieldPoint}:null,softPassTimer:c._softPassTimer,stuckCheckPos:c._stuckCheckPos?{...c._stuckCheckPos}:null,stuckCheckTimer:c._stuckCheckTimer};
  }
  const officePreserveWrapper=function(){
+  const activeObjects=new Set(currentLayout());
+  // Walking actors can be parented directly to the scene. Retire actors from the previous floor before rebuilding.
+  threeOfficeControllers.forEach((controller,object)=>{if(activeObjects.has(object))return;const actor=controller.character;if(actor?.parent===threeScene){threeScene.remove(actor);disposeThreeTree(actor);}threeOfficeControllers.delete(object);});
   const employees=new Map();threeOfficeControllers.forEach((c,o)=>employees.set(o,captureController(c)));
   const sysadmins=new Map();sysadminControllers.forEach((c,o)=>{
    const snap=captureController(c);if(!snap)return;
@@ -11463,9 +11466,9 @@ rebuildThreeScene=function(){
   });
   _preserveRebuild();
   employees.forEach((snap,o)=>{
-   const c=threeOfficeControllers.get(o);if(!c||!snap?.ch)return;
+   const c=threeOfficeControllers.get(o);if(!c||!snap?.ch){if(snap?.ch?.parent===threeScene){threeScene.remove(snap.ch);disposeThreeTree(snap.ch);}return;}
    const newCh=c.character;
-   newCh?.parent?.remove(newCh);
+   newCh?.parent?.remove(newCh);if(newCh&&newCh!==snap.ch)disposeThreeTree(newCh);
    snap.ch.parent?.remove(snap.ch);
    c.deskGroup.updateMatrixWorld(true);
    if(snap.phase==="working"||snap.phase==="broken"){
