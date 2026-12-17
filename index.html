@@ -2061,7 +2061,11 @@ function businessAgencyRoleUnlocked(role){const p=Array.isArray(state.developmen
 function businessAgencyHire(roleId){if(businessMutationBlocked())return;const role=AGENCY_STAFF_ROLES.find(r=>r.id===roleId);if(!role)return;const staff=businessAgencyStaff();if(staff.some(x=>x.role===roleId)){toast("Этот специалист уже нанят");return;}if(!businessAgencyRoleUnlocked(role)){toast("Сначала откройте требуемый узел агентства");go("development");developmentSelectNode(role.requires);return;}if(staff.length>=4){toast("Команда агентства уже заполнена");return;}if(state.balance<role.cost){toast("Недостаточно средств для найма");return;}state.balance-=role.cost;staff.push({id:"agency_"+role.id+"_"+Date.now().toString(36),role:role.id,hiredAt:Date.now()});save();updateUI();businessRender();toast("Нанят специалист: "+role.name);haptic();}
 function businessAgencyCommittedIds(b=businessEnsure()){const committed=new Set();[b.active,b.extraActive,b.extraActive2].filter(Boolean).forEach(contract=>(Array.isArray(contract.agencyStaffIds)?contract.agencyStaffIds:[]).forEach(id=>committed.add(id)));return committed;}
 function businessAgencyAssign(offerId,staffId){if(businessMutationBlocked())return;const b=businessEnsure(),offer=b.offers.find(o=>o.id===offerId);if(!offer||offer.accepted)return;const staff=businessAgencyStaff();if(!staff.some(x=>x.id===staffId))return;if(!Array.isArray(offer.assignedStaffIds))offer.assignedStaffIds=[];const selected=offer.assignedStaffIds.includes(staffId);if(!selected&&businessAgencyCommittedIds(b).has(staffId)){toast("Специалист уже занят на действующем клиентском проекте");return;}offer.assignedStaffIds=selected?offer.assignedStaffIds.filter(x=>x!==staffId):offer.assignedStaffIds.concat(staffId);save();businessRender();}
-function businessAgencyBonuses(offer,staffIds){const staff=businessAgencyStaff().filter(x=>Array.isArray(staffIds)&&staffIds.includes(x.id)),matched=staff.filter(x=>offer.staffRoles?.includes(x.role)).length;return {staffIds:staff.map(x=>x.id),speed:Math.min(.4,staff.length*.05+matched*.1+(offer.requires==="agencylarge"&&staff.length?0.05:0)),reward:Math.min(.3,staff.length*.03+matched*.07)};}
+function businessAgencyBonuses(offer,staffIds){
+ const staff=businessAgencyStaff().filter(x=>Array.isArray(staffIds)&&staffIds.includes(x.id)),matched=staff.filter(x=>offer.staffRoles?.includes(x.role)).length;
+ const careerPower=staff.reduce((sum,person)=>sum+Math.max(0,(window.OfficeEconomy.employeeCareerLevel(person.employeeCareer?.xp||0)-1)*.025),0);
+ return {staffIds:staff.map(x=>x.id),speed:Math.min(.4,staff.length*.05+matched*.1+careerPower*.08+(offer.requires==="agencylarge"&&staff.length?0.05:0)),reward:Math.min(.3,staff.length*.03+matched*.07+careerPower*.03)};
+}
 function businessAgencyStaffRender(){const root=$("businessAgencyStaff");if(!root)return;const p=Array.isArray(state.developmentProgress)?state.developmentProgress:[],unlocked=p.includes("agency"),staff=businessAgencyStaff();if(!unlocked){root.innerHTML='<div class="panel"><h3>🤝 Команда агентства</h3><p class="muted">Откройте специализацию «Агентство» в дереве развития, чтобы нанимать специалистов и назначать их на клиентские проекты.</p><button class="primary" data-open-agency-development>К развитию</button></div>';return;}root.innerHTML='<div class="section-head"><h2>Сотрудники агентства</h2><span>'+staff.length+' / 4</span></div>'+AGENCY_STAFF_ROLES.map(role=>{const hired=staff.find(x=>x.role===role.id),available=businessAgencyRoleUnlocked(role);return '<div class="panel"><div class="row"><div><b>'+role.icon+' '+role.name+'</b><div class="muted" style="font-size:10px;margin-top:3px">'+role.desc+'</div></div><b class="gold">'+(hired?'Нанят':money(role.cost))+'</b></div>'+(hired?'<small class="green">Нанят · найм оплачен один раз. Назначьте специалиста на проект, чтобы получать его бонус.</small>':'<div class="row" style="margin-top:8px"><small class="muted">'+(available?'Можно нанять':'🔒 Требуется: '+(DEVELOPMENT_NODES.find(n=>n.id===role.requires)?.title||role.requires))+'</small><button class="primary" data-agency-hire="'+role.id+'" '+(!available||staff.length>=4||state.balance<role.cost?'disabled style="opacity:.45"':'')+'>Нанять</button></div>')+'</div>';}).join("");}
 function companyWorkforceProductivity(){
  const desks=companyAllObjects().filter(o=>o.type==="desk");
@@ -2135,6 +2139,74 @@ return '<div class="panel"><div class="row"><h3 style="margin:0">'+o.icon+' '+o.
 window.OfficeBusinessActions={businessForceRefresh,businessAccept,businessAgencyAssign,businessAgencyHire,businessClaim,businessClaimExtra,businessClaimExtra2,businessBranchStaffHire,businessBranchStaffToggle,businessBranchStartMedia,businessBranchClaimMedia,businessBranchStartTrade,businessBranchClaimTrade,businessBranchStartInvest,businessBranchClaimInvest,officeTrainCompanyStaff,go,developmentSelectNode};
 $("page-business").addEventListener("click",e=>{if(e.target.closest("#businessRefreshBtn")){businessForceRefresh();return;}const jump=e.target.closest("[data-business-jump]");if(jump){const target=$(jump.dataset.businessJump);if(target)target.scrollIntoView({behavior:window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth",block:"start"});return;}const btn=e.target.closest("[data-business-accept]");if(btn)businessAccept(btn.dataset.businessAccept);const assign=e.target.closest("[data-agency-assign]");if(assign)businessAgencyAssign(assign.dataset.agencyAssign,assign.dataset.staffId);const hire=e.target.closest("[data-agency-hire]");if(hire)businessAgencyHire(hire.dataset.agencyHire);if(e.target.closest("[data-business-claim]"))businessClaim();if(e.target.closest("[data-business-claim-extra]"))businessClaimExtra();if(e.target.closest("[data-business-claim-extra2]"))businessClaimExtra2();const branchHire=e.target.closest("[data-branch-hire]");if(branchHire)businessBranchStaffHire(branchHire.dataset.branchHire);const branchStaffToggle=e.target.closest("[data-branch-staff-toggle]");if(branchStaffToggle)businessBranchStaffToggle(branchStaffToggle.dataset.branchStaffToggle);const bm=e.target.closest("[data-branch-media]");if(bm)businessBranchStartMedia(bm.dataset.branchMedia);if(e.target.closest("[data-branch-media-claim]"))businessBranchClaimMedia();const bt=e.target.closest("[data-branch-trade]");if(bt)businessBranchStartTrade(bt.dataset.branchTrade);if(e.target.closest("[data-branch-trade-claim]"))businessBranchClaimTrade();const bi=e.target.closest("[data-branch-invest]");if(bi)businessBranchStartInvest(bi.dataset.branchInvest);if(e.target.closest("[data-branch-invest-claim]"))businessBranchClaimInvest();if(e.target.closest("[data-open-development]")){go("development");developmentSelectNode("stage2");}if(e.target.closest("[data-open-agency-development]")){go("development");developmentSelectNode("agency");}});
 setInterval(()=>{const pageActive=$("page-business")?.classList.contains("active");if(document.hidden||!pageActive)return;businessRenderFinancials();if(state.businessBonus?.active||state.businessBonus?.extraActive||state.businessBonus?.extraActive2||state.businessBonus?.branchOps?.media||state.businessBonus?.branchOps?.trade||state.businessBonus?.branchOps?.invest)businessRender();},1000);
+function companyWorkforceTick(now=Date.now()){
+ if(state.viewing||!window.OfficeEconomy?.employeeCareerLevel||!window.OfficeEconomy?.employeeProductivity)return false;
+ const bonus=state.businessBonus&&typeof state.businessBonus==="object"?state.businessBonus:{};
+ const activeContracts=[bonus.active,bonus.extraActive,bonus.extraActive2].filter(Boolean);
+ const agencyWorking=new Set(activeContracts.flatMap(contract=>Array.isArray(contract.agencyStaffIds)?contract.agencyStaffIds:[]));
+ const branchOps=bonus.branchOps&&typeof bonus.branchOps==="object"?bonus.branchOps:{};
+ const activeBranchOperations=[branchOps.media,branchOps.trade,branchOps.invest].filter(Boolean);
+ const branchWorking=new Set(activeBranchOperations.flatMap(operation=>Array.isArray(operation.staffIds)?operation.staffIds:[]));
+ let changed=false,levelUps=0,trained=0;
+ const gainCareer=(person,workSeconds=15)=>{
+  if(!person||typeof person!=="object")return;
+  const current=person.employeeCareer&&typeof person.employeeCareer==="object"?person.employeeCareer:(person.employeeCareer={xp:0});
+  const oldLevel=window.OfficeEconomy.employeeCareerLevel(current.xp||0);
+  const oldXp=Math.max(0,Number(current.xp)||0);
+  if(oldLevel>=5||oldXp>=43200)return;
+  const earned=Math.min(43200-oldXp,Math.max(0,Number(workSeconds)||0));
+  if(earned<=0)return;
+  current.xp=Math.round((oldXp+earned)*100)/100;
+  current.level=window.OfficeEconomy.employeeCareerLevel(current.xp);
+  trained++;changed=true;
+  if(current.level>oldLevel)levelUps++;
+ };
+ // Placed employees earn experience for real working time. Broken or cyber-blocked
+ // IT desks do not train their employee while they cannot produce.
+ companyAllObjects().forEach(object=>{
+  if(!object||!window.OfficeEconomy.EMPLOYEE_SALARIES||window.OfficeEconomy.EMPLOYEE_SALARIES[object.type]===undefined)return;
+  if(incomeDeskUnavailable(object,now))return;
+  const floor=buildingFloors.find(item=>(floorLayouts[item.id]||[]).includes(object));
+  const controller=object.type==="desk"&&floor&&Number(floor.id)===Number(activeFloorId)&&typeof threeOfficeControllers!=="undefined"?threeOfficeControllers.get(object):null;
+  const sim=object.employeeSim||{};
+  const productivity=window.OfficeEconomy.employeeProductivity({
+   energy:controller?.energy??sim.energy??100,
+   mood:controller?.mood??sim.mood??100,
+   hunger:controller?.hunger??sim.hunger??100,
+   thirst:controller?.thirst??sim.thirst??100,
+   stress:controller?.stress??sim.stress??0,
+   isBroken:object.type==="desk"&&incomeDeskUnavailable(object,now)
+  });
+  const employeeSlots=object.type==="reception"&&Number(object.level)>=2?2:1;
+  gainCareer(object,15*productivity*employeeSlots);
+ });
+ // Agency specialists gain career XP only while attached to an active client contract.
+ const agency=Array.isArray(bonus.agencyStaff)?bonus.agencyStaff:[];
+ agency.forEach(person=>{
+  if(person?.assigned===false||!agencyWorking.has(person?.id))return;
+  gainCareer(person,15);
+ });
+ // Media, trading and investment teams gain experience when their own operation is running.
+ const branch=Array.isArray(branchOps.staff)?branchOps.staff:[];
+ branch.forEach(person=>{
+  if(person?.assigned===false||!branchWorking.has(person?.id))return;
+  gainCareer(person,15);
+ });
+ if(changed){
+  save();
+  if(levelUps){
+   updateUI();
+   if($("officeQuickPanel")?.classList.contains("show"))officeOpenQuickPanel("employee");
+   toast(levelUps===1?"Сотрудник повысил квалификацию":"Повысили квалификацию сотрудников: "+levelUps);
+  }
+  if(now-lastWorkforceXpCloudSyncAt>=60000){
+   lastWorkforceXpCloudSyncAt=now;
+   if(db)syncPlayer(false);
+  }
+ }
+ return trained;
+}
+let lastWorkforceXpCloudSyncAt=0;
 setInterval(officeIncidentTick,15000);
 setInterval(()=>{if(!document.hidden)companyWorkforceTick();},15000);
 if(!window.__officeIncidentClickBound){window.__officeIncidentClickBound=true;document.addEventListener("click",e=>{const b=e.target.closest("[data-office-incident]");if(b){e.preventDefault();officeIncidentResolve(b.dataset.officeIncident);}});}
