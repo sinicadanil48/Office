@@ -158,8 +158,8 @@ async function loadOverview(admin: any, playerId: string, playerRow: Record<stri
     treasury_contribution: Number(row.weekly_treasury_contribution) || 0
   }));
   const invitations = (invitationsResult.data || []).map((row: any) => ({
-    id: row.id, clan_id: row.clan_id, invited_by: row.invited_by,
-    created_at: row.created_at, clan: row.office_clans
+    id: row.id, clan_id: row.clan_id,
+    invited_by: "Руководство клана", created_at: row.created_at, clan: row.office_clans
   }));
   return {
     unlocked: hasFirstOfficeFloor(playerRow.layout),
@@ -183,7 +183,10 @@ async function loadOverview(admin: any, playerId: string, playerRow: Record<stri
       level: app.level, created_at: app.created_at
     })),
     invitations,
-    events: (eventsResult.data || []).reverse(),
+    events: (eventsResult.data || []).map((evt: any) => ({
+      id: evt.id, actor_username: evt.actor_username, kind: evt.kind,
+      message: evt.message, metadata: evt.metadata, created_at: evt.created_at
+    })).reverse(),
     messages: (messagesResult.data || []).reverse()
   };
 }
