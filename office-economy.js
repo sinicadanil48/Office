@@ -43,48 +43,33 @@
   return {xp,level,nextXp:next,progress:level>=5?1:clamp((xp-start)/Math.max(1,next-start),0,1),maxed:level>=5};
  }
  function calculateWorkforceEconomics(input={}){
-  const values=input&&typeof input==="object"?input:{},objects=Array.isArray(values.objects)?values.objects:[],agency=Array.isArray(values.agencyStaff)?values.agencyStaff:[],branch=Array.isArray(values.branchStaff)?values.branchStaff:[];
-  let deskPayrollPerSecond=0,officePayrollPerSecond=0,agencyPayrollPerSecond=0,branchPayrollPerSecond=0,employeeCount=0,agencyCount=0,branchCount=0,deskCount=0,poweredObjects=0,assetValue=0;
+  const values=input&&typeof input==="object"?input:{};
+  const objects=Array.isArray(values.objects)?values.objects:[];
+  const agency=Array.isArray(values.agencyStaff)?values.agencyStaff:[];
+  const branch=Array.isArray(values.branchStaff)?values.branchStaff:[];
+  let officeEmployeeCount=0,agencyCount=0,branchCount=0,deskCount=0,poweredObjects=0,assetValue=0;
   objects.forEach(object=>{
    if(!object||typeof object.type!=="string")return;
-   const type=object.type,baseSalary=EMPLOYEE_SALARIES[type],level=clamp(Math.floor(Number(object.level)||1),1,10);
-   const cost=Math.max(0,Number(object.cost??object.baseCost)||0);
-   assetValue+=cost*level;
-   if(baseSalary!==undefined){
-    const headcount=type==="reception"&&level>=2?2:1,career=employeeCareerLevel(object.employeeCareer?.xp??object.careerXp??0);
-    const salary=roundMoney(baseSalary*headcount*(1+(level-1)*.08+(career-1)*.025));
-    if(type==="desk"){deskPayrollPerSecond+=salary;deskCount+=headcount;}else officePayrollPerSecond+=salary;
-    employeeCount+=headcount;
+   const level=clamp(Math.floor(Number(object.level)||1),1,10);
+   assetValue+=Math.max(0,Number(object.cost??object.baseCost)||0)*level;
+   if(Object.prototype.hasOwnProperty.call(EMPLOYEE_SALARIES,object.type)){
+    const count=object.type==="reception"&&level>=2?2:1;
+    officeEmployeeCount+=count;
+    if(object.type==="desk")deskCount+=count;
    }
-   if(["desk","server","sysadmin","itservice","itdev","itinfra","itsec","coffee","foodmachine","watercooler","agency_studio","agency_project","agency_contract_hub","media_ads","media_studio","trade_terminal","invest_terminal"].includes(type))poweredObjects++;
+   if(["desk","server","sysadmin","itservice","itdev","itinfra","itsec","coffee","foodmachine","watercooler","agency_studio","agency_project","agency_contract_hub","media_ads","media_studio","trade_terminal","invest_terminal"].includes(object.type))poweredObjects++;
   });
-  const sumSpecialists=(list,table,kind)=>{
-   let total=0,count=0;
-   list.forEach(person=>{
-    if(!person||typeof person.role!=="string")return;
-    const wage=Number(table[person.role]);
-    if(!Number.isFinite(wage)||wage<=0)return;
-    const career=employeeCareerLevel(person.career?.xp??person.employeeCareer?.xp??person.careerXp??0);
-    total+=wage*(1+(career-1)*.035);count++;
-   });
-   return {payroll:roundMoney(total),count};
+  const countSpecialists=(list,table)=>list.filter(person=>person&&typeof person.role==="string"&&Object.prototype.hasOwnProperty.call(table,person.role)).length;
+  agencyCount=countSpecialists(agency,SPECIALIST_SALARIES.agency);
+  branchCount=countSpecialists(branch,SPECIALIST_SALARIES.branch);
+  const employees=officeEmployeeCount+agencyCount+branchCount;
+  // Office is a revenue-first tycoon: employees and buildings never create recurring upkeep.
+  return {
+   employeeCount:employees,officeEmployeeCount,agencyCount,branchCount,deskCount,poweredObjects,
+   deskPayrollPerSecond:0,officePayrollPerSecond:0,agencyPayrollPerSecond:0,branchPayrollPerSecond:0,
+   specialistPayrollPerSecond:0,payrollPerSecond:0,utilitiesPerSecond:0,maintenancePerSecond:0,
+   facilityPerSecond:0,assetValue:roundMoney(assetValue),expensesPerSecond:0
   };
-  const agencyResult=sumSpecialists(agency,SPECIALIST_SALARIES.agency,"agency"),branchResult=sumSpecialists(branch,SPECIALIST_SALARIES.branch,"branch");
-  agencyPayrollPerSecond=agencyResult.payroll;agencyCount=agencyResult.count;
-  branchPayrollPerSecond=branchResult.payroll;branchCount=branchResult.count;
-  const builtFloors=Math.max(0,Math.floor(Number(values.builtFloors)||0));
-  // Operating costs scale with the real estate and equipment footprint.
-  // Wages are the main strategic pressure; utilities and maintenance stay predictable.
-  const utilitiesPerSecond=roundMoney(builtFloors*.32+poweredObjects*.055);
-  const maintenancePerSecond=roundMoney(assetValue*.0000045);
-  const payrollPerSecond=roundMoney(deskPayrollPerSecond+officePayrollPerSecond+agencyPayrollPerSecond+branchPayrollPerSecond);
-  const facilityPerSecond=roundMoney(builtFloors*.35);
-  const employees=employeeCount+agencyCount+branchCount;
-  return {employeeCount:employees,officeEmployeeCount:employeeCount,agencyCount,branchCount,deskCount,poweredObjects,
-   deskPayrollPerSecond:roundMoney(deskPayrollPerSecond),officePayrollPerSecond:roundMoney(officePayrollPerSecond),
-   agencyPayrollPerSecond,branchPayrollPerSecond,specialistPayrollPerSecond:roundMoney(officePayrollPerSecond+agencyPayrollPerSecond+branchPayrollPerSecond),
-   payrollPerSecond,utilitiesPerSecond,maintenancePerSecond,facilityPerSecond,
-   assetValue:roundMoney(assetValue),expensesPerSecond:roundMoney(payrollPerSecond+utilitiesPerSecond+maintenancePerSecond+facilityPerSecond)};
  }
  const COMFORT_POINTS=Object.freeze({
   plant_cactus:4,plant_monstera:6,plant_palm:8,
@@ -200,31 +185,17 @@
  function calculateFinancials(input={}){
   const values=input&&typeof input==="object"?input:{};
   const grossIncomePerSecond=Math.max(0,Number(values.grossIncomePerSecond??values.grossIncome)||0);
-  const payrollPerSecond=Math.max(0,Number(values.payrollPerSecond)||0);
-  const utilitiesPerSecond=Math.max(0,Number(values.utilitiesPerSecond)||0);
-  const maintenancePerSecond=Math.max(0,Number(values.maintenancePerSecond)||0);
-  const facilityPerSecond=Math.max(0,Number(values.facilityPerSecond)||0);
-  const operatingCostMultiplier=clamp(Number(values.operatingCostMultiplier??1),.2,1);
-  const payroll=roundMoney(payrollPerSecond*operatingCostMultiplier);
-  const utilities=roundMoney(utilitiesPerSecond*operatingCostMultiplier);
-  const maintenance=roundMoney(maintenancePerSecond*operatingCostMultiplier);
-  const facility=roundMoney(facilityPerSecond*operatingCostMultiplier);
-  const expensesPerSecond=roundMoney(payroll+utilities+maintenance+facility);
-  const netIncomePerSecond=roundMoney(grossIncomePerSecond-expensesPerSecond);
-  return {grossIncomePerSecond,netIncomePerSecond,expensesPerSecond,payrollPerSecond:payroll,
-   utilitiesPerSecond:utilities,maintenancePerSecond:maintenance,facilityPerSecond:facility,
+  return {
+   grossIncomePerSecond,netIncomePerSecond:grossIncomePerSecond,expensesPerSecond:0,
+   payrollPerSecond:0,utilitiesPerSecond:0,maintenancePerSecond:0,facilityPerSecond:0,
    employeeCount:Math.max(0,Math.floor(Number(values.employeeCount)||0)),
    officeEmployeeCount:Math.max(0,Math.floor(Number(values.officeEmployeeCount)||0)),
    agencyCount:Math.max(0,Math.floor(Number(values.agencyCount)||0)),
    branchCount:Math.max(0,Math.floor(Number(values.branchCount)||0)),
    deskCount:Math.max(0,Math.floor(Number(values.deskCount)||0)),
-   deskPayrollPerSecond:roundMoney(Number(values.deskPayrollPerSecond)||0),
-   officePayrollPerSecond:roundMoney(Number(values.officePayrollPerSecond)||0),
-   agencyPayrollPerSecond:roundMoney(Number(values.agencyPayrollPerSecond)||0),
-   branchPayrollPerSecond:roundMoney(Number(values.branchPayrollPerSecond)||0),
-   specialistPayrollPerSecond:roundMoney(Number(values.specialistPayrollPerSecond)||0),
-   operatingCostMultiplier,
-   profitMarginPercent:grossIncomePerSecond>0?roundMoney(netIncomePerSecond/grossIncomePerSecond*100):0};
+   deskPayrollPerSecond:0,officePayrollPerSecond:0,agencyPayrollPerSecond:0,branchPayrollPerSecond:0,
+   specialistPayrollPerSecond:0,operatingCostMultiplier:1,profitMarginPercent:grossIncomePerSecond>0?100:0
+  };
  }
  function capitalOperationProfile(kind,team={}){
   const roles=team&&typeof team==="object"?team:{};
