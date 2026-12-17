@@ -89,7 +89,7 @@ assert.equal(second.ok,true);
 assert.equal(second.floor.id,2);
 assert.equal(second.floor.gridSize,7);
 assert.equal(second.floorLayouts[0],undefined);
-assert.equal(second.floorLayouts[1][0].id,"desk-1");
+assert.deepEqual(second.floorLayouts[1].map(item=>item.id),["desk-0","desk-1"],"later floor purchases must preserve the migrated first-floor objects");
 assert.deepEqual(second.floorLayouts[2],[]);
 
 const third=Floors.purchase({...second,balance:162000,currentGridSize:7,now:300});
