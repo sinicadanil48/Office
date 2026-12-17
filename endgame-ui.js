@@ -190,7 +190,8 @@
    }
    const listings=clans.getListings(searchQuery,searchFilter).map(h=>{
     const rating=Number(h.rating)||1000,count=(h.members||[]).length,joinType=h.entryType||"open";
-    const action=joinType==="closed"?'<button type="button" disabled>ЗАКРЫТ</button>':joinType==="request"?'<button type="button" data-eg-apply="'+escapeHtml(h.id)+'" '+(isDemo()?"disabled":"")+'>ПОДАТЬ ЗАЯВКУ</button>':'<button type="button" data-eg-join="'+escapeHtml(h.id)+'" '+(isDemo()?"disabled":"")+'>ВСТУПИТЬ</button>';
+    const admissionLocked=cloudMode()&&cloudSnapshot()?.unlocked===false;
+    const action=joinType==="closed"?'<button type="button" disabled>ЗАКРЫТ</button>':admissionLocked?'<button type="button" disabled>НУЖЕН ПЕРВЫЙ ЭТАЖ</button>':joinType==="request"?'<button type="button" data-eg-apply="'+escapeHtml(h.id)+'" '+(isDemo()?"disabled":"")+'>ПОДАТЬ ЗАЯВКУ</button>':'<button type="button" data-eg-join="'+escapeHtml(h.id)+'" '+(isDemo()?"disabled":"")+'>ВСТУПИТЬ</button>';
     const bonus=(clans.getBuffs(h)||[]).find(b=>b.unlocked);
     return '<article class="eg-catalog-row" style="--hold-color:'+escapeHtml(h.color)+'"><span class="eg-clan-emblem">'+escapeHtml(h.emblem)+'</span><div class="eg-catalog-main"><b>'+escapeHtml(h.name)+' <i>['+escapeHtml(h.tag)+']</i></b><small>Уровень '+h.level+' · '+count+'/30 · ELO '+rating+' · '+escapeHtml(LEAGUES[leagueFor(rating)])+'</small><small>Мощь '+(clans.getPower?.(h)||0).toLocaleString("ru-RU")+' · '+(bonus?escapeHtml(bonus.name):"Базовый союз")+'</small></div><div class="eg-catalog-action">'+action+'</div></article>';
    }).join("");
