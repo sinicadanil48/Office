@@ -217,7 +217,7 @@
  }
  function capitalOperationProfile(kind,team={}){
   const roles=team&&typeof team==="object"?team:{};
-  const count=id=>clamp(Math.floor(Number(roles[id])||0),0,6);
+  const count=id=>clamp(Number(roles[id])||0,0,6);
   if(kind==="trade"){
    const profile={
     durationMs:90000,
