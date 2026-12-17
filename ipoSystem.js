@@ -10,7 +10,8 @@
   furniture:{name:"Оптовые закупки",description:"Снижает стоимость мебели и оборудования на 4% за уровень.",costs:[3,5,7,9],max:4},
   attack:{name:"Атакующий пакет акций",description:"+5% к атаке башни за уровень.",costs:[4,6,8,10,12],max:5},
   defense:{name:"Защитный пакет акций",description:"+5% к броне башни и защита ELO от потерь.",costs:[4,6,8,10,12],max:5},
-  contracts:{name:"Диверсифицированный портфель",description:"+1 дополнительный слот контрактов за уровень.",costs:[6,10],max:2}
+  contracts:{name:"Диверсифицированный портфель",description:"+1 дополнительный слот контрактов за уровень.",costs:[6,10],max:2},
+  operating:{name:"Операционная эффективность",description:"Снижает зарплаты, коммунальные расходы и обслуживание корпорации на 6% за уровень.",costs:[5,8,12,16],max:4}
  };
  const SKINS=[
   {id:"standard",name:"Классический",unlock:0,copy:"Фирменная архитектура корпорации",colors:["#718b96","#d6ae6b"]},
@@ -37,17 +38,18 @@
    const shares=Math.max(100,Math.floor(m.balance/250+m.furnitureValue/100+m.rankedWins*150+Math.max(0,m.elo-1000)*10));
    const nextLifetime=whole(ipo.lifetimeStars)+stars;
    const nextCycle=whole(ipo.cycles)+1;
+   const minimumCapital=MIN_CAPITAL*Math.pow(4,whole(ipo.cycles));
    const startCapital=Math.min(250000,2500+nextLifetime*7500+Math.max(0,nextCycle-1)*2500);
    const firstSkin=nextCycle===1?"cyberpunk":nextCycle===2?"golden":null;
-   return {balance:m.balance,freeCash:m.freeCash,liquidityReserve:m.liquidityReserve,furnitureValue:m.furnitureValue,averageLevel:m.averageLevel,rankedWins:m.rankedWins,elo:m.elo,stars,shares,
+   return {balance:m.balance,freeCash:m.freeCash,liquidityReserve:m.liquidityReserve,furnitureValue:m.furnitureValue,averageLevel:m.averageLevel,rankedWins:m.rankedWins,elo:m.elo,stars,shares,minimumCapital,
     sharePrice:Math.max(1,Math.floor(m.balance/Math.max(1,shares))),startCapital,nextLifetime,nextCycle,firstSkin,
     capitalFactor,furnitureFactor,leagueFactor};
   }
   function getEligibility(){
-   const m=metrics(),penthouse=hasPenthouse(),capital=m.balance>=MIN_CAPITAL,reasons=[];
+   const m=metrics(),penthouse=hasPenthouse(),minimumCapital=MIN_CAPITAL*Math.pow(4,whole(getIpo().cycles)),capital=m.balance>=minimumCapital,reasons=[];
    if(!penthouse)reasons.push("Сначала постройте физический этаж 05 · Пентхаус.");
-   if(!capital)reasons.push("Для выхода на биржу требуется не менее $"+MIN_CAPITAL.toLocaleString("ru-RU")+".");
-   return {ready:penthouse&&capital,penthouse,capital,balance:m.balance,freeCash:m.freeCash,liquidityReserve:m.liquidityReserve,minimumCapital:MIN_CAPITAL,reasons};
+   if(!capital)reasons.push("Для IPO цикла №"+(whole(getIpo().cycles)+1)+" требуется не менее $"+minimumCapital.toLocaleString("ru-RU")+".");
+   return {ready:penthouse&&capital,penthouse,capital,balance:m.balance,freeCash:m.freeCash,liquidityReserve:m.liquidityReserve,minimumCapital,reasons};
   }
   function canPerform(){return getEligibility().ready;}
   function persist(){
