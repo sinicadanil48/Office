@@ -46,8 +46,8 @@
    const data=getData(),id="holding_"+Date.now().toString(36)+"_"+Math.random().toString(36).slice(2,8);
    const holding={id,name,tag,color:validColor(input.color),emblem:String(input.emblem||"◈").slice(0,3),rating:elo,level:1,xp:0,treasury:0,weeklyBattleScore:0,totalBattleScore:0,minElo,minPrestige,isAI:false,districtIds:[],upgrades:{},createdAt:Date.now(),
     members:[{id:playerId,username,role:"president",elo,weeklyContribution:0,weeklyBattleScore:0,totalBattleScore:0,online:true,isAI:false,lastSeen:Date.now()}]};
-   data.directory.unshift(holding);data.myHoldingId=id;event(username+" основал холдинг ["+tag+"] "+name,"create",holding);changed();
-   notify("Холдинг ["+tag+"] зарегистрирован");return {ok:true,holding};
+   data.directory.unshift(holding);data.myHoldingId=id;event(username+" основал клан ["+tag+"] "+name,"create",holding);changed();
+   notify("Клан ["+tag+"] зарегистрирован");return {ok:true,holding};
   }
   function join(id){
    const data=getData();if(getHolding())return {ok:false,reason:"already_member"};
@@ -59,7 +59,7 @@
    if(memberIndex(holding)>=0)return {ok:false,reason:"already_member"};
    holding.members=Array.isArray(holding.members)?holding.members:[];
    holding.members.push({id:playerId,username,role:"shareholder",elo,weeklyContribution:0,weeklyBattleScore:0,totalBattleScore:0,online:true,isAI:false,lastSeen:Date.now()});
-   data.myHoldingId=holding.id;event(username+" вступил в холдинг ["+holding.tag+"]","join",holding);changed();notify("Вы вступили в холдинг ["+holding.tag+"]");return {ok:true,holding};
+   data.myHoldingId=holding.id;event(username+" вступил в клан ["+holding.tag+"]","join",holding);changed();notify("Вы вступили в клан ["+holding.tag+"]");return {ok:true,holding};
   }
   function updateRequirements(input={}){
    const holding=getHolding(),member=getMember(holding);
@@ -78,7 +78,7 @@
     const successor=holding.members.find(m=>m.role==="vice")||holding.members.slice().sort((a,b)=>(Number(b.weeklyContribution)||0)-(Number(a.weeklyContribution)||0))[0];
     if(successor)successor.role="president";
    }
-   data.myHoldingId=null;event(username+" покинул холдинг ["+holding.tag+"]","leave",holding);changed();notify("Вы вышли из холдинга");return {ok:true};
+   data.myHoldingId=null;event(username+" покинул клан ["+holding.tag+"]","leave",holding);changed();notify("Вы вышли из клана");return {ok:true};
   }
   function applyExperience(holding,amount,reason="активность холдинга"){
    const value=whole(amount);if(!holding||!value)return {ok:false,reason:"invalid"};
