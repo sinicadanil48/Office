@@ -79,7 +79,7 @@
     tag:String(h.tag||defaultValue.tag||"HOLD").toUpperCase().replace(/[^A-Z0-9]/g,"").slice(0,5)||"HOLD",
     color:safeColor(h.color||defaultValue.color),emblem:String(h.emblem||defaultValue.emblem||"◈").slice(0,3),
     rating:clamp(int(h.rating,defaultValue.rating||1000),100,5000),level:clamp(int(h.level,1),1,10),
-    xp:clamp(int(h.xp),0,1e9),treasury:clamp(int(h.treasury),0,1e12),weeklyBattleScore:clamp(int(h.weeklyBattleScore),0,1e12),totalBattleScore:clamp(int(h.totalBattleScore),0,1e12),minElo:clamp(int(h.minElo),0,5000),
+    xp:clamp(int(h.xp),0,1e9),treasury:clamp(int(h.treasury),0,1e12),weeklyBattleScore:clamp(int(h.weeklyBattleScore),0,1e12),totalBattleScore:clamp(int(h.totalBattleScore),0,1e12),minElo:clamp(int(h.minElo),0,5000),minPrestige:clamp(int(h.minPrestige),0,1e9),
     isAI:!!h.isAI||!!defaultValue.isAI,districtIds:Array.isArray(h.districtIds)?h.districtIds.map(String).slice(0,8):[],
     upgrades:Object.assign({},h.upgrades||{}),
     members:members.slice(0,30).map((m,index)=>({
