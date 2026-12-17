@@ -2108,7 +2108,7 @@ function businessRenderFinancials(finance=companyFinancialsFor()){
   readout=document.createElement("section");
   readout.id="businessFinanceReadout";
   readout.className="business-tycoon-finance";
-  readout.setAttribute("aria-live","polite");
+  readout.setAttribute("aria-live","off");
   businessPage.insertBefore(readout,businessPage.firstChild);
  }
  if(readout){
@@ -2252,12 +2252,12 @@ function companyAllObjects(){return Object.values(floorLayouts||{}).flatMap(item
 function companyFinancialsFor(at=Date.now()){
  const objects=companyAllObjects().map(object=>({...object,cost:Math.max(0,Number(TYPES[object.type]?.cost)||Number(object.cost)||0)}));
  const bonus=state.businessBonus&&typeof state.businessBonus==="object"?state.businessBonus:{};
- const workforce=window.OfficeEconomy.calculateWorkforceEconomics({
+ const workforce=window.OfficeEconomy.calculateWorkforceEconomics?.({
   objects,
   agencyStaff:Array.isArray(bonus.agencyStaff)?bonus.agencyStaff:[],
   branchStaff:Array.isArray(bonus.branchOps?.staff)?bonus.branchOps.staff:[],
   builtFloors:OfficeBuildingFloors.towerProgress(buildingFloors).built
- });
+ })||{};
  const modifiers=endgameModifiers();
  return window.OfficeEconomy.calculateFinancials({
   grossIncomePerSecond:companyIncomeFor(at),
