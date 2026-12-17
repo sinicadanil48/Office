@@ -2324,7 +2324,7 @@ function businessDemandProfile(){
  const branchIds=["it","media","agency","trade","invest"],stats=state.businessBonus?.branchOps?.stats||{};
  const objects=companyAllObjects();
  const comfortScore=window.OfficeEconomy?.calculateComfortScore?window.OfficeEconomy.calculateComfortScore(objects).score:0;
- const receptionLevel=objects.filter(o=>o.type==="reception").reduce((s,o)=>Math.max(s,Math.max(1,Number(o.level)||1)),0);
+ const receptionLevel=objects.filter(o=>o.type==="reception").reduce((sum,o)=>sum+Math.max(1,Number(o.level)||1)*(1+(window.OfficeEconomy.employeeCareerLevel(o.employeeCareer?.xp||0)-1)*.05),0);
  return window.OfficeEconomy.calculateDemand({workstations:objects.filter(o=>o.type==="desk").length,completedContracts:state.businessBonus?.completed,audience:stats.audience,reputation:state.businessBonus?.reputation??50,comfortScore,receptionLevel,builtFloors:OfficeBuildingFloors.towerProgress(buildingFloors).built,branches:branchIds.filter(id=>progress.includes(id)).length,developmentNodes:progress.filter(id=>id!=="root").length});
 }
 function companyIncomeFor(at=Date.now()){const demand=businessDemandProfile(),base=buildingFloors.reduce((sum,f)=>sum+incomeFor(floorLayouts[f.id]||[],floorTier,at,demand.utilization),0);return base*endgameModifiers().incomeMultiplier+window.OfficeTowerCustomization.bonuses(state).incomePerSecond;}
