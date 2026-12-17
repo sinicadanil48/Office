@@ -29,7 +29,7 @@ const root={
 assert.equal(arena.mount(root,{}),null,"A device without a loaded WebGL context must gracefully use the existing Canvas fallback");
 assert.equal(arena.mount(null,{}),null,"A missing arena root must be harmless");
 
-assert.equal(arena.version,18,"The arena API exposes the rebuilt city arena, curved weapons and exact shield collision");
+assert.equal(arena.version,19,"The arena API exposes the rebuilt city arena, aligned architecture and exact shield collision");
 const sphereEntry=arena.intersectUnitSphereSegment({x:-2,y:0,z:0},{x:2,y:0,z:0});
 assert.ok(Math.abs(sphereEntry-.25)<1e-9,"Shield collision must return the first segment contact with the unit sphere");
 assert.equal(arena.intersectUnitSphereSegment({x:0,y:0,z:0},{x:2,y:0,z:0}),0,"A projectile already inside an active shield must be stopped at its current position");
@@ -110,6 +110,9 @@ assert.ok(source.includes("if(node.textContent!==text)node.textContent=text") &&
 assert.ok(source.includes("if(centerGroup.visible){") && source.includes("if(Math.abs(data.collapsePivot.rotation.x-pivotX)>.00001"), "Hidden arena ornaments must not animate and idle tower pivots must not be rewritten every rendered frame");
 
 assert.ok(source.includes("window.OfficeTowerCustomization") && source.includes('towerArchitecture.decorateFloor(THREE,floorProfile,architectureSkin,profileSize,floorHeight,row)'), "Battle towers must reuse the exact floor architecture builder from the Tower tab");
+assert.ok(source.includes("const width=4.5,depth=4.5,rows=spec.floors,floorHeight=2.32,floorStep=2.55"), "Battle tower floors must use the shared 4.5 × 4.5 footprint, 2.32 floor height and 2.55 vertical step");
+assert.ok(source.includes("roofArchitecture.decorateRoof(THREE,roofProfile,architectureSkin,4.5,0)") && source.includes("TowerTabArchitectureRoof"), "Battle towers must reuse the selected Tower-tab roof decorator as well as the facade decorator");
+assert.ok(source.includes("new THREE.BoxGeometry(4.65,.27,4.65)") && source.includes("new THREE.BoxGeometry(4.69,.29,4.69)"), "The battle tower foundation and outline must match the new square footprint");
 assert.ok(source.includes("TowerTabArchitectureFloor_") && source.includes("sharesTowerTabArchitecture") && source.includes("architectureFloorCount"), "Each battle floor must keep its shared tower-style geometry and report the matched floor count");
 assert.ok(source.includes("fallbackBars") && source.includes("fallbackDummy"), "Battle towers retain a compact instanced fallback if the shared architecture bundle is not ready");
 assert.ok(source.includes("const coreGeometry=architectureSkin===") && source.includes("const coreScaleX=architectureSkin===") && source.includes("structure.userData.hasStructuralProfile=true"), "Battle tower structural cores must change geometry and proportions for the selected architectural style");

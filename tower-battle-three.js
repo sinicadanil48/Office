@@ -628,8 +628,8 @@
     const item=previewStreetLights[index];item.spill.intensity=3.7+.55*Math.sin(time*.0018+item.phase);
    }
   }
-  const platformGeometry=new THREE.BoxGeometry(3.65,.27,3.18);
-  const ringGeometry=new THREE.EdgesGeometry(new THREE.BoxGeometry(3.69,.29,3.22));
+  const platformGeometry=new THREE.BoxGeometry(4.65,.27,4.65);
+  const ringGeometry=new THREE.EdgesGeometry(new THREE.BoxGeometry(4.69,.29,4.69));
   const sharedGeometrySet=new Set(Object.values(shared).filter(value=>value&&value.isBufferGeometry).concat([platformGeometry,ringGeometry]));
   const sharedMaterialSet=new Set(Object.values(env));
   const sharedTextureSet=new Set([hexTexture,asphaltTexture,concreteTexture,skyEnvironment]);
@@ -666,8 +666,9 @@
   const overviewPosition=camera.position.clone(),overviewLook=new THREE.Vector3(0,4,0);
   let cameraShakeUntil=0,cameraShakeStrength=0;
   function towerFor(side,power){
-   const spec=blueprint(power,side),colors=Object.assign({},palette[side],power&&power.towerPalette||{}),architectureSkin=String(power?.towerSkinId||colors.style||"standard"),group=new THREE.Group();
-   const width=2.78,depth=2.34,rows=spec.floors,floorHeight=spec.height/rows;
+   const spec=Object.assign({},blueprint(power,side)),colors=Object.assign({},palette[side],power&&power.towerPalette||{}),architectureSkin=String(power?.towerSkinId||colors.style||"standard"),group=new THREE.Group();
+   const width=4.5,depth=4.5,rows=spec.floors,floorHeight=2.32,floorStep=2.55;
+   spec.height=(rows-1)*floorStep+floorHeight;
    colors.style=architectureSkin;
    const bodyMaterial=material(colors.deep,colors.deep,{emissiveIntensity:.3,metalness:.82,roughness:.22,envMapIntensity:.78});
    const frameMaterial=material(colors.deep,colors.main,{emissiveIntensity:.32,metalness:.92,roughness:.19,envMapIntensity:1.05});
@@ -688,11 +689,11 @@
    const windows=[];
    const base=new THREE.Mesh(platformGeometry,env.platform);base.position.y=.12;group.add(base);
    const padInset=new THREE.Mesh(shared.boxGeometry,material(0x303a3e,0x101d23,{metalness:.58,roughness:.46}));
-   padInset.scale.set(3.28,.025,2.82);padInset.position.y=.27;group.add(padInset);
+   padInset.scale.set(4.12,.025,4.12);padInset.position.y=.27;group.add(padInset);
    const baseGlow=new THREE.LineSegments(ringGeometry,new THREE.LineBasicMaterial({color:colors.secondary,transparent:true,opacity:.7}));
    baseGlow.position.y=.28;group.add(baseGlow);
    const shadow=new THREE.Mesh(new THREE.CircleGeometry(1,28),new THREE.MeshBasicMaterial({color:0x03070a,transparent:true,opacity:.45,depthWrite:false}));
-   shadow.rotation.x=-Math.PI/2;shadow.scale.set(1.82,1.42,1);shadow.position.y=.012;group.add(shadow);
+   shadow.rotation.x=-Math.PI/2;shadow.scale.set(2.42,2.42,1);shadow.position.y=.012;group.add(shadow);
    const collapsePivot=new THREE.Group();collapsePivot.position.y=.34;
    const structure=new THREE.Group();structure.position.y=-.34;collapsePivot.add(structure);group.add(collapsePivot);
    const coreGeometry=architectureSkin==="golden"
@@ -724,13 +725,13 @@
    const accentStrips=new THREE.InstancedMesh(shared.boxGeometry,accentMaterial,rows*2);
    const dummy=new THREE.Object3D();let beamIndex=0,deskIndex=0,monitorIndex=0,lightIndex=0,partitionIndex=0,accentIndex=0;
    for(let row=0;row<=rows;row++){
-    const y=.34+row*floorHeight;
+    const y=row===rows ? .34+spec.height : .34+row*floorStep;
     for(const edge of [-1,1]){
      dummy.position.set(0,y,edge*(depth/2));dummy.scale.set(width,.085,.09);dummy.rotation.set(0,0,0);dummy.updateMatrix();floorBeams.setMatrixAt(beamIndex++,dummy.matrix);
      dummy.position.set(edge*(width/2),y,0);dummy.scale.set(.09,.085,depth);dummy.updateMatrix();floorBeams.setMatrixAt(beamIndex++,dummy.matrix);
     }
     if(row===rows)continue;
-    const floorY=.34+row*floorHeight;
+    const floorY=.34+row*floorStep;
     dummy.position.set(0,floorY,0);dummy.scale.set(width-.19,.055,depth-.18);dummy.rotation.set(0,0,0);dummy.updateMatrix();floors.setMatrixAt(row,dummy.matrix);
     for(const side of [-1,1]){
      const x=side*.62;
@@ -751,16 +752,16 @@
    frontWindows.instanceMatrix.setUsage(THREE.DynamicDrawUsage);sideWindows.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
    let frontIndex=0,sideIndex=0;
    for(let row=0;row<rows;row++){
-    const y=.34+(row+.5)*floorHeight;
+    const y=.34+row*floorStep+floorHeight*.5;
     for(const z of [-depth/2-.02,depth/2+.02])for(let col=0;col<4;col++){
      const windowSeed=row*3+col+(z<0?2:0),baseColor=windowSeed%13===0?darkColor:windowSeed%6===0?coolColor:windowSeed%5===0?warmColor:glassColor;
-     dummy.position.set((col-1.5)*.64,y,z);dummy.scale.set(1,1,1);dummy.rotation.set(0,0,0);dummy.updateMatrix();
+     dummy.position.set((col-1.5)*width*.22,y,z);dummy.scale.set(1,1,1);dummy.rotation.set(0,0,0);dummy.updateMatrix();
      frontWindows.setMatrixAt(frontIndex,dummy.matrix);frontWindows.setColorAt(frontIndex,baseColor);
      windows.push({mesh:frontWindows,index:frontIndex,baseColor:baseColor.clone(),darkColor});frontIndex++;
     }
     for(const x of [-width/2-.02,width/2+.02])for(let col=0;col<3;col++){
      const baseColor=(row+col)%8===0?warmColor:glassColor;
-     dummy.position.set(x,y,(col-1)*.7);dummy.scale.set(1,1,1);dummy.rotation.set(0,0,0);dummy.updateMatrix();
+     dummy.position.set(x,y,(col-1)*depth*.22);dummy.scale.set(1,1,1);dummy.rotation.set(0,0,0);dummy.updateMatrix();
      sideWindows.setMatrixAt(sideIndex,dummy.matrix);sideWindows.setColorAt(sideIndex,baseColor);
      windows.push({mesh:sideWindows,index:sideIndex,baseColor:baseColor.clone(),darkColor});sideIndex++;
     }
@@ -772,7 +773,7 @@
    const mullions=new THREE.InstancedMesh(shared.boxGeometry,frameMaterial,(rows+1)*2);
    let mullionIndex=0;
    for(let row=0;row<=rows;row++){
-    const y=.34+row*floorHeight;
+    const y=row===rows ? .34+spec.height : .34+row*floorStep;
     for(const z of [-depth/2-.06,depth/2+.06]){
      dummy.position.set(0,y,z);dummy.scale.set(width,.045,.055);dummy.rotation.set(0,0,0);dummy.updateMatrix();mullions.setMatrixAt(mullionIndex++,dummy.matrix);
     }
@@ -781,11 +782,18 @@
    const sideFins=new THREE.InstancedMesh(shared.boxGeometry,frameMaterial,6);
    let finIndex=0;
    for(const x of [-1,0,1])for(const z of [-1,1]){
-    dummy.position.set(x*1.36,.34+spec.height/2,z*1.16);dummy.scale.set(.045,spec.height+.12,.045);dummy.updateMatrix();sideFins.setMatrixAt(finIndex++,dummy.matrix);
+    dummy.position.set(x*(width*.455),.34+spec.height/2,z*(depth*.455));dummy.scale.set(.045,spec.height+.12,.045);dummy.updateMatrix();sideFins.setMatrixAt(finIndex++,dummy.matrix);
    }
    sideFins.instanceMatrix.needsUpdate=true;structure.add(sideFins);
    const roof=new THREE.Mesh(shared.boxGeometry,env.platform);
    roof.scale.set(width+.22,.2,depth+.22);roof.position.set(0,.34+spec.height+.08,0);structure.add(roof);
+   const roofArchitecture=window.OfficeTowerCustomization;
+   if(roofArchitecture&&typeof roofArchitecture.decorateRoof==="function"){
+    const roofProfile=new THREE.Group();roofProfile.name="TowerTabArchitectureRoof";
+    roofProfile.position.y=.34+spec.height+.18;structure.add(roofProfile);
+    roofArchitecture.decorateRoof(THREE,roofProfile,architectureSkin,4.5,0);
+    roofProfile.traverse(node=>{if(node.isMesh){node.castShadow=false;node.receiveShadow=false;}});
+   }
    const roofPad=new THREE.Mesh(new THREE.CylinderGeometry(.9,.98,.12,40),material(0x26373a,colors.main,{emissiveIntensity:.18,metalness:.78,roughness:.28}));
    roofPad.position.set(0,.34+spec.height+.22,0);structure.add(roofPad);
    const helipadRing=new THREE.Mesh(new THREE.TorusGeometry(.78,.026,8,56),new THREE.MeshBasicMaterial({color:colors.secondary,transparent:true,opacity:.95,blending:THREE.AdditiveBlending}));
@@ -925,11 +933,11 @@
    const towerArchitecture=window.OfficeTowerCustomization;
    let sharedArchitectureFloorCount=0;
    if(towerArchitecture&&typeof towerArchitecture.decorateFloor==="function"){
-    const profileSize=4;
+    const profileSize=4.5;
     for(let row=0;row<rows;row++){
      const floorProfile=new THREE.Group();
      floorProfile.name="TowerTabArchitectureFloor_"+row;
-     floorProfile.position.y=.34+row*floorHeight;
+     floorProfile.position.y=.34+row*floorStep;
      floorProfile.scale.set(width/profileSize,1,depth/profileSize);
      structure.add(floorProfile);
      towerArchitecture.decorateFloor(THREE,floorProfile,architectureSkin,profileSize,floorHeight,row);
@@ -1015,7 +1023,7 @@
    renderer.setSize(width,height,false);camera.aspect=width/height;
    const maxHeight=Math.max(playerTower?.userData.spec.height||6,opponentTower?.userData.spec.height||6);
    const targetY=.34+maxHeight*.46,verticalFov=THREE.MathUtils.degToRad(camera.fov),horizontalFov=2*Math.atan(Math.tan(verticalFov/2)*camera.aspect);
-   const halfHeight=maxHeight*.57+1.65,halfWidth=previewMode?3.75:5.7,distance=Math.max(halfHeight/Math.tan(verticalFov/2),halfWidth/Math.tan(horizontalFov/2))*1.12;
+   const halfHeight=maxHeight*.57+2.25,halfWidth=previewMode?5.0:6.25,distance=Math.max(halfHeight/Math.tan(verticalFov/2),halfWidth/Math.tan(horizontalFov/2))*1.12;
    camera.position.set(distance*(previewMode?.28:.42),targetY+distance*(previewMode?.34:.54),distance*(previewMode?.88:.85));
    overviewPosition.copy(camera.position);overviewLook.set(0,targetY,0);cameraTargetPosition.copy(overviewPosition);cameraTargetLook.copy(overviewLook);camera.updateProjectionMatrix();
   }
@@ -1949,5 +1957,5 @@
   if(initial.active!==false)setActive(true);
   return Object.freeze({update,play,playRound,replaceResult,playContinuous,syncContinuous,useAbility,finish,setActive,destroy,getHealth:()=>Object.freeze({player:health.player,opponent:health.opponent})});
  }
- return Object.freeze({version:18,blueprint,damageAmount,collapsePose,intersectUnitSphereSegment,timing:TIMING,setTheme,getPalette,mount});
+ return Object.freeze({version:19,blueprint,damageAmount,collapsePose,intersectUnitSphereSegment,timing:TIMING,setTheme,getPalette,mount});
 });
