@@ -6726,16 +6726,14 @@ function officeDismissSpecialist(kind,id){
  }
  if(!person||!baseSalary)return;
  const careerLevel=window.OfficeEconomy.employeeCareerLevel(person.employeeCareer?.xp||0);
- const currentWage=baseSalary*(1+Math.max(0,careerLevel-1)*.035);
- const severance=Math.ceil(currentWage*30);
- if(state.balance<severance){toast("Для увольнения требуется компенсация "+money(severance));return;}
+ const severance=0;
  const name=kind==="agency"?(AGENCY_STAFF_ROLES.find(role=>role.id===person.role)?.name||"специалист"):(BUSINESS_BRANCH_STAFF_ROLES.find(role=>role.id===person.role)?.name||"специалист");
  roster.splice(roster.indexOf(person),1);
  // Remove stale links so the released specialist is not shown as committed to future work.
  (Array.isArray(b.offers)?b.offers:[]).forEach(offer=>{offer.assignedStaffIds=(Array.isArray(offer.assignedStaffIds)?offer.assignedStaffIds:[]).filter(staffId=>String(staffId)!==String(id));});
  [b.active,b.extraActive,b.extraActive2].filter(Boolean).forEach(contract=>{if(Number(contract.finishAt)<=now&&Array.isArray(contract.agencyStaffIds))contract.agencyStaffIds=contract.agencyStaffIds.filter(staffId=>String(staffId)!==String(id));});
  [b.branchOps?.media,b.branchOps?.trade,b.branchOps?.invest].filter(Boolean).forEach(operation=>{if(Number(operation.finishAt)<=now&&Array.isArray(operation.staffIds))operation.staffIds=operation.staffIds.filter(staffId=>String(staffId)!==String(id));});
- state.balance-=severance;
+
  save();syncPlayer(false);updateUI();businessRender();officeOpenQuickPanel("employee");
  toast("Уволен: "+name+" · сотрудник удалён из команды");
  haptic();
@@ -6769,7 +6767,7 @@ function officeOpenQuickPanel(kind){
   const development=Array.isArray(state.developmentProgress)?state.developmentProgress:[];
   const agencyStaff=businessAgencyStaff(),agencyUnlocked=development.includes("agency");
   const agencyHiring=agencyUnlocked
-   ?'<section class="agency-hiring-panel"><div class="agency-hiring-head"><div><b>НАЙМ · АГЕНТСТВО</b><small>'+agencyStaff.length+' / 4 специалистов · опыт усиливает скорость и награды контрактов</small></div><span>🤝</span></div>'+AGENCY_STAFF_ROLES.map(role=>{const hiredPerson=agencyStaff.find(person=>person.role===role.id),hired=!!hiredPerson,career=window.OfficeEconomy.employeeCareerProgress(hiredPerson?.employeeCareer||{}),salary=window.OfficeEconomy.SPECIALIST_SALARIES.agency[role.id]||0,available=businessAgencyRoleUnlocked(role),canHire=available&&!hired&&agencyStaff.length<4&&state.balance>=role.cost,status=hired?"В штате · уровень "+career.level+"/5 · оклад "+moneyRate(salary)+"/сек":!available?"Требуется: "+(DEVELOPMENT_NODES.find(node=>node.id===role.requires)?.title||role.requires):agencyStaff.length>=4?"Лимит команды достигнут":state.balance<role.cost?"Недостаточно средств":money(role.cost);return '<article class="agency-hiring-row"><div class="agency-hiring-icon">'+escapeHtml(role.icon)+'</div><div class="agency-hiring-copy"><b>'+escapeHtml(role.name)+'</b><small>'+escapeHtml(role.desc)+'</small><span>'+escapeHtml(status)+'</span></div>'+(hired?'<span class="agency-hired-chip">В общем списке работников</span>':'<button type="button" data-agency-hire="'+escapeHtml(role.id)+'" '+(canHire?'':'disabled')+'>Нанять</button>')+'</article>';}).join("")+'</section>'
+   ?'<section class="agency-hiring-panel"><div class="agency-hiring-head"><div><b>НАЙМ · АГЕНТСТВО</b><small>'+agencyStaff.length+' / 4 специалистов · опыт усиливает скорость и награды контрактов</small></div><span>🤝</span></div>'+AGENCY_STAFF_ROLES.map(role=>{const hiredPerson=agencyStaff.find(person=>person.role===role.id),hired=!!hiredPerson,career=window.OfficeEconomy.employeeCareerProgress(hiredPerson?.employeeCareer||{}),salary=window.OfficeEconomy.SPECIALIST_SALARIES.agency[role.id]||0,available=businessAgencyRoleUnlocked(role),canHire=available&&!hired&&agencyStaff.length<4&&state.balance>=role.cost,status=hired?"В штате · уровень "+career.level+"/5 · активный специалист":!available?"Требуется: "+(DEVELOPMENT_NODES.find(node=>node.id===role.requires)?.title||role.requires):agencyStaff.length>=4?"Лимит команды достигнут":state.balance<role.cost?"Недостаточно средств":money(role.cost);return '<article class="agency-hiring-row"><div class="agency-hiring-icon">'+escapeHtml(role.icon)+'</div><div class="agency-hiring-copy"><b>'+escapeHtml(role.name)+'</b><small>'+escapeHtml(role.desc)+'</small><span>'+escapeHtml(status)+'</span></div>'+(hired?'<span class="agency-hired-chip">В общем списке работников</span>':'<button type="button" data-agency-hire="'+escapeHtml(role.id)+'" '+(canHire?'':'disabled')+'>Нанять</button>')+'</article>';}).join("")+'</section>'
    :'<section class="agency-hiring-panel agency-hiring-locked"><div class="agency-hiring-head"><div><b>НАЙМ · АГЕНТСТВО</b><small>Найм откроется после изучения специализации «Агентство».</small></div><span>🔒</span></div><button type="button" data-open-agency-development>ОТКРЫТЬ НА КАРТЕ РАЗВИТИЯ</button></section>';
   const workforceFinance=companyFinancialsFor(),operatingOnly=Math.max(0,workforceFinance.expensesPerSecond-workforceFinance.payrollPerSecond),arrears=Math.max(0,Number(state.workforceArrears)||0);
   const employeeFinance="";
@@ -10758,15 +10756,8 @@ if(!state.viewing){
    const flow=Number(cachedGameIncome)||0;
    if(Math.abs(flow)>.0001||cachedGameGrossIncome>.0001){
     const delta=flow*dt;
-    if(delta>=0){
-     const arrears=Math.max(0,Number(state.workforceArrears)||0),arrearsPaid=Math.min(delta,arrears);
-     state.workforceArrears=arrears-arrearsPaid;
-     state.balance=Math.max(0,Number(state.balance)||0)+delta-arrearsPaid;
-    }else{
-     const due=-delta,available=Math.max(0,Number(state.balance)||0),paid=Math.min(due,available);
-     state.balance=available-paid;
-     state.workforceArrears=Math.max(0,Number(state.workforceArrears)||0)+(due-paid);
-    }
+    state.balance=Math.max(0,Number(state.balance)||0)+Math.max(0,delta);
+    state.workforceArrears=0;
     state.totalEarned=(Number(state.totalEarned)||0)+Math.max(0,cachedGameGrossIncome)*dt;
     incomeTimer+=dt;
     if(incomeTimer>=3){
@@ -10795,14 +10786,14 @@ window.addEventListener("orientationchange",()=>{requestAnimationFrame(()=>{resi
 const officeTelegramWebApp=window.Telegram?.WebApp;if(officeTelegramWebApp?.onEvent){officeTelegramWebApp.onEvent("viewportChanged",()=>{requestAnimationFrame(()=>{resize();if(floorPageActive&&!document.hidden)startThreeRenderLoop();});});}
 document.addEventListener("visibilitychange",()=>{if(document.hidden){save();stopThreeRenderLoop();if(gameFrameId){clearTimeout(gameFrameId);gameFrameId=0;}dev3dSetActive(false);}else{last=performance.now();scheduleGameLoop();dev3dSetActive($("dev3dModal")?.classList.contains("show"));if((floorPageActive||towerOverviewActive)&&!document.body.classList.contains("tower-battle-open")){if(floorPageActive)draw();resizeThree();requestThreeRender();startThreeRenderLoop();}}});
 updateUI();renderTop();renderCompanies();businessEnsure();businessRender();resize();renderAllFurniturePreviews();scheduleGameLoop();$("hudPlayer").textContent=player;dev3dLoad();$("page-floor").querySelector(".stats").querySelectorAll(".stat").forEach(el=>$("hudStats").appendChild(el));$("topHud").appendChild($("page-floor").querySelector(".view-banner"));document.body.appendChild(canvas);document.body.appendChild($("shop"));document.body.appendChild($("upgradeCard"));resize();
-loadPlayer().then(async()=>{state.layout.forEach(o=>{if(!o.id)o.id=makeCyberObjectId();});window.__officePlayerReady=true;window.__officeTutorialSetContext?.(playerId,()=>state.layout.some(o=>o.type==="desk"));window.__officeTutorialTryStart?.();requestAnimationFrame(()=>window.__officeIntroInit?.());await refreshLeaderboard();renderTop();renderCompanies();const nowOffline=Date.now(),offlineStart=Math.max(previousVisit,nowOffline-28800000),elapsed=Math.max(0,(nowOffline-offlineStart)/1000);offlineReward=0;offlineGrossReward=0;let offlineOperatingExpense=0,offlineNetResult=0;if(elapsed>60){const cuts=[offlineStart,nowOffline],ddosEnd=cyberSecurityState.activeDebuffs.ddosUntil||0;if(ddosEnd>offlineStart&&ddosEnd<nowOffline)cuts.push(ddosEnd);Object.values(cyberSecurityState.activeDebuffs.blockedDesks||{}).forEach(until=>{if(until>offlineStart&&until<nowOffline)cuts.push(until);});cuts.sort((a,b)=>a-b);for(let n=0;n<cuts.length-1;n++){const a=cuts[n],b=cuts[n+1];if(b>a){const mid=a+(b-a)/2,seconds=(b-a)/1000*.5,finance=companyFinancialsFor(mid);offlineGrossReward+=seconds*Math.max(0,finance.grossIncomePerSecond);offlineNetResult+=seconds*finance.netIncomePerSecond;}}offlineReward=Math.max(0,offlineNetResult);offlineOperatingExpense=Math.max(0,-offlineNetResult);if(offlineOperatingExpense>0){const available=Math.max(0,Number(state.balance)||0),paid=Math.min(available,offlineOperatingExpense);state.balance=available-paid;state.workforceArrears=Math.max(0,Number(state.workforceArrears)||0)+(offlineOperatingExpense-paid);}
+loadPlayer().then(async()=>{state.layout.forEach(o=>{if(!o.id)o.id=makeCyberObjectId();});window.__officePlayerReady=true;window.__officeTutorialSetContext?.(playerId,()=>state.layout.some(o=>o.type==="desk"));window.__officeTutorialTryStart?.();requestAnimationFrame(()=>window.__officeIntroInit?.());await refreshLeaderboard();renderTop();renderCompanies();const nowOffline=Date.now(),offlineStart=Math.max(previousVisit,nowOffline-28800000),elapsed=Math.max(0,(nowOffline-offlineStart)/1000);offlineReward=0;offlineGrossReward=0;let offlineOperatingExpense=0,offlineNetResult=0;if(elapsed>60){const cuts=[offlineStart,nowOffline],ddosEnd=cyberSecurityState.activeDebuffs.ddosUntil||0;if(ddosEnd>offlineStart&&ddosEnd<nowOffline)cuts.push(ddosEnd);Object.values(cyberSecurityState.activeDebuffs.blockedDesks||{}).forEach(until=>{if(until>offlineStart&&until<nowOffline)cuts.push(until);});cuts.sort((a,b)=>a-b);for(let n=0;n<cuts.length-1;n++){const a=cuts[n],b=cuts[n+1];if(b>a){const mid=a+(b-a)/2,seconds=(b-a)/1000*.5,finance=companyFinancialsFor(mid);offlineGrossReward+=seconds*Math.max(0,finance.grossIncomePerSecond);offlineNetResult+=seconds*finance.netIncomePerSecond;}}offlineReward=Math.max(0,offlineGrossReward);offlineOperatingExpense=0;state.workforceArrears=0;
 const offlineCareer=companyAdvanceOfflineCareer(offlineStart,nowOffline);if(Math.abs(offlineReward)>.01||offlineOperatingExpense>.01||offlineCareer.levelUps>0){
- const summary=(offlineOperatingExpense>.01?"расходы составили "+money(offlineOperatingExpense)+", чистая прибыль "+money(offlineReward)+".":"офис принёс чистую прибыль "+money(Math.max(0,offlineReward))+".")+(offlineCareer.levelUps?" Квалификацию повысили сотрудников: "+offlineCareer.levelUps+".":""); 
+ const summary="офис принёс доход "+money(Math.max(0,offlineReward))+"."+(offlineCareer.levelUps?" Квалификацию повысили сотрудников: "+offlineCareer.levelUps+".":""); 
  $("offlineText").textContent="Офис работал без вас "+Math.floor(elapsed/60)+" мин: "+summary;
  $("claimOffline").textContent=offlineReward>0?"Забрать прибыль":"Понятно";
  $("offlineModal").classList.add("show");
 }}localSave();cyberTick();setInterval(()=>{if(!document.hidden)cyberTick();},1000);fitLargeFloorCamera();resize();window.__officeTutorialLayout=()=>state.layout.some(o=>o.type==="desk");window.__officeTutorialTryStart?.();});
-$("claimOffline").addEventListener("click",()=>{if(offlineReward>0){const arrears=Math.max(0,Number(state.workforceArrears)||0),arrearsPaid=Math.min(offlineReward,arrears);state.workforceArrears=arrears-arrearsPaid;state.balance=Math.max(0,Number(state.balance)||0)+offlineReward-arrearsPaid;}state.totalEarned=(Number(state.totalEarned)||0)+Math.max(0,offlineGrossReward);offlineReward=0;offlineGrossReward=0;$("offlineModal").classList.remove("show");$("claimOffline").textContent="Забрать прибыль";save();syncPlayer(false);updateUI();haptic();});
+$("claimOffline").addEventListener("click",()=>{if(offlineReward>0)state.balance=Math.max(0,Number(state.balance)||0)+offlineReward;state.workforceArrears=0;state.totalEarned=(Number(state.totalEarned)||0)+Math.max(0,offlineGrossReward);offlineReward=0;offlineGrossReward=0;$("offlineModal").classList.remove("show");$("claimOffline").textContent="Забрать прибыль";save();syncPlayer(false);updateUI();haptic();});
 window.addEventListener("pagehide",()=>localSave());
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)cyberTick();});
 setInterval(()=>{if(!document.hidden)syncPlayer(false);},15000);setInterval(()=>{if(!document.hidden&&($("#page-office")?.classList.contains("active")||$("#page-top")?.classList.contains("active")))refreshLeaderboard();},20000);
