@@ -263,13 +263,16 @@
   function purchase(input = {}) {
     const floors = Array.isArray(input.floors) ? input.floors : [];
     const layouts = input.floorLayouts && typeof input.floorLayouts === "object" ? input.floorLayouts : {};
+    const officeFloorsBeforePurchase = towerFloors(floors);
+    const isFirstOfficePurchase = officeFloorsBeforePurchase.length === 0;
     const plan = nextPlan(floors, input.currentGridSize, input.now);
     const balance = Math.max(0, Number(input.balance) || 0);
     if (!plan) return { ok: false, reason: "maximum", required: 0, balance, floors, floorLayouts: layouts };
     if (balance < plan.cost) return { ok: false, reason: "funds", required: plan.cost, balance, plan, floors, floorLayouts: layouts };
 
-    // The starter Garage (ID 0) is a disposable pass-through stage.
-    const nextFloors = towerFloors(floors).map(floor => ({ ...floor, gridSize: UPPER_FLOOR_GRID }));
+    // The first office floor replaces the starter Garage, but its placed objects
+    // are the player's initial corporation and must move into the new room.
+    const nextFloors = officeFloorsBeforePurchase.map(floor => ({ ...floor, gridSize: UPPER_FLOOR_GRID }));
     nextFloors.push({
       id: plan.id,
       name: plan.name,
@@ -278,7 +281,13 @@
       gridSize: UPPER_FLOOR_GRID,
       createdAt: plan.createdAt
     });
-    const nextLayouts = { ...layouts, [plan.id]: [] };
+    const garage = getFloor(floors, 0);
+    const garageLayout = isFirstOfficePurchase && Array.isArray(layouts[0])
+      ? remapFloorLayout(layouts[0], garage?.gridSize || input.currentGridSize || 5, UPPER_FLOOR_GRID)
+      : [];
+    const migratedGarageLayout = garageLayout.map(item => item && typeof item === "object" ? { ...item } : item);
+    const existingTargetLayout = Array.isArray(layouts[plan.id]) ? layouts[plan.id] : [];
+    const nextLayouts = { ...layouts, [plan.id]: [...migratedGarageLayout, ...existingTargetLayout] };
     delete nextLayouts[0];
     return {
       ok: true,
