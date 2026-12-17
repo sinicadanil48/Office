@@ -159,7 +159,7 @@
     {id:"security",level:7,name:"Центр безопасности",description:"+5% к защите башни",unlocked:level>=7,value:"+5% · уровень 7"},
     {id:"districtFinance",level:8,name:"Финансовый резерв",description:"+10% к ежедневным выплатам захваченных районов",unlocked:level>=8,value:"+10% · уровень 8"},
     {id:"prestige",level:9,name:"Инвестиционный фонд",description:"+5% к престижу и ещё −5% потери ELO",unlocked:level>=9,value:"+5% · уровень 9"},
-    {id:"corporateNetwork",level:10,name:"Глобальная корпорация",description:"Ещё +10% к доходу и −5% к стоимости строительства",unlocked:level>=10,value:"Премиальный пакет · уровень 10"}
+    {id:"corporateNetwork",level:10,name:"Глобальная корпорация",description:"Ещё +10% к доходу, −5% к стоимости этажей и −4% к операционным расходам",unlocked:level>=10,value:"Премиальный пакет · уровень 10"}
    ];
   }
   function depositTreasury(holdingId,amount,reason="дивиденды"){
