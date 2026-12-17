@@ -265,7 +265,9 @@
      :goalPanel({kicker:"ЦЕЛЬ РАЙОНА",title:"Захватить район «"+selected.short+"»",description:"Побеждайте в 3D-штурмах выбранного сектора. Победы увеличивают влияние вашего клана.",percent:myProgress.percent,meta:"Влияние "+myProgress.points+"/"+myProgress.target,complete:myProgress.percent>=100});
    const disabled=isDemo()||!holding;
    const button=remoteTerritories
-    ?'<button type="button" class="eg-primary" data-eg-contribute="'+escapeHtml(selected?.id||"")+'" '+(!remoteCanContribute?"disabled":"")+'>'+(ownDistrict?"ПОДДЕРЖАТЬ ОБОРОНУ":"ДОБАВИТЬ ВЛИЯНИЕ")+' · РЕЙТИНГОВЫЙ PvP</button>'
+    ?(ownDistrict
+      ?'<div class="eg-clan-actions"><button type="button" class="eg-primary" data-eg-contribute="'+escapeHtml(selected?.id||"")+'" '+(!remoteCanContribute?"disabled":"")+'>ПОДДЕРЖАТЬ ЗАЩИТУ · PvP</button><button type="button" class="eg-secondary" data-eg-fortify="'+escapeHtml(selected?.id||"")+'" '+(Number(selected?.baseDefensePoints||0)+Number(selected?.fortificationBonus||0)>=100||Number(holding?.treasury||0)<5000?"disabled":"")+'>'+(fortificationActive?"УСИЛИТЬ УКРЕПЛЕНИЕ":"УКРЕПИТЬ ОБОРОНУ")+' · $5 000</button></div>'
+      :'<button type="button" class="eg-primary" data-eg-contribute="'+escapeHtml(selected?.id||"")+'" '+(!remoteCanContribute?"disabled":"")+'>АТАКОВАТЬ РАЙОН · РЕЙТИНГОВЫЙ PvP</button>')
     :ownDistrict
      ?'<button type="button" class="eg-primary" data-eg-fortify="'+selected.id+'" '+(disabled||Number(selected.baseDefensePoints??selected.defensePoints)+Number(selected.fortificationBonus||0)>=100?"disabled":"") +'>'+(fortificationActive?"УСИЛИТЬ УКРЕПЛЕНИЕ":"УКРЕПИТЬ ОБОРОНУ")+' · '+money(map.FORTIFY_COST||5000)+'</button>'
      :'<button type="button" class="eg-primary" data-eg-attack="'+selected.id+'" '+(!attackGate.ok?'disabled':'')+'>АТАКОВАТЬ РАЙОН · 3D-БОЙ</button>';
@@ -453,7 +455,12 @@
     const result=services.endgameStartDistrictBattle?.(attack.dataset.egAttack);if(result===false)render();return;
    }
    const fortify=target.closest("[data-eg-fortify]");if(fortify){
-    const result=map.fortify(fortify.dataset.egFortify);if(!result.ok)notify(result.reason==="treasury_funds"?"В казне клана недостаточно средств. Пополните её взносами или районными дивидендами.":"Не удалось укрепить район");render();
+    try{
+     const result=await cloudAction("fortify",{territoryId:fortify.dataset.egFortify},()=>map.fortify(fortify.dataset.egFortify));
+     if(result?.ok===false)resultMessage(result,"Не удалось укрепить район");
+     else notify("Оборона укреплена за счёт общей казны");
+    }catch(error){cloudError(error);}
+    render();return;
    }
   }
   async function handleSubmit(event){
