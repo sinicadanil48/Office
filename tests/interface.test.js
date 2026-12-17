@@ -17,6 +17,7 @@ const battleHpOnlyMigration = fs.readFileSync(path.join(__dirname, "..", "supaba
 const cloudSource = fs.readFileSync(path.join(__dirname, "..", "supabase", "functions", "office-cloud", "index.ts"), "utf8");
 const towerCustomizationSource = fs.readFileSync(path.join(__dirname, "..", "tower-customization.js"), "utf8");
 const exchangeSource = fs.readFileSync(path.join(__dirname, "..", "office-exchange.js"), "utf8");
+const tycoonOverhaulSource = fs.readFileSync(path.join(__dirname, "..", "office-tycoon-overhaul.js"), "utf8");
 
 const required = [
   'id="navMoreButton"',
@@ -627,7 +628,7 @@ assert.ok(!html.includes('id="playerBattleRecord"'), "Battle wins must not appea
 assert.ok(!html.includes('id="playerBestStreak"'), "Battle streak must not appear in the director's personal file");
 assert.ok(html.includes('id="officeTierBadge"'), "Office level card must show the current/next level");
 assert.ok(!html.includes('id="businessSummaryStats"') && !html.includes('id="businessWorkforceEfficiency"') && !html.includes('id="businessNetIncome"') && !html.includes('id="businessCashAmount"'), "Business hub must not repeat metrics that no longer belong in the top navigation");
-assert.ok(html.includes("window.OfficeBusinessActions={businessForceRefresh,businessAccept") && html.includes("OfficeBusinessActions?.[name]"), "Detached Offers and Contracts modal must reach the real game actions for refresh and contract acceptance");
+assert.ok(html.includes("window.OfficeBusinessActions={businessForceRefresh,businessAccept") && tycoonOverhaulSource.includes("OfficeBusinessActions?.[name]"), "Detached Offers and Contracts modal must reach the real game actions for refresh and contract acceptance");
 assert.ok(html.includes('body:not(.office-main-floor-active) #officeQuickActions') && html.includes('document.body.classList.toggle("office-main-floor-active",page==="floor")'), "Left quick navigation must only remain visible on the active office/floor page");
 assert.ok(html.includes('document.body.classList.toggle("office-main-floor-active",!!document.getElementById("page-floor")?.classList.contains("active"))'), "The left navigation visibility state must be initialized on page load");
 assert.ok(html.includes('!floorPageActive||!document.body.classList.contains("office-main-floor-active")') && html.includes('officeRepairCoach{top:calc(196px'), "The computer repair coach must stay below the top navigation and hide outside the office floor");
