@@ -72,6 +72,10 @@ function toClanCard(row: Record<string, any>) {
   const memberCount = nested.length;
   const ratings = nested.map((m: any) => Number(m?.elo) || 1000);
   const rating = ratings.length ? Math.round(ratings.reduce((a: number,b: number)=>a+b,0)/ratings.length) : 1000;
+  const level = Number(row.level) || 1;
+  const treasury = Number(row.treasury) || 0;
+  const memberPower = nested.reduce((sum: number, m: any) =>
+    sum + (Number(m?.elo) || 1000) * 20 + (Number(m?.contribution_points) || 0) * 2, 0);
   const members = nested.map((m: any) => ({
     id: String(m.player_id || ""), username: String(m.username || "@акционер"),
     role: String(m.role || "member"), elo: Number(m.elo) || 1000,
@@ -87,7 +91,7 @@ function toClanCard(row: Record<string, any>) {
     xp: Number(row.xp) || 0, level: Number(row.level) || 1, rating,
     member_count: memberCount,
     members,
-    power: memberCount * 2500 + (Number(row.level) || 1) * 2500 + Math.floor((Number(row.treasury) || 0) / 40),
+    power: memberPower + level * 2500 + Math.floor(treasury / 40),
     created_at: row.created_at
   };
 }
