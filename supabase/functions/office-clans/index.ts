@@ -72,6 +72,13 @@ function toClanCard(row: Record<string, any>) {
   const memberCount = nested.length;
   const ratings = nested.map((m: any) => Number(m?.elo) || 1000);
   const rating = ratings.length ? Math.round(ratings.reduce((a: number,b: number)=>a+b,0)/ratings.length) : 1000;
+  const members = nested.map((m: any) => ({
+    id: String(m.player_id || ""), username: String(m.username || "@акционер"),
+    role: String(m.role || "member"), elo: Number(m.elo) || 1000,
+    contribution_points: Number(m.contribution_points) || 0,
+    weekly_treasury_contribution: Number(m.weekly_treasury_contribution) || 0,
+    last_seen_at: m.last_seen_at || null
+  }));
   return {
     id: String(row.id), name: row.name, tag: row.tag, color: row.color, emblem: row.emblem,
     description: row.description || "", entry_type: row.entry_type || "open",
@@ -79,6 +86,7 @@ function toClanCard(row: Record<string, any>) {
     min_level: Number(row.min_level) || 0, treasury: Number(row.treasury) || 0,
     xp: Number(row.xp) || 0, level: Number(row.level) || 1, rating,
     member_count: memberCount,
+    members,
     power: memberCount * 2500 + (Number(row.level) || 1) * 2500 + Math.floor((Number(row.treasury) || 0) / 40),
     created_at: row.created_at
   };
@@ -101,7 +109,7 @@ async function loadOverview(admin: any, playerId: string, playerRow: Record<stri
       .order("contribution_points", { ascending: false })
       : Promise.resolve({ data: [], error: null }),
     admin.from("office_clans")
-      .select("id,name,tag,color,emblem,description,entry_type,min_elo,min_prestige,min_level,treasury,xp,level,created_at,office_clan_members(elo)")
+      .select("id,name,tag,color,emblem,description,entry_type,min_elo,min_prestige,min_level,treasury,xp,level,created_at,office_clan_members(player_id,username,role,elo,contribution_points,last_seen_at,weekly_treasury_contribution)")
       .order("updated_at", { ascending: false }).limit(80),
     admin.from("office_territories").select("*").order("id"),
     clanId ? admin.from("office_clan_messages").select("id,player_id,username,message,created_at")
@@ -197,7 +205,7 @@ Deno.serve(async (request: Request) => {
     const action = String(body.action || "overview");
     const floorRequired = new Set([
       "create","join","request_join","invite","respond_invitation","review_application",
-      "update_settings","donate","contribute"
+      "update_settings","donate","contribute","fortify"
     ]);
     if (floorRequired.has(action) && !hasFirstOfficeFloor(playerRow.layout)) {
       throw new HttpError("first_floor_required", 403);
@@ -210,6 +218,10 @@ Deno.serve(async (request: Request) => {
         war_started_at: null, war_ends_at: null
       }).not("war_ends_at", "is", null).lte("war_ends_at", now);
       if (error) throw error;
+      const { error: fortificationError } = await admin.from("office_territories").update({
+        fortification_bonus: 0, fortified_until: null
+      }).not("fortified_until", "is", null).lte("fortified_until", now);
+      if (fortificationError) throw fortificationError;
     } else if (action === "create") {
       const name = cleanText(body.name, 36);
       const tag = cleanText(body.tag, 4).toUpperCase().replace(/[^A-Z0-9]/g, "");
@@ -314,6 +326,12 @@ Deno.serve(async (request: Request) => {
         p_player_id: playerId, p_territory_id: String(body.territoryId || "")
       });
       if (error) throw new HttpError(error.message || "territory_contribution_failed", 400);
+      result = data;
+    } else if (action === "fortify") {
+      const { data, error } = await admin.rpc("office_clan_fortify", {
+        p_player_id: playerId, p_territory_id: String(body.territoryId || "")
+      });
+      if (error) throw new HttpError(error.message || "territory_fortification_failed", 400);
       result = data;
     } else {
       throw new HttpError("Unknown clan action", 400);
