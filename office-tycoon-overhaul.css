@@ -52,7 +52,7 @@
 #officeOfferModal #businessOffers>.panel h3{color:#f1f5fa;font-size:13px}
 #officeOfferModal #businessOffers>.panel p{font-size:10px!important;line-height:1.45!important;color:#a8bbce}
 #officeOfferModal #businessOffers .row{gap:9px}
-#officeOfferModal #businessOffers [data-business-accept]:not(:disabled]:hover{filter:brightness(1.12);transform:translateY(-1px)}
+#officeOfferModal #businessOffers [data-business-accept]:not(:disabled):hover{filter:brightness(1.12);transform:translateY(-1px)}
 #officeOfferModal #businessOffers [data-agency-assign]:not(:disabled):hover{filter:brightness(1.12);transform:translateY(-1px)}
 body.office-offers-open{overflow:hidden}
 @media(max-width:430px){#officeOfferModal{padding:calc(7px + env(safe-area-inset-top)) 7px calc(7px + env(safe-area-inset-bottom))}.office-offer-surface{border-radius:15px}.office-offer-header{padding:11px 10px 9px;gap:6px}.office-offer-heading h2{font-size:14px}.office-offer-heading>span{font-size:9px}.office-offer-header-actions{gap:5px}.office-offer-count{font-size:7px}.office-offer-close{width:30px;height:30px}.office-offer-list{padding:8px}#officeOfferModal #businessOffers>.panel{padding:10px}}

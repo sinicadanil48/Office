@@ -12,7 +12,7 @@ const pkg = JSON.parse(read("package.json"));
 
 assert.ok(html.includes('office-tycoon-overhaul.css?v=20261217-tycoon-ui-v1'), "The compact Tycoon interface stylesheet must be loaded");
 assert.ok(html.includes('office-tycoon-overhaul.js?v=20261217-tycoon-ui-v1'), "The Tycoon interface controller must be loaded");
-assert.ok(js.includes('id = "officeOfferModal"') && js.includes("officeOpenOffers"), "Offers must open in their own accessible modal window");
+assert.ok(js.includes('offersModal.id = "officeOfferModal"') && js.includes("officeOpenOffers"), "Offers must open in their own accessible modal window");
 assert.ok(js.includes('data-quick-offers') && js.includes("data-offer-count"), "The left quick-action panel must expose offers and a live counter");
 assert.ok(js.includes("businessAccept") && js.includes("businessForceRefresh") && js.includes("businessAgencyAssign"), "Offer acceptance, refresh and specialist assignment actions must remain connected");
 assert.ok(js.includes("businessBranchStaffHire") && js.includes("businessBranchStaffToggle") && js.includes("businessBranchStartMedia") && js.includes("businessBranchStartTrade") && js.includes("businessBranchStartInvest"), "Specialist hiring, assignment, media, trade and investment operations must remain connected");
