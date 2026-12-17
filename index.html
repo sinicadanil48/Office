@@ -8476,7 +8476,7 @@ function setNavMore(open){
 function go(page){
  if(state.viewing&&page!=="floor"){toast("В гостевом режиме доступен только осмотр башни и этажей");return;}
  document.body.classList.toggle("office-main-floor-active",page==="floor");if(page!=="floor")$("officeQuickPanel")?.classList.remove("show");
- if(page!=="floor"){$("upgradeCard")?.classList.remove("show");$("officeRepairCoach")?.classList.remove("show");}
+ if(page!=="floor"){$("upgradeCard")?.classList.remove("show");$("officeQuickPanel")?.classList.remove("show");$("officeRepairCoach")?.classList.remove("show");}
  if(page!=="floor"&&buildPreviewState)clearBuildPreview();
  document.body.classList.toggle("development-fullscreen",page==="development");
  document.querySelectorAll(".page").forEach(p=>p.classList.toggle("active",p.id==="page-"+page));
