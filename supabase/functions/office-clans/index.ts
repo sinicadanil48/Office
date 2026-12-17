@@ -318,7 +318,11 @@ Deno.serve(async (request: Request) => {
     } else {
       throw new HttpError("Unknown clan action", 400);
     }
-    const overview = await loadOverview(admin, playerId, playerRow, username);
+    const { data: latestPlayer, error: latestPlayerError } = await admin.from("players")
+      .select("id,username,balance,prestige,layout,mode").eq("id", playerId).maybeSingle();
+    if (latestPlayerError) throw latestPlayerError;
+    if (!latestPlayer) throw new HttpError("Cloud profile not found after clan action", 409);
+    const overview = await loadOverview(admin, playerId, latestPlayer, username);
     return json({ ok: true, result, ...overview });
   } catch (error) {
     console.error("Office clan function error", error);
