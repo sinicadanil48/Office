@@ -711,4 +711,10 @@ assert.ok(html.includes("garageDebrisReservedZone(n)") && html.includes("const d
 assert.ok(html.includes("cityMapSystem.js?v=20261215-holding-economy-v2") && html.includes("clanSystem.js?v=20261215-holding-economy-v2"), "The updated clan and district systems load with fresh WebView cache versions");
 assert.ok(endgameUiSource.includes("ЗАЧЕМ НУЖНО ПЕРЕРОЖДЕНИЕ") && endgameUiSource.includes("КАК РАБОТАЕТ КЛАН") && endgameUiSource.includes("ЗАЧЕМ ЗАВОЁВЫВАТЬ РАЙОНЫ"), "Each endgame tab explains why it exists and what its resources do");
 
+assert.ok(html.includes('accessCells=grid.blueprint(targetObject.type,bounds,targetObject.rot).entries||[]'), "Sysadmin repair targets must use the desk's reserved employee access cells");
+assert.ok(html.includes('ignore=[this.ownDesk()];'), "The broken desk must remain a solid navigation obstacle during repair");
+assert.ok(html.includes('approachingDesk=(this.phase==="toDesk"||this.phase==="incidentToTarget")?this.targetDesk:null'), "Repair route recalculation must not ignore the target desk");
+assert.ok(!html.includes('this._softPassTimer=1.25;this.route=[{x:this.target.x,z:this.target.z}]'), "Sysadmin stuck recovery must never force a straight path through furniture");
+assert.ok(html.includes('sysadminSegmentClear(start,end,ign,this.collisionSnapshot,this.character)'), "Direct sysadmin fallback routes must pass full furniture collision checks");
+
 assert.ok(html.includes('<script src="./GridSystem.js?v=20261217-sysadmin-route-access-v2"></script>'), "GridSystem updates must bypass stale Telegram WebView cache");
