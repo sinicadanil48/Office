@@ -58,6 +58,25 @@ for(const type of functionalStations){
   const passage=grid.getCell({x:2,z:footprint.w===2?5:5});
   assert.ok(passage&&passage.passageSlots.some(entry=>entry.furnitureId===type),type+" passage slot");
 }
+
+// All office employee stations share the IT desk's single small access cell.
+// No additional passage cell is reserved for an employee workstation.
+for (const [type, footprint] of [
+  ["sysadmin", {x:1,y:1,w:1,h:1}],
+  ["ceo", {x:1,y:1,w:1,h:1}],
+  ["manager", {x:1,y:1,w:1,h:1}],
+  ["security", {x:1,y:1,w:1,h:1}],
+  ["reception", {x:1,y:1,w:2,h:1}]
+]) {
+  const staffGrid = new Grid(5);
+  const staffObject = {id:"staff-"+type,type,x:1,y:1};
+  staffGrid.rebuild([staffObject],()=>footprint,5);
+  const access = staffGrid.blueprint(type,footprint,0).entries;
+  assert.equal(access.length,1,type+" reserves exactly one small employee access cell");
+  assert.equal(staffGrid.objects.get(staffObject.id).passages.length,0,type+" does not reserve a second passage cell");
+  assert.equal(staffGrid.canPlace(type,{x:1,y:1,w:footprint.w,h:footprint.h},0).reason,"occupied");
+}
+
 // Garage rubbish clearance: worker access/passage cells and service interaction cells
 // cannot overlap the debris area or its one-half-metre perimeter buffer.
 const debrisAccessGrid=new Grid(5);
