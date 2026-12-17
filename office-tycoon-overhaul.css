@@ -197,3 +197,31 @@ body.office-offers-open{overflow:hidden}
 #officeQuickPanel .employee-quick-list{max-height:min(44vh,440px)!important;overflow-y:auto!important;overflow-x:hidden!important;overscroll-behavior:contain!important;-webkit-overflow-scrolling:touch;touch-action:pan-y;scrollbar-width:thin;scrollbar-color:#647789 transparent}
 #officeQuickPanel .employee-quick-list::-webkit-scrollbar{width:5px}
 #officeQuickPanel .employee-quick-list::-webkit-scrollbar-thumb{background:#647789;border-radius:8px}
+
+
+/* Tycoon operating statement: readable at mobile width without hiding the live economy. */
+.business-tycoon-finance{
+  margin:0 0 12px;padding:12px 13px;min-width:0;
+  border:1px solid rgba(111,166,184,.28);border-radius:15px;
+  background:linear-gradient(145deg,rgba(18,39,56,.96),rgba(8,19,32,.98));
+  box-shadow:0 12px 28px rgba(0,0,0,.24),inset 0 1px rgba(255,255,255,.035);
+}
+.business-tycoon-finance-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.business-tycoon-finance-head small{display:block;color:#81bfc4;font-size:8px;font-weight:900;letter-spacing:.11em}
+.business-tycoon-finance-head b{display:block;margin-top:3px;color:#eef6fa;font-size:13px}
+.business-tycoon-finance-head>span{padding:5px 7px;border:1px solid rgba(117,190,173,.25);border-radius:8px;color:#a8ddc8;background:rgba(38,112,89,.14);font-size:7px;font-weight:900;letter-spacing:.06em;white-space:nowrap}
+.business-tycoon-finance .business-finance-grid{margin-top:9px;padding-top:0;border-top:0;gap:6px}
+.business-tycoon-finance .business-finance-grid>div{padding:8px;border:1px solid rgba(124,159,181,.12);background:rgba(4,13,23,.32)}
+.business-tycoon-finance .business-finance-grid small{font-size:7px;line-height:1.25}
+.business-tycoon-finance .business-finance-grid b{font-size:11px;overflow-wrap:anywhere}
+.business-tycoon-finance .business-finance-grid .net{padding:9px 10px;border-color:rgba(100,190,163,.25);background:rgba(25,82,69,.19)}
+.business-tycoon-finance .business-finance-grid .net b{font-size:14px}
+.business-tycoon-finance .business-tycoon-finance-foot{display:flex;justify-content:space-between;flex-wrap:wrap;gap:5px 10px;margin-top:9px;color:#91a9ba;font-size:8px;line-height:1.35}
+.business-tycoon-finance>p{margin:8px 0 0;color:#829caf;font-size:8px;line-height:1.45}
+@media(max-width:360px){
+  .business-tycoon-finance{padding:10px}
+  .business-tycoon-finance .business-finance-grid{gap:5px}
+  .business-tycoon-finance .business-finance-grid>div{padding:6px}
+  .business-tycoon-finance .business-finance-grid small{font-size:6px}
+  .business-tycoon-finance .business-finance-grid b{font-size:10px}
+}
