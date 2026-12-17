@@ -85,7 +85,8 @@ function run() {
   assert.equal(ipo.canPerform(), false, "The second IPO must require $2,000,000 after the first rebirth");
   state.balance = 2000000;
   assert.equal(ipo.canPerform(), true, "The second IPO unlocks at its escalated $2,000,000 capital target");
-  assert.equal(Store.modifiers({ipo:{tree:{operating:2}}}).operatingCostMultiplier,0.88,"Permanent IPO operating perks reduce company overhead");
+  assert.equal(Store.modifiers({ipo:{tree:{operating:2}}}).incomeMultiplier,1.12,"Permanent IPO operating perks now increase company income");
+  assert.equal(Store.modifiers({ipo:{tree:{operating:2}}}).operatingCostMultiplier,1,"Office economy no longer applies recurring operating costs");
   assert.equal(IPO.PERKS.operating.max,4,"Operating efficiency must have four permanent progression levels");
   assert.equal(ipo.setSkin("cyberpunk"), true);
   assert.equal(appliedSkin, "cyberpunk");
