@@ -2,12 +2,33 @@ const assert=require("node:assert/strict");
 const fs=require("node:fs"),path=require("node:path");
 const Economy=require("../office-economy.js");
 const html=fs.readFileSync(path.join(__dirname,"..","index.html"),"utf8");
-const finance=Economy.calculateFinancials({grossIncomePerSecond:100,assetValue:10000,employeeCount:12,agencyStaff:[{id:"a",role:"producer"}],branchStaff:[{id:"b",role:"portfolio_manager"}]});
+const workforce=Economy.calculateWorkforceEconomics({
+ objects:[
+  {type:"desk",cost:1000,level:1},
+  {type:"ceo",cost:5000,level:1},
+  {type:"reception",cost:1500,level:2}
+ ],
+ agencyStaff:[{id:"a",role:"producer"}],
+ branchStaff:[{id:"b",role:"portfolio_manager"}],
+ builtFloors:2
+});
+assert.equal(workforce.employeeCount,6,"The roster includes one desk employee, one director, two reception staff and two specialists");
+assert.ok(workforce.payrollPerSecond>0&&workforce.agencyPayrollPerSecond>0&&workforce.branchPayrollPerSecond>0);
+assert.ok(workforce.utilitiesPerSecond>0&&workforce.facilityPerSecond>0&&workforce.maintenancePerSecond>0);
+const finance=Economy.calculateFinancials({grossIncomePerSecond:100,...workforce});
 assert.equal(finance.grossIncomePerSecond,100);
-assert.equal(finance.netIncomePerSecond,100,"Tycoon income is retained in full; no recurring operating costs are deducted");
-assert.equal(finance.expensesPerSecond,0);
-assert.equal(finance.profitMarginPercent,100);
-assert.equal(Economy.calculateFinancials({grossIncomePerSecond:0.1,assetValue:1000000}).netIncomePerSecond,.1,"Asset ownership must not create passive losses");
+assert.ok(finance.netIncomePerSecond<100,"Payroll, facilities, utilities and equipment maintenance must reduce net profit");
+assert.equal(finance.expensesPerSecond,workforce.expensesPerSecond);
+assert.equal(finance.profitMarginPercent,Math.round(finance.netIncomePerSecond));
+const efficiencyFinance=Economy.calculateFinancials({grossIncomePerSecond:100,...workforce,operatingCostMultiplier:.7});
+assert.ok(efficiencyFinance.expensesPerSecond<finance.expensesPerSecond,"IPO operating efficiency must reduce recurring expenses");
+assert.equal(Economy.employeeCareerLevel(0),1);
+assert.equal(Economy.employeeCareerLevel(3600),3);
+assert.equal(Economy.employeeCareerProgress({xp:43200}).maxed,true);
+const experienced=Economy.calculateWorkforceEconomics({objects:[{type:"desk",cost:1000,employeeCareer:{xp:43200}}]});
+assert.ok(experienced.deskPayrollPerSecond>workforce.deskPayrollPerSecond-2.4,"Experienced workers command a higher wage");
+assert.ok(Economy.EMPLOYEE_SALARIES.ceo>Economy.EMPLOYEE_SALARIES.desk);
+assert.ok(Economy.SPECIALIST_SALARIES.agency.producer>0&&Economy.SPECIALIST_SALARIES.branch.portfolio_manager>0);
 const rested={energy:100,mood:100,hunger:100,thirst:100,stress:0};
 assert.equal(Economy.employeeProductivity(rested),1);
 assert.ok(Economy.employeeProductivity({...rested,energy:20})<1);
@@ -26,9 +47,9 @@ assert.equal(Economy.resolveCapitalOperation("invest",1000,{},0,0).payout,1080);
 assert.ok(html.includes("function companyFinancialsFor(at=Date.now())")&&html.includes("window.OfficeEconomy.calculateFinancials"));
 assert.ok(!html.includes("business-policy-block")&&!html.includes("business-reserve-block")&&!html.includes("data-business-policy")&&!html.includes("data-business-reserve"),"Policy and reserve UI removed");
 assert.ok(html.includes("state.balance=Math.max(0,Number(state.balance)||0)+Math.max(0,Number(decoded.treasuryReserve)||0)")&&html.includes("state.balance=Math.max(0,Number(state.balance)||0)+Math.max(0,Number(local.treasuryReserve)||0)"),"Legacy reserve funds migrate to main cash");
-assert.ok(html.includes("const flow=Math.max(0,cachedGameGrossIncome)")&&html.includes("state.balance=Math.max(0,Number(state.balance)||0)+delta"),"Only positive office revenue is added to cash");
+assert.ok(html.includes("const flow=Number(cachedGameIncome)||0")&&html.includes("state.workforceArrears")&&html.includes("const due=-delta"),"Net cashflow pays operating costs and tracks unpaid bills rather than crediting gross revenue as profit");
 assert.ok(!Object.keys(Economy).some(key=>/Reserve|Policy|settleCashFlow|StaffPayroll/.test(key)),"Reserve and policy APIs removed");
-assert.ok(html.includes("offlineReward+=seconds*Math.max(0,finance.grossIncomePerSecond)"));
+assert.ok(html.includes("const net=seconds*finance.netIncomePerSecond")&&html.includes("offlineOperatingExpense"),"Offline operations use net profit and still charge recurring expenses");
 assert.ok(html.includes('if(!towerBattleCanFightFromFloor()){toast("Битвы откроются после покупки первого этажа офиса.");return;}'));
 assert.ok(html.includes('battleNav.hidden=!battleAllowed'));
 assert.ok(html.includes("garageInset=0"));
