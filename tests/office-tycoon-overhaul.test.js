@@ -21,6 +21,8 @@ assert.ok(html.includes("body:not(.office-main-floor-active) #officeQuickActions
 assert.ok(html.includes("top:calc(196px + env(safe-area-inset-top))"), "Repair guidance must sit below the compact top HUD");
 assert.ok(html.includes("min-height:130px!important")&&html.includes("grid-template-columns:42px minmax(0,1fr)!important"), "Construction item cards must use flexible text rows and never overflow their cells");
 assert.ok(css.includes(".business-tycoon-finance{")&&css.includes(".business-tycoon-finance .business-finance-grid"), "The live operating statement must remain legible on mobile");
+assert.ok(html.includes('panel.dataset.kind=kind')&&html.includes('quickPanel.dataset.kind==="employee"'), "Background employee level-ups must refresh only the active employee panel");
+assert.ok(html.includes("Покрытие")||html.includes("coverageLabel")&&html.includes("Ликвидность: "), "The business statement must show how long current cash covers recurring operating costs");
 assert.ok(js.includes("originalQuickOpen.apply"), "Employee quick-panel rendering must preserve the original panel behavior");
 assert.ok(js.includes('oldModePanel.hidden = true') && html.includes('id="tbPvPModeToggle"'), "The office duplicate must be hidden while the native league control remains in the battle lobby");
 assert.ok(css.includes("#hudSynergyLine span") && css.includes("#officeQuickActions button:hover"), "Compact HUD indicators and quick-action interaction states must be styled");
