@@ -11515,7 +11515,7 @@ function endgameResetCompany(startAt="floor1",capital=2500){
  $("officeRepairCoach")?.classList.remove("show");
  try{localStorage.removeItem("office_broken_desks_v1");}catch(error){}
  applyEndgameTowerSkin(state.endgame.ipo.selectedSkin);
- save();syncPlayer(false);updateUI();renderTop();renderCompanies();resize();draw();
+ save();syncPlayer(false);updateUI();renderTop();renderCompanies();resize();go("floor");draw();
  officeEndgameUI?.render();
 }
 function endgameStartDistrictBattle(districtId){

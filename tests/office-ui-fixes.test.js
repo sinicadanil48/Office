@@ -29,4 +29,5 @@ assert.ok(html.includes('panel.dataset.dismissedFor=sysadminRepairTargetId||"";'
 assert.ok(!endgame.includes('id="egIpoStart"')&&endgame.includes('ipo.perform();'),"No IPO starting-location chooser");
 assert.ok(ipo.includes('const startAt="floor1";')&&!ipo.includes('startAt="garage"'),"IPO forces floor one");
 assert.ok(html.includes('function endgameResetCompany(startAt="floor1"')&&!html.includes('if(startAt==="floor1")'),"Reset must be first-floor-only");
+assert.ok(html.includes('resize();go("floor");draw();'),"After IPO, the first office floor must open automatically");
 console.log("Office UX fixes: repair close, sharp city, first-floor IPO, single-row shop, category mapping, map height and offline contrast passed");
