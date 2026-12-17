@@ -240,6 +240,9 @@ function run() {
   assert.ok(restored.ipo.unlockedSkins.includes("cyberpunk"));
   assert.ok(restored.ipo.unlockedSkins.includes("golden"));
   assert.equal(restored.holdings.myHoldingId, holdingId);
+  const restoredHolding=restored.holdings.directory.find(holding => holding.id === holdingId);
+  assert.equal(restoredHolding.minElo,1200,"Clan ELO requirements must survive save normalization");
+  assert.equal(restoredHolding.minPrestige,150,"Clan prestige requirements must survive save normalization");
   const restoredAiTarget=restored.map.districts.find(d => d.id === aiTarget.id);
   assert.equal(restoredAiTarget.ownerId,aiAttacker.id,"The AI district takeover must persist after endgame state normalization");
   assert.equal(restoredAiTarget.fortificationBonus,0,"The new owner must not inherit temporary defense after save restoration");
