@@ -565,7 +565,7 @@ body.office-offers-open{overflow:hidden}
   --office-cyan:#78ded0;
   --office-gold:#e9bd73;
 }
-@media (min-width:760px) and (max-width:1179px){
+@media (min-width:760px) and (max-width:1023px){
   .top-hud{left:50%!important;right:auto!important;transform:translateX(-50%)!important;width:min(760px,calc(100vw - 28px))!important}
   .modal-page{left:50%!important;right:auto!important;transform:translateX(-50%)!important;width:min(820px,calc(100vw - 28px))!important;max-height:none!important}
   #shop{left:50%!important;right:auto!important;transform:translateX(-50%)!important;width:min(760px,calc(100vw - 28px))!important}
@@ -574,7 +574,7 @@ body.office-offers-open{overflow:hidden}
   #page-exchange .exchange-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}
   #page-exchange .exchange-companies{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
-@media (min-width:1180px){
+@media (min-width:1024px){
   /* Desktop command rail replaces the phone dock without changing its buttons or handlers. */
   .bottom-nav{
     position:fixed!important;z-index:90!important;
@@ -748,7 +748,7 @@ body.office-offers-open{overflow:hidden}
   #page-business{grid-template-columns:minmax(0,1.08fr) minmax(460px,.92fr)!important}
   #page-business>#businessOffers{grid-template-columns:repeat(2,minmax(0,1fr))!important}
 }
-@media (min-width:1180px) and (max-height:760px){
+@media (min-width:1024px) and (max-height:760px){
   #topHud,.top-hud{top:8px!important;padding:8px 12px!important;row-gap:5px!important}
   #topHud .hud-stats .stat{min-height:42px!important;padding:5px 8px!important}
   .modal-page{top:136px!important;bottom:12px!important;padding:16px 20px!important}
@@ -762,7 +762,7 @@ body.office-offers-open{overflow:hidden}
 
 /* Specificity guard: the game keeps legacy inline style blocks after the linked stylesheet.
    These desktop-only selectors intentionally outrank those defaults without changing markup. */
-@media (min-width:1180px){
+@media (min-width:1024px){
   html body #app>.bottom-nav{
     position:fixed!important;z-index:120!important;left:14px!important;right:auto!important;
     top:50%!important;bottom:auto!important;transform:translateY(-50%)!important;
