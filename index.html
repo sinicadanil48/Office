@@ -2151,10 +2151,10 @@ setInterval(()=>{const pageActive=$("page-business")?.classList.contains("active
 function companyWorkforceTick(now=Date.now()){
  if(state.viewing||!window.OfficeEconomy?.employeeCareerLevel||!window.OfficeEconomy?.employeeProductivity)return false;
  const bonus=state.businessBonus&&typeof state.businessBonus==="object"?state.businessBonus:{};
- const activeContracts=[bonus.active,bonus.extraActive,bonus.extraActive2].filter(Boolean);
+ const activeContracts=[bonus.active,bonus.extraActive,bonus.extraActive2].filter(contract=>contract&&Number(contract.finishAt||0)>now);
  const agencyWorking=new Set(activeContracts.flatMap(contract=>Array.isArray(contract.agencyStaffIds)?contract.agencyStaffIds:[]));
  const branchOps=bonus.branchOps&&typeof bonus.branchOps==="object"?bonus.branchOps:{};
- const activeBranchOperations=[branchOps.media,branchOps.trade,branchOps.invest].filter(Boolean);
+ const activeBranchOperations=[branchOps.media,branchOps.trade,branchOps.invest].filter(operation=>operation&&Number(operation.finishAt||0)>now);
  const branchWorking=new Set(activeBranchOperations.flatMap(operation=>Array.isArray(operation.staffIds)?operation.staffIds:[]));
  let changed=false,levelUps=0,trained=0;
  const gainCareer=(person,workSeconds=15)=>{
