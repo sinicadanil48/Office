@@ -6644,12 +6644,13 @@ function updateAutomaticPartitionDoors(nowMs){
 let threeRenderRaf=0,threeRenderLoopEnabled=false,threeLastDoorUpdateAt=0,threeLastPreviewUpdateAt=0,threeLastIncidentScanAt=0;
 let threeLoopErrorAt=0,threeLoopFailureCount=0,threeLastScheduledRenderAt=0,threeLastRafAt=0,threeRenderAccumulator=0;
 function startThreeRenderLoop(){
- if(window.__officeGrowth3DActive||threeRenderLoopEnabled||threeContextLost||document.hidden||document.body.classList.contains("tower-battle-open"))return;
+ if(window.__officeGrowth3DActive||threeRenderLoopEnabled||threeContextLost||document.hidden||(!floorPageActive&&!towerOverviewActive)||document.body.classList.contains("tower-battle-open"))return;
  threeRenderLoopEnabled=true;
  threeLastScheduledRenderAt=0;threeLastRafAt=0;threeRenderAccumulator=0;
  const frame=(frameTime)=>{
   const renderInterval=towerOverviewActive&&cityLowPower?1000/30:1000/60;
   if(!threeRenderLoopEnabled)return;
+  if(document.hidden||threeContextLost||window.__officeGrowth3DActive||(!floorPageActive&&!towerOverviewActive)||document.body.classList.contains("tower-battle-open")){stopThreeRenderLoop();return;}
   try{
    const rafDelta=threeLastRafAt?Math.min(100,Math.max(0,frameTime-threeLastRafAt)):renderInterval;
    threeLastRafAt=frameTime;
@@ -7883,6 +7884,7 @@ function closeTowerOverview(){
  if(!towerOverviewActive)return false;
  const previous=towerOverviewPrevious;
  towerOverviewActive=false;
+ stopThreeRenderLoop();
  clearTimeout(cityPickTimer);cityPickTimer=0;
  cityOrbit?.dispose();cityOrbit=null;
  cityLight?.dispose();cityLight=null;
@@ -7895,6 +7897,7 @@ function closeTowerOverview(){
  threeCanvas.style.userSelect="none";
  if(towerOverviewGroup){threeScene.remove(towerOverviewGroup);disposeThreeTree(towerOverviewGroup);towerOverviewGroup=null;}
  towerOverviewFloorHits=[];
+ threeRenderer.renderLists?.dispose();
  const ui=$("towerOverviewUI");if(ui)ui.classList.remove("show");
  document.body.classList.remove("tower-overview-active");
  if(previous){
@@ -8052,7 +8055,7 @@ function renderThreeScene(){
  });
  threeAnimatedSteam.forEach(o=>{o.position.y=.95+((now+o.position.x)*.5%1)*.22;o.material.opacity=.35+.2*Math.sin(now*3+o.position.x);});
  threeDustMotes.forEach(o=>{o.position.y=o.userData.baseY+Math.sin(now*1.7+o.userData.baseX)*.035;o.position.x=o.userData.baseX+Math.sin(now*.7+o.userData.baseY)*.045;});
- threeBuildingStackGroup?.userData?.animate?.(now);
+ if(threeBuildingStackGroup?.visible&&threeBuildingStackGroup.parent===threeScene)threeBuildingStackGroup.userData?.animate?.(now);
  if(buildPreviewState)updateBuildPreviewVisual();
  const hover=threeFloorGroup?.userData.hoverTile,hoverActive=!!(pointer&&!buildPreviewState&&!state.viewing&&(state.selected||moveMode)&&pointer.x>=0&&pointer.y>=0&&pointer.x<currentGridSize()&&pointer.y<currentGridSize());
  if(hover){hover.visible=hoverActive;if(hoverActive)hover.position.set(pointer.x+.25,0,pointer.y+.25);}
@@ -8766,6 +8769,7 @@ function setNavMore(open){
 }
 function go(page){
  if(state.viewing&&page!=="floor"){toast("В гостевом режиме доступен только осмотр башни и этажей");return;}
+ if(towerOverviewActive)closeTowerOverview();
  document.body.classList.toggle("office-main-floor-active",page==="floor");if(page!=="floor")$("officeQuickPanel")?.classList.remove("show");
  if(page!=="floor"){$("upgradeCard")?.classList.remove("show");$("officeQuickPanel")?.classList.remove("show");$("officeRepairCoach")?.classList.remove("show");}
  if(page!=="floor"&&buildPreviewState)clearBuildPreview();
@@ -10837,7 +10841,7 @@ function closeVipDeal(){if(state.viewing||!activeVip)return;const amount=Math.ma
 let gameFrameId=0,lastBalanceDisplayAt=0,lastIncomeRecalcAt=0,cachedGameIncome=0,cachedGameGrossIncome=0;
 function scheduleGameLoop(){if(!gameFrameId&&!document.hidden)gameFrameId=window.setTimeout(()=>tick(performance.now()),50);}
 function tick(now){gameFrameId=0;const battleOverlayOpen=document.body.classList.contains("tower-battle-open");if(!battleOverlayOpen)spawnVip();
- const dt=Math.min((now-last)/1000,.25);last=now;if(!battleOverlayOpen)officeNpcTick(dt);/* employee movement is handled by the unified 3D OfficeCharacterController */
+ const dt=Math.min((now-last)/1000,.25);last=now;if(!battleOverlayOpen&&floorPageActive&&!towerOverviewActive)officeNpcTick(dt);/* employee movement is handled by the unified 3D OfficeCharacterController */
 if(!state.viewing){
    if(!lastIncomeRecalcAt||now-lastIncomeRecalcAt>=500){
     const finance=companyFinancialsFor();
@@ -10860,7 +10864,7 @@ if(!state.viewing){
       workers.slice(0,4).forEach((o,idx)=>{
        const deskRate=Math.max(1,Math.round(((TYPES.desk?.base||15)+(Number(o.baseBonus)||0))*3));
        const amt=workers.length?perDeskBase:deskRate;
-       floaters.push({x:o.x,y:o.y,amount:amt,t:now});
+       if(!threeRenderer&&floorPageActive&&!towerOverviewActive)floaters.push({x:o.x,y:o.y,amount:amt,t:now});
        if(idx<3&&floorPageActive&&!towerOverviewActive)spawnFloatingReward?.(o.x+.5,o.y+.5,"+"+money(amt),"emerald");
       });
       updateUI();
