@@ -60,7 +60,7 @@ test("shared clan gateway authenticates Telegram and keeps the service key serve
   assert.doesNotMatch(clanClient, /SUPABASE_SERVICE_ROLE_KEY|TELEGRAM_BOT_TOKEN/);
   assert.doesNotMatch(clanClient, /\.from\(["']office_clans["']\)/);
   assert.match(clanClient, /initData/);
-  assert.match(clanClient, /functions\/v1\/office-clans/);
+  assert.match(html, /functions\/v1\/office-clans/);
   assert.match(clanUi, /cloudAction\("contribute"/);
   assert.match(clanUi, /cloudAction\("fortify"/);
 });
