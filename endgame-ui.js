@@ -307,7 +307,7 @@
    const content=activeTab==="ipo"?renderIpo():clanBar+clanContent;
    rootNode.innerHTML='<div class="eg-shell"><div class="eg-heading"><div><small>ENDGAME · КОРПОРАТИВНАЯ ЭВОЛЮЦИЯ</small><h2>Империя акционеров</h2><p>Проводите IPO отдельно, а клан развивайте вместе с участниками и захватывайте районы.</p></div><span class="eg-season">'+built+'/5 ЭТАЖЕЙ</span></div><div class="eg-tabbar">'+tabBar+'</div>'+demoToggle+content+renderModal()+'</div>';
   }
-  function handleClick(event){
+  async function handleClick(event){
    const target=event.target;
    const demo=target.closest("[data-eg-demo]");if(demo){
     demoMode=demo.dataset.egDemo==="real"?null:demo.dataset.egDemo;
@@ -319,8 +319,8 @@
    const filter=target.closest("[data-eg-filter]");if(filter){searchFilter=filter.dataset.egFilter;render();return;}
    const cancel=target.closest("[data-eg-cancel]");if(cancel){pendingModal=null;render();return;}
    const confirm=target.closest("[data-eg-confirm]");if(confirm&&pendingModal){
-    const action=pendingModal.action;pendingModal=null;
-    try{action?.();}catch(error){console.error("Clan action failed",error);notify("Не удалось выполнить действие");}
+    const action=pendingModal.action;pendingModal=null;render();
+    try{await action?.();}catch(error){console.error("Clan action failed",error);cloudError(error);}
     render();return;
    }
    const backdrop=target.matches?.("[data-eg-modal-backdrop]")?target:null;if(backdrop){pendingModal=null;render();return;}
@@ -334,25 +334,37 @@
     return;
    }
    const join=target.closest("[data-eg-join]");if(join){
-    if(isDemo()){notify("В демонстрации нельзя вступать в кланы");return;}
-    const result=clans.join(join.dataset.egJoin);
-    if(!result.ok)resultMessage(result,"Не удалось вступить в клан");
-    else{demoMode=null;clanSubTab="overview";}
+    if(isDemo())return;
+    try{
+     const result=await cloudAction("join",{clanId:join.dataset.egJoin},()=>clans.join(join.dataset.egJoin));
+     if(result?.ok===false)resultMessage(result,"Не удалось вступить в клан");
+     else{demoMode=null;clanSubTab="overview";}
+    }catch(error){cloudError(error);}
     render();return;
    }
    const apply=target.closest("[data-eg-apply]");if(apply){
-    if(isDemo()){notify("В демонстрации нельзя отправлять заявки");return;}
-    const result=clans.requestJoin(apply.dataset.egApply);
-    if(!result.ok)resultMessage(result,"Не удалось отправить заявку");
+    if(isDemo())return;
+    try{
+     const result=await cloudAction("request_join",{clanId:apply.dataset.egApply},()=>clans.requestJoin(apply.dataset.egApply));
+     if(result?.ok===false)resultMessage(result,"Не удалось отправить заявку");
+     else notify("Заявка на вступление отправлена");
+    }catch(error){cloudError(error);}
     render();return;
    }
    const leave=target.closest("[data-eg-leave]");if(leave){
-    confirmAction("Покинуть клан?","После выхода вы потеряете доступ к общей казне, клановым бонусам и участию в территориальных операциях.",()=>{const result=clans.leave();if(!result.ok)resultMessage(result);clanSubTab="overview";},"Покинуть клан",true);return;
+    confirmAction("Покинуть клан?","После выхода вы потеряете доступ к общей казне, клановым бонусам и участию в территориальных операциях.",async()=>{
+     const result=await cloudAction("leave",{},()=>clans.leave());
+     if(result?.ok===false)resultMessage(result);else{clanSubTab="overview";notify("Вы покинули клан");}
+    },"Покинуть клан",true);return;
    }
    const quickDonate=target.closest("[data-eg-quick-donate]");if(quickDonate){
     if(isDemo())return;
     const value=Number(quickDonate.dataset.egQuickDonate)||10000;
-    confirmAction("Внести "+money(value)+" в казну?","Сумма будет списана с личного баланса и зачислена в общую казну клана.",()=>{const result=clans.donate(value);if(!result.ok)resultMessage(result,"Не удалось внести средства");},"Внести средства");return;
+    confirmAction("Внести "+money(value)+" в казну?","Сумма будет списана с личного баланса и зачислена в общую казну клана.",async()=>{
+     const result=await cloudAction("donate",{amount:value},()=>clans.donate(value));
+     if(result?.ok===false)resultMessage(result,"Не удалось внести средства");
+     else notify("Взнос зачислен в общую казну");
+    },"Внести средства");return;
    }
    const copy=target.closest("[data-eg-copy-invite]");if(copy){
     const holding=getHolding();if(!holding)return;
@@ -369,40 +381,73 @@
    }
    const acceptInvite=target.closest("[data-eg-accept-invite]");if(acceptInvite){
     if(isDemo())return;
-    const result=clans.acceptInvitation(acceptInvite.dataset.egAcceptInvite);
-    if(!result.ok)resultMessage(result,"Приглашение не удалось принять");
-    else{demoMode=null;visitorTab="catalog";clanSubTab="overview";}
+    try{
+     const result=await cloudAction("respond_invitation",{invitationId:acceptInvite.dataset.egAcceptInvite,accept:true},()=>clans.acceptInvitation(acceptInvite.dataset.egAcceptInvite));
+     if(result?.ok===false)resultMessage(result,"Приглашение не удалось принять");
+     else{demoMode=null;visitorTab="catalog";clanSubTab="overview";notify("Приглашение принято");}
+    }catch(error){cloudError(error);}
     render();return;
    }
    const declineInvite=target.closest("[data-eg-decline-invite]");if(declineInvite){
     if(isDemo())return;
-    const result=clans.declineInvitation(declineInvite.dataset.egDeclineInvite);
-    if(!result.ok)resultMessage(result,"Не удалось отклонить приглашение");
+    try{
+     const result=await cloudAction("respond_invitation",{invitationId:declineInvite.dataset.egDeclineInvite,accept:false},()=>clans.declineInvitation(declineInvite.dataset.egDeclineInvite));
+     if(result?.ok===false)resultMessage(result,"Не удалось отклонить приглашение");
+    }catch(error){cloudError(error);}
     render();return;
    }
    const approve=target.closest("[data-eg-approve]");if(approve){
-    const result=clans.approveApplication(approve.dataset.egApprove);
-    if(!result.ok)resultMessage(result,"Не удалось одобрить заявку");render();return;
+    try{
+     const result=await cloudAction("review_application",{applicationId:approve.dataset.egApprove,decision:"approve"},()=>clans.approveApplication(approve.dataset.egApprove));
+     if(result?.ok===false)resultMessage(result,"Не удалось одобрить заявку");else notify("Игрок принят в клан");
+    }catch(error){cloudError(error);}
+    render();return;
    }
    const reject=target.closest("[data-eg-reject]");if(reject){
-    const result=clans.rejectApplication(reject.dataset.egReject);
-    if(!result.ok)resultMessage(result,"Не удалось отклонить заявку");render();return;
+    try{
+     const result=await cloudAction("review_application",{applicationId:reject.dataset.egReject,decision:"reject"},()=>clans.rejectApplication(reject.dataset.egReject));
+     if(result?.ok===false)resultMessage(result,"Не удалось отклонить заявку");else notify("Заявка отклонена");
+    }catch(error){cloudError(error);}
+    render();return;
    }
    const roleSave=target.closest("[data-eg-role-save]");if(roleSave){
     const memberId=roleSave.dataset.egRoleSave,select=rootNode.querySelector('[data-eg-role-select="'+memberId+'"]');
-    const result=clans.setRole(memberId,select?.value||"shareholder");
-    if(!result.ok)resultMessage(result,"Не удалось изменить роль участника");else notify("Роль участника обновлена");render();return;
+    try{
+     const result=await cloudAction("set_role",{targetPlayerId:memberId,role:select?.value||"shareholder"},()=>clans.setRole(memberId,select?.value||"shareholder"));
+     if(result?.ok===false)resultMessage(result,"Не удалось изменить роль участника");else notify("Роль участника обновлена");
+    }catch(error){cloudError(error);}
+    render();return;
    }
+   const inviteForm=target.closest("[data-eg-invite-player]");
+   if(inviteForm)return;
    const transfer=target.closest("[data-eg-transfer]");if(transfer){
     const member=(getHolding()?.members||[]).find(m=>String(m.id)===String(transfer.dataset.egTransfer));
-    confirmAction("Передать главенство?","Участник "+(member?.username||"перейдёт")+" станет главой клана. Вы получите роль офицера.",()=>{const result=clans.transferLeadership(transfer.dataset.egTransfer);if(!result.ok)resultMessage(result);},"Передать руководство",true);return;
+    confirmAction("Передать главенство?","Участник "+(member?.username||"перейдёт")+" станет главой клана. Вы получите роль офицера.",async()=>{
+     const result=await cloudAction("transfer_leadership",{targetPlayerId:transfer.dataset.egTransfer},()=>clans.transferLeadership(transfer.dataset.egTransfer));
+     if(result?.ok===false)resultMessage(result);else notify("Руководство кланом передано");
+    },"Передать руководство",true);return;
    }
    const kick=target.closest("[data-eg-kick]");if(kick){
     const member=(getHolding()?.members||[]).find(m=>String(m.id)===String(kick.dataset.egKick));
-    confirmAction("Исключить участника?","Участник "+(member?.username||"будет")+" удалён из состава клана.",()=>{const result=clans.removeMember(kick.dataset.egKick);if(!result.ok)resultMessage(result);},"Исключить",true);return;
+    confirmAction("Исключить участника?","Участник "+(member?.username||"будет")+" удалён из состава клана.",async()=>{
+     const result=await cloudAction("remove_member",{targetPlayerId:kick.dataset.egKick},()=>clans.removeMember(kick.dataset.egKick));
+     if(result?.ok===false)resultMessage(result);else notify("Участник исключён из клана");
+    },"Исключить",true);return;
    }
    const promote=target.closest("[data-eg-promote]");if(promote){
-    const result=clans.setRole(promote.dataset.egPromote,"vice");if(!result.ok)resultMessage(result);render();return;
+    try{
+     const result=await cloudAction("set_role",{targetPlayerId:promote.dataset.egPromote,role:"vice"},()=>clans.setRole(promote.dataset.egPromote,"vice"));
+     if(result?.ok===false)resultMessage(result);
+    }catch(error){cloudError(error);}
+    render();return;
+   }
+   const contribute=target.closest("[data-eg-contribute]");if(contribute){
+    try{
+     const result=await cloudAction("contribute",{territoryId:contribute.dataset.egContribute});
+     if(result?.captured)notify("Район захвачен! Казна получила $3 500 и клан получил +500 XP.");
+     else notify("Вклад принят сервером: +"+(result?.points||0)+" очков влияния/защиты.");
+    }catch(error){cloudError(error);}
+    render();return;
    }
    const attack=target.closest("[data-eg-attack]");if(attack){
     const result=services.endgameStartDistrictBattle?.(attack.dataset.egAttack);if(result===false)render();return;
@@ -411,41 +456,69 @@
     const result=map.fortify(fortify.dataset.egFortify);if(!result.ok)notify(result.reason==="treasury_funds"?"В казне клана недостаточно средств. Пополните её взносами или районными дивидендами.":"Не удалось укрепить район");render();
    }
   }
-  function handleSubmit(event){
+  async function handleSubmit(event){
    const form=event.target;if(!(form instanceof root.HTMLFormElement))return;
    event.preventDefault();
    const formData=new root.FormData(form);
    if(form.id==="egCreateHoldingForm"){
     if(isDemo())return;
-    const result=clans.createHolding({
+    const payload={
      name:formData.get("name"),tag:formData.get("tag"),description:formData.get("description"),
      emblem:formData.get("emblem"),color:formData.get("color"),entryType:formData.get("entryType"),
      minElo:formData.get("minElo"),minPrestige:formData.get("minPrestige"),minLevel:formData.get("minLevel")
-    });
-    if(!result.ok)resultMessage(result,"Проверьте название, тег и параметры регистрации");
-    else{demoMode=null;clanSubTab="overview";visitorTab="catalog";}
+    };
+    try{
+     const result=await cloudAction("create",payload,()=>clans.createHolding(payload));
+     if(result?.ok===false)resultMessage(result,"Проверьте название, тег и параметры регистрации");
+     else{demoMode=null;clanSubTab="overview";visitorTab="catalog";notify("Клан основан");}
+    }catch(error){cloudError(error);}
     render();return;
    }
    if(form.id==="egClanSettingsForm"){
-    const result=clans.updateSettings({
-     description:formData.get("description"),entryType:formData.get("entryType"),
-     minElo:formData.get("minElo"),minPrestige:formData.get("minPrestige"),minLevel:formData.get("minLevel"),
+    const isPresident=clans.getMember?.(getHolding())?.role==="president";
+    const payload={
+     description:formData.get("description"),entryType:isPresident?formData.get("entryType"):undefined,
+     minElo:isPresident?formData.get("minElo"):undefined,
+     minPrestige:isPresident?formData.get("minPrestige"):undefined,
+     minLevel:isPresident?formData.get("minLevel"):undefined,
      emblem:formData.get("emblem"),color:formData.get("color")
-    });
-    if(!result.ok)resultMessage(result,"Не удалось сохранить настройки");else notify("Настройки клана сохранены");
+    };
+    try{
+     const result=await cloudAction("update_settings",payload,()=>clans.updateSettings(payload));
+     if(result?.ok===false)resultMessage(result,"Не удалось сохранить настройки");else notify("Настройки клана сохранены");
+    }catch(error){cloudError(error);}
     render();return;
    }
    if(form.id==="egRequirementsForm"){
-    const result=clans.updateRequirements({minElo:formData.get("minElo"),minPrestige:formData.get("minPrestige")});
-    if(!result.ok)notify("Изменять требования может только глава клана");else notify("Требования к вступлению сохранены");
+    const payload={minElo:formData.get("minElo"),minPrestige:formData.get("minPrestige")};
+    try{
+     const result=await cloudAction("update_settings",payload,()=>clans.updateRequirements(payload));
+     if(result?.ok===false)notify("Изменять требования может только глава клана");else notify("Требования к вступлению сохранены");
+    }catch(error){cloudError(error);}
     render();return;
    }
    if(form.id==="egSearchForm"){searchQuery=String(formData.get("query")||"");render();return;}
    if(form.id==="egDonateForm"){
-    const result=clans.donate(formData.get("amount"));if(!result.ok)resultMessage(result,"Минимальный взнос — $100");render();return;
+    try{
+     const result=await cloudAction("donate",{amount:formData.get("amount")},()=>clans.donate(formData.get("amount")));
+     if(result?.ok===false)resultMessage(result,"Минимальный взнос — $100");else notify("Взнос зачислен в общую казну");
+    }catch(error){cloudError(error);}
+    render();return;
    }
    if(form.id==="egChatForm"){
-    const result=clans.sendChat(formData.get("message"));if(!result.ok)notify("Не удалось отправить сообщение");render();return;
+    try{
+     const result=await cloudAction("chat",{message:formData.get("message")},()=>clans.sendChat(formData.get("message")));
+     if(result?.ok===false)notify("Не удалось отправить сообщение");
+    }catch(error){cloudError(error);}
+    render();return;
+   }
+   if(form.id==="egClanInviteForm"){
+    try{
+     const result=await cloudAction("invite",{targetPlayerId:formData.get("targetPlayerId")});
+     if(result?.ok===false)resultMessage(result,"Не удалось отправить приглашение");
+     else notify("Приглашение отправлено");
+    }catch(error){cloudError(error);}
+    render();return;
    }
   }
   rootNode?.addEventListener("click",handleClick);
