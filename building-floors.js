@@ -354,10 +354,14 @@
     const rootLayout = Array.isArray(input.layout) ? input.layout.filter(item =>
       item && typeof item === "object" && item.type !== "__meta" && item.type !== "boss"
     ) : [];
-    const hasRootObjects = rootLayout.length > 0;
+    const garageLayout = Array.isArray(layouts[0]) ? layouts[0].filter(item =>
+      item && typeof item === "object" && item.type !== "__meta" && item.type !== "boss"
+    ) : [];
     const hasObjects = items => Array.isArray(items) && items.some(item =>
       item && typeof item === "object" && item.type !== "__meta" && item.type !== "boss"
     );
+    const fallbackLayout = hasObjects(rootLayout) ? rootLayout : garageLayout;
+    const hasFallbackObjects = hasObjects(fallbackLayout);
     const populatedOfficeIds = Object.entries(layouts)
       .filter(([id, items]) => Number(id) > 0 && hasObjects(items))
       .map(([id]) => Number(id))
@@ -367,10 +371,10 @@
       : firstOfficeId;
     let restored = false;
 
-    if (hasRootObjects && targetId !== null && !hasObjects(layouts[targetId]) &&
-        (requestedActive > 0 || populatedOfficeIds.length === 0)) {
-      layouts[targetId] = rootLayout;
+    if (hasFallbackObjects && targetId !== null && !hasObjects(layouts[targetId])) {
+      layouts[targetId] = fallbackLayout.map(item => ({ ...item }));
       restored = true;
+      if (floors.length) delete layouts[0];
     }
 
     const activeFloorId = requestedActive > 0
