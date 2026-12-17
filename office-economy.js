@@ -130,9 +130,10 @@
   const list=Array.isArray(layout)?layout.filter(o=>o&&typeof o.type==="string"):[];
   const comfort=calculateComfortScore(list);
   const managerCount=list.filter(o=>o.type==="manager").length;
-  const receptionLevel=list.filter(o=>o.type==="reception").reduce((s,o)=>s+Math.max(1,Number(o.level)||1),0);
-  const floorAuraPct=Math.min(25,managerCount*10)+Math.round((comfort.comfortIncomeBonus+comfort.setBonus)*100);
-  if(!target)return {receivedBonus:0,auraPercentGiven:0,affectedDesks:0,links:[],comfort,managerCount,receptionLevel,floorAuraPct};
+  const managerCareerStrength=list.filter(o=>o.type==="manager").reduce((sum,o)=>sum+1+(employeeCareerLevel(o.employeeCareer?.xp||0)-1)*.025,0);
+  const receptionLevel=list.filter(o=>o.type==="reception").reduce((sum,o)=>sum+Math.max(1,Number(o.level)||1)*(1+(employeeCareerLevel(o.employeeCareer?.xp||0)-1)*.05),0);
+  const floorAuraPct=Math.min(25,managerCareerStrength*10)+Math.round((comfort.comfortIncomeBonus+comfort.setBonus)*100);
+  if(!target)return {receivedBonus:0,auraPercentGiven:0,affectedDesks:0,links:[],comfort,managerCount,managerCareerStrength,receptionLevel,floorAuraPct};
   const tc=objectCenter(target),links=[];
   let coffeeBonus=0,serverBonus=0,decorBonus=0,affectedDesks=0;
   const isComfortProvider=target.type?.startsWith("plant_")||target.type?.startsWith("painting_")||target.type==="bookshelf"||target.type==="watercooler"||target.type==="foodmachine";
@@ -157,9 +158,9 @@
    }
   });
   decorBonus=Math.min(.32,decorBonus);
-  const managerBonus=target.type==="desk"||target.type?.startsWith("it")?Math.min(.25,managerCount*.10):0;
+  const managerBonus=target.type==="desk"||target.type?.startsWith("it")?Math.min(.25,managerCareerStrength*.10):0;
   const receivedBonus=roundMoney(coffeeBonus+serverBonus+decorBonus+managerBonus);
-  return {receivedBonus,coffeeBonus:roundMoney(coffeeBonus),serverBonus:roundMoney(serverBonus),decorBonus:roundMoney(decorBonus),managerBonus:roundMoney(managerBonus),affectedDesks,links,comfort,managerCount,receptionLevel,floorAuraPct};
+  return {receivedBonus,coffeeBonus:roundMoney(coffeeBonus),serverBonus:roundMoney(serverBonus),decorBonus:roundMoney(decorBonus),managerBonus:roundMoney(managerBonus),affectedDesks,links,comfort,managerCount,managerCareerStrength,receptionLevel,floorAuraPct};
  }
  function calculatePaybackSeconds(cost,deltaIncomePerSecond){
   const c=Math.max(0,Number(cost)||0),d=Number(deltaIncomePerSecond)||0;
