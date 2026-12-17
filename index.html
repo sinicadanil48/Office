@@ -2096,19 +2096,43 @@ function businessRenderFinancials(finance=companyFinancialsFor()){
  const set=(id,value)=>{const el=$(id);if(el)el.textContent=value;};
  set("businessBaseIncome",moneyRate(finance.grossIncomePerSecond)+"/сек");
  set("businessPayroll",moneyRate(finance.payrollPerSecond)+"/сек");
- set("businessPayrollBreakdown","Рабочие места "+moneyRate(finance.deskPayrollPerSecond)+"/сек · специалисты "+moneyRate(finance.specialistPayrollPerSecond)+"/сек · "+(finance.employeeCount+finance.agencyCount+finance.branchCount)+" сотрудников");
+ set("businessPayrollBreakdown","IT-столы "+moneyRate(finance.deskPayrollPerSecond)+"/сек · остальные сотрудники "+moneyRate(finance.specialistPayrollPerSecond)+"/сек · "+(finance.employeeCount+finance.agencyCount+finance.branchCount)+" сотрудников");
  set("businessUtilities",moneyRate(finance.utilitiesPerSecond)+"/сек");
- set("businessMaintenance",moneyRate(finance.maintenancePerSecond)+"/сек");
+ set("businessMaintenance",moneyRate(finance.maintenancePerSecond+finance.facilityPerSecond)+"/сек");
  const net=$("businessNetIncome");
  if(net){net.textContent=moneyFlowRate(finance.netIncomePerSecond)+"/сек";net.classList.toggle("positive",finance.netIncomePerSecond>=0);net.classList.toggle("negative",finance.netIncomePerSecond<0);}
- set("businessProfitMargin",finance.grossIncomePerSecond>0?"РЕНТАБЕЛЬНОСТЬ: "+Math.round(finance.profitMarginPercent)+"%":"РЕНТАБЕЛЬНОСТЬ: —");businessRenderCapital(finance);businessRenderDemand();
+ set("businessProfitMargin",finance.grossIncomePerSecond>0?"РЕНТАБЕЛЬНОСТЬ: "+Math.round(finance.profitMarginPercent)+"%":"РЕНТАБЕЛЬНОСТЬ: —");
+ let readout=$("businessFinanceReadout");
+ const businessPage=$("page-business");
+ if(businessPage&&!readout){
+  readout=document.createElement("section");
+  readout.id="businessFinanceReadout";
+  readout.className="business-tycoon-finance";
+  readout.setAttribute("aria-live","polite");
+  businessPage.insertBefore(readout,businessPage.firstChild);
+ }
+ if(readout){
+  const facility=finance.utilitiesPerSecond+finance.maintenancePerSecond+finance.facilityPerSecond;
+  const arrears=Math.max(0,Number(state.workforceArrears)||0);
+  readout.innerHTML='<div class="business-tycoon-finance-head"><div><small>ФИНАНСОВАЯ МОДЕЛЬ КОРПОРАЦИИ</small><b>Движение капитала</b></div><span>ЧИСТЫЙ ПОТОК</span></div>'+
+   '<div class="business-finance-grid">'+
+    '<div><small>ВАЛОВАЯ ВЫРУЧКА</small><b>'+moneyRate(finance.grossIncomePerSecond)+'/сек</b></div>'+
+    '<div><small>ФОТ · ЗАРПЛАТЫ</small><b>'+moneyRate(finance.payrollPerSecond)+'/сек</b></div>'+
+    '<div><small>ЭКСПЛУАТАЦИЯ И РЕМОНТ</small><b>'+moneyRate(facility)+'/сек</b></div>'+
+    '<div><small>РЕНТАБЕЛЬНОСТЬ</small><b>'+Math.round(finance.profitMarginPercent)+'%</b></div>'+
+    '<div class="net"><small>ЧИСТАЯ ПРИБЫЛЬ / СЕК</small><b class="'+(finance.netIncomePerSecond>=0?"positive":"negative")+'">'+moneyFlowRate(finance.netIncomePerSecond)+'/сек</b></div>'+
+   '</div>'+
+   '<div class="business-tycoon-finance-foot"><span>Штат: '+(finance.employeeCount||0)+' · IT-места: '+(finance.deskCount||0)+'</span><span>Непокрытые расходы: '+money(arrears)+'</span></div>'+
+   '<p>Зарплаты, коммунальные расходы, содержание этажей и обслуживание оборудования списываются постоянно. При нехватке денег неоплаченная сумма накапливается как задолженность и погашается будущей прибылью.</p>';
+ }
+ businessRenderCapital(finance);businessRenderDemand();
 }
 function businessRender(){const b=businessEnsure();businessRenderFinancials();const workforce=companyAllObjects().filter(o=>o.type==="desk"),efficiency=companyWorkforceProductivity(),efficiencyLabel=$("businessWorkforceEfficiency"),efficiencyAdvice=$("businessWorkforceAdvice");if(efficiencyLabel)efficiencyLabel.textContent=!workforce.length?"—":Math.round(efficiency*100)+"%";if(efficiencyAdvice)efficiencyAdvice.textContent=!workforce.length?"Размести IT-столы, чтобы сформировать команду.":efficiency>=.94?"Команда работает эффективно. Поддерживай запасы еды, воды и отдых.":efficiency>=.78?"Часть сотрудников устала или нуждается в еде и воде. Проверь карточки работников.":"Производительность снижена. Проверь бодрость, настроение, сытость, воду и неисправные компьютеры.";businessRenderSummary(b);const active=$("businessActive");if(!b.active)active.innerHTML='<div class="panel"><h3>Нет активного заказа</h3><small class="muted">Выберите один бонус-заказ. Количество одновременных заказов увеличивается в древе акционеров.</small></div>';else{const a=b.active,r=Math.max(0,a.finishAt-Date.now()),ready=r<=0,pct=Math.max(0,Math.min(100,100-r/(a.duration||1)*100));active.innerHTML='<div class="panel" style="border-color:'+(ready?'#287d5b':'#8b672d')+'"><div class="row"><h3 style="margin:0">'+a.icon+' '+a.title+'</h3><b class="gold">'+money(a.reward)+'</b></div><p class="muted" style="font-size:11px;line-height:1.45">'+a.desc+'</p>'+(a.agencyStaffIds?.length?'<small class="green">Команда: '+a.agencyStaffIds.map(id=>businessAgencyStaff().find(x=>x.id===id)).filter(Boolean).map(x=>AGENCY_STAFF_ROLES.find(r=>r.id===x.role)?.name||x.role).join(", ")+' · ускорение '+Math.round((a.agencySpeedBonus||0)*100)+'% · бонус награды '+Math.round((a.agencyRewardBonus||0)*100)+'%</small>':'')+'<div class="row" style="margin:8px 0"><span class="muted">'+(ready?'Работа завершена':'Выполняется')+'</span><b>'+(ready?'Можно забрать награду':Math.ceil(r/1000)+' сек.')+'</b></div>'+(ready?'<button class="primary" data-business-claim style="width:100%">Забрать бонус '+money(a.reward)+'</button>':'<div class="contract-progress-track"><i style="width:'+pct+'%"></i></div>')+'</div>';}if(b.extraActive){const a=b.extraActive,r=Math.max(0,a.finishAt-Date.now()),ready=r<=0,pct=Math.max(0,Math.min(100,100-r/(a.duration||1)*100));active.insertAdjacentHTML("beforeend",'<div class="panel" style="border-color:'+(ready?'#287d5b':'#8b672d')+'"><div class="row"><h3 style="margin:0">'+a.icon+' '+a.title+'</h3><b class="gold">'+money(a.reward)+'</b></div><div class="row" style="margin:7px 0"><small class="muted">'+(ready?'Дополнительный контракт выполнен':'Дополнительный контракт · '+Math.ceil(r/1000)+' сек.')+'</small><button class="'+(ready?'primary':'')+'" data-business-claim-extra '+(ready?'':'disabled style="opacity:.45"')+'>'+(ready?'Забрать '+money(a.reward):Math.ceil(r/1000)+' сек.')+'</button></div>'+(!ready?'<div class="contract-progress-track"><i style="width:'+pct+'%"></i></div>':'')+'</div>');}
 if(b.extraActive2){const a=b.extraActive2,r=Math.max(0,a.finishAt-Date.now()),ready=r<=0,pct=Math.max(0,Math.min(100,100-r/(a.duration||1)*100));active.insertAdjacentHTML("beforeend",'<div class="panel" style="border-color:'+(ready?'#287d5b':'#8b672d')+'"><div class="row"><h3 style="margin:0">'+a.icon+' '+a.title+'</h3><b class="gold">'+money(a.reward)+'</b></div><div class="row" style="margin:7px 0"><small class="muted">'+(ready?'Третий контракт выполнен':'Третий контракт · '+Math.ceil(r/1000)+' сек.')+'</small><button class="'+(ready?'primary':'')+'" data-business-claim-extra2 '+(ready?'':'disabled style="opacity:.45"')+'>'+(ready?'Забрать '+money(a.reward):Math.ceil(r/1000)+' сек.')+'</button></div>'+(!ready?'<div class="contract-progress-track"><i style="width:'+pct+'%"></i></div>':'')+'</div>');}
 const slots=endgameModifiers().contractSlots,occupied=(b.active?1:0)+(b.extraActive?1:0)+(b.extraActive2?1:0),hasFreeSlot=occupied<slots;const committedStaff=businessAgencyCommittedIds(b);
  const offers=$("businessOffers"),stage2=(Array.isArray(state.developmentProgress)?state.developmentProgress:[]).includes("stage2"),mult=developmentBusinessMultiplier(),streakBonus=Math.min(.30,Math.max(0,Number(b.completedStreak)||0)*.05),agencyStaff=businessAgencyStaff();offers.innerHTML=stage2?(b.offers.map(o=>{if(!Array.isArray(o.assignedStaffIds))o.assignedStaffIds=[];const staffChoices=o.requires?agencyStaff.map(st=>{const role=AGENCY_STAFF_ROLES.find(r=>r.id===st.role),selected=o.assignedStaffIds.includes(st.id),busy=committedStaff.has(st.id),disabled=o.accepted||!hasFreeSlot||(busy&&!selected);return '<button data-agency-assign="'+o.id+'" data-staff-id="'+st.id+'" '+(disabled?'disabled style="opacity:.45"':'')+' style="margin:3px;padding:5px 8px;border-radius:8px;background:#1b2940;border:1px solid #2a3a55;'+(selected?'border:1px solid #10b981;color:#10b981;':'')+'">'+(selected?'✓ ':'')+(role?.icon||'👤')+' '+(role?.name||st.role)+(busy&&!selected?' · занят':'')+'</button>';}).join(""):'';const staffBonus=businessAgencyBonuses(o,o.assignedStaffIds),itBonus=businessITContractBonus(o),finalReward=Math.round((Number(o.reward)||0)*mult*(1+staffBonus.reward+itBonus.reward+streakBonus)),finalDuration=Math.max(30000,Math.round(o.duration*(1-Math.min(.65,staffBonus.speed+itBonus.speed))));
 return '<div class="panel"><div class="row"><h3 style="margin:0">'+o.icon+' '+o.title+'</h3><b class="gold">+'+money(finalReward)+'</b></div><p class="muted" style="font-size:11px;line-height:1.45">'+o.desc+'</p>'+(o.requires?'<small class="muted">Назначьте специалистов для ускорения и повышения награды:</small><div style="display:flex;flex-wrap:wrap;margin:4px 0">'+(staffChoices||'<small class="muted">Пока нет нанятых специалистов.</small>')+'</div><small class="green">Предварительно: −'+Math.round(staffBonus.speed*100)+'% времени · +'+Math.round(staffBonus.reward*100)+'% награды</small>':'')+'<div class="row"><small class="muted">Время: '+Math.ceil(finalDuration/60000)+' мин. · Награда за минуту: '+money(Math.round(finalReward/(finalDuration/60000)))+'/мин.'+(streakBonus>0?' · серия +'+Math.round(streakBonus*100)+'%':'')+(o.itContract?' · IT-бонус +'+Math.round(itBonus.reward*100)+'% / −'+Math.round(itBonus.speed*100)+'% · объект: '+itBonus.built:'')+'</small><button class="primary" data-business-accept="'+o.id+'" '+(!hasFreeSlot||o.accepted?'disabled style="opacity:.45"':'')+'>'+(o.accepted?'Принят':'Принять заказ')+'</button></div></div>';}).join("")||'<div class="panel muted">Пока нет предложений.</div>'):'<div class="panel"><h3>🔒 Бонус-заказы недоступны</h3><p class="muted">Откройте этап II «Первые заказы» в карте развития компании, чтобы начать выполнять клиентские заказы.</p><button class="primary" data-open-development>Перейти к развитию</button></div>';businessBranchRender();const wait=Math.max(0,b.nextRefreshAt-Date.now());$("businessRefreshLabel").textContent=wait?"Новые через "+Math.ceil(wait/60000)+" мин.":"Обновление доступно";const refreshBtn=$("businessRefreshBtn");if(refreshBtn){refreshBtn.textContent=wait?"↻ Обновить ($200)":"↻ Обновить бесплатно";refreshBtn.disabled=!!state.viewing;}}
-window.OfficeBusinessActions={businessForceRefresh,businessAccept,businessAgencyAssign,businessAgencyHire,businessClaim,businessClaimExtra,businessClaimExtra2,businessBranchStaffHire,businessBranchStaffToggle,businessBranchStartMedia,businessBranchClaimMedia,businessBranchStartTrade,businessBranchClaimTrade,businessBranchStartInvest,businessBranchClaimInvest,officeTrainCompanyStaff};
+window.OfficeBusinessActions={businessForceRefresh,businessAccept,businessAgencyAssign,businessAgencyHire,businessClaim,businessClaimExtra,businessClaimExtra2,businessBranchStaffHire,businessBranchStaffToggle,businessBranchStartMedia,businessBranchClaimMedia,businessBranchStartTrade,businessBranchClaimTrade,businessBranchStartInvest,businessBranchClaimInvest,officeTrainCompanyStaff,go,developmentSelectNode};
 $("page-business").addEventListener("click",e=>{if(e.target.closest("#businessRefreshBtn")){businessForceRefresh();return;}const jump=e.target.closest("[data-business-jump]");if(jump){const target=$(jump.dataset.businessJump);if(target)target.scrollIntoView({behavior:window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth",block:"start"});return;}const btn=e.target.closest("[data-business-accept]");if(btn)businessAccept(btn.dataset.businessAccept);const assign=e.target.closest("[data-agency-assign]");if(assign)businessAgencyAssign(assign.dataset.agencyAssign,assign.dataset.staffId);const hire=e.target.closest("[data-agency-hire]");if(hire)businessAgencyHire(hire.dataset.agencyHire);if(e.target.closest("[data-business-claim]"))businessClaim();if(e.target.closest("[data-business-claim-extra]"))businessClaimExtra();if(e.target.closest("[data-business-claim-extra2]"))businessClaimExtra2();const branchHire=e.target.closest("[data-branch-hire]");if(branchHire)businessBranchStaffHire(branchHire.dataset.branchHire);const branchStaffToggle=e.target.closest("[data-branch-staff-toggle]");if(branchStaffToggle)businessBranchStaffToggle(branchStaffToggle.dataset.branchStaffToggle);const bm=e.target.closest("[data-branch-media]");if(bm)businessBranchStartMedia(bm.dataset.branchMedia);if(e.target.closest("[data-branch-media-claim]"))businessBranchClaimMedia();const bt=e.target.closest("[data-branch-trade]");if(bt)businessBranchStartTrade(bt.dataset.branchTrade);if(e.target.closest("[data-branch-trade-claim]"))businessBranchClaimTrade();const bi=e.target.closest("[data-branch-invest]");if(bi)businessBranchStartInvest(bi.dataset.branchInvest);if(e.target.closest("[data-branch-invest-claim]"))businessBranchClaimInvest();if(e.target.closest("[data-open-development]")){go("development");developmentSelectNode("stage2");}if(e.target.closest("[data-open-agency-development]")){go("development");developmentSelectNode("agency");}});
 setInterval(()=>{const pageActive=$("page-business")?.classList.contains("active");if(document.hidden||!pageActive)return;businessRenderFinancials();if(state.businessBonus?.active||state.businessBonus?.extraActive||state.businessBonus?.extraActive2||state.businessBonus?.branchOps?.media||state.businessBonus?.branchOps?.trade||state.businessBonus?.branchOps?.invest)businessRender();},1000);
 setInterval(officeIncidentTick,15000);
@@ -2225,7 +2249,22 @@ function companyIncomeFor(at=Date.now()){const demand=businessDemandProfile(),ba
 function companyPrestigeFor(){const base=Math.max(0,buildingFloors.reduce((sum,f)=>sum+basePrestigeFor(floorLayouts[f.id]||[]),0)+state.prestige+Number(state.endgame?.ipo?.lifetimeStars||0));return Math.floor(base*endgameModifiers().prestigeMultiplier)+window.OfficeTowerCustomization.bonuses(state).prestige;}
 function companyObjectCount(){return buildingFloors.reduce((sum,f)=>sum+(floorLayouts[f.id]||[]).length,0);}
 function companyAllObjects(){return Object.values(floorLayouts||{}).flatMap(items=>Array.isArray(items)?items:[]);}
-function companyFinancialsFor(at=Date.now()){const objects=companyAllObjects(),assetValue=objects.reduce((sum,o)=>sum+Math.max(0,Number(TYPES[o.type]?.cost)||0)*Math.max(1,Number(o.level)||1),0);return window.OfficeEconomy.calculateFinancials({grossIncomePerSecond:companyIncomeFor(at)});}
+function companyFinancialsFor(at=Date.now()){
+ const objects=companyAllObjects().map(object=>({...object,cost:Math.max(0,Number(TYPES[object.type]?.cost)||Number(object.cost)||0)}));
+ const bonus=state.businessBonus&&typeof state.businessBonus==="object"?state.businessBonus:{};
+ const workforce=window.OfficeEconomy.calculateWorkforceEconomics({
+  objects,
+  agencyStaff:Array.isArray(bonus.agencyStaff)?bonus.agencyStaff:[],
+  branchStaff:Array.isArray(bonus.branchOps?.staff)?bonus.branchOps.staff:[],
+  builtFloors:OfficeBuildingFloors.towerProgress(buildingFloors).built
+ });
+ const modifiers=endgameModifiers();
+ return window.OfficeEconomy.calculateFinancials({
+  grossIncomePerSecond:companyIncomeFor(at),
+  ...workforce,
+  operatingCostMultiplier:modifiers.operatingCostMultiplier
+ });
+}
 function academyOpenBuild(type){
  go("floor");
  const shop=$("shop"),open=$("openShop");
@@ -8436,7 +8475,7 @@ function setNavMore(open){
 }
 function go(page){
  if(state.viewing&&page!=="floor"){toast("В гостевом режиме доступен только осмотр башни и этажей");return;}
- document.body.classList.toggle("office-main-floor-active",page==="floor");
+ document.body.classList.toggle("office-main-floor-active",page==="floor");if(page!=="floor")$("officeQuickPanel")?.classList.remove("show");
  if(page!=="floor"){$("upgradeCard")?.classList.remove("show");$("officeRepairCoach")?.classList.remove("show");}
  if(page!=="floor"&&buildPreviewState)clearBuildPreview();
  document.body.classList.toggle("development-fullscreen",page==="development");
@@ -11676,7 +11715,7 @@ body.office-intro-playing #officeGrowthCinematic{display:block!important;visibil
 #officeTutorial button{min-height:32px;padding:7px 10px;font-size:9px}
 @media(max-width:390px){#officeTutorial .tutorial-card{top:calc(154px + env(safe-area-inset-top));padding:9px 10px;width:calc(100vw - 16px)}#officeTutorial h2{font-size:13px}#officeTutorial p{font-size:9px}#officeTutorial .tutorial-visual{height:54px;margin:3px 0 6px}}
 @media(max-height:700px){#officeTutorial .tutorial-card{top:calc(112px + env(safe-area-inset-top));max-height:44vh}#officeTutorial .tutorial-visual{height:45px;margin:3px 0 5px}}
-#officeRepairCoach{display:none;position:fixed;z-index:99960;top:calc(164px + env(safe-area-inset-top));left:10px;right:10px;pointer-events:none}
+#officeRepairCoach{display:none;position:fixed;z-index:99960;top:calc(184px + env(safe-area-inset-top));left:10px;right:10px;pointer-events:none}
 #officeRepairCoach.show{display:block}
 #officeRepairCoach .repair-coach-card{width:min(420px,100%);margin:0 auto;padding:10px 12px 11px;border:1px solid rgba(232,174,79,.78);border-radius:14px;background:linear-gradient(145deg,rgba(40,34,25,.97),rgba(17,26,38,.97));box-shadow:0 12px 34px #0009,0 0 22px rgba(245,185,66,.16);backdrop-filter:blur(16px);pointer-events:auto}
 #officeRepairCoach .repair-coach-heading{display:flex;align-items:center;gap:7px;color:#ffdc9b;font-size:9px;letter-spacing:.08em}
