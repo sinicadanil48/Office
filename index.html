@@ -2124,7 +2124,9 @@ function businessRenderFinancials(finance=companyFinancialsFor()){
  }
  if(readout){
   const facility=finance.utilitiesPerSecond+finance.maintenancePerSecond+finance.facilityPerSecond;
-  const arrears=Math.max(0,Number(state.workforceArrears)||0);
+  const arrears=Math.max(0,Number(state.workforceArrears)||0),freeCash=Math.max(0,Number(state.balance)||0);
+  const expenseRate=Math.max(0,Number(finance.expensesPerSecond)||0),coverage=expenseRate>0?freeCash/expenseRate:Infinity;
+  const coverageLabel=!Number.isFinite(coverage)?"Не ограничено":coverage>=86400?Math.floor(coverage/86400)+" д "+Math.floor(coverage%86400/3600)+" ч":coverage>=3600?Math.floor(coverage/3600)+" ч "+Math.floor(coverage%3600/60)+" мин":coverage>=60?Math.floor(coverage/60)+" мин "+Math.floor(coverage%60)+" сек":Math.floor(coverage)+" сек";
   readout.innerHTML='<div class="business-tycoon-finance-head"><div><small>ФИНАНСОВАЯ МОДЕЛЬ КОРПОРАЦИИ</small><b>Движение капитала</b></div><span>ЧИСТЫЙ ПОТОК</span></div>'+
    '<div class="business-finance-grid">'+
     '<div><small>ВАЛОВАЯ ВЫРУЧКА</small><b>'+moneyRate(finance.grossIncomePerSecond)+'/сек</b></div>'+
@@ -2133,7 +2135,7 @@ function businessRenderFinancials(finance=companyFinancialsFor()){
     '<div><small>РЕНТАБЕЛЬНОСТЬ</small><b>'+Math.round(finance.profitMarginPercent)+'%</b></div>'+
     '<div class="net"><small>ЧИСТАЯ ПРИБЫЛЬ / СЕК</small><b class="'+(finance.netIncomePerSecond>=0?"positive":"negative")+'">'+moneyFlowRate(finance.netIncomePerSecond)+'/сек</b></div>'+
    '</div>'+
-   '<div class="business-tycoon-finance-foot"><span>Штат: '+(finance.employeeCount||0)+' · IT-места: '+(finance.deskCount||0)+'</span><span>Непокрытые расходы: '+money(arrears)+'</span></div>'+
+   '<div class="business-tycoon-finance-foot"><span>Штат: '+(finance.employeeCount||0)+' · IT-места: '+(finance.deskCount||0)+'</span><span>Свободный капитал: '+money(freeCash)+'</span><span>Ликвидность: '+coverageLabel+' расходов</span><span>Непокрытые расходы: '+money(arrears)+'</span></div>'+
    '<p>Зарплаты, коммунальные расходы, содержание этажей и обслуживание оборудования списываются постоянно. При нехватке денег неоплаченная сумма накапливается как задолженность и погашается будущей прибылью.</p>';
  }
  businessRenderCapital(finance);businessRenderDemand();
@@ -2203,7 +2205,8 @@ function companyWorkforceTick(now=Date.now()){
   save();
   if(levelUps){
    updateUI();
-   if($("officeQuickPanel")?.classList.contains("show"))officeOpenQuickPanel("employee");
+   const quickPanel=$("officeQuickPanel");
+   if(quickPanel?.classList.contains("show")&&quickPanel.dataset.kind==="employee")officeOpenQuickPanel("employee");
    toast(levelUps===1?"Сотрудник повысил квалификацию":"Повысили квалификацию сотрудников: "+levelUps);
   }
   if(now-lastWorkforceXpCloudSyncAt>=60000){
@@ -6651,6 +6654,7 @@ function officeOpenQuickPanel(kind){
   }).join("");
   content.innerHTML='<div class="office-achievement-summary"><div><small>ВЫПОЛНЕНО</small><b>'+completed+' <i>/ '+OFFICE_ACHIEVEMENTS.length+'</i></b></div><div><small>ДОСТУПНО НАГРАД</small><b>'+claimable+'</b></div><div class="office-achievement-summary-track"><i style="width:'+(completed/OFFICE_ACHIEVEMENTS.length*100)+'%"></i></div></div><div class="office-achievement-list">'+cards+'</div>';
  }
+ panel.dataset.kind=kind;
  panel.classList.add("show");haptic();
 }
 function officeClaimDaily(){
