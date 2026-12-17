@@ -626,7 +626,12 @@ assert.ok(html.includes('id="playerAchievements"'), "The player page must expose
 assert.ok(!html.includes('id="playerBattleRecord"'), "Battle wins must not appear in the director's personal file");
 assert.ok(!html.includes('id="playerBestStreak"'), "Battle streak must not appear in the director's personal file");
 assert.ok(html.includes('id="officeTierBadge"'), "Office level card must show the current/next level");
-assert.ok(html.includes('id="businessSummaryStats"'), "Business hub must have a compact overview");
+assert.ok(!html.includes('id="businessSummaryStats"') && !html.includes('id="businessWorkforceEfficiency"') && !html.includes('id="businessNetIncome"') && !html.includes('id="businessCashAmount"'), "Business hub must not duplicate the efficiency, net income or company balance cards already shown in the top navigation");
+assert.ok(html.includes('id="page-ipo"') && html.includes('id="officeEndgameIpo"') && html.includes('data-quick-ipo'), "Rebirth must have its own left-navigation entry and page");
+assert.ok(html.includes('id="page-clan"') && html.includes('id="officeEndgameClan"') && html.includes('data-page="clan"'), "Clan management must live on its own page linked from More navigation");
+assert.ok(!html.includes('id="businessAgencyStaff"') && html.includes('data-agency-hire=') && html.includes('НАЙМ · АГЕНТСТВО'), "Agency hiring must be moved out of Business and into the corporation employee panel");
+assert.ok(html.includes('max-height:min(42vh,420px)') && html.includes('overflow-y:auto'), "The corporation employee roster must have its own scroll area");
+assert.ok(html.includes('#businessOffers>.panel') && html.includes('linear-gradient(150deg,#17263b,#0b1424)'), "Business offer and contract cards must use the dark palette");
 assert.ok(html.includes('data-business-jump="businessOffers"'), "Business hub must expose section navigation");
 assert.ok(html.includes('data-ex-buy='), "Exchange must provide share purchase controls");
 assert.ok(html.includes('data-ex-sell='), "Exchange must provide share sale controls");
