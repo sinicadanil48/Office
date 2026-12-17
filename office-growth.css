@@ -44,3 +44,12 @@
 #directorAcademy .academy-complete small{font-size:12px!important}
 .office-growth .growth-more{margin-top:8px;border:1px solid #304658;border-radius:10px}
 .office-growth .growth-more .growth-grid{padding:8px}
+
+.office-growth .growth-project[data-status=ready]{background:linear-gradient(145deg,#173e3c,#152a3a)}
+.office-growth .growth-project[data-status=ready] .growth-project-head small{color:#c7f5e1}
+.office-growth .growth-project[data-status=ready] button:not(:disabled){background:linear-gradient(125deg,#247a65,#1d514d);box-shadow:0 2px 8px #0e392a}
+@media(prefers-reduced-motion:no-preference){
+ .office-growth .growth-project button:not(:disabled):active,#directorAcademy .academy-next button:active{transform:translateY(1px)}
+ #directorAcademy .academy-complete{animation:officeCampaignReveal .28s ease-out both}
+ @keyframes officeCampaignReveal{from{opacity:.5;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}
+}

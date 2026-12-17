@@ -280,8 +280,9 @@ const academyStart=html.indexOf("function renderAcademy(){");
 const academyEnd=html.indexOf("\nif(!window.__officeAcademyClickBound)",academyStart);
 const academySource=html.slice(academyStart,academyEnd);
 const academyIds=[...academySource.matchAll(/\{id:"([^"]+)",title:/g)].map(match=>match[1]);
-assert.equal(academyIds.length,18, "The Director Academy must guide a full 18-milestone campaign from the first desk to city-district ownership");
-for(const milestone of ["firstDesk","firstContract","firstTowerFloor","employeeCare","officeTierOne","specialization","mainBranch","diversification","businessEmpire","penthouse","ipo","holding","district"]){
+assert.equal(academyIds.length,19, "The Director Academy must guide a full 19-milestone campaign from the first desk to city-district ownership");
+assert.ok(academySource.includes('const chapters=[')&&academySource.includes('academy-chapter')&&html.includes('subsection==="growth"'),"The campaign must group objectives into chapters and route growth investments correctly");
+for(const milestone of ["firstDesk","firstContract","growthProgram","firstTowerFloor","employeeCare","officeTierOne","specialization","mainBranch","diversification","businessEmpire","penthouse","ipo","holding","district"]){
  assert.ok(academyIds.includes(milestone), "The corporate campaign must include the "+milestone+" milestone");
 }
 assert.ok(academySource.includes('data-academy-action="') && academySource.includes('data-academy-tab="') && academySource.includes('academy-step-route') && academySource.includes('data-academy-subsection') && html.includes('function academyGoTo(action,node,type,tab,subsection)') && html.includes('subsection==="offers"') && html.includes('if(action==="buyFloor")') && html.includes('if(action==="endgame")'), "Every Academy milestone must be clickable and route to its labeled tab and subsection");
@@ -758,3 +759,5 @@ assert.ok(html.includes('<script src="./GridSystem.js?v=20261217-sysadmin-route-
 assert.ok(html.includes('id="page-tasks"')&&html.includes('id="businessActive" class="business-stack"')&&html.includes('data-page="tasks"')&&!html.includes("<b>Бизнес</b>"), "Active and bonus orders have a dedicated Tasks page; the old Business submenu entry is gone");
 assert.ok(html.includes('<span id="towerOverviewNavLabel">Город</span>')&&html.includes('if(label&&trigger)label.textContent="Город";'), "Garage and skyscraper are presented as one City destination");
 assert.ok(html.includes("#directorGoal,.goal-line{display:none!important}")&&html.includes("const whole=Math.floor(Math.max(0,Number(state.balance)||0))"), "Director Goal is removed and the HUD balance is rendered without fractional digits");
+
+assert.ok(html.includes('function officeShowConstructionPulse(object)')&&html.includes('function officeUpdateConstructionPulse(now)')&&html.includes('officeShowConstructionPulse(placed)')&&html.includes('p.floor!==activeFloorId')&&html.includes('officeSettings?.reduceMotion'),"Construction feedback must be local, bounded and respect reduced motion");

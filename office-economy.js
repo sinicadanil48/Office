@@ -40,7 +40,7 @@
  function employeeCareerLevel(xp){const value=Math.max(0,Number(xp)||0);let level=1;for(let i=1;i<EMPLOYEE_CAREER_XP.length;i++){if(value<EMPLOYEE_CAREER_XP[i])break;level=i+1;}return level;}
  function employeeCareerProgress(input={}){
   const xp=Math.max(0,Number(typeof input==="object"?input.xp:input)||0),level=employeeCareerLevel(xp),next=EMPLOYEE_CAREER_XP[level]||EMPLOYEE_CAREER_XP.at(-1),start=EMPLOYEE_CAREER_XP[level-1]||0;
-  return {xp,level,nextXp:next,progress:level>=5?1:clamp((xp-start)/Math.max(1,next-start),0,1),maxed:level>=5};
+  return {xp,level,nextXp:next,progress:level>=EMPLOYEE_CAREER_XP.length?1:clamp((xp-start)/Math.max(1,next-start),0,1),maxed:level>=EMPLOYEE_CAREER_XP.length};
  }
  function calculateWorkforceEconomics(input={}){
   const values=input&&typeof input==="object"?input:{};
