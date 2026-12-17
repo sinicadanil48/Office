@@ -104,7 +104,7 @@
    if(!end.map)end.map={districts:[]};
    const holdings=end.holdings;
    const localDirectory=Array.isArray(holdings.directory)?holdings.directory:[];
-   const botClans=localDirectory.filter(clan=>clan?.isAI);
+   const botClans=isAvailable()?[]:localDirectory.filter(clan=>clan?.isAI);
    const remoteRows=Array.isArray(data.clans)?data.clans:[];
    const remoteById=new Map(remoteRows.map(row=>[String(row.id),row]));
    const currentRow=data.clan&&typeof data.clan==="object"?data.clan:null;
