@@ -47,7 +47,7 @@ assert.equal(Economy.resolveCapitalOperation("trade",1000,{},0,0).payout,1070);
 assert.equal(Economy.resolveCapitalOperation("invest",1000,{},0,0).payout,1080);
 assert.ok(html.includes("function companyFinancialsFor(at=Date.now())")&&html.includes("window.OfficeEconomy.calculateFinancials"));
 assert.ok(!html.includes("business-policy-block")&&!html.includes("business-reserve-block")&&!html.includes("data-business-policy")&&!html.includes("data-business-reserve"),"Policy and reserve UI removed");
-assert.ok(html.includes("state.balance=Math.max(0,Number(state.balance)||0)+Math.max(0,Number(decoded.treasuryReserve)||0)")&&html.includes("state.balance=Math.max(0,Number(state.balance)||0)+Math.max(0,Number(local.treasuryReserve)||0)"),"Legacy reserve funds migrate to main cash");
+assert.ok(html.includes("state.balance=Math.max(0,Number(state.balance)||0)+Math.max(0,Number(state.treasuryReserve)||0)")&&html.includes("state.balance=Math.max(0,Number(state.balance)||0)+Math.max(0,Number(decoded.treasuryReserve)||0)")&&html.includes("state.balance=Math.max(0,Number(state.balance)||0)+Math.max(0,Number(local.treasuryReserve)||0)"),"Legacy reserve funds migrate to main cash");
 assert.ok(html.includes("const flow=Number(cachedGameIncome)||0")&&html.includes("state.workforceArrears")&&html.includes("const due=-delta"),"Net cashflow pays operating costs and tracks unpaid bills rather than crediting gross revenue as profit");
 assert.ok(!Object.keys(Economy).some(key=>/Reserve|Policy|settleCashFlow|StaffPayroll/.test(key)),"Reserve and policy APIs removed");
 assert.ok(html.includes("const net=seconds*finance.netIncomePerSecond")&&html.includes("offlineOperatingExpense"),"Offline operations use net profit and still charge recurring expenses");
