@@ -23,3 +23,29 @@ assert.ok(inline("commitOfficeMove",ctx)({movingObject:target,x:4,y:3,rot:0}));
 assert.ok(released);
 assert.equal(grid.canPlace("server",{x:1,y:1,w:1,h:1},0).valid,true);
 assert.equal(grid.canPlace("server",{x:5,y:3,w:1,h:1},0).valid,false);
+
+const systems=require("../office-systems");
+function visit(roll,manager=true,busy=false){
+ const layout=[{type:"reception",id:"r"}];
+ if(manager)layout.push({type:"manager",id:"m",busyUntil:busy?Infinity:0});
+ const visitor={phase:"toReception",receptionId:"r",nav:{},target:{},reward:100};
+ const runtime={visitor,mesh:{userData:{},position:{x:0,z:0}},completed:0};
+ const receipts=[],noop=()=>{};
+ const tick=inline("officeMoveVisitor",{
+  window:{OfficeSystems:systems,OfficeEconomy:{employeeCareerLevel:()=>1}},officeNpcRuntime:runtime,
+  state:{layout},threeFurnitureGroup:null,activeFloorWorldOffset:()=>0,officeActorWorldPos:noop,
+  OfficeCharacterController:{prototype:{move:()=>true}},activeFloorSynergySummary:()=>({comfort:{score:0}}),
+  Math:Object.assign(Object.create(Math),{random:()=>roll}),officeVisitorWorldTarget:()=>true,
+  officeVisitorSetTarget(v,kind){v.phase=kind==="exit"?"toExit":"toManager";v.travel=0;return true;},
+  markOffice:noop,toast:noop,money:String,officeClearVisitorMesh:noop,save:noop,syncPlayer:noop,updateUI:noop,
+  companyRecordReceipt:n=>receipts.push(n)
+ });
+ for(let i=0;i<80;i++)tick(.5);
+ assert.equal(runtime.visitor,null);
+ return receipts;
+}
+assert.deepEqual(visit(.1,false),[20]);
+assert.deepEqual(visit(.65),[100]);
+assert.deepEqual(visit(.96),[]);
+assert.deepEqual(visit(.65,true,true),[]);
+assert.deepEqual(visit(.65,false),[]);
