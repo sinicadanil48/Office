@@ -1,0 +1,662 @@
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const OfficeNavigation = require("../office-navigation.js");
+
+const {
+  NavWorld,
+  SmartObjectManager,
+  CooperativeSteerer,
+  createStuckMonitor,
+  createSeatFsmState,
+  wallBlocksSegmentLocal,
+  rotateAngleShort,
+} = OfficeNavigation;
+
+function mulberry32(seed) {
+  let a = seed >>> 0;
+  return function () {
+    a |= 0;
+    a = (a + 0x6d2b79f5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+function buildDense14Layout() {
+  const layout = [
+    // Horizontal partition dividing upper workrooms & bottom lobby/breakroom at z = 6, doorways at x=3, x=10
+    { id: "w_h1", type: "wall_partition", x: 0, y: 6, rot: 0 },
+    { id: "w_h2", type: "wall_partition", x: 1, y: 6, rot: 0 },
+    { id: "w_h3", type: "wall_partition", x: 2, y: 6, rot: 0 },
+    { id: "d_h1", type: "wall_door", x: 3, y: 6, rot: 0 },
+    { id: "w_h4", type: "wall_partition", x: 4, y: 6, rot: 0 },
+    { id: "w_h5", type: "wall_partition", x: 5, y: 6, rot: 0 },
+    { id: "w_h6", type: "wall_partition", x: 6, y: 6, rot: 0 },
+    { id: "w_h7", type: "wall_partition", x: 7, y: 6, rot: 0 },
+    { id: "w_h8", type: "wall_partition", x: 8, y: 6, rot: 0 },
+    { id: "w_h9", type: "wall_partition", x: 9, y: 6, rot: 0 },
+    { id: "d_h2", type: "glass_wall_door", x: 10, y: 6, rot: 0 },
+    { id: "w_h10", type: "wall_partition", x: 11, y: 6, rot: 0 },
+    { id: "w_h11", type: "wall_partition", x: 12, y: 6, rot: 0 },
+    { id: "w_h12", type: "wall_partition", x: 13, y: 6, rot: 0 },
+
+    // Vertical divider creating narrow room transitions at x = 7, doorway at z = 3 and z = 9
+    { id: "w_v1", type: "wall_partition", x: 7, y: 0, rot: 1 },
+    { id: "w_v2", type: "wall_partition", x: 7, y: 1, rot: 1 },
+    { id: "w_v3", type: "wall_partition", x: 7, y: 2, rot: 1 },
+    { id: "d_v1", type: "wall_door", x: 7, y: 3, rot: 1 },
+    { id: "w_v4", type: "wall_partition", x: 7, y: 4, rot: 1 },
+    { id: "w_v5", type: "wall_partition", x: 7, y: 5, rot: 1 },
+    { id: "w_v6", type: "wall_partition", x: 7, y: 7, rot: 1 },
+    { id: "w_v7", type: "wall_partition", x: 7, y: 8, rot: 1 },
+    { id: "d_v2", type: "wall_door", x: 7, y: 9, rot: 1 },
+    { id: "w_v8", type: "wall_partition", x: 7, y: 10, rot: 1 },
+
+    // Room 1 (top-left): 6 employee desks with corridors between rows
+    { id: "desk_1", type: "desk", x: 1, y: 1, rot: 0 },
+    { id: "desk_2", type: "desk", x: 3, y: 1, rot: 0 },
+    { id: "desk_3", type: "desk", x: 5, y: 1, rot: 0 },
+    { id: "desk_4", type: "desk", x: 1, y: 3, rot: 2 },
+    { id: "desk_5", type: "desk", x: 3, y: 3, rot: 2 },
+    { id: "desk_6", type: "desk", x: 5, y: 3, rot: 2 },
+
+    // Room 2 (top-right): 6 more desks + sysadmin
+    { id: "desk_7", type: "desk", x: 8, y: 1, rot: 0 },
+    { id: "desk_8", type: "desk", x: 10, y: 1, rot: 0 },
+    { id: "desk_9", type: "desk", x: 12, y: 1, rot: 0 },
+    { id: "desk_10", type: "desk", x: 8, y: 3, rot: 2 },
+    { id: "desk_11", type: "desk", x: 10, y: 3, rot: 2 },
+    { id: "desk_12", type: "desk", x: 12, y: 3, rot: 2 },
+    { id: "sys_1", type: "sysadmin", x: 12, y: 4, rot: 3 },
+
+    // Room 3 (bottom-left): Break room with coffee, foodmachine, watercooler, meeting
+    { id: "coffee_1", type: "coffee", x: 1, y: 7, rot: 0 },
+    { id: "food_1", type: "foodmachine", x: 3, y: 7, rot: 0 },
+    { id: "cooler_1", type: "watercooler", x: 5, y: 7, rot: 0 },
+    { id: "meeting_1", type: "meeting", x: 2, y: 10, rot: 0 },
+    { id: "plant_1", type: "plant_palm", x: 0.5, y: 12, rot: 0 },
+
+    // Room 4 (bottom-right): Reception + Manager + Bookshelf
+    { id: "rec_1", type: "reception", x: 8, y: 11, rot: 0 },
+    { id: "mgr_1", type: "manager", x: 11, y: 9, rot: 0 },
+    { id: "book_1", type: "bookshelf", x: 11, y: 7, rot: 0 },
+  ];
+  return layout;
+}
+
+test("NavWorld 0.25m pathfinding routes cleanly through doorways without cutting corners or walls", () => {
+  const layout = buildDense14Layout();
+  const nav = new NavWorld({ gridSize: 14, floorOffset: -2, layout });
+  const walls = layout.filter((o) => OfficeNavigation.isWallType(o.type));
+
+  // Desk 1 in top-left room (-2 offset world coords) to food_1 in bottom-left breakroom
+  const start = nav.toWorld(1.5, 2.3);
+  const smart = new SmartObjectManager(nav);
+  const foodObj = layout.find((o) => o.id === "food_1");
+  const goals = smart.getApproachPointsWorld(foodObj, "default");
+  assert.ok(goals.length >= 1, "foodmachine should have valid approach points");
+
+  const route = nav.findPathWorld(start, goals);
+  assert.ok(Array.isArray(route) && route.length >= 2, "Path through doorway should succeed");
+
+  // Validate every segment against all walls and solid furniture
+  const pts = [start, ...route];
+  for (let i = 1; i < pts.length; i++) {
+    const la = nav.toLocal(pts[i - 1].x, pts[i - 1].z);
+    const lb = nav.toLocal(pts[i].x, pts[i].z);
+    assert.equal(wallBlocksSegmentLocal(la.x, la.z, lb.x, lb.z, walls, 0.045), false, "Path segment must never cross a wall");
+    assert.equal(nav.isSegmentClearLocal(la.x, la.z, lb.x, lb.z, { furniturePad: 0.04 }), true, "Path segment must keep furniture clearance");
+  }
+
+  // Must cross doorway plane z=6 through door opening near x=3.5
+  const crossedDoor = pts.some((p) => {
+    const l = nav.toLocal(p.x, p.z);
+    return Math.abs(l.z - 6) < 0.35 && Math.abs(l.x - 3.5) < 0.35;
+  });
+  assert.ok(crossedDoor, "Route between room 1 and room 3 must pass near doorway center x=3.5, z=6");
+});
+
+test("SmartObjectManager validates appliance orientations, manager roles, wall line-of-sight, and SlotManager releases", () => {
+  const layout = [
+    { id: "food_r0", type: "foodmachine", x: 2, y: 2, rot: 0 }, // 1 x 0.5 -> z front around 2.74
+    { id: "cooler_r1", type: "watercooler", x: 5, y: 2, rot: 1 }, // 0.5 x 0.5 rot 1 -> +X front around 5.74
+    { id: "mgr", type: "manager", x: 8, y: 4, rot: 0 },
+    // Place partition right behind manager desk (-Z) so only +Z visitor side is clear if visitor queries
+    { id: "wall_mgr", type: "wall_partition", x: 8, y: 4, rot: 0 },
+    { id: "coffee", type: "coffee", x: 2, y: 8, rot: 0 },
+  ];
+  const nav = new NavWorld({ gridSize: 12, floorOffset: 0, layout });
+  const smart = new SmartObjectManager(nav);
+
+  const foodPts = smart.getApproachPointsLocal(layout[0], "default");
+  assert.ok(foodPts.length > 0);
+  assert.ok(foodPts[0].z > 2.5 && foodPts[0].z < 2.95, `Expected foodmachine approach near z~2.74, got ${foodPts[0].z}`);
+
+  const coolerPts = smart.getApproachPointsLocal(layout[1], "default");
+  assert.ok(coolerPts.length > 0);
+  assert.ok(coolerPts[0].x > 5.5 && coolerPts[0].x < 5.95, `Expected rotated watercooler approach near x~5.74, got ${coolerPts[0].x}`);
+
+  const mgrVisitorPts = smart.getApproachPointsLocal(layout[2], "visitor");
+  assert.ok(mgrVisitorPts.length > 0 && mgrVisitorPts.every((p) => p.z > 5.0), "Visitor approach to manager must be on +Z side");
+
+  const mgrWorkPts = smart.getApproachPointsLocal(layout[2], "default");
+  assert.equal(mgrWorkPts.length, 0, "Partition across -Z side must block -Z approach points");
+
+  // Multi-actor contention + TTL expiry + object deletion pruning
+  const now = 10000;
+  const s1 = smart.claimApproachWorld("a1", layout[4], "default", { x: 2, z: 10 }, { nowMs: now, ttlMs: 5000 });
+  const s2 = smart.claimApproachWorld("a2", layout[4], "default", { x: 2, z: 10 }, { nowMs: now, ttlMs: 5000 });
+  assert.ok(s1 && s2);
+  assert.ok(Math.hypot(s1.x - s2.x, s1.z - s2.z) >= 0.25, "Two actors claiming the same coffee machine must spread out");
+
+  smart.pruneInvalid(new Set(layout), now + 6000);
+  assert.equal(smart.slots.size, 0, "Expired reservations must prune to 0 ghost slots");
+
+  smart.claimApproachWorld("a3", layout[4], "default", { x: 2, z: 10 }, { nowMs: now + 7000, ttlMs: 30000 });
+  assert.equal(smart.slots.size, 1);
+  smart.pruneInvalid(new Set(layout.slice(0, 4)), now + 7100);
+  assert.equal(smart.slots.size, 0, "Deleting target furniture must prune its reservation immediately");
+});
+
+test("CooperativeSteerer resolves head-on 1-tile doorway deadlock without clipping walls or infinite oscillation", () => {
+  const layout = [
+    { id: "w1", type: "wall_partition", x: 0, y: 4, rot: 0 },
+    { id: "w2", type: "wall_partition", x: 1, y: 4, rot: 0 },
+    { id: "door", type: "wall_door", x: 2, y: 4, rot: 0 },
+    { id: "w3", type: "wall_partition", x: 3, y: 4, rot: 0 },
+    { id: "w4", type: "wall_partition", x: 4, y: 4, rot: 0 },
+  ];
+  const walls = layout.filter((o) => OfficeNavigation.isWallType(o.type));
+  const nav = new NavWorld({ gridSize: 5, floorOffset: 0, layout });
+  const steerer = new CooperativeSteerer(nav);
+
+  const a = {
+    id: "emp:1",
+    x: 2.5,
+    z: 1.5,
+    yaw: 0,
+    speed: 0.9,
+    priority: 1,
+    radius: 0.115,
+    active: true,
+    softAgentPassTimer: 0,
+    goal: { x: 2.5, z: 4.7 },
+    monitor: createStuckMonitor(),
+    route: null,
+  };
+  const b = {
+    id: "sys:1",
+    x: 2.5,
+    z: 4.7,
+    yaw: Math.PI,
+    speed: 0.95,
+    priority: 4,
+    radius: 0.12,
+    active: true,
+    softAgentPassTimer: 0,
+    goal: { x: 2.5, z: 1.5 },
+    monitor: createStuckMonitor(),
+    route: null,
+  };
+
+  const dt = 0.05;
+  let aDone = false;
+  let bDone = false;
+  for (let tick = 0; tick < 360; tick++) {
+    const actors = [a, b];
+    for (const agent of actors) {
+      if (Math.hypot(agent.x - agent.goal.x, agent.z - agent.goal.z) < 0.2) {
+        agent.active = false;
+        continue;
+      }
+      if (!agent.route || !agent.route.length) {
+        agent.route = nav.findPathWorld(agent, [agent.goal], { penaltyGrid: nav.buildPenaltyGrid(actors, agent) }) || [agent.goal];
+      }
+      while (agent.route.length > 1 && Math.hypot(agent.route[0].x - agent.x, agent.route[0].z - agent.z) < 0.12) {
+        agent.route.shift();
+      }
+      const prevX = agent.x;
+      const prevZ = agent.z;
+      const res = steerer.computeStep(agent, actors, agent.route[0] || agent.goal, dt);
+      assert.equal(wallBlocksSegmentLocal(prevX, prevZ, res.moveX, res.moveZ, walls, 0.03), false, "Corridor yield step must never pierce a wall");
+      const moved = Math.hypot(res.moveX - prevX, res.moveZ - prevZ);
+      agent.x = res.moveX;
+      agent.z = res.moveZ;
+      agent.yaw = res.yaw;
+      const stuck = agent.monitor.record(agent.x, agent.z, dt, moved);
+      agent.softAgentPassTimer = agent.monitor.softAgentPassTimer;
+      if (stuck?.action === "replan" || stuck?.action === "soft_agent_pass") {
+        agent.route = null;
+      }
+    }
+    if (Math.hypot(a.x - a.goal.x, a.z - a.goal.z) < 0.2) aDone = true;
+    if (Math.hypot(b.x - b.goal.x, b.z - b.goal.z) < 0.2) bDone = true;
+    if (aDone && bDone) break;
+  }
+
+  assert.ok(aDone && bDone, `Both doorway-opposing agents must pass cleanly (aDone=${aDone}, bDone=${bDone})`);
+});
+
+test("DST stress simulation: 20 seeds x 2400 ticks on dense 14x14 office with mid-walk layout edits preserves all invariants", () => {
+  const SEEDS = 20;
+  const TICKS_PER_SEED = 2400;
+  const DT = 0.05;
+  let totalWallCrossings = 0;
+  let totalWalkingFurnitureClips = 0;
+  let totalEmergencyTeleports = 0;
+  let totalPermanentStucks = 0;
+  let totalGhostReservations = 0;
+  let totalErrandsStarted = 0;
+  let totalErrandsSucceeded = 0;
+
+  for (let seedIdx = 0; seedIdx < SEEDS; seedIdx++) {
+    const rng = mulberry32(1000 + seedIdx * 7919);
+    const layout = buildDense14Layout();
+    let nav = new NavWorld({ gridSize: 14, floorOffset: -2, layout });
+    const smart = new SmartObjectManager(nav);
+    const steerer = new CooperativeSteerer(nav);
+
+    const desks = layout.filter((o) => o.type === "desk");
+    const machines = layout.filter((o) => o.type === "coffee" || o.type === "foodmachine" || o.type === "watercooler" || o.type === "meeting" || o.type === "bookshelf");
+
+    const agents = desks.map((desk, i) => {
+      const b = nav.boundsFn(desk);
+      const seat = nav.toWorld(b.x + 0.5, b.y + 0.55);
+      return {
+        id: "emp:" + desk.id,
+        kind: "employee",
+        ownObject: desk,
+        priority: 1,
+        radius: 0.115,
+        speed: 0.85 + (i % 3) * 0.05,
+        x: seat.x,
+        z: seat.z,
+        yaw: 0,
+        seatWorld: seat,
+        fsm: createSeatFsmState(),
+        mode: "seated", // seated | toGoal | interact | returning
+        waitTimer: 0.4 + rng() * 3.0,
+        interactTimer: 0,
+        goalObj: null,
+        goalPt: null,
+        route: null,
+        allowOwnObject: false,
+        softAgentPassTimer: 0,
+        active: false,
+        monitor: createStuckMonitor(),
+      };
+    });
+
+    // Add sysadmin + visitor + 2 roving agency specialists = 16 simultaneous agents
+    const sysObj = layout.find((o) => o.id === "sys_1");
+    const sysBounds = nav.boundsFn(sysObj);
+    const sysSeat = nav.toWorld(sysBounds.x + 0.5, sysBounds.y + 0.55);
+    agents.push({
+      id: "sys:main",
+      kind: "sysadmin",
+      ownObject: sysObj,
+      priority: 4,
+      radius: 0.12,
+      speed: 0.92,
+      x: sysSeat.x,
+      z: sysSeat.z,
+      yaw: 0,
+      seatWorld: sysSeat,
+      fsm: createSeatFsmState(),
+      mode: "seated",
+      waitTimer: 0.8,
+      interactTimer: 0,
+      goalObj: null,
+      goalPt: null,
+      route: null,
+      allowOwnObject: false,
+      softAgentPassTimer: 0,
+      active: false,
+      monitor: createStuckMonitor(),
+    });
+
+    const mgrObj = layout.find((o) => o.id === "mgr_1");
+    const entranceWorld = nav.toWorld(7.0, 12.2);
+    agents.push({
+      id: "visitor:vip",
+      kind: "visitor",
+      ownObject: null,
+      priority: 3,
+      radius: 0.115,
+      speed: 0.82,
+      x: entranceWorld.x,
+      z: entranceWorld.z,
+      yaw: Math.PI,
+      seatWorld: entranceWorld,
+      fsm: { mode: "WALKING", approachWorld: null, seatWorld: null, phaseTimer: 0 },
+      mode: "toGoal",
+      waitTimer: 0,
+      interactTimer: 0,
+      goalObj: mgrObj,
+      goalPt: smart.getApproachPointsWorld(mgrObj, "visitor")[0],
+      route: null,
+      allowOwnObject: false,
+      softAgentPassTimer: 0,
+      active: true,
+      monitor: createStuckMonitor(),
+    });
+
+    for (let k = 0; k < 2; k++) {
+      const startPt = nav.toWorld(1.5 + k * 7, 8.5);
+      agents.push({
+        id: "ag:" + k,
+        kind: "agency",
+        ownObject: null,
+        priority: 0,
+        radius: 0.11,
+        speed: 0.68,
+        x: startPt.x,
+        z: startPt.z,
+        yaw: 0,
+        seatWorld: startPt,
+        fsm: { mode: "WALKING", approachWorld: null, seatWorld: null, phaseTimer: 0 },
+        mode: "seated",
+        waitTimer: 0.5 + k,
+        interactTimer: 0,
+        goalObj: null,
+        goalPt: null,
+        route: null,
+        allowOwnObject: false,
+        softAgentPassTimer: 0,
+        active: true,
+        monitor: createStuckMonitor(),
+      });
+    }
+
+    const rebuildAfterMutation = () => {
+      nav = new NavWorld({ gridSize: 14, floorOffset: -2, layout });
+      smart.updateNavWorld(nav);
+      steerer.updateNavWorld(nav);
+      smart.pruneInvalid(new Set(layout), Date.now());
+      for (const a of agents) {
+        a.route = null;
+        if (a.mode === "toGoal" && a.goalObj && !layout.includes(a.goalObj)) {
+          a.goalObj = null;
+          a.mode = a.ownObject ? "returning" : "toGoal";
+          const ownAp = a.ownObject ? smart.getApproachPointsWorld(a.ownObject, "default")[0] || a.seatWorld : entranceWorld;
+          a.goalPt = ownAp;
+          if (a.ownObject) {
+            const insideOwnDesk = a.fsm.mode === "STAND_UP" || !nav.isPointWalkableWorld(a.x, a.z, { furniturePad: 0.04 });
+            a.fsm.mode = insideOwnDesk ? "SIT_DOWN" : "RETURN_APPROACH";
+            a.fsm.approachWorld = ownAp;
+            a.allowOwnObject = insideOwnDesk;
+          }
+        }
+        if (a.mode !== "seated" && (a.fsm.mode === "WALKING" || a.fsm.mode === "RETURN_APPROACH") && !a.allowOwnObject && !nav.isPointWalkableWorld(a.x, a.z, { furniturePad: 0.04 })) {
+          const safe = nav.findNearestWalkableWorld(a.x, a.z);
+          if (safe) {
+            a.x = safe.x;
+            a.z = safe.z;
+          }
+        }
+      }
+    };
+
+    for (let tick = 0; tick < TICKS_PER_SEED; tick++) {
+      // Mid-walk deterministic layout mutations on dense 14x14 floor
+      if (tick === 700) {
+        layout.push({ id: "mid_plant", type: "plant_cactus", x: 3.5, y: 4.5, rot: 0 });
+        rebuildAfterMutation();
+      } else if (tick === 1100) {
+        const food = layout.find((o) => o.id === "food_1");
+        if (food) {
+          food.x = 4;
+          food.y = 8;
+          food.rot = 1;
+          rebuildAfterMutation();
+        }
+      } else if (tick === 1500) {
+        const idx = layout.findIndex((o) => o.id === "cooler_1");
+        if (idx >= 0) {
+          layout.splice(idx, 1);
+          rebuildAfterMutation();
+        }
+      }
+
+      const walls = layout.filter((o) => OfficeNavigation.isWallType(o.type));
+
+      for (let ai = 0; ai < agents.length; ai++) {
+        const a = agents[ai];
+        if (a.mode === "seated") {
+          a.active = false;
+          a.waitTimer -= DT;
+          if (a.waitTimer <= 0) {
+            const pool = a.kind === "sysadmin" ? layout.filter((o) => o.type === "desk") : machines.filter((m) => layout.includes(m));
+            const targetObj = a.kind === "visitor" ? mgrObj : pool[Math.floor(rng() * pool.length)];
+            if (!targetObj) {
+              a.waitTimer = 1.0;
+              continue;
+            }
+            const role = a.kind === "sysadmin" ? "repair" : a.kind === "visitor" ? "visitor" : "default";
+            const claimed = smart.claimApproachWorld(a.id, targetObj, role, a);
+            if (!claimed) {
+              a.waitTimer = 1.0;
+              continue;
+            }
+            totalErrandsStarted++;
+            a.goalObj = targetObj;
+            a.goalPt = { x: claimed.x, z: claimed.z };
+            a.mode = "toGoal";
+            a.active = true;
+            a.route = null;
+            if (a.ownObject) {
+              const ownAp = smart.getApproachPointsWorld(a.ownObject, "default")[0] || null;
+              a.fsm.mode = ownAp ? "STAND_UP" : "WALKING";
+              a.fsm.approachWorld = ownAp;
+              a.fsm.phaseTimer = 0;
+              a.allowOwnObject = !!ownAp;
+            } else {
+              a.fsm.mode = "WALKING";
+            }
+            a.monitor.reset(a.x, a.z);
+          }
+          continue;
+        }
+
+        if (a.mode === "interact") {
+          a.active = true;
+          a.interactTimer -= DT;
+          if (a.interactTimer <= 0) {
+            smart.releaseActor(a.id);
+            if (a.ownObject) {
+              const ownAp = smart.getApproachPointsWorld(a.ownObject, "default")[0] || null;
+              a.mode = "returning";
+              a.fsm.mode = ownAp ? "RETURN_APPROACH" : "SIT_DOWN";
+              a.fsm.approachWorld = ownAp;
+              a.fsm.phaseTimer = 0;
+              a.goalPt = ownAp || a.seatWorld;
+              a.route = null;
+            } else {
+              a.mode = a.kind === "visitor" ? "returning" : "seated";
+              a.goalPt = a.seatWorld;
+              a.route = null;
+              if (a.mode === "seated") a.waitTimer = 1.0 + rng() * 2.5;
+            }
+            a.monitor.reset(a.x, a.z);
+          }
+          continue;
+        }
+
+        a.active = true;
+        const prevX = a.x;
+        const prevZ = a.z;
+
+        // ChairFSM STAND_UP
+        if (a.fsm.mode === "STAND_UP") {
+          a.allowOwnObject = true;
+          a.fsm.phaseTimer += DT;
+          let e = a.fsm.approachWorld;
+          const clearNow = nav.isPointWalkableWorld(a.x, a.z, { furniturePad: 0.04 });
+          if (!e || (clearNow && a.fsm.phaseTimer > 1.6)) {
+            if (clearNow) {
+              a.fsm.mode = "WALKING";
+              a.allowOwnObject = false;
+              a.monitor.reset(a.x, a.z);
+            } else {
+              e = smart.getApproachPointsWorld(a.ownObject, "default")[0] || nav.findNearestWalkableWorld(a.x, a.z);
+              a.fsm.approachWorld = e;
+            }
+          }
+          if (a.fsm.mode === "STAND_UP" && e) {
+            if (Math.hypot(e.x - a.x, e.z - a.z) <= 0.065) {
+              a.x = e.x;
+              a.z = e.z;
+              a.fsm.mode = "WALKING";
+              a.allowOwnObject = false;
+              a.monitor.reset(a.x, a.z);
+            } else {
+              a.softAgentPassTimer = a.fsm.phaseTimer > 0.35 ? 0.6 : 0;
+              const res = steerer.computeStep(a, agents, e, DT);
+              a.x = res.moveX;
+              a.z = res.moveZ;
+              a.yaw = res.yaw;
+            }
+          }
+          continue;
+        }
+
+        // ChairFSM SIT_DOWN
+        if (a.fsm.mode === "SIT_DOWN") {
+          a.allowOwnObject = true;
+          a.fsm.phaseTimer += DT;
+          const dx = a.seatWorld.x - a.x;
+          const dz = a.seatWorld.z - a.z;
+          const d = Math.hypot(dx, dz);
+          if (d < 0.06 || a.fsm.phaseTimer > 1.0) {
+            a.x = a.seatWorld.x;
+            a.z = a.seatWorld.z;
+            a.fsm.mode = "SEATED";
+            a.allowOwnObject = false;
+            a.mode = "seated";
+            a.active = false;
+            a.waitTimer = 1.2 + rng() * 3.5;
+          } else {
+            const k = Math.min(d, a.speed * DT) / d;
+            a.x += dx * k;
+            a.z += dz * k;
+            a.yaw = rotateAngleShort(a.yaw, Math.atan2(dx, dz), 10 * DT);
+          }
+          continue;
+        }
+
+        const activeGoal = a.fsm.mode === "RETURN_APPROACH" && a.fsm.approachWorld ? a.fsm.approachWorld : a.goalPt;
+        const distToGoal = Math.hypot(activeGoal.x - a.x, activeGoal.z - a.z);
+        if (distToGoal <= 0.16) {
+          a.route = null;
+          if (a.mode === "returning" && a.ownObject) {
+            a.fsm.mode = "SIT_DOWN";
+            a.fsm.phaseTimer = 0;
+            a.allowOwnObject = true;
+          } else if (a.mode === "returning") {
+            a.mode = "toGoal";
+            a.goalObj = mgrObj;
+            const vPt = smart.getApproachPointsWorld(mgrObj, "visitor")[0];
+            a.goalPt = vPt || entranceWorld;
+            totalErrandsStarted++;
+          } else {
+            totalErrandsSucceeded++;
+            a.mode = "interact";
+            a.interactTimer = 1.0 + rng() * 1.5;
+          }
+          continue;
+        }
+
+        if (!a.route || !a.route.length) {
+          const penaltyGrid = a.monitor.tier >= 1 ? nav.buildPenaltyGrid(agents, a) : null;
+          a.route = nav.findPathWorld(a, [activeGoal], penaltyGrid ? { penaltyGrid } : null);
+          if (!a.route || !a.route.length) {
+            if (a.mode === "toGoal" && a.ownObject) {
+              smart.releaseActor(a.id);
+              const ownAp = smart.getApproachPointsWorld(a.ownObject, "default")[0] || a.seatWorld;
+              a.mode = "returning";
+              a.fsm.mode = "RETURN_APPROACH";
+              a.fsm.approachWorld = ownAp;
+              a.goalPt = ownAp;
+            }
+            continue;
+          }
+        }
+
+        while (a.route.length > 1 && Math.hypot(a.route[0].x - a.x, a.route[0].z - a.z) < 0.12) {
+          a.route.shift();
+        }
+
+        const wp = a.route[0] || activeGoal;
+        const stepRes = steerer.computeStep(a, agents, wp, DT);
+        const stepDist = Math.hypot(stepRes.moveX - prevX, stepRes.moveZ - prevZ);
+
+        // Invariant 1: No emergency teleportation while walking
+        if (stepDist > a.speed * DT * 1.35 + 0.01) {
+          totalEmergencyTeleports++;
+        }
+
+        // Invariant 2: No wall crossings
+        const la = nav.toLocal(prevX, prevZ);
+        const lb = nav.toLocal(stepRes.moveX, stepRes.moveZ);
+        if (wallBlocksSegmentLocal(la.x, la.z, lb.x, lb.z, walls, 0.03)) {
+          totalWallCrossings++;
+        }
+
+        // Invariant 3: No furniture or wall-pad clipping while in normal WALKING / RETURN_APPROACH
+        if (!nav.isPointWalkableLocal(lb.x, lb.z, { furniturePad: 0.04, wallPad: 0.064 })) {
+          if (totalWalkingFurnitureClips === 0) {
+            console.log(`First clip debug: seed=${seedIdx} tick=${tick} actor=${a.id} mode=${a.mode} fsm=${a.fsm.mode} local=(${lb.x.toFixed(3)},${lb.z.toFixed(3)}) prevLocal=(${la.x.toFixed(3)},${la.z.toFixed(3)})`);
+          }
+          totalWalkingFurnitureClips++;
+        }
+
+        a.x = stepRes.moveX;
+        a.z = stepRes.moveZ;
+        a.yaw = stepRes.yaw;
+
+        const stuck = a.monitor.record(a.x, a.z, DT, stepDist);
+        a.softAgentPassTimer = a.monitor.softAgentPassTimer;
+        if (stuck?.action === "replan" || stuck?.action === "soft_agent_pass") {
+          a.route = null;
+        } else if (stuck?.action === "extract") {
+          a.monitor.stuckTime = 0;
+          a.monitor.tier = 0;
+          a.route = null;
+          if (a.mode === "toGoal" && a.ownObject) {
+            smart.releaseActor(a.id);
+            const ownAp = smart.getApproachPointsWorld(a.ownObject, "default")[0] || a.seatWorld;
+            a.mode = "returning";
+            a.fsm.mode = "RETURN_APPROACH";
+            a.fsm.approachWorld = ownAp;
+            a.goalPt = ownAp;
+          }
+        }
+        if (a.monitor.stuckTime > 5.0) {
+          totalPermanentStucks++;
+        }
+      }
+    }
+
+    // Release active actors at end of simulation and verify 0 ghost reservations remain
+    for (const a of agents) smart.releaseActor(a.id);
+    smart.pruneInvalid(new Set(layout), Date.now() + 100000);
+    totalGhostReservations += smart.slots.size;
+  }
+
+  assert.equal(totalWallCrossings, 0, `Expected 0 wall crossings across DST run, got ${totalWallCrossings}`);
+  assert.equal(totalWalkingFurnitureClips, 0, `Expected 0 furniture penetrations while walking, got ${totalWalkingFurnitureClips}`);
+  assert.equal(totalEmergencyTeleports, 0, `Expected 0 emergency teleports, got ${totalEmergencyTeleports}`);
+  assert.equal(totalPermanentStucks, 0, `Expected 0 permanent stuck failures, got ${totalPermanentStucks}`);
+  assert.equal(totalGhostReservations, 0, `Expected 0 ghost reservations, got ${totalGhostReservations}`);
+  assert.ok(totalErrandsStarted >= 500, `Expected heavy DST workload (>=500 errands), got ${totalErrandsStarted}`);
+  const completionRate = totalErrandsSucceeded / Math.max(1, totalErrandsStarted);
+  assert.ok(completionRate > 0.85, `Expected high errand completion rate (>85%), got ${(completionRate * 100).toFixed(1)}%`);
+
+  console.log(
+    `DST summary: ${SEEDS} seeds x ${TICKS_PER_SEED} ticks = ${SEEDS * TICKS_PER_SEED} ticks | ` +
+      `16 agents/seed | errands=${totalErrandsSucceeded}/${totalErrandsStarted} (${(completionRate * 100).toFixed(1)}%) | ` +
+      `wallCrossings=${totalWallCrossings} furnitureClips=${totalWalkingFurnitureClips} ` +
+      `teleports=${totalEmergencyTeleports} stuck=${totalPermanentStucks} ghostSlots=${totalGhostReservations}`
+  );
+});

@@ -668,91 +668,257 @@
       return !!c && (!c.occupiedById || c.object === ignoreObject);
     }
 
-    findPath(start, goals, walls = this.walls) {
+    findPath(start, goals, walls = this.walls, options = null) {
       const routeWalls = Array.isArray(walls) ? walls : [];
       const s = {
         x: Math.floor(start.x),
         z: Math.floor(start.z),
       };
-      const goalKeys = new Set(
-        (goals || [])
-          .filter((p) => this.getCell(p)?.isWalkable)
-          .map((p) => key(p.x, p.z)),
-      );
+      const goalList = [];
+      const goalKeys = new Set();
+      for (const p of goals || []) {
+        if (!this.getCell(p)?.isWalkable) continue;
+        const k = key(p.x, p.z);
+        if (goalKeys.has(k)) continue;
+        goalKeys.add(k);
+        goalList.push({ x: p.x, z: p.z });
+      }
 
       if (!this.getCell(s)?.isWalkable || !goalKeys.size) return null;
+      if (goalKeys.has(key(s.x, s.z))) return [{ x: s.x, z: s.z }];
 
-      const open = [s];
-      const came = new Map();
-      const g = new Map([[key(s.x, s.z), 0]]);
-      const closed = new Set();
-      const dirs = [
-        [1, 0],
-        [-1, 0],
-        [0, 1],
-        [0, -1],
-      ];
+      const penaltyMap = options?.penaltyMap || null;
+      const blockedKeys = options?.blockedKeys || null;
+      const allowDiagonal = !!options?.diagonal;
+      const dirs = allowDiagonal
+        ? [
+            [1, 0],
+            [-1, 0],
+            [0, 1],
+            [0, -1],
+            [1, 1],
+            [1, -1],
+            [-1, 1],
+            [-1, -1],
+          ]
+        : [
+            [1, 0],
+            [-1, 0],
+            [0, 1],
+            [0, -1],
+          ];
 
       const heuristic = (p) => {
         let best = Infinity;
-        for (const k of goalKeys) {
-          const [x, z] = k.split(":").map(Number);
-          best = Math.min(best, Math.abs(p.x - x) + Math.abs(p.z - z));
+        for (let i = 0; i < goalList.length; i++) {
+          const gp = goalList[i];
+          const d = allowDiagonal
+            ? Math.hypot(p.x - gp.x, p.z - gp.z)
+            : Math.abs(p.x - gp.x) + Math.abs(p.z - gp.z);
+          if (d < best) best = d;
         }
         return best;
       };
 
-      while (open.length) {
-        let bestIndex = 0;
-        for (let i = 1; i < open.length; i++) {
-          const a = open[i];
-          const b = open[bestIndex];
-          if (
-            g.get(key(a.x, a.z)) + heuristic(a) <
-            g.get(key(b.x, b.z)) + heuristic(b)
-          ) {
-            bestIndex = i;
-          }
+      const open = [];
+      const push = (node) => {
+        let i = open.length;
+        open.push(node);
+        while (i > 0) {
+          const p = (i - 1) >> 1;
+          if (open[p].f < node.f || (open[p].f === node.f && open[p].h <= node.h)) break;
+          open[i] = open[p];
+          i = p;
         }
+        open[i] = node;
+      };
+      const pop = () => {
+        const root = open[0];
+        const last = open.pop();
+        if (open.length) {
+          let i = 0;
+          while (true) {
+            const l = i * 2 + 1;
+            const r = l + 1;
+            let c = l;
+            if (
+              r < open.length &&
+              (open[r].f < open[l].f || (open[r].f === open[l].f && open[r].h < open[l].h))
+            ) {
+              c = r;
+            }
+            if (
+              c >= open.length ||
+              open[c].f > last.f ||
+              (open[c].f === last.f && open[c].h >= last.h)
+            ) {
+              break;
+            }
+            open[i] = open[c];
+            i = c;
+          }
+          open[i] = last;
+        }
+        return root;
+      };
 
-        const current = open.splice(bestIndex, 1)[0];
+      const came = new Map();
+      const g = new Map([[key(s.x, s.z), 0]]);
+      const closed = new Set();
+      const sh = heuristic(s);
+      push({ x: s.x, z: s.z, g: 0, h: sh, f: sh });
+
+      while (open.length) {
+        const current = pop();
         const currentKey = key(current.x, current.z);
         if (closed.has(currentKey)) continue;
         closed.add(currentKey);
 
         if (goalKeys.has(currentKey)) {
-          const path = [current];
+          const path = [{ x: current.x, z: current.z }];
           let k = currentKey;
-
           while (came.has(k)) {
             k = came.get(k);
             const [x, z] = k.split(":").map(Number);
             path.push({ x, z });
           }
-
           return path.reverse();
         }
 
         for (const [dx, dz] of dirs) {
-          const next = {
-            x: current.x + dx,
-            z: current.z + dz,
-          };
+          const next = { x: current.x + dx, z: current.z + dz };
           const nextKey = key(next.x, next.z);
           const c = this.getCell(next);
-
           if (!c?.isWalkable || closed.has(nextKey)) continue;
-          if (routeWalls.some(wall => this._wallBlocksStep(wall, current, next))) continue;
+          if (blockedKeys && blockedKeys.has(nextKey) && !goalKeys.has(nextKey)) continue;
+          if (routeWalls.some((wall) => this._wallBlocksStep(wall, current, next))) continue;
+          if (dx !== 0 && dz !== 0) {
+            const c1 = { x: current.x + dx, z: current.z };
+            const c2 = { x: current.x, z: current.z + dz };
+            if (!this.getCell(c1)?.isWalkable || !this.getCell(c2)?.isWalkable) continue;
+            if (
+              routeWalls.some(
+                (wall) =>
+                  this._wallBlocksStep(wall, current, c1) ||
+                  this._wallBlocksStep(wall, current, c2) ||
+                  this._wallBlocksStep(wall, c1, next) ||
+                  this._wallBlocksStep(wall, c2, next),
+              )
+            ) {
+              continue;
+            }
+          }
 
-          const nextG = g.get(currentKey) + 1;
+          const baseStep = dx !== 0 && dz !== 0 ? Math.SQRT2 : 1;
+          const extra = penaltyMap ? Number(penaltyMap.get(nextKey)) || 0 : 0;
+          const nextG = current.g + baseStep + extra;
           if (nextG >= (g.get(nextKey) ?? Infinity)) continue;
 
           g.set(nextKey, nextG);
           came.set(nextKey, currentKey);
-          open.push(next);
+          const h = heuristic(next);
+          push({ x: next.x, z: next.z, g: nextG, h, f: nextG + h });
         }
       }
 
+      return null;
+    }
+
+    wallBlocksWorldSegment(ax, az, bx, bz, walls = this.walls, margin = 0.035) {
+      const routeWalls = Array.isArray(walls) ? walls : [];
+      for (const wall of routeWalls) {
+        if (!isWall(wall)) continue;
+        const horizontal = ((Number(wall.rot) || 0) % 2 + 2) % 2 === 0;
+        const len = wallLength(wall);
+        const door = isDoorWall(wall);
+        if (horizontal) {
+          const edge = Number(wall.y) || 0;
+          const da = az - edge;
+          const db = bz - edge;
+          if (da * db > 0 || (Math.abs(da) > 1e-6 && Math.abs(db) > 1e-6 && Math.sign(da) === Math.sign(db))) {
+            if (Math.abs(da) > margin && Math.abs(db) > margin) continue;
+          }
+          if (Math.abs(bz - az) < 1e-6 && Math.abs(az - edge) >= margin) continue;
+          const t = Math.abs(bz - az) < 1e-6 ? 0.5 : (edge - az) / (bz - az);
+          if (t < -0.05 || t > 1.05) continue;
+          const along = ax + (bx - ax) * Math.max(0, Math.min(1, t));
+          const start = Number(wall.x) || 0;
+          if (along < start - margin || along > start + len + margin) continue;
+          if (!door || Math.abs(along - (start + len / 2)) > 0.28) return true;
+        } else {
+          const edge = Number(wall.x) || 0;
+          const da = ax - edge;
+          const db = bx - edge;
+          if (da * db > 0 || (Math.abs(da) > 1e-6 && Math.abs(db) > 1e-6 && Math.sign(da) === Math.sign(db))) {
+            if (Math.abs(da) > margin && Math.abs(db) > margin) continue;
+          }
+          if (Math.abs(bx - ax) < 1e-6 && Math.abs(ax - edge) >= margin) continue;
+          const t = Math.abs(bx - ax) < 1e-6 ? 0.5 : (edge - ax) / (bx - ax);
+          if (t < -0.05 || t > 1.05) continue;
+          const along = az + (bz - az) * Math.max(0, Math.min(1, t));
+          const start = Number(wall.y) || 0;
+          if (along < start - margin || along > start + len + margin) continue;
+          if (!door || Math.abs(along - (start + len / 2)) > 0.28) return true;
+        }
+      }
+      return false;
+    }
+
+    getApproachCells(object, boundsFn, walls = this.walls) {
+      if (!object) return [];
+      const b = typeof boundsFn === "function" ? boundsFn(object) : object;
+      if (!b) return [];
+      const r = this._rect(b);
+      let candidates = this._entries(object.type, r, object.rot);
+      if (!candidates.length) {
+        candidates = [];
+        for (let x = r.x; x < r.x + r.w; x++) {
+          candidates.push({ x, z: r.z - 1, type: "interact" }, { x, z: r.z + r.h, type: "interact" });
+        }
+        for (let z = r.z; z < r.z + r.h; z++) {
+          candidates.push({ x: r.x - 1, z, type: "interact" }, { x: r.x + r.w, z, type: "interact" });
+        }
+      }
+      const centerX = b.x + b.w / 2;
+      const centerZ = b.y + b.h / 2;
+      const seen = new Set();
+      const out = [];
+      for (const p of candidates) {
+        const k = key(p.x, p.z);
+        if (seen.has(k)) continue;
+        seen.add(k);
+        const c = this.getCell(p);
+        if (!c?.isWalkable) continue;
+        const wx = (p.x + 0.5) * 0.5;
+        const wz = (p.z + 0.5) * 0.5;
+        if (this.wallBlocksWorldSegment(wx, wz, centerX, centerZ, walls, 0.02)) continue;
+        out.push({ x: p.x, z: p.z, type: p.type || "interact", worldX: wx, worldZ: wz });
+      }
+      return out;
+    }
+
+    findNearestWalkableCell(start, walls = this.walls, maxRadius = this.dim) {
+      const sx = Math.max(0, Math.min(this.dim - 1, Math.floor(Number(start?.x) || 0)));
+      const sz = Math.max(0, Math.min(this.dim - 1, Math.floor(Number(start?.z) || 0)));
+      if (this.getCell({ x: sx, z: sz })?.isWalkable) return { x: sx, z: sz };
+      const visited = new Set([key(sx, sz)]);
+      const queue = [{ x: sx, z: sz, dist: 0 }];
+      const dirs = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+      for (let head = 0; head < queue.length; head++) {
+        const cur = queue[head];
+        if (cur.dist >= maxRadius) continue;
+        for (const [dx, dz] of dirs) {
+          const nx = cur.x + dx;
+          const nz = cur.z + dz;
+          const nk = key(nx, nz);
+          if (visited.has(nk) || !this.inside({ x: nx, z: nz })) continue;
+          visited.add(nk);
+          const cell = this.getCell({ x: nx, z: nz });
+          if (!cell) continue;
+          if (cell.isWalkable) return { x: nx, z: nz };
+          queue.push({ x: nx, z: nz, dist: cur.dist + 1 });
+        }
+      }
       return null;
     }
 
@@ -767,4 +933,7 @@
   }
 
   window.OfficeSubGridSystem = OfficeSubGridSystem;
+  if (typeof module !== "undefined" && module.exports) {
+    module.exports = OfficeSubGridSystem;
+  }
 })();
