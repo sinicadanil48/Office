@@ -12,3 +12,18 @@ const shader = { uniforms:{}, vertexShader:"#include <uv_vertex>" };
 light.windowUV(7)(shader);
 assert.equal(shader.uniforms.officeSpan.value,7);
 assert.match(shader.vertexShader,/instanceMatrix/);
+const interior = load("interior","OfficeInterior");
+const skins = require("../tower-customization.js").SKINS;
+const colors = new Set();
+for (const {id} of skins) {
+  const ordinary=interior.profile(id,1);
+  colors.add(ordinary.base);
+  for(let f=1;f<=5;f++){
+    const p=interior.profile(id,f);
+    assert.equal(p.id,id);
+    assert.equal(p.premium,f===5);
+    assert.equal(p.cacheKey===ordinary.cacheKey,f<5);
+  }
+}
+assert.equal(colors.size,skins.length);
+assert.equal(interior.profile("missing",1).id,"standard");
