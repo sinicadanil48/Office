@@ -5993,6 +5993,7 @@ if(simulationDt>0&&this.stress>70&&this.conflictCooldown<=0&&Math.random()<simul
   this._navAnchorObject=this._navAnchor=this._navAnchorLocal=null;
   this._navGoalKind=this.visitCell=this.socialPartner=null;
   this.travelTime=0;
+  this._seatExit=null;this._seatExitDone=false;
   this._navLastPos=this._stuckCheckPos=null;
   this._navStuck=this._stuckCheckTimer=this._stuckRecoveryStage=this._navRetryCooldown=this._softPassTimer=0;
  }
@@ -6041,6 +6042,29 @@ if(simulationDt>0&&this.stress>70&&this.conflictCooldown<=0&&Math.random()<simul
    this._navAnchor.updateMatrixWorld(true);
    const live=this._navAnchor.localToWorld((this._navAnchorLocal||new THREE.Vector3()).clone());
    t.copy(live);t.y=0;
+  }
+  // Leave the chair through its reserved half-cell access before general A*.
+  // This also avoids treating the seated position as an ordinary route origin.
+  if(this.deskGroup&&this.character.parent===this.scene){
+   const grid=getOfficeSubGrid(),offset=activeFloorWorldOffset(),bounds=objectPlacementBounds(this.object),p=this.character.position;
+   const returning=/return/i.test(this.phase);
+   if(!returning&&!this._seatExitDone&&grid&&bounds){
+    if(!this._seatExit){
+     const entries=grid.blueprint(this.object.type,bounds,this.object.rot).entries;
+     const candidates=entries.map(c=>({x:offset+c.x*.5+.25,z:offset+c.z*.5+.25})).filter(c=>officeCharacterCanMove(this,c.x,c.z,true));
+     candidates.sort((a,b)=>Math.hypot(a.x-p.x,a.z-p.z)-Math.hypot(b.x-p.x,b.z-p.z));
+     this._seatExit=candidates[0]||null;
+     if(!this._seatExit)this._seatExitDone=true;
+    }
+    if(this._seatExit){
+     const e=this._seatExit,dx=e.x-p.x,dz=e.z-p.z,d=Math.hypot(dx,dz);
+     if(d>.025){
+      const k=Math.min(d,this.speed*dt)/d,nx=p.x+dx*k,nz=p.z+dz*k;
+      if(officeCharacterCanMove(this,nx,nz,true)){this.character.lookAt(e.x,p.y,e.z);p.x=nx;p.z=nz;this.character.userData.state="walk";return false;}
+      this._seatExit=null;this._seatExitDone=true;
+     }else{this._seatExit=null;this._seatExitDone=true;}
+    }
+   }
   }
   const pos=this.character.position,dx=t.x-pos.x,dz=t.z-pos.z,d=Math.hypot(dx,dz),floorOffset=activeFloorWorldOffset();
   this._softPassTimer=Math.max(0,(this._softPassTimer||0)-dt);this._navRetryCooldown=Math.max(0,(this._navRetryCooldown||0)-dt);
