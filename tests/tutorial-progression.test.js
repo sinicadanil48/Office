@@ -21,7 +21,7 @@ assert.ok(html.includes('if(index===6)document.getElementById("upgradeCard")?.cl
 assert.ok(html.includes('next.textContent=item.button||((item.waitForPlacement||item.waitForEmployee)?"":"Дальше")'), "every actionable tutorial step must have a visible next-step label");
 assert.ok(html.includes('#officeTutorial .tutorial-progress i{display:block!important'), "tutorial progress must use a visible compact progress bar");
 assert.ok(html.includes("if(step>=5&&step<stageCount-1){render(step+1);return;}"), "advanced tutorial stages must remain reachable");
-assert.ok(html.includes('openMore:"business"') && !html.includes('openMore:"exchange"') && html.includes(".nav-more-link[data-page=\"'+item.openMore+'\"]"), "tutorial steps must route through their exact More submenu entries");
+assert.ok(html.includes('openMore:"tasks"') && !html.includes('openMore:"exchange"') && html.includes(".nav-more-link[data-page=\"'+item.openMore+'\"]"), "tutorial steps must route through their exact More submenu entries");
 const tutorialStages = html.slice(html.indexOf("const stages=["), html.indexOf("stageCount=stages.length"));
 assert.equal((tutorialStages.match(/route:\{/g)||[]).length, 19, "all 19 tutorial stages must declare an explicit section and destination");
 assert.ok(html.includes('id="officeTutorialRoute"') && html.includes("function navigateTutorialStep(item)") && html.includes("route.endgameTab") && html.includes("route.category"), "tutorial stages must show their route and open the correct page, category, or Endgame tab");
