@@ -27,7 +27,7 @@ const required = [
   'id="navMoreButton"',
   'id="navMoreMenu"',
   'class="nav-btn active" data-page="floor"',
-  'id="devMapZones"',
+  'id="growthScroll"',
   'id="devMapProgressBar"',
   'id="devMapProgressTitle"',
   'function developmentRenderMap()',
@@ -96,7 +96,7 @@ for (const token of required) {
   assert.ok(html.includes(token), "Missing interface contract: " + token);
 }
 assert.ok(!html.includes('box(level,7.48,.06,.12,frame,0,.12,3.72)'), "The unconditional front beam should be removed");
-assert.ok(html.includes('status==="available"?"available"'), "Development dependencies should expose available paths");
+assert.ok(html.includes('available:"Доступно"'), "Development dependencies should expose available paths");
 assert.ok(!html.includes('towerBuildOverview(true);threeBuildingStackSignature=signature;'), "The normal office scene must not draw a duplicate building stack");
 assert.ok(!html.includes('soil.position.set(-UPPER_FLOOR_WORLD_OFFSET,-1.32,-UPPER_FLOOR_WORLD_OFFSET)'), "Upper-floor mode must not add basement soil columns");
 assert.ok(!html.includes('createSoilTexture('), "Soil texture generator must be removed");
@@ -292,7 +292,7 @@ for(const milestone of ["firstDesk","firstContract","growthProgram","firstTowerF
 }
 assert.ok(academySource.includes('data-academy-action="') && academySource.includes('data-academy-tab="') && academySource.includes('academy-step-route') && academySource.includes('data-academy-subsection') && html.includes('function academyGoTo(action,node,type,tab,subsection)') && html.includes('subsection==="offers"') && html.includes('if(action==="buyFloor")') && html.includes('if(action==="endgame")'), "Every Academy milestone must be clickable and route to its labeled tab and subsection");
 assert.ok(html.includes('if(action==="battle"){openTowerBattleMode();return;}'), "The first-win campaign objective must open the dedicated battle arena, not the leaderboard");
-assert.ok(html.includes('const allDesks=companyAllObjects().filter(o=>o.type==="desk").length') && html.includes('if(n.id==="stage4"&&allDesks<3)') && html.includes('if(n.id==="stage9"&&(Number(floorTier||0)<2||allDesks<5))'), "Technology-tree office staffing requirements must count desks across every physical floor");
+assert.ok(html.includes('const allDesks=snapshot?.desks??companyAllObjects().filter(o=>o.type==="desk").length') && html.includes('if(n.id==="stage4"&&allDesks<3)') && html.includes('if(n.id==="stage9"&&(Number(floorTier||0)<2||allDesks<5))'), "Technology-tree office staffing requirements must count desks across every physical floor");
 
 assert.ok(html.includes("waitForEmployee:true") && html.includes("window.__officeTutorialOnEmployeeOpen=function") && html.includes("window.__officeShowPageCoach=function"), "Onboarding must continue through employee inspection and first-visit explanations for tabs");
 assert.ok(html.includes('id="officeRepairCoach"') && html.includes("sysadminShowFirstRepairTutorial(chosen)") && html.includes('candidate?.type==="desk"&&sysadminIsBroken(candidate)') && html.includes('canvas.addEventListener("pointerdown",sysadminTryManualRepair,{capture:true})') && html.includes("new THREE.BoxHelper(screen"), "The repair alert must outline a broken monitor and allow tapping the workstation to repair");
@@ -702,7 +702,7 @@ assert.ok(architectureUpdate.split("disposeThreeTree(previous)").length - 1 >= 2
 
 // Stage V has only the declared Stage IV dependency; contracts remain requirements for
 // VIP deals and Stage X, but are not an undocumented prerequisite for Stage V.
-const developmentStatusStart = html.indexOf("function developmentNodeState(n)");
+const developmentStatusStart = html.indexOf("function developmentNodeState(n,snapshot)");
 const developmentUnlockStart = html.indexOf("function developmentUnlock(id)");
 const developmentDetailStart = html.indexOf("function developmentRenderDetail()");
 const developmentDetailEnd = html.indexOf("\nfunction ", developmentDetailStart + 10);
