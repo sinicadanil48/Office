@@ -79,3 +79,26 @@ body.tower-battle-open :is(#app,#topHud,#officeZoom,#officeTools,.floor-actions)
 #towerBattleMode .tb-skill-glyph{display:grid;place-items:center;width:40px;height:40px;border-radius:50%;font-size:23px;color:inherit;background:radial-gradient(circle,#10253b 59%,transparent 61%),conic-gradient(var(--accent) var(--charge,100%),#283648 0)}
 #towerBattleMode .tb-active-skill b{font-size:clamp(9px,2.8vw,13px);letter-spacing:0;color:#fff}
 #towerBattleMode .tb-active-skill i{font-size:10px;color:inherit}
+
+#towerBattleMode .tb-hit-callout{
+ padding:0;background:none;border:0;box-shadow:none;font-size:23px;font-weight:950;
+ text-shadow:0 2px 3px #020913,0 0 12px #020913;animation:damage-rise 1.15s ease-out both
+}
+#towerBattleMode .tb-hit-callout.ability{font-size:15px;color:#fff4bb}
+@keyframes damage-rise{
+ 0%{opacity:0;translate:0 16px;scale:.7}
+ 16%{opacity:1;scale:1.16}
+ 38%{scale:1}
+ 70%{opacity:1}
+ 100%{opacity:0;translate:0 -48px}
+}
+#towerBattleMode [data-battle-view=result].active{overflow:auto;min-height:0}
+#tbResultScreen{width:min(100%,430px);margin:auto;background:radial-gradient(ellipse at 50% 20%,#17696055,transparent 58%)}
+#tbResultScreen.loss{background:radial-gradient(ellipse at 50% 20%,#98295655,transparent 58%)}
+#tbResultScreen .tb-result-score small{font-size:11px;white-space:normal;overflow-wrap:anywhere}
+#tbResultScreen .tb-reward-chip{font-size:12px}
+#tbResultScreen summary{padding:14px;color:#abc6db;font-size:13px;cursor:pointer}
+#tbResultScreen .tb-result-analysis small{font-size:11px}
+#tbResultScreen button{min-height:48px;font-size:15px}
+#tbResultScreen #tbBattleRematch b{font-size:17px}
+#tbResultRounds,#tbResultCopy{display:none}
