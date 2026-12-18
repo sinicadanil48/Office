@@ -1378,7 +1378,7 @@ body.tower-overview-active #threeRoom{z-index:40!important;display:block!importa
   <section class="tb-battle-view tb-continuous-view" data-battle-view="live">
  <div class="tb-continuous-topbar">
   <div class="tb-continuous-fighter player"><small>ВАША БАШНЯ</small><b id="tbLiveOneName">ВАША КОРПОРАЦИЯ</b><div class="tb-continuous-hp"><i id="tbLiveTopPlayerFill"></i></div><strong id="tbLiveTopPlayerHP">100%</strong></div>
-  <div class="tb-continuous-center"><small>LIVE PvP</small><b id="tbLiveCombatTimer">00:00</b><span>РЕАЛЬНОЕ ВРЕМЯ</span></div>
+  <div class="tb-continuous-center"><small>LIVE PvP</small><b id="tbLiveCombatTimer">00:00</b><span data-phase>Старт</span><button type="button" class="tb-leave">Выйти</button></div>
   <div class="tb-continuous-fighter rival"><small>СОПЕРНИК</small><b id="tbLiveTwoName">СОПЕРНИК</b><div class="tb-continuous-hp"><i id="tbLiveTopOpponentFill"></i></div><strong id="tbLiveTopOpponentHP">100%</strong></div>
  </div>
  <div class="tb-continuous-stage tb-live-continuous-stage" id="tbLiveArena">
@@ -1391,16 +1391,16 @@ body.tower-overview-active #threeRoom{z-index:40!important;display:block!importa
   <div class="tb-continuous-phase" data-arena-status id="tbLiveArenaStatus">СИСТЕМЫ ОРУЖИЯ АКТИВНЫ</div>
  </div>
  <div class="tb-skill-panel" id="tbLiveSkillPanel">
-  <button class="tb-active-skill" type="button" data-battle-skill="volley" data-battle-surface="live"><span class="tb-skill-glyph">⚡</span><b>ЗАЛП /<br>ПЕРЕГРУЗКА</b><small>МОЩНЫЙ УДАР</small><i data-skill-cooldown>ГОТОВА</i></button>
+  <button class="tb-active-skill" type="button" data-battle-skill="volley" data-battle-surface="live"><span class="tb-skill-glyph">➤</span><b>ЗАЛП</b><small>МОЩНЫЙ УДАР</small><i data-skill-cooldown>ГОТОВА</i></button>
   <button class="tb-active-skill shield" type="button" data-battle-skill="shield" data-battle-surface="live"><span class="tb-skill-glyph">⬡</span><b>ЭНЕРГОЩИТ</b><small>−80% УРОНА · 3 СЕК</small><i data-skill-cooldown>ГОТОВА</i></button>
-  <button class="tb-active-skill emp" type="button" data-battle-skill="emp" data-battle-surface="live"><span class="tb-skill-glyph">⌁</span><b>ЭМИ-ИМПУЛЬС</b><small>СБОЙ ОРУЖИЯ ВРАГА</small><i data-skill-cooldown>ГОТОВА</i></button>
+  <button class="tb-active-skill emp" type="button" data-battle-skill="emp" data-battle-surface="live"><span class="tb-skill-glyph">ϟ</span><b>ЭМИ-ИМПУЛЬС</b><small>СБОЙ ОРУЖИЯ ВРАГА</small><i data-skill-cooldown>ГОТОВА</i></button>
  </div>
  <div class="tb-continuous-foot"><span id="tbLiveProtocol">СЕРВЕРНЫЙ МАТЧ · ОБМЕН ЗАЛПАМИ 1,8 СЕК</span><span id="tbLiveArenaStatusFoot">ОЖИДАНИЕ</span></div>
 </section>
 <section class="tb-battle-view tb-continuous-view" data-battle-view="battle">
  <div class="tb-continuous-topbar">
   <div class="tb-continuous-fighter player"><small>ВАША БАШНЯ</small><b id="tbLivePlayerName">ВАША КОРПОРАЦИЯ</b><div class="tb-continuous-hp"><i id="tbPracticeTopPlayerFill"></i></div><strong id="tbPracticeTopPlayerHP">100%</strong></div>
-  <div class="tb-continuous-center"><small>ТРЕНИРОВКА · AI</small><b id="tbPracticeCombatTimer">00:00</b><span>РЕАЛЬНОЕ ВРЕМЯ</span></div>
+  <div class="tb-continuous-center"><small>ТРЕНИРОВКА · AI</small><b id="tbPracticeCombatTimer">00:00</b><span data-phase>Старт</span><button type="button" class="tb-leave">Выйти</button></div>
   <div class="tb-continuous-fighter rival"><small>СОПЕРНИК</small><b id="tbLiveRivalName">AI · СОПЕРНИК</b><div class="tb-continuous-hp"><i id="tbPracticeTopOpponentFill"></i></div><strong id="tbPracticeTopOpponentHP">100%</strong></div>
  </div>
  <div id="towerBattleArena" class="tb-continuous-stage tb-practice-continuous-stage">
@@ -1414,9 +1414,9 @@ body.tower-overview-active #threeRoom{z-index:40!important;display:block!importa
   <div class="tb-arena-status tb-continuous-phase" data-arena-status>БОЙ НАЧИНАЕТСЯ</div>
  </div>
  <div class="tb-skill-panel" id="tbPracticeSkillPanel">
-  <button class="tb-active-skill" type="button" data-battle-skill="volley" data-battle-surface="practice"><span class="tb-skill-glyph">⚡</span><b>ЗАЛП /<br>ПЕРЕГРУЗКА</b><small>МОЩНЫЙ УДАР</small><i data-skill-cooldown>ГОТОВА</i></button>
+  <button class="tb-active-skill" type="button" data-battle-skill="volley" data-battle-surface="practice"><span class="tb-skill-glyph">➤</span><b>ЗАЛП</b><small>МОЩНЫЙ УДАР</small><i data-skill-cooldown>ГОТОВА</i></button>
   <button class="tb-active-skill shield" type="button" data-battle-skill="shield" data-battle-surface="practice"><span class="tb-skill-glyph">⬡</span><b>ЭНЕРГОЩИТ</b><small>−80% УРОНА · 3 СЕК</small><i data-skill-cooldown>ГОТОВА</i></button>
-  <button class="tb-active-skill emp" type="button" data-battle-skill="emp" data-battle-surface="practice"><span class="tb-skill-glyph">⌁</span><b>ЭМИ-ИМПУЛЬС</b><small>СБОЙ ОРУЖИЯ ВРАГА</small><i data-skill-cooldown>ГОТОВА</i></button>
+  <button class="tb-active-skill emp" type="button" data-battle-skill="emp" data-battle-surface="practice"><span class="tb-skill-glyph">ϟ</span><b>ЭМИ-ИМПУЛЬС</b><small>СБОЙ ОРУЖИЯ ВРАГА</small><i data-skill-cooldown>ГОТОВА</i></button>
  </div>
  <div class="tb-continuous-foot"><span id="tbArenaPlayerDoctrine">ТРЕНИРОВКА С ИИ</span><span id="tbArenaOpponentDoctrine">БЕЗ ИЗМЕНЕНИЯ ELO</span></div>
 </section>
@@ -10568,7 +10568,9 @@ function towerBattleLiveOpenMatch(match){
 }
 async function towerBattleLiveRefreshState(){
  if(!towerBattleLiveClient||!towerBattleLiveMatch?.id)return null;
- const response=await towerBattleLiveClient.state(towerBattleLiveMatch.id);
+ const matchId=towerBattleLiveMatch.id;
+ const response=await towerBattleLiveClient.state(matchId);
+ if(towerBattleMenuPhase!=="live"||towerBattleLiveMatch?.id!==matchId)return null;
  if(response?.match)towerBattleLiveRenderMatch(response.match);
  return response?.match||null;
 }
@@ -11241,17 +11243,23 @@ function towerBattleRenderSkillPanel(surface,combatState){
  const stateValue=combatState||{},cooldowns=stateValue.cooldowns?.player||{},hp=stateValue.hp||{};
  if(root){
   const now=Date.now();
+  const phase=root.parentElement.querySelector("[data-phase]");
+  const title=stateValue.status==="completed"?"Финал":stateValue.exchangeIndex?"Обмен":"Старт";
+  if(phase&&phase.textContent!==title)phase.textContent=title;
   root.querySelectorAll("[data-battle-skill]").forEach(button=>{
    const id=button.dataset.battleSkill,readyAt=Number(cooldowns[id])||0,remaining=Math.max(0,(readyAt-now)/1000);
    const cooling=remaining>.08,disabled=stateValue.status==="completed"||cooling;
    button.disabled=disabled;button.classList.toggle("cooling",cooling);
    const label=button.querySelector("[data-skill-cooldown]");
-   if(label)label.textContent=cooling?(remaining.toFixed(1).replace(".",",")+" СЕК"):(stateValue.status==="completed"?"ЗАВЕРШЕНО":"ГОТОВА");
+   const charge=Math.max(0,100-Math.round(remaining*100000/window.OfficeTowerBattleRealtime.COOLDOWN_MS))+"%";
+   if(button.style.getPropertyValue("--charge")!==charge)button.style.setProperty("--charge",charge);
+   const caption=cooling?(remaining.toFixed(1).replace(".",",")+" СЕК"):(stateValue.status==="completed"?"ФИНАЛ":"ГОТОВО");
+   if(label&&label.textContent!==caption)label.textContent=caption;
   });
  }
  const suffix=surface==="live"?"Live":"Practice",own=Math.max(0,Math.min(100,Number(hp.player??100))),rival=Math.max(0,Math.min(100,Number(hp.opponent??100)));
  const write=(id,value)=>{const el=$(id);if(el)el.textContent=value;};
- const fill=(id,value)=>{const el=$(id);if(el)el.style.width=value+"%";};
+ const fill=(id,value)=>{const el=$(id);if(el&&el.style.width!==value+"%"){el.style.width=value+"%";el.parentElement.style.setProperty("--hp",value+"%");}};
  write("tb"+suffix+"TopPlayerHP",Math.round(own)+"%");write("tb"+suffix+"TopOpponentHP",Math.round(rival)+"%");
  fill("tb"+suffix+"TopPlayerFill",own);fill("tb"+suffix+"TopOpponentFill",rival);
 }
@@ -11425,7 +11433,7 @@ async function towerBattleLiveUseSkill(ability){
  const match=towerBattleLiveMatch;if(!match||match.status!=="active"||towerBattleLiveSubmitting)return;
  if(!towerBattleLiveClient){toast("Нет соединения с сервером боя.");return;}
  towerBattleLiveSubmitting=true;
- try{const response=await towerBattleLiveClient.ability(match.id,ability);if(response?.match)towerBattleLiveRenderMatch(response.match);}
+ try{const response=await towerBattleLiveClient.ability(match.id,ability);if(towerBattleMenuPhase==="live"&&towerBattleLiveMatch?.id===match.id&&response?.match)towerBattleLiveRenderMatch(response.match);}
  catch(error){toast(error.message||"Сервер не принял боевое умение");}
  finally{towerBattleLiveSubmitting=false;}
 }
@@ -11488,6 +11496,15 @@ function towerBattleArenaVisibility(){
  towerBattleLiveArenaController?.setActive(towerBattleMenuPhase==="live"&&visible);
  if(towerBattleMenuPhase==="live"&&towerBattleLiveMatch?.id&&visible)towerBattleLiveRefreshState().catch(error=>console.warn("Live PvP resume refresh failed",error));
 }
+document.querySelectorAll("#towerBattleMode .tb-leave").forEach(button=>button.onclick=()=>{
+ const live=towerBattleMenuPhase==="live";
+ if(!window.confirm(live?"Выйти с арены? Матч продолжится на сервере и повлияет на ELO.":"Прервать тренировку без результата?"))return;
+ towerBattleLiveStopSync();towerBattleLiveMatch=null;towerBattleCurrentMatch=null;
+ towerBattleArenaController?.destroy();towerBattleArenaController=null;
+ towerBattleLiveArenaController?.destroy();towerBattleLiveArenaController=null;
+ towerBattleSetView("lobby");towerBattleRenderLobby();
+ haptic();
+});
 async function towerBattleHandleActiveSkill(event){
  const button=event.target.closest("[data-battle-skill]");if(!button)return;
  const skill=button.dataset.battleSkill,surface=button.dataset.battleSurface;
@@ -14624,4 +14641,4 @@ body.tower-battle-open #officeRepairCoach{display:none!important}
 <link rel="stylesheet" href="./city-hud.css?v=20261218-gardens-v1">
 <link rel="stylesheet" href="./office-scene.css?v=5">
 
-<link rel="stylesheet" href="./tower-battle.css?v=1">
+<link rel="stylesheet" href="./tower-battle.css?v=2">
