@@ -193,8 +193,6 @@ body.office-offers-open{overflow:hidden}
 #officeOfferModal #businessOffers button:disabled{filter:grayscale(.25);opacity:.42}
 #officeOfferModal #businessOffers button:not(:disabled):hover{border-color:#7c94a8!important;background:#304355!important;filter:none!important}
 
-/* Worker roster remains independently scrollable in Telegram and mobile WebViews. */
-#officeQuickPanel .employee-quick-list{max-height:min(44vh,440px)!important;overflow-y:auto!important;overflow-x:hidden!important;overscroll-behavior:contain!important;-webkit-overflow-scrolling:touch;touch-action:pan-y;scrollbar-width:thin;scrollbar-color:#647789 transparent}
 #officeQuickPanel .employee-quick-list::-webkit-scrollbar{width:5px}
 #officeQuickPanel .employee-quick-list::-webkit-scrollbar-thumb{background:#647789;border-radius:8px}
 

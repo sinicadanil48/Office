@@ -67,3 +67,23 @@ const economy=require("../office-economy");
 for(const [kind,role] of [["trade","trader"],["trade","riskAnalyst"],["invest","investmentAnalyst"],["invest","portfolioManager"]]){
  assert.ok(economy.capitalOperationProfile(kind,{[role]:1}).successChance>economy.capitalOperationProfile(kind).successChance);
 }
+
+const roster=Array.from({length:203},(_,i)=>({
+ name:"Специалист №"+i,department:i%2?"IT · разработка":"Служба приёма",location:"Офис 0"+(1+i%4),
+ floorId:1+i%4,careerXp:i
+}));
+const options={category:"all",query:"",sort:"floor",page:0};
+const pages=systems.teamPage(roster,options).pages;
+assert.equal(pages,11);
+const seen=new Set();
+for(let page=0;page<pages;page++){
+ const {people}=systems.teamPage(roster,{...options,page});
+ assert.ok(people.length<=20);
+ for(const person of people)seen.add(person.name);
+}
+assert.equal(seen.size,203);
+assert.deepEqual(systems.teamCategories(roster).map(({id,count})=>[id,count]),[["all",203],["it",101],["operations",102]]);
+const filtered=systems.teamPage(roster,{category:"operations",query:"ОФИС 03 приема",sort:"level",page:0});
+assert.equal(filtered.total,51);
+assert.equal(filtered.people[0].careerXp,202);
+assert.equal(systems.teamPage(roster,{...options,query:"Нет совпадения",page:7}).page,0);

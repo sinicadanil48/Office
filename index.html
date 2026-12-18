@@ -1135,7 +1135,7 @@ body.tower-overview-active #threeRoom{z-index:40!important;display:block!importa
 .exchange-activity-detail b{font-size:8px}.exchange-activity-detail small{font-size:7px;color:#7e94a9;margin-top:3px}.exchange-activity-row>strong{font-size:9px;white-space:nowrap}
 @media(max-width:390px){.exchange-index-card{grid-template-columns:minmax(0,1fr) 92px}.exchange-index-copy b{font-size:21px}.exchange-company-head{grid-template-columns:30px minmax(0,1fr) auto;gap:6px}.exchange-company-quote b{font-size:12px}.exchange-trade-controls{grid-template-columns:68px minmax(0,1fr) minmax(0,1fr);gap:4px}.exchange-trade-controls button{font-size:8px}.exchange-portfolio-foot{font-size:7px}.player-achievements-card{gap:7px;padding:9px}}
 </style>
-<link rel="stylesheet" href="./office-tycoon-overhaul.css?v=20261217-clan-command-v2">
+<link rel="stylesheet" href="./office-tycoon-overhaul.css?v=20261217-clan-command-v2-team">
 </head>
 <body><button id="officeTools" type="button" aria-controls="officeQuickActions" aria-expanded="false" aria-label="Быстрые действия"></button>
 <button type="button" id="officeZoom" aria-label="Приблизить сотрудников" aria-pressed="false"></button>
@@ -1509,7 +1509,7 @@ window.addEventListener("unhandledrejection",function(e){showOfficeFatal("Unhand
 <script src="./office-clans-client.js?v=20261217-clan-cloud-v3"></script>
 <script src="./tower-customization.js?v=20261215-svg-architecture-v1-panorama2"></script>
 <script src="./office-exchange.js?v=20261216-corporate-fundamentals-v3"></script>
-<script src="./office-systems.js?v=4"></script>
+<script src="./office-systems.js?v=6"></script>
 <script src="./office-economy.js?v=20261217-career-cap-v6"></script>
 <script src="./office-growth.js?v=20261217-growth-v1"></script>
 <link rel="stylesheet" href="./office-growth.css?v=20261217-growth-v3">
@@ -7549,7 +7549,7 @@ function officeEmployeeRoster(){
   (Array.isArray(objects)?objects:[]).forEach(object=>{
    const profile=floorStaff[object?.type];if(!profile)return;
    const level=Math.max(1,Number(object.level)||1),quantity=object.type==="reception"&&level>=2?2:1,location=floorName(floorId)+(object.type==="desk"||object.type==="sysadmin"?" · уровень "+level:"");
-   for(let i=0;i<quantity;i++)add(profile.name,profile.icon,profile.department,location,"В офисе",Number(floorId),object,"office");
+   for(let i=0;i<quantity;i++)add(profile.name,profile.icon,profile.department,location,incomeDeskUnavailable(object)?"Рабочее место отключено":"В офисе",Number(floorId),object,"office");
   });
  });
  const business=state.businessBonus&&typeof state.businessBonus==="object"?state.businessBonus:{};
@@ -7570,11 +7570,12 @@ function officeEmployeeRoster(){
  });
  return roster;
 }
-function officeTrainCompanyStaff(kind,id){
+function officeTrainCompanyStaff(kind,id,floor=null){
  if(businessMutationBlocked())return;
  let person=null,role=null,salary=0;
  if(kind==="office"){
-  person=companyAllObjects().find(object=>String(object.id||[object.type,object.x,object.y].join(":"))===String(id));
+  const objects=floor===null||floor===""?companyAllObjects():(floorLayouts[floor]||[]);
+  person=objects.find(object=>String(object.id||[object.type,object.x,object.y].join(":"))===String(id));
   role=person?.type;salary=Number(window.OfficeEconomy.EMPLOYEE_SALARIES?.[role])||0;
  }else if(kind==="agency"){
   person=businessAgencyStaff().find(item=>String(item.id)===String(id));role=person?.role;salary=Number(window.OfficeEconomy.SPECIALIST_SALARIES.agency?.[role])||0;
@@ -7625,6 +7626,66 @@ function officeDismissSpecialist(kind,id){
  toast("Уволен: "+name+" · сотрудник удалён из команды");
  haptic();
 }
+function officeTeamCard(person){
+ const level=person.careerMaxed?"Максимальная квалификация":"Уровень "+person.careerLevel+"/6 · "+Math.floor(person.careerXp)+" / "+person.careerNextXp+" XP";
+ const train=person.salaryRate>0&&!person.careerMaxed
+  ?'<button type="button" data-train-kind="'+person.kind+'" data-train-staff="'+escapeHtml(person.staffId)+'" data-train-floor="'+(person.floorId??"")+'">Обучить · '+money(person.trainingCost)+'</button>':"";
+ const dismiss=person.kind!=="office"
+  ?'<button type="button" class="employee-dismiss-btn" data-staff-dismiss-kind="'+person.kind+'" data-staff-dismiss="'+escapeHtml(person.staffId)+'">Уволить · '+money(person.dismissalCost)+'</button>':"";
+ return '<article class="office-quick-row"><span aria-hidden="true" class="office-quick-icon">'+escapeHtml(person.icon)+'</span>'+
+  '<div class="office-team-person"><b>'+escapeHtml(person.name)+'</b><small>'+escapeHtml(person.location)+'</small>'+
+  (person.effect?'<small class="office-team-effect">'+escapeHtml(person.effect)+'</small>':"")+
+  '<small class="employee-quick-career-meta">'+level+'</small>'+
+  '<span class="employee-quick-career-track"><i style="width:'+Math.round(person.careerProgress*100)+'%"></i></span></div>'+
+  '<div class="employee-quick-actions"><strong class="employee-quick-status">'+escapeHtml(person.status)+'</strong>'+train+dismiss+'</div></article>';
+}
+function officeRenderTeam(content,roster,agencyHiring,previous){
+ const categories=window.OfficeSystems.teamCategories(roster);
+ const filters=previous||{category:"all",query:"",sort:"floor",page:0,scroll:0};
+ if(filters.category!=="hire"&&!categories.some(c=>c.id===filters.category))filters.category="all";
+ content.innerHTML='<nav class="office-team-tabs" aria-label="Отделы">'+
+  categories.map(c=>'<button type="button" data-team-category="'+c.id+'">'+c.label+' <span>'+c.count+'</span></button>').join("")+
+  '<button type="button" data-team-category="hire">Найм</button></nav>'+
+  '<div class="office-team-controls"><input type="search" aria-label="Поиск сотрудников" placeholder="Поиск по роли или этажу">'+
+  '<select aria-label="Сортировка"><option value="floor">По этажу</option><option value="level">По опыту</option><option value="name">По имени</option></select></div>'+
+  '<div class="employee-quick-list" tabindex="0" role="region" aria-label="Список сотрудников"></div>'+
+  '<div class="office-team-pagination"><button data-team-page="-1" type="button" aria-label="Предыдущая страница">←</button>'+
+  '<span aria-live="polite"></span><button data-team-page="1" type="button" aria-label="Следующая страница">→</button></div>';
+ const tabs=content.querySelector(".office-team-tabs"),controls=content.querySelector(".office-team-controls");
+ const list=content.querySelector(".employee-quick-list"),pager=content.querySelector(".office-team-pagination");
+ const search=controls.querySelector("input"),sort=controls.querySelector("select");
+ content.teamFilters=filters;
+ search.value=filters.query;sort.value=filters.sort;
+ const render=()=>{
+  const hiring=filters.category==="hire";
+  controls.hidden=hiring;
+  for(const tab of tabs.children)tab.setAttribute("aria-pressed",String(tab.dataset.teamCategory===filters.category));
+  if(hiring){list.innerHTML=agencyHiring;pager.hidden=true;return;}
+  const result=window.OfficeSystems.teamPage(roster,filters);
+  filters.page=result.page;
+  list.innerHTML=result.people.length?result.people.map(officeTeamCard).join(""):'<p class="office-team-empty">'+
+   (roster.length?"По этим фильтрам сотрудников нет.":"Постройте рабочее место или наймите специалиста.")+'</p>';
+  pager.hidden=result.pages<=1;
+  pager.children[0].disabled=result.page===0;
+  pager.children[1].textContent=(result.page+1)+" / "+result.pages+" · "+result.total+" чел.";
+  pager.children[2].disabled=result.page+1>=result.pages;
+ };
+ function resetPage(){filters.page=0;render();list.scrollTop=0;}
+ search.addEventListener("input",()=>{filters.query=search.value;resetPage();});
+ sort.addEventListener("change",()=>{filters.sort=sort.value;resetPage();});
+ tabs.addEventListener("click",event=>{
+  const button=event.target.closest("[data-team-category]");
+  if(button){filters.category=button.dataset.teamCategory;resetPage();}
+ });
+ pager.addEventListener("click",event=>{
+  const button=event.target.closest("[data-team-page]");
+  if(button){filters.page+=Number(button.dataset.teamPage);render();list.scrollTop=0;}
+ });
+ render();
+ const selected=tabs.querySelector('[aria-pressed="true"]');
+ if(selected&&selected.offsetLeft+selected.offsetWidth>tabs.clientWidth)tabs.scrollLeft=selected.offsetLeft;
+ list.scrollTop=filters.scroll;
+}
 function officeOpenQuickPanel(kind){
  let panel=$("officeQuickPanel");
  if(!panel){
@@ -7638,7 +7699,7 @@ function officeOpenQuickPanel(kind){
    const staffDismiss=event.target.closest("[data-staff-dismiss-kind][data-staff-dismiss]");
    if(staffDismiss){officeDismissSpecialist(staffDismiss.dataset.staffDismissKind,staffDismiss.dataset.staffDismiss);return;}
    const staffTrain=event.target.closest("[data-train-kind][data-train-staff]");
-   if(staffTrain){officeTrainCompanyStaff(staffTrain.dataset.trainKind,staffTrain.dataset.trainStaff);return;}
+   if(staffTrain){officeTrainCompanyStaff(staffTrain.dataset.trainKind,staffTrain.dataset.trainStaff,staffTrain.dataset.trainFloor??null);return;}
    const agencyHire=event.target.closest("[data-agency-hire]");
    if(agencyHire){businessAgencyHire(agencyHire.dataset.agencyHire);officeOpenQuickPanel("employee");return;}
    const agencyDevelopment=event.target.closest("[data-open-agency-development]");
@@ -7647,18 +7708,18 @@ function officeOpenQuickPanel(kind){
  }
  const title=$("officeQuickTitle"),content=$("officeQuickContent");
  if(kind==="employee"){
-  const roster=officeEmployeeRoster(),total=roster.length,active=roster.filter(person=>person.status!=="Не назначен").length,departments=new Set(roster.map(person=>person.department)).size;
-  title.textContent="Работники корпорации";
-  const totalMod10=total%10,totalMod100=total%100,totalLabel=totalMod10===1&&totalMod100!==11?"сотрудник":totalMod10>=2&&totalMod10<=4&&(totalMod100<12||totalMod100>14)?"сотрудника":"сотрудников";
-  const rows=roster.map(person=>'<div class="office-quick-row"><span class="office-quick-icon">'+person.icon+'</span><div><b>'+escapeHtml(person.name)+'</b><small>'+escapeHtml(person.department+" · "+person.location+" · "+person.effect)+'</small><small class="employee-quick-meta">Уровень '+person.careerLevel+'/6</small>'+(person.careerMaxed?'<small class="employee-quick-career-max">МАКСИМАЛЬНАЯ КВАЛИФИКАЦИЯ · '+Math.floor(person.careerXp)+' XP</small>':'<small class="employee-quick-career-meta">До уровня '+(person.careerLevel+1)+': '+Math.floor(person.careerXp)+' / '+person.careerNextXp+' XP</small><span class="employee-quick-career-track"><i style="width:'+Math.round(person.careerProgress*100)+'%"></i></span>')+'</div><div class="employee-quick-actions"><strong class="employee-quick-status'+(person.status==="Не назначен"?" is-idle":"")+'">'+escapeHtml(person.status)+'</strong>'+(person.salaryRate>0&&!person.careerMaxed?'<button type="button" data-train-kind="'+person.kind+'" data-train-staff="'+escapeHtml(person.staffId)+'" title="Стоимость: '+money(person.trainingCost)+'">Обучить · '+money(person.trainingCost)+'</button>':'')+(person.kind==="agency"||person.kind==="branch"?'<button type="button" class="employee-dismiss-btn" data-staff-dismiss-kind="'+person.kind+'" data-staff-dismiss="'+escapeHtml(person.staffId)+'" title="Компенсация: '+money(person.dismissalCost)+'">Уволить · '+money(person.dismissalCost)+'</button>':'')+'</div></div>').join("");
+  const roster=officeEmployeeRoster();
+  const previous=panel.dataset.kind==="employee"&&panel.classList.contains("show")&&content.teamFilters
+   ?{...content.teamFilters,scroll:content.querySelector(".employee-quick-list")?.scrollTop||0}:null;
+  title.textContent="Команда";
+  panel.dataset.kind=kind;
+  panel.classList.add("show");
   const development=Array.isArray(state.developmentProgress)?state.developmentProgress:[];
   const agencyStaff=businessAgencyStaff(),agencyUnlocked=development.includes("agency");
   const agencyHiring=agencyUnlocked
    ?'<section class="agency-hiring-panel"><div class="agency-hiring-head"><div><b>НАЙМ · АГЕНТСТВО</b><small>'+agencyStaff.length+' / 4 специалистов · опыт усиливает скорость и награды контрактов</small></div><span>🤝</span></div>'+AGENCY_STAFF_ROLES.map(role=>{const hiredPerson=agencyStaff.find(person=>person.role===role.id),hired=!!hiredPerson,career=window.OfficeEconomy.employeeCareerProgress(hiredPerson?.employeeCareer||{}),salary=window.OfficeEconomy.SPECIALIST_SALARIES.agency[role.id]||0,available=businessAgencyRoleUnlocked(role),canHire=available&&!hired&&agencyStaff.length<4&&state.balance>=role.cost,status=hired?"В штате · уровень "+career.level+"/6 · активный специалист":!available?"Требуется: "+(DEVELOPMENT_NODES.find(node=>node.id===role.requires)?.title||role.requires):agencyStaff.length>=4?"Лимит команды достигнут":state.balance<role.cost?"Недостаточно средств":money(role.cost);return '<article class="agency-hiring-row"><div class="agency-hiring-icon">'+escapeHtml(role.icon)+'</div><div class="agency-hiring-copy"><b>'+escapeHtml(role.name)+'</b><small>'+escapeHtml(role.desc)+'</small><span>'+escapeHtml(status)+'</span></div>'+(hired?'<span class="agency-hired-chip">В общем списке работников</span>':'<button type="button" data-agency-hire="'+escapeHtml(role.id)+'" '+(canHire?'':'disabled')+'>Нанять</button>')+'</article>';}).join("")+'</section>'
    :'<section class="agency-hiring-panel agency-hiring-locked"><div class="agency-hiring-head"><div><b>НАЙМ · АГЕНТСТВО</b><small>Найм откроется после изучения специализации «Агентство».</small></div><span>🔒</span></div><button type="button" data-open-agency-development>ОТКРЫТЬ НА КАРТЕ РАЗВИТИЯ</button></section>';
-  const workforceFinance=companyFinancialsFor(),operatingOnly=Math.max(0,workforceFinance.expensesPerSecond-workforceFinance.payrollPerSecond),arrears=Math.max(0,Number(state.workforceArrears)||0);
-  const employeeFinance="";
-  content.innerHTML='<section class="employee-quick-hero"><div class="employee-quick-avatar">👨‍💼</div><div><small>КОМАНДА КОРПОРАЦИИ</small><b>'+(total?total+" "+totalLabel:"Команда пока не создана")+'</b><span>'+(total?"Список сотрудников со всех этажей и из всех бизнес-направлений":"Построй рабочие места и нанимай специалистов, чтобы расширять штат.")+'</span></div></section><div class="employee-quick-stats"><div><small>СОТРУДНИКИ</small><b>'+total+'</b></div><div><small>АКТИВНЫЕ</small><b>'+active+'</b></div><div><small>ОТДЕЛЫ</small><b>'+departments+'</b></div></div>'+employeeFinance+(rows?'<div class="employee-quick-list" aria-label="Список работников корпорации">'+rows+'</div>':'<div class="office-quick-summary">Пока в корпорации нет сотрудников. Начни с IT-стола или стойки ресепшена.</div>')+agencyHiring;
+  officeRenderTeam(content,roster,agencyHiring,previous);
  }else if(kind==="daily"){
   const d=officeDailyStatus();title.textContent="Ежедневная награда";
   const days=Array.from({length:7},(_,i)=>'<span class="'+(i<Math.min(7,d.streak)?"done":"")+'"><i></i><small>ДЕНЬ '+(i+1)+'</small></span>').join("");
@@ -14227,7 +14288,6 @@ body.floor-scene-transition #threeRoom{filter:blur(1.1px) brightness(1.14);opaci
 
 <style id="office-left-nav-business-contracts-and-staff-v1">
 /* The employee roster scrolls independently so its summary and agency hiring remain accessible. */
-#officeQuickPanel .employee-quick-list{max-height:min(42vh,420px);overflow-y:auto;overscroll-behavior:contain;padding-right:6px;scrollbar-width:thin;scrollbar-color:#526b88 transparent}
 #officeQuickPanel .employee-quick-list::-webkit-scrollbar{width:5px}
 #officeQuickPanel .employee-quick-list::-webkit-scrollbar-thumb{background:#526b88;border-radius:8px}
 #officeQuickPanel .agency-hiring-panel{margin-top:14px;padding:12px;border:1px solid #344d68;border-radius:14px;background:linear-gradient(145deg,#17263b,#0b1424);color:#f8fafc}
@@ -14794,4 +14854,5 @@ body.tower-battle-open #officeRepairCoach{display:none!important}
 <link rel="stylesheet" href="./city-hud.css?v=20261218-gardens-v1">
 <link rel="stylesheet" href="./office-scene.css?v=5">
 
+<link rel="stylesheet" href="./office-team.css?v=1">
 <link rel="stylesheet" href="./tower-battle.css?v=5">

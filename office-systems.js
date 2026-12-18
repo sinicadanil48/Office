@@ -41,7 +41,40 @@
   for(const {role} of team)for(const key of Object.keys(result))result[key]+=(extra[role]?.[key]||0)/100;
   return result;
  }
- const api={specialty,floorTeam,floorEffect,visitorOdds,visitorOutcome};
+ const teams=[
+  ["it","IT",/^IT/],["agency","Агентство",/^Агентство/],["media","Медиа",/^Медиа/],
+  ["trade","Торговля",/^Торгов/],["invest","Инвестиции",/^Инвестицион|^Инвестиции/],
+  ["operations","Управление и сервис",/Руководство|приёма|Административный|Безопасность/]
+ ];
+ function teamCategory(person){
+  return teams.find(([, , pattern])=>pattern.test(person.department))?.[0]||"other";
+ }
+ function teamCategories(roster){
+  const counts=new Map();
+  for(const person of roster){const id=teamCategory(person);counts.set(id,(counts.get(id)||0)+1);}
+  return [{id:"all",label:"Все",count:roster.length},
+   ...[...teams,["other","Другие"]].filter(([id])=>counts.has(id)).map(([id,label])=>({id,label,count:counts.get(id)}))];
+ }
+ const byName=new Intl.Collator("ru",{numeric:true,sensitivity:"base"});
+ function teamPage(roster,{category,query,sort,page}){
+  const terms=query.toLocaleLowerCase("ru").replace(/ё/g,"е").trim().split(/\s+/).filter(Boolean);
+  const matching=roster.filter(person=>{
+   if(category!=="all"&&teamCategory(person)!==category)return false;
+   if(!terms.length)return true;
+   const content=[person.name,person.department,person.location,person.effect,person.status].join(" ").toLocaleLowerCase("ru").replace(/ё/g,"е");
+   return terms.every(term=>content.includes(term));
+  });
+  const floor=person=>person.floorId??Infinity;
+  matching.sort((a,b)=>{
+   if(sort==="floor"&&floor(a)!==floor(b))return floor(a)-floor(b);
+   if(sort==="level"&&a.careerXp!==b.careerXp)return b.careerXp-a.careerXp;
+   return byName.compare(a.name,b.name);
+  });
+  const size=20,pages=Math.max(1,Math.ceil(matching.length/size));
+  const index=Math.max(0,Math.min(pages-1,page));
+  return {people:matching.slice(index*size,(index+1)*size),page:index,pages,total:matching.length};
+ }
+ const api={teamCategories,teamPage,specialty,floorTeam,floorEffect,visitorOdds,visitorOutcome};
  if(typeof module!=="undefined")module.exports=api;
  else root.OfficeSystems=api;
 })(globalThis);

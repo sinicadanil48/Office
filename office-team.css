@@ -1,0 +1,150 @@
+#officeQuickPanel[data-kind="employee"] {
+  --team-top: calc(12px + max(env(safe-area-inset-top, 0px), var(--tg-safe-area-inset-top, 0px)) + var(--tg-content-safe-area-inset-top, 0px));
+  --team-bottom: calc(12px + max(env(safe-area-inset-bottom, 0px), var(--tg-safe-area-inset-bottom, 0px)) + var(--tg-content-safe-area-inset-bottom, 0px));
+  --team-left: calc(10px + max(env(safe-area-inset-left, 0px), var(--tg-safe-area-inset-left, 0px)) + var(--tg-content-safe-area-inset-left, 0px));
+  --team-right: calc(10px + max(env(safe-area-inset-right, 0px), var(--tg-safe-area-inset-right, 0px)) + var(--tg-content-safe-area-inset-right, 0px));
+  height: 100dvh;
+  box-sizing: border-box;
+  overflow: hidden !important;
+  padding: var(--team-top) var(--team-right) var(--team-bottom) var(--team-left) !important;
+}
+
+#officeQuickPanel[data-kind="employee"] .office-quick-card {
+  display: flex;
+  flex-direction: column;
+  width: min(100%, 560px) !important;
+  height: min(100%, 740px);
+  max-height: 100% !important;
+  overflow: hidden !important;
+  box-sizing: border-box;
+}
+
+#officeQuickPanel[data-kind="employee"] .office-quick-head {
+  flex: none;
+  margin-bottom: 8px;
+}
+
+#officeQuickPanel[data-kind="employee"] #officeQuickContent {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 8px;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.office-team-tabs,
+.office-team-controls,
+.office-team-pagination {
+  display: flex;
+  flex: none;
+  gap: 6px;
+}
+
+.office-team-tabs {
+  position: relative;
+  padding-bottom: 4px;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  -webkit-overflow-scrolling: touch;
+  touch-action: pan-x;
+  scrollbar-width: thin;
+}
+
+.office-team-tabs button,
+.office-team-controls input,
+.office-team-controls select,
+.office-team-pagination button {
+  min-height: 40px;
+  border: 1px solid #415976;
+  border-radius: 9px;
+  background: #192b42;
+  color: #eaf3fb;
+  padding-inline: 8px;
+}
+
+.office-team-tabs button {
+  white-space: nowrap;
+  font-size: 12px;
+}
+
+.office-team-tabs button span {
+  color: #abc2d7;
+  margin-inline-start: 2px;
+}
+
+.office-team-tabs button[aria-pressed="true"] {
+  border-color: #75d6c6;
+  background: #1b4a4b;
+}
+
+.office-team-controls input {
+  flex: 1;
+  min-width: 0;
+  font-size: 16px;
+  padding-inline: 10px;
+}
+
+.office-team-controls select {
+  max-width: 40%;
+  font-size: 16px;
+}
+
+#officeQuickPanel[data-kind="employee"] .employee-quick-list {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  max-height: none !important;
+  overflow-y: auto !important;
+  overflow-x: hidden;
+  overscroll-behavior-y: contain;
+  -webkit-overflow-scrolling: touch;
+  touch-action: pan-y;
+  scrollbar-width: thin;
+  padding-right: 4px;
+}
+
+#officeQuickPanel[data-kind="employee"] .office-quick-row {
+  flex: none;
+  grid-template-columns: 32px minmax(0, 1fr) minmax(72px, auto);
+  gap: 8px;
+}
+
+#officeQuickPanel[data-kind="employee"] .office-quick-icon {
+  width: 32px;
+  height: 32px;
+  font-size: 16px;
+}
+
+#officeQuickPanel[data-kind="employee"] .office-quick-row .office-team-effect {
+  color: #92decf !important;
+  font-size: 11px;
+  overflow-wrap: anywhere;
+}
+
+#officeQuickPanel[data-kind="employee"] .employee-quick-actions button {
+  min-height: 32px;
+}
+
+#officeQuickPanel[data-kind="employee"] .agency-hiring-panel {
+  margin-top: 0;
+}
+
+.office-team-empty {
+  padding: 18px 10px;
+  color: #b6cadd;
+  text-align: center;
+}
+
+.office-team-pagination {
+  align-items: center;
+  justify-content: space-between;
+  color: #b6cadd;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.office-team-pagination button { min-width: 44px; }
+.office-team-pagination button:disabled { opacity: .45; }
+.office-team-controls[hidden], .office-team-pagination[hidden] { display: none; }

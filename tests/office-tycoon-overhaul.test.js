@@ -38,7 +38,10 @@ assert.ok(!html.includes('class="panel business-income-card"'), "Duplicate busin
 assert.ok(html.includes('id="page-clan"') && html.includes('data-page="clan"'), "Clan management must live on its own page under the More navigation");
 assert.ok(html.includes('id="page-ipo"') && html.includes('data-quick-ipo'), "Rebirth must have its own left-side quick-navigation icon and page");
 assert.ok(html.includes('data-agency-hire="') && html.includes('НАЙМ · АГЕНТСТВО'), "Agency hiring must be located in the corporation workers panel");
-assert.ok(css.includes("#officeQuickPanel .employee-quick-list{max-height:min(44vh,440px)!important;overflow-y:auto!important"), "The corporation worker roster must be independently scrollable");
+const teamCss=require("node:fs").readFileSync(__dirname+"/../office-team.css","utf8");
+assert.match(teamCss,/\.employee-quick-list\s*\{[^}]*min-height: 0;[^}]*overflow-y: auto !important;[^}]*touch-action: pan-y;/);
+assert.match(teamCss,/100dvh/);
+assert.match(teamCss,/--tg-content-safe-area-inset-bottom/);
 assert.ok(css.includes("#officeOfferModal #businessOffers>.panel{border-color:rgba(101,121,143,.25)!important;background:linear-gradient(150deg,#151f2b 0%,#0b121b 100%)!important"), "Contract cards must use a dark graphite palette");
 assert.ok(html.includes('b.disabled=id==="expandOfficeBtn"?!next||!!state.viewing:'), "Office level requirements must remain inspectable before sufficient resources are available");
 assert.ok(!html.includes('target:\'.business-nav [data-business-jump="businessOffers"]\''), "The tutorial must point to the new offers launcher");

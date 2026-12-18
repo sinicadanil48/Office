@@ -653,7 +653,7 @@ assert.ok(html.includes('НУЖНО 2 БОНУС-ЗАКАЗА')&&html.includes('
 assert.ok(html.includes('id="page-ipo"') && html.includes('id="officeEndgameIpo"') && html.includes('data-quick-ipo'), "Rebirth must have its own left-navigation entry and page");
 assert.ok(html.includes('id="page-clan"') && html.includes('id="officeEndgameClan"') && html.includes('data-page="clan"'), "Clan management must live on its own page linked from More navigation");
 assert.ok(!html.includes('id="businessAgencyStaff"') && html.includes('data-agency-hire=') && html.includes('НАЙМ · АГЕНТСТВО'), "Agency hiring must be moved out of Business and into the corporation employee panel");
-assert.ok(html.includes('max-height:min(42vh,420px)') && html.includes('overflow-y:auto'), "The corporation employee roster must have its own scroll area");
+assert.ok(html.includes('office-team.css?v=1') && html.includes('role="region" aria-label="Список сотрудников"'), "The corporation employee roster must have its own scroll area");
 assert.ok(html.includes('#businessOffers>.panel') && html.includes('linear-gradient(150deg,#17263b,#0b1424)'), "Business offer and contract cards must use the dark palette");
 assert.ok(html.includes('data-business-jump="businessOffers"'), "Business hub must expose section navigation");
 assert.ok(html.includes('data-ex-buy='), "Exchange must provide share purchase controls");
