@@ -4686,11 +4686,11 @@ function makeArchitecturalFloorMaterial(tier,n,skinId=state.towerSkinId||"standa
  return material;
 }
 function corporateTowerStyleFor(skin){
- const base={frame:0x202a30,frameBand:0x263239,glass:0x8ba9ae,glassEmissive:0x273b3e,cyan:0x42cfc6,gold:0xd4ad70,warm:0xf4c987,shadow:0x111b21};
- if(skin==="cyberpunk")return {...base,frame:0x101827,frameBand:0x18263e,glass:0x567ca2,glassEmissive:0x1e3268,cyan:0x25dfe7,gold:0xb17bff,warm:0x58e8ed,shadow:0x070b17};
- if(skin==="golden")return {...base,frame:0x594323,frameBand:0x745a31,glass:0xc6aa76,glassEmissive:0x5c421c,cyan:0xe8c66d,gold:0xffd66e,warm:0xffe6a3,shadow:0x211606};
- if(skin==="biotech")return {...base,frame:0xb5c4c0,frameBand:0x859d94,glass:0x9bc9c1,glassEmissive:0x294e3e,cyan:0x61d69a,gold:0xcce7a8,warm:0xe0f3cf,shadow:0x182b22};
- if(skin==="citadel")return {...base,frame:0x252b35,frameBand:0x343b49,glass:0x4a5565,glassEmissive:0x151b26,cyan:0xff4a55,gold:0x8997a9,warm:0xff7780,shadow:0x0b1018};
+ const base={wall:0xf1f0ec,frame:0x202a30,frameBand:0x263239,glass:0x8ba9ae,glassEmissive:0x273b3e,cyan:0x42cfc6,gold:0xd4ad70,warm:0xf4c987,shadow:0x111b21};
+ if(skin==="cyberpunk")return {...base,wall:0x101827,frame:0x101827,frameBand:0x18263e,glass:0x567ca2,glassEmissive:0x1e3268,cyan:0x25dfe7,gold:0xb17bff,warm:0x58e8ed,shadow:0x070b17};
+ if(skin==="golden")return {...base,wall:0x745a31,frame:0x594323,frameBand:0x745a31,glass:0xc6aa76,glassEmissive:0x5c421c,cyan:0xe8c66d,gold:0xffd66e,warm:0xffe6a3,shadow:0x211606};
+ if(skin==="biotech")return {...base,wall:0xb5c4c0,frame:0xb5c4c0,frameBand:0x859d94,glass:0x9bc9c1,glassEmissive:0x294e3e,cyan:0x61d69a,gold:0xcce7a8,warm:0xe0f3cf,shadow:0x182b22};
+ if(skin==="citadel")return {...base,wall:0x343b49,frame:0x252b35,frameBand:0x343b49,glass:0x4a5565,glassEmissive:0x151b26,cyan:0xff4a55,gold:0x8997a9,warm:0xff7780,shadow:0x0b1018};
  return base;
 }
 let CORPORATE_TOWER_STYLE=Object.freeze(corporateTowerStyleFor(state.endgame?.ipo?.selectedSkin||"standard"));
@@ -4869,13 +4869,13 @@ function addRoom3D(){
  }else{
   // Upper-floor perimeter walls have a physical opening where the entrance door is installed.
   const finish=officeFinish();
-  const floorMat=makeArchitecturalFloorMaterial(activeFloorId,n,state.towerSkinId||"standard"),wallMat=mat(CORPORATE_TOWER_STYLE.frame,.43,.24,{envMapIntensity:.72}),slabSize=n+.44;
+  const floorMat=makeArchitecturalFloorMaterial(activeFloorId,n,state.towerSkinId||"standard"),wallMat=mat(CORPORATE_TOWER_STYLE.wall,.86,.04),slabMat=mat(CORPORATE_TOWER_STYLE.frame,.43,.24,{envMapIntensity:.72}),slabSize=n+.44;
   const cityWindowTexture=window.OfficeCityEnvironment?window.OfficeCityEnvironment.createWindowTexture(THREE,tier,Number(activeFloorId)||1,false,canvas=>OfficeLight.paint(canvas,activeFloorId,cityEvening,true)):null;
   const windowBackdropTransforms=[];
   // One continuous slab replaces the separately tinted top finish that produced a second floor colour.
   const slab=new THREE.BoxGeometry(slabSize,.28,slabSize);
   slab.clearGroups();slab.addGroup(0,12,0);slab.addGroup(12,6,1);slab.addGroup(18,18,0);
-  floor=new THREE.Mesh(slab,[wallMat,floorMat]);
+  floor=new THREE.Mesh(slab,[slabMat,floorMat]);
   floor.position.set(n/2,-.14,n/2);floor.receiveShadow=true;floor.castShadow=false;floor.updateMatrix();floor.matrixAutoUpdate=false;threeFloorGroup.add(floor);
   
 const wallH=1.2,wallBase=0,wallHeight=wallH;
@@ -7855,12 +7855,12 @@ function towerBuildOverview(mainStack=false,overviewMode=towerOverviewMode,inclu
  const buildTowerFloor=(floor,index)=>{
   const y=index*FLOOR_SPACING,active=Number(floor.id)===Number(activeFloorId),level=new THREE.Group();
   level.position.set(0,y,0);level.name="BuildingFloor_"+floor.id;level.visible=!(mainStack&&active);root.add(level);
-  const floorEntry={id:Number(floor.id),group:level,gridSize:Math.max(5,Number(floor.gridSize)||5),floorSize:0,wallHeight:FLOOR_WALL_HEIGHT,floorFinish:null,architectureDetails:null,styleMaterials:{frame:[],band:[],glass:[],accent:[],gold:[],warm:[]}};
+  const floorEntry={id:Number(floor.id),group:level,gridSize:Math.max(5,Number(floor.gridSize)||5),floorSize:0,wallHeight:FLOOR_WALL_HEIGHT,floorFinish:null,architectureDetails:null,styleMaterials:{wall:[],frame:[],band:[],glass:[],accent:[],gold:[],warm:[]}};
   floorGroups.push(floorEntry);
   const rememberStyleMaterial=(role,material)=>{if(material&&floorEntry.styleMaterials[role])floorEntry.styleMaterials[role].push(material);return material;};
   const gs=floorEntry.gridSize,floorSize=floorSizeFor(floor),half=floorSize/2;floorEntry.floorSize=floorSize;
   const foundation=makeMat(0x59656b,.88,.08),floorSurface=makeArchitecturalFloorMaterial(Number(floor.id),gs,state.towerSkinId||"standard");
-  const wall=rememberStyleMaterial("band",makeMat(CORPORATE_TOWER_STYLE.frameBand,.38,.35,{envMapIntensity:.68}));
+  const wall=rememberStyleMaterial("wall",makeMat(CORPORATE_TOWER_STYLE.wall,.86,.04));
   const accentColors=[0x83939a,0x39b6c8,0xc39a67,0x43d2cf,0xe2bf78],accent=rememberStyleMaterial("accent",makeMat(accentColors[Math.min(4,Number(floor.id)||0)],.25,.62,{emissive:accentColors[Math.min(4,Number(floor.id)||0)],emissiveIntensity:.42}));
   const compactGarageSite=isGarageOverview&&Number(floor.id)===0;
   const baseWidth=floorSize+.28,baseDepth=compactGarageSite?4.44:floorSize+.28;
@@ -8322,6 +8322,7 @@ function towerBuildOverview(mainStack=false,overviewMode=towerOverviewMode,inclu
   };
   for(const entry of floorGroups){
    const refs=entry.styleMaterials||{};
+   setMaterialColor(refs.wall,style.wall);
    setMaterialColor(refs.frame,style.frame);
    setMaterialColor(refs.band,style.frameBand);
    setMaterialColor(refs.glass,style.glass,style.glassEmissive);
