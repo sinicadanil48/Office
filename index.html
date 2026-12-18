@@ -132,7 +132,7 @@ body.office-main-floor-active:not(.tower-overview-active) #app{background:transp
 <script src="./office-scene-planning.js?v=4"></script>
 <script src="./office-scene-life.js?v=4"></script>
 <script src="./office-scene-interior.js?v=2"></script>
-<script src="./office-scene-light.js?v=5"></script>
+<script src="./office-scene-light.js?v=6"></script>
 <script src="./city-life.js?v=20261218-gardens-v1"></script>
 <script src="./city-light.js?v=20261218-gardens-v1"></script>
 <script src="./city-blocks.js?v=20261218-gardens-v1"></script>
@@ -4487,13 +4487,6 @@ function createWorker3D(parent,desk){
 
  return g;
 }
-const FLOOR_ATMOSPHERES=[
- {bg:"linear-gradient(180deg,#263746 0%,#3b4b57 42%,#202a34 100%)",fog:0x263746,near:16,far:58,ambient:0xd5e1eb,ambientI:.88,key:0xffe5c4,keyI:1.45,fill:0xa8c9e6,fillI:.62},
- {bg:"linear-gradient(180deg,#83b9d4 0%,#b9d6d8 43%,#f1d3a7 100%)",fog:0x9bbbc9,near:34,far:105,ambient:0xfff0d9,ambientI:.92,key:0xffe0ad,keyI:2.25,fill:0x9bdcff,fillI:.82},
- {bg:"linear-gradient(180deg,#17264b 0%,#5b5272 47%,#e6a174 100%)",fog:0x987184,near:38,far:112,ambient:0xffc6a1,ambientI:.74,key:0xffb978,keyI:2.05,fill:0x879bd5,fillI:.62},
- {bg:"linear-gradient(180deg,#080f2c 0%,#17264c 58%,#26385b 100%)",fog:0x17234a,near:42,far:132,ambient:0x9aa9e2,ambientI:.62,key:0x6ce5df,keyI:1.7,fill:0x766dff,fillI:.72},
- {bg:"radial-gradient(ellipse at 50% 78%,rgba(218,157,99,.52) 0%,rgba(87,72,91,.24) 28%,transparent 58%),linear-gradient(180deg,#080d20 0%,#171d38 58%,#49384a 100%)",fog:0x302d46,near:46,far:145,ambient:0xe0d0b8,ambientI:.7,key:0xffd69a,keyI:2.0,fill:0x9ab8df,fillI:.56}
-];
 function envBox(parent,x,y,z,w,h,d,color,emissive=null,opacity=1){
  const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),new THREE.MeshStandardMaterial({color,roughness:.82,metalness:.08,emissive:emissive||0x000000,emissiveIntensity:emissive?1.15:0,transparent:opacity<1,opacity,depthWrite:opacity>=1}));
  m.position.set(x,y+h/2,z);m.castShadow=false;m.receiveShadow=false;parent.add(m);return m;
@@ -4574,7 +4567,7 @@ function refreshOfficeSurfaces(){
  threeFloorGroup.traverse(o=>{if(o.userData.dustMote)threeDustMotes.push(o);});
 }
 function setThreeAtmosphere(tier,n=currentGridSize()){
- const p=activeFloorId?OfficeLight.atmosphere(activeFloorId,cityEvening):FLOOR_ATMOSPHERES[0],now=performance.now();
+ const p=OfficeLight.atmosphere(activeFloorId,cityEvening),now=performance.now();
  threeBackdrop.dataset.tier=String(activeFloorId?1:0);
  OfficeLight.backdrop(threeBackdrop,activeFloorId,cityEvening);
  threeAtmosphereTransition={from:{fog:threeScene.fog.color.clone(),near:threeScene.fog.near,far:threeScene.fog.far,ambient:threeAmbientLight.color.clone(),ambientI:threeAmbientLight.intensity,key:keyLight.color.clone(),keyI:keyLight.intensity,fill:fillLight.color.clone(),fillI:fillLight.intensity},to:{fog:new THREE.Color(p.fog),near:p.near,far:p.far,ambient:new THREE.Color(p.ambient),ambientI:p.ambientI,key:new THREE.Color(p.key),keyI:p.keyI,fill:new THREE.Color(p.fill),fillI:p.fillI},start:now,duration:1050};
@@ -4864,7 +4857,12 @@ function addRoom3D(){
   };
   splitTexturedWall("z",leftWallMat);splitTexturedWall("x",rightWallMat);addGarageRollerDoor(threeFloorGroup,n,wallH);
   threeFloorGroup.userData.basementWalls={entranceOpening:false,garageDoor:true};
-  const windowGlow=new THREE.PointLight(0xffe2bf,.62,4.8,2);windowGlow.position.set(n/2,1.05,.12);threeFloorGroup.add(windowGlow);
+  // Single unshadowed work light over the tool cabinet. ACES stays shared with the offices.
+  const workLight=new THREE.PointLight(0xffba70,cityEvening?1.65:.86,3.8,2);
+  workLight.position.set(.49,1.16,1.75);threeFloorGroup.add(workLight);
+  boxMesh(threeFloorGroup,-.03,1.09,1.75,.066,.085,1.48,mat(0x424e56));
+  boxMesh(threeFloorGroup,.006,1.105,1.75,.012,.044,1.39,
+   mat(0xffdfad,.48,0,{emissive:0xffae55,emissiveIntensity:cityEvening?3:1.55}));
   applyBasementTextures();
  }else{
   // Upper-floor perimeter walls have a physical opening where the entrance door is installed.
@@ -4947,7 +4945,12 @@ const wallH=1.2,wallBase=0,wallHeight=wallH;
  batchOfficeArchitecture(threeFloorGroup);
  if(Number(activeFloorId)>0&&window.OfficeTowerCustomization)window.OfficeTowerCustomization.decorateOfficeFloor(THREE,threeFloorGroup,state.towerSkinId||"standard",n,activeFloorId);
  batchOfficeArchitecture(threeFloorGroup);
- if(activeFloorId)OfficeLight.contacts(THREE,threeFloorGroup,currentLayout().map(objectPlacementBounds).filter(Boolean));
+ const contacts=currentLayout().map(objectPlacementBounds).filter(Boolean);
+ if(!activeFloorId){
+  contacts.push({x:0,y:1,w:.5,h:1.5},{x:n-1.82,y:n-1.8,w:1.64,h:1.6});
+  for(let i=0;i<n;i++)contacts.push({x:i-.2,y:-.16,w:1.4,h:.36},{x:-.16,y:i-.2,w:.36,h:1.4});
+ }
+ OfficeLight.contacts(THREE,threeFloorGroup,contacts);
  officeRoomKey=roomAppearanceKey();
 }
 function createITBranchModel(parent,o,kind){const g=createITBranchPrototype(kind);parent.add(g);g.position.set((Number(o.x)||0)+.5,0,(Number(o.y)||0)+.5);g.rotation.y=(Number(o.rot)||0)*Math.PI/2;return g;}
@@ -8886,7 +8889,7 @@ function renderThreeScene(){
  }
  // Render at the display refresh rate; expensive scene-signature checks are throttled separately.
  if(renderNow-threeLastSceneCheckAt>=500){threeLastSceneCheckAt=renderNow;const sig=getThreeSceneSignature();if(sig!==threeSceneSignature)rebuildThreeScene();}
- const nowMs=performance.now();officeUpdateConstructionPulse(nowMs);updateThreeAtmosphere(nowMs);if(officeIntroCinematic){const k=Math.min(1,Math.max(0,(nowMs-officeIntroCinematic.start)/officeIntroCinematic.duration)),pulse=Math.sin(k*Math.PI);const light=activeFloorId?OfficeLight.atmosphere(activeFloorId,cityEvening):FLOOR_ATMOSPHERES[0];keyLight.intensity=light.keyI+.22*pulse;fillLight.intensity=light.fillI+.08*pulse;threeAmbientLight.intensity=light.ambientI+.07*pulse;threeCameraCacheKey="";updateThreeCamera();}const now=nowMs/1000,frameDt=Math.min(.05,Math.max(.001,(nowMs-(threeLastRenderAt||nowMs-16))/1000));threeLastRenderAt=nowMs;dev3dGameMixers.forEach(m=>m.update(frameDt));dev3dTypingControllers.forEach(r=>r.update(frameDt));dev3dProceduralRigs.forEach(r=>{const t=now+r.phase;r.arms.forEach((b,i)=>{b.rotation.z=Math.sin(t*4+i*.7)*.10;b.rotation.x=Math.sin(t*6+i)*.06;});r.heads.forEach(b=>{b.rotation.x=.035+Math.sin(t*.8)*.025;});});
+ const nowMs=performance.now();officeUpdateConstructionPulse(nowMs);updateThreeAtmosphere(nowMs);if(officeIntroCinematic){const k=Math.min(1,Math.max(0,(nowMs-officeIntroCinematic.start)/officeIntroCinematic.duration)),pulse=Math.sin(k*Math.PI);const light=OfficeLight.atmosphere(activeFloorId,cityEvening);keyLight.intensity=light.keyI+.22*pulse;fillLight.intensity=light.fillI+.08*pulse;threeAmbientLight.intensity=light.ambientI+.07*pulse;threeCameraCacheKey="";updateThreeCamera();}const now=nowMs/1000,frameDt=Math.min(.05,Math.max(.001,(nowMs-(threeLastRenderAt||nowMs-16))/1000));threeLastRenderAt=nowMs;dev3dGameMixers.forEach(m=>m.update(frameDt));dev3dTypingControllers.forEach(r=>r.update(frameDt));dev3dProceduralRigs.forEach(r=>{const t=now+r.phase;r.arms.forEach((b,i)=>{b.rotation.z=Math.sin(t*4+i*.7)*.10;b.rotation.x=Math.sin(t*6+i)*.06;});r.heads.forEach(b=>{b.rotation.x=.035+Math.sin(t*.8)*.025;});});
  if(nowMs-threeLastPreviewUpdateAt>=250){threeLastPreviewUpdateAt=nowMs;threePreviewGroup?.traverse(node=>{const character=node.userData?.character||node.userData?.worker;if(character?.userData?.update)character.userData.update(now);});}
  officeMotionFrame={boxes:new Map(),grid:null};
  try{

@@ -5,7 +5,7 @@ function load(name, api) {
   return vm.runInNewContext(fs.readFileSync("office-scene-" + name + ".js","utf8") + "\n" + api);
 }
 const light = load("light","OfficeLight");
-for (let floor=1; floor<=5; floor++) {
+for (let floor=0; floor<=5; floor++) {
   assert.ok(light.atmosphere(floor,false).keyI > light.atmosphere(floor,true).keyI);
 }
 const shader = { uniforms:{}, vertexShader:"#include <uv_vertex>" };

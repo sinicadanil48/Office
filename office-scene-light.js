@@ -2,12 +2,60 @@
 const OfficeLight = (() => {
   /** @param {number} floor @param {boolean} evening */
   function atmosphere(floor, evening) {
+    if (!floor) return {
+      fog: evening ? 0x916783 : 0xb5d5df, near: 16, far: 58,
+      ambient: evening ? 0xffd5cd : 0xe7efff, ambientI: evening ? .67 : .9,
+      key: evening ? 0xffaf71 : 0xffe1b4, keyI: evening ? 1.16 : 1.85,
+      fill: evening ? 0x9aaeff : 0xb4dcff, fillI: evening ? .85 : .74
+    };
     return {
       fog: evening ? 0x866d92 : 0xb9d8e6, near: 40, far: 85,
       ambient: evening ? 0xffc7ba : 0xfff0de, ambientI: evening ? .44 : .53,
       key: evening ? 0xffb579 : 0xffe6c6, keyI: (evening ? 1.12 : 1.58) + floor * .035,
       fill: evening ? 0x99acff : 0xa2d5ff, fillI: evening ? .55 : .4
     };
+  }
+
+  // Painted in depth order. Keep the same street layout at dusk.
+  function district(c, w, h, horizon, evening, random) {
+    const unit=w/900, ground=horizon+h*.045;
+    c.save();
+    c.translate(0,ground);
+    c.scale(unit,unit);
+    for(let i=0;i<36;i++){
+      const height=60+random()*105;
+      c.fillStyle=evening?"#93667f77":"#779db455";
+      c.fillRect(i*26,-height,34,height);
+    }
+    for(let x=-55;x<920;x+=123){
+      const y=-62-random()*45;
+      c.fillStyle=evening?"#735d78":"#a6bbc1";
+      c.fillRect(x,y,108,-y);
+      c.fillStyle=evening?"#514c6a":"#708fa1";
+      c.fillRect(x+74,y-31,10,26);
+      c.beginPath();c.moveTo(x-7,y);c.lineTo(x+54,y-36);c.lineTo(x+115,y);c.fill();
+      c.fillStyle=evening?"#ffcd90":"#ffebc9";
+      for(let j=0;j<4;j++)c.fillRect(x+14+j*22,y+12,12,19);
+      c.fillStyle=evening?"#424966":"#537d81";
+      c.fillRect(x+103,-110,7,110);
+      for(let j=0;j<7;j++){
+        c.fillStyle=j<4?(evening?"#505675":"#799e91"):(evening?"#414967":"#608688");
+        c.beginPath();c.arc(x+86+random()*42,-125+j*9,19+random()*18,0,Math.PI*2);c.fill();
+      }
+    }
+    c.fillStyle=evening?"#383e5b":"#567783";
+    for(let x=0;x<900;x+=14)c.fillRect(x,-41,12,42);
+    c.fillRect(0,-29,900,5);
+    c.restore();
+    const yard=c.createLinearGradient(0,ground,0,h);
+    yard.addColorStop(0,evening?"#675872":"#88aab0");
+    yard.addColorStop(1,evening?"#171f3c":"#28445c");
+    c.fillStyle=yard;c.fillRect(0,ground,w,h-ground);
+    const mist=c.createLinearGradient(0,horizon*.55,0,ground+h*.13);
+    mist.addColorStop(0,"#ffffff00");
+    mist.addColorStop(.58,evening?"#ffb68040":"#ffebcc70");
+    mist.addColorStop(1,"#fff1d300");
+    c.fillStyle=mist;c.fillRect(0,0,w,h);
   }
 
   /** @param {HTMLCanvasElement} canvas @param {number} floor @param {boolean} evening */
@@ -43,6 +91,7 @@ const OfficeLight = (() => {
         c.fill();
       }
     }
+    if (!floor) return district(c,w,h,horizon,evening,random);
     const fronts = evening ? ["#ac8296","#776482","#4c4a71","#303a58"] : ["#c2cdd1","#9ebac9","#759bb2","#486e88"];
     fronts.forEach((face,layer)=>{
       const scale = (windows ? .016 : .04) * (1+layer*.6);
@@ -93,10 +142,12 @@ const OfficeLight = (() => {
   /** @param {HTMLElement} host @param {number} floor @param {boolean} evening */
   function backdrop(host, floor, evening) {
     host.replaceChildren();
-    host.toggleAttribute("data-sky",floor>0);
-    if (!floor) return;
+    host.toggleAttribute("data-sky",true);
     const canvas = document.createElement("canvas");
     canvas.width=900; canvas.height=1500;
+    if (!floor && host.clientWidth>host.clientHeight) {
+      canvas.width=1500; canvas.height=900;
+    }
     canvas.style.cssText="width:100%;height:100%;object-fit:cover;display:block";
     paint(canvas,floor,evening);
     host.append(canvas);
