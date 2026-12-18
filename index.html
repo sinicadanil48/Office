@@ -1149,7 +1149,8 @@ body.tower-overview-active #threeRoom{z-index:40!important;display:block!importa
  <div class="section-head"><h2>Рейтинг директоров</h2><span id="leaderboardCaption">ТОП · 50 КОМПАНИЙ</span></div>
  <div class="leaderboard-switch" id="leaderboardModes">
   <button type="button" data-leaderboard-mode="prestige" class="active">Престиж</button>
-  <button type="button" data-leaderboard-mode="league">PvP-лига · ELO</button>
+  <button type="button" data-leaderboard-mode="league">ELO · Бой</button>
+  <button type="button" data-leaderboard-mode="cycles">Перерождения</button>
  </div>
  <div class="panel leaderboard-panel" id="leaderboard"></div>
 </section>
@@ -1427,7 +1428,7 @@ window.addEventListener("unhandledrejection",function(e){showOfficeFatal("Unhand
 <script src="./ipoSystem.js?v=20261213-endgame-v3"></script>
 <script src="./clanSystem.js?v=20261217-clan-system-v2"></script>
 <script src="./cityMapSystem.js?v=20261215-holding-economy-v2"></script>
-<script src="./endgame-ui.js?v=20261217-clan-command-v4"></script>
+<script src="./endgame-ui.js?v=ipo-clans-5"></script>
 <script src="./office-clans-client.js?v=20261217-clan-cloud-v3"></script>
 <script src="./tower-customization.js?v=20261215-svg-architecture-v1-panorama2"></script>
 <script src="./office-systems.js?v=6"></script>
@@ -10273,7 +10274,7 @@ function addEventFeed(msg){const feed=$("feed");if(!feed)return;const el=documen
 let leaderboardRefreshInFlight=false;
 async function refreshLeaderboard(){
  if(!db||leaderboardRefreshInFlight)return;leaderboardRefreshInFlight=true;
- try{const cloud=await officeCloudRequest("leaderboard");const prestigeRows={data:cloud.prestigeRows||[]},leagueRows={data:cloud.leagueRows||[]};const merged=new Map();[...(leagueRows.data||[]),...(prestigeRows.data||[])].forEach(record=>merged.set(String(record.id),record));remotePlayers=[...merged.values()];}
+ try{const cloud=await officeCloudRequest("leaderboard");const prestigeRows={data:cloud.prestigeRows||[]},leagueRows={data:cloud.leagueRows||[]};const merged=new Map();[...(cloud.players||[]),...(leagueRows.data||[]),...(prestigeRows.data||[])].forEach(record=>merged.set(String(record.id),record));remotePlayers=[...merged.values()];}
  catch(e){console.warn("Leaderboard unavailable",e);}
  finally{leaderboardRefreshInFlight=false;}
  renderTop();renderCompanies();renderPlayerProfile();
@@ -11698,7 +11699,8 @@ $("leaderboard").addEventListener("click",event=>{
  if(event.target.closest("[data-retry-league]")){leagueError=false;towerBattleLiveLeaderboardFetchedAt=0;renderTop();}
 });
 function renderTop(){
- const leagueMode=leaderboardMode==="league",now=Date.now();
+ const leagueMode=leaderboardMode==="league",now=Date.now(),cyclesMode=leaderboardMode==="cycles";
+ const cycles=end=>Math.min(100000,Math.max(0,Math.floor(Number(end?.ipo?.cycles)||0)));
  if(leagueMode&&towerBattleLiveClient&&tgUser&&tg?.initData){
   if(!towerBattleLiveLeaderboardFetching&&now-towerBattleLiveLeaderboardFetchedAt>15000)refreshLiveLeague();
   if(!towerBattleLiveLeaderboard||leagueError){
@@ -11716,7 +11718,7 @@ function renderTop(){
   income:0,prestige:0,peace:false,updated:Date.parse(p.updated_at||""),isOwn:String(p.player_id)===String(playerId)
  })):source.map(p=>{
   const decoded=decodeCloudLayout(p.layout,floorTier),rating=towerBattleRemoteRating(p),power=leagueMode?towerBattleRemotePower(p):null,updated=Date.parse(p.updated_at||"");
-  return {id:String(p.id),nick:p.username||("Директор "+String(p.id).slice(-4)),score:leagueMode?rating:(Number(p.prestige)||0),rating,power,income:Number(p.income)||0,prestige:Number(p.prestige)||0,peace:p.mode!=="compete",updated,isOwn:String(p.id)===playerId,layout:decoded.layout,profile:decoded,towerSkinId:decoded.towerSkinId,gridSize:decoded.gridSize,floorTier:decoded.floorTier};
+  return {id:String(p.id),nick:p.username||("Директор "+String(p.id).slice(-4)),score:leagueMode?rating:cyclesMode?cycles(decoded.endgame):(Number(p.prestige)||0),rating,power,income:Number(p.income)||0,prestige:Number(p.prestige)||0,peace:p.mode!=="compete",updated,isOwn:String(p.id)===playerId,layout:decoded.layout,profile:decoded,towerSkinId:decoded.towerSkinId,gridSize:decoded.gridSize,floorTier:decoded.floorTier};
  });
  if(!all.some(p=>p.isOwn))all.push({
   id:playerId,nick:player,score:leagueMode?(towerBattleLiveProfile?.rating||normalizeTowerBattleState(state.towerBattle).rating):companyPrestigeFor(),
@@ -11724,9 +11726,13 @@ function renderTop(){
   income:companyIncomeFor(),prestige:companyPrestigeFor(),peace:state.peace,updated:now,isOwn:true,
   layout:state.layout,gridSize,floorTier
  });
+ for(const row of all){
+  row.cycles=cycles(row.isOwn?state.endgame:row.profile?.endgame);
+  if(cyclesMode)row.score=row.cycles;
+ }
  all.sort((a,b)=>b.score-a.score||a.nick.localeCompare(b.nick,"ru"));
  const modes=$("leaderboardModes");if(modes)modes.querySelectorAll("[data-leaderboard-mode]").forEach(button=>button.classList.toggle("active",button.dataset.leaderboardMode===leaderboardMode));
- const caption=$("leaderboardCaption");if(caption)caption.textContent=leagueMode?"СВЕЖИЕ УЧАСТНИКИ · ELO":"ТОП · 50 КОМПАНИЙ";
+ const caption=$("leaderboardCaption");if(caption)caption.textContent=cyclesMode?"IPO · СРЕДИ ЗАГРУЖЕННЫХ КОМПАНИЙ":leagueMode?"СВЕЖИЕ УЧАСТНИКИ · ELO":"ТОП · 50 КОМПАНИЙ";
  const visible=all.slice(0,50);
  $("leaderboard").innerHTML=visible.map((p,i)=>{
   const details=leagueMode
@@ -11734,14 +11740,14 @@ function renderTop(){
    :((p.peace?"Мирный":"В лиге небоскрёбов")+" · "+money(p.income)+"/сек");
   const freshness=leagueMode&&Number.isFinite(p.updated)?Math.max(0,Math.floor((now-p.updated)/3600000)):0;
   const freshLabel=leagueMode?(freshness<1?" · онлайн-снимок":" · "+(freshness<24?freshness+" ч.":Math.floor(freshness/24)+" дн.")+" назад"):"";
-  const score=leagueMode?p.rating+" ELO":p.prestige+" ★";
+  const score=cyclesMode?String(p.cycles)+" IPO":leagueMode?p.rating+" ELO":p.prestige+" ★";
   const inspect=p.isOwn?"":'<button class="inspect" data-inspect="'+escapeHtml(p.id)+'">Перейти в офис игрока</button>';
   const challenge="";
-  return '<div class="player"><div class="rank">#'+(i+1)+'</div><div><b>'+(p.isOwn?"★ ":"")+escapeHtml(p.nick)+'</b><small>'+details+freshLabel+'</small>'+inspect+challenge+'</div><div class="score">'+score+'</div></div>';
+  return '<div class="player"><div class="rank">#'+(i+1)+'</div><div><b>'+(p.isOwn?"★ ":"")+escapeHtml(p.nick)+'</b>'+(!leagueMode&&!cyclesMode?'<span class="cycleBadge">↻ '+p.cycles+' IPO</span>':'')+'<small>'+details+freshLabel+'</small>'+inspect+challenge+'</div><div class="score">'+score+'</div></div>';
  }).join("")||'<div class="empty-note">'+(leagueMode?"Пока нет свежих директоров в PvP-лиге. Переключись в соревновательный режим и обнови профиль.":"Пока нет игроков.")+'</div>';
 }
 function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
-$("leaderboardModes")?.addEventListener("click",e=>{const button=e.target.closest("[data-leaderboard-mode]");if(!button)return;leaderboardMode=button.dataset.leaderboardMode==="league"?"league":"prestige";renderTop();haptic();});
+$("leaderboardModes")?.addEventListener("click",e=>{const button=e.target.closest("[data-leaderboard-mode]");if(!button)return;leaderboardMode=button.dataset.leaderboardMode;renderTop();haptic();});
 function officeMockGuestProfile(id){
  const definitions={
   training_cadet:{username:"pulse_cadet",floors:1,skin:"standard",accessories:["entrance"],prestige:1800,balance:8500},
@@ -12863,10 +12869,10 @@ rebuildThreeScene=function(){
 
 // Tower interaction controller shares the application IIFE so it can access the private 3D scene state.
 function endgameResetCompany(startAt="floor1",capital=2500){
- const persistent=state.endgame,battle=state.towerBattle;
+ const persistent=state.endgame,battle=state.towerBattle,ownedStyles=[...(state.unlockedTowerSkins||[])];
  const campaignProgress=state.campaignProgress&&typeof state.campaignProgress==="object"&&!Array.isArray(state.campaignProgress)?{...state.campaignProgress}:{};
  resetCorporateProgressState();
- state.endgame=persistent;state.towerBattle=battle;state.campaignProgress=campaignProgress;state.balance=Math.max(2500,Math.floor(Number(capital)||2500));state.prestige=0;state.totalEarned=0;
+ state.endgame=persistent;state.towerBattle=battle;state.campaignProgress=campaignProgress;state.unlockedTowerSkins=ownedStyles;state.balance=Math.max(2500,Math.floor(Number(capital)||2500));state.prestige=0;state.totalEarned=0;
  // Every IPO begins on the first built office floor, regardless of old callers passing "garage".
  // The garage is reserved exclusively for a new player's first corporate cycle.
  floorLayouts={1:[]};buildingFloors=[{id:1,name:"Этаж 1",label:"ЭТАЖ 01",type:"office",gridSize:7,createdAt:Date.now(),built:true}];activeFloorId=1;gridSize=7;floorTier=1;
@@ -12924,9 +12930,9 @@ officeEndgameIpo=window.OfficeIPOSystem.create({
  getState:()=>state,save,onChange:officeEndgameRefresh,toast,
  hasPenthouse:()=>buildingFloors.some(f=>Number(f?.id)===5&&f.built!==false),
  getMetrics:()=>{
-  const objects=companyAllObjects(),wins=Number(normalizeTowerBattleState(state.towerBattle).rankedWins)||0;
+  const objects=companyAllObjects(),wins=Number(towerBattleLiveProfile?.wins??normalizeTowerBattleState(state.towerBattle).rankedWins)||0;
   const furnitureValue=objects.reduce((sum,o)=>sum+Math.max(0,Number(TYPES[o.type]?.cost)||0)*Math.max(1,Number(o.level)||1),0);
-  return {furnitureValue,averageLevel:objects.length?objects.reduce((s,o)=>s+Math.max(1,Number(o.level)||1),0)/objects.length:1,rankedWins:wins,elo:Number(state.towerBattle?.rating)||1000};
+  return {furnitureValue,averageLevel:objects.length?objects.reduce((s,o)=>s+Math.max(1,Number(o.level)||1),0)/objects.length:1,rankedWins:wins,elo:Number(towerBattleLiveProfile?.rating??state.towerBattle?.rating)||1000};
  },
  resetCompany:endgameResetCompany,applySkin:applyEndgameTowerSkin
 });
@@ -14399,6 +14405,14 @@ html body #app #page-development.active #growthList #devMapDetail{position:stati
 #page-tasks [hidden]{display:none!important}
 #page-tasks [data-task-open-contracts]{width:100%;margin-top:14px}
 #taskReceipt:not(:empty){display:block;color:#89ecc2;background:#123837;padding:12px;border-radius:12px;margin:10px 0}
+</style>
+<style>
+#page-top #leaderboardModes{display:flex;flex-wrap:wrap;gap:6px}
+#page-top #leaderboardModes button{flex:1 1 auto;min-height:42px}
+.cycleBadge{display:inline-block;margin:4px 6px;padding:3px 6px;border-radius:8px;color:#97e1d3;background:#163e45;font-size:11px}
+#officeEndgameIpo .ipoPreview{display:grid;gap:12px;font-size:14px;line-height:1.5}
+.ipoPreview strong{color:#8deacf;font-size:18px}
+.ipoPreview b{display:block;color:#ffdd98;margin-bottom:3px}
 </style>
 </body>
 </html>

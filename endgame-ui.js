@@ -125,17 +125,19 @@
    }).join("");
    const lastDeal=getEnd().ipo?.lastDeal;
    const built=Number(services.getProgress?.()?.built)||0,maxFloors=Number(services.getProgress?.()?.max)||5;
-   const capitalTarget=Number(ipo.MIN_CAPITAL)||250000,balance=getBalance();
+   const capitalTarget=status.minimumCapital||ipo.MIN_CAPITAL,balance=offer.balance;
    const goalPercent=Math.round((Math.min(1,built/Math.max(1,maxFloors))+Math.min(1,balance/capitalTarget))*50);
    const goal=goalPanel({kicker:"ЦЕЛЬ ПЕРЕРОЖДЕНИЯ",title:"Подготовить корпорацию к IPO",description:status.ready?"Условия выполнены. Можно провести IPO и начать новый корпоративный цикл.":"Постройте физический этаж 05 · Пентхаус и накопите установленный капитал.",percent:goalPercent,meta:"Этажи "+built+"/"+maxFloors+" · капитал "+money(balance)+"/"+money(capitalTarget),complete:status.ready});
-   const ipoPurpose='<div class="eg-card"><div class="eg-card-title">ЗАЧЕМ НУЖНО ПЕРЕРОЖДЕНИЕ</div><div class="eg-muted">IPO — обмен развитой компании на постоянный престиж. Оценка учитывает капитал, мебель и её уровень, победы лиги и ELO; за неё начисляются ★ Престижа и новые акции. За ★ покупаются вечные бонусы к доходу, строительству, мебели, атаке, защите и числу контрактов. После IPO текущий баланс, мебель и этажи сбрасываются, но ★, акции, перки, открытые архитектуры, клан и контроль районов сохраняются. Каждый следующий цикл повышает стартовый капитал.</div></div>';
-   return goal+ipoPurpose+'<div class="eg-card"><div class="eg-card-title">ФОНДОВЫЙ РЫНОК · ПЕРЕРОЖДЕНИЕ</div><div class="eg-ipo-hero"><div><small>ПОЖИЗНЕННЫЕ ЗВЁЗДЫ ПРЕСТИЖА</small><strong>'+stars(status.lifetimeStars)+'</strong><span>Цикл корпорации №'+(status.cycles+1)+' · Этажи '+built+' / '+maxFloors+'</span></div><div class="eg-orbit"><b>'+status.cycles+'</b> IPO</div></div>'+
-    '<div class="eg-kpis"><div><small>СВОБОДНЫЕ ★ ДЛЯ ПЕРКОВ</small><b>'+status.availableStars.toLocaleString("ru-RU")+'</b></div><div><small>НАКОПЛЕНО АКЦИЙ</small><b>'+status.shares.toLocaleString("ru-RU")+'</b></div><div><small>ГЛОБАЛЬНЫЙ МНОЖИТЕЛЬ</small><b>×'+(1+status.lifetimeStars*.15).toFixed(2)+'</b></div><div><small>СТАРТОВЫЙ КАПИТАЛ</small><b>'+money(getEnd().ipo?.startupCapital||2500)+'</b></div></div>'+
-    '<div class="eg-card-title">ПРЕДПРОСМОТР СДЕЛКИ</div><div class="eg-deal"><div><small>ВЫ ПОЛУЧИТЕ</small><strong>+'+offer.stars+' ★</strong><span>Новые акции после листинга</span></div><div><small>ВЫПУСК АКЦИЙ</small><b>+'+offer.shares.toLocaleString("ru-RU")+'</b><span>Стартовый капитал '+money(offer.startCapital)+'</span></div></div>'+
+   const factor=count=>root.OfficeEndgameStore.modifiers({ipo:{lifetimeStars:count}}).incomeMultiplier.toFixed(2);
+   const unlock=offer.firstSkin?(" · стиль "+(offer.firstSkin==="cyberpunk"?"Киберпанк":"Золотой Эмират")):"";
+   const ipoPurpose='<section class="eg-card ipoPreview"><div class="eg-card-title">ЗАЧЕМ НУЖНО ПЕРЕРОЖДЕНИЕ</div>'+
+    '<div><b>Что получите за IPO №'+offer.nextCycle+'</b><strong>+'+stars(offer.stars)+' · +'+offer.shares.toLocaleString("ru-RU")+' акций</strong><br>Доход от звёзд ×'+factor(status.lifetimeStars)+' → ×'+factor(offer.nextLifetime)+unlock+'</div>'+
+    '<div><b>Что сбросится</b>Деньги, мебель, команда, контракты, карта развития и этажи. Новый старт на этаже 01 с '+money(offer.startCapital)+'.</div>'+
+    '<div><b>Что останется навсегда</b>Звёзды, акции, купленные перки и открытые стили. IPO сохраняет ELO, кампанию и членство в клане.</div></section>';
+   return goal+ipoPurpose+'<div class="eg-card"><div class="eg-card-title">Завершено IPO · '+status.cycles+' · '+stars(status.lifetimeStars)+' · '+status.shares.toLocaleString("ru-RU")+' акций</div>'+
     '<div class="eg-breakdown"><span>Капитал всего <b>'+money(offer.balance)+'</b></span><span>Свободные средства <b>'+money(offer.freeCash)+'</b></span><span>Резерв ликвидности <b>'+money(offer.liquidityReserve)+'</b></span><span>Мебель <b>'+money(offer.furnitureValue)+'</b></span><span>Победы лиги <b>'+offer.rankedWins+'</b></span><span>ELO <b>'+offer.elo+'</b></span><span>Средний уровень мебели <b>'+offer.averageLevel.toFixed(1)+'</b></span></div>'+
     eligibility+'<div class="eg-status"><i class="ready"></i><b>Новый цикл начнётся на этаже 01</b><small>Первый офис строится автоматически. Возвращаться в гараж не нужно.</small></div>'+
-    (eligible?'<button type="button" class="eg-primary" data-eg-ipo>ПРОВЕСТИ IPO · ПЕРЕРОДИТЬ КОРПОРАЦИЮ</button>':'<div class="eg-membership-empty">Кнопка IPO откроется после постройки физического этажа 05 · Пентхаус и накопления капитала не менее '+money(ipo.MIN_CAPITAL||250000)+'.</div>')+
-    '<div class="eg-warning">IPO обнуляет баланс, этажи и текущую компанию. Пожизненные ★, акции, перки клана и архитектурные стили сохраняются. Новый цикл автоматически начинается на первом этаже офиса.</div>'+
+    (eligible?'<button type="button" class="eg-primary" data-eg-ipo>ПРОВЕСТИ IPO · ПЕРЕРОДИТЬ КОРПОРАЦИЮ</button>':'<div class="eg-membership-empty">Кнопка IPO откроется после постройки физического этажа 05 · Пентхаус и накопления капитала не менее '+money(capitalTarget)+'.</div>')+
     (lastDeal?'<div class="eg-list-row"><span>Последнее IPO · '+dateTime(lastDeal.at)+'</span><b>Цикл '+lastDeal.cycle+' · +'+lastDeal.stars+' ★</b></div>':"")+
    '</div><div class="eg-card"><div class="eg-card-title">ДРЕВО АКЦИОНЕРОВ · ВЕЧНЫЕ ПЕРКИ</div><div class="eg-perk-balance"><b>Свободно '+status.availableStars+' ★</b><span>Потрачено '+status.spentStars+' ★ · заработано '+status.lifetimeStars+' ★</span></div><div class="eg-perk-list">'+perks+'</div></div>'+
    '<div class="eg-card eg-architecture-note"><div class="eg-card-title">АРХИТЕКТУРА КОРПОРАЦИИ</div><div class="eg-muted">Внешний вид небоскрёба и архитектурные стили настраиваются отдельно во вкладке «Башня» → «Архитектура». Выбранный стиль применяется к 3D-башне и PvP-арене.</div></div>';
@@ -333,7 +335,7 @@
    const perk=target.closest("[data-eg-perk]");if(perk){ipo.buyPerk(perk.dataset.egPerk);render();return;}
    const ipoButton=target.closest("[data-eg-ipo]");if(ipoButton){
     const status=ipo.getStatus();
-    if(status.ready)confirmAction("Провести IPO?","Баланс, мебель и текущие этажи будут сброшены. Пожизненные звёзды, акции, перки и скины сохранятся.",()=>{ipo.perform();activeTab="ipo";},"Провести IPO",true);
+    if(status.ready)confirmAction("Провести IPO?","Начать цикл с "+money(status.preview.startCapital)+" на этаже 01 и получить +"+stars(status.preview.stars)+"? Текущие этажи, мебель, деньги, команда и развитие будут сброшены. Отменить IPO нельзя.",()=>{ipo.perform();activeTab="ipo";},"Провести IPO",true);
     return;
    }
    const join=target.closest("[data-eg-join]");if(join){
