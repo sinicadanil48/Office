@@ -1,0 +1,43 @@
+#towerBattleMode {
+ --north:calc(max(env(safe-area-inset-top,0px),var(--tg-safe-area-inset-top,0px)) + var(--tg-content-safe-area-inset-top,0px));
+ --south:calc(max(env(safe-area-inset-bottom,0px),var(--tg-safe-area-inset-bottom,0px)) + var(--tg-content-safe-area-inset-bottom,0px));
+ --west:calc(10px + var(--tg-safe-area-inset-left,0px) + var(--tg-content-safe-area-inset-left,0px));
+ --east:calc(10px + var(--tg-safe-area-inset-right,0px) + var(--tg-content-safe-area-inset-right,0px));
+ box-sizing:border-box;height:100dvh!important;overflow:hidden!important;
+ padding:var(--north) var(--east) calc(8px + var(--south)) var(--west)!important;
+}
+#towerBattleMode .tb-mode-shell{height:100%!important;min-height:0}
+#towerBattleMode .tb-mode-header{min-height:44px!important;padding:4px 0!important}
+#towerBattleMode .tb-mode-brand strong{font-size:clamp(11px,3.7vw,16px)!important}
+#towerBattleMode .tb-battle-view:not(.active){display:none!important}
+#towerBattleMode .tb-compact-lobby.active{flex:1;min-height:0;gap:8px;padding:0!important;overflow:hidden}
+#towerBattleMode .tb-lobby-compact-top{padding:7px 10px!important}
+#towerBattleMode .tb-lobby-compact-top small{display:none}
+#towerBattleMode .tb-lobby-league-copy b,#tbLobbyRank{font-size:15px!important}
+#towerBattleMode #tbLeagueNext,#towerBattleMode #tbLobbyStreak{font-size:10px;color:#afd1e0}
+#towerBattleMode .tb-lobby-participation{padding:0!important;background:none;border:0}
+#towerBattleMode .tb-lobby-participation>div{flex:1 1 auto!important;text-align:center}
+#towerBattleMode #tbPvPModeCopy{font-size:10px}
+#towerBattleMode .tb-lobby-participation button{font-size:10px;min-height:34px;padding:0 7px}
+#towerBattleMode .tb-lobby-preview-card{position:relative;flex:1 1 0!important;min-height:0!important}
+#towerBattleMode #tbLobbyPreview{position:absolute;inset:0;touch-action:none}
+#tbLobbyPreview canvas{touch-action:none;cursor:grab}
+#towerBattleMode .tb-lobby-preview-heading,#towerBattleMode .tb-lobby-preview-stats{
+ position:absolute;z-index:2;left:0;right:0;pointer-events:none;background:linear-gradient(#041123ed,transparent);
+ padding:12px!important;font-size:11px!important
+}
+#towerBattleMode .tb-lobby-preview-heading b{color:#bfd2de;font-size:9px}
+#towerBattleMode .tb-lobby-preview-stats{bottom:0;background:linear-gradient(transparent,#051325 60%);padding:24px 3px 8px!important}
+#towerBattleMode .tb-lobby-preview-stats small{font-size:8px!important}
+#towerBattleMode .tb-lobby-preview-stats b{font-size:14px!important}
+#towerBattleMode .tb-lobby-actions{grid-template-columns:repeat(2,minmax(0,1fr));gap:5px 8px}
+#towerBattleMode .tb-lobby-actions button{display:flex!important;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:56px!important;padding:5px!important;border-radius:15px}
+#towerBattleMode .tb-lobby-actions button b{font-size:16px!important;letter-spacing:0}
+#towerBattleMode .tb-lobby-actions button small{font-size:10px!important;color:inherit;opacity:.82}
+#towerBattleMode #tbBattlePracticeButton{background:linear-gradient(120deg,#115369,#10354e);border:1px solid #45c6df;color:#d9ffff}
+#towerBattleMode #tbBattleQueueHint{grid-column:1/-1;text-align:center;font-size:10px;padding:0}
+#tbHistorySheet{width:min(94%,540px);max-height:70dvh;margin:auto auto var(--south);background:#0b1c2a;color:white;border:1px solid #325068;border-radius:22px 22px 0 0}
+#tbHistorySheet::backdrop{background:#010810bb}
+#tbHistorySheet form{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+#tbHistorySheet button{width:44px;height:44px;color:white;background:#19394d;border:0;border-radius:50%;font-size:24px}
+#towerBattleMode #tbBattleFindButton:disabled{opacity:.78;filter:saturate(.6)}

@@ -907,7 +907,7 @@ body.tower-overview-active #threeRoom{z-index:40!important;display:block!importa
 .tb-lobby-preview-stats b{margin-top:3px;font-size:12px;color:#e6f0ee;font-variant-numeric:tabular-nums}
 .tb-lobby-preview-stats>div:nth-child(1) b{color:#8ee4d5}.tb-lobby-preview-stats>div:nth-child(2) b{color:#ffb1a2}.tb-lobby-preview-stats>div:nth-child(3) b{color:#e4c995}
 .tb-lobby-actions{flex:0 0 auto;display:grid;grid-template-columns:minmax(0,1fr) minmax(125px,.47fr);gap:7px}
-.tb-lobby-find{grid-column:1/-1;min-height:54px;margin:0}
+.tb-lobby-find{min-height:54px;margin:0}
 .tb-lobby-find .tb-button-icon{font-size:22px}
 .tb-lobby-practice{min-height:43px;display:grid;grid-template-columns:18px 1fr;grid-template-rows:auto auto;align-items:center;column-gap:5px;margin:0;padding:6px 9px}
 .tb-lobby-practice>span{grid-row:1/3;font-size:18px}
@@ -1322,6 +1322,10 @@ body.tower-overview-active #threeRoom{z-index:40!important;display:block!importa
 </div>
 <div id="towerBattleMode" class="tower-battle-mode-screen" aria-hidden="true">
  <div class="tb-mode-glow tb-mode-glow-one"></div><div class="tb-mode-glow tb-mode-glow-two"></div><div class="tb-mode-grid"></div>
+ <dialog id="tbHistorySheet" class="tb-lobby-history-panel" aria-label="История матчей">
+ <form method="dialog"><strong>Последние матчи · <span id="tbHistoryCount"></span></strong><button aria-label="Закрыть">×</button></form>
+ <div id="tbLobbyHistory"><div class="tb-history-empty">История матчей появится после первого боя.</div></div>
+ </dialog>
  <div class="tb-mode-shell">
   <header class="tb-mode-header">
    <button class="tb-icon-button" type="button" data-battle-close aria-label="Назад в игру"><svg viewBox="0 0 24 24"><path d="M15 18 9 12l6-6"/><path d="M10 12h10"/></svg></button>
@@ -1337,12 +1341,12 @@ body.tower-overview-active #threeRoom{z-index:40!important;display:block!importa
   </div>
   <div class="tb-lobby-league-track"><i id="tbLeagueFill"></i></div>
   <div class="tb-lobby-participation" id="tbLeagueEntry">
-   <div><small>УЧАСТИЕ В РЕЙТИНГЕ</small><b id="tbPvPModeCopy">МИРНЫЙ РЕЖИМ · РЕЙТИНГ ЗАКРЫТ</b></div>
+   <button type="button" id="tbHistoryOpen">История</button><div><small>УЧАСТИЕ В РЕЙТИНГЕ</small><b id="tbPvPModeCopy">МИРНЫЙ РЕЖИМ · РЕЙТИНГ ЗАКРЫТ</b></div>
    <button id="tbPvPModeToggle" type="button">ВСТУПИТЬ В ЛИГУ</button>
   </div>
  </div>
  <div class="tb-lobby-preview-card">
-  <div class="tb-lobby-preview-heading"><span>ВАША БАШНЯ</span><b>3D · LIVE BLUEPRINT</b><span id="tbLobbyPower">— МОЩЬ</span></div>
+  <div class="tb-lobby-preview-heading"><span>ВАША БАШНЯ</span><b>↔ ВРАЩАЙТЕ</b><span id="tbLobbyPower">— МОЩЬ</span></div>
   <div id="tbLobbyPreview" class="tb-lobby-preview"><canvas aria-label="Трёхмерный предпросмотр вашей корпоративной башни"></canvas><div class="tb-lobby-preview-glow"></div></div>
   <div class="tb-lobby-preview-stats">
    <div><small>АТАКА</small><b id="tbPowerAttack">—</b></div>
@@ -1353,14 +1357,11 @@ body.tower-overview-active #threeRoom{z-index:40!important;display:block!importa
   </div>
  </div>
  <div class="tb-lobby-actions">
-  <button class="tb-primary-button tb-lobby-find" id="tbBattleFindButton" type="button"><span class="tb-button-icon">⚔</span><span><b>НАЙТИ СОПЕРНИКА (PvP)</b><small>ЖИВОЙ РЕЙТИНГОВЫЙ МАТЧ · 20–25 СЕК</small></span><svg viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></svg></button>
-  <button class="tb-practice-button tb-lobby-practice" id="tbBattlePracticeButton" type="button"><span>◈</span><b>ТРЕНИРОВКА С ИИ</b><small>Без изменения ELO</small></button>
+  <button class="tb-primary-button tb-lobby-find" id="tbBattleFindButton" type="button"><b>Начать бой</b><small>Рейтинг · PvP</small></button>
+  <button class="tb-practice-button tb-lobby-practice" id="tbBattlePracticeButton" type="button"><b>Играть с ИИ</b><small>Без изменения ELO</small></button>
   <div class="tb-queue-hint" id="tbBattleQueueHint">Включите рейтинговый режим, чтобы искать реальные корпорации.</div>
  </div>
- <details class="tb-history-panel tb-lobby-history-panel">
-  <summary><span>ПОСЛЕДНИЕ МАТЧИ</span><b id="tbHistoryCount">0 БОЁВ</b><i>⌄</i></summary>
-  <div id="tbLobbyHistory"><div class="tb-history-empty">История матчей появится после первого боя.</div></div>
- </details>
+
 </section>
 <section class="tb-battle-view" data-battle-view="searching">
    <div class="tb-search-screen">
@@ -1501,7 +1502,7 @@ window.addEventListener("unhandledrejection",function(e){showOfficeFatal("Unhand
 <script src="./tower-battles.js?v=20261212-counterstrike-hit-routing-v8"></script>
 <script src="./tower-battle-arena.js?v=20261214-canvas-arena-60fps"></script>
 <script src="./tower-battle-realtime.js?v=20261213-hp-only-v2"></script>
-<script src="./tower-battle-three.js?v=20261214-shared-tower-profile-v9"></script>
+<script src="./tower-battle-three.js?v=duel-1"></script>
 <script src="./tower-battle-live.js?v=20261212-classes-abilities-v1"></script>
 <script src="./endgame-store.js?v=20261217-clan-data-v1"></script>
 <script src="./ipoSystem.js?v=20261213-endgame-v3"></script>
@@ -10313,6 +10314,7 @@ let towerBattleLiveQueuePolling=0,towerBattleLiveStatePolling=0,towerBattleLiveU
 let towerBattleLiveActionRound=0,towerBattleLiveAction={attack:"assault",defense:"bastion"},towerBattleLiveSubmitting=false;
 function towerBattleSetView(view){
  const root=$("towerBattleMode");if(!root)return;
+ if(view!=="lobby")$("tbHistorySheet").close();
  towerBattleMenuPhase=view;
  const active=!document.hidden&&root.classList.contains("show");
  towerBattlePreviewController?.setActive(view==="lobby"&&active);
@@ -11200,6 +11202,7 @@ function towerBattleArenaVisibility(){
  }
 }
 let towerBattlePreviewController=null;
+$("tbHistoryOpen").onclick=()=>$("tbHistorySheet").showModal();
 function towerBattleRealtimeStateForMatch(match){
  const raw=match?.combatState||{},one=match?.you==="one",ownCooldowns=one?raw.player_one_cooldowns:raw.player_two_cooldowns,rivalCooldowns=one?raw.player_two_cooldowns:raw.player_one_cooldowns;
  const ownShield=one?raw.player_one_shield_until:raw.player_two_shield_until,rivalShield=one?raw.player_two_shield_until:raw.player_one_shield_until;
@@ -11270,12 +11273,12 @@ function towerBattleRenderLobby(){
  set("tbPowerAttack",Number(power.attack||0).toLocaleString("ru-RU"));set("tbPowerDefense",Number(power.defense||0).toLocaleString("ru-RU"));
  set("tbPowerFloors",Number(power.metrics?.floors||0));set("tbPowerTechnology",Number(power.metrics?.developmentNodes||0));set("tbPowerUpgrades",Number(power.metrics?.upgradeLevels||0));
  entry?.classList.toggle("joined",joined);
- set("tbPvPModeCopy",joined?"РЕЙТИНГОВЫЙ РЕЖИМ АКТИВЕН":"МИРНЫЙ РЕЖИМ · РЕЙТИНГ ЗАКРЫТ");
+ set("tbPvPModeCopy",joined?"В лиге":"Мирный режим");
  const toggle=$("tbPvPModeToggle");if(toggle)toggle.textContent=joined?"ВЫЙТИ ИЗ ЛИГИ":"ВСТУПИТЬ В ЛИГУ";
  if(find)find.disabled=!canFight||!joined||!tgUser||!tg?.initData;
  if(practice)practice.disabled=!canFight;
  const progress=window.OfficeTowerBattles?.leagueProgress(rating);
- if(progress){set("tbLeagueName",progress.league.name.toUpperCase()+" · "+rating.toLocaleString("ru-RU")+" ELO");set("tbLeagueNext",progress.next?"До "+({"Новичок":"Новичка","Бронза":"Бронзы","Серебро":"Серебра","Золото":"Золота","Платина":"Платины","Алмаз":"Алмаза","Мастер":"Мастера"}[progress.next.name]||progress.next.name)+": "+progress.pointsToNext+" ELO":"ВЕРХНЯЯ ЛИГА");const fill=$("tbLeagueFill");if(fill)fill.style.width=Math.round(progress.progress*100)+"%";}
+ if(progress){set("tbLeagueName",progress.league.name.toUpperCase());set("tbLeagueNext",progress.next?"До следующего ранга: "+progress.pointsToNext+" ELO":"Верхняя лига");const fill=$("tbLeagueFill");if(fill)fill.style.width=Math.round(progress.progress*100)+"%";}
  const hint=$("tbBattleQueueHint");
  if(hint)hint.textContent=!canFight?"БОЙ ДОСТУПЕН ПОСЛЕ ПЕРЕХОДА ИЗ ГАРАЖА НА ПЕРВЫЙ ЭТАЖ ОФИСА":!joined?"Вступите в лигу для поиска реальных игроков.":(!tgUser||!tg?.initData?"Откройте игру внутри Telegram для рейтингового PvP.":"Вы готовы к подбору соперника.");
  towerBattleRenderHistory(battle);
@@ -11468,7 +11471,7 @@ function closeTowerBattleMode(){
  towerBattleSearchToken++;if(towerBattleSearchInterval){clearInterval(towerBattleSearchInterval);towerBattleSearchInterval=0;}
  towerBattleArenaController?.destroy();towerBattleArenaController=null;towerBattleLiveStopSync();
  towerBattleLiveArenaController?.destroy();towerBattleLiveArenaController=null;towerBattleLiveArenaPlayedRounds=0;
- towerBattlePreviewController?.destroy();towerBattlePreviewController=null;
+ $("tbHistorySheet").close();towerBattlePreviewController?.destroy();towerBattlePreviewController=null;
  const root=$("towerBattleMode");if(root){root.classList.remove("show");root.setAttribute("aria-hidden","true");}
  document.body.classList.remove("tower-battle-open");const app=$("app");if(app){app.inert=false;app.removeAttribute("aria-hidden");}
  $(".battle-nav-btn")?.classList.remove("active");towerBattleMenuPhase="closed";towerBattleCurrentMatch=null;
@@ -14389,30 +14392,6 @@ html body #app>.bottom-nav .tower-overview-nav-btn svg{width:22px;height:22px}
 #page-development .dev-map-legend{position:relative!important;left:auto!important;right:auto!important;bottom:auto!important;flex:0 0 auto!important;margin:6px 9px!important}
 #page-development #devMapDetail{position:absolute!important;left:9px!important;right:9px!important;bottom:40px!important;top:auto!important;width:auto!important;max-width:none!important;max-height:24%!important;overflow:auto!important;z-index:9!important}
 @media(max-height:700px){#page-development .dev-map-status{margin-top:4px!important}#page-development .dev-map-viewport{min-height:120px!important}#page-development .dev-map-jumps{margin:3px 7px!important}#page-development #devMapDetail{max-height:20%!important}}
-#towerBattleMode{padding:calc(8px + env(safe-area-inset-top,0px)) 10px calc(10px + env(safe-area-inset-bottom,0px))!important;overflow-y:auto!important}
-#towerBattleMode .tb-mode-shell{width:min(920px,100%)!important;max-width:920px!important;min-height:0!important;margin:0 auto!important;gap:10px!important}
-#towerBattleMode .tb-mode-header{position:relative!important;top:auto!important;padding:8px 10px!important;border-radius:14px!important;min-height:44px!important}
-#towerBattleMode .tb-mode-brand small{font-size:7px!important;letter-spacing:.16em!important}#towerBattleMode .tb-mode-brand strong{font-size:12px!important}
-#towerBattleMode .tb-battle-view.tb-compact-lobby{display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:8px!important;padding:0!important}
-#towerBattleMode .tb-lobby-compact-top{padding:10px!important;border:1px solid rgba(113,181,203,.2)!important;border-radius:15px!important;background:linear-gradient(140deg,rgba(17,44,61,.96),rgba(8,20,34,.98))!important}
-#towerBattleMode .tb-lobby-league{gap:9px!important}#towerBattleMode .tb-lobby-league-mark{width:36px!important;height:36px!important;border-radius:11px!important}
-#towerBattleMode .tb-lobby-league-copy small,#towerBattleMode .tb-lobby-rating small{font-size:6.5px!important}#towerBattleMode .tb-lobby-league-copy b{font-size:11px!important}#towerBattleMode .tb-lobby-rating strong{font-size:15px!important}
-#towerBattleMode .tb-lobby-league-track{height:4px!important;margin:8px 0!important}
-#towerBattleMode .tb-lobby-participation{padding:7px 8px!important;border-radius:10px!important}#towerBattleMode .tb-lobby-participation button{min-height:31px!important;padding:6px 9px!important;font-size:8px!important}
-#towerBattleMode .tb-lobby-preview-card{min-height:0!important;flex-basis:auto!important;padding:8px!important;border-radius:15px!important;display:grid!important;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr)!important;grid-template-rows:auto minmax(70px,96px) auto!important;gap:4px 9px!important}
-#towerBattleMode .tb-lobby-preview-heading{grid-column:1/-1!important;display:flex!important;justify-content:space-between!important;align-items:center!important;padding:0 2px!important}
-#towerBattleMode .tb-lobby-preview{grid-column:1!important;min-height:70px!important;height:88px!important}
-#towerBattleMode .tb-lobby-preview-stats{grid-column:2!important;grid-row:2/4!important;align-self:stretch!important;display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;align-content:center!important;gap:5px!important;padding:4px!important}
-#towerBattleMode .tb-lobby-preview-stats>div{padding:6px!important;border:1px solid rgba(116,173,195,.13)!important;border-radius:8px!important;background:rgba(255,255,255,.025)!important}
-#towerBattleMode .tb-lobby-preview-stats small{font-size:6px!important}#towerBattleMode .tb-lobby-preview-stats b{font-size:12px!important}
-#towerBattleMode .tb-lobby-actions{display:grid!important;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr)!important;gap:7px!important}
-#towerBattleMode .tb-primary-button{min-height:47px!important;padding:7px 9px!important;border-radius:12px!important;gap:8px!important}
-#towerBattleMode .tb-primary-button b{font-size:9px!important}#towerBattleMode .tb-primary-button small{font-size:6.5px!important}
-#towerBattleMode .tb-practice-button{min-height:47px!important;padding:7px 9px!important;border-radius:12px!important;font-size:8px!important}
-#towerBattleMode .tb-queue-hint{grid-column:1/-1!important;margin:0!important;padding:6px 8px!important;font-size:8px!important}
-#towerBattleMode .tb-history-panel{margin:0!important;border-radius:12px!important}#towerBattleMode .tb-history-panel summary{min-height:37px!important;padding:7px 10px!important;font-size:8px!important}
-@media(max-width:390px){#towerBattleMode .tb-lobby-preview-card{grid-template-columns:minmax(0,.7fr) minmax(0,1.3fr)!important}#towerBattleMode .tb-lobby-preview-stats{gap:3px!important}#towerBattleMode .tb-lobby-preview-stats>div{padding:4px!important}#towerBattleMode .tb-lobby-actions{gap:5px!important}#towerBattleMode .tb-primary-button b{font-size:8px!important}}
-@media(min-width:760px){#towerBattleMode .tb-battle-view.tb-compact-lobby{grid-template-columns:minmax(0,1fr) minmax(320px,.9fr)!important;align-items:start!important}#towerBattleMode .tb-lobby-compact-top{grid-column:1/-1!important}#towerBattleMode .tb-lobby-preview-card{grid-column:1!important;grid-template-rows:auto minmax(150px,200px) auto!important}#towerBattleMode .tb-lobby-preview{height:180px!important}#towerBattleMode .tb-lobby-actions{grid-column:2!important;grid-row:2!important;align-self:stretch!important;grid-template-columns:1fr!important}#towerBattleMode .tb-history-panel{grid-column:1/-1!important}}
 #officeEndgameIpo .eg-shell,#officeEndgameClan .eg-shell{gap:11px!important}
 #officeEndgameIpo .eg-heading,#officeEndgameClan .eg-heading{position:relative!important;display:flex!important;align-items:flex-end!important;justify-content:space-between!important;gap:12px!important;margin:0 0 2px!important;padding:14px 15px!important;border:1px solid rgba(134,182,202,.18)!important;border-radius:17px!important;background:radial-gradient(ellipse at 90% 0%,rgba(77,160,169,.18),transparent 45%),linear-gradient(145deg,#142c40,#0a1a2c)!important}
 #officeEndgameIpo .eg-heading small,#officeEndgameClan .eg-heading small{color:#8edbd5!important;font-size:7px!important;letter-spacing:.17em!important;font-weight:950!important}
@@ -14608,25 +14587,6 @@ body.tower-battle-open #officeRepairCoach{display:none!important}
 #towerBattleMode .tb-lobby-participation b{
   max-width:100%!important;white-space:normal!important;overflow-wrap:anywhere!important;line-height:1.3!important;
 }
-#towerBattleMode .tb-lobby-practice{
-  display:grid!important;grid-template-columns:30px minmax(0,1fr) auto!important;
-  grid-template-rows:minmax(0,1fr)!important;align-items:center!important;justify-items:stretch!important;
-  gap:8px!important;min-width:0!important;min-height:46px!important;padding:7px 10px!important;
-}
-#towerBattleMode .tb-lobby-practice>span{
-  grid-column:1!important;grid-row:1!important;display:grid!important;place-items:center!important;
-  align-self:center!important;justify-self:center!important;width:30px!important;height:30px!important;
-  margin:0!important;line-height:1!important;
-}
-#towerBattleMode .tb-lobby-practice b{
-  grid-column:2!important;grid-row:1!important;align-self:center!important;
-  min-width:0!important;margin:0!important;line-height:1.2!important;text-align:left!important;
-}
-#towerBattleMode .tb-lobby-practice small{
-  grid-column:3!important;grid-row:1!important;align-self:center!important;justify-self:end!important;
-  max-width:none!important;margin:0!important;white-space:nowrap!important;
-  text-align:right!important;line-height:1.2!important;
-}
 
 /* Development navigation is a genuine horizontal scroller on touch devices.
    The map viewport itself remains gesture-driven so pan/zoom still works. */
@@ -14656,9 +14616,6 @@ body.tower-battle-open #officeRepairCoach{display:none!important}
   #upgradeCard{width:calc(100vw - 14px)!important;max-width:calc(100vw - 14px)!important;padding:10px!important}
   #upgradeCard .upgrade-actions{grid-template-columns:repeat(2,minmax(0,1fr))!important}
   #upgradeCard .upgrade-actions>button{font-size:10px!important;padding:8px 6px!important}
-  #towerBattleMode .tb-lobby-practice{grid-template-columns:27px minmax(0,1fr) auto!important;gap:6px!important}
-  #towerBattleMode .tb-lobby-practice>span{width:27px!important;height:27px!important}
-  #towerBattleMode .tb-lobby-practice small{font-size:6px!important}
 }
 </style>
 
@@ -14666,3 +14623,5 @@ body.tower-battle-open #officeRepairCoach{display:none!important}
 
 <link rel="stylesheet" href="./city-hud.css?v=20261218-gardens-v1">
 <link rel="stylesheet" href="./office-scene.css?v=5">
+
+<link rel="stylesheet" href="./tower-battle.css?v=1">

@@ -58,9 +58,24 @@
   const view=root.ownerDocument&&root.ownerDocument.defaultView;
   const THREE=view&&view.THREE,previewMode=initial.preview===true;
   if(!canvas||!THREE||!THREE.WebGLRenderer)return null;
+  const orbit={id:null,x:0,velocity:0,yaw:0};
+  const gestures=new AbortController();
+  if(previewMode){
+   canvas.addEventListener("pointerdown",event=>{
+    if(!event.isPrimary)return;
+    canvas.setPointerCapture(event.pointerId);
+    orbit.id=event.pointerId;orbit.x=event.clientX;orbit.velocity=0;
+   },{signal:gestures.signal});
+   canvas.addEventListener("pointermove",event=>{
+    if(event.pointerId!==orbit.id)return;
+    const step=(event.clientX-orbit.x)*.012;
+    orbit.x=event.clientX;orbit.velocity=clamp(step,-.09,.09);orbit.yaw+=step;
+   },{signal:gestures.signal});
+   canvas.addEventListener("lostpointercapture",()=>{orbit.id=null;},{signal:gestures.signal});
+  }
   let renderer;
   try{renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:true,powerPreference:"high-performance"});}
-  catch(error){console.warn("3D battle arena could not initialize",error);return null;}
+  catch(error){gestures.abort();console.warn("3D battle arena could not initialize",error);return null;}
   renderer.setPixelRatio(Math.min(Number(view.devicePixelRatio)||1,Number(view.innerWidth)<700?1.12:1.35));
   renderer.setClearColor(0x061321,0);
   if("outputColorSpace" in renderer&&THREE.SRGBColorSpace)renderer.outputColorSpace=THREE.SRGBColorSpace;
@@ -1877,6 +1892,14 @@
      }
     }
    }
+   if(previewMode){
+    if(orbit.id===null){
+     orbit.yaw+=orbit.velocity*frameScale;
+     orbit.velocity*=Math.pow(.91,frameScale);
+    }
+    playerTower.rotation.y=orbit.yaw+Math.sin(t*.27)*.11;
+    playerTower.updateMatrix();
+   }
    const shakeTime=Math.max(0,cameraShakeUntil-time);
    const shake=shakeTime>0?cameraShakeStrength*(shakeTime/540):0;
    const jitterX=Math.sin(time*.09)*shake,jitterY=Math.cos(time*.12)*shake*.55;
@@ -1941,7 +1964,7 @@
    else if(active&&!destroyed&&!raf){lastFrameAt=0;lastRafAt=0;frameAccumulator=0;resize();raf=view.requestAnimationFrame(frame);}
   }
   function destroy(){
-   destroyed=true;active=false;lastFrameAt=0;lastRafAt=0;frameAccumulator=0;finishSequence=null;continuousBattle=null;battle=null;roundQueue=[];liveSequence=null;if(raf)view.cancelAnimationFrame(raf);if(observer)observer.disconnect();else view.removeEventListener("resize",resize);
+   gestures.abort();destroyed=true;active=false;lastFrameAt=0;lastRafAt=0;frameAccumulator=0;finishSequence=null;continuousBattle=null;battle=null;roundQueue=[];liveSequence=null;if(raf)view.cancelAnimationFrame(raf);if(observer)observer.disconnect();else view.removeEventListener("resize",resize);
    projectiles.forEach(clearProjectile);projectiles=[];beams.forEach(clearBeam);beams=[];
    impacts.forEach(item=>{scene.remove(item.mesh);releaseTree(item.mesh);});impacts=[];
    debris.forEach(item=>{if(item.light){scene.remove(item.light);}else{scene.remove(item.mesh);releaseTree(item.mesh);}});debris=[];
