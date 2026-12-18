@@ -4,6 +4,7 @@
  if(root)root.OfficeEndgameStore=api;
 })(typeof window!=="undefined"?window:globalThis,function(){
  "use strict";
+ const EconomyConfig=(typeof root!=="undefined"&&root&&root.OfficeEconomyConfig)||(typeof require==="function"?require("./economy-config.js"):null);
  const VERSION=1,DAY=86400000;
  const clamp=(n,min,max)=>Math.max(min,Math.min(max,n));
  const int=(v,f=0)=>Number.isFinite(Number(v))?Math.floor(Number(v)):f;
@@ -162,9 +163,10 @@
   const clanConstruction=(level>=5?.05:0)+(level>=10?.05:0);
   const clanAttack=level>=6?.05:0,clanDefense=level>=7?.05:0,clanDistrictDividend=level>=8?.10:0,clanPrestige=level>=9?.05:0;
   const lifetimeStars=clamp(int(ipo.lifetimeStars),0,10000);
-  const prestigeIncomeMultiplier=1+Math.min(lifetimeStars,20)*.15+Math.min(Math.max(0,lifetimeStars-20),30)*.08+Math.min(Math.max(0,lifetimeStars-50),50)*.04+Math.max(0,lifetimeStars-100)*.02;
+  const prestigeIncomeMultiplier=EconomyConfig?.getPrestigeIncomeMultiplier?EconomyConfig.getPrestigeIncomeMultiplier(lifetimeStars):(1+Math.min(lifetimeStars,20)*.06+Math.min(Math.max(0,lifetimeStars-20),30)*.03+Math.min(Math.max(0,lifetimeStars-50),50)*.015+Math.max(0,lifetimeStars-100)*.0075);
+  const operatingPerkRate=EconomyConfig?.IPO_CONFIG?.operatingPerkRate??0.04;
   return {
-   incomeMultiplier:prestigeIncomeMultiplier*(1+districtIncome+clanIncome+(Number(tree.operating)||0)*.06+(level>=10?.04:0)),prestigeMultiplier:1+prestige+clanPrestige,
+   incomeMultiplier:prestigeIncomeMultiplier*(1+districtIncome+clanIncome+(Number(tree.operating)||0)*operatingPerkRate+(level>=10?.04:0)),prestigeMultiplier:1+prestige+clanPrestige,
    constructionDiscount:clamp(construction+clanConstruction+(Number(tree.construction)||0)*.035,0,.65),
    operatingCostMultiplier:1,
    furnitureDiscount:clamp(furniture+(level>=5?.05:0)+(Number(tree.furniture)||0)*.04,0,.65),

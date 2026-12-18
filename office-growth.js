@@ -4,14 +4,15 @@
  if(root)root.OfficeGrowth=api;
 })(typeof window!=="undefined"?window:globalThis,function(){
  "use strict";
+ const EconomyConfig=(typeof root!=="undefined"&&root&&root.OfficeEconomyConfig)||(typeof require==="function"?require("./economy-config.js"):null);
  const number=(v)=>Number.isFinite(Number(v))?Math.max(0,Number(v)):0;
- const projects=Object.freeze([
-  {id:"workflow",title:"Производственный стандарт",desc:"Оптимизация процессов и рабочих мест.",stage:"stage2",desks:2,floors:0,contracts:0,cost:1800,minutes:3,income:.04,demand:0,contractsBonus:0},
-  {id:"clients",title:"Клиентская сеть",desc:"Новые клиенты для свободных рабочих мест.",stage:"stage2",desks:1,floors:0,contracts:1,cost:2400,minutes:4,income:0,demand:2,contractsBonus:0},
-  {id:"quality",title:"Стандарт качества",desc:"Более дорогие будущие клиентские контракты.",stage:"stage4",desks:3,floors:0,contracts:2,cost:7000,minutes:6,income:0,demand:0,contractsBonus:.08},
-  {id:"automation",title:"Автоматизация корпорации",desc:"Повышение дохода всех действующих этажей.",stage:"stage5",desks:4,floors:1,contracts:2,cost:24000,minutes:12,income:.06,demand:0,contractsBonus:0},
-  {id:"regional",title:"Региональная сеть",desc:"Дополнительный спрос для масштабного офиса.",stage:"stage7",desks:5,floors:2,contracts:4,cost:65000,minutes:18,income:0,demand:5,contractsBonus:.04},
-  {id:"global",title:"Международный стандарт",desc:"Финальная программа зрелой корпорации.",stage:"stage10",desks:5,floors:5,contracts:5,cost:180000,minutes:25,income:.05,demand:3,contractsBonus:.08}
+ const projects=EconomyConfig&&Array.isArray(EconomyConfig.GROWTH_PROGRAMS)?EconomyConfig.GROWTH_PROGRAMS:Object.freeze([
+  {id:"workflow",title:"Производственный стандарт",desc:"Оптимизация процессов и рабочих мест.",stage:"stage2",desks:2,floors:0,contracts:0,cost:6500,minutes:10,income:.03,demand:0,contractsBonus:0},
+  {id:"clients",title:"Клиентская сеть",desc:"Новые клиенты для свободных рабочих мест.",stage:"stage2",desks:1,floors:0,contracts:1,cost:9500,minutes:15,income:0,demand:2,contractsBonus:0},
+  {id:"quality",title:"Стандарт качества",desc:"Более дорогие будущие клиентские контракты.",stage:"stage4",desks:3,floors:0,contracts:2,cost:38000,minutes:30,income:0,demand:0,contractsBonus:.06},
+  {id:"automation",title:"Автоматизация корпорации",desc:"Повышение дохода всех действующих этажей.",stage:"stage5",desks:4,floors:1,contracts:2,cost:160000,minutes:60,income:.04,demand:0,contractsBonus:0},
+  {id:"regional",title:"Региональная сеть",desc:"Дополнительный спрос для масштабного офиса.",stage:"stage7",desks:5,floors:2,contracts:4,cost:1200000,minutes:120,income:0,demand:5,contractsBonus:.04},
+  {id:"global",title:"Международный стандарт",desc:"Финальная программа зрелой корпорации.",stage:"stage10",desks:5,floors:5,contracts:5,cost:12000000,minutes:240,income:.05,demand:3,contractsBonus:.06}
  ].map(Object.freeze));
  const find=id=>projects.find(p=>p.id===id);
  function normalize(raw){

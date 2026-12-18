@@ -5,8 +5,9 @@
 })(typeof window !== "undefined" ? window : globalThis, function () {
   "use strict";
 
+  const EconomyConfig = (typeof root !== "undefined" && root && root.OfficeEconomyConfig) || (typeof require === "function" ? require("./economy-config.js") : null);
   const MAX_FLOORS = 6;
-  const COSTS = [0, 15000, 45000, 135000, 405000, 1215000];
+  const COSTS = EconomyConfig && Array.isArray(EconomyConfig.FLOOR_COSTS) ? EconomyConfig.FLOOR_COSTS.slice() : [0, 12000, 140000, 1400000, 9500000, 48000000];
   const UPPER_FLOOR_GRID = 7;
   const clamp = (n, min, max) => Math.min(max, Math.max(min, n));
   const numericId = value => Number.isInteger(Number(value)) && Number(value) >= 0 ? Number(value) : null;

@@ -4,14 +4,16 @@
  if(root)root.OfficeIPOSystem=api;
 })(typeof window!=="undefined"?window:globalThis,function(){
  "use strict";
- const MIN_CAPITAL=250000;
+ const EconomyConfig=(typeof root!=="undefined"&&root&&root.OfficeEconomyConfig)||(typeof require==="function"?require("./economy-config.js"):null);
+ const IPO_CFG=(EconomyConfig&&EconomyConfig.IPO_CONFIG)||{minCapital:75000000,cycleMultiplier:6,maxStartCapital:100000,baseStartCapital:2500,starStartCapital:2500,cycleStartCapital:1500,furnitureValNorm:2500000,operatingPerkRate:0.04};
+ const MIN_CAPITAL=IPO_CFG.minCapital;
  const PERKS={
   construction:{name:"Архитектурный консалтинг",description:"Снижает стоимость возведения этажей на 3,5% за уровень.",costs:[3,5,7,9],max:4},
   furniture:{name:"Оптовые закупки",description:"Снижает стоимость мебели и оборудования на 4% за уровень.",costs:[3,5,7,9],max:4},
   attack:{name:"Атакующий пакет акций",description:"+5% к атаке башни за уровень.",costs:[4,6,8,10,12],max:5},
   defense:{name:"Защитный пакет акций",description:"+5% к броне башни и защита ELO от потерь.",costs:[4,6,8,10,12],max:5},
   contracts:{name:"Диверсифицированный портфель",description:"+1 дополнительный слот контрактов за уровень.",costs:[6,10],max:2},
-  operating:{name:"Эффективность корпорации",description:"Увеличивает весь доход компании на 6% за уровень.",costs:[5,8,12,16],max:4}
+  operating:{name:"Эффективность корпорации",description:"Увеличивает весь доход компании на 4% за уровень.",costs:[5,8,12,16],max:4}
  };
  const SKINS=[
   {id:"standard",name:"Классический",unlock:0,copy:"Фирменная архитектура корпорации",colors:["#718b96","#d6ae6b"]},
@@ -32,21 +34,21 @@
   const hasPenthouse=()=>typeof settings.hasPenthouse==="function"&&!!settings.hasPenthouse();
   function getPreview(){
    const m=metrics(),ipo=getIpo(),capitalFactor=Math.sqrt(m.balance/MIN_CAPITAL);
-   const furnitureFactor=Math.sqrt((m.furnitureValue/150000)*Math.max(.5,m.averageLevel));
+   const furnitureFactor=Math.sqrt((m.furnitureValue/(IPO_CFG.furnitureValNorm||2500000))*Math.max(.5,m.averageLevel));
    const leagueFactor=Math.min(5,Math.log1p(m.rankedWins)*.7+Math.max(0,m.elo-1000)/700);
    const stars=Math.max(1,Math.min(20,Math.floor(.55*capitalFactor+.24*furnitureFactor+.16*leagueFactor)));
-   const shares=Math.max(100,Math.floor(m.balance/250+m.furnitureValue/100+m.rankedWins*150+Math.max(0,m.elo-1000)*10));
+   const shares=Math.max(100,Math.floor(m.balance/5000+m.furnitureValue/2000+m.rankedWins*150+Math.max(0,m.elo-1000)*10));
    const nextLifetime=whole(ipo.lifetimeStars)+stars;
    const nextCycle=whole(ipo.cycles)+1;
-   const minimumCapital=MIN_CAPITAL*Math.pow(8,whole(ipo.cycles));
-   const startCapital=Math.min(250000,2500+nextLifetime*7500+Math.max(0,nextCycle-1)*2500);
+   const minimumCapital=MIN_CAPITAL*Math.pow(IPO_CFG.cycleMultiplier||6,whole(ipo.cycles));
+   const startCapital=Math.min(IPO_CFG.maxStartCapital||100000,(IPO_CFG.baseStartCapital||2500)+nextLifetime*(IPO_CFG.starStartCapital||2500)+Math.max(0,nextCycle-1)*(IPO_CFG.cycleStartCapital||1500));
    const firstSkin=nextCycle===1?"cyberpunk":nextCycle===2?"golden":null;
    return {balance:m.balance,freeCash:m.freeCash,liquidityReserve:m.liquidityReserve,furnitureValue:m.furnitureValue,averageLevel:m.averageLevel,rankedWins:m.rankedWins,elo:m.elo,stars,shares,minimumCapital,
     sharePrice:Math.max(1,Math.floor(m.balance/Math.max(1,shares))),startCapital,nextLifetime,nextCycle,firstSkin,
     capitalFactor,furnitureFactor,leagueFactor};
   }
   function getEligibility(){
-   const m=metrics(),penthouse=hasPenthouse(),minimumCapital=MIN_CAPITAL*Math.pow(8,whole(getIpo().cycles)),capital=m.balance>=minimumCapital,reasons=[];
+   const m=metrics(),penthouse=hasPenthouse(),minimumCapital=MIN_CAPITAL*Math.pow(IPO_CFG.cycleMultiplier||6,whole(getIpo().cycles)),capital=m.balance>=minimumCapital,reasons=[];
    if(!penthouse)reasons.push("Сначала постройте физический этаж 05 · Пентхаус.");
    if(!capital)reasons.push("Для IPO цикла №"+(whole(getIpo().cycles)+1)+" требуется не менее $"+minimumCapital.toLocaleString("ru-RU")+".");
    return {ready:penthouse&&capital,penthouse,capital,balance:m.balance,freeCash:m.freeCash,liquidityReserve:m.liquidityReserve,minimumCapital,reasons};

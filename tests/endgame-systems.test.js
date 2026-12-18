@@ -10,9 +10,10 @@ function run() {
   assert.equal(endgame.map.districts.length, 8, "The city must seed eight distinct districts");
   assert.ok(endgame.holdings.directory.filter(holding => holding.isAI).length >= 3, "The world must include testable AI holdings");
   assert.equal(Store.modifiers(endgame).incomeMultiplier, 1, "A new account starts without endgame income modifiers");
+  const EconCfg = require("../economy-config.js");
   const prestigeCurve=Store.modifiers({ipo:{lifetimeStars:20}}).incomeMultiplier;
-  assert.equal(prestigeCurve,4,"The first 20 lifetime prestige stars retain their strong 4x income multiplier");
-  assert.equal(Store.modifiers({ipo:{lifetimeStars:50}}).incomeMultiplier,6.4,"Prestige income bonuses use diminishing returns after 20 stars without weakening the first rebirth cycle");
+  assert.ok(Math.abs(prestigeCurve-EconCfg.getPrestigeIncomeMultiplier(20))<1e-9,"First 20 lifetime prestige stars follow the rebalanced multiplier curve");
+  assert.ok(Math.abs(Store.modifiers({ipo:{lifetimeStars:50}}).incomeMultiplier-EconCfg.getPrestigeIncomeMultiplier(50))<1e-9,"Prestige income bonuses use diminishing returns after 20 stars");
 
   const legacyActive = JSON.parse(JSON.stringify(endgame));
   const legacyActiveDistrict = legacyActive.map.districts.find(d => d.id === "starter-suburb");
@@ -37,7 +38,9 @@ function run() {
 
 
   let hasPenthouse = false;
-  const state = { balance: 249999, treasuryReserve: 0, prestige: 0, totalEarned: 0, endgame };
+  const minCap = EconCfg.IPO_CONFIG.minCapital;
+  const secondCap = minCap * EconCfg.IPO_CONFIG.cycleMultiplier;
+  const state = { balance: minCap - 1, treasuryReserve: 0, prestige: 0, totalEarned: 0, endgame };
   let saved = 0;
   let appliedSkin = "standard";
   let resetArgs = null;
@@ -55,25 +58,25 @@ function run() {
     },
     applySkin: skin => { appliedSkin = skin; }
   });
-  assert.equal(ipo.MIN_CAPITAL, 250000);
+  assert.equal(ipo.MIN_CAPITAL, minCap);
   assert.equal(ipo.canPerform(), false, "IPO is locked without the Penthouse and minimum capital");
   state.treasuryReserve = 1;
   assert.equal(ipo.canPerform(), false, "Reserve capital must not bypass the Penthouse requirement");
   hasPenthouse = true;
-  assert.equal(ipo.canPerform(), true, "The liquidity reserve must count toward the $250,000 IPO threshold");
+  assert.equal(ipo.canPerform(), true, "The liquidity reserve must count toward the IPO threshold");
   state.treasuryReserve = 0;
   hasPenthouse = false;
-  state.balance = 800000;
+  state.balance = minCap * 2;
   assert.equal(ipo.canPerform(), false, "Capital alone must not bypass the fifth-floor gate");
   hasPenthouse = true;
   assert.equal(ipo.canPerform(), true, "IPO unlocks after the fifth physical floor and capital threshold");
-  state.balance = 100000000;
+  state.balance = minCap * 50;
   state.treasuryReserve = 250000;
   const offer = ipo.getPreview();
-  assert.equal(offer.balance,100250000,"IPO valuation must include reserve and free cash");
-  assert.equal(offer.freeCash,100000000);
+  assert.equal(offer.balance,minCap * 50 + 250000,"IPO valuation must include reserve and free cash");
+  assert.equal(offer.freeCash,minCap * 50);
   assert.equal(offer.liquidityReserve,250000);
-  assert.ok(offer.stars >= 4 && offer.shares >= 100 && offer.startCapital >= 2500);
+  assert.ok(offer.stars >= 1 && offer.shares >= 100 && offer.startCapital >= 2500);
   const deal = ipo.perform();
   assert.equal(deal.ok, true);
   assert.equal(resetArgs.startAt, "floor1");
@@ -81,21 +84,21 @@ function run() {
   assert.equal(state.treasuryReserve,0,"The new company cycle must start with an empty reserve after the old cycle capital is valued");
   assert.equal(endgame.ipo.lifetimeStars, offer.stars);
   assert.ok(endgame.ipo.unlockedSkins.includes("cyberpunk"), "The first IPO must unlock Cyberpunk");
-  state.balance = 1999999;
-  assert.equal(ipo.canPerform(), false, "The second IPO must require $2,000,000 after the first rebirth");
-  state.balance = 2000000;
-  assert.equal(ipo.canPerform(), true, "The second IPO unlocks at its escalated $2,000,000 capital target");
-  assert.equal(Store.modifiers({ipo:{tree:{operating:2}}}).incomeMultiplier,1.12,"Permanent IPO operating perks now increase company income");
+  state.balance = secondCap - 1;
+  assert.equal(ipo.canPerform(), false, "The second IPO must require its escalated capital target");
+  state.balance = secondCap;
+  assert.equal(ipo.canPerform(), true, "The second IPO unlocks at its escalated capital target");
+  assert.ok(Math.abs(Store.modifiers({ipo:{tree:{operating:2}}}).incomeMultiplier-(1+2*EconCfg.IPO_CONFIG.operatingPerkRate))<1e-9,"Permanent IPO operating perks increase company income");
   assert.equal(Store.modifiers({ipo:{tree:{operating:2}}}).operatingCostMultiplier,1,"Office economy no longer applies recurring operating costs");
   assert.equal(IPO.PERKS.operating.max,4,"Operating efficiency must have four permanent progression levels");
   assert.equal(ipo.setSkin("cyberpunk"), true);
   assert.equal(appliedSkin, "cyberpunk");
   assert.equal(ipo.buyPerk("attack").ok, true, "Prestige stars must purchase permanent shareholder perks");
   const modifiersAfterIpo = Store.modifiers(endgame);
-  assert.ok(modifiersAfterIpo.incomeMultiplier >= 1.15);
+  assert.ok(modifiersAfterIpo.incomeMultiplier >= 1 + EconCfg.IPO_CONFIG.starTier1Rate);
   assert.ok(modifiersAfterIpo.attackMultiplier > 1);
 
-  state.balance = 2000000;
+  state.balance = secondCap;
   let onChangeCount = 0;
   let playerPrestige = 100;
   const clans = ClanSystem.create({
@@ -140,7 +143,7 @@ function run() {
   assert.equal(guestClans.updateRequirements({ minElo: 0, minPrestige: 0 }).reason, "permission", "Non-presidents cannot change admission requirements");
   guestPrestige = 150;
   assert.equal(guestClans.join(created.holding.id).ok, true, "Players meeting both thresholds can join the clan");
-  state.balance = 100000000;
+  state.balance = minCap * 900;
   const secondDeal=ipo.perform("garage");
   assert.equal(secondDeal.ok,true,"A second IPO must be available after reaching its higher threshold");
   assert.equal(secondDeal.startAt,"floor1","Legacy garage callers must be forced into the first office");
@@ -151,6 +154,7 @@ function run() {
   assert.equal(ipo.buyPerk("contracts").ok, true);
   assert.equal(Store.modifiers(endgame).contractSlots, 3, "The shareholder tree must unlock a third contract slot");
   assert.equal(clans.getHolding().members[0].role, "president");
+  state.balance = Math.max(state.balance, 100000);
   assert.equal(clans.donate(100000).ok, true, "Treasury deposits must increase holding XP and level");
   assert.ok(clans.getHolding().treasury >= 100000);
   assert.ok(clans.getHolding().level >= 4, "Donations must unlock the common holding buffs");
@@ -227,7 +231,7 @@ function run() {
   const topHoldingModifiers=Store.modifiers(endgame);
   assert.ok(topHoldingModifiers.constructionDiscount>=.05&&topHoldingModifiers.attackMultiplier>1&&topHoldingModifiers.defenseMultiplier>1,"Levels 5–7 affect construction, attack and defense");
   assert.ok(topHoldingModifiers.districtDividendMultiplier>=1.1&&topHoldingModifiers.eloLossProtection>=.17&&topHoldingModifiers.prestigeMultiplier>=1.05,"Levels 8–9 affect territory dividends, ELO safety and prestige");
-  assert.ok(topHoldingModifiers.incomeMultiplier>1.2,"Level 10 adds permanent corporate income");
+  assert.ok(topHoldingModifiers.incomeMultiplier>1.15,"Level 10 adds permanent corporate income");
   const aiNow=Date.now()+5000,playerDistricts=map.getDistricts().filter(d=>d.ownerId===holdingId);
   const aiTarget=playerDistricts[Math.abs(Math.floor(aiNow/480000))%playerDistricts.length];
   const aiBots=state.endgame.holdings.directory.filter(h=>h.isAI);

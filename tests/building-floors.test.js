@@ -61,15 +61,16 @@ assert.equal(legacyFloorAfterClear.floors.length,1,"clearing furniture must not 
 assert.equal(legacyFloorAfterClear.floors[0].id,1);
 assert.equal(legacyFloorAfterClear.floorLayouts[0],undefined,"retired Garage data must not return after reload");
 
-assert.deepEqual(Floors.COSTS,[0,15000,45000,135000,405000,1215000]);
+const EconCfg=require("../economy-config.js");
+assert.deepEqual(Floors.COSTS,EconCfg.FLOOR_COSTS);
 
-const blocked=Floors.purchase({...migrated,balance:14999,currentGridSize:5,now:100});
+const blocked=Floors.purchase({...migrated,balance:Floors.COSTS[1]-1,currentGridSize:5,now:100});
 assert.equal(blocked.ok,false);
 assert.equal(blocked.reason,"funds");
-assert.equal(blocked.balance,14999);
+assert.equal(blocked.balance,Floors.COSTS[1]-1);
 assert.equal(migrated.floors.length,1);
 
-const first=Floors.purchase({...migrated,balance:16183,currentGridSize:5,now:100});
+const first=Floors.purchase({...migrated,balance:Floors.COSTS[1]+1183,currentGridSize:5,now:100});
 assert.equal(first.ok,true);
 assert.equal(first.balance,1183);
 assert.equal(first.activeFloorId,1);
@@ -98,7 +99,7 @@ assert.equal(Floors.canVisitFloor(first.floors,1),true);
 assert.equal(Floors.normalize({buildingFloors:first.floors,floorLayouts:first.floorLayouts,activeFloorId:0,gridSize:5}).activeFloorId,1,"legacy saves that still point at the starter basement migrate to floor 01");
 
 first.floorLayouts[1].push({id:"desk-1",type:"desk",x:2,y:2});
-const second=Floors.purchase({...first,balance:57000,currentGridSize:7,now:200});
+const second=Floors.purchase({...first,balance:Floors.COSTS[2]+12000,currentGridSize:7,now:200});
 assert.equal(second.ok,true);
 assert.equal(second.floor.id,2);
 assert.equal(second.floor.gridSize,7);
@@ -106,18 +107,18 @@ assert.equal(second.floorLayouts[0],undefined);
 assert.deepEqual(second.floorLayouts[1].map(item=>item.id),["desk-0","desk-1"],"later floor purchases must preserve the migrated first-floor objects");
 assert.deepEqual(second.floorLayouts[2],[]);
 
-const third=Floors.purchase({...second,balance:162000,currentGridSize:7,now:300});
-const fourth=Floors.purchase({...third,balance:420000,currentGridSize:7,now:400});
+const third=Floors.purchase({...second,balance:Floors.COSTS[3]+12000,currentGridSize:7,now:300});
+const fourth=Floors.purchase({...third,balance:Floors.COSTS[4]+15000,currentGridSize:7,now:400});
 assert.equal(third.floor.gridSize,7);
 assert.equal(fourth.floor.gridSize,7);
 assert.deepEqual(fourth.floors.map(f=>f.gridSize),[7,7,7,7]);
-assert.deepEqual([second.plan.cost,third.plan.cost,fourth.plan.cost],[45000,135000,405000]);
+assert.deepEqual([second.plan.cost,third.plan.cost,fourth.plan.cost],[Floors.COSTS[2],Floors.COSTS[3],Floors.COSTS[4]]);
 assert.equal(Floors.getFloor(fourth.floors,1).name,"Этаж 1");
-const fifth=Floors.purchase({...fourth,balance:1230000,currentGridSize:7,now:500});
+const fifth=Floors.purchase({...fourth,balance:Floors.COSTS[5]+15000,currentGridSize:7,now:500});
 assert.equal(fifth.ok,true);
 assert.equal(fifth.floor.id,5);
 assert.equal(fifth.floor.name,"Этаж 5 · Пентхаус");
-assert.equal(fifth.plan.cost,1215000);
+assert.equal(fifth.plan.cost,Floors.COSTS[5]);
 assert.equal(fifth.balance,15000);
 assert.deepEqual(Floors.towerProgress(fifth.floors),{built:5,max:5,ids:[1,2,3,4,5]});
 
@@ -324,5 +325,5 @@ assert.equal(guestPreservesPopulatedFloors.floorLayouts[2][0].id,"floor2");
 const firstPlan=Floors.nextPlan([{id:0,name:"Гараж",gridSize:5}],5,123);
 assert.equal(firstPlan.name,"Этаж 1");
 assert.equal(firstPlan.label,"ЭТАЖ 01");
-assert.equal(firstPlan.cost,15000);
+assert.equal(firstPlan.cost,Floors.COSTS[1]);
 console.log("Building floors: migration and stack tests passed");
