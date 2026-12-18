@@ -6068,7 +6068,7 @@ if(simulationDt>0&&this.stress>70&&this.conflictCooldown<=0&&Math.random()<simul
   if(this._pathSearch){
    // Incremental A* search runs at 30Hz with a slightly larger slice; actual character movement stays at 60Hz.
    this._pathfindingAccumulator=(this._pathfindingAccumulator||0)+dt;
-   if(this._pathfindingAccumulator<1/30)return false;
+   if(this._pathfindingAccumulator<1/30){this.character.userData.state="idle";return false;}
    this._pathfindingAccumulator%=1/30;
    const ps=this._pathSearch;let budget=64;
    while(budget-->0&&ps.open.length&&!ps.found){
@@ -6089,22 +6089,22 @@ if(simulationDt>0&&this.stress>70&&this.conflictCooldown<=0&&Math.random()<simul
     if(this._navPoints.length){const endpoint=this._navPoints[this._navPoints.length-1];if(Math.hypot(endpoint.x-t.x,endpoint.z-t.z)>.16)this._navPoints.push({x:t.x,z:t.z});}
     this._pathSearch=null;
    }else if(!ps.open.length){this._pathSearch=null;this._navTarget=null;this._navPoints=null;return false;}
-   else return false;
+   else {this.character.userData.state="idle";return false;}
   }
   // Detect being blocked by a temporarily crowded doorway and recalculate.
   const moved=Math.hypot(pos.x-(this._navLastPos?.x??pos.x),pos.z-(this._navLastPos?.z??pos.z));
-  this._navLastPos={x:pos.x,z:pos.z};this._navStuck=(moved<.012?(this._navStuck||0)+dt:0);
+  this._navLastPos={x:pos.x,z:pos.z};this._navStuck=(moved<Math.max(.00001,this.speed*dt*.12)?(this._navStuck||0)+dt:0);
   if(this._navStuck>.65&&this._navRetryCooldown<=0){this._navPoints=null;this._navTarget=null;this._navStuck=0;this._navRetryCooldown=.7;return false;}
   while(this._navPoints.length>1&&Math.hypot(this._navPoints[0].x-pos.x,this._navPoints[0].z-pos.z)<.12)this._navPoints.shift();
   const w=this._navPoints[0]||t,wx=w.x-pos.x,wz=w.z-pos.z,wd=Math.hypot(wx,wz);if(wd<.001)return false;
   this.character.lookAt(pos.x+wx,pos.y,pos.z+wz);const stepLen=Math.min(wd,this.speed*dt),nx=pos.x+wx/wd*stepLen,nz=pos.z+wz/wd*stepLen;
-  if(officeCharacterCanMove(this,nx,nz,false,this._navGoalObject)){this.character.lookAt(nx,pos.y,nz);pos.x=nx;pos.z=nz;this._yieldPoint=null;return false;}
+  if(officeCharacterCanMove(this,nx,nz,false,this._navGoalObject)){this.character.userData.state="walk";this.character.lookAt(nx,pos.y,nz);pos.x=nx;pos.z=nz;this._yieldPoint=null;return false;}
   const nearDoorway=currentLayout().some(o=>{if(o.type!=="wall_door")return false;const r=((Number(o.rot)||0)%2+2)%2,e=decorEdgePosition(o);if(r===0)return Math.abs(pos.z-e.z)<.48&&pos.x>=o.x-.18&&pos.x<=o.x+1.18;if(r===1)return Math.abs(pos.x-e.x)<.48&&pos.z>=o.y-.18&&pos.z<=o.y+1.18;return false;});
   // Do not axis-slide or side-yield at a doorway: these fallback moves cause the
   // forward/back oscillation and diagonal jamb collisions. Re-route the centered corridor instead.
-  if(nearDoorway){return false;}
+  if(nearDoorway){this.character.userData.state="idle";return false;}
   const canX=officeCharacterCanMove(this,nx,pos.z,false,this._navGoalObject),canZ=officeCharacterCanMove(this,pos.x,nz,false,this._navGoalObject);
-  if(canX){const mx=nx-pos.x;this.character.lookAt(nx,pos.y,pos.z);pos.x=nx;return false;}if(canZ){const mz=nz-pos.z;this.character.lookAt(pos.x,pos.y,nz);pos.z=nz;return false;}
+  if(canX&&Math.abs(nx-pos.x)>.00001){this.character.userData.state="walk";const mx=nx-pos.x;this.character.lookAt(nx,pos.y,pos.z);pos.x=nx;return false;}if(canZ&&Math.abs(nz-pos.z)>.00001){this.character.userData.state="walk";const mz=nz-pos.z;this.character.lookAt(pos.x,pos.y,nz);pos.z=nz;return false;}
   // If the obstruction is another NPC, deliberately step aside instead of
   // repeatedly trying the same shared waypoint. Stable per-character side preference.
   if(officeCharacterCanMove(this,nx,nz,true,this._navGoalObject)){
@@ -6117,12 +6117,12 @@ if(simulationDt>0&&this.stress>70&&this.conflictCooldown<=0&&Math.random()<simul
     if(officeCharacterCanMove(this,sx,sz,false,this._navGoalObject)){
      this._yieldPoint={x:sx,z:sz};this._navPoints=null;this._navTarget=null;
      const sd=Math.hypot(sx-pos.x,sz-pos.z),ss=Math.min(sd,this.speed*dt);
-     if(sd>.001){const mx=(sx-pos.x)/sd*ss,mz=(sz-pos.z)/sd*ss;pos.x+=mx;pos.z+=mz;this.character.lookAt(pos.x+mx,pos.y,pos.z+mz);}
+     if(sd>.001){this.character.userData.state="walk";const mx=(sx-pos.x)/sd*ss,mz=(sz-pos.z)/sd*ss;pos.x+=mx;pos.z+=mz;this.character.lookAt(pos.x+mx,pos.y,pos.z+mz);}
      return false;
     }
    }
   }
-  return false;
+  this.character.userData.state="idle";return false;
  }
  forceDock(){if(!this.character||!this.deskGroup)return;this.resetRoute();this.releaseCoffee();this.character.userData.setHasCup?.(false);this.character.userData.setHasFood?.(false);if(this.character.parent!==this.deskGroup)this.deskGroup.attach(this.character);this.character.position.copy(this.deskGroup.userData.seatLocalPos);this.character.rotation.set(0,this.deskGroup.userData.seatLocalRotY||0,0);this.character.userData.state="sit";this.phase="working";}
  dispose(){this.releaseCoffee();if(this.character&&this.character.parent!==this.deskGroup){this.character.removeFromParent();disposeThreeTree(this.character);}this.character=null;}
@@ -8672,14 +8672,14 @@ function updateEmployeeMotion(dt,layout,n=currentGridSize()){
    rt.state="sit";rt.timer=.72;rt.afterSit=needsSleep?"sleep":"work";rt.path=null;rt.pos={x:desk.x+.5,y:desk.y+.5};return;
   }
   const a=rt.path[rt.index],b=rt.path[rt.index+1];
-  if(!freeEmployeeCell(b.x,b.y,layout,desk,n)){
+  if(!freeEmployeeCell(b.x,b.y,layout,desk,n)||!employeePathEdgeClear(a.x,a.y,b.x,b.y,layout)){
    const here={x:Math.max(0,Math.min(n-.5,Math.round((rt.pos.x-.5)*2)/2)),y:Math.max(0,Math.min(n-.5,Math.round((rt.pos.y-.5)*2)/2))},route=findEmployeePath(here,{x:desk.x,y:desk.y},layout,desk,n);
    if(route){rt.path=route;rt.index=0;rt.progress=0;rt.returning=true;rt.pause=0;}
    else{rt.state="sit";rt.timer=.72;rt.afterSit="work";rt.path=null;}
    return;
   }
   rt.progress=Math.min(1,rt.progress+dt*1.28);
-  const t=rt.progress,eased=t*t*(3-2*t);
+  const eased=rt.progress;
   rt.pos={x:a.x+.5+(b.x-a.x)*eased,y:a.y+.5+(b.y-a.y)*eased};
   if(rt.progress>=1){rt.index++;rt.progress=0;}
  });
