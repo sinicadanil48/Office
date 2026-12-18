@@ -43,7 +43,7 @@ assert.match(teamCss,/\.employee-quick-list\s*\{[^}]*min-height: 0;[^}]*overflow
 assert.match(teamCss,/100dvh/);
 assert.match(teamCss,/--tg-content-safe-area-inset-bottom/);
 assert.ok(css.includes("#officeOfferModal #businessOffers>.panel{border-color:rgba(101,121,143,.25)!important;background:linear-gradient(150deg,#151f2b 0%,#0b121b 100%)!important"), "Contract cards must use a dark graphite palette");
-assert.ok(html.includes('b.disabled=id==="expandOfficeBtn"?!next||!!state.viewing:'), "Office level requirements must remain inspectable before sufficient resources are available");
+assert.ok(html.includes("!needsStage3&&(need>0||missing>0)") && html.includes("К этапу III"));
 assert.ok(!html.includes('target:\'.business-nav [data-business-jump="businessOffers"]\''), "The tutorial must point to the new offers launcher");
 assert.ok(battle.includes("floorHeight=2.32,floorStep=2.55") && battle.includes("const width=4.5,depth=4.5"), "Battle architecture must use the requested physical dimensions");
 assert.ok(battle.includes("decorateRoof(THREE,roofProfile,architectureSkin,4.5,0)"), "Battle architecture must include the same roof decorator as the Tower tab");

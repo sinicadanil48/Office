@@ -151,7 +151,7 @@ body.office-main-floor-active:not(.tower-overview-active) #app{background:transp
 #officeQuickActions{position:fixed;z-index:18;left:10px;top:calc(184px + env(safe-area-inset-top));display:flex;flex-direction:column;gap:8px}#officeQuickActions button:first-child{border-color:rgba(83,190,181,.62);background:linear-gradient(145deg,rgba(18,72,76,.96),rgba(14,39,55,.96));color:#d9fffa}#officeQuickActions button:first-child:after{content:"";position:absolute;inset:-3px;border:1px solid rgba(89,210,190,.18);border-radius:15px;pointer-events:none}.employee-quick-hero{display:flex;align-items:center;gap:12px;padding:14px;border:1px solid rgba(93,187,183,.28);border-radius:15px;background:linear-gradient(145deg,rgba(31,83,91,.38),rgba(17,35,54,.78))}.employee-quick-avatar{width:48px;height:48px;flex:0 0 48px;display:grid;place-items:center;border:1px solid rgba(119,208,198,.25);border-radius:14px;background:linear-gradient(145deg,#28566a,#1a3349);font-size:25px}.employee-quick-hero small,.employee-quick-stats small{display:block;color:#89c9c4;font-size:8px;font-weight:900;letter-spacing:.1em}.employee-quick-hero b{display:block;margin:4px 0;color:#f0f8fc;font-size:13px}.employee-quick-hero span{display:block;color:#a8bdce;font-size:9px;line-height:1.35}.employee-quick-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin:9px 0}.employee-quick-stats>div{min-width:0;padding:9px 7px;border:1px solid rgba(125,158,183,.16);border-radius:10px;background:rgba(18,35,53,.8)}.employee-quick-stats b{display:block;margin-top:5px;color:#f3f7fa;font-size:12px;overflow-wrap:anywhere}.employee-quick-list{display:grid;gap:6px}.employee-quick-list .office-quick-row{padding:8px;border:1px solid rgba(119,154,181,.16);border-radius:10px;background:rgba(16,31,48,.75)}.employee-quick-status{color:#77d7b6;font-size:9px}.employee-quick-more{padding:5px;color:#9eb0c8;font-size:9px}#officeQuickActions button{width:44px;height:44px;border-radius:13px;border:1px solid #8e6a30;background:rgba(38,30,19,.9);color:#ffe0a2;font-size:19px;box-shadow:0 7px 20px #0006;backdrop-filter:blur(12px)}#officeQuickActions button:active{transform:scale(.96)}#officeQuickPanel{display:none;position:fixed;z-index:95;inset:0;background:#020817b8;backdrop-filter:blur(8px);padding:calc(72px + env(safe-area-inset-top)) 12px calc(88px + env(safe-area-inset-bottom));align-items:center;justify-content:center}#officeQuickPanel.show{display:flex}.office-quick-card{width:min(100%,520px);max-height:100%;overflow:auto;background:linear-gradient(155deg,#1b2b43,#0c1422);border:1px solid #506984;border-radius:18px;padding:15px;box-shadow:0 22px 60px #000a}.office-quick-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}.office-quick-head h2{margin:0;font-size:16px}.office-quick-close{background:#293e58;border:1px solid #536984;border-radius:9px;padding:8px 11px}.office-quick-row{display:grid;grid-template-columns:42px minmax(0,1fr) auto;gap:9px;align-items:center;padding:10px 0;border-bottom:1px solid #30445e}.office-quick-row:last-child{border:0}.office-quick-icon{width:38px;height:38px;display:grid;place-items:center;background:#263952;border-radius:11px;font-size:20px}.office-quick-row b{display:block;font-size:12px}.office-quick-row small{display:block;color:#9eb0c8;font-size:10px;line-height:1.35;margin-top:3px}.office-quick-row button{min-width:84px;background:#805718;border:1px solid #d6a64e;border-radius:9px;padding:8px;color:#ffe7b5;font-size:10px;font-weight:900}.office-quick-row button:disabled{background:#25354a;border-color:#485c73;color:#8092a7;opacity:.8}.office-quick-summary{padding:10px 11px;margin:0 0 10px;background:#101d2f;border:1px solid #344d68;border-radius:11px;color:#c5d5e8;font-size:11px;line-height:1.45}.tower-overview-active #officeQuickActions{display:none!important}
 </style>
 <style>
-#towerOverviewOpen{top:calc(232px + env(safe-area-inset-top))!important}.building-floor-switcher{position:fixed;z-index:29;right:10px;top:calc(286px + env(safe-area-inset-top));width:min(205px,calc(100vw - 120px));display:none;align-items:center;gap:5px}.building-floor-switcher .building-floor-step{flex:0 0 34px;width:34px;height:36px;border:1px solid #6f8aa7;border-radius:10px;background:rgba(17,31,49,.94);color:#eaf4ff;font-size:12px;font-weight:900;box-shadow:0 8px 24px #0006}.building-floor-step:disabled{opacity:.3;filter:grayscale(1)}.building-floor-build-copy{flex:1;min-width:0}.building-floor-build-copy b{display:block;color:#a8e8d9;font-size:10px;letter-spacing:.06em}.building-floor-build-copy small{display:block;margin-top:3px;color:#c7d6e5;font-size:10px}.building-floor-preview-active #floorActions{display:none!important}.tower-overview-active .building-floor-switcher,.tower-overview-active #page-exchange{display:none!important}.goal-copy{min-width:0}.goal-copy>b{display:inline-block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.goal-line button{flex:0 0 auto}
+#towerOverviewOpen{top:calc(232px + env(safe-area-inset-top))!important}.building-floor-switcher{position:fixed;z-index:29;right:10px;top:calc(286px + env(safe-area-inset-top));width:min(205px,calc(100vw - 120px));display:none;align-items:center;gap:5px}.building-floor-switcher .building-floor-step{flex:0 0 34px;width:34px;height:36px;border:1px solid #6f8aa7;border-radius:10px;background:rgba(17,31,49,.94);color:#eaf4ff;font-size:12px;font-weight:900;box-shadow:0 8px 24px #0006}.building-floor-step:disabled{opacity:.3;filter:grayscale(1)}.building-floor-build-copy{flex:1;min-width:0}.building-floor-build-copy b{display:block;color:#a8e8d9;font-size:10px;letter-spacing:.06em}.building-floor-build-copy small{display:block;margin-top:3px;color:#c7d6e5;font-size:10px}.building-floor-preview-active #floorActions{display:none!important}.tower-overview-active .building-floor-switcher{display:none!important}.goal-copy{min-width:0}.goal-copy>b{display:inline-block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.goal-line button{flex:0 0 auto}
 </style>
 <style id="office-premium-interface">
 /* Premium office HUD and compact navigation */
@@ -318,13 +318,6 @@ body.reduce-motion #page-development.active .dev-map-shell,body.reduce-motion .d
 #page-top .player b{font-size:11px!important}
 #page-top .player small{font-size:9px!important;color:#91a9bf!important}
 #page-top .player .score{font-variant-numeric:tabular-nums;font-size:10px!important}
-#page-exchange .feed{padding:9px 1px!important;border-bottom:1px solid rgba(124,155,183,.13)!important;color:#c0d0df!important;font-size:10px!important}
-#page-exchange .feed time{color:#718da7!important;font-variant-numeric:tabular-nums}
-#page-exchange .company{padding:9px 0;border-bottom:1px solid rgba(124,155,183,.13)}
-#page-exchange .company .logo{width:39px!important;height:39px!important;border-radius:12px!important;background:linear-gradient(145deg,#294b61,#1a2b42)!important;border:1px solid rgba(127,179,201,.15)}
-#page-exchange .company-info b{font-size:11px!important;color:#e5f0f8}
-#page-exchange .company-info small{font-size:9px!important;color:#8da7bd!important}
-#page-exchange .invest{padding:8px 11px!important;border-radius:9px!important;background:linear-gradient(145deg,#145345,#102e31)!important;border-color:#2b9479!important;font-size:9px!important}
 #page-office .panel:first-of-type{background:radial-gradient(ellipse at 92% 0%,rgba(215,166,83,.15),transparent 42%),linear-gradient(145deg,rgba(31,51,72,.94),rgba(12,27,44,.96))!important}
 #page-office #cabAvatar{border:1px solid rgba(220,177,106,.35);box-shadow:0 5px 16px #0005}
 #page-office .row[style*="padding:7px"]{padding:9px 1px!important;border-bottom:1px solid rgba(124,155,183,.12)}
@@ -1092,48 +1085,6 @@ body.tower-overview-active #threeRoom{z-index:40!important;display:block!importa
 #page-business .business-stack .panel{padding:10px;margin-bottom:0;border-radius:12px}#page-business .business-stack .panel h3{margin-bottom:6px;font-size:12px}
 #page-business .business-stack .panel p{margin:6px 0;font-size:10px;line-height:1.4}#page-business .section-head{margin:10px 2px 7px}
 #page-business .business-help-note{padding:10px}#page-business .business-help-note b{display:block;font-size:10px;margin-bottom:4px}#page-business .business-help-note small{display:block;font-size:9px;line-height:1.45}
-#page-exchange .section-head{align-items:center}
-.exchange-market-badge{display:flex;align-items:center;gap:5px;padding:5px 7px;border:1px solid rgba(91,204,167,.24);border-radius:8px;color:#8ce3c2;background:rgba(47,150,119,.09);font-size:7px;font-weight:900;white-space:nowrap}
-.exchange-market-badge i{width:5px;height:5px;border-radius:50%;background:#55d5a5;box-shadow:0 0 8px #55d5a5}
-.exchange-index-card{display:grid;grid-template-columns:minmax(0,1fr) minmax(80px,35%);gap:8px 12px;padding:12px;background:linear-gradient(140deg,#172e43,#122039);border-color:rgba(103,173,201,.24)}
-.exchange-index-copy small{display:block;font-size:8px;letter-spacing:.11em;color:#8ca9bb;font-weight:900}.exchange-index-copy b{display:inline-block;margin-top:5px;font-size:24px;line-height:1.1;font-variant-numeric:tabular-nums}
-.exchange-change{display:inline-block;margin-left:7px;font-size:10px;font-weight:900;font-variant-numeric:tabular-nums}.exchange-change.positive,.positive{color:#67d9ad!important}.exchange-change.negative,.negative{color:#ff928f!important}.exchange-change.neutral{color:#a7bac9}
-.exchange-index-chart{height:44px;align-self:center;display:flex;align-items:end;gap:2px;overflow:hidden}
-.exchange-index-chart i,.exchange-company-chart i{display:block;flex:1;min-width:2px;border-radius:3px 3px 0 0;background:linear-gradient(180deg,#64d9b3,#297e7c);opacity:.86}
-.exchange-index-foot{grid-column:1/-1;display:flex;justify-content:space-between;gap:8px;padding-top:7px;border-top:1px solid rgba(145,188,204,.12);font-size:7px;color:#8199ab}
-.exchange-kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin:7px 0}.exchange-kpis .panel{margin:0;padding:9px 10px;min-width:0}
-.exchange-kpis small{display:block;color:#8fa3b8;font-size:7px;line-height:1.25;letter-spacing:.06em}.exchange-kpis b{display:block;margin-top:5px;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums}
-.exchange-rules{display:grid;grid-template-columns:28px 1fr;gap:9px;align-items:start;padding:10px;border-color:rgba(117,160,197,.18);background:rgba(23,39,59,.86)}
-.exchange-rules-icon{width:25px;height:25px;border:1px solid #496883;border-radius:9px;display:grid;place-items:center;color:#9ec8df;font-weight:900}
-.exchange-rules b{display:block;font-size:10px;margin-bottom:4px}.exchange-rules small{display:block;color:#9db0c3;font-size:9px;line-height:1.45}
-.exchange-companies{display:grid;grid-template-columns:repeat(auto-fit,minmax(245px,1fr));gap:8px}
-.exchange-company-card{min-width:0;padding:10px;border:1px solid rgba(111,152,183,.2);border-radius:14px;background:linear-gradient(145deg,rgba(26,42,63,.95),rgba(15,27,44,.98))}
-.exchange-company-head{display:grid;grid-template-columns:34px minmax(0,1fr) auto;gap:8px;align-items:center}
-.exchange-company-icon{width:32px;height:32px;display:grid;place-items:center;border-radius:10px;background:rgba(101,167,197,.13);border:1px solid rgba(120,176,198,.19);color:#b4dce6;font-size:17px}
-.exchange-company-name{min-width:0}.exchange-company-name b,.exchange-company-name small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.exchange-company-name b{font-size:11px}.exchange-company-name small{font-size:8px;color:#8fa5b8;margin-top:3px}
-.exchange-company-quote{text-align:right}.exchange-company-quote b{display:block;font-size:14px;font-variant-numeric:tabular-nums}.exchange-company-quote small{display:block;margin-top:3px;font-size:8px;font-weight:900}
-.exchange-company-card>p{margin:7px 0;color:#9aaec0;font-size:9px;line-height:1.35}
-.exchange-company-chart{height:25px;display:flex;align-items:end;gap:2px;margin:5px 0 7px;padding:0 1px;border-bottom:1px solid rgba(130,168,190,.13);overflow:hidden}
-.exchange-company-chart.negative i{background:linear-gradient(180deg,#f18b86,#864d61)}
-.exchange-company-owned{display:flex;justify-content:space-between;gap:5px;padding:6px 0;font-size:8px;color:#8fa3b6;border-top:1px solid rgba(130,168,190,.1)}.exchange-company-owned b{color:#d8e4ed}
-.exchange-trade-controls{display:grid;grid-template-columns:78px minmax(0,1fr) minmax(0,1fr);gap:5px;align-items:end}
-.exchange-trade-controls label span{display:block;font-size:7px;color:#8398ad;margin-bottom:3px}.exchange-trade-controls input{width:100%;min-width:0;height:31px;padding:5px 7px;border:1px solid #3b536d;border-radius:8px;background:#101d30;color:#f1f5f9;font-size:10px}
-.exchange-trade-controls button{height:31px;border:1px solid #377f68;border-radius:8px;background:linear-gradient(120deg,#1c674f,#20513f);color:#b4f2d6;font-size:9px;font-weight:900}
-.exchange-trade-controls button.exchange-sell{border-color:#755d3a;background:#40331f;color:#f1d29a}.exchange-trade-controls button:disabled{opacity:.35;filter:grayscale(1)}
-.exchange-portfolio-card{padding:10px}.exchange-portfolio-head{display:flex;align-items:center;justify-content:space-between;gap:8px;padding-bottom:9px;border-bottom:1px solid rgba(130,168,190,.13)}
-.exchange-portfolio-head small,.exchange-portfolio-head b{display:block}.exchange-portfolio-head small{font-size:8px;color:#94a9bb;letter-spacing:.08em}.exchange-portfolio-head b{font-size:15px;margin-top:3px;color:#f3d39b}
-.exchange-portfolio-head button{padding:8px 12px;font-size:9px}.exchange-portfolio-head button:disabled{opacity:.4;filter:grayscale(1)}
-.exchange-holdings{display:grid;gap:5px;padding:7px 0}.exchange-holding-row{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid rgba(130,168,190,.1)}
-.exchange-holding-row:last-child{border-bottom:0}.exchange-holding-row span:last-child{text-align:right}.exchange-holding-row b,.exchange-holding-row small{display:block}
-.exchange-holding-row b{font-size:10px}.exchange-holding-row small{font-size:8px;color:#859db1;margin-top:3px}
-.exchange-portfolio-foot{display:flex;justify-content:space-between;gap:8px;padding-top:8px;border-top:1px solid rgba(130,168,190,.13);font-size:8px;color:#90a4b7}.exchange-portfolio-foot b{color:#e4edf3}
-.exchange-activity-card{padding:8px 10px}.exchange-activity-row{display:grid;grid-template-columns:62px minmax(0,1fr) auto;align-items:center;gap:7px;padding:7px 0;border-bottom:1px solid rgba(130,168,190,.1)}
-.exchange-activity-row:last-child{border-bottom:0}.exchange-activity-kind{padding:5px 6px;border-radius:7px;text-align:center;font-size:7px;font-weight:900}
-.exchange-activity-kind.buy{color:#f2c88a;background:rgba(192,139,65,.13)}.exchange-activity-kind.sell{color:#83ddb9;background:rgba(65,164,124,.12)}.exchange-activity-kind.dividend{color:#b6c8f2;background:rgba(103,129,201,.14)}
-.exchange-activity-detail{min-width:0}.exchange-activity-detail b,.exchange-activity-detail small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.exchange-activity-detail b{font-size:8px}.exchange-activity-detail small{font-size:7px;color:#7e94a9;margin-top:3px}.exchange-activity-row>strong{font-size:9px;white-space:nowrap}
-@media(max-width:390px){.exchange-index-card{grid-template-columns:minmax(0,1fr) 92px}.exchange-index-copy b{font-size:21px}.exchange-company-head{grid-template-columns:30px minmax(0,1fr) auto;gap:6px}.exchange-company-quote b{font-size:12px}.exchange-trade-controls{grid-template-columns:68px minmax(0,1fr) minmax(0,1fr);gap:4px}.exchange-trade-controls button{font-size:8px}.exchange-portfolio-foot{font-size:7px}.player-achievements-card{gap:7px;padding:9px}}
 </style>
 <link rel="stylesheet" href="./office-tycoon-overhaul.css?v=20261217-clan-command-v2-team">
 </head>
@@ -1202,22 +1153,12 @@ body.tower-overview-active #threeRoom{z-index:40!important;display:block!importa
  </div>
  <div class="panel leaderboard-panel" id="leaderboard"></div>
 </section>
-<section class="page modal-page" id="page-exchange">
- <div class="section-head"><div><h2>Биржа корпораций</h2><span>ВНУТРИИГРОВОЙ РЫНОК АКЦИЙ</span></div><span class="exchange-market-badge"><i></i> МОДЕЛЬНЫЙ РЫНОК</span></div>
- <div class="exchange-index-card panel"><div class="exchange-index-copy"><small>ИНДЕКС КОРПОРАЦИЙ</small><b id="exchangeIndexValue">1 000,0</b><span id="exchangeIndexChange" class="exchange-change neutral">0,00%</span></div><div class="exchange-index-chart" id="exchangeIndexChart"></div><div class="exchange-index-foot"><span>5 игровых компаний</span><span id="exchangeMarketStatus">Обновление котировок каждые 15 сек.</span></div></div>
- <div class="exchange-kpis"><div class="panel"><small>СТОИМОСТЬ ПОРТФЕЛЯ</small><b id="portfolio">$0</b></div><div class="panel"><small>НЕРЕАЛИЗОВАННЫЙ РЕЗУЛЬТАТ</small><b id="exchangeUnrealized">$0</b></div><div class="panel"><small>РЕАЛИЗОВАННАЯ ПРИБЫЛЬ</small><b id="exchangeRealized">$0</b></div><div class="panel"><small>ДЕНЬГИ НА СЧЁТЕ</small><b id="exchangeCash">$0</b></div></div>
- <div class="panel exchange-rules"><div class="exchange-rules-icon">i</div><div><b>Что здесь происходит?</b><small>Покупайте акции игровых корпораций, держите их в портфеле или продавайте по текущей цене. Котировки меняются каждые 15 секунд, за владение начисляются дивиденды. Базовая комиссия — 1%. Инвестиционные аналитики и портфельный управляющий в офисе улучшают условия сделок и дивиденды. Котировки также отражают состояние отраслей: IT, инвестиции, строительство, загрузку и клиентскую репутацию вашей корпорации. Это игровая экономика, не реальные биржевые данные.</small></div></div>
- <div class="section-head"><h2>Рынок акций</h2><span>ПОКУПКА / ПРОДАЖА</span></div><div id="exchangeCompanies" class="exchange-companies"></div>
- <div class="section-head"><h2>Мой портфель</h2><span>ВАШИ ДОЛИ В КОМПАНИЯХ</span></div>
- <div class="panel exchange-portfolio-card"><div class="exchange-portfolio-head"><div><small>ДИВИДЕНДЫ К ПОЛУЧЕНИЮ</small><b id="exchangeDividendPending">$0</b></div><button class="primary" type="button" data-ex-claim-dividends disabled>Забрать</button></div><div id="exchangeHoldings" class="exchange-holdings"><div class="empty-note">Пока нет купленных акций. Выберите компанию выше.</div></div><div class="exchange-portfolio-foot"><span>Вложено: <b id="exchangeInvested">$0</b></span><span>Общий результат: <b id="exchangeTotalPnl">$0</b></span></div></div>
- <div class="section-head"><h2>История операций</h2><span>ПОСЛЕДНИЕ 12 СДЕЛОК</span></div><div class="panel exchange-activity-card" id="exchangeActivity"><div class="empty-note">Сделок пока нет.</div></div>
-</section>
 <section class="page modal-page" id="page-office">
  <div class="section-head"><h2>Игрок</h2><span>ПРОФИЛЬ · РАЗВИТИЕ · ЛИГА</span></div>
  <div class="panel cab-profile-panel"><div class="row"><div><small class="cab-eyebrow">РУКОВОДИТЕЛЬ КОРПОРАЦИИ</small><b id="cabName">Директор</b><div class="muted cab-profile-caption">Ваша компания · Личный кабинет</div></div><div id="cabAvatar" class="cab-avatar">♛</div></div></div>
  <div class="panel cab-stats-panel"><div class="row"><h3>Показатели компании</h3><span class="cab-panel-note">СУММАРНО</span></div><div class="cab-kpi-grid">
   <div class="cab-kpi"><small>Объекты</small><b id="objectCount">0</b></div><div class="cab-kpi"><small>Чистая прибыль / сек</small><b class="green" id="cabIncome">$0</b></div>
-  <div class="cab-kpi"><small>Престиж</small><b class="gold" id="cabPrestige">0 ★</b></div><div class="cab-kpi"><small>Инвестиции</small><b id="cabInvest">$0</b></div>
+  <div class="cab-kpi"><small>Престиж</small><b class="gold" id="cabPrestige">0 ★</b></div>
  </div></div>
  <div class="panel player-overview-panel" id="playerOverview">
   <div class="player-overview-head"><div><small class="cab-eyebrow">ЛИЧНОЕ ДЕЛО ДИРЕКТОРА</small><b>Ваш путь в корпорации</b><span id="playerLeagueBadge">НОВОБРАНЕЦ</span></div><div class="player-overview-crown">♛</div></div>
@@ -1312,7 +1253,6 @@ body.tower-overview-active #threeRoom{z-index:40!important;display:block!importa
   <button class="nav-more-link" type="button" data-page="tasks"><span>✓</span><span><b>Задания</b><small>Активные и бонус-заказы</small></span></button>
   <button class="nav-more-link" type="button" data-page="clan"><span>♛</span><span><b>Клан</b><small>Союз и контроль районов</small></span></button>
   <button class="nav-more-link" type="button" data-page="top"><span>♜</span><span><b>Рейтинг</b><small>Сравнение компаний</small></span></button>
-  <button class="nav-more-link" type="button" data-page="exchange"><span>⇄</span><span><b>Биржа</b><small>Рынок и инвестиционный портфель</small></span></button>
   <button class="nav-more-link" type="button" data-page="settings"><span>⚙</span><span><b>Настройки</b><small>Интерфейс и сохранение</small></span></button>
  </div>
 </nav><script id="office-tower-overview-nav-binding">(()=>{const nav=document.getElementById("towerOverviewNavButton");const trigger=document.getElementById("towerOverviewOpen");if(nav&&!nav.dataset.bound){nav.dataset.bound="1";nav.addEventListener("click",()=>trigger?.click());}const sync=()=>{const label=document.getElementById("towerOverviewNavLabel");if(label&&trigger)label.textContent="Город";};if(trigger){new MutationObserver(sync).observe(trigger,{attributes:true,attributeFilter:["aria-label"]});sync();}})();</script>
@@ -1508,7 +1448,6 @@ window.addEventListener("unhandledrejection",function(e){showOfficeFatal("Unhand
 <script src="./endgame-ui.js?v=20261217-clan-command-v4"></script>
 <script src="./office-clans-client.js?v=20261217-clan-cloud-v3"></script>
 <script src="./tower-customization.js?v=20261215-svg-architecture-v1-panorama2"></script>
-<script src="./office-exchange.js?v=20261216-corporate-fundamentals-v3"></script>
 <script src="./office-systems.js?v=6"></script>
 <script src="./office-economy.js?v=20261217-career-cap-v6"></script>
 <script src="./office-growth.js?v=20261217-growth-v1"></script>
@@ -1853,75 +1792,7 @@ function localSave(){if(state.viewing)return;if(window.__officeCloudRestorePendi
 function cloudPayload(){return {id:playerId,username:player,balance:Math.floor(state.balance),income:companyIncomeFor(),prestige:companyPrestigeFor(),mode:state.peace?"peace":"compete",layout:cloudLayout(),updated_at:new Date().toISOString()};}
 let cloudSaveQueue=Promise.resolve(),cloudSaveRevision=0;
 async function syncPlayer(showError=false){if(state.viewing)return false;await window.__officeCloudRestoreReady;localSave();if(!tg?.initData){cloudReady=false;cloudError="Войдите через Telegram для облачной синхронизации";if(showError)toast("Облако доступно после входа через Telegram");return false;}const revision=++cloudSaveRevision;cloudSaveQueue=cloudSaveQueue.then(async()=>{try{const payload=cloudPayload();payload.updated_at=new Date().toISOString();await officeCloudRequest("save",{player:payload});cloudReady=true;cloudError="";return true;}catch(err){cloudReady=false;cloudError=err?.message||err?.details||String(err);console.warn("Supabase save failed:",err);if(showError)toast("Синхронизация не удалась: "+cloudError.slice(0,90));return false;}});return cloudSaveQueue;}
-let officeExchange=null,officeExchangeLastTick=-1;
 function save(){if(state.viewing)return;window.__officeSubGridInvalidate?.();localSave();clearTimeout(saveTimer);saveTimer=setTimeout(()=>syncPlayer(false),400);}
-officeExchange=window.OfficeExchange.create({
- getState:()=>state,getBalance:()=>state.balance,isReadOnly:()=>!!state.viewing,
- adjustBalance:delta=>{if(state.viewing)return;const amount=Math.round(Number(delta)||0);if(amount>0)companyRecordReceipt(amount);else state.balance=Math.max(0,(Number(state.balance)||0)+amount);},
- getBenefits:()=>{const staff=Array.isArray(state.businessBonus?.branchOps?.staff)?state.businessBonus.branchOps.staff:[],progress=Array.isArray(state.developmentProgress)?state.developmentProgress:[];return window.OfficeEconomy.marketBenefits({analysts:staff.filter(x=>x?.assigned!==false&&x?.role==="investment_analyst").length,managers:staff.filter(x=>x?.assigned!==false&&x?.role==="portfolio_manager").length,portfolioUnlocked:progress.includes("investportfolio")});},
- getMarketSignals:()=>{
-  const progress=Array.isArray(state.developmentProgress)?state.developmentProgress:[],objects=companyAllObjects(),staff=Array.isArray(state.businessBonus?.branchOps?.staff)?state.businessBonus.branchOps.staff:[],stats=state.businessBonus?.branchOps?.stats||{},built=OfficeBuildingFloors.towerProgress(buildingFloors).built||0,reputation=Number(state.businessBonus?.reputation??50),demand=businessDemandProfile();
-  const activeStaff=role=>staff.filter(person=>person?.assigned!==false&&person?.role===role).length;
-  const advancedIT=objects.filter(o=>["server","sysadmin","itservice","itdev","itinfra","itsec"].includes(o.type)).length;
-  const holdingId=state.endgame?.holdings?.myHoldingId,ownedDistricts=(Array.isArray(state.endgame?.map?.districts)?state.endgame.map.districts:[]).filter(d=>holdingId&&d.ownerId===holdingId),districtKinds=new Set(ownedDistricts.map(d=>d.kind));
-  const hasDistrict=kind=>districtKinds.has(kind),territory=ownedDistricts.length;
-  return {
-   northstar:1+(progress.includes("it")?.04:0)+Math.min(.04,advancedIT*.004)+(progress.includes("itinfra")?.015:0)+(hasDistrict("technology")?.012:0)+(hasDistrict("government")?.008:0)+(hasDistrict("business")?.006:0),
-   vertex:1+(progress.includes("invest")?.035:0)+activeStaff("investment_analyst")*.012+activeStaff("portfolio_manager")*.018+(progress.includes("investportfolio")?.015:0)+(hasDistrict("technology")?.012:0)+(hasDistrict("research")?.02:0)+(hasDistrict("finance")?.008:0),
-   iron:1+Math.min(.08,built*.012+objects.length*.0005)+(hasDistrict("industry")?.02:0)+(hasDistrict("logistics")?.012:0),
-   solara:1+Math.max(-.05,Math.min(.05,(demand.utilization-1)*.18))+(progress.includes("itinfra")?.01:0)+(hasDistrict("logistics")?.01:0),
-   nova:1+(progress.includes("media")?.035:0)+Math.min(.05,Math.max(0,Number(stats.audience)||0)/100000)+Math.max(-.02,Math.min(.02,(reputation-50)*.0004))+(hasDistrict("business")?.012:0)+Math.min(.01,territory*.002)
-  };
- },
- onChange:()=>{save();updateUI();}
-});
-function officeExchangeBars(values){
- const list=Array.isArray(values)?values.slice(-24):[],min=list.length?Math.min(...list):0,max=list.length?Math.max(...list):1,range=Math.max(.01,max-min);
- return list.map(value=>'<i style="height:'+Math.max(12,Math.min(100,18+(value-min)/range*82))+'%"></i>').join("");
-}
- function officeExchangeRender(){
- const root=$("page-exchange");if(!root||!officeExchange)return;
- const data=officeExchange.snapshot(Date.now()),set=(id,value)=>{const el=$(id);if(el)el.textContent=String(value);};
- set("exchangeIndexValue",data.marketIndex.toLocaleString("ru-RU",{minimumFractionDigits:1,maximumFractionDigits:1}));
- const delta=$("exchangeIndexChange");if(delta){const positive=data.marketChangePercent>=0;delta.className="exchange-change "+(positive?"positive":"negative");delta.textContent=(positive?"+":"")+data.marketChangePercent.toFixed(2).replace(".",",")+"%";}
- const indexChart=$("exchangeIndexChart");if(indexChart)indexChart.innerHTML=officeExchangeBars(data.indexHistory);
- set("exchangeCash",money(data.cash));set("portfolio",money(data.portfolioValue));set("exchangeUnrealized",money(data.unrealizedPnl));set("exchangeRealized",money(data.realizedPnl));set("exchangeInvested",money(data.investedValue));set("exchangeTotalPnl",money(data.totalPnl));set("exchangeDividendPending",money(data.pendingDividend));
- const marketStatus=$("exchangeMarketStatus");if(marketStatus)marketStatus.textContent="Комиссия "+(data.feeRate*100).toFixed(2)+"% · дивиденды ×"+data.dividendMultiplier.toFixed(2)+" · обновлено "+new Date(data.lastTickAt||Date.now()).toLocaleTimeString("ru-RU",{hour:"2-digit",minute:"2-digit",second:"2-digit"});
- const companyRoot=$("exchangeCompanies");
- if(companyRoot)companyRoot.innerHTML=data.companies.map(row=>{
-  const c=row.company,positive=row.changePercent>=0,trend=positive?"positive":"negative",fundamentalChange=(row.fundamentalSignal-1)*100,fundamentalTrend=fundamentalChange>=0?"positive":"negative";
-  const maxAffordable=Math.max(1,Math.min(10000,Math.floor(data.cash/Math.max(1,row.price*(1+data.feeRate)))));
-  const pnlPct=row.quantity>0&&row.averageCost>0?((row.price-row.averageCost)/row.averageCost)*100:0;
-  const pnlBadge=row.quantity>0?'<span class="ex-pnl-tag '+(row.unrealizedPnl>=0?"positive":"negative")+'">'+(row.unrealizedPnl>=0?"+":"")+money(row.unrealizedPnl)+' ('+(pnlPct>=0?"+":"")+pnlPct.toFixed(1)+'%)</span>':"";
-  return '<article class="exchange-company-card"><div class="exchange-company-head"><span class="exchange-company-icon">'+c.icon+'</span><span class="exchange-company-name"><b>'+c.name+'</b><small>'+c.ticker+' · '+c.sector+'</small></span><span class="exchange-company-quote"><b>'+money(row.price)+'</b><small class="'+trend+'">'+(positive?"+":"")+row.changePercent.toFixed(2).replace(".",",")+'% к базе</small><small class="'+fundamentalTrend+'">Фундаментал '+(fundamentalChange>=0?"+":"")+fundamentalChange.toFixed(1).replace(".",",")+'%</small></span></div><p>'+c.description+'</p><div class="exchange-company-chart '+trend+'">'+officeExchangeBars(row.history)+'</div><div class="exchange-company-owned"><span>В портфеле: <b>'+row.quantity+' шт.</b> '+pnlBadge+'</span><span>Средняя цена: <b>'+(row.quantity?money(row.averageCost):"—")+'</b></span></div><div class="exchange-qty-presets"><button type="button" data-ex-qty-preset="1" data-ex-ticker="'+c.ticker+'">×1</button><button type="button" data-ex-qty-preset="5" data-ex-ticker="'+c.ticker+'">×5</button><button type="button" data-ex-qty-preset="25" data-ex-ticker="'+c.ticker+'">×25</button><button type="button" data-ex-qty-preset="'+maxAffordable+'" data-ex-ticker="'+c.ticker+'">МАКС ('+maxAffordable+')</button>'+(row.quantity>0?'<button type="button" class="ex-sell-all" data-ex-sell-all="'+c.ticker+'">Продать всё</button>':'')+'</div><div class="exchange-trade-controls"><label><span>Количество</span><input type="number" min="1" max="10000" step="1" inputmode="numeric" value="1" data-ex-quantity="'+c.ticker+'" aria-label="Количество акций '+c.name+'"></label><button type="button" class="exchange-buy" data-ex-buy="'+c.ticker+'">Купить</button><button type="button" class="exchange-sell" data-ex-sell="'+c.ticker+'" '+(row.quantity<1?"disabled":"") +'>Продать</button></div></article>';
- }).join("");
- const holdings=$("exchangeHoldings");
- if(holdings){const owned=data.companies.filter(row=>row.quantity>0);holdings.innerHTML=owned.length?owned.map(row=>'<div class="exchange-holding-row"><span><b>'+row.company.ticker+'</b><small>'+row.company.name+' · '+row.quantity+' акц.</small></span><span><b>'+money(row.value)+'</b><small class="'+(row.unrealizedPnl>=0?"positive":"negative")+'">'+(row.unrealizedPnl>=0?"+":"")+money(row.unrealizedPnl)+'</small></span></div>').join(""):'<div class="empty-note">Пока нет купленных акций. Выберите компанию выше.</div>';}
- const claim=$("page-exchange")?.querySelector("[data-ex-claim-dividends]");if(claim)claim.disabled=data.claimableDividend<1;
- const activity=$("exchangeActivity");
- if(activity)activity.innerHTML=data.transactions.length?data.transactions.map(tx=>{
-  const isBuy=tx.type==="BUY",isDividend=tx.type==="DIVIDEND",label=isBuy?"Покупка":isDividend?"Дивиденды":"Продажа",symbol=isBuy?"−":"+";
-  const detail=isDividend?"Начисление дивидендов":tx.quantity+" × "+tx.ticker+" · "+money(tx.price);
-  return '<div class="exchange-activity-row"><span class="exchange-activity-kind '+(isBuy?"buy":isDividend?"dividend":"sell")+'">'+label+'</span><span class="exchange-activity-detail"><b>'+detail+'</b><small>'+new Date(tx.createdAt).toLocaleString("ru-RU",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"})+'</small></span><strong class="'+(isBuy?"negative":"positive")+'">'+symbol+money(Math.abs(tx.cashDelta))+'</strong></div>';
- }).join(""):'<div class="empty-note">Сделок пока нет.</div>';
- if(data.tick!==officeExchangeLastTick){officeExchangeLastTick=data.tick;if(data.tick>0)save();}
-}
-function officeExchangeHandleClick(event){
- const root=$("page-exchange");if(!root||!officeExchange)return;
- const presetBtn=event.target.closest("[data-ex-qty-preset]");
- if(presetBtn){const t=presetBtn.dataset.exTicker,inp=root.querySelector('[data-ex-quantity="'+t+'"]');if(inp){inp.value=String(Math.max(1,Math.floor(Number(presetBtn.dataset.exQtyPreset)||1)));officeAudio.play("ui");haptic();}return;}
- const sellAllBtn=event.target.closest("[data-ex-sell-all]");
- if(sellAllBtn){const t=sellAllBtn.dataset.exSellAll,row=officeExchange.snapshot(Date.now()).companies.find(r=>r.company.ticker===t);if(row&&row.quantity>0){const res=officeExchange.sell(t,row.quantity,Date.now());if(res.ok){officeAudio.play("cash");toast("Проданы все акции "+t+" ("+res.quantity+" шт.)");haptic();}}return;}
- const buyButton=event.target.closest("[data-ex-buy]"),sellButton=event.target.closest("[data-ex-sell]"),claimButton=event.target.closest("[data-ex-claim-dividends]");
- if(claimButton){const result=officeExchange.claimDividends(Date.now());if(result.ok){officeAudio.play("cash");toast("Дивиденды зачислены: "+money(result.amount));}else toast("Пока накоплено меньше $1");return;}
- const button=buyButton||sellButton;if(!button)return;
- const ticker=button.getAttribute(buyButton?"data-ex-buy":"data-ex-sell"),input=root.querySelector('[data-ex-quantity="'+ticker+'"]'),quantity=Math.floor(Number(input?.value)||0);
- const result=buyButton?officeExchange.buy(ticker,quantity,Date.now()):officeExchange.sell(ticker,quantity,Date.now());
- if(!result.ok){officeAudio.play("error");const messages={insufficient_funds:"Недостаточно денег для покупки",not_enough_shares:"В портфеле недостаточно таких акций",invalid_quantity:"Укажите количество акций от 1 до 10 000",unknown_company:"Компания не найдена"};toast(messages[result.reason]||"Не удалось выполнить операцию");return;}
- if(input)input.value="1";officeAudio.play("cash");toast((buyButton?"Куплено ":"Продано ")+result.quantity+" акц. "+result.ticker);haptic();
-}
-const exchangeRoot=$("page-exchange");if(exchangeRoot&&!exchangeRoot.dataset.exchangeBound){exchangeRoot.dataset.exchangeBound="1";exchangeRoot.addEventListener("click",officeExchangeHandleClick);}
-setInterval(()=>{if(document.hidden)return;const page=$("page-exchange");if(page&&page.classList.contains("active"))officeExchangeRender();},5000);
 
 window.addEventListener("pagehide",()=>{localSave();if(db)syncPlayer(false);});
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="hidden"){localSave();if(db)syncPlayer(false);}});
@@ -2636,7 +2507,7 @@ function renderAcademy(){
   const indices=chapter.ids.map(id=>tasks.findIndex(t=>t.id===id)).filter(i=>i>=0),completed=indices.filter(i=>tasks[i].done).length,current=indices.includes(activeIndex);
   return '<details class="academy-chapter" data-chapter="'+index+'" '+((current||openChapter===String(index))?"open":"")+'><summary><span>'+chapter.name+'</span><b>'+completed+' / '+indices.length+'</b></summary><div>'+indices.map(i=>stepMarkup[i]).join("")+'</div></details>';
  }).join("");
- root.innerHTML='<div class="academy-heading"><div><small class="academy-eyebrow">ПОШАГОВОЕ ОБУЧЕНИЕ · ОТ СТАРТА ДО ЭНДГЕЙМА</small><h3>Путь к бизнес-империи</h3></div><b class="academy-count">'+doneCount+' / '+tasks.length+'</b></div><div class="academy-progress"><i style="width:'+(doneCount/tasks.length*100)+'%"></i></div>'+(active?'<div class="academy-next"><div><small>СЛЕДУЮЩАЯ ЦЕЛЬ</small><b>'+active.title+'</b></div><button type="button" data-academy-action="'+active.action+'" data-academy-node="'+(active.node||"")+'" data-academy-type="'+(active.type||"")+'" data-academy-tab="'+(active.tab||"")+'" data-academy-subsection="'+(active.subsection||"")+'">'+active.button+'</button></div>':'<div class="academy-complete"><b>Основная кампания завершена</b><small>История корпорации завершена: от гаража до контроля района мегаполиса. Статус основателя империи сохранён. Свободный режим: IPO, вечные перки, биржа, холдинг и удержание территорий.</small><button type="button" data-academy-action="endgame" data-academy-tab="ipo">Продолжить в свободном режиме</button></div>')+'<div class="academy-steps">'+steps+'</div>';
+ root.innerHTML='<div class="academy-heading"><div><small class="academy-eyebrow">ПОШАГОВОЕ ОБУЧЕНИЕ · ОТ СТАРТА ДО ЭНДГЕЙМА</small><h3>Путь к бизнес-империи</h3></div><b class="academy-count">'+doneCount+' / '+tasks.length+'</b></div><div class="academy-progress"><i style="width:'+(doneCount/tasks.length*100)+'%"></i></div>'+(active?'<div class="academy-next"><div><small>СЛЕДУЮЩАЯ ЦЕЛЬ</small><b>'+active.title+'</b></div><button type="button" data-academy-action="'+active.action+'" data-academy-node="'+(active.node||"")+'" data-academy-type="'+(active.type||"")+'" data-academy-tab="'+(active.tab||"")+'" data-academy-subsection="'+(active.subsection||"")+'">'+active.button+'</button></div>':'<div class="academy-complete"><b>Основная кампания завершена</b><small>История корпорации завершена: от гаража до контроля района мегаполиса. Статус основателя империи сохранён. Свободный режим: IPO, вечные перки, холдинг и удержание территорий.</small><button type="button" data-academy-action="endgame" data-academy-tab="ipo">Продолжить в свободном режиме</button></div>')+'<div class="academy-steps">'+steps+'</div>';
 }
 if(!window.__officeAcademyClickBound){
  window.__officeAcademyClickBound=true;
@@ -2786,9 +2657,21 @@ function ensureFirstOfficeLobby(){
 }
 function updateExpansionUI(){
   const next=FLOORS[floorTier+1],prestige=companyPrestigeFor(),stage3Open=(Array.isArray(state.developmentProgress)?state.developmentProgress:[]).includes("stage3"),needsStage3=floorTier===0&&!stage3Open,effectiveCost=next?officeEndgameFloorCost(next.cost):0;
-  const status=next?"Следующий уровень офиса: "+next.name+"\\nМножитель дохода: +"+next.bonus+"% к базовой выручке\\nПрестиж: "+prestige+" / "+next.reqPrestige+" ★\\nСтоимость улучшения: "+money(effectiveCost)+(needsStage3?"\\nТребование: открыть этап III «Маленький офис» на карте развития":""):"Максимальный корпоративный уровень достигнут.";
-  if($("officeTierBadge"))$("officeTierBadge").textContent=next?"УРОВЕНЬ "+(floorTier+1)+" → "+(floorTier+2):"МАКСИМУМ";if($("shopExpansionStatus"))$("shopExpansionStatus").textContent=status;if($("officeExpansionStatus"))$("officeExpansionStatus").textContent=status;
-  ["expandShopBtn","expandOfficeBtn"].forEach(id=>{const b=$(id);if(!b)return;b.disabled=id==="expandOfficeBtn"?!next||!!state.viewing:!next||prestige<next.reqPrestige||state.balance<effectiveCost||!!state.viewing;b.textContent=!next?"Максимальный уровень":needsStage3?"🔒 Этап III · Маленький офис":"🏢 Повысить уровень офиса · "+money(effectiveCost);});
+  const need=next?Math.max(0,next.reqPrestige-prestige):0;
+  const missing=Math.max(0,effectiveCost-state.balance);
+  const title=next?next.name+" · доход +"+next.bonus+"%":"Максимальный уровень";
+  $("officeTierBadge").textContent=next?(floorTier+1)+" → "+(floorTier+2):"MAX";
+  if($("shopExpansionStatus"))$("shopExpansionStatus").textContent=title;
+  const info=$("officeExpansionStatus");
+  const hint=needsStage3?"Откройте этап III на карте развития":need?"Нужно ещё "+need+" ★":missing?"Не хватает "+money(missing):"Можно улучшить";
+  const markup='<span>Сейчас · '+FLOORS[floorTier].name+'</span>'+(next?
+   '<strong>'+title+'</strong><label>Престиж · '+prestige+' / '+next.reqPrestige+' ★<progress max="'+next.reqPrestige+'" value="'+Math.min(prestige,next.reqPrestige)+'"></progress></label><span>'+hint+'</span>':title);
+  if(info.dataset.last!==markup){info.innerHTML=markup;info.dataset.last=markup;}
+  for(const id of ["expandShopBtn","expandOfficeBtn"]){
+   const b=$(id);if(!b)continue;
+   b.disabled=!next||!!state.viewing||(!needsStage3&&(need>0||missing>0));
+   b.textContent=!next?title:(needsStage3?"К этапу III":"Улучшить")+" · "+money(effectiveCost);
+  }
  }
 function buyExpansion(){
   const next=FLOORS[floorTier+1];if(!next){toast("Вы уже на самом высоком этаже");return;}
@@ -3085,9 +2968,7 @@ const finance=companyFinancialsFor(),inc=finance.netIncomePerSecond,prestigeTota
  cachedGameIncome=finance.netIncomePerSecond;cachedGameGrossIncome=finance.grossIncomePerSecond;lastIncomeRecalcAt=performance.now();
 updateLiveBalanceDisplay();$("income").textContent=moneyFlow(inc);$("income").classList.toggle("negative",inc<0);$("income").classList.toggle("positive",inc>=0);$("prestige").textContent=prestigeTotal+" ★";
 $("objectCount").textContent=companyObjectCount();$("cabIncome").textContent=moneyFlow(inc);$("cabIncome").classList.toggle("negative",inc<0);$("cabIncome").classList.toggle("positive",inc>=0);$("cabPrestige").textContent=prestigeTotal+" ★";
- $("cabInvest").textContent=money(officeExchange?officeExchange.snapshot().portfolioValue:0);
  renderPlayerProfile();
- if($("portfolio"))$("portfolio").textContent=money(officeExchange?officeExchange.snapshot().portfolioValue:0);if($("page-exchange")?.classList.contains("active"))officeExchangeRender();
  $("modeSwitch").classList.toggle("on",!state.peace);$("modeText").textContent=state.peace?"Развитие без борьбы за Пентхаус":"Вы участвуете в гонке за Пентхаус";
  $("roomLabel").textContent=state.viewing?"ПРОСМОТР · "+state.viewing.nick+" · "+FLOORS[currentFloorTier()].floorLabel:activeBuildingFloor().label;
  $("viewBanner").classList.toggle("show",!!state.viewing);$("floorActions").style.display=state.viewing||!floorPageActive||buildPreviewState?"none":"flex";
@@ -8749,7 +8630,7 @@ towerOverviewPrevious={floorPageActive,cameraObject:threeCamera,root:threeRoot.v
  }
  haptic();
 }
-function openTowerOverview(){liftAnimation?.cancel();const progress=OfficeBuildingFloors.towerProgress(buildingFloors);openBuildingOverview(progress.built>0?"tower":"garage");}
+function openTowerOverview(){go("floor");liftAnimation?.cancel();const progress=OfficeBuildingFloors.towerProgress(buildingFloors);openBuildingOverview(progress.built>0?"tower":"garage");}
 function openGarageOverview(){openTowerOverview();}
 const towerOverviewLaunchButton=$("towerOverviewOpen");
 if(towerOverviewLaunchButton&&!towerOverviewLaunchButton.dataset.overviewLaunchBound){
@@ -9859,6 +9740,15 @@ function setNavMore(open){
  menu.classList.toggle("show",!!open);button.setAttribute("aria-expanded",String(!!open));
 }
 function go(page){
+ if(!$("page-"+page))return;
+ closeShop();
+ for(const id of ["upgradeCard","officeQuickPanel","officeRepairCoach","devModal","dev3dModal"]){
+  const panel=$(id);
+  if(!panel?.classList.contains("show"))continue;
+  if(id==="dev3dModal")dev3dClose();
+  else if(id==="devModal")closeDevPanel();
+  else panel.classList.remove("show");
+ }
  if(state.viewing&&page!=="floor"){toast("В гостевом режиме доступен только осмотр башни и этажей");return;}
  if(towerOverviewActive)closeTowerOverview();
  if(page!=="floor")resetOfficeEffects();
@@ -9868,7 +9758,7 @@ function go(page){
  document.body.classList.toggle("development-fullscreen",page==="development");
  document.querySelectorAll(".page").forEach(p=>p.classList.toggle("active",p.id==="page-"+page));
  document.querySelectorAll(".nav-btn[data-page]").forEach(b=>b.classList.toggle("active",b.dataset.page===page));
- const secondary=["business","tasks","clan","top","exchange","settings"].includes(page),more=$("navMoreButton");
+ const secondary=["business","tasks","clan","top","settings"].includes(page),more=$("navMoreButton");
  if(more)more.classList.toggle("active",secondary);
  setNavMore(false);
  $("floorActions").style.display=page==="floor"&&!buildPreviewState?"flex":"none";
@@ -9881,7 +9771,6 @@ function go(page){
  if(page==="clan")officeClanUI?.render();
  if(page==="development")setTimeout(developmentCenter,60);
  if(page==="settings")settingsRender();
- if(page==="exchange")officeExchangeRender();
  if(page==="office"){renderPlayerProfile();renderAcademy();if(db)refreshLeaderboard();}
  if(page==="top"){renderTop();if(db)refreshLeaderboard();}
  haptic();
@@ -9914,7 +9803,7 @@ window.__officeTutorialNavigate=function(route){
 };
 // Restore delegated bottom navigation routing
 if(!window.__officeNavBound){window.__officeNavBound=true;document.querySelector(".bottom-nav").addEventListener("click",e=>{const battle=e.target.closest("[data-open-battle]");if(battle){e.preventDefault();openTowerBattleMode();return;}const btn=e.target.closest(".nav-btn[data-page]");if(btn){e.preventDefault();go(btn.dataset.page);}});}
-$("navMoreButton")?.addEventListener("click",event=>{event.preventDefault();event.stopPropagation();setNavMore(!$("navMoreMenu")?.classList.contains("show"));});
+$("navMoreButton")?.addEventListener("click",event=>{event.preventDefault();event.stopPropagation();const open=!$("navMoreMenu")?.classList.contains("show");if(open)go("floor");setNavMore(open);});
 $("navMoreMenu")?.addEventListener("click",event=>{const button=event.target.closest(".nav-more-link[data-page]");if(!button)return;event.preventDefault();event.stopPropagation();go(button.dataset.page);});
 document.addEventListener("pointerdown",event=>{if(!event.target.closest(".bottom-nav"))setNavMore(false);},{passive:true});
 $("devMapExit")?.addEventListener("click",()=>go("floor"));
@@ -10596,6 +10485,7 @@ async function towerBattleToggleLeague(){
  toast(state.peace?"Вы вернулись в мирный режим":"Вы вступили в рейтинговую лигу битв");haptic();
 }
 function openTowerBattleMode(){
+ go("floor");
  if(!towerBattleCanFightFromFloor()){toast("Битвы откроются после покупки первого этажа офиса.");return;}
  const root=$("towerBattleMode");if(!root)return;
  setNavMore(false);
@@ -11665,6 +11555,7 @@ function towerBattleLiveComplete(match){
  towerBattleSetView("result");towerBattleRenderLobby();
 }
 function openTowerBattleMode(){
+ go("floor");
  const root=$("towerBattleMode");if(!root)return;
  setNavMore(false);root.classList.add("show");root.setAttribute("aria-hidden","false");document.body.classList.add("tower-battle-open");
  stopThreeRenderLoop();
@@ -13587,7 +13478,6 @@ body.office-intro-playing #officeGrowthCinematic{display:block!important;visibil
    {title:"Следуй кампании от старта до эндгейма",copy:"В профиле директора открой «Путь к бизнес-империи». Кампания отслеживает 18 целей: команда, контракты, специализации, пять этажей, IPO и районы. Следующая цель ведёт к нужному разделу.",route:{"page":"office","section":"ИГРОК","subsection":"ПУТЬ К БИЗНЕС-ИМПЕРИИ"},target:"#directorAcademy",button:"Дальше",art:'<svg viewBox="0 0 520 132"><path d="M94 93 178 42l84 47 82-56 82 48" fill="none" stroke="#6b9eb1" stroke-width="5" stroke-dasharray="7 7"/><g fill="#18384d" stroke="#65d5c6" stroke-width="3"><circle cx="94" cy="93" r="13"/><circle cx="178" cy="42" r="13"/><circle cx="262" cy="89" r="13"/><circle cx="344" cy="33" r="13"/><circle cx="426" cy="81" r="13"/></g><path d="m420 73 7 8 15-17" stroke="#fff0c8" stroke-width="3" fill="none" stroke-linecap="round"/></svg>'},
    {title:"Зарабатывай на контрактах",copy:"Нажми «Ещё» → «Бизнес». Принимай заказы, выполняй условия до срока и забирай награду. Для проектных контрактов назначай подходящих специалистов.",route:{"page":"business","jump":"businessOffers","section":"ЕЩЁ → БИЗНЕС","subsection":"ПРЕДЛОЖЕНИЯ · КОНТРАКТЫ"},target:'#officeQuickActions [data-quick-offers]',openMore:"business",button:"Дальше",art:'<svg viewBox="0 0 520 132"><rect x="188" y="12" width="144" height="108" rx="10" fill="#172e43" stroke="#73a8ba"/><rect x="207" y="27" width="106" height="12" rx="4" fill="#31556c"/><path d="M208 52h100m-100 16h74m-74 16h91" stroke="#b4cbd7" stroke-width="5" stroke-linecap="round"/><circle cx="298" cy="94" r="13" fill="#2f8d7f"/><path d="m291 94 5 5 10-12" stroke="#e0fff5" stroke-width="3" fill="none" stroke-linecap="round"/></svg>'},
    {title:"Открывай развитие и специализации",copy:"Открывай узлы по требованиям. После этапа V выбери специализацию: IT, медиа, агентство, торговля или инвестиции. Завершив главную ветку, развивай корпорацию через диверсификацию.",route:{"page":"development","node":"stage5","section":"РАЗВИТИЕ","subsection":"СПЕЦИАЛИЗАЦИИ · ЭТАП V"},target:'#devMapNodes [data-dev-node="stage5"]',button:"Дальше",art:'<svg viewBox="0 0 520 132"><g fill="#17384b" stroke="#63d7c6" stroke-width="3"><circle cx="130" cy="65" r="22"/><circle cx="260" cy="28" r="22"/><circle cx="260" cy="102" r="22"/><circle cx="390" cy="65" r="22"/></g><path d="m152 59 86-25m-86 43 86 20m44-69 72 31m-72 43 72-31" stroke="#8db3c2" stroke-width="4" fill="none"/><g fill="#e9c47d"><circle cx="130" cy="65" r="7"/><circle cx="260" cy="28" r="7"/><circle cx="260" cy="102" r="7"/><circle cx="390" cy="65" r="7"/></g></svg>'},
-   {title:"Работай с фондовым рынком",copy:"Нажми «Ещё» → «Биржа». Изучай котировки, покупай и продавай акции; учитывай комиссию 1% и забирай дивиденды.",route:{"page":"exchange","section":"ЕЩЁ → БИРЖА","subsection":"АКЦИИ · ПОРТФЕЛЬ · ДИВИДЕНДЫ"},target:"#exchangeCompanies .company",openMore:"exchange",button:"Дальше",art:'<svg viewBox="0 0 520 132"><path d="M118 96h284" stroke="#446a80" stroke-width="3"/><path d="m130 82 57-26 48 13 57-42 51 24 48-31" fill="none" stroke="#62dbc4" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><g fill="#e9c37d"><circle cx="187" cy="56" r="5"/><circle cx="235" cy="69" r="5"/><circle cx="292" cy="27" r="5"/><circle cx="343" cy="51" r="5"/><circle cx="391" cy="20" r="5"/></g></svg>'},
    {title:"Освой арену и рейтинговую лигу",copy:"В «Бою» проверь конфигурацию башни. Тренируйся против ИИ; рейтинговые матчи меняют ELO. Сначала изучи умения, щиты и тайминг атак в тренировочном режиме.",route:{"page":"battle","section":"БОЙ","subsection":"ТРЕНИРОВКА · РЕЙТИНГОВАЯ ЛИГА"},target:"#tbBattlePracticeButton",button:"Дальше",art:'<svg viewBox="0 0 520 132"><path d="M145 104 260 19l115 85-115 18Z" fill="#183a50" stroke="#72a9b9" stroke-width="2"/><path d="m174 93 86-51 86 51" fill="none" stroke="#62dac5" stroke-width="4"/><path d="M260 48v41m-18-20 18-21 18 21" stroke="#e8c47e" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round"/><circle cx="260" cy="69" r="10" fill="#245f6b" stroke="#b2f3e5" stroke-width="2"/></svg>'},
    {title:"Расширяй башню через лифт",copy:"Построй до пяти физических этажей. У каждого своя планировка, лифт переключает активный офис. После покупки Этаж 01 гараж сменится офисом; стиль башни выбирается в архитектуре.",route:{"page":"office","section":"ИГРОК","subsection":"БАШНЯ · ЛИФТ И ФИЗИЧЕСКИЕ ЭТАЖИ"},target:"#buildingFloorPurchaseCard",button:"Дальше",art:'<svg viewBox="0 0 520 132"><g stroke="#78b7c3" stroke-width="2"><rect x="202" y="72" width="116" height="43" fill="#17394f"/><rect x="215" y="43" width="90" height="29" fill="#1b5265"/><rect x="228" y="18" width="64" height="25" fill="#22697a"/></g><g stroke="#a8e8db" stroke-width="3"><path d="M214 87h92M214 100h92M226 55h68M240 30h40"/></g><path d="M260 18V4" stroke="#e5c27c" stroke-width="3"/><circle cx="260" cy="4" r="4" fill="#e5c27c"/></svg>'},
    {title:"Проведи IPO и перероди корпорацию",copy:"Для IPO нужны пять этажей с Пентхаусом и минимум $250 000. Перерождение начинает новый цикл, сохраняя пожизненные звёзды, акции, постоянные перки и открытые стили башни.",route:{"page":"ipo","endgameTab":"ipo","section":"ЛЕВАЯ НАВИГАЦИЯ","subsection":"ПЕРЕРОЖДЕНИЕ · IPO"},target:'#page-ipo',button:"Дальше",art:'<svg viewBox="0 0 520 132"><circle cx="260" cy="66" r="43" fill="#17384d" stroke="#d8b36c" stroke-width="3"/><circle cx="260" cy="66" r="28" fill="none" stroke="#63d8c6" stroke-width="4" stroke-dasharray="9 6"/><path d="M260 25v24m0 34v24m-41-41h24m34 0h24" stroke="#e8c57e" stroke-width="4" stroke-linecap="round"/><text x="260" y="71" fill="#fff0c9" font-size="16" font-weight="800" text-anchor="middle">IPO</text></svg>'},
@@ -13664,7 +13554,6 @@ body.office-intro-playing #officeGrowthCinematic{display:block!important;visibil
   development:["КАРТА РАЗВИТИЯ","Открывай этапы только после выполнения требований. Этап V даёт выбор основного направления: IT, медиа, агентство, торговля или инвестиции. Завершение основной ветки открывает диверсификацию; VIP-клиенты доступны до выбора специализации после двух бонус-заказов."],
   business:["БИЗНЕС","Здесь принимай бонус-заказы и клиентские контракты, следи за сроками, требованиями и наградами. В проектных направлениях подбирай работников нужных ролей и назначай их на задачи. Контракты — отдельный доход поверх пассивной выручки офиса."],
   top:["РЕЙТИНГ","Сравнивай корпорации по престижу и боевому рейтингу. ELO меняется в рейтинговых матчах; результаты и победы помогают оценить прогресс перед открытием следующих этапов кампании."],
-  exchange:["БИРЖА КОРПОРАЦИЙ","Покупай и продавай акции пяти компаний. Котировки обновляются каждые 15 секунд, комиссия каждой сделки — 1% (минимум $1). Смотри стоимость портфеля, среднюю цену и прибыль/убыток; дивиденды накапливаются отдельно и забираются вручную."],
   settings:["НАСТРОЙКИ","Управляй доступными параметрами интерфейса и звука. Прогресс хранится в сохранении; облачная синхронизация помогает продолжить игру на другом устройстве."],
   battle:["АРЕНА БОЯ","Перед поиском соперника проверь боевую конфигурацию и доступные умения. Тренировочный бой подходит для знакомства с механикой, рейтинговая лига влияет на ELO. Не начинай новый матч, пока предыдущий не завершён."]
  };
@@ -13729,7 +13618,7 @@ body,#app{background:#f3f6fa!important;color:#26364a!important}
 .nav-btn{color:#9aabc0!important;background:transparent!important}
 .nav-btn.active{color:#f1c979!important;background:#26344a!important;border:1px solid #455772!important}
 .modal-page{background:rgba(10,18,31,.97)!important;color:#e7edf5!important;border:1px solid #2b4059!important;box-shadow:0 20px 55px rgba(0,0,0,.56)!important}
-.modal-page .panel,.modal-page .player,.modal-page .company,.modal-page .employee-status,.modal-page .settings-row,.modal-page .settings-cloud,.modal-page .settings-card,.modal-page .exchange-card,.modal-page .rating-card{background:#142237!important;border-color:#2b4059!important;color:#e7edf5!important}
+.modal-page .panel,.modal-page .player,.modal-page .company,.modal-page .employee-status,.modal-page .settings-row,.modal-page .settings-cloud,.modal-page .settings-card,.modal-page .rating-card{background:#142237!important;border-color:#2b4059!important;color:#e7edf5!important}
 .modal-page .section-head h2,.modal-page h2,.modal-page h3,.modal-page b,.modal-page strong{color:#e7edf5}
 .modal-page .muted,.modal-page small,.modal-page .player small{color:#9aabc0!important}
 .modal-page input,.modal-page select,.modal-page textarea{background:#0b1728!important;color:#e7edf5!important;border-color:#344b66!important}
@@ -14403,6 +14292,11 @@ body.office-main-floor-active #officeRepairCoach .repair-coach-card {
  -webkit-backdrop-filter:none!important;
 }
 </style>
+<style>
+#officeExpansion #officeExpansionStatus{display:grid;gap:8px;font-size:13px;line-height:1.45}
+#officeExpansion strong{color:#8fe5cb}#officeExpansion progress{display:block;width:100%;height:9px;margin-top:6px;accent-color:#58d4b8}
+#officeExpansion button{min-height:44px}#officeExpansion button:disabled{opacity:.55}
+</style>
 </body>
 </html>
 <style id="office-gameplay-balance-and-layout-polish">
@@ -14457,7 +14351,7 @@ body.office-main-floor-active #officeRepairCoach .repair-coach-card {
  --tycoon-muted:#90a6be;
 }
 body,#app{font-family:"Manrope",Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
-#balance,.balance-live-fraction,#income,#prestige,#cabIncome,#cabPrestige,#cabInvest,#portfolio,#exchangeIndexValue,#exchangeUnrealized,#exchangeRealized,#exchangeCash,#exchangeDividendPending,#businessCashAmount,#businessReserveAmount,#businessNetIncome,#businessBaseIncome,.stat strong,.shop .item strong,.hud-synergy-line b,.upgrade-synergy-box b{font-family:"JetBrains Mono","Manrope",monospace;font-variant-numeric:tabular-nums}
+#balance,.balance-live-fraction,#income,#prestige,#cabIncome,#cabPrestige,#businessCashAmount,#businessReserveAmount,#businessNetIncome,#businessBaseIncome,.stat strong,.shop .item strong,.hud-synergy-line b,.upgrade-synergy-box b{font-family:"JetBrains Mono","Manrope",monospace;font-variant-numeric:tabular-nums}
 .page.modal-page .panel,.panel{background:linear-gradient(155deg,rgba(15,31,51,.96),rgba(9,19,33,.97));border-color:var(--tycoon-border);box-shadow:0 12px 28px rgba(3,9,18,.42),inset 0 1px rgba(255,255,255,.04)}
 .primary{background:linear-gradient(135deg,#f1c978,#d29a3b);color:#171004;border:1px solid rgba(255,232,179,.4);box-shadow:0 6px 18px rgba(210,154,59,.24)}
 .primary:hover{filter:brightness(1.06)}
@@ -14474,12 +14368,9 @@ body,#app{font-family:"Manrope",Inter,-apple-system,BlinkMacSystemFont,"Segoe UI
 #shop .item{position:relative}
 #shop .shop-roi-chip{display:inline-flex;align-items:center;margin-top:2px;font-size:8.5px;font-weight:700;letter-spacing:.01em;color:#7de6d2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
 .business-reserve-yield{display:block;margin-top:3px;font-size:10px;font-weight:700;color:#4ad6c0;font-family:"JetBrains Mono",monospace;font-variant-numeric:tabular-nums}
-.business-reserve-presets,.exchange-qty-presets{display:flex;flex-wrap:wrap;gap:6px;margin-top:7px}
-.business-reserve-presets button,.exchange-qty-presets button,#businessRefreshBtn{background:rgba(20,40,64,.9);border:1px solid rgba(130,174,205,.26);color:#d7e5f4;border-radius:8px;padding:6px 9px;font-size:10px;font-weight:700;transition:border-color .15s ease,background .15s ease}
-.business-reserve-presets button:hover:not(:disabled),.exchange-qty-presets button:hover:not(:disabled),#businessRefreshBtn:hover:not(:disabled){border-color:var(--tycoon-brass-soft);background:rgba(32,58,90,.96);color:#fff2d0}
-.exchange-qty-presets{margin-top:8px}
-.exchange-holding-pnl{display:inline-block;margin-left:6px;font-size:10px;font-weight:800;font-family:"JetBrains Mono",monospace}
-.exchange-holding-pnl.up{color:#4ad6c0}.exchange-holding-pnl.down{color:#ff8492}
+.business-reserve-presets{display:flex;flex-wrap:wrap;gap:6px;margin-top:7px}
+.business-reserve-presets button,#businessRefreshBtn{background:rgba(20,40,64,.9);border:1px solid rgba(130,174,205,.26);color:#d7e5f4;border-radius:8px;padding:6px 9px;font-size:10px;font-weight:700;transition:border-color .15s ease,background .15s ease}
+.business-reserve-presets button:hover:not(:disabled),#businessRefreshBtn:hover:not(:disabled){border-color:var(--tycoon-brass-soft);background:rgba(32,58,90,.96);color:#fff2d0}
 .contract-progress-track{height:6px;border-radius:9px;background:#1b2b42;overflow:hidden;margin-top:6px;border:1px solid rgba(130,174,205,.16)}
 .contract-progress-track i{display:block;height:100%;border-radius:inherit;background:linear-gradient(90deg,#4ad6c0,#e7b860);transition:width .3s ease}
 .upgrade-synergy-box{display:flex;flex-wrap:wrap;gap:6px 12px;margin:8px 0 4px;padding:8px 10px;border-radius:10px;background:rgba(12,29,48,.82);border:1px solid rgba(74,214,192,.24);font-size:10.5px;color:#b8cbe0}
