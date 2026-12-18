@@ -132,8 +132,8 @@ body.office-main-floor-active:not(.tower-overview-active) #app{background:transp
 <script src="./office-scene-planning.js?v=4"></script>
 <script src="./office-scene-life.js?v=4"></script>
 <script src="./office-scene-interior.js?v=2"></script>
-<script src="./office-scene-garage.js?v=1"></script>
-<script src="./office-scene-light.js?v=6"></script>
+<script src="./office-scene-garage.js?v=2"></script>
+<script src="./office-scene-light.js?v=7"></script>
 <script src="./city-life.js?v=20261218-gardens-v1"></script>
 <script src="./city-light.js?v=20261218-gardens-v1"></script>
 <script src="./city-blocks.js?v=20261218-gardens-v1"></script>
@@ -4637,63 +4637,62 @@ function corporateTowerFacadeProfile(span,wallHeight){
 }
 function garageDoorOpeningWidth(n){return Math.min(Math.max(4,Number(n)||5)*.66,3.15);}
 function addGarageStarterSet(parent,n,scale=1){
- const S=Number(scale)||1,safeN=Math.max(4,Number(n)||5),wallH=1.2;
- const make=(color,rough=.72,metal=0,extra={})=>new THREE.MeshStandardMaterial({color,roughness:rough,metalness:metal,...extra});
- const box=(x,y,z,w,h,d,m)=>boxMesh(parent,x*S,y*S,z*S,w*S,h*S,d*S,m);
- const graphite=make(0x26343e,.58,.42),panel=make(0x40515b,.64,.32),edge=make(0x98a7ab,.38,.7),dark=make(0x14232d,.52,.36);
- const teal=make(0x45cfc3,.28,.45,{emissive:0x16766f,emissiveIntensity:.72}),warm=make(0xe4b96c,.32,.38,{emissive:0x916126,emissiveIntensity:.48});
- const yellow=make(0xd9ad59,.64,.12);
- const cartonA=make(0x9a7049,.86,.02),cartonB=make(0xb2875b,.88,.01),cartonC=make(0x77583e,.9,.01),packingTape=make(0xd7b77b,.72,.03);
- const palletWood=make(0x594638,.9,.02),bagMat=make(0x20272a,.96,.01),bagHighlight=make(0x394347,.82,.04),scrapMetal=make(0x66747a,.68,.5);
- // Keep the entry and the central movement aisle completely clear.
- const bayW=Math.min(safeN*.70,3.05),bayX=safeN*.50;
- // Removed the former white center stripe; the floor stays visually clear.
- // The left-side utility cabinet now stands directly on the garage floor; its three-cell footprint stays reserved.
- const cabX=.25,cabY=.015,cabZ=1.75,cabW=1.5,cabH=.76,cabD=.5;
- box(cabX,cabY,cabZ,cabD,cabH,cabW,graphite);
- box(cabX+cabD/2+.012,cabY+.035,cabZ,.018,cabH-.07,cabW-.08,panel);
+ const safeN=Math.max(4,Number(n)||5),group=new THREE.Group();
+ group.name="GarageWorkshop";group.scale.setScalar(scale);parent.add(group);
+ const box=(...args)=>boxMesh(group,...args);
+ const steel=mat(0x567280,.51,.28),graphite=mat(0x293d49,.58,.23),edge=mat(0xb4bfbe,.4,.46);
+ const yellow=mat(0xe2a348,.57,.09),paper=mat(0xffebc6),ink=mat(0x384554);
+ // Door fronts, louvers and pulls stay within the original half-metre depth.
+ box(.215,.012,1.75,.43,.75,1.5,graphite);
+ box(.245,.76,1.75,.49,.038,1.5,edge);
  for(let i=0;i<3;i++){
-  const z=cabZ-cabW/2+(i+.5)*cabW/3;
-  box(cabX+cabD/2+.026,cabY+.075,z,.018,cabH-.15,cabW/3-.035,graphite);
-  box(cabX+cabD/2+.041,cabY+.34,z+.085,.018,.12,.025,edge);
-  box(cabX+cabD/2+.041,cabY+.34,z-.085,.018,.12,.025,edge);
+  const z=1.25+i*.5;
+  box(.45,.065,z,.04,.68,.476,steel);
+  box(.481,.30,z+.155,.026,.18,.029,edge);
+  box(.476,.56,z,.012,.08,.19,i===1?yellow:paper);
+  for(let j=0;j<3;j++)box(.475,.135+j*.035,z,.011,.014,.29,graphite);
  }
- box(cabX+cabD/2+.012,cabY+cabH-.045,cabZ,.026,.045,cabW,edge);
- // Flush service panel on the same side wall, clear of the cabinet and passage.
- box(.18,.50,safeN*.66,.20,.42,.30,graphite);
- box(.18,.50,safeN*.66+.16,.018,.27,.012,panel);
- box(.18,.68,safeN*.66+.18,.035,.018,.018,teal);
- box(.18,.34,safeN*.66+.18,.055,.018,.018,warm);
- // No lower bumper rail: keep the cabinet base and left-side passage visually clean.
- // Keep the cabinet top and garage-door approach free of decorative rails that interfere with placement.
- box(safeN*.50,.025,.085,.84,.018,.018,warm);
- // Waste storage is a fixed 2 × 2 m bay: exactly 4 × 4 half-metre build cells.
+ // Flush breaker box with a recessed display below the conduit.
+ const panelZ=safeN*.66;
+ box(-.025,.35,panelZ,.066,.52,.45,graphite);
+ box(.012,.37,panelZ,.012,.48,.41,edge);
+ box(.02,.655,panelZ,.006,.14,.33,ink);
+ for(let i=0;i<4;i++)box(.02,.435,panelZ-.12+i*.08,.009,.105,.05,i===0?yellow:graphite);
+ const indicator=mat(0x46ffe0,.3,0,{emissive:0x15ffb7,emissiveIntensity:1});
+ box(.025,.695,panelZ+.055,.009,.055,.074,indicator);
+ parent.userData.garageIndicator=indicator;
+
+ // Fixed storage bay. Two rows of cartons rest on a slatted timber pallet.
  const debrisBaySize=2,zoneStart=safeN-debrisBaySize,debrisX=zoneStart+debrisBaySize/2,debrisZ=zoneStart+debrisBaySize/2;
- const stripe=.022,zoneInset=.035,baySpan=debrisBaySize-zoneInset*2;
- box(debrisX,.016,zoneStart+zoneInset,baySpan,.012,stripe,yellow);
- box(debrisX,.016,safeN-zoneInset,baySpan,.012,stripe,yellow);
- box(zoneStart+zoneInset,.016,debrisZ,stripe,.012,baySpan,yellow);
- box(safeN-zoneInset,.016,debrisZ,stripe,.012,baySpan,yellow);
- // Timber pallet and an irregular stack of cardboard, bags and discarded packing material.
- box(debrisX,.035,debrisZ,debrisBaySize*.82,.065,debrisBaySize*.78,palletWood);
- for(let i=0;i<3;i++)box(debrisX-.38+i*.36,.105,debrisZ+.31,.28,.055,.055,palletWood);
- const boxOne=box(debrisX-.25,.105,debrisZ-.20,.58,.48,.54,cartonA);
- const boxTwo=box(debrisX+.26,.105,debrisZ-.15,.56,.42,.52,cartonB);
- const boxThree=box(debrisX-.08,.585,debrisZ+.20,.50,.36,.48,cartonC);
- const boxFour=box(debrisX+.30,.525,debrisZ+.25,.38,.31,.38,cartonA);
- box(debrisX-.25,.575,debrisZ-.20,.045,.018,.54,packingTape);
- box(debrisX+.26,.525,debrisZ-.15,.045,.018,.52,packingTape);
- box(debrisX-.08,.945,debrisZ+.20,.04,.016,.48,packingTape);
- box(debrisX+.30,.835,debrisZ+.25,.036,.014,.38,packingTape);
- const bagOne=sphereMesh(parent,debrisX-.42,.20,debrisZ+.34,.23,bagMat,[1.16,.82,1.05]);
- const bagTwo=sphereMesh(parent,debrisX+.40,.18,debrisZ+.39,.20,bagHighlight,[1.12,.78,1.02]);
- sphereMesh(parent,debrisX-.42,.385,debrisZ+.34,.055,bagMat,[.7,1.45,.7]);
- sphereMesh(parent,debrisX+.40,.335,debrisZ+.39,.05,bagMat,[.7,1.35,.7]);
- const scrap=box(debrisX+.05,.91,debrisZ-.20,.82,.055,.095,scrapMetal);scrap.rotation.y=.18;
- const plank=box(debrisX-.16,.86,debrisZ+.12,.72,.045,.075,palletWood);plank.rotation.y=-.24;
- // A small amber service marker finishes the storage corner without adding a walkable obstacle.
- box(debrisX,.022,debrisZ-debrisBaySize*.39,.30,.014,.022,warm);
- [boxOne,boxTwo,boxThree,boxFour,bagOne,bagTwo].forEach(object=>{if(object)object.userData.garageFixedProp=true;});
+ const span=debrisBaySize-.07;
+ for(const side of [-1,1]){
+  box(debrisX,.012,debrisZ+side*span/2,span,.009,.025,yellow);
+  box(debrisX+side*span/2,.012,debrisZ,.025,.009,span,yellow);
+ }
+ const wood=mat(0x996543,.8),pine=mat(0xc08d58,.78),tape=mat(0xd9af72,.64);
+ for(const offset of [-.68,0,.68])box(debrisX+offset,.008,debrisZ,.15,.09,1.5,wood);
+ for(let i=0;i<7;i++){
+  const z=debrisZ-.66+i*.22;
+  box(debrisX,.098,z,1.64,.046,.19,pine);
+  box(debrisX+.11,.144,z+.03,1.26,.002,.009,wood);
+ }
+ const kraft=mat(0x99603a,.88),honey=mat(0xbe8754,.85);
+ function carton(dx,dz,base,w,h,d,m){
+  const x=debrisX+dx,z=debrisZ+dz;
+  box(x,base,z,w,h,d,m);
+  box(x,base+h,z,.071,.006,d,tape);
+  box(x,base+h-.08,z+d/2,.071,.08,.008,tape);
+  box(x,base+.09,z+d/2,.21,.128,.012,paper);
+  for(let i=0;i<4;i++)box(x-.07+i*.04,base+.112,z+d/2+.009,i%2?.023:.012,.076,.006,ink);
+  for(const offset of [-.05,.05])box(x+w/2,base+.11,z+offset,.01,.14,.03,ink);
+ }
+ carton(-.34,-.32,.145,.69,.49,.61,kraft);
+ carton(.36,-.32,.145,.62,.49,.61,honey);
+ carton(-.34,.34,.145,.69,.38,.62,honey);
+ carton(.34,.34,.145,.58,.32,.56,kraft);
+ carton(-.23,-.32,.64,.54,.35,.48,honey);
+ batchOfficeArchitecture(group);
+ group.traverse(o=>{o.userData.garageFixedProp=true;o.raycast=()=>{};});
 }
 function addGarageRollerDoor(parent,n,wallH=1.2){
  const width=garageDoorOpeningWidth(n),height=Math.max(.2,Math.min(Number(wallH)||1.2,1.2)),x=n/2;
@@ -4807,6 +4806,7 @@ function addRoom3D(){
    add(left/2,left,0,wallH);add((right+n)/2,n-right,0,wallH);add(center,doorWidth,doorHeight,wallH-doorHeight);
   };
   splitTexturedWall("z",leftWallMat);splitTexturedWall("x",rightWallMat);addGarageRollerDoor(threeFloorGroup,n,wallH);
+  OfficeGarage.details(THREE,threeFloorGroup,n,cityEvening,officeMobileGPU);
   OfficeGarage.trim(THREE,threeFloorGroup,boxMesh,n,wallH,opening);
   // Single unshadowed work light over the tool cabinet. ACES stays shared with the offices.
   const workLight=new THREE.PointLight(0xffba70,cityEvening?1.65:.86,3.8,2);
@@ -4898,6 +4898,8 @@ const wallH=1.2,wallBase=0,wallHeight=wallH;
  batchOfficeArchitecture(threeFloorGroup);
  const contacts=currentLayout().map(objectPlacementBounds).filter(Boolean);
  if(!activeFloorId){
+  // Ground the cutaway on the street below the slab in the same instanced pass.
+  contacts.push({x:-.6,y:-.45,w:n+1.2,h:n+1.2,elevation:-.29});
   contacts.push({x:0,y:1,w:.5,h:1.5},{x:n-1.82,y:n-1.8,w:1.64,h:1.6});
   for(let i=0;i<n;i++)contacts.push({x:i-.2,y:-.16,w:1.4,h:.36},{x:-.16,y:i-.2,w:.36,h:1.4});
  }
@@ -8874,6 +8876,8 @@ function renderThreeScene(){
   if(ud.updateCyberAlert){ud.setCyberAlert?.(threatActive);ud.updateCyberAlert(now);}
  });
  threeAnimatedSteam.forEach(o=>{o.position.y=.95+((now+o.position.x)*.5%1)*.22;o.material.opacity=.35+.2*Math.sin(now*3+o.position.x);});
+ const indicator=threeFurnitureGroup?.userData.garageIndicator;
+ if(indicator)indicator.emissiveIntensity=.9+.26*Math.sin(now*2.7);
  threeDustMotes.forEach(o=>{o.position.y=o.userData.baseY+Math.sin(now*1.7+o.userData.baseX)*.035;o.position.x=o.userData.baseX+Math.sin(now*.7+o.userData.baseY)*.045;});
  if(threeBuildingStackGroup?.visible&&threeBuildingStackGroup.parent===threeScene)threeBuildingStackGroup.userData?.animate?.(now);
  if(buildPreviewState)updateBuildPreviewVisual();

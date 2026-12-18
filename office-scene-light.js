@@ -167,7 +167,7 @@ const OfficeLight = (() => {
     };
   }
 
-  /** @param {Array<{x:number,y:number,w:number,h:number}>} bounds */
+  /** @param {Array<{x:number,y:number,w:number,h:number,elevation?:number}>} bounds */
   function contacts(T, parent, bounds) {
     if(!bounds.length)return;
     const tile=document.createElement("canvas");tile.width=tile.height=64;
@@ -180,8 +180,8 @@ const OfficeLight = (() => {
     patch.name="OfficeContactShadows";
     const dummy=new T.Object3D();
     dummy.rotation.x=-Math.PI/2;
-    bounds.forEach(({x,y,w,h},i)=>{
-      dummy.position.set(x+w/2,.006,y+h/2);dummy.scale.set(w*1.52,h*1.52,1);
+    bounds.forEach(({x,y,w,h,elevation=.006},i)=>{
+      dummy.position.set(x+w/2,elevation,y+h/2);dummy.scale.set(w*1.52,h*1.52,1);
       dummy.updateMatrix();patch.setMatrixAt(i,dummy.matrix);
     });
     patch.raycast=()=>{};

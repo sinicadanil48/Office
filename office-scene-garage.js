@@ -72,5 +72,47 @@ const OfficeGarage = (() => {
     box(parent,.007,.59,n-.43,.016,.42,.65,inset);
     for(let i=0;i<5;i++)box(parent,.017,.61+i*.078,n-.43,.015,.04,.61,steel);
   }
-  return {concrete,trim};
+  function details(T, parent, n, evening, mobile) {
+    // A hand-drawn launch plan on cork in the clear brick bay beside the door.
+    const board=document.createElement("canvas");
+    board.width=256;board.height=192;
+    const c=board.getContext("2d");
+    c.fillStyle="#463937";c.fillRect(0,0,256,192);
+    c.fillStyle="#bd8455";c.fillRect(9,9,238,174);
+    c.fillStyle="#193c4d";c.fillRect(20,21,130,148);
+    c.fillStyle="#fff4cc";c.font="bold 31px sans-serif";c.fillText("MVP",36,62);
+    c.strokeStyle="#65e8c5";c.lineWidth=7;
+    c.beginPath();c.moveTo(36,140);c.lineTo(72,108);c.lineTo(96,117);c.lineTo(132,82);c.stroke();
+    for(let i=0;i<3;i++){
+      c.fillStyle=["#ffdb68","#fff3d4","#83d7ca"][i];c.fillRect(165,24+i*51,65,41);
+      c.fillStyle="#b74635";c.fillRect(193,22+i*51,9,9);
+    }
+    const map=new T.CanvasTexture(board);map.colorSpace=T.SRGBColorSpace;
+    const plan=new T.Mesh(new T.PlaneGeometry(.76,.57),new T.MeshStandardMaterial({map}));
+    plan.position.set(n-.39,.69,.008);parent.add(plan);
+
+    const halo=document.createElement("canvas");halo.width=halo.height=64;
+    const g=halo.getContext("2d"),gradient=g.createRadialGradient(32,32,0,32,32,32);
+    gradient.addColorStop(0,"#ffbe62da");gradient.addColorStop(1,"#ff862000");
+    g.fillStyle=gradient;g.fillRect(0,0,64,64);
+    const glow=new T.Mesh(new T.PlaneGeometry(1.95,.62),new T.MeshBasicMaterial({
+      map:new T.CanvasTexture(halo),transparent:true,opacity:evening?.76:.36,
+      blending:T.AdditiveBlending,depthWrite:false,toneMapped:false
+    }));
+    glow.rotation.y=Math.PI/2;glow.position.set(.03,1.08,1.75);parent.add(glow);
+    plan.raycast=glow.raycast=()=>{};
+    if(evening || matchMedia("(prefers-reduced-motion: reduce)").matches)return;
+    const particles=[];
+    for(let i=1;i<=(mobile?14:28);i++){
+      const z=.2+(i*.618%1)*1.45;
+      particles.push((i*.37%1-.5)*2.1-.32*z,.08+(i*.73%1)*(.96-z*.38),z);
+    }
+    const geo=new T.BufferGeometry();
+    geo.setAttribute("position",new T.Float32BufferAttribute(particles,3));
+    const dust=new T.Points(geo,new T.PointsMaterial({color:0xfff0b2,size:1.55,sizeAttenuation:false,
+      transparent:true,opacity:.63,depthWrite:false,toneMapped:false}));
+    dust.position.x=n/2;dust.userData={dustMote:true,baseY:0,baseX:n/2};
+    dust.raycast=()=>{};parent.add(dust);
+  }
+  return {concrete,trim,details};
 })();

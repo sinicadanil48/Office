@@ -68,3 +68,35 @@ for(const zoom of [.85,1,1.88,3.2]){
   assert.ok(Math.abs((bounded.x-bounded.z)*Math.SQRT1_2)<=bounded.maxX+.001);
   assert.ok(bounded.zoom>0);
 }
+
+// Returning from City must replace the garage sky, preserving the street layout.
+const frames=[];
+const canvasDocument={
+  createElement(tag){
+    assert.equal(tag,"canvas");
+    const frame={colors:[],rects:[]};
+    frames.push(frame);
+    const gradient={addColorStop:(_,color)=>frame.colors.push(color)};
+    const ctx={
+      createLinearGradient:()=>gradient,createRadialGradient:()=>gradient,
+      fillRect:(...args)=>frame.rects.push(args),
+      beginPath(){},arc(){},fill(){},ellipse(){},moveTo(){},lineTo(){},
+      save(){},translate(){},scale(){},restore(){}
+    };
+    return {style:{},getContext:()=>ctx};
+  }
+};
+const sky=vm.runInNewContext(fs.readFileSync("office-scene-light.js","utf8")+"\nOfficeLight",{document:canvasDocument});
+const backdropHost={
+  children:[],clientWidth:390,clientHeight:844,
+  replaceChildren(){this.children=[];},
+  append(node){this.children.push(node);},
+  toggleAttribute(name,on){assert.equal(name,"data-sky");assert.equal(on,true);}
+};
+for(const evening of [false,true,false]){
+  sky.backdrop(backdropHost,0,evening);
+  assert.equal(backdropHost.children.length,1);
+}
+assert.notDeepEqual(frames[0].colors,frames[1].colors);
+assert.deepEqual(frames[0].rects,frames[1].rects);
+assert.deepEqual(frames[0],frames[2]);
