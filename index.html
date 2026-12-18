@@ -122,16 +122,19 @@ html,body{overscroll-behavior:none;overflow:hidden;position:fixed;inset:0;width:
 #sceneBackdrop[data-tier="4"]{background:radial-gradient(ellipse at 50% 91%,rgba(220,164,99,.34),transparent 35%),radial-gradient(ellipse at 50% 100%,rgba(170,180,201,.13),transparent 48%),linear-gradient(180deg,#070b1d 0%,#121a32 62%,#493747 100%)}
 #sceneBackdrop[data-tier="4"]::before{opacity:.8;background-image:radial-gradient(1px 1px at 12% 17%,#fff4d7 98%,transparent),radial-gradient(1px 1px at 28% 34%,#d9e7ff 98%,transparent),radial-gradient(1.5px 1.5px at 43% 12%,#fff0c8 98%,transparent),radial-gradient(1px 1px at 61% 26%,#e0eaff 98%,transparent),radial-gradient(1px 1px at 79% 15%,#fff0d0 98%,transparent),radial-gradient(1px 1px at 91% 39%,#dce9ff 98%,transparent);background-size:100% 100%}
 #sceneBackdrop::after{opacity:0}
+#sceneBackdrop[data-sky]::before,#sceneBackdrop[data-sky]::after{display:none}
+body.office-main-floor-active:not(.tower-overview-active) #app{background:transparent!important}
 #threeRoom{position:fixed;inset:0;width:100vw;height:100dvh;z-index:1;display:block;pointer-events:none}
 #room{position:fixed;inset:0;z-index:2;background:transparent!important}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/three@0.152.2/build/three.min.js"></script>
+<script src="./office-scene-light.js?v=1"></script>
 <script src="./city-life.js?v=20261218-gardens-v1"></script>
 <script src="./city-light.js?v=20261218-gardens-v1"></script>
 <script src="./city-blocks.js?v=20261218-gardens-v1"></script>
 <script src="./city-camera.js?v=20261218-gardens-v1"></script>
 <script src="./city-hud.js?v=20261218-gardens-v1"></script>
-<script src="./city-environment.js?v=20261218-gardens-v1"></script>
+<script src="./city-environment.js?v=20261218-skyline-v2"></script>
 <script src="./GridSystem.js?v=20261217-sysadmin-route-access-v2"></script>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.152.2/build/three.module.js"}}</script>
 <style>
@@ -4463,10 +4466,20 @@ function buildFloorEnvironment(tier,n){
  threeEnvironmentGroup=new THREE.Group();threeEnvironmentTier=tier;
  return threeEnvironmentGroup;
 }
+let officeRoomKey="";
+function roomAppearanceKey(){return [activeFloorId,cityEvening].join(":");}
+function refreshOfficeSurfaces(){
+ if(officeRoomKey===roomAppearanceKey())return;
+ setThreeAtmosphere(currentFloorTier());
+ addRoom3D();
+ officeShadowSnapshot=null;
+ threeDustMotes=[];
+ threeFloorGroup.traverse(o=>{if(o.userData.dustMote)threeDustMotes.push(o);});
+}
 function setThreeAtmosphere(tier,n=currentGridSize()){
- const p=FLOOR_ATMOSPHERES[Math.max(0,Math.min(4,tier))],now=performance.now();
- threeBackdrop.dataset.tier=String(Math.max(0,Math.min(4,tier)));
- const current=threeAtmosphereTransition?.to||{fog:threeScene.fog.color.clone(),near:threeScene.fog.near,far:threeScene.fog.far,ambient:threeAmbientLight.color.clone(),ambientI:threeAmbientLight.intensity,key:keyLight.color.clone(),keyI:keyLight.intensity,fill:fillLight.color.clone(),fillI:fillLight.intensity};
+ const p=activeFloorId?OfficeLight.atmosphere(activeFloorId,cityEvening):FLOOR_ATMOSPHERES[0],now=performance.now();
+ threeBackdrop.dataset.tier=String(activeFloorId?1:0);
+ OfficeLight.backdrop(threeBackdrop,activeFloorId,cityEvening);
  threeAtmosphereTransition={from:{fog:threeScene.fog.color.clone(),near:threeScene.fog.near,far:threeScene.fog.far,ambient:threeAmbientLight.color.clone(),ambientI:threeAmbientLight.intensity,key:keyLight.color.clone(),keyI:keyLight.intensity,fill:fillLight.color.clone(),fillI:fillLight.intensity},to:{fog:new THREE.Color(p.fog),near:p.near,far:p.far,ambient:new THREE.Color(p.ambient),ambientI:p.ambientI,key:new THREE.Color(p.key),keyI:p.keyI,fill:new THREE.Color(p.fill),fillI:p.fillI},start:now,duration:1050};
  threeScene.fog=new THREE.Fog(threeScene.fog.color,threeScene.fog.near,threeScene.fog.far);
  buildFloorEnvironment(tier,n);threeEnvironmentTier=tier;
@@ -4811,7 +4824,7 @@ function addRoom3D(){
  }else{
   // Upper-floor perimeter walls have a physical opening where the entrance door is installed.
   const floorMat=makeArchitecturalFloorMaterial(activeFloorId,n,state.towerSkinId||"standard"),wallMat=mat(CORPORATE_TOWER_STYLE.frame,.34,.84,{envMapIntensity:.72}),slabSize=n+.44;
-  const cityWindowTexture=window.OfficeCityEnvironment?window.OfficeCityEnvironment.createWindowTexture(THREE,tier,Number(activeFloorId)||1):null;
+  const cityWindowTexture=window.OfficeCityEnvironment?window.OfficeCityEnvironment.createWindowTexture(THREE,tier,Number(activeFloorId)||1,false,canvas=>OfficeLight.paint(canvas,activeFloorId,cityEvening,true)):null;
   const windowBackdropTransforms=[];
   // One continuous slab replaces the separately tinted top finish that produced a second floor colour.
   floor=new THREE.Mesh(new THREE.BoxGeometry(slabSize,.28,slabSize),floorMat);
@@ -4820,7 +4833,7 @@ function addRoom3D(){
 const wallH=1.2,wallBase=0,wallHeight=wallH;
   const facadeBand=mat(CORPORATE_TOWER_STYLE.frameBand,.28,.9),interiorGlow=mat(CORPORATE_TOWER_STYLE.warm,.34,.12,{emissive:CORPORATE_TOWER_STYLE.warm,emissiveIntensity:.9});
   const columnFrame=mat(CORPORATE_TOWER_STYLE.frame,.25,.88),columnAccent=mat(CORPORATE_TOWER_STYLE.gold,.25,.78,{emissive:CORPORATE_TOWER_STYLE.gold,emissiveIntensity:.24});
-  const glass=new THREE.MeshPhysicalMaterial({color:CORPORATE_TOWER_STYLE.glass,metalness:.26,roughness:.17,transmission:0,transparent:true,opacity:.43,clearcoat:.96,clearcoatRoughness:.10,depthWrite:false,side:THREE.DoubleSide,emissive:CORPORATE_TOWER_STYLE.glassEmissive,emissiveIntensity:.22,envMapIntensity:1.15});
+  const glass=new THREE.MeshPhysicalMaterial({color:CORPORATE_TOWER_STYLE.glass,metalness:.26,roughness:.17,transmission:0,transparent:true,opacity:.21,clearcoat:.65,clearcoatRoughness:.10,depthWrite:false,side:THREE.DoubleSide,emissive:CORPORATE_TOWER_STYLE.glassEmissive,emissiveIntensity:.22,envMapIntensity:1.15});
    const frame=mat(CORPORATE_TOWER_STYLE.frame,.25,.88,{envMapIntensity:.82}),accent=mat(CORPORATE_TOWER_STYLE.gold,.25,.78,{emissive:CORPORATE_TOWER_STYLE.gold,emissiveIntensity:.24});
    const splitOfficeWall=(axis)=>{
   const doorOn=isDoorOn(axis),doorCenter=axis==="z"?Number(entrance?.posX??.78):Number(entrance?.posZ??.78);
@@ -4846,7 +4859,7 @@ const wallH=1.2,wallBase=0,wallHeight=wallH;
    if(activeFloorId>=3)rail(w.center,w.bottom+(w.height-.025)/2,w.width,.025,.075,accent);
   });
  }; splitOfficeWall("z");splitOfficeWall("x");
-  if(windowBackdropTransforms.length){const batch=new THREE.InstancedMesh(new THREE.PlaneGeometry(1,1),new THREE.MeshBasicMaterial({map:cityWindowTexture,side:THREE.DoubleSide,depthWrite:false}),windowBackdropTransforms.length),dummy=new THREE.Object3D();batch.name="OfficeWindowBackdrops";batch.renderOrder=-1;windowBackdropTransforms.forEach((w,i)=>{dummy.position.set(w.axis==="z"?w.center:-.232,w.y,w.axis==="z"?-.232:w.center);dummy.rotation.y=w.axis==="z"?0:Math.PI/2;dummy.scale.set(w.width,w.height,1);dummy.updateMatrix();batch.setMatrixAt(i,dummy.matrix);});batch.instanceMatrix.needsUpdate=true;batch.computeBoundingSphere();threeFloorGroup.add(batch);}
+  if(windowBackdropTransforms.length){const batch=new THREE.InstancedMesh(new THREE.PlaneGeometry(1,1),new THREE.MeshBasicMaterial({map:cityWindowTexture,side:THREE.DoubleSide,depthWrite:false}),windowBackdropTransforms.length),dummy=new THREE.Object3D();batch.name="OfficeWindowBackdrops";batch.material.onBeforeCompile=OfficeLight.windowUV(n);batch.material.toneMapped=false;batch.renderOrder=-1;windowBackdropTransforms.forEach((w,i)=>{dummy.position.set(w.axis==="z"?w.center:-.232,w.y,w.axis==="z"?-.232:w.center);dummy.rotation.y=w.axis==="z"?0:Math.PI/2;dummy.scale.set(w.width,w.height,1);dummy.updateMatrix();batch.setMatrixAt(i,dummy.matrix);});batch.instanceMatrix.needsUpdate=true;batch.computeBoundingSphere();threeFloorGroup.add(batch);}
   // Shared curtain-wall frame: dark steel beams, warm ceiling light and cyan/gold corner reveals.
   boxMesh(threeFloorGroup,n/2,wallH-.14,.075,n*.72,.024,.035,interiorGlow);
   boxMesh(threeFloorGroup,.075,wallH-.14,n/2,.035,.024,n*.72,interiorGlow);
@@ -4861,7 +4874,7 @@ const wallH=1.2,wallBase=0,wallHeight=wallH;
   }
   boxMesh(threeFloorGroup,n/2,0,n+.11,n+.24,.085,.20,sillMat);
   boxMesh(threeFloorGroup,-.11,0,n/2,.20,.085,n+.24,sillMat);
-  const warmInteriorLight=new THREE.PointLight(0xffc98d,.72,Math.max(7,n*1.45),2);warmInteriorLight.position.set(n*.47,wallH-.20,n*.44);warmInteriorLight.updateMatrix();warmInteriorLight.matrixAutoUpdate=false;threeFloorGroup.add(warmInteriorLight);
+  const warmInteriorLight=new THREE.PointLight(0xffc98d,cityEvening?.86:.33,Math.max(7,n*1.45),2);warmInteriorLight.position.set(n*.47,wallH-.20,n*.44);warmInteriorLight.updateMatrix();warmInteriorLight.matrixAutoUpdate=false;threeFloorGroup.add(warmInteriorLight);
   const cyanInteriorLight=new THREE.PointLight(0x58d9d0,.22,Math.max(4,n*.72),2);cyanInteriorLight.position.set(n*.74,wallH*.62,n*.64);cyanInteriorLight.updateMatrix();cyanInteriorLight.matrixAutoUpdate=false;threeFloorGroup.add(cyanInteriorLight);
   const skirtingMat=mat(CORPORATE_TOWER_STYLE.frameBand,.42,.68);
   boxMesh(threeFloorGroup,n/2,.055,.012,n-.18,.10,.07,skirtingMat);
@@ -4884,6 +4897,8 @@ const wallH=1.2,wallBase=0,wallHeight=wallH;
  batchOfficeArchitecture(threeFloorGroup);
  if(Number(activeFloorId)>0&&window.OfficeTowerCustomization)window.OfficeTowerCustomization.decorateOfficeFloor(THREE,threeFloorGroup,state.towerSkinId||"standard",n,activeFloorId);
  batchOfficeArchitecture(threeFloorGroup);
+ if(activeFloorId)OfficeLight.contacts(THREE,threeFloorGroup,currentLayout().map(objectPlacementBounds).filter(Boolean));
+ officeRoomKey=roomAppearanceKey();
 }
 function createITBranchModel(parent,o,kind){const g=createITBranchPrototype(kind);parent.add(g);g.position.set((Number(o.x)||0)+.5,0,(Number(o.y)||0)+.5);g.rotation.y=(Number(o.rot)||0)*Math.PI/2;return g;}
 function createBusinessBranchModel(parent,o,kind){const g=createBusinessBranchPrototype(kind);parent.add(g);g.position.set((Number(o.x)||0)+.5,0,(Number(o.y)||0)+.5);g.rotation.y=(Number(o.rot)||0)*Math.PI/2+(kind==="invest_terminal"?Math.PI:0);g.userData.branchModel=kind;return g;}
@@ -6543,7 +6558,7 @@ function rebuildThreeScene(){
   const worldPos=new THREE.Vector3();c.character?.getWorldPosition(worldPos);
   const runtimeSnapshot={phase:c.phase,timer:c.timer,speed:c.speed,coffeeBoost:c.coffeeBoost,energy:c.energy,hunger:c.hunger,thirst:c.thirst,mood:c.mood,stress:c.stress,social:c.social,relations:{...c.relations},socialCooldown:c.socialCooldown,conflictCooldown:c.conflictCooldown,needType:c.needType,target:c.target?.clone(),state:c.character?.userData?.state,worldPos,rotationY:c.character?.rotation?.y||0,navPoints:c._navPoints?.map(p=>({...p})),navTarget:c._navTarget?{...c._navTarget}:null,navLastPos:c._navLastPos?{...c._navLastPos}:null,navStuck:c._navStuck,yieldPoint:c._yieldPoint?{...c._yieldPoint}:null,navGoalObject:c._navGoalObject||null,navGoalKind:c._navGoalKind||null,navAnchorObject:c._navAnchorObject||null,navAnchorLocal:c._navAnchorLocal?.clone()||null,navRetryCooldown:c._navRetryCooldown||0,stuckCheckPos:c._stuckCheckPos?{...c.stuckCheckPos}:null,stuckCheckTimer:c._stuckCheckTimer||0};employeeSnapshots.set(o,runtimeSnapshot);employeeRuntimeSnapshots.set(o,runtimeSnapshot);
  });
- threeOfficeControllers.clear();dev3dGameMixers.forEach(m=>m.stopAllAction());dev3dGameMixers.length=0;dev3dProceduralRigs.length=0;dev3dTypingControllers.length=0;const tier=currentFloorTier(),n=currentGridSize();if(tier!==threeEnvironmentTier)setThreeAtmosphere(tier,n);threeSceneSignature=getThreeSceneSignature();if(threeFurnitureGroup){threeRoot.remove(threeFurnitureGroup);disposeThreeTree(threeFurnitureGroup);}officeNpcRuntime.mesh=null;
+ threeOfficeControllers.clear();dev3dGameMixers.forEach(m=>m.stopAllAction());dev3dGameMixers.length=0;dev3dProceduralRigs.length=0;dev3dTypingControllers.length=0;const tier=currentFloorTier(),n=currentGridSize();if(officeRoomKey!==roomAppearanceKey())setThreeAtmosphere(tier,n);threeSceneSignature=getThreeSceneSignature();if(threeFurnitureGroup){threeRoot.remove(threeFurnitureGroup);disposeThreeTree(threeFurnitureGroup);}officeNpcRuntime.mesh=null;
  if(visitorSnapshot&&officeNpcRuntime.visitor)officeNpcRuntime.visitor.rebuildSnapshot=visitorSnapshot;
  officeEntranceDoor3D=null;threeRoot.position.set(activeFloorWorldOffset(),0,activeFloorWorldOffset());threeRoot.updateMatrixWorld(true);threeFurnitureGroup=new THREE.Group();threeRoot.add(threeFurnitureGroup);threeWorkerGroups.clear();addRoom3D();if(activeFloorId===0)addGarageStarterSet(threeFurnitureGroup,currentGridSize());const floor=currentLayout();if(activeFloorId===1){const doorObj={type:"entrance_door",x:0,y:0,rot:0,posX:currentGridSize()/2,posY:0,posZ:-.12,rotationY:0,edgeKey:"outer:z:0",floor:floorTier};officeEntranceDoor3D=createDecor3D(threeFurnitureGroup,doorObj);}
  floor.forEach(o=>{let g;switch(o.type){case"desk":g=createDesk(threeFurnitureGroup,o);threeWorkerGroups.set(o,g);break;case"ceo":g=createCEO(threeFurnitureGroup,o);break;case"coffee":g=createCoffee(threeFurnitureGroup,o);break;case"foodmachine":g=createFoodMachine(threeFurnitureGroup,o);break;case"watercooler":g=createWaterCooler(threeFurnitureGroup,o);break;case"server":g=createServer(threeFurnitureGroup,o);break;case"meeting":g=createMeeting(threeFurnitureGroup,o);break;case"security":g=createSecurity(threeFurnitureGroup,o);break;case"reception":g=createReception(threeFurnitureGroup,o);break;case"manager":g=createManagerDesk(threeFurnitureGroup,o);break;case"agency_studio":case"agency_project":case"agency_contract_hub":g=createAgencyWorkplace(threeFurnitureGroup,o);break;case"itservice":case"itdev":case"itinfra":case"itsec":g=createITBranchModel(threeFurnitureGroup,o,o.type);break;case"media_ads":case"media_studio":case"trade_terminal":case"invest_terminal":g=createBusinessBranchModel(threeFurnitureGroup,o,o.type);break;default:if(isDecorType(o.type))g=createDecor3D(threeFurnitureGroup,o);}if(g){g.userData.object=o;g.traverse(mesh=>{if(mesh.isMesh){mesh.userData.entity=o;mesh.userData.pickable=mesh.userData.isDoorLeaf?false:true;if(mesh.userData.isDoorLeaf)mesh.raycast=function(){};}});if(o.type==="desk")attachCyberLockIndicator(g);}});
@@ -8034,6 +8049,7 @@ function closeTowerOverview(){
  threeCameraCacheKey="";
  updateBuildingFloorUI();
  try{
+  refreshOfficeSurfaces();
   // The Office scene was never destroyed; it was only hidden for the standalone Tower view.
   // Restore the saved scene and camera instead of destructively rebuilding all office meshes.
   resizeThree();
@@ -8137,7 +8153,7 @@ function renderThreeScene(){
  }
  // Render at the display refresh rate; expensive scene-signature checks are throttled separately.
  if(renderNow-threeLastSceneCheckAt>=500){threeLastSceneCheckAt=renderNow;const sig=getThreeSceneSignature();if(sig!==threeSceneSignature)rebuildThreeScene();}
- const nowMs=performance.now();officeUpdateConstructionPulse(nowMs);updateThreeAtmosphere(nowMs);if(officeIntroCinematic){const k=Math.min(1,Math.max(0,(nowMs-officeIntroCinematic.start)/officeIntroCinematic.duration)),pulse=Math.sin(k*Math.PI);keyLight.intensity=1.15+.22*pulse;fillLight.intensity=.28+.08*pulse;threeAmbientLight.intensity=.52+.07*pulse;threeCameraCacheKey="";updateThreeCamera();}const now=nowMs/1000,frameDt=Math.min(.05,Math.max(.001,(nowMs-(threeLastRenderAt||nowMs-16))/1000));threeLastRenderAt=nowMs;dev3dGameMixers.forEach(m=>m.update(frameDt));dev3dTypingControllers.forEach(r=>r.update(frameDt));dev3dProceduralRigs.forEach(r=>{const t=now+r.phase;r.arms.forEach((b,i)=>{b.rotation.z=Math.sin(t*4+i*.7)*.10;b.rotation.x=Math.sin(t*6+i)*.06;});r.heads.forEach(b=>{b.rotation.x=.035+Math.sin(t*.8)*.025;});});
+ const nowMs=performance.now();officeUpdateConstructionPulse(nowMs);updateThreeAtmosphere(nowMs);if(officeIntroCinematic){const k=Math.min(1,Math.max(0,(nowMs-officeIntroCinematic.start)/officeIntroCinematic.duration)),pulse=Math.sin(k*Math.PI);const light=activeFloorId?OfficeLight.atmosphere(activeFloorId,cityEvening):FLOOR_ATMOSPHERES[0];keyLight.intensity=light.keyI+.22*pulse;fillLight.intensity=light.fillI+.08*pulse;threeAmbientLight.intensity=light.ambientI+.07*pulse;threeCameraCacheKey="";updateThreeCamera();}const now=nowMs/1000,frameDt=Math.min(.05,Math.max(.001,(nowMs-(threeLastRenderAt||nowMs-16))/1000));threeLastRenderAt=nowMs;dev3dGameMixers.forEach(m=>m.update(frameDt));dev3dTypingControllers.forEach(r=>r.update(frameDt));dev3dProceduralRigs.forEach(r=>{const t=now+r.phase;r.arms.forEach((b,i)=>{b.rotation.z=Math.sin(t*4+i*.7)*.10;b.rotation.x=Math.sin(t*6+i)*.06;});r.heads.forEach(b=>{b.rotation.x=.035+Math.sin(t*.8)*.025;});});
  if(nowMs-threeLastPreviewUpdateAt>=250){threeLastPreviewUpdateAt=nowMs;threePreviewGroup?.traverse(node=>{const character=node.userData?.character||node.userData?.worker;if(character?.userData?.update)character.userData.update(now);});}
  threeOfficeControllers.forEach(controller=>controller.update(frameDt,now));threeAgencyStaffModels.forEach(m=>agencyStaffUpdate(m,frameDt,now));threeBranchStaffModels.forEach(m=>{m.character.userData.state=m.person.assigned===false?"idle":officeStaffWorkState(m.role.id);m.character.userData.update?.(now+m.phase);});threeFurnitureGroup?.children.forEach(node=>node.userData?.update?.(frameDt));officeEnsureVisitorMesh();officeIncident3DUpdate(frameDt,now);
  sysadminControllers.forEach(controller=>controller.update(frameDt,now));

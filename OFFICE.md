@@ -1,0 +1,7 @@
+# Office rendering contracts
+
+* The page controller, Three.js r152 renderer, shared camera, room, furniture factories, employee controllers, placement, lift and HUD live in index.html. The late createDesk definition is the active factory. office-tycoon-overhaul.js adds the sixth quick action. office-ui-fixes.css and city-hud.css load after the inline rules.
+* building-floors.js owns floors 01–05. Use activeFloorId for height, never the economic floorTier. One floor is seven world units wide, with 14 half-unit cells. GridSystem.js owns routes, access, walls and doors. Garage 0 is separate. Decorative meshes never enter layout or picking.
+* city-hud.js opens tower-customization.js via applyEndgameTowerSkin. Read state.towerSkinId, including the existing IPO fallback, and the session's cityEvening. city-environment.js and city-light.js own the city. Restore the shared scene before updating office surfaces.
+* office-economy.js owns comfort, sets, links and productivity. office-events.js resolves incident targets. Effects only observe committed outcomes. Keep layout objects, employeeSim, localSave, cloudLayout, Telegram backup and guest isolation compatible. No generated visuals or paths belong in saves.
+* The shared renderer stays alive on navigation. Release replaced room trees, instance buffers, effects and callbacks. Keep the 30 Hz office scheduler and mobile resolution ceiling.

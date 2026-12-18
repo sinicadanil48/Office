@@ -170,10 +170,14 @@
     material.userData.officeCityPbrProfile=profileName;material.needsUpdate=true;return material;
   }
 
-  function createWindowTexture(THREE, tier, seed, lowDetail) {
+  function createWindowTexture(THREE, tier, seed, lowDetail, panorama) {
     var canvas = document.createElement("canvas");
     var scale = lowDetail ? .5 : 1, width = 1024 * scale, height = 512 * scale;
     canvas.width = width; canvas.height = height;
+    if (panorama) {
+      panorama(canvas);
+      return textureFromCanvas(THREE, canvas, 1, 1);
+    }
     var ctx = canvas.getContext("2d"), rnd = seeded((seed || 613) + (tier || 0) * 191);
     var sky = ctx.createLinearGradient(0, 0, 0, height);
     sky.addColorStop(0, "#08172c"); sky.addColorStop(.35, "#243f59");

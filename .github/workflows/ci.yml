@@ -16,6 +16,11 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 20
+      - name: Office renderer types and regression tests
+        run: |
+          npm exec --yes --package=typescript@5.9.3 -- npm run typecheck
+          npm run build
+          node tests/office-scene.test.js
       - name: Check JavaScript syntax
         run: |
           node --check GridSystem.js
