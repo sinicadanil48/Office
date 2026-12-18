@@ -454,35 +454,25 @@
   function decorateOfficeFloor(THREE, parent, skinId, span, floorId) {
     const skin=getSkin(skinId),size=Math.max(4,Number(span)||7),group=new THREE.Group();
     group.name="OfficeArchitectureTrim_"+skinId+"_"+floorId;parent.add(group);
-    const unitBox=new THREE.BoxGeometry(1,1,1),frame=makeMaterial(THREE,skin.frame,.34,.82),trim=makeMaterial(THREE,skin.gold,.25,.82);
-    const accent=makeMaterial(THREE,skin.glow,.25,.62,{emissive:skin.glow,emissiveIntensity:.26}),panel=makeMaterial(THREE,skin.band,.52,.28);
-    const red=makeMaterial(THREE,skin.red,.32,.62,{emissive:skin.red,emissiveIntensity:.18}),boxBatches=new Map();
+    const unitBox=new THREE.BoxGeometry(1,1,1),trim=makeMaterial(THREE,skin.gold,.25,.82);
+    const accent=makeMaterial(THREE,skin.glow,.25,.62,{emissive:skin.glow,emissiveIntensity:.26});
+    const boxBatches=new Map();
     const add=(w,h,d,material,x,y,z)=>{let items=boxBatches.get(material);if(!items){items=[];boxBatches.set(material,items);}items.push({x,y,z,sx:w,sy:h,sz:d});};
     const addFrontPanel=(x,y,w,h,m)=>add(w,h,.008,m,x,y,-.006),addLeftPanel=(z,y,w,h,m)=>add(.008,h,w,m,-.006,y,z),addFloorLine=(x,z,w,d,m)=>add(w,.003,d,m,x,.004,z);
     const lineOffset=.075;
     addFloorLine(size/2,lineOffset,size-.18,.012,trim);addFloorLine(size/2,size-lineOffset,size-.18,.012,trim);
     addFloorLine(lineOffset,size/2,.012,size-.18,trim);addFloorLine(size-lineOffset,size/2,.012,size-.18,trim);
-    const wallRail=(m,y,t=.035)=>{addFrontPanel(size/2,y,size-.16,t,m);addLeftPanel(size/2,y,size-.16,t,m);};
-    const verticalWallAccent=(m,positions,w=.035,h=.62)=>positions.forEach(p=>{addFrontPanel(p,.60,w,h,m);addLeftPanel(p,.60,w,h,m);});
-    if(skinId==="standard"){
-      wallRail(frame,.12,.045);wallRail(trim,1.08,.035);verticalWallAccent(trim,[size*.20,size*.50,size*.80],.018,.50);
-    }else if(skinId==="cyberpunk"){
-      wallRail(frame,.14,.07);wallRail(accent,.96,.018);verticalWallAccent(accent,[size*.18,size*.50,size*.82],.012,.72);
-      [size*.18,size*.82].forEach(p=>{addFrontPanel(p,.34,.11,.16,panel);addLeftPanel(p,.34,.11,.16,panel);});
-      [size*.30,size*.70].forEach(p=>{addFrontPanel(p,.73,.22,.025,red);addLeftPanel(p,.73,.22,.025,red);});
-    }else if(skinId==="golden"){
-      wallRail(trim,.13,.065);wallRail(trim,1.10,.045);verticalWallAccent(trim,[size*.16,size*.50,size*.84],.045,.84);
-      [size*.16,size*.84].forEach(p=>{addFrontPanel(p,.60,.12,.68,panel);addLeftPanel(p,.60,.12,.68,panel);});
-    }else if(skinId==="biotech"){
-      wallRail(frame,.12,.04);wallRail(accent,1.02,.018);verticalWallAccent(accent,[size*.25,size*.50,size*.75],.014,.70);
-      [size*.25,size*.75].forEach(p=>{addFrontPanel(p,.60,.10,.60,panel);addLeftPanel(p,.60,.10,.60,panel);});
+    // Keep architectural lighting on the end columns, clear of the glass.
+    addFrontPanel(size+.06,.60,.026,.92,accent);
+    addLeftPanel(size+.06,.60,.026,.92,accent);
+    if(skinId==="biotech"){
       // Climbing vines and delicate blooms are flush to the two wall faces, not floor-standing plants.
       const vineStemGeometry=new THREE.CylinderGeometry(.010,.018,.18,5),vineLeafGeometry=new THREE.SphereGeometry(1,7,5),vineFlowerGeometry=new THREE.IcosahedronGeometry(1,0);
       const vineStemMaterial=makeMaterial(THREE,0x397d55,.86,.02),vineLeafMaterials=[makeMaterial(THREE,0x37945b,.88,.01),makeMaterial(THREE,0x70b878,.82,.01)];
       const flowerMaterials=[makeMaterial(THREE,0xe9c5d6,.54,.02),makeMaterial(THREE,0xf0d99c,.58,.02),makeMaterial(THREE,0xd5c4f0,.56,.02)];
       const stems=[],leaves=[[],[]],flowers=[[],[],[]];
-      for(const face of ["front","left"])for(let vine=0;vine<4;vine++)for(let step=0;step<6;step++){
-        const along=.42+vine*(size-.84)/3,y=.20+step*.145,drift=Math.sin(step*.78+vine*.8)*.075;
+      for(const face of ["front","left"])for(let vine=0;vine<2;vine++)for(let step=0;step<6;step++){
+        const along=vine===0?-.085:size+.085,y=.20+step*.145,drift=Math.sin(step*.78+vine*.8)*.025;
         const x=face==="front"?along+drift:.025,z=face==="front"?.025:along+drift;
         stems.push({x,y:y+.09,z,rx:0,ry:0,rz:face==="front"?drift*1.3:drift*1.3});
         for(const side of [-1,1]){
@@ -501,10 +491,6 @@
       for(let i=0;i<2;i++){const mesh=addInstanced(THREE,group,vineLeafGeometry,vineLeafMaterials[i],leaves[i]);if(mesh)mesh.userData.wallMountedVines=true;}
       for(let i=0;i<3;i++){const mesh=addInstanced(THREE,group,vineFlowerGeometry,flowerMaterials[i],flowers[i]);if(mesh)mesh.userData.wallMountedFlowers=true;}
       group.userData.wallMountedVines=true;group.userData.growingOffice=true;
-    }else if(skinId==="citadel"){
-      wallRail(frame,.15,.09);wallRail(trim,1.04,.045);verticalWallAccent(frame,[size*.18,size*.50,size*.82],.065,.86);
-      [size*.18,size*.82].forEach(p=>{addFrontPanel(p,.60,.13,.80,panel);addLeftPanel(p,.60,.13,.80,panel);});
-      addFrontPanel(size*.50,.60,.022,.30,red);addLeftPanel(size*.50,.60,.022,.30,red);
     }
     for(const [material,transforms] of boxBatches)addInstanced(THREE,group,unitBox,material,transforms);
     group.userData.architectureSkinId=skinId;group.userData.architectureFloorId=Number(floorId)||0;

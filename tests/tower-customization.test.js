@@ -101,3 +101,5 @@ assert.ok(roomDecoration.includes("addFloorLine") && roomDecoration.includes("ad
 assert.ok(roomDecoration.includes("addLeftPanel=") && roomDecoration.includes("wallMountedVines"), "the living facade detail attaches to both cutaway office walls");
 
 console.log("Architecture-only customization, instancing, vertical garden and floor-clearance checks passed");
+assert.doesNotMatch(roomDecoration,/wallRail|verticalWallAccent/);
+assert.match(roomDecoration,/addFrontPanel\(size\+\.06/);

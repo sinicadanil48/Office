@@ -1507,7 +1507,7 @@ window.addEventListener("unhandledrejection",function(e){showOfficeFatal("Unhand
 <script src="./cityMapSystem.js?v=20261215-holding-economy-v2"></script>
 <script src="./endgame-ui.js?v=20261217-clan-command-v4"></script>
 <script src="./office-clans-client.js?v=20261217-clan-cloud-v3"></script>
-<script src="./tower-customization.js?v=20261215-svg-architecture-v1"></script>
+<script src="./tower-customization.js?v=20261215-svg-architecture-v1-panorama2"></script>
 <script src="./office-exchange.js?v=20261216-corporate-fundamentals-v3"></script>
 <script src="./office-systems.js?v=4"></script>
 <script src="./office-economy.js?v=20261217-career-cap-v6"></script>
@@ -4830,7 +4830,6 @@ function addRoom3D(){
   floor.position.set(n/2,-.14,n/2);floor.receiveShadow=true;floor.castShadow=false;floor.updateMatrix();floor.matrixAutoUpdate=false;threeFloorGroup.add(floor);
   
 const wallH=1.2,wallBase=0,wallHeight=wallH;
-  const facadeBand=mat(CORPORATE_TOWER_STYLE.frameBand,.28,.9),interiorGlow=mat(CORPORATE_TOWER_STYLE.warm,.34,.12,{emissive:CORPORATE_TOWER_STYLE.warm,emissiveIntensity:.9});
   const columnFrame=mat(CORPORATE_TOWER_STYLE.frame,.25,.88),columnAccent=mat(CORPORATE_TOWER_STYLE.gold,.25,.78,{emissive:CORPORATE_TOWER_STYLE.gold,emissiveIntensity:.24});
   const glass=new THREE.MeshPhysicalMaterial({color:CORPORATE_TOWER_STYLE.glass,metalness:.26,roughness:.17,transmission:0,transparent:true,opacity:.21,clearcoat:.65,clearcoatRoughness:.10,depthWrite:false,side:THREE.DoubleSide,emissive:CORPORATE_TOWER_STYLE.glassEmissive,emissiveIntensity:.22,envMapIntensity:1.15});
    const frame=mat(CORPORATE_TOWER_STYLE.frame,.25,.88,{envMapIntensity:.82}),accent=mat(CORPORATE_TOWER_STYLE.gold,.25,.78,{emissive:CORPORATE_TOWER_STYLE.gold,emissiveIntensity:.24});
@@ -4855,14 +4854,9 @@ const wallH=1.2,wallBase=0,wallHeight=wallH;
    rail(w.center,w.bottom+.025,w.width,.035,.11,frame);
    const vertical=(x,material=frame)=>rail(x,verticalBottom,.035,verticalHeight,.11,material);
    vertical(w.center-w.width/2);vertical(w.center+w.width/2);
-   const mullions=finish.premium?1:finish.id==="citadel"?2:finish.id==="biotech"?0:1;for(let j=1;j<=mullions;j++){const p=w.center-w.width/2+w.width*j/(mullions+1);vertical(p,activeFloorId>=4?accent:frame);}
-   if(activeFloorId>=3&&!finish.premium)rail(w.center,w.bottom+(w.height-.025)/2,w.width,.025,.075,accent);
   });
  }; splitOfficeWall("z");splitOfficeWall("x");
   if(windowBackdropTransforms.length){const batch=new THREE.InstancedMesh(new THREE.PlaneGeometry(1,1),new THREE.MeshBasicMaterial({map:cityWindowTexture,side:THREE.DoubleSide,depthWrite:false}),windowBackdropTransforms.length),dummy=new THREE.Object3D();batch.name="OfficeWindowBackdrops";batch.material.onBeforeCompile=OfficeLight.windowUV(n);batch.material.toneMapped=false;batch.renderOrder=-1;windowBackdropTransforms.forEach((w,i)=>{dummy.position.set(w.axis==="z"?w.center:-.232,w.y,w.axis==="z"?-.232:w.center);dummy.rotation.y=w.axis==="z"?0:Math.PI/2;dummy.scale.set(w.width,w.height,1);dummy.updateMatrix();batch.setMatrixAt(i,dummy.matrix);});batch.instanceMatrix.needsUpdate=true;batch.computeBoundingSphere();threeFloorGroup.add(batch);}
-  // Shared curtain-wall frame: dark steel beams, warm ceiling light and cyan/gold corner reveals.
-  boxMesh(threeFloorGroup,n/2,wallH-.14,.075,n*.72,.024,.035,interiorGlow);
-  boxMesh(threeFloorGroup,.075,wallH-.14,n/2,.035,.024,n*.72,interiorGlow);
   const column=(x,z)=>{boxMesh(threeFloorGroup,x,0,z,.145,wallH,.145,columnFrame);boxMesh(threeFloorGroup,x+.018,.08,z+.018,.025,wallH-.16,.025,columnAccent);};
   column(-.11,-.11);column(n+.11,-.11);column(-.11,n+.11);
   const sillMat=mat(CORPORATE_TOWER_STYLE.frameBand,.42,.76);
@@ -7911,7 +7905,6 @@ function towerBuildOverview(mainStack=false,overviewMode=towerOverviewMode,inclu
      const horizontal=(y,thickness,material=frameMat)=>{if(axis==="z")box(level,w.width+.08,thickness,.09,material,w.center,y,offset+side*.055);else box(level,.09,thickness,w.width+.08,material,offset+side*.055,y,w.center);};
      const vertical=(x,material=frameMat)=>{if(axis==="z")box(level,.045,w.height,.09,material,x,glassY,offset+side*.055);else box(level,.09,w.height,.045,material,offset+side*.055,glassY,x);};
      horizontal(w.bottom+.025,.05);vertical(w.center-w.width/2);vertical(w.center+w.width/2);
-     const mullions=finish.premium?1:finish.id==="citadel"?2:finish.id==="biotech"?0:1;for(let j=1;j<=mullions;j++)vertical(w.center-w.width/2+w.width*j/(mullions+1),floorId>=4?accentMat:frameMat);if(floorId>=3)horizontal(glassY,.028,accentMat);
     });
     if(entryOpening){
      const doorZ=offset+side*.12,doorFrame=rememberStyleMaterial("frame",makeMat(CORPORATE_TOWER_STYLE.frame,.3,.72)),doorGlass=rememberStyleMaterial("glass",makeMat(CORPORATE_TOWER_STYLE.glass,.16,.28,{transparent:true,opacity:.48,depthWrite:false,emissive:CORPORATE_TOWER_STYLE.glassEmissive,emissiveIntensity:.42})),doorGold=rememberStyleMaterial("gold",makeMat(CORPORATE_TOWER_STYLE.gold,.26,.7,{emissive:CORPORATE_TOWER_STYLE.gold,emissiveIntensity:.4}));
