@@ -660,3 +660,232 @@ test("DST stress simulation: 20 seeds x 2400 ticks on dense 14x14 office with mi
       `teleports=${totalEmergencyTeleports} stuck=${totalPermanentStucks} ghostSlots=${totalGhostReservations}`
   );
 });
+
+test("Sysadmin tight against partition wall and furniture gets valid approach tiles, exits via STAND_UP, reaches repair target, and returns to seat", () => {
+  const layout = [
+    // Partition blocking primary chair side (+Z of sys_1 at y=1, rot=0) + adjacent cells, doorway at x=4
+    { id: "w_s0", type: "wall_partition", x: 0, y: 2, rot: 0 },
+    { id: "w_s1", type: "wall_partition", x: 1, y: 2, rot: 0 },
+    { id: "w_s2", type: "wall_partition", x: 2, y: 2, rot: 0 },
+    { id: "w_s3", type: "wall_partition", x: 3, y: 2, rot: 0 },
+    { id: "d_s4", type: "wall_door", x: 4, y: 2, rot: 0 },
+    { id: "w_s5", type: "wall_partition", x: 5, y: 2, rot: 0 },
+    { id: "w_s6", type: "wall_partition", x: 6, y: 2, rot: 0 },
+
+    // Sysadmin desk boxed in on -Z (north), -X (west), and +Z (partition wall)
+    { id: "srv_n", type: "server", x: 1, y: 0, rot: 0 },
+    { id: "srv_w", type: "server", x: 0, y: 1, rot: 0 },
+    { id: "sys_1", type: "sysadmin", x: 1, y: 1, rot: 0 },
+
+    // Broken IT desk in the other room across the doorway
+    { id: "broken_desk", type: "desk", x: 6, y: 4, rot: 0 },
+  ];
+
+  const nav = new NavWorld({ gridSize: 10, floorOffset: -1, layout });
+  const smart = new SmartObjectManager(nav);
+  const steerer = new CooperativeSteerer(nav);
+  const walls = layout.filter((o) => OfficeNavigation.isWallType(o.type));
+
+  const sysObj = layout.find((o) => o.id === "sys_1");
+  const brokenDesk = layout.find((o) => o.id === "broken_desk");
+
+  const ownApproaches = smart.getApproachPointsWorld(sysObj, "default");
+  assert.ok(ownApproaches.length >= 1, "Sysadmin tight against wall & servers must still find valid approach points");
+  for (const pt of ownApproaches) {
+    assert.equal(nav.isPointWalkableWorld(pt.x, pt.z, { furniturePad: 0.04 }), true, "Approach point must be strictly walkable");
+    const lp = nav.toLocal(pt.x, pt.z);
+    assert.equal(wallBlocksSegmentLocal(1.5, 1.5, lp.x, lp.z, walls, 0.03), false, "Approach point must never sit behind a partition wall");
+  }
+
+  const repairGoals = smart.getApproachPointsWorld(brokenDesk, "repair");
+  assert.ok(repairGoals.length >= 1, "Broken desk should have repair approach points");
+
+  // Pick the first exit candidate that routes cleanly to the broken desk (same selection flow as SysadminRepairController.startRepair)
+  let exitPoint = null;
+  let mainRoute = null;
+  for (const cand of ownApproaches) {
+    const r = nav.findPathWorld(cand, repairGoals, { ignoreObjects: [brokenDesk] });
+    if (r && r.length) {
+      exitPoint = cand;
+      mainRoute = r;
+      break;
+    }
+  }
+  assert.ok(exitPoint && mainRoute, "Sysadmin must compute an exit + repair route through the doorway");
+
+  const seatWorld = nav.toWorld(1.42, 1.67); // inside sys_1 chair footprint
+  const standUpRoute = nav.findPathWorld(seatWorld, [exitPoint], { ignoreObjects: [sysObj] });
+  assert.ok(Array.isArray(standUpRoute) && standUpRoute.length >= 1, "STAND_UP subpath out of tight workstation must succeed");
+
+  const actor = {
+    id: "sys:sys_1",
+    x: seatWorld.x,
+    z: seatWorld.z,
+    yaw: 0,
+    speed: 0.9,
+    priority: 4,
+    radius: 0.115,
+    active: true,
+    ownObject: sysObj,
+    allowOwnObject: true,
+    softAgentPassTimer: 0,
+  };
+  const fsm = createSeatFsmState();
+  fsm.mode = "STAND_UP";
+  fsm.approachWorld = exitPoint;
+  fsm.seatWorld = seatWorld;
+
+  const DT = 0.05;
+  let wallCrossings = 0;
+  let walkingClips = 0;
+  let stoodUpAtTick = -1;
+  let reachedTargetAtTick = -1;
+  let returnedToSeatAtTick = -1;
+
+  for (let tick = 0; tick < 500; tick++) {
+    const prevX = actor.x;
+    const prevZ = actor.z;
+
+    if (fsm.mode === "STAND_UP") {
+      fsm.phaseTimer += DT;
+      actor.allowOwnObject = true;
+      while (standUpRoute.length > 1 && Math.hypot(standUpRoute[0].x - actor.x, standUpRoute[0].z - actor.z) < 0.09) {
+        standUpRoute.shift();
+      }
+      const wp = standUpRoute[0] || exitPoint;
+      const step = steerer.computeStep(actor, [actor], wp, DT);
+      actor.x = step.moveX;
+      actor.z = step.moveZ;
+      actor.yaw = step.yaw;
+      const la = nav.toLocal(prevX, prevZ);
+      const lb = nav.toLocal(actor.x, actor.z);
+      if (wallBlocksSegmentLocal(la.x, la.z, lb.x, lb.z, walls, 0.03)) wallCrossings++;
+
+      if (Math.hypot(exitPoint.x - actor.x, exitPoint.z - actor.z) <= 0.08) {
+        actor.x = exitPoint.x;
+        actor.z = exitPoint.z;
+        actor.allowOwnObject = false;
+        fsm.mode = "WALKING";
+        fsm.phaseTimer = 0;
+        stoodUpAtTick = tick;
+      }
+    } else if (fsm.mode === "WALKING") {
+      actor.allowOwnObject = false;
+      const activeRoute = mainRoute;
+      const goalPt = activeRoute[activeRoute.length - 1];
+      while (activeRoute.length > 1 && Math.hypot(activeRoute[0].x - actor.x, activeRoute[0].z - actor.z) < 0.12) {
+        activeRoute.shift();
+      }
+      const wp = activeRoute[0] || goalPt;
+      const step = steerer.computeStep(actor, [actor], wp, DT);
+      actor.x = step.moveX;
+      actor.z = step.moveZ;
+      actor.yaw = step.yaw;
+      const la = nav.toLocal(prevX, prevZ);
+      const lb = nav.toLocal(actor.x, actor.z);
+      if (wallBlocksSegmentLocal(la.x, la.z, lb.x, lb.z, walls, 0.03)) wallCrossings++;
+      if (!nav.isPointWalkableLocal(lb.x, lb.z, { furniturePad: 0.035, wallPad: 0.06 })) walkingClips++;
+
+      if (Math.hypot(goalPt.x - actor.x, goalPt.z - actor.z) < 0.15) {
+        reachedTargetAtTick = tick;
+        mainRoute = nav.findPathWorld({ x: actor.x, z: actor.z }, [exitPoint], {});
+        assert.ok(Array.isArray(mainRoute) && mainRoute.length >= 1, "Return route to own workstation exit must succeed");
+        fsm.mode = "RETURN_APPROACH";
+      }
+    } else if (fsm.mode === "RETURN_APPROACH") {
+      actor.allowOwnObject = false;
+      while (mainRoute.length > 1 && Math.hypot(mainRoute[0].x - actor.x, mainRoute[0].z - actor.z) < 0.12) {
+        mainRoute.shift();
+      }
+      const wp = mainRoute[0] || exitPoint;
+      const step = steerer.computeStep(actor, [actor], wp, DT);
+      actor.x = step.moveX;
+      actor.z = step.moveZ;
+      actor.yaw = step.yaw;
+      const la = nav.toLocal(prevX, prevZ);
+      const lb = nav.toLocal(actor.x, actor.z);
+      if (wallBlocksSegmentLocal(la.x, la.z, lb.x, lb.z, walls, 0.03)) wallCrossings++;
+      if (!nav.isPointWalkableLocal(lb.x, lb.z, { furniturePad: 0.035, wallPad: 0.06 })) walkingClips++;
+
+      if (Math.hypot(exitPoint.x - actor.x, exitPoint.z - actor.z) < 0.15) {
+        fsm.mode = "SIT_DOWN";
+        actor.allowOwnObject = true;
+      }
+    } else if (fsm.mode === "SIT_DOWN") {
+      const dx = seatWorld.x - actor.x;
+      const dz = seatWorld.z - actor.z;
+      const dist = Math.hypot(dx, dz);
+      if (dist < 0.055) {
+        actor.x = seatWorld.x;
+        actor.z = seatWorld.z;
+        fsm.mode = "SEATED";
+        returnedToSeatAtTick = tick;
+        break;
+      }
+      const k = Math.min(dist, actor.speed * DT) / Math.max(1e-5, dist);
+      actor.x += dx * k;
+      actor.z += dz * k;
+    }
+  }
+
+  assert.ok(stoodUpAtTick >= 0 && stoodUpAtTick < 60, `Sysadmin must exit chair cleanly in <3s, stoodUpAtTick=${stoodUpAtTick}`);
+  assert.ok(reachedTargetAtTick > stoodUpAtTick, `Sysadmin must reach broken desk after exiting, reachedTargetAtTick=${reachedTargetAtTick}`);
+  assert.ok(returnedToSeatAtTick > reachedTargetAtTick, `Sysadmin must return to seat after repair, returnedToSeatAtTick=${returnedToSeatAtTick}`);
+  assert.equal(wallCrossings, 0, "Sysadmin must never cross partition walls");
+  assert.equal(walkingClips, 0, "Sysadmin must never clip furniture while walking");
+});
+
+test("Sysadmin hemmed on all immediate orthogonal sides discovers reachable 1-2 tile BFS exit without crossing partition walls", () => {
+  const layout = [
+    // South partition wall blocking +Z chair side
+    { id: "w_1", type: "wall_partition", x: 1, y: 3, rot: 0 },
+    { id: "w_2", type: "wall_partition", x: 2, y: 3, rot: 0 },
+    { id: "w_3", type: "wall_partition", x: 3, y: 3, rot: 0 },
+    // All 3 remaining orthogonal cells around (2,2) occupied by furniture, leaving NE diagonal & 2-tile corridor open
+    { id: "srv_n", type: "server", x: 2, y: 1, rot: 0 },
+    { id: "book_w", type: "bookshelf", x: 1, y: 2, rot: 0 },
+    { id: "srv_e", type: "server", x: 3, y: 2, rot: 0 },
+    { id: "sys_2", type: "sysadmin", x: 2, y: 2, rot: 0 },
+  ];
+
+  const nav = new NavWorld({ gridSize: 8, floorOffset: 0, layout });
+  const smart = new SmartObjectManager(nav);
+  const walls = layout.filter((o) => OfficeNavigation.isWallType(o.type));
+  const sysObj = layout.find((o) => o.id === "sys_2");
+
+  const pts = smart.getApproachPointsLocal(sysObj, "default");
+  assert.ok(pts.length >= 1, "Hemmed sysadmin must discover diagonal/BFS walkable exits within 1-2 tiles");
+  for (const pt of pts) {
+    assert.equal(nav.isPointWalkableLocal(pt.x, pt.z, { furniturePad: 0.045 }), true, "Discovered exit must be strictly walkable");
+    assert.ok(pt.z < 3, `Exit (${pt.x.toFixed(2)}, ${pt.z.toFixed(2)}) must stay on sysadmin's side of the south wall (z < 3)`);
+    assert.equal(wallBlocksSegmentLocal(2.5, 2.5, pt.x, pt.z, walls, 0.03), false, "Discovered exit must not cross wall");
+  }
+});
+
+test("Worker and NPC character models share unified base scale without IT size imbalance", () => {
+  const fs = require("node:fs");
+  const html = fs.readFileSync("index.html", "utf8");
+  assert.ok(html.includes("const OFFICE_CHARACTER_BASE_SCALE=1;"), "Reference base character scale constant must be defined");
+
+  const itFnIdx = html.indexOf("function createITWorkerModel(");
+  assert.ok(itFnIdx >= 0, "createITWorkerModel must exist");
+  const itFnSnippet = html.slice(itFnIdx, itFnIdx + 240);
+  assert.ok(
+    itFnSnippet.includes("worker.scale.setScalar(OFFICE_CHARACTER_BASE_SCALE)"),
+    "IT worker model must use OFFICE_CHARACTER_BASE_SCALE instead of inflated 1.15 scale"
+  );
+  assert.equal(itFnSnippet.includes("1.15"), false, "IT worker model must not scale to 1.15");
+
+  for (const fnName of ["createITDeskModel", "createCEODeskModel", "createSecurityDeskModel", "createSysadminDeskModel"]) {
+    const idx = html.indexOf(`function ${fnName}(`);
+    assert.ok(idx >= 0, `${fnName} must exist`);
+  }
+  assert.ok(html.includes("officeSyncCharacterScale(worker,g)"), "IT desk normalization must counter-scale worker");
+  assert.ok(html.includes("officeSyncCharacterScale(boss,g)"), "CEO desk normalization must counter-scale boss");
+  assert.ok(html.includes("officeSyncCharacterScale(group.userData.character,group)"), "Security desk normalization must counter-scale officer");
+  assert.ok(html.includes("officeSyncCharacterScale(admin,g)"), "Sysadmin desk normalization must counter-scale sysadmin");
+  assert.equal(html.includes("ch.scale.setScalar(1.05)"), false, "Incident/visitor character must not use legacy 1.05 scale");
+  assert.equal(html.includes("character.scale.setScalar(.91)"), false, "Meeting character must not use legacy .91 scale");
+  assert.equal(html.includes("manager.scale.setScalar(.96)"), false, "Manager character must not use legacy .96 scale");
+});
+

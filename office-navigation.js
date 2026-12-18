@@ -614,6 +614,108 @@
       return found ? this.toWorld(found.x, found.z) : null;
     }
 
+    findExitPointsLocal(lx, lz, ownObj = null, opts = null) {
+      const dim = this.dim;
+      const total = dim * dim;
+      const maxRadius = Math.max(0.75, Number(opts?.maxRadius) || 2.25);
+      const limit = Math.max(1, Number(opts?.limit) || 8);
+      const furniturePad = opts?.furniturePad ?? 0.045;
+      const traverseIgnore = ownObj ? new Set([ownObj]) : null;
+      const start = this.pointToSubcell(lx, lz);
+      const results = [];
+      const seenResult = new Set();
+
+      const runBfs = (allowThroughAllFurniture) => {
+        const seen = new Uint8Array(total);
+        const q = [];
+        let head = 0;
+        const sIdx = start.ix * dim + start.iz;
+        seen[sIdx] = 1;
+        q.push(sIdx);
+        const dirs = [
+          [1, 0],
+          [-1, 0],
+          [0, 1],
+          [0, -1],
+          [1, 1],
+          [1, -1],
+          [-1, 1],
+          [-1, -1],
+        ];
+        while (head < q.length && results.length < limit * 3) {
+          const cur = q[head++];
+          const cx = (cur / dim) | 0;
+          const cz = cur % dim;
+          const cp = this.subcellCenterLocal(cx, cz);
+
+          if (
+            this.isSubcellWalkable(cx, cz, null) &&
+            this.isPointWalkableLocal(cp.x, cp.z, { furniturePad })
+          ) {
+            const dist = Math.hypot(cp.x - lx, cp.z - lz);
+            if (dist <= maxRadius && !seenResult.has(cur)) {
+              seenResult.add(cur);
+              results.push({ x: cp.x, z: cp.z, dist });
+            }
+          }
+
+          for (let d = 0; d < dirs.length; d++) {
+            const dx = dirs[d][0];
+            const dz = dirs[d][1];
+            const nx = cx + dx;
+            const nz = cz + dz;
+            if (nx < 0 || nz < 0 || nx >= dim || nz >= dim) continue;
+            const nIdx = nx * dim + nz;
+            if (seen[nIdx]) continue;
+            const np = this.subcellCenterLocal(nx, nz);
+            if (Math.hypot(np.x - lx, np.z - lz) > maxRadius + 0.35) continue;
+            if (!this.wallClearLocal(cp.x, cp.z, np.x, np.z, 0.045)) continue;
+            if (!allowThroughAllFurniture && !this.isSubcellWalkable(nx, nz, traverseIgnore)) continue;
+            if (dx !== 0 && dz !== 0) {
+              if (!allowThroughAllFurniture) {
+                if (
+                  !this.isSubcellWalkable(cx + dx, cz, traverseIgnore) ||
+                  !this.isSubcellWalkable(cx, cz + dz, traverseIgnore)
+                ) {
+                  continue;
+                }
+              }
+              const c1 = this.subcellCenterLocal(cx + dx, cz);
+              const c2 = this.subcellCenterLocal(cx, cz + dz);
+              if (
+                !this.wallClearLocal(cp.x, cp.z, c1.x, c1.z, 0.045) ||
+                !this.wallClearLocal(cp.x, cp.z, c2.x, c2.z, 0.045)
+              ) {
+                continue;
+              }
+            }
+            seen[nIdx] = 1;
+            q.push(nIdx);
+          }
+        }
+      };
+
+      // Pass 1: traverse through ownObj footprint & free corridor without crossing other solid furniture or walls.
+      runBfs(false);
+      // Pass 2: if tightly hemmed on all immediate edges, discover nearest strictly walkable tile within 1-2 tiles (still respecting walls).
+      if (!results.length) {
+        runBfs(true);
+      }
+
+      results.sort((a, b) => a.dist - b.dist);
+      return results.slice(0, limit).map((p) => ({ x: p.x, z: p.z }));
+    }
+
+    findExitPointLocal(lx, lz, ownObj = null, opts = null) {
+      const list = this.findExitPointsLocal(lx, lz, ownObj, { ...(opts || {}), limit: 1 });
+      return list[0] || this.findNearestWalkableLocal(lx, lz, { maxCells: 600 });
+    }
+
+    findExitPointWorld(wx, wz, ownObj = null, opts = null) {
+      const found = this.findExitPointLocal(wx - this.floorOffset, wz - this.floorOffset, ownObj, opts);
+      return found ? this.toWorld(found.x, found.z) : null;
+    }
+
     findPathLocal(startLocal, goalsLocal, opts = null) {
       const dim = this.dim;
       const total = dim * dim;
@@ -1029,10 +1131,17 @@
         }
       };
 
+      const isWorkstationExit =
+        type === "sysadmin" ||
+        type === "desk" ||
+        type === "ceo" ||
+        type === "security";
+
       if (primaryDir) {
         pushSide(primaryDir, 0);
-        // For non-chair workstations / social / repair targets, also allow adjacent free sides as secondary fallback
-        if (role === "social" || role === "repair" || type === "meeting") {
+        // For social/repair targets AND single-worker workstations (e.g. sysadmin/desk tight against wall/furniture),
+        // also allow remaining orthogonal sides as secondary fallbacks.
+        if (role === "social" || role === "repair" || type === "meeting" || (role === "default" && isWorkstationExit)) {
           const sides = [
             [0, 1],
             [1, 0],
@@ -1068,6 +1177,38 @@
         // Must have clean line-of-sight across partition walls to the object bounds!
         if (!this.nav.wallClearLocal(pt.x, pt.z, cx, cz, 0.03)) continue;
         valid.push(pt);
+      }
+
+      // If immediate orthogonal sides are blocked (or for sysadmin / repair targets), check diagonal corners
+      // and BFS walkable tiles within 1-2 tiles around the object (never crossing partition walls).
+      if (type === "sysadmin" || role === "repair" || (isWorkstationExit && valid.length === 0)) {
+        const diagPad = 0.24;
+        const corners = [
+          { x: b.x - diagPad, z: b.y - diagPad },
+          { x: b.x + b.w + diagPad, z: b.y - diagPad },
+          { x: b.x - diagPad, z: b.y + b.h + diagPad },
+          { x: b.x + b.w + diagPad, z: b.y + b.h + diagPad },
+        ];
+        for (let i = 0; i < corners.length; i++) {
+          const pt = corners[i];
+          const key = `${Math.round(pt.x * 20)}:${Math.round(pt.z * 20)}`;
+          if (seen.has(key)) continue;
+          if (!this.nav.isPointWalkableLocal(pt.x, pt.z, { furniturePad: 0.045 })) continue;
+          if (!this.nav.wallClearLocal(pt.x, pt.z, cx, cz, 0.03)) continue;
+          seen.add(key);
+          valid.push({ x: pt.x, z: pt.z, priority: 20 + i });
+        }
+
+        const bfsLimit = valid.length === 0 ? 8 : 4;
+        const bfsPts = this.nav.findExitPointsLocal(cx, cz, obj, { maxRadius: 2.25, limit: bfsLimit });
+        for (let i = 0; i < bfsPts.length; i++) {
+          const pt = bfsPts[i];
+          const key = `${Math.round(pt.x * 20)}:${Math.round(pt.z * 20)}`;
+          if (seen.has(key)) continue;
+          seen.add(key);
+          const dist = Math.hypot(pt.x - cx, pt.z - cz);
+          valid.push({ x: pt.x, z: pt.z, priority: 30 + Math.round(dist * 10) });
+        }
       }
 
       valid.sort((a, bPt) => a.priority - bPt.priority);
