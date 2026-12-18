@@ -4056,11 +4056,11 @@ const OfficeApplianceModels={
 };
 function createFoodMachineModel(){const g=OfficeApplianceModels.createVendingMachine();g.scale.setScalar(.40);return g;}
 function createWaterCoolerModel(){const g=OfficeApplianceModels.createWaterCooler();g.scale.setScalar(.78);return g;}
-function applianceWallPosition(o){
- const turn=((Number(o.rot)||0)%4+4)%4,offset=.12,b=objectPlacementBounds(o)||{x:Number(o.x)||0,y:Number(o.y)||0,w:1,h:1},cx=b.x+b.w/2,cz=b.y+b.h/2;
- return turn===0?{x:cx,z:b.y+offset}:turn===1?{x:b.x+offset,z:cz}:turn===2?{x:cx,z:b.y+b.h-offset}:{x:b.x+b.w-offset,z:cz};
+function applianceCellCenter(o){
+ const b=objectPlacementBounds(o)||{x:Number(o.x)||0,y:Number(o.y)||0,w:1,h:1};
+ return {x:b.x+b.w/2,z:b.y+b.h/2};
 }
-function createFoodMachine(parent,o){const g=createFoodMachineModel();parent.add(g);const p=applianceWallPosition(o);g.position.set(p.x,0,p.z);g.rotation.y=(Number(o.rot)||0)*Math.PI/2;g.userData.object=o;return g;}
+function createFoodMachine(parent,o){const g=createFoodMachineModel();parent.add(g);const p=applianceCellCenter(o);g.position.set(p.x,0,p.z);g.rotation.y=(Number(o.rot)||0)*Math.PI/2;g.userData.object=o;return g;}
 function createWaterCooler(parent,o){
  const g=createWaterCoolerModel();parent.add(g);
  // A spare full-size water jug stands beside the cooler on the floor.
@@ -4073,7 +4073,7 @@ function createWaterCooler(parent,o){
  for(const y of [.075,.105,.29,.315]){const rib=new THREE.Mesh(new THREE.TorusGeometry(y<.15?.13:.124,.004,6,32),plastic);rib.rotation.x=Math.PI/2;rib.position.y=y;spare.add(rib);}
  const band=new THREE.Mesh(new THREE.CylinderGeometry(.131,.131,.045,32),label);band.position.y=.20;band.scale.set(1,.72,1);spare.add(band);
  spare.position.set(.30,.012,.12);spare.scale.setScalar(.78);g.add(spare);
- const p=applianceWallPosition(o);g.position.set(p.x,0,p.z);g.rotation.y=(Number(o.rot)||0)*Math.PI/2;g.userData.object=o;return g;
+ const p=applianceCellCenter(o);g.position.set(p.x,0,p.z);g.rotation.y=(Number(o.rot)||0)*Math.PI/2;g.userData.object=o;return g;
 }
 function createCoffee(parent, o) {
     const g = createCoffeeMachineModel();
