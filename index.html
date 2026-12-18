@@ -7219,7 +7219,7 @@ function rebuildThreeScene(){
   const roots=threeFurnitureGroup.children.filter(g=>g.userData.object===o);
   roots.forEach(root=>{
    if(activeFloorId===0&&objectPlacementBounds(o))fitGarageObjectInsideRoom(root);
-   root.traverse(mesh=>{if(mesh.isMesh){mesh.userData.entity=o;mesh.userData.pickable=!mesh.userData.isDoorLeaf;if(mesh.userData.isDoorLeaf)mesh.raycast=function(){};}});
+   root.traverse(mesh=>{if(mesh.isMesh){mesh.userData.entity=o;mesh.userData.pickable=true;if(mesh.userData.isDoorLeaf)mesh.raycast=THREE.Mesh.prototype.raycast;}});
   });
  });
  floor.forEach(o=>{if(o.type!=="desk"&&o.type!=="ceo"&&o.type!=="security")return;const dg=threeFurnitureGroup.children.find(c=>c.userData.object===o),character=dg?.userData.character;if(dg&&character)threeOfficeControllers.set(o,new OfficeCharacterController({character,deskGroup:dg,scene:threeScene,getCoffeeMachineGroup:()=>threeFurnitureGroup?.children.find(c=>c.userData.object?.type==="coffee")||null,getNeedMachineGroup:type=>threeFurnitureGroup?.children.find(c=>c.userData.object?.type===type)||null}));});
@@ -8945,7 +8945,7 @@ function animateCameraHome(target=1){
 }
 $("officeZoom").onclick=()=>{animateCameraHome(cameraZoom>1.1?1:1.88);haptic();};
 function isEmptyCanvasTap(e){
- if(state.selected||state.sellMode)return false;
+ if(state.selected||state.sellMode||moveMode||buildPreviewState)return false;
  const c=cellFromEvent(e),layout=currentLayout(),wx=c.x+.25,wy=c.y+.25;
  return c.x>=0&&c.x<currentGridSize()&&c.y>=0&&c.y<currentGridSize()&&!layout.some(o=>{const b=objectPlacementBounds(o);return b&&wx>=b.x&&wx<=b.x+b.w&&wy>=b.y&&wy<=b.y+b.h;});
 }
@@ -9324,6 +9324,14 @@ function cellFromEvent(e){
  }
  return{x:Math.floor(worldX*2)/2,y:Math.floor(worldZ*2)/2};
 }
+function layoutOwner(entity){
+ if(!entity)return null;
+ return state.layout.includes(entity)?entity:entity.id?state.layout.find(o=>o.id===entity.id&&o.type===entity.type)||null:null;
+}
+function moveTarget(event){
+ const mesh=pickEntityAtPointer(event);
+ return mesh||layoutOwner(pickOfficeActor(event)?.o);
+}
 function pickEntityAtPointer(event){
  if(!threeCamera||!threeFurnitureGroup)return null;
  const rect=threeCanvas.getBoundingClientRect();
@@ -9334,8 +9342,8 @@ function pickEntityAtPointer(event){
  threeFurnitureGroup.traverse(mesh=>{if(!mesh.isMesh||!mesh.userData.entity||!mesh.userData.pickable) return;let node=mesh,visible=true;while(node){if(node.visible===false){visible=false;break;}node=node.parent;}if(!visible)return;const mats=Array.isArray(mesh.material)?mesh.material:[mesh.material];if(mats.every(m=>m&&m.transparent&&Number(m.opacity)<=.02))return;interactiveMeshes.push(mesh);});
  const hits=threeRaycaster.intersectObjects(interactiveMeshes,true);
  const resolved=[];
- for(const hit of hits){let node=hit.object,entity=null;while(node&&!entity){entity=node.userData?.entity;node=node.parent;}if(entity&&state.layout.includes(entity))resolved.push({entity,distance:hit.distance,hit});}
- if(!resolved.length){const c=cellFromEvent(event),px=c.x+.25,py=c.y+.25;const fallback=state.layout.map((entity,index)=>({entity,index,b:objectPlacementBounds(entity)})).filter(v=>v.b&&px>=v.b.x&&px<=v.b.x+v.b.w&&py>=v.b.y&&py<=v.b.y+v.b.h).sort((a,b)=>(b.entity.x+b.entity.y)-(a.entity.x+a.entity.y)||b.index-a.index);return fallback[0]?.entity||null;}
+ for(const hit of hits){let node=hit.object,entity=null;while(node&&!entity){entity=node.userData?.entity;node=node.parent;}entity=layoutOwner(entity);if(entity)resolved.push({entity,distance:hit.distance,hit});}
+ if(!resolved.length){if(moveMode){const actor=layoutOwner(pickOfficeActor(event)?.o);if(actor)return actor;}const c=cellFromEvent(event),px=c.x+.25,py=c.y+.25;const fallback=state.layout.map((entity,index)=>({entity,index,b:objectPlacementBounds(entity)})).filter(v=>v.b&&px>=v.b.x&&px<=v.b.x+v.b.w&&py>=v.b.y&&py<=v.b.y+v.b.h).sort((a,b)=>(b.entity.x+b.entity.y)-(a.entity.x+a.entity.y)||b.index-a.index);return fallback[0]?.entity||null;}
  resolved.sort((a,b)=>{const ap=String(a.entity.type||"").startsWith("painting_")?0:1,bp=String(b.entity.type||"").startsWith("painting_")?0:1;return ap-bp||a.distance-b.distance;});
  return resolved[0].entity;
 }
@@ -9475,6 +9483,12 @@ function handleRoomTap(e){
   }
   return;
  }
+ if(moveMode&&!buildPreviewState){
+  const target=moveTarget(e);
+  if(target){beginMovePreview(state.layout.indexOf(target));haptic();}
+  else toast("Коснитесь предмета или сотрудника");
+  return;
+ }
  if(activeVip&&Date.now()<activeVip.expires&&pickVipMarkerAtPointer(e)){e.preventDefault();closeVipDeal();return;}
  if(!state.sellMode&&!moveMode&&!state.selected&&!buildPreviewState&&!document.body.classList.contains("office-tutorial-active")){
   if($("upgradeCard").classList.contains("show")){$("upgradeCard").classList.remove("show");return;}
@@ -9493,7 +9507,7 @@ function handleRoomTap(e){
   draw();return;
  }
  pendingSellEntity=null;
- if(moveMode){if(i>=0){beginMovePreview(i);}else toast("Нажмите непосредственно на объект, который хотите переместить");return;}
+
  if(state.selected){if(i>=0){toast("Нажмите по объекту или выберите свободное место");return;}if(!buildFootprintValid(state.selected,c.x,c.y,state.rotation)){officeAudio?.play("error");toast("Предмет пересекается с другим объектом или выходит за границы этажа");return;}const movingEmployee=state.layout.some(o=>{if(o.type!=="desk")return false;const rt=employeeMotion.get(employeeKey(o));return rt&&rt.state==="walk"&&rt.pos.x>=c.x&&rt.pos.x<c.x+.5&&rt.pos.y>=c.y&&rt.pos.y<c.y+.5;});if(movingEmployee){toast("Сотрудник проходит по этой клетке");return;}const t=TYPES[state.selected];if(!devFreeBuild&&state.balance<t.cost){officeAudio?.play("error");toast("Недостаточно средств");return;}if(!devFreeBuild)state.balance-=t.cost;state.layout.push({id:makeCyberObjectId(),type:state.selected,x:c.x,y:c.y,rot:state.rotation,level:(state.selected==="security"||state.selected==="sysadmin")?1:undefined});save();state.selected=null;closeShop();updateUI();officeAudio?.play("build");spawnFloatingReward?.(c.x+.5,c.y+.5,t.name,"cyan");haptic();toast(t.name+" установлен");finishPlacement(state.layout.at(-1));draw();return;}
  if(i>=0){if(state.layout[i].type==="desk"){const worker=threeOfficeControllers.get(state.layout[i]);if(worker?.encourageFromTap()){const bonus=worker.lastTapBonus||20;companyRecordReceipt(bonus);floaters.push({x:state.layout[i].x,y:state.layout[i].y,amount:bonus,t:performance.now()});updateUI();save();officeAudio?.play("cash");spawnFloatingReward?.(state.layout[i].x+.5,state.layout[i].y+.5,"+"+money(bonus),"gold");toast("Сотрудник вернулся к работе · +"+money(bonus));haptic();return;}}officeAudio?.play("tap");showUpgradeCard(i);return;}
  if(currentGridSize()>=11){quickBuildCell={x:c.x,y:c.y};$("shop").classList.add("open");toast("Выберите объект — предпросмотр откроется в малой клетке "+(Math.floor(c.x*2)+1)+", "+(Math.floor(c.y*2)+1));return;}
@@ -9504,6 +9518,11 @@ canvas.addEventListener("pointerdown",e=>{
  stopCameraMotion();
  const r=canvas.getBoundingClientRect(),pos={x:e.clientX-r.left,y:e.clientY-r.top};
  activePointers.set(e.pointerId,{...pos,startX:pos.x,startY:pos.y,lastX:pos.x,lastY:pos.y,dragged:false});
+ if(activePointers.size===1&&!state.viewing&&(moveMode||buildPreviewState?.movingObject)){
+  const point=activePointers.get(e.pointerId);
+  point.owner=buildPreviewState?.movingObject||moveTarget(e);
+  point.anchor=cellFromEvent(e);
+ }
  canvas.setPointerCapture?.(e.pointerId);
  if(activePointers.size===2){
   suppressTap=true;
@@ -9516,9 +9535,17 @@ canvas.addEventListener("pointermove",e=>{
  const r=canvas.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top,dx=x-point.lastX,dy=y-point.lastY;
  point.x=x;point.y=y;point.lastX=x;point.lastY=y;
  if(activePointers.size===1){
-  if(!point.dragged&&Math.hypot(x-point.startX,y-point.startY)>5){point.dragged=true;suppressTap=true;pointer=null;}
+  if(!point.dragged&&Math.hypot(x-point.startX,y-point.startY)>(point.owner?9:5)){point.dragged=true;suppressTap=true;pointer=null;}
   if(point.dragged){
-   panThreeCameraByScreen(dx,dy);requestRoomDraw();
+   if(point.owner&&!state.viewing){
+    if(moveMode&&!buildPreviewState)beginMovePreview(state.layout.indexOf(point.owner));
+    if(buildPreviewState?.movingObject===point.owner){
+     const c=cellFromEvent(e),wall=DECOR_WALL_TYPES.has(point.owner.type);
+     point.origin??={x:buildPreviewState.x,y:buildPreviewState.y};
+     const x=wall?c.x:point.origin.x+c.x-point.anchor.x,y=wall?c.y:point.origin.y+c.y-point.anchor.y;
+     if(x!==buildPreviewState.x||y!==buildPreviewState.y)setBuildPreviewCell(x,y);
+    }
+   }else{panThreeCameraByScreen(dx,dy);requestRoomDraw();}
   }else if(buildPreviewState){const c=cellFromEvent(e);if(c.x>=0&&c.x<gridSize&&c.y>=0&&c.y<gridSize)setBuildPreviewCell(c.x,c.y);}
   else if(!state.viewing&&(state.selected||moveMode)){pointer=cellFromEvent(e);draw();}
  }
@@ -9534,7 +9561,10 @@ function finishPointer(e,cancelled=false){
  const wasSingle=activePointers.size===1,wasDrag=point.dragged;
  activePointers.delete(e.pointerId);
  if(activePointers.size===0){
-  if(!cancelled&&!suppressTap&&!wasDrag&&!detectDoubleTap(e))handleRoomTap(e);
+  if(!cancelled&&!suppressTap&&!wasDrag){
+   if(moveMode&&point.owner&&!state.viewing){beginMovePreview(state.layout.indexOf(point.owner));haptic();}
+   else if(!detectDoubleTap(e))handleRoomTap(e);
+  }
   suppressTap=false;pinchState=null;
  }else if(activePointers.size<2)pinchState=null;
 }
@@ -10142,6 +10172,10 @@ function clearBuildPreview(){
  if(threePreviewGroup){threeRoot.remove(threePreviewGroup);disposeThreeTree(threePreviewGroup);threePreviewGroup=null;}
  buildPreviewState=null;moveMode=false;$("moveBtn").classList.remove("active");$("buildPreviewBar").classList.remove("show");$("installBar").classList.remove("show");$("floorActions").style.display=floorPageActive&&!state.viewing?"flex":"none";state.selected=null;pointer=null;draw();
 }
+function officePreviewMaker(type){
+ const makers={desk:createDesk,ceo:createCEO,coffee:createCoffee,foodmachine:createFoodMachine,watercooler:createWaterCooler,server:createServer,meeting:createMeeting,security:createSecurity,sysadmin:createSysadminFurniture,reception:createReception,manager:createManagerDesk,agency_studio:createAgencyWorkplace,agency_project:createAgencyWorkplace,agency_contract_hub:createAgencyWorkplace,itservice:(parent,o)=>createITBranchModel(parent,o,"itservice"),itdev:(parent,o)=>createITBranchModel(parent,o,"itdev"),itinfra:(parent,o)=>createITBranchModel(parent,o,"itinfra"),itsec:(parent,o)=>createITBranchModel(parent,o,"itsec"),media_ads:(parent,o)=>createBusinessBranchModel(parent,o,"media_ads"),media_studio:(parent,o)=>createBusinessBranchModel(parent,o,"media_studio"),trade_terminal:(parent,o)=>createBusinessBranchModel(parent,o,"trade_terminal"),invest_terminal:(parent,o)=>createBusinessBranchModel(parent,o,"invest_terminal")};if(isDecorType(type))makers[type]=createDecor3D;
+ return makers[type];
+}
 function beginBuildPreview(type){if(type==="entrance_door"&&state.entranceDoorSide){toast("Входная дверь уже установлена и не перемещается");return;}
  if(!TYPES[type]||state.viewing)return;if(TYPES[type].requires&&!(state.developmentProgress||[]).includes(TYPES[type].requires)){toast("Сначала откройте специализацию «Агентство»");return;}if(TYPES[type].requiresNode&&!(state.developmentProgress||[]).includes(TYPES[type].requiresNode)){toast("Сначала откройте соответствующий узел карты развития корпорации");go("development");return;}if((type==="reception"||type==="manager")&&floorTier<1){toast("Ресепшен и менеджерские столы доступны со 2-го этажа");return;}
  state.sellMode=false;state.selected=null;closeShop();
@@ -10153,8 +10187,8 @@ function beginBuildPreview(type){if(type==="entrance_door"&&state.entranceDoorSi
  if(threePreviewGroup){threeRoot.remove(threePreviewGroup);disposeThreeTree(threePreviewGroup);}
  threePreviewGroup=new THREE.Group();threeRoot.add(threePreviewGroup);
  const p={type,x:cell.x,y:cell.y,rot:0,valid:false,ghost:null,frame:null,outline:null};buildPreviewState=p;
- const obj={type,x:p.x,y:p.y,rot:0,level:1,floor:floorTier};const makers={desk:createDesk,ceo:createCEO,coffee:createCoffee,foodmachine:createFoodMachine,watercooler:createWaterCooler,server:createServer,meeting:createMeeting,security:createSecurity,sysadmin:createSysadminFurniture,reception:createReception,manager:createManagerDesk,agency_studio:createAgencyWorkplace,agency_project:createAgencyWorkplace,agency_contract_hub:createAgencyWorkplace,itservice:(parent,o)=>createITBranchModel(parent,o,"itservice"),itdev:(parent,o)=>createITBranchModel(parent,o,"itdev"),itinfra:(parent,o)=>createITBranchModel(parent,o,"itinfra"),itsec:(parent,o)=>createITBranchModel(parent,o,"itsec"),media_ads:(parent,o)=>createBusinessBranchModel(parent,o,"media_ads"),media_studio:(parent,o)=>createBusinessBranchModel(parent,o,"media_studio"),trade_terminal:(parent,o)=>createBusinessBranchModel(parent,o,"trade_terminal"),invest_terminal:(parent,o)=>createBusinessBranchModel(parent,o,"invest_terminal")};if(isDecorType(type))makers[type]=createDecor3D;
- p.ghost=makers[type](threePreviewGroup,obj);
+ const obj={type,x:p.x,y:p.y,rot:0,level:1,floor:floorTier};
+ p.ghost=officePreviewMaker(type)(threePreviewGroup,obj);
  p.ghost.traverse(o=>{if(!o.isMesh||!o.material)return;const wasArray=Array.isArray(o.material),src=wasArray?o.material:[o.material];const cloned=src.map(m=>{const c=m.clone();c.transparent=true;c.opacity=.76;c.depthWrite=false;c.side=THREE.DoubleSide;c.userData.previewBaseColor=c.color?.clone?.()||new THREE.Color(0xffffff);if(c.emissive)c.emissive.lerp(new THREE.Color(0x173d38),.12);return c;});o.material=wasArray?cloned:cloned[0];o.castShadow=false;o.receiveShadow=false;o.renderOrder=3;});
  p.cellHighlights=[];if(!isDecorType(type)||DECOR_FLOOR_TYPES.has(type)){const cellFillMat=new THREE.MeshBasicMaterial({color:0x35e3bb,transparent:true,opacity:.22,side:THREE.DoubleSide,depthWrite:false}),cellEdgeMat=new THREE.LineBasicMaterial({color:0x8effe5,transparent:true,opacity:.96}),previewBounds=objectPlacementBounds(obj)||{w:1,h:1},fillW=Math.max(.12,previewBounds.w-.035),fillH=Math.max(.12,previewBounds.h-.035);const fill=new THREE.Mesh(new THREE.PlaneGeometry(fillW,fillH),cellFillMat.clone());fill.rotation.x=-Math.PI/2;fill.position.y=.018;threePreviewGroup.add(fill);const edge=new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.PlaneGeometry(fillW,fillH)),cellEdgeMat.clone());edge.rotation.x=-Math.PI/2;edge.position.y=.025;threePreviewGroup.add(edge);p.cellHighlights.push({fill,edge});}
  $("buildPreviewBar").classList.add("show");$("floorActions").style.display="none";updateBuildPreviewVisual();draw();
@@ -10166,17 +10200,33 @@ function beginMovePreview(index){
  if(threePreviewGroup){threeRoot.remove(threePreviewGroup);disposeThreeTree(threePreviewGroup);}
  threePreviewGroup=new THREE.Group();threeRoot.add(threePreviewGroup);
  const sysadminController=sysadminControllers.get(o);if(sysadminController)sysadminController.forceDock();
- const makers={desk:createDesk,ceo:createCEO,coffee:createCoffee,foodmachine:createFoodMachine,watercooler:createWaterCooler,server:createServer,meeting:createMeeting,security:createSecurity,sysadmin:createSysadminFurniture,reception:createReception,manager:createManagerDesk,agency_studio:createAgencyWorkplace,agency_project:createAgencyWorkplace,agency_contract_hub:createAgencyWorkplace};if(isDecorType(o.type))makers[o.type]=createDecor3D;
- const maker=makers[o.type];if(!maker){toast("Перемещение этого объекта пока недоступно");return;}
+ const maker=officePreviewMaker(o.type);
  const ghost=maker(threePreviewGroup,{...o});
  ghost.traverse(obj=>{if(!obj.isMesh||!obj.material)return;const wasArray=Array.isArray(obj.material),src=wasArray?obj.material:[obj.material];const cloned=src.map(m=>{const c=m.clone();c.transparent=true;c.opacity=.76;c.depthWrite=false;c.side=THREE.DoubleSide;c.userData.previewBaseColor=c.color?.clone?.()||new THREE.Color(0xffffff);return c;});obj.material=wasArray?cloned:cloned[0];obj.castShadow=false;obj.receiveShadow=false;obj.renderOrder=3;});
  const frameMat=new THREE.MeshBasicMaterial({color:0x35e3bb,transparent:true,opacity:.34,side:THREE.DoubleSide,depthWrite:false});
- const wide=o.type==="meeting"||o.type==="reception"||o.type==="agency_studio"||o.type==="agency_project"||o.type==="agency_contract_hub",footprintWidth=wide?1.94:.94;const frame=new THREE.Mesh(new THREE.PlaneGeometry(footprintWidth,.94),frameMat);frame.rotation.x=-Math.PI/2;threePreviewGroup.add(frame);
- const outline=new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.PlaneGeometry(footprintWidth,.94)),new THREE.LineBasicMaterial({color:0x8effe5,transparent:true,opacity:.95}));outline.rotation.x=-Math.PI/2;threePreviewGroup.add(outline);
+ const size=objectPlacementBounds({...o,rot:0}),footprintWidth=(size?.w||wallSegmentLength(o))-.04,footprintDepth=size?size.h-.04:.12;const frame=new THREE.Mesh(new THREE.PlaneGeometry(footprintWidth,footprintDepth),frameMat);frame.rotation.x=-Math.PI/2;threePreviewGroup.add(frame);
+ const outline=new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.PlaneGeometry(footprintWidth,footprintDepth)),new THREE.LineBasicMaterial({color:0x8effe5,transparent:true,opacity:.95}));outline.rotation.x=-Math.PI/2;threePreviewGroup.add(outline);
  const sourceGroup=threeFurnitureGroup?.children.find(child=>child.userData.object===o)||null;
  if(sourceGroup)sourceGroup.visible=false;
  buildPreviewState={type:o.type,x:o.x,y:o.y,rot:Number(o.rot)||0,valid:true,ghost,frame,outline,movingObject:o,sourceGroup};
- $("buildPreviewBar").classList.add("show");$("floorActions").style.display="none";updateBuildPreviewVisual();toast("Выберите новую клетку для объекта");draw();
+ $("buildPreviewBar").classList.add("show");$("floorActions").style.display="none";updateBuildPreviewVisual();toast(TYPES[o.type].name+" · перетащите или выберите клетку");draw();
+}
+function commitOfficeMove(p){
+ const obj=p.movingObject;
+ if(!state.layout.includes(obj))return false;
+ for(const c of threeOfficeControllers.values()){
+  if(c.object===obj||c.queuedCoffee?.userData?.object===obj||c._navGoalObject===obj||c.socialPartner===obj){
+   c.forceDock();c._navGoalObject=null;c.socialPartner=null;
+  }
+ }
+ for(const c of sysadminControllers.values())if(c.targetDesk===obj||c.ownDesk?.()===obj)c.forceDock();
+ const v=officeNpcRuntime.visitor;
+ if(v&&[v.receptionId,v.managerId].includes(obj.id||employeeKey(obj))){
+  officeClearVisitorMesh();officeNpcRuntime.visitor=null;delete obj.busyUntil;
+ }
+ Object.assign(obj,{x:p.x,y:p.y,rot:p.rot});
+ window.__officeSubGridInvalidate();
+ return true;
 }
 function confirmBuildPreview(){
  const p=buildPreviewState;if(!p)return;
@@ -10184,7 +10234,7 @@ function confirmBuildPreview(){
  updateBuildPreviewVisual();
  if(!p.valid){officeAudio?.play("error");updateBuildPreviewVisual();if(p.type==="entrance_door"&&decorEntranceExists(p.movingObject))toast("На этаже уже установлена входная дверь");else if(DECOR_PAINT_TYPES.has(p.type))toast("Картина устанавливается только на свободную стену");else if(p.reason==="reserved-passage")toast("Оставьте свободную клетку для прохода");else if(p.reason==="blocks-access")toast("Перегородка перекрывает путь к рабочему месту");else toast("Предмет пересекается с другим объектом, выходит за границы или недостаточно средств");return;}
  const t=TYPES[p.type];
- if(p.movingObject){p.movingObject.x=p.x;p.movingObject.y=p.y;p.movingObject.rot=p.rot;if(isDecorType(p.type)){const decorY=DECOR_PAINT_TYPES.has(p.type)?0.78:(DECOR_FLOOR_TYPES.has(p.type)?0.012:0.006);Object.assign(p.movingObject,{posX:p.posX,posY:decorY,posZ:p.posZ,worldX:p.posX,worldY:decorY,worldZ:p.posZ,z:p.posZ,rotationY:p.rotationY,edgeKey:p.edgeKey,wallKey:p.wallKey,floor:floorTier});}clearBuildPreview();save();syncPlayer(false);updateUI();officeAudio?.play("build");haptic();toast(t.name+" перемещён");finishPlacement(p.movingObject);officeShowConstructionPulse(p.movingObject);draw();return;}
+ if(p.movingObject){if(!commitOfficeMove(p)){clearBuildPreview();return;}if(isDecorType(p.type)){const decorY=DECOR_PAINT_TYPES.has(p.type)?0.78:(DECOR_FLOOR_TYPES.has(p.type)?0.012:0.006);Object.assign(p.movingObject,{posX:p.posX,posY:decorY,posZ:p.posZ,worldX:p.posX,worldY:decorY,worldZ:p.posZ,z:p.posZ,rotationY:p.rotationY,edgeKey:p.edgeKey,wallKey:p.wallKey,floor:floorTier});}clearBuildPreview();save();syncPlayer(false);updateUI();officeAudio?.play("build");haptic();toast(t.name+" перемещён");finishPlacement(p.movingObject);officeShowConstructionPulse(p.movingObject);draw();return;}
  if(p.type==="entrance_door"){state.entranceDoorSide=p.entranceSide||"left";clearBuildPreview();save();syncPlayer(false);updateUI();rebuildThreeScene();officeAudio?.play("build");draw();toast("Входная дверь установлена · "+(state.entranceDoorSide==="left"?"слева":"справа"));return;}const chargeBuild=!devFreeBuild,effectiveBuildCost=officeEndgameFurnitureCost(t.cost);if(chargeBuild)state.balance-=effectiveBuildCost;
  const placed={id:makeCyberObjectId(),type:p.type,x:p.x,y:p.y,rot:p.rot,level:1,floor:floorTier};if(isDecorType(p.type)){const decorY=DECOR_PAINT_TYPES.has(p.type)?0.78:(DECOR_FLOOR_TYPES.has(p.type)?0.012:0.006);Object.assign(placed,{posX:p.posX,posY:decorY,posZ:p.posZ,worldX:p.posX,worldY:decorY,worldZ:p.posZ,z:p.posZ,rotationY:p.rotationY,edgeKey:p.edgeKey,wallKey:p.wallKey,floor:floorTier});}state.layout.push(placed);const px=p.x+.5,pz=p.y+.5;clearBuildPreview();save();syncPlayer(false);updateUI();officeAudio?.play("build");const cp=p.forecast?p.forecast.comfort.score-p.forecast.before.score:0;spawnFloatingReward?.(px,pz,cp?"Уют +"+cp:t.name,"cyan");haptic();toast(t.name+" установлен");finishPlacement(placed);draw();officeShowConstructionPulse(placed);
 }
