@@ -49,3 +49,21 @@ assert.deepEqual(visit(.65),[100]);
 assert.deepEqual(visit(.96),[]);
 assert.deepEqual(visit(.65,true,true),[]);
 assert.deepEqual(visit(.65,false),[]);
+
+const income=inline("incomeFor",{window:{OfficeSystems:systems},state:{viewing:true},incomeDeskUnavailable:()=>false,
+ TYPES:{meeting:{base:48},itservice:{base:24},itdev:{base:42},itinfra:{base:62},itsec:{base:82}},
+ FLOORS:[{incomeMult:1}]});
+for(const [type,base,rate] of [["meeting",48,4],["itservice",24,1],["itdev",42,2],["itinfra",62,3],["itsec",82,4]]){
+ assert.equal(income([{type}],0),base*(1+rate/100));
+ assert.equal(systems.floorTeam(Array(4).fill({type})).total,type==="meeting"?8:rate);
+}
+for(const role of ["creative","account","analyst","producer"]){
+ const bonuses=inline("businessAgencyBonuses",{businessAgencyStaff:()=>[{role,id:1}],window:{OfficeSystems:systems,OfficeEconomy:{employeeCareerLevel:()=>1}}})({},[1]);
+ assert.ok(bonuses.speed>.05||bonuses.reward>.03);
+}
+assert.equal(systems.specialty([{role:"media_strategist"}]).audience,.06);
+assert.equal(systems.specialty([{role:"content_producer"}]).reward,.05);
+const economy=require("../office-economy");
+for(const [kind,role] of [["trade","trader"],["trade","riskAnalyst"],["invest","investmentAnalyst"],["invest","portfolioManager"]]){
+ assert.ok(economy.capitalOperationProfile(kind,{[role]:1}).successChance>economy.capitalOperationProfile(kind).successChance);
+}
