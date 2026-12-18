@@ -51,9 +51,10 @@ supabase db push
 supabase secrets set TELEGRAM_BOT_TOKEN="YOUR_TELEGRAM_BOT_TOKEN"
 supabase functions deploy office-cloud
 supabase functions deploy tower-battle
+supabase functions deploy office-clans
 ```
 
-Set `TELEGRAM_BOT_TOKEN` to the token of the Telegram bot that hosts the Mini App. Both Edge Functions validate Telegram Web App `initData` and use the project's server-side `SUPABASE_SERVICE_ROLE_KEY`; neither the bot token nor the service-role key belongs in the browser or repository. `verify_jwt = false` is intentional because the functions validate Telegram's signed `initData` themselves.
+Set `TELEGRAM_BOT_TOKEN` to the token of the Telegram bot that hosts the Mini App. All three Edge Functions validate Telegram Web App `initData` and use the project's server-side `SUPABASE_SERVICE_ROLE_KEY`; neither the bot token nor the service-role key belongs in the browser or repository. `verify_jwt = false` is intentional because the functions validate Telegram's signed `initData` themselves.
 
 The migrations create the `players` table and the server-owned live PvP profile, queue and match tables. Row-level security blocks direct `anon` and `authenticated` access; only Edge Functions use the service role. Ranked PvP requires a valid Telegram session, a saved player row with `mode="compete"`, and another eligible player in the queue. AI training remains local and does not change live rating.
 
@@ -100,7 +101,7 @@ Architecture skins are selected in the IPO screen: the first placement unlocks *
 
 The endgame object is included in the existing browser local save and the player's Supabase `office-cloud` layout metadata; it therefore survives relaunch and normal per-player save restoration. Bot holdings, their seeded rosters and district AI actions provide a playable single-profile simulation without an empty map.
 
-The current mock holding directory/chat/territory simulation is **per player save**, not a shared authoritative world across different Telegram accounts. Existing ranked PvP remains server-authoritative, but clan membership, treasury transactions and district ownership are not yet backed by shared Supabase tables/Edge Functions. Do not treat local mock holdings or district influence as cross-player competitive state until that shared backend layer is deployed.
+In Telegram, the `office-clans` Edge Function serves the shared clan directory, membership, treasury and territories. The hosted project already has the base clan tables. The migration history in this repository starts with extensions to those tables, so a separate Supabase project requires the original clan schema before applying the clan migrations. The function reads live PvP profiles as `service_role` to show the player’s rating and district eligibility. Outside Telegram, clan play uses the local save and AI holdings.
 
 
 ## Endgame: IPO, corporate holdings and district control
