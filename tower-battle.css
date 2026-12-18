@@ -102,3 +102,16 @@ body.tower-battle-open :is(#app,#topHud,#officeZoom,#officeTools,.floor-actions)
 #tbResultScreen button{min-height:48px;font-size:15px}
 #tbResultScreen #tbBattleRematch b{font-size:17px}
 #tbResultRounds,#tbResultCopy{display:none}
+@media(max-height:650px){
+ #towerBattleMode .tb-lobby-compact-top{padding:4px 8px!important}
+ #towerBattleMode .tb-lobby-league-track{margin:5px 0}
+ #towerBattleMode .tb-compact-lobby.active{gap:4px}
+ #towerBattleMode .tb-lobby-actions button{min-height:48px!important}
+ #towerBattleMode .tb-mode-header{min-height:40px!important;padding:0!important}
+ #towerBattleMode .tb-lobby-preview-heading{padding:6px 10px!important}
+ #towerBattleMode .tb-lobby-preview-heading b{display:none}
+}
+@media(max-height:450px){
+ #towerBattleMode .tb-compact-lobby.active{overflow:auto}
+ #towerBattleMode .tb-lobby-preview-card{min-height:180px!important}
+}

@@ -87,12 +87,29 @@
   const camera=new THREE.PerspectiveCamera(40,1,.1,140);
   camera.position.set(0,10.2,23);camera.lookAt(0,4.2,0);
   const $=selector=>root.querySelector(selector);
+  // Detached effects are owned by this renderer only. Key by geometry/material
+  // variant, bound each free list and release inactive entries on teardown.
+  const pools=new Map();
+  function borrow(key,make){
+   let pool=pools.get(key);
+   if(!pool){pool=[];pools.set(key,pool);}
+   const mesh=pool.pop()||make();
+   mesh.userData.pool=key;mesh.visible=true;
+   mesh.scale.setScalar(1);mesh.rotation.set(0,0,0);
+   return mesh;
+  }
+  function recycle(mesh){
+   scene.remove(mesh);
+   const pool=pools.get(mesh.userData.pool);
+   if(pool&&pool.length<24)pool.push(mesh);
+   else releaseTree(mesh);
+  }
    const pushDebris=item=>{
-    if(debris.length>=190){const old=debris.shift();if(old.light)scene.remove(old.light);else{scene.remove(old.mesh);releaseTree(old.mesh);}}
+    if(debris.length>=190){const old=debris.shift();if(old.light)scene.remove(old.light);else{recycle(old.mesh);}}
     debris.push(item);
    };
    const pushImpact=item=>{
-    if(impacts.length>=48){const old=impacts.shift();scene.remove(old.mesh);releaseTree(old.mesh);}
+    if(impacts.length>=48){const old=impacts.shift();recycle(old.mesh);}
     impacts.push(item);
    };
    function trackFloatingLabel(node,side,heightFactor=.64){
@@ -114,12 +131,13 @@
      item.node.style.transform="translate(-50%,-110%)";
     }
    }
+   let flashFrame=0;
    function triggerArenaFlash(color,alpha=.22){
     if(!flashLayer||!view.requestAnimationFrame)return;
     flashLayer.style.setProperty("--tb-flash-color","#"+Number(color).toString(16).padStart(6,"0"));
     flashLayer.style.setProperty("--tb-flash-alpha",String(clamp(alpha,0,.42)));
     flashLayer.classList.remove("active");
-    view.requestAnimationFrame(()=>flashLayer.classList.add("active"));
+    if(!flashFrame)flashFrame=view.requestAnimationFrame(()=>{flashFrame=0;if(!destroyed)flashLayer.classList.add("active");});
    }
   const calloutLayer=root.ownerDocument.createElement("div");calloutLayer.className="tb-hit-callouts";calloutLayer.setAttribute("aria-hidden","true");root.appendChild(calloutLayer);
    const flashLayer=root.ownerDocument.createElement("div");flashLayer.className="tb-arena-flash";flashLayer.setAttribute("aria-hidden","true");root.appendChild(flashLayer);
@@ -346,11 +364,10 @@
    const column=new THREE.Mesh(new THREE.CylinderGeometry(.09,.16,2.25,8),env.steel);column.position.y=1.36;pylon.add(column);
    const lightBar=new THREE.Mesh(new THREE.CylinderGeometry(.135,.135,.82,8),new THREE.MeshBasicMaterial({color:side<0?0x5ce8db:0xff9a72,transparent:true,opacity:.72,blending:THREE.AdditiveBlending}));
    lightBar.position.y=1.82;pylon.add(lightBar);
-   const cap=new THREE.Mesh(new THREE.OctahedronGeometry(.2,1),new THREE.MeshBasicMaterial({color:0xe5f5ee,emissive:side<0?0x287a79:0x8e3d2c,emissiveIntensity:1.6}));
+   const cap=new THREE.Mesh(new THREE.OctahedronGeometry(.2,1),new THREE.MeshBasicMaterial({color:side<0?0x8bfff8:0xff9662}));
    cap.position.y=2.58;pylon.add(cap);
    pylon.position.set(side*9.15,0,z);pylon.visible=!previewMode;scene.add(pylon);
-   const glow=new THREE.PointLight(side<0?0x5ce8db:0xff9a72,4.2,8,2);glow.position.set(side*9.15,2.1,z);glow.visible=false;
-   arenaPylons.push({lightBar,cap,glow,phase:side+z});
+   arenaPylons.push({lightBar,cap,phase:side+z});
   }
   const arenaScreenTexture=makeCanvasTexture((ctx,w,h)=>{
    const bg=ctx.createLinearGradient(0,0,w,h);bg.addColorStop(0,"#102433");bg.addColorStop(.55,"#1b3c46");bg.addColorStop(1,"#111f2d");
@@ -507,7 +524,7 @@
    const arm=new THREE.Mesh(shared.boxGeometry,env.streetLamp);arm.scale.set(.58,.065,.07);arm.position.set(-side*.25,2.14,0);lamp.add(arm);
    const head=new THREE.Mesh(shared.boxGeometry,env.lampGlow);head.scale.set(.24,.055,.16);head.position.set(-side*.48,2.1,0);lamp.add(head);
    lamp.position.set(x,0,z);scene.add(lamp);
-   const glow=new THREE.PointLight(0xffdca5,previewMode?2.8:5.2,7.5,2);glow.position.set(x-side*.46,2.02,z);if(i===1)scene.add(glow);streetLights.push({glow,phase:i+side});
+   const glow=new THREE.PointLight(0xffdca5,previewMode?2.8:5.2,7.5,2);glow.position.set(x-side*.46,2.02,z);if(i===1){scene.add(glow);streetLights.push({glow,phase:i+side});}
   }
   if(previewMode){
    const showcaseBase=new THREE.Mesh(new THREE.CylinderGeometry(3.12,3.34,.22,8),env.deck);
@@ -593,7 +610,7 @@
     const lamp=new THREE.Mesh(shared.sphereGeometry,env.lampGlow);
     lamp.scale.set(.15,.065,.13);lamp.position.set(x-side*.54,2.14,z);previewDistrict.add(lamp);
     const spill=new THREE.PointLight(0xffdfb5,4.2,8,2);
-    spill.position.set(x-side*.54,2.05,z);if(previewStreetLights.length<2)previewDistrict.add(spill);previewStreetLights.push({spill,phase:side});
+    spill.position.set(x-side*.54,2.05,z);if(previewStreetLights.length<2){previewDistrict.add(spill);previewStreetLights.push({spill,phase:side});}
    }
    const districtSignCanvas=root.ownerDocument.createElement("canvas");
    districtSignCanvas.width=768;districtSignCanvas.height=192;
@@ -669,8 +686,8 @@
   const ringGeometry=new THREE.EdgesGeometry(new THREE.BoxGeometry(4.69,.29,4.69));
   const sharedGeometrySet=new Set(Object.values(shared).filter(value=>value&&value.isBufferGeometry).concat([platformGeometry,ringGeometry]));
   const sharedMaterialSet=new Set(Object.values(env));
-  const sharedTextureSet=new Set([hexTexture,asphaltTexture,concreteTexture,skyEnvironment]);
-  const disposedGeometries=new Set(),disposedMaterials=new Set(),disposedTextures=new Set();
+  const sharedTextureSet=new Set([hexTexture,asphaltTexture,concreteTexture,pavingTexture,turfTexture,skyEnvironment,arenaScreenTexture]);
+  const disposedGeometries=new WeakSet(),disposedMaterials=new WeakSet(),disposedTextures=new WeakSet();
   function releaseGeometry(geometry){
    if(!geometry||sharedGeometrySet.has(geometry)||disposedGeometries.has(geometry))return;
    disposedGeometries.add(geometry);geometry.dispose();
@@ -687,11 +704,52 @@
   function releaseTree(target){
    if(!target)return;
    target.traverse(object=>{
+    if(object.isInstancedMesh)object.dispose();
     releaseGeometry(object.geometry);
-    if(Array.isArray(object.material))object.material.forEach(releaseMaterial);else releaseMaterial(object.material);
+    if(Array.isArray(object.material))object.material.forEach(mat=>releaseMaterial(mat));else releaseMaterial(object.material);
    });
   }
 
+  // Fold static props into batches in the local space of their parent. Cars and
+  // collapse pivots keep independent transforms. Never bake dynamic instance data.
+  function batchStatic(parent,exclude=new Set()){
+   const buckets=new Map(),inverse=new THREE.Matrix4();
+   parent.updateWorldMatrix(true,true);
+   inverse.copy(parent.matrixWorld).invert();
+   function collect(node){
+    if(!node.visible||exclude.has(node))return;
+    if(node.isMesh&&!node.children.length){
+     const m=node.material,g=node.geometry;
+     if(!m.color||m.map||m.transparent||node.instanceColor||node.instanceMatrix?.usage===THREE.DynamicDrawUsage)return;
+     if(!g.parameters||node.castShadow||node.receiveShadow)return;
+     const key=g.type+JSON.stringify(g.parameters)+m.type+":"+m.emissive?.getHex()+":"+m.emissiveIntensity+":"+m.roughness+":"+m.metalness;
+     if(!buckets.has(key))buckets.set(key,[]);
+     buckets.get(key).push(node);
+    }else node.children.forEach(collect);
+   }
+   collect(parent);
+   const local=new THREE.Matrix4(),instance=new THREE.Matrix4();
+   for(const nodes of buckets.values()){
+    if(nodes.length<2)continue;
+    const mat=nodes[0].material.clone();mat.color.setHex(0xffffff);
+    const count=nodes.reduce((n,node)=>n+(node.isInstancedMesh?node.count:1),0);
+    const batch=new THREE.InstancedMesh(nodes[0].geometry,mat,count);
+    let offset=0;
+    for(const node of nodes){
+     local.multiplyMatrices(inverse,node.matrixWorld);
+     const size=node.isInstancedMesh?node.count:1;
+     for(let i=0;i<size;i++){
+      if(node.isInstancedMesh){node.getMatrixAt(i,instance);instance.premultiply(local);}
+      else instance.copy(local);
+      batch.setMatrixAt(offset,instance);batch.setColorAt(offset++,node.material.color);
+     }
+     node.removeFromParent();
+    }
+    parent.add(batch);
+   }
+  }
+  for(const car of traffic)batchStatic(car.group);
+  batchStatic(scene,new Set(traffic.map(car=>car.group)));
   let ownPower=initial.ownPower||{attack:80,defense:82,overall:81};
   let rivalPower=initial.rivalPower||{attack:80,defense:82,overall:81};
   let ownName=String(initial.ownName||"ВАША БАШНЯ"),rivalName=String(initial.rivalName||"СОПЕРНИК");
@@ -1037,12 +1095,24 @@
    structure.userData.sharesTowerTabArchitecture=sharedArchitectureFloorCount===rows;
    structure.userData.architectureFloorCount=sharedArchitectureFloorCount;
    const baseX=side==="player"?-4.3:4.3;group.position.x=baseX;
+   batchStatic(structure,new Set([core,beacon,...weaponRigs.map(rig=>rig.group)]));
+   const soot=makeCanvasTexture((ctx,w,h)=>{
+    const gradient=ctx.createRadialGradient(w/2,h/2,1,w/2,h/2,w/2);
+    gradient.addColorStop(0,"#090911");gradient.addColorStop(.38,"#1e1110dc");
+    gradient.addColorStop(.62,"#31202382");gradient.addColorStop(1,"#130f1700");
+    ctx.fillStyle=gradient;ctx.fillRect(0,0,w,h);
+    ctx.fillStyle="#ff8648";
+    for(let i=0;i<14;i++)ctx.fillRect(w*(.32+.36*Math.random()),h*(.34+.3*Math.random()),1,1);
+   },64,64);
+   const damageMarks=new THREE.InstancedMesh(new THREE.PlaneGeometry(1,1),
+    new THREE.MeshBasicMaterial({map:soot,transparent:true,depthWrite:false}),8);
+   damageMarks.frustumCulled=false;damageMarks.count=0;structure.add(damageMarks);
    group.userData={side,spec,alarm,facade,structure,collapsePivot,beacon,roofHalo,helipadRing,helipadInner,shield,shieldWire,shieldHex,shieldRing,weaponRigs,glow:baseGlow,bodyMaterial,windows,updateDrones,
-    damageUntil:0,shieldUntil:0,shieldStrength:1,empUntil:0,chargeUntil:0,impactCount:0,baseX,damageMarks:[],collapse:null,damageTier:0};
+    damageUntil:0,shieldUntil:0,shieldStrength:1,empUntil:0,chargeUntil:0,impactCount:0,baseX,damageMarks,collapse:null,damageTier:0};
    return group;
   }
   const centerGroup=new THREE.Group();
-  centerRing=new THREE.Mesh(new THREE.TorusGeometry(.86,.035,10,64),new THREE.MeshBasicMaterial({color:0x6cebe1,transparent:true,opacity:.72,emissive:0x1b8c91,emissiveIntensity:1.2}));
+  centerRing=new THREE.Mesh(new THREE.TorusGeometry(.86,.035,10,64),new THREE.MeshBasicMaterial({color:0x6cebe1,transparent:true,opacity:.72}));
   centerRing.rotation.x=Math.PI/2;
   centerCore=new THREE.Mesh(new THREE.OctahedronGeometry(.38,1),env.center);centerGroup.add(centerRing,centerCore);
   for(let i=0;i<3;i++){
@@ -1058,7 +1128,8 @@
    if(!group)return;scene.remove(group);releaseTree(group);
   }
   function freezeStaticArenaTransforms(){
-   const dynamicNodes=new Set([stars]);
+   const dynamicNodes=new Set([stars,...trailPuffs]);
+   for(const part of rocketParts)dynamicNodes.add(part.batch);
    for(let index=0;index<traffic.length;index++)dynamicNodes.add(traffic[index].group);
    const addTowerDynamics=tower=>{
     if(!tower)return;
@@ -1091,7 +1162,6 @@
    centerGroup.position.set(0,y,-.45);
    renderer.shadowMap.needsUpdate=true;freezeStaticArenaTransforms();
   }
-  placeTowers();
   function resize(){
    const rect=root.getBoundingClientRect();width=Math.max(260,Math.round(rect.width||320));height=Math.max(210,Math.round(rect.height||260));
    renderer.setSize(width,height,false);camera.aspect=width/height;
@@ -1127,14 +1197,15 @@
   // One travelling wave per emitter. Keep its arcs in a single dynamic buffer.
   const pulses=[];
   function emitEMP(actor,target,time){
-   const ring=new THREE.Mesh(new THREE.TorusGeometry(1,.018,6,80),new THREE.MeshBasicMaterial({
+   const ring=borrow("emp",()=>new THREE.Mesh(new THREE.TorusGeometry(1,.029,6,80),new THREE.MeshBasicMaterial({
     color:0x9feaff,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending
-   }));
+   })));
    ring.position.set(actor.position.x,actor.userData.spec.height*.5+.5,0);
    ring.rotation.x=Math.PI/2;
-   const points=new THREE.BufferAttribute(new Float32Array(33*3),3).setUsage(THREE.DynamicDrawUsage);
-   const bolts=new THREE.Line(new THREE.BufferGeometry().setAttribute("position",points),
-    new THREE.LineBasicMaterial({color:0xe6e1ff,transparent:true,blending:THREE.AdditiveBlending}));
+   const bolts=borrow("bolts",()=>new THREE.Line(new THREE.BufferGeometry().setAttribute("position",
+    new THREE.BufferAttribute(new Float32Array(33*3),3).setUsage(THREE.DynamicDrawUsage)),
+    new THREE.LineBasicMaterial({color:0xe6e1ff,transparent:true,blending:THREE.AdditiveBlending})));
+   const points=bolts.geometry.attributes.position;
    bolts.frustumCulled=false;scene.add(ring,bolts);
    pulses.push({actor,target,time,ring,bolts,points});
   }
@@ -1143,7 +1214,7 @@
     const pulse=pulses[i],{actor,target,ring,bolts,points}=pulse;
     const age=(time-pulse.time)/1150;
     if(age>=1){
-     scene.remove(ring,bolts);releaseTree(ring);releaseTree(bolts);pulses.splice(i,1);continue;
+     recycle(ring);recycle(bolts);pulses.splice(i,1);continue;
     }
     ring.scale.setScalar(.6+age*14);ring.material.opacity=1-age;
     bolts.material.opacity=(1-age)*(.8+.2*Math.sin(time*.04));
@@ -1166,7 +1237,9 @@
    accentAt=time;accentSide=side==="player"?-1:1;showAbilityCallout(side,ability);
    const point=new THREE.Vector3(actor.position.x,.34+actor.userData.spec.height*.72,1.23);
    const ringAt=(position,color,radius,duration=920)=>{
-    const ring=new THREE.Mesh(new THREE.TorusGeometry(radius,.035,7,40),new THREE.MeshBasicMaterial({color,transparent:true,opacity:.95,blending:THREE.AdditiveBlending}));
+    const ring=borrow("skill:"+radius,()=>new THREE.Mesh(new THREE.TorusGeometry(radius,.035,7,40),
+     new THREE.MeshBasicMaterial({transparent:true,opacity:.95,blending:THREE.AdditiveBlending})));
+    ring.material.color.setHex(color);
     ring.position.copy(position);ring.rotation.x=Math.PI/2;scene.add(ring);pushImpact({mesh:ring,start:time,duration,baseScale:1});
    };
    if(ability==="overdrive"||ability==="volley"){
@@ -1198,7 +1271,7 @@
      velocity:new THREE.Vector3((Math.random()-.5)*.3,.55+Math.random()*.45,0),
      gravity:-.12,spin:0,scale:.12+Math.random()*.1,color:0x526674
     });
-    createParticleBatch(smoke,shared.sphereGeometry,new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.26,depthWrite:false}),1700,true);
+    createParticleBatch(smoke,shared.sphereGeometry,"smoke",1700,true);
    }
    data.damageTier=tier;
   }
@@ -1206,8 +1279,7 @@
    health.player=100;health.opponent=100;finishSequence=null;
    [playerTower,opponentTower].forEach(tower=>{
     if(!tower)return;const data=tower.userData;
-    data.damageMarks.forEach(mark=>{mark.parent?.remove(mark);mark.geometry.dispose();mark.material.dispose();});
-    data.damageMarks=[];data.collapse=null;data.damageUntil=0;data.shieldUntil=0;data.shieldStrength=1;data.empUntil=0;data.chargeUntil=0;data.impactCount=0;data.damageTier=0;data.windows.forEach(windowRecord=>{windowRecord.mesh.setColorAt(windowRecord.index,windowRecord.baseColor);windowRecord.mesh.instanceColor.needsUpdate=true;});data.shield.material.uniforms.uOpacity.value=0;data.shieldWire.material.opacity=0;
+    data.damageMarks.count=0;data.fade=0;data.collapse=null;data.damageUntil=0;data.shieldUntil=0;data.shieldStrength=1;data.empUntil=0;data.chargeUntil=0;data.impactCount=0;data.damageTier=0;data.windows.forEach(windowRecord=>{windowRecord.mesh.setColorAt(windowRecord.index,windowRecord.baseColor);windowRecord.mesh.instanceColor.needsUpdate=true;});data.shield.material.uniforms.uOpacity.value=0;data.shieldWire.material.opacity=0;
     tower.rotation.set(0,0,0);tower.position.set(data.baseX,0,0);tower.scale.set(1,1,1);tower.updateMatrix();
     data.collapsePivot.rotation.set(0,0,0);data.collapsePivot.position.set(0,.34,0);data.collapsePivot.updateMatrix();
     data.structure.rotation.set(0,0,0);data.structure.position.set(0,-.34,0);data.structure.updateMatrix();
@@ -1218,12 +1290,16 @@
    const tower=side==="player"?playerTower:opponentTower,x=tower?tower.position.x:0,h=tower?.userData.spec.height||6;
    cameraTargetPosition.set(x*.28,Math.max(5.5,h*.69),overviewPosition.z-(intensity*1.25));cameraTargetLook.set(x*.2,h*.49,.1);
   }
+  const scorchTransform=new THREE.Object3D();
   function addDamageMark(tower){
-   if(!tower)return;const data=tower.userData;if(data.damageMarks.length>=8)return;
-   const x=(Math.random()-.5)*3.2,y=.62+Math.random()*(data.spec.height-1),points=[];
-   for(let i=0;i<7;i++)points.push(new THREE.Vector3(x+(Math.random()-.5)*(.08+i*.035),y+i*.055,2.31));
-   const mark=new THREE.Line(new THREE.BufferGeometry().setFromPoints(points),new THREE.LineBasicMaterial({color:0x17202b,transparent:true,opacity:.92,depthWrite:false}));
-   data.structure.add(mark);data.damageMarks.push(mark);
+   if(!tower)return;
+   const {damageMarks,spec}=tower.userData;
+   if(damageMarks.count>=8)return;
+   scorchTransform.position.set((Math.random()-.5)*3.2,.92+Math.random()*(spec.height-1.1),2.32);
+   scorchTransform.rotation.z=Math.random()*Math.PI;
+   scorchTransform.scale.set(1.05,1.3,1);scorchTransform.updateMatrix();
+   damageMarks.setMatrixAt(damageMarks.count++,scorchTransform.matrix);
+   damageMarks.instanceMatrix.needsUpdate=true;
   }
   function shieldSurfacePoint(tower,position){
    const shield=tower.userData.shield;tower.updateMatrixWorld(true);
@@ -1239,18 +1315,24 @@
    uniforms.uImpact.value.copy(point);
    tower.userData.shield.worldToLocal(uniforms.uImpact.value);
    uniforms.uHitAt.value=performance.now()*.001;
-   const hex=new THREE.Mesh(new THREE.CylinderGeometry(.19,.19,.018,6),new THREE.MeshBasicMaterial({color,transparent:true,opacity:.88,depthWrite:false,blending:THREE.AdditiveBlending}));
+   const hex=borrow("shieldPatch",()=>new THREE.Mesh(new THREE.CylinderGeometry(.19,.19,.018,6),new THREE.MeshBasicMaterial({color,transparent:true,opacity:.88,depthWrite:false,blending:THREE.AdditiveBlending})));
+   hex.material.color.setHex(color);
    hex.rotation.x=Math.PI/2;hex.position.copy(point);scene.add(hex);pushImpact({mesh:hex,start:performance.now(),duration:520,baseScale:1});
-   const ring=new THREE.Mesh(new THREE.TorusGeometry(.24,.018,6,6),new THREE.MeshBasicMaterial({color:0xffe1ad,transparent:true,opacity:.95,depthWrite:false,blending:THREE.AdditiveBlending}));
+   const ring=borrow("shieldRing",()=>new THREE.Mesh(new THREE.TorusGeometry(.24,.018,6,6),new THREE.MeshBasicMaterial({color:0xffe1ad,transparent:true,opacity:.95,depthWrite:false,blending:THREE.AdditiveBlending})));
    ring.position.copy(point);scene.add(ring);pushImpact({mesh:ring,start:performance.now(),duration:620,baseScale:1});
    return point;
   }
-  function createParticleBatch(particles,geometry,materialValue,duration,smoke=false){
+  function createParticleBatch(particles,geometry,variant,duration,smoke=false){
    if(!particles.length)return;
-   const mesh=new THREE.InstancedMesh(geometry,materialValue,particles.length);
+   const mesh=borrow("particles:"+variant,()=>{
+    const mat=variant==="shards"?new THREE.MeshStandardMaterial({metalness:.45,roughness:.48,transparent:true}):
+     new THREE.MeshBasicMaterial({transparent:true,depthWrite:false,blending:smoke?THREE.NormalBlending:THREE.AdditiveBlending});
+    return new THREE.InstancedMesh(geometry,mat,40);
+   });
+   mesh.count=particles.length;mesh.material.opacity=smoke?.24:.98;
    mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
    mesh.frustumCulled=false;mesh.castShadow=false;mesh.receiveShadow=false;
-   const dummy=new THREE.Object3D();
+   const dummy=debrisDummy;
    particles.forEach((particle,index)=>{
     dummy.position.copy(particle.position);dummy.rotation.set(0,0,0);
     dummy.scale.setScalar(particle.scale||.09);dummy.updateMatrix();
@@ -1284,7 +1366,8 @@
    return scratch.hit.copy(start).lerp(end,hitT);
   }
   function createImpactBurst(position,color,heavy=true){
-   const ring=new THREE.Mesh(new THREE.TorusGeometry(.24,.045,8,36),new THREE.MeshBasicMaterial({color,transparent:true,opacity:.95,depthWrite:false,blending:THREE.AdditiveBlending}));
+   const ring=borrow("impact",()=>new THREE.Mesh(new THREE.TorusGeometry(.24,.045,8,36),new THREE.MeshBasicMaterial({color,transparent:true,opacity:.95,depthWrite:false,blending:THREE.AdditiveBlending})));
+   ring.material.color.setHex(color);
    ring.position.copy(position);ring.quaternion.copy(camera.quaternion);scene.add(ring);
    pushImpact({mesh:ring,start:performance.now(),duration:850,baseScale:1});
    const count=heavy?32:10,sparks=[];
@@ -1297,14 +1380,14 @@
      gravity:heavy?5.8:4.2,spin:(Math.random()-.5)*8,scale:i%3===0?.09:.055,color:sparkColor
     });
    }
-   createParticleBatch(sparks,shared.boxGeometry,new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.98,depthWrite:false,blending:THREE.AdditiveBlending}),1350,false);
+   createParticleBatch(sparks,shared.boxGeometry,"sparks",1350,false);
    const smokeCount=heavy?7:4,smoke=[];
    for(let i=0;i<smokeCount;i++)smoke.push({
     position:position.clone().add(new THREE.Vector3((Math.random()-.5)*.55,0,0)),
     velocity:new THREE.Vector3((Math.random()-.5)*.6,.65+Math.random()*.7,(Math.random()-.5)*.3),
     gravity:-.12,spin:0,scale:.15+Math.random()*.14,color:0x647783
    });
-   createParticleBatch(smoke,shared.sphereGeometry,new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.2,depthWrite:false}),1900,true);
+   createParticleBatch(smoke,shared.sphereGeometry,"smoke",1900,true);
    cameraShakeUntil=performance.now()+(heavy?640:480);cameraShakeStrength=heavy?.135:.052;
    impactLight.color.setHex(color);impactLight.position.copy(position);impactLightPeak=heavy?72:46;impactLightUntil=performance.now()+360;triggerArenaFlash(color,heavy ? .12 : .035);
   }
@@ -1324,14 +1407,14 @@
      color:i%3===0?palette[data.side].bright:palette[data.side].deep
     });
    }
-   createParticleBatch(shards,shared.boxGeometry,new THREE.MeshStandardMaterial({color:0xffffff,emissive:palette[data.side].main,emissiveIntensity:.22,metalness:.45,roughness:.48,transparent:true,opacity:.96}),2350,false);
+   createParticleBatch(shards,shared.boxGeometry,"shards",2350,false);
    const smoke=[];
    for(let i=0;i<8;i++)smoke.push({
     position:new THREE.Vector3(tower.position.x+(Math.random()-.5)*1.2,.22+Math.random()*.2,1.2+(Math.random()-.5)*.5),
     velocity:new THREE.Vector3((Math.random()-.5)*.7,.45+Math.random()*.55,(Math.random()-.5)*.3),
     gravity:-.12,spin:0,scale:.22+Math.random()*.2,color:0x758895
    });
-   createParticleBatch(smoke,shared.sphereGeometry,new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.24,depthWrite:false}),2300,true);
+   createParticleBatch(smoke,shared.sphereGeometry,"smoke",2300,true);
   }
   function applyDamage(targetSide,amount,critical=false,sabotage=false){
    const target=targetSide==="player"?playerTower:opponentTower;
@@ -1370,45 +1453,64 @@
    point.z+=wave*(Math.cos(phase)*.82+(item.spread||0)*.7)+wave*(1.55+weave*.18);
    return point;
   }
-  function createRocketModel(color,tactic){
-   const root=new THREE.Group(),orbiters=[];
-   const bodyMat=new THREE.MeshStandardMaterial({color:0x53656e,metalness:.88,roughness:.24,emissive:color,emissiveIntensity:.12});
-   const noseMat=new THREE.MeshStandardMaterial({color:0xd9e7e9,metalness:.72,roughness:.2,emissive:color,emissiveIntensity:.3});
-   const finMat=new THREE.MeshStandardMaterial({color:color,metalness:.68,roughness:.26,emissive:color,emissiveIntensity:.4});
-   const nozzleMat=new THREE.MeshBasicMaterial({color:0xffe6b5});
-   const body=new THREE.Mesh(new THREE.CylinderGeometry(.058,.071,.48,12),bodyMat);root.add(body);
-   const nose=new THREE.Mesh(new THREE.ConeGeometry(.061,.19,12),noseMat);nose.position.y=.335;root.add(nose);
-   const tail=new THREE.Mesh(new THREE.CylinderGeometry(.082,.066,.12,12),bodyMat);tail.position.y=-.285;root.add(tail);
-   const nozzle=new THREE.Mesh(new THREE.TorusGeometry(.068,.017,7,20),new THREE.MeshBasicMaterial({color}));nozzle.position.y=-.35;root.add(nozzle);
-   const exhaust=new THREE.Mesh(new THREE.ConeGeometry(.09,.32,12),new THREE.MeshBasicMaterial({color:0xff7320,transparent:true,opacity:.94,blending:THREE.AdditiveBlending,depthWrite:false}));
-   exhaust.rotation.z=Math.PI;exhaust.position.y=-.52;root.add(exhaust);
-   const exhaustCore=new THREE.Mesh(new THREE.ConeGeometry(.047,.23,10),nozzleMat);exhaustCore.rotation.z=Math.PI;exhaustCore.position.y=-.49;root.add(exhaustCore);
-   for(let fin=0;fin<4;fin++){
-    const angle=fin*Math.PI/2,mesh=new THREE.Mesh(new THREE.BoxGeometry(.17,.13,.025),finMat.clone());
-    mesh.position.set(Math.cos(angle)*.095,-.205,Math.sin(angle)*.095);
-    mesh.rotation.y=-angle;root.add(mesh);
+  // Reserve for both six-shot skills and simultaneous regular salvos. Each
+  // component has one draw call regardless of the number of missiles in flight.
+  const rocketParts=[],trailPuffs=[],missileCapacity=32;
+  const rocketMatrix=new THREE.Matrix4(),rocketTint=new THREE.Color();
+  function createRocketModel(){
+   const dummy=new THREE.Object3D();
+   function component(geometry,material,y,offsets=null,tinted=false){
+    const batch=new THREE.InstancedMesh(geometry,material,missileCapacity*(offsets?.length||1));
+    batch.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+    batch.frustumCulled=false;batch.count=0;scene.add(batch);
+    rocketParts.push({batch,offsets:offsets||[new THREE.Matrix4().makeTranslation(0,y,0)],tinted});
    }
-   const band=new THREE.Mesh(new THREE.TorusGeometry(.066,.012,6,20),new THREE.MeshBasicMaterial({color:0xf5dfaa,transparent:true,opacity:.85}));
-   band.position.y=.16;root.add(band);
-   if(tactic==="disruption"){
-    for(let i=0;i<3;i++){
-     const scout=new THREE.Mesh(new THREE.OctahedronGeometry(.045,0),new THREE.MeshBasicMaterial({color:i===1?0xeaffff:color,transparent:true,opacity:.96,blending:THREE.AdditiveBlending}));
-     root.add(scout);orbiters.push(scout);
+   const metal=material(0x758594,0x293144,{metalness:.78,roughness:.27});
+   component(new THREE.CylinderGeometry(.058,.071,.48,12),metal,0);
+   component(new THREE.ConeGeometry(.061,.19,10),new THREE.MeshBasicMaterial({color:0xfff4da}),.335);
+   component(new THREE.CylinderGeometry(.082,.066,.12,10),metal,-.285);
+   const fins=[];
+   for(let i=0;i<4;i++){
+    const angle=i*Math.PI/2;
+    dummy.position.set(Math.cos(angle)*.095,-.205,Math.sin(angle)*.095);
+    dummy.rotation.y=-angle;dummy.updateMatrix();fins.push(dummy.matrix.clone());
+   }
+   component(new THREE.BoxGeometry(.17,.13,.025),new THREE.MeshBasicMaterial(),0,fins,true);
+   const flame=new THREE.ConeGeometry(.11,.46,10);
+   flame.rotateZ(Math.PI);
+   component(flame,new THREE.MeshBasicMaterial({color:0xff973e,blending:THREE.AdditiveBlending,transparent:true,depthWrite:false}),-.56);
+   component(new THREE.CylinderGeometry(.04,.04,.32,6),new THREE.MeshBasicMaterial({color:0xfff3b4}),-.48);
+   for(let i=0;i<5;i++){
+    const puff=new THREE.InstancedMesh(shared.sphereGeometry,new THREE.MeshBasicMaterial({
+     transparent:true,depthWrite:false,opacity:.8-i*.15,blending:i<2?THREE.AdditiveBlending:THREE.NormalBlending
+    }),missileCapacity);
+    puff.instanceMatrix.setUsage(THREE.DynamicDrawUsage);puff.frustumCulled=false;puff.count=0;
+    trailPuffs.push(puff);scene.add(puff);
+   }
+  }
+  if(!previewMode)createRocketModel();
+  function drawMissile(item){
+   item.mesh.updateMatrix();
+   for(const {batch,offsets,tinted} of rocketParts){
+    for(const offset of offsets){
+     rocketMatrix.multiplyMatrices(item.mesh.matrix,offset);
+     batch.setMatrixAt(batch.count,rocketMatrix);
+     if(tinted)batch.setColorAt(batch.count,rocketTint.setHex(item.color));
+     batch.count++;
     }
    }
-   return {root,orbiters};
+  }
+  function uploadBatch(batch){
+   batch.visible=batch.count>0;
+   if(!batch.visible)return;
+   batch.instanceMatrix.needsUpdate=true;
+   if(batch.instanceColor)batch.instanceColor.needsUpdate=true;
   }
   function addProjectile(from,to,color,landed,launchTime,damage=0,critical=false,sabotage=false,tactic="assault",visualOnly=false,spread=0,weaponIndex=0){
-   const model=createRocketModel(color,tactic),mesh=model.root;
-   scene.add(mesh);
-   const trailPuffs=[];
-   for(let index=0;index<4;index++){
-    const puff=new THREE.Mesh(shared.sphereGeometry,new THREE.MeshBasicMaterial({color:index<2?color:0x9ab8c5,transparent:true,opacity:.36-index*.055,depthWrite:false,blending:THREE.AdditiveBlending}));
-    puff.scale.setScalar(.055+index*.014);scene.add(puff);trailPuffs.push(puff);
-   }
-   mesh.visible=false;trailPuffs.forEach(puff=>puff.visible=false);
+   const mesh=borrow("missile",()=>new THREE.Object3D());
+   mesh.visible=false;
    projectiles.push({
-    mesh,trailPuffs,orbiters:model.orbiters,from,to,color,landed,launchTime,
+    mesh,from,to,color,landed,launchTime,
     duration:tactic==="precision"?TIMING.projectileMs*.78:tactic==="disruption"?TIMING.projectileMs*.92:TIMING.projectileMs,
     damage,critical,sabotage,tactic,visualOnly,spread,weaponIndex,
     scratch:{origin:new THREE.Vector3(),target:new THREE.Vector3(),previous:new THREE.Vector3(),point:new THREE.Vector3(),direction:new THREE.Vector3()}
@@ -1523,11 +1625,11 @@
    say(status,meta.status||(isLive?"ДВОЙНОЙ ЗАЛП · ОДНОВРЕМЕННАЯ ПРОВЕРКА ПОПАДАНИЙ":"ОБОЮДНЫЙ ОГОНЬ · РАУНД "+no));
   }
   function clearProjectile(item){
-   scene.remove(item.mesh);releaseTree(item.mesh);
-   (item.trailPuffs||[]).forEach(puff=>{scene.remove(puff);releaseTree(puff);});
+   recycle(item.mesh);
+
   }
   function clearBeam(item){
-   if(!item)return;scene.remove(item.mesh);releaseTree(item.mesh);
+   if(!item)return;recycle(item.mesh);
    (item.pulses||[]).forEach(node=>{scene.remove(node);releaseTree(node);});
   }
   let lastEffectsTime=0;
@@ -1539,6 +1641,8 @@
    updatePulses(time);
    // Compact active effect arrays in place. No per-frame filter()/keep[] allocations.
    let write=0;
+   for(const part of rocketParts)part.batch.count=0;
+   for(const puff of trailPuffs)puff.count=0;
    for(let read=0;read<projectiles.length;read++){
     const item=projectiles[read],scratch=item.scratch;
     if(time<item.launchTime){projectiles[write++]=item;continue;}
@@ -1558,19 +1662,17 @@
     const flightDirection=scratch.direction.copy(point).sub(previousPoint).normalize();
     item.mesh.position.copy(point);item.mesh.quaternion.setFromUnitVectors(rocketUpAxis,flightDirection);
     item.mesh.scale.setScalar(1.48+Math.sin(time*.045)*.045);
-    const orbiters=item.orbiters||[];
-    for(let index=0;index<orbiters.length;index++){
-     const scout=orbiters[index],angle=time*.012+index*Math.PI*2/3;
-     scout.position.set(Math.cos(angle)*.22,Math.sin(angle*1.4)*.12,Math.sin(angle)*.22);
-    }
-    const trailPuffs=item.trailPuffs||[];
-    for(let index=0;index<trailPuffs.length;index++){
-     const puff=trailPuffs[index],past=t-.04-index*.035;
-     puff.visible=past>=0;
-     if(!puff.visible)continue;
-     rocketTrajectory(item,past,a,b,puff.position);
-     puff.material.opacity=.82-index*.15;
-     puff.scale.setScalar(.115+index*.034);
+    if(write<missileCapacity&&!shieldHit&&t<1){
+     drawMissile(item);
+     for(let index=0;index<trailPuffs.length;index++){
+      const puff=trailPuffs[index],past=t-.04-index*.035;
+      if(past<0)break;
+      rocketTrajectory(item,past,a,b,debrisDummy.position);
+      debrisDummy.scale.setScalar(.115+index*.034);
+      debrisDummy.updateMatrix();
+      puff.setMatrixAt(puff.count,debrisDummy.matrix);
+      puff.setColorAt(puff.count++,rocketTint.setHex(index===0?0xffdc7d:index===1?item.color:0x9ab8c5));
+     }
     }
     if((shieldHit||t>=1)&&item.visualOnly&&item.damage>0){
      showCombatCallout(item.to.userData.side,item.damage,item.critical);
@@ -1595,6 +1697,8 @@
     if(alive)projectiles[write++]=item;
    }
    projectiles.length=write;
+   for(const part of rocketParts)uploadBatch(part.batch);
+   for(const puff of trailPuffs)uploadBatch(puff);
 
    write=0;
    for(let read=0;read<beams.length;read++){
@@ -1649,7 +1753,7 @@
    write=0;
    for(let read=0;read<impacts.length;read++){
     const item=impacts[read],t=(time-item.start)/item.duration;
-    if(t>=1){scene.remove(item.mesh);releaseTree(item.mesh);continue;}
+    if(t>=1){recycle(item.mesh);continue;}
     item.mesh.scale.set(.55+t*4,.55+t*4,.55+t*4);
     item.mesh.material.opacity=(1-t)*.95;
     impacts[write++]=item;
@@ -1663,7 +1767,7 @@
     const item=debris[read],t=(time-item.start)/item.duration;
     if(t>=1){
      if(item.light)scene.remove(item.light);
-     else{scene.remove(item.mesh);releaseTree(item.mesh);}
+     else{recycle(item.mesh);}
      continue;
     }
     if(item.light){item.light.intensity=(1-t)*80;debris[write++]=item;continue;}
@@ -1713,7 +1817,7 @@
   const VOLLEY_VISUAL_MS=2100;
   let lastDisplayedCombatSecond=-1;
   function setContinuousTimer(time){
-   if(!continuousBattle)return;
+   if(!continuousBattle||continuousBattle.finishAt)return;
    const label=root.ownerDocument.getElementById(continuousBattle.mode==="live"?"tbLiveCombatTimer":"tbPracticeCombatTimer");
    if(!label)return;
    const start=Number(continuousBattle.startedAt)||time;
@@ -1991,6 +2095,7 @@
     data.roofHalo.rotation.z=t*.42*(index?-1:1);
     data.helipadRing.material.opacity=.72+.22*(.5+.5*Math.sin(t*2.1+index));
     if(data.collapse){
+     renderer.shadowMap.needsUpdate=true;
      const pose=collapsePose((time-data.collapse.startedAt)/TIMING.collapseMs,data.collapse.direction),x=data.baseX;
      if(Math.abs(tower.position.x-x)>.00001||Math.abs(tower.position.y)>.00001||Math.abs(tower.position.z)>.00001){
       tower.position.set(x,0,0);tower.updateMatrix();
@@ -2015,6 +2120,7 @@
      orbit.yaw+=orbit.velocity*frameScale;
      orbit.velocity*=Math.pow(.91,frameScale);
     }
+    if(orbit.id!==null||Math.abs(orbit.velocity)>.01)renderer.shadowMap.needsUpdate=true;
     playerTower.rotation.y=orbit.yaw+Math.sin(t*.27)*.11;
     playerTower.updateMatrix();
    }
@@ -2060,8 +2166,8 @@
   function play(result,meta={}){
    if(!result||!Array.isArray(result.rounds)||result.rounds.length!==3)return false;
    continuousBattle=null;
-   roundQueue=[];liveSequence=null;finishSequence=null;projectiles.forEach(clearProjectile);projectiles=[];beams.forEach(item=>{scene.remove(item.mesh);releaseTree(item.mesh);});beams=[];debris.forEach(item=>{if(item.light){scene.remove(item.light);}else{scene.remove(item.mesh);releaseTree(item.mesh);}});debris=[];
-   impacts.forEach(item=>{scene.remove(item.mesh);releaseTree(item.mesh);});impacts=[];
+   roundQueue=[];liveSequence=null;finishSequence=null;projectiles.forEach(clearProjectile);projectiles=[];beams.forEach(item=>{recycle(item.mesh);});beams=[];debris.forEach(item=>{if(item.light){scene.remove(item.light);}else{recycle(item.mesh);}});debris=[];
+   impacts.forEach(item=>{recycle(item.mesh);});impacts=[];
    resetHealth();battle={result,started:performance.now(),completed:false,completedRounds:0,lastFocusRound:-1,lastLaunchedRound:0,onRound:meta.onRound||null,onRoundComplete:meta.onRoundComplete||null,onComplete:meta.onComplete||null};
    finishedResult=null;cameraTargetPosition.copy(overviewPosition);cameraTargetLook.copy(overviewLook);
    say(status,"АРЕНА АКТИВИРОВАНА · ГОТОВНОСТЬ К БОЮ");say(roundLabel,"БОЕВОЙ ПРОТОКОЛ · 3 РАУНДА");
@@ -2090,25 +2196,42 @@
   }
   function setActive(value){
    const next=!!value;if(next===active)return;active=next;
-   if(!active){lastFrameAt=0;lastRafAt=0;frameAccumulator=0;if(raf){view.cancelAnimationFrame(raf);raf=0;}}
+   if(!active){orbit.id=null;orbit.velocity=0;lastFrameAt=0;lastRafAt=0;frameAccumulator=0;if(raf){view.cancelAnimationFrame(raf);raf=0;}}
    else if(active&&!destroyed&&!raf){lastFrameAt=0;lastRafAt=0;frameAccumulator=0;resize();raf=view.requestAnimationFrame(frame);}
   }
+  function getStats(){
+   const {render,memory}=renderer.info;
+   return {calls:render.calls,triangles:render.triangles,geometries:memory.geometries,textures:memory.textures,
+    missiles:projectiles.length,bursts:debris.length,pooled:Array.from(pools.values()).reduce((n,list)=>n+list.length,0)};
+  }
   function destroy(){
+   if(destroyed)return;
+   if(flashFrame)view.cancelAnimationFrame(flashFrame);
    pulses.length=0;gestures.abort();destroyed=true;active=false;lastFrameAt=0;lastRafAt=0;frameAccumulator=0;finishSequence=null;continuousBattle=null;battle=null;roundQueue=[];liveSequence=null;if(raf)view.cancelAnimationFrame(raf);if(observer)observer.disconnect();else view.removeEventListener("resize",resize);
    projectiles.forEach(clearProjectile);projectiles=[];beams.forEach(clearBeam);beams=[];
-   impacts.forEach(item=>{scene.remove(item.mesh);releaseTree(item.mesh);});impacts=[];
-   debris.forEach(item=>{if(item.light){scene.remove(item.light);}else{scene.remove(item.mesh);releaseTree(item.mesh);}});debris=[];
+   impacts.forEach(item=>{recycle(item.mesh);});impacts=[];
+   debris.forEach(item=>{if(item.light){scene.remove(item.light);}else{recycle(item.mesh);}});debris=[];
    disposeTower(playerTower);disposeTower(opponentTower);
-   releaseTree(scene);Object.values(env).forEach(materialValue=>releaseMaterial(materialValue,true));
+   for(const pool of pools.values())for(const mesh of pool)releaseTree(mesh);
+   pools.clear();
+   releaseTree(centerGroup);releaseTree(scene);Object.values(env).forEach(materialValue=>releaseMaterial(materialValue,true));
    sharedGeometrySet.forEach(geometry=>{if(geometry&&!disposedGeometries.has(geometry)){disposedGeometries.add(geometry);geometry.dispose();}});
    sharedTextureSet.forEach(texture=>{if(texture&&!disposedTextures.has(texture)){disposedTextures.add(texture);texture.dispose();}});
-   keyLight.shadow.dispose();renderer.dispose();calloutLayer.remove();flashLayer.remove();floatingLabels.length=0;
+   scene.background=null;scene.environment=null;scene.clear();
+   keyLight.shadow.dispose();renderer.dispose();
+   // This canvas is dedicated to a single arena. Drop the old GL context
+   // (including internal PMREM caches) and give the next mount a fresh canvas.
+   if(canvas.parentElement===root){
+    canvas.replaceWith(canvas.cloneNode(false));
+    renderer.forceContextLoss();
+   }
+   calloutLayer.remove();flashLayer.remove();floatingLabels.length=0;
   }
-  update(initial);resize();
+  placeTowers();update(initial);resize();
   if(typeof view.ResizeObserver==="function"){observer=new view.ResizeObserver(resize);observer.observe(root);}
   else view.addEventListener("resize",resize);
   if(initial.active!==false)setActive(true);
-  return Object.freeze({update,play,playRound,replaceResult,playContinuous,syncContinuous,useAbility,finish,setActive,destroy,getHealth:()=>Object.freeze({player:health.player,opponent:health.opponent})});
+  return Object.freeze({update,play,playRound,replaceResult,playContinuous,syncContinuous,useAbility,finish,setActive,destroy,getStats,getHealth:()=>Object.freeze({player:health.player,opponent:health.opponent})});
  }
  return Object.freeze({version:19,blueprint,damageAmount,collapsePose,intersectUnitSphereSegment,timing:TIMING,setTheme,getPalette,mount});
 });

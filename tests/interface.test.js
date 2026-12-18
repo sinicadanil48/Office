@@ -108,7 +108,7 @@ assert.ok(html.includes('developmentCenter(true);});'), "Tapping the development
 assert.ok(html.includes('id="navMoreButton"') && html.includes('data-open-battle') && html.includes('office-live-hud-and-tab-design'), "The compact command deck must expose a dedicated Battle entry point");
 assert.ok(html.includes('data-battle-view="lobby"') && html.includes('data-battle-view="searching"') && html.includes('data-battle-view="live"') && html.includes('data-battle-view="battle"') && html.includes('data-battle-view="result"'), "The full-screen battle mode must contain lobby, queue, live duel, practice battle and result states");
 assert.ok(html.includes("towerBattleStartLiveQueue") && html.includes("towerBattleLiveClient.ability") && html.includes("towerBattleLiveClient?.watch") && html.includes("towerBattleLiveComplete"), "Ranked PvP must use server-authoritative live state and active ability commands");
-assert.ok(html.includes('./tower-battle-realtime.js?v=20261213-hp-only-v2') && html.includes('./tower-battle-three.js?v=duel-4'), "Battle scripts must use cache-busted versions for the HP-only rules and redesigned arena");
+assert.ok(html.includes('./tower-battle-realtime.js?v=20261213-hp-only-v2') && html.includes('./tower-battle-three.js?v=duel-5'), "Battle scripts must use cache-busted versions for the HP-only rules and redesigned arena");
 assert.ok(html.includes('id="tbLiveArena"') && html.includes('id="towerBattleArena"') && html.includes('id="tbLobbyPreview"'), "The full-screen match and lobby must mount real Three.js scenes");
 assert.ok(html.includes('id="tbBattleFindButton"') && html.includes('id="tbBattlePracticeButton"') && html.includes('id="tbLobbyHistory"'), "The one-screen Battle lobby must expose matchmaking, AI practice and recent match history");
 assert.ok(html.includes('data-battle-skill="volley"') && html.includes('data-battle-skill="shield"') && html.includes('data-battle-skill="emp"'), "Both practice and ranked arenas must expose the three cooldown-based combat skills");
@@ -664,7 +664,15 @@ assert.ok(exchangeSource.includes('function claimDividends'), "Exchange module m
 assert.ok(exchangeSource.includes('function sell(') && exchangeSource.includes('function buy('), "Exchange module must support both trade directions");
 assert.ok(towerCustomizationSource.includes("function architecturePreviewSvg(id)") && towerCustomizationSource.includes("architecturePreviewSvg(skin.id)") && !towerCustomizationSource.includes("AaJ5IPN1lpowU3Td5TM9vg-AaJ5IPN1okbKY2BZvM6pKQ.jpg.png"), "Each tower design card must render its own inline SVG artwork");
 assert.ok(hud.includes("city-dock") && hud.includes('data-view="home"') && hud.includes('data-view="park"'), "Camera presets live in the lower action bar");
-assert.ok(html.includes('.tb-lobby-preview-card{min-height:116px'), "Battle preview card must use the compact design");
+const battleCss = fs.readFileSync(path.join(__dirname, "..", "tower-battle.css"), "utf8");
+assert.ok(html.includes("./tower-battle.css?") && battleCss.includes(".tb-battle-view:not(.active)") &&
+  battleCss.includes("#tbLobbyPreview{position:absolute;inset:0") && !/#towerBattleMode \.tb-lobby-preview\{[^}]*height:88px/.test(html),
+  "Only the active view should occupy the screen and preview should fill the flexible lobby area");
+for (const edge of ["top", "bottom", "left", "right"]) {
+  for (const prefix of ["--tg-safe-area-inset-", "--tg-content-safe-area-inset-"]) {
+    assert.ok(battleCss.includes(prefix + edge + ",0px"), "Battle safe area missing " + prefix + edge);
+  }
+}
 const tutorialAtlas = "AaJ5BoyuUbhav6u0v3qfhA-AaJ5Boyu977lI93yP-dcRw.jpg.png";
 assert.ok(fs.existsSync(path.join(__dirname, "..", tutorialAtlas)) && fs.statSync(path.join(__dirname, "..", tutorialAtlas)).size > 0, "The Canva tutorial sprite atlas must be present in the project root");
 assert.ok(html.includes('url("./AaJ5BoyuUbhav6u0v3qfhA-AaJ5Boyu977lI93yP-dcRw.jpg.png")') && html.includes('art.style.backgroundSize="300% 400%"') && html.includes("spriteColumn*50") && html.includes("spriteRow*(100/3)"), "The first-run tutorial must display the matching crop from the 3x4 Canva sprite atlas");
