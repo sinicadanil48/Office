@@ -27,3 +27,8 @@ for (const {id} of skins) {
 }
 assert.equal(colors.size,skins.length);
 assert.equal(interior.profile("missing",1).id,"standard");
+const life=load("life","OfficeLife");
+assert.equal(life.approaches({x:1,y:2,w:2,h:1}).length,12);
+assert.equal(life.spring(1),1);
+assert.ok(life.spring(.6)>1);
+assert.equal(life.variant("employee-id"),life.variant("employee-id"));

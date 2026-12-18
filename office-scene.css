@@ -1,0 +1,26 @@
+#officeEmotions {
+  position:fixed;inset:0;pointer-events:none;z-index:16;overflow:hidden;
+}
+.office-emotion{
+  --tone:#79f1ce;position:absolute;top:0;left:0;padding:4px 8px;
+  min-width:24px;text-align:center;border-radius:12px;border:1px solid var(--tone);
+  color:var(--tone);background:#122335f2;box-shadow:0 3px 8px #08173038;
+  font:800 12px/1.1 Manrope,sans-serif;white-space:nowrap;
+}
+.office-emotion.alert{--tone:#ff947a}
+.office-emotion.sleep{--tone:#b2ceff}
+.office-emotion.friend{--tone:#ffdaa0}
+.office-emotion::before{
+  content:"";position:absolute;left:50%;bottom:-27px;margin-left:-10px;
+  width:20px;height:20px;border-radius:50%;box-shadow:0 0 10px 5px var(--tone);opacity:.69
+}
+.office-emotion::after{
+  content:"";position:absolute;left:50%;bottom:-4px;margin-left:-4px;
+  border-top:4px solid var(--tone);border-inline:4px solid transparent;
+}
+@media (prefers-reduced-motion:no-preference){
+  #officeEmotions:not(.still) .office-emotion::before{animation:office-pulse 1.2s ease-in-out infinite alternate}
+  #officeEmotions:not(.still) .office-emotion.friend::after{animation:office-sparks 1s ease-out infinite}
+}
+@keyframes office-pulse{to{opacity:.23;transform:scale(1.23)}}
+@keyframes office-sparks{to{box-shadow:14px -16px 1px var(--tone),-15px -24px 2px var(--tone),-5px -29px 0 var(--tone);opacity:0}}
