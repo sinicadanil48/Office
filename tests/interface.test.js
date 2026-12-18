@@ -765,7 +765,7 @@ assert.ok(html.includes('approachingDesk=(this.phase==="toDesk"||this.phase==="i
 assert.ok(!html.includes('this._softPassTimer=1.25;this.route=[{x:this.target.x,z:this.target.z}]'), "Sysadmin stuck recovery must never force a straight path through furniture");
 assert.ok(html.includes('sysadminSegmentClear(start,end,ign,this.collisionSnapshot,this.character)'), "Direct sysadmin fallback routes must pass full furniture collision checks");
 
-assert.ok(html.includes('<script src="./GridSystem.js?v=20261217-sysadmin-route-access-v2"></script>'), "GridSystem updates must bypass stale Telegram WebView cache");
+assert.ok(html.includes('<script src="./GridSystem.js?v=office-access-3"></script>'), "GridSystem updates must bypass stale Telegram WebView cache");
 
 assert.ok(html.includes('id="page-tasks"')&&html.includes('id="businessActive" class="business-stack"')&&html.includes('data-page="tasks"')&&!html.includes("<b>Бизнес</b>"), "Active and bonus orders have a dedicated Tasks page; the old Business submenu entry is gone");
 assert.ok(html.includes('<span id="towerOverviewNavLabel">Город</span>')&&html.includes('if(label&&trigger)label.textContent="Город";'), "Garage and skyscraper are presented as one City destination");

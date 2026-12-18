@@ -135,7 +135,7 @@
         type === "invest_terminal"
       ) {
         const base =
-          type === "ceo" || type === "manager" || type === "reception"
+          type === "ceo"
             ? [0, -1]
             : [0, 1];
         const dirs = [
@@ -179,77 +179,24 @@
         };
 
         addEntrySide(dir);
-      } else if (type === "meeting") {
-        for (let x = r.x - 1; x <= r.x + r.w; x++) {
-          out.push(
-            { x, z: r.z - 1, type: "relax" },
-            { x, z: r.z + r.h, type: "relax" },
-          );
-        }
-        for (let z = r.z; z < r.z + r.h; z++) {
-          out.push(
-            { x: r.x - 1, z, type: "relax" },
-            { x: r.x + r.w, z, type: "relax" },
-          );
-        }
       }
-
+      // A seated team never walks around all six chairs. Social approaches
+      // are chosen dynamically by getApproachCells from the free perimeter.
       return out;
     }
 
-    _passages(type, r, rotation) {
-      // Employee stations reserve the full workstation access width, matching IT workstations.
-      if (
-        type !== "sysadmin" &&
-        type !== "ceo" &&
-        type !== "manager" &&
-        type !== "security" &&
-        type !== "reception" &&
-        type !== "itservice" &&
-        type !== "itdev" &&
-        type !== "itinfra" &&
-        type !== "itsec" &&
-        type !== "agency_studio" &&
-        type !== "agency_project" &&
-        type !== "agency_contract_hub" &&
-        type !== "media_ads" &&
-        type !== "media_studio" &&
-        type !== "trade_terminal" &&
-        type !== "invest_terminal"
-      ) {
-        return [];
+    _passages() {
+      // Keep the public blueprint shape for older overlays and saves.
+      return [];
+    }
+
+    accessibleObjects(start) {
+      const area = this._reachableFrom(start, this.walls);
+      const accessible = new Set();
+      for (const {object, entries} of this.objects.values()) {
+        if (entries.some(p => area.has(key(p.x, p.z)))) accessible.add(object);
       }
-
-      const rot = ((Number(rotation) || 0) % 4 + 4) % 4;
-      const base =
-        type === "ceo" || type === "manager" || type === "reception"
-          ? [0, -1]
-          : [0, 1];
-      const dirs = [
-        [0, 1],
-        [1, 0],
-        [0, -1],
-        [-1, 0],
-      ];
-      const dir = base[1] > 0 ? dirs[rot] : dirs[(rot + 2) % 4];
-      const out = [];
-
-      const addPassageSide = (d) => {
-        if (d[0] === 0) {
-          const z = d[1] > 0 ? r.z + r.h + 1 : r.z - 2;
-          for (let x = r.x; x < r.x + r.w; x++) {
-            out.push({ x, z, type: "work" });
-          }
-        } else {
-          const x = d[0] > 0 ? r.x + r.w + 1 : r.x - 2;
-          for (let z = r.z; z < r.z + r.h; z++) {
-            out.push({ x, z, type: "work" });
-          }
-        }
-      };
-
-      addPassageSide(dir);
-      return out;
+      return accessible;
     }
 
     _record(o, b, id) {
@@ -334,9 +281,9 @@
         }
       }
 
+      const approachTiles = this._entries(type, r, rotation);
       return {
-        occupied,
-        entries: this._entries(type, r, rotation),
+        occupied, approachTiles, entries: approachTiles,
         passages: this._passages(type, r, rotation),
       };
     }

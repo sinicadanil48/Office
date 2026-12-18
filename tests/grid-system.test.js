@@ -16,7 +16,7 @@ const service={id:"service-a",type:"itservice",x:2,y:2};
 grid.rebuild([service],o=>({x:o.x,y:o.y,w:1,h:1}),5);
 assert.equal(grid.getCell({x:4,z:6}).interactionSlots.length,1);
 assert.equal(grid.getCell({x:4,z:6}).interactionSlots[0].type,"work");
-assert.equal(grid.getCell({x:4,z:7}).passageSlots.length,1,"functional service units reserve a traversal strip");
+assert.equal(grid.getCell({x:4,z:7}).passageSlots.length,0,"no second traversal strip");
 // The desk employee interaction cell stays open; walls start one extra 0.5 m cell away.
 grid.rebuild([desk],o=>({x:o.x,y:o.y,w:1,h:1}),5);
 assert.equal(grid.getCell({x:2,z:4}).interactionSlots.length,1,"the employee's 0.5 m working cell is reserved");
@@ -56,7 +56,7 @@ for(const type of functionalStations){
   const slot=grid.getCell({x:2,z:footprint.w===2?4:4});
   assert.ok(slot&&slot.interactionSlots.some(entry=>entry.furnitureId===type&&entry.type==="work"),type+" interaction slot");
   const passage=grid.getCell({x:2,z:footprint.w===2?5:5});
-  assert.ok(passage&&passage.passageSlots.some(entry=>entry.furnitureId===type),type+" passage slot");
+  assert.ok(passage&&passage.isBuildable,type+" unused second row is buildable");
 }
 
 // Staff navigation must route around solid furniture and respect partitions.
@@ -75,7 +75,7 @@ staffDoorGrid.rebuild(staffWall.map((wall,index)=>index===2?{...wall,type:"glass
 const staffDoorPath=staffDoorGrid.findPath({x:5,z:3},[{x:5,z:4}]);
 assert.ok(Array.isArray(staffDoorPath)&&staffDoorPath.length===2,"staff route must use a real doorway");
 
-// All office employee stations reserve the same full-width access and passage
+// All office employee stations keep the same access
 // strips as IT workstations, including every 0.5 m cell across the workstation.
 for (const [type, footprint] of [
   ["sysadmin", {x:1,y:1,w:1,h:1}],
@@ -90,9 +90,9 @@ for (const [type, footprint] of [
   const record=staffGrid.objects.get(staffObject.id);
   const expectedWidth=Math.round(footprint.w*2);
   assert.equal(record.entries.length,expectedWidth,type+" reserves the full workstation width for employee access");
-  assert.equal(record.passages.length,expectedWidth,type+" reserves the full workstation width for passage");
+  assert.equal(record.passages.length,0,type+" does not reserve a second row");
   assert.ok(record.entries.every(p=>p.type==="work"),type+" access cells are work slots");
-  assert.ok(record.passages.every(p=>p.type==="work"),type+" passage cells are work slots");
+
 }
 
 // A sysadmin repair route must terminate on the real two-cell employee
@@ -112,7 +112,7 @@ for(let rot=0;rot<4;rot++){
   }
 }
 
-// The access and passage strips remain full-width for every workstation rotation.
+// The access strips remain full-width for every workstation rotation.
 for (const [type,base] of [["sysadmin",{w:1,h:1}],["ceo",{w:1,h:1}],["manager",{w:1,h:1}],["security",{w:1,h:1}],["reception",{w:2,h:1}]]) {
   for (let rot=0;rot<4;rot++) {
     const w=rot%2?base.h:base.w,h=rot%2?base.w:base.h,rotGrid=new Grid(5);
@@ -121,7 +121,7 @@ for (const [type,base] of [["sysadmin",{w:1,h:1}],["ceo",{w:1,h:1}],["manager",{
     const record=rotGrid.objects.get(object.id);
     const expectedWidth=Math.round((rot%2?h:w)*2);
     assert.equal(record.entries.length,expectedWidth,type+" rotation "+rot+" has full-width access");
-    assert.equal(record.passages.length,expectedWidth,type+" rotation "+rot+" has full-width passage");
+    assert.equal(record.passages.length,0,type+" rotation "+rot+" does not require a second row");
   }
 }
 
@@ -140,8 +140,8 @@ assert.equal(debrisAccessGrid.canPlace("foodmachine",{x:1,y:1,w:1,h:.5},0).reaso
 assert.equal(debrisAccessGrid.canPlace("watercooler",{x:1,y:1,w:.5,h:.5},0).reason,"blocked-access-zone","water cooler front cell must stay clear");
 const passageOnlyGrid=new Grid(5);
 passageOnlyGrid.setAccessExclusionZones([{x:1,y:2.5,w:.5,h:.5}],["itservice","sysadmin"]);
-assert.equal(passageOnlyGrid.canPlace("itservice",{x:1,y:1,w:1,h:1},0).reason,"blocked-access-zone","functional service units retain their reserved second passage cell");
-assert.equal(passageOnlyGrid.canPlace("sysadmin",{x:1,y:1,w:1,h:1},0).reason,"blocked-access-zone","employee workstation passage width must match the IT workstation passage strip");
+assert.equal(passageOnlyGrid.canPlace("itservice",{x:1,y:1,w:1,h:1},0).valid,true,"a removed reserve cannot conflict with debris");
+assert.equal(passageOnlyGrid.canPlace("sysadmin",{x:1,y:1,w:1,h:1},0).valid,true,"a removed reserve cannot conflict with debris");
 const unrelatedFurnitureGrid=new Grid(5);
 unrelatedFurnitureGrid.setAccessExclusionZones([{x:1,y:2,w:.5,h:.5}],["desk","sysadmin","coffee","foodmachine","watercooler"]);
 assert.equal(unrelatedFurnitureGrid.canPlace("plant",{x:1,y:1,w:1,h:1},0).valid,true,"ordinary furniture is not affected by the access-only exclusion");
@@ -202,3 +202,15 @@ assert.equal(Grid.clampBoundsInside(
 ).valid,false,"oversized furniture must be rejected");
 
 console.log("GridSystem: subcell clearance, cabinet access, physical bounds and navigation checks passed");
+
+for(const type of [...functionalStations,"desk","sysadmin","reception","manager","coffee","foodmachine","watercooler"]){
+ const g=new Grid(7),o={type,id:type,x:2,y:0,w:type==="reception"||type.startsWith("agency_")?2:type==="watercooler"?.5:1,h:["foodmachine","watercooler"].includes(type)?.5:1};
+ assert.ok(g.canPlace(type,o,0).valid,type+" fits against the back wall");
+ const neighbor={id:"plant",type:"plant_cactus",x:2,y:o.h+.5,w:.5,h:.5};
+ g.rebuild([o,neighbor],x=>x,7);
+ const start={x:7,z:13},targets=g.blueprint(type,o,0).approachTiles;
+ assert.ok(g.accessibleObjects(start).has(o));
+ assert.ok(g.findPath(start,targets),type+" remains accessible around a neighboring plant");
+ assert.equal(g.canPlace("server",{x:2,y:o.h,w:.5,h:.5},0).valid,false);
+}
+assert.ok(new Grid(7).canPlace("meeting",{x:0,y:0,w:2,h:1},0).valid);
