@@ -6725,7 +6725,7 @@ function startThreeRenderLoop(){
  threeRenderLoopEnabled=true;
  threeLastScheduledRenderAt=0;threeLastRafAt=0;threeRenderAccumulator=0;
  const frame=(frameTime)=>{
-  const renderInterval=towerOverviewActive&&cityLowPower?1000/30:1000/60;
+  const renderInterval=(!towerOverviewActive||cityLowPower)?1000/30:1000/60;
   if(!threeRenderLoopEnabled)return;
   if(document.hidden||threeContextLost||window.__officeGrowth3DActive||(!floorPageActive&&!towerOverviewActive)||document.body.classList.contains("tower-battle-open")){stopThreeRenderLoop();return;}
   try{
