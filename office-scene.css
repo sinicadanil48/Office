@@ -24,3 +24,34 @@
 }
 @keyframes office-pulse{to{opacity:.23;transform:scale(1.23)}}
 @keyframes office-sparks{to{box-shadow:14px -16px 1px var(--tone),-15px -24px 2px var(--tone),-5px -29px 0 var(--tone);opacity:0}}
+
+#hudSynergyLine[role=button]{pointer-events:auto!important;cursor:pointer}
+html body #upgradeCard[data-insight].show{
+  display:block!important;top:auto!important;height:auto!important;bottom:calc(82px + var(--office-bottom,0px))!important;
+  width:min(390px,calc(100vw - 20px))!important;max-height:min(65dvh,460px)!important;
+  left:50%!important;transform:translateX(-50%)!important;
+  color:#e7f2fc!important;background:linear-gradient(145deg,#193246,#0b1929)!important;
+  border:1px solid #61899c99!important;border-radius:20px!important;padding:14px!important;
+  font:700 13px/1.45 Manrope,sans-serif;overflow:auto!important;box-shadow:0 12px 40px #10273666,0 0 0 100vmax #04142930!important;
+}
+#upgradeCard[data-insight] :is(.insight-title,.insight-actions,.insight-row,.person-stats){
+  display:flex;align-items:center;justify-content:space-between;gap:8px;
+}
+#upgradeCard[data-insight] .insight-title{position:static;background:none;padding:0;text-align:left}
+.insight-title b{font-size:19px}
+.insight-title small,.person-stats b{display:block}
+.insight-title small,.person-stats span{color:#b4cad8}
+.insight-row{border-top:1px solid #6b95a44d;padding:7px 0}
+.insight-row b,.person-stats b{color:#80ead6}
+.insight-row b.strained{color:#ffa98b}
+.person-stats{margin:10px 0}
+.person-stats span{flex:1;background:#0b192988;border-radius:10px;padding:8px;font-size:10px}
+.person-stats b{font-size:16px}
+#upgradeCard[data-insight] progress{margin:12px 0;accent-color:#69dabc;width:100%}
+#upgradeCard[data-insight] button{min-height:44px;min-width:44px;color:#dcf4ff;background:#23435b;border:1px solid #496983;border-radius:12px;font-size:13px;font-weight:800}
+.insight-actions:not(:empty){margin-top:10px}
+#upgradeCard[data-insight] .insight-actions button{flex:1}
+#upgradeCard[data-insight] .insight-actions button:first-child{color:#07352f;background:#82e6cd}
+html body #buildPreviewBar.show{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;padding:9px}
+html body #buildPreviewInfo{grid-column:1/-1;white-space:normal!important;overflow-wrap:anywhere;line-height:1.35!important;font-size:12px!important;text-align:center}
+html body #buildPreviewBar button{min-height:44px;padding:6px!important;font-size:12px!important}

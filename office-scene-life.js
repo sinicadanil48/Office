@@ -28,7 +28,7 @@ const OfficeLife = (() => {
       if(labels.size>=8)hide(labels.keys().next().value);
       const node=document.createElement("span");
       node.className="office-emotion "+tone;
-      node.textContent=text;
+      node.hidden=true;node.textContent=text;
       host.append(node);labels.set(key,{node,until:performance.now()+duration});
     }
     function finish(mesh){
