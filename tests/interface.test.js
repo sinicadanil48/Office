@@ -623,6 +623,7 @@ assert.ok(html.includes("if(simulationDt>0)this.object.employeeSim={energy:this.
 assert.ok(html.includes("if(simulationDt>0)this.object.employeeSim={energy:this.energy,hunger:this.hunger") && html.includes("this.phase=\"broken\";return;") && html.includes("this.character.userData.state=\"sleep\";this.character.userData.update(time);return;"), "Broken and resting employees must still persist their batched simulation values on early-return paths");
 
 assert.ok(html.includes("this._pathfindingAccumulator=(this._pathfindingAccumulator||0)+dt") && html.includes("this._pathfindingAccumulator<1/30") && html.includes("const ps=this._pathSearch;let budget=64"), "Employee route search must be sliced at 30Hz while movement and rendering keep their 60Hz cadence");
+assert.ok(html.includes("if(!this._pathSearch&&progress<.035&&d>.34)"), "The stuck watchdog must not restart an incremental route search before it can finish");
 
 
 assert.ok(html.includes('id="playerAchievements"'), "The player page must expose a dedicated achievements card");

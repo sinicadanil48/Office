@@ -6072,7 +6072,7 @@ if(simulationDt>0&&this.stress>70&&this.conflictCooldown<=0&&Math.random()<simul
   this._stuckCheckTimer=(this._stuckCheckTimer||0)+dt;
   if(this._stuckCheckTimer>=1.15){
    const progress=Math.hypot(pos.x-this._stuckCheckPos.x,pos.z-this._stuckCheckPos.z);
-   if(progress<.035&&d>.34){
+   if(!this._pathSearch&&progress<.035&&d>.34){
     this._stuckRecoveryStage=(this._stuckRecoveryStage||0)+1;
     this._navPoints=null;this._navTarget=null;this._pathSearch=null;this._navStuck=0;this._navRetryCooldown=0;
     if(this._stuckRecoveryStage>=2){this._softPassTimer=1.25;this._stuckRecoveryStage=0;}
