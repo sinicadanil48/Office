@@ -28,3 +28,18 @@ for(const [i,key] of ["active","extraActive","extraActive2"].entries()){
  orders[key].finishAt=0;tap(event);tap(event);
 }
 assert.deepEqual(received,[5,6,7]);assert.equal(orders.completed,3);
+
+const test=require("node:test");
+test("finished match replaces both cached rows and rejects a late pre-match response",async()=>{
+ const pending=[];
+ const context={state:{towerBattle:{rating:1000}},normalizeTowerBattleState:b=>b,save:noop,
+  towerBattleLiveClient:{leaderboard:()=>new Promise(resolve=>pending.push(resolve))},tgUser:{},tg:{initData:"test"},
+  leagueGeneration:0,towerBattleLiveProfile:null,renderTop:noop};
+ vm.runInNewContext(section("function applyLiveResult(", '$("leaderboard").addEventListener'),context);
+ const old=context.refreshLiveLeague();
+ context.applyLiveResult({you:"one",playerOne:{rating:1000},myRatingDelta:-16,profile:{rating:984}});
+ const rows=[{player_id:"friend",rating:1016},{player_id:"me",rating:984}];
+ pending[1]({players:rows});pending[0]({players:[]});await old;
+ assert.equal(context.state.towerBattle.rating,984);
+ assert.deepEqual(context.towerBattleLiveLeaderboard,rows);
+});

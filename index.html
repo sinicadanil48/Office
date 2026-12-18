@@ -7723,7 +7723,7 @@ function renderPlayerProfile(){
  const rank=ahead+1,total=Math.max(1,all.length+(all.some(p=>String(p.id)===ownId)?0:1));
   const progress=Array.isArray(state.developmentProgress)?state.developmentProgress.length:0,totalProgress=Math.max(1,DEVELOPMENT_NODES.length),floors=OfficeBuildingFloors.towerProgress(buildingFloors);
  const set=(id,value)=>{const el=$(id);if(el)el.textContent=String(value);};
- set("playerRank","#"+rank+" / "+total);set("playerRating",battle.rating.toLocaleString("ru-RU"));
+ set("playerRank","#"+rank+" / "+total);set("playerRating",(towerBattleLiveProfile?.rating??battle.rating).toLocaleString("ru-RU"));
   set("playerDevelopment",progress+" / "+totalProgress+" узлов");
  const fill=$("playerProgressFill");if(fill)fill.style.width=Math.min(100,progress/totalProgress*100)+"%";
  const badge=$("playerLeagueBadge");if(badge){badge.textContent=battle.rating>=1800?"ЭЛИТА ЛИГИ":battle.rating>=1400?"ОПЫТНЫЙ ДИРЕКТОР":battle.rating>=1100?"УЧАСТНИК ЛИГИ":"НОВОБРАНЕЦ";badge.dataset.tier=battle.rating>=1800?"elite":battle.rating>=1400?"pro":battle.rating>=1100?"member":"rookie";}
@@ -9783,8 +9783,8 @@ function go(page){
  if(page==="clan")officeClanUI?.render();
  if(page==="development"){growthFilter=growthBranch(developmentSelectedNode);developmentRenderMap();developmentCenter(false);}
  if(page==="settings")settingsRender();
- if(page==="office"){renderPlayerProfile();renderAcademy();if(db)refreshLeaderboard();}
- if(page==="top"){renderTop();if(db)refreshLeaderboard();}
+ if(page==="office"){towerBattleRefreshLiveProfile().then(renderPlayerProfile);renderPlayerProfile();renderAcademy();if(db)refreshLeaderboard();}
+ if(page==="top"){towerBattleLiveLeaderboardFetchedAt=0;renderTop();if(db)refreshLeaderboard();}
  haptic();
 }
 // Public bridge for the isolated first-run tutorial IIFE.
@@ -10371,6 +10371,7 @@ let towerBattlePracticeAbilityTimer=0,towerBattlePracticeAbilityWindowEndsAt=0;
 let towerBattleLiveClient=window.OfficeLiveTowerBattles?.create({
  db,endpoint:SUPABASE_URL+"/functions/v1/tower-battle",anonKey:SUPABASE_KEY,initData:tg?.initData||""
  })||null;
+let leagueGeneration=0,leagueError=false;
 let towerBattleLiveProfile=null,towerBattleLiveLeaderboard=null,towerBattleLiveLeaderboardFetching=false,towerBattleLiveLeaderboardFetchedAt=0,towerBattleLiveQueueStartedAt=0;
 let towerBattleLiveSearching=false,towerBattleLiveMatch=null;
 let towerBattleLiveArenaController=null,towerBattleLiveArenaPlayedRounds=0,towerBattleLiveResultQueued=false;
@@ -10537,7 +10538,9 @@ function closeTowerBattleMode(){
 async function towerBattleRefreshLiveProfile(){
  if(!towerBattleLiveClient||!tgUser||!tg?.initData)return null;
  try{
+  const generation=leagueGeneration;
   const result=await towerBattleLiveClient.profile();
+  if(generation!==leagueGeneration)return towerBattleLiveProfile;
   if(result?.profile)towerBattleLiveProfile=result.profile;
   towerBattleRenderLobby();
   if(result?.match&&towerBattleMenuPhase==="lobby")towerBattleLiveOpenMatch(result.match);
@@ -11552,21 +11555,23 @@ function towerBattleLiveComplete(match){
  set("tbResultCopy",won?"Вы уничтожили башню соперника. Сервер подтвердил результат и обновил ELO.":"Башня соперника удержалась. Сервер подтвердил результат и обновил рейтинг.");
  set("tbResultSeal",won?"♛":"⚡");set("tbResultPlayerName",String(own?.name||player).toUpperCase());set("tbResultRivalName",String(rival?.name||"СОПЕРНИК").toUpperCase());
  set("tbResultPlayerScore",won?"1":"0");set("tbResultRivalScore",won?"0":"1");
- const delta=Number(match.myRatingDelta)||0;$("tbResultRewards").innerHTML='<span class="tb-reward-chip">'+(delta>0?"+":"")+delta+' ELO · СЕРВЕР</span><span class="tb-reward-chip">+'+(won?25:5)+' ОЧКОВ СЕЗОНА</span>';
+ const delta=Number(match.myRatingDelta)||0;
+ const opponentAfter=Math.max(100,Math.min(5000,Number(rival.rating)+Number(match.opponentRatingDelta)));
+ $("tbResultRewards").innerHTML='<span class="tb-reward-chip">Соперник · '+opponentAfter+' ELO</span>'+'<span class="tb-reward-chip">'+(delta>0?"+":"")+delta+' ELO · СЕРВЕР</span><span class="tb-reward-chip">+'+(won?25:5)+' ОЧКОВ СЕЗОНА</span>';
  const raw=match.combatState||{},exchanges=Number(raw.exchange_index)||0,elapsed=Math.max(0,Math.round((Number(raw.finished_at||Date.now()/1000)-Number(raw.started_at||Date.now()/1000))));
  $("tbResultAnalysis").innerHTML='<div><b>ДЛИТЕЛЬНОСТЬ</b><small>'+String(Math.floor(elapsed/60)).padStart(2,"0")+':'+String(elapsed%60).padStart(2,"0")+' · '+exchanges+' обменов залпами</small></div><div><b>ВАШИ ПОПАДАНИЯ</b><small>Синхронно рассчитаны сервером по HP и характеристикам башен.</small></div><div><b>РЕЙТИНГ</b><small>'+(delta>0?"+":"")+delta+' ELO · серверный расчёт</small></div><div><b>СИСТЕМА БОЯ</b><small>1,8 секунды между залпами · навыки с кулдауном 7 секунд.</small></div>';
  $("tbResultRounds").innerHTML='<div class="tb-result-round"><div><b>ЕДИНАЯ СХВАТКА · 100% → 0% HP</b><small>Без раундов, ожидания чужого хода и тактических пауз.</small></div><strong>'+(won?"ПОБЕДА":"ПОРАЖЕНИЕ")+'</strong></div>';
  if(!match.historySaved){
   const battle=normalizeTowerBattleState(state.towerBattle);
   if(!battle.history.some(item=>item.liveMatchId===String(match.id))){
-   battle.history.push({opponentId:"",liveMatchId:String(match.id),name:String(rival?.name||"Соперник"),kind:"ranked",won,reward:0,at:Date.now(),attackerWins:won?1:0,defenderWins:won?0:1,ratingDelta:delta,ratingAfter:Number(match.profile?.rating||towerBattleLiveProfile?.rating||1000),rounds:[]});
+   battle.history.push({opponentId:"",liveMatchId:String(match.id),name:String(rival?.name||"Соперник"),kind:"ranked",won,reward:0,at:Date.now(),attackerWins:won?1:0,defenderWins:won?0:1,ratingDelta:delta,ratingAfter:Number(match.profile?.rating||Math.max(100,Math.min(5000,Number(own.rating)+delta))),rounds:[]});
    state.towerBattle=normalizeTowerBattleState(battle);save();
   }
   match.historySaved=true;
  }
- towerBattleLiveProfile=match.profile||towerBattleLiveProfile;towerBattleLiveStopSync();
+ applyLiveResult(match);towerBattleLiveStopSync();
  towerBattleLiveArenaController?.destroy();towerBattleLiveArenaController=null;
- towerBattleCurrentMatch={id:match.id,queueMode:"ranked",live:true,committed:true};towerBattleLiveLeaderboardFetchedAt=0;
+ towerBattleCurrentMatch={id:match.id,queueMode:"ranked",live:true,committed:true};
  towerBattleSetView("result");towerBattleRenderLobby();
 }
 function openTowerBattleMode(){
@@ -11653,17 +11658,55 @@ $("tbBattleReturn")?.addEventListener("click",()=>{
 document.querySelectorAll("[data-battle-close]").forEach(button=>button.addEventListener("click",closeTowerBattleMode));
 document.addEventListener("visibilitychange",towerBattleArenaVisibility);
 document.addEventListener("keydown",event=>{if(event.key==="Escape"&&$("towerBattleMode")?.classList.contains("show"))closeTowerBattleMode();});
+function applyLiveResult(match){
+ const battle=normalizeTowerBattleState(state.towerBattle);
+ const own=match.you==="one"?match.playerOne:match.playerTwo;
+ const rating=Number(match.profile?.rating)||Math.max(100,Math.min(5000,Number(own.rating)+Number(match.myRatingDelta)));
+ if(!Number.isFinite(rating))return;
+ towerBattleLiveProfile={...towerBattleLiveProfile,...match.profile,rating};
+ battle.rating=rating;
+ state.towerBattle=battle;
+ save();
+ // Ignore even a successful response if the request preceded this match.
+ leagueGeneration++;
+ towerBattleLiveLeaderboard=null;
+ towerBattleLiveLeaderboardFetching=false;
+ towerBattleLiveLeaderboardFetchedAt=0;
+ leagueError=false;
+ if(towerBattleLiveClient&&tgUser&&tg?.initData)refreshLiveLeague();
+}
+async function refreshLiveLeague(){
+ const generation=leagueGeneration;
+ towerBattleLiveLeaderboardFetching=true;
+ try{
+  const response=await towerBattleLiveClient.leaderboard();
+  if(generation!==leagueGeneration)return;
+  if(!Array.isArray(response?.players))throw Error("Invalid league response");
+  towerBattleLiveLeaderboard=response.players;
+  leagueError=false;
+ }catch(error){
+  if(generation!==leagueGeneration)return;
+  leagueError=true;
+  console.warn("Live league leaderboard unavailable",error);
+ }finally{
+  if(generation===leagueGeneration){
+   towerBattleLiveLeaderboardFetching=false;towerBattleLiveLeaderboardFetchedAt=Date.now();renderTop();
+  }
+ }
+}
+$("leaderboard").addEventListener("click",event=>{
+ if(event.target.closest("[data-retry-league]")){leagueError=false;towerBattleLiveLeaderboardFetchedAt=0;renderTop();}
+});
 function renderTop(){
  const leagueMode=leaderboardMode==="league",now=Date.now();
- if(leagueMode&&towerBattleLiveClient&&tgUser&&tg?.initData&&!towerBattleLiveLeaderboardFetching&&now-towerBattleLiveLeaderboardFetchedAt>15000){
-  towerBattleLiveLeaderboardFetching=true;towerBattleLiveLeaderboardFetchedAt=now;
-  towerBattleLiveClient.leaderboard().then(response=>{
-   towerBattleLiveLeaderboard=Array.isArray(response?.players)?response.players:[];
-   towerBattleLiveLeaderboardFetching=false;renderTop();
-  }).catch(error=>{
-   towerBattleLiveLeaderboardFetching=false;
-   console.warn("Live league leaderboard unavailable",error);
-  });
+ if(leagueMode&&towerBattleLiveClient&&tgUser&&tg?.initData){
+  if(!towerBattleLiveLeaderboardFetching&&now-towerBattleLiveLeaderboardFetchedAt>15000)refreshLiveLeague();
+  if(!towerBattleLiveLeaderboard||leagueError){
+   $("leaderboardModes")?.querySelectorAll("[data-leaderboard-mode]").forEach(b=>b.classList.toggle("active",b.dataset.leaderboardMode==="league"));
+   $("leaderboardCaption").textContent="ELO · PvP";
+   $("leaderboard").innerHTML=leagueError?'<button data-retry-league>Не удалось загрузить ELO · Повторить</button>':"Получаем результаты боёв…";
+   return;
+  }
  }
  const useServerLeague=leagueMode&&Array.isArray(towerBattleLiveLeaderboard);
  const source=useServerLeague?[]:remotePlayers.filter(p=>isTelegramPlayer(p)&&( !leagueMode || (p.mode==="compete"&&Number.isFinite(Date.parse(p.updated_at||""))&&now-Date.parse(p.updated_at||"")<=14*86400000)));
