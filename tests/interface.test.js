@@ -513,7 +513,7 @@ assert.ok(html.includes('function endgameStartDistrictBattle(') && html.includes
 assert.ok(html.includes('function applyEndgameTowerSkin(') && html.includes('corporateTowerStyleFor') && battleThreeSource.includes('function setTheme('), "IPO skins must change tower overview materials and the 3D battle palette");
 assert.ok(html.includes('endgameModifiers().incomeMultiplier') && html.includes('officeEndgameFurnitureCost') && html.includes('officeEndgameFloorCost'), "Prestige and shareholder/territory discounts must modify live economy calculations");
 assert.ok(endgameStoreSource.includes('lifetimeStars') && endgameStoreSource.includes('classDamageMultiplier') && endgameStoreSource.includes('constructionDiscount'), "The endgame store must expose permanent prestige, combat and construction modifiers");
-assert.ok(ipoSource.includes('MIN_CAPITAL=250000') && ipoSource.includes('function perform(') && ipoSource.includes('unlockedSkins'), "IPO must calculate offers, gate on capital and unlock permanent tower brands");
+assert.ok(ipoSource.includes('MIN_CAPITAL=IPO_CFG.minCapital') && ipoSource.includes('function perform(') && ipoSource.includes('unlockedSkins'), "IPO must calculate offers, gate on capital and unlock permanent tower brands");
 assert.ok(clanSource.includes('function createHolding(') && clanSource.includes('function donate(') && clanSource.includes('function sendChat('), "Holdings must support creation, treasury investment and chat");
 assert.ok(districtSource.includes('function recordBattle(') && districtSource.includes('function fortify(') && districtSource.includes('function tick('), "Districts must support battle influence, fortification and scheduled AI actions");
 assert.ok(endgameUiSource.includes('function renderIpo(') && endgameUiSource.includes('function renderMap(') && endgameUiSource.includes('eg-city-svg'), "Endgame UI must include the IPO dashboard and interactive SVG city map");
@@ -677,7 +677,7 @@ assert.ok(html.includes('url("./AaJ5BoyuUbhav6u0v3qfhA-AaJ5Boyu977lI93yP-dcRw.jp
 assert.ok(html.includes("max-height:min(30vh,230px)") && html.includes("max-height:min(29vh,214px)"), "The first-run tutorial card must remain compact on mobile screens");
 console.log("Player, business, exchange and tower UI regression tests passed");
 
-assert.ok(html.includes('id:"vip_deals"') && html.includes('vip_deals:16000') && html.includes('completedContracts>=2'), "VIP deals must be a development-tree unlock gated by two completed contracts");
+assert.ok(html.includes('id:"vip_deals"') && html.includes('window.OfficeEconomyConfig?.DEVELOPMENT_COSTS') && html.includes('completedContracts>=2'), "VIP deals must be a development-tree unlock gated by two completed contracts");
 assert.ok(html.includes("function officeNpcTick(dt){if(state.viewing||Number(activeFloorId)<1)"), "Visitors require an active office above the Garage");
 assert.ok(html.includes('Number(activeFloorId)<1') && html.includes('targetFloorId??activeFloorId'), "Urgent office events and their 3D visitors must be restricted to the active office floor");
 assert.ok(html.includes('office-incident-backdrop{inset:calc(148px + env(safe-area-inset-top))') && html.includes('background:transparent!important'), "Urgent event cards must remain compact at the top without a fullscreen dimming layer");

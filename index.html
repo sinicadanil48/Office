@@ -1417,6 +1417,7 @@ window.addEventListener("unhandledrejection",function(e){showOfficeFatal("Unhand
 ;
 })();
 </script>
+<script src="./economy-config.js?v=20261218-rebalance-v1"></script>
 <script src="./building-floors.js?v=20261217-garage-object-transfer-v5"></script>
 <script src="./office-events.js"></script>
 <script src="./tower-battles.js?v=20261212-counterstrike-hit-routing-v8"></script>
@@ -1567,43 +1568,45 @@ async function officeCloudRequest(action,payload={}){
  return data;
 }
 let cloudReady=false,cloudError="",saveTimer=null,remotePlayers=[],leaderboardMode="prestige",activeVip=null,lastVipAt=Date.now(),offlineReward=0,offlineGrossReward=0;
+const ECON_OBJS=window.OfficeEconomyConfig?.OBJECT_ECONOMICS||{};
+function econType(id,name,fallbackCost,fallbackBase,extra={}){const c=ECON_OBJS[id];return{...extra,name,cost:c?c.baseCost:fallbackCost,base:c?c.baseIncome:fallbackBase,...(c&&c.prestige?{prestige:c.prestige}:{})};}
 const TYPES={
- itservice:{name:"IT · Сервисный отдел",cost:7500,base:24,prestige:8,icon:"🛠️",requiresNode:"itservice"},
- itdev:{name:"IT · Разработка",cost:12000,base:42,prestige:15,icon:"⌨️",requiresNode:"itdev"},
- itinfra:{name:"IT · Инфраструктура",cost:18000,base:62,prestige:22,icon:"🖥️",requiresNode:"itinfra"},
- itsec:{name:"IT · Центр кибербезопасности",cost:26000,base:82,prestige:30,icon:"🛡️",requiresNode:"itsec"},
- desk:{name:"IT-стол",cost:1000,base:15,icon:"desk"},
- coffee:{name:"Кофемашина",cost:1600,base:0,icon:"coffee"},
- foodmachine:{name:"Автомат с едой",cost:2400,base:0,icon:"🍱"},
- watercooler:{name:"Кулер с водой",cost:1300,base:0,icon:"💧"},
- server:{name:"Серверная стойка",cost:6000,base:40,icon:"server"},
- meeting:{name:"Переговорная",cost:9500,base:48,prestige:20,icon:"meeting"},
- security:{name:"Отдел безопасности",cost:10000,base:38,prestige:30,protection:25,icon:"security"},
- ceo:{name:"Стол руководителя",cost:18000,base:65,prestige:45,icon:"ceo"},
- sysadmin:{name:"Рабочее место сисадмина",cost:7000,base:10,prestige:12,icon:"sysadmin"},
- reception:{name:"Стойка регистрации",cost:4500,base:0,icon:"reception"},
- manager:{name:"Стол менеджера",cost:9000,base:0,icon:"manager"},
- agency_studio:{name:"Съёмочная студия",cost:13000,base:0,icon:"🎬",requires:"agency"},
- agency_project:{name:"Проектная зона",cost:8500,base:0,icon:"💡",requiresNode:"agencyteam"},
- agency_contract_hub:{name:"Штаб крупных контрактов",cost:18000,base:0,icon:"📑",requiresNode:"agencylarge"},
- media_ads:{name:"Рекламная станция",cost:7000,base:0,icon:"📢",requiresNode:"mediaads"},
- media_studio:{name:"Контент-студия",cost:13000,base:0,icon:"🎬",requiresNode:"mediastudio"},
- trade_terminal:{name:"Торговый терминал",cost:9000,base:0,icon:"📦",requiresNode:"trademarket"},
- invest_terminal:{name:"Инвестиционный терминал",cost:10000,base:0,icon:"📊",requiresNode:"investportfolio"},
- wall_partition:{name:"Перегородка",cost:900,base:0,icon:"🧱"},
- wall_partition_small:{name:"Короткая перегородка · ½ клетки",cost:550,base:0,icon:"🧱"},
- glass_partition_1:{name:"Панорамная перегородка · 1 клетка",cost:1100,base:0,icon:"🪟"},
- glass_partition_2:{name:"Панорамная перегородка · 2 клетки",cost:1850,base:0,icon:"🏢"},
- glass_wall_door:{name:"Стеклянная стена с дверью",cost:1750,base:0,icon:"🚪"},
- wall_door:{name:"Перегородка с дверью",cost:1400,base:0,icon:"🚪"},
- entrance_door:{name:"Входная дверь",cost:2500,base:0,icon:"🚪"},
- painting_1:{name:"Картина · малая",cost:450,base:0,icon:"🖼️"},
- painting_2:{name:"Картина · средняя",cost:650,base:0,icon:"🖼️"},
- painting_3:{name:"Картина · панорамная",cost:900,base:0,icon:"🖼️"},
- plant_monstera:{name:"Монстера в горшке",cost:500,base:0,icon:"🪴"},
- plant_cactus:{name:"Кактус в горшке",cost:350,base:0,icon:"🌵"},
- plant_palm:{name:"Пальма в горшке",cost:750,base:0,icon:"🌴"},
- bookshelf:{name:"Книжная полка",cost:1100,base:0,icon:"📚"},
+ itservice:econType("itservice","IT · Сервисный отдел",35000,7,{prestige:8,icon:"🛠️",requiresNode:"itservice"}),
+ itdev:econType("itdev","IT · Разработка",95000,14,{prestige:15,icon:"⌨️",requiresNode:"itdev"}),
+ itinfra:econType("itinfra","IT · Инфраструктура",260000,24,{prestige:22,icon:"🖥️",requiresNode:"itinfra"}),
+ itsec:econType("itsec","IT · Центр кибербезопасности",650000,38,{prestige:30,icon:"🛡️",requiresNode:"itsec"}),
+ desk:econType("desk","IT-стол",850,4,{icon:"desk"}),
+ coffee:econType("coffee","Кофемашина",4200,0,{icon:"coffee"}),
+ foodmachine:econType("foodmachine","Автомат с едой",6500,0,{icon:"🍱"}),
+ watercooler:econType("watercooler","Кулер с водой",3200,0,{icon:"💧"}),
+ server:econType("server","Серверная стойка",18000,9,{icon:"server"}),
+ meeting:econType("meeting","Переговорная",38000,12,{prestige:20,icon:"meeting"}),
+ security:econType("security","Отдел безопасности",42000,10,{prestige:30,protection:25,icon:"security"}),
+ ceo:econType("ceo","Стол руководителя",110000,20,{prestige:45,icon:"ceo"}),
+ sysadmin:econType("sysadmin","Рабочее место сисадмина",22000,2,{prestige:12,icon:"sysadmin"}),
+ reception:econType("reception","Стойка регистрации",18000,0,{icon:"reception"}),
+ manager:econType("manager","Стол менеджера",48000,0,{icon:"manager"}),
+ agency_studio:econType("agency_studio","Съёмочная студия",58000,0,{icon:"🎬",requires:"agency"}),
+ agency_project:econType("agency_project","Проектная зона",36000,0,{icon:"💡",requiresNode:"agencyteam"}),
+ agency_contract_hub:econType("agency_contract_hub","Штаб крупных контрактов",110000,0,{icon:"📑",requiresNode:"agencylarge"}),
+ media_ads:econType("media_ads","Рекламная станция",32000,0,{icon:"📢",requiresNode:"mediaads"}),
+ media_studio:econType("media_studio","Контент-студия",75000,0,{icon:"🎬",requiresNode:"mediastudio"}),
+ trade_terminal:econType("trade_terminal","Торговый терминал",48000,0,{icon:"📦",requiresNode:"trademarket"}),
+ invest_terminal:econType("invest_terminal","Инвестиционный терминал",65000,0,{icon:"📊",requiresNode:"investportfolio"}),
+ wall_partition:econType("wall_partition","Перегородка",1200,0,{icon:"🧱"}),
+ wall_partition_small:econType("wall_partition_small","Короткая перегородка · ½ клетки",750,0,{icon:"🧱"}),
+ glass_partition_1:econType("glass_partition_1","Панорамная перегородка · 1 клетка",1600,0,{icon:"🪟"}),
+ glass_partition_2:econType("glass_partition_2","Панорамная перегородка · 2 клетки",2700,0,{icon:"🏢"}),
+ glass_wall_door:econType("glass_wall_door","Стеклянная стена с дверью",2500,0,{icon:"🚪"}),
+ wall_door:econType("wall_door","Перегородка с дверью",1900,0,{icon:"🚪"}),
+ entrance_door:econType("entrance_door","Входная дверь",3500,0,{icon:"🚪"}),
+ painting_1:econType("painting_1","Картина · малая",950,0,{icon:"🖼️"}),
+ painting_2:econType("painting_2","Картина · средняя",1600,0,{icon:"🖼️"}),
+ painting_3:econType("painting_3","Картина · панорамная",2600,0,{icon:"🖼️"}),
+ plant_monstera:econType("plant_monstera","Монстера в горшке",1200,0,{icon:"🪴"}),
+ plant_cactus:econType("plant_cactus","Кактус в горшке",800,0,{icon:"🌵"}),
+ plant_palm:econType("plant_palm","Пальма в горшке",2200,0,{icon:"🌴"}),
+ bookshelf:econType("bookshelf","Книжная полка",2800,0,{icon:"📚"}),
 };
 
 const SPRITE_SVG={
@@ -1671,12 +1674,12 @@ function drawDeskAtlas(level,x,y,w,h){
 // Shop previews use the same Canvas furniture renderers as the floor.
 
 const KEY=tgUser?"corporate_skyscraper_v1_tg_"+String(playerId):"corporate_skyscraper_v1";
-const FLOORS=[
+const FLOORS=window.OfficeEconomyConfig?.OFFICE_TIERS?window.OfficeEconomyConfig.OFFICE_TIERS.map(t=>({...t})):[
  {tier:0,name:"Гараж",floorLabel:"ГАРАЖ · 10×10",gridSize:5,reqPrestige:0,cost:0,incomeMult:1.0,bonus:0},
- {tier:1,name:"Этаж 1 · Коворкинг",floorLabel:"ЭТАЖ 01 · 14×14",gridSize:7,reqPrestige:20,cost:12000,incomeMult:1.15,bonus:15},
- {tier:2,name:"Этаж 2 · Бизнес-центр",floorLabel:"ЭТАЖ 02 · 18×18",gridSize:9,reqPrestige:75,cost:42000,incomeMult:1.35,bonus:35},
- {tier:3,name:"Этаж 3 · IT-башня",floorLabel:"ЭТАЖ 03 · 22×22",gridSize:11,reqPrestige:200,cost:147000,incomeMult:1.65,bonus:65},
- {tier:4,name:"Этаж 4 · Пентхаус",floorLabel:"ЭТАЖ 04 · ПЕНТХАУС · 26×26",gridSize:13,reqPrestige:500,cost:514500,incomeMult:2.0,bonus:100}
+ {tier:1,name:"Этаж 1 · Коворкинг",floorLabel:"ЭТАЖ 01 · 14×14",gridSize:7,reqPrestige:20,cost:28000,incomeMult:1.08,bonus:8},
+ {tier:2,name:"Этаж 2 · Бизнес-центр",floorLabel:"ЭТАЖ 02 · 18×18",gridSize:9,reqPrestige:75,cost:950000,incomeMult:1.18,bonus:18},
+ {tier:3,name:"Этаж 3 · IT-башня",floorLabel:"ЭТАЖ 03 · 22×22",gridSize:11,reqPrestige:200,cost:24000000,incomeMult:1.30,bonus:30},
+ {tier:4,name:"Этаж 4 · Пентхаус",floorLabel:"ЭТАЖ 04 · ПЕНТХАУС · 26×26",gridSize:13,reqPrestige:500,cost:220000000,incomeMult:1.45,bonus:45}
 ];
 function createTowerBattleState(){return {battles:0,wins:0,losses:0,streak:0,bestStreak:0,rankedWins:0,practiceWins:0,rating:1000,seasonPoints:0,tactic:"assault",defenseTactic:"bastion",lastRatingDelta:0,nextBattleAt:0,lastBattleAt:0,history:[]};}
 function normalizeTowerBattleState(value){
@@ -1849,21 +1852,23 @@ function toast(message){
   toast.timer=setTimeout(()=>t.classList.remove("show"),1900);
  }
 
+const CONTRACT_ECON=window.OfficeEconomyConfig?.CONTRACT_ECONOMICS||{};
+function econContract(entry){const c=CONTRACT_ECON[entry.title];return c?{...entry,reward:c.reward,duration:c.duration}:entry;}
 const BONUS_CONTRACT_POOL=[
- {title:"Обслуживание сети",desc:"Проверить корпоративную сеть и устранить мелкие неполадки.",reward:450,duration:90000,icon:"🖥️"},
- {title:"Настройка рабочих мест",desc:"Подготовить оборудование для нового отдела.",reward:650,duration:150000,icon:"🧰"},
- {title:"Срочный аудит",desc:"Провести экспресс-проверку инфраструктуры.",reward:900,duration:210000,icon:"🔍"},
- {title:"Оптимизация сервера",desc:"Настроить сервер и улучшить стабильность.",reward:1200,duration:300000,icon:"🗄️"},
- {title:"Небольшой клиентский проект",desc:"Выполнить разовую задачу для внешнего заказчика.",reward:750,duration:180000,icon:"📑"},
- {title:"Креативная концепция",desc:"Роль креативщика: разработать идею и визуальное направление клиентской кампании.",reward:850,duration:190000,icon:"🎨",requires:"agency",staffRoles:["creative"]},
- {title:"Клиентская кампания",desc:"Роль аккаунт-менеджера: согласовать задачи клиента и подготовить кампанию к запуску.",reward:1050,duration:230000,icon:"🤝",requires:"agency",staffRoles:["account","creative"]},
- {title:"Анализ аудитории",desc:"Роль аналитика: изучить целевую аудиторию и подготовить рекомендации для проекта.",reward:950,duration:210000,icon:"📊",requires:"agency",staffRoles:["analyst"]},
- {title:"Командный запуск проекта",desc:"Команда агентства распределяет задачи и проводит запуск клиентского проекта.",reward:1450,duration:260000,icon:"👥",requires:"agencyteam",staffRoles:["account","analyst","producer"]},
- {title:"Многоэтапная кампания",desc:"Ведущая команда агентства координирует несколько этапов крупного клиентского контракта.",reward:2200,duration:360000,icon:"📑",requires:"agencylarge",staffRoles:["account","creative","producer"]},
- {title:"Поток заявок в IT-службу",desc:"Разобрать очередь обращений, диагностировать проблемы и восстановить работу сотрудников.",reward:900,duration:150000,icon:"🛠️",requires:"itservice",requiresBuilding:"itservice",itContract:true},
- {title:"Прототип цифрового продукта",desc:"Разработать и проверить прототип для клиента: интерфейс, логика и тестирование.",reward:1550,duration:240000,icon:"⌨️",requires:"itdev",requiresBuilding:"itdev",itContract:true},
- {title:"Миграция инфраструктуры",desc:"Перенести сервисы, настроить резервирование и провести нагрузочные проверки.",reward:2400,duration:330000,icon:"🖥️",requires:"itinfra",requiresBuilding:"itinfra",itContract:true},
- {title:"Реагирование на киберинцидент",desc:"Изолировать угрозу, проверить журналы и восстановить защищённый контур клиента.",reward:3600,duration:420000,icon:"🛡️",requires:"itsec",requiresBuilding:"itsec",itContract:true}
+ econContract({title:"Обслуживание сети",desc:"Проверить корпоративную сеть и устранить мелкие неполадки.",reward:220,duration:180000,icon:"🖥️"}),
+ econContract({title:"Настройка рабочих мест",desc:"Подготовить оборудование для нового отдела.",reward:340,duration:270000,icon:"🧰"}),
+ econContract({title:"Срочный аудит",desc:"Провести экспресс-проверку инфраструктуры.",reward:520,duration:360000,icon:"🔍"}),
+ econContract({title:"Оптимизация сервера",desc:"Настроить сервер и улучшить стабильность.",reward:720,duration:480000,icon:"🗄️"}),
+ econContract({title:"Небольшой клиентский проект",desc:"Выполнить разовую задачу для внешнего заказчика.",reward:420,duration:300000,icon:"📑"}),
+ econContract({title:"Креативная концепция",desc:"Роль креативщика: разработать идею и визуальное направление клиентской кампании.",reward:550,duration:360000,icon:"🎨",requires:"agency",staffRoles:["creative"]}),
+ econContract({title:"Клиентская кампания",desc:"Роль аккаунт-менеджера: согласовать задачи клиента и подготовить кампанию к запуску.",reward:700,duration:420000,icon:"🤝",requires:"agency",staffRoles:["account","creative"]}),
+ econContract({title:"Анализ аудитории",desc:"Роль аналитика: изучить целевую аудиторию и подготовить рекомендации для проекта.",reward:600,duration:390000,icon:"📊",requires:"agency",staffRoles:["analyst"]}),
+ econContract({title:"Командный запуск проекта",desc:"Команда агентства распределяет задачи и проводит запуск клиентского проекта.",reward:950,duration:540000,icon:"👥",requires:"agencyteam",staffRoles:["account","analyst","producer"]}),
+ econContract({title:"Многоэтапная кампания",desc:"Ведущая команда агентства координирует несколько этапов крупного клиентского контракта.",reward:1500,duration:720000,icon:"📑",requires:"agencylarge",staffRoles:["account","creative","producer"]}),
+ econContract({title:"Поток заявок в IT-службу",desc:"Разобрать очередь обращений, диагностировать проблемы и восстановить работу сотрудников.",reward:620,duration:300000,icon:"🛠️",requires:"itservice",requiresBuilding:"itservice",itContract:true}),
+ econContract({title:"Прототип цифрового продукта",desc:"Разработать и проверить прототип для клиента: интерфейс, логика и тестирование.",reward:1100,duration:480000,icon:"⌨️",requires:"itdev",requiresBuilding:"itdev",itContract:true}),
+ econContract({title:"Миграция инфраструктуры",desc:"Перенести сервисы, настроить резервирование и провести нагрузочные проверки.",reward:1700,duration:660000,icon:"🖥️",requires:"itinfra",requiresBuilding:"itinfra",itContract:true}),
+ econContract({title:"Реагирование на киберинцидент",desc:"Изолировать угрозу, проверить журналы и восстановить защищённый контур клиента.",reward:2400,duration:840000,icon:"🛡️",requires:"itsec",requiresBuilding:"itsec",itContract:true})
 ];
 function businessITCount(type){return companyAllObjects().filter(o=>o.type===type).length;}
 function businessITContractBonus(o){if(!o?.itContract)return {reward:0,speed:0,built:0};const p=Array.isArray(state.developmentProgress)?state.developmentProgress:[],built=businessITCount(o.requiresBuilding),reward=Math.min(.28,built*.06+(p.includes("it") ? .08 : 0)+(p.includes("stage8") ? .04 : 0)),speed=Math.min(.22,built*.05+(p.includes("itinfra") ? .05 : 0)+(p.includes("itsec") ? .04 : 0));return {reward,speed,built};}
@@ -1881,7 +1886,7 @@ function businessForceRefresh(){
  businessRefreshOffers(true);
  officeAudio?.play("ui");updateUI();toast("Контракты обновлены досрочно · −"+money(fee));
 }
-function developmentBusinessMultiplier(){const p=Array.isArray(state.developmentProgress)?state.developmentProgress:[];if(!p.includes("stage2"))return 1;let m=1;if(p.includes("stage3"))m+=.15;if(p.includes("stage4"))m+=.15;if(p.includes("stage5"))m+=.10;if(p.includes("stage7"))m+=.05;if(p.includes("stage8"))m+=.08;if(p.includes("stage9"))m+=.10;if(p.includes("stage10"))m+=.15;const branch={it:.08,media:.12,agency:.08,trade:.12,invest:.10};["it","media","agency","trade","invest"].forEach(k=>{if(p.includes(k))m+=branch[k];});const levels=["itservice","itdev","itinfra","itsec","mediaads","mediastudio","agencyteam","agencylarge","trademarket","investportfolio"];levels.forEach(id=>{if(p.includes(id))m+=.04;});return m;}
+function developmentBusinessMultiplier(){const p=Array.isArray(state.developmentProgress)?state.developmentProgress:[];if(window.OfficeEconomyConfig?.getDevelopmentBusinessMultiplier)return window.OfficeEconomyConfig.getDevelopmentBusinessMultiplier(p);if(!p.includes("stage2"))return 1;let m=1;if(p.includes("stage3"))m+=.06;if(p.includes("stage4"))m+=.06;if(p.includes("stage5"))m+=.05;if(p.includes("stage7"))m+=.03;if(p.includes("stage8"))m+=.04;if(p.includes("stage9"))m+=.05;if(p.includes("stage10"))m+=.07;const branch={it:.04,media:.06,agency:.04,trade:.06,invest:.05};["it","media","agency","trade","invest"].forEach(k=>{if(p.includes(k))m+=branch[k];});const levels=["itservice","itdev","itinfra","itsec","mediaads","mediastudio","agencyteam","agencylarge","trademarket","investportfolio"];levels.forEach(id=>{if(p.includes(id))m+=.02;});return m;}
 function businessAccept(id){
  if(businessMutationBlocked())return;
  const p=Array.isArray(state.developmentProgress)?state.developmentProgress:[];if(!p.includes("stage2")){toast("Сначала откройте этап II «Первые заказы» на карте развития");go("development");developmentSelectNode("stage2");return;}
@@ -1935,20 +1940,20 @@ function businessClaimExtra2(){
  companyRecordReceipt(a.reward);b.completed=(Number(b.completed)||0)+1;b.completedStreak=Math.min(6,(Number(b.completedStreak)||0)+1);businessRecordClientSuccess(a,b);b.extraActive2=null;save();syncPlayer(false);updateUI();businessRender();officeAudio?.play("cash");spawnFloatingReward?.(Math.max(2,currentGridSize()/2),Math.max(2,currentGridSize()/2),"+"+money(a.reward),"gold");toast("Третий контракт завершён: +"+money(a.reward));officeTelegramNotify("contract_complete","bonus-contract-extra2-"+String(a.id||a.finishAt));haptic();
 }
 const AGENCY_STAFF_ROLES=[
- {id:"creative",name:"Креативщик",icon:"🎨",desc:"Готовит макеты в студии. Дополнительно +4% к оплате назначенного проекта.",cost:750,requires:"agency",color:0x9b70d8},
- {id:"account",name:"Аккаунт-менеджер",icon:"🤝",desc:"Согласует бриф с клиентом. Сокращает срок назначенного проекта ещё на 4%.",cost:900,requires:"agencyteam",color:0x4f9fb3},
- {id:"analyst",name:"Аналитик",icon:"📊",desc:"Сверяет данные у рабочих мест. Ещё +2% к оплате и −1% ко времени проекта.",cost:850,requires:"agencyteam",color:0x65a87b},
- {id:"producer",name:"Продюсер проектов",icon:"🗂️",desc:"Координирует команду. Ещё −3% ко времени и +2% к оплате проекта.",cost:1600,requires:"agencylarge",color:0xc89a4e}
+ {id:"creative",name:"Креативщик",icon:"🎨",desc:"Готовит макеты в студии. Дополнительно +4% к оплате назначенного проекта.",cost:window.OfficeEconomyConfig?.AGENCY_STAFF_COSTS?.creative||4500,requires:"agency",color:0x9b70d8},
+ {id:"account",name:"Аккаунт-менеджер",icon:"🤝",desc:"Согласует бриф с клиентом. Сокращает срок назначенного проекта ещё на 4%.",cost:window.OfficeEconomyConfig?.AGENCY_STAFF_COSTS?.account||7500,requires:"agencyteam",color:0x4f9fb3},
+ {id:"analyst",name:"Аналитик",icon:"📊",desc:"Сверяет данные у рабочих мест. Ещё +2% к оплате и −1% ко времени проекта.",cost:window.OfficeEconomyConfig?.AGENCY_STAFF_COSTS?.analyst||7000,requires:"agencyteam",color:0x65a87b},
+ {id:"producer",name:"Продюсер проектов",icon:"🗂️",desc:"Координирует команду. Ещё −3% ко времени и +2% к оплате проекта.",cost:window.OfficeEconomyConfig?.AGENCY_STAFF_COSTS?.producer||16000,requires:"agencylarge",color:0xc89a4e}
 ];
 function businessAgencyStaff(){const b=businessEnsure();if(!Array.isArray(b.agencyStaff))b.agencyStaff=[];return b.agencyStaff;}
 function businessBranchState(){const b=businessEnsure();if(!b.branchOps||typeof b.branchOps!=="object")b.branchOps={media:null,trade:null,invest:null,staff:[],stats:{campaigns:0,audience:0,trades:0,tradeProfit:0,investments:0,investProfit:0}};if(!Array.isArray(b.branchOps.staff))b.branchOps.staff=[];const s=b.branchOps.stats||{};b.branchOps.stats={campaigns:Number(s.campaigns)||0,audience:Number(s.audience)||0,trades:Number(s.trades)||0,tradeProfit:Number(s.tradeProfit)||0,investments:Number(s.investments)||0,investProfit:Number(s.investProfit)||0};return b.branchOps;}
 const BUSINESS_BRANCH_STAFF_ROLES=[
- {id:"media_strategist",kind:"media",name:"Медиастратег",icon:"📣",desc:"Планирует рекламу на медиастанции. Ещё +6% к охвату кампаний.",cost:1100,requires:"mediaads",objectType:"media_ads",color:0x9b70d8},
- {id:"content_producer",kind:"media",name:"Контент-продюсер",icon:"🎬",desc:"Снимает в студии. Ещё +5% к оплате медиапроектов.",cost:1800,requires:"mediastudio",objectType:"media_studio",color:0xc58b55},
- {id:"trader",kind:"trade",name:"Трейдер",icon:"📈",desc:"Повышает вероятность прибыльной сделки",cost:1450,requires:"trademarket",objectType:"trade_terminal",color:0x42a88a},
- {id:"risk_analyst",kind:"trade",name:"Риск-аналитик",icon:"🧮",desc:"Снижает возможный размер убытка",cost:2100,requires:"trademarket",objectType:"trade_terminal",color:0x5b91c9},
- {id:"investment_analyst",kind:"invest",name:"Инвестиционный аналитик",icon:"📊",desc:"Повышает вероятность успешной инвестиции",cost:1900,requires:"investportfolio",objectType:"invest_terminal",color:0x65a87b},
- {id:"portfolio_manager",kind:"invest",name:"Портфельный управляющий",icon:"💼",desc:"Снижает убыток и повышает шанс успеха",cost:2600,requires:"investportfolio",objectType:"invest_terminal",color:0xc89a4e}
+ {id:"media_strategist",kind:"media",name:"Медиастратег",icon:"📣",desc:"Планирует рекламу на медиастанции. Ещё +6% к охвату кампаний.",cost:window.OfficeEconomyConfig?.BRANCH_STAFF_COSTS?.media_strategist||8000,requires:"mediaads",objectType:"media_ads",color:0x9b70d8},
+ {id:"content_producer",kind:"media",name:"Контент-продюсер",icon:"🎬",desc:"Снимает в студии. Ещё +5% к оплате медиапроектов.",cost:window.OfficeEconomyConfig?.BRANCH_STAFF_COSTS?.content_producer||16000,requires:"mediastudio",objectType:"media_studio",color:0xc58b55},
+ {id:"trader",kind:"trade",name:"Трейдер",icon:"📈",desc:"Повышает вероятность прибыльной сделки",cost:window.OfficeEconomyConfig?.BRANCH_STAFF_COSTS?.trader||11000,requires:"trademarket",objectType:"trade_terminal",color:0x42a88a},
+ {id:"risk_analyst",kind:"trade",name:"Риск-аналитик",icon:"🧮",desc:"Снижает возможный размер убытка",cost:window.OfficeEconomyConfig?.BRANCH_STAFF_COSTS?.risk_analyst||18000,requires:"trademarket",objectType:"trade_terminal",color:0x5b91c9},
+ {id:"investment_analyst",kind:"invest",name:"Инвестиционный аналитик",icon:"📊",desc:"Повышает вероятность успешной инвестиции",cost:window.OfficeEconomyConfig?.BRANCH_STAFF_COSTS?.investment_analyst||17000,requires:"investportfolio",objectType:"invest_terminal",color:0x65a87b},
+ {id:"portfolio_manager",kind:"invest",name:"Портфельный управляющий",icon:"💼",desc:"Снижает убыток и повышает шанс успеха",cost:window.OfficeEconomyConfig?.BRANCH_STAFF_COSTS?.portfolio_manager||28000,requires:"investportfolio",objectType:"invest_terminal",color:0xc89a4e}
 ];
 function businessBranchStaff(){return businessBranchState().staff;}
 function businessBranchStaffHire(roleId){if(businessMutationBlocked())return;const role=BUSINESS_BRANCH_STAFF_ROLES.find(r=>r.id===roleId);if(!role)return;const staff=businessBranchStaff(),p=state.developmentProgress||[];if(staff.some(x=>x.role===roleId)){toast("Этот специалист уже нанят");return;}if(!p.includes(role.requires)||!businessBranchHas(role.objectType)){toast("Откройте узел развития и постройте соответствующее рабочее место");go("development");developmentSelectNode(role.requires);return;}if(staff.length>=6){toast("Команда специализаций заполнена · максимум 6 сотрудников");return;}if(state.balance<role.cost){toast("Недостаточно средств для найма");return;}staff.push({id:"branch_"+role.id+"_"+Date.now().toString(36),role:roleId,assigned:true,hiredAt:Date.now()});state.balance-=role.cost;save();updateUI();businessRender();toast("Нанят специалист: "+role.name);haptic();}
@@ -2296,7 +2301,8 @@ function incomeFor(layout,tier=floorTier,at=Date.now(),demandUtilization=1){
    stress:controller?.stress??sim.stress??0
   });
   const career=window.OfficeEconomy.employeeCareerLevel?.(o.employeeCareer?.xp||0)||1;
-  const skilledFactor=Math.min(1.25,factor*(1+(career-1)*.05));
+  const trainCfg=window.OfficeEconomyConfig?.TRAINING_CONFIG||{careerIncomeStep:0.03,maxCareerMult:1.15};
+  const skilledFactor=Math.min(trainCfg.maxCareerMult,factor*(1+(career-1)*trainCfg.careerIncomeStep));
   productivityCache.set(o,skilledFactor);return skilledFactor;
  };
  layout.forEach(o=>{
@@ -2314,17 +2320,21 @@ function incomeFor(layout,tier=floorTier,at=Date.now(),demandUtilization=1){
   }else{
    layout.forEach(o=>{if(o===d)return;const dist=Math.abs(o.x-d.x)+Math.abs(o.y-d.y);if(dist<=1){if(o.type==="coffee")bonus+=.25*(1+Math.max(0,Math.min(3,(Number(o.level)||1)-1))*.2);if(o.type==="server")bonus+=.15*(1+Math.max(0,(o.level||1)-1)*.1);}});
   }
-  const deskBase=(TYPES.desk?.base||15)+(Number(d.baseBonus)||0);
+  const deskBase=(TYPES.desk?.base||4)+(Number(d.baseBonus)||0);
   sum+=deskBase*bonus*employeeOutput(d)*demandUtilization;
  });
  const tierMult=FLOORS[Math.max(0,Math.min(4,Number(tier)||0))].incomeMult;let devMult=1;
  if(isCompanyLayout){
   const p=Array.isArray(state.developmentProgress)?state.developmentProgress:[];
-  if(p.includes("stage3"))devMult+=.10;if(p.includes("stage4")&&layout.filter(o=>o.type==="desk").length>=3)devMult+=.08;if(p.includes("stage5"))devMult+=.10;if(p.includes("stage7"))devMult+=.05;if(p.includes("stage8"))devMult+=.08;if(p.includes("stage9"))devMult+=.10;if(p.includes("stage10"))devMult+=.15;
-  const branchBonuses={it:.08,media:.05,agency:.06,trade:.08,invest:.07};
-  ["it","media","agency","trade","invest"].forEach(id=>{if(p.includes(id))devMult+=branchBonuses[id];});
-  const levels=["itservice","itdev","itinfra","itsec","mediaads","mediastudio","agencyteam","agencylarge","trademarket","investportfolio"];
-  levels.forEach(id=>{if(p.includes(id))devMult+=.025;});
+  const floorDeskCount=layout.filter(o=>o.type==="desk").length;
+  if(window.OfficeEconomyConfig?.getDevelopmentIncomeMultiplier){devMult=window.OfficeEconomyConfig.getDevelopmentIncomeMultiplier(p,floorDeskCount);}
+  else{
+   if(p.includes("stage3"))devMult+=.04;if(p.includes("stage4")&&floorDeskCount>=3)devMult+=.03;if(p.includes("stage5"))devMult+=.04;if(p.includes("stage7"))devMult+=.03;if(p.includes("stage8"))devMult+=.04;if(p.includes("stage9"))devMult+=.05;if(p.includes("stage10"))devMult+=.06;
+   const branchBonuses={it:.03,media:.02,agency:.025,trade:.03,invest:.025};
+   ["it","media","agency","trade","invest"].forEach(id=>{if(p.includes(id))devMult+=branchBonuses[id];});
+   const levels=["itservice","itdev","itinfra","itsec","mediaads","mediastudio","agencyteam","agencylarge","trademarket","investportfolio"];
+   levels.forEach(id=>{if(p.includes(id))devMult+=.012;});
+  }
  }
  const comfort=floorSynergies?.comfort;
  const comfortMult=1+(Number(comfort?.comfortIncomeBonus)||0)+(Number(comfort?.setBonus)||0)+window.OfficeSystems.floorTeam(layout).total/100;
@@ -2342,20 +2352,72 @@ function activeFloorSynergySummary(){
  const totalPct=team.total+Math.round(((Number(comfort.comfortIncomeBonus)||0)+(Number(comfort.setBonus)||0))*100)+managerPct;
  return {comfort,team,managerCount,managerPct,totalPct:Math.round(totalPct*100)/100};
 }
+function formatEconomyPayback(sec){
+ const s=Math.max(0,Math.round(Number(sec)||0));
+ if(!s||!Number.isFinite(s))return "";
+ if(s<60)return "~"+s+" с";
+ if(s<3600)return "~"+Math.round(s/60)+" м";
+ if(s<172800)return "~"+(s/3600).toFixed(1)+" ч";
+ return "~"+(s/86400).toFixed(1)+" д";
+}
+function currentFloorIncomeMultiplier(layout,at=Date.now()){
+ const list=Array.isArray(layout)?layout:(currentLayout()||[]);
+ const tierMult=FLOORS[Math.max(0,Math.min(4,Number(floorTier)||0))]?.incomeMult||1;
+ const p=Array.isArray(state.developmentProgress)?state.developmentProgress:[];
+ const floorDeskCount=list.filter(o=>o&&o.type==="desk").length;
+ let devMult=1;
+ if(window.OfficeEconomyConfig?.getDevelopmentIncomeMultiplier){devMult=window.OfficeEconomyConfig.getDevelopmentIncomeMultiplier(p,floorDeskCount);}
+ else{if(p.includes("stage3"))devMult+=.04;if(p.includes("stage4")&&floorDeskCount>=3)devMult+=.03;if(p.includes("stage5"))devMult+=.04;}
+ const synCtx=window.OfficeEconomy?.createSynergyContext?.(list);
+ const comfort=synCtx?.comfort;
+ const teamBonus=window.OfficeSystems?.floorTeam?(window.OfficeSystems.floorTeam(list).total/100):0;
+ const comfortMult=1+(Number(comfort?.comfortIncomeBonus)||0)+(Number(comfort?.setBonus)||0)+teamBonus;
+ const growthMult=officeGrowthBenefits(at).incomeMultiplier||1;
+ const endgameMult=endgameModifiers().incomeMultiplier||1;
+ const cyberMult=(!state.viewing&&(cyberSecurityState.activeDebuffs.ddosUntil||0)>at)?0.7:1;
+ return Math.max(0,tierMult*devMult*comfortMult*growthMult*endgameMult*cyberMult);
+}
+function companyObjectCountByType(type){const cfg=window.OfficeEconomyConfig;if(cfg?.getOwnedCountByType)return cfg.getOwnedCountByType(floorLayouts,type);return companyAllObjects().filter(o=>o&&o.type===type).length;}
+function companyDynamicObjectCost(type,discount=endgameModifiers().furnitureDiscount){const cfg=window.OfficeEconomyConfig;if(cfg?.getDynamicObjectCost)return cfg.getDynamicObjectCost(type,companyObjectCountByType(type),discount);return officeEndgameFurnitureCost(TYPES[type]?.cost||0);}
+function companyObjectSellRefund(type,discount=endgameModifiers().furnitureDiscount){const cfg=window.OfficeEconomyConfig;if(cfg?.getObjectSellRefund)return cfg.getObjectSellRefund(type,companyObjectCountByType(type),discount);return Math.max(1,Math.floor(officeEndgameFurnitureCost(TYPES[type]?.cost||0)*.55));}
+function companyUpgradeCost(type,level,discount=endgameModifiers().furnitureDiscount){const cfg=window.OfficeEconomyConfig;if(cfg?.getUpgradeCost)return cfg.getUpgradeCost(type,level,discount);return officeEndgameFurnitureCost(Math.floor((TYPES[type]?.cost||0)*(.65+Math.max(1,Number(level)||1)*.45)));}
+function companyTrainingCost(baseSalary,careerLevel){const cfg=window.OfficeEconomyConfig;if(cfg?.getTrainingCost)return cfg.getTrainingCost(baseSalary,careerLevel);return 1200*Math.max(1,Number(careerLevel)||1)+Math.round((Number(baseSalary)||0)*220);}
 function updateLiveShopChips(){
  const root=$("shop");if(!root)return;
- const currentIncome=companyIncomeFor(),layout=currentLayout()||[],demand=businessDemandProfile();
+ const layout=currentLayout()||[],demand=businessDemandProfile(),mult=currentFloorIncomeMultiplier(layout);
  root.querySelectorAll(".item[data-type]").forEach(card=>{
   const type=card.dataset.type,def=TYPES[type];if(!def)return;
+  const owned=companyObjectCountByType(type);
+  const effectiveCost=devFreeBuild?0:companyDynamicObjectCost(type);
+  const priceEl=card.querySelector("strong");
+  if(priceEl){
+   priceEl.textContent=devFreeBuild?"$0":money(effectiveCost);
+   priceEl.title=owned>0?"Динамическая цена (уже куплено: "+owned+")":"Базовая цена";
+  }
+  let badge=card.querySelector(".shop-owned-badge");
+  if(!badge){badge=document.createElement("span");badge.className="shop-owned-badge";card.appendChild(badge);}
+  if(owned>0){
+   badge.textContent="×"+owned;
+   badge.style.display="inline-flex";
+  }else{
+   badge.textContent="";
+   badge.style.display="none";
+  }
+  const base=Number(def.base)||0;
+  const smallEl=card.querySelector("small");
+  if(smallEl&&base>0){
+   const updatedText=smallEl.textContent.replace(/\+\$[\d\s\u00a0.,]+\/сек/g,"+$"+base.toLocaleString("ru-RU")+"/сек");
+   if(updatedText!==smallEl.textContent)smallEl.textContent=updatedText;
+  }
   let chip=card.querySelector(".shop-roi-chip");
   if(!chip){chip=document.createElement("span");chip.className="shop-roi-chip";card.appendChild(chip);}
-  const effectiveCost=officeEndgameFurnitureCost(def.cost);
-  const base=Number(def.base)||0;
   let label="";
   if(base>0){
-   const approxDelta=base*(type==="desk"?Math.max(.5,demand.utilization):1);
-   const sec=window.OfficeEconomy?.calculatePaybackSeconds?.(effectiveCost,approxDelta);
-   if(sec&&sec<7200)label=sec>=60?"⏱ Окупаемость ~"+Math.round(sec/60)+" м":"⏱ Окупаемость ~"+sec+" с";
+   const effDelta=base*(type==="desk"?Math.max(.25,demand.utilization):1)*mult;
+   const rateTxt="+"+moneyRate(effDelta)+"/с";
+   const sec=effectiveCost>0?window.OfficeEconomy?.calculatePaybackSeconds?.(effectiveCost,effDelta):null;
+   const pb=sec?formatEconomyPayback(sec):"";
+   label=pb?rateTxt+" · ⏱ "+pb:rateTxt;
   }else if(type==="coffee"){
    label="☕ +25% соседним IT";
   }else if(type==="manager"){
@@ -7422,17 +7484,18 @@ function startThreeRenderLoop(){
 function stopThreeRenderLoop(){threeRenderLoopEnabled=false;threeLastScheduledRenderAt=0;threeLastRafAt=0;threeRenderAccumulator=0;if(threeRenderRaf){cancelAnimationFrame(threeRenderRaf);threeRenderRaf=0;}}
 function requestThreeRender(){if(!window.__officeGrowth3DActive&&threeRenderer&&(floorPageActive||towerOverviewActive)&&!document.hidden&&!document.body.classList.contains("tower-battle-open"))startThreeRenderLoop();}
 
+const ACH_REWARDS=window.OfficeEconomyConfig?.ACHIEVEMENT_REWARDS||{};
 const OFFICE_ACHIEVEMENTS=[
- {id:"firstDesk",title:"Первое рабочее место",desc:"Постройте первый IT-стол.",icon:"🪑",goal:1,reward:300,progress:()=>state.layout.filter(o=>o.type==="desk").length},
- {id:"teamFive",title:"Команда мечты",desc:"Наберите пять рабочих мест.",icon:"👥",goal:5,reward:1200,progress:()=>state.layout.filter(o=>o.type==="desk").length},
- {id:"serverRoom",title:"Сердце инфраструктуры",desc:"Установите серверную стойку.",icon:"🖥️",goal:1,reward:500,progress:()=>state.layout.filter(o=>o.type==="server").length},
- {id:"firstUpgrade",title:"Развитие технологий",desc:"Улучшите любой объект хотя бы один раз.",icon:"⬆️",goal:1,reward:450,progress:()=>state.layout.filter(o=>Number(o.level||1)>1).length},
- {id:"firstExpansion",title:"Выше только небо",desc:"Откройте второй уровень компании.",icon:"🏢",goal:1,reward:2500,progress:()=>floorTier>=1?1:0},
- {id:"quarterMillion",title:"Первые большие деньги",desc:"Заработайте суммарно $100 000.",icon:"💰",goal:100000,reward:5000,progress:()=>Math.floor(Number(state.totalEarned)||0)},
- {id:"prestige250",title:"Репутация на высоте",desc:"Достигните 250 очков престижа.",icon:"🏆",goal:250,reward:3000,progress:()=>companyPrestigeFor()}
+ {id:"firstDesk",title:"Первое рабочее место",desc:"Постройте первый IT-стол.",icon:"🪑",goal:1,reward:ACH_REWARDS.firstDesk||180,progress:()=>state.layout.filter(o=>o.type==="desk").length},
+ {id:"teamFive",title:"Команда мечты",desc:"Наберите пять рабочих мест.",icon:"👥",goal:5,reward:ACH_REWARDS.teamFive||900,progress:()=>state.layout.filter(o=>o.type==="desk").length},
+ {id:"serverRoom",title:"Сердце инфраструктуры",desc:"Установите серверную стойку.",icon:"🖥️",goal:1,reward:ACH_REWARDS.serverRoom||450,progress:()=>state.layout.filter(o=>o.type==="server").length},
+ {id:"firstUpgrade",title:"Развитие технологий",desc:"Улучшите любой объект хотя бы один раз.",icon:"⬆️",goal:1,reward:ACH_REWARDS.firstUpgrade||350,progress:()=>state.layout.filter(o=>Number(o.level||1)>1).length},
+ {id:"firstExpansion",title:"Выше только небо",desc:"Откройте второй уровень компании.",icon:"🏢",goal:1,reward:ACH_REWARDS.firstExpansion||1800,progress:()=>floorTier>=1?1:0},
+ {id:"quarterMillion",title:"Первые большие деньги",desc:"Заработайте суммарно $100 000.",icon:"💰",goal:100000,reward:ACH_REWARDS.quarterMillion||3500,progress:()=>Math.floor(Number(state.totalEarned)||0)},
+ {id:"prestige250",title:"Репутация на высоте",desc:"Достигните 250 очков престижа.",icon:"🏆",goal:250,reward:ACH_REWARDS.prestige250||2200,progress:()=>companyPrestigeFor()}
 ];
 function officeDailyDay(){return Math.floor(Date.now()/86400000);}
-function officeDailyStatus(){const daily=state.dailyBonus||{lastClaimDay:-1,streak:0},today=officeDailyDay(),claimed=Number(daily.lastClaimDay)===today,streak=claimed?Math.max(1,Number(daily.streak)||1):(Number(daily.lastClaimDay)===today-1?Math.max(0,Number(daily.streak)||0)+1:1),reward=500+Math.min(6,streak-1)*200;return{claimed,streak,reward};}
+function officeDailyStatus(){const db=window.OfficeEconomyConfig?.DAILY_BONUS||{base:400,streakStep:150,maxStreakSteps:6},daily=state.dailyBonus||{lastClaimDay:-1,streak:0},today=officeDailyDay(),claimed=Number(daily.lastClaimDay)===today,streak=claimed?Math.max(1,Number(daily.streak)||1):(Number(daily.lastClaimDay)===today-1?Math.max(0,Number(daily.streak)||0)+1:1),reward=db.base+Math.min(db.maxStreakSteps,streak-1)*db.streakStep;return{claimed,streak,reward};}
 function officeEmployeeRoster(){
  const roster=[],counts={};
  const add=(name,icon,department,location,status="В офисе",floorId=null,person=null,kind="office",role=null)=>{
@@ -7443,7 +7506,7 @@ function officeEmployeeRoster(){
   const employeeLevel=Math.max(1,Number(person?.level)||1);
   const wageFactor=kind==="office"?1+(employeeLevel-1)*.08+(career.level-1)*.025:1+(career.level-1)*.035;
   const salaryRate=Math.round(baseSalary*wageFactor*100)/100;
-  const trainingCost=baseSalary>0?1200*career.level+Math.round(baseSalary*220):0;
+  const trainingCost=baseSalary>0?companyTrainingCost(baseSalary,career.level):0;
   const dismissalCost=0;
   const staffId=kind==="office"?String(person?.id||[person?.type,person?.x,person?.y].join(":")):String(person?.id||"");
   const base=(TYPES[person?.type]?.base||0)+(Number(person?.baseBonus)||0);
@@ -7513,7 +7576,7 @@ function officeTrainCompanyStaff(kind,id,floor=null){
  }
  if(!person||!salary)return;
  person.employeeCareer=person.employeeCareer&&typeof person.employeeCareer==="object"?person.employeeCareer:{xp:0};
- const career=person.employeeCareer,progress=window.OfficeEconomy.employeeCareerProgress(career),cost=1200*progress.level+Math.round(salary*220);
+ const career=person.employeeCareer,progress=window.OfficeEconomy.employeeCareerProgress(career),cost=companyTrainingCost(salary,progress.level);
  if(progress.maxed){toast("Сотрудник уже достиг максимального уровня квалификации");return;}
  if(state.balance<cost){toast("Для обучения требуется "+money(cost));return;}
  const from=window.OfficeEconomy.EMPLOYEE_CAREER_XP[progress.level-1]||0,to=window.OfficeEconomy.EMPLOYEE_CAREER_XP[progress.level]||from;
@@ -9514,13 +9577,13 @@ function handleRoomTap(e){
  if(state.sellMode){
   if(i>=0){
    if(pendingSellEntity!==picked){pendingSellEntity=picked;toast("Объект выделен. Нажмите по нему ещё раз для подтверждения продажи.");draw();return;}
-   pendingSellEntity=null;const o=picked,refund=Math.floor(TYPES[o.type].cost*.5),controller=threeOfficeControllers.get(o),sysCtrl=sysadminControllers.get(o);if(controller){controller.dispose();threeOfficeControllers.delete(o);}if(sysCtrl){sysCtrl.dispose(false);sysadminControllers.delete(o);}if(o.type==="desk")delete cyberSecurityState.activeDebuffs.blockedDesks[o.id];state.layout.splice(i,1);officeReconcileNavigationOnLayoutChange();animateSale(o);companyRecordReceipt(refund,false);save();updateUI();officeAudio?.play("cash");spawnFloatingReward?.(o.x+.5,o.y+.5,"+"+money(refund),"gold");toast("Объект продан · возвращено "+money(refund));
+   pendingSellEntity=null;const o=picked,refund=companyObjectSellRefund(o.type),controller=threeOfficeControllers.get(o),sysCtrl=sysadminControllers.get(o);if(controller){controller.dispose();threeOfficeControllers.delete(o);}if(sysCtrl){sysCtrl.dispose(false);sysadminControllers.delete(o);}if(o.type==="desk")delete cyberSecurityState.activeDebuffs.blockedDesks[o.id];state.layout.splice(i,1);officeReconcileNavigationOnLayoutChange();animateSale(o);companyRecordReceipt(refund,false);save();updateUI();officeAudio?.play("cash");spawnFloatingReward?.(o.x+.5,o.y+.5,"+"+money(refund),"gold");toast("Объект продан · возвращено "+money(refund));
   }else{pendingSellEntity=null;clearSellHighlight();toast("Наведите на объект для продажи");}
   draw();return;
  }
  pendingSellEntity=null;
 
- if(state.selected){if(i>=0){toast("Нажмите по объекту или выберите свободное место");return;}if(!buildFootprintValid(state.selected,c.x,c.y,state.rotation)){officeAudio?.play("error");toast("Предмет пересекается с другим объектом или выходит за границы этажа");return;}const movingEmployee=state.layout.some(o=>{if(o.type!=="desk")return false;const rt=employeeMotion.get(employeeKey(o));return rt&&rt.state==="walk"&&rt.pos.x>=c.x&&rt.pos.x<c.x+.5&&rt.pos.y>=c.y&&rt.pos.y<c.y+.5;});if(movingEmployee){toast("Сотрудник проходит по этой клетке");return;}const t=TYPES[state.selected];if(!devFreeBuild&&state.balance<t.cost){officeAudio?.play("error");toast("Недостаточно средств");return;}if(!devFreeBuild)state.balance-=t.cost;state.layout.push({id:makeCyberObjectId(),type:state.selected,x:c.x,y:c.y,rot:state.rotation,level:(state.selected==="security"||state.selected==="sysadmin")?1:undefined});save();state.selected=null;closeShop();updateUI();officeAudio?.play("build");spawnFloatingReward?.(c.x+.5,c.y+.5,t.name,"cyan");haptic();toast(t.name+" установлен");finishPlacement(state.layout.at(-1));draw();return;}
+ if(state.selected){if(i>=0){toast("Нажмите по объекту или выберите свободное место");return;}if(!buildFootprintValid(state.selected,c.x,c.y,state.rotation)){officeAudio?.play("error");toast("Предмет пересекается с другим объектом или выходит за границы этажа");return;}const movingEmployee=state.layout.some(o=>{if(o.type!=="desk")return false;const rt=employeeMotion.get(employeeKey(o));return rt&&rt.state==="walk"&&rt.pos.x>=c.x&&rt.pos.x<c.x+.5&&rt.pos.y>=c.y&&rt.pos.y<c.y+.5;});if(movingEmployee){toast("Сотрудник проходит по этой клетке");return;}const t=TYPES[state.selected],dynCost=companyDynamicObjectCost(state.selected);if(!devFreeBuild&&state.balance<dynCost){officeAudio?.play("error");toast("Недостаточно средств");return;}if(!devFreeBuild)state.balance-=dynCost;state.layout.push({id:makeCyberObjectId(),type:state.selected,x:c.x,y:c.y,rot:state.rotation,level:(state.selected==="security"||state.selected==="sysadmin")?1:undefined});save();state.selected=null;closeShop();updateUI();officeAudio?.play("build");spawnFloatingReward?.(c.x+.5,c.y+.5,t.name,"cyan");haptic();toast(t.name+" установлен");finishPlacement(state.layout.at(-1));draw();return;}
  if(i>=0){officeAudio?.play("tap");showUpgradeCard(i);return;}
  if(currentGridSize()>=11){quickBuildCell={x:c.x,y:c.y};$("shop").classList.add("open");toast("Выберите объект — предпросмотр откроется в малой клетке "+(Math.floor(c.x*2)+1)+", "+(Math.floor(c.y*2)+1));return;}
  toast("Выберите действие или объект в магазине");
@@ -9624,7 +9687,7 @@ const DEVELOPMENT_NODES=[
 ];
 const DEVELOPMENT_EDGES=[["root","stage1"],["stage1","stage2"],["stage2","stage3"],["stage3","stage4"],["stage4","stage5"],["stage5","it"],["it","itservice"],["itservice","itdev"],["itdev","itinfra"],["itinfra","itsec"],["stage5","media"],["media","mediaads"],["mediaads","mediastudio"],["stage5","agency"],["agency","agencyteam"],["agencyteam","agencylarge"],["stage5","trade"],["trade","trademarket"],["stage5","invest"],["invest","investportfolio"],["stage5","vip_deals"],["itsec","stage6"],["mediastudio","stage6"],["agencylarge","stage6"],["trademarket","stage6"],["investportfolio","stage6"],["stage6","stage7"],["stage7","stage8"],["stage8","stage9"],["stage9","stage10"]];
 let developmentSelectedNode=(()=>{try{const saved=localStorage.getItem("office_dev_selected_node");return saved&&saved!=="root"?saved:"stage2";}catch(e){return "stage2";}})();
-const DEVELOPMENT_COSTS={stage2:500,stage3:1500,stage4:3500,stage5:8000,stage6:12000,it:3000,media:3000,agency:3000,trade:3000,invest:3000,itservice:1800,itdev:2800,itinfra:4500,itsec:7000,mediaads:1800,mediastudio:3500,agencyteam:1800,agencylarge:4000,trademarket:1800,investportfolio:2500,vip_deals:16000,stage7:25000,stage8:60000,stage9:120000,stage10:250000};
+const DEVELOPMENT_COSTS=window.OfficeEconomyConfig?.DEVELOPMENT_COSTS?{...window.OfficeEconomyConfig.DEVELOPMENT_COSTS}:{stage2:450,stage3:1200,stage4:18000,stage5:120000,stage6:600000,it:75000,media:75000,agency:75000,trade:75000,invest:75000,itservice:45000,itdev:110000,itinfra:260000,itsec:600000,mediaads:50000,mediastudio:140000,agencyteam:50000,agencylarge:150000,trademarket:70000,investportfolio:110000,vip_deals:320000,stage7:2500000,stage8:12000000,stage9:65000000,stage10:450000000};
 function developmentMainBranchNodes(){const id=state.developmentSpecialization;return id==="it"?["it","itservice","itdev","itinfra","itsec"]:id==="media"?["media","mediaads","mediastudio"]:id==="agency"?["agency","agencyteam","agencylarge"]:id==="trade"?["trade","trademarket"]:id==="invest"?["invest","investportfolio"]:[];}
 function developmentMainBranchComplete(progress=state.developmentProgress){const p=new Set(Array.isArray(progress)?progress:[]),nodes=developmentMainBranchNodes();return !!state.developmentSpecialization&&nodes.length>0&&nodes.every(id=>p.has(id));}
 function developmentNormalizeProgress(progress){const known=new Set(DEVELOPMENT_NODES.map(n=>n.id)),owned=new Set(["root","stage1"]);(Array.isArray(progress)?progress:[]).forEach(id=>{if(known.has(id))owned.add(id);});
@@ -9878,7 +9941,7 @@ function spawnFloatingReward(gridX,gridZ,text,tone="emerald"){
 function showUpgradeCard(index,slot=0,person=null,role=null){
  delete $("upgradeCard").dataset.insight;
  const o=state.layout[index];if(!o)return;
- const name=TYPES[o.type]?.name||"Объект",level=Math.max(1,Number(o.level)||1),baseCost=officeEndgameFurnitureCost(Math.floor(TYPES[o.type].cost*(.65+level*.45))),freeUpgrade=!!devFreeBuild,cost=freeUpgrade?0:baseCost;
+ const name=TYPES[o.type]?.name||"Объект",level=Math.max(1,Number(o.level)||1),baseCost=companyUpgradeCost(o.type,level),freeUpgrade=!!devFreeBuild,cost=freeUpgrade?0:baseCost,sellRefund=companyObjectSellRefund(o.type);
  const coffee=o.type==="coffee",security=o.type==="security",sysadmin=o.type==="sysadmin",reception=o.type==="reception",upgradeable=o.type==="desk"||coffee||security||sysadmin||reception,maxed=(coffee||security||sysadmin)&&level>=4||reception&&level>=2;
  const mitigation=[0,5,10,15,20][Math.min(4,level)]||0;
  const desc=reception?(level===1?"1 работник на стойке · следующий уровень: 2 работника":"2 работника на стойке · максимальный уровень"):security?"Снижение финансового ущерба "+mitigation+"% · базовая защита +25%":sysadmin?"Ремонтирует IT-столы уровня "+level+" и ниже":coffee?"Бонус: "+(25+Math.min(3,level-1)*5)+"% к доходу соседних IT-столов · энергия 45 сек":((TYPES[o.type].base||0)+(o.baseBonus||0))+"$/сек";
@@ -9928,26 +9991,29 @@ function showUpgradeCard(index,slot=0,person=null,role=null){
  const profile=workerMeta[o.type],objectInfo=objectMeta[o.type]||{},isEmployee=!!profile;
  const career=window.OfficeEconomy.employeeCareerProgress?.(o.employeeCareer||{})||{level:1,progress:0,xp:0,maxed:false};
  const salaryRate=Number(window.OfficeEconomy.EMPLOYEE_SALARIES?.[o.type])||0;
- const trainingCost=1200*career.level+Math.round(salaryRate*220);
+ const trainingCost=companyTrainingCost(salaryRate,career.level);
  const objectComfort=Number(window.OfficeEconomy.COMFORT_POINTS?.[o.type])||0;
- const objectProfile=!isEmployee?'<section class="object-profile"><div class="object-profile-heading"><small>'+escapeHtml(objectInfo.category||"ОБЪЕКТ ОФИСА")+'</small><b>'+escapeHtml(name)+'</b></div><p>'+escapeHtml(objectInfo.description||"Элемент корпоративной инфраструктуры. Используй его в планировке и сочетай с другими объектами, чтобы развивать офис.")+'</p><div class="object-profile-facts"><span><small>Покупка</small><b>'+money(TYPES[o.type]?.cost||0)+'</b></span><span><small>Комфорт</small><b>+'+objectComfort+'</b></span><span><small>Доход</small><b>'+moneyRate(TYPES[o.type]?.base||0)+'/сек</b></span></div><div class="object-profile-effect"><b>'+escapeHtml(objectInfo.effect||"Элемент планировки")+'</b><small>'+escapeHtml(objectInfo.tip||"Размещай с учётом проходов и доступа работников.")+'</small></div></section>':"";
+ const objectProfile=!isEmployee?'<section class="object-profile"><div class="object-profile-heading"><small>'+escapeHtml(objectInfo.category||"ОБЪЕКТ ОФИСА")+'</small><b>'+escapeHtml(name)+'</b></div><p>'+escapeHtml(objectInfo.description||"Элемент корпоративной инфраструктуры. Используй его в планировке и сочетай с другими объектами, чтобы развивать офис.")+'</p><div class="object-profile-facts"><span><small>След. цена</small><b>'+money(companyDynamicObjectCost(o.type))+'</b></span><span><small>Комфорт</small><b>+'+objectComfort+'</b></span><span><small>Доход</small><b>'+moneyRate((Number(TYPES[o.type]?.base)||0)+(Number(o.baseBonus)||0))+'/сек</b></span></div><div class="object-profile-effect"><b>'+escapeHtml(objectInfo.effect||"Элемент планировки")+'</b><small>'+escapeHtml(objectInfo.tip||"Размещай с учётом проходов и доступа работников.")+'</small></div></section>':"";
  const employeeCareerPanel=isEmployee&&salaryRate&&!person?'<div class="employee-career-panel"><div class="employee-career-head"><span>КВАЛИФИКАЦИЯ</span><b>'+career.level+'/6</b></div><div class="employee-career-track"><i style="width:'+(career.progress*100)+'%"></i></div><div class="employee-career-foot"><span>'+Math.floor(career.xp).toLocaleString("ru-RU")+' XP</span><span>Квалификация '+career.level+'/6</span></div>'+(salaryRate>0&&!career.maxed?'<button id="trainWorker" type="button" class="worker-train-btn">Обучить сотрудника · '+money(trainingCost)+'</button>':'<small>Максимальная квалификация</small>')+'</div>':"";
  const phaseLabel=controller?({resting:"Восстанавливает силы",working:"Работает",broken:"Компьютер неисправен",to_coffee:"Идёт за кофе",drinking:"Перерыв · кофе",returning:"Возвращается на место",needTo:"Идёт за едой или водой",needPause:"Восстанавливает потребности",socialChat:"На перерыве",socialTo:"Идёт на перерыв",socialReturning:"Возвращается",needReturning:"Возвращается"}[controller.phase]||"На рабочем месте"):sysadminController?({idle:"На рабочем месте",toDesk:"Направляется к компьютеру",repair:"Ремонтирует оборудование",return:"Возвращается к рабочему месту",incidentToTarget:"Выезд на диагностику",incidentDiagnose:"Диагностирует неисправность",incidentRepair:"Устраняет неисправность"}[sysadminController.phase]||"На рабочему месте"):o.type==="reception"?(employeeCharacters.some(ch=>ch.userData?.state==="listen")?"Общается с посетителем":"Принимает посетителей"):o.type==="manager"?(employeeCharacters.some(ch=>ch.userData?.state==="talk")?"Проводит переговоры":"Координирует офис"):"На рабочем месте";
  const branchCount=o.type.startsWith("agency_")?(Array.isArray(state.businessBonus?.agencyStaff)?state.businessBonus.agencyStaff.length:0):o.type.startsWith("media_")?(businessBranchTeam("media")?.length||0):o.type==="trade_terminal"?(businessBranchTeam("trade")?.length||0):o.type==="invest_terminal"?(businessBranchTeam("invest")?.length||0):o.type.startsWith("it")?(businessBranchTeam("it")?.length||0):0;
  const baseEmployeeCount=window.OfficeEconomy?.EMPLOYEE_SALARIES?.[o.type]!==undefined?(o.type==="reception"&&level>=2?2:1):0,employeeCount=baseEmployeeCount+branchCount;
- const employeeProfile=isEmployee?'<section class="employee-profile"><div class="employee-profile-head"><span class="employee-profile-avatar">'+profile.icon+'</span><div class="employee-profile-identity"><small>'+profile.unit+'</small><b>'+escapeHtml(actorName(person||o,slot))+'</b><span>'+escapeHtml(role?.name||profile.role)+' · Уровень '+level+(o.type==="desk"?" / 4+":security?" / 4":reception?" / 2":"")+' · '+employeeCount+' '+(employeeCount===1?"сотрудник":employeeCount>=2&&employeeCount<=4?"сотрудника":"сотрудников")+'</span></div></div><div class="employee-profile-status"><i></i>'+phaseLabel+'</div>'+(controller?'<div class="employee-profile-metrics"><div><small>Энергия</small><b>'+energy+'%</b><i><em style="width:'+energy+'%"></em></i></div><div><small>Настроение</small><b>'+mood+'%</b><i><em style="width:'+mood+'%"></em></i></div><div><small>Сытость</small><b>'+hunger+'%</b><i><em style="width:'+hunger+'%"></em></i></div><div><small>Вода</small><b>'+thirst+'%</b><i><em style="width:'+thirst+'%"></em></i></div><div><small>Стресс</small><b>'+stress+'%</b><i><em style="width:'+stress+'%"></em></i></div></div>':'<div class="employee-profile-facts"><span><small>Штат</small><b>'+employeeCount+'</b></span><span><small>Уровень</small><b>'+level+'</b></span><span><small>Доход</small><b>'+(Number(TYPES[o.type]?.base)||0)+' $/сек</b></span></div>')+(controller?employeeRelations(o,controller):'<p>'+escapeHtml(role?.desc||profile.description)+'</p>')+'</section>':"";
+ const employeeProfile=isEmployee?'<section class="employee-profile"><div class="employee-profile-head"><span class="employee-profile-avatar">'+profile.icon+'</span><div class="employee-profile-identity"><small>'+profile.unit+'</small><b>'+escapeHtml(actorName(person||o,slot))+'</b><span>'+escapeHtml(role?.name||profile.role)+' · Уровень '+level+(o.type==="desk"?" / 4+":security?" / 4":reception?" / 2":"")+' · '+employeeCount+' '+(employeeCount===1?"сотрудник":employeeCount>=2&&employeeCount<=4?"сотрудника":"сотрудников")+'</span></div></div><div class="employee-profile-status"><i></i>'+phaseLabel+'</div>'+(controller?'<div class="employee-profile-metrics"><div><small>Энергия</small><b>'+energy+'%</b><i><em style="width:'+energy+'%"></em></i></div><div><small>Настроение</small><b>'+mood+'%</b><i><em style="width:'+mood+'%"></em></i></div><div><small>Сытость</small><b>'+hunger+'%</b><i><em style="width:'+hunger+'%"></em></i></div><div><small>Вода</small><b>'+thirst+'%</b><i><em style="width:'+thirst+'%"></em></i></div><div><small>Стресс</small><b>'+stress+'%</b><i><em style="width:'+stress+'%"></em></i></div></div>':'<div class="employee-profile-facts"><span><small>Штат</small><b>'+employeeCount+'</b></span><span><small>Уровень</small><b>'+level+'</b></span><span><small>Доход</small><b>'+((Number(TYPES[o.type]?.base)||0)+(Number(o.baseBonus)||0))+' $/сек</b></span></div>')+(controller?employeeRelations(o,controller):'<p>'+escapeHtml(role?.desc||profile.description)+'</p>')+'</section>':"";
  const syn=window.OfficeEconomy?.calculateObjectSynergies?.(state.layout,o);
  let synergyBox="";
  if(syn){
   const comfortPts=window.OfficeEconomy?.COMFORT_POINTS?.[o.type]||0;
-  const upgradeDelta=(!security&&!sysadmin&&upgradeable&&!maxed)?Math.max(1,Math.floor((TYPES[o.type].base||0)*.15)):0;
-  const paybackSec=upgradeDelta>0?window.OfficeEconomy?.calculatePaybackSeconds?.(cost,upgradeDelta):null;
+  const rawUpgradeDelta=(!security&&!sysadmin&&upgradeable&&!maxed)?(window.OfficeEconomyConfig?.getUpgradeIncomeDelta?window.OfficeEconomyConfig.getUpgradeIncomeDelta(o.type):Math.max(1,Math.floor((TYPES[o.type].base||0)*.12))):0;
+  const upgradeDemand=o.type==="desk"?Math.max(.25,businessDemandProfile().utilization):1;
+  const upgradeSynMult=o.type==="desk"?(1+(Number(syn.receivedBonus)||0)):1;
+  const upgradeEffDelta=rawUpgradeDelta*upgradeSynMult*upgradeDemand*currentFloorIncomeMultiplier(state.layout);
+  const paybackSec=upgradeEffDelta>0&&cost>0?window.OfficeEconomy?.calculatePaybackSeconds?.(cost,upgradeEffDelta):null;
   const facts=[];
   if(o.type==="desk")facts.push("Синергия места: <b>+"+Math.round((syn.receivedBonus||0)*100)+"%</b>");
   if(syn.affectedDesks>0)facts.push("Усилено мест: <b>"+syn.affectedDesks+"</b>");
   if(comfortPts>0)facts.push("Уют этажа: <b>+"+comfortPts+"</b> ("+syn.comfort.score+"/100)");
-  if(upgradeDelta)facts.push("К базовому доходу: <b>+"+money(upgradeDelta)+"/сек</b>");
-  if(paybackSec)facts.push("По базовому доходу: <b>~"+(paybackSec>=60?Math.round(paybackSec/60)+" мин":paybackSec+" сек")+"</b>");
+  if(rawUpgradeDelta>0)facts.push("Прирост апгрейда: <b>+"+moneyRate(upgradeEffDelta)+"/с</b>");
+  if(paybackSec)facts.push("Окупаемость апгрейда: <b>"+formatEconomyPayback(paybackSec)+"</b>");
   if(facts.length)synergyBox='<div class="upgrade-synergy-box">'+facts.map(f=>'<span>'+f+'</span>').join("")+'</div>';
  }
  const canQuickBoost=canEncourage(controller);
@@ -9967,7 +10033,7 @@ function showUpgradeCard(index,slot=0,person=null,role=null){
   const employeeKey=String(playerId||"local")+":"+String(o.id||[floorTier,o.x,o.y,o.type].join("_")),storageKey="office_employee_intro:"+employeeKey;
   try{if(localStorage.getItem(storageKey)!=="1"){localStorage.setItem(storageKey,"1");employeeGuide='<div class="employee-first-guide"><b>ПЕРВОЕ ЗНАКОМСТВО</b><span>'+escapeHtml(employeeGuideCopy[o.type])+'</span></div>';}}catch(e){}
  }
- $("upgradeCard").innerHTML='<div class="upgrade-top"><div class="upgrade-title-wrap">'+spriteMarkup(o.type,64,level)+'<div><b>'+escapeHtml(name)+'</b><small>Уровень '+level+(o.type==="desk"?" / 4+":security?" / 4":reception?" / 2":"")+" · "+escapeHtml(desc)+'</small></div></div><button id="closeUpgrade">✕</button></div>'+employeeProfile+objectProfile+employeeCareerPanel+synergyBox+securityInfo+(controller?"":employeeGuide)+'<div class="upgrade-actions">'+(canQuickBoost?'<button id="quickBoostWorker" class="quick-boost-btn" type="button">⚡ Взбодрить сотрудника</button>':'')+(upgradeable?'<button id="upgradeObject" class="primary" '+(maxed?'disabled':'')+'>'+(maxed?"Максимальный уровень":'Улучшить за '+money(cost))+'</button>':'')+'<button id="sellObject" class="danger" style="margin-top:7px">Продать · вернуть '+money(Math.floor(TYPES[o.type].cost*.5))+'</button></div>';
+ $("upgradeCard").innerHTML='<div class="upgrade-top"><div class="upgrade-title-wrap">'+spriteMarkup(o.type,64,level)+'<div><b>'+escapeHtml(name)+'</b><small>Уровень '+level+(o.type==="desk"?" / 4+":security?" / 4":reception?" / 2":"")+" · "+escapeHtml(desc)+'</small></div></div><button id="closeUpgrade">✕</button></div>'+employeeProfile+objectProfile+employeeCareerPanel+synergyBox+securityInfo+(controller?"":employeeGuide)+'<div class="upgrade-actions">'+(canQuickBoost?'<button id="quickBoostWorker" class="quick-boost-btn" type="button">⚡ Взбодрить сотрудника</button>':'')+(upgradeable?'<button id="upgradeObject" class="primary" '+(maxed?'disabled':'')+'>'+(maxed?"Максимальный уровень":'Улучшить за '+money(cost))+'</button>':'')+'<button id="sellObject" class="danger" style="margin-top:7px">Продать · вернуть '+money(sellRefund)+'</button></div>';
  $("upgradeCard").classList.add("show");renderAllFurniturePreviews();window.__officeTutorialOnEmployeeOpen?.(o);
  $("closeUpgrade").onclick=()=>$("upgradeCard").classList.remove("show");
  if($("trainWorker"))$("trainWorker").onclick=()=>officeTrainCompanyStaff("office",String(o.id||[o.type,o.x,o.y].join(":")));
@@ -9980,12 +10046,13 @@ function showUpgradeCard(index,slot=0,person=null,role=null){
  if($("upgradeObject"))$("upgradeObject").onclick=()=>{
   if(maxed)return;if(!devFreeBuild&&state.balance<baseCost){officeAudio?.play("error");toast("Недостаточно средств");return;}
   if(!devFreeBuild)state.balance-=baseCost;o.level=level+1;
-  if(!security&&!sysadmin)o.baseBonus=(o.baseBonus||0)+Math.max(1,Math.floor((TYPES[o.type].base||0)*.15));
+  if(!security&&!sysadmin)o.baseBonus=(o.baseBonus||0)+(window.OfficeEconomyConfig?.getUpgradeIncomeDelta?window.OfficeEconomyConfig.getUpgradeIncomeDelta(o.type):Math.max(1,Math.floor((TYPES[o.type].base||0)*.12)));
   save();syncPlayer(false);updateUI();$("upgradeCard").classList.remove("show");renderAllFurniturePreviews();draw();officeAudio?.play("upgrade");spawnFloatingReward?.(o.x+.5,o.y+.5,"УР. "+o.level,"gold");toast(reception?"Ресепшен улучшен до уровня "+o.level+" · работников: 2":security?"Уровень отдела безопасности повышен до "+o.level:sysadmin?"Сисадмин теперь ремонтирует ПК до "+o.level+" уровня":"Уровень объекта повышен");
  };
  $("sellObject").onclick=()=>{
-  if(state.viewing||!confirm("Продать «"+name+"» за "+money(Math.floor(TYPES[o.type].cost*.5))+"?"+(isEmployee?" Рабочее место и его улучшения будут удалены.":"")))return;
-  const at=state.layout.indexOf(o);if(at<0)return;const refund=Math.floor(TYPES[o.type].cost*.5),controller=threeOfficeControllers.get(o),sysCtrl=sysadminControllers.get(o);if(controller){controller.dispose();threeOfficeControllers.delete(o);}if(sysCtrl){sysCtrl.dispose(false);sysadminControllers.delete(o);}if(o.type==="desk")delete cyberSecurityState.activeDebuffs.blockedDesks[o.id];state.layout.splice(at,1);officeReconcileNavigationOnLayoutChange();animateSale(o);companyRecordReceipt(refund,false);save();syncPlayer(false);updateUI();$("upgradeCard").classList.remove("show");draw();officeAudio?.play("cash");spawnFloatingReward?.(o.x+.5,o.y+.5,"+"+money(refund),"gold");toast("Объект продан · возвращено "+money(refund));};
+  const refund=companyObjectSellRefund(o.type);
+  if(state.viewing||!confirm("Продать «"+name+"» за "+money(refund)+"?"+(isEmployee?" Рабочее место и его улучшения будут удалены.":"")))return;
+  const at=state.layout.indexOf(o);if(at<0)return;const controller=threeOfficeControllers.get(o),sysCtrl=sysadminControllers.get(o);if(controller){controller.dispose();threeOfficeControllers.delete(o);}if(sysCtrl){sysCtrl.dispose(false);sysadminControllers.delete(o);}if(o.type==="desk")delete cyberSecurityState.activeDebuffs.blockedDesks[o.id];state.layout.splice(at,1);officeReconcileNavigationOnLayoutChange();animateSale(o);companyRecordReceipt(refund,false);save();syncPlayer(false);updateUI();$("upgradeCard").classList.remove("show");draw();officeAudio?.play("cash");spawnFloatingReward?.(o.x+.5,o.y+.5,"+"+money(refund),"gold");toast("Объект продан · возвращено "+money(refund));};
 }
 function objectPlacementBounds(o){if(!o||isDecorType(o.type)&&!DECOR_FLOOR_TYPES.has(o.type))return null;if(o._placementBounds)return o._placementBounds;const smallFootprints={watercooler:[.5,.5],plant_monstera:[.5,.5],plant_cactus:[.5,.5],plant_palm:[.5,.5],foodmachine:[1,.5],bookshelf:[1,.5]};const footprint=smallFootprints[o.type];if(footprint){const rotated=((Number(o.rot)||0)%2)!==0;return{x:Number(o.x)||0,y:Number(o.y)||0,w:rotated?footprint[1]:footprint[0],h:rotated?footprint[0]:footprint[1]};}const wide=o.type==="reception"||o.type==="meeting"||o.type==="agency_studio"||o.type==="agency_project"||o.type==="agency_contract_hub";let w=wide?2:1,h=1;if(wide&&((Number(o.rot)||0)%2)!==0){w=1;h=2;}return{x:Number(o.x)||0,y:Number(o.y)||0,w,h};}
  function placementPathExists(layout,start,targets,ignoreDesk,n){const key=(x,y)=>x+","+y,free=(x,y)=>{if(x<0||y<0||x>=n||y>=n)return false;const px=x*.5+.25,py=y*.5+.25,debris=garageDebrisReservedZone();if(debris&&px>debris.x&&px<debris.x+debris.w&&py>debris.y&&py<debris.y+debris.h)return false;return !layout.some(o=>{if(o===ignoreDesk)return false;const b=objectPlacementBounds(o);return b&&px>b.x+.025&&px<b.x+b.w-.025&&py>b.y+.025&&py<b.y+b.h-.025;});},edgeClear=(ax,ay,bx,by)=>{const a={x:ax*.5+.25,y:ay*.5+.25},b={x:bx*.5+.25,y:by*.5+.25};return !layout.some(o=>{if(!isWallDecorType(o.type))return false;const r=((Number(o.rot)||0)%2+2)%2;if(r===0&&Math.abs(b.y-a.y)>.001&&((a.y<=o.y&&b.y>=o.y)||(b.y<=o.y&&a.y>=o.y))){const t=(o.y-a.y)/(b.y-a.y),px=a.x+(b.x-a.x)*t;return px>=o.x-.02&&px<=o.x+wallSegmentLength(o)+.02&&(!isDoorWallType(o.type)||Math.abs(px-(o.x+wallSegmentLength(o)/2))>.31);}if(r===1&&Math.abs(b.x-a.x)>.001&&((a.x<=o.x&&b.x>=o.x)||(b.x<=o.x&&a.x>=o.x))){const t=(o.x-a.x)/(b.x-a.x),py=a.y+(b.y-a.y)*t;return py>=o.y-.02&&py<=o.y+wallSegmentLength(o)+.02&&(!isDoorWallType(o.type)||Math.abs(py-(o.y+wallSegmentLength(o)/2))>.31);}return false;});},targetSet=new Set(targets.map(p=>key(p.x,p.y))),q=[],seen=new Set();let seed=null;if(free(start.x,start.y))seed=start;else{for(let radius=1;radius<=2&&!seed;radius++)for(let y=start.y-radius;y<=start.y+radius&&!seed;y++)for(let x=start.x-radius;x<=start.x+radius;x++)if(Math.abs(x-start.x)+Math.abs(y-start.y)<=radius&&free(x,y)){seed={x,y};break;}}if(!seed)return false;q.push(seed);seen.add(key(seed.x,seed.y));for(let i=0;i<q.length;i++){const p=q[i],k=key(p.x,p.y);if(targetSet.has(k))return true;for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){const x=p.x+dx,y=p.y+dy,nk=key(x,y);if(seen.has(nk)||!free(x,y)||!edgeClear(p.x,p.y,x,y))continue;seen.add(nk);q.push({x,y});}}return false;}
@@ -10117,10 +10184,10 @@ function buildFootprintValid(type,x,y,rot,ignoreObject=null){
  const candidate=objectPlacementBounds({type,x,y,rot})||{x,y,w:1,h:1},w=candidate.w,h=candidate.h;
  return placementBoundsClear(x,y,w,h,ignoreObject,type)&&officeSubGridCanPlace(type,x,y,rot,w,h,ignoreObject);
 }
-function buildCellValid(x,y){return x>=0&&x<gridSize&&y>=0&&y<gridSize&&buildFootprintValid(buildPreviewState.type,x,y,buildPreviewState.rot)&&(devFreeBuild||state.balance>=officeEndgameFurnitureCost(TYPES[buildPreviewState.type].cost));}
+function buildCellValid(x,y){return x>=0&&x<gridSize&&y>=0&&y<gridSize&&buildFootprintValid(buildPreviewState.type,x,y,buildPreviewState.rot)&&(devFreeBuild||state.balance>=companyDynamicObjectCost(buildPreviewState.type));}
 function updateBuildPreviewVisual(){
  if(!buildPreviewState||!threePreviewGroup)return;
- const p=buildPreviewState,isDecor=isDecorType(p.type),canPay=p.movingObject||devFreeBuild||state.balance>=officeEndgameFurnitureCost(TYPES[p.type].cost);
+ const p=buildPreviewState,isDecor=isDecorType(p.type),canPay=p.movingObject||devFreeBuild||state.balance>=companyDynamicObjectCost(p.type);
  let snap=isDecor?decorSnap(p,p.x,p.y):null;
  let placeValid=(isDecor?snap.valid:buildFootprintValid(p.type,p.x,p.y,p.rot,p.movingObject||null));
  const layoutStamp=state.layout.map(o=>[o.id,o.type,o.x,o.y,o.rot,o.level,o.employeeCareer?.xp].join(":")).join("|"),validationKey=[p.type,p.x,p.y,p.rot,p.movingObject?.id||"",state.entranceDoorSide||"",layoutStamp].join("~");
@@ -10181,7 +10248,7 @@ function updateBuildPreviewVisual(){
   }
   p._synergyKey=synKey;
  }
- const cost=p.movingObject?"БЕСПЛАТНО · перемещение":(devFreeBuild?"БЕСПЛАТНО":money(officeEndgameFurnitureCost(TYPES[p.type].cost)));
+ const cost=p.movingObject?"БЕСПЛАТНО · перемещение":(devFreeBuild?"БЕСПЛАТНО":money(companyDynamicObjectCost(p.type)));
  let detail=isDecor?((p.type==="wall_partition"||p.type==="wall_door")?"ребро "+(p.rot%2===0?"между рядами":"между колонками"):DECOR_PAINT_TYPES.has(p.type)?(p.wallKey?"стена · "+p.wallKey:"не найдена стена"):p.type==="entrance_door"?"внешняя стена · "+(decorEntranceExists(p.movingObject)?"дверь уже есть":""): "малая клетка "+(Math.floor(p.x*2)+1)+", "+(Math.floor(p.y*2)+1)):"малая клетка "+(Math.floor(p.x*2)+1)+", "+(Math.floor(p.y*2)+1);
  const synBadges=p.forecast?.parts||[];
  const reasonText=isValidPlacement?(synBadges.length?" · "+synBadges.join(" · "):" · доступно"):p.reason==="reserved-garage-storage"?" · Угол зарезервирован под склад хлама":p.reason==="reserved-passage"?" · Оставьте свободную маленькую клетку для прохода":p.reason==="blocks-access"?" · Перегородка перекрывает путь к рабочему месту":p.reason==="door-buffer"?" · Буфер прохода двери должен оставаться свободным":p.reason==="blocked-door-zone"?" · Место входа должно оставаться свободным":p.reason==="occupied-edge"?" · Это ребро уже занято стеной":p.reason==="intersects-furniture"?" · Стена пересекает мебель":p.reason==="insufficient-funds"?" · недостаточно средств":" · нужно свободное ребро / клетка";
@@ -10258,7 +10325,7 @@ function confirmBuildPreview(){
  if(!p.valid){officeAudio?.play("error");updateBuildPreviewVisual();if(p.type==="entrance_door"&&decorEntranceExists(p.movingObject))toast("На этаже уже установлена входная дверь");else if(DECOR_PAINT_TYPES.has(p.type))toast("Картина устанавливается только на свободную стену");else if(p.reason==="reserved-passage")toast("Оставьте свободную клетку для прохода");else if(p.reason==="blocks-access")toast("Перегородка перекрывает путь к рабочему месту");else toast("Предмет пересекается с другим объектом, выходит за границы или недостаточно средств");return;}
  const t=TYPES[p.type];
  if(p.movingObject){if(!commitOfficeMove(p)){clearBuildPreview();return;}if(isDecorType(p.type)){const decorY=DECOR_PAINT_TYPES.has(p.type)?0.78:(DECOR_FLOOR_TYPES.has(p.type)?0.012:0.006);Object.assign(p.movingObject,{posX:p.posX,posY:decorY,posZ:p.posZ,worldX:p.posX,worldY:decorY,worldZ:p.posZ,z:p.posZ,rotationY:p.rotationY,edgeKey:p.edgeKey,wallKey:p.wallKey,floor:floorTier});}clearBuildPreview();save();syncPlayer(false);updateUI();officeAudio?.play("build");haptic();toast(t.name+" перемещён");finishPlacement(p.movingObject);officeShowConstructionPulse(p.movingObject);draw();return;}
- if(p.type==="entrance_door"){state.entranceDoorSide=p.entranceSide||"left";clearBuildPreview();save();syncPlayer(false);updateUI();rebuildThreeScene();officeAudio?.play("build");draw();toast("Входная дверь установлена · "+(state.entranceDoorSide==="left"?"слева":"справа"));return;}const chargeBuild=!devFreeBuild,effectiveBuildCost=officeEndgameFurnitureCost(t.cost);if(chargeBuild)state.balance-=effectiveBuildCost;
+ if(p.type==="entrance_door"){state.entranceDoorSide=p.entranceSide||"left";clearBuildPreview();save();syncPlayer(false);updateUI();rebuildThreeScene();officeAudio?.play("build");draw();toast("Входная дверь установлена · "+(state.entranceDoorSide==="left"?"слева":"справа"));return;}const chargeBuild=!devFreeBuild,effectiveBuildCost=companyDynamicObjectCost(p.type);if(chargeBuild)state.balance-=effectiveBuildCost;
  const placed={id:makeCyberObjectId(),type:p.type,x:p.x,y:p.y,rot:p.rot,level:1,floor:floorTier};if(isDecorType(p.type)){const decorY=DECOR_PAINT_TYPES.has(p.type)?0.78:(DECOR_FLOOR_TYPES.has(p.type)?0.012:0.006);Object.assign(placed,{posX:p.posX,posY:decorY,posZ:p.posZ,worldX:p.posX,worldY:decorY,worldZ:p.posZ,z:p.posZ,rotationY:p.rotationY,edgeKey:p.edgeKey,wallKey:p.wallKey,floor:floorTier});}state.layout.push(placed);const px=p.x+.5,pz=p.y+.5;clearBuildPreview();save();syncPlayer(false);updateUI();officeAudio?.play("build");const cp=p.forecast?p.forecast.comfort.score-p.forecast.before.score:0;spawnFloatingReward?.(px,pz,cp?"Уют +"+cp:t.name,"cyan");haptic();toast(t.name+" установлен");finishPlacement(placed);draw();officeShowConstructionPulse(placed);
 }
 function selectBuild(type){const card=$("shop").querySelector(`[data-type="${type}"]`);if(card?.classList.contains("shop-item-locked")){toast("Пока что закрыто");return;}state.sellMode=false;beginBuildPreview(type);updateUI();}
@@ -11994,8 +12061,8 @@ function resetCorporateProgressState(){
 $("devFullReset").addEventListener("click",()=>{if(!devUnlocked)return;resetCorporateProgressState();closeShop();$("upgradeCard").classList.remove("show");save();syncPlayer(false);updateUI();renderTop();renderCompanies();resize();updateDevPanel();window.__officeIntroRestart?.();haptic();toast("Полный сброс: новая компания · $2 500 · 0 ★");});
 $("resetBtn").addEventListener("click",async()=>{if(!confirm("СБРОСИТЬ ПРОГРЕСС?\\n\\nБудут удалены офис, этажи, баланс, развитие и достижения. После сброса запустится вступительная заставка и обучение. Действие нельзя отменить."))return;resetCorporateProgressState();save();if(window.__officeIntroRestart)window.__officeIntroRestart();const synced=await syncPlayer(true);updateUI();renderTop();renderCompanies();resize();draw();go("floor");toast(synced?"Прогресс сброшен · новая компания готова":"Прогресс сброшен локально · облако пока недоступно");});
 let last=performance.now(),incomeTimer=0;
-function spawnVip(){if(!(state.developmentProgress||[]).includes("vip_deals")||state.viewing||Number(activeFloorId)!==1){activeVip=null;return;}if(activeVip&&Date.now()>activeVip.expires)activeVip=null;if(!activeVip&&Date.now()-lastVipAt>=35000){const workers=state.layout.filter(o=>o.type==="ceo");const eligible=workers.length?workers:state.layout.filter(o=>o.type==="desk");if(eligible.length){const o=eligible[Math.floor(Math.random()*eligible.length)];activeVip={x:o.x,y:o.y,expires:Date.now()+15000};lastVipAt=Date.now();toast("Появилась VIP-сделка!");}}}
-function closeVipDeal(){if(state.viewing||!activeVip)return;const amount=Math.max(0,companyFinancialsFor().netIncomePerSecond)*15;companyRecordReceipt(amount);state.prestige+=5;floaters.push({x:activeVip.x,y:activeVip.y,amount,t:performance.now()});spawnFloatingReward?.(activeVip.x+.5,activeVip.y+.5,"+"+money(amount),"gold");officeAudio?.play("cash");activeVip=null;const msg="СДЕЛКА! +"+money(amount)+" · +5 престижа";showNotice(msg);addEventFeed(msg);save();syncPlayer(false);updateUI();haptic();}
+function spawnVip(){if(!(state.developmentProgress||[]).includes("vip_deals")||state.viewing||Number(activeFloorId)!==1){activeVip=null;return;}const vc=window.OfficeEconomyConfig?.VIP_CONFIG||{cooldownMs:90000,durationMs:15000,incomeSeconds:8,prestigeReward:3};if(activeVip&&Date.now()>activeVip.expires)activeVip=null;if(!activeVip&&Date.now()-lastVipAt>=vc.cooldownMs){const workers=state.layout.filter(o=>o.type==="ceo");const eligible=workers.length?workers:state.layout.filter(o=>o.type==="desk");if(eligible.length){const o=eligible[Math.floor(Math.random()*eligible.length)];activeVip={x:o.x,y:o.y,expires:Date.now()+vc.durationMs};lastVipAt=Date.now();toast("Появилась VIP-сделка!");}}}
+function closeVipDeal(){if(state.viewing||!activeVip)return;const vc=window.OfficeEconomyConfig?.VIP_CONFIG||{cooldownMs:90000,durationMs:15000,incomeSeconds:8,prestigeReward:3};const amount=Math.max(0,companyFinancialsFor().netIncomePerSecond)*vc.incomeSeconds;companyRecordReceipt(amount);state.prestige+=vc.prestigeReward;floaters.push({x:activeVip.x,y:activeVip.y,amount,t:performance.now()});spawnFloatingReward?.(activeVip.x+.5,activeVip.y+.5,"+"+money(amount),"gold");officeAudio?.play("cash");activeVip=null;const msg="СДЕЛКА! +"+money(amount)+" · +"+vc.prestigeReward+" престижа";showNotice(msg);addEventFeed(msg);save();syncPlayer(false);updateUI();haptic();}
 // Employee needs are applied per workstation inside incomeFor(), not to passive furniture income.
 
 function scheduleGameLoop(){if(!gameFrameId&&!document.hidden)gameFrameId=window.setTimeout(()=>tick(performance.now()),50);}
@@ -12039,7 +12106,7 @@ window.addEventListener("orientationchange",()=>{requestAnimationFrame(()=>{resi
 const officeTelegramWebApp=window.Telegram?.WebApp;if(officeTelegramWebApp?.onEvent){officeTelegramWebApp.onEvent("viewportChanged",()=>{requestAnimationFrame(()=>{resize();if(floorPageActive&&!document.hidden)startThreeRenderLoop();});});}
 document.addEventListener("visibilitychange",()=>{if(document.hidden){save();stopThreeRenderLoop();if(gameFrameId){clearTimeout(gameFrameId);gameFrameId=0;}dev3dSetActive(false);}else{last=performance.now();scheduleGameLoop();dev3dSetActive($("dev3dModal")?.classList.contains("show"));if((floorPageActive||towerOverviewActive)&&!document.body.classList.contains("tower-battle-open")){if(floorPageActive)draw();resizeThree();requestThreeRender();startThreeRenderLoop();}}});
 updateUI();renderTop();renderCompanies();businessEnsure();businessRender();resize();renderAllFurniturePreviews();scheduleGameLoop();$("hudPlayer").textContent=player;dev3dLoad();$("page-floor").querySelector(".stats").querySelectorAll(".stat").forEach(el=>$("hudStats").appendChild(el));$("topHud").appendChild($("page-floor").querySelector(".view-banner"));document.body.appendChild(canvas);document.body.appendChild($("shop"));document.body.appendChild($("upgradeCard"));resize();
-loadPlayer().then(async()=>{state.layout.forEach(o=>{if(!o.id)o.id=makeCyberObjectId();});window.__officePlayerReady=true;window.__officeTutorialSetContext?.(playerId,()=>state.layout.some(o=>o.type==="desk"));window.__officeTutorialTryStart?.();requestAnimationFrame(()=>window.__officeIntroInit?.());await refreshLeaderboard();renderTop();renderCompanies();const nowOffline=Date.now(),offlineStart=Math.max(previousVisit,nowOffline-28800000),elapsed=Math.max(0,(nowOffline-offlineStart)/1000);offlineReward=0;offlineGrossReward=0;let offlineOperatingExpense=0,offlineNetResult=0;if(elapsed>60){const cuts=[offlineStart,nowOffline];Object.values(window.OfficeGrowth?.normalize(state.businessBonus?.growthPrograms).done||{}).forEach(at=>{if(at>offlineStart&&at<nowOffline)cuts.push(at);});const ddosEnd=cyberSecurityState.activeDebuffs.ddosUntil||0;if(ddosEnd>offlineStart&&ddosEnd<nowOffline)cuts.push(ddosEnd);Object.values(cyberSecurityState.activeDebuffs.blockedDesks||{}).forEach(until=>{if(until>offlineStart&&until<nowOffline)cuts.push(until);});cuts.sort((a,b)=>a-b);for(let n=0;n<cuts.length-1;n++){const a=cuts[n],b=cuts[n+1];if(b>a){const mid=a+(b-a)/2,seconds=(b-a)/1000*.5,finance=companyFinancialsFor(mid);offlineGrossReward+=seconds*Math.max(0,finance.grossIncomePerSecond);offlineNetResult+=seconds*finance.netIncomePerSecond;}}offlineReward=Math.max(0,offlineGrossReward);offlineOperatingExpense=0;state.workforceArrears=0;
+loadPlayer().then(async()=>{state.layout.forEach(o=>{if(!o.id)o.id=makeCyberObjectId();});window.__officePlayerReady=true;window.__officeTutorialSetContext?.(playerId,()=>state.layout.some(o=>o.type==="desk"));window.__officeTutorialTryStart?.();requestAnimationFrame(()=>window.__officeIntroInit?.());await refreshLeaderboard();renderTop();renderCompanies();const offCfg=window.OfficeEconomyConfig?.OFFLINE_CONFIG||{maxMs:28800000,rate:0.25},nowOffline=Date.now(),offlineStart=Math.max(previousVisit,nowOffline-offCfg.maxMs),elapsed=Math.max(0,(nowOffline-offlineStart)/1000);offlineReward=0;offlineGrossReward=0;let offlineOperatingExpense=0,offlineNetResult=0;if(elapsed>60){const cuts=[offlineStart,nowOffline];Object.values(window.OfficeGrowth?.normalize(state.businessBonus?.growthPrograms).done||{}).forEach(at=>{if(at>offlineStart&&at<nowOffline)cuts.push(at);});const ddosEnd=cyberSecurityState.activeDebuffs.ddosUntil||0;if(ddosEnd>offlineStart&&ddosEnd<nowOffline)cuts.push(ddosEnd);Object.values(cyberSecurityState.activeDebuffs.blockedDesks||{}).forEach(until=>{if(until>offlineStart&&until<nowOffline)cuts.push(until);});cuts.sort((a,b)=>a-b);for(let n=0;n<cuts.length-1;n++){const a=cuts[n],b=cuts[n+1];if(b>a){const mid=a+(b-a)/2,seconds=(b-a)/1000*offCfg.rate,finance=companyFinancialsFor(mid);offlineGrossReward+=seconds*Math.max(0,finance.grossIncomePerSecond);offlineNetResult+=seconds*finance.netIncomePerSecond;}}offlineReward=Math.max(0,offlineGrossReward);offlineOperatingExpense=0;state.workforceArrears=0;
 const offlineCareer=companyAdvanceOfflineCareer(offlineStart,nowOffline);if(Math.abs(offlineReward)>.01||offlineOperatingExpense>.01||offlineCareer.levelUps>0){
  const summary="офис принёс доход "+money(Math.max(0,offlineReward))+"."+(offlineCareer.levelUps?" Квалификацию повысили сотрудников: "+offlineCareer.levelUps+".":""); 
  $("offlineText").textContent="Офис работал без вас "+Math.floor(elapsed/60)+" мин: "+summary;
@@ -12936,7 +13003,7 @@ officeEndgameIpo=window.OfficeIPOSystem.create({
  hasPenthouse:()=>buildingFloors.some(f=>Number(f?.id)===5&&f.built!==false),
  getMetrics:()=>{
   const objects=companyAllObjects(),wins=Number(towerBattleLiveProfile?.wins??normalizeTowerBattleState(state.towerBattle).rankedWins)||0;
-  const furnitureValue=objects.reduce((sum,o)=>sum+Math.max(0,Number(TYPES[o.type]?.cost)||0)*Math.max(1,Number(o.level)||1),0);
+  const furnitureValue=window.OfficeEconomyConfig?.estimatePortfolioValue?window.OfficeEconomyConfig.estimatePortfolioValue(objects):objects.reduce((sum,o)=>sum+Math.max(0,Number(TYPES[o.type]?.cost)||0)*Math.max(1,Number(o.level)||1),0);
   return {furnitureValue,averageLevel:objects.length?objects.reduce((s,o)=>s+Math.max(1,Number(o.level)||1),0)/objects.length:1,rankedWins:wins,elo:Number(towerBattleLiveProfile?.rating??state.towerBattle?.rating)||1000};
  },
  resetCompany:endgameResetCompany,applySkin:applyEndgameTowerSkin
@@ -14872,3 +14939,10 @@ body.tower-battle-open #officeRepairCoach{display:none!important}
 
 <link rel="stylesheet" href="./office-team.css?v=1">
 <link rel="stylesheet" href="./tower-battle.css?v=5">
+<style id="office-economy-shop-badge-v1">
+#shop .item{position:relative!important;height:auto!important;min-height:112px!important}
+#shop .item b{padding-right:32px!important}
+#shop .shop-owned-badge{position:absolute;top:6px;right:6px;display:none;align-items:center;justify-content:center;padding:1px 5px;border-radius:6px;background:rgba(231,184,96,.18);border:1px solid rgba(231,184,96,.42);color:#f3d28e;font-family:"JetBrains Mono","Manrope",monospace;font-size:8.5px;font-weight:800;font-variant-numeric:tabular-nums;line-height:1.25;z-index:2;pointer-events:none}
+#shop .shop-roi-chip{display:inline-flex;align-items:center;margin-top:2px;font-size:8.5px;font-weight:700;letter-spacing:.01em;color:#7de6d2;white-space:normal;overflow-wrap:anywhere;max-width:100%}
+#shop .item.shop-item-locked .shop-owned-badge{display:none!important}
+</style>
