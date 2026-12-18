@@ -235,6 +235,7 @@
    const rawProgress=selected&&holding?(isDemo()?Number(selected.influenceByHolding?.[holding.id])||0:map.getProgress(selected.id,holding.id).points):0;
    const remoteTerritories=cloudMode(),remoteActivity=cloudSnapshot()?.activity||{},remoteCanContribute=!!remoteActivity.canContribute;
    const target=selected?(remoteTerritories?Number(selected.warTarget)||100+Math.round((Number(selected.baseDefensePoints)||0)*2):100+Math.round((Number(selected.defensePoints)||0)*.45)):100;
+   const ownDistrict=!!(holding&&selected?.ownerId===holding.id);
    const remotePoints=selected?(ownDistrict?Number(selected.defenseScore)||0:Number(selected.attackScore)||0):0;
    const myProgress=selected&&holding?(remoteTerritories?{points:remotePoints,target,percent:clamp(remotePoints/target*100,0,100)}:isDemo()?{points:rawProgress,target,percent:clamp(rawProgress/target*100,0,100)}:map.getProgress(selected.id,holding.id)):{points:0,target,percent:0};
    const attackGate=selected&&!isDemo()&&holding?map.canAttack(selected.id):{ok:false,reason:isDemo()?"demo":holding?"not_available":"no_holding"};
@@ -251,7 +252,6 @@
     return '<div class="eg-region-row '+(mine?"mine":"")+'"><span>'+escapeHtml(d.icon)+' '+escapeHtml(d.name)+'</span><b style="color:'+escapeHtml(owner?.color||"#718096")+'">'+(mine?"ВАШ ФЛАГ":owner?"["+escapeHtml(owner.tag)+"]":contested?"СПОРНЫЙ":"СВОБОДЕН")+'</b><small>'+escapeHtml(d.bonusTitle)+'</small></div>';
    }).join("");
    const ownerColor=districtOwner?.color||"#75869b",ownerName=districtOwner?districtOwner.name:"Нейтральный гарнизон";
-   const ownDistrict=!!(holding&&selected?.ownerId===holding.id);
    const fortificationActive=Number(selected?.fortifiedUntil)>now,fortificationRemaining=fortificationActive?shortTime(Number(selected.fortifiedUntil)-now):"Не активно";
    const dailyTreasury=Number(selected?.bonus?.treasuryDaily??selected?.bonus?.dividends)||0;
    const attackers=Object.entries(selected?.influenceByHolding||{}).filter(([,v])=>Number(v)>0).sort((a,b)=>Number(b[1])-Number(a[1])).slice(0,4);
