@@ -38,6 +38,7 @@
 
   async function request(action,payload={}){
    if(!isAvailable())throw new Error("Telegram authentication is not available");
+   const startedAt=revision;
    const response=await fetch(endpoint,{
     method:"POST",
     headers:{
@@ -51,6 +52,7 @@
    try{data=await response.json();}catch(error){}
    if(!response.ok)throw new Error(String(data.error||("Clan service returned "+response.status)));
    if(!data||data.ok!==true)throw new Error(String(data?.error||"Invalid clan service response"));
+   if(action==="overview"&&startedAt!==revision)return {ok:true};
    applySnapshot(data,action==="create"||action==="donate");
    return data.result||{ok:true};
   }
@@ -58,29 +60,19 @@
   function mapClan(row,currentMember,memberRows,applicationRows){
    const sourceMembers=Array.isArray(memberRows)&&memberRows.length?memberRows:(Array.isArray(row.members)?row.members:[]);
    const members=sourceMembers.map(member=>({
-    id:String(member.player_id||""),
+    id:String(member.player_id||member.id||""),
     username:String(member.username||"@акционер"),
     role:ROLE_MAP[member.role]||"shareholder",
     elo:clamp(safeInt(member.elo)||1000,100,5000),
     weeklyContribution:safeInt(member.weekly_treasury_contribution),
     weeklyBattleScore:safeInt(member.contribution_points),
     totalBattleScore:safeInt(member.contribution_points),
-    online:dateValue(member.last_seen_at)>Date.now()-120000,
+    online:!!member.last_seen_at&&dateValue(member.last_seen_at)>Date.now()-120000,
     lastSeen:dateValue(member.last_seen_at),
     isAI:false
    }));
 
    const memberCount=safeInt(row.member_count??members.length);
-   if(!members.length&&memberCount>0){
-    for(let i=0;i<memberCount;i++){
-     members.push({
-      id:"remote-count-"+String(row.id)+"-"+i,
-      username:"@участник",
-      role:"shareholder",elo:1000,weeklyContribution:0,
-      weeklyBattleScore:0,totalBattleScore:0,online:false,isAI:false
-     });
-    }
-   }
    const rating=clamp(safeInt(row.rating)||1000,100,5000);
    return {
     id:String(row.id),name:safeText(row.name,42),tag:safeText(row.tag,4).toUpperCase(),
@@ -152,7 +144,7 @@
     if(challenger&&safeInt(remote.attack_score)>0)influence[challenger]=safeInt(remote.attack_score);
     if(owner&&safeInt(remote.defense_score)>0)influence[owner]=safeInt(remote.defense_score);
     const baseDefense=clamp(safeInt(remote.base_defense),0,100);
-    const fortificationBonus=Number(remote.fortified_until)>0&&Date.parse(remote.fortified_until)>Date.now()?clamp(safeInt(remote.fortification_bonus),0,72):0;
+    const fortificationBonus=Date.parse(remote.fortified_until)>Date.now()?clamp(safeInt(remote.fortification_bonus),0,72):0;
     return Object.assign({},local,{
      ownerId:owner,
      challengerClanId:challenger,
@@ -171,7 +163,7 @@
      bonus:Object.assign({},local.bonus||{},remote.bonus||{})
     });
    });
-   if(updateBalance&&Number.isFinite(Number(data.balance)))setBalance(Math.max(0,Number(data.balance)));
+   if(updateBalance&&data.balance!=null&&Number.isFinite(Number(data.balance)))setBalance(Math.max(0,Number(data.balance)));
    snapshot={
     unlocked:!!data.unlocked,player:data.player||null,activity:data.activity||{},
     member:data.member||null,clan:currentRow,members:memberRows,clans:remoteRows,

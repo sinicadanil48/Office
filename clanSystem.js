@@ -90,7 +90,7 @@
     if(!matches)return false;
     if(filter==="open")return safeEntry(h.entryType)==="open";
     if(filter==="request")return safeEntry(h.entryType)==="request";
-    if(filter==="spaces")return (h.members||[]).length<MAX_MEMBERS;
+    if(filter==="spaces")return (h.memberCount??h.members.length)<MAX_MEMBERS;
     return true;
    });
    if(filter==="power")listings.sort((a,b)=>getPower(b)-getPower(a));
@@ -372,13 +372,13 @@
    return [
     {id:"logistics",level:2,name:"Логистический хаб",description:"+10% к доходу офиса",unlocked:level>=2,value:"+10% · уровень 2"},
     {id:"military",level:3,name:"Военный подряд",description:"+8% к прочности щитов в бою",unlocked:level>=3,value:"+8% · уровень 3"},
-    {id:"legal",level:4,name:"Юридический отдел",description:"На 12% меньше потеря ELO при поражении",unlocked:level>=4,value:"−12% · уровень 4"},
+    {id:"legal",level:4,name:"Юридический отдел",description:"Защита 12% от потери ELO в локальных боях",unlocked:level>=4,value:"−12% · уровень 4"},
     {id:"construction",level:5,name:"Строительный консорциум",description:"−5% к стоимости этажей и мебели",unlocked:level>=5,value:"−5% · уровень 5"},
     {id:"tactics",level:6,name:"Тактическая академия",description:"+5% к атаке башни и урону боевых умений",unlocked:level>=6,value:"+5% · уровень 6"},
     {id:"security",level:7,name:"Центр безопасности",description:"+5% к защите башни",unlocked:level>=7,value:"+5% · уровень 7"},
     {id:"districtFinance",level:8,name:"Финансовый резерв",description:"+10% к ежедневным выплатам захваченных районов",unlocked:level>=8,value:"+10% · уровень 8"},
-    {id:"prestige",level:9,name:"Инвестиционный фонд",description:"+5% к престижу и ещё −5% потери ELO",unlocked:level>=9,value:"+5% · уровень 9"},
-    {id:"corporateNetwork",level:10,name:"Глобальная корпорация",description:"Ещё +10% к доходу, −5% к стоимости этажей и −4% к операционным расходам",unlocked:level>=10,value:"Премиальный пакет · уровень 10"}
+    {id:"prestige",level:9,name:"Инвестиционный фонд",description:"+5% к престижу и ещё −5% потери ELO в локальных боях",unlocked:level>=9,value:"+5% · уровень 9"},
+    {id:"corporateNetwork",level:10,name:"Глобальная корпорация",description:"Ещё +14% к доходу и −5% к стоимости этажей",unlocked:level>=10,value:"Премиальный пакет · уровень 10"}
    ];
   }
   function depositTreasury(holdingId,amount,reason="дивиденды"){

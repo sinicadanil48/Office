@@ -1086,7 +1086,7 @@ body.tower-overview-active #threeRoom{z-index:40!important;display:block!importa
 #page-business .business-stack .panel p{margin:6px 0;font-size:10px;line-height:1.4}#page-business .section-head{margin:10px 2px 7px}
 #page-business .business-help-note{padding:10px}#page-business .business-help-note b{display:block;font-size:10px;margin-bottom:4px}#page-business .business-help-note small{display:block;font-size:9px;line-height:1.45}
 </style>
-<link rel="stylesheet" href="./office-tycoon-overhaul.css?v=20261217-clan-command-v2-team">
+<link rel="stylesheet" href="./office-tycoon-overhaul.css?v=clan-command-6">
 </head>
 <body><button id="officeTools" type="button" aria-controls="officeQuickActions" aria-expanded="false" aria-label="Быстрые действия"></button>
 <button type="button" id="officeZoom" aria-label="Приблизить сотрудников" aria-pressed="false"></button>
@@ -1426,10 +1426,10 @@ window.addEventListener("unhandledrejection",function(e){showOfficeFatal("Unhand
 <script src="./tower-battle-live.js?v=20261212-classes-abilities-v1"></script>
 <script src="./endgame-store.js?v=20261217-clan-data-v1"></script>
 <script src="./ipoSystem.js?v=20261213-endgame-v3"></script>
-<script src="./clanSystem.js?v=20261217-clan-system-v2"></script>
+<script src="./clanSystem.js?v=clan-system-3"></script>
 <script src="./cityMapSystem.js?v=20261215-holding-economy-v2"></script>
-<script src="./endgame-ui.js?v=ipo-clans-5"></script>
-<script src="./office-clans-client.js?v=20261217-clan-cloud-v3"></script>
+<script src="./endgame-ui.js?v=ipo-clans-6"></script>
+<script src="./office-clans-client.js?v=clan-sync-4"></script>
 <script src="./tower-customization.js?v=20261215-svg-architecture-v1-panorama2"></script>
 <script src="./office-systems.js?v=6"></script>
 <script src="./office-economy.js?v=20261217-career-cap-v6"></script>
@@ -9754,6 +9754,8 @@ function setNavMore(open){
 function go(page){
  if(!$("page-"+page))return;
  window.officeCloseOffers?.();
+ officeClanUI?.dismissModal();
+ officeEndgameUI?.dismissModal();
  closeShop();
  for(const id of ["upgradeCard","officeQuickPanel","officeRepairCoach","devModal","dev3dModal"]){
   const panel=$(id);
@@ -9781,7 +9783,10 @@ function go(page){
  window.__officeShowPageCoach?.(page);
  if(page==="business"||page==="tasks")businessRender();
  if(page==="ipo")officeEndgameUI?.render();
- if(page==="clan")officeClanUI?.render();
+ if(page==="clan"){
+  officeClanUI?.render();
+  if(officeClanCloud?.isAvailable())officeClanCloud.refresh(true).catch(()=>officeClanUI?.render());
+ }
  if(page==="development"){growthFilter=growthBranch(developmentSelectedNode);developmentRenderMap();developmentCenter(false);}
  if(page==="settings")settingsRender();
  if(page==="office"){towerBattleRefreshLiveProfile().then(renderPlayerProfile);renderPlayerProfile();renderAcademy();if(db)refreshLeaderboard();}
@@ -12907,7 +12912,7 @@ function endgameStartDistrictBattle(districtId){
 }
 let officeClanCloud=null;
 function officeEndgameRefresh(){
- updateUI();officeEndgameUI?.render();officeClanUI?.render();renderTop();
+ updateUI();officeEndgameUI?.render();if(!officeClanUI?.editing())officeClanUI?.render();renderTop();
 }
 officeEndgameClans=window.OfficeClanSystem.create({
  getEnd:()=>state.endgame,identity:{id:String(playerId),username:tgUser?.username?"@"+tgUser.username:player},
@@ -12936,7 +12941,7 @@ officeEndgameIpo=window.OfficeIPOSystem.create({
  },
  resetCompany:endgameResetCompany,applySkin:applyEndgameTowerSkin
 });
-const endgameServices={getEnd:()=>state.endgame,getBalance:()=>state.balance,getElo:()=>Number(state.towerBattle?.rating)||1000,getPrestige:()=>companyPrestigeFor(),getProgress:()=>OfficeBuildingFloors.towerProgress(buildingFloors),save,toast,go,endgameStartDistrictBattle,clanCloud:officeClanCloud};
+const endgameServices={syncPlayer,getEnd:()=>state.endgame,getBalance:()=>state.balance,getElo:()=>Number(state.towerBattle?.rating)||1000,getPrestige:()=>companyPrestigeFor(),getProgress:()=>OfficeBuildingFloors.towerProgress(buildingFloors),save,toast,go,endgameStartDistrictBattle,clanCloud:officeClanCloud};
 officeEndgameUI=window.OfficeEndgameUI.create({
  root:$("officeEndgameIpo"),mode:"ipo",ipo:officeEndgameIpo,clans:officeEndgameClans,map:officeEndgameMap,services:endgameServices
 });
@@ -12960,8 +12965,9 @@ applyEndgameTowerSkin(state.towerSkinId||"standard");
 setInterval(()=>{
  const clanChanged=officeEndgameClans?.tick();
  const changed=officeEndgameMap?.tick();
- if(!document.hidden&&$("page-clan")?.classList.contains("active")&&officeClanCloud?.isAvailable())officeClanCloud.refresh().catch(error=>{console.warn("Shared clan refresh failed:",error?.message||error);});
- if(changed||clanChanged||$("page-clan")?.classList.contains("active")||$("page-ipo")?.classList.contains("active")){officeEndgameUI?.render();officeClanUI?.render();}
+ if(!document.hidden&&$("page-clan")?.classList.contains("active")&&officeClanCloud?.isAvailable()&&!officeClanUI?.editing())officeClanCloud.refresh().catch(error=>{console.warn("Shared clan refresh failed:",error?.message||error);});
+ if(changed||clanChanged||$("page-ipo")?.classList.contains("active"))officeEndgameUI?.render();
+ if(!officeClanUI?.editing()&&(changed||clanChanged||$("page-clan")?.classList.contains("active")))officeClanUI?.render();
 },15000);
 window.__officeIntroBridge={
  getPlayerId:()=>String(playerId),
@@ -14413,6 +14419,16 @@ html body #app #page-development.active #growthList #devMapDetail{position:stati
 #officeEndgameIpo .ipoPreview{display:grid;gap:12px;font-size:14px;line-height:1.5}
 .ipoPreview strong{color:#8deacf;font-size:18px}
 .ipoPreview b{display:block;color:#ffdd98;margin-bottom:3px}
+</style>
+<style>
+#page-clan #officeEndgameClan .clanConnection{color:#92e7d4;font-size:12px;padding:8px 12px;border-radius:12px;background:#133435}
+#page-clan #officeEndgameClan .eg-clan-shell .eg-card{border-radius:16px!important;padding:14px!important}
+#page-clan #officeEndgameClan .eg-clan-shell :is(input,select,textarea,button){min-height:42px;font-size:13px!important;max-width:100%;box-sizing:border-box}
+#page-clan #officeEndgameClan .eg-clan-shell :is(.eg-member-main,.eg-catalog-main,.eg-clan-heading){min-width:0;overflow-wrap:anywhere}
+#page-clan #officeEndgameClan .eg-clan-shell .eg-catalog-main small{display:block;line-height:1.55;font-size:12px!important}
+#page-clan #officeEndgameClan .eg-clan-shell [data-eg-leave]{color:#ffb6ab!important;border-color:#804546!important}
+#page-clan #officeEndgameClan .eg-clan-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#page-clan #officeEndgameClan #egDonateForm{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,1fr) auto}
 </style>
 </body>
 </html>

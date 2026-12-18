@@ -26,56 +26,27 @@
  function create(options){
   const settings=options||{},rootNode=settings.root,ipo=settings.ipo,clans=settings.clans,map=settings.map,services=settings.services||{};
   const mode=settings.mode==="ipo"||settings.mode==="clan"?settings.mode:"all";
-  let activeTab=mode==="clan"?"clan":"ipo",clanSubTab="overview",visitorTab="catalog",searchQuery="",searchLeague="all",searchFilter="all",demoMode=null,pendingModal=null,destroyed=false;
+  let activeTab=mode==="clan"?"clan":"ipo",clanSubTab="overview",visitorTab="catalog",searchQuery="",searchFilter="all",pendingModal=null,destroyed=false;
   const getEnd=()=>services.getEnd?.()||{};
   const getHolding=()=>clans?.getHolding?.()||null;
   const getData=()=>getEnd().holdings||{events:[],chat:[],directory:[],invitations:[]};
   const getBalance=()=>Math.max(0,Number(services.getBalance?.())||0);
-  const isDemo=()=>!!demoMode;
-  const makeDemoHolding=()=>{
-   const people=[
-    ["@director","president",1840,18400,true],
-    ["@northstar","vice",1690,15300,true],
-    ["@quant_alpha","vice",1580,12700,true],
-    ["@pixel_founder","veteran",1460,9800,true],
-    ["@market_maker","veteran",1390,8600,false],
-    ["@bytepilot","shareholder",1320,7200,true],
-    ["@steel_ops","shareholder",1280,6400,true],
-    ["@designlead","shareholder",1240,5800,false],
-    ["@infra_master","shareholder",1210,5200,true],
-    ["@fin_advisor","shareholder",1190,4900,true],
-    ["@cloud_arch","shareholder",1160,4500,false],
-    ["@product_fox","shareholder",1130,4100,true],
-    ["@ops_manager","shareholder",1110,3900,true],
-    ["@cyber_guard","shareholder",1080,3500,false],
-    ["@growth_lab","shareholder",1060,3200,true],
-    ["@dev_nova","shareholder",1040,2800,true],
-    ["@neo_capital","shareholder",1020,2200,false],
-    ["@rookie_ceo","shareholder",1000,1200,true]
-   ];
-   return {
-    id:"demo-aurora",name:"Aurora Corporation",tag:"AURA",color:"#4ec5c1",emblem:"✦",
-    description:"Объединяем сильные офисы, инвестируем в инфраструктуру и удерживаем ключевые районы мегаполиса.",
-    entryType:"request",minElo:1000,minPrestige:0,minLevel:0,rating:1480,power:126400,
-    level:5,xp:132000,treasury:286400,weeklyBattleScore:1640,totalBattleScore:18240,
-    members:people.map((p,i)=>({id:i===0?"demo-director":"demo-member-"+i,username:p[0],role:p[1],elo:p[2],weeklyContribution:p[3],weeklyBattleScore:Math.floor(p[3]/24),totalBattleScore:p[3]*4,online:p[4],isAI:false,lastSeen:Date.now()})),
-    memberCount:18,districtIds:["city-center","financial-quarter","technopark"],applications:[
-     {id:"demo-app-1",playerId:"demo-applicant-1",username:"@startup_ceo",elo:1120,prestige:12,level:7,at:Date.now()-3600000},
-     {id:"demo-app-2",playerId:"demo-applicant-2",username:"@office_builder",elo:1260,prestige:28,level:14,at:Date.now()-7200000}
-    ],isAI:false
-   };
-  };
-  const demoInvitations=()=>[
-   {id:"demo-invite-1",holding:{id:"demo-northstar",name:"Northstar Capital",tag:"NSC",emblem:"✦",color:"#4ec5c1",level:8,rating:1620,members:Array(22).fill({})},invitedBy:"@northstar_ceo",at:Date.now()-3600000},
-   {id:"demo-invite-2",holding:{id:"demo-vertex",name:"Vertex Dynamics",tag:"VTX",emblem:"◈",color:"#9c76ed",level:6,rating:1390,members:Array(17).fill({})},invitedBy:"@vertex_founder",at:Date.now()-7200000}
-  ];
-  const viewHolding=()=>demoMode==="member"?makeDemoHolding():demoMode==="guest"?null:getHolding();
+  let busy=false;
+  const editing=()=>!!pendingModal||busy||!!rootNode?.querySelector("form:focus-within,form[data-dirty]");
+  const markDraft=e=>{const form=e.target.closest("form");if(form)form.dataset.dirty="true";};
   const notify=message=>{try{services.toast?.(message);}catch(error){}};
   const clanCloud=services.clanCloud||null;
-  const cloudMode=()=>!isDemo()&&!!clanCloud?.isAvailable?.();
+  const cloudMode=()=>!!clanCloud?.isAvailable?.();
   const cloudSnapshot=()=>clanCloud?.getSnapshot?.()||null;
   async function cloudAction(action,payload={},fallback){
-   if(cloudMode())return clanCloud.request(action,payload);
+   if(cloudMode()){
+    if(busy)return {ok:false,reason:"busy"};
+    busy=true;rootNode.inert=true;
+    try{
+     if(["create","donate"].includes(action)&&services.syncPlayer&&!await services.syncPlayer(false))throw Error("Не удалось сохранить баланс. Повторите после синхронизации.");
+     return await clanCloud.request(action,payload);
+    }finally{busy=false;rootNode.inert=false;}
+   }
    if(typeof fallback==="function")return fallback();
    throw new Error("Серверный клан недоступен. Откройте игру через Telegram.");
   }
@@ -93,13 +64,7 @@
   };
   const renderModal=()=>pendingModal?
    '<div class="eg-modal-backdrop" data-eg-modal-backdrop><section class="eg-modal" role="dialog" aria-modal="true" aria-labelledby="egModalTitle"><span class="eg-modal-mark">'+(pendingModal.danger?"!":"✓")+'</span><h3 id="egModalTitle">'+escapeHtml(pendingModal.title)+'</h3><p>'+escapeHtml(pendingModal.description)+'</p><div class="eg-modal-actions"><button type="button" class="eg-secondary" data-eg-cancel>Отмена</button><button type="button" class="'+(pendingModal.danger?"eg-danger":"eg-primary")+'" data-eg-confirm>'+escapeHtml(pendingModal.label)+'</button></div></section></div>':"";
-  const getDisplayDistricts=holding=>{
-   const districts=map?.getDistricts?.()||[];
-   if(demoMode!=="member")return districts;
-   const ownerIds=["city-center","financial-quarter","technopark"];
-   return districts.map((d,i)=>({...d,ownerId:ownerIds.includes(d.id)?holding.id:d.ownerId,
-    influenceByHolding:{...(d.influenceByHolding||{}),[holding.id]:d.id==="innovation-campus"?58:d.id==="starter-suburb"?32:0}}));
-  };
+  const getDisplayDistricts=()=>map?.getDistricts?.()||[];
   function ensureGoalStyles(){
    if(!root.document?.head||root.document.getElementById("officeEndgameGoalStyles"))return;
    const style=root.document.createElement("style");style.id="officeEndgameGoalStyles";
@@ -143,66 +108,63 @@
    '<div class="eg-card eg-architecture-note"><div class="eg-card-title">АРХИТЕКТУРА КОРПОРАЦИИ</div><div class="eg-muted">Внешний вид небоскрёба и архитектурные стили настраиваются отдельно во вкладке «Башня» → «Архитектура». Выбранный стиль применяется к 3D-башне и PvP-арене.</div></div>';
   }
   function renderHolding(){
-   const holding=viewHolding();
+   const holding=getHolding();
    if(!holding)return renderVisitor();
-   const data=getData(),self=demoMode==="member"?(holding.members||[])[0]:clans.getMember?.(holding);
-   const level=Math.max(1,Math.min(10,Number(holding.level)||1)),max=level>=10,incomeBonus=(level>=2?.10:0)+(level>=10?.10:0);
+   const data=getData(),self=clans.getMember?.(holding);
+   const level=Math.max(1,Math.min(10,Number(holding.level)||1)),max=level>=10,incomeBonus=(level>=2?.10:0)+(level>=10?.14:0);
    const xpStart=Number(clans.LEVEL_XP?.[level-1])||0,xpTarget=Number(clans.LEVEL_XP?.[level])||0;
    const xpPercent=max?100:clamp((Number(holding.xp||0)-xpStart)/Math.max(1,xpTarget-xpStart)*100,0,100);
    const membersCount=Number(holding.memberCount)||(holding.members||[]).length;
-   const rating=Number(holding.rating)||1000,rank=demoMode==="member"?14:(clans.getRank?.(holding)||"—");
+   const rating=Number(holding.rating)||1000,rank=(clans.getRank?.(holding)||"—");
    const power=clans.getPower?.(holding)||Number(holding.power)||0;
    const buffs=(clans.getBuffs(holding)||[]).filter(b=>b.unlocked);
    const owned=(getDisplayDistricts(holding)||[]).filter(d=>d.ownerId===holding.id);
    const buffCards=buffs.map(b=>'<article class="eg-buff-card"><span class="eg-buff-icon">✧</span><div><b>'+escapeHtml(b.name)+'</b><small>'+escapeHtml(b.description)+'</small></div><i>Ур. '+b.level+'</i></article>').join("");
    const districtBuffs=owned.map(d=>'<article class="eg-buff-card district"><span class="eg-buff-icon">'+escapeHtml(d.icon)+'</span><div><b>'+escapeHtml(d.name)+'</b><small>'+escapeHtml(d.bonusTitle)+'</small></div><i>РАЙОН</i></article>').join("");
-   const sampleGoal=max?"Поддерживать казну и защищать районы":"Достичь "+(level+1)+" уровня клана";
-   const goal=goalPanel({kicker:"ЦЕЛЬ КЛАНА",title:sampleGoal,description:max?"Клан достиг предельного уровня. Дальнейший прогресс зависит от территорий, вклада участников и рейтинга.":"Взносы и активность в районных боях повышают XP. Каждый уровень открывает постоянный бонус всему клану.",percent:xpPercent,meta:max?"Максимальный уровень":Number(holding.xp||0).toLocaleString("ru-RU")+" / "+xpTarget.toLocaleString("ru-RU")+" XP",complete:max});
-   const actions=demoMode
-    ?'<div class="eg-demo-note">Демонстрационный профиль. Игровые операции отключены — переключитесь на реальный профиль, чтобы вносить изменения.</div>'
-    :'<div class="eg-clan-actions"><form id="egDonateForm" class="eg-donate-row"><input type="number" name="amount" min="100" step="100" placeholder="Сумма взноса · от $100" required><button type="submit">Внести</button></form><button type="button" class="eg-secondary" data-eg-quick-donate="10000">+$10 000</button><button type="button" class="eg-secondary" data-eg-copy-invite>Скопировать ссылку</button><button type="button" class="eg-danger ghost" data-eg-leave>Покинуть клан</button></div>';
+   const levelGoal=max?"Поддерживать казну и защищать районы":"Достичь "+(level+1)+" уровня клана";
+   const goal=goalPanel({kicker:"ЦЕЛЬ КЛАНА",title:levelGoal,description:max?"Клан достиг предельного уровня. Дальнейший прогресс зависит от территорий, вклада участников и рейтинга.":"Взносы и активность в районных боях повышают XP. Каждый уровень открывает постоянный бонус всему клану.",percent:xpPercent,meta:max?"Максимальный уровень":Number(holding.xp||0).toLocaleString("ru-RU")+" / "+xpTarget.toLocaleString("ru-RU")+" XP",complete:max});
+   const actions='<div class="eg-clan-actions"><form id="egDonateForm" class="eg-donate-row"><input type="number" name="amount" min="100" step="100" placeholder="Сумма взноса · от $100" required><button type="submit">Внести</button></form><button type="button" class="eg-secondary" data-eg-quick-donate="10000">+$10 000</button>'+(cloudMode()?'<button type="button" class="eg-secondary" data-eg-copy-invite>Скопировать ссылку</button>':'')+'<button type="button" class="eg-danger ghost" data-eg-leave>Покинуть клан</button></div>';
    return goal+
     '<section class="eg-clan-hero" style="--hold-color:'+escapeHtml(holding.color)+'"><div class="eg-clan-crest">'+escapeHtml(holding.emblem)+'</div><div class="eg-clan-heading"><div class="eg-eyebrow">['+escapeHtml(holding.tag)+'] · '+escapeHtml(holding.name)+'</div><h3>'+escapeHtml(holding.name)+'</h3><p>'+escapeHtml(holding.description||"Описание клана не заполнено.")+'</p><div class="eg-clan-meta"><span>Лига '+escapeHtml(LEAGUES[leagueFor(rating)])+'</span><span>Топ #'+escapeHtml(rank)+'</span><span>'+escapeHtml(ROLES[self?.role]||"Участник")+'</span></div></div></section>'+
-    '<section class="eg-card eg-level-card"><div class="eg-card-head"><div><small>УРОВЕНЬ КЛАНА</small><b>Уровень '+level+' <span>/ 10</span></b></div><strong>+'+(level>=2?10:0)+Math.round(incomeBonus*100)+'% <small>к прибыли офиса</small></strong></div><div class="eg-xp-track"><i style="width:'+xpPercent+'%"></i></div><div class="eg-xp-foot"><span>'+Number(holding.xp||0).toLocaleString("ru-RU")+' XP</span><span>'+(max?"Максимум":xpTarget.toLocaleString("ru-RU")+" XP до уровня "+(level+1))+'</span></div></section>'+
+    '<section class="eg-card eg-level-card"><div class="eg-card-head"><div><small>УРОВЕНЬ КЛАНА</small><b>Уровень '+level+' <span>/ 10</span></b></div><strong>+'+Math.round(incomeBonus*100)+'% <small>к прибыли офиса</small></strong></div><div class="eg-xp-track"><i style="width:'+xpPercent+'%"></i></div><div class="eg-xp-foot"><span>'+Number(holding.xp||0).toLocaleString("ru-RU")+' XP</span><span>'+(max?"Максимум":Math.max(0,xpTarget-holding.xp).toLocaleString("ru-RU")+" XP до уровня "+(level+1))+'</span></div></section>'+
     '<section class="eg-metric-grid"><article class="eg-metric"><small>МОЩЬ КЛАНА</small><b>'+power.toLocaleString("ru-RU")+'</b><span>Суммарный потенциал</span></article><article class="eg-metric"><small>ОБЩАЯ КАЗНА</small><b>'+money(holding.treasury)+'</b><span>Доступно на операции</span></article><article class="eg-metric"><small>УЧАСТНИКИ</small><b>'+membersCount+' / 30</b><span>'+((holding.members||[]).filter(m=>m.online).length)+' сейчас онлайн</span></article><article class="eg-metric"><small>РЕЙТИНГ ELO</small><b>'+rating+'</b><span>'+escapeHtml(LEAGUES[leagueFor(rating)])+' лига</span></article></section>'+
-    '<section class="eg-card"><div class="eg-card-title">БЫСТРЫЕ ДЕЙСТВИЯ</div>'+actions+'</section>'+
+    '<section class="eg-card"><div class="eg-card-title">ВКЛАД В КАЗНУ</div><p class="eg-muted">Каждые $100 дают 50 XP. На уровне 2 все участники получают +10% к доходу офиса.</p>'+actions+'</section>'+
     '<section class="eg-card"><div class="eg-card-title">КАК РАБОТАЕТ КЛАН</div><div class="eg-muted">Казна пополняется взносами участников и ежедневными территориальными выплатами. Взносы дают опыт клана, победы в PvP и контроль районов развивают организацию. Уровни открывают общие постоянные бонусы, а защитные операции оплачиваются только из казны.</div></section>'+
     '<section class="eg-card"><div class="eg-card-title">АКТИВНЫЕ БОНУСЫ КЛАНА</div><div class="eg-buff-list eg-buff-grid">'+(buffCards||'<div class="eg-muted">Открывайте уровни клана, чтобы получать постоянные преимущества.</div>')+(districtBuffs||"")+'</div><div class="eg-week-note">Территориальные бонусы действуют, пока район находится под контролем вашего клана. Доход с районов поступает в общую казну по игровому циклу.</div></section>';
   }
   function renderVisitor(){
    const balance=getBalance(),cost=Number(clans.CREATE_COST)||25000,accountUnlocked=!cloudMode()||cloudSnapshot()?.unlocked!==false;
-   const onboardingGoal=goalPanel({kicker:"ЦЕЛЬ КЛАНА",title:"Выбрать корпоративный союз",description:"Найдите клан под свою стратегию или создайте собственную организацию. Клановые уровни и территории дают преимущества офису и PvP.",percent:0,meta:"Клан ещё не выбран",complete:false});
    let inviteTarget=null;
    try{const inviteId=new URL(root.location?.href||"https://t.me/").searchParams.get("clan");inviteTarget=(getData().directory||[]).find(h=>h.id===inviteId)||null;}catch(error){}
    const inviteBanner=inviteTarget?'<section class="eg-card eg-invite-banner"><div class="eg-card-title">ВАС ПРИГЛАШАЮТ В КЛАН</div><div class="eg-invite-row"><span class="eg-clan-emblem" style="--hold-color:'+escapeHtml(inviteTarget.color)+'">'+escapeHtml(inviteTarget.emblem)+'</span><div><b>'+escapeHtml(inviteTarget.name)+' <i>['+escapeHtml(inviteTarget.tag)+']</i></b><small>Уровень '+inviteTarget.level+' · ELO '+inviteTarget.rating+' · '+((inviteTarget.members||[]).length)+'/30 участников</small></div><div class="eg-invite-actions">'+(inviteTarget.entryType==="request"?'<button type="button" class="eg-primary" data-eg-apply="'+escapeHtml(inviteTarget.id)+'">Подать заявку</button>':inviteTarget.entryType==="closed"?'<button type="button" disabled>Закрытый клан</button>':'<button type="button" class="eg-primary" data-eg-join="'+escapeHtml(inviteTarget.id)+'">Вступить</button>')+'</div></div></section>':"";
    const tabs=[["catalog","Каталог"],["create","Создать"],["invitations","Приглашения"]];
    const bar='<div class="eg-visitor-tabs">'+tabs.map(([id,label])=>'<button type="button" data-eg-visitor-tab="'+id+'" class="'+(visitorTab===id?"active":"")+'">'+label+(id==="invitations"&&clans.getInvitations?.().length?' <i>'+clans.getInvitations().length+'</i>':"")+'</button>').join("")+'</div>';
    if(visitorTab==="create"){
-    const enough=balance>=cost&&!isDemo()&&accountUnlocked;
-    return onboardingGoal+inviteBanner+bar+'<section class="eg-card"><div class="eg-card-title">ОСНОВАТЬ КОРПОРАТИВНЫЙ СОЮЗ</div><p class="eg-muted">Создайте собственную организацию, задайте требования к участникам и начните борьбу за районы.</p><div class="eg-cost-line"><span>Стоимость регистрации</span><b>'+money(cost)+'</b></div><div class="eg-cost-line"><span>Ваш баланс</span><b class="'+(balance>=cost?"eg-good":"eg-bad")+'">'+money(balance)+'</b></div>'+
-     '<form id="egCreateHoldingForm" class="eg-form eg-create-form"><label>Название клана<input name="name" maxlength="36" minlength="3" placeholder="Например, Aurora Corporation" required></label><div class="eg-grid2"><label>Тег · 3–4 символа<input name="tag" maxlength="4" minlength="3" pattern="[A-Za-z0-9]{3,4}" placeholder="AURA" required></label><label>Эмблема<select name="emblem"><option>✦</option><option>◈</option><option>⬢</option><option>♜</option><option>⚡</option><option>◆</option><option>✧</option></select></label></div><label>Описание<textarea name="description" rows="3" maxlength="240" placeholder="Цели, стратегия и требования вашей организации"></textarea></label><div class="eg-grid2"><label>Цвет эмблемы<input type="color" name="color" value="#4ec5c1"></label><label>Тип вступления<select name="entryType"><option value="open">Открытый</option><option value="request">По заявке</option><option value="closed">Закрытый</option></select></label></div><div class="eg-grid2"><label>Минимальный ELO<input type="number" name="minElo" min="0" max="5000" value="1000"></label><label>Минимальный престиж<input type="number" name="minPrestige" min="0" max="1000000000" value="0"></label></div><label>Минимум этажей офиса<input type="number" name="minLevel" min="0" max="100000" value="0"></label><button class="eg-primary" type="submit" '+(enough?"":"disabled")+'>'+(balance<cost?"НЕДОСТАТОЧНО СРЕДСТВ":!accountUnlocked?"НУЖЕН ПЕРВЫЙ ЭТАЖ ОФИСА":"ОСНОВАТЬ КЛАН · "+money(cost))+'</button></form></section>';
+    const enough=balance>=cost&&accountUnlocked;
+    return inviteBanner+bar+'<section class="eg-card"><div class="eg-card-title">ОСНОВАТЬ КОРПОРАТИВНЫЙ СОЮЗ</div><p class="eg-muted">Создайте собственную организацию, задайте требования к участникам и начните борьбу за районы.</p><div class="eg-cost-line"><span>Стоимость регистрации</span><b>'+money(cost)+'</b></div><div class="eg-cost-line"><span>Ваш баланс</span><b class="'+(balance>=cost?"eg-good":"eg-bad")+'">'+money(balance)+'</b></div>'+
+     '<form id="egCreateHoldingForm" class="eg-form eg-create-form"><label>Название клана<input name="name" maxlength="36" minlength="3" placeholder="Например, Aurora Corporation" required></label><div class="eg-grid2"><label>Тег · 3–4 символа<input name="tag" maxlength="4" minlength="3" pattern="[A-Za-z0-9]{3,4}" placeholder="AURA" required></label><label>Эмблема<select name="emblem"><option>✦</option><option>◈</option><option>⬢</option><option>♜</option><option>⚡</option><option>◆</option><option>✧</option></select></label></div><label>Описание<textarea name="description" rows="3" maxlength="240" placeholder="Цели, стратегия и требования вашей организации"></textarea></label><div class="eg-grid2"><label>Цвет эмблемы<input type="color" name="color" value="#4ec5c1"></label><label>Тип вступления<select name="entryType"><option value="open">Открытый</option><option value="request">По заявке</option><option value="closed">Закрытый</option></select></label></div><div class="eg-grid2"><label>Минимальный ELO<input type="number" name="minElo" min="0" max="5000" value="1000"></label><label>Минимальный престиж<input type="number" name="minPrestige" min="0" max="1000000000" value="0"></label></div><label>Минимум этажей офиса<input type="number" name="minLevel" min="0" max="5" value="0"></label><button class="eg-primary" type="submit" '+(enough?"":"disabled")+'>'+(balance<cost?"НЕДОСТАТОЧНО СРЕДСТВ":!accountUnlocked?"НУЖЕН ПЕРВЫЙ ЭТАЖ ОФИСА":"ОСНОВАТЬ КЛАН · "+money(cost))+'</button></form></section>';
    }
    if(visitorTab==="invitations"){
-    const invitations=demoMode==="guest"?demoInvitations():(clans.getInvitations?.()||[]);
+    const invitations=(clans.getInvitations?.()||[]);
     const rows=invitations.map(inv=>{
      const h=inv.holding||{};
-     return '<article class="eg-invite-row"><span class="eg-clan-emblem" style="--hold-color:'+escapeHtml(h.color||"#4ec5c1")+'">'+escapeHtml(h.emblem||"◈")+'</span><div><b>'+escapeHtml(h.name||"Корпоративный клан")+' <i>['+escapeHtml(h.tag||"CLAN")+']</i></b><small>Ур. '+(Number(h.level)||1)+' · ELO '+(Number(h.rating)||1000)+' · приглашение от '+escapeHtml(inv.invitedBy||"главы клана")+'</small></div><div class="eg-invite-actions"><button type="button" class="eg-primary" data-eg-accept-invite="'+escapeHtml(inv.id)+'" '+(isDemo()?"disabled":"")+'>Принять</button><button type="button" class="eg-secondary" data-eg-decline-invite="'+escapeHtml(inv.id)+'" '+(isDemo()?"disabled":"")+'>Отклонить</button></div></article>';
+     return '<article class="eg-invite-row"><span class="eg-clan-emblem" style="--hold-color:'+escapeHtml(h.color||"#4ec5c1")+'">'+escapeHtml(h.emblem||"◈")+'</span><div><b>'+escapeHtml(h.name||"Корпоративный клан")+' <i>['+escapeHtml(h.tag||"CLAN")+']</i></b><small>Ур. '+(Number(h.level)||1)+' · ELO '+(Number(h.rating)||1000)+' · приглашение от '+escapeHtml(inv.invitedBy||"главы клана")+'</small></div><div class="eg-invite-actions"><button type="button" class="eg-primary" data-eg-accept-invite="'+escapeHtml(inv.id)+'">Принять</button><button type="button" class="eg-secondary" data-eg-decline-invite="'+escapeHtml(inv.id)+'">Отклонить</button></div></article>';
     }).join("");
-    return onboardingGoal+inviteBanner+bar+'<section class="eg-card"><div class="eg-card-title">ВХОДЯЩИЕ ПРИГЛАШЕНИЯ</div>'+(rows||'<div class="eg-empty-state"><b>Новых приглашений нет</b><span>Когда глава другого клана пригласит вас, предложение появится здесь.</span></div>')+'</section>';
+    return inviteBanner+bar+'<section class="eg-card"><div class="eg-card-title">ВХОДЯЩИЕ ПРИГЛАШЕНИЯ</div>'+(rows||'<div class="eg-empty-state"><b>Новых приглашений нет</b><span>Когда глава другого клана пригласит вас, предложение появится здесь.</span></div>')+'</section>';
    }
    const listings=clans.getListings(searchQuery,searchFilter).map(h=>{
-    const rating=Number(h.rating)||1000,count=(h.members||[]).length,joinType=h.entryType||"open";
+    const rating=Number(h.rating)||1000,count=h.memberCount??(h.members||[]).length,joinType=h.entryType||"open";
     const admissionLocked=cloudMode()&&cloudSnapshot()?.unlocked===false;
-    const action=joinType==="closed"?'<button type="button" disabled>ЗАКРЫТ</button>':admissionLocked?'<button type="button" disabled>НУЖЕН ПЕРВЫЙ ЭТАЖ</button>':joinType==="request"?'<button type="button" data-eg-apply="'+escapeHtml(h.id)+'" '+(isDemo()?"disabled":"")+'>ПОДАТЬ ЗАЯВКУ</button>':'<button type="button" data-eg-join="'+escapeHtml(h.id)+'" '+(isDemo()?"disabled":"")+'>ВСТУПИТЬ</button>';
+    const action=count>=30?'<button disabled>Нет мест</button>':joinType==="closed"?'<button type="button" disabled>ЗАКРЫТ</button>':admissionLocked?'<button type="button" disabled>НУЖЕН ПЕРВЫЙ ЭТАЖ</button>':joinType==="request"?'<button type="button" data-eg-apply="'+escapeHtml(h.id)+'">ПОДАТЬ ЗАЯВКУ</button>':'<button type="button" data-eg-join="'+escapeHtml(h.id)+'">ВСТУПИТЬ</button>';
     const bonus=(clans.getBuffs(h)||[]).find(b=>b.unlocked);
-    return '<article class="eg-catalog-row" style="--hold-color:'+escapeHtml(h.color)+'"><span class="eg-clan-emblem">'+escapeHtml(h.emblem)+'</span><div class="eg-catalog-main"><b>'+escapeHtml(h.name)+' <i>['+escapeHtml(h.tag)+']</i></b><small>Уровень '+h.level+' · '+count+'/30 · ELO '+rating+' · '+escapeHtml(LEAGUES[leagueFor(rating)])+'</small><small>Мощь '+(clans.getPower?.(h)||0).toLocaleString("ru-RU")+' · '+(bonus?escapeHtml(bonus.name):"Базовый союз")+'</small></div><div class="eg-catalog-action">'+action+'</div></article>';
+    return '<article class="eg-catalog-row" style="--hold-color:'+escapeHtml(h.color)+'"><span class="eg-clan-emblem">'+escapeHtml(h.emblem)+'</span><div class="eg-catalog-main"><b>'+escapeHtml(h.name)+' <i>['+escapeHtml(h.tag)+']</i></b><small>'+escapeHtml(h.description||'')+'</small><small>Уровень '+h.level+' · '+count+'/30 · ELO '+rating+' · '+escapeHtml(LEAGUES[leagueFor(rating)])+'</small><small>Мощь '+(clans.getPower?.(h)||0).toLocaleString("ru-RU")+' · '+(bonus?escapeHtml(bonus.name):"Базовый союз")+'</small></div><div class="eg-catalog-action">'+action+'</div></article>';
    }).join("");
    const filterOptions=[["all","Все"],["open","Открытые"],["request","По заявке"],["power","Топ по мощи"],["level","Топ по уровню"],["spaces","Есть места"]];
-   return onboardingGoal+inviteBanner+bar+'<section class="eg-card"><div class="eg-card-title">ПОИСК КОРПОРАТИВНЫХ СОЮЗОВ</div><form id="egSearchForm" class="eg-search-row"><input name="query" value="'+escapeHtml(searchQuery)+'" placeholder="Название или тег [TAG]"><button type="submit" class="eg-secondary">Найти</button></form><div class="eg-filter-strip">'+filterOptions.map(([id,label])=>'<button type="button" data-eg-filter="'+id+'" class="'+(searchFilter===id?"active":"")+'">'+label+'</button>').join("")+'</div><div class="eg-holding-list">'+(listings||'<div class="eg-empty-state"><b>Подходящих кланов пока нет</b><span>Измените фильтр или создайте собственный союз.</span></div>')+'</div></section>'+
+   return inviteBanner+bar+'<section class="eg-card"><div class="eg-card-title">ПОИСК КОРПОРАТИВНЫХ СОЮЗОВ</div><form id="egSearchForm" class="eg-search-row"><input name="query" value="'+escapeHtml(searchQuery)+'" placeholder="Название или тег [TAG]"><button type="submit" class="eg-secondary">Найти</button></form><div class="eg-filter-strip">'+filterOptions.map(([id,label])=>'<button type="button" data-eg-filter="'+id+'" class="'+(searchFilter===id?"active":"")+'">'+label+'</button>').join("")+'</div><div class="eg-holding-list">'+(listings||'<div class="eg-empty-state"><b>Подходящих кланов пока нет</b><span>Измените фильтр или создайте собственный союз.</span></div>')+'</div></section>'+
     '<section class="eg-card eg-clan-pitch"><div><small>СТРАТЕГИЧЕСКОЕ ПРЕИМУЩЕСТВО</small><b>Клан — это больше, чем список игроков</b><p>Общая казна финансирует укрепления, уровни открывают постоянные бонусы, а контроль районов усиливает всю корпорацию.</p></div><button type="button" class="eg-secondary" data-eg-visitor-tab="create">Создать клан</button></section>';
   }
   function renderMembers(){
-   const holding=viewHolding(),members=holding?.members||[],self=demoMode==="member"?members[0]:clans.getMember?.(holding),manager=!isDemo()&&clans.canManage?.();
+   const holding=getHolding(),members=holding?.members||[],self=clans.getMember?.(holding),manager=clans.canManage?.();
    const memberRows=members.map(member=>{
     const role=ROLES[member.role]||"Участник",isSelf=String(member.id)===String(self?.id),isProtected=member.role==="president"||isSelf;
     const actions=manager&&!isProtected&&!member.isAI?
@@ -213,34 +175,32 @@
    const appRows=apps.map(app=>'<article class="eg-application-row"><div><b>'+escapeHtml(app.username)+'</b><small>ELO '+app.elo+' · Престиж '+app.prestige+' · Уровень '+app.level+' · '+dateTime(app.at)+'</small></div><div><button type="button" class="eg-primary" data-eg-approve="'+escapeHtml(app.id)+'" '+(manager?"":"disabled")+'>Принять</button><button type="button" class="eg-secondary" data-eg-reject="'+escapeHtml(app.id)+'" '+(manager?"":"disabled")+'>Отклонить</button></div></article>').join("");
    const isPresident=self?.role==="president";
    const settingsPanel=manager?'<section class="eg-card"><div class="eg-card-title">НАСТРОЙКИ КЛАНА</div><form id="egClanSettingsForm" class="eg-form"><label>Описание<textarea name="description" rows="3" maxlength="240">'+escapeHtml(holding.description||"")+'</textarea></label><div class="eg-grid2"><label>Тип вступления<select name="entryType" '+(isPresident?"":"disabled")+'><option value="open" '+(holding.entryType==="open"?"selected":"")+'>Открытый</option><option value="request" '+(holding.entryType==="request"?"selected":"")+'>По заявке</option><option value="closed" '+(holding.entryType==="closed"?"selected":"")+'>Закрытый</option></select></label><label>Эмблема<select name="emblem">'+["✦","◈","⬢","♜","⚡","◆","✧"].map(v=>'<option '+(holding.emblem===v?"selected":"")+'>'+v+'</option>').join("")+'</select></label></div><div class="eg-grid2"><label>Цвет эмблемы<input type="color" name="color" value="'+escapeHtml(holding.color||"#4ec5c1")+'"></label><label>Минимальный ELO<input name="minElo" type="number" min="0" max="5000" '+(isPresident?"":"disabled")+' value="'+Number(holding.minElo||0)+'"></label></div><div class="eg-grid2"><label>Минимальный престиж<input name="minPrestige" type="number" min="0" '+(isPresident?"":"disabled")+' value="'+Number(holding.minPrestige||0)+'"></label><label>Минимум этажей офиса<input name="minLevel" type="number" min="0" '+(isPresident?"":"disabled")+' value="'+Number(holding.minLevel||0)+'"></label></div><button class="eg-primary" type="submit">СОХРАНИТЬ НАСТРОЙКИ</button></form></section>':"";
-   const invitePanel=manager&&!isDemo()&&cloudMode()?'<section class="eg-card"><div class="eg-card-title">ПРИГЛАСИТЬ ИГРОКА TELEGRAM</div><p class="eg-muted">Введите числовой Telegram ID игрока. Приглашение появится в его вкладке «Клан».</p><form id="egClanInviteForm" class="eg-chat-send"><input name="targetPlayerId" inputmode="numeric" pattern="[0-9]{5,20}" maxlength="20" placeholder="Telegram ID игрока" required><button type="submit">ПРИГЛАСИТЬ</button></form></section>':"";
-   const demoNote=isDemo()?'<div class="eg-demo-note">Показаны тестовые данные клана. Изменение ролей, заявки и исключение участников в режиме демонстрации отключены.</div>':"";
+   const invitePanel=manager&&cloudMode()?'<section class="eg-card"><div class="eg-card-title">ПРИГЛАСИТЬ ИГРОКА TELEGRAM</div><p class="eg-muted">Введите числовой Telegram ID игрока. Приглашение появится в его вкладке «Клан».</p><form id="egClanInviteForm" class="eg-chat-send"><input name="targetPlayerId" inputmode="numeric" pattern="[0-9]{5,20}" maxlength="20" placeholder="Telegram ID игрока" required><button type="submit">ПРИГЛАСИТЬ</button></form></section>':"";
    const memberGoal=goalPanel({kicker:"ЦЕЛЬ КЛАНА",title:manager?"Собрать полный стратегический состав":"Усилить вклад в команду",description:manager?"Принимайте подходящих участников, распределяйте роли и удерживайте активное ядро команды.":"Регулярные взносы и PvP-вклад повышают общий уровень клана и помогают удерживать территории.",percent:Math.min(100,members.length/30*100),meta:members.length+" / 30 мест",complete:members.length>=30});
-   return memberGoal+demoNote+'<section class="eg-card"><div class="eg-card-title">СОСТАВ КЛАНА · '+members.length+'/'+30+'</div><div class="eg-members-list">'+memberRows+'</div></section>'+
+   return memberGoal+'<section class="eg-card"><div class="eg-card-title">СОСТАВ КЛАНА · '+members.length+'/'+30+'</div><div class="eg-members-list">'+memberRows+'</div></section>'+
     '<section class="eg-card"><div class="eg-card-title">ЗАЯВКИ НА ВСТУПЛЕНИЕ · '+apps.length+'</div>'+(appRows||'<div class="eg-empty-state"><b>Новых заявок нет</b><span>Заявки от игроков, выбравших вступление по заявке, появятся в этом списке.</span></div>')+'</section>'+settingsPanel+invitePanel;
   }
   function renderActivity(){
-   const holding=viewHolding(),data=getData(),directory=data.directory||[],ranked=clans.getRankedHoldings?.()||directory.slice().sort((a,b)=>(Number(b.rating)||1000)-(Number(a.rating)||1000));
-   const leaderboard=ranked.slice(0,10).map((h,i)=>'<div class="eg-leader-row '+(h.id===holding?.id?"mine":"")+'"><span class="eg-leader-rank">'+(i+1)+'</span><span class="eg-leader-crest" style="--hold-color:'+escapeHtml(h.color)+'">'+escapeHtml(h.emblem)+'</span><div><b>'+escapeHtml(h.name)+' <i>['+escapeHtml(h.tag)+']</i></b><small>Уровень '+h.level+' · '+(h.members||[]).length+'/30 участников</small></div><strong>'+Number(h.rating||1000)+' ELO</strong></div>').join("");
+   const holding=getHolding(),data=getData(),directory=data.directory||[],ranked=clans.getRankedHoldings?.()||directory.slice().sort((a,b)=>(Number(b.rating)||1000)-(Number(a.rating)||1000));
+   const leaderboard=ranked.slice(0,10).map((h,i)=>'<div class="eg-leader-row '+(h.id===holding?.id?"mine":"")+'"><span class="eg-leader-rank">'+(i+1)+'</span><span class="eg-leader-crest" style="--hold-color:'+escapeHtml(h.color)+'">'+escapeHtml(h.emblem)+'</span><div><b>'+escapeHtml(h.name)+' <i>['+escapeHtml(h.tag)+']</i></b><small>'+escapeHtml(h.description||'')+'</small><small>Уровень '+h.level+' · '+(h.members||[]).length+'/30 участников</small></div><strong>'+Number(h.rating||1000)+' ELO</strong></div>').join("");
    const events=(data.events||[]).filter(e=>!e.holdingId||e.holdingId===holding?.id).slice(-16).reverse().map(e=>'<div class="eg-timeline-row"><i></i><div><small>'+dateTime(e.at)+'</small><span>'+escapeHtml(e.text)+'</span></div></div>').join("");
    const messages=(data.chat||[]).filter(m=>!m.holdingId||m.holdingId===holding?.id).slice(-20).map(m=>'<div class="eg-chat-row"><b>'+escapeHtml(m.username)+'</b><span>'+escapeHtml(m.text)+'</span><small>'+dateTime(m.at)+'</small></div>').join("");
-   const chatForm=isDemo()?"":'<form id="egChatForm" class="eg-chat-send"><input name="message" maxlength="180" placeholder="Сообщение участникам…" required><button type="submit">Отправить</button></form>';
+   const chatForm='<form id="egChatForm" class="eg-chat-send"><input name="message" maxlength="180" placeholder="Сообщение участникам…" required><button type="submit">Отправить</button></form>';
    const activityGoal=goalPanel({kicker:"ЦЕЛЬ КЛАНА",title:"Поднять рейтинг корпоративного союза",description:"Рейтинг растёт за счёт побед, активности и развития состава. Сравнивайте позиции и следите за обновлением недели.",percent:Math.min(100,Math.max(0,(Number(holding?.rating||1000)-1000)/10)),meta:(Number(holding?.rating)||1000)+" ELO",complete:Number(holding?.rating||1000)>=2000});
    return activityGoal+'<div class="eg-activity-grid"><section class="eg-card"><div class="eg-card-title">РЕЙТИНГ КЛАНОВ · ЛИГА</div><div class="eg-leaderboard">'+(leaderboard||'<div class="eg-muted">Рейтинг пока формируется.</div>')+'</div></section><section class="eg-card"><div class="eg-card-title">АКТИВНОСТЬ КЛАНА</div><div class="eg-timeline">'+(events||'<div class="eg-empty-state">Событий пока нет.</div>')+'</div></section></div>'+
     '<section class="eg-card"><div class="eg-card-title">КЛАНОВЫЙ ЧАТ</div><div class="eg-chat">'+(messages||'<div class="eg-empty-state"><b>Чат пока пуст</b><span>Напишите первое сообщение участникам.</span></div>')+'</div>'+chatForm+'</section>';
   }
     function renderMap(){
-   const holding=viewHolding(),data=getData(),directory=data.directory||[],displayDirectory=isDemo()&&holding?[...directory,holding]:directory;
+   const holding=getHolding(),data=getData(),directory=data.directory||[],displayDirectory=directory;
    const sourceDistricts=getDisplayDistricts(holding),selectedId=map.getSelected()?.id||sourceDistricts[0]?.id;
    const districts=sourceDistricts,selected=districts.find(d=>d.id===selectedId)||districts[0];
    const districtOwner=selected?displayDirectory.find(h=>h.id===selected.ownerId):null;
-   const rawProgress=selected&&holding?(isDemo()?Number(selected.influenceByHolding?.[holding.id])||0:map.getProgress(selected.id,holding.id).points):0;
    const remoteTerritories=cloudMode(),remoteActivity=cloudSnapshot()?.activity||{},remoteCanContribute=!!remoteActivity.canContribute;
    const target=selected?(remoteTerritories?Number(selected.warTarget)||100+Math.round((Number(selected.baseDefensePoints)||0)*2):100+Math.round((Number(selected.defensePoints)||0)*.45)):100;
    const ownDistrict=!!(holding&&selected?.ownerId===holding.id);
    const remotePoints=selected?(ownDistrict?Number(selected.defenseScore)||0:Number(selected.attackScore)||0):0;
-   const myProgress=selected&&holding?(remoteTerritories?{points:remotePoints,target,percent:clamp(remotePoints/target*100,0,100)}:isDemo()?{points:rawProgress,target,percent:clamp(rawProgress/target*100,0,100)}:map.getProgress(selected.id,holding.id)):{points:0,target,percent:0};
-   const attackGate=selected&&!isDemo()&&holding?map.canAttack(selected.id):{ok:false,reason:isDemo()?"demo":holding?"not_available":"no_holding"};
+   const myProgress=selected&&holding?(remoteTerritories?{points:remotePoints,target,percent:clamp(remotePoints/target*100,0,100)}:map.getProgress(selected.id,holding.id)):{points:0,target,percent:0};
+   const attackGate=selected&&holding?map.canAttack(selected.id):{ok:false,reason:holding?"not_available":"no_holding"};
    const now=Date.now(),aiNextAt=Number(getEnd().map?.nextAiAt)||now+6*60*1000,weeklyResetAt=(Number(data.lastWeeklyReset)||now)+7*86400000;
    const statusOf=d=>Number(d?.warEndsAt)>now?"ИДЁТ БИТВА":d.ownerId===holding?.id?"ВАШ КЛАН":d.ownerId?"ЗАНЯТ СОПЕРНИКОМ":Object.values(d.influenceByHolding||{}).some(v=>Number(v)>0)?"ИДЁТ БОРЬБА":"СВОБОДЕН";
    const svgShapes=SHAPES.map(shape=>{
@@ -266,7 +226,7 @@
     :ownDistrict
      ?goalPanel({kicker:"ЦЕЛЬ РАЙОНА",title:"Укрепить район «"+selected.short+"»",description:"Казна оплачивает оборонительные укрепления. Повторный взнос добавляет защиту и продлевает шестичасовой срок.",percent:selected.defensePoints,meta:"Оборона "+selected.defensePoints+"/100",complete:Number(selected.defensePoints)>=100})
      :goalPanel({kicker:"ЦЕЛЬ РАЙОНА",title:"Захватить район «"+selected.short+"»",description:"Побеждайте в 3D-штурмах выбранного сектора. Победы увеличивают влияние вашего клана.",percent:myProgress.percent,meta:"Влияние "+myProgress.points+"/"+myProgress.target,complete:myProgress.percent>=100});
-   const disabled=isDemo()||!holding;
+   const disabled=!holding;
    const button=remoteTerritories
     ?(ownDistrict
       ?'<div class="eg-clan-actions"><button type="button" class="eg-primary" data-eg-contribute="'+escapeHtml(selected?.id||"")+'" '+(!remoteCanContribute?"disabled":"")+'>ПОДДЕРЖАТЬ ЗАЩИТУ · PvP</button><button type="button" class="eg-secondary" data-eg-fortify="'+escapeHtml(selected?.id||"")+'" '+(Number(selected?.baseDefensePoints||0)+Number(selected?.fortificationBonus||0)>=100||Number(holding?.treasury||0)<5000?"disabled":"")+'>'+(fortificationActive?"УСИЛИТЬ УКРЕПЛЕНИЕ":"УКРЕПИТЬ ОБОРОНУ")+' · $5 000</button></div>'
@@ -274,7 +234,7 @@
     :ownDistrict
      ?'<button type="button" class="eg-primary" data-eg-fortify="'+selected.id+'" '+(disabled||Number(selected.baseDefensePoints??selected.defensePoints)+Number(selected.fortificationBonus||0)>=100?"disabled":"") +'>'+(fortificationActive?"УСИЛИТЬ УКРЕПЛЕНИЕ":"УКРЕПИТЬ ОБОРОНУ")+' · '+money(map.FORTIFY_COST||5000)+'</button>'
      :'<button type="button" class="eg-primary" data-eg-attack="'+selected.id+'" '+(!attackGate.ok?'disabled':'')+'>АТАКОВАТЬ РАЙОН · 3D-БОЙ</button>';
-   const reason=isDemo()?"Демонстрационная карта: боевые действия отключены.":!holding?"Вступите в клан, чтобы участвовать в битве за мегаполис.":remoteTerritories?(remoteCanContribute?"Новый рейтинговый PvP-бой доступен для зачёта в войну за район.":"Сыграйте новый рейтинговый PvP-бой. Сервер засчитает только подтверждённый результат матча, а не локальный тренировочный бой."):attackGate.reason==="office_required"?"Битвы за районы откроются после покупки первого этажа офиса.":attackGate.reason==="cooldown"?"Следующий штурм доступен через "+shortTime(attackGate.remainingMs):"Победа в 3D-бою добавляет очки влияния. При достижении 100% флаг клана сменит владельца.";
+   const reason=!holding?"Вступите в клан, чтобы участвовать в битве за мегаполис.":remoteTerritories?(remoteCanContribute?"Новый рейтинговый PvP-бой доступен для зачёта в войну за район.":"Сыграйте новый рейтинговый PvP-бой. Сервер засчитает только подтверждённый результат матча, а не локальный тренировочный бой."):attackGate.reason==="office_required"?"Битвы за районы откроются после покупки первого этажа офиса.":attackGate.reason==="cooldown"?"Следующий штурм доступен через "+shortTime(attackGate.remainingMs):"Победа в 3D-бою добавляет очки влияния. При достижении 100% флаг клана сменит владельца.";
    const districtPurpose='<section class="eg-card"><div class="eg-card-title">ЗАЧЕМ ЗАВОЁВЫВАТЬ РАЙОНЫ · СЕЗОН И ПРАВИЛА</div><div class="eg-muted">'+(remoteTerritories?"Районная война длится 24 часа. Влияние и защита начисляются сервером по новым рейтинговым PvP-матчам. Тренировочные и локальные бои не могут изменить общий счёт.":"Территория не сбрасывается между циклами: меняется её владелец. Клан получает пассивный бонус и ежедневный доход в казну. ИИ-кланы обновляют стратегию каждые 6 минут, выплаты по территориям приходят раз в 24 часа. Захват требует накопить влияние в победах, защита оплачивается из казны.")+'</div><div class="eg-map-meta"><span>'+(remoteTerritories?"До завершения текущей войны":"Следующее обновление ИИ")+'</span><b>'+(remoteTerritories&&Number(selected?.warEndsAt)>now?shortTime(Number(selected.warEndsAt)-now):shortTime(aiNextAt-now))+'</b></div><div class="eg-map-meta"><span>До обновления недельной лиги</span><b>'+shortTime(weeklyResetAt-now)+'</b></div><div class="eg-map-meta"><span>До следующей выплаты района</span><b>'+shortTime((Number(selected?.nextRewardAt)||now+86400000)-now)+'</b></div></section>';
    const attackersPanel='<section class="eg-card"><div class="eg-card-title">'+(remoteTerritories?"СЧЁТ ТЕРРИТОРИАЛЬНОЙ ВОЙНЫ":"АТАКУЮЩИЕ И ВЛИЯНИЕ")+'</div>'+(influenceRows||'<div class="eg-empty-state"><b>Активных атак нет</b><span>Здесь появятся кланы, набирающие влияние на этот район.</span></div>')+'</section>';
    const defenderRows=(districtOwner?.members||[]).slice().sort((a,b)=>(Number(b.weeklyBattleScore)||0)-(Number(a.weeklyBattleScore)||0)).slice(0,5).map(m=>'<div class="eg-defender-row"><span class="eg-online '+(m.online?"on":"")+'">●</span><b>'+escapeHtml(m.username)+'</b><small>'+escapeHtml(ROLES[m.role]||"Участник")+' · '+Number(m.weeklyBattleScore||0)+' очк.</small></div>').join("");
@@ -292,33 +252,36 @@
     rootNode.innerHTML='<div class="eg-shell"><div class="eg-heading"><div><small>АКЦИОНЕРНЫЙ КАПИТАЛ · НОВЫЙ ЦИКЛ</small><h2>Перерождение · IPO</h2><p>Обменивайте развитую корпорацию на пожизненный престиж и постоянные преимущества.</p></div></div>'+renderIpo()+renderModal()+'</div>';
     return;
    }
+   if(cloudMode()&&!cloudSnapshot()){
+    rootNode.innerHTML='<section class="eg-card"><h3>Кланы Telegram</h3>'+(clanCloud.getError()?
+     '<p>Сервер кланов недоступен. Данные не загружены.</p><button data-clan-retry>Повторить</button>':'<p role="status">Загружаем кланы…</p>')+'</section>';
+    return;
+   }
+   const connection='<div class="clanConnection">'+(!cloudMode()?"Локальная игра · кланы с ИИ, без сетевого обмена":!clanCloud.isConnected()?'Нет связи · сохранённые данные <button data-clan-retry>Обновить</button>':cloudSnapshot().unlocked?"Telegram · общий сервер":"Для вступления и создания постройте первый этаж")+'</div>';
    const progress=services.getProgress?.()||{},built=Number(progress.built)||0;
-   const holding=viewHolding(),isMember=!!holding;
-   const demoToggle='<div class="eg-demo-switch"><span>ПРЕДПРОСМОТР</span><button type="button" data-eg-demo="member" class="'+(demoMode==="member"?"active":"")+'">В клане</button><button type="button" data-eg-demo="guest" class="'+(demoMode==="guest"?"active":"")+'">Без клана</button><button type="button" data-eg-demo="real" class="'+(!demoMode?"active":"")+'">Реальный профиль</button></div>';
+   const holding=getHolding(),isMember=!!holding;
    if(mode==="clan"){
     const clanTabs=isMember?[["overview","Обзор"],["members","Участники"],["districts","Территории"],["activity","Лига и активность"]]:[];
     const clanBar=isMember?'<div class="eg-tabbar eg-clan-subtabs">'+clanTabs.map(([id,label])=>'<button type="button" data-eg-clan-tab="'+id+'" class="'+(clanSubTab===id?"active":"")+'">'+label+'</button>').join("")+'</div>':"";
-    const overviewOrMap=clanSubTab==="districts"?renderMap():renderHolding();
+    const overviewOrMap=!isMember?"":clanSubTab==="districts"?renderMap():clanSubTab==="overview"?renderHolding():"";
     const clanContent=!isMember?renderVisitor():clanSubTab==="members"?renderMembers():clanSubTab==="activity"?renderActivity():overviewOrMap;
-    rootNode.innerHTML='<div class="eg-shell eg-clan-shell"><div class="eg-heading"><div><small>КОРПОРАТИВНЫЕ СОЮЗЫ · МЕГАПОЛИС</small><h2>Клан</h2><p>Развивайте общую экономику, усиливайте команду и контролируйте районы города.</p></div><span class="eg-season">'+built+'/5 ЭТАЖЕЙ</span></div>'+demoToggle+clanBar+clanContent+renderModal()+'</div>';
+    rootNode.innerHTML='<div class="eg-shell eg-clan-shell"><div class="eg-heading"><div><small>КОРПОРАТИВНЫЕ СОЮЗЫ · МЕГАПОЛИС</small><h2>Клан</h2><p>Развивайте общую экономику, усиливайте команду и контролируйте районы города.</p></div><span class="eg-season">'+built+'/5 ЭТАЖЕЙ</span></div>'+connection+clanBar+clanContent+renderModal()+'</div>';
     return;
    }
    const tabs=[["ipo","IPO · Перерождение"],["clan","Клан"]];
    const tabBar=tabs.map(([id,label])=>'<button type="button" data-eg-tab="'+id+'" class="'+(activeTab===id?"active":"")+'">'+label+'</button>').join("");
    const clanTabs=isMember?[["overview","Обзор"],["members","Участники"],["districts","Территории"],["activity","Лига и активность"]]:[];
    const clanBar=isMember?'<div class="eg-tabbar eg-clan-subtabs">'+clanTabs.map(([id,label])=>'<button type="button" data-eg-clan-tab="'+id+'" class="'+(clanSubTab===id?"active":"")+'">'+label+'</button>').join("")+'</div>':"";
-   const overviewOrMap=clanSubTab==="districts"?renderMap():renderHolding();
+   const overviewOrMap=!isMember?"":clanSubTab==="districts"?renderMap():clanSubTab==="overview"?renderHolding():"";
    const clanContent=!isMember?renderVisitor():clanSubTab==="members"?renderMembers():clanSubTab==="activity"?renderActivity():overviewOrMap;
    const content=activeTab==="ipo"?renderIpo():clanBar+clanContent;
-   rootNode.innerHTML='<div class="eg-shell"><div class="eg-heading"><div><small>ENDGAME · КОРПОРАТИВНАЯ ЭВОЛЮЦИЯ</small><h2>Империя акционеров</h2><p>Проводите IPO отдельно, а клан развивайте вместе с участниками и захватывайте районы.</p></div><span class="eg-season">'+built+'/5 ЭТАЖЕЙ</span></div><div class="eg-tabbar">'+tabBar+'</div>'+demoToggle+content+renderModal()+'</div>';
+   rootNode.innerHTML='<div class="eg-shell"><div class="eg-heading"><div><small>ENDGAME · КОРПОРАТИВНАЯ ЭВОЛЮЦИЯ</small><h2>Империя акционеров</h2><p>Проводите IPO отдельно, а клан развивайте вместе с участниками и захватывайте районы.</p></div><span class="eg-season">'+built+'/5 ЭТАЖЕЙ</span></div><div class="eg-tabbar">'+tabBar+'</div>'+connection+content+renderModal()+'</div>';
   }
   async function handleClick(event){
    const target=event.target;
-   const demo=target.closest("[data-eg-demo]");if(demo){
-    demoMode=demo.dataset.egDemo==="real"?null:demo.dataset.egDemo;
-    if(demoMode==="member")clanSubTab="overview";
-    if(demoMode==="guest")visitorTab="catalog";
-    pendingModal=null;render();return;
+   if(target.closest("[data-clan-retry]")){
+    try{await clanCloud.refresh(true);}catch(error){cloudError(error);}
+    render();return;
    }
    const visitor=target.closest("[data-eg-visitor-tab]");if(visitor){visitorTab=visitor.dataset.egVisitorTab;render();return;}
    const filter=target.closest("[data-eg-filter]");if(filter){searchFilter=filter.dataset.egFilter;render();return;}
@@ -339,16 +302,14 @@
     return;
    }
    const join=target.closest("[data-eg-join]");if(join){
-    if(isDemo())return;
     try{
      const result=await cloudAction("join",{clanId:join.dataset.egJoin},()=>clans.join(join.dataset.egJoin));
      if(result?.ok===false)resultMessage(result,"Не удалось вступить в клан");
-     else{demoMode=null;clanSubTab="overview";}
+     else{clanSubTab="overview";}
     }catch(error){cloudError(error);}
     render();return;
    }
    const apply=target.closest("[data-eg-apply]");if(apply){
-    if(isDemo())return;
     try{
      const result=await cloudAction("request_join",{clanId:apply.dataset.egApply},()=>clans.requestJoin(apply.dataset.egApply));
      if(result?.ok===false)resultMessage(result,"Не удалось отправить заявку");
@@ -357,13 +318,12 @@
     render();return;
    }
    const leave=target.closest("[data-eg-leave]");if(leave){
-    confirmAction("Покинуть клан?","После выхода вы потеряете доступ к общей казне, клановым бонусам и участию в территориальных операциях.",async()=>{
+    confirmAction("Покинуть клан?",getHolding()?.members?.length===1?"Вы последний участник. Клан будет расформирован, казна и владения утрачены.":"После выхода вы потеряете доступ к общей казне, клановым бонусам и участию в территориальных операциях.",async()=>{
      const result=await cloudAction("leave",{},()=>clans.leave());
      if(result?.ok===false)resultMessage(result);else{clanSubTab="overview";notify("Вы покинули клан");}
     },"Покинуть клан",true);return;
    }
    const quickDonate=target.closest("[data-eg-quick-donate]");if(quickDonate){
-    if(isDemo())return;
     const value=Number(quickDonate.dataset.egQuickDonate)||10000;
     confirmAction("Внести "+money(value)+" в казну?","Сумма будет списана с личного баланса и зачислена в общую казну клана.",async()=>{
      const result=await cloudAction("donate",{amount:value},()=>clans.donate(value));
@@ -385,16 +345,14 @@
     return;
    }
    const acceptInvite=target.closest("[data-eg-accept-invite]");if(acceptInvite){
-    if(isDemo())return;
     try{
      const result=await cloudAction("respond_invitation",{invitationId:acceptInvite.dataset.egAcceptInvite,accept:true},()=>clans.acceptInvitation(acceptInvite.dataset.egAcceptInvite));
      if(result?.ok===false)resultMessage(result,"Приглашение не удалось принять");
-     else{demoMode=null;visitorTab="catalog";clanSubTab="overview";notify("Приглашение принято");}
+     else{visitorTab="catalog";clanSubTab="overview";notify("Приглашение принято");}
     }catch(error){cloudError(error);}
     render();return;
    }
    const declineInvite=target.closest("[data-eg-decline-invite]");if(declineInvite){
-    if(isDemo())return;
     try{
      const result=await cloudAction("respond_invitation",{invitationId:declineInvite.dataset.egDeclineInvite,accept:false},()=>clans.declineInvitation(declineInvite.dataset.egDeclineInvite));
      if(result?.ok===false)resultMessage(result,"Не удалось отклонить приглашение");
@@ -471,7 +429,6 @@
    event.preventDefault();
    const formData=new root.FormData(form);
    if(form.id==="egCreateHoldingForm"){
-    if(isDemo())return;
     const payload={
      name:formData.get("name"),tag:formData.get("tag"),description:formData.get("description"),
      emblem:formData.get("emblem"),color:formData.get("color"),entryType:formData.get("entryType"),
@@ -480,7 +437,7 @@
     try{
      const result=await cloudAction("create",payload,()=>clans.createHolding(payload));
      if(result?.ok===false)resultMessage(result,"Проверьте название, тег и параметры регистрации");
-     else{demoMode=null;clanSubTab="overview";visitorTab="catalog";notify("Клан основан");}
+     else{clanSubTab="overview";visitorTab="catalog";notify("Клан основан");}
     }catch(error){cloudError(error);}
     render();return;
    }
@@ -533,7 +490,8 @@
   }
   rootNode?.addEventListener("click",handleClick);
   rootNode?.addEventListener("submit",handleSubmit);
-  return {render,renderIpo,renderHolding,renderMap,renderMembers,renderActivity,setTab(tab){if(mode==="ipo"){activeTab="ipo";}else if(mode==="clan"){activeTab="clan";clanSubTab=["members","districts","activity"].includes(tab)?tab:"overview";}else if(tab==="ipo"){activeTab="ipo";}else if(["holding","clan","overview"].includes(tab)){activeTab="clan";clanSubTab="overview";}else if(["members","activity","map","districts"].includes(tab)){activeTab="clan";clanSubTab=tab==="map"?"districts":tab;}render();},destroy(){destroyed=true;rootNode?.removeEventListener("click",handleClick);rootNode?.removeEventListener("submit",handleSubmit);}};
+  rootNode?.addEventListener("input",markDraft);
+  return {editing,dismissModal(){pendingModal=null;},render,renderIpo,renderHolding,renderMap,renderMembers,renderActivity,setTab(tab){if(mode==="ipo"){activeTab="ipo";}else if(mode==="clan"){activeTab="clan";clanSubTab=["members","districts","activity"].includes(tab)?tab:"overview";}else if(tab==="ipo"){activeTab="ipo";}else if(["holding","clan","overview"].includes(tab)){activeTab="clan";clanSubTab="overview";}else if(["members","activity","map","districts"].includes(tab)){activeTab="clan";clanSubTab=tab==="map"?"districts":tab;}render();},destroy(){destroyed=true;rootNode?.removeEventListener("input",markDraft);rootNode?.removeEventListener("click",handleClick);rootNode?.removeEventListener("submit",handleSubmit);}};
  }
  return {create};
 });
