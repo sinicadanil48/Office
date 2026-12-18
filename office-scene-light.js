@@ -12,6 +12,9 @@ const OfficeLight = (() => {
 
   /** @param {HTMLCanvasElement} canvas @param {number} floor @param {boolean} evening */
   function paint(canvas, floor, evening, windows = false) {
+    // The full wrap is ~14 world units wide but only one high. A square-ish
+    // texture wastes memory and the vertical mip level blurs the distant towers.
+    if(windows)canvas.height=canvas.width/8;
     const c = canvas.getContext("2d");
     let seed = 724;
     const random = () => (seed = seed * 16807 % 2147483647) / 2147483647;
@@ -42,17 +45,17 @@ const OfficeLight = (() => {
     }
     const fronts = evening ? ["#ac8296","#776482","#4c4a71","#303a58"] : ["#c2cdd1","#9ebac9","#759bb2","#486e88"];
     fronts.forEach((face,layer)=>{
-      const scale = (windows ? .012 : .04) * (1+layer*.6);
+      const scale = (windows ? .016 : .04) * (1+layer*.6);
       for(let x=-w*.04;x<w;){
         const span = w*scale*(.44+random()*.91);
-        const y = horizon + h*(layer*.085 - random()*(.13+layer*.046) - (windows ? .095 : 0));
+        const y = horizon + h*(layer*.085 - random()*(.13+layer*.046) - (windows ? .012 : 0));
         c.fillStyle = face; c.fillRect(x,y,span,h-y);
         c.fillRect(x+span*.23,y-h*.012,span*.48,h*.012);
         if(random()>.68)c.fillRect(x+span*.51,y-h*.053,1,h*.054);
         c.fillStyle = "#19345424"; c.fillRect(x,y,span*.35,h-y);
         c.fillStyle = "#ffe4b68c"; c.fillRect(x+span*.36,y,span*.64,2);
         if(layer>0){
-          const step = Math.max(4,span/6);
+          const step = Math.max(4,span/(windows?4:6));
           for(let row=y+step;row<h;row+=step*1.35){
             for(let col=x+step*.5;col<x+span-step*.5;col+=step){
               const light = random();
@@ -64,6 +67,22 @@ const OfficeLight = (() => {
         x+=span*(1+random()*.24);
       }
     });
+    if(windows){
+      // A few taller silhouettes stay legible in small panes at the overview zoom.
+      for(const ratio of [.062,.183,.327,.455,.611,.746,.885]){
+        const left=w*ratio,top=horizon-h*(.18+random()*.2),span=w*(.014+random()*.015);
+        c.fillStyle=evening?"#393759":"#527d9a";
+        c.fillRect(left,top,span,h-top);
+        c.fillRect(left+.2*span,top-h*.04,.6*span,h*.05);
+        c.fillRect(left+.45*span,top-h*.13,2,h*.1);
+        c.fillStyle=evening?"#e6a69280":"#eefafc66";c.fillRect(left,top,span*.3,h-top);
+        for(let y=top+4;y<h;y+=8){
+          c.fillStyle=evening&&random()>.4?"#ffe59f":"#b9dbe780";
+          c.fillRect(left+span*.43,y,span*.47,3);
+        }
+      }
+      return;
+    }
     const haze=c.createLinearGradient(0,horizon*.48,0,h);
     haze.addColorStop(0,"#ffffff00");
     haze.addColorStop(.48,evening?"#64486455":"#b3d4e287");

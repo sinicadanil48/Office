@@ -48,3 +48,23 @@ assert.equal(greenery.comfort.setBonus,.12);
 assert.ok(planning.next(greenery.comfort).includes("ресепшен"));
 assert.equal(planning.relation(-1),"Конфликт");
 assert.equal(planning.relation(28),"Дружба");
+const hud=load("hud","OfficeHUD");
+for(const [width,height] of [[320,568],[360,740],[390,844],[430,932]]){
+  const view={n:7,width,height,top:172,bottom:148,zoom:1,x:0,z:0};
+  const fit=hud.camera(view);
+  const px=fit.zoom*height/12;
+  assert.ok(px*7.5*Math.SQRT2<width);
+  assert.ok(px*7.5*Math.sqrt(2/3)<height-view.top-view.bottom);
+  assert.ok(Math.abs(hud.camera({...view,x:1e6,z:-1e6}).x)<7);
+}
+// Home framing accounts for both the wall caps and Telegram controls.
+const compact={n:7,width:320,height:568,top:212,bottom:175,zoom:1,x:0,z:0};
+const framing=hud.camera(compact);
+assert.ok(framing.zoom*compact.height/12*(7.5*Math.sqrt(2/3)+1.4)<=181.001);
+assert.equal(framing.x,framing.z);
+assert.ok(framing.x<0);
+for(const zoom of [.85,1,1.88,3.2]){
+  const bounded=hud.camera({...compact,zoom,x:1e6,z:2e6});
+  assert.ok(Math.abs((bounded.x-bounded.z)*Math.SQRT1_2)<=bounded.maxX+.001);
+  assert.ok(bounded.zoom>0);
+}

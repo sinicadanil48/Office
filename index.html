@@ -128,11 +128,11 @@ body.office-main-floor-active:not(.tower-overview-active) #app{background:transp
 #room{position:fixed;inset:0;z-index:2;background:transparent!important}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/three@0.152.2/build/three.min.js"></script>
-<link rel="stylesheet" href="./office-scene.css?v=4">
+<script src="./office-scene-hud.js?v=5"></script>
 <script src="./office-scene-planning.js?v=4"></script>
 <script src="./office-scene-life.js?v=4"></script>
 <script src="./office-scene-interior.js?v=2"></script>
-<script src="./office-scene-light.js?v=1"></script>
+<script src="./office-scene-light.js?v=5"></script>
 <script src="./city-life.js?v=20261218-gardens-v1"></script>
 <script src="./city-light.js?v=20261218-gardens-v1"></script>
 <script src="./city-blocks.js?v=20261218-gardens-v1"></script>
@@ -1138,7 +1138,9 @@ body.tower-overview-active #threeRoom{z-index:40!important;display:block!importa
 </style>
 <link rel="stylesheet" href="./office-tycoon-overhaul.css?v=20261217-clan-command-v2">
 </head>
-<body><div id="officeFloatingRewards" class="office-floating-rewards" aria-hidden="true"></div><div class="top-hud glass" id="topHud"><div class="hud-head"><div class="hud-brand">КОРПОРАТИВНЫЙ НЕБОСКРЁБ<b id="hudPlayer">Директор</b></div><div class="hud-floor" id="hudFloor">ВАШ ОФИС · ГАРАЖ · 5×5</div><button id="towerOverviewOpen" type="button" aria-label="Показать гараж" hidden>🚗 Гараж</button><button id="devButton" type="button" aria-label="Открыть режим разработчика">🛠 Dev</button></div><div class="hud-stats" id="hudStats"></div><div class="hud-synergy-line" id="hudSynergyLine" role="button" aria-label="Уют и сеты этажа" tabindex="0">Комфорт 0% · Синергия +0% · Среда: Стартовый минимум</div><div class="goal-line" id="directorGoal"><div class="goal-copy"><b>Цель директора</b> · Развивайте этаж<div class="goal-progress"><i id="goalFill"></i></div></div><button id="goalToggle" type="button">Цель</button></div></div><div class="floor-actions" id="floorActions"><button class="build" id="openShop">🔨 Строить</button><button id="moveBtn">↔ Переместить</button><button id="quickSell">💰 Продать</button></div><div class="install-bar glass" id="installBar"><span class="install-label" id="installLabel">Установка</span><button id="installRotate">↻ Повернуть</button><button id="cancelInstall">✕ Отмена</button></div><div class="build-preview-bar glass" id="buildPreviewBar" aria-live="polite"><div class="build-preview-info" id="buildPreviewInfo">Выберите клетку</div><button id="previewRotate">🔄 Повернуть</button><button class="preview-accept" id="previewAccept" disabled>✅ Принять</button><button id="previewCancel">✕ Отмена</button></div>
+<body><button id="officeTools" type="button" aria-controls="officeQuickActions" aria-expanded="false" aria-label="Быстрые действия"></button>
+<button type="button" id="officeZoom" aria-label="Приблизить сотрудников" aria-pressed="false"></button>
+<div id="officeFloatingRewards" class="office-floating-rewards" aria-hidden="true"></div><div class="top-hud glass" id="topHud"><div class="hud-head"><div class="hud-brand">КОРПОРАТИВНЫЙ НЕБОСКРЁБ<b id="hudPlayer">Директор</b></div><div class="hud-floor" id="hudFloor">ВАШ ОФИС · ГАРАЖ · 5×5</div><button id="towerOverviewOpen" type="button" aria-label="Показать гараж" hidden>🚗 Гараж</button><button id="devButton" type="button" aria-label="Открыть режим разработчика">🛠 Dev</button></div><div class="hud-stats" id="hudStats"></div><div class="hud-synergy-line" id="hudSynergyLine" role="button" aria-label="Уют и сеты этажа" tabindex="0">Комфорт 0% · Синергия +0% · Среда: Стартовый минимум</div><div class="goal-line" id="directorGoal"><div class="goal-copy"><b>Цель директора</b> · Развивайте этаж<div class="goal-progress"><i id="goalFill"></i></div></div><button id="goalToggle" type="button">Цель</button></div></div><div class="floor-actions" id="floorActions"><button class="build" id="openShop">🔨 Строить</button><button id="moveBtn">↔ Переместить</button><button id="quickSell">💰 Продать</button></div><div class="install-bar glass" id="installBar"><span class="install-label" id="installLabel">Установка</span><button id="installRotate">↻ Повернуть</button><button id="cancelInstall">✕ Отмена</button></div><div class="build-preview-bar glass" id="buildPreviewBar" aria-live="polite"><div class="build-preview-info" id="buildPreviewInfo">Выберите клетку</div><button id="previewRotate">🔄 Повернуть</button><button class="preview-accept" id="previewAccept" disabled>✅ Принять</button><button id="previewCancel">✕ Отмена</button></div>
 <div id="app">
 <header><div class="brand">▰ КОРПОРАТИВНЫЙ <span>НЕБОСКРЁБ</span></div><div class="profile"><b id="playerName">Вы (Директор)</b>ВАШ ОФИС · ЭТАЖ 01</div></header>
 <main>
@@ -1154,7 +1156,9 @@ body.tower-overview-active #threeRoom{z-index:40!important;display:block!importa
 <canvas id="room"></canvas>
 </div>
 <div id="buildingFloorSwitcher" class="building-floor-switcher" style="display:none">
+ <button type="button" id="officeLift" aria-label="Выбрать этаж" aria-controls="officeFloors" aria-expanded="false"><span id="liftCurrent">01</span></button>
  <div class="elevator-shell">
+  <div id="officeFloors"></div>
   <span class="elevator-brand">ЛИФТ</span>
   <button id="buildingFloorUp" class="building-floor-step elevator-up" type="button" aria-label="Подняться на этаж" title="Выше">▲</button>
   <div id="buildingFloorDisplay" class="elevator-display" aria-live="polite">
@@ -1959,8 +1963,29 @@ async function loadPlayer(){
  else{previousVisit=Number(cloudStamp)||previousVisit;state.balance=Number(data.balance??2500);const decoded=decodeCloudLayout(data.layout,floorTier,data.balance,data.prestige);state.balance=Math.max(0,Number(state.balance)||0)+Math.max(0,Number(decoded.treasuryReserve)||0);state.workforceArrears=0;if(decoded.endgame)state.endgame=window.OfficeEndgameStore.normalize(decoded.endgame,{playerId,playerName:player});state.towerSkinId=decoded.towerSkinId||state.towerSkinId||"standard";state.unlockedTowerSkins=Array.isArray(decoded.unlockedTowerSkins)?decoded.unlockedTowerSkins:["standard"];state.unlockedAccessories=Array.isArray(decoded.unlockedAccessories)?decoded.unlockedAccessories:[];window.OfficeTowerCustomization.normalize(state);if(decoded.progressResetAt)resetCorporateProgressState();floorTier=decoded.floorTier;gridSize=FLOORS[floorTier].gridSize;state.floorTier=floorTier;state.gridSize=gridSize;if(decoded.floorLayouts&&typeof decoded.floorLayouts==="object"){floorLayouts=decoded.floorLayouts;state.floorLayouts=floorLayouts;Object.keys(floorLayouts).forEach(k=>{if(!Array.isArray(floorLayouts[k]))floorLayouts[k]=[];});}if(Array.isArray(decoded.buildingFloors))buildingFloors=decoded.buildingFloors;const recoveredCloudLayout=OfficeBuildingFloors.restoreGuestRootLayout({buildingFloors,floorLayouts,activeFloorId:decoded.activeFloorId,floorTier:decoded.floorTier,gridSize:decoded.gridSize,layout:decoded.layout});const restoredBuilding=OfficeBuildingFloors.normalize({buildingFloors,floorLayouts:recoveredCloudLayout.floorLayouts,activeFloorId:recoveredCloudLayout.activeFloorId,gridSize:decoded.gridSize||gridSize});buildingFloors=restoredBuilding.floors;floorLayouts=restoredBuilding.floorLayouts;activeFloorId=restoredBuilding.activeFloorId;gridSize=restoredBuilding.gridSize;state.buildingFloors=buildingFloors;state.floorLayouts=floorLayouts;state.activeFloorId=activeFloorId;state.gridSize=gridSize;state.layout=floorLayouts[activeFloorId]||decoded.layout||[];state.floorLayouts[activeFloorId]=state.layout;state.floorTier=floorTier;state.gridSize=gridSize;state.prestige=(Number(data.prestige)||0)/Math.max(.01,window.OfficeEndgameStore.modifiers(state.endgame).prestigeMultiplier)-buildingFloors.reduce((sum,f)=>sum+basePrestigeFor(floorLayouts[f.id]||[]),0)-Number(state.endgame?.ipo?.lifetimeStars||0);state.peace=data.mode!=="compete";state.investments=decoded.investments||state.investments||{};state.stockMarket=decoded.stockMarket||state.stockMarket||null;state.totalEarned=Math.max(Number(state.totalEarned)||0,Number(decoded.totalEarned)||0);state.dailyBonus=decoded.dailyBonus||state.dailyBonus||{lastClaimDay:-1,streak:0};state.towerBattle=normalizeTowerBattleState(decoded.towerBattle||state.towerBattle);state.achievementClaims=Array.isArray(decoded.achievementClaims)?[...new Set(decoded.achievementClaims)]:state.achievementClaims||[];if(decoded.cyberSecurityState&&!hasLocalCyberSecurityState)restoreCyberSecurityState(decoded.cyberSecurityState);if(decoded.businessBonus)state.businessBonus=decoded.businessBonus;if(decoded.officeIncidents)state.officeIncidents=decoded.officeIncidents;if(Array.isArray(decoded.developmentProgress))state.developmentProgress=developmentNormalizeProgress(decoded.developmentProgress);else state.developmentProgress=developmentNormalizeProgress(state.developmentProgress);if(decoded.developmentSpecialization)state.developmentSpecialization=decoded.developmentSpecialization;if(decoded.campaignProgress&&typeof decoded.campaignProgress==="object"&&!Array.isArray(decoded.campaignProgress))state.campaignProgress=decoded.campaignProgress;state.entranceDoorSide="center";state.doorSetupCompleted=true;state.firstOfficeLobbyGifted=!!decoded.firstOfficeLobbyGifted;state.floor01SelfBuildVersion=Number(decoded.floor01SelfBuildVersion)||0;if(!state.entranceDoorSide&&state.doorSetupCompleted)state.entranceDoorSide="left";state.layout.forEach(o=>{if(!o.id)o.id=makeCyberObjectId();});}}
  else{if(local){console.warn("Cloud row missing; restoring from local save.");restoreLocalPlayerSnapshot(local);await syncPlayer(false);}else{await officeCloudRequest("save",{player:cloudPayload()});}}
  cloudReady=true;state.developmentProgress=developmentNormalizeProgress(state.developmentProgress);state.buildingFloors=buildingFloors;applyEndgameTowerSkin(state.towerSkinId||"standard");threeSceneSignature="";localSave();updateUI();developmentRenderMap();resize();}catch(err){cloudReady=false;cloudError=err?.message||err?.details||String(err);console.warn("Supabase load failed:",err);if(local){restoreLocalPlayerSnapshot(local);state.buildingFloors=buildingFloors;applyEndgameTowerSkin(state.towerSkinId||"standard");threeSceneSignature="";localSave();updateUI();developmentRenderMap();resize();}toast("Облако: "+cloudError.slice(0,100));}}
+const officeToasts=[];
+function clearOfficeToasts(){
+ clearTimeout(toast.timer);officeToasts.length=0;$("toast")?.classList.remove("show");
+}
+function displayOfficeToast(){
+ const node=$("toast"),item=officeToasts[0];
+ if(!item){node.classList.remove("show");return;}
+ node.textContent=item.message+(item.count>1?" ×"+item.count:"");
+ node.setAttribute("role","status");node.setAttribute("aria-live","polite");node.classList.add("show");
+ clearTimeout(toast.timer);
+ toast.timer=setTimeout(()=>{officeToasts.shift();displayOfficeToast();},item.message.length>44?2500:1650);
+}
 function toast(message){
   const t=$("toast");if(!t)return;
+  if(document.body.classList.contains("office-main-floor-active")&&!document.body.classList.contains("tower-overview-active")){
+   const label=String(message??"").trim();if(!label){clearOfficeToasts();return;}
+   const item=officeToasts.find(o=>o.message===label);
+   if(item){item.count++;if(item===officeToasts[0])displayOfficeToast();return;}
+   if(officeToasts.length>=3)officeToasts.pop();
+   officeToasts.push({message:label,count:1});
+   if(officeToasts.length===1)displayOfficeToast();
+   return;
+  }
   clearTimeout(toast.timer);
   const text=String(message??"").trim();
   if(!text){t.textContent="";t.classList.remove("show");return;}
@@ -2625,6 +2650,14 @@ function updateBuildingFloorUI(){
  if(digit)digit.textContent=activeId===0?"G":String(activeId).padStart(2,"0");
  if(floorLabel)floorLabel.textContent=activeId===0?"ГАРАЖ":activeId===5?"ПЕНТХАУС":"ЭТАЖ "+String(activeId).padStart(2,"0");
  if(count)count.textContent=String(activeId).padStart(2,"0")+" / "+String(OfficeBuildingFloors.MAX_FLOORS-1).padStart(2,"0");
+ const lift=$("officeFloors"),ids=buildingFloors.map(f=>Number(f.id)).filter(id=>id>0).sort((a,b)=>a-b);
+ const liftKey=ids.join(",")+"-"+activeId;
+ if(lift&&lift.dataset.key!==liftKey){
+  lift.dataset.key=liftKey;
+  $("liftCurrent").textContent=String(activeId).padStart(2,"0");
+  $("officeLift").setAttribute("aria-label","Лифт · "+floorLabel.textContent);
+  lift.innerHTML=ids.map(id=>'<button type="button" data-visit="'+id+'" aria-label="Этаж '+id+'" aria-current="'+(activeId===id)+'">'+String(id).padStart(2,"0")+'</button>').join("");
+ }
  const down=$("buildingFloorDown"),up=$("buildingFloorUp");
  if(down)down.disabled=activeId<=(hasUpperFloors?1:0);
  if(up)up.disabled=activeId>=highestBuiltFloorId;
@@ -3054,8 +3087,12 @@ $("objectCount").textContent=companyObjectCount();$("cabIncome").textContent=mon
  document.body.classList.toggle("office-guest-readonly",!!state.viewing);
  if(!$("officeGuestReadonlyStyles")){const guestStyle=document.createElement("style");guestStyle.id="officeGuestReadonlyStyles";guestStyle.textContent="body.office-guest-readonly #shop,body.office-guest-readonly .section-head,body.office-guest-readonly #floorActions,body.office-guest-readonly #buildingFloorPurchase,body.office-guest-readonly #clearSelection,body.office-guest-readonly #modeSwitch,body.office-guest-readonly #modeText,body.office-guest-readonly #openShop,body.office-guest-readonly #expandOfficeBtn,body.office-guest-readonly #expandShopBtn,body.office-guest-readonly #navMoreButton,body.office-guest-readonly .bottom-nav button:not([data-page=floor]){display:none!important}body.office-guest-readonly #buildingFloorSwitcher{display:flex!important}body.office-guest-readonly #floorActions button,body.office-guest-readonly #shop button{pointer-events:none!important}";document.head.appendChild(guestStyle);}
  if(state.viewing){$("viewLabel").textContent="Просмотр корпорации: "+state.viewing.nick+" · Престиж "+prestigeTotal+" ★ · Этажей: "+OfficeBuildingFloors.towerProgress(buildingFloors).built+"/"+OfficeBuildingFloors.towerProgress(buildingFloors).max;$("returnBtn").textContent="← К башне";}else $("returnBtn").textContent="Вернуться к себе";
- $("shop").querySelectorAll(".item").forEach(b=>b.classList.toggle("selected",b.dataset.type===state.selected&&!state.viewing));$("hudPlayer").textContent=state.viewing?state.viewing.nick:player;const hudFloorMeta=state.viewing?FLOORS[currentFloorTier()]:activeBuildingFloor();const hudFloorLabel=String(state.viewing?(hudFloorMeta?.floorLabel||hudFloorMeta?.label||hudFloorMeta?.name):(hudFloorMeta?.label||hudFloorMeta?.name)||"ПОДВАЛ").replace(/\s*[·•]\s*$/,"");const hudGridSize=Math.max(1,Number(currentGridSize())||1),towerProgress=OfficeBuildingFloors.towerProgress(buildingFloors),officeFloorCount=towerProgress.built;$("hudFloor").textContent=(state.viewing?"ОСМОТР · "+state.viewing.nick:"ВАШ ОФИС")+" · "+hudFloorLabel+" · "+(hudGridSize*2)+"×"+(hudGridSize*2)+" · ЭТАЖЕЙ БАШНИ: "+towerProgress.built+" / "+towerProgress.max;const towerButton=$("towerOverviewOpen");if(towerButton){const hasOfficeFloors=officeFloorCount>0;towerButton.textContent=hasOfficeFloors?"🏙 Башня":"🚗 Гараж";towerButton.setAttribute("aria-label",hasOfficeFloors?"Показать небоскрёб":"Показать гараж");}updateExpansionUI();updateBuildingFloorUI();if(devUnlocked&&$("devModal")?.classList.contains("show"))updateDevPanel();const nextDirectorGoal=DEVELOPMENT_NODES.find(n=>developmentNodeState(n)==="available");const goalCopy=$("directorGoal").querySelector(".goal-copy");if(goalCopy){goalCopy.querySelector("b").textContent=nextDirectorGoal?"Цель директора · "+nextDirectorGoal.title:"Цель директора";goalCopy.querySelector(".goal-progress").setAttribute("aria-label",nextDirectorGoal?nextDirectorGoal.desc:"Развитие завершено");}const developmentProgressCount=(state.developmentProgress||[]).length,developmentProgressTotal=Math.max(1,DEVELOPMENT_NODES.length);$("goalFill").style.width=Math.min(100,developmentProgressCount/developmentProgressTotal*100)+"%";
- $("sellBtn").classList.toggle("active",state.sellMode);$("moveBtn").classList.toggle("active",moveMode);refreshShopLockOverlays();updateLiveShopChips();const synEl=$("hudSynergyLine");if(synEl){const syn=activeFloorSynergySummary();synEl.innerHTML='<span>Уют <b>'+syn.comfort.score+'/100</b></span><span>Сеты <b>'+syn.comfort.setCount+'/3</b></span><span>Бонус <b>+'+syn.totalPct+'%</b></span>';}if($("page-office")?.classList.contains("active"))renderAcademy();
+ $("shop").querySelectorAll(".item").forEach(b=>b.classList.toggle("selected",b.dataset.type===state.selected&&!state.viewing));$("hudPlayer").textContent=state.viewing?state.viewing.nick:player;const hudGridSize=Math.max(1,Number(currentGridSize())||1),towerProgress=OfficeBuildingFloors.towerProgress(buildingFloors),officeFloorCount=towerProgress.built;
+ const floorText=activeFloorId?"Этаж "+String(activeFloorId).padStart(2,"0")+(activeFloorId===5?" · Пентхаус":""):"Гараж";
+ const hud=$("hudFloor"),title=(state.viewing?"Осмотр":"Ваш офис")+" · "+floorText+" · "+(hudGridSize*2)+"×"+(hudGridSize*2)+" · ЭТАЖЕЙ БАШНИ: "+towerProgress.built+" / "+towerProgress.max;
+ hud.textContent=floorText+" · "+(hudGridSize*2)+"×"+(hudGridSize*2);hud.title=title;hud.setAttribute("aria-label",title);
+ const towerButton=$("towerOverviewOpen");if(towerButton){const hasOfficeFloors=officeFloorCount>0;towerButton.textContent=hasOfficeFloors?"🏙 Башня":"🚗 Гараж";towerButton.setAttribute("aria-label",hasOfficeFloors?"Показать небоскрёб":"Показать гараж");}updateExpansionUI();updateBuildingFloorUI();if(devUnlocked&&$("devModal")?.classList.contains("show"))updateDevPanel();const nextDirectorGoal=DEVELOPMENT_NODES.find(n=>developmentNodeState(n)==="available");const goalCopy=$("directorGoal").querySelector(".goal-copy");if(goalCopy){goalCopy.querySelector("b").textContent=nextDirectorGoal?"Цель директора · "+nextDirectorGoal.title:"Цель директора";goalCopy.querySelector(".goal-progress").setAttribute("aria-label",nextDirectorGoal?nextDirectorGoal.desc:"Развитие завершено");}const developmentProgressCount=(state.developmentProgress||[]).length,developmentProgressTotal=Math.max(1,DEVELOPMENT_NODES.length);$("goalFill").style.width=Math.min(100,developmentProgressCount/developmentProgressTotal*100)+"%";
+ $("sellBtn").classList.toggle("active",state.sellMode);$("quickSell").classList.toggle("active",state.sellMode);$("moveBtn").classList.toggle("active",moveMode);refreshShopLockOverlays();updateLiveShopChips();const synEl=$("hudSynergyLine");if(synEl){const syn=activeFloorSynergySummary();synEl.innerHTML='<span>Уют <b>'+syn.comfort.score+'/100</b></span><span>Сеты <b>'+syn.comfort.setCount+'/3</b></span><span>Бонус <b>+'+syn.totalPct+'%</b></span>';}if($("page-office")?.classList.contains("active"))renderAcademy();
 }
 
 // Three.js scene: orthographic 2:1 isometric view. The legacy canvas remains a transparent
@@ -3551,7 +3588,16 @@ function createDesk(parent,o){
  g.userData.workerSeatOffset=g.position.z+chair.position.z*g.scale.z;
  g.position.x+=o.x+.5;g.position.z+=o.y+.5;g.rotation.y=(Number(o.rot)||0)*Math.PI/2;g.userData.level=lv;return g;
 }
+// App-lifetime resources shared by the office and shop preview renderers.
 const OFFICE_CLOTHING_TEXTURE_CACHE=new Map();
+const officeUnitBox=new THREE.BoxGeometry(1,1,1);
+const officeUniformBox=officeUnitBox.clone();
+// Draw the front of a uniform separately from its five plain sides.
+const uniformFaces=officeUniformBox.index.array;
+uniformFaces.set([...uniformFaces.slice(30,36),...uniformFaces.slice(24,30)],24);
+officeUniformBox.clearGroups();
+officeUniformBox.addGroup(0,30,0);
+officeUniformBox.addGroup(30,6,1);
 function officeClothingTexture(kind,styleIndex){
  const key=kind+":"+styleIndex;if(OFFICE_CLOTHING_TEXTURE_CACHE.has(key))return OFFICE_CLOTHING_TEXTURE_CACHE.get(key);
  const canvas=document.createElement("canvas");canvas.width=128;canvas.height=128;
@@ -3588,7 +3634,10 @@ function officeClothingTexture(kind,styleIndex){
 }
 function createOfficeCharacter({isBoss=false,variantIndex=0}={}){
  const root=new THREE.Group(),styles=[{shirt:0xffffff,pants:0x171b22,hair:0x291d16},{shirt:0x397d78,pants:0x26374a,hair:0x4a321f},{shirt:0xd9e5f1,pants:0x202a3a,hair:0x18181b},{shirt:0x9b6b3f,pants:0x292524,hair:0x713f12},{shirt:0x7d3446,pants:0x25212b,hair:0x3f2e21}],styleIndex=((variantIndex%5)+5)%5,c=isBoss?{shirt:0x1e293b,pants:0x0f172a,hair:0x9ca3af}:styles[styleIndex],mat=(color,roughness=.65,metalness=0,extra={})=>new THREE.MeshStandardMaterial({color,roughness,metalness,...extra}),skin=mat([0xda955d,0xf5c18d,0x90472c,0xe29d67,0x713d31][styleIndex]),shirt=mat(c.shirt,.65,0,{map:officeClothingTexture("shirt",isBoss?0:styleIndex)}),pants=mat(c.pants,.75,0,{map:officeClothingTexture("pants",isBoss?0:styleIndex)}),hair=mat(c.hair,.85),shoe=mat(0x111827,.5),white=mat(0xffffff,.4),tie=mat(0xb91c1c);
- const box=(p,w,h,d,m,x,y,z)=>{const geo=new THREE.BoxGeometry(w,h,d);if(Array.isArray(m)&&m.length===2){const index=geo.index.array.slice();geo.index.array.set(index.slice(0,24),0);geo.index.array.set(index.slice(30,36),24);geo.index.array.set(index.slice(24,30),30);geo.clearGroups();geo.addGroup(0,30,0);geo.addGroup(30,6,1);}const q=new THREE.Mesh(geo,m);q.position.set(x,y,z);q.castShadow=true;p.add(q);return q;};
+ const box=(p,w,h,d,m,x,y,z)=>{
+  const q=new THREE.Mesh(Array.isArray(m)?officeUniformBox:officeUnitBox,m);
+  q.scale.set(w,h,d);q.position.set(x,y,z);q.castShadow=true;p.add(q);return q;
+ };
  // BoxGeometry face order: only +Z (the character front) receives the illustrated fabric; back, sides and underside stay plain.
  const frontOnly=material=>{const plain=material.clone();plain.map=null;return [plain,material];},shirtFront=frontOnly(shirt),pantsFront=frontOnly(pants);
  const shirtParts=[],pantsParts=[];let clothingShirtColor=c.shirt,clothingPantsColor=c.pants,clothingStyleIndex=styleIndex;const pelvis=new THREE.Group();pelvis.position.y=.24;root.add(pelvis);box(pelvis,.16,.06,.12,pants,0,0,0);const torso=new THREE.Group();torso.position.set(0,.03,0);pelvis.add(torso);shirtParts.push(box(torso,.18,.22,.11,shirtFront,0,.11,0));if(isBoss){box(torso,.06,.16,.012,white,0,.13,.055);box(torso,.022,.13,.016,tie,0,.12,.058);}
@@ -3718,6 +3767,8 @@ function createITDeskModel(level=1,workerVariant=0){
  const bounds=new THREE.Box3().setFromObject(g),center=bounds.getCenter(new THREE.Vector3()),size=bounds.getSize(new THREE.Vector3());
  g.children.forEach(child=>{child.position.x-=center.x;child.position.z-=center.z;child.position.y-=bounds.min.y;});g.userData.character=worker;g.userData.seatLocalPos=worker.position.clone();g.userData.seatLocalRotY=worker.rotation.y;
  const footprint=Math.max(size.x,size.z);if(footprint>.96)g.scale.setScalar(.96/footprint);
+ // Batch rigid parts only, once the origin and seat have been fixed.
+ batchOfficeArchitecture(chair);batchOfficeArchitecture(g);
  return g;
 }
 function createDesk(parent,o){
@@ -4533,7 +4584,7 @@ function disposeThreeTree(root,retainedGeometry){
  if(!root||typeof root.traverse!=="function")return;
  // Instancing allocates attribute buffers owned by the mesh, in addition to
  // geometry and materials. Shared floor textures live in the office caches.
- const disposed=new Set();
+ const disposed=new Set([officeUnitBox,officeUniformBox,...OFFICE_CLOTHING_TEXTURE_CACHE.values()]);
  if(typeof basementTextureCache!=="undefined"&&basementTextureCache){
   for(const texture of Object.values(basementTextureCache))disposed.add(texture);
  }
@@ -4755,7 +4806,7 @@ function batchOfficeArchitecture(group){
  const matrix=new THREE.Matrix4(),scale=new THREE.Vector3();
  for(const meshes of buckets.values()){
   if(meshes.length<3)continue;
-  const first=meshes[0],batch=new THREE.InstancedMesh(new THREE.BoxGeometry(1,1,1),first.material,meshes.length);
+  const first=meshes[0],batch=new THREE.InstancedMesh(officeUnitBox,first.material,meshes.length);
   batch.name="OfficeStaticArchitecture";batch.castShadow=first.castShadow;batch.receiveShadow=first.receiveShadow;batch.renderOrder=first.renderOrder;batch.layers.mask=first.layers.mask;
   meshes.forEach((mesh,i)=>{const p=mesh.geometry.parameters;scale.set(mesh.scale.x*p.width,mesh.scale.y*p.height,mesh.scale.z*p.depth);matrix.compose(mesh.position,mesh.quaternion,scale);batch.setMatrixAt(i,matrix);});
   batch.instanceMatrix.needsUpdate=true;batch.computeBoundingSphere();batch.computeBoundingBox();batch.updateMatrix();batch.matrixAutoUpdate=false;
@@ -5764,12 +5815,23 @@ function dev3dUsePreset(parent,o,key){
  const rot=((Number(o.rot)||0)%4+4)%4,isAgency=["agency_studio","agency_project","agency_contract_hub"].includes(o.type);group.position.set(o.x+(isAgency?(rot%2===0?1:.5):.5),0,o.y+(isAgency?(rot%2===1?1:.5):.5));group.rotation.y=rot*Math.PI/2;group.userData.object=o;group.traverse(mesh=>{if(mesh.isMesh){mesh.userData.entity=o;mesh.userData.pickable=true;}});return group;
 }
 function brokenDeskLike(obj){return !!(obj?.type==="desk"&&typeof sysadminIsBroken==="function"&&sysadminIsBroken(obj));}
+// A* probes many cells in one tick. Only reuse bounds within that synchronous
+// movement pass so an edited layout, door, or moving employee cannot leave stale data.
+let officeMotionFrame=null;
+function officeMotionBounds(root){
+ const cached=officeMotionFrame?.boxes.get(root);
+ if(cached)return cached;
+ root.updateWorldMatrix(true,true);
+ const box=new THREE.Box3().setFromObject(root);
+ officeMotionFrame?.boxes.set(root,box);
+ return box;
+}
 function officeCharacterCanMove(controller,x,z,ignoreCharacters=false,allowObject=null){
  const n=currentGridSize(),floorOffset=activeFloorWorldOffset(),localX=x-floorOffset,localZ=z-floorOffset;
  if(localX<.12||localZ<.12||localX>n-.12||localZ>n-.12)return false;
  const debris=garageDebrisReservedZone(n);
  if(debris&&localX>debris.x-.08&&localX<debris.x+debris.w+.08&&localZ>debris.y-.08&&localZ<debris.y+debris.h+.08)return false;
- const subGrid=getOfficeSubGrid();if(subGrid&&!subGrid.isWalkableWorld(localX,localZ,controller?.object||null))return false;
+ const subGrid=officeMotionFrame?(officeMotionFrame.grid??=getOfficeSubGrid()):getOfficeSubGrid();if(subGrid&&!subGrid.isWalkableWorld(localX,localZ,controller?.object||null))return false;
  // Only partitions and wall segments are solid. All floor furniture/props are pass-through.
  for(const g of threeFurnitureGroup?.children||[]){
   const o=g.userData?.object;if(!o||o===controller.object||!g.visible)continue;
@@ -5782,7 +5844,7 @@ function officeCharacterCanMove(controller,x,z,ignoreCharacters=false,allowObjec
    if(Math.abs(across-acrossCenter)<thickness&&Math.abs(along-center)>halfOpening&&Math.abs(along-center)<wallSegmentLength(o)/2+.035)return false;
    continue;
   }
-  const box=new THREE.Box3().setFromObject(g);if(box.isEmpty()||!Number.isFinite(box.min.x))continue;
+  const box=officeMotionBounds(g);if(box.isEmpty()||!Number.isFinite(box.min.x))continue;
   if(x>box.min.x-.035&&x<box.max.x+.035&&z>box.min.z-.035&&z<box.max.z+.035)return false;
  }
  // Floor furniture and props occupy their actual build footprint. During the short stuck-recovery
@@ -5791,7 +5853,7 @@ function officeCharacterCanMove(controller,x,z,ignoreCharacters=false,allowObjec
  for(const o of currentLayout()){
   if(!o||o===controller.object||isWallDecorType(o.type)||o.type==="entrance_door"||o.type.startsWith("painting_"))continue;
   const root=threeFurnitureGroup?.children.find(g=>g.userData.object===o);
-  if(root&&root.visible){root.updateMatrixWorld(true);const box=new THREE.Box3().setFromObject(root);if(!box.isEmpty()&&Number.isFinite(box.min.x)&&x>box.min.x-.055&&x<box.max.x+.055&&z>box.min.z-.055&&z<box.max.z+.055)return false;}
+  if(root&&root.visible){const box=officeMotionBounds(root);if(!box.isEmpty()&&Number.isFinite(box.min.x)&&x>box.min.x-.055&&x<box.max.x+.055&&z>box.min.z-.055&&z<box.max.z+.055)return false;}
   else for(const cell of objectFootprintCells(o)){if(localX>cell.x+.14&&localX<cell.x+.86&&localZ>cell.y+.14&&localZ<cell.y+.86)return false;}
  }
  }
@@ -5839,9 +5901,15 @@ function animateSale(object){
  officeEffects.animate(root,true);
 }
 function resetOfficeEffects(){
+ officeDock?.open();
+ liftAnimation?.cancel();
+ stopCameraMotion();
+ clearOfficeToasts();
  $("upgradeCard")?.classList.remove("show");
  officeEffects.clear();
- if(officeConstructionPulse)officeConstructionPulse.ring.visible=false;
+ if(officeConstructionPulse){
+  const {ring}=officeConstructionPulse;ring.removeFromParent();disposeThreeTree(ring);officeConstructionPulse=null;
+ }
  $("officeFloatingRewards")?.replaceChildren();
 }
 class OfficeCharacterController{
@@ -6709,6 +6777,16 @@ function startOfficeEntryWalk(side){
 window.startOfficeEntryWalk=startOfficeEntryWalk;
 // Legacy interface contract retained for regression checks; tower mode now uses orbit positioning.
 // threeCamera.position.set(11.5,Math.max(18,count*2.8+5.4),14.5)
+let officeSpace={top:170,bottom:148},panLimits={maxX:0,maxY:0};
+function measureOfficeSpace(){
+ if(!floorPageActive||towerOverviewActive)return;
+ const actions=$("buildPreviewBar").classList.contains("show")?$("buildPreviewBar"):$("floorActions");
+ const hud=$("topHud").getBoundingClientRect();
+ const top=Math.max(hud.bottom+10,$("officeTools").getBoundingClientRect().bottom+4,$("officeLift").getBoundingClientRect().bottom+4);
+ const bottom=actions.offsetHeight?Math.max(0,threeHeight-actions.getBoundingClientRect().top+12):30;
+ if(top===officeSpace.top&&bottom===officeSpace.bottom)return;
+ officeSpace={top,bottom};threeCameraCacheKey="";requestThreeRender();
+}
 function updateThreeCamera(){
  if(!threeCamera)return;
  if(towerOverviewActive){
@@ -6720,8 +6798,16 @@ function updateThreeCamera(){
   return;
  }
  const n=currentGridSize(),viewGrid=upperFloorPreviewOn?7:n,viewOffset=!state.viewing&&(activeFloorId>0||upperFloorPreviewOn)?UPPER_FLOOR_WORLD_OFFSET:0;
- const aspect=Math.max(.5,threeWidth/Math.max(1,threeHeight)),baseCx=viewGrid/2+viewOffset+cameraOffsetX*.018+threePanX,baseCz=viewGrid/2+viewOffset+cameraOffsetY*.018+threePanZ;
- const stackCenterY=0,stackFactor=1;
+ const aspect=threeWidth/Math.max(1,threeHeight);
+ const fit=OfficeHUD.camera({n:viewGrid,width:threeWidth,height:threeHeight,...officeSpace,zoom:cameraZoom,x:threePanX,z:threePanZ});
+ panLimits=fit;
+ const closeUp=cameraZoom>1.1,zoomControl=$("officeZoom");
+ if(zoomControl.getAttribute("aria-pressed")!==String(closeUp)){
+  zoomControl.setAttribute("aria-pressed",String(closeUp));
+  zoomControl.setAttribute("aria-label",closeUp?"Показать весь этаж":"Приблизить сотрудников");
+ }
+ const baseCx=viewGrid/2+viewOffset+fit.x,baseCz=viewGrid/2+viewOffset+fit.z;
+ const stackCenterY=.48,stackFactor=fit.zoom/cameraZoom;
  const key=[n,viewGrid,activeFloorId,upperFloorPreviewOn,threeWidth,threeHeight,cameraZoom,baseCx,baseCz,stackCenterY,stackFactor,officeIntroCinematic?Math.floor((performance.now()-officeIntroCinematic.start)/32):0,officeEntryWalk?Math.floor((performance.now()-officeEntryWalk.start)/16):0].join("|");
  if(key===threeCameraCacheKey)return;threeCameraCacheKey=key;
  const span=viewGrid+5;threeCamera.left=-span*aspect*.5;threeCamera.right=span*aspect*.5;threeCamera.top=span*.5;threeCamera.bottom=-span*.5;
@@ -6741,22 +6827,22 @@ function updateThreeCamera(){
  }
  threeCamera.zoom=zoom;threeCamera.position.set(cx+d,stackCenterY+d*lift/1.75,cz+d);threeCamera.lookAt(cx,stackCenterY,cz);threeCamera.updateProjectionMatrix();
 }function fitLargeFloorCamera(){
- const n=!state.viewing&&upperFloorPreviewOn?7:currentGridSize(),aspect=Math.max(.42,threeWidth/Math.max(1,threeHeight));
- if(n>=11){
-  const span=n+5,projectedWidth=n*1.42+2.4;
-  cameraZoom=Math.min(1,(span*aspect)/projectedWidth);
-  cameraZoom=Math.max(.34,cameraZoom);
- }else cameraZoom=1;
+ cameraZoom=1;
  cameraOffsetX=0;cameraOffsetY=0;threePanX=0;threePanZ=0;pointer=null;
  updateThreeCamera();
 }
 function panThreeCameraByScreen(dx,dy){
  if(!threeCamera||!threeWidth||!threeHeight)return;
- threeCamera.updateMatrixWorld(true);
- const q=threeCamera.quaternion,right=new THREE.Vector3(1,0,0).applyQuaternion(q),up=new THREE.Vector3(0,1,0).applyQuaternion(q);
- const worldPerPixel=(threeCamera.right-threeCamera.left)/(Math.max(1,threeWidth)*Math.max(.01,threeCamera.zoom));
- threePanX-=((right.x*dx)-(up.x*dy))*worldPerPixel;
- threePanZ-=((right.z*dx)-(up.z*dy))*worldPerPixel;
+ const pixel=(threeCamera.right-threeCamera.left)/(threeWidth*threeCamera.zoom);
+ threePanX-=pixel*(dx*Math.SQRT1_2+dy*Math.sqrt(1.5));
+ threePanZ-=pixel*(-dx*Math.SQRT1_2+dy*Math.sqrt(1.5));
+ clampOfficePan();
+}
+function clampOfficePan(){
+ const clamp=(a,b)=>Math.max(-b,Math.min(b,a));
+ const u=clamp((threePanX-threePanZ)*Math.SQRT1_2,panLimits.maxX)*Math.SQRT1_2;
+ const v=clamp((threePanX+threePanZ)/Math.sqrt(6),panLimits.maxY)*Math.sqrt(1.5);
+ threePanX=u+v;threePanZ=v-u;
 }
 let threeEntranceDoorAnim=null;
 window.playOfficeEntranceDoor=function(){/* Decorative entrance door: intentionally no animation. */threeEntranceDoorAnim=null;};
@@ -7127,6 +7213,12 @@ function officeInitQuickActions(){
  try{const ref=new URLSearchParams(window.location.search).get("ref");if(ref&&ref!==String(tgUser?.id||""))localStorage.setItem("office_referrer_"+String(playerId),ref);}catch(e){}
 }
 officeInitQuickActions();
+let officeDock=null;
+// The tycoon module appends Contracts on document DOMContentLoaded. Bind after it bubbles.
+window.addEventListener("DOMContentLoaded",()=>{
+ officeDock=OfficeHUD.attach(switchBuildingFloor,measureOfficeSpace);
+ measureOfficeSpace();
+},{once:true});
 function renderPlayerProfile(){
  const battle=normalizeTowerBattleState(state.towerBattle),all=remotePlayers.filter(p=>isTelegramPlayer(p));
  const ownPrestige=companyPrestigeFor(),ownId=String(playerId||""),ahead=all.filter(p=>String(p.id)!==ownId&&(Number(p.prestige)||0)>ownPrestige).length;
@@ -8010,6 +8102,12 @@ towerOverviewPrevious={floorPageActive,cameraObject:threeCamera,root:threeRoot.v
  for(const group of [threeRoot,threeBuildingStackGroup,threeEnvironmentGroup,threeAmbientLight,threeHemisphereLight,keyLight,fillLight]){
   if(group&&group.parent===threeScene){towerOverviewPrevious.detachedSceneGroups.push(group);threeScene.remove(group);}
  }
+ // Staff on a walk are attached directly to the scene until they sit down.
+ for(const actors of [threeOfficeControllers,sysadminControllers]){
+  for(const {character} of actors.values())if(character?.parent===threeScene){
+   towerOverviewPrevious.detachedSceneGroups.push(character);threeScene.remove(character);
+  }
+ }
  threeScene.updateMatrix();threeScene.matrixAutoUpdate=false;threeScene.updateMatrixWorld(true);
  threeCamera=new THREE.PerspectiveCamera(52,1,.25,160);
  threeRenderer.setPixelRatio(cityPixelRatio());
@@ -8269,7 +8367,11 @@ function renderThreeScene(){
  if(renderNow-threeLastSceneCheckAt>=500){threeLastSceneCheckAt=renderNow;const sig=getThreeSceneSignature();if(sig!==threeSceneSignature)rebuildThreeScene();}
  const nowMs=performance.now();officeUpdateConstructionPulse(nowMs);updateThreeAtmosphere(nowMs);if(officeIntroCinematic){const k=Math.min(1,Math.max(0,(nowMs-officeIntroCinematic.start)/officeIntroCinematic.duration)),pulse=Math.sin(k*Math.PI);const light=activeFloorId?OfficeLight.atmosphere(activeFloorId,cityEvening):FLOOR_ATMOSPHERES[0];keyLight.intensity=light.keyI+.22*pulse;fillLight.intensity=light.fillI+.08*pulse;threeAmbientLight.intensity=light.ambientI+.07*pulse;threeCameraCacheKey="";updateThreeCamera();}const now=nowMs/1000,frameDt=Math.min(.05,Math.max(.001,(nowMs-(threeLastRenderAt||nowMs-16))/1000));threeLastRenderAt=nowMs;dev3dGameMixers.forEach(m=>m.update(frameDt));dev3dTypingControllers.forEach(r=>r.update(frameDt));dev3dProceduralRigs.forEach(r=>{const t=now+r.phase;r.arms.forEach((b,i)=>{b.rotation.z=Math.sin(t*4+i*.7)*.10;b.rotation.x=Math.sin(t*6+i)*.06;});r.heads.forEach(b=>{b.rotation.x=.035+Math.sin(t*.8)*.025;});});
  if(nowMs-threeLastPreviewUpdateAt>=250){threeLastPreviewUpdateAt=nowMs;threePreviewGroup?.traverse(node=>{const character=node.userData?.character||node.userData?.worker;if(character?.userData?.update)character.userData.update(now);});}
- threeOfficeControllers.forEach(controller=>controller.update(frameDt,now));threeAgencyStaffModels.forEach(m=>agencyStaffUpdate(m,frameDt,now));threeBranchStaffModels.forEach(m=>{m.character.userData.state=m.person.assigned===false?"idle":officeStaffWorkState(m.role.id);m.character.userData.update?.(now+m.phase);});threeFurnitureGroup?.children.forEach(node=>node.userData?.update?.(frameDt));officeEnsureVisitorMesh();officeIncident3DUpdate(frameDt,now);
+ officeMotionFrame={boxes:new Map(),grid:null};
+ try{
+  threeOfficeControllers.forEach(controller=>controller.update(frameDt,now));
+ }finally{officeMotionFrame=null;}
+ threeAgencyStaffModels.forEach(m=>agencyStaffUpdate(m,frameDt,now));threeBranchStaffModels.forEach(m=>{m.character.userData.state=m.person.assigned===false?"idle":officeStaffWorkState(m.role.id);m.character.userData.update?.(now+m.phase);});threeFurnitureGroup?.children.forEach(node=>node.userData?.update?.(frameDt));officeEnsureVisitorMesh();officeIncident3DUpdate(frameDt,now);
  sysadminControllers.forEach(controller=>controller.update(frameDt,now));
  // Use the axis-aware proximity updater: detect approach from either side of the partition.
  if(nowMs-threeLastDoorUpdateAt>=1000/20){threeLastDoorUpdateAt=nowMs;updateAutomaticPartitionDoors(nowMs);}
@@ -8306,7 +8408,7 @@ function renderThreeScene(){
  updateThreeCamera();threeCamera.updateMatrixWorld();officeEffects.update(nowMs,projectEmotion);officeRefreshShadows();officeGpuBegin();const worldAuto=threeScene.matrixWorldAutoUpdate;threeScene.matrixWorldAutoUpdate=false;try{threeRenderer.render(threeScene,threeCamera);}finally{threeScene.matrixWorldAutoUpdate=worldAuto;officeGpuEnd();}
 }
 
-function resizeThree(){const r=threeCanvas.getBoundingClientRect();threeWidth=Math.max(1,Math.round(r.width||window.innerWidth||1));threeHeight=Math.max(1,Math.round(r.height||window.innerHeight||1));threeRenderer.setSize(threeWidth,threeHeight,false);if(!threeCamera){threeCamera=new THREE.OrthographicCamera(-10,10,10,-10,.1,200);}threeCameraCacheKey="";updateThreeCamera();requestThreeRender();}
+function resizeThree(){const r=threeCanvas.getBoundingClientRect();threeWidth=Math.max(1,Math.round(threeCanvas.clientWidth||r.width||window.innerWidth||1));threeHeight=Math.max(1,Math.round(threeCanvas.clientHeight||r.height||window.innerHeight||1));threeRenderer.setSize(threeWidth,threeHeight,false);if(!threeCamera){threeCamera=new THREE.OrthographicCamera(-10,10,10,-10,.1,200);}threeCameraCacheKey="";measureOfficeSpace();updateThreeCamera();requestThreeRender();}
 
 const canvas=$("room");let ctx=canvas.getContext("2d");
 const employeeMotion=new Map();
@@ -8327,24 +8429,44 @@ function screenToGrid(screenX,screenY){
 function groundPointAtScreen(x,y){if(!threeCamera||!threeWidth||!threeHeight)return null;const v=new THREE.Vector2(x/Math.max(1,threeWidth)*2-1,-y/Math.max(1,threeHeight)*2+1);threeCamera.updateMatrixWorld(true);threeRaycaster.setFromCamera(v,threeCamera);return threeRaycaster.ray.intersectPlane(threeGround,new THREE.Vector3());}
 function requestRoomDraw(){if(roomDrawFrame)return;roomDrawFrame=requestAnimationFrame(()=>{roomDrawFrame=0;if(floorPageActive&&!document.hidden)draw();});}
 function zoomAt(nextZoom,x,y){
- const oldZoom=cameraZoom,z=Math.max(.28,Math.min(2.2,nextZoom));
+ stopCameraMotion();
+ const oldZoom=cameraZoom,z=Math.max(.85,Math.min(3.2,nextZoom));
  if(Math.abs(z-oldZoom)<.0001)return;
  cameraOffsetX=x-(x-cameraOffsetX)*(z/oldZoom);
  cameraOffsetY=y-(y-cameraOffsetY)*(z/oldZoom);
  const anchor=groundPointAtScreen(x,y);cameraZoom=z;
- if(anchor&&threeCamera){updateThreeCamera();const after=groundPointAtScreen(x,y);if(after){threePanX+=anchor.x-after.x;threePanZ+=anchor.z-after.z;updateThreeCamera();}}
+ if(anchor&&threeCamera){updateThreeCamera();const after=groundPointAtScreen(x,y);if(after){threePanX+=anchor.x-after.x;threePanZ+=anchor.z-after.z;clampOfficePan();updateThreeCamera();}}
  requestRoomDraw();
 }
-function animateCameraHome(){
+function stopCameraMotion(){
  if(cameraResetFrame)cancelAnimationFrame(cameraResetFrame);
+ cameraResetFrame=0;
+}
+function animateCameraHome(target=1){
+ stopCameraMotion();
  const start={x:cameraOffsetX,y:cameraOffsetY,z:cameraZoom,px:threePanX,pz:threePanZ},begin=performance.now(),duration=320;
+ const still=officeSettings?.reduceMotion||matchMedia("(prefers-reduced-motion: reduce)").matches;
+ const team=[...threeOfficeControllers.values()];
+ let endX=0,endZ=0;
+ if(target>1&&team.length){
+  // Aim at the desks rather than the centre of an almost empty floor.
+  const centre=currentGridSize()/2;
+  for(const {deskGroup} of team){
+   endX+=(deskGroup.position.x-centre)/team.length;
+   endZ+=(deskGroup.position.z-centre)/team.length;
+  }
+ }
  const step=now=>{
-  const t=Math.min(1,(now-begin)/duration),ease=1-Math.pow(1-t,3);
-  cameraOffsetX=start.x*(1-ease);cameraOffsetY=start.y*(1-ease);threePanX=start.px*(1-ease);threePanZ=start.pz*(1-ease);cameraZoom=start.z+(1-start.z)*ease;draw();
-  if(t<1)cameraResetFrame=requestAnimationFrame(step);else{cameraOffsetX=0;cameraOffsetY=0;threePanX=0;threePanZ=0;cameraZoom=1;cameraResetFrame=0;draw();}
+  const t=still?1:Math.max(0,Math.min(1,(now-begin)/duration)),ease=1-Math.pow(1-t,3);
+  cameraOffsetX=start.x*(1-ease);cameraOffsetY=start.y*(1-ease);
+  threePanX=start.px*(1-ease)+endX*ease;threePanZ=start.pz*(1-ease)+endZ*ease;
+  cameraZoom=start.z+(target-start.z)*ease;
+  updateThreeCamera();clampOfficePan();draw();
+  cameraResetFrame=t<1?requestAnimationFrame(step):0;
  };
  cameraResetFrame=requestAnimationFrame(step);
 }
+$("officeZoom").onclick=()=>{animateCameraHome(cameraZoom>1.1?1:1.88);haptic();};
 function isEmptyCanvasTap(e){
  if(state.selected||state.sellMode)return false;
  const c=cellFromEvent(e),layout=currentLayout(),wx=c.x+.25,wy=c.y+.25;
@@ -8902,6 +9024,7 @@ function handleRoomTap(e){
 }
 canvas.addEventListener("touchmove",e=>{e.preventDefault();},{passive:false});
 canvas.addEventListener("pointerdown",e=>{
+ stopCameraMotion();
  const r=canvas.getBoundingClientRect(),pos={x:e.clientX-r.left,y:e.clientY-r.top};
  activePointers.set(e.pointerId,{...pos,startX:pos.x,startY:pos.y,lastX:pos.x,lastY:pos.y,dragged:false});
  canvas.setPointerCapture?.(e.pointerId);
@@ -9135,8 +9258,9 @@ function setNavMore(open){
 function go(page){
  if(state.viewing&&page!=="floor"){toast("В гостевом режиме доступен только осмотр башни и этажей");return;}
  if(towerOverviewActive)closeTowerOverview();
+ if(page!=="floor")resetOfficeEffects();
  document.body.classList.toggle("office-main-floor-active",page==="floor");if(page!=="floor")$("officeQuickPanel")?.classList.remove("show");
- if(page!=="floor"){resetOfficeEffects();$("upgradeCard")?.classList.remove("show");$("officeQuickPanel")?.classList.remove("show");$("officeRepairCoach")?.classList.remove("show");}
+ if(page!=="floor"){$("upgradeCard")?.classList.remove("show");$("officeQuickPanel")?.classList.remove("show");$("officeRepairCoach")?.classList.remove("show");}
  if(page!=="floor"&&buildPreviewState)clearBuildPreview();
  document.body.classList.toggle("development-fullscreen",page==="development");
  document.querySelectorAll(".page").forEach(p=>p.classList.toggle("active",p.id==="page-"+page));
@@ -9592,8 +9716,8 @@ function selectBuild(type){const card=$("shop").querySelector(`[data-type="${typ
 $("shopCategories").addEventListener("click",e=>{const btn=e.target.closest(".shop-category");if(!btn)return;document.querySelectorAll(".shop-category").forEach(b=>b.classList.toggle("active",b===btn));document.querySelectorAll("#shop .item[data-category]").forEach(item=>{const hidden=item.dataset.category!==btn.dataset.category;item.classList.toggle("category-hidden",hidden);item.style.display=hidden?"none":"grid";});const scroll=document.querySelector("#shop .shop-items-scroll");if(scroll){scroll.scrollLeft=0;scroll.scrollTop=0;}});
 $("shopCategories").querySelector(".shop-category.active")?.click();document.querySelectorAll('#shop [data-type="entrance_door"]').forEach(el=>el.style.display="none");
 $("openShop").addEventListener("click",()=>{$("shop").classList.toggle("open");});if($("expandShopBtn"))$("expandShopBtn").addEventListener("click",buyExpansion);$("expandOfficeBtn").addEventListener("click",buyExpansion);
-$("moveBtn").addEventListener("click",()=>{if(state.viewing||buildPreviewState)return;haptic();moveMode=!moveMode;state.sellMode=false;state.selected=null;$("moveBtn").classList.toggle("active",moveMode);$("sellBtn").classList.remove("active");toast(moveMode?"Режим перемещения: выберите предмет":"Режим перемещения выключен");draw();});
-$("quickSell").addEventListener("click",()=>{$("shop").classList.remove("open");state.selected=null;moveMode=false;$("moveBtn").classList.remove("active");state.sellMode=!state.sellMode;$("installBar").classList.remove("show");toast(state.sellMode?"Нажмите на объект для продажи":"Продажа выключена");});
+$("moveBtn").addEventListener("click",()=>{if(state.viewing||buildPreviewState)return;haptic();moveMode=!moveMode;state.sellMode=false;$("quickSell").classList.remove("active");state.selected=null;$("moveBtn").classList.toggle("active",moveMode);$("sellBtn").classList.remove("active");toast(moveMode?"Режим перемещения: выберите предмет":"Режим перемещения выключен");draw();});
+$("quickSell").addEventListener("click",()=>{$("shop").classList.remove("open");state.selected=null;moveMode=false;$("moveBtn").classList.remove("active");state.sellMode=!state.sellMode;$("quickSell").classList.toggle("active",state.sellMode);$("installBar").classList.remove("show");toast(state.sellMode?"Нажмите на объект для продажи":"Продажа выключена");});
 $("installRotate").addEventListener("click",()=>{if(buildPreviewState){buildPreviewState.rot=(buildPreviewState.rot+1)%4;updateBuildPreviewVisual();haptic();draw();return;}state.rotation=(state.rotation+1)%4;save();toast("Поворот: "+state.rotation*90+"°");});
 $("cancelInstall").addEventListener("click",()=>{if(buildPreviewState){clearBuildPreview();return;}state.selected=null;$("installBar").classList.remove("show");draw();});
 $("previewRotate").addEventListener("click",()=>{if(!buildPreviewState)return;buildPreviewState.rot=(buildPreviewState.rot+1)%4;updateBuildPreviewVisual();haptic();draw();});
@@ -11682,7 +11806,7 @@ rebuildThreeScene=function(){
    // Make the sysadmin workstation selectable: it is created after the main scene tagging pass.
    dg.traverse(mesh=>{if(mesh.isMesh){mesh.userData.entity=o;mesh.userData.pickable=true;}});
    const character=dg.userData.character,old=saved.get(o);
-   if(old&&character){dg.remove(character);dg.add(old.ch);old.ch.position.copy(old.pos);old.ch.rotation.copy(old.rot);old.ch.userData.state=old.state;dg.userData.character=old.ch;if(old.seatPos)dg.userData.seatLocalPos.copy(old.seatPos);if(old.seatRot!=null)dg.userData.seatLocalRotY=old.seatRot;}
+   if(old&&character){dg.remove(character);disposeThreeTree(character);dg.add(old.ch);old.ch.position.copy(old.pos);old.ch.rotation.copy(old.rot);old.ch.userData.state=old.state;dg.userData.character=old.ch;if(old.seatPos)dg.userData.seatLocalPos.copy(old.seatPos);if(old.seatRot!=null)dg.userData.seatLocalRotY=old.seatRot;}
    const active=dg.userData.character;
    if(active)sysadminControllers.set(o,new SysadminRepairController(active,dg,threeScene));
   }
@@ -11716,9 +11840,11 @@ rebuildThreeScene=function(){
    Object.assign(snap,{repairPhase:c.phase,repairTimer:c.timer,seatAnchor:c.deskGroup?.userData?.seatLocalPos?.clone(),seatAnchorRot:c.deskGroup?.userData?.seatLocalRotY,targetDesk:c.targetDesk,targetDeskSnapshot:c.targetDesk?{x:c.targetDesk.x,y:c.targetDesk.y,rot:c.targetDesk.rot}:null,repairTarget:c.target?.clone(),repairRoute:c.route?.map(p=>({...p})),repairRouteIndex:c.routeIndex,routeFailures:c.routeFailures,progressPos:c.progressPos?.clone(),progressTimer:c.progressTimer,nextCoffeeAt:c.nextCoffeeAt,coffeeGroup:c.coffeeGroup,failedDeskUntil:c.failedDeskUntil?new Map(c.failedDeskUntil):null,incidentTask:c.incidentTask,incidentTargetObject:c.incidentTargetObject,incidentMode:c.incidentMode,failedIncidentId:c.failedIncidentId});
    sysadmins.set(o,snap);
   });
+  // Keep the live rigs out of the furniture subtree that is about to be disposed.
+  for(const snap of employees.values())snap?.ch?.removeFromParent();
   _preserveRebuild();
   employees.forEach((snap,o)=>{
-   const c=threeOfficeControllers.get(o);if(!c||!snap?.ch){if(snap?.ch?.parent===threeScene){threeScene.remove(snap.ch);disposeThreeTree(snap.ch);}return;}
+   const c=threeOfficeControllers.get(o);if(!c||!snap?.ch){disposeThreeTree(snap?.ch);return;}
    const newCh=c.character;
    newCh?.parent?.remove(newCh);if(newCh&&newCh!==snap.ch)disposeThreeTree(newCh);
    snap.ch.parent?.remove(snap.ch);
@@ -11731,6 +11857,7 @@ rebuildThreeScene=function(){
    c.character=snap.ch;c.phase=snap.phase;c.timer=snap.timer;c.speed=snap.speed;c.coffeeBoost=snap.coffeeBoost;c.energy=snap.energy??c.energy;c.hunger=snap.hunger;c.thirst=snap.thirst;c.mood=snap.mood;c.stress=snap.stress;c.social=snap.social;c.relations=snap.relations;c.socialCooldown=snap.socialCooldown;c.conflictCooldown=snap.conflictCooldown;c.needType=snap.needType;
    if(snap.target)c.target.copy(snap.target);
    c.deskGroup.userData.character=snap.ch;
+   if(c.deskGroup.userData.worker===newCh)c.deskGroup.userData.worker=snap.ch;
    c.lastEncourageAt=snap.lastEncourageAt;
    c.queuedCoffee=snap.queuedObject?threeFurnitureGroup.children.find(g=>g.userData.object===snap.queuedObject):null;
    if(c.phase.startsWith("social"))c.startSocialReturn();
@@ -11740,7 +11867,7 @@ rebuildThreeScene=function(){
    c.object.employeeSim={energy:c.energy,hunger:c.hunger,thirst:c.thirst,mood:c.mood,stress:c.stress,social:c.social,relations:c.relations,socialCooldown:c.socialCooldown,conflictCooldown:c.conflictCooldown};
   });
   sysadmins.forEach((snap,o)=>{
-   const c=sysadminControllers.get(o),dg=threeFurnitureGroup?.children.find(g=>g.userData.object===o);if(!c||!snap?.ch||!dg){if(snap?.incidentTask?.sysadminRepairRequested)officeIncidentSysadminRepairFailed(snap.incidentTask);return;}
+   const c=sysadminControllers.get(o),dg=threeFurnitureGroup?.children.find(g=>g.userData.object===o);if(!c||!snap?.ch||!dg){disposeThreeTree(snap?.ch);if(snap?.incidentTask?.sysadminRepairRequested)officeIncidentSysadminRepairFailed(snap.incidentTask);return;}
    c.character?.parent?.remove(c.character);snap.ch.parent?.remove(snap.ch);
    c.character=snap.ch;c.deskGroup=dg;dg.userData.character=snap.ch;
    const workingPhase=snap.repairPhase;
@@ -13770,3 +13897,4 @@ body.tower-battle-open #officeRepairCoach{display:none!important}
 <link rel="stylesheet" href="./office-ui-fixes.css?v=20261217-ux-fixes-v1">
 
 <link rel="stylesheet" href="./city-hud.css?v=20261218-gardens-v1">
+<link rel="stylesheet" href="./office-scene.css?v=5">
