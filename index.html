@@ -1502,7 +1502,7 @@ window.addEventListener("unhandledrejection",function(e){showOfficeFatal("Unhand
 <script src="./tower-battles.js?v=20261212-counterstrike-hit-routing-v8"></script>
 <script src="./tower-battle-arena.js?v=20261214-canvas-arena-60fps"></script>
 <script src="./tower-battle-realtime.js?v=20261213-hp-only-v2"></script>
-<script src="./tower-battle-three.js?v=duel-1"></script>
+<script src="./tower-battle-three.js?v=duel-3"></script>
 <script src="./tower-battle-live.js?v=20261212-classes-abilities-v1"></script>
 <script src="./endgame-store.js?v=20261217-clan-data-v1"></script>
 <script src="./ipoSystem.js?v=20261213-endgame-v3"></script>
@@ -11385,7 +11385,7 @@ function towerBattleLiveEnsureArena(match,own,rival){
  const root=$("tbLiveArena");if(!root)return;
  const stateValue=towerBattleRealtimeStateForMatch(match);
  if(!towerBattleLiveArenaController){
-  towerBattleLiveArenaController=window.OfficeTowerBattleThree.mount(root,{ownPower:own.power,rivalPower:rival.power,ownName:own.name||player,rivalName:rival.name||"Соперник",active:false});
+  towerBattleLiveArenaController=window.OfficeTowerBattleThree.mount(root,{ownPower:{...own.power,towerSkinId:state.towerSkinId||"standard",towerPalette:window.OfficeTowerCustomization.palette(state.towerSkinId||"standard"),towerFloorsBuilt:OfficeBuildingFloors.towerProgress(buildingFloors).built},rivalPower:rival.power,ownName:own.name||player,rivalName:rival.name||"Соперник",active:false});
   towerBattleLiveArenaPlayedRounds=0;
  }
  if(!towerBattleLiveArenaController)return;
