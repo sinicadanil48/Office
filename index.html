@@ -6328,86 +6328,11 @@ function createManagerDesk(parent,o){
 function drawOfficeFurniture2D(o){const p=iso(o.x+(o.type==="reception"&&o.rot%2===0?1:.5),o.y+(o.type==="reception"&&o.rot%2===0?.5:1));if(o.type==="reception"){const horizontal=(Number(o.rot||0)%2)===0;box(o.x+.08,o.y+.34,horizontal?1.82:.72,horizontal?.68:1.82,12,"#202a34","#111820","#263d4d");box(o.x+.05,o.y+.29,horizontal?1.76:.66,horizontal?.64:1.76,5,"#a18b70","#66513e","#857057");ctx.fillStyle="#d6b879";ctx.fillRect(p.x-18,p.y-3,36,3);ctx.fillStyle="#24475b";ctx.fillRect(p.x-10,p.y-13,20,8);if((Number(o.level)||1)>=2){ctx.fillStyle="#d6b879";ctx.fillRect(p.x-27,p.y-13,6,8);ctx.fillRect(p.x+21,p.y-13,6,8);}}else{box(o.x+.06,o.y+.32,.9,.45,12,"#29221e","#161b21","#3d3027");box(o.x+.02,o.y+.27,.96,.5,5,"#987653","#60432f","#806344");ctx.fillStyle="#071b2b";ctx.fillRect(p.x-5,p.y-19,10,10);ctx.fillStyle="#78d6ee";ctx.fillRect(p.x-4,p.y-17,8,6);}}
 // Procedural decor model factory (Three.js), adapted to the game's 1-unit grid.
 // Modular wall frame + autonomous hinged door. Dimensions fit the game's 1-unit grid.
-const DoorWallSystem={
- createWallFrame(cellSize=1,wallHeight=1.2){
-  const group=new THREE.Group(),thickness=.12,doorW=cellSize*.74,doorH=1.0,sideW=(cellSize-doorW)/2;
-  const wallMat=new THREE.MeshStandardMaterial({color:0xe5e7eb,roughness:.86,transparent:true,opacity:.5,depthWrite:false});
-  const frameMat=new THREE.MeshStandardMaterial({color:0x4b5563,roughness:.5,transparent:true,opacity:.5,depthWrite:false});
-  [-1,1].forEach(dir=>{
-   const side=new THREE.Mesh(new THREE.BoxGeometry(sideW,wallHeight,thickness),wallMat);
-   side.position.set(dir*(doorW/2+sideW/2),wallHeight/2,0);side.castShadow=true;side.receiveShadow=true;group.add(side);
-   const base=new THREE.Mesh(new THREE.BoxGeometry(sideW+.01,.045,thickness+.03),frameMat);
-   base.position.set(dir*(doorW/2+sideW/2),.0225,0);group.add(base);
-  });
-  const headerH=Math.max(.02,wallHeight-doorH);
-  const header=new THREE.Mesh(new THREE.BoxGeometry(doorW,headerH,thickness),wallMat);
-  header.position.set(0,doorH+headerH/2,0);header.castShadow=true;group.add(header);
-  const jambL=new THREE.Mesh(new THREE.BoxGeometry(.045,doorH,thickness+.03),frameMat);jambL.position.set(-doorW/2+.0225,doorH/2,0);
-  const jambR=jambL.clone();jambR.position.x=doorW/2-.0225;
-  const jambT=new THREE.Mesh(new THREE.BoxGeometry(doorW,.045,thickness+.03),frameMat);jambT.position.set(0,doorH-.0225,0);
-  group.add(jambL,jambR,jambT);group.userData.partType="wall_frame";return group;
- },
- createAnimatedDoorLeaf(cellSize=1){
-  const root=new THREE.Group(),doorW=cellSize*.74-.08,doorH=.94,hingePivot=new THREE.Group();
-  hingePivot.position.set(-doorW/2,0,0);hingePivot.userData.isAnimatedDoor=true;root.add(hingePivot);
-  const doorMat=new THREE.MeshStandardMaterial({color:0x92400e,roughness:.55});
-  const handleMat=new THREE.MeshStandardMaterial({color:0xe5e7eb,metalness:.85,roughness:.2});
-  const leaf=new THREE.Mesh(new THREE.BoxGeometry(doorW,doorH,.05),doorMat);
-  leaf.name="doorLeaf";leaf.position.set(doorW/2,doorH/2,0);leaf.castShadow=true;leaf.userData.isDoorLeaf=true;leaf.userData.noCollision=true;leaf.userData.pickable=false;
-  // Prevent raycast hit-testing on the leaf, regardless of ancestor pick tags.
-  leaf.raycast=function(){};
-  hingePivot.add(leaf);
-  const handle=new THREE.Mesh(new THREE.BoxGeometry(.11,.03,.13),handleMat);handle.position.set(doorW-.1,.48,0);handle.userData.isDoorLeaf=true;handle.userData.noCollision=true;handle.userData.pickable=false;handle.raycast=function(){};hingePivot.add(handle);
-  const worldDoor=new THREE.Vector3(),worldChar=new THREE.Vector3();let angle=0;
-  leaf.onBeforeRender=function(renderer,scene){
-   root.getWorldPosition(worldDoor);let near=false;
-   scene.traverse(obj=>{
-    if(near||obj===root||root.getObjectById(obj.id))return;
-    const ud=obj.userData||{},isChar=ud.isWorker||ud.isAdmin||ud.role==="admin"||ud.type==="worker"||ud.type==="admin"||(obj.name&&/worker|admin|employee|staff|npc/i.test(obj.name));
-    if(!isChar)return;obj.getWorldPosition(worldChar);
-    if(Math.abs(worldChar.y-worldDoor.y)<1.5&&Math.hypot(worldChar.x-worldDoor.x,worldChar.z-worldDoor.z)<.9)near=true;
-   });
-   const target=near?Math.PI*.48:0;angle+=(target-angle)*.14;hingePivot.rotation.y=angle;
-  };
-  root.userData.hingePivot=hingePivot;root.userData.doorLeaf=leaf;root.userData.partType="door_leaf";return root;
- },
- createCompleteWallWithDoor(cellSize=1,wallHeight=1.2){
-  const container=new THREE.Group(),frame=this.createWallFrame(cellSize,wallHeight),door=this.createAnimatedDoorLeaf(cellSize);
-  container.add(frame,door);container.userData.wallFrame=frame;container.userData.doorLeaf=door;container.userData.hingePivot=door.userData.hingePivot;container.userData.partType="complete_door_wall";return container;
- }
-};
 const DecorModels={
- createPartitionWall(cellSize=1,wallHeight=1.2){const g=new THREE.Group(),wmat=mat(0xe5e7eb,.86,0,{transparent:true,opacity:.5,depthWrite:false}),tmat=mat(0x374151,.6,0,{transparent:true,opacity:.5,depthWrite:false}),w=new THREE.Mesh(new THREE.BoxGeometry(cellSize,wallHeight,.12),wmat);w.position.y=wallHeight/2;w.castShadow=true;w.receiveShadow=true;g.add(w);const trim=new THREE.Mesh(new THREE.BoxGeometry(cellSize+.02,.045,.15),tmat);trim.position.y=.0225;g.add(trim);tmat.userData.finish="desk";
- const cap=trim.clone();cap.position.y=wallHeight-.0225;g.add(cap);
- for(let x=-cellSize/2+.065;x<cellSize/2;x+=.13){
-  const slat=new THREE.Mesh(new THREE.BoxGeometry(.033,wallHeight-.09,.128),tmat);
-  slat.position.set(x,wallHeight/2,0);g.add(slat);
- }
- g.userData.isWallSurface=true;return g;},
- createPartitionWallWithDoor(cellSize=1,wallHeight=1.2){return DoorWallSystem.createCompleteWallWithDoor(cellSize,wallHeight);},
- createEntranceDoor(cellSize=1.34){
-   const g=new THREE.Group(),w=Math.max(1.05,Number(cellSize)||1.34),height=2.15,frame=mat(0x1f3546,.32,.78),glass=new THREE.MeshPhysicalMaterial({color:0x9bdce8,transparent:true,opacity:.36,roughness:.10,metalness:.18,clearcoat:1,depthWrite:false,side:THREE.DoubleSide}),gold=mat(0xd6b36e,.24,.8);
-   const add=(width,h,d,m,x,y,z)=>{const q=new THREE.Mesh(new THREE.BoxGeometry(width,h,d),m);q.position.set(x,y,z);q.castShadow=false;q.receiveShadow=false;g.add(q);return q;};
-   for(const side of [-1,1]){add(.055,height,.12,frame,side*w/2,height/2,0);add(.022,height-.10,.025,gold,side*(w/2-.045),height/2,.055);}
-   add(w+.10,.075,.13,frame,0,height-.02,0);add(w+.12,.045,.15,gold,0,.045,0);
-   const sliders=[];
-   for(const side of [-1,1]){
-    const slider=new THREE.Group();slider.position.set(side*w*.245,.075,.038);g.add(slider);sliders.push({slider,side});
-    const leafWidth=w*.50-.035,leafHeight=height-.14;
-    const pane=new THREE.Mesh(new THREE.BoxGeometry(leafWidth,leafHeight,.036),glass);pane.position.set(0,leafHeight/2,0);pane.castShadow=false;slider.add(pane);
-    for(const x of [-leafWidth/2,leafWidth/2]){const stile=new THREE.Mesh(new THREE.BoxGeometry(.024,leafHeight,.055),frame);stile.position.set(x,leafHeight/2,.012);slider.add(stile);}
-    for(const y of [.055,leafHeight-.055]){const rail=new THREE.Mesh(new THREE.BoxGeometry(leafWidth,.024,.055),gold);rail.position.set(0,y,.015);slider.add(rail);}
-    const handle=new THREE.Mesh(new THREE.BoxGeometry(.018,.28,.035),gold);handle.position.set(-side*.055,.98,.045);slider.add(handle);
-   }
-   const sensor=add(.18,.055,.055,mat(0x14b8a6,.25,.3,{emissive:0x0d9488,emissiveIntensity:.8}),0,height+.075,.012);
-   let openness=0;
-   g.userData.updateDoor=(open,dt)=>{const target=open?1:0,alpha=1-Math.exp(-Math.max(0,dt||0)*8);openness+=(target-openness)*alpha;sliders.forEach(({slider,side})=>{slider.position.x=side*w*(.245+.27*openness);});sensor.material.emissiveIntensity=.35+openness*.75;};
-   g.userData.isDecorativeEntrance=true;g.userData.isAnimatedDoor=true;g.userData.isFunctionalDoor=true;g.userData.isPanoramicSlidingDoor=true;return g;
-  }, createPainting(variant=1){const cfg={1:{w:.42,h:.42,frame:0x78350f,art:0xe07a5f},2:{w:.55,h:.72,frame:0x1f2937,art:0x3b82f6},3:{w:.82,h:.42,frame:0xd97706,art:0x10b981}}[variant]||{w:.42,h:.42,frame:0x78350f,art:0xe07a5f};const g=new THREE.Group(),fr=new THREE.Mesh(new THREE.BoxGeometry(cfg.w,cfg.h,.045),mat(cfg.frame,.45)),canvas=new THREE.Mesh(new THREE.PlaneGeometry(cfg.w-.06,cfg.h-.06),mat(cfg.art,.4));g.add(fr);canvas.position.z=.026;g.add(canvas);const accent=new THREE.Mesh(new THREE.CircleGeometry(Math.min(cfg.w,cfg.h)*.22,20),mat(variant===2?0xffd166:0x3d405b,.5));accent.position.set(-cfg.w*.12,.04,.03);g.add(accent);g.position.y=1.55;return g;},
+ createEntranceDoor(width){const g=catalogModel("entrance_door");g.scale.x=width/g.userData.contacts.footprint.w;g.userData.isPanoramicSlidingDoor=true;return g;},
+createPainting(variant=1){const cfg={1:{w:.42,h:.42,frame:0x78350f,art:0xe07a5f},2:{w:.55,h:.72,frame:0x1f2937,art:0x3b82f6},3:{w:.82,h:.42,frame:0xd97706,art:0x10b981}}[variant]||{w:.42,h:.42,frame:0x78350f,art:0xe07a5f};const g=new THREE.Group(),fr=new THREE.Mesh(new THREE.BoxGeometry(cfg.w,cfg.h,.045),mat(cfg.frame,.45)),canvas=new THREE.Mesh(new THREE.PlaneGeometry(cfg.w-.06,cfg.h-.06),mat(cfg.art,.4));g.add(fr);canvas.position.z=.026;g.add(canvas);const accent=new THREE.Mesh(new THREE.CircleGeometry(Math.min(cfg.w,cfg.h)*.22,20),mat(variant===2?0xffd166:0x3d405b,.5));accent.position.set(-cfg.w*.12,.04,.03);g.add(accent);g.position.y=1.55;return g;},
  createPottedPlant(variant='monstera'){return OfficeModels.plant(variant)},
  createBookshelf(){const g=new THREE.Group(),w=.62,h=1.12,d=.28,wood=mat(0x78350f,.65),back=mat(0x451a03,.8);for(const x of [-w/2+.025,w/2-.025]){const side=new THREE.Mesh(new THREE.BoxGeometry(.05,h,d),wood);side.position.set(x,h/2,0);g.add(side);}const backPanel=new THREE.Mesh(new THREE.BoxGeometry(w-.04,h,.02),back);backPanel.position.set(0,h/2,-d/2+.01);g.add(backPanel);for(let k=0;k<5;k++){const y=.055+k*.255,shelf=new THREE.Mesh(new THREE.BoxGeometry(w,.035,d),wood);shelf.position.y=y;g.add(shelf);if(k<4){let x=-.25;for(let n=0;n<6;n++){const bw=.035+(n%3)*.012,bh=.145+(n%4)*.012,book=new THREE.Mesh(new THREE.BoxGeometry(bw,bh,.21),mat([0xdc2626,0x2563eb,0x16a34a,0xd97706,0x7c3aed,0x0891b2][(n+k)%6],.5));book.position.set(x+bw/2,y+bh/2+.02,.02);g.add(book);x+=bw+.01;}}}return g;},
- createGlassPartition(length=1,wallHeight=1.2){const g=new THREE.Group(),glass=new THREE.MeshPhysicalMaterial({color:0x91d5e8,roughness:.12,metalness:.12,transparent:true,opacity:.42,depthWrite:false,side:THREE.DoubleSide,clearcoat:.9,clearcoatRoughness:.08}),frame=mat(0x344c60,.28,.78),dark=mat(0x1e3547,.38,.72);const pane=new THREE.Mesh(new THREE.BoxGeometry(Math.max(.12,length-.08),wallHeight-.12,.045),glass);pane.position.y=wallHeight/2;pane.castShadow=false;pane.receiveShadow=true;g.add(pane);const rail=(y,h,m)=>{const q=new THREE.Mesh(new THREE.BoxGeometry(length+.02,h,.09),m);q.position.set(0,y,0);g.add(q);};rail(.025,.05,dark);rail(wallHeight-.025,.05,dark);frame.userData.finish="shade";rail(.57,.027,frame);rail(.63,.012,frame);const postPositions=length>=.9?[-length/2,0,length/2]:[-length/2,length/2];for(const x of postPositions){const post=new THREE.Mesh(new THREE.BoxGeometry(.045,wallHeight,.09),frame);post.position.set(x,wallHeight/2,0);g.add(post);}g.userData.isWallSurface=true;g.userData.isGlassWall=true;g.userData.wallLength=length;return g;},
- createGlassWallWithDoor(cellSize=1,wallHeight=1.2){const g=new THREE.Group(),glass=new THREE.MeshPhysicalMaterial({color:0x91d5e8,roughness:.12,metalness:.1,transparent:true,opacity:.42,depthWrite:false,side:THREE.DoubleSide,clearcoat:.9,clearcoatRoughness:.08}),frame=mat(0x344c60,.28,.78),dark=mat(0x1e3547,.38,.72),doorW=.72,doorH=.94,sideW=(cellSize-doorW)/2;const pane=(x,w,h,y)=>{if(w<=.015||h<=.015)return;const q=new THREE.Mesh(new THREE.BoxGeometry(w,h,.045),glass);q.position.set(x,y,0);q.receiveShadow=true;g.add(q);};const post=(x,y,h)=>{const q=new THREE.Mesh(new THREE.BoxGeometry(.045,h,.09),frame);q.position.set(x,y,0);g.add(q);};pane(-doorW/2-sideW/2,sideW,wallHeight,wallHeight/2);pane(doorW/2+sideW/2,sideW,wallHeight,wallHeight/2);pane(0,doorW,wallHeight-doorH,doorH+(wallHeight-doorH)/2);[-cellSize/2,cellSize/2].forEach(x=>post(x,wallHeight/2,wallHeight));[-doorW/2,doorW/2].forEach(x=>post(x,doorH/2,doorH));const top=new THREE.Mesh(new THREE.BoxGeometry(cellSize+.02,.05,.09),dark);top.position.y=wallHeight-.025;g.add(top);const bottom=new THREE.Mesh(new THREE.BoxGeometry(cellSize+.02,.05,.09),dark);bottom.position.y=.025;g.add(bottom);const hingePivot=new THREE.Group();hingePivot.position.set(-doorW/2+.015,0,.012);hingePivot.userData.isAnimatedDoor=true;g.add(hingePivot);const leaf=new THREE.Group();hingePivot.add(leaf);const doorPane=new THREE.Mesh(new THREE.BoxGeometry(doorW-.045,doorH-.06,.035),glass);doorPane.position.set((doorW-.045)/2,(doorH-.06)/2,0);leaf.add(doorPane);for(const x of [0,doorW-.045]){const stile=new THREE.Mesh(new THREE.BoxGeometry(.025,doorH-.045,.06),frame);stile.position.set(x,(doorH-.045)/2,0);leaf.add(stile);}const cap=new THREE.Mesh(new THREE.BoxGeometry(doorW-.02,.025,.06),frame);cap.position.set((doorW-.02)/2,doorH-.045,0);leaf.add(cap);const handle=new THREE.Mesh(new THREE.BoxGeometry(.025,.11,.045),dark);handle.position.set(doorW-.11,.48,.045);leaf.add(handle);g.userData.hingePivot=hingePivot;g.userData.doorLeaf=leaf;g.userData.isGlassWall=true;return g;}
 };
 const DECOR_FLOOR_TYPES=new Set(["plant_monstera","plant_cactus","plant_palm","bookshelf"]);
 const DECOR_WALL_TYPES=new Set(["wall_partition","wall_partition_small","wall_door","glass_partition_1","glass_partition_2","glass_wall_door"]);
@@ -6419,7 +6344,11 @@ const DECOR_TYPES=new Set([...DECOR_FLOOR_TYPES,...DECOR_WALL_TYPES,...DECOR_PAI
 function isDecorType(t){return DECOR_TYPES.has(t);}
 function decorEdgeKey(x,y,rot){return (rot%2===0?"z":"x")+":"+x+":"+y;}
 function decorEdgePosition(o){const r=(Number(o.rot)||0)%2,half=wallSegmentLength(o)/2;return r===0?{x:o.x+half,z:o.y}:{x:o.x,z:o.y+half};}
-function createDecor3D(parent,o){const g=new THREE.Group();parent.add(g);let model;if(o.type==="wall_partition")model=DecorModels.createPartitionWall(1,1.2);else if(o.type==="wall_partition_small")model=DecorModels.createPartitionWall(.5,1.2);else if(o.type==="wall_door")model=DoorWallSystem.createCompleteWallWithDoor(1,1.2);else if(o.type==="glass_partition_1")model=DecorModels.createGlassPartition(.5,1.2);else if(o.type==="glass_partition_2")model=DecorModels.createGlassPartition(1,1.2);else if(o.type==="glass_wall_door")model=DecorModels.createGlassWallWithDoor(1,1.2);else if(o.type==="entrance_door"){model=DecorModels.createEntranceDoor(1);model.scale.y=.50;g.userData.updateDoor=(open,dt)=>model.userData.updateDoor?.(open,dt);}else if(o.type.startsWith("painting_")){model=DecorModels.createPainting(Number(o.type.slice(-1)));model.position.y=0;}else if(o.type.startsWith("plant_")){model=DecorModels.createPottedPlant(o.type.replace("plant_",""));model.scale.multiplyScalar(.82);g.userData.sway=model.userData.sway;}else if(o.type==="bookshelf"){model=DecorModels.createBookshelf();model.scale.set(.86,1,.58);}if(model){g.add(model);if(isDoorWallType(o.type)){g.userData.doorLeaf=model.userData.doorLeaf;g.userData.hingePivot=model.userData.hingePivot;g.userData.modularDoorSystem=true;}}g.userData.object=o;const rot=(Number(o.rot)||0)*Math.PI/2;if(isWallDecorType(o.type)){const p=decorEdgePosition(o);g.position.set(p.x,0.006,p.z);g.rotation.y=rot;}else if(o.type==="entrance_door"){g.position.set(Number(o.posX??o.x)||0,Number(o.posY)||0,Number(o.posZ??o.y)||0);g.rotation.y=Number(o.rotationY??rot);}else if(o.type.startsWith("painting_")){g.position.set(Number(o.posX??(o.x+.5)),Number(o.posY)||0.78,Number(o.posZ??(o.y+.5)));g.rotation.y=Number(o.rotationY??rot);}else{const b=objectPlacementBounds(o)||{x:Number(o.x)||0,y:Number(o.y)||0,w:1,h:1};g.position.set(Number(o.posX??(b.x+b.w/2)),Number(o.posY??(DECOR_FLOOR_TYPES.has(o.type)?0.012:0)),Number(o.posZ??(b.y+b.h/2)));g.rotation.y=Number(o.rotationY??rot);}return g;}
+function createDecor3D(parent,o){const g=new THREE.Group();parent.add(g);let model;
+ if(OfficeContacts.models[o.type].mount==="edge"){
+  model=o.type==="entrance_door"?DecorModels.createEntranceDoor(1):catalogModel(o.type);g.userData.updateDoor=model.userData.updateDoor;
+ }
+else if(o.type.startsWith("painting_")){model=DecorModels.createPainting(Number(o.type.slice(-1)));model.position.y=0;}else if(o.type.startsWith("plant_")){model=DecorModels.createPottedPlant(o.type.replace("plant_",""));model.scale.multiplyScalar(.82);g.userData.sway=model.userData.sway;}else if(o.type==="bookshelf"){model=DecorModels.createBookshelf();model.scale.set(.86,1,.58);}if(model){g.add(model);if(isDoorWallType(o.type)){g.userData.doorLeaf=model.userData.doorLeaf;g.userData.hingePivot=model.userData.hingePivot;g.userData.modularDoorSystem=true;}}g.userData.object=o;const rot=(Number(o.rot)||0)*Math.PI/2;if(isWallDecorType(o.type)){const p=decorEdgePosition(o);g.position.set(p.x,OfficeContacts.FLOOR_Y,p.z);g.rotation.y=rot;}else if(o.type==="entrance_door"){g.position.set(Number(o.posX??o.x)||0,Number(o.posY)||0,Number(o.posZ??o.y)||0);g.rotation.y=Number(o.rotationY??rot);}else if(o.type.startsWith("painting_")){g.position.set(Number(o.posX??(o.x+.5)),Number(o.posY)||0.78,Number(o.posZ??(o.y+.5)));g.rotation.y=Number(o.rotationY??rot);}else{const b=objectPlacementBounds(o)||{x:Number(o.x)||0,y:Number(o.y)||0,w:1,h:1};g.position.set(Number(o.posX??(b.x+b.w/2)),Number(o.posY??(DECOR_FLOOR_TYPES.has(o.type)?0.012:0)),Number(o.posZ??(b.y+b.h/2)));g.rotation.y=Number(o.rotationY??rot);}return g;}
 let threeAgencyStaffModels=[],threeBranchStaffModels=[];
 function createAgencyStaffBadge(role){
  const c=document.createElement("canvas");c.width=160;c.height=48;const ctx=c.getContext("2d");ctx.fillStyle="rgba(15,23,42,.9)";ctx.strokeStyle="rgba(255,255,255,.35)";ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(16,4);ctx.lineTo(144,4);ctx.quadraticCurveTo(156,4,156,16);ctx.lineTo(156,32);ctx.quadraticCurveTo(156,44,144,44);ctx.lineTo(16,44);ctx.quadraticCurveTo(4,44,4,32);ctx.lineTo(4,16);ctx.quadraticCurveTo(4,4,16,4);ctx.closePath();ctx.fill();ctx.stroke();ctx.fillStyle="#f8fafc";ctx.font="bold 18px Arial";ctx.textAlign="center";ctx.textBaseline="middle";const task={creative:"Макет",account:"Бриф",analyst:"Анализ",producer:"План",trader:"Заявки",risk_analyst:"Риски",investment_analyst:"Оценка",portfolio_manager:"Портфель",media_strategist:"Охват",content_producer:"Съёмка"};
@@ -6765,7 +6694,7 @@ function updateAutomaticPartitionDoors(nowMs){
  if(!currentLayout().some(o=>isDoorWallType(o.type)))return;
  const actors=[],seen=new Set();
  const addActor=actor=>{if(actor&&actor.getWorldPosition&&!seen.has(actor)){seen.add(actor);actors.push(actor);}};
-  threeOfficeControllers.forEach(c=>{if(c.character){c.character.userData.isWorker=true;addActor(c.character);}});
+  addActor(officeNpcRuntime.mesh);threeOfficeControllers.forEach(c=>{if(c.character){c.character.userData.isWorker=true;addActor(c.character);}});
  sysadminControllers.forEach(c=>{if(c.character){c.character.userData.isAdmin=true;addActor(c.character);}});
  threeAgencyStaffModels.forEach(m=>{if(m.holder){m.holder.userData.isWorker=true;addActor(m.holder);}});
  threeFurnitureGroup.traverse(g=>{const ch=g.userData?.character;if(ch){if(g.userData.object?.type==="sysadmin")ch.userData.isAdmin=true;else ch.userData.isWorker=true;addActor(ch);}});

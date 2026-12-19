@@ -183,5 +183,58 @@ window.OfficeCatalog=(()=>{
   });
   C(0,H,0,.072,.062,.032,dark);C(0,H+.032,0,.05,.05,.006,trim);
  };
+
+ function glassPane(parent,x,y,w,h){
+  const pane=new THREE.Mesh(new THREE.BoxGeometry(w,h,.018),new THREE.MeshStandardMaterial({
+   color:0x79c6d9,roughness:.18,transparent:true,opacity:.32,depthWrite:false}));
+  pane.position.set(x,y,0);parent.add(pane);return pane;
+ }
+ function partition({type,g,m,B,steel,dark,stone,oak,trim,gold}){
+  const w=m.footprint.w,glass=type.startsWith('glass'),door=type.endsWith('door'),entry=type==='entrance_door';
+  const half=OfficeContacts.DOOR_HALF;
+  for(const s of [-1,1])B(s*(w/2-.016),.6,0,.032,1.2,.075,dark);
+  B(0,1.17,0,w,.06,.076,steel);
+  if(!door){
+   B(0,.044,0,w,.088,.072,dark);
+   if(glass){
+    glassPane(g,0,.61,w-.032,1.077);
+    for(const y of [.46,.49,.59])B(0,y,0,w-.032,.016,.023,y>.5?trim:stone);
+    if(w===1)B(0,.6,0,.019,1.11,.043,steel);
+   }else{
+    B(0,.61,0,w-.038,1.083,.054,stone);
+    for(let i=1;i<w*10;i++)B(i*.1-w/2,.287,0,.058,.391,.063,oak);
+    B(0,.505,0,w,.019,.073,trim);
+   }
+   return;
+  }
+  for(const s of [-1,1])B(s*(half+.08),.57,0,.16,1.14,.083,entry?dark:steel);
+  B(0,1.057,0,.7,.167,.077,dark);B(0,1.055,0,.47,.026,.087,entry?gold:trim);
+  if(entry){
+   const sliders=[];
+   for(const s of [-1,1]){
+    const slider=new THREE.Group(),panel=OfficeModels.batch(slider);
+    slider.position.set(s*half/2,0,.056);g.add(slider);sliders.push(slider);
+    glassPane(slider,0,.48,half,.96);
+    for(const y of [.042,.51,.925])panel.box(0,y,0,half,.046,.03,gold);
+    panel.box(-s*.158,.48,0,.023,.96,.04,steel);panel.finish();
+   }
+   let t=0;
+   g.userData.updateDoor=(open,dt)=>{
+    t+=(Number(open)-t)*(1-Math.exp(-10*Math.min(.06,Math.max(0,dt||0))));
+    sliders[1].position.x=half*(.5+t);sliders[0].position.x=-sliders[1].position.x;
+   };
+   return;
+  }
+  const pivot=new THREE.Group(),leaf=OfficeModels.batch(pivot);
+  pivot.position.x=-half;pivot.userData.isAnimatedDoor=true;g.add(pivot);
+  if(glass)glassPane(pivot,half,.49,.656,.938);
+  else leaf.box(half,.49,0,.656,.938,.041,oak);
+  for(const x of [.016,.661])leaf.box(x,.49,0,.025,.956,.053,dark);
+  for(const y of [.038,.58,.94])leaf.box(half,y,0,.67,.038,.053,glass?trim:steel);
+  leaf.box(.575,.455,0,.103,.025,.116,gold);leaf.finish();
+  pivot.children.forEach(q=>Object.assign(q.userData,{isDoorLeaf:true,noCollision:true}));
+  g.userData.hingePivot=pivot;g.userData.doorLeaf=pivot;
+ }
+ for(const m of Object.values(OfficeContacts.models))if(m.mount==='edge')builders[m.type]=partition;
  return {build,seat,builders};
 })();

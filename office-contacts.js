@@ -54,5 +54,5 @@
   const lines=new THREE.LineSegments(geo,new THREE.LineBasicMaterial({color:0x00ffab,depthTest:false}));
   lines.renderOrder=999;lines.raycast=()=>{};root.add(lines);
  }
- scope.OfficeContacts={FLOOR_Y,HIP,SOLE,SEAT,DESK,COUNTER,PANEL,GAP,models,bounds,draw};
+ scope.OfficeContacts={DOOR_HALF:.34,FLOOR_Y,HIP,SOLE,SEAT,DESK,COUNTER,PANEL,GAP,models,bounds,draw};
 })(globalThis);

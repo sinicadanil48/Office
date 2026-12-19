@@ -28,7 +28,7 @@
   const AGENT_WALL_PAD = 0.06;
   const AGENT_FURNITURE_PAD = 0.105;
   const AGENT_ROOM_PAD = 0.12;
-  const DOOR_OPENING_HALF = 0.34;
+  const DOOR_OPENING_HALF = globalThis.OfficeContacts?.DOOR_HALF ?? .34;
 
   const isWallType = (type) => WALL_TYPES.has(String(type || ""));
   const isDoorWallType = (type) => DOOR_WALL_TYPES.has(String(type || ""));
