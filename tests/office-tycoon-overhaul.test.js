@@ -12,7 +12,7 @@ const pkg = JSON.parse(read("package.json"));
 
 assert.match(html, /office-tycoon-overhaul\.css(?:\?v=[^\'"]+)?/, "The compact Tycoon interface stylesheet must be loaded");
 assert.match(html, /office-tycoon-overhaul\.js(?:\?v=[^\'"]+)?/, "The Tycoon interface controller must be loaded");
-assert.ok(js.includes('offersModal.id = "officeOfferModal"') && js.includes("officeOpenOffers"), "Offers must open in their own accessible modal window");
+assert.ok(js.includes('root.OfficeBusinessActions.go("tasks")') && js.includes("officeOpenOffers"), "Offers share the tasks page");
 assert.ok(js.includes('data-quick-offers') && js.includes("data-offer-count"), "The left quick-action panel must expose offers and a live counter");
 assert.ok(js.includes("businessAccept") && js.includes("businessForceRefresh") && js.includes("businessAgencyAssign"), "Offer acceptance, refresh and specialist assignment actions must remain connected");
 assert.ok(js.includes("businessBranchStaffHire") && js.includes("businessBranchStaffToggle") && js.includes("businessBranchStartMedia") && js.includes("businessBranchStartTrade") && js.includes("businessBranchStartInvest"), "Specialist hiring, assignment, media, trade and investment operations must remain connected");
@@ -42,7 +42,7 @@ const teamCss=require("node:fs").readFileSync(__dirname+"/../office-team.css","u
 assert.match(teamCss,/\.employee-quick-list\s*\{[^}]*min-height: 0;[^}]*overflow-y: auto !important;[^}]*touch-action: pan-y;/);
 assert.match(teamCss,/100dvh/);
 assert.match(teamCss,/--tg-content-safe-area-inset-bottom/);
-assert.ok(css.includes("#officeOfferModal #businessOffers>.panel{border-color:rgba(101,121,143,.25)!important;background:linear-gradient(150deg,#151f2b 0%,#0b121b 100%)!important"), "Contract cards must use a dark graphite palette");
+assert.ok(css.includes("#page-tasks #businessOffers>.panel{border-color:rgba(101,121,143,.25)!important;background:linear-gradient(150deg,#151f2b 0%,#0b121b 100%)!important"), "Contract cards must use a dark graphite palette");
 assert.ok(html.includes("!needsStage3&&(need>0||missing>0)") && html.includes("К этапу III"));
 assert.ok(!html.includes('target:\'.business-nav [data-business-jump="businessOffers"]\''), "The tutorial must point to the new offers launcher");
 assert.ok(battle.includes("floorHeight=2.32,floorStep=2.55") && battle.includes("const width=4.5,depth=4.5"), "Battle architecture must use the requested physical dimensions");

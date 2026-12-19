@@ -41,40 +41,7 @@
     if (doc.documentElement.dataset.officeTycoonOverhaul === "1") return;
     doc.documentElement.dataset.officeTycoonOverhaul = "1";
 
-    // Reparent original nodes: event listeners and data attributes remain intact.
     const offers = byId("businessOffers");
-    let offersModal = byId("officeOfferModal");
-    if (offers && !offersModal) {
-      offersModal = doc.createElement("section");
-      offersModal.id = "officeOfferModal";
-      offersModal.className = "office-offer-modal";
-      offersModal.setAttribute("aria-hidden", "true");
-      offersModal.innerHTML =
-        '<div class="office-offer-surface" role="dialog" aria-modal="true" aria-labelledby="officeOfferTitle">' +
-          '<header class="office-offer-header">' +
-            '<div class="office-offer-heading"><small>КОРПОРАТИВНЫЙ РЫНОК</small><h2 id="officeOfferTitle" tabindex="-1">Предложения и контракты</h2><span>Назначайте специалистов и выбирайте контракты с подходящей доходностью.</span></div>' +
-            '<div class="office-offer-header-actions"><b class="office-offer-count" id="officeOfferHeaderCount">0 ДОСТУПНО</b><button type="button" class="office-offer-close" data-offer-close aria-label="Закрыть предложения">✕</button></div>' +
-          '</header>' +
-          '<div class="office-offer-tools" id="officeOfferTools"></div>' +
-          '<div class="office-offer-list" id="officeOfferList"></div>' +
-        '</div>';
-      doc.body.appendChild(offersModal);
-      const oldHeading = offers.previousElementSibling;
-      const tools = oldHeading && oldHeading.classList.contains("section-head")
-        ? oldHeading.querySelector(".business-offers-tools") : null;
-      if (tools) byId("officeOfferTools").appendChild(tools);
-      if (oldHeading && oldHeading.classList.contains("section-head")) oldHeading.remove();
-      byId("officeOfferList").appendChild(offers);
-      const businessNav = doc.querySelector(".business-nav");
-      businessNav?.querySelectorAll('[data-business-jump="businessOffers"],[data-business-jump="businessBranchOps"]').forEach(node => {
-        node.hidden = true;
-        node.setAttribute("aria-hidden", "true");
-        node.tabIndex = -1;
-      });
-      byId("businessBaseIncome")?.closest(".business-income-top")?.setAttribute("data-tycoon-hidden-gross", "true");
-    }
-
-    // Branch specialization controls are parked, then shown inside the employee panel.
     const branchOps = byId("businessBranchOps");
     if (branchOps) {
       const parking = doc.createElement("div");
@@ -109,35 +76,10 @@
       if (button) button.setAttribute("aria-label", "Предложения и контракты. Доступно: " + count);
     }
     function openOffers() {
-      if (!offersModal) return;
-      offersModal.classList.add("open");
-      offersModal.setAttribute("aria-hidden", "false");
-      doc.body.classList.add("office-offers-open");
-      refreshOfferCount();
-    }
-    function closeOffers() {
-      if (!offersModal) return;
-      offersModal.classList.remove("open");
-      offersModal.setAttribute("aria-hidden", "true");
-      doc.body.classList.remove("office-offers-open");
+      root.OfficeBusinessActions.go("tasks");
+      offers?.scrollIntoView({block:"start"});
     }
     root.officeOpenOffers = openOffers;
-    root.officeCloseOffers = closeOffers;
-
-    offersModal?.addEventListener("click", event => {
-      if (event.target === offersModal || event.target.closest("[data-offer-close]")) {
-        closeOffers();
-        return;
-      }
-      if(event.target.closest("#businessRefreshBtn,[data-business-accept],[data-agency-assign],[data-agency-hire],[data-branch-hire],[data-branch-staff-toggle],[data-branch-media],[data-branch-media-claim],[data-branch-trade],[data-branch-trade-claim],[data-branch-invest],[data-branch-invest-claim],[data-open-development],[data-open-agency-development]")){
-        event.preventDefault();
-        event.stopPropagation();
-      }
-      dispatchBusinessAction(event);
-    });
-    doc.addEventListener("keydown", event => {
-      if (event.key === "Escape" && offersModal?.classList.contains("open")) closeOffers();
-    });
     if (offers && typeof root.MutationObserver === "function") {
       const observer = new root.MutationObserver(refreshOfferCount);
       observer.observe(offers, {childList:true, subtree:true, attributes:true, attributeFilter:["disabled"]});

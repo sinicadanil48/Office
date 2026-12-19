@@ -271,7 +271,7 @@ const playerMarkupStart=html.indexOf('<section class="page modal-page" id="page-
 const topMarkupStart=html.indexOf('<section class="page modal-page" id="page-top">');
 assert.ok(floorMarkupStart>=0&&topMarkupStart>floorMarkupStart&&playerMarkupStart>topMarkupStart, "Office and Player tab markup must remain separate");
 const officeMarkup=html.slice(floorMarkupStart,html.indexOf('<section class="page modal-page" id="page-top">',floorMarkupStart));
-const playerMarkup=html.slice(playerMarkupStart,html.indexOf('<section class="page modal-page" id="page-business">',playerMarkupStart));
+const playerMarkup=html.slice(playerMarkupStart,html.indexOf('<section class="page modal-page" id="page-tasks">',playerMarkupStart));
 assert.ok(!officeMarkup.includes('id="buildingFloorPurchase"') && playerMarkup.includes('id="buildingFloorPurchaseCard"') && playerMarkup.includes('id="buildingFloorPurchase"'), "Physical tower floor purchases must be removed from the Office screen and live in the Player tab");
 assert.ok(playerMarkup.includes('id="buildingFloorPurchaseProgress"') && playerMarkup.includes('id="buildingFloorPurchaseFill"') && playerMarkup.includes('id="buildingFloorPurchaseStatus"'), "The Player tab must explain tower progress, the next floor and its cost");
 assert.ok(html.includes('const isPlayerPage=$("page-office")?.classList.contains("active")') && html.includes('purchase.style.setProperty("display",isPlayerPage&&!state.viewing&&!towerOverviewActive?"flex":"none","important")'), "Tower purchase must only become visible while the Player tab is active and must remain read-only in guest mode");
@@ -333,7 +333,7 @@ assert.ok(html.includes('data-battle-skill="volley"') && html.includes('data-bat
 assert.ok(html.includes('function towerBattleRenderHistory(battle)') && html.includes('id="tbLeagueFill"') && html.includes('function towerBattleToggleLeague()'), "The battle lobby must expose recent results, league progression and explicit PvP opt-in");
 assert.ok(html.includes('towerBattle:normalizeTowerBattleState(state.towerBattle)') && html.includes('towerBattle:meta?.towerBattle'), "Battle statistics must persist in local and Supabase cloud snapshots");
 assert.ok(html.includes('#page-development #devMapDetail{bottom:calc(76px + env(safe-area-inset-bottom))!important'), "The selected development node detail must sit above the fixed bottom navigation");
-assert.ok(html.includes('#page-office .cab-kpi-grid') && html.includes('#page-business .panel') && html.includes('#page-settings .settings-row') && html.includes('leaderboard-panel'), "The main secondary game tabs must use the compact layout layer");
+assert.ok(html.includes('#page-office .cab-kpi-grid') && html.includes('#page-tasks .panel') && html.includes('#page-settings .settings-row') && html.includes('leaderboard-panel'), "The main secondary game tabs must use the compact layout layer");
 assert.ok(!html.includes('async function intercept(id)') && !html.includes('const newBalance=Math.max(0,capital-amount)'), "A client-side fight must never debit another player's Supabase balance");
 
 assert.ok(html.includes('id="playerOverview"') && html.includes('id="playerRating"') && html.includes('function renderPlayerProfile()'), "Player page must expose live rank and league profile data");
