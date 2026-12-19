@@ -90,28 +90,41 @@ assert.ok(skilledReception.receptionLevel>starterReception.receptionLevel,"Recep
 assert.equal(Economy.calculatePaybackSeconds(1000,20),50);
 console.log("OfficeEconomy: direct income, zero recurring payroll/upkeep, career progression, productivity, synergies, comfort, demand and capital operations passed");
 
-// Exercise the browser's production income calculation with live breakdown state.
+// A breakdown is accounted for once, in the workstation that actually failed.
+assert.doesNotMatch(html, /\bincomeFor\s*=/, "A later income override must not charge the whole floor");
 {
  const vm=require("node:vm");
  const broken=new Set(), blockedDesks={};
- const desks=[{id:"a",type:"desk",x:0,y:0},{id:"b",type:"desk",x:2,y:2}];
+ const desks=[{id:"a",type:"desk",x:0,y:0},{id:"b",type:"desk",x:2,y:2},{id:"c",type:"desk",x:4,y:2}];
+ const studio=[{id:"d",type:"desk",x:2,y:2}];
  const context=vm.createContext({
-  window:{OfficeEconomy:Economy,OfficeSystems:{floorTeam:()=>({total:0})}},
+  window:{
+   OfficeEconomy:Economy,
+   OfficeSystems:require("../office-systems.js"),
+   OfficeEndgameStore:require("../endgame-store.js"),
+   OfficeTowerCustomization:{bonuses:()=>({incomePerSecond:0})}
+  },
+  OfficeBuildingFloors:require("../building-floors.js"),
   TYPES:{desk:{base:5}}, FLOORS:[{incomeMult:1}], floorTier:0,
-  state:{}, activeFloorId:0, buildingFloors:[{id:0}], floorLayouts:{0:desks},
+  state:{layout:desks}, activeFloorId:0, buildingFloors:[{id:0},{id:1}], floorLayouts:{0:desks,1:studio},
   cyberSecurityState:{activeDebuffs:{blockedDesks}},
+  officeGrowthBenefits:()=>({incomeMultiplier:1,demandUnits:10}),
   sysadminIsBroken:desk=>broken.has(desk.id)
  });
  vm.runInContext(html.slice(html.indexOf("function cyberDeskBlocked("),html.indexOf("function activeFloorSynergySummary(")),context);
- const income=()=>context.incomeFor(desks,0,100);
- assert.equal(income(),10);
+ vm.runInContext(html.slice(html.indexOf("function endgameModifiers("),html.indexOf("function academyOpenBuild(")),context);
+ const income=()=>context.companyFinancialsFor(100).netIncomePerSecond;
+ assert.equal(income(),20);
  broken.add("a");
- assert.equal(income(),6.25,"The other worker keeps earning full income during a breakdown");
- desks.pop();
- assert.equal(income(),1.25,"A one-person office still earns from manual work");
+ assert.equal(income(),16.25,"Two healthy workers and the other floor keep their full income");
+ assert.equal(context.incomeFor(desks,0,100,.5),5.625,"The rate still respects demand");
  blockedDesks.a=200;
- assert.equal(income(),0,"A cyber lock still suspends the affected workstation");
+ assert.equal(income(),15,"A cyber lock suspends the affected workstation only");
  delete blockedDesks.a;
  broken.delete("a");
- assert.equal(income(),5,"Repair restores full income");
+ assert.equal(income(),20,"Repair restores full income");
+ desks.splice(1);
+ studio.length=0;
+ broken.add("a");
+ assert.equal(income(),1.25,"A one-person office still earns from manual work");
 }

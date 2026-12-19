@@ -12901,20 +12901,6 @@ class SysadminRepairController{
  forceDock(){this.dockAtSeat();}
  dispose(preserveIncident=false){getOfficeNavRuntime()?.smart?.releaseActor(this._navActorId);if(!preserveIncident&&this.incidentTask?.sysadminRepairRequested)officeIncidentSysadminRepairFailed(this.incidentTask);this.releaseIncidentClaim();if(this.character?.parent!==this.deskGroup)this.character.parent?.remove(this.character);}
 }
-const _sysadminIncomeFor=incomeFor;
-incomeFor=function(layout,tier=floorTier,at=Date.now()){
- let total=_sysadminIncomeFor(layout,tier,at),lost=0;
- const broken=layout.filter(o=>o.type==="desk"&&sysadminIsBroken(o));
- broken.forEach(d=>{
-  let adjacentBonus=0;
-  layout.forEach(o=>{if(o===d)return;const dist=Math.abs(o.x-d.x)+Math.abs(o.y-d.y);if(dist<=1){if(o.type==="coffee")adjacentBonus+=.25*(1+Math.max(0,Math.min(3,(Number(o.level)||1)-1))*.2);if(o.type==="server")adjacentBonus+=.15*(1+Math.max(0,(o.level||1)-1)*.1);}});
-  lost+=25+25*adjacentBonus;
- });
- const mult=FLOORS[Math.max(0,Math.min(4,Number(tier)||0))].incomeMult;
- if(layout===state.layout&&(cyberSecurityState.activeDebuffs.ddosUntil||0)>at)lost*=.7;
- const devProgress=Array.isArray(state.developmentProgress)?state.developmentProgress:[];let developmentIncomeBonus=layout===state.layout?((devProgress.includes("stage3")?1.1:1)*(devProgress.includes("stage4")&&layout.filter(o=>o.type==="desk").length>=3?1.08:1)*(devProgress.includes("stage5")?1.1:1)):1;if(layout===state.layout&&devProgress.includes("stage5")){["it","media","agency","trade","invest"].forEach(k=>{if(devProgress.includes(k))developmentIncomeBonus*=1.04;});["itservice","itdev","itinfra","itsec","mediaads","mediastudio","agencyteam","agencylarge","trademarket","investportfolio"].forEach(k=>{if(devProgress.includes(k))developmentIncomeBonus*=1.02;});}
- return Math.max(0,total-lost*mult)*developmentIncomeBonus;
-};
 const _sysadminLocalSave=localSave;
 localSave=function(){_sysadminLocalSave();sysadminPersist();};
 const _sysadminRebuild=rebuildThreeScene;
