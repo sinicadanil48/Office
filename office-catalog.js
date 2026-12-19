@@ -423,5 +423,20 @@ window.OfficeCatalog=(()=>{
    B(x,.563,.18,.044,.012,.014,i%4?steel:gold);
   }
  };
+
+ builders.invest_terminal=({B,C,dark,blue,trim,gold,stone,COUNTER:h})=>{
+  C(0,0,.123,.375,.327,.072,dark,.893);
+  C(0,.072,.123,.286,.337,h-.072,blue,.895);
+  C(0,h,.123,.423,.423,.043,gold,.873);
+  B(0,.669,-.064,.675,.502,.087,dark);
+  B(0,.676,-.016,.587,.409,.022,blue);
+  for(let i=0;i<5;i++){
+   const height=.069+i*.058;
+   B((i-2)*.103,.496+height*.5,.002,.071,height,.018,i===4?trim:gold);
+  }
+  for(const s of [-1,1])for(let i=0;i<(s<0?4:7);i++)
+   C(s*.246,h+.043+i*.026,.228,.081,.081,.025,i%2?gold:0xdc913d);
+  B(0,h+.053,.328,.231,.019,.136,dark);B(0,h+.065,.328,.192,.007,.096,stone);
+ };
  return {build,seat,builders};
 })();

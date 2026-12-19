@@ -3973,86 +3973,8 @@ const wallH=1.2,wallBase=0,wallHeight=wallH;
  officeRoomKey=roomAppearanceKey();
 }
 function createITBranchModel(parent,o,kind){const g=createITBranchPrototype(kind);parent.add(g);g.position.set((Number(o.x)||0)+.5,0,(Number(o.y)||0)+.5);g.rotation.y=(Number(o.rot)||0)*Math.PI/2;return g;}
-function createBusinessBranchModel(parent,o,kind){const g=createBusinessBranchPrototype(kind);parent.add(g);g.position.set((Number(o.x)||0)+.5,0,(Number(o.y)||0)+.5);g.rotation.y=(Number(o.rot)||0)*Math.PI/2+(kind==="invest_terminal"?Math.PI:0);g.userData.branchModel=kind;return g;}
-function createInvestmentTerminalStand(){
- const root=new THREE.Group();root.name="InvestmentTerminalStand";
- const M=(color,roughness=.38,metalness=.18,extra={})=>new THREE.MeshStandardMaterial({color,roughness,metalness,...extra});
- const ivory=M(0xf3f1e9,.32,.12),porcelain=M(0xfffdf7,.27,.1),warmWhite=M(0xe5e2d8,.38,.16),champagne=M(0xc8ad7b,.26,.62),silver=M(0xb9c2c2,.3,.58),sage=M(0xa8b9ad,.42,.18),screenFrame=M(0xdce2df,.24,.34),screen=M(0x102c38,.2,.24,{emissive:0x123c46,emissiveIntensity:.32});
- const cyan=new THREE.MeshBasicMaterial({color:0x65d4c0}),mint=new THREE.MeshBasicMaterial({color:0x8bd5b2}),blue=new THREE.MeshBasicMaterial({color:0x75b9d1}),gold=new THREE.MeshBasicMaterial({color:0xd9bd83}),whiteGlow=new THREE.MeshBasicMaterial({color:0xf8f2df});
- const add=(p,g,m,x=0,y=0,z=0,cast=true)=>{const q=new THREE.Mesh(g,m);q.position.set(x,y,z);q.castShadow=cast;q.receiveShadow=true;p.add(q);return q;};
- const B=(p,w,h,d,x,y,z,m)=>add(p,new THREE.BoxGeometry(w,h,d),m,x,y,z),C=(p,rt,rb,h,x,y,z,m,n=32)=>add(p,new THREE.CylinderGeometry(rt,rb,h,n),m,x,y,z);
- const R=(p,r,t,x,y,z,m)=>add(p,new THREE.TorusGeometry(r,t,8,48),m,x,y,z,false);
- // Нижний круглый подиум удалён: корпус опускается непосредственно к полу.
- const approachZ=.72;
- const approachRing=add(root,new THREE.RingGeometry(.15,.178,48),new THREE.MeshBasicMaterial({color:0x83cbb9,transparent:true,opacity:.26,side:THREE.DoubleSide}),0,.012,approachZ,false);approachRing.rotation.x=-Math.PI/2;
- const approachInner=add(root,new THREE.RingGeometry(.105,.112,40),new THREE.MeshBasicMaterial({color:0xd9bd83,transparent:true,opacity:.36,side:THREE.DoubleSide}),0,.013,approachZ,false);approachInner.rotation.x=-Math.PI/2;
- const arrow=add(root,new THREE.ConeGeometry(.023,.045,3),mint,0,.018,.54,false);arrow.rotation.x=Math.PI/2;
- // Нижний закрытый корпус — единый светлый монолит без боковых опор.
- const cabinet=new THREE.Group();cabinet.position.set(0,-.12,-.17);root.add(cabinet);
- B(cabinet,.62,.055,.39,0,.15,0,champagne);
- B(cabinet,.61,.29,.38,0,.315,0,ivory);
- B(cabinet,.625,.025,.395,0,.475,0,porcelain);
- B(cabinet,.56,.018,.34,0,.493,0,warmWhite);
- // Декоративная передняя панель и тонкая линия подсветки.
- B(cabinet,.43,.145,.012,0,.315,.196,warmWhite);
- B(cabinet,.31,.004,.004,0,.39,.205,champagne);
- for(let i=0;i<5;i++)B(cabinet,.008,.075,.006,-.17+i*.085,.31,.207,silver);
- for(let i=0;i<4;i++)B(cabinet,.032,.006,.003,-.12+i*.08,.26,.208,i===3?mint:champagne);
- const emblem=new THREE.Group();emblem.position.set(0,.35,.214);cabinet.add(emblem);
- for(let i=0;i<4;i++)B(emblem,.018,.025+i*.016,.004,-.045+i*.03,(.012+i*.008),0,gold);
- const glowLine=B(cabinet,.58,.006,.008,0,.46,.199,whiteGlow);
- // Верхняя консоль управления, интегрированная в корпус.
- const deck=new THREE.Group();deck.position.set(0,.505,.11);deck.rotation.x=-.13;cabinet.add(deck);
- B(deck,.54,.026,.22,0,0,0,ivory);B(deck,.51,.008,.19,0,.017,0,champagne);B(deck,.48,.006,.17,0,.023,0,warmWhite);
- B(deck,.28,.003,.105,-.075,.028,.004,screen);
- for(let row=0;row<3;row++)B(deck,.23,.002,.002,-.075,.031,-.025+row*.025,row===0?mint:blue);
- for(let i=0;i<4;i++)B(deck,.018,.004,.025,.12+i*.036,.031,.045,i===3?mint:champagne);
- const reader=new THREE.Group();reader.position.set(.195,.52,.11);reader.rotation.x=-.13;cabinet.add(reader);
- B(reader,.075,.018,.09,0,0,0,porcelain);C(reader,.03,.008,.008,0,.014,-.008,champagne,32);
- add(reader,new THREE.CircleGeometry(.022,28),cyan,0,.019,-.008,false);
- R(reader,.028,.002,0,.02,-.008,gold);
- // Широкий безрамочный монитор на одной центральной задней стойке.
- const monitor=new THREE.Group();monitor.position.set(0,.57,-.105);root.add(monitor);
- const mount=C(monitor,.035,.048,.12,0,-.055,-.015,silver,24);
- const mountCover=B(monitor,.12,.018,.07,0,-.105,-.018,champagne);
- const rearSupport=B(monitor,.075,.035,.045,0,-.012,-.015,ivory);
- const frame=B(monitor,.69,.265,.025,0,.105,0,screenFrame);
- const bezel=B(monitor,.666,.241,.009,0,.105,.017,porcelain);
- const panel=B(monitor,.642,.217,.006,0,.105,.024,screen);
- // Dashboard visuals: chart, KPI columns, allocation ring and small data cards.
- B(monitor,.012,.178,.002,-.302,.105,.028,sage);
- for(let i=0;i<5;i++)B(monitor,.002,.18,.002,-.255+i*.025,.105,.029,blue);
- const chartPts=[];for(let i=0;i<18;i++){const x=-.22+i*.014,y=.04+Math.sin(i*.65)*.025+i*.005;chartPts.push(new THREE.Vector3(x,y,.032));}
- const chartGeo=new THREE.BufferGeometry();const chartPositions=new Float32Array(chartPts.length*3);chartPts.forEach((p,i)=>{chartPositions[i*3]=p.x;chartPositions[i*3+1]=p.y;chartPositions[i*3+2]=p.z;});chartGeo.setAttribute("position",new THREE.BufferAttribute(chartPositions,3));chartGeo.setDrawRange(0,chartPts.length);const chartLine=new THREE.Line(chartGeo,new THREE.LineBasicMaterial({color:0x8bd5b2}));chartLine.frustumCulled=false;monitor.add(chartLine);
- const marketBars=[];for(let i=0;i<7;i++){const h=.035+(i%4)*.018;marketBars.push({mesh:B(monitor,.012,h,.003,-.205+i*.027,.012+h/2,.032,i%3===0?gold:mint),base:h,phase:i*.7});}
- B(monitor,.17,.004,.003,.16,.18,.031,blue);
- B(monitor,.17,.004,.003,.16,.145,.031,blue);
- const kpiRows=[];for(let i=0;i<4;i++){const y=.175-i*.045;kpiRows.push(B(monitor,.11,.025,.003,.19,y,.032,i===0?mint:(i===1?blue:screenFrame)));B(monitor,.055,.004,.003,.21,y,.034,i===0?whiteGlow:gold);}
- const alloc=add(monitor,new THREE.TorusGeometry(.045,.009,8,36),mint,.25,.16,.034,false);alloc.rotation.z=.35;
- add(monitor,new THREE.CircleGeometry(.027,32),screen,.25,.16,.035,false);
- const screenPulse=add(monitor,new THREE.CircleGeometry(.006,16),whiteGlow,-.285,.195,.034,false);
- const volumeBars=[];for(let i=0;i<4;i++){const h=.018+i*.009;volumeBars.push({mesh:B(monitor,.025,h,.003,.17+i*.034,.018+h/2,.032,i===3?gold:blue),base:h});}
- // Тонкая верхняя световая кромка, без боковых ножек или стоек у экрана.
- B(monitor,.56,.003,.002,0,.205,.029,whiteGlow);
- let elapsed=0,timer=0,mode="idle";
- root.userData={type:"investment_terminal_stand",branchModel:"invest_terminal",footprint:{width:1,depth:1},maxHeight:.92,noChair:true,requiresApproach:true,interactionPoint:new THREE.Vector3(0,0,approachZ),interactionRotationY:Math.PI,
- update(dt=.016){dt=Math.max(0,Math.min(Number(dt)||0,.1));elapsed+=dt;approachRing.material.opacity=.2+Math.sin(elapsed*2.4)*.09;approachInner.material.opacity=.3+Math.sin(elapsed*2.8)*.1;arrow.position.y=.018+Math.sin(elapsed*2.6)*.004;glowLine.material=whiteGlow;glowLine.material.opacity=.78+Math.sin(elapsed*2)*.12;
- chartPts.forEach((p,i)=>{const x=-.22+i*.014,y=.04+Math.sin(i*.65+elapsed*1.7)*.018+i*.005+Math.sin(elapsed*.8)*.006;chartPositions[i*3]=x;chartPositions[i*3+1]=Math.max(.012,Math.min(.19,y));});chartGeo.attributes.position.needsUpdate=true;chartGeo.computeBoundingSphere();
- marketBars.forEach(v=>{const f=.72+.28*(.5+.5*Math.sin(elapsed*2.1+v.phase));v.mesh.scale.y=f;v.mesh.position.y=.012+v.base*f/2;});volumeBars.forEach((v,i)=>{const f=.72+.28*(.5+.5*Math.sin(elapsed*2.8+i));v.mesh.scale.y=f;v.mesh.position.y=.018+v.base*f/2;});alloc.rotation.z=.35+Math.sin(elapsed*.7)*.18;screenPulse.material.opacity=.45+.55*(.5+.5*Math.sin(elapsed*3.5));if(timer>0&&(timer-=dt)<=0){timer=0;mode="idle";reader.children[1].material=cyan;}},
- interact(type="profit"){mode=type;timer=1.8;if(type==="profit"){reader.children[1].material=mint;}else if(type==="risk"){reader.children[1].material=new THREE.MeshBasicMaterial({color:0xd98782});}else if(type==="scan"){reader.children[1].material=cyan;}else{reader.children[1].material=gold;}}
- };
- root.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});
- [approachRing,approachInner,arrow,alloc].forEach(o=>o.castShadow=false);
- return root;
-}
-function createInvestmentTerminal1x1(){return createInvestmentTerminalStand();}
-function createInvestmentTerminal(){return createInvestmentTerminalStand();}
-
-function createBusinessBranchPrototype(kind){
-
- if(kind==="invest_terminal")return createInvestmentTerminal();
- return catalogModel(kind);
-}
+function createBusinessBranchModel(parent,o,kind){const g=createBusinessBranchPrototype(kind);parent.add(g);g.position.set((Number(o.x)||0)+.5,0,(Number(o.y)||0)+.5);g.rotation.y=(Number(o.rot)||0)*Math.PI/2;g.userData.branchModel=kind;return g;}
+function createBusinessBranchPrototype(kind){return catalogModel(kind);}
 function createITBranchPrototype(kind){return catalogModel(kind);}
 /* ── Dev 3D assembly editor: model loaders, per-cell assembly presets ── */
 const dev3dState={type:"desk_1",tab:"furniture",parts:[],selected:-1,assets:{},names:[],ready:false,loading:false,active:false,renderer:null,scene:null,camera:null,root:null,stage:null,raf:0,lastFrameAt:0,mixer:null,previewObjects:[],raycaster:null,pointer:null};
@@ -5381,9 +5303,16 @@ function officeStaffWorkState(roleId){return ({analyst:"work_analyst",risk_analy
 function addBusinessBranchStaffModels(parent){
  threeBranchStaffModels=[];const staff=businessBranchStaff(),layout=currentLayout(),n=currentGridSize()*2;if(!staff.length)return;const blocked=agencyBlockedCells(layout,n),cellsByKey=new Map();for(let y=0;y<n;y++)for(let x=0;x<n;x++)if(!blocked.has(x+","+y))cellsByKey.set(x+","+y,{x,y});const used=new Set();
  staff.forEach((person,index)=>{const role=BUSINESS_BRANCH_STAFF_ROLES.find(r=>r.id===person.role);if(!role)return;const workplace=layout.find(o=>o.type===role.objectType);if(!workplace)return;const candidates=agencyAdjacentCells(workplace,cellsByKey,n).filter(c=>!used.has(c.x+","+c.y));if(!candidates.length)return;
-  const bounds=objectPlacementBounds(workplace),isInvest=workplace.type==="invest_terminal",center={x:bounds.x+bounds.w/2,z:bounds.y+bounds.h/2},angle=(Number(workplace.rot)||0)*Math.PI/2+(isInvest?Math.PI:0),model=isInvest?parent.children.find(g=>g.userData.object===workplace):null,interactionPoint=model?.userData?.interactionPoint,localX=Number(interactionPoint?.x)||0,localZ=Number(interactionPoint?.z)||.72,approachDistance=Math.hypot(localX,localZ),approachX=localX*Math.cos(angle)+localZ*Math.sin(angle),approachZ=-localX*Math.sin(angle)+localZ*Math.cos(angle),frontLength=Math.hypot(approachX,approachZ)||1,front={x:approachX/frontLength,z:approachZ/frontLength},target={x:center.x+approachX,z:center.z+approachZ};
-  candidates.sort((a,b)=>{if(isInvest){const da=(a.x*.5+.25-center.x)*front.x+(a.y*.5+.25-center.z)*front.z,db=(b.x*.5+.25-center.x)*front.x+(b.y*.5+.25-center.z)*front.z;if(Math.abs(db-da)>.01)return db-da;}return Math.hypot(a.x*.5+.25-target.x,a.y*.5+.25-target.z)-Math.hypot(b.x*.5+.25-target.x,b.y*.5+.25-target.z);});
-  const cell=candidates[0];used.add(cell.x+","+cell.y);const holder=new THREE.Group();if(isInvest){const sx=Math.sign(cell.x*.5+.25-center.x),sz=Math.sign(cell.y*.5+.25-center.z),distance=approachDistance||.72;holder.position.set(center.x+sx*distance,0,center.z+sz*distance);}else holder.position.set(cell.x*.5+.25,0,cell.y*.5+.25);holder.rotation.y=Math.atan2(center.x-holder.position.x,center.z-holder.position.z);holder.userData.isWorker=true;parent.add(holder);
+  const m=OfficeContacts.models[workplace.type],target=agencyWorkplaceWorldPoint(workplace,m.stand);
+  const score=c=>Math.hypot(c.x*.5+.25-target.x,c.y*.5+.25-target.z);
+  candidates.sort((a,b)=>score(a)-score(b));
+  const cell=candidates[0];used.add(cell.x+","+cell.y);
+  const holder=new THREE.Group(),center=agencyWorkplaceWorldPoint(workplace,{x:0,z:0});
+  holder.position.set(cell.x*.5+.25,OfficeContacts.FLOOR_Y,cell.y*.5+.25);
+  holder.rotation.y=score(cell)<.3?m.stand.facing+(Number(workplace.rot)||0)*Math.PI/2:
+   Math.atan2(center.x-holder.position.x,center.z-holder.position.z);
+  
+holder.userData.isWorker=true;parent.add(holder);
   const character=createOfficeCharacter({variantIndex:(index+2)%5});character.scale.setScalar(OFFICE_CHARACTER_BASE_SCALE);if(role.id==="portfolio_manager")officeApplyCorporateUniform(character,4,true);else character.userData.setClothing?.({shirt:role.color,pants:0x202a3a,styleIndex:({creative:3,account:1,analyst:2,producer:4,media_strategist:2,content_producer:3,trader:1,risk_analyst:2,investment_analyst:2,portfolio_manager:4}[role.id]??index%5)});character.userData.station=workplace.type;character.userData.state=person.assigned===false?"idle":"work";holder.add(character);const workingHand=character.userData.rig?.right?.elbow;if(workingHand)workingHand.add(createBusinessSpecialistProp(role.id));holder.userData.character=character;holder.userData.taskBadge=createAgencyStaffBadge(role);holder.add(holder.userData.taskBadge);threeBranchStaffModels.push({holder,character,person,role,station:workplace,phase:index*1.7});
  });
 }
