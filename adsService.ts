@@ -11,7 +11,7 @@ interface Window {
 }
 function createAds() {
  const config=window.OfficeAdConfig;
- const block=config?.blockId||"66555";
+ const block=config?.blockId||"66572";
  const endpoint="https://lptshcqnuqfdrrffiwat.supabase.co/functions/v1/adsgram-reward";
  let initData="",controller:AdController|undefined,locked=false,ready=false;
  let remaining=0,coupon:string|null=null;
@@ -45,7 +45,7 @@ function createAds() {
   locked=true;notify();
   let id:string|undefined,completed=false;
   try{
-   controller??=window.Adsgram.init({blockId:block,...(config?.dev?{debug:true}:{})});
+   controller??=window.Adsgram.init({blockId:block,debug:config?.dev===true});
    const start=await request("begin",placement);
    if(start.status!=="ok"||!start.id)throw Error(start.status==="limit"?"Лимит просмотров исчерпан":"Дождитесь следующего показа");
    id=start.id;

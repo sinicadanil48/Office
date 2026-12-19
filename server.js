@@ -8,7 +8,7 @@ const ROOT_DIR = __dirname;
 
 app.disable("x-powered-by");
 app.get("/ads-config.js", (_req,res)=>{
-  const blockId=process.env.VITE_ADSGRAM_REWARD_BLOCK_ID || "66555";
+  const blockId=process.env.VITE_ADSGRAM_REWARD_BLOCK_ID || "66572";
   const dev=process.env.NODE_ENV==="development";
   res.type("js").send("window.OfficeAdConfig="+JSON.stringify({blockId,dev})+";");
 });

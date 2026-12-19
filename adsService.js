@@ -1,7 +1,7 @@
 "use strict";
 function createAds() {
     const config = window.OfficeAdConfig;
-    const block = config?.blockId || "66555";
+    const block = config?.blockId || "66572";
     const endpoint = "https://lptshcqnuqfdrrffiwat.supabase.co/functions/v1/adsgram-reward";
     let initData = "", controller, locked = false, ready = false;
     let remaining = 0, coupon = null;
@@ -58,7 +58,7 @@ function createAds() {
         notify();
         let id, completed = false;
         try {
-            controller ?? (controller = window.Adsgram.init({ blockId: block, ...(config?.dev ? { debug: true } : {}) }));
+            controller ?? (controller = window.Adsgram.init({ blockId: block, debug: config?.dev === true }));
             const start = await request("begin", placement);
             if (start.status !== "ok" || !start.id)
                 throw Error(start.status === "limit" ? "Лимит просмотров исчерпан" : "Дождитесь следующего показа");

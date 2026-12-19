@@ -2,7 +2,7 @@ const test=require("node:test"),assert=require("node:assert/strict"),vm=require(
 test("one controller, no claim after cancellation, server grant required, lock released",async()=>{
  const actions=[];let init=0,cancel=true,valid=false,now=0;
  const window={dispatchEvent(){},Adsgram:{init(opts){
-  assert.equal(opts.blockId,"66555");assert.equal(opts.debug,undefined);init++;
+  assert.equal(opts.blockId,"66572");assert.equal(opts.debug,false);init++;
   return {async show(){if(cancel)throw Error("cancel");return {done:true}}};
  }}};
  async function fetch(url,options){
@@ -22,4 +22,24 @@ test("one controller, no claim after cancellation, server grant required, lock r
  await assert.rejects(ads.showRewardedAd("turbo"));await first;
  assert.equal(init,1);assert.equal(ads.left("turbo"),60);
  now=60000;assert.equal(ads.left("turbo"),0);
+});
+
+test("Express passes production block and only development enables debug",()=>{
+ const routes=new Map();
+ const express=()=>({disable(){},use(){},listen(){},get(path,fn){routes.set(path,fn)}});
+ express.static=()=>()=>{};
+ const env={NODE_ENV:"production"};
+ vm.runInNewContext(fs.readFileSync("server.js","utf8"),{
+  require:name=>name==="express"?express:require(name),__dirname:process.cwd(),process:{env}
+ });
+ function config(){
+  const window={};
+  routes.get("/ads-config.js")({}, {type(){return this},send(script){vm.runInNewContext(script,{window})}});
+  return JSON.parse(JSON.stringify(window.OfficeAdConfig));
+ }
+ assert.deepEqual(config(),{blockId:"66572",dev:false});
+ env.VITE_ADSGRAM_REWARD_BLOCK_ID="77777";
+ assert.deepEqual(config(),{blockId:"77777",dev:false});
+ env.NODE_ENV="development";
+ assert.equal(config().dev,true);
 });
