@@ -6,3 +6,6 @@ verify_jwt = false
 
 [functions.office-clans]
 verify_jwt = false
+
+[functions.adsgram-reward]
+verify_jwt = false
