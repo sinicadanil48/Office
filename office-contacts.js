@@ -33,6 +33,19 @@
  define('meeting',2,1,[-.5,0,.5].flatMap(x=>[chair(x,-.31),chair(x)]),0);
  define('agency_studio',2,1,row(-.37));define('agency_project',2,1,row(-.5,.36));
  define('agency_contract_hub',2,1,row(-.61,0,.61));
+ // Dedicated work positions are independent of public approach tiles.
+ for(const type of ['itservice','itdev','itsec','media_ads','media_studio','trade_terminal','invest_terminal']){
+  const m=models[type];
+  m.operators=[anchor(type==='media_studio'?-.14:0,0,.33,-1,COUNTER,.19)];
+  m.standAnchor=m.operators[0];
+ }
+ for(const type of ['agency_studio','agency_project','agency_contract_hub']){
+  const m=models[type];m.operators=[...m.seats];m.seatAnchor=m.seats;
+ }
+ const actor=anchor(.55,0,.007,1,COUNTER);
+ actor.lookAtTarget={x:.55,y:.524,z:.327};
+ models.agency_studio.standAnchor=actor;
+ models.agency_studio.operators.push(actor);
  define('watercooler',.5,.5);define('foodmachine',1,.5);
  for(const t of ['monstera','cactus','palm'])define('plant_'+t,.5,.5,[],0);
  define('bookshelf',1,.5,[],0);

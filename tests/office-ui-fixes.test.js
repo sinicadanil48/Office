@@ -17,7 +17,7 @@ assert.equal(indexed.meeting,"rooms");
 assert.equal(indexed.security,"security");
 assert.equal(indexed.itsec,"security");
 assert.equal(indexed.server,"itbranch");
-assert.equal(indexed.sysadmin,"itbranch");
+assert.equal(indexed.sysadmin,"personnel");
 for(const t of ["coffee","watercooler","foodmachine"])assert.equal(indexed[t],"food");
 assert.ok(css.includes("#shop .shop-items-scroll")&&css.includes("flex-wrap:nowrap!important")&&css.includes("overflow-x:auto!important")&&css.includes("scroll-snap-type:x proximity"),"Scrollable single-row build cards");
 assert.ok(css.includes("html body #app #page-development.active .dev-map-viewport")&&css.includes("inset:0!important"),"Full screen development viewport");

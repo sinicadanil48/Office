@@ -60,7 +60,8 @@ window.OfficeCatalog=(()=>{
   g.name='catalog:'+type;g.userData.level=level;g.userData.contacts=m;
   builders[type]({type,level,m,g,kit,B,C,H,SEAT,COUNTER,PANEL,dark,trim,gold,stone,steel,oak,blue,red,chair,table,keys,monitor});
   const key=[type,level,trim,stone,gold,dark,oak].join('/');
-  rigid(g,kit,key);
+  const body=rigid(g,kit,key);
+  if(m.operators&&!m.seats.length)body.position.z=["itsec","invest_terminal"].includes(type)?-.25:-.335;
   return g;
  }
  function rigid(g,kit,key){
@@ -368,20 +369,20 @@ window.OfficeCatalog=(()=>{
   C(0,.847,0,.137,.112,.032,blue);
  };
 
- function camera({B,C,dark,steel,red,trim},x,z){
+ function camera({B,C,dark,steel,red,trim},x,z,dir=1){
   C(x,0,z,.139,.11,.025,steel);C(x,.025,z,.022,.022,.452,dark);
   B(x,.522,z,.222,.176,.235,dark);
   B(x,.64,z,.161,.026,.067,red);
   for(let i=0;i<12;i++){
    const a=i*Math.PI/6;
-   B(x+.076*Math.cos(a),.524+.076*Math.sin(a),z+.129,.034,.045,.086,steel,a);
+   B(x+.076*Math.cos(a),.524+.076*Math.sin(a),z+dir*.129,.034,.045,.086,steel,a);
   }
-  B(x,.524,z+.131,.081,.081,.045,trim);
+  B(x,.524,z+dir*.131,.081,.081,.045,trim);
  }
  builders.agency_studio=k=>{
   const {B,m,table,chair,monitor,keys,H,dark,trim,red,stone}=k;
   table(-.37,-.057,1,.46);chair(m.seats[0]);keys(m.seats[0]);monitor(-.37,H,-.098,.394);
-  camera(k,.638,.159);
+  camera(k,.55,.336,-1);
   B(.453,.434,-.263,.868,.868,.066,dark);
   B(.453,.434,-.224,.815,.751,.022,trim);
   for(const s of [-1,1])B(.453+s*.34,.434,-.206,.047,.741,.019,stone);

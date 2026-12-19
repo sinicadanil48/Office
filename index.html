@@ -1150,7 +1150,7 @@ body.tower-overview-active #threeRoom{z-index:40!important;display:block!importa
 <button class="item" data-type="bookshelf" data-category="decor"><span class="decor-emoji">📚</span><b>Книжная полка</b><small>Даёт: Напольная декорация для офиса; не добавляет пассивный доход.</small><strong>$1 100</strong></button>
 <button class="item" data-type="server" data-category="itbranch"><canvas class="sprite-preview" data-sprite="server" width="56" height="56" aria-hidden="true"></canvas><b>Серверная стойка</b><small>Даёт: +$40/сек и +15% дохода соседних IT-столов.</small><strong>$6 000</strong></button>
 <button class="item" data-type="meeting" data-category="rooms"><canvas class="sprite-preview" data-sprite="meeting" width="56" height="56" aria-hidden="true"></canvas><b>Переговорная</b><small>Даёт: +$48/сек и +20 престижа; планёрки дают +4% к доходу этажа за стол, до 8%.</small><strong>$9 500</strong></button><button class="item" data-type="security" data-category="security"><canvas class="sprite-preview" data-sprite="security" width="56" height="56" aria-hidden="true"></canvas><b>Отдел безопасности</b><small>Даёт: +$38/сек и +30 престижа; снижает финансовый ущерб и усиливает киберзащиту.</small><strong>$10 000</strong></button>
-<button class="item" data-type="sysadmin" data-category="itbranch"><canvas class="sprite-preview" data-sprite="sysadmin" width="56" height="56" aria-hidden="true"></canvas><b>Рабочее место сисадмина</b><small>Даёт: +$10/сек и +12 престижа; автоматически ремонтирует ПК своего уровня и ниже.</small><strong>$7 000</strong></button>
+<button class="item" data-type="sysadmin" data-category="personnel"><canvas class="sprite-preview" data-sprite="sysadmin" width="56" height="56" aria-hidden="true"></canvas><b>Рабочее место сисадмина</b><small>Даёт: +$10/сек и +12 престижа; автоматически ремонтирует ПК своего уровня и ниже.</small><strong>$7 000</strong></button>
 <button class="item" data-type="ceo" data-category="personnel"><canvas class="sprite-preview" data-sprite="ceo" width="56" height="56" aria-hidden="true"></canvas><b>Стол руководителя</b><small>Даёт: +$65/сек и +45 престижа; открывает VIP-предложения.</small><strong>$18 000</strong></button>
 <button class="item" data-type="reception" data-category="personnel"><canvas class="sprite-preview" data-sprite="reception" width="56" height="56" aria-hidden="true"></canvas><b>Стойка регистрации</b><small>Даёт: Встречает и направляет гостей; на уровне 2 обслуживает двумя работниками.</small><strong>$4 500</strong></button>
 <button class="item" data-type="manager" data-category="personnel"><canvas class="sprite-preview" data-sprite="manager" width="56" height="56" aria-hidden="true"></canvas><b>Стол менеджера</b><small>Даёт: Менеджер ведёт переговоры с посетителями; пассивный доход не добавляет.</small><strong>$9 000</strong></button>
@@ -5217,28 +5217,41 @@ function createBusinessSpecialistProp(roleId){
  }
  return root;
 }
-function agencyWorkplaceSeatSlots(type){return OfficeContacts.models[type]?.seats||[];}
+function agencyWorkplaceSeatSlots(type){return OfficeContacts.models[type]?.operators||OfficeContacts.models[type]?.seats||[];}
 function agencyWorkplaceWorldPoint(o,local){const angle=(Number(o.rot)||0)*Math.PI/2,c=Math.cos(angle),sn=Math.sin(angle),cx=o.x+(Number(o.rot)%2===0?1:.5),cz=o.y+(Number(o.rot)%2===1?1:.5),scaleX=1;return{x:cx+local.x*scaleX*c+local.z*sn,z:cz-local.x*scaleX*sn+local.z*c};}
 function agencyBlockedCells(layout,n){const blocked=new Set();layout.forEach(o=>{const b=objectPlacementBounds(o);if(!b)return;for(let y=0;y<n;y++)for(let x=0;x<n;x++){const wx=x*.5+.25,wy=y*.5+.25;if(wx>b.x+.02&&wx<b.x+b.w-.02&&wy>b.y+.02&&wy<b.y+b.h-.02)blocked.add(x+","+y);}});return blocked;}
  function agencyAdjacentCells(o,cellsByKey,n){const b=objectPlacementBounds(o);if(!b)return[];const out=[];cellsByKey.forEach(c=>{const wx=c.x*.5+.25,wy=c.y*.5+.25,dx=Math.max(b.x-wx,0,wx-(b.x+b.w)),dy=Math.max(b.y-wy,0,wy-(b.y+b.h));if(Math.hypot(dx,dy)<=.28)out.push(c);});return out;}
  function agencyWorkplaceApproach(o,seat,cellsByKey,n){const candidates=agencyAdjacentCells(o,cellsByKey,n);if(!candidates.length)return null;return candidates.sort((a,b)=>Math.hypot(a.x*.5+.25-seat.x,a.y*.5+.25-seat.z)-Math.hypot(b.x*.5+.25-seat.x,b.y*.5+.25-seat.z))[0];}
 const officeWorkStates={analyst:"work_analyst",risk_analyst:"work_analyst",investment_analyst:"work_analyst",account:"work_account",trader:"work_trader",creative:"work_creative",media_strategist:"work_creative",content_producer:"work_creative",producer:"work_producer",portfolio_manager:"work_lead"};
 function officeStaffWorkState(roleId){return officeWorkStates[roleId]||"work";}
+// Station operators are visual roles. Only saved hires affect contract bonuses.
+const stationUniforms={
+ itservice:["service",0xe88934,1],itdev:["developer",0x27baa6,3],itsec:["cyber",0x315497,4],
+ media_ads:["media_strategist",0xbd62d8,2],media_studio:["content_producer",0xef6078,3],
+ trade_terminal:["trader",0x32aa72,1],invest_terminal:["portfolio_manager",0xc69b54,4],
+ agency_studio:["producer",0xdc547d,3],agency_project:["creative",0x56b5ce,2],agency_contract_hub:["account",0x8879cd,4]
+};
 function addBusinessBranchStaffModels(parent){
- threeBranchStaffModels=[];const staff=businessBranchStaff(),layout=currentLayout(),n=currentGridSize()*2;if(!staff.length)return;const blocked=agencyBlockedCells(layout,n),cellsByKey=new Map();for(let y=0;y<n;y++)for(let x=0;x<n;x++)if(!blocked.has(x+","+y))cellsByKey.set(x+","+y,{x,y});const used=new Set();
- staff.forEach((person,index)=>{const role=BUSINESS_BRANCH_STAFF_ROLES.find(r=>r.id===person.role);if(!role)return;const workplace=layout.find(o=>o.type===role.objectType);if(!workplace)return;const candidates=agencyAdjacentCells(workplace,cellsByKey,n).filter(c=>!used.has(c.x+","+c.y));if(!candidates.length)return;
-  const m=OfficeContacts.models[workplace.type],target=agencyWorkplaceWorldPoint(workplace,m.stand);
-  const score=c=>Math.hypot(c.x*.5+.25-target.x,c.y*.5+.25-target.z);
-  candidates.sort((a,b)=>score(a)-score(b));
-  const cell=candidates[0];used.add(cell.x+","+cell.y);
-  const holder=new THREE.Group(),center=agencyWorkplaceWorldPoint(workplace,{x:0,z:0});
-  holder.position.set(cell.x*.5+.25,OfficeContacts.FLOOR_Y,cell.y*.5+.25);
-  holder.rotation.y=score(cell)<.3?m.stand.facing+(Number(workplace.rot)||0)*Math.PI/2:
-   Math.atan2(center.x-holder.position.x,center.z-holder.position.z);
-  
-holder.userData.isWorker=true;parent.add(holder);
-  const character=createOfficeCharacter({variantIndex:(index+2)%5});character.scale.setScalar(OFFICE_CHARACTER_BASE_SCALE);if(role.id==="portfolio_manager")officeApplyCorporateUniform(character,4,true);else character.userData.setClothing?.({shirt:role.color,pants:0x202a3a,styleIndex:({creative:3,account:1,analyst:2,producer:4,media_strategist:2,content_producer:3,trader:1,risk_analyst:2,investment_analyst:2,portfolio_manager:4}[role.id]??index%5)});character.userData.station=workplace.type;character.userData.state=person.assigned===false?"idle":"work";holder.add(character);const workingHand=character.userData.rig?.right?.hand;if(workingHand)workingHand.add(createBusinessSpecialistProp(role.id));holder.userData.character=character;holder.userData.taskBadge=createAgencyStaffBadge(role);holder.add(holder.userData.taskBadge);threeBranchStaffModels.push({holder,character,person,role,station:workplace,phase:index*1.7});
- });
+ threeBranchStaffModels=[];
+ const hires=state.viewing?[]:[...businessBranchStaff()];
+ for(const group of [...parent.children]){
+  const station=group.userData.object,type=station?.type,profile=stationUniforms[type];
+  if(!profile||!group.visible)continue;
+  const m=OfficeContacts.models[type],anchors=m.operators||agencyWorkplaceSeatSlots(type);
+  anchors.forEach((a,i)=>{
+   if(threeAgencyStaffModels.some(agent=>agent.station===station&&agent.stationSlot===i))return;
+   const index=hires.findIndex(h=>BUSINESS_BRANCH_STAFF_ROLES.some(r=>r.id===h.role&&r.objectType===type));
+   const person=index<0?{role:profile[0]}:hires.splice(index,1)[0];
+   const role=BUSINESS_BRANCH_STAFF_ROLES.find(r=>r.id===person.role)||{id:person.role,name:type};
+   const holder=new THREE.Group(),character=createOfficeCharacter({variantIndex:(profile[2]+i)%5});
+   group.add(holder);holder.add(character);holder.position.set(a.x,a.y,a.z);holder.rotation.y=a.facing;
+   character.scale.setScalar(OFFICE_CHARACTER_BASE_SCALE);
+   character.userData.setClothing?.({shirt:role.color||profile[1],pants:0x202a3a,styleIndex:profile[2]});
+   Object.assign(character.userData,{station:type,contact:a,lookAtTarget:a.lookAtTarget,role:role.id});
+   holder.userData.isWorker=true;
+   threeBranchStaffModels.push({holder,character,person,role,station,phase:i*1.7+station.x,seated:a.y>0});
+  });
+ }
 }
 function addAgencyStaffModels(parent){
  threeAgencyStaffModels=[];if(state.viewing||!(state.developmentProgress||[]).includes("agency"))return;
@@ -5347,13 +5360,13 @@ function agencyStaffClearSegment(agent,x0,z0,x1,z1){
 }
 function specialistCycle(agent,time,working){
  const duty=working&&agent.person.assigned!==false&&(time+agent.phase)%9<7;
- agent.holder.userData.taskBadge.visible=duty;
+ if(agent.holder.userData.taskBadge)agent.holder.userData.taskBadge.visible=duty;
  return duty;
 }
 function agencyStaffUpdate(agent,dt,time){
  const working=specialistCycle(agent,time,agent.docked||(!agent.target&&agent.wait>0));
  const taskPose=working?officeStaffWorkState(agent.role):"idle";
- if(agent.docked){agent.workTimer+=dt;agent.character.userData.state=working?"work_sit":"sit";agent.holder.rotation.y=agent.stationRotation??agent.baseRotation;agent.character.userData.update?.(time+agent.phase);return;}
+ if(agent.docked){agent.workTimer+=dt;agent.character.userData.state=agent.character.userData.contact.y>0?(working?"work_sit":"sit"):taskPose;agent.holder.rotation.y=agent.stationRotation??agent.baseRotation;agent.character.userData.update?.(time+agent.phase);return;}
  agent.character.userData.update?.(time+agent.phase);
  const safeDt=Math.max(.001,Math.min(.06,Number(dt)||.016));
  agent._softAgentPassTimer=Math.max(0,(agent._softAgentPassTimer||0)-safeDt);
@@ -5364,7 +5377,7 @@ function agencyStaffUpdate(agent,dt,time){
   if(d<=.05){
    agent.holder.position.set(agent.seat.x,agent.character.userData.contact.y,agent.seat.z);
    agent.docked=true;agent.target=null;agent.path=[];agent.worldPath=null;agent.workTimer=0;
-   agent.character.userData.state="work_sit";agent.holder.rotation.y=agent.stationRotation??agent.baseRotation;
+   agent.character.userData.state=agent.character.userData.contact.y>0?"work_sit":taskPose;agent.holder.rotation.y=agent.stationRotation??agent.baseRotation;
    rt?.smart?.releaseActor(agent._navActorId);
    return;
   }
@@ -7134,7 +7147,7 @@ function renderThreeScene(){
  try{
   threeOfficeControllers.forEach(controller=>controller.update(frameDt,now));
  }finally{officeMotionFrame=null;}
- threeAgencyStaffModels.forEach(m=>agencyStaffUpdate(m,frameDt,now));threeBranchStaffModels.forEach(m=>{m.character.userData.state=specialistCycle(m,now,true)?officeStaffWorkState(m.role.id):"idle";m.character.userData.update?.(now+m.phase);});threeFurnitureGroup?.children.forEach(node=>node.userData?.update?.(frameDt));officeEnsureVisitorMesh();officeIncident3DUpdate(frameDt,now);
+ threeAgencyStaffModels.forEach(m=>agencyStaffUpdate(m,frameDt,now));threeBranchStaffModels.forEach(m=>{const duty=specialistCycle(m,now,true);m.character.userData.state=m.seated?(duty?"work_sit":"sit"):(duty?officeStaffWorkState(m.role.id):"idle");m.character.userData.update?.(now+m.phase);});threeFurnitureGroup?.children.forEach(node=>node.userData?.update?.(frameDt));officeEnsureVisitorMesh();officeIncident3DUpdate(frameDt,now);
  sysadminControllers.forEach(controller=>controller.update(frameDt,now));
  // Use the axis-aware proximity updater: detect approach from either side of the partition.
  if(nowMs-threeLastDoorUpdateAt>=1000/20){threeLastDoorUpdateAt=nowMs;updateAutomaticPartitionDoors(nowMs);}

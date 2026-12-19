@@ -142,3 +142,18 @@ test('reduced motion, large dt and actual displacement drive the rig',()=>{
  settings.reduceMotion=true;data.state='wait';data.update(91);
  const still=head.rotation.y;data.update(100);near(head.rotation.y,still,'reduced motion');
 });
+test('department positions clear the floor and studio actor faces the lens',()=>{
+ for(const [type,m] of Object.entries(models)){
+  if(!m.operators)continue;
+  const g=OfficeCatalog.build(type);
+  g.updateMatrixWorld(true);
+  assert.equal(m.operators.length,({agency_project:2,agency_studio:2,agency_contract_hub:3})[type]||1);
+  for(const a of m.operators.filter(a=>!a.y)){
+   const ray=new THREE.Raycaster(new THREE.Vector3(a.x,.46,a.z),new THREE.Vector3(0,-1,0),0,.46);
+   assert.equal(ray.intersectObject(g,true).length,0,type);
+  }
+  release(g);
+ }
+ const actor=models.agency_studio.standAnchor;
+ assert.ok(actor.z<actor.lookAtTarget.z);
+});
