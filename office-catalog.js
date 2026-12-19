@@ -93,5 +93,56 @@ window.OfficeCatalog=(()=>{
   }
   C(.74,h+.024,.25,.055,.049,.044,gold);C(.74,h+.068,.25,.012,.012,.02,blue);
  };
+
+ function rack({B,dark,steel,trim,red},x,z,w,n){
+  B(x,.49,z,w,.98,.46,dark);
+  for(const s of [-1,1])B(x+s*(w/2-.022),.5,z+.234,.026,.96,.027,steel);
+  for(let i=0;i<n;i++){
+   const y=.09+.82*i/n;
+   B(x,y,z+.237,w-.088,.72/n,.022,i%2?steel:0x293d54);
+   for(let j=0;j<4;j++)B(x-w*.26+j*.028,y,z+.254,.014,.017,.013,j===3&&i%3===0?red:trim);
+   B(x+w*.195,y,z+.254,w*.23,.017,.009,dark);
+  }
+  B(x,.967,z+.24,w-.08,.018,.02,trim);
+ }
+ builders.server=k=>{
+  rack(k,0,.195,.62,10);
+  for(let j=-1;j<=1;j++)k.C(j*.155,.98,.195,.066,.066,.01,k.steel);
+ };
+ builders.itinfra=k=>{
+  rack(k,-.216,.12,.385,7);rack(k,.216,.12,.385,8);
+  for(let i=-1;i<=1;i++){
+   const z=.11+i*.079;
+   k.B(0,1.035,z,.52,.021,.022,i?k.trim:k.gold);
+   for(const x of [-.25,.25])k.B(x,1,z,.021,.08,.022,i?k.trim:k.gold);
+  }
+  k.B(0,.39,.402,.38,.16,.084,k.dark);
+  for(let i=-3;i<=3;i++)k.B(i*.046,.39,.449,.026,.045,.02,k.gold);
+ };
+ builders.itservice=({B,C,table,monitor,COUNTER:h,steel,red,trim,stone,dark})=>{
+  table(0,.203,.91,.544,steel,h);monitor(-.165,h,.133,.384);
+  B(.239,h+.154,.143,.282,.308,.162,dark);
+  B(.239,h+.16,.231,.251,.254,.017,trim);
+  B(.239,h+.15,.244,.065,.17,.017,stone);B(.239,h+.15,.244,.17,.065,.017,stone);
+  for(let i=0;i<4;i++)C(.136+i*.051,h,.35,.017,.017,.123,i%2?red:dark);
+  B(-.125,h+.013,.392,.34,.026,.119,dark);
+ };
+ builders.itdev=({B,COUNTER:h,table,monitor,blue,trim,dark,stone})=>{
+  table(0,.184,.917,.58,blue,h);
+  for(const i of [-1,1]){
+   monitor(i*.209,h,.081,.398);
+   B(i*.082,h+.387,.085,.023,.127,.03,trim,i*.58);
+   B(i*.082,h+.49,.085,.023,.127,.03,trim,-i*.58);
+  }
+  B(0,h+.435,.085,.022,.184,.03,stone,-.25);
+  for(const i of [-1,1])B(i*.09,h+.01,.386,.17,.02,.114,dark,.015*i);
+ };
+ builders.sysadmin=({m,level,B,H,chair,table,keys,monitor,steel,dark,red,trim})=>{
+  table(0,-.071,.93,.49,steel);chair(m.seats[0],dark);keys(m.seats[0]);
+  monitor(-.113,H,-.084,.383,1,red);
+  B(.257,H+.162,-.081,.227,.324,.225,dark);
+  for(let i=0;i<level;i++)B(.255,H+.067+i*.061,.038,.187,.024,.015,trim);
+  B(-.317,H+.044,.1,.18,.088,.128,red);B(-.317,H+.095,.1,.092,.02,.03,dark);
+ };
  return {build,seat,builders};
 })();
