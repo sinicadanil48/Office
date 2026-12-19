@@ -236,5 +236,64 @@ window.OfficeCatalog=(()=>{
   g.userData.hingePivot=pivot;g.userData.doorLeaf=pivot;
  }
  for(const m of Object.values(OfficeContacts.models))if(m.mount==='edge')builders[m.type]=partition;
+
+ function plant({g,C,type,stone,oak,gold,dark,red}){
+  const palm=type==='plant_palm',cactus=type==='plant_cactus';
+  C(0,0,0,.1,.143,.18,cactus?oak:stone);C(0,.15,0,.145,.145,.018,gold);
+  C(0,.179,0,.131,.131,.012,dark);
+  if(cactus){
+   C(0,.19,0,.064,.06,.354,0x297558);C(0,.544,0,.06,.02,.044,0x61b574);
+   for(const s of [-1,1]){
+    const y=.306+s*.05;
+    C(s*.074,y,0,.084,.085,.064,0x418f58,.4);
+    C(s*.13,y,0,.038,.03,.164,0x50ac72);
+    C(s*.13,y+.164,0,.028,.009,.038,red);
+   }
+   for(let i=0;i<5;i++)C(.062*Math.sin(i*1.25),.208,.062*Math.cos(i*1.25),.007,.006,.326,0x85cb7e);
+   return;
+  }
+  const h=palm?.788:.388;
+  C(0,.18,0,.041,.023,h-.18,palm?oak:0x296346);
+  const canopy=new THREE.Group(),leaf=OfficeModels.batch(canopy);g.add(canopy);canopy.position.y=h;
+  for(let i=0;i<12;i++){
+   const a=i*2.4,c=Math.cos(a),s=Math.sin(a),dy=i%4*.053;
+   const point=(t,u)=>[.212*t*c-u*s,dy*t+Math.sin(t*Math.PI)*.088-.091*t*t,.212*t*s+u*c];
+   for(let j=0;j<8;j++){
+    const t=j/8,v=(j+1)/8,w=Math.sin(t*Math.PI)*(palm?.035:.072);
+    for(const side of [-1,1])leaf.quad(point(t,0),point(t,w*side),point(v,w*side*(palm?.12:.67)),point(v,0),[0x207761,0x53ad68,0x80be58][(i+side+3)%3]);
+   }
+  }
+  leaf.finish();g.userData.sway=t=>{canopy.rotation.z=.026*Math.sin(t)};
+ }
+ for(const kind of ['palm','monstera','cactus'])builders['plant_'+kind]=plant;
+ builders.bookshelf=({B,oak,steel,stone,gold,blue,red,trim})=>{
+  for(const x of [-.424,.424])B(x,.494,0,.039,.988,.297,steel);
+  for(let i=0;i<=4;i++){
+   const y=.018+i*.239;
+   B(0,y,0,.891,.036,.321,oak);if(i===4)break;
+   const divider=i%2?.185:-.18;
+   B(divider,y+.119,0,.022,.231,.276,gold);
+   for(let j=0;j<13;j++){
+    const x=-.36+j*.06,h=.124+(j*7+i)%5*.017;
+    if(Math.abs(x-divider)<.055)continue;
+    B(x,y+.018+h/2,.016,.052,h,.201,[stone,blue,trim,red,steel][(i+j)%5]);
+    B(x,y+.055,.118,.043,.01,.004,gold);
+   }
+  }
+ };
+ for(let i=1;i<=3;i++)builders['painting_'+i]=({m,B,kit,oak,stone,blue,red,gold,trim})=>{
+  const w=m.footprint.w,h=i===2?.72:.42;
+  B(0,0,0,w,h,.029,oak);B(0,0,.016,w-.032,h-.032,.008,stone);
+  B(0,0,.021,w-.077,h-.077,.004,[0,blue,red,trim][i]);
+  for(let j=0;j<14;j++){
+   const a=j*Math.PI/7,b=(j+1)*Math.PI/7;
+   const p=t=>[w*.16+.061*Math.cos(t),h*.146+.061*Math.sin(t),.025];
+   kit.tri([w*.16,h*.146,.025],p(a),p(b),gold);
+  }
+  for(let j=0;j<i+2;j++){
+   const x=(j/(i+2)-.5)*(w-.08),y=.04-h/2,z=.026+j*.001;
+   kit.tri([x,y,z],[x+.07,(j%2?.12:-.085)*h,z],[Math.min(w/2-.04,x+.239),y,z],j%2?stone:0x184558);
+  }
+ };
  return {build,seat,builders};
 })();

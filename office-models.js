@@ -31,50 +31,6 @@ window.OfficeModels = (() => {
   }
   return {tri,quad,box,drum,finish};
  }
- function plant(kind){
-  const root=new THREE.Group(),pot=batch(root),palm=kind==='palm',cactus=kind==='cactus';
-  pot.drum(0,0,0,.135,.18,.27,palm?ink:cactus?0xbc7355:ivory);
-  pot.drum(0,.235,0,.182,.182,.017,brass);
-  pot.drum(0,.27,0,.158,.158,.008,0x44332b);pot.finish();
-  const crown=batch(root), greens=[0x227655,0x45a367,0x17654c,0x88bf68];
-  if(cactus){
-   // Flattened, scalloped prickly pear pads with small areoles and coral blossoms.
-   for(const [x,y,r] of [[0,0,.119],[-.117,.14,.08],[.103,.19,.092],[.047,.33,.068]]){
-    for(let i=0;i<8;i++){
-     const radius=j=>r*Math.sin(j*Math.PI/8);
-     crown.drum(x,y+i*r*.33,0,radius(i),radius(i+1),r*.33,greens[1],.43);
-    }
-    for(let j=-1;j<=1;j++)for(const s of [-1,1])crown.box(x+j*r*.54,y+r*(1.3+j*.46),s*r*(j?.35:.43),.013,.018,.009,ivory);
-    if(y>.25||x<0)crown.drum(x,y+2.55*r,0,.017,.041,.046,rose);
-   }
-  }else{
-   if(palm)for(let k=0;k<9;k++)crown.drum(0,k*.065,0,.047-k*.002,.055-k*.002,.066,k%2?0x956343:0xb48353);
-   for(let i=0;i<11;i++){
-    const a=i*2.4,c=Math.cos(a),s=Math.sin(a),rise=(palm?.12:.29)+i*.026;
-    function pt(t,w=0,lift=0){
-     const u=t*(palm?.5:.39)*(1-i*.04);
-     return [u*c-w*s,(palm?.58:0)+t*rise+Math.sin(t*Math.PI)*.153+lift,u*s+w*c];
-    }
-    for(let j=0;j<12;j++){
-     const t=j/12,b=(j+1)/12;
-     crown.quad(pt(t,-.009),pt(t,.009),pt(b,.006),pt(b,-.006),greens[3]);
-     for(const side of [-1,1]){
-      const color=greens[(i+(side+1)/2)%3];
-      if(palm)crown.tri(pt(t),pt(b),pt(b+.12,side*.12*Math.sin(b*3),-.07),color);
-      else if(j>=4){
-       const edge=k=>pt(k/12,side*(k===7||k===9?.048:.145)*Math.sin((k-3)*Math.PI/9),-.025);
-       crown.quad(pt(t),edge(j),edge(j+1),pt(b),color);
-      }
-     }
-    }
-   }
-  }
-  const leaves=crown.finish();leaves.position.y=.278;
-  const spread=palm?.49:cactus?1:.70;
-  leaves.scale.set(spread,1,spread);
-  root.userData.sway=t=>{leaves.rotation.z=.022*Math.sin(t);leaves.updateMatrixWorld(true)};
-  return root;
- }
  const designs={
   invest_terminal:[brass,'gold'],trade_terminal:[mint,'market'],security:[sky,'camera'],itsec:[mint,'lock'],
   agency_studio:[rose,'slate'],agency_project:[sky,'board'],agency_contract_hub:[brass,'papers'],
@@ -198,5 +154,5 @@ window.OfficeModels = (() => {
    sign.material.emissiveIntensity=.08+.06*Math.sin(t*3+root.position.x);
   };
  }
- return {batch,plant,equip,designs,tasks,bonus,explain};
+ return {batch,equip,designs,tasks,bonus,explain};
 })();
