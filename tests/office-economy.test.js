@@ -118,6 +118,10 @@ assert.doesNotMatch(html, /\bincomeFor\s*=/, "A later income override must not c
  broken.add("a");
  assert.equal(income(),16.25,"Two healthy workers and the other floor keep their full income");
  assert.equal(context.incomeFor(desks,0,100,.5),5.625,"The rate still respects demand");
+ const rates=new Map();
+ context.incomeFor(desks,0,100,.5,rates);
+ assert.equal(rates.get(desks[0]),.625);
+ assert.equal(rates.get(desks[1]),2.5);
  blockedDesks.a=200;
  assert.equal(income(),15,"A cyber lock suspends the affected workstation only");
  delete blockedDesks.a;

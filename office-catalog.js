@@ -170,7 +170,7 @@ window.OfficeCatalog=(()=>{
   table(0,-.071,.93,.49,steel);chair(m.seats[0],dark);keys(m.seats[0]);
   monitor(-.113,H,-.084,.383,1,red);
   B(.257,H+.162,-.081,.227,.324,.225,dark);
-  for(let i=0;i<level;i++)B(.255,H+.067+i*.061,.038,.187,.024,.015,trim);
+  for(let i=0;i<Math.min(level,4);i++)B(.255,H+.067+i*.061,.038,.187,.024,.015,trim);
   B(-.317,H+.044,.1,.18,.088,.128,red);B(-.317,H+.095,.1,.092,.02,.03,dark);
  };
 
