@@ -144,5 +144,32 @@ window.OfficeCatalog=(()=>{
   for(let i=0;i<level;i++)B(.255,H+.067+i*.061,.038,.187,.024,.015,trim);
   B(-.317,H+.044,.1,.18,.088,.128,red);B(-.317,H+.095,.1,.092,.02,.03,dark);
  };
+
+ builders.security=({level,m,B,C,H,chair,table,keys,monitor,dark,steel,trim,red})=>{
+  chair(m.seats[0],dark);table(0,-.074,.939,.505,steel);keys(m.seats[0]);
+  for(let i=-1;i<=1;i++){
+   monitor(i*.29,H,-.095,.272,1,i?trim:red);
+   if(level>1)monitor(i*.29,H+.218,-.095,.272);
+  }
+  C(.366,H,.103,.057,.043,.039,dark);C(.366,H+.039,.103,.014,.014,.072,red);
+  B(-.36,H+.062,.088,.072,.124,.062,dark);B(-.38,H+.162,.088,.01,.076,.01,steel);
+ };
+ builders.itsec=({B,C,dark,trim,steel,blue,red})=>{
+  for(const s of [-1,1]){
+   B(s*.322,.451,.065,.132,.902,.446,dark);
+   B(s*.322,.45,.297,.043,.821,.018,trim);
+   B(s*.322,.053,.065,.207,.106,.573,steel);
+  }
+  B(0,.895,.064,.781,.118,.45,steel);
+  B(0,.473,.054,.525,.775,.137,blue);
+  B(0,.453,.145,.284,.23,.041,trim);
+  for(let i=0;i<9;i++){
+   const a=Math.PI*i/8;
+   B(.097*Math.cos(a),.569+.097*Math.sin(a),.145,.048,.045,.04,trim,a);
+  }
+  B(0,.456,.17,.041,.092,.019,dark);
+  C(.285,0,.387,.058,.041,.4,steel);B(.285,.432,.387,.14,.088,.109,dark);
+  B(.285,.432,.447,.098,.019,.016,red);
+ };
  return {build,seat,builders};
 })();
