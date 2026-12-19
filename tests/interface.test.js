@@ -119,7 +119,7 @@ assert.ok(html.includes('function towerBattleRenderLobby()') && html.includes('t
 assert.ok(html.includes('function towerBattleStartMatchmaking(queueMode="ranked")') && html.includes('engine.createState(Date.now())') && html.includes('playContinuous('), "AI training must use the same uninterrupted combat timeline as the ranked arena");
 assert.ok(html.includes('function towerBattleLiveEnsureArena(') && html.includes('towerBattleRealtimeStateForMatch(match)') && html.includes('syncContinuous(stateValue)'), "Both clients must render the server-authoritative HP and combat event snapshots");
 assert.ok(html.includes("function towerBattleCanFightFromFloor()") && html.includes("Number(activeFloorId)>0") && html.includes("!state.viewing"), "Battle access must require a built office floor and must never be available from the Garage or a visited office");
-assert.ok(html.includes('if(!towerBattleCanFightFromFloor()){toast("Битвы откроются после покупки первого этажа офиса.");return;}') && html.includes('battleNav.hidden=!battleAllowed'), "Battle entry must be hidden and guarded until the first office floor is purchased");
+assert.ok(html.includes('if(!towerBattleCanFightFromFloor()){toast("Битвы откроются после покупки первого этажа офиса.");return;}') && html.includes('battleNav.setAttribute("aria-disabled",String(!battleAllowed))'), "Battle entry must be locked and guarded until the first office floor is purchased");
 assert.ok(html.includes("garageInset=0") && html.includes("w:n,d:n},.025)"), "Garage furniture may use the wall-adjacent half-cell with only a small physical fit tolerance");
 assert.ok(html.includes("if(practice)practice.disabled=!canFight;") && html.includes("if(find)find.disabled=!canFight||!joined"), "Both ranked matchmaking and AI practice must be visibly locked while the player is in the Garage");
 assert.ok(html.includes("towerFloorsBuilt:builtFloors") && html.includes("towerFloorsBuilt:floors") && html.includes("power:{...own,attack,defense"), "Local and remote battle towers must preserve their actual built-floor count, including practice opponents");
@@ -770,3 +770,6 @@ assert.ok(html.includes('<span id="towerOverviewNavLabel">Город</span>')&&h
 assert.ok(html.includes("#directorGoal,.goal-line{display:none!important}")&&html.includes("const whole=Math.floor(Math.max(0,Number(state.balance)||0))"), "Director Goal is removed and the HUD balance is rendered without fractional digits");
 
 assert.ok(html.includes('function officeShowConstructionPulse(object)')&&html.includes('function officeUpdateConstructionPulse(now)')&&html.includes('officeShowConstructionPulse(placed)')&&html.includes('p.floor!==activeFloorId')&&html.includes('officeSettings?.reduceMotion'),"Construction feedback must be local, bounded and respect reduced motion");
+assert.ok(html.includes('if(needsSmallOffice(OfficeBuildingFloors.nextPlan(buildingFloors,gridSize)))'));
+assert.ok(html.includes('function cyberTick(){\n if(state.viewing){cyberHideModal();return;}'));
+assert.ok(html.slice(html.lastIndexOf('function openTowerBattleMode()')).split('go("floor")')[0].includes('!towerBattleCanFightFromFloor()'));

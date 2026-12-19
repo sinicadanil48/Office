@@ -71,7 +71,7 @@ assert.ok(html.includes('const severance=0;')&&!html.includes("const severance=M
 assert.ok(!Object.keys(Economy).some(key=>/Reserve|Policy|settleCashFlow|StaffPayroll/.test(key)),"Reserve and policy APIs removed");
 
 assert.ok(html.includes('if(!towerBattleCanFightFromFloor()){toast("Битвы откроются после покупки первого этажа офиса.");return;}'));
-assert.ok(html.includes('battleNav.hidden=!battleAllowed'));
+assert.ok(html.includes('battleNav.setAttribute("aria-disabled",String(!battleAllowed))'));
 assert.ok(html.includes("garageInset=0"));
 const comfort=Economy.calculateComfortScore([
  {type:"desk",x:1,y:1},{type:"coffee",x:2,y:1},{type:"plant_palm",x:1,y:1.5},{type:"manager",x:3,y:1},{type:"security",x:4,y:1}

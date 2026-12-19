@@ -1246,7 +1246,7 @@ body.tower-overview-active #threeRoom{z-index:40!important;display:block!importa
  <button class="nav-btn nav-more-trigger" id="navMoreButton" type="button" aria-expanded="false" aria-controls="navMoreMenu"><span class="ni" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/></svg></span><span>Ещё</span></button>
  <div class="nav-more-menu" id="navMoreMenu">
   <button class="nav-more-link" type="button" data-page="tasks"><span>✓</span><span><b>Задания</b><small>Активные и бонус-заказы</small></span></button>
-  <button class="nav-more-link" type="button" data-page="clan"><span>♛</span><span><b>Клан</b><small>Союз и контроль районов</small></span></button>
+  <button class="nav-more-link" type="button" data-page="clan"><span>♛</span><span><b>Клан</b><small>🔒 В разработке · скоро</small></span></button>
   <button class="nav-more-link" type="button" data-page="top"><span>♜</span><span><b>Рейтинг</b><small>Сравнение компаний</small></span></button>
   <button class="nav-more-link" type="button" data-page="settings"><span>⚙</span><span><b>Настройки</b><small>Интерфейс и сохранение</small></span></button>
  </div>
@@ -2651,7 +2651,10 @@ function updateBuildingFloorUI(){
   purchase.setAttribute("aria-label",plan?"Купить "+plan.name+" за "+money(effectiveCost):"Все физические этажи башни уже построены");
   purchase.title=plan?"Построить "+plan.name+" за "+money(effectiveCost):"Пентхаус завершён";
   if(status){
-   if(!plan)status.textContent="Все пять физических этажей построены. Пентхаус открыт — следующая крупная цель: накопить $250 000 и провести IPO.";
+   if(needsSmallOffice(plan)){
+    status.textContent="Для переезда купите узел «Маленький офис» на этапе III.";
+    purchase.disabled=false;purchase.title=purchase.textContent="🔒 Карта развития · Маленький офис";purchase.setAttribute("aria-label",purchase.title);
+   }else if(!plan)status.textContent="Все пять физических этажей построены. Пентхаус открыт — следующая крупная цель: накопить $250 000 и провести IPO.";
    else{
     const nextName=plan.id===5?"Пентхаус":"этаж "+String(plan.id).padStart(2,"0");
     const context=plan.id===1?"Покупка первого этажа заменит стартовый гараж полноценным офисом.":plan.id===5?"Пентхаус завершает башню и открывает возможность IPO.":"Новый этаж расширит корпоративную башню и станет отдельной площадкой для команды.";
@@ -2710,7 +2713,14 @@ function stepBuildingFloor(direction){
  if(!delta||target<minFloor||target>maxFloor)return false;
  return switchBuildingFloor(target);
 }
+function needsSmallOffice(plan){
+ return plan?.id===1&&!(Array.isArray(state.developmentProgress)&&state.developmentProgress.includes("stage3"));
+}
 function buildBuildingFloor(){
+ if(state.viewing)return false;
+ if(needsSmallOffice(OfficeBuildingFloors.nextPlan(buildingFloors,gridSize))){
+  go("development");developmentSelectNode("stage3");toast("Купите узел «Маленький офис» на этапе III");return false;
+ }
  const originalPlan=OfficeBuildingFloors.nextPlan(buildingFloors,gridSize,Date.now()),effectiveCost=originalPlan?officeEndgameFloorCost(originalPlan.cost):0;
   const result=OfficeBuildingFloors.purchase({floors:buildingFloors,floorLayouts,balance:state.balance+(originalPlan?originalPlan.cost-effectiveCost:0),currentGridSize:gridSize,now:Date.now()});
   if(result.ok){result.balance=state.balance-effectiveCost;result.plan={...result.plan,cost:effectiveCost};}
@@ -2853,6 +2863,7 @@ function cyberPlayAlarm(){
  try{const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;const ac=new AC(),now=ac.currentTime;[0,.19,.38].forEach((offset,i)=>{const osc=ac.createOscillator(),gain=ac.createGain();osc.type="sawtooth";osc.frequency.value=i%2?740:560;gain.gain.setValueAtTime(.0001,now+offset);gain.gain.exponentialRampToValueAtTime(.075,now+offset+.025);gain.gain.exponentialRampToValueAtTime(.0001,now+offset+.14);osc.connect(gain);gain.connect(ac.destination);osc.start(now+offset);osc.stop(now+offset+.15);});setTimeout(()=>ac.close().catch(()=>{}),900);}catch(e){}
 }
 function cyberRenderModal(){
+ if(state.viewing){cyberHideModal();return;}
  const t=cyberSecurityState.activeThreat;if(!t){cyberHideModal();return;}
  if(t.stage==="early_warning"&&t.dismissed){cyberHideModal();return;}
  const el=cyberEnsureModal(),panel=el.firstElementChild,key=t.stage+":"+t.type;
@@ -3026,6 +3037,7 @@ function officeIncident3DUpdate(dt,now){
  }else if(officeIncident3D.visitor){officeIncident3D.visitor.parent?.remove(officeIncident3D.visitor);officeIncident3D.visitor=null;officeIncident3D.route=null;}
 }
 function cyberTick(){
+ if(state.viewing){cyberHideModal();return;}
  const now=Date.now();
  if(!cyberSecurityFacilityExists()){
   const debuffs=cyberSecurityState.activeDebuffs||{};
@@ -3071,7 +3083,9 @@ function updatePassiveIncomeHUD(finance){
 }
 function updateUI(){
  ensureFirstOfficeLobby();
- const battleNav=$(".battle-nav-btn"),battleAllowed=towerBattleCanFightFromFloor();if(battleNav){battleNav.hidden=!battleAllowed;battleNav.style.display=battleAllowed?"":"none";battleNav.setAttribute("aria-hidden",String(!battleAllowed));}
+ const battleNav=document.querySelector(".battle-nav-btn"),battleAllowed=towerBattleCanFightFromFloor();if(battleNav){battleNav.setAttribute("aria-disabled",String(!battleAllowed));
+ battleNav.title=battleAllowed?"Бой":"Откроется после переезда на 1 этаж офиса";
+ battleNav.setAttribute("aria-label",battleNav.title);battleNav.lastElementChild.textContent=battleAllowed?"Бой":"🔒 Бой";}
 const finance=companyFinancialsFor(),inc=finance.netIncomePerSecond,prestigeTotal=companyPrestigeFor();businessRenderFinancials(finance);
  cachedGameIncome=finance.netIncomePerSecond;cachedGameGrossIncome=finance.grossIncomePerSecond;lastIncomeRecalcAt=performance.now();
 updateLiveBalanceDisplay();$("income").textContent=moneyFlow(inc);$("income").classList.toggle("negative",inc<0);$("income").classList.toggle("positive",inc>=0);$("prestige").textContent=prestigeTotal+" ★";
@@ -8027,6 +8041,7 @@ function setNavMore(open){
  menu.classList.toggle("show",!!open);button.setAttribute("aria-expanded",String(!!open));
 }
 function go(page){
+ if(page==="clan"){setNavMore(false);toast("В разработке · скоро");return;}
  $("dealPanel")?.close();
  if(!$("page-"+page))return;
  window.officeCloseOffers?.();
@@ -8790,6 +8805,7 @@ async function towerBattleToggleLeague(){
  toast(state.peace?"Вы вернулись в мирный режим":"Вы вступили в рейтинговую лигу битв");haptic();
 }
 function openTowerBattleMode(){
+ if(!towerBattleCanFightFromFloor()){toast("Откроется после переезда на 1 этаж офиса");return;}
  go("floor");
  if(!towerBattleCanFightFromFloor()){toast("Битвы откроются после покупки первого этажа офиса.");return;}
  const root=$("towerBattleMode");if(!root)return;
@@ -9864,6 +9880,7 @@ function towerBattleLiveComplete(match){
  towerBattleSetView("result");towerBattleRenderLobby();
 }
 function openTowerBattleMode(){
+ if(!towerBattleCanFightFromFloor()){toast("Откроется после переезда на 1 этаж офиса");return;}
  go("floor");
  const root=$("towerBattleMode");if(!root)return;
  setNavMore(false);root.classList.add("show");root.setAttribute("aria-hidden","false");document.body.classList.add("tower-battle-open");
