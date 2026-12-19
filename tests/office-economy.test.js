@@ -89,3 +89,29 @@ const skilledReception=Economy.calculateObjectSynergies([{type:"reception",level
 assert.ok(skilledReception.receptionLevel>starterReception.receptionLevel,"Reception career increases client demand capacity");
 assert.equal(Economy.calculatePaybackSeconds(1000,20),50);
 console.log("OfficeEconomy: direct income, zero recurring payroll/upkeep, career progression, productivity, synergies, comfort, demand and capital operations passed");
+
+// Exercise the browser's production income calculation with live breakdown state.
+{
+ const vm=require("node:vm");
+ const broken=new Set(), blockedDesks={};
+ const desks=[{id:"a",type:"desk",x:0,y:0},{id:"b",type:"desk",x:2,y:2}];
+ const context=vm.createContext({
+  window:{OfficeEconomy:Economy,OfficeSystems:{floorTeam:()=>({total:0})}},
+  TYPES:{desk:{base:5}}, FLOORS:[{incomeMult:1}], floorTier:0,
+  state:{}, activeFloorId:0, buildingFloors:[{id:0}], floorLayouts:{0:desks},
+  cyberSecurityState:{activeDebuffs:{blockedDesks}},
+  sysadminIsBroken:desk=>broken.has(desk.id)
+ });
+ vm.runInContext(html.slice(html.indexOf("function cyberDeskBlocked("),html.indexOf("function activeFloorSynergySummary(")),context);
+ const income=()=>context.incomeFor(desks,0,100);
+ assert.equal(income(),10);
+ broken.add("a");
+ assert.equal(income(),6.25,"The other worker keeps earning full income during a breakdown");
+ desks.pop();
+ assert.equal(income(),1.25,"A one-person office still earns from manual work");
+ blockedDesks.a=200;
+ assert.equal(income(),0,"A cyber lock still suspends the affected workstation");
+ delete blockedDesks.a;
+ broken.delete("a");
+ assert.equal(income(),5,"Repair restores full income");
+}

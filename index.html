@@ -2315,10 +2315,15 @@ function incomeFor(layout,tier=floorTier,at=Date.now(),demandUtilization=1){
   productivityCache.set(o,skilledFactor);return skilledFactor;
  };
  layout.forEach(o=>{
-  if(incomeDeskUnavailable(o,at))return;
   const t=TYPES[o.type];if(!t)return;
   const base=(t.base||0)+(Number(o.baseBonus)||0);
-  sum+=base*employeeOutput(o)*(o.type==="desk"?demandUtilization:1);
+  let output=employeeOutput(o);
+  if(o.type==="desk"){
+   if(cyberDeskBlocked(o,at))return;
+   // The employee can still handle manual tasks while the computer is down.
+   output*=demandUtilization*(sysadminIsBroken(o)?0.25:1);
+  }
+  sum+=base*output;
  });
  const synergyContext=window.OfficeEconomy?.createSynergyContext?.(layout);
  const floorSynergies=window.OfficeEconomy?.calculateObjectSynergies?window.OfficeEconomy.calculateObjectSynergies(layout,null,synergyContext):null;
@@ -12270,7 +12275,7 @@ function sysadminShowFirstRepairTutorial(desk){
  if(!desk||state.viewing||!floorPageActive||!document.body.classList.contains("office-main-floor-active")){panel.classList.remove("show");return false;}
  const broken=currentLayout().filter(o=>o.type==="desk"&&sysadminIsBroken(o)),targetId=sysadminDeskKey(desk),group=threeFurnitureGroup?.children.find(item=>item.userData?.object===desk);
  if(targetId!==sysadminRepairTargetId||group!==sysadminRepairTargetGroup){if(targetId!==sysadminRepairTargetId){panel.dataset.dismissed="0";panel.dataset.dismissedFor="";}sysadminClearRepairHighlight();sysadminRepairTargetId=targetId;sysadminRepairTargetGroup=group||null;let screen=null;group?.traverse(node=>{if(!screen&&node.isMesh&&node.userData?.breakdownScreen)screen=node;});if(screen&&threeScene){group.updateMatrixWorld(true);sysadminRepairHighlight=new THREE.BoxHelper(screen,0xf5bd5b);sysadminRepairHighlight.material.depthTest=false;sysadminRepairHighlight.material.transparent=true;sysadminRepairHighlight.material.opacity=.98;sysadminRepairHighlight.renderOrder=999;threeScene.add(sysadminRepairHighlight);sysadminRepairHighlight.update();}}
- const price=150*Math.max(1,Math.min(4,Number(desk.level)||1)),capable=currentLayout().some(o=>o.type==="sysadmin"&&Number(o.level||1)>=Number(desk.level||1));const message=(capable?"Сисадмин направлен на автоматический ремонт.":"Нажми на выделенный монитор, чтобы починить компьютер вручную за "+money(price)+".")+(broken.length>1?" Неисправных ПК: "+broken.length+".":"");if(copy.textContent!==message)copy.textContent=message;if(panel.dataset.dismissed==="1"&&panel.dataset.dismissedFor===targetId)return true;panel.removeAttribute("aria-hidden");panel.classList.add("show");return true;
+ const price=150*Math.max(1,Math.min(4,Number(desk.level)||1)),capable=currentLayout().some(o=>o.type==="sysadmin"&&Number(o.level||1)>=Number(desk.level||1));const message=(capable?"Сисадмин направлен на автоматический ремонт.":"Нажми на выделенный монитор, чтобы починить компьютер вручную за "+money(price)+".")+" До ремонта это место приносит 25% базового дохода."+(broken.length>1?" Неисправных ПК: "+broken.length+".":"");if(copy.textContent!==message)copy.textContent=message;if(panel.dataset.dismissed==="1"&&panel.dataset.dismissedFor===targetId)return true;panel.removeAttribute("aria-hidden");panel.classList.add("show");return true;
 }
 
 // The repair coach HTML is created later in the document; delegate closing to a stable ancestor.
