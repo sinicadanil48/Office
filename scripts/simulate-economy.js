@@ -3,6 +3,7 @@
 
 const EconConfig = require("../economy-config.js");
 const Economy = require("../office-economy.js");
+const Systems = require("../office-systems.js");
 const Floors = require("../building-floors.js");
 const Growth = require("../office-growth.js");
 const IPO = require("../ipoSystem.js");
@@ -124,7 +125,7 @@ function computeIncomePerSecond(state, nowMs) {
     const layout = state.floorLayouts[floor.id] || [];
     const synCtx = Economy.createSynergyContext(layout);
     const comfort = synCtx.comfort;
-    const comfortMult = 1 + (comfort.comfortIncomeBonus || 0) + (comfort.setBonus || 0);
+    const comfortMult = 1 + (comfort.comfortIncomeBonus || 0) + (comfort.setBonus || 0) + Systems.floorTeam(layout).total / 100;
     const deskCount = layout.filter(o => o.type === "desk").length;
     const devMult = EconConfig.getDevelopmentIncomeMultiplier(state.developmentProgress, deskCount);
 
@@ -133,13 +134,15 @@ function computeIncomePerSecond(state, nowMs) {
       const cfg = EconConfig.OBJECT_ECONOMICS[o.type];
       if (!cfg) continue;
       const base = (cfg.baseIncome || 0) + (o.baseBonus || 0);
-      // Assume ~0.95 steady-state worker productivity for optimal active player
+      // As in the client, only extra production depends on the worker.
       const prod = Economy.EMPLOYEE_SALARIES[o.type] ? 0.95 : 1;
-      sum += base * prod * (o.type === "desk" ? demand.utilization : 1);
-      if (o.type === "desk") {
-        const synBonus = Economy.calculateObjectSynergies(layout, o, synCtx).receivedBonus;
-        sum += base * synBonus * prod * demand.utilization;
-      }
+      const training = EconConfig.TRAINING_CONFIG;
+      const career = Economy.employeeCareerLevel(o.employeeCareer?.xp);
+      const careerMult = Math.min(training.maxCareerMult, 1 + (career-1)*training.careerIncomeStep);
+      const bonus = o.type === "desk" || o.type.startsWith("it")
+        ? Economy.calculateObjectSynergies(layout, o, synCtx).receivedBonus * (o.type === "desk" ? demand.utilization : 1)
+        : 0;
+      sum += base + base * prod * (careerMult - 1 + careerMult * bonus);
     }
     total += sum * tierMult * devMult * comfortMult;
   }

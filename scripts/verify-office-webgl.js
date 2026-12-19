@@ -31,6 +31,21 @@ function scenario(){
  window.officeOpenOffers();
  if(!$("page-tasks").classList.contains("active")||!$("page-tasks").contains($("businessOffers")))throw Error("tasks");
  go("floor");
+ // Exercise actual controllers, both HUD labels and one second of game ticks.
+ state.layout=[1,2,3,4].map(x=>obj("desk",x,1));
+ rebuildThreeScene();
+ for(const c of threeOfficeControllers.values())c.energy=20;
+ for(const [type,def] of Object.entries(window.OfficeEconomyConfig.OBJECT_ECONOMICS)){
+  if(TYPES[type]?.base!==def.baseIncome)throw Error("Catalog mismatch: "+type);
+ }
+ const rates=floorObjectRates(currentLayout());
+ if(rates.size!==4||[...rates.values()].some(rate=>rate!==5))throw Error("Desk rate mismatch");
+ last=performance.now();lastIncomeRecalcAt=0;
+ const before=state.balance;
+ for(let i=0;i<4;i++){clearTimeout(gameFrameId);tick(last+250);}
+ if(state.balance-before!==20||$("income").textContent!=="$20"||$("cabIncome").textContent!=="$20")
+  throw Error("Garage income "+(state.balance-before)+" / "+$("income").textContent+" / "+$("cabIncome").textContent);
+ last=performance.now();
  state.layout=[obj('desk',1,1),obj('coffee',3,1)];
  rebuildThreeScene();resizeThree();capture('garage');
  for(let i=0;i<2;i++){

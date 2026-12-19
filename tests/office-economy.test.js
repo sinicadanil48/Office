@@ -100,6 +100,7 @@ assert.doesNotMatch(html, /\bincomeFor\s*=/, "A later income override must not c
  const context=vm.createContext({
   window:{
    OfficeEconomy:Economy,
+   OfficeEconomyConfig:require("../economy-config.js"),
    OfficeSystems:require("../office-systems.js"),
    OfficeEndgameStore:require("../endgame-store.js"),
    OfficeTowerCustomization:{bonuses:()=>({incomePerSecond:0})}
@@ -108,7 +109,7 @@ assert.doesNotMatch(html, /\bincomeFor\s*=/, "A later income override must not c
   TYPES:{desk:{base:5}}, FLOORS:[{incomeMult:1}], floorTier:0,
   state:{layout:desks}, activeFloorId:0, buildingFloors:[{id:0},{id:1}], floorLayouts:{0:desks,1:studio},
   cyberSecurityState:{activeDebuffs:{blockedDesks}},
-  officeGrowthBenefits:()=>({incomeMultiplier:1,demandUnits:10}),
+  officeGrowthBenefits:()=>({incomeMultiplier:1,demandUnits:0}),
   sysadminIsBroken:desk=>broken.has(desk.id)
  });
  vm.runInContext(html.slice(html.indexOf("function cyberDeskBlocked("),html.indexOf("function activeFloorSynergySummary(")),context);
@@ -117,11 +118,11 @@ assert.doesNotMatch(html, /\bincomeFor\s*=/, "A later income override must not c
  assert.equal(income(),20);
  broken.add("a");
  assert.equal(income(),16.25,"Two healthy workers and the other floor keep their full income");
- assert.equal(context.incomeFor(desks,0,100,.5),5.625,"The rate still respects demand");
+ assert.equal(context.incomeFor(desks,0,100,.5),11.25,"Low demand cannot cut the base or the manual-work rate");
  const rates=new Map();
  context.incomeFor(desks,0,100,.5,rates);
- assert.equal(rates.get(desks[0]),.625);
- assert.equal(rates.get(desks[1]),2.5);
+ assert.equal(rates.get(desks[0]),1.25);
+ assert.equal(rates.get(desks[1]),5);
  blockedDesks.a=200;
  assert.equal(income(),15,"A cyber lock suspends the affected workstation only");
  delete blockedDesks.a;
@@ -131,4 +132,50 @@ assert.doesNotMatch(html, /\bincomeFor\s*=/, "A later income override must not c
  studio.length=0;
  broken.add("a");
  assert.equal(income(),1.25,"A one-person office still earns from manual work");
+
+ // Use actual catalog rates on a fresh garage with no demand boosters.
+ const cfg=context.window.OfficeEconomyConfig;
+ context.buildingFloors=[{id:0}];
+ context.state.developmentProgress=["root","stage1"];
+ context.TYPES=Object.fromEntries(Object.entries(cfg.OBJECT_ECONOMICS).map(([type,c])=>[type,{base:c.baseIncome}]));
+ const exhausted={energy:0,hunger:0,thirst:0,mood:0,stress:100};
+ broken.clear();
+ desks.length=0;
+ for(let i=0;i<4;i++){
+  desks.push({type:"desk",id:"pc"+i,x:i,y:0,level:1,employeeSim:exhausted});
+  assert.equal(income(),5*(i+1));
+ }
+ assert.ok(context.businessDemandProfile(100).utilization<.5);
+ assert.deepEqual([...context.floorObjectRates(desks,100).values()],[5,5,5,5]);
+ desks[0].baseBonus=cfg.getUpgradeIncomeDelta("desk");
+ assert.equal(income(),21);
+ broken.add("pc0");
+ assert.equal(income(),16.5);
+ blockedDesks.pc1=200;
+ assert.equal(income(),11.5);
+ broken.clear();
+ delete blockedDesks.pc1;
+ const catalog=Object.entries(cfg.OBJECT_ECONOMICS);
+ for(const [type,def] of catalog){
+  if(def.baseIncome){
+   const card=html.split('data-type="'+type+'" data-category="')[1]?.split('</button>')[0];
+   assert.ok(card?.includes('+$'+def.baseIncome+'/сек'),type+" shop rate");
+  }
+  desks.splice(0,desks.length,{type,id:type,level:1,x:1,y:1,employeeSim:exhausted});
+  const team=context.window.OfficeSystems.floorTeam(desks).total/100;
+  const expected=def.baseIncome*(1+team);
+  assert.equal(income(),expected,type+" passive rate");
+  assert.equal(context.floorObjectRates(desks,100).get(desks[0])||0,expected,type+" card rate");
+ }
+ // Only the extra production from an adjacent server varies with demand.
+ desks.splice(0,desks.length,{type:"desk",x:1,y:1},{type:"server",x:2,y:1});
+ assert.equal(context.incomeFor(desks,0,100,0),14);
+ assert.equal(context.incomeFor(desks,0,100,.5),14.375);
+ assert.equal(context.incomeFor(desks,0,100,1),14.75);
+ desks[0].employeeCareer={xp:43200};
+ assert.ok(income()>14.75);
+ context.cyberSecurityState.activeDebuffs.ddosUntil=200;
+ assert.ok(Math.abs(income()-context.companyIncomeFor(201)*.7)<1e-8);
+ assert.ok(Math.abs([...context.floorObjectRates(desks,100).values()].reduce((a,b)=>a+b,0)-income())<1e-8);
+ console.log("Garage 4 × 5 = 20, checked "+catalog.filter(([,def])=>def.baseIncome>0).length+" income sources and all zero-rate objects");
 }
