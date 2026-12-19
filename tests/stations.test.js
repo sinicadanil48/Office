@@ -24,3 +24,15 @@ test('every department has a reachable approach and a clear return route in both
   assert.equal(manager.slots.size,0);
  }
 });
+
+test('all catalog stations explain their payout and contribute to deals',()=>{
+ const cfg=window.OfficeEconomyConfig=require('../economy-config');
+ const models=window.OfficeModels;
+ const html=require('node:fs').readFileSync(require.resolve('../index.html'),'utf8');
+ const catalog=[...html.matchAll(/data-type="([^"]+)" data-category="(?:itbranch|security|trade|media|agency|invest)"/g)].map(m=>m[1]);
+ assert.deepEqual(catalog.sort(),Object.keys(tasks).sort());
+ for(const type of catalog){
+  assert.ok(models.explain(type).includes('+$'+models.bonus(type)));
+  assert.equal(cfg.clicker.quote({},0,[{type}],0,0).departments,1);
+ }
+});

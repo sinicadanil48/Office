@@ -128,7 +128,7 @@ body.office-main-floor-active:not(.tower-overview-active) #app{background:transp
 #room{position:fixed;inset:0;z-index:2;background:transparent!important}
 </style>
 <link rel="stylesheet" href="office-deals.css">
-<script src="office-models.js?v=2"></script>
+<script src="office-models.js?v=5"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.152.2/build/three.min.js"></script>
 <script src="./office-scene-hud.js?v=5"></script>
 <script src="./office-scene-planning.js?v=4"></script>
@@ -6279,8 +6279,9 @@ class OfficeCharacterController{
   if(this.timer>0)return;
   if(OfficeModels.tasks[partner.type]&&!state.viewing&&!document.hidden&&floorPageActive){
    const b=objectPlacementBounds(partner),reward=companyRecordReceipt(OfficeModels.bonus(partner.type));
-   spawnFloatingReward(b.x+b.w/2,b.y+b.h/2,"+$"+reward);
-   markOffice(partner,"+$"+reward,"friend");save();
+   if(!officeSettings?.reduceMotion)spawnFloatingReward(b.x+b.w/2,b.y+b.h/2,"+$"+reward);
+   if(officeSettings?.reduceMotion)markOffice(partner,"+$"+reward,"friend");
+   save();
   }else if(other){
    this.social=Math.min(100,this.social+12);this.mood=Math.min(100,this.mood+3);this.stress=Math.max(0,this.stress-8);
    const key=String(partner.id||employeeKey(partner)),myKey=String(this.object.id||employeeKey(this.object));
@@ -8979,8 +8980,7 @@ function renderThreeScene(){
  const threatActive=!!cyberSecurityState.activeThreat&&!state.viewing,lockMap=cyberSecurityState.activeDebuffs.blockedDesks||{},lockNow=Date.now();
  threeFurnitureGroup?.children.forEach(dg=>{
   const ud=dg.userData,o=ud.object;
-  ud.signal?.(now);
-  ud.sway?.(nowMs*.0014+dg.position.x);
+  if(!officeSettings?.reduceMotion){ud.signal?.(now);ud.sway?.(nowMs*.0014+dg.position.x)}
   if(o?.type==="desk"){
    const broken=sysadminIsBroken(o);
    if(ud.isBroken!==broken)sysadminPaintDesk(dg,broken);
@@ -12098,15 +12098,17 @@ function closeVipDeal(){if(state.viewing||!activeVip)return;const vc=window.Offi
 
 const deals=window.OfficeEconomyConfig.clicker;
 const dealPanel=$("dealPanel"),dealTap=$("dealTap");
+for(const id of ["moveBtn","quickSell"])$(id).addEventListener("click",drawDeal);
+const compactDealMoney=new Intl.NumberFormat("ru",{notation:"compact",maximumFractionDigits:1});
 function dealAvailable(){
  return window.__officePlayerReady&&!window.__officeCloudRestorePending&&floorPageActive&&!towerOverviewActive&&
-  !state.viewing&&!document.hidden&&!state.sellMode&&!moveMode&&!state.selected&&!buildPreviewState&&
+  !state.viewing&&!document.hidden&&!document.body.classList.contains("office-intro-playing")&&!state.sellMode&&!moveMode&&!state.selected&&!buildPreviewState&&
   !document.body.classList.contains("tower-battle-open")&&!$("shop").classList.contains("open");
 }
 function dealQuote(levels){
  return deals.quote(levels,cachedGameIncome,companyAllObjects(),OfficeBuildingFloors.towerProgress(buildingFloors).built,companyPrestigeFor());
 }
-function dealMoney(value){return "$"+(value>=10000?Intl.NumberFormat("ru",{notation:"compact",maximumFractionDigits:1}).format(value):value.toFixed(2))}
+function dealMoney(value){return "$"+(value>=10000?compactDealMoney.format(value):value.toFixed(2))}
 function drawDeal(){
  const enabled=dealAvailable();
  dealTap.disabled=$("dealUp").disabled=!enabled;
@@ -12116,6 +12118,8 @@ function drawDeal(){
  $("dealEnergy").style.transform="scaleX("+d.energy/d.capacity+")";
  if(!dealPanel.open)return;
  $("dealInfo").textContent="За сделку "+dealMoney(q.normal)+" · база "+dealMoney(.65+d.power*.2)+" + "+Math.round(q.rate*1000)/10+"% от "+dealMoney(cachedGameIncome)+"/с. Отделы +"+q.departments+"%, этажи +"+q.tower+"%, престиж +"+q.reputation+"%.";
+ const boost=q.departments+q.tower+q.reputation;
+ $("dealInfo").textContent+=" Вместе +"+dealMoney(q.normal*boost/(100+boost))+" за тап сверх базовой формулы.";
  const labels={power:"Сила · +$0.20 и +1,5 п.п.",crit:"Крит · "+(q.chance*100).toFixed(1)+"% ×"+q.multiplier,battery:"Энергия · "+Math.floor(d.energy)+"/"+d.capacity+" · +"+d.regen.toFixed(2)+"/с"};
  for(const key of Object.keys(labels)){
   const cost=deals.cost(d,key),btn=$(key+"Deal");
@@ -12137,6 +12141,12 @@ function dealFeedback(result){
  const dx=Math.round(Math.random()*38-19);
  const fly=number.animate([{transform:"translate(-50%,0)",opacity:1},{transform:"translate(calc(-50% + "+dx+"px),-68px)",opacity:0}],{duration:760,easing:"ease-out"});
  fly.onfinish=fly.oncancel=()=>number.remove();
+ for(const side of [-1,1]){
+  const spark=number.cloneNode(false);spark.textContent="✦";
+  spark.style.left=box.x+box.width*.5+"px";document.body.append(spark);
+  const burst=spark.animate([{transform:"scale(.8)"},{transform:"translate("+side*26+"px,-33px) scale(.1)",opacity:0}],420);
+  burst.onfinish=burst.oncancel=()=>spark.remove();
+ }
 }
 dealTap.addEventListener("click",event=>{
  event.stopPropagation();
