@@ -384,5 +384,27 @@ window.OfficeCatalog=(()=>{
    C(a.x+.194,H,.065,.037,.027,.074,gold);
   }
  };
+
+ builders.media_studio=k=>{
+  const {B,table,monitor,COUNTER:h,dark,stone,red,trim}=k;
+  table(-.155,.217,.59,.507,dark,h);
+  monitor(-.143,h,.146,.414);
+  for(let i=0;i<6;i++)B(-.317+i*.069,h+.011,.373,.041,.022,.09,i%2?red:trim);
+  camera(k,.318,.041);
+  B(.319,.714,.043,.026,.173,.027,dark);
+  for(let i=0;i<18;i++){
+   const a=i*Math.PI/9;
+   B(.318+.132*Math.cos(a),.778+.132*Math.sin(a),.053,.034,.051,.041,stone,a);
+  }
+ };
+ builders.media_ads=({B,C,table,COUNTER:h,dark,red,stone,gold,trim,kit})=>{
+  table(0,.176,.929,.575,dark,h);
+  B(0,.64,.078,.833,.523,.065,0x743ac2);
+  B(0,.64,.116,.744,.431,.023,red);
+  kit.quad([-.23,.594,.137],[.119,.492,.137],[.119,.804,.137],[-.23,.691,.137],stone);
+  B(-.154,.542,.142,.061,.17,.028,gold,.31);
+  for(const s of [-1,0,1])B(.242,.65+s*.109,.142,.138,.027,.014,gold,s*.36);
+  for(let i=0;i<4;i++)C(-.234+i*.146,h,.367,.05,.05,.038,i===1?red:trim);
+ };
  return {build,seat,builders};
 })();
