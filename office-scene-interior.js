@@ -1,18 +1,18 @@
 const OfficeInterior = (() => {
   // Finish recipes only. Ownership, prices and selection live in OfficeTowerCustomization.
   const finishes = {
-    standard:  {base:"#bb916d", suite:"#8b5942", edge:"#f7ce8c", wood:true,  lamp:0xffcb89, desk:0xb17444, shade:0x26666a, gloss:.68},
-    cyberpunk: {base:"#324662", suite:"#26334d", edge:"#49e5eb", wood:false, lamp:0x69edff, desk:0x33405b, shade:0x8684ef, gloss:.38},
-    golden:    {base:"#c9ae8b", suite:"#dfc7a6", edge:"#885023", wood:false, lamp:0xffdd8d, desk:0x824832, shade:0x822f30, gloss:.32},
-    biotech:   {base:"#bbaf91", suite:"#d0b894", edge:"#325e54", wood:true,  lamp:0xd9ffc6, desk:0xb08a5a, shade:0x267764, gloss:.72},
-    citadel:   {base:"#596274", suite:"#424756", edge:"#f18d75", wood:false, lamp:0xffa07f, desk:0x363746, shade:0xa23239, gloss:.79}
+    standard:  {base:"#b88f69", suite:"#8c5d41", edge:"#e5c078", wood:true,  lamp:0xffd08f, desk:0x9e6a40, shade:0x2a6672, gloss:.62},
+    cyberpunk: {base:"#202938", suite:"#171e2b", edge:"#2ef0ee", wood:false, lamp:0x4ceef5, desk:0x242e40, shade:0xff8538, gloss:.34},
+    golden:    {base:"#d8c2a0", suite:"#e8d5b6", edge:"#d9aa4c", wood:false, lamp:0xffe296, desk:0x8e5c34, shade:0xa66d2e, gloss:.28},
+    biotech:   {base:"#ced2be", suite:"#dedfc9", edge:"#48b57d", wood:true,  lamp:0xe2ffd1, desk:0xb7966b, shade:0x2c8364, gloss:.70},
+    citadel:   {base:"#3e4554", suite:"#2f3442", edge:"#e5394f", wood:false, lamp:0xff6675, desk:0x2b2f3d, shade:0xb52a3e, gloss:.74}
   };
   /** @param {string} skin @param {number} floor */
   function profile(skin, floor) {
     const id=Object.hasOwnProperty.call(finishes,skin)?skin:"standard";
     const p=finishes[id], premium=floor===5;
     return {...p,id,floor,premium,base:premium?p.suite:p.base,
-      gloss:p.gloss-(premium?.12:0), lamps:floor<2?1:floor<4?2:3,
+      gloss:p.gloss-(premium?.12:0),lamps:floor<2?1:floor<4?2:3,
       cacheKey:id+(premium?":suite":":office")};
   }
 
@@ -27,8 +27,8 @@ const OfficeInterior = (() => {
       for(let y=0;y<512;y+=h){
         for(let x=-random()*144;x<512;x+=144){
           c.fillStyle=random()>.48?"#fff0c816":"#44192714";c.fillRect(x,y,144,h);
-          c.strokeStyle="#40252052";c.lineWidth=.85;c.strokeRect(x,y,144,h);
-          c.strokeStyle="#ffedd275";line(x,y+1,x+144,y+1);
+          c.strokeStyle=p.id==="biotech"?"#4f5e4844":"#40252052";c.lineWidth=.85;c.strokeRect(x,y,144,h);
+          c.strokeStyle=p.id==="biotech"?"#f5ffe870":"#ffedd275";line(x,y+1,x+144,y+1);
           for(let k=0;k<15;k++){
             c.strokeStyle=random()>.5?"#fffce517":"#3f181616";
             const u=x+random()*68,v=y+random()*h;
@@ -39,25 +39,28 @@ const OfficeInterior = (() => {
     }else{
       const s=p.premium?128:512/7;
       for(let x=0;x<511;x+=s)for(let y=0;y<511;y+=s){
-        c.fillStyle=random()>.55?"#ffffff0d":"#151e310f";c.fillRect(x,y,s,s);
-        c.strokeStyle="#18172555";c.lineWidth=1;c.strokeRect(x,y,s,s);
-        c.strokeStyle="#fff6cb42";line(x,y+1,x+s,y+1);
+        c.fillStyle=random()>.55?"#ffffff0e":"#151e3114";c.fillRect(x,y,s,s);
+        c.strokeStyle="#14182666";c.lineWidth=1;c.strokeRect(x,y,s,s);
+        c.strokeStyle=p.id==="golden"?"#fff6cc60":"#a0c4e030";line(x,y+1,x+s,y+1);
         if(p.id==="cyberpunk"){
-          c.strokeStyle="#81f6ff65";line(x+6,y+5,x+s*.22,y+5);line(x+5,y+5,x+5,y+10);
+          c.strokeStyle="#2ef0ee85";line(x+6,y+5,x+s*.24,y+5);line(x+5,y+5,x+5,y+12);
+          if((Math.floor(x/s)+Math.floor(y/s))%3===0){c.strokeStyle="#ff853878";line(x+s-14,y+s-5,x+s-5,y+s-5);}
         }else if(p.id==="citadel"){
-          c.fillStyle="#2627339c";c.fillRect(x+5,y+5,2,2);c.fillRect(x+s-7,y+s-7,2,2);
+          c.fillStyle="#1d202cc0";c.fillRect(x+5,y+5,2.5,2.5);c.fillRect(x+s-7,y+s-7,2.5,2.5);
+          c.fillStyle="#e5394f44";if((Math.floor(x/s)+Math.floor(y/s))%4===0)c.fillRect(x+s*.35,y+s-3,s*.3,1.5);
         }
       }
       if(p.id==="golden")for(let i=0;i<36;i++){
-        c.strokeStyle=i%2?"#fffae86e":"#67442832";
-        c.lineWidth=.3+random()*1.7;
+        c.strokeStyle=i%2?"#fff7dc78":"#8c602e3a";
+        c.lineWidth=.35+random()*1.6;
         let y=random()*750;c.beginPath();c.moveTo(0,y);
         for(let x=0;x<512;x+=6){y+=random()*12-9;c.lineTo(x,y)}c.stroke();
       }
     }
     for(let i=0;i<6200;i++){c.fillStyle=i%2?"#24192910":"#ffffff12";c.fillRect(random()*512,random()*512,1,1)}
-    c.strokeStyle=p.edge;c.lineWidth=p.premium?3:1.5;c.strokeRect(26,26,460,460);
-    if(p.premium){c.lineWidth=1;c.strokeRect(31,31,450,450)}
+    c.strokeStyle=p.edge;c.lineWidth=p.premium?3.2:1.8;c.strokeRect(24,24,464,464);
+    if(p.premium){c.lineWidth=1.1;c.strokeRect(30,30,452,452)}
+    if(p.id==="cyberpunk"){c.strokeStyle="#ff8538aa";c.lineWidth=1.5;c.strokeRect(34,34,444,444);}
   }
 
   /** @param {ReturnType<typeof profile>} p */

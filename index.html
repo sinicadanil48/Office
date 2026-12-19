@@ -3604,7 +3604,7 @@ function makeArchitecturalFloorMaterial(tier,n,skinId=state.towerSkinId||"standa
  }
  // A detached office and multiple exterior floors can share a finish.
  // Keep UVs immutable and release the maps with the last material using them.
- const material=new THREE.MeshStandardMaterial({color:0xbab6b2,map:textures.map,roughness:finish.gloss,metalness:.06});
+ const material=new THREE.MeshStandardMaterial({color:0xe2e0dc,map:textures.map,roughness:finish.gloss,metalness:.06});
  textures.owners=(textures.owners||0)+1;
  function releaseFloorMaps(){
   material.removeEventListener("dispose",releaseFloorMaps);
@@ -3616,11 +3616,11 @@ function makeArchitecturalFloorMaterial(tier,n,skinId=state.towerSkinId||"standa
  return material;
 }
 function corporateTowerStyleFor(skin){
- const base={wall:0xffffff,frame:0xf5f5f5,frameBand:0xeeeeee,glass:0x8ba9ae,glassEmissive:0x273b3e,cyan:0x42cfc6,gold:0xd4ad70,warm:0xf4c987,shadow:0x111b21};
- if(skin==="cyberpunk")return {...base,wall:0x101827,frame:0x101827,frameBand:0x18263e,glass:0x567ca2,glassEmissive:0x1e3268,cyan:0x25dfe7,gold:0xb17bff,warm:0x58e8ed,shadow:0x070b17};
- if(skin==="golden")return {...base,wall:0x745a31,frame:0x594323,frameBand:0x745a31,glass:0xc6aa76,glassEmissive:0x5c421c,cyan:0xe8c66d,gold:0xffd66e,warm:0xffe6a3,shadow:0x211606};
- if(skin==="biotech")return {...base,wall:0xb5c4c0,frame:0xb5c4c0,frameBand:0x859d94,glass:0x9bc9c1,glassEmissive:0x294e3e,cyan:0x61d69a,gold:0xcce7a8,warm:0xe0f3cf,shadow:0x182b22};
- if(skin==="citadel")return {...base,wall:0x343b49,frame:0x252b35,frameBand:0x343b49,glass:0x4a5565,glassEmissive:0x151b26,cyan:0xff4a55,gold:0x8997a9,warm:0xff7780,shadow:0x0b1018};
+ const base={wall:0x222c34,frame:0x1b242c,frameBand:0x2e3c48,glass:0x3f84a8,glassEmissive:0x113248,cyan:0x42cfc6,gold:0xd9b36e,warm:0xf5cb84,shadow:0x0b1218};
+ if(skin==="cyberpunk")return {...base,wall:0x141923,frame:0x10151f,frameBand:0x1f2836,glass:0x2a516c,glassEmissive:0x0e2a3c,cyan:0x2ef0ee,gold:0x9fc2cc,warm:0xff8538,shadow:0x06090f};
+ if(skin==="golden")return {...base,wall:0xc6ab82,frame:0x8a6d3e,frameBand:0xd4b98d,glass:0x8e6b40,glassEmissive:0x4e3514,cyan:0xf0c966,gold:0xffd973,warm:0xffeab0,shadow:0x2a1c0a};
+ if(skin==="biotech")return {...base,wall:0xd3dfd9,frame:0xb7c7c2,frameBand:0x92aca2,glass:0x7fd1c5,glassEmissive:0x1f5246,cyan:0x52de97,gold:0xc7e6ac,warm:0xe7f6da,shadow:0x1a2d24};
+ if(skin==="citadel")return {...base,wall:0x2c323e,frame:0x1d222b,frameBand:0x3a4150,glass:0x435061,glassEmissive:0x261016,cyan:0xff3d4e,gold:0x96a4b5,warm:0xe52f48,shadow:0x090c12};
  return base;
 }
 let CORPORATE_TOWER_STYLE=Object.freeze(corporateTowerStyleFor(state.endgame?.ipo?.selectedSkin||"standard"));
@@ -6154,9 +6154,10 @@ function towerBuildOverview(mainStack=false,overviewMode=towerOverviewMode,inclu
   floorGroups.push(floorEntry);
   const rememberStyleMaterial=(role,material)=>{if(material&&floorEntry.styleMaterials[role])floorEntry.styleMaterials[role].push(material);return material;};
   const gs=floorEntry.gridSize,floorSize=floorSizeFor(floor),half=floorSize/2;floorEntry.floorSize=floorSize;
-  const foundation=makeMat(0x59656b,.88,.08),floorSurface=makeArchitecturalFloorMaterial(Number(floor.id),gs,state.towerSkinId||"standard");
-  const wall=rememberStyleMaterial("wall",makeMat(CORPORATE_TOWER_STYLE.wall,.86,.04));
-  const accentColors=[0x83939a,0x39b6c8,0xc39a67,0x43d2cf,0xe2bf78],accent=rememberStyleMaterial("accent",makeMat(accentColors[Math.min(4,Number(floor.id)||0)],.25,.62,{emissive:accentColors[Math.min(4,Number(floor.id)||0)],emissiveIntensity:.42}));
+  const foundation=makeMat(0x505c64,.88,.10),floorSurface=makeArchitecturalFloorMaterial(Number(floor.id),gs,state.towerSkinId||"standard");
+  const wall=rememberStyleMaterial("wall",makeMat(CORPORATE_TOWER_STYLE.wall,.78,.12,{envMapIntensity:.68}));
+  const accent=rememberStyleMaterial("accent",makeMat(CORPORATE_TOWER_STYLE.cyan,.24,.64,{emissive:CORPORATE_TOWER_STYLE.cyan,emissiveIntensity:cityEvening?.86:.26}));
+  accent.userData.lightLevels=[.26,.92];
   const compactGarageSite=isGarageOverview&&Number(floor.id)===0;
   const baseWidth=floorSize+.28,baseDepth=compactGarageSite?4.44:floorSize+.28;
   const finishWidth=compactGarageSite?floorSize*.96:floorSize,finishDepth=compactGarageSite?4.14:floorSize,siteCenterZ=0;
@@ -6185,13 +6186,15 @@ function towerBuildOverview(mainStack=false,overviewMode=towerOverviewMode,inclu
    garageStarterProps.visible=false; // Stored inside the closed workshop.
   }else{
    const floorId=Number(floor.id);
-   const glassMat=rememberStyleMaterial("glass",OfficeCityLight.glass(makeMat(CORPORATE_TOWER_STYLE.glass,.23,.27,{
-     transparent:true,opacity:.76,depthWrite:false,side:THREE.FrontSide,
-     emissive:CORPORATE_TOWER_STYLE.glassEmissive,emissiveIntensity:.3
+   const glassMat=rememberStyleMaterial("glass",OfficeCityLight.glass(makeMat(CORPORATE_TOWER_STYLE.glass,.16,.32,{
+     transparent:true,opacity:.74,depthWrite:false,side:THREE.FrontSide,
+     emissive:CORPORATE_TOWER_STYLE.glassEmissive,emissiveIntensity:.32,envMapIntensity:1.15
    })));
    OfficeCityLight.officeWindows(THREE,glassMat,index);
-    const frameMat=rememberStyleMaterial("frame",makeMat(CORPORATE_TOWER_STYLE.frame,.36,.33,{envMapIntensity:.82}));
-    const accentMat=rememberStyleMaterial("accent",makeMat(CORPORATE_TOWER_STYLE.cyan,.25,.78,{emissive:CORPORATE_TOWER_STYLE.cyan,emissiveIntensity:.24}));
+    const frameMat=rememberStyleMaterial("frame",makeMat(CORPORATE_TOWER_STYLE.frame,.30,.64,{envMapIntensity:.95}));
+    const bandMat=rememberStyleMaterial("band",makeMat(CORPORATE_TOWER_STYLE.frameBand,.38,.44,{envMapIntensity:.82}));
+    const accentMat=rememberStyleMaterial("accent",makeMat(CORPORATE_TOWER_STYLE.cyan,.22,.74,{emissive:CORPORATE_TOWER_STYLE.cyan,emissiveIntensity:cityEvening?.88:.24}));
+    accentMat.userData.lightLevels=[.24,.94];
     const profile=corporateTowerFacadeProfile(floorSize,wallH);
    const buildFacadeFace=(axis,side)=>{
     const offset=side*(half+.035),windows=[];
@@ -6199,21 +6202,36 @@ function towerBuildOverview(mainStack=false,overviewMode=towerOverviewMode,inclu
     const entryOpening=floorId===1&&axis==="z"&&side===1?{center:0,width:1.0,bottom:0,height:1.72}:null;
     if(entryOpening){for(let i=windows.length-1;i>=0;i--)if(Math.abs(windows[i].center-entryOpening.center)<(windows[i].width+entryOpening.width)/2+.04)windows.splice(i,1);}
     const openings=entryOpening?[...windows,entryOpening]:windows;
-    const addSolid=(start,end,bottom,top)=>{const width=end-start,height=top-bottom;if(width<.025||height<.025)return;const center=(start+end)/2,midY=(bottom+top)/2;if(axis==="z")box(level,width+.04,height,.15,wall,center,midY,offset);else box(level,.15,height,width+.04,wall,offset,midY,center);};
+    const addSolid=(start,end,bottom,top)=>{const width=end-start,height=top-bottom;if(width<.025||height<.025)return;const center=(start+end)/2,midY=(bottom+top)/2;if(axis==="z")box(level,width+.04,height,.16,wall,center,midY,offset);else box(level,.16,height,width+.04,wall,offset,midY,center);};
     const bands=[0,wallH,...openings.flatMap(w=>[w.bottom,w.bottom+w.height])].filter(y=>y>=0&&y<=wallH).sort((a,b)=>a-b).filter((y,i,a)=>i===0||Math.abs(y-a[i-1])>.001);
     for(let band=0;band<bands.length-1;band++){
      const bottom=bands[band],top=bands[band+1],mid=(bottom+top)/2,cuts=openings.filter(w=>mid>w.bottom+.001&&mid<w.bottom+w.height-.001).map(w=>[Math.max(-half,w.center-w.width/2),Math.min(half,w.center+w.width/2)]).sort((a,b)=>a[0]-b[0]);
      let cursor=-half;for(const [left,right] of cuts){addSolid(cursor,left,bottom,top);cursor=Math.max(cursor,right);}addSolid(cursor,half,bottom,top);
     }
+    // Recessed window glazing + proud chamfered perimeter mullions, sill and transom for real depth.
     windows.forEach(w=>{
-     const glassY=w.bottom+w.height/2,glassZ=offset+side*.055;
-     if(axis==="z")box(level,w.width,w.height,.045,glassMat,w.center,glassY,glassZ);else box(level,.045,w.height,w.width,glassMat,glassZ,glassY,w.center);
-     const horizontal=(y,thickness,material=frameMat)=>{if(axis==="z")box(level,w.width+.08,thickness,.09,material,w.center,y,offset+side*.055);else box(level,.09,thickness,w.width+.08,material,offset+side*.055,y,w.center);};
-     const vertical=(x,material=frameMat)=>{if(axis==="z")box(level,.045,w.height,.09,material,x,glassY,offset+side*.055);else box(level,.09,w.height,.045,material,offset+side*.055,glassY,x);};
-     horizontal(w.bottom+.025,.05);vertical(w.center-w.width/2);vertical(w.center+w.width/2);
+     const glassY=w.bottom+w.height/2,glassPos=offset+side*.016,framePos=offset+side*.066,sillPos=offset+side*.088;
+     if(axis==="z")box(level,w.width,w.height,.032,glassMat,w.center,glassY,glassPos);else box(level,.032,w.height,w.width,glassMat,glassPos,glassY,w.center);
+     const horizontal=(y,thickness,depth,pos,material=frameMat)=>{if(axis==="z")box(level,w.width+.09,thickness,depth,material,w.center,y,pos);else box(level,depth,thickness,w.width+.09,material,pos,y,w.center);};
+     const vertical=(x,thickness,depth,pos,material=frameMat)=>{if(axis==="z")box(level,thickness,w.height,depth,material,x,glassY,pos);else box(level,depth,w.height,thickness,material,pos,glassY,x);};
+     // Protruding sill & top drip lintel create crisp sunlight shadow lines.
+     horizontal(w.bottom+.022,.055,.115,sillPos,bandMat);
+     horizontal(w.bottom+w.height-.025,.048,.095,framePos,frameMat);
+     vertical(w.center-w.width/2,.05,.095,framePos,frameMat);
+     vertical(w.center+w.width/2,.05,.095,framePos,frameMat);
+     // Subtle interior mullion & upper transom bar give skyscraper scale.
+     if(w.width>.92)vertical(w.center,.026,.042,glassPos+side*.022,frameMat);
+     horizontal(w.bottom+w.height*.72,.026,.042,glassPos+side*.022,frameMat);
     });
+    // Crisp continuous floor-edge spandrel cornice (cleared above floor 1 entrance).
+    const corniceZ=offset+side*.082;
+    if(axis==="z")box(level,floorSize+.14,.065,.075,bandMat,0,wallH-.03,corniceZ);else box(level,.075,.065,floorSize+.14,bandMat,corniceZ,wallH-.03,0);
+    if(!(floorId===1&&axis==="z"&&side===1)){
+     if(axis==="z")box(level,floorSize+.10,.05,.065,bandMat,0,.04,corniceZ);else box(level,.065,.05,floorSize+.10,bandMat,corniceZ,.04,0);
+    }
     if(entryOpening){
-     const doorZ=offset+side*.12,doorFrame=rememberStyleMaterial("frame",makeMat(CORPORATE_TOWER_STYLE.frame,.3,.72)),doorGlass=rememberStyleMaterial("glass",makeMat(CORPORATE_TOWER_STYLE.glass,.16,.28,{transparent:true,opacity:.48,depthWrite:false,emissive:CORPORATE_TOWER_STYLE.glassEmissive,emissiveIntensity:.42})),doorGold=rememberStyleMaterial("gold",makeMat(CORPORATE_TOWER_STYLE.gold,.26,.7,{emissive:CORPORATE_TOWER_STYLE.gold,emissiveIntensity:.4}));
+     const doorZ=offset+side*.12,doorFrame=rememberStyleMaterial("frame",makeMat(CORPORATE_TOWER_STYLE.frame,.28,.76)),doorGlass=rememberStyleMaterial("glass",makeMat(CORPORATE_TOWER_STYLE.glass,.14,.32,{transparent:true,opacity:.48,depthWrite:false,emissive:CORPORATE_TOWER_STYLE.glassEmissive,emissiveIntensity:.42})),doorGold=rememberStyleMaterial("gold",makeMat(CORPORATE_TOWER_STYLE.gold,.22,.82,{emissive:CORPORATE_TOWER_STYLE.gold,emissiveIntensity:.28}));
+     doorGold.userData.lightLevels=[.22,.56];
      // The external portal is exactly two 0.5 m cells wide, matching the playable floor grid.
      box(level,.08,1.76,.16,doorFrame,-.54,.88,doorZ);box(level,.08,1.76,.16,doorFrame,.54,.88,doorZ);box(level,1.12,.09,.16,doorFrame,0,1.78,doorZ);
      box(level,.94,1.58,.045,doorGlass,0,.81,doorZ+side*.055);box(level,.035,1.52,.05,doorFrame,0,.81,doorZ+side*.09);
@@ -6223,7 +6241,8 @@ function towerBuildOverview(mainStack=false,overviewMode=towerOverviewMode,inclu
     }
    };
     for(const axis of ["z","x"])for(const side of [-1,1])buildFacadeFace(axis,side);
-    const warmInterior=rememberStyleMaterial("warm",makeMat(CORPORATE_TOWER_STYLE.warm,.34,.12,{emissive:CORPORATE_TOWER_STYLE.warm,emissiveIntensity:.82}));
+    const warmInterior=rememberStyleMaterial("warm",makeMat(CORPORATE_TOWER_STYLE.warm,.32,.14,{emissive:CORPORATE_TOWER_STYLE.warm,emissiveIntensity:cityEvening?1.08:.42}));
+    warmInterior.userData.lightLevels=[.42,1.12];
     const addPortalClearStrip=(width,thickness,depth,material,y,z)=>{
      const gap=1.18,segment=Math.max(0,(width-gap)/2);
      if(segment<=.06)return;
@@ -6236,8 +6255,8 @@ function towerBuildOverview(mainStack=false,overviewMode=towerOverviewMode,inclu
      else box(level,floorSize*.62,.026,.045,warmInterior,0,wallH-.24,side*(half-.48));
     }
     for(const x of [-half+.055,half-.055])for(const z of [-half+.055,half-.055]){
-     box(level,.14,wallH,.14,frameMat,x,wallH/2,z);
-     box(level,.026,wallH-.18,.026,accentMat,x,wallH/2,z);
+     box(level,.16,wallH,.16,frameMat,x,wallH/2,z);
+     box(level,.028,wallH-.18,.028,accentMat,x,wallH/2,z);
     }
     box(level,floorSize*.46,.022,.035,warmInterior,0,.24,-half+.30);
     addPortalClearStrip(floorSize*.46,.022,.035,warmInterior,.24,half-.30);
@@ -6294,182 +6313,256 @@ function towerBuildOverview(mainStack=false,overviewMode=towerOverviewMode,inclu
   const half=maxFloorSize/2,front=half+.12,side=half+.12,top=height;
   const vipRoof=Number(floors[floors.length-1].id)===5;
   const profile=new THREE.Group();profile.name="TowerArchitectureProfile_"+skin;root.add(profile);
-  const frame=makeMat(CORPORATE_TOWER_STYLE.frame,.30,.38,{envMapIntensity:.92});
-  const trim=makeMat(CORPORATE_TOWER_STYLE.frameBand,.26,.42);
-  const gold=makeMat(CORPORATE_TOWER_STYLE.gold,.20,.86,{emissive:CORPORATE_TOWER_STYLE.gold,emissiveIntensity:.18});
-  const accent=makeMat(CORPORATE_TOWER_STYLE.glow,.22,.58,{emissive:CORPORATE_TOWER_STYLE.glow,emissiveIntensity:.74});
-  const secondary=makeMat(CORPORATE_TOWER_STYLE.warm,.25,.58,{emissive:CORPORATE_TOWER_STYLE.warm,emissiveIntensity:.18});
-  const glass=makeMat(CORPORATE_TOWER_STYLE.glass,.14,.36,{transparent:true,opacity:.27,depthWrite:false,emissive:CORPORATE_TOWER_STYLE.glassEmissive,emissiveIntensity:.2,side:THREE.DoubleSide});
+  const frame=makeMat(CORPORATE_TOWER_STYLE.frame,.30,.58,{envMapIntensity:.98});
+  const trim=makeMat(CORPORATE_TOWER_STYLE.frameBand,.32,.46,{envMapIntensity:.85});
+  const gold=makeMat(CORPORATE_TOWER_STYLE.gold,.18,.90,{emissive:CORPORATE_TOWER_STYLE.gold,emissiveIntensity:cityEvening?.44:.14});
+  gold.userData.lightLevels=[.14,.46];
+  const accent=makeMat(CORPORATE_TOWER_STYLE.cyan,.20,.62,{emissive:CORPORATE_TOWER_STYLE.cyan,emissiveIntensity:cityEvening?1.08:.28});
+  accent.userData.lightLevels=[.28,1.12];
+  const secondary=makeMat(CORPORATE_TOWER_STYLE.warm,.24,.56,{emissive:CORPORATE_TOWER_STYLE.warm,emissiveIntensity:cityEvening?.96:.22});
+  secondary.userData.lightLevels=[.22,1.02];
+  const glass=makeMat(CORPORATE_TOWER_STYLE.glass,.12,.38,{transparent:true,opacity:.28,depthWrite:false,emissive:CORPORATE_TOWER_STYLE.glassEmissive,emissiveIntensity:.24,side:THREE.DoubleSide});
+  const padMat=makeMat(CORPORATE_TOWER_STYLE.frame,.62,.28);
+  const padLineMat=makeMat(0xf7f2e4,.46,.12,{polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1});
   const beamBatches=new Map();
-  const beam=(w,h,d,material,x,y,z,rz=0,rx=0)=>{
-   const add=(width,centerX)=>{const transform=new THREE.Object3D();transform.position.set(centerX,y,z);transform.scale.set(width,h,d);transform.rotation.set(rx,0,rz);let batch=beamBatches.get(material);if(!batch){batch=[];beamBatches.set(material,batch);}batch.push(transform);return transform;};
+  const beam=(w,h,d,material,x,y,z,rz=0,rx=0,ry=0)=>{
+   const add=(width,centerX)=>{const transform=new THREE.Object3D();transform.position.set(centerX,y,z);transform.scale.set(width,h,d);transform.rotation.set(rx,ry,rz);let batch=beamBatches.get(material);if(!batch){batch=[];beamBatches.set(material,batch);}batch.push(transform);return transform;};
    // The front (+Z) elevation keeps a real opening above the first-floor entrance.
-   const crossesFirstDoor=z>0&&Math.abs(z)>=half-.04&&y-h/2<1.82&&y+h/2>.02&&w>1.28&&Math.abs(rz)<.001&&Math.abs(rx)<.001;
+   const crossesFirstDoor=z>0&&Math.abs(z)>=half-.04&&y-h/2<1.82&&y+h/2>.02&&w>1.28&&Math.abs(rz)<.001&&Math.abs(rx)<.001&&Math.abs(ry)<.001;
    if(crossesFirstDoor){const gap=1.18,segment=(w-gap)/2;if(segment>.08){add(segment,x-(gap+segment)/2);add(segment,x+(gap+segment)/2);}return null;}
    return add(w,x);
   };
   const pillar=(x,z,rTop,rBottom,material,segments=10)=>cylinder(profile,rTop,rBottom,Math.max(1.2,top+.2),segments,material,x,(top+.2)/2,z);
   const torus=(radius,tube,material,x,y,z)=>{const mesh=new THREE.Mesh(new THREE.TorusGeometry(radius,tube,9,56),material);mesh.position.set(x,y,z);profile.add(mesh);return mesh;};
-  const addCrownLabel=(text,x,y,z)=>{
-   const c=document.createElement("canvas");c.width=512;c.height=128;
-   const ctx=c.getContext("2d");if(!ctx)return;
-   ctx.fillStyle="#091725";ctx.fillRect(0,0,512,128);ctx.strokeStyle="#"+Number(CORPORATE_TOWER_STYLE.gold).toString(16).padStart(6,"0");ctx.lineWidth=5;ctx.strokeRect(4,4,504,120);
-   ctx.fillStyle="#f1f5ef";ctx.font="900 48px Arial";ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillText(String(text).slice(0,18),256,64);
-   const texture=new THREE.CanvasTexture(c);texture.colorSpace=THREE.SRGBColorSpace;
-   const sprite=new THREE.Mesh(new THREE.PlaneGeometry(1.9,.48),new THREE.MeshBasicMaterial({map:texture,transparent:true,toneMapped:false,side:THREE.DoubleSide}));
-   sprite.position.set(x,y,z);profile.add(sprite);
-  };
   if(skin==="standard"){
-   // A restrained high-rise: four deep corner megacolumns, transfer belts and a glazed mechanical crown.
+   // Classic dark-graphite high-rise: chamfered corner megacolumns, transfer belts and a crisp golden helipad crown.
    for(const x of [-1,1])for(const z of [-1,1]){
-    pillar(x*(half+.24),z*(half+.24),.105,.18,frame,10);
-    beam(.045,top*.92,.045,gold,x*(half+.255),top*.48,z*(half+.255));
-    beam(.22,.20,.22,trim,x*(half+.13),.22,z*(half+.13));
+    pillar(x*(half+.24),z*(half+.24),.12,.20,frame,8);
+    // Chamfered corner fascia plates and gold vertical pinstripe ribs.
+    beam(.065,top*.98,.18,trim,x*(half+.20),top*.49,z*(half+.28));
+    beam(.18,top*.98,.065,trim,x*(half+.28),top*.49,z*(half+.20));
+    beam(.042,top*.94,.042,gold,x*(half+.31),top*.48,z*(half+.31));
+    beam(.30,.24,.30,trim,x*(half+.18),.12,z*(half+.18));
+    beam(.26,.14,.26,gold,x*(half+.22),top+.04,z*(half+.22));
    }
    for(const level of window.OfficeTowerCustomization.resolveProfileLevels(floors.length,[0,.34,.68,.99])){
-    const y=level*FLOOR_SPACING+.13,w=maxFloorSize+(level===floors.length-1?.74:.42);
-    beam(w,.14,.22,trim,0,y,front+.04);beam(w,.14,.22,trim,0,y,-front-.04);
-    beam(.22,.14,w,trim,side+.04,y,0);beam(.22,.14,w,trim,-side-.04,y,0);
-    beam(w*.72,.025,.035,accent,0,y+.085,front+.17);
+    const y=level*FLOOR_SPACING+.13,w=maxFloorSize+(level===floors.length-1?.78:.48);
+    beam(w,.16,.24,trim,0,y,front+.05);beam(w,.16,.24,trim,0,y,-front-.05);
+    beam(.24,.16,w,trim,side+.05,y,0);beam(.24,.16,w,trim,-side-.05,y,0);
+    // Fine champagne-gold belt accent slightly proud of the cornice to prevent z-fighting.
+    beam(w*.84,.032,.042,gold,0,y+.095,front+.185);beam(w*.84,.032,.042,gold,0,y+.095,-front-.185);
+    beam(.042,.032,w*.84,gold,side+.185,y+.095,0);beam(.042,.032,w*.84,gold,-side-.185,y+.095,0);
+    beam(w*.56,.02,.03,accent,0,y-.095,front+.175);
    }
    if(!vipRoof){
     const compactCrown=floors.length===1;
-    beam(maxFloorSize*.74,.16,maxFloorSize*.74,trim,0,top+.08,0);
-    beam(maxFloorSize*.56,compactCrown?.30:.90,maxFloorSize*.52,frame,0,top+(compactCrown?.31:.70),0);
-    beam(maxFloorSize*.48,.05,maxFloorSize*.44,glass,0,top+(compactCrown?.52:1.18),0);
-    if(floors.length>1)for(const x of [-maxFloorSize*.22,maxFloorSize*.22]){
-     beam(.095,1.35,.095,gold,x,top+.82,0);
-     const beacon=new THREE.Mesh(new THREE.SphereGeometry(.09,12,10),accent);beacon.position.set(x,top+1.55,0);profile.add(beacon);
+    beam(maxFloorSize*.78,.16,maxFloorSize*.78,frame,0,top+.14,0);
+    beam(maxFloorSize*.80,.045,maxFloorSize*.80,gold,0,top+.24,0);
+    // Readable golden helipad on the summit (H marking + gold landing ring + perimeter beacons).
+    const padRadius=compactCrown?1.02:1.34;
+    const deck=new THREE.Mesh(new THREE.CylinderGeometry(padRadius,padRadius+.06,.09,32),padMat);
+    deck.position.set(0,top+.29,0);profile.add(deck);
+    const padRingMat=gold.clone();padRingMat.polygonOffset=true;padRingMat.polygonOffsetFactor=-1;padRingMat.polygonOffsetUnits=-1;
+    const padRing=new THREE.Mesh(new THREE.TorusGeometry(padRadius-.14,.032,8,48),padRingMat);
+    padRing.rotation.x=Math.PI/2;padRing.position.set(0,top+.345,0);profile.add(padRing);
+    const hScale=compactCrown?.72:.96;
+    beam(.14*hScale,.022,.82*hScale,padLineMat,-.22*hScale,top+.345,0);
+    beam(.14*hScale,.022,.82*hScale,padLineMat,.22*hScale,top+.345,0);
+    beam(.32*hScale,.022,.13*hScale,padLineMat,0,top+.345,0);
+    const beaconGeo=new THREE.SphereGeometry(.055,10,8);
+    const beaconInst=new THREE.InstancedMesh(beaconGeo,accent,8),bDummy=new THREE.Object3D();
+    for(let i=0;i<8;i++){const a=i*Math.PI/4;bDummy.position.set(Math.cos(a)*(padRadius-.04),top+.36,Math.sin(a)*(padRadius-.04));bDummy.updateMatrix();beaconInst.setMatrixAt(i,bDummy.matrix);}
+    beaconInst.instanceMatrix.needsUpdate=true;profile.add(beaconInst);
+    if(floors.length>1)for(const x of [-maxFloorSize*.28,maxFloorSize*.28]){
+     beam(.085,.92,.085,frame,x,top+.66,-half*.46);
+     const beacon=new THREE.Mesh(new THREE.SphereGeometry(.085,12,10),gold);beacon.position.set(x,top+1.16,-half*.46);profile.add(beacon);
     }
-    if(!compactCrown)addCrownLabel("CORPORATE HQ",0,top+.86,half*.53);
    }
   }else if(skin==="cyberpunk"){
-    // High-tech neon monolith: split exoskeletons, diagonal cross-bracing and a layered signal crown.
-    const finX=half+.22,braceSpan=maxFloorSize*.34;
-    for(const sign of [-1,1]){
-     const mastHeight=floors.length===1?top:top+1.28;
-     const accentHeight=floors.length===1?top*.88:top+.94;
-     beam(.30,mastHeight,.34,frame,sign*finX,mastHeight/2,0,sign*.045);
-     beam(.052,accentHeight,.058,accent,sign*(finX+.18),accentHeight/2,.12,sign*.045);
-     beam(braceSpan,.075,.10,trim,sign*maxFloorSize*.27,top*.48,front+.16,sign*.19);
-     beam(braceSpan,.075,.10,trim,sign*maxFloorSize*.27,top*.48,-front-.16,-sign*.19);
-     beam(.10,top*.48,.12,secondary,sign*(finX-.21),top*.49,front+.15,sign*.035);
-    }
-    for(const level of [.26,.52,.78]){
-     const y=top*level,w=maxFloorSize+(level===.78?.86:.54);
-     for(const sign of [-1,1]){
-      beam(w,.14,.24,trim,0,y,sign*(half+.12));beam(.24,.14,w,trim,sign*(half+.12),y,0);
-      beam(w*.70,.032,.045,accent,0,y+.09,sign*(half+.27));beam(.06,.06,w*.62,secondary,sign*(half+.18),y+.08,0);
-     }
-    }
-   if(!vipRoof){
-     beam(maxFloorSize*.92,.20,maxFloorSize*.82,frame,0,top+.16,0);
-     beam(maxFloorSize*.70,.085,maxFloorSize*.62,trim,half*.12,top+.30,-half*.05);
-     beam(maxFloorSize*.54,.76,maxFloorSize*.48,glass,half*.20,top+.76,-half*.10);
-     beam(maxFloorSize*.72,.045,.055,accent,0,top+1.18,front*.16);
-     if(floors.length>1){beam(.16,1.56,.16,trim,half*.30,top+.94,-half*.19);beam(.048,1.10,.048,accent,half*.30+.10,top+1.10,-half*.19);}
-     if(floors.length>1)beam(.12,.78,.12,frame,-half*.34,top+.62,half*.18,-.12);
-     for(const sign of [-1,1]){const beacon=new THREE.Mesh(new THREE.OctahedronGeometry(.095,1),accent);beacon.position.set(sign*(half+.37),top*.82,front+.30);profile.add(beacon);}
-     const crownRing=new THREE.Mesh(new THREE.TorusGeometry(maxFloorSize*.20,.025,7,48),accent);crownRing.position.set(half*.18,top+1.27,-half*.08);crownRing.rotation.x=Math.PI/2;profile.add(crownRing);
-     addCrownLabel("NEON CORE",half*.18,top+1.58,-half*.08);
+   // High-tech neon monolith: asymmetric chamfered anthracite masses with crisp cyan & warm-orange light rails.
+   const finX=half+.24,braceSpan=maxFloorSize*.32;
+   for(const sign of [-1,1]){
+    const mastHeight=floors.length===1?top:top+1.28;
+    const accentHeight=floors.length===1?top*.88:top+.96;
+    // Asymmetric height profile: taller west chamfered fin, stepped east blade.
+    const sideOffset=sign<0?0:(floors.length===1?0:-.52);
+    beam(.32,mastHeight+sideOffset,.38,frame,sign*finX,(mastHeight+sideOffset)/2,-.08*sign,sign*.04);
+    beam(.09,mastHeight*.94+sideOffset,.14,trim,sign*(finX+.14),(mastHeight*.94+sideOffset)/2,.12*sign,sign*.04);
+    // Crisp cyan outer rail + warm-orange counter rail (clean architectural lines, no tangled wires).
+    beam(.048,accentHeight+sideOffset*.7,.055,accent,sign*(finX+.21),(accentHeight+sideOffset*.7)/2,.16,sign*.04);
+    beam(.045,top*.68,.055,secondary,sign*(finX-.14),top*.42,front+.17,sign*.03);
+    // Diagonal beveled shear braces framing the upper atrium.
+    beam(braceSpan,.065,.09,trim,sign*maxFloorSize*.26,top*.52,front+.16,sign*.22);
+    beam(braceSpan,.065,.09,trim,sign*maxFloorSize*.26,top*.52,-front-.16,-sign*.22);
+    beam(braceSpan*.88,.026,.042,sign<0?accent:secondary,sign*maxFloorSize*.26,top*.52+.055,front+.20,sign*.22);
    }
-   }else if(skin==="golden"){
-   // A real stepped luxury profile with a classical colonnade and a faceted lantern crown.
+   for(const level of [.28,.56,.82]){
+    const y=top*level,w=maxFloorSize+(level===.82?.92:.58);
+    for(const sign of [-1,1]){
+     beam(w,.15,.26,frame,0,y,sign*(half+.14));beam(.26,.15,w,frame,sign*(half+.14),y,0);
+     beam(w*.74,.032,.045,level===.56?secondary:accent,0,y+.095,sign*(half+.29));
+     beam(.048,.032,w*.66,level===.56?accent:secondary,sign*(half+.29),y+.095,0);
+    }
+   }
+   if(!vipRoof){
+    // Asymmetric stepped penthouse massing with dual bevelled halo rails.
+    beam(maxFloorSize*.92,.20,maxFloorSize*.82,frame,0,top+.18,0);
+    beam(maxFloorSize*.66,.26,maxFloorSize*.56,frame,-half*.14,top+.40,half*.06);
+    beam(maxFloorSize*.46,.68,maxFloorSize*.44,glass,half*.22,top+.72,-half*.08);
+    beam(maxFloorSize*.50,.07,maxFloorSize*.48,trim,half*.22,top+1.09,-half*.08);
+    beam(maxFloorSize*.74,.038,.055,accent,-half*.06,top+.56,front*.35);
+    beam(maxFloorSize*.56,.038,.055,secondary,half*.18,top+.32,-front*.28);
+    if(floors.length>1){
+     beam(.15,1.46,.15,trim,half*.32,top+.92,-half*.18);
+     beam(.044,1.16,.044,accent,half*.32+.095,top+1.04,-half*.18);
+     beam(.036,.84,.036,secondary,half*.32-.095,top+.78,-half*.18);
+    }
+    if(floors.length>1)beam(.12,.78,.12,frame,-half*.34,top+.62,half*.18,-.12);
+    const crownRing=torus(maxFloorSize*.19,.028,accent,half*.20,top+1.22,-half*.08);crownRing.rotation.x=Math.PI/2;
+    const orangeRing=torus(maxFloorSize*.13,.02,secondary,half*.20,top+1.30,-half*.08);orangeRing.rotation.x=Math.PI/2;
+   }
+  }else if(skin==="golden"){
+   // A real stepped luxury profile with a warm sandstone body, pronounced golden colonnade and tiered eastern-corporate spire.
    for(const x of [-1,1])for(const z of [-1,1]){
-    pillar(x*(half+.31),z*(half+.31),.14,.24,gold,12);
-    cylinder(profile,.18,.22,.18,12,trim,x*(half+.34),.22,z*(half+.34));
-    cylinder(profile,.18,.22,.16,12,gold,x*(half+.36),top+.08,z*(half+.36));
+    pillar(x*(half+.32),z*(half+.32),.15,.25,gold,12);
+    cylinder(profile,.24,.28,.22,12,trim,x*(half+.32),.11,z*(half+.32));
+    cylinder(profile,.22,.16,.20,12,gold,x*(half+.32),top+.04,z*(half+.32));
+    // Sculpted lotus capital accents crowning each corner column.
+    cylinder(profile,.27,.19,.10,12,secondary,x*(half+.32),top+.19,z*(half+.32));
+   }
+   // Intermediate facade pilasters add monumental rhythm along all 4 sides (clearing the +Z entrance).
+   const pilasterOffset=half+.18;
+   for(const pos of [-maxFloorSize*.28,maxFloorSize*.28]){
+    beam(.14,top*.96,.12,gold,pos,top*.48,pilasterOffset);
+    beam(.14,top*.96,.12,gold,pos,top*.48,-pilasterOffset);
+    beam(.12,top*.96,.14,gold,pilasterOffset,top*.48,pos);
+    beam(.12,top*.96,.14,gold,-pilasterOffset,top*.48,pos);
    }
    for(const level of window.OfficeTowerCustomization.resolveProfileLevels(floors.length,[0,.28,.56,.99])){
-    const y=level*FLOOR_SPACING+.17,ledge=maxFloorSize+(level===floors.length-1?1.05:.56);
-    beam(ledge,.22,.25,gold,0,y,front+.04);beam(ledge,.22,.25,gold,0,y,-front-.04);
-    beam(.25,.22,ledge,gold,side+.04,y,0);beam(.25,.22,ledge,gold,-side-.04,y,0);
-    beam(ledge*.72,.05,.06,secondary,0,y+.13,front+.19);
+    const y=level*FLOOR_SPACING+.17,ledge=maxFloorSize+(level===floors.length-1?1.08:.62);
+    beam(ledge,.22,.28,gold,0,y,front+.06);beam(ledge,.22,.28,gold,0,y,-front-.06);
+    beam(.28,.22,ledge,gold,side+.06,y,0);beam(.28,.22,ledge,gold,-side-.06,y,0);
+    beam(ledge*.88,.045,.06,secondary,0,y+.13,front+.21);beam(ledge*.88,.045,.06,secondary,0,y+.13,-front-.21);
    }
    if(!vipRoof){
     const compactCrown=floors.length===1;
-    beam(maxFloorSize*.86,.18,maxFloorSize*.86,trim,0,top+.09,0);
-    cylinder(profile,.76,compactCrown?.90:1.15,compactCrown?.30:.88,10,gold,0,top+(compactCrown?.15:.76),0);
-    cylinder(profile,.52,compactCrown?.64:.78,compactCrown?.26:.42,10,trim,0,top+(compactCrown?.43:1.42),0);
-    const crown=new THREE.Mesh(new THREE.ConeGeometry(compactCrown?.56:.78,compactCrown?.48:1.15,10),gold);crown.position.set(0,top+(compactCrown?.80:2.18),0);profile.add(crown);
-    if(floors.length>1)for(let i=0;i<10;i++){
-     const angle=i*Math.PI/5,x=Math.cos(angle)*1.12,z=Math.sin(angle)*1.12;
-     cylinder(profile,.045,.085,.99,8,gold,x,top+.68,z);
-     const finial=new THREE.Mesh(new THREE.ConeGeometry(.095,.30,6),secondary);finial.position.set(x,top+1.28,z);profile.add(finial);
+    // Stepped warm-stone & gold crown ending in a refined gilded spire.
+    beam(maxFloorSize*.90,.20,maxFloorSize*.90,trim,0,top+.10,0);
+    beam(maxFloorSize*.92,.06,maxFloorSize*.92,gold,0,top+.22,0);
+    cylinder(profile,.98,compactCrown?1.08:1.28,compactCrown?.28:.72,8,trim,0,top+(compactCrown?.34:.58),0);
+    cylinder(profile,.72,compactCrown?.84:.96,compactCrown?.24:.46,8,gold,0,top+(compactCrown?.58:1.14),0);
+    const domeCap=new THREE.Mesh(new THREE.SphereGeometry(compactCrown?.56:.72,16,12,0,Math.PI*2,0,Math.PI/2),gold);
+    domeCap.position.set(0,top+(compactCrown?.70:1.36),0);profile.add(domeCap);
+    const spireHeight=compactCrown?.55:1.25;
+    const spire=new THREE.Mesh(new THREE.ConeGeometry(.12,spireHeight,8),gold);
+    spire.position.set(0,top+(compactCrown?1.24:2.42),0);profile.add(spire);
+    const finial=new THREE.Mesh(new THREE.SphereGeometry(.09,12,10),secondary);
+    finial.position.set(0,top+(compactCrown?1.54:3.08),0);profile.add(finial);
+    if(floors.length>1)for(let i=0;i<8;i++){
+     const angle=i*Math.PI/4,x=Math.cos(angle)*1.24,z=Math.sin(angle)*1.24;
+     cylinder(profile,.055,.085,.92,8,gold,x,top+.66,z);
+     const pin=new THREE.Mesh(new THREE.ConeGeometry(.095,.28,6),secondary);pin.position.set(x,top+1.24,z);profile.add(pin);
     }
    }
   }else if(skin==="biotech"){
-   // Clean aluminium/ceramic exoskeleton. Balconies are narrow and plant-free;
-   // every ledge stays outside the walkable perimeter.
-   const terraceFrames=[];
+   // Clean aluminium/ceramic exoskeleton. Balconies are airy tiered terraces with subtle greenery outside the walkable perimeter.
+   const terraceFrames=[],ecoCanopyItems=[];
    for(let floorIndex=0;floorIndex<floors.length;floorIndex++){
-    const y=floorIndex*FLOOR_SPACING+.40;
+    const y=floorIndex*FLOOR_SPACING+.34;
+    const reach=floorIndex%2===0?.34:.26;
     for(const sign of [-1,1]){
      if(floorIndex===0&&sign>0){
       const width=maxFloorSize+.56,gap=1.18,segment=(width-gap)/2,offset=(gap+segment)/2;
-      if(segment>.08){terraceFrames.push({x:-offset,y,z:sign*(half+.28),sx:segment,sy:.12,sz:.24});terraceFrames.push({x:offset,y,z:sign*(half+.28),sx:segment,sy:.12,sz:.24});}
-     }else terraceFrames.push({x:0,y,z:sign*(half+.28),sx:maxFloorSize+.56,sy:.12,sz:.24});
-     terraceFrames.push({x:sign*(half+.28),y,z:0,sx:.24,sy:.12,sz:maxFloorSize+.56});
+      if(segment>.08){
+       terraceFrames.push({x:-offset,y,z:sign*(half+.28),sx:segment,sy:.13,sz:reach});
+       terraceFrames.push({x:offset,y,z:sign*(half+.28),sx:segment,sy:.13,sz:reach});
+      }
+     }else{
+      terraceFrames.push({x:0,y,z:sign*(half+.28),sx:maxFloorSize+.56,sy:.13,sz:reach});
+      for(let g=-2;g<=2;g++)ecoCanopyItems.push({x:g*maxFloorSize*.19,y:y+.13,z:sign*(half+.30),sx:.46,sy:.14,sz:.20});
+     }
+     terraceFrames.push({x:sign*(half+.28),y,z:0,sx:reach,sy:.13,sz:maxFloorSize+.56});
+     for(let g=-2;g<=2;g++)ecoCanopyItems.push({x:sign*(half+.30),y:y+.13,z:g*maxFloorSize*.19,sx:.20,sy:.14,sz:.46});
     }
    }
-
    const terraceMesh=new THREE.InstancedMesh(unitBoxGeometry,trim,terraceFrames.length);
    const dummy=new THREE.Object3D();
    for(let i=0;i<terraceFrames.length;i++){
-    const item=terraceFrames[i];dummy.position.set(item.x,item.y,item.z);dummy.scale.set(item.sx,item.sy,item.sz);dummy.updateMatrix();terraceMesh.setMatrixAt(i,dummy.matrix);
+    const item=terraceFrames[i];dummy.position.set(item.x,item.y,item.z);dummy.scale.set(item.sx,item.sy,item.sz);dummy.rotation.set(0,0,0);dummy.updateMatrix();terraceMesh.setMatrixAt(i,dummy.matrix);
    }
    terraceMesh.instanceMatrix.needsUpdate=true;profile.add(terraceMesh);
+   if(ecoCanopyItems.length){
+    const ecoGreeneryMat=makeMat(0x4ba56f,.82,.04);
+    const ecoGreenMesh=new THREE.InstancedMesh(unitBoxGeometry,ecoGreeneryMat,ecoCanopyItems.length);
+    for(let i=0;i<ecoCanopyItems.length;i++){
+     const item=ecoCanopyItems[i];dummy.position.set(item.x,item.y,item.z);dummy.scale.set(item.sx,item.sy,item.sz);dummy.rotation.set(0,0,0);dummy.updateMatrix();ecoGreenMesh.setMatrixAt(i,dummy.matrix);
+    }
+    ecoGreenMesh.instanceMatrix.needsUpdate=true;profile.add(ecoGreenMesh);
+   }
    for(const sign of [-1,1]){
     const mastHeight=floors.length===1?top:top+.24;
     const accentHeight=floors.length===1?top*.92:top+.12;
-    beam(.12,mastHeight,.12,frame,sign*(half+.22),mastHeight/2,0);
-    beam(.035,accentHeight,.035,accent,sign*(half+.32),accentHeight/2,.08);
-    beam(maxFloorSize+.30,.035,.055,trim,0,top*.82,sign*(half+.26));
+    beam(.14,mastHeight,.14,frame,sign*(half+.24),mastHeight/2,0);
+    beam(.038,accentHeight,.038,accent,sign*(half+.36),accentHeight/2,.08);
+    beam(maxFloorSize+.34,.045,.06,trim,0,top*.82,sign*(half+.28));
    }
    if(!vipRoof){
-    const greenhouseMaterial=new THREE.MeshPhysicalMaterial({color:0x9bdac5,transparent:true,opacity:.21,roughness:.10,metalness:.08,clearcoat:1,depthWrite:false,side:THREE.DoubleSide});
+    // Light, airy glass botanical crown dome + tilted solar array panels on aluminum racks.
+    const greenhouseMaterial=new THREE.MeshPhysicalMaterial({color:0x8be2d0,transparent:true,opacity:.26,roughness:.08,metalness:.10,clearcoat:1,depthWrite:false,side:THREE.DoubleSide});
     const dome=new THREE.Mesh(new THREE.SphereGeometry(1,28,14,0,Math.PI*2,0,Math.PI/2),greenhouseMaterial);
-    dome.scale.set(1.42,.84,1.18);dome.position.set(0,top+.34,0);profile.add(dome);
-    if(floors.length>1)for(let i=0;i<12;i++){
-     const angle=i*Math.PI/6;
-     beam(.035,.88,.035,accent,Math.cos(angle)*1.12,top+.69,Math.sin(angle)*.92);
+    dome.scale.set(1.36,.82,1.14);dome.position.set(0,top+.30,0);profile.add(dome);
+    if(floors.length>1)for(let i=0;i<10;i++){
+     const angle=i*Math.PI/5;
+     beam(.036,.82,.036,accent,Math.cos(angle)*1.08,top+.62,Math.sin(angle)*.88);
     }
-    const ring=torus(1.27,.032,trim,0,top+.30,0);ring.rotation.x=Math.PI/2;
-    const solarCanopy=new THREE.InstancedMesh(unitBoxGeometry,makeMat(0x20485a,.2,.78),8);
-    for(let i=0;i<8;i++){
-     const x=-1.05+i*.30;const dummySolar=new THREE.Object3D();
-     dummySolar.position.set(x,top+.90,-.38);dummySolar.scale.set(.25,.035,.68);dummySolar.rotation.set(-.12,0,0);dummySolar.updateMatrix();solarCanopy.setMatrixAt(i,dummySolar.matrix);
+    const ring=torus(1.24,.036,gold,0,top+.30,0);ring.rotation.x=Math.PI/2;
+    const solarMat=makeMat(0x1f4f6d,.18,.82,{emissive:0x0f324a,emissiveIntensity:.24});
+    const solarCanopy=new THREE.InstancedMesh(unitBoxGeometry,solarMat,10);
+    for(let i=0;i<10;i++){
+     const row=i<5?0:1,col=i%5;
+     const dummySolar=new THREE.Object3D();
+     dummySolar.position.set(-1.32+col*.66,top+.46,row===0?-half*.56:half*.56);
+     dummySolar.scale.set(.54,.04,.64);dummySolar.rotation.set(row===0?-.22:.22,0,0);dummySolar.updateMatrix();solarCanopy.setMatrixAt(i,dummySolar.matrix);
     }
     solarCanopy.instanceMatrix.needsUpdate=true;profile.add(solarCanopy);
    }
   }else if(skin==="citadel"){
-   // Fortified corporate monolith: corner bastions, angled load-bearing buttresses and a crenellated parapet.
+   // Fortified corporate monolith: 4 massive corner bastions, heavy stiffening belts, ruby slits and crenellated fortress crown.
    const bastionHeight=top+(floors.length===1?.18:1.35);
    for(const x of [-1,1])for(const z of [-1,1]){
-    const px=x*(half+.36),pz=z*(half+.30);
-    cylinder(profile,.24,.48,bastionHeight,6,frame,px,bastionHeight/2,pz);
-    const armor=beam(.48,bastionHeight*.94,.34,trim,px,top*.48,pz,x*.21);
-    const slit=beam(.052,top*.70,.04,accent,px+x*.24,top*.48,pz+z*.17,x*.21);
-    slit.position.x+=x*.03;
-    cylinder(profile,.34,.40,.20,6,trim,px,top+.10,pz);
-    if(floors.length>1){const cap=new THREE.Mesh(new THREE.ConeGeometry(.35,.60,6),frame);cap.position.set(px,top+.50,pz);profile.add(cap);}
+    const px=x*(half+.40),pz=z*(half+.34);
+    cylinder(profile,.30,.56,bastionHeight,6,frame,px,bastionHeight/2,pz);
+    beam(.54,bastionHeight*.92,.40,trim,px,top*.46,pz,x*.16);
+    // Glowing vertical ruby armor slit recessed on outer bastion corner.
+    const slit=beam(.062,top*.72,.048,accent,px+x*.26,top*.48,pz+z*.22,x*.16);
+    if(slit)slit.position.x+=x*.03;
+    cylinder(profile,.40,.46,.22,6,trim,px,top+.10,pz);
+    // Fortress bastion cap with ruby accent ring.
+    if(floors.length>1){
+     const cap=new THREE.Mesh(new THREE.ConeGeometry(.42,.66,6),frame);cap.position.set(px,top+.54,pz);profile.add(cap);
+     const ring=torus(.39,.03,accent,px,top+.22,pz);ring.rotation.x=Math.PI/2;
+    }
    }
    for(const y of [top*.22,top*.49,top*.76]){
-    beam(maxFloorSize+1.18,.19,.18,trim,0,y,front+.14);
-    beam(maxFloorSize+1.18,.19,.18,trim,0,y,-front-.14);
-    beam(.18,.19,maxFloorSize+1.18,trim,side+.14,y,0);
-    beam(.18,.19,maxFloorSize+1.18,trim,-side-.14,y,0);
+    beam(maxFloorSize+1.26,.22,.22,trim,0,y,front+.15);
+    beam(maxFloorSize+1.26,.22,.22,trim,0,y,-front-.15);
+    beam(.22,.22,maxFloorSize+1.26,trim,side+.15,y,0);
+    beam(.22,.22,maxFloorSize+1.26,trim,-side-.15,y,0);
+    // Thin ruby stiffening accent line running across every armor belt.
+    beam(maxFloorSize+1.06,.032,.045,accent,0,y+.125,front+.24);
+    beam(maxFloorSize+1.06,.032,.045,accent,0,y+.125,-front-.24);
    }
    if(floors.length>1)for(let i=0;i<11;i++){
     const x=-half+.12+i*((maxFloorSize-.24)/10);
-    beam(.20,.52,.20,frame,x,top+.25,front+.08);
-    beam(.20,.52,.20,frame,x,top+.25,-front-.08);
+    beam(.24,.56,.22,frame,x,top+.28,front+.10);
+    beam(.24,.56,.22,frame,x,top+.28,-front-.10);
    }
    if(!vipRoof){
     const compactCrown=floors.length===1;
-    beam(maxFloorSize*.82,.18,maxFloorSize*.82,trim,0,top+.09,0);
-    cylinder(profile,.30,.38,compactCrown?.34:.92,8,frame,0,top+(compactCrown?.17:.72),0);
-    const crown=new THREE.Mesh(new THREE.ConeGeometry(.38,compactCrown?.42:.60,8),accent);crown.position.set(0,top+(compactCrown?.55:1.48),0);profile.add(crown);
+    beam(maxFloorSize*.86,.20,maxFloorSize*.86,trim,0,top+.10,0);
+    beam(maxFloorSize*.88,.045,maxFloorSize*.88,accent,0,top+.22,0);
+    cylinder(profile,.46,.58,compactCrown?.38:1.0,8,frame,0,top+(compactCrown?.19:.74),0);
+    const crown=new THREE.Mesh(new THREE.ConeGeometry(.46,compactCrown?.46:.72,8),accent);crown.position.set(0,top+(compactCrown?.62:1.58),0);profile.add(crown);
    }
   }
   // A unique corporate insignia sits on the central front elevation, never on a walkable floor.
@@ -6569,18 +6662,25 @@ function towerBuildOverview(mainStack=false,overviewMode=towerOverviewMode,inclu
     box(roofGroup,roofSize+.32,.42,.09,roof,0,roofY+.38,side*(halfSize+.16));
     box(roofGroup,.09,.42,roofSize+.32,roof,side*(halfSize+.16),roofY+.38,0);
    }
-   const helipad=new THREE.Mesh(new THREE.CircleGeometry(1.24,32),pad);helipad.rotation.x=-Math.PI/2;helipad.position.set(0,roofY+.15,0);roofGroup.add(helipad);
-    const ring=new THREE.Mesh(new THREE.TorusGeometry(1.02,.025,6,48),roofGold);ring.rotation.x=Math.PI/2;ring.position.set(0,roofY+.17,0);roofGroup.add(ring);animationPulseMaterials.push(roofGold);
-    const helipadHalo=new THREE.Mesh(new THREE.TorusGeometry(.78,.014,6,48),new THREE.MeshBasicMaterial({color:0x54d9d0,transparent:true,opacity:.88,blending:THREE.AdditiveBlending}));
+   const helipad=new THREE.Mesh(new THREE.CircleGeometry(1.24,32),pad);helipad.rotation.x=-Math.PI/2;helipad.position.set(0,roofY+.155,0);roofGroup.add(helipad);
+    roofGold.polygonOffset=true;roofGold.polygonOffsetFactor=-1;roofGold.polygonOffsetUnits=-1;
+    const ring=new THREE.Mesh(new THREE.TorusGeometry(1.02,.028,8,48),roofGold);ring.rotation.x=Math.PI/2;ring.position.set(0,roofY+.175,0);roofGroup.add(ring);animationPulseMaterials.push(roofGold);
+    const helipadHaloMat=new THREE.MeshBasicMaterial({color:0x54d9d0,transparent:true,opacity:.68,blending:THREE.AdditiveBlending,depthWrite:false});
+    helipadHaloMat.userData.lightLevels=[.28,.88];
+    const helipadHalo=new THREE.Mesh(new THREE.TorusGeometry(.78,.014,6,48),helipadHaloMat);
     helipadHalo.rotation.x=Math.PI/2;helipadHalo.position.set(0,roofY+.19,0);roofGroup.add(helipadHalo);
-    const hMat=makeMat(0xf5f2e7,.5,.1);
-    box(roofGroup,.15,.018,.95,hMat,-.24,roofY+.17,0);box(roofGroup,.15,.018,.95,hMat,.24,roofY+.17,0);box(roofGroup,.33,.018,.14,hMat,0,roofY+.17,0);
+    const hMat=makeMat(0xf5f2e7,.5,.1,{polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1});
+    box(roofGroup,.15,.018,.95,hMat,-.24,roofY+.175,0);box(roofGroup,.15,.018,.95,hMat,.24,roofY+.175,0);box(roofGroup,.33,.018,.14,hMat,0,roofY+.175,0);
     cylinder(roofGroup,.045,.09,1.42,8,roofGold,-1.96,roofY+.91,-halfSize*.61);
     cylinder(roofGroup,.012,.045,.78,8,roofGold,-1.96,roofY+2.01,-halfSize*.61);
     const antennaTip=new THREE.Mesh(new THREE.ConeGeometry(.055,.34,7),roofGold);antennaTip.position.set(-1.96,roofY+2.55,-halfSize*.61);roofGroup.add(antennaTip);
-    const rooftopBeacon=new THREE.Mesh(new THREE.SphereGeometry(.085,12,10),new THREE.MeshStandardMaterial({color:0xffe6bc,emissive:0x47d7cc,emissiveIntensity:2.1,metalness:.16,roughness:.18}));
+    const beaconMat=new THREE.MeshStandardMaterial({color:0xffe6bc,emissive:0x47d7cc,emissiveIntensity:2.1,metalness:.16,roughness:.18});
+    beaconMat.userData.lightLevels=[.9,2.4];
+    const rooftopBeacon=new THREE.Mesh(new THREE.SphereGeometry(.085,12,10),beaconMat);
     rooftopBeacon.position.set(-1.96,roofY+2.76,-halfSize*.61);roofGroup.add(rooftopBeacon);
-    const rooftopHalo=new THREE.Mesh(new THREE.TorusGeometry(.24,.012,6,40),new THREE.MeshBasicMaterial({color:0xffd58d,transparent:true,opacity:.85,blending:THREE.AdditiveBlending}));
+    const rooftopHaloMat=new THREE.MeshBasicMaterial({color:0xffd58d,transparent:true,opacity:.65,blending:THREE.AdditiveBlending,depthWrite:false});
+    rooftopHaloMat.userData.lightLevels=[.3,.9];
+    const rooftopHalo=new THREE.Mesh(new THREE.TorusGeometry(.24,.012,6,40),rooftopHaloMat);
     rooftopHalo.position.set(-1.96,roofY+2.5,-halfSize*.61);roofGroup.add(rooftopHalo);
     const markers=new THREE.InstancedMesh(new THREE.SphereGeometry(1,7,6),new THREE.MeshBasicMaterial({color:0xffffff}),12);
     const marker=new THREE.Object3D();
@@ -6671,12 +6771,26 @@ function towerBuildOverview(mainStack=false,overviewMode=towerOverviewMode,inclu
    }
    towerArchitectureProfile=buildTowerArchitectureProfile();
   }
+  if(!mainStack&&cityLight)cityLight.apply(root,cityEvening);
+  root.userData.archStats=measureTowerArchStats();
   root.updateMatrixWorld(true);
   towerOverviewShadowReady=false;
   threeCameraCacheKey="";
   requestThreeRender?.();
  };
+ const measureTowerArchStats=()=>{
+  const geometries=new Set(),materials=new Set();let meshes=0,instanced=0,instances=0;
+  root.traverse(node=>{
+   if(!node.isMesh)return;meshes++;
+   if(node.geometry)geometries.add(node.geometry);
+   const list=Array.isArray(node.material)?node.material:[node.material];
+   for(const mat of list)if(mat)materials.add(mat);
+   if(node.isInstancedMesh){instanced++;instances+=node.count||0;}
+  });
+  return {skin:String(state.towerSkinId||"standard"),floors:floors.length,meshes,instanced,instances,geometries:geometries.size,materials:materials.size};
+ };
  if(!mainStack&&cityLight)cityLight.apply(root,cityEvening);
+ root.userData.archStats=measureTowerArchStats();
  root.userData.animate=now=>{
   if(cityReducedMotion())return;
   if(cityEnvironment&&cityEnvironment.update){try{cityEnvironment.update(now);}catch(cityError){console.warn("Office City traffic animation stopped safely.",cityError);cityEnvironment.update=null;}}
