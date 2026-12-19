@@ -96,3 +96,14 @@ assert.ok(C.getPrestigeIncomeMultiplier(20) <= 2.3, "20 stars prestige multiplie
 assert.ok(C.getDevelopmentIncomeMultiplier(["stage3", "stage4", "stage5", "stage7", "stage8", "stage9", "stage10", "it", "media", "agency", "trade", "invest", "itservice", "itdev", "itinfra", "itsec", "mediaads", "mediastudio", "agencyteam", "agencylarge", "trademarket", "investportfolio"], 10) <= 1.6);
 
 console.log("EconomyConfig: dynamic pricing, sell rollback, anti-exploit, cross-floor count, legacy saves, upgrades and multipliers passed");
+
+// Browser bundles have no CommonJS require fallback.
+{
+  const vm=require("node:vm"),fs=require("node:fs");
+  const browser={window:{}};
+  for(const name of ["economy-config","building-floors","ipoSystem","office-growth","endgame-store"])
+    vm.runInNewContext(fs.readFileSync(require.resolve("../"+name+".js"),"utf8"),browser);
+  assert.deepEqual([...browser.window.OfficeBuildingFloors.COSTS], [...C.FLOOR_COSTS]);
+  assert.equal(browser.window.OfficeIPOSystem.MIN_CAPITAL,C.IPO_CONFIG.minCapital);
+  assert.equal(C.getDynamicObjectCost("desk",8),Math.round(550*1.22**8));
+}

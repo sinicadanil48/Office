@@ -1,8 +1,8 @@
 (function(root,factory){
- const api=factory();
+ const api=factory(root);
  if(typeof module!=="undefined"&&module.exports)module.exports=api;
  if(root)root.OfficeGrowth=api;
-})(typeof window!=="undefined"?window:globalThis,function(){
+})(typeof window!=="undefined"?window:globalThis,function(root){
  "use strict";
  const EconomyConfig=(typeof root!=="undefined"&&root&&root.OfficeEconomyConfig)||(typeof require==="function"?require("./economy-config.js"):null);
  const number=(v)=>Number.isFinite(Number(v))?Math.max(0,Number(v)):0;

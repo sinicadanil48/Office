@@ -20,37 +20,37 @@
   }
 
   // Dynamic exponential pricing & rebalanced base incomes for all buildable types.
-  // growthRate (r): 1.18–1.25 for income/utility stations, 1.08–1.14 for partitions/decor.
+  // growthRate (r): 1.16–1.22 for income/utility stations, 1.08–1.14 for partitions/decor.
   const OBJECT_ECONOMICS = Object.freeze({
     // Core workstations & leadership
-    desk: Object.freeze({ baseCost: 850, growthRate: 1.25, baseIncome: 4, prestige: 0, upgradeBaseMult: 2.0, upgradeGrowth: 1.85, upgradeIncomeStep: 0.12 }),
-    ceo: Object.freeze({ baseCost: 110000, growthRate: 1.25, baseIncome: 20, prestige: 45, upgradeBaseMult: 2.1, upgradeGrowth: 1.85, upgradeIncomeStep: 0.12 }),
-    manager: Object.freeze({ baseCost: 48000, growthRate: 1.25, baseIncome: 0, prestige: 0, upgradeBaseMult: 2.0, upgradeGrowth: 1.8, upgradeIncomeStep: 0 }),
-    reception: Object.freeze({ baseCost: 18000, growthRate: 1.22, baseIncome: 0, prestige: 0, upgradeBaseMult: 2.0, upgradeGrowth: 1.8, upgradeIncomeStep: 0 }),
-    sysadmin: Object.freeze({ baseCost: 22000, growthRate: 1.22, baseIncome: 2, prestige: 12, upgradeBaseMult: 2.0, upgradeGrowth: 1.8, upgradeIncomeStep: 0 }),
-    security: Object.freeze({ baseCost: 42000, growthRate: 1.24, baseIncome: 10, prestige: 30, upgradeBaseMult: 2.0, upgradeGrowth: 1.8, upgradeIncomeStep: 0 }),
-    server: Object.freeze({ baseCost: 18000, growthRate: 1.25, baseIncome: 9, prestige: 0, upgradeBaseMult: 2.0, upgradeGrowth: 1.85, upgradeIncomeStep: 0.12 }),
-    meeting: Object.freeze({ baseCost: 38000, growthRate: 1.24, baseIncome: 12, prestige: 20, upgradeBaseMult: 2.0, upgradeGrowth: 1.85, upgradeIncomeStep: 0.12 }),
+    desk: Object.freeze({ baseCost: 550, growthRate: 1.22, baseIncome: 5, prestige: 0, upgradeBaseMult: 1.65, upgradeGrowth: 1.72, upgradeIncomeStep: 0.12 }),
+    ceo: Object.freeze({ baseCost: 74800.0, growthRate: 1.19, baseIncome: 20, prestige: 45, upgradeBaseMult: 2.1, upgradeGrowth: 1.85, upgradeIncomeStep: 0.12 }),
+    manager: Object.freeze({ baseCost: 32600.0, growthRate: 1.19, baseIncome: 0, prestige: 0, upgradeBaseMult: 2.0, upgradeGrowth: 1.8, upgradeIncomeStep: 0 }),
+    reception: Object.freeze({ baseCost: 12200.0, growthRate: 1.16, baseIncome: 0, prestige: 0, upgradeBaseMult: 2.0, upgradeGrowth: 1.8, upgradeIncomeStep: 0 }),
+    sysadmin: Object.freeze({ baseCost: 15000.0, growthRate: 1.16, baseIncome: 2, prestige: 12, upgradeBaseMult: 2.0, upgradeGrowth: 1.8, upgradeIncomeStep: 0 }),
+    security: Object.freeze({ baseCost: 28600.0, growthRate: 1.18, baseIncome: 10, prestige: 30, upgradeBaseMult: 2.0, upgradeGrowth: 1.8, upgradeIncomeStep: 0 }),
+    server: Object.freeze({ baseCost: 12200.0, growthRate: 1.19, baseIncome: 9, prestige: 0, upgradeBaseMult: 1.65, upgradeGrowth: 1.72, upgradeIncomeStep: 0.12 }),
+    meeting: Object.freeze({ baseCost: 25800.0, growthRate: 1.18, baseIncome: 12, prestige: 20, upgradeBaseMult: 1.65, upgradeGrowth: 1.72, upgradeIncomeStep: 0.12 }),
 
     // IT specialization buildings
-    itservice: Object.freeze({ baseCost: 35000, growthRate: 1.25, baseIncome: 7, prestige: 8, upgradeBaseMult: 2.0, upgradeGrowth: 1.85, upgradeIncomeStep: 0.12 }),
-    itdev: Object.freeze({ baseCost: 95000, growthRate: 1.25, baseIncome: 14, prestige: 15, upgradeBaseMult: 2.0, upgradeGrowth: 1.85, upgradeIncomeStep: 0.12 }),
-    itinfra: Object.freeze({ baseCost: 260000, growthRate: 1.25, baseIncome: 24, prestige: 22, upgradeBaseMult: 2.1, upgradeGrowth: 1.85, upgradeIncomeStep: 0.12 }),
-    itsec: Object.freeze({ baseCost: 650000, growthRate: 1.25, baseIncome: 38, prestige: 30, upgradeBaseMult: 2.1, upgradeGrowth: 1.85, upgradeIncomeStep: 0.12 }),
+    itservice: Object.freeze({ baseCost: 23800.0, growthRate: 1.19, baseIncome: 7, prestige: 8, upgradeBaseMult: 1.65, upgradeGrowth: 1.72, upgradeIncomeStep: 0.12 }),
+    itdev: Object.freeze({ baseCost: 64600.0, growthRate: 1.19, baseIncome: 14, prestige: 15, upgradeBaseMult: 1.65, upgradeGrowth: 1.72, upgradeIncomeStep: 0.12 }),
+    itinfra: Object.freeze({ baseCost: 176800.0, growthRate: 1.19, baseIncome: 24, prestige: 22, upgradeBaseMult: 2.1, upgradeGrowth: 1.85, upgradeIncomeStep: 0.12 }),
+    itsec: Object.freeze({ baseCost: 442000.0, growthRate: 1.19, baseIncome: 38, prestige: 30, upgradeBaseMult: 2.1, upgradeGrowth: 1.85, upgradeIncomeStep: 0.12 }),
 
     // Specialization branch hubs
-    agency_studio: Object.freeze({ baseCost: 58000, growthRate: 1.22, baseIncome: 0, prestige: 0 }),
-    agency_project: Object.freeze({ baseCost: 36000, growthRate: 1.22, baseIncome: 0, prestige: 0 }),
-    agency_contract_hub: Object.freeze({ baseCost: 110000, growthRate: 1.24, baseIncome: 0, prestige: 0 }),
-    media_ads: Object.freeze({ baseCost: 32000, growthRate: 1.22, baseIncome: 0, prestige: 0 }),
-    media_studio: Object.freeze({ baseCost: 75000, growthRate: 1.23, baseIncome: 0, prestige: 0 }),
-    trade_terminal: Object.freeze({ baseCost: 48000, growthRate: 1.22, baseIncome: 0, prestige: 0 }),
-    invest_terminal: Object.freeze({ baseCost: 65000, growthRate: 1.22, baseIncome: 0, prestige: 0 }),
+    agency_studio: Object.freeze({ baseCost: 39400.0, growthRate: 1.16, baseIncome: 0, prestige: 0 }),
+    agency_project: Object.freeze({ baseCost: 24500.0, growthRate: 1.16, baseIncome: 0, prestige: 0 }),
+    agency_contract_hub: Object.freeze({ baseCost: 74800.0, growthRate: 1.18, baseIncome: 0, prestige: 0 }),
+    media_ads: Object.freeze({ baseCost: 21800.0, growthRate: 1.16, baseIncome: 0, prestige: 0 }),
+    media_studio: Object.freeze({ baseCost: 51000.0, growthRate: 1.17, baseIncome: 0, prestige: 0 }),
+    trade_terminal: Object.freeze({ baseCost: 32600.0, growthRate: 1.16, baseIncome: 0, prestige: 0 }),
+    invest_terminal: Object.freeze({ baseCost: 44200.0, growthRate: 1.16, baseIncome: 0, prestige: 0 }),
 
     // Amenities & needs
-    coffee: Object.freeze({ baseCost: 4200, growthRate: 1.22, baseIncome: 0, prestige: 0, upgradeBaseMult: 2.0, upgradeGrowth: 1.8, upgradeIncomeStep: 0 }),
-    foodmachine: Object.freeze({ baseCost: 6500, growthRate: 1.20, baseIncome: 0, prestige: 0 }),
-    watercooler: Object.freeze({ baseCost: 3200, growthRate: 1.20, baseIncome: 0, prestige: 0 }),
+    coffee: Object.freeze({ baseCost: 2900.0, growthRate: 1.16, baseIncome: 0, prestige: 0, upgradeBaseMult: 2.0, upgradeGrowth: 1.8, upgradeIncomeStep: 0 }),
+    foodmachine: Object.freeze({ baseCost: 4400.0, growthRate: 1.20, baseIncome: 0, prestige: 0 }),
+    watercooler: Object.freeze({ baseCost: 2200.0, growthRate: 1.20, baseIncome: 0, prestige: 0 }),
 
     // Partitions & doors (gentler scaling)
     wall_partition: Object.freeze({ baseCost: 1200, growthRate: 1.08, baseIncome: 0, prestige: 0 }),
@@ -72,44 +72,44 @@
   });
 
   // Physical building floors: 0 = Garage, 1..5 = Tower floors (5 = Penthouse)
-  const FLOOR_COSTS = Object.freeze([0, 2800, 80000, 6500000, 90000000, 600000000]);
+  const FLOOR_COSTS = Object.freeze([0, 2300, 48000, 1450000, 18000000, 72000000]);
 
   // Office tier expansion levels (FLOORS[0..4])
   const OFFICE_TIERS = Object.freeze([
     Object.freeze({ tier: 0, name: "Гараж", floorLabel: "ГАРАЖ · 10×10", gridSize: 5, reqPrestige: 0, cost: 0, incomeMult: 1.0, bonus: 0 }),
-    Object.freeze({ tier: 1, name: "Этаж 1 · Коворкинг", floorLabel: "ЭТАЖ 01 · 14×14", gridSize: 7, reqPrestige: 20, cost: 28000, incomeMult: 1.08, bonus: 8 }),
-    Object.freeze({ tier: 2, name: "Этаж 2 · Бизнес-центр", floorLabel: "ЭТАЖ 02 · 18×18", gridSize: 9, reqPrestige: 75, cost: 950000, incomeMult: 1.18, bonus: 18 }),
-    Object.freeze({ tier: 3, name: "Этаж 3 · IT-башня", floorLabel: "ЭТАЖ 03 · 22×22", gridSize: 11, reqPrestige: 200, cost: 24000000, incomeMult: 1.30, bonus: 30 }),
-    Object.freeze({ tier: 4, name: "Этаж 4 · Пентхаус", floorLabel: "ЭТАЖ 04 · ПЕНТХАУС · 26×26", gridSize: 13, reqPrestige: 500, cost: 220000000, incomeMult: 1.45, bonus: 45 })
+    Object.freeze({ tier: 1, name: "Этаж 1 · Коворкинг", floorLabel: "ЭТАЖ 01 · 14×14", gridSize: 7, reqPrestige: 20, cost: 15000, incomeMult: 1.08, bonus: 8 }),
+    Object.freeze({ tier: 2, name: "Этаж 2 · Бизнес-центр", floorLabel: "ЭТАЖ 02 · 18×18", gridSize: 9, reqPrestige: 75, cost: 350000, incomeMult: 1.18, bonus: 18 }),
+    Object.freeze({ tier: 3, name: "Этаж 3 · IT-башня", floorLabel: "ЭТАЖ 03 · 22×22", gridSize: 11, reqPrestige: 200, cost: 5500000, incomeMult: 1.30, bonus: 30 }),
+    Object.freeze({ tier: 4, name: "Этаж 4 · Пентхаус", floorLabel: "ЭТАЖ 04 · ПЕНТХАУС · 26×26", gridSize: 13, reqPrestige: 500, cost: 26000000, incomeMult: 1.45, bonus: 45 })
   ]);
 
   // Tech Tree / Development Map costs
   const DEVELOPMENT_COSTS = Object.freeze({
-    stage2: 450,
-    stage3: 1200,
-    stage4: 18000,
-    stage5: 120000,
-    stage6: 600000,
-    it: 75000,
-    media: 75000,
-    agency: 75000,
-    trade: 75000,
-    invest: 75000,
-    itservice: 45000,
-    itdev: 110000,
-    itinfra: 260000,
-    itsec: 600000,
-    mediaads: 50000,
-    mediastudio: 140000,
-    agencyteam: 50000,
-    agencylarge: 150000,
-    trademarket: 70000,
-    investportfolio: 110000,
-    vip_deals: 320000,
-    stage7: 2500000,
-    stage8: 12000000,
-    stage9: 65000000,
-    stage10: 450000000
+    stage2: 250,
+    stage3: 660,
+    stage4: 9900,
+    stage5: 66000,
+    stage6: 330000,
+    it: 41250,
+    media: 41250,
+    agency: 41250,
+    trade: 41250,
+    invest: 41250,
+    itservice: 24750,
+    itdev: 60500,
+    itinfra: 143000,
+    itsec: 330000,
+    mediaads: 27500,
+    mediastudio: 77000,
+    agencyteam: 27500,
+    agencylarge: 82500,
+    trademarket: 38500,
+    investportfolio: 60500,
+    vip_deals: 176000,
+    stage7: 375000,
+    stage8: 1800000,
+    stage9: 9750000,
+    stage10: 67500000
   });
 
   // Flattened additive development income bonuses (max ~+55% instead of +125%)
@@ -196,7 +196,7 @@
 
   const OFFLINE_CONFIG = Object.freeze({
     maxMs: 28800000, // 8h cap
-    rate: 0.25
+    rate: 0.35
   });
 
   const TRAINING_CONFIG = Object.freeze({
@@ -208,7 +208,7 @@
   });
 
   const IPO_CONFIG = Object.freeze({
-    minCapital: 1500000000,
+    minCapital: 155000000,
     cycleMultiplier: 6,
     maxStartCapital: 100000,
     baseStartCapital: 2500,
@@ -224,7 +224,7 @@
   });
 
   function getObjectConfig(typeId) {
-    return OBJECT_ECONOMICS[typeId] || { baseCost: 1000, growthRate: 1.18, baseIncome: 0, prestige: 0, upgradeBaseMult: 1.8, upgradeGrowth: 1.72, upgradeIncomeStep: 0.12 };
+    return OBJECT_ECONOMICS[typeId] || { baseCost: 700.0, growthRate: 1.18, baseIncome: 0, prestige: 0, upgradeBaseMult: 1.8, upgradeGrowth: 1.72, upgradeIncomeStep: 0.12 };
   }
 
   // Counts owned objects of `typeId` across ALL floors safely (no extra save counter needed).
@@ -259,12 +259,12 @@
     return Math.max(1, Math.floor((Number(price) || 0) * (1 - d)));
   }
 
-  // Dynamic purchase cost C(n) = roundPrice(C0 * r^n), then discount.
+  // Dynamic purchase cost C(n) = round(C0 * r^n), then discount.
   function getDynamicObjectCost(typeId, ownedCount, discount) {
     const cfg = getObjectConfig(typeId);
     const n = Math.max(0, Math.floor(Number(ownedCount) || 0));
     const raw = cfg.baseCost * Math.pow(cfg.growthRate, n);
-    const rounded = roundPrice(raw);
+    const rounded = Math.round(raw);
     return discount ? applyDiscount(rounded, discount) : rounded;
   }
 
@@ -364,7 +364,23 @@
     return total;
   }
 
+  // Shared tap quote for the headless player and the live HUD.
+  const stations = new Set(["server","sysadmin","itservice","itdev","itinfra","itsec","security",
+    "agency_studio","agency_project","agency_contract_hub","media_ads","media_studio","trade_terminal","invest_terminal"]);
+  const clicker = {
+    quote(levels, income, objects, floors, prestige) {
+      const power = levels.power || 0;
+      const departments = Math.min(30,objects.filter(o=>stations.has(o.type)).length);
+      const tower = Math.min(15,3*floors);
+      const reputation = Math.min(15,Math.floor(prestige/25));
+      const rate = .30 + power*.015;
+      const normal = (0.65 + power*.2 + Math.max(0,income)*rate)*(1+(departments+tower+reputation)/100);
+      return { normal, rate, departments, tower, reputation };
+    }
+  };
+
   return {
+    clicker,
     REFUND_RATE,
     OBJECT_ECONOMICS,
     FLOOR_COSTS,

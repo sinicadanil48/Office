@@ -8,10 +8,11 @@ const Growth = require("../office-growth.js");
 const IPO = require("../ipoSystem.js");
 const Store = require("../endgame-store.js");
 
-const SIM_DAYS = Number(process.env.SIM_DAYS || 45);
-const MODE = process.env.SIM_MODE || "realistic"; // "realistic" = 4h active + 8h offline cap/day | "active" = 24/7 optimal active
-const ACTIVE_HOURS_PER_DAY = MODE === "active" ? 24 : 4;
-const OFFLINE_HOURS_PER_DAY = MODE === "active" ? 0 : 8; // capped at 8h per day
+const SIM_DAYS = Number(process.env.SIM_DAYS || 90);
+const MODE = process.env.SIM_MODE || "active";
+const ACTIVE_HOURS_PER_DAY = MODE==="active" ? 2 : .5;
+const OFFLINE_HOURS_PER_DAY = Math.min(24-ACTIVE_HOURS_PER_DAY,EconConfig.OFFLINE_CONFIG.maxMs/3600000);
+const Clicker=EconConfig.clicker;
 
 const CONTRACT_POOL = [
   { title: "Обслуживание сети", req: "stage2" },
@@ -420,7 +421,7 @@ function runDecisions(state, nowMs, simSec, milestones) {
   // Evaluate upgrading existing objects
   const seenUp = new Set();
   for (const o of allObjects(state)) {
-    if (!["desk", "server", "meeting", "ceo", "itservice", "itdev", "itinfra", "itsec"].includes(o.type)) continue;
+    if (o.type !== "desk") continue;
     const lvl = o.level || 1;
     if (lvl >= 6) continue;
     const key = `${o.type}:${lvl}`;
@@ -448,6 +449,7 @@ function runDecisions(state, nowMs, simSec, milestones) {
       state.balance -= best.cost;
       if (best.kind === "buy") {
         placeOnFloor(state, best.floorId, best.type);
+        if(best.type==="desk")record("desk"+countType(state,"desk"));
       } else {
         best.obj.level = (best.obj.level || 1) + 1;
         best.obj.baseBonus = (best.obj.baseBonus || 0) + EconConfig.getUpgradeIncomeDelta(best.obj.type);
@@ -475,12 +477,17 @@ function simulate() {
 
     // Active play window in 15s ticks (60s ticks after day 2 for speed)
     const activeSec = ACTIVE_HOURS_PER_DAY * 3600;
-    const step = day < 2 ? 15 : 60;
+    const step = day===0 ? 15 : 60;
     let elapsedActive = 0;
     while (elapsedActive < activeSec) {
       const inc = computeIncomePerSecond(state, nowMs);
-      state.balance += inc * step;
-      state.totalEarned += inc * step;
+      // A 15-second burst at two taps/s every 30s for 10 minutes, then every minute,
+      // then one burst per five minutes. Base level, no crits, full recovery.
+      const period=simSec<600?30:day===0?60:300;
+      const taps=MODE==="active" && Clicker && elapsedActive%period===0 ? 30 : 0;
+      const extra=taps ? taps*Clicker.quote({},inc,allObjects(state),state.buildingFloors.length-1,totalPrestige(state)).normal : 0;
+      state.balance += inc * step + extra;
+      state.totalEarned += inc * step + extra;
       if (state.developmentProgress.includes("vip_deals") && state.buildingFloors.some(f => f.id === 1) && nowMs >= state.nextVipAt) {
         const vipReward = inc * EconConfig.VIP_CONFIG.incomeSeconds;
         state.balance += vipReward;
@@ -488,10 +495,11 @@ function simulate() {
         state.prestige += EconConfig.VIP_CONFIG.prestigeReward;
         state.nextVipAt = nowMs + EconConfig.VIP_CONFIG.cooldownMs;
       }
-      runDecisions(state, nowMs, simSec, milestones);
       nowMs += step * 1000;
       simSec += step;
       elapsedActive += step;
+      runDecisions(state, nowMs, simSec, milestones);
+      if(milestones.ipo_1 && milestones.all_dev_nodes)return {state,milestones,simSec};
     }
 
     // Offline window (8h cap at OFFLINE_CONFIG.rate)
@@ -501,9 +509,9 @@ function simulate() {
       const gain = inc * offlineSec * EconConfig.OFFLINE_CONFIG.rate;
       state.balance += gain;
       state.totalEarned += gain;
-      nowMs += offlineSec * 1000;
-      simSec += offlineSec;
-      runDecisions(state, nowMs, simSec, milestones);
+      const away = 86400-activeSec;
+      nowMs += away * 1000;
+      simSec += away;
     }
 
     if (milestones.ipo_1 && milestones.all_dev_nodes) break;
@@ -517,6 +525,7 @@ console.log(`\n=== Economy Simulation (${MODE}, ${ACTIVE_HOURS_PER_DAY}h active 
 const labels = [
   ["dev_stage2", "Tech: Этап II (Контракты)"],
   ["dev_stage3", "Tech: Этап III (Коворкинг)"],
+  ["desk1","Стол 1"],["desk2","Стол 2"],["desk3","Стол 3"],
   ["floor_01", "Гараж → Этаж 01"],
   ["tier_1", "Офис Tier 1 (Коворкинг)"],
   ["floor_02", "Этаж 02"],
@@ -533,7 +542,7 @@ const labels = [
   ["all_dev_nodes", "Tech: ВСЕ узлы развития"],
   ["ipo_1", "1-е IPO (Пентхаус + мин. капитал)"]
 ];
-for (const [key, label] of labels) {
+for (const [key, label] of labels.sort(([a],[b])=>(milestones[a]?.sec??Infinity)-(milestones[b]?.sec??Infinity))) {
   const m = milestones[key];
   if (m) {
     console.log(`${label.padEnd(36)} | ${formatTime(m.sec).padEnd(20)} | $/с: ${m.income.toFixed(1).padStart(9)} | desks: ${String(m.desks).padStart(2)} | bal: $${Math.round(m.balance).toLocaleString("en-US")}`);

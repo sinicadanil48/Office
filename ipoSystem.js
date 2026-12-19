@@ -1,8 +1,8 @@
 (function(root,factory){
- const api=factory();
+ const api=factory(root);
  if(typeof module!=="undefined"&&module.exports)module.exports=api;
  if(root)root.OfficeIPOSystem=api;
-})(typeof window!=="undefined"?window:globalThis,function(){
+})(typeof window!=="undefined"?window:globalThis,function(root){
  "use strict";
  const EconomyConfig=(typeof root!=="undefined"&&root&&root.OfficeEconomyConfig)||(typeof require==="function"?require("./economy-config.js"):null);
  const IPO_CFG=(EconomyConfig&&EconomyConfig.IPO_CONFIG)||{minCapital:75000000,cycleMultiplier:6,maxStartCapital:100000,baseStartCapital:2500,starStartCapital:2500,cycleStartCapital:1500,furnitureValNorm:2500000,operatingPerkRate:0.04};
