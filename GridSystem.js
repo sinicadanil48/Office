@@ -1,12 +1,13 @@
 (function () {
   "use strict";
+  if(typeof module!=="undefined"&&module.exports)require("./office-contacts");
+  const contacts=globalThis.OfficeContacts;
 
   const key = (x, z) => `${x}:${z}`;
   const WALL_TYPES = new Set(["wall_partition","wall_partition_small","wall_door","glass_partition_1","glass_partition_2","glass_wall_door"]);
   const isWall = wall => !!wall && WALL_TYPES.has(wall.type);
   const isDoorWall = wall => !!wall && (wall.type === "wall_door" || wall.type === "glass_wall_door");
-  const wallLength = wall => wall?.type === "wall_partition_small" || wall?.type === "glass_partition_1" ? 0.5 : 1;
-
+  const wallLength = wall => contacts.models[wall?.type]?.footprint.w ?? 1;
   class OfficeSubGridSystem {
     constructor(size = 5) {
       this.size = size;
@@ -109,80 +110,13 @@
     }
 
     _entries(type, r, rotation) {
-      const out = [];
-      const rot = ((Number(rotation) || 0) % 4 + 4) % 4;
-
-      if (
-        type === "desk" ||
-        type === "sysadmin" ||
-        type === "ceo" ||
-        type === "manager" ||
-        type === "security" ||
-        type === "reception" ||
-        type === "coffee" ||
-        type === "foodmachine" ||
-        type === "watercooler" ||
-        type === "itservice" ||
-        type === "itdev" ||
-        type === "itinfra" ||
-        type === "itsec" ||
-        type === "agency_studio" ||
-        type === "agency_project" ||
-        type === "agency_contract_hub" ||
-        type === "media_ads" ||
-        type === "media_studio" ||
-        type === "trade_terminal" ||
-        type === "invest_terminal"
-      ) {
-        const base =
-          type === "ceo"
-            ? [0, -1]
-            : [0, 1];
-        const dirs = [
-          [0, 1],
-          [1, 0],
-          [0, -1],
-          [-1, 0],
-        ];
-        const dir = base[1] > 0 ? dirs[rot] : dirs[(rot + 2) % 4];
-        const kind =
-          type === "desk" ||
-          type === "sysadmin" ||
-          type === "ceo" ||
-          type === "manager" ||
-          type === "security" ||
-          type === "reception" ||
-          type === "itservice" ||
-          type === "itdev" ||
-          type === "itinfra" ||
-          type === "itsec" ||
-          type === "agency_studio" ||
-          type === "agency_project" ||
-          type === "agency_contract_hub" ||
-          type === "media_ads" ||
-          type === "media_studio" ||
-          type === "trade_terminal" ||
-          type === "invest_terminal"
-            ? "work"
-            : type === "coffee"
-              ? "coffee"
-              : "relax";
-
-        const addEntrySide = (d) => {
-          if (d[0] === 0) {
-            const z = d[1] > 0 ? r.z + r.h : r.z - 1;
-            for (let x = r.x; x < r.x + r.w; x++) out.push({ x, z, type: kind });
-          } else {
-            const x = d[0] > 0 ? r.x + r.w : r.x - 1;
-            for (let z = r.z; z < r.z + r.h; z++) out.push({ x, z, type: kind });
-          }
-        };
-
-        addEntrySide(dir);
-      }
-      // A seated team never walks around all six chairs. Social approaches
-      // are chosen dynamically by getApproachCells from the free perimeter.
-      return out;
+      const model=contacts.models[type];
+      if(!model)return [];
+      const angle=(Number(rotation)||0)*Math.PI/2,c=Math.round(Math.cos(angle)),s=Math.round(Math.sin(angle));
+      return model.approachTiles.map(a=>({
+        x:Math.floor(r.x+r.w/2+2*(a.x*c+a.z*s)),
+        z:Math.floor(r.z+r.h/2+2*(a.z*c-a.x*s)),type:model.accessKind
+      }));
     }
 
     _passages() {

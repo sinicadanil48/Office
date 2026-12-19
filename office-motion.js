@@ -1,6 +1,7 @@
 // The old pose library supplies acting, this pass solves support, reach and timing.
 // All scratch storage belongs to a single rig and is reused between ticks.
 window.OfficeMotion=(()=>{
+ const {leg,upper,forearm,pelvis:baseHeight,hipOffset,shoulder}=OfficeContacts.RIG;
  const gestures={
   desk:[9,.012,.02],ceo:[5,.02,.08],manager:[4,.04,.14],security:[2,.024,.33],
   sysadmin:[7,.028,.12],agency_studio:[3,.036,.26],agency_project:[5,.03,.19],
@@ -13,12 +14,12 @@ window.OfficeMotion=(()=>{
  const media=typeof matchMedia==='function'?matchMedia('(prefers-reduced-motion: reduce)'):null;
  const clamp=x=>Math.min(1,Math.max(0,x));
  function reach(arm,z,down,pitch){
-  const elbow=Math.acos(Math.max(-1,Math.min(1,(z*z+down*down-.1*.1-.105*.105)/(.21*.1))));
-  arm.shoulder.rotation.x=-Math.atan2(z,down)+Math.atan2(.105*Math.sin(elbow),.10+.105*Math.cos(elbow))-pitch;
+  const elbow=Math.acos(Math.max(-1,Math.min(1,(z*z+down*down-upper*upper-forearm*forearm)/(2*upper*forearm))));
+  arm.shoulder.rotation.x=-Math.atan2(z,down)+Math.atan2(forearm*Math.sin(elbow),upper+forearm*Math.cos(elbow))-pitch;
   arm.elbow.rotation.x=-elbow;
   arm.hand.rotation.x=-Math.PI/2-arm.shoulder.rotation.x+elbow-pitch;
  }
- function install(root,cup,food,pen,officeSettings){
+ function install(root,cup,food,pen,reduced){
   const data=root.userData,base=data.update,{pelvis,torso,neck,head,left,right,legs}=data.rig;
   const joints=[torso,neck,head,left.shoulder,left.elbow,left.hand,right.shoulder,right.elbow,right.hand];
   const prev=new Float64Array(joints.length*3),world=new THREE.Vector3();
@@ -26,7 +27,7 @@ window.OfficeMotion=(()=>{
   data.react=positive=>{react=.74;mood=positive?1:-1};
   data.update=now=>{
    const first=stamp<0,dt=first?0:Math.min(.05,Math.max(0,now-stamp));stamp=now;
-   const still=media?.matches||officeSettings.reduceMotion;
+   const still=media?.matches||reduced();
    const state=data.state,chair=seated.has(state),walk=state==='walk';
    if(!still)time+=dt;
    root.getWorldPosition(world);
@@ -37,9 +38,11 @@ window.OfficeMotion=(()=>{
    speed+=((travel>.0001?1:0)-speed)*(1-Math.exp(-22*dt));
    sit=first||still?Number(chair):clamp(sit+(chair?1:-1)*dt*4.5);
    const bend=sit*sit*(3-2*sit),mix=still||first?1:1-Math.exp(-24*dt);
+   data.rising=!chair&&sit>0;
+   if(data.chair)data.chair.position.x=.292*(1-bend);
    for(let i=0;i<joints.length;i++)joints[i].rotation.set(0,0,0);
    if(pen)pen.visible=false;
-   if(data.meetingHands){left.hand.position.set(0,-.105,0);right.hand.position.set(0,-.105,0)}
+   if(data.meetingHands){left.hand.position.set(0,-forearm,0);right.hand.position.set(0,-forearm,0)}
    if(state==='idle'||state==='wait'){
     torso.rotation.x=.014*Math.sin(time*2);
     head.rotation.y=.23*Math.sin(time*.96+data.phase);
@@ -63,8 +66,8 @@ window.OfficeMotion=(()=>{
     head.rotation.y+=(gesture?.[2]||.1)*Math.sin(v*.42);
    }else if((state==='sit'||state==='manager_work'||state==='work_sit'||state==='reception_work'||state==='meeting_tablet'||state==='meeting_note')&&data.contact){
     const a=data.contact,pitch=torso.rotation.x;
-    const dz=Math.abs(a.hand.z-a.z)-.19*Math.sin(pitch);
-    const down=a.y+(chair?.03:OfficeContacts.HIP)+.03+.19*Math.cos(pitch)-a.hand.y;
+    const dz=Math.abs(a.hand.z-a.z)-shoulder*Math.sin(pitch);
+    const down=a.y+(chair?baseHeight:OfficeContacts.HIP)+baseHeight+shoulder*Math.cos(pitch)-a.hand.y;
     reach(left,dz,down-.009*Math.max(0,Math.sin(v)),pitch);
     reach(right,dz,down-.012*Math.max(0,Math.cos(v)),pitch);
     if(station==='ceo'||station==='agency_contract_hub')right.shoulder.rotation.y+=.21*Math.sin(v);
@@ -95,9 +98,9 @@ window.OfficeMotion=(()=>{
    for(let i=0;i<2;i++){
     const l=legs[i],u=(phase+i*.5)%1,advance=(u<.5?.08-u*.32:(u-.5)*.32-.08)*stride;
     const raise=u>.5?.034*Math.sin((u-.5)*Math.PI*2)*stride:0;
-    const length=.24-drop-raise;
-    const flex=Math.acos(clamp(Math.hypot(length,advance)/.24));
-    l.hip.position.y=-.02*(1-bend);
+    const length=2*leg-drop-raise;
+    const flex=Math.acos(clamp(Math.hypot(length,advance)/(2*leg)));
+    l.hip.position.y=-hipOffset*(1-bend);
     l.hip.rotation.x=-(Math.atan2(advance,length)+flex)*(1-bend)-Math.acos(1-bend);
     l.knee.rotation.x=2*flex*(1-bend)+Math.acos(1-bend);
     l.foot.rotation.x=-l.hip.rotation.x-l.knee.rotation.x;

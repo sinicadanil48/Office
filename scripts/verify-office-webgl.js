@@ -1,0 +1,86 @@
+// Optional integration test. Install Playwright and set CHROMIUM_PATH for a system browser.
+// Inject only the test functions into the local copy. No player session or backend is used.
+const {chromium}=require('playwright');
+const fs=require('node:fs');
+const path=require('node:path');
+const assert=require('node:assert/strict');
+
+function scenario(){
+ const samples=[],routes=[];
+ const capture=view=>{
+  stopThreeRenderLoop();
+  renderThreeScene();
+  const {memory,render}=threeRenderer.info;
+  samples.push({view,city:towerOverviewActive,floor:activeFloorId,frame:render.frame,
+   calls:render.calls,triangles:render.triangles,geometries:memory.geometries,
+   textures:memory.textures,dpr:threeRenderer.getPixelRatio()});
+ };
+ const obj=(type,x,y,rot=0)=>({type,x,y,rot,level:1,id:type+x+y});
+ go('floor');floorPageActive=true;
+ state.layout=[obj('desk',1,1),obj('coffee',3,1)];
+ rebuildThreeScene();resizeThree();capture('garage');
+ for(let i=0;i<2;i++){
+  const result=OfficeBuildingFloors.purchase({floors:buildingFloors,floorLayouts,currentGridSize:gridSize,balance:1e12});
+  buildingFloors=state.buildingFloors=result.floors;
+  floorLayouts=state.floorLayouts=result.floorLayouts;
+ }
+ floorLayouts[1]=[obj('desk',1,1),obj('meeting',3,1),obj('sysadmin',1,4),obj('coffee',4,4)];
+ floorLayouts[2]=[obj('ceo',2,3),obj('server',4,2),obj('security',1,1)];
+ state.doorSetupCompleted=true;
+ for(let i=0;i<3;i++){
+  switchBuildingFloor(1);capture('office');
+  openTowerOverview();capture('city');
+  closeTowerOverview();capture('back');
+  switchBuildingFloor(2);capture('second');
+ }
+ switchBuildingFloor(1);stopThreeRenderLoop();
+ for(const type of ['coffee','watercooler','foodmachine'])for(let rot=0;rot<4;rot++){
+  const desk=obj('desk',1,2);
+  state.layout=[desk,obj(type,4,2,rot)];rebuildThreeScene();
+  const c=threeOfficeControllers.get(desk),machine=threeFurnitureGroup.children.find(g=>g.userData.object?.type===type);
+  c.stationWait=999;c.socialCooldown=999;
+  if(type==='coffee')c.queueForCoffee(machine);else c.beginNeed(type);
+  const phases=new Set(),base=performance.now()/1000;
+  for(let i=0;i<1200;i++){
+   c.update(.033,base+.033*i);phases.add(c.phase);
+   if(c.phase==='working')break;
+  }
+  routes.push({type,rot,phases:[...phases],error:c.character.position.distanceTo(c.deskGroup.userData.seatLocalPos)});
+ }
+ return {samples,routes};
+}
+
+async function run(){
+ const root=path.resolve(__dirname,'..');
+ const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH,args:['--enable-unsafe-swiftshader','--use-angle=swiftshader']});
+ try{
+  const page=await browser.newPage({viewport:{width:390,height:844},deviceScaleFactor:1});
+  const errors=[];
+  page.on('pageerror',e=>errors.push(e.message));
+  const html=fs.readFileSync(path.join(root,'index.html'),'utf8').replace('const $=id=>document.getElementById(id);',
+   match=>match+'\nwindow.verifyOffice='+scenario.toString()+';');
+  await page.route('**/*',route=>{
+   const url=new URL(route.request().url());
+   if(url.pathname.endsWith('/three.min.js'))return route.fulfill({path:path.join(path.dirname(require.resolve('three')),'three.min.js')});
+   if(url.origin!=='http://local.test')return route.abort();
+   if(url.pathname==='/index.html')return route.fulfill({contentType:'text/html',body:html});
+   if(!/^\/[\w.-]+\.(js|css)$/.test(url.pathname))return route.abort();
+   return route.fulfill({path:path.join(root,url.pathname)});
+  });
+  await page.goto('http://local.test/index.html',{timeout:120000,waitUntil:'domcontentloaded'});
+  const {samples,routes}=await page.evaluate(()=>window.verifyOffice());
+  console.table(samples);console.table(routes);
+  assert.deepEqual(errors,[]);
+  for(const [i,s] of samples.entries()){
+   assert.ok(s.calls>0&&s.triangles>0&&s.dpr<=2);
+   assert.equal(s.city,s.view==='city');
+   if(i)assert.ok(s.frame>samples[i-1].frame);
+   if(i>=5)for(const key of ['geometries','textures'])assert.ok(s[key]<=samples[i-4][key],s.view+' '+key);
+  }
+  for(const r of routes){
+   assert.ok(r.phases.includes(r.type==='coffee'?'drinking':'needPause'));
+   assert.equal(r.phases.at(-1),'working');assert.ok(r.error<1e-5);
+  }
+ }finally{await browser.close()}
+}
+run().catch(e=>{console.error(e);process.exitCode=1});

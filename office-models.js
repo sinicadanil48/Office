@@ -55,7 +55,7 @@ window.OfficeModels = (() => {
   if(!designs[type]||!root.visible)return;
   const [accent,id]=designs[type], kit=batch(root),B=kit.box;
   // Rear service spine with a dimensional, double-faced department emblem.
-  B(-.29,.48,-.36,.034,.95,.05,ink);
+  B(-.29,.48,-.36,.034,.96,.05,ink);
   B(-.29,.84,-.36,.045,.11,.06,accent);
   B(-.29,1,-.36,.37,.24,.055,ink);
   B(-.29,.886,-.36,.37,.018,.065,accent);
@@ -75,78 +75,6 @@ window.OfficeModels = (() => {
    case 'network':mark(0,.058,.07,.052);mark(0,0,.21,.019);for(const x of [-.1,0,.1])mark(x,-.047,.046,.054);break;
    case 'rack':for(const y of [-.06,0,.06]){mark(0,y,.24,.033,ivory);mark(.137,y,.02,.025)}break;
    case 'tools':for(const s of [-1,1]){mark(0,0,.22,.031,brass,s*.69);mark(s*.09,.065,.063,.045,ivory,s*.69)}break;
-  }
-  // Department-specific equipment shares the emblem's buffer and footprint.
-  // Mount high props at the back, leaving the interaction edge free.
-  const pillar=(x,h)=>B(x,h/2,-.394,.031,h,.041,ink);
-  const rail=(width,y)=>B(0,y,-.398,width,.033,.052,accent);
-  switch(id){
-   case 'market':
-   case 'gold':{
-    const prices=id==='market'?[3,6,4,8,7,9,6,8]:[2,2,3,4,5,6,7,9];
-    pillar(.37,.95);B(.154,.89,-.39,.53,.27,.039,ink);
-    prices.forEach((v,i)=>{
-     const x=-.067+.063*i,up=!i||v>=prices[i-1],h=v*.023;
-     if(id==='market'){
-      B(x,.78+h,-.39,.009,.088,.05,up?mint:rose);
-      B(x,.78+h,-.39,.038,.046,.054,up?mint:rose);
-     }else B(x,.77+h/2,-.39,.046,h,.053,brass);
-    });
-    break;
-   }
-   case 'camera':
-    pillar(.34,.98);
-    B(.34,.98,-.31,.157,.115,.267,ivory);
-    B(.34,.98,-.161,.12,.099,.037,ink);
-    B(.34,.98,-.137,.052,.052,.018,sky);break;
-   case 'slate':
-   case 'play':
-    // Studio lighting truss and illuminated REC tally.
-    for(const s of [-1,1]){
-     const x=s*(id==='slate'?.81:.39);
-     pillar(x,1.04);B(x,.99,-.304,.136,.154,.12,ink);
-     B(x,.99,-.237,.119,.131,.021,ivory);
-    }
-    rail(id==='slate'?1.66:.83,1.08);B(.17,1.11,-.398,.161,.051,.056,rose);break;
-   case 'board':
-   case 'papers':
-    pillar(.78,.93);B(.48,.78,-.412,.69,.411,.044,id==='board'?ivory:ink);
-    for(let i=0;i<4;i++){
-     const x=.24+i*.16;
-     if(id==='board'){
-      for(let j=0;j<=i%3;j++)B(x,.913-j*.113,-.41,.119,.08,.063,[brass,sky,rose,mint][i]);
-     }else{
-      B(x,.78,-.41,.124,.246,.059,ivory);
-      for(let j=0;j<3;j++)B(x,.856-j*.043,-.41,.091,.012,.07,ink);
-      B(x+.027,.705,-.41,.046,.04,.074,rose);
-     }
-    }break;
-   case 'horn':
-    pillar(.35,.91);
-    for(let i=0;i<6;i++)B(.35,.91,-.38+i*.036,.083+i*.039,.084+i*.032,.038,i===5?brass:ivory);
-    B(.35,.91,-.174,.207,.19,.021,ink);break;
-   case 'code':
-    pillar(.36,.88);B(.235,.844,-.414,.341,.315,.042,ink);
-    for(let i=0;i<8;i++)B(.17+.023*(i%3),.95-i*.031,-.414,.104+.039*(i%4),.013,.051,[mint,rose,sky][i%3]);break;
-   case 'network':
-   case 'rack':
-   case 'lock':
-    for(const x of [-.399,.399])pillar(x,1.032);
-    rail(.824,1.034);
-    for(let i=0;i<5;i++){
-     const x=.02+i*.075;
-     if(id==='network')kit.drum(x,1.04,-.394,.014,.01,i%2?.13:.075,sky);
-     else B(x,1.054,-.394,.045,.032,.066,id==='lock'&&i<2?rose:mint);
-    }
-    break;
-   case 'tools':
-   case 'cross':
-    pillar(.32,.89);B(.21,.801,-.398,.43,.239,.045,ink);
-    for(let i=0;i<5;i++){
-     const x=.05+i*.078;
-     B(x,.836,-.398,.021,.135,.06,ivory);
-     B(x,.744,-.398,.046,.086,.073,i%2?accent:rose);
-    }
   }
   const sign=kit.finish();
   sign.material.emissive.set(accent);

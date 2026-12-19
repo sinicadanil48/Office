@@ -1,5 +1,7 @@
 (function (root) {
   "use strict";
+  if(typeof module!=="undefined"&&module.exports)require("./office-contacts");
+  const contacts=globalThis.OfficeContacts;
 
   const WALL_TYPES = new Set([
     "wall_partition",
@@ -28,14 +30,14 @@
   const AGENT_WALL_PAD = 0.06;
   const AGENT_FURNITURE_PAD = 0.105;
   const AGENT_ROOM_PAD = 0.12;
-  const DOOR_OPENING_HALF = globalThis.OfficeContacts?.DOOR_HALF ?? .34;
+  const DOOR_OPENING_HALF = contacts.DOOR_HALF;
 
   const isWallType = (type) => WALL_TYPES.has(String(type || ""));
   const isDoorWallType = (type) => DOOR_WALL_TYPES.has(String(type || ""));
   const isWallDecorType = (type) => DECOR_NON_FLOOR_TYPES.has(String(type || ""));
 
   function wallSegmentLength(wall) {
-    return wall?.type === "wall_partition_small" || wall?.type === "glass_partition_1" ? 0.5 : 1.0;
+    return contacts.models[wall?.type]?.footprint.w ?? 1;
   }
 
   function wallSegmentInfo(wall) {
@@ -166,39 +168,7 @@
     if (!o) return null;
     if (o._placementBounds) return o._placementBounds;
     if (isWallDecorType(o.type)) return null;
-    const t = String(o.type || "");
-    if(globalThis.OfficeContacts?.models[t])return globalThis.OfficeContacts.bounds(o);
-    const small = {
-      watercooler: [0.5, 0.5],
-      plant_monstera: [0.5, 0.5],
-      plant_cactus: [0.5, 0.5],
-      plant_palm: [0.5, 0.5],
-      foodmachine: [1, 0.5],
-      bookshelf: [1, 0.5],
-    };
-    const fp = small[t];
-    if (fp) {
-      const rotated = ((Number(o.rot) || 0) % 2) !== 0;
-      return {
-        x: Number(o.x) || 0,
-        y: Number(o.y) || 0,
-        w: rotated ? fp[1] : fp[0],
-        h: rotated ? fp[0] : fp[1],
-      };
-    }
-    const wide =
-      t === "reception" ||
-      t === "meeting" ||
-      t === "agency_studio" ||
-      t === "agency_project" ||
-      t === "agency_contract_hub";
-    const rotated = ((Number(o.rot) || 0) % 2) !== 0;
-    return {
-      x: Number(o.x) || 0,
-      y: Number(o.y) || 0,
-      w: wide && !rotated ? 2 : 1,
-      h: wide && rotated ? 2 : 1,
-    };
+    return contacts.bounds(o);
   }
 
   function getObjectKey(o, fallbackIdx = -1) {
@@ -1077,32 +1047,14 @@
       const cx = b.x + b.w * 0.5;
       const cz = b.y + b.h * 0.5;
 
-      let primaryDir = null;
-      if (type === "manager") {
-        primaryDir = role === "visitor" ? rotateDir([0, 1], rot) : rotateDir([0, -1], rot);
-      } else if (type === "ceo") {
-        primaryDir = rotateDir([0, -1], rot);
-      } else if (type === "reception") {
-        primaryDir = role === "visitor" ? rotateDir([0, 1], rot) : rotateDir([0, -1], rot);
-      } else if (
-        type === "desk" ||
-        type === "sysadmin" ||
-        type === "security" ||
-        type === "coffee" ||
-        type === "foodmachine" ||
-        type === "watercooler" ||
-        type.startsWith("agency_") ||
-        type.startsWith("it") ||
-        type.startsWith("media_") ||
-        type.endsWith("_terminal")
-      ) {
-        primaryDir = rotateDir([0, 1], rot);
-      }
+      const spec=contacts.models[type];
+      const side=role==="visitor"?spec?.side:spec?.staffSide;
+      const primaryDir=side?rotateDir([0,side],rot):null;
 
       const raw = [];
       const pushSide = (d, priority) => {
         if (!d) return;
-        const offsetOut = globalThis.OfficeContacts?.GAP ?? 0.24;
+        const offsetOut = contacts.GAP;
         if (d[0] === 0) {
           const z = d[1] > 0 ? b.y + b.h + offsetOut : b.y - offsetOut;
           // Center point first, then 0.5m cell centers along width
@@ -1222,7 +1174,7 @@
 
     pruneInvalid(validObjectsSet, nowMs = Date.now()) {
       for (const [key, slot] of this.slots.entries()) {
-        if ((slot.expiresAt && nowMs > slot.expiresAt) || (validObjectsSet && slot.obj && !validObjectsSet.has(slot.obj))) {
+        if (slot.originX!==slot.obj?.x || slot.originZ!==slot.obj?.y || slot.rotation!==slot.obj?.rot || (slot.expiresAt && nowMs > slot.expiresAt) || (validObjectsSet && slot.obj && !validObjectsSet.has(slot.obj))) {
           this.slots.delete(key);
         }
       }
@@ -1283,6 +1235,7 @@
         actorId,
         obj,
         role,
+        originX:obj.x, originZ:obj.y, rotation:obj.rot,
         x: chosen.x,
         z: chosen.z,
         expiresAt: nowMs + ttlMs,

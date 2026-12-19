@@ -1,7 +1,17 @@
 // One vertex-coloured assembly per rigid body. Only moving parts and
 // replaceable displays get separate draw calls.
 window.OfficeCatalog=(()=>{
- const builders={};
+ const builders={},shared=new Map(),leases=new WeakMap();
+ // Live copies share the rigid assembly. A ghost can replace its material.
+ function release(mesh){
+  const lease=leases.get(mesh);if(!lease)return false;
+  leases.delete(mesh);
+  if(mesh.material!==lease.mat)mesh.material.dispose();
+  if(!--lease.count){
+   lease.geo.dispose();lease.mat.dispose();shared.delete(lease.key);
+  }
+  return true;
+ }
  function build(type,level=1,style={},garage=false){
   const m=OfficeContacts.models[type],g=new THREE.Group(),kit=OfficeModels.batch(g);
   const {box:B,drum:C}=kit,{DESK:H,SEAT,COUNTER,PANEL}=OfficeContacts;
@@ -9,12 +19,16 @@ window.OfficeCatalog=(()=>{
    gold=style.gold||0xf3bd59,stone=garage?0x9caab4:style.frameBand||0xf2eee6,
    steel=0x51677c,oak=garage?0xb47c51:0xbb815c,blue=0x204365,red=0xf06451;
   function chair(a,cloth=blue,high=.22){
+   const sliding=type==='desk'||type==='security'||type==='ceo'||type==='sysadmin';
+   const assembly=sliding?OfficeModels.batch(g):kit;
+   const {box:B,drum:C}=assembly;
    const {x,z}=a,back=Math.sign(z);
    C(x,0,z,.092,.075,.016,dark);C(x,.016,z,.021,.021,SEAT-.04,steel);
    B(x,SEAT-.014,z,.26,.028,.189,cloth);
    B(x,SEAT+high/2-.012,z+back*.11,.235,high,.032,cloth);
    B(x,SEAT+high*.75,z+back*.127,.20,.019,.008,trim);
    for(const i of [-1,1])B(x+i*.113,SEAT+.04,z+back*.06,.014,.1,.036,steel);
+   if(sliding)g.userData.chair=rigid(g,assembly,[type,cloth,high,trim].join(":"));
   }
   function table(x,z,w,d,top=stone,h=H){
    for(const i of [-1,1]){
@@ -45,13 +59,26 @@ window.OfficeCatalog=(()=>{
   }
   g.name='catalog:'+type;g.userData.level=level;g.userData.contacts=m;
   builders[type]({type,level,m,g,kit,B,C,H,SEAT,COUNTER,PANEL,dark,trim,gold,stone,steel,oak,blue,red,chair,table,keys,monitor});
-  const body=kit.finish();body.castShadow=body.receiveShadow=true;
+  const key=[type,level,trim,stone,gold,dark,oak].join('/');
+  rigid(g,kit,key);
   return g;
+ }
+ function rigid(g,kit,key){
+  let lease=shared.get(key),body;
+  if(!lease){
+   body=kit.finish();
+   lease={key,geo:body.geometry,mat:body.material,count:0};shared.set(key,lease);
+  }else{
+   body=new THREE.Mesh(lease.geo,lease.mat);g.add(body);
+  }
+  lease.count++;leases.set(body,lease);
+  body.castShadow=body.receiveShadow=true;
+  return body;
  }
  function seat(g,ch,i=0){
   const a=g.userData.contacts.seats[i];
   ch.position.set(a.x,a.y,a.z);ch.rotation.y=a.facing;ch.userData.contact=a;
-  ch.userData.station=g.userData.contacts.type;g.add(ch);
+  ch.userData.station=g.userData.contacts.type;ch.userData.chair=g.userData.chair;g.add(ch);
   if(!i)Object.assign(g.userData,{character:ch,worker:ch,seatLocalPos:ch.position.clone(),seatLocalRotY:a.facing});
   ch.userData.update?.(0);
  }
@@ -129,6 +156,7 @@ window.OfficeCatalog=(()=>{
  };
  builders.itdev=({B,COUNTER:h,table,monitor,blue,trim,dark,stone})=>{
   table(0,.184,.917,.58,blue,h);
+  B(0,h+.282,.081,.017,.19,.015,dark);
   for(const i of [-1,1]){
    monitor(i*.209,h,.081,.398);
    B(i*.082,h+.387,.085,.023,.127,.03,trim,i*.58);
@@ -257,10 +285,10 @@ window.OfficeCatalog=(()=>{
   const canopy=new THREE.Group(),leaf=OfficeModels.batch(canopy);g.add(canopy);canopy.position.y=h;
   for(let i=0;i<12;i++){
    const a=i*2.4,c=Math.cos(a),s=Math.sin(a),dy=i%4*.053;
-   const point=(t,u)=>[.212*t*c-u*s,dy*t+Math.sin(t*Math.PI)*.088-.091*t*t,.212*t*s+u*c];
+   const point=(t,u)=>[.212*t*c-u*s,(palm?dy:dy*1.52)*t+Math.sin(t*Math.PI)*.088-(palm?.105:.043)*t*t,.212*t*s+u*c];
    for(let j=0;j<8;j++){
-    const t=j/8,v=(j+1)/8,w=Math.sin(t*Math.PI)*(palm?.035:.072);
-    for(const side of [-1,1])leaf.quad(point(t,0),point(t,w*side),point(v,w*side*(palm?.12:.67)),point(v,0),[0x207761,0x53ad68,0x80be58][(i+side+3)%3]);
+    const t=j/8,v=(j+1)/8,w=Math.sin(t*Math.PI)*(palm?.052:.074);
+    for(const side of [-1,1])leaf.quad(point(t,0),point(t,w*side),point(v,w*side*(palm?.56:.78)),point(v,0),[0x207761,0x53ad68,0x80be58][(i+side+3)%3]);
    }
   }
   leaf.finish();g.userData.sway=t=>{canopy.rotation.z=.026*Math.sin(t)};
@@ -438,5 +466,5 @@ window.OfficeCatalog=(()=>{
    C(s*.246,h+.043+i*.026,.228,.081,.081,.025,i%2?gold:0xdc913d);
   B(0,h+.053,.328,.231,.019,.136,dark);B(0,h+.065,.328,.192,.007,.096,stone);
  };
- return {build,seat,builders};
+ return {build,seat,builders,release,rigid};
 })();

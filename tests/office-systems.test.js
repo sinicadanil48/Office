@@ -6,6 +6,7 @@ function inline(name,ctx){
  return vm.runInNewContext("("+html.slice(start,html.indexOf("\n}",start)+2)+")",ctx);
 }
 const ctx={window:{},state:{layout:[]},threeOfficeControllers:new Map(),sysadminControllers:new Map(),officeNpcRuntime:{}};
+vm.runInNewContext(fs.readFileSync(__dirname+"/../office-contacts.js","utf8"),ctx);
 vm.runInNewContext(fs.readFileSync(__dirname+"/../GridSystem.js","utf8"),ctx);
 const grid=new ctx.window.OfficeSubGridSystem(7),bounds=o=>({...o,w:2,h:1});
 ctx.window.__officeSubGridInvalidate=()=>grid.rebuild(ctx.state.layout,bounds,7);

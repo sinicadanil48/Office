@@ -1,6 +1,7 @@
 const assert=require("node:assert/strict");
 const fs=require("node:fs"),path=require("node:path"),vm=require("node:vm");
-const context={window:{}};vm.runInNewContext(fs.readFileSync(path.join(__dirname,"..","GridSystem.js"),"utf8"),context);
+const context={window:{}};vm.runInNewContext(fs.readFileSync(path.join(__dirname,"..","office-contacts.js"),"utf8"),context);
+vm.runInNewContext(fs.readFileSync(path.join(__dirname,"..","GridSystem.js"),"utf8"),context);
 const Grid=context.window.OfficeSubGridSystem;assert.equal(typeof Grid,"function");
 const grid=new Grid(5),desk={id:"desk-a",type:"desk",x:1,y:1};
 assert.equal(grid.canPlace("desk",{x:1,y:1,w:1,h:1},0).valid,true);
