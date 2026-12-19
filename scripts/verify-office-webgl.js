@@ -87,7 +87,15 @@ function scenario(){
  if(repairPins.size)throw Error("marker after repair");
  activeVip={x:1,y:1,expires:Date.now()+15000};updateVipHint();
  if(vipHint.hidden||!vipHint.textContent.includes("VIP"))throw Error("VIP timer");
- activeVip=null;updateVipHint();
+ updateVip3DMarker(1);
+ const hint=vipHint.getBoundingClientRect();
+ const navBottom=Math.max(...["topHud","officeTools","officeLift"].map(id=>$(id).getBoundingClientRect().bottom));
+ if(!navBottom||hint.top<navBottom||hint.height>=48||hint.width>270)throw Error("VIP layout "+JSON.stringify([hint,navBottom]));
+ const badge=threeVipMarker;
+ if(badge?.parent.userData.object!==pc||!badge.userData.glow.isPointLight||!badge.userData.textSprite.isSprite||badge.children.some(c=>c.isMesh))throw Error("VIP desk");
+ activeVip.expires=Date.now()-1;updateVipHint();updateVip3DMarker(2);
+ if(!vipHint.hidden||threeVipMarker||badge.parent)throw Error("VIP cleanup");
+ activeVip=null;
  stopCameraMotion();switchBuildingFloor(2);
  for(let i=0;i<3;i++){
   switchBuildingFloor(1);capture('office');
