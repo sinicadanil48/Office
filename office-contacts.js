@@ -23,7 +23,7 @@
  define('desk',1,1,row(0));define('ceo',1,1,[chair(0,-.31)],-1);
  define('manager',1,1,[chair(0,-.31),chair()]);
  define('reception',2);
- models.reception.staff=[0,-.48,.48].map(x=>anchor(x,0,-.19,1,COUNTER));
+ models.reception.staff=[0,-.48,.48].map(x=>anchor(x,0,-.125,1,COUNTER));
  for(const t of ['security','sysadmin'])define(t,1,1,row(0));
  for(const t of ['itservice','itdev','itinfra','itsec','media_ads','media_studio','trade_terminal','invest_terminal','coffee'])define(t);
  define('server',1,1,[],0);

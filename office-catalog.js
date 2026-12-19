@@ -1,0 +1,97 @@
+// One vertex-coloured assembly per rigid body. Only moving parts and
+// replaceable displays get separate draw calls.
+window.OfficeCatalog=(()=>{
+ const builders={};
+ function build(type,level=1,style={},garage=false){
+  const m=OfficeContacts.models[type],g=new THREE.Group(),kit=OfficeModels.batch(g);
+  const {box:B,drum:C}=kit,{DESK:H,SEAT,COUNTER,PANEL}=OfficeContacts;
+  const dark=style.shadow||0x122135,trim=garage?0xf9a347:style.cyan||0x49dccc,
+   gold=style.gold||0xf3bd59,stone=garage?0x9caab4:style.frameBand||0xf2eee6,
+   steel=0x51677c,oak=garage?0xb47c51:0xbb815c,blue=0x204365,red=0xf06451;
+  function chair(a,cloth=blue,high=.22){
+   const {x,z}=a,back=Math.sign(z);
+   C(x,0,z,.092,.075,.016,dark);C(x,.016,z,.021,.021,SEAT-.04,steel);
+   B(x,SEAT-.014,z,.26,.028,.189,cloth);
+   B(x,SEAT+high/2-.012,z+back*.11,.235,high,.032,cloth);
+   B(x,SEAT+high*.75,z+back*.127,.20,.019,.008,trim);
+   for(const i of [-1,1])B(x+i*.113,SEAT+.04,z+back*.06,.014,.1,.036,steel);
+  }
+  function table(x,z,w,d,top=stone,h=H){
+   for(const i of [-1,1]){
+    const u=x+i*(w/2-.055);
+    B(u,h/2,z,.046,h,d*.68,dark);B(u,.013,z,.07,.026,d*.95,steel);
+   }
+   B(x,h-.026,z,w-.025,.014,d-.01,trim);
+   B(x,h-.011,z,w,.022,d,top);
+  }
+  function keys(a){
+   const {x,y,z}=a.hand;
+   B(x,y-.022,z,.254,.006,.076,dark);
+   for(let i=0;i<3;i++)B(x,y-.018,z+.021*(i-1),.205,.002,.009,i===1?trim:steel);
+  }
+  function monitor(x,y,z,w,dir=1,accent=trim,replace=false){
+   const h=w*.59;
+   B(x,y+.035,z,.036,.07,.032,steel);B(x,y+.006,z,w*.55,.012,.082,dark);
+   const v=y+.06+h*.5;
+   B(x,v,z,w,h,.025,dark);
+   const panel=replace?OfficeModels.batch(g):kit;
+   panel.box(x,v,z+dir*.014,w-.02,h-.02,.005,blue);
+   for(let i=0;i<5;i++)panel.box(x-w*.35+w*(i%3)*.035,v+(2-i)*h*.14,z+dir*.018,w*(.27+i%3*.065),.009,.004,i%2?stone:accent);
+   if(replace){
+    const screen=panel.finish();screen.userData.isDeskScreen=true;
+    (g.userData.screenMeshes??=[]).push(screen);
+    (g.userData.originalScreenMaterials??=[]).push(screen.material);
+   }
+  }
+  g.name='catalog:'+type;g.userData.level=level;g.userData.contacts=m;
+  builders[type]({type,level,m,g,kit,B,C,H,SEAT,COUNTER,PANEL,dark,trim,gold,stone,steel,oak,blue,red,chair,table,keys,monitor});
+  const body=kit.finish();body.castShadow=body.receiveShadow=true;
+  return g;
+ }
+ function seat(g,ch,i=0){
+  const a=g.userData.contacts.seats[i];
+  ch.position.set(a.x,a.y,a.z);ch.rotation.y=a.facing;ch.userData.contact=a;
+  ch.userData.station=g.userData.contacts.type;g.add(ch);
+  if(!i)Object.assign(g.userData,{character:ch,worker:ch,seatLocalPos:ch.position.clone(),seatLocalRotY:a.facing});
+  ch.userData.update?.(0);
+ }
+ builders.desk=({level,m,B,H,dark,steel,trim,chair,table,keys,monitor})=>{
+  chair(m.seats[0],steel,.17+level*.03);table(0,-.05,.91,.46);keys(m.seats[0]);
+  const dual=level>=2;
+  for(const x of dual?[-.178,.178]:[0])monitor(x,H,-.102,dual?.338:.394,1,trim,true);
+  B(.359,H/2,-.03,.115,H-.033,.28,dark);
+  for(let i=0;i<level;i++)B(.36,.055+i*.035,.113,.082,.011,.008,trim);
+  B(.187,H+.009,.123,.048,.018,.062,steel);
+ };
+ builders.ceo=({m,B,C,H,gold,oak,dark,stone,chair,table,monitor})=>{
+  chair(m.seats[0],dark,.336);table(0,.054,.94,.46,oak);
+  B(0,H*.5,.249,.82,H-.046,.024,dark);
+  for(let i=-6;i<=6;i++)B(i*.057,H*.5,.265,.014,.15,.012,gold);
+  B(0,H+.003,-.102,.35,.006,.14,dark);B(.052,H+.008,-.104,.154,.006,.119,stone);
+  monitor(-.267,H,.077,.24,-1,gold);
+  C(.324,H,.073,.065,.037,.036,gold);C(.324,H+.036,.073,.014,.014,.13,dark);
+  C(.324,H+.166,.073,.094,.055,.076,gold);
+ };
+ builders.manager=({m,B,H,oak,stone,trim,blue,chair,table,keys,monitor})=>{
+  chair(m.seats[0]);chair(m.seats[1],oak,.17);table(0,0,.833,.334);keys(m.seats[0]);
+  monitor(-.248,H,.015,.233,-1);
+  for(let i=0;i<3;i++)B(.176+i*.016,H+.005+i*.009,.046,.176,.009,.132,[blue,trim,stone][i]);
+  B(.22,H+.034,.047,.107,.008,.01,blue,.04);
+ };
+ builders.reception=({level,m,B,C,COUNTER:h,blue,trim,stone,gold,keys,monitor})=>{
+  B(0,h/2,.22,1.58,h,.37,blue);
+  for(const x of [-.79,.79]){
+   C(x,0,.22,.186,.186,h,blue);C(x,h-.035,.22,.188,.188,.033,gold);
+   C(x,h,.22,.19,.19,.024,stone);
+  }
+  B(0,h-.011,.216,1.59,.022,.415,stone);
+  for(let i=-12;i<=12;i++)B(i*.06,.173,.408,.022,.274,.02,trim);
+  B(0,.19,.43,.32,.16,.026,blue);
+  for(let i=-1;i<=1;i++)B(i*.058,.186,.45,.039,.127-Math.abs(i)*.047,.015,gold);
+  for(const a of level>1?m.staff.slice(1):[m.staff[0]]){
+   monitor(a.x,h,.167,.25,-1);keys(a);
+  }
+  C(.74,h+.024,.25,.055,.049,.044,gold);C(.74,h+.068,.25,.012,.012,.02,blue);
+ };
+ return {build,seat,builders};
+})();

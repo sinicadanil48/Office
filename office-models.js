@@ -198,5 +198,5 @@ window.OfficeModels = (() => {
    sign.material.emissiveIntensity=.08+.06*Math.sin(t*3+root.position.x);
   };
  }
- return {plant,equip,designs,tasks,bonus,explain};
+ return {batch,plant,equip,designs,tasks,bonus,explain};
 })();
