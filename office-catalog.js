@@ -406,5 +406,22 @@ window.OfficeCatalog=(()=>{
   for(const s of [-1,0,1])B(.242,.65+s*.109,.142,.138,.027,.014,gold,s*.36);
   for(let i=0;i<4;i++)C(-.234+i*.146,h,.367,.05,.05,.038,i===1?red:trim);
  };
+
+ builders.trade_terminal=({B,COUNTER:h,PANEL,table,dark,steel,trim,red,gold})=>{
+  table(0,.202,.923,.546,steel,h);
+  for(const s of [-1,1]){
+   B(s*.262,h+.118,.14,.047,.236,.05,dark);
+   B(s*.177,PANEL,.37,.302,.044,.127,s===1?trim:red);
+   B(s*.177,PANEL+.024,.37,.108,.006,.014,dark);
+   if(s===1)B(.177,PANEL+.024,.37,.014,.006,.082,dark);
+  }
+  B(0,.743,.144,.88,.405,.055,dark);
+  for(let i=0;i<13;i++){
+   const x=(i-6)*.061,y=.632+.017*i+.045*Math.sin(i*1.41),color=i%3===2?red:trim;
+   B(x,y,.18,.009,.128,.012,color);
+   B(x,y,.18,.034,.04+.023*(i%3),.015,color);
+   B(x,.563,.18,.044,.012,.014,i%4?steel:gold);
+  }
+ };
  return {build,seat,builders};
 })();
