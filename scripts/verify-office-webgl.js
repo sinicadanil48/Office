@@ -5,7 +5,7 @@ const fs=require('node:fs');
 const path=require('node:path');
 const assert=require('node:assert/strict');
 
-function scenario(){
+async function scenario(){
  const samples=[],routes=[];
  const capture=view=>{
   stopThreeRenderLoop();
@@ -17,6 +17,8 @@ function scenario(){
  };
  const obj=(type,x,y,rot=0)=>({type,x,y,rot,level:1,id:type+x+y});
  go('floor');floorPageActive=true;
+ // Breakdowns are triggered explicitly below. Keep the memory samples comparable on slow GPUs.
+ sysadminNextBreakAt=Infinity;
  window.__officeTutorialReplay();
  for(let i=1;i<=22;i++){
   if($("officeTutorialCount").textContent!=="ШАГ "+i+" / 22")throw Error("guide "+i);
@@ -47,6 +49,30 @@ function scenario(){
   throw Error("Garage income "+(state.balance-before)+" / "+$("income").textContent+" / "+$("cabIncome").textContent);
  last=performance.now();
  $("officeGrowthSkip").click();
+ // Only replace the transport in this isolated page. No impressions or player accounts.
+ const timers={};
+ Object.defineProperties(ads,{ready:{value:true},remaining:{value:8}});
+ ads.left=key=>timers[key]||0;
+ ads.showRewardedAd=async key=>{timers[key]=key==="turbo"?60:300;};
+ const normal=dealQuote(deals.normalize(state.clicker)).normal;
+ await $("turboAd").onclick();
+ if(dealQuote(deals.normalize(state.clicker)).normal!==normal*2)throw Error("turbo");
+ await $("profitAd").onclick();
+ const base=state.balance;
+ last=performance.now();
+ for(let i=0;i<4;i++){clearTimeout(gameFrameId);tick(last+250);}
+ if(state.balance-base!==30||cachedGameIncome!==20||$("income").textContent!=="$30")throw Error("profit boost");
+ timers.turbo=timers.profit=0;
+ if(dealQuote(deals.normalize(state.clicker)).normal!==normal||profitFactor()!==1)throw Error("boost expiry");
+ state.balance=900;
+ if(!offerShortfall(1000,()=>1000))throw Error("gap");
+ state.balance+=5;
+ $("gapAd").click();await Promise.resolve();
+ if(state.balance!==1000||offerShortfall(1500,()=>1500))throw Error("gap amount");
+ offlineReward=offlineGrossReward=25;refreshAdUI();
+ await $("offlineDouble").onclick();
+ if(state.balance!==1050||offlineReward!==0)throw Error("offline x2");
+ state.balance=1e7;
  const oldConfirm=window.confirm;
  try{
   window.confirm=()=>true;
@@ -120,6 +146,11 @@ function scenario(){
  floorLayouts[activeFloorId]=Object.keys(stationUniforms).map((type,i)=>obj(type,(i%3)*2,Math.floor(i/3)));
  state.layout=floorLayouts[activeFloorId];threeSceneSignature="";rebuildThreeScene();renderThreeScene();
  if(threeBranchStaffModels.length!==14)throw Error("operators "+threeBranchStaffModels.length);
+ switchBuildingFloor(1);
+ activeVip={x:1,y:1,expires:Date.now()+15000};
+ const prestigeBefore=state.prestige;
+ await $("vipDouble").onclick();
+ if(activeVip||state.prestige-prestigeBefore!==OfficeEconomyConfig.VIP_CONFIG.prestigeReward*2)throw Error("VIP x2");
  return {samples,routes};
 }
 
