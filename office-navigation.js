@@ -1272,7 +1272,11 @@
         return a.dist - b.dist;
       });
 
-      const chosen = ranked[0].pt;
+      // A partition may isolate the closest free side from the visitor.
+      const slot = opts?.reachableOnly ? ranked.find(({pt,taken}) =>
+        !taken && fromWorld && this.nav.findPathWorld(fromWorld,[pt])?.length) : ranked[0];
+      if (!slot) return null;
+      const chosen = slot.pt;
       const slotKey = `${objKey}:${role}:${actorId}`;
       this.slots.set(slotKey, {
         actorId,

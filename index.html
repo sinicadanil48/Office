@@ -127,7 +127,7 @@ body.office-main-floor-active:not(.tower-overview-active) #app{background:transp
 #threeRoom{position:fixed;inset:0;width:100vw;height:100dvh;z-index:1;display:block;pointer-events:none}
 #room{position:fixed;inset:0;z-index:2;background:transparent!important}
 </style>
-<script src="office-models.js"></script>
+<script src="office-models.js?v=2"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.152.2/build/three.min.js"></script>
 <script src="./office-scene-hud.js?v=5"></script>
 <script src="./office-scene-planning.js?v=4"></script>
@@ -142,7 +142,7 @@ body.office-main-floor-active:not(.tower-overview-active) #app{background:transp
 <script src="./city-hud.js?v=20261218-gardens-v1"></script>
 <script src="./city-environment.js?v=20261218-skyline-v2"></script>
 <script src="./GridSystem.js?v=office-access-3"></script>
-<script src="./office-navigation.js?v=1"></script>
+<script src="./office-navigation.js?v=2"></script>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.152.2/build/three.module.js"}}</script>
 <style>
 #towerOverviewOpen{position:fixed;z-index:18;right:10px;top:calc(184px + env(safe-area-inset-top));padding:10px 12px;border-radius:12px;border:1px solid #6f8aa7;background:rgba(17,31,49,.92);color:#eaf4ff;font-size:11px;font-weight:900;box-shadow:0 8px 24px #0006;backdrop-filter:blur(12px)}
@@ -2406,7 +2406,11 @@ function updateLiveShopChips(){
   }
   const base=Number(def.base)||0;
   const smallEl=card.querySelector("small");
-  if(smallEl&&base>0){
+  if(smallEl&&OfficeModels.tasks[type]){
+   const info=OfficeModels.explain(type)+(base?" · +$"+base+"/сек":"");
+   if(smallEl.textContent!==info)smallEl.textContent=info;
+   card.title=info;
+  }else if(smallEl&&base>0){
    const updatedText=smallEl.textContent.replace(/\+\$[\d\s\u00a0.,]+\/сек/g,"+$"+base.toLocaleString("ru-RU")+"/сек");
    if(updatedText!==smallEl.textContent)smallEl.textContent=updatedText;
   }
@@ -6147,6 +6151,13 @@ class OfficeCharacterController{
   if(simulationDt>0)this.object.employeeSim={energy:this.energy,hunger:this.hunger,thirst:this.thirst,mood:this.mood,stress:this.stress,social:this.social,relations:this.relations,socialCooldown:this.socialCooldown,conflictCooldown:this.conflictCooldown};
   this.timer-=dt;
   if(this.phase==="working"){
+   if(this.object.type==="desk"&&simulationDt>0){
+    this.stationWait=(this.stationWait??(9+Math.random()*18))-simulationDt;
+    if(this.stationWait<=0&&this.energy>30&&this.hunger>=38&&this.thirst>=34){
+     this.stationWait=48+Math.random()*42;
+     if(this.socialStart(true))return;
+    }
+   }
    if(this.hunger<38&&this.getNeedMachineGroup?.("foodmachine")){this.beginNeed("foodmachine");return;}
    if(this.thirst<34&&this.getNeedMachineGroup?.("watercooler")){this.beginNeed("watercooler");return;}
    if(this.socialCooldown<=0){
@@ -6189,28 +6200,24 @@ class OfficeCharacterController{
   }
  }
  walkNow(){this.character.userData.state="walk";this.character.userData.update(performance.now()/1000);}
- socialStart(){
-  if(!activeFloorId||state.viewing||this.object.type!=="desk")return false;
+ socialStart(station=false){
+  if((!activeFloorId&&!station)||state.viewing||this.object.type!=="desk")return false;
   const rt=getOfficeNavRuntime();if(!rt)return false;
   const peers=Array.from(threeOfficeControllers.values());
   if(peers.some(c=>c.socialPartner===this.object))return false;
   const layout=currentLayout();
   const options=layout.filter(o=>{
    if(o===this.object||peers.some(c=>c.socialPartner===o))return false;
+   if(station)return !!OfficeModels.tasks[o.type];
    if(o.type==="desk")return threeOfficeControllers.get(o)?.phase==="working"&&!brokenDeskLike(o)&&Math.abs(o.x-this.object.x)+Math.abs(o.y-this.object.y)<=4;
    return ["meeting","plant_palm","bookshelf"].includes(o.type);
   });
   const startWorld=this._deskApproachWorld()||this.character.getWorldPosition(new THREE.Vector3());
   while(options.length){
    const o=options.splice(Math.floor(Math.random()*options.length),1)[0];
-   const goals=rt.smart.getApproachPointsWorld(o,"social");
-   if(!goals.length)continue;
-   const path=rt.nav.findPathWorld(startWorld,goals);
-   if(!path||!path.length)continue;
-   const endPt=path[path.length-1];
    this.resetRoute();
-   const claimed=rt.smart.claimApproachWorld(this._navActorId,o,"social",startWorld);
-   const dest=claimed||endPt;
+   const dest=rt.smart.claimApproachWorld(this._navActorId,o,"social",startWorld,{reachableOnly:true});
+   if(!dest)continue;
    this.visitCell=Math.round(dest.x*2)+":"+Math.round(dest.z*2);
    this.socialPartner=o;
    this._navGoalObject=o;this._navGoalKind="social";
@@ -6249,6 +6256,12 @@ class OfficeCharacterController{
    if(!this.move(this.target,dt))return;
    const b=objectPlacementBounds(partner),offset=activeFloorWorldOffset();
    this.character.lookAt(b.x+b.w/2+offset,0,b.y+b.h/2+offset);
+   if(OfficeModels.tasks[partner.type]){
+    this.character.userData.state="work";
+    this.phase="socialChat";this.timer=3.5;
+    markOffice(partner,OfficeModels.tasks[partner.type][0]);
+    return;
+   }
    this.character.userData.state=other?"talk":partner.type==="meeting"?"listen":"idle";
    this.phase="socialChat";this.timer=5+Math.random()*5;
    markOffice(this.object,other?"•••":partner.type==="meeting"?"◎":"☘");
@@ -6256,7 +6269,11 @@ class OfficeCharacterController{
    return;
   }
   if(this.timer>0)return;
-  if(other){
+  if(OfficeModels.tasks[partner.type]&&!state.viewing&&!document.hidden&&floorPageActive){
+   const b=objectPlacementBounds(partner),reward=companyRecordReceipt(OfficeModels.bonus(partner.type));
+   spawnFloatingReward(b.x+b.w/2,b.y+b.h/2,"+$"+reward);
+   markOffice(partner,"+$"+reward,"friend");save();
+  }else if(other){
    this.social=Math.min(100,this.social+12);this.mood=Math.min(100,this.mood+3);this.stress=Math.max(0,this.stress-8);
    const key=String(partner.id||employeeKey(partner)),myKey=String(this.object.id||employeeKey(this.object));
    this.relations[key]=Math.min(100,(Number(this.relations[key])||0)+7);
@@ -8954,6 +8971,7 @@ function renderThreeScene(){
  const threatActive=!!cyberSecurityState.activeThreat&&!state.viewing,lockMap=cyberSecurityState.activeDebuffs.blockedDesks||{},lockNow=Date.now();
  threeFurnitureGroup?.children.forEach(dg=>{
   const ud=dg.userData,o=ud.object;
+  ud.signal?.(now);
   ud.sway?.(nowMs*.0014+dg.position.x);
   if(o?.type==="desk"){
    const broken=sysadminIsBroken(o);
@@ -10036,7 +10054,7 @@ function showUpgradeCard(index,slot=0,person=null,role=null){
   const employeeKey=String(playerId||"local")+":"+String(o.id||[floorTier,o.x,o.y,o.type].join("_")),storageKey="office_employee_intro:"+employeeKey;
   try{if(localStorage.getItem(storageKey)!=="1"){localStorage.setItem(storageKey,"1");employeeGuide='<div class="employee-first-guide"><b>ПЕРВОЕ ЗНАКОМСТВО</b><span>'+escapeHtml(employeeGuideCopy[o.type])+'</span></div>';}}catch(e){}
  }
- $("upgradeCard").innerHTML='<div class="upgrade-top"><div class="upgrade-title-wrap">'+spriteMarkup(o.type,64,level)+'<div><b>'+escapeHtml(name)+'</b><small>Уровень '+level+(o.type==="desk"?" / 4+":security?" / 4":reception?" / 2":"")+" · "+escapeHtml(desc)+'</small></div></div><button id="closeUpgrade">✕</button></div>'+employeeProfile+objectProfile+employeeCareerPanel+synergyBox+securityInfo+(controller?"":employeeGuide)+'<div class="upgrade-actions">'+(canQuickBoost?'<button id="quickBoostWorker" class="quick-boost-btn" type="button">⚡ Взбодрить сотрудника</button>':'')+(upgradeable?'<button id="upgradeObject" class="primary" '+(maxed?'disabled':'')+'>'+(maxed?"Максимальный уровень":'Улучшить за '+money(cost))+'</button>':'')+'<button id="sellObject" class="danger" style="margin-top:7px">Продать · вернуть '+money(sellRefund)+'</button></div>';
+ $("upgradeCard").innerHTML='<div class="upgrade-top"><div class="upgrade-title-wrap">'+spriteMarkup(o.type,64,level)+'<div><b>'+escapeHtml(name)+'</b><small>Уровень '+level+(o.type==="desk"?" / 4+":security?" / 4":reception?" / 2":"")+" · "+escapeHtml(desc)+'</small></div></div><button id="closeUpgrade">✕</button></div>'+employeeProfile+objectProfile+(OfficeModels.tasks[o.type]?'<p>'+escapeHtml(OfficeModels.explain(o.type))+'</p>':"")+employeeCareerPanel+synergyBox+securityInfo+(controller?"":employeeGuide)+'<div class="upgrade-actions">'+(canQuickBoost?'<button id="quickBoostWorker" class="quick-boost-btn" type="button">⚡ Взбодрить сотрудника</button>':'')+(upgradeable?'<button id="upgradeObject" class="primary" '+(maxed?'disabled':'')+'>'+(maxed?"Максимальный уровень":'Улучшить за '+money(cost))+'</button>':'')+'<button id="sellObject" class="danger" style="margin-top:7px">Продать · вернуть '+money(sellRefund)+'</button></div>';
  $("upgradeCard").classList.add("show");renderAllFurniturePreviews();window.__officeTutorialOnEmployeeOpen?.(o);
  $("closeUpgrade").onclick=()=>$("upgradeCard").classList.remove("show");
  if($("trainWorker"))$("trainWorker").onclick=()=>officeTrainCompanyStaff("office",String(o.id||[o.type,o.x,o.y].join(":")));

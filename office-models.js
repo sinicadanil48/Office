@@ -79,6 +79,20 @@ window.OfficeModels = (() => {
   media_ads:[brass,'horn'],media_studio:[rose,'play'],itservice:[sky,'cross'],itdev:[mint,'code'],
   itinfra:[sky,'network'],server:[mint,'rack'],sysadmin:[brass,'tools']
  };
+ const tasks={
+  invest_terminal:['📊','оценивает активы'],trade_terminal:['📈','закрывает ордер'],
+  security:['🛡','проверяет пропуск'],itsec:['🔐','проверяет доступ'],
+  agency_studio:['🎬','снимает рекламу'],agency_project:['📋','сдаёт проект'],
+  agency_contract_hub:['✍','подписывает договор'],media_ads:['📣','запускает рекламу'],
+  media_studio:['▶','монтирует ролик'],itservice:['🔧','проверяет ПК'],
+  itdev:['</>','тестирует код'],itinfra:['🌐','настраивает сеть'],
+  server:['💾','копирует данные'],sysadmin:['⚙','обновляет ПО']
+ };
+ function bonus(type){return 20+2*(Number(window.OfficeEconomyConfig.OBJECT_ECONOMICS[type]?.baseIncome)||0)}
+ function explain(type){
+  const task=tasks[type];
+  return task?'Сотрудник за столом '+task[1]+' · +$'+bonus(type)+' за визит · +1% к силе тапа (до +30%)':'';
+ }
  function equip(root,type){
   if(!designs[type]||!root.visible)return;
   const [accent,id]=designs[type], kit=batch(root),B=kit.box;
@@ -104,7 +118,11 @@ window.OfficeModels = (() => {
    case 'rack':for(const y of [-.06,0,.06]){mark(0,y,.24,.033,ivory);mark(.137,y,.02,.025)}break;
    case 'tools':for(const s of [-1,1]){mark(0,0,.22,.031,brass,s*.69);mark(s*.09,.065,.063,.045,ivory,s*.69)}break;
   }
-  kit.finish();
+  const sign=kit.finish();
+  sign.material.emissive.set(accent);
+  root.userData.signal=t=>{
+   sign.material.emissiveIntensity=.08+.06*Math.sin(t*3+root.position.x);
+  };
  }
- return {plant,equip,designs};
+ return {plant,equip,designs,tasks,bonus,explain};
 })();
