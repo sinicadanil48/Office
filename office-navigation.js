@@ -167,6 +167,7 @@
     if (o._placementBounds) return o._placementBounds;
     if (isWallDecorType(o.type)) return null;
     const t = String(o.type || "");
+    if(globalThis.OfficeContacts?.models[t])return globalThis.OfficeContacts.bounds(o);
     const small = {
       watercooler: [0.5, 0.5],
       plant_monstera: [0.5, 0.5],
@@ -1101,7 +1102,7 @@
       const raw = [];
       const pushSide = (d, priority) => {
         if (!d) return;
-        const offsetOut = 0.24;
+        const offsetOut = globalThis.OfficeContacts?.GAP ?? 0.24;
         if (d[0] === 0) {
           const z = d[1] > 0 ? b.y + b.h + offsetOut : b.y - offsetOut;
           // Center point first, then 0.5m cell centers along width
