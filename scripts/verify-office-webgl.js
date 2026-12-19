@@ -46,6 +46,22 @@ function scenario(){
  if(state.balance-before!==20||$("income").textContent!=="$20"||$("cabIncome").textContent!=="$20")
   throw Error("Garage income "+(state.balance-before)+" / "+$("income").textContent+" / "+$("cabIncome").textContent);
  last=performance.now();
+ $("officeGrowthSkip").click();
+ const oldConfirm=window.confirm;
+ try{
+  window.confirm=()=>true;
+  for(let rot=0;rot<4;rot++){
+   const desk=obj("desk",2,2,rot);
+   state.layout=[desk,obj("desk",1,1)];rebuildThreeScene();
+   sysadminSetBroken(desk,true);renderThreeScene();
+   $("officeRepairCoachClose").click();
+   const pin=repairPins.get(desk),rect=pin?.getBoundingClientRect();
+   if(repairPins.size!==1||!rect?.width||rect.bottom<0||rect.top>innerHeight)throw Error("repair marker "+JSON.stringify([rot,repairPins.size,rect,pin?.hidden,pin?.style.transform,document.body.className,threeWorkerGroups.get(desk)?.userData.isBroken,threeWidth,threeHeight]));
+   const cash=state.balance;
+   pin.click();
+   if(sysadminIsBroken(desk)||pin.isConnected||state.balance!==cash-150)throw Error("manual repair "+rot);
+  }
+ }finally{window.confirm=oldConfirm}
  state.layout=[obj('desk',1,1),obj('coffee',3,1)];
  rebuildThreeScene();resizeThree();capture('garage');
  for(let i=0;i<2;i++){
@@ -61,7 +77,14 @@ function scenario(){
  const admin=sysadminControllers.get(floorLayouts[1][2]),pc=floorLayouts[1][0];
  pc.level=6;sysadminSetBroken(pc,true);
  if(admin?.chooseBroken()!==pc)throw Error("high level repair");
+ renderThreeScene();
+ if(!repairPins.has(pc))throw Error("office marker");
+ switchBuildingFloor(2);
+ if(repairPins.size)throw Error("stale marker");
+ switchBuildingFloor(1);renderThreeScene();
+ if(!repairPins.has(pc))throw Error("missing restored marker");
  sysadminSetBroken(pc,false);pc.level=1;
+ if(repairPins.size)throw Error("marker after repair");
  activeVip={x:1,y:1,expires:Date.now()+15000};updateVipHint();
  if(vipHint.hidden||!vipHint.textContent.includes("VIP"))throw Error("VIP timer");
  activeVip=null;updateVipHint();
