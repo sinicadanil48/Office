@@ -49,8 +49,8 @@ window.OfficeCatalog=(()=>{
    const v=y+.06+h*.5;
    B(x,v,z,w,h,.025,dark);
    const panel=replace?OfficeModels.batch(g):kit;
-   panel.box(x,v,z+dir*.014,w-.02,h-.02,.005,blue);
-   for(let i=0;i<5;i++)panel.box(x-w*.35+w*(i%3)*.035,v+(2-i)*h*.14,z+dir*.018,w*(.27+i%3*.065),.009,.004,i%2?stone:accent);
+   panel.box(x,v,z+dir*.017,w-.02,h-.02,.005,blue);
+   for(let i=0;i<5;i++)panel.box(x-w*.35+w*(i%3)*.035,v+(2-i)*h*.14,z+dir*.024,w*(.27+i%3*.065),.009,.004,i%2?stone:accent);
    if(replace){
     const screen=panel.finish();screen.userData.isDeskScreen=true;
     (g.userData.screenMeshes??=[]).push(screen);
@@ -151,7 +151,7 @@ window.OfficeCatalog=(()=>{
   table(0,.203,.91,.544,steel,h);monitor(-.165,h,.133,.384);
   B(.239,h+.154,.143,.282,.308,.162,dark);
   B(.239,h+.16,.231,.251,.254,.017,trim);
-  B(.239,h+.15,.244,.065,.17,.017,stone);B(.239,h+.15,.244,.17,.065,.017,stone);
+  B(.239,h+.15,.244,.065,.17,.017,stone);B(.239,h+.15,.25,.17,.065,.017,stone);
   for(let i=0;i<4;i++)C(.136+i*.051,h,.35,.017,.017,.123,i%2?red:dark);
   B(-.125,h+.013,.392,.34,.026,.119,dark);
  };
@@ -222,9 +222,9 @@ window.OfficeCatalog=(()=>{
   const w=m.footprint.w,glass=type.startsWith('glass'),door=type.endsWith('door'),entry=type==='entrance_door';
   const half=OfficeContacts.DOOR_HALF;
   for(const s of [-1,1])B(s*(w/2-.016),.6,0,.032,1.2,.075,dark);
-  B(0,1.17,0,w,.06,.076,steel);
+  B(0,1.17,0,w,.06,.088,steel);
   if(!door){
-   B(0,.044,0,w,.088,.072,dark);
+   B(0,.044,0,w-.064,.088,.072,dark);
    if(glass){
     glassPane(g,0,.61,w-.032,1.077);
     for(const y of [.46,.49,.59])B(0,y,0,w-.032,.016,.023,y>.5?trim:stone);
@@ -313,14 +313,14 @@ window.OfficeCatalog=(()=>{
  for(let i=1;i<=3;i++)builders['painting_'+i]=({m,B,kit,oak,stone,blue,red,gold,trim})=>{
   const w=m.footprint.w,h=i===2?.72:.42;
   B(0,0,0,w,h,.029,oak);B(0,0,.016,w-.032,h-.032,.008,stone);
-  B(0,0,.021,w-.077,h-.077,.004,[0,blue,red,trim][i]);
+  B(0,0,.026,w-.077,h-.077,.004,[0,blue,red,trim][i]);
   for(let j=0;j<14;j++){
    const a=j*Math.PI/7,b=(j+1)*Math.PI/7;
-   const p=t=>[w*.16+.061*Math.cos(t),h*.146+.061*Math.sin(t),.025];
-   kit.tri([w*.16,h*.146,.025],p(a),p(b),gold);
+   const p=t=>[w*.16+.061*Math.cos(t),h*.146+.061*Math.sin(t),.034];
+   kit.tri([w*.16,h*.146,.034],p(a),p(b),gold);
   }
   for(let j=0;j<i+2;j++){
-   const x=(j/(i+2)-.5)*(w-.08),y=.04-h/2,z=.026+j*.001;
+   const x=(j/(i+2)-.5)*(w-.08),y=.04-h/2,z=.04+j*.005;
    kit.tri([x,y,z],[x+.07,(j%2?.12:-.085)*h,z],[Math.min(w/2-.04,x+.239),y,z],j%2?stone:0x184558);
   }
  };

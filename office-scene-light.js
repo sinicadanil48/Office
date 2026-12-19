@@ -175,7 +175,7 @@ const OfficeLight = (() => {
     gradient.addColorStop(0,"#130e20b0");gradient.addColorStop(.58,"#1b172e65");gradient.addColorStop(1,"#1b172e00");
     c.fillStyle=gradient;c.fillRect(0,0,64,64);
     const patch=new T.InstancedMesh(new T.PlaneGeometry(),new T.MeshBasicMaterial({
-      map:Object.assign(new T.CanvasTexture(tile),{colorSpace:T.SRGBColorSpace}),transparent:true,depthWrite:false,toneMapped:false
+      map:Object.assign(new T.CanvasTexture(tile),{colorSpace:T.SRGBColorSpace}),transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1,toneMapped:false
     }),bounds.length);
     patch.name="OfficeContactShadows";
     const dummy=new T.Object3D();

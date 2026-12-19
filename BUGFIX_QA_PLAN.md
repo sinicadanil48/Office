@@ -6,7 +6,7 @@
 - [x] 3. Персонал, роли, места и камера. office-catalog.js, office-models.js, office-motion.js, office-navigation.js, office-scene-life.js, tests/office-navigation.test.js.
 - [x] 4. Уровни, авторемонт и отдельная выработка. office-systems.js, office-economy.js, economy-config.js, office-scene-hud.js, tests/office-systems.test.js.
 - [x] 5. Команда, камера и VIP. office-team.css, office-events.js, office-scene-hud.js, office-ui-fixes.css.
-- [ ] 6. Проверить глубину и пересечения. office-models.js, office-scene-garage.js, office-scene-interior.js, scripts/verify-office-webgl.js.
+- [x] 6. Проверить глубину и пересечения. office-models.js, office-scene-garage.js, office-scene-interior.js, scripts/verify-office-webgl.js.
 - [ ] 7. Миграция ELO, лиги и интерактивный гид. tower-battles.js, tower-battle-live.js, endgame-store.js, supabase/migrations, tests/friend-elo.sql, tests/tutorial-progression.test.js.
 
 Контроль сохранений, цен, кликов, сеток 10×10 и 14×14, стилей, масштаба и маршрутов NPC на каждом этапе.

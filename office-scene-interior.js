@@ -89,8 +89,8 @@ const OfficeInterior = (() => {
           bar(x+d,1.06,-.022,.014,.24,.014,trim);bar(x+d,.91,-.022,.083,.15,.083,light);
         }
       }
-      if(p.floor>=2)bar(n/2,1.22,-.09,n+.19,.045,.27,trim);
-      if(p.floor>=3)bar(n/2,1.255,-.09,n+.21,.035,.28,frame);
+      if(p.floor>=2)bar(n/2+(side?.07:0),1.22,-.09,n+(side?-.09:.19),.045,.27,trim);
+      if(p.floor>=3)bar(n/2+(side?.08:0),1.263,-.09,n+(side?-.11:.21),.035,.28,frame);
       if(p.premium){
         for(const x of [n*.13,n*.87]){
           bar(x,.065,-.105,1.55,.18,.17,frame);bar(x,.15,-.105,1.55,.024,.185,trim);

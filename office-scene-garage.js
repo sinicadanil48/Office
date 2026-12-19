@@ -60,7 +60,7 @@ const OfficeGarage = (() => {
     const concrete=new T.MeshStandardMaterial({color:0x98938a,roughness:.84});
     const inset=new T.MeshStandardMaterial({color:0x293740,roughness:.65});
     const wing=(n-opening)/2+.22;
-    box(parent,-.11,0,n/2,.24,.14,n+.44,concrete);
+    box(parent,-.11,0,n/2+.12,.24,.14,n+.20,concrete);
     for(const x of [wing/2-.22,n+.22-wing/2])box(parent,x,0,-.11,wing,.14,.24,concrete);
     for(const [y,h,material] of [[height,.065,steel],[height+.065,.018,concrete]]){
       box(parent,-.11,y,n/2,.24,h,n+.46,material);
@@ -68,7 +68,7 @@ const OfficeGarage = (() => {
     }
     // Surface-mounted conduit and a high louvred extractor.
     box(parent,.008,.78,n*.66,.016,.42,.032,steel);
-    box(parent,.008,1.0,n*.83,.016,.032,n*.34,steel);
+    box(parent,.017,1.0,n*.83,.016,.032,n*.34,steel);
     box(parent,.007,.59,n-.43,.016,.42,.65,inset);
     for(let i=0;i<5;i++)box(parent,.017,.61+i*.078,n-.43,.015,.04,.61,steel);
   }
@@ -89,7 +89,7 @@ const OfficeGarage = (() => {
     }
     const map=new T.CanvasTexture(board);map.colorSpace=T.SRGBColorSpace;
     const plan=new T.Mesh(new T.PlaneGeometry(.76,.57),new T.MeshStandardMaterial({map}));
-    plan.position.set(n-.39,.69,.008);parent.add(plan);
+    plan.position.set(n-.39,.69,.018);parent.add(plan);
 
     const halo=document.createElement("canvas");halo.width=halo.height=64;
     const g=halo.getContext("2d"),gradient=g.createRadialGradient(32,32,0,32,32,32);

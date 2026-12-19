@@ -458,7 +458,7 @@
     const accent=makeMaterial(THREE,skin.glow,.25,.62,{emissive:skin.glow,emissiveIntensity:.26});
     const boxBatches=new Map();
     const add=(w,h,d,material,x,y,z)=>{let items=boxBatches.get(material);if(!items){items=[];boxBatches.set(material,items);}items.push({x,y,z,sx:w,sy:h,sz:d});};
-    const addFrontPanel=(x,y,w,h,m)=>add(w,h,.008,m,x,y,-.006),addLeftPanel=(z,y,w,h,m)=>add(.008,h,w,m,-.006,y,z),addFloorLine=(x,z,w,d,m)=>add(w,.003,d,m,x,.004,z);
+    const addFrontPanel=(x,y,w,h,m)=>add(w,h,.008,m,x,y,-.006),addLeftPanel=(z,y,w,h,m)=>add(.008,h,w,m,-.006,y,z),addFloorLine=(x,z,w,d,m)=>add(w,.003,d,m,x,.010,z);
     const lineOffset=.075;
     addFloorLine(size/2,lineOffset,size-.18,.012,trim);addFloorLine(size/2,size-lineOffset,size-.18,.012,trim);
     addFloorLine(lineOffset,size/2,.012,size-.18,trim);addFloorLine(size-lineOffset,size/2,.012,size-.18,trim);

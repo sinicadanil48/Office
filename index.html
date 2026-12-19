@@ -3704,17 +3704,17 @@ function addGarageRollerDoor(parent,n,wallH=1.2){
  // Existing slim jambs and three sectional leaves retain their exact footprint.
  boxMesh(parent,x-width/2+jamb/2,0,z,jamb,height,.14,frame);
  boxMesh(parent,x+width/2-jamb/2,0,z,jamb,height,.14,frame);
- boxMesh(parent,x,0,z,clearWidth,height-.075,.22,panel);
+ boxMesh(parent,x,.035,z,clearWidth,height-.11,.22,panel);
  const gap=.018,leafW=(clearWidth-gap*2)/3;
  for(let i=0;i<3;i++){
   const leafX=x-clearWidth/2+leafW/2+i*(leafW+gap);
   boxMesh(parent,leafX,.045,z+.122,leafW,height-.13,.018,panelInset);
   // Narrow upper glazing gives the door a more finished, premium sectional look.
   const glassY=height-.27,glassH=.17,glassW=leafW-.108;
-  boxMesh(parent,leafX,glassY,z+.135,glassW,glassH,.012,glass);
+  boxMesh(parent,leafX,glassY,z+.142,glassW,glassH,.012,glass);
   // Fine steel edging around each glazed insert.
-  boxMesh(parent,leafX,glassY-.012,z+.143,glassW+.018,.012,.012,edge);
-  boxMesh(parent,leafX,glassY+glassH,z+.143,glassW+.018,.012,.012,edge);
+  boxMesh(parent,leafX,glassY-.012,z+.154,glassW+.018,.012,.012,edge);
+  boxMesh(parent,leafX,glassY+glassH,z+.154,glassW+.018,.012,.012,edge);
   // Three restrained horizontal ribs add depth without changing the door silhouette.
   for(const ribY of [.27,.51,.75]){
    if(ribY<height-.29)boxMesh(parent,leafX,ribY,z+.142,leafW-.045,.018,.014,rib);
@@ -3726,8 +3726,8 @@ function addGarageRollerDoor(parent,n,wallH=1.2){
   }
  }
  for(let i=1;i<3;i++){
-  const pos=x-clearWidth/2+i*(leafW+gap/2);
-  boxMesh(parent,pos,.035,z+.135,.018,height-.13,.018,frame);
+  const pos=x-clearWidth/2+i*(leafW+gap)-gap/2;
+  boxMesh(parent,pos,.035,z+.145,.014,height-.13,.018,frame);
  }
  // Flush top and bottom seals stay inside the original wall opening.
  boxMesh(parent,x,0,z,clearWidth,.035,.22,frame);
@@ -3766,7 +3766,7 @@ function addRoom3D(){
  const isDoorOn=(axis)=>!!entrance&&String(entrance.edgeKey||"").startsWith("outer:"+axis+":");
  if(activeFloorId===0){
   const slabDepth=.28,slabSize=n+.44,opening=garageDoorOpeningWidth(n);
-  boxMesh(threeFloorGroup,n/2,-slabDepth,n/2,slabSize,slabDepth-.002,slabSize,mat(0x515e68,.78,.15));
+  boxMesh(threeFloorGroup,n/2,-slabDepth,n/2,slabSize,slabDepth-.01,slabSize,mat(0x515e68,.78,.15));
   floor=new THREE.Mesh(new THREE.PlaneGeometry(slabSize,slabSize),OfficeGarage.concrete(THREE,n,slabSize,opening,cityEvening));
   floor.rotation.x=-Math.PI/2;floor.position.set(n/2,0,n/2);floor.receiveShadow=true;threeFloorGroup.add(floor);
   const wallH=1.2,wallThickness=.22;
@@ -3793,7 +3793,7 @@ function addRoom3D(){
    }
    if(!doorOn){
     // Run the side wall from the same corner datum to the far floor edge.
-    add(n/2,n+wallThickness*2,0,wallH);
+    add((n+wallThickness)/2,n+wallThickness,0,wallH);
     return;
    }
    const half=doorWidth/2,left=Math.max(0,center-half),right=Math.min(n,center+half);
@@ -3844,7 +3844,7 @@ const wallH=1.2,wallBase=0,wallHeight=wallH;
    const rail=(center,bottom,width,height,depth,material)=>{if(axis==="z")boxMesh(threeFloorGroup,center,bottom,offset,width,height,depth,material);else boxMesh(threeFloorGroup,offset,bottom,center,depth,height,width,material);};
    // Horizontal rails are centred on the opening, not on its left edge.
    rail(w.center,w.bottom+.025,w.width,.035,.11,frame);
-   const vertical=(x,material=frame)=>rail(x,verticalBottom,.035,verticalHeight,.11,material);
+   const vertical=(x,material=frame)=>rail(x,verticalBottom,.035,verticalHeight,.124,material);
    vertical(w.center-w.width/2);vertical(w.center+w.width/2);
   });
  }; splitOfficeWall("z");splitOfficeWall("x");
@@ -3876,10 +3876,10 @@ const wallH=1.2,wallBase=0,wallHeight=wallH;
  const majorGridLines=new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(majorGridPoints),majorGridMat),minorGridLines=new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(minorGridPoints),minorGridMat);majorGridLines.renderOrder=4;minorGridLines.renderOrder=4;moveGrid.userData.subcellStep=.5;moveGrid.add(majorGridLines,minorGridLines);moveGrid.visible=false;threeFloorGroup.add(moveGrid);threeFloorGroup.userData.moveGrid=moveGrid;
  // Keep only the functional cell hover indicator; no room decor or floor ornaments.
  const hoverGroup=new THREE.Group(),hoverMat=mat(0xdce8ed,.32,.2,{emissive:0x536b78,emissiveIntensity:.35,transparent:true,opacity:.58});
- boxMesh(hoverGroup,.25,.002,.035,.44,.012,.018,hoverMat);
- boxMesh(hoverGroup,.25,.002,.465,.44,.012,.018,hoverMat);
- boxMesh(hoverGroup,.035,.002,.25,.018,.012,.44,hoverMat);
- boxMesh(hoverGroup,.465,.002,.25,.018,.012,.44,hoverMat);
+ boxMesh(hoverGroup,.25,.016,.035,.44,.012,.018,hoverMat);
+ boxMesh(hoverGroup,.25,.016,.465,.44,.012,.018,hoverMat);
+ boxMesh(hoverGroup,.035,.016,.25,.018,.012,.40,hoverMat);
+ boxMesh(hoverGroup,.465,.016,.25,.018,.012,.40,hoverMat);
  hoverGroup.visible=false;threeFloorGroup.add(hoverGroup);threeFloorGroup.userData.hoverTile=hoverGroup;
  batchOfficeArchitecture(threeFloorGroup);
  if(Number(activeFloorId)>0&&window.OfficeTowerCustomization)window.OfficeTowerCustomization.decorateOfficeFloor(THREE,threeFloorGroup,state.towerSkinId||"standard",n,activeFloorId);
@@ -3915,7 +3915,7 @@ function dev3dInitView(){
  if(dev3dState.renderer)return;
  const canvas=$("dev3dCanvas");if(!canvas)return;
  dev3dState.renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:true});dev3dState.renderer.setPixelRatio(Math.min(devicePixelRatio||1,2));dev3dState.renderer.outputColorSpace=THREE.SRGBColorSpace;
- dev3dState.scene=new THREE.Scene();dev3dState.camera=new THREE.PerspectiveCamera(38,1,.01,100);dev3dState.camera.position.set(2.6,2.2,3.1);dev3dState.camera.lookAt(0,.45,0);
+ dev3dState.scene=new THREE.Scene();dev3dState.camera=new THREE.PerspectiveCamera(38,1,.1,60);dev3dState.camera.position.set(2.6,2.2,3.1);dev3dState.camera.lookAt(0,.45,0);
  dev3dState.scene.add(new THREE.HemisphereLight(0xe6f3ff,0x354052,1.5));const l=new THREE.DirectionalLight(0xffffff,2);l.position.set(3,5,4);dev3dState.scene.add(l);
  const floor=new THREE.Mesh(new THREE.PlaneGeometry(8,8),new THREE.MeshStandardMaterial({color:0x17283a,roughness:.9}));floor.rotation.x=-Math.PI/2;floor.position.y=-.012;dev3dState.scene.add(floor);
  const grid=new THREE.GridHelper(1,10,0x4ee5cb,0x31516c);grid.position.y=.003;dev3dState.scene.add(grid);
@@ -7219,7 +7219,7 @@ function renderThreeScene(){
  updateThreeCamera();threeCamera.updateMatrixWorld();officeEffects.update(nowMs,projectEmotion);officeRefreshShadows();officeGpuBegin();const worldAuto=threeScene.matrixWorldAutoUpdate;threeScene.matrixWorldAutoUpdate=false;try{threeRenderer.render(threeScene,threeCamera);}finally{threeScene.matrixWorldAutoUpdate=worldAuto;officeGpuEnd();}
 }
 
-function resizeThree(){const r=threeCanvas.getBoundingClientRect();threeWidth=Math.max(1,Math.round(threeCanvas.clientWidth||r.width||window.innerWidth||1));threeHeight=Math.max(1,Math.round(threeCanvas.clientHeight||r.height||window.innerHeight||1));threeRenderer.setSize(threeWidth,threeHeight,false);if(!threeCamera){threeCamera=new THREE.OrthographicCamera(-10,10,10,-10,.1,200);}threeCameraCacheKey="";measureOfficeSpace();updateThreeCamera();requestThreeRender();}
+function resizeThree(){const r=threeCanvas.getBoundingClientRect();threeWidth=Math.max(1,Math.round(threeCanvas.clientWidth||r.width||window.innerWidth||1));threeHeight=Math.max(1,Math.round(threeCanvas.clientHeight||r.height||window.innerHeight||1));threeRenderer.setSize(threeWidth,threeHeight,false);if(!threeCamera){threeCamera=new THREE.OrthographicCamera(-10,10,10,-10,1,100);}threeCameraCacheKey="";measureOfficeSpace();updateThreeCamera();requestThreeRender();}
 
 const canvas=$("room");let ctx=canvas.getContext("2d");
 const employeeMotion=new Map();
@@ -7544,7 +7544,7 @@ function renderShop3DPreview(el,type,level=1){
    shopPreviewScene.add(new THREE.AmbientLight(0xffffff,.93));
    const key=new THREE.DirectionalLight(0xffffff,1.48);key.position.set(3,5,4);shopPreviewScene.add(key);
    const fill=new THREE.DirectionalLight(0x9bc9ff,.8);fill.position.set(-4,2,-3);shopPreviewScene.add(fill);
-   shopPreviewCamera=new THREE.OrthographicCamera(-1,1,1,-1,.01,100);
+   shopPreviewCamera=new THREE.OrthographicCamera(-1,1,1,-1,.1,60);
   }
   const model=officePreviewMaker(type)?.(new THREE.Group(),{type,level,x:0,y:0,rot:0});
   if(model)model.position.set(0,0,0);
