@@ -105,9 +105,9 @@ assert.ok(plannedDefense.rounds.every(round=>round.attackingSide==="opponent"&&r
  "The selected player defence doctrine must be applied whenever the opponent attacks");
 assert.equal(plannedAttack.playerTactics.attack,"disruption");
 assert.equal(plannedDefense.playerTactics.defense,"counter");
-assert.equal(battles.getLeague(1200).id,"silver","League thresholds must be stable");
-assert.equal(battles.leagueProgress(1640).league.id,"gold");
-assert.equal(battles.leagueProgress(1640).pointsToNext,60,"League progress must expose points remaining to the next division");
+assert.equal(battles.getLeague(200).id,"silver","League thresholds must be stable");
+assert.equal(battles.leagueProgress(640).league.id,"gold");
+assert.equal(battles.leagueProgress(640).pointsToNext,60,"League progress must expose points remaining to the next division");
 assert.equal(battles.SPECIALIZATIONS.length,3,"The corporation roster must contain three distinct classes");
 assert.deepEqual(battles.SPECIALIZATIONS.map(item=>item.id),["vanguard","bastion","engineer"]);
 const playerPower={attack:100,defense:100,overall:100},rivalPower={attack:100,defense:100,overall:100};
@@ -141,3 +141,14 @@ assert.equal(emp.rounds[1].playerAbility,"emp");
 assert.ok(emp.rounds[1].opponentAttack<noEmp.rounds[1].opponentAttack,"EMP must suppress the opposing attack score");
 
 console.log("Tower battles: power, doctrines, three specializations, single-use abilities and league progression passed");
+const source=require("node:fs").readFileSync(require.resolve("../index.html"),"utf8");
+const ctx={};
+require("node:vm").runInNewContext(source.slice(source.indexOf("function createTowerBattleState()"),source.indexOf("let state={balance:2500")),ctx);
+assert.equal(ctx.createTowerBattleState().rating,0);
+for(const [old,current] of [[984,0],[1000,0],[1260,260],[2000,1000]]){
+ const save=ctx.normalizeTowerBattleState({rating:old,history:[{ratingAfter:old}]});
+ assert.equal(save.rating,current);
+ assert.equal(ctx.normalizeTowerBattleState(save).rating,current);
+ assert.equal(ctx.normalizeTowerBattleState(save).history[0].ratingAfter,current);
+}
+assert.equal(battles.getLeague(0).id,"bronze");

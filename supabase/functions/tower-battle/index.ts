@@ -13,7 +13,7 @@ const VALID_ABILITIES = new Set(["none", "overdrive", "fortify", "emp"]);
 const encoder = new TextEncoder();
 
 function json(data: unknown, status = 200) {
-  return new Response(JSON.stringify(data), {
+  return new Response(JSON.stringify({ ...Object(data), eloVersion: 2 }), {
     status,
     headers: { ...corsHeaders, "Content-Type": "application/json" }
   });
@@ -171,8 +171,8 @@ Deno.serve(async (request: Request) => {
       .eq("id", playerId).maybeSingle();
     if (playerError) throw playerError;
     if (!playerRow) return json({ error: "Cloud profile not found. Save your game and try again." }, 409);
-    // The old client-side ELO was not tamper-resistant; the live league starts from a clean server-owned 1000 rating.
-    const initialRating = 1000;
+    // The old client-side ELO was not tamper-resistant; the live league starts from a clean server-owned zero rating.
+    const initialRating = 0;
     const username = String(telegramUser.username ? "@" + telegramUser.username : telegramUser.first_name || playerRow.username || "Директор");
 
     const action = String(body.action || "");
@@ -219,7 +219,7 @@ Deno.serve(async (request: Request) => {
         return {
           player_id: String(item.id),
           username: String(item.username || "Директор"),
-          rating: Number(profile.rating) || 1000,
+          rating: Number(profile.rating) || 0,
           wins: Number(profile.wins) || 0,
           losses: Number(profile.losses) || 0,
           battles: Number(profile.battles) || 0,
@@ -257,7 +257,7 @@ Deno.serve(async (request: Request) => {
         await publishMatch(admin, row, [row.player_one_id, row.player_two_id]);
         return json({ status: "matched", match: state });
       }
-      return json({ status: "waiting", rating: data?.rating || 1000 });
+      return json({ status: "waiting", rating: data?.rating ?? 0 });
     }
     if (action === "queue_status") {
       const { data, error } = await admin.rpc("tower_battle_queue_status", { p_player_id: playerId });

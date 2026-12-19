@@ -29,15 +29,15 @@
   const getIpo=()=>{const end=getEnd();if(!end.ipo)end.ipo={lifetimeStars:0,availableStars:0,spentStars:0,shares:0,cycles:0,selectedSkin:"standard",unlockedSkins:["standard"],tree:{}};return end.ipo;};
   const metrics=()=>{const value=typeof settings.getMetrics==="function"?settings.getMetrics()||{}:{};const state=getState()||{};return {
    balance:whole(Number(state.balance)+Math.max(0,Number(state.treasuryReserve)||0)),freeCash:whole(state.balance),liquidityReserve:whole(state.treasuryReserve),furnitureValue:whole(value.furnitureValue),averageLevel:Math.max(1,Number(value.averageLevel)||1),
-   rankedWins:whole(value.rankedWins),elo:clamp(whole(value.elo)||1000,100,5000)
+   rankedWins:whole(value.rankedWins),elo:clamp(whole(value.elo),0,5000)
   };};
   const hasPenthouse=()=>typeof settings.hasPenthouse==="function"&&!!settings.hasPenthouse();
   function getPreview(){
    const m=metrics(),ipo=getIpo(),capitalFactor=Math.sqrt(m.balance/MIN_CAPITAL);
    const furnitureFactor=Math.sqrt((m.furnitureValue/(IPO_CFG.furnitureValNorm||2500000))*Math.max(.5,m.averageLevel));
-   const leagueFactor=Math.min(5,Math.log1p(m.rankedWins)*.7+Math.max(0,m.elo-1000)/700);
+   const leagueFactor=Math.min(5,Math.log1p(m.rankedWins)*.7+Math.max(0,m.elo)/700);
    const stars=Math.max(1,Math.min(20,Math.floor(.55*capitalFactor+.24*furnitureFactor+.16*leagueFactor)));
-   const shares=Math.max(100,Math.floor(m.balance/5000+m.furnitureValue/2000+m.rankedWins*150+Math.max(0,m.elo-1000)*10));
+   const shares=Math.max(100,Math.floor(m.balance/5000+m.furnitureValue/2000+m.rankedWins*150+Math.max(0,m.elo)*10));
    const nextLifetime=whole(ipo.lifetimeStars)+stars;
    const nextCycle=whole(ipo.cycles)+1;
    const minimumCapital=MIN_CAPITAL*Math.pow(IPO_CFG.cycleMultiplier||6,whole(ipo.cycles));

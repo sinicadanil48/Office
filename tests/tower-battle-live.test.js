@@ -10,7 +10,7 @@ async function main() {
     const data = body.action === "profile"
       ? { profile: { rating: 1260, wins: 3 } }
       : body.action === "join"
-        ? { status: "waiting", rating: 1260 }
+        ? { status: "waiting", rating: 1000, eloVersion: 2 }
         : body.action === "submit"
           ? { match: { id: body.matchId, currentRound: body.round + 1 } }
           : body.action === "queue_status"
@@ -48,7 +48,7 @@ async function main() {
     });
 
     const profile = await client.profile();
-    assert.equal(profile.profile.rating, 1260);
+    assert.equal(profile.profile.rating, 260);
     assert.equal(requests[0].url, "https://project.supabase.co/functions/v1/tower-battle");
     assert.equal(requests[0].options.headers.apikey, "public-anon-key");
     assert.equal(requests[0].options.headers.Authorization, "Bearer public-anon-key");
@@ -56,6 +56,7 @@ async function main() {
 
     const queue = await client.join();
     assert.equal(queue.status, "waiting");
+    assert.equal(queue.rating,1000);
     const next = await client.submit("match-uuid", 2, "precision", "adaptive", "overdrive");
     assert.equal(next.match.currentRound, 3);
     const submitted = JSON.parse(requests[2].options.body);

@@ -76,20 +76,19 @@
  ]);
  const getSpecialization=id=>SPECIALIZATIONS.find(item=>item.id===id)||SPECIALIZATIONS[0];
  const LEAGUES=Object.freeze([
-  Object.freeze({id:"rookie",name:"Новичок",min:100,max:999}),
-  Object.freeze({id:"bronze",name:"Бронза",min:1000,max:1199}),
-  Object.freeze({id:"silver",name:"Серебро",min:1200,max:1449}),
-  Object.freeze({id:"gold",name:"Золото",min:1450,max:1699}),
-  Object.freeze({id:"platinum",name:"Платина",min:1700,max:1999}),
-  Object.freeze({id:"diamond",name:"Алмаз",min:2000,max:2349}),
-  Object.freeze({id:"master",name:"Мастер",min:2350,max:5000})
+  Object.freeze({id:"bronze",name:"Бронза",min:0,max:199}),
+  Object.freeze({id:"silver",name:"Серебро",min:200,max:449}),
+  Object.freeze({id:"gold",name:"Золото",min:450,max:699}),
+  Object.freeze({id:"platinum",name:"Платина",min:700,max:999}),
+  Object.freeze({id:"diamond",name:"Алмаз",min:1000,max:1349}),
+  Object.freeze({id:"master",name:"Мастер",min:1350,max:5000})
  ]);
  function getLeague(rating){
-  const value=Math.max(100,Math.min(5000,Math.floor(numeric(rating,1000))));
+  const value=Math.max(0,Math.min(5000,Math.floor(numeric(rating,0))));
   return LEAGUES.slice().reverse().find(item=>value>=item.min)||LEAGUES[0];
  }
  function leagueProgress(rating){
-  const value=Math.max(100,Math.min(5000,Math.floor(numeric(rating,1000))));
+  const value=Math.max(0,Math.min(5000,Math.floor(numeric(rating,0))));
   const league=getLeague(value),index=LEAGUES.findIndex(item=>item.id===league.id);
   const next=LEAGUES[index+1]||null;
   return Object.freeze({league,next,progress:next?Math.max(0,Math.min(1,(value-league.min)/(next.min-league.min))):1,pointsToNext:next?Math.max(0,next.min-value):0});

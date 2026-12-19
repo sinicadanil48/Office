@@ -11,11 +11,11 @@ const required = [
   "Освой арену и рейтинговую лигу",
   "Расширяй башню через лифт",
   "Проведи IPO и перероди корпорацию",
-  "Вступи в холдинг и развивай общую казну",
-  "Борись за районы и удерживай их",
+  "💎 VIP-предложение",
+  "👥 Команда",
 ];
 for (const title of required) assert.ok(html.includes(title), "missing tutorial stage: " + title);
-assert.ok(html.includes('count.textContent="ШАГ "+(index+1)+" / "+stageCount'), "tutorial counter must reflect all 19 stages");
+assert.ok(html.includes('count.textContent="ШАГ "+(index+1)+" / "+stageCount'), "tutorial counter must reflect all 22 stages");
 assert.ok(html.includes('id="officeTutorialProgress"') && html.includes('progressFill.style.width=progressPercent+"%"') && html.includes('aria-valuetext'), "tutorial must expose accessible visual progress across all stages");
 assert.ok(html.includes('if(index===6)document.getElementById("upgradeCard")?.classList.remove("show")') && html.includes('target:".bottom-nav"'), "step seven must close the employee card and highlight the bottom navigation");
 assert.ok(html.includes('next.textContent=item.button||((item.waitForPlacement||item.waitForEmployee)?"":"Дальше")'), "every actionable tutorial step must have a visible next-step label");
@@ -23,11 +23,11 @@ assert.ok(html.includes('#officeTutorial .tutorial-progress i{display:block!impo
 assert.ok(html.includes("if(step>=5&&step<stageCount-1){render(step+1);return;}"), "advanced tutorial stages must remain reachable");
 assert.ok(html.includes('openMore:"tasks"') && !html.includes('openMore:"exchange"') && html.includes(".nav-more-link[data-page=\"'+item.openMore+'\"]"), "tutorial steps must route through their exact More submenu entries");
 const tutorialStages = html.slice(html.indexOf("const stages=["), html.indexOf("stageCount=stages.length"));
-assert.equal((tutorialStages.match(/route:\{/g)||[]).length, 19, "all 19 tutorial stages must declare an explicit section and destination");
+assert.equal((tutorialStages.match(/route:\{/g)||[]).length, 22, "all 22 tutorial stages must declare an explicit section and destination");
 assert.ok(html.includes('id="officeTutorialRoute"') && html.includes("function navigateTutorialStep(item)") && html.includes("route.endgameTab") && html.includes("route.category"), "tutorial stages must show their route and open the correct page, category, or Endgame tab");
 assert.ok(html.includes("Награда за минуту:"), "business offers must expose reward relative to completion time");
 assert.ok(html.includes('button:"Дальше"') && html.includes('button:"Завершить обучение"'), "course completion must remain reserved for the final stage");
-assert.ok(html.includes("window.__officeTutorialReplay=function(){render(0);}"), "the completed tutorial must be replayable");
+assert.ok(html.includes("window.__officeTutorialReplay=function(){reading=true;render(0);}"), "the completed tutorial must be replayable");
 assert.ok(html.includes("garageFixedAccessExclusionZones(size)"), "waste and cabinet access zones must both be registered");
 assert.ok(html.includes("fitGarageObjectInsideRoom(root)"), "stored garage models must fit within the floor");
 assert.ok(html.includes("garagePreviewCorrection=fitGarageObjectInsideRoom(p.ghost)"), "the placement preview must use the same garage bounds");

@@ -128,17 +128,17 @@ body.office-main-floor-active:not(.tower-overview-active) #app{background:transp
 #room{position:fixed;inset:0;z-index:2;background:transparent!important}
 </style>
 <link rel="stylesheet" href="office-deals.css">
-<script src="./office-contacts.js"></script>
+<script src="./office-contacts.js?v=20261219-qa"></script>
 <script src="./office-models.js?v=6"></script>
-<script src="./office-catalog.js"></script>
+<script src="./office-catalog.js?v=20261219-qa"></script>
 <script src="./office-motion.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.152.2/build/three.min.js"></script>
 <script src="./office-scene-hud.js?v=5"></script>
 <script src="./office-scene-planning.js?v=4"></script>
 <script src="./office-scene-life.js?v=4"></script>
-<script src="./office-scene-interior.js?v=2"></script>
-<script src="./office-scene-garage.js?v=2"></script>
-<script src="./office-scene-light.js?v=7"></script>
+<script src="./office-scene-interior.js?v=20261219-qa"></script>
+<script src="./office-scene-garage.js?v=20261219-qa"></script>
+<script src="./office-scene-light.js?v=20261219-qa"></script>
 <script src="./city-life.js?v=20261218-gardens-v1"></script>
 <script src="./city-light.js?v=20261218-gardens-v1"></script>
 <script src="./city-blocks.js?v=20261218-gardens-v1"></script>
@@ -1091,7 +1091,7 @@ body.tower-overview-active #threeRoom{z-index:40!important;display:block!importa
 #page-tasks .business-stack .panel p{margin:6px 0;font-size:10px;line-height:1.4}#page-tasks .section-head{margin:10px 2px 7px}
 #page-tasks .business-help-note{padding:10px}#page-tasks .business-help-note b{display:block;font-size:10px;margin-bottom:4px}#page-tasks .business-help-note small{display:block;font-size:9px;line-height:1.45}
 </style>
-<link rel="stylesheet" href="./office-tycoon-overhaul.css?v=clan-command-6">
+<link rel="stylesheet" href="./office-tycoon-overhaul.css?v=20261219-qa">
 </head>
 <body><button id="officeTools" type="button" aria-controls="officeQuickActions" aria-expanded="false" aria-label="Быстрые действия"></button>
 <button type="button" id="officeZoom" aria-label="Приблизить сотрудников" aria-pressed="false"></button>
@@ -1176,7 +1176,7 @@ body.tower-overview-active #threeRoom{z-index:40!important;display:block!importa
  <div class="panel player-overview-panel" id="playerOverview">
   <div class="player-overview-head"><div><small class="cab-eyebrow">ЛИЧНОЕ ДЕЛО ДИРЕКТОРА</small><b>Ваш путь в корпорации</b><span id="playerLeagueBadge">НОВОБРАНЕЦ</span></div><div class="player-overview-crown">♛</div></div>
   <div class="player-overview-grid">
-   <div><small>МЕСТО В РЕЙТИНГЕ</small><b id="playerRank">—</b></div><div><small>РЕЙТИНГ ЛИГИ</small><b id="playerRating">1 000</b></div>
+   <div><small>МЕСТО В РЕЙТИНГЕ</small><b id="playerRank">—</b></div><div><small>РЕЙТИНГ ЛИГИ</small><b id="playerRating">0</b></div>
      </div>
   <div class="player-development-line"><div><span>Корпоративное развитие</span><b id="playerDevelopment">2 / 10</b></div><div class="player-development-track"><i id="playerProgressFill"></i></div></div>
   <div class="player-shortcuts"><button id="playerDailyBonus" type="button">🎁 Ежедневный бонус</button></div>
@@ -1262,8 +1262,8 @@ body.tower-overview-active #threeRoom{z-index:40!important;display:block!importa
  <div class="tb-lobby-compact-top">
   <div class="tb-lobby-league">
    <div class="tb-lobby-league-mark">♛</div>
-   <div class="tb-lobby-league-copy"><small>КОРПОРАТИВНАЯ ЛИГА</small><b id="tbLeagueName">БРОНЗА · 1000 ELO</b><span id="tbLeagueNext">ДО СЛЕДУЮЩЕЙ ЛИГИ</span></div>
-   <div class="tb-lobby-rating"><small>РЕЙТИНГ</small><strong id="tbLobbyRank">1000 ELO</strong><span id="tbLobbyStreak">СЕРИЯ · 0</span></div>
+   <div class="tb-lobby-league-copy"><small>КОРПОРАТИВНАЯ ЛИГА</small><b id="tbLeagueName">БРОНЗА · 0 ELO</b><span id="tbLeagueNext">ДО СЛЕДУЮЩЕЙ ЛИГИ</span></div>
+   <div class="tb-lobby-rating"><small>РЕЙТИНГ</small><strong id="tbLobbyRank">0 ELO</strong><span id="tbLobbyStreak">СЕРИЯ · 0</span></div>
   </div>
   <div class="tb-lobby-league-track"><i id="tbLeagueFill"></i></div>
   <div class="tb-lobby-participation" id="tbLeagueEntry">
@@ -1426,18 +1426,18 @@ window.addEventListener("unhandledrejection",function(e){showOfficeFatal("Unhand
 <script src="./economy-config.js?v=polish4"></script>
 <script src="./building-floors.js?v=20261219-polish-v6"></script>
 <script src="./office-events.js"></script>
-<script src="./tower-battles.js?v=20261212-counterstrike-hit-routing-v8"></script>
+<script src="./tower-battles.js?v=20261219-elo-v2"></script>
 <script src="./tower-battle-arena.js?v=20261214-canvas-arena-60fps"></script>
 <script src="./tower-battle-realtime.js?v=20261213-hp-only-v2"></script>
 <script src="./tower-battle-three.js?v=duel-5"></script>
-<script src="./tower-battle-live.js?v=20261212-classes-abilities-v1"></script>
+<script src="./tower-battle-live.js?v=20261219-elo-v2"></script>
 <script src="./endgame-store.js?v=polish3"></script>
-<script src="./ipoSystem.js?v=polish3"></script>
+<script src="./ipoSystem.js?v=20261219-qa"></script>
 <script src="./clanSystem.js?v=clan-system-3"></script>
 <script src="./cityMapSystem.js?v=20261215-holding-economy-v2"></script>
 <script src="./endgame-ui.js?v=ipo-clans-6"></script>
 <script src="./office-clans-client.js?v=clan-sync-4"></script>
-<script src="./tower-customization.js?v=20261215-svg-architecture-v1-panorama2"></script>
+<script src="./tower-customization.js?v=20261219-architecture-depth"></script>
 <script src="./office-systems.js?v=6"></script>
 <script src="./office-economy.js?v=20261217-career-cap-v6"></script>
 <script src="./office-growth.js?v=polish3"></script>
@@ -1687,21 +1687,22 @@ const FLOORS=window.OfficeEconomyConfig?.OFFICE_TIERS?window.OfficeEconomyConfig
  {tier:3,name:"Этаж 3 · IT-башня",floorLabel:"ЭТАЖ 03 · 22×22",gridSize:11,reqPrestige:200,cost:24000000,incomeMult:1.30,bonus:30},
  {tier:4,name:"Этаж 4 · Пентхаус",floorLabel:"ЭТАЖ 04 · ПЕНТХАУС · 26×26",gridSize:13,reqPrestige:500,cost:220000000,incomeMult:1.45,bonus:45}
 ];
-function createTowerBattleState(){return {battles:0,wins:0,losses:0,streak:0,bestStreak:0,rankedWins:0,practiceWins:0,rating:1000,seasonPoints:0,tactic:"assault",defenseTactic:"bastion",lastRatingDelta:0,nextBattleAt:0,lastBattleAt:0,history:[]};}
+function createTowerBattleState(){return {battles:0,wins:0,losses:0,streak:0,bestStreak:0,rankedWins:0,practiceWins:0,rating:0,eloVersion:2,seasonPoints:0,tactic:"assault",defenseTactic:"bastion",lastRatingDelta:0,nextBattleAt:0,lastBattleAt:0,history:[]};}
 function normalizeTowerBattleState(value){
  const s=value&&typeof value==="object"?value:{},aT=["assault","breach","precision","disruption"],dT=["balanced","adaptive","bastion","counter"],specializations=["vanguard","bastion","engineer"]
+ const readRating=n=>Math.max(0,Math.min(5000,Math.floor(Number(n)||0)-(s.eloVersion===2?0:1000)));
  const history=Array.isArray(s.history)?s.history.slice(-8).filter(x=>x&&typeof x==="object").map(x=>({
   opponentId:String(x.opponentId||"").slice(0,100),liveMatchId:String(x.liveMatchId||"").slice(0,64),name:String(x.name||"Соперник").slice(0,48),kind:x.kind==="ranked"?"ranked":"practice",won:!!x.won,
   reward:Math.max(0,Math.floor(Number(x.reward)||0)),at:Math.max(0,Number(x.at)||0),
   attackerWins:Math.max(0,Math.min(3,Number(x.attackerWins)||0)),defenderWins:Math.max(0,Math.min(3,Number(x.defenderWins)||0)),
-  ratingDelta:Math.max(-100,Math.min(100,Math.floor(Number(x.ratingDelta)||0))),ratingAfter:Math.max(100,Math.min(5000,Math.floor(Number(x.ratingAfter)||1000))),
+  ratingDelta:Math.max(-100,Math.min(100,Math.floor(Number(x.ratingDelta)||0))),ratingAfter:readRating(x.ratingAfter),
   rounds:Array.isArray(x.rounds)?x.rounds.slice(0,3).map(r=>({round:Math.max(1,Math.min(3,Math.floor(Number(r.round)||1))),attackerScore:Math.max(0,Math.floor(Number(r.attackerScore)||0)),defenderScore:Math.max(0,Math.floor(Number(r.defenderScore)||0)),winner:r.winner==="attacker"?"attacker":"defender",winnerSide:r.winnerSide==="opponent"?"opponent":r.winnerSide==="player"?"player":r.winner==="attacker"?"player":"opponent",attackingSide:r.attackingSide==="opponent"?"opponent":"player",attackerTactic:String(r.attackerTactic||"").slice(0,24),defenderTactic:String(r.defenderTactic||"").slice(0,24),attackerLabel:String(r.attackerLabel||"").slice(0,32),defenderLabel:String(r.defenderLabel||"").slice(0,32),critical:!!r.critical,blocked:!!r.blocked})):[] 
  })):[]; 
  return {
   battles:Math.max(0,Math.floor(Number(s.battles)||0)),wins:Math.max(0,Math.floor(Number(s.wins)||0)),losses:Math.max(0,Math.floor(Number(s.losses)||0)),
   streak:Math.max(0,Math.floor(Number(s.streak)||0)),bestStreak:Math.max(0,Math.floor(Number(s.bestStreak)||0)),
   rankedWins:Math.max(0,Math.floor(Number(s.rankedWins)||0)),practiceWins:Math.max(0,Math.floor(Number(s.practiceWins)||0)),
-  rating:Math.max(100,Math.min(5000,Math.floor(Number(s.rating)||1000))),seasonPoints:Math.max(0,Math.floor(Number(s.seasonPoints)||0)),
+  eloVersion:2,rating:readRating(s.rating),seasonPoints:Math.max(0,Math.floor(Number(s.seasonPoints)||0)),
   tactic:aT.includes(s.tactic)?s.tactic:"assault",defenseTactic:dT.includes(s.defenseTactic)?s.defenseTactic:"bastion",specialization:specializations.includes(s.specialization)?s.specialization:"vanguard",
   lastRatingDelta:Math.max(-100,Math.min(100,Math.floor(Number(s.lastRatingDelta)||0))),
   nextBattleAt:Math.max(0,Number(s.nextBattleAt)||0),lastBattleAt:Math.max(0,Number(s.lastBattleAt)||0),history
@@ -2548,7 +2549,7 @@ function renderAcademy(){
   {id:"contractsUnlocked",title:"Открой первые заказы",copy:"Разблокируй этап II на карте развития. Контракты дают отдельные награды поверх дохода офиса.",done:milestone("contractsUnlocked",progress.includes("stage2")),action:"development",node:"stage2",button:"Открыть этап II"},
   {id:"firstContract",title:"Выполни первый контракт",copy:"Прими бонус-заказ во вкладке «Задания», выполни условия и забери первую награду.",done:milestone("firstContract",completedContracts>0),action:"tasks",subsection:"offers",button:"Перейти к контрактам"},
   {id:"growthProgram",title:"Внедри программу роста",copy:"Инвестируй часть капитала в производство или клиентскую сеть. Программа повышает эффективность до следующего IPO.",done:milestone("growthProgram",Object.keys(window.OfficeGrowth?.normalize(state.businessBonus?.growthPrograms).done||{}).length>0),action:"tasks",subsection:"growth",button:"Выбрать программу"},
-  {id:"firstTowerFloor",title:"Построй первый этаж башни",copy:"Купи этаж 01. Гараж сменится полноценным офисным этажом, а лифт откроет переходы между этажами.",done:milestone("firstTowerFloor",towerProgress.ids.includes(1)),action:"buyFloor",button:"Купить этаж 01"},
+  {id:"firstTowerFloor",title:"Построй первый этаж башни",copy:"Купи «Маленький офис» на этапе III карты развития, затем этаж 01. Гараж сменится полноценным офисным этажом, а лифт откроет переходы между этажами.",done:milestone("firstTowerFloor",towerProgress.ids.includes(1)),action:"buyFloor",button:"Купить этаж 01"},
   {id:"teamOfThree",title:"Собери первую команду",copy:"Размести минимум три IT-стола на действующих этажах. Этап IV даст бонус за командную инфраструктуру.",done:milestone("teamOfThree",deskCount>=3||progress.includes("stage4")),action:"build",type:"desk",button:"Добавить IT-стол"},
   {id:"employeeCare",title:"Обеспечь сотрудников всем необходимым",copy:"Поставь кофемашину, автомат с едой и кулер. Команда сможет восстанавливать энергию, сытость и воду.",done:milestone("employeeCare",hasCoffee&&hasFood&&hasWater),action:"build",type:hasCoffee?(hasFood?(hasWater?"desk":"watercooler"):"foodmachine"):"coffee",button:"Открыть оборудование"},
   {id:"officeTierOne",title:"Повышай уровень офиса",copy:"Открой этап III и улучши площадь офиса. Это отдельное улучшение помещения, не покупка нового физического этажа башни.",done:milestone("officeTierOne",Number(floorTier)>=1),action:"expand",button:"Повысить уровень офиса"},
@@ -2564,6 +2565,10 @@ function renderAcademy(){
   {id:"holding",title:"Вступи в корпоративный холдинг",copy:"Создай собственный холдинг за $25 000 или вступи в действующий. Холдинг открывает общую казну и пассивные бонусы.",done:milestone("holding",!!myHolding),action:"endgame",tab:"holding",button:"Открыть холдинги"},
   {id:"district",title:"Захвати район мегаполиса",copy:"С холдингом участвуй в битве за район. Победа в 3D-бою накапливает влияние и позволяет установить свой флаг.",done:milestone("district",ownedDistricts>0),action:"endgame",tab:"map",button:"Открыть карту районов"}
  ];
+ // Keep historical milestone flags while clan features are offline.
+ for(const id of ["holding","district"]){
+  const i=tasks.findIndex(t=>t.id===id);if(i>=0)tasks.splice(i,1);
+ }
  if(campaignChanged)save();
  const doneCount=tasks.filter(task=>task.done).length,activeIndex=tasks.findIndex(task=>!task.done),active=tasks[activeIndex];
  const signature=[tasks.map(task=>task.done?"1":"0").join(""),activeIndex,Math.floor(state.balance/5000),Math.floor(towerProgress.built),floorTier,completedContracts,deskCount,battle.wins,ownedDistricts].join(":");
@@ -2572,8 +2577,8 @@ function renderAcademy(){
  const routeMeta={
   firstDesk:["ОФИС","СТРОИТЕЛЬСТВО · ПЕРСОНАЛ"],
   contractsUnlocked:["РАЗВИТИЕ","КАРТА · ЭТАП II"],
-  firstContract:["БИЗНЕС","ПРЕДЛОЖЕНИЯ · КОНТРАКТЫ"],
-  growthProgram:["БИЗНЕС","СТРАТЕГИЯ · ПРОГРАММЫ РОСТА"],
+  firstContract:["ЗАДАНИЯ","ПРЕДЛОЖЕНИЯ · КОНТРАКТЫ"],
+  growthProgram:["ЗАДАНИЯ","СТРАТЕГИЯ · ПРОГРАММЫ РОСТА"],
   firstTowerFloor:["ИГРОК","БАШНЯ · ФИЗИЧЕСКИЕ ЭТАЖИ"],
   teamOfThree:["ОФИС","СТРОИТЕЛЬСТВО · РАБОЧИЕ МЕСТА"],
   employeeCare:["ОФИС","СТРОИТЕЛЬСТВО · ЕДА И НАПИТКИ"],
@@ -6036,7 +6041,10 @@ function renderPlayerProfile(){
  set("playerRank","#"+rank+" / "+total);set("playerRating",(towerBattleLiveProfile?.rating??battle.rating).toLocaleString("ru-RU"));
   set("playerDevelopment",progress+" / "+totalProgress+" узлов");
  const fill=$("playerProgressFill");if(fill)fill.style.width=Math.min(100,progress/totalProgress*100)+"%";
- const badge=$("playerLeagueBadge");if(badge){badge.textContent=battle.rating>=1800?"ЭЛИТА ЛИГИ":battle.rating>=1400?"ОПЫТНЫЙ ДИРЕКТОР":battle.rating>=1100?"УЧАСТНИК ЛИГИ":"НОВОБРАНЕЦ";badge.dataset.tier=battle.rating>=1800?"elite":battle.rating>=1400?"pro":battle.rating>=1100?"member":"rookie";}
+ const badge=$("playerLeagueBadge");if(badge){
+  const league=window.OfficeTowerBattles.getLeague(towerBattleLiveProfile?.rating??battle.rating);
+  badge.textContent=league.name.toUpperCase();badge.dataset.tier=league.id;
+ }
  const achievementList=Array.isArray(OFFICE_ACHIEVEMENTS)?OFFICE_ACHIEVEMENTS:[],claimed=new Set(Array.isArray(state.achievementClaims)?state.achievementClaims:[]),unlockedAchievements=achievementList.filter(item=>claimed.has(item.id)).length,nextAchievement=achievementList.find(item=>!claimed.has(item.id));set("playerAchievementCount",unlockedAchievements+" / "+achievementList.length);set("playerAchievementNext",nextAchievement?"Следующая награда: "+(nextAchievement.title||nextAchievement.name||"следующая награда"):"Все награды получены");const achievementFill=$("playerAchievementsFill");if(achievementFill)achievementFill.style.width=(achievementList.length?Math.min(100,unlockedAchievements/achievementList.length*100):0)+"%";
  const daily=officeDailyStatus(),dailyButton=$("playerDailyBonus");if(dailyButton)dailyButton.textContent=daily.claimed?"✓ Бонус получен сегодня":"🎁 Забрать "+money(daily.reward);
  const progressLabel=$("playerDevelopment");if(progressLabel)progressLabel.title="Открыто "+progress+" из "+totalProgress+" узлов развития. Построено этажей: "+floors.built+" из "+floors.max+".";
@@ -8131,6 +8139,8 @@ window.__officeTutorialNavigate=function(route){
  }else{
   if(battleRoot?.classList.contains("show"))closeTowerBattleMode();
   if(route.page)go(route.page);
+  if(route.team)officeOpenQuickPanel("employee");
+  if(route.city)openTowerOverview();
  }
  if(route.openShop||route.category){
   const shopPanel=document.getElementById("shop"),shopButton=document.getElementById("openShop");
@@ -8686,7 +8696,7 @@ function towerBattleRemotePower(record){
  const skinId=decoded.towerSkinId||"standard";
  return {...base,attack,defense,overall:Math.round((attack+defense)/2+incomeScore*.18),towerFloorsBuilt:floors,towerSkinId:skinId,towerPalette:window.OfficeTowerCustomization.palette(skinId)};
 }
-function towerBattleRemoteRating(record){const decoded=decodeCloudLayout(record?.layout,floorTier);return Math.max(100,Math.min(5000,Math.floor(Number(decoded.towerBattle?.rating)||1000)));}
+function towerBattleRemoteRating(record){const decoded=decodeCloudLayout(record?.layout,floorTier);return normalizeTowerBattleState(decoded.towerBattle).rating;}
 function towerBattleRemoteTactics(record){const decoded=decodeCloudLayout(record?.layout,floorTier),battle=normalizeTowerBattleState(decoded.towerBattle);return {attack:battle.tactic,defense:battle.defenseTactic};}
 function towerBattleTrainingRivals(own=towerBattleCurrentPower()){
  return [
@@ -8786,7 +8796,7 @@ function towerBattleRenderLobby(){
  const battle=normalizeTowerBattleState(state.towerBattle),power=towerBattleCurrentPower();
  const set=(id,value)=>{const el=$(id);if(el)el.textContent=String(value);};
  const live=towerBattleLiveProfile||null;
- const rating=live?Number(live.rating)||1000:battle.rating;
+ const rating=live?Number(live.rating)||0:battle.rating;
  const wins=live?Number(live.wins)||0:battle.wins,losses=live?Number(live.losses)||0:battle.losses;
  const seasonPoints=live?Number(live.season_points)||0:battle.seasonPoints;
  const total=live?Number(live.battles)||0:battle.battles;
@@ -9281,7 +9291,7 @@ function towerBattleLiveComplete(match){
   battle.history.push({
    opponentId:"",liveMatchId:String(match.id),name:opponentName,kind:"ranked",won:match.winner===match.you,reward:0,at:Date.now(),
    attackerWins:ownScore,defenderWins:rivalScore,ratingDelta:Number(match.myRatingDelta)||0,
-   ratingAfter:Number(match.profile?.rating||towerBattleLiveProfile?.rating||1000),rounds:roundHistory
+   ratingAfter:Number(match.profile?.rating??towerBattleLiveProfile?.rating??0),rounds:roundHistory
   });
   state.towerBattle=normalizeTowerBattleState(battle);
   match.historySaved=true;
@@ -9315,7 +9325,7 @@ function towerBattleChooseOpponent(queueMode="ranked"){
  const own=towerBattleCurrentPower();
  if(queueMode==="practice"){
   const bots=towerBattleTrainingRivals(own);
-  return {...bots[Math.floor(Math.random()*bots.length)],ranked:false,rating:1000,id:"training"};
+  return {...bots[Math.floor(Math.random()*bots.length)],ranked:false,rating:0,id:"training"};
  }
  const now=Date.now(),battle=normalizeTowerBattleState(state.towerBattle);
  const candidates=towerBattleRecentPlayers().map(record=>({
@@ -9558,10 +9568,12 @@ function towerBattleCommitMatch(match){
  const prestigeReward=won?(match.ranked?12:2):0;
  let ratingDelta=0;
  if(match.ranked){
-  const expected=1/(1+Math.pow(10,((Number(rival.rating)||1000)-battle.rating)/400));
+  const expected=1/(1+Math.pow(10,((Number(rival.rating)||0)-battle.rating)/400));
   ratingDelta=Math.round(32*((won?1:0)-expected));
   const protections=endgameModifiers();if(ratingDelta<0){if(protections.eloSafe)ratingDelta=0;else ratingDelta=Math.ceil(ratingDelta*(1-protections.eloLossProtection));}
-  battle.rating=Math.max(100,Math.min(5000,battle.rating+ratingDelta));
+  const floor=battle.streak>0?window.OfficeTowerBattles.getLeague(battle.rating).min:0;
+  ratingDelta=Math.max(floor-battle.rating,Math.min(5000-battle.rating,ratingDelta));
+  battle.rating+=ratingDelta;
   battle.lastRatingDelta=ratingDelta;battle.seasonPoints+=won?25:5;
  }
  battle.battles++;
@@ -9706,7 +9718,7 @@ function towerBattleEnsurePreview(){
 function towerBattleRenderLobby(){
  const battle=normalizeTowerBattleState(state.towerBattle),power=towerBattleCurrentPower();
  const set=(id,value)=>{const el=$(id);if(el)el.textContent=String(value);};
- const live=towerBattleLiveProfile||null,rating=live?Number(live.rating)||1000:battle.rating;
+ const live=towerBattleLiveProfile||null,rating=live?Number(live.rating)||0:battle.rating;
  const joined=!state.peace,canFight=towerBattleCanFightFromFloor(),find=$("tbBattleFindButton"),practice=$("tbBattlePracticeButton"),entry=$("tbLeagueEntry");
  set("tbLobbyPower",power.overall.toLocaleString("ru-RU")+" МОЩЬ");set("tbLobbyRank",rating.toLocaleString("ru-RU")+" ELO");
  set("tbLobbyStreak","СЕРИЯ · "+(live?Number(live.streak)||0:Number(battle.streak)||0));
@@ -9899,7 +9911,7 @@ function towerBattleLiveComplete(match){
  set("tbResultSeal",won?"♛":"⚡");set("tbResultPlayerName",String(own?.name||player).toUpperCase());set("tbResultRivalName",String(rival?.name||"СОПЕРНИК").toUpperCase());
  set("tbResultPlayerScore",won?"1":"0");set("tbResultRivalScore",won?"0":"1");
  const delta=Number(match.myRatingDelta)||0;
- const opponentAfter=Math.max(100,Math.min(5000,Number(rival.rating)+Number(match.opponentRatingDelta)));
+ const opponentAfter=Math.max(0,Math.min(5000,Number(rival.rating)+Number(match.opponentRatingDelta)));
  $("tbResultRewards").innerHTML='<span class="tb-reward-chip">Соперник · '+opponentAfter+' ELO</span>'+'<span class="tb-reward-chip">'+(delta>0?"+":"")+delta+' ELO · СЕРВЕР</span><span class="tb-reward-chip">+'+(won?25:5)+' ОЧКОВ СЕЗОНА</span>';
  const raw=match.combatState||{},exchanges=Number(raw.exchange_index)||0,elapsed=Math.max(0,Math.round((Number(raw.finished_at||Date.now()/1000)-Number(raw.started_at||Date.now()/1000))));
  $("tbResultAnalysis").innerHTML='<div><b>ДЛИТЕЛЬНОСТЬ</b><small>'+String(Math.floor(elapsed/60)).padStart(2,"0")+':'+String(elapsed%60).padStart(2,"0")+' · '+exchanges+' обменов залпами</small></div><div><b>ВАШИ ПОПАДАНИЯ</b><small>Синхронно рассчитаны сервером по HP и характеристикам башен.</small></div><div><b>РЕЙТИНГ</b><small>'+(delta>0?"+":"")+delta+' ELO · серверный расчёт</small></div><div><b>СИСТЕМА БОЯ</b><small>1,8 секунды между залпами · навыки с кулдауном 7 секунд.</small></div>';
@@ -9907,7 +9919,7 @@ function towerBattleLiveComplete(match){
  if(!match.historySaved){
   const battle=normalizeTowerBattleState(state.towerBattle);
   if(!battle.history.some(item=>item.liveMatchId===String(match.id))){
-   battle.history.push({opponentId:"",liveMatchId:String(match.id),name:String(rival?.name||"Соперник"),kind:"ranked",won,reward:0,at:Date.now(),attackerWins:won?1:0,defenderWins:won?0:1,ratingDelta:delta,ratingAfter:Number(match.profile?.rating||Math.max(100,Math.min(5000,Number(own.rating)+delta))),rounds:[]});
+   battle.history.push({opponentId:"",liveMatchId:String(match.id),name:String(rival?.name||"Соперник"),kind:"ranked",won,reward:0,at:Date.now(),attackerWins:won?1:0,defenderWins:won?0:1,ratingDelta:delta,ratingAfter:Number(match.profile?.rating??Math.max(0,Math.min(5000,Number(own.rating)+delta))),rounds:[]});
    state.towerBattle=normalizeTowerBattleState(battle);save();
   }
   match.historySaved=true;
@@ -10005,7 +10017,7 @@ document.addEventListener("keydown",event=>{if(event.key==="Escape"&&$("towerBat
 function applyLiveResult(match){
  const battle=normalizeTowerBattleState(state.towerBattle);
  const own=match.you==="one"?match.playerOne:match.playerTwo;
- const rating=Number(match.profile?.rating)||Math.max(100,Math.min(5000,Number(own.rating)+Number(match.myRatingDelta)));
+ const rating=match.profile?.rating!=null?Number(match.profile.rating):Math.max(0,Math.min(5000,Number(own.rating)+Number(match.myRatingDelta)));
  if(!Number.isFinite(rating))return;
  towerBattleLiveProfile={...towerBattleLiveProfile,...match.profile,rating};
  battle.rating=rating;
@@ -10057,15 +10069,15 @@ function renderTop(){
  const source=useServerLeague?[]:remotePlayers.filter(p=>isTelegramPlayer(p)&&( !leagueMode || (p.mode==="compete"&&Number.isFinite(Date.parse(p.updated_at||""))&&now-Date.parse(p.updated_at||"")<=14*86400000)));
  const all=useServerLeague?towerBattleLiveLeaderboard.map(p=>({
   id:String(p.player_id),nick:p.username||("Директор "+String(p.player_id).slice(-4)),
-  score:Number(p.rating)||1000,rating:Number(p.rating)||1000,power:p.power||null,
+  score:Number(p.rating)||0,rating:Number(p.rating)||0,power:p.power||null,
   income:0,prestige:0,peace:false,updated:Date.parse(p.updated_at||""),isOwn:String(p.player_id)===String(playerId)
  })):source.map(p=>{
   const decoded=decodeCloudLayout(p.layout,floorTier),rating=towerBattleRemoteRating(p),power=leagueMode?towerBattleRemotePower(p):null,updated=Date.parse(p.updated_at||"");
   return {id:String(p.id),nick:p.username||("Директор "+String(p.id).slice(-4)),score:leagueMode?rating:cyclesMode?cycles(decoded.endgame):(Number(p.prestige)||0),rating,power,income:Number(p.income)||0,prestige:Number(p.prestige)||0,peace:p.mode!=="compete",updated,isOwn:String(p.id)===playerId,layout:decoded.layout,profile:decoded,towerSkinId:decoded.towerSkinId,gridSize:decoded.gridSize,floorTier:decoded.floorTier};
  });
  if(!all.some(p=>p.isOwn))all.push({
-  id:playerId,nick:player,score:leagueMode?(towerBattleLiveProfile?.rating||normalizeTowerBattleState(state.towerBattle).rating):companyPrestigeFor(),
-  rating:towerBattleLiveProfile?.rating||normalizeTowerBattleState(state.towerBattle).rating,power:leagueMode?towerBattleCurrentPower():null,
+  id:playerId,nick:player,score:leagueMode?(towerBattleLiveProfile?.rating??normalizeTowerBattleState(state.towerBattle).rating):companyPrestigeFor(),
+  rating:towerBattleLiveProfile?.rating??normalizeTowerBattleState(state.towerBattle).rating,power:leagueMode?towerBattleCurrentPower():null,
   income:companyIncomeFor(),prestige:companyPrestigeFor(),peace:state.peace,updated:now,isOwn:true,
   layout:state.layout,gridSize,floorTier
  });
@@ -11305,7 +11317,7 @@ function officeEndgameRefresh(){
 }
 officeEndgameClans=window.OfficeClanSystem.create({
  getEnd:()=>state.endgame,identity:{id:String(playerId),username:tgUser?.username?"@"+tgUser.username:player},
- getBalance:()=>state.balance,getElo:()=>Number(state.towerBattle?.rating)||1000,getPrestige:()=>companyPrestigeFor(),getLevel:()=>Number(OfficeBuildingFloors.towerProgress(buildingFloors).built)||0,
+ getBalance:()=>state.balance,getElo:()=>Number(state.towerBattle?.rating)||0,getPrestige:()=>companyPrestigeFor(),getLevel:()=>Number(OfficeBuildingFloors.towerProgress(buildingFloors).built)||0,
  spend:amount=>{if(state.balance<amount)return false;state.balance-=amount;save();updateUI();return true;},
  save,onChange:officeEndgameRefresh,toast
 });
@@ -11326,11 +11338,11 @@ officeEndgameIpo=window.OfficeIPOSystem.create({
  getMetrics:()=>{
   const objects=companyAllObjects(),wins=Number(towerBattleLiveProfile?.wins??normalizeTowerBattleState(state.towerBattle).rankedWins)||0;
   const furnitureValue=window.OfficeEconomyConfig?.estimatePortfolioValue?window.OfficeEconomyConfig.estimatePortfolioValue(objects):objects.reduce((sum,o)=>sum+Math.max(0,Number(TYPES[o.type]?.cost)||0)*Math.max(1,Number(o.level)||1),0);
-  return {furnitureValue,averageLevel:objects.length?objects.reduce((s,o)=>s+Math.max(1,Number(o.level)||1),0)/objects.length:1,rankedWins:wins,elo:Number(towerBattleLiveProfile?.rating??state.towerBattle?.rating)||1000};
+  return {furnitureValue,averageLevel:objects.length?objects.reduce((s,o)=>s+Math.max(1,Number(o.level)||1),0)/objects.length:1,rankedWins:wins,elo:Number(towerBattleLiveProfile?.rating??state.towerBattle?.rating)||0};
  },
  resetCompany:endgameResetCompany,applySkin:applyEndgameTowerSkin
 });
-const endgameServices={syncPlayer,getEnd:()=>state.endgame,getBalance:()=>state.balance,getElo:()=>Number(state.towerBattle?.rating)||1000,getPrestige:()=>companyPrestigeFor(),getProgress:()=>OfficeBuildingFloors.towerProgress(buildingFloors),save,toast,go,endgameStartDistrictBattle,clanCloud:officeClanCloud};
+const endgameServices={syncPlayer,getEnd:()=>state.endgame,getBalance:()=>state.balance,getElo:()=>Number(state.towerBattle?.rating)||0,getPrestige:()=>companyPrestigeFor(),getProgress:()=>OfficeBuildingFloors.towerProgress(buildingFloors),save,toast,go,endgameStartDistrictBattle,clanCloud:officeClanCloud};
 officeEndgameUI=window.OfficeEndgameUI.create({
  root:$("officeEndgameIpo"),mode:"ipo",ipo:officeEndgameIpo,clans:officeEndgameClans,map:officeEndgameMap,services:endgameServices
 });
@@ -11877,12 +11889,12 @@ body.office-intro-playing #officeGrowthCinematic{display:block!important;visibil
 </style>
 <div id="officeTutorial" aria-live="polite" aria-atomic="true">
  <section class="tutorial-card">
-  <div class="tutorial-top"><div class="tutorial-kicker"><span class="tutorial-dot"></span> ПЕРВЫЕ ШАГИ ДИРЕКТОРА</div><span class="tutorial-count" id="officeTutorialCount">ШАГ 1 / 4</span><div class="tutorial-progress" id="officeTutorialProgress" role="progressbar" aria-label="Прогресс обучения" aria-valuemin="0" aria-valuemax="20" aria-valuenow="1"><i id="officeTutorialProgressFill"></i></div></div>
+  <div class="tutorial-top"><div class="tutorial-kicker"><span class="tutorial-dot"></span> ПЕРВЫЕ ШАГИ ДИРЕКТОРА</div><span class="tutorial-count" id="officeTutorialCount">ШАГ 1 / 22</span><div class="tutorial-progress" id="officeTutorialProgress" role="progressbar" aria-label="Прогресс обучения" aria-valuemin="0" aria-valuemax="22" aria-valuenow="1"><i id="officeTutorialProgressFill"></i></div></div>
 <div class="tutorial-route" id="officeTutorialRoute" aria-label="Раздел и подкатегория"><span id="officeTutorialRouteSection">ОФИС</span><i aria-hidden="true">›</i><b id="officeTutorialRouteSub">СТАРТОВАЯ ПЛОЩАДКА</b></div>
   <div class="tutorial-visual" id="officeTutorialArt" aria-hidden="true"></div>
   <h2 id="officeTutorialTitle">Добро пожаловать в свой гараж</h2>
   <p id="officeTutorialCopy"></p>
-  <div class="tutorial-actions"><button type="button" class="tutorial-skip" id="officeTutorialSkip">Пропустить обучение</button><button type="button" class="tutorial-next" id="officeTutorialNext">Начать</button></div>
+  <div class="tutorial-actions"><button type="button" class="tutorial-skip" id="officeTutorialSkip">Закрыть</button><button type="button" id="guideBack" aria-label="Предыдущий шаг">←</button><button type="button" id="guideJump">Открыть ↗</button><button type="button" class="tutorial-next" id="officeTutorialNext">Начать</button></div>
  </section>
 </div>
 <div id="officeRepairCoach" aria-live="polite" aria-atomic="true">
@@ -11896,7 +11908,9 @@ body.office-intro-playing #officeGrowthCinematic{display:block!important;visibil
  const root=document.getElementById("officeTutorial"),title=document.getElementById("officeTutorialTitle"),copy=document.getElementById("officeTutorialCopy"),count=document.getElementById("officeTutorialCount"),next=document.getElementById("officeTutorialNext"),skip=document.getElementById("officeTutorialSkip"),art=document.getElementById("officeTutorialArt"),progress=document.getElementById("officeTutorialProgress"),progressFill=document.getElementById("officeTutorialProgressFill");
  const tutorialRouteSection=document.getElementById("officeTutorialRouteSection"),tutorialRouteSub=document.getElementById("officeTutorialRouteSub");
  if(!root||!title||!copy||!next||!skip)return;
- let step=-1,active=false,startQueued=false,stageCount=0;
+ let step=-1,active=false,startQueued=false,stageCount=0,reading=false;
+ const back=document.getElementById("guideBack"),jump=document.getElementById("guideJump");
+ back.onclick=()=>{if(step>0){reading=true;render(step-1);}};
  const marker=()=> "office_tutorial_pending:"+String(window.__officeTutorialPlayerId||"");
  function playerMarker(){return "office_tutorial_pending:"+String(window.__officeTutorialPlayerId||"");}
  function clearFocus(){document.querySelectorAll(".office-tutorial-focus").forEach(el=>el.classList.remove("office-tutorial-focus"));}
@@ -11915,33 +11929,33 @@ body.office-intro-playing #officeGrowthCinematic{display:block!important;visibil
   else clearFocus();
  }
  function finish(){
-  active=false;step=-1;root.classList.remove("show");document.body.classList.remove("office-tutorial-active");clearFocus();
+  reading=false;active=false;step=-1;root.classList.remove("show");document.body.classList.remove("office-tutorial-active");clearFocus();
   try{localStorage.removeItem(playerMarker());}catch(e){}
  }
  function render(index){
   const stages=[
-   {title:"Твоя стартовая база",copy:"Это гараж — первая точка развития корпорации. Здесь ты разместишь первых сотрудников, а затем превратишь площадку в полноценный офис.",route:{"page":"floor","section":"ОФИС","subsection":"СТАРТОВАЯ ПЛОЩАДКА"},target:null,button:"Начать",art:'<svg viewBox="0 0 520 132" preserveAspectRatio="xMidYMid meet"><defs><linearGradient id="garageWall" x2="0" y2="1"><stop stop-color="#41647b"/><stop offset="1" stop-color="#172f45"/></linearGradient><linearGradient id="garageGlass" x2="1" y2="1"><stop stop-color="#75d9dc" stop-opacity=".82"/><stop offset="1" stop-color="#1b526c" stop-opacity=".72"/></linearGradient><linearGradient id="garageFloor" x2="0" y2="1"><stop stop-color="#506b7e"/><stop offset="1" stop-color="#172b3b"/></linearGradient><linearGradient id="garageCar" x2="0" y2="1"><stop stop-color="#eac47a"/><stop offset="1" stop-color="#98612f"/></linearGradient><filter id="garageGlow"><feGaussianBlur stdDeviation="5"/></filter></defs><ellipse cx="260" cy="111" rx="190" ry="15" fill="#061321" opacity=".8"/><path d="M92 80 218 19h191l54 45-126 50H151Z" fill="url(#garageFloor)" stroke="#66869a" stroke-width="1.5"/><path d="m130 77 103-49h154l48 35-104 43H170Z" fill="#0c1d2c" stroke="#7193a5" stroke-width="2"/><path d="m149 72 88-40h135l37 28-88 38H181Z" fill="url(#garageWall)" stroke="#8ab2bd" stroke-width="1.5"/><path d="m243 32 129 0 37 28-1 35-127 0-38-22Z" fill="#10283c" stroke="#84b2bf" stroke-width="2"/><path d="m253 39 111 0 29 22-1 27-110 0-29-17Z" fill="url(#garageGlass)" stroke="#8be2da" stroke-width="1.3"/><path d="M309 40v47m-54-30 139 0" stroke="#b7f3e7" stroke-opacity=".48" stroke-width="2"/><path d="m156 72 87-40v55l-87 39Z" fill="#24445b" stroke="#7898a9" stroke-width="1.5"/><path d="m171 71 59-27v35l-59 27Z" fill="#112638" stroke="#5d8296"/><path d="M177 75 225 53v4l-48 23m0 7 48-22v4l-48 22m0 7 48-22v4l-48 22" fill="none" stroke="#7897a4" stroke-width="1.6"/><path d="m125 82 31-15v40l-31 13Z" fill="#142d42" stroke="#6b8fa0"/><path d="m128 85 25-12v29l-25 11Z" fill="#1e5c70"/><path d="m135 91 12-6v15l-12 6Z" fill="#7be0cd" opacity=".8"/><path d="m230 22 178 0 20 14-181 0Z" fill="#8ca7b2"/><path d="m239 19 153 0 17 7-155 0Z" fill="#d2bd8e"/><path d="m250 14 116 0 14 5-117 0Z" fill="#fff0c8" opacity=".8"/><path d="M283 15h64" stroke="#61ddcf" stroke-width="3" stroke-linecap="round" filter="url(#garageGlow)" opacity=".8"/><path d="m185 94 83-38 99 40-83 34Z" fill="#20394b" stroke="#6e91a4"/><g class="art-float"><path d="m230 91 35-17 58 22-36 19Z" fill="url(#garageCar)" stroke="#f4d396" stroke-width="1.6"/><path d="m241 86 23-11 38 14-24 12Z" fill="#17344a" stroke="#9cd8d7"/><path d="m268 75 17-8 22 8-17 9Z" fill="#20556a"/><path d="m228 91 2 10 56 19 2-6m35-20 1 10-37 18" fill="none" stroke="#9b6b3d" stroke-width="2"/><ellipse cx="250" cy="108" rx="9" ry="5" fill="#0b1722" stroke="#8ba3af" stroke-width="2"/><ellipse cx="307" cy="115" rx="9" ry="5" fill="#0b1722" stroke="#8ba3af" stroke-width="2"/><path d="m232 93 9 2m64 16 8-2" stroke="#ffe0a2" stroke-width="3" stroke-linecap="round"/></g><path d="m405 70 27-13 18 9-27 13Z" fill="#d7b16d"/><path d="m414 70 17-8 8 4-17 9Z" fill="#fff0c8"/><path d="m105 108 54-23 13 6-54 25Z" fill="#77d7ca" opacity=".35"/><path d="m91 80 36 17m292-15 28 11" stroke="#86d7d0" stroke-width="2" opacity=".7"/><text x="281" y="56" fill="#e1fff7" font-size="7" font-weight="800" letter-spacing="2">OFFICE / GARAGE 01</text><text x="155" y="125" fill="#9bb6c5" font-size="7" letter-spacing="2">STARTER BASE</text></svg>'},
-   {title:"Открой строительство",copy:"Нажми «Строить» внизу экрана. В карточках каталога указаны цена и практический эффект каждого объекта.",route:{"page":"floor","section":"ОФИС","subsection":"КАТАЛОГ · СТРОИТЕЛЬСТВО"},target:"#openShop",button:"Открыть каталог",art:'<svg viewBox="0 0 520 132"><rect x="144" y="6" width="232" height="120" rx="14" fill="#142b42" stroke="#83afc0"/><rect x="160" y="18" width="200" height="18" rx="6" fill="#203d56"/><g class="art-float"><rect x="164" y="48" width="55" height="65" rx="8" fill="#213e54" stroke="#69c8c0"/><path d="m178 81 13-15 13 15v20h-26Z" fill="#4d9eac"/><rect x="234" y="48" width="55" height="65" rx="8" fill="#213e54" stroke="#d7ae69"/><rect x="249" y="62" width="25" height="22" rx="3" fill="#d7ae69"/><rect x="304" y="48" width="55" height="65" rx="8" fill="#213e54" stroke="#8c81d2"/><path d="m316 91 14-26 16 26Z" fill="#8c81d2"/></g><path d="M115 65h22m-11-11v22m260-11h22m-11-11v22" stroke="#59d3c7" stroke-width="3" class="art-glow"/></svg>'},
-   {title:"Выбери IT-стол",copy:"Оставь категорию «Персонал» и выбери IT-стол первого уровня за $1 000. Вместе с ним появится первый сотрудник.",route:{"page":"floor","category":"personnel","section":"ОФИС","subsection":"СТРОИТЕЛЬСТВО · ПЕРСОНАЛ"},target:'#shop [data-type="desk"]',button:"Выбрать IT-стол",art:'<svg viewBox="0 0 520 132"><path d="M137 101h246M165 94V65h190v29" fill="none" stroke="#b48b58" stroke-width="7"/><rect x="221" y="15" width="76" height="52" rx="5" fill="#152b3e" stroke="#6de0d0" stroke-width="3"/><rect x="229" y="23" width="60" height="36" rx="2" fill="#1e7481"/><path d="m239 49 12-10 9 6 14-13" fill="none" stroke="#c1f3df" stroke-width="3"/><g class="art-float"><circle cx="187" cy="42" r="15" fill="#d5a77c"/><path d="M171 40q16-28 32 0v5h-32Z" fill="#24364a"/><path d="M166 93q4-36 22-36 20 0 24 36Z" fill="#437d9a"/></g><path d="M324 93V75m-8 9 8-9 8 9" stroke="#56d8b8" stroke-width="3" fill="none" class="art-glow"/></svg>'},
-   {title:"Размести первое рабочее место",copy:"Передвинь полупрозрачный IT-стол на свободную клетку пола. Когда контур станет зелёным, нажми «Установить». Подсветка показывает кнопку подтверждения.",route:{"page":"floor","category":"personnel","section":"ОФИС","subsection":"РАЗМЕЩЕНИЕ · СЕТКА"},target:"#previewAccept",button:"",waitForPlacement:true,art:'<svg viewBox="0 0 520 132"><path d="M122 95 259 30 398 93 258 128Z" fill="#1b344a" stroke="#7899ad"/><path d="m168 73 92-44 92 42-93 45Z" fill="none" stroke="#6b8da2" stroke-dasharray="5 6"/><path d="m168 73 92 43V88l-92-43Z" fill="#4b9d91" fill-opacity=".26" stroke="#5fe0b8" stroke-width="2"/><g class="art-float"><path d="m199 68 55-25 62 25-57 28Z" fill="#a7e4c9" fill-opacity=".35" stroke="#63dfb7" stroke-width="2"/></g><path d="m365 24 12 12 24-29" fill="none" stroke="#67e5b7" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" class="art-glow"/></svg>'},
-   {title:"Открой карточку сотрудника",copy:"Первый сотрудник уже на месте. Нажми прямо на его рабочее место в 3D, чтобы открыть личную карточку и посмотреть состояние.",route:{"page":"floor","section":"ОФИС","subsection":"3D · РАБОЧЕЕ МЕСТО"},target:null,button:"",waitForEmployee:true,art:'<svg viewBox="0 0 520 132"><path d="m132 100 130-62 127 61-128 36Z" fill="#203c51" stroke="#799eb0"/><path d="m205 79 53-25 58 26-54 27Z" fill="#936a43" stroke="#e6c58e"/><rect x="232" y="20" width="54" height="45" rx="5" fill="#142c40" stroke="#77dbd0" stroke-width="3"/><rect x="238" y="26" width="42" height="31" rx="2" fill="#176071"/><circle cx="337" cy="56" r="13" fill="#d6a57d"/><path d="M322 53q15-24 30 0v5h-30Z" fill="#293d53"/><path d="M317 101q3-36 20-36t20 36Z" fill="#398a9a"/><path d="m373 26 12 12 23-25" stroke="#65d9c8" stroke-width="4" fill="none" stroke-linecap="round" class="art-glow"/></svg>'},
-   {title:"Карточка сотрудника",copy:"Здесь видны настроение, энергия, сытость и вода. При первом открытии нового типа сотрудника появится отдельная полезная подсказка. Нажми «К вкладкам», чтобы продолжить.",route:{"page":"floor","section":"ОФИС","subsection":"КАРТОЧКА · СОСТОЯНИЕ"},target:null,button:"К вкладкам",art:'<svg viewBox="0 0 520 132"><rect x="145" y="10" width="230" height="112" rx="13" fill="#14283b" stroke="#6d9db0"/><circle cx="190" cy="53" r="19" fill="#d9aa81"/><path d="M170 50q20-31 40 0v7h-40Z" fill="#24394d"/><path d="M164 109q5-42 26-42 22 0 27 42Z" fill="#3c8292"/><g fill="#b9d4df"><rect x="235" y="35" width="105" height="7" rx="3"/><rect x="235" y="52" width="75" height="5" rx="2"/><rect x="235" y="67" width="112" height="5" rx="2"/></g><rect x="235" y="85" width="112" height="9" rx="4" fill="#263e53"/><rect x="235" y="85" width="77" height="9" rx="4" fill="#55cbb1"/><path d="m357 25 10 10 19-21" stroke="#f3cb7c" stroke-width="4" fill="none" stroke-linecap="round"/></svg>'},
-   {title:"Ориентируйся по вкладкам",copy:"Карточка сотрудника закрывается автоматически. Внизу — «Офис», «Игрок», «Развитие» и «Бой». В «Ещё» — бизнес, рейтинг и настройки.",route:{"page":"floor","section":"НАВИГАЦИЯ","subsection":"ОСНОВНОЕ МЕНЮ · РАЗДЕЛ «ЕЩЁ»"},target:".bottom-nav",button:"Дальше",complete:true,art:'<svg viewBox="0 0 520 132"><rect x="105" y="27" width="310" height="78" rx="18" fill="#14283b" stroke="#7097a9"/><g fill="#203e54" stroke="#547b90"><rect x="119" y="39" width="57" height="53" rx="9"/><rect x="190" y="39" width="57" height="53" rx="9"/><rect x="261" y="39" width="57" height="53" rx="9"/><rect x="332" y="39" width="69" height="53" rx="9"/></g><g stroke="#75dfcf" stroke-width="3" fill="none"><path d="M137 57h22v22h-22zM208 59a9 9 0 1 1 18 0v17h-18zM276 76l13-18 13 18M350 65h30m-15-15v30"/></g><path d="M119 17h282" stroke="#d7b16d" stroke-width="3" stroke-linecap="round"/></svg>'}
-   ,
-   {title:"Заботься о команде",copy:"У каждого сотрудника есть энергия, сытость, вода и настроение. Проверяй карточки, устраняй поломки и не перекрывай проходы к кофемашине и кулеру.",route:{"page":"floor","openShop":true,"category":"food","section":"ОФИС","subsection":"СТРОИТЕЛЬСТВО · ЕДА И НАПИТКИ"},target:'#shopCategories [data-category="food"]',button:"Дальше",art:'<svg viewBox="0 0 520 132"><rect x="118" y="12" width="284" height="108" rx="14" fill="#142b40" stroke="#709eb0"/><circle cx="170" cy="49" r="15" fill="#d8a980"/><path d="M151 48q19-27 38 0v5h-38Z" fill="#26394d"/><path d="M145 105q3-39 25-39t25 39Z" fill="#397f94"/><g fill="#203f55"><rect x="218" y="32" width="145" height="13" rx="6"/><rect x="218" y="56" width="145" height="13" rx="6"/><rect x="218" y="80" width="145" height="13" rx="6"/></g><rect x="220" y="34" width="112" height="9" rx="4" fill="#5ed5b9"/><rect x="220" y="58" width="88" height="9" rx="4" fill="#e1bd78"/><rect x="220" y="82" width="128" height="9" rx="4" fill="#69b7d4"/><path d="m374 38 7 7 14-17" fill="none" stroke="#78e4c8" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg>'},
-   {title:"Развивай корпорацию",copy:"Открывай узлы карты «Развитие» по требованиям: они дают оборудование, специализации и новые источники дохода. Контракты и дополнительный заработок доступны в разделе «Задания».",route:{"page":"development","node":"stage2","section":"РАЗВИТИЕ","subsection":"КАРТА · КОРПОРАТИВНЫЙ МАРШРУТ"},target:'#devMapNodes [data-dev-node="stage2"]',button:"Дальше",art:'<svg viewBox="0 0 520 132"><path d="M105 99 205 36l108 56 104-59" fill="none" stroke="#547c91" stroke-width="5" stroke-linecap="round" stroke-dasharray="7 7"/><g><circle cx="108" cy="97" r="14" fill="#284d5d" stroke="#69d6c6" stroke-width="3"/><circle cx="207" cy="36" r="16" fill="#2c5b62" stroke="#e4bd76" stroke-width="3"/><circle cx="313" cy="92" r="16" fill="#2c5b62" stroke="#69d6c6" stroke-width="3"/><circle cx="417" cy="33" r="16" fill="#253b52" stroke="#8aa7bb" stroke-width="3"/></g><path d="m200 36 7-7 7 7m92 56 7-7 7 7m97-59 7-7 7 7" fill="none" stroke="#e5c27d" stroke-width="3"/><rect x="170" y="108" width="180" height="16" rx="8" fill="#1d354a"/><rect x="170" y="108" width="112" height="16" rx="8" fill="#56c6b7"/></svg>'},
-   {title:"Построй настоящий небоскрёб",copy:"Покупай этажи по порядку. После Этаж 01 откроется «Архитектура башни». Каждый купленный этаж добавляет ровно один уровень силуэту, а лифт переключает офисы.",route:{"page":"office","section":"ИГРОК","subsection":"БАШНЯ · ПОКУПКА ФИЗИЧЕСКОГО ЭТАЖА"},target:"#buildingFloorPurchaseCard",button:"Дальше",art:'<svg viewBox="0 0 520 132"><path d="M144 112h232" stroke="#5d8295" stroke-width="4" stroke-linecap="round"/><g stroke="#82b8c2" stroke-width="2"><rect x="182" y="70" width="156" height="42" rx="2" fill="#1a3e55"/><rect x="199" y="39" width="122" height="31" rx="2" fill="#1b5266"/><rect x="216" y="15" width="88" height="24" rx="2" fill="#225f70"/></g><g stroke="#9fe3d3" stroke-width="3" opacity=".8"><path d="M202 81h116M202 94h116M219 50h82M219 61h82M233 25h53"/></g><path d="M260 15V4" stroke="#e7c37a" stroke-width="3"/><circle cx="260" cy="5" r="4" fill="#f3d48f"/><path d="m352 48 13 13 26-30" fill="none" stroke="#6de0c2" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg>'}
-  
-   ,
-   {title:"Забирай ежедневные награды",copy:"Нажми на значок ежедневного бонуса в панели быстрых действий. В достижениях награда доступна после выполнения цели.",route:{"page":"floor","section":"ОФИС","subsection":"БЫСТРЫЕ ДЕЙСТВИЯ · ЕЖЕДНЕВНЫЙ БОНУС"},target:'#officeQuickActions button[title="Ежедневный бонус"]',button:"Дальше",art:'<svg viewBox="0 0 520 132"><rect x="174" y="12" width="172" height="108" rx="14" fill="#172f45" stroke="#78b8c5"/><path d="M260 28c-18 0-30 12-30 27 0 14 12 23 30 23s30-9 30-23c0-15-12-27-30-27Z" fill="#d9b36f"/><path d="M245 54h30m-15-15v30" stroke="#fff1cd" stroke-width="4" stroke-linecap="round"/><rect x="207" y="88" width="106" height="12" rx="6" fill="#25495e"/><rect x="207" y="88" width="72" height="12" rx="6" fill="#5ed5bd"/><text x="260" y="113" fill="#b9d6df" text-anchor="middle" font-size="8">DAILY REWARD</text></svg>'},
-   {title:"Следуй кампании от старта до эндгейма",copy:"В профиле директора открой «Путь к бизнес-империи». Кампания отслеживает 18 целей: команда, контракты, специализации, пять этажей, IPO и районы. Следующая цель ведёт к нужному разделу.",route:{"page":"office","section":"ИГРОК","subsection":"ПУТЬ К БИЗНЕС-ИМПЕРИИ"},target:"#directorAcademy",button:"Дальше",art:'<svg viewBox="0 0 520 132"><path d="M94 93 178 42l84 47 82-56 82 48" fill="none" stroke="#6b9eb1" stroke-width="5" stroke-dasharray="7 7"/><g fill="#18384d" stroke="#65d5c6" stroke-width="3"><circle cx="94" cy="93" r="13"/><circle cx="178" cy="42" r="13"/><circle cx="262" cy="89" r="13"/><circle cx="344" cy="33" r="13"/><circle cx="426" cy="81" r="13"/></g><path d="m420 73 7 8 15-17" stroke="#fff0c8" stroke-width="3" fill="none" stroke-linecap="round"/></svg>'},
-   {title:"Зарабатывай на контрактах",copy:"Нажми «Ещё» → «Задания» → «Открыть контракты». Принимай заказы, выполняй условия до срока и забирай награду. Для проектных контрактов назначай подходящих специалистов.",route:{"page":"tasks","jump":"businessOffers","section":"ЕЩЁ → ЗАДАНИЯ","subsection":"ПРЕДЛОЖЕНИЯ · КОНТРАКТЫ"},target:"[data-task-open-contracts]",openMore:"tasks",button:"Дальше",art:'<svg viewBox="0 0 520 132"><rect x="188" y="12" width="144" height="108" rx="10" fill="#172e43" stroke="#73a8ba"/><rect x="207" y="27" width="106" height="12" rx="4" fill="#31556c"/><path d="M208 52h100m-100 16h74m-74 16h91" stroke="#b4cbd7" stroke-width="5" stroke-linecap="round"/><circle cx="298" cy="94" r="13" fill="#2f8d7f"/><path d="m291 94 5 5 10-12" stroke="#e0fff5" stroke-width="3" fill="none" stroke-linecap="round"/></svg>'},
-   {title:"Открывай развитие и специализации",copy:"Открывай узлы по требованиям. После этапа V выбери специализацию: IT, медиа, агентство, торговля или инвестиции. Завершив главную ветку, развивай корпорацию через диверсификацию.",route:{"page":"development","node":"stage5","section":"РАЗВИТИЕ","subsection":"СПЕЦИАЛИЗАЦИИ · ЭТАП V"},target:'#devMapNodes [data-dev-node="stage5"]',button:"Дальше",art:'<svg viewBox="0 0 520 132"><g fill="#17384b" stroke="#63d7c6" stroke-width="3"><circle cx="130" cy="65" r="22"/><circle cx="260" cy="28" r="22"/><circle cx="260" cy="102" r="22"/><circle cx="390" cy="65" r="22"/></g><path d="m152 59 86-25m-86 43 86 20m44-69 72 31m-72 43 72-31" stroke="#8db3c2" stroke-width="4" fill="none"/><g fill="#e9c47d"><circle cx="130" cy="65" r="7"/><circle cx="260" cy="28" r="7"/><circle cx="260" cy="102" r="7"/><circle cx="390" cy="65" r="7"/></g></svg>'},
-   {title:"Освой арену и рейтинговую лигу",copy:"В «Бою» проверь конфигурацию башни. Тренируйся против ИИ; рейтинговые матчи меняют ELO. Сначала изучи умения, щиты и тайминг атак в тренировочном режиме.",route:{"page":"battle","section":"БОЙ","subsection":"ТРЕНИРОВКА · РЕЙТИНГОВАЯ ЛИГА"},target:"#tbBattlePracticeButton",button:"Дальше",art:'<svg viewBox="0 0 520 132"><path d="M145 104 260 19l115 85-115 18Z" fill="#183a50" stroke="#72a9b9" stroke-width="2"/><path d="m174 93 86-51 86 51" fill="none" stroke="#62dac5" stroke-width="4"/><path d="M260 48v41m-18-20 18-21 18 21" stroke="#e8c47e" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round"/><circle cx="260" cy="69" r="10" fill="#245f6b" stroke="#b2f3e5" stroke-width="2"/></svg>'},
-   {title:"Расширяй башню через лифт",copy:"Построй до пяти физических этажей. У каждого своя планировка, лифт переключает активный офис. После покупки Этаж 01 гараж сменится офисом; стиль башни выбирается в архитектуре.",route:{"page":"office","section":"ИГРОК","subsection":"БАШНЯ · ЛИФТ И ФИЗИЧЕСКИЕ ЭТАЖИ"},target:"#buildingFloorPurchaseCard",button:"Дальше",art:'<svg viewBox="0 0 520 132"><g stroke="#78b7c3" stroke-width="2"><rect x="202" y="72" width="116" height="43" fill="#17394f"/><rect x="215" y="43" width="90" height="29" fill="#1b5265"/><rect x="228" y="18" width="64" height="25" fill="#22697a"/></g><g stroke="#a8e8db" stroke-width="3"><path d="M214 87h92M214 100h92M226 55h68M240 30h40"/></g><path d="M260 18V4" stroke="#e5c27c" stroke-width="3"/><circle cx="260" cy="4" r="4" fill="#e5c27c"/></svg>'},
-   {title:"Проведи IPO и перероди корпорацию",copy:"Для IPO нужны пять этажей с Пентхаусом и минимум $250 000. Перерождение начинает новый цикл, сохраняя пожизненные звёзды, акции, постоянные перки и открытые стили башни.",route:{"page":"ipo","endgameTab":"ipo","section":"ЛЕВАЯ НАВИГАЦИЯ","subsection":"ПЕРЕРОЖДЕНИЕ · IPO"},target:'#page-ipo',button:"Дальше",art:'<svg viewBox="0 0 520 132"><circle cx="260" cy="66" r="43" fill="#17384d" stroke="#d8b36c" stroke-width="3"/><circle cx="260" cy="66" r="28" fill="none" stroke="#63d8c6" stroke-width="4" stroke-dasharray="9 6"/><path d="M260 25v24m0 34v24m-41-41h24m34 0h24" stroke="#e8c57e" stroke-width="4" stroke-linecap="round"/><text x="260" y="71" fill="#fff0c9" font-size="16" font-weight="800" text-anchor="middle">IPO</text></svg>'},
-   {title:"Вступи в холдинг и развивай общую казну",copy:"Создай холдинг за $25 000 или вступи в другой. Казна общая: взносы и доход районов пополняют бюджет, опыт повышает уровень и открывает постоянные корпоративные бонусы.",route:{"page":"clan","endgameTab":"clan","section":"ЕЩЁ → КЛАН","subsection":"ХОЛДИНГ · ОБЩАЯ КАЗНА"},target:'#officeEndgameClan [data-eg-clan-tab="overview"]',button:"Дальше",art:'<svg viewBox="0 0 520 132"><g fill="#17384d" stroke="#6fd9ca" stroke-width="3"><circle cx="260" cy="35" r="17"/><circle cx="190" cy="91" r="15"/><circle cx="330" cy="91" r="15"/></g><path d="M246 48 205 79m69-31 41 31" stroke="#dcb873" stroke-width="4"/><rect x="226" y="76" width="68" height="34" rx="8" fill="#244f63" stroke="#dcb873" stroke-width="2"/><path d="M239 88h42m-42 10h42" stroke="#f0d398" stroke-width="3"/></svg>'},
-   {title:"Борись за районы и удерживай их",copy:"Набери 100% влияния, чтобы захватить район и получить его бонус. ИИ-холдинги могут атаковать владения; усиливай оборону за $5 000 из общей казны (+18 защиты), а не из личного баланса.",route:{"page":"clan","endgameTab":"districts","section":"ЕЩЁ → КЛАН","subsection":"КАРТА ГОРОДА · РАЙОНЫ"},target:'#officeEndgameClan [data-eg-clan-tab="districts"]',button:"Завершить обучение",art:'<svg viewBox="0 0 520 132"><path d="M260 14 324 38v35c0 25-27 42-64 55-37-13-64-30-64-55V38Z" fill="#1a4056" stroke="#e0ba75" stroke-width="3"/><path d="m260 33 12 24 27 4-20 19 5 27-24-13-24 13 5-27-20-19 27-4Z" fill="#63d8c6"/><circle cx="260" cy="69" r="56" fill="none" stroke="#6e9fb1" stroke-width="2" stroke-dasharray="5 6"/></svg>'}
+   {title:"Твоя стартовая база",copy:"Нажимай «Сделка», пока есть энергия. В гараже накопи на IT-стол, чтобы получать доход автоматически.",route:{"page":"floor","section":"ОФИС","subsection":"СТАРТОВАЯ ПЛОЩАДКА"},target:"#dealTap",button:"Начать",art:'<svg viewBox="0 0 520 132" preserveAspectRatio="xMidYMid meet"><defs><linearGradient id="garageWall" x2="0" y2="1"><stop stop-color="#41647b"/><stop offset="1" stop-color="#172f45"/></linearGradient><linearGradient id="garageGlass" x2="1" y2="1"><stop stop-color="#75d9dc" stop-opacity=".82"/><stop offset="1" stop-color="#1b526c" stop-opacity=".72"/></linearGradient><linearGradient id="garageFloor" x2="0" y2="1"><stop stop-color="#506b7e"/><stop offset="1" stop-color="#172b3b"/></linearGradient><linearGradient id="garageCar" x2="0" y2="1"><stop stop-color="#eac47a"/><stop offset="1" stop-color="#98612f"/></linearGradient><filter id="garageGlow"><feGaussianBlur stdDeviation="5"/></filter></defs><ellipse cx="260" cy="111" rx="190" ry="15" fill="#061321" opacity=".8"/><path d="M92 80 218 19h191l54 45-126 50H151Z" fill="url(#garageFloor)" stroke="#66869a" stroke-width="1.5"/><path d="m130 77 103-49h154l48 35-104 43H170Z" fill="#0c1d2c" stroke="#7193a5" stroke-width="2"/><path d="m149 72 88-40h135l37 28-88 38H181Z" fill="url(#garageWall)" stroke="#8ab2bd" stroke-width="1.5"/><path d="m243 32 129 0 37 28-1 35-127 0-38-22Z" fill="#10283c" stroke="#84b2bf" stroke-width="2"/><path d="m253 39 111 0 29 22-1 27-110 0-29-17Z" fill="url(#garageGlass)" stroke="#8be2da" stroke-width="1.3"/><path d="M309 40v47m-54-30 139 0" stroke="#b7f3e7" stroke-opacity=".48" stroke-width="2"/><path d="m156 72 87-40v55l-87 39Z" fill="#24445b" stroke="#7898a9" stroke-width="1.5"/><path d="m171 71 59-27v35l-59 27Z" fill="#112638" stroke="#5d8296"/><path d="M177 75 225 53v4l-48 23m0 7 48-22v4l-48 22m0 7 48-22v4l-48 22" fill="none" stroke="#7897a4" stroke-width="1.6"/><path d="m125 82 31-15v40l-31 13Z" fill="#142d42" stroke="#6b8fa0"/><path d="m128 85 25-12v29l-25 11Z" fill="#1e5c70"/><path d="m135 91 12-6v15l-12 6Z" fill="#7be0cd" opacity=".8"/><path d="m230 22 178 0 20 14-181 0Z" fill="#8ca7b2"/><path d="m239 19 153 0 17 7-155 0Z" fill="#d2bd8e"/><path d="m250 14 116 0 14 5-117 0Z" fill="#fff0c8" opacity=".8"/><path d="M283 15h64" stroke="#61ddcf" stroke-width="3" stroke-linecap="round" filter="url(#garageGlow)" opacity=".8"/><path d="m185 94 83-38 99 40-83 34Z" fill="#20394b" stroke="#6e91a4"/><g class="art-float"><path d="m230 91 35-17 58 22-36 19Z" fill="url(#garageCar)" stroke="#f4d396" stroke-width="1.6"/><path d="m241 86 23-11 38 14-24 12Z" fill="#17344a" stroke="#9cd8d7"/><path d="m268 75 17-8 22 8-17 9Z" fill="#20556a"/><path d="m228 91 2 10 56 19 2-6m35-20 1 10-37 18" fill="none" stroke="#9b6b3d" stroke-width="2"/><ellipse cx="250" cy="108" rx="9" ry="5" fill="#0b1722" stroke="#8ba3af" stroke-width="2"/><ellipse cx="307" cy="115" rx="9" ry="5" fill="#0b1722" stroke="#8ba3af" stroke-width="2"/><path d="m232 93 9 2m64 16 8-2" stroke="#ffe0a2" stroke-width="3" stroke-linecap="round"/></g><path d="m405 70 27-13 18 9-27 13Z" fill="#d7b16d"/><path d="m414 70 17-8 8 4-17 9Z" fill="#fff0c8"/><path d="m105 108 54-23 13 6-54 25Z" fill="#77d7ca" opacity=".35"/><path d="m91 80 36 17m292-15 28 11" stroke="#86d7d0" stroke-width="2" opacity=".7"/><text x="281" y="56" fill="#e1fff7" font-size="7" font-weight="800" letter-spacing="2">OFFICE / GARAGE 01</text><text x="155" y="125" fill="#9bb6c5" font-size="7" letter-spacing="2">STARTER BASE</text></svg>'},
+   {title:"Открой строительство",copy:"Открой «Строить». Сверь цену и эффект предмета перед покупкой.",route:{"page":"floor","section":"ОФИС","subsection":"КАТАЛОГ · СТРОИТЕЛЬСТВО"},target:"#openShop",button:"Открыть каталог",art:'<svg viewBox="0 0 520 132"><rect x="144" y="6" width="232" height="120" rx="14" fill="#142b42" stroke="#83afc0"/><rect x="160" y="18" width="200" height="18" rx="6" fill="#203d56"/><g class="art-float"><rect x="164" y="48" width="55" height="65" rx="8" fill="#213e54" stroke="#69c8c0"/><path d="m178 81 13-15 13 15v20h-26Z" fill="#4d9eac"/><rect x="234" y="48" width="55" height="65" rx="8" fill="#213e54" stroke="#d7ae69"/><rect x="249" y="62" width="25" height="22" rx="3" fill="#d7ae69"/><rect x="304" y="48" width="55" height="65" rx="8" fill="#213e54" stroke="#8c81d2"/><path d="m316 91 14-26 16 26Z" fill="#8c81d2"/></g><path d="M115 65h22m-11-11v22m260-11h22m-11-11v22" stroke="#59d3c7" stroke-width="3" class="art-glow"/></svg>'},
+   {title:"Выбери IT-стол",copy:"Выбери «Персонал» → IT-стол. Сотрудник придёт вместе со столом.",route:{"page":"floor","category":"personnel","section":"ОФИС","subsection":"СТРОИТЕЛЬСТВО · ПЕРСОНАЛ"},target:'#shop [data-type="desk"]',button:"Выбрать IT-стол",art:'<svg viewBox="0 0 520 132"><path d="M137 101h246M165 94V65h190v29" fill="none" stroke="#b48b58" stroke-width="7"/><rect x="221" y="15" width="76" height="52" rx="5" fill="#152b3e" stroke="#6de0d0" stroke-width="3"/><rect x="229" y="23" width="60" height="36" rx="2" fill="#1e7481"/><path d="m239 49 12-10 9 6 14-13" fill="none" stroke="#c1f3df" stroke-width="3"/><g class="art-float"><circle cx="187" cy="42" r="15" fill="#d5a77c"/><path d="M171 40q16-28 32 0v5h-32Z" fill="#24364a"/><path d="M166 93q4-36 22-36 20 0 24 36Z" fill="#437d9a"/></g><path d="M324 93V75m-8 9 8-9 8 9" stroke="#56d8b8" stroke-width="3" fill="none" class="art-glow"/></svg>'},
+   {title:"Размести первое рабочее место",copy:"Перетащи стол на свободное место. Зелёный контур означает, что можно нажать «Установить». Оставь проход.",route:{"page":"floor","category":"personnel","section":"ОФИС","subsection":"РАЗМЕЩЕНИЕ · СЕТКА"},target:"#previewAccept",button:"",waitForPlacement:true,art:'<svg viewBox="0 0 520 132"><path d="M122 95 259 30 398 93 258 128Z" fill="#1b344a" stroke="#7899ad"/><path d="m168 73 92-44 92 42-93 45Z" fill="none" stroke="#6b8da2" stroke-dasharray="5 6"/><path d="m168 73 92 43V88l-92-43Z" fill="#4b9d91" fill-opacity=".26" stroke="#5fe0b8" stroke-width="2"/><g class="art-float"><path d="m199 68 55-25 62 25-57 28Z" fill="#a7e4c9" fill-opacity=".35" stroke="#63dfb7" stroke-width="2"/></g><path d="m365 24 12 12 24-29" fill="none" stroke="#67e5b7" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" class="art-glow"/></svg>'},
+   {title:"Открой карточку сотрудника",copy:"Нажми на стол сотрудника, чтобы проверить его состояние и выработку.",route:{"page":"floor","section":"ОФИС","subsection":"3D · РАБОЧЕЕ МЕСТО"},target:null,button:"",waitForEmployee:true,art:'<svg viewBox="0 0 520 132"><path d="m132 100 130-62 127 61-128 36Z" fill="#203c51" stroke="#799eb0"/><path d="m205 79 53-25 58 26-54 27Z" fill="#936a43" stroke="#e6c58e"/><rect x="232" y="20" width="54" height="45" rx="5" fill="#142c40" stroke="#77dbd0" stroke-width="3"/><rect x="238" y="26" width="42" height="31" rx="2" fill="#176071"/><circle cx="337" cy="56" r="13" fill="#d6a57d"/><path d="M322 53q15-24 30 0v5h-30Z" fill="#293d53"/><path d="M317 101q3-36 20-36t20 36Z" fill="#398a9a"/><path d="m373 26 12 12 23-25" stroke="#65d9c8" stroke-width="4" fill="none" stroke-linecap="round" class="art-glow"/></svg>'},
+   {title:"Карточка сотрудника",copy:"Следи за энергией, настроением, едой и водой. Обучение повышает квалификацию.",route:{"page":"floor","section":"ОФИС","subsection":"КАРТОЧКА · СОСТОЯНИЕ"},target:null,button:"К вкладкам",art:'<svg viewBox="0 0 520 132"><rect x="145" y="10" width="230" height="112" rx="13" fill="#14283b" stroke="#6d9db0"/><circle cx="190" cy="53" r="19" fill="#d9aa81"/><path d="M170 50q20-31 40 0v7h-40Z" fill="#24394d"/><path d="M164 109q5-42 26-42 22 0 27 42Z" fill="#3c8292"/><g fill="#b9d4df"><rect x="235" y="35" width="105" height="7" rx="3"/><rect x="235" y="52" width="75" height="5" rx="2"/><rect x="235" y="67" width="112" height="5" rx="2"/></g><rect x="235" y="85" width="112" height="9" rx="4" fill="#263e53"/><rect x="235" y="85" width="77" height="9" rx="4" fill="#55cbb1"/><path d="m357 25 10 10 19-21" stroke="#f3cb7c" stroke-width="4" fill="none" stroke-linecap="round"/></svg>'},
+   {title:"Ориентируйся по вкладкам",copy:"В «Игроке» следи за целями. В «Ещё» найдёшь задания, рейтинг и настройки.",route:{"page":"floor","section":"НАВИГАЦИЯ","subsection":"ОСНОВНОЕ МЕНЮ · РАЗДЕЛ «ЕЩЁ»"},target:".bottom-nav",button:"Дальше",complete:true,art:'<svg viewBox="0 0 520 132"><rect x="105" y="27" width="310" height="78" rx="18" fill="#14283b" stroke="#7097a9"/><g fill="#203e54" stroke="#547b90"><rect x="119" y="39" width="57" height="53" rx="9"/><rect x="190" y="39" width="57" height="53" rx="9"/><rect x="261" y="39" width="57" height="53" rx="9"/><rect x="332" y="39" width="69" height="53" rx="9"/></g><g stroke="#75dfcf" stroke-width="3" fill="none"><path d="M137 57h22v22h-22zM208 59a9 9 0 1 1 18 0v17h-18zM276 76l13-18 13 18M350 65h30m-15-15v30"/></g><path d="M119 17h282" stroke="#d7b16d" stroke-width="3" stroke-linecap="round"/></svg>'},
+   {title:"Заботься о команде",copy:"Поставь кофемашину, кулер и автомат с едой. Оставь свободными клетки подхода.",route:{"page":"floor","openShop":true,"category":"food","section":"ОФИС","subsection":"СТРОИТЕЛЬСТВО · ЕДА И НАПИТКИ"},target:'#shopCategories [data-category="food"]',button:"Дальше",art:'<svg viewBox="0 0 520 132"><rect x="118" y="12" width="284" height="108" rx="14" fill="#142b40" stroke="#709eb0"/><circle cx="170" cy="49" r="15" fill="#d8a980"/><path d="M151 48q19-27 38 0v5h-38Z" fill="#26394d"/><path d="M145 105q3-39 25-39t25 39Z" fill="#397f94"/><g fill="#203f55"><rect x="218" y="32" width="145" height="13" rx="6"/><rect x="218" y="56" width="145" height="13" rx="6"/><rect x="218" y="80" width="145" height="13" rx="6"/></g><rect x="220" y="34" width="112" height="9" rx="4" fill="#5ed5b9"/><rect x="220" y="58" width="88" height="9" rx="4" fill="#e1bd78"/><rect x="220" y="82" width="128" height="9" rx="4" fill="#69b7d4"/><path d="m374 38 7 7 14-17" fill="none" stroke="#78e4c8" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg>'},
+   {title:"Развивай корпорацию",copy:"Открой этап II для заказов. Затем купи узел «Маленький офис» на этапе III.",route:{"page":"development","node":"stage3","section":"РАЗВИТИЕ","subsection":"КАРТА · КОРПОРАТИВНЫЙ МАРШРУТ"},target:'#devMapNodes [data-dev-node="stage3"]',button:"Дальше",art:'<svg viewBox="0 0 520 132"><path d="M105 99 205 36l108 56 104-59" fill="none" stroke="#547c91" stroke-width="5" stroke-linecap="round" stroke-dasharray="7 7"/><g><circle cx="108" cy="97" r="14" fill="#284d5d" stroke="#69d6c6" stroke-width="3"/><circle cx="207" cy="36" r="16" fill="#2c5b62" stroke="#e4bd76" stroke-width="3"/><circle cx="313" cy="92" r="16" fill="#2c5b62" stroke="#69d6c6" stroke-width="3"/><circle cx="417" cy="33" r="16" fill="#253b52" stroke="#8aa7bb" stroke-width="3"/></g><path d="m200 36 7-7 7 7m92 56 7-7 7 7m97-59 7-7 7 7" fill="none" stroke="#e5c27d" stroke-width="3"/><rect x="170" y="108" width="180" height="16" rx="8" fill="#1d354a"/><rect x="170" y="108" width="112" height="16" rx="8" fill="#56c6b7"/></svg>'},
+   {title:"Построй настоящий небоскрёб",copy:"После покупки узла перейди в «Игрок» и купи этаж 01. Офис заменит гараж.",route:{"page":"office","section":"ИГРОК","subsection":"БАШНЯ · ПОКУПКА ФИЗИЧЕСКОГО ЭТАЖА"},target:"#buildingFloorPurchaseCard",button:"Дальше",art:'<svg viewBox="0 0 520 132"><path d="M144 112h232" stroke="#5d8295" stroke-width="4" stroke-linecap="round"/><g stroke="#82b8c2" stroke-width="2"><rect x="182" y="70" width="156" height="42" rx="2" fill="#1a3e55"/><rect x="199" y="39" width="122" height="31" rx="2" fill="#1b5266"/><rect x="216" y="15" width="88" height="24" rx="2" fill="#225f70"/></g><g stroke="#9fe3d3" stroke-width="3" opacity=".8"><path d="M202 81h116M202 94h116M219 50h82M219 61h82M233 25h53"/></g><path d="M260 15V4" stroke="#e7c37a" stroke-width="3"/><circle cx="260" cy="5" r="4" fill="#f3d48f"/><path d="m352 48 13 13 26-30" fill="none" stroke="#6de0c2" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg>'},
+   {title:"🛠 Сисадмин",copy:"В «Строить» → «Персонал» поставь место сисадмина. Он починит ПК любого уровня. Без него нажми на сломанный монитор.",route:{page:"floor",category:"personnel",section:"СТРОИТЬ",subsection:"ПЕРСОНАЛ"},target:'[data-type="sysadmin"]'},
+   {title:"🤝 Встречай клиентов",copy:"Ресепшен и менеджер — в «Персонале», переговорная — в «Переговорах». Менеджер встретит гостя и проведёт его в переговорную. Оставь проход между ними.",route:{page:"floor",category:"personnel",section:"ОФИС",subsection:"ГОСТИ"}},
+   {title:"👥 Команда",copy:"Найди сотрудника и нажми «К столу». Лифт откроет нужный этаж, камера покажет рабочее место.",route:{page:"floor",team:true,section:"КОМАНДА",subsection:"К СТОЛУ"}},
+   {title:"Забирай ежедневные награды",copy:"Заглядывай в ежедневный бонус на панели слева и забирай награду.",route:{"page":"floor","section":"ОФИС","subsection":"БЫСТРЫЕ ДЕЙСТВИЯ · ЕЖЕДНЕВНЫЙ БОНУС"},target:'#officeQuickActions button[title="Ежедневный бонус"]',button:"Дальше",art:'<svg viewBox="0 0 520 132"><rect x="174" y="12" width="172" height="108" rx="14" fill="#172f45" stroke="#78b8c5"/><path d="M260 28c-18 0-30 12-30 27 0 14 12 23 30 23s30-9 30-23c0-15-12-27-30-27Z" fill="#d9b36f"/><path d="M245 54h30m-15-15v30" stroke="#fff1cd" stroke-width="4" stroke-linecap="round"/><rect x="207" y="88" width="106" height="12" rx="6" fill="#25495e"/><rect x="207" y="88" width="72" height="12" rx="6" fill="#5ed5bd"/><text x="260" y="113" fill="#b9d6df" text-anchor="middle" font-size="8">DAILY REWARD</text></svg>'},
+   {title:"Следуй кампании от старта до эндгейма",copy:"Открой «Путь к бизнес-империи» в профиле. Нажми цель, чтобы перейти к ней.",route:{"page":"office","section":"ИГРОК","subsection":"ПУТЬ К БИЗНЕС-ИМПЕРИИ"},target:"#directorAcademy",button:"Дальше",art:'<svg viewBox="0 0 520 132"><path d="M94 93 178 42l84 47 82-56 82 48" fill="none" stroke="#6b9eb1" stroke-width="5" stroke-dasharray="7 7"/><g fill="#18384d" stroke="#65d5c6" stroke-width="3"><circle cx="94" cy="93" r="13"/><circle cx="178" cy="42" r="13"/><circle cx="262" cy="89" r="13"/><circle cx="344" cy="33" r="13"/><circle cx="426" cy="81" r="13"/></g><path d="m420 73 7 8 15-17" stroke="#fff0c8" stroke-width="3" fill="none" stroke-linecap="round"/></svg>'},
+   {title:"Зарабатывай на контрактах",copy:"В «Заданиях» прими предложение. Когда таймер закончится, забери награду в блоке «В работе».",route:{"page":"tasks","jump":"businessOffers","section":"ЕЩЁ → ЗАДАНИЯ","subsection":"ПРЕДЛОЖЕНИЯ · КОНТРАКТЫ"},target:"#businessOffers",openMore:"tasks",button:"Дальше",art:'<svg viewBox="0 0 520 132"><rect x="188" y="12" width="144" height="108" rx="10" fill="#172e43" stroke="#73a8ba"/><rect x="207" y="27" width="106" height="12" rx="4" fill="#31556c"/><path d="M208 52h100m-100 16h74m-74 16h91" stroke="#b4cbd7" stroke-width="5" stroke-linecap="round"/><circle cx="298" cy="94" r="13" fill="#2f8d7f"/><path d="m291 94 5 5 10-12" stroke="#e0fff5" stroke-width="3" fill="none" stroke-linecap="round"/></svg>'},
+   {title:"Открывай развитие и специализации",copy:"После этапа V выбери IT, медиа, агентство, торговлю или инвестиции. Открывай профильные станции.",route:{"page":"development","node":"stage5","section":"РАЗВИТИЕ","subsection":"СПЕЦИАЛИЗАЦИИ · ЭТАП V"},target:'#devMapNodes [data-dev-node="stage5"]',button:"Дальше",art:'<svg viewBox="0 0 520 132"><g fill="#17384b" stroke="#63d7c6" stroke-width="3"><circle cx="130" cy="65" r="22"/><circle cx="260" cy="28" r="22"/><circle cx="260" cy="102" r="22"/><circle cx="390" cy="65" r="22"/></g><path d="m152 59 86-25m-86 43 86 20m44-69 72 31m-72 43 72-31" stroke="#8db3c2" stroke-width="4" fill="none"/><g fill="#e9c47d"><circle cx="130" cy="65" r="7"/><circle cx="260" cy="28" r="7"/><circle cx="260" cy="102" r="7"/><circle cx="390" cy="65" r="7"/></g></svg>'},
+   {title:"💎 VIP-предложение",copy:"Заверши два контракта и открой VIP-узел после этапа V. На этаже 01 нажми золотой значок до конца отсчёта.",route:{page:"development",node:"vip_deals",section:"РАЗВИТИЕ",subsection:"VIP"}},
+   {title:"🏙 Город",copy:"Открой город, чтобы осмотреть башню снаружи. После переезда на этаж 01 станет доступен «Бой».",route:{page:"floor",city:true,section:"ГОРОД",subsection:"ОБЗОР БАШНИ"},button:"Дальше"},
+   {title:"Освой арену и рейтинговую лигу",copy:"После переезда потренируйся с ИИ. В рейтинговых боях ELO растёт с нуля. Серебро начинается с 200, золото с 450.",route:{"page":"battle","section":"БОЙ","subsection":"ТРЕНИРОВКА · РЕЙТИНГОВАЯ ЛИГА"},target:"#tbBattlePracticeButton",button:"Дальше",art:'<svg viewBox="0 0 520 132"><path d="M145 104 260 19l115 85-115 18Z" fill="#183a50" stroke="#72a9b9" stroke-width="2"/><path d="m174 93 86-51 86 51" fill="none" stroke="#62dac5" stroke-width="4"/><path d="M260 48v41m-18-20 18-21 18 21" stroke="#e8c47e" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round"/><circle cx="260" cy="69" r="10" fill="#245f6b" stroke="#b2f3e5" stroke-width="2"/></svg>'},
+   {title:"Расширяй башню через лифт",copy:"Купи следующий этаж в профиле. Переключайся между этажами через лифт.",route:{"page":"office","section":"ИГРОК","subsection":"БАШНЯ · ЛИФТ И ФИЗИЧЕСКИЕ ЭТАЖИ"},target:"#buildingFloorPurchaseCard",button:"Дальше",art:'<svg viewBox="0 0 520 132"><g stroke="#78b7c3" stroke-width="2"><rect x="202" y="72" width="116" height="43" fill="#17394f"/><rect x="215" y="43" width="90" height="29" fill="#1b5265"/><rect x="228" y="18" width="64" height="25" fill="#22697a"/></g><g stroke="#a8e8db" stroke-width="3"><path d="M214 87h92M214 100h92M226 55h68M240 30h40"/></g><path d="M260 18V4" stroke="#e5c27c" stroke-width="3"/><circle cx="260" cy="4" r="4" fill="#e5c27c"/></svg>'},
+   {title:"Проведи IPO и перероди корпорацию",copy:"Построй пентхаус и накопи $250 000. Перед IPO проверь, что сохранится при новом старте.",route:{"page":"ipo","endgameTab":"ipo","section":"ЛЕВАЯ НАВИГАЦИЯ","subsection":"ПЕРЕРОЖДЕНИЕ · IPO"},target:'#page-ipo',button:"Завершить обучение",art:'<svg viewBox="0 0 520 132"><circle cx="260" cy="66" r="43" fill="#17384d" stroke="#d8b36c" stroke-width="3"/><circle cx="260" cy="66" r="28" fill="none" stroke="#63d8c6" stroke-width="4" stroke-dasharray="9 6"/><path d="M260 25v24m0 34v24m-41-41h24m34 0h24" stroke="#e8c57e" stroke-width="4" stroke-linecap="round"/><text x="260" y="71" fill="#fff0c9" font-size="16" font-weight="800" text-anchor="middle">IPO</text></svg>'}
   ];
   stageCount=stages.length;
   const item=stages[index];if(!item)return finish();step=index;if(index===6)document.getElementById("upgradeCard")?.classList.remove("show");active=true;root.classList.add("show");document.body.classList.add("office-tutorial-active");
@@ -11949,12 +11963,20 @@ body.office-intro-playing #officeGrowthCinematic{display:block!important;visibil
   const progressPercent=Math.max(0,Math.min(100,((index+1)/stageCount)*100));
   if(progress){progress.setAttribute("aria-valuemax",String(stageCount));progress.setAttribute("aria-valuenow",String(index+1));progress.setAttribute("aria-valuetext","Шаг "+(index+1)+" из "+stageCount);}
   if(progressFill)progressFill.style.width=progressPercent+"%";
+  if(reading||index>=6){delete item.waitForPlacement;delete item.waitForEmployee;if(index<6)item.button="Дальше";}
+  back.hidden=index===0||(!reading&&index<7);
+  jump.hidden=!reading&&index<6;
+  jump.onclick=()=>{
+   finish();
+   navigateTutorialStep(item);
+   setTimeout(()=>{if(!active)clearFocus();},2200);
+  };
   next.hidden=!!(item.waitForPlacement||item.waitForEmployee);next.disabled=false;next.textContent=item.button||((item.waitForPlacement||item.waitForEmployee)?"":"Дальше");
   if(art){
    art.classList.add("is-changing");art.replaceChildren();
-   if(index>9&&item.art){
+   if(index>9){
     art.style.backgroundImage="none";art.style.backgroundSize="";art.style.backgroundRepeat="";art.style.backgroundPosition="";
-    art.innerHTML=item.art;
+    art.innerHTML=item.art||"<span class=guide-icon>"+item.title.split(" ")[0]+"</span>";
    }else{
     const spriteIndex=Math.max(0,Math.min(9,index)),spriteColumn=spriteIndex%3,spriteRow=Math.floor(spriteIndex/3);
     art.style.backgroundImage='url("./AaJ5BoyuUbhav6u0v3qfhA-AaJ5Boyu977lI93yP-dcRw.jpg.png")';
@@ -11965,28 +11987,31 @@ body.office-intro-playing #officeGrowthCinematic{display:block!important;visibil
   }
   if(tutorialRouteSection) tutorialRouteSection.textContent=item.route?.section||"МАРШРУТ";
   if(tutorialRouteSub) tutorialRouteSub.textContent=item.route?.subsection||"";
-  navigateTutorialStep(item);
+  if(!reading&&index<3)navigateTutorialStep(item);
+  else if(!reading&&index<=5)focus(item.target);
+  else clearFocus();
  }
  function openShop(){const b=document.getElementById("openShop"),s=document.getElementById("shop");if(s&&!s.classList.contains("open"))b?.click();}
  function chooseDesk(){openShop();const category=document.querySelector('#shopCategories [data-category="personnel"]');category?.click();const item=document.querySelector('#shop [data-type="desk"]');if(item){item.scrollIntoView?.({block:"nearest",inline:"center",behavior:"smooth"});item.click();}}
  function continueStep(){
+  if(reading){if(step<stageCount-1)render(step+1);else finish();return;}
   if(step===0){render(1);return;}
   if(step===1){openShop();render(2);return;}
-  if(step===2){chooseDesk();render(3);return;}
+  if(step===2){chooseDesk();if(document.getElementById("previewAccept")?.getClientRects().length)render(3);return;}
   if(step>=5&&step<stageCount-1){render(step+1);return;}
   if(step===stageCount-1)finish();
  }
  window.__officeTutorialOnEmployeeOpen=function(object){
-  if(active&&step===4&&object?.type==="desk")render(5);
+  if(active&&!reading&&step===4&&object?.type==="desk")render(5);
  };
  next.addEventListener("click",continueStep);skip.addEventListener("click",finish);
  document.addEventListener("click",event=>{
-  if(!active)return;
+  if(!active||reading)return;
   if(step===1&&event.target.closest("#openShop"))requestAnimationFrame(()=>{if(active&&step===1)render(2);});
-  if(step===2&&event.target.closest('#shop [data-type="desk"]'))requestAnimationFrame(()=>{if(active&&step===2)render(3);});
+  if(step===2&&event.target.closest('#shop [data-type="desk"]'))requestAnimationFrame(()=>{if(active&&step===2&&document.getElementById("previewAccept")?.getClientRects().length)render(3);});
   if(step===3&&event.target.closest("#previewAccept"))setTimeout(()=>{if(active&&step===3&&window.__officeTutorialHasDesk?.())render(4);},80);
  },false);
- next.addEventListener("click",()=>{if(step===3){next.textContent="Ожидаю установку…";next.disabled=true;}});
+ next.addEventListener("click",()=>{if(!reading&&step===3){next.textContent="Ожидаю установку…";next.disabled=true;}});
  window.__officeTutorialTryStart=function(){
   if(startQueued||active||window.__officeIntroCompleted!==true||window.__officePlayerReady!==true||!window.__officeTutorialPlayerId||document.body.classList.contains("office-intro-playing")||document.hidden)return;
   if(!localStorage.getItem(playerMarker()))return;
@@ -12000,7 +12025,7 @@ body.office-intro-playing #officeGrowthCinematic{display:block!important;visibil
  window.__officeTutorialStart=window.__officeTutorialTryStart;
  document.addEventListener("visibilitychange",()=>{if(!document.hidden)window.__officeTutorialTryStart?.();});
  window.__officeTutorialReset=finish;
- window.__officeTutorialReplay=function(){render(0);};
+ window.__officeTutorialReplay=function(){reading=true;render(0);};
  window.__officeTutorialHasDesk=()=>!!(window.__officeTutorialLayout?.()||false);
  window.__officeTutorialSetContext=function(player,hasDesk){
   window.__officeTutorialPlayerId=String(player||"");
@@ -12632,7 +12657,7 @@ body.floor-scene-transition #threeRoom{filter:blur(1.1px) brightness(1.14);opaci
 #page-tasks .business-summary-grid b{font-size:11px}
 @media(max-width:360px){#page-tasks .business-summary-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}.business-payroll-breakdown{display:block;color:#8199ad;font-size:7px;line-height:1.3;margin-top:3px}
 </style>
-<script src="./office-tycoon-overhaul.js?v=20261217-tycoon-ui-v1"></script>
+<script src="./office-tycoon-overhaul.js?v=20261219-qa"></script>
 
 <style id="office-left-nav-business-contracts-and-staff-v1">
 /* The employee roster scrolls independently so its summary and agency hiring remain accessible. */
@@ -13259,7 +13284,7 @@ body.tower-battle-open #officeRepairCoach{display:none!important}
 <link rel="stylesheet" href="./city-hud.css?v=20261218-gardens-v1">
 <link rel="stylesheet" href="./office-scene.css?v=5">
 
-<link rel="stylesheet" href="./office-team.css?v=1">
+<link rel="stylesheet" href="./office-team.css?v=20261219-qa">
 <link rel="stylesheet" href="./tower-battle.css?v=5">
 <style id="office-economy-shop-badge-v1">
 #shop .item{position:relative!important;height:auto!important;min-height:112px!important}
@@ -13267,4 +13292,20 @@ body.tower-battle-open #officeRepairCoach{display:none!important}
 #shop .shop-owned-badge{position:absolute;top:6px;right:6px;display:none;align-items:center;justify-content:center;padding:1px 5px;border-radius:6px;background:rgba(231,184,96,.18);border:1px solid rgba(231,184,96,.42);color:#f3d28e;font-family:"JetBrains Mono","Manrope",monospace;font-size:8.5px;font-weight:800;font-variant-numeric:tabular-nums;line-height:1.25;z-index:2;pointer-events:none}
 #shop .shop-roi-chip{display:inline-flex;align-items:center;margin-top:2px;font-size:8.5px;font-weight:700;letter-spacing:.01em;color:#7de6d2;white-space:normal;overflow-wrap:anywhere;max-width:100%}
 #shop .item.shop-item-locked .shop-owned-badge{display:none!important}
+</style>
+
+<style>
+#officeTutorial.show .tutorial-card{
+ grid-template-areas:"top top" "route route" "visual title" "visual copy" "actions actions"!important;
+ max-height:min(44dvh,310px)!important;overflow:auto!important;padding:12px!important;
+ background:linear-gradient(145deg,#19374b,#0c192c 76%)!important;border:1px solid #41717b!important;
+ border-radius:20px!important;box-shadow:0 12px 32px #0006!important
+}
+#officeTutorial.show .tutorial-route{grid-area:route;font-size:10px!important;margin:6px 0!important}
+#officeTutorial.show h2{font-size:15px!important;line-height:1.2!important}
+#officeTutorial.show p{display:block!important;max-height:none!important;font-size:12px!important;line-height:1.4!important;margin:5px 0!important}
+#officeTutorial.show button{min-height:40px!important;font:700 11px system-ui!important;border-radius:12px}
+#officeTutorial.show button[hidden]{display:none!important}
+#guideBack,#guideJump{color:#91f5df;background:#173c48;border:1px solid #427e82}
+.guide-icon{display:grid;place-items:center;height:100%;font-size:32px}
 </style>

@@ -17,6 +17,20 @@ function scenario(){
  };
  const obj=(type,x,y,rot=0)=>({type,x,y,rot,level:1,id:type+x+y});
  go('floor');floorPageActive=true;
+ window.__officeTutorialReplay();
+ for(let i=1;i<=22;i++){
+  if($("officeTutorialCount").textContent!=="ШАГ "+i+" / 22")throw Error("guide "+i);
+  if($("officeTutorialNext").hidden||$("officeTutorialNext").disabled)throw Error("guide action "+i);
+  $("officeTutorialNext").click();
+ }
+ if($("officeTutorial").classList.contains("show"))throw Error("guide completion");
+ openTowerBattleMode();
+ if($("towerBattleMode").classList.contains("show"))throw Error("garage battle lock");
+ state.balance=1e7;
+ if(buildBuildingFloor()||activeFloorId!==0||state.balance!==1e7)throw Error("stage III lock");
+ window.officeOpenOffers();
+ if(!$("page-tasks").classList.contains("active")||!$("page-tasks").contains($("businessOffers")))throw Error("tasks");
+ go("floor");
  state.layout=[obj('desk',1,1),obj('coffee',3,1)];
  rebuildThreeScene();resizeThree();capture('garage');
  for(let i=0;i<2;i++){
@@ -27,6 +41,16 @@ function scenario(){
  floorLayouts[1]=[obj('desk',1,1),obj('meeting',3,1),obj('sysadmin',1,4),obj('coffee',4,4)];
  floorLayouts[2]=[obj('ceo',2,3),obj('server',4,2),obj('security',1,1)];
  state.doorSetupCompleted=true;
+ focusEmployeeDesk({focusStaff:"desk11",focusKind:"office",focusFloor:"1"});
+ if(activeFloorId!==1)throw Error("focus floor");
+ const admin=sysadminControllers.get(floorLayouts[1][2]),pc=floorLayouts[1][0];
+ pc.level=6;sysadminSetBroken(pc,true);
+ if(admin?.chooseBroken()!==pc)throw Error("high level repair");
+ sysadminSetBroken(pc,false);pc.level=1;
+ activeVip={x:1,y:1,expires:Date.now()+15000};updateVipHint();
+ if(vipHint.hidden||!vipHint.textContent.includes("VIP"))throw Error("VIP timer");
+ activeVip=null;updateVipHint();
+ stopCameraMotion();switchBuildingFloor(2);
  for(let i=0;i<3;i++){
   switchBuildingFloor(1);capture('office');
   openTowerOverview();capture('city');
@@ -47,6 +71,9 @@ function scenario(){
   }
   routes.push({type,rot,phases:[...phases],error:c.character.position.distanceTo(c.deskGroup.userData.seatLocalPos)});
  }
+ floorLayouts[activeFloorId]=Object.keys(stationUniforms).map((type,i)=>obj(type,(i%3)*2,Math.floor(i/3)));
+ state.layout=floorLayouts[activeFloorId];threeSceneSignature="";rebuildThreeScene();renderThreeScene();
+ if(threeBranchStaffModels.length!==14)throw Error("operators "+threeBranchStaffModels.length);
  return {samples,routes};
 }
 

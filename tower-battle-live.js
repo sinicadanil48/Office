@@ -14,6 +14,20 @@
    const response=await fetch(endpoint,{method:"POST",headers:{"Content-Type":"application/json","apikey":anonKey,"Authorization":"Bearer "+anonKey},body:JSON.stringify(Object.assign({action,initData},payload||{}))});
    let data={};try{data=await response.json();}catch(_error){data={};}
    if(!response.ok)throw makeError(data.error||("Live PvP server returned "+response.status));
+   // Older Edge deployments return ratings on the 1000-based scale.
+   if(data&&data.eloVersion!==2){
+    const shift=n=>Math.max(0,(Number(n)||0)-1000);
+    const match=data.match;
+    if(match){
+     for(const [side,key] of [["one","playerOne"],["two","playerTwo"]]){
+      const player=match[key],delta=side===match.you?"myRatingDelta":"opponentRatingDelta";
+      if(player&&match[delta]!=null)match[delta]=shift(Number(player.rating)+Number(match[delta]))-shift(player.rating);
+     }
+    }
+    for(const entry of [data,data.profile,match?.profile,match?.playerOne,match?.playerTwo,...(data.players||[])]){
+     if(entry?.rating!=null)entry.rating=shift(entry.rating);
+    }
+   }
    return data;
   }
   function watch(matchId,onState,onStatus){
