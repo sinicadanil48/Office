@@ -16,3 +16,6 @@ html body [data-reward][hidden],#boostCenter[hidden],#boostClock[hidden],#vipHin
 #vipHint:not([hidden]){display:flex;align-items:center;gap:4px;padding:2px 6px;max-width:min(94vw,300px)}
 #vipHint button{padding:4px 7px;border:0;font:inherit;color:inherit;background:transparent;min-height:38px;cursor:pointer}
 #vipHint #vipDouble{color:#15201c;background:#ffdd7d;border-radius:12px;min-height:40px}
+#repairCoachAd{display:block;width:100%;margin-top:7px;pointer-events:auto}
+#spendingCoupon{background:#102332;color:#b6ffeb;border:1px solid #43897e;border-radius:16px}
+#spendingCoupon::backdrop{background:#04142299}

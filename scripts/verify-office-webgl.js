@@ -50,10 +50,12 @@ async function scenario(){
  last=performance.now();
  $("officeGrowthSkip").click();
  // Only replace the transport in this isolated page. No impressions or player accounts.
+ let coupon=null,spent=0;
  const timers={};
- Object.defineProperties(ads,{ready:{value:true},remaining:{value:8}});
+ Object.defineProperties(ads,{coupon:{get:()=>coupon},ready:{value:true},remaining:{value:8}});
  ads.left=key=>timers[key]||0;
- ads.showRewardedAd=async key=>{timers[key]=key==="turbo"?60:300;};
+ ads.spend=async token=>{if(!coupon||token!==coupon)return false;coupon=null;spent++;return true;};
+ ads.showRewardedAd=async key=>{if(key==="discount")coupon="single";timers[key]=key==="turbo"?60:300;};
  const normal=dealQuote(deals.normalize(state.clicker)).normal;
  await $("turboAd").onclick();
  if(dealQuote(deals.normalize(state.clicker)).normal!==normal*2)throw Error("turbo");
@@ -88,6 +90,21 @@ async function scenario(){
    if(sysadminIsBroken(desk)||pin.isConnected||state.balance!==cash-150)throw Error("manual repair "+rot);
   }
  }finally{window.confirm=oldConfirm}
+ const [first,second]=state.layout;
+ sysadminSetBroken(first,true);sysadminSetBroken(second,true);
+ await $("repairAd").onclick();
+ if(sysadminIsBroken(first)||sysadminIsBroken(second)||repairPins.size)throw Error("repair all");
+ sysadminNextBreakAt=Infinity;
+ await $("discountAd").onclick();
+ const full=companyUpgradeCost("desk",1);
+ showUpgradeCard(0);
+ state.balance=0;await $("upgradeObject").onclick();
+ if(!coupon||spent||first.level!==1)throw Error("coupon lost");
+ state.balance=1e7;await $("upgradeObject").onclick();
+ if(coupon||spent!==1||first.level!==2||state.balance!==1e7-Math.ceil(full*.85))throw Error("coupon purchase");
+ const after=state.balance;
+ showUpgradeCard(1);await $("upgradeObject").onclick();
+ if(spent!==1||state.balance!==after-full)throw Error("coupon reused");
  state.layout=[obj('desk',1,1),obj('coffee',3,1)];
  rebuildThreeScene();resizeThree();capture('garage');
  for(let i=0;i<2;i++){
