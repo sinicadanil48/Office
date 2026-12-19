@@ -368,14 +368,38 @@
   const stations = new Set(["server","sysadmin","itservice","itdev","itinfra","itsec","security",
     "agency_studio","agency_project","agency_contract_hub","media_ads","media_studio","trade_terminal","invest_terminal"]);
   const clicker = {
+    normalize(raw={}, now=Date.now()) {
+      const bound=(v,max,fallback=0)=>Number.isFinite(v)?Math.max(0,Math.min(v,max)):fallback;
+      const level=v=>Math.floor(bound(v,10));
+      const power=level(raw?.power),crit=level(raw?.crit),battery=level(raw?.battery);
+      const capacity=36+3*battery,regen=1.1+battery*.03;
+      const at=bound(raw?.at,now,now);
+      const energy=Math.min(capacity,bound(raw?.energy,capacity,capacity)+(now-at)*regen/1000);
+      return {power,crit,battery,energy,capacity,regen,at:now,last:bound(raw?.last,now)};
+    },
+    cost(raw,key){
+      if(!['power','crit','battery'].includes(key))return Infinity;
+      const level=this.normalize(raw)[key];
+      return level>=10?Infinity:Math.round(({power:350,crit:500,battery:280})[key]*2.35**level);
+    },
+    tap(raw,quote,now=Date.now(),random=Math.random){
+      const next=this.normalize(raw,now);
+      if(next.energy<1 || (next.last && now-next.last<220))return null;
+      next.energy--;next.last=now;
+      const critical=random()<quote.chance;
+      const amount=Math.round(100*quote.normal*(critical?quote.multiplier:1))/100;
+      return Number.isFinite(amount)&&amount>0?{next,critical,amount}:null;
+    },
     quote(levels, income, objects, floors, prestige) {
+      levels=this.normalize(levels);
+      const chance=.025+levels.crit*.009, multiplier=2+Math.floor(levels.crit/3);
       const power = levels.power || 0;
       const departments = Math.min(30,objects.filter(o=>stations.has(o.type)).length);
       const tower = Math.min(15,3*floors);
       const reputation = Math.min(15,Math.floor(prestige/25));
       const rate = .30 + power*.015;
       const normal = (0.65 + power*.2 + Math.max(0,income)*rate)*(1+(departments+tower+reputation)/100);
-      return { normal, rate, departments, tower, reputation };
+      return { normal, rate, chance, multiplier, departments, tower, reputation };
     }
   };
 
