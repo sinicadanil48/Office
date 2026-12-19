@@ -171,5 +171,17 @@ window.OfficeCatalog=(()=>{
   C(.285,0,.387,.058,.041,.4,steel);B(.285,.432,.387,.14,.088,.109,dark);
   B(.285,.432,.447,.098,.019,.016,red);
  };
+
+ builders.meeting=({m,B,C,H,chair,table,blue,oak,stone,trim,dark})=>{
+  table(0,0,1.42,.346,oak);
+  for(const s of [-1,1])C(s*.71,H-.022,0,.173,.173,.022,oak);
+  m.seats.forEach((a,i)=>{
+   chair(a,i===0?blue:dark,.169);
+   B(a.x,H+.004,a.hand.z*.81,.236,.008,.102,i===3?stone:dark);
+   B(a.x,H+.009,a.hand.z*.81,.188,.003,.078,i===3?oak:blue);
+   B(a.x,H+.012,a.hand.z*.81,.119,.003,.009,trim);
+  });
+  C(0,H,0,.072,.062,.032,dark);C(0,H+.032,0,.05,.05,.006,trim);
+ };
  return {build,seat,builders};
 })();
