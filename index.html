@@ -158,7 +158,7 @@ body.office-main-floor-active:not(.tower-overview-active) #app{background:transp
 <script src="./city-hud.js?v=20261220-property-flight"></script>
 <script src="./city-environment.js?v=20261218-skyline-v2-neighborhoods"></script>
 <script src="./GridSystem.js?v=office-access-4"></script>
-<script src="./office-navigation.js?v=4"></script>
+<script src="./office-navigation.js?v=5"></script>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.152.2/build/three.module.js"}}</script>
 <style>
 #towerOverviewOpen{position:fixed;z-index:18;right:10px;top:calc(184px + env(safe-area-inset-top));padding:10px 12px;border-radius:12px;border:1px solid #6f8aa7;background:rgba(17,31,49,.92);color:#eaf4ff;font-size:11px;font-weight:900;box-shadow:0 8px 24px #0006;backdrop-filter:blur(12px)}
@@ -3229,8 +3229,9 @@ function officeIncident3DUpdate(dt,now){
   if(route&&route.length>1&&officeIncident3D.routeIndex<route.length-1){
    officeIncident3D.routeProgress=Math.min(1,officeIncident3D.routeProgress+dt*.62);
    const t=officeIncident3D.routeProgress,e=t*t*(3-2*t),p0=route[officeIncident3D.routeIndex],p1=route[officeIncident3D.routeIndex+1];
-   const x=p0.x*.5+.25+(p1.x-p0.x)*.5*e,z=p0.y*.5+.25+(p1.y-p0.y)*.5*e,dx=p1.x-p0.x,dz=p1.y-p0.y;
-   ch.position.set(x-.5,.015,z-.5);ch.rotation.y=Math.atan2(dx,dz);officeIncident3D.routePos={x,z};
+   const x=p0.x*.5+.25+(p1.x-p0.x)*.5*e,z=p0.y*.5+.25+(p1.y-p0.y)*.5*e;
+   officeFaceAcceptedStep(ch,x-.5,z-.5);
+   ch.position.set(x-.5,.015,z-.5);officeIncident3D.routePos={x,z};
    if(t>=1){officeIncident3D.routeIndex++;officeIncident3D.routeProgress=0;}
    ch.userData.state="walk";
   }else if(officeIncident3D.routePos){
@@ -4633,6 +4634,12 @@ function officeChooseSeatAccess(rt,own,seat,from,actors,returning=false){
  });
  return reachable?[reachable]:[];
 }
+function officeFaceAcceptedStep(actor,x,z){
+ const p=actor.position,dx=x-p.x,dz=z-p.z;
+ if(Math.abs(dx)+Math.abs(dz)<=1e-7)return;
+ // Three's attach() can represent a half-turn using X/Z half-turns. Clear them on walk, not when seated.
+ actor.rotation.set(0,window.OfficeNavigation?.walkingYaw(p.x,p.z,x,z,actor.rotation.y)??Math.atan2(dx,dz),0);
+}
 function officeSeatStep(controller,rt,own,points,goal,dt,actors){
  const actor=controller.character,pos=actor.position;
  if(!goal)return "blocked";
@@ -4650,9 +4657,9 @@ function officeSeatStep(controller,rt,own,points,goal,dt,actors){
   return "moving";
  }
  if(!near)controller._seatYieldTime=0;
+ officeFaceAcceptedStep(actor,nx,nz);
  pos.x=nx;pos.z=nz;
  if(stationReached){controller._seatYieldTime=0;return "done";}
- actor.rotation.y=window.OfficeNavigation?.rotateAngleShort(actor.rotation.y||0,Math.atan2(dx,dz),10.5*dt)??Math.atan2(dx,dz);
  actor.userData.state="walk";
  return "moving";
 }
@@ -5080,7 +5087,8 @@ class OfficeCharacterController{
   const stepRes=rt.steerer.computeStep(me,allActors,wp,safeDt);
   const movedDist=Math.hypot(stepRes.moveX-pos.x,stepRes.moveZ-pos.z);
   pos.x=stepRes.moveX;pos.z=stepRes.moveZ;
-  this.character.rotation.y=stepRes.yaw;
+  if(stepRes.state==="walk")this.character.rotation.set(0,stepRes.yaw,0);
+  else this.character.rotation.y=stepRes.yaw;
   this.character.userData.state=stepRes.state;
   this._navLastPos={x:pos.x,z:pos.z};
 
@@ -5627,8 +5635,8 @@ function agencyStaffUpdate(agent,dt,time){
   }
   const step=Math.min(d,.44*safeDt),nx=agent.holder.position.x+dx/d*step,nz=agent.holder.position.z+dz/d*step;
   if(!rt||rt.nav.wallClearWorld(agent.holder.position.x+off,agent.holder.position.z+off,nx+off,nz+off,.03)){
+   officeFaceAcceptedStep(agent.holder,nx,nz);
    agent.holder.position.set(nx,0,nz);
-   agent.holder.rotation.y=window.OfficeNavigation?.rotateAngleShort(agent.holder.rotation.y||0,agent.stationRotation??Math.atan2(dx,dz),10*safeDt)??Math.atan2(dx,dz);
    agent.character.userData.state="walk";
   }
   return;
@@ -5648,7 +5656,8 @@ function agencyStaffUpdate(agent,dt,time){
   const stepRes=rt.steerer.computeStep(me,officeCollectActiveNavActors(agent),wp,safeDt);
   const movedDist=Math.hypot(stepRes.moveX-wx,stepRes.moveZ-wz);
   agent.holder.position.set(stepRes.moveX-off,0,stepRes.moveZ-off);
-  agent.holder.rotation.y=stepRes.yaw;
+  if(stepRes.state==="walk")agent.holder.rotation.set(0,stepRes.yaw,0);
+  else agent.holder.rotation.y=stepRes.yaw;
   agent.character.userData.state=stepRes.state;
   const stuckRes=agent._stuckMonitor?.record(stepRes.moveX,stepRes.moveZ,safeDt,movedDist);
   if(stuckRes){
@@ -5669,10 +5678,9 @@ function agencyStaffUpdate(agent,dt,time){
  const next=agent.path[agent.pathIndex];
  if(!next){if(agent.station&&agent.seat){agent.dockPhase=true;}else{agent.target=null;agent.wait=3+Math.random()*5;agent.character.userData.state="work";}return;}
  const tx=next.x*.5+.25,tz=next.y*.5+.25,dx=tx-agent.holder.position.x,dz=tz-agent.holder.position.z,d=Math.hypot(dx,dz);
- agent.holder.rotation.y=Math.atan2(dx,dz);
- if(d<=.045){agent.holder.position.set(tx,0,tz);agent.cell={...next};agent.pathIndex++;if(agent.pathIndex>=agent.path.length){if(agent.station&&agent.seat)agent.dockPhase=true;else{agent.target=null;agent.wait=4+Math.random()*7;agent.character.userData.state="work";}}return;}
+ if(d<=.045){officeFaceAcceptedStep(agent.holder,tx,tz);agent.holder.position.set(tx,0,tz);agent.cell={...next};agent.pathIndex++;if(agent.pathIndex>=agent.path.length){if(agent.station&&agent.seat)agent.dockPhase=true;else{agent.target=null;agent.wait=4+Math.random()*7;agent.character.userData.state="work";}}return;}
  const step=Math.min(d,agent.speed*safeDt),nx=agent.holder.position.x+dx/d*step,nz=agent.holder.position.z+dz/d*step;
- if(agencyStaffClearSegment(agent,agent.holder.position.x,agent.holder.position.z,nx,nz)){agent.holder.position.x=nx;agent.holder.position.z=nz;agent.character.userData.state="walk";}
+ if(agencyStaffClearSegment(agent,agent.holder.position.x,agent.holder.position.z,nx,nz)){officeFaceAcceptedStep(agent.holder,nx,nz);agent.holder.position.x=nx;agent.holder.position.z=nz;agent.character.userData.state="walk";}
 }
 function rebuildThreeScene(){
  officeShadowSnapshot=null;
@@ -11499,7 +11507,8 @@ class SysadminRepairController{
    const stepRes=rt.steerer.computeStep(me,allActors,p,safeDt);
    const movedDist=Math.hypot(stepRes.moveX-pos.x,stepRes.moveZ-pos.z);
    pos.x=stepRes.moveX;pos.z=stepRes.moveZ;
-   this.character.rotation.y=stepRes.yaw;
+   if(stepRes.state==="walk")this.character.rotation.set(0,stepRes.yaw,0);
+   else this.character.rotation.y=stepRes.yaw;
    this.character.userData.state=stepRes.state;
    if(this.progressPos){
     const moved=this.character.position.distanceTo(this.progressPos);
@@ -11528,7 +11537,7 @@ class SysadminRepairController{
   if(d<.13&&this.routeIndex<this.route.length-1){this.routeIndex++;return false;}
   const step=Math.min(d,this.speed*safeDt),nx=pos.x+dx/d*step,nz=pos.z+dz/d*step,from={x:pos.x,z:pos.z},to={x:nx,z:nz};
   if(!sysadminSegmentClear(from,to,ignore,this.collisionSnapshot,this.character)){this.progressTimer+=safeDt;if(this.progressTimer>.25){const repl=this.routeTo(activeGoal,ignore);this.progressTimer=0;if(!repl)this.route=[];}return false;}
-  this.character.rotation.y=Math.atan2(dx,dz);pos.x=nx;pos.z=nz;
+  officeFaceAcceptedStep(this.character,nx,nz);pos.x=nx;pos.z=nz;
   return !returning&&this.routeIndex===this.route.length-1&&Math.hypot(pos.x-activeGoal.x,pos.z-activeGoal.z)<.13;
  }
  worldToSceneTarget(world){this.scene.updateMatrixWorld(true);return this.scene.worldToLocal(world.clone());}

@@ -844,3 +844,12 @@ assert.ok(html.includes('reduced:cityReducedMotion,onChange:requestThreeRender')
   "Sleeping reduced-motion City wakes for orbit input, lighting, and ownership changes");
 assert.ok(html.includes('const drawn=renderThreeScene();') && html.includes('officePerfFrame(performance.now()-perfStart,drawn)'),
   "3D performance must count only frames actually submitted to WebGL");
+
+assert.ok((html.match(/rotation.set\(0,stepRes.yaw,0\)/g)||[]).length===3 &&
+  html.includes('officeFaceAcceptedStep(actor,nx,nz);') &&
+  html.includes('officeFaceAcceptedStep(agent.holder,nx,nz);') &&
+  html.includes('officeFaceAcceptedStep(ch,x-.5,z-.5);'),
+  "Chair passages, agency approaches and scripted visitors face accepted movement, not the destination pose");
+assert.ok(html.includes('agent.holder.rotation.y=agent.stationRotation??agent.baseRotation;') &&
+  html.includes('this.character.rotation.set(0,this.deskGroup.userData.seatLocalRotY||0,0);'),
+  "A seated character keeps the explicit workstation orientation rather than a walking direction");
