@@ -14568,16 +14568,18 @@ body:has(.nav-more-menu.show) #officeQuickActions{
  }
  #officeRepairCoach .repair-coach-heading{flex:1 1 0;gap:4px!important;padding-right:0!important}
  #officeRepairCoach .repair-coach-heading b{line-height:1.13!important}
- #officeRepairCoach .repair-coach-actions{flex:0 1 57%;margin:0;min-width:0}
- #officeRepairCoach .repair-coach-actions:has(button[hidden]){flex-basis:42%}
- #officeRepairCoach .repair-coach-actions button{
-  margin:0;min-height:44px;padding:2px 3px;font-size:10px;overflow-wrap:anywhere;line-height:1.12;
- }
- #officeRepairCoachClose{
+ #officeRepairCoach #officeRepairCoachClose{
   flex:0 0 44px;width:44px;min-width:44px;height:44px;
   padding:0;border:1px solid transparent!important;border-radius:8px;
   background:transparent!important;font-size:16px;cursor:pointer;touch-action:manipulation;
  }
+}
+#officeRepairCoach .repair-coach-actions{flex:0 1 57%;flex-wrap:nowrap;gap:4px;margin:0;min-width:0}
+#officeRepairCoach .repair-coach-actions:has(button[hidden]){flex-basis:42%}
+#officeRepairCoach .repair-coach-actions:has(> button[hidden] + button[hidden]){display:none}
+#officeRepairCoach .repair-coach-actions button{
+ flex:1 1 0;min-width:0;margin:0;min-height:44px;padding:2px 3px;
+ font-size:10px;overflow-wrap:anywhere;line-height:1.12;
 }
 /* Keep the income penalty and ad announcements accessible without an extra row. */
 #officeRepairCoach #officeRepairCoachCopy,#officeRepairCoach #repairCoachStatus{
