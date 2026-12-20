@@ -114,7 +114,14 @@ function createAds() {
             if (!window.Adsgram)
                 throw Error("Реклама пока недоступна");
             controller ?? (controller = window.Adsgram.init({ blockId: block, debug: config?.dev === true }));
-            const result = await controller.show();
+            // The server discards views after four minutes. Leave time to cancel
+            // even when the SDK never calls back after a WebView interruption.
+            let timer;
+            const pending = controller.show();
+            const timeout = new Promise((_, reject) => {
+                timer = setTimeout(() => reject(Error("Время показа истекло")), 180000);
+            });
+            const result = await Promise.race([pending, timeout]).finally(() => clearTimeout(timer));
             if (result?.done === false)
                 throw Error("Просмотр не завершён");
             completed = true;

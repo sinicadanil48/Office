@@ -39,7 +39,7 @@
   async function request(action,payload={}){
    if(!isAvailable())throw new Error("Telegram authentication is not available");
    const startedAt=revision;
-   const response=await fetch(endpoint,{
+   const response=await fetch(endpoint,{signal:AbortSignal.timeout(12000),
     method:"POST",
     headers:{
      "Content-Type":"application/json",

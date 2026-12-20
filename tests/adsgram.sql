@@ -4,6 +4,13 @@ set local plpgsql.check_asserts = on;
 do $$declare a jsonb; u bigint:=9223372036854775806; k text; id uuid; begin
  assert public.office_ads_action(u,'status','66555')->>'status'='disabled';
  select token into k from office_ads.config;
+ a:=public.office_ads_action(u,'begin','66572','vip');
+ id:=(a->>'id')::uuid;
+ perform public.office_ads_action(u,'callback','66572','',null,k);
+ a:=public.office_ads_action(u,'cancel','66572','vip',id);
+ assert (a->>'remaining')::int=8 and a->>'retry' is null;
+ assert public.office_ads_action(u,'claim','66572','vip',id)->>'status'='invalid';
+ update office_ads.players set last_start=null where uid=u;
  for i in 1..8 loop
  a:=public.office_ads_action(u,'begin','66572','vip');
  assert a->>'status'='ok',a::text;
@@ -14,6 +21,7 @@ do $$declare a jsonb; u bigint:=9223372036854775806; k text; id uuid; begin
  perform public.office_ads_action(u,'callback','66572','',null,k);
  assert public.office_ads_action(u,'claim','66572','vip',id)->>'status'='granted';
  assert public.office_ads_action(u,'claim','66572','vip',id)->>'status'='invalid';
+ assert (public.office_ads_action(u,'cancel','66572','vip',id)->>'remaining')::int=8-i;
  update office_ads.views set confirmed=now()-interval '2 minutes' where uid=u;
  update office_ads.players set last_start=null where uid=u;
  end loop;

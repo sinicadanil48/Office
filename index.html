@@ -3,7 +3,7 @@
 <head>
 <script src="./ads-config.js?v=66572"></script>
 <script async src="https://sad.adsgram.ai/js/sad.min.js"></script>
-<script src="./adsService.js?v=bp6"></script>
+<script src="./adsService.js?v=bp7"></script>
 <script src="./board-pass.js?v=6"></script>
 <script src="./board-roof.js"></script>
 <meta charset="utf-8">
@@ -1440,13 +1440,13 @@ window.addEventListener("unhandledrejection",function(e){showOfficeFatal("Unhand
 <script src="./tower-battle-arena.js?v=20261214-canvas-arena-60fps"></script>
 <script src="./tower-battle-realtime.js?v=20261213-hp-only-v2"></script>
 <script src="./tower-battle-three.js?v=duel-5"></script>
-<script src="./tower-battle-live.js?v=20261219-elo-v2"></script>
+<script src="./tower-battle-live.js?v=20261219-elo-v2-timeout"></script>
 <script src="./endgame-store.js?v=polish3"></script>
 <script src="./ipoSystem.js?v=20261219-qa"></script>
 <script src="./clanSystem.js?v=clan-system-3"></script>
 <script src="./cityMapSystem.js?v=20261215-holding-economy-v2"></script>
 <script src="./endgame-ui.js?v=ipo-clans-6-bp"></script>
-<script src="./office-clans-client.js?v=clan-sync-4"></script>
+<script src="./office-clans-client.js?v=clan-sync-5"></script>
 <script src="./tower-customization.js?v=20261219-architecture-depth-bp"></script>
 <script src="./office-systems.js?v=6"></script>
 <script src="./office-economy.js?v=20261217-career-cap-v6"></script>
@@ -7271,6 +7271,7 @@ if(towerOverviewLaunchButton&&!towerOverviewLaunchButton.dataset.overviewLaunchB
 }
 function closeTowerOverview(){
  if(!towerOverviewActive)return false;
+ officeTowerCustomization?.close();
  const previous=towerOverviewPrevious;
  towerOverviewActive=false;
  stopThreeRenderLoop();
@@ -10897,7 +10898,7 @@ $("claimOffline").addEventListener("click",claimOffline);
 function claimOffline(){if(offlineReward>0)state.balance=Math.max(0,Number(state.balance)||0)+offlineReward;state.workforceArrears=0;state.totalEarned=(Number(state.totalEarned)||0)+Math.max(0,offlineGrossReward);offlineReward=0;offlineGrossReward=0;$("offlineModal").classList.remove("show");$("claimOffline").textContent="Забрать прибыль";save();syncPlayer(false);updateUI();haptic();}
 window.addEventListener("pagehide",()=>localSave());
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)cyberTick();});
-setInterval(()=>{if(!document.hidden)syncPlayer(false);},15000);setInterval(()=>{if(!document.hidden&&($("#page-office")?.classList.contains("active")||$("#page-top")?.classList.contains("active")))refreshLeaderboard();},20000);
+setInterval(()=>{if(!document.hidden)syncPlayer(false);},15000);setInterval(()=>{if(!document.hidden&&($("page-office")?.classList.contains("active")||$("page-top")?.classList.contains("active")))refreshLeaderboard();},20000);
 /* Market demo removed with the exchange screen. */
 
 /* SYSADMIN + COMPUTER BREAKDOWN SYSTEM */

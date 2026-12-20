@@ -11,7 +11,7 @@
   async function request(action,payload){
    if(closed)throw makeError("Live PvP connection is closed");
    if(!endpoint||!anonKey||!initData)throw makeError("Open the game inside Telegram to use live PvP");
-   const response=await fetch(endpoint,{method:"POST",headers:{"Content-Type":"application/json","apikey":anonKey,"Authorization":"Bearer "+anonKey},body:JSON.stringify(Object.assign({action,initData},payload||{}))});
+   const response=await fetch(endpoint,{signal:AbortSignal.timeout(12000),method:"POST",headers:{"Content-Type":"application/json","apikey":anonKey,"Authorization":"Bearer "+anonKey},body:JSON.stringify(Object.assign({action,initData},payload||{}))});
    let data={};try{data=await response.json();}catch(_error){data={};}
    if(!response.ok)throw makeError(data.error||("Live PvP server returned "+response.status));
    // Older Edge deployments return ratings on the 1000-based scale.

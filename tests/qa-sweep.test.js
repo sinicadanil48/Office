@@ -64,3 +64,31 @@ test("hung Supabase request is aborted and a later read can proceed",async()=>{
  ctx.fetch=async()=>({ok:true,json:async()=>({player:null})});
  assert.equal((await ctx.officeCloudRequest("load")).player,null);
 });
+test("visible ranking and player screens poll, hidden tabs do not",()=>{
+ let polls=0,active="page-top";
+ const ctx={document:{hidden:false},refreshLeaderboard:()=>polls++,
+  $:id=>({classList:{contains:()=>id===active}}),setInterval:(fn,delay)=>{if(delay===20000)ctx.poll=fn}};
+ const timer=html.split("\n").find(line=>line.includes("refreshLeaderboard();},20000)"));
+ vm.runInNewContext(timer,ctx);
+ ctx.poll();active="page-office";ctx.poll();
+ active="page-floor";ctx.poll();
+ ctx.document.hidden=true;active="page-top";ctx.poll();
+ assert.equal(polls,2);
+});
+test("interrupted SDK with no callback cancels once and releases the UI lock",async()=>{
+ const actions=[];
+ const window={dispatchEvent(){},Adsgram:{init:()=>({show:()=>new Promise(()=>{})})}};
+ const fetch=async(_,options)=>{
+  const {action}=JSON.parse(options.body);actions.push(action);
+  return {ok:true,json:async()=>({status:"ok",remaining:8,id:"view",now:new Date().toISOString()})};
+ };
+ vm.runInNewContext(require("node:fs").readFileSync("adsService.js","utf8"),{
+  window,fetch,AbortController,Event,performance,clearTimeout,
+  setTimeout:(fn,delay)=>setTimeout(fn,delay===180000?1:delay)
+ });
+ const ads=window.OfficeAds;
+ await ads.refresh("fixture");
+ await assert.rejects(ads.showRewardedAd("vip"),/истекло/);
+ assert.equal(ads.busy,false);
+ assert.deepEqual(actions,["status","begin","cancel"]);
+});

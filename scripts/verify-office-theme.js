@@ -117,6 +117,8 @@ async function run(){
   const chip=page.locator(".tc-meta span").first();
   assert.ok(await chip.isVisible());
   assert.equal(await chip.evaluate(el=>getComputedStyle(el).backgroundColor),"rgb(64, 51, 33)");
+  await page.evaluate(()=>showPage("tasks"));
+  assert.ok(!await chip.isVisible(),"Architecture must close on route change");
   const palette=await page.evaluate(()=>{
    const style=getComputedStyle(document.body);
    return Object.fromEntries(["text","muted","accent","ink","control","highlight","soft"].map(key=>[key,style.getPropertyValue("--ui-"+key).trim()]));
