@@ -15,6 +15,7 @@
      <h2></h2>
     </div>
     <div class="city-property-yield"></div>
+    <div class="city-property-perk"></div>
     <button type="button" class="city-property-buy"></button>
     <span class="city-property-message" role="status" hidden></span>
    </div>`;
@@ -36,11 +37,13 @@
   function refresh(){
    if(hud.hidden)return;
    if(!canAccess()){close();return;}
-   const entry=item(),owned=properties.normalizeState(getPortfolio()).owned.some(x=>x.id===entry.id);
+   const entry=item(),portfolio=properties.normalizeState(getPortfolio()),owned=portfolio.owned.some(x=>x.id===entry.id);
+   const rent=properties.incomePerSecond(portfolio);
    const balance=Math.max(0,Number(getBalance())||0);
    const ready=canBuy(),shortage=Math.ceil(entry.price-balance);
    put("h2",entry.name);
-   put(".city-property-yield","+"+cash(entry.incomePerSecond)+"/сек");
+   put(".city-property-yield","Доход +"+cash(entry.incomePerSecond)+"/сек"+(rent>0?" · всего +"+cash(rent)+"/сек":""));
+   put(".city-property-perk","+"+Math.round(entry.perkRate*100)+"% "+entry.perkLabel);
    put(".city-property-status",owned?"В портфеле · "+(index+1)+"/"+count:"Недвижимость · "+(index+1)+"/"+count);
    purchase.disabled=owned||shortage>0||!ready;
    put(".city-property-buy",owned?"✓ Куплено":(shortage>0||!ready?"":"Купить · ")+cash(entry.price));
@@ -59,8 +62,8 @@
    if(!canAccess()||purchase.disabled||hud.hidden)return;
    const entry=item(),result=buy(entry.id);
    refresh();
-   if(result?.ok)say("Объект куплен. Доход начисляется.");
-   else say(result?.reason==="funds"?"На покупку не хватает средств.":"Не удалось купить объект.");
+   if(result?.ok)say("Объект куплен. Доход и бонус активны.");
+   else say(result?.reason==="insufficient-funds"?"На покупку не хватает средств.":"Не удалось купить объект.");
   };
   host.addEventListener("keydown",event=>{
    if(hud.hidden||(event.key!=="ArrowLeft"&&event.key!=="ArrowRight"))return;

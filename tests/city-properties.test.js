@@ -8,7 +8,7 @@ const city = require('../city-properties.js');
 test('City property definitions are read-only and available in a browser script', () => {
     assert.ok(Object.isFrozen(city.CATALOG));
     assert.deepEqual(city.CATALOG.map(({ id, price, incomePerSecond }) => [id, price, incomePerSecond]), [
-        ['cafe', 250000, 4], ['hotel', 900000, 12], ['casino', 3000000, 35],
+        ['cafe', 250000, 45], ['hotel', 900000, 150], ['casino', 3000000, 500],
     ]);
     for (const property of city.CATALOG) {
         assert.ok(Object.isFrozen(property));
@@ -65,11 +65,11 @@ test('Any listed property is purchasable; exact funds work and double buys do no
 test('Accrued city income starts at the purchase timestamp, including within a payout window', () => {
     const state = { owned: [{ id: 'cafe', purchasedAt: 1500 }, { id: 'hotel', purchasedAt: 2200 }] };
     assert.equal(city.incomePerSecond(state, 1499), 0);
-    assert.equal(city.incomePerSecond(state, 1500), 4);
-    assert.equal(city.incomePerSecond(state, 2200), 16);
+    assert.equal(city.incomePerSecond(state, 1500), 45);
+    assert.equal(city.incomePerSecond(state, 2200), 195);
     assert.equal(city.incomeBetween(state, 0, 1500), 0);
-    assert.equal(city.incomeBetween(state, 1000, 2000), 2);
-    assert.equal(city.incomeBetween(state, 1500, 3200), 18.8);
+    assert.equal(city.incomeBetween(state, 1000, 2000), 22.5);
+    assert.equal(city.incomeBetween(state, 1500, 3200), 226.5);
     assert.equal(city.incomeBetween(state, 4000, 3000), 0);
 });
 
@@ -124,4 +124,33 @@ test('Property facades have valid light-map coordinates and consistently wound, 
         geometry.dispose();
         material.dispose();
     }
+});
+
+
+test("Property rents repay base prices in about 90–110 active minutes", () => {
+    for (const { price, incomePerSecond, perkLabel } of city.CATALOG) {
+        const minutes = price / incomePerSecond / 60;
+        assert.ok(minutes >= 90 && minutes <= 110);
+        assert.ok(perkLabel);
+    }
+});
+
+test("Perks start once per property at purchase; the hotel prorates only eligible offline office time", () => {
+    const state = { owned: [
+        { id: 'cafe', purchasedAt: 900 },
+        { id: 'hotel', purchasedAt: 1500 },
+        { id: 'casino', purchasedAt: 2000 },
+    ] };
+    assert.equal(city.perkRate(state, 'manualDeal', 899), 0);
+    assert.equal(city.perkRate(state, 'manualDeal', 900), .12);
+    assert.equal(city.perkRate(state, 'clientContract', 1999), 0);
+    assert.equal(city.perkRate(state, 'clientContract', 2000), .08);
+    assert.equal(city.perkRate(state, 'incorrect', 2000), 0);
+    assert.equal(city.perkRate({}, 'manualDeal', 2000), 0);
+    assert.equal(city.offlineOfficeBonus(state, 80, 0, 1000, .25), 0);
+    assert.equal(city.offlineOfficeBonus(state, 80, 1000, 1500, .25), 0);
+    assert.equal(city.offlineOfficeBonus(state, 80, 1000, 3500, .25), 4);
+    assert.equal(city.offlineOfficeBonus(state, 80, 2500, 3500, .25), 2);
+    assert.equal(city.offlineOfficeBonus(state, 0, 1000, 3500, .25), 0);
+    assert.equal(city.offlineOfficeBonus(state, 80, 1000, 3500, NaN), 0);
 });

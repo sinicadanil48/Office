@@ -7,9 +7,9 @@
 
     // All values are regular in-game currency. Buildings have no player-facing gambling.
     const CATALOG = Object.freeze([
-        { id: 'cafe', name: 'Кафе', description: 'Уютное кафе с террасой.', price: 250000, incomePerSecond: 4, width: 7, depth: 6, height: 3.4 },
-        { id: 'hotel', name: 'Отель', description: 'Городской отель с панорамными окнами.', price: 900000, incomePerSecond: 12, width: 8, depth: 7, height: 10 },
-        { id: 'casino', name: 'Казино', description: 'Развлекательный комплекс с пассивным доходом.', price: 3000000, incomePerSecond: 35, width: 9, depth: 8, height: 5.2 },
+        { id: 'cafe', name: 'Кафе', description: 'Уютное кафе с террасой.', price: 250000, incomePerSecond: 45, perk: "manualDeal", perkRate: .12, perkLabel: "к выплате за ручные сделки", width: 7, depth: 6, height: 3.4 },
+        { id: 'hotel', name: 'Отель', description: 'Городской отель с панорамными окнами.', price: 900000, incomePerSecond: 150, perk: "offlineOffice", perkRate: .10, perkLabel: "к доходу офиса офлайн", width: 8, depth: 7, height: 10 },
+        { id: 'casino', name: 'Казино', description: 'Развлекательный комплекс с пассивным доходом.', price: 3000000, incomePerSecond: 500, perk: "clientContract", perkRate: .08, perkLabel: "к оплате новых контрактов", width: 9, depth: 8, height: 5.2 },
     ].map(Object.freeze));
     const catalogById = new Map(CATALOG.map((item) => [item.id, item]));
     const validTime = (time) => Number.isSafeInteger(time) && time >= 0;
@@ -52,6 +52,29 @@
         if (!validTime(from) || !validTime(to) || to <= from) return 0;
         return normalizeState(state).owned.reduce((total, { id, purchasedAt }) =>
             total + Math.max(0, to - Math.max(from, purchasedAt)) / 1000 * catalogById.get(id).incomePerSecond, 0);
+    }
+
+    const catalogByPerk = new Map(CATALOG.map((item) => [item.perk, item]));
+
+    function perkPurchaseTime(state, perk) {
+        const property = catalogByPerk.get(perk);
+        return property ? normalizeState(state).owned.find(({ id }) => id === property.id)?.purchasedAt : undefined;
+    }
+
+    function perkRate(state, perk, at = Date.now()) {
+        const purchasedAt = perkPurchaseTime(state, perk);
+        return validTime(at) && purchasedAt !== undefined && purchasedAt <= at ? catalogByPerk.get(perk).perkRate : 0;
+    }
+
+    // The caller supplies the capped interval and offline efficiency. City rent is never
+    // boosted; the gross rate is constant over each interval split at purchase times.
+    function offlineOfficeBonus(state, officePerSecond, from, to, efficiency) {
+        const purchasedAt = perkPurchaseTime(state, "offlineOffice");
+        if (purchasedAt === undefined || !validTime(from) || !validTime(to) || to <= from ||
+            !Number.isFinite(officePerSecond) || officePerSecond < 0 ||
+            !Number.isFinite(efficiency) || efficiency < 0) return 0;
+        return Math.max(0, to - Math.max(from, purchasedAt)) / 1000 * efficiency *
+            officePerSecond * catalogByPerk.get("offlineOffice").perkRate;
     }
 
     // A single small light map per property. The city's day/night switch drives it.
@@ -353,5 +376,5 @@
         return group;
     }
 
-    return Object.freeze({ CATALOG, normalizeState, nextProperty, purchase, incomePerSecond, incomeBetween, createModel });
+    return Object.freeze({ CATALOG, normalizeState, nextProperty, purchase, incomePerSecond, incomeBetween, perkRate, offlineOfficeBonus, createModel });
 }));
