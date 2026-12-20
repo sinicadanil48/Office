@@ -1409,14 +1409,16 @@
 
     // The district continues into a second block while preserving a clear view of the tower entrance.
     var specs = [
-      { x: -8.55, z: -9.43, width: 4.6, depth: 3.28, floors: 5, style: 2, label: "КАФЕ", propertyId: "cafe" },
-      { x: -3.2, z: -9.6, width: 4.42, depth: 3.15, floors: 7, style: 1, landmark: true, propertyId: "hotel" },
-      { x: 2.35, z: -9.48, width: 4.16, depth: 3.55, floors: 4, style: 0, propertyId: "casino" },
+      { x: -8.55, z: -9.43, width: 4.6, depth: 3.28, floors: 5, style: 2 },
+      { x: -3.2, z: -9.6, width: 4.42, depth: 3.15, floors: 7, style: 1, landmark: true },
+      { x: 2.35, z: -9.48, width: 4.16, depth: 3.55, floors: 4, style: 0 },
       { x: 8.18, z: -9.68, width: 4.84, depth: 3.31, floors: 6, style: 2, label: "БАНК" },
       { x: -7.5, z: roadZ + 22.18, width: 5, depth: 3.6, floors: 5, style: 0, rotationY: Math.PI },
-      { x: 6.6, z: roadZ + 22.18, width: 5.32, depth: 3.6, floors: 4, style: 2, rotationY: Math.PI },
+      // Park promenade: the terrace fronts the park, not the road behind it.
+      { x: 6.6, z: roadZ + 22.18, width: 5.32, depth: 3.6, floors: 4, style: 2, rotationY: Math.PI, propertyId: "cafe", viewAngle: .29 },
       { x: -sideRoadX - 5.6, z: roadZ - 7.2, width: 4.35, depth: 3.8, floors: 6, style: 0, label: "24/7" },
-      { x: -sideRoadX - 5.4, z: backRoadZ + 4.8, width: 3.8, depth: 3.7, floors: 5, style: 2 },
+      // Northwest district: the marquee faces the open side avenue.
+      { x: -sideRoadX - 5.4, z: backRoadZ + 4.8, width: 4.36, depth: 3.92, floors: 5, style: 2, rotationY: Math.PI / 2, propertyId: "casino", viewAngle: -.36 },
       { x: sideRoadX + 5.7, z: roadZ - 7.2, width: 4.5, depth: 3.8, floors: 7, style: 1, label: "OFFICE" },
       { x: sideRoadX + 5.5, z: backRoadZ + 4.6, width: 3.8, depth: 3.7, floors: 5, style: 0 },
       { x: -sideRoadX - 5.8, z: backRoadZ + 9.36, width: 4.1, depth: 3.7, floors: 4, style: 2 },
@@ -1425,7 +1427,8 @@
       { x: 0, z: backRoadZ - 6.1, width: 4.35, depth: 4.0, floors: 6, style: 0, label: "CITY" },
       { x: 7.2, z: backRoadZ - 5.3, width: 4.7, depth: 4.0, floors: 7, style: 1 },
       { x: -sideRoadX - 5.6, z: roadZ + 7.0, width: 3.8, depth: 3.5, floors: 5, style: 1 },
-      { x: sideRoadX + 5.6, z: roadZ + 5.3, width: 3.8, depth: 3.5, floors: 4, style: 2 },
+      // East boulevard: the lobby faces the larger avenue, with room for a three-quarter view.
+      { x: sideRoadX + 5.6, z: roadZ + 5.3, width: 4.25, depth: 3.83, floors: 4, style: 2, rotationY: -Math.PI / 2, propertyId: "hotel", viewAngle: .36 },
       { x: -sideRoadX - 5.8, z: roadZ + 13.0, width: 4.25, depth: 3.9, floors: 8, style: 0, label: "OFFICE" },
       { x: sideRoadX + 5.8, z: roadZ + 13.0, width: 4.4, depth: 3.9, floors: 9, style: 1, label: "CITY" },
       { x: -7.2, z: farRoadZ + 5.2, width: 4.3, depth: 3.8, floors: 8, style: 2, label: "24/7" },
@@ -1459,14 +1462,15 @@
       const model = market.createModel(THREE, offer.id);
       if (!model) continue;
       const scale = Math.min((spec.width-.18)/offer.width,(spec.depth-.18)/offer.depth);
-      model.position.set(spec.x,-.12,spec.z); model.scale.setScalar(scale); group.add(model);
+      model.position.set(spec.x,-.12,spec.z); model.rotation.y = spec.rotationY || 0; model.scale.setScalar(scale); group.add(model);
       const pickMeshes = [];
       model.traverse(node => { if(node.isMesh){node.userData.cityPropertyId=offer.id;pickMeshes.push(node);} });
       const marker = new THREE.Mesh(new THREE.OctahedronGeometry(.25),new THREE.MeshBasicMaterial({color:0xffd77e}));
       marker.position.set(spec.x,offer.height*scale+.48,spec.z);
       marker.visible=purchased.has(offer.id);marker.name="OwnedCityProperty_"+offer.id;group.add(marker);
       propertySites.push({ id: offer.id, marker, pickMeshes, framing: {
-        x: spec.x, z: spec.z, width: offer.width * scale, depth: offer.depth * scale, height: offer.height * scale
+        x: spec.x, z: spec.z, width: offer.width * scale, depth: offer.depth * scale, height: offer.height * scale,
+        yaw: (spec.rotationY || 0) + (spec.viewAngle || 0)
       } });
     }
     const marketIds = new Set(propertySites.map(site => site.id));

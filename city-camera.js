@@ -17,12 +17,20 @@
     for (const preset of Object.values(presets)) preset.property = 0;
     for (const { id, framing } of propertySites) {
       if (!framing) continue;
-      const { x, z, width, depth, height: modelHeight } = framing;
+      const { x, z, width, depth, height: modelHeight, yaw = .15 } = framing;
       presets["property:" + id] = {
-        x, y: modelHeight * .42, z, yaw: .15, pitch: .91, property: 1,
+        x, y: modelHeight * .42, z, yaw, pitch: .91, property: 1,
         span: Math.max(6.7, width * 1.65, depth * 1.65, modelHeight * 1.25)
       };
     }
+    // A gesture after visiting an outlying property must not snap back toward the tower.
+    const parcels = Object.values(presets).filter(preset => preset.property);
+    const bounds = {
+      minX: Math.min(-9, ...parcels.map(p => p.x - 4)),
+      maxX: Math.max(9, ...parcels.map(p => p.x + 4)),
+      minZ: Math.min(-7, ...parcels.map(p => p.z - 4)),
+      maxZ: Math.max(park + 3, ...parcels.map(p => p.z + 4))
+    };
     const position = { ...presets.home }, goal = { ...position };
     let flight = null, last = 0, lastSpan = 0, travel = false, focus = 'home';
     const pointers = new Map(), controller = new AbortController();
@@ -37,7 +45,11 @@
       const target = { ...presets[name] };
       const turn = target.yaw - position.yaw;
       target.yaw = position.yaw + Math.atan2(Math.sin(turn), Math.cos(turn));
-      flight = { from: { ...position }, target, now };
+      const travelDistance = Math.hypot(target.x - position.x, target.z - position.z);
+      const crossDistrict = target.property || position.property > .01;
+      const duration = 930 + (target.property ? clamp((travelDistance - 14) * 11, 0, 420) : 0);
+      const pullback = crossDistrict ? clamp((travelDistance - 14) * .52, 0, height + 1.6) : 0;
+      flight = { from: { ...position }, target, now, duration, pullback };
       if (reduced()) {
         Object.assign(position, target);
         stop();
@@ -48,11 +60,14 @@
       const dt = clamp((now - last) / 1000, 0, .1);
       last = now;
       if (flight) {
-        const t = reduced() ? 1 : clamp((now - flight.now) / 930, 0, 1);
+        const t = reduced() ? 1 : clamp((now - flight.now) / flight.duration, 0, 1);
         const ease = t * t * (3 - 2 * t);
         for (const k in position) position[k] = flight.from[k] + (flight.target[k] - flight.from[k]) * ease;
         // Lift the orbit when flying across the avenue.
-        position.pitch += .20 * Math.sin(t * Math.PI);
+        const arc = Math.sin(t * Math.PI);
+        position.pitch += .20 * arc;
+        // Clear roofs on long cross-district routes while keeping the city in view.
+        position.span += flight.pullback * arc * arc;
         if (t === 1) stop();
       } else {
         const damping = reduced() ? 1 : 1 - Math.exp(-dt * (pointers.size ? 23 : 12));
@@ -87,8 +102,8 @@
       const scale = lastSpan / Math.max(canvas.clientWidth, 1);
       const c = Math.cos(goal.yaw), s = Math.sin(goal.yaw);
       dy /= Math.sin(goal.pitch);
-      goal.x = clamp(goal.x - (dx * c + dy * s) * scale, -9, 9);
-      goal.z = clamp(goal.z - (dy * c - dx * s) * scale, propertySites.length ? -13 : -7, park + 3);
+      goal.x = clamp(goal.x - (dx * c + dy * s) * scale, bounds.minX, bounds.maxX);
+      goal.z = clamp(goal.z - (dy * c - dx * s) * scale, bounds.minZ, bounds.maxZ);
     }
     function listen(type, fn) {
       canvas.addEventListener(type, fn, { passive: false, signal: controller.signal });
