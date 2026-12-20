@@ -34,7 +34,9 @@ serve(async (req) => {
         "💰 Увеличивай доход\n" +
         "🚀 Открывай новые направления\n" +
         "🏆 Соревнуйся с другими корпорациями\n\n" +
-        "Твоя история начинается с первого офиса. Готов стать генеральным директором?";
+        "Твоя история начинается с первого офиса. Готов стать генеральным директором?\n\n" +
+        '📢 Новости и обновления: <a href="https://t.me/chatofficegame">@chatofficegame</a>\n' +
+        '💬 Чат игроков и поиск клана — <a href="https://t.me/chatgameoffice">@chatgameoffice</a>.';
 
       await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/sendPhoto`, {
         method: "POST",
