@@ -21,11 +21,11 @@
         <div class="city-count"><strong></strong><div></div></div>
       </header>
       <div id="towerOverviewFooter" role="status"></div>
-      <nav class="city-dock" aria-label="Управление городом">
+      <nav class="city-dock" data-tour="city-dock" aria-label="Управление городом">
         <button type="button" data-view="overview">${icon('overview')}Обзор</button>
         <button type="button" data-view="home"></button>
         <button type="button" data-view="park">${icon('park')}Парк</button>
-        <button type="button" id="towerCustomizationOpen" aria-label="Архитектура">${icon('design')}Стиль</button>
+        <button type="button" id="towerCustomizationOpen" data-tour="city-style" aria-label="Архитектура">${icon('design')}Стиль</button>
         <button type="button" id="cityTime"></button>
       </nav>`;
     document.body.appendChild(ui);
