@@ -5420,7 +5420,7 @@ function officeUpdateEntranceDoor(dt){
  if(v){const x=v.pos.x-.5,z=v.pos.y-.5;open=Math.hypot(x-p.x,z-p.z)<.92;}
  officeEntranceDoor3D?.userData?.updateDoor?.(open,dt);
 }
-function officeNpcTick(dt){officeWithNavPass(()=>{if(state.viewing||Number(activeFloorId)<1){if(officeNpcRuntime.visitor){officeClearVisitorMesh();officeNpcRuntime.visitor=null;}officeUpdateEntranceDoor(dt);return;}officeMoveVisitor(dt);if(!officeNpcRuntime.visitor&&Date.now()>=officeNpcRuntime.nextAt)officeStartVisitor();officeUpdateEntranceDoor(dt);});}
+function officeNpcTick(dt){if(state.viewing||Number(activeFloorId)<1){if(officeNpcRuntime.visitor){officeClearVisitorMesh();officeNpcRuntime.visitor=null;}officeUpdateEntranceDoor(dt);return;}officeMoveVisitor(dt);if(!officeNpcRuntime.visitor&&Date.now()>=officeNpcRuntime.nextAt)officeStartVisitor();officeUpdateEntranceDoor(dt);}
 function createReception(parent,o){
  const level=Math.max(1,Math.min(2,Number(o.level)||1)),g=catalogModel("reception",level),staff=g.userData.contacts.staff;
  parent.add(g);
