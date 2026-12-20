@@ -46,3 +46,19 @@ for(const selector of [
 }
 assert.match(boardTheme,/\.dev-detail-head > :is\(\.status-next,\.status-open\)\s*\{[^}]*background:var\(--ui-soft\)!important/,"Available and open are still filled status badges");
 assert.match(boardTheme,/\.dev-detail-head > \.map-chip\s*\{[^}]*border-radius:999px!important/,"Board status badges keep a rounded outline");
+
+{
+ const vm=require("node:vm"),wall={type:"wall_partition",x:2,y:2,rot:0,edgeKey:"z:2:2"};
+ const art={type:"painting_1",wallKey:"z:2:2"},outside={type:"painting_1",wallKey:"outer:z:2"};
+ const state={layout:[wall,art,outside]};
+ const start=html.indexOf("function wallHasMountedPainting");
+ let warning=0;
+ const source=html.slice(start,html.indexOf("function showPaintingActions",start))+html.slice(html.indexOf("function commitOfficeMove"),html.indexOf("function confirmBuildPreview"));
+ const api=vm.runInNewContext(source+";({wallHasMountedPainting,sellOfficeObject,commitOfficeMove})",{state,DECOR_PAINT_TYPES:new Set(["painting_1"]),decorEdgeKey:()=>"z:2:2",toast:()=>warning++});
+ assert.equal(api.wallHasMountedPainting(wall),true);
+ assert.equal(api.commitOfficeMove({movingObject:wall,x:2,y:3,rot:0}),false);
+ api.sellOfficeObject(wall);
+ assert.equal(warning,2);assert.equal(wall.y,2);assert.deepEqual(state.layout,[wall,art,outside]);
+ state.layout.splice(1,1);
+ assert.equal(api.wallHasMountedPainting(wall),false);
+}

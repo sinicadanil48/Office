@@ -18,8 +18,6 @@
     if (button) { call("businessAgencyAssign", button.dataset.agencyAssign, button.dataset.staffId); return; }
     button = target.closest("[data-agency-hire]");
     if (button) { call("businessAgencyHire", button.dataset.agencyHire); return; }
-    button = target.closest("[data-train-kind][data-train-staff]");
-    if (button) { call("officeTrainCompanyStaff", button.dataset.trainKind, button.dataset.trainStaff); return; }
     button = target.closest("[data-branch-hire]");
     if (button) { call("businessBranchStaffHire", button.dataset.branchHire); return; }
     button = target.closest("[data-branch-staff-toggle]");
@@ -110,6 +108,7 @@
       }
       content.appendChild(dock);
       dock.appendChild(branchOps);
+      call("businessBranchRender");
       if (!quickPanel.dataset.officeBusinessActionsBound) {
         quickPanel.addEventListener("click", event => {
           if (event.target.closest("#businessBranchOps")) dispatchBusinessAction(event);
