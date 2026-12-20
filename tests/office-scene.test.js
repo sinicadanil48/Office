@@ -100,3 +100,98 @@ for(const evening of [false,true,false]){
 assert.notDeepEqual(frames[0].colors,frames[1].colors);
 assert.deepEqual(frames[0].rects,frames[1].rects);
 assert.deepEqual(frames[0],frames[2]);
+
+{
+  // Exercise the real inline snapshot code against Three.js nodes.
+  const THREE=require("three"),html=fs.readFileSync("index.html","utf8");
+  const a=html.indexOf("let officeShadowSnapshot="),b=html.indexOf("function renderThreeScene(){",a);
+  const scene=new THREE.Scene(),rig=new THREE.Group(),room=new THREE.Group();
+  scene.add(room,rig);
+  const caster=(parent)=>{
+    const mesh=new THREE.Mesh(new THREE.BoxGeometry(1,1,1),new THREE.MeshStandardMaterial());
+    mesh.castShadow=true;parent.add(mesh);return mesh;
+  };
+  const stationary=caster(room),animated=caster(rig),shadow={autoUpdate:true,needsUpdate:false};
+  for(let i=0;i<60;i++)caster(room);
+  const original=scene.traverseVisible.bind(scene);
+  let scanned=0;
+  scene.traverseVisible=callback=>original(node=>{scanned++;callback(node);});
+  const run=vm.runInNewContext(html.slice(a,b)+"\n({update:officeRefreshShadows,reset(){officeShadowSnapshot=null;}})",
+    {threeScene:scene,threeRenderer:{shadowMap:shadow}});
+  const sample=()=>{
+    shadow.needsUpdate=false;scanned=0;run.update();
+    return {render:shadow.needsUpdate,scanned};
+  };
+  assert.ok(sample().render,"first Office frame renders its full shadow map");
+  assert.ok(!sample().render,"unchanged static Office floor reuses the map");
+  animated.rotation.y=.1;
+  assert.ok(sample().scanned>60,"discover a moving caster in a full verified snapshot");
+  for(let i=0;i<60;i++){
+    animated.rotation.y+=.05;
+    const frame=sample();
+    assert.equal(frame.scanned,0,"one moving caster proves redraw without a whole-scene fingerprint");
+    assert.equal(frame.render,true,"no frames of visible animated shadows are skipped");
+    if(i===2)stationary.position.x=2;
+    if(i===3)stationary.position.x=0; // May have moved and returned while the full scan was deferred.
+  }
+  assert.ok(sample().render,"the first settled frame reconciles the complete scene");
+  assert.ok(!sample().render,"static reuse resumes after exact reconciliation");
+  stationary.material.alphaTest=.2;
+  assert.ok(sample().render,"stationary material changes still refresh shadows");
+  animated.rotation.y+=.05;sample();
+  animated.rotation.y+=.05;assert.equal(sample().scanned,0);
+  rig.remove(animated);
+  const detached=sample();
+  assert.ok(detached.render&&detached.scanned>60,"a detached caster cannot certify the cache");
+  assert.ok(!sample().render,"return to a static map after the object is removed");
+  run.reset();assert.ok(sample().render,"a rebuilt floor invalidates its shadow snapshot");
+}
+{
+  const THREE=require("three"),html=fs.readFileSync("index.html","utf8");
+  assert.match(html,/threeScene\.updateMatrix\(\);threeScene\.matrixAutoUpdate=false/);
+  assert.match(html,/threeRoot\.position\.set\(activeFloorWorldOffset\(\),0,activeFloorWorldOffset\(\)\);threeRoot\.updateMatrix\(\);threeRoot\.updateMatrixWorld\(true\)/);
+  assert.match(html,/threeFloorGroup\.updateMatrix\(\);threeFloorGroup\.matrixAutoUpdate=false/);
+  assert.match(html,/threeFurnitureGroup\.updateMatrix\(\);threeFurnitureGroup\.matrixAutoUpdate=false/);
+  const build=frozen=>{
+    const scene=new THREE.Scene(),root=new THREE.Group(),floor=new THREE.Group(),furniture=new THREE.Group();
+    scene.add(root);root.add(floor,furniture);
+    if(frozen)for(const obj of [scene,root,floor,furniture]){obj.updateMatrix();obj.matrixAutoUpdate=false;}
+    const tiles=Array.from({length:48},(_,i)=>{
+      const tile=new THREE.Object3D();
+      tile.position.set(i/8,0,i%8);tile.updateMatrix();tile.matrixAutoUpdate=false;floor.add(tile);return tile;
+    });
+    const leg=new THREE.Group();let actor=new THREE.Group();furniture.add(actor);actor.add(leg);
+    function offset(x){
+      root.position.set(x,0,x);
+      if(frozen)root.updateMatrix();
+      root.updateMatrixWorld(true);
+    }
+    function visitCity(){
+      scene.remove(root);const city=new THREE.Group();scene.add(city);scene.updateMatrixWorld(true);
+      scene.remove(city);scene.add(root);scene.updateMatrixWorld();
+    }
+    function frame(n){
+      actor.position.x=.012*n;leg.rotation.x=.02*n;
+      scene.updateMatrixWorld();
+      return [...tiles,actor,leg].map(o=>o.matrixWorld.elements.slice());
+    }
+    return {scene,actor,offset,visitCity,frame};
+  };
+  const before=build(false),after=build(true);
+  for(const offset of [0,-2,0,-2,0]){
+    before.offset(offset);after.offset(offset); // ordinary floors and guest/garage origins
+    before.visitCity();after.visitCity();
+    assert.deepEqual(after.frame(12),before.frame(12),"moving children and architecture retain identical world transforms");
+    assert.deepEqual(after.frame(13),before.frame(13));
+  }
+  before.scene.attach(before.actor);after.scene.attach(after.actor);
+  assert.deepEqual(after.frame(15),before.frame(15),"detached walking employees still get exact world matrices");
+  let multiplications=0;
+  const original=THREE.Matrix4.prototype.multiplyMatrices;
+  THREE.Matrix4.prototype.multiplyMatrices=function(...args){multiplications++;return original.apply(this,args);};
+  try{
+    before.frame(16);const a=multiplications;
+    multiplications=0;after.frame(16);
+    assert.ok(multiplications<a/8,"static architecture stops paying for forced world-matrix multiplication");
+  }finally{THREE.Matrix4.prototype.multiplyMatrices=original;}
+}
