@@ -7,8 +7,8 @@ const city = require('../city-properties.js');
 
 test('City property definitions are read-only and available in a browser script', () => {
     assert.ok(Object.isFrozen(city.CATALOG));
-    assert.deepEqual(city.CATALOG.map(({ id, price, incomePerSecond }) => [id, price, incomePerSecond]), [
-        ['cafe', 250000, 45], ['hotel', 900000, 150], ['casino', 3000000, 500],
+    assert.deepEqual(city.CATALOG.map(({ id, price, paybackDays }) => [id, price, paybackDays]), [
+        ['cafe', 250000, 2], ['hotel', 900000, 2.5], ['casino', 3000000, 3],
     ]);
     for (const property of city.CATALOG) {
         assert.ok(Object.isFrozen(property));
@@ -64,12 +64,13 @@ test('Any listed property is purchasable; exact funds work and double buys do no
 
 test('Accrued city income starts at the purchase timestamp, including within a payout window', () => {
     const state = { owned: [{ id: 'cafe', purchasedAt: 1500 }, { id: 'hotel', purchasedAt: 2200 }] };
+    const [cafe, hotel] = city.CATALOG.map(property => property.incomePerSecond);
     assert.equal(city.incomePerSecond(state, 1499), 0);
-    assert.equal(city.incomePerSecond(state, 1500), 45);
-    assert.equal(city.incomePerSecond(state, 2200), 195);
+    assert.equal(city.incomePerSecond(state, 1500), cafe);
+    assert.equal(city.incomePerSecond(state, 2200), cafe + hotel);
     assert.equal(city.incomeBetween(state, 0, 1500), 0);
-    assert.equal(city.incomeBetween(state, 1000, 2000), 22.5);
-    assert.equal(city.incomeBetween(state, 1500, 3200), 226.5);
+    assert.equal(city.incomeBetween(state, 1000, 2000), cafe * .5);
+    assert.equal(city.incomeBetween(state, 1500, 3200), cafe * 1.7 + hotel);
     assert.equal(city.incomeBetween(state, 4000, 3000), 0);
 });
 
@@ -127,13 +128,7 @@ test('Property facades have valid light-map coordinates and consistently wound, 
 });
 
 
-test("Property rents repay base prices in about 90–110 active minutes", () => {
-    for (const { price, incomePerSecond, perkLabel } of city.CATALOG) {
-        const minutes = price / incomePerSecond / 60;
-        assert.ok(minutes >= 90 && minutes <= 110);
-        assert.ok(perkLabel);
-    }
-});
+
 
 test("Perks start once per property at purchase; the hotel prorates only eligible offline office time", () => {
     const state = { owned: [
@@ -153,4 +148,20 @@ test("Perks start once per property at purchase; the hotel prorates only eligibl
     assert.equal(city.offlineOfficeBonus(state, 80, 2500, 3500, .25), 2);
     assert.equal(city.offlineOfficeBonus(state, 0, 1000, 3500, .25), 0);
     assert.equal(city.offlineOfficeBonus(state, 80, 1000, 3500, NaN), 0);
+});
+
+
+test('Rent reaches the purchase price in two to three days including full days offline', () => {
+    const start = 10 * 86400000;
+    for (const { id, price, paybackDays } of city.CATALOG) {
+        const { state } = city.purchase(null, id, price, start);
+        const first = city.settleRent(state, start - 1000, start + 86400000);
+        const second = city.settleRent(state, first.cursor, start + 86400000 * paybackDays);
+        assert.ok(Math.abs(first.reward + second.reward - price) < 1e-8, id);
+        assert.equal(city.settleRent(state, second.cursor, second.cursor).reward, 0);
+        assert.equal(city.settleRent(state, second.cursor, second.cursor - 3000).cursor, second.cursor);
+        assert.ok(city.settleRent(state, second.cursor, second.cursor + 60000).reward > 0);
+        const capped = city.settleRent(state, start, start + 50 * 86400000);
+        assert.ok(Math.abs(capped.reward - price * 7 / paybackDays) < 1e-8, id);
+    }
 });

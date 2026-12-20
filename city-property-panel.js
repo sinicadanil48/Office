@@ -14,7 +14,7 @@
      <small class="city-property-status"></small>
      <h2></h2>
     </div>
-    <div class="city-property-yield"></div>
+    <div class="city-property-yield" title="Аренда начисляется и вне игры"><span>Аренда за сутки:</span> <b class="city-property-rent"></b> · <span>Окупаемость:</span> <b class="city-property-payback"></b></div>
     <div class="city-property-perk"></div>
     <button type="button" class="city-property-buy"></button>
     <span class="city-property-message" role="status" hidden></span>
@@ -38,11 +38,11 @@
    if(hud.hidden)return;
    if(!canAccess()){close();return;}
    const entry=item(),portfolio=properties.normalizeState(getPortfolio()),owned=portfolio.owned.some(x=>x.id===entry.id);
-   const rent=properties.incomePerSecond(portfolio);
    const balance=Math.max(0,Number(getBalance())||0);
    const ready=canBuy(),shortage=Math.ceil(entry.price-balance);
    put("h2",entry.name);
-   put(".city-property-yield","Доход +"+cash(entry.incomePerSecond)+"/сек"+(rent>0?" · всего +"+cash(rent)+"/сек":""));
+   put(".city-property-rent","+"+cash(entry.incomePerSecond*86400));
+   put(".city-property-payback",entry.paybackDays.toLocaleString("ru-RU")+" д.");
    put(".city-property-perk","+"+Math.round(entry.perkRate*100)+"% "+entry.perkLabel);
    put(".city-property-status",owned?"В портфеле · "+(index+1)+"/"+count:"Недвижимость · "+(index+1)+"/"+count+" · "+cash(entry.price));
    purchase.disabled=owned||shortage>0||!ready;

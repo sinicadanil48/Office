@@ -1,24 +1,25 @@
 const assert=require("node:assert/strict"),test=require("node:test"),fs=require("node:fs"),vm=require("node:vm");
+const city=require("../city-properties");
 const html=fs.readFileSync(require.resolve("../index.html"),"utf8");
 const clip=(a,b)=>{const at=html.indexOf(a),end=html.indexOf(b,at);assert.ok(at>=0&&end>at);return html.slice(at,end);};
 
 test("offline payout and accrual cursor survive a restart and credit once",()=>{
- const snapshot=clip("let offlineIncomeReady=false;","const officeStandings");
+ const snapshot=clip("let offlineIncomeReady=false","const officeStandings");
  const startup=clip("const offCfg=window.OfficeEconomyConfig?.OFFLINE_CONFIG","cyberTick();setInterval");
  const claim=clip("function claimOffline(){","window.addEventListener(\"pagehide\"");
  let now=6_000_000,stored={balance:10000,totalEarned:0,lastVisit:now-3600000,cashEarned:0},xpRuns=0;
  function boot(runStartup=true){
   const marks=new Set(),el=id=>(nodes[id]??={classList:{add:v=>marks.add(v),contains:v=>marks.has(v),remove:v=>marks.delete(v)}});
   const nodes={},context=vm.createContext({
-   state:{balance:stored.balance,totalEarned:stored.totalEarned,cityProperties:{owned:[]}},
-   initial:JSON.parse(JSON.stringify(stored)),Date:{now:()=>now},window:{},
-   cyberSecurityState:{activeDebuffs:{}},boardActive:()=>false,companyFinancialsFor:()=>({grossIncomePerSecond:5,netIncomePerSecond:5}),
-   companyCityIncomeAt:()=>0,companyAdvanceOfflineCareer:()=>{xpRuns++;return {levelUps:0};},
+   state:{balance:stored.balance,totalEarned:stored.totalEarned,cityProperties:stored.cityProperties||{owned:[]}},
+   initial:JSON.parse(JSON.stringify(stored)),Date:{now:()=>now},window:{OfficeCityProperties:city},playerLoading:false,
+   cyberSecurityState:{activeDebuffs:{}},boardActive:()=>false,companyFinancialsFor:at=>({grossIncomePerSecond:5+city.incomePerSecond(stored.cityProperties,Math.floor(at)),netIncomePerSecond:5}),
+   companyCityIncomeAt:at=>city.incomePerSecond(stored.cityProperties,Math.floor(at)),companyAdvanceOfflineCareer:()=>{xpRuns++;return {levelUps:0};},
    money:n=>"$"+n, haptic(){},updateUI(){},syncPlayer(){},refreshAdUI(){},setOfflineAdStatus(){},$:el
   });
   const result=vm.runInContext(
    `let previousVisit=Date.now(),offlineReward=0,offlineGrossReward=0;${snapshot}${claim}
-   function localSave(){saveSnapshot({balance:state.balance,totalEarned:state.totalEarned,lastVisit:Date.now(),...offlineSnapshotFields()});}
+   function localSave(){saveSnapshot({balance:state.balance,totalEarned:state.totalEarned,cityProperties:state.cityProperties,lastVisit:Date.now(),...offlineSnapshotFields()});}
    function save(){localSave();}
    function startup(){${startup}}
    restoreOfflineSnapshot(initial,initial.lastVisit);localSave();
@@ -38,6 +39,20 @@ test("offline payout and accrual cursor survive a restart and credit once",()=>{
  player.claimOffline();player.claimOffline();assert.equal(stored.balance,14650);
  assert.equal(stored.totalEarned,4650);assert.equal(stored.offlinePendingReward,0);
  now+=1000;player=boot();assert.equal(player.show(),false);assert.equal(stored.balance,14650);assert.equal(xpRuns,2);
+ // Two calendar days of rent arrive uncapped by the office's four-hour window.
+ stored.cityProperties=city.purchase(null,"cafe",250000,now).state;
+ const balanceBefore=stored.balance,earnedBefore=stored.totalEarned;
+ now+=2*86400000;
+ boot();
+ assert.ok(Math.abs(stored.balance-balanceBefore-250000)<1e-8);
+ assert.ok(Math.abs(stored.totalEarned-earnedBefore-250000)<1e-8);
+ assert.equal(stored.offlinePendingReward,18000,"The office claim never includes rent");
+ const cursor=stored.cityRentCursor;
+ boot();assert.equal(stored.cityRentCursor,cursor);
+ assert.ok(Math.abs(stored.balance-balanceBefore-250000)<1e-8,"The second session cannot collect the same rent");
+ const repeated=boot();repeated.claimOffline();
+ assert.ok(Math.abs(stored.balance-balanceBefore-268000)<1e-8);
+ assert.match(html,/cityRentCursor:meta\?\.cityRentCursor/);
  assert.match(html,/function cloudLayout\(\).*\.\.\.offlineSnapshotFields\(\)/);
  assert.match(html,/offlinePendingReward:meta\?\.offlinePendingReward/);
  assert.match(html,/restoreOfflineSnapshot\(decoded,cloudStamp\)/);
