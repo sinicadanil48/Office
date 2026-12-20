@@ -16,6 +16,7 @@ ctx.window.__officeSubGridInvalidate();
 let released=false;
 ctx.threeOfficeControllers.set({}, { _navGoalObject:placed,forceDock(){released=true;} });
 ctx.layoutOwner=inline("layoutOwner",ctx);
+ctx.wallHasMountedPainting=inline("wallHasMountedPainting",ctx);
 ctx.pickEntityAtPointer=()=>ctx.layoutOwner({...placed});
 const target=inline("moveTarget",ctx)({});
 assert.equal(target,placed);
