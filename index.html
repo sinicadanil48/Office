@@ -159,7 +159,7 @@ body.office-main-floor-active:not(.tower-overview-active) #app{background:transp
 <script src="./city-hud.js?v=20261220-property-flight"></script>
 <script src="./city-environment.js?v=20261218-skyline-v2-neighborhoods-culling-stationary"></script>
 <script src="./GridSystem.js?v=office-access-4"></script>
-<script src="./office-navigation.js?v=5"></script>
+<script src="./office-navigation.js?v=6"></script>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.152.2/build/three.module.js"}}</script>
 <style>
 #towerOverviewOpen{position:fixed;z-index:18;right:10px;top:calc(184px + env(safe-area-inset-top));padding:10px 12px;border-radius:12px;border:1px solid #6f8aa7;background:rgba(17,31,49,.92);color:#eaf4ff;font-size:11px;font-weight:900;box-shadow:0 8px 24px #0006;backdrop-filter:blur(12px)}
@@ -4395,7 +4395,15 @@ function officeMotionBounds(root){
  return box;
 }
 let officeNavRuntimeCache={key:"",nav:null,smart:null,steerer:null};
+// One verified layout per synchronous movement pass. Actor positions stay live.
+let officeNavPass=null;
+function officeWithNavPass(run){
+ if(officeNavPass)return run();
+ officeNavPass={runtime:null};
+ try{return run();}finally{officeNavPass=null;}
+}
 function invalidateOfficeNavRuntime(){
+ if(officeNavPass)officeNavPass.runtime=null;
  officeNavRuntimeCache.key="";
  if(officeNavRuntimeCache.smart){
   const valid=new Set(currentLayout());
@@ -4404,6 +4412,7 @@ function invalidateOfficeNavRuntime(){
 }
 function getOfficeNavRuntime(){
  if(!window.OfficeNavigation)return null;
+ if(officeNavPass?.runtime)return officeNavPass.runtime;
  const layout=currentLayout(),size=currentGridSize(),offset=activeFloorWorldOffset();
  const stamp=[size,activeFloorId,!!state.viewing,offset,layout.map(o=>[o.id||"",o.type,o.x,o.y,o.rot].join(":")).join("|")].join("~");
  if(officeNavRuntimeCache.key!==stamp||!officeNavRuntimeCache.nav){
@@ -4419,6 +4428,7 @@ function getOfficeNavRuntime(){
   officeNavRuntimeCache.nav=nav;
   officeNavRuntimeCache.key=stamp;
  }
+ if(officeNavPass)officeNavPass.runtime=officeNavRuntimeCache;
  return officeNavRuntimeCache;
 }
 function officeActorWorldPos(actor){
@@ -7656,12 +7666,14 @@ function renderThreeScene(){
  if(renderNow-threeLastSceneCheckAt>=500){threeLastSceneCheckAt=renderNow;const sig=getThreeSceneSignature();if(sig!==threeSceneSignature)rebuildThreeScene();}
  const nowMs=performance.now();officeUpdateConstructionPulse(nowMs);updateThreeAtmosphere(nowMs);if(officeIntroCinematic){const k=Math.min(1,Math.max(0,(nowMs-officeIntroCinematic.start)/officeIntroCinematic.duration)),pulse=Math.sin(k*Math.PI);const light=OfficeLight.atmosphere(activeFloorId,cityEvening);keyLight.intensity=light.keyI+.22*pulse;fillLight.intensity=light.fillI+.08*pulse;threeAmbientLight.intensity=light.ambientI+.07*pulse;threeCameraCacheKey="";updateThreeCamera();}const now=nowMs/1000,frameDt=Math.min(.05,Math.max(.001,(nowMs-(threeLastRenderAt||nowMs-16))/1000));threeLastRenderAt=nowMs;dev3dGameMixers.forEach(m=>m.update(frameDt));dev3dTypingControllers.forEach(r=>r.update(frameDt));dev3dProceduralRigs.forEach(r=>{const t=now+r.phase;r.arms.forEach((b,i)=>{b.rotation.z=Math.sin(t*4+i*.7)*.10;b.rotation.x=Math.sin(t*6+i)*.06;});r.heads.forEach(b=>{b.rotation.x=.035+Math.sin(t*.8)*.025;});});
  if(nowMs-threeLastPreviewUpdateAt>=250){threeLastPreviewUpdateAt=nowMs;threePreviewGroup?.traverse(node=>{const character=node.userData?.character||node.userData?.worker;if(character?.userData?.update)character.userData.update(now);});}
+ officeWithNavPass(()=>{
  officeMotionFrame={boxes:new Map(),grid:null};
  try{
   threeOfficeControllers.forEach(controller=>controller.update(frameDt,now));
  }finally{officeMotionFrame=null;}
  threeAgencyStaffModels.forEach(m=>agencyStaffUpdate(m,frameDt,now));threeBranchStaffModels.forEach(m=>{const duty=specialistCycle(m,now,true);m.character.userData.state=m.seated?(duty?"work_sit":"sit"):(duty?officeStaffWorkState(m.role.id):"idle");m.character.userData.update?.(now+m.phase);});threeFurnitureGroup?.children.forEach(node=>node.userData?.update?.(frameDt));officeEnsureVisitorMesh();officeIncident3DUpdate(frameDt,now);
  sysadminControllers.forEach(controller=>controller.update(frameDt,now));
+ });
  // Use the axis-aware proximity updater: detect approach from either side of the partition.
  if(nowMs-threeLastDoorUpdateAt>=1000/20){threeLastDoorUpdateAt=nowMs;updateAutomaticPartitionDoors(nowMs);}
  updateVip3DMarker(now);
@@ -11103,7 +11115,7 @@ dealPanel.onclick=e=>{
 
 function scheduleGameLoop(){if(!gameFrameId&&!document.hidden)gameFrameId=window.setTimeout(()=>tick(performance.now()),50);}
 function tick(now){gameFrameId=0;const battleOverlayOpen=document.body.classList.contains("tower-battle-open");if(!battleOverlayOpen)spawnVip();updateVipHint();
- const dt=Math.min((now-last)/1000,.25);last=now;if(!battleOverlayOpen&&floorPageActive&&!towerOverviewActive)officeNpcTick(dt);/* employee movement is handled by the unified 3D OfficeCharacterController */
+ const dt=Math.min((now-last)/1000,.25);last=now;if(!battleOverlayOpen&&floorPageActive&&!towerOverviewActive)officeWithNavPass(()=>officeNpcTick(dt));/* employee movement is handled by the unified 3D OfficeCharacterController */
 if(!state.viewing){
    if(!lastIncomeRecalcAt||now-lastIncomeRecalcAt>=1000){
     const finance=companyFinancialsFor();
