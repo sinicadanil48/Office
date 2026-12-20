@@ -100,6 +100,37 @@ async function payment(uid:number, action:string, amount:number, id?:string, cha
  if(error)throw new HttpError("Payment unavailable",503);
  return data;
 }
+// Only expose cosmetic entitlement for the caller and their opponent in this match.
+async function battleBadges(uid:number, rawMatchId:unknown){
+ if(!Number.isSafeInteger(uid)||uid<=0)throw new HttpError("Invalid user",401);
+ let rival:number|null=null;
+ if(rawMatchId!==undefined&&rawMatchId!==null){
+  if(typeof rawMatchId!=="string"||!/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(rawMatchId)){
+   throw new HttpError("Invalid match",400);
+  }
+  const {data:match,error}=await db.from("tower_battle_live_matches")
+   .select("player_one_id,player_two_id").eq("id",rawMatchId)
+   .or("player_one_id.eq."+uid+",player_two_id.eq."+uid).maybeSingle();
+  if(error)throw new HttpError("Battle badges unavailable",503);
+  if(!match||![match.player_one_id,match.player_two_id].includes(String(uid)))throw new HttpError("Match unavailable",404);
+  const opponent=Number(match.player_one_id===String(uid)?match.player_two_id:match.player_one_id);
+  if(Number.isSafeInteger(opponent)&&opponent>0)rival=opponent;
+ }
+ const ids=rival===null?[uid]:[uid,rival];
+ const {data:members,error}=await db.rpc("office_board_badges",{p_ids:ids});
+ if(error)throw new HttpError("Battle badges unavailable",503);
+ const paid=async(id:number|null)=>{
+  if(id===null)return null;
+  const until=members?.[id];
+  if(typeof until!=="string"||!(Date.parse(until)>Date.now()))return null;
+  const {data:state,error}=await db.rpc("office_board_trial_control",{p_uid:id,p_action:"status"});
+  // Non-testers have no trial access; owner trials are explicitly excluded.
+  return !error&&(state==="member"||state==="forbidden")
+   ?new Date(Math.min(Date.parse(until),Date.now()+90000)).toISOString():null;
+ };
+ const [own,opponent]=await Promise.all([paid(uid),paid(rival)]);
+ return {own,rival:opponent,now:Date.now()};
+}
 Deno.serve(async (req:Request)=>{
  if(req.method==="OPTIONS")return new Response(null,{headers:corsHeaders});
  if(req.method!=="POST")return json({},405);
@@ -133,6 +164,7 @@ Deno.serve(async (req:Request)=>{
    return json({stars,available:(await db.rpc("office_board_payments_ready")).data===true,canTest:state!=="forbidden",
     trialState:state==="forbidden"?null:state});
   }
+  if(body.action==="battle-badges")return json(await battleBadges(Number(user.id),body.matchId));
   if(body.action==="badges"){
    const ids=Array.isArray(body.ids)?body.ids.slice(0,100).map(Number).filter(Number.isSafeInteger):[];
    const {data,error}=await db.rpc("office_board_badges",{p_ids:ids});

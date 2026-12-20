@@ -54,11 +54,11 @@ function createAds() {
    return state as "trial"|"off"|"member";
   }finally{locked=false;notify();}
  }
- async function board(action:"price"|"invoice"|"badges"|"trial"|"trial-off",ids:string[]=[]){
+ async function board(action:"price"|"invoice"|"badges"|"battle-badges"|"trial"|"trial-off",ids:string[]=[],matchId?:string){
   if(!initData)throw Error("Откройте игру в Telegram");
   const response=await fetch(endpoint.replace("adsgram-reward","board-pass"),{
    method:"POST",headers:{"Content-Type":"application/json"},cache:"no-store",
-   body:JSON.stringify({action,ids,initData}),signal:AbortSignal.timeout(10000)
+   body:JSON.stringify({action,ids,initData,matchId}),signal:AbortSignal.timeout(10000)
   });
   if(response.status===401)throw Error("Сессия истекла. Откройте игру заново из Telegram.");
   if(response.status===403&&(action==="trial"||action==="trial-off"))throw Error("Этот Telegram-аккаунт не имеет тестового доступа.");
