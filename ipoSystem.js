@@ -5,15 +5,15 @@
 })(typeof window!=="undefined"?window:globalThis,function(root){
  "use strict";
  const EconomyConfig=(typeof root!=="undefined"&&root&&root.OfficeEconomyConfig)||(typeof require==="function"?require("./economy-config.js"):null);
- const IPO_CFG=(EconomyConfig&&EconomyConfig.IPO_CONFIG)||{minCapital:75000000,cycleMultiplier:6,maxStartCapital:100000,baseStartCapital:2500,starStartCapital:2500,cycleStartCapital:1500,furnitureValNorm:2500000,operatingPerkRate:0.04};
+ const IPO_CFG=(EconomyConfig&&EconomyConfig.IPO_CONFIG)||{minCapital:80000000,cycleCapitalStep:40000000,maxCycleCapital:400000000,baseCycleStars:3,maxCycleBaseStars:7,maxStartCapital:100000,baseStartCapital:2500,starStartCapital:2500,cycleStartCapital:1500,furnitureValNorm:2500000,operatingPerkRate:0.04};
  const MIN_CAPITAL=IPO_CFG.minCapital;
  const PERKS={
-  construction:{name:"Архитектурный консалтинг",description:"Снижает стоимость возведения этажей на 3,5% за уровень.",costs:[3,5,7,9],max:4},
-  furniture:{name:"Оптовые закупки",description:"Снижает стоимость мебели и оборудования на 4% за уровень.",costs:[3,5,7,9],max:4},
-  attack:{name:"Атакующий пакет акций",description:"+5% к атаке башни за уровень.",costs:[4,6,8,10,12],max:5},
-  defense:{name:"Защитный пакет акций",description:"+5% к броне башни и защита ELO от потерь.",costs:[4,6,8,10,12],max:5},
-  contracts:{name:"Диверсифицированный портфель",description:"+1 дополнительный слот контрактов за уровень.",costs:[6,10],max:2},
-  operating:{name:"Эффективность корпорации",description:"Увеличивает весь доход компании на 4% за уровень.",costs:[5,8,12,16],max:4}
+  construction:{name:"Архитектурный консалтинг",description:"Снижает стоимость возведения этажей на 3,5% за уровень.",costs:[1,2,3,5],max:4},
+  furniture:{name:"Оптовые закупки",description:"Снижает стоимость мебели и оборудования на 4% за уровень.",costs:[1,2,3,5],max:4},
+  attack:{name:"Атакующий пакет акций",description:"+5% к атаке башни за уровень.",costs:[2,3,4,6,8],max:5},
+  defense:{name:"Защитный пакет акций",description:"+5% к броне башни и защита ELO от потерь.",costs:[2,3,4,6,8],max:5},
+  contracts:{name:"Диверсифицированный портфель",description:"+1 дополнительный слот контрактов за уровень.",costs:[3,5],max:2},
+  operating:{name:"Эффективность корпорации",description:"Увеличивает весь доход компании на 4% за уровень.",costs:[2,3,5,7],max:4}
  };
  const SKINS=[
   {id:"standard",name:"Классический",unlock:0,copy:"Фирменная архитектура корпорации",colors:["#718b96","#d6ae6b"]},
@@ -22,6 +22,7 @@
  ];
  function clamp(n,min,max){return Math.max(min,Math.min(max,n));}
  function whole(n){return Math.max(0,Math.floor(Number(n)||0));}
+ function requiredCapital(cycles){return Math.min(IPO_CFG.maxCycleCapital||400000000,MIN_CAPITAL+(IPO_CFG.cycleCapitalStep||40000000)*whole(cycles));}
  function create(options){
   const settings=options||{};
   const getState=typeof settings.getState==="function"?settings.getState:()=>({endgame:{}});
@@ -33,22 +34,24 @@
   };};
   const hasPenthouse=()=>typeof settings.hasPenthouse==="function"&&!!settings.hasPenthouse();
   function getPreview(){
-   const m=metrics(),ipo=getIpo(),capitalFactor=Math.sqrt(m.balance/MIN_CAPITAL);
+   const m=metrics(),ipo=getIpo(),cycles=whole(ipo.cycles),minimumCapital=requiredCapital(cycles);
+   const valuationCapital=Math.max(m.balance,minimumCapital),capitalFactor=Math.sqrt(valuationCapital/minimumCapital);
    const furnitureFactor=Math.sqrt((m.furnitureValue/(IPO_CFG.furnitureValNorm||2500000))*Math.max(.5,m.averageLevel));
    const leagueFactor=Math.min(5,Math.log1p(m.rankedWins)*.7+Math.max(0,m.elo)/700);
-   const stars=Math.max(1,Math.min(20,Math.floor(.55*capitalFactor+.24*furnitureFactor+.16*leagueFactor)));
-   const shares=Math.max(100,Math.floor(m.balance/5000+m.furnitureValue/2000+m.rankedWins*150+Math.max(0,m.elo)*10));
+   const baseStars=Math.min(IPO_CFG.maxCycleBaseStars||7,(IPO_CFG.baseCycleStars||3)+cycles);
+   const bonusStars=Math.max(0,Math.floor(.55*capitalFactor+.24*furnitureFactor+.16*leagueFactor)-1);
+   const stars=Math.min(20,baseStars+bonusStars);
+   const shares=Math.max(100,Math.floor(valuationCapital/5000+m.furnitureValue/2000+m.rankedWins*150+Math.max(0,m.elo)*10));
    const nextLifetime=whole(ipo.lifetimeStars)+stars;
    const nextCycle=whole(ipo.cycles)+1;
-   const minimumCapital=MIN_CAPITAL*Math.pow(IPO_CFG.cycleMultiplier||6,whole(ipo.cycles));
    const startCapital=Math.min(IPO_CFG.maxStartCapital||100000,(IPO_CFG.baseStartCapital||2500)+nextLifetime*(IPO_CFG.starStartCapital||2500)+Math.max(0,nextCycle-1)*(IPO_CFG.cycleStartCapital||1500));
    const firstSkin=nextCycle===1?"cyberpunk":nextCycle===2?"golden":null;
    return {balance:m.balance,freeCash:m.freeCash,liquidityReserve:m.liquidityReserve,furnitureValue:m.furnitureValue,averageLevel:m.averageLevel,rankedWins:m.rankedWins,elo:m.elo,stars,shares,minimumCapital,
-    sharePrice:Math.max(1,Math.floor(m.balance/Math.max(1,shares))),startCapital,nextLifetime,nextCycle,firstSkin,
-    capitalFactor,furnitureFactor,leagueFactor};
+    sharePrice:Math.max(1,Math.floor(valuationCapital/Math.max(1,shares))),startCapital,nextLifetime,nextCycle,firstSkin,
+    estimatedAtTarget:m.balance<minimumCapital,capitalFactor,furnitureFactor,leagueFactor};
   }
   function getEligibility(){
-   const m=metrics(),penthouse=hasPenthouse(),minimumCapital=MIN_CAPITAL*Math.pow(IPO_CFG.cycleMultiplier||6,whole(getIpo().cycles)),capital=m.balance>=minimumCapital,reasons=[];
+   const m=metrics(),penthouse=hasPenthouse(),minimumCapital=requiredCapital(getIpo().cycles),capital=m.balance>=minimumCapital,reasons=[];
    if(!penthouse)reasons.push("Сначала постройте физический этаж 05 · Пентхаус.");
    if(!capital)reasons.push("Для IPO цикла №"+(whole(getIpo().cycles)+1)+" требуется не менее $"+minimumCapital.toLocaleString("ru-RU")+".");
    return {ready:penthouse&&capital,penthouse,capital,balance:m.balance,freeCash:m.freeCash,liquidityReserve:m.liquidityReserve,minimumCapital,reasons};
@@ -110,5 +113,5 @@
   }
   return {MIN_CAPITAL,PERKS,SKINS,getPreview,getEligibility,getStatus,canPerform,perform,getPerks,buyPerk,setSkin};
  }
- return {MIN_CAPITAL,PERKS,SKINS,create};
+ return {MIN_CAPITAL,PERKS,SKINS,requiredCapital,create};
 });

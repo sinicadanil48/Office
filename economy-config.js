@@ -187,11 +187,24 @@
     prestige250: 2200
   });
 
+  // About 90 seconds of established workstation income. Building more floors
+  // lifts the ceiling, but balance, transient multipliers and tap income do not.
   const DAILY_BONUS = Object.freeze({
-    base: 400,
-    streakStep: 150,
-    maxStreakSteps: 6
+    base: OBJECT_ECONOMICS.desk.baseCost,
+    incomeSeconds: 90,
+    streakStep: .08,
+    maxStreakSteps: 6,
+    caps: Object.freeze([1250, 6500, 25000, 75000, 180000, 500000])
   });
+
+  function getDailyReward({ income = 0, floors = 0, streak = 1 } = {}) {
+    const rate = Number.isFinite(income) ? Math.max(0, income) : 0;
+    const floor = Number.isFinite(floors) ? Math.max(0, Math.min(5, Math.floor(floors))) : 0;
+    const days = Number.isFinite(streak) ? Math.max(0, Math.min(DAILY_BONUS.maxStreakSteps, Math.floor(streak) - 1)) : 0;
+    const cap = DAILY_BONUS.caps[floor];
+    const base = Math.max(DAILY_BONUS.base, rate * DAILY_BONUS.incomeSeconds);
+    return { cap, reward: Math.min(cap, roundPrice(Math.min(cap, base * (1 + days * DAILY_BONUS.streakStep)))) };
+  }
 
   const VIP_CONFIG = Object.freeze({
     cooldownMs: 90000,
@@ -214,8 +227,11 @@
   });
 
   const IPO_CONFIG = Object.freeze({
-    minCapital: 155000000,
-    cycleMultiplier: 6,
+    minCapital: 80000000,
+    cycleCapitalStep: 40000000,
+    maxCycleCapital: 400000000,
+    baseCycleStars: 3,
+    maxCycleBaseStars: 7,
     maxStartCapital: 100000,
     baseStartCapital: 2500,
     starStartCapital: 2500,
@@ -424,6 +440,7 @@
     CONTRACT_ECONOMICS,
     ACHIEVEMENT_REWARDS,
     DAILY_BONUS,
+    getDailyReward,
     VIP_CONFIG,
     OFFLINE_CONFIG,
     TRAINING_CONFIG,
