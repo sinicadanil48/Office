@@ -55,11 +55,11 @@ window.OfficeModels = (() => {
   if(!designs[type]||!root.visible)return;
   const [accent,id]=designs[type], kit=batch(root),B=kit.box;
   // Rear service spine with a dimensional, double-faced department emblem.
-  B(-.29,.48,-.36,.034,.96,.05,ink);
+  B(-.29,.484,-.36,.034,.952,.05,ink);
   B(-.29,.84,-.36,.045,.11,.06,accent);
   B(-.29,1,-.36,.37,.24,.055,ink);
-  B(-.29,.886,-.36,.37,.018,.065,accent);
-  const mark=(x,y,w,h,color=accent,a=0)=>B(x-.29,y+1,-.36,w,h,.078,color,a);
+  B(-.29,.886,-.36,.362,.018,.065,accent);
+  const mark=(x,y,w,h,color=accent,a=0,depth=.078)=>B(x-.29,y+1,-.36,w,h,depth,color,a);
   switch(id){
    case 'gold':for(let i=-1;i<=1;i++)mark(i*.078,i?-.04:.03,.071,.053);break;
    case 'market':for(let i=0;i<5;i++){const h=[.05,.11,.07,.13,.17][i];mark(i*.056-.112,h/2-.08,.035,h,i===2?rose:mint)}break;
@@ -74,7 +74,7 @@ window.OfficeModels = (() => {
    case 'code':for(const s of [-1,1])for(const v of [-1,1])mark(s*.091,v*.032,.099,.022,mint,-s*v*.72);mark(0,0,.021,.16,ivory,-.25);break;
    case 'network':mark(0,.058,.07,.052);mark(0,0,.21,.019);for(const x of [-.1,0,.1])mark(x,-.047,.046,.054);break;
    case 'rack':for(const y of [-.06,0,.06]){mark(0,y,.24,.033,ivory);mark(.137,y,.02,.025)}break;
-   case 'tools':for(const s of [-1,1]){mark(0,0,.22,.031,brass,s*.69);mark(s*.09,.065,.063,.045,ivory,s*.69)}break;
+   case 'tools':for(const s of [-1,1]){mark(0,0,.22,.031,brass,s*.69);mark(s*.09,.069,.063,.045,ivory,s*.69,.086)}break;
   }
   const sign=kit.finish();
   sign.material.emissive.set(accent);

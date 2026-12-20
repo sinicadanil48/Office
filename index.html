@@ -139,9 +139,9 @@ body.office-main-floor-active:not(.tower-overview-active) #app{background:transp
 </style>
 <link rel="stylesheet" href="office-deals.css">
 <script src="./office-contacts.js?v=20261219-qa"></script>
-<script src="./office-models.js?v=6"></script>
+<script src="./office-models.js?v=furniture-surfaces1"></script>
 <script src="./office-rig-draw.js?v=office-batch-1"></script>
-<script src="./office-catalog.js?v=clean-glass1"></script>
+<script src="./office-catalog.js?v=furniture-surfaces1"></script>
 <script src="./office-motion.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.152.2/build/three.min.js"></script>
 <script src="./office-scene-hud.js?v=5"></script>
@@ -1157,8 +1157,8 @@ body.tower-overview-active #threeRoom{z-index:40!important;display:block!importa
 <div class="shop-categories" id="shopCategories"><button class="shop-category active" data-category="personnel">👥 Персонал</button><button class="shop-category" data-category="itbranch">💻 IT и техника</button><button class="shop-category" data-category="security">🛡 Безопасность</button><button class="shop-category" data-category="rooms">🤝 Переговоры</button><button class="shop-category" data-category="partitions">🚪 Перегородки</button><button class="shop-category" data-category="decor">🪴 Декорации</button><button class="shop-category" data-category="food">☕ Еда и напитки</button><button class="shop-category" data-category="agency">🎬 Агентство</button><button class="shop-category" data-category="media">📣 Медиа</button><button class="shop-category" data-category="trade">📦 Торговля</button><button class="shop-category" data-category="invest">📊 Инвестиции</button></div>
 <div class="shop-items-scroll"><button class="item" data-type="itservice" data-category="itbranch"><span class="decor-emoji">🛠️</span><b>IT · Сервисный отдел</b><small>Даёт: +$7/сек и +8 престижа; открывает IT-заказы.</small><strong>$7 500</strong></button><button class="item" data-type="itdev" data-category="itbranch"><span class="decor-emoji">⌨️</span><b>IT · Разработка</b><small>Даёт: +$14/сек и +15 престижа; открывает клиентские IT-проекты.</small><strong>$12 000</strong></button><button class="item" data-type="itinfra" data-category="itbranch"><span class="decor-emoji">🖥️</span><b>IT · Инфраструктура</b><small>Даёт: +$24/сек и +22 престижа; открывает инфраструктурные контракты.</small><strong>$18 000</strong></button><button class="item" data-type="itsec" data-category="security"><span class="decor-emoji">🛡️</span><b>IT · Центр&nbsp;кибербезопасности</b><small>Даёт: +$38/сек и +30 престижа; открывает защитные IT-контракты.</small><strong>$26 000</strong></button><button class="item" data-type="agency_studio" data-category="agency"><span class="decor-emoji">🎬</span><b>Съёмочная студия · 2×1</b><small>Даёт: Нанимает продюсера и креативщика; усиливает скорость и выплаты агентских заказов.</small><strong>$13 000</strong></button><button class="item" data-type="agency_project" data-category="agency"><span class="decor-emoji">💡</span><b>Проектная зона · 2×1</b><small>Даёт: Рабочие места команды проекта; позволяют назначать специалистов на клиентские контракты.</small><strong>$8 500</strong></button><button class="item" data-type="agency_contract_hub" data-category="agency"><span class="decor-emoji">📑</span><b>Штаб крупных контрактов · 2×1</b><small>Даёт: Координирует крупные контракты, бюджет и этапы; открывает большие заказы.</small><strong>$18 000</strong></button><button class="item" data-type="media_ads" data-category="media"><span class="decor-emoji">📢</span><b>Рекламная станция</b><small>Даёт: Открывает рекламные кампании: дополнительная выручка и рост аудитории в разделе «Задания».</small><strong>$7 000</strong></button><button class="item" data-type="media_studio" data-category="media"><span class="decor-emoji">🎬</span><b>Контент-студия</b><small>Даёт: Открывает производство контента и отдельные медиа-награды в разделе «Задания».</small><strong>$13 000</strong></button><button class="item" data-type="trade_terminal" data-category="trade"><span class="decor-emoji">📈</span><b>Торговый терминал</b><small>Даёт: Открывает торговые операции; доход зависит от вложенного капитала и результата сделки.</small><strong>$9 000</strong></button><button class="item" data-type="invest_terminal" data-category="invest"><span class="decor-emoji">📊</span><b>Инвестиционный терминал</b><small>Даёт: Открывает инвестиционные операции и портфель; прибыль зависит от вложений и рынка.</small><strong>$10 000</strong></button><button class="item" data-type="desk" data-category="personnel"><canvas class="sprite-preview" data-sprite="desk" data-preview-type="desk" data-level="1" width="56" height="56" aria-hidden="true"></canvas><b>IT-стол · уровень 1</b><small>Даёт: +$5/сек; нанимает программиста. Доход рабочего места растёт с улучшением уровня.</small><strong>$1 000</strong><span class="desk-level-strip">L1 → L2 → L3 → L4+</span></button>
 <button class="item" data-type="coffee" data-category="food"><canvas class="sprite-preview" data-sprite="coffee" width="56" height="56" aria-hidden="true"></canvas><b>Кофемашина</b><small>Даёт: Восстанавливает энергию; повышает доход соседних IT-столов на 25%.</small><strong>$1 600</strong></button><button class="item" data-type="foodmachine" data-category="food"><span class="decor-emoji">🍱</span><b>Автомат с едой</b><small>Даёт: Восстанавливает сытость сотрудников; прямого пассивного дохода не даёт.</small><strong>$2 400</strong></button><button class="item" data-type="watercooler" data-category="food"><span class="decor-emoji">💧</span><b>Кулер с водой</b><small>Даёт: Восстанавливает гидратацию сотрудников; прямого пассивного дохода не даёт.</small><strong>$1 300</strong></button>
-<button class="item" data-type="wall_partition" data-category="partitions"><span class="decor-emoji">🧱</span><b>Перегородка</b><small>Даёт: Глухое зонирование офиса; делит помещение, не добавляет доход.</small><strong>$900</strong></button><button class="item" data-type="wall_partition_small" data-category="partitions"><span class="decor-emoji">🧱</span><b>Короткая перегородка · ½ клетки</b><small>Даёт: Короткое глухое зонирование на ½ клетки; не добавляет доход.</small><strong>$550</strong></button><button class="item" data-type="glass_partition_1" data-category="partitions"><span class="decor-emoji">🪟</span><b>Панорамная перегородка · 1 клетка</b><small>Даёт: Прозрачное зонирование на ½ основной клетки; сохраняет обзор, не добавляет доход.</small><strong>$1 100</strong></button><button class="item" data-type="glass_partition_2" data-category="partitions"><span class="decor-emoji">🏢</span><b>Панорамная перегородка · 2 клетки</b><small>Даёт: Прозрачная перегородка на 1 основную клетку; не добавляет доход.</small><strong>$1 850</strong></button><button class="item" data-type="glass_wall_door" data-category="partitions"><span class="decor-emoji">🚪</span><b>Стеклянная стена с дверью</b><small>Даёт: Стеклянная перегородка с проходом; разделяет зоны, сохраняя свет и обзор.</small><strong>$1 750</strong></button>
-<button class="item" data-type="wall_door" data-category="partitions"><span class="decor-emoji">🚪</span><b>Стена с дверью</b><small>Даёт: Глухая перегородка с дверью; создаёт отдельную зону с проходом.</small><strong>$1 400</strong></button>
+<button class="item" data-type="wall_partition" data-category="partitions"><span class="decor-emoji">🧱</span><b>Перегородка</b><small>Даёт: Глухое зонирование офиса · комфорт +5.</small><strong>$900</strong></button><button class="item" data-type="wall_partition_small" data-category="partitions"><span class="decor-emoji">🧱</span><b>Короткая перегородка · ½ клетки</b><small>Даёт: Короткое глухое зонирование · комфорт +3.</small><strong>$550</strong></button><button class="item" data-type="glass_partition_1" data-category="partitions"><span class="decor-emoji">🪟</span><b>Панорамная перегородка · 1 клетка</b><small>Даёт: Прозрачное зонирование на ½ основной клетки; сохраняет обзор, не добавляет доход.</small><strong>$1 100</strong></button><button class="item" data-type="glass_partition_2" data-category="partitions"><span class="decor-emoji">🏢</span><b>Панорамная перегородка · 2 клетки</b><small>Даёт: Прозрачная перегородка на 1 основную клетку; не добавляет доход.</small><strong>$1 850</strong></button><button class="item" data-type="glass_wall_door" data-category="partitions"><span class="decor-emoji">🚪</span><b>Стеклянная стена с дверью</b><small>Даёт: Стеклянная перегородка с проходом; разделяет зоны, сохраняя свет и обзор.</small><strong>$1 750</strong></button>
+<button class="item" data-type="wall_door" data-category="partitions"><span class="decor-emoji">🚪</span><b>Стена с дверью</b><small>Даёт: Глухая перегородка с проходом · комфорт +5.</small><strong>$1 400</strong></button>
 <button class="item" data-type="entrance_door" data-category="partitions"><span class="decor-emoji">🚪</span><b>Входная дверь</b><small>Даёт: Оформляет проход на внешней стене; не приносит пассивный доход.</small><strong>$2 500</strong></button>
 <button class="item" data-type="painting_1" data-category="decor"><span class="decor-emoji">🖼️</span><b>Картина · малая</b><small>Даёт: Настенный декор малого размера; визуальный эффект без бонуса к доходу.</small><strong>$450</strong></button>
 <button class="item" data-type="painting_2" data-category="decor"><span class="decor-emoji">🖼️</span><b>Картина · средняя</b><small>Даёт: Настенный декор среднего размера; визуальный эффект без бонуса к доходу.</small><strong>$650</strong></button>
@@ -1229,7 +1229,6 @@ body.tower-overview-active #threeRoom{z-index:40!important;display:block!importa
  <section id="businessWorkView" aria-labelledby="businessWorkTitle">
   <div class="business-desk-section"><h3 id="businessWorkTitle">Текущая работа</h3></div>
   <div id="businessActive" class="business-stack"></div>
-  <div id="businessFinanceReadout" class="business-tycoon-finance" aria-live="off"></div>
  </section>
  <section id="businessOfferView" aria-labelledby="businessOfferTitle" hidden>
   <div class="business-desk-section"><div><h3 id="businessOfferTitle">Доступные контракты</h3><span id="businessRefreshLabel"></span></div><button type="button" class="business-refresh-btn" id="businessRefreshBtn">↻ Обновить</button></div>
@@ -1481,7 +1480,7 @@ window.addEventListener("unhandledrejection",function(e){showOfficeFatal("Unhand
 <script src="./office-clans-client.js?v=clan-sync-5"></script>
 <script src="./tower-customization.js?v=20261219-architecture-depth-bp2"></script>
 <script src="./office-systems.js?v=6"></script>
-<script src="./office-economy.js?v=20261217-career-cap-v6"></script>
+<script src="./office-economy.js?v=partition-comfort1"></script>
 <script src="./office-growth.js?v=polish3"></script>
 <link rel="stylesheet" href="./office-growth.css?v=20261217-growth-v3">
 <script>
@@ -1492,7 +1491,7 @@ window.addEventListener("unhandledrejection",function(e){showOfficeFatal("Unhand
  if(api&&typeof api.calculateFinancials==="function")return;
  console.error("OfficeEconomy asset unavailable; activating built-in compatibility layer.");
  const clamp=(v,min,max)=>Math.max(min,Math.min(max,Number(v)||0));
- const comfortPoints={plant_cactus:4,plant_monstera:6,plant_palm:8,painting_1:4,painting_2:6,painting_3:9,bookshelf:7,watercooler:4,coffee:4,foodmachine:5,glass_partition_1:3,glass_partition_2:5,glass_wall_door:5,reception:5,manager:4};
+ const comfortPoints={plant_cactus:4,plant_monstera:6,plant_palm:8,painting_1:4,painting_2:6,painting_3:9,bookshelf:7,watercooler:4,coffee:4,foodmachine:5,glass_partition_1:3,glass_partition_2:5,glass_wall_door:5,wall_partition_small:3,wall_partition:5,wall_door:5,reception:5,manager:4};
  const comfort=layout=>{const list=Array.isArray(layout)?layout:[],points=list.reduce((s,o)=>s+(comfortPoints[o.type]||0),0),score=clamp(Math.round(points),0,100);return{points,score,tierLabel:score>=80?"Флагманский комфорт":score>=50?"Уютный офис":score>=20?"Базовая среда":"Стартовый минимум",greenery:0,art:0,amenities:0,hasDesk:list.some(o=>o.type==="desk"),hasCare:list.some(o=>["coffee","watercooler","foodmachine"].includes(o.type)),hasComfort:list.some(o=>!!comfortPoints[o.type]),hasLead:list.some(o=>["manager","reception","ceo"].includes(o.type)),hasSec:list.some(o=>["security","itsec","sysadmin"].includes(o.type)),setCount:0,setBonus:0,comfortIncomeBonus:score*.0018,stressReliefBonus:score*.0035};};
  window.OfficeEconomy={
   EMPLOYEE_SALARIES:{desk:3.8,ceo:10.5,sysadmin:4.4,reception:2.1,manager:4.5,security:4.8,itservice:5.2,itdev:7,itinfra:7.5,itsec:8.5,agency_studio:4.2,agency_project:3.8,agency_contract_hub:6.3,media_ads:3.5,media_studio:4.5,trade_terminal:4.4,invest_terminal:4.8},
@@ -2226,15 +2225,6 @@ function businessRenderFinancials(finance=companyFinancialsFor()){
  const net=$("businessNetIncome");
  if(net){net.textContent=moneyFlowRate(income)+"/сек";net.classList.add("positive");net.classList.remove("negative");}
  set("businessProfitMargin",income>0?"ПРИБЫЛЬ: 100%":"ПРИБЫЛЬ: —");
- const readout=$("businessFinanceReadout");
- if(readout){
-  readout.innerHTML='<div class="business-tycoon-finance-head"><div><small>ЭКОНОМИКА КОРПОРАЦИИ</small><b>Поток дохода</b></div><span>БЕЗ ПОСТОЯННЫХ РАСХОДОВ</span></div>'+
-   '<div class="business-finance-grid business-income-only"><div><small>ДОХОД КОМПАНИИ</small><b>'+moneyRate(income)+'/сек</b></div>'+
-   '<div><small>ЧИСТОЕ ПОСТУПЛЕНИЕ</small><b class="positive">'+moneyRate(income)+'/сек</b></div>'+
-   '<div><small>РАБОЧИЕ МЕСТА</small><b>'+Math.max(0,Number(finance.deskCount)||0)+'</b></div>'+
-   '<div><small>КОМАНДА</small><b>'+Math.max(0,Number(finance.employeeCount)||0)+'</b></div></div>'+
-   '<div class="business-tycoon-finance-foot"><span>Вся выручка поступает непосредственно на баланс корпорации.</span></div>';
- }
  businessRenderCapital();businessRenderDemand();
 }
 function businessSelectView(section){
@@ -3386,7 +3376,7 @@ function updateUpperFloorPreview(){
  g.traverse(o=>{if(o.isMesh&&o.material.transparent)o.material.depthWrite=false;});threeRoot.add(g);upperFloorPreviewGroup=g;
 }
 
-const threeRaycaster=new THREE.Raycaster(),threePointer=new THREE.Vector2(),threeGround=new THREE.Plane(new THREE.Vector3(0,1,0),0),threeHit=new THREE.Vector3();
+const threeRaycaster=new THREE.Raycaster(),threePointer=new THREE.Vector2(),threeGround=new THREE.Plane(new THREE.Vector3(0,1,0),0),threeArtPlane=new THREE.Plane(new THREE.Vector3(0,1,0),-.78),threeHit=new THREE.Vector3();
 let threeCamera=null,threeFloorGroup=null,threeFurnitureGroup=null,threeWorkerGroups=new Map(),threeOfficeControllers=new Map(),threeSceneSignature="",threeLastSceneCheckAt=0,threeWidth=0,threeHeight=0,floorPageActive=true,threeLastRenderAt=0,threeAnimatedSteam=[],threeDustMotes=[];
 const repairPins=new Map();
 let threeVipMarker=null,threeVipMarkerKey=null;
@@ -8195,8 +8185,9 @@ function draw(){
  }
 }
 function cellFromEvent(e){
- const r=threeCanvas.getBoundingClientRect(),w=Math.max(1,r.width),h=Math.max(1,r.height);const x=((e.clientX-r.left)/w)*2-1,y=-((e.clientY-r.top)/h)*2+1;threePointer.set(x,y);threeCamera.updateMatrixWorld(true);threeRaycaster.setFromCamera(threePointer,threeCamera);if(!threeRaycaster.ray.intersectPlane(threeGround,threeHit))return{x:-1,y:-1};threeRoot.updateMatrixWorld(true);threeRoot.worldToLocal(threeHit);
+ const r=threeCanvas.getBoundingClientRect(),w=Math.max(1,r.width),h=Math.max(1,r.height);const x=((e.clientX-r.left)/w)*2-1,y=-((e.clientY-r.top)/h)*2+1;threePointer.set(x,y);threeCamera.updateMatrixWorld(true);threeRaycaster.setFromCamera(threePointer,threeCamera);const painting=DECOR_PAINT_TYPES.has(buildPreviewState?.type);if(!threeRaycaster.ray.intersectPlane(painting?threeArtPlane:threeGround,threeHit))return{x:-1,y:-1};threeRoot.updateMatrixWorld(true);threeRoot.worldToLocal(threeHit);
  const worldX=threeHit.x,worldZ=threeHit.z;
+ if(painting){const snap=v=>Math.floor((v>=-.08&&v<0?0:v)*2)/2;return{x:snap(worldX),y:snap(worldZ)};}
  if(DECOR_WALL_TYPES.has(buildPreviewState?.type)){
   const snap=v=>Math.round(v*2)/2,limit=(v,min,max)=>Math.max(min,Math.min(max,v)),horizontal=((Number(buildPreviewState.rot)||0)%2+2)%2===0,length=wallSegmentLength(buildPreviewState.type);
   return horizontal
@@ -8213,7 +8204,7 @@ function moveTarget(event){
  const mesh=pickEntityAtPointer(event);
  return mesh||layoutOwner(pickOfficeActor(event)?.o);
 }
-function pickEntityAtPointer(event){
+function pickEntityAtPointer(event,meshOnly=false){
  if(!threeCamera||!threeFurnitureGroup)return null;
  const rect=threeCanvas.getBoundingClientRect();
  threePointer.set((event.clientX-rect.left)/rect.width*2-1,-(event.clientY-rect.top)/rect.height*2+1);
@@ -8221,11 +8212,11 @@ function pickEntityAtPointer(event){
  threeRaycaster.setFromCamera(threePointer,threeCamera);
  const interactiveMeshes=[];
  threeFurnitureGroup.traverse(mesh=>{if(!mesh.isMesh||!mesh.userData.entity||!mesh.userData.pickable) return;let node=mesh,visible=true;while(node){if(node.visible===false){visible=false;break;}node=node.parent;}if(!visible)return;const mats=Array.isArray(mesh.material)?mesh.material:[mesh.material];if(mats.every(m=>m&&m.transparent&&Number(m.opacity)<=.02))return;interactiveMeshes.push(mesh);});
- const hits=threeRaycaster.intersectObjects(interactiveMeshes,true);
+ const hits=threeRaycaster.intersectObjects(interactiveMeshes,false);
  const resolved=[];
  for(const hit of hits){let node=hit.object,entity=null;while(node&&!entity){entity=node.userData?.entity;node=node.parent;}entity=layoutOwner(entity);if(entity)resolved.push({entity,distance:hit.distance,hit});}
- if(!resolved.length){if(moveMode){const actor=layoutOwner(pickOfficeActor(event)?.o);if(actor)return actor;}const c=cellFromEvent(event),px=c.x+.25,py=c.y+.25;const fallback=state.layout.map((entity,index)=>({entity,index,b:objectPlacementBounds(entity)})).filter(v=>v.b&&px>=v.b.x&&px<=v.b.x+v.b.w&&py>=v.b.y&&py<=v.b.y+v.b.h).sort((a,b)=>(b.entity.x+b.entity.y)-(a.entity.x+a.entity.y)||b.index-a.index);return fallback[0]?.entity||null;}
- resolved.sort((a,b)=>{const ap=String(a.entity.type||"").startsWith("painting_")?0:1,bp=String(b.entity.type||"").startsWith("painting_")?0:1;return ap-bp||a.distance-b.distance;});
+ if(!resolved.length){if(meshOnly)return null;if(moveMode){const actor=layoutOwner(pickOfficeActor(event)?.o);if(actor)return actor;}const c=cellFromEvent(event),px=c.x+.25,py=c.y+.25;const fallback=state.layout.map((entity,index)=>({entity,index,b:objectPlacementBounds(entity)})).filter(v=>v.b&&px>=v.b.x&&px<=v.b.x+v.b.w&&py>=v.b.y&&py<=v.b.y+v.b.h).sort((a,b)=>(b.entity.x+b.entity.y)-(a.entity.x+a.entity.y)||b.index-a.index);return fallback[0]?.entity||null;}
+ // The raycaster already orders actual surfaces by distance.
  return resolved[0].entity;
 }
 let pendingSellEntity=null,sellHighlight=null;
@@ -8342,6 +8333,37 @@ function encourageWorker(o,controller){
  }
  save();updateUI();return true;
 }
+function sellOfficeObject(o){
+ if(state.viewing)return;
+ const at=state.layout.indexOf(o);if(at<0)return;
+ const refund=companyObjectSellRefund(o.type),controller=threeOfficeControllers.get(o),sysCtrl=sysadminControllers.get(o);
+ if(controller){controller.dispose();threeOfficeControllers.delete(o);}
+ if(sysCtrl){sysCtrl.dispose(false);sysadminControllers.delete(o);}
+ if(o.type==="desk")delete cyberSecurityState.activeDebuffs.blockedDesks[o.id];
+ pendingSellEntity=null;clearSellHighlight();state.layout.splice(at,1);
+ officeReconcileNavigationOnLayoutChange();animateSale(o);companyRecordReceipt(refund,false);
+ save();syncPlayer(false);updateUI();$("upgradeCard").classList.remove("show");draw();
+ officeAudio?.play("cash");spawnFloatingReward?.(o.x+.5,o.y+.5,"+"+money(refund),"gold");
+ toast("Объект продан · возвращено "+money(refund));
+}
+function showPaintingActions(painting,confirmSale=false){
+ if(state.viewing||!state.layout.includes(painting))return;
+ const name=TYPES[painting.type]?.name||"Картина";
+ const comfort=OfficeEconomy.COMFORT_POINTS?.[painting.type]||0;
+ if(confirmSale){
+  openInsight(name,"Продажа картины","<p>Картина будет снята со стены. Вернётся "+money(companyObjectSellRefund(painting.type))+".</p>",[
+   ["Отмена",()=>showPaintingActions(painting)],["Подтвердить продажу",()=>sellOfficeObject(painting)]
+  ]);
+ }else{
+  openInsight(name,"Настенный декор · комфорт +"+comfort,"",[
+   ["Переместить",()=>{
+    if(state.viewing||!state.layout.includes(painting))return;
+    $("upgradeCard").classList.remove("show");beginMovePreview(state.layout.indexOf(painting));
+   }],
+   ["Продать",()=>showPaintingActions(painting,true)]
+  ]);
+ }
+}
 function handleRoomTap(e){
  if(state.viewing){
   const guestObject=pickEntityAtPointer(e);
@@ -8359,19 +8381,24 @@ function handleRoomTap(e){
   return;
  }
  if(activeVip&&Date.now()<activeVip.expires&&pickVipMarkerAtPointer(e)){e.preventDefault();closeVipDeal();return;}
+ // Wall art is picked from its actual mesh, before projecting down to the
+ // floor. A tap high on the frame can project outside the office entirely.
+ const surface=!buildPreviewState&&!state.selected?pickEntityAtPointer(e,true):null;
+ if(DECOR_PAINT_TYPES.has(surface?.type)&&!state.sellMode){lastTap=null;haptic();showPaintingActions(surface);return;}
  if(!state.sellMode&&!moveMode&&!state.selected&&!buildPreviewState&&!document.body.classList.contains("office-tutorial-active")){
   if($("upgradeCard").classList.contains("show")){$("upgradeCard").classList.remove("show");return;}
   const actor=pickOfficeActor(e);
   if(actor){haptic();showPerson(actor);return;}
  }
- const c=cellFromEvent(e);if(c.x<0||c.x>=gridSize||c.y<0||c.y>=gridSize)return;
+ const c=cellFromEvent(e);
+ if((c.x<0||c.x>=gridSize||c.y<0||c.y>=gridSize)&&!(state.sellMode&&surface))return;
  if(buildPreviewState){setBuildPreviewCell(c.x,c.y);return;}
  haptic();
- const picked=pickEntityAtPointer(e),i=picked?state.layout.indexOf(picked):-1;
+ const picked=surface||pickEntityAtPointer(e),i=picked?state.layout.indexOf(picked):-1;
  if(state.sellMode){
   if(i>=0){
    if(pendingSellEntity!==picked){pendingSellEntity=picked;toast("Объект выделен. Нажмите по нему ещё раз для подтверждения продажи.");draw();return;}
-   pendingSellEntity=null;const o=picked,refund=companyObjectSellRefund(o.type),controller=threeOfficeControllers.get(o),sysCtrl=sysadminControllers.get(o);if(controller){controller.dispose();threeOfficeControllers.delete(o);}if(sysCtrl){sysCtrl.dispose(false);sysadminControllers.delete(o);}if(o.type==="desk")delete cyberSecurityState.activeDebuffs.blockedDesks[o.id];state.layout.splice(i,1);officeReconcileNavigationOnLayoutChange();animateSale(o);companyRecordReceipt(refund,false);save();updateUI();officeAudio?.play("cash");spawnFloatingReward?.(o.x+.5,o.y+.5,"+"+money(refund),"gold");toast("Объект продан · возвращено "+money(refund));
+   sellOfficeObject(picked);return;
   }else{pendingSellEntity=null;clearSellHighlight();toast("Наведите на объект для продажи");}
   draw();return;
  }
@@ -8409,7 +8436,7 @@ canvas.addEventListener("pointermove",e=>{
    if(point.owner&&!state.viewing){
     if(moveMode&&!buildPreviewState)beginMovePreview(state.layout.indexOf(point.owner));
     if(buildPreviewState?.movingObject===point.owner){
-     const c=cellFromEvent(e),wall=DECOR_WALL_TYPES.has(point.owner.type);
+     const c=cellFromEvent(e),wall=DECOR_WALL_TYPES.has(point.owner.type)||DECOR_PAINT_TYPES.has(point.owner.type);
      point.origin??={x:buildPreviewState.x,y:buildPreviewState.y};
      const x=wall?c.x:point.origin.x+c.x-point.anchor.x,y=wall?c.y:point.origin.y+c.y-point.anchor.y;
      if(x!==buildPreviewState.x||y!==buildPreviewState.y)setBuildPreviewCell(x,y);
@@ -8776,12 +8803,12 @@ function showUpgradeCard(index,slot=0,person=null,role=null){
   watercooler:{category:"Обеспечение персонала",description:"Пункт питьевой воды. Поддерживает гидратацию сотрудников и снижает потери производительности.",effect:"Восстанавливает воду и помогает снижать стресс",tip:"Распределяй по большим этажам, чтобы работникам не приходилось далеко идти."},
   server:{category:"IT-инфраструктура",description:"Сервер усиливает производительность близлежащих компьютеров и поддерживает корпоративные сервисы.",effect:"До +15% к соседним IT-столам",tip:"Ставь в центре нескольких рабочих мест."},
   meeting:{category:"Переговоры",description:"Комната для совместных решений, встреч и согласования задач. Повышает комфорт этажа и качество работы менеджеров.",effect:"Комфорт и организационная синергия",tip:"Оставляй свободный подход к двери и проходам."},
-  wall_partition:{category:"Зонирование",description:"Глухая перегородка разделяет офис на функциональные зоны, создаёт приватность и помогает формировать кабинеты.",effect:"Разделение пространства без прямого денежного бонуса",tip:"Используй для переговорных, кабинетов и служебных зон."},
-  wall_partition_small:{category:"Зонирование",description:"Компактная перегородка для локального разделения рабочих мест, не перекрывая весь проход.",effect:"Гибкая планировка небольших отделов",tip:"Подходит для разделения соседних столов."},
+  wall_partition:{category:"Зонирование",description:"Глухая перегородка разделяет офис на функциональные зоны, создаёт приватность и помогает формировать кабинеты.",effect:"Комфорт офиса +5",tip:"Используй для переговорных, кабинетов и служебных зон."},
+  wall_partition_small:{category:"Зонирование",description:"Компактная перегородка для локального разделения рабочих мест, не перекрывая весь проход.",effect:"Комфорт офиса +3",tip:"Подходит для разделения соседних столов."},
   glass_partition_1:{category:"Стеклянная архитектура",description:"Прозрачная перегородка создаёт кабинеты, сохраняя свет и визуальную открытость пространства.",effect:"Комфорт офиса +3",tip:"Используй для переговорных и открытых отделов."},
   glass_partition_2:{category:"Стеклянная архитектура",description:"Широкая стеклянная перегородка для больших кабинетов и переговорных.",effect:"Комфорт офиса +5",tip:"Сочетай с дверью и оставляй проход."},
   glass_wall_door:{category:"Стеклянная архитектура",description:"Стеклянная стена с дверью формирует полноценный кабинет или отдельный отдел.",effect:"Комфорт офиса +5",tip:"Ставь как завершение закрытой зоны."},
-  wall_door:{category:"Архитектура",description:"Дверь в перегородке организует доступ в кабинет и разделяет потоки сотрудников.",effect:"Функциональный проход между зонами",tip:"Не перекрывай дверную область мебелью."},
+  wall_door:{category:"Архитектура",description:"Дверь в перегородке организует доступ в кабинет и разделяет потоки сотрудников.",effect:"Комфорт офиса +5",tip:"Не перекрывай дверную область мебелью."},
   entrance_door:{category:"Архитектура",description:"Главный вход офиса. Управляет доступом и задаёт входную сторону этажа.",effect:"Вход в офис и маршруты гостей",tip:"Оставляй перед дверью свободную зону."},
   painting_1:{category:"Декор",description:"Картина повышает визуальный комфорт и помогает собирать интерьерные сеты.",effect:"Комфорт офиса +4",tip:"Размещай на свободных участках стены."},
   painting_2:{category:"Декор",description:"Настенный арт среднего уровня для более развитых интерьерных сетов.",effect:"Комфорт офиса +6",tip:"Сочетай с растениями и мебелью одного стиля."},
@@ -8856,7 +8883,9 @@ function showUpgradeCard(index,slot=0,person=null,role=null){
  $("sellObject").onclick=()=>{
   const refund=companyObjectSellRefund(o.type);
   if(state.viewing||!confirm("Продать «"+name+"» за "+money(refund)+"?"+(isEmployee?" Рабочее место и его улучшения будут удалены.":"")))return;
-  const at=state.layout.indexOf(o);if(at<0)return;const controller=threeOfficeControllers.get(o),sysCtrl=sysadminControllers.get(o);if(controller){controller.dispose();threeOfficeControllers.delete(o);}if(sysCtrl){sysCtrl.dispose(false);sysadminControllers.delete(o);}if(o.type==="desk")delete cyberSecurityState.activeDebuffs.blockedDesks[o.id];state.layout.splice(at,1);officeReconcileNavigationOnLayoutChange();animateSale(o);companyRecordReceipt(refund,false);save();syncPlayer(false);updateUI();$("upgradeCard").classList.remove("show");draw();officeAudio?.play("cash");spawnFloatingReward?.(o.x+.5,o.y+.5,"+"+money(refund),"gold");toast("Объект продан · возвращено "+money(refund));};
+  sellOfficeObject(o);
+ };
+
 }
 function objectPlacementBounds(o){
  if(!o)return null;

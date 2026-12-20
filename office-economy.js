@@ -76,6 +76,7 @@
   painting_1:4,painting_2:6,painting_3:9,
   bookshelf:7,watercooler:4,coffee:4,foodmachine:5,
   glass_partition_1:3,glass_partition_2:5,glass_wall_door:5,
+  wall_partition_small:3,wall_partition:5,wall_door:5,
   reception:5,manager:4
  });
  function calculateComfortScore(layout){
@@ -86,7 +87,7 @@
    const base=COMFORT_POINTS[t]||0;
    if(base>0)points+=base+(lvl-1)*1.5;
    if(t.startsWith("plant_")){greenery++;hasComfort=true;}
-   else if(t.startsWith("painting_")||t==="bookshelf"||t.startsWith("glass_")){art++;hasComfort=true;}
+   else if(t.startsWith("painting_")||t==="bookshelf"||t.startsWith("glass_")||t.startsWith("wall_")){art++;hasComfort=true;}
    else if(t==="coffee"||t==="watercooler"||t==="foodmachine"){amenities++;hasCare=true;}
    if(t==="desk")hasDesk=true;
    if(t==="manager"||t==="ceo"||t==="reception")hasLead=true;
