@@ -115,3 +115,81 @@ body.tower-battle-open :is(#app,#topHud,#officeZoom,#officeTools,.floor-actions)
  #towerBattleMode .tb-compact-lobby.active{overflow:auto}
  #towerBattleMode .tb-lobby-preview-card{min-height:180px!important}
 }
+
+/* Premium nameplates use the entitlement of each fighter, not the viewer's theme. */
+#towerBattleMode :is(#tbLivePlayerName,#tbLiveRivalName,#tbLiveOneName,#tbLiveTwoName,#tbResultPlayerName,#tbResultRivalName,#tbSearchPlayer,#tbSearchOpponent){
+ display:block;min-width:0;max-width:100%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;
+}
+@layer officeTheme {
+ #towerBattleMode :is(b,small).tb-board-nickname{
+  color:#ffe19b!important;text-shadow:0 1px 5px #090607cc!important;
+ }
+ #towerBattleMode .tb-board-nickname::before{
+  content:"BOARD";display:inline-block;vertical-align:1px;margin-inline-end:4px;
+  padding:1px 3px;border:1px solid #d5ab61a8;border-radius:4px;
+  color:#ffdf92;background:#35291bea;font-size:.62em;font-weight:900;letter-spacing:.035em;
+ }
+
+ /* Let the scene extend behind the preview labels and behind the combat HUD. */
+ .bp-active #towerBattleMode{
+  --tb-board-ink:#121620;--tb-board-edge:#bc955763;--tb-board-gold:#ffda8d;
+  background:radial-gradient(ellipse at 70% 8%,#332b22,#101219 58%)!important;
+ }
+ .bp-active #towerBattleMode .tb-mode-shell,
+ .bp-active #towerBattleMode .tb-battle-view,
+ .bp-active #towerBattleMode .tb-mode-header{background:transparent!important;box-shadow:none!important}
+ .bp-active #towerBattleMode .tb-lobby-compact-top{
+  background:linear-gradient(130deg,#23222a,#151823)!important;border-color:var(--tb-board-edge)!important;
+ }
+ .bp-active #towerBattleMode :is(.tb-lobby-league,.tb-lobby-preview,.tb-lobby-preview-stats>div,.tb-queue-hint){
+  background:transparent!important;box-shadow:none!important;
+ }
+ .bp-active #towerBattleMode .tb-lobby-preview-card{
+  border-color:var(--tb-board-edge)!important;border-radius:18px;isolation:isolate;
+ }
+ .bp-active #towerBattleMode :is(.tb-lobby-preview-heading,.tb-lobby-preview-stats){
+  border:0!important;border-radius:0!important;box-shadow:none!important;
+ }
+ .bp-active #towerBattleMode .tb-lobby-preview-heading{
+  background:linear-gradient(180deg,#10121af5 0%,#10121ab0 57%,transparent)!important;
+  padding:10px 12px 19px!important;
+ }
+ .bp-active #towerBattleMode .tb-lobby-preview-stats{
+  background:linear-gradient(180deg,transparent 0%,#10121adb 42%,#10121afc 90%)!important;
+  padding:27px 5px 8px!important;gap:3px;
+ }
+ .bp-active #towerBattleMode .tb-lobby-preview-stats>div:not(:first-child){border-inline-start:1px solid #d8bf9233!important}
+ .bp-active #towerBattleMode .tb-lobby-preview-stats small{
+  font-size:clamp(6px,1.9vw,8px)!important;letter-spacing:.015em;white-space:nowrap;
+ }
+ .bp-active #towerBattleMode .tb-lobby-preview-heading :is(b,#tbLobbyPower){color:var(--tb-board-gold)!important}
+ .bp-active #towerBattleMode .tb-lobby-preview-glow{display:none}
+ .bp-active #towerBattleMode #tbBattlePracticeButton{
+  background:linear-gradient(135deg,#3b3024,#251f25)!important;border-color:#c49b567d!important;
+ }
+ .bp-active #towerBattleMode #tbBattleFindButton:disabled{background:#12151d!important;border-color:#80766470!important}
+ .bp-active #towerBattleMode [data-battle-view="searching"].active{overflow:auto;min-height:0}
+ .bp-active #towerBattleMode .tb-search-screen{
+  min-height:min(100%,330px);height:auto;flex:1;margin:0 auto;width:min(100%,480px);
+  padding:12px clamp(4px,4vw,16px)!important;
+  background:radial-gradient(ellipse at 50% 34%,#41332673,transparent 67%)!important;
+  box-shadow:none!important;
+ }
+ .bp-active #towerBattleMode .tb-search-emblem{width:clamp(72px,19dvh,117px);height:auto;aspect-ratio:1;margin-bottom:12px}
+ .bp-active #towerBattleMode .tb-search-screen h2{font-size:clamp(24px,7vw,37px)}
+ .bp-active #towerBattleMode .tb-search-vs{margin:12px 0;min-width:0;max-width:100%}
+ .bp-active #towerBattleMode .tb-search-vs>div{min-width:0}
+ .bp-active #towerBattleMode .tb-search-screen h2 span{color:var(--tb-board-gold)!important}
+ .bp-active #towerBattleMode.combat-open .tb-continuous-topbar{
+  background:linear-gradient(180deg,#10121aeb,#10121a92 61%,transparent)!important;box-shadow:none!important;
+ }
+ .bp-active #towerBattleMode.combat-open .tb-skill-panel{
+  background:linear-gradient(0deg,#10121af2,#10121a99 64%,transparent)!important;box-shadow:none!important;
+ }
+ .bp-active #towerBattleMode .tb-continuous-fighter{background:#171922e0!important;border-color:#dfba7459!important}
+ .bp-active #towerBattleMode .tb-continuous-center{background:transparent!important}
+ @media(max-height:550px){
+  .bp-active #towerBattleMode .tb-search-emblem{width:68px;margin-bottom:6px}
+  .bp-active #towerBattleMode .tb-search-screen p{margin-bottom:8px}
+ }
+}

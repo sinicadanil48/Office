@@ -81,6 +81,8 @@ jobs:
         run: node tests/cloud-storage.test.js
       - name: Building floors tests
         run: node tests/building-floors.test.js
+      - name: Board Pass battle nameplate tests
+        run: node --test tests/tower-battle-board.test.js
       - name: Tower battle tests
         run: node tests/tower-battles.test.js
       - name: Tower battle animation tests

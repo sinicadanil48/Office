@@ -3,7 +3,7 @@
 <head>
 <script src="./ads-config.js?v=66572"></script>
 <script async src="https://sad.adsgram.ai/js/sad.min.js"></script>
-<script src="./adsService.js?v=offline-ad2"></script>
+<script src="./adsService.js?v=battle-board1"></script>
 <script src="./board-pass.js?v=startup-theme-1"></script>
 <script src="./board-roof.js"></script>
 <meta charset="utf-8">
@@ -1337,7 +1337,7 @@ body.tower-overview-active #threeRoom{z-index:40!important;display:block!importa
     <h2>ПОИСК<br><span>СОПЕРНИКА</span></h2>
     <p id="tbSearchStatus">Сканируем корпорации лиги…</p>
     <div class="tb-search-progress"><i></i></div>
-    <div class="tb-search-queue-meta"><span>В ОЧЕРЕДИ</span><b id="tbSearchElapsed">00:00</b><small>РЕАЛЬНЫЕ ИГРОКИ · ПОДБОР ПО ELO</small></div>
+    <div class="tb-search-queue-meta"><span>В ОЧЕРЕДИ</span><b id="tbSearchElapsed">00:00</b><small id="tbSearchModeLabel">РЕАЛЬНЫЕ ИГРОКИ · ПОДБОР ПО ELO</small></div>
     <div class="tb-search-vs"><div><b id="tbSearchPlayer">ВАША БАШНЯ</b><small>МОЩЬ <span id="tbSearchPower">—</span></small></div><span>VS</span><div><b id="tbSearchOpponent">НЕИЗВЕСТНЫЙ ИГРОК</b><small id="tbSearchOpponentMeta">ОЖИДАЕМ ДАННЫЕ</small></div></div>
     <button class="tb-ghost-button" id="tbSearchCancel" type="button">ОТМЕНИТЬ ПОИСК</button>
    </div>
@@ -9290,10 +9290,60 @@ let towerBattleLiveArenaController=null,towerBattleLiveArenaPlayedRounds=0,tower
 let towerBattleLiveDisplayedMatchId="",towerBattleLiveDisplayedRoundCount=0,towerBattleLiveDisplayedOwnScore=0,towerBattleLiveDisplayedRivalScore=0;
 let towerBattleLiveQueuePolling=0,towerBattleLiveStatePolling=0,towerBattleLiveUnwatch=null;
 let towerBattleLiveActionRound=0,towerBattleLiveAction={attack:"assault",defense:"bastion"},towerBattleLiveSubmitting=false;
+let towerBattleBadgeContext=null,towerBattleBadgeTimer=0;
+function towerBattlePaintBadges(){
+ const context=towerBattleBadgeContext,now=performance.now();
+ const own=!!context&&context.own>now,rival=!!context&&context.rival>now;
+ for(const [ids,active] of [
+  [["tbSearchPlayer","tbLivePlayerName","tbLiveOneName","tbResultPlayerName"],own],
+  [["tbLiveTwoName","tbResultRivalName"],rival]
+ ])for(const id of ids){
+  const node=$(id);if(!node)continue;
+  node.classList.toggle("tb-board-nickname",active);
+  const title=node.textContent?.trim()||"";
+  if(title)node.title=active?title+" · Board Pass":title;
+  if(active)node.setAttribute("aria-label",title+" · Board Pass");else node.removeAttribute("aria-label");
+ }
+}
+function towerBattleBadgeWatch(view){
+ clearTimeout(towerBattleBadgeTimer);towerBattleBadgeTimer=0;
+ const tracked=["searching","battle","live","result"].includes(view);
+ const uid=String(tgUser?.id||""),matchId=(view==="live"||view==="result"&&towerBattleCurrentMatch?.live)?towerBattleLiveMatch?.id||null:null;
+ if(!tracked||!uid||!tg?.initData){towerBattleBadgeContext=null;towerBattlePaintBadges();return;}
+ const old=towerBattleBadgeContext;
+ if(!old||old.uid!==uid||old.matchId!==matchId){
+  towerBattleBadgeContext={uid,matchId,own:old?.uid===uid?old.own:0,rival:0,next:0,pending:false};
+ }
+ const ctx=towerBattleBadgeContext,now=performance.now();
+ towerBattlePaintBadges();
+ if(document.hidden)return;
+ if(!ctx.pending&&ctx.next<=now){
+  ctx.pending=true;
+  const started=performance.now();
+  Promise.resolve().then(()=>ads.board("battle-badges",[],matchId??undefined)).then(reply=>{
+   if(towerBattleBadgeContext!==ctx)return;
+   const serverNow=Number(reply?.now);
+   const expires=value=>typeof value==="string"&&Number.isFinite(serverNow)?started+Math.max(0,(Date.parse(value)||0)-serverNow):0;
+   ctx.own=expires(reply?.own);ctx.rival=expires(reply?.rival);
+  }).catch(()=>{}).finally(()=>{
+   if(towerBattleBadgeContext!==ctx)return;
+   ctx.pending=false;ctx.next=performance.now()+60000;
+   towerBattleBadgeWatch(towerBattleMenuPhase);
+  });
+ }
+ const next=Math.min(ctx.pending?Infinity:ctx.next,ctx.own>now?ctx.own:Infinity,ctx.rival>now?ctx.rival:Infinity);
+ if(Number.isFinite(next))towerBattleBadgeTimer=setTimeout(()=>towerBattleBadgeWatch(towerBattleMenuPhase),Math.max(20,next-now+1));
+}
+function towerBattleSearchMode(training){
+ const label=$("tbSearchModeLabel"),timer=$("tbSearchElapsed");
+ if(label)label.textContent=training?"ТРЕНИРОВКА С ИИ · БЕЗ ИЗМЕНЕНИЯ ELO":"РЕАЛЬНЫЕ ИГРОКИ · ПОДБОР ПО ELO";
+ if(timer){timer.textContent=training?"ИИ":"00:00";timer.previousElementSibling.textContent=training?"РЕЖИМ":"В ОЧЕРЕДИ";}
+}
 function towerBattleSetView(view){
  const root=$("towerBattleMode");if(!root)return;
  if(view!=="lobby")$("tbHistorySheet").close();
  towerBattleMenuPhase=view;
+ towerBattleBadgeWatch(view);
  const active=!document.hidden&&root.classList.contains("show");
  towerBattlePreviewController?.setActive(view==="lobby"&&active);
  towerBattleArenaController?.setActive(view==="battle"&&active);
@@ -9486,7 +9536,7 @@ async function towerBattleStartLiveQueue(){
  if(!profileSynced){towerBattleSetView("lobby");toast("Не удалось сохранить боевую сборку в облаке. Повторите вход в лигу.");return;}
  if(!towerBattleCanFightFromFloor()){towerBattleSetView("lobby");toast("Для боя необходимо перейти на первый этаж офиса.");towerBattleRenderLobby();return;}
  towerBattleLiveStopSync();towerBattleLiveSearching=true;towerBattleLiveMatch=null;towerBattleLiveQueueStartedAt=Date.now();
- const elapsedNode=$("tbSearchElapsed");if(elapsedNode)elapsedNode.textContent="00:00";
+ towerBattleSearchMode(false);
  towerBattleSetView("searching");
  $("tbSearchStatus").textContent="Подключаемся к серверной очереди…";
  $("tbSearchPlayer").textContent=String(player).toUpperCase();
@@ -10312,7 +10362,7 @@ function towerBattleLaunchMatch(match){
  window.OfficeTowerBattleThree?.setTheme("player",match.ownPower.towerPalette||window.OfficeTowerCustomization.palette(state.towerSkinId));
  towerBattleSetView("battle");
  const rival=match.rival||{},set=(id,value)=>{const el=$(id);if(el)el.textContent=String(value??"");};
- set("tbLivePlayerName",String(player).toUpperCase());set("tbLiveRivalName",String(rival.name||"AI СОПЕРНИК").toUpperCase());
+ set("tbLivePlayerName",String(player));set("tbLiveRivalName",String(rival.name||"AI СОПЕРНИК"));towerBattlePaintBadges();
  set("tbArenaPlayerDoctrine","ТРЕНИРОВКА С ИИ");set("tbArenaOpponentDoctrine",rival.label||"АВТОМАТИЧЕСКИЙ СОПЕРНИК");
  towerBattleArenaController?.destroy();towerBattleArenaController=null;
  const host=$("towerBattleArena");if(!host)return;
@@ -10344,7 +10394,7 @@ function towerBattleCompleteMatch(match){
  set("tbResultKicker",match.ranked?"МАТЧ ЛИГИ · HP ДО 0%":"ТРЕНИРОВКА · HP ДО 0%");
  set("tbResultTitle",won?"ПОБЕДА!":"ПОРАЖЕНИЕ");
  set("tbResultCopy",won?"Вы уничтожили башню соперника в непрерывном бою.":"Башня соперника оказалась устойчивее. Перестройте тактику прямо в следующем бою.");
- set("tbResultSeal",won?"♛":"⚡");set("tbResultPlayerName",String(player).toUpperCase());set("tbResultRivalName",String(rival.name||"СОПЕРНИК").toUpperCase());
+ set("tbResultSeal",won?"♛":"⚡");set("tbResultPlayerName",String(player));set("tbResultRivalName",String(rival.name||"СОПЕРНИК"));
  set("tbResultPlayerScore",won?"1":"0");set("tbResultRivalScore",won?"0":"1");
  const rewards=[];
  if(outcome.reward)rewards.push('<span class="tb-reward-chip">+$'+Math.floor(outcome.reward).toLocaleString("ru-RU")+'</span>');
@@ -10364,7 +10414,8 @@ function towerBattleStartMatchmaking(queueMode="ranked"){
  if(queueMode==="ranked"&&state.peace){toast("Сначала вступите в рейтинговую лигу");return;}
  if(queueMode==="ranked"){towerBattleStartLiveQueue();return;}
  if(!window.OfficeTowerBattles||!window.OfficeTowerBattleRealtime||!window.OfficeTowerBattleThree){toast("Боевой модуль не загрузился");return;}
- const token=++towerBattleSearchToken;towerBattleSetView("searching");
+ const token=++towerBattleSearchToken;towerBattleSearchMode(true);towerBattleSetView("searching");
+ $("tbSearchPlayer").textContent=String(player);$("tbSearchPower").textContent=towerBattleCurrentPower().overall;towerBattlePaintBadges();
  const status=$("tbSearchStatus"),opponent=$("tbSearchOpponent"),meta=$("tbSearchOpponentMeta");
  if(status)status.textContent="Подбираем учебного соперника…";if(opponent)opponent.textContent="ПОИСК…";if(meta)meta.textContent="ТРЕНИРОВОЧНЫЙ РЕЖИМ";
  const messages=["Сравниваем боевую мощь башен…","Загружаем схему городской арены…","Настраиваем симуляцию непрерывного боя…"];
@@ -10388,7 +10439,9 @@ function towerBattleRenderLiveCombat(match){
  const own=match.you==="one"?match.playerOne:match.playerTwo,rival=match.you==="one"?match.playerTwo:match.playerOne;
  const ownPower=own?.power||{},rivalPower=rival?.power||{},normalized=towerBattleRealtimeStateForMatch(match);
  const set=(id,value)=>{const el=$(id);if(el)el.textContent=String(value??"");};
- set("tbLiveOneName",String(own?.name||player).toUpperCase());set("tbLiveTwoName",String(rival?.name||"СОПЕРНИК").toUpperCase());
+ if($("tbLiveOneName").textContent!==String(own?.name||player)||$("tbLiveTwoName").textContent!==String(rival?.name||"СОПЕРНИК")){
+  set("tbLiveOneName",String(own?.name||player));set("tbLiveTwoName",String(rival?.name||"СОПЕРНИК"));towerBattlePaintBadges();
+ }
  set("tbLiveProtocol","LIVE PvP · "+Number(ownPower.overall||0).toLocaleString("ru-RU")+" VS "+Number(rivalPower.overall||0).toLocaleString("ru-RU"));
  return {own,rival,ownPower,rivalPower,normalized};
 }
@@ -10472,7 +10525,7 @@ function towerBattleLiveComplete(match){
  $("tbResultScreen")?.classList.toggle("loss",!won);
  set("tbResultKicker","LIVE PvP · НЕПРЕРЫВНЫЙ БОЙ");set("tbResultTitle",won?"ПОБЕДА!":"ПОРАЖЕНИЕ");
  set("tbResultCopy",won?"Вы уничтожили башню соперника. Сервер подтвердил результат и обновил ELO.":"Башня соперника удержалась. Сервер подтвердил результат и обновил рейтинг.");
- set("tbResultSeal",won?"♛":"⚡");set("tbResultPlayerName",String(own?.name||player).toUpperCase());set("tbResultRivalName",String(rival?.name||"СОПЕРНИК").toUpperCase());
+ set("tbResultSeal",won?"♛":"⚡");set("tbResultPlayerName",String(own?.name||player));set("tbResultRivalName",String(rival?.name||"СОПЕРНИК"));
  set("tbResultPlayerScore",won?"1":"0");set("tbResultRivalScore",won?"0":"1");
  const delta=Number(match.myRatingDelta)||0;
  const opponentAfter=Math.max(0,Math.min(5000,Number(rival.rating)+Number(match.opponentRatingDelta)));
@@ -10514,7 +10567,7 @@ function closeTowerBattleMode(){
  $("tbHistorySheet").close();towerBattlePreviewController?.destroy();towerBattlePreviewController=null;
  const root=$("towerBattleMode");if(root){root.classList.remove("show");root.setAttribute("aria-hidden","true");}
  document.body.classList.remove("tower-battle-open");const app=$("app");if(app){app.inert=false;app.removeAttribute("aria-hidden");}
- setBattleNavigation(false);towerBattleMenuPhase="closed";towerBattleCurrentMatch=null;
+ setBattleNavigation(false);towerBattleMenuPhase="closed";towerBattleCurrentMatch=null;towerBattleBadgeWatch("closed");
  dev3dSetActive($("dev3dModal")?.classList.contains("show"));
  if(!document.hidden){
   if(floorPageActive||towerOverviewActive){requestThreeRender();startThreeRenderLoop();}
@@ -10577,6 +10630,7 @@ $("tbBattleReturn")?.addEventListener("click",()=>{
 });
 document.querySelectorAll("[data-battle-close]").forEach(button=>button.addEventListener("click",closeTowerBattleMode));
 document.addEventListener("visibilitychange",towerBattleArenaVisibility);
+document.addEventListener("visibilitychange",()=>towerBattleBadgeWatch(towerBattleMenuPhase));
 document.addEventListener("keydown",event=>{if(event.key==="Escape"&&$("towerBattleMode")?.classList.contains("show"))closeTowerBattleMode();});
 function applyLiveResult(match){
  const battle=normalizeTowerBattleState(state.towerBattle);
@@ -13896,7 +13950,7 @@ body.tower-battle-open #officeRepairCoach{display:none!important}
 <link rel="stylesheet" href="./board-pass.css?v=podium-outline-1">
 <link rel="stylesheet" href="./office-theme.css?v=board-copy-1">
 <link rel="stylesheet" href="./office-business-desk.css?v=1">
-<link rel="stylesheet" href="./tower-battle.css?v=5">
+<link rel="stylesheet" href="./tower-battle.css?v=board-battle1">
 <style id="office-economy-shop-badge-v1">
 #shop .item{position:relative!important;height:auto!important;min-height:112px!important}
 #shop .item b{padding-right:32px!important}

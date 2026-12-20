@@ -44,12 +44,12 @@ function createAds() {
             notify();
         }
     }
-    async function board(action, ids = []) {
+    async function board(action, ids = [], matchId) {
         if (!initData)
             throw Error("Откройте игру в Telegram");
         const response = await fetch(endpoint.replace("adsgram-reward", "board-pass"), {
             method: "POST", headers: { "Content-Type": "application/json" }, cache: "no-store",
-            body: JSON.stringify({ action, ids, initData }), signal: AbortSignal.timeout(10000)
+            body: JSON.stringify({ action, ids, initData, matchId }), signal: AbortSignal.timeout(10000)
         });
         if (response.status === 401)
             throw Error("Сессия истекла. Откройте игру заново из Telegram.");
