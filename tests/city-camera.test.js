@@ -87,7 +87,7 @@ test("fly to a distant lot along its frontage and pan without snapping back to t
 test("visible City renderer submits only changed frames without slowing camera flight", () => {
   const {readFileSync}=require("node:fs"),vm=require("node:vm");
   const html=readFileSync(require("node:path").join(__dirname,"..","index.html"),"utf8");
-  const code=html.slice(html.indexOf("function renderThreeScene(){"),html.indexOf("function resizeThree()"));
+  const code=html.slice(html.indexOf("function renderThreeScene(){"),html.indexOf("const threeLogicalSize="));
   const THREE=require("three"),canvas=new EventTarget(),camera=new THREE.PerspectiveCamera();
   let time=100,reduced=false,draws=0,animations=0,stops=0;
   let scene={};
