@@ -65,7 +65,7 @@ console.log("Office Tycoon overhaul: navigation, business windows, employee spec
   const k=Object.keys(clocks).find(k=>selector.includes(k));
   return selector.startsWith("[data-branch-seconds")?clocks[k]:claims[k];
  }};
- const tick=vm.runInNewContext(tickSource+";businessBranchTick",{state,Date:{now:()=>now},$:()=>panel,businessBranchRender(){
+ const tick=vm.runInNewContext(tickSource+";businessBranchTick",{state,Date:{now:()=>now},$:()=>panel,officeSourceText:el=>el?.textContent,businessBranchRender(){
   renders++;
   for(const k of Object.keys(clocks))claims[k].disabled=state.businessBonus.branchOps[k].finishAt>now;
  }});

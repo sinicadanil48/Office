@@ -5,7 +5,7 @@ test("office summary always guides the next incomplete step from the full campai
  const widgets={directorAcademy:{dataset:{},get innerHTML(){throw Error("Summary must not rebuild the full guide");}},officeEmpireStep:{},officeEmpireCount:{}};
  const objects=[],state={viewing:false,businessBonus:{},developmentProgress:["root","stage1"]};
  const r=vm.runInNewContext(html.slice(a,b)+";({render:renderAcademy,current:()=>officeEmpireNextTask})",{
-  window:{},state,buildingFloors:[],floorTier:0,$:id=>widgets[id],companyAllObjects:()=>objects,save(){},
+  window:{},officeSourceText:el=>el?.textContent,state,buildingFloors:[],floorTier:0,$:id=>widgets[id],companyAllObjects:()=>objects,save(){},
   normalizeTowerBattleState:()=>({wins:0}),OfficeBuildingFloors:{towerProgress:()=>({built:0,ids:[]})}
  });
  r.render(true);

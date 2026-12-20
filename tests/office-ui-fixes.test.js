@@ -62,3 +62,25 @@ assert.match(boardTheme,/\.dev-detail-head > \.map-chip\s*\{[^}]*border-radius:9
  state.layout.splice(1,1);
  assert.equal(api.wallHasMountedPainting(wall),false);
 }
+
+{
+ const vm=require("node:vm");
+ const a=html.indexOf("function officeSortBuildShop("),b=html.indexOf("function updateLiveShopChips(",a);
+ const sort=vm.runInNewContext(html.slice(a,b)+";officeSortBuildShop",{});
+ const fixture=(category,locked=false)=>({classList:{contains:token=>token==="category-hidden"?!category:locked}});
+ const pricey=fixture(true),hidden=fixture(false),budget=fixture(true,true),mid=fixture(true),tie=fixture(true);
+ const list={children:[pricey,hidden,budget,mid,tie],ownerDocument:{activeElement:null},moves:0,
+  insertBefore(card,before){this.moves++;this.children.splice(this.children.indexOf(card),1);this.children.splice(this.children.indexOf(before),0,card);}};
+ for(const card of list.children)Object.defineProperty(card,"nextElementSibling",{get:()=>list.children[list.children.indexOf(card)+1]??null});
+ const prices=new Map([[pricey,90],[hidden,7],[budget,10],[mid,40],[tie,40]]);
+ const onlyVisible=()=>list.children.filter(c=>c!==hidden);
+ sort(list,prices);
+ assert.deepEqual(onlyVisible(),[budget,mid,tie,pricey],"Locked cards sort by displayed price, ties are stable");
+ const moves=list.moves;
+ sort(list,prices);
+ assert.equal(list.moves,moves,"Unchanged prices do not move DOM cards");
+ prices.set(budget,100);
+ sort(list,prices);
+ assert.deepEqual(onlyVisible(),[mid,tie,pricey,budget],"A new price changes the order without touching other categories");
+ assert.equal(list.children.filter(c=>c===hidden).length,1);
+}
