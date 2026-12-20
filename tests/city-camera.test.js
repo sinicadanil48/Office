@@ -206,3 +206,67 @@ test("city traffic culls only complete off-screen actors and preserves transform
     orbit.dispose();
   }finally{globalThis.document=priorDocument;}
 });
+
+test("opaque skyline compaction keeps the selected matrices and colours and does not upload an unchanged view", () => {
+  const priorDocument=globalThis.document;
+  const ctx=new Proxy({}, {get(target,key){return target[key]||(()=>new Proxy({},{get:()=>()=>{}}));}});
+  globalThis.document={createElement(){return {getContext(){return ctx}};}};
+  try{
+    require("../city-blocks");require("../city-life");require("../city-light");require("../city-environment");
+    const roadZ=8, properties=require("../city-properties");
+    const district=globalThis.OfficeCityEnvironment.create(THREE,{mode:"shared",citySiteSize:12.6,siteWidth:24.1,siteDepth:21.4,
+      siteCenterZ:2,roadZ,roadWidth:3.7,siteTop:0,activePlotWidth:12.6,activePlotDepth:12.6,activePlotCenterZ:0,mobile:true,properties});
+    district.group.updateMatrixWorld(true);
+    const windows=district.group.getObjectByName("CityBuildingWindows_VisibleCells");
+    assert.ok(windows?.isInstancedMesh&&!windows.castShadow&&windows.receiveShadow&&!windows.material.transparent);
+    assert.ok(district.group.getObjectByName("CityBuildingRoofs").children.every(mesh=>mesh.castShadow),"Shadow-casting roof cells stay independent");
+    function slots(mesh){
+      const color=mesh.instanceColor.array,m=mesh.instanceMatrix.array;
+      return Array.from({length:mesh.count},(_,i)=>JSON.stringify([
+        Array.from(m.subarray(i*16,(i+1)*16)),Array.from(color.subarray(i*3,(i+1)*3))
+      ]));
+    }
+    const before=slots(windows);
+    const camera=new THREE.PerspectiveCamera(52,1,.25,160);
+    const orbit=globalThis.OfficeCityCamera.create(new EventTarget(),camera,{roadZ},5,
+      {propertySites:district.propertySites,pick(){},onPreset(){},reduced:()=>true});
+    for(const preset of ["home","park","property:hotel","property:casino"]){
+      orbit.select(preset,100);orbit.update(390,844,100);
+      district.prepareRender(camera,orbit.version());
+      const compact=slots(windows);assert.ok(compact.length<before.length);
+      let cursor=0;
+      for(const instance of compact){
+        while(cursor<before.length&&before[cursor]!==instance)cursor++;
+        assert.ok(cursor<before.length,"A packed instance retains its original transform, tint and ordering");
+        cursor++;
+      }
+      const version=windows.instanceMatrix.version;
+      district.prepareRender(camera,orbit.version());
+      assert.equal(windows.instanceMatrix.version,version);
+    }
+    district.prepareRender(null);
+    assert.deepEqual(slots(windows),before);
+    orbit.dispose();
+  }finally{globalThis.document=priorDocument;}
+});
+
+test("fixed exterior employees batch only compatible rigid pieces and keep the live uniform material", () => {
+  require("../city-blocks");
+  const rig=new THREE.Group(),jointA=new THREE.Group(),jointB=new THREE.Group();
+  rig.add(jointA,jointB);
+  jointA.rotation.x=.25;jointB.position.set(.03,.07,-.04);
+  const geo=new THREE.BoxGeometry(),uniform=new THREE.MeshStandardMaterial({color:0x25808d});
+  const first=new THREE.Mesh(geo,uniform),second=new THREE.Mesh(geo,uniform);
+  first.position.x=-.11;second.position.x=.11;first.scale.set(.05,.13,.06);second.scale.copy(first.scale);
+  jointA.add(first);jointB.add(second);
+  const glass=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({transparent:true,opacity:.3}));jointB.add(glass);
+  const before=rig.children.length;
+  assert.equal(globalThis.OfficeCityBlocks.batchFixedRig(THREE,rig),1);
+  assert.equal(rig.children.length,before+1);
+  const batch=rig.getObjectByName("CityFixedEmployeeRig");
+  assert.equal(batch.count,2);assert.equal(batch.material,uniform);assert.equal(batch.geometry,geo);
+  assert.ok(!first.visible&&!second.visible&&glass.visible,"Transparent material and its ordering remain unchanged");
+  uniform.color.setHex(0xf6d58d);assert.equal(batch.material.color.getHex(),0xf6d58d);
+  const instance=new THREE.Matrix4();batch.getMatrixAt(1,instance);
+  assert.ok(Math.abs(instance.elements[12]-.14)<1e-6);
+});

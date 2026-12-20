@@ -229,6 +229,46 @@
     }
   }
 
+  // The exterior view poses these employees once; their uniforms can still
+  // change live. Keep the same geometry and material objects so textures and
+  // Board Pass transitions render exactly as they do on the separate limbs.
+  function batchFixedRig(T,rig) {
+    const buckets=new Map(),inverse=new T.Matrix4(),local=new T.Matrix4(),defaults=T.Object3D.prototype;
+    rig.updateWorldMatrix(true,true);inverse.copy(rig.matrixWorld).invert();
+    rig.traverseVisible(mesh=>{
+      const {geometry,material}=mesh;
+      if(!mesh.isMesh||mesh.isInstancedMesh||mesh.isSkinnedMesh||mesh.children.length||
+        !material?.isMeshStandardMaterial||material.transparent||material.transmission>0||material.alphaTest!==0||
+        mesh.userData.isDeskScreen||mesh.morphTargetInfluences||mesh.customDepthMaterial||mesh.customDistanceMaterial||
+        mesh.renderOrder!==0||mesh.onBeforeRender!==defaults.onBeforeRender||mesh.onAfterRender!==defaults.onAfterRender||
+        mesh.onBeforeShadow!==defaults.onBeforeShadow||mesh.onAfterShadow!==defaults.onAfterShadow)return;
+      for(let node=mesh.parent;node&&node!==rig;node=node.parent)if(node.renderOrder!==0)return;
+      local.multiplyMatrices(inverse,mesh.matrixWorld);
+      const e=local.elements;
+      const a=Math.hypot(e[0],e[1],e[2]),b=Math.hypot(e[4],e[5],e[6]),c=Math.hypot(e[8],e[9],e[10]);
+      // Three's instanced normal transform requires a non-sheared basis.
+      if(local.determinant()<=0||
+        Math.abs(e[0]*e[4]+e[1]*e[5]+e[2]*e[6])>a*b*1e-6||
+        Math.abs(e[0]*e[8]+e[1]*e[9]+e[2]*e[10])>a*c*1e-6||
+        Math.abs(e[4]*e[8]+e[5]*e[9]+e[6]*e[10])>b*c*1e-6)return;
+      const key=[geometry.id,material.id,mesh.castShadow,mesh.receiveShadow,mesh.layers.mask,mesh.frustumCulled].join("/");
+      if(!buckets.has(key))buckets.set(key,[]);
+      buckets.get(key).push([mesh,local.clone()]);
+    });
+    let saved=0;
+    for(const entries of buckets.values()){
+      if(entries.length<2)continue;
+      const first=entries[0][0],batch=new T.InstancedMesh(first.geometry,first.material,entries.length);
+      batch.name="CityFixedEmployeeRig";
+      batch.castShadow=first.castShadow;batch.receiveShadow=first.receiveShadow;
+      batch.layers.mask=first.layers.mask;batch.frustumCulled=first.frustumCulled;
+      entries.forEach(([mesh,matrix],index)=>{batch.setMatrixAt(index,matrix);mesh.visible=false;});
+      batch.instanceMatrix.needsUpdate=true;batch.computeBoundingSphere();batch.matrixAutoUpdate=false;
+      rig.add(batch);saved+=entries.length-1;
+    }
+    return saved;
+  }
+
   function terrace(T, level, floorSize, index, top) {
     const {box,bush,lamp,finish} = kit(T,level,true);
     const edge = floorSize/2, side = index%2 ? 1 : -1;
@@ -249,5 +289,5 @@
     }
     finish();
   }
-  root.OfficeCityBlocks = { court, kit, batchBoxes, contactMaterial, terrace };
+  root.OfficeCityBlocks = { court, kit, batchBoxes, batchFixedRig, contactMaterial, terrace };
 })(globalThis);

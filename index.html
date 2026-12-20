@@ -152,12 +152,12 @@ body.office-main-floor-active:not(.tower-overview-active) #app{background:transp
 <script src="./office-scene-light.js?v=20261219-qa"></script>
 <script src="./city-life.js?v=20261218-gardens-v2-culling"></script>
 <script src="./city-light.js?v=20261218-gardens-v1"></script>
-<script src="./city-blocks.js?v=20261218-gardens-v2-culling"></script>
+<script src="./city-blocks.js?v=20261218-gardens-v3-rigs"></script>
 <script src="./city-camera.js?v=20261220-neighborhoods-frame-cache"></script>
 <script src="./city-properties.js?v=property-value-1"></script>
 <script src="./city-property-panel.js?v=property-value-1"></script>
 <script src="./city-hud.js?v=20261220-property-flight"></script>
-<script src="./city-environment.js?v=20261218-skyline-v2-neighborhoods-culling"></script>
+<script src="./city-environment.js?v=20261218-skyline-v2-neighborhoods-culling-packed"></script>
 <script src="./GridSystem.js?v=office-access-4"></script>
 <script src="./office-navigation.js?v=5"></script>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.152.2/build/three.module.js"}}</script>
@@ -6547,6 +6547,10 @@ function towerBuildOverview(mainStack=false,overviewMode=towerOverviewMode,inclu
     const raw=model.position.clone(),garageMirror=isGarageOverview&&Number(floor.id)===0;model.position.set(localStart+raw.x*scale,raw.y*scale,garageMirror?-localStart-raw.z*scale:localStart+raw.z*scale);if(garageMirror)model.rotation.y=-model.rotation.y;model.scale.multiplyScalar(scale);if(garageMirror&&!(isWallDecorType(o.type)||isDecorType(o.type)&&!DECOR_FLOOR_TYPES.has(o.type))){level.updateMatrixWorld(true);model.updateMatrixWorld(true);const bounds=new THREE.Box3().setFromObject(model),edge=scale*.34,min=localStart+edge,max=-localStart-edge,dx=bounds.min.x<min?min-bounds.min.x:bounds.max.x>max?max-bounds.max.x:0,dz=bounds.min.z<min?min-bounds.min.z:bounds.max.z>max?max-bounds.max.z:0;model.position.x+=dx;model.position.z+=dz;model.updateMatrixWorld(true);}
     model.traverse?.(node=>{if(node.isMesh){node.castShadow=false;node.receiveShadow=false;}});
     if(model.visible&&typeof model.userData?.update==="function")towerObjectUpdates.push(model.userData.update);
+    else if(!mainStack&&!isGarageOverview&&model.visible){
+     const rigs=[];model.traverseVisible(node=>{if(node.userData?.rig)rigs.push(node);});
+     for(const rig of rigs)OfficeCityBlocks.batchFixedRig(THREE,rig);
+    }
    }else{
     const garageMirror=isGarageOverview&&Number(floor.id)===0;let x=localStart+((Number(o.x)||0)+.5)*scale,z=localStart+((Number(o.y)||0)+.5)*scale;if(garageMirror&&!(isWallDecorType(o.type)||isDecorType(o.type)&&!DECOR_FLOOR_TYPES.has(o.type))){const edge=scale*.55,min=localStart+edge,max=-localStart-edge;x=Math.max(min,Math.min(max,x));z=Math.max(min,Math.min(max,z));}addEquipment(level,x,z,active);
    }
