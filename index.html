@@ -138,11 +138,11 @@ body.office-main-floor-active:not(.tower-overview-active) #app{background:transp
 #room{position:fixed;inset:0;z-index:2;background:transparent!important}
 </style>
 <link rel="stylesheet" href="office-deals.css">
-<script src="./office-contacts.js?v=lounge1"></script>
-<script src="./office-models.js?v=furniture-surfaces1"></script>
+<script src="./office-contacts.js?v=lounge2"></script>
+<script src="./office-models.js?v=lounge2"></script>
 <script src="./office-rig-draw.js?v=office-batch-1"></script>
-<script src="./office-catalog.js?v=lounge1"></script>
-<script src="./office-motion.js"></script>
+<script src="./office-catalog.js?v=lounge2"></script>
+<script src="./office-motion.js?v=lounge2"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.152.2/build/three.min.js"></script>
 <script src="./office-scene-hud.js?v=5"></script>
 <script src="./office-scene-planning.js?v=relations-5"></script>
@@ -159,8 +159,8 @@ body.office-main-floor-active:not(.tower-overview-active) #app{background:transp
 <script src="./city-hud.js?v=20261220-property-flight"></script>
 <script src="./city-environment.js?v=20261218-skyline-v2-neighborhoods-culling-cached-shadows"></script>
 <script src="./GridSystem.js?v=office-access-4"></script>
-<script src="./office-navigation.js?v=rest-queues1"></script>
-<script src="./office-rest.js?v=2-needs"></script>
+<script src="./office-navigation.js?v=lounge2"></script>
+<script src="./office-rest.js?v=lounge2"></script>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.152.2/build/three.module.js"}}</script>
 <style>
 #towerOverviewOpen{position:fixed;z-index:18;right:10px;top:calc(184px + env(safe-area-inset-top));padding:10px 12px;border-radius:12px;border:1px solid #6f8aa7;background:rgba(17,31,49,.92);color:#eaf4ff;font-size:11px;font-weight:900;box-shadow:0 8px 24px #0006;backdrop-filter:blur(12px)}
@@ -3617,6 +3617,11 @@ function createOfficeCharacter({isBoss=false,variantIndex=0}={}){
   torsoMaterial.needsUpdate=true;
  };
 if(typeof boardActive==="function"&&boardActive())root.userData.setClothing();
+root.userData.setGamepad=index=>{
+  const pad=root.userData.gamepad;
+  if(pad){pad.removeFromParent();OfficeCatalog.release(pad);}
+  root.userData.gamepad=index==null?null:OfficeCatalog.handheld(torso,index);
+ };
 root.userData.setShirtColor=color=>root.userData.setClothing({shirt:color});root.userData.setHasCup=v=>{cup.visible=!!v;if(v)food.visible=false;if(pen)pen.visible=!v&&!food.visible&&root.userData.state==="sit";};root.userData.setHasFood=v=>{food.visible=!!v;if(v)cup.visible=false;if(pen)pen.visible=!v&&!cup.visible&&root.userData.state==="sit";};
  root.userData.update=t=>{const st=root.userData.state,p=root.userData.phase;if(root.userData.lastState!==st){root.userData.lastState=st;root.userData.stateStarted=t;}if(st==="sit"){pelvis.position.y=.03;torso.rotation.x=(isBoss?.14:.08)+.018*Math.cos(t*2+p);if(isBoss){const w=Math.sin(t*9+p),line=t*.4%1;left.shoulder.rotation.set(-.88,.15,0);left.elbow.rotation.x=-1.02;right.shoulder.rotation.set(-1.34+line*.025,-.12+w*.02,0);right.elbow.rotation.set(-.94,w*.035,0);head.rotation.set(.18,Math.sin(t*.8)*.12,0);}else{const v=t*10+p;left.shoulder.rotation.set(-1.04+Math.sin(v)*.035,.12,0);left.elbow.rotation.x=-.91+Math.cos(v)*.05;right.shoulder.rotation.set(-1.06+Math.cos(v*1.1)*.035,-.12,0);right.elbow.rotation.x=-.91+Math.sin(v*1.1)*.05;head.rotation.set(.1,Math.sin(t*1.1+p)*.08,0);}if(pen)pen.visible=!cup.visible;}else if(st==="talk"){pelvis.position.y=OfficeContacts.HIP;torso.rotation.x=.02+Math.sin(t*2.1+p)*.035;const v=t*3.4+p;left.shoulder.rotation.set(-.48+Math.sin(v)*.12,.12,.02);left.elbow.rotation.x=-.72+Math.cos(v)*.10;right.shoulder.rotation.set(-.52+Math.cos(v*1.1)*.12,-.12,-.02);right.elbow.rotation.x=-.68+Math.sin(v*1.1)*.10;head.rotation.set(.04+Math.sin(t*1.4+p)*.025,Math.sin(t*1.8+p)*.13,0);if(pen)pen.visible=false;}else if(st==="listen"){pelvis.position.y=OfficeContacts.HIP;torso.rotation.x=-.018+Math.sin(t*1.35+p)*.018;const v=t*2.15+p;left.shoulder.rotation.set(-.34+Math.sin(v*.7)*.035,.10,.015);left.elbow.rotation.x=-.52+Math.sin(v)*.035;right.shoulder.rotation.set(-.36+Math.cos(v*.72)*.04,-.10,-.015);right.elbow.rotation.x=-.54+Math.cos(v*.9)*.035;head.rotation.set(.015+Math.sin(t*1.1+p)*.025,Math.sin(t*1.25+p)*.075,0);if(pen)pen.visible=false;}else if(st==="present"){pelvis.position.y=OfficeContacts.HIP;torso.rotation.x=.015+Math.sin(t*1.8+p)*.025;const v=t*2.7+p;left.shoulder.rotation.set(-.42+Math.sin(v)*.08,.12,.02);left.elbow.rotation.x=-.62+Math.cos(v)*.07;right.shoulder.rotation.set(-.18+Math.max(0,Math.sin(v*.72))*.48,-.16,-.06);right.elbow.rotation.x=-.38-Math.max(0,Math.sin(v*.72))*.48;head.rotation.set(.035+Math.sin(t*1.2+p)*.025,Math.sin(v*.55)*.055,0);if(pen)pen.visible=false;}else if(st==="meeting_present"){pelvis.position.y=.03;torso.rotation.x=.025+Math.sin(t*1.8+p)*.02;const v=t*2.7+p;left.shoulder.rotation.set(-1.58+Math.sin(v)*.045,.12,.02);left.elbow.rotation.x=-.52+Math.cos(v)*.045;right.shoulder.rotation.set(-1.48+Math.max(0,Math.sin(v*.72))*.12,-.16,-.06);right.elbow.rotation.x=-.48-Math.max(0,Math.sin(v*.72))*.12;head.rotation.set(.035+Math.sin(t*1.2+p)*.025,Math.sin(v*.55)*.055,0);if(pen)pen.visible=false;}else if(st==="meeting_listen"){pelvis.position.y=.03;torso.rotation.x=-.012+Math.sin(t*1.25+p)*.012;const v=t*1.55+p;left.shoulder.rotation.set(-1.48+Math.sin(v*.7)*.018,.10,.015);left.elbow.rotation.x=-.42+Math.sin(v)*.018;right.shoulder.rotation.set(-1.46+Math.cos(v*.72)*.02,-.10,-.015);right.elbow.rotation.x=-.44+Math.cos(v*.9)*.02;head.rotation.set(-.025+Math.sin(v*.45)*.018,Math.sin(v*.55)*.045,0);if(pen)pen.visible=false;}else if(st==="meeting_tablet"){pelvis.position.y=.03;torso.rotation.x=.075+Math.sin(t*1.7+p)*.018;const v=t*7.2+p;if(root.userData.meetingHands){root.userData.meetingHands[0].position.y=-.105+Math.max(0,Math.sin(v*1.7))*.009;root.userData.meetingHands[1].position.y=-.105+Math.max(0,Math.sin(v*1.7+Math.PI))*.009;}left.shoulder.rotation.set(-1.68+Math.sin(v)*.025,.10,.025);left.elbow.rotation.x=-.48+Math.cos(v)*.035;right.shoulder.rotation.set(-1.68+Math.cos(v*1.08)*.025,-.10,-.025);right.elbow.rotation.x=-.48+Math.sin(v*1.08)*.04;head.rotation.set(.24+Math.sin(v*.22)*.025,Math.sin(v*.35+p)*.035,0);if(pen)pen.visible=false;}else if(st==="meeting_review"){pelvis.position.y=.03;torso.rotation.x=.045+Math.sin(t*1.25+p)*.018;const v=t*1.8+p;if(root.userData.meetingHands){root.userData.meetingHands[1].position.z=.015+Math.max(0,Math.sin(v*.8))*.018;root.userData.meetingHands[1].rotation.x=Math.sin(v*.8)*.10;}left.shoulder.rotation.set(-1.62+Math.sin(v)*.025,.12,.02);left.elbow.rotation.x=-.46+Math.cos(v)*.03;right.shoulder.rotation.set(-1.48+Math.max(0,Math.sin(v*.8))*.10,-.12,-.04);right.elbow.rotation.x=-.48-Math.max(0,Math.sin(v*.8))*.10;head.rotation.set(.13+Math.sin(v*.55)*.025,Math.sin(v*.42)*.07,0);if(pen)pen.visible=false;}else if(st==="meeting_note"){pelvis.position.y=.03;torso.rotation.x=.10+Math.sin(t*2.4+p)*.015;const v=t*5.8+p;if(root.userData.meetingHands){root.userData.meetingHands[1].position.y=-.105+Math.max(0,Math.sin(v*2.1))*.012;root.userData.meetingHands[1].rotation.z=Math.sin(v*2.1)*.12;}left.shoulder.rotation.set(-1.62+Math.sin(v*.45)*.02,.10,.015);left.elbow.rotation.x=-.48;right.shoulder.rotation.set(-1.68+Math.sin(v)*.025,-.12,-.025);right.elbow.rotation.x=-.50+Math.cos(v)*.035;head.rotation.set(.28+Math.sin(v*.3)*.018,Math.sin(v*.25)*.025,0);if(pen)pen.visible=false;}else if(st==="reception_work"){pelvis.position.y=OfficeContacts.HIP;torso.rotation.x=.025+Math.sin(t*1.2+p)*.012;const v=t*5.8+p;left.shoulder.rotation.set(-.62+Math.sin(v)*.07,.10,.04);left.elbow.rotation.x=-.72+Math.cos(v)*.10;right.shoulder.rotation.set(-.64+Math.cos(v*1.13)*.08,-.10,-.04);right.elbow.rotation.x=-.76+Math.sin(v*1.13)*.12;head.rotation.set(.08+Math.sin(t*.8+p)*.025,Math.sin(t*.65+p)*.07,0);if(pen)pen.visible=false;}else if(st==="manager_work"){pelvis.position.y=.03;torso.rotation.x=.07+Math.sin(t*1.35+p)*.018;const v=t*7.4+p;left.shoulder.rotation.set(-1.48+Math.sin(v)*.035,.12,.015);left.elbow.rotation.x=-.52+Math.max(0,Math.sin(v*1.15))*.08;right.shoulder.rotation.set(-1.50+Math.cos(v*1.07)*.035,-.12,-.015);right.elbow.rotation.x=-.54+Math.max(0,Math.sin(v*1.07+1.1))*.08;head.rotation.set(.14+Math.sin(t*.9+p)*.025,Math.sin(t*.7+p)*.07,0);if(pen)pen.visible=false;}else if(st==="work_sit"){pelvis.position.y=.03;torso.rotation.x=.08+Math.sin(t*1.5+p)*.025;const v=t*7+p;left.shoulder.rotation.set(-1.04+Math.sin(v)*.1,.12,0);left.elbow.rotation.x=-.92+Math.cos(v)*.14;right.shoulder.rotation.set(-1.05+Math.cos(v*1.1)*.1,-.12,0);right.elbow.rotation.x=-.91+Math.sin(v*1.1)*.14;head.rotation.set(.12+Math.sin(t*1.3+p)*.035,Math.sin(t*.8+p)*.08,0);if(pen)pen.visible=false;}else if(st==="work_analyst"||st==="work_account"||st==="work_trader"||st==="work_creative"||st==="work_producer"||st==="work_lead"){
  pelvis.position.y=OfficeContacts.HIP;
@@ -4983,45 +4988,127 @@ class OfficeCharacterController{
      rt.nav.isSegmentClearWorld(near.x,near.z,seat.x,seat.z,{ignoreObjects:[item],furniturePad:.045,wallPad:.065});
     const route=legal&&rt.nav.findPathWorld(origin,[near]);
     if(!legal||(!route?.length&&Math.hypot(origin.x-near.x,origin.z-near.z)>.065)){OfficeRest.freeSeat(claim);continue;}
-    this.resetRoute();this._restSpot={claim,near,seat,bonus:OfficeRest.restEffect(loungeLayout,item),age:0};
-    this._navGoalObject=item;this._navGoalKind="lounge";this._navFixedApproach={x:near.x,z:near.z};
-    this.target.copy(near);this._beginChairExit(approach);this.walkNow();this.phase="loungeTo";return true;
+    if(OfficeRest.loungeSet(loungeLayout,item)&&!OfficeRest.reserveGame(claim,loungeLayout)){
+     OfficeRest.freeSeat(claim);continue;
+    }
+    this.resetRoute();
+    this._restSpot={claim,near,seat,bonus:OfficeRest.restEffect(loungeLayout,item),age:0,floor:activeFloorId};
+    this.phase="loungeTo";
+    if(!this._loungeTarget(origin,approach)){
+     this.resetRoute();this.phase="working";continue;
+    }
+    return true;
    }
   }
   return false;
  }
+ _loungeModel(obj){
+  return threeFurnitureGroup?.children.find(g=>g.visible&&g.userData.object===obj);
+ }
+ _showGame(game){
+  if(!game)return;
+  this._loungeModel(game.tv)?.userData.setLoungeState?.(Number(game.screen.on));
+  const mask=(game.slots[0]?.held?1:0)|(game.slots[1]?.held?2:0);
+  this._loungeModel(game.consoleObj)?.userData.setLoungeState?.(mask);
+ }
+ _loungeTarget(from,verifiedApproach){
+  const spot=this._restSpot,{claim,near}=spot,game=claim.game;
+  const step=OfficeRest.gameStep(game);
+  // A second visitor keeps their seat at work until the TV is ready.
+  if(step==="wait"){spot.step=step;return true;}
+  let approach=verifiedApproach;
+  if(!spot.started&&this.stationHome&&!this.stationHome.roaming){
+   approach??=this._deskApproachWorld();
+   if(!approach)return false;
+   from=approach;
+  }
+  const smart=getOfficeNavRuntime()?.smart;
+  if(!smart)return false;
+  const obj=step==="seat"?claim.obj:step==="tv"?game.tv:game.consoleObj;
+  smart.releaseActor(this._navActorId);
+  const point=step==="seat"?near:smart.claimApproachWorld(this._navActorId,obj,"lounge",from,{reachableOnly:true,ttlMs:40000});
+  if(!point)return false;
+  spot.step=step;spot.age=0;spot.action=0;
+  this._navTarget=this._navPoints=this._pathSearch=null;
+  this._navGoalObject=obj;this._navGoalKind="lounge";this._navFixedApproach={x:point.x,z:point.z};
+  this.target.set(point.x,0,point.z);
+  if(!spot.started){this._beginChairExit(approach);spot.started=true;}
+  this.walkNow();
+  return true;
+ }
+ _returnFromLounge(){
+  if(!this._restSpot?.started){this.forceDock();return;}
+  if(this.phase==="loungeEntering"||this.phase==="loungeRest"){
+   this.character.position.y=0;this.walkNow();
+   this.phase="loungeExiting";this._restSpot.age=0;return;
+  }
+  this._beginChairReturn();this.phase="loungeReturning";
+ }
  _advanceLounge(dt){
   const spot=this._restSpot,main=this.character;
   if(this.phase==="loungeReturning"){
-   if(this.move(this._deskSeatWorld(),dt)){this.forceDock();this._loungeCooldown=95+Math.random()*45;}
+   if(this.travelTime>35||this.move(this._deskSeatWorld(),dt)){this.forceDock();this._loungeCooldown=95+Math.random()*45;}
    return;
   }
-  if(!spot){this._beginChairReturn();this.phase="loungeReturning";return;}
+  if(!spot||spot.floor!==activeFloorId){this.forceDock();return;}
+  const {claim}=spot,game=claim.game;
+  const valid=OfficeRest.activeSeat(claim,currentLayout())&&this._loungeModel(claim.obj)&&
+   (!game||this._loungeModel(game.tv)&&this._loungeModel(game.consoleObj));
   spot.age+=dt;
   if(this.phase==="loungeTo"){
-   if(!OfficeRest.ownsSeat(spot.claim)||spot.age>35){this._beginChairReturn();this.phase="loungeReturning";return;}
-   if(this.move(this.target,dt)){this.phase="loungeEntering";spot.age=0;this._allowOwnObjectPass=true;}
+   if(!valid||spot.age>35){this._returnFromLounge();return;}
+   if(spot.step==="wait"){
+    if(OfficeRest.gameStep(game)!=="wait"&&spot.age>=(spot.retry||0)){
+     // The first player might still own the only accessible side.
+     if(!this._loungeTarget(this._deskApproachWorld()||officeActorWorldPos(main)))spot.retry=spot.age+.5;
+    }
+    return;
+   }
+   if(!spot.action){
+    if(!this.move(this.target,dt))return;
+    if(spot.step==="seat"){
+     this.phase="loungeEntering";spot.age=0;this._allowOwnObjectPass=true;return;
+    }
+    const model=this._loungeModel(spot.step==="tv"?game.tv:game.consoleObj);
+    const center=model.getWorldPosition(new THREE.Vector3());
+    main.rotation.y=Math.atan2(center.x-main.position.x,center.z-main.position.z);
+    main.userData.state="wait";main.userData.loungeReach=true;
+    spot.action=.55;
+    return;
+   }
+   spot.action-=dt;
+   if(spot.action>0)return;
+   main.userData.loungeReach=false;
+   if(spot.step==="tv")game.screen.on=true;
+   else{
+    game.held=true;
+    main.userData.setGamepad?.(game.index);
+   }
+   this._showGame(game);
+   if(!this._loungeTarget(main.position))this._returnFromLounge();
    return;
   }
-  if(this.phase==="loungeRest"&&this.timer>0&&OfficeRest.ownsSeat(spot.claim))return;
-  if(this.phase==="loungeRest"){
-   if(OfficeRest.ownsSeat(spot.claim)){OfficeRest.applyRest(this,spot.bonus);if(this.stationHome)this.persistStationState();}
-   main.position.y=0;this.walkNow();this.phase="loungeExiting";spot.age=0;
+  if(this.phase==="loungeRest"&&this.timer>0&&valid)return;
+  if(this.phase==="loungeRest"||this.phase==="loungeEntering"&&!valid){
+   if(this.phase==="loungeRest"&&valid){
+    OfficeRest.applyRest(this,spot.bonus);
+    if(this.stationHome)this.persistStationState();
+   }
+   this._returnFromLounge();
   }
-  if(this.phase==="loungeEntering"&&!OfficeRest.ownsSeat(spot.claim)){this.walkNow();this.phase="loungeExiting";spot.age=0;}
   const exiting=this.phase==="loungeExiting",goal=exiting?spot.near:spot.seat;
-  const rt=getOfficeNavRuntime(),step=officeSeatStep(this,rt,spot.claim.obj,null,goal,Math.min(dt,.06),officeCollectActiveNavActors(this));
-  if(step==="blocked"&&spot.age>1.3){
-   if(exiting){this._beginChairReturn();this.phase="loungeReturning";}
+  const rt=getOfficeNavRuntime(),step=officeSeatStep(this,rt,claim.obj,null,goal,Math.min(dt,.06),officeCollectActiveNavActors(this));
+  if((step==="blocked"&&spot.age>1.3)||spot.age>5){
+   if(exiting)this.forceDock();
    else{this.phase="loungeExiting";spot.age=0;}
    return;
   }
   if(step!=="done")return;
-  if(exiting){this._beginChairReturn();this.phase="loungeReturning";return;}
+  if(exiting){this._returnFromLounge();return;}
   main.position.y=spot.seat.y;
   main.rotation.set(0,Math.atan2(spot.near.x-spot.seat.x,spot.near.z-spot.seat.z),0);
   main.userData.state="sit";this.phase="loungeRest";this.timer=7+Math.random()*3;
-  markOffice(this.object,spot.claim.obj.type==="lounge_pod"?"◌":"🛋","friend",main);
+  markOffice(this.object,game?"🎮":claim.obj.type==="lounge_pod"?"◌":"🛋","friend",main);
  }
  releaseCoffee(){
   this.queuedCoffee=null;
@@ -5063,7 +5150,7 @@ class OfficeCharacterController{
    this.mood=Math.max(0,Math.min(100,this.mood+simulationDt*(needPenalty?-needPenalty*.12:(this.stress>65?-.035:.025+comfort)+(this.coffeeBoost>0?.06:0))));
   }
   const brokenDesk=this.deskGroup.userData.object?.type==="desk"&&typeof sysadminIsBroken==="function"&&sysadminIsBroken(this.deskGroup.userData.object);
-  if(brokenDesk){if(this.character.parent!==this.deskGroup)this.forceDock();if(simulationDt>0)this.object.employeeSim={energy:this.energy,hunger:this.hunger,thirst:this.thirst,mood:this.mood,stress:this.stress,social:this.social,relations:this.relations,socialCooldown:this.socialCooldown,conflictCooldown:this.conflictCooldown};this.character.userData.state="idle_broken";this.character.userData.update(time);this.phase="broken";return;}
+  if(brokenDesk){if(this._restSpot||this.character.parent!==this.deskGroup)this.forceDock();if(simulationDt>0)this.object.employeeSim={energy:this.energy,hunger:this.hunger,thirst:this.thirst,mood:this.mood,stress:this.stress,social:this.social,relations:this.relations,socialCooldown:this.socialCooldown,conflictCooldown:this.conflictCooldown};this.character.userData.state="idle_broken";this.character.userData.update(time);this.phase="broken";return;}
   if(this.phase==="broken"){this.phase="working";this.timer=45+Math.random()*65;this.character.userData.state="sit";}
   if(this.stationHome&&this.phase==="working"){
    this.timer-=dt;
@@ -5226,7 +5313,13 @@ class OfficeCharacterController{
  resetRoute(){
   if(this.phase==="drinking"&&this._appliance?.machine?.parent)this._appliance.machine.userData.placeUsedCupOnSide?.();
   OfficeRest.leave(this._appliance?.ticket);this._appliance=null;
-  OfficeRest.freeSeat(this._restSpot?.claim);this._restSpot=null;
+  if(this._restSpot){
+   const {claim}=this._restSpot;
+   this.character.userData.loungeReach=false;
+   this.character.userData.setGamepad?.(null);
+   OfficeRest.freeSeat(claim);this._restSpot=null;
+   this._showGame(claim.game);
+  }
   getOfficeNavRuntime()?.smart?.releaseActor(this._navActorId);
   this._navTarget=this._navPoints=this._pathSearch=this._navGoalObject=null;
   this._navAnchorObject=this._navAnchor=this._navAnchorLocal=this._navFixedApproach=null;
@@ -5294,7 +5387,7 @@ class OfficeCharacterController{
   return this._startAppliance(this.getNeedMachineGroup?.(type),type);
  }
  startReturnNeed(){this._beginChairReturn();this.phase="needReturning";}
- startReturn(){this._beginChairReturn();this.phase="returning";}
+ startReturn(){if(this._restSpot){this._returnFromLounge();return;}this._beginChairReturn();this.phase="returning";}
  move(t,dt){
   const safeDt=Math.max(.001,Math.min(.06,Number(dt)||.016));
   const pos=this.character.position,floorOffset=activeFloorWorldOffset();
@@ -5793,7 +5886,7 @@ function createDecor3D(parent,o){const g=new THREE.Group();parent.add(g);let mod
  if(OfficeContacts.models[o.type].mount==="edge"){
   model=o.type==="entrance_door"?DecorModels.createEntranceDoor(1):catalogModel(o.type);g.userData.updateDoor=model.userData.updateDoor;
  }
- else {model=catalogModel(o.type);g.userData.sway=model.userData.sway;}
+ else {model=catalogModel(o.type);g.userData.sway=model.userData.sway;g.userData.setLoungeState=model.userData.setLoungeState;}
 if(model){g.add(model);if(isDoorWallType(o.type)){g.userData.doorLeaf=model.userData.doorLeaf;g.userData.hingePivot=model.userData.hingePivot;g.userData.modularDoorSystem=true;}}g.userData.object=o;const rot=(Number(o.rot)||0)*Math.PI/2;if(isWallDecorType(o.type)){const p=decorEdgePosition(o);g.position.set(p.x,OfficeContacts.FLOOR_Y,p.z);g.rotation.y=rot;}else if(o.type==="entrance_door"){g.position.set(Number(o.posX??o.x)||0,Number(o.posY)||0,Number(o.posZ??o.y)||0);g.rotation.y=Number(o.rotationY??rot);}else if(o.type.startsWith("painting_")){g.position.set(Number(o.posX??(o.x+.5)),Number(o.posY)||0.78,Number(o.posZ??(o.y+.5)));g.rotation.y=Number(o.rotationY??rot);}else{const b=objectPlacementBounds(o)||{x:Number(o.x)||0,y:Number(o.y)||0,w:1,h:1};g.position.set(Number(o.posX??(b.x+b.w/2)),OfficeContacts.FLOOR_Y,Number(o.posZ??(b.y+b.h/2)));g.rotation.y=Number(o.rotationY??rot);}return g;}
 let threeAgencyStaffModels=[],threeBranchStaffModels=[];
 function createAgencyStaffBadge(role){
@@ -12319,7 +12412,7 @@ class SysadminRepairController{
   if(urgent&&guide.phase!=="returning"&&guide.phase!=="needReturning"&&guide.phase!=="loungeReturning"&&guide.phase!=="loungeExiting"){
    if(guide.phase==="loungeRest"||guide.phase==="loungeEntering"){
     // Exit the booth along its own corridor before handing back to repair navigation.
-    guide.character.position.y=0;guide.walkNow();guide.phase="loungeExiting";guide._restSpot.age=0;
+    guide._returnFromLounge();
    }else{
     guide.character.userData.setHasCup?.(false);guide.character.userData.setHasFood?.(false);
     guide.startReturn();
@@ -12412,7 +12505,7 @@ rebuildThreeScene=function(){
  const officePreserveWrapper=function(){
   const activeObjects=new Set(currentLayout());
   // Tickets and seats refer to old scene meshes, so stop these visits before capturing rigs.
-  for(const c of threeOfficeControllers.values())if(c._appliance||c._restSpot)c.forceDock();
+  for(const c of threeOfficeControllers.values())if(c._appliance||c._restSpot||c.phase==="loungeReturning")c.forceDock();
   for(const c of sysadminControllers.values())if(c.phase==="staffBreak"){c._restGuide?.persistStationState();c.forceDock();}
   // Walking actors can be parented directly to the scene. Retire actors from the previous floor before rebuilding.
   threeOfficeControllers.forEach((controller,object)=>{if(activeObjects.has(object))return;const actor=controller.character;if(actor?.parent===threeScene){threeScene.remove(actor);disposeThreeTree(actor);}threeOfficeControllers.delete(object);});

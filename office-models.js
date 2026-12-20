@@ -22,14 +22,17 @@ window.OfficeModels = (() => {
    for(let i=0;i<4;i++){const j=(i+1)%4;quad(p(i,-1),p(j,-1),p(j,1),p(i,1),color)}
    for(const t of [-1,1])quad(p(0,t),p(1,t),p(2,t),p(3,t),color);
   }
-  function finish(){
+  function geometry(){
    const geo=new THREE.BufferGeometry();
    geo.setAttribute('position',new THREE.Float32BufferAttribute(vertices,3));
    geo.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));geo.computeVertexNormals();
-   const mesh=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({vertexColors:true,side:THREE.DoubleSide,roughness:.65}));
+   return geo;
+  }
+  function finish(){
+   const mesh=new THREE.Mesh(geometry(),new THREE.MeshStandardMaterial({vertexColors:true,side:THREE.DoubleSide,roughness:.65}));
    parent.add(mesh);return mesh;
   }
-  return {tri,quad,box,drum,finish};
+  return {tri,quad,box,drum,geometry,finish};
  }
  const designs={
   invest_terminal:[brass,'gold'],trade_terminal:[mint,'market'],security:[sky,'camera'],itsec:[mint,'lock'],
