@@ -4,6 +4,8 @@
 <script src="./ads-config.js?v=66572"></script>
 <script async src="https://sad.adsgram.ai/js/sad.min.js"></script>
 <script src="./adsService.js?v=bp3"></script>
+<script src="./board-pass.js"></script>
+<script src="./board-roof.js"></script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#091321">
@@ -1098,7 +1100,9 @@ body.tower-overview-active #threeRoom{z-index:40!important;display:block!importa
 </head>
 <body><button id="officeTools" type="button" aria-controls="officeQuickActions" aria-expanded="false" aria-label="Быстрые действия"></button>
 <button type="button" id="officeZoom" aria-label="Приблизить сотрудников" aria-pressed="false"></button>
-<div id="officeFloatingRewards" class="office-floating-rewards" aria-hidden="true"></div><div class="top-hud glass" id="topHud"><div class="hud-head"><div class="hud-brand">КОРПОРАТИВНЫЙ НЕБОСКРЁБ<b id="hudPlayer">Директор</b></div><div class="hud-floor" id="hudFloor">ВАШ ОФИС · ГАРАЖ · 5×5</div><button id="towerOverviewOpen" type="button" aria-label="Показать гараж" hidden>🚗 Гараж</button><button id="devButton" type="button" aria-label="Открыть режим разработчика">🛠 Dev</button></div><div class="hud-stats" id="hudStats"></div><div class="hud-synergy-line" id="hudSynergyLine" role="button" aria-label="Уют и сеты этажа" tabindex="0">Комфорт 0% · Синергия +0% · Среда: Стартовый минимум</div><div class="goal-line" id="directorGoal"><div class="goal-copy"><b>Цель директора</b> · Развивайте этаж<div class="goal-progress"><i id="goalFill"></i></div></div><button id="goalToggle" type="button">Цель</button></div></div><div class="floor-actions" id="floorActions"><button class="build" id="openShop">🔨 Строить</button><button id="moveBtn">↔ Переместить</button><button id="quickSell">💰 Продать</button><button id="dealTap" type="button" aria-label="Заключить сделку"><strong>Сделка</strong><small id="dealAmount"></small><i><em id="dealEnergy"></em></i></button><button type="button" id="dealUp" aria-label="Улучшения сделки">⚡</button></div>
+<div id="officeFloatingRewards" class="office-floating-rewards" aria-hidden="true"></div><div class="top-hud glass" id="topHud"><div class="hud-head"><div class="hud-brand">КОРПОРАТИВНЫЙ НЕБОСКРЁБ<i id="boardAvatar" aria-hidden="true"></i><em id="boardLabel">BOARD</em><b id="hudPlayer">Директор</b></div><div class="hud-floor" id="hudFloor">ВАШ ОФИС · ГАРАЖ · 5×5</div><button id="towerOverviewOpen" type="button" aria-label="Показать гараж" hidden>🚗 Гараж</button><button id="devButton" type="button" aria-label="Открыть режим разработчика">🛠 Dev</button></div><div class="hud-stats" id="hudStats"></div><div class="hud-synergy-line" id="hudSynergyLine" role="button" aria-label="Уют и сеты этажа" tabindex="0">Комфорт 0% · Синергия +0% · Среда: Стартовый минимум</div><div class="goal-line" id="directorGoal"><div class="goal-copy"><b>Цель директора</b> · Развивайте этаж<div class="goal-progress"><i id="goalFill"></i></div></div><button id="goalToggle" type="button">Цель</button></div></div><div class="floor-actions" id="floorActions"><button class="build" id="openShop">🔨 Строить</button><button id="moveBtn">↔ Переместить</button><button id="quickSell">💰 Продать</button><button id="dealTap" type="button" aria-label="Заключить сделку"><strong>Сделка</strong><small id="dealAmount"></small><i><em id="dealEnergy"></em></i></button><button type="button" id="dealUp" aria-label="Улучшения сделки">⚡</button></div>
+<button type="button" id="boardOpen" aria-label="Board Pass · Совет директоров"></button>
+<dialog id="boardCard" aria-label="Совет директоров"></dialog>
 <button type="button" id="bonusDrop" hidden><span></span><small></small></button>
 <div id="boostClock" hidden></div>
 <dialog id="gapOffer"><b>До покупки один шаг</b><button id="gapAd" data-reward="gap"></button><button id="gapCancel">Позже</button></dialog>
@@ -1429,7 +1433,7 @@ window.addEventListener("unhandledrejection",function(e){showOfficeFatal("Unhand
 ;
 })();
 </script>
-<script src="./economy-config.js?v=polish4"></script>
+<script src="./economy-config.js?v=polish4-bp"></script>
 <script src="./building-floors.js?v=20261219-polish-v6"></script>
 <script src="./office-events.js"></script>
 <script src="./tower-battles.js?v=20261219-elo-v2"></script>
@@ -1441,7 +1445,7 @@ window.addEventListener("unhandledrejection",function(e){showOfficeFatal("Unhand
 <script src="./ipoSystem.js?v=20261219-qa"></script>
 <script src="./clanSystem.js?v=clan-system-3"></script>
 <script src="./cityMapSystem.js?v=20261215-holding-economy-v2"></script>
-<script src="./endgame-ui.js?v=ipo-clans-6"></script>
+<script src="./endgame-ui.js?v=ipo-clans-6-bp"></script>
 <script src="./office-clans-client.js?v=clan-sync-4"></script>
 <script src="./tower-customization.js?v=20261219-architecture-depth-bp"></script>
 <script src="./office-systems.js?v=6"></script>
@@ -3245,7 +3249,18 @@ function officeClothingTexture(kind,styleIndex){
  const canvas=document.createElement("canvas");canvas.width=128;canvas.height=128;
  const ctx=canvas.getContext("2d");ctx.fillStyle="#ffffff";ctx.fillRect(0,0,128,128);
  ctx.lineCap="round";ctx.lineJoin="round";
- if(kind==="shirt"){
+ if(kind==="board"){
+  ctx.fillStyle="#262933";ctx.fillRect(0,0,128,128);
+  const piece=(fill,points)=>{
+   ctx.fillStyle=fill;ctx.beginPath();
+   for(const [x,y] of points)ctx.lineTo(x,y);
+   ctx.closePath();ctx.fill();
+  };
+  piece("#fff1da",[[35,0],[93,0],[64,78]]);
+  piece("#e4ab45",[[49,9],[79,9],[70,26],[76,68],[64,85],[52,68],[58,26]]);
+  for(const sign of [-1,1])piece("#454751",[[64+sign*25,0],[64+sign*46,16],[64+sign*28,28],[64+sign*38,36],[64,93]]);
+  ctx.fillStyle="#ffcc6d";ctx.fillRect(87,48,20,6);ctx.fillRect(61,101,6,6);
+ }else if(kind==="shirt"){
   ctx.strokeStyle="rgba(25,35,48,.58)";ctx.lineWidth=3;
   if(styleIndex===0||styleIndex===2||styleIndex===4){
    // Tailored shirt: collar, button placket, cuffs and breast pocket are painted directly on the body texture.
@@ -3311,10 +3326,16 @@ function createOfficeCharacter({isBoss=false,variantIndex=0}={}){
  const cup=new THREE.Group();cup.position.set(0,-.045,.055);cup.visible=false;cup.add(new THREE.Mesh(new THREE.CylinderGeometry(.028,.023,.06,12),white));const liquid=new THREE.Mesh(new THREE.CylinderGeometry(.024,.024,.004,12),mat(0x3b1f0e));liquid.position.y=.027;cup.add(liquid);cup.position.set(0,-.012,.03);right.hand.add(cup);const food=new THREE.Group();food.position.set(0,-.045,.065);food.visible=false;const bun=new THREE.Mesh(new THREE.SphereGeometry(.035,10,8),mat(0xd97706));bun.scale.set(1,.65,.9);food.add(bun);const filling=new THREE.Mesh(new THREE.BoxGeometry(.052,.012,.045),mat(0x7c2d12));filling.position.y=-.012;food.add(filling);food.position.set(0,-.01,.028);right.hand.add(food);
  const leg=x=>{const hip=new THREE.Group();hip.position.set(x,-rigSize.hipOffset,0);pelvis.add(hip);box(hip,.055,.13,.055,pantsFront,0,-.06,0);const knee=new THREE.Group();knee.position.y=-rigSize.leg;hip.add(knee);box(knee,.05,.13,.05,pantsFront,0,-.06,0);const foot=new THREE.Group();foot.position.y=-rigSize.leg;knee.add(foot);box(foot,.054,rigSize.shoeHeight,.08,shoe,0,-rigSize.shoeOffset,.015);return{hip,knee,foot};},legs=[leg(-.048),leg(.048)];
  root.userData.state="sit";root.userData.isBoss=isBoss;root.userData.phase=variantIndex*1.9;root.userData.rig={pelvis,torso,neck,head,left,right,legs};root.userData.setClothing=({shirt=clothingShirtColor,pants=clothingPantsColor,styleIndex:nextStyle=clothingStyleIndex}={})=>{clothingShirtColor=shirt;clothingPantsColor=pants;clothingStyleIndex=((nextStyle%5)+5)%5;const applyFabric=(material,color,kind)=>{
-   material.color.setHex(color);material.map=officeClothingTexture(kind,clothingStyleIndex);material.needsUpdate=true;
+   const premium=typeof boardActive==="function"&&boardActive();
+   root.userData.boardSuit=premium;
+   tie.color.setHex(premium?0xe9b057:0xb91c1c);
+   material.color.setHex(premium?(kind==="shirt"?0xffffff:0x21242c):color);
+   material.map=premium&&kind==="shirt"?officeClothingTexture("board",0):officeClothingTexture(kind,clothingStyleIndex);
+   material.needsUpdate=true;
   };
   applyFabric(shirtFront,clothingShirtColor,"shirt");applyFabric(pantsFront,clothingPantsColor,"pants");
  };
+if(typeof boardActive==="function"&&boardActive())root.userData.setClothing();
 root.userData.setShirtColor=color=>root.userData.setClothing({shirt:color});root.userData.setHasCup=v=>{cup.visible=!!v;if(v)food.visible=false;if(pen)pen.visible=!v&&!food.visible&&root.userData.state==="sit";};root.userData.setHasFood=v=>{food.visible=!!v;if(v)cup.visible=false;if(pen)pen.visible=!v&&!cup.visible&&root.userData.state==="sit";};
  root.userData.update=t=>{const st=root.userData.state,p=root.userData.phase;if(root.userData.lastState!==st){root.userData.lastState=st;root.userData.stateStarted=t;}if(st==="sit"){pelvis.position.y=.03;torso.rotation.x=(isBoss?.14:.08)+.018*Math.cos(t*2+p);if(isBoss){const w=Math.sin(t*9+p),line=t*.4%1;left.shoulder.rotation.set(-.88,.15,0);left.elbow.rotation.x=-1.02;right.shoulder.rotation.set(-1.34+line*.025,-.12+w*.02,0);right.elbow.rotation.set(-.94,w*.035,0);head.rotation.set(.18,Math.sin(t*.8)*.12,0);}else{const v=t*10+p;left.shoulder.rotation.set(-1.04+Math.sin(v)*.035,.12,0);left.elbow.rotation.x=-.91+Math.cos(v)*.05;right.shoulder.rotation.set(-1.06+Math.cos(v*1.1)*.035,-.12,0);right.elbow.rotation.x=-.91+Math.sin(v*1.1)*.05;head.rotation.set(.1,Math.sin(t*1.1+p)*.08,0);}if(pen)pen.visible=!cup.visible;}else if(st==="talk"){pelvis.position.y=OfficeContacts.HIP;torso.rotation.x=.02+Math.sin(t*2.1+p)*.035;const v=t*3.4+p;left.shoulder.rotation.set(-.48+Math.sin(v)*.12,.12,.02);left.elbow.rotation.x=-.72+Math.cos(v)*.10;right.shoulder.rotation.set(-.52+Math.cos(v*1.1)*.12,-.12,-.02);right.elbow.rotation.x=-.68+Math.sin(v*1.1)*.10;head.rotation.set(.04+Math.sin(t*1.4+p)*.025,Math.sin(t*1.8+p)*.13,0);if(pen)pen.visible=false;}else if(st==="listen"){pelvis.position.y=OfficeContacts.HIP;torso.rotation.x=-.018+Math.sin(t*1.35+p)*.018;const v=t*2.15+p;left.shoulder.rotation.set(-.34+Math.sin(v*.7)*.035,.10,.015);left.elbow.rotation.x=-.52+Math.sin(v)*.035;right.shoulder.rotation.set(-.36+Math.cos(v*.72)*.04,-.10,-.015);right.elbow.rotation.x=-.54+Math.cos(v*.9)*.035;head.rotation.set(.015+Math.sin(t*1.1+p)*.025,Math.sin(t*1.25+p)*.075,0);if(pen)pen.visible=false;}else if(st==="present"){pelvis.position.y=OfficeContacts.HIP;torso.rotation.x=.015+Math.sin(t*1.8+p)*.025;const v=t*2.7+p;left.shoulder.rotation.set(-.42+Math.sin(v)*.08,.12,.02);left.elbow.rotation.x=-.62+Math.cos(v)*.07;right.shoulder.rotation.set(-.18+Math.max(0,Math.sin(v*.72))*.48,-.16,-.06);right.elbow.rotation.x=-.38-Math.max(0,Math.sin(v*.72))*.48;head.rotation.set(.035+Math.sin(t*1.2+p)*.025,Math.sin(v*.55)*.055,0);if(pen)pen.visible=false;}else if(st==="meeting_present"){pelvis.position.y=.03;torso.rotation.x=.025+Math.sin(t*1.8+p)*.02;const v=t*2.7+p;left.shoulder.rotation.set(-1.58+Math.sin(v)*.045,.12,.02);left.elbow.rotation.x=-.52+Math.cos(v)*.045;right.shoulder.rotation.set(-1.48+Math.max(0,Math.sin(v*.72))*.12,-.16,-.06);right.elbow.rotation.x=-.48-Math.max(0,Math.sin(v*.72))*.12;head.rotation.set(.035+Math.sin(t*1.2+p)*.025,Math.sin(v*.55)*.055,0);if(pen)pen.visible=false;}else if(st==="meeting_listen"){pelvis.position.y=.03;torso.rotation.x=-.012+Math.sin(t*1.25+p)*.012;const v=t*1.55+p;left.shoulder.rotation.set(-1.48+Math.sin(v*.7)*.018,.10,.015);left.elbow.rotation.x=-.42+Math.sin(v)*.018;right.shoulder.rotation.set(-1.46+Math.cos(v*.72)*.02,-.10,-.015);right.elbow.rotation.x=-.44+Math.cos(v*.9)*.02;head.rotation.set(-.025+Math.sin(v*.45)*.018,Math.sin(v*.55)*.045,0);if(pen)pen.visible=false;}else if(st==="meeting_tablet"){pelvis.position.y=.03;torso.rotation.x=.075+Math.sin(t*1.7+p)*.018;const v=t*7.2+p;if(root.userData.meetingHands){root.userData.meetingHands[0].position.y=-.105+Math.max(0,Math.sin(v*1.7))*.009;root.userData.meetingHands[1].position.y=-.105+Math.max(0,Math.sin(v*1.7+Math.PI))*.009;}left.shoulder.rotation.set(-1.68+Math.sin(v)*.025,.10,.025);left.elbow.rotation.x=-.48+Math.cos(v)*.035;right.shoulder.rotation.set(-1.68+Math.cos(v*1.08)*.025,-.10,-.025);right.elbow.rotation.x=-.48+Math.sin(v*1.08)*.04;head.rotation.set(.24+Math.sin(v*.22)*.025,Math.sin(v*.35+p)*.035,0);if(pen)pen.visible=false;}else if(st==="meeting_review"){pelvis.position.y=.03;torso.rotation.x=.045+Math.sin(t*1.25+p)*.018;const v=t*1.8+p;if(root.userData.meetingHands){root.userData.meetingHands[1].position.z=.015+Math.max(0,Math.sin(v*.8))*.018;root.userData.meetingHands[1].rotation.x=Math.sin(v*.8)*.10;}left.shoulder.rotation.set(-1.62+Math.sin(v)*.025,.12,.02);left.elbow.rotation.x=-.46+Math.cos(v)*.03;right.shoulder.rotation.set(-1.48+Math.max(0,Math.sin(v*.8))*.10,-.12,-.04);right.elbow.rotation.x=-.48-Math.max(0,Math.sin(v*.8))*.10;head.rotation.set(.13+Math.sin(v*.55)*.025,Math.sin(v*.42)*.07,0);if(pen)pen.visible=false;}else if(st==="meeting_note"){pelvis.position.y=.03;torso.rotation.x=.10+Math.sin(t*2.4+p)*.015;const v=t*5.8+p;if(root.userData.meetingHands){root.userData.meetingHands[1].position.y=-.105+Math.max(0,Math.sin(v*2.1))*.012;root.userData.meetingHands[1].rotation.z=Math.sin(v*2.1)*.12;}left.shoulder.rotation.set(-1.62+Math.sin(v*.45)*.02,.10,.015);left.elbow.rotation.x=-.48;right.shoulder.rotation.set(-1.68+Math.sin(v)*.025,-.12,-.025);right.elbow.rotation.x=-.50+Math.cos(v)*.035;head.rotation.set(.28+Math.sin(v*.3)*.018,Math.sin(v*.25)*.025,0);if(pen)pen.visible=false;}else if(st==="reception_work"){pelvis.position.y=OfficeContacts.HIP;torso.rotation.x=.025+Math.sin(t*1.2+p)*.012;const v=t*5.8+p;left.shoulder.rotation.set(-.62+Math.sin(v)*.07,.10,.04);left.elbow.rotation.x=-.72+Math.cos(v)*.10;right.shoulder.rotation.set(-.64+Math.cos(v*1.13)*.08,-.10,-.04);right.elbow.rotation.x=-.76+Math.sin(v*1.13)*.12;head.rotation.set(.08+Math.sin(t*.8+p)*.025,Math.sin(t*.65+p)*.07,0);if(pen)pen.visible=false;}else if(st==="manager_work"){pelvis.position.y=.03;torso.rotation.x=.07+Math.sin(t*1.35+p)*.018;const v=t*7.4+p;left.shoulder.rotation.set(-1.48+Math.sin(v)*.035,.12,.015);left.elbow.rotation.x=-.52+Math.max(0,Math.sin(v*1.15))*.08;right.shoulder.rotation.set(-1.50+Math.cos(v*1.07)*.035,-.12,-.015);right.elbow.rotation.x=-.54+Math.max(0,Math.sin(v*1.07+1.1))*.08;head.rotation.set(.14+Math.sin(t*.9+p)*.025,Math.sin(t*.7+p)*.07,0);if(pen)pen.visible=false;}else if(st==="work_sit"){pelvis.position.y=.03;torso.rotation.x=.08+Math.sin(t*1.5+p)*.025;const v=t*7+p;left.shoulder.rotation.set(-1.04+Math.sin(v)*.1,.12,0);left.elbow.rotation.x=-.92+Math.cos(v)*.14;right.shoulder.rotation.set(-1.05+Math.cos(v*1.1)*.1,-.12,0);right.elbow.rotation.x=-.91+Math.sin(v*1.1)*.14;head.rotation.set(.12+Math.sin(t*1.3+p)*.035,Math.sin(t*.8+p)*.08,0);if(pen)pen.visible=false;}else if(st==="work_analyst"||st==="work_account"||st==="work_trader"||st==="work_creative"||st==="work_producer"||st==="work_lead"){
  pelvis.position.y=OfficeContacts.HIP;
@@ -6731,6 +6752,16 @@ function towerBuildOverview(mainStack=false,overviewMode=towerOverviewMode,inclu
   freezeThreeStaticTransforms(roofArchitectureDetails);
  }
  freezeThreeStaticTransforms(roofGroup);
+ let boardRoof=null;
+ root.userData.syncBoardRoof=()=>{
+  if(boardRoof){root.remove(boardRoof);disposeThreeTree(boardRoof);boardRoof=null;}
+  if(mainStack||isGarageOverview||!floors.length||!boardActive())return;
+  const last=floors[floors.length-1];
+  boardRoof=window.createBoardRoof(THREE,root,floorSizeFor(last),
+   (floors.length-1)*FLOOR_SPACING+FLOOR_WALL_HEIGHT+.11,Number(last.id)===5,state.towerSkinId||"standard",
+   ()=>!cityReducedMotion()&&threeRenderer.getPixelRatio()<=2&&(navigator.hardwareConcurrency||4)>=4);
+ };
+ root.userData.syncBoardRoof();
  root.userData.updateArchitecture=(skinId)=>{
   const style=CORPORATE_TOWER_STYLE,selected=["standard","cyberpunk","golden","biotech","citadel"].includes(skinId)?skinId:"standard";
   const setMaterialColor=(materials,color,emissiveColor)=>{
@@ -6797,6 +6828,7 @@ function towerBuildOverview(mainStack=false,overviewMode=towerOverviewMode,inclu
    towerArchitectureProfile=buildTowerArchitectureProfile();
   }
   if(!mainStack&&cityLight)cityLight.apply(root,cityEvening);
+  root.userData.syncBoardRoof();
   root.userData.archStats=measureTowerArchStats();
   root.updateMatrixWorld(true);
   towerOverviewShadowReady=false;
@@ -6818,6 +6850,7 @@ function towerBuildOverview(mainStack=false,overviewMode=towerOverviewMode,inclu
  root.userData.archStats=measureTowerArchStats();
  root.userData.animate=now=>{
   if(cityReducedMotion())return;
+  boardRoof?.userData.fly(now);
   if(cityEnvironment&&cityEnvironment.update){try{cityEnvironment.update(now);}catch(cityError){console.warn("Office City traffic animation stopped safely.",cityError);cityEnvironment.update=null;}}
   for(let index=0;index<animationWorkers.length;index++){
    const w=animationWorkers[index],t=now*2.6+w.phase;
@@ -10245,7 +10278,7 @@ function renderTop(){
   const score=cyclesMode?String(p.cycles)+" IPO":leagueMode?p.rating+" ELO":p.prestige+" ★";
   const inspect=p.isOwn?"":'<button class="inspect" data-inspect="'+escapeHtml(p.id)+'">Перейти в офис игрока</button>';
   const challenge="";
-  return '<div class="player"><div class="rank">#'+(i+1)+'</div><div><b>'+(p.isOwn?"★ ":"")+escapeHtml(p.nick)+'</b>'+(!leagueMode&&!cyclesMode?'<span class="cycleBadge">↻ '+p.cycles+' IPO</span>':'')+'<small>'+details+freshLabel+'</small>'+inspect+challenge+'</div><div class="score">'+score+'</div></div>';
+  return '<div class="player" data-board-user="'+escapeHtml(p.id)+'"><div class="rank">#'+(i+1)+'</div><div><b>'+(p.isOwn?"★ ":"")+escapeHtml(p.nick)+'</b>'+(!leagueMode&&!cyclesMode?'<span class="cycleBadge">↻ '+p.cycles+' IPO</span>':'')+'<small>'+details+freshLabel+'</small>'+inspect+challenge+'</div><div class="score">'+score+'</div></div>';
  }).join("")||'<div class="empty-note">'+(leagueMode?"Пока нет свежих директоров в PvP-лиге. Переключись в соревновательный режим и обнови профиль.":"Пока нет игроков.")+'</div>';
 }
 function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
@@ -11664,6 +11697,11 @@ officeEndgameUI=window.OfficeEndgameUI.create({
 officeClanUI=window.OfficeEndgameUI.create({
  root:$("officeEndgameClan"),mode:"clan",ipo:officeEndgameIpo,clans:officeEndgameClans,map:officeEndgameMap,services:endgameServices
 });
+window.OfficeBoard.attach({ads,tg,player,playerId,active:boardActive,onChange(){
+ threeScene?.traverse(node=>{if(node.userData?.rig&&node.userData.setClothing)node.userData.setClothing();});
+ towerOverviewGroup?.userData.syncBoardRoof?.();
+ requestThreeRender();
+}});
 if(officeClanCloud?.isAvailable()){
  window.__officeCloudRestoreReady.then(async()=>{
   try{await syncPlayer(false);await officeClanCloud.refresh(true);}
@@ -13611,6 +13649,7 @@ body.tower-battle-open #officeRepairCoach{display:none!important}
 
 <link rel="stylesheet" href="./office-team.css?v=qa10">
 <link rel="stylesheet" href="./office-ads.css?v=bp2">
+<link rel="stylesheet" href="./board-pass.css">
 <link rel="stylesheet" href="./tower-battle.css?v=5">
 <style id="office-economy-shop-badge-v1">
 #shop .item{position:relative!important;height:auto!important;min-height:112px!important}

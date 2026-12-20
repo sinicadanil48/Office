@@ -131,14 +131,30 @@ async function scenario(){
  activeVip.expires=Date.now()-1;updateVipHint();updateVip3DMarker(2);
  if(!vipHint.hidden||threeVipMarker||badge.parent)throw Error("VIP cleanup");
  activeVip=null;
+ const open=$("boardOpen").getBoundingClientRect();
+ if(!open.width||open.left<$("officeZoom").getBoundingClientRect().right||open.right>$("officeLift").getBoundingClientRect().left)throw Error("Board launcher "+JSON.stringify(open));
+ await $("boardOpen").onclick();
+ if(!$("boardCard").open||!$("bpSerial").textContent.includes("ПРЕВЬЮ"))throw Error("Board preview");
+ $("boardClose").click();
+ let membership={number:10001,joined:new Date().toISOString(),deadline:performance.now()+86400000,until:new Date(Date.now()+86400000).toISOString()};
+ Object.defineProperty(ads,"member",{get:()=>membership});
+ refreshAdUI();
+ if(!document.body.classList.contains("bp-active")||!threeWorkerGroups.get(pc)?.userData.character?.userData.boardSuit)throw Error("Board uniform");
+ if(companyDynamicObjectCost("desk")!==regularObjectCost("desk")||companyDynamicObjectCost("plant_palm")!==Math.ceil(regularObjectCost("plant_palm")*.9))throw Error("Board prices");
+ await $("boardOpen").onclick();
+ if(!$("bpSerial").textContent.includes("10001"))throw Error("Board membership");
+ $("boardClose").click();
  stopCameraMotion();switchBuildingFloor(2);
  for(let i=0;i<3;i++){
   switchBuildingFloor(1);capture('office');
   openTowerOverview();capture('city');
+  if(!towerOverviewGroup.getObjectByName("BoardHelicopter"))throw Error("Board roof");
   closeTowerOverview();capture('back');
   switchBuildingFloor(2);capture('second');
  }
  switchBuildingFloor(1);stopThreeRenderLoop();
+ membership=null;refreshAdUI();
+ if(document.body.classList.contains("bp-active")||threeWorkerGroups.get(pc)?.userData.character?.userData.boardSuit)throw Error("Board expiry");
  for(const type of ['coffee','watercooler','foodmachine'])for(let rot=0;rot<4;rot++){
   const desk=obj('desk',1,2);
   state.layout=[desk,obj(type,4,2,rot)];rebuildThreeScene();
