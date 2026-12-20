@@ -14,7 +14,7 @@ const types=Array.from(html.matchAll(/data-type="([^"]+)" data-category="/g),m=>
 const {bounds,models,SEAT}=OfficeContacts;
 const near=(x,y,msg)=>assert.ok(Math.abs(x-y)<1e-5,msg+' '+x+' vs '+y);
 test('catalog, builders and contacts have exactly the same keys',()=>{
- assert.equal(types.length,36);
+ assert.equal(types.length,40);
  for(const map of [models,OfficeCatalog.builders])assert.deepEqual(Object.keys(map).sort(),[...types].sort());
 });
 function release(g){

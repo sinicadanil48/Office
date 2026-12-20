@@ -52,6 +52,12 @@
     foodmachine: Object.freeze({ baseCost: 4400, growthRate: 1.20, baseIncome: 0, prestige: 0 }),
     watercooler: Object.freeze({ baseCost: 2200, growthRate: 1.20, baseIncome: 0, prestige: 0 }),
 
+    // Lounge furniture is bought once per placement; no passive income.
+    lounge_sofa: Object.freeze({ baseCost: 4800, growthRate: 1.12, baseIncome: 0, prestige: 0 }),
+    lounge_tv: Object.freeze({ baseCost: 9900, growthRate: 1.12, baseIncome: 0, prestige: 0 }),
+    lounge_console: Object.freeze({ baseCost: 5500, growthRate: 1.12, baseIncome: 0, prestige: 0 }),
+    lounge_pod: Object.freeze({ baseCost: 3500, growthRate: 1.12, baseIncome: 0, prestige: 0 }),
+
     // Partitions & doors (gentler scaling)
     wall_partition: Object.freeze({ baseCost: 1200, growthRate: 1.08, baseIncome: 0, prestige: 0 }),
     wall_partition_small: Object.freeze({ baseCost: 750, growthRate: 1.08, baseIncome: 0, prestige: 0 }),
