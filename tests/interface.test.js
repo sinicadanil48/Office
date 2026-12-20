@@ -405,7 +405,7 @@ assert.ok(!html.includes("function addWallSconce(") && !html.includes("addWallSc
 assert.ok(!html.includes("horizontal(w.bottom+w.height-.025,.05,floorId>=4?accentMat:frameMat)") && !html.includes("rail(w.center,w.bottom+w.height-.060,w.width,.035,.11,accent)"), "The upper decorative window trim rails must be removed from tower and editable room facades");
 
 assert.ok(html.includes('id="leaderboardModes"') && html.includes('data-leaderboard-mode="league"'), "The directors page must expose a dedicated ELO league leaderboard");
-assert.ok(html.includes('const leagueMode=leaderboardMode==="league"') && html.includes('score:leagueMode?rating:'), "The leaderboard must sort by ELO separately from corporate prestige");
+assert.ok(html.includes('const leagueMode=leaderboardMode==="league"') && html.includes('officeCloudRequest("standings",{ranking:mode})') && cloudSource.includes('office_company_standings'), "The leaderboard must sort by ELO separately from corporate prestige");
 assert.ok(cloudSource.includes('.eq("mode", "compete")') && cloudSource.includes('.gte("updated_at", cutoff)') && cloudSource.includes('.order("updated_at", { ascending: false }).limit(500)'), "League ranking must load fresh competing profiles independently of prestige top 50");
 
 const threeVersionMatches = [...html.matchAll(/three@([0-9]+)[.]([0-9]+)[.]([0-9]+)/g)];
@@ -779,3 +779,6 @@ assert.ok(html.includes('function officeShowConstructionPulse(object)')&&html.in
 assert.ok(html.includes('if(needsSmallOffice(OfficeBuildingFloors.nextPlan(buildingFloors,gridSize)))'));
 assert.ok(html.includes('function cyberTick(){\n if(state.viewing){cyberHideModal();return;}'));
 assert.ok(html.slice(html.lastIndexOf('function openTowerBattleMode()')).split('go("floor")')[0].includes('!towerBattleCanFightFromFloor()'));
+
+assert.ok(html.includes('id="leaderboardSelf"') && html.includes('standings.ownRank') && html.includes('standings.players.slice(0,50)'), "The player must keep an exact separate place after the top fifty");
+assert.ok(html.includes("rank-podium") && html.includes("gold") && html.includes('ctx.fillText("VIP",192,51)') && html.includes('officeBoardTorsoBox:officeUniformBox'), "Board Pass has a rear gold VIP plate and does not replace podium labels");

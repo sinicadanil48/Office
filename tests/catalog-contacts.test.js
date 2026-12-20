@@ -82,8 +82,8 @@ for(const size of [5,7])test('rotated access, move and sale on '+size*2+' cells'
 });
 function rigFactory(settings){
  const source=html.slice(html.indexOf('const officeWorkRate='),html.indexOf('const OFFICE_CORPORATE_UNIFORMS='));
- const make=new Function('officeUnitBox','officeUniformBox','officeClothingTexture','officeSettings',source+';return createOfficeCharacter')(
-  new THREE.BoxGeometry(),new THREE.BoxGeometry(),()=>null,settings);
+ const make=new Function('officeUnitBox','officeUniformBox','officeBoardTorsoBox','officeClothingTexture','officeSettings',source+';return createOfficeCharacter')(
+  new THREE.BoxGeometry(),new THREE.BoxGeometry(),new THREE.BoxGeometry(),()=>null,settings);
  return make;
 }
 test('rig feet meet the floor in seated and standing poses',()=>{

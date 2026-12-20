@@ -4,7 +4,7 @@
 <script src="./ads-config.js?v=66572"></script>
 <script async src="https://sad.adsgram.ai/js/sad.min.js"></script>
 <script src="./adsService.js?v=offline-ad2"></script>
-<script src="./board-pass.js?v=8"></script>
+<script src="./board-pass.js?v=vip-standing-1"></script>
 <script src="./board-roof.js"></script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
@@ -1176,6 +1176,10 @@ body.tower-overview-active #threeRoom{z-index:40!important;display:block!importa
   <button type="button" data-leaderboard-mode="cycles">Перерождения</button>
  </div>
  <div class="panel leaderboard-panel" id="leaderboard"></div>
+ <aside class="panel leaderboard-self" id="leaderboardSelf" aria-label="Твоя позиция в рейтинге">
+  <div><small>ТВОЁ МЕСТО</small><span id="leaderboardSelfName">Твоя компания</span></div>
+  <div class="leaderboard-self-position"><strong id="leaderboardSelfRank" aria-live="polite">—</strong><small id="leaderboardSelfTotal"></small></div>
+ </aside>
 </section>
 <section class="page modal-page" id="page-office">
  <div class="section-head"><h2>Игрок</h2><span>ПРОФИЛЬ · РАЗВИТИЕ · ЛИГА</span></div>
@@ -1602,6 +1606,7 @@ function snapshotStamp(local){
  return Number.isFinite(value)&&value>=0&&value<=Date.now()?value:0;
 }
 let cloudReady=false,cloudError="",saveTimer=null,remotePlayers=[],leaderboardMode="prestige",activeVip=null,lastVipAt=Date.now(),offlineReward=0,offlineGrossReward=0;
+const officeStandings=new Map(),officeStandingsPending=new Set(),officeStandingsFailed=new Set();
 const ECON_OBJS=window.OfficeEconomyConfig?.OBJECT_ECONOMICS||{};
 function econType(id,name,fallbackCost,fallbackBase,extra={}){const c=ECON_OBJS[id];return{...extra,name,cost:c?c.baseCost:fallbackCost,base:c?c.baseIncome:fallbackBase,...(c&&c.prestige?{prestige:c.prestige}:{})};}
 const TYPES={
@@ -3343,12 +3348,24 @@ officeUniformBox.clearGroups();
 for(let i=0;i<officeUniformBox.attributes.uv.count;i++){
  if(officeUniformBox.attributes.normal.getZ(i)!==1)officeUniformBox.attributes.uv.setXY(i,.015,.015);
 }
+// Shared torso UVs: keep the front uniform and use a separate rear tile.
+const officeBoardTorsoBox=officeUniformBox.clone();
+for(let i=0;i<officeBoardTorsoBox.attributes.uv.count;i++){
+ const normal=officeBoardTorsoBox.attributes.normal.getZ(i),uv=officeUnitBox.attributes.uv;
+ officeBoardTorsoBox.attributes.uv.setXY(i,normal===1?.008+.484*uv.getX(i):normal===-1?.508+.484*uv.getX(i):.52,normal===0?.025:uv.getY(i));
+}
 function officeClothingTexture(kind,styleIndex){
  const key=kind+":"+styleIndex;if(OFFICE_CLOTHING_TEXTURE_CACHE.has(key))return OFFICE_CLOTHING_TEXTURE_CACHE.get(key);
- const canvas=document.createElement("canvas");canvas.width=128;canvas.height=128;
- const ctx=canvas.getContext("2d");ctx.fillStyle="#ffffff";ctx.fillRect(0,0,128,128);
+ const canvas=document.createElement("canvas");canvas.width=kind==="board-torso"?256:128;canvas.height=128;
+ const ctx=canvas.getContext("2d");ctx.fillStyle="#ffffff";ctx.fillRect(0,0,canvas.width,canvas.height);
  ctx.lineCap="round";ctx.lineJoin="round";
- if(kind==="board"){
+ if(kind==="board-torso"){
+  ctx.fillStyle="#262933";ctx.fillRect(0,0,256,128);
+  ctx.drawImage(officeClothingTexture("board",0).image,0,0);
+  ctx.font="900 43px system-ui, sans-serif";ctx.textAlign="center";ctx.textBaseline="middle";
+  ctx.strokeStyle="#4a3115";ctx.lineWidth=4;ctx.strokeText("VIP",192,51);
+  ctx.fillStyle="#ffcc6d";ctx.fillText("VIP",192,51);
+ }else if(kind==="board"){
   ctx.fillStyle="#262933";ctx.fillRect(0,0,128,128);
   const piece=(fill,points)=>{
    ctx.fillStyle=fill;ctx.beginPath();
@@ -3404,7 +3421,7 @@ function createOfficeCharacter({isBoss=false,variantIndex=0}={}){
   q.scale.set(w,h,d);q.position.set(x,y,z);q.castShadow=true;p.add(q);return q;
  };
  const shirtFront=shirt,pantsFront=pants;
- let clothingShirtColor=c.shirt,clothingPantsColor=c.pants,clothingStyleIndex=styleIndex;const pelvis=new THREE.Group();pelvis.position.y=OfficeContacts.HIP;root.add(pelvis);box(pelvis,.16,2*rigSize.pelvis,.12,pants,0,0,0);const torso=new THREE.Group();torso.position.set(0,rigSize.pelvis,0);pelvis.add(torso);box(torso,.18,.22,.11,shirtFront,0,.11,0);if(isBoss){box(torso,.06,.16,.012,white,0,.13,.055);box(torso,.022,.13,.016,tie,0,.12,.058);}
+ let clothingShirtColor=c.shirt,clothingPantsColor=c.pants,clothingStyleIndex=styleIndex;const pelvis=new THREE.Group();pelvis.position.y=OfficeContacts.HIP;root.add(pelvis);box(pelvis,.16,2*rigSize.pelvis,.12,pants,0,0,0);const torso=new THREE.Group();torso.position.set(0,rigSize.pelvis,0);pelvis.add(torso);const torsoMesh=box(torso,.18,.22,.11,shirtFront,0,.11,0),torsoMaterial=shirtFront.clone();torsoMesh.material=torsoMaterial;if(isBoss){box(torso,.06,.16,.012,white,0,.13,.055);box(torso,.022,.13,.016,tie,0,.12,.058);}
  const neck=new THREE.Group(),head=new THREE.Group();neck.position.set(0,.22,0);torso.add(neck);box(neck,.065,.028,.065,skin,0,.01,0);head.position.set(0,.01,.005);neck.add(head);box(head,.13,.13,.13,skin,0,.065,0);box(head,.138,.045,.142,hair,0,.125,-.004);box(head,.136,.09,.03,hair,0,.075,-.062);if(isBoss){const glasses=mat(0x111827,.2,.7);[-.032,.032].forEach(x=>box(head,.042,.028,.01,glasses,x,.075,.068));box(head,.024,.006,.01,glasses,0,.078,.068);}
  head.scale.setScalar(1.19);
  if(!isBoss){
@@ -3433,6 +3450,10 @@ function createOfficeCharacter({isBoss=false,variantIndex=0}={}){
    material.needsUpdate=true;
   };
   applyFabric(shirtFront,clothingShirtColor,"shirt");applyFabric(pantsFront,clothingPantsColor,"pants");
+  torsoMesh.geometry=root.userData.boardSuit?officeBoardTorsoBox:officeUniformBox;
+  torsoMaterial.color.copy(shirtFront.color);
+  torsoMaterial.map=root.userData.boardSuit?officeClothingTexture("board-torso",0):shirtFront.map;
+  torsoMaterial.needsUpdate=true;
  };
 if(typeof boardActive==="function"&&boardActive())root.userData.setClothing();
 root.userData.setShirtColor=color=>root.userData.setClothing({shirt:color});root.userData.setHasCup=v=>{cup.visible=!!v;if(v)food.visible=false;if(pen)pen.visible=!v&&!food.visible&&root.userData.state==="sit";};root.userData.setHasFood=v=>{food.visible=!!v;if(v)cup.visible=false;if(pen)pen.visible=!v&&!cup.visible&&root.userData.state==="sit";};
@@ -3710,7 +3731,7 @@ function disposeThreeTree(root,retainedGeometry){
  if(!root||typeof root.traverse!=="function")return;
  // Instancing allocates attribute buffers owned by the mesh, in addition to
  // geometry and materials. Shared floor textures live in the office caches.
- const disposed=new Set([officeUnitBox,officeUniformBox,...OFFICE_CLOTHING_TEXTURE_CACHE.values()]);
+ const disposed=new Set([officeUnitBox,officeUniformBox,officeBoardTorsoBox,...OFFICE_CLOTHING_TEXTURE_CACHE.values()]);
  if(typeof basementTextureCache!=="undefined"&&basementTextureCache){
   for(const texture of Object.values(basementTextureCache))disposed.add(texture);
  }
@@ -6176,12 +6197,10 @@ window.addEventListener("DOMContentLoaded",()=>{
  measureOfficeSpace();
 },{once:true});
 function renderPlayerProfile(){
- const battle=normalizeTowerBattleState(state.towerBattle),all=remotePlayers.filter(p=>isTelegramPlayer(p));
- const ownPrestige=companyPrestigeFor(),ownId=String(playerId||""),ahead=all.filter(p=>String(p.id)!==ownId&&(Number(p.prestige)||0)>ownPrestige).length;
- const rank=ahead+1,total=Math.max(1,all.length+(all.some(p=>String(p.id)===ownId)?0:1));
+ const battle=normalizeTowerBattleState(state.towerBattle),standings=officeStandings.get("prestige");
   const progress=Array.isArray(state.developmentProgress)?state.developmentProgress.length:0,totalProgress=Math.max(1,DEVELOPMENT_NODES.length),floors=OfficeBuildingFloors.towerProgress(buildingFloors);
  const set=(id,value)=>{const el=$(id);if(el)el.textContent=String(value);};
- set("playerRank","#"+rank+" / "+total);set("playerRating",(towerBattleLiveProfile?.rating??battle.rating).toLocaleString("ru-RU"));
+ set("playerRank",standings?.ownRank!=null?"#"+standings.ownRank+" / "+standings.total:"—");set("playerRating",(towerBattleLiveProfile?.rating??battle.rating).toLocaleString("ru-RU"));
   set("playerDevelopment",progress+" / "+totalProgress+" узлов");
  const fill=$("playerProgressFill");if(fill)fill.style.width=Math.min(100,progress/totalProgress*100)+"%";
  const badge=$("playerLeagueBadge");if(badge){
@@ -8901,6 +8920,8 @@ function showNotice(msg){const n=$("notice");if(!n)return false;const text=Strin
 function addEventFeed(msg){const feed=$("feed");if(!feed)return;const el=document.createElement("div");el.className="feed";el.textContent=new Date().toLocaleTimeString("ru-RU")+" "+msg;feed.prepend(el);while(feed.children.length>7)feed.lastElementChild.remove();}
 let leaderboardRefreshInFlight=false;
 async function refreshLeaderboard(){
+ if($("page-top")?.classList.contains("active"))refreshOfficeStandings(leaderboardMode,true);
+ else if($("page-office")?.classList.contains("active"))refreshOfficeStandings("prestige",true);
  if(!db||leaderboardRefreshInFlight)return;leaderboardRefreshInFlight=true;
  try{const cloud=await officeCloudRequest("leaderboard");const prestigeRows={data:cloud.prestigeRows||[]},leagueRows={data:cloud.leagueRows||[]};const merged=new Map();[...(cloud.players||[]),...(leagueRows.data||[]),...(prestigeRows.data||[])].forEach(record=>merged.set(String(record.id),record));remotePlayers=[...merged.values()];}
  catch(e){console.warn("Leaderboard unavailable",e);}
@@ -10331,59 +10352,69 @@ async function refreshLiveLeague(){
   }
  }
 }
+async function refreshOfficeStandings(mode,force=false){
+ if(!tg?.initData||officeStandingsPending.has(mode))return;
+ const cached=officeStandings.get(mode);
+ if(!force&&(officeStandingsFailed.has(mode)||cached&&Date.now()-cached.fetched<15000))return;
+ officeStandingsPending.add(mode);
+ try{
+  const result=await officeCloudRequest("standings",{ranking:mode});
+  if(result.ranking!==mode||!Array.isArray(result.players)||!Number.isInteger(result.total)||
+    (result.ownRank!==null&&(!Number.isInteger(result.ownRank)||result.ownRank<1||result.ownRank>result.total)))throw Error("Invalid standings");
+  officeStandings.set(mode,{...result,fetched:Date.now()});officeStandingsFailed.delete(mode);
+ }catch(e){officeStandingsFailed.add(mode);console.warn("Company standings unavailable",e);}
+ finally{
+  officeStandingsPending.delete(mode);
+  if(mode===leaderboardMode&&$("page-top")?.classList.contains("active"))renderTop();
+  if(mode==="prestige")renderPlayerProfile();
+ }
+}
 $("leaderboard").addEventListener("click",event=>{
- if(event.target.closest("[data-retry-league]")){leagueError=false;towerBattleLiveLeaderboardFetchedAt=0;renderTop();}
+ if(event.target.closest("[data-retry-standings]"))refreshOfficeStandings(leaderboardMode,true);
 });
 function renderTop(){
- const leagueMode=leaderboardMode==="league",now=Date.now(),cyclesMode=leaderboardMode==="cycles";
- const cycles=end=>Math.min(100000,Math.max(0,Math.floor(Number(end?.ipo?.cycles)||0)));
- if(leagueMode&&towerBattleLiveClient&&tgUser&&tg?.initData){
-  if(!towerBattleLiveLeaderboardFetching&&now-towerBattleLiveLeaderboardFetchedAt>15000)refreshLiveLeague();
-  if(!towerBattleLiveLeaderboard||leagueError){
-   $("leaderboardModes")?.querySelectorAll("[data-leaderboard-mode]").forEach(b=>b.classList.toggle("active",b.dataset.leaderboardMode==="league"));
-   $("leaderboardCaption").textContent="ELO · PvP";
-   $("leaderboard").innerHTML=leagueError?'<button data-retry-league>Не удалось загрузить ELO · Повторить</button>':"Получаем результаты боёв…";
-   return;
-  }
+ const leagueMode=leaderboardMode==="league",cyclesMode=leaderboardMode==="cycles",now=Date.now();
+ if($("page-top")?.classList.contains("active")){
+  refreshOfficeStandings(leaderboardMode);
+  if(leagueMode&&towerBattleLiveClient&&tgUser&&tg?.initData&&!towerBattleLiveLeaderboardFetching&&now-towerBattleLiveLeaderboardFetchedAt>15000)refreshLiveLeague();
  }
- const useServerLeague=leagueMode&&Array.isArray(towerBattleLiveLeaderboard);
- const source=useServerLeague?[]:remotePlayers.filter(p=>isTelegramPlayer(p)&&( !leagueMode || (p.mode==="compete"&&Number.isFinite(Date.parse(p.updated_at||""))&&now-Date.parse(p.updated_at||"")<=14*86400000)));
- const all=useServerLeague?towerBattleLiveLeaderboard.map(p=>({
-  id:String(p.player_id),nick:p.username||("Директор "+String(p.player_id).slice(-4)),
-  score:Number(p.rating)||0,rating:Number(p.rating)||0,power:p.power||null,
-  income:0,prestige:0,peace:false,updated:Date.parse(p.updated_at||""),isOwn:String(p.player_id)===String(playerId)
- })):source.map(p=>{
-  const decoded=decodeCloudLayout(p.layout,floorTier),rating=towerBattleRemoteRating(p),power=leagueMode?towerBattleRemotePower(p):null,updated=Date.parse(p.updated_at||"");
-  return {id:String(p.id),nick:p.username||("Директор "+String(p.id).slice(-4)),score:leagueMode?rating:cyclesMode?cycles(decoded.endgame):(Number(p.prestige)||0),rating,power,income:Number(p.income)||0,prestige:Number(p.prestige)||0,peace:p.mode!=="compete",updated,isOwn:String(p.id)===playerId,layout:decoded.layout,profile:decoded,towerSkinId:decoded.towerSkinId,gridSize:decoded.gridSize,floorTier:decoded.floorTier};
- });
- if(!all.some(p=>p.isOwn))all.push({
-  id:playerId,nick:player,score:leagueMode?(towerBattleLiveProfile?.rating??normalizeTowerBattleState(state.towerBattle).rating):companyPrestigeFor(),
-  rating:towerBattleLiveProfile?.rating??normalizeTowerBattleState(state.towerBattle).rating,power:leagueMode?towerBattleCurrentPower():null,
-  income:companyIncomeFor(),prestige:companyPrestigeFor(),peace:state.peace,updated:now,isOwn:true,
-  layout:state.layout,gridSize,floorTier
- });
- for(const row of all){
-  row.cycles=cycles(row.isOwn?state.endgame:row.profile?.endgame);
-  if(cyclesMode)row.score=row.cycles;
- }
- all.sort((a,b)=>b.score-a.score||a.nick.localeCompare(b.nick,"ru"));
+ const standings=officeStandings.get(leaderboardMode);
  const modes=$("leaderboardModes");if(modes)modes.querySelectorAll("[data-leaderboard-mode]").forEach(button=>button.classList.toggle("active",button.dataset.leaderboardMode===leaderboardMode));
- const caption=$("leaderboardCaption");if(caption)caption.textContent=cyclesMode?"IPO · СРЕДИ ЗАГРУЖЕННЫХ КОМПАНИЙ":leagueMode?"СВЕЖИЕ УЧАСТНИКИ · ELO":"ТОП · 50 КОМПАНИЙ";
- const visible=all.slice(0,50);
- $("leaderboard").innerHTML=visible.map((p,i)=>{
-  const details=leagueMode
-   ?(p.isOwn&&state.peace?"Не в лиге":(p.peace?"Не участвует":"В соревновательной лиге"))+" · АТК "+(p.power?.attack||0)+" · ЗАЩ "+(p.power?.defense||0)
-   :((p.peace?"Мирный":"В лиге небоскрёбов")+" · "+money(p.income)+"/сек");
-  const freshness=leagueMode&&Number.isFinite(p.updated)?Math.max(0,Math.floor((now-p.updated)/3600000)):0;
-  const freshLabel=leagueMode?(freshness<1?" · онлайн-снимок":" · "+(freshness<24?freshness+" ч.":Math.floor(freshness/24)+" дн.")+" назад"):"";
-  const score=cyclesMode?String(p.cycles)+" IPO":leagueMode?p.rating+" ELO":p.prestige+" ★";
-  const inspect=p.isOwn?"":'<button class="inspect" data-inspect="'+escapeHtml(p.id)+'">Перейти в офис игрока</button>';
-  const challenge="";
-  return '<div class="player" data-board-user="'+escapeHtml(p.id)+'"><div class="rank">#'+(i+1)+'</div><div><b>'+(p.isOwn?"★ ":"")+escapeHtml(p.nick)+'</b>'+(!leagueMode&&!cyclesMode?'<span class="cycleBadge">↻ '+p.cycles+' IPO</span>':'')+'<small>'+details+freshLabel+'</small>'+inspect+challenge+'</div><div class="score">'+score+'</div></div>';
- }).join("")||'<div class="empty-note">'+(leagueMode?"Пока нет свежих директоров в PvP-лиге. Переключись в соревновательный режим и обнови профиль.":"Пока нет игроков.")+'</div>';
+ $("leaderboardCaption").textContent=cyclesMode?"ТОП · 50 ПО IPO":leagueMode?"ТОП · 50 ПО ELO":"ТОП · 50 КОМПАНИЙ";
+ $("leaderboardSelfName").textContent=player;
+ $("leaderboardSelfRank").textContent=standings?.ownRank!=null?"#"+standings.ownRank:"—";
+ $("leaderboardSelfTotal").textContent=standings?.ownRank!=null?"из "+standings.total:
+  standings?(leagueMode?"Не в лиге":"Пока вне рейтинга"):"";
+ if(!standings){
+  $("leaderboard").innerHTML=!tg?.initData?'<div class="empty-note">Открой игру в Telegram, чтобы увидеть рейтинг.</div>':
+   officeStandingsFailed.has(leaderboardMode)?'<button data-retry-standings>Рейтинг недоступен · Повторить</button>':'<div class="empty-note">Загружаем рейтинг…</div>';
+  return;
+ }
+ const source=new Map(remotePlayers.map(p=>[String(p.id),p]));
+ const leaguePower=new Map((towerBattleLiveLeaderboard||[]).map(p=>[String(p.player_id),p.power]));
+ // Ranked rows, including ties, are in the same order as the server's own-place calculation.
+ $("leaderboard").innerHTML=standings.players.slice(0,50).map(p=>{
+  const id=String(p.id),own=id===String(playerId),rank=Number(p.rank);
+  const medals=["🥇","🥈","🥉"];
+  const priority=rank>=1&&rank<=3;
+  const badge=priority?'<div class="rank rank-podium" data-podium="'+rank+'" aria-label="'+rank+' место"><span aria-hidden="true">'+medals[rank-1]+'</span><small>'+rank+' место</small></div>':'<div class="rank">#'+rank+'</div>';
+  const power=leagueMode?(leaguePower.get(id)||(own?towerBattleCurrentPower():null)):null;
+  const details=leagueMode?'В соревновательной лиге'+(power?' · АТК '+(power.attack||0)+' · ЗАЩ '+(power.defense||0):''):
+   (p.mode==="compete"?"В лиге небоскрёбов":"Мирный")+" · "+money(Number(p.income)||0)+"/сек";
+  const updated=Date.parse(p.updated_at||"");
+  const freshness=Number.isFinite(updated)?Math.max(0,Math.floor((now-updated)/3600000)):null;
+  const freshLabel=leagueMode&&freshness!==null?(freshness<1?" · онлайн-снимок":" · "+(freshness<24?freshness+" ч.":Math.floor(freshness/24)+" дн.")+" назад"):"";
+  const score=(Number(p.score)||0)+(cyclesMode?" IPO":leagueMode?" ELO":" ★");
+  const saved=source.get(id);
+  const end=own?state.endgame:saved?decodeCloudLayout(saved.layout,floorTier).endgame:null;
+  const cycles=Math.min(100000,Math.max(0,Math.floor(Number(end?.ipo?.cycles)||0)));
+  const inspect=own?"":'<button class="inspect" data-inspect="'+escapeHtml(id)+'">Перейти в офис игрока</button>';
+  return '<div class="player" data-board-user="'+escapeHtml(id)+'">'+badge+'<div><b>'+(own?"★ ":"")+escapeHtml(p.username||"Директор "+id.slice(-4))+'</b>'+
+   (!leagueMode&&!cyclesMode&&end?'<span class="cycleBadge">↻ '+cycles+' IPO</span>':'')+'<small>'+details+freshLabel+'</small>'+inspect+'</div><div class="score">'+score+'</div></div>';
+ }).join("")||'<div class="empty-note">'+(leagueMode?"Пока нет свежих директоров в PvP-лиге.":"Пока нет игроков.")+'</div>';
 }
 function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
-$("leaderboardModes")?.addEventListener("click",e=>{const button=e.target.closest("[data-leaderboard-mode]");if(!button)return;leaderboardMode=button.dataset.leaderboardMode;renderTop();haptic();});
+$("leaderboardModes")?.addEventListener("click",e=>{const button=e.target.closest("[data-leaderboard-mode]");if(!button)return;leaderboardMode=button.dataset.leaderboardMode;refreshOfficeStandings(leaderboardMode,true);renderTop();haptic();});
 function officeMockGuestProfile(id){
  const definitions={
   training_cadet:{username:"pulse_cadet",floors:1,skin:"standard",accessories:["entrance"],prestige:1800,balance:8500},
@@ -13654,7 +13685,7 @@ body.tower-battle-open #officeRepairCoach{display:none!important}
 
 <link rel="stylesheet" href="./office-team.css?v=qa10">
 <link rel="stylesheet" href="./office-ads.css?v=bp2">
-<link rel="stylesheet" href="./board-pass.css?v=7">
+<link rel="stylesheet" href="./board-pass.css?v=vip-standing-1">
 <link rel="stylesheet" href="./office-theme.css?v=5">
 <link rel="stylesheet" href="./tower-battle.css?v=5">
 <style id="office-economy-shop-badge-v1">

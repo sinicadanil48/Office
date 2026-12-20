@@ -210,6 +210,14 @@ Deno.serve(async (request: Request) => {
         return json({ deleted: true });
       }
 
+      case "standings": {
+        const ranking=String(body.ranking || "");
+        if (!["prestige","cycles","league"].includes(ranking)) throw new HttpError("Unknown ranking.", 400);
+        const { data, error } = await admin.rpc("office_company_standings", { p_uid: playerId, p_mode: ranking });
+        if (error) throw error;
+        return json(data);
+      }
+
       case "leaderboard": {
         const cutoff = new Date(Date.now() - 14 * 86400000).toISOString();
         const [prestigeResult, leagueResult, recentResult] = await Promise.all([
