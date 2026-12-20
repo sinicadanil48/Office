@@ -162,3 +162,47 @@ test("idle camera updates reuse exact matrices, and reduced-motion input wakes a
   assert.equal(orbit.version(),version+3);
   orbit.dispose();
 });
+
+test("city traffic culls only complete off-screen actors and preserves transform and instance tint order", () => {
+  const priorDocument=globalThis.document;
+  const ctx=new Proxy({}, {get(target,key){return target[key]||(()=>new Proxy({},{get:()=>()=>{}}));}});
+  globalThis.document={createElement(){return {getContext(){return ctx}};}};
+  try{
+    require("../city-blocks");require("../city-life");require("../city-light");require("../city-environment");
+    const roadZ=8, properties=require("../city-properties");
+    const district=globalThis.OfficeCityEnvironment.create(THREE,{mode:"shared",citySiteSize:12.6,siteWidth:24.1,siteDepth:21.4,
+      siteCenterZ:2,roadZ,roadWidth:3.7,siteTop:0,activePlotWidth:12.6,activePlotDepth:12.6,activePlotCenterZ:0,mobile:true,properties});
+    district.group.updateMatrixWorld(true);
+    district.update(2.5);
+    const actors=district.group.children.filter(mesh=>/^City(Traffic_\d+_\d+|Transit_\d+|Pedestrians_\d+)$/.test(mesh.name));
+    assert.equal(actors.length,32);
+    assert.ok(actors.every(mesh=>!mesh.castShadow));
+    function slots(mesh){
+      const color=mesh.instanceColor?.array, m=mesh.instanceMatrix.array;
+      return Array.from({length:mesh.count},(_,i)=>JSON.stringify([
+        Array.from(m.subarray(i*16,(i+1)*16)),
+        color ? Array.from(color.subarray(i*3,(i+1)*3)) : null
+      ]));
+    }
+    const before=actors.map(slots);
+    const camera=new THREE.PerspectiveCamera(52,1,.25,160);
+    const orbit=globalThis.OfficeCityCamera.create(new EventTarget(),camera,{roadZ},5,
+      {propertySites:district.propertySites,pick(){},onPreset(){},reduced:()=>true});
+    for(const preset of ["home","park","property:hotel","property:casino"]){
+      orbit.select(preset,100);orbit.update(390,844,100);
+      district.prepareRender(camera,orbit.version());
+      assert.ok(actors.some((mesh,i)=>mesh.count<before[i].length));
+      actors.forEach((mesh,i)=>{
+        let cursor=0;
+        for(const actor of slots(mesh)){
+          while(cursor<before[i].length&&before[i][cursor]!==actor)cursor++;
+          assert.ok(cursor<before[i].length,"Packing cannot reorder or alter a retained instance in "+mesh.name);
+          cursor++;
+        }
+      });
+    }
+    district.prepareRender(null);
+    assert.deepEqual(actors.map(slots),before,"All actors are unmodified when the view changes back to unrestricted");
+    orbit.dispose();
+  }finally{globalThis.document=priorDocument;}
+});

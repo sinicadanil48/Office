@@ -1,6 +1,61 @@
 (function (root) {
   "use strict";
   function create({seeded,textureFromCanvas,createInstance,enableStaticBatchCulling,writeTrafficMatrix}){
+  // Pack only visible moving actors, preserving original instance and blend order.
+  // Static shadow casters never enter this path.
+  function packActors(THREE,parent,name,actors,meshes,centerY,radius,draw) {
+    const current=new Int16Array(actors.length),next=new Int16Array(actors.length);
+    let count=-1,dirty=true,viewControlled=false;
+    const sphere=new THREE.Sphere();
+    const parts=meshes.map((mesh,index)=>{
+      mesh.name=name+"_"+index;
+      return {mesh,stride:mesh.count/actors.length,colors:mesh.instanceColor?.array.slice()};
+    });
+    function flush(frustum,viewChanged) {
+      if(!dirty&&!viewChanged)return;
+      let visible=0,changed=false;
+      for(let index=0;index<actors.length;index++){
+        const actor=actors[index];
+        if(frustum){
+          sphere.center.set(actor.x,centerY,actor.z);
+          sphere.radius=radius;
+          sphere.applyMatrix4(parent.matrixWorld);
+          if(!frustum.intersectsSphere(sphere))continue;
+        }
+        next[visible]=index;
+        if(current[visible]!==index)changed=true;
+        visible++;
+      }
+      changed=changed||visible!==count;
+      if(dirty||changed){
+        for(let i=0;i<visible;i++)draw(actors[next[i]],i);
+        for(const {mesh,stride,colors} of parts){
+          mesh.count=visible*stride;
+          mesh.visible=visible>0;
+          if(!visible)continue;
+          mesh.instanceMatrix.updateRange.offset=0;
+          mesh.instanceMatrix.updateRange.count=mesh.count*16;
+          mesh.instanceMatrix.needsUpdate=true;
+          if(changed&&colors){
+            const out=mesh.instanceColor.array,packedStride=stride*3;
+            for(let i=0;i<visible;i++){
+              const from=next[i]*packedStride,to=i*packedStride;
+              for(let j=0;j<packedStride;j++)out[to+j]=colors[from+j];
+            }
+            mesh.instanceColor.updateRange.offset=0;
+            mesh.instanceColor.updateRange.count=mesh.count*3;
+            mesh.instanceColor.needsUpdate=true;
+          }
+        }
+      }
+      if(changed){current.set(next);count=visible;}
+      dirty=false;
+    }
+    return {
+      moved(){dirty=true;if(!viewControlled)flush(null,false);},
+      prepare(frustum,viewChanged){viewControlled=!!frustum;flush(frustum,viewChanged);}
+    };
+  }
   function addTrafficSignalNetwork(THREE, parent, shared, positions) {
     if (!Array.isArray(positions) || !positions.length) return function () {};
     var count = positions.length, dummy = new THREE.Object3D();
@@ -39,21 +94,26 @@
     amber.name = "CityTrafficSignalAmber";
     green.name = "CityTrafficSignalGreen";
     var lastUpdate = -Infinity;
+    var signalStates=new Int8Array(count).fill(-1);
     var redOn = new THREE.Color(0xff4650), redOff = new THREE.Color(0x42161c);
     var amberOn = new THREE.Color(0xffd166), amberOff = new THREE.Color(0x44351d);
     var greenOn = new THREE.Color(0x45e0a0), greenOff = new THREE.Color(0x173b2e);
     function update(time) {
       if (time - lastUpdate < .25) return;
       lastUpdate = time;
+      let changed=false;
       for (var index = 0; index < positions.length; index++) {
         var item = positions[index];
         var phase = ((Number(time) || 0) + (Number(item.offset) || 0)) % 18;
         if (phase < 0) phase += 18;
-        var isGreen = phase < 8, isAmber = phase >= 8 && phase < 10, isRed = phase >= 10;
-        red.setColorAt(index, isRed ? redOn : redOff);
-        amber.setColorAt(index, isAmber ? amberOn : amberOff);
-        green.setColorAt(index, isGreen ? greenOn : greenOff);
+        const state=phase<8?0:phase<10?1:2;
+        if(signalStates[index]===state)continue;
+        signalStates[index]=state;changed=true;
+        red.setColorAt(index, state===2 ? redOn : redOff);
+        amber.setColorAt(index, state===1 ? amberOn : amberOff);
+        green.setColorAt(index, state===0 ? greenOn : greenOff);
       }
+      if(!changed)return;
       if (red.instanceColor) red.instanceColor.needsUpdate = true;
       if (amber.instanceColor) amber.instanceColor.needsUpdate = true;
       if (green.instanceColor) green.instanceColor.needsUpdate = true;
@@ -186,6 +246,25 @@
       writeTrafficMatrix(trafficMatrix,car.x+ox*cos+oz*sin,.125+oy,car.z-ox*sin+oz*cos,cos,sin,dimensions[0],dimensions[1],dimensions[2]);
       mesh.setMatrixAt(index,trafficMatrix);
     }
+    const batch=packActors(THREE,parent,"CityTraffic_"+(trafficSeed||0),cars,
+      [body,roof,glass,windscreens,headlights,taillights,wheels,contacts,headlightGlow,taxiSigns],.30,1.9,drawCar);
+    function drawCar(car,i){
+      place(body, i, car, 0, 0, 0, car.profile.body);
+      place(roof, i, car, -.04, .255, 0, car.profile.roof);
+      place(contacts,i,car,0,-.232,0);
+      place(taxiSigns, i, car, -.04, .445, 0, car.profile.taxi ? unitScale : zeroScale);
+      const paneZ=.267*car.profile.roof[2], bumper=.631*car.profile.body[0];
+      place(glass, i * 2, car, -.04, .265, paneZ, car.profile.roof); place(glass, i * 2 + 1, car, -.04, .265, -paneZ, car.profile.roof);
+      const end=.365*car.profile.roof[0];
+      place(windscreens,i*2,car,end-.04,.263,0,car.profile.roof);
+      place(windscreens,i*2+1,car,-end-.04,.263,0,car.profile.roof);
+      place(headlights, i * 2, car, bumper, .045, .205); place(headlights, i * 2 + 1, car, bumper, .045, -.205);
+      place(taillights, i * 2, car, -bumper, .045, .205,car.brakeScale); place(taillights, i * 2 + 1, car, -bumper, .045, -.205,car.brakeScale);
+      place(headlightGlow, i, car, 1.03, -.226, 0);
+      var wheelIndex = i * 4;
+      for (var side = -1; side <= 1; side += 2)
+        for (var axle = -1; axle <= 1; axle += 2) place(wheels, wheelIndex++, car, axle * .39, -.14, side * .296);
+    }
     function update(time) {
       if (time - lastTrafficUpdate < (lowDetail ? 1 / 30 : 1 / 60)) return;
       lastTrafficUpdate = time;
@@ -204,29 +283,11 @@
         car.z = laneRoute.z[sampleA] + (laneRoute.z[sampleB] - laneRoute.z[sampleA]) * blend;
         car.yaw = yawA + yawDelta * blend + (car.direction < 0 ? Math.PI : 0);
         car.cosYaw=Math.cos(car.yaw);car.sinYaw=Math.sin(car.yaw);
-        place(body, i, car, 0, 0, 0, car.profile.body);
-        place(roof, i, car, -.04, .255, 0, car.profile.roof);
-        place(contacts,i,car,0,-.232,0);
-        place(taxiSigns, i, car, -.04, .445, 0, car.profile.taxi ? unitScale : zeroScale);
-        const paneZ=.267*car.profile.roof[2], bumper=.631*car.profile.body[0];
-        place(glass, i * 2, car, -.04, .265, paneZ, car.profile.roof); place(glass, i * 2 + 1, car, -.04, .265, -paneZ, car.profile.roof);
-        const end=.365*car.profile.roof[0];
-        place(windscreens,i*2,car,end-.04,.263,0,car.profile.roof);
-        place(windscreens,i*2+1,car,-end-.04,.263,0,car.profile.roof);
-        place(headlights, i * 2, car, bumper, .045, .205); place(headlights, i * 2 + 1, car, bumper, .045, -.205);
-        place(taillights, i * 2, car, -bumper, .045, .205,car.brakeScale); place(taillights, i * 2 + 1, car, -bumper, .045, -.205,car.brakeScale);
-        place(headlightGlow, i, car, 1.03, -.226, 0);
-        var wheelIndex = i * 4;
-        for (var side = -1; side <= 1; side += 2)
-          for (var axle = -1; axle <= 1; axle += 2) place(wheels, wheelIndex++, car, axle * .39, -.14, side * .296);
       }
-      body.instanceMatrix.needsUpdate = true; roof.instanceMatrix.needsUpdate = true;
-      glass.instanceMatrix.needsUpdate = windscreens.instanceMatrix.needsUpdate = true; headlights.instanceMatrix.needsUpdate = true;
-      taillights.instanceMatrix.needsUpdate = true; wheels.instanceMatrix.needsUpdate = true;
-      taxiSigns.instanceMatrix.needsUpdate = contacts.instanceMatrix.needsUpdate = true;
-      headlightGlow.instanceMatrix.needsUpdate = true;
+      batch.moved();
     }
     update(0);
+    update.prepare=batch.prepare;
     return update;
   }
 
@@ -275,6 +336,18 @@
       writeTrafficMatrix(trafficMatrix,vehicle.x+ox*c+oz*s,.125+oy,vehicle.z-ox*s+oz*c,c,s,1,1,1);
       mesh.setMatrixAt(index,trafficMatrix);
     }
+    const batch=packActors(THREE,parent,"CityTransit",vehicles,meshes,.38,2.85,drawBus);
+    function drawBus(vehicle,index){
+      place(contacts,index,vehicle,0,-.232,0);
+      place(body,index,vehicle,0,.31,0); place(roof,index,vehicle,-.03,.76,0);
+      place(sideGlass,index*2,vehicle,-.06,.48,.475); place(sideGlass,index*2+1,vehicle,-.06,.48,-.475);
+      place(endGlass,index*2,vehicle,1.676,.49,0); place(endGlass,index*2+1,vehicle,-1.676,.49,0);
+      place(routePanel,index,vehicle,1.70,.83,0);
+      place(lights,index*2,vehicle,1.70,.13,.30); place(lights,index*2+1,vehicle,1.70,.13,-.30);
+      place(rearLights,index*2,vehicle,-1.70,.13,.30); place(rearLights,index*2+1,vehicle,-1.70,.13,-.30);
+      var wheel=index*4;
+      for(var side=-1;side<=1;side+=2)for(var axle=-1;axle<=1;axle+=2)place(wheels,wheel++,vehicle,axle*1.08,-.055,side*.40);
+    }
     function update(time){
       if(time-lastUpdate<1/60)return;lastUpdate=time;
       for (var index = 0; index < vehicles.length; index++) {
@@ -287,19 +360,10 @@
         vehicle.z = laneRoute.z[a] + (laneRoute.z[b] - laneRoute.z[a]) * blend;
         vehicle.yaw = laneRoute.yaw[a] + delta * blend + (vehicle.direction < 0 ? Math.PI : 0);
         vehicle.cosYaw=Math.cos(vehicle.yaw);vehicle.sinYaw=Math.sin(vehicle.yaw);
-        place(contacts,index,vehicle,0,-.232,0);
-        place(body,index,vehicle,0,.31,0); place(roof,index,vehicle,-.03,.76,0);
-        place(sideGlass,index*2,vehicle,-.06,.48,.475); place(sideGlass,index*2+1,vehicle,-.06,.48,-.475);
-        place(endGlass,index*2,vehicle,1.676,.49,0); place(endGlass,index*2+1,vehicle,-1.676,.49,0);
-        place(routePanel,index,vehicle,1.70,.83,0);
-        place(lights,index*2,vehicle,1.70,.13,.30); place(lights,index*2+1,vehicle,1.70,.13,-.30);
-        place(rearLights,index*2,vehicle,-1.70,.13,.30); place(rearLights,index*2+1,vehicle,-1.70,.13,-.30);
-        var wheel=index*4;
-        for(var side=-1;side<=1;side+=2)for(var axle=-1;axle<=1;axle+=2)place(wheels,wheel++,vehicle,axle*1.08,-.055,side*.40);
       }
-      for (var meshIndex = 0; meshIndex < meshes.length; meshIndex++) meshes[meshIndex].instanceMatrix.needsUpdate = true;
+      batch.moved();
     }
-    update(0);parent.userData.transitBusCount=count;return update;
+    update(0);update.prepare=batch.prepare;parent.userData.transitBusCount=count;return update;
   }
 
   function addPedestrians(THREE, parent, roadZ, roadWidth, roadLength, sideRoadX, backRoadZ, outerRoadZ, frontRoadZ, farRoadZ, seedOffset) {
@@ -351,6 +415,16 @@
       dummy.position.set(x, y, z);dummy.rotation.set(swing||0,yaw,0,"YXZ");
       dummy.scale.set(1, 1, 1);dummy.updateMatrix();mesh.setMatrixAt(index, dummy.matrix);
     }
+    const batch=packActors(THREE,parent,"CityPedestrians",people,[torso,heads,limbs],.39,.62,drawPerson);
+    function drawPerson(person,index){
+      const {x,z,yaw,swing,bob,foot,phaseOffset:phase}=person;
+      setPart(torso,index,x,.43+bob,z,yaw,0); setPart(heads,index,x,.705+bob,z,yaw,Math.sin(phase*.5)*.025);
+      var base = index * 4;
+      setPart(limbs,base,x-Math.cos(yaw)*.14,.49+bob,z+Math.sin(yaw)*.14,yaw,-swing*.65);
+      setPart(limbs,base+1,x+Math.cos(yaw)*.14,.49+bob,z-Math.sin(yaw)*.14,yaw,swing*.65);
+      setPart(limbs,base+2,x-Math.cos(yaw)*.052,.20+foot,z+Math.sin(yaw)*.052,yaw,swing);
+      setPart(limbs,base+3,x+Math.cos(yaw)*.052,.20+foot,z-Math.sin(yaw)*.052,yaw,-swing);
+    }
     function update(time) {
       // Advance the limbs at the same cadence as the local traffic.
       if (time - lastUpdate < 1 / 30) return;
@@ -375,41 +449,55 @@
         var phase = time * 6.0 + person.phase, swing = walk*Math.sin(phase)*.34, bob = walk*Math.abs(Math.sin(phase))*.025;
         const foot=path.park?-.01:path.cross && Math.abs(z-roadZ)<1.85?-.165:-.06;
         bob+=foot;
-        setPart(torso,index,x,.43+bob,z,yaw,0); setPart(heads,index,x,.705+bob,z,yaw,Math.sin(phase*.5)*.025);
-        var base = index * 4;
-        setPart(limbs,base,x-Math.cos(yaw)*.14,.49+bob,z+Math.sin(yaw)*.14,yaw,-swing*.65);
-        setPart(limbs,base+1,x+Math.cos(yaw)*.14,.49+bob,z-Math.sin(yaw)*.14,yaw,swing*.65);
-        setPart(limbs,base+2,x-Math.cos(yaw)*.052,.20+foot,z+Math.sin(yaw)*.052,yaw,swing);
-        setPart(limbs,base+3,x+Math.cos(yaw)*.052,.20+foot,z-Math.sin(yaw)*.052,yaw,-swing);
+        person.x=x;person.z=z;person.yaw=yaw;person.swing=swing;person.bob=bob;person.foot=foot;person.phaseOffset=phase;
       }
-      torso.instanceMatrix.needsUpdate=true;heads.instanceMatrix.needsUpdate=true;limbs.instanceMatrix.needsUpdate=true;
+      batch.moved();
     }
-    update(0);return update;
+    update(0);update.prepare=batch.prepare;return update;
   }
   function fountainJets(THREE, parent, centres, mobile){
     const rays=8, beads=mobile?8:14;
-    const drops=createInstance(THREE,parent,new THREE.IcosahedronGeometry(1,0),
-      new THREE.MeshStandardMaterial({color:0x9ce8ec,emissive:0x439aa4,emissiveIntensity:.46,roughness:.18}),
-      rays*beads*centres.length,true);
-    drops.name="FountainJets";
-    const dummy=new THREE.Object3D();
-    function update(time){
-      let index=0;
-      for(const z of centres)for(let ray=0;ray<rays;ray++){
-        const a=ray*2*Math.PI/rays;
-        for(let i=0;i<beads;i++){
-          const t=(time*.91+i/beads+ray*.17)%1, r=.14+.72*t;
-          const y=.86+1.93*t-2.52*t*t;
-          dummy.position.set(r*Math.sin(a),y,z+r*Math.cos(a));
-          dummy.rotation.set(Math.atan2(.72,1.93-5.04*t),a,0,"YXZ");
-          dummy.scale.set(.032,(1.05+Math.abs(1.93-5.04*t))*.42/beads,.032);
-          dummy.updateMatrix();
-          drops.setMatrixAt(index++,dummy.matrix);
+    const geometry=new THREE.IcosahedronGeometry(1,0);
+    const material=new THREE.MeshStandardMaterial({color:0x9ce8ec,emissive:0x439aa4,emissiveIntensity:.46,roughness:.18});
+    const fountains=centres.map((z,index)=>{
+      const drops=createInstance(THREE,parent,geometry,material,rays*beads,true);
+      // The particle orbit lies inside radius .86 and height [0.27,1.23].
+      // Use a conservative fixed sphere instead of rebuilding bounds or drawing both parks.
+      drops.boundingSphere=new THREE.Sphere(new THREE.Vector3(0,.80,z),1.35);
+      drops.frustumCulled=true;drops.name="FountainJets_spatial_"+index;
+      return {z,drops,drawnTime:-Infinity};
+    });
+    const dummy=new THREE.Object3D(),sphere=new THREE.Sphere();
+    let latestTime=0,viewControlled=false;
+    function prepare(frustum){
+      viewControlled=!!frustum;
+      for(const fountain of fountains){
+        const {z,drops}=fountain;
+        if(frustum&&!frustum.intersectsSphere(sphere.copy(drops.boundingSphere).applyMatrix4(parent.matrixWorld)))continue;
+        if(fountain.drawnTime===latestTime)continue;
+        fountain.drawnTime=latestTime;
+        let index=0;
+        for(let ray=0;ray<rays;ray++){
+          const a=ray*2*Math.PI/rays;
+          for(let i=0;i<beads;i++){
+            const t=(latestTime*.91+i/beads+ray*.17)%1, r=.14+.72*t;
+            const y=.86+1.93*t-2.52*t*t;
+            dummy.position.set(r*Math.sin(a),y,z+r*Math.cos(a));
+            dummy.rotation.set(Math.atan2(.72,1.93-5.04*t),a,0,"YXZ");
+            dummy.scale.set(.032,(1.05+Math.abs(1.93-5.04*t))*.42/beads,.032);
+            dummy.updateMatrix();
+            drops.setMatrixAt(index++,dummy.matrix);
+          }
         }
+        drops.instanceMatrix.needsUpdate=true;
       }
-      drops.instanceMatrix.needsUpdate=true;
+    }
+    function update(time){
+      latestTime=time;
+      if(!viewControlled)prepare(null);
     }
     update(0);
+    update.prepare=prepare;
     return update;
   }
   return {addTrafficSignalNetwork,addTraffic,addCityTransitBuses,addPedestrians,fountainJets,crossingX,signalProgress};
