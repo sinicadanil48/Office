@@ -59,7 +59,7 @@
  function mount(view){
   const doc=view.document,root=doc.documentElement;
   const originals=new WeakMap(),originalAttrs=new WeakMap();
-  let locale="ru",observer=null,control=null,pending=new Set(),scheduled=0;
+  let locale="ru",observer=null,control=null,radios=[],pending=new Set(),scheduled=0;
   let saved;try{saved=view.localStorage.getItem(key);}catch{}
   const visibleSource=el=>!el?.closest?.(ignore);
   function localize(source,lang){
@@ -134,6 +134,10 @@
    });
    observer.observe(root,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:attributes});
   }
+  function syncControl(){
+   if(radios.length){for(const radio of radios)radio.checked=radio.value===locale;}
+   else if(control)control.value=locale;
+  }
   function setLanguage(next,{persist=true}={}){
    next=next==="uk"?"uk":"ru";
    if(observer){observer.disconnect();observer=null;}
@@ -141,7 +145,7 @@
    pending.clear();
    const changed=locale!==next;
    locale=next;root.lang=next;
-   if(control)control.value=next;
+   syncControl();
    if(changed||next==="uk")applyTree(root,next);
    if(next==="uk")attachObserver();
    if(persist)try{view.localStorage.setItem(key,next);}catch{}
@@ -157,8 +161,11 @@
   function bind(){
    control=doc.getElementById("officeLanguage");
    if(control){
-    control.value=locale;
-    control.addEventListener("change",()=>setLanguage(control.value));
+    radios=Array.from(control.querySelectorAll?.('input[type="radio"][name="office-language"]')||[]);
+    syncControl();
+    if(radios.length){
+     for(const radio of radios)radio.addEventListener("change",()=>{if(radio.checked)setLanguage(radio.value);});
+    }else control.addEventListener("change",()=>setLanguage(control.value));
    }
    if(locale==="uk")applyTree(root,locale);
   }
