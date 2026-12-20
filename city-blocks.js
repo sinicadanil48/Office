@@ -43,16 +43,28 @@
     function finish() {
       for (const [name,[geometry, material, ...items]] of Object.entries(types)) {
         if (!items.length) continue;
-        const batch = new T.InstancedMesh(geometry,material,items.length);
-        items.forEach(([matrix,color],i) => {
-          batch.setMatrixAt(i,matrix);
-          if (name==='block' || name==='foliage') batch.setColorAt(i,new T.Color(color));
-        });
-        batch.name = 'Garden_' + name;
-        batch.castShadow = batch.receiveShadow = name==='block'||name==='foliage';
-        batch.matrixAutoUpdate = false;
-        batch.computeBoundingSphere();
-        parent.add(batch);
+        // Foliage spans both parks and the office courtyard. Cull tiles rather
+        // than uploading every branch in the district when one park is seen.
+        const cells = new Map();
+        for (const [matrix,color] of items) {
+          const key = name==='foliage'
+            ? Math.floor(matrix.elements[12]/11 + .5)+":"+Math.floor(matrix.elements[14]/11 + .5)
+            : "all";
+          if (!cells.has(key)) cells.set(key,[]);
+          cells.get(key).push([matrix,color]);
+        }
+        for(const [key,cell] of cells){
+          const batch = new T.InstancedMesh(geometry,material,cell.length);
+          cell.forEach(([matrix,color],i) => {
+            batch.setMatrixAt(i,matrix);
+            if (name==='block' || name==='foliage') batch.setColorAt(i,new T.Color(color));
+          });
+          batch.name = 'Garden_' + name + (key==="all" ? "" : "_spatial_"+key);
+          batch.castShadow = batch.receiveShadow = name==='block'||name==='foliage';
+          batch.matrixAutoUpdate = false;
+          batch.computeBoundingSphere();
+          parent.add(batch);
+        }
       }
     }
     return {box,lamp,shadow,bush,finish};

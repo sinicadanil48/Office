@@ -276,9 +276,10 @@
       // trims another GPU submission costs more than drawing a few extra boxes.
       const spatial = transforms.length > 180;
       var cellSize = 24, cells = new Map(), batches = new THREE.Group();
+      if(name==="CityBuildingWindows"||name==="LitOffices")cellSize=14;
       batches.name = name;
       transforms.forEach(function (item) {
-        var key = spatial ? Math.floor(item.x / cellSize) + ":" + Math.floor(item.z / cellSize) : "all";
+        var key = spatial ? Math.floor(item.x / cellSize + .5) + ":" + Math.floor(item.z / cellSize + .5) : "all";
         if (!cells.has(key)) cells.set(key, []);
         cells.get(key).push(item);
       });
@@ -787,23 +788,31 @@
       {x:bikeX,z:layout.roadZ-sidewalkOffset,side:-1}
     ].filter(function(item){return inside(item.x,item.z,1.5,.82);});
     var bikes = [];
-    bikeStations.forEach(function(station){
+    bikeStations.forEach(function(station,index){
       [-.82,0,.82].forEach(function(offset){
-        var item={x:station.x+offset,z:station.z,side:station.side};
+        var item={x:station.x+offset,z:station.z,side:station.side,station:index};
         if(inside(item.x,item.z,.54,.34))bikes.push(item);
       });
     });
     var wheelGeometry = new THREE.TorusGeometry(.225,.025,6,18); wheelGeometry.rotateY(Math.PI/2);
-    var wheels = new THREE.InstancedMesh(wheelGeometry,
-      new THREE.MeshStandardMaterial({color:0x202c35,roughness:.76,metalness:.16}),bikes.length*2);
-    var frames = new THREE.InstancedMesh(new THREE.CylinderGeometry(.016,.016,1,7),
-      new THREE.MeshStandardMaterial({color:0xffffff,roughness:.42,metalness:.58}),bikes.length*5);
+    var wheelMaterial = new THREE.MeshStandardMaterial({color:0x202c35,roughness:.76,metalness:.16});
+    var frameGeometry = new THREE.CylinderGeometry(.016,.016,1,7);
+    var frameMaterial = new THREE.MeshStandardMaterial({color:0xffffff,roughness:.42,metalness:.58});
+    // Two distant bike stations should not keep one oversized bounding sphere visible.
+    var bikeBatches = bikeStations.map(function(station,index){
+      var count=bikes.filter(bike=>bike.station===index).length;
+      return count ? {
+        wheels: new THREE.InstancedMesh(wheelGeometry,wheelMaterial,count*2),
+        frames: new THREE.InstancedMesh(frameGeometry,frameMaterial,count*5),
+        wheelIndex:0,frameIndex:0
+      } : null;
+    });
     var saddles = new THREE.InstancedMesh(new THREE.BoxGeometry(.25,.055,.13),
       new THREE.MeshStandardMaterial({color:0x1b2730,roughness:.72,metalness:.08}),bikes.length);
     var handlebars = new THREE.InstancedMesh(new THREE.BoxGeometry(.055,.045,.34),shared.streetSteel,bikes.length);
     var docks = new THREE.InstancedMesh(new THREE.BoxGeometry(.16,.105,.30),shared.streetSteel,bikes.length);
     var racks = new THREE.InstancedMesh(new THREE.BoxGeometry(2.75,.055,.055),shared.streetSteel,bikeStations.length);
-    var frameIndex=0,wheelIndex=0,axis=new THREE.Vector3(0,1,0);
+    var axis=new THREE.Vector3(0,1,0);
     function tube(mesh,index,a,b){
       var direction=b.clone().sub(a);
       dummy.position.copy(a).add(b).multiplyScalar(.5);
@@ -814,25 +823,30 @@
       var rear=new THREE.Vector3(bike.x-.36,.235,bike.z),front=new THREE.Vector3(bike.x+.36,.235,bike.z);
       var crank=new THREE.Vector3(bike.x+.02,.26,bike.z),seat=new THREE.Vector3(bike.x-.17,.55,bike.z);
       var head=new THREE.Vector3(bike.x+.21,.53,bike.z);
+      var batch=bikeBatches[bike.station], frameStart=batch.frameIndex;
       [rear,front].forEach(function(point){
         dummy.position.copy(point);dummy.quaternion.identity();dummy.scale.set(1,1,1);
-        dummy.updateMatrix();wheels.setMatrixAt(wheelIndex++,dummy.matrix);
+        dummy.updateMatrix();batch.wheels.setMatrixAt(batch.wheelIndex++,dummy.matrix);
       });
       [[rear,crank],[crank,seat],[seat,head],[head,front],[crank,front]].forEach(function(pair){
-        tube(frames,frameIndex++,pair[0],pair[1]);
+        tube(batch.frames,batch.frameIndex++,pair[0],pair[1]);
       });
       dummy.position.set(bike.x-.17,.59,bike.z);dummy.quaternion.identity();dummy.scale.set(1,1,1);
       dummy.updateMatrix();saddles.setMatrixAt(index,dummy.matrix);
       dummy.position.set(bike.x+.23,.59,bike.z);dummy.updateMatrix();handlebars.setMatrixAt(index,dummy.matrix);
       dummy.position.set(bike.x,.015,bike.z+bike.side*.30);dummy.updateMatrix();docks.setMatrixAt(index,dummy.matrix);
       var color=new THREE.Color(index%3===0?0xe4b765:0x39bdb4);
-      for(var ti=0;ti<5;ti++)frames.setColorAt(index*5+ti,color);
+      for(var ti=0;ti<5;ti++)batch.frames.setColorAt(frameStart+ti,color);
     });
     bikeStations.forEach(function(station,index){
       dummy.position.set(station.x,.11,station.z+station.side*.30);
       dummy.rotation.set(0,0,0);dummy.scale.set(1,1,1);dummy.updateMatrix();racks.setMatrixAt(index,dummy.matrix);
     });
-    finish(wheels,"CityBikeShareWheels");finish(frames,"CityBikeShareFrames");
+    bikeBatches.forEach(function(batch,index){
+      if(!batch)return;
+      finish(batch.wheels,"CityBikeShareWheels_spatial_"+index);
+      finish(batch.frames,"CityBikeShareFrames_spatial_"+index);
+    });
     finish(saddles,"CityBikeShareSaddles");finish(handlebars,"CityBikeShareHandlebars");
     finish(docks,"CityBikeShareDockingPoints");finish(racks,"CityBikeShareRacks");
 
@@ -1044,7 +1058,7 @@
     });
     // Split each 360-degree ring into spatial sectors. Three.js can then reject
     // whole unseen sectors instead of submitting every window around the player.
-    var sectorCount = 8, sectorAngle = Math.PI * 2 / sectorCount;
+    var sectorCount = 8;
     var buildingTransforms = [], windowTransforms = [], roofTransforms = [], antennaTransforms = [];
     var dummy = new THREE.Object3D(), rnd = seeded(seed);
     function pushWindow(centerX, centerZ, yaw, localX, localY, localZ, sx, sy, sz, color, width, depth) {
@@ -1058,16 +1072,18 @@
     }
     function addBatch(name, geometry, material, transforms) {
       if (!transforms.length) return [];
-      var sectors = Array.from({ length: sectorCount }, function () { return []; });
+      const layerSectors = name === "CitySkylineWindows" ? 24 : sectorCount;
+      const sectorAngle = Math.PI * 2 / layerSectors;
+      var sectors = Array.from({ length: layerSectors }, function () { return []; });
       for (var itemIndex = 0; itemIndex < transforms.length; itemIndex++) {
         var item = transforms[itemIndex];
         var angle = Math.atan2(item.z, item.x);
         var sectorIndex = Math.floor((angle + Math.PI) / sectorAngle);
-        sectorIndex = Math.max(0, Math.min(sectorCount - 1, sectorIndex));
+        sectorIndex = Math.max(0, Math.min(layerSectors - 1, sectorIndex));
         sectors[sectorIndex].push(item);
       }
       var meshes = [];
-      for (var sector = 0; sector < sectorCount; sector++) {
+      for (var sector = 0; sector < layerSectors; sector++) {
         var sectorItems = sectors[sector];
         if (!sectorItems.length) continue;
         var mesh = new THREE.InstancedMesh(geometry, material, sectorItems.length);
@@ -1693,6 +1709,28 @@
       updateTraffic(time); updateOuterTraffic(time); updateTransitBuses(time);
       updatePedestrians(time); trafficSignals(time); updateWater(time);
     }
+    const actorFrustum=new THREE.Frustum(), actorViewProjection=new THREE.Matrix4();
+    let lastActorCamera=null,lastActorCameraVersion=-1,worldBaked=false;
+    function prepareRender(camera, cameraVersion) {
+      if(camera&&!worldBaked){
+        // The procedural city root is fixed in world space. Traffic/fountain
+        // motion is in instance buffers; Three needn't visit this static tree
+        // again during each world-matrix update.
+        group.updateWorldMatrix(true,true);
+        group.matrixWorldAutoUpdate=false;
+        worldBaked=true;
+      }
+      const changed=camera!==lastActorCamera||cameraVersion!==lastActorCameraVersion||cameraVersion==null;
+      lastActorCamera=camera;lastActorCameraVersion=cameraVersion;
+      if(camera&&changed){
+        group.updateWorldMatrix(true,false);
+        actorFrustum.setFromProjectionMatrix(actorViewProjection.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));
+      }
+      const view=camera?actorFrustum:null;
+      updateTraffic.prepare(view,changed);updateOuterTraffic.prepare(view,changed);
+      updateTransitBuses.prepare(view,changed);updatePedestrians.prepare(view,changed);
+      updateWater.prepare(view,changed);
+    }
     group.userData.mode = mode;
     group.userData.update = updateCityTraffic;
     group.userData.roadZ = roadZ;
@@ -1717,7 +1755,7 @@
     group.userData.transitBusCount = 2;
     group.userData.pedestrianCount = 22;
     return {
-      group: group, update: updateCityTraffic, propertySites, roadZ: roadZ, roadLength: roadLength,
+      group: group, update: updateCityTraffic, prepareRender: prepareRender, propertySites, roadZ: roadZ, roadLength: roadLength,
       siteWidth: siteWidth, sideRoadX: sideRoadX, outerSideRoadX: outerSideRoadX,
       backRoadZ: backRoadZ, farRoadZ: farRoadZ, frontRoadZ: frontRoadZ,
       outerRoadZ: outerRoadZ, buildingCount: buildingBatchMetrics.count,
