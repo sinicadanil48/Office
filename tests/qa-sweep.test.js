@@ -84,7 +84,7 @@ test("interrupted SDK with no callback cancels once and releases the UI lock",as
  };
  vm.runInNewContext(require("node:fs").readFileSync("adsService.js","utf8"),{
   window,fetch,AbortController,Event,performance,clearTimeout,
-  setTimeout:(fn,delay)=>setTimeout(fn,delay===180000?1:delay)
+  setTimeout:(fn,delay)=>setTimeout(fn,delay===90000?1:delay)
  });
  const ads=window.OfficeAds;
  await ads.refresh("fixture");
