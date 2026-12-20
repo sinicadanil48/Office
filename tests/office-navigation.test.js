@@ -1009,3 +1009,24 @@ test("dismounting a turned chair cannot preserve hidden Euler pitch and roll dur
   assert.equal(actor.rotation.z,0);
   assert.deepEqual(actor.position.toArray(),[0,0,0],"the visual correction never moves the actor");
 });
+
+test("direct steering does not check the doorway grid; blocked doorway steps do not repeat the primary probe", () => {
+  const agent = { id: "worker", x: 2, z: 2, yaw: 0, speed: 1 };
+  const nav = new NavWorld({ gridSize: 5, layout: [] });
+  const steerer = new CooperativeSteerer(nav);
+  const oldCell = nav.pointToSubcell.bind(nav);
+  let cells = 0;
+  nav.pointToSubcell = (...args) => { cells++; return oldCell(...args); };
+  assert.equal(steerer.computeStep(agent, [], { x: 3, z: 2 }, .02).moveX, 2.02);
+  assert.equal(cells, 0);
+  const { ix, iz } = oldCell(agent.x, agent.z);
+  nav.doorGrid[ix * nav.dim + iz] = 1;
+  let primaryProbes = 0;
+  nav.isPointWalkableWorld = (x, z) => {
+    if (x === 2.02 && z === 2) { primaryProbes++; return false; }
+    return true;
+  };
+  steerer.computeStep(agent, [], { x: 3, z: 2 }, .02);
+  assert.equal(cells, 1);
+  assert.equal(primaryProbes, 1);
+});

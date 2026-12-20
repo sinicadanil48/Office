@@ -1367,10 +1367,6 @@
         ((Number(headOnOther.priority) || 0) > myPriority ||
           ((Number(headOnOther.priority) || 0) === myPriority && String(actor.id) > String(headOnOther.id)));
 
-      const localPos = this.nav.toLocal(ax, az);
-      const cell = this.nav.pointToSubcell(localPos.x, localPos.z);
-      const inDoorZone = !!this.nav.doorGrid[cell.ix * this.nav.dim + cell.iz];
-
       // 1. Direct desired step if not yielding and path clear
       const primaryX = ax + dirX * maxStep;
       const primaryZ = az + dirZ * maxStep;
@@ -1387,7 +1383,11 @@
 
       // 2. Doorway courtesy: if inside or immediately adjacent to a doorway while yielding/blocked,
       // step smoothly out along the cross axis away from the doorway plane instead of freezing inside the jamb!
-      if (inDoorZone && (shouldYieldToHeadOn || !canStepTo(primaryX, primaryZ))) {
+      // Reaching here already means yield or a failed direct probe. Only fallback needs door cells.
+      const localPos = this.nav.toLocal(ax, az);
+      const cell = this.nav.pointToSubcell(localPos.x, localPos.z);
+      const inDoorZone = !!this.nav.doorGrid[cell.ix * this.nav.dim + cell.iz];
+      if (inDoorZone) {
         for (let d = 0; d < this.nav.doors.length; d++) {
           const info = this.nav.doors[d].info;
           const along = info.horizontal ? localPos.x : localPos.z;
