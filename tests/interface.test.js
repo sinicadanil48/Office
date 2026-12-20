@@ -786,3 +786,9 @@ assert.ok(html.includes("rank-podium") && html.includes("gold") && html.includes
 assert.ok(hud.includes('id="cityPropertiesOpen"') && html.includes('root.userData.cityPropertySites=cityEnvironment.propertySites') && html.includes('openCityProperties(first.object.userData.cityPropertyId)'), "City properties open from the HUD and building models");
 assert.ok(html.includes('cityProperties:meta?.cityProperties') && html.includes('state.cityProperties=decoded.cityProperties;') && html.includes('state.cityProperties=normalizedCityProperties(local.cityProperties);'), "Property ownership must survive both cloud and local saves");
 assert.ok(html.includes('state.cityProperties=properties;state.unlockedTowerSkins=ownedStyles') && html.includes('const at=asset.purchasedAt;if(at>offlineStart&&at<nowOffline)cuts.push(at)') && html.includes('+companyCityIncomeAt(at)'), "IPO preserves property assets; total and offline income add rent only after purchase");
+const propertyControls = fs.readFileSync(path.join(__dirname, "..", "city-property-panel.js"), "utf8");
+assert.ok(html.includes('propertySites:towerOverviewGroup.userData.cityPropertySites') &&
+  html.includes('cityOrbit?.select("property:"+id)') && !html.includes('if(cityPropertyPanel?.isOpen())return;'),
+  "City buildings and carousel arrows drive the live orbit while the City renderer keeps running");
+assert.ok(!/showModal\(|WebGLRenderer|<canvas/.test(propertyControls) && propertyControls.includes('host.appendChild(hud)'),
+  "Property controls belong to the city HUD, not a second 3D preview or a modal");

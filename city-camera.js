@@ -5,7 +5,7 @@
   const minDistance = 9, maxDistance = 46;
   const maxPolarAngle = Math.PI / 2 - .35;
 
-  function create(canvas, camera, site, floors, { pick, onPreset, reduced }) {
+  function create(canvas, camera, site, floors, { pick, onPreset, reduced, propertySites = [] }) {
     const garage = !floors, park = site.roadZ + 15.5;
     const height = garage ? 2.95 : floors * 2.55 + (floors >= 5 ? 2.8 : 1);
     // Span is the desired horizontal coverage in world units at the focal plane.
@@ -14,6 +14,15 @@
       overview: { x: 0, y: height * .30, z: 2, yaw: -.61, pitch: .82, span: 21 },
       park: { x: 0, y: .75, z: park, yaw: .04, pitch: .53, span: 9.2 }
     };
+    for (const preset of Object.values(presets)) preset.property = 0;
+    for (const { id, framing } of propertySites) {
+      if (!framing) continue;
+      const { x, z, width, depth, height: modelHeight } = framing;
+      presets["property:" + id] = {
+        x, y: modelHeight * .42, z, yaw: .15, pitch: .91, property: 1,
+        span: Math.max(6.7, width * 1.65, depth * 1.65, modelHeight * 1.25)
+      };
+    }
     const position = { ...presets.home }, goal = { ...position };
     let flight = null, last = 0, lastSpan = 0, travel = false, focus = 'home';
     const pointers = new Map(), controller = new AbortController();
@@ -22,7 +31,7 @@
       Object.assign(goal, position);
     }
     function select(name, now = performance.now()) {
-      if (!presets[name] || pointers.size) return;
+      if (!Object.hasOwn(presets, name) || pointers.size) return false;
       focus = name;
       onPreset(name);
       const target = { ...presets[name] };
@@ -33,6 +42,7 @@
         Object.assign(position, target);
         stop();
       }
+      return true;
     }
     function update(width, heightPx, now = performance.now()) {
       const dt = clamp((now - last) / 1000, 0, .1);
@@ -50,7 +60,8 @@
       }
       const { x, y, z, yaw, pitch, span } = position;
       const aspect = width / Math.max(1, heightPx);
-      const verticalSpan = Math.max(span / aspect, span * .76, (height + 5) * (span / presets.home.span) * (1 - .75 * clamp(z / park, 0, 1)));
+      const citySpan = (height + 5) * (span / presets.home.span) * (1 - .75 * clamp(z / park, 0, 1));
+      const verticalSpan = Math.max(span / aspect, span * .76, citySpan * (1 - position.property) + span * .95 * position.property);
       const distance = clamp(verticalSpan / .99, minDistance, maxDistance);
       lastSpan = verticalSpan * aspect;
       const fov = 360 / Math.PI * Math.atan(.5 * verticalSpan / distance);
@@ -77,7 +88,7 @@
       const c = Math.cos(goal.yaw), s = Math.sin(goal.yaw);
       dy /= Math.sin(goal.pitch);
       goal.x = clamp(goal.x - (dx * c + dy * s) * scale, -9, 9);
-      goal.z = clamp(goal.z - (dy * c - dx * s) * scale, -7, park + 3);
+      goal.z = clamp(goal.z - (dy * c - dx * s) * scale, propertySites.length ? -13 : -7, park + 3);
     }
     function listen(type, fn) {
       canvas.addEventListener(type, fn, { passive: false, signal: controller.signal });
