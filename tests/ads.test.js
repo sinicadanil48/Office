@@ -43,3 +43,19 @@ test("Express passes production block and only development enables debug",()=>{
  env.NODE_ENV="development";
  assert.equal(config().dev,true);
 });
+test("Board Pass requires a server grant and uses no SDK",async()=>{
+ const actions=[],window={dispatchEvent(){}};
+ let expired=false;
+ async function fetch(url,options){
+  const {action,placement}=JSON.parse(options.body);actions.push(action);
+  return {ok:true,json:async()=>({remaining:action==="begin"?7:8,now:new Date(100).toISOString(),
+   joined:new Date(0).toISOString(),number:12,boardUntil:new Date(10000).toISOString(),
+   status:action==="begin"?"granted":"ok",id:"a",placement})};
+ }
+ vm.runInNewContext(fs.readFileSync("adsService.js","utf8"),{window,fetch,AbortController,Event,setTimeout,clearTimeout,performance:{now:()=>expired?11000:0}});
+ const ads=window.OfficeAds;
+ await ads.refresh("signed");
+ assert.equal(ads.member.number,12);await ads.showRewardedAd("vip");
+ assert.equal(ads.remaining,7);assert.deepEqual(actions,["status","begin"]);
+ expired=true;assert.equal(ads.member,null);await assert.rejects(ads.showRewardedAd("vip"));
+});

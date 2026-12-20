@@ -1,0 +1,23 @@
+begin;
+set local plpgsql.check_asserts=on;
+update office_ads.config set enabled=true;
+do $$declare u bigint:=9223372036854775805; id uuid; a jsonb; expires timestamptz; begin
+ id:=(public.office_board_payment(u,'invoice',99)->>'id')::uuid;
+ assert public.office_board_payment(u,'check',99,id)->>'ok'='true';
+ assert public.office_board_payment(u,'paid',1,id,'test')->>'ok'='false';
+ assert public.office_board_payment(u,'paid',99,id,'test')->>'ok'='true';
+ perform public.office_board_payment(u,'paid',99,id,'test');
+ select board_pass_until into expires from office_ads.players where uid=u;
+ assert expires=now()+interval '720 hours';
+ assert public.office_board_badges(array[u]) ? u::text;
+ a:=public.office_ads_action(u,'begin','66572','turbo');
+ assert a->>'status'='granted' and (a->>'remaining')::int=7;
+ assert public.office_ads_action(u,'begin','66572','vip')->>'status'='cooldown';
+ perform public.office_board_payment(u,'refund',99,id,'test');
+ assert not(public.office_board_badges(array[u]) ? u::text);
+ update office_ads.players set last_start=null where uid=u;
+ update office_ads.views set confirmed=now()-interval '2 minutes' where uid=u;
+ assert public.office_ads_action(u,'begin','66572','vip')->>'status'='ok';
+end $$;
+select 'passed' as checks;
+rollback;

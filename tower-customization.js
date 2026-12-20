@@ -545,6 +545,7 @@
       render();
     }
 
+    const skinCost = skin => skin.currency === "cash" && settings.boardPrice ? settings.boardPrice(skin.price) : skin.price;
     function buySkin(id) {
       if (readonly()) return { ok: false, reason: "readonly" };
       const skin = SKINS.find(entry => entry.id === id);
@@ -552,7 +553,7 @@
       if (!skin || profile.unlockedTowerSkins.includes(id)) return { ok: false, reason: "owned" };
       const paid = skin.currency === "stars"
         ? (typeof settings.spendStars === "function" && settings.spendStars(skin.price))
-        : (skin.price === 0 || (typeof settings.spendCash === "function" && settings.spendCash(skin.price)));
+        : (skin.price === 0 || (typeof settings.spendCash === "function" && settings.spendCash(skinCost(skin))));
       if (!paid) return { ok: false, reason: "funds" };
       profile.unlockedTowerSkins.push(id);
       profile.towerSkinId = id;
@@ -588,13 +589,15 @@
       const cards = SKINS.map(skin => {
         const owned = profile.unlockedTowerSkins.includes(skin.id);
         const selected = profile.towerSkinId === skin.id;
-        const price = skin.price === 0 ? "БЕСПЛАТНО" : money(skin.price);
+        const finalCost = skinCost(skin);
+        const price = skin.price === 0 ? "БЕСПЛАТНО" : money(finalCost);
+        const before = !owned && finalCost < skin.price ? "<del>"+money(skin.price)+"</del> " : "";
         const action = selected ? "АКТИВНА" : owned ? "ПРИМЕНИТЬ" : "ОТКРЫТЬ · " + price;
         const data = owned ? 'data-tc-select-skin="' + skin.id + '"' : 'data-tc-buy-skin="' + skin.id + '"';
         return '<article class="tc-item ' + (owned ? "owned" : "") + ' ' + (selected ? "selected" : "") + '">' +
           '<div class="tc-preview">' + architecturePreviewSvg(skin.id) + '</div>' +
           '<h3>' + skin.name + '</h3><p>' + skin.copy + '</p>' +
-          '<div class="tc-meta"><span>' + skin.short + '</span><span>' + price + '</span></div>' +
+          '<div class="tc-meta"><span>' + skin.short + '</span><span>' + before + price + '</span></div>' +
           '<button class="tc-action" type="button" ' + data + ' ' + (selected || readonly() ? "disabled" : "") + '>' + action + '</button></article>';
       }).join("");
       const balance = typeof settings.getBalance === "function" ? settings.getBalance() : 0;

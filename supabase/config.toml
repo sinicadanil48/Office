@@ -9,3 +9,6 @@ verify_jwt = false
 
 [functions.adsgram-reward]
 verify_jwt = false
+
+[functions.board-pass]
+verify_jwt = false

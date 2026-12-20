@@ -1,6 +1,7 @@
 type Placement = "offline"|"turbo"|"profit"|"vip"|"gap"|"repair";
 type Reply = {
  status:string; id?:string; placement?:Placement; remaining:number; now:string;
+ boardUntil?:string; joined?:string; number?:number; enabled?:boolean;
  turbo:string|null; profit:string|null; retry:string|null;
 };
 type AdController = {show():Promise<{done?:boolean}|void>};
@@ -15,6 +16,32 @@ function createAds() {
  const endpoint="https://lptshcqnuqfdrrffiwat.supabase.co/functions/v1/adsgram-reward";
  let initData="",controller:AdController|undefined,locked=false,ready=false;
  let remaining=0;
+ let membership:Readonly<{until:string;joined:string;number:number;deadline:number}>|null=null;
+ const member=()=>membership&&membership.deadline>performance.now()?membership:null;
+ async function purchase(open:(url:string,cb:(status:string)=>void)=>void){
+  const {url}=await board("invoice");
+  if(typeof url!=="string"||!url.startsWith("https://t.me/"))throw Error("Не удалось создать счёт");
+  const result=await new Promise<string>(resolve=>open(url,resolve));
+  if(result==="paid"||result==="pending"){
+   const old=membership?.until;
+   for(let i=0;i<5;i++){
+    await refresh();
+    if(member()&&membership?.until!==old)return "active";
+    await new Promise(resolve=>setTimeout(resolve,1500));
+   }
+   return "pending";
+  }
+  return result;
+ }
+ async function board(action:"price"|"invoice"|"badges",ids:string[]=[]){
+  if(!initData)throw Error("Откройте игру в Telegram");
+  const response=await fetch(endpoint.replace("adsgram-reward","board-pass"),{
+   method:"POST",headers:{"Content-Type":"application/json"},cache:"no-store",
+   body:JSON.stringify({action,ids,initData}),signal:AbortSignal.timeout(10000)
+  });
+  if(!response.ok)throw Error("Сервис Board Pass недоступен");
+  return response.json();
+ }
  const deadlines={turbo:0,profit:0,retry:0};
  const left=(key:keyof typeof deadlines)=>Math.max(0,Math.ceil((deadlines[key]-performance.now())/1000));
  const notify=()=>window.dispatchEvent(new Event("office-ads"));
@@ -27,7 +54,11 @@ function createAds() {
    const r:Reply=await res.json();
    if(r.status==="disabled"){ready=false;throw Error("Реклама пока недоступна");}
    if(!Number.isInteger(r.remaining)||!Number.isFinite(Date.parse(r.now)))throw Error("Нет подтверждения сервера");
-   ready=true;remaining=r.remaining;
+   ready=r.enabled!==false;remaining=r.remaining;
+   membership=r.boardUntil&&r.joined&&r.number?Object.freeze({
+    until:r.boardUntil,joined:r.joined,number:r.number,
+    deadline:performance.now()+Date.parse(r.boardUntil)-Date.parse(r.now)
+   }):null;
    for(const k of ["turbo","profit","retry"] as const){
     const end=r[k];
     deadlines[k]=end?performance.now()+Date.parse(end)-Date.parse(r.now):0;
@@ -41,14 +72,16 @@ function createAds() {
   try{await request("status");}catch{ready=false;}finally{locked=false;notify();}
  }
  async function showRewardedAd(placement:Placement){
-  if(locked||!ready||!window.Adsgram)throw Error("Реклама пока недоступна");
+  if(locked||!ready||(!member()&&!window.Adsgram))throw Error("Реклама пока недоступна");
   locked=true;notify();
   let id:string|undefined,completed=false;
   try{
-   controller??=window.Adsgram.init({blockId:block,debug:config?.dev===true});
    const start=await request("begin",placement);
+   if(start.status==="granted"&&start.id&&start.placement===placement&&member())return;
    if(start.status!=="ok"||!start.id)throw Error(start.status==="limit"?"Лимит просмотров исчерпан":"Дождитесь следующего показа");
    id=start.id;
+   if(!window.Adsgram)throw Error("Реклама пока недоступна");
+   controller??=window.Adsgram.init({blockId:block,debug:config?.dev===true});
    const result=await controller.show();
    if(result?.done===false)throw Error("Просмотр не завершён");
    completed=true;
@@ -64,7 +97,7 @@ function createAds() {
    locked=false;notify();
   }
  }
- return {showRewardedAd,refresh,left,get busy(){return locked;},get ready(){return ready&&!!window.Adsgram;},
+ return {board,purchase,get member(){return member();},showRewardedAd,refresh,left,get busy(){return locked;},get ready(){return ready&&(!!member()||!!window.Adsgram);},
   get remaining(){return remaining;},};
 }
 window.OfficeAds=createAds();

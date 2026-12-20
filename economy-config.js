@@ -195,7 +195,7 @@
   });
 
   const OFFLINE_CONFIG = Object.freeze({
-    maxMs: 28800000, // 8h cap
+    maxMs: 14400000, // 4h standard, Board Pass has a separate 8h limit
     rate: 0.35
   });
 
