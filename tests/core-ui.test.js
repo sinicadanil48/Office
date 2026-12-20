@@ -4,10 +4,10 @@ const source = require("node:fs").readFileSync(require.resolve("../index.html"),
 const section=(start,end)=>source.slice(source.indexOf(start),source.indexOf(end,source.indexOf(start)));
 const desk={type:"desk",id:"a"};
 const calls=[];
-vm.runInNewContext(section("function showPerson(","function canEncourage")+"\nshowPerson({o:state.layout[0],slot:0})",{
- state:{layout:[desk]},showUpgradeCard:(index)=>calls.push(index)
+vm.runInNewContext(section("function showPerson(","function officeSheetWorkplaceEntry")+"\nshowPerson({o:state.layout[0],slot:0})",{
+ state:{layout:[desk]},showEmployeeSheet:entry=>calls.push(entry.o)
 });
-assert.deepEqual(calls,[0]);
+assert.deepEqual(calls,[desk]);
 assert.match(source,/if\(i>=0\).*showUpgradeCard\(i\)/);
 assert.match(section('$("sellObject").onclick','function objectPlacementBounds'),/!officeConfirm\([\s\S]*return;[\s\S]*sellOfficeObject\(o\)/);
 assert.match(source,/const officeConfirm=text=>window\.confirm\(window\.OfficeI18n\?\.text\(text\)\?\?text\)/);
