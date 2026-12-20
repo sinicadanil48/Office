@@ -85,3 +85,6 @@
 #page-growth .growth-grid:empty{display:none}
 #navMoreMenu{max-height:calc(100dvh - 100px - env(safe-area-inset-top) - env(safe-area-inset-bottom));overflow-y:auto;overscroll-behavior:contain}
 @media(max-width:480px){#page-growth .growth-grid{grid-template-columns:minmax(0,1fr)}}
+/* Don't animate visibility: a delayed hidden state can still suppress the first tap. */
+#navMoreMenu{transition-property:opacity,transform!important;pointer-events:none}
+#navMoreMenu.show{visibility:visible!important;pointer-events:auto}

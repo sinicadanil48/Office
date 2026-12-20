@@ -219,7 +219,7 @@ body.bp-active {
   .bp-active :where(.modal-page,.modal-card,.eg-modal,.tc-card,#shop,#upgradeCard,#officeTutorial,.office-incident-card,
     .office-invite-card,.repair-coach-card,.intro-card,.cyber-panel,.dev-panel,.dev3d-shell,.office-tier-card,
     #towerBattleMode,#towerOverviewUI,#dealPanel,#buildPreviewBar,#gapOffer,#bonusDrop,#vipHint)
-    :where(h1,h2,h3,h4,header,div,em,p,label,small,b,span,strong,summary,output,li,article) {
+    :where(h1,h2,h3,h4,header,div:not(.player[data-podium]),em,p,label,small,b,span,strong,summary,output,li,article) {
     color:inherit!important; text-shadow:none!important; border-color:var(--ui-border)!important;
   }
   .bp-active :where(.panel,.section-head,.modal-card,.office-quick-card,.eg-modal,.tc-card,.dev-panel,#growthList,
@@ -234,7 +234,7 @@ body.bp-active {
     color:var(--ui-text)!important; background:var(--ui-control)!important;
     border-color:var(--ui-border)!important; text-shadow:none!important; box-shadow:none!important;
   }
-  .bp-active :where(.cab-kpi,.cab-avatar,.profile,.logo,.rank,.player,.player-overview-grid>div,.player-shortcuts,
+  .bp-active :where(.cab-kpi,.cab-avatar,.profile,.logo,.rank,.player:not([data-podium]),.player-overview-grid>div,.player-shortcuts,
     .player-achievements-card,.academy-chapter,.academy-step,.academy-next,.settings-card,.settings-row,.settings-cloud,.leaderboard-switch,
     .building-floor-purchase,.floor-purchase-status,.elevator-display,.employee-profile,.employee-profile-metrics>div,
     .employee-profile-facts,.employee-career-panel,.employee-first-guide,.employee-payroll,.object-profile,.object-profile-facts,
@@ -247,6 +247,10 @@ body.bp-active {
     .tb-result-score,.tb-search-queue-meta,.tb-season-chip,.tb-reward-chip,.tb-skill-glyph,.tb-hp-side,.tb-arena-topline) {
     background:var(--ui-card)!important; color:var(--ui-text)!important;
     border-color:var(--ui-border)!important; box-shadow:none!important;
+  }
+  /* Podium cards keep their own border and left accent in this palette. */
+  .bp-active #leaderboard .player[data-podium] {
+    background:var(--ui-card)!important; color:var(--ui-text)!important;
   }
   .bp-active :is(.gold,.green,.positive,.score,.bp-member b:first-of-type,.academy-eyebrow,.cab-eyebrow,
     .player-overview-crown,.player-achievements-title,.settings-value,.insight-row b,.person-stats b,

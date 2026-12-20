@@ -37,7 +37,7 @@ body.office-main-floor-active:not(.office-guest-readonly):not(.tower-overview-ac
  border:1px solid #c79854aa;border-radius:5px;background:#3c301e;padding:2px 4px;vertical-align:middle}
 .bp-member b:first-of-type::after{content:"BOARD";margin-left:5px}
 .bp-member b:first-of-type,html body.bp-active #topHud #hudPlayer{color:#ffdc91!important;text-shadow:0 0 9px #edb35560}
-.bp-member .rank:not([data-podium]),.bp-member .eg-flag{border:1px solid #e6bd77!important;background:#241e19!important;color:#f8d48c!important;border-radius:12px}
+.bp-member .rank,.bp-member .eg-flag{border:1px solid #e6bd77!important;background:#241e19!important;color:#f8d48c!important;border-radius:12px}
 #boardAvatar{grid-area:1/1/3/2}
 #boardLabel{grid-area:1/2;justify-self:start}
 body.bp-active #hudPlayer{grid-area:2/2}
@@ -67,14 +67,7 @@ body.bp-active #shop del,.tc-meta del{opacity:.67;font-size:.86em}
  #boardCard #bpPay,#boardCard #bpTrial{padding:11px 6px}
 }
 
-/* Podium and Board markings are independent. The personal rank is outside the capped list. */
-#leaderboard .player{grid-template-columns:52px minmax(0,1fr) auto}
-#leaderboard .rank-podium{min-width:45px;padding:4px 2px;display:grid;place-items:center;gap:2px;line-height:1;text-align:center;border:1px solid currentColor;border-radius:10px}
-#leaderboard .rank-podium span{font-size:17px}
-#leaderboard .rank-podium small{color:inherit!important;font-size:8px;white-space:nowrap;margin:0}
-#leaderboard .rank-podium[data-podium="1"]{color:#ffdc91;background:#392b12}
-#leaderboard .rank-podium[data-podium="2"]{color:#dbe9f5;background:#263a4a}
-#leaderboard .rank-podium[data-podium="3"]{color:#ffc096;background:#452c23}
+/* The personal rank is outside the capped list. */
 #leaderboardSelf{position:sticky;bottom:0;z-index:2;margin-top:8px;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 12px;border-color:#446477;background:#192d3e}
 #leaderboardSelf>div{min-width:0}
 #leaderboardSelf small{display:block;color:#aac0d1;font-size:10px}

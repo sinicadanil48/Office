@@ -147,11 +147,11 @@ body.office-main-floor-active:not(.tower-overview-active) #app{background:transp
 <script src="./city-life.js?v=20261218-gardens-v1"></script>
 <script src="./city-light.js?v=20261218-gardens-v1"></script>
 <script src="./city-blocks.js?v=20261218-gardens-v1"></script>
-<script src="./city-camera.js?v=20261220-property-flight"></script>
+<script src="./city-camera.js?v=20261220-neighborhoods"></script>
 <script src="./city-properties.js?v=1"></script>
 <script src="./city-property-panel.js?v=2"></script>
 <script src="./city-hud.js?v=20261220-property-flight"></script>
-<script src="./city-environment.js?v=20261218-skyline-v2-properties2"></script>
+<script src="./city-environment.js?v=20261218-skyline-v2-neighborhoods"></script>
 <script src="./GridSystem.js?v=office-access-4"></script>
 <script src="./office-navigation.js?v=4"></script>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.152.2/build/three.module.js"}}</script>
@@ -1098,7 +1098,7 @@ body.tower-overview-active #threeRoom{z-index:40!important;display:block!importa
 #page-tasks .business-stack .panel p{margin:6px 0;font-size:10px;line-height:1.4}#page-tasks .section-head{margin:10px 2px 7px}
 #page-tasks .business-help-note{padding:10px}#page-tasks .business-help-note b{display:block;font-size:10px;margin-bottom:4px}#page-tasks .business-help-note small{display:block;font-size:9px;line-height:1.45}
 </style>
-<link rel="stylesheet" href="./office-tycoon-overhaul.css?v=20261219-qa">
+<link rel="stylesheet" href="./office-tycoon-overhaul.css?v=podium-outline-1">
 <link rel="stylesheet" href="./office-tutorial-tour.css?v=20261220-tour-v1">
 </head>
 <body><button id="officeTools" type="button" aria-controls="officeQuickActions" aria-expanded="false" aria-label="Быстрые действия"></button>
@@ -10499,9 +10499,8 @@ function renderTop(){
  // Ranked rows, including ties, are in the same order as the server's own-place calculation.
  $("leaderboard").innerHTML=standings.players.slice(0,50).map(p=>{
   const id=String(p.id),own=id===String(playerId),rank=Number(p.rank);
-  const medals=["🥇","🥈","🥉"];
-  const priority=rank>=1&&rank<=3;
-  const badge=priority?'<div class="rank rank-podium" data-podium="'+rank+'" aria-label="'+rank+' место"><span aria-hidden="true">'+medals[rank-1]+'</span><small>'+rank+' место</small></div>':'<div class="rank">#'+rank+'</div>';
+  const podium=rank===1||rank===2||rank===3;
+  const position=podium?"":'<div class="rank">#'+rank+'</div>';
   const power=leagueMode?(leaguePower.get(id)||(own?towerBattleCurrentPower():null)):null;
   const details=leagueMode?'В соревновательной лиге'+(power?' · АТК '+(power.attack||0)+' · ЗАЩ '+(power.defense||0):''):
    (p.mode==="compete"?"В лиге небоскрёбов":"Мирный")+" · "+money(Number(p.income)||0)+"/сек";
@@ -10513,7 +10512,7 @@ function renderTop(){
   const end=own?state.endgame:saved?decodeCloudLayout(saved.layout,floorTier).endgame:null;
   const cycles=Math.min(100000,Math.max(0,Math.floor(Number(end?.ipo?.cycles)||0)));
   const inspect=own?"":'<button class="inspect" data-inspect="'+escapeHtml(id)+'">Перейти в офис игрока</button>';
-  return '<div class="player" data-board-user="'+escapeHtml(id)+'">'+badge+'<div><b>'+(own?"★ ":"")+escapeHtml(p.username||"Директор "+id.slice(-4))+'</b>'+
+  return '<div class="player"'+(podium?' data-podium="'+rank+'"':'')+' data-board-user="'+escapeHtml(id)+'">'+position+'<div class="leaderboard-player-details"><b>'+(own?"★ ":"")+escapeHtml(p.username||"Директор "+id.slice(-4))+'</b>'+
    (!leagueMode&&!cyclesMode&&end?'<span class="cycleBadge">↻ '+cycles+' IPO</span>':'')+'<small>'+details+freshLabel+'</small>'+inspect+'</div><div class="score">'+score+'</div></div>';
  }).join("")||'<div class="empty-note">'+(leagueMode?"Пока нет свежих директоров в PvP-лиге.":"Пока нет игроков.")+'</div>';
 }
@@ -12838,7 +12837,7 @@ body.floor-scene-transition #threeRoom{filter:blur(1.1px) brightness(1.14);opaci
 #towerBattleBoard .tower-battle-rival{display:flex;justify-content:space-between;align-items:center;gap:9px;padding:8px;border:1px solid rgba(116,155,183,.16);border-radius:11px;background:rgba(255,255,255,.035)}#towerBattleBoard .tower-rival-copy{min-width:0}#towerBattleBoard .tower-rival-copy b{display:block;color:#e5eef5;font-size:9px}#towerBattleBoard .tower-rival-copy small{display:block;margin-top:3px;color:#8da5b9;font-size:7px}#towerBattleBoard .tower-rival-power{display:block;margin-top:4px;color:#d2b37a;font-size:7px;font-variant-numeric:tabular-nums}
 #towerBattleBoard .tower-battle-rival button{flex:0 0 auto;min-height:31px;padding:7px 9px;border:1px solid rgba(81,194,177,.4);border-radius:8px;background:linear-gradient(145deg,#145b55,#103b42);color:#d8fff6;font-size:8px;font-weight:950}#towerBattleBoard .tower-battle-rival button:disabled{opacity:.42;filter:grayscale(.4)}
 #towerBattleBoard .tower-battle-history{display:grid;gap:5px;margin-top:10px}#towerBattleBoard .tower-battle-history h4{margin:0 0 2px;color:#dce8f1;font-size:9px}#towerBattleBoard .tower-battle-history-row{display:flex;justify-content:space-between;gap:8px;padding:6px 1px;border-bottom:1px solid rgba(124,155,183,.11);color:#9cb1c2;font-size:7px}#towerBattleBoard .tower-battle-history-row b{color:#83d7b8}#towerBattleBoard .tower-battle-history-row.loss b{color:#e39a9e}#towerBattleBoard .tower-battle-empty{padding:8px;color:#8199ad;font-size:8px;line-height:1.4}
-#page-top #leaderboard{padding:4px 10px!important}#page-top .player{grid-template-columns:26px minmax(0,1fr) auto!important;gap:8px!important;padding:8px 1px!important}#page-top .player>div:nth-child(2){min-width:0}#page-top .player .inspect{display:inline-flex;align-items:center;margin:5px 5px 0 0!important;padding:6px 8px!important;border-radius:7px!important;border:1px solid rgba(127,165,194,.2)!important;background:rgba(55,83,108,.2)!important;color:#bad0df!important;font-size:8px!important}#page-top .player .inspect[data-tower-battle]{border-color:rgba(80,194,175,.35)!important;background:rgba(26,113,99,.17)!important;color:#9be2d0!important}
+#page-top #leaderboard{padding:4px 10px!important}#page-top .player{grid-template-columns:26px minmax(0,1fr) auto!important;gap:8px!important;padding:8px 1px!important}#page-top .leaderboard-player-details{min-width:0}#page-top .player .inspect{display:inline-flex;align-items:center;margin:5px 5px 0 0!important;padding:6px 8px!important;border-radius:7px!important;border:1px solid rgba(127,165,194,.2)!important;background:rgba(55,83,108,.2)!important;color:#bad0df!important;font-size:8px!important}#page-top .player .inspect[data-tower-battle]{border-color:rgba(80,194,175,.35)!important;background:rgba(26,113,99,.17)!important;color:#9be2d0!important}
 #page-top .section-head{margin:11px 2px 7px!important}#page-top .section-head h2{font-size:13px!important}#page-top .section-head span{font-size:7px!important}
 @media(max-width:390px){#page-office .cab-kpi{padding:8px}#page-office .cab-kpi b{font-size:12px}#directorAcademy .academy-step{grid-template-columns:22px minmax(0,1fr) auto;gap:6px;padding:6px 0}#directorAcademy .academy-step-copy b{font-size:8px}#directorAcademy .academy-step-copy small{font-size:7px}#directorAcademy .academy-step-state{font-size:5px}#directorAcademy .academy-next{align-items:stretch}#directorAcademy .academy-next button{max-width:112px;white-space:normal;line-height:1.2}#towerBattleBoard .tower-battle-stat{padding:7px 5px}#towerBattleBoard .tower-battle-stat b{font-size:15px}#towerBattleBoard .tower-battle-rival{padding:7px}#towerBattleBoard .tower-battle-rival button{font-size:7px;padding:6px 7px}}
 
@@ -13730,8 +13729,8 @@ body.tower-battle-open #officeRepairCoach{display:none!important}
 
 <link rel="stylesheet" href="./office-team.css?v=qa10">
 <link rel="stylesheet" href="./office-ads.css?v=bp2">
-<link rel="stylesheet" href="./board-pass.css?v=vip-standing-1">
-<link rel="stylesheet" href="./office-theme.css?v=5">
+<link rel="stylesheet" href="./board-pass.css?v=podium-outline-1">
+<link rel="stylesheet" href="./office-theme.css?v=podium-outline-1">
 <link rel="stylesheet" href="./office-business-desk.css?v=1">
 <link rel="stylesheet" href="./tower-battle.css?v=5">
 <style id="office-economy-shop-badge-v1">
