@@ -32,7 +32,7 @@ test("ordinary repair is independent of ads and only fixes the chosen PC at its 
  const f=fixture(),{ctx,desk,other,last,nodes}=f;
  ctx.renderRepairCoachActions(desk);
  assert.equal(nodes.repairCoachManual.hidden,false);
- assert.equal(nodes.repairCoachManual.textContent,"Починить ПК за $300");
+ assert.equal(nodes.repairCoachManual.textContent,"Починить · $300");
  assert.equal(nodes.repairCoachAd.hidden,false);
  assert.equal(nodes.repairCoachAd.disabled,true);
  assert.match(nodes.repairCoachStatus.textContent,/недоступна/);

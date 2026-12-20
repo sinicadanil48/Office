@@ -11557,11 +11557,11 @@ function renderRepairCoachActions(desk=currentLayout().find(o=>o.type==="desk"&&
  const manual=$("repairCoachManual"),ad=$("repairCoachAd"),status=$("repairCoachStatus");
  if(!manual||!ad||!status)return;
  const showManual=!!desk&&!state.viewing&&!hasFloorSysadmin(),showAd=canOfferRepair(desk)&&ads.remaining>0;
- const manualText=desk?"Починить ПК за "+money(repairDeskPrice(desk)):"";
+ const manualText=desk?"Починить · "+money(repairDeskPrice(desk)):"";
  if(manual.textContent!==manualText)manual.textContent=manualText;
  manual.hidden=!showManual;
  manual.disabled=!showManual||state.balance<repairDeskPrice(desk);
- const adText=boardActive()?"Починить все ПК · BOARD":"Починить все ПК за рекламу";
+ const adText=boardActive()?"Все ПК · BOARD":"Все ПК за рекламу";
  if(ad.textContent!==adText)ad.textContent=adText;
  ad.hidden=!showAd;ad.disabled=!showAd||!adAvailable();
  const hint=showAd&&ad.disabled?(ads.busy?"Проверяем доступность бонуса…":boardActive()?"Бонус BOARD пока недоступен.":"Реклама пока недоступна."):"";
@@ -11881,7 +11881,7 @@ function sysadminShowFirstRepairTutorial(desk){
  if(!desk||state.viewing||!floorPageActive||!document.body.classList.contains("office-main-floor-active")){panel.classList.remove("show");return false;}
  const broken=currentLayout().filter(o=>o.type==="desk"&&sysadminIsBroken(o)),targetId=sysadminDeskKey(desk),group=threeFurnitureGroup?.children.find(item=>item.userData?.object===desk);
  if(targetId!==sysadminRepairTargetId||group!==sysadminRepairTargetGroup){if(targetId!==sysadminRepairTargetId){panel.dataset.dismissed="0";panel.dataset.dismissedFor="";}sysadminClearRepairHighlight();sysadminRepairTargetId=targetId;sysadminRepairTargetGroup=group||null;let screen=null;group?.traverse(node=>{if(!screen&&node.isMesh&&(node.userData?.breakdownScreen||node.userData?.isDeskScreen))screen=node;});if(screen&&threeScene){group.updateMatrixWorld(true);sysadminRepairHighlight=new THREE.BoxHelper(screen,0xf5bd5b);sysadminRepairHighlight.material.depthTest=false;sysadminRepairHighlight.material.transparent=true;sysadminRepairHighlight.material.opacity=.98;sysadminRepairHighlight.renderOrder=999;threeScene.add(sysadminRepairHighlight);sysadminRepairHighlight.update();}}
- const message=(hasFloorSysadmin()?"Сисадмин направлен на автоматический ремонт.":"До ремонта рабочее место приносит 25% базового дохода.")+(broken.length>1?" Неисправных ПК: "+broken.length+".":"");
+ const message=(hasFloorSysadmin()?"Сисадмин займётся ремонтом.":"До ремонта: 25% базового дохода.")+(broken.length>1?" Неисправных ПК: "+broken.length+".":"");
  if(copy.textContent!==message)copy.textContent=message;
  if(panel.dataset.dismissed==="1"&&panel.dataset.dismissedFor===targetId)return true;
  renderRepairCoachActions(desk);
@@ -13220,10 +13220,10 @@ body.office-intro-playing #officeGrowthCinematic{display:block!important;visibil
 }
 </style>
 <div id="officeRepairCoach" aria-live="polite" aria-atomic="true">
- <section class="repair-coach-card">
-  <div class="repair-coach-heading"><span class="repair-coach-indicator"></span><b>ТРЕБУЕТСЯ РЕМОНТ КОМПЬЮТЕРА</b><button type="button" id="officeRepairCoachClose" aria-label="Скрыть уведомление">×</button></div>
+ <section class="repair-coach-card" aria-label="ТРЕБУЕТСЯ РЕМОНТ КОМПЬЮТЕРА">
+  <div class="repair-coach-heading"><span class="repair-coach-indicator"></span><b>Нужен ремонт ПК</b><button type="button" id="officeRepairCoachClose" aria-label="Скрыть уведомление">×</button></div>
   <p id="officeRepairCoachCopy">Нажми на красный ключ над сломанным компьютером или на сам стол.</p>
-  <div class="repair-coach-actions"><button type="button" id="repairCoachManual" hidden>Починить ПК</button><button type="button" id="repairCoachAd" data-reward="repair" hidden>Починить все ПК за рекламу</button></div>
+  <div class="repair-coach-actions"><button type="button" id="repairCoachManual" hidden>Починить ПК</button><button type="button" id="repairCoachAd" data-reward="repair" hidden>Все ПК за рекламу</button></div>
   <small id="repairCoachStatus" role="status" hidden></small>
  </section>
 </div>
@@ -14464,6 +14464,47 @@ body:has(.nav-more-menu.show) #officeQuickActions{
 #officeRepairCoach .repair-coach-actions button{flex:1 1 124px;min-height:44px;margin-top:6px;padding:5px 8px;border:1px solid #735b36;border-radius:8px;background:#3a3023;color:#ffe4b1;font-size:11px;line-height:1.2}
 #officeRepairCoach .repair-coach-actions button:disabled{opacity:.52}
 #officeRepairCoach #repairCoachStatus{display:block;margin-top:4px;color:#e8d9bd;font-size:10px}
+@layer officeTheme {
+ /* Free uses the same blue surface as the Office HUD. Only the active theme adds gold. */
+ #officeRepairCoach{
+  --repair-panel:#10283bf7;--repair-line:#4c718d;--repair-text:#ecf6ff;
+  --repair-muted:#b1ccdf;--repair-button:#1b3d56;--repair-dot:#ff9677;
+ }
+ body.bp-active #officeRepairCoach{
+  --repair-panel:var(--ui-glass);--repair-line:var(--ui-border);--repair-text:var(--ui-text);
+  --repair-muted:var(--ui-muted);--repair-button:var(--ui-control);--repair-dot:var(--ui-accent);
+ }
+ #officeRepairCoach .repair-coach-card{
+  position:relative;width:min(278px,100%)!important;padding:6px 7px 7px!important;border-radius:10px!important;
+  background:var(--repair-panel)!important;border-color:var(--repair-line)!important;
+  color:var(--repair-text)!important;box-shadow:0 6px 16px #06132161!important;
+ }
+ #officeRepairCoach .repair-coach-heading{
+  gap:5px!important;color:var(--repair-text)!important;font-size:11px!important;
+  letter-spacing:0!important;line-height:1.15!important;padding-right:34px!important;
+ }
+ #officeRepairCoach .repair-coach-heading button{
+  position:absolute;top:3px;right:4px;width:32px!important;height:32px!important;min-height:32px!important;
+ }
+ #officeRepairCoach .repair-coach-indicator{background:var(--repair-dot)!important;box-shadow:none!important}
+ #officeRepairCoach p,#officeRepairCoach #repairCoachStatus{
+  margin:1px 0 0!important;color:var(--repair-muted)!important;
+  font-size:10px!important;line-height:1.2!important;
+ }
+ #officeRepairCoach p{padding-right:34px!important}
+ #officeRepairCoach .repair-coach-actions{flex-wrap:nowrap;gap:4px;margin-top:5px}
+ #officeRepairCoach .repair-coach-actions:has(> button[hidden] + button[hidden]){display:none}
+ #officeRepairCoach .repair-coach-card button{
+  background:var(--repair-button)!important;border-color:var(--repair-line)!important;color:var(--repair-text)!important;
+ }
+ #officeRepairCoach .repair-coach-actions button{
+  flex:1 1 0;min-width:0;min-height:44px;margin:0;padding:3px 4px;
+  font-size:10px;line-height:1.14;border-radius:7px;
+ }
+ #officeRepairCoach .repair-coach-card button:focus-visible{
+  outline:2px solid var(--repair-text);outline-offset:-2px;
+ }
+}
 #officeRepairCoach [hidden],#offlineModal [hidden]{display:none!important}
 #offlineCancelAd{min-height:44px;margin-top:6px;color:#e5edf8}
 #offlineAdStatus{display:block;color:#aabed2;margin-top:7px;line-height:1.35}
