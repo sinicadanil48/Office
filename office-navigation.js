@@ -1172,6 +1172,37 @@
       return this.getApproachPointsLocal(obj, role).map((p) => this.nav.toWorld(p.x, p.z));
     }
 
+    getSeatAccessWorld(obj, seat, from = seat) {
+      if (!obj || !seat || !from) return [];
+      const nav = this.nav;
+      const ignoreObjects = [obj], opts = { ignoreObjects, furniturePad: .045, wallPad: .065 };
+      const local = nav.toLocal(seat.x, seat.z);
+      const points = [
+        ...this.getApproachPointsWorld(obj),
+        ...nav.findExitPointsLocal(local.x, local.z, obj, { limit: 12 }).map(p => nav.toWorld(p.x,p.z)),
+      ];
+      const seen = new Set(), result = [];
+      const clear = (a,b) => nav.isSegmentClearWorld(a.x,a.z,b.x,b.z,opts);
+      const exactRoute = (start,end) => {
+        if (clear(start,end)) return [end];
+        const path = nav.findPathWorld(start,[end],opts);
+        if (!path?.length) return null;
+        const items = [...path,end];
+        return items.every((p,i) => clear(i ? items[i-1] : start,p)) ? items : null;
+      };
+      for (const point of points) {
+        const key = Math.round(point.x * 40) + ":" + Math.round(point.z * 40);
+        if (seen.has(key) || !nav.isPointWalkableWorld(point.x,point.z,{furniturePad:.045,wallPad:.065})) continue;
+        seen.add(key);
+        const seatRoute = exactRoute(seat,point);
+        if (!seatRoute) continue;
+        const exit = Math.hypot(from.x-seat.x,from.z-seat.z)<.01 ? seatRoute : exactRoute(from,point);
+        if (!exit) continue;
+        result.push({ x:point.x,z:point.z,exit,entry:[...seatRoute.slice(0,-1).reverse(),seat] });
+      }
+      return result;
+    }
+
     pruneInvalid(validObjectsSet, nowMs = Date.now()) {
       for (const [key, slot] of this.slots.entries()) {
         if (slot.originX!==slot.obj?.x || slot.originZ!==slot.obj?.y || slot.rotation!==slot.obj?.rot || (slot.expiresAt && nowMs > slot.expiresAt) || (validObjectsSet && slot.obj && !validObjectsSet.has(slot.obj))) {

@@ -764,7 +764,9 @@ assert.ok(html.includes("cityMapSystem.js?v=20261215-holding-economy-v2") && htm
 assert.ok(endgameUiSource.includes("ЗАЧЕМ НУЖНО ПЕРЕРОЖДЕНИЕ") && endgameUiSource.includes("КАК РАБОТАЕТ КЛАН") && endgameUiSource.includes("ЗАЧЕМ ЗАВОЁВЫВАТЬ РАЙОНЫ"), "Each endgame tab explains why it exists and what its resources do");
 
 assert.ok(html.includes('accessCells=grid.blueprint(targetObject.type,bounds,targetObject.rot).entries||[]'), "Sysadmin repair targets must use the desk's reserved employee access cells");
-assert.ok(html.includes('ignore=[this.ownDesk()];'), "The broken desk must remain a solid navigation obstacle during repair");
+assert.ok(html.includes('const ign=ignore.filter(object=>object&&object!==approachingDesk&&object!==this.ownDesk());') &&
+  html.includes('start=fromPos?new THREE.Vector3(fromPos.x,0,fromPos.z):this.character.position.clone(),ignore=[];'),
+  "Public repair routes must treat both desks as solid; only the chair corridor may ignore the sysadmin's own desk");
 assert.ok(html.includes('approachingDesk=(this.phase==="toDesk"||this.phase==="incidentToTarget")?this.targetDesk:null'), "Repair route recalculation must not ignore the target desk");
 assert.ok(!html.includes('this._softPassTimer=1.25;this.route=[{x:this.target.x,z:this.target.z}]'), "Sysadmin stuck recovery must never force a straight path through furniture");
 assert.ok(html.includes('sysadminSegmentClear(start,end,ign,this.collisionSnapshot,this.character)'), "Direct sysadmin fallback routes must pass full furniture collision checks");

@@ -889,3 +889,62 @@ test("Worker and NPC character models share unified base scale without IT size i
   assert.equal(html.includes("manager.scale.setScalar(.96)"), false, "Manager character must not use legacy .96 scale");
 });
 
+
+test("Seat corridors follow the actual rotated chair for admins and employees", () => {
+  for (const type of ["sysadmin","desk","ceo","security"]) {
+    for (let rot=0;rot<4;rot++) {
+      const obj={id:type,type,x:2,y:2,rot};
+      const nav=new NavWorld({gridSize:8,floorOffset:4,layout:[obj]});
+      const smart=new SmartObjectManager(nav);
+      const anchor=globalThis.OfficeContacts.models[type].seats[0];
+      const yaw=rot*Math.PI/2;
+      const seat={x:6.5+anchor.x*Math.cos(yaw)+anchor.z*Math.sin(yaw),
+                  z:6.5+anchor.z*Math.cos(yaw)-anchor.x*Math.sin(yaw)};
+      const points=smart.getSeatAccessWorld(obj,seat);
+      assert.ok(points.length,type+" rotation "+rot);
+      for(const point of points){
+        assert.ok(nav.isPointWalkableWorld(point.x,point.z));
+        assert.deepEqual(point.exit.at(-1),{x:point.x,z:point.z});
+        assert.deepEqual(point.entry.at(-1),seat);
+        const opts={ignoreObjects:[obj],furniturePad:.045,wallPad:.065};
+        for(const [start,route] of [[seat,point.exit],[point,point.entry]]){
+          let last=start;
+          for(const next of route){
+            assert.ok(nav.isSegmentClearWorld(last.x,last.z,next.x,next.z,opts));
+            last=next;
+          }
+        }
+      }
+    }
+  }
+});
+
+test("Seat access picks a clear alternate without clipping through a neighboring desk or partition", () => {
+  for (const type of ["sysadmin","desk"]) {
+    const obj={id:"home",type,x:2,y:2,rot:3};
+    const blockers=[
+      {id:"wall",type:"wall_partition",x:2,y:2,rot:1},
+      {id:"otherDesk",type:"desk",x:2,y:3,rot:0}
+    ];
+    const nav=new NavWorld({gridSize:8,floorOffset:0,layout:[obj,...blockers]});
+    const smart=new SmartObjectManager(nav);
+    const seat={x:2.19,z:2.5};
+    const points=smart.getSeatAccessWorld(obj,seat);
+    assert.ok(points.length);
+    assert.equal(nav.isSegmentClearWorld(seat.x,seat.z,1.8,2.5,{ignoreObjects:[obj],furniturePad:.045,wallPad:.065}),false);
+    assert.ok(points.some(p=>p.x>2));
+    for (const access of points) {
+      // An interrupted exit has to start from the actor's current position, not replay from the chair.
+      const midpoint={x:(seat.x+access.exit[0].x)/2,z:(seat.z+access.exit[0].z)/2};
+      const retry=smart.getSeatAccessWorld(obj,seat,midpoint);
+      assert.ok(retry.length);
+      for(const point of retry)assert.ok(nav.isSegmentClearWorld(midpoint.x,midpoint.z,point.exit[0].x,point.exit[0].z,{ignoreObjects:[obj],furniturePad:.045,wallPad:.065}));
+    }
+  }
+  const obj={id:"closed",type:"sysadmin",x:2,y:2,rot:3};
+  const layout=[obj,
+    {type:"wall_partition",x:2,y:2,rot:0},{type:"wall_partition",x:2,y:3,rot:0},
+    {type:"wall_partition",x:2,y:2,rot:1},{type:"wall_partition",x:3,y:2,rot:1}];
+  const smart=new SmartObjectManager(new NavWorld({gridSize:8,floorOffset:0,layout}));
+  assert.deepEqual(smart.getSeatAccessWorld(obj,{x:2.19,z:2.5}),[]);
+});
