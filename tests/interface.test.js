@@ -783,7 +783,43 @@ assert.ok(html.includes('function cyberTick(){\n if(state.viewing){cyberHideModa
 assert.ok(html.slice(html.lastIndexOf('function openTowerBattleMode()')).split('go("floor")')[0].includes('!towerBattleCanFightFromFloor()'));
 
 assert.ok(html.includes('id="leaderboardSelf"') && html.includes('standings.ownRank') && html.includes('standings.players.slice(0,50)'), "The player must keep an exact separate place after the top fifty");
-assert.ok(html.includes("rank-podium") && html.includes("gold") && html.includes('ctx.fillText("VIP",192,51)') && html.includes('officeBoardTorsoBox:officeUniformBox'), "Board Pass has a rear gold VIP plate and does not replace podium labels");
+assert.ok(html.includes("gold") && html.includes('ctx.fillText("VIP",192,51)') && html.includes('officeBoardTorsoBox:officeUniformBox'), "Board Pass keeps the rear gold VIP plate");
+{
+  const elements = new Map();
+  const element = id => {
+    if (!elements.has(id)) elements.set(id, {classList:{contains:()=>false},querySelectorAll:()=>[]});
+    return elements.get(id);
+  };
+  const standings = {
+    total: 72, ownRank: 63,
+    players: Array.from({length:51}, (_,i)=>({id:String(i+1),rank:i+1,username:"Company "+(i+1),score:120-i}))
+  };
+  const vm = require("node:vm");
+  const render = html.slice(html.indexOf("function renderTop()"), html.indexOf('$("leaderboardModes")?.addEventListener'));
+  const box = {
+    $:element, leaderboardMode:"prestige", officeStandings:new Map([["prestige",standings],["cycles",standings],["league",standings]]),
+    remotePlayers:[], towerBattleLiveLeaderboard:[], playerId:"63", player:"Own company", money:String
+  };
+  for (const mode of ["prestige","cycles","league"]) {
+    box.leaderboardMode=mode;
+    vm.runInNewContext(render + "\nrenderTop();", box);
+    const rows = element("leaderboard").innerHTML.split(/(?=<div class="player")/);
+    assert.equal(rows.length, 50);
+    rows.slice(0,3).forEach((row,i)=>{
+      assert.ok(row.startsWith('<div class="player" data-podium="'+(i+1)+'"'));
+      assert.doesNotMatch(row,/class="rank"|[🥇🥈🥉]|[123] место/u);
+    });
+    assert.match(rows[3], /<div class="rank">#4<\/div>/);
+    assert.equal(element("leaderboardSelfRank").textContent, "#63");
+    assert.equal(element("leaderboardSelfTotal").textContent, "из 72");
+  }
+  const styles = fs.readFileSync(path.join(__dirname, "..", "office-tycoon-overhaul.css"), "utf8");
+  for (const rank of [1,2,3]) {
+    const rule=styles.split('#leaderboard .player[data-podium="'+rank+'"]{')[1]?.split("}")[0]||"";
+    assert.match(rule, /border-color:[^;]+!important;.*box-shadow:inset 3px 0 [^;]+!important/);
+  }
+  assert.ok(styles.includes('.player[data-podium]{grid-template-columns:minmax(0,1fr) auto!important'), "Podium rows do not reserve a rank column");
+}
 
 assert.ok(hud.includes('id="cityPropertiesOpen"') && html.includes('root.userData.cityPropertySites=cityEnvironment.propertySites') && html.includes('openCityProperties(first.object.userData.cityPropertyId)'), "City properties open from the HUD and building models");
 assert.ok(html.includes('cityProperties:meta?.cityProperties') && html.includes('state.cityProperties=decoded.cityProperties;') && html.includes('state.cityProperties=normalizedCityProperties(local.cityProperties);'), "Property ownership must survive both cloud and local saves");
