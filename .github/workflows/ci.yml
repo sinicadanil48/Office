@@ -109,7 +109,7 @@ jobs:
       - name: Office event eligibility tests
         run: node tests/office-events.test.js
       - name: Save and service behavior regression tests
-        run: node --test tests/qa-sweep.test.js
+        run: node --test tests/qa-sweep.test.js tests/ads.test.js
       - name: Check floor persistence safeguards
         run: |
           node - <<'NODE'

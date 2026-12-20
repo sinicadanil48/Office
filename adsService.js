@@ -27,12 +27,22 @@ function createAds() {
         }
         return "pending";
     }
-    async function trial() {
-        const old = membership?.until;
-        const { ok } = await board("trial");
-        if (ok !== true)
-            throw Error("Активация недоступна");
-        return confirmMembership(old);
+    async function setTrial(enabled) {
+        if (locked)
+            throw Error("Дождитесь обновления статуса.");
+        locked = true;
+        notify();
+        try {
+            const { ok, state } = await board(enabled ? "trial" : "trial-off");
+            if (ok !== true || (state !== "trial" && state !== "off" && state !== "member"))
+                throw Error("Не удалось изменить тестовый режим.");
+            await request("status");
+            return state;
+        }
+        finally {
+            locked = false;
+            notify();
+        }
     }
     async function board(action, ids = []) {
         if (!initData)
@@ -43,7 +53,7 @@ function createAds() {
         });
         if (response.status === 401)
             throw Error("Сессия истекла. Откройте игру заново из Telegram.");
-        if (response.status === 403 && action === "trial")
+        if (response.status === 403 && (action === "trial" || action === "trial-off"))
             throw Error("Этот Telegram-аккаунт не имеет тестового доступа.");
         if (!response.ok)
             throw Error("Сервис Board Pass недоступен");
@@ -142,7 +152,7 @@ function createAds() {
             notify();
         }
     }
-    return { board, purchase, trial, get member() { return member(); }, showRewardedAd, refresh, left, get busy() { return locked; }, get ready() { return ready && (!!member() || !!window.Adsgram); },
+    return { board, purchase, setTrial, get member() { return member(); }, showRewardedAd, refresh, left, get busy() { return locked; }, get ready() { return ready && (!!member() || !!window.Adsgram); },
         get remaining() { return remaining; }, };
 }
 window.OfficeAds = createAds();

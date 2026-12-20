@@ -32,8 +32,8 @@ window.OfficeBoard = (() => {
   }
   const pay=byId("bpPay"),message=byId("bpMessage");
   const trial=document.createElement("button");
-  trial.id="bpTrial";trial.type="button";trial.textContent="Активировать бесплатно · тест на 30 дней";
-  let stars=250,available=false,canTest=ownerHint,paying=false,pendingUntil=null;
+  trial.id="bpTrial";trial.type="button";
+  let stars=250,available=false,canTest=ownerHint,trialState=null,paying=false,pendingUntil=null;
   function paint(){
    const member=ads.member;
    byId("bpSerial").textContent=member?"№ "+String(member.number).padStart(8,"0"):"ПРЕВЬЮ УЧАСТНИКА";
@@ -42,20 +42,22 @@ window.OfficeBoard = (() => {
    pay.disabled=paying||!available||!tg?.openInvoice;
    pay.textContent=paying?"Проверяем статус…":(member?"Продлить":"Купить")+" на 30 дней · "+stars+" ⭐";
    if(canTest){
-    trial.disabled=paying||!tg?.initData;
-    trial.textContent=member?"Повторить анимацию · клуб активен":"Активировать бесплатно · 30 дней";
+    trial.disabled=paying||ads.busy||!tg?.initData||trialState===null||trialState==="member";
+    trial.textContent=trialState==="trial"?"Выключить тестовый Board Pass":
+     trialState==="member"?"Обычный Board Pass активен":trialState==="off"?"Включить тестовый Board Pass":"Проверяем тестовый доступ…";
     if(pay.nextElementSibling!==trial)pay.after(trial);
    }else trial.remove();
   }
   byId("boardClose").onclick=()=>card.close();
   button.onclick=async()=>{
-   message.textContent="";paint();card.showModal();byId("bpContent").scrollTop=0;
+   message.textContent="";trialState=null;paint();card.showModal();byId("bpContent").scrollTop=0;
    if(!tg?.initData){message.textContent="Для покупки откройте игру в Telegram.";return;}
    try{
     // Visibility is independent of the status request. Only the authenticated RPC grants access.
     const refresh=ads.refresh(tg.initData);
     const price=await ads.board("price");
     stars=price.stars||250;available=price.available===true;canTest=price.canTest===true;
+    trialState=price.trialState??null;
     if(!available)message.textContent="Покупка за Stars пока недоступна.";
     paint();await refresh;
    }catch{message.textContent="Не удалось загрузить данные. Попробуйте позже.";}
@@ -76,23 +78,33 @@ window.OfficeBoard = (() => {
     if(!reduced&&curtain.animate)await curtain.animate([{opacity:1},{opacity:0}],{delay:520,duration:480,easing:"ease-out",fill:"forwards"}).finished;
    }finally{curtain.remove();}
   }
-  async function activate(free){
-   if(paying||(free?!canTest||!!ads.member:pay.disabled))return;
+  async function activate(){
+   if(paying||pay.disabled)return;
    paying=true;pendingUntil=null;message.textContent="";paint();
    const before=ads.member?.until||"";
    try{
-    const result=free?await ads.trial():await ads.purchase((url,callback)=>tg.openInvoice(url,callback));
-    if(result==="active"&&ads.member)await reveal();
+    const result=await ads.purchase((url,callback)=>tg.openInvoice(url,callback));
+    if(result==="active"&&ads.member){if(canTest)trialState="member";await reveal();}
     else if(result==="pending"){
      pendingUntil=before;message.textContent="Ожидаем подтверждения Telegram.";
     }else message.textContent="Оплата не завершена";
    }catch(error){message.textContent=error instanceof Error&&/[а-я]/i.test(error.message)?error.message:"Не удалось подтвердить активацию. Попробуйте ещё раз.";}
    finally{paying=false;sync();}
   }
-  pay.onclick=()=>activate(false);
-  trial.onclick=()=>{
-   if(ads.member&&canTest&&!paying){paying=true;return reveal().finally(()=>{paying=false;sync();});}
-   return activate(true);
+  pay.onclick=activate;
+  trial.onclick=async()=>{
+   if(!canTest||trial.disabled||(trialState!=="trial"&&trialState!=="off"))return;
+   const enabled=trialState==="off";
+   paying=true;pendingUntil=null;message.textContent="";paint();
+   try{
+    trialState=await ads.setTrial(enabled);
+    if(trialState==="trial"&&enabled&&ads.member)await reveal();
+    else message.textContent=trialState==="off"?"Тестовый Board Pass выключен":"Обычный Board Pass не изменён";
+   }catch(error){
+    trialState=null;
+    message.textContent=error instanceof Error?error.message:"Не удалось переключить тестовый режим.";
+    try{const price=await ads.board("price");canTest=price.canTest===true;trialState=price.trialState??null;}catch{}
+   }finally{paying=false;sync();}
   };
   const deadlines=new Map();
   let fetching=false;
@@ -118,7 +130,7 @@ window.OfficeBoard = (() => {
   function sync(){
    if(paying)return;
    if(pendingUntil!==null&&ads.member&&pendingUntil!==ads.member.until){
-    pendingUntil=null;paying=true;
+    pendingUntil=null;paying=true;if(canTest)trialState="member";
     reveal().finally(()=>{paying=false;sync();});return;
    }
    const enabled=active();
