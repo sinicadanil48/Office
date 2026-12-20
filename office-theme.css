@@ -75,7 +75,7 @@ body.bp-active {
   /* office-scene-hud's ResizeObserver includes Telegram insets and a gap. */
   body:not(.office-main-floor-active) .modal-page:where(:not(#page-development)) { top:var(--office-row)!important }
   body:not(.office-main-floor-active) #topHud { top:calc(7px + var(--office-top))!important }
-  :where(.bp-active) :is(#topHud,.bottom-nav,#floorActions,#officeQuickActions,.elevator-shell,#navMoreMenu) {
+  :where(.bp-active) :is(#topHud,.bottom-nav,#officeQuickActions,.elevator-shell,#navMoreMenu) {
     background:var(--ui-glass)!important;
     border-color:var(--ui-border)!important;
     box-shadow:var(--ui-shadow)!important;
@@ -326,7 +326,7 @@ body.bp-active {
   .bp-active .tc-meta span { background:var(--ui-soft)!important; color:var(--ui-highlight)!important }
   .bp-active .tb-mode-glow { background:var(--ui-border)!important }
   .bp-active .tb-lobby-preview-glow { background:linear-gradient(0deg,var(--ui-bg),transparent)!important }
-  .bp-active #floorActions { border-radius:17px }
+  .bp-active #floorActions { background:transparent!important; box-shadow:none!important }
 
 }
 @layer officeTheme {
