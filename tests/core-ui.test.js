@@ -45,3 +45,12 @@ test("finished match replaces both cached rows and rejects a late pre-match resp
  assert.equal(context.state.towerBattle.rating,984);
  assert.deepEqual(context.towerBattleLiveLeaderboard,rows);
 });
+
+test("settings only removes the two shortcut cards, not development and saving",()=>{
+ const settings=section('id="page-settings"','</section>\n<section');
+ for(const id of ["officeLanguage","settingMotion","settingHaptics","settingSoundFx","settingsRestartGame"])assert.ok(settings.includes('id="'+id+'"'),id);
+ for(const id of ["settingsMapCenter","settingsCloudStatus","settingsSyncNow"])assert.ok(!source.includes(id),id);
+ assert.match(source,/<button[^>]+data-page="development"/);
+ assert.match(source,/async function syncPlayer\(/);
+ assert.match(source,/function localSave\(/);
+});
