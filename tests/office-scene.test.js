@@ -195,3 +195,64 @@ assert.deepEqual(frames[0],frames[2]);
     assert.ok(multiplications<a/8,"static architecture stops paying for forced world-matrix multiplication");
   }finally{THREE.Matrix4.prototype.multiplyMatrices=original;}
 }
+
+{
+  const THREE=require("three"),api=require("../office-rig-draw"),drawer=api.create(THREE);
+  const scene=new THREE.Scene(),desk=new THREE.Group(),actor=new THREE.Group();
+  scene.add(desk);desk.add(actor);
+  desk.position.set(1,-.2,3);desk.rotation.y=.63;desk.scale.set(1.05,.8,1.3);
+  actor.rotation.y=.37;actor.position.set(.35,.03,.45);
+  const skin=new THREE.MeshStandardMaterial({color:0xc38f70}),pant=new THREE.MeshStandardMaterial({color:0x303030});
+  const piece=new THREE.BoxGeometry(),vip=new THREE.Mesh(new THREE.BoxGeometry(),new THREE.MeshStandardMaterial({color:0xffe200}));
+  actor.add(vip);
+  const sources=[];
+  for(const [i,material] of [skin,skin,pant,pant].entries()){
+   const joint=new THREE.Group(),part=new THREE.Mesh(piece,material);
+   actor.add(joint);joint.add(part);joint.position.set(i/20,i/14,-i/10);
+   joint.rotation.set(i*.3,.14*i,-.05*i);
+   part.scale.set(.035+i*.01,.12,.064);
+   part.castShadow=true;part.receiveShadow=i>=2;
+   sources.push(part);
+  }
+  actor.userData.officeRigDrawParts=sources;
+  const batches=[],local=new THREE.Matrix4(),world=new THREE.Matrix4();
+  const v=new THREE.Vector3(.17,-.37,.43),normal=new THREE.Vector3(.3,.2,.1);
+  function frame(){
+   scene.updateMatrixWorld(true);
+   const childCount=actor.children.length;
+   drawer.draw(scene,[actor],()=>{
+    const active=actor.children.filter(x=>x.isInstancedMesh);
+    assert.equal(active.length,2,"compatible two-part materials batch to two draws instead of four");
+    for(const group of active){
+     if(!batches.includes(group))batches.push(group);
+     assert.equal(group.count,2);
+     assert.equal(group.geometry,piece,"identical indexed primitives are reused");
+     assert.ok(group.castShadow,"batched rig parts still cast shadows");
+     const originals=sources.filter(p=>p.material===group.material);
+     assert.equal(group.receiveShadow,originals[0].receiveShadow);
+     for(const [i,part] of originals.entries()){
+      assert.equal(part.visible,false,"individual draw is hidden only inside the renderer");
+      group.getMatrixAt(i,local);world.multiplyMatrices(group.matrixWorld,local);
+      assert.ok(v.clone().applyMatrix4(world).distanceTo(v.clone().applyMatrix4(part.matrixWorld))<1e-6,
+       "animated source vertex is unchanged through the instanced transform");
+      const prev=normal.clone().applyNormalMatrix(new THREE.Matrix3().getNormalMatrix(part.matrixWorld));
+      const next=normal.clone().applyNormalMatrix(new THREE.Matrix3().getNormalMatrix(world));
+      assert.ok(prev.distanceTo(next)<1e-6,"the non-uniform rig's visible normals do not change");
+     }
+    }
+    assert.ok(vip.visible&&vip.parent===actor,"the unique VIP torso or accessory is never batched");
+   });
+   assert.equal(actor.children.length,childCount,"the temporary meshes never affect bounds or normal scene visitors");
+   assert.ok(sources.every(part=>part.visible),"the original raycastable rig is restored");
+  }
+  frame();
+  sources[0].parent.rotation.x+=.7;frame();
+  scene.attach(actor);frame();
+  assert.throws(()=>drawer.draw(scene,[actor],()=>{throw Error("render failed");}),/render failed/);
+  assert.ok(sources.every(part=>part.visible)&&!actor.children.some(n=>n.isInstancedMesh),"failed frames restore original parts");
+  actor.removeFromParent();drawer.draw(scene,[actor],()=>assert.ok(!actor.children.some(n=>n.isInstancedMesh),"detached rigs are not batched"));
+  scene.add(actor);sources[0].parent.scale.x=-1;scene.updateMatrixWorld(true);
+  drawer.draw(scene,[actor],()=>assert.ok(sources[0].visible&&sources[1].visible,"mirrored transform retains the original draws"));
+  let releases=0;batches.forEach(mesh=>mesh.addEventListener("dispose",()=>releases++));
+  drawer.release(actor);assert.equal(releases,2,"cached GPU instance buffers are released with their rig");
+}
