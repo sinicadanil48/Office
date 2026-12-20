@@ -12,7 +12,7 @@
  const models={};
  function define(type,w=1,d=1,seats=[],side=1,mount='floor'){
   const approachTiles=[];
-  const accessKind=type==='coffee'?'coffee':type==='watercooler'||type==='foodmachine'?'relax':'work';
+  const accessKind=type==='coffee'?'coffee':['watercooler','foodmachine','lounge_sofa','lounge_pod'].includes(type)?'relax':'work';
   if(side){
    for(let i=0;i<w*2;i++)approachTiles.push(anchor(-w/2+.25+i*.5,0,side*(d/2+.25),-side,PANEL));
   }
@@ -34,7 +34,7 @@
  define('agency_studio',2,1,row(-.37));define('agency_project',2,1,row(-.5,.36));
  define('agency_contract_hub',2,1,row(-.61,0,.61));
  // Dedicated work positions are independent of public approach tiles.
- for(const type of ['itservice','itdev','itsec','media_ads','media_studio','trade_terminal','invest_terminal']){
+ for(const type of ['itservice','itdev','itinfra','itsec','media_ads','media_studio','trade_terminal','invest_terminal']){
   const m=models[type];
   m.operators=[anchor(type==='media_studio'?-.14:0,0,.33,-1,COUNTER,.19)];
   m.standAnchor=m.operators[0];
@@ -47,6 +47,16 @@
  models.agency_studio.standAnchor=actor;
  models.agency_studio.operators.push(actor);
  define('watercooler',.5,.5);define('foodmachine',1,.5);
+ define('lounge_sofa',2,1);
+ define('lounge_tv',1,.5);
+ define('lounge_console',.5,.5);
+ define('lounge_pod');
+ // Keep public approach points outside the placement footprint. Lounge seats
+ // are visitor contacts, never workstations or positions for spawning staff.
+ for(const [type,spots] of [['lounge_sofa',[[-.5,.065],[.5,.065]]],['lounge_pod',[[0,-.12]]]]){
+  models[type].loungeSpots=spots.map(([x,z])=>({seat:anchor(x,SEAT,z,1,SEAT),approach:anchor(x,0,.75,-1,SEAT)}));
+ }
+
  for(const t of ['monstera','cactus','palm'])define('plant_'+t,.5,.5,[],0);
  define('bookshelf',1,.5,[],0);
  for(const t of ['wall_partition','wall_partition_small','glass_partition_1','glass_partition_2','wall_door','glass_wall_door','entrance_door'])
@@ -65,7 +75,7 @@
   root.userData.contactsDrawn=true;
   const {w,d}=m.footprint,points=[];
   for(const s of [-1,1])points.push(-w/2,.01,s*d/2,w/2,.01,s*d/2,s*w/2,.01,-d/2,s*w/2,.01,d/2);
-  for(const a of [...m.seats,...m.staff||[],...m.approachTiles,m.stand,m.repair]){
+  for(const a of [...m.seats,...m.staff||[],...m.approachTiles,...(m.loungeSpots||[]).flatMap(({seat,approach})=>[seat,approach]),m.stand,m.repair]){
    if(m.approachTiles.includes(a)){
     for(const s of [-1,1])points.push(a.x-.24,.014,a.z+s*.24,a.x+.24,.014,a.z+s*.24,a.x+s*.24,.014,a.z-.24,a.x+s*.24,.014,a.z+.24);
    }

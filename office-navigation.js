@@ -1058,9 +1058,20 @@
       const primaryDir=side?rotateDir([0,side],rot):null;
 
       const raw = [];
+      const appliance = type === "coffee" || type === "foodmachine" || type === "watercooler";
       const pushSide = (d, priority) => {
         if (!d) return;
         const offsetOut = contacts.GAP;
+        if(appliance && role === "queue") {
+          // Wait beside the access lane, never on the machine's service point.
+          const center = d[0] === 0 ? b.h/2 : b.w/2;
+          for(const [index,tail] of [.36,.67,.95].entries())for(const side of [-1,1]){
+            const forward=center+offsetOut+tail;
+            raw.push({x:cx+d[0]*forward+(d[0]===0?side*.44:0),
+              z:cz+d[1]*forward+(d[1]===0?side*.44:0),priority:priority+index});
+          }
+          return;
+        }
         if (d[0] === 0) {
           const z = d[1] > 0 ? b.y + b.h + offsetOut : b.y - offsetOut;
           // Center point first, then 0.5m cell centers along width
@@ -1070,7 +1081,7 @@
             raw.push({ x: b.x + (i + 0.5) * 0.5, z, priority: priority + 1 });
           }
           // Extra queue wing offsets for shared appliances
-          if (type === "coffee" || type === "foodmachine" || type === "watercooler") {
+          if (appliance && role !== "service") {
             raw.push({ x: cx - 0.35, z: z + d[1] * 0.14, priority: priority + 3 });
             raw.push({ x: cx + 0.35, z: z + d[1] * 0.14, priority: priority + 3 });
             raw.push({ x: cx, z: z + d[1] * 0.42, priority: priority + 4 });
@@ -1082,7 +1093,7 @@
           for (let i = 0; i < count; i++) {
             raw.push({ x, z: b.y + (i + 0.5) * 0.5, priority: priority + 1 });
           }
-          if (type === "coffee" || type === "foodmachine" || type === "watercooler") {
+          if (appliance && role !== "service") {
             raw.push({ x: x + d[0] * 0.14, z: cz - 0.35, priority: priority + 3 });
             raw.push({ x: x + d[0] * 0.14, z: cz + 0.35, priority: priority + 3 });
             raw.push({ x: x + d[0] * 0.42, z: cz, priority: priority + 4 });
@@ -1264,7 +1275,8 @@
 
       // A partition may isolate the closest free side from the visitor.
       const slot = opts?.reachableOnly ? ranked.find(({pt,taken}) =>
-        !taken && fromWorld && this.nav.findPathWorld(fromWorld,[pt])?.length) : ranked[0];
+        !taken && fromWorld && (Math.hypot(pt.x-fromWorld.x,pt.z-fromWorld.z)<.06 || this.nav.findPathWorld(fromWorld,[pt])?.length))
+        : opts?.freeOnly ? ranked.find(point=>!point.taken) : ranked[0];
       if (!slot) return null;
       const chosen = slot.pt;
       const slotKey = `${objKey}:${role}:${actorId}`;

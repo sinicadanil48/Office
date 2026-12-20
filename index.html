@@ -138,10 +138,10 @@ body.office-main-floor-active:not(.tower-overview-active) #app{background:transp
 #room{position:fixed;inset:0;z-index:2;background:transparent!important}
 </style>
 <link rel="stylesheet" href="office-deals.css">
-<script src="./office-contacts.js?v=20261219-qa"></script>
+<script src="./office-contacts.js?v=lounge1"></script>
 <script src="./office-models.js?v=furniture-surfaces1"></script>
 <script src="./office-rig-draw.js?v=office-batch-1"></script>
-<script src="./office-catalog.js?v=furniture-surfaces1"></script>
+<script src="./office-catalog.js?v=lounge1"></script>
 <script src="./office-motion.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.152.2/build/three.min.js"></script>
 <script src="./office-scene-hud.js?v=5"></script>
@@ -159,7 +159,8 @@ body.office-main-floor-active:not(.tower-overview-active) #app{background:transp
 <script src="./city-hud.js?v=20261220-property-flight"></script>
 <script src="./city-environment.js?v=20261218-skyline-v2-neighborhoods-culling-cached-shadows"></script>
 <script src="./GridSystem.js?v=office-access-4"></script>
-<script src="./office-navigation.js?v=6"></script>
+<script src="./office-navigation.js?v=rest-queues1"></script>
+<script src="./office-rest.js?v=1"></script>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.152.2/build/three.module.js"}}</script>
 <style>
 #towerOverviewOpen{position:fixed;z-index:18;right:10px;top:calc(184px + env(safe-area-inset-top));padding:10px 12px;border-radius:12px;border:1px solid #6f8aa7;background:rgba(17,31,49,.92);color:#eaf4ff;font-size:11px;font-weight:900;box-shadow:0 8px 24px #0006;backdrop-filter:blur(12px)}
@@ -1160,6 +1161,10 @@ body.tower-overview-active #threeRoom{z-index:40!important;display:block!importa
 <button class="item" data-type="wall_partition" data-category="partitions"><span class="decor-emoji">🧱</span><b>Перегородка</b><small>Даёт: Глухое зонирование офиса · комфорт +5.</small><strong>$900</strong></button><button class="item" data-type="wall_partition_small" data-category="partitions"><span class="decor-emoji">🧱</span><b>Короткая перегородка · ½ клетки</b><small>Даёт: Короткое глухое зонирование · комфорт +3.</small><strong>$550</strong></button><button class="item" data-type="glass_partition_1" data-category="partitions"><span class="decor-emoji">🪟</span><b>Панорамная перегородка · 1 клетка</b><small>Даёт: Прозрачное зонирование на ½ основной клетки; сохраняет обзор, не добавляет доход.</small><strong>$1 100</strong></button><button class="item" data-type="glass_partition_2" data-category="partitions"><span class="decor-emoji">🏢</span><b>Панорамная перегородка · 2 клетки</b><small>Даёт: Прозрачная перегородка на 1 основную клетку; не добавляет доход.</small><strong>$1 850</strong></button><button class="item" data-type="glass_wall_door" data-category="partitions"><span class="decor-emoji">🚪</span><b>Стеклянная стена с дверью</b><small>Даёт: Стеклянная перегородка с проходом; разделяет зоны, сохраняя свет и обзор.</small><strong>$1 750</strong></button>
 <button class="item" data-type="wall_door" data-category="partitions"><span class="decor-emoji">🚪</span><b>Стена с дверью</b><small>Даёт: Глухая перегородка с проходом · комфорт +5.</small><strong>$1 400</strong></button>
 <button class="item" data-type="entrance_door" data-category="partitions"><span class="decor-emoji">🚪</span><b>Входная дверь</b><small>Даёт: Оформляет проход на внешней стене; не приносит пассивный доход.</small><strong>$2 500</strong></button>
+<button class="item" data-type="lounge_sofa" data-category="decor"><span class="decor-emoji">🛋️</span><b>Диван · 2 места</b><small>Перерыв: +20 энергии, +13 настроения, −18 стресса. Вместе с ТВ и консолью усиливает эффект.</small><strong>$4 800</strong></button>
+<button class="item" data-type="lounge_tv" data-category="decor"><span class="decor-emoji">📺</span><b>Телевизор</b><small>Часть лаунж-сета. Поставьте рядом с диваном и консолью.</small><strong>$9 900</strong></button>
+<button class="item" data-type="lounge_console" data-category="decor"><span class="decor-emoji">🎮</span><b>Игровая консоль</b><small>Часть лаунж-сета. Диван с ТВ и консолью даёт +24 настроения и снимает 32 стресса за перерыв.</small><strong>$5 500</strong></button>
+<button class="item" data-type="lounge_pod" data-category="decor"><span class="decor-emoji">🫧</span><b>Тихая кабина</b><small>Одиночный перерыв: +25 энергии, +12 настроения, −25 стресса.</small><strong>$3 500</strong></button>
 <button class="item" data-type="painting_1" data-category="decor"><span class="decor-emoji">🖼️</span><b>Картина · малая</b><small>Даёт: Настенный декор малого размера; визуальный эффект без бонуса к доходу.</small><strong>$450</strong></button>
 <button class="item" data-type="painting_2" data-category="decor"><span class="decor-emoji">🖼️</span><b>Картина · средняя</b><small>Даёт: Настенный декор среднего размера; визуальный эффект без бонуса к доходу.</small><strong>$650</strong></button>
 <button class="item" data-type="painting_3" data-category="decor"><span class="decor-emoji">🖼️</span><b>Картина · панорамная</b><small>Даёт: Панорамный настенный декор; визуальный эффект без бонуса к доходу.</small><strong>$900</strong></button>
@@ -1464,7 +1469,7 @@ window.addEventListener("unhandledrejection",function(e){showOfficeFatal("Unhand
 ;
 })();
 </script>
-<script src="./economy-config.js?v=polish4-bp"></script>
+<script src="./economy-config.js?v=lounge1"></script>
 <script src="./building-floors.js?v=20261219-polish-v6"></script>
 <script src="./office-events.js"></script>
 <script src="./tower-battles.js?v=20261219-elo-v2"></script>
@@ -1480,7 +1485,7 @@ window.addEventListener("unhandledrejection",function(e){showOfficeFatal("Unhand
 <script src="./office-clans-client.js?v=clan-sync-5"></script>
 <script src="./tower-customization.js?v=20261219-architecture-depth-bp2"></script>
 <script src="./office-systems.js?v=6"></script>
-<script src="./office-economy.js?v=partition-comfort1"></script>
+<script src="./office-economy.js?v=lounge1"></script>
 <script src="./office-growth.js?v=polish3"></script>
 <link rel="stylesheet" href="./office-growth.css?v=20261217-growth-v3">
 <script>
@@ -1491,7 +1496,7 @@ window.addEventListener("unhandledrejection",function(e){showOfficeFatal("Unhand
  if(api&&typeof api.calculateFinancials==="function")return;
  console.error("OfficeEconomy asset unavailable; activating built-in compatibility layer.");
  const clamp=(v,min,max)=>Math.max(min,Math.min(max,Number(v)||0));
- const comfortPoints={plant_cactus:4,plant_monstera:6,plant_palm:8,painting_1:4,painting_2:6,painting_3:9,bookshelf:7,watercooler:4,coffee:4,foodmachine:5,glass_partition_1:3,glass_partition_2:5,glass_wall_door:5,wall_partition_small:3,wall_partition:5,wall_door:5,reception:5,manager:4};
+ const comfortPoints={plant_cactus:4,plant_monstera:6,plant_palm:8,painting_1:4,painting_2:6,painting_3:9,bookshelf:7,watercooler:4,coffee:4,foodmachine:5,lounge_sofa:6,lounge_tv:3,lounge_console:3,lounge_pod:5,glass_partition_1:3,glass_partition_2:5,glass_wall_door:5,wall_partition_small:3,wall_partition:5,wall_door:5,reception:5,manager:4};
  const comfort=layout=>{const list=Array.isArray(layout)?layout:[],points=list.reduce((s,o)=>s+(comfortPoints[o.type]||0),0),score=clamp(Math.round(points),0,100);return{points,score,tierLabel:score>=80?"Флагманский комфорт":score>=50?"Уютный офис":score>=20?"Базовая среда":"Стартовый минимум",greenery:0,art:0,amenities:0,hasDesk:list.some(o=>o.type==="desk"),hasCare:list.some(o=>["coffee","watercooler","foodmachine"].includes(o.type)),hasComfort:list.some(o=>!!comfortPoints[o.type]),hasLead:list.some(o=>["manager","reception","ceo"].includes(o.type)),hasSec:list.some(o=>["security","itsec","sysadmin"].includes(o.type)),setCount:0,setBonus:0,comfortIncomeBonus:score*.0018,stressReliefBonus:score*.0035};};
  window.OfficeEconomy={
   EMPLOYEE_SALARIES:{desk:3.8,ceo:10.5,sysadmin:4.4,reception:2.1,manager:4.5,security:4.8,itservice:5.2,itdev:7,itinfra:7.5,itsec:8.5,agency_studio:4.2,agency_project:3.8,agency_contract_hub:6.3,media_ads:3.5,media_studio:4.5,trade_terminal:4.4,invest_terminal:4.8},
@@ -1663,6 +1668,10 @@ const TYPES={
  glass_wall_door:econType("glass_wall_door","Стеклянная стена с дверью",2500,0,{icon:"🚪"}),
  wall_door:econType("wall_door","Перегородка с дверью",1900,0,{icon:"🚪"}),
  entrance_door:econType("entrance_door","Входная дверь",3500,0,{icon:"🚪"}),
+ lounge_sofa:econType("lounge_sofa","Диван · 2 места",4800,0,{icon:"🛋️"}),
+ lounge_tv:econType("lounge_tv","Телевизор",9900,0,{icon:"📺"}),
+ lounge_console:econType("lounge_console","Игровая консоль",5500,0,{icon:"🎮"}),
+ lounge_pod:econType("lounge_pod","Тихая кабина",3500,0,{icon:"🫧"}),
  painting_1:econType("painting_1","Картина · малая",950,0,{icon:"🖼️"}),
  painting_2:econType("painting_2","Картина · средняя",1600,0,{icon:"🖼️"}),
  painting_3:econType("painting_3","Картина · панорамная",2600,0,{icon:"🖼️"}),
@@ -3677,6 +3686,7 @@ function createMeeting(parent,o){
   const t=performance.now()/1000,speaker=Math.floor(t/5.5+meetingPhase)%attendees.length;
   for(let index=0;index<attendees.length;index++){
    const character=attendees[index];
+   if(officeStationActorOnBreak(character))continue;
    character.userData.state=index===speaker?"meeting_present":(index===2?"meeting_review":index===3?"meeting_note":(index===4?"meeting_listen":"meeting_tablet"));
    character.userData.update?.(t+index*.83);
   }
@@ -4437,16 +4447,21 @@ function officeCollectActiveNavActors(excludeController=null){
   const returning=/return/i.test(c.phase||"");
   actors.push({id:c._navActorId||("emp:"+window.OfficeNavigation?.getObjectKey(c.object)),x:p.x,z:p.z,yaw:c.character.rotation?.y||0,speed:c.speed||.9,priority:returning?2:1,radius:.115,active:walking,stationary:!walking,ownObject:c.object,allowOwnObject:!!c._allowOwnObjectPass,softAgentPassTimer:c._softAgentPassTimer||0,controller:c});
  });
+ for(const c of officeStationBreakActors.values()){
+  if(c===excludeController||c.character.parent!==root)continue;
+  const p=c.character.position;
+  actors.push({id:c._navActorId,x:p.x,z:p.z,radius:.115,priority:1,active:true,stationary:false,controller:c});
+ }
  sysadminControllers.forEach(c=>{
-  if(c===excludeController||!c.character?.parent)return;
+  if(c===excludeController||c._restGuide===excludeController||!c.character?.parent)return;
   const p=officeActorWorldPos(c.character);
   if(!p)return;
   const walking=c.character.parent===threeScene||c.phase!=="idle";
   const urgent=c.phase==="incidentToTarget"||c.phase==="toDesk";
-  actors.push({id:c._navActorId||("sys:"+window.OfficeNavigation?.getObjectKey(c.ownDesk?.())),x:p.x,z:p.z,yaw:c.character.rotation?.y||0,speed:c.speed||.9,priority:urgent?4:3,radius:.12,active:walking,stationary:!walking,ownObject:c.ownDesk?.(),allowOwnObject:!!c._allowOwnObjectPass,softAgentPassTimer:c._softAgentPassTimer||0,controller:c});
+  actors.push({id:c._navActorId||("sys:"+window.OfficeNavigation?.getObjectKey(c.ownDesk?.())),x:p.x,z:p.z,yaw:c.character.rotation?.y||0,speed:c.speed||.9,priority:urgent?4:3,radius:.12,active:walking,stationary:!walking,ownObject:c.ownDesk?.(),allowOwnObject:!!c._allowOwnObjectPass,softAgentPassTimer:c._softAgentPassTimer||0,controller:c._restGuide&&c.phase==="staffBreak"?c._restGuide:c});
  });
  threeAgencyStaffModels.forEach((a,idx)=>{
-  if(a===excludeController||!a?.holder?.parent||a.docked)return;
+  if(a===excludeController||!a?.holder?.parent||a.docked||officeStationActorOnBreak(a.character))return;
   const p=officeActorWorldPos(a.holder);
   if(!p)return;
   actors.push({id:a._navActorId||("ag:"+idx),x:p.x,z:p.z,yaw:a.holder.rotation?.y||0,speed:a.speed||.65,priority:0,radius:.11,active:true,stationary:false,ownObject:a.station||null,allowOwnObject:!!a.dockPhase,softAgentPassTimer:a.softAgentPassTimer||0,controller:a});
@@ -4588,17 +4603,19 @@ function officeHeapPop(heap){const root=heap[0],last=heap.pop();if(heap.length){
 const officeEmotions=document.createElement("div");
 officeEmotions.id="officeEmotions";officeEmotions.setAttribute("aria-hidden","true");document.body.append(officeEmotions);
 const officeEffects=OfficeLife.create(officeEmotions,disposeThreeTree),emotionPoint=new THREE.Vector3();
-function markOffice(object,label,tone){
+function markOffice(object,label,tone,character){
  if(!object||state.viewing||document.hidden||!floorPageActive||towerOverviewActive)return;
  officeEmotions.classList.toggle("still",!!officeSettings?.reduceMotion);
- const actor=threeOfficeControllers.get(object)?.character||sysadminControllers.get(object)?.character;
+ const actor=character||threeOfficeControllers.get(object)?.character||sysadminControllers.get(object)?.character;
  actor?.userData.react?.(tone==="good"||tone==="friend"||String(label).startsWith("+"));
- officeEffects.mark(object,label,tone);
+ const anchor=character?(character.userData.officeEmotionAnchor??={object,character}):object;
+ officeEffects.mark(anchor,label,tone);
 }
 function projectEmotion(object){
- const worker=threeOfficeControllers.get(object)?.character||sysadminControllers.get(object)?.character;
+ const anchor=object?.character?object:null;if(anchor)object=anchor.object;
+ const worker=anchor?.character||threeOfficeControllers.get(object)?.character||sysadminControllers.get(object)?.character;
  const root=worker?.userData.rig?.head||worker||threeFurnitureGroup?.children.find(g=>g.userData.object===object);
- if(!root?.parent||!currentLayout().includes(object))return null;
+ if(!root?.parent||(!currentLayout().includes(object)&&!officeStationBreakActors.get(worker)?.stationHome?.roaming))return null;
  root.getWorldPosition(emotionPoint);
  emotionPoint.y+=worker?.userData.rig?.head ? .12 : .91;
  emotionPoint.project(threeCamera);
@@ -4676,6 +4693,46 @@ function officeSeatStep(controller,rt,own,points,goal,dt,actors){
  actor.userData.state="walk";
  return "moving";
 }
+let officeNeedsMemo=null;
+function officeNeedsComfort(layout){
+ const now=performance.now(),memo=officeNeedsMemo;
+ if(memo&&memo.layout===layout&&memo.room===threeFurnitureGroup&&memo.until>now)return memo.value;
+ const value=window.OfficeEconomy?.calculateComfortScore?.(layout);
+ officeNeedsMemo={layout,room:threeFurnitureGroup,until:now+350,value};
+ return value;
+}
+// Only actual sleep at a workstation is interruptible. Lounge breaks are deliberate.
+function officeDirectorSleeping(c){
+ return c?.phase==="resting"&&c.character?.parent===c.deskGroup&&c.character.userData.state==="sleep";
+}
+function* officeDirectorWakeWorkers(){
+ yield* threeOfficeControllers.values();
+ if(typeof officeStationBreakActors!=="undefined")yield* officeStationBreakActors.values();
+}
+const officeStationBreakActors=new Map();
+function officeStationActorOnBreak(character){return !!officeStationBreakActors.get(character)&&officeStationBreakActors.get(character).phase!=="working";}
+function officeStationBreaksRebuild(){
+ if(state.viewing)return;
+ const add=officeRegisterStationBreakActor;
+ for(const g of threeFurnitureGroup.children){
+  const o=g.userData.object;
+  if(o?.type==="reception")for(const ch of g.userData.characters||[])add(ch,g,o,()=>["receptionChat","serviceReception","toReception"].includes(officeNpcRuntime.visitor?.phase)||(g.userData.characters||[]).some(peer=>peer!==ch&&officeStationActorOnBreak(peer)));
+  if(o?.type==="manager")add(g.userData.character,g,o,()=>["talk","toManager"].includes(officeNpcRuntime.visitor?.phase));
+  if(o?.type==="meeting")for(const ch of g.userData.meetingAttendees||[])add(ch,g,o,()=>g.userData.meetingAttendees.some(peer=>peer!==ch&&officeStationActorOnBreak(peer)));
+ }
+ for(const m of threeBranchStaffModels)add(m.character,m.holder,m.station);
+}
+function officeRegisterStationBreakActor(character,home,object,blocked=null,tracked=true){
+  if(!character||!home||!object)return;
+  const c=new OfficeCharacterController({character,deskGroup:home,scene:threeScene,
+   getCoffeeMachineGroup:()=>threeFurnitureGroup?.children.find(g=>g.userData.object?.type==="coffee"),
+   getNeedMachineGroup:type=>threeFurnitureGroup?.children.find(g=>g.userData.object?.type===type)});
+  c.object=object;c._navActorId="station:"+character.id;
+  c.stationHome={position:character.position.clone(),quaternion:character.quaternion.clone(),scale:character.scale.clone(),state:character.userData.state,blocked,step:Math.floor(Math.random()*3)};
+  c.timer=95+Math.random()*110;
+  if(tracked)officeStationBreakActors.set(character,c);
+  return c;
+}
 class OfficeCharacterController{
  constructor({character,deskGroup,scene,getCoffeeMachineGroup,getNeedMachineGroup}){
   this.character=character;this.deskGroup=deskGroup;this.scene=scene;
@@ -4698,12 +4755,13 @@ class OfficeCharacterController{
  _deskSeatWorld(){
   if(!this.deskGroup)return new THREE.Vector3();
   this.deskGroup.updateMatrixWorld(true);
-  const pos=this.deskGroup.userData.seatLocalPos?this.deskGroup.userData.seatLocalPos.clone():new THREE.Vector3();
+  const pos=this.stationHome?this.stationHome.position.clone():this.deskGroup.userData.seatLocalPos?this.deskGroup.userData.seatLocalPos.clone():new THREE.Vector3();
   this.deskGroup.localToWorld(pos);
   pos.y=0;
   return pos;
  }
  _deskApproachWorld(returning=false){
+  if(this.stationHome?.roaming)return officeActorWorldPos(this.character);
   const rt=getOfficeNavRuntime(),seat=this._deskSeatWorld(),here=officeActorWorldPos(this.character);
   return officeChooseSeatAccess(rt,this.object,seat,here,officeCollectActiveNavActors(this),returning)[0]||null;
  }
@@ -4713,17 +4771,20 @@ class OfficeCharacterController{
   officeSyncCharacterScale(this.character,this.scene);
   this.character.position.set(p.x,0,p.z);
   const rt=getOfficeNavRuntime();
-  this._seatFsm.mode=rt?"STAND_UP":"WALKING";
+  this._seatFsm.mode=rt&&!this.stationHome?.roaming?"STAND_UP":"WALKING";
   this._seatFsm.approachWorld=approach;
   this._seatFsm.phaseTimer=0;
   this._standUpRoute=approach?.exit.slice()||null;
-  this._allowOwnObjectPass=!!rt;
+  this._allowOwnObjectPass=!!rt&&!this.stationHome?.roaming;
   this._stuckMonitor?.reset(p.x,p.z);
  }
  _beginChairReturn(){
   this.resetRoute();
   this.walkNow();
   const seat=this._deskSeatWorld(),rt=getOfficeNavRuntime(),p=officeActorWorldPos(this.character);
+  if(this.stationHome?.roaming){
+   this.target.copy(seat);this._seatFsm.mode="WALKING";return;
+  }
   const own=this.object;
   const inside=rt&&!rt.nav.isPointWalkableWorld(p.x,p.z,{furniturePad:.045});
   const direct=Math.hypot(p.x-seat.x,p.z-seat.z)<.06||
@@ -4735,29 +4796,157 @@ class OfficeCharacterController{
   this._sitRoute=direct?[seat]:null;
   this._allowOwnObjectPass=direct||!rt;
  }
- queueForCoffee(coffee){
-  if(!coffee)return;
+ _serviceApproach(ticket,from){
+  const rv=getOfficeNavRuntime();
+  if(!rv)return null;
+  const role=OfficeRest.first(ticket)?"service":"queue";
+  const claimed=rv.smart.claimApproachWorld(this._navActorId,ticket.machine,role,from,{reachableOnly:true,ttlMs:62000});
+  if(!claimed)return null;
+  this._navTarget=this._navPoints=this._pathSearch=null;
+  this._navGoalObject=ticket.machine;this._navGoalKind="appliance";
+  this._navAnchorObject=ticket.machine;
+  this._navFixedApproach={x:claimed.x,z:claimed.z};this.target.set(claimed.x,0,claimed.z);
+  return claimed;
+ }
+ _startAppliance(machine,type){
+  if(this._applianceRetry>0)return false;
+  const rooms=threeFurnitureGroup?.children||[];
+  const eligible=rooms.filter(g=>g.visible&&g.userData.object?.type===type);
+  if(machine?.userData?.object&&!eligible.includes(machine))eligible.push(machine);
+  if(!eligible.length)return false;
   this.resetRoute();
-  this.queuedCoffee=coffee;
-  const coffeeObj=coffee.userData?.object||null;
-  this._navGoalObject=coffeeObj;this._navGoalKind="coffee";
-  this._navAnchorObject=coffeeObj;this._navAnchor=coffee;
-  this._navAnchorLocal=new THREE.Vector3().copy(OfficeContacts.models.coffee.stand);
-  this._beginChairExit();
-  this.walkNow();
-  this.character.userData.setHasCup(false);
-  const rt=getOfficeNavRuntime();
-  const claimed=rt&&coffeeObj?rt.smart.claimApproachWorld(this._navActorId,coffeeObj,"default",this.character.position):null;
-  if(claimed){
-   this.target.set(claimed.x,0,claimed.z);
-   this._navFixedApproach={x:claimed.x,z:claimed.z};
-  }else{
-   coffee.updateMatrixWorld(true);
-   this.target.copy(coffee.localToWorld(this._navAnchorLocal.clone()));
-   this.target.y=0;
-   this._navFixedApproach=null;
+  const here=officeActorWorldPos(this.character),from=this._deskApproachWorld()||here;
+  const ranked=eligible.map(model=>({
+   model,queue:OfficeRest.load(model.userData.object),dist:model.getWorldPosition(new THREE.Vector3()).distanceTo(from)
+  })).sort((a,b)=>a.queue-b.queue||a.dist-b.dist);
+  for(const {model} of ranked){
+   const ticket=OfficeRest.join(model.userData.object,this);if(!ticket)continue;
+   if(!this._serviceApproach(ticket,from)){OfficeRest.leave(ticket);continue;}
+   this._appliance={ticket,type,machine:model,waitApproach:!OfficeRest.first(ticket)};this._applianceTime=0;
+   if(type==="coffee")this.queuedCoffee=model;else this.needType=type;
+   this._beginChairExit();this.walkNow();
+   this.character.userData.setHasCup?.(false);
+   this.phase=type==="coffee"?"to_coffee":"needTo";
+   return true;
   }
-  this.phase="to_coffee";
+  this._applianceRetry=3+Math.random()*2;return false;
+ }
+ queueForCoffee(coffee){return this._startAppliance(coffee,"coffee");}
+ _advanceAppliance(dt,simulationDt){
+  const entry=this._appliance;
+  if(!entry)return;
+  const {ticket,type,machine}=entry,coffee=type==="coffee",waiting=this.phase==="coffeeWaiting"||this.phase==="needWaiting";
+  this._applianceTime+=dt;
+  if(!OfficeRest.current(ticket)||!machine?.parent||this._applianceTime>55){
+   this.character.userData.setHasCup?.(false);this.character.userData.setHasFood?.(false);
+   if(coffee)this.startReturn();else this.startReturnNeed();
+   return;
+  }
+  if(waiting){
+   if(OfficeRest.first(ticket)){
+    if(simulationDt&&this._serviceApproach(ticket,this.character.position)){
+     this.walkNow();this.phase=coffee?"to_coffee":"needTo";
+    }
+    return;
+   }
+   const rival=OfficeRest.stress(ticket,simulationDt,performance.now(),other=>{
+    const a=other.character;if(!a?.parent)return false;
+    const pos=officeActorWorldPos(a);
+    return Math.hypot(pos.x-this.character.position.x,pos.z-this.character.position.z)<1.50;
+   });
+   if(rival){markOffice(this.object,"!","alert",this.character);markOffice(rival.object,"!","alert",rival.character);}
+   return;
+  }
+  if(this.phase==="drinking"||this.phase==="needPause"){
+   if(this.timer>0)return;
+   if(type==="foodmachine")this.hunger=Math.min(100,this.hunger+62);
+   else if(!coffee)this.thirst=Math.min(100,this.thirst+72);
+   this.character.userData.setHasCup?.(false);this.character.userData.setHasFood?.(false);
+   if(coffee)this.startReturn();else this.startReturnNeed();return;
+  }
+  if(!this.move(this.target,dt))return;
+  // A waiter may reach its marked position after the previous player finished.
+  if(!OfficeRest.first(ticket)||entry.waitApproach){
+   entry.waitApproach=false;
+   this.character.userData.state="wait";
+   this.phase=coffee?"coffeeWaiting":"needWaiting";return;
+  }
+  const pos=machine.getWorldPosition(new THREE.Vector3());
+  this.character.lookAt(pos.x,0,pos.z);
+  if(coffee){
+   machine.userData.takeBrewCup?.();this.character.userData.setHasCup?.(true);
+   this.character.userData.state="drink";this.phase="drinking";this.timer=4.2;this.coffeeBoost=150;
+   this.mood=Math.min(100,this.mood+8);this.stress=Math.max(0,this.stress-12);
+   markOffice(this.object,"☕","friend");
+  }else{
+   const food=type==="foodmachine";this.character.userData.state=food?"eat":"drink";
+   this.character.userData.setHasFood?.(food);this.character.userData.setHasCup?.(!food);
+   this.phase="needPause";this.timer=food?5.2:3.6;
+  }
+ }
+ tryRestBreak(dt,simulationDt){
+  if(!simulationDt||this.phase!=="working"||state.viewing)return false;
+  this._loungeCooldown=(this._loungeCooldown??(45+Math.random()*65))-simulationDt;
+  if(this._loungeCooldown>0||this.hunger<38||this.thirst<34)return false;
+  this._loungeCooldown=this.stress>=28||this.energy<65||this.mood<75?12:35;
+  if(this.stress<28&&this.energy>=65&&this.mood>=75&&Math.random()>.35)return false;
+  const rt=getOfficeNavRuntime();if(!rt||!threeFurnitureGroup)return false;
+  const options=threeFurnitureGroup.children.filter(g=>g.visible&&OfficeContacts.models[g.userData.object?.type]?.loungeSpots?.length);
+  if(!options.length)return false;
+  const origin=this._deskApproachWorld()||officeActorWorldPos(this.character);
+  const loungeLayout=currentLayout();
+  for(const group of options){
+   const item=group.userData.object;
+   group.updateWorldMatrix(true,false);
+   const spots=OfficeContacts.models[item.type].loungeSpots;
+   for(let index=0;index<spots.length;index++){
+    const spec=spots[index],claim=OfficeRest.claimSeat(item,index,this);
+    if(!claim)continue;
+    const near=group.localToWorld(new THREE.Vector3().copy(spec.approach));near.y=0;
+    const seat=group.localToWorld(new THREE.Vector3().copy(spec.seat));
+    const legal=rt.nav.isPointWalkableWorld(near.x,near.z,{furniturePad:.045,wallPad:.065})&&
+     rt.nav.isSegmentClearWorld(near.x,near.z,seat.x,seat.z,{ignoreObjects:[item],furniturePad:.045,wallPad:.065});
+    const route=legal&&rt.nav.findPathWorld(origin,[near]);
+    if(!legal||(!route?.length&&Math.hypot(origin.x-near.x,origin.z-near.z)>.065)){OfficeRest.freeSeat(claim);continue;}
+    this.resetRoute();this._restSpot={claim,near,seat,bonus:OfficeRest.restEffect(loungeLayout,item),age:0};
+    this._navGoalObject=item;this._navGoalKind="lounge";this._navFixedApproach={x:near.x,z:near.z};
+    this.target.copy(near);this._beginChairExit();this.walkNow();this.phase="loungeTo";return true;
+   }
+  }
+  return false;
+ }
+ _advanceLounge(dt){
+  const spot=this._restSpot,main=this.character;
+  if(this.phase==="loungeReturning"){
+   if(this.move(this._deskSeatWorld(),dt)){this.forceDock();this._loungeCooldown=95+Math.random()*45;}
+   return;
+  }
+  if(!spot){this._beginChairReturn();this.phase="loungeReturning";return;}
+  spot.age+=dt;
+  if(this.phase==="loungeTo"){
+   if(!OfficeRest.ownsSeat(spot.claim)||spot.age>35){this._beginChairReturn();this.phase="loungeReturning";return;}
+   if(this.move(this.target,dt)){this.phase="loungeEntering";spot.age=0;this._allowOwnObjectPass=true;}
+   return;
+  }
+  if(this.phase==="loungeRest"&&this.timer>0&&OfficeRest.ownsSeat(spot.claim))return;
+  if(this.phase==="loungeRest"){
+   if(OfficeRest.ownsSeat(spot.claim))OfficeRest.applyRest(this,spot.bonus);
+   main.position.y=0;this.walkNow();this.phase="loungeExiting";spot.age=0;
+  }
+  if(this.phase==="loungeEntering"&&!OfficeRest.ownsSeat(spot.claim)){this.walkNow();this.phase="loungeExiting";spot.age=0;}
+  const exiting=this.phase==="loungeExiting",goal=exiting?spot.near:spot.seat;
+  const rt=getOfficeNavRuntime(),step=officeSeatStep(this,rt,spot.claim.obj,null,goal,Math.min(dt,.06),officeCollectActiveNavActors(this));
+  if(step==="blocked"&&spot.age>1.3){
+   if(exiting){this._beginChairReturn();this.phase="loungeReturning";}
+   else{this.phase="loungeExiting";spot.age=0;}
+   return;
+  }
+  if(step!=="done")return;
+  if(exiting){this._beginChairReturn();this.phase="loungeReturning";return;}
+  main.position.y=spot.seat.y;
+  main.rotation.set(0,Math.atan2(spot.near.x-spot.seat.x,spot.near.z-spot.seat.z),0);
+  main.userData.state="sit";this.phase="loungeRest";this.timer=7+Math.random()*3;
+  markOffice(this.object,spot.claim.obj.type==="lounge_pod"?"◌":"🛋","friend",main);
  }
  releaseCoffee(){
   this.queuedCoffee=null;
@@ -4775,15 +4964,22 @@ class OfficeCharacterController{
   const simulationDt=this._simulationAccumulator>=.20?this._simulationAccumulator:0;
   if(simulationDt>0)this._simulationAccumulator=0;
   this.coffeeBoost=Math.max(0,this.coffeeBoost-dt);
+  this._applianceRetry=Math.max(0,(this._applianceRetry||0)-dt);
   let nearby=[];
-  if(simulationDt>0){
+  if(simulationDt>0&&this.stationHome){
+   this.hunger=Math.max(0,this.hunger-simulationDt*.065);
+   this.thirst=Math.max(0,this.thirst-simulationDt*.085);
+   this.conflictCooldown-=simulationDt;
+   this.stress=Math.max(0,this.stress-simulationDt*.045);
+  }
+  if(simulationDt>0&&!this.stationHome){
    this.hunger=Math.max(0,this.hunger-simulationDt*.045);
    this.thirst=Math.max(0,this.thirst-simulationDt*.065);
    this.socialCooldown-=simulationDt;
    this.conflictCooldown-=simulationDt;
    const needPenalty=(this.hunger<25?1.4:0)+(this.thirst<25?1.8:0);
    nearby=currentLayout().filter(o=>o!==this.object&&Math.abs(o.x-this.object.x)+Math.abs(o.y-this.object.y)<=2);
-   const floorComfort=window.OfficeEconomy?.calculateComfortScore?.(currentLayout());
+   const floorComfort=officeNeedsComfort(currentLayout());
    const comfort=(nearby.some(o=>["plant_monstera","plant_palm","plant_cactus","painting_1","painting_2","painting_3","bookshelf","coffee","watercooler"].includes(o.type))?.035:0)+(floorComfort?.stressReliefBonus||0);
    const crowd=nearby.filter(o=>o.type==="desk").length>2?.025:0;
    const fatigueMult=1;
@@ -4793,12 +4989,31 @@ class OfficeCharacterController{
   const brokenDesk=this.deskGroup.userData.object?.type==="desk"&&typeof sysadminIsBroken==="function"&&sysadminIsBroken(this.deskGroup.userData.object);
   if(brokenDesk){if(this.character.parent!==this.deskGroup)this.forceDock();if(simulationDt>0)this.object.employeeSim={energy:this.energy,hunger:this.hunger,thirst:this.thirst,mood:this.mood,stress:this.stress,social:this.social,relations:this.relations,socialCooldown:this.socialCooldown,conflictCooldown:this.conflictCooldown};this.character.userData.state="idle_broken";this.character.userData.update(time);this.phase="broken";return;}
   if(this.phase==="broken"){this.phase="working";this.timer=45+Math.random()*65;this.character.userData.state="sit";}
+  if(this.stationHome&&this.phase==="working"){
+   this.timer-=dt;
+   if(this.stationHome.blocked?.())return;
+   this.energy=Math.max(30,this.energy-dt*(this.coffeeBoost>0?.06:.16));
+   if(this.tryRestBreak(dt,simulationDt))return;
+   if(!simulationDt||this.timer>0)return;
+   this.timer=32+Math.random()*20;
+   const types=["coffee","watercooler","foodmachine"];
+   const scheduled=types[this.stationHome.step++%types.length];
+   const prioritized=this.thirst<36?"watercooler":this.hunger<40?"foodmachine":scheduled;
+   for(const type of new Set([prioritized,scheduled,...types])){
+    const service=this.getNeedMachineGroup?.(type);
+    if(!service)continue;
+    if(type==="coffee"?this.queueForCoffee(service):this.beginNeed(type))return;
+   }
+   return;
+  }
   this.character.userData.update(time);
   if(this.phase==="working"){const workerFatigue=1;this.energy=Math.max(0,this.energy-dt*(this.coffeeBoost>0?.025:.075)*workerFatigue);if(this.energy<=8){this.phase="resting";markOffice(this.object,"Zzz","sleep");this.timer=0;this.character.userData.state="sleep";this.object.employeeSim={...(this.object.employeeSim||{}),energy:this.energy};this.character.userData.update(time);return;}}
   else if(this.phase==="resting"){this.energy=Math.min(100,this.energy+dt*.32);if(this.energy>=68){this.phase="working";this.timer=35+Math.random()*30;this.character.userData.state="sit";}else{if(simulationDt>0)this.object.employeeSim={energy:this.energy,hunger:this.hunger,thirst:this.thirst,mood:this.mood,stress:this.stress,social:this.social,relations:this.relations,socialCooldown:this.socialCooldown,conflictCooldown:this.conflictCooldown};this.character.userData.state="sleep";this.character.userData.update(time);return;}}
-  if(simulationDt>0)this.object.employeeSim={energy:this.energy,hunger:this.hunger,thirst:this.thirst,mood:this.mood,stress:this.stress,social:this.social,relations:this.relations,socialCooldown:this.socialCooldown,conflictCooldown:this.conflictCooldown};
+  if(simulationDt>0&&!this.stationHome)this.object.employeeSim={energy:this.energy,hunger:this.hunger,thirst:this.thirst,mood:this.mood,stress:this.stress,social:this.social,relations:this.relations,socialCooldown:this.socialCooldown,conflictCooldown:this.conflictCooldown};
   this.timer-=dt;
+  if(this.phase.startsWith("directorWake")){this.updateDirectorWake(dt);return;}
   if(this.phase==="working"){
+   if(this.object.type==="ceo"&&simulationDt>0&&this.checkDirectorWake(simulationDt))return;
    if(this.object.type==="desk"&&simulationDt>0){
     this.stationWait=(this.stationWait??(9+Math.random()*18))-simulationDt;
     if(this.stationWait<=0&&this.energy>30&&this.hunger>=38&&this.thirst>=34){
@@ -4806,46 +5021,102 @@ class OfficeCharacterController{
      if(this.socialStart(true))return;
     }
    }
-   if(this.hunger<38&&this.getNeedMachineGroup?.("foodmachine")){this.beginNeed("foodmachine");return;}
-   if(this.thirst<34&&this.getNeedMachineGroup?.("watercooler")){this.beginNeed("watercooler");return;}
+   if(this.thirst<34&&this.beginNeed("watercooler"))return;
+   if(this.hunger<38&&this.beginNeed("foodmachine"))return;
+   if(this.tryRestBreak(dt,simulationDt))return;
    if(this.socialCooldown<=0){
     this.socialCooldown=28+Math.random()*35;
     if(this.timer>15&&this.energy>25&&Math.random()<.38&&this.socialStart())return;
    }
    if(simulationDt>0&&this.stress>70&&this.conflictCooldown<=0&&Math.random()<simulationDt*.012){const conflictCandidates=nearby.filter(o=>o.type==="desk"&&Number(this.relations[String(o.id||employeeKey(o))]||0)<12);if(conflictCandidates.length){const rival=conflictCandidates[Math.floor(Math.random()*conflictCandidates.length)],rkey=String(rival.id||employeeKey(rival)),rctrl=threeOfficeControllers.get(rival);this.conflictCooldown=150+Math.random()*90;this.stress=Math.max(0,this.stress-12);this.mood=Math.max(0,this.mood-10);this.relations[rkey]=Math.max(-50,(Number(this.relations[rkey])||0)-8);if(rctrl){rctrl.relations[String(this.object.id||employeeKey(this.object))]=Math.max(-50,(Number(rctrl.relations[String(this.object.id||employeeKey(this.object))])||0)-8);rctrl.stress=Math.min(100,rctrl.stress+12);rctrl.mood=Math.max(0,rctrl.mood-10);rctrl.conflictCooldown=Math.max(rctrl.conflictCooldown,120);rctrl.object.employeeSim={...rctrl.object.employeeSim,stress:rctrl.stress,mood:rctrl.mood,relations:rctrl.relations,conflictCooldown:rctrl.conflictCooldown};}this.object.employeeSim={energy:this.energy,hunger:this.hunger,thirst:this.thirst,mood:this.mood,stress:this.stress,social:this.social,relations:this.relations,socialCooldown:this.socialCooldown,conflictCooldown:this.conflictCooldown};markOffice(this.object,"!","alert");markOffice(rival,"!","alert");}}
-   if(this.timer<=0){const coffee=this.getCoffeeMachineGroup?.();if(!coffee){this.timer=12;return;}this.queueForCoffee(coffee);}
+   if(this.timer<=0){const coffee=this.getCoffeeMachineGroup?.();if(!this.queueForCoffee(coffee))this.timer=8+Math.random()*6;}
   }
-  if(this.phase==="needTo"&&this.move(this.target,dt)){
-   const machineObj=this._navAnchorObject||this._navGoalObject;
-   if(machineObj){const b=objectPlacementBounds(machineObj),off=activeFloorWorldOffset();if(b)this.character.lookAt(b.x+b.w/2+off,0,b.y+b.h/2+off);}
-   this.character.userData.state=this.needType==="foodmachine"?"eat":"drink";
-   this.character.userData.setHasFood?.(this.needType==="foodmachine");
-   this.character.userData.setHasCup?.(this.needType==="watercooler");
-   this.phase="needPause";this.timer=this.needType==="foodmachine"?5.2:3.6;
-  }else if(this.phase==="needPause"&&this.timer<=0){
-   if(this.needType==="foodmachine")this.hunger=Math.min(100,this.hunger+62);else this.thirst=Math.min(100,this.thirst+72);
-   this.character.userData.setHasFood?.(false);this.character.userData.setHasCup?.(false);
-   this.startReturnNeed();
-  }else if(this.phase==="needReturning"){
-   const seat=this._deskSeatWorld();
-   if(this.move(seat,dt)){this.forceDock();this.timer=45+Math.random()*65;this.needType=null;}
+  if(this._appliance){this._advanceAppliance(dt,simulationDt);return;}
+  if(OfficeRest.POSES.has(this.phase)){this._advanceLounge(dt);return;}
+  if(this.phase==="needReturning"){
+   if(this.move(this._deskSeatWorld(),dt)){this.forceDock();this.timer=45+Math.random()*65;this.needType=null;}
+   return;
   }
   if(this.phase.startsWith("social")){this.updateVisit(dt);return;}
   if(this.phase==="queued"){this.phase="working";this.timer=5;}
-  else if(this.phase==="to_coffee"&&this.move(this.target,dt)){
-   const coffee=this.queuedCoffee;if(!coffee||!coffee.parent){this.startReturn();return;}
-   const p=coffee.getWorldPosition(new THREE.Vector3());this.character.lookAt(p.x,0,p.z);
-   coffee.userData.takeBrewCup?.();this.character.userData.setHasCup(true);this.character.userData.state="drink";
-   this.phase="drinking";markOffice(this.object,"☕","friend");this.timer=4.2;this.coffeeBoost=150;
-   this.mood=Math.min(100,this.mood+8);this.stress=Math.max(0,this.stress-12);
-  }
-  else if(this.phase==="drinking"&&this.timer<=0){
-   this.queuedCoffee?.userData.placeUsedCupOnSide?.();this.character.userData.setHasCup(false);this.startReturn();
-  }
   else if(this.phase==="returning"){
    const seat=this._deskSeatWorld();
    if(this.move(seat,dt)){this.forceDock();this.timer=150+Math.random()*120;}
   }
+ }
+ checkDirectorWake(dt){
+  this._directorWakeCheck=(this._directorWakeCheck??1.4)-dt;
+  if(this._directorWakeCheck>0)return false;
+  this._directorWakeCheck=1.6;
+  if(state.viewing||this.character.parent!==this.deskGroup)return false;
+  const sleepers=[],claims=new Set();
+  for(const other of officeDirectorWakeWorkers()){
+   if(other._directorWakeTarget)claims.add(other._directorWakeTarget);
+   if(other===this||other.object?.type==="ceo"||!officeDirectorSleeping(other))continue;
+   sleepers.push(other);
+  }
+  if(!sleepers.length)return false;
+  const from=this._deskApproachWorld(),rt=getOfficeNavRuntime();
+  if(!from||!rt)return false;
+  const layout=currentLayout();
+  const candidatesByDistance=sleepers.flatMap(other=>{
+   if(claims.has(other)||!layout.includes(other.object))return [];
+   const seat=officeActorWorldPos(other.character);
+   return seat?[{other,seat,distance:Math.hypot(seat.x-from.x,seat.z-from.z)}]:[];
+  });
+  candidatesByDistance.sort((a,b)=>a.distance-b.distance);
+  for(const {other,seat} of candidatesByDistance){
+   const canReachSeat=p=>Math.hypot(seat.x-p.x,seat.z-p.z)<=.80&&rt.nav.isSegmentClearWorld(p.x,p.z,seat.x,seat.z,{ignoreObjects:[other.object],furniturePad:.025,wallPad:.035});
+   const candidates=rt.smart.getSeatAccessWorld(other.object,seat,from).filter(canReachSeat);
+   if(!candidates.length)continue;
+   const route=rt.nav.findPathWorld(from,candidates);
+   const endpoint=route?.at(-1);
+   if(!endpoint||!candidates.some(p=>Math.hypot(p.x-endpoint.x,p.z-endpoint.z)<.06))continue;
+   this.resetRoute();
+   this._directorWakeTarget=other;this._navGoalKind="directorWake";
+   this._directorWakeLeft=Math.min(45,12+route.reduce((n,p,i)=>i?n+Math.hypot(p.x-route[i-1].x,p.z-route[i-1].z):n,0)*2);
+   this._beginChairExit();
+   this.target.set(endpoint.x,0,endpoint.z);
+   this._navFixedApproach={x:endpoint.x,z:endpoint.z};
+   this.walkNow();this.phase="directorWakeTo";
+   return true;
+  }
+  return false;
+ }
+ startDirectorWakeReturn(){
+  this._directorWakeTarget=null;
+  this._directorWakeCheck=8;
+  this._beginChairReturn();
+  this.phase="directorWakeReturning";
+ }
+ updateDirectorWake(dt){
+  if(this.phase==="directorWakeReturning"){
+   if(this._seatFsm.mode==="SEATED"||!this._seatFsm.seatWorld)this._beginChairReturn();
+   if(this.move(this._deskSeatWorld(),dt)){this.forceDock();this.timer=Math.max(this.timer,20);}
+   return;
+  }
+  const sleeper=this._directorWakeTarget;
+  this._directorWakeLeft=(this._directorWakeLeft||0)-dt;
+  if(this._directorWakeLeft<=0||!officeDirectorSleeping(sleeper)||!currentLayout().includes(sleeper.object)){
+   this.startDirectorWakeReturn();return;
+  }
+  if(!this.move(this.target,dt))return;
+  const p=officeActorWorldPos(this.character),q=officeActorWorldPos(sleeper.character),rt=getOfficeNavRuntime();
+  if(p&&q&&rt&&Math.hypot(p.x-q.x,p.z-q.z)<=.80&&rt.nav.isSegmentClearWorld(p.x,p.z,q.x,q.z,{ignoreObjects:[sleeper.object],furniturePad:.025,wallPad:.035})){
+   officeFaceAcceptedStep(this.character,q.x,q.z);
+   sleeper.wakeFromDirector();
+  }
+  this.startDirectorWakeReturn();
+ }
+ wakeFromDirector(){
+  if(!officeDirectorSleeping(this))return false;
+  this.energy=Math.max(this.energy,34);
+  this.phase="working";this.timer=Math.max(this.timer,28);
+  this.character.userData.state="sit";
+  this.character.userData.update?.(performance.now()/1000);
+  this.object.employeeSim={...(this.object.employeeSim||{}),energy:this.energy};
+  markOffice(this.object,"!","friend");
+  return true;
  }
  walkNow(){this.character.userData.state="walk";this.character.userData.update(performance.now()/1000);}
  socialStart(station=false){
@@ -4877,10 +5148,14 @@ class OfficeCharacterController{
   return false;
  }
  resetRoute(){
+  if(this.phase==="drinking"&&this._appliance?.machine?.parent)this._appliance.machine.userData.placeUsedCupOnSide?.();
+  OfficeRest.leave(this._appliance?.ticket);this._appliance=null;
+  OfficeRest.freeSeat(this._restSpot?.claim);this._restSpot=null;
   getOfficeNavRuntime()?.smart?.releaseActor(this._navActorId);
   this._navTarget=this._navPoints=this._pathSearch=this._navGoalObject=null;
   this._navAnchorObject=this._navAnchor=this._navAnchorLocal=this._navFixedApproach=null;
   this._navGoalKind=this.visitCell=this.socialPartner=null;
+  this._directorWakeTarget=null;
   this.travelTime=0;
   this._standUpRoute=this._sitRoute=null;
   this._seatYieldTime=0;
@@ -4937,25 +5212,8 @@ class OfficeCharacterController{
   this.startSocialReturn();
  }
  beginNeed(type){
-  const machine=this.getNeedMachineGroup?.(type);if(!machine)return false;
-  this.resetRoute();
-  const machineObj=machine.userData?.object||null;
-  this._navGoalObject=machineObj;this._navGoalKind="need";
-  this._navAnchorObject=machineObj;this._navAnchor=machine;
-  this._navAnchorLocal=new THREE.Vector3().copy(OfficeContacts.models[type].stand);
-  this._beginChairExit();
-  const rt=getOfficeNavRuntime();
-  const claimed=rt&&machineObj?rt.smart.claimApproachWorld(this._navActorId,machineObj,"default",this.character.position):null;
-  if(claimed){
-   this.target.set(claimed.x,0,claimed.z);
-   this._navFixedApproach={x:claimed.x,z:claimed.z};
-  }else{
-   machine.updateMatrixWorld(true);
-   const front=machine.localToWorld(this._navAnchorLocal.clone());
-   this.target.copy(this.scene.worldToLocal(front));this.target.y=0;
-   this._navFixedApproach=null;
-  }
-  this.walkNow();this.needType=type;this.phase="needTo";return true;
+  if(this._applianceRetry>0)return false;
+  return this._startAppliance(this.getNeedMachineGroup?.(type),type);
  }
  startReturnNeed(){this._beginChairReturn();this.phase="needReturning";}
  startReturn(){this._beginChairReturn();this.phase="returning";}
@@ -5018,7 +5276,7 @@ class OfficeCharacterController{
   const activeGoal=returning?this._seatFsm.approachWorld:t;
   const dx=activeGoal.x-pos.x,dz=activeGoal.z-pos.z,d=Math.hypot(dx,dz);
   const service=OfficeContacts.models[this._navGoalObject?.type];
-  const contactRadius=returning?.02:service?OfficeContacts.ARRIVAL:.20;
+  const contactRadius=returning?.02:service||this._navGoalKind==="directorWake"?OfficeContacts.ARRIVAL:.20;
   if(d<=contactRadius){
    this._navPoints=null;this._navTarget=null;
    if(returning){
@@ -5067,14 +5325,14 @@ class OfficeCharacterController{
     if(this._navRetryCooldown<=0){
      this._navRetryCooldown=.45;
      // Try alternate approach point if outward errand is blocked
-     if(!returning&&this._navGoalObject&&this._navGoalKind!=="exit"){
+     if(!returning&&this._navGoalObject&&!["exit","appliance","lounge"].includes(this._navGoalKind)){
       const role=this._navGoalKind==="manager"?"visitor":this._navGoalKind==="social"?"social":"default";
       const altRoute=rt.nav.findPathWorld({x:pos.x,z:pos.z},rt.smart.getApproachPointsWorld(this._navGoalObject,role),{penaltyGrid:rt.nav.buildPenaltyGrid(allActors)});
       if(altRoute&&altRoute.length){route=altRoute;const endPt=altRoute[altRoute.length-1];this._navFixedApproach={x:endPt.x,z:endPt.z};}
      }
     }
     if(!route||!route.length){
-     if(this.phase==="to_coffee"||this.phase==="needTo"||this.phase==="socialTo"){this.startReturn();return false;}
+     if(this.phase==="to_coffee"||this.phase==="needTo"||this.phase==="socialTo"||this.phase==="loungeTo"){this.startReturn();return false;}
      this.character.userData.state="idle";return false;
     }
    }
@@ -5134,13 +5392,21 @@ class OfficeCharacterController{
   this.character.userData.setHasFood?.(false);
   if(this.character.parent!==this.deskGroup)this.deskGroup.attach(this.character);
   officeSyncCharacterScale(this.character,this.deskGroup);
-  this.character.position.copy(this.deskGroup.userData.seatLocalPos);
-  this.character.rotation.set(0,this.deskGroup.userData.seatLocalRotY||0,0);
-  this.character.userData.state="sit";
+  if(this.stationHome){
+   this.character.position.copy(this.stationHome.position);
+   this.character.quaternion.copy(this.stationHome.quaternion);
+   this.character.scale.copy(this.stationHome.scale);
+   this.character.userData.state=this.stationHome.state;
+  }else{
+   this.character.position.copy(this.deskGroup.userData.seatLocalPos);
+   this.character.rotation.set(0,this.deskGroup.userData.seatLocalRotY||0,0);
+   this.character.userData.state="sit";
+  }
   if(this._seatFsm)this._seatFsm.mode="SEATED";
   this.phase="working";
  }
  dispose(){
+  this.resetRoute();
   this.releaseCoffee();
   getOfficeNavRuntime()?.smart?.releaseActor(this._navActorId);
   if(this.character&&this.character.parent!==this.deskGroup){this.character.removeFromParent();disposeThreeTree(this.character);}
@@ -5282,7 +5548,7 @@ function officeMoveVisitor(dt){
   }
   if(v.phase==="serviceReception"){
    const rec=state.layout.find(o=>o.type==="reception"&&(o.id||employeeKey(o))===v.receptionId)||state.layout.find(o=>o.type==="reception");
-   const rg=rec&&threeFurnitureGroup?.children.find(g=>g.userData.object===rec),staff=rg?.userData.characters?.[0];
+   const rg=rec&&threeFurnitureGroup?.children.find(g=>g.userData.object===rec),staff=rg?.userData.characters?.find(ch=>!officeStationActorOnBreak(ch));
    if(staff){
     staff.userData.state="listen";
     const visitorWorld=ch.getWorldPosition(new THREE.Vector3()),staffWorld=staff.getWorldPosition(new THREE.Vector3());
@@ -5381,7 +5647,7 @@ function officeEnsureVisitorMesh(){
  }
  if(v.phase==="receptionChat"){
   const rec=state.layout.find(o=>o.type==="reception"&&(o.id||employeeKey(o))===v.receptionId)||state.layout.find(o=>o.type==="reception");
-  const rg=rec&&threeFurnitureGroup?.children.find(g=>g.userData.object===rec),staff=rg?.userData.characters?.[0];
+  const rg=rec&&threeFurnitureGroup?.children.find(g=>g.userData.object===rec),staff=rg?.userData.characters?.find(ch=>!officeStationActorOnBreak(ch));
   if(staff){
    staff.userData.state="talk";
    const visitorWorld=ch.getWorldPosition(new THREE.Vector3()),staffWorld=staff.getWorldPosition(new THREE.Vector3());
@@ -5396,7 +5662,7 @@ function officeEnsureVisitorMesh(){
    if(ch.parent!==deskGroup){deskGroup.attach(ch);ch.position.copy(seat.position);ch.rotation.set(0,seat.rotationY,0);}
    officeSyncCharacterScale(ch,deskGroup);ch.userData.state="meeting_listen";
    const manager=deskGroup.userData.character;
-   if(manager&&!v.managerTalkPose){v.managerTalkPose={x:manager.position.x,z:manager.position.z,rotationY:manager.rotation.y};manager.userData.state="meeting_present";}
+   if(manager&&!officeStationActorOnBreak(manager)&&!v.managerTalkPose){v.managerTalkPose={x:manager.position.x,z:manager.position.z,rotationY:manager.rotation.y};manager.userData.state="meeting_present";}
    ch.userData.update?.(now);return;
   }
  }
@@ -5418,14 +5684,14 @@ function createReception(parent,o){
   const ch=createOfficeCharacter({variantIndex:0});ch.position.set(a.x,a.y,a.z);
   ch.userData.state="reception_work";ch.userData.station="reception";ch.userData.contact=a;g.add(ch);ch.userData.update(0);return ch;
  });
- g.position.set(o.x+(o.rot%2===0?1:.5),0,o.y+(o.rot%2===0?.5:1));g.rotation.y=(Number(o.rot)||0)*Math.PI/2;g.userData.object=o;g.userData.level=level;g.userData.update=()=>{const t=performance.now()/1000;for(let i=0;i<receptionists.length;i++)receptionists[i].userData.update(t)};g.userData.character=receptionists[0];g.userData.characters=receptionists;return g;
+ g.position.set(o.x+(o.rot%2===0?1:.5),0,o.y+(o.rot%2===0?.5:1));g.rotation.y=(Number(o.rot)||0)*Math.PI/2;g.userData.object=o;g.userData.level=level;g.userData.update=()=>{const t=performance.now()/1000;for(let i=0;i<receptionists.length;i++)if(!officeStationActorOnBreak(receptionists[i]))receptionists[i].userData.update(t)};g.userData.character=receptionists[0];g.userData.characters=receptionists;return g;
 }
 function createManagerDesk1x1(){
  const g=catalogModel("manager"),manager=createOfficeCharacter({variantIndex:0});
  manager.userData.state="manager_work";OfficeCatalog.seat(g,manager);
  const [staff,visitor]=g.userData.contacts.seats.map(a=>({position:new THREE.Vector3(a.x,a.y,a.z),rotationY:a.facing}));
  g.userData.managerSeat=staff;g.userData.npcSeat=visitor;
- g.userData.update=()=>manager.userData.update(performance.now()/1000);
+ g.userData.update=()=>{if(!officeStationActorOnBreak(manager))manager.userData.update(performance.now()/1000);};
  return g;
 }
 function createManagerDesk(parent,o){
@@ -5440,7 +5706,7 @@ function drawOfficeFurniture2D(o){const p=iso(o.x+(o.type==="reception"&&o.rot%2
 const DecorModels={
  createEntranceDoor(width){const g=catalogModel("entrance_door");g.scale.x=width/g.userData.contacts.footprint.w;g.userData.isPanoramicSlidingDoor=true;return g;},
 };
-const DECOR_FLOOR_TYPES=new Set(["plant_monstera","plant_cactus","plant_palm","bookshelf"]);
+const DECOR_FLOOR_TYPES=new Set(["plant_monstera","plant_cactus","plant_palm","bookshelf","lounge_sofa","lounge_tv","lounge_console","lounge_pod"]);
 const DECOR_WALL_TYPES=new Set(["wall_partition","wall_partition_small","wall_door","glass_partition_1","glass_partition_2","glass_wall_door"]);
 function isWallDecorType(type){return DECOR_WALL_TYPES.has(type);}
 function isDoorWallType(type){return type==="wall_door"||type==="glass_wall_door";}
@@ -5491,7 +5757,7 @@ const officeWorkStates={analyst:"work_analyst",risk_analyst:"work_analyst",inves
 function officeStaffWorkState(roleId){return officeWorkStates[roleId]||"work";}
 // Station operators are visual roles. Only saved hires affect contract bonuses.
 const stationUniforms={
- itservice:["service",0xe88934,1],itdev:["developer",0x27baa6,3],itsec:["cyber",0x315497,4],
+ itservice:["service",0xe88934,1],itdev:["developer",0x27baa6,3],itinfra:["infrastructure",0x527fd9,2],itsec:["cyber",0x315497,4],
  media_ads:["media_strategist",0xbd62d8,2],media_studio:["content_producer",0xef6078,3],
  trade_terminal:["trader",0x32aa72,1],invest_terminal:["portfolio_manager",0xc69b54,4],
  agency_studio:["producer",0xdc547d,3],agency_project:["creative",0x56b5ce,2],agency_contract_hub:["account",0x8879cd,4]
@@ -5631,7 +5897,14 @@ function specialistCycle(agent,time,working){
 function agencyStaffUpdate(agent,dt,time){
  const working=specialistCycle(agent,time,agent.docked||(!agent.target&&agent.wait>0));
  const taskPose=working?officeStaffWorkState(agent.role):"idle";
- if(agent.docked){agent.workTimer+=dt;agent.character.userData.state=agent.character.userData.contact.y>0?(working?"work_sit":"sit"):taskPose;agent.holder.rotation.y=agent.stationRotation??agent.baseRotation;agent.character.userData.update?.(time+agent.phase);return;}
+ if(officeStationActorOnBreak(agent.character))return;
+ if(!agent.station&&!agent.target&&!officeStationBreakActors.has(agent.character)){
+  // A hired roamer can take a break from their current stop, without inventing a desk.
+  const c=officeRegisterStationBreakActor(agent.character,agent.holder,
+   {id:agent.person?.id||agent._navActorId,type:"agency_roaming",x:agent.cell.x*.5,y:agent.cell.y*.5},()=>!!agent.target);
+  if(c)c.stationHome.roaming=true;
+ }
+ if(agent.docked){agent.workTimer+=dt;agent.character.userData.state=agent.character.userData.contact.y>0?(working?"work_sit":"sit"):taskPose;agent.holder.rotation.y=agent.stationRotation??agent.baseRotation;agent.character.userData.update?.(time+agent.phase);if(!officeStationBreakActors.has(agent.character))officeRegisterStationBreakActor(agent.character,agent.holder,agent.station);return;}
  agent.character.userData.update?.(time+agent.phase);
  const safeDt=Math.max(.001,Math.min(.06,Number(dt)||.016));
  agent._softAgentPassTimer=Math.max(0,(agent._softAgentPassTimer||0)-safeDt);
@@ -5696,6 +5969,8 @@ function agencyStaffUpdate(agent,dt,time){
  if(agencyStaffClearSegment(agent,agent.holder.position.x,agent.holder.position.z,nx,nz)){officeFaceAcceptedStep(agent.holder,nx,nz);agent.holder.position.x=nx;agent.holder.position.z=nz;agent.character.userData.state="walk";}
 }
 function rebuildThreeScene(){
+ for(const c of officeStationBreakActors.values())c.dispose();
+ officeStationBreakActors.clear();
  officeShadowSnapshot=null;
  window.__officeSubGridInvalidate?.();invalidateOfficeNavRuntime();clearSellHighlight();pendingSellEntity=null;
  // Preserve each employee's live animation/movement state across furniture rebuilds.
@@ -5706,6 +5981,7 @@ function rebuildThreeScene(){
   visitorSnapshot={position:wp.clone(),rotationY:officeNpcRuntime.mesh.rotation.y||0};
  }
  threeOfficeControllers.forEach((c,o)=>{
+  if(c._appliance||c._restSpot)c.forceDock();
   const worldPos=new THREE.Vector3();c.character?.getWorldPosition(worldPos);
   const runtimeSnapshot={phase:c.phase,timer:c.timer,speed:c.speed,coffeeBoost:c.coffeeBoost,energy:c.energy,hunger:c.hunger,thirst:c.thirst,mood:c.mood,stress:c.stress,social:c.social,relations:{...c.relations},socialCooldown:c.socialCooldown,conflictCooldown:c.conflictCooldown,needType:c.needType,target:c.target?.clone(),state:c.character?.userData?.state,worldPos,rotationY:c.character?.rotation?.y||0,navPoints:c._navPoints?.map(p=>({...p})),navTarget:c._navTarget?{...c._navTarget}:null,navLastPos:c._navLastPos?{...c._navLastPos}:null,navStuck:c._navStuck,yieldPoint:c._yieldPoint?{...c._yieldPoint}:null,navGoalObject:c._navGoalObject||null,navGoalKind:c._navGoalKind||null,navAnchorObject:c._navAnchorObject||null,navAnchorLocal:c._navAnchorLocal?.clone()||null,navRetryCooldown:c._navRetryCooldown||0,stuckCheckPos:c._stuckCheckPos?{...c._stuckCheckPos}:null,stuckCheckTimer:c._stuckCheckTimer||0};employeeSnapshots.set(o,runtimeSnapshot);employeeRuntimeSnapshots.set(o,runtimeSnapshot);
  });
@@ -5732,7 +6008,7 @@ function rebuildThreeScene(){
   c.object.employeeSim={energy:c.energy,hunger:c.hunger,thirst:c.thirst,mood:c.mood,stress:c.stress,social:c.social,relations:c.relations,socialCooldown:c.socialCooldown,conflictCooldown:c.conflictCooldown};
  });
  if(activeFloorId)OfficeInterior.tint(threeFurnitureGroup,officeFinish());
- addAgencyStaffModels(threeFurnitureGroup);addBusinessBranchStaffModels(threeFurnitureGroup);threeAnimatedSteam=[];threeDustMotes=[];threeFurnitureGroup?.traverse(o=>{if(o.userData.steam)threeAnimatedSteam.push(o);});threeFloorGroup?.traverse(o=>{if(o.userData.dustMote)threeDustMotes.push(o);});
+ addAgencyStaffModels(threeFurnitureGroup);addBusinessBranchStaffModels(threeFurnitureGroup);officeStationBreaksRebuild();threeAnimatedSteam=[];threeDustMotes=[];threeFurnitureGroup?.traverse(o=>{if(o.userData.steam)threeAnimatedSteam.push(o);});threeFloorGroup?.traverse(o=>{if(o.userData.dustMote)threeDustMotes.push(o);});
  rebuildPhysicalFloorStack();
 }
 const employeeRuntimeSnapshots=new WeakMap();
@@ -5886,9 +6162,11 @@ function officePerfSample(){
  const liveObjects=new Set(currentLayout()),activeActors=new Set();
  threeOfficeControllers.forEach(controller=>activeActors.add(controller.character));
  sysadminControllers.forEach(controller=>activeActors.add(controller.character));
+ for(const c of officeStationBreakActors.values())activeActors.add(c.character);
+ if(officeNpcRuntime.mesh)activeActors.add(officeNpcRuntime.mesh);
  let orphanActors=0,visibleMeshes=0;
  if(!city&&threeScene){threeScene.traverseVisible(node=>{if(node.isMesh)visibleMeshes++;if(node.parent===threeScene&&node.userData?.rig&&!activeActors.has(node))orphanActors++;});}
- const sample={floorId:activeFloorId,builtFloors:buildingFloors.filter(f=>f.id>0&&f.built!==false).length,activeLayoutObjects:liveObjects.size,activeControllers:threeOfficeControllers.size+sysadminControllers.size,orphanActors,visibleMeshes,physicalStackAttached:!!(threeBuildingStackGroup&&threeBuildingStackGroup.parent===threeScene),gpuMs:p.frames&&gpu?.count?+(gpu.sum/gpu.count).toFixed(2):null,gpuSupported:officeGpuSupported,second:Math.round((now-p.started)/1000),view:document.body.classList.contains("tower-battle-open")?"battle":city?"city":floorPageActive?"office":document.querySelector(".page.active")?.id||"menu",displayFps:Math.round(p.displayFrames/seconds),mainFps:Math.round(p.frames/seconds),unchangedFrames:p.skipped,cpuMs:p.frames?+(p.cpu/p.frames).toFixed(2):null,maxCpuMs:p.frames?+p.maxCpu.toFixed(2):null,mainLoop:active,cityActive:city,cityAttached:!!(towerOverviewGroup&&towerOverviewGroup.parent===threeScene),drawCalls:p.frames?info?.render.calls??null:null,triangles:p.frames?info?.render.triangles??null:null,geometries:info?.memory.geometries??null,textures:info?.memory.textures??null,heapMB:performance.memory?Math.round(performance.memory.usedJSHeapSize/1048576):null};
+ const sample={floorId:activeFloorId,builtFloors:buildingFloors.filter(f=>f.id>0&&f.built!==false).length,activeLayoutObjects:liveObjects.size,activeControllers:threeOfficeControllers.size+sysadminControllers.size+officeStationBreakActors.size,orphanActors,visibleMeshes,physicalStackAttached:!!(threeBuildingStackGroup&&threeBuildingStackGroup.parent===threeScene),gpuMs:p.frames&&gpu?.count?+(gpu.sum/gpu.count).toFixed(2):null,gpuSupported:officeGpuSupported,second:Math.round((now-p.started)/1000),view:document.body.classList.contains("tower-battle-open")?"battle":city?"city":floorPageActive?"office":document.querySelector(".page.active")?.id||"menu",displayFps:Math.round(p.displayFrames/seconds),mainFps:Math.round(p.frames/seconds),unchangedFrames:p.skipped,cpuMs:p.frames?+(p.cpu/p.frames).toFixed(2):null,maxCpuMs:p.frames?+p.maxCpu.toFixed(2):null,mainLoop:active,cityActive:city,cityAttached:!!(towerOverviewGroup&&towerOverviewGroup.parent===threeScene),drawCalls:p.frames?info?.render.calls??null:null,triangles:p.frames?info?.render.triangles??null:null,geometries:info?.memory.geometries??null,textures:info?.memory.textures??null,heapMB:performance.memory?Math.round(performance.memory.usedJSHeapSize/1048576):null};
  officeGpuSamples={};p.samples.push(sample);p.last=now;p.frames=0;p.skipped=0;p.cpu=0;p.maxCpu=0;p.displayFrames=0;
  const panel=document.getElementById("officePerfOverlay");if(panel)panel.textContent=sample.view+" | FPS "+sample.displayFps+" / 3D "+sample.mainFps+(sample.unchangedFrames?" · повторов "+sample.unchangedFrames:"")+"\nCPU "+(sample.cpuMs??"—")+" ms | GPU "+(sample.gpuMs??"—")+" ms | Calls "+(sample.drawCalls??"—")+"\nTriangles "+(sample.triangles??"—")+" | G/T "+sample.geometries+"/"+sample.textures+"\nГород "+(sample.cityActive?"ВКЛ":"ВЫКЛ")+" | Цикл "+(sample.mainLoop?"ВКЛ":"ВЫКЛ")+" | "+sample.second+"с"+"\nЭтаж "+sample.floorId+"/"+sample.builtFloors+" | Объекты "+sample.activeLayoutObjects+" | NPC "+sample.activeControllers+"\nМеши "+sample.visibleMeshes+" | Лишние NPC "+sample.orphanActors+" | Стек "+(sample.physicalStackAttached?"ВКЛ":"ВЫКЛ");
  if(sample.second>=300)officePerfSet(false);
@@ -7661,8 +7939,9 @@ function renderThreeScene(){
  officeMotionFrame={boxes:new Map(),grid:null};
  try{
   threeOfficeControllers.forEach(controller=>controller.update(frameDt,now));
+  for(const c of officeStationBreakActors.values())c.update(frameDt,now);
  }finally{officeMotionFrame=null;}
- threeAgencyStaffModels.forEach(m=>agencyStaffUpdate(m,frameDt,now));threeBranchStaffModels.forEach(m=>{const duty=specialistCycle(m,now,true);m.character.userData.state=m.seated?(duty?"work_sit":"sit"):(duty?officeStaffWorkState(m.role.id):"idle");m.character.userData.update?.(now+m.phase);});threeFurnitureGroup?.children.forEach(node=>node.userData?.update?.(frameDt));officeEnsureVisitorMesh();officeIncident3DUpdate(frameDt,now);
+ threeAgencyStaffModels.forEach(m=>agencyStaffUpdate(m,frameDt,now));threeBranchStaffModels.forEach(m=>{const duty=specialistCycle(m,now,true);if(officeStationActorOnBreak(m.character))return;m.character.userData.state=m.seated?(duty?"work_sit":"sit"):(duty?officeStaffWorkState(m.role.id):"idle");m.character.userData.update?.(now+m.phase);});threeFurnitureGroup?.children.forEach(node=>node.userData?.update?.(frameDt));officeEnsureVisitorMesh();officeIncident3DUpdate(frameDt,now);
  sysadminControllers.forEach(controller=>controller.update(frameDt,now));
  });
  // Use the axis-aware proximity updater: detect approach from either side of the partition.
@@ -8254,6 +8533,7 @@ function showComfort(){
   row("Переговорные","+"+team.meeting+"%")+row("Профили IT","+"+team.it+"%")+
   row("Доход от уюта","+"+Math.round(c.comfortIncomeBonus*100)+"%")+
   row("Сеты "+c.setCount+"/3","+"+Math.round(c.setBonus*100)+"%")+
+  row("Лаунж-сет",currentLayout().some(o=>OfficeRest.loungeSet(currentLayout(),o))?"Активен · усиленные перерывы":"Диван + ТВ + консоль")+
   '<p>'+(c.setCount<3?"Следующий сет · ":"")+OfficePlanning.next(c)+'</p>');
 }
 $("hudSynergyLine").onclick=showComfort;
@@ -8810,6 +9090,10 @@ function showUpgradeCard(index,slot=0,person=null,role=null){
   glass_wall_door:{category:"Стеклянная архитектура",description:"Стеклянная стена с дверью формирует полноценный кабинет или отдельный отдел.",effect:"Комфорт офиса +5",tip:"Ставь как завершение закрытой зоны."},
   wall_door:{category:"Архитектура",description:"Дверь в перегородке организует доступ в кабинет и разделяет потоки сотрудников.",effect:"Комфорт офиса +5",tip:"Не перекрывай дверную область мебелью."},
   entrance_door:{category:"Архитектура",description:"Главный вход офиса. Управляет доступом и задаёт входную сторону этажа.",effect:"Вход в офис и маршруты гостей",tip:"Оставляй перед дверью свободную зону."},
+  lounge_sofa:{category:"Зона отдыха",description:"Два сотрудника могут отдохнуть одновременно.",effect:"Перерыв: +20 энергии, +13 настроения, −18 стресса",tip:"Поставьте ТВ и консоль в пределах 3 клеток от дивана, чтобы собрать лаунж-сет."},
+  lounge_tv:{category:"Лаунж-сет",description:"Телевизор для офисной зоны отдыха.",effect:"Усиливает перерыв, когда рядом с диваном есть игровая консоль",tip:"Держите оба предмета не дальше 3 клеток от дивана."},
+  lounge_console:{category:"Лаунж-сет",description:"Консоль для отдыха команды.",effect:"Полный сет: +28 энергии, +24 настроения, −32 стресса",tip:"Держите оба предмета не дальше 3 клеток от дивана."},
+  lounge_pod:{category:"Зона отдыха",description:"Тихое место для короткой паузы на одного сотрудника.",effect:"Перерыв: +25 энергии, +12 настроения, −25 стресса",tip:"Оставьте свободный проход перед входом."},
   painting_1:{category:"Декор",description:"Картина повышает визуальный комфорт и помогает собирать интерьерные сеты.",effect:"Комфорт офиса +4",tip:"Размещай на свободных участках стены."},
   painting_2:{category:"Декор",description:"Настенный арт среднего уровня для более развитых интерьерных сетов.",effect:"Комфорт офиса +6",tip:"Сочетай с растениями и мебелью одного стиля."},
   painting_3:{category:"Декор",description:"Премиальная картина. Повышает уют и даёт более сильную синергию с рабочими местами.",effect:"Комфорт офиса +9",tip:"Используй в кабинетах директора и переговорных."},
@@ -11901,8 +12185,35 @@ class SysadminRepairController{
   this._stuckMonitor?.reset(this.character.position.x,this.character.position.z);
   return true;
  }
+ _tryStaffBreak(dt,time){
+  if(state.viewing)return;
+  const guide=this._restGuide??(this._restGuide=officeRegisterStationBreakActor(this.character,this.deskGroup,this.ownDesk(),null,false));
+  if(!guide)return;
+  guide.update(dt,time);
+  if(guide.phase!=="working"){this.phase="staffBreak";this._staffBreakCheck=0;}
+ }
+ _updateStaffBreak(dt,time,incident){
+  const guide=this._restGuide;if(!guide){this.phase="idle";return;}
+  this._staffBreakCheck=(this._staffBreakCheck||0)-dt;
+  const check=this._staffBreakCheck<=0;
+  if(check)this._staffBreakCheck=.48;
+  const urgent=incident?.sysadminRepairRequested||check&&this.chooseBroken();
+  if(urgent&&guide.phase!=="returning"&&guide.phase!=="needReturning"&&guide.phase!=="loungeReturning"&&guide.phase!=="loungeExiting"){
+   if(guide.phase==="loungeRest"||guide.phase==="loungeEntering"){
+    // Exit the booth along its own corridor before handing back to repair navigation.
+    guide.character.position.y=0;guide.walkNow();guide.phase="loungeExiting";guide._restSpot.age=0;
+   }else{
+    guide.character.userData.setHasCup?.(false);guide.character.userData.setHasFood?.(false);
+    guide.startReturn();
+   }
+  }
+  guide.update(dt,time);
+  this._allowOwnObjectPass=!!guide._allowOwnObjectPass;
+  if(guide.phase==="working"){this.phase="idle";this._allowOwnObjectPass=false;guide.timer=Math.max(guide.timer,35);}
+ }
  update(dt,time){if(!this.character?.parent||!this.deskGroup?.parent)return;this.character.userData.update?.(time);
   const activeIncident=!state.viewing?state.officeIncidents?.active:null;
+  if(this.phase==="staffBreak"){this._updateStaffBreak(dt,time,activeIncident);return;}
   if(this.phase==="incidentToTarget"||this.phase==="incidentDiagnose"||this.phase==="incidentRepair"){
    const incidentGroup=this.incidentTargetObject?threeFurnitureGroup?.children.find(g=>g.userData?.object===this.incidentTargetObject):null;
    if(activeIncident!==this.incidentTask||!this.incidentTargetObject||!currentLayout().includes(this.incidentTargetObject)||!incidentGroup){
@@ -11933,14 +12244,15 @@ class SysadminRepairController{
    this.character.userData.setRepairingTool?.(false);this.character.userData.setHasCup?.(false);
    this.phase="idle";
   }
-  const broken=this.chooseBroken();if(activeIncident?.sysadminRepairRequested&&(this.phase==="return"||this.phase==="idle")&&this.startIncidentVisit(activeIncident,"repair"))return;if(this.phase==="idle"){const incident=activeIncident;if(incident?.staffSupport==="sysadmin"&&this.startIncidentVisit(incident,incident.sysadminRepairRequested?"repair":"diagnose"))return;if(broken){if(this.startRepair(broken))return;return;}if(this.character.parent!==this.deskGroup||this.character.userData.state!=="sit")this.dockAtSeat();return;}if(this.phase==="toDesk"){if(!this.route.length){this.retryTimer+=dt;if(this.retryTimer>=.45&&this.routeFailures<5){this.retryTimer=0;this.routeTo(this.target,this.targetDesk?[this.targetDesk]:[]);}if(this.routeFailures>=5){if(this.targetDesk)this.failedDeskUntil.set(sysadminDeskKey(this.targetDesk),Date.now()+8000);this.targetDesk=null;this.returnToSeat();return;}}if(!this.targetDesk||!currentLayout().includes(this.targetDesk)||!sysadminIsBroken(this.targetDesk)){this.targetDesk=null;this.returnToSeat();return;}if(this.move(dt)){const wp=this.character.position,dg=threeFurnitureGroup?.children.find(g=>g.userData.object===this.targetDesk),deskWorld=dg?.getWorldPosition(new THREE.Vector3()),deskLocal=deskWorld?this.worldToSceneTarget(new THREE.Vector3(deskWorld.x,0,deskWorld.z)):null;if(!deskWorld||!deskLocal||Math.hypot(wp.x-this.target.x,wp.z-this.target.z)>.32||!sysadminHasRepairLineOfSight({x:wp.x,z:wp.z},deskLocal)){this.failedDeskUntil.set(sysadminDeskKey(this.targetDesk),Date.now()+12000);this.targetDesk=null;this.returnToSeat();return;}this.character.userData.state="repair";this.character.userData.setRepairingTool?.(true);this.timer=this._repairRemainingAfterRepath??this.careerWorkDuration(4);this._repairRemainingAfterRepath=null;this.phase="repair";}else if(this.routeFailures>4||this.progressTimer>4.5){this.failedDeskUntil.set(sysadminDeskKey(this.targetDesk),Date.now()+8000);this.targetDesk=null;this.returnToSeat();}return;}if(this.phase==="repair"){const dg=threeFurnitureGroup?.children.find(g=>g.userData.object===this.targetDesk),dw=dg?.getWorldPosition(new THREE.Vector3()),dl=dw?this.worldToSceneTarget(new THREE.Vector3(dw.x,0,dw.z)):null;if(dl){const faceX=dl.x-this.character.position.x,faceZ=dl.z-this.character.position.z;if(Math.hypot(faceX,faceZ)>.001){const desired=Math.atan2(faceX,faceZ),delta=Math.atan2(Math.sin(desired-this.character.rotation.y),Math.cos(desired-this.character.rotation.y));this.character.rotation.y+=delta*Math.min(1,Math.max(0,dt)*9);}}if(!this.targetDesk||!currentLayout().includes(this.targetDesk)||!sysadminIsBroken(this.targetDesk)||!dl||Math.hypot(this.character.position.x-this.target.x,this.character.position.z-this.target.z)>.32||!sysadminHasRepairLineOfSight({x:this.character.position.x,z:this.character.position.z},dl)){this.character.userData.setRepairingTool?.(false);this.targetDesk=null;const n=this.chooseBroken();if(n&&this.startRepair(n))return;this.returnToSeat();return;}this.timer-=dt;if(this.timer<=0){sysadminSetBroken(this.targetDesk,false);sysadminNotify("КОМПЬЮТЕР ВОССТАНОВЛЕН · Сисадмин завершил ремонт.",true);this.character.userData.setRepairingTool?.(false);this.targetDesk=null;const next=this.chooseBroken();if(next&&this.startRepair(next))return;this.returnToSeat();}return;}if(this.phase==="return"){if(this._seatFsm.mode==="RETURN_APPROACH"&&!this.route.length){this.retryTimer+=dt;if(this.retryTimer>=.5)this.returnToSeat();}if(this.move(dt))this.dockAtSeat();return;}if(this.phase.startsWith("coffee"))this.returnToSeat();}
- forceDock(){this.dockAtSeat();}
- dispose(preserveIncident=false){getOfficeNavRuntime()?.smart?.releaseActor(this._navActorId);if(!preserveIncident&&this.incidentTask?.sysadminRepairRequested)officeIncidentSysadminRepairFailed(this.incidentTask);this.releaseIncidentClaim();if(this.character?.parent!==this.deskGroup)this.character.parent?.remove(this.character);}
+  const broken=this.chooseBroken();if(activeIncident?.sysadminRepairRequested&&(this.phase==="return"||this.phase==="idle")&&this.startIncidentVisit(activeIncident,"repair"))return;if(this.phase==="idle"){const incident=activeIncident;if(incident?.staffSupport==="sysadmin"&&this.startIncidentVisit(incident,incident.sysadminRepairRequested?"repair":"diagnose"))return;if(broken){if(this.startRepair(broken))return;return;}if(this.character.parent!==this.deskGroup||this.character.userData.state!=="sit")this.dockAtSeat();this._tryStaffBreak(dt,time);return;}if(this.phase==="toDesk"){if(!this.route.length){this.retryTimer+=dt;if(this.retryTimer>=.45&&this.routeFailures<5){this.retryTimer=0;this.routeTo(this.target,this.targetDesk?[this.targetDesk]:[]);}if(this.routeFailures>=5){if(this.targetDesk)this.failedDeskUntil.set(sysadminDeskKey(this.targetDesk),Date.now()+8000);this.targetDesk=null;this.returnToSeat();return;}}if(!this.targetDesk||!currentLayout().includes(this.targetDesk)||!sysadminIsBroken(this.targetDesk)){this.targetDesk=null;this.returnToSeat();return;}if(this.move(dt)){const wp=this.character.position,dg=threeFurnitureGroup?.children.find(g=>g.userData.object===this.targetDesk),deskWorld=dg?.getWorldPosition(new THREE.Vector3()),deskLocal=deskWorld?this.worldToSceneTarget(new THREE.Vector3(deskWorld.x,0,deskWorld.z)):null;if(!deskWorld||!deskLocal||Math.hypot(wp.x-this.target.x,wp.z-this.target.z)>.32||!sysadminHasRepairLineOfSight({x:wp.x,z:wp.z},deskLocal)){this.failedDeskUntil.set(sysadminDeskKey(this.targetDesk),Date.now()+12000);this.targetDesk=null;this.returnToSeat();return;}this.character.userData.state="repair";this.character.userData.setRepairingTool?.(true);this.timer=this._repairRemainingAfterRepath??this.careerWorkDuration(4);this._repairRemainingAfterRepath=null;this.phase="repair";}else if(this.routeFailures>4||this.progressTimer>4.5){this.failedDeskUntil.set(sysadminDeskKey(this.targetDesk),Date.now()+8000);this.targetDesk=null;this.returnToSeat();}return;}if(this.phase==="repair"){const dg=threeFurnitureGroup?.children.find(g=>g.userData.object===this.targetDesk),dw=dg?.getWorldPosition(new THREE.Vector3()),dl=dw?this.worldToSceneTarget(new THREE.Vector3(dw.x,0,dw.z)):null;if(dl){const faceX=dl.x-this.character.position.x,faceZ=dl.z-this.character.position.z;if(Math.hypot(faceX,faceZ)>.001){const desired=Math.atan2(faceX,faceZ),delta=Math.atan2(Math.sin(desired-this.character.rotation.y),Math.cos(desired-this.character.rotation.y));this.character.rotation.y+=delta*Math.min(1,Math.max(0,dt)*9);}}if(!this.targetDesk||!currentLayout().includes(this.targetDesk)||!sysadminIsBroken(this.targetDesk)||!dl||Math.hypot(this.character.position.x-this.target.x,this.character.position.z-this.target.z)>.32||!sysadminHasRepairLineOfSight({x:this.character.position.x,z:this.character.position.z},dl)){this.character.userData.setRepairingTool?.(false);this.targetDesk=null;const n=this.chooseBroken();if(n&&this.startRepair(n))return;this.returnToSeat();return;}this.timer-=dt;if(this.timer<=0){sysadminSetBroken(this.targetDesk,false);sysadminNotify("КОМПЬЮТЕР ВОССТАНОВЛЕН · Сисадмин завершил ремонт.",true);this.character.userData.setRepairingTool?.(false);this.targetDesk=null;const next=this.chooseBroken();if(next&&this.startRepair(next))return;this.returnToSeat();}return;}if(this.phase==="return"){if(this._seatFsm.mode==="RETURN_APPROACH"&&!this.route.length){this.retryTimer+=dt;if(this.retryTimer>=.5)this.returnToSeat();}if(this.move(dt))this.dockAtSeat();return;}if(this.phase.startsWith("coffee"))this.returnToSeat();}
+ forceDock(){if(this.phase==="staffBreak")this._restGuide?.forceDock();this.dockAtSeat();}
+ dispose(preserveIncident=false){this._restGuide?.resetRoute();getOfficeNavRuntime()?.smart?.releaseActor(this._navActorId);if(!preserveIncident&&this.incidentTask?.sysadminRepairRequested)officeIncidentSysadminRepairFailed(this.incidentTask);this.releaseIncidentClaim();if(this.character?.parent!==this.deskGroup)this.character.parent?.remove(this.character);}
 }
 const _sysadminLocalSave=localSave;
 localSave=function(){_sysadminLocalSave();sysadminPersist();};
 const _sysadminRebuild=rebuildThreeScene;
 rebuildThreeScene=function(){
+ sysadminControllers.forEach(c=>{if(c.phase==="staffBreak")c.forceDock();});
  const saved=new Map();threeFurnitureGroup?.children.forEach(g=>{const o=g.userData.object,ch=g.userData.character;if(o?.type==="sysadmin"&&ch){saved.set(o,{ch,pos:ch.position.clone(),rot:ch.rotation.clone(),state:ch.userData.state,seatPos:g.userData.seatLocalPos?.clone(),seatRot:g.userData.seatLocalRotY});g.remove(ch);}});
  sysadminControllers.forEach(c=>c.dispose(true));sysadminControllers.clear();
  _sysadminRebuild();

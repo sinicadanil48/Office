@@ -329,6 +329,75 @@ window.OfficeCatalog=(()=>{
   }
  };
 
+ // Each lounge furnishing is a single opaque vertex-coloured assembly.
+ builders.lounge_sofa=({B,SEAT,dark,steel,trim,stone,gold})=>{
+  const fabric=0x187272,backs=0x1d7b79;
+  for(const x of [-.81,.81])for(const z of [-.27,.29])B(x,.026,z,.075,.052,.075,dark);
+  B(0,.067,.002,1.79,.047,.68,steel);
+  B(0,.086,.014,1.83,.041,.65,0x195259);
+  for(const x of [-.43,.43]){
+   B(x,SEAT-.022,.049,.834,.044,.55,fabric);
+   B(x,.211,-.284,.812,.194,.115,backs);
+   B(x,.29,-.218,.768,.019,.016,trim);
+  }
+  for(const x of [-.88,.88]){
+   B(x,.126,.028,.13,.155,.716,0x14515a);
+   B(x,.207,.033,.116,.024,.621,stone);
+  }
+  B(-.67,.218,-.170,.15,.12,.038,gold,-.15);
+  B(.66,.219,-.173,.145,.12,.034,0x45698d,.14);
+ };
+ builders.lounge_tv=({B,kit,dark,blue,steel,oak,trim,gold,stone})=>{
+  for(const x of [-.338,.338])B(x,.027,.02,.19,.054,.299,dark);
+  B(0,.112,.005,.854,.158,.347,oak);
+  B(0,.174,.008,.88,.029,.358,steel);
+  B(0,.218,-.024,.335,.072,.089,dark);
+  B(0,.446,-.067,.899,.411,.059,dark);
+  B(0,.452,-.034,.861,.354,.012,blue);
+  // A subtle always-on skyline and warm sun, no texture or animated screen.
+  const quad=(x,y,w,h,z,col)=>kit.quad([x,y,z],[x+w,y,z],[x+w,y+h,z],[x,y+h,z],col);
+  for(let i=0;i<8;i++){
+   const h=[.081,.105,.047,.092,.073,.131,.056,.084][i];
+   quad(-.411+i*.104,.278,.091,h,-.025,0x173b58);
+  }
+  for(let i=0;i<12;i++){
+   const a=i*Math.PI/6,b=a+Math.PI/6,x=.227,y=.484,r=.05,z=-.023;
+   kit.tri([x,y,z],[x+r*Math.cos(a),y+r*Math.sin(a),z],[x+r*Math.cos(b),y+r*Math.sin(b),z],gold);
+  }
+  B(.366,.258,-.026,.03,.008,.012,trim);B(0,.105,.185,.165,.016,.02,stone);
+ };
+ builders.lounge_console=({B,dark,steel,trim,stone,gold})=>{
+  B(0,.023,.005,.414,.046,.404,dark);
+  for(const x of [-.134,.134])B(x,.122,-.028,.051,.172,.26,steel);
+  B(0,.222,.005,.446,.048,.411,0x395163);
+  B(.088,.346,-.017,.104,.2,.208,dark);
+  B(.030,.349,-.017,.03,.174,.178,stone);
+  B(.146,.351,-.017,.03,.166,.182,0xe1e7eb);
+  B(.086,.346,.092,.012,.142,.014,trim);
+  B(-.103,.252,.071,.106,.019,.063,stone,.10);
+  for(const i of [-1,1])B(-.103+i*.038,.255,.102,.03,.023,.051,dark,-i*.18);
+  B(-.11,.268,.07,.009,.012,.01,gold);
+ };
+ builders.lounge_pod=({B,SEAT,dark,steel,trim,stone,oak})=>{
+  B(0,.017,0,.92,.034,.93,dark);
+  B(0,.368,-.416,.861,.69,.083,steel);
+  for(const x of [-.428,.428]){
+   B(x,.364,-.026,.083,.664,.745,dark);
+   B(x,.385,.354,.085,.718,.11,stone);
+   B(x,.746,-.025,.122,.043,.798,steel);
+   B(x,.681,.409,.09,.028,.023,trim);
+  }
+  // An open skylight keeps the person visible from the office camera.
+  B(0,.742,-.373,.767,.034,.135,dark);
+  B(0,.745,.356,.784,.033,.099,steel);
+  B(0,.735,.411,.516,.019,.023,trim);
+  for(let i=-5;i<=5;i++)B(i*.065,.382,-.363,.022,.46,.017,oak);
+  B(0,SEAT/2+.011,-.172,.557,SEAT-.022,.367,0x176467);
+  B(0,.192,-.32,.557,.177,.081,0x1e7777);
+  for(const x of [-.276,.276])B(x,.163,-.166,.046,.027,.285,trim);
+  B(0,.036,.246,.594,.021,.325,0x2d555f);
+ };
+
  builders.coffee=({g,B,C,COUNTER:h,stone,oak,steel,dark,red,gold})=>{
   B(0,(h-.012)/2,.143,.762,h-.012,.555,oak);
   B(0,h-.014,.153,.825,.028,.632,dark);
