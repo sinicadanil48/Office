@@ -1229,7 +1229,6 @@ body.tower-overview-active #threeRoom{z-index:40!important;display:block!importa
  <section id="businessWorkView" aria-labelledby="businessWorkTitle">
   <div class="business-desk-section"><h3 id="businessWorkTitle">Текущая работа</h3></div>
   <div id="businessActive" class="business-stack"></div>
-  <div id="businessFinanceReadout" class="business-tycoon-finance" aria-live="off"></div>
  </section>
  <section id="businessOfferView" aria-labelledby="businessOfferTitle" hidden>
   <div class="business-desk-section"><div><h3 id="businessOfferTitle">Доступные контракты</h3><span id="businessRefreshLabel"></span></div><button type="button" class="business-refresh-btn" id="businessRefreshBtn">↻ Обновить</button></div>
@@ -2226,15 +2225,6 @@ function businessRenderFinancials(finance=companyFinancialsFor()){
  const net=$("businessNetIncome");
  if(net){net.textContent=moneyFlowRate(income)+"/сек";net.classList.add("positive");net.classList.remove("negative");}
  set("businessProfitMargin",income>0?"ПРИБЫЛЬ: 100%":"ПРИБЫЛЬ: —");
- const readout=$("businessFinanceReadout");
- if(readout){
-  readout.innerHTML='<div class="business-tycoon-finance-head"><div><small>ЭКОНОМИКА КОРПОРАЦИИ</small><b>Поток дохода</b></div><span>БЕЗ ПОСТОЯННЫХ РАСХОДОВ</span></div>'+
-   '<div class="business-finance-grid business-income-only"><div><small>ДОХОД КОМПАНИИ</small><b>'+moneyRate(income)+'/сек</b></div>'+
-   '<div><small>ЧИСТОЕ ПОСТУПЛЕНИЕ</small><b class="positive">'+moneyRate(income)+'/сек</b></div>'+
-   '<div><small>РАБОЧИЕ МЕСТА</small><b>'+Math.max(0,Number(finance.deskCount)||0)+'</b></div>'+
-   '<div><small>КОМАНДА</small><b>'+Math.max(0,Number(finance.employeeCount)||0)+'</b></div></div>'+
-   '<div class="business-tycoon-finance-foot"><span>Вся выручка поступает непосредственно на баланс корпорации.</span></div>';
- }
  businessRenderCapital();businessRenderDemand();
 }
 function businessSelectView(section){
