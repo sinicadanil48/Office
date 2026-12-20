@@ -632,7 +632,7 @@
    // Two static display vehicles sit on the transverse street, never on the combat fire lane.
    const previewCar=(x,z,paint,rotation)=>{
     const car=new THREE.Group();
-    const bodyMat=material(paint,0x101820,{metalness:.62,roughness:.27,clearcoat:.65});
+    const bodyMat=material(paint,0x101820,{metalness:.62,roughness:.27});
     const body=new THREE.Mesh(shared.boxGeometry,bodyMat);body.scale.set(.82,.25,1.40);body.position.y=.23;car.add(body);
     const cabin=new THREE.Mesh(shared.boxGeometry,env.carGlass);cabin.scale.set(.62,.27,.68);cabin.position.set(0,.46,-.08);car.add(cabin);
     for(const wx of [-.40,.40])for(const wz of [-.45,.45]){

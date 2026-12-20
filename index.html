@@ -1439,7 +1439,7 @@ window.addEventListener("unhandledrejection",function(e){showOfficeFatal("Unhand
 <script src="./tower-battles.js?v=20261219-elo-v2"></script>
 <script src="./tower-battle-arena.js?v=20261214-canvas-arena-60fps"></script>
 <script src="./tower-battle-realtime.js?v=20261213-hp-only-v2"></script>
-<script src="./tower-battle-three.js?v=duel-5"></script>
+<script src="./tower-battle-three.js?v=duel-5-materials"></script>
 <script src="./tower-battle-live.js?v=20261219-elo-v2-timeout"></script>
 <script src="./endgame-store.js?v=polish3"></script>
 <script src="./ipoSystem.js?v=20261219-qa"></script>
@@ -1447,7 +1447,7 @@ window.addEventListener("unhandledrejection",function(e){showOfficeFatal("Unhand
 <script src="./cityMapSystem.js?v=20261215-holding-economy-v2"></script>
 <script src="./endgame-ui.js?v=ipo-clans-6-bp"></script>
 <script src="./office-clans-client.js?v=clan-sync-5"></script>
-<script src="./tower-customization.js?v=20261219-architecture-depth-bp"></script>
+<script src="./tower-customization.js?v=20261219-architecture-depth-bp2"></script>
 <script src="./office-systems.js?v=6"></script>
 <script src="./office-economy.js?v=20261217-career-cap-v6"></script>
 <script src="./office-growth.js?v=polish3"></script>
@@ -9129,6 +9129,10 @@ async function towerBattleToggleLeague(){
  updateUI();renderTop();towerBattleRenderLobby();
  toast(state.peace?"Вы вернулись в мирный режим":"Вы вступили в рейтинговую лигу битв");haptic();
 }
+function setBattleNavigation(open){
+ document.querySelector(".battle-nav-btn")?.classList.toggle("active",open);
+ document.querySelector('.nav-btn[data-page="floor"]')?.classList.toggle("active",!open&&floorPageActive);
+}
 function openTowerBattleMode(){
  if(!towerBattleCanFightFromFloor()){toast("Откроется после переезда на 1 этаж офиса");return;}
  go("floor");
@@ -9143,7 +9147,7 @@ function openTowerBattleMode(){
  const app=$("app");if(app){app.inert=true;app.setAttribute("aria-hidden","true");}
  towerBattleRenderLobby();towerBattleSetView("lobby");
  towerBattleRefreshLiveProfile().catch(error=>console.warn("Live PvP profile unavailable",error));
- const nav=$(".battle-nav-btn");nav?.classList.add("active");
+ setBattleNavigation(true);
  haptic();
 }
 function closeTowerBattleMode(){
@@ -9156,7 +9160,7 @@ function closeTowerBattleMode(){
  const root=$("towerBattleMode");if(root){root.classList.remove("show");root.setAttribute("aria-hidden","true");}
  document.body.classList.remove("tower-battle-open");
  const app=$("app");if(app){app.inert=false;app.removeAttribute("aria-hidden");}
- $(".battle-nav-btn")?.classList.remove("active");
+ setBattleNavigation(false);
  towerBattleMenuPhase="closed";towerBattleCurrentMatch=null;
  dev3dSetActive($("dev3dModal")?.classList.contains("show"));
  if(!document.hidden){
@@ -10216,7 +10220,7 @@ function openTowerBattleMode(){
  const app=$("app");if(app){app.inert=true;app.setAttribute("aria-hidden","true");}
  towerBattleRenderLobby();towerBattleSetView("lobby");
  towerBattleRefreshLiveProfile().catch(error=>console.warn("Live PvP profile unavailable",error));
- $(".battle-nav-btn")?.classList.add("active");haptic();
+ setBattleNavigation(true);haptic();
 }
 function closeTowerBattleMode(){
  if(towerBattleMenuPhase==="battle"||towerBattleMenuPhase==="live"){toast("Сражение уже началось. Завершите текущий матч.");return;}
@@ -10227,7 +10231,7 @@ function closeTowerBattleMode(){
  $("tbHistorySheet").close();towerBattlePreviewController?.destroy();towerBattlePreviewController=null;
  const root=$("towerBattleMode");if(root){root.classList.remove("show");root.setAttribute("aria-hidden","true");}
  document.body.classList.remove("tower-battle-open");const app=$("app");if(app){app.inert=false;app.removeAttribute("aria-hidden");}
- $(".battle-nav-btn")?.classList.remove("active");towerBattleMenuPhase="closed";towerBattleCurrentMatch=null;
+ setBattleNavigation(false);towerBattleMenuPhase="closed";towerBattleCurrentMatch=null;
  dev3dSetActive($("dev3dModal")?.classList.contains("show"));
  if(!document.hidden){
   if(floorPageActive||towerOverviewActive){requestThreeRender();startThreeRenderLoop();}

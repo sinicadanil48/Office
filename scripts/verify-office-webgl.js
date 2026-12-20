@@ -149,7 +149,17 @@ async function scenario(){
   switchBuildingFloor(1);capture('office');
   openTowerOverview();capture('city');
   if(!towerOverviewGroup.getObjectByName("BoardHelicopter"))throw Error("Board roof");
-  closeTowerOverview();capture('back');
+  closeTowerOverview();
+  openTowerBattleMode();
+  const battleButton=document.querySelector(".battle-nav-btn");
+  if(!battleButton.classList.contains("active")||!towerBattlePreviewController||
+     $("towerBattleMode").offsetHeight!==innerHeight)throw Error("battle lobby");
+  await new Promise(resolve=>requestAnimationFrame(resolve));
+  closeTowerBattleMode();
+  if(battleButton.classList.contains("active")||!document.querySelector('.nav-btn[data-page="floor"].active')||
+     towerBattlePreviewController||towerBattleArenaController||towerBattleSearchInterval||
+     towerBattleLaunchTimer||$("app").inert)throw Error("battle cleanup");
+  capture('back');
   switchBuildingFloor(2);capture('second');
  }
  switchBuildingFloor(1);stopThreeRenderLoop();
@@ -185,6 +195,9 @@ async function run(){
  try{
   const page=await browser.newPage({viewport:{width:390,height:844},deviceScaleFactor:1});
   const errors=[];
+  page.on('console',message=>{
+   if(message.text().includes("is not a property of THREE."))errors.push(message.text());
+  });
   page.on('pageerror',e=>errors.push(e.message));
   const html=fs.readFileSync(path.join(root,'index.html'),'utf8').replace('const $=id=>document.getElementById(id);',
    match=>match+'\nwindow.verifyOffice='+scenario.toString()+';');

@@ -218,7 +218,7 @@
     const group = new THREE.Group();
     group.position.set(x, -0.005, z);
     parent.add(group);
-    const body = makeMaterial(THREE, bodyColor, 0.26, 0.72, { clearcoat: 0.9 });
+    const body = makeMaterial(THREE, bodyColor, 0.26, 0.72);
     const glass = makeMaterial(THREE, 0x183246, 0.16, 0.46, { transparent: true, opacity: 0.86 });
     const tire = makeMaterial(THREE, 0x10151c, 0.92, 0.02);
     const rim = makeMaterial(THREE, accentColor, 0.24, 0.82);
@@ -283,7 +283,7 @@
   function decorateFloor(THREE, parent, skinId, floorSize, wallHeight, floorIndex) {
     const skin = getSkin(skinId), size = Math.max(4, Number(floorSize) || 6.3);
     const half = size / 2, h = Math.max(.8, Number(wallHeight) || 2.1);
-    const frame = makeMaterial(THREE, skin.frame, .30, .84), trim = makeMaterial(THREE, skin.gold, .24, .88, { clearcoat: .82 });
+    const frame = makeMaterial(THREE, skin.frame, .30, .84), trim = makeMaterial(THREE, skin.gold, .24, .88);
     const accent = makeMaterial(THREE, skin.glow, .24, .62, { emissive: skin.glow, emissiveIntensity: .34 });
     const secondary = makeMaterial(THREE, skin.red, .28, .58, { emissive: skin.red, emissiveIntensity: .22 });
     const stone = makeMaterial(THREE, skin.band, .46, .42), unitBox = new THREE.BoxGeometry(1, 1, 1), boxBatches = new Map();

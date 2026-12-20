@@ -21,7 +21,7 @@ function scenario(){
  };
  showPage("tasks");setPass(true);
 }
-async function run(){
+async function run(exercise=scenario){
  const root=path.resolve(__dirname,'..');
  const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH,args:['--enable-unsafe-swiftshader','--disable-gpu','--disable-accelerated-2d-canvas']});
  try{
@@ -29,7 +29,7 @@ async function run(){
   const errors=[];
   page.on('pageerror',e=>errors.push(e.message));
   const html=fs.readFileSync(path.join(root,'index.html'),'utf8').replace('const $=id=>document.getElementById(id);',
-   match=>match+'\nwindow.verifyOffice='+scenario.toString()+';');
+   match=>match+'\nwindow.verifyOffice='+exercise.toString()+';');
   await page.route('**/*',route=>{
    const url=new URL(route.request().url());
    if(url.pathname.endsWith('/three.min.js'))return route.fulfill({contentType:'text/javascript',body:fs.readFileSync(path.join(path.dirname(require.resolve('three')),'three.min.js'),'utf8')+'\nTHREE.WebGLRenderer=class extends THREE.WebGLRenderer{constructor(...a){super(...a);this.render=()=>{}}}'});
@@ -40,7 +40,12 @@ async function run(){
   });
   await page.goto('http://local.test/index.html',{timeout:120000,waitUntil:'load'});
 
-  await page.evaluate(()=>window.verifyOffice());
+  const result=await page.evaluate(()=>window.verifyOffice());
+  if(exercise!==scenario){
+   assert.deepEqual(errors,[]);
+   console.log(result.length,"catalog cycles passed");
+   return;
+  }
   await page.waitForTimeout(600);
   // Snapshot computed values before activation and after expiry, including
   // Telegram's additional inset. No requests go to a membership endpoint.
@@ -135,4 +140,5 @@ async function run(){
   assert.deepEqual(errors,[]);
  }finally{await browser.close()}
 }
-run().catch(error=>{console.error(error);process.exitCode=1});
+module.exports=run;
+if(require.main===module)run().catch(error=>{console.error(error);process.exitCode=1});
