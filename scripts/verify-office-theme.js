@@ -9,17 +9,20 @@ const assert=require('node:assert/strict');
 function scenario(){
  let member=null;
  Object.defineProperty(ads,"member",{get:()=>member});
+ // The first-run tutorial redirects back to the floor on its second animation frame.
+ window.__officeTutorialTryStart=()=>{};
  $("officeGrowthSkip").click();
+ window.openQuick=officeOpenQuickPanel;
  window.showPage=page=>{go(page);stopThreeRenderLoop()};
  window.setPass=enabled=>{
   member=enabled?{number:42,joined:new Date(),until:new Date(Date.now()+86400000),deadline:performance.now()+86400000}:null;
   refreshAdUI();
  };
- setPass(true);
+ showPage("tasks");setPass(true);
 }
 async function run(){
  const root=path.resolve(__dirname,'..');
- const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH,args:['--enable-unsafe-swiftshader','--use-angle=swiftshader']});
+ const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH,args:['--enable-unsafe-swiftshader','--disable-gpu','--disable-accelerated-2d-canvas']});
  try{
   const page=await browser.newPage({viewport:{width:390,height:844},deviceScaleFactor:1});
   const errors=[];
@@ -34,9 +37,10 @@ async function run(){
    if(!/^\/[\w.-]+\.(js|css)$/.test(url.pathname))return route.abort();
    return route.fulfill({path:path.join(root,url.pathname)});
   });
-  await page.goto('http://local.test/index.html',{timeout:120000,waitUntil:'domcontentloaded'});
+  await page.goto('http://local.test/index.html',{timeout:120000,waitUntil:'load'});
 
   await page.evaluate(()=>window.verifyOffice());
+  await page.waitForTimeout(600);
   for(const name of ["tasks","office","top","settings","floor"]){
    const info=await page.evaluate(async name=>{
     showPage(name);
@@ -52,6 +56,12 @@ async function run(){
    assert.equal(info.badge,"none");
    if(name!=="floor")assert.ok(info.top>=info.bottom,JSON.stringify(info));
    assert.equal(info.income,"rgb(246, 213, 141)");
+  }
+  for(const [kind,selector] of [["employee",".office-team-tabs button[aria-pressed=true]"],["daily","[data-daily-claim]"]]){
+   await page.evaluate(kind=>openQuick(kind),kind);
+   const button=page.locator(selector).first();
+   assert.ok(await button.isVisible(),kind);
+   assert.equal(await button.evaluate(el=>getComputedStyle(el).color),"rgb(33, 25, 12)");
   }
   assert.deepEqual(errors,[]);
  }finally{await browser.close()}

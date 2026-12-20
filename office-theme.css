@@ -1,6 +1,7 @@
 /* One palette for DOM surfaces. Existing component-specific colours remain
    as standard-theme fallbacks while legacy selectors are migrated. */
 :root {
+  --ui-scrim:#04142999;
   --ui-bg:#091321;
   --ui-surface:#101f30;
   --ui-card:#142537;
@@ -17,6 +18,7 @@
   --ui-shadow:0 6px 19px #102f4630;
 }
 body.bp-active {
+  --ui-scrim:#0009;
   --ui-bg:#101012;
   --ui-surface:#19191c;
   --ui-card:#232326;
@@ -117,4 +119,63 @@ body.bp-active {
   .bp-active .page-coach-copy { color:var(--ui-muted)!important }
   .bp-active :is(.page-coach-copy b,#hudStats strong) { color:var(--ui-highlight)!important }
   .bp-active .nav-btn.active::before { background:var(--ui-accent)!important; box-shadow:none!important }
+}
+
+/* Common controls and list surfaces. Keep layout, scroll containers and
+   progress widths owned by the components. */
+@layer officeTheme {
+  .bp-active :is(#page-tasks,.office-quick-card,.office-quick-head,.business-nav) {
+    background:var(--ui-surface)!important;
+    border-color:var(--ui-border)!important;
+    color:var(--ui-text)!important;
+    box-shadow:var(--ui-shadow)!important;
+  }
+  .bp-active #officeQuickPanel { background:var(--ui-scrim)!important }
+  .bp-active :is(#page-tasks,#officeQuickPanel) :where(h2,h3,b,strong,p,small,label,span,summary,header) {
+    color:var(--ui-text)!important;
+    text-shadow:none!important;
+  }
+  .bp-active :is(#page-tasks,#officeQuickPanel) :is(.panel,article,.section-head,.business-tycoon-finance,.business-finance-grid>div,.office-quick-row,.office-quick-summary,.office-quick-icon,.daily-reward-hero,.agency-hiring-panel,.agency-hiring-row,.growth-project,.growth-summary span,.office-growth,.growth-summary,.daily-reward-bottom,.daily-reward-days>span) {
+    background:var(--ui-card)!important;
+    color:var(--ui-text)!important;
+    border-color:var(--ui-border)!important;
+    box-shadow:var(--ui-shadow)!important;
+  }
+  .bp-active :is(#page-tasks,#officeQuickPanel) :is(.muted,small,.office-quick-summary,.employee-quick-career-meta,.business-tycoon-finance-foot,#taskStats,.daily-reward-main p,.daily-reward-bottom span,.office-team-empty) {
+    color:var(--ui-muted)!important;
+  }
+  .bp-active :is(#page-tasks,#officeQuickPanel) :is(button,input,select,.office-team-tabs,.office-team-controls,.office-team-pagination) {
+    background:var(--ui-control)!important;
+    border-color:var(--ui-border)!important;
+    color:var(--ui-text)!important;
+    box-shadow:none!important;
+    text-shadow:none!important;
+  }
+  .bp-active :is(.employee-quick-status,.daily-reward-heading b,.daily-reward-icon,.daily-reward-days .done,#businessRefreshLabel,.business-live-chip,.agency-hired-chip,#taskReceipt:not(:empty)) {
+    background:var(--ui-soft)!important; border-color:var(--ui-accent)!important;
+    color:var(--ui-highlight)!important;
+  }
+  .bp-active :is(#page-tasks,#officeQuickPanel) :is(.green,.gold,header strong,.daily-reward-main strong,.daily-reward-days .done small,.daily-reward-bottom b,.employee-quick-status,.daily-reward-heading b,.daily-reward-heading span) {
+    color:var(--ui-highlight)!important;
+  }
+  .bp-active .daily-reward-days span.done { background:var(--ui-soft)!important; border-color:var(--ui-accent)!important }
+  .bp-active .daily-reward-days span i { background:var(--ui-border)!important }
+  .bp-active .daily-reward-days span.done i { background:var(--ui-accent)!important; box-shadow:0 0 8px var(--ui-accent)!important }
+  .bp-active :is(#page-tasks,#officeQuickPanel) :is(.primary,[data-daily-claim],[data-train-staff],[aria-pressed=true],[aria-current=location],[data-agency-hire]):enabled {
+    background:var(--ui-primary)!important; color:var(--ui-ink)!important;
+    border-color:var(--ui-highlight)!important;
+  }
+  .bp-active .office-team-tabs button[aria-pressed=true] span { color:inherit!important; background:none!important }
+  .bp-active #officeQuickPanel [data-focus-staff] { border-color:var(--ui-accent)!important; color:var(--ui-highlight)!important }
+  .bp-active :is(#page-tasks,#officeQuickPanel) button:disabled {
+    color:var(--ui-muted)!important; background:var(--ui-track)!important; opacity:.87!important;
+  }
+  .bp-active :is(progress,.growth-progress,.employee-quick-career-track,.employee-career-track) {
+    background:var(--ui-track)!important; accent-color:var(--ui-accent)!important;
+  }
+  .bp-active progress::-webkit-progress-bar { background:var(--ui-track)!important }
+  .bp-active progress::-webkit-progress-value { background:var(--ui-primary)!important }
+  .bp-active progress::-moz-progress-bar { background:var(--ui-primary)!important }
+  .bp-active :is(.growth-progress,.employee-quick-career-track,.employee-career-track) i { background:var(--ui-primary)!important }
+  .bp-active :focus-visible { outline-color:var(--ui-highlight)!important }
 }
