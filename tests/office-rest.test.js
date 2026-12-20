@@ -180,3 +180,82 @@ test("a layout rebuild releases coffee and seat reservations before capturing em
  assert.equal(c.phase,"working");
  assert.equal(c.character.parent,c.deskGroup);
 });
+
+function loungeFixture(rot=0){
+ const desks=[make("a","desk",1,1),make("b","desk",3,1),make("c","desk",6,1)];
+ const sofa=make("s","lounge_sofa",4,4,rot),tv=make("tv","lounge_tv",2,4,1),pad=make("pad","lounge_console",6,6,2);
+ const layout=[...desks,sofa,tv,pad],f=fixture(layout);
+ const actors=desks.map(d=>f.worker(d));
+ const states=[],screen=[],masks=[];
+ f.find(tv.type).userData.setLoungeState=value=>screen.push(value);
+ f.find(pad.type).userData.setLoungeState=value=>masks.push(value);
+ for(const c of actors){
+  c.stationWait=c.socialCooldown=c.timer=c._loungeCooldown=500;
+  c.character.userData.setGamepad=index=>{c.held=index;};
+ }
+ const start=c=>{
+  c.stress=54;c._loungeCooldown=0;
+  return c.tryRestBreak(.05,.25);
+ };
+ function until(done){
+  for(let i=0;i<1200;i++){
+   f.step(actors);
+   states.push(actors.map(c=>c._restSpot?.step||c.phase));
+   if(done())return;
+  }
+  assert.fail(JSON.stringify(states.slice(-2)));
+ }
+ return {...f,layout,sofa,tv,pad,actors,start,until,screen,masks,states};
+}
+test("two simultaneous requests reserve separate seats and pads, only one visitor starts the TV",()=>{
+ const f=loungeFixture(1),[a,b,c]=f.actors;
+ assert.ok(f.start(a)&&f.start(b));
+ assert.equal(f.start(c),false);
+ assert.equal(a._restSpot.step,"tv");assert.equal(b._restSpot.step,"wait");
+ f.until(()=>a.phase==="loungeRest"&&b.phase==="loungeRest");
+ assert.deepEqual([...new Set(f.states.map(s=>s[0]))],["tv","pad","seat"]);
+ assert.deepEqual([...new Set(f.states.map(s=>s[1]))],["wait","pad","seat"]);
+ assert.deepEqual([a.held,b.held],[0,1]);
+ assert.equal(f.masks.at(-1),3);
+ assert.notEqual(a._restSpot.claim.index,b._restSpot.claim.index);
+ a.timer=0;b.timer=6;
+ f.until(()=>!a._restSpot);
+ assert.equal(a.held,null);assert.equal(f.masks.at(-1),2);assert.equal(f.screen.at(-1),1);
+ assert.ok(f.start(c));assert.equal(c._restSpot.step,"pad");
+ c.forceDock();
+ f.until(()=>!b._restSpot);
+ assert.equal(f.screen.at(-1),0);assert.equal(f.masks.at(-1),0);
+});
+test("the next visitor takes over a cancelled TV trip, drops the pad on interruption and frees both places",()=>{
+ const f=loungeFixture(3),[a,b]=f.actors;
+ assert.ok(f.start(a)&&f.start(b));
+ a.startReturn();
+ f.until(()=>b.held!=null);
+ assert.ok(f.states.some(s=>s[1]==="tv"));
+ b.startReturn();
+ assert.equal(b.held,null);
+ assert.equal(f.screen.at(-1),0);assert.equal(f.masks.at(-1),0);
+ f.until(()=>a.phase==="working"&&b.phase==="working");
+ assert.ok(f.start(a)&&f.start(b));
+});
+for(const event of ["sale","rotation","move","floor"])test("lounge releases a held pad after "+event,()=>{
+ const f=loungeFixture(2),[a]=f.actors;
+ assert.ok(f.start(a));f.until(()=>a.held!=null);
+ const {claim}=a._restSpot;
+ if(event==="sale")f.layout.splice(f.layout.indexOf(f.tv),1);
+ if(event==="rotation")f.pad.rot++;
+ if(event==="move")f.sofa.x++;
+ if(event==="floor")f.env.activeFloorId++;
+ f.until(()=>a.phase==="working");
+ assert.equal(OfficeRest.ownsSeat(claim),false);
+ assert.equal(a.held,null);assert.equal(f.screen.at(-1),0);assert.equal(f.masks.at(-1),0);
+});
+test("an enclosed TV cannot strand a visitor or turn the display on remotely",()=>{
+ const desk=make("d","desk",1,1),sofa=make("s","lounge_sofa",4,4);
+ const f=fixture([desk,sofa,make("tv","lounge_tv",2,4),make("pad","lounge_console",5,6),
+  ...[[1,4],[2,3],[2,4.5],[3,4]].map(([x,y],i)=>make("p"+i,"server",x,y))]);
+ const c=f.worker(desk);c._loungeCooldown=0;c.stress=49;
+ assert.equal(c.tryRestBreak(.05,.25),false);
+ assert.equal(c.phase,"working");assert.equal(c.character.parent,c.deskGroup);
+ assert.ok(OfficeRest.claimSeat(sofa,0,c)&&OfficeRest.claimSeat(sofa,1,c));
+});

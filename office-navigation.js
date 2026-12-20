@@ -1111,7 +1111,7 @@
         pushSide(primaryDir, 0);
         // For social/repair targets AND single-worker workstations (e.g. sysadmin/desk tight against wall/furniture),
         // also allow remaining orthogonal sides as secondary fallbacks.
-        if (role === "social" || role === "repair" || type === "meeting" || (role === "default" && isWorkstationExit)) {
+        if (role === "lounge" || role === "social" || role === "repair" || type === "meeting" || (role === "default" && isWorkstationExit)) {
           const sides = [
             [0, 1],
             [1, 0],
