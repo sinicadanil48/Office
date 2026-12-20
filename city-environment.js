@@ -306,14 +306,13 @@
   }
 
   // A fresh camera uses the coarse city cells immediately. After it settles,
-  // tighten only opaque non-casters, in small batches of work. Restoration
-  // happens before the next projection; shadow casters and transparent order
-  // are never touched.
-  function stationaryCityCull(THREE,parent,frustum) {
+  // tighten opaque batches in small increments. Track casters separately so
+  // their full instance lists can be restored before any shadow pass.
+  function stationaryCityCull(THREE,parent,frustum,casters=false) {
     const meshes=[], patches=[], matrix=new THREE.Matrix4(),sphere=new THREE.Sphere();
     parent.traverseVisible(mesh=>{
       const mat=mesh.material;
-      if(!mesh.isInstancedMesh||mesh.count<8||mesh.castShadow||!mat||Array.isArray(mat)||
+      if(!mesh.isInstancedMesh||mesh.count<8||mesh.castShadow!==casters||!mat||Array.isArray(mat)||
         mat.transparent||mat.opacity!==1||!mat.visible||mesh.morphTargetInfluences||
         mesh.name.startsWith("CityTrafficSignal")|| // colours change by signal slot
         (mesh.instanceMatrix.usage!==THREE.StaticDrawUsage&&!mesh.name.endsWith("_VisibleCells"))||
@@ -1838,8 +1837,11 @@
       updatePedestrians(time); trafficSignals(time); updateWater(time);
     }
     const actorFrustum=new THREE.Frustum(), actorViewProjection=new THREE.Matrix4();
-    let lastActorCamera=null,lastActorCameraVersion=-1,worldBaked=false,settledAt=0,idleCull=null;
-    function prepareRender(camera, cameraVersion, now=performance.now()) {
+    let lastActorCamera=null,lastActorCameraVersion=-1,worldBaked=false,settledAt=0,idleCull=null,idleCasterCull=null;
+    function restoreShadowCasters(){
+      idleCasterCull?.restore();idleCasterCull=null;
+    }
+    function prepareRender(camera, cameraVersion, now=performance.now(), cachedShadows=false) {
       if(camera&&!worldBaked){
         // The procedural city root is fixed in world space. Traffic/fountain
         // motion is in instance buffers; Three needn't visit this static tree
@@ -1855,12 +1857,19 @@
         actorFrustum.setFromProjectionMatrix(actorViewProjection.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));
       }
       const view=camera?actorFrustum:null;
+      // The city shadow map is reused by normal frames. Even an off-camera
+      // caster can affect it, so never supply the compact list for a refresh.
+      if(changed||!cachedShadows)restoreShadowCasters();
       if(changed){
         idleCull?.restore();idleCull=null;settledAt=now;
         for(const prepare of cityStaticBatches)prepare(view);
       }else if(view&&now-settledAt>=450){
         idleCull??=stationaryCityCull(THREE,group,view);
         if(!idleCull.done)idleCull.step();
+        else if(cachedShadows){
+          idleCasterCull??=stationaryCityCull(THREE,group,view,true);
+          if(!idleCasterCull.done)idleCasterCull.step();
+        }
       }
       updateTraffic.prepare(view,changed);updateOuterTraffic.prepare(view,changed);
       updateTransitBuses.prepare(view,changed);updatePedestrians.prepare(view,changed);
@@ -1890,7 +1899,7 @@
     group.userData.transitBusCount = 2;
     group.userData.pedestrianCount = 22;
     return {
-      group: group, update: updateCityTraffic, prepareRender: prepareRender, propertySites, roadZ: roadZ, roadLength: roadLength,
+      group: group, update: updateCityTraffic, prepareRender: prepareRender, restoreShadowCasters, propertySites, roadZ: roadZ, roadLength: roadLength,
       siteWidth: siteWidth, sideRoadX: sideRoadX, outerSideRoadX: outerSideRoadX,
       backRoadZ: backRoadZ, farRoadZ: farRoadZ, frontRoadZ: frontRoadZ,
       outerRoadZ: outerRoadZ, buildingCount: buildingBatchMetrics.count,

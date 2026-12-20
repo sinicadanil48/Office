@@ -16,7 +16,23 @@
     scene.fog = new THREE.Fog(0xffe6c6, 24, 84);
     scene.background = scene.fog.color;
     renderer.shadowMap.type = THREE.PCFShadowMap;
+    let activeGroup=null;
+    const previousBeforeRender=scene.onBeforeRender;
+    function canUseCulledCasters(){
+      const map=renderer.shadowMap;
+      // Three checks these global flags before any per-light auto/needs flags.
+      // Require a built shadow texture too, including after WebGL restoration.
+      return !!sun.shadow.map&&map.enabled&&!map.autoUpdate&&!map.needsUpdate;
+    }
+    function beforeRender(renderer,scene,camera,renderTarget){
+      previousBeforeRender.call(this,renderer,scene,camera,renderTarget);
+      // Also guard direct/recovery WebGL draws, before Three snapshots the draw
+      // list and before a sun-map refresh can see a compact camera-only buffer.
+      if(!canUseCulledCasters())activeGroup?.userData.restoreCityShadowCasters?.();
+    }
+    scene.onBeforeRender=beforeRender;
     function apply(group, evening) {
+      activeGroup=group;
       sun.color.set(evening ? 0xb5caff : 0xffdfaf);
       sun.intensity = evening ? .68 : 1.84;
       sky.color.set(evening ? 0x889cdd : 0xd7e9ff);
@@ -43,12 +59,14 @@
       renderer.shadowMap.needsUpdate = true;
     }
     function dispose() {
+      if(scene.onBeforeRender===beforeRender)scene.onBeforeRender=previousBeforeRender;
+      activeGroup=null;
       scene.remove(sun, sun.target, sky);
       sun.shadow.dispose();
       renderer.shadowMap.type = shadowType;
       renderer.toneMappingExposure = exposure;
     }
-    return { apply, dispose };
+    return { apply, dispose, canUseCulledCasters };
   }
 
   // A sky reflection along the glazing, without a second scene render or a cubemap.

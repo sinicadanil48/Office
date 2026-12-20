@@ -151,13 +151,13 @@ body.office-main-floor-active:not(.tower-overview-active) #app{background:transp
 <script src="./office-scene-garage.js?v=20261219-qa"></script>
 <script src="./office-scene-light.js?v=20261219-qa"></script>
 <script src="./city-life.js?v=20261218-gardens-v2-culling"></script>
-<script src="./city-light.js?v=20261218-gardens-v1"></script>
+<script src="./city-light.js?v=cached-city-shadows"></script>
 <script src="./city-blocks.js?v=20261218-gardens-v3-rigs"></script>
 <script src="./city-camera.js?v=20261220-neighborhoods-frame-cache"></script>
 <script src="./city-properties.js?v=property-value-1"></script>
 <script src="./city-property-panel.js?v=property-value-1"></script>
 <script src="./city-hud.js?v=20261220-property-flight"></script>
-<script src="./city-environment.js?v=20261218-skyline-v2-neighborhoods-culling-stationary"></script>
+<script src="./city-environment.js?v=20261218-skyline-v2-neighborhoods-culling-cached-shadows"></script>
 <script src="./GridSystem.js?v=office-access-4"></script>
 <script src="./office-navigation.js?v=6"></script>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.152.2/build/three.module.js"}}</script>
@@ -5781,7 +5781,7 @@ function updateThreeCamera(){
    const distance=cityOrbit.update(threeWidth,threeHeight);
    threeScene.fog.near=distance+1;
    threeScene.fog.far=distance+53;
-   towerOverviewGroup?.userData.prepareCityRender?.(threeCamera,cityOrbit.version());
+   towerOverviewGroup?.userData.prepareCityRender?.(threeCamera,cityOrbit.version(),undefined,cityLight?.canUseCulledCasters());
   }
   return;
  }
@@ -7078,6 +7078,7 @@ function towerBuildOverview(mainStack=false,overviewMode=towerOverviewMode,inclu
  if(!mainStack&&cityLight)cityLight.apply(root,cityEvening);
  root.userData.archStats=measureTowerArchStats();
  root.userData.prepareCityRender=cityEnvironment?.prepareRender;
+ root.userData.restoreCityShadowCasters=cityEnvironment?.restoreShadowCasters;
  root.userData.animate=now=>{
   if(cityReducedMotion())return;
   boardRoof?.userData.fly(now);
