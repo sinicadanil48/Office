@@ -305,6 +305,80 @@
     steps.push(prepare);
   }
 
+  // A fresh camera uses the coarse city cells immediately. After it settles,
+  // tighten only opaque non-casters, in small batches of work. Restoration
+  // happens before the next projection; shadow casters and transparent order
+  // are never touched.
+  function stationaryCityCull(THREE,parent,frustum) {
+    const meshes=[], patches=[], matrix=new THREE.Matrix4(),sphere=new THREE.Sphere();
+    parent.traverseVisible(mesh=>{
+      const mat=mesh.material;
+      if(!mesh.isInstancedMesh||mesh.count<8||mesh.castShadow||!mat||Array.isArray(mat)||
+        mat.transparent||mat.opacity!==1||!mat.visible||mesh.morphTargetInfluences||
+        mesh.name.startsWith("CityTrafficSignal")|| // colours change by signal slot
+        (mesh.instanceMatrix.usage!==THREE.StaticDrawUsage&&!mesh.name.endsWith("_VisibleCells"))||
+        (mesh.frustumCulled&&!frustum.intersectsObject(mesh)))return;
+      meshes.push(mesh);
+    });
+    let cursor=0,active=null;
+    function invalidate(mesh) {
+      if(!mesh.count)return;
+      mesh.instanceMatrix.updateRange.offset=0;
+      mesh.instanceMatrix.updateRange.count=mesh.count*16;
+      mesh.instanceMatrix.needsUpdate=true;
+      if(mesh.instanceColor){
+        mesh.instanceColor.updateRange.offset=0;
+        mesh.instanceColor.updateRange.count=mesh.count*3;
+        mesh.instanceColor.needsUpdate=true;
+      }
+    }
+    function commit(entry) {
+      const {mesh,kept,visible,count}=entry;
+      if(visible===count)return;
+      const matrices=mesh.instanceMatrix.array,colors=mesh.instanceColor?.array;
+      patches.push({mesh,matrices:matrices.slice(0,count*16),colors:colors?.slice(0,count*3),count});
+      for(let to=0;to<visible;to++){
+        const from=kept[to];
+        // Retained source slots are sorted; in-place copies never overwrite a later source slot.
+        if(from===to)continue;
+        matrices.copyWithin(to*16,from*16,from*16+16);
+        if(colors)colors.copyWithin(to*3,from*3,from*3+3);
+      }
+      mesh.count=visible;mesh.visible=visible>0;
+      invalidate(mesh);
+    }
+    return {
+      get done(){return cursor>=meshes.length&&!active;},
+      step(){
+        const deadline=performance.now()+.8;
+        let budget=240;
+        while(budget>0&&performance.now()<deadline){
+          if(!active){
+            const mesh=meshes[cursor++];
+            if(!mesh){cursor=meshes.length;return;}
+            if(!mesh.geometry.boundingSphere)mesh.geometry.computeBoundingSphere();
+            active={mesh,index:0,count:mesh.count,visible:0,kept:new Uint32Array(mesh.count)};
+          }
+          const {mesh,count,kept}=active,index=active.index++;
+          mesh.getMatrixAt(index,matrix);
+          sphere.copy(mesh.geometry.boundingSphere).applyMatrix4(matrix).applyMatrix4(mesh.matrixWorld);
+          sphere.radius+=.008; // leave a small edge/float precision margin
+          if(frustum.intersectsSphere(sphere))kept[active.visible++]=index;
+          if(active.index===count){commit(active);active=null;}
+          budget--;
+        }
+      },
+      restore(){
+        for(const {mesh,matrices,colors,count} of patches){
+          mesh.instanceMatrix.array.set(matrices);
+          if(colors)mesh.instanceColor.array.set(colors);
+          mesh.count=count;mesh.visible=true;
+          invalidate(mesh);
+        }
+      }
+    };
+  }
+
   function addCityBuildingsBatched(THREE, parent, specs, shared, lowDetail) {
     var boxGeometry = new THREE.BoxGeometry(1, 1, 1), planeGeometry = new THREE.PlaneGeometry(1, 1);
     boxGeometry.computeVertexNormals();
@@ -1764,8 +1838,8 @@
       updatePedestrians(time); trafficSignals(time); updateWater(time);
     }
     const actorFrustum=new THREE.Frustum(), actorViewProjection=new THREE.Matrix4();
-    let lastActorCamera=null,lastActorCameraVersion=-1,worldBaked=false;
-    function prepareRender(camera, cameraVersion) {
+    let lastActorCamera=null,lastActorCameraVersion=-1,worldBaked=false,settledAt=0,idleCull=null;
+    function prepareRender(camera, cameraVersion, now=performance.now()) {
       if(camera&&!worldBaked){
         // The procedural city root is fixed in world space. Traffic/fountain
         // motion is in instance buffers; Three needn't visit this static tree
@@ -1781,7 +1855,13 @@
         actorFrustum.setFromProjectionMatrix(actorViewProjection.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));
       }
       const view=camera?actorFrustum:null;
-      if(changed)for(const prepare of cityStaticBatches)prepare(view);
+      if(changed){
+        idleCull?.restore();idleCull=null;settledAt=now;
+        for(const prepare of cityStaticBatches)prepare(view);
+      }else if(view&&now-settledAt>=450){
+        idleCull??=stationaryCityCull(THREE,group,view);
+        if(!idleCull.done)idleCull.step();
+      }
       updateTraffic.prepare(view,changed);updateOuterTraffic.prepare(view,changed);
       updateTransitBuses.prepare(view,changed);updatePedestrians.prepare(view,changed);
       updateWater.prepare(view,changed);
