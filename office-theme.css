@@ -273,7 +273,23 @@ body.bp-active {
   .bp-active #growthList button[aria-expanded=true] { border-color:var(--ui-accent)!important; background:var(--ui-soft)!important }
   .bp-active .dev-map-edge { stroke:var(--ui-border)!important; filter:none!important }
   .bp-active .dev-map-edge:is(.open,.available) { stroke:var(--ui-accent)!important }
-  .bp-active :is(.cycleBadge,#playerLeagueBadge,.player-overview-crown,#officeExpansionStatus,.shop-roi-chip,.shop-owned-badge,.map-chip,.academy-step-mark,.academy-step-state,.academy-step-route,
+  /* Development notes (bonuses and requirements) are body copy, not tiles. */
+  .bp-active #devMapDetail > .map-chip {
+    background:none!important; border:0!important; padding:0!important;
+    color:var(--ui-text)!important; font-size:11px!important; line-height:1.45;
+  }
+  .bp-active #devMapDetail .dev-detail-head > .map-chip {
+    display:inline-flex!important; align-items:center; flex:0 0 auto;
+    border:1px solid var(--ui-border)!important; border-radius:999px!important;
+    padding:4px 7px; margin:0; font-size:clamp(8px,2.5vw,10px); line-height:1.2;
+  }
+  .bp-active #devMapDetail .dev-detail-head > .status-locked {
+    background:none!important; color:var(--ui-muted)!important; border-color:var(--ui-border)!important;
+  }
+  .bp-active #devMapDetail .dev-detail-head > :is(.status-next,.status-open) {
+    background:var(--ui-soft)!important; color:var(--ui-highlight)!important; border-color:var(--ui-border)!important;
+  }
+  .bp-active :is(.cycleBadge,#playerLeagueBadge,.player-overview-crown,#officeExpansionStatus,.shop-owned-badge,.academy-step-mark,.academy-step-state,.academy-step-route,
     .office-achievement-symbol,.employee-profile-avatar,.employee-profile-status,.elevator-floor-label,
     .office-quick-offer-count,.cab-avatar,.tc-item.selected,.tb-season-chip,.tb-reward-chip,.eg-online,.eg-flag,
     #leaderboard .rank,.nav-more-link span:first-child,.office-emotion:not(.alert),#boostClock) {
@@ -295,7 +311,10 @@ body.bp-active {
   .bp-active :is(.item,.shop-items-scroll,.sprite-preview,.shop-categories,.build-category-ribbon,.dev3d-side,.dev3d-head,.eg-filter-strip) {
     background:var(--ui-card)!important; border-color:var(--ui-border)!important;
   }
-  .bp-active #shop .item strong { color:var(--ui-highlight)!important; background:var(--ui-soft)!important }
+  /* Price and return on investment are text, not inventory badges. */
+  .bp-active #shop .item :is(strong,.shop-roi-chip) {
+    color:var(--ui-highlight)!important; background:none!important;
+  }
   .bp-active :is(.shop-category.active,.leaderboard-switch .active,.settings-toggle.on,.eg-tabbar .active,.eg-primary,
     .primary,.tc-action,.preview-accept,.tutorial-next,.intro-start,.cyber-primary,.office-invite-share,.tb-primary-button,
     #growthList nav [aria-pressed=true],#upgradeCard .insight-actions button:first-child,#devMapDetail button,
