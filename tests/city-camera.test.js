@@ -83,3 +83,82 @@ test("fly to a distant lot along its frontage and pan without snapping back to t
   assert.ok(pan.camera.position.distanceTo(old) > .05 && pan.camera.position.distanceTo(old) < 1.5);
   pan.orbit.dispose();
 });
+
+test("visible City renderer submits only changed frames without slowing camera flight", () => {
+  const {readFileSync}=require("node:fs"),vm=require("node:vm");
+  const html=readFileSync(require("node:path").join(__dirname,"..","index.html"),"utf8");
+  const code=html.slice(html.indexOf("function renderThreeScene(){"),html.indexOf("function resizeThree()"));
+  const THREE=require("three"),canvas=new EventTarget(),camera=new THREE.PerspectiveCamera();
+  let time=100,reduced=false,draws=0,animations=0,stops=0;
+  let scene={};
+  const group={parent:scene,visible:true,userData:{animate(){animations++;}}};
+  const renderer={shadowMap:{needsUpdate:false},setRenderTarget(){},setScissorTest(){},setViewport(){},
+    render(){draws++;this.shadowMap.needsUpdate=false;}};
+  const orbit=globalThis.OfficeCityCamera.create(canvas,camera,{roadZ:8},1,{
+    propertySites:sites,pick(){},onPreset(){},reduced:()=>reduced
+  });
+  const app={
+    threeRenderer:renderer,threeWidth:390,threeHeight:844,towerOverviewActive:true,floorPageActive:false,
+    document:{hidden:false,body:{classList:{contains:()=>false}}}, window:{}, performance:{now:()=>time},
+    towerOverviewGroup:group,threeScene:scene,towerOverviewShadowReady:true,towerOverviewLastAnimationAt:0,
+    cityOrbit:orbit,threeCamera:camera,cityFrameDirty:true,cityFrameGroup:null,cityFrameOrbit:null,cityFrameCameraVersion:-1,
+    cityReducedMotion:()=>reduced,updateThreeCamera:()=>orbit.update(390,844,time),
+    officeGpuBegin(){},officeGpuEnd(){},stopThreeRenderLoop(){stops++;},
+    threeLastRenderAt:0,threeLoopErrorAt:0,console
+  };
+  vm.createContext(app);
+  vm.runInContext(code,app);
+  const simulate=(n,step=1000/60+.001)=>{
+    const start=draws;
+    for(let i=0;i<n;i++){time+=step;app.renderThreeScene();}
+    return draws-start;
+  };
+  // First render, then retain every original animation update and skip only the duplicate frames.
+  const stationary=simulate(120);
+  assert.ok(stationary<80 && stationary>=animations && stationary-animations<=1);
+  orbit.select("park",time);
+  assert.equal(simulate(45),45,"the full existing camera cadence remains while the park flight moves");
+  assert.equal(stops,0);
+  reduced=true;app.cityFrameDirty=true;
+  const settled=simulate(120);
+  assert.equal(settled,1);
+  assert.ok(stops>0,"disabled animation is eligible to stop scheduling entirely");
+  app.cityFrameDirty=true;
+  assert.equal(simulate(5),1,"explicit lighting/parcel/resize invalidation wakes one frame");
+  renderer.shadowMap.needsUpdate=true;
+  assert.equal(simulate(5),1,"pending shadow changes cannot be skipped");
+  app.document.hidden=true;app.cityFrameDirty=true;
+  assert.equal(simulate(5),0);
+  orbit.dispose();
+});
+
+test("idle camera updates reuse exact matrices, and reduced-motion input wakes an idle frame", () => {
+  const events=[];
+  const canvas=new EventTarget();
+  Object.assign(canvas,{setPointerCapture(){},clientWidth:390});
+  const camera=new THREE.PerspectiveCamera();
+  let worldUpdates=0;
+  const original=camera.updateMatrixWorld.bind(camera);
+  camera.updateMatrixWorld=(...args)=>{worldUpdates++;return original(...args);};
+  const orbit=globalThis.OfficeCityCamera.create(canvas,camera,{roadZ:8},1,{
+    propertySites:sites, pick:()=>{}, onPreset:()=>{}, reduced:()=>true, onChange:()=>events.push("wake")
+  });
+  const a=orbit.update(390,844,100), version=orbit.version(), calls=worldUpdates;
+  assert.equal(orbit.update(390,844,200),a);
+  assert.equal(orbit.version(),version);
+  assert.equal(worldUpdates,calls);
+  orbit.select("park",200);
+  assert.deepEqual(events,["wake"]);
+  orbit.update(390,844,216);
+  assert.equal(orbit.version(),version+1);
+  orbit.update(320,568,233);
+  assert.equal(orbit.version(),version+2);
+  const event=(type,props)=>Object.assign(new Event(type,{cancelable:true}),props);
+  canvas.dispatchEvent(event("wheel",{deltaY:75}));
+  canvas.dispatchEvent(event("pointerdown",{button:0,buttons:1,clientX:40,clientY:100,pointerId:1}));
+  canvas.dispatchEvent(event("pointermove",{button:0,buttons:1,clientX:70,clientY:120,pointerId:1}));
+  assert.deepEqual(events,["wake","wake","wake"]);
+  orbit.update(320,568,249);
+  assert.equal(orbit.version(),version+3);
+  orbit.dispose();
+});

@@ -147,7 +147,7 @@ body.office-main-floor-active:not(.tower-overview-active) #app{background:transp
 <script src="./city-life.js?v=20261218-gardens-v1"></script>
 <script src="./city-light.js?v=20261218-gardens-v1"></script>
 <script src="./city-blocks.js?v=20261218-gardens-v1"></script>
-<script src="./city-camera.js?v=20261220-neighborhoods"></script>
+<script src="./city-camera.js?v=20261220-neighborhoods-frame-cache"></script>
 <script src="./city-properties.js?v=1"></script>
 <script src="./city-property-panel.js?v=2"></script>
 <script src="./city-hud.js?v=20261220-property-flight"></script>
@@ -3254,10 +3254,13 @@ const threeHemisphereLight=new THREE.HemisphereLight(0xdde9f5,0x35414b,.46);thre
 const keyLight=new THREE.DirectionalLight(0xffc89a,1.28);keyLight.position.set(-9,18,11);keyLight.castShadow=true;keyLight.shadow.mapSize.set(1024,1024);keyLight.shadow.camera.left=-18;keyLight.shadow.camera.right=18;keyLight.shadow.camera.top=18;keyLight.shadow.camera.bottom=-18;keyLight.shadow.bias=-.00035;keyLight.shadow.radius=4;threeScene.add(keyLight);
 const fillLight=new THREE.DirectionalLight(0x566b80,.28);fillLight.position.set(12,9,-10);threeScene.add(fillLight);
 let threeEnvironmentGroup=null,threeEnvironmentTier=-1,threeAtmosphereTransition=null;
+// A city frame is reused only when camera, scene and the existing animation tick did not change.
+let cityFrameDirty=true,cityFrameGroup=null,cityFrameOrbit=null,cityFrameCameraVersion=-1;
 let towerOverviewActive=false,towerOverviewMode="garage",towerOverviewGroup=null,threeBuildingStackGroup=null,threeBuildingStackSignature="",towerOverviewPrevious=null,towerOverviewFloorHits=[],towerOverviewWorkers=[],towerOverviewPulseMaterials=[];
 let cityOrbit=null,cityLight=null,cityHud=null,cityPropertyPanel=null,cityEvening=false,cityPickTimer=0;
 const cityMotionQuery=window.matchMedia("(prefers-reduced-motion: reduce)");
 const cityReducedMotion=()=>officeSettings.reduceMotion||cityMotionQuery.matches;
+cityMotionQuery.addEventListener?.("change",()=>{if(towerOverviewActive)requestThreeRender();});
 const cityLowPower=(navigator.hardwareConcurrency||8)<=4||(navigator.deviceMemory||8)<=4;
 const cityPixelRatio=()=>Math.min(window.devicePixelRatio||1,cityLowPower?1.25:officeMobileGPU?1.75:2);
 let towerOverviewRenderFallbackActive=false,towerOverviewLastAnimationAt=0;
@@ -5756,12 +5759,12 @@ function updateAutomaticPartitionDoors(nowMs){
 }
 let threeRenderRaf=0,threeRenderLoopEnabled=false,threeLastDoorUpdateAt=0,threeLastPreviewUpdateAt=0,threeLastIncidentScanAt=0;
 let threeLoopErrorAt=0,threeLoopFailureCount=0,threeLastScheduledRenderAt=0,threeLastRafAt=0,threeRenderAccumulator=0;
-const officePerf={enabled:false,timer:0,started:0,frames:0,cpu:0,maxCpu:0,samples:[],last:0,raf:0,displayFrames:0,lastReport:null};
+const officePerf={enabled:false,timer:0,started:0,frames:0,skipped:0,cpu:0,maxCpu:0,samples:[],last:0,raf:0,displayFrames:0,lastReport:null};
 // Asynchronous GPU timer queries: never block on a GPU result.
-let officeGpuPending=null,officeGpuActive=null,officeGpuSum=0,officeGpuCount=0,officeGpuSupported=null;
-function officeGpuBegin(){
- if(!officePerf.enabled||towerOverviewActive||!threeRenderer||officeGpuPending||officeGpuActive||officeGpuSupported===false)return;
- try{const gl=threeRenderer.getContext(),ext=gl.getExtension("EXT_disjoint_timer_query_webgl2");officeGpuSupported=!!ext;if(!ext||gl.isContextLost())return;const query=gl.createQuery();if(!query)return;gl.beginQuery(ext.TIME_ELAPSED_EXT,query);officeGpuActive={gl,ext,query};}catch{officeGpuSupported=false;}
+let officeGpuPending=null,officeGpuActive=null,officeGpuSamples={},officeGpuSupported=null;
+function officeGpuBegin(view){
+ if(!officePerf.enabled||!threeRenderer||officeGpuPending||officeGpuActive||officeGpuSupported===false)return;
+ try{const gl=threeRenderer.getContext(),ext=gl.getExtension("EXT_disjoint_timer_query_webgl2");officeGpuSupported=!!ext;if(!ext||gl.isContextLost())return;const query=gl.createQuery();if(!query)return;gl.beginQuery(ext.TIME_ELAPSED_EXT,query);officeGpuActive={gl,ext,query,view};}catch{officeGpuSupported=false;}
 }
 function officeGpuEnd(){
  const p=officeGpuActive;if(!p)return;officeGpuActive=null;
@@ -5771,29 +5774,30 @@ function officeGpuPoll(){
  const p=officeGpuPending;if(!p)return;
  try{if(p.gl.isContextLost()||p.gl.getParameter(p.ext.GPU_DISJOINT_EXT)){p.gl.deleteQuery(p.query);officeGpuPending=null;return;}
  if(!p.gl.getQueryParameter(p.query,p.gl.QUERY_RESULT_AVAILABLE))return;
- const ns=p.gl.getQueryParameter(p.query,p.gl.QUERY_RESULT);if(Number.isFinite(ns)){officeGpuSum+=ns/1e6;officeGpuCount++;}p.gl.deleteQuery(p.query);officeGpuPending=null;
+ const ns=p.gl.getQueryParameter(p.query,p.gl.QUERY_RESULT);if(Number.isFinite(ns)){const stats=officeGpuSamples[p.view]||(officeGpuSamples[p.view]={sum:0,count:0});stats.sum+=ns/1e6;stats.count++;}p.gl.deleteQuery(p.query);officeGpuPending=null;
  }catch{officeGpuPending=null;}
 }
-function officePerfFrame(t){if(!officePerf.enabled)return;officePerf.frames++;officePerf.cpu+=t;officePerf.maxCpu=Math.max(officePerf.maxCpu,t);}
+function officePerfFrame(t,drawn){if(!officePerf.enabled)return;if(!drawn){officePerf.skipped++;return;}officePerf.frames++;officePerf.cpu+=t;officePerf.maxCpu=Math.max(officePerf.maxCpu,t);}
 function officePerfDisplayFrame(){officePerf.raf=0;if(!officePerf.enabled||document.hidden)return;officePerf.displayFrames++;officePerf.raf=requestAnimationFrame(officePerfDisplayFrame);}
 function officePerfSample(){
  if(!officePerf.enabled||document.hidden)return;
  const now=performance.now(),seconds=(now-officePerf.last)/1000;if(seconds<=0)return;
  const p=officePerf,info=threeRenderer?.info,active=threeRenderLoopEnabled&&!document.body.classList.contains("tower-battle-open"),city=towerOverviewActive;
  officeGpuPoll();
+ const gpu=officeGpuSamples[city?"city":"office"];
  const liveObjects=new Set(currentLayout()),activeActors=new Set();
  threeOfficeControllers.forEach(controller=>activeActors.add(controller.character));
  sysadminControllers.forEach(controller=>activeActors.add(controller.character));
  let orphanActors=0,visibleMeshes=0;
  if(!city&&threeScene){threeScene.traverseVisible(node=>{if(node.isMesh)visibleMeshes++;if(node.parent===threeScene&&node.userData?.rig&&!activeActors.has(node))orphanActors++;});}
- const sample={floorId:activeFloorId,builtFloors:buildingFloors.filter(f=>f.id>0&&f.built!==false).length,activeLayoutObjects:liveObjects.size,activeControllers:threeOfficeControllers.size+sysadminControllers.size,orphanActors,visibleMeshes,physicalStackAttached:!!(threeBuildingStackGroup&&threeBuildingStackGroup.parent===threeScene),gpuMs:!city&&officeGpuCount?+(officeGpuSum/officeGpuCount).toFixed(2):null,gpuSupported:officeGpuSupported,second:Math.round((now-p.started)/1000),view:document.body.classList.contains("tower-battle-open")?"battle":city?"city":floorPageActive?"office":document.querySelector(".page.active")?.id||"menu",displayFps:Math.round(p.displayFrames/seconds),mainFps:Math.round(p.frames/seconds),cpuMs:p.frames?+(p.cpu/p.frames).toFixed(2):null,maxCpuMs:p.frames?+p.maxCpu.toFixed(2):null,mainLoop:active,cityActive:city,cityAttached:!!(towerOverviewGroup&&towerOverviewGroup.parent===threeScene),drawCalls:active&&p.frames?info?.render.calls??null:null,triangles:active&&p.frames?info?.render.triangles??null:null,geometries:info?.memory.geometries??null,textures:info?.memory.textures??null,heapMB:performance.memory?Math.round(performance.memory.usedJSHeapSize/1048576):null};
- officeGpuSum=officeGpuCount=0;p.samples.push(sample);p.last=now;p.frames=0;p.cpu=0;p.maxCpu=0;p.displayFrames=0;
- const panel=document.getElementById("officePerfOverlay");if(panel)panel.textContent=sample.view+" | FPS "+sample.displayFps+" / 3D "+sample.mainFps+"\nCPU "+(sample.cpuMs??"—")+" ms | GPU "+(sample.gpuMs??"—")+" ms | Calls "+(sample.drawCalls??"—")+"\nTriangles "+(sample.triangles??"—")+" | G/T "+sample.geometries+"/"+sample.textures+"\nГород "+(sample.cityActive?"ВКЛ":"ВЫКЛ")+" | Цикл "+(sample.mainLoop?"ВКЛ":"ВЫКЛ")+" | "+sample.second+"с"+"\nЭтаж "+sample.floorId+"/"+sample.builtFloors+" | Объекты "+sample.activeLayoutObjects+" | NPC "+sample.activeControllers+"\nМеши "+sample.visibleMeshes+" | Лишние NPC "+sample.orphanActors+" | Стек "+(sample.physicalStackAttached?"ВКЛ":"ВЫКЛ");
+ const sample={floorId:activeFloorId,builtFloors:buildingFloors.filter(f=>f.id>0&&f.built!==false).length,activeLayoutObjects:liveObjects.size,activeControllers:threeOfficeControllers.size+sysadminControllers.size,orphanActors,visibleMeshes,physicalStackAttached:!!(threeBuildingStackGroup&&threeBuildingStackGroup.parent===threeScene),gpuMs:p.frames&&gpu?.count?+(gpu.sum/gpu.count).toFixed(2):null,gpuSupported:officeGpuSupported,second:Math.round((now-p.started)/1000),view:document.body.classList.contains("tower-battle-open")?"battle":city?"city":floorPageActive?"office":document.querySelector(".page.active")?.id||"menu",displayFps:Math.round(p.displayFrames/seconds),mainFps:Math.round(p.frames/seconds),unchangedFrames:p.skipped,cpuMs:p.frames?+(p.cpu/p.frames).toFixed(2):null,maxCpuMs:p.frames?+p.maxCpu.toFixed(2):null,mainLoop:active,cityActive:city,cityAttached:!!(towerOverviewGroup&&towerOverviewGroup.parent===threeScene),drawCalls:p.frames?info?.render.calls??null:null,triangles:p.frames?info?.render.triangles??null:null,geometries:info?.memory.geometries??null,textures:info?.memory.textures??null,heapMB:performance.memory?Math.round(performance.memory.usedJSHeapSize/1048576):null};
+ officeGpuSamples={};p.samples.push(sample);p.last=now;p.frames=0;p.skipped=0;p.cpu=0;p.maxCpu=0;p.displayFrames=0;
+ const panel=document.getElementById("officePerfOverlay");if(panel)panel.textContent=sample.view+" | FPS "+sample.displayFps+" / 3D "+sample.mainFps+(sample.unchangedFrames?" · повторов "+sample.unchangedFrames:"")+"\nCPU "+(sample.cpuMs??"—")+" ms | GPU "+(sample.gpuMs??"—")+" ms | Calls "+(sample.drawCalls??"—")+"\nTriangles "+(sample.triangles??"—")+" | G/T "+sample.geometries+"/"+sample.textures+"\nГород "+(sample.cityActive?"ВКЛ":"ВЫКЛ")+" | Цикл "+(sample.mainLoop?"ВКЛ":"ВЫКЛ")+" | "+sample.second+"с"+"\nЭтаж "+sample.floorId+"/"+sample.builtFloors+" | Объекты "+sample.activeLayoutObjects+" | NPC "+sample.activeControllers+"\nМеши "+sample.visibleMeshes+" | Лишние NPC "+sample.orphanActors+" | Стек "+(sample.physicalStackAttached?"ВКЛ":"ВЫКЛ");
  if(sample.second>=300)officePerfSet(false);
 }
 function officePerfSet(enabled){
  const p=officePerf;if(officeGpuPending){officeGpuPending.gl.deleteQuery(officeGpuPending.query);officeGpuPending=null;}clearInterval(p.timer);cancelAnimationFrame(p.raf);p.timer=0;p.raf=0;
- if(enabled){officeGpuSum=officeGpuCount=0;p.samples=[];p.started=p.last=performance.now();p.frames=p.cpu=p.maxCpu=p.displayFrames=0;}
+ if(enabled){officeGpuSamples={};p.samples=[];p.started=p.last=performance.now();p.frames=p.skipped=p.cpu=p.maxCpu=p.displayFrames=0;}
  p.enabled=enabled;const btn=document.getElementById("settingPerformance"),panel=document.getElementById("officePerfOverlay");
  if(btn){btn.textContent=enabled?"ВКЛ":"ВЫКЛ";btn.classList.toggle("on",enabled);btn.setAttribute("aria-pressed",String(enabled));}
  if(panel){panel.hidden=!enabled;if(enabled)panel.textContent="Сбор показателей…";}
@@ -5805,7 +5809,7 @@ function officePerfInit(){
  const panel=document.createElement("pre");panel.id="officePerfOverlay";panel.hidden=true;panel.style.cssText="position:fixed;top:calc(env(safe-area-inset-top,0px) + 95px);left:6px;z-index:2147483640;pointer-events:none;background:rgba(8,15,24,.88);color:#b8f5d6;padding:6px 8px;border-radius:7px;font:10px/1.35 monospace;margin:0;white-space:pre-wrap";document.body.appendChild(panel);
  btn.addEventListener("click",()=>officePerfSet(!officePerf.enabled));
  document.getElementById("performanceExport").addEventListener("click",async()=>{const status=document.getElementById("performanceStatus");const report=officePerf.enabled?{samples:officePerf.samples}:officePerf.lastReport;if(!report){status.textContent="Сначала включите диагностику.";return;}const value=JSON.stringify(report,null,2);try{await navigator.clipboard.writeText(value);status.textContent="Отчёт скопирован.";}catch{const area=document.createElement("textarea");area.value=value;area.readOnly=true;area.style.cssText="width:100%;height:100px";status.replaceChildren(area);area.select();status.append(" Скопируйте выделенный текст вручную.");}});
- document.addEventListener("visibilitychange",()=>{if(!officePerf.enabled)return;if(document.hidden){cancelAnimationFrame(officePerf.raf);officePerf.raf=0;}else{officePerf.last=performance.now();officePerf.frames=officePerf.cpu=officePerf.maxCpu=officePerf.displayFrames=0;if(!officePerf.raf)officePerf.raf=requestAnimationFrame(officePerfDisplayFrame);}});
+ document.addEventListener("visibilitychange",()=>{if(!officePerf.enabled)return;if(document.hidden){cancelAnimationFrame(officePerf.raf);officePerf.raf=0;}else{officePerf.last=performance.now();officePerf.frames=officePerf.skipped=officePerf.cpu=officePerf.maxCpu=officePerf.displayFrames=0;if(!officePerf.raf)officePerf.raf=requestAnimationFrame(officePerfDisplayFrame);}});
 }
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",officePerfInit,{once:true});else officePerfInit();
 function startThreeRenderLoop(){
@@ -5824,8 +5828,8 @@ function startThreeRenderLoop(){
    if(threeRenderAccumulator>=renderInterval-.5){
     threeRenderAccumulator=Math.max(0,threeRenderAccumulator-renderInterval)%renderInterval;threeLastScheduledRenderAt=frameTime;
     const perfStart=officePerf.enabled?performance.now():0;
-    renderThreeScene();
-    if(officePerf.enabled)officePerfFrame(performance.now()-perfStart);
+    const drawn=renderThreeScene();
+    if(officePerf.enabled)officePerfFrame(performance.now()-perfStart,drawn);
     threeLoopFailureCount=0;
    }
   }catch(loopError){
@@ -5862,7 +5866,7 @@ function startThreeRenderLoop(){
  threeRenderRaf=requestAnimationFrame(frame);
 }
 function stopThreeRenderLoop(){threeRenderLoopEnabled=false;threeLastScheduledRenderAt=0;threeLastRafAt=0;threeRenderAccumulator=0;if(threeRenderRaf){cancelAnimationFrame(threeRenderRaf);threeRenderRaf=0;}}
-function requestThreeRender(){if(!window.__officeGrowth3DActive&&threeRenderer&&(floorPageActive||towerOverviewActive)&&!document.hidden&&!document.body.classList.contains("tower-battle-open"))startThreeRenderLoop();}
+function requestThreeRender(){if(!window.__officeGrowth3DActive&&threeRenderer&&(floorPageActive||towerOverviewActive)&&!document.hidden&&!document.body.classList.contains("tower-battle-open")){if(towerOverviewActive)cityFrameDirty=true;startThreeRenderLoop();}}
 
 const ACH_REWARDS=window.OfficeEconomyConfig?.ACHIEVEMENT_REWARDS||{};
 const OFFICE_ACHIEVEMENTS=[
@@ -7031,7 +7035,7 @@ function buyCityProperty(id){
  if(!result.ok)return result;
  state.balance=result.balance;state.cityProperties=result.state;
  for(const site of towerOverviewGroup?.userData.cityPropertySites||[])if(site.id===id)site.marker.visible=true;
- lastIncomeRecalcAt=0;save();updateUI();updateTowerOverviewUI();haptic();
+ lastIncomeRecalcAt=0;save();updateUI();updateTowerOverviewUI();requestThreeRender();haptic();
  return result;
 }
 function towerOverviewEnsureUI(){
@@ -7040,7 +7044,7 @@ function towerOverviewEnsureUI(){
   design:()=>officeTowerCustomization?.open("architecture"),
   realEstate:()=>openCityProperties(),
   choose:name=>{cityOrbit?.select(name);requestThreeRender();haptic();},
-  toggle:()=>{cityEvening=!cityEvening;cityLight?.apply(towerOverviewGroup,cityEvening);cityHud.light(cityEvening);haptic();}
+  toggle:()=>{cityEvening=!cityEvening;cityLight?.apply(towerOverviewGroup,cityEvening);cityHud.light(cityEvening);requestThreeRender();haptic();}
  });
  return cityHud.ui;
 }
@@ -7052,7 +7056,7 @@ function startCityOrbit(){
    OfficeBuildingFloors.towerProgress(buildingFloors).built,
    {pick:pickCityFloor,propertySites:towerOverviewGroup.userData.cityPropertySites,
     onPreset:name=>{cityHud.focus(name);if(name&&!name.startsWith("property:"))cityPropertyPanel?.close();},
-    reduced:cityReducedMotion});
+    reduced:cityReducedMotion,onChange:requestThreeRender});
 }
 function pickCityFloor(event){
   if(!towerOverviewActive||cityPickTimer)return;
@@ -7327,6 +7331,7 @@ function closeTowerOverview(){
  stopThreeRenderLoop();
  clearTimeout(cityPickTimer);cityPickTimer=0;
  cityOrbit?.dispose();cityOrbit=null;
+ cityFrameDirty=true;cityFrameGroup=cityFrameOrbit=null;cityFrameCameraVersion=-1;
  cityLight?.dispose();cityLight=null;
  towerOverviewWorkers=[];towerOverviewPulseMaterials=[];
  threeRenderer.setPixelRatio(officeThreePixelRatio());
@@ -7457,7 +7462,8 @@ function renderThreeScene(){
  // The standalone Tower view shares the renderer, but must not update the hidden Office simulation.
  // Rendering its own city first prevents invisible NPC/furniture/incident systems from starving mobile frames.
  if(towerOverviewActive){
-  const now=renderNow/1000;
+  const now=renderNow/1000,reduced=cityReducedMotion();
+  let drawn=false;
   try{
    if(!towerOverviewGroup||towerOverviewGroup.parent!==threeScene)towerBuildOverview(false,towerOverviewMode,true);
    towerOverviewGroup.visible=true;
@@ -7466,13 +7472,25 @@ function renderThreeScene(){
     threeRenderer.shadowMap.needsUpdate=true;
     towerOverviewShadowReady=true;
    }
-   if(renderNow-towerOverviewLastAnimationAt>=1000/30){towerOverviewLastAnimationAt=renderNow;towerOverviewGroup.userData?.animate?.(now);}
+   const animated=!reduced&&renderNow-towerOverviewLastAnimationAt>=1000/30;
+   if(animated){towerOverviewLastAnimationAt=renderNow;towerOverviewGroup.userData?.animate?.(now);}
    updateThreeCamera();
+   const cameraVersion=cityOrbit?.version?.()??-1;
+   if(!cityFrameDirty&&!animated&&!threeRenderer.shadowMap.needsUpdate&&cityFrameGroup===towerOverviewGroup&&cityFrameOrbit===cityOrbit&&cityFrameCameraVersion===cameraVersion){
+    if(reduced)stopThreeRenderLoop();
+    return false;
+   }
    threeRenderer.setRenderTarget(null);
    threeRenderer.setScissorTest(false);
    threeRenderer.setViewport(0,0,threeWidth,threeHeight);
-   threeRenderer.render(threeScene,threeCamera);
+   officeGpuBegin("city");
+   try{threeRenderer.render(threeScene,threeCamera);}finally{officeGpuEnd();}
+   cityFrameDirty=false;cityFrameGroup=towerOverviewGroup;cityFrameOrbit=cityOrbit;cityFrameCameraVersion=cameraVersion;
+   drawn=true;
+   // Reduced motion was already a static city. Wait for input instead of scheduling identical frames.
+   if(reduced)stopThreeRenderLoop();
   }catch(renderError){
+   cityFrameDirty=true;
    if(Date.now()-threeLoopErrorAt>2500){
     threeLoopErrorAt=Date.now();
     console.error("Tower/City frame render failed; recovering the same full-quality scene.",renderError);
@@ -7487,6 +7505,7 @@ function renderThreeScene(){
     threeRenderer.setViewport(0,0,threeWidth,threeHeight);
     threeRenderer.clear(true,true,true);
     threeRenderer.render(threeScene,threeCamera);
+    drawn=true;
    }catch(recoveryError){
     if(Date.now()-threeLoopErrorAt>2500){
      threeLoopErrorAt=Date.now();
@@ -7495,7 +7514,7 @@ function renderThreeScene(){
    }
   }
   threeLastRenderAt=renderNow;
-  return;
+  return drawn;
  }
  // Render at the display refresh rate; expensive scene-signature checks are throttled separately.
  if(renderNow-threeLastSceneCheckAt>=500){threeLastSceneCheckAt=renderNow;const sig=getThreeSceneSignature();if(sig!==threeSceneSignature)rebuildThreeScene();}
@@ -7542,7 +7561,8 @@ function renderThreeScene(){
  const hover=threeFloorGroup?.userData.hoverTile,hoverActive=!!(pointer&&!buildPreviewState&&!state.viewing&&(state.selected||moveMode)&&pointer.x>=0&&pointer.y>=0&&pointer.x<currentGridSize()&&pointer.y<currentGridSize());
  if(hover){hover.visible=hoverActive;if(hoverActive)hover.position.set(pointer.x+.25,0,pointer.y+.25);}
  const moveGrid=threeFloorGroup?.userData.moveGrid;if(moveGrid){const shopOpen=!!$("shop")?.classList.contains("open"),buildMode=!!(state.selected||buildPreviewState||shopOpen);moveGrid.visible=!!(!state.viewing&&(moveMode||state.sellMode||buildMode));}
- updateThreeCamera();threeCamera.updateMatrixWorld();updateRepairPins();officeEffects.update(nowMs,projectEmotion);officeRefreshShadows();officeGpuBegin();const worldAuto=threeScene.matrixWorldAutoUpdate;threeScene.matrixWorldAutoUpdate=false;try{threeRenderer.render(threeScene,threeCamera);}finally{threeScene.matrixWorldAutoUpdate=worldAuto;officeGpuEnd();}
+ updateThreeCamera();threeCamera.updateMatrixWorld();updateRepairPins();officeEffects.update(nowMs,projectEmotion);officeRefreshShadows();officeGpuBegin("office");const worldAuto=threeScene.matrixWorldAutoUpdate;threeScene.matrixWorldAutoUpdate=false;try{threeRenderer.render(threeScene,threeCamera);}finally{threeScene.matrixWorldAutoUpdate=worldAuto;officeGpuEnd();}
+ return true;
 }
 
 function resizeThree(){const r=threeCanvas.getBoundingClientRect();threeWidth=Math.max(1,Math.round(threeCanvas.clientWidth||r.width||window.innerWidth||1));threeHeight=Math.max(1,Math.round(threeCanvas.clientHeight||r.height||window.innerHeight||1));threeRenderer.setSize(threeWidth,threeHeight,false);if(!threeCamera){threeCamera=new THREE.OrthographicCamera(-10,10,10,-10,1,100);}threeCameraCacheKey="";measureOfficeSpace();updateThreeCamera();requestThreeRender();}

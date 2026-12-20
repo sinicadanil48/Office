@@ -585,7 +585,7 @@ const battleViewSource=html.slice(battleViewStart,battleViewEnd);
 assert.ok(battleViewStart>=0 && battleViewEnd>battleViewStart && battleViewSource.includes('towerBattlePreviewController?.setActive(view==="lobby"&&active)') && battleViewSource.includes('towerBattleArenaController?.setActive(view==="battle"&&active)') && battleViewSource.includes('towerBattleLiveArenaController?.setActive(view==="live"&&active)'), "Only the preview or active practice/live arena may run at a time");
 assert.ok((html.match(/stopThreeRenderLoop\(\);\n stopThreeRenderLoop\(\);/g)||[]).length===0 && (html.match(/document.body.classList.add\("tower-battle-open"\);\n stopThreeRenderLoop\(\);/g)||[]).length===2, "Both battle-entry routes must stop the background Office renderer");
 assert.ok(html.includes('if(!battleOverlayOpen&&floorPageActive&&!towerOverviewActive)officeNpcTick(dt)') && html.includes('if(!battleOverlayOpen&&!towerOverviewActive&&now-lastBalanceDisplayAt>=1000)'), "Office NPC simulation runs only in the visible office outside combat; economy time continues");
-assert.ok(html.includes('&&!document.body.classList.contains("tower-battle-open"))startThreeRenderLoop()') && html.includes('&&!document.body.classList.contains("tower-battle-open")){if(floorPageActive)draw();'), "Navigation and foreground restoration must not restart a second renderer underneath combat");
+assert.ok(html.includes('&&!document.body.classList.contains("tower-battle-open")){if(towerOverviewActive)cityFrameDirty=true;startThreeRenderLoop();}') && html.includes('&&!document.body.classList.contains("tower-battle-open")){if(floorPageActive)draw();'), "Navigation and foreground restoration must not restart a second renderer underneath combat");
 assert.ok(!html.includes("setThreeAdaptivePixelRatio") && !html.includes("threeAdaptivePixelRatio"), "Performance handling must not reduce the rendering resolution to hide frame-time problems");
 
 assert.ok(towerSource.includes("const towerPrimitiveGeometries=new Map()") && towerSource.includes('towerGeometry("box|1|1|1"') && towerSource.includes('key="cylinder|"') && towerSource.includes('new THREE.CylinderGeometry(top,bottom,1,segments)') && towerSource.includes('towerGeometry("sphere|unit"'), "The Tower overview must reuse immutable box, cylinder and sphere GPU buffers across repeated architectural parts");
@@ -833,3 +833,13 @@ assert.ok(html.includes('propertySites:towerOverviewGroup.userData.cityPropertyS
   "City buildings and carousel arrows drive the live orbit while the City renderer keeps running");
 assert.ok(!/showModal\(|WebGLRenderer|<canvas/.test(propertyControls) && propertyControls.includes('host.appendChild(hud)'),
   "Property controls belong to the city HUD, not a second 3D preview or a modal");
+
+const dedupGuard = 'cityFrameGroup===towerOverviewGroup&&cityFrameOrbit===cityOrbit&&cityFrameCameraVersion===cameraVersion';
+assert.ok(towerRenderSource.includes(dedupGuard) && towerRenderSource.includes('!animated') && towerRenderSource.includes('!threeRenderer.shadowMap.needsUpdate'),
+  "City framebuffer reuse requires unchanged camera, animation, geometry, and shadow state");
+assert.ok(html.includes('reduced:cityReducedMotion,onChange:requestThreeRender') &&
+  html.includes('cityHud.light(cityEvening);requestThreeRender();haptic();') &&
+  html.includes('updateTowerOverviewUI();requestThreeRender();haptic();'),
+  "Sleeping reduced-motion City wakes for orbit input, lighting, and ownership changes");
+assert.ok(html.includes('const drawn=renderThreeScene();') && html.includes('officePerfFrame(performance.now()-perfStart,drawn)'),
+  "3D performance must count only frames actually submitted to WebGL");
