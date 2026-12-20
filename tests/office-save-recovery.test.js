@@ -7,13 +7,13 @@ test("offline payout and accrual cursor survive a restart and credit once",()=>{
  const snapshot=clip("let offlineIncomeReady=false","const officeStandings");
  const startup=clip("const offCfg=window.OfficeEconomyConfig?.OFFLINE_CONFIG","cyberTick();setInterval");
  const claim=clip("function claimOffline(){","window.addEventListener(\"pagehide\"");
- let now=6_000_000,stored={balance:10000,totalEarned:0,lastVisit:now-3600000,cashEarned:0},xpRuns=0;
+ let board=false,now=6_000_000,stored={balance:10000,totalEarned:0,lastVisit:now-3600000,cashEarned:0},xpRuns=0;
  function boot(runStartup=true){
   const marks=new Set(),el=id=>(nodes[id]??={classList:{add:v=>marks.add(v),contains:v=>marks.has(v),remove:v=>marks.delete(v)}});
   const nodes={},context=vm.createContext({
    state:{balance:stored.balance,totalEarned:stored.totalEarned,cityProperties:stored.cityProperties||{owned:[]}},
    initial:JSON.parse(JSON.stringify(stored)),Date:{now:()=>now},window:{OfficeCityProperties:city},playerLoading:false,
-   cyberSecurityState:{activeDebuffs:{}},boardActive:()=>false,companyFinancialsFor:at=>({grossIncomePerSecond:5+city.incomePerSecond(stored.cityProperties,Math.floor(at)),netIncomePerSecond:5}),
+   cyberSecurityState:{activeDebuffs:{}},boardActive:()=>board,companyFinancialsFor:at=>({grossIncomePerSecond:5+city.incomePerSecond(stored.cityProperties,Math.floor(at)),netIncomePerSecond:5}),
    companyCityIncomeAt:at=>city.incomePerSecond(stored.cityProperties,Math.floor(at)),companyAdvanceOfflineCareer:()=>{xpRuns++;return {levelUps:0};},
    money:n=>"$"+n, haptic(){},updateUI(){},syncPlayer(){},refreshAdUI(){},setOfflineAdStatus(){},$:el
   });
@@ -39,19 +39,24 @@ test("offline payout and accrual cursor survive a restart and credit once",()=>{
  player.claimOffline();player.claimOffline();assert.equal(stored.balance,14650);
  assert.equal(stored.totalEarned,4650);assert.equal(stored.offlinePendingReward,0);
  now+=1000;player=boot();assert.equal(player.show(),false);assert.equal(stored.balance,14650);assert.equal(xpRuns,2);
- // Two calendar days of rent arrive uncapped by the office's four-hour window.
+ // Each rental settlement respects the cap without entering the office ad payout.
  stored.cityProperties=city.purchase(null,"cafe",250000,now).state;
  const balanceBefore=stored.balance,earnedBefore=stored.totalEarned;
  now+=2*86400000;
  boot();
- assert.ok(Math.abs(stored.balance-balanceBefore-250000)<1e-8);
- assert.ok(Math.abs(stored.totalEarned-earnedBefore-250000)<1e-8);
+ const freeRent=city.CATALOG[0].incomePerSecond*4*3600;
+ assert.ok(Math.abs(stored.balance-balanceBefore-freeRent)<1e-8);
+ assert.ok(Math.abs(stored.totalEarned-earnedBefore-freeRent)<1e-8);
  assert.equal(stored.offlinePendingReward,18000,"The office claim never includes rent");
  const cursor=stored.cityRentCursor;
  boot();assert.equal(stored.cityRentCursor,cursor);
- assert.ok(Math.abs(stored.balance-balanceBefore-250000)<1e-8,"The second session cannot collect the same rent");
+ assert.ok(Math.abs(stored.balance-balanceBefore-freeRent)<1e-8,"The second session cannot collect the same rent");
  const repeated=boot();repeated.claimOffline();
- assert.ok(Math.abs(stored.balance-balanceBefore-268000)<1e-8);
+ assert.ok(Math.abs(stored.balance-balanceBefore-freeRent-18000)<1e-8);
+ const afterFreeClaim=stored.balance;
+ board=true;now+=2*86400000;boot();
+ assert.ok(Math.abs(stored.balance-afterFreeClaim-2*freeRent)<1e-8,"Board Pass credits eight hours of capped rent");
+ assert.equal(stored.offlinePendingReward,36000,"Office keeps its eight-hour premium cap");
  assert.match(html,/cityRentCursor:meta\?\.cityRentCursor/);
  assert.match(html,/function cloudLayout\(\).*\.\.\.offlineSnapshotFields\(\)/);
  assert.match(html,/offlinePendingReward:meta\?\.offlinePendingReward/);

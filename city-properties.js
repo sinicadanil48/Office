@@ -6,7 +6,8 @@
     'use strict';
 
     // All values are regular in-game currency. Buildings have no player-facing gambling.
-    const DAY_MS = 86400000, MAX_RENT_GAP_MS = 7 * DAY_MS;
+    const DAY_MS = 86400000, HOUR_MS = 3600000;
+    const offlineRentHours = (boardPass = false) => boardPass === true ? 8 : 4;
     const CATALOG = Object.freeze([
         { id: 'cafe', name: 'Кафе', description: 'Уютное кафе с террасой.', price: 250000, paybackDays: 2, perk: "manualDeal", perkRate: .12, perkLabel: "к выплате за ручные сделки", width: 7, depth: 6, height: 3.4 },
         { id: 'hotel', name: 'Отель', description: 'Городской отель с панорамными окнами.', price: 900000, paybackDays: 2.5, perk: "offlineOffice", perkRate: .10, perkLabel: "к доходу офиса офлайн", width: 8, depth: 7, height: 10 },
@@ -55,9 +56,9 @@
             total + Math.max(0, to - Math.max(from, purchasedAt)) / 1000 * catalogById.get(id).incomePerSecond, 0);
     }
 
-    function settleRent(state, cursor, now = Date.now()) {
+    function settleRent(state, cursor, now = Date.now(), boardPass = false) {
         if (!validTime(cursor) || !validTime(now) || now <= cursor) return { cursor, reward: 0 };
-        return { cursor: now, reward: incomeBetween(state, Math.max(cursor, now - MAX_RENT_GAP_MS), now) };
+        return { cursor: now, reward: incomeBetween(state, Math.max(cursor, now - offlineRentHours(boardPass) * HOUR_MS), now) };
     }
 
     const catalogByPerk = new Map(CATALOG.map((item) => [item.perk, item]));
@@ -382,5 +383,5 @@
         return group;
     }
 
-    return Object.freeze({ CATALOG, normalizeState, nextProperty, purchase, incomePerSecond, incomeBetween, settleRent, perkRate, offlineOfficeBonus, createModel });
+    return Object.freeze({ CATALOG, normalizeState, nextProperty, purchase, incomePerSecond, incomeBetween, offlineRentHours, settleRent, perkRate, offlineOfficeBonus, createModel });
 }));

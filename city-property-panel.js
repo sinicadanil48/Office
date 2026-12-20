@@ -1,7 +1,7 @@
 (function(root){
  "use strict";
  // Controls are part of the City HUD: the main canvas remains interactive and renders every flight.
- function create({host,properties,getPortfolio,getBalance,canAccess,canBuy,buy,focus,cash}){
+ function create({host,properties,getPortfolio,getBalance,canAccess,canBuy,buy,focus,cash,hasBoardPass=()=>false}){
   const hud=document.createElement("section");
   hud.id="cityPropertyPanel";
   hud.hidden=true;
@@ -16,6 +16,7 @@
     </div>
     <div class="city-property-yield" title="Аренда начисляется и вне игры"><span>Аренда за сутки:</span> <b class="city-property-rent"></b> · <span>Окупаемость:</span> <b class="city-property-payback"></b></div>
     <div class="city-property-perk"></div>
+    <small class="city-property-offline"><span>Лимит офлайн-аренды:</span> <b class="city-property-offline-hours"></b></small>
     <button type="button" class="city-property-buy"></button>
     <span class="city-property-message" role="status" hidden></span>
    </div>`;
@@ -43,6 +44,7 @@
    put("h2",entry.name);
    put(".city-property-rent","+"+cash(entry.incomePerSecond*86400));
    put(".city-property-payback",entry.paybackDays.toLocaleString("ru-RU")+" д.");
+   put(".city-property-offline-hours",properties.offlineRentHours(hasBoardPass())+" ч.");
    put(".city-property-perk","+"+Math.round(entry.perkRate*100)+"% "+entry.perkLabel);
    put(".city-property-status",owned?"В портфеле · "+(index+1)+"/"+count:"Недвижимость · "+(index+1)+"/"+count+" · "+cash(entry.price));
    purchase.disabled=owned||shortage>0||!ready;

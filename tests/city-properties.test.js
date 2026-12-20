@@ -151,17 +151,27 @@ test("Perks start once per property at purchase; the hotel prorates only eligibl
 });
 
 
-test('Rent reaches the purchase price in two to three days including full days offline', () => {
+test("Rent repays its price after 48–72 accrued hours and caps each absence at 4h or 8h", () => {
     const start = 10 * 86400000;
-    for (const { id, price, paybackDays } of city.CATALOG) {
+    const hour = 3600000;
+    for (const { id, price, paybackDays, incomePerSecond } of city.CATALOG) {
         const { state } = city.purchase(null, id, price, start);
-        const first = city.settleRent(state, start - 1000, start + 86400000);
-        const second = city.settleRent(state, first.cursor, start + 86400000 * paybackDays);
-        assert.ok(Math.abs(first.reward + second.reward - price) < 1e-8, id);
-        assert.equal(city.settleRent(state, second.cursor, second.cursor).reward, 0);
-        assert.equal(city.settleRent(state, second.cursor, second.cursor - 3000).cursor, second.cursor);
-        assert.ok(city.settleRent(state, second.cursor, second.cursor + 60000).reward > 0);
-        const capped = city.settleRent(state, start, start + 50 * 86400000);
-        assert.ok(Math.abs(capped.reward - price * 7 / paybackDays) < 1e-8, id);
+        let cursor = start, collected = 0;
+        for (let h = 2; h <= paybackDays * 24; h += 2) {
+            const settled = city.settleRent(state, cursor, start + h * hour);
+            collected += settled.reward;
+            cursor = settled.cursor;
+        }
+        assert.ok(Math.abs(collected - price) < 1e-8, id);
+        const afterward = start + 24 * hour * paybackDays;
+        assert.equal(city.settleRent(state, cursor, afterward).reward, 0);
+        assert.equal(city.settleRent(state, cursor, afterward - 3000).cursor, cursor);
+        assert.ok(city.settleRent(state, cursor, afterward + 60000).reward > 0);
+        const free = city.settleRent(state, start, start + 3 * 86400000);
+        const paid = city.settleRent(state, start, start + 3 * 86400000, true);
+        assert.ok(Math.abs(free.reward - incomePerSecond * 4 * 3600) < 1e-8, id);
+        assert.ok(Math.abs(paid.reward - incomePerSecond * 8 * 3600) < 1e-8, id);
+        assert.equal(free.cursor, paid.cursor);
+        assert.equal(city.settleRent(state, free.cursor, paid.cursor, true).reward, 0);
     }
 });
