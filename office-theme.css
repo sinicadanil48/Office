@@ -7,6 +7,7 @@
   --ui-card:#142537;
   --ui-control:#24455c;
   --ui-border:#496983;
+  --ui-glass-line:#97c2d454;
   --ui-text:#eaf2f8;
   --ui-muted:#b4cad8;
   --ui-accent:#78ded0;
@@ -16,6 +17,9 @@
   --ui-track:#0b1929;
   --ui-glass:linear-gradient(145deg,#163247f7,#0b192bf7);
   --ui-shadow:0 6px 19px #102f4630;
+}
+body {
+  --ui-primary:linear-gradient(110deg,var(--ui-highlight),var(--ui-accent));
 }
 body.bp-active {
   --ui-scrim:#0009;
@@ -33,9 +37,9 @@ body.bp-active {
   --ui-track:#100f0e;
   --ui-glass:linear-gradient(135deg,#2c2926fc,#161618fc 82%);
   --ui-shadow:0 7px 22px #0005,inset 0 1px #ffdf9812;
-  --ui-primary:linear-gradient(110deg,var(--ui-highlight),var(--ui-accent));
+  --ui-glass-line:var(--ui-border);
   --office-glass:var(--ui-glass);
-  --office-border:1px solid var(--ui-border);
+  --office-border:1px solid var(--ui-glass-line);
   --office-surface:var(--ui-surface);
   --office-surface-raised:var(--ui-card);
   --office-line:var(--ui-border);
@@ -55,7 +59,11 @@ body.bp-active {
 @layer officeTheme {
   .hud-brand::before { content:none!important }
   .hud-brand { padding-left:0!important }
-  .hud-title { display:block; white-space:nowrap; overflow:hidden; text-overflow:ellipsis }
+  .hud-title {
+    display:block; min-width:0; color:var(--ui-muted);
+    font-size:clamp(7px,2vw,9px); line-height:1.25; letter-spacing:.04em;
+    white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+  }
   .office-main-floor-active .hud-title { display:none }
   .bp-active .hud-brand {
     display:grid!important;
@@ -63,7 +71,7 @@ body.bp-active {
     align-items:center;
     column-gap:6px;
   }
-  .bp-active .hud-title { display:none }
+  .bp-active .hud-title { grid-area:3/1/4/-1; margin-top:3px }
   /* office-scene-hud's ResizeObserver includes Telegram insets and a gap. */
   body:not(.office-main-floor-active) .modal-page:where(:not(#page-development)) { top:var(--office-row)!important }
   body:not(.office-main-floor-active) #topHud { top:calc(7px + var(--office-top))!important }
@@ -314,9 +322,38 @@ body.bp-active {
   .bp-active:not(.office-main-floor-active) #app { background:var(--ui-bg)!important }
   .bp-active .growth-more { border-color:var(--ui-border)!important }
   .bp-active .academy-chapter i { color:var(--ui-muted)!important }
+  .bp-active #towerCustomizationPanel { color:var(--ui-text)!important }
+  .bp-active .tc-meta span { background:var(--ui-soft)!important; color:var(--ui-highlight)!important }
   .bp-active .tb-mode-glow { background:var(--ui-border)!important }
   .bp-active .tb-lobby-preview-glow { background:linear-gradient(0deg,var(--ui-bg),transparent)!important }
   .bp-active #floorActions { border-radius:17px }
-  .bp-active #dealTap i { background:var(--ui-track)!important }
-  .bp-active #dealEnergy { background:var(--ui-accent)!important }
+
+}
+@layer officeTheme {
+  /* Readable compact labels in both palettes. */
+  .daily-reward-days span small { font-size:clamp(7px,2.1vw,10px)!important; letter-spacing:0!important }
+  .daily-reward-bottom span { font-size:11px!important; line-height:1.45 }
+  .daily-reward-bottom button { min-height:44px!important }
+  .daily-reward-days span { min-width:0 }
+  .business-nav { gap:6px!important; display:flex!important }
+  .business-nav button { flex:1 0 auto!important; font-size:11px!important }
+  #page-tasks .section-head { flex-wrap:wrap; row-gap:6px }
+  #page-tasks .section-head h2 { line-height:1.3!important; font-size:15px!important }
+  #page-tasks .business-offers-tools { gap:5px!important }
+  #page-tasks .panel p { font-size:11px!important; line-height:1.45!important }
+  .bp-active #hudSynergyLine span { color:var(--ui-muted)!important }
+  .bp-active #hudSynergyLine span b { color:var(--ui-highlight)!important }
+  .bp-active .nav-btn { font-size:clamp(8px,2.35vw,11px)!important }
+  .bp-active #shop .item small { font-size:11px!important; line-height:1.35!important }
+  .bp-active #page-tasks .business-nav:not(:has([aria-current=location])) button:first-child {
+    color:var(--ui-highlight)!important; background:var(--ui-soft)!important; border-color:var(--ui-accent)!important;
+  }
+}
+/* Avoid mixing outgoing and incoming palettes during navigation transitions. */
+@layer officeTheme {
+  .nav-btn,.nav-btn .ni,.nav-btn svg,.nav-btn::before,.bottom-nav,
+  .hud-stats .stat,.business-nav button,.office-team-tabs button,.growthRow,
+  .shop-category,.settings-toggle,.tc-action,.primary {
+    transition-property:transform,opacity!important;
+  }
 }

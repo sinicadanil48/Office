@@ -62,8 +62,8 @@ html body #buildPreviewBar button{min-height:44px;padding:6px!important;font-siz
  --office-bottom:calc(max(env(safe-area-inset-bottom,0px),var(--tg-safe-area-inset-bottom,0px)) + var(--tg-content-safe-area-inset-bottom,0px));
  --office-left:calc(10px + max(env(safe-area-inset-left,0px),var(--tg-safe-area-inset-left,0px)) + var(--tg-content-safe-area-inset-left,0px));
  --office-right:calc(10px + max(env(safe-area-inset-right,0px),var(--tg-safe-area-inset-right,0px)) + var(--tg-content-safe-area-inset-right,0px));
- --office-glass:linear-gradient(145deg,#163247f7,#0b192bf7);
- --office-border:1px solid #97c2d454;
+ --office-glass:var(--ui-glass,linear-gradient(145deg,#163247f7,#0b192bf7));
+ --office-border:1px solid var(--ui-glass-line,#97c2d454);
  --office-row:136px;
 }
 body.office-main-floor-active:not(.tower-overview-active) #topHud{

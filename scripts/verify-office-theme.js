@@ -12,6 +12,7 @@ function scenario(){
  // The first-run tutorial redirects back to the floor on its second animation frame.
  window.__officeTutorialTryStart=()=>{};
  $("officeGrowthSkip").click();
+ window.openArchitecture=()=>officeTowerCustomization.open();
  window.openQuick=officeOpenQuickPanel;
  window.showPage=page=>{go(page);stopThreeRenderLoop()};
  window.setPass=enabled=>{
@@ -41,6 +42,49 @@ async function run(){
 
   await page.evaluate(()=>window.verifyOffice());
   await page.waitForTimeout(600);
+  // Snapshot computed values before activation and after expiry, including
+  // Telegram's additional inset. No requests go to a membership endpoint.
+  for(const width of [320,390]){
+   await page.setViewportSize({width,height:width===320?640:844});
+   await page.evaluate(width=>{
+    document.documentElement.style.setProperty("--tg-content-safe-area-inset-top",width===320?"24px":"0px");
+    showPage("tasks");
+   },width);
+   const snapshots=[];
+   for(const enabled of [false,true,false]){
+    const sample=await page.evaluate(async enabled=>{
+     setPass(enabled);
+     await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+     const el=sel=>document.querySelector(sel);
+     const rect=sel=>el(sel).getBoundingClientRect();
+     const page=el("#page-tasks");
+     const title=el(".hud-title");
+     const surfaces=["#topHud","#income","#hudSynergyLine span",".nav-btn.active","#page-tasks",".business-nav button",".business-stack .panel"];
+     return {
+      enabled:document.body.classList.contains("bp-active"),
+      gap:rect("#page-tasks .section-head h2").top-rect("#topHud").bottom,
+      titleHeight:title.offsetHeight,overflow:page.scrollWidth-page.clientWidth,
+      palette:surfaces.map(sel=>{
+       const style=getComputedStyle(el(sel));
+       return [style.background,style.color,style.borderColor].join("|");
+      })
+     };
+    },enabled);
+    assert.equal(sample.enabled,enabled);
+    assert.ok(sample.gap>0&&sample.titleHeight>0&&sample.titleHeight<20,JSON.stringify(sample));
+    assert.ok(sample.overflow<=1,"Tasks overflow "+sample.overflow);
+    snapshots.push(sample.palette);
+    if(process.env.THEME_SHOTS)await page.screenshot({path:path.join(process.env.THEME_SHOTS,'tasks-'+width+'-'+enabled+'.png')});
+   }
+   assert.deepEqual(snapshots[0],snapshots[2]);
+   assert.ok(snapshots[0].every((paint,index)=>paint!==snapshots[1][index]),"Unchanged premium surface");
+  }
+  await page.evaluate(()=>setPass(true));
+  const tabs=page.locator("#page-tasks .business-nav button");
+  assert.equal(await tabs.first().evaluate(el=>getComputedStyle(el).color),"rgb(246, 213, 141)");
+  await tabs.nth(1).evaluate(el=>el.click());
+  assert.equal(await tabs.nth(1).evaluate(el=>getComputedStyle(el).color),"rgb(33, 25, 12)");
+  await tabs.first().evaluate(el=>el.click());
   for(const name of ["tasks","office","top","settings","floor"]){
    const info=await page.evaluate(async name=>{
     showPage(name);
@@ -62,6 +106,29 @@ async function run(){
    const button=page.locator(selector).first();
    assert.ok(await button.isVisible(),kind);
    assert.equal(await button.evaluate(el=>getComputedStyle(el).color),"rgb(33, 25, 12)");
+  }
+  assert.ok(!await page.locator("#officePageCoach").isVisible());
+  await page.evaluate(()=>showPage("development"));
+  assert.ok(await page.locator(".growthRow").first().isVisible());
+  assert.equal(await page.locator(".growthRow.unlocked em").first().evaluate(el=>getComputedStyle(el).color),"rgb(246, 213, 141)");
+  await page.evaluate(()=>showPage("floor"));
+  await page.locator("#towerOverviewNavButton").evaluate(el=>el.click());
+  await page.evaluate(()=>openArchitecture());
+  const chip=page.locator(".tc-meta span").first();
+  assert.ok(await chip.isVisible());
+  assert.equal(await chip.evaluate(el=>getComputedStyle(el).backgroundColor),"rgb(64, 51, 33)");
+  const palette=await page.evaluate(()=>{
+   const style=getComputedStyle(document.body);
+   return Object.fromEntries(["text","muted","accent","ink","control","highlight","soft"].map(key=>[key,style.getPropertyValue("--ui-"+key).trim()]));
+  });
+  const luminance=hex=>hex.slice(1).match(/../g).reduce((sum,part,index)=>{
+   const c=parseInt(part,16)/255;
+   return sum+[.2126,.7152,.0722][index]*(c<=.04045?c/12.92:((c+.055)/1.055)**2.4);
+  },0);
+  for(const [light,dark] of [["text","control"],["muted","soft"],["highlight","soft"],["accent","ink"]]){
+   const ratio=(luminance(palette[light])+.05)/(luminance(palette[dark])+.05);
+   assert.ok(ratio>=4.5,light+" on "+dark);
+   console.log(light,dark,ratio.toFixed(2));
   }
   assert.deepEqual(errors,[]);
  }finally{await browser.close()}
