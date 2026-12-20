@@ -1,7 +1,5 @@
-html body [data-reward][hidden],#boostCenter[hidden],#boostClock[hidden],#vipHint[hidden]{display:none!important}
-#boostCenter{border-top:1px solid #486077;padding-top:12px;margin:12px 0;color:#ffdd91}
-#boostCenter small{display:block;color:#a6cece;margin:5px 0}
-#dealPanel #boostCenter button,[data-reward],#gapOffer button{
+html body [data-reward][hidden],#bonusDrop[hidden],#boostClock[hidden],#vipHint[hidden]{display:none!important}
+[data-reward],#gapOffer button{
  font:700 13px/1.3 system-ui;min-height:44px;background:#124942;color:#b6ffeb;
  border:1px solid #43897e;border-radius:12px;padding:8px 12px;cursor:pointer}
 [data-reward]:disabled{opacity:.6}
@@ -17,5 +15,11 @@ html body [data-reward][hidden],#boostCenter[hidden],#boostClock[hidden],#vipHin
 #vipHint button{padding:4px 7px;border:0;font:inherit;color:inherit;background:transparent;min-height:38px;cursor:pointer}
 #vipHint #vipDouble{color:#15201c;background:#ffdd7d;border-radius:12px;min-height:40px}
 #repairCoachAd{display:block;width:100%;margin-top:7px;pointer-events:auto}
-#spendingCoupon{background:#102332;color:#b6ffeb;border:1px solid #43897e;border-radius:16px}
-#spendingCoupon::backdrop{background:#04142299}
+#bonusDrop{position:fixed;top:calc(var(--office-nav-bottom,170px) + 10px);right:max(12px,env(safe-area-inset-right));z-index:32;
+ display:grid;text-align:left;gap:3px;padding:10px 15px;border:1px solid #8cebc9;border-radius:20px;
+ color:#f4fffb;background:linear-gradient(115deg,#124d4c,#102b38);box-shadow:0 6px 20px #021d2c50;
+ font:750 13px/1.3 system-ui;cursor:pointer;animation:dropVisit 25s ease both}
+#bonusDrop small{font-size:11px;color:#a6f1dc}
+@keyframes dropVisit{0%,100%{opacity:0;transform:translateY(-7px)}2%,98%{opacity:1;transform:none}}
+@media(prefers-reduced-motion:reduce){#bonusDrop{animation:none}}
+body:not(.office-main-floor-active) #bonusDrop,body.tower-overview-active #bonusDrop,body.tower-battle-open #bonusDrop{display:none!important}

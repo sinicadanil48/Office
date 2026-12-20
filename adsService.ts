@@ -1,7 +1,7 @@
-type Placement = "offline"|"turbo"|"profit"|"vip"|"gap"|"repair"|"discount";
+type Placement = "offline"|"turbo"|"profit"|"vip"|"gap"|"repair";
 type Reply = {
  status:string; id?:string; placement?:Placement; remaining:number; now:string;
- turbo:string|null; profit:string|null; retry:string|null; coupon:string|null;
+ turbo:string|null; profit:string|null; retry:string|null;
 };
 type AdController = {show():Promise<{done?:boolean}|void>};
 interface Window {
@@ -14,7 +14,7 @@ function createAds() {
  const block=config?.blockId||"66572";
  const endpoint="https://lptshcqnuqfdrrffiwat.supabase.co/functions/v1/adsgram-reward";
  let initData="",controller:AdController|undefined,locked=false,ready=false;
- let remaining=0,coupon:string|null=null;
+ let remaining=0;
  const deadlines={turbo:0,profit:0,retry:0};
  const left=(key:keyof typeof deadlines)=>Math.max(0,Math.ceil((deadlines[key]-performance.now())/1000));
  const notify=()=>window.dispatchEvent(new Event("office-ads"));
@@ -27,7 +27,7 @@ function createAds() {
    const r:Reply=await res.json();
    if(r.status==="disabled"){ready=false;throw Error("Реклама пока недоступна");}
    if(!Number.isInteger(r.remaining)||!Number.isFinite(Date.parse(r.now)))throw Error("Нет подтверждения сервера");
-   ready=true;remaining=r.remaining;coupon=r.coupon;
+   ready=true;remaining=r.remaining;
    for(const k of ["turbo","profit","retry"] as const){
     const end=r[k];
     deadlines[k]=end?performance.now()+Date.parse(end)-Date.parse(r.now):0;
@@ -64,13 +64,7 @@ function createAds() {
    locked=false;notify();
   }
  }
- async function spend(token:string){
-  if(locked||token!==coupon)return false;
-  locked=true;notify();
-  try{return (await request("consume",undefined,token)).status==="spent";}
-  catch{return false;}finally{locked=false;notify();}
- }
- return {showRewardedAd,spend,refresh,left,get busy(){return locked;},get ready(){return ready&&!!window.Adsgram;},
-  get remaining(){return remaining;},get coupon(){return coupon;}};
+ return {showRewardedAd,refresh,left,get busy(){return locked;},get ready(){return ready&&!!window.Adsgram;},
+  get remaining(){return remaining;},};
 }
 window.OfficeAds=createAds();

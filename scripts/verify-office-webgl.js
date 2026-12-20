@@ -50,16 +50,16 @@ async function scenario(){
  last=performance.now();
  $("officeGrowthSkip").click();
  // Only replace the transport in this isolated page. No impressions or player accounts.
- let coupon=null,spent=0;
+
+ window.__officePlayerReady=true;window.__officeCloudRestorePending=false;
  const timers={};
- Object.defineProperties(ads,{coupon:{get:()=>coupon},ready:{value:true},remaining:{value:8}});
+ Object.defineProperties(ads,{ready:{value:true},remaining:{value:8}});
  ads.left=key=>timers[key]||0;
- ads.spend=async token=>{if(!coupon||token!==coupon)return false;coupon=null;spent++;return true;};
- ads.showRewardedAd=async key=>{if(key==="discount")coupon="single";timers[key]=key==="turbo"?60:300;};
+ ads.showRewardedAd=async key=>{timers[key]=key==="turbo"?60:300;};
  const normal=dealQuote(deals.normalize(state.clicker)).normal;
- await $("turboAd").onclick();
+ dropAt=0;updateBonusDrop();if(bonusDrop.hidden)throw Error("missing capsule");await bonusDrop.onclick();
  if(dealQuote(deals.normalize(state.clicker)).normal!==normal*2)throw Error("turbo");
- await $("profitAd").onclick();
+ dropAt=0;updateBonusDrop();await bonusDrop.onclick();
  const base=state.balance;
  last=performance.now();
  for(let i=0;i<4;i++){clearTimeout(gameFrameId);tick(last+250);}
@@ -92,19 +92,10 @@ async function scenario(){
  }finally{window.confirm=oldConfirm}
  const [first,second]=state.layout;
  sysadminSetBroken(first,true);sysadminSetBroken(second,true);
- await $("repairAd").onclick();
+ if($("repairCoachAd").hidden)throw Error("missing repair");
+ await $("repairCoachAd").onclick();
  if(sysadminIsBroken(first)||sysadminIsBroken(second)||repairPins.size)throw Error("repair all");
  sysadminNextBreakAt=Infinity;
- await $("discountAd").onclick();
- const full=companyUpgradeCost("desk",1);
- showUpgradeCard(0);
- state.balance=0;await $("upgradeObject").onclick();
- if(!coupon||spent||first.level!==1)throw Error("coupon lost");
- state.balance=1e7;await $("upgradeObject").onclick();
- if(coupon||spent!==1||first.level!==2||state.balance!==1e7-Math.ceil(full*.85))throw Error("coupon purchase");
- const after=state.balance;
- showUpgradeCard(1);await $("upgradeObject").onclick();
- if(spent!==1||state.balance!==after-full)throw Error("coupon reused");
  state.layout=[obj('desk',1,1),obj('coffee',3,1)];
  rebuildThreeScene();resizeThree();capture('garage');
  for(let i=0;i<2;i++){
@@ -119,6 +110,7 @@ async function scenario(){
  if(activeFloorId!==1)throw Error("focus floor");
  const admin=sysadminControllers.get(floorLayouts[1][2]),pc=floorLayouts[1][0];
  pc.level=6;sysadminSetBroken(pc,true);
+ if(!$("repairCoachAd").hidden||canOfferRepair())throw Error("repair with admin");
  if(admin?.chooseBroken()!==pc)throw Error("high level repair");
  renderThreeScene();
  if(!repairPins.has(pc))throw Error("office marker");

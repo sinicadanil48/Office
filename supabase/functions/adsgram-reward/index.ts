@@ -83,7 +83,7 @@ Deno.serve(async (req: Request) => {
     const params = new URL(req.url).searchParams;
     const body = callback ? {} : await req.json();
     const action = callback ? "callback" : body.action;
-    if (!callback && !["status","begin","cancel","claim","consume"].includes(action)) return json({},400);
+    if (!callback && !["status","begin","cancel","claim"].includes(action)) return json({},400);
     const uid = callback ? Number(params.get("userid")) :
       Number((await verifyTelegram(body.initData, Deno.env.get("TELEGRAM_BOT_TOKEN") || "")).id);
     if (!Number.isSafeInteger(uid) || uid<=0) return json({},400);
