@@ -187,6 +187,12 @@
     return [-dir[1], dir[0]];
   }
 
+  // The procedural rigs face local +Z; steering may accept a different step than the target heading.
+  function walkingYaw(fromX, fromZ, toX, toZ, fallback = 0) {
+    const dx = toX - fromX, dz = toZ - fromZ;
+    return Math.abs(dx) + Math.abs(dz) > 1e-7 ? Math.atan2(dx, dz) : fallback;
+  }
+
   function rotateAngleShort(current, target, maxStep) {
     let delta = target - current;
     while (delta > Math.PI) delta -= Math.PI * 2;
@@ -1301,9 +1307,7 @@
 
       const dirX = dx / dist;
       const dirZ = dz / dist;
-      const desiredYaw = Math.atan2(dirX, dirZ);
       const maxStep = Math.min(dist, speed * clampedDt);
-      const nextYaw = rotateAngleShort(actor.yaw ?? desiredYaw, desiredYaw, 10.5 * clampedDt);
 
       const allowOwn = actor.allowOwnObject ? actor.ownObject : null;
       const ignoreObjects = actor.ignoreObjects || (allowOwn ? [allowOwn] : null);
@@ -1374,7 +1378,7 @@
         return {
           moveX: primaryX,
           moveZ: primaryZ,
-          yaw: nextYaw,
+          yaw: walkingYaw(ax,az,primaryX,primaryZ,actor.yaw),
           state: "walk",
           yielded: false,
           blocked: false,
@@ -1396,7 +1400,7 @@
               return {
                 moveX: backX,
                 moveZ: backZ,
-                yaw: nextYaw,
+                yaw: walkingYaw(ax,az,backX,backZ,actor.yaw),
                 state: "walk",
                 yielded: true,
                 blocked: false,
@@ -1432,11 +1436,10 @@
         const candX = ax + sx * maxStep * scale;
         const candZ = az + sz * maxStep * scale;
         if (canStepTo(candX, candZ)) {
-          const steerYaw = rotateAngleShort(actor.yaw ?? desiredYaw, Math.atan2(sx, sz), 10.5 * clampedDt);
           return {
             moveX: candX,
             moveZ: candZ,
-            yaw: steerYaw,
+            yaw: walkingYaw(ax,az,candX,candZ,actor.yaw),
             state: "walk",
             yielded: true,
             blocked: false,
@@ -1449,21 +1452,22 @@
         if (Math.abs(dirX) > 0.15) {
           const sx = ax + Math.sign(dirX) * maxStep * 0.75;
           if (canStepTo(sx, az)) {
-            return { moveX: sx, moveZ: az, yaw: nextYaw, state: "walk", yielded: true, blocked: false };
+            return { moveX: sx, moveZ: az, yaw: walkingYaw(ax,az,sx,az,actor.yaw), state: "walk", yielded: true, blocked: false };
           }
         }
         if (Math.abs(dirZ) > 0.15) {
           const sz = az + Math.sign(dirZ) * maxStep * 0.75;
           if (canStepTo(ax, sz)) {
-            return { moveX: ax, moveZ: sz, yaw: nextYaw, state: "walk", yielded: true, blocked: false };
+            return { moveX: ax, moveZ: sz, yaw: walkingYaw(ax,az,ax,sz,actor.yaw), state: "walk", yielded: true, blocked: false };
           }
         }
       }
 
+      const desiredYaw = Math.atan2(dirX, dirZ);
       return {
         moveX: ax,
         moveZ: az,
-        yaw: nextYaw,
+        yaw: rotateAngleShort(actor.yaw ?? desiredYaw, desiredYaw, 10.5 * clampedDt),
         state: "idle",
         yielded: shouldYieldToHeadOn,
         blocked: true,
@@ -1598,6 +1602,7 @@
     getObjectKey,
     rotateDir,
     rotateAngleShort,
+    walkingYaw,
     NavWorld,
     SmartObjectManager,
     CooperativeSteerer,

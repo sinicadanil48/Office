@@ -948,3 +948,64 @@ test("Seat access picks a clear alternate without clipping through a neighboring
   const smart=new SmartObjectManager(new NavWorld({gridSize:8,floorOffset:0,layout}));
   assert.deepEqual(smart.getSeatAccessWorld(obj,{x:2.19,z:2.5}),[]);
 });
+
+test("every accepted office steering branch faces its actual motion, not the requested destination", () => {
+  const virtual = (predicate) => ({
+    isPointWalkableWorld:predicate,
+    wallClearWorld:()=>true,
+    toLocal:(x,z)=>({x,z}),
+    pointToSubcell:()=>({ix:0,iz:0}),
+    doorGrid:[0],dim:1,doors:[]
+  });
+  const door=new NavWorld({gridSize:5,floorOffset:0,layout:[
+    {type:"wall_door",x:2,y:2,rot:0}
+  ]});
+  const normal={id:"employee",x:2.5,z:2.5,priority:1,radius:.11,speed:.9,active:true};
+  const courtesy={...normal,z:2.07};
+  const blockers=[{...normal,id:"courtesy-priority",z:1.75,priority:4}];
+  const direct=new CooperativeSteerer(virtual(()=>true));
+  const courtesySteerer=new CooperativeSteerer(door);
+  const fan=new CooperativeSteerer(virtual((_x,z)=>z>2.506));
+  const slide=new CooperativeSteerer(virtual((x,z)=>x>2.5&&Math.abs(z-2.5)<1e-8));
+  const cases=[
+    ["direct",direct,normal,[],{x:1.0,z:2.5},(r)=>!r.yielded],
+    ["door courtesy",courtesySteerer,courtesy,blockers,{x:2.5,z:1.5},(r)=>r.moveZ>courtesy.z],
+    ["fan dodge",fan,normal,[],{x:4,z:2.5},(r)=>r.moveZ>normal.z&&r.moveX>normal.x&&r.yielded],
+    ["axis slide",slide,normal,[],{x:4,z:4},(r)=>r.moveX>normal.x&&r.moveZ===normal.z&&r.yielded]
+  ];
+  for (const [label,steerer,actor,others,target,branch] of cases){
+    let motion=null;
+    for(const yaw of [0,Math.PI/2,Math.PI,-Math.PI/2]){
+      const r=steerer.computeStep({...actor,yaw},others,target,.04);
+      assert.equal(r.state,"walk",label);
+      assert.ok(branch(r),label+" exercised expected branch");
+      const dx=r.moveX-actor.x,dz=r.moveZ-actor.z,len=Math.hypot(dx,dz);
+      const forwardDot=(Math.sin(r.yaw)*dx+Math.cos(r.yaw)*dz)/len;
+      assert.ok(forwardDot>1-1e-10,label+" faces accepted motion, dot "+forwardDot);
+      const signature=[r.moveX,r.moveZ,r.yielded,r.blocked];
+      if(motion)assert.deepEqual(signature,motion,label+" path is independent of visual facing");
+      else motion=signature;
+    }
+  }
+  assert.equal(OfficeNavigation.walkingYaw(2,2,2,2,1.3),1.3,"idle actors preserve their facing");
+});
+
+test("dismounting a turned chair cannot preserve hidden Euler pitch and roll during walking", () => {
+  const THREE=require("three"),vm=require("node:vm"),fs=require("node:fs");
+  const source=fs.readFileSync(require("node:path").join(__dirname,"..","index.html"),"utf8");
+  const begin=source.indexOf("function officeFaceAcceptedStep("),end=source.indexOf("function officeSeatStep(",begin);
+  const face=vm.runInNewContext(source.slice(begin,end)+"\nofficeFaceAcceptedStep",{window:{OfficeNavigation}});
+  const scene=new THREE.Scene(),desk=new THREE.Group(),actor=new THREE.Group();
+  scene.add(desk);desk.add(actor);actor.rotation.y=Math.PI;
+  scene.attach(actor);
+  assert.ok(Math.abs(actor.rotation.x)>3 && Math.abs(actor.rotation.z)>3,"Three represents the detached half-turn on X/Z");
+  const before=actor.rotation.toArray();
+  face(actor,0,0);
+  assert.deepEqual(actor.rotation.toArray(),before,"no displacement must not overwrite the stationary pose");
+  face(actor,0,.03);
+  const forward=actor.getWorldDirection(new THREE.Vector3());
+  assert.ok(forward.z>1-1e-10,"the visible rig must face +Z after exiting towards +Z");
+  assert.equal(actor.rotation.x,0);
+  assert.equal(actor.rotation.z,0);
+  assert.deepEqual(actor.position.toArray(),[0,0,0],"the visual correction never moves the actor");
+});
