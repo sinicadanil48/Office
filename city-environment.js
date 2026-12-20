@@ -1616,9 +1616,24 @@
         yaw: (spec.rotationY || 0) + (spec.viewAngle || 0)
       } });
     }
+    let investigationSite = null, investigationSpec = null;
+    if (options.investigationModels) {
+      // Replace one ordinary parcel, leaving roads and the real-estate catalog untouched.
+      investigationSpec = specs.find(spec => spec.label === "STUDIO");
+      const models = options.investigationModels, art = models.createExterior(THREE);
+      if (investigationSpec && art) {
+        const { x, z, width, depth } = investigationSpec, dims = models.EXTERIOR_SIZE;
+        const scale = Math.min((width-.16)/dims.width,(depth-.16)/dims.depth);
+        const yaw = Math.PI;
+        art.position.set(x,-.12,z);art.rotation.y=yaw;art.scale.setScalar(scale);group.add(art);
+        const pickMeshes=[];
+        art.traverse(node=>{if(node.isMesh){node.userData.cityPropertyId="investigation";pickMeshes.push(node);}});
+        investigationSite={id:"investigation",pickMeshes,framing:{x,z,width:dims.width*scale,depth:dims.depth*scale,height:dims.height*scale,yaw:yaw+.22}};
+      }
+    }
     const marketIds = new Set(propertySites.map(site => site.id));
-    var buildingBatchMetrics = addCityBuildingsBatched(THREE, group, specs.filter(spec => !marketIds.has(spec.propertyId)), shared, mobile);
-    buildingBatchMetrics.count += propertySites.length;
+    var buildingBatchMetrics = addCityBuildingsBatched(THREE, group, specs.filter(spec => !marketIds.has(spec.propertyId) && !(investigationSite&&spec===investigationSpec)), shared, mobile);
+    buildingBatchMetrics.count += propertySites.length + Number(!!investigationSite);
     // Fixed perimeter of the existing connected street grid; used for future in-bounds additions.
     var streetGridHalfWidth = Math.max(roadLength, districtRoadWidth) / 2 + roadWidth / 2;
     var streetGridBounds = {
@@ -1899,7 +1914,7 @@
     group.userData.transitBusCount = 2;
     group.userData.pedestrianCount = 22;
     return {
-      group: group, update: updateCityTraffic, prepareRender: prepareRender, restoreShadowCasters, propertySites, roadZ: roadZ, roadLength: roadLength,
+      group: group, update: updateCityTraffic, prepareRender: prepareRender, restoreShadowCasters, propertySites, investigationSite, roadZ: roadZ, roadLength: roadLength,
       siteWidth: siteWidth, sideRoadX: sideRoadX, outerSideRoadX: outerSideRoadX,
       backRoadZ: backRoadZ, farRoadZ: farRoadZ, frontRoadZ: frontRoadZ,
       outerRoadZ: outerRoadZ, buildingCount: buildingBatchMetrics.count,
