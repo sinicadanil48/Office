@@ -84,7 +84,7 @@ jobs:
       - name: Building floors tests
         run: node tests/building-floors.test.js
       - name: Office gameplay and save-recovery regressions
-        run: node --test tests/office-save-recovery.test.js tests/office-tycoon-overhaul.test.js tests/office-ui-fixes.test.js
+        run: node --test tests/office-save-recovery.test.js tests/office-tycoon-overhaul.test.js tests/office-ui-fixes.test.js tests/office-empire-hud.test.js tests/office-systems.test.js
       - name: Board Pass battle nameplate tests
         run: node --test tests/tower-battle-board.test.js
       - name: Tower battle tests

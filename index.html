@@ -1110,7 +1110,10 @@ body.tower-overview-active #threeRoom{z-index:40!important;display:block!importa
 </head>
 <body><div id="boardStartupCover" role="status" hidden>Загружаем офис…</div><script>window.OfficeBoard?.firstPaint?.();</script><button id="officeTools" type="button" aria-controls="officeQuickActions" aria-expanded="false" aria-label="Быстрые действия"></button>
 <button type="button" id="officeZoom" aria-label="Приблизить сотрудников" aria-pressed="false"></button>
-<div id="officeFloatingRewards" class="office-floating-rewards" aria-hidden="true"></div><div class="top-hud glass" id="topHud"><div class="hud-head"><div class="hud-brand"><span class="hud-title">КОРПОРАТИВНЫЙ НЕБОСКРЁБ</span><i id="boardAvatar" aria-hidden="true"></i><em id="boardLabel">BOARD</em><b id="hudPlayer">Директор</b></div><div class="hud-floor" id="hudFloor">ВАШ ОФИС · ГАРАЖ · 5×5</div><button id="towerOverviewOpen" type="button" aria-label="Показать гараж" hidden>🚗 Гараж</button><button id="devButton" type="button" aria-label="Открыть режим разработчика">🛠 Dev</button></div><div class="hud-stats" id="hudStats"></div><div class="hud-synergy-line" id="hudSynergyLine" role="button" aria-label="Уют и сеты этажа" tabindex="0">Комфорт 0% · Синергия +0% · Среда: Стартовый минимум</div><div class="goal-line" id="directorGoal"><div class="goal-copy"><b>Цель директора</b> · Развивайте этаж<div class="goal-progress"><i id="goalFill"></i></div></div><button id="goalToggle" type="button">Цель</button></div></div><div class="floor-actions" id="floorActions"><button class="build" id="openShop">🔨 Строить</button><button id="moveBtn">↔ Переместить</button><button id="quickSell">💰 Продать</button><button id="dealTap" type="button" aria-label="Заключить сделку"><strong>Сделка</strong><small id="dealAmount"></small><i><em id="dealEnergy"></em></i></button><button type="button" id="dealUp" aria-label="Улучшения сделки">⚡</button></div>
+<div id="officeFloatingRewards" class="office-floating-rewards" aria-hidden="true"></div><div class="top-hud glass" id="topHud"><div class="hud-head"><div class="hud-brand"><span class="hud-title">КОРПОРАТИВНЫЙ НЕБОСКРЁБ</span><i id="boardAvatar" aria-hidden="true"></i><em id="boardLabel">BOARD</em><b id="hudPlayer">Директор</b></div><div class="hud-floor" id="hudFloor">ВАШ ОФИС · ГАРАЖ · 5×5</div><button id="towerOverviewOpen" type="button" aria-label="Показать гараж" hidden>🚗 Гараж</button><button id="devButton" type="button" aria-label="Открыть режим разработчика">🛠 Dev</button></div><div class="hud-stats" id="hudStats"></div><div class="hud-synergy-line" id="hudSynergyLine" role="button" aria-label="Уют и сеты этажа" tabindex="0">Комфорт 0% · Синергия +0% · Среда: Стартовый минимум</div><div class="goal-line" id="directorGoal"><div class="goal-copy"><b>Цель директора</b> · Развивайте этаж<div class="goal-progress"><i id="goalFill"></i></div></div><button id="goalToggle" type="button">Цель</button></div><div id="officeEmpireHud" aria-label="Путь к бизнес-империи">
+ <button id="officeEmpireNext" type="button" aria-describedby="officeEmpireStep"><span>Путь к бизнес-империи</span><strong id="officeEmpireStep">Запусти первое рабочее место</strong></button>
+ <button id="officeEmpireMap" type="button" aria-label="Открыть весь путь к бизнес-империи"><span id="officeEmpireCount">0 / 17</span><span aria-hidden="true">›</span></button>
+</div></div><div class="floor-actions" id="floorActions"><button class="build" id="openShop">🔨 Строить</button><button id="moveBtn">↔ Переместить</button><button id="quickSell">💰 Продать</button><button id="dealTap" type="button" aria-label="Заключить сделку"><strong>Сделка</strong><small id="dealAmount"></small><i><em id="dealEnergy"></em></i></button><button type="button" id="dealUp" aria-label="Улучшения сделки">⚡</button></div>
 <button type="button" id="boardOpen" aria-label="Board Pass · Совет директоров"></button>
 <dialog id="boardCard" aria-label="Совет директоров"></dialog>
 <button type="button" id="bonusDrop" hidden><span></span><small></small></button>
@@ -2757,8 +2760,17 @@ function academyGoTo(action,node,type,tab,subsection){
   setTimeout(()=>{if(clanTab)officeClanUI?.setTab(endgameTab==="map"||endgameTab==="districts"?"districts":"overview");else officeEndgameUI?.setTab("ipo");$(clanTab?"officeEndgameClan":"officeEndgameIpo")?.scrollIntoView?.({block:"start",behavior:"smooth"});},90);
  }
 }
+let officeEmpireNextTask=null;
+function officeRenderEmpireHud(active,done,total){
+ officeEmpireNextTask=active||null;
+ const step=$("officeEmpireStep"),count=$("officeEmpireCount");
+ const title=active?.title||"Все цели выполнены",text=done+" / "+total;
+ if(step&&step.textContent!==title)step.textContent=title;
+ if(count&&count.textContent!==text)count.textContent=text;
+}
 function renderAcademy(){
- const root=$("directorAcademy");if(!root)return;
+ const summaryOnly=arguments[0]===true;
+ const root=$("directorAcademy");if(!root||state.viewing)return;
  const objects=companyAllObjects(),progress=Array.isArray(state.developmentProgress)?state.developmentProgress:[];
  const completedContracts=Math.max(0,Number(state.businessBonus?.completed)||0);
  const towerProgress=OfficeBuildingFloors.towerProgress(buildingFloors);
@@ -2807,6 +2819,8 @@ function renderAcademy(){
  }
  if(campaignChanged)save();
  const doneCount=tasks.filter(task=>task.done).length,activeIndex=tasks.findIndex(task=>!task.done),active=tasks[activeIndex];
+ officeRenderEmpireHud(active,doneCount,tasks.length);
+ if(summaryOnly)return;
  const signature=[tasks.map(task=>task.done?"1":"0").join(""),activeIndex,Math.floor(state.balance/5000),Math.floor(towerProgress.built),floorTier,completedContracts,deskCount,battle.wins,ownedDistricts].join(":");
  if(root.dataset.signature===signature)return;
  root.dataset.signature=signature;
@@ -2851,6 +2865,18 @@ function renderAcademy(){
 }
 if(!window.__officeAcademyClickBound){
  window.__officeAcademyClickBound=true;
+ const openEmpireMap=()=>{
+  if(state.viewing||playerLoading)return;
+  go("office");
+  $("directorAcademy")?.scrollIntoView?.({block:"start",behavior:officeSettings?.reduceMotion?"instant":"smooth"});
+ };
+ $("officeEmpireMap")?.addEventListener("click",openEmpireMap);
+ $("officeEmpireNext")?.addEventListener("click",()=>{
+  if(state.viewing||playerLoading)return;
+  const task=officeEmpireNextTask;
+  if(task)academyGoTo(task.action,task.node,task.type,task.tab,task.subsection);
+  else openEmpireMap();
+ });
  $("directorAcademy")?.addEventListener("click",event=>{const button=event.target.closest("[data-academy-action]");if(button)academyGoTo(button.dataset.academyAction,button.dataset.academyNode,button.dataset.academyType,button.dataset.academyTab,button.dataset.academySubsection);});
 }
 function updateBuildingFloorUI(){
@@ -3355,7 +3381,7 @@ $("objectCount").textContent=companyObjectCount();$("cabIncome").textContent=mon
  const hud=$("hudFloor"),title=(state.viewing?"Осмотр":"Ваш офис")+" · "+floorText+" · "+(hudGridSize*2)+"×"+(hudGridSize*2)+" · ЭТАЖЕЙ БАШНИ: "+towerProgress.built+" / "+towerProgress.max;
  hud.textContent=floorText+" · "+(hudGridSize*2)+"×"+(hudGridSize*2);hud.title=title;hud.setAttribute("aria-label",title);
  const towerButton=$("towerOverviewOpen");if(towerButton){const hasOfficeFloors=officeFloorCount>0;towerButton.textContent=hasOfficeFloors?"🏙 Башня":"🚗 Гараж";towerButton.setAttribute("aria-label",hasOfficeFloors?"Показать небоскрёб":"Показать гараж");}updateExpansionUI();updateBuildingFloorUI();if(devUnlocked&&$("devModal")?.classList.contains("show"))updateDevPanel();const nextDirectorGoal=DEVELOPMENT_NODES.find(n=>developmentNodeState(n)==="available");const goalCopy=$("directorGoal").querySelector(".goal-copy");if(goalCopy){goalCopy.querySelector("b").textContent=nextDirectorGoal?"Цель директора · "+nextDirectorGoal.title:"Цель директора";goalCopy.querySelector(".goal-progress").setAttribute("aria-label",nextDirectorGoal?nextDirectorGoal.desc:"Развитие завершено");}const developmentProgressCount=(state.developmentProgress||[]).length,developmentProgressTotal=Math.max(1,DEVELOPMENT_NODES.length);$("goalFill").style.width=Math.min(100,developmentProgressCount/developmentProgressTotal*100)+"%";
- $("sellBtn").classList.toggle("active",state.sellMode);$("quickSell").classList.toggle("active",state.sellMode);$("moveBtn").classList.toggle("active",moveMode);refreshShopLockOverlays();updateLiveShopChips();const synEl=$("hudSynergyLine");if(synEl){const syn=activeFloorSynergySummary();synEl.innerHTML='<span>Уют <b>'+syn.comfort.score+'/100</b></span><span>Сеты <b>'+syn.comfort.setCount+'/3</b></span><span>Бонус <b>+'+syn.totalPct+'%</b></span>';}if($("page-office")?.classList.contains("active"))renderAcademy();
+ $("sellBtn").classList.toggle("active",state.sellMode);$("quickSell").classList.toggle("active",state.sellMode);$("moveBtn").classList.toggle("active",moveMode);refreshShopLockOverlays();updateLiveShopChips();const synEl=$("hudSynergyLine");if(synEl){const syn=activeFloorSynergySummary();synEl.innerHTML='<span>Уют <b>'+syn.comfort.score+'/100</b></span><span>Сеты <b>'+syn.comfort.setCount+'/3</b></span><span>Бонус <b>+'+syn.totalPct+'%</b></span>';}if($("page-office")?.classList.contains("active"))renderAcademy();else if(floorPageActive&&!state.viewing&&!playerLoading)renderAcademy(true);
 }
 
 // Three.js scene: orthographic 2:1 isometric view. The legacy canvas remains a transparent
@@ -8999,7 +9025,7 @@ function go(page){
  setNavMore(false);
  $("floorActions").style.display=page==="floor"&&!buildPreviewState?"flex":"none";
  floorPageActive=page==="floor";updateBuildingFloorUI();
- if(page==="floor"){closeShop();draw();}
+ if(page==="floor"){closeShop();if(!state.viewing&&!playerLoading)renderAcademy(true);draw();}
  if(floorPageActive||towerOverviewActive)requestThreeRender();else stopThreeRenderLoop();
  window.__officeShowPageCoach?.(page);
  if(page==="tasks"){businessSelectView("businessActive");businessRender();}
@@ -13862,6 +13888,24 @@ html body #app #page-development.active #growthList #devMapDetail{position:stati
 #page-clan #officeEndgameClan .eg-clan-shell [data-eg-leave]{color:#ffb6ab!important;border-color:#804546!important}
 #page-clan #officeEndgameClan .eg-clan-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 #page-clan #officeEndgameClan #egDonateForm{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,1fr) auto}
+</style>
+<style id="office-empire-hud-style">
+@layer officeTheme {
+ #officeEmpireHud{display:none!important}
+ body.office-main-floor-active:not(.office-guest-readonly):not(.tower-overview-active):not(.tower-battle-open) #topHud #officeEmpireHud{
+  display:grid!important;grid-column:1/-1;grid-template-columns:minmax(0,1fr) auto;gap:4px;
+  min-width:0;border:1px solid var(--ui-border,#496983);border-radius:11px;background:var(--ui-surface,#142537);color:var(--ui-text,#eaf2f8);
+ }
+ #officeEmpireHud button{pointer-events:auto!important;appearance:none;min-height:44px;min-width:0;margin:0;padding:4px 8px;border:0;border-radius:10px;background:transparent;color:inherit;text-align:left;cursor:pointer}
+ #officeEmpireHud button:focus-visible{outline:2px solid var(--ui-highlight);outline-offset:-2px}
+ #officeEmpireNext{display:grid;align-content:center;gap:2px}
+ #officeEmpireNext span,#officeEmpireNext strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;line-height:1.15}
+ #officeEmpireNext span{font-size:9px;color:var(--ui-muted)}
+ #officeEmpireNext strong{font-size:clamp(10px,2.9vw,13px);color:var(--ui-text);font-weight:750}
+ #officeEmpireMap{display:flex;align-items:center;justify-content:center;gap:6px;min-width:52px!important;color:var(--ui-highlight)!important;font-size:11px;font-weight:800;white-space:nowrap}
+ #officeEmpireMap span[aria-hidden]{font-size:17px}
+ body.office-main-floor-active #officeRepairCoach{top:calc(var(--office-row,170px) + 52px)!important}
+}
 </style>
 </body>
 </html>
