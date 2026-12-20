@@ -166,8 +166,15 @@ function createAds() {
             const start = await request("begin", placement);
             if (start.status === "granted" && start.id && start.placement === placement && member())
                 return;
+            if (start.status === "limit") {
+                // Quota changes between status and a click should simply hide the offer.
+                remaining = 0;
+                const unavailable = new Error();
+                unavailable.name = "RewardNotOffered";
+                throw unavailable;
+            }
             if (start.status !== "ok" || !start.id)
-                throw Error(start.status === "limit" ? "Лимит просмотров исчерпан" : "Дождитесь следующего показа");
+                throw Error("Дождитесь следующего показа");
             id = start.id;
             if (!window.Adsgram)
                 throw Error("Реклама пока недоступна");

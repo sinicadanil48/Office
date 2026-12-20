@@ -3,8 +3,8 @@
 <head>
 <script src="./ads-config.js?v=66572"></script>
 <script async src="https://sad.adsgram.ai/js/sad.min.js"></script>
-<script src="./adsService.js?v=offline-ad1"></script>
-<script src="./board-pass.js?v=7"></script>
+<script src="./adsService.js?v=offline-ad2"></script>
+<script src="./board-pass.js?v=8"></script>
 <script src="./board-roof.js"></script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
@@ -10659,7 +10659,8 @@ function refreshAdUI(){
  renderRepairCoachActions();
  updateBonusDrop();
  $("vipDouble").textContent=boardActive()?"×2 · BOARD":"×2 за ролик";
- $("vipDouble").hidden=!ads.ready||!ads.remaining||!!wait;
+ $("vipDouble").hidden=!ads.ready||ads.remaining<=0||!!wait;
+ if(ads.ready&&ads.remaining<=0&&$("gapOffer").open)$("gapOffer").close();
  updateOfflineAdUI();
 }
 function updateOfflineAdUI(){
@@ -10682,7 +10683,7 @@ async function watchReward(key,apply){
   await ads.showRewardedAd(key);
   if(state.viewing)return;
   apply();save();updateUI();drawDeal();
- }catch(e){toast(e instanceof Error&&/[а-я]/i.test(e.message)?e.message:"Просмотр не завершён");}
+ }catch(e){if(e?.name!=="RewardNotOffered")toast(e instanceof Error&&/[а-я]/i.test(e.message)?e.message:"Просмотр не завершён");}
  finally{refreshAdUI();}
 }
 window.addEventListener("office-ads",refreshAdUI);
@@ -10710,7 +10711,7 @@ function updateBonusDrop(){
   dropEnd=now+dropConfig.lifetime;bonusDrop.hidden=false;
   bonusDrop.firstElementChild.textContent=dropKind==="turbo"?"⚡ Сделка ×2 · 60 с":"↗ Доход +50% · 5 мин";
  }
- bonusDrop.lastElementChild.textContent=(boardActive()?"BOARD · ":"За ролик · ")+Math.ceil((dropEnd-now)/1000)+" с · осталось "+ads.remaining+"/8";
+ bonusDrop.lastElementChild.textContent=(boardActive()?"BOARD · ":"За ролик · ")+Math.ceil((dropEnd-now)/1000)+" с";
 }
 bonusDrop.onclick=()=>{
  const key=dropKind;
@@ -10727,7 +10728,7 @@ function repairDeskPrice(desk){return 150*Math.max(1,Math.min(4,Number(desk.leve
 function renderRepairCoachActions(desk=currentLayout().find(o=>o.type==="desk"&&sysadminIsBroken(o))){
  const manual=$("repairCoachManual"),ad=$("repairCoachAd"),status=$("repairCoachStatus");
  if(!manual||!ad||!status)return;
- const showManual=!!desk&&!state.viewing&&!hasFloorSysadmin(),showAd=canOfferRepair(desk);
+ const showManual=!!desk&&!state.viewing&&!hasFloorSysadmin(),showAd=canOfferRepair(desk)&&ads.remaining>0;
  const manualText=desk?"Починить ПК за "+money(repairDeskPrice(desk)):"";
  if(manual.textContent!==manualText)manual.textContent=manualText;
  manual.hidden=!showManual;
@@ -10941,7 +10942,7 @@ $("offlineDouble").onclick=async()=>{
    offlineReward*=2;offlineGrossReward*=2;claimOffline();
   }
  }catch(error){
-  if(offlineReward>0&&$("offlineModal").classList.contains("show")){
+  if(error?.name!=="RewardNotOffered"&&offlineReward>0&&$("offlineModal").classList.contains("show")){
    const note=request.controller.signal.aborted?"Просмотр отменён.":error instanceof Error&&/[а-я]/i.test(error.message)?error.message+".":"Реклама не завершилась.";
    setOfflineAdStatus(note+" Обычная выплата доступна.");
   }

@@ -129,3 +129,24 @@ test("a completed ad requests the server grant without cancelling",async()=>{
  assert.deepEqual(f.phases,["playing","checking"]);assert.equal(f.destroyed(),0);
  assert.deepEqual(f.actions,["status","begin","claim"]);assert.equal(f.events.size,0);
 });
+
+test("an ad offer that runs out between status and click stops quietly",async()=>{
+ const actions=[],window={dispatchEvent(){},Adsgram:{init(){throw Error("no SDK launch at cap");}}};
+ async function fetch(url,options){
+  const {action}=JSON.parse(options.body);actions.push(action);
+  return {ok:true,json:async()=>({remaining:action==="begin"?0:1,now:new Date(100).toISOString(),
+   status:action==="begin"?"limit":"ok"})};
+ }
+ vm.runInNewContext(fs.readFileSync("adsService.js","utf8"),{window,fetch,AbortController,Event,setTimeout,clearTimeout,performance:{now:()=>0}});
+ const ads=window.OfficeAds;
+ await ads.refresh("signed");
+ await assert.rejects(ads.showRewardedAd("offline"),{name:"RewardNotOffered",message:""});
+ assert.equal(ads.remaining,0);assert.equal(ads.busy,false);
+ assert.deepEqual(actions,["status","begin"]);
+});
+
+test("players are not shown the ad counter in the offer, repair, or Board Pass",()=>{
+ const html=fs.readFileSync("index.html","utf8"),board=fs.readFileSync("board-pass.js","utf8");
+ assert.doesNotMatch(html,/осталось.{0,50}ads\.remaining|ads\.remaining\s*\+\s*["']\//);
+ assert.doesNotMatch(board,/общий лимит|8 за 24 часа|30 за 24 часа/i);
+});
