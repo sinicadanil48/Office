@@ -148,8 +148,10 @@ body.office-main-floor-active:not(.tower-overview-active) #app{background:transp
 <script src="./city-light.js?v=20261218-gardens-v1"></script>
 <script src="./city-blocks.js?v=20261218-gardens-v1"></script>
 <script src="./city-camera.js?v=20261218-gardens-v1"></script>
-<script src="./city-hud.js?v=20261218-gardens-v1"></script>
-<script src="./city-environment.js?v=20261218-skyline-v2"></script>
+<script src="./city-properties.js?v=1"></script>
+<script src="./city-property-panel.js?v=1"></script>
+<script src="./city-hud.js?v=20261218-gardens-v1-properties1"></script>
+<script src="./city-environment.js?v=20261218-skyline-v2-properties1"></script>
 <script src="./GridSystem.js?v=office-access-4"></script>
 <script src="./office-navigation.js?v=3"></script>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.152.2/build/three.module.js"}}</script>
@@ -1730,9 +1732,10 @@ function savedNumber(value,fallback=0){
 function savedLayout(items){
  return Array.isArray(items)?items.filter(o=>savedRecord(o)&&typeof o.type==="string"&&o.type&&o.type!=="__meta"&&o.type!=="boss"):[];
 }
+function normalizedCityProperties(input){return typeof window!=="undefined"&&window.OfficeCityProperties?window.OfficeCityProperties.normalizeState(input):{owned:[]};}
 function cleanSnapshot(raw){
  if(!savedRecord(raw))return null;
- const data={...raw};
+ const data={...raw,cityProperties:normalizedCityProperties(raw.cityProperties)};
  for(const key of ["balance","prestige","totalEarned","treasuryReserve","lastVisit"]){
   if(key in data)data[key]=savedNumber(data[key]);
  }
@@ -1779,7 +1782,7 @@ function normalizeTowerBattleState(value){
   nextBattleAt:Math.max(0,savedNumber(s.nextBattleAt)||0),lastBattleAt:Math.max(0,savedNumber(s.lastBattleAt)||0),history
  };
 }
-let state={balance:2500,prestige:0,layout:[],floorTier:0,gridSize:5,investments:{},stockMarket:null,peace:true,selected:null,rotation:0,sellMode:false,viewing:null,totalEarned:0,workforceArrears:0,businessBonus:null,officeIncidents:null,developmentProgress:["root","stage1"],developmentSpecialization:null,campaignProgress:{},entranceDoorSide:"center",doorSetupCompleted:true,dailyBonus:{lastClaimDay:-1,streak:0},achievementClaims:[],buildingFloors:[],firstOfficeLobbyGifted:false,floor01SelfBuildVersion:0,towerSkinId:"standard",unlockedTowerSkins:["standard"],unlockedAccessories:[],towerBattle:createTowerBattleState()};
+let state={balance:2500,prestige:0,cityProperties:{owned:[]},layout:[],floorTier:0,gridSize:5,investments:{},stockMarket:null,peace:true,selected:null,rotation:0,sellMode:false,viewing:null,totalEarned:0,workforceArrears:0,businessBonus:null,officeIncidents:null,developmentProgress:["root","stage1"],developmentSpecialization:null,campaignProgress:{},entranceDoorSide:"center",doorSetupCompleted:true,dailyBonus:{lastClaimDay:-1,streak:0},achievementClaims:[],buildingFloors:[],firstOfficeLobbyGifted:false,floor01SelfBuildVersion:0,towerSkinId:"standard",unlockedTowerSkins:["standard"],unlockedAccessories:[],towerBattle:createTowerBattleState()};
 // The entrance is fixed in the facade; the legacy left/right selector has been retired.
 let hasLocalCyberSecurityState=false;
 try{const saved=readLocalSnapshot();if(saved&&typeof saved==="object"){state={...state,...saved,viewing:null,selected:null,sellMode:false};hasLocalCyberSecurityState=!!saved.cyberSecurityState;if(Array.isArray(saved.developmentProgress))state.developmentProgress=saved.developmentProgress;if(typeof saved.developmentSpecialization==="string")state.developmentSpecialization=saved.developmentSpecialization;}}catch(e){}
@@ -1833,7 +1836,7 @@ function isLegacyBrokenResetSnapshot(snapshot){
 }
 function cleanLegacyBrokenResetSnapshot(snapshot={}){
  return {
-  ...snapshot,balance:2500,prestige:0,layout:[],floorLayouts:{0:[]},
+  ...snapshot,balance:2500,prestige:0,cityProperties:{owned:[]},layout:[],floorLayouts:{0:[]},
   buildingFloors:[{id:0,name:"Гараж",label:"ГАРАЖ",gridSize:5,built:true}],
   activeFloorId:0,floorTier:0,gridSize:5,investments:{},peace:true,totalEarned:0,
   dailyBonus:{lastClaimDay:-1,streak:0},achievementClaims:[],
@@ -1847,16 +1850,16 @@ function decodeCloudLayout(raw,fallbackTier=floorTier,restoredBalance=null,resto
  const arr=Array.isArray(raw)?raw:[],meta=arr.find(o=>o&&o.type==="__meta");let tier=fallbackTier;
  if(meta&&meta.floorTier!==undefined&&Number.isInteger(Number(meta.floorTier))&&Number(meta.floorTier)>=0&&Number(meta.floorTier)<=4)tier=Number(meta.floorTier);
  else if(meta&&meta.gridSize)tier=legacyTier(meta.gridSize);
- const decoded={endgame:meta?.endgame&&typeof meta.endgame==="object"?meta.endgame:null,towerSkinId:typeof meta?.towerSkinId==="string"?meta.towerSkinId:null,unlockedTowerSkins:Array.isArray(meta?.unlockedTowerSkins)?meta.unlockedTowerSkins:[],unlockedAccessories:Array.isArray(meta?.unlockedAccessories)?meta.unlockedAccessories:[],layout:arr.filter(o=>o&&o.type!=="__meta"&&o.type!=="boss"),floorLayouts:meta?.floorLayouts&&typeof meta.floorLayouts==="object"?meta.floorLayouts:null,activeFloorId:Number(meta?.activeFloorId)||0,floorTier:tier,gridSize:FLOORS[tier].gridSize,cyberSecurityState:meta?.cyberSecurityState||null,clicker:meta?.clicker,businessBonus:meta?.businessBonus||null,treasuryReserve:Math.max(0,Number(meta?.treasuryReserve)||0),workforceArrears:0,officeIncidents:meta?.officeIncidents||null,developmentProgress:meta?.developmentProgress||null,developmentSpecialization:meta?.developmentSpecialization||null,npcOffice:meta?.npcOffice||null,entranceDoorSide:meta?.entranceDoorSide||null,doorSetupCompleted:!!meta?.doorSetupCompleted,investments:meta?.investments&&typeof meta.investments==="object"?meta.investments:null,stockMarket:meta?.stockMarket&&typeof meta.stockMarket==="object"?meta.stockMarket:null,totalEarned:Number(meta?.totalEarned)||0,dailyBonus:meta?.dailyBonus&&typeof meta.dailyBonus==="object"?meta.dailyBonus:null,achievementClaims:Array.isArray(meta?.achievementClaims)?meta.achievementClaims:[],towerBattle:meta?.towerBattle&&typeof meta.towerBattle==="object"?meta.towerBattle:null,buildingFloors:Array.isArray(meta?.buildingFloors)?meta.buildingFloors:null,firstOfficeLobbyGifted:!!meta?.firstOfficeLobbyGifted,floor01SelfBuildVersion:Number(meta?.floor01SelfBuildVersion)||0,campaignProgress:meta?.campaignProgress&&typeof meta.campaignProgress==="object"&&!Array.isArray(meta.campaignProgress)?meta.campaignProgress:{},balance:Number(restoredBalance),prestige:Number(restoredPrestige)};
+ const decoded={cityProperties:meta?.cityProperties,endgame:meta?.endgame&&typeof meta.endgame==="object"?meta.endgame:null,towerSkinId:typeof meta?.towerSkinId==="string"?meta.towerSkinId:null,unlockedTowerSkins:Array.isArray(meta?.unlockedTowerSkins)?meta.unlockedTowerSkins:[],unlockedAccessories:Array.isArray(meta?.unlockedAccessories)?meta.unlockedAccessories:[],layout:arr.filter(o=>o&&o.type!=="__meta"&&o.type!=="boss"),floorLayouts:meta?.floorLayouts&&typeof meta.floorLayouts==="object"?meta.floorLayouts:null,activeFloorId:Number(meta?.activeFloorId)||0,floorTier:tier,gridSize:FLOORS[tier].gridSize,cyberSecurityState:meta?.cyberSecurityState||null,clicker:meta?.clicker,businessBonus:meta?.businessBonus||null,treasuryReserve:Math.max(0,Number(meta?.treasuryReserve)||0),workforceArrears:0,officeIncidents:meta?.officeIncidents||null,developmentProgress:meta?.developmentProgress||null,developmentSpecialization:meta?.developmentSpecialization||null,npcOffice:meta?.npcOffice||null,entranceDoorSide:meta?.entranceDoorSide||null,doorSetupCompleted:!!meta?.doorSetupCompleted,investments:meta?.investments&&typeof meta.investments==="object"?meta.investments:null,stockMarket:meta?.stockMarket&&typeof meta.stockMarket==="object"?meta.stockMarket:null,totalEarned:Number(meta?.totalEarned)||0,dailyBonus:meta?.dailyBonus&&typeof meta.dailyBonus==="object"?meta.dailyBonus:null,achievementClaims:Array.isArray(meta?.achievementClaims)?meta.achievementClaims:[],towerBattle:meta?.towerBattle&&typeof meta.towerBattle==="object"?meta.towerBattle:null,buildingFloors:Array.isArray(meta?.buildingFloors)?meta.buildingFloors:null,firstOfficeLobbyGifted:!!meta?.firstOfficeLobbyGifted,floor01SelfBuildVersion:Number(meta?.floor01SelfBuildVersion)||0,campaignProgress:meta?.campaignProgress&&typeof meta.campaignProgress==="object"&&!Array.isArray(meta.campaignProgress)?meta.campaignProgress:{},balance:Number(restoredBalance),prestige:Number(restoredPrestige)};
  const cleaned=cleanSnapshot(decoded);
- decoded.layout=cleaned.layout;decoded.floorLayouts=cleaned.floorLayouts;
+ decoded.layout=cleaned.layout;decoded.floorLayouts=cleaned.floorLayouts;decoded.cityProperties=cleaned.cityProperties;
  decoded.businessBonus=cleaned.businessBonus||null;decoded.cyberSecurityState=cleaned.cyberSecurityState||null;
  decoded.treasuryReserve=cleaned.treasuryReserve;decoded.totalEarned=cleaned.totalEarned;
  return isLegacyBrokenResetSnapshot(decoded)?cleanLegacyBrokenResetSnapshot(decoded):decoded;
 }
-function cloudLayout(){return [...state.layout,{type:"__meta",floorTier,gridSize,floorLayouts:state.floorLayouts,activeFloorId,cyberSecurityState,clicker:state.clicker,businessBonus:state.businessBonus,officeIncidents:state.officeIncidents,developmentProgress:state.developmentProgress,developmentSpecialization:state.developmentSpecialization||null,campaignProgress:state.campaignProgress&&typeof state.campaignProgress==="object"?state.campaignProgress:{},npcOffice:state.npcOffice,entranceDoorSide:state.entranceDoorSide||null,doorSetupCompleted:!!state.doorSetupCompleted,investments:state.investments||{},stockMarket:state.stockMarket||null,totalEarned:Number(state.totalEarned)||0,workforceArrears:0,dailyBonus:state.dailyBonus||{lastClaimDay:-1,streak:0},achievementClaims:Array.isArray(state.achievementClaims)?state.achievementClaims:[],towerBattle:normalizeTowerBattleState(state.towerBattle),buildingFloors:buildingFloors,firstOfficeLobbyGifted:!!state.firstOfficeLobbyGifted,floor01SelfBuildVersion:Number(state.floor01SelfBuildVersion)||0,workforceArrears:0,endgame:state.endgame,towerSkinId:state.towerSkinId,unlockedTowerSkins:state.unlockedTowerSkins,unlockedAccessories:state.unlockedAccessories}];}
+function cloudLayout(){return [...state.layout,{type:"__meta",floorTier,gridSize,cityProperties:state.cityProperties,floorLayouts:state.floorLayouts,activeFloorId,cyberSecurityState,clicker:state.clicker,businessBonus:state.businessBonus,officeIncidents:state.officeIncidents,developmentProgress:state.developmentProgress,developmentSpecialization:state.developmentSpecialization||null,campaignProgress:state.campaignProgress&&typeof state.campaignProgress==="object"?state.campaignProgress:{},npcOffice:state.npcOffice,entranceDoorSide:state.entranceDoorSide||null,doorSetupCompleted:!!state.doorSetupCompleted,investments:state.investments||{},stockMarket:state.stockMarket||null,totalEarned:Number(state.totalEarned)||0,workforceArrears:0,dailyBonus:state.dailyBonus||{lastClaimDay:-1,streak:0},achievementClaims:Array.isArray(state.achievementClaims)?state.achievementClaims:[],towerBattle:normalizeTowerBattleState(state.towerBattle),buildingFloors:buildingFloors,firstOfficeLobbyGifted:!!state.firstOfficeLobbyGifted,floor01SelfBuildVersion:Number(state.floor01SelfBuildVersion)||0,workforceArrears:0,endgame:state.endgame,towerSkinId:state.towerSkinId,unlockedTowerSkins:state.unlockedTowerSkins,unlockedAccessories:state.unlockedAccessories}];}
 window.__officeCloudRestorePending=true;window.__officeCloudRestoreReady=new Promise(resolve=>{let settled=false;const finish=()=>{if(settled)return;settled=true;window.__officeCloudRestorePending=false;resolve();};window.__officeCloudRestoreResolve=finish;setTimeout(finish,5000);});
-function localSave(){if(state.viewing||playerLoading)return;if(window.__officeCloudRestorePending)return;try{localStorage.setItem(KEY,JSON.stringify({unverifiedSince:unverifiedSince??undefined,balance:state.balance,prestige:state.prestige,layout:state.layout,floorLayouts:state.floorLayouts,buildingFloors,activeFloorId,floorTier,gridSize,investments:state.investments,stockMarket:state.stockMarket||null,peace:state.peace,totalEarned:state.totalEarned,dailyBonus:state.dailyBonus||{lastClaimDay:-1,streak:0},achievementClaims:Array.isArray(state.achievementClaims)?state.achievementClaims:[],towerBattle:normalizeTowerBattleState(state.towerBattle),firstOfficeLobbyGifted:!!state.firstOfficeLobbyGifted,floor01SelfBuildVersion:Number(state.floor01SelfBuildVersion)||0,workforceArrears:0,campaignProgress:state.campaignProgress&&typeof state.campaignProgress==="object"?state.campaignProgress:{},endgame:state.endgame,towerSkinId:state.towerSkinId,unlockedTowerSkins:state.unlockedTowerSkins,unlockedAccessories:state.unlockedAccessories,cyberSecurityState,clicker:state.clicker,businessBonus:state.businessBonus,officeIncidents:state.officeIncidents,developmentProgress:state.developmentProgress,developmentSpecialization:state.developmentSpecialization||null,npcOffice:state.npcOffice,entranceDoorSide:state.entranceDoorSide||null,doorSetupCompleted:!!state.doorSetupCompleted,lastVisit:Date.now()}));}catch(e){}}
+function localSave(){if(state.viewing||playerLoading)return;if(window.__officeCloudRestorePending)return;try{localStorage.setItem(KEY,JSON.stringify({unverifiedSince:unverifiedSince??undefined,balance:state.balance,prestige:state.prestige,cityProperties:state.cityProperties,layout:state.layout,floorLayouts:state.floorLayouts,buildingFloors,activeFloorId,floorTier,gridSize,investments:state.investments,stockMarket:state.stockMarket||null,peace:state.peace,totalEarned:state.totalEarned,dailyBonus:state.dailyBonus||{lastClaimDay:-1,streak:0},achievementClaims:Array.isArray(state.achievementClaims)?state.achievementClaims:[],towerBattle:normalizeTowerBattleState(state.towerBattle),firstOfficeLobbyGifted:!!state.firstOfficeLobbyGifted,floor01SelfBuildVersion:Number(state.floor01SelfBuildVersion)||0,workforceArrears:0,campaignProgress:state.campaignProgress&&typeof state.campaignProgress==="object"?state.campaignProgress:{},endgame:state.endgame,towerSkinId:state.towerSkinId,unlockedTowerSkins:state.unlockedTowerSkins,unlockedAccessories:state.unlockedAccessories,cyberSecurityState,clicker:state.clicker,businessBonus:state.businessBonus,officeIncidents:state.officeIncidents,developmentProgress:state.developmentProgress,developmentSpecialization:state.developmentSpecialization||null,npcOffice:state.npcOffice,entranceDoorSide:state.entranceDoorSide||null,doorSetupCompleted:!!state.doorSetupCompleted,lastVisit:Date.now()}));}catch(e){}}
 function cloudPayload(){return {id:playerId,username:player,balance:Math.floor(state.balance),income:companyIncomeFor(),prestige:companyPrestigeFor(),mode:state.peace?"peace":"compete",layout:cloudLayout(),updated_at:new Date().toISOString()};}
 let cloudSaveQueue=Promise.resolve();
 async function syncPlayer(showError=false){
@@ -1898,6 +1901,7 @@ function restoreLocalPlayerSnapshot(local){
  state.firstOfficeLobbyGifted=!!local.firstOfficeLobbyGifted;
  state.floor01SelfBuildVersion=Number(local.floor01SelfBuildVersion)||0;
  if(isLegacyBrokenResetSnapshot(local)){local=cleanLegacyBrokenResetSnapshot(local);sysadminBrokenDesks={};try{localStorage.removeItem("office_broken_desks_v1");}catch(error){}}
+ state.cityProperties=normalizedCityProperties(local.cityProperties);
  const savedTier=Number(local.floorTier),restoredTier=Number.isInteger(savedTier)&&savedTier>=0&&savedTier<=4?savedTier:legacyTier(local.gridSize||gridSize);
  floorTier=restoredTier;state.floorTier=floorTier;
  const rawLayouts=local.floorLayouts&&typeof local.floorLayouts==="object"?{...local.floorLayouts}:{};
@@ -1936,7 +1940,7 @@ async function loadPlayer(){
  if(local&&localStamp>cloudStamp){console.info("Save recovery: local save is newer than cloud; uploading local state.");restoreLocalPlayerSnapshot(local);upload=true;}
  else{
  if(local?.unverifiedSince!=null)localStorage.setItem(KEY+"_offline_recovery",JSON.stringify(local));
- previousVisit=Number(cloudStamp)||previousVisit;state.balance=savedNumber(data.balance,2500);const decoded=decodeCloudLayout(data.layout,floorTier,data.balance,data.prestige);state.balance=Math.max(0,Number(state.balance)||0)+Math.max(0,Number(decoded.treasuryReserve)||0);state.workforceArrears=0;if(decoded.endgame)state.endgame=window.OfficeEndgameStore.normalize(decoded.endgame,{playerId,playerName:player});state.towerSkinId=decoded.towerSkinId||state.towerSkinId||"standard";state.unlockedTowerSkins=Array.isArray(decoded.unlockedTowerSkins)?decoded.unlockedTowerSkins:["standard"];state.unlockedAccessories=Array.isArray(decoded.unlockedAccessories)?decoded.unlockedAccessories:[];window.OfficeTowerCustomization.normalize(state);if(decoded.progressResetAt)resetCorporateProgressState();floorTier=decoded.floorTier;gridSize=FLOORS[floorTier].gridSize;state.floorTier=floorTier;state.gridSize=gridSize;if(decoded.floorLayouts&&typeof decoded.floorLayouts==="object"){floorLayouts=decoded.floorLayouts;state.floorLayouts=floorLayouts;Object.keys(floorLayouts).forEach(k=>{if(!Array.isArray(floorLayouts[k]))floorLayouts[k]=[];});}if(Array.isArray(decoded.buildingFloors))buildingFloors=decoded.buildingFloors;const recoveredCloudLayout=OfficeBuildingFloors.restoreGuestRootLayout({buildingFloors,floorLayouts,activeFloorId:decoded.activeFloorId,floorTier:decoded.floorTier,gridSize:decoded.gridSize,layout:decoded.layout});const restoredBuilding=OfficeBuildingFloors.normalize({buildingFloors,floorLayouts:recoveredCloudLayout.floorLayouts,activeFloorId:recoveredCloudLayout.activeFloorId,gridSize:decoded.gridSize||gridSize});buildingFloors=restoredBuilding.floors;floorLayouts=restoredBuilding.floorLayouts;activeFloorId=restoredBuilding.activeFloorId;gridSize=restoredBuilding.gridSize;state.buildingFloors=buildingFloors;state.floorLayouts=floorLayouts;state.activeFloorId=activeFloorId;state.gridSize=gridSize;state.layout=floorLayouts[activeFloorId]||decoded.layout||[];state.floorLayouts[activeFloorId]=state.layout;state.floorTier=floorTier;state.gridSize=gridSize;state.prestige=(Number(data.prestige)||0)/Math.max(.01,window.OfficeEndgameStore.modifiers(state.endgame).prestigeMultiplier)-buildingFloors.reduce((sum,f)=>sum+basePrestigeFor(floorLayouts[f.id]||[]),0)-Number(state.endgame?.ipo?.lifetimeStars||0);state.peace=data.mode!=="compete";state.investments=decoded.investments||state.investments||{};state.stockMarket=decoded.stockMarket||state.stockMarket||null;state.totalEarned=Math.max(Number(state.totalEarned)||0,Number(decoded.totalEarned)||0);state.dailyBonus=decoded.dailyBonus||state.dailyBonus||{lastClaimDay:-1,streak:0};state.towerBattle=normalizeTowerBattleState(decoded.towerBattle||state.towerBattle);state.achievementClaims=Array.isArray(decoded.achievementClaims)?[...new Set(decoded.achievementClaims)]:state.achievementClaims||[];if(decoded.cyberSecurityState&&!hasLocalCyberSecurityState)restoreCyberSecurityState(decoded.cyberSecurityState);state.clicker=decoded.clicker;if(decoded.businessBonus)state.businessBonus=decoded.businessBonus;if(decoded.officeIncidents)state.officeIncidents=decoded.officeIncidents;if(Array.isArray(decoded.developmentProgress))state.developmentProgress=developmentNormalizeProgress(decoded.developmentProgress);else state.developmentProgress=developmentNormalizeProgress(state.developmentProgress);if(decoded.developmentSpecialization)state.developmentSpecialization=decoded.developmentSpecialization;if(decoded.campaignProgress&&typeof decoded.campaignProgress==="object"&&!Array.isArray(decoded.campaignProgress))state.campaignProgress=decoded.campaignProgress;state.entranceDoorSide="center";state.doorSetupCompleted=true;state.firstOfficeLobbyGifted=!!decoded.firstOfficeLobbyGifted;state.floor01SelfBuildVersion=Number(decoded.floor01SelfBuildVersion)||0;if(!state.entranceDoorSide&&state.doorSetupCompleted)state.entranceDoorSide="left";state.layout.forEach(o=>{if(!o.id)o.id=makeCyberObjectId();});}}
+ previousVisit=Number(cloudStamp)||previousVisit;state.balance=savedNumber(data.balance,2500);const decoded=decodeCloudLayout(data.layout,floorTier,data.balance,data.prestige);state.balance=Math.max(0,Number(state.balance)||0)+Math.max(0,Number(decoded.treasuryReserve)||0);state.workforceArrears=0;if(decoded.endgame)state.endgame=window.OfficeEndgameStore.normalize(decoded.endgame,{playerId,playerName:player});state.towerSkinId=decoded.towerSkinId||state.towerSkinId||"standard";state.unlockedTowerSkins=Array.isArray(decoded.unlockedTowerSkins)?decoded.unlockedTowerSkins:["standard"];state.unlockedAccessories=Array.isArray(decoded.unlockedAccessories)?decoded.unlockedAccessories:[];window.OfficeTowerCustomization.normalize(state);if(decoded.progressResetAt)resetCorporateProgressState();state.cityProperties=decoded.cityProperties;floorTier=decoded.floorTier;gridSize=FLOORS[floorTier].gridSize;state.floorTier=floorTier;state.gridSize=gridSize;if(decoded.floorLayouts&&typeof decoded.floorLayouts==="object"){floorLayouts=decoded.floorLayouts;state.floorLayouts=floorLayouts;Object.keys(floorLayouts).forEach(k=>{if(!Array.isArray(floorLayouts[k]))floorLayouts[k]=[];});}if(Array.isArray(decoded.buildingFloors))buildingFloors=decoded.buildingFloors;const recoveredCloudLayout=OfficeBuildingFloors.restoreGuestRootLayout({buildingFloors,floorLayouts,activeFloorId:decoded.activeFloorId,floorTier:decoded.floorTier,gridSize:decoded.gridSize,layout:decoded.layout});const restoredBuilding=OfficeBuildingFloors.normalize({buildingFloors,floorLayouts:recoveredCloudLayout.floorLayouts,activeFloorId:recoveredCloudLayout.activeFloorId,gridSize:decoded.gridSize||gridSize});buildingFloors=restoredBuilding.floors;floorLayouts=restoredBuilding.floorLayouts;activeFloorId=restoredBuilding.activeFloorId;gridSize=restoredBuilding.gridSize;state.buildingFloors=buildingFloors;state.floorLayouts=floorLayouts;state.activeFloorId=activeFloorId;state.gridSize=gridSize;state.layout=floorLayouts[activeFloorId]||decoded.layout||[];state.floorLayouts[activeFloorId]=state.layout;state.floorTier=floorTier;state.gridSize=gridSize;state.prestige=(Number(data.prestige)||0)/Math.max(.01,window.OfficeEndgameStore.modifiers(state.endgame).prestigeMultiplier)-buildingFloors.reduce((sum,f)=>sum+basePrestigeFor(floorLayouts[f.id]||[]),0)-Number(state.endgame?.ipo?.lifetimeStars||0);state.peace=data.mode!=="compete";state.investments=decoded.investments||state.investments||{};state.stockMarket=decoded.stockMarket||state.stockMarket||null;state.totalEarned=Math.max(Number(state.totalEarned)||0,Number(decoded.totalEarned)||0);state.dailyBonus=decoded.dailyBonus||state.dailyBonus||{lastClaimDay:-1,streak:0};state.towerBattle=normalizeTowerBattleState(decoded.towerBattle||state.towerBattle);state.achievementClaims=Array.isArray(decoded.achievementClaims)?[...new Set(decoded.achievementClaims)]:state.achievementClaims||[];if(decoded.cyberSecurityState&&!hasLocalCyberSecurityState)restoreCyberSecurityState(decoded.cyberSecurityState);state.clicker=decoded.clicker;if(decoded.businessBonus)state.businessBonus=decoded.businessBonus;if(decoded.officeIncidents)state.officeIncidents=decoded.officeIncidents;if(Array.isArray(decoded.developmentProgress))state.developmentProgress=developmentNormalizeProgress(decoded.developmentProgress);else state.developmentProgress=developmentNormalizeProgress(state.developmentProgress);if(decoded.developmentSpecialization)state.developmentSpecialization=decoded.developmentSpecialization;if(decoded.campaignProgress&&typeof decoded.campaignProgress==="object"&&!Array.isArray(decoded.campaignProgress))state.campaignProgress=decoded.campaignProgress;state.entranceDoorSide="center";state.doorSetupCompleted=true;state.firstOfficeLobbyGifted=!!decoded.firstOfficeLobbyGifted;state.floor01SelfBuildVersion=Number(decoded.floor01SelfBuildVersion)||0;if(!state.entranceDoorSide&&state.doorSetupCompleted)state.entranceDoorSide="left";state.layout.forEach(o=>{if(!o.id)o.id=makeCyberObjectId();});}}
  else if(local)restoreLocalPlayerSnapshot(local);
  unverifiedSince=null;playerLoading=false;
  if(upload)await syncPlayer(false);
@@ -2589,7 +2593,8 @@ function floorObjectRates(layout,at=Date.now()){
  rates.forEach((rate,o)=>rates.set(o,rate*multiplier));
  return rates;
 }
-function companyIncomeFor(at=Date.now()){const demand=businessDemandProfile(at),base=buildingFloors.reduce((sum,f)=>sum+incomeFor(floorLayouts[f.id]||[],floorTier,at,demand.utilization),0);return base*endgameModifiers().incomeMultiplier*officeGrowthBenefits(at).incomeMultiplier+window.OfficeTowerCustomization.bonuses(state).incomePerSecond;}
+function companyCityIncomeAt(at=Date.now()){return state.viewing?0:window.OfficeCityProperties?.incomePerSecond(state.cityProperties,Math.floor(at))||0;}
+function companyIncomeFor(at=Date.now()){const demand=businessDemandProfile(at),base=buildingFloors.reduce((sum,f)=>sum+incomeFor(floorLayouts[f.id]||[],floorTier,at,demand.utilization),0);return base*endgameModifiers().incomeMultiplier*officeGrowthBenefits(at).incomeMultiplier+window.OfficeTowerCustomization.bonuses(state).incomePerSecond+companyCityIncomeAt(at);}
 function companyPrestigeFor(){const base=Math.max(0,buildingFloors.reduce((sum,f)=>sum+basePrestigeFor(floorLayouts[f.id]||[]),0)+state.prestige+Number(state.endgame?.ipo?.lifetimeStars||0));return Math.floor(base*endgameModifiers().prestigeMultiplier)+window.OfficeTowerCustomization.bonuses(state).prestige;}
 function companyObjectCount(){return buildingFloors.reduce((sum,f)=>sum+(floorLayouts[f.id]||[]).length,0);}
 function companyAllObjects(){return Object.values(floorLayouts||{}).flatMap(items=>Array.isArray(items)?items:[]);}
@@ -3192,6 +3197,7 @@ function cyberTick(){
 }
 let gameFrameId=0,lastBalanceDisplayAt=0,lastIncomeRecalcAt=0,cachedGameIncome=0,cachedGameGrossIncome=0;
 function updateLiveBalanceDisplay(){
+ if(cityPropertyPanel?.isOpen())cityPropertyPanel.refresh();
  if($("page-development")?.classList.contains("active")){
   const buy=$("devMapDetail").querySelector("[data-dev-unlock]");
   if(buy)buy.disabled=state.balance<DEVELOPMENT_COSTS[buy.dataset.devUnlock];
@@ -3249,7 +3255,7 @@ const keyLight=new THREE.DirectionalLight(0xffc89a,1.28);keyLight.position.set(-
 const fillLight=new THREE.DirectionalLight(0x566b80,.28);fillLight.position.set(12,9,-10);threeScene.add(fillLight);
 let threeEnvironmentGroup=null,threeEnvironmentTier=-1,threeAtmosphereTransition=null;
 let towerOverviewActive=false,towerOverviewMode="garage",towerOverviewGroup=null,threeBuildingStackGroup=null,threeBuildingStackSignature="",towerOverviewPrevious=null,towerOverviewFloorHits=[],towerOverviewWorkers=[],towerOverviewPulseMaterials=[];
-let cityOrbit=null,cityLight=null,cityHud=null,cityEvening=false,cityPickTimer=0;
+let cityOrbit=null,cityLight=null,cityHud=null,cityPropertyPanel=null,cityEvening=false,cityPickTimer=0;
 const cityMotionQuery=window.matchMedia("(prefers-reduced-motion: reduce)");
 const cityReducedMotion=()=>officeSettings.reduceMotion||cityMotionQuery.matches;
 const cityLowPower=(navigator.hardwareConcurrency||8)<=4||(navigator.deviceMemory||8)<=4;
@@ -6306,7 +6312,9 @@ function towerBuildOverview(mainStack=false,overviewMode=towerOverviewMode,inclu
  const landscape=!mainStack?buildTowerLandscape():null;
  let cityEnvironment=null;
  if(!mainStack&&includeCity&&window.OfficeCityEnvironment&&window.OfficeCityEnvironment.create){
-  cityEnvironment=window.OfficeCityEnvironment.create(THREE,{mode:"shared",...landscape,mobile:officeMobileGPU||cityLowPower,garageMode:isGarageOverview});
+  cityEnvironment=window.OfficeCityEnvironment.create(THREE,{mode:"shared",...landscape,mobile:officeMobileGPU||cityLowPower,garageMode:isGarageOverview,
+   properties:!state.viewing?window.OfficeCityProperties:null,ownedProperties:state.viewing?[]:(state.cityProperties?.owned||[]).map(entry=>entry.id)});
+  root.userData.cityPropertySites=cityEnvironment.propertySites||[];
   root.add(cityEnvironment.group);
   freezeThreeStaticTransforms(cityEnvironment.group);
  }
@@ -7012,11 +7020,31 @@ function updateTowerOverviewUI(){
  const progress=OfficeBuildingFloors.towerProgress(buildingFloors);
  cityHud.update(progress,state.viewing,state.viewing?companyPrestigeFor():0,OfficeBuildingFloors.getFloor(buildingFloors,0)?.name||"Гараж");
  cityHud.light(cityEvening);
+ cityHud.properties(state.viewing?0:(state.cityProperties?.owned?.length||0));
+}
+function openCityProperties(id=null){
+ if(!towerOverviewActive||state.viewing||!window.OfficeCityProperties||!window.OfficeCityPropertyPanel)return false;
+ if(!cityPropertyPanel)cityPropertyPanel=window.OfficeCityPropertyPanel.create({
+  THREE,properties:window.OfficeCityProperties,getPortfolio:()=>state.cityProperties,getBalance:()=>state.balance,
+  canAccess:()=>towerOverviewActive&&!state.viewing,canBuy:()=>!playerLoading&&!window.__officeCloudRestorePending&&!(tg?.initData&&unverifiedSince!==null),
+  buy:buyCityProperty,onClose:()=>requestThreeRender(),cash:money,reduced:cityReducedMotion
+ });
+ return cityPropertyPanel.open(id);
+}
+function buyCityProperty(id){
+ if(!towerOverviewActive||state.viewing||playerLoading||window.__officeCloudRestorePending||(tg?.initData&&unverifiedSince!==null))return {ok:false,reason:"unavailable"};
+ const result=window.OfficeCityProperties.purchase(state.cityProperties,id,state.balance);
+ if(!result.ok)return result;
+ state.balance=result.balance;state.cityProperties=result.state;
+ for(const site of towerOverviewGroup?.userData.cityPropertySites||[])if(site.id===id)site.marker.visible=true;
+ lastIncomeRecalcAt=0;save();updateUI();updateTowerOverviewUI();haptic();
+ return result;
 }
 function towerOverviewEnsureUI(){
  if(!cityHud)cityHud=OfficeCityHUD.create({
   close:()=>state.viewing?officeExitGuestProfile():closeTowerOverview(),
   design:()=>officeTowerCustomization?.open("architecture"),
+  realEstate:()=>openCityProperties(),
   choose:name=>{cityOrbit?.select(name);haptic();},
   toggle:()=>{cityEvening=!cityEvening;cityLight?.apply(towerOverviewGroup,cityEvening);cityHud.light(cityEvening);haptic();}
  });
@@ -7034,8 +7062,13 @@ function pickCityFloor(event){
   const rect=threeCanvas.getBoundingClientRect();
   threePointer.set(((event.clientX-rect.left)/Math.max(1,rect.width))*2-1,-((event.clientY-rect.top)/Math.max(1,rect.height))*2+1);
   threeRaycaster.setFromCamera(threePointer,threeCamera);
-  const hits=threeRaycaster.intersectObjects(towerOverviewFloorHits,false);
-  if(!hits.length)return;
+ const hits=threeRaycaster.intersectObjects(towerOverviewFloorHits,false);
+ const properties=!state.viewing?(towerOverviewGroup?.userData.cityPropertySites||[]):[];
+ if(properties.length){
+  const first=threeRaycaster.intersectObjects(properties.flatMap(site=>site.pickMeshes),false)[0];
+  if(first&&(!hits[0]||first.distance<hits[0].distance)){openCityProperties(first.object.userData.cityPropertyId);return;}
+ }
+ if(!hits.length)return;
   const id=hits[0].object.userData.buildingFloorId,meta=OfficeBuildingFloors.getFloor(buildingFloors,id);
   if(!meta)return;
   const floorEntry=towerOverviewGroup?.userData.floorGroups?.find(entry=>Number(entry.id)===Number(id));
@@ -7290,6 +7323,7 @@ if(towerOverviewLaunchButton&&!towerOverviewLaunchButton.dataset.overviewLaunchB
 }
 function closeTowerOverview(){
  if(!towerOverviewActive)return false;
+ cityPropertyPanel?.close();
  officeTowerCustomization?.close();
  const previous=towerOverviewPrevious;
  towerOverviewActive=false;
@@ -7420,6 +7454,7 @@ function officeRefreshShadows(){
  officeShadowSnapshot=records;shadow.autoUpdate=false;shadow.needsUpdate=changed;
 }
 function renderThreeScene(){
+ if(cityPropertyPanel?.isOpen())return;
  if(!threeRenderer||!threeWidth||!threeHeight||(!floorPageActive&&!towerOverviewActive)||document.hidden||document.body.classList.contains("tower-battle-open"))return;
  const renderNow=performance.now();
  if(window.__officeGrowth3DActive){return;}
@@ -10624,7 +10659,7 @@ function resetCorporateProgressState(){
   set(value){if(state.viewing)state.viewing.layout=value;else floorLayouts[activeFloorId]=Array.isArray(value)?value:[];}
  });
  Object.assign(state,{
-  balance:2500,prestige:0,floorTier:0,gridSize:5,investments:{},peace:true,
+  balance:2500,prestige:0,cityProperties:{owned:[]},floorTier:0,gridSize:5,investments:{},peace:true,
   selected:null,rotation:0,sellMode:false,viewing:null,totalEarned:0,
   floorLayouts,buildingFloors,activeFloorId:0,
   businessBonus:null,developmentProgress:["root","stage1"],developmentSpecialization:null,campaignProgress:{},workforceArrears:0,
@@ -10946,7 +10981,7 @@ window.addEventListener("orientationchange",()=>{requestAnimationFrame(()=>{resi
 const officeTelegramWebApp=window.Telegram?.WebApp;if(officeTelegramWebApp?.onEvent){officeTelegramWebApp.onEvent("viewportChanged",()=>{requestAnimationFrame(()=>{resize();if(floorPageActive&&!document.hidden)startThreeRenderLoop();});});}
 document.addEventListener("visibilitychange",()=>{if(document.hidden){save();stopThreeRenderLoop();if(gameFrameId){clearTimeout(gameFrameId);gameFrameId=0;}dev3dSetActive(false);}else{last=performance.now();scheduleGameLoop();dev3dSetActive($("dev3dModal")?.classList.contains("show"));if((floorPageActive||towerOverviewActive)&&!document.body.classList.contains("tower-battle-open")){if(floorPageActive)draw();resizeThree();requestThreeRender();startThreeRenderLoop();}}});
 updateUI();renderTop();renderCompanies();businessEnsure();businessRender();resize();renderAllFurniturePreviews();scheduleGameLoop();$("hudPlayer").textContent=player;dev3dLoad();$("page-floor").querySelector(".stats").querySelectorAll(".stat").forEach(el=>$("hudStats").appendChild(el));$("topHud").appendChild($("page-floor").querySelector(".view-banner"));document.body.appendChild(canvas);document.body.appendChild($("shop"));document.body.appendChild($("upgradeCard"));resize();
-loadPlayer().then(async()=>{const membershipReady=ads.refresh(tg?.initData);state.layout.forEach(o=>{if(!o.id)o.id=makeCyberObjectId();});window.__officePlayerReady=true;window.__officeTutorialSetContext?.(playerId,()=>state.layout.some(o=>o.type==="desk"));window.__officeTutorialTryStart?.();requestAnimationFrame(()=>window.__officeIntroInit?.());await Promise.all([membershipReady,refreshLeaderboard()]);renderTop();renderCompanies();const offCfg=window.OfficeEconomyConfig?.OFFLINE_CONFIG||{maxMs:28800000,rate:0.25},nowOffline=Date.now(),offlineStart=Math.max(previousVisit,nowOffline-(boardActive()?28800000:Math.min(14400000,offCfg.maxMs))),elapsed=Math.max(0,(nowOffline-offlineStart)/1000);offlineReward=0;offlineGrossReward=0;let offlineOperatingExpense=0,offlineNetResult=0;if(elapsed>60){const cuts=[offlineStart,nowOffline];Object.values(window.OfficeGrowth?.normalize(state.businessBonus?.growthPrograms).done||{}).forEach(at=>{if(at>offlineStart&&at<nowOffline)cuts.push(at);});const ddosEnd=cyberSecurityState.activeDebuffs.ddosUntil||0;if(ddosEnd>offlineStart&&ddosEnd<nowOffline)cuts.push(ddosEnd);Object.values(cyberSecurityState.activeDebuffs.blockedDesks||{}).forEach(until=>{if(until>offlineStart&&until<nowOffline)cuts.push(until);});cuts.sort((a,b)=>a-b);for(let n=0;n<cuts.length-1;n++){const a=cuts[n],b=cuts[n+1];if(b>a){const mid=a+(b-a)/2,seconds=(b-a)/1000*offCfg.rate,finance=companyFinancialsFor(mid);offlineGrossReward+=seconds*Math.max(0,finance.grossIncomePerSecond);offlineNetResult+=seconds*finance.netIncomePerSecond;}}offlineReward=Math.max(0,offlineGrossReward);offlineOperatingExpense=0;state.workforceArrears=0;
+loadPlayer().then(async()=>{const membershipReady=ads.refresh(tg?.initData);state.layout.forEach(o=>{if(!o.id)o.id=makeCyberObjectId();});window.__officePlayerReady=true;window.__officeTutorialSetContext?.(playerId,()=>state.layout.some(o=>o.type==="desk"));window.__officeTutorialTryStart?.();requestAnimationFrame(()=>window.__officeIntroInit?.());await Promise.all([membershipReady,refreshLeaderboard()]);renderTop();renderCompanies();const offCfg=window.OfficeEconomyConfig?.OFFLINE_CONFIG||{maxMs:28800000,rate:0.25},nowOffline=Date.now(),offlineStart=Math.max(previousVisit,nowOffline-(boardActive()?28800000:Math.min(14400000,offCfg.maxMs))),elapsed=Math.max(0,(nowOffline-offlineStart)/1000);offlineReward=0;offlineGrossReward=0;let offlineOperatingExpense=0,offlineNetResult=0;if(elapsed>60){const cuts=[offlineStart,nowOffline];for(const asset of state.cityProperties?.owned||[]){const at=asset.purchasedAt;if(at>offlineStart&&at<nowOffline)cuts.push(at);}Object.values(window.OfficeGrowth?.normalize(state.businessBonus?.growthPrograms).done||{}).forEach(at=>{if(at>offlineStart&&at<nowOffline)cuts.push(at);});const ddosEnd=cyberSecurityState.activeDebuffs.ddosUntil||0;if(ddosEnd>offlineStart&&ddosEnd<nowOffline)cuts.push(ddosEnd);Object.values(cyberSecurityState.activeDebuffs.blockedDesks||{}).forEach(until=>{if(until>offlineStart&&until<nowOffline)cuts.push(until);});cuts.sort((a,b)=>a-b);for(let n=0;n<cuts.length-1;n++){const a=cuts[n],b=cuts[n+1];if(b>a){const mid=a+(b-a)/2,seconds=(b-a)/1000*offCfg.rate,finance=companyFinancialsFor(mid);offlineGrossReward+=seconds*Math.max(0,finance.grossIncomePerSecond);offlineNetResult+=seconds*finance.netIncomePerSecond;}}offlineReward=Math.max(0,offlineGrossReward);offlineOperatingExpense=0;state.workforceArrears=0;
 const offlineCareer=companyAdvanceOfflineCareer(offlineStart,nowOffline);if(Math.abs(offlineReward)>.01||offlineOperatingExpense>.01||offlineCareer.levelUps>0){
  const summary="офис принёс доход "+money(Math.max(0,offlineReward))+"."+(offlineCareer.levelUps?" Квалификацию повысили сотрудников: "+offlineCareer.levelUps+".":""); 
  $("offlineText").textContent="Офис работал без вас "+Math.floor(elapsed/60)+" мин: "+summary;
@@ -11814,10 +11849,10 @@ rebuildThreeScene=function(){
 
 // Tower interaction controller shares the application IIFE so it can access the private 3D scene state.
 function endgameResetCompany(startAt="floor1",capital=2500){
- const persistent=state.endgame,battle=state.towerBattle,ownedStyles=[...(state.unlockedTowerSkins||[])];
+ const persistent=state.endgame,battle=state.towerBattle,ownedStyles=[...(state.unlockedTowerSkins||[])],properties=normalizedCityProperties(state.cityProperties);
  const campaignProgress=state.campaignProgress&&typeof state.campaignProgress==="object"&&!Array.isArray(state.campaignProgress)?{...state.campaignProgress}:{};
  resetCorporateProgressState();
- state.endgame=persistent;state.towerBattle=battle;state.campaignProgress=campaignProgress;state.unlockedTowerSkins=ownedStyles;state.balance=Math.max(2500,Math.floor(Number(capital)||2500));state.prestige=0;state.totalEarned=0;
+ state.endgame=persistent;state.towerBattle=battle;state.campaignProgress=campaignProgress;state.cityProperties=properties;state.unlockedTowerSkins=ownedStyles;state.balance=Math.max(2500,Math.floor(Number(capital)||2500));state.prestige=0;state.totalEarned=0;
  // Every IPO begins on the first built office floor, regardless of old callers passing "garage".
  // The garage is reserved exclusively for a new player's first corporate cycle.
  floorLayouts={1:[]};buildingFloors=[{id:1,name:"Этаж 1",label:"ЭТАЖ 01",type:"office",gridSize:7,createdAt:Date.now(),built:true}];activeFloorId=1;gridSize=7;floorTier=1;
@@ -13681,6 +13716,7 @@ body.tower-battle-open #officeRepairCoach{display:none!important}
 <link rel="stylesheet" href="./office-ui-fixes.css?v=20261217-ux-fixes-v1">
 
 <link rel="stylesheet" href="./city-hud.css?v=20261218-gardens-v1">
+<link rel="stylesheet" href="./city-property-panel.css?v=1">
 <link rel="stylesheet" href="./office-scene.css?v=6">
 
 <link rel="stylesheet" href="./office-team.css?v=qa10">

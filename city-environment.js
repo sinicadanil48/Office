@@ -1409,9 +1409,9 @@
 
     // The district continues into a second block while preserving a clear view of the tower entrance.
     var specs = [
-      { x: -8.55, z: -9.43, width: 4.6, depth: 3.28, floors: 5, style: 2, label: "КАФЕ" },
-      { x: -3.2, z: -9.6, width: 4.42, depth: 3.15, floors: 7, style: 1, landmark: true },
-      { x: 2.35, z: -9.48, width: 4.16, depth: 3.55, floors: 4, style: 0 },
+      { x: -8.55, z: -9.43, width: 4.6, depth: 3.28, floors: 5, style: 2, label: "КАФЕ", propertyId: "cafe" },
+      { x: -3.2, z: -9.6, width: 4.42, depth: 3.15, floors: 7, style: 1, landmark: true, propertyId: "hotel" },
+      { x: 2.35, z: -9.48, width: 4.16, depth: 3.55, floors: 4, style: 0, propertyId: "casino" },
       { x: 8.18, z: -9.68, width: 4.84, depth: 3.31, floors: 6, style: 2, label: "БАНК" },
       { x: -7.5, z: roadZ + 22.18, width: 5, depth: 3.6, floors: 5, style: 0, rotationY: Math.PI },
       { x: 6.6, z: roadZ + 22.18, width: 5.32, depth: 3.6, floors: 4, style: 2, rotationY: Math.PI },
@@ -1450,7 +1450,26 @@
       { x: -sideRoadX - 16.4, z: outerRoadZ + 5.2, width: 4.1, depth: 3.8, floors: 12, style: 1, label: "TOWER", landmark: true },
       { x: sideRoadX + 16.4, z: outerRoadZ + 5.2, width: 4.1, depth: 3.8, floors: 9, style: 2 }
     ];
-    var buildingBatchMetrics = addCityBuildingsBatched(THREE, group, specs, shared, mobile);
+    // These three parcels use the same models as the catalog. Only ownership markers change on purchase.
+    var propertySites = [], purchased = new Set(options.ownedProperties || []);
+    var market = options.properties;
+    if (market) for (const spec of specs) {
+      const offer = market.CATALOG.find(entry => entry.id === spec.propertyId);
+      if (!offer) continue;
+      const model = market.createModel(THREE, offer.id);
+      if (!model) continue;
+      const scale = Math.min((spec.width-.18)/offer.width,(spec.depth-.18)/offer.depth);
+      model.position.set(spec.x,-.12,spec.z); model.scale.setScalar(scale); group.add(model);
+      const pickMeshes = [];
+      model.traverse(node => { if(node.isMesh){node.userData.cityPropertyId=offer.id;pickMeshes.push(node);} });
+      const marker = new THREE.Mesh(new THREE.OctahedronGeometry(.25),new THREE.MeshBasicMaterial({color:0xffd77e}));
+      marker.position.set(spec.x,offer.height*scale+.48,spec.z);
+      marker.visible=purchased.has(offer.id);marker.name="OwnedCityProperty_"+offer.id;group.add(marker);
+      propertySites.push({ id: offer.id, marker, pickMeshes });
+    }
+    const marketIds = new Set(propertySites.map(site => site.id));
+    var buildingBatchMetrics = addCityBuildingsBatched(THREE, group, specs.filter(spec => !marketIds.has(spec.propertyId)), shared, mobile);
+    buildingBatchMetrics.count += propertySites.length;
     // Fixed perimeter of the existing connected street grid; used for future in-bounds additions.
     var streetGridHalfWidth = Math.max(roadLength, districtRoadWidth) / 2 + roadWidth / 2;
     var streetGridBounds = {
@@ -1692,7 +1711,7 @@
     group.userData.transitBusCount = 2;
     group.userData.pedestrianCount = 22;
     return {
-      group: group, update: updateCityTraffic, roadZ: roadZ, roadLength: roadLength,
+      group: group, update: updateCityTraffic, propertySites, roadZ: roadZ, roadLength: roadLength,
       siteWidth: siteWidth, sideRoadX: sideRoadX, outerSideRoadX: outerSideRoadX,
       backRoadZ: backRoadZ, farRoadZ: farRoadZ, frontRoadZ: frontRoadZ,
       outerRoadZ: outerRoadZ, buildingCount: buildingBatchMetrics.count,

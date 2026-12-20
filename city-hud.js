@@ -8,10 +8,11 @@
     park: 'M12 21v-8m-5 3a4 4 0 0 1-1-7 6 6 0 0 1 12 0 4 4 0 0 1-1 7zM6 21h12',
     evening: 'M20.5 14a9 9 0 0 1-11-11 9 9 0 1 0 11 11Z',
     day: 'M17 12a5 5 0 1 1-10 0 5 5 0 1 1 10 0Zm-5-10v2m0 16v2M2 12h2m16 0h2M5 5l1 1m12 12 1 1m0-14-1 1M6 18l-1 1',
+    property: 'M3 20h18V9l-5-3v14m0-14-5 3v11m0-11H5v11m3-8h1m4 0h1m4 0h1',
     design: 'm2 8 10-5 10 5-10 5zm1 5 9 4.5 9-4.5M3 17l9 4.5 9-4.5'
   };
   const icon = key => '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="' + paths[key] + '"/></svg>';
-  function create({ close, choose, toggle, design }) {
+  function create({ close, choose, toggle, design, realEstate }) {
     const ui = document.createElement('div');
     ui.id = 'towerOverviewUI';
     ui.innerHTML = `
@@ -21,6 +22,7 @@
         <div class="city-count"><strong></strong><div></div></div>
       </header>
       <div id="towerOverviewFooter" role="status"></div>
+      <button type="button" id="cityPropertiesOpen" hidden>${icon('property')}<span>Недвижимость</span><small class="city-properties-count"></small></button>
       <nav class="city-dock" data-tour="city-dock" aria-label="Управление городом">
         <button type="button" data-view="overview">${icon('overview')}Обзор</button>
         <button type="button" data-view="home"></button>
@@ -32,6 +34,7 @@
     const get = selector => ui.querySelector(selector);
     get('#towerOverviewClose').onclick = close;
     get('#towerCustomizationOpen').onclick = design;
+    get('#cityPropertiesOpen').onclick = realEstate;
     get('#cityTime').onclick = toggle;
     const views = ui.querySelectorAll('[data-view]');
     views.forEach(button => button.onclick = () => choose(button.dataset.view));
@@ -49,11 +52,13 @@
       get('#towerOverviewFooter').textContent = '';
       get('[data-view="home"]').innerHTML = built ? icon('tower') + 'Башня' : icon('home') + 'Гараж';
       get('#towerCustomizationOpen').hidden = !!guest || !built;
+      get('#cityPropertiesOpen').hidden = !!guest || typeof realEstate !== 'function';
       get('.city-count strong').innerHTML = icon('tower') + built + '<small>/' + max + '</small>';
       get('.city-count').setAttribute('aria-label', 'Этажей башни ' + built + ' из ' + max);
       get('.city-count div').innerHTML = '<i class="built"></i>'.repeat(built) + '<i></i>'.repeat(Math.max(0, max - built));
     }
-    return { ui, focus, light, update };
+    function properties(count) { get(".city-properties-count").textContent=String(count)+" / 3"; }
+    return { ui, focus, light, update, properties };
   }
   root.OfficeCityHUD = { create };
 })(globalThis);

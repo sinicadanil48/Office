@@ -16,6 +16,8 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 20
+      - name: Install test dependencies
+        run: npm install --ignore-scripts --no-package-lock --no-audit --no-fund
       - name: Office renderer types and regression tests
         run: |
           npm exec --yes --package=typescript@5.9.3 -- npm run typecheck
@@ -25,6 +27,8 @@ jobs:
         run: |
           node --check GridSystem.js
           node --check city-environment.js
+          node --check city-properties.js
+          node --check city-property-panel.js
           node --check tower-battles.js
           node --check tower-battle-arena.js
           node --check tower-battle-three.js
@@ -93,7 +97,7 @@ jobs:
       - name: Office exchange tests
         run: node tests/office-exchange.test.js
       - name: Workforce and office economy tests
-        run: node tests/office-economy.test.js
+        run: node --test tests/office-economy.test.js tests/city-properties.test.js
       - name: Corporate growth strategy tests
         run: node tests/office-growth.test.js
       - name: Spatial synergy and traffic matrix tests

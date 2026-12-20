@@ -1,0 +1,101 @@
+const assert = require('node:assert/strict');
+const test = require('node:test');
+const fs = require('node:fs');
+const vm = require('node:vm');
+const THREE = require('three');
+const city = require('../city-properties.js');
+
+test('City property definitions are read-only and available in a browser script', () => {
+    assert.ok(Object.isFrozen(city.CATALOG));
+    assert.deepEqual(city.CATALOG.map(({ id, price, incomePerSecond }) => [id, price, incomePerSecond]), [
+        ['cafe', 250000, 4], ['hotel', 900000, 12], ['casino', 3000000, 35],
+    ]);
+    for (const property of city.CATALOG) {
+        assert.ok(Object.isFrozen(property));
+        assert.ok(property.name && property.description);
+    }
+    const sandbox = {};
+    vm.runInNewContext(fs.readFileSync(require.resolve('../city-properties.js'), 'utf8'), sandbox);
+    assert.equal(sandbox.OfficeCityProperties.nextProperty(null).id, 'cafe');
+});
+
+test('City state filters unknown, legacy/non-object and malformed entries; deduplicates conservatively', () => {
+    assert.deepEqual(city.normalizeState(null), { owned: [] });
+    assert.deepEqual(city.normalizeState({ owned: 'cafe' }), { owned: [] });
+    const owned = Object.freeze([
+        { id: 'casino', purchasedAt: 25 },
+        { id: 'bogus', purchasedAt: 0 },
+        'hotel',
+        { id: 'hotel', purchasedAt: -1 },
+        { id: 'hotel', purchasedAt: 1.1 },
+        { id: 'hotel', purchasedAt: '100' },
+        { id: 'hotel', purchasedAt: Infinity },
+        { id: 'cafe', purchasedAt: 10 },
+        { id: 'cafe', purchasedAt: 15 },
+        null,
+    ]);
+    assert.deepEqual(city.normalizeState({ owned }), {
+        owned: [{ id: 'cafe', purchasedAt: 15 }, { id: 'casino', purchasedAt: 25 }],
+    });
+    assert.equal(owned.length, 10);
+});
+
+test('Any listed property is purchasable; exact funds work and double buys do not charge again', () => {
+    const start = Object.freeze({ owned: Object.freeze([]) });
+    assert.equal(city.purchase(start, 'xyz', 900000, 555).reason, 'unknown-property');
+    assert.equal(city.purchase(start, 'hotel', 899999.99, 555).reason, 'insufficient-funds');
+    assert.equal(city.purchase(start, 'hotel', '900000', 555).reason, 'invalid-input');
+    assert.equal(city.purchase(start, 'hotel', Infinity, 555).reason, 'invalid-input');
+    assert.equal(city.purchase(start, 'hotel', 900000, -1).reason, 'invalid-input');
+    const buy = city.purchase(start, 'hotel', 900000, 555);
+    assert.equal(buy.ok, true);
+    assert.deepEqual(buy.state, { owned: [{ id: 'hotel', purchasedAt: 555 }] });
+    assert.deepEqual(start.owned, []);
+    assert.equal(buy.balance, 0);
+    const replay = city.purchase(buy.state, 'hotel', 900000, 777);
+    assert.equal(replay.ok, false);
+    assert.equal(replay.reason, 'already-owned');
+    assert.equal(replay.balance, 900000);
+    assert.deepEqual(replay.state, buy.state);
+    assert.equal(city.nextProperty(buy.state).id, 'cafe');
+    const all = { owned: city.CATALOG.map(({ id }) => ({ id, purchasedAt: 1000 })) };
+    assert.equal(city.nextProperty(all), null);
+});
+
+test('Accrued city income starts at the purchase timestamp, including within a payout window', () => {
+    const state = { owned: [{ id: 'cafe', purchasedAt: 1500 }, { id: 'hotel', purchasedAt: 2200 }] };
+    assert.equal(city.incomePerSecond(state, 1499), 0);
+    assert.equal(city.incomePerSecond(state, 1500), 4);
+    assert.equal(city.incomePerSecond(state, 2200), 16);
+    assert.equal(city.incomeBetween(state, 0, 1500), 0);
+    assert.equal(city.incomeBetween(state, 1000, 2000), 2);
+    assert.equal(city.incomeBetween(state, 1500, 3200), 18.8);
+    assert.equal(city.incomeBetween(state, 4000, 3000), 0);
+});
+
+test('Distinct Three.js buildings fit their advertised dimensions and use one low-poly mesh each', () => {
+    assert.equal(city.createModel(THREE, 'unknown'), null);
+    const signatures = new Set();
+    for (const { id, width, height, depth } of city.CATALOG) {
+        const group = city.createModel(THREE, id);
+        assert.equal(group.userData.cityPropertyId, id);
+        assert.equal(group.children.length, 1);
+        const { geometry, material } = group.children[0];
+        assert.equal(material.vertexColors, true);
+        assert.equal(material.transparent, false);
+        assert.ok(geometry.index.count / 3 <= 420);
+        const size = new THREE.Box3().setFromObject(group).getSize(new THREE.Vector3());
+        assert.ok(Math.abs(size.x - width) < 1e-5, [id, size.x, width]);
+        assert.ok(Math.abs(size.y - height) < 1e-5, [id, size.y, height]);
+        assert.ok(Math.abs(size.z - depth) < 1e-5, [id, size.z, depth]);
+        assert.equal(geometry.boundingBox.min.y, 0);
+        const { position, normal, color } = geometry.attributes;
+        assert.equal(position.count, normal.count);
+        assert.equal(position.count, color.count);
+        assert.ok(Array.from(position.array).every(Number.isFinite));
+        signatures.add(position.count);
+        geometry.dispose();
+        material.dispose();
+    }
+    assert.equal(signatures.size, city.CATALOG.length);
+});
