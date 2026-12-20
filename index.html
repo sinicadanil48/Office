@@ -13991,6 +13991,37 @@ html body #app #page-development.active #growthList #devMapDetail{position:stati
  #officeEmpireNext strong{font-size:clamp(10px,2.9vw,13px);color:var(--ui-text);font-weight:750}
  #officeEmpireMap{display:flex;align-items:center;justify-content:center;gap:6px;min-width:52px!important;color:var(--ui-highlight)!important;font-size:11px;font-weight:800;white-space:nowrap}
  #officeEmpireMap span[aria-hidden]{font-size:17px}
+ /* Keep the same four rows, without turning each metric into a tall card. */
+ body.office-main-floor-active:not(.tower-overview-active) #topHud{
+  row-gap:3px!important;padding-block:5px!important;border-radius:15px!important;
+ }
+ body.office-main-floor-active:not(.tower-overview-active) #topHud .hud-head{
+  min-height:27px!important;column-gap:5px!important;
+ }
+ body.office-main-floor-active:not(.tower-overview-active) #topHud #hudFloor{
+  padding-block:3px!important;line-height:1.15!important;
+ }
+ body.office-main-floor-active:not(.tower-overview-active) #topHud #hudStats{
+  padding-block:0!important;gap:4px!important;
+ }
+ body.office-main-floor-active:not(.tower-overview-active) #topHud #hudStats .stat{
+  height:auto!important;min-height:31px!important;padding:3px 6px!important;gap:1px!important;
+ }
+ body.office-main-floor-active:not(.tower-overview-active) #topHud #hudStats .stat small{
+  margin:0!important;line-height:1.08!important;
+ }
+ body.office-main-floor-active:not(.tower-overview-active) #topHud #hudStats .stat strong{
+  line-height:1.12!important;
+ }
+ body.office-main-floor-active:not(.tower-overview-active) #topHud #hudSynergyLine span{
+  min-height:20px!important;padding-block:2px!important;
+ }
+ body.office-main-floor-active:not(.tower-overview-active) #topHud #officeEmpireHud{
+  border-radius:8px;
+ }
+ body.office-main-floor-active:not(.tower-overview-active) #topHud #officeEmpireHud button{
+  padding-block:3px;min-height:40px;
+ }
  body.office-main-floor-active #officeRepairCoach{top:calc(var(--office-row,170px) + 52px)!important}
 }
 </style>
