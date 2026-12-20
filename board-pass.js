@@ -84,7 +84,7 @@ window.OfficeBoard = (() => {
    <ul><li><b>Бонусы в один клик</b><span>Забирайте доступные бонусы без просмотра роликов.</span></li>
     <li><b>8 часов офлайн вместо 4</b><span>Тот же доход за час, больше времени на сбор.</span></li>
     <li><b>−10% на декор и стили башни</b><span>Скидка видна сразу в магазине.</span></li>
-    <li><b>Фирменный стиль</b><span>Золотая эмблема, форма команды, личный вертолёт и знак BOARD в рейтинге.</span></li></ul></div>
+    <li><b>Фирменный стиль</b><span>Золотая эмблема, форма сотрудников с золотой надписью VIP на спине, личный вертолёт и знак BOARD в рейтинге.</span></li></ul></div>
    <div id="bpActions"><button id="bpPay" disabled>Проверяем доступность…</button>
    <small id="bpMessage" role="status"></small></div>`;
   const initials=player.replace(/^@/,"").slice(0,1).toUpperCase()||"B";

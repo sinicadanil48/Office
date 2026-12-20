@@ -44,9 +44,9 @@
    put("h2",entry.name);
    put(".city-property-yield","Доход +"+cash(entry.incomePerSecond)+"/сек"+(rent>0?" · всего +"+cash(rent)+"/сек":""));
    put(".city-property-perk","+"+Math.round(entry.perkRate*100)+"% "+entry.perkLabel);
-   put(".city-property-status",owned?"В портфеле · "+(index+1)+"/"+count:"Недвижимость · "+(index+1)+"/"+count);
+   put(".city-property-status",owned?"В портфеле · "+(index+1)+"/"+count:"Недвижимость · "+(index+1)+"/"+count+" · "+cash(entry.price));
    purchase.disabled=owned||shortage>0||!ready;
-   put(".city-property-buy",owned?"✓ Куплено":(shortage>0||!ready?"":"Купить · ")+cash(entry.price));
+   put(".city-property-buy",owned?"✓ Куплено":!ready?"Загрузка…":shortage>0?"Не хватает "+cash(shortage):"Купить · "+cash(entry.price));
    purchase.title=owned?"Этот объект твой":!ready?"Загружается сохранение":shortage>0?"Не хватает "+cash(shortage):"Купить за "+cash(entry.price);
   }
   function select(next){
