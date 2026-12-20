@@ -1,0 +1,59 @@
+"use strict";
+const assert=require("node:assert/strict"),test=require("node:test");
+const factory=require("../office-i18n");
+const dict={"Настройки":"Налаштування","Этаж":"Поверх","Починить ·":"Полагодити ·","Открыть город":"Відкрити місто","Язык игры":"Мова гри"};
+test("localizes complete and composed UI strings but preserves variables and unknown strings",()=>{
+ const tr=factory(dict).ukrainian;
+ assert.equal(tr(" Настройки ")," Налаштування ");
+ assert.equal(tr("Этаж 01 · 14×14"),"Поверх 01 · 14×14");
+ assert.equal(tr("Починить · $150"),"Полагодити · $150");
+ assert.equal(tr("Починить · $123 456.50"),"Полагодити · $123 456.50");
+ assert.equal(tr("Ссылку ещё не добавили"),"Ссылку ещё не добавили");
+ assert.equal(tr("@Настройки"),"@Настройки");
+ assert.equal(tr("АвтоЭтаж 2"),"АвтоЭтаж 2");
+});
+test("switches live without losing source labels, translated accessibility names or the saved language",()=>{
+ const matchIgnore=el=>el.ignored?el:null;
+ const defaultText={nodeType:3,data:"Настройки",isConnected:true};
+ const privateText={nodeType:3,data:"Настройки",isConnected:true};
+ const make=(nodes,attrs={},ignored=false)=>{
+  const props=new Map(Object.entries(attrs));
+  const el={nodeType:1,isConnected:true,childNodes:nodes,ignored,closest:()=>matchIgnore(el),
+   hasAttribute:key=>props.has(key),getAttribute:key=>props.get(key)??null,setAttribute:(k,v)=>props.set(k,v),
+   addEventListener:(type,fn)=>{el.handlers[type]=fn;},handlers:{}};
+  Object.defineProperties(el,{firstChild:{get:()=>el.childNodes[0]},textContent:{get:()=>el.childNodes.map(n=>n.data??n.textContent).join("")}});
+  for(const n of nodes){n.parentNode=el;n.parentElement=el;}
+  return el;
+ };
+ const ui=make([defaultText],{"aria-label":"Открыть город"}),ignored=make([privateText],{},true),select=make([],{},true),root=make([ui,ignored,select]);
+ const mem=new Map(),events=[];
+ let entries=[],schedule=[];
+ const fake={
+  document:{readyState:"complete",documentElement:root,getElementById:()=>select,createTreeWalker(el,_,filter){
+   const queue=[];
+   const read=p=>{for(const n of p.childNodes??[]) if(filter.acceptNode(n)===1){queue.push(n);read(n);}};
+   read(el);return {currentNode:el,nextNode(){this.currentNode=queue.shift();return this.currentNode;}};
+  }},
+  localStorage:{getItem:k=>mem.get(k),setItem:(k,v)=>mem.set(k,v)},
+  MutationObserver:class {constructor(cb){entries.push(cb);}observe(){}disconnect(){}},
+  requestAnimationFrame:cb=>(schedule.push(cb),schedule.length),cancelAnimationFrame(){schedule=[];},
+  dispatchEvent:e=>events.push(e.type),CustomEvent:class{constructor(type,options){this.type=type;this.detail=options.detail;}}
+ };
+ const api=factory(dict).mount(fake);
+ assert.equal(root.lang??"ru","ru");assert.equal(select.value,"ru");
+ select.value="uk";select.handlers.change();
+ assert.equal(api.getLanguage(),"uk");assert.equal(root.lang,"uk");
+ assert.equal(defaultText.data,"Налаштування");assert.equal(privateText.data,"Настройки");
+ assert.equal(ui.getAttribute("aria-label"),"Відкрити місто");assert.equal(api.sourceText(ui),"Настройки");
+ assert.equal(mem.get("office_ui_language_v1"),"uk");assert.deepEqual(events,["office:language"]);
+ defaultText.data="Этаж 03";entries.at(-1)([{type:"characterData",target:defaultText}]);
+ schedule.shift()();assert.equal(defaultText.data,"Поверх 03");assert.equal(api.sourceText(ui),"Этаж 03");
+ api.setLanguage("ru");assert.equal(defaultText.data,"Этаж 03");assert.equal(ui.getAttribute("aria-label"),"Открыть город");
+});
+test("generated drafts cannot silently rewrite prices, payout rates or signs",()=>{
+ const {safeDraft}=require("../scripts/office-locale.cjs");
+ assert.equal(safeDraft("Ремонт за $150 · −8%","Ремонт за $150 · −8%"),true);
+ assert.equal(safeDraft("Ремонт за $150 · −8%","Ремонт за $150 · 8%"),false);
+ assert.equal(safeDraft("Выигрыш: $150","Виграш: $250"),false);
+ assert.equal(safeDraft("Цель","Ціль�"),false);
+});

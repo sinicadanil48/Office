@@ -9,7 +9,8 @@ vm.runInNewContext(section("function showPerson(","function canEncourage")+"\nsh
 });
 assert.deepEqual(calls,[0]);
 assert.match(source,/if\(i>=0\).*showUpgradeCard\(i\)/);
-assert.match(section('$("sellObject").onclick','function objectPlacementBounds'),/!confirm\([\s\S]*return;[\s\S]*sellOfficeObject\(o\)/);
+assert.match(section('$("sellObject").onclick','function objectPlacementBounds'),/!officeConfirm\([\s\S]*return;[\s\S]*sellOfficeObject\(o\)/);
+assert.match(source,/const officeConfirm=text=>window\.confirm\(window\.OfficeI18n\?\.text\(text\)\?\?text\)/);
 assert.match(section("function sellOfficeObject","function showPaintingActions"),/if\(state.viewing\)return;[\s\S]*state.layout.splice/);
 
 // Exercise the real delegated handler and all payout paths, including a repeated tap.

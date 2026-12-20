@@ -12,13 +12,16 @@
     "typecheck": "tsc --allowJs --checkJs --noEmit --target es2020 --skipLibCheck office-scene-*.js && tsc --strict --noEmit --target es2020 --skipLibCheck adsService.ts",
     "test": "node --test tests/*.test.js",
     "test:webgl": "node scripts/verify-office-webgl.js",
-    "build:ads": "tsc --target es2020 --strict --skipLibCheck --outFile adsService.js adsService.ts"
+    "build:ads": "tsc --target es2020 --strict --skipLibCheck --outFile adsService.js adsService.ts",
+    "i18n:check": "node scripts/office-locale.cjs check",
+    "i18n:apply": "node scripts/office-locale.cjs merge"
   },
   "dependencies": {
     "express": "^5.3.0"
   },
   "devDependencies": {
     "typescript": "5.9.3",
-    "three": "0.152.2"
+    "three": "0.152.2",
+    "acorn": "8.15.0"
   }
 }

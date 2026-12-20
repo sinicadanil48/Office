@@ -150,7 +150,7 @@
   const say=(node,value)=>{
    if(!node)return;
    const text=String(value??"");
-   if(node.textContent!==text)node.textContent=text;
+   if((view?.OfficeI18n?.sourceText(node)??node.textContent)!==text)node.textContent=text;
   };
   const hpNodes={
    player:{bar:$("[data-hp-player-bar]"),value:$("[data-hp-player-value]"),side:$("[data-hp-player]")},
