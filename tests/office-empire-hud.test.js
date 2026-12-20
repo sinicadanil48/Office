@@ -14,6 +14,41 @@ test("office summary always guides the next incomplete step from the full campai
  assert.equal(r.current().id,"contractsUnlocked");assert.equal(widgets.officeEmpireCount.textContent,"1 / 17");
  state.developmentProgress.push("stage2");r.render(true);
  assert.equal(r.current().subsection,"offers");assert.equal(widgets.officeEmpireStep.textContent,"Выполни первый контракт");
- assert.match(html,/go\("office"\);\s*\$\("directorAcademy"\)\?\.scrollIntoView/);
+ assert.match(html,/<button id="officeEmpireNext"[^>]*>[^\n]*id="officeEmpireCount"/);
+ assert.doesNotMatch(html,/id="officeEmpireMap"/);
  assert.match(html,/office-main-floor-active:not\(\.office-guest-readonly\):not\(\.tower-overview-active\)/);
+});
+
+test("the entire HUD opens the live next step, not the campaign list",()=>{
+ const a=html.indexOf("function academyGoTo("),b=html.indexOf("let officeEmpireNextTask",a);
+ const start=html.indexOf("if(!window.__officeAcademyClickBound)"),end=html.indexOf("function updateBuildingFloorUI()",start);
+ const calls=[],state={viewing:false,developmentProgress:[]};let tap,next;
+ const widgets={
+  officeEmpireNext:{addEventListener:(event,fn)=>{assert.equal(event,"click");tap=fn;}},
+  buildingFloorPurchaseCard:{scrollIntoView:()=>calls.push("floor-card")},
+  officeExpansion:{scrollIntoView:()=>calls.push("office-tier")},
+  officeEndgameIpo:{scrollIntoView:()=>calls.push("ipo-card")}
+ };
+ const context={
+  state,playerLoading:false,window:{officeOpenOffers:()=>calls.push("offers")},
+  $:id=>widgets[id],go:page=>calls.push(page),developmentSelectNode:id=>calls.push(id),
+  officeSettings:{reduceMotion:true},setTimeout:f=>f(),gridSize:5,floorTier:0,buildingFloors:[],
+  officeEndgameUI:{setTab:()=>{}},
+  OfficeBuildingFloors:{nextPlan:()=>({id:1})},needsSmallOffice:()=>!state.developmentProgress.includes("stage3"),
+  academyOpenBuild:type=>calls.push(type),renderAcademy:()=>{context.officeEmpireNextTask=next;}
+ };
+ vm.runInNewContext(html.slice(a,b)+html.slice(start,end),context);
+ function route(task,expected){next=task;calls.length=0;tap();assert.deepEqual(calls,expected);}
+ route({action:"build",type:"desk"},["desk"]);
+ route({action:"development",node:"stage2"},["development","stage2"]);
+ route({action:"tasks",subsection:"offers"},["tasks","offers"]);
+ route({action:"tasks",subsection:"growth"},["growth"]);
+ route({action:"buyFloor"},["development","stage3"]);
+ route({action:"expand"},["development","stage3"]);
+ state.developmentProgress.push("stage3");
+ route({action:"buyFloor"},["office","floor-card"]);
+ route({action:"expand"},["office","office-tier"]);
+ route(null,["ipo","ipo-card"]);
+ state.viewing=true;
+ route({action:"build",type:"desk"},[]);
 });
