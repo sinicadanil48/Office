@@ -7,7 +7,7 @@
 <script src="./board-pass.js?v=style-uniform-vip"></script>
 <script src="./board-roof.js"></script>
 <meta charset="utf-8">
-<script src="./office-uk.js?v=63eb4f4001b4"></script>
+<script src="./office-uk.js?v=03e352b238a6"></script>
 <script src="./office-i18n.js?v=3"></script>
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#091321">
@@ -11595,7 +11595,7 @@ function renderRepairCoachActions(desk=currentLayout().find(o=>o.type==="desk"&&
  const member=boardActive();
  ad.hidden=!showAd;ad.disabled=!showAd||!adAvailable();
  const hint=showAd&&ad.disabled?(ads.busy?"Проверяем доступность бонуса…":member?"Бонус BOARD пока недоступен.":"Реклама пока недоступна."):"";
- const adText=hint||(member?"Все ПК · BOARD":"Все ПК за рекламу");
+ const adText=hint||(member?"Все ПК · BOARD":"Бесплатно за рекламу");
  if(officeSourceText(ad)!==adText)ad.textContent=adText;
  if(officeSourceText(status)!==hint)status.textContent=hint;
  status.hidden=!hint;
@@ -13255,7 +13255,7 @@ body.office-intro-playing #officeGrowthCinematic{display:block!important;visibil
  <section class="repair-coach-card" aria-label="ТРЕБУЕТСЯ РЕМОНТ КОМПЬЮТЕРА" aria-describedby="officeRepairCoachCopy">
   <div class="repair-coach-heading"><span class="repair-coach-indicator" aria-hidden="true"></span><b>Нужен ремонт ПК</b></div>
   <p id="officeRepairCoachCopy">Нажми на красный ключ над сломанным компьютером или на сам стол.</p>
-  <div class="repair-coach-actions"><button type="button" id="repairCoachManual" hidden>Починить ПК</button><button type="button" id="repairCoachAd" data-reward="repair" hidden>Все ПК за рекламу</button></div>
+  <div class="repair-coach-actions"><button type="button" id="repairCoachManual" hidden>Починить ПК</button><button type="button" id="repairCoachAd" data-reward="repair" hidden>Бесплатно за рекламу</button></div>
   <button type="button" id="officeRepairCoachClose" aria-label="Скрыть уведомление">×</button>
   <small id="repairCoachStatus" role="status" hidden></small>
  </section>
