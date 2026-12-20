@@ -302,12 +302,66 @@ test("stationary city compaction preserves shadow casters and restores full coar
     setHome(1200);
     for(let i=0;i<100;i++)district.prepareRender(camera,orbit.version(),1800+i);
     assert.ok(snapshot().length<homeFull.length*.87,"Substantial individually invisible windows are removed");
-    assert.deepEqual(roofs.map(mesh=>mesh.count),shadows,"Off-screen static shadow casters are never trimmed");
+    assert.deepEqual(roofs.map(mesh=>mesh.count),shadows,"A shadow pass always keeps the original caster count");
     const version=windows.instanceMatrix.version;
     for(let i=0;i<5;i++)district.prepareRender(camera,orbit.version(),2000+i);
     assert.equal(windows.instanceMatrix.version,version,"Stationary culling finishes rather than uploading every frame");
     flight(2100);
     assert.deepEqual(snapshot(),flightFull,"The first moving frame restores every coarse instance before changing the view");
+
+    // Cached shadow frames can cull off-screen foliage in the main pass,
+    // but changing day/night must restore it at the exact same camera version.
+    setHome(3000);
+    const foliage=[];
+    district.group.traverse(mesh=>{
+      if(mesh.isInstancedMesh&&mesh.castShadow&&mesh.name.startsWith("Garden_foliage"))foliage.push(mesh);
+    });
+    const casterSnapshot=()=>foliage.map(mesh=>[
+      mesh.visible,mesh.count,
+      Array.from(mesh.instanceMatrix.array.subarray(0,mesh.count*16)),
+      Array.from(mesh.instanceColor.array.subarray(0,mesh.count*3))
+    ]);
+    const fullCasters=casterSnapshot();
+    for(let i=0;i<140;i++)district.prepareRender(camera,orbit.version(),3600+i,true);
+    assert.ok(foliage.some((mesh,i)=>mesh.count<fullCasters[i][1]),"Cached shadows let the main pass skip invisible foliage");
+    district.prepareRender(camera,orbit.version(),4100,false);
+    assert.deepEqual(casterSnapshot(),fullCasters,"A pending shadow refresh restores every caster matrix and color before Three renders");
+    for(let i=0;i<140;i++)district.prepareRender(camera,orbit.version(),4200+i,true);
+    assert.ok(foliage.some((mesh,i)=>mesh.count<fullCasters[i][1]),"An unchanged camera reuses the optimization after refresh");
+    flight(4500);
+    assert.deepEqual(casterSnapshot(),fullCasters,"The first flight frame restores all casters even when shadows are cached");
     orbit.dispose();
   }finally{globalThis.document=priorDocument;}
+});
+
+test("City shadow guard restores camera-compacted casters on every shadow refresh", () => {
+  require("../city-light");
+  const scene=new THREE.Scene();
+  let original=0,restores=0;
+  const previous=()=>original++;
+  scene.onBeforeRender=previous;
+  const renderer={shadowMap:{enabled:true,autoUpdate:false,needsUpdate:false,type:THREE.PCFShadowMap},toneMappingExposure:1};
+  const light=globalThis.OfficeCityLight.create(THREE,scene,renderer,true);
+  const city=new THREE.Group();
+  city.userData.restoreCityShadowCasters=()=>restores++;
+  light.apply(city,false);
+  const sun=scene.children.find(child=>child.isDirectionalLight);
+  assert.equal(light.canUseCulledCasters(),false,"No cached sun map on the first frame");
+  scene.onBeforeRender(renderer,scene);
+  assert.equal(restores,1);
+  sun.shadow.map={dispose(){}};
+  renderer.shadowMap.needsUpdate=false;
+  sun.shadow.needsUpdate=true;
+  assert.equal(light.canUseCulledCasters(),true,"Three skips per-light flags while the global pass is held");
+  scene.onBeforeRender(renderer,scene);
+  assert.equal(restores,1,"Do not restore/upload instance buffers in cached frames");
+  light.apply(city,true);
+  scene.onBeforeRender(renderer,scene);
+  assert.equal(restores,2,"A day/night change restores before even a direct render");
+  renderer.shadowMap.needsUpdate=false;renderer.shadowMap.autoUpdate=true;
+  scene.onBeforeRender(renderer,scene);
+  assert.equal(restores,3,"Automatic shadow renders and context recovery also use full casters");
+  assert.equal(original,4,"The guard preserves the previous scene callback");
+  light.dispose();
+  assert.equal(scene.onBeforeRender,previous,"Leaving City returns the hook to Office");
 });
