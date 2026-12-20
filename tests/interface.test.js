@@ -332,7 +332,7 @@ assert.ok(!html.includes("box(safeN*.34,wallH-.075,.12,.92,.035,.055,teal)") && 
 
 assert.ok(html.includes('src="./tower-battles.js?v=20261219-elo-v2"') && html.includes('src="./tower-battle-arena.js?v=20261214-canvas-arena-60fps"') && html.includes('id="towerBattleMode"'), "The battle engine and full-screen battle mode must load independently from the game pages");
 assert.ok(html.includes('function renderAcademy()') && html.includes('ПОШАГОВОЕ ОБУЧЕНИЕ') && html.includes('data-academy-action'), "Cabinet must expose the staged director Academy and contextual task actions");
-assert.ok(html.includes('Награда за минуту:') && html.includes('money(Math.round(finalReward/(finalDuration/60000)))'), "Business contract offers must show reward per minute for economy comparison");
+assert.ok(html.includes('За минуту <b>') && html.includes('Math.round(reward/(duration/60000))'), "Business contract offers must show reward per minute for economy comparison");
 assert.ok(html.includes('async function towerBattleStartMatchmaking(queueMode="ranked")') && html.includes('function towerBattleChooseOpponent(queueMode="ranked")') && html.includes('towerBattleTrainingRivals') && html.includes('p.mode!=="compete"') && html.includes('id="tbBattlePracticeButton"'), "Ranked matchmaking must use opted-in competitor snapshots while AI training remains a separate queue");
 assert.ok(!html.includes('id="tbSpecializations"') && !html.includes('id="tbAttackTactics"') && !html.includes('id="tbDefenseTactics"') && !html.includes('data-tactic-kind="'), "Pre-match specialization and attack/defence doctrine pickers must stay out of the compact lobby");
 assert.ok(html.includes('data-battle-skill="volley"') && html.includes('data-battle-skill="shield"') && html.includes('data-battle-skill="emp"') && html.includes("function towerBattleLiveUseSkill(ability)") && html.includes("OfficeTowerBattleRealtime"), "Players must trigger the three active skills in real time through the continuous combat engine");
@@ -585,7 +585,7 @@ const battleViewSource=html.slice(battleViewStart,battleViewEnd);
 assert.ok(battleViewStart>=0 && battleViewEnd>battleViewStart && battleViewSource.includes('towerBattlePreviewController?.setActive(view==="lobby"&&active)') && battleViewSource.includes('towerBattleArenaController?.setActive(view==="battle"&&active)') && battleViewSource.includes('towerBattleLiveArenaController?.setActive(view==="live"&&active)'), "Only the preview or active practice/live arena may run at a time");
 assert.ok((html.match(/stopThreeRenderLoop\(\);\n stopThreeRenderLoop\(\);/g)||[]).length===0 && (html.match(/document.body.classList.add\("tower-battle-open"\);\n stopThreeRenderLoop\(\);/g)||[]).length===2, "Both battle-entry routes must stop the background Office renderer");
 assert.ok(html.includes('if(!battleOverlayOpen&&floorPageActive&&!towerOverviewActive)officeNpcTick(dt)') && html.includes('if(!battleOverlayOpen&&!towerOverviewActive&&now-lastBalanceDisplayAt>=1000)'), "Office NPC simulation runs only in the visible office outside combat; economy time continues");
-assert.ok(html.includes('&&!document.body.classList.contains("tower-battle-open"))startThreeRenderLoop()') && html.includes('&&!document.body.classList.contains("tower-battle-open")){if(floorPageActive)draw();'), "Navigation and foreground restoration must not restart a second renderer underneath combat");
+assert.ok(html.includes('&&!document.body.classList.contains("tower-battle-open")){if(towerOverviewActive)cityFrameDirty=true;startThreeRenderLoop();}') && html.includes('&&!document.body.classList.contains("tower-battle-open")){if(floorPageActive)draw();'), "Navigation and foreground restoration must not restart a second renderer underneath combat");
 assert.ok(!html.includes("setThreeAdaptivePixelRatio") && !html.includes("threeAdaptivePixelRatio"), "Performance handling must not reduce the rendering resolution to hide frame-time problems");
 
 assert.ok(towerSource.includes("const towerPrimitiveGeometries=new Map()") && towerSource.includes('towerGeometry("box|1|1|1"') && towerSource.includes('key="cylinder|"') && towerSource.includes('new THREE.CylinderGeometry(top,bottom,1,segments)') && towerSource.includes('towerGeometry("sphere|unit"'), "The Tower overview must reuse immutable box, cylinder and sphere GPU buffers across repeated architectural parts");
@@ -660,7 +660,8 @@ assert.ok(html.includes('id="page-ipo"') && html.includes('id="officeEndgameIpo"
 assert.ok(html.includes('id="page-clan"') && html.includes('id="officeEndgameClan"') && html.includes('data-page="clan"'), "Clan management must live on its own page linked from More navigation");
 assert.ok(!html.includes('id="businessAgencyStaff"') && html.includes('data-agency-hire=') && html.includes('НАЙМ · АГЕНТСТВО'), "Agency hiring must be moved out of Business and into the corporation employee panel");
 assert.ok(html.includes('office-team.css?v=qa10') && html.includes('role="region" aria-label="Список сотрудников"'), "The corporation employee roster must have its own scroll area");
-assert.ok(html.includes('#businessOffers>.panel') && html.includes('linear-gradient(150deg,#17263b,#0b1424)'), "Business offer and contract cards must use the dark palette");
+const businessDeskCss = fs.readFileSync(path.join(__dirname, '..', 'office-business-desk.css'), 'utf8');
+assert.ok(html.includes('office-business-desk.css') && businessDeskCss.includes('.business-contract,.orderCard') && businessDeskCss.includes('background:var(--ui-card)'), "Business offer and contract cards must use the active Office palette");
 assert.ok(html.includes('data-business-jump="businessOffers"'), "Business hub must expose section navigation");
 assert.ok(!html.includes("officeExchangeRender") && !html.includes("data-ex-buy"));
 assert.ok(html.includes('stockMarket:state.stockMarket||null'), "Exchange portfolio must be included in cloud persistence");
@@ -833,3 +834,13 @@ assert.ok(html.includes('propertySites:towerOverviewGroup.userData.cityPropertyS
   "City buildings and carousel arrows drive the live orbit while the City renderer keeps running");
 assert.ok(!/showModal\(|WebGLRenderer|<canvas/.test(propertyControls) && propertyControls.includes('host.appendChild(hud)'),
   "Property controls belong to the city HUD, not a second 3D preview or a modal");
+
+const dedupGuard = 'cityFrameGroup===towerOverviewGroup&&cityFrameOrbit===cityOrbit&&cityFrameCameraVersion===cameraVersion';
+assert.ok(towerRenderSource.includes(dedupGuard) && towerRenderSource.includes('!animated') && towerRenderSource.includes('!threeRenderer.shadowMap.needsUpdate'),
+  "City framebuffer reuse requires unchanged camera, animation, geometry, and shadow state");
+assert.ok(html.includes('reduced:cityReducedMotion,onChange:requestThreeRender') &&
+  html.includes('cityHud.light(cityEvening);requestThreeRender();haptic();') &&
+  html.includes('updateTowerOverviewUI();requestThreeRender();haptic();'),
+  "Sleeping reduced-motion City wakes for orbit input, lighting, and ownership changes");
+assert.ok(html.includes('const drawn=renderThreeScene();') && html.includes('officePerfFrame(performance.now()-perfStart,drawn)'),
+  "3D performance must count only frames actually submitted to WebGL");

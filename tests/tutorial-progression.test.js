@@ -43,7 +43,7 @@ assert.ok(tourJs.includes("applySpotlightAndPosition") && tourCss.includes(".tou
 assert.ok(tourJs.includes("office_tutorial_progress_v2:") && tourJs.includes("office_tutorial_pending:"), "tour must persist v2 progress and migrate legacy pending flags");
 assert.ok(tourJs.includes("root.__officeTutorialReplay = function ()") && tourJs.includes("root.__officeTutorialOpenToc = function ()"), "tour must be replayable and expose TOC");
 assert.ok(html.includes('id="playerTourReplay"') && html.includes('id="playerTourToc"'), "Player profile must expose replay and TOC buttons");
-assert.ok(html.includes("Награда за минуту:"), "business offers must expose reward relative to completion time");
+assert.ok(html.includes("За минуту <b>"), "business offers must expose reward relative to completion time");
 assert.ok(!tourJs.includes("Биржа") && !tourJs.includes("-15%") && !tourJs.includes("openMore:\"exchange\""), "tour must not reference removed legacy routes");
 assert.ok(html.includes("garageFixedAccessExclusionZones(size)"), "waste and cabinet access zones must both be registered");
 assert.ok(html.includes("fitGarageObjectInsideRoom(root)"), "stored garage models must fit within the floor");
