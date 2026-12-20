@@ -125,12 +125,13 @@ Deno.serve(async (req:Request)=>{
    return json({ok:true});
   }
   const user=await verifyTelegram(String(body.initData||""),bot);
-  if(body.action==="price"||body.action==="trial"){
-   const activate=body.action==="trial";
-   const {data,error}=await db.rpc("office_board_trial",{p_uid:Number(user.id),p_activate:activate});
-   if(error)return json({},503);
-   if(activate)return data===true?json({ok:true}):json({},403);
-   return json({stars,available:(await db.rpc("office_board_payments_ready")).data===true,canTest:data===true});
+  if(["price","trial","trial-off"].includes(body.action)){
+   const mode=body.action==="price"?"status":body.action==="trial"?"enable":"disable";
+   const {data:state,error}=await db.rpc("office_board_trial_control",{p_uid:Number(user.id),p_action:mode});
+   if(error||!["trial","off","member","forbidden"].includes(state))return json({},503);
+   if(mode!=="status")return state==="forbidden"?json({},403):json({ok:true,state});
+   return json({stars,available:(await db.rpc("office_board_payments_ready")).data===true,canTest:state!=="forbidden",
+    trialState:state==="forbidden"?null:state});
   }
   if(body.action==="badges"){
    const ids=Array.isArray(body.ids)?body.ids.slice(0,100).map(Number).filter(Number.isSafeInteger):[];

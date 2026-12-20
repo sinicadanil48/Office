@@ -12,16 +12,20 @@ async function run(){
   await page.addScriptTag({path:"adsService.js"});
   await page.addScriptTag({path:"board-pass.js"});
   await page.evaluate(async()=>{
-   window.owner=false;window.paid=false;window.confirmed=false;window.shows=0;
+   window.owner=false;window.paid=false;window.trial=false;window.confirmed=false;window.shows=0;
    const ads=window.OfficeAds;
    window.fetch=async(url,{body})=>{
     const {action}=JSON.parse(body);
-    if(action==="trial"){
-     if(!owner)return {ok:false};
-     confirmed=true;
+    if(action==="trial"||action==="trial-off"){
+     if(!owner)return new Response("{}",{status:403});
+     if(!confirmed||trial){
+      trial=action==="trial";confirmed=trial;
+     }
     }
     const now=Date.now();
-    const result={price:{stars:250,canTest:owner,available:true},trial:{ok:true},invoice:{url:"https://t.me/$test"},
+    const state=trial?"trial":confirmed?"member":"off";
+    const result={price:{stars:250,canTest:owner,available:true,trialState:owner?state:null},
+     trial:{ok:true,state},"trial-off":{ok:true,state},invoice:{url:"https://t.me/$test"},
      status:{status:"ok",remaining:8,now:new Date(now),...(confirmed?{boardUntil:new Date(now+2592000000),joined:new Date(now),number:10001}:{})}};
     return Response.json(result[action]);
    };
@@ -41,7 +45,7 @@ async function run(){
   assert.equal(await page.evaluate(()=>shows),0);
   for(const test of [true,false]){
    await page.evaluate(async test=>{
-    boardCard.close();owner=test;paid=!test;confirmed=false;await boardOpen.onclick();
+    boardCard.close();owner=test;paid=!test;trial=false;confirmed=false;await boardOpen.onclick();
    },test);
    if(test){
     const bounds=await page.evaluate(()=>[bpPay.getBoundingClientRect().bottom,bpTrial.getBoundingClientRect().top,bpTrial.getBoundingClientRect().bottom,innerHeight]);
@@ -54,8 +58,24 @@ async function run(){
    assert.equal(await page.evaluate(()=>document.body.classList.contains("bp-active")),true);
    assert.match(await page.locator("#bpSerial").textContent(),/10001/);
    assert.equal(await page.locator("#bpTrial").count(),test?1:0);
+   if(test){
+    assert.match(await page.locator("#bpTrial").textContent(),/Выключить/);
+    await page.locator("#bpTrial").click();
+    await page.waitForFunction(()=>!document.body.classList.contains("bp-active"));
+    assert.match(await page.locator("#bpTrial").textContent(),/Включить/);
+    await page.locator("#bpTrial").click();
+    await page.waitForSelector("#bpReveal",{state:"attached"});
+    await page.waitForSelector("#bpReveal",{state:"detached"});
+    assert.equal(await page.evaluate(()=>document.body.classList.contains("bp-active")),true);
+   }
   }
-  assert.equal(await page.evaluate(()=>shows),2);
+  assert.equal(await page.evaluate(()=>shows),3);
+  await page.evaluate(async()=>{
+   boardCard.close();owner=true;await boardOpen.onclick();
+  });
+  assert.equal(await page.locator("#bpTrial").isDisabled(),true);
+  assert.match(await page.locator("#bpTrial").textContent(),/Обычный Board Pass активен/);
+  assert.equal(await page.evaluate(()=>document.body.classList.contains("bp-active")),true);
   await page.evaluate(async()=>{
    boardCard.close();confirmed=false;owner=true;
    const ads=window.OfficeAds;
