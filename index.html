@@ -7,7 +7,7 @@
 <script src="./board-pass.js?v=style-uniform-vip"></script>
 <script src="./board-roof.js"></script>
 <meta charset="utf-8">
-<script src="./office-uk.js?v=ed4904c1ea8a"></script>
+<script src="./office-uk.js?v=781b09244cdf"></script>
 <script src="./office-i18n.js?v=3"></script>
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#091321">
@@ -1478,7 +1478,7 @@ window.addEventListener("unhandledrejection",function(e){showOfficeFatal("Unhand
 ;
 })();
 </script>
-<script src="./economy-config.js?v=lounge1"></script>
+<script src="./economy-config.js?v=ipo-balance-2"></script>
 <script src="./building-floors.js?v=20261219-polish-v6"></script>
 <script src="./office-events.js"></script>
 <script src="./tower-battles.js?v=20261219-elo-v2"></script>
@@ -1487,10 +1487,10 @@ window.addEventListener("unhandledrejection",function(e){showOfficeFatal("Unhand
 <script src="./tower-battle-three.js?v=duel-5-locale1"></script>
 <script src="./tower-battle-live.js?v=20261219-elo-v2-timeout"></script>
 <script src="./endgame-store.js?v=polish3"></script>
-<script src="./ipoSystem.js?v=20261219-qa"></script>
+<script src="./ipoSystem.js?v=ipo-balance-2"></script>
 <script src="./clanSystem.js?v=clan-system-3"></script>
 <script src="./cityMapSystem.js?v=20261215-holding-economy-v2"></script>
-<script src="./endgame-ui.js?v=ipo-clans-6-bp"></script>
+<script src="./endgame-ui.js?v=ipo-balance-2"></script>
 <script src="./office-clans-client.js?v=clan-sync-5"></script>
 <script src="./tower-customization.js?v=20261219-architecture-depth-bp2"></script>
 <script src="./office-systems.js?v=6"></script>
@@ -2843,7 +2843,7 @@ function renderAcademy(){
   {id:"regionalScale",title:"Создай региональную компанию",copy:"Для этапа IX нужны офис уровня «Бизнес-центр» (tier 2) и пять IT-столов на любых этажах.",done:milestone("regionalScale",progress.includes("stage9")),action:"development",node:"stage9",button:"Проверить требования этапа IX"},
   {id:"businessEmpire",title:"Заверши корпоративное развитие",copy:"Открой этап X: пять завершённых контрактов и четыре специализации. Это финальная ступень обычной корпоративной прогрессии.",done:milestone("businessEmpire",progress.includes("stage10")),action:"development",node:"stage10",button:"Открыть этап X"},
   {id:"penthouse",title:"Построй Пентхаус",copy:"Возведи все пять физических этажей башни. Пентхаус завершает строительство и открывает IPO.",done:milestone("penthouse",towerProgress.ids.includes(5)),action:"buyFloor",button:"Купить следующий этаж"},
-  {id:"ipo",title:"Проведи первое IPO",copy:"Накопи не менее $250 000 и построй Пентхаус. IPO перезапускает компанию, но сохраняет пожизненные звёзды, акции, перки и открытые скины.",done:milestone("ipo",Number(state.endgame?.ipo?.cycles||0)>0),action:"endgame",tab:"ipo",button:"Открыть IPO"},
+  {id:"ipo",title:"Проведи первое IPO",copy:"Построй Пентхаус и накопи капитал, указанный на экране перерождения. Новый цикл сохранит звёзды, акции, постоянные бонусы и стили.",done:milestone("ipo",Number(state.endgame?.ipo?.cycles||0)>0),action:"endgame",tab:"ipo",button:"Открыть IPO"},
   {id:"holding",title:"Вступи в корпоративный холдинг",copy:"Создай собственный холдинг за $25 000 или вступи в действующий. Холдинг открывает общую казну и пассивные бонусы.",done:milestone("holding",!!myHolding),action:"endgame",tab:"holding",button:"Открыть холдинги"},
   {id:"district",title:"Захвати район мегаполиса",copy:"С холдингом участвуй в битве за район. Победа в 3D-бою накапливает влияние и позволяет установить свой флаг.",done:milestone("district",ownedDistricts>0),action:"endgame",tab:"map",button:"Открыть карту районов"}
  ];
@@ -2945,7 +2945,7 @@ function updateBuildingFloorUI(){
    if(needsSmallOffice(plan)){
     status.textContent="Для переезда купите узел «Маленький офис» на этапе III.";
     purchase.disabled=false;purchase.title=purchase.textContent="🔒 Карта развития · Маленький офис";purchase.setAttribute("aria-label",purchase.title);
-   }else if(!plan)status.textContent="Все пять физических этажей построены. Пентхаус открыт — следующая крупная цель: накопить $250 000 и провести IPO.";
+   }else if(!plan)status.textContent="Пентхаус построен. Точная цель по капиталу указана на экране перерождения.";
    else{
     const nextName=plan.id===5?"Пентхаус":"этаж "+String(plan.id).padStart(2,"0");
     const context=plan.id===1?"Покупка первого этажа заменит стартовый гараж полноценным офисом.":plan.id===5?"Пентхаус завершает башню и открывает возможность IPO.":"Новый этаж расширит корпоративную башню и станет отдельной площадкой для команды.";
@@ -6466,7 +6466,16 @@ const OFFICE_ACHIEVEMENTS=[
  {id:"prestige250",title:"Репутация на высоте",desc:"Достигните 250 очков престижа.",icon:"🏆",goal:250,reward:ACH_REWARDS.prestige250||2200,progress:()=>companyPrestigeFor()}
 ];
 function officeDailyDay(){return Math.floor(Date.now()/86400000);}
-function officeDailyStatus(){const db=window.OfficeEconomyConfig?.DAILY_BONUS||{base:400,streakStep:150,maxStreakSteps:6},daily=state.dailyBonus||{lastClaimDay:-1,streak:0},today=officeDailyDay(),claimed=Number(daily.lastClaimDay)===today,streak=claimed?Math.max(1,Number(daily.streak)||1):(Number(daily.lastClaimDay)===today-1?Math.max(0,Number(daily.streak)||0)+1:1),reward=db.base+Math.min(db.maxStreakSteps,streak-1)*db.streakStep;return{claimed,streak,reward};}
+function officeDailyStatus(){
+ const config=window.OfficeEconomyConfig,daily=state.dailyBonus||{},today=officeDailyDay(),previous=Number(daily.lastClaimDay),claimed=previous>=today;
+ const streakValue=Number(daily.streak),savedStreak=Number.isSafeInteger(streakValue)?Math.max(0,streakValue):0;
+ const streak=claimed?Math.max(1,savedStreak):(previous===today-1?savedStreak+1:1);
+ const income=companyAllObjects().reduce((sum,o)=>sum+Math.max(0,(Number(TYPES[o.type]?.base)||0)+(Number(o.baseBonus)||0)),0);
+ const floors=OfficeBuildingFloors.towerProgress(buildingFloors).built;
+ const quote=config?.getDailyReward?.({income,floors,streak})||{reward:400+Math.min(6,streak-1)*150,cap:1300};
+ const recorded=Number(daily.lastReward);
+ return {day:today,claimed,streak,...quote,reward:claimed?(Number.isFinite(recorded)&&recorded>0?recorded:null):quote.reward};
+}
 function officeEmployeeRoster(){
  const roster=[],counts={};
  const add=(name,icon,department,location,status="В офисе",floorId=null,person=null,kind="office",role=null)=>{
@@ -6765,8 +6774,8 @@ function officeOpenQuickPanel(kind){
   officeRenderTeam(content,roster,agencyHiring,previous);
  }else if(kind==="daily"){
   const d=officeDailyStatus();title.textContent="Ежедневная награда";
-  const days=Array.from({length:7},(_,i)=>'<span class="'+(i<Math.min(7,d.streak)?"done":"")+'"><i></i><small>ДЕНЬ '+(i+1)+'</small></span>').join("");
-  content.innerHTML='<section class="daily-reward-hero"><div class="daily-reward-heading"><span>НАГРАДА ЗА ВХОД</span><b>СЕРИЯ · '+d.streak+' ДН.</b></div><div class="daily-reward-main"><div class="daily-reward-icon">🎁</div><div><small>СЕГОДНЯШНЯЯ НАГРАДА</small><strong>'+money(d.reward)+'</strong><p>'+(d.claimed?"Сегодняшний бонус уже зачислен. Возвращайтесь завтра.":"Заберите награду за вход и продолжайте серию ежедневных посещений.")+'</p></div></div><div class="daily-reward-days">'+days+'</div><div class="daily-reward-bottom"><span>Ежедневная серия повышает награду до <b>$1 700</b>.</span><button data-daily-claim '+(d.claimed?"disabled":"")+'>'+(d.claimed?"✓ Получено":"Забрать награду")+'</button></div></section><div class="office-quick-summary">Новая серия начинается после календарного дня без входа. День сменяется по UTC.</div>';
+  const days=Array.from({length:7},(_,i)=>'<span class="'+(i<Math.min(7,d.streak-(d.claimed?0:1))?"done":"")+'"><i></i><small>ДЕНЬ '+(i+1)+'</small></span>').join("");
+  content.innerHTML='<section class="daily-reward-hero"><div class="daily-reward-heading"><span>НАГРАДА ЗА ВХОД</span><b>СЕРИЯ · '+d.streak+' ДН.</b></div><div class="daily-reward-main"><div class="daily-reward-icon">🎁</div><div><small>СЕГОДНЯШНЯЯ НАГРАДА</small><strong>'+(d.reward===null?"✓ Получено":money(d.reward))+'</strong><p>'+(d.claimed?"Сегодняшний бонус уже зачислен. Возвращайтесь завтра.":"Награда растёт с доходом рабочих мест и серией входов.")+'</p></div></div><div class="daily-reward-days">'+days+'</div><div class="daily-reward-bottom"><span>Предел награды для вашей башни: <b>'+money(d.cap)+'</b>.</span><button data-daily-claim '+(d.claimed?"disabled":"")+'>'+(d.claimed?"✓ Получено":"Забрать награду")+'</button></div></section><div class="office-quick-summary">Для серии забирайте награду каждый день. День сменяется по UTC.</div>';
  }else{
   title.textContent="Награды / Достижения";
   const previous=panel.dataset.kind===kind&&panel.classList.contains("show")?content.dataset.achievementView:"all";
@@ -6776,8 +6785,9 @@ function officeOpenQuickPanel(kind){
  panel.classList.add("show");haptic();
 }
 function officeClaimDaily(){
+ if(playerLoading||businessMutationBlocked())return;
  const d=officeDailyStatus();if(d.claimed){toast("Ежедневный бонус уже получен");return;}
- state.dailyBonus={lastClaimDay:officeDailyDay(),streak:d.streak};companyRecordReceipt(d.reward);
+ state.dailyBonus={lastClaimDay:d.day,streak:d.streak,lastReward:d.reward};companyRecordReceipt(d.reward);
  save();syncPlayer(false);updateUI();officeOpenQuickPanel("daily");toast("Ежедневный бонус: +"+money(d.reward));haptic();
 }
 function officeClaimAchievement(id){
@@ -11609,7 +11619,8 @@ function resetCorporateProgressState(){
   businessBonus:null,developmentProgress:["root","stage1"],developmentSpecialization:null,campaignProgress:{},workforceArrears:0,
   npcOffice:null,entranceDoorSide:"center",doorSetupCompleted:true,
   towerSkinId:"standard",unlockedTowerSkins:["standard"],unlockedAccessories:[],
-  dailyBonus:{lastClaimDay:-1,streak:0},achievementClaims:[],firstOfficeLobbyGifted:false,floor01SelfBuildVersion:0,
+  // Keep the daily reward receipt and streak across a corporation reset.
+  achievementClaims:[],firstOfficeLobbyGifted:false,floor01SelfBuildVersion:0,
   officeIncidents:{active:null,history:[],nextAt:Date.now()+240000,stats:{resolved:0,missed:0,rewards:0,costs:0}}
  });
  state.towerBattle=createTowerBattleState();
@@ -14301,6 +14312,31 @@ body.reduce-motion #upgradeCard[data-staff-sheet].show{animation:none}
 #upgradeCard[data-staff-sheet] .colleagues{padding:3px 1px;margin:0;font-size:11px}
 #upgradeCard[data-staff-sheet] .employee-career-panel{margin:1px 0 5px}
 #upgradeCard[data-staff-sheet] .upgrade-actions{margin-top:6px!important}
+</style>
+<style id="office-rebirth-overview">
+#officeEndgameIpo .eg-ipo-overview,#officeEndgameIpo .eg-ipo-tree{display:grid;gap:12px;min-width:0}
+.eg-ipo-overview header{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.eg-ipo-overview header small,.eg-ipo-rewards small,.eg-ipo-next small{color:#8edbd5;font-size:10px;font-weight:800}
+.eg-ipo-overview header h3{margin:3px 0;color:#f4e3bf;font-size:21px}
+.eg-ipo-overview header>b{padding:5px 8px;border:1px solid #436071;border-radius:20px;color:#b8d8e2;font-size:10px;white-space:nowrap}
+.eg-ipo-rewards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+.eg-ipo-rewards>div{display:grid;gap:4px;padding:8px;min-width:0;border:1px solid #3c6067;border-radius:10px;background:#102633}
+.eg-ipo-rewards strong{font-size:clamp(16px,5vw,25px);color:#e8c484;overflow-wrap:anywhere;line-height:1.04}
+.eg-ipo-rewards span,.eg-ipo-rewards b{font-size:10px;color:#b7d4d9}
+.eg-ipo-requirements{display:grid;gap:7px}
+.eg-ipo-meter{display:grid;grid-template-columns:1fr auto;gap:3px 7px;font-size:10px;color:#bdd2da}
+.eg-ipo-meter b{text-align:right;font-size:10px}
+.eg-ipo-meter progress{grid-column:1/-1;width:100%;height:5px;accent-color:#74d7ba}
+.eg-ipo-start,.eg-ipo-skin,.eg-ipo-shortfall{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:11px;color:#b9d1da}
+.eg-ipo-start b,.eg-ipo-skin b,.eg-ipo-shortfall b{color:#f3e1b4}
+.eg-ipo-overview .eg-primary{min-height:44px}
+.eg-ipo-details{border-top:1px solid #395361;padding-top:7px;font-size:11px;color:#b9c9d7}
+.eg-ipo-details summary{cursor:pointer;color:#a6e2d5}
+.eg-ipo-details p{margin:6px 0;line-height:1.4}
+.eg-ipo-next{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 8px;padding:8px;border:1px solid #3b6669;border-radius:9px;background:#102d38;color:#bcdbdc;font-size:10px}
+.eg-ipo-next b,.eg-ipo-next strong{color:#f6dfa1;text-align:right}
+.eg-ipo-tree .eg-perk-list button{min-height:44px}
+@media(min-width:700px){#officeEndgameIpo .eg-ipo-overview,#officeEndgameIpo .eg-ipo-tree{grid-column:1/-1}}
 </style>
 </body>
 </html>

@@ -83,29 +83,34 @@
   }
   function renderIpo(){
    const status=ipo.getStatus(),offer=status.preview,eligible=status.ready;
-   const eligibility=status.reasons.length?status.reasons.map(reason=>'<div class="eg-warning">'+escapeHtml(reason)+'</div>').join(""):'<div class="eg-status"><i class="ready"></i><b>Корпорация готова к IPO</b><small>Пентхаус построен, минимальный капитал достигнут.</small></div>';
-   const perks=ipo.getPerks().map(perk=>{
-    const buttonText=perk.maxed?"МАКСИМУМ":"Купить · "+perk.cost+" ★";
+   const built=Number(services.getProgress?.()?.built)||0,maxFloors=Number(services.getProgress?.()?.max)||5;
+   const target=status.minimumCapital||ipo.MIN_CAPITAL,missing=Math.max(0,target-offer.balance);
+   const ratio=(n,total)=>Math.round(clamp(n/Math.max(1,total),0,1)*100);
+   const meter=(label,progress,detail)=>'<div class="eg-ipo-meter"><span>'+label+'</span><b>'+detail+'</b><progress aria-label="'+label+'" max="100" value="'+progress+'"></progress></div>';
+   const available=ipo.getPerks(),next=available.filter(perk=>!perk.maxed).sort((a,b)=>a.cost-b.cost)[0];
+   const needed=next?Math.max(0,next.cost-status.availableStars):0;
+   const perkMarkup=available.map(perk=>{
+    const buttonText=perk.maxed?"МАКСИМУМ":"Купить · "+stars(perk.cost);
     return '<div class="eg-perk"><div><b>'+escapeHtml(perk.name)+'</b><small>'+escapeHtml(perk.description)+'</small><span>Уровень '+perk.level+' / '+perk.max+'</span></div><button type="button" data-eg-perk="'+perk.id+'" '+(perk.maxed||status.availableStars<perk.cost?'disabled':'')+'>'+buttonText+'</button></div>';
    }).join("");
-   const lastDeal=getEnd().ipo?.lastDeal;
-   const built=Number(services.getProgress?.()?.built)||0,maxFloors=Number(services.getProgress?.()?.max)||5;
-   const capitalTarget=status.minimumCapital||ipo.MIN_CAPITAL,balance=offer.balance;
-   const goalPercent=Math.round((Math.min(1,built/Math.max(1,maxFloors))+Math.min(1,balance/capitalTarget))*50);
-   const goal=goalPanel({kicker:"ЦЕЛЬ ПЕРЕРОЖДЕНИЯ",title:"Подготовить корпорацию к IPO",description:status.ready?"Условия выполнены. Можно провести IPO и начать новый корпоративный цикл.":"Постройте физический этаж 05 · Пентхаус и накопите установленный капитал.",percent:goalPercent,meta:"Этажи "+built+"/"+maxFloors+" · капитал "+money(balance)+"/"+money(capitalTarget),complete:status.ready});
-   const factor=count=>root.OfficeEndgameStore.modifiers({ipo:{lifetimeStars:count}}).incomeMultiplier.toFixed(2);
-   const unlock=offer.firstSkin?(" · стиль "+(offer.firstSkin==="cyberpunk"?"Киберпанк":"Золотой Эмират")):"";
-   const ipoPurpose='<section class="eg-card ipoPreview"><div class="eg-card-title">ЗАЧЕМ НУЖНО ПЕРЕРОЖДЕНИЕ</div>'+
-    '<div><b>Что получите за IPO №'+offer.nextCycle+'</b><strong>+'+stars(offer.stars)+' · +'+offer.shares.toLocaleString("ru-RU")+' акций</strong><br>Доход от звёзд ×'+factor(status.lifetimeStars)+' → ×'+factor(offer.nextLifetime)+unlock+'</div>'+
-    '<div><b>Что сбросится</b>Деньги, мебель, команда, контракты, карта развития и этажи. Новый старт на этаже 01 с '+money(offer.startCapital)+'.</div>'+
-    '<div><b>Что останется навсегда</b>Звёзды, акции, купленные перки и открытые стили. IPO сохраняет ELO, кампанию и членство в клане.</div></section>';
-   return goal+ipoPurpose+'<div class="eg-card"><div class="eg-card-title">Завершено IPO · '+status.cycles+' · '+stars(status.lifetimeStars)+' · '+status.shares.toLocaleString("ru-RU")+' акций</div>'+
-    '<div class="eg-breakdown"><span>Капитал всего <b>'+money(offer.balance)+'</b></span><span>Свободные средства <b>'+money(offer.freeCash)+'</b></span><span>Резерв ликвидности <b>'+money(offer.liquidityReserve)+'</b></span><span>Мебель <b>'+money(offer.furnitureValue)+'</b></span><span>Победы лиги <b>'+offer.rankedWins+'</b></span><span>ELO <b>'+offer.elo+'</b></span><span>Средний уровень мебели <b>'+offer.averageLevel.toFixed(1)+'</b></span></div>'+
-    eligibility+'<div class="eg-status"><i class="ready"></i><b>Новый цикл начнётся на этаже 01</b><small>Первый офис строится автоматически. Возвращаться в гараж не нужно.</small></div>'+
-    (eligible?'<button type="button" class="eg-primary" data-eg-ipo>ПРОВЕСТИ IPO · ПЕРЕРОДИТЬ КОРПОРАЦИЮ</button>':'<div class="eg-membership-empty">Кнопка IPO откроется после постройки физического этажа 05 · Пентхаус и накопления капитала не менее '+money(capitalTarget)+'.</div>')+
-    (lastDeal?'<div class="eg-list-row"><span>Последнее IPO · '+dateTime(lastDeal.at)+'</span><b>Цикл '+lastDeal.cycle+' · +'+lastDeal.stars+' ★</b></div>':"")+
-   '</div><div class="eg-card"><div class="eg-card-title">ДРЕВО АКЦИОНЕРОВ · ВЕЧНЫЕ ПЕРКИ</div><div class="eg-perk-balance"><b>Свободно '+status.availableStars+' ★</b><span>Потрачено '+status.spentStars+' ★ · заработано '+status.lifetimeStars+' ★</span></div><div class="eg-perk-list">'+perks+'</div></div>'+
-   '<div class="eg-card eg-architecture-note"><div class="eg-card-title">АРХИТЕКТУРА КОРПОРАЦИИ</div><div class="eg-muted">Внешний вид небоскрёба и архитектурные стили настраиваются отдельно во вкладке «Башня» → «Архитектура». Выбранный стиль применяется к 3D-башне и PvP-арене.</div></div>';
+   const multiplier=count=>root.OfficeEndgameStore.modifiers({ipo:{lifetimeStars:count}}).incomeMultiplier.toFixed(2);
+   const skin=offer.firstSkin?ipo.SKINS.find(skin=>skin.id===offer.firstSkin):null;
+   const number=n=>Number(n||0).toLocaleString("ru-RU");
+   const detailsOpen=rootNode?.querySelector("details.eg-ipo-details")?.open===true;
+   const forecastLabel=offer.estimatedAtTarget?"Прогноз при минимальном капитале":"Награда при текущем капитале";
+   return '<section class="eg-card eg-ipo-overview"><header><div><small>'+forecastLabel+'</small><h3>Цикл <span>№'+offer.nextCycle+'</span></h3></div><b>'+ (eligible?"Готово":"В процессе")+'</b></header>'+
+    '<div class="eg-ipo-rewards"><div><small>Пожизненные звёзды</small><strong>+'+stars(offer.stars)+'</strong><span>Доход от звёзд</span><b>×'+multiplier(status.lifetimeStars)+' → ×'+multiplier(offer.nextLifetime)+'</b></div>'+
+    '<div><small>Акции компании</small><strong>+'+number(offer.shares)+'</strong><span>Не биржевые акции</span></div></div>'+
+    '<div class="eg-ipo-requirements">'+meter("Этажи до пентхауса",ratio(built,maxFloors),built+' / '+maxFloors)+meter("Капитал для IPO",ratio(offer.balance,target),money(offer.balance)+' / '+money(target))+'</div>'+
+    (missing?'<div class="eg-ipo-shortfall"><span>Не хватает</span> <b>'+money(missing)+'</b></div>':"")+
+    '<div class="eg-ipo-start"><span>Новый старт: этаж 01</span><b>'+money(offer.startCapital)+'</b></div>'+
+    (skin?'<div class="eg-ipo-skin"><span>Новый стиль</span> <b>'+escapeHtml(skin.name)+'</b></div>':"")+
+    (eligible?'<button type="button" class="eg-primary" data-eg-ipo>Переродить корпорацию</button>':'<small class="eg-muted">Кнопка IPO откроется после постройки пентхауса и накопления капитала.</small>')+
+    '<details class="eg-ipo-details"'+(detailsOpen?" open":"")+'><summary>Что сбросится и что останется</summary><p><b>Сброс:</b> деньги и резерв, этажи и мебель, команда, контракты и карта развития.</p><p><b>Останутся:</b> акции, звёзды, купленные бонусы, стили, недвижимость, кампания, рейтинг боёв и членство в клане.</p><p>Акции IPO не торгуются на бирже, не расходуются и сами по себе не дают дохода. Постоянные бонусы покупаются за свободные звёзды.</p></details></section>'+
+    '<section class="eg-card eg-ipo-tree"><div class="eg-card-title">Древо акционеров</div><div class="eg-perk-balance"><div><span>Свободные звёзды</span> <b>'+stars(status.availableStars)+'</b></div><div><span>Заработано всего</span> <b>'+stars(status.lifetimeStars)+'</b></div></div>'+
+    '<p class="eg-muted">Трата звёзд на бонусы не уменьшает пожизненную прибавку к доходу.</p>'+
+    (next?'<div class="eg-ipo-next"><small>Ближайший бонус</small><b>'+escapeHtml(next.name)+'</b><span>'+(needed?'Не хватает':'Можно купить')+'</span> <strong>'+stars(needed||next.cost)+'</strong></div>':"")+
+    '<div class="eg-perk-list">'+perkMarkup+'</div><p class="eg-muted"><span>Акций всего</span> <b>'+number(status.shares)+'</b></p></section>';
   }
   function renderHolding(){
    const holding=getHolding();
@@ -249,7 +254,7 @@
   function render(){
    if(destroyed||!rootNode)return;
    if(mode==="ipo"){
-    rootNode.innerHTML='<div class="eg-shell"><div class="eg-heading"><div><small>АКЦИОНЕРНЫЙ КАПИТАЛ · НОВЫЙ ЦИКЛ</small><h2>Перерождение · IPO</h2><p>Обменивайте развитую корпорацию на пожизненный престиж и постоянные преимущества.</p></div></div>'+renderIpo()+renderModal()+'</div>';
+    rootNode.innerHTML='<div class="eg-shell"><div class="eg-heading"><div><small>НОВЫЙ ЦИКЛ</small><h2>Перерождение · IPO</h2><p>Начните новый офис с постоянной прибавкой к доходу.</p></div></div>'+renderIpo()+renderModal()+'</div>';
     return;
    }
    if(cloudMode()&&!cloudSnapshot()){

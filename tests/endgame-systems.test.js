@@ -39,7 +39,7 @@ function run() {
 
   let hasPenthouse = false;
   const minCap = EconCfg.IPO_CONFIG.minCapital;
-  const secondCap = minCap * EconCfg.IPO_CONFIG.cycleMultiplier;
+  const secondCap = IPO.requiredCapital(1);
   const state = { balance: minCap - 1, treasuryReserve: 0, prestige: 0, totalEarned: 0, endgame };
   let saved = 0;
   let appliedSkin = "standard";
@@ -271,3 +271,53 @@ function run() {
 }
 
 run();
+{
+  const min=IPO.MIN_CAPITAL;
+  const state={balance:0,endgame:Store.normalize({})};
+  const ipo=IPO.create({getState:()=>state,hasPenthouse:()=>true});
+  assert.equal(IPO.requiredCapital(0),80000000);
+  assert.equal(IPO.requiredCapital(1),120000000);
+  assert.equal(IPO.requiredCapital(2),160000000);
+  assert.equal(IPO.requiredCapital(10000),400000000);
+  assert.equal(ipo.getPreview().estimatedAtTarget,true);
+  assert.equal(ipo.getPreview().stars,3);
+  assert.equal(ipo.getPreview().shares,16000);
+  assert.equal(ipo.perform().ok,false,"the forecast never bypasses the capital gate");
+  state.balance=min;
+  const offer=ipo.getPreview();
+  assert.equal(offer.estimatedAtTarget,false);
+  assert.equal(ipo.perform().offer.stars,offer.stars);
+  assert.equal(state.endgame.ipo.lifetimeStars,3);
+  assert.equal(state.endgame.ipo.availableStars,3);
+  assert.equal(state.endgame.ipo.shares,16000);
+  const multiplier=Store.modifiers(state.endgame).incomeMultiplier;
+  assert.equal(ipo.buyPerk("construction").cost,1);
+  assert.equal(ipo.buyPerk("furniture").cost,1);
+  assert.equal(state.endgame.ipo.availableStars,1);
+  assert.equal(Store.modifiers(state.endgame).incomeMultiplier,multiplier,"spending stars does not reduce their permanent income bonus");
+  state.balance=IPO.requiredCapital(1);
+  assert.equal(ipo.getPreview().stars,4);
+  state.endgame.ipo.cycles=4;
+  assert.equal(ipo.getPreview().stars,7);
+  const migrated=Store.normalize({ipo:{lifetimeStars:20,availableStars:7,spentStars:13,tree:{attack:2},shares:123}});
+  assert.equal(migrated.ipo.tree.attack,2);
+  assert.equal(migrated.ipo.availableStars,7);
+  assert.equal(migrated.ipo.shares,123);
+}
+{
+  const UI=require("../endgame-ui.js");
+  const state={balance:0,endgame:Store.normalize({})};
+  let built=4, eligible=false;
+  const ipo=IPO.create({getState:()=>state,hasPenthouse:()=>eligible});
+  const node={addEventListener(){},removeEventListener(){},querySelector(){return null;},innerHTML:""};
+  const ui=UI.create({root:node,mode:"ipo",ipo,services:{getEnd:()=>state.endgame,getProgress:()=>({built,max:5})}});
+  const unavailable=ui.renderIpo();
+  assert.match(unavailable,/Прогноз при минимальном капитале/);
+  assert.match(unavailable,/\+3 ★/);
+  assert.match(unavailable,/Не торгуются|не торгуются/);
+  assert.match(unavailable,/Ближайший бонус/);
+  assert.doesNotMatch(unavailable,/data-eg-ipo>/);
+  state.balance=IPO.MIN_CAPITAL;eligible=true;built=5;
+  assert.match(ui.renderIpo(),/Награда при текущем капитале/);
+  assert.match(ui.renderIpo(),/data-eg-ipo>/);
+}
