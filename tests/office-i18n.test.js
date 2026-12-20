@@ -26,6 +26,8 @@ test("switches live without losing source labels, translated accessibility names
   return el;
  };
  const ui=make([defaultText],{"aria-label":"Открыть город"}),ignored=make([privateText],{},true),select=make([],{},true),root=make([ui,ignored,select]);
+ const radioRu={...make([],{},true),value:"ru"},radioUk={...make([],{},true),value:"uk"};
+ select.querySelectorAll=()=>[radioRu,radioUk];
  const mem=new Map(),events=[];
  let entries=[],schedule=[];
  const fake={
@@ -40,15 +42,15 @@ test("switches live without losing source labels, translated accessibility names
   dispatchEvent:e=>events.push(e.type),CustomEvent:class{constructor(type,options){this.type=type;this.detail=options.detail;}}
  };
  const api=factory(dict).mount(fake);
- assert.equal(root.lang??"ru","ru");assert.equal(select.value,"ru");
- select.value="uk";select.handlers.change();
+ assert.equal(root.lang??"ru","ru");assert.equal(radioRu.checked,true);assert.equal(radioUk.checked,false);
+ radioUk.checked=true;radioUk.handlers.change();
  assert.equal(api.getLanguage(),"uk");assert.equal(root.lang,"uk");
  assert.equal(defaultText.data,"Налаштування");assert.equal(privateText.data,"Настройки");
  assert.equal(ui.getAttribute("aria-label"),"Відкрити місто");assert.equal(api.sourceText(ui),"Настройки");
  assert.equal(mem.get("office_ui_language_v1"),"uk");assert.deepEqual(events,["office:language"]);
  defaultText.data="Этаж 03";entries.at(-1)([{type:"characterData",target:defaultText}]);
  schedule.shift()();assert.equal(defaultText.data,"Поверх 03");assert.equal(api.sourceText(ui),"Этаж 03");
- api.setLanguage("ru");assert.equal(defaultText.data,"Этаж 03");assert.equal(ui.getAttribute("aria-label"),"Открыть город");
+ api.setLanguage("ru");assert.equal(radioRu.checked,true);assert.equal(radioUk.checked,false);assert.equal(defaultText.data,"Этаж 03");assert.equal(ui.getAttribute("aria-label"),"Открыть город");
 });
 test("generated drafts cannot silently rewrite prices, payout rates or signs",()=>{
  const {safeDraft}=require("../scripts/office-locale.cjs");

@@ -36,6 +36,12 @@ test("ordinary repair is independent of ads and only fixes the chosen PC at its 
  assert.equal(nodes.repairCoachAd.hidden,false);
  assert.equal(nodes.repairCoachAd.disabled,true);
  assert.match(nodes.repairCoachStatus.textContent,/недоступна/);
+ assert.equal(nodes.repairCoachAd.textContent,nodes.repairCoachStatus.textContent);
+ ctx.ads.busy=true;ctx.renderRepairCoachActions(desk);
+ assert.match(nodes.repairCoachAd.textContent,/Проверяем/);
+ ctx.ads.busy=false;f.ready(true);ctx.renderRepairCoachActions(desk);
+ assert.equal(nodes.repairCoachAd.textContent,"Все ПК за рекламу");
+ assert.equal(nodes.repairCoachStatus.hidden,true);
  ctx.state.balance=299;ctx.renderRepairCoachActions(desk);
  assert.equal(nodes.repairCoachManual.disabled,true);
  ctx.requestDeskRepair(desk,false);
