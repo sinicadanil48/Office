@@ -89,7 +89,7 @@
    }
    try{
     for(const actor of actors){
-     if(!actor?.userData?.officeRigDrawParts||!visibleWithin(actor,scene)||!(actor.matrixWorld.determinant()>0))continue;
+     if(!actor?.userData?.officeRigDrawParts||!visibleWithin(actor,scene)||!matrixUsable(actor.matrixWorld))continue;
      let groups=cache.get(actor);
      if(!groups){groups=build(actor);cache.set(actor,groups);}
      inverse.copy(actor.matrixWorld).invert();

@@ -201,7 +201,7 @@ assert.deepEqual(frames[0],frames[2]);
   const scene=new THREE.Scene(),desk=new THREE.Group(),actor=new THREE.Group();
   scene.add(desk);desk.add(actor);
   desk.position.set(1,-.2,3);desk.rotation.y=.63;desk.scale.set(1.05,.8,1.3);
-  actor.rotation.y=.37;actor.position.set(.35,.03,.45);
+  actor.position.set(.35,.03,.45);
   const skin=new THREE.MeshStandardMaterial({color:0xc38f70}),pant=new THREE.MeshStandardMaterial({color:0x303030});
   const piece=new THREE.BoxGeometry(),vip=new THREE.Mesh(new THREE.BoxGeometry(),new THREE.MeshStandardMaterial({color:0xffe200}));
   actor.add(vip);
@@ -247,6 +247,9 @@ assert.deepEqual(frames[0],frames[2]);
   }
   frame();
   sources[0].parent.rotation.x+=.7;frame();
+  actor.rotation.y=.37;scene.updateMatrixWorld(true);
+  drawer.draw(scene,[actor],()=>assert.ok(!actor.children.some(n=>n.isInstancedMesh),"a sheared actor falls back to original frustum bounds"));
+  actor.rotation.y=0;scene.updateMatrixWorld(true);
   scene.attach(actor);frame();
   assert.throws(()=>drawer.draw(scene,[actor],()=>{throw Error("render failed");}),/render failed/);
   assert.ok(sources.every(part=>part.visible)&&!actor.children.some(n=>n.isInstancedMesh),"failed frames restore original parts");
