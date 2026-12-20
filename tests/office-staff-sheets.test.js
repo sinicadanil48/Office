@@ -49,3 +49,16 @@ test("second receptionist shows her own saved needs, and roaming hires train wit
  controls.get("trainWorker").onclick();
  assert.deepEqual(calls.at(-1).slice(0,3),["agency","hired",null]);
 });
+
+test("sysadmin workstation forecasts the same repair time used by the game and shows training separately",()=>{
+ const a=html.indexOf("const SYSADMIN_WORK_SECONDS="),b=html.indexOf("function showUpgradeCard(",a);
+ const api=vm.runInNewContext(html.slice(a,b)+";({sysadminWorkSeconds,officeSysadminUpgradeStats})",{});
+ assert.equal(api.sysadminWorkSeconds(4,1,1),4);
+ assert.equal(api.sysadminWorkSeconds(4,2,1),3.6);
+ assert.ok(Math.abs(api.sysadminWorkSeconds(4,4,1)-3.4)<1e-8);
+ assert.equal(api.sysadminWorkSeconds(4,1,6),2.72);
+ assert.match(api.officeSysadminUpgradeStats(1,1),/Ремонт ПК<\/span><b>4 с<\/b><b>3,6 с/);
+ assert.match(api.officeSysadminUpgradeStats(1,3),/Бонус обучения<\/span>: <b>−16%<\/b>/);
+ assert.match(html,/return sysadminWorkSeconds\(baseSeconds,equipment,level\);/);
+ assert.match(html,/objectProfile\+sysadminUpgradeStats\+employeeCareerPanel/);
+});
