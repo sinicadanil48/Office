@@ -31,3 +31,18 @@ assert.ok(ipo.includes('const startAt="floor1";')&&!ipo.includes('startAt="garag
 assert.ok(html.includes('function endgameResetCompany(startAt="floor1"')&&!html.includes('if(startAt==="floor1")'),"Reset must be first-floor-only");
 assert.ok(html.includes('resize();go("floor");draw();'),"After IPO, the first office floor must open automatically");
 console.log("Office UX fixes: repair close, sharp city, first-floor IPO, single-row shop, category mapping, map height and offline contrast passed");
+
+const boardTheme=fs.readFileSync(path.join(root,"office-theme.css"),"utf8");
+const shopBadges=boardTheme.match(/\.bp-active :is\(\.cycleBadge,([^{}]+)\)\s*\{/)[1];
+assert.ok(shopBadges.includes(".shop-owned-badge"),"Owned-count pills retain the Board fill");
+assert.doesNotMatch(shopBadges,/\.shop-roi-chip|\.map-chip/,"Plain prices, rates and development notes are not Board badges");
+for(const selector of [
+ ".bp-active #shop .item :is(strong,.shop-roi-chip)",
+ ".bp-active #devMapDetail > .map-chip",
+ ".bp-active #devMapDetail .dev-detail-head > .status-locked"
+]){
+ const rule=boardTheme.split(selector+" {")[1]?.split("}")[0];
+ assert.match(rule||"",/background:none!important/,"Transparent Board text: "+selector);
+}
+assert.match(boardTheme,/\.dev-detail-head > :is\(\.status-next,\.status-open\)\s*\{[^}]*background:var\(--ui-soft\)!important/,"Available and open are still filled status badges");
+assert.match(boardTheme,/\.dev-detail-head > \.map-chip\s*\{[^}]*border-radius:999px!important/,"Board status badges keep a rounded outline");
