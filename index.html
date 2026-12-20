@@ -3332,7 +3332,7 @@ threeRenderer.setPixelRatio(officeThreePixelRatio());
 
 let threeContextLost=false,towerOverviewShadowReady=false;
 threeCanvas.addEventListener("webglcontextlost",event=>{event.preventDefault();threeContextLost=true;stopThreeRenderLoop();const footer=$("towerOverviewFooter");if(towerOverviewActive&&footer)footer.textContent="МОБИЛЬНЫЙ GPU ПЕРЕЗАГРУЖАЕТ 3D-СЦЕНУ…";console.warn("Office WebGL context lost in embedded browser.");});
-threeCanvas.addEventListener("webglcontextrestored",()=>{threeContextLost=false;if(towerOverviewActive)$("towerOverviewFooter").textContent="";threeSceneSignature="";threeRenderer.setPixelRatio(towerOverviewActive?cityPixelRatio():officeThreePixelRatio());towerOverviewShadowReady=false;threeRenderer.shadowMap.autoUpdate=true;threeRenderer.resetState();try{if(towerOverviewActive){if(towerOverviewGroup){threeScene.remove(towerOverviewGroup);disposeThreeTree(towerOverviewGroup);towerOverviewGroup=null;}towerBuildOverview(false,towerOverviewMode);}else rebuildThreeScene();}catch(rebuildError){console.error("Office scene rebuild after WebGL context restoration failed.",rebuildError);}resizeThree();requestThreeRender();startThreeRenderLoop();console.info("Office WebGL context restored and scene rebuilt.");});
+threeCanvas.addEventListener("webglcontextrestored",()=>{threeContextLost=false;if(towerOverviewActive)$("towerOverviewFooter").textContent="";threeSceneSignature="";threeRenderer.setPixelRatio(towerOverviewActive?cityPixelRatio():officeThreePixelRatio());towerOverviewShadowReady=false;threeRenderer.shadowMap.autoUpdate=true;threeRenderer.resetState();try{if(towerOverviewActive){if(towerOverviewGroup){threeScene.remove(towerOverviewGroup);disposeThreeTree(towerOverviewGroup);towerOverviewGroup=null;}towerBuildOverview(false,towerOverviewMode);}else rebuildThreeScene();}catch(rebuildError){console.error("Office scene rebuild after WebGL context restoration failed.",rebuildError);}resizeThree(true);requestThreeRender();startThreeRenderLoop();console.info("Office WebGL context restored and scene rebuilt.");});
 threeRenderer.shadowMap.enabled=true;threeRenderer.shadowMap.type=THREE.PCFShadowMap;
 threeRenderer.outputColorSpace=THREE.SRGBColorSpace;threeRenderer.toneMapping=THREE.ACESFilmicToneMapping;threeRenderer.toneMappingExposure=1.12;
 // The Office scene itself is never transformed; only its children/camera move.
@@ -7721,14 +7721,37 @@ function renderThreeScene(){
  return true;
 }
 
-function resizeThree(){const r=threeCanvas.getBoundingClientRect();threeWidth=Math.max(1,Math.round(threeCanvas.clientWidth||r.width||window.innerWidth||1));threeHeight=Math.max(1,Math.round(threeCanvas.clientHeight||r.height||window.innerHeight||1));threeRenderer.setSize(threeWidth,threeHeight,false);if(!threeCamera){threeCamera=new THREE.OrthographicCamera(-10,10,10,-10,1,100);}threeCameraCacheKey="";measureOfficeSpace();updateThreeCamera();requestThreeRender();}
+const threeLogicalSize=new THREE.Vector2();
+function resizeThree(forceBacking=false){
+ const r=threeCanvas.getBoundingClientRect();
+ threeWidth=Math.max(1,Math.round(threeCanvas.clientWidth||r.width||window.innerWidth||1));
+ threeHeight=Math.max(1,Math.round(threeCanvas.clientHeight||r.height||window.innerHeight||1));
+ const logical=threeRenderer.getSize(threeLogicalSize),ratio=threeRenderer.getPixelRatio();
+ if(forceBacking||logical.x!==threeWidth||logical.y!==threeHeight||
+    threeCanvas.width!==Math.floor(threeWidth*ratio)||threeCanvas.height!==Math.floor(threeHeight*ratio)){
+  threeRenderer.setSize(threeWidth,threeHeight,false);
+ }else{
+  // setSize also restores the full viewport (e.g. after drawing a split preview).
+  // Keep that behavior without assigning canvas dimensions, which resets the buffer.
+  threeRenderer.setViewport(0,0,threeWidth,threeHeight);
+ }
+ if(!threeCamera){threeCamera=new THREE.OrthographicCamera(-10,10,10,-10,1,100);}
+ threeCameraCacheKey="";measureOfficeSpace();updateThreeCamera();requestThreeRender();
+}
 
 const canvas=$("room");let ctx=canvas.getContext("2d");
 const employeeMotion=new Map();
 let W=0,H=0,dpr=1,cellW=0,cellH=0,originX=0,originY=0,pointer=null,floaters=[],cameraOffsetX=0,cameraOffsetY=0,cameraZoom=1;const activePointers=new Map();let pinchState=null,suppressTap=false,lastTap=null,cameraResetFrame=0,roomDrawFrame=0;
 function resize(){
  const r=canvas.getBoundingClientRect();dpr=Math.min(devicePixelRatio||1,2);W=r.width;H=r.height;
- canvas.width=Math.round(W*dpr);canvas.height=Math.round(H*dpr);ctx.setTransform(dpr,0,0,dpr,0,0);resizeThree();
+ const width=Math.round(W*dpr),height=Math.round(H*dpr);
+ if(!threeRenderer){
+  // The actual 2D fallback relies on assignment to reset state and clear its drawing buffer.
+  canvas.width=width;canvas.height=height;
+ }else if(canvas.width!==width||canvas.height!==height){
+  canvas.width=width;canvas.height=height;
+ }
+ ctx.setTransform(dpr,0,0,dpr,0,0);resizeThree();
  const size=currentGridSize();cellW=Math.min((W-28)/(2*size),38);cellH=cellW*.5;
  originX=W/2;originY=H/2-size*cellH+46;
  try{draw();}catch(e){console.error("Office resize render:",e);}
