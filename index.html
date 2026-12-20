@@ -7,7 +7,7 @@
 <script src="./board-pass.js?v=style-uniform-vip"></script>
 <script src="./board-roof.js"></script>
 <meta charset="utf-8">
-<script src="./office-uk.js?v=46d332512cac"></script>
+<script src="./office-uk.js?v=27a30ec4e93a"></script>
 <script src="./office-i18n.js?v=3"></script>
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#091321">
@@ -156,8 +156,8 @@ body.office-main-floor-active:not(.tower-overview-active) #app{background:transp
 <script src="./city-light.js?v=cached-city-shadows"></script>
 <script src="./city-blocks.js?v=20261218-gardens-v3-rigs"></script>
 <script src="./city-camera.js?v=20261220-neighborhoods-frame-cache"></script>
-<script src="./city-properties.js?v=rent-days-1"></script>
-<script src="./city-property-panel.js?v=rent-days-1"></script>
+<script src="./city-properties.js?v=offline-window-1"></script>
+<script src="./city-property-panel.js?v=offline-window-1"></script>
 <script src="./city-hud.js?v=20261220-property-flight"></script>
 <script src="./city-environment.js?v=20261218-skyline-v2-neighborhoods-culling-cached-shadows"></script>
 <script src="./GridSystem.js?v=office-access-4"></script>
@@ -1649,7 +1649,7 @@ let cloudReady=false,cloudError="",saveTimer=null,remotePlayers=[],leaderboardMo
 let offlineIncomeReady=false,cityRentCursor=Date.now();
 function creditCityRent(now=Date.now()){
  if(!offlineIncomeReady||state.viewing||playerLoading||window.__officeCloudRestorePending)return 0;
- const settled=window.OfficeCityProperties?.settleRent(state.cityProperties,cityRentCursor,now);
+ const settled=window.OfficeCityProperties?.settleRent(state.cityProperties,cityRentCursor,now,boardActive());
  if(!settled)return 0;
  cityRentCursor=settled.cursor;
  if(settled.reward>0){
@@ -7694,7 +7694,7 @@ function openCityProperties(id=null){
   host:cityHud.ui,properties:window.OfficeCityProperties,getPortfolio:()=>state.cityProperties,getBalance:()=>state.balance,
   canAccess:()=>towerOverviewActive&&!state.viewing,canBuy:()=>!playerLoading&&!window.__officeCloudRestorePending&&!(tg?.initData&&unverifiedSince!==null),
   focus:id=>{if(!cityOrbit?.select("property:"+id))return false;requestThreeRender();haptic();return true;},
-  buy:buyCityProperty,cash:money
+  buy:buyCityProperty,cash:money,hasBoardPass:boardActive
  });
  if(!id&&cityPropertyPanel.isOpen()){cityOrbit.select("overview");requestThreeRender();return true;}
  const offered=window.OfficeCityProperties.CATALOG.find(entry=>sites.some(site=>site.id===entry.id))?.id;
@@ -14374,6 +14374,9 @@ body.reduce-motion #upgradeCard[data-staff-sheet].show{animation:none}
 .eg-ipo-next b,.eg-ipo-next strong{color:#f6dfa1;text-align:right}
 .eg-ipo-tree .eg-perk-list button{min-height:44px}
 @media(min-width:700px){#officeEndgameIpo .eg-ipo-overview,#officeEndgameIpo .eg-ipo-tree{grid-column:1/-1}}
+</style>
+<style id="office-city-rent-offline-label">
+#cityPropertyPanel .city-property-offline{grid-column:1/-1;color:var(--ui-muted,#a8bccf);font-size:10px;line-height:1.25}
 </style>
 </body>
 </html>
