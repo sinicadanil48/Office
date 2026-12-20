@@ -32,7 +32,7 @@ assert.ok(html.includes("БЕЗ ПОСТОЯННЫХ РАСХОДОВ")&&html.in
 assert.ok(js.includes("originalQuickOpen.apply"), "Employee quick-panel rendering must preserve the original panel behavior");
 assert.ok(js.includes('oldModePanel.hidden = true') && html.includes('id="tbPvPModeToggle"'), "The office duplicate must be hidden while the native league control remains in the battle lobby");
 assert.ok(css.includes("#hudSynergyLine span") && css.includes("#officeQuickActions button:hover"), "Compact HUD indicators and quick-action interaction states must be styled");
-assert.ok(css.includes("#leaderboard .player:nth-child(1)") && css.includes("#leaderboard .player:nth-child(2)") && css.includes("#leaderboard .player:nth-child(3)"), "The top three leaderboard positions must have distinct medal treatments");
+assert.ok([1,2,3].every(rank=>css.includes('#leaderboard .player[data-podium="'+rank+'"]{border-color:')), "The top three leaderboard cards keep distinct outlines");
 assert.ok(css.includes("#page-business .business-income-top{display:none!important}"), "Legacy gross-income styles stay hidden");
 assert.ok(!html.includes('class="panel business-income-card"'), "Duplicate business efficiency, net income and cash cards must be removed");
 assert.ok(html.includes('id="page-clan"') && html.includes('data-page="clan"'), "Clan management must live on its own page under the More navigation");
