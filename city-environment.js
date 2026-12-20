@@ -256,6 +256,55 @@
     mesh.frustumCulled = true;
     return mesh;
   }
+  // Preserve the exact old cull cells, but draw compatible visible cells in
+  // one opaque submission. Only static non-casters use this path: a visible
+  // shadow can still come from a caster outside the main camera's frustum.
+  function packOpaqueCells(THREE,parent,meshes,name,steps) {
+    if(meshes.length<3||!steps)return;
+    const first=meshes[0],{geometry,material}=first;
+    if(material.transparent||meshes.some(m=>m.castShadow||m.geometry!==geometry||m.material!==material||
+      m.receiveShadow!==first.receiveShadow||!!m.instanceColor!==!!first.instanceColor))return;
+    const cells=meshes.map(m=>({matrix:m.instanceMatrix.array,color:m.instanceColor?.array,
+      count:m.count,bounds:m.boundingSphere}));
+    const total=cells.reduce((sum,c)=>sum+c.count,0);
+    const batch=new THREE.InstancedMesh(geometry,material,total);
+    batch.name=name+"_VisibleCells";batch.castShadow=false;batch.receiveShadow=first.receiveShadow;
+    batch.frustumCulled=false;batch.matrixAutoUpdate=false;
+    batch.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+    if(first.instanceColor){
+      batch.instanceColor=new THREE.InstancedBufferAttribute(new Float32Array(total*3),3);
+      batch.instanceColor.setUsage(THREE.DynamicDrawUsage);
+    }
+    const selected=new Uint8Array(cells.length).fill(2),scratch=new THREE.Sphere();
+    function prepare(frustum) {
+      let changed=false;
+      for(let i=0;i<cells.length;i++){
+        const draw=!frustum||frustum.intersectsSphere(scratch.copy(cells[i].bounds).applyMatrix4(parent.matrixWorld))?1:0;
+        if(selected[i]!==draw){selected[i]=draw;changed=true;}
+      }
+      if(!changed)return;
+      let count=0;
+      for(let i=0;i<cells.length;i++)if(selected[i]){
+        const cell=cells[i];
+        batch.instanceMatrix.array.set(cell.matrix,count*16);
+        if(batch.instanceColor)batch.instanceColor.array.set(cell.color,count*3);
+        count+=cell.count;
+      }
+      batch.count=count;batch.visible=count>0;
+      if(!count)return;
+      batch.instanceMatrix.updateRange.offset=0;batch.instanceMatrix.updateRange.count=count*16;
+      batch.instanceMatrix.needsUpdate=true;
+      if(batch.instanceColor){
+        batch.instanceColor.updateRange.offset=0;batch.instanceColor.updateRange.count=count*3;
+        batch.instanceColor.needsUpdate=true;
+      }
+    }
+    for(const mesh of meshes.slice())parent.remove(mesh);
+    parent.add(batch);
+    prepare(null);
+    steps.push(prepare);
+  }
+
   function addCityBuildingsBatched(THREE, parent, specs, shared, lowDetail) {
     var boxGeometry = new THREE.BoxGeometry(1, 1, 1), planeGeometry = new THREE.PlaneGeometry(1, 1);
     boxGeometry.computeVertexNormals();
@@ -313,6 +362,7 @@
         batches.add(mesh);
       });
       parent.add(batches);
+      packOpaqueCells(THREE,batches,batches.children,name,parent.userData.cityStaticBatches);
       return batches;
     }
     specs.forEach(function (spec) {
@@ -1018,7 +1068,7 @@
       },
       vertexShader:
         "varying vec3 vSkyDirection;\n" +
-        "void main(){vSkyDirection=normalize(position);gl_Position=projectionMatrix*viewMatrix*vec4(position+cameraPosition,1.0);}",
+        "void main(){vSkyDirection=normalize(position);gl_Position=projectionMatrix*viewMatrix*vec4(position+cameraPosition,1.0);gl_Position.z=gl_Position.w;}",
       fragmentShader:
         "uniform vec3 uHorizon;uniform vec3 uMid;uniform vec3 uZenith;uniform vec3 uLower;varying vec3 vSkyDirection;\n" +
         "void main(){\n" +
@@ -1035,14 +1085,16 @@
         "}",
       side: THREE.BackSide,
       depthWrite: false,
-      depthTest: false,
+      depthTest: true,
       fog: false,
       toneMapped: false
     });
     var dome = new THREE.Mesh(skyGeometry, skyMaterial);
     dome.name = "SeamlessGradientSkyDome";
     dome.frustumCulled = false;
-    dome.renderOrder = -1000;
+    // Shade the exact same far sky only where opaque scenery left the depth buffer clear.
+    // It still renders before the transparent pass.
+    dome.renderOrder = 1000;
     parent.add(dome);
     return dome;
   }
@@ -1109,6 +1161,7 @@
         parent.add(mesh);
         meshes.push(mesh);
       }
+      packOpaqueCells(THREE,parent,meshes,name,parent.userData.cityStaticBatches);
       return meshes;
     }
 
@@ -1199,6 +1252,7 @@
     var roadZ = Number(options.roadZ) || (centerZ + siteDepth * .29);
     var group = new THREE.Group();
     group.name = "ProceduralCityEnvironment";
+    const cityStaticBatches=group.userData.cityStaticBatches=[];
 
     var brickTexture = createBrickTexture(THREE, "#9a634b", mobile);
     var asphaltTexture = createAsphaltTexture(THREE, mobile);
@@ -1727,6 +1781,7 @@
         actorFrustum.setFromProjectionMatrix(actorViewProjection.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));
       }
       const view=camera?actorFrustum:null;
+      if(changed)for(const prepare of cityStaticBatches)prepare(view);
       updateTraffic.prepare(view,changed);updateOuterTraffic.prepare(view,changed);
       updateTransitBuses.prepare(view,changed);updatePedestrians.prepare(view,changed);
       updateWater.prepare(view,changed);
