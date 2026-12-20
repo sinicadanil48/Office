@@ -57,3 +57,18 @@ test("generated drafts cannot silently rewrite prices, payout rates or signs",()
  assert.equal(safeDraft("Выигрыш: $150","Виграш: $250"),false);
  assert.equal(safeDraft("Цель","Ціль�"),false);
 });
+
+test("dynamic iOS labels translate even when trailing-whitespace match returns null",()=>{
+ const vm=require("node:vm"),fs=require("node:fs");
+ const sandbox={module:{exports:{}}};
+ vm.runInNewContext(`
+  const nativeMatch=String.prototype.match;
+  String.prototype.match=function(rule){
+   return rule?.source===String.raw\`\\s*$\`?null:nativeMatch.call(this,rule);
+  };
+ `+fs.readFileSync(require.resolve("../office-i18n.js"),"utf8"),sandbox);
+ const {ukrainian}=sandbox.module.exports({"Этаж":"Поверх","Настройки":"Налаштування"});
+ assert.equal(ukrainian("Этаж 01 · 14×14"),"Поверх 01 · 14×14");
+ assert.equal(ukrainian(" \u00a0Этаж 01 · 14×14\r\n\t")," \u00a0Поверх 01 · 14×14\r\n\t");
+ assert.equal(ukrainian("\tНастройки\u00a0\n"),"\tНалаштування\u00a0\n");
+});

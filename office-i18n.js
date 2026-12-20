@@ -24,13 +24,15 @@
   for(const group of fragments.values())group.sort((a,b)=>b[0].length-a[0].length);
   return fragments;
  }
+ // Preserve exact whitespace without dereferencing a regex match in iOS WebKit.
+ function withOuterWhitespace(value,content){
+  const first=value.length-value.trimStart().length,last=value.trimEnd().length;
+  return value.slice(0,first)+content+value.slice(last);
+ }
  function ukrainian(value){
   if(typeof value!=="string"||!hasCyrillic.test(value)||value.trimStart().startsWith("@"))return value;
   const key=normalized(value),direct=translated.get(key);
-  if(direct&&key!==direct){
-   const leading=value.match(/^\s*/u)[0],trailing=value.match(/\s*$/u)[0];
-   return leading+direct+trailing;
-  }
+  if(direct&&key!==direct)return withOuterWhitespace(value,direct);
   if(direct||key.length>1000)return value;
   // Partial matches are useful for assembled DOM labels like “Этаж 01 · 14×14”.
   // Match whole words only, and don't rewrite unknown labels or player text.
@@ -43,12 +45,12 @@
    const match=group?.find(([part])=>{
     if(!key.startsWith(part,i))return false;
     const after=key[i+part.length];
-    return !after||!word.test(part.at(-1))||!word.test(after);
+    return !after||!word.test(part[part.length-1])||!word.test(after);
    });
    if(!match){i++;continue;}
    output+=key.slice(start,i)+match[1];i+=match[0].length;start=i;changed=true;
   }
-  return changed?value.match(/^\s*/u)[0]+output+key.slice(start)+value.match(/\s*$/u)[0]:value;
+  return changed?withOuterWhitespace(value,output+key.slice(start)):value;
  }
 
  const key="office_ui_language_v1";
@@ -60,7 +62,11 @@
   let locale="ru",observer=null,control=null,pending=new Set(),scheduled=0;
   let saved;try{saved=view.localStorage.getItem(key);}catch{}
   const visibleSource=el=>!el?.closest?.(ignore);
-  const localize=(source,lang)=>lang==="uk"?ukrainian(source):source;
+  function localize(source,lang){
+   if(lang!=="uk")return source;
+   // A bad label must never stop the game or block the language switch.
+   try{return ukrainian(source);}catch{return source;}
+  }
   function applyText(node,lang){
    if(!visibleSource(node.parentElement))return;
    const current=node.data,prev=originals.get(node),source=prev?.painted===current?prev.original:current;
