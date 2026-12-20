@@ -145,7 +145,7 @@ body.office-main-floor-active:not(.tower-overview-active) #app{background:transp
 <script src="./office-motion.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.152.2/build/three.min.js"></script>
 <script src="./office-scene-hud.js?v=5"></script>
-<script src="./office-scene-planning.js?v=4"></script>
+<script src="./office-scene-planning.js?v=relations-5"></script>
 <script src="./office-scene-life.js?v=4"></script>
 <script src="./office-scene-interior.js?v=clean-glass1"></script>
 <script src="./office-scene-garage.js?v=20261219-qa"></script>
@@ -5276,9 +5276,11 @@ class OfficeCharacterController{
    this.relations[key]=Math.min(100,(Number(this.relations[key])||0)+7);
    other.relations[myKey]=Math.min(100,(Number(other.relations[myKey])||0)+7);
    other.social=Math.min(100,other.social+8);other.mood=Math.min(100,other.mood+2);other.stress=Math.max(0,other.stress-4);
+   const sympathy=officeActorsAllowSympathy(this.object,partner);
    for(const c of [this,other]){
     Object.assign(c.object.employeeSim??={}, {relations:c.relations,social:c.social,mood:c.mood,stress:c.stress});
-    markOffice(c.object,this.relations[key]>=28?"♥":"☺","friend");
+    const score=c===this?this.relations[key]:other.relations[myKey];
+    markOffice(c.object,OfficePlanning.relationMark(score,sympathy),score<0?"alert":"friend");
    }
   }
   this.startSocialReturn();
@@ -8605,8 +8607,15 @@ function showComfort(){
 }
 $("hudSynergyLine").onclick=showComfort;
 $("hudSynergyLine").onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();showComfort();}};
+function officeActorIdentity(o,slot=0){
+ return OfficePlanning.identity(String(o?.id||employeeKey(o||{}))+"-"+slot);
+}
 function actorName(o,slot=0){
- return o?.name||OfficePlanning.name(String(o?.id||employeeKey(o||{}))+"-"+slot);
+ return o?.name||officeActorIdentity(o,slot).name;
+}
+function officeActorsAllowSympathy(a,b){
+ const gender=o=>o?.gender==="male"||o?.gender==="female"?o.gender:officeActorIdentity(o).gender;
+ return OfficePlanning.allowsSympathy(gender(a),gender(b));
 }
 function pickOfficeActor(event){
  if(!threeFurnitureGroup||!threeCamera||state.viewing)return null;
@@ -8649,8 +8658,9 @@ function employeeRelations(o,sim){
   const people=Object.entries(sim.relations||{}).map(([id,value])=>[state.layout.find(other=>String(other.id||employeeKey(other))===id),Number(value)]).filter(([other,v])=>other&&Number.isFinite(v)).sort((a,b)=>a[1]-b[1]);
   if(!people.length)body+='<p>Пока нет связей с коллегами</p>';
   for(const [other,score] of people){
-   body+='<div class="insight-row"><span>'+escapeHtml(actorName(other))+'</span><b class="'+(score<0?"strained":"")+'">'+OfficePlanning.relation(score)+' · '+score+'</b></div>';
-   if(score<0||score>=28)markOffice(other,score<0?"!":"♥",score<0?"alert":"friend");
+   const sympathy=officeActorsAllowSympathy(o,other);
+   body+='<div class="insight-row"><span>'+escapeHtml(actorName(other))+'</span><b class="'+(score<0?"strained":"")+'">'+OfficePlanning.relation(score,sympathy)+' · '+score+'</b></div>';
+   if(score<0||score>=28)markOffice(other,OfficePlanning.relationMark(score,sympathy),score<0?"alert":"friend");
   }
   if(people.length)markOffice(o,people[0][1]<0?"!":"☺",people[0][1]<0?"alert":"friend");
   if(people.some(([,score])=>score<0))body+='<p>Стресс снижает продуктивность. Помогут перерыв, уют и поддержка.</p>';

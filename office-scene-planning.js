@@ -53,19 +53,40 @@ const OfficePlanning = (() => {
     return {links,parts,comfort,before,deskDelta,gain,loss};
   }
 
+  // The generated name and gender share one stable identity slot; keep the name order for old offices.
+  const identities=[
+    ["Алиса","female"],["Марк","male"],["Саша",""],["Илья","male"],["Арина","female"],
+    ["Лев","male"],["Ника","female"],["Мира","female"],["Данил","male"],["Кира","female"],
+    ["Тимур","male"],["София","female"],["Яна","female"],["Лука","male"],["Вера","female"],
+    ["Максим","male"],["Дарья","female"],["Антон","male"],["Лена","female"],["Никита","male"]
+  ];
+
   /** @param {string} key */
-  function name(key) {
-    const names=["Алиса","Марк","Саша","Илья","Арина","Лев","Ника","Мира","Данил","Кира","Тимур","София","Яна","Лука","Вера","Максим","Дарья","Антон","Лена","Никита"];
+  function identity(key) {
     let hash=0;
     for(const c of key)hash=(Math.imul(hash,31)+c.charCodeAt(0))>>>0;
-    return names[hash%names.length];
+    const [name,gender]=identities[hash%identities.length];
+    return {name,gender:gender||((Math.floor(hash/identities.length)%2)?"female":"male")};
   }
 
-  /** @param {number} score */
-  function relation(score) {
+  /** @param {string} key */
+  function name(key) { return identity(key).name; }
+
+  /** @param {string} a @param {string} b */
+  function allowsSympathy(a,b) {
+    return (a==="male"&&b==="female")||(a==="female"&&b==="male");
+  }
+
+  /** @param {number} score @param {boolean} [sympathyAllowed] */
+  function relation(score,sympathyAllowed=false) {
     if(score<0)return "Конфликт";
     if(score>=28)return "Дружба";
-    return score>0?"Симпатия":"Знакомство";
+    return score>0?(sympathyAllowed?"Симпатия":"Хорошие отношения"):"Знакомство";
   }
-  return {next,preview,name,relation};
+
+  /** @param {number} score @param {boolean} [sympathyAllowed] */
+  function relationMark(score,sympathyAllowed=false) {
+    return score<0?"!":score>=28&&sympathyAllowed?"♥":"☺";
+  }
+  return {next,preview,name,identity,allowsSympathy,relation,relationMark};
 })();
