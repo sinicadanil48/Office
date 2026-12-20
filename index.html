@@ -147,11 +147,11 @@ body.office-main-floor-active:not(.tower-overview-active) #app{background:transp
 <script src="./city-life.js?v=20261218-gardens-v1"></script>
 <script src="./city-light.js?v=20261218-gardens-v1"></script>
 <script src="./city-blocks.js?v=20261218-gardens-v1"></script>
-<script src="./city-camera.js?v=20261218-gardens-v1"></script>
+<script src="./city-camera.js?v=20261220-property-flight"></script>
 <script src="./city-properties.js?v=1"></script>
-<script src="./city-property-panel.js?v=1"></script>
-<script src="./city-hud.js?v=20261218-gardens-v1-properties1"></script>
-<script src="./city-environment.js?v=20261218-skyline-v2-properties1"></script>
+<script src="./city-property-panel.js?v=2"></script>
+<script src="./city-hud.js?v=20261220-property-flight"></script>
+<script src="./city-environment.js?v=20261218-skyline-v2-properties2"></script>
 <script src="./GridSystem.js?v=office-access-4"></script>
 <script src="./office-navigation.js?v=3"></script>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.152.2/build/three.module.js"}}</script>
@@ -7020,16 +7020,20 @@ function updateTowerOverviewUI(){
  const progress=OfficeBuildingFloors.towerProgress(buildingFloors);
  cityHud.update(progress,state.viewing,state.viewing?companyPrestigeFor():0,OfficeBuildingFloors.getFloor(buildingFloors,0)?.name||"Гараж");
  cityHud.light(cityEvening);
- cityHud.properties(state.viewing?0:(state.cityProperties?.owned?.length||0));
+ cityHud.properties(state.viewing?0:(state.cityProperties?.owned?.length||0),window.OfficeCityProperties?.CATALOG.length||0);
 }
 function openCityProperties(id=null){
- if(!towerOverviewActive||state.viewing||!window.OfficeCityProperties||!window.OfficeCityPropertyPanel)return false;
+ const sites=towerOverviewGroup?.userData.cityPropertySites||[];
+ if(!towerOverviewActive||state.viewing||!cityOrbit||!sites.length||!window.OfficeCityProperties||!window.OfficeCityPropertyPanel)return false;
  if(!cityPropertyPanel)cityPropertyPanel=window.OfficeCityPropertyPanel.create({
-  THREE,properties:window.OfficeCityProperties,getPortfolio:()=>state.cityProperties,getBalance:()=>state.balance,
+  host:cityHud.ui,properties:window.OfficeCityProperties,getPortfolio:()=>state.cityProperties,getBalance:()=>state.balance,
   canAccess:()=>towerOverviewActive&&!state.viewing,canBuy:()=>!playerLoading&&!window.__officeCloudRestorePending&&!(tg?.initData&&unverifiedSince!==null),
-  buy:buyCityProperty,onClose:()=>requestThreeRender(),cash:money,reduced:cityReducedMotion
+  focus:id=>{if(!cityOrbit?.select("property:"+id))return false;requestThreeRender();haptic();return true;},
+  buy:buyCityProperty,cash:money
  });
- return cityPropertyPanel.open(id);
+ if(!id&&cityPropertyPanel.isOpen()){cityOrbit.select("overview");requestThreeRender();return true;}
+ const offered=window.OfficeCityProperties.CATALOG.find(entry=>sites.some(site=>site.id===entry.id))?.id;
+ return cityPropertyPanel.open(id||offered);
 }
 function buyCityProperty(id){
  if(!towerOverviewActive||state.viewing||playerLoading||window.__officeCloudRestorePending||(tg?.initData&&unverifiedSince!==null))return {ok:false,reason:"unavailable"};
@@ -7045,17 +7049,20 @@ function towerOverviewEnsureUI(){
   close:()=>state.viewing?officeExitGuestProfile():closeTowerOverview(),
   design:()=>officeTowerCustomization?.open("architecture"),
   realEstate:()=>openCityProperties(),
-  choose:name=>{cityOrbit?.select(name);haptic();},
+  choose:name=>{cityOrbit?.select(name);requestThreeRender();haptic();},
   toggle:()=>{cityEvening=!cityEvening;cityLight?.apply(towerOverviewGroup,cityEvening);cityHud.light(cityEvening);haptic();}
  });
  return cityHud.ui;
 }
 function startCityOrbit(){
  cityOrbit?.dispose();
+ cityPropertyPanel?.close();
  cityHud.focus("home");
  cityOrbit=OfficeCityCamera.create(threeCanvas,threeCamera,towerOverviewGroup.userData.site,
    OfficeBuildingFloors.towerProgress(buildingFloors).built,
-   {pick:pickCityFloor,onPreset:cityHud.focus,reduced:cityReducedMotion});
+   {pick:pickCityFloor,propertySites:towerOverviewGroup.userData.cityPropertySites,
+    onPreset:name=>{cityHud.focus(name);if(name&&!name.startsWith("property:"))cityPropertyPanel?.close();},
+    reduced:cityReducedMotion});
 }
 function pickCityFloor(event){
   if(!towerOverviewActive||cityPickTimer)return;
@@ -7454,7 +7461,6 @@ function officeRefreshShadows(){
  officeShadowSnapshot=records;shadow.autoUpdate=false;shadow.needsUpdate=changed;
 }
 function renderThreeScene(){
- if(cityPropertyPanel?.isOpen())return;
  if(!threeRenderer||!threeWidth||!threeHeight||(!floorPageActive&&!towerOverviewActive)||document.hidden||document.body.classList.contains("tower-battle-open"))return;
  const renderNow=performance.now();
  if(window.__officeGrowth3DActive){return;}
@@ -13716,7 +13722,7 @@ body.tower-battle-open #officeRepairCoach{display:none!important}
 <link rel="stylesheet" href="./office-ui-fixes.css?v=20261217-ux-fixes-v1">
 
 <link rel="stylesheet" href="./city-hud.css?v=20261218-gardens-v1">
-<link rel="stylesheet" href="./city-property-panel.css?v=1">
+<link rel="stylesheet" href="./city-property-panel.css?v=2">
 <link rel="stylesheet" href="./office-scene.css?v=6">
 
 <link rel="stylesheet" href="./office-team.css?v=qa10">

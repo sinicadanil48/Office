@@ -27,6 +27,7 @@ jobs:
         run: |
           node --check GridSystem.js
           node --check city-environment.js
+          node --check city-camera.js
           node --check city-properties.js
           node --check city-property-panel.js
           node --check tower-battles.js
@@ -97,7 +98,7 @@ jobs:
       - name: Office exchange tests
         run: node tests/office-exchange.test.js
       - name: Workforce and office economy tests
-        run: node --test tests/office-economy.test.js tests/city-properties.test.js
+        run: node --test tests/office-economy.test.js tests/city-properties.test.js tests/city-camera.test.js
       - name: Corporate growth strategy tests
         run: node tests/office-growth.test.js
       - name: Spatial synergy and traffic matrix tests

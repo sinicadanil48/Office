@@ -1450,7 +1450,7 @@
       { x: -sideRoadX - 16.4, z: outerRoadZ + 5.2, width: 4.1, depth: 3.8, floors: 12, style: 1, label: "TOWER", landmark: true },
       { x: sideRoadX + 16.4, z: outerRoadZ + 5.2, width: 4.1, depth: 3.8, floors: 9, style: 2 }
     ];
-    // These three parcels use the same models as the catalog. Only ownership markers change on purchase.
+    // Landmark models live here; the city camera focuses their actual parcels.
     var propertySites = [], purchased = new Set(options.ownedProperties || []);
     var market = options.properties;
     if (market) for (const spec of specs) {
@@ -1465,7 +1465,9 @@
       const marker = new THREE.Mesh(new THREE.OctahedronGeometry(.25),new THREE.MeshBasicMaterial({color:0xffd77e}));
       marker.position.set(spec.x,offer.height*scale+.48,spec.z);
       marker.visible=purchased.has(offer.id);marker.name="OwnedCityProperty_"+offer.id;group.add(marker);
-      propertySites.push({ id: offer.id, marker, pickMeshes });
+      propertySites.push({ id: offer.id, marker, pickMeshes, framing: {
+        x: spec.x, z: spec.z, width: offer.width * scale, depth: offer.depth * scale, height: offer.height * scale
+      } });
     }
     const marketIds = new Set(propertySites.map(site => site.id));
     var buildingBatchMetrics = addCityBuildingsBatched(THREE, group, specs.filter(spec => !marketIds.has(spec.propertyId)), shared, mobile);

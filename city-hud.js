@@ -57,7 +57,9 @@
       get('.city-count').setAttribute('aria-label', 'Этажей башни ' + built + ' из ' + max);
       get('.city-count div').innerHTML = '<i class="built"></i>'.repeat(built) + '<i></i>'.repeat(Math.max(0, max - built));
     }
-    function properties(count) { get(".city-properties-count").textContent=String(count)+" / 3"; }
+    function properties(count, total) {
+      get(".city-properties-count").textContent=String(count)+" / "+String(total);
+    }
     return { ui, focus, light, update, properties };
   }
   root.OfficeCityHUD = { create };
