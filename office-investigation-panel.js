@@ -100,10 +100,29 @@
     scene.add(new THREE.HemisphereLight(0xcfe8ff,0x35384d,1.9));
     const key=new THREE.DirectionalLight(0xffe3bd,2.1);key.position.set(1,10,5);scene.add(key);
     const camera=new THREE.OrthographicCamera(-7,7,5,-5,.1,80);camera.position.set(12,13,16);camera.lookAt(0,.35,0);
+    // Compute the model's silhouette once, then leave room for the role labels on every viewport.
+    camera.updateMatrixWorld(true);art.updateMatrixWorld(true);
+    const point=new THREE.Vector3(),viewProjection=new THREE.Matrix4(),framing=new THREE.Box3();
+    art.traverse(n=>{
+     const position=n.geometry?.getAttribute("position");if(!position)return;
+     viewProjection.multiplyMatrices(camera.matrixWorldInverse,n.matrixWorld);
+     for(let i=0;i<position.count;i++)framing.expandByPoint(point.fromBufferAttribute(position,i).applyMatrix4(viewProjection));
+    });
+    if(framing.isEmpty())return;
+    const frameCenter=framing.getCenter(new THREE.Vector3()),frameSize=framing.getSize(new THREE.Vector3());
     renderer=new THREE.WebGLRenderer({antialias:false,powerPreference:"low-power"});
     renderer.setPixelRatio(1);
     renderer.domElement.className="inv-scene-canvas";renderer.domElement.setAttribute("aria-hidden","true");slot.prepend(renderer.domElement);
-    const draw=()=>{const el=renderer.domElement.parentElement;if(!el)return;const w=Math.max(1,el.clientWidth),h=Math.max(1,el.clientHeight);const half=Math.max(3.9,6.6/(w/h));camera.left=-half*w/h;camera.right=half*w/h;camera.top=half;camera.bottom=-half;camera.updateProjectionMatrix();renderer.setSize(w,h,false);renderer.render(scene,camera);};
+    const draw=()=>{
+     const el=renderer.domElement.parentElement;if(!el)return;
+     const w=Math.max(1,el.clientWidth),h=Math.max(1,el.clientHeight);
+     const reserve=(el.querySelector(".inv-roles")?.offsetHeight||18)+8;
+     const unit=Math.max(frameSize.x/Math.max(1,w-20),frameSize.y/Math.max(1,h-reserve-14));
+     const mx=frameCenter.x,my=frameCenter.y-reserve*unit/2;
+     camera.left=mx-w*unit/2;camera.right=mx+w*unit/2;
+     camera.bottom=my-h*unit/2;camera.top=my+h*unit/2;
+     camera.updateProjectionMatrix();renderer.setSize(w,h,false);renderer.render(scene,camera);
+    };
     retainedCanvas=renderer.domElement;draw();
     if(root.ResizeObserver){observer=new root.ResizeObserver(draw);observer.observe(panel);}
     sceneView={draw,dispose(){observer?.disconnect();for(const item of disposable)item.dispose();renderer.dispose();renderer.forceContextLoss?.();}};
