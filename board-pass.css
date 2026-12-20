@@ -49,3 +49,14 @@ body.bp-active #topHud .hud-brand{display:grid!important;grid-template-columns:3
 #boardLabel{grid-area:1/2;justify-self:start}
 body.bp-active #hudPlayer{grid-area:2/2}
 body.bp-active #shop del,.tc-meta del{opacity:.67;font-size:.86em}
+#bpTrial{display:block;width:100%;margin-top:9px;padding:13px 10px;border:1px solid #bd975d;
+ color:#f8d797;background:#2c261e;border-radius:14px;font:700 13px Manrope,system-ui;cursor:pointer}
+#bpTrial:disabled{opacity:.55}
+#bpReveal{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;
+ padding:0;border:0;background:radial-gradient(ellipse at center,#28231c,#06070a 68%);color:#f5d493}
+#bpReveal[open]{display:grid;place-items:center}
+#bpReveal::backdrop{background:transparent}
+#bpReveal div{display:grid;justify-items:center;gap:12px}
+#bpReveal svg{width:60px;height:48px;filter:drop-shadow(0 0 16px #f4bf5266)}
+#bpReveal strong{font:500 36px Georgia,serif}
+#bpReveal span{font:700 10px Manrope,system-ui;letter-spacing:2px}

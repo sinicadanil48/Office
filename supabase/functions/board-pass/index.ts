@@ -77,8 +77,8 @@ async function verifyTelegram(initData: string, botToken: string) {
 const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
 const bot = Deno.env.get("TELEGRAM_BOT_TOKEN") || "";
 const secret = Deno.env.get("BOARD_WEBHOOK_SECRET") || "";
-const stars = Number(Deno.env.get("BOARD_PASS_STARS"));
-const available = secret.length >= 32 && Number.isInteger(stars) && stars >= 1 && stars <= 10000;
+const stars = 250;
+const available = secret.length >= 32;
 
 async function telegram(method:string, payload:Record<string, unknown>){
  const response = await fetch("https://api.telegram.org/bot"+bot+"/"+method,{
@@ -120,7 +120,13 @@ Deno.serve(async (req:Request)=>{
    return json({ok:true});
   }
   const user=await verifyTelegram(String(body.initData||""),bot);
-  if(body.action==="price")return json({stars:available?stars:null});
+  if(body.action==="price"||body.action==="trial"){
+   const activate=body.action==="trial";
+   const {data,error}=await db.rpc("office_board_trial",{p_uid:Number(user.id),p_activate:activate});
+   if(error)return json({},503);
+   if(activate)return data===true?json({ok:true}):json({},403);
+   return json({stars,available,canTest:data===true});
+  }
   if(body.action==="badges"){
    const ids=Array.isArray(body.ids)?body.ids.slice(0,100).map(Number).filter(Number.isSafeInteger):[];
    const {data,error}=await db.rpc("office_board_badges",{p_ids:ids});

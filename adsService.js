@@ -8,21 +8,31 @@ function createAds() {
     let membership = null;
     const member = () => membership && membership.deadline > performance.now() ? membership : null;
     async function purchase(open) {
+        const old = membership?.until;
         const { url } = await board("invoice");
         if (typeof url !== "string" || !url.startsWith("https://t.me/"))
             throw Error("Не удалось создать счёт");
         const result = await new Promise(resolve => open(url, resolve));
         if (result === "paid" || result === "pending") {
-            const old = membership?.until;
-            for (let i = 0; i < 5; i++) {
-                await refresh();
-                if (member() && membership?.until !== old)
-                    return "active";
-                await new Promise(resolve => setTimeout(resolve, 1500));
-            }
-            return "pending";
+            return confirmMembership(old);
         }
         return result;
+    }
+    async function confirmMembership(old) {
+        for (let i = 0; i < 5; i++) {
+            await refresh();
+            if (member() && membership?.until !== old)
+                return "active";
+            await new Promise(resolve => setTimeout(resolve, 1500));
+        }
+        return "pending";
+    }
+    async function trial() {
+        const old = membership?.until;
+        const { ok } = await board("trial");
+        if (ok !== true)
+            throw Error("Активация недоступна");
+        return confirmMembership(old);
     }
     async function board(action, ids = []) {
         if (!initData)
@@ -121,7 +131,7 @@ function createAds() {
             notify();
         }
     }
-    return { board, purchase, get member() { return member(); }, showRewardedAd, refresh, left, get busy() { return locked; }, get ready() { return ready && (!!member() || !!window.Adsgram); },
+    return { board, purchase, trial, get member() { return member(); }, showRewardedAd, refresh, left, get busy() { return locked; }, get ready() { return ready && (!!member() || !!window.Adsgram); },
         get remaining() { return remaining; }, };
 }
 window.OfficeAds = createAds();

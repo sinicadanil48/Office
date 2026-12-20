@@ -19,21 +19,30 @@ function createAds() {
  let membership:Readonly<{until:string;joined:string;number:number;deadline:number}>|null=null;
  const member=()=>membership&&membership.deadline>performance.now()?membership:null;
  async function purchase(open:(url:string,cb:(status:string)=>void)=>void){
+  const old=membership?.until;
   const {url}=await board("invoice");
   if(typeof url!=="string"||!url.startsWith("https://t.me/"))throw Error("Не удалось создать счёт");
   const result=await new Promise<string>(resolve=>open(url,resolve));
   if(result==="paid"||result==="pending"){
-   const old=membership?.until;
+   return confirmMembership(old);
+  }
+  return result;
+ }
+ async function confirmMembership(old?:string){
    for(let i=0;i<5;i++){
     await refresh();
     if(member()&&membership?.until!==old)return "active";
     await new Promise(resolve=>setTimeout(resolve,1500));
    }
    return "pending";
-  }
-  return result;
  }
- async function board(action:"price"|"invoice"|"badges",ids:string[]=[]){
+ async function trial(){
+  const old=membership?.until;
+  const {ok}=await board("trial");
+  if(ok!==true)throw Error("Активация недоступна");
+  return confirmMembership(old);
+ }
+ async function board(action:"price"|"invoice"|"badges"|"trial",ids:string[]=[]){
   if(!initData)throw Error("Откройте игру в Telegram");
   const response=await fetch(endpoint.replace("adsgram-reward","board-pass"),{
    method:"POST",headers:{"Content-Type":"application/json"},cache:"no-store",
@@ -97,7 +106,7 @@ function createAds() {
    locked=false;notify();
   }
  }
- return {board,purchase,get member(){return member();},showRewardedAd,refresh,left,get busy(){return locked;},get ready(){return ready&&(!!member()||!!window.Adsgram);},
+ return {board,purchase,trial,get member(){return member();},showRewardedAd,refresh,left,get busy(){return locked;},get ready(){return ready&&(!!member()||!!window.Adsgram);},
   get remaining(){return remaining;},};
 }
 window.OfficeAds=createAds();

@@ -31,14 +31,17 @@ window.OfficeBoard = (() => {
    picture.src=tg.initDataUnsafe.user.photo_url;
   }
   const pay=byId("bpPay"),message=byId("bpMessage");
-  let stars=null,paying=false;
+  const trial=document.createElement("button");
+  trial.id="bpTrial";trial.type="button";trial.textContent="Активировать бесплатно · тест на 30 дней";
+  let stars=250,available=false,canTest=false,paying=false,pendingUntil=null;
   function paint(){
    const member=ads.member;
    byId("bpSerial").textContent=member?"№ "+String(member.number).padStart(8,"0"):"ПРЕВЬЮ УЧАСТНИКА";
    byId("bpJoined").textContent=member?"В совете с "+date(member.joined):"Личная карта директора";
    byId("bpExpiry").textContent=member?"До "+date(member.until)+" · осталось дней: "+Math.ceil((member.deadline-performance.now())/86400000):"30 дней · без автоматического продления";
-   pay.disabled=paying||!stars||!tg?.openInvoice;
-   pay.textContent=paying?"Проверяем оплату…":stars?(member?"Продлить":"Вступить")+" на 30 дней · "+stars+" ⭐":"Продажи пока закрыты";
+   pay.disabled=paying||!available||!tg?.openInvoice;
+   pay.textContent=paying?"Проверяем статус…":(member?"Продлить":"Купить")+" на 30 дней · "+stars+" ⭐";
+   if(canTest&&!member){trial.disabled=paying;pay.after(trial);}else trial.remove();
   }
   byId("boardClose").onclick=()=>card.close();
   button.onclick=async()=>{
@@ -46,19 +49,41 @@ window.OfficeBoard = (() => {
    if(!tg?.initData){message.textContent="Для покупки откройте игру в Telegram.";return;}
    try{
     const [price]=await Promise.all([ads.board("price"),ads.refresh()]);
-    stars=price.stars;
+    stars=price.stars||250;available=price.available===true;canTest=price.canTest===true;
+    if(!available)message.textContent="Покупка за Stars пока недоступна.";
    }catch{message.textContent="Не удалось загрузить данные. Попробуйте позже.";}
    paint();
   };
-  pay.onclick=async()=>{
-   if(pay.disabled)return;
-   paying=true;paint();
+  async function reveal(){
+   const curtain=document.createElement("dialog");
+   curtain.id="bpReveal";curtain.setAttribute("aria-label","Board Pass активирован");
+   curtain.innerHTML='<div>'+crown+'<strong>Board Pass</strong><span>ДОБРО ПОЖАЛОВАТЬ В СОВЕТ</span></div>';
+   document.body.append(curtain);
+   curtain.oncancel=e=>e.preventDefault();
+   const reduced=matchMedia("(prefers-reduced-motion: reduce)").matches;
    try{
-    const result=await ads.purchase((url,callback)=>tg.openInvoice(url,callback));
-    message.textContent=result==="active"?"Статус подтверждён":result==="pending"?"Ожидаем подтверждения Telegram. Откройте карту позже.":"Оплата не завершена";
-   }catch{message.textContent="Не удалось открыть счёт. Проверьте соединение.";}
-   finally{paying=false;paint();}
-  };
+    curtain.showModal();
+    if(!reduced&&curtain.animate)await curtain.animate([{opacity:0},{opacity:1}],{duration:320,easing:"ease-in",fill:"forwards"}).finished;
+    card.scrollTop=0;message.textContent="Board Pass активен";
+    paying=false;sync();
+    if(!reduced&&curtain.animate)await curtain.animate([{opacity:1},{opacity:0}],{delay:520,duration:480,easing:"ease-out",fill:"forwards"}).finished;
+   }finally{curtain.remove();}
+  }
+  async function activate(free){
+   if(paying||(free?!canTest||!!ads.member:pay.disabled))return;
+   paying=true;pendingUntil=null;message.textContent="";paint();
+   const before=ads.member?.until||"";
+   try{
+    const result=free?await ads.trial():await ads.purchase((url,callback)=>tg.openInvoice(url,callback));
+    if(result==="active"&&ads.member)await reveal();
+    else if(result==="pending"){
+     pendingUntil=before;message.textContent="Ожидаем подтверждения Telegram.";
+    }else message.textContent="Оплата не завершена";
+   }catch{message.textContent=free?"Не удалось подтвердить тестовую активацию.":"Не удалось подтвердить оплату.";}
+   finally{paying=false;sync();}
+  }
+  pay.onclick=()=>activate(false);
+  trial.onclick=()=>activate(true);
   const deadlines=new Map();
   let fetching=false;
   async function badges(){
@@ -81,6 +106,11 @@ window.OfficeBoard = (() => {
   const observer=new MutationObserver(badges);
   for(const id of ["leaderboard","officeEndgameClan"])if(byId(id))observer.observe(byId(id),{childList:true,subtree:true});
   function sync(){
+   if(paying)return;
+   if(pendingUntil!==null&&ads.member&&pendingUntil!==ads.member.until){
+    pendingUntil=null;paying=true;
+    reveal().finally(()=>{paying=false;sync();});return;
+   }
    const enabled=active();
    if(document.body.classList.contains("bp-active")!==enabled){
     document.body.classList.toggle("bp-active",enabled);onChange();

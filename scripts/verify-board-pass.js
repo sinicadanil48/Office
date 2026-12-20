@@ -1,0 +1,59 @@
+// Isolated UI test. All requests and Telegram callbacks are simulated.
+const {chromium}=require("playwright");
+const assert=require("node:assert/strict");
+async function run(){
+ const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH});
+ try{
+  const page=await browser.newPage({viewport:{width:390,height:844}});
+  const errors=[];
+  page.on("pageerror",e=>errors.push(e.message));
+  await page.setContent('<button id="boardOpen"></button><i id="boardAvatar"></i><dialog id="boardCard"></dialog>');
+  await page.addStyleTag({path:"board-pass.css"});
+  await page.addScriptTag({path:"adsService.js"});
+  await page.addScriptTag({path:"board-pass.js"});
+  await page.evaluate(async()=>{
+   window.owner=false;window.paid=false;window.confirmed=false;window.shows=0;
+   const ads=window.OfficeAds;
+   window.fetch=async(url,{body})=>{
+    const {action}=JSON.parse(body);
+    if(action==="trial"){
+     if(!owner)return {ok:false};
+     confirmed=true;
+    }
+    const now=Date.now();
+    const result={price:{stars:250,canTest:owner,available:true},trial:{ok:true},invoice:{url:"https://t.me/$test"},
+     status:{status:"ok",remaining:8,now:new Date(now),...(confirmed?{boardUntil:new Date(now+2592000000),joined:new Date(now),number:10001}:{})}};
+    return Response.json(result[action]);
+   };
+   const show=HTMLDialogElement.prototype.showModal;
+   HTMLDialogElement.prototype.showModal=function(){
+    if(this.id==="bpReveal")window.shows++;
+    return show.call(this);
+   };
+   const tg={initData:"mock",openInvoice(url,cb){confirmed=paid;cb(paid?"paid":"cancelled");}};
+   await ads.refresh(tg.initData);
+   OfficeBoard.attach({ads,tg,player:"Director",playerId:"42",active:()=>!!ads.member,onChange(){}});
+   await boardOpen.onclick();
+  });
+  assert.match(await page.locator("#bpPay").textContent(),/250/);
+  assert.equal(await page.locator("#bpTrial").count(),0);
+  await page.evaluate(()=>bpPay.onclick());
+  assert.equal(await page.evaluate(()=>shows),0);
+  for(const test of [true,false]){
+   await page.evaluate(async test=>{
+    boardCard.close();owner=test;paid=!test;confirmed=false;await boardOpen.onclick();
+   },test);
+   const id=test?"#bpTrial":"#bpPay";
+   await page.locator(id).click();
+   await page.waitForSelector("#bpReveal",{state:"attached"});
+   await page.waitForSelector("#bpReveal",{state:"detached"});
+   assert.equal(await page.evaluate(()=>document.body.classList.contains("bp-active")),true);
+   assert.match(await page.locator("#bpSerial").textContent(),/10001/);
+   assert.equal(await page.locator("#bpTrial").count(),0);
+  }
+  assert.equal(await page.evaluate(()=>shows),2);
+  assert.deepEqual(errors,[]);
+  console.log("Board Pass: price, owner visibility, cancel, trial, Stars and fade passed");
+ }finally{await browser.close();}
+}
+run().catch(e=>{console.error(e);process.exitCode=1;});
