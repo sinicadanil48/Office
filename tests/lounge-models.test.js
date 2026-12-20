@@ -46,3 +46,23 @@ test('lounge visitor contacts are on seat surfaces and accessible in all four ro
   }finally{OfficeCatalog.release(root.children[0]);}
  }
 });
+
+test('changing a TV or a pad dock keeps one draw, preserves picking and isolates other sets',()=>{
+ for(const [type,states] of [['lounge_tv',[1]],['lounge_console',[1,2,3]]]){
+  const a=OfficeCatalog.build(type),b=OfficeCatalog.build(type);
+  const body=a.children[0],base=body.geometry,variants=new Set();
+  for(const state of states){
+   a.userData.setLoungeState(state);
+   assert.equal(a.children.length,1);assert.equal(a.children[0],body);
+   assert.equal(b.children[0].geometry,base);assert.notEqual(body.geometry,base);
+   variants.add(body.geometry);
+   if(type==='lounge_console')assert.ok(body.geometry.attributes.position.count<base.attributes.position.count);
+  }
+  assert.equal(variants.size,states.length);
+  a.userData.setLoungeState(0);assert.equal(body.geometry,base);
+  let disposed=0;
+  variants.forEach(geo=>geo.addEventListener('dispose',()=>disposed++));
+  OfficeCatalog.release(body);assert.equal(disposed,0);
+  OfficeCatalog.release(b.children[0]);assert.equal(disposed,states.length);
+ }
+});

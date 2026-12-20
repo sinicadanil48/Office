@@ -47,11 +47,52 @@
   const seat={obj,index,actor,group};group.spots.set(index,seat);return seat;
  }
  const ownsSeat=s=>!!s&&seats.get(s.obj)===s.group&&s.group.key===footprintKey(s.obj)&&s.group.spots.get(s.index)===s;
- function freeSeat(s){if(s&&s.group.spots.get(s.index)===s)s.group.spots.delete(s.index);}
+ // Accessories may serve more than one sofa. Keep leases on the physical
+ // objects, outside the persisted layout and independent of the seat index.
+ const screens=new WeakMap(),pads=new WeakMap();
+ function nearby(layout,sofa,type){
+  if(sofa?.type!=="lounge_sofa")return [];
+  const distance=o=>Math.hypot(o.x-sofa.x,o.y-sofa.y);
+  return layout.filter(o=>o.type===type&&distance(o)<=3).sort((a,b)=>distance(a)-distance(b));
+ }
  function loungeSet(layout,sofa){
-  if(!sofa||sofa.type!=="lounge_sofa")return false;
+  if(sofa?.type!=="lounge_sofa")return false;
   const near=type=>(layout||[]).some(o=>o.type===type&&Math.hypot(o.x-sofa.x,o.y-sofa.y)<=3);
   return near("lounge_tv")&&near("lounge_console");
+ }
+ function reserveGame(claim,layout){
+  if(!ownsSeat(claim)||claim.game)return false;
+  const tv=nearby(layout,claim.obj,"lounge_tv")[0];
+  const consoleObj=nearby(layout,claim.obj,"lounge_console").find(o=>!pads.get(o)?.every(Boolean));
+  if(!tv||!consoleObj)return false;
+  const screen=screens.get(tv)||{on:false,players:new Set()};
+  const slots=pads.get(consoleObj)||[null,null],index=slots.indexOf(null);
+  const game={tv,consoleObj,screen,slots,index,held:false,tvKey:footprintKey(tv),consoleKey:footprintKey(consoleObj)};
+  screens.set(tv,screen);screen.players.add(game);
+  pads.set(consoleObj,slots);slots[index]=game;
+  claim.game=game;
+  return true;
+ }
+ function activeSeat(s,layout){
+  if(!ownsSeat(s)||!layout.includes(s.obj))return false;
+  const g=s.game;
+  return !g||layout.includes(g.tv)&&layout.includes(g.consoleObj)&&
+   footprintKey(g.tv)===g.tvKey&&footprintKey(g.consoleObj)===g.consoleKey;
+ }
+ // Ordered membership transfers the switch-on duty if the leader leaves.
+ function gameStep(g){
+  if(!g||g.held)return "seat";
+  if(g.screen.on)return "pad";
+  return g.screen.players.values().next().value===g?"tv":"wait";
+ }
+ function freeSeat(s){
+  if(!s||s.group.spots.get(s.index)!==s)return;
+  s.group.spots.delete(s.index);
+  const g=s.game;
+  if(!g)return;
+  g.slots[g.index]=null;g.held=false;
+  g.screen.players.delete(g);
+  if(!g.screen.players.size)g.screen.on=false;
  }
  function restEffect(layout,item){
   if(item?.type==="lounge_pod")return {energy:25,mood:12,stress:25};
@@ -77,5 +118,5 @@
   sim.relations=actor.relations;
  }
  const coffeeEnergy=24;
- return {POSES,join,load,current,first,leave,stress,claimSeat,ownsSeat,freeSeat,loungeSet,restEffect,applyRest,stationState,saveStationState,coffeeEnergy};
+ return {POSES,join,load,current,first,leave,stress,claimSeat,ownsSeat,freeSeat,activeSeat,reserveGame,gameStep,loungeSet,restEffect,applyRest,stationState,saveStationState,coffeeEnergy};
 });

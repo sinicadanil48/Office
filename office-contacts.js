@@ -53,7 +53,7 @@
  define('lounge_pod');
  // Keep public approach points outside the placement footprint. Lounge seats
  // are visitor contacts, never workstations or positions for spawning staff.
- for(const [type,spots] of [['lounge_sofa',[[-.5,.065],[.5,.065]]],['lounge_pod',[[0,-.12]]]]){
+ for(const [type,spots] of [['lounge_sofa',[[-.5,.23],[.5,.23]]],['lounge_pod',[[0,-.12]]]]){
   models[type].loungeSpots=spots.map(([x,z])=>({seat:anchor(x,SEAT,z,1,SEAT),approach:anchor(x,0,.75,-1,SEAT)}));
  }
 

@@ -8,6 +8,7 @@ window.OfficeCatalog=(()=>{
   leases.delete(mesh);
   if(mesh.material!==lease.mat)mesh.material.dispose();
   if(!--lease.count){
+   lease.variants?.forEach(geo=>geo.dispose());
    lease.geo.dispose();lease.mat.dispose();shared.delete(lease.key);
   }
   return true;
@@ -62,6 +63,21 @@ window.OfficeCatalog=(()=>{
   builders[type]({type,level,m,g,kit,B,C,H,SEAT,COUNTER,PANEL,dark,trim,gold,stone,steel,oak,blue,red,chair,table,keys,monitor});
   const key=[type,level,trim,stone,gold,dark,oak].join('/');
   const body=rigid(g,kit,key);
+  // Swap only the geometry, retaining the mesh, picking tags and material.
+  // Cache the small set of variants for the lifetime of the shared body.
+  if(type==='lounge_tv'||type==='lounge_console'){
+   const lease=leases.get(body);
+   lease.variants??=new Map();
+   g.userData.setLoungeState=state=>{
+    if(!leases.has(body))return;
+    if(state&&!lease.variants.has(state)){
+     const parts=OfficeModels.batch(g);
+     builders[type]({B:parts.box,kit:parts,dark,steel,oak,stone,gold,state});
+     lease.variants.set(state,parts.geometry());
+    }
+    body.geometry=state?lease.variants.get(state):lease.geo;
+   };
+  }
   if(m.operators&&!m.seats.length)body.position.z=["itsec","invest_terminal"].includes(type)?-.25:-.335;
   return g;
  }
@@ -330,53 +346,97 @@ window.OfficeCatalog=(()=>{
  };
 
  // Each lounge furnishing is a single opaque vertex-coloured assembly.
- builders.lounge_sofa=({B,SEAT,dark,steel,trim,stone,gold})=>{
-  const fabric=0x187272,backs=0x1d7b79;
-  for(const x of [-.81,.81])for(const z of [-.27,.29])B(x,.026,z,.075,.052,.075,dark);
-  B(0,.067,.002,1.79,.047,.68,steel);
-  B(0,.086,.014,1.83,.041,.65,0x195259);
-  for(const x of [-.43,.43]){
-   B(x,SEAT-.022,.049,.834,.044,.55,fabric);
-   B(x,.211,-.284,.812,.194,.115,backs);
-   B(x,.29,-.218,.768,.019,.016,trim);
+ const playerColors=[0xff784c,0x55ecd6];
+ builders.lounge_sofa=({B,SEAT,dark,oak})=>{
+  const shell=0x143d51,cloth=0x238791,piping=0x58c4bb;
+  for(const x of [-.8,.8])for(const z of [-.29,.245])B(x,.026,z,.09,.052,.09,oak);
+  B(0,.057,-.04,1.89,.052,.694,shell);
+  B(0,.062,.309,1.84,.018,.012,oak);
+  B(0,.197,-.349,1.86,.316,.125,shell);
+  for(const side of [-1,1]){
+   const x=side*.418;
+   B(x,SEAT-.022,.094,.79,.044,.424,cloth);
+   B(x,SEAT-.01,.309,.76,.012,.008,piping);
+   B(x,.235,-.18,.79,.272,.221,cloth);
+   B(x,.367,-.18,.75,.023,.182,0x30a4a4);
+   B(x,.315,-.067,.705,.012,.012,piping);
+   B(side*.895,.153,.018,.148,.207,.778,shell);
+   B(side*.895,.258,.021,.136,.049,.747,cloth);
+   B(side*.895,.284,.02,.094,.009,.68,piping);
+   B(side*.7,.21,-.006,.174,.179,.104,playerColors[side<0?0:1],-side*.21);
+   B(side*.7,.21,.048,.036,.035,.01,0xffefd7,.78);
   }
-  for(const x of [-.88,.88]){
-   B(x,.126,.028,.13,.155,.716,0x14515a);
-   B(x,.207,.033,.116,.024,.621,stone);
-  }
-  B(-.67,.218,-.170,.15,.12,.038,gold,-.15);
-  B(.66,.219,-.173,.145,.12,.034,0x45698d,.14);
  };
- builders.lounge_tv=({B,kit,dark,blue,steel,oak,trim,gold,stone})=>{
-  for(const x of [-.338,.338])B(x,.027,.02,.19,.054,.299,dark);
-  B(0,.112,.005,.854,.158,.347,oak);
-  B(0,.174,.008,.88,.029,.358,steel);
-  B(0,.218,-.024,.335,.072,.089,dark);
-  B(0,.446,-.067,.899,.411,.059,dark);
-  B(0,.452,-.034,.861,.354,.012,blue);
-  // A subtle always-on skyline and warm sun, no texture or animated screen.
-  const quad=(x,y,w,h,z,col)=>kit.quad([x,y,z],[x+w,y,z],[x+w,y+h,z],[x,y+h,z],col);
-  for(let i=0;i<8;i++){
-   const h=[.081,.105,.047,.092,.073,.131,.056,.084][i];
-   quad(-.411+i*.104,.278,.091,h,-.025,0x173b58);
+ builders.lounge_tv=({B,kit,dark,steel,oak,state})=>{
+  for(const x of [-.35,.35])B(x,.031,0,.104,.062,.311,dark);
+  B(0,.109,.009,.932,.123,.384,oak);
+  B(0,.115,.203,.875,.08,.012,dark);
+  B(0,.182,.009,.952,.032,.408,0x244356);
+  B(0,.253,-.05,.159,.119,.076,steel);
+  B(0,.211,-.025,.445,.023,.155,dark);
+  B(0,.516,-.052,.96,.512,.061,0x101d30);
+  B(0,.519,-.017,.91,.454,.012,state?0x6152d6:0x162638);
+  B(0,.274,-.018,.062,.011,.014,state?playerColors[1]:0xff714c);
+  if(!state){
+   kit.tri([-.45,.74,-.01],[.23,.74,-.01],[-.45,.36,-.01],0x21384c);
+   return;
   }
-  for(let i=0;i<12;i++){
-   const a=i*Math.PI/6,b=a+Math.PI/6,x=.227,y=.484,r=.05,z=-.023;
-   kit.tri([x,y,z],[x+r*Math.cos(a),y+r*Math.sin(a),z],[x+r*Math.cos(b),y+r*Math.sin(b),z],gold);
+  // Sunset circuit. Broad colour blocks stay legible on a phone.
+  const rect=(x,y,w,h,z,color)=>kit.quad([x,y,z],[x+w,y,z],[x+w,y+h,z],[x,y+h,z],color);
+  rect(-.453,.484,.906,.132,-.009,0xff7689);
+  for(let i=0;i<16;i++){
+   const sun=a=>[.17+.115*Math.cos(a),.586+.115*Math.sin(a),-.007];
+   kit.tri([.17,.586,-.007],sun(i*Math.PI/8),sun((i+1)*Math.PI/8),0xffe270);
   }
-  B(.366,.258,-.026,.03,.008,.012,trim);B(0,.105,.185,.165,.016,.02,stone);
+  for(const side of [-1,1]){
+   kit.tri([side*.45,.45,-.005],[side*.31,.627,-.005],[0,.45,-.005],0x373581);
+   rect(side<0?-.414:.233,.681,.18,.036,-.004,playerColors[side<0?0:1]);
+  }
+  rect(-.453,.293,.906,.19,-.003,0x24b7bb);
+  for(const [w,z,color] of [[.42,0,0xfff0cc],[.36,.002,0x292854]])
+   kit.quad([-w,.293,z],[w,.293,z],[w*.13,.5,z],[-w*.13,.5,z],color);
+  rect(-.011,.303,.022,.07,.004,0xfff9df);
+  rect(-.006,.41,.012,.041,.004,0xfff9df);
+  for(const i of [0,1]){
+   const x=i?.09:-.129,y=i?.395:.328,w=i?.12:.174;
+   rect(x-w*.5,y,w,.052,.006,playerColors[i]);
+   rect(x-w*.31,y+.051,w*.62,.032,.008,0xeaffff);
+   rect(x-w*.33,y+.012,w*.66,.014,.01,dark);
+  }
+  B(0,.76,-.056,.88,.018,.073,playerColors[1]);
  };
- builders.lounge_console=({B,dark,steel,trim,stone,gold})=>{
-  B(0,.023,.005,.414,.046,.404,dark);
-  for(const x of [-.134,.134])B(x,.122,-.028,.051,.172,.26,steel);
-  B(0,.222,.005,.446,.048,.411,0x395163);
-  B(.088,.346,-.017,.104,.2,.208,dark);
-  B(.030,.349,-.017,.03,.174,.178,stone);
-  B(.146,.351,-.017,.03,.166,.182,0xe1e7eb);
-  B(.086,.346,.092,.012,.142,.014,trim);
-  B(-.103,.252,.071,.106,.019,.063,stone,.10);
-  for(const i of [-1,1])B(-.103+i*.038,.255,.102,.03,.023,.051,dark,-i*.18);
-  B(-.11,.268,.07,.009,.012,.01,gold);
+ function gamepad(B,x,y,z,index){
+  const color=playerColors[index],ink=0x122238;
+  B(x,y,z,.157,.041,.078,color);
+  for(const side of [-1,1])B(x+side*.063,y-.009,z+.024,.049,.054,.096,color,side*.17);
+  B(x-.052,y+.022,z,.041,.009,.014,ink);
+  B(x-.052,y+.023,z,.014,.01,.042,ink);
+  for(const side of [-1,1])B(x+.052+side*.012,y+.023,z+side*.01,.017,.011,.017,ink);
+  B(x,y,z-.04,.055,.018,.008,ink);
+ }
+ function handheld(torso,index){
+  const parts=OfficeModels.batch(torso);
+  gamepad(parts.box,0,0,0,index);
+  const mesh=rigid(torso,parts,"gamepad/"+index);
+  mesh.position.set(0,.1,.152);mesh.rotation.x=-.21;
+  return mesh;
+ }
+ builders.lounge_console=({B,dark,oak,state=0})=>{
+  B(0,.025,0,.427,.05,.403,dark);
+  B(0,.133,-.012,.382,.18,.33,0x244356);
+  B(0,.205,.152,.279,.018,.012,oak);
+  B(0,.244,0,.476,.052,.442,oak);
+  B(0,.272,0,.465,.015,.43,dark);
+  B(0,.363,-.105,.349,.144,.139,dark);
+  for(const side of [-1,1])B(side*.173,.37,-.105,.044,.186,.182,0xfff6df,side*.1);
+  B(0,.44,-.105,.285,.015,.13,0x364865);
+  B(-.031,.38,-.031,.172,.016,.009,0x040d18);
+  B(.109,.38,-.031,.027,.02,.01,playerColors[1]);
+  for(const i of [0,1]){
+   const x=i?.111:-.111;
+   B(x,.287,.098,.189,.016,.16,0x405874);
+   if(!(state&(1<<i)))gamepad(B,x,.33,.079,i);
+  }
  };
  builders.lounge_pod=({B,SEAT,dark,steel,trim,stone,oak})=>{
   B(0,.017,0,.92,.034,.93,dark);
@@ -540,5 +600,5 @@ window.OfficeCatalog=(()=>{
    C(s*.246,h+.043+i*.026,.228,.081,.081,.025,i%2?gold:0xdc913d);
   B(0,h+.053,.328,.231,.019,.136,dark);B(0,h+.065,.328,.192,.007,.096,stone);
  };
- return {build,seat,builders,release,rigid};
+ return {build,seat,builders,release,rigid,handheld};
 })();

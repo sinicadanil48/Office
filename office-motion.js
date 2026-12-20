@@ -80,6 +80,21 @@ window.OfficeMotion=(()=>{
     if(state==='drink')cup.rotation.x=-lift*.65;
     food.rotation.x=-lift*.42;
    }
+   if(data.loungeReach){
+    right.shoulder.rotation.set(-1.19,0,0);
+    right.elbow.rotation.x=-.36;torso.rotation.x=.18;
+   }else if(data.gamepad){
+    if(pen)pen.visible=false;
+    const tilt=still||!chair?0:.045*Math.sin(time*5);
+    torso.rotation.x=.055;
+    head.rotation.set(.015,tilt,0);
+    data.gamepad.rotation.z=tilt;
+    for(const arm of [left,right]){
+     const side=arm===left?-1:1;
+     arm.shoulder.rotation.set(0,-side*.27,0);
+     reach(arm,.143,.093-side*tilt*.072,0);
+    }
+   }
    react=Math.max(0,react-dt);
    if(react&&!still){
     const pulse=Math.sin(Math.PI*react/.74);

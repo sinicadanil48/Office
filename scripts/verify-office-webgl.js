@@ -5,6 +5,59 @@ const fs=require('node:fs');
 const path=require('node:path');
 const assert=require('node:assert/strict');
 
+// npm run test:webgl -- --lounge
+function loungeScenario(){
+ window.__officeIntroClose?.({skipped:true});
+ $("officeTutorialSkip")?.click();
+ go("floor");sysadminNextBreakAt=Infinity;
+ for(let i=0;i<2;i++){
+  const result=OfficeBuildingFloors.purchase({floors:buildingFloors,floorLayouts,currentGridSize:gridSize,balance:1e12});
+  buildingFloors=state.buildingFloors=result.floors;
+  floorLayouts=state.floorLayouts=result.floorLayouts;
+ }
+ const obj=(type,x,y,rot=0)=>({type,x,y,rot,level:1,id:type+x+y});
+ const desks=[obj("desk",1,1),obj("desk",5,4,3)],tv=obj("lounge_tv",4,2.5),dock=obj("lounge_console",4,3);
+ floorLayouts[1]=[...desks,obj("lounge_sofa",2,3,1),tv,dock];
+ state.doorSetupCompleted=true;switchBuildingFloor(1);stopThreeRenderLoop();
+ const samples=[];
+ const capture=view=>{
+  renderThreeScene();
+  const {calls,triangles,frame}=threeRenderer.info.render;
+  samples.push({view,calls,triangles,frame,city:towerOverviewActive,dpr:threeRenderer.getPixelRatio()});
+ };
+ capture("off");
+ const visitors=desks.map(d=>threeOfficeControllers.get(d)),[a,b]=visitors;
+ let time=performance.now()/1000;
+ function until(done){
+  for(let n=0;n<800;n++){
+   time+=.05;
+   officeWithNavPass(()=>visitors.forEach(c=>c.update(.05,time)));
+   if(done())return;
+  }
+  throw Error("lounge timeout "+visitors.map(c=>c.phase));
+ }
+ function start(c,step){
+  c.stationWait=c.socialCooldown=c.timer=300;
+  c._loungeCooldown=0;c.stress=55;
+  if(!c.tryRestBreak(.05,.25)||c._restSpot.step!==step)throw Error("expected "+step);
+ }
+ const playing=c=>c.phase==="loungeRest"&&c.character.userData.gamepad;
+ start(a,"tv");until(()=>a.character.userData.gamepad);
+ const cancelled=a._restSpot.claim;
+ a.startReturn();until(()=>a.phase==="working");
+ if(a.character.userData.gamepad||cancelled.game.screen.on||OfficeRest.ownsSeat(cancelled))throw Error("interrupted pickup");
+ start(a,"tv");until(()=>playing(a));capture("solo");
+ start(b,"pad");until(()=>visitors.every(playing));capture("co-op");
+ const claims=visitors.map(c=>c._restSpot.claim);
+ if(claims[0].index===claims[1].index||claims[0].game.index===claims[1].game.index)throw Error("duplicate seat or pad");
+ a.timer=0;until(()=>!a._restSpot);
+ if(!claims[1].game.screen.on||!playing(b))throw Error("interrupted remaining player");
+ switchBuildingFloor(2);
+ if(claims.some(c=>OfficeRest.ownsSeat(c)||c.game.held||c.game.screen.on)||b.character.userData.gamepad)
+  throw Error("lounge floor cleanup");
+ return {samples,routes:[]};
+}
+
 async function scenario(){
  const samples=[],routes=[];
  const capture=view=>{
@@ -190,17 +243,18 @@ async function scenario(){
 }
 
 async function run(){
+ const lounge=process.argv.includes('--lounge');
  const root=path.resolve(__dirname,'..');
  const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH,args:['--enable-unsafe-swiftshader','--use-angle=swiftshader']});
  try{
-  const page=await browser.newPage({viewport:{width:390,height:844},deviceScaleFactor:1});
+  const page=await browser.newPage({viewport:{width:390,height:844},deviceScaleFactor:1,isMobile:lounge,hasTouch:lounge});
   const errors=[];
   page.on('console',message=>{
    if(message.text().includes("is not a property of THREE."))errors.push(message.text());
   });
   page.on('pageerror',e=>errors.push(e.message));
   const html=fs.readFileSync(path.join(root,'index.html'),'utf8').replace('const $=id=>document.getElementById(id);',
-   match=>match+'\nwindow.verifyOffice='+scenario.toString()+';');
+   match=>match+'\nwindow.verifyOffice='+(lounge?loungeScenario:scenario).toString()+';');
   await page.route('**/*',route=>{
    const url=new URL(route.request().url());
    if(url.pathname.endsWith('/three.min.js'))return route.fulfill({path:path.join(path.dirname(require.resolve('three')),'three.min.js')});
@@ -210,6 +264,7 @@ async function run(){
    return route.fulfill({path:path.join(root,url.pathname)});
   });
   await page.goto('http://local.test/index.html',{timeout:120000,waitUntil:'domcontentloaded'});
+  if(lounge)await page.waitForFunction(()=>window.__officePlayerReady,null,{timeout:180000});
   const {samples,routes}=await page.evaluate(()=>window.verifyOffice());
   console.table(samples);console.table(routes);
   assert.deepEqual(errors,[]);
