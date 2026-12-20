@@ -3333,7 +3333,8 @@ threeCanvas.addEventListener("webglcontextlost",event=>{event.preventDefault();t
 threeCanvas.addEventListener("webglcontextrestored",()=>{threeContextLost=false;if(towerOverviewActive)$("towerOverviewFooter").textContent="";threeSceneSignature="";threeRenderer.setPixelRatio(towerOverviewActive?cityPixelRatio():officeThreePixelRatio());towerOverviewShadowReady=false;threeRenderer.shadowMap.autoUpdate=true;threeRenderer.resetState();try{if(towerOverviewActive){if(towerOverviewGroup){threeScene.remove(towerOverviewGroup);disposeThreeTree(towerOverviewGroup);towerOverviewGroup=null;}towerBuildOverview(false,towerOverviewMode);}else rebuildThreeScene();}catch(rebuildError){console.error("Office scene rebuild after WebGL context restoration failed.",rebuildError);}resizeThree();requestThreeRender();startThreeRenderLoop();console.info("Office WebGL context restored and scene rebuilt.");});
 threeRenderer.shadowMap.enabled=true;threeRenderer.shadowMap.type=THREE.PCFShadowMap;
 threeRenderer.outputColorSpace=THREE.SRGBColorSpace;threeRenderer.toneMapping=THREE.ACESFilmicToneMapping;threeRenderer.toneMappingExposure=1.12;
-const threeScene=new THREE.Scene();threeScene.background=null;threeScene.fog=new THREE.Fog(0x111820,18,52);
+// The Office scene itself is never transformed; only its children/camera move.
+const threeScene=new THREE.Scene();threeScene.updateMatrix();threeScene.matrixAutoUpdate=false;threeScene.background=null;threeScene.fog=new THREE.Fog(0x111820,18,52);
 const threeAmbientLight=new THREE.AmbientLight(0x9aa9b8,.52);threeScene.add(threeAmbientLight);
 const threeHemisphereLight=new THREE.HemisphereLight(0xdde9f5,0x35414b,.46);threeScene.add(threeHemisphereLight);
 const keyLight=new THREE.DirectionalLight(0xffc89a,1.28);keyLight.position.set(-9,18,11);keyLight.castShadow=true;keyLight.shadow.mapSize.set(1024,1024);keyLight.shadow.camera.left=-18;keyLight.shadow.camera.right=18;keyLight.shadow.camera.top=18;keyLight.shadow.camera.bottom=-18;keyLight.shadow.bias=-.00035;keyLight.shadow.radius=4;threeScene.add(keyLight);
@@ -3349,7 +3350,7 @@ cityMotionQuery.addEventListener?.("change",()=>{if(towerOverviewActive)requestT
 const cityLowPower=(navigator.hardwareConcurrency||8)<=4||(navigator.deviceMemory||8)<=4;
 const cityPixelRatio=()=>Math.min(window.devicePixelRatio||1,cityLowPower?1.25:officeMobileGPU?1.75:2);
 let towerOverviewRenderFallbackActive=false,towerOverviewLastAnimationAt=0;
-const threeRoot=new THREE.Group();threeScene.add(threeRoot);
+const threeRoot=new THREE.Group();threeRoot.updateMatrix();threeRoot.matrixAutoUpdate=false;threeScene.add(threeRoot);
 const UPPER_FLOOR_WORLD_OFFSET=-2;
 function activeFloorWorldOffset(){return !state.viewing&&Number(activeFloorId)>0?UPPER_FLOOR_WORLD_OFFSET:0;}
 let upperFloorPreviewOn=false,upperFloorPreviewGroup=null;
@@ -4021,7 +4022,7 @@ function batchOfficeArchitecture(group){
 }
 function addRoom3D(){
  if(threeFloorGroup){threeRoot.remove(threeFloorGroup);disposeThreeTree(threeFloorGroup);}
- threeFloorGroup=new THREE.Group();threeRoot.add(threeFloorGroup);
+ threeFloorGroup=new THREE.Group();threeFloorGroup.updateMatrix();threeFloorGroup.matrixAutoUpdate=false;threeRoot.add(threeFloorGroup);
  const n=currentGridSize(),tier=currentFloorTier();let floor;
  const entrance=activeFloorId===1?{type:"entrance_door",edgeKey:"outer:z:0",posX:n/2,posZ:-.12}:null;
  const doorWidth=1.0,doorHeight=1.08;
@@ -5706,7 +5707,7 @@ function rebuildThreeScene(){
  });
  threeOfficeControllers.clear();dev3dGameMixers.forEach(m=>m.stopAllAction());dev3dGameMixers.length=0;dev3dProceduralRigs.length=0;dev3dTypingControllers.length=0;const tier=currentFloorTier(),n=currentGridSize();if(officeRoomKey!==roomAppearanceKey())setThreeAtmosphere(tier,n);threeSceneSignature=getThreeSceneSignature();officeClearVisitorMesh();if(threeFurnitureGroup){threeRoot.remove(threeFurnitureGroup);disposeThreeTree(threeFurnitureGroup);}
  if(visitorSnapshot&&officeNpcRuntime.visitor)officeNpcRuntime.visitor.rebuildSnapshot=visitorSnapshot;
- officeEntranceDoor3D=null;threeRoot.position.set(activeFloorWorldOffset(),0,activeFloorWorldOffset());threeRoot.updateMatrixWorld(true);threeFurnitureGroup=new THREE.Group();threeRoot.add(threeFurnitureGroup);clearRepairPins();threeWorkerGroups.clear();addRoom3D();if(activeFloorId===0)addGarageStarterSet(threeFurnitureGroup,currentGridSize());const floor=currentLayout();if(activeFloorId===1){const doorObj={type:"entrance_door",x:0,y:0,rot:0,posX:currentGridSize()/2,posY:0,posZ:-.12,rotationY:0,edgeKey:"outer:z:0",floor:floorTier};officeEntranceDoor3D=createDecor3D(threeFurnitureGroup,doorObj);}
+ officeEntranceDoor3D=null;threeRoot.position.set(activeFloorWorldOffset(),0,activeFloorWorldOffset());threeRoot.updateMatrix();threeRoot.updateMatrixWorld(true);threeFurnitureGroup=new THREE.Group();threeFurnitureGroup.updateMatrix();threeFurnitureGroup.matrixAutoUpdate=false;threeRoot.add(threeFurnitureGroup);clearRepairPins();threeWorkerGroups.clear();addRoom3D();if(activeFloorId===0)addGarageStarterSet(threeFurnitureGroup,currentGridSize());const floor=currentLayout();if(activeFloorId===1){const doorObj={type:"entrance_door",x:0,y:0,rot:0,posX:currentGridSize()/2,posY:0,posZ:-.12,rotationY:0,edgeKey:"outer:z:0",floor:floorTier};officeEntranceDoor3D=createDecor3D(threeFurnitureGroup,doorObj);}
  floor.forEach(o=>{let g;switch(o.type){case"desk":g=createDesk(threeFurnitureGroup,o);threeWorkerGroups.set(o,g);break;case"ceo":g=createCEO(threeFurnitureGroup,o);break;case"coffee":g=createCoffee(threeFurnitureGroup,o);break;case"foodmachine":g=createFoodMachine(threeFurnitureGroup,o);break;case"watercooler":g=createWaterCooler(threeFurnitureGroup,o);break;case"server":g=createServer(threeFurnitureGroup,o);break;case"meeting":g=createMeeting(threeFurnitureGroup,o);break;case"security":g=createSecurity(threeFurnitureGroup,o);break;case"reception":g=createReception(threeFurnitureGroup,o);break;case"manager":g=createManagerDesk(threeFurnitureGroup,o);break;case"agency_studio":case"agency_project":case"agency_contract_hub":g=createAgencyWorkplace(threeFurnitureGroup,o);break;case"itservice":case"itdev":case"itinfra":case"itsec":g=createITBranchModel(threeFurnitureGroup,o,o.type);break;case"media_ads":case"media_studio":case"trade_terminal":case"invest_terminal":g=createBusinessBranchModel(threeFurnitureGroup,o,o.type);break;default:if(isDecorType(o.type))g=createDecor3D(threeFurnitureGroup,o);}if(g){g.userData.object=o;g.traverse(mesh=>{if(mesh.isMesh){mesh.userData.entity=o;mesh.userData.pickable=mesh.userData.isDoorLeaf?false:true;if(mesh.userData.isDoorLeaf)mesh.raycast=function(){};}});if(o.type==="desk")attachCyberLockIndicator(g);}});
  floor.forEach(o=>{if(o.type==="ceo"||o.type==="desk"||o.type==="coffee"||o.type==="foodmachine"||o.type==="watercooler"||o.type==="security"||o.type==="reception"||o.type==="manager"||isDecorType(o.type))return;const key=o.type;const custom=dev3dUsePreset(threeFurnitureGroup,o,key);if(custom){const base=threeFurnitureGroup.children.find(c=>c.userData.object===o);if(base)base.visible=false;}});
  // Tag every final renderable mesh after custom/preset substitutions so picking maps to the owning layout entity.
@@ -7516,28 +7517,60 @@ function closeTowerOverview(){
 
 // Reuse the full-resolution shadow map only while all visible shadow casters
 // and the light transform are unchanged. Animated/skinned meshes stay live.
-let officeShadowSnapshot=null,officeShadowEpoch=0,threeLastRepairCoachAt=0;
+let officeShadowSnapshot=null,officeShadowEpoch=0,officeShadowProbe=null,officeShadowSnapshotDeferred=false,threeLastRepairCoachAt=0;
+function officeShadowIsVolatile(node){
+ return node.isSkinnedMesh||node.morphTargetInfluences||node.isInstancedMesh&&node.name!=="OfficeStaticArchitecture";
+}
+function officeShadowProbeIsVisible(node){
+ if(!node.castShadow)return false;
+ for(let current=node;current;current=current.parent){
+  if(!current.visible)return false;
+  if(current===threeScene)return true;
+ }
+ return false;
+}
 function officeRefreshShadows(){
  const shadow=threeRenderer.shadowMap;
  threeScene.updateMatrixWorld();
  const previous=officeShadowSnapshot;
- // If any caster changes, render the full shadow map. Avoid allocating a
- // second snapshot every frame; keep records and update them in place.
- const records=previous||new Map();let changed=!previous||shadow.autoUpdate||shadow.needsUpdate;
+ if(!previous){officeShadowProbe=null;officeShadowSnapshotDeferred=false;}
+ // A known moving caster proves this exact same shadow pass is already required.
+ // Do not fingerprint the entire floor again until that caster stops or leaves the scene.
+ const probe=officeShadowProbe;
+ if(previous&&probe&&!shadow.autoUpdate&&!shadow.needsUpdate&&officeShadowProbeIsVisible(probe.node)){
+  const elements=probe.node.matrixWorld.elements;
+  let moving=officeShadowIsVolatile(probe.node);
+  for(let i=0;i<16&&!moving;i++)moving=elements[i]!==probe.matrix[i];
+  if(moving){
+   for(let i=0;i<16;i++)probe.matrix[i]=elements[i];
+   officeShadowSnapshotDeferred=true;
+   shadow.needsUpdate=true;
+   return;
+  }
+ }
+ // After a deferred scan, dirty the map once during reconciliation: another
+ // caster may have changed and returned to its old snapshot in the meantime.
+ const records=previous||new Map();
+ let changed=!previous||shadow.autoUpdate||shadow.needsUpdate||officeShadowSnapshotDeferred,nextProbe=null;
+ officeShadowSnapshotDeferred=false;
  const epoch=++officeShadowEpoch;let count=0;
- const track=(node,extra="")=>{
+ const track=(node,extra="",candidate=false)=>{
   const elements=node.matrixWorld.elements,old=records.get(node);
   if(old?.epoch===epoch)return;count++;
-  if(!old){changed=true;records.set(node,{matrix:elements.slice(),extra,epoch});return;}old.epoch=epoch;
+  if(!old){changed=true;records.set(node,{matrix:elements.slice(),extra,epoch});return;}
+  old.epoch=epoch;
   if(old.extra!==extra){changed=true;old.extra=extra;}
-  for(let i=0;i<16;i++){if(elements[i]!==old.matrix[i]){changed=true;old.matrix[i]=elements[i];}}
+  for(let i=0;i<16;i++)if(elements[i]!==old.matrix[i]){
+   changed=true;old.matrix[i]=elements[i];
+   if(candidate&&!nextProbe)nextProbe=node;
+  }
  };
  threeScene.traverseVisible(node=>{
   if(node.isLight&&node.castShadow){track(node);if(node.target){node.target.updateWorldMatrix(true,false);track(node.target);}if(node.shadow?.camera)track(node.shadow.camera,node.shadow.camera.projectionMatrix.elements.join(","));}
   if(!node.castShadow||!(node.isMesh||node.isLine||node.isPoints))return;
-  if(node.isSkinnedMesh||node.morphTargetInfluences||node.isInstancedMesh&&node.name!=="OfficeStaticArchitecture"){changed=true;}
+  if(officeShadowIsVolatile(node)){changed=true;if(!nextProbe)nextProbe=node;}
   const g=node.geometry,materials=Array.isArray(node.material)?node.material:[node.material];
-  track(node);
+  track(node,"",true);
   const record=records.get(node),fields=record.fields||(record.fields=[]);let k=0;
   const check=value=>{if(fields[k]!==value){changed=true;fields[k]=value;}k++;};
   check(g);check(g?.attributes?.position?.version);check(g?.index?.version);check(node.instanceMatrix?.version);
@@ -7545,6 +7578,7 @@ function officeRefreshShadows(){
   if(fields.length!==k){fields.length=k;changed=true;}
  });
  if(records.size!==count){changed=true;for(const node of records.keys())if(records.get(node).epoch!==epoch)records.delete(node);}
+ officeShadowProbe=nextProbe?{node:nextProbe,matrix:nextProbe.matrixWorld.elements.slice()}:null;
  officeShadowSnapshot=records;shadow.autoUpdate=false;shadow.needsUpdate=changed;
 }
 function renderThreeScene(){
