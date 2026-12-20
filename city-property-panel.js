@@ -22,7 +22,7 @@
   host.appendChild(hud);
   const el=sel=>hud.querySelector(sel);
   const purchase=el(".city-property-buy"),message=el(".city-property-message"),count=properties.CATALOG.length;
-  const put=(sel,value)=>{const node=el(sel);if(node.textContent!==value)node.textContent=value;};
+  const put=(sel,value)=>{const node=el(sel);if((root.OfficeI18n?.sourceText(node)??node.textContent)!==value)node.textContent=value;};
   const launcher=host.querySelector("#cityPropertiesOpen");
   function launchState(active){
    launcher.setAttribute("aria-pressed",String(active));

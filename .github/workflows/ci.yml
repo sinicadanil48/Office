@@ -18,6 +18,29 @@ jobs:
           node-version: 20
       - name: Install test dependencies
         run: npm install --ignore-scripts --no-package-lock --no-audit --no-fund
+      - name: Check Office localization and language switching
+        id: locale
+        run: |
+          node --test tests/office-i18n.test.js tests/office-i18n-scan.test.js
+          node scripts/office-locale.cjs missing /tmp/office-uk-missing.json
+          node -e 'const n=require("/tmp/office-uk-missing.json").length;require("fs").appendFileSync(process.env.GITHUB_OUTPUT,"missing="+n+"\n")'
+      - name: Generate Ukrainian drafts for new UI strings
+        if: steps.locale.outputs.missing != '0'
+        timeout-minutes: 10
+        continue-on-error: true
+        run: |
+          bash scripts/office-translate/setup.sh
+          node scripts/office-translate/translate.mjs /tmp/office-uk-missing.json /tmp/office-uk-raw.json
+          node scripts/office-translate/clean.mjs /tmp/office-uk-raw.json /tmp/office-uk-draft.json
+      - name: Save Ukrainian draft for review (never auto-publishes)
+        if: always() && steps.locale.outputs.missing != '' && steps.locale.outputs.missing != '0'
+        uses: actions/upload-artifact@v4
+        with:
+          name: office-uk-draft
+          path: |
+            /tmp/office-uk-missing.json
+            /tmp/office-uk-draft.json
+            /tmp/office-uk-draft.json.quarantine
       - name: Office renderer types and regression tests
         run: |
           npm exec --yes --package=typescript@5.9.3 -- npm run typecheck

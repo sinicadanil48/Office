@@ -20,7 +20,7 @@ function fixture(){
   sysadminIsBroken:o=>o.broken,sysadminSetBroken:(o,v)=>{o.broken=v;},
   sysadminRepairCoachDone(){},updateUI(){},save(){ last.saved++; },
   ads:{busy:false,ready:true,remaining:30},money:n=>"$"+n,adAvailable:()=>adsReady,boardActive:()=>board,
-  confirm:()=>{throw Error("priced button must not open a second dialog");},
+  officeSourceText:el=>el?.textContent, officeConfirm:()=>{throw Error("priced button must not open a second dialog");},
   sysadminNotify:s=>{last.notice=s;}
  };
  vm.runInNewContext(source("function hasFloorSysadmin()","function repairAllPCs()")+
