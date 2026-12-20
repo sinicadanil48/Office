@@ -143,7 +143,7 @@
    if(!button||button.disabled)return;
    const action=button.dataset.investigationAction,id=button.dataset.id;
    if(action==="close"){hide();return;}
-   if(action==="back"){releaseScene();stopTimer();onInterior(false);mode="entry";panel.dataset.mode=mode;notice="";render();return;}
+   if(action==="back"){releaseScene();stopTimer();mode="entry";panel.dataset.mode=mode;notice="";render();onInterior(false);return;}
    if(action==="enter"){inside();return;}
    if(action==="tab"){tab=id==="supplies"?"supplies":"cases";notice="";render();return;}
    const result=mutate(action,id);
@@ -152,7 +152,7 @@
    if(action==="unlock"){inside();return;}
    render();
   });
-  return {open,close:hide,isOpen:()=>!panel.hidden};
+  return {open,close:hide,isOpen:()=>!panel.hidden,isInterior:()=>!panel.hidden&&mode==="office"};
  }
  return {create};
 });
