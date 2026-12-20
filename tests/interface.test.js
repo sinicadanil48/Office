@@ -819,6 +819,9 @@ assert.ok(html.includes("gold") && html.includes('ctx.fillText("VIP",192,51)') &
     assert.match(rule, /border-color:[^;]+!important;.*box-shadow:inset 3px 0 [^;]+!important/);
   }
   assert.ok(styles.includes('.player[data-podium]{grid-template-columns:minmax(0,1fr) auto!important'), "Podium rows do not reserve a rank column");
+  const boardTheme = fs.readFileSync(path.join(__dirname, "..", "office-theme.css"), "utf8");
+  assert.ok(boardTheme.includes("div:not(.player[data-podium])") && boardTheme.includes(".player:not([data-podium])"),
+    "Layered Board theme resets skip podium cards");
 }
 
 assert.ok(hud.includes('id="cityPropertiesOpen"') && html.includes('root.userData.cityPropertySites=cityEnvironment.propertySites') && html.includes('openCityProperties(first.object.userData.cityPropertyId)'), "City properties open from the HUD and building models");
