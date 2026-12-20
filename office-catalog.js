@@ -33,7 +33,8 @@ window.OfficeCatalog=(()=>{
   function table(x,z,w,d,top=stone,h=H){
    for(const i of [-1,1]){
     const u=x+i*(w/2-.055);
-    B(u,h/2,z,.046,h,d*.68,dark);B(u,.013,z,.07,.026,d*.95,steel);
+    // Bury each leg inside the foot and tabletop, not on their outer faces.
+    B(u,h/2,z,.046,h-.024,d*.68,dark);B(u,.013,z,.07,.026,d*.95,steel);
    }
    B(x,h-.026,z,w-.025,.014,d-.01,trim);
    B(x,h-.011,z,w,.022,d,top);
@@ -88,7 +89,7 @@ window.OfficeCatalog=(()=>{
   const dual=level>=2;
   for(const x of dual?[-.178,.178]:[0])monitor(x,H,-.102,dual?.338:.394,1,trim,true);
   B(.359,H/2,-.03,.115,H-.033,.28,dark);
-  for(let i=0;i<level;i++)B(.36,.055+i*.035,.113,.082,.011,.008,trim);
+  for(let i=0;i<level;i++)B(.36,.055+i*Math.min(.035,.15/Math.max(1,level-1)),.113,.082,.011,.008,trim);
   B(.187,H+.009,.123,.048,.018,.062,steel);
  };
  builders.ceo=({m,B,C,H,gold,oak,dark,stone,chair,table,monitor})=>{
@@ -107,7 +108,7 @@ window.OfficeCatalog=(()=>{
   B(.22,H+.034,.047,.107,.008,.01,blue,.04);
  };
  builders.reception=({level,m,B,C,COUNTER:h,blue,trim,stone,gold,keys,monitor})=>{
-  B(0,h/2,.22,1.58,h,.37,blue);
+  B(0,(h-.012)/2,.22,1.58,h-.012,.37,blue);
   for(const x of [-.79,.79]){
    C(x,0,.22,.186,.186,h,blue);C(x,h-.035,.22,.188,.188,.033,gold);
    C(x,h,.22,.19,.19,.024,stone);
@@ -124,7 +125,7 @@ window.OfficeCatalog=(()=>{
 
  function rack({B,dark,steel,trim,red},x,z,w,n){
   B(x,.49,z,w,.98,.46,dark);
-  for(const s of [-1,1])B(x+s*(w/2-.022),.5,z+.234,.026,.96,.027,steel);
+  for(const s of [-1,1])B(x+s*(w/2-.022),.5,z+.234,.026,.95,.027,steel);
   for(let i=0;i<n;i++){
    const y=.09+.82*i/n;
    B(x,y,z+.237,w-.088,.72/n,.022,i%2?steel:0x293d54);
@@ -185,7 +186,7 @@ window.OfficeCatalog=(()=>{
  };
  builders.itsec=({B,C,dark,trim,steel,blue,red})=>{
   for(const s of [-1,1]){
-   B(s*.322,.451,.065,.132,.902,.446,dark);
+   B(s*.322,.455,.065,.132,.894,.446,dark);
    B(s*.322,.45,.297,.043,.821,.018,trim);
    B(s*.322,.053,.065,.207,.106,.573,steel);
   }
@@ -222,19 +223,17 @@ window.OfficeCatalog=(()=>{
   const w=m.footprint.w,glass=type.startsWith('glass'),door=type.endsWith('door'),entry=type==='entrance_door';
   const half=OfficeContacts.DOOR_HALF;
   if(!entry){
-   for(const s of [-1,1])B(s*(w/2-.016),.6,0,.032,1.2,.075,dark);
+   for(const s of [-1,1])B(s*(w/2-.016),.598,0,.028,1.19,.075,dark);
    B(0,1.17,0,w,.06,.088,steel);
   }
   if(!door){
    B(0,.044,0,w-.064,.088,.072,dark);
    if(glass){
     glassPane(g,0,.61,w-.032,1.077);
-    for(const y of [.46,.49,.59])B(0,y,0,w-.032,.016,.023,y>.5?trim:stone);
-    if(w===1)B(0,.6,0,.019,1.11,.043,steel);
    }else{
     B(0,.61,0,w-.038,1.083,.054,stone);
     for(let i=1;i<w*10;i++)B(i*.1-w/2,.287,0,.058,.391,.063,oak);
-    B(0,.505,0,w,.019,.073,trim);
+    B(0,.505,0,w-.017,.019,.081,trim);
    }
    return;
   }
@@ -257,14 +256,14 @@ window.OfficeCatalog=(()=>{
    };
    return;
   }
-  for(const s of [-1,1])B(s*(half+.08),.57,0,.16,1.14,.083,steel);
-  B(0,1.057,0,.7,.167,.077,dark);B(0,1.055,0,.47,.026,.087,trim);
+  for(const s of [-1,1])B(s*(half+.08),.567,0,.153,1.134,.083,steel);
+  B(0,1.057,0,.7,.167,.077,dark);if(!glass)B(0,1.055,0,.47,.026,.087,trim);
   const pivot=new THREE.Group(),leaf=OfficeModels.batch(pivot);
   pivot.position.x=-half;pivot.userData.isAnimatedDoor=true;g.add(pivot);
   if(glass)glassPane(pivot,half,.49,.656,.938);
   else leaf.box(half,.49,0,.656,.938,.041,oak);
   for(const x of [.016,.661])leaf.box(x,.49,0,.025,.956,.053,dark);
-  for(const y of [.038,.58,.94])leaf.box(half,y,0,.67,.038,.053,glass?trim:steel);
+  for(const y of glass?[.038,.94]:[.038,.58,.94])leaf.box(half,y,0,.67,.038,.059,glass?dark:steel);
   leaf.box(.575,.455,0,.103,.025,.116,gold);leaf.finish();
   pivot.children.forEach(q=>Object.assign(q.userData,{isDoorLeaf:true,noCollision:true}));
   g.userData.hingePivot=pivot;g.userData.doorLeaf=pivot;
@@ -301,7 +300,7 @@ window.OfficeCatalog=(()=>{
  }
  for(const kind of ['palm','monstera','cactus'])builders['plant_'+kind]=plant;
  builders.bookshelf=({B,oak,steel,stone,gold,blue,red,trim})=>{
-  for(const x of [-.424,.424])B(x,.494,0,.039,.988,.297,steel);
+  for(const x of [-.424,.424])B(x,.498,0,.039,.980,.297,steel);
   for(let i=0;i<=4;i++){
    const y=.018+i*.239;
    B(0,y,0,.891,.036,.321,oak);if(i===4)break;
@@ -331,11 +330,11 @@ window.OfficeCatalog=(()=>{
  };
 
  builders.coffee=({g,B,C,COUNTER:h,stone,oak,steel,dark,red,gold})=>{
-  B(0,h/2,.143,.762,h,.555,oak);
+  B(0,(h-.012)/2,.143,.762,h-.012,.555,oak);
   B(0,h-.014,.153,.825,.028,.632,dark);
   for(let i=-1;i<=1;i++)B(i*.237,.182,.428,.21,.316,.025,0x89553a);
   B(-.087,h+.166,.087,.446,.332,.265,red);
-  B(-.087,h+.292,.27,.446,.126,.194,steel);
+  B(-.087,h+.292,.27,.436,.126,.194,steel);
   B(-.087,h+.033,.295,.412,.066,.235,dark);
   for(const x of [-.21,.04]){
    C(x,h+.352,.125,.061,.092,.117,0x704637);C(x,h+.469,.125,.097,.097,.016,dark);
@@ -366,7 +365,7 @@ window.OfficeCatalog=(()=>{
   B(-.07,.157,.18,.427,.122,.042,dark);B(-.07,.097,.214,.43,.021,.061,blue);
  };
  builders.watercooler=({B,C,stone,blue,red,trim,dark,PANEL})=>{
-  B(0,.253,0,.304,.506,.306,stone);B(0,.028,0,.326,.056,.337,blue);
+  B(0,.258,0,.304,.496,.306,stone);B(0,.028,0,.326,.056,.337,blue);
   B(0,.344,.154,.242,.193,.018,dark);B(0,.239,.193,.252,.024,.094,blue);
   for(const x of [-.063,.063])B(x,PANEL,.19,.05,.058,.081,x<0?red:trim);
   C(0,.506,0,.066,.137,.084,blue);C(0,.59,0,.137,.137,.257,0x52adea);
@@ -388,14 +387,14 @@ window.OfficeCatalog=(()=>{
   const {B,m,table,chair,monitor,keys,H,dark,trim,red,stone}=k;
   table(-.37,-.057,1,.46);chair(m.seats[0]);keys(m.seats[0]);monitor(-.37,H,-.098,.394);
   camera(k,.55,.336,-1);
-  B(.453,.434,-.263,.868,.868,.066,dark);
+  B(.453,.436,-.263,.868,.864,.066,dark);
   B(.453,.434,-.224,.815,.751,.022,trim);
   for(const s of [-1,1])B(.453+s*.34,.434,-.206,.047,.741,.019,stone);
   B(.453,.763,-.19,.088,.058,.019,red);
  };
  builders.agency_project=({B,m,chair,table,keys,monitor,H,steel,dark,red,gold,trim,stone})=>{
   table(0,-.061,1.87,.46,steel);
-  B(0,.462,-.26,1.72,.923,.059,dark);
+  B(0,.464,-.26,1.72,.919,.059,dark);
   for(let i=0;i<4;i++){
    const x=-.624+i*.416;
    B(x,.658,-.222,.39,.453,.02,stone);
@@ -405,7 +404,7 @@ window.OfficeCatalog=(()=>{
  };
  builders.agency_contract_hub=({m,B,C,H,chair,table,oak,stone,gold,dark,red})=>{
   table(0,-.073,1.87,.478,oak);
-  B(0,.235,-.28,1.75,.47,.136,dark);
+  B(0,.237,-.28,1.75,.466,.136,dark);
   for(let i=-6;i<=6;i++){
    B(i*.126,.361,-.201,.102,.164,.035,i%2?oak:stone);
    B(i*.126,.314,-.178,.08,.019,.013,gold);
@@ -462,7 +461,7 @@ window.OfficeCatalog=(()=>{
   C(0,0,.123,.375,.327,.072,dark,.893);
   C(0,.072,.123,.286,.337,h-.072,blue,.895);
   C(0,h,.123,.423,.423,.043,gold,.873);
-  B(0,.669,-.064,.675,.502,.087,dark);
+  B(0,.673,-.064,.675,.494,.087,dark);
   B(0,.676,-.016,.587,.409,.022,blue);
   for(let i=0;i<5;i++){
    const height=.069+i*.058;

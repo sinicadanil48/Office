@@ -73,6 +73,8 @@ jobs:
           NODE
       - name: Grid system tests
         run: node tests/grid-system.test.js
+      - name: Office furniture surface regression tests
+        run: node --test tests/office-catalog-surfaces.test.js
       - name: Office navigation regression tests
         run: node --test tests/office-navigation.test.js
       - name: Telegram CloudStorage tests
