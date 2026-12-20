@@ -65,7 +65,7 @@ body.bp-active {
   }
   .bp-active .hud-title { display:none }
   /* office-scene-hud's ResizeObserver includes Telegram insets and a gap. */
-  body:not(.office-main-floor-active) .modal-page { top:var(--office-row)!important }
+  body:not(.office-main-floor-active) .modal-page:where(:not(#page-development)) { top:var(--office-row)!important }
   body:not(.office-main-floor-active) #topHud { top:calc(7px + var(--office-top))!important }
   :where(.bp-active) :is(#topHud,.bottom-nav,#floorActions,#officeQuickActions,.elevator-shell,#navMoreMenu) {
     background:var(--ui-glass)!important;
@@ -113,9 +113,9 @@ body.bp-active {
   }
   .office-main-floor-active #officePageCoach { bottom:var(--office-toast-bottom,170px) }
   .bp-active #officePageCoach {
-    background:var(--ui-glass); border-color:var(--ui-border); box-shadow:var(--ui-shadow);
+    background:var(--ui-glass)!important; border-color:var(--ui-border)!important; box-shadow:var(--ui-shadow)!important; color:var(--ui-text)!important;
   }
-  .bp-active #officePageCoach button { background:var(--ui-control); color:var(--ui-text); border-color:var(--ui-border) }
+  .bp-active #officePageCoach button { background:var(--ui-control)!important; color:var(--ui-text)!important; border-color:var(--ui-border)!important }
   .bp-active .page-coach-copy { color:var(--ui-muted)!important }
   .bp-active :is(.page-coach-copy b,#hudStats strong) { color:var(--ui-highlight)!important }
   .bp-active .nav-btn.active::before { background:var(--ui-accent)!important; box-shadow:none!important }
@@ -178,4 +178,145 @@ body.bp-active {
   .bp-active progress::-moz-progress-bar { background:var(--ui-primary)!important }
   .bp-active :is(.growth-progress,.employee-quick-career-track,.employee-career-track) i { background:var(--ui-primary)!important }
   .bp-active :focus-visible { outline-color:var(--ui-highlight)!important }
+}
+
+/* Page chrome, sheets and transient overlays. Low specificity here allows
+   each role (secondary, selected, actionable, warning) to override its base. */
+@layer officeTheme {
+  .bp-active {
+    --ui-danger:#ffad98;
+    --ui-danger-bg:#412522;
+    --ui-success:var(--ui-highlight);
+    --line:var(--ui-border);
+  }
+  .bp-active :where(.modal-page,#growthList,.dev-map-shell,.tb-mode-shell,.tb-battle-view,#towerBattleMode) {
+    background:var(--ui-bg)!important; color:var(--ui-text)!important;
+    border-color:var(--ui-border)!important;
+  }
+  .bp-active :where(.modal-backdrop,.office-incident-backdrop,.eg-modal-backdrop,#towerCustomizationPanel,#officeIntro,.dev-modal) {
+    background:var(--ui-scrim)!important;
+  }
+  .bp-active dialog::backdrop { background:var(--ui-scrim)!important }
+  .bp-active :is(.modal-page,.modal-card,.eg-modal,.tc-card,#shop,#upgradeCard,.office-quick-card,#towerBattleMode,#dealPanel) {
+    scrollbar-color:var(--ui-border) var(--ui-track);
+  }
+  .bp-active :where(.section-head,.panel,.modal-card,#shop,#shopCategories,#upgradeCard,.office-incident-card,
+    .office-invite-card,.repair-coach-card,.tutorial-card,.intro-card,.cyber-panel,.dev-panel,.dev3d-shell,
+    .office-tier-card,.eg-modal,.eg-shell,.tc-card,#gapOffer,#dealPanel,#buildPreviewBar,#toast,#notice,
+    #vipHint,#bonusDrop,#boostClock,.city-bar,.city-dock,#towerOverviewFooter,.tb-mode-header,
+    .tb-continuous-topbar,.tb-continuous-foot,.tb-skill-panel,#tbHistorySheet,.tb-search-screen,.tb-result-screen) {
+    background:var(--ui-glass)!important; color:var(--ui-text)!important;
+    border-color:var(--ui-border)!important; box-shadow:var(--ui-shadow)!important;
+  }
+  .bp-active :where(.modal-page,.modal-card,.eg-modal,.tc-card,#shop,#upgradeCard,#officeTutorial,.office-incident-card,
+    .office-invite-card,.repair-coach-card,.intro-card,.cyber-panel,.dev-panel,.dev3d-shell,.office-tier-card,
+    #towerBattleMode,#towerOverviewUI,#dealPanel,#buildPreviewBar,#gapOffer,#bonusDrop,#vipHint)
+    :where(h1,h2,h3,h4,header,div,em,p,label,small,b,span,strong,summary,output,li,article) {
+    color:inherit!important; text-shadow:none!important; border-color:var(--ui-border)!important;
+  }
+  .bp-active :where(.panel,.section-head,.modal-card,.office-quick-card,.eg-modal,.tc-card,.dev-panel,#growthList,
+    #shop,#upgradeCard,#towerBattleMode,#towerOverviewUI,#dealPanel,.tutorial-card,.intro-card,.office-incident-card)
+    :where(small,p,del,.muted,.settings-desc,.settings-value,.tc-footer,.tc-balance,.map-tier,.eg-muted,.tb-history-copy) {
+    color:var(--ui-muted)!important;
+  }
+  .bp-active :where(.modal-page,.modal-card,.eg-modal,.tc-card,#shop,#upgradeCard,#towerBattleMode,#towerOverviewUI,
+    #dealPanel,#gapOffer,#buildPreviewBar,.repair-coach-card,.office-incident-card,.office-invite-card,
+    .tutorial-card,.intro-card,.cyber-panel,.dev-panel,.dev3d-shell,.office-tier-card)
+    :where(button,select,input,textarea,.eg-secondary) {
+    color:var(--ui-text)!important; background:var(--ui-control)!important;
+    border-color:var(--ui-border)!important; text-shadow:none!important; box-shadow:none!important;
+  }
+  .bp-active :where(.cab-kpi,.cab-avatar,.profile,.logo,.rank,.player,.player-overview-grid>div,.player-shortcuts,
+    .player-achievements-card,.academy-chapter,.academy-step,.academy-next,.settings-card,.settings-row,.settings-cloud,.leaderboard-switch,
+    .building-floor-purchase,.floor-purchase-status,.elevator-display,.employee-profile,.employee-profile-metrics>div,
+    .employee-profile-facts,.employee-career-panel,.employee-first-guide,.employee-payroll,.object-profile,.object-profile-facts,
+    .upgrade-synergy-box,.person-stats span,.upgrade-top,.office-achievement-card,.office-achievement-summary,
+    .intro-pillar,.tutorial-visual,.intro-signal,.office-invite-art,.office-incident-actions,.tc-item,.tc-current,.tc-preview,
+    .eg-card,.eg-clan-hero,.eg-buff-card,.eg-member-card,.eg-holding-hero,.eg-goal-card,.eg-metric,.eg-tabbar,
+    .eg-level-card,.eg-catalog-row,.eg-list-row,.eg-chat,.eg-leader-row,.eg-region-row,.eg-application-row,.eg-invite-row,
+    .tb-lobby-compact-top,.tb-lobby-preview-heading,.tb-lobby-preview-stats,.tb-lobby-league,.tb-lobby-preview,.tb-lobby-preview-card,.tb-lobby-preview-stats>div,.tb-lobby-history-panel,
+    .tb-history-row,.tb-continuous-fighter,.tb-continuous-center,.tb-result-analysis,.tb-result-round,.tb-queue-hint,
+    .tb-result-score,.tb-search-queue-meta,.tb-season-chip,.tb-reward-chip,.tb-skill-glyph,.tb-hp-side,.tb-arena-topline) {
+    background:var(--ui-card)!important; color:var(--ui-text)!important;
+    border-color:var(--ui-border)!important; box-shadow:none!important;
+  }
+  .bp-active :is(.gold,.green,.positive,.score,.bp-member b:first-of-type,.academy-eyebrow,.cab-eyebrow,
+    .player-overview-crown,.player-achievements-title,.settings-value,.insight-row b,.person-stats b,
+    .employee-profile-status,.object-profile-effect,.elevator-digit,.office-incident-kicker,.tutorial-kicker,
+    .tc-meta span:last-child,.tc-current b,#dealPanel button b,.city-count strong,.city-dock svg,
+    .tb-eyebrow,.tb-history-value,.eg-good,.eg-eyebrow,.eg-goal-percent,#bonusDrop small,#boostClock,#offlineText) {
+    color:var(--ui-highlight)!important;
+  }
+
+  /* Development is a full-screen route with its own heading and insets. */
+  .development-fullscreen #topHud { display:none!important }
+  #page-development.active { top:0!important }
+  #growthList { padding-top:calc(12px + var(--office-top))!important; padding-bottom:calc(78px + var(--office-bottom))!important }
+  .bp-active #growthList :is(.growthRow,#devMapDetail) {
+    color:var(--ui-text)!important; background:var(--ui-card)!important; border-color:var(--ui-border)!important;
+  }
+  .bp-active #growthList :is(small,.growthRow em) { color:var(--ui-muted)!important }
+  .bp-active #growthList :is(header strong,.growthRow.available em,.growthRow.unlocked em) { color:var(--ui-highlight)!important }
+  .bp-active #growthList .growthRow.unlocked { border-inline-start:3px solid var(--ui-accent)!important }
+  .bp-active #growthList button[aria-expanded=true] { border-color:var(--ui-accent)!important; background:var(--ui-soft)!important }
+  .bp-active .dev-map-edge { stroke:var(--ui-border)!important; filter:none!important }
+  .bp-active .dev-map-edge:is(.open,.available) { stroke:var(--ui-accent)!important }
+  .bp-active :is(.cycleBadge,#playerLeagueBadge,.player-overview-crown,#officeExpansionStatus,.shop-roi-chip,.shop-owned-badge,.map-chip,.academy-step-mark,.academy-step-state,.academy-step-route,
+    .office-achievement-symbol,.employee-profile-avatar,.employee-profile-status,.elevator-floor-label,
+    .office-quick-offer-count,.cab-avatar,.tc-item.selected,.tb-season-chip,.tb-reward-chip,.eg-online,.eg-flag,
+    #leaderboard .rank,.nav-more-link span:first-child,.office-emotion:not(.alert),#boostClock) {
+    --tone:var(--ui-highlight);
+    color:var(--ui-highlight)!important; background:var(--ui-soft)!important; border-color:var(--ui-border)!important;
+  }
+  .bp-active :is(.growthTrack,.academy-progress,.player-development-track,.player-achievements-track,
+    .office-achievement-progress,.office-achievement-summary-track,.eg-goal-track,.floor-purchase-track,
+    .tb-lobby-league-track,.tb-continuous-hp,.tb-hp-track,.tb-search-progress,.tutorial-progress,.city-count i) {
+    background:var(--ui-track)!important;
+  }
+  .bp-active :is(.growthTrack,.academy-progress,.player-development-track,.player-achievements-track,
+    .office-achievement-progress,.office-achievement-summary-track,.eg-goal-track,.floor-purchase-track,
+    .tb-lobby-league-track,.tb-continuous-hp,.tb-hp-track,.tb-search-progress)>:is(i,b,span),
+  .bp-active :is(.tutorial-dot.active,.tutorial-dot.done,.city-count .built) {
+    background:var(--ui-primary)!important; box-shadow:none!important;
+  }
+  .bp-active :is(.rival,.is-opponent) :is(.tb-continuous-hp,.tb-hp-track)>:is(i,b,span) { background:var(--ui-danger)!important }
+  .bp-active :is(.item,.shop-items-scroll,.sprite-preview,.shop-categories,.build-category-ribbon,.dev3d-side,.dev3d-head,.eg-filter-strip) {
+    background:var(--ui-card)!important; border-color:var(--ui-border)!important;
+  }
+  .bp-active #shop .item strong { color:var(--ui-highlight)!important; background:var(--ui-soft)!important }
+  .bp-active :is(.shop-category.active,.leaderboard-switch .active,.settings-toggle.on,.eg-tabbar .active,.eg-primary,
+    .primary,.tc-action,.preview-accept,.tutorial-next,.intro-start,.cyber-primary,.office-invite-share,.tb-primary-button,
+    #growthList nav [aria-pressed=true],#upgradeCard .insight-actions button:first-child,#devMapDetail button,
+    #claimOffline,#vipDouble,#gapOffer button:first-of-type,.office-incident-actions button:first-child):enabled {
+    background:var(--ui-primary)!important; color:var(--ui-ink)!important;
+    border-color:var(--ui-accent)!important; box-shadow:none!important; text-shadow:none!important;
+  }
+  .bp-active :is(.primary,.tc-action,.intro-start,.tutorial-next,.tb-primary-button,.shop-category.active,
+    .office-incident-actions button:first-child,#growthList nav [aria-pressed=true]):enabled :is(b,small,span,strong) {
+    background:transparent!important; color:inherit!important;
+  }
+  .bp-active :is([data-reward]:not(#vipDouble):not(#bonusDrop),.tb-active-skill:not(:disabled),.office-team-effect) {
+    color:var(--ui-highlight)!important; background:var(--ui-soft)!important; border-color:var(--ui-accent)!important;
+  }
+  .bp-active :is(.settings-danger,.danger,.eg-danger,.cyber-danger,.employee-dismiss-btn,#resetBtn,.tb-leave,.tb-history-row.loss .tb-history-value) {
+    color:var(--ui-danger)!important; background:var(--ui-danger-bg)!important; border-color:var(--ui-danger)!important;
+  }
+  .bp-active :where(.modal-page,.modal-card,.tc-card,#towerBattleMode,#shop,#upgradeCard,#dealPanel) button:disabled {
+    color:var(--ui-muted)!important; background:var(--ui-track)!important;
+  }
+}
+@layer officeTheme {
+  /* Do not let a timed page hint cover a second sheet's controls. */
+  body:has(#shop.open,#upgradeCard.show,#officeQuickPanel.show,#offlineModal.show,#officeTutorial.show,
+    #buildPreviewBar.show,#officeIncidentModal.show,#officeRepairCoach.show,#towerBattleMode.show,dialog[open])
+    #officePageCoach { display:none!important }
+  .bp-active #app { color:var(--ui-text)!important }
+  .bp-active:not(.office-main-floor-active) #app { background:var(--ui-bg)!important }
+  .bp-active .growth-more { border-color:var(--ui-border)!important }
+  .bp-active .academy-chapter i { color:var(--ui-muted)!important }
+  .bp-active .tb-mode-glow { background:var(--ui-border)!important }
+  .bp-active .tb-lobby-preview-glow { background:linear-gradient(0deg,var(--ui-bg),transparent)!important }
+  .bp-active #floorActions { border-radius:17px }
+  .bp-active #dealTap i { background:var(--ui-track)!important }
+  .bp-active #dealEnergy { background:var(--ui-accent)!important }
 }
