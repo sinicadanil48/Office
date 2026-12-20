@@ -6,11 +6,12 @@
     'use strict';
 
     // All values are regular in-game currency. Buildings have no player-facing gambling.
+    const DAY_MS = 86400000, MAX_RENT_GAP_MS = 7 * DAY_MS;
     const CATALOG = Object.freeze([
-        { id: 'cafe', name: 'Кафе', description: 'Уютное кафе с террасой.', price: 250000, incomePerSecond: 45, perk: "manualDeal", perkRate: .12, perkLabel: "к выплате за ручные сделки", width: 7, depth: 6, height: 3.4 },
-        { id: 'hotel', name: 'Отель', description: 'Городской отель с панорамными окнами.', price: 900000, incomePerSecond: 150, perk: "offlineOffice", perkRate: .10, perkLabel: "к доходу офиса офлайн", width: 8, depth: 7, height: 10 },
-        { id: 'casino', name: 'Казино', description: 'Развлекательный комплекс с пассивным доходом.', price: 3000000, incomePerSecond: 500, perk: "clientContract", perkRate: .08, perkLabel: "к оплате новых контрактов", width: 9, depth: 8, height: 5.2 },
-    ].map(Object.freeze));
+        { id: 'cafe', name: 'Кафе', description: 'Уютное кафе с террасой.', price: 250000, paybackDays: 2, perk: "manualDeal", perkRate: .12, perkLabel: "к выплате за ручные сделки", width: 7, depth: 6, height: 3.4 },
+        { id: 'hotel', name: 'Отель', description: 'Городской отель с панорамными окнами.', price: 900000, paybackDays: 2.5, perk: "offlineOffice", perkRate: .10, perkLabel: "к доходу офиса офлайн", width: 8, depth: 7, height: 10 },
+        { id: 'casino', name: 'Казино', description: 'Развлекательный комплекс с пассивным доходом.', price: 3000000, paybackDays: 3, perk: "clientContract", perkRate: .08, perkLabel: "к оплате новых контрактов", width: 9, depth: 8, height: 5.2 },
+    ].map(item => Object.freeze({ ...item, incomePerSecond: item.price / (item.paybackDays * DAY_MS / 1000) })));
     const catalogById = new Map(CATALOG.map((item) => [item.id, item]));
     const validTime = (time) => Number.isSafeInteger(time) && time >= 0;
 
@@ -52,6 +53,11 @@
         if (!validTime(from) || !validTime(to) || to <= from) return 0;
         return normalizeState(state).owned.reduce((total, { id, purchasedAt }) =>
             total + Math.max(0, to - Math.max(from, purchasedAt)) / 1000 * catalogById.get(id).incomePerSecond, 0);
+    }
+
+    function settleRent(state, cursor, now = Date.now()) {
+        if (!validTime(cursor) || !validTime(now) || now <= cursor) return { cursor, reward: 0 };
+        return { cursor: now, reward: incomeBetween(state, Math.max(cursor, now - MAX_RENT_GAP_MS), now) };
     }
 
     const catalogByPerk = new Map(CATALOG.map((item) => [item.perk, item]));
@@ -376,5 +382,5 @@
         return group;
     }
 
-    return Object.freeze({ CATALOG, normalizeState, nextProperty, purchase, incomePerSecond, incomeBetween, perkRate, offlineOfficeBonus, createModel });
+    return Object.freeze({ CATALOG, normalizeState, nextProperty, purchase, incomePerSecond, incomeBetween, settleRent, perkRate, offlineOfficeBonus, createModel });
 }));
