@@ -76,7 +76,7 @@ jobs:
       - name: Office furniture surface regression tests
         run: node --test tests/office-catalog-surfaces.test.js
       - name: Staff needs, lounge and director regression tests
-        run: node --test tests/office-rest.test.js tests/lounge-models.test.js tests/office-director-wake.test.js
+        run: node --test tests/office-rest.test.js tests/lounge-models.test.js tests/office-director-wake.test.js tests/office-specialist-navigation.test.js
       - name: Office navigation regression tests
         run: node --test tests/office-navigation.test.js
       - name: Telegram CloudStorage tests

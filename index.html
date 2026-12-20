@@ -4832,8 +4832,8 @@ class OfficeCharacterController{
   const rt=getOfficeNavRuntime(),seat=this._deskSeatWorld(),here=officeActorWorldPos(this.character);
   return officeChooseSeatAccess(rt,this.object,seat,here,officeCollectActiveNavActors(this),returning)[0]||null;
  }
- _beginChairExit(){
-  const p=this.character.getWorldPosition(new THREE.Vector3()),approach=this._deskApproachWorld();
+ _beginChairExit(verifiedApproach){
+  const p=this.character.getWorldPosition(new THREE.Vector3()),approach=verifiedApproach??this._deskApproachWorld();
   this.scene.attach(this.character);
   officeSyncCharacterScale(this.character,this.scene);
   this.character.position.set(p.x,0,p.z);
@@ -4882,7 +4882,9 @@ class OfficeCharacterController{
   if(machine?.userData?.object&&!eligible.includes(machine))eligible.push(machine);
   if(!eligible.length)return false;
   this.resetRoute();
-  const here=officeActorWorldPos(this.character),from=this._deskApproachWorld()||here;
+  const here=officeActorWorldPos(this.character),approach=this._deskApproachWorld();
+  if(this.stationHome&&!this.stationHome.roaming&&!approach){this._applianceRetry=3;return false;}
+  const from=approach||here;
   const ranked=eligible.map(model=>({
    model,queue:OfficeRest.load(model.userData.object),dist:model.getWorldPosition(new THREE.Vector3()).distanceTo(from)
   })).sort((a,b)=>a.queue-b.queue||a.dist-b.dist);
@@ -4891,7 +4893,7 @@ class OfficeCharacterController{
    if(!this._serviceApproach(ticket,from)){OfficeRest.leave(ticket);continue;}
    this._appliance={ticket,type,machine:model,waitApproach:!OfficeRest.first(ticket)};this._applianceTime=0;
    if(type==="coffee")this.queuedCoffee=model;else this.needType=type;
-   this._beginChairExit();this.walkNow();
+   this._beginChairExit(approach);this.walkNow();
    this.character.userData.setHasCup?.(false);
    this.phase=type==="coffee"?"to_coffee":"needTo";
    return true;
@@ -4964,7 +4966,9 @@ class OfficeCharacterController{
   const rt=getOfficeNavRuntime();if(!rt||!threeFurnitureGroup)return false;
   const options=threeFurnitureGroup.children.filter(g=>g.visible&&OfficeContacts.models[g.userData.object?.type]?.loungeSpots?.length);
   if(!options.length)return false;
-  const origin=this._deskApproachWorld()||officeActorWorldPos(this.character);
+  const approach=this._deskApproachWorld();
+  if(this.stationHome&&!this.stationHome.roaming&&!approach)return false;
+  const origin=approach||officeActorWorldPos(this.character);
   const loungeLayout=currentLayout();
   for(const group of options){
    const item=group.userData.object;
@@ -4981,7 +4985,7 @@ class OfficeCharacterController{
     if(!legal||(!route?.length&&Math.hypot(origin.x-near.x,origin.z-near.z)>.065)){OfficeRest.freeSeat(claim);continue;}
     this.resetRoute();this._restSpot={claim,near,seat,bonus:OfficeRest.restEffect(loungeLayout,item),age:0};
     this._navGoalObject=item;this._navGoalKind="lounge";this._navFixedApproach={x:near.x,z:near.z};
-    this.target.copy(near);this._beginChairExit();this.walkNow();this.phase="loungeTo";return true;
+    this.target.copy(near);this._beginChairExit(approach);this.walkNow();this.phase="loungeTo";return true;
    }
   }
   return false;
@@ -5870,8 +5874,8 @@ function addAgencyStaffModels(parent){
   const roleObjectTargets=role.id==="account"?["agency_contract_hub","agency_project","meeting","manager","reception"]:role.id==="producer"?["agency_contract_hub","agency_studio","agency_project","meeting"]:role.id==="creative"?["agency_studio","agency_project","desk"]:["agency_contract_hub","agency_project","desk","manager"];
   const taskCells=[];layout.filter(o=>roleObjectTargets.includes(o.type)).forEach(o=>agencyAdjacentCells(o,cellsByKey,n).forEach(c=>{if(!taskCells.some(t=>t.x===c.x&&t.y===c.y))taskCells.push(c);}));
   // Без свободного кресла работаем у коллег, без доступной цели — на месте.
-  if(!approach){station=null;seat=null;}
-  const targets=station?[approach]:taskCells;
+  if(!seat)station=null;
+  const targets=station?(approach?[approach]:[]):taskCells;
    const agent={holder,character,person:employee,roleInfo:role,navObstacles:officeNavigationObstacleSnapshot([],holder,true),navGrid,phase:index*2.1,baseRotation:(index%4)*Math.PI/2,cell:{...cell},path:[],worldPath:null,pathIndex:0,target:null,wait:2+index*1.3,speed:.62+index*.06,targets,blocked,grid:n,role:role.id,station,seat,approach,stationSlot:slotIndex,docked:false,dockPhase:false,workTimer:0,softPassTimer:0,_softAgentPassTimer:0,_navActorId:"ag:"+index,_stuckMonitor:window.OfficeNavigation?.createStuckMonitor?.()||null,recoveryStage:0,progressTimer:0,stuckTimer:0};
    if(station&&seat){
     const a=agencyWorkplaceSeatSlots(station.type)[slotIndex];
@@ -5881,35 +5885,45 @@ function addAgencyStaffModels(parent){
    threeAgencyStaffModels.push(agent);
   });
 }
+function agencyStaffResetPath(agent,rt,wait=2.2){
+ rt?.smart?.releaseActor(agent._navActorId);
+ agent.target=null;agent.path=[];agent.worldPath=null;agent.pathIndex=0;
+ agent.dockPhase=false;agent.dockRoute=null;agent.wait=wait;
+ agent.character.userData.state="idle";
+}
 function agencyStaffChooseTarget(agent){
  const rt=getOfficeNavRuntime();
  const off=activeFloorWorldOffset();
- const valid=agent.station&&agent.approach?[agent.approach]:agent.targets;
- if(!valid.length){agent.wait=6;return;}
+ const hereWorld={x:agent.holder.position.x+off,z:agent.holder.position.z+off};
+ const valid=agent.targets||[];
+ if(agent.station&&agent.seat){
+  // A generic station approach can be on the wrong side of a partition.
+  // Choose a reachable corridor to the assigned seat, not just to the furniture.
+  const actors=officeCollectActiveNavActors(agent);
+  const seat={x:agent.seat.x+off,z:agent.seat.z+off};
+  const access=officeChooseSeatAccess(rt,agent.station,seat,hereWorld,actors,true)[0];
+  const route=access&&rt.nav.findPathWorld(hereWorld,[access],{penaltyGrid:rt.nav.buildPenaltyGrid(actors)});
+  if(access&&(route?.length||Math.hypot(access.x-hereWorld.x,access.z-hereWorld.z)<.06)){
+   agent.target={x:Math.floor((access.x-off)*2),y:Math.floor((access.z-off)*2)};
+   agent.worldPath=route?.length?[...route]:[access];
+   // Include the exact opening point before moving through the station clearance.
+   agent.dockRoute=[access,...access.entry];
+   agent.path=[];agent.pathIndex=0;agent.dockPhase=false;
+   agent.stuckTimer=0;agent.progressTimer=0;
+   agent._stuckMonitor?.reset(hereWorld.x,hereWorld.z);
+   agent.character.userData.state="walk";
+   return;
+  }
+  agencyStaffResetPath(agent,rt);
+  return;
+ }
+ if(!valid.length){agencyStaffResetPath(agent,rt,6);return;}
  const first=agent.nextStop||0;
  agent.nextStop=(first+1)%valid.length;
  const candidates=valid.slice(first).concat(valid.slice(0,first));
- const hereWorld={x:agent.holder.position.x+off,z:agent.holder.position.z+off};
  if(rt&&rt.nav){
   const actors=officeCollectActiveNavActors(agent);
   const penaltyGrid=rt.nav.buildPenaltyGrid(actors);
-  if(agent.station){
-   const claimed=rt.smart.claimApproachWorld(agent._navActorId,agent.station,"default",hereWorld);
-   const goals=claimed?[claimed]:rt.smart.getApproachPointsWorld(agent.station,"default");
-   if(goals.length){
-    const route=rt.nav.findPathWorld(hereWorld,goals,{penaltyGrid});
-    if(route&&route.length){
-     const endPt=route[route.length-1];
-     agent.target={x:Math.max(0,Math.min(agent.grid-1,Math.floor((endPt.x-off)*2))),y:Math.max(0,Math.min(agent.grid-1,Math.floor((endPt.z-off)*2)))};
-     agent.worldPath=route;
-     agent.path=route.map(p=>({x:(p.x-off-.25)*2,y:(p.z-off-.25)*2}));
-     agent.pathIndex=0;agent.dockPhase=false;agent.stuckTimer=0;agent.progressTimer=0;
-     agent._stuckMonitor?.reset(hereWorld.x,hereWorld.z);
-     agent.character.userData.state="walk";
-     return;
-    }
-   }
-  }
   for(const cell of candidates){
    const goalWorld={x:cell.x*.5+.25+off,z:cell.y*.5+.25+off};
    const route=rt.nav.findPathWorld(hereWorld,[goalWorld],{penaltyGrid});
@@ -5980,20 +5994,25 @@ function agencyStaffUpdate(agent,dt,time){
  if(!agent.target){agent.wait-=safeDt;if(agent.wait<=0){agencyStaffChooseTarget(agent);if(!agent.target&&!agent.dockPhase)return;}else{agent.character.userData.state=taskPose;return;}}
  const rt=getOfficeNavRuntime(),off=activeFloorWorldOffset();
  if(agent.dockPhase&&agent.seat){
-  const dx=agent.seat.x-agent.holder.position.x,dz=agent.seat.z-agent.holder.position.z,d=Math.hypot(dx,dz);
-  if(d<=.05){
+  const route=agent.dockRoute;
+  if(!rt||!route?.length){agencyStaffResetPath(agent,rt);return;}
+  const x=agent.holder.position.x+off,z=agent.holder.position.z+off;
+  while(route.length>1&&Math.hypot(route[0].x-x,route[0].z-z)<.018)route.shift();
+  const point=route[0],dx=point.x-x,dz=point.z-z,d=Math.hypot(dx,dz);
+  if(!rt.nav.isSegmentClearWorld(x,z,point.x,point.z,{ignoreObjects:[agent.station],furniturePad:.045,wallPad:.065})){
+   agencyStaffResetPath(agent,rt);return;
+  }
+  if(d<=.018&&route.length===1){
    agent.holder.position.set(agent.seat.x,agent.character.userData.contact.y,agent.seat.z);
-   agent.docked=true;agent.target=null;agent.path=[];agent.worldPath=null;agent.workTimer=0;
+   agent.docked=true;agent.target=null;agent.path=[];agent.worldPath=null;agent.dockRoute=null;agent.dockPhase=false;agent.workTimer=0;
    agent.character.userData.state=agent.character.userData.contact.y>0?"work_sit":taskPose;agent.holder.rotation.y=agent.stationRotation??agent.baseRotation;
-   rt?.smart?.releaseActor(agent._navActorId);
+   rt.smart.releaseActor(agent._navActorId);
    return;
   }
-  const step=Math.min(d,.44*safeDt),nx=agent.holder.position.x+dx/d*step,nz=agent.holder.position.z+dz/d*step;
-  if(!rt||rt.nav.wallClearWorld(agent.holder.position.x+off,agent.holder.position.z+off,nx+off,nz+off,.03)){
-   officeFaceAcceptedStep(agent.holder,nx,nz);
-   agent.holder.position.set(nx,0,nz);
-   agent.character.userData.state="walk";
-  }
+  const step=Math.min(d,.44*safeDt)/Math.max(d,.0001),nx=x+dx*step-off,nz=z+dz*step-off;
+  officeFaceAcceptedStep(agent.holder,nx,nz);
+  agent.holder.position.set(nx,0,nz);
+  agent.character.userData.state="walk";
   return;
  }
  if(rt&&rt.steerer&&agent.worldPath?.length){
