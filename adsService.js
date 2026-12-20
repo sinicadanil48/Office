@@ -108,9 +108,57 @@ function createAds() {
             notify();
         }
     }
-    async function showRewardedAd(placement) {
+    function playAd(current, options) {
+        const events = new Map();
+        let timer, success = false;
+        let abort;
+        const result = new Promise((resolve, reject) => {
+            const listen = (name, handler) => {
+                if (!current.addEventListener || !current.removeEventListener)
+                    return;
+                events.set(name, handler);
+                current.addEventListener(name, handler);
+            };
+            const deadline = (ms, message) => { clearTimeout(timer); timer = setTimeout(() => reject(Error(message)), ms); };
+            abort = () => reject(Error("Просмотр отменён"));
+            if (options.signal?.aborted) {
+                abort();
+                return;
+            }
+            options.signal?.addEventListener("abort", abort, { once: true });
+            const reportsStart = !!current.addEventListener && !!current.removeEventListener;
+            deadline(reportsStart ? 12000 : 90000, "Время загрузки или показа истекло");
+            listen("onStart", () => { options.onPhase?.("playing"); deadline(90000, "Время показа истекло"); });
+            listen("onReward", () => resolve({ done: true }));
+            listen("onSkip", () => reject(Error("Просмотр не завершён")));
+            listen("onError", () => reject(Error("Реклама прервалась")));
+            listen("onBannerNotFound", () => reject(Error("Сейчас нет доступных роликов")));
+            listen("onNonStopShow", () => reject(Error("Подождите перед следующим показом")));
+            listen("onTooLongSession", () => reject(Error("Откройте игру заново, чтобы посмотреть рекламу")));
+            current.show().then(resolve, reject);
+        });
+        return result.then(reply => {
+            if (reply?.done !== true || reply.error)
+                throw Error("Просмотр не завершён");
+            success = true;
+        }).finally(() => {
+            clearTimeout(timer);
+            if (abort)
+                options.signal?.removeEventListener("abort", abort);
+            for (const [name, handler] of events)
+                current.removeEventListener?.(name, handler);
+            if (!success)
+                try {
+                    current.destroy?.();
+                }
+                catch { }
+        });
+    }
+    async function showRewardedAd(placement, options = {}) {
         if (locked || !ready || (!member() && !window.Adsgram))
             throw Error("Реклама пока недоступна");
+        if (options.signal?.aborted)
+            throw Error("Просмотр отменён");
         locked = true;
         notify();
         let id, completed = false;
@@ -124,17 +172,9 @@ function createAds() {
             if (!window.Adsgram)
                 throw Error("Реклама пока недоступна");
             controller ?? (controller = window.Adsgram.init({ blockId: block, debug: config?.dev === true }));
-            // The server discards views after four minutes. Leave time to cancel
-            // even when the SDK never calls back after a WebView interruption.
-            let timer;
-            const pending = controller.show();
-            const timeout = new Promise((_, reject) => {
-                timer = setTimeout(() => reject(Error("Время показа истекло")), 180000);
-            });
-            const result = await Promise.race([pending, timeout]).finally(() => clearTimeout(timer));
-            if (result?.done === false)
-                throw Error("Просмотр не завершён");
+            await playAd(controller, options);
             completed = true;
+            options.onPhase?.("checking");
             for (let i = 0; i < 12; i++) {
                 const reply = await request("claim", placement, id);
                 if (reply.status === "granted" && reply.id === id && reply.placement === placement)

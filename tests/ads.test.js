@@ -81,3 +81,51 @@ test("owner trial switches off from the server and never clears a paid pass",asy
  assert.equal(await ads.setTrial(false),"member");assert.equal(ads.member.number,12);
  assert.deepEqual(actions,["status","trial","status","trial-off","status","status","trial-off","status"]);
 });
+
+function rewardedFixture({instantLoadTimeout=false}={}){
+ const actions=[],events=new Map(),phases=[];
+ let destroy=0,resolveAd;
+ const controller={
+  show:()=>new Promise(resolve=>{resolveAd=resolve;}),
+  addEventListener:(name,fn)=>events.set(name,fn),
+  removeEventListener:(name,fn)=>{if(events.get(name)===fn)events.delete(name);},
+  destroy:()=>{destroy++;}
+ };
+ const window={dispatchEvent(){},Adsgram:{init:()=>controller}};
+ async function fetch(url,options){
+  const {action,placement}=JSON.parse(options.body);actions.push(action);
+  return {ok:true,json:async()=>({remaining:8,now:new Date(100).toISOString(),
+   status:action==="claim"?"granted":"ok",id:"a",placement})};
+ }
+ vm.runInNewContext(fs.readFileSync("adsService.js","utf8"),{
+  window,fetch,AbortController,Event,clearTimeout,performance:{now:()=>0},
+  setTimeout:(fn,delay)=>setTimeout(fn,instantLoadTimeout&&delay===12000?1:delay)
+ });
+ return {ads:window.OfficeAds,actions,events,phases,resolve:()=>resolveAd({done:true}),destroyed:()=>destroy};
+}
+
+test("no first ad frame closes the SDK and cancels the reservation",async()=>{
+ const f=rewardedFixture({instantLoadTimeout:true});
+ await f.ads.refresh("signed");
+ await assert.rejects(f.ads.showRewardedAd("offline"),/истекло/);
+ assert.equal(f.destroyed(),1);assert.equal(f.ads.busy,false);assert.equal(f.events.size,0);
+ assert.deepEqual(f.actions,["status","begin","cancel"]);
+});
+test("cancel while the ad is open cannot claim a late SDK completion",async()=>{
+ const f=rewardedFixture();await f.ads.refresh("signed");
+ const aborter=new AbortController();
+ const result=f.ads.showRewardedAd("offline",{signal:aborter.signal,onPhase:p=>f.phases.push(p)});
+ await new Promise(setImmediate);f.events.get("onStart")();
+ aborter.abort();await assert.rejects(result,/отменён/);
+ f.resolve();await new Promise(setImmediate);
+ assert.deepEqual(f.phases,["playing"]);assert.equal(f.destroyed(),1);
+ assert.equal(f.events.size,0);assert.deepEqual(f.actions,["status","begin","cancel"]);
+});
+test("a completed ad requests the server grant without cancelling",async()=>{
+ const f=rewardedFixture();await f.ads.refresh("signed");
+ const result=f.ads.showRewardedAd("offline",{onPhase:p=>f.phases.push(p)});
+ await new Promise(setImmediate);f.events.get("onStart")();f.events.get("onReward")();
+ await result;
+ assert.deepEqual(f.phases,["playing","checking"]);assert.equal(f.destroyed(),0);
+ assert.deepEqual(f.actions,["status","begin","claim"]);assert.equal(f.events.size,0);
+});
