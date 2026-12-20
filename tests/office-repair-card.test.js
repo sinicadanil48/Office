@@ -19,7 +19,7 @@ function fixture(){
   $:id=>nodes[id],currentLayout:()=>floor,companyAllObjects:()=>company,
   sysadminIsBroken:o=>o.broken,sysadminSetBroken:(o,v)=>{o.broken=v;},
   sysadminRepairCoachDone(){},updateUI(){},save(){ last.saved++; },
-  ads:{busy:false},money:n=>"$"+n,adAvailable:()=>adsReady,boardActive:()=>board,
+  ads:{busy:false,ready:true,remaining:30},money:n=>"$"+n,adAvailable:()=>adsReady,boardActive:()=>board,
   confirm:()=>{throw Error("priced button must not open a second dialog");},
   sysadminNotify:s=>{last.notice=s;}
  };
@@ -79,4 +79,12 @@ test("taking ordinary offline income cancels a loading ad and cannot grant ×2 l
  ordinary();assert.equal(signal.aborted,true);assert.equal(ctx.state.balance,120);
  resolveAd();await pending;
  assert.equal(ctx.state.balance,120);assert.equal(shown,false);
+});
+
+test("exhausted advertising is hidden while ordinary repair remains available",()=>{
+ const {ctx,desk,nodes}=fixture();
+ ctx.ads.remaining=0;ctx.renderRepairCoachActions(desk);
+ assert.equal(nodes.repairCoachAd.hidden,true);
+ assert.equal(nodes.repairCoachStatus.hidden,true);
+ assert.equal(nodes.repairCoachManual.hidden,false);
 });

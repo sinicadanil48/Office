@@ -11,7 +11,7 @@ do $$declare u bigint:=9223372036854775805; id uuid; a jsonb; expires timestampt
  assert expires=now()+interval '720 hours';
  assert public.office_board_badges(array[u]) ? u::text;
  a:=public.office_ads_action(u,'begin','66572','turbo');
- assert a->>'status'='granted' and (a->>'remaining')::int=7;
+ assert a->>'status'='granted' and (a->>'remaining')::int=29;
  assert public.office_ads_action(u,'begin','66572','vip')->>'status'='cooldown';
  perform public.office_board_payment(u,'refund',99,id,'test');
  assert not(public.office_board_badges(array[u]) ? u::text);
