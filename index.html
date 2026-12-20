@@ -135,13 +135,13 @@ body.office-main-floor-active:not(.tower-overview-active) #app{background:transp
 <link rel="stylesheet" href="office-deals.css">
 <script src="./office-contacts.js?v=20261219-qa"></script>
 <script src="./office-models.js?v=6"></script>
-<script src="./office-catalog.js?v=20261219-qa"></script>
+<script src="./office-catalog.js?v=clean-glass1"></script>
 <script src="./office-motion.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.152.2/build/three.min.js"></script>
 <script src="./office-scene-hud.js?v=5"></script>
 <script src="./office-scene-planning.js?v=4"></script>
 <script src="./office-scene-life.js?v=4"></script>
-<script src="./office-scene-interior.js?v=20261219-qa"></script>
+<script src="./office-scene-interior.js?v=clean-glass1"></script>
 <script src="./office-scene-garage.js?v=20261219-qa"></script>
 <script src="./office-scene-light.js?v=20261219-qa"></script>
 <script src="./city-life.js?v=20261218-gardens-v1"></script>
@@ -3960,8 +3960,6 @@ function addRoom3D(){
   // Upper-floor perimeter walls have a physical opening where the entrance door is installed.
   const finish=officeFinish();
   const floorMat=makeArchitecturalFloorMaterial(activeFloorId,n,state.towerSkinId||"standard"),wallMat=mat(CORPORATE_TOWER_STYLE.wall,.86,.04),slabMat=mat(CORPORATE_TOWER_STYLE.frame,.43,.24,{envMapIntensity:.72}),slabSize=n+.44;
-  const cityWindowTexture=window.OfficeCityEnvironment?window.OfficeCityEnvironment.createWindowTexture(THREE,tier,Number(activeFloorId)||1,false,canvas=>OfficeLight.paint(canvas,activeFloorId,cityEvening,true)):null;
-  const windowBackdropTransforms=[];
   // One continuous slab replaces the separately tinted top finish that produced a second floor colour.
   const slab=new THREE.BoxGeometry(slabSize,.28,slabSize);
   slab.clearGroups();slab.addGroup(0,12,0);slab.addGroup(12,6,1);slab.addGroup(18,18,0);
@@ -3978,16 +3976,15 @@ const wallH=1.2,wallBase=0,wallHeight=wallH;
   const panes=finish.premium?[0,1].map(i=>({center:n*(.25+i*.5),width:n/2-.14,bottom:.04,height:wallHeight-.08})):profile.panes;
   const openings=panes.map(pane=>({...pane,kind:"window"})).filter(pane=>!doorOn||Math.abs(pane.center-doorCenter)>=(pane.width+doorWidth)/2+.08);
   if(doorOn)openings.push({center:doorCenter,width:doorWidth,bottom:0,height:doorHeight,kind:"door"});
-  const add=(start,end,bottom,top)=>{const len=end-start,height=top-bottom;if(len<.02||height<.02)return;const center=(start+end)/2;boxMesh(threeFloorGroup,axis==="z"?center:-.11,bottom,axis==="z"?-.11:center,axis==="z"?len+.22:.22,height,axis==="z"?.22:len+.22,wallMat);};
+  const add=(start,end,bottom,top)=>{const len=end-start,height=top-bottom;if(len<.02||height<.02)return;const center=(start+end)/2;boxMesh(threeFloorGroup,axis==="z"?center:-.11,bottom,axis==="z"?-.11:center,axis==="z"?len:.22,height,axis==="z"?.22:len,wallMat);};
   const bounds=[0,wallHeight,...openings.flatMap(w=>[w.bottom,w.bottom+w.height])].filter(y=>y>=0&&y<=wallHeight).sort((a,b)=>a-b).filter((y,i,a)=>i===0||Math.abs(y-a[i-1])>.001);
   for(let k=0;k<bounds.length-1;k++){const bottom=bounds[k],top=bounds[k+1],mid=(bottom+top)/2,cuts=openings.filter(w=>mid>w.bottom+.001&&mid<w.bottom+w.height-.001).map(w=>[Math.max(0,w.center-w.width/2),Math.min(n,w.center+w.width/2)]).sort((a,b)=>a[0]-b[0]);let cursor=0;for(const [left,right] of cuts){add(cursor,left,bottom,top);cursor=Math.max(cursor,right);}add(cursor,n,bottom,top);}
    openings.filter(w=>w.kind==="window").forEach(w=>{
-   if(cityWindowTexture){
-    windowBackdropTransforms.push({axis,center:w.center,y:w.bottom+w.height/2,width:Math.max(.08,w.width-.07),height:Math.max(.08,w.height-.07)});
-   }
-   const offset=.025,centerY=w.bottom+w.height/2,verticalHeight=Math.max(.06,w.height-.07),verticalBottom=w.bottom+(w.height-verticalHeight)/2;
+   const offset=.025,verticalHeight=Math.max(.06,w.height-.07),verticalBottom=w.bottom+(w.height-verticalHeight)/2;
    // boxMesh() uses the lower face as its Y origin; keep the glazing inside the opening.
-   if(axis==="z")boxMesh(threeFloorGroup,w.center,w.bottom,offset,w.width,w.height,.045,glass);else boxMesh(threeFloorGroup,offset,w.bottom,w.center,.045,w.height,w.width,glass);
+   const pane=axis==="z"?boxMesh(threeFloorGroup,w.center,w.bottom,offset,w.width,w.height,.045,glass):
+    boxMesh(threeFloorGroup,offset,w.bottom,w.center,.045,w.height,w.width,glass);
+   pane.name="OfficeClearPane";pane.castShadow=false;
    const rail=(center,bottom,width,height,depth,material)=>{if(axis==="z")boxMesh(threeFloorGroup,center,bottom,offset,width,height,depth,material);else boxMesh(threeFloorGroup,offset,bottom,center,depth,height,width,material);};
    // Horizontal rails are centred on the opening, not on its left edge.
    rail(w.center,w.bottom+.025,w.width,.035,.11,frame);
@@ -3995,7 +3992,6 @@ const wallH=1.2,wallBase=0,wallHeight=wallH;
    vertical(w.center-w.width/2);vertical(w.center+w.width/2);
   });
  }; splitOfficeWall("z");splitOfficeWall("x");
-  if(windowBackdropTransforms.length){const batch=new THREE.InstancedMesh(new THREE.PlaneGeometry(1,1),new THREE.MeshBasicMaterial({map:cityWindowTexture,side:THREE.DoubleSide,depthWrite:false}),windowBackdropTransforms.length),dummy=new THREE.Object3D();batch.name="OfficeWindowBackdrops";batch.material.onBeforeCompile=OfficeLight.windowUV(n);batch.material.toneMapped=false;batch.renderOrder=-1;windowBackdropTransforms.forEach((w,i)=>{dummy.position.set(w.axis==="z"?w.center:-.232,w.y,w.axis==="z"?-.232:w.center);dummy.rotation.y=w.axis==="z"?0:Math.PI/2;dummy.scale.set(w.width,w.height,1);dummy.updateMatrix();batch.setMatrixAt(i,dummy.matrix);});batch.instanceMatrix.needsUpdate=true;batch.computeBoundingSphere();threeFloorGroup.add(batch);}
   const column=(x,z)=>{boxMesh(threeFloorGroup,x,0,z,.145,wallH,.145,columnFrame);boxMesh(threeFloorGroup,x+.018,.08,z+.018,.025,wallH-.16,.025,columnAccent);};
   column(-.11,-.11);column(n+.11,-.11);column(-.11,n+.11);
   const sillMat=mat(CORPORATE_TOWER_STYLE.frameBand,.42,.76);
@@ -6338,7 +6334,6 @@ function towerBuildOverview(mainStack=false,overviewMode=towerOverviewMode,inclu
      transparent:true,opacity:.74,depthWrite:false,side:THREE.FrontSide,
      emissive:CORPORATE_TOWER_STYLE.glassEmissive,emissiveIntensity:.32,envMapIntensity:1.15
    })));
-   OfficeCityLight.officeWindows(THREE,glassMat,index);
     const frameMat=rememberStyleMaterial("frame",makeMat(CORPORATE_TOWER_STYLE.frame,.30,.64,{envMapIntensity:.95}));
     const bandMat=rememberStyleMaterial("band",makeMat(CORPORATE_TOWER_STYLE.frameBand,.38,.44,{envMapIntensity:.82}));
     const accentMat=rememberStyleMaterial("accent",makeMat(CORPORATE_TOWER_STYLE.cyan,.22,.74,{emissive:CORPORATE_TOWER_STYLE.cyan,emissiveIntensity:cityEvening?.88:.24}));
@@ -6350,13 +6345,13 @@ function towerBuildOverview(mainStack=false,overviewMode=towerOverviewMode,inclu
     const entryOpening=floorId===1&&axis==="z"&&side===1?{center:0,width:1.0,bottom:0,height:1.72}:null;
     if(entryOpening){for(let i=windows.length-1;i>=0;i--)if(Math.abs(windows[i].center-entryOpening.center)<(windows[i].width+entryOpening.width)/2+.04)windows.splice(i,1);}
     const openings=entryOpening?[...windows,entryOpening]:windows;
-    const addSolid=(start,end,bottom,top)=>{const width=end-start,height=top-bottom;if(width<.025||height<.025)return;const center=(start+end)/2,midY=(bottom+top)/2;if(axis==="z")box(level,width+.04,height,.16,wall,center,midY,offset);else box(level,.16,height,width+.04,wall,offset,midY,center);};
+    const addSolid=(start,end,bottom,top)=>{const width=end-start,height=top-bottom;if(width<.025||height<.025)return;const center=(start+end)/2,midY=(bottom+top)/2;if(axis==="z")box(level,width,height,.16,wall,center,midY,offset);else box(level,.16,height,width,wall,offset,midY,center);};
     const bands=[0,wallH,...openings.flatMap(w=>[w.bottom,w.bottom+w.height])].filter(y=>y>=0&&y<=wallH).sort((a,b)=>a-b).filter((y,i,a)=>i===0||Math.abs(y-a[i-1])>.001);
     for(let band=0;band<bands.length-1;band++){
      const bottom=bands[band],top=bands[band+1],mid=(bottom+top)/2,cuts=openings.filter(w=>mid>w.bottom+.001&&mid<w.bottom+w.height-.001).map(w=>[Math.max(-half,w.center-w.width/2),Math.min(half,w.center+w.width/2)]).sort((a,b)=>a[0]-b[0]);
      let cursor=-half;for(const [left,right] of cuts){addSolid(cursor,left,bottom,top);cursor=Math.max(cursor,right);}addSolid(cursor,half,bottom,top);
     }
-    // Recessed window glazing + proud chamfered perimeter mullions, sill and transom for real depth.
+    // Clear glazing with a recessed sill and structural perimeter frame.
     windows.forEach(w=>{
      const glassY=w.bottom+w.height/2,glassPos=offset+side*.016,framePos=offset+side*.066,sillPos=offset+side*.088;
      if(axis==="z")box(level,w.width,w.height,.032,glassMat,w.center,glassY,glassPos);else box(level,.032,w.height,w.width,glassMat,glassPos,glassY,w.center);
@@ -6367,9 +6362,7 @@ function towerBuildOverview(mainStack=false,overviewMode=towerOverviewMode,inclu
      horizontal(w.bottom+w.height-.025,.048,.095,framePos,frameMat);
      vertical(w.center-w.width/2,.05,.095,framePos,frameMat);
      vertical(w.center+w.width/2,.05,.095,framePos,frameMat);
-     // Subtle interior mullion & upper transom bar give skyscraper scale.
      if(w.width>.92)vertical(w.center,.026,.042,glassPos+side*.022,frameMat);
-     horizontal(w.bottom+w.height*.72,.026,.042,glassPos+side*.022,frameMat);
     });
     // Crisp continuous floor-edge spandrel cornice (cleared above floor 1 entrance).
     const corniceZ=offset+side*.082;
@@ -6381,11 +6374,12 @@ function towerBuildOverview(mainStack=false,overviewMode=towerOverviewMode,inclu
      const doorZ=offset+side*.12,doorFrame=rememberStyleMaterial("frame",makeMat(CORPORATE_TOWER_STYLE.frame,.28,.76)),doorGlass=rememberStyleMaterial("glass",makeMat(CORPORATE_TOWER_STYLE.glass,.14,.32,{transparent:true,opacity:.48,depthWrite:false,emissive:CORPORATE_TOWER_STYLE.glassEmissive,emissiveIntensity:.42})),doorGold=rememberStyleMaterial("gold",makeMat(CORPORATE_TOWER_STYLE.gold,.22,.82,{emissive:CORPORATE_TOWER_STYLE.gold,emissiveIntensity:.28}));
      doorGold.userData.lightLevels=[.22,.56];
      // The external portal is exactly two 0.5 m cells wide, matching the playable floor grid.
-     box(level,.08,1.76,.16,doorFrame,-.54,.88,doorZ);box(level,.08,1.76,.16,doorFrame,.54,.88,doorZ);box(level,1.12,.09,.16,doorFrame,0,1.78,doorZ);
-     box(level,.94,1.58,.045,doorGlass,0,.81,doorZ+side*.055);box(level,.035,1.52,.05,doorFrame,0,.81,doorZ+side*.09);
-     for(const x of [-.23,.23]){box(level,.40,1.50,.025,doorGlass,x,.81,doorZ+side*.085);box(level,.018,1.50,.035,doorGold,x-.20,.81,doorZ+side*.095);box(level,.018,1.50,.035,doorGold,x+.20,.81,doorZ+side*.095);}
+     box(level,.08,1.72,.16,doorFrame,-.46,.86,doorZ);box(level,.08,1.72,.16,doorFrame,.46,.86,doorZ);
+     box(level,.84,.09,.16,doorFrame,0,1.67,doorZ);
+     // Two independent leaves; never layer a second transparent sheet behind them.
+     for(const x of [-.205,.205])box(level,.40,1.55,.025,doorGlass,x,.83,doorZ+side*.085);
      box(level,.035,.20,.055,doorGold,-.035,.78,doorZ+side*.13);box(level,.035,.20,.055,doorGold,.035,.78,doorZ+side*.13);
-     box(level,1.08,.055,.24,doorGold,0,.035,doorZ+side*.035);box(level,1.14,.035,.19,accentMat,0,1.86,doorZ+side*.015);
+     box(level,.84,.045,.18,doorFrame,0,.023,doorZ+side*.035);
     }
    };
     for(const axis of ["z","x"])for(const side of [-1,1])buildFacadeFace(axis,side);

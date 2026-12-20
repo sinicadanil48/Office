@@ -12,7 +12,7 @@ const OfficeInterior = (() => {
     const id=Object.hasOwnProperty.call(finishes,skin)?skin:"standard";
     const p=finishes[id], premium=floor===5;
     return {...p,id,floor,premium,base:premium?p.suite:p.base,
-      gloss:p.gloss-(premium?.12:0),lamps:floor<2?1:floor<4?2:3,
+      gloss:p.gloss-(premium?.12:0),
       cacheKey:id+(premium?":suite":":office")};
   }
 
@@ -80,18 +80,6 @@ const OfficeInterior = (() => {
       bar(n/2,-.146,n+.215,n+.44,.255,.035,frame);
       bar(n/2,-.048,n+.235,n+.445,.022,.018,trim);
       bar(n/2,-.222,n+.235,n+.445,.014,.018,light);
-      for(let i=0;i<p.lamps;i++){
-        const x=(i+.5)*n/p.lamps;
-        if(!side&&p.floor===1&&Math.abs(x-n/2)<.68)continue;
-        const pendant=p.id==="golden"||p.id==="standard";
-        const length=pendant?.22:p.id==="cyberpunk"?1.25:.55;
-        bar(x,1.115,-.022,.03,.19,.035,trim);
-        bar(x,1.035,-.022,length+.04,.07,.155,frame);
-        bar(x,.965,-.022,length,.09,.13,light);
-        if(p.premium&&pendant)for(const d of [-.19,.19]){
-          bar(x+d,1.06,-.022,.014,.24,.014,trim);bar(x+d,.91,-.022,.083,.15,.083,light);
-        }
-      }
       if(p.floor>=2)bar(n/2+(side?.07:0),1.22,-.09,n+(side?-.09:.19),.045,.27,trim);
       if(p.floor>=3)bar(n/2+(side?.08:0),1.263,-.09,n+(side?-.11:.21),.035,.28,frame);
       if(p.premium){

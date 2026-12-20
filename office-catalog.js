@@ -221,8 +221,10 @@ window.OfficeCatalog=(()=>{
  function partition({type,g,m,B,steel,dark,stone,oak,trim,gold}){
   const w=m.footprint.w,glass=type.startsWith('glass'),door=type.endsWith('door'),entry=type==='entrance_door';
   const half=OfficeContacts.DOOR_HALF;
-  for(const s of [-1,1])B(s*(w/2-.016),.6,0,.032,1.2,.075,dark);
-  B(0,1.17,0,w,.06,.088,steel);
+  if(!entry){
+   for(const s of [-1,1])B(s*(w/2-.016),.6,0,.032,1.2,.075,dark);
+   B(0,1.17,0,w,.06,.088,steel);
+  }
   if(!door){
    B(0,.044,0,w-.064,.088,.072,dark);
    if(glass){
@@ -236,16 +238,17 @@ window.OfficeCatalog=(()=>{
    }
    return;
   }
-  for(const s of [-1,1])B(s*(half+.08),.57,0,.16,1.14,.083,entry?dark:steel);
-  B(0,1.057,0,.7,.167,.077,dark);B(0,1.055,0,.47,.026,.087,entry?gold:trim);
   if(entry){
+   // Keep the frame below the 1.08 m wall opening and use a single header.
+   for(const s of [-1,1])B(s*(half+.08),.535,0,.16,1.07,.083,dark);
+   B(0,1.022,0,.68,.052,.08,dark);
    const sliders=[];
    for(const s of [-1,1]){
     const slider=new THREE.Group(),panel=OfficeModels.batch(slider);
     slider.position.set(s*half/2,0,.056);g.add(slider);sliders.push(slider);
-    glassPane(slider,0,.48,half,.96);
-    for(const y of [.042,.51,.925])panel.box(0,y,0,half,.046,.03,gold);
-    panel.box(-s*.158,.48,0,.023,.96,.04,steel);panel.finish();
+    const pane=glassPane(slider,0,.49,half-.012,.962);pane.name="EntranceClearPane";
+    panel.box(0,.026,0,half-.012,.032,.03,dark);
+    panel.box(-s*.133,.49,0,.022,.18,.04,steel);panel.finish();
    }
    let t=0;
    g.userData.updateDoor=(open,dt)=>{
@@ -254,6 +257,8 @@ window.OfficeCatalog=(()=>{
    };
    return;
   }
+  for(const s of [-1,1])B(s*(half+.08),.57,0,.16,1.14,.083,steel);
+  B(0,1.057,0,.7,.167,.077,dark);B(0,1.055,0,.47,.026,.087,trim);
   const pivot=new THREE.Group(),leaf=OfficeModels.batch(pivot);
   pivot.position.x=-half;pivot.userData.isAnimatedDoor=true;g.add(pivot);
   if(glass)glassPane(pivot,half,.49,.656,.938);
