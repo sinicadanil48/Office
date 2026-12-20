@@ -270,3 +270,44 @@ test("fixed exterior employees batch only compatible rigid pieces and keep the l
   const instance=new THREE.Matrix4();batch.getMatrixAt(1,instance);
   assert.ok(Math.abs(instance.elements[12]-.14)<1e-6);
 });
+
+test("stationary city compaction preserves shadow casters and restores full coarse batches on the first flight frame", () => {
+  const priorDocument=globalThis.document;
+  const ctx=new Proxy({}, {get(target,key){return target[key]||(()=>new Proxy({},{get:()=>()=>{}}));}});
+  globalThis.document={createElement(){return {getContext(){return ctx}};}};
+  try{
+    require("../city-blocks");require("../city-life");require("../city-light");require("../city-environment");
+    const roadZ=6.4, properties=require("../city-properties");
+    const district=globalThis.OfficeCityEnvironment.create(THREE,{mode:"shared",citySiteSize:6.3,siteWidth:17.8,siteDepth:15.1,
+      siteCenterZ:2,roadZ,roadWidth:3.7,siteTop:0,activePlotWidth:6.3,activePlotDepth:6.3,activePlotCenterZ:0,mobile:true,properties});
+    district.group.updateMatrixWorld(true);
+    const windows=district.group.getObjectByName("CityBuildingWindows_VisibleCells");
+    const roofs=district.group.getObjectByName("CityBuildingRoofs").children;
+    const shadows=roofs.map(mesh=>mesh.count);
+    let reduced=true;
+    const camera=new THREE.PerspectiveCamera(52,1,.25,160);
+    const orbit=globalThis.OfficeCityCamera.create(new EventTarget(),camera,{roadZ},1,
+      {propertySites:district.propertySites,pick(){},onPreset(){},reduced:()=>reduced});
+    const snapshot=()=>Array.from(windows.instanceMatrix.array.subarray(0,windows.count*16));
+    const setHome=(time)=>{
+      reduced=true;orbit.select("home",time);orbit.update(390,844,time);
+      district.prepareRender(camera,orbit.version(),time);
+    };
+    const flight=(time)=>{
+      reduced=false;orbit.select("park",time);orbit.update(390,844,time+440);
+      district.prepareRender(camera,orbit.version(),time+440);
+    };
+    setHome(0);const homeFull=snapshot();
+    flight(100);const flightFull=snapshot();
+    setHome(1200);
+    for(let i=0;i<100;i++)district.prepareRender(camera,orbit.version(),1800+i);
+    assert.ok(snapshot().length<homeFull.length*.87,"Substantial individually invisible windows are removed");
+    assert.deepEqual(roofs.map(mesh=>mesh.count),shadows,"Off-screen static shadow casters are never trimmed");
+    const version=windows.instanceMatrix.version;
+    for(let i=0;i<5;i++)district.prepareRender(camera,orbit.version(),2000+i);
+    assert.equal(windows.instanceMatrix.version,version,"Stationary culling finishes rather than uploading every frame");
+    flight(2100);
+    assert.deepEqual(snapshot(),flightFull,"The first moving frame restores every coarse instance before changing the view");
+    orbit.dispose();
+  }finally{globalThis.document=priorDocument;}
+});
