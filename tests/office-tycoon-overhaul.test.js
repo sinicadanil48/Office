@@ -50,3 +50,31 @@ assert.ok(battle.includes("decorateRoof(THREE,roofProfile,architectureSkin,4.5,0
 assert.ok(pkg.scripts.lint.includes("office-tycoon-overhaul.js"), "The package lint command must parse the new interface module");
 assert.ok(ci.includes("node --check office-tycoon-overhaul.js") && ci.includes("node tests/office-tycoon-overhaul.test.js"), "CI must parse and regression-test the new interface module");
 console.log("Office Tycoon overhaul: navigation, business windows, employee specializations, progression, medals and shared tower architecture passed");
+
+// Exercise the real one-second branch updater without a browser or wall-clock wait.
+{
+ const vm=require("node:vm"),prefix="function businessBranchTick(){";
+ const tickSource=html.slice(html.indexOf(prefix),html.indexOf("window.OfficeBusinessActions={",html.indexOf(prefix)));
+ let now=1000,renders=0,open=true;
+ const state={businessBonus:{branchOps:{
+  media:{finishAt:3500},trade:{finishAt:5500},invest:{finishAt:7500}
+ }}};
+ const clocks=Object.fromEntries(["media","trade","invest"].map(k=>[k,{textContent:"initial"}]));
+ const claims=Object.fromEntries(Object.keys(clocks).map(k=>[k,{disabled:true}]));
+ const panel={closest:()=>open,querySelector(selector){
+  const k=Object.keys(clocks).find(k=>selector.includes(k));
+  return selector.startsWith("[data-branch-seconds")?clocks[k]:claims[k];
+ }};
+ const tick=vm.runInNewContext(tickSource+";businessBranchTick",{state,Date:{now:()=>now},$:()=>panel,businessBranchRender(){
+  renders++;
+  for(const k of Object.keys(clocks))claims[k].disabled=state.businessBonus.branchOps[k].finishAt>now;
+ }});
+ tick();assert.equal(clocks.media.textContent,"3 сек.");assert.equal(clocks.trade.textContent,"5 сек.");
+ open=false;now=2800;tick();assert.equal(clocks.media.textContent,"3 сек.");
+ open=true;tick();assert.equal(clocks.media.textContent,"1 сек.");
+ now=3500;tick();assert.equal(renders,1);assert.equal(claims.media.disabled,false);
+ tick();assert.equal(renders,1);assert.equal(clocks.media.textContent,"0 сек.");
+ now=5500;tick();assert.equal(renders,2);assert.equal(claims.trade.disabled,false);
+ now=7500;tick();assert.equal(renders,3);assert.equal(claims.invest.disabled,false);
+ assert.ok(!js.includes('call("officeTrainCompanyStaff"'),"Only the quick-panel delegate may dispatch a training click");
+}

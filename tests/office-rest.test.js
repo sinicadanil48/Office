@@ -32,13 +32,13 @@ function fixture(layout){
  };
  const services=layout.filter(o=>!["desk","sysadmin","itdev","reception","manager"].includes(o.type)).map(group);
  const find=type=>services.find(g=>g.userData.object.type===type);
- const worker=(o,register=false)=>{
+ const worker=(o,register=false,owner=o,slot="worker")=>{
   const g=group(o),a=global.OfficeContacts.models[o.type].seats[0]||global.OfficeContacts.models[o.type].stand,rig=new THREE.Group();
   g.userData.seatLocalPos=new THREE.Vector3(a.x,a.y,a.z);g.userData.seatLocalRotY=a.facing;g.userData.character=rig;
   rig.position.copy(g.userData.seatLocalPos);rig.rotation.y=a.facing;
   rig.userData.state="sit";rig.userData.update=()=>{};g.add(rig);
   scene.updateMatrixWorld(true);
-  if(register)return station(rig,g,o);
+  if(register)return station(rig,g,o,null,true,owner,slot);
   const c=new Controller({character:rig,deskGroup:g,scene,getCoffeeMachineGroup:()=>find("coffee"),getNeedMachineGroup:find});
   c.timer=130;roles.set(o,c);return c;
  };
@@ -133,4 +133,50 @@ test("two installed appliances share demand before forming a queue",()=>{
  assert.equal(b.queueForCoffee(f.find("coffee")),true);
  assert.notEqual(a._appliance.ticket.machine,b._appliance.ticket.machine);
  assert.ok(OfficeRest.first(a._appliance.ticket)&&OfficeRest.first(b._appliance.ticket));
+});
+
+test("finished coffee restores 24 energy once, not when claimed or interrupted",()=>{
+ const employee=make("a","desk",1,2),coffee=make("machine","coffee",4,4);
+ const f=fixture([employee,coffee]),c=f.worker(employee);
+ c.energy=34;
+ assert.equal(c.queueForCoffee(f.find("coffee")),true);
+ for(let i=0;i<800&&c.phase!=="drinking";i++)f.step([c]);
+ assert.equal(c.phase,"drinking");
+ assert.equal(c.energy,34);
+ for(let i=0;i<130;i++)f.step([c]);
+ assert.equal(c.energy,58);
+ assert.equal(employee.employeeSim.energy,58);
+ const f2=fixture([employee,coffee]),d=f2.worker(employee);d.energy=86;
+ assert.equal(d.queueForCoffee(f2.find("coffee")),true);
+ for(let i=0;i<800&&d.phase!=="drinking";i++)f2.step([d]);
+ assert.equal(d.phase,"drinking");
+ d.forceDock();f2.step([d]);
+ assert.ok(d.energy<=86);
+ assert.equal(OfficeRest.load(coffee),0);
+});
+test("individual specialists restore needs after floor rebuild and save round trip",()=>{
+ const reception=make("front","reception",2,2);
+ const f=fixture([reception]),one=f.worker(reception,true,reception,"reception:0"),two=f.worker(reception,true,reception,"reception:1");
+ Object.assign(one,{energy:57,mood:63,stress:48,relations:{other:-8}});
+ Object.assign(two,{energy:82,mood:90,stress:9});
+ f.step([one,two],.25);
+ const before=[one,two].map(c=>[c.energy,c.mood,c.stress]);
+ one.dispose();two.dispose();
+ const restored=JSON.parse(JSON.stringify(reception)),f2=fixture([restored]);
+ const first=f2.worker(restored,true,restored,"reception:0"),second=f2.worker(restored,true,restored,"reception:1");
+ assert.deepEqual([first,second].map(c=>[c.energy,c.mood,c.stress]),before);
+ assert.equal(first.relations.other,-8);
+ assert.equal(second.relations.other,undefined);
+ assert.equal(restored.employeeSim,undefined,"specialists do not overwrite the office income inputs");
+});
+test("a layout rebuild releases coffee and seat reservations before capturing employee phase",()=>{
+ const employee=make("a","desk",1,2),coffee=make("c","coffee",4,4);
+ const f=fixture([employee,coffee]),c=f.worker(employee);
+ assert.equal(c.queueForCoffee(f.find("coffee")),true);
+ const wrapper=html.slice(html.indexOf("const officePreserveWrapper=function()"),html.indexOf("const employees=new Map();",html.indexOf("const officePreserveWrapper=function()")));
+ const clear=vm.runInNewContext(wrapper+"};officePreserveWrapper;",{currentLayout:()=>[employee,coffee],threeOfficeControllers:new Map([[employee,c]]),sysadminControllers:new Map()});
+ clear();
+ assert.equal(OfficeRest.load(coffee),0);
+ assert.equal(c.phase,"working");
+ assert.equal(c.character.parent,c.deskGroup);
 });

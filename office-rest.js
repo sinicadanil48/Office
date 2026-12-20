@@ -33,7 +33,7 @@
   t.queue.conflictAt=now+35000;
   for(const [a,b] of [[actor,prev],[prev,actor]]){
    a.stress=clamp(a.stress+7);a.mood=clamp(a.mood-8);a.conflictCooldown=45;
-   const key=(!b.stationHome&&b.object?.id)||b._navActorId||b.object?.id||b.object?.type;
+   const key=(!b.stationHome&&b.object?.id)||b._restRelationId||b._navActorId||b.object?.id||b.object?.type;
    const relationships=a.relations??(a.relations={});
    if(key)relationships[key]=clamp((Number(relationships[key])||0)-8,-50,100);
   }
@@ -62,5 +62,20 @@
   actor.mood=clamp(actor.mood+bonus.mood);
   actor.stress=clamp(actor.stress-bonus.stress);
  }
- return {POSES,join,load,current,first,leave,stress,claimSeat,ownsSeat,freeSeat,loungeSet,restEffect,applyRest};
+ // Animation and reservations are scene-local; needs belong to the saved worker.
+ const STATS=["energy","hunger","thirst","mood","stress","social","socialCooldown","conflictCooldown"];
+ function stationState(owner,slot){
+  const sim=owner?.restStates?.[slot];
+  if(!sim||typeof sim!=="object")return {};
+  return {...sim,relations:{...sim.relations}};
+ }
+ function saveStationState(owner,slot,actor){
+  if(!owner)return;
+  if(!owner.restStates||typeof owner.restStates!=="object"||Array.isArray(owner.restStates))owner.restStates={};
+  const sim=owner.restStates[slot]??(owner.restStates[slot]={});
+  for(const key of STATS)if(Number.isFinite(actor[key]))sim[key]=actor[key];
+  sim.relations=actor.relations;
+ }
+ const coffeeEnergy=24;
+ return {POSES,join,load,current,first,leave,stress,claimSeat,ownsSeat,freeSeat,loungeSet,restEffect,applyRest,stationState,saveStationState,coffeeEnergy};
 });

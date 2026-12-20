@@ -160,7 +160,7 @@ body.office-main-floor-active:not(.tower-overview-active) #app{background:transp
 <script src="./city-environment.js?v=20261218-skyline-v2-neighborhoods-culling-cached-shadows"></script>
 <script src="./GridSystem.js?v=office-access-4"></script>
 <script src="./office-navigation.js?v=rest-queues1"></script>
-<script src="./office-rest.js?v=1"></script>
+<script src="./office-rest.js?v=2-needs"></script>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.152.2/build/three.module.js"}}</script>
 <style>
 #towerOverviewOpen{position:fixed;z-index:18;right:10px;top:calc(184px + env(safe-area-inset-top));padding:10px 12px;border-radius:12px;border:1px solid #6f8aa7;background:rgba(17,31,49,.92);color:#eaf4ff;font-size:11px;font-weight:900;box-shadow:0 8px 24px #0006;backdrop-filter:blur(12px)}
@@ -1157,7 +1157,7 @@ body.tower-overview-active #threeRoom{z-index:40!important;display:block!importa
 
 <div class="shop-categories" id="shopCategories"><button class="shop-category active" data-category="personnel">👥 Персонал</button><button class="shop-category" data-category="itbranch">💻 IT и техника</button><button class="shop-category" data-category="security">🛡 Безопасность</button><button class="shop-category" data-category="rooms">🤝 Переговоры</button><button class="shop-category" data-category="partitions">🚪 Перегородки</button><button class="shop-category" data-category="decor">🪴 Декорации</button><button class="shop-category" data-category="food">☕ Еда и напитки</button><button class="shop-category" data-category="agency">🎬 Агентство</button><button class="shop-category" data-category="media">📣 Медиа</button><button class="shop-category" data-category="trade">📦 Торговля</button><button class="shop-category" data-category="invest">📊 Инвестиции</button></div>
 <div class="shop-items-scroll"><button class="item" data-type="itservice" data-category="itbranch"><span class="decor-emoji">🛠️</span><b>IT · Сервисный отдел</b><small>Даёт: +$7/сек и +8 престижа; открывает IT-заказы.</small><strong>$7 500</strong></button><button class="item" data-type="itdev" data-category="itbranch"><span class="decor-emoji">⌨️</span><b>IT · Разработка</b><small>Даёт: +$14/сек и +15 престижа; открывает клиентские IT-проекты.</small><strong>$12 000</strong></button><button class="item" data-type="itinfra" data-category="itbranch"><span class="decor-emoji">🖥️</span><b>IT · Инфраструктура</b><small>Даёт: +$24/сек и +22 престижа; открывает инфраструктурные контракты.</small><strong>$18 000</strong></button><button class="item" data-type="itsec" data-category="security"><span class="decor-emoji">🛡️</span><b>IT · Центр&nbsp;кибербезопасности</b><small>Даёт: +$38/сек и +30 престижа; открывает защитные IT-контракты.</small><strong>$26 000</strong></button><button class="item" data-type="agency_studio" data-category="agency"><span class="decor-emoji">🎬</span><b>Съёмочная студия · 2×1</b><small>Даёт: Нанимает продюсера и креативщика; усиливает скорость и выплаты агентских заказов.</small><strong>$13 000</strong></button><button class="item" data-type="agency_project" data-category="agency"><span class="decor-emoji">💡</span><b>Проектная зона · 2×1</b><small>Даёт: Рабочие места команды проекта; позволяют назначать специалистов на клиентские контракты.</small><strong>$8 500</strong></button><button class="item" data-type="agency_contract_hub" data-category="agency"><span class="decor-emoji">📑</span><b>Штаб крупных контрактов · 2×1</b><small>Даёт: Координирует крупные контракты, бюджет и этапы; открывает большие заказы.</small><strong>$18 000</strong></button><button class="item" data-type="media_ads" data-category="media"><span class="decor-emoji">📢</span><b>Рекламная станция</b><small>Даёт: Открывает рекламные кампании: дополнительная выручка и рост аудитории в разделе «Задания».</small><strong>$7 000</strong></button><button class="item" data-type="media_studio" data-category="media"><span class="decor-emoji">🎬</span><b>Контент-студия</b><small>Даёт: Открывает производство контента и отдельные медиа-награды в разделе «Задания».</small><strong>$13 000</strong></button><button class="item" data-type="trade_terminal" data-category="trade"><span class="decor-emoji">📈</span><b>Торговый терминал</b><small>Даёт: Открывает торговые операции; доход зависит от вложенного капитала и результата сделки.</small><strong>$9 000</strong></button><button class="item" data-type="invest_terminal" data-category="invest"><span class="decor-emoji">📊</span><b>Инвестиционный терминал</b><small>Даёт: Открывает инвестиционные операции и портфель; прибыль зависит от вложений и рынка.</small><strong>$10 000</strong></button><button class="item" data-type="desk" data-category="personnel"><canvas class="sprite-preview" data-sprite="desk" data-preview-type="desk" data-level="1" width="56" height="56" aria-hidden="true"></canvas><b>IT-стол · уровень 1</b><small>Даёт: +$5/сек; нанимает программиста. Доход рабочего места растёт с улучшением уровня.</small><strong>$1 000</strong><span class="desk-level-strip">L1 → L2 → L3 → L4+</span></button>
-<button class="item" data-type="coffee" data-category="food"><canvas class="sprite-preview" data-sprite="coffee" width="56" height="56" aria-hidden="true"></canvas><b>Кофемашина</b><small>Даёт: Восстанавливает энергию; повышает доход соседних IT-столов на 25%.</small><strong>$1 600</strong></button><button class="item" data-type="foodmachine" data-category="food"><span class="decor-emoji">🍱</span><b>Автомат с едой</b><small>Даёт: Восстанавливает сытость сотрудников; прямого пассивного дохода не даёт.</small><strong>$2 400</strong></button><button class="item" data-type="watercooler" data-category="food"><span class="decor-emoji">💧</span><b>Кулер с водой</b><small>Даёт: Восстанавливает гидратацию сотрудников; прямого пассивного дохода не даёт.</small><strong>$1 300</strong></button>
+<button class="item" data-type="coffee" data-category="food"><canvas class="sprite-preview" data-sprite="coffee" width="56" height="56" aria-hidden="true"></canvas><b>Кофемашина</b><small>Даёт: Восстанавливает 24 энергии после перерыва; повышает доход соседних IT-столов на 25%.</small><strong>$1 600</strong></button><button class="item" data-type="foodmachine" data-category="food"><span class="decor-emoji">🍱</span><b>Автомат с едой</b><small>Даёт: Восстанавливает сытость сотрудников; прямого пассивного дохода не даёт.</small><strong>$2 400</strong></button><button class="item" data-type="watercooler" data-category="food"><span class="decor-emoji">💧</span><b>Кулер с водой</b><small>Даёт: Восстанавливает гидратацию сотрудников; прямого пассивного дохода не даёт.</small><strong>$1 300</strong></button>
 <button class="item" data-type="wall_partition" data-category="partitions"><span class="decor-emoji">🧱</span><b>Перегородка</b><small>Даёт: Глухое зонирование офиса · комфорт +5.</small><strong>$900</strong></button><button class="item" data-type="wall_partition_small" data-category="partitions"><span class="decor-emoji">🧱</span><b>Короткая перегородка · ½ клетки</b><small>Даёт: Короткое глухое зонирование · комфорт +3.</small><strong>$550</strong></button><button class="item" data-type="glass_partition_1" data-category="partitions"><span class="decor-emoji">🪟</span><b>Панорамная перегородка · 1 клетка</b><small>Даёт: Прозрачное зонирование на ½ основной клетки; сохраняет обзор, не добавляет доход.</small><strong>$1 100</strong></button><button class="item" data-type="glass_partition_2" data-category="partitions"><span class="decor-emoji">🏢</span><b>Панорамная перегородка · 2 клетки</b><small>Даёт: Прозрачная перегородка на 1 основную клетку; не добавляет доход.</small><strong>$1 850</strong></button><button class="item" data-type="glass_wall_door" data-category="partitions"><span class="decor-emoji">🚪</span><b>Стеклянная стена с дверью</b><small>Даёт: Стеклянная перегородка с проходом; разделяет зоны, сохраняя свет и обзор.</small><strong>$1 750</strong></button>
 <button class="item" data-type="wall_door" data-category="partitions"><span class="decor-emoji">🚪</span><b>Стена с дверью</b><small>Даёт: Глухая перегородка с проходом · комфорт +5.</small><strong>$1 400</strong></button>
 <button class="item" data-type="entrance_door" data-category="partitions"><span class="decor-emoji">🚪</span><b>Входная дверь</b><small>Даёт: Оформляет проход на внешней стене; не приносит пассивный доход.</small><strong>$2 500</strong></button>
@@ -2130,9 +2130,9 @@ function businessBranchClaimTrade(){if(businessMutationBlocked())return;const b=
 function businessBranchStartInvest(stake){if(businessMutationBlocked())return;const b=businessBranchState(),p=state.developmentProgress||[];if(!p.includes("investportfolio")||!businessBranchHas("invest_terminal")){toast("Нужен узел «Портфель активов» и инвестиционный терминал");go("development");developmentSelectNode("investportfolio");return;}if(b.invest){toast("Инвестиция уже находится в портфеле");return;}stake=Math.max(500,Math.min(5000,Math.floor(Number(stake)||0)));if(state.balance<stake){toast("Недостаточно средств для инвестирования");return;}const team=businessBranchTeam("invest"),staffIds=team.map(x=>x.id),roles={investmentAnalyst:businessBranchTeamStrength(team.filter(x=>x.role==="investment_analyst")),portfolioManager:businessBranchTeamStrength(team.filter(x=>x.role==="portfolio_manager"))},outcome=window.OfficeEconomy.resolveCapitalOperation("invest",stake,roles);if(!outcome.ok)return;state.balance-=stake;b.invest={...outcome,staffIds,startedAt:Date.now(),finishAt:Date.now()+outcome.durationMs};save();updateUI();businessBranchRender();toast("Инвестиция размещена"+(team.length?" · аналитики: "+team.length:"")+" · срок 4 минуты");}
 function businessBranchClaimInvest(){if(businessMutationBlocked())return;const b=businessBranchState(),o=b.invest;if(!o||Date.now()<o.finishAt)return;companyRecordReceipt(o.payout,false);state.totalEarned=(Number(state.totalEarned)||0)+Math.max(0,Number(o.payout)-Number(o.stake));b.stats.investments++;b.stats.investProfit+=o.payout-o.stake;b.invest=null;save();syncPlayer(false);updateUI();businessBranchRender();toast((o.payout>=o.stake?"Инвестиция принесла прибыль: +":"Инвестиция с убытком: ")+money(o.payout-o.stake));haptic();}
 function businessBranchRender(){const root=$("businessBranchOps");if(!root)return;const p=state.developmentProgress||[],b=businessBranchState(),now=Date.now(),remaining=o=>Math.max(0,Math.ceil((o.finishAt-now)/1000)),s=b.stats,ma=p.includes("mediaads")&&businessBranchHas("media_ads"),ms=p.includes("mediastudio")&&businessBranchHas("media_studio"),tr=p.includes("trademarket")&&businessBranchHas("trade_terminal"),iv=p.includes("investportfolio")&&businessBranchHas("invest_terminal"),tradeTeam=businessBranchTeam("trade"),investTeam=businessBranchTeam("invest"),tradeProfile=window.OfficeEconomy.capitalOperationProfile("trade",{trader:businessBranchTeamStrength(tradeTeam.filter(x=>x.role==="trader")),riskAnalyst:businessBranchTeamStrength(tradeTeam.filter(x=>x.role==="risk_analyst"))}),investProfile=window.OfficeEconomy.capitalOperationProfile("invest",{investmentAnalyst:businessBranchTeamStrength(investTeam.filter(x=>x.role==="investment_analyst")),portfolioManager:businessBranchTeamStrength(investTeam.filter(x=>x.role==="portfolio_manager"))});const branchStaff=b.staff,staffHtml='<div class="panel"><div class="row"><h3>👥 Команда специализаций</h3><b>'+branchStaff.length+' / 6</b></div><small class="muted">Назначенные специалисты усиливают операции; опыт повышает эффективность и скорость выполнения контрактов.</small>'+BUSINESS_BRANCH_STAFF_ROLES.map(role=>{const hired=branchStaff.find(x=>x.role===role.id),unlocked=p.includes(role.requires)&&businessBranchHas(role.objectType),career=window.OfficeEconomy.employeeCareerProgress(hired?.employeeCareer||{}),salary=window.OfficeEconomy.SPECIALIST_SALARIES.branch?.[role.id]||0;return '<div class="row" style="gap:8px;margin-top:10px;padding-top:8px;border-top:1px solid #293850"><div style="min-width:0;flex:1"><b>'+role.icon+' '+role.name+'</b><div class="muted" style="font-size:10px">'+role.desc+'</div><small class="muted">'+(hired?(hired.assigned===false?"Не назначен · не усиливает операции":"Назначен на операции"):(unlocked?"Можно нанять":"🔒 Нужны узел и рабочее место"))+'</small><small class="muted">Квалификация '+career.level+'/6 · опыт повышает результат операций</small></div>'+(hired?(!career.maxed?'<button data-train-kind="branch" data-train-staff="'+hired.id+'" style="padding:7px 8px;border-radius:8px;background:#3b3440;border:1px solid #806c86;font-size:9px">Обучить</button>':'<small>МАКС. УРОВЕНЬ</small>')+'<button data-branch-staff-toggle="'+hired.id+'" style="padding:7px 9px;border-radius:8px;background:#24364e;border:1px solid #49617b;font-size:10px">'+(hired.assigned===false?"Назначить":"Снять") +'</button>':'<button data-branch-hire="'+role.id+'" class="primary" '+(!unlocked||branchStaff.length>=6||state.balance<role.cost?'disabled style="opacity:.45"' : '')+'>'+money(role.cost)+'</button>')+'</div>';}).join("")+'</div>';
-let media=b.media?'<div class="row"><b>'+b.media.title+'</b><span>'+remaining(b.media)+' сек.</span></div><button data-branch-media-claim '+(now<b.media.finishAt?'disabled style="opacity:.5"':'')+'>Забрать '+money(b.media.reward)+'</button>':(ma||ms?'<div class="row" style="flex-wrap:wrap">'+(ma?'<button data-branch-media="ads">Реклама · 105 сек.</button>':'')+(ms?'<button data-branch-media="studio">Контент · 150 сек.</button>':'')+'</div>':'<small>🔒 Требуется ветка «Медиа» и соответствующее рабочее место.</small>');
-let trade=b.trade?'<div class="row"><span>Вложено '+money(b.trade.stake)+'</span><b>'+remaining(b.trade)+' сек.</b></div><small class="muted">'+(now<b.trade.finishAt?'Итог станет известен после завершения.':'Фактический результат: '+(b.trade.change>=0?"+":"")+Math.round(b.trade.change*100)+'% · шанс на входе '+Math.round(b.trade.successChance*100)+'%')+'</small><button data-branch-trade-claim '+(now<b.trade.finishAt?'disabled style="opacity:.5"':'')+'>Закрыть'+(now<b.trade.finishAt?'':' · '+money(b.trade.payout))+'</button>':(tr?'<small>'+Math.round(tradeProfile.successChance*100)+'% шанс прибыли · прибыль +'+Math.round(tradeProfile.winMin*100)+'–'+Math.round(tradeProfile.winMax*100)+'% · риск −'+Math.round(tradeProfile.lossMin*100)+'–'+Math.round(tradeProfile.lossMax*100)+'% до защиты · ожидаемая доходность '+(tradeProfile.expectedReturn>=0?"+":"")+(tradeProfile.expectedReturn*100).toFixed(1)+'% за сделку. Аналитик снижает переменную часть риска на '+Math.round(tradeProfile.riskReduction*100)+'%. Срок 90 секунд.</small><div class="row" style="flex-wrap:wrap"><button data-branch-trade="500">$500</button><button data-branch-trade="1000">$1 000</button><button data-branch-trade="2500">$2 500</button></div>':'<small>🔒 Требуется узел «Торговые операции» и терминал.</small>');
-let invest=b.invest?'<div class="row"><span>Вложено '+money(b.invest.stake)+'</span><b>'+remaining(b.invest)+' сек.</b></div><small class="muted">'+(now<b.invest.finishAt?'Итог станет известен после завершения.':'Фактический результат: '+(b.invest.change>=0?"+":"")+Math.round(b.invest.change*100)+'% · шанс на входе '+Math.round(b.invest.successChance*100)+'%')+'</small><button data-branch-invest-claim '+(now<b.invest.finishAt?'disabled style="opacity:.5"':'')+'>Забрать'+(now<b.invest.finishAt?'':' · '+money(b.invest.payout))+'</button>':(iv?'<small>'+Math.round(investProfile.successChance*100)+'% шанс прибыли · прибыль +'+Math.round(investProfile.winMin*100)+'–'+Math.round(investProfile.winMax*100)+'% · риск −'+Math.round(investProfile.lossMin*100)+'–'+Math.round(investProfile.lossMax*100)+'% до защиты · ожидаемая доходность '+(investProfile.expectedReturn>=0?"+":"")+(investProfile.expectedReturn*100).toFixed(1)+'% за операцию. Управляющий снижает переменную часть риска на '+Math.round(investProfile.riskReduction*100)+'%. Срок 4 минуты.</small><div class="row" style="flex-wrap:wrap"><button data-branch-invest="500">$500</button><button data-branch-invest="1500">$1 500</button><button data-branch-invest="5000">$5 000</button></div>':'<small>🔒 Требуется «Портфель активов» и инвестиционный терминал.</small>');
+let media=b.media?'<div class="row"><b>'+b.media.title+'</b><span data-branch-seconds="media">'+remaining(b.media)+' сек.</span></div><button data-branch-media-claim '+(now<b.media.finishAt?'disabled style="opacity:.5"':'')+'>Забрать '+money(b.media.reward)+'</button>':(ma||ms?'<div class="row" style="flex-wrap:wrap">'+(ma?'<button data-branch-media="ads">Реклама · 105 сек.</button>':'')+(ms?'<button data-branch-media="studio">Контент · 150 сек.</button>':'')+'</div>':'<small>🔒 Требуется ветка «Медиа» и соответствующее рабочее место.</small>');
+let trade=b.trade?'<div class="row"><span>Вложено '+money(b.trade.stake)+'</span><b data-branch-seconds="trade">'+remaining(b.trade)+' сек.</b></div><small class="muted">'+(now<b.trade.finishAt?'Итог станет известен после завершения.':'Фактический результат: '+(b.trade.change>=0?"+":"")+Math.round(b.trade.change*100)+'% · шанс на входе '+Math.round(b.trade.successChance*100)+'%')+'</small><button data-branch-trade-claim '+(now<b.trade.finishAt?'disabled style="opacity:.5"':'')+'>Закрыть'+(now<b.trade.finishAt?'':' · '+money(b.trade.payout))+'</button>':(tr?'<small>'+Math.round(tradeProfile.successChance*100)+'% шанс прибыли · прибыль +'+Math.round(tradeProfile.winMin*100)+'–'+Math.round(tradeProfile.winMax*100)+'% · риск −'+Math.round(tradeProfile.lossMin*100)+'–'+Math.round(tradeProfile.lossMax*100)+'% до защиты · ожидаемая доходность '+(tradeProfile.expectedReturn>=0?"+":"")+(tradeProfile.expectedReturn*100).toFixed(1)+'% за сделку. Аналитик снижает переменную часть риска на '+Math.round(tradeProfile.riskReduction*100)+'%. Срок 90 секунд.</small><div class="row" style="flex-wrap:wrap"><button data-branch-trade="500">$500</button><button data-branch-trade="1000">$1 000</button><button data-branch-trade="2500">$2 500</button></div>':'<small>🔒 Требуется узел «Торговые операции» и терминал.</small>');
+let invest=b.invest?'<div class="row"><span>Вложено '+money(b.invest.stake)+'</span><b data-branch-seconds="invest">'+remaining(b.invest)+' сек.</b></div><small class="muted">'+(now<b.invest.finishAt?'Итог станет известен после завершения.':'Фактический результат: '+(b.invest.change>=0?"+":"")+Math.round(b.invest.change*100)+'% · шанс на входе '+Math.round(b.invest.successChance*100)+'%')+'</small><button data-branch-invest-claim '+(now<b.invest.finishAt?'disabled style="opacity:.5"':'')+'>Забрать'+(now<b.invest.finishAt?'':' · '+money(b.invest.payout))+'</button>':(iv?'<small>'+Math.round(investProfile.successChance*100)+'% шанс прибыли · прибыль +'+Math.round(investProfile.winMin*100)+'–'+Math.round(investProfile.winMax*100)+'% · риск −'+Math.round(investProfile.lossMin*100)+'–'+Math.round(investProfile.lossMax*100)+'% до защиты · ожидаемая доходность '+(investProfile.expectedReturn>=0?"+":"")+(investProfile.expectedReturn*100).toFixed(1)+'% за операцию. Управляющий снижает переменную часть риска на '+Math.round(investProfile.riskReduction*100)+'%. Срок 4 минуты.</small><div class="row" style="flex-wrap:wrap"><button data-branch-invest="500">$500</button><button data-branch-invest="1500">$1 500</button><button data-branch-invest="5000">$5 000</button></div>':'<small>🔒 Требуется «Портфель активов» и инвестиционный терминал.</small>');
 root.innerHTML='<div class="section-head"><h2>Операции специализаций</h2><span>ПРОЕКТЫ · СДЕЛКИ · КАПИТАЛ</span></div>'+staffHtml+'<div class="panel"><h3>📣 Медиа-кампании</h3><small class="muted">Запускайте рекламу или производите контент. Награда и охват после завершения.</small>'+media+'</div><div class="panel"><small>Кампаний: '+s.campaigns+' · охват: '+s.audience.toLocaleString("ru-RU")+'</small></div><div class="panel"><h3>📦 Торговые операции</h3><small class="muted">Выберите сумму сделки. Доход или убыток случаен.</small>'+trade+'</div><div class="panel"><small>Сделок: '+s.trades+' · финансовый результат: '+money(s.tradeProfit)+'</small></div><div class="panel"><h3>📊 Инвестиционный портфель</h3><small class="muted">Вложите капитал на 4 минуты. Риск и результат показаны перед операцией.</small>'+invest+'</div><div class="panel"><small>Инвестиций: '+s.investments+' · результат: '+money(s.investProfit)+'</small></div>';}
 
 function businessAgencyRoleUnlocked(role){const p=Array.isArray(state.developmentProgress)?state.developmentProgress:[];return p.includes(role.requires);}
@@ -2330,10 +2330,24 @@ function businessRenderRefresh(b){
  button.textContent=wait?"↻ Обновить ($200)":"↻ Бесплатно";
 }
 
-window.OfficeBusinessActions={businessForceRefresh,businessAccept,businessAgencyAssign,businessAgencyHire,businessClaim,businessClaimExtra,businessClaimExtra2,businessBranchStaffHire,businessBranchStaffToggle,businessBranchStartMedia,businessBranchClaimMedia,businessBranchStartTrade,businessBranchClaimTrade,businessBranchStartInvest,businessBranchClaimInvest,officeTrainCompanyStaff,officeDismissSpecialist,go,developmentSelectNode,businessSelectView};
+function businessBranchTick(){
+ const root=$("businessBranchOps");
+ if(state.viewing||!root?.closest("#officeQuickPanel.show"))return;
+ const b=state.businessBonus?.branchOps,now=Date.now();
+ for(const kind of ["media","trade","invest"]){
+  const operation=b?.[kind],clock=root.querySelector(`[data-branch-seconds="${kind}"]`);
+  if(!operation||!clock)continue;
+  const left=Math.max(0,Math.ceil((operation.finishAt-now)/1000));
+  if(!left&&root.querySelector(`[data-branch-${kind}-claim]`)?.disabled){businessBranchRender();return;}
+  const label=left+" сек.";
+  if(clock.textContent!==label)clock.textContent=label;
+ }
+}
+window.OfficeBusinessActions={businessBranchRender,businessForceRefresh,businessAccept,businessAgencyAssign,businessAgencyHire,businessClaim,businessClaimExtra,businessClaimExtra2,businessBranchStaffHire,businessBranchStaffToggle,businessBranchStartMedia,businessBranchClaimMedia,businessBranchStartTrade,businessBranchClaimTrade,businessBranchStartInvest,businessBranchClaimInvest,officeTrainCompanyStaff,officeDismissSpecialist,go,developmentSelectNode,businessSelectView};
 $("page-tasks").addEventListener("click",e=>{if(e.target.closest("#businessRefreshBtn")){businessForceRefresh();return;}const jump=e.target.closest("[data-business-jump]");if(jump){businessSelectView(jump.dataset.businessJump);return;}const btn=e.target.closest("[data-business-accept]");if(btn)businessAccept(btn.dataset.businessAccept);const assign=e.target.closest("[data-agency-assign]");if(assign)businessAgencyAssign(assign.dataset.agencyAssign,assign.dataset.staffId);const hire=e.target.closest("[data-agency-hire]");if(hire)businessAgencyHire(hire.dataset.agencyHire);const branchHire=e.target.closest("[data-branch-hire]");if(branchHire)businessBranchStaffHire(branchHire.dataset.branchHire);const branchStaffToggle=e.target.closest("[data-branch-staff-toggle]");if(branchStaffToggle)businessBranchStaffToggle(branchStaffToggle.dataset.branchStaffToggle);const bm=e.target.closest("[data-branch-media]");if(bm)businessBranchStartMedia(bm.dataset.branchMedia);if(e.target.closest("[data-branch-media-claim]"))businessBranchClaimMedia();const bt=e.target.closest("[data-branch-trade]");if(bt)businessBranchStartTrade(bt.dataset.branchTrade);if(e.target.closest("[data-branch-trade-claim]"))businessBranchClaimTrade();const bi=e.target.closest("[data-branch-invest]");if(bi)businessBranchStartInvest(bi.dataset.branchInvest);if(e.target.closest("[data-branch-invest-claim]"))businessBranchClaimInvest();if(e.target.closest("[data-open-development]")){go("development");developmentSelectNode("stage2");}if(e.target.closest("[data-open-agency-development]")){go("development");developmentSelectNode("agency");}});
 setInterval(()=>{
  if(document.hidden)return;
+ businessBranchTick();
  if($("page-tasks").classList.contains("active")){
   const next=state.businessBonus?.nextRefreshAt,b=businessEnsure();
   if(next!==b.nextRefreshAt)businessRender();
@@ -4716,31 +4730,33 @@ function officeStationBreaksRebuild(){
  const add=officeRegisterStationBreakActor;
  for(const g of threeFurnitureGroup.children){
   const o=g.userData.object;
-  if(o?.type==="reception")for(const ch of g.userData.characters||[])add(ch,g,o,()=>["receptionChat","serviceReception","toReception"].includes(officeNpcRuntime.visitor?.phase)||(g.userData.characters||[]).some(peer=>peer!==ch&&officeStationActorOnBreak(peer)));
+  if(o?.type==="reception")(g.userData.characters||[]).forEach((ch,i)=>add(ch,g,o,()=>["receptionChat","serviceReception","toReception"].includes(officeNpcRuntime.visitor?.phase)||(g.userData.characters||[]).some(peer=>peer!==ch&&officeStationActorOnBreak(peer)),true,o,"reception:"+i));
   if(o?.type==="manager")add(g.userData.character,g,o,()=>["talk","toManager"].includes(officeNpcRuntime.visitor?.phase));
-  if(o?.type==="meeting")for(const ch of g.userData.meetingAttendees||[])add(ch,g,o,()=>g.userData.meetingAttendees.some(peer=>peer!==ch&&officeStationActorOnBreak(peer)));
+  if(o?.type==="meeting")(g.userData.meetingAttendees||[]).forEach((ch,i)=>add(ch,g,o,()=>g.userData.meetingAttendees.some(peer=>peer!==ch&&officeStationActorOnBreak(peer)),true,o,"meeting:"+i));
  }
- for(const m of threeBranchStaffModels)add(m.character,m.holder,m.station);
+ for(const m of threeBranchStaffModels)add(m.character,m.holder,m.station,null,true,m.person.id?m.person:m.station,m.person.id?"worker":"operator:"+m.slot);
 }
-function officeRegisterStationBreakActor(character,home,object,blocked=null,tracked=true){
+function officeRegisterStationBreakActor(character,home,object,blocked=null,tracked=true,owner=object,slot="worker"){
   if(!character||!home||!object)return;
-  const c=new OfficeCharacterController({character,deskGroup:home,scene:threeScene,
+  const c=new OfficeCharacterController({character,deskGroup:home,scene:threeScene,initialSim:OfficeRest.stationState(owner,slot),
    getCoffeeMachineGroup:()=>threeFurnitureGroup?.children.find(g=>g.userData.object?.type==="coffee"),
    getNeedMachineGroup:type=>threeFurnitureGroup?.children.find(g=>g.userData.object?.type===type)});
   c.object=object;c._navActorId="station:"+character.id;
+  c._restOwner=owner;c._restSlot=slot;
+  c._restRelationId=owner.id?"station:"+owner.id+":"+slot:c._navActorId;
   c.stationHome={position:character.position.clone(),quaternion:character.quaternion.clone(),scale:character.scale.clone(),state:character.userData.state,blocked,step:Math.floor(Math.random()*3)};
   c.timer=95+Math.random()*110;
   if(tracked)officeStationBreakActors.set(character,c);
   return c;
 }
 class OfficeCharacterController{
- constructor({character,deskGroup,scene,getCoffeeMachineGroup,getNeedMachineGroup}){
+ constructor({character,deskGroup,scene,getCoffeeMachineGroup,getNeedMachineGroup,initialSim}){
   this.character=character;this.deskGroup=deskGroup;this.scene=scene;
   this.getCoffeeMachineGroup=getCoffeeMachineGroup;this.getNeedMachineGroup=getNeedMachineGroup;
   this.phase="working";this.timer=105+Math.random()*75;this.speed=.9;this.coffeeBoost=0;
   this.target=new THREE.Vector3();this.queuedCoffee=null;this.needType=null;
   this.object=deskGroup.userData.object||{};
-  const sim=this.object.employeeSim||{};
+  const sim=initialSim??this.object.employeeSim??{};
   this.energy=Math.max(0,Math.min(100,Number(sim.energy??100)));this.lastEncourageAt=0;this.lastTapBonus=0;
   this.hunger=Number(sim.hunger??100);this.thirst=Number(sim.thirst??100);this.mood=Number(sim.mood??100);
   this.stress=Number(sim.stress??0);this.social=Number(sim.social??0);this.relations=sim.relations||{};
@@ -4859,8 +4875,12 @@ class OfficeCharacterController{
   }
   if(this.phase==="drinking"||this.phase==="needPause"){
    if(this.timer>0)return;
-   if(type==="foodmachine")this.hunger=Math.min(100,this.hunger+62);
-   else if(!coffee)this.thirst=Math.min(100,this.thirst+72);
+   if(coffee){
+    this.energy=Math.min(100,this.energy+OfficeRest.coffeeEnergy);
+    if(this.stationHome)this.persistStationState();
+    else this.object.employeeSim={...(this.object.employeeSim||{}),energy:this.energy};
+   }else if(type==="foodmachine")this.hunger=Math.min(100,this.hunger+62);
+   else this.thirst=Math.min(100,this.thirst+72);
    this.character.userData.setHasCup?.(false);this.character.userData.setHasFood?.(false);
    if(coffee)this.startReturn();else this.startReturnNeed();return;
   }
@@ -4930,7 +4950,7 @@ class OfficeCharacterController{
   }
   if(this.phase==="loungeRest"&&this.timer>0&&OfficeRest.ownsSeat(spot.claim))return;
   if(this.phase==="loungeRest"){
-   if(OfficeRest.ownsSeat(spot.claim))OfficeRest.applyRest(this,spot.bonus);
+   if(OfficeRest.ownsSeat(spot.claim)){OfficeRest.applyRest(this,spot.bonus);if(this.stationHome)this.persistStationState();}
    main.position.y=0;this.walkNow();this.phase="loungeExiting";spot.age=0;
   }
   if(this.phase==="loungeEntering"&&!OfficeRest.ownsSeat(spot.claim)){this.walkNow();this.phase="loungeExiting";spot.age=0;}
@@ -4967,6 +4987,7 @@ class OfficeCharacterController{
   this._applianceRetry=Math.max(0,(this._applianceRetry||0)-dt);
   let nearby=[];
   if(simulationDt>0&&this.stationHome){
+   this.persistStationState();
    this.hunger=Math.max(0,this.hunger-simulationDt*.065);
    this.thirst=Math.max(0,this.thirst-simulationDt*.085);
    this.conflictCooldown-=simulationDt;
@@ -5405,7 +5426,9 @@ class OfficeCharacterController{
   if(this._seatFsm)this._seatFsm.mode="SEATED";
   this.phase="working";
  }
+ persistStationState(){OfficeRest.saveStationState(this._restOwner,this._restSlot,this);}
  dispose(){
+  this.persistStationState();
   this.resetRoute();
   this.releaseCoffee();
   getOfficeNavRuntime()?.smart?.releaseActor(this._navActorId);
@@ -5780,7 +5803,7 @@ function addBusinessBranchStaffModels(parent){
    character.userData.setClothing?.({shirt:role.color||profile[1],pants:0x202a3a,styleIndex:profile[2]});
    Object.assign(character.userData,{station:type,contact:a,lookAtTarget:a.lookAtTarget,role:role.id});
    holder.userData.isWorker=true;
-   threeBranchStaffModels.push({holder,character,person,role,station,phase:i*1.7+station.x,seated:a.y>0});
+   threeBranchStaffModels.push({holder,character,person,role,station,slot:i,phase:i*1.7+station.x,seated:a.y>0});
   });
  }
 }
@@ -5901,10 +5924,10 @@ function agencyStaffUpdate(agent,dt,time){
  if(!agent.station&&!agent.target&&!officeStationBreakActors.has(agent.character)){
   // A hired roamer can take a break from their current stop, without inventing a desk.
   const c=officeRegisterStationBreakActor(agent.character,agent.holder,
-   {id:agent.person?.id||agent._navActorId,type:"agency_roaming",x:agent.cell.x*.5,y:agent.cell.y*.5},()=>!!agent.target);
+   {id:agent.person?.id||agent._navActorId,type:"agency_roaming",x:agent.cell.x*.5,y:agent.cell.y*.5},()=>!!agent.target,true,agent.person);
   if(c)c.stationHome.roaming=true;
  }
- if(agent.docked){agent.workTimer+=dt;agent.character.userData.state=agent.character.userData.contact.y>0?(working?"work_sit":"sit"):taskPose;agent.holder.rotation.y=agent.stationRotation??agent.baseRotation;agent.character.userData.update?.(time+agent.phase);if(!officeStationBreakActors.has(agent.character))officeRegisterStationBreakActor(agent.character,agent.holder,agent.station);return;}
+ if(agent.docked){agent.workTimer+=dt;agent.character.userData.state=agent.character.userData.contact.y>0?(working?"work_sit":"sit"):taskPose;agent.holder.rotation.y=agent.stationRotation??agent.baseRotation;agent.character.userData.update?.(time+agent.phase);if(!officeStationBreakActors.has(agent.character))officeRegisterStationBreakActor(agent.character,agent.holder,agent.station,null,true,agent.person);return;}
  agent.character.userData.update?.(time+agent.phase);
  const safeDt=Math.max(.001,Math.min(.06,Number(dt)||.016));
  agent._softAgentPassTimer=Math.max(0,(agent._softAgentPassTimer||0)-safeDt);
@@ -8613,9 +8636,18 @@ function encourageWorker(o,controller){
  }
  save();updateUI();return true;
 }
+function wallHasMountedPainting(wall,layout=state.layout){
+ if(wall?.type!=="wall_partition")return false;
+ const key=wall.edgeKey||decorEdgeKey(wall.x,wall.y,Number(wall.rot)||0);
+ return !key.startsWith("outer:")&&layout.some(p=>DECOR_PAINT_TYPES.has(p.type)&&p.wallKey===key);
+}
+function warnMountedPainting(){
+ toast("Сначала переместите или продайте картину на этой стене");
+}
 function sellOfficeObject(o){
  if(state.viewing)return;
  const at=state.layout.indexOf(o);if(at<0)return;
+ if(wallHasMountedPainting(o)){warnMountedPainting();return;}
  const refund=companyObjectSellRefund(o.type),controller=threeOfficeControllers.get(o),sysCtrl=sysadminControllers.get(o);
  if(controller){controller.dispose();threeOfficeControllers.delete(o);}
  if(sysCtrl){sysCtrl.dispose(false);sysadminControllers.delete(o);}
@@ -9055,7 +9087,7 @@ function showUpgradeCard(index,slot=0,person=null,role=null){
  const baseRate=(Number(TYPES[o.type]?.base)||0)+(Number(o.baseBonus)||0);
  const objectRate=floorObjectRates(state.layout).get(o)||0;
  const mitigation=[0,5,10,15,20][Math.min(4,level)]||0;
- const desc=reception?(level===1?"1 работник на стойке · следующий уровень: 2 работника":"2 работника на стойке · максимальный уровень"):security?"Снижение финансового ущерба "+mitigation+"% · базовая защита +25%":sysadmin?"Ремонтирует IT-столы любого уровня":coffee?"Бонус: "+(25+Math.min(3,level-1)*5)+"% к доходу соседних IT-столов · энергия 45 сек":moneyRate(objectRate)+"/сек";
+ const desc=reception?(level===1?"1 работник на стойке · следующий уровень: 2 работника":"2 работника на стойке · максимальный уровень"):security?"Снижение финансового ущерба "+mitigation+"% · базовая защита +25%":sysadmin?"Ремонтирует IT-столы любого уровня":coffee?"Бонус: "+(25+Math.min(3,level-1)*5)+"% к доходу соседних IT-столов · +24 энергии после перерыва":moneyRate(objectRate)+"/сек";
  const controller=o.type==="desk"?threeOfficeControllers.get(o):null,sysadminController=o.type==="sysadmin"?sysadminControllers.get(o):null,sim=o.employeeSim||{},energy=Math.round(controller?.energy??sim.energy??100),mood=Math.round(controller?.mood??sim.mood??100),hunger=Math.round(controller?.hunger??sim.hunger??100),thirst=Math.round(controller?.thirst??sim.thirst??100),stress=Math.round(controller?.stress??sim.stress??0);
  const employeeGroup=threeFurnitureGroup?.children.find(g=>g.userData?.object===o),employeeCharacters=Array.isArray(employeeGroup?.userData?.characters)?employeeGroup.userData.characters:(employeeGroup?.userData?.character?[employeeGroup.userData.character]:(employeeGroup?.userData?.worker?[employeeGroup.userData.worker]:[]));
  const workerMeta={
@@ -9078,7 +9110,7 @@ function showUpgradeCard(index,slot=0,person=null,role=null){
   itsec:{role:"Специалист безопасности",unit:"IT · КИБЕРБЕЗОПАСНОСТЬ",icon:"🛡️",description:"Следит за защитой данных, доступами и киберугрозами."}
  };
  const objectMeta={
-  coffee:{category:"Комфорт сотрудников",description:"Зона коротких перерывов. Повышает отдачу близлежащих IT-столов и помогает восстановить энергию.",effect:"До +25% к доходу соседних рабочих мест",tip:"Ставь рядом с IT-столами, соблюдая доступ к проходам."},
+  coffee:{category:"Комфорт сотрудников",description:"Зона коротких перерывов. Повышает отдачу соседних IT-столов. После чашки сотрудник получает +24 энергии.",effect:"До +25% к доходу соседних рабочих мест",tip:"Ставь рядом с IT-столами, соблюдая доступ к проходам."},
   foodmachine:{category:"Обеспечение персонала",description:"Автомат с едой. Сотрудники восстанавливают сытость, меньше устают и дольше сохраняют рабочую эффективность.",effect:"Восстанавливает сытость сотрудников этажа",tip:"Размещай рядом с рабочими зонами и комнатами отдыха."},
   watercooler:{category:"Обеспечение персонала",description:"Пункт питьевой воды. Поддерживает гидратацию сотрудников и снижает потери производительности.",effect:"Восстанавливает воду и помогает снижать стресс",tip:"Распределяй по большим этажам, чтобы работникам не приходилось далеко идти."},
   server:{category:"IT-инфраструктура",description:"Сервер усиливает производительность близлежащих компьютеров и поддерживает корпоративные сервисы.",effect:"До +15% к соседним IT-столам",tip:"Ставь в центре нескольких рабочих мест."},
@@ -9406,6 +9438,7 @@ function beginBuildPreview(type){if(type==="entrance_door"&&state.entranceDoorSi
 }
 function beginMovePreview(index){
  const o=state.layout[index];if(!o||state.viewing)return;
+ if(wallHasMountedPainting(o)){warnMountedPainting();return;}
  const activeController=threeOfficeControllers.get(o);if(activeController)activeController.forceDock();
  moveMode=false;$("moveBtn").classList.remove("active");state.sellMode=false;state.selected=null;closeShop();
  if(threePreviewGroup){threeRoot.remove(threePreviewGroup);disposeThreeTree(threePreviewGroup);}
@@ -9425,6 +9458,7 @@ function beginMovePreview(index){
 function commitOfficeMove(p){
  const obj=p.movingObject;
  if(!state.layout.includes(obj))return false;
+ if(wallHasMountedPainting(obj)){warnMountedPainting();return false;}
  for(const c of threeOfficeControllers.values()){
   if(c.object===obj||c.queuedCoffee?.userData?.object===obj||c._navGoalObject===obj||c.socialPartner===obj){
    c.forceDock();c._navGoalObject=null;c.socialPartner=null;
@@ -12246,7 +12280,7 @@ class SysadminRepairController{
   }
   const broken=this.chooseBroken();if(activeIncident?.sysadminRepairRequested&&(this.phase==="return"||this.phase==="idle")&&this.startIncidentVisit(activeIncident,"repair"))return;if(this.phase==="idle"){const incident=activeIncident;if(incident?.staffSupport==="sysadmin"&&this.startIncidentVisit(incident,incident.sysadminRepairRequested?"repair":"diagnose"))return;if(broken){if(this.startRepair(broken))return;return;}if(this.character.parent!==this.deskGroup||this.character.userData.state!=="sit")this.dockAtSeat();this._tryStaffBreak(dt,time);return;}if(this.phase==="toDesk"){if(!this.route.length){this.retryTimer+=dt;if(this.retryTimer>=.45&&this.routeFailures<5){this.retryTimer=0;this.routeTo(this.target,this.targetDesk?[this.targetDesk]:[]);}if(this.routeFailures>=5){if(this.targetDesk)this.failedDeskUntil.set(sysadminDeskKey(this.targetDesk),Date.now()+8000);this.targetDesk=null;this.returnToSeat();return;}}if(!this.targetDesk||!currentLayout().includes(this.targetDesk)||!sysadminIsBroken(this.targetDesk)){this.targetDesk=null;this.returnToSeat();return;}if(this.move(dt)){const wp=this.character.position,dg=threeFurnitureGroup?.children.find(g=>g.userData.object===this.targetDesk),deskWorld=dg?.getWorldPosition(new THREE.Vector3()),deskLocal=deskWorld?this.worldToSceneTarget(new THREE.Vector3(deskWorld.x,0,deskWorld.z)):null;if(!deskWorld||!deskLocal||Math.hypot(wp.x-this.target.x,wp.z-this.target.z)>.32||!sysadminHasRepairLineOfSight({x:wp.x,z:wp.z},deskLocal)){this.failedDeskUntil.set(sysadminDeskKey(this.targetDesk),Date.now()+12000);this.targetDesk=null;this.returnToSeat();return;}this.character.userData.state="repair";this.character.userData.setRepairingTool?.(true);this.timer=this._repairRemainingAfterRepath??this.careerWorkDuration(4);this._repairRemainingAfterRepath=null;this.phase="repair";}else if(this.routeFailures>4||this.progressTimer>4.5){this.failedDeskUntil.set(sysadminDeskKey(this.targetDesk),Date.now()+8000);this.targetDesk=null;this.returnToSeat();}return;}if(this.phase==="repair"){const dg=threeFurnitureGroup?.children.find(g=>g.userData.object===this.targetDesk),dw=dg?.getWorldPosition(new THREE.Vector3()),dl=dw?this.worldToSceneTarget(new THREE.Vector3(dw.x,0,dw.z)):null;if(dl){const faceX=dl.x-this.character.position.x,faceZ=dl.z-this.character.position.z;if(Math.hypot(faceX,faceZ)>.001){const desired=Math.atan2(faceX,faceZ),delta=Math.atan2(Math.sin(desired-this.character.rotation.y),Math.cos(desired-this.character.rotation.y));this.character.rotation.y+=delta*Math.min(1,Math.max(0,dt)*9);}}if(!this.targetDesk||!currentLayout().includes(this.targetDesk)||!sysadminIsBroken(this.targetDesk)||!dl||Math.hypot(this.character.position.x-this.target.x,this.character.position.z-this.target.z)>.32||!sysadminHasRepairLineOfSight({x:this.character.position.x,z:this.character.position.z},dl)){this.character.userData.setRepairingTool?.(false);this.targetDesk=null;const n=this.chooseBroken();if(n&&this.startRepair(n))return;this.returnToSeat();return;}this.timer-=dt;if(this.timer<=0){sysadminSetBroken(this.targetDesk,false);sysadminNotify("КОМПЬЮТЕР ВОССТАНОВЛЕН · Сисадмин завершил ремонт.",true);this.character.userData.setRepairingTool?.(false);this.targetDesk=null;const next=this.chooseBroken();if(next&&this.startRepair(next))return;this.returnToSeat();}return;}if(this.phase==="return"){if(this._seatFsm.mode==="RETURN_APPROACH"&&!this.route.length){this.retryTimer+=dt;if(this.retryTimer>=.5)this.returnToSeat();}if(this.move(dt))this.dockAtSeat();return;}if(this.phase.startsWith("coffee"))this.returnToSeat();}
  forceDock(){if(this.phase==="staffBreak")this._restGuide?.forceDock();this.dockAtSeat();}
- dispose(preserveIncident=false){this._restGuide?.resetRoute();getOfficeNavRuntime()?.smart?.releaseActor(this._navActorId);if(!preserveIncident&&this.incidentTask?.sysadminRepairRequested)officeIncidentSysadminRepairFailed(this.incidentTask);this.releaseIncidentClaim();if(this.character?.parent!==this.deskGroup)this.character.parent?.remove(this.character);}
+ dispose(preserveIncident=false){this._restGuide?.persistStationState();this._restGuide?.resetRoute();this._restGuide?.releaseCoffee();getOfficeNavRuntime()?.smart?.releaseActor(this._navActorId);if(!preserveIncident&&this.incidentTask?.sysadminRepairRequested)officeIncidentSysadminRepairFailed(this.incidentTask);this.releaseIncidentClaim();if(this.character?.parent!==this.deskGroup)this.character.parent?.remove(this.character);}
 }
 const _sysadminLocalSave=localSave;
 localSave=function(){_sysadminLocalSave();sysadminPersist();};
@@ -12293,6 +12327,9 @@ rebuildThreeScene=function(){
  }
  const officePreserveWrapper=function(){
   const activeObjects=new Set(currentLayout());
+  // Tickets and seats refer to old scene meshes, so stop these visits before capturing rigs.
+  for(const c of threeOfficeControllers.values())if(c._appliance||c._restSpot)c.forceDock();
+  for(const c of sysadminControllers.values())if(c.phase==="staffBreak"){c._restGuide?.persistStationState();c.forceDock();}
   // Walking actors can be parented directly to the scene. Retire actors from the previous floor before rebuilding.
   threeOfficeControllers.forEach((controller,object)=>{if(activeObjects.has(object))return;const actor=controller.character;if(actor?.parent===threeScene){threeScene.remove(actor);disposeThreeTree(actor);}threeOfficeControllers.delete(object);});
   const employees=new Map();threeOfficeControllers.forEach((c,o)=>employees.set(o,captureController(c)));
@@ -13610,7 +13647,7 @@ body.floor-scene-transition #threeRoom{filter:blur(1.1px) brightness(1.14);opaci
 #page-tasks .business-summary-grid b{font-size:11px}
 @media(max-width:360px){#page-tasks .business-summary-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}.business-payroll-breakdown{display:block;color:#8199ad;font-size:7px;line-height:1.3;margin-top:3px}
 </style>
-<script src="./office-tycoon-overhaul.js?v=20261220-desk"></script>
+<script src="./office-tycoon-overhaul.js?v=20261220-ops-timer"></script>
 
 <style id="office-left-nav-business-contracts-and-staff-v1">
 /* The employee roster scrolls independently so its summary and agency hiring remain accessible. */
