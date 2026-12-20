@@ -3,7 +3,74 @@ window.OfficeBoard = (() => {
  const byId=id=>document.getElementById(id);
  const date=value=>new Date(value).toLocaleDateString("ru-RU",{day:"2-digit",month:"short",year:"numeric"});
  const crown='<svg viewBox="0 0 40 32" width="32" height="26" aria-hidden="true"><path fill="currentColor" d="M2 5l10 9L20 1l8 13 10-9-5 20H7zm6 23h24v3H8z"/></svg>';
- function attach({ads,tg,player,playerId,ownerHint=false,active,onChange}){
+ // A previous verification may paint the palette early, but never fills ads.member.
+ const appearanceKey="office_board_appearance_v1",appearanceWait=1800,cachedAppearanceWait=8500;
+ let boot=null;
+ function account(tg){
+  try{
+   const user=JSON.parse(new URLSearchParams(tg?.initData||"").get("user")||"null");
+   return Number.isSafeInteger(user?.id)&&user.id>0?String(user.id):"";
+  }catch{return "";}
+ }
+ function cache(record){
+  try{
+   if(record)localStorage.setItem(appearanceKey,JSON.stringify(record));
+   else localStorage.removeItem(appearanceKey);
+  }catch{}
+ }
+ function priorAppearance(id){
+  if(!id)return 0;
+  try{
+   const saved=JSON.parse(localStorage.getItem(appearanceKey)||"null");
+   if(saved?.id===id&&Number.isFinite(saved.until)&&saved.until>Date.now())return saved.until;
+   if(saved)cache(null);
+  }catch{cache(null);}
+  return 0;
+ }
+ function firstPaint(){
+  if(!boot||!document.body)return;
+  const {id,tg,ads}=boot,current=account(tg)===id;
+  const pending=current&&boot.preview&&!!id&&boot.canPreview();
+  const cached=pending&&boot.until>Date.now();
+  const verified=current&&(boot.attached?boot.applied:!!ads.member);
+  document.body.classList.toggle("bp-active",verified||cached);
+  const cover=byId("boardStartupCover");if(cover)cover.hidden=!pending||!!cached||verified;
+ }
+ function remember(){
+  if(!boot?.settled||!boot.id)return;
+  if(account(boot.tg)!==boot.id){cache(null);return;}
+  const member=boot.ads.member;
+  const until=member?Math.min(Date.parse(member.until),Date.now()+member.deadline-performance.now()):0;
+  cache(until>Date.now()?{id:boot.id,until}:null);
+ }
+ function endPreview(){
+  if(!boot)return;
+  boot.preview=false;clearTimeout(boot.timer);firstPaint();
+ }
+ function start(tg,ads){
+  if(boot||!tg?.initData||!ads)return;
+  const id=account(tg),until=priorAppearance(id);
+  boot={id,until,tg,ads,preview:true,settled:false,attached:false,applied:false,canPreview:()=>true};
+  boot.timer=setTimeout(()=>{
+   if(boot.until&&boot.until<=Date.now())cache(null);
+   endPreview();
+  },until?Math.min(cachedAppearanceWait,Math.max(0,until-Date.now())):appearanceWait);
+  boot.ready=ads.refresh(tg.initData).finally(()=>{
+   boot.settled=true;remember();
+   // An attached view updates its visual state and VIP models from the verified value.
+   if(boot.attached)boot.sync();
+   endPreview();
+  });
+  const recheck=()=>{
+   if(account(tg)!==id){if(id)cache(null);endPreview();}
+   else if(boot.preview&&boot.until&&boot.until<=Date.now()){cache(null);endPreview();}
+  };
+  window.addEventListener("pageshow",recheck);
+  window.addEventListener("focus",recheck);
+  window.addEventListener("storage",event=>{if(event.key===appearanceKey||event.key===null)endPreview();});
+  window.addEventListener("office-ads",remember);
+ }
+ function attach({ads,tg,player,playerId,ownerHint=false,active,canPreview=()=>true,onChange}){
   const button=byId("boardOpen"),card=byId("boardCard");
   button.innerHTML=crown+"<span>BOARD</span>";
   card.innerHTML=`
@@ -127,6 +194,7 @@ window.OfficeBoard = (() => {
   }
   const observer=new MutationObserver(badges);
   for(const id of ["leaderboard","officeEndgameClan"])if(byId(id))observer.observe(byId(id),{childList:true,subtree:true});
+  let applied=false,expiryTimer;
   function sync(){
    if(paying)return;
    if(pendingUntil!==null&&ads.member&&pendingUntil!==ads.member.until){
@@ -134,16 +202,19 @@ window.OfficeBoard = (() => {
     reveal().finally(()=>{paying=false;sync();});return;
    }
    const enabled=active();
-   if(document.body.classList.contains("bp-active")!==enabled){
-    document.body.classList.toggle("bp-active",enabled);onChange();
-   }
+   if(boot){boot.applied=enabled;firstPaint();}
+   else document.body.classList.toggle("bp-active",enabled);
+   if(applied!==enabled){applied=enabled;onChange();}
+   clearTimeout(expiryTimer);
+   if(enabled&&ads.member)expiryTimer=setTimeout(()=>{remember();sync();},Math.min(2147483647,Math.max(1,ads.member.deadline-performance.now()+1)));
    if(card.open)paint();
    badges();
   }
+  if(boot){boot.attached=true;boot.sync=sync;boot.canPreview=canPreview;}
   window.addEventListener("board-status",sync);
   window.addEventListener("office-ads",sync);
   setInterval(()=>{if(!document.hidden){sync();if(tg?.initData&&!ads.busy)ads.refresh();}},60000);
   sync();
  }
- return {attach};
+ return {attach,start,firstPaint,get startupReady(){return boot?.ready;}};
 })();
