@@ -38,12 +38,12 @@ test("a same-account verified appearance is painted first; membership stays fals
  assert.ok(app.classes.has("bp-active"));
  assert.equal(app.cover.hidden,true);
  assert.equal(app.ads.member,null);
- app.advance(1100);
+ app.advance(3300);
  assert.ok(app.classes.has("bp-active"));
  await app.answer(true);
  assert.ok(app.classes.has("bp-active"));
  assert.equal(app.cover.hidden,true);
- assert.deepEqual(app.stored(),{id:"100",until:16100});
+ assert.deepEqual(app.stored(),{id:"100",until:18300});
 });
 test("a live revocation removes the cached palette and its record",async()=>{
  const app=fixture({saved:{id:"100",until:18000}});
@@ -76,9 +76,18 @@ test("cold verification can reveal either palette directly before the startup de
 });
 test("cached appearance expires even while the live reply is delayed; switching accounts drops it immediately",()=>{
  let app=fixture({saved:{id:"100",until:10400}});
- app.advance(400);assert.equal(app.classes.has("bp-active"),false);assert.equal(app.cover.hidden,true);
+ app.advance(400);assert.equal(app.classes.has("bp-active"),false);assert.equal(app.cover.hidden,true);assert.equal(app.stored(),null);
  app=fixture({saved:{id:"100",until:16000}});
  app.tg.initData=initData(200);app.event("focus");
  assert.equal(app.classes.has("bp-active"),false);
  assert.equal(app.stored(),null);
+});
+test("a cached appearance has a bounded fallback even if the request never finishes",()=>{
+ const app=fixture({saved:{id:"100",until:90000}});
+ app.advance(8000);
+ assert.ok(app.classes.has("bp-active"));
+ assert.equal(app.ads.member,null);
+ app.advance(500);
+ assert.equal(app.classes.has("bp-active"),false);
+ assert.equal(app.cover.hidden,true);
 });

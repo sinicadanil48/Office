@@ -4,7 +4,7 @@ window.OfficeBoard = (() => {
  const date=value=>new Date(value).toLocaleDateString("ru-RU",{day:"2-digit",month:"short",year:"numeric"});
  const crown='<svg viewBox="0 0 40 32" width="32" height="26" aria-hidden="true"><path fill="currentColor" d="M2 5l10 9L20 1l8 13 10-9-5 20H7zm6 23h24v3H8z"/></svg>';
  // A previous verification may paint the palette early, but never fills ads.member.
- const appearanceKey="office_board_appearance_v1",appearanceWait=1800;
+ const appearanceKey="office_board_appearance_v1",appearanceWait=1800,cachedAppearanceWait=8500;
  let boot=null;
  function account(tg){
   try{
@@ -32,7 +32,7 @@ window.OfficeBoard = (() => {
   const {id,tg,ads}=boot,current=account(tg)===id;
   const pending=current&&boot.preview&&!!id&&boot.canPreview();
   const cached=pending&&boot.until>Date.now();
-  const verified=boot.attached?boot.applied:current&&!!ads.member;
+  const verified=current&&(boot.attached?boot.applied:!!ads.member);
   document.body.classList.toggle("bp-active",verified||cached);
   const cover=byId("boardStartupCover");if(cover)cover.hidden=!pending||!!cached||verified;
  }
@@ -51,7 +51,10 @@ window.OfficeBoard = (() => {
   if(boot||!tg?.initData||!ads)return;
   const id=account(tg),until=priorAppearance(id);
   boot={id,until,tg,ads,preview:true,settled:false,attached:false,applied:false,canPreview:()=>true};
-  boot.timer=setTimeout(endPreview,until?Math.min(appearanceWait,Math.max(0,until-Date.now())):appearanceWait);
+  boot.timer=setTimeout(()=>{
+   if(boot.until&&boot.until<=Date.now())cache(null);
+   endPreview();
+  },until?Math.min(cachedAppearanceWait,Math.max(0,until-Date.now())):appearanceWait);
   boot.ready=ads.refresh(tg.initData).finally(()=>{
    boot.settled=true;remember();
    // An attached view updates its visual state and VIP models from the verified value.
