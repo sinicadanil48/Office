@@ -16,6 +16,7 @@
   if(queue.tickets.length>=4||queue.tickets.some(t=>t.actor===actor))return null;
   const ticket={machine,actor,queue,wait:0};queue.tickets.push(ticket);return ticket;
  }
+ const load=machine=>{const q=appliances.get(machine);return q?.position===footprintKey(machine)?q.tickets.length:0;};
  const current=t=>!!t&&appliances.get(t.machine)===t.queue&&t.queue.position===footprintKey(t.machine)&&t.queue.tickets.includes(t);
  const first=t=>current(t)&&t.queue.tickets[0]===t;
  function leave(t){if(!t)return;const a=t.queue.tickets,i=a.indexOf(t);if(i>=0)a.splice(i,1);}
@@ -32,7 +33,7 @@
   t.queue.conflictAt=now+35000;
   for(const [a,b] of [[actor,prev],[prev,actor]]){
    a.stress=clamp(a.stress+7);a.mood=clamp(a.mood-8);a.conflictCooldown=45;
-   const key=b._navActorId||(b.object?.id||b.object?.type);
+   const key=(!b.stationHome&&b.object?.id)||b._navActorId||b.object?.id||b.object?.type;
    const relationships=a.relations??(a.relations={});
    if(key)relationships[key]=clamp((Number(relationships[key])||0)-8,-50,100);
   }
@@ -61,5 +62,5 @@
   actor.mood=clamp(actor.mood+bonus.mood);
   actor.stress=clamp(actor.stress-bonus.stress);
  }
- return {POSES,join,current,first,leave,stress,claimSeat,ownsSeat,freeSeat,loungeSet,restEffect,applyRest};
+ return {POSES,join,load,current,first,leave,stress,claimSeat,ownsSeat,freeSeat,loungeSet,restEffect,applyRest};
 });

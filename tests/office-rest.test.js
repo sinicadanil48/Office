@@ -125,3 +125,12 @@ test("sysadmin yields their break to repair and walks back along the lounge exit
  assert.ok(path.has("loungeRest")&&path.has("loungeExiting")&&path.has("loungeReturning"),[...path].join(","));
  assert.equal(admin.phase,"toDesk");assert.equal(admin.character.parent,admin.deskGroup);
 });
+test("two installed appliances share demand before forming a queue",()=>{
+ const a0=make("a","desk",1,2),b0=make("b","desk",3,2);
+ const f=fixture([a0,b0,make("near","coffee",4,4),make("spare","coffee",5,6)]);
+ const a=f.worker(a0),b=f.worker(b0);
+ assert.equal(a.queueForCoffee(f.find("coffee")),true);
+ assert.equal(b.queueForCoffee(f.find("coffee")),true);
+ assert.notEqual(a._appliance.ticket.machine,b._appliance.ticket.machine);
+ assert.ok(OfficeRest.first(a._appliance.ticket)&&OfficeRest.first(b._appliance.ticket));
+});

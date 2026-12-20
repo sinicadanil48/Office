@@ -4809,20 +4809,27 @@ class OfficeCharacterController{
   return claimed;
  }
  _startAppliance(machine,type){
-  if(!machine?.userData?.object||this._applianceRetry>0)return false;
+  if(this._applianceRetry>0)return false;
+  const rooms=threeFurnitureGroup?.children||[];
+  const eligible=rooms.filter(g=>g.visible&&g.userData.object?.type===type);
+  if(machine?.userData?.object&&!eligible.includes(machine))eligible.push(machine);
+  if(!eligible.length)return false;
   this.resetRoute();
-  const here=officeActorWorldPos(this.character);
-  const from=this._deskApproachWorld()||here;
-  const ticket=OfficeRest.join(machine.userData.object,this);
-  if(!ticket||!this._serviceApproach(ticket,from)){
-   OfficeRest.leave(ticket);this._applianceRetry=3+Math.random()*2;return false;
+  const here=officeActorWorldPos(this.character),from=this._deskApproachWorld()||here;
+  const ranked=eligible.map(model=>({
+   model,queue:OfficeRest.load(model.userData.object),dist:model.getWorldPosition(new THREE.Vector3()).distanceTo(from)
+  })).sort((a,b)=>a.queue-b.queue||a.dist-b.dist);
+  for(const {model} of ranked){
+   const ticket=OfficeRest.join(model.userData.object,this);if(!ticket)continue;
+   if(!this._serviceApproach(ticket,from)){OfficeRest.leave(ticket);continue;}
+   this._appliance={ticket,type,machine:model,waitApproach:!OfficeRest.first(ticket)};this._applianceTime=0;
+   if(type==="coffee")this.queuedCoffee=model;else this.needType=type;
+   this._beginChairExit();this.walkNow();
+   this.character.userData.setHasCup?.(false);
+   this.phase=type==="coffee"?"to_coffee":"needTo";
+   return true;
   }
-  this._appliance={ticket,type,machine,waitApproach:!OfficeRest.first(ticket)};this._applianceTime=0;
-  if(type==="coffee")this.queuedCoffee=machine;else this.needType=type;
-  this._beginChairExit();this.walkNow();
-  this.character.userData.setHasCup?.(false);
-  this.phase=type==="coffee"?"to_coffee":"needTo";
-  return true;
+  this._applianceRetry=3+Math.random()*2;return false;
  }
  queueForCoffee(coffee){return this._startAppliance(coffee,"coffee");}
  _advanceAppliance(dt,simulationDt){
