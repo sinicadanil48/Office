@@ -94,3 +94,14 @@ test("exhausted advertising is hidden while ordinary repair remains available",(
  assert.equal(nodes.repairCoachStatus.hidden,true);
  assert.equal(nodes.repairCoachManual.hidden,false);
 });
+
+test("repair strip keeps the actions and close control in the same row",()=>{
+ const panel=source('<div id="officeRepairCoach"','<script src="./office-tutorial-tour');
+ assert.ok(panel.indexOf('id="repairCoachManual"')<panel.indexOf('id="officeRepairCoachClose"'));
+ assert.match(panel,/aria-describedby="officeRepairCoachCopy"/);
+ const strip=source("/* A single docked strip","/* Keep the income penalty");
+ assert.match(strip,/top:auto!important/);
+ assert.match(strip,/var\(--office-repair-bottom,0px\)/);
+ assert.match(strip,/display:flex!important;align-items:center;width:min\(520px,100%\)/);
+ assert.match(strip,/min-height:44px/);
+});

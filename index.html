@@ -13252,10 +13252,11 @@ body.office-intro-playing #officeGrowthCinematic{display:block!important;visibil
 }
 </style>
 <div id="officeRepairCoach" aria-live="polite" aria-atomic="true">
- <section class="repair-coach-card" aria-label="ТРЕБУЕТСЯ РЕМОНТ КОМПЬЮТЕРА">
-  <div class="repair-coach-heading"><span class="repair-coach-indicator"></span><b>Нужен ремонт ПК</b><button type="button" id="officeRepairCoachClose" aria-label="Скрыть уведомление">×</button></div>
+ <section class="repair-coach-card" aria-label="ТРЕБУЕТСЯ РЕМОНТ КОМПЬЮТЕРА" aria-describedby="officeRepairCoachCopy">
+  <div class="repair-coach-heading"><span class="repair-coach-indicator" aria-hidden="true"></span><b>Нужен ремонт ПК</b></div>
   <p id="officeRepairCoachCopy">Нажми на красный ключ над сломанным компьютером или на сам стол.</p>
   <div class="repair-coach-actions"><button type="button" id="repairCoachManual" hidden>Починить ПК</button><button type="button" id="repairCoachAd" data-reward="repair" hidden>Все ПК за рекламу</button></div>
+  <button type="button" id="officeRepairCoachClose" aria-label="Скрыть уведомление">×</button>
   <small id="repairCoachStatus" role="status" hidden></small>
  </section>
 </div>
@@ -14555,13 +14556,36 @@ body:has(.nav-more-menu.show) #officeQuickActions{
   outline:2px solid var(--repair-text);outline-offset:-2px;
  }
 }
-/* Keep a single action row. The ad button carries its own loading/error text. */
-#officeRepairCoach .repair-coach-card{padding:5px 7px!important}
-#officeRepairCoach .repair-coach-heading{padding-right:34px!important}
-#officeRepairCoach p{margin:1px 0 0!important;line-height:1.14!important}
-#officeRepairCoach .repair-coach-actions{margin-top:3px}
-#officeRepairCoach .repair-coach-actions button{margin:0;min-height:44px;padding:3px 4px;line-height:1.12}
-#officeRepairCoach #repairCoachStatus{position:absolute;width:1px;height:1px;padding:0;margin:0!important;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+/* A single docked strip keeps the middle of the playable scene unobstructed. */
+@layer officeTheme {
+ body.office-main-floor-active #officeRepairCoach{
+  top:auto!important;
+  bottom:max(calc(112px + env(safe-area-inset-bottom,0px)),var(--office-repair-bottom,0px))!important;
+ }
+ #officeRepairCoach .repair-coach-card{
+  display:flex!important;align-items:center;width:min(520px,100%)!important;
+  min-height:48px;gap:4px;padding:1px 3px 1px 7px!important;overflow:visible;
+ }
+ #officeRepairCoach .repair-coach-heading{flex:1 1 0;gap:4px!important;padding-right:0!important}
+ #officeRepairCoach .repair-coach-heading b{line-height:1.13!important}
+ #officeRepairCoach #officeRepairCoachClose{
+  flex:0 0 44px;width:44px;min-width:44px;height:44px;
+  padding:0;border:1px solid transparent!important;border-radius:8px;
+  background:transparent!important;font-size:16px;cursor:pointer;touch-action:manipulation;
+ }
+}
+#officeRepairCoach .repair-coach-actions{flex:0 1 57%;flex-wrap:nowrap;gap:4px;margin:0;min-width:0}
+#officeRepairCoach .repair-coach-actions:has(button[hidden]){flex-basis:42%}
+#officeRepairCoach .repair-coach-actions:has(> button[hidden] + button[hidden]){display:none}
+#officeRepairCoach .repair-coach-actions button{
+ flex:1 1 0;min-width:0;margin:0;min-height:44px;padding:2px 3px;
+ font-size:10px;overflow-wrap:anywhere;line-height:1.12;
+}
+/* Keep the income penalty and ad announcements accessible without an extra row. */
+#officeRepairCoach #officeRepairCoachCopy,#officeRepairCoach #repairCoachStatus{
+ position:absolute;width:1px;height:1px;padding:0!important;margin:0!important;
+ overflow:hidden;clip-path:inset(50%);white-space:nowrap;pointer-events:none;
+}
 #officeRepairCoach [hidden],#offlineModal [hidden]{display:none!important}
 #offlineCancelAd{min-height:44px;margin-top:6px;color:#e5edf8}
 #offlineAdStatus{display:block;color:#aabed2;margin-top:7px;line-height:1.35}
