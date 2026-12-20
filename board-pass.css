@@ -38,13 +38,6 @@ body.office-main-floor-active:not(.office-guest-readonly):not(.tower-overview-ac
 .bp-member b:first-of-type::after{content:"BOARD";margin-left:5px}
 .bp-member b:first-of-type,html body.bp-active #topHud #hudPlayer{color:#ffdc91!important;text-shadow:0 0 9px #edb35560}
 .bp-member .rank,.bp-member .eg-flag{border:1px solid #e6bd77!important;background:#241e19!important;color:#f8d48c!important;border-radius:12px}
-body.bp-active{--office-glass:linear-gradient(130deg,#2c2925,#141518);--office-border:1px solid #b58e50}
-html body.bp-active #topHud,html body.bp-active #floorActions,html body.bp-active .panel,body.bp-active #dealPanel,
-body.bp-active #shop,body.bp-active #upgradeCard,body.bp-active .bottom-nav{
- background:linear-gradient(130deg,#2c2925f7,#141518fa)!important;border-color:#ad8952!important}
-html body.bp-active #topHud .hud-stats .stat,html body.bp-active #officeQuickActions button,
-html body.bp-active #floorActions button:not(#dealTap){background:#342e26!important;color:#f3d9a8!important;border-color:#987846!important}
-body.bp-active #topHud .hud-brand{display:grid!important;grid-template-columns:30px minmax(0,1fr);align-items:center;column-gap:6px}
 #boardAvatar{grid-area:1/1/3/2}
 #boardLabel{grid-area:1/2;justify-self:start}
 body.bp-active #hudPlayer{grid-area:2/2}

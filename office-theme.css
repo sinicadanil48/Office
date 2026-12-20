@@ -1,0 +1,120 @@
+/* One palette for DOM surfaces. Existing component-specific colours remain
+   as standard-theme fallbacks while legacy selectors are migrated. */
+:root {
+  --ui-bg:#091321;
+  --ui-surface:#101f30;
+  --ui-card:#142537;
+  --ui-control:#24455c;
+  --ui-border:#496983;
+  --ui-text:#eaf2f8;
+  --ui-muted:#b4cad8;
+  --ui-accent:#78ded0;
+  --ui-highlight:#a0f4e3;
+  --ui-soft:#193d47;
+  --ui-ink:#07352f;
+  --ui-track:#0b1929;
+  --ui-glass:linear-gradient(145deg,#163247f7,#0b192bf7);
+  --ui-shadow:0 6px 19px #102f4630;
+}
+body.bp-active {
+  --ui-bg:#101012;
+  --ui-surface:#19191c;
+  --ui-card:#232326;
+  --ui-control:#302d29;
+  --ui-border:#896b40;
+  --ui-text:#fff8e9;
+  --ui-muted:#d1c6b5;
+  --ui-accent:#d4af37;
+  --ui-highlight:#f6d58d;
+  --ui-soft:#403321;
+  --ui-ink:#21190c;
+  --ui-track:#100f0e;
+  --ui-glass:linear-gradient(135deg,#2c2926fc,#161618fc 82%);
+  --ui-shadow:0 7px 22px #0005,inset 0 1px #ffdf9812;
+  --ui-primary:linear-gradient(110deg,var(--ui-highlight),var(--ui-accent));
+  --office-glass:var(--ui-glass);
+  --office-border:1px solid var(--ui-border);
+  --office-surface:var(--ui-surface);
+  --office-surface-raised:var(--ui-card);
+  --office-line:var(--ui-border);
+  --office-cyan:var(--ui-highlight);
+  --office-gold:var(--ui-highlight);
+  --office-nav-ink:var(--ui-text);
+  --office-nav-muted:var(--ui-muted);
+  --office-nav-gold:var(--ui-accent);
+  --office-nav-teal:var(--ui-highlight);
+  --office-nav-line:var(--ui-border);
+  --office-nav-shadow:var(--ui-shadow);
+  color-scheme:dark;
+  accent-color:var(--ui-accent);
+}
+/* Important rules in a named layer outrank the unlayered, often ID-heavy
+   overrides in the legacy stylesheets, including styles loaded at runtime. */
+@layer officeTheme {
+  .hud-brand::before { content:none!important }
+  .hud-brand { padding-left:0!important }
+  .hud-title { display:block; white-space:nowrap; overflow:hidden; text-overflow:ellipsis }
+  .office-main-floor-active .hud-title { display:none }
+  .bp-active .hud-brand {
+    display:grid!important;
+    grid-template-columns:30px minmax(0,1fr)!important;
+    align-items:center;
+    column-gap:6px;
+  }
+  .bp-active .hud-title { display:none }
+  /* office-scene-hud's ResizeObserver includes Telegram insets and a gap. */
+  body:not(.office-main-floor-active) .modal-page { top:var(--office-row)!important }
+  body:not(.office-main-floor-active) #topHud { top:calc(7px + var(--office-top))!important }
+  :where(.bp-active) :is(#topHud,.bottom-nav,#floorActions,#officeQuickActions,.elevator-shell,#navMoreMenu) {
+    background:var(--ui-glass)!important;
+    border-color:var(--ui-border)!important;
+    box-shadow:var(--ui-shadow)!important;
+    color:var(--ui-text)!important;
+  }
+  :where(.bp-active) :is(#hudStats .stat,#hudSynergyLine span,#hudFloor,#directorGoal,#officeTools,#officeZoom,#boardOpen,#buildingFloorSwitcher button,#officeQuickActions button,#floorActions button,.nav-more-link,#devButton) {
+    background:var(--ui-control)!important;
+    border-color:var(--ui-border)!important;
+    color:var(--ui-highlight)!important;
+    box-shadow:var(--ui-shadow)!important;
+  }
+  :where(.bp-active) :is(#hudStats small,#hudSynergyLine,.hud-brand,.goal-copy,.nav-more-link small) {
+    color:var(--ui-muted)!important;
+  }
+  :where(.bp-active) :is(#hudStats b,#hudSynergyLine b,#hudPlayer,#officeLift svg,#officeZoom svg,#officeQuickActions svg,.nav-more-link b,.goal-copy b) {
+    color:var(--ui-highlight)!important;
+  }
+  :where(.bp-active) .nav-btn {
+    background:transparent!important;
+    color:var(--ui-muted)!important;
+    border-color:transparent!important;
+    box-shadow:none!important;
+  }
+  :where(.bp-active) :is(.nav-btn.active,.nav-btn[aria-expanded=true],#officeFloors .active,#officeTools[aria-expanded=true],#officeZoom[aria-pressed=true]) {
+    color:var(--ui-highlight)!important;
+    background:var(--ui-soft)!important;
+    border-color:var(--ui-accent)!important;
+  }
+  :where(.bp-active) .nav-btn .ni { background:none!important; color:inherit!important; box-shadow:none!important }
+  :where(.bp-active) :is(.nav-btn svg,#floorActions button :is(small,strong,svg)) { color:inherit!important }
+  :where(.bp-active) :is(#floorActions #dealTap,#floorActions #openShop,.goal-progress i,#dealEnergy) {
+    background:var(--ui-primary)!important; color:var(--ui-ink)!important;
+    text-shadow:none!important;
+  }
+  :where(.bp-active) :is(.goal-progress,#dealTap i) { background:var(--ui-track)!important }
+}
+@layer officeTheme {
+  #officePageCoach {
+    top:auto!important;
+    bottom:calc(var(--office-bottom) + 100px);
+    max-height:35dvh;
+    overflow:auto;
+  }
+  .office-main-floor-active #officePageCoach { bottom:var(--office-toast-bottom,170px) }
+  .bp-active #officePageCoach {
+    background:var(--ui-glass); border-color:var(--ui-border); box-shadow:var(--ui-shadow);
+  }
+  .bp-active #officePageCoach button { background:var(--ui-control); color:var(--ui-text); border-color:var(--ui-border) }
+  .bp-active .page-coach-copy { color:var(--ui-muted)!important }
+  .bp-active :is(.page-coach-copy b,#hudStats strong) { color:var(--ui-highlight)!important }
+  .bp-active .nav-btn.active::before { background:var(--ui-accent)!important; box-shadow:none!important }
+}

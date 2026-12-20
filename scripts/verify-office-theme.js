@@ -1,0 +1,59 @@
+// Optional integration test. Install Playwright and set CHROMIUM_PATH for a system browser.
+// Inject only the test functions into the local copy. No player session or backend is used.
+const {chromium}=require('playwright');
+const fs=require('node:fs');
+const path=require('node:path');
+const assert=require('node:assert/strict');
+
+
+function scenario(){
+ let member=null;
+ Object.defineProperty(ads,"member",{get:()=>member});
+ $("officeGrowthSkip").click();
+ window.showPage=page=>{go(page);stopThreeRenderLoop()};
+ window.setPass=enabled=>{
+  member=enabled?{number:42,joined:new Date(),until:new Date(Date.now()+86400000),deadline:performance.now()+86400000}:null;
+  refreshAdUI();
+ };
+ setPass(true);
+}
+async function run(){
+ const root=path.resolve(__dirname,'..');
+ const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH,args:['--enable-unsafe-swiftshader','--use-angle=swiftshader']});
+ try{
+  const page=await browser.newPage({viewport:{width:390,height:844},deviceScaleFactor:1});
+  const errors=[];
+  page.on('pageerror',e=>errors.push(e.message));
+  const html=fs.readFileSync(path.join(root,'index.html'),'utf8').replace('const $=id=>document.getElementById(id);',
+   match=>match+'\nwindow.verifyOffice='+scenario.toString()+';');
+  await page.route('**/*',route=>{
+   const url=new URL(route.request().url());
+   if(url.pathname.endsWith('/three.min.js'))return route.fulfill({contentType:'text/javascript',body:fs.readFileSync(path.join(path.dirname(require.resolve('three')),'three.min.js'),'utf8')+'\nTHREE.WebGLRenderer=class extends THREE.WebGLRenderer{constructor(...a){super(...a);this.render=()=>{}}}'});
+   if(url.origin!=='http://local.test')return route.abort();
+   if(url.pathname==='/index.html')return route.fulfill({contentType:'text/html',body:html});
+   if(!/^\/[\w.-]+\.(js|css)$/.test(url.pathname))return route.abort();
+   return route.fulfill({path:path.join(root,url.pathname)});
+  });
+  await page.goto('http://local.test/index.html',{timeout:120000,waitUntil:'domcontentloaded'});
+
+  await page.evaluate(()=>window.verifyOffice());
+  for(const name of ["tasks","office","top","settings","floor"]){
+   const info=await page.evaluate(async name=>{
+    showPage(name);
+    await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+    const hud=document.querySelector("#topHud");
+    const panel=document.querySelector("#page-"+name);
+    return {
+     name,bottom:hud.getBoundingClientRect().bottom,top:panel.getBoundingClientRect().top,
+     badge:getComputedStyle(hud.querySelector(".hud-brand"),"::before").content,
+     income:getComputedStyle(document.querySelector("#income")).color
+    };
+   },name);
+   assert.equal(info.badge,"none");
+   if(name!=="floor")assert.ok(info.top>=info.bottom,JSON.stringify(info));
+   assert.equal(info.income,"rgb(246, 213, 141)");
+  }
+  assert.deepEqual(errors,[]);
+ }finally{await browser.close()}
+}
+run().catch(error=>{console.error(error);process.exitCode=1});
