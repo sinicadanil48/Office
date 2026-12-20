@@ -332,7 +332,7 @@ assert.ok(!html.includes("box(safeN*.34,wallH-.075,.12,.92,.035,.055,teal)") && 
 
 assert.ok(html.includes('src="./tower-battles.js?v=20261219-elo-v2"') && html.includes('src="./tower-battle-arena.js?v=20261214-canvas-arena-60fps"') && html.includes('id="towerBattleMode"'), "The battle engine and full-screen battle mode must load independently from the game pages");
 assert.ok(html.includes('function renderAcademy()') && html.includes('ПОШАГОВОЕ ОБУЧЕНИЕ') && html.includes('data-academy-action'), "Cabinet must expose the staged director Academy and contextual task actions");
-assert.ok(html.includes('Награда за минуту:') && html.includes('money(Math.round(finalReward/(finalDuration/60000)))'), "Business contract offers must show reward per minute for economy comparison");
+assert.ok(html.includes('За минуту <b>') && html.includes('Math.round(reward/(duration/60000))'), "Business contract offers must show reward per minute for economy comparison");
 assert.ok(html.includes('async function towerBattleStartMatchmaking(queueMode="ranked")') && html.includes('function towerBattleChooseOpponent(queueMode="ranked")') && html.includes('towerBattleTrainingRivals') && html.includes('p.mode!=="compete"') && html.includes('id="tbBattlePracticeButton"'), "Ranked matchmaking must use opted-in competitor snapshots while AI training remains a separate queue");
 assert.ok(!html.includes('id="tbSpecializations"') && !html.includes('id="tbAttackTactics"') && !html.includes('id="tbDefenseTactics"') && !html.includes('data-tactic-kind="'), "Pre-match specialization and attack/defence doctrine pickers must stay out of the compact lobby");
 assert.ok(html.includes('data-battle-skill="volley"') && html.includes('data-battle-skill="shield"') && html.includes('data-battle-skill="emp"') && html.includes("function towerBattleLiveUseSkill(ability)") && html.includes("OfficeTowerBattleRealtime"), "Players must trigger the three active skills in real time through the continuous combat engine");
@@ -660,7 +660,8 @@ assert.ok(html.includes('id="page-ipo"') && html.includes('id="officeEndgameIpo"
 assert.ok(html.includes('id="page-clan"') && html.includes('id="officeEndgameClan"') && html.includes('data-page="clan"'), "Clan management must live on its own page linked from More navigation");
 assert.ok(!html.includes('id="businessAgencyStaff"') && html.includes('data-agency-hire=') && html.includes('НАЙМ · АГЕНТСТВО'), "Agency hiring must be moved out of Business and into the corporation employee panel");
 assert.ok(html.includes('office-team.css?v=qa10') && html.includes('role="region" aria-label="Список сотрудников"'), "The corporation employee roster must have its own scroll area");
-assert.ok(html.includes('#businessOffers>.panel') && html.includes('linear-gradient(150deg,#17263b,#0b1424)'), "Business offer and contract cards must use the dark palette");
+const businessDeskCss = fs.readFileSync(path.join(__dirname, '..', 'office-business-desk.css'), 'utf8');
+assert.ok(html.includes('office-business-desk.css') && businessDeskCss.includes('.business-contract,.orderCard') && businessDeskCss.includes('background:var(--ui-card)'), "Business offer and contract cards must use the active Office palette");
 assert.ok(html.includes('data-business-jump="businessOffers"'), "Business hub must expose section navigation");
 assert.ok(!html.includes("officeExchangeRender") && !html.includes("data-ex-buy"));
 assert.ok(html.includes('stockMarket:state.stockMarket||null'), "Exchange portfolio must be included in cloud persistence");

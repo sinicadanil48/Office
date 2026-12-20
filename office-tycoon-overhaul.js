@@ -77,7 +77,7 @@
     }
     function openOffers() {
       root.OfficeBusinessActions.go("tasks");
-      offers?.scrollIntoView({block:"start"});
+      root.OfficeBusinessActions.businessSelectView("businessOffers");
     }
     root.officeOpenOffers = openOffers;
     if (offers && typeof root.MutationObserver === "function") {
