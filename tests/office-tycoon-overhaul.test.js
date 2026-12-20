@@ -20,7 +20,7 @@ assert.ok(html.includes("window.OfficeBusinessActions={")&&html.includes("office
 assert.ok(html.includes("body:not(.office-main-floor-active) #officeQuickActions")&&html.includes("body:not(.office-main-floor-active) #officeRepairCoach"), "Left quick navigation and repair guidance must be hidden whenever another tab is active");
 assert.ok(html.includes("top:calc(196px + env(safe-area-inset-top))"), "Repair guidance must sit below the compact top HUD");
 assert.ok(html.includes("min-height:130px!important")&&html.includes("grid-template-columns:42px minmax(0,1fr)!important"), "Construction item cards must use flexible text rows and never overflow their cells");
-assert.ok(css.includes(".business-tycoon-finance{")&&css.includes(".business-tycoon-finance .business-finance-grid"), "The live operating statement must remain legible on mobile");
+assert.ok(!html.includes('id="businessFinanceReadout"'), "The Tasks and Contracts page no longer shows the income-flow card");
 assert.ok(html.includes("function officeDismissSpecialist(kind,id)")&&html.includes("data-staff-dismiss-kind")&&html.includes("const severance=0;"), "Agency and branch specialists can be dismissed without recurring wage compensation");
 assert.ok(html.includes("trainingCost")&&html.includes("dismissalCost")&&html.includes("Обучить · '+money(person.trainingCost)")&&html.includes("Уволить · '+money(person.dismissalCost)"), "The employee panel must show exact training and dismissal costs before a transaction");
 assert.ok(html.includes("careerXp:career.xp")&&html.includes("careerNextXp:career.nextXp")&&html.includes("employee-quick-career-track")&&css.includes(".employee-quick-career-track"), "Every employee row must show career XP, the next level target and a visual progress track");
@@ -28,7 +28,7 @@ assert.ok(html.includes("На клиентском контракте")&&html.in
 assert.ok(html.includes("contract.finishAt)>now")&&html.includes("operation.finishAt)>now"), "A specialist cannot be dismissed while their client contract or branch operation is still running");
 assert.ok(html.includes('panel.dataset.kind=kind')&&html.includes('quickPanel.dataset.kind==="employee"'), "Background employee level-ups must refresh only the active employee panel");
 assert.ok(html.includes('filter(contract=>contract&&Number(contract.finishAt||0)>now)')&&html.includes('filter(operation=>operation&&Number(operation.finishAt||0)>now)'), "Assigned specialists earn career XP only while their project is actively running");
-assert.ok(html.includes("БЕЗ ПОСТОЯННЫХ РАСХОДОВ")&&html.includes("expensesPerSecond:0")&&html.includes("payrollPerSecond:0"), "The business statement reflects the zero-recurring-expense economy");
+assert.ok(html.includes("expensesPerSecond:0")&&html.includes("payrollPerSecond:0"), "Removing the statement does not reintroduce recurring expenses");
 assert.ok(js.includes("originalQuickOpen.apply"), "Employee quick-panel rendering must preserve the original panel behavior");
 assert.ok(js.includes('oldModePanel.hidden = true') && html.includes('id="tbPvPModeToggle"'), "The office duplicate must be hidden while the native league control remains in the battle lobby");
 assert.ok(css.includes("#hudSynergyLine span") && css.includes("#officeQuickActions button:hover"), "Compact HUD indicators and quick-action interaction states must be styled");
