@@ -12,3 +12,6 @@ verify_jwt = false
 
 [functions.board-pass]
 verify_jwt = false
+
+[functions.smart-handler]
+verify_jwt = false

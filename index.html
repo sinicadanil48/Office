@@ -3,8 +3,8 @@
 <head>
 <script src="./ads-config.js?v=66572"></script>
 <script async src="https://sad.adsgram.ai/js/sad.min.js"></script>
-<script src="./adsService.js?v=bp5"></script>
-<script src="./board-pass.js?v=5"></script>
+<script src="./adsService.js?v=bp6"></script>
+<script src="./board-pass.js?v=6"></script>
 <script src="./board-roof.js"></script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
@@ -11697,7 +11697,7 @@ officeEndgameUI=window.OfficeEndgameUI.create({
 officeClanUI=window.OfficeEndgameUI.create({
  root:$("officeEndgameClan"),mode:"clan",ipo:officeEndgameIpo,clans:officeEndgameClans,map:officeEndgameMap,services:endgameServices
 });
-window.OfficeBoard.attach({ads,tg,player,playerId,active:boardActive,onChange(){
+window.OfficeBoard.attach({ads,tg,player,playerId,ownerHint:isDevTelegramUser,active:boardActive,onChange(){
  threeScene?.traverse(node=>{if(node.userData?.rig&&node.userData.setClothing)node.userData.setClothing();});
  towerOverviewGroup?.userData.syncBoardRoof?.();
  requestThreeRender();
@@ -13649,7 +13649,7 @@ body.tower-battle-open #officeRepairCoach{display:none!important}
 
 <link rel="stylesheet" href="./office-team.css?v=qa10">
 <link rel="stylesheet" href="./office-ads.css?v=bp2">
-<link rel="stylesheet" href="./board-pass.css?v=5">
+<link rel="stylesheet" href="./board-pass.css?v=6">
 <link rel="stylesheet" href="./tower-battle.css?v=5">
 <style id="office-economy-shop-badge-v1">
 #shop .item{position:relative!important;height:auto!important;min-height:112px!important}

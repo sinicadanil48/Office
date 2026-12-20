@@ -3,7 +3,7 @@ function createAds() {
     const config = window.OfficeAdConfig;
     const block = config?.blockId || "66572";
     const endpoint = "https://lptshcqnuqfdrrffiwat.supabase.co/functions/v1/adsgram-reward";
-    let initData = "", controller, locked = false, ready = false;
+    let initData = window.Telegram?.WebApp?.initData || "", controller, locked = false, ready = false;
     let remaining = 0;
     let membership = null;
     const member = () => membership && membership.deadline > performance.now() ? membership : null;
@@ -41,6 +41,10 @@ function createAds() {
             method: "POST", headers: { "Content-Type": "application/json" }, cache: "no-store",
             body: JSON.stringify({ action, ids, initData }), signal: AbortSignal.timeout(10000)
         });
+        if (response.status === 401)
+            throw Error("Сессия истекла. Откройте игру заново из Telegram.");
+        if (response.status === 403 && action === "trial")
+            throw Error("Этот Telegram-аккаунт не имеет тестового доступа.");
         if (!response.ok)
             throw Error("Сервис Board Pass недоступен");
         return response.json();

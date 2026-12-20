@@ -4,7 +4,7 @@ const assert=require("node:assert/strict");
 async function run(){
  const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH});
  try{
-  const page=await browser.newPage({viewport:{width:390,height:844}});
+  const page=await browser.newPage({viewport:{width:320,height:480}});
   const errors=[];
   page.on("pageerror",e=>errors.push(e.message));
   await page.setContent('<button id="boardOpen"></button><i id="boardAvatar"></i><dialog id="boardCard"></dialog>');
@@ -43,15 +43,28 @@ async function run(){
    await page.evaluate(async test=>{
     boardCard.close();owner=test;paid=!test;confirmed=false;await boardOpen.onclick();
    },test);
+   if(test){
+    const bounds=await page.evaluate(()=>[bpPay.getBoundingClientRect().bottom,bpTrial.getBoundingClientRect().top,bpTrial.getBoundingClientRect().bottom,innerHeight]);
+    assert.ok(bounds[0]<=bounds[1]&&bounds[2]<=bounds[3],JSON.stringify(bounds));
+   }
    const id=test?"#bpTrial":"#bpPay";
    await page.locator(id).click();
    await page.waitForSelector("#bpReveal",{state:"attached"});
    await page.waitForSelector("#bpReveal",{state:"detached"});
    assert.equal(await page.evaluate(()=>document.body.classList.contains("bp-active")),true);
    assert.match(await page.locator("#bpSerial").textContent(),/10001/);
-   assert.equal(await page.locator("#bpTrial").count(),0);
+   assert.equal(await page.locator("#bpTrial").count(),test?1:0);
   }
   assert.equal(await page.evaluate(()=>shows),2);
+  await page.evaluate(async()=>{
+   boardCard.close();confirmed=false;owner=true;
+   const ads=window.OfficeAds;
+   await ads.refresh();
+   ads.board=async()=>{throw Error("offline")};
+   OfficeBoard.attach({ads,tg:{initData:"mock"},ownerHint:true,player:"Director",playerId:"42",active:()=>false,onChange(){}});
+   await boardOpen.onclick();
+  });
+  assert.equal(await page.locator("#bpTrial").isVisible(),true);
   assert.deepEqual(errors,[]);
   console.log("Board Pass: price, owner visibility, cancel, trial, Stars and fade passed");
  }finally{await browser.close();}

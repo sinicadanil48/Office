@@ -60,3 +60,16 @@ body.bp-active #shop del,.tc-meta del{opacity:.67;font-size:.86em}
 #bpReveal svg{width:60px;height:48px;filter:drop-shadow(0 0 16px #f4bf5266)}
 #bpReveal strong{font:500 36px Georgia,serif}
 #bpReveal span{font:700 10px Manrope,system-ui;letter-spacing:2px}
+/* Keep both actions in view even in a collapsed Telegram WebView. */
+#boardCard[open]{display:flex;flex-direction:column;box-sizing:border-box;overflow:hidden;
+ max-height:calc(min(94dvh,var(--tg-viewport-height,94dvh)) - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px))}
+#boardCard header,#bpActions{flex:none;padding:0}
+#bpContent{min-height:0;overflow:auto;overscroll-behavior:contain}
+#bpActions{border-top:1px solid #e6c68833;padding-top:10px}
+#boardCard #bpTrial{box-sizing:border-box;display:block;width:100%;min-height:44px;
+ background:#203832;color:#c5f6df;border:1px solid #64947e}
+@media(max-height:600px){
+ #boardCard{padding:10px 14px}
+ #boardCard header{margin-bottom:5px}
+ #boardCard #bpPay,#boardCard #bpTrial{padding:11px 6px}
+}

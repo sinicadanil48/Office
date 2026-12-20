@@ -3,12 +3,12 @@ window.OfficeBoard = (() => {
  const byId=id=>document.getElementById(id);
  const date=value=>new Date(value).toLocaleDateString("ru-RU",{day:"2-digit",month:"short",year:"numeric"});
  const crown='<svg viewBox="0 0 40 32" width="32" height="26" aria-hidden="true"><path fill="currentColor" d="M2 5l10 9L20 1l8 13 10-9-5 20H7zm6 23h24v3H8z"/></svg>';
- function attach({ads,tg,player,playerId,active,onChange}){
+ function attach({ads,tg,player,playerId,ownerHint=false,active,onChange}){
   const button=byId("boardOpen"),card=byId("boardCard");
   button.innerHTML=crown+"<span>BOARD</span>";
   card.innerHTML=`
    <header><span>СОВЕТ ДИРЕКТОРОВ</span><button aria-label="Закрыть" id="boardClose">×</button></header>
-   <div class="bp-face">
+   <div id="bpContent"><div class="bp-face">
     <div class="bp-line"><strong>Board Pass</strong>${crown}</div>
     <div class="bp-line bp-user"><i class="bp-avatar"></i><b></b><em>BOARD</em></div>
     <div id="bpSerial"></div><small id="bpJoined"></small>
@@ -17,9 +17,9 @@ window.OfficeBoard = (() => {
    <ul><li><b>Бонусы в один клик</b><span>Без роликов. Общий лимит — 8 за 24 часа.</span></li>
     <li><b>8 часов офлайн вместо 4</b><span>Тот же доход за час, больше времени на сбор.</span></li>
     <li><b>−10% на декор и стили башни</b><span>Скидка видна сразу в магазине.</span></li>
-    <li><b>Фирменный стиль</b><span>Золотая эмблема, форма команды, личный вертолёт и знак BOARD в рейтинге.</span></li></ul>
-   <button id="bpPay" disabled>Проверяем доступность…</button>
-   <small id="bpMessage" role="status"></small>`;
+    <li><b>Фирменный стиль</b><span>Золотая эмблема, форма команды, личный вертолёт и знак BOARD в рейтинге.</span></li></ul></div>
+   <div id="bpActions"><button id="bpPay" disabled>Проверяем доступность…</button>
+   <small id="bpMessage" role="status"></small></div>`;
   const initials=player.replace(/^@/,"").slice(0,1).toUpperCase()||"B";
   card.querySelector(".bp-user b").textContent=player;
   card.querySelector(".bp-avatar").textContent=initials;
@@ -33,7 +33,7 @@ window.OfficeBoard = (() => {
   const pay=byId("bpPay"),message=byId("bpMessage");
   const trial=document.createElement("button");
   trial.id="bpTrial";trial.type="button";trial.textContent="Активировать бесплатно · тест на 30 дней";
-  let stars=250,available=false,canTest=false,paying=false,pendingUntil=null;
+  let stars=250,available=false,canTest=ownerHint,paying=false,pendingUntil=null;
   function paint(){
    const member=ads.member;
    byId("bpSerial").textContent=member?"№ "+String(member.number).padStart(8,"0"):"ПРЕВЬЮ УЧАСТНИКА";
@@ -41,16 +41,23 @@ window.OfficeBoard = (() => {
    byId("bpExpiry").textContent=member?"До "+date(member.until)+" · осталось дней: "+Math.ceil((member.deadline-performance.now())/86400000):"30 дней · без автоматического продления";
    pay.disabled=paying||!available||!tg?.openInvoice;
    pay.textContent=paying?"Проверяем статус…":(member?"Продлить":"Купить")+" на 30 дней · "+stars+" ⭐";
-   if(canTest&&!member){trial.disabled=paying;pay.after(trial);}else trial.remove();
+   if(canTest){
+    trial.disabled=paying||!tg?.initData;
+    trial.textContent=member?"Повторить анимацию · клуб активен":"Активировать бесплатно · 30 дней";
+    if(pay.nextElementSibling!==trial)pay.after(trial);
+   }else trial.remove();
   }
   byId("boardClose").onclick=()=>card.close();
   button.onclick=async()=>{
-   message.textContent="";paint();card.showModal();
+   message.textContent="";paint();card.showModal();byId("bpContent").scrollTop=0;
    if(!tg?.initData){message.textContent="Для покупки откройте игру в Telegram.";return;}
    try{
-    const [price]=await Promise.all([ads.board("price"),ads.refresh()]);
+    // Visibility is independent of the status request. Only the authenticated RPC grants access.
+    const refresh=ads.refresh(tg.initData);
+    const price=await ads.board("price");
     stars=price.stars||250;available=price.available===true;canTest=price.canTest===true;
     if(!available)message.textContent="Покупка за Stars пока недоступна.";
+    paint();await refresh;
    }catch{message.textContent="Не удалось загрузить данные. Попробуйте позже.";}
    paint();
   };
@@ -64,7 +71,7 @@ window.OfficeBoard = (() => {
    try{
     curtain.showModal();
     if(!reduced&&curtain.animate)await curtain.animate([{opacity:0},{opacity:1}],{duration:320,easing:"ease-in",fill:"forwards"}).finished;
-    card.scrollTop=0;message.textContent="Board Pass активен";
+    byId("bpContent").scrollTop=0;message.textContent="Board Pass активен";
     paying=false;sync();
     if(!reduced&&curtain.animate)await curtain.animate([{opacity:1},{opacity:0}],{delay:520,duration:480,easing:"ease-out",fill:"forwards"}).finished;
    }finally{curtain.remove();}
@@ -79,11 +86,14 @@ window.OfficeBoard = (() => {
     else if(result==="pending"){
      pendingUntil=before;message.textContent="Ожидаем подтверждения Telegram.";
     }else message.textContent="Оплата не завершена";
-   }catch{message.textContent=free?"Не удалось подтвердить тестовую активацию.":"Не удалось подтвердить оплату.";}
+   }catch(error){message.textContent=error instanceof Error&&/[а-я]/i.test(error.message)?error.message:"Не удалось подтвердить активацию. Попробуйте ещё раз.";}
    finally{paying=false;sync();}
   }
   pay.onclick=()=>activate(false);
-  trial.onclick=()=>activate(true);
+  trial.onclick=()=>{
+   if(ads.member&&canTest&&!paying){paying=true;return reveal().finally(()=>{paying=false;sync();});}
+   return activate(true);
+  };
   const deadlines=new Map();
   let fetching=false;
   async function badges(){
