@@ -99,3 +99,29 @@ test('Distinct Three.js buildings fit their advertised dimensions and use one lo
     }
     assert.equal(signatures.size, city.CATALOG.length);
 });
+
+test('Property facades have valid light-map coordinates and consistently wound, flat-shaded triangles', () => {
+    for (const { id } of city.CATALOG) {
+        const [mesh] = city.createModel(THREE, id).children;
+        const { geometry, material } = mesh;
+        const { position, normal, uv } = geometry.attributes;
+        assert.equal(uv.count, position.count);
+        assert.ok(uv.array.every(value => value >= 0 && value <= 1), id);
+        assert.equal(geometry.groups.length, 0);
+        const [day, evening] = material.userData.lightLevels;
+        assert.ok(evening > day && day > 0);
+        const triangle = new THREE.Triangle();
+        const n = new THREE.Vector3(), vertexNormal = new THREE.Vector3();
+        for (let i = 0; i < geometry.index.count; i += 3) {
+            const indices = geometry.index.array.subarray(i, i + 3);
+            triangle.setFromAttributeAndIndices(position, ...indices);
+            triangle.getNormal(n);
+            for (const j of indices) {
+                vertexNormal.fromBufferAttribute(normal, j);
+                assert.ok(n.dot(vertexNormal) > .9999, id + ' triangle ' + i / 3);
+            }
+        }
+        geometry.dispose();
+        material.dispose();
+    }
+});
