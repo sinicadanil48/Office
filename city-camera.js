@@ -5,7 +5,7 @@
   const minDistance = 9, maxDistance = 46;
   const maxPolarAngle = Math.PI / 2 - .35;
 
-  function create(canvas, camera, site, floors, { pick, onPreset, reduced, propertySites = [] }) {
+  function create(canvas, camera, site, floors, { pick, onPreset, reduced, propertySites = [], onChange = () => {} }) {
     const garage = !floors, park = site.roadZ + 15.5;
     const height = garage ? 2.95 : floors * 2.55 + (floors >= 5 ? 2.8 : 1);
     // Span is the desired horizontal coverage in world units at the focal plane.
@@ -33,6 +33,8 @@
     };
     const position = { ...presets.home }, goal = { ...position };
     let flight = null, last = 0, lastSpan = 0, travel = false, focus = 'home';
+    let cameraVersion = 0, lastWidth = 0, lastHeight = 0, lastDistance = 0;
+    const renderedPosition = { x: NaN, y: NaN, z: NaN, yaw: NaN, pitch: NaN, span: NaN, property: NaN };
     const pointers = new Map(), controller = new AbortController();
     function stop() {
       flight = null;
@@ -54,6 +56,7 @@
         Object.assign(position, target);
         stop();
       }
+      onChange();
       return true;
     }
     function update(width, heightPx, now = performance.now()) {
@@ -73,6 +76,11 @@
         const damping = reduced() ? 1 : 1 - Math.exp(-dt * (pointers.size ? 23 : 12));
         for (const k in position) position[k] += (goal[k] - position[k]) * damping;
       }
+      let projectionChanged = width !== lastWidth || heightPx !== lastHeight;
+      for (const key in position) if (position[key] !== renderedPosition[key]) projectionChanged = true;
+      if (!projectionChanged) return lastDistance;
+      Object.assign(renderedPosition,position);
+      lastWidth = width; lastHeight = heightPx;
       const { x, y, z, yaw, pitch, span } = position;
       const aspect = width / Math.max(1, heightPx);
       const citySpan = (height + 5) * (span / presets.home.span) * (1 - .75 * clamp(z / park, 0, 1));
@@ -89,7 +97,8 @@
       camera.position.set(x + Math.sin(yaw) * radius, y + Math.sin(pitch) * distance, z + Math.cos(yaw) * radius);
       camera.lookAt(x, y, z);
       camera.updateMatrixWorld();
-      return distance;
+      cameraVersion++;
+      return lastDistance = distance;
     }
     function manual() {
       if (focus) { focus = ''; onPreset(''); }
@@ -139,6 +148,7 @@
         }
       }
       p.x = e.clientX; p.y = e.clientY;
+      onChange();
     });
     listen('pointerup', e => {
       if (pointers.delete(e.pointerId) && !travel && !pointers.size) pick(e);
@@ -149,8 +159,9 @@
       e.preventDefault();
       if (flight) stop();
       zoom(Math.exp(clamp(e.deltaY * .001, -.4, .4)));
+      onChange();
     });
-    return { select, update, dispose() { controller.abort(); pointers.clear(); } };
+    return { select, update, version: () => cameraVersion, dispose() { controller.abort(); pointers.clear(); } };
   }
   root.OfficeCityCamera = { create };
 })(globalThis);
