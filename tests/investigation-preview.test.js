@@ -1718,3 +1718,46 @@ test("Build diagnostics distinguish collisions, door and desk routes without cha
  room.mark(null);assert.equal(released,1);
  assert.equal(room.scene.getObjectByName("Placement obstruction"),undefined);
 });
+
+test("Active case gestures blend at real workstations and leave the walk and reduced-motion poses intact",()=>{
+ const steps=(r,n,dt=.05,still=false)=>{for(let i=0;i<n;i++)r.workers[0].step(dt,still);};
+ const joints=r=>{
+  const w=r.workers[0].group;
+  return ["Head","Sleeve","Leg","Shin"].flatMap(n=>w.children.filter(o=>o.name===n))
+   .flatMap(m=>[m.rotation.x,m.rotation.y,m.rotation.z]);
+ };
+ const difference=(a,b)=>Math.max(...a.map((v,i)=>Math.abs(v-b[i])));
+ for(const [type,level] of [["sysadmin",1],["security",1],["lab_forensics",2],["expert_restore",3],["ops_dispatch",4],["hq_strategist",5]]){
+  const pos={id:1,type,x:2,y:1,rot:0};
+  const idle=BranchRoom.create(T,{atmosphere:()=>({}),contacts(){}}),intent=BranchRoom.create(T,{atmosphere:()=>({}),contacts(){}});
+  idle.rebuild([pos],1,level);intent.rebuild([pos],1,level);
+  assert.equal(intent.displayAssignments(new Set([1]),1),true);
+  assert.equal(intent.displayAssignments(new Set([1]),1),false);
+  steps(idle,4);steps(intent,4);
+  assert.ok(intent.workers[0].walking());
+  assert.deepEqual(joints(idle),joints(intent),type+" assignment doesn't affect walk");
+  assert.ok(idle.workers[0].group.position.equals(intent.workers[0].group.position));
+  steps(idle,96);steps(intent,96);
+  assert.equal(intent.workers[0].walking(),false);
+  assert.ok(intent.workers[0].group.position.equals(idle.workers[0].group.position));
+  assert.ok(difference(joints(idle),joints(intent))>.12,type+" has a readable working gesture");
+  const marker=intent.workers[0].group.getObjectByName("Assigned to case");
+  const active=intent.workers[0].group.children.length;
+  assert.ok(intent.displayAssignments(new Set([1])));
+  steps(idle,9);steps(intent,9);
+  assert.equal(intent.workers[0].group.getObjectByName("Assigned to case"),marker);
+  assert.equal(intent.workers[0].group.children.length,active);
+  assert.equal(difference(joints(idle),joints(intent)),0,type+" completed stage returns to ordinary posture");
+  assert.ok(intent.displayAssignments(new Set([1]),1));
+  steps(intent,1,1,true);const still=joints(intent);
+  steps(intent,15,1,true);assert.deepEqual(joints(intent),still);
+  assert.ok(intent.displayAssignments(new Set()));
+  steps(intent,1,1,true);
+  assert.equal(marker.visible,false);assert.deepEqual(joints(intent),still);
+  intent.rebuild([],null,level===5?4:level+1);
+  assert.equal(intent.workers.length,0);
+  intent.rebuild([pos],null,level);
+  assert.ok(!intent.workers[0].group.getObjectByName("Assigned to case"));
+  assert.ok(intent.displayAssignments(new Set([1]),1),"a running stage can light the returned floor");
+ }
+});

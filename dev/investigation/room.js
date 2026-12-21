@@ -293,7 +293,7 @@
   }
   const heading=at=>at.yaw+(side===1?Math.PI:0);
   updateEnd();
-  let route=toDesk(path),next=1,clock=0,marker=null,sit=seated&&route.length===1?1:0;
+  let route=toDesk(path),next=1,clock=0,marker=null,assigned=false,intent=0,sit=seated&&route.length===1?1:0;
   group.position.copy(route[0]);group.rotation.y=heading(at);
   function update(item,grid,placementChanged){
    group.userData.item=item;
@@ -310,6 +310,7 @@
    else{route=[end.clone()];next=1;group.position.copy(end);}
   }
   function markAssignment(status){
+   assigned=status==="active";
    if(status&&!marker){
     marker=new T.Mesh(new T.RingGeometry(.39,.50,16),new T.MeshBasicMaterial({color:0xf8d78e,side:T.DoubleSide}));
     marker.rotation.x=-turn;marker.position.y=.018;marker.name="Assigned to case";group.add(marker);
@@ -340,12 +341,19 @@
     group.rotation.y=still||!seated?goal:group.rotation.y+error*Math.min(1,dt*11);
     if(seated&&!still&&Math.abs(error)<.13)sit=Math.min(1,sit+dt*2.8);
    }
+   // Blend at the desk only. Never let a case action alter a worker's route or seated position.
+   const target=assigned&&!walk&&(!seated||sit>.96)?1:0;
+   intent=still||walk?0:intent+Math.sign(target-intent)*Math.min(Math.abs(target-intent),dt*2.9);
+   const accent=intent*intent*(3-2*intent);
+   const beat=clock+phase;
    if(seated){
     const settle=sit*sit*(3-2*sit),focus=settle*(still?0:1);
     const t=clock+phase,low=.038*settle,dispatch=role==="dispatch",logistics=role==="logistician",strategy=role==="strategist";
     torso.position.y=.616-low;if(badge)badge.position.y=torso.position.y;head.position.y=1.141-low;
     head.rotation.y=focus*(dispatch?.40*Math.sin(t*1.24):logistics?.24+.29*Math.sin(t*1.38):strategy?-.27+.15*Math.sin(t*1.28):tech?.34*Math.sin(t*1.82):lead?-.19+.23*Math.sin(t*1.07):.27+.31*Math.sin(t*1.62));
     head.rotation.x=settle*(dispatch?.12:logistics?.27:strategy?.36:.28)+focus*.07*Math.sin(t*2.2);
+    head.rotation.y+=(dispatch?.31*Math.sin(t*2.1):tech?-.21*Math.sin(t*1.5):.08*Math.sin(t*2.2))*accent;
+    head.rotation.x+=(dispatch?-.06:tech?.125:.09)*accent;
     for(const {s,leg,arm,shin} of limbs){
      leg.rotation.x=walk&&!leaving?s*stride*.50:-1.42*settle;
      shin.rotation.x=walk&&!leaving?Math.max(0,-s*stride*.32):1.46*settle;
@@ -356,20 +364,44 @@
       lead?(s===-1?1.40+.125*Math.sin(t*4.6):1.18+.074*Math.sin(t*2.5)):s===1?1.27+.18*Math.sin(t*5):1.30+.09*Math.sin(t*3);
      arm.rotation.x=walk&&!leaving?-s*stride*.41:-settle*(still?1.23:reach);
      arm.rotation.z=focus*(strategy?s*.09+.06*Math.sin(t*2.1):logistics&&s===1?.10*Math.cos(t*3.6):lead&&s===-1?.12+.11*Math.cos(t*4.6):0);
+     if(accent){
+      const tap=(.5+.5*Math.sin(t*(tech?17:dispatch?6.2:3.1)+s*.9))**2;
+      if(tech){
+       arm.rotation.x+=(-.025-.14*tap)*accent;
+       arm.rotation.z+=s*.12*accent;
+      }else if(dispatch){
+       arm.rotation.x+=(-.035-(s===-1?.24:.08)*tap)*accent;
+       arm.rotation.z+=(s===-1?.15:-.07)*accent;
+      }else{
+       arm.rotation.x+=(-.047-(s===-1?.18:.10)*tap)*accent;
+       arm.rotation.z+=s*.083*tap*accent;
+      }
+     }
     }
     return;
    }
    head.rotation.y=walk?0:mapper?.44*Math.sin(clock*1.14+phase):audit?-.24+Math.sin(clock*2+phase)*.22:forensic?-.30+Math.sin(clock*1.12+phase)*.34:Math.sin(clock*1.9+phase)*(rest?.64:.13);
    head.rotation.x=walk?0:rest?-.08:.204+Math.cos(clock*3+phase)*.08;
+   if(accent){
+    head.rotation.x+=(.37+.1*Math.sin(beat*2.8)-head.rotation.x)*accent;
+    head.rotation.y+=((forensic?.32:.18)*Math.sin(beat*2)-head.rotation.y)*accent;
+   }
    for(const {s,leg,arm} of limbs){
     leg.rotation.x=walk?s*stride*.504:0;
     arm.rotation.x=walk?-s*stride*.41:rest?-.16:materials?-1.08+Math.sin(clock*3.1+phase+s)*.21:restore?-1.31+Math.sin(clock*4.8+phase+s)*.18:mapper?-1.40+s*Math.sin(clock*2.7+phase)*.32:audit?s===1?-.7+Math.sin(clock*4+phase)*.38:-1.19:forensic?-.94+s*Math.sin(clock*3.4+phase)*.33:-1.32+s*Math.sin(clock*(tech?11:5)+phase)*.128;
     arm.rotation.z=0;
     if(!walk&&!rest&&!still){
-     const beat=clock+phase;
      if(role==="search"&&s===1){const read=(1+Math.sin(beat*1.72))/2;arm.rotation.x=-1.24-.24*read;arm.rotation.z=-.11-.18*read;}
      if(forensic&&s===1){const scan=(1+Math.sin(beat*2.1))/2;arm.rotation.x=-1.24-.17*scan;arm.rotation.z=-.08-.20*scan;}
      if(restore&&s===-1){const turnPage=Math.max(0,Math.sin(beat*1.72))**4;arm.rotation.x=-1.08-.32*turnPage+.055*Math.sin(beat*2.7);arm.rotation.z=.09+.29*turnPage;}
+    }
+    if(accent){
+     const scan=(1+Math.sin(beat*(restore?3.5:forensic?2.45:3.1)))/2;
+     const main=restore?s===-1:s===1;
+     const reach=forensic?-1.31-.23*scan:role==="search"?-1.25-.27*scan:restore?-1.16-.37*scan:-1.31-.16*scan;
+     const x=main?reach:-1.20-.08*scan,cross=main?-s*(.22+.125*scan):s*.055;
+     arm.rotation.x+=(x-arm.rotation.x)*accent;
+     arm.rotation.z+=(cross-arm.rotation.z)*accent;
     }
    }
   }
