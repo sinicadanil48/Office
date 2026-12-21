@@ -1929,3 +1929,29 @@ test("Only a visited room allocates its shell, and an elevator return reuses exa
  assert.equal(all().filter(shell=>shell.visible).length,1);
  assert.equal(room.scene.getObjectByName(names[4]).geometry,upper.geometry);
 });
+
+test("Every branch decoration has a distinct, compact offline thumbnail from its actual mesh",()=>{
+ const data=require("../scripts/investigation-thumbnails.cjs")();
+ const html=require("../scripts/build-investigation-preview.cjs")();
+ const names=Object.keys(P.catalog).filter(t=>P.catalog[t].section);
+ assert.deepEqual(Object.keys(data),names);
+ assert.equal(new Set(Object.values(data)).size,names.length);
+ let bytes=0;
+ for(const image of Object.values(data)){
+  assert.match(image,/^data:image\/png;base64,/);
+  const buffer=Buffer.from(image.split(",")[1],"base64");bytes+=buffer.length;
+  assert.equal(buffer.toString("hex",0,8),"89504e470d0a1a0a");
+  assert.equal(buffer.readUInt32BE(16),112);assert.equal(buffer.readUInt32BE(20),68);
+  assert.ok(html.includes(image));assert.equal(html.split(image).length,2,"embed once, not once per room");
+  const raw=require("node:zlib").inflateSync(buffer.subarray(41,buffer.length-16));
+  const stride=112*4+1;
+  let coverage=0;
+  for(let y=0;y<68;y++){
+   let alpha=0;
+   for(let x=0;x<112;x++){alpha=(alpha+raw[y*stride+4+x*4])&255;if(alpha>127)coverage++;}
+  }
+  assert.ok(coverage>900&&coverage<5500,"visible model and padding");
+ }
+ assert.ok(bytes<14_000);
+ assert.match(html,/alt="" src="'\+thumb/,"image is decorative next to the named purchase control");
+});

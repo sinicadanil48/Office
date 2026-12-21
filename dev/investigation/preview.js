@@ -574,9 +574,11 @@ function shop(category=buildCategory){
  const estimate=!isDemo()&&target?P.cost(layout,target[0]):0;
  const quote=budgetLine(estimate);
  const cards=existing.filter(([type])=>type!==recommendation?.[0]).map(([type,item],i)=>{
-  const price=isDemo()?0:P.cost(layout,type),b=P.bounds({type});
+  const price=isDemo()?0:P.cost(layout,type),b=P.bounds({type}),thumb=branchCatalogThumbnails[type];
   return '<button class="build-card" data-action="buy:'+type+'" data-price="'+price+'" '+(price>budget?"disabled":"")+'>'+
-   '<span class="build-thumb tone-'+i+'">'+buildIcons[category]+'<small>'+b.w*2+'×'+b.h*2+'</small></span>'+
+   '<span class="build-thumb tone-'+i+(thumb?' build-model-thumb':'')+'">'+
+   (thumb?'<img alt="" src="'+thumb+'" width="112" height="68" decoding="async">':buildIcons[category])+
+   '<small>'+b.w*2+'×'+b.h*2+'</small></span>'+
    '<strong>'+item.title+'</strong><span class="build-price">'+(isDemo()?"Бесплатно":money(price)+' ₽')+'</span>'+
    (item.income?'<em>+'+money(item.income)+' ₽/с'+(!isDemo()?' · ≈ '+compactTime(P.payback(price,item.income)):'')+'</em>':(item.section?'<em>Декор · без бонуса</em>':'<em>Для бонуса планировки</em>'))+'</button>';
  }).join("");

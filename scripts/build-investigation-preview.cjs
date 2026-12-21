@@ -19,7 +19,8 @@ function build(){
   return source.slice(node.start,node.end);
  });
  const files=["tower","plan","performance","navigation","room","preview"].map(name=>read("dev/investigation/"+name+".js"));
- const code=["/*"+read("node_modules/three/LICENSE")+"*/",...libs.map(name=>read(name+".js")),...functions,...files].join("\n;\n");
+ const thumbs="const branchCatalogThumbnails=Object.freeze("+JSON.stringify(require("./investigation-thumbnails.cjs")())+");";
+ const code=["/*"+read("node_modules/three/LICENSE")+"*/",thumbs,...libs.map(name=>read(name+".js")),...functions,...files].join("\n;\n");
  if(/\b(fetch|XMLHttpRequest|WebSocket|sendBeacon|supabase|telegram)\b/i.test([...functions,...files].join("\n")))
   throw Error("Unexpected service dependency");
  return read("dev/investigation/screen.html").replace("/*STYLE*/",()=>read("dev/investigation/style.css"))
