@@ -2027,3 +2027,20 @@ test("3D reports export only scene measurements, never interrupted samples or in
  assert.match(missing,/WebGL недоступен. Замера нет/);
  assert.doesNotMatch(missing,/640 × 1280|Кадры\/с/);
 });
+
+test("Executive wall extension matches the lift's walnut panel at its exposed face",()=>{
+ const room=BranchRoom.create(T,{atmosphere:()=>({}),contacts(){}});
+ room.rebuild([],null,5);
+ room.scene.updateMatrixWorld(true);
+ const shell=room.scene.getObjectByName("Executive office shell"),colors=shell.geometry.attributes.color;
+ const colorAt=(z,y)=>{
+  const ray=new T.Raycaster(new T.Vector3(-3.9,y,z),new T.Vector3(-1,0,0));
+  const hit=ray.intersectObject(shell,false)[0];
+  assert.ok(hit);
+  return new T.Color(colors.getX(hit.face.a),colors.getY(hit.face.a),colors.getZ(hit.face.a)).getHex();
+ };
+ const actual=colorAt(3.75,1.45),neighbor=colorAt(1.50,2.71);
+ assert.equal(actual,neighbor);
+ assert.equal(actual,0x5e4936);
+ assert.equal(colorAt(3.75,.28),0x594532);
+});
