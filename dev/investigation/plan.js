@@ -13,12 +13,19 @@
   ops_logistics:{title:"Логист операций",role:"logistician",floor:4,income:2900,model:"trade_terminal",price:155000},
   hq_strategist:{title:"Стратег",role:"strategist",floor:5,income:3450,model:"ceo",price:180000},
   hq_controller:{title:"Куратор программ",role:"controller",floor:5,income:4100,model:"itsec",price:220000},
-  lounge_sofa:{title:"Диван"},plant_palm:{title:"Пальма"}
+  lounge_sofa:{title:"Диван"},plant_palm:{title:"Пальма"},
+  branch_reception:{title:"Стойка пропусков",zone:1,model:"server",price:9500,section:"comfort"},
+  branch_scanner:{title:"Лабораторный сканер",zone:2,model:"server",price:18000,section:"utility"},
+  branch_archive:{title:"Витрина образцов",zone:3,model:"bookshelf",price:26500,section:"comfort"},
+  branch_map:{title:"Стол оперативной карты",zone:4,model:"server",price:44000,section:"utility"},
+  branch_cabinet:{title:"Шкаф дирекции",zone:5,model:"bookshelf",price:62000,section:"comfort"},
+  branch_coffee:{title:"Кофейная станция",model:"bookshelf",price:11500,section:"comfort"}
  };
  const key="office.dev.investigation.47c5c9e.v1",door={x:1,z:5};
  const demoKey=key+".demo";
  const {bounds:baseBounds}=root.OfficeContacts,prices=root.OfficeEconomyConfig;
  const model=type=>catalog[type]?.model||type;
+ const availableOn=(type,level)=>{const entry=catalog[type],floor=entry?.floor||entry?.zone;return Object.hasOwn(catalog,type)&&(!floor||floor===level);};
  const bounds=o=>baseBounds({...o,type:model(o.type)});
  const grades=[null,
   {label:"I · Специалист",xp:0,income:100,speed:100},
@@ -202,7 +209,8 @@
   if(!buying&&(action!=="move"||!old))return deny("invalid");
   const type=buying?event.type:old.type;
   const item={id:buying?serial+1:id,type,x,y,rot,...(old?.career?{career:old.career}:{})};
-  if(catalog[type]?.floor&&catalog[type].floor!==level)return deny("floor");
+  if(!Object.hasOwn(catalog,type))return deny("invalid");
+  if(!availableOn(type,level))return deny("floor");
   const issue=obstruction(rest,item);
   if(issue)return {next:null,issue};
   const debit=buying&&!demo?cost(layout,type):0;
@@ -538,7 +546,7 @@
     for(const o of f.layout){
      if(o.career&&(!catalog[o.type]?.role||![1,2,3].includes(o.career.tier)||!Number.isInteger(o.career.xp)||o.career.xp<0||o.career.xp>99||!demo&&o.career.xp<grades[o.career.tier].xp))throw Error("Invalid career");
      if(!Number.isSafeInteger(o.id)||o.id<1||o.id>f.serial||seen.some(x=>x.id===o.id)||
-        catalog[o.type]?.floor&&catalog[o.type].floor!==f.level||!check(seen,o))throw Error("Invalid layout");
+        !availableOn(o.type,f.level)||!check(seen,o))throw Error("Invalid layout");
      seen.push(o);
     }
    });
@@ -889,5 +897,5 @@
    write({...saved,budget:data.budget+credit,carry:amount%1},false);return credit;
   }};
  }
- root.BranchPlan={catalog,grid,door,cost,initial,change,inspectChange,firstPlacement,check,open,bounds,key,demoKey,model,income,payroll,grades,tier,xp,promotionCost,nameFor,tuition,COURSE_MS,COURSE_XP,cashForecast,payback,nextPay,incomeDetails,baseIncome,adjustedIncome,layoutBonus,inspectLayout,distinction,upgradesCatalog,FLOORS,FLOOR_COST,TERMINAL_COST,EXPERT_COST,expansionCosts,floorRequirement,get caseEngine(){return caseEngine;}};
+ root.BranchPlan={catalog,availableOn,grid,door,cost,initial,change,inspectChange,firstPlacement,check,open,bounds,key,demoKey,model,income,payroll,grades,tier,xp,promotionCost,nameFor,tuition,COURSE_MS,COURSE_XP,cashForecast,payback,nextPay,incomeDetails,baseIncome,adjustedIncome,layoutBonus,inspectLayout,distinction,upgradesCatalog,FLOORS,FLOOR_COST,TERMINAL_COST,EXPERT_COST,expansionCosts,floorRequirement,get caseEngine(){return caseEngine;}};
 })(globalThis);

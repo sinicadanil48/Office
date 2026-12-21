@@ -1822,3 +1822,42 @@ test("Upper lift walls reach the slab edge, while the two camera-facing sides st
   }
  }
 });
+
+test("Six new non-income furnishings fit and rotate on their own floors, keeping costs and demo saves separate",()=>{
+ const types=["branch_reception","branch_scanner","branch_archive","branch_map","branch_cabinet","branch_coffee"];
+ const db=new Map(),storage={getItem:k=>db.get(k)??null,setItem:(k,v)=>db.set(k,v)};
+ const normal=P.open(storage,cases),demo=P.open(storage,cases,true);
+ const names=new Set();
+ for(const [i,type] of types.entries()){
+  const level=i<5?i+1:5,entry=P.catalog[type];
+  assert.ok(P.availableOn(type,level));assert.equal(P.availableOn(type,level===1?2:1),i===5);
+  assert.ok(entry.section);assert.equal(entry.role,undefined);
+  for(let rot=0;rot<4;rot++){
+   const event=buy(type,2,1.5,rot),before={...P.initial(),level},b=P.bounds(event);
+   const p=P.change(before,event);
+   assert.ok(p,type+" on its own floor");assert.equal(p.budget,before.budget-entry.price);
+   const item=p.layout[0],mesh=BranchRoom.fixture(T,item);
+   const box=new T.Box3().setFromObject(mesh),at=mesh.position;
+   assert.ok(names.add(mesh.name));
+   assert.ok(Number.isFinite(box.min.x));
+   assert.ok(box.min.x>=at.x-b.w-1e-4&&box.max.x<=at.x+b.w+1e-4,type+" width");
+   assert.ok(box.min.z>=at.z-b.h-1e-4&&box.max.z<=at.z+b.h+1e-4,type+" depth");
+   assert.ok(mesh.geometry.attributes.position.count/3<950,type+" mobile geometry budget");
+   assert.equal(P.income(p.layout),0);
+   assert.equal(P.change(p,{action:"sell",id:item.id}).budget,p.budget+Math.floor(entry.price*.55));
+   assert.equal(P.change({...before,level:level===1?2:1},event)!==null,i===5);
+  }
+  assert.ok(demo.selectFloor(level));
+  let event=buy(type,2,1.5);
+  event={...event,...P.firstPlacement(demo.data.floor,event)};
+  assert.ok(demo.save(P.change(demo.data.floor,event)));
+ }
+ const restored=P.open(storage,cases,true);
+ assert.equal(restored.data.budget,0);
+ assert.deepEqual(restored.data.floors.flatMap(f=>f.layout.map(o=>o.type)),types);
+ assert.ok(normal.save(P.change(normal.data.floor,buy("branch_reception",2,1.5))));
+ const ordinary=P.open(storage,cases);
+ assert.equal(ordinary.data.budget,150500);
+ assert.deepEqual(ordinary.data.floor.layout.map(o=>o.type),["branch_reception"]);
+ assert.equal(names.size,6);
+});

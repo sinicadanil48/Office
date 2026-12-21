@@ -560,8 +560,8 @@ function returnFromBuild(){
 function shop(category=buildCategory){
  const {layout,budget,level}=data.floor;
  const categories={jobs:"Команда",utility:"Техника",comfort:"Уют"};
- const kind=(type,item)=>item.role?"jobs":type==="server"?"utility":"comfort";
- const entries=Object.entries(P.catalog).filter(([,item])=>!item.floor||item.floor===level);
+ const kind=(type,item)=>item.role?"jobs":item.section||(type==="server"?"utility":"comfort");
+ const entries=Object.entries(P.catalog).filter(([type])=>P.availableOn(type,level));
  if(!categories[category])category="jobs";
  buildCategory=category;
  const existing=entries.filter(([type,item])=>kind(type,item)===category)
@@ -578,7 +578,7 @@ function shop(category=buildCategory){
   return '<button class="build-card" data-action="buy:'+type+'" data-price="'+price+'" '+(price>budget?"disabled":"")+'>'+
    '<span class="build-thumb tone-'+i+'">'+buildIcons[category]+'<small>'+b.w*2+'×'+b.h*2+'</small></span>'+
    '<strong>'+item.title+'</strong><span class="build-price">'+(isDemo()?"Бесплатно":money(price)+' ₽')+'</span>'+
-   (item.income?'<em>+'+money(item.income)+' ₽/с'+(!isDemo()?' · ≈ '+compactTime(P.payback(price,item.income)):'')+'</em>':'<em>Для бонуса планировки</em>')+'</button>';
+   (item.income?'<em>+'+money(item.income)+' ₽/с'+(!isDemo()?' · ≈ '+compactTime(P.payback(price,item.income)):'')+'</em>':(item.section?'<em>Декор · без бонуса</em>':'<em>Для бонуса планировки</em>'))+'</button>';
  }).join("");
  const featured=recommendation?(()=>{
   const [type,item]=recommendation,price=isDemo()?0:P.cost(layout,type),b=P.bounds({type});
