@@ -90,3 +90,22 @@ test("agency worker retries a blocked docking route and follows the verified ent
  for(let i=0;i<900&&!agent.docked;i++)f.step((dt,time)=>f.registry.updateAgency(agent,dt,time));
  assert.equal(agent.docked,true);assert.ok(Math.hypot(holder.position.x-seat.x,holder.position.z-seat.z)<1e-8);
 });
+
+test("employee with a permanently blocked return docks and can take another break without restarting",()=>{
+ for(const type of ["itinfra","media_studio","trade_terminal"]){
+  const office=item(type,"job",2,3),coffee=item("coffee","coffee",5,4);
+  const f=lab([office,coffee]),c=f.createWorker(office);
+  assert.equal(c.queueForCoffee(f.groups.get("coffee")),true,type);
+  for(let i=0;i<800&&c.phase!=="returning";i++)f.step((dt,time)=>c.update(dt,time));
+  assert.equal(c.phase,"returning",type);
+  const getAccess=f.rt.smart.getSeatAccessWorld,findPath=f.rt.nav.findPathWorld;
+  f.rt.smart.getSeatAccessWorld=()=>[];f.rt.nav.findPathWorld=()=>null;
+  c._seatFsm.approachWorld=null;
+  for(let i=0;i<300&&c.phase!=="working";i++)f.step((dt,time)=>c.update(dt,time));
+  assert.equal(c.phase,"working",type);
+  assert.equal(c.character.parent,c.deskGroup);
+  f.rt.smart.getSeatAccessWorld=getAccess;f.rt.nav.findPathWorld=findPath;
+  assert.equal(c.queueForCoffee(f.groups.get("coffee")),true,type);
+  c.dispose();
+ }
+});
