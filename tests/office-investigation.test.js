@@ -61,10 +61,24 @@ test("Real Office adapter gates opening, isolates payouts and keeps the branch o
  const html=fs.readFileSync(require.resolve("../index.html"),"utf8");
  const clip=(a,b)=>{const u=html.indexOf(a),v=html.indexOf(b,u);assert.ok(u>=0&&v>u);return html.slice(u,v);};
  const state={balance:1000000000,developmentProgress:["it","itservice","itdev","itinfra","itsec"],investigationBranch:null};
- const staff=[{floorId:1,object:{id:"a",type:"desk",employeeCareer:{xp:4000}}},{floorId:2,object:{id:"b",type:"itinfra",employeeCareer:{xp:7000}}}];
+ const staff=[
+  {floorId:1,object:{id:"a",type:"itservice",employeeCareer:{xp:4000}}},
+  {floorId:2,object:{id:"b",type:"itinfra",employeeCareer:{xp:7000}}},
+  {floorId:2,object:{id:"a",type:"itservice",employeeCareer:{xp:4000}}},
+  {floorId:2,object:{id:"starter",type:"desk",employeeCareer:{xp:7000}}},
+  {floorId:3,object:{id:"not-built",type:"itdev",employeeCareer:{xp:7000}}},
+  {floorId:1,object:{id:"trainee",type:"itsec",employeeCareer:{xp:3599}}}
+ ];
  const ctx={state,window:{OfficeInvestigation:api,OfficeEconomy:{employeeCareerLevel:xp=>xp>=3600?3:1}},tg:null,buildingFloors:[{id:1},{id:2},{id:5}],companyPlacedEntries:()=>staff,playerLoading:false,unverifiedSince:null,towerOverviewActive:true,updateLiveBalanceDisplay(){},save(){},haptic(){}};
  vm.runInNewContext(clip("const OFFICE_INVESTIGATION_STAGING","function normalizedCityProperties"),ctx);
  assert.equal(ctx.officeInvestigationRequirements().qualifiedStaff,2);
+ ctx.tg={initData:"production-session"};
+ assert.equal(ctx.officeInvestigationVisible(),false);
+ assert.equal(ctx.officeInvestigationAction("unlock").ok,false);
+ ctx.tg=null;
+ ctx.window.__officeCloudRestorePending=true;
+ assert.equal(ctx.officeInvestigationAction("unlock").ok,false);
+ ctx.window.__officeCloudRestorePending=false;
  state.developmentProgress.pop();
  assert.equal(ctx.officeInvestigationAction("unlock").ok,false);
  state.developmentProgress.push("itsec");

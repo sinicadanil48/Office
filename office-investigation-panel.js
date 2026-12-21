@@ -133,12 +133,12 @@
   }
   function render(){
    const state=api.normalizeState(read());
-   const savedScroll=panel.querySelector(".inv-content")?.scrollTop||0;
+   const savedScroll=panel.querySelector(".inv-office")?.scrollTop||0;
    panel.innerHTML=mode==="office"?office(state):entry(state);
    showStatus(notice);
    if(mode==="office"){
     attachScene();
-    const list=panel.querySelector(".inv-content");if(list)list.scrollTop=savedScroll;
+    const list=panel.querySelector(".inv-office");if(list)list.scrollTop=savedScroll;
    }
   }
   function step(){

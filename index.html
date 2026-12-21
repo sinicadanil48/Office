@@ -159,8 +159,8 @@ body.office-main-floor-active:not(.tower-overview-active) #app{background:transp
 <script src="./city-properties.js?v=offline-window-1"></script>
 <script src="./city-property-panel.js?v=offline-window-1"></script>
 <script src="./office-investigation.js?v=branch-staging-1"></script>
-<script src="./office-investigation-models.js?v=branch-staging-1"></script>
-<script src="./office-investigation-panel.js?v=branch-staging-1"></script>
+<script src="./office-investigation-models.js?v=branch-staging-2"></script>
+<script src="./office-investigation-panel.js?v=branch-staging-2"></script>
 <link rel="stylesheet" href="./office-investigation.css?v=branch-staging-1">
 <script src="./city-hud.js?v=investigation-staging-1"></script>
 <script src="./city-environment.js?v=20261218-skyline-v2-investigation-staging-1"></script>
@@ -1806,7 +1806,7 @@ function normalizeInvestigation(input){return window.OfficeInvestigation?.normal
 function officeInvestigationVisible(){return !!window.OfficeInvestigation&&!state.viewing&&(!OFFICE_INVESTIGATION_STAGING||!tg?.initData);}
 function officeInvestigationRequirements(){
  const progress=new Set(state.developmentProgress||[]);
- const roles=new Set(["desk","sysadmin","itservice","itdev","itinfra","itsec"]);
+ const roles=new Set(["sysadmin","itservice","itdev","itinfra","itsec"]);
  const qualified=new Set();
  const built=new Set(buildingFloors.filter(f=>f?.built!==false).map(f=>String(f.id)));
  for(const {floorId,object} of companyPlacedEntries()){
