@@ -272,6 +272,12 @@
   const sx=.955,sz=.945,ox=5*(1-sx),oz=4*(1-sz);
   const tile=(parts,x,y,z,w,d,c)=>parts.tile(x*sx+ox,y,z*sz+oz,w*sx,d*sz,c);
   shell(p,(...args)=>tile(p,...args));
+  const badge=(radius,minor,n)=>Array.from({length:n},(_,i)=>{
+   const a=Math.PI/2+i*Math.PI*2/n,r=i%2?minor:radius;return [Math.cos(a)*r,Math.sin(a)*r];
+  });
+  p.plate(badge(.37,.37,20),2.8,2.1,-3.70,0xe5b768);
+  p.plate(badge(.322,.322,20),2.8,2.1,-3.685,0x173c62);
+  p.plate(badge(.258,.073,16),2.8,2.1,-3.67,0xffe6aa);
   const firstShell=p.mesh("Ground-floor lobby");
   const secondShell=laboratory(T,tile);secondShell.visible=false;
   const thirdShell=expertise(T,tile);thirdShell.visible=false;

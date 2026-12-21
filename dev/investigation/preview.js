@@ -49,14 +49,16 @@ const money=n=>n.toLocaleString("ru-RU");
 let inside=false,orbit,focus="investigation",draft=null,mode="",frame=0,last=0,elapsed=0,
  toastTimer,caseTimer,pageActive=true,dirty=true;
 const floorLevel=()=>data.floor.level;
-const floorTitle=n=>["","Оперативный отдел","Лаборатория","Центр экспертизы"][n];
-const roles={analyst:"Аналитик",search:"Розыск",lead:"Руководитель",forensics:"Цифровой эксперт",auditor:"Аудитор улик",mapper:"Картограф",materials:"Эксперт по материалам",restore:"Реставратор документов"};
+const floorTitle=n=>["","Полевой отдел","Лаборатория","Центр экспертизы"][n];
+const roles={analyst:"Аналитик",search:"Оперативник",lead:"Руководитель",forensics:"Цифровой эксперт",auditor:"Аудитор улик",mapper:"Картограф",materials:"Эксперт по материалам",restore:"Реставратор документов"};
 const finished=id=>data.cases.completed.some(r=>r.id===id);
 const floorIncome=f=>P.adjustedIncome(f.layout,data.cases);
 const payroll=()=>data.floors.reduce((sum,f)=>sum+floorIncome(f),0);
 const buildBudget=()=>data.floor.budget;
-let payClock=performance.now(),accrualFailed=false,buildCategory="jobs";
+let payClock=performance.now(),accrualFailed=false,buildCategory="jobs",hubView="story";
 const rubleIcon='<i class="wallet-icon cash" aria-hidden="true">₽</i>';
+const ciaBadge='<svg viewBox="0 0 42 42" aria-label="Эмблема ЦРУ" role="img"><circle cx="21" cy="21" r="18"/>'+
+ '<path d="M21 5l3 11 8-6-5 8 10 3-10 3 5 8-8-5-3 10-3-10-8 5 5-8-10-3 10-3-5-8 8 6z"/><circle cx="21" cy="21" r="2.2"/></svg>';
 const pointIcon='<i class="wallet-icon points" aria-hidden="true">◆</i>';
 function refreshBudget(){
  document.querySelectorAll("[data-branch-budget]").forEach(el=>{el.textContent=isDemo()?"Бесплатно":money(buildBudget())+" ₽";});
@@ -134,14 +136,15 @@ function button(label,action,style="",disabled=false){
  return '<button data-action="'+action+'" class="'+style+'" '+(disabled?"disabled":"")+'>'+label+'</button>';
 }
 function hud(){
- const title=inside?floorLevel()+" этаж · "+floorTitle(floorLevel()):focus==="home"?"Пентхаус":focus==="entry"?"Главный вход":"Управление ФСБ";
+ const title=inside?floorLevel()+" этаж · "+floorTitle(floorLevel()):focus==="home"?"Пентхаус":focus==="entry"?"Главный вход":"Штаб-квартира ЦРУ";
  document.body.classList.toggle("demo-mode",isDemo());
- header.innerHTML='<div class="badge">✦</div><div>'+button(isDemo()?"ДЕМО · Выйти":"Включить демо","demo-toggle","demo-switch")+'<h1>'+title+'</h1></div>'+
-  (inside?button("‹ Город","city"):focus==="home"?button("К ФСБ","bureau"):button("Пентхаус","home"));
+ header.innerHTML='<div class="badge cia-badge">'+ciaBadge+'</div><div>'+button(isDemo()?"ДЕМО · Выйти":"Включить демо","demo-toggle","demo-switch")+'<h1>'+title+'</h1></div>'+
+  (inside?button("‹ Город","city"):focus==="home"?button("К ЦРУ","bureau"):button("Пентхаус","home"));
  if(!inside){
   footer.innerHTML='<p>'+(focus==="home"?"Главная башня · 5 этажей":graphical?"Нажмите на двери, чтобы войти в офис":"Выберите этаж")+'</p><div class="actions">'+
-   (focus==="home"?button("К управлению ФСБ","bureau","primary"):
-   button(focus==="entry"?"Вся башня":"Ко входу",focus==="entry"?"bureau":"entry")+button("1 этаж →","floor:1","primary")+(data.floorUnlocked>=2?button("2 этаж →","floor:2"):"")+(data.floorUnlocked>=3?button("3 этаж →","floor:3"):""))+'</div>';
+   (focus==="home"?button("К штаб-квартире ЦРУ","bureau","primary"):
+   button(focus==="entry"?"Вся башня":"Ко входу",focus==="entry"?"bureau":"entry")+button("1 этаж →","floor:1","primary")+(data.floorUnlocked>=2?button("2 этаж →","floor:2"):"")+(data.floorUnlocked>=3?button("3 этаж →","floor:3"):""))+'</div>'+
+   (focus==="home"?"":'<div class="city-hub">'+button("Открыть штаб филиала","hub","wallet-help")+'</div>');
  }else if(draft){
   const valid=P.change(data.floor,draft);
   footer.innerHTML='<p><strong>'+P.catalog[draft.type].title+'</strong> · '+(valid?"Выберите клетку":"Нет места или прохода")+'</p><div class="actions">'+
@@ -152,7 +155,7 @@ function hud(){
    '<div class="branch-wallet"><div class="wallet-card">'+rubleIcon+'<div><span>На стройку</span><strong data-branch-budget>'+(isDemo()?"Бесплатно":money(buildBudget())+' ₽')+'</strong><small>'+(isDemo()?"Тест без списаний":'+'+money(payroll())+' ₽/с')+'</small></div></div>'+
    '<button class="wallet-card wallet-cases" data-action="cases" aria-label="Дела и очки">'+pointIcon+
    '<div><span>Очки дел</span><strong>'+money(data.cases.balance)+' ◆</strong><small>Открыть дела ›</small></div></button></div>'+
-   '<div class="branch-payroll"><span>'+ (isDemo()?"Демо · сохранение отдельно":'Доход этажа <b>+'+money(floorIncome(data.floor))+' ₽/с</b>')+'</span>'+button("Улучшения","upgrades","wallet-help")+'</div>'+
+   '<div class="branch-payroll"><span>'+ (isDemo()?"Демо · сохранение отдельно":'Доход этажа <b>+'+money(floorIncome(data.floor))+' ₽/с</b>')+'</span>'+button("Штаб филиала","hub","wallet-help")+'</div>'+
    '<div class="actions branch-floors">'+button("1 · Отдел","floor:1",floorLevel()===1?"current-floor":"",floorLevel()===1)+
    (data.floorUnlocked>=2?button("2 · Лаборатория","floor:2",floorLevel()===2?"current-floor":"",floorLevel()===2):button("2 · Открыть","unlock"))+
    (data.floorUnlocked>=3?button("3 · Экспертиза","floor:3",floorLevel()===3?"current-floor":"",floorLevel()===3):button("3 · Закрыт","expert","locked-floor"))+'</div>'+
@@ -164,7 +167,7 @@ function hud(){
 function flatHUD(){
  canvas.hidden=true;flat.hidden=false;
  if(!inside){
-  flat.innerHTML='<div class="flat-city"><strong>'+ (focus==="home"?"Пентхаус":"Управление ФСБ")+
+  flat.innerHTML='<div class="flat-city"><div class="flat-crest">'+ciaBadge+'</div><strong>'+ (focus==="home"?"Пентхаус":"Штаб-квартира ЦРУ")+
    '</strong><p>3D недоступно в этом браузере. Вход и этажи доступны ниже.</p></div>';
   return;
  }
@@ -193,7 +196,7 @@ function switchMode(){
  try{
   const next=loadMode(!isDemo());
   session=next;C=next.caseEngine;data=next.data;
-  accrualFailed=false;payClock=performance.now();buildCategory="jobs";
+  accrualFailed=false;payClock=performance.now();buildCategory="jobs";hubView="story";
   const url=new URL(location.href);
   if(isDemo())url.searchParams.set("demo","1");else url.searchParams.delete("demo");
   try{history.replaceState(null,"",url);}catch{}
@@ -365,19 +368,78 @@ function expertPanel(){
   '<div class="actions">'+button("Открыть за "+P.EXPERT_COST+" ◆","expert-confirm","primary",!done||data.cases.balance<P.EXPERT_COST)+
   button(data.floorUnlocked<2?"К делам":"В лабораторию",data.floorUnlocked<2?"cases":"floor:2")+'</div>');
 }
-function journal(){
- const items=[...data.cases.completed].reverse().map(r=>{
-  const file=C.CASES.find(f=>f.id===r.id);
-  return '<li><div><strong>'+file.title+'</strong><small>Этаж '+file.level+' · качество '+r.quality+'/'+file.stages.length*2+'</small></div><b>+'+money(r.reward)+' ◆</b></li>';
+function staffed(option,level=3){
+ return !!data.floors[(option.floor||level)-1]?.layout.some(o=>P.catalog[o.type]?.role===option.role);
+}
+function missingStages(file){
+ return file.stages.filter(stage=>!stage.options.some(o=>staffed(o,file.level)));
+}
+function readiness(file){
+ const missing=missingStages(file);
+ if(!missing.length)return '<p class="team-ready">Команда готова к началу.</p>';
+ return '<ul class="staff-need">'+missing.map(stage=>'<li><span>'+stage.title+'</span><div>'+stage.options.map(o=>
+  button(roles[o.role]+' · '+(o.floor||file.level)+' эт.',"hire-floor:"+(o.floor||file.level),"hire-link")).join("")+'</div></li>').join("")+'</ul>';
+}
+function operationCard(file,active){
+ const complete=finished(file.id),ready=!missingStages(file).length;
+ return '<article class="campaign-card"><div class="campaign-card-heading"><h3>'+file.title+'</h3>'+
+  '<span>'+(complete?"Закрыто":file.kind==="final"?"Финал":"от "+money(file.reward)+" ◆")+'</span></div>'+
+  '<p>'+file.description+'</p>'+
+  (complete?"":active===file.id?button("Продолжить","case-floor:3","primary"):
+   '<details '+(file.kind==="final"?"open":"")+'><summary>Состав команды</summary>'+readiness(file)+'</details>'+
+   button(active?"Сначала закончи текущее дело":file.kind==="final"?"Начать операцию":"Взять контракт","operation:"+file.id,"primary",!!active||!ready))+'</article>';
+}
+function hub(tab=hubView){
+ if(!["story","weekly"].includes(tab))tab="story";
+ hubView=tab;
+ const ledger=data.cases,progress=C.storyDone(ledger),final=finished(C.finale.id),rank=P.distinction(ledger),active=ledger.active,
+  activeFile=active?C.resolveFile(active.id):null,weekly=C.weekly(ledger),total=C.STORY.length;
+ const nextLabel=rank.next?'Следующий статус после '+rank.next+' контрактов.':"Максимальный статус.";
+ let body='<div class="campaign-hero"><span class="campaign-kicker">ДИРЕКЦИЯ ЦРУ · КАМПАНИЯ</span><strong>'+rank.title+'</strong>'+
+  '<p>'+(final?'+'+rank.bonus+'% к доходу рабочих мест · Закрыто контрактов: '+rank.n+'. '+nextLabel:
+   'Доведи работу трёх отделов до общего отчёта. Награда за финал: постоянные +10% к доходу и доступ к контрактам.')+'</p>'+
+  '<progress value="'+(progress+Number(final))+'" max="'+(total+1)+'" aria-label="Прогресс кампании"></progress>'+
+  '<div class="campaign-meter"><span>'+(isDemo()&&final&&progress<total?'Демо: финал пройден':'Кампания')+'</span><strong>'+(progress+Number(final))+'/'+(total+1)+'</strong></div></div>'+
+  '<nav class="campaign-tabs" aria-label="Штаб"><button data-action="hub:story" aria-pressed="'+(tab==="story")+'">Кампания</button>'+
+  '<button data-action="hub:weekly" aria-pressed="'+(tab==="weekly")+'">Контракты</button>'+button("Улучшения","upgrades")+'</nav>';
+ if(activeFile)body+='<div class="campaign-active"><div><small>В работе</small><strong>'+activeFile.title+'</strong></div>'+
+  button("Продолжить","case-floor:"+activeFile.level)+'</div>';
+ if(tab==="weekly"){
+  if(!C.weeklyEnabled(ledger))body+='<article class="campaign-card"><h3>Откроются после «Свода»</h3><p>Три контракта каждую неделю. Закрывай их, чтобы повышать статус и доход филиала.</p></article>';
+  else body+='<p class="campaign-note">Три контракта на неделю. Новый набор в понедельник в 00:00 UTC. Начатый контракт можно завершить позже.</p>'+
+    weekly.map(f=>operationCard(f,active?.id)).join("");
+ }else{
+  body+=[1,2,3].map(n=>{
+   const files=C.STORY.filter(f=>f.level===n),done=files.filter(f=>finished(f.id)).length,
+    next=C.available(ledger,n),open=n<=data.floorUnlocked;
+   const move=open?button(done===files.length?"К этажу":"К делам","case-floor:"+n):button("Как открыть",n===2?"unlock":"expert");
+   return '<div class="chapter"><span class="chapter-no">0'+n+'</span><div><strong>'+floorTitle(n)+'</strong><small>'+
+    done+'/'+files.length+' дел · '+(!open?'Этаж закрыт':next?next.title:done===files.length?"Глава пройдена":"Нужен терминал")+
+    '</small></div>'+move+'</div>';
+  }).join("");
+  body+=final||C.finaleAvailable(ledger)?operationCard(C.finale,active?.id):
+   '<article class="campaign-card locked"><h3>Операция «Свод»</h3><p>Закрой все дела трёх отделов: '+progress+' из '+total+'.</p></article>';
+ }
+ panel("hub","Штаб филиала",body);
+}
+function journal(page=0){
+ const all=[...data.cases.completed].reverse(),n=Math.ceil(all.length/20);
+ page=Math.max(0,Math.min(n-1,page|0));
+ const items=all.slice(page*20,page*20+20).map(r=>{
+  const file=C.resolveFile(r.id);
+  return '<li><div><strong>'+file.title+'</strong><small>'+(file.kind==="weekly"?"Контракт":'Этаж '+file.level)+
+   ' · качество '+r.quality+'/'+file.stages.length*2+'</small></div><b>+'+money(r.reward)+' ◆</b></li>';
  }).join("");
- panel("journal","Журнал дел",'<p>Закрыто дел: '+data.cases.completed.length+' из '+C.CASES.length+
-  '. Здесь показаны все начисления, даже если очки уже потрачены.</p>'+
-  (items?'<ul class="case-journal">'+items+'</ul>':'<p>Пока нет закрытых дел.</p>')+button("Назад к делам","cases"));
+ panel("journal","Журнал дел",'<p>Сюжет: '+(C.storyDone(data.cases)+Number(finished(C.finale.id)))+' из '+C.CASES.length+
+  '. Контрактов закрыто: '+P.distinction(data.cases).n+'.</p>'+
+  (items?'<ul class="case-journal">'+items+'</ul>':'<p>Пока нет закрытых дел.</p>')+
+  (n>1?'<div class="actions">'+button("Новее","journal:"+(page-1),"",page===0)+button("Старее","journal:"+(page+1),"",page+1>=n)+'</div>':"")+
+  button("Назад к делам","cases"));
 }
 function casesPanel(){
  const ledger=data.cases,level=floorLevel(),c=C.currentCase(ledger),file=c.definition||C.available(ledger,level);
  let body='<div class="case-summary"><strong>'+money(ledger.balance)+' ◆</strong><div>'+
-  button("Журнал","journal","case-journal-button")+button("Улучшения","upgrades","case-journal-button")+'</div></div>';
+  button("Журнал","journal","case-journal-button")+button("Штаб","hub","case-journal-button")+'</div></div>';
  if(c.definition&&c.definition.level!==level){
   body+='<p>Дело «'+file.title+'» в работе на этаже '+file.level+'.</p>'+button("К делу →","case-floor:"+file.level,"primary");
   panel("cases","Дела · этаж "+level,body);
@@ -402,6 +464,10 @@ function casesPanel(){
     (short?' · нужен сотрудник':'')+'</small></button>';
    }
    body+='</div>';
+   if(c.options.length&&c.options.every(option=>!session.canAssign(option))){
+    body+='<p>На этот этап нужен сотрудник. Дело сохранится, пока ты строишь.</p><div class="case-options">'+
+      c.options.map(option=>button("Нанять: "+roles[option.role]+" · "+(option.floor||level)+" эт.","hire-floor:"+(option.floor||level))).join("")+'</div>';
+   }
   }
   if(c.phase==="ready")body+=button("Получить "+c.payout.reward+" ◆","collect","primary");
  }
@@ -420,6 +486,16 @@ document.addEventListener("click",event=>{
   case "floor":return changeScene(true,+arg||1);
   case "cell":return pickFlat(+arg);
   case "case-floor":changeScene(true,+arg);return casesPanel();
+  case "hire-floor":changeScene(true,+arg);return shop("jobs");
+  case "hub":return hub(arg);
+  case "operation":{
+   const file=C.resolveFile(arg);
+   if(!file?.kind||missingStages(file).length)return hub();
+   const result=C.startOperation(data.cases,arg);
+   if(!result.ok){toast("Это задание уже недоступно.");return hub();}
+   if(save(data.floor,result.state)){changeScene(true,3);casesPanel();}
+   return;
+  }
   case "unlock":return unlockPanel();
   case "demo-toggle":return isDemo()?switchMode():demoPanel();
   case "demo-confirm":return switchMode();
@@ -435,7 +511,7 @@ document.addEventListener("click",event=>{
    if(result.ok&&save(data.floor,result.state)){hud();casesPanel();}
    return;
   }
-  case "journal":return journal();
+  case "journal":return journal(+arg||0);
   case "expert":return expertPanel();
   case "expert-confirm":{
    try{if(session.unlockExpert())changeScene(true,3);}
@@ -471,7 +547,17 @@ document.addEventListener("click",event=>{
    if(level>=2&&name==="start"&&!P.income(data.floor.layout)||name==="assign"&&!session.canAssign(c.options?.find(o=>o.id===arg)))return;
    const result=({start:()=>C.startCase(data.cases,arg,Date.now(),floorLevel()),assign:()=>C.assignTask(data.cases,arg),
     collect:()=>C.collectCase(data.cases)})[name]?.();
-   if(result?.ok&&save(data.floor,result.state)){hud();casesPanel();}
+   if(result?.ok&&save(data.floor,result.state)){
+    hud();
+    if(result.receipt?.id===C.finale.id){
+     panel("finale","Кампания завершена",'<p>«Свод» подписан. Филиал стал самостоятельным: +10% к доходу, еженедельные контракты открыты.</p>'+
+      '<p><strong>Получено '+money(result.receipt.reward)+' ◆</strong></p>'+button("К контрактам","hub:weekly","primary")+button("В журнал","journal"));
+    }else if(result.receipt?.id.startsWith("weekly-")){
+     const rank=P.distinction(data.cases);
+     panel("finale","Контракт закрыт",'<p><strong>Получено '+money(result.receipt.reward)+' ◆</strong></p>'+
+      '<p>'+rank.title+(rank.bonus?' · +'+rank.bonus+'% к доходу':'')+'</p>'+button("К контрактам","hub:weekly","primary")+button("В журнал","journal"));
+    }else casesPanel();
+   }
   }
  }
 });

@@ -1,7 +1,7 @@
 (function(root){
  "use strict";
  const catalog={
-  sysadmin:{title:"IT-аналитик",role:"analyst",floor:1,income:350},security:{title:"Розыск",role:"search",floor:1,income:500},
+  sysadmin:{title:"IT-аналитик",role:"analyst",floor:1,income:350},security:{title:"Оперативник",role:"search",floor:1,income:500},
   ceo:{title:"Руководитель",role:"lead",floor:1,income:700},server:{title:"Сервер"},
   lab_analyst:{title:"Архивный аналитик",role:"analyst",floor:2,income:650,model:"sysadmin",price:24000},
   lab_forensics:{title:"Цифровой эксперт",role:"forensics",floor:2,income:900,model:"security",price:36000},
@@ -23,7 +23,17 @@
   training:{cost:24,title:"Учебный архив",description:"Сокращает время этапов ещё на 20% поверх эффекта терминала."},
   logistics:{cost:36,title:"Отдел снабжения",description:"Даёт +15% к доходу рабочих мест на всех этажах."}
  };
- const adjustedIncome=(layout,ledger)=>Math.round(income(layout)*(ledger?.upgrades?.includes("logistics")?115:100)/100);
+ const finalId="branch-finale";
+ const closed=(state,id)=>!!state?.completed?.some(r=>r.id===id);
+ const countContracts=s=>(s?.completed||[]).filter(r=>r.id.startsWith("weekly-")).length;
+ function distinction(s){
+  const n=countContracts(s);
+  if(!closed(s,finalId))return {title:"Кампания в работе",n,bonus:0,next:0};
+  return n>=12?{title:"Флагманский филиал",n,bonus:20,next:0}:n>=6?{title:"Опорный филиал",n,bonus:16,next:12}:
+   n>=3?{title:"Опытный филиал",n,bonus:13,next:6}:{title:"Самостоятельный филиал",n,bonus:10,next:3};
+ }
+ const adjustedIncome=(layout,ledger)=>Math.round(income(layout)*(ledger?.upgrades?.includes("logistics")?115:100)*(100+distinction(ledger).bonus)/10000);
+ const WEEK=604800000,weekSlot=ts=>Math.floor((ts+259200000)/WEEK);
  const plan=(layout,budget,serial,level=1,demo=false)=>({layout,budget,serial,level,...(demo?{demo:true}:{})});
  // The original floor is ten by eight half-cells. Never let BFS use the two
  // unused rows of the square office grid to route around blocked passages.
@@ -89,10 +99,53 @@
     {title:"Поиск исходного листа",options:[{id:"edition_copy",role:"analyst",floor:2,title:"Сверить архивные карточки",seconds:9,quality:1},{id:"edition_map",role:"mapper",floor:2,title:"Сопоставить схему хранения",seconds:12,quality:2}]},
     {title:"Общее заключение",options:[{id:"edition_search",role:"search",floor:1,title:"Подтвердить результаты сверки",seconds:9,quality:1},{id:"edition_lead",role:"lead",floor:1,title:"Утвердить полное досье",seconds:13,quality:2}]}]}
   ];
-  const CASES=[...first,...second,...third],byId=new Map(CASES.map(f=>[f.id,f])),time=n=>Number.isSafeInteger(n)&&n>=0&&n<=Number.MAX_SAFE_INTEGER-60000;
+  const STORY=[...first,...second,...third];
+  const lead=(id,title,options)=>({title,options:options.map(([role,floor,title,seconds],i)=>({id:id+"-"+i,title,role,floor,seconds,quality:i+1}))});
+  const foundation=[
+   lead("final-map","Восстановить цепочку",[
+    ["search",1,"Сопоставить описи отделов",12],["lead",1,"Проверить цепочку по актам отдела",17]]),
+   lead("final-proof","Разрешить противоречие",[
+    ["forensics",2,"Сверить журнал лаборатории",13],["auditor",2,"Разобрать расхождения в реестре",18]]),
+   lead("final-archive","Проверить оригинал",[
+    ["materials",3,"Проверить бумагу и чернила",14],["restore",3,"Восстановить повреждённый фрагмент",19]]),
+   lead("final-sign","Подписать единое заключение",[
+    ["lead",1,"Утвердить краткое заключение",12],["auditor",2,"Сдать полный отчёт с приложениями",18]])
+  ];
+  const finale={id:finalId,level:3,title:"Операция «Свод»",description:"Три отдела объединяют свои материалы, чтобы закрыть архивное дело филиала. Четыре этапа, итоговый отчёт и постоянный бонус штаба.",reward:160,stages:foundation,kind:"final"};
+  const contracts=[
+   ["Двойная опись","В двух описях учебного фонда отличаются номера. Сверьте картотеку и заключение.",0,1,86],
+   ["Чистый лист","У учебного оригинала пропала часть записи. Сопоставьте листы и восстановите фрагмент.",1,2,94],
+   ["Передача архива","Три отдела передают вымышленную коллекцию. Сведите отчёты и подтвердите комплектность.",2,3,102],
+   ["Папка без метки","В учебный архив попала неучтённая папка. Определите её место в описи.",0,2,90],
+   ["Пустая ячейка","На плане хранения есть пустое место. Уточните историю перемещения и сверку.",1,3,98],
+   ["Три подписи","Три вымышленных отчёта расходятся. Объедините их в итоговое заключение.",0,3,106]
+  ];
+  const CASES=[...STORY,finale],byId=new Map(CASES.map(f=>[f.id,f]));
+  const contractFile=(slot,index)=>{
+   const [title,description,a,b,reward]=contracts[index];
+   return {id:"weekly-"+slot+"-"+index,level:3,title,description,reward,kind:"weekly",slot,
+    stages:[foundation[a],foundation[b]]};
+  };
+  function resolveFile(id){
+   if(typeof id!=="string")return null;
+   if(byId.has(id))return byId.get(id);
+   const m=/^weekly-(0|[1-9]\d{0,7})-([0-5])$/.exec(id);
+   if(!m)return null;
+   const slot=+m[1],idx=+m[2];
+   return Math.floor(idx/3)===slot%2?contractFile(slot,idx):null;
+  }
+  const storyDone=s=>STORY.filter(f=>closed(s,f.id)).length;
+  const finaleAvailable=s=>!closed(s,finalId)&&(demo||s.expertFloor===true&&storyDone(s)===STORY.length);
+  const weeklyEnabled=s=>demo||closed(s,finalId);
+  function weekly(s,now=Date.now()){
+   const slot=weekSlot(now);
+   if(!weeklyEnabled(s)||!time(now)||slot<0)return [];
+   return Array.from({length:3},(_,i)=>contractFile(slot,(slot%2)*3+i));
+  }
+  const time=n=>Number.isSafeInteger(n)&&n>=0&&n<=Number.MAX_SAFE_INTEGER-60000;
   const payout=(file,q)=>({quality:q,reward:Math.round(file.reward*(1+(q-file.stages.length)*.25)),reputation:q});
   const duration=(opt,upgrades)=>demo?0:Math.round(opt.seconds*1000*(upgrades.includes("terminal")?.85:1)*(upgrades.includes("training")?.8:1));
-  const nextFile=(s,level)=>CASES.find(f=>f.level===level&&!s.completed.some(r=>r.id===f.id))||null;
+  const nextFile=(s,level)=>STORY.find(f=>f.level===level&&!closed(s,f.id))||null;
   function available(s,level=1){
    const file=nextFile(s,level);
    if(level===3&&!s.expertFloor)return null;
@@ -102,13 +155,18 @@
    const completed=[],upgrades=[];
    let balance=0,reputation=0;
    for(const receipt of Array.isArray(input?.completed)?input.completed:[]){
-    const file=byId.get(receipt?.id);
-    if(!file||file.level===3&&!demo&&(input?.expertFloor!==true||input?.unlockedFloor!==true||!completed.some(r=>r.id==="waypoint"))||nextFile({completed},file.level)!==file||!time(receipt.finishedAt)||receipt.finishedAt<(completed.at(-1)?.finishedAt??0)||!Number.isInteger(receipt.quality)||receipt.quality<file.stages.length||receipt.quality>file.stages.length*2)continue;
+    const file=resolveFile(receipt?.id),s={completed,expertFloor:input?.expertFloor===true};
+    if(!file||closed(s,file.id)||!time(receipt.finishedAt)||receipt.finishedAt<(completed.at(-1)?.finishedAt??0)||
+      !Number.isInteger(receipt.quality)||receipt.quality<file.stages.length||receipt.quality>file.stages.length*2)continue;
+    if(file.level===3&&!demo&&(input?.expertFloor!==true||input?.unlockedFloor!==true||!closed(s,"waypoint")))continue;
+    if(file.kind==="final"?!finaleAvailable(s):
+       file.kind==="weekly"?!weeklyEnabled(s)||file.slot>weekSlot(receipt.finishedAt):
+       nextFile(s,file.level)!==file)continue;
     const earned=payout(file,receipt.quality);
     completed.push({id:file.id,finishedAt:receipt.finishedAt,...earned});balance+=earned.reward;reputation+=earned.reputation;
    }
    if(input?.upgrades?.includes?.("terminal")&&(demo||balance>=TERMINAL_COST)){upgrades.push("terminal");if(!demo)balance-=TERMINAL_COST;}
-   const unlockedFloor=demo||input?.unlockedFloor===true&&completed.some(r=>byId.get(r.id).level===1)&&balance>=FLOOR_COST;
+   const unlockedFloor=demo||input?.unlockedFloor===true&&completed.some(r=>resolveFile(r.id).level===1)&&balance>=FLOOR_COST;
    if(unlockedFloor&&!demo)balance-=FLOOR_COST;
    const expertFloor=demo||input?.expertFloor===true&&unlockedFloor&&completed.some(r=>r.id==="waypoint")&&balance>=EXPERT_COST;
    if(expertFloor&&!demo)balance-=EXPERT_COST;
@@ -118,9 +176,9 @@
      upgrades.push(id);if(!demo)balance-=price;
     }
    }
-   const pending=input?.active,file=byId.get(pending?.id);
+   const pending=input?.active,file=resolveFile(pending?.id),gate={completed,upgrades,expertFloor};
    let active=null;
-   if(file&&(file.level===1||(file.level===2?unlockedFloor:expertFloor))&&available({completed,upgrades,expertFloor},file.level)===file&&time(pending.startedAt)&&pending.startedAt>=(completed.at(-1)?.finishedAt??0)){
+   if(file&&(file.level===1||(file.level===2?unlockedFloor:expertFloor))&&(file.kind==="final"?finaleAvailable(gate):file.kind==="weekly"?weeklyEnabled(gate)&&!closed(gate,file.id)&&file.slot===weekSlot(pending.startedAt):available(gate,file.level)?.id===file.id)&&time(pending.startedAt)&&pending.startedAt>=(completed.at(-1)?.finishedAt??0)){
     const steps=[];let earliest=pending.startedAt;
     for(const stage of file.stages){
      const step=pending.steps?.[steps.length],o=stage.options.find(x=>x.id===step?.optionId);
@@ -134,7 +192,7 @@
   function currentCase(input,now=Date.now()){
    const s=normalizeState(input),a=s.active;
    if(!a)return {phase:"none",definition:null};
-   const file=byId.get(a.id),n=a.steps.length,options=a.steps.map((step,i)=>file.stages[i].options.find(o=>o.id===step.optionId));
+   const file=resolveFile(a.id),n=a.steps.length,options=a.steps.map((step,i)=>file.stages[i].options.find(o=>o.id===step.optionId));
    const last=options.at(-1),readyAt=last?a.steps.at(-1).assignedAt+duration(last,s.upgrades):a.startedAt;
    const running=now<readyAt,stage=file.stages[Math.min(running?Math.max(0,n-1):n,file.stages.length-1)];
    return {definition:file,phase:running?"running":n<file.stages.length?"choose":"ready",
@@ -145,6 +203,12 @@
   function startCase(input,id,now=Date.now(),level=1){
    const s=normalizeState(input);
    if(s.active||!time(now)||now<(s.completed.at(-1)?.finishedAt??0)||available(s,level)?.id!==id||level===2&&!s.unlockedFloor)return fail(s);
+   return {ok:true,state:{...s,active:{id,startedAt:now,steps:[]}}};
+  }
+  function startOperation(input,id,now=Date.now()){
+   const s=normalizeState(input),file=resolveFile(id);
+   if(s.active||!file?.kind||!time(now)||now<(s.completed.at(-1)?.finishedAt??0)||closed(s,id)||
+      (file.kind==="final"?!finaleAvailable(s):!weekly(s,now).some(f=>f.id===id)))return fail(s);
    return {ok:true,state:{...s,active:{id,startedAt:now,steps:[]}}};
   }
   function assignTask(input,id,now=Date.now()){
@@ -167,7 +231,7 @@
    const s=normalizeState(input);
    return s.active?{ok:true,state:{...s,active:null}}:fail(s);
   }
-  return {CASES,available,normalizeState,currentCase,startCase,assignTask,collectCase,purchaseUpgrade,abandonCase};
+  return {CASES,STORY,finale,resolveFile,storyDone,finaleAvailable,weekly,weeklyEnabled,available,normalizeState,currentCase,startCase,startOperation,assignTask,collectCase,purchaseUpgrade,abandonCase};
  }
  // Save only private prototype state, never read or write the host game's keys.
  let caseEngine,demoEngine;
@@ -251,5 +315,5 @@
    write({...saved,budget:data.budget+credit,carry:amount%1},false);return credit;
   }};
  }
- root.BranchPlan={catalog,grid,door,cost,initial,change,check,open,bounds,key,demoKey,model,income,adjustedIncome,upgradesCatalog,FLOOR_COST,TERMINAL_COST,EXPERT_COST,get caseEngine(){return caseEngine;}};
+ root.BranchPlan={catalog,grid,door,cost,initial,change,check,open,bounds,key,demoKey,model,income,adjustedIncome,distinction,upgradesCatalog,FLOOR_COST,TERMINAL_COST,EXPERT_COST,get caseEngine(){return caseEngine;}};
 })(globalThis);

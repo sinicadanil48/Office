@@ -100,3 +100,37 @@ header .demo-switch{min-height:27px;margin:0 0 2px;padding:3px 7px;border-radius
 .flat-grid button.flat-object{background:#27786e}
 .flat-grid button.flat-ok{background:#a6f1ac;color:#172e28}
 .flat-grid button.flat-blocked{background:#9e3f56}
+.city-hub{text-align:center;margin-top:3px}
+.city-hub button,.branch-payroll button{font-weight:770;color:#b8f1e0}
+dialog[data-kind="hub"]{padding:10px 12px 12px;max-height:calc(100% - 35px - env(safe-area-inset-top) - env(safe-area-inset-bottom))}
+.campaign-hero{margin:8px 0;padding:13px;border:1px solid #6faeaa7a;border-radius:14px;background:linear-gradient(145deg,#193a4c,#204e4e)}
+.campaign-hero>strong{display:block;color:#f6dfa7;font-size:19px;margin:3px 0}
+.campaign-kicker{color:#a7e8d8;font-size:9px;letter-spacing:1.55px;font-weight:800}
+.campaign-hero p,.campaign-card p{padding:4px 0 7px;font-size:12px;line-height:1.45}
+.campaign-hero progress{width:100%;height:8px;display:block;accent-color:#83dfbb}
+.campaign-meter{display:flex;justify-content:space-between;margin-top:4px;font-size:11px;color:#c1dfdc}
+.campaign-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;margin:7px 0}
+.campaign-tabs button{min-height:36px;font-size:12px;padding:4px 3px;border-radius:8px}
+.campaign-tabs [aria-pressed=true]{background:#98e9cf;color:#173147}
+.chapter,.campaign-active,.campaign-card-heading{display:flex;gap:6px;align-items:center}
+.chapter,.campaign-active,.campaign-card{border:1px solid #ffffff1a;border-radius:11px;margin:5px 0;padding:7px;background:#1f354a}
+.chapter>div,.campaign-active>div{flex:1;min-width:0}
+.chapter small{font-size:10px;letter-spacing:0;text-transform:none;margin:3px 0 0;color:#c9e6ed}
+.chapter button,.campaign-active button{font-size:11px;min-height:33px;padding:5px 7px;flex-shrink:0}
+.chapter-no{font-size:12px;font-weight:800;color:#ffdca5;padding:6px;border-radius:7px;background:#33495f}
+.campaign-card{padding:9px}
+.campaign-card-heading{justify-content:space-between}
+.campaign-card h3,.campaign-card-heading h3{margin:0;font-size:15px}
+.campaign-card-heading span{font-size:10px;white-space:nowrap;color:#ffe1a0}
+.campaign-card>button{margin-top:5px;min-height:36px;font-size:12px}
+.campaign-note,.campaign-card p.team-ready{font-size:11px;color:#c0e1dc;margin:3px 0}
+.campaign-card details{font-size:12px;color:#d4ede6}
+.campaign-card details summary{cursor:pointer;padding:4px 0;font-weight:750}
+.staff-need{list-style:none;padding:0;display:grid;gap:3px}
+.staff-need li>span{display:block;color:#c8dae8;padding:3px 0}
+.hire-link{font-size:10px;min-height:28px;padding:4px 6px;margin-right:4px;border-radius:6px}
+header .cia-badge{clip-path:none;flex-basis:36px;width:36px;height:36px;border-radius:50%;background:#173c62}
+.cia-badge svg,.flat-crest svg{display:block;width:100%;height:auto;color:#f8d78e}
+.cia-badge circle,.flat-crest circle{fill:none;stroke:currentColor;stroke-width:1.75}
+.cia-badge path,.flat-crest path{fill:currentColor}
+.flat-crest{width:63px;margin:0 auto 10px}

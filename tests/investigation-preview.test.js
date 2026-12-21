@@ -9,9 +9,10 @@ require("../dev/investigation/plan");
 require("../dev/investigation/tower");
 require("../dev/investigation/room");
 const P=global.BranchPlan,buy=(type,x,y,rot=0)=>({action:"buy",type,x,y,rot});
-test("Civic tower uses one untextured mesh at the penthouse datum and a sidewalk-level target",()=>{
+test("CIA tower uses one untextured mesh at the penthouse datum and a sidewalk-level target",()=>{
  const site=InvestigationTower.createSite(T,{x:-26,sidewalkZ:30}),geo=site.art.geometry;
  assert.equal(site.pickMeshes.length,1);
+ assert.equal(site.art.name,"ЦРУ · CIA");
  assert.ok(geo.attributes.position.count/3<6000);
  assert.equal(site.art.material.map,null);
  assert.ok(geo.attributes.position.array.every(Number.isFinite));
@@ -83,6 +84,8 @@ test("Empty scene gains a walking worker, then a working pose at the desk",()=>{
 test("Offline preview is absent from the public entry and forbids connections",()=>{
  const html=require("../scripts/build-investigation-preview.cjs")();
  assert.match(html,/connect-src 'none'/);
+ assert.match(html,/<title>Office · Штаб-квартира ЦРУ/);
+ assert.doesNotMatch(html,/ФСБ/);
  assert.doesNotMatch(html,/<script[^>]+src=|supabase\.co|telegram\.org|api\/save/i);
  assert.doesNotMatch(fs.readFileSync(require.resolve("../index.html"),"utf8"),/dev\/investigation|BranchPlan|InvestigationTower/);
 });
@@ -311,4 +314,70 @@ test("Regular upgrades consume case points once, improve only the stated system,
  assert.ok(cancel.ok);assert.equal(cancel.state.balance,u.state.balance);
  assert.deepEqual(cancel.state.completed,u.state.completed);
  assert.ok(C.startCase(cancel.state,C.available(cancel.state,1).id,t,1).ok);
+});
+test("Campaign gate, final four phases, weekly rotation, late completion and ranks survive reload without duplicate rewards",()=>{
+ const db=new Map(),storage={getItem:k=>db.get(k)??null,setItem:(k,v)=>db.set(k,v)};
+ const s=P.open(storage,cases),C=s.caseEngine,onday=Date.UTC(2026,11,21),week=604800000;
+ const W=C.finale.id;
+ assert.equal(C.startOperation(s.data.cases,W,onday).ok,false);
+ assert.equal(C.weekly(s.data.cases,onday).length,0);
+ assert.equal(C.finale.stages.length,4);
+ assert.deepEqual(C.finale.stages.slice(0,3).map(st=>[...new Set(st.options.map(o=>o.floor))]),[[1],[2],[3]]);
+ let time=onday-100000;
+ const receipts=C.STORY.map(f=>({id:f.id,quality:f.stages.length,finishedAt:time++}));
+ const almost=C.normalizeState({unlockedFloor:true,expertFloor:true,completed:receipts.slice(0,-1),upgrades:["terminal"]});
+ assert.equal(C.startOperation(almost,W,onday).ok,false);
+ const ready=C.normalizeState({...almost,completed:receipts});
+ assert.equal(C.storyDone(ready),8);assert.ok(C.finaleAvailable(ready));
+ assert.equal(C.startCase(ready,W,onday,3).ok,false);
+ s.save(s.data.floor,ready);
+ assert.ok(s.selectFloor(3));
+ const build=P.change(s.data.floor,buy("expert_materials",2,1));assert.ok(build);s.save(build);
+ function run(ledger,start,id,finishAfter=0){
+  let t=start;
+  const open=C.startOperation(ledger,id,t);assert.ok(open.ok,id);
+  let state=open.state;
+  const f=C.resolveFile(id);
+  for(let i=0;i<f.stages.length;i++){
+   assert.equal(C.currentCase(state,t).stageIndex,i);
+   const step=C.assignTask(state,f.stages[i].options[0].id,t);assert.ok(step.ok);
+   state=step.state;t=C.currentCase(state,t).readyAt;
+  }
+  assert.equal(C.collectCase(state,t-1).ok,false);
+  const done=C.collectCase(state,Math.max(t,finishAfter));assert.ok(done.ok);return done;
+ }
+ const final=run(s.data.cases,onday,W);
+ assert.equal(final.receipt.reward,160);
+ assert.equal(final.state.balance,ready.balance+160);
+ assert.equal(P.distinction(final.state).bonus,10);
+ assert.equal(P.adjustedIncome(build.layout,final.state),1815);
+ assert.equal(C.startOperation(final.state,W,onday+100000).ok,false);
+ const batch=C.weekly(final.state,onday),next=C.weekly(final.state,onday+week);
+ assert.equal(batch.length,3);assert.equal(next.length,3);
+ assert.ok(next.every(f=>!batch.some(b=>f.title===b.title)));
+ assert.equal(C.startOperation(final.state,next[0].id,onday).ok,false);
+ let ledger=final.state;
+ for(let i=0;i<3;i++){
+  const start=i===2?onday+week-60000:onday+110000+i*60000;
+  const result=run(ledger,start,batch[i].id,i===2?onday+week+1:0);
+  assert.equal(C.startOperation(result.state,batch[i].id,start+120000).ok,false);
+  assert.equal(result.state.balance,ledger.balance+batch[i].reward);
+  ledger=result.state;
+ }
+ assert.equal(P.distinction(ledger).bonus,13);
+ assert.equal(P.distinction(ledger).n,3);
+ assert.ok(C.startOperation(ledger,next[0].id,onday+week+2).ok);
+ s.save(s.data.floor,ledger);
+ const loaded=P.open(storage,cases);
+ assert.equal(loaded.data.cases.balance,ledger.balance);
+ assert.equal(loaded.data.floor.layout[0].type,"expert_materials");
+ assert.equal(C.weekly(loaded.data.cases,onday+week)[0].title,next[0].title);
+ assert.equal(C.resolveFile(batch[0].id).title,batch[0].title);
+});
+test("Demo can test the finale and weekly board independently without importing a campaign flag",()=>{
+ const normal=P.open(null,cases),demo=P.open(null,cases,true),C=demo.caseEngine,t=Date.now();
+ assert.equal(C.storyDone(demo.data.cases),0);
+ assert.ok(C.finaleAvailable(demo.data.cases));assert.equal(C.weekly(demo.data.cases,t).length,3);
+ assert.equal(normal.caseEngine.weekly(normal.data.cases,t).length,0);
+ assert.equal(normal.caseEngine.finaleAvailable(normal.data.cases),false);
 });

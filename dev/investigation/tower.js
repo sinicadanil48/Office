@@ -35,22 +35,21 @@
    B(s*3.08,2.36,3.42,.23,.42,.23,0xffeda5);
    B(s*3.08,2.61,3.42,.32,.09,.32,ink);
   }
-  function cruiser(x,z,van){
+  function fleetCar(x,z,van){
    const h=van?.13:0;
    L(x+.043,.007,z+.052,.952,1.996,0x303d49);
    L(x,.009,z,.876,1.86,0x202b39);
    B(x,.236,z,.77,.177,1.83,ink);
-   B(x,.367,z,.82,.251,1.79,white);
-   B(x,.398,z,.83,.087,1.66,0x1554bc);
+   B(x,.367,z,.82,.251,1.79,van?0x283f58:0x263344);
+   B(x,.393,z,.83,.020,1.66,0x96a8b8);
    B(x,.571+h/2,z-.118,.689,.28+h,1.01,0x203950);
-   B(x,.737+h,z-.118,.745,.064,1.03,white);
-   B(x,.8+h,z-.102,.562,.085,.137,ink);
+   B(x,.737+h,z-.118,.745,.064,1.03,0x304960);
+   B(x,.791+h,z-.16,.045,.089,.235,ink);
    p.beam([x,.71+h,z+.364],[x,.486,z+.592],.653,.044,0x54849b);
    B(x,.317,z+.903,.49,.123,.033,ink);
    B(x,.221,z+.922,.26,.076,.017,brass);
    for(const s of [-1,1]){
-    B(x+s*.146,.854+h,z-.102,.245,.081,.128,s===1?0xff3941:0x389aff);
-    B(x+s*.36,.607+h/2,z-.07,.038,.25+h,.05,white);
+    B(x+s*.36,.607+h/2,z-.07,.038,.25+h,.05,0x2a4057);
     B(x+s*.311,.372,z+.907,.17,.08,.035,0xffdf95);
     B(x+s*.32,.386,z-.904,.144,.097,.032,0xd83e43);
     for(const wheel of [-.56,.56]){
@@ -59,7 +58,7 @@
     }
    }
   }
-  cruiser(-4.05,3.01,false);cruiser(-5.11,3.03,true);cruiser(5.11,3.01,false);
+  fleetCar(-4.05,3.01,false);fleetCar(-5.11,3.03,true);fleetCar(5.11,3.01,false);
   // Colonnaded lobby; the projecting vestibule opens directly onto the pavement.
   B(0,1.19,-.83,6.36,2.39,6.13,navy);
   B(0,1.16,2.985,2.24,2.34,2.99,ink);
@@ -122,24 +121,40 @@
    P(0,y+.378,2.422,.673,.073,0x639baa);
    P(0,y,2.428,.057,.93,ink);
   }
-  // Three-dimensional sign and a fictional compass shield.
-  const glyphs=[["00100","11111","10101","11111","00100"],["1111","1000","1000","1000","1111"],["1111","1000","1111","1001","1111"]];
-  function sign(y,z,d){
-   let offset=-7.5;
+  // Pixel glyphs are solid geometry, not an external font or texture.
+  const cyrillic=[
+   ["10010","10010","10010","10010","10010","11111","00001"],
+   ["11110","10001","10001","11110","10000","10000","10000"],
+   ["10001","10001","01010","00100","00100","01000","10000"]
+  ];
+  const latin=[
+   ["01111","10000","10000","10000","10000","10000","01111"],
+   ["01110","00100","00100","00100","00100","00100","01110"],
+   ["01110","10001","10001","11111","10001","10001","10001"]
+  ];
+  function sign(glyphs,y,z,d,tint){
+   let offset=-(glyphs.length*6-1)/2;
    for(const glyph of glyphs){
     glyph.forEach((row,j)=>{
      for(const m of row.matchAll(/1+/g)){
       const w=m[0].length;
-      B((offset+m.index+w/2)*d,y+(2-j)*d,z,w*d,d,.039,gold);
+      B((offset+m.index+w/2)*d,y+(3-j)*d,z,w*d,d,.039,tint);
      }
     });
-    offset+=glyph[0].length+1;
+    offset+=6;
    }
   }
-  sign(10.149,2.437,.101);sign(2.321,4.778,.069);
-  p.plate([[-.669,.62],[.669,.62],[.568,-.17],[0,-.703],[-.568,-.17]],0,11.406,2.431,brass);
-  p.plate([[-.56,.527],[.56,.527],[.471,-.116],[0,-.544],[-.471,-.116]],0,11.406,2.444,ink);
-  p.plate([[-.41,-.16],[0,.42],[.41,-.16],[0,.009]],0,11.406,2.455,frost);
+  B(0,10.204,2.446,1.84,.77,.061,0x152a42);
+  sign(cyrillic,10.205,2.493,.097,gold);
+  sign(latin,2.324,4.782,.057,0xf6e6c1);
+  // Fictional compass medallion. Do not copy a real agency seal.
+  const shape=(n,outer,inner=outer)=>Array.from({length:n},(_,i)=>{
+   const a=Math.PI/2+i*Math.PI*2/n,r=i%2?inner:outer;return [Math.cos(a)*r,Math.sin(a)*r];
+  });
+  p.plate(shape(24,.638),0,11.44,2.448,brass);
+  p.plate(shape(24,.568),0,11.44,2.463,0x173c62);
+  p.plate(shape(16,.474,.155),0,11.44,2.478,0xffe6aa);
+  p.plate(shape(12,.073),0,11.44,2.494,frost);
   B(0,roof-.244,-.8,6.356,.242,6.405,edge);
   B(0,roof,-.8,6.55,.184,6.534,navy);
   B(0,roof+.124,-.8,6.626,.071,6.642,brass);
@@ -154,7 +169,7 @@
   p.cone(0,roof+.999,-.81,.358,.72,.48,navy);
   p.cone(0,roof+1.997,-.81,.041,.152,1.53,stone);
   p.rod(0,roof+2.76,-.81,.096,.17,0xff7454);
-  const art=p.mesh("Bureau • Civic tower");
+  const art=p.mesh("ЦРУ · CIA");
   art.position.set(x,0,parcel.z);art.userData.cityPropertyId="investigation";
   art.receiveShadow=true;
   return {id:"investigation",art,parcel,pickMeshes:[art],
