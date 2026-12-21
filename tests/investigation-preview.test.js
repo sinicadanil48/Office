@@ -719,3 +719,28 @@ test("Duplicates of the same role do not qualify for the network; multiple sets 
  assert.equal(P.layoutBonus(variants).network,true);
  assert.equal(P.layoutBonus(variants).bonus,10);
 });
+
+test("Finance breakdown exactly matches earned rates floor by floor, including stacked bonuses",()=>{
+ const p=P.open(null,cases),C=p.caseEngine;
+ const stamp=Date.UTC(2026,11,21);
+ const completed=C.CASES.map((f,i)=>({id:f.id,finishedAt:stamp+i,quality:f.stages.length*2}));
+ const ledger=C.normalizeState({unlockedFloor:true,expertFloor:true,completed,upgrades:["logistics","commissions"]});
+ assert.ok(ledger.upgrades.includes("commissions"));
+ const layout=[
+  {id:1,type:"security",x:.5,y:1,rot:0,career:{tier:2,xp:4}},
+  {id:2,type:"sysadmin",x:.5,y:2,rot:0},
+  {id:3,type:"server",x:2,y:1,rot:0},
+  {id:4,type:"lounge_sofa",x:2,y:0,rot:0},
+  {id:5,type:"plant_palm",x:4,y:0,rot:0}];
+ const second=[{id:1,type:"lab_analyst",x:.5,y:1,rot:0}],d=P.incomeDetails(layout,ledger);
+ assert.equal(d.staffCount,2);
+ assert.equal(d.base,850);
+ assert.equal(d.bonuses.find(x=>x.key==="training").amount,75);
+ assert.equal(d.bonuses.find(x=>x.key==="layout").percent,10);
+ assert.equal(P.incomeDetails(second,ledger).bonuses.find(x=>x.key==="layout").percent,0);
+ for(const rows of [layout,second,[]]){
+  const snap=P.incomeDetails(rows,ledger);
+  assert.equal(snap.total,P.adjustedIncome(rows,ledger));
+  assert.equal(snap.base+snap.bonuses.reduce((sum,b)=>sum+b.amount,0),snap.total);
+ }
+});

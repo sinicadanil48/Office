@@ -160,7 +160,7 @@ function hud(){
   room.mark(draft,!!valid);
  }else{
   footer.innerHTML=mode?'<p>Нажмите на объект, чтобы '+(mode==="sell"?"продать":"перенести")+' его</p><div class="actions">'+button("Отмена","cancel")+'</div>':
-   '<div class="branch-wallet"><div class="wallet-card">'+rubleIcon+'<div><span>На стройку</span><strong data-branch-budget>'+(isDemo()?"Бесплатно":money(buildBudget())+' ₽')+'</strong><small>'+(isDemo()?"Тест без списаний":'+'+money(payroll())+' ₽/с')+'</small></div></div>'+
+   '<div class="branch-wallet"><button class="wallet-card finance-entry" data-action="finance" aria-label="Бюджет и доход по этажам">'+rubleIcon+'<div><span>На стройку</span><strong data-branch-budget>'+(isDemo()?"Бесплатно":money(buildBudget())+' ₽')+'</strong><small>'+(isDemo()?"Тест без списаний":'+'+money(payroll())+' ₽/с')+'</small></div></button>'+
    '<button class="wallet-card wallet-cases" data-action="cases" aria-label="Дела и очки">'+pointIcon+
    '<div><span>Очки дел</span><strong>'+money(data.cases.balance)+' ◆</strong><small>Открыть дела ›</small></div></button></div>'+
    '<div class="branch-payroll"><span>'+ (isDemo()?"Демо · сохранение отдельно":'Доход этажа <b>+'+money(floorIncome(data.floor))+' ₽/с</b>')+'</span>'+button("Бонусы","layout:"+floorLevel(),"wallet-help")+button("Команда","team:"+floorLevel(),"wallet-help")+button("Штаб филиала","hub","wallet-help")+'</div>'+
@@ -383,6 +383,26 @@ function layoutPanel(level){
   combo(stats.network,4,"Рабочая сеть","У сервера должны быть два рабочих места разных специальностей, каждое не дальше трёх клеток от его края.","utility")+
   '<p>Каждый бонус действует один раз на этаже. Вместе они дают максимум +10%. Очки дел и условия открытия этажей не меняются.</p>');
 }
+function financePanel(){
+ const rows=data.floors.slice(0,data.floorUnlocked).map(f=>({level:f.level,...P.incomeDetails(f.layout,data.cases)}));
+ const total=rows.reduce((sum,r)=>sum+r.total,0);
+ const parts={training:"Квалификация",supply:"Снабжение",rank:"Статус филиала",mandate:"Мандат штаба",layout:"Планировка"};
+ const flow=(name,value)=>'<div><dt>'+name+'</dt><dd>'+money(value)+' ₽/с</dd></div>';
+ const cards=rows.map(r=>{
+  const label=r.level+" этаж · "+floorTitle(r.level),share=total?Math.round(r.total*100/total):0;
+  const bonuses=r.bonuses.filter(x=>x.percent||x.amount).map(x=>flow(parts[x.key]+(x.percent?" (+"+x.percent+"%)":""),x.amount)).join("");
+  return '<details class="finance-floor" '+(r.level===floorLevel()||rows.length===1?"open":"")+'>'+
+   '<summary><span><strong>'+label+'</strong><small>Сотрудников: '+r.staffCount+' · '+share+'% общего дохода</small></span><b>'+money(r.total)+' ₽/с</b></summary>'+
+   (r.staffCount?'<dl>'+flow("Базовый доход столов",r.base)+bonuses+'</dl>':'<p>Пока нет рабочих мест.</p>')+
+   button("На этаж","floor:"+r.level,"wallet-help")+button("Бонусы этажа","layout:"+r.level,"wallet-help")+'</details>';
+ }).join("");
+ const intro=isDemo()?'<p>Это расчёт для твоей демо-планировки. Рубли не начисляются.</p>':'<p>Бюджет общий: зарабатывают все открытые этажи, пока игра открыта.</p>';
+ panel("finance","Финансы филиала",'<div class="finance-summary"><div><small>'+ (isDemo()?"Демо-режим":"Бюджет филиала")+'</small>'+
+  '<strong '+(isDemo()?"":"data-branch-budget")+'>'+(isDemo()?"Без списаний":money(buildBudget())+" ₽")+'</strong></div>'+
+  '<div><small>'+(isDemo()?"Расчётный доход":"Общий доход")+'</small><strong>'+money(total)+' ₽/с</strong></div></div>'+intro+
+  cards+'<p>Бонусы считаются последовательно. Суммы показывают фактическую прибавку после округления.</p>'+
+  '<div class="actions">'+button("Очки и бюджет","wallet")+button("В штаб","hub")+'</div>');
+}
 function walletPanel(){
  if(isDemo())return panel("wallet","Демо без списаний",'<p>Рубли не нужны для строительства. Очки выдаются за дела, но не списываются за улучшения. Доход в рублях в демо не начисляется.</p>'+button("К улучшениям","upgrades","primary"));
  panel("wallet","Бюджет и очки",'<p>'+rubleIcon+' <strong>'+money(buildBudget())+' ₽ · бюджет</strong><br>Сотрудники зарабатывают +'+money(payroll())+' ₽/с, пока игра открыта. На эти деньги покупаются столы и предметы. Бюджет общий для всех этажей.</p>'+
@@ -534,7 +554,7 @@ function hub(tab=hubView){
   body+=final||C.finaleAvailable(ledger)?operationCard(C.finale,active?.id):
    '<article class="campaign-card locked"><h3>Операция «Свод»</h3><p>Закрой все дела трёх отделов: '+progress+' из '+total+'.</p></article>';
  }
- panel("hub","Штаб филиала",body+'<div class="perf-link">'+button("Бонусы планировки","layout:"+floorLevel(),"wallet-help")+button("Диагностика 3D","performance","wallet-help")+'</div>');
+ panel("hub","Штаб филиала",body+'<div class="perf-link">'+button("Финансы","finance","wallet-help")+button("Бонусы планировки","layout:"+floorLevel(),"wallet-help")+button("Диагностика 3D","performance","wallet-help")+'</div>');
 }
 function cancelPerformance(){
  if(!perfRun)return;
@@ -704,6 +724,7 @@ document.addEventListener("click",event=>{
   case "shop":return shop();
   case "category":return shop(arg);
   case "wallet":return walletPanel();
+  case "finance":return financePanel();
   case "layout":return layoutPanel(+arg||floorLevel());
   case "layout-buy":{
    const [level,category]=arg.split("-");

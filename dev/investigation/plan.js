@@ -63,6 +63,23 @@
  const baseFactor=ledger=>(ledger?.upgrades?.includes("logistics")?115:100)*(100+distinction(ledger).bonus)*(ledger?.upgrades?.includes("commissions")?115:100);
  const baseIncome=(layout,ledger)=>Math.round(income(layout)*baseFactor(ledger)/1000000);
  const adjustedIncome=(layout,ledger)=>Math.round(income(layout)*baseFactor(ledger)*(100+layoutBonus(layout).bonus)/100000000);
+ function incomeDetails(layout,ledger){
+  const base=layout.reduce((sum,o)=>sum+(catalog[o.type]?.income||0),0),staff=income(layout);
+  const logistics=ledger?.upgrades?.includes("logistics")?15:0;
+  const mandate=ledger?.upgrades?.includes("commissions")?15:0;
+  const rank=distinction(ledger).bonus,plan=layoutBonus(layout).bonus;
+  const afterSupply=Math.round(staff*(100+logistics)/100);
+  const afterRank=Math.round(staff*(100+logistics)*(100+rank)/10000);
+  const afterMandate=baseIncome(layout,ledger),total=adjustedIncome(layout,ledger);
+  return {base,total,staffCount:layout.filter(o=>catalog[o.type]?.role).length,
+   bonuses:[
+    {key:"training",amount:staff-base,percent:null},
+    {key:"supply",amount:afterSupply-staff,percent:logistics},
+    {key:"rank",amount:afterRank-afterSupply,percent:rank},
+    {key:"mandate",amount:afterMandate-afterRank,percent:mandate},
+    {key:"layout",amount:total-afterMandate,percent:plan}
+   ]};
+ }
  const DAY=86400000,WEEK=604800000,weekSlot=ts=>Math.floor((ts+259200000)/WEEK),daySlot=ts=>Math.floor(ts/DAY);
  const plan=(layout,budget,serial,level=1,demo=false)=>({layout,budget,serial,level,...(demo?{demo:true}:{})});
  // The original floor is ten by eight half-cells. Never let BFS use the two
@@ -461,5 +478,5 @@
    write({...saved,budget:data.budget+credit,carry:amount%1},false);return credit;
   }};
  }
- root.BranchPlan={catalog,grid,door,cost,initial,change,check,open,bounds,key,demoKey,model,income,payroll,grades,tier,xp,promotionCost,nameFor,baseIncome,adjustedIncome,layoutBonus,distinction,upgradesCatalog,FLOOR_COST,TERMINAL_COST,EXPERT_COST,get caseEngine(){return caseEngine;}};
+ root.BranchPlan={catalog,grid,door,cost,initial,change,check,open,bounds,key,demoKey,model,income,payroll,grades,tier,xp,promotionCost,nameFor,incomeDetails,baseIncome,adjustedIncome,layoutBonus,distinction,upgradesCatalog,FLOOR_COST,TERMINAL_COST,EXPERT_COST,get caseEngine(){return caseEngine;}};
 })(globalThis);

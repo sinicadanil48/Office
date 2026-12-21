@@ -169,3 +169,17 @@ dialog[data-kind="hub"] .campaign-tabs button{font-size:clamp(10px,2.7vw,12px)}
 .assignment-note strong{color:#ffdc9b}.assignment-note p{font-size:13px;margin:4px 0}
 .perf-link{display:flex;justify-content:flex-end;flex-wrap:wrap;gap:5px}
 .branch-payroll{flex-wrap:wrap}
+.finance-entry{text-align:left;justify-content:flex-start}
+.finance-summary{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin:9px 0}
+.finance-summary>div,.finance-floor{border:1px solid #6f9fa456;border-radius:11px;background:#1f3a4f;padding:9px}
+.finance-summary small,.finance-floor small{color:#bbdbe4;text-transform:none;letter-spacing:0;font-size:11px}
+.finance-summary strong{display:block;color:#a6efdb;font-size:clamp(15px,4.7vw,21px)}
+.finance-floor{margin:6px 0}
+.finance-floor summary{display:flex;gap:6px;justify-content:space-between;align-items:center;cursor:pointer}
+.finance-floor summary b{color:#ffdc9b;white-space:nowrap;font-size:13px}
+.finance-floor summary strong{font-size:13px}
+.finance-floor summary small{display:block;margin:3px 0}
+.finance-floor dl{margin:8px 0}
+.finance-floor dl>div{display:flex;gap:7px;justify-content:space-between;font-size:12px;padding:4px 0}
+.finance-floor dl dd{margin:0;white-space:nowrap}
+.finance-floor button{margin:4px 4px 0 0;font-size:11px}
