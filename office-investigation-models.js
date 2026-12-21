@@ -15,6 +15,7 @@
   }
   const box=(x,y,z,w,h,d,c,ry)=>put(new T.BoxGeometry(w,h,d),x,y,z,c,ry);
   const rod=(x,y,z,r,h,c,n=8)=>put(new T.CylinderGeometry(r,r,h,n),x,y,z,c);
+  const tile=(x,y,z,w,d,c)=>put(new T.PlaneGeometry(w,d).rotateX(-Math.PI/2),x,y,z,c);
   function plate(points,x,y,z,c){const s=new T.Shape();points.forEach(([a,b],i)=>i?s.lineTo(a,b):s.moveTo(a,b));s.closePath();put(new T.ShapeGeometry(s),x,y,z,c);}
   function mesh(name){
    const geo=new T.BufferGeometry();
@@ -22,7 +23,7 @@
    geo.computeBoundingBox();geo.computeBoundingSphere();
    const m=new T.Mesh(geo,new T.MeshStandardMaterial({vertexColors:true,roughness:.82}));m.name=name;return m;
   }
-  return {box,rod,plate,mesh};
+  return {box,rod,plate,tile,mesh};
  }
  function emblem(p,x,y,z,s){
   const points=[[-.54,.48],[.54,.48],[.54,-.04],[0,-.55],[-.54,-.04]];
@@ -170,8 +171,9 @@
   g.name="Investigation Annex · 01";g.userData.roleAnchors=ROLES;
   B(0,.08,0,10,.16,8,C.floor);
   B(0,.102,3.985,9.98,.125,.027,C.shadow);B(4.984,.102,0,.027,.125,7.99,C.shadow);
-  for(const z of [-3,-2,-1,0,1,2,3])B(0,.164,z,9.92,.005,.012,grey);
-  for(const x of [-4,-3,-2,-1,0,1,2,3,4])B(x,.164,0,.013,.005,7.92,grey);
+  // Non-overlapping planar cells; the narrow gaps show the contrasting grout below.
+  p.tile(0,.162,0,9.98,7.98,0x829aac);
+  for(let z=0;z<8;z++)for(let x=0;x<10;x++)p.tile(x-4.5,.165,z-3.5,.942,.942,(x+z)%2?0x485d72:0x51677e);
   B(0,1.63,-3.85,10,2.93,.28,gun);B(-4.85,1.63,-.85,.29,2.93,6,gun);
   B(0,3.055,-3.845,9.99,.09,.31,C.concrete);B(-4.84,3.055,-.76,.31,.09,6.18,C.concrete);
   B(0,.49,-3.683,9.62,.66,.061,C.trim);B(-4.67,.49,-.85,.062,.66,5.78,C.trim);

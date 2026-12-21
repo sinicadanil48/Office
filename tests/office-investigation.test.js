@@ -95,3 +95,12 @@ test("Real Office adapter gates opening, isolates payouts and keeps the branch o
  assert.match(html,/saveEpoch:officeSaveEpoch/);
  assert.match(clip("function endgameResetCompany","function endgameStartDistrictBattle"),/resetCorporateProgressState\(\)[\s\S]*state\.investigationBranch=investigationBranch/);
 });
+test("Branch HUD shows earned case coins separately from the spendable balance",()=>{
+ const panel=require("../office-investigation-panel");
+ const locked=api.normalizeState(null);
+ assert.deepEqual(panel.floorMetrics(locked),{balance:0,earnings:0,reputation:0});
+ const balance=api.unlock({},gate,100).state;
+ const first=finish(balance,"cargo",100);
+ const upgraded=api.purchaseUpgrade(first.state,"terminal").state;
+ assert.deepEqual(panel.floorMetrics(upgraded),{balance:300,earnings:1200,reputation:2});
+});

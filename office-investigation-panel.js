@@ -6,7 +6,10 @@
  "use strict";
  const esc=value=>String(value??"").replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
  const integer=value=>Math.max(0,Number(value)||0).toLocaleString("ru-RU",{maximumFractionDigits:0});
- function create({host,api,models,THREE,read,requirements,mutate,cash,now=()=>Date.now(),onInterior=()=>{}}){
+ function floorMetrics(state){
+  return {balance:state.balance,earnings:state.completed.reduce((total,file)=>total+file.reward,0),reputation:state.reputation};
+ }
+ function create({host,api,models,THREE,read,requirements,mutate,cash,now=()=>Date.now(),onInterior=()=>{},onVisibility=()=>{},backToCity=false}){
   const panel=document.createElement("section");
   panel.id="officeInvestigationPanel";panel.hidden=true;panel.setAttribute("aria-label","ФСБ-офис");
   host.appendChild(panel);
@@ -27,11 +30,17 @@
    releaseScene();stopTimer();panel.hidden=true;delete panel.dataset.mode;
    mode="entry";notice="";
    if(wasInside)onInterior(false);
+   onVisibility(false);
   }
   function open(){
    if(!panel.hidden&&mode==="office")return true;
    mode="entry";panel.hidden=false;panel.dataset.mode=mode;tab="cases";notice="";
-   render();return true;
+   render();onVisibility(true);return true;
+  }
+  function openFloor(){
+   if(!panel.hidden&&mode==="office")return true;
+   if(!api.normalizeState(read()).unlocked)return open();
+   panel.hidden=false;tab="cases";onVisibility(true);inside();return true;
   }
   function entry(state){
    const req=requirements();
@@ -82,9 +91,10 @@
    const info=api.currentCase(state,now());
    const phase=info?.phase||"none";
    lastPhase=phase;
-   return '<div class="inv-office"><header class="inv-office-header"><div><div class="inv-kicker">ОТДЕЛ · ЭТАЖ 01</div><h2>ФСБ-офис</h2></div><button type="button" class="inv-back" data-investigation-action="back">К зданию</button></header>'+
-    '<div class="inv-balances"><div><span>Монеты филиала</span><strong>◈ <b id="investigationBalance">'+number(state.balance)+'</b></strong></div><div><span>Репутация</span><strong>'+number(state.reputation)+'</strong></div></div>'+
-    '<div class="inv-scene" data-investigation-scene><p class="inv-scene-fallback">Рабочие места филиала</p><div class="inv-roles">'+Object.values(api.ROLES).map(role=>'<span>'+esc(role.icon)+' '+esc(role.name)+'</span>').join("")+'</div></div>'+
+   const stats=floorMetrics(state);
+   return '<div class="inv-office"><header class="inv-hud"><div class="inv-office-header"><div><div class="inv-kicker">ОТДЕЛ · ЭТАЖ 01</div><h2>ФСБ-офис</h2></div><button type="button" class="inv-back" data-investigation-action="back">К зданию</button></div>'+
+    '<div class="inv-balances"><div><span>Монеты филиала</span><strong>◈ <b id="investigationBalance">'+number(stats.balance)+'</b></strong></div><div><span>Доход по делам</span><strong>◈ <b id="investigationEarned">'+number(stats.earnings)+'</b></strong></div><div><span>Репутация</span><strong>'+number(stats.reputation)+'</strong></div></div></header>'+
+    '<div class="inv-scene" data-investigation-scene><span class="inv-grid-label">План этажа · 10 × 8</span><p class="inv-scene-fallback">Рабочие места филиала</p><div class="inv-roles">'+Object.values(api.ROLES).map(role=>'<span>'+esc(role.icon)+' '+esc(role.name)+'</span>').join("")+'</div></div>'+
     '<nav class="inv-tabs" aria-label="Филиал"><button data-investigation-action="tab" data-id="cases" aria-pressed="'+(tab==="cases")+'" type="button">Дела</button><button data-investigation-action="tab" data-id="supplies" aria-pressed="'+(tab==="supplies")+'" type="button">Оснащение</button></nav>'+
     '<div class="inv-content">'+(tab==="supplies"?supplies(state):phase==="none"?caseList(state):activeCase(info,state))+'</div><p role="status" data-investigation-status hidden></p></div>';
   }
@@ -99,7 +109,7 @@
     art.traverse(n=>{if(n.geometry)disposable.add(n.geometry);for(const mat of (Array.isArray(n.material)?n.material:[n.material]))if(mat)disposable.add(mat);});
     scene.add(new THREE.HemisphereLight(0xcfe8ff,0x35384d,1.9));
     const key=new THREE.DirectionalLight(0xffe3bd,2.1);key.position.set(1,10,5);scene.add(key);
-    const camera=new THREE.OrthographicCamera(-7,7,5,-5,.1,80);camera.position.set(12,13,16);camera.lookAt(0,.35,0);
+    const camera=new THREE.OrthographicCamera(-7,7,5,-5,.1,80);camera.position.set(2.6,27,8);camera.lookAt(0,.35,0);
     // Compute the model's silhouette once, then leave room for the role labels on every viewport.
     camera.updateMatrixWorld(true);art.updateMatrixWorld(true);
     const point=new THREE.Vector3(),viewProjection=new THREE.Matrix4(),framing=new THREE.Box3();
@@ -117,8 +127,9 @@
      const el=renderer.domElement.parentElement;if(!el)return;
      const w=Math.max(1,el.clientWidth),h=Math.max(1,el.clientHeight);
      const reserve=(el.querySelector(".inv-roles")?.offsetHeight||18)+8;
-     const unit=Math.max(frameSize.x/Math.max(1,w-20),frameSize.y/Math.max(1,h-reserve-14));
-     const mx=frameCenter.x,my=frameCenter.y-reserve*unit/2;
+     const top=(el.querySelector(".inv-grid-label")?.offsetHeight||0)+8;
+     const unit=Math.max(frameSize.x/Math.max(1,w-20),frameSize.y/Math.max(1,h-reserve-top-8));
+     const mx=frameCenter.x,my=frameCenter.y-(reserve-top)*unit/2;
      camera.left=mx-w*unit/2;camera.right=mx+w*unit/2;
      camera.bottom=my-h*unit/2;camera.top=my+h*unit/2;
      camera.updateProjectionMatrix();renderer.setSize(w,h,false);renderer.render(scene,camera);
@@ -162,7 +173,7 @@
    if(!button||button.disabled)return;
    const action=button.dataset.investigationAction,id=button.dataset.id;
    if(action==="close"){hide();return;}
-   if(action==="back"){screenGeneration++;releaseScene();stopTimer();mode="entry";panel.dataset.mode=mode;notice="";render();onInterior(false);return;}
+   if(action==="back"){if(backToCity){hide();return;}screenGeneration++;releaseScene();stopTimer();mode="entry";panel.dataset.mode=mode;notice="";render();onInterior(false);return;}
    if(action==="enter"){inside();return;}
    if(pending)return;
    if(action==="tab"){tab=id==="supplies"?"supplies":"cases";notice="";render();return;}
@@ -182,7 +193,7 @@
    if(action==="unlock"){inside();return;}
    render();
   });
-  return {open,close:hide,isOpen:()=>!panel.hidden,isInterior:()=>!panel.hidden&&mode==="office"};
+  return {open,openFloor,close:hide,isOpen:()=>!panel.hidden,isInterior:()=>!panel.hidden&&mode==="office"};
  }
- return {create};
+ return {create,floorMetrics};
 });

@@ -1,5 +1,7 @@
 #towerOverviewUI #cityInvestigationOpen:not([hidden]){position:absolute;top:calc(114px + env(safe-area-inset-top,0px));right:10px;display:flex;align-items:center;gap:6px;min-height:44px;padding:4px 11px;border:1px solid #6783a3;border-radius:12px;background:#152838f2;color:#deefff;pointer-events:auto;font-weight:800;z-index:6}
-#towerOverviewUI #cityInvestigationOpen[hidden],#officeInvestigationPanel[hidden],#officeInvestigationPanel [hidden]{display:none!important}
+#towerOverviewUI #cityInvestigationFloor:not([hidden]){position:absolute;transform:translate(-50%,.23rem);min-height:44px;padding:4px 11px;border:1px solid #9de8d7;border-radius:11px;background:#13342ff5;color:#e8fff8;box-shadow:0 3px 14px #061625bd;font-weight:850;font-size:12px;white-space:nowrap;pointer-events:auto;z-index:6}
+#towerOverviewUI #cityInvestigationFloor:not([hidden])::before{content:"";position:absolute;top:-5px;left:calc(50% - 4px);width:7px;height:7px;background:#13342f;transform:rotate(45deg);border:1px solid #9de8d7;border-right:0;border-bottom:0}
+#towerOverviewUI #cityInvestigationFloor[hidden],#towerOverviewUI #cityInvestigationOpen[hidden],#officeInvestigationPanel[hidden],#officeInvestigationPanel [hidden]{display:none!important}
 #officeInvestigationPanel{--inv-bg:#0d1728;--inv-panel:#17263a;--inv-line:#35506c;--inv-ink:#eff6ff;--inv-muted:#a8bed6;--inv-accent:#7ce6ce;position:absolute;inset:0;pointer-events:none;color:var(--inv-ink);z-index:10;font-family:inherit}
 #officeInvestigationPanel :is(button,h2,h3,p,strong){font-family:inherit}
 #officeInvestigationPanel button{pointer-events:auto;min-height:44px;border:1px solid var(--inv-line);border-radius:11px;background:#233951;color:var(--inv-ink);font-weight:750;cursor:pointer}
@@ -24,12 +26,14 @@
 #officeInvestigationPanel #investigationPurchase{display:flex;align-items:center;justify-content:space-between;gap:7px}
 #officeInvestigationPanel .inv-office{position:absolute;inset:0;overflow:auto;overscroll-behavior:contain;pointer-events:auto;background:radial-gradient(ellipse at 70% 8%,#203552,var(--inv-bg) 57%);padding:calc(13px + max(env(safe-area-inset-top,0px),var(--tg-safe-area-inset-top,0px))) 12px calc(22px + env(safe-area-inset-bottom,0px));box-sizing:border-box}
 #officeInvestigationPanel .inv-office>*{max-width:620px;margin-inline:auto;box-sizing:border-box}
-#officeInvestigationPanel .inv-office-header{margin-bottom:10px}
-#officeInvestigationPanel .inv-balances{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin-bottom:8px}
-#officeInvestigationPanel .inv-balances>div{background:var(--inv-panel);border:1px solid var(--inv-line);border-radius:12px;padding:6px 9px;display:grid;gap:1px}
+#officeInvestigationPanel .inv-hud{position:sticky;top:max(0px,env(safe-area-inset-top,0px),var(--tg-safe-area-inset-top,0px),var(--demo-head-height,0px));z-index:2;background:#122137;border:1px solid var(--inv-line);padding:7px;border-radius:14px;margin-bottom:8px;box-shadow:0 6px 12px #080f1c53}
+#officeInvestigationPanel .inv-office-header{margin-bottom:6px}
+#officeInvestigationPanel .inv-balances{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
+#officeInvestigationPanel .inv-balances>div{background:var(--inv-panel);border:1px solid var(--inv-line);border-radius:10px;padding:5px 6px;display:grid;gap:1px}
 #officeInvestigationPanel .inv-balances span{font-size:10px;color:var(--inv-muted)}
 #officeInvestigationPanel .inv-balances strong{font-size:15px;color:var(--inv-accent);font-variant-numeric:tabular-nums}
-#officeInvestigationPanel .inv-scene{height:clamp(145px,29vh,235px);position:relative;overflow:hidden;border:1px solid var(--inv-line);border-radius:13px;background:#101b2c;margin-bottom:8px}
+#officeInvestigationPanel .inv-scene{height:clamp(200px,43vh,335px);height:clamp(200px,43dvh,335px);position:relative;overflow:hidden;border:1px solid var(--inv-line);border-radius:13px;background:#101b2c;margin-bottom:8px}
+#officeInvestigationPanel .inv-grid-label{position:absolute;top:7px;left:8px;background:#132239ee;border:1px solid #405b72;color:#e6f4ff;border-radius:6px;padding:3px 6px;font-size:10px;font-weight:700;z-index:1;pointer-events:none}
 #officeInvestigationPanel .inv-scene-canvas{position:absolute;inset:0;display:block;width:100%;height:100%}
 #officeInvestigationPanel .inv-scene-fallback{height:100%;display:grid;place-items:center}
 #officeInvestigationPanel .inv-scene:has(canvas) .inv-scene-fallback{display:none}

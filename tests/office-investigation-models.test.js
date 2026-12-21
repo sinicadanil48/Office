@@ -18,3 +18,10 @@ for(const [kind,count,budget] of [["Exterior",1,2100],["Interior",4,3800]])test(
   }
  }
 });
+test("Branch plan has separated, non-overlapping tile and grout surfaces",()=>{
+ const scene=models.createInterior(THREE);scene.updateMatrixWorld(true);
+ const mesh=scene.children[0],down=new THREE.Vector3(0,-1,0);
+ const cast=x=>new THREE.Raycaster(new THREE.Vector3(x,4,0.5),down).intersectObject(mesh,false)[0].point.y;
+ assert.ok(Math.abs(cast(-.5)-.165)<.001);
+ assert.ok(Math.abs(cast(0)-.162)<.001);
+});
