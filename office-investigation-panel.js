@@ -16,31 +16,30 @@
   const number=amount=>esc(integer(amount));
   const price=amount=>esc(cash(amount));
   const openButton='id="investigationEnter" data-investigation-action="enter"';
-  let mode="entry",tab="cases",timer=0,sceneView=null,lastPhase="",notice="";
-  let retainedCanvas=null,pending=false,screenGeneration=0;
+  let mode="entry",tab=null,timer=0,sceneView=null,lastPhase="",notice="";
+  let pending=false,screenGeneration=0;
   function showStatus(text){notice=text||"";const node=panel.querySelector("[data-investigation-status]");if(node){node.textContent=notice;node.hidden=!notice;}}
   function stopTimer(){if(timer){root.clearInterval(timer);timer=0;}}
   function releaseScene(){
-   if(!sceneView){retainedCanvas=null;return;}
-   sceneView.dispose();sceneView=null;retainedCanvas=null;
+   sceneView?.dispose();sceneView=null;
   }
   function hide(){
    if(panel.hidden)return;
    const wasInside=mode==="office";screenGeneration++;
    releaseScene();stopTimer();panel.hidden=true;delete panel.dataset.mode;
-   mode="entry";notice="";
+   mode="entry";tab=null;notice="";panel.replaceChildren();
    if(wasInside)onInterior(false);
    onVisibility(false);
   }
   function open(){
    if(!panel.hidden&&mode==="office")return true;
-   mode="entry";panel.hidden=false;panel.dataset.mode=mode;tab="cases";notice="";
+   mode="entry";panel.hidden=false;panel.dataset.mode=mode;tab=null;notice="";
    render();onVisibility(true);return true;
   }
   function openFloor(){
    if(!panel.hidden&&mode==="office")return true;
    if(!api.normalizeState(read()).unlocked)return open();
-   panel.hidden=false;tab="cases";onVisibility(true);inside();return true;
+   panel.hidden=false;tab=null;onVisibility(true);inside();return true;
   }
   function entry(state){
    const req=requirements();
@@ -76,7 +75,7 @@
     const role=api.ROLES[option.role]||{};
     const label=option.label||option.title||option.name||role.name||option.id;
     const desc=option.description||option.copy||"";
-    return '<button type="button" data-investigation-action="assign" data-id="'+esc(option.id)+'"><span>'+esc(role.icon||"◈")+' '+esc(label)+'</span><b>'+number(Math.ceil(option.durationMs/1000))+' '+esc("сек.")+' · '+esc("качество")+' +'+number(option.quality)+'</b>'+
+    return '<button type="button" data-investigation-action="assign" data-id="'+esc(option.id)+'"><span>'+esc(label)+'</span><small>'+esc(role.icon||"◈")+' '+esc(role.name)+'</small><b>'+number(Math.ceil(option.durationMs/1000))+' '+esc("сек.")+' · '+esc("качество")+' +'+number(option.quality)+'</b>'+
      (desc?'<small>'+esc(desc)+'</small>':'')+'</button>';
    }).join("")+'</div></article>';
   }
@@ -87,76 +86,144 @@
     return '<article class="inv-record"><header><b>'+esc(item.name)+'</b><span>'+number(item.cost)+' <i aria-hidden="true">◈</i></span></header><p>'+esc(item.description)+'</p><button data-investigation-action="upgrade" data-id="'+esc(item.id)+'" type="button" '+(owned||state.balance<item.cost?"disabled":"")+'>'+(owned?"Установлено":"Купить за монеты филиала")+'</button></article>';
    }).join("")+'</div>';
   }
-  function office(state){
-   const info=api.currentCase(state,now());
-   const phase=info?.phase||"none";
-   lastPhase=phase;
+  function office(){
+   return `<div class="inv-office">
+    <div class="inv-scene" data-investigation-scene>
+     <div class="inv-sky" aria-hidden="true"></div>
+     <p class="inv-scene-fallback">Рабочие места филиала</p>
+    </div>
+    <header class="inv-hud">
+     <div class="inv-office-header">
+      <button type="button" class="inv-back" data-investigation-action="back"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M20 12H4m7-7-7 7 7 7"/></svg>${backToCity?"Город":"К зданию"}</button>
+      <h2>ФСБ-офис</h2><span class="inv-floor">Этаж 1</span>
+     </div>
+     <div class="inv-balances">
+      <div><span>Монеты филиала</span><strong>◈ <b id="investigationBalance"></b></strong></div>
+      <div><span>Доход по делам</span><strong>◈ <b id="investigationEarned"></b></strong></div>
+      <div><span>Репутация</span><strong><b id="investigationReputation"></b> ★</strong></div>
+     </div>
+    </header>
+    <div class="inv-space" aria-hidden="true"></div>
+    <div class="inv-shade" data-investigation-action="dismiss" hidden></div>
+    <section id="investigationSheet" aria-labelledby="investigationSheetTitle" hidden>
+     <div class="inv-sheet-head"><h3 id="investigationSheetTitle"></h3><button type="button" class="inv-close" data-investigation-action="dismiss" aria-label="Закрыть">×</button></div>
+     <p role="status" data-investigation-status hidden></p>
+     <div class="inv-content"></div>
+    </section>
+    <nav class="inv-tabs" aria-label="Филиал">
+     <button data-investigation-action="tab" data-id="cases" aria-controls="investigationSheet" aria-expanded="false" type="button">
+      <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 19V5h7l2 3h9v11H3Zm0-8h18"/></svg>Дела
+     </button>
+     <button data-investigation-action="tab" data-id="supplies" aria-controls="investigationSheet" aria-expanded="false" type="button">
+      <svg aria-hidden="true" viewBox="0 0 24 24"><path d="m3 7 9-5 9 5v10l-9 5-9-5ZM3 7l9 5 9-5m-9 5v10m-5-17 9 5"/></svg>Оснащение
+     </button>
+    </nav>
+   </div>`;
+  }
+  function updateOffice(state){
    const stats=floorMetrics(state);
-   return '<div class="inv-office"><header class="inv-hud"><div class="inv-office-header"><div><div class="inv-kicker">ОТДЕЛ · ЭТАЖ 01</div><h2>ФСБ-офис</h2></div><button type="button" class="inv-back" data-investigation-action="back">К зданию</button></div>'+
-    '<div class="inv-balances"><div><span>Монеты филиала</span><strong>◈ <b id="investigationBalance">'+number(stats.balance)+'</b></strong></div><div><span>Доход по делам</span><strong>◈ <b id="investigationEarned">'+number(stats.earnings)+'</b></strong></div><div><span>Репутация</span><strong>'+number(stats.reputation)+'</strong></div></div></header>'+
-    '<div class="inv-scene" data-investigation-scene><span class="inv-grid-label">План этажа · 10 × 8</span><p class="inv-scene-fallback">Рабочие места филиала</p><div class="inv-roles">'+Object.values(api.ROLES).map(role=>'<span>'+esc(role.icon)+' '+esc(role.name)+'</span>').join("")+'</div></div>'+
-    '<nav class="inv-tabs" aria-label="Филиал"><button data-investigation-action="tab" data-id="cases" aria-pressed="'+(tab==="cases")+'" type="button">Дела</button><button data-investigation-action="tab" data-id="supplies" aria-pressed="'+(tab==="supplies")+'" type="button">Оснащение</button></nav>'+
-    '<div class="inv-content">'+(tab==="supplies"?supplies(state):phase==="none"?caseList(state):activeCase(info,state))+'</div><p role="status" data-investigation-status hidden></p></div>';
+   panel.querySelector("#investigationBalance").textContent=integer(stats.balance);
+   panel.querySelector("#investigationEarned").textContent=integer(stats.earnings);
+   panel.querySelector("#investigationReputation").textContent=integer(stats.reputation);
+   const info=api.currentCase(state,now());
+   lastPhase=info.phase;
+   const sheet=panel.querySelector("#investigationSheet");
+   sheet.hidden=panel.querySelector(".inv-shade").hidden=!tab;
+   for(const button of panel.querySelectorAll(".inv-tabs button")){
+    button.setAttribute("aria-expanded",String(button.dataset.id===tab));
+    if(button.dataset.id==="cases")button.dataset.phase=lastPhase;
+   }
+   if(!tab){panel.querySelector(".inv-content").replaceChildren();return;}
+   panel.querySelector("#investigationSheetTitle").textContent=tab==="supplies"?"Оснащение":"Дела";
+   const content=panel.querySelector(".inv-content");
+   content.innerHTML=tab==="supplies"?supplies(state):lastPhase==="none"?caseList(state):activeCase(info,state);
+   content.scrollTop=0;
+  }
+  function dismiss(){
+   if(!tab)return;
+   const trigger=panel.querySelector('.inv-tabs [aria-expanded="true"]');
+   tab=null;notice="";render();
+   trigger?.focus({preventScroll:true});
   }
   function attachScene(){
-   const slot=panel.querySelector("[data-investigation-scene]");if(!slot||!models||!THREE)return;
-   if(sceneView){slot.prepend(retainedCanvas);sceneView.draw();return;}
-   const disposable=new Set();
+   const slot=panel.querySelector("[data-investigation-scene]");
+   if(!slot||!models||!THREE)return;
+   const space=panel.querySelector(".inv-space"),sky=slot.querySelector(".inv-sky");
+   const resources=new Set();
    let renderer,observer;
+   function dispose(){
+    observer?.disconnect();
+    if(draw)root.removeEventListener?.("resize",draw);
+    for(const item of resources)item.dispose();
+    renderer?.dispose();renderer?.forceContextLoss?.();renderer?.domElement?.remove();
+    sky.replaceChildren();
+   }
+   let draw;
    try{
-    const scene=new THREE.Scene();scene.background=new THREE.Color(0x101b2c);
-    const art=models.createInterior(THREE);scene.add(art);
-    art.traverse(n=>{if(n.geometry)disposable.add(n.geometry);for(const mat of (Array.isArray(n.material)?n.material:[n.material]))if(mat)disposable.add(mat);});
-    scene.add(new THREE.HemisphereLight(0xcfe8ff,0x35384d,1.9));
-    const key=new THREE.DirectionalLight(0xffe3bd,2.1);key.position.set(1,10,5);scene.add(key);
-    const camera=new THREE.OrthographicCamera(-7,7,5,-5,.1,80);camera.position.set(2.6,27,8);camera.lookAt(0,.35,0);
-    // Compute the model's silhouette once, then leave room for the role labels on every viewport.
+    const light=typeof OfficeLight!=="undefined"?OfficeLight:null;
+    const scene=new THREE.Scene(),art=models.createInterior(THREE,light);
+    scene.add(art);
+    // Use the same skyline, palette and isometric angle as the main office.
+    const palette=light?.atmosphere(0,false);
+    light?.backdrop(sky,0,false);
+    scene.add(new THREE.AmbientLight(palette?.ambient??0xe7efff,palette?.ambientI??.9));
+    scene.add(new THREE.HemisphereLight(0xdde9f5,0x35414b,.58));
+    const key=new THREE.DirectionalLight(palette?.key??0xffe1b4,palette?.keyI??1.85);
+    key.position.set(-9,18,11);scene.add(key);
+    const fill=new THREE.DirectionalLight(palette?.fill??0xb4dcff,palette?.fillI??.74);
+    fill.position.set(12,9,-10);scene.add(fill);
+    const camera=new THREE.OrthographicCamera(-7,7,5,-5,.1,80);
+    camera.position.set(15,15,15);camera.lookAt(0,0,0);
     camera.updateMatrixWorld(true);art.updateMatrixWorld(true);
-    const point=new THREE.Vector3(),viewProjection=new THREE.Matrix4(),framing=new THREE.Box3();
+    const point=new THREE.Vector3(),view=new THREE.Matrix4(),framing=new THREE.Box3();
     art.traverse(n=>{
-     const position=n.geometry?.getAttribute("position");if(!position)return;
-     viewProjection.multiplyMatrices(camera.matrixWorldInverse,n.matrixWorld);
-     for(let i=0;i<position.count;i++)framing.expandByPoint(point.fromBufferAttribute(position,i).applyMatrix4(viewProjection));
+     if(!n.isMesh)return;
+     resources.add(n.geometry);resources.add(n.material);
+     if(n.material.map)resources.add(n.material.map);
+     if(n.isInstancedMesh){resources.add(n);return;}
+     const position=n.geometry.getAttribute("position");
+     view.multiplyMatrices(camera.matrixWorldInverse,n.matrixWorld);
+     for(let i=0;i<position.count;i++)framing.expandByPoint(point.fromBufferAttribute(position,i).applyMatrix4(view));
     });
-    if(framing.isEmpty())return;
-    const frameCenter=framing.getCenter(new THREE.Vector3()),frameSize=framing.getSize(new THREE.Vector3());
-    renderer=new THREE.WebGLRenderer({antialias:false,powerPreference:"low-power"});
-    renderer.setPixelRatio(1);
-    renderer.domElement.className="inv-scene-canvas";renderer.domElement.setAttribute("aria-hidden","true");slot.prepend(renderer.domElement);
-    const draw=()=>{
-     const el=renderer.domElement.parentElement;if(!el)return;
-     const w=Math.max(1,el.clientWidth),h=Math.max(1,el.clientHeight);
-     const reserve=(el.querySelector(".inv-roles")?.offsetHeight||18)+8;
-     const top=(el.querySelector(".inv-grid-label")?.offsetHeight||0)+8;
-     const unit=Math.max(frameSize.x/Math.max(1,w-20),frameSize.y/Math.max(1,h-reserve-top-8));
-     const mx=frameCenter.x,my=frameCenter.y-(reserve-top)*unit/2;
-     camera.left=mx-w*unit/2;camera.right=mx+w*unit/2;
+    const center=framing.getCenter(new THREE.Vector3()),size=framing.getSize(new THREE.Vector3());
+    renderer=new THREE.WebGLRenderer({alpha:true,antialias:true,powerPreference:"low-power"});
+    renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;
+    renderer.setPixelRatio(Math.min(2,root.devicePixelRatio||1));
+    renderer.domElement.className="inv-scene-canvas";renderer.domElement.setAttribute("aria-hidden","true");
+    slot.append(renderer.domElement);
+    draw=()=>{
+     const w=slot.clientWidth,h=slot.clientHeight;
+     if(!w||!h||!space.clientHeight)return;
+     // Fit between the safe inset HUD and dock. Sheets overlay this area without moving the camera.
+     const unit=Math.max(size.x/Math.max(1,space.clientWidth-6),size.y/Math.max(1,space.clientHeight-12));
+     const my=center.y+(space.offsetTop+space.clientHeight/2-h/2)*unit;
+     camera.left=center.x-w*unit/2;camera.right=center.x+w*unit/2;
      camera.bottom=my-h*unit/2;camera.top=my+h*unit/2;
      camera.updateProjectionMatrix();renderer.setSize(w,h,false);renderer.render(scene,camera);
     };
-    retainedCanvas=renderer.domElement;draw();
-    if(root.ResizeObserver){observer=new root.ResizeObserver(draw);observer.observe(panel);}
-    sceneView={draw,dispose(){observer?.disconnect();for(const item of disposable)item.dispose();renderer.dispose();renderer.forceContextLoss?.();}};
-   }catch{
-    observer?.disconnect();renderer?.dispose();renderer?.forceContextLoss?.();renderer?.domElement?.remove();
-    retainedCanvas=null;for(const item of disposable)item.dispose();
+    if(root.ResizeObserver){observer=new root.ResizeObserver(draw);observer.observe(space);}
+    else root.addEventListener?.("resize",draw);
+    draw();sceneView={dispose};
+   }catch(error){
+    dispose();root.console?.warn("Branch scene unavailable",error);
    }
   }
   function render(){
    const state=api.normalizeState(read());
-   const savedScroll=panel.querySelector(".inv-office")?.scrollTop||0;
-   panel.innerHTML=mode==="office"?office(state):entry(state);
-   showStatus(notice);
    if(mode==="office"){
-    attachScene();
-    const list=panel.querySelector(".inv-office");if(list)list.scrollTop=savedScroll;
-   }
+    if(!panel.querySelector(".inv-office")){
+     panel.innerHTML=office();attachScene();
+    }
+    updateOffice(state);
+   }else panel.innerHTML=entry(state);
+   showStatus(notice);
   }
   function step(){
    if(panel.hidden||mode!=="office")return;
    const info=api.currentCase(api.normalizeState(read()),now());
    const phase=info?.phase||"none";
    if(phase!==lastPhase){render();return;}
+   if(tab!=="cases")return;
    const count=panel.querySelector("[data-investigation-timer]");
    if(count&&phase==="running"){
     const ss=number(Math.ceil((info.remainingMs||0)/1000))+" "+esc("сек.");
@@ -165,9 +232,12 @@
   }
   function inside(){
    if(!api.normalizeState(read()).unlocked)return;
-   mode="office";panel.dataset.mode=mode;notice="";onInterior(true);render();
+   mode="office";tab=null;panel.dataset.mode=mode;notice="";onInterior(true);render();
    stopTimer();timer=root.setInterval(step,500);
   }
+  panel.addEventListener("keydown",event=>{
+   if(event.key==="Escape"&&tab){event.preventDefault();dismiss();}
+  });
   panel.addEventListener("click",async event=>{
    const button=event.target.closest("[data-investigation-action]");
    if(!button||button.disabled)return;
@@ -175,8 +245,12 @@
    if(action==="close"){hide();return;}
    if(action==="back"){if(backToCity){hide();return;}screenGeneration++;releaseScene();stopTimer();mode="entry";panel.dataset.mode=mode;notice="";render();onInterior(false);return;}
    if(action==="enter"){inside();return;}
+   if(action==="dismiss"){dismiss();return;}
+   if(action==="tab"){
+    if(tab===id){dismiss();return;}
+    tab=id==="supplies"?"supplies":"cases";notice="";render();return;
+   }
    if(pending)return;
-   if(action==="tab"){tab=id==="supplies"?"supplies":"cases";notice="";render();return;}
    const generation=screenGeneration;
    pending=true;panel.setAttribute("aria-busy","true");button.disabled=true;
    let result;
