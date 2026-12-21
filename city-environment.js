@@ -1489,13 +1489,24 @@
     ];
     crossStreetSpecs.forEach(function (street) {
       for (var walkSide = -1; walkSide <= 1; walkSide += 2) {
-        addHorizontalSidewalkRuns(street.z + walkSide * (roadWidth / 2 + .65), street.span, sideRoadXs, walkSide);
+        const perimeter = (street.z === frontRoadZ && walkSide === 1) ||
+          (street.z === outerRoadZ && walkSide === -1);
+        // No side street crosses the outward pavement at the district boundary.
+        // Cover the corner square as well so the outer runs meet edge to edge.
+        addHorizontalSidewalkRuns(street.z + walkSide * (roadWidth / 2 + .65),
+          street.span + (perimeter ? 2.6 : 0), perimeter ? [] : sideRoadXs, walkSide);
       }
     });
     sideRoadXs.forEach(function (walkRoadX) {
       for (var edgeSide = -1; edgeSide <= 1; edgeSide += 2) {
         var walkX = walkRoadX + edgeSide * (roadWidth / 2 + .65);
         addVerticalSidewalkRuns(walkX, outerRoadZ - roadWidth / 2, frontRoadZ + roadWidth / 2, crossStreetZs, edgeSide);
+        if (walkRoadX === edgeSide * outerSideRoadX) {
+          // Outside of the end junctions the asphalt stops beside this walk.
+          const cornerRun = roadWidth + 1.3;
+          addSidewalk(walkX, frontRoadZ - .65, 1.3, cornerRun, edgeSide);
+          addSidewalk(walkX, outerRoadZ + .65, 1.3, cornerRun, edgeSide);
+        }
       }
     });
 
