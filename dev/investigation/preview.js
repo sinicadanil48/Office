@@ -60,8 +60,8 @@ const floorLevel=()=>data.floor.level;
 const floorTitle=n=>["","Полевой отдел","Лаборатория","Центр экспертизы","Центр координации","Дирекция"][n];
 const roles={analyst:"Аналитик",search:"Оперативник",lead:"Руководитель",forensics:"Цифровой эксперт",auditor:"Аудитор улик",mapper:"Картограф",materials:"Эксперт по материалам",restore:"Реставратор документов",dispatch:"Координатор",logistician:"Логист операций",strategist:"Стратег",controller:"Куратор программ"};
 const finished=id=>data.cases.completed.some(r=>r.id===id);
-const floorIncome=f=>P.adjustedIncome(f.layout,data.cases);
-const payroll=()=>data.floors.reduce((sum,f)=>sum+floorIncome(f),0);
+const floorIncome=f=>session.floorIncome(f);
+const payroll=()=>session.totalIncome();
 const buildBudget=()=>data.floor.budget;
 let payClock=performance.now(),accrualFailed=false,buildCategory="jobs",hubView="story",teamLevel=1;
 let buildTrail=null,layoutInspector=null;
@@ -86,8 +86,8 @@ function refreshBudget(){
 function pay(){
  if(pageActive&&!document.hidden){refreshCourse();updateCaseSignal();refreshCaseCountdown();}
  const now=performance.now(),seconds=(now-payClock)/1000;payClock=now;
- if(isDemo()||accrualFailed||!pageActive||document.hidden||seconds<=0||seconds>2||!payroll())return;
- try{session.accrue(seconds);refreshBudget();}
+ if(isDemo()||accrualFailed||!pageActive||document.hidden||seconds<=0||seconds>2)return;
+ try{if(session.accrue(seconds))refreshBudget();}
  catch{accrualFailed=true;toast("Сохранение изменилось. Обновите страницу.");}
 }
 setInterval(pay,500);
@@ -1109,7 +1109,7 @@ function refreshCaseCountdown(){
  if(!sheet.open||sheet.dataset.kind!=="cases")return;
  const counter=sheet.querySelector("[data-case-countdown]");
  if(!counter)return;
- const c=C.currentCase(data.cases);
+ const c=C.caseView(data.cases,Date.now());
  if(c.phase!=="running"){
   const action=document.activeElement?.dataset.action;
   casesPanel();

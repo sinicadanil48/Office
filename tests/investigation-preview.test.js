@@ -178,10 +178,12 @@ test("New lab jobs have reachable workstations; existing receipts unlock the opt
 });
 test("Laboratory uses a separate shell and both new rigs move from the elevator to work",()=>{
  const room=BranchRoom.create(T,{atmosphere:()=>({}),contacts(){}});
+ room.rebuild([],null,1);
  const lobby=room.scene.getObjectByName("Ground-floor lobby");
+ assert.ok(lobby.visible&&!room.scene.getObjectByName("Laboratory shell · internal elevator"));
+ room.rebuild([],null,2);
  const lab=room.scene.getObjectByName("Laboratory shell · internal elevator");
- assert.ok(lobby.visible&&!lab.visible);
- room.rebuild([],null,2);assert.ok(lab.visible&&!lobby.visible);
+ assert.ok(lab.visible&&!lobby.visible);
  assert.notEqual(lab.geometry.attributes.position.count,lobby.geometry.attributes.position.count);
  assert.ok(lab.geometry.attributes.position.array.every(Number.isFinite));
  for(const [type,role] of [["lab_mapper","mapper"],["lab_auditor","auditor"]]){
@@ -245,9 +247,12 @@ test("Private v3 saves migrate; expertise requires the lab dossier, charges only
 });
 test("Expertise has a distinct shell, accessible stations, and work animations for both roles",()=>{
  const room=BranchRoom.create(T,{atmosphere:()=>({}),contacts(){}});
- const shell=room.scene.getObjectByName("Expertise shell · archive and internal elevator"),lab=room.scene.getObjectByName("Laboratory shell · internal elevator");
- assert.ok(!shell.visible);
- room.rebuild([],null,3);assert.ok(shell.visible&&!lab.visible);
+ room.rebuild([],null,2);
+ const lab=room.scene.getObjectByName("Laboratory shell · internal elevator");
+ assert.ok(!room.scene.getObjectByName("Expertise shell · archive and internal elevator"));
+ room.rebuild([],null,3);
+ const shell=room.scene.getObjectByName("Expertise shell · archive and internal elevator");
+ assert.ok(shell.visible&&!lab.visible);
  assert.notEqual(shell.geometry.attributes.position.count,lab.geometry.attributes.position.count);
  assert.ok(shell.geometry.attributes.position.array.every(Number.isFinite));
  for(const [type,role,rate] of [["expert_materials","materials",1650],["expert_restore","restore",2050]]){
@@ -973,7 +978,7 @@ test("Old three-floor demo backups migrate without touching normal progress, and
   assert.ok(fresh.save(next));
   room.rebuild(next.layout,1,floor);
   assert.equal(room.scene.getObjectByName(upper[floor-4]).visible,true);
-  assert.equal(room.scene.getObjectByName(upper[5-floor]).visible,false);
+  assert.equal(!!room.scene.getObjectByName(upper[5-floor])?.visible,false);
   assert.equal(room.workers[0].walking(),true);
   const old=room.workers[0].group.position.clone();
   for(let i=0;i<20;i++)room.workers[0].step(.05,false);
@@ -1229,7 +1234,7 @@ test("Construction previews and unchanged furniture reuse geometry, while sales 
  assert.deepEqual(room.items.children,[contact,first,person,second]);
  const draft={...layout[0]};
  room.mark(draft,true);
- const preview=room.scene.children.find(group=>group!==room.items&&group.isGroup);
+ const preview=room.scene.getObjectByName("Branch construction preview");
  const [ghost,tile]=preview.children;
  ghost.geometry.addEventListener("dispose",()=>count.ghost++);
  tile.geometry.addEventListener("dispose",()=>count.tile++);
@@ -1279,8 +1284,8 @@ test("New lobby and city vestibule share a door without blocking the entrance or
  for(const x of [1,2.5,4])assert.ok(P.change(P.initial(),buy("sysadmin",x,1)));
  // All internal structure over desktop height stays tight against the two cutaway walls.
  for(let i=0;i<a.count;i++)if(a.getY(i)>.55)assert.ok(a.getX(i)<-4.39||a.getZ(i)<-3.54);
- const full=room.scene.getObjectByName("Executive office shell");
  room.rebuild([],null,5);
+ const full=room.scene.getObjectByName("Executive office shell");
  assert.equal(shell.visible,false);assert.equal(full.visible,true);
 });
 
@@ -1807,7 +1812,8 @@ test("Case forecasts use actual payouts, refuse a promise without staff, and nev
 test("Upper lift walls reach the slab edge, while the two camera-facing sides stay cut away",()=>{
  const room=BranchRoom.create(T,{atmosphere:()=>({}),contacts(){}});
  room.scene.updateMatrixWorld(true);
- for(const name of ["Operations coordination shell","Executive office shell"]){
+ for(const [i,name] of ["Operations coordination shell","Executive office shell"].entries()){
+  room.rebuild([],null,i+4);
   const mesh=room.scene.getObjectByName(name);
   for(const z of [-3.975,-3.6,-2.55,-.15,.42,1.50,2.55,3.35,3.74,3.925,3.975]){
    for(const y of [.44,1.2,2.5]){
@@ -1860,4 +1866,66 @@ test("Six new non-income furnishings fit and rotate on their own floors, keeping
  assert.equal(ordinary.data.budget,150500);
  assert.deepEqual(ordinary.data.floor.layout.map(o=>o.type),["branch_reception"]);
  assert.equal(names.size,6);
+});
+
+test("Payroll only re-evaluates changed floors or economic bonuses across a full five-floor branch",()=>{
+ const layouts=P.FLOORS.map(level=>{
+  let plan={...P.initial(),level,demo:true,budget:0};
+  const items=Object.entries(P.catalog)
+   .filter(([type,o])=>P.availableOn(type,level)&&(o.role||o.section||["server","lounge_sofa","plant_palm"].includes(type)))
+   .map(([type])=>type);
+  for(const type of items.concat(items.filter(type=>P.catalog[type].role))){
+   const event=buy(type,2,1.5),place=P.firstPlacement(plan,event);
+   if(place)plan=P.change(plan,{...event,...place});
+  }
+  assert.ok(plan.layout.length>=8);
+  return plan.layout;
+ });
+ const reads=layouts.map(()=>0);
+ const floors=layouts.map((layout,i)=>({layout:new Proxy(layout,{get(target,key){
+  if(key==="reduce"||key==="map"||key==="filter")reads[i]++;
+  return Reflect.get(target,key);
+ }})}));
+ const baseline=(list,ledger)=>list.reduce((sum,f)=>sum+P.adjustedIncome(f.layout,ledger),0);
+ const rate=P.payrollReader(),ledger={completed:[],upgrades:[]};
+ const rawFloors=layouts.map(layout=>({layout}));
+ const first=baseline(rawFloors,ledger);
+ assert.equal(rate.total(floors,ledger),first);
+ reads.fill(0);
+ for(let i=0;i<500;i++){
+  assert.equal(rate.total(floors,ledger),first);
+  assert.equal(rate.floor(floors[4].layout,ledger),P.adjustedIncome(layouts[4],ledger));
+ }
+ assert.deepEqual(reads,[0,0,0,0,0]);
+ // Closing an unranked case may replace the ledger without changing the income factor.
+ assert.equal(rate.total(floors,{...ledger}),first);assert.deepEqual(reads,[0,0,0,0,0]);
+ const promoted=layouts[2].map((o,i)=>i===0?{...o,career:{tier:2,xp:4}}:o);
+ const swapped=floors.slice(),reference=rawFloors.slice();
+ swapped[2]=reference[2]={layout:promoted};
+ assert.equal(rate.total(swapped,ledger),baseline(reference,ledger));
+ assert.deepEqual(reads,[0,0,0,0,0],"unchanged floors remain cached after a promotion");
+ const logistics={completed:[],upgrades:["logistics"]};
+ assert.equal(rate.total(swapped,logistics),baseline(reference,logistics));
+ assert.ok(reads[0]>0);assert.ok(reads[4]>0);
+ const sold=promoted.slice(1);
+ swapped[2]=reference[2]={layout:sold};
+ assert.equal(rate.total([...swapped],logistics),baseline(reference,logistics));
+});
+
+test("Only a visited room allocates its shell, and an elevator return reuses exactly the original mesh",()=>{
+ const room=BranchRoom.create(T,{atmosphere:()=>({}),contacts(){}});
+ const names=["Ground-floor lobby","Laboratory shell · internal elevator","Expertise shell · archive and internal elevator","Operations coordination shell","Executive office shell"];
+ const all=()=>names.map(name=>room.scene.getObjectByName(name)).filter(Boolean);
+ assert.equal(all().length,0,"city view never allocates room geometry");
+ const layouts=P.FLOORS.map(()=>[]);
+ room.rebuild(layouts[0],null,1);const first=all()[0];
+ assert.equal(all().length,1);assert.ok(first.visible);
+ room.rebuild(layouts[4],null,5);const upper=room.scene.getObjectByName(names[4]);
+ assert.equal(all().length,2);assert.ok(!first.visible&&upper.visible);
+ room.rebuild(layouts[0],null,1);
+ assert.equal(all()[0],first);assert.ok(first.visible&&!upper.visible);
+ for(const level of P.FLOORS)room.rebuild(layouts[level-1],null,level);
+ assert.equal(all().length,5);
+ assert.equal(all().filter(shell=>shell.visible).length,1);
+ assert.equal(room.scene.getObjectByName(names[4]).geometry,upper.geometry);
 });

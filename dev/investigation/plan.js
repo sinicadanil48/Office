@@ -120,7 +120,34 @@
  }
  const payback=(price,gain)=>gain>0?Math.ceil(price/gain):null;
  const baseIncome=(layout,ledger)=>Math.round(income(layout)*baseFactor(ledger)/1000000);
- const adjustedIncome=(layout,ledger)=>Math.round(income(layout)*baseFactor(ledger)*(100+layoutBonus(layout).bonus)/100000000);
+ const incomeWithFactor=(layout,factor)=>Math.round(income(layout)*factor*(100+layoutBonus(layout).bonus)/100000000);
+ const adjustedIncome=(layout,ledger)=>incomeWithFactor(layout,baseFactor(ledger));
+ // Sessions replace a floor layout or a case ledger instead of mutating it.
+ // A budget-only write doesn't change either input to the payroll formula.
+ function payrollReader(){
+  const rates=new WeakMap();
+  let stamp,stampedFactor,lastFloors,lastFactor,lastTotal=0;
+  function factorFor(ledger){
+   if(stampedFactor===undefined||stamp!==ledger){stamp=ledger;stampedFactor=baseFactor(ledger);}
+   return stampedFactor;
+  }
+  function value(layout,factor){
+   const cached=rates.get(layout);
+   if(cached?.factor===factor)return cached.rate;
+   const rate=incomeWithFactor(layout,factor);rates.set(layout,{factor,rate});return rate;
+  }
+  return {
+   floor(layout,ledger){return value(layout,factorFor(ledger));},
+   total(floors,ledger){
+    const factor=factorFor(ledger);
+    if(floors!==lastFloors||factor!==lastFactor){
+     lastTotal=floors.reduce((sum,f)=>sum+value(f.layout,factor),0);
+     lastFloors=floors;lastFactor=factor;
+    }
+    return lastTotal;
+   }
+  };
+ }
  function nextPay(layout,ledger,id){
   const worker=layout.find(o=>o.id===id&&catalog[o.type]?.role);
   if(!worker||tier(worker)>=3)return null;
@@ -561,7 +588,9 @@
    }
   }
   validate(saved);
-  const data={};
+  const data={},rates=payrollReader();
+  const floorIncome=floor=>rates.floor(floor.layout,data.cases);
+  const totalIncome=()=>rates.total(data.floors,data.cases);
   function show(next){
    saved=next;Object.assign(data,next);data.course=next.course??null;
    const f=next.floors[next.selected-1];
@@ -826,7 +855,7 @@
    write({...saved,floors});
    return true;
   }
-  return {data,caseEngine:C,demo,canFurnishSample,furnishSample,findWorker,deployed,enrolled,roster,officeCase,headquarters,assignmentOptions,assignmentKey,caseForecast,courseInfo,beginCourse,finishCourse,preparation,candidates,readiness,nextObjective,entryObjective,canUnlockLab,exportFile,previewBackup,previousBackup,importBackup,save(floor,ledger=data.cases){
+  return {data,caseEngine:C,demo,floorIncome,totalIncome,canFurnishSample,furnishSample,findWorker,deployed,enrolled,roster,officeCase,headquarters,assignmentOptions,assignmentKey,caseForecast,courseInfo,beginCourse,finishCourse,preparation,candidates,readiness,nextObjective,entryObjective,canUnlockLab,exportFile,previewBackup,previousBackup,importBackup,save(floor,ledger=data.cases){
    const level=floor.level||data.selected;
    if(level!==data.selected||!!floor.demo!==demo)return false;
    if(data.floor.layout.some(o=>(deployed(level,o.id)||enrolled(level,o.id))&&!floor.layout.some(n=>n.id===o.id)))return false;
@@ -889,7 +918,7 @@
    return {...result,gains};
   },accrue(seconds){
    if(demo||!Number.isFinite(seconds)||seconds<=0)return 0;
-   const rate=data.floors.reduce((sum,f)=>sum+adjustedIncome(f.layout,data.cases),0);
+   const rate=totalIncome();
    if(!rate)return 0;
    const amount=rate*Math.min(2,seconds)+data.carry;
    if(!amount||data.budget>=MAX_BUDGET)return 0;
@@ -897,5 +926,5 @@
    write({...saved,budget:data.budget+credit,carry:amount%1},false);return credit;
   }};
  }
- root.BranchPlan={catalog,availableOn,grid,door,cost,initial,change,inspectChange,firstPlacement,check,open,bounds,key,demoKey,model,income,payroll,grades,tier,xp,promotionCost,nameFor,tuition,COURSE_MS,COURSE_XP,cashForecast,payback,nextPay,incomeDetails,baseIncome,adjustedIncome,layoutBonus,inspectLayout,distinction,upgradesCatalog,FLOORS,FLOOR_COST,TERMINAL_COST,EXPERT_COST,expansionCosts,floorRequirement,get caseEngine(){return caseEngine;}};
+ root.BranchPlan={catalog,availableOn,grid,door,cost,initial,change,inspectChange,firstPlacement,check,open,bounds,key,demoKey,model,income,payroll,grades,tier,xp,promotionCost,nameFor,tuition,COURSE_MS,COURSE_XP,cashForecast,payback,nextPay,incomeDetails,baseIncome,adjustedIncome,payrollReader,layoutBonus,inspectLayout,distinction,upgradesCatalog,FLOORS,FLOOR_COST,TERMINAL_COST,EXPERT_COST,expansionCosts,floorRequirement,get caseEngine(){return caseEngine;}};
 })(globalThis);

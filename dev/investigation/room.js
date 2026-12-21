@@ -774,14 +774,20 @@
   const scene=new T.Scene();
   const sx=.955,sz=.945,ox=5*(1-sx),oz=4*(1-sz);
   const tile=(parts,x,y,z,w,d,c)=>parts.tile(x*sx+ox,y,z*sz+oz,w*sx,d*sz,c);
-  const firstShell=fieldLobby(T,tile);
-  const secondShell=laboratory(T,tile);secondShell.visible=false;
-  const thirdShell=expertise(T,tile);thirdShell.visible=false;
-  const fourthShell=upperOffice(T,tile,false),fifthShell=upperOffice(T,tile,true);
-  fourthShell.visible=fifthShell.visible=false;
-  const shells=[firstShell,secondShell,thirdShell,fourthShell,fifthShell];
-  scene.add(...shells);
-  for(const shell of shells)root.BranchPerformance?.bakeStatic(shell);
+  // The city and lower floors don't need geometry for rooms the player hasn't visited.
+  const buildings=new T.Group();buildings.name="Branch room shells";scene.add(buildings);
+  const design=[()=>fieldLobby(T,tile),()=>laboratory(T,tile),()=>expertise(T,tile),
+   ()=>upperOffice(T,tile,false),()=>upperOffice(T,tile,true)];
+  const shells=new Map();
+  function showShell(level){
+   if(!shells.has(level)){
+    const shell=design[level-1]();
+    buildings.add(shell);
+    root.BranchPerformance?.bakeStatic(shell);
+    shells.set(level,shell);
+   }
+   for(const [id,shell] of shells)shell.visible=id===level;
+  }
   const a=light.atmosphere(0,false);
   scene.add(new T.AmbientLight(a.ambient,a.ambientI),new T.HemisphereLight(0xdde9f5,0x35414b,.58));
   for(const [color,strength,x,y,z] of [[a.key,a.keyI,-9,18,11],[a.fill,a.fillI,12,9,-10]]){
@@ -795,7 +801,7 @@
    Object.assign(camera,{left:offset-w*pixel/2,right:offset+w*pixel/2,top:mid+h*pixel/2,bottom:mid-h*pixel/2});
    camera.updateProjectionMatrix();
   }
-  const items=new T.Group(),preview=new T.Group(),links=new T.Group();links.name="Layout links";scene.add(items,preview,links);
+  const items=new T.Group(),preview=new T.Group(),links=new T.Group();preview.name="Branch construction preview";links.name="Layout links";scene.add(items,preview,links);
   // The back walls and window reveals occupy the first fraction of a tile.
   for(const group of [items,preview,links]){
    group.scale.set(sx,1,sz);group.position.set(ox,0,oz);
@@ -809,8 +815,8 @@
   const samePlacement=(a,b)=>a.type===b.type&&a.x===b.x&&a.y===b.y&&a.rot===b.rot;
   function rebuild(layout,arrival,level=1){
    if(displayed===level&&lastLayout===layout&&arrival==null)return;
-   shells.forEach((shell,i)=>{shell.visible=i+1===level;});
    const sameFloor=displayed===level;
+   if(!sameFloor)showShell(level);
    if(!sameFloor){
     for(const node of [...items.children])release(items,node);
     fixtures.clear();agents.clear();contacts=[];contactKey="";
