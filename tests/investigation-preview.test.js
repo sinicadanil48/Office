@@ -864,3 +864,9 @@ test("Demo courses are free and instant while ordinary courses need a terminal a
  assert.equal(P.tier(d.findWorker(1,1)),2);
  assert.equal(d.data.cases.balance,0);
 });
+
+test("Scene insets reserve portrait space above the controls and a separate landscape rail",()=>{
+ const bounds=BranchPerformance.sceneInsets;
+ assert.deepEqual(bounds(320,568,{bottom:74},{top:406,left:10},false),{top:81,right:10,bottom:169,left:10});
+ assert.deepEqual(bounds(568,320,{bottom:62},{top:159,left:318},true),{top:69,right:259,bottom:9,left:10});
+});

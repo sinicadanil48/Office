@@ -112,15 +112,16 @@ function invalidate(){
  dirty=true;
  if(active()&&!frame)frame=requestAnimationFrame(draw);
 }
+const sideDock=matchMedia("(orientation: landscape) and (max-height: 480px) and (min-width: 470px)");
 function resize(){
+ const w=innerWidth,h=innerHeight,insets=BranchPerformance.sceneInsets(w,h,header.getBoundingClientRect(),footer.getBoundingClientRect(),sideDock.matches);
  if(!graphical){
   const style=flat.style;
-  style.setProperty("--scene-top",Math.ceil(header.getBoundingClientRect().bottom+7)+"px");
-  style.setProperty("--scene-bottom",Math.ceil(innerHeight-footer.getBoundingClientRect().top+7)+"px");
+  for(const [side,n] of Object.entries(insets))style.setProperty("--scene-"+side,n+"px");
   return;
  }
- viewport.resize(innerWidth,innerHeight,(w,h)=>threeRenderer.setSize(w,h,false));
- room.fit(innerWidth,innerHeight,header.getBoundingClientRect().bottom+6,innerHeight-footer.getBoundingClientRect().top+8);
+ viewport.resize(w,h,(width,height)=>threeRenderer.setSize(width,height,false));
+ room.fit(w,h,insets.top,insets.bottom,insets.left,insets.right);
  invalidate();
 }
 function visibility(){
@@ -133,6 +134,7 @@ function visibility(){
  }
 }
 addEventListener("resize",resize);
+sideDock.addEventListener("change",resize);
 document.addEventListener("visibilitychange",visibility);
 addEventListener("pagehide",()=>{pageActive=false;visibility();});
 addEventListener("pageshow",()=>{pageActive=true;visibility();});
@@ -145,6 +147,7 @@ function button(label,action,style="",disabled=false){
 function hud(){
  const title=inside?floorLevel()+" этаж · "+floorTitle(floorLevel()):focus==="home"?"Пентхаус":focus==="entry"?"Главный вход":"Штаб-квартира ЦРУ";
  document.body.classList.toggle("demo-mode",isDemo());
+ document.body.classList.toggle("office-scene",inside);
  header.innerHTML='<div class="badge cia-badge">'+ciaBadge+'</div><div>'+button(isDemo()?"ДЕМО · Выйти":"Включить демо","demo-toggle","demo-switch")+'<h1>'+title+'</h1></div>'+
   (inside?button("‹ Город","city"):focus==="home"?button("К ЦРУ","bureau"):button("Пентхаус","home"));
  if(!inside){
@@ -168,7 +171,7 @@ function hud(){
    '<div class="actions branch-floors">'+button("1 · Отдел","floor:1",floorLevel()===1?"current-floor":"",floorLevel()===1)+
    (data.floorUnlocked>=2?button("2 · Лаборатория","floor:2",floorLevel()===2?"current-floor":"",floorLevel()===2):button("2 · Открыть","unlock"))+
    (data.floorUnlocked>=3?button("3 · Экспертиза","floor:3",floorLevel()===3?"current-floor":"",floorLevel()===3):button("3 · Закрыт","expert","locked-floor"))+'</div>'+
-   '<div class="actions">'+button("Перенести","move")+button("Строить","shop","primary")+button("Продать","sell")+'</div>';
+   '<div class="actions office-commands">'+button("Перенести","move")+button("Строить","shop","primary")+button("Продать","sell")+'</div>';
  }
  if(!graphical)flatHUD();
  else if(inside)room.displayAssignments(new Set((data.cases.active?.steps||[]).filter(s=>s.worker?.floor===floorLevel()).map(s=>s.worker.id)));

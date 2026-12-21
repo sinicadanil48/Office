@@ -25,5 +25,11 @@
   group.traverse(object=>{object.matrixAutoUpdate=false;object.matrixWorldAutoUpdate=false;});
   return group;
  }
- root.BranchPerformance={measure,viewport,bakeStatic};
+ function sceneInsets(w,h,header,footer,side){
+  const top=Math.max(0,Math.ceil(header.bottom)+7);
+  const right=side?Math.max(10,Math.ceil(w-footer.left)+9):10;
+  const bottom=side?9:Math.max(9,Math.ceil(h-footer.top)+7);
+  return {top,right,bottom,left:10};
+ }
+ root.BranchPerformance={measure,viewport,bakeStatic,sceneInsets};
 })(globalThis);

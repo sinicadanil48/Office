@@ -38,7 +38,7 @@ dialog p{font-size:14px;line-height:1.45;color:#c7d8e5;padding:9px 1px}
 dialog>button{display:block;width:100%;margin-top:8px}
 output{top:calc(env(safe-area-inset-top) + 88px);text-align:center;color:var(--amber);font-size:13px;pointer-events:none;border-radius:13px}
 @media(max-width:355px){header{gap:6px;padding:9px}h1{font-size:15px}.stats div{font-size:15px}.actions button{font-size:12px;padding:8px 4px}header button{font-size:12px}.shop button{padding:8px;font-size:13px}}
-@media(max-height:460px){header{width:auto;left:8px;transform:none}footer{width:48%;left:auto;right:8px;transform:none}header .badge{display:none}}
+
 .branch-payroll{font-size:11px;color:#c4d6e7;display:flex;justify-content:space-between;margin-top:8px;gap:4px}
 .branch-payroll b{color:var(--mint);margin-right:auto;white-space:nowrap}
 .branch-floors{margin-top:7px}.branch-floors button{min-height:37px;font-size:12px;padding:4px}
@@ -189,3 +189,54 @@ dialog[data-kind="backup-review"] .actions{flex-wrap:wrap}
 .priority-switch button{min-height:36px;font-size:12px}
 .priority-switch button[aria-pressed=true]{color:#173147;background:#98e9cf}
 dialog[data-kind="hub"] .team-intro progress{width:100%;height:8px;display:block;margin-top:6px;accent-color:#83dfbb}
+/* Keep every control reachable without reserving more of the phone's scene. */
+#flat{inset:var(--scene-top,85px) var(--scene-right,10px) var(--scene-bottom,160px) var(--scene-left,10px);min-height:0;min-width:0;container-type:size}
+.flat-grid{width:min(100%,520px);max-height:100%}
+@supports (width:1cqh){.flat-grid{width:min(100%,520px,125cqh);max-height:none}}
+.office-scene .branch-wallet{gap:4px}
+.office-scene .branch-payroll{display:grid;grid-template-columns: minmax(0,1.15fr) repeat(3,minmax(0,.82fr));gap:3px;margin:3px 0 0}
+.office-scene .branch-payroll>span{line-height:1.16}
+.office-scene .branch-payroll b{margin-left:0;display:block}
+.office-scene .branch-payroll button{min-height:33px;padding:2px;line-height:1.08;overflow-wrap:anywhere}
+.office-scene .branch-floors,.office-scene .office-commands{margin-top:5px}
+.office-scene .branch-floors button{min-height:35px}
+.office-scene .office-commands button{min-height:42px}
+@media (max-width:430px){
+ header{padding:7px 9px;min-height:54px;border-radius:16px;gap:7px}
+ header>div{min-width:0}
+ header .cia-badge{flex-basis:30px;width:30px;height:30px}
+ header h1{font-size:clamp(14px,4vw,16px);line-height:1.13}
+ header>button{min-height:38px;padding:5px 8px;white-space:nowrap}
+ header .demo-switch{min-height:24px;padding:2px 6px}
+ footer{padding:6px;border-radius:14px}
+ .wallet-card{min-height:44px;padding:4px 5px;gap:4px}
+ .wallet-card strong{font-size:clamp(12px,3.8vw,15px)}
+ .wallet-card small{font-size:9px}
+ .wallet-icon{min-width:20px;width:20px;height:20px}
+ .office-scene .branch-payroll>span{font-size:10px}
+ .office-scene .branch-payroll button{font-size:11px}
+}
+@media (max-width:355px){
+ .office-scene .branch-payroll button{font-size:10px}
+ .office-scene .branch-floors button{font-size:11px}
+ .office-scene .office-commands button{font-size:12px}
+ .case-summary{flex-wrap:wrap}
+}
+@media (orientation:landscape) and (max-height:480px) and (min-width:470px){
+ header{top:calc(env(safe-area-inset-top) + 6px);left:max(8px,env(safe-area-inset-left));width:min(calc(54% - 14px),360px);transform:none;padding:6px 9px;min-height:48px}
+ header .badge{display:none}
+ header>button{min-height:35px}
+ footer{width:min(calc(44% - 8px),320px);left:auto;right:max(8px,env(safe-area-inset-right));bottom:calc(env(safe-area-inset-bottom) + 7px);padding:6px;border-radius:12px;transform:none}
+ footer .wallet-card{min-height:42px;gap:4px;padding:4px;font-size:10px}
+ footer .wallet-card strong{font-size:13px}
+ footer .wallet-icon{width:18px;height:18px;min-width:18px}
+ footer .branch-floors button{min-height:31px;font-size:10px}
+ footer .office-commands button{min-height:34px;font-size:11px;padding:4px}
+ dialog,dialog[data-kind="hub"]{max-height:calc(100dvh - 16px - env(safe-area-inset-top) - env(safe-area-inset-bottom))}
+}
+@media (orientation:portrait) and (max-height:600px){
+ header,footer{margin:0}
+ .office-scene .branch-payroll button{min-height:31px}
+ .office-scene .branch-floors button{min-height:32px}
+ .office-scene .office-commands button{min-height:38px}
+}
