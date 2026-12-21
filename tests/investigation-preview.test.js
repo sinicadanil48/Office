@@ -1985,7 +1985,7 @@ test("Every branch catalog item has a distinct, compact offline thumbnail from i
  }
  assert.ok(bytes<65_000);
  assert.match(html,/alt="" src="'\+thumb/,"image is decorative next to the named purchase control");
- assert.match(html,/buildPreview\(type,b,"jobs"\)/,"recommended workstations also show their actual geometry");
+ assert.match(html,/buildPreview\(type,b,category\)/,"recommended workstations also show their actual geometry");
  assert.match(html,/itemPreview\(q.item.type\)/,"sale confirmation uses the same item image");
 });
 
@@ -2155,4 +2155,58 @@ test("the private branch consistently labels cash in dollars, keeping case point
  assert.ok(ui.includes('const dollars=n=>"$"+money(n)'));
  assert.match(ui,/dollars\(payroll\(\)\)\+'\/с'/);
  assert.match(ui,/money\(data\.cases\.balance\)\+' ◆/);
+});
+
+test("equipment inspector reuses the bonus predicate and explains missing dependencies and distance",()=>{
+ const make=(id,type,x,y)=>({id,type,x,y,rot:0});
+ for(const [floor,gear,types] of [[1,"branch_reception",["security"]],[2,"branch_scanner",["lab_forensics"]],
+  [3,"branch_archive",["expert_materials","expert_restore"]],[4,"branch_map",["ops_dispatch","ops_logistics"]],
+  [5,"branch_cabinet",["hq_strategist","hq_controller"]],[2,"branch_coffee",["lounge_sofa"]]]){
+  assert.ok(P.equipmentFor(floor).includes(gear));
+  const anchor=make(3,gear,2,1.5),deps=types.map((t,i)=>make(i+1,t,1+i*2,1.5));
+  const empty=P.inspectLayout(deps,gear);
+  assert.equal(empty.status,"missing-anchor");assert.deepEqual(empty.missing,[]);
+  const broken=[anchor];
+  assert.equal(P.inspectLayout(broken,gear).status,"missing-target");
+  assert.equal(P.inspectLayout(broken,gear).missing.length,types.length);
+  const ready=[...deps,anchor],info=P.inspectLayout(ready,gear);
+  assert.equal(info.status,"ready",gear);assert.equal(info.active,true);
+  assert.equal(info.matches.length,types.length);assert.equal(info.linked,types.length);
+  assert.equal(info.matches.every(m=>m.linked&&m.gap<=info.limit),true);
+  assert.strictEqual(P.equipmentStatus(ready)[0],info);
+  assert.equal(P.layoutBonus(ready).bonus,info.bonus);
+  assert.ok(Object.isFrozen(info.matches));
+ }
+ assert.equal(P.inspectLayout([],"constructor"),null);
+ assert.deepEqual(P.equipmentFor(3),["branch_archive","branch_coffee"]);
+});
+
+test("equipment lines switch to the working duplicate, redraw after moving, and can be removed",()=>{
+ const a={id:1,type:"ops_dispatch",x:1,y:1,rot:0},b={id:2,type:"ops_logistics",x:3,y:1,rot:0},
+  far={id:3,type:"branch_map",x:4,y:3,rot:0},near={id:4,type:"branch_map",x:2,y:1,rot:0};
+ const layout=[a,b,far,near],inactive=layout.slice(0,3),active=P.inspectLayout(layout,"branch_map");
+ const distant=P.inspectLayout(inactive,"branch_map");
+ assert.equal(active.anchor.id,4);assert.equal(distant.anchor.id,3);assert.equal(distant.status,"far");
+ assert.ok(distant.matches.some(x=>x.gap>distant.limit&&!x.linked));
+ assert.equal(P.layoutBonus(inactive).bonus,0);
+ const floor={...P.initial(),layout,serial:4,level:4};
+ let moved=null;
+ for(let i=0;i<80&&!moved;i++){
+  const event={action:"move",id:2,x:(i%10)*.5,y:Math.floor(i/10)*.5,rot:0};
+  if(event.x!==b.x||event.y!==b.y)moved=P.change(floor,event);
+ }
+ assert.ok(moved);
+ const recalc=P.inspectLayout(moved.layout,"branch_map");
+ assert.notStrictEqual(recalc,active);
+ assert.strictEqual(P.equipmentStatus(moved.layout)[0],recalc);
+ const scene=BranchRoom.create(T,{atmosphere:()=>({}),contacts(){}});
+ scene.showLayoutLinks(active);
+ const group=scene.scene.getObjectByName("Layout links"),colors=group.children[0].geometry.attributes.color;
+ assert.equal(group.children[0].geometry.attributes.position.count,28);
+ const mint=new T.Color(0x8ff9d8),amber=new T.Color(0xf5c57e);
+ assert.ok(Math.abs(colors.getY(0)-mint.g)<1e-5);
+ scene.showLayoutLinks(distant);
+ assert.ok(Math.abs(group.children[0].geometry.attributes.color.getY(0)-amber.g)<1e-5);
+ scene.showLayoutLinks(null);
+ assert.equal(group.children.length,0);
 });

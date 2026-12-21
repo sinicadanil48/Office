@@ -102,21 +102,46 @@
  const layoutCache=new WeakMap(),equipmentCache=new WeakMap();
  // Distance between occupied rectangles, in grid cells. Touching edges have zero gap.
  const gap=(a,b)=>2*(Math.max(0,a.x-b.x-b.w,b.x-a.x-a.w)+Math.max(0,a.y-b.y-b.h,b.y-a.y-a.h));
- function equipmentStatus(layout){
+ const isEquipment=id=>Object.hasOwn(equipment,id);
+ const equipmentFor=level=>Object.keys(equipment).filter(id=>availableOn(id,level));
+ function equipmentLinks(layout){
   const cached=equipmentCache.get(layout);
   if(cached)return cached;
   const boxes=layout.map(item=>({item,box:bounds(item),role:catalog[item.type]?.role}));
-  const found=Object.entries(equipment).filter(([id])=>boxes.some(p=>p.item.type===id)).map(([id,e])=>{
-   const limit=e.sofa?2:3;
-   const anchors=boxes.filter(p=>p.item.type===id);
-   const match=anchors.find(p=>e.sofa?
-    boxes.some(q=>q.item.type==="lounge_sofa"&&gap(p.box,q.box)<=limit):
-    e.roles.every(role=>boxes.some(q=>q.role===role&&gap(p.box,q.box)<=limit)));
-   return Object.freeze({id,label:e.label,bonus:e.bonus,active:!!match,item:(match||anchors[0]).item,detail:purpose(id)});
-  });
-  const result=Object.freeze(found);
+  const details=Object.create(null),found=[];
+  for(const [id,e] of Object.entries(equipment)){
+   const limit=e.sofa?2:3,need=e.sofa?1:e.roles.length,anchors=boxes.filter(o=>o.item.type===id);
+   const targets=(e.sofa?["lounge_sofa"]:e.roles).map(key=>({
+    key,entries:boxes.filter(o=>e.sofa?o.item.type===key:o.role===key)
+   }));
+   const missing=Object.freeze(targets.filter(t=>!t.entries.length).map(t=>t.key));
+   let best=null;
+   for(const a of anchors){
+    const matches=[];
+    for(const t of targets){
+     let nearest=null;
+     for(const q of t.entries){
+      const distance=gap(a.box,q.box);
+      if(!nearest||distance<nearest.gap||distance===nearest.gap&&q.item.id<nearest.item.id)
+       nearest={item:q.item,key:t.key,gap:distance,linked:distance<=limit};
+     }
+     if(nearest)matches.push(Object.freeze(nearest));
+    }
+    const linked=matches.filter(o=>o.linked).length,distance=matches.reduce((n,o)=>n+o.gap,0);
+    if(!best||linked>best.linked||linked===best.linked&&(distance<best.distance||distance===best.distance&&a.item.id<best.anchor.id))
+     best={anchor:a.item,matches,linked,distance};
+   }
+   const anchor=best?.anchor??null,linked=best?.linked??0,active=linked===need;
+   const status=!anchor?"missing-anchor":active?"ready":missing.length?"missing-target":"far";
+   const info=Object.freeze({id,kind:id,label:e.label,bonus:e.bonus,active,status,anchor,item:anchor,limit,need,
+    matches:Object.freeze(best?.matches??[]),linked,missing,detail:purpose(id)});
+   details[id]=info;
+   if(anchor)found.push(info);
+  }
+  const result={details,found:Object.freeze(found)};
   equipmentCache.set(layout,result);return result;
  }
+ const equipmentStatus=layout=>equipmentLinks(layout).found;
  function layoutBonus(layout){
   const cached=layoutCache.get(layout);
   if(cached)return cached;
@@ -132,6 +157,8 @@
  // The inspector is opt-in; production income uses its original inexpensive predicate.
  const inspectCache=new WeakMap();
  function inspectLayout(layout,kind){
+  if(isEquipment(kind))return equipmentLinks(layout).details[kind];
+  if(kind!=="network"&&kind!=="lounge")return null;
   const network=kind==="network",mode=network?"network":"lounge";
   let all=inspectCache.get(layout);
   if(!all){all={};inspectCache.set(layout,all);}
@@ -912,7 +939,7 @@
    const source=data.floors[file.level-1];
    const status=C.campaignRelease(data.cases,file,now);
    const completed=closed(data.cases,file.id);
-   const equipped=equipmentStatus(source.layout).some(e=>e.id===file.equipment&&e.active);
+   const equipped=inspectLayout(source.layout,file.equipment).active;
    const team=readiness(file);
    const seniors=level!==5||["dispatch","logistician"].every(role=>
     source.layout.some(o=>catalog[o.type]?.role===role&&tier(o)>=2));
@@ -930,7 +957,7 @@
    const done=closed(data.cases,floorRequirement[level]),points=data.cases.balance>=cost;
    const senior=level!==5||["dispatch","logistician"].every(role=>
     data.floors[3].layout.some(o=>catalog[o.type]?.role===role&&tier(o)>=2));
-   const equipment=level!==5||equipmentStatus(data.floors[3].layout).some(e=>e.id==="branch_map"&&e.active);
+   const equipment=level!==5||inspectLayout(data.floors[3].layout,"branch_map").active;
    const budget=data.budget>=requiredBudget;
    return {cost,requiredBudget,previous,done,points,senior,equipment,budget,
     allowed:!demo&&previous&&done&&points&&senior&&equipment&&budget&&certified(level)};
@@ -1079,5 +1106,5 @@
    write({...saved,budget:data.budget+credit,carry:amount%1},false);return credit;
   }};
  }
- root.BranchPlan={catalog,availableOn,purpose,equipmentStatus,grid,door,cost,initial,change,inspectChange,layoutImpact,staffIncome,firstPlacement,check,open,bounds,key,demoKey,model,income,payroll,grades,tier,xp,promotionCost,nameFor,tuition,COURSE_MS,COURSE_XP,cashForecast,payback,nextPay,incomeDetails,baseIncome,adjustedIncome,payrollReader,layoutBonus,inspectLayout,distinction,upgradesCatalog,FLOORS,FLOOR_COST,TERMINAL_COST,EXPERT_COST,expansionCosts,floorRequirement,get caseEngine(){return caseEngine;}};
+ root.BranchPlan={catalog,availableOn,purpose,equipmentStatus,isEquipment,equipmentFor,grid,door,cost,initial,change,inspectChange,layoutImpact,staffIncome,firstPlacement,check,open,bounds,key,demoKey,model,income,payroll,grades,tier,xp,promotionCost,nameFor,tuition,COURSE_MS,COURSE_XP,cashForecast,payback,nextPay,incomeDetails,baseIncome,adjustedIncome,payrollReader,layoutBonus,inspectLayout,distinction,upgradesCatalog,FLOORS,FLOOR_COST,TERMINAL_COST,EXPERT_COST,expansionCosts,floorRequirement,get caseEngine(){return caseEngine;}};
 })(globalThis);

@@ -360,3 +360,11 @@ dialog[data-kind="unlock"] .actions button{min-width:min(100%,112px);white-space
 .item-locator strong{overflow-wrap:anywhere}
 dialog[data-kind="worker"] .actions{flex-wrap:wrap}
 dialog[data-kind="worker"] .actions button{min-width:min(100%,108px);white-space:normal}
+
+.equipment-links{display:grid;gap:4px;list-style:none;padding:0;margin:6px 0}
+.equipment-links li{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:2px 6px;font-size:12px}
+.equipment-links small{color:#d0dfeb;text-align:end;text-transform:none}
+.equipment-ready>span{color:#a7ead6}
+.equipment-pending>span{color:#f4cd90}
+.layout-review-pending{background:#463722;border-color:#dfa95899}
+.layout-review-pending small{color:#ffe0ac}

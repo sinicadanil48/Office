@@ -273,7 +273,25 @@ function lift(){
    '><b>'+n+'</b> '+(open?short[n]:"🔒")+'</button>';
  }).join("")+'</nav>';
 }
+const linkTarget=key=>roles[key]||P.catalog[key]?.title||key;
+const linkRange=n=>n.toLocaleString("ru-RU",{maximumFractionDigits:1})+" кл.";
+function equipmentRows(info){
+ if(!info.anchor)return "";
+ return '<ul class="equipment-links">'+info.matches.map(({item,key,gap,linked})=>
+  '<li class="'+(linked?"equipment-ready":"equipment-pending")+'"><span>'+(linked?"✓ ":"○ ")+linkTarget(key)+'</span><small>'+linkRange(gap)+(linked?"":" · нужно до "+linkRange(info.limit))+'</small></li>'
+ ).concat(info.missing.map(key=>'<li class="equipment-pending"><span>○ '+linkTarget(key)+'</span><small>Нет на этаже</small></li>')).join("")+'</ul>';
+}
+function equipmentAction(info,level){
+ return info.anchor?button("Показать связи","layout-inspect:"+level+"-"+info.id,"wallet-help"):
+  button("К предмету в стройке","equip-floor:"+level+"~"+info.id,"wallet-help");
+}
 function linkMessage(info){
+ if(P.isEquipment(info.kind)){
+  const far=info.matches.filter(x=>!x.linked);
+  return {name:info.label,line:info.active?"Активно · +"+info.bonus+"% к доходу этажа":
+   !info.anchor?"Сначала поставь предмет.":info.missing.length?"Нет на этаже: "+info.missing.map(linkTarget).join(", "):
+   "Подвинь ближе: "+far.map(x=>linkTarget(x.key)+" · "+linkRange(x.gap)).join(", ")+" (до "+linkRange(info.limit)+")."};
+ }
  const network=info.kind==="network",name=network?"Рабочая сеть":"Зона отдыха",bonus=network?4:6;
  const messages={
   "missing-anchor":network?"Поставь сервер.":"Поставь диван.",
@@ -374,7 +392,7 @@ function hud(){
 function inspectorBar(info){
  if(!info)return "";
  const l=linkMessage(info);
- return '<div class="layout-review"><div><strong>'+l.name+'</strong><small>'+l.line+'</small></div>'+
+ return '<div class="layout-review'+(info.status==="ready"?"":" layout-review-pending")+'" role="status"><div><strong>'+l.name+'</strong><small>'+l.line+'</small></div>'+
   button("Скрыть","layout-inspect-off","wallet-help")+'</div>';
 }
 function flatHUD(placement){
@@ -439,7 +457,8 @@ function selectCity(view,instant=false){
 function changeScene(enter,level=1){
  cancelPerformance();
  itemLocator=null;
- if(!enter){buildTrail=null;layoutInspector=null;coachTrail=null;}
+ if(!enter){buildTrail=null;coachTrail=null;}
+ if(!enter||floorLevel()!==level)layoutInspector=null;
  if(enter){try{if(!session.selectFloor(level))return;}catch{return toast("Не удалось открыть этаж.");}}
  const wasInside=inside;
  closeSheet();stop();notice.hidden=true;
@@ -520,7 +539,9 @@ function pickRoom(e){
 const changeText=delta=>(delta<0?"−":"+")+dollars(Math.abs(delta))+"/с";
 const bonusNames={network:"Рабочая сеть",lounge:"Зона отдыха"};
 function objectPanel(o){
- panel("object",P.catalog[o.type].title,itemPreview(o.type)+'<p>'+P.purpose(o.type)+'</p><div class="actions">'+
+ const info=P.isEquipment(o.type)?P.inspectLayout(data.floor.layout,o.type):null;
+ panel("object",P.catalog[o.type].title,itemPreview(o.type)+'<p>'+P.purpose(o.type)+'</p>'+
+  (info?'<p>'+linkMessage(info).line+'</p>'+equipmentRows(info)+equipmentAction(info,floorLevel()):"")+'<div class="actions">'+
   button("Перенести","edit:"+o.id)+button("К продаже","sell-preview:"+o.id,"wallet-help")+'</div>');
 }
 function salePanel(id,worker=false){
@@ -603,7 +624,7 @@ function budgetLine(price){
  return "Не хватает "+dollars(q.missing)+" · "+(q.seconds===null?"сначала поставь рабочий стол":"≈ "+compactTime(q.seconds)+" при текущем доходе");
 }
 function buildBackLabel(){
- return buildTrail?.source==="hub"?(buildTrail.tab==="story"?"Назад в штаб":"Назад к контрактам"):"Назад к делу";
+ return buildTrail?.source==="unlock"?"Назад к открытию":buildTrail?.source==="layout"?"Назад к бонусам":buildTrail?.source==="hub"?(buildTrail.tab==="story"?"Назад в штаб":"Назад к контрактам"):"Назад к делу";
 }
 function hireFromPanel(floor,needed=""){
  const source=sheet.dataset.kind;
@@ -618,7 +639,11 @@ function returnFromBuild(){
  if(!trail)return;
  buildTrail=null;
  changeScene(trail.source==="cases"||trail.fromInside,trail.from);
- if(trail.source==="hub")hub(trail.tab);
+ if(trail.source==="unlock"){
+  const target=trail.floor+1;
+  if(target===2)unlockPanel();else if(target===3)expertPanel();else expansionPanel(target);
+ }else if(trail.source==="layout")layoutPanel(trail.floor);
+ else if(trail.source==="hub")hub(trail.tab);
  else casesPanel();
  sheet.scrollTop=trail.scroll;
 }
@@ -636,7 +661,7 @@ function itemPreview(type){
  return image?'<div class="item-model-preview">'+image+'</div>':"";
 }
 function shop(category=buildCategory){
- if(itemLocator){itemLocator=null;hud();}
+ if(itemLocator||layoutInspector){itemLocator=null;layoutInspector=null;hud();}
  const {layout,budget,level}=data.floor;
  const categories={jobs:"Команда",utility:"Техника",comfort:"Уют"};
  const kind=(type,item)=>item.role?"jobs":item.section||(type==="server"?"utility":"comfort");
@@ -662,9 +687,9 @@ function shop(category=buildCategory){
  const featured=recommendation?(()=>{
   const [type,item]=recommendation,price=isDemo()?0:P.cost(layout,type),b=P.bounds({type});
   return '<button class="build-featured" data-action="buy:'+type+'" data-price="'+price+'" '+(price>budget?"disabled":"")+'>'+
-   buildPreview(type,b,"jobs")+
-   '<span><small>'+(buildTrail?.needed===type?"Нужен для дела":"Первый сотрудник")+'</small><strong>'+item.title+'</strong><small>'+P.purpose(type)+'</small></span>'+
-   '<span class="build-featured-price"><b>'+(isDemo()?"Бесплатно":dollars(price))+'</b><small>+'+dollars(item.income)+'/с</small></span></button>';
+   buildPreview(type,b,category)+
+   '<span><small>'+(P.isEquipment(type)?"Для подключения":buildTrail?.needed===type?"Нужен для дела":"Первый сотрудник")+'</small><strong>'+item.title+'</strong><small>'+P.purpose(type)+'</small></span>'+
+   '<span class="build-featured-price"><b>'+(isDemo()?"Бесплатно":dollars(price))+'</b>'+(item.income?'<small>+'+dollars(item.income)+'/с</small>':"")+'</span></button>';
  })():"";
  panel("shop",'Строить <small>ЭТАЖ '+level+'</small>','<div class="build-tabs" aria-label="Категории строительства">'+tabs+'</div>'+
  featured+(cards?'<div class="build-rail" aria-label="Объекты строительства">'+cards+'</div>':"")+'<div class="build-hint">'+cashIcon+
@@ -712,8 +737,12 @@ function layoutPanel(level){
   '<small>'+dollars(base)+'/с без планировки · '+dollars(total)+'/с с планировкой</small></div>'+
   combo(stats.lounge,6,"Зона отдыха","Поставь диван и пальму так, чтобы между их краями было не больше двух клеток сетки.","comfort")+
   combo(stats.network,4,"Рабочая сеть","У сервера должны быть два рабочих места разных специальностей, каждое не дальше трёх клеток от его края.","utility")+
-  P.equipmentStatus(floor.layout).map(e=>'<article class="campaign-card"><div class="campaign-card-heading"><h3>'+e.label+
-  '</h3><span>'+(e.active?'Активно':'Не активно')+' · +'+e.bonus+'%</span></div><p>'+e.detail+'</p></article>').join("")+
+  P.equipmentFor(level).map(id=>{
+   const e=P.inspectLayout(floor.layout,id);
+   return '<article class="campaign-card"><div class="campaign-card-heading"><h3>'+e.label+
+    '</h3><span>'+(e.active?'Активно':e.anchor?'Не подключено':'Не установлено')+' · +'+e.bonus+'%</span></div><p>'+e.detail+'</p>'+
+    equipmentRows(e)+equipmentAction(e,level)+'</article>';
+  }).join("")+
   '<p>Каждый набор действует один раз на этаже. Повторные предметы не умножают тот же бонус.</p>');
 }
 function financePanel(){
@@ -796,16 +825,17 @@ function campaignSection(level){
  if(!gate)return "";
  const {file,release,eligible,equipped,completed,preparation}=gate;
  if(file.level>data.floorUnlocked)return '<p>Сначала открой этаж '+file.level+'.</p>';
- const placed=P.equipmentStatus(data.floors[file.level-1].layout).find(e=>e.id===file.equipment)?.item;
+ const gear=P.inspectLayout(data.floors[file.level-1].layout,file.equipment);
  const active=data.cases.active?.id===file.id,preparing=data.cases.active?.id===preparation.id;
  const date=release&&Date.now()<release?"Доступна "+campaignClock.format(release)+". ":"";
  return '<section class="campaign-card"><div class="campaign-card-heading"><h3>'+file.title+'</h3><span>День '+(file.day+1)+'</span></div>'+
   '<p>'+file.description+'</p>'+
   (completed?'<p>✓ Допуск получен.</p>':
    (date?'<p data-campaign-clock="'+level+'" data-campaign-release="'+release+'">'+date+'До этого можно готовить отдел.</p>':"")+
-   (eligible||date?"":'<p>Сначала выполни сюжетное условие выше.</p>')+
-   '<p>'+(equipped?"✓ На месте: ":"○ Подключи: ")+P.catalog[file.equipment].title+'. '+P.purpose(file.equipment)+'</p>'+
-   '<div class="actions">'+(placed?button("К предмету","locate:"+file.level+"~"+placed.id):button("К предметам отдела","build-floor:"+file.level+"~"+P.catalog[file.equipment].section))+'</div>'+
+   (eligible||date?"":'<p>Сначала выполни сюжетное условие выше.</p>'))+
+  '<p>'+(equipped?"✓ На месте: ":"○ Подключи: ")+P.catalog[file.equipment].title+'. '+P.purpose(file.equipment)+'</p>'+
+  equipmentRows(gear)+equipmentAction(gear,file.level)+
+  (completed?"":
    (active?button("Продолжить проверку","case-floor:"+file.level,"primary"):
     '<details '+(gate.team.missing?"open":"")+'><summary>Команда для проверки</summary>'+readiness(file)+'</details>'+
     button("Начать проверку","operation:"+file.id,"primary",!gate.canStart)))+'</section>'+
@@ -831,7 +861,6 @@ function expansionPanel(level){
  if(level!==4&&level!==5)return;
  if(level<=data.floorUnlocked)return changeScene(true,level);
  const gate=session.expansionReadiness(level);
- const map=level===5&&gate.previous?P.equipmentStatus(data.floors[3].layout).find(e=>e.id==="branch_map")?.item:null;
  const check=(done,text)=>'<li>'+(done?"✓":"○")+' '+text+'</li>';
  const condition=level===4?"Завершить операцию «Свод»":"Закрыть дело «Эстафета отделов» на 4 этаже";
  const extra=level===5?
@@ -845,7 +874,7 @@ function expansionPanel(level){
   '<button class="primary" data-action="expansion-confirm:'+level+'" data-check-expansion="'+level+'" '+(gate.allowed?"":"disabled")+
   '>Открыть за '+gate.cost+' ◆'+(gate.requiredBudget?" и "+dollars(gate.requiredBudget):"")+'</button>'+
   button(level===4?"К штабу":"К делам координации",level===4?"hub:story":gate.previous?"case-floor:4":"expansion:4")+'</div>'+
-  (level===5&&gate.previous?'<div class="actions">'+button("К команде отдела","team:4")+(map?button("Показать стол карты","locate:4~"+map.id):button("Техника отдела","build-floor:4~utility"))+'</div>':""));
+  (level===5&&gate.previous?'<div class="actions">'+button("К команде отдела","team:4")+'</div>':""));
 }
 
 function team(level=teamLevel){
@@ -1476,14 +1505,25 @@ document.addEventListener("click",event=>{
   case "backup-confirm":return restoreBackup();
   case "layout":return layoutPanel(+arg||floorLevel());
   case "layout-inspect":{
-   const [level,kind]=arg.split("-");
-   if(!["lounge","network"].includes(kind)||+level<1||+level>data.floorUnlocked)return;
-   layoutInspector=kind;return changeScene(true,+level);
+   const [n,kind]=arg.split("-"),level=+n;
+   if(!P.FLOORS.includes(level)||level>data.floorUnlocked||
+      !["lounge","network"].includes(kind)&&(!P.isEquipment(kind)||!P.availableOn(kind,level)))return;
+   changeScene(true,level);
+   if(!inside||floorLevel()!==level)return;
+   layoutInspector=kind;officePose=navigation.base();return hud();
   }
   case "layout-inspect-off":layoutInspector=null;return hud();
   case "locate":{const [level,id]=arg.split("~").map(Number);return locateItem(level,id);}
   case "locate-clear":itemLocator=null;return hud();
-  case "build-floor":
+  case "equip-floor":{
+   const [n,type]=arg.split("~"),level=+n;
+   if(!P.FLOORS.includes(level)||level>data.floorUnlocked||!P.isEquipment(type)||!P.availableOn(type,level))return;
+   const source=sheet.dataset.kind;
+   buildTrail=["layout","unlock"].includes(source)?{source,from:floorLevel(),fromInside:inside,floor:level,needed:type,scroll:sheet.scrollTop}:null;
+   changeScene(true,level);
+   if(inside&&floorLevel()===level)return shop(P.catalog[type].section);
+   return;
+  }
   case "layout-buy":{
    const [level,category]=arg.split("-");
    if(!["comfort","utility"].includes(category)||+level>data.floorUnlocked)return;
