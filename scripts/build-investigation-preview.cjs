@@ -18,7 +18,7 @@ function build(){
   if(node.type!=="FunctionExpression"||node.id.name!==name)throw Error(name);
   return source.slice(node.start,node.end);
  });
- const files=["tower","plan","room","preview"].map(name=>read("dev/investigation/"+name+".js"));
+ const files=["tower","plan","performance","room","preview"].map(name=>read("dev/investigation/"+name+".js"));
  const code=["/*"+read("node_modules/three/LICENSE")+"*/",...libs.map(name=>read(name+".js")),...functions,...files].join("\n;\n");
  if(/\b(fetch|XMLHttpRequest|WebSocket|sendBeacon|supabase|telegram)\b/i.test([...functions,...files].join("\n")))
   throw Error("Unexpected service dependency");

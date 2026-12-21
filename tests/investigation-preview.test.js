@@ -7,6 +7,7 @@ global.OfficeInvestigationModels=require("../office-investigation-models");
 const cases=require("../office-investigation");
 require("../dev/investigation/plan");
 require("../dev/investigation/tower");
+require("../dev/investigation/performance");
 require("../dev/investigation/room");
 const P=global.BranchPlan,buy=(type,x,y,rot=0)=>({action:"buy",type,x,y,rot});
 test("CIA tower uses one untextured mesh at the penthouse datum and a sidewalk-level target",()=>{
@@ -579,4 +580,48 @@ test("HQ projects apply only the stated effects and do not spend points in isola
  const regular=P.open(null,cases).caseEngine,option=regular.finale.stages[0].options[0];
  assert.equal(regular.duration(option,["workflow"]),Math.round(regular.duration(option,[])*.88));
  assert.equal(regular.duration(option,["academy","commissions"]),regular.duration(option,[]));
+});
+
+test("3D diagnostics report CPU and draw calls separately, with no fabricated FPS for a static frame",()=>{
+ const B=BranchPerformance,m=B.measure(1000,8000);
+ const frame={calls:140,triangles:7650};
+ assert.equal(m.result().fps,null);
+ m.record(990,1,frame);
+ m.record(1000,4,frame);
+ assert.equal(m.result().frames,1);
+ assert.equal(m.result().fps,null);
+ m.record(1040,6,{calls:160,triangles:7850});
+ m.record(9100,8,frame);
+ assert.deepEqual(m.result(),{frames:2,fps:25,maxGap:40,cpu:5,peak:6,calls:150,triangles:7750});
+});
+
+test("HUD refresh only resizes the backing buffer when the viewport changes",()=>{
+ const viewport=BranchPerformance.viewport(),events=[];
+ const write=(w,h)=>events.push([w,h]);
+ for(let i=0;i<80;i++)viewport.resize(390,844,write);
+ viewport.resize(844,390,write);
+ viewport.resize(844,390,write);
+ assert.deepEqual(events,[[390,844],[844,390]]);
+});
+
+test("Static office transforms and ray targets survive cached matrices; staff keep moving",()=>{
+ const room=BranchRoom.create(T,{atmosphere:()=>({}),contacts(){}});
+ const layout=P.change(P.initial(),buy("sysadmin",1,1)).layout;
+ room.rebuild(layout,1,1);
+ const fixed=room.items.children.find(o=>o.isMesh&&o.userData.item?.id===1);
+ assert.ok(fixed);
+ const initial=fixed.matrixWorld.clone();
+ assert.equal(fixed.matrixAutoUpdate,false);
+ assert.equal(fixed.matrixWorldAutoUpdate,false);
+ const center=new T.Box3().setFromObject(fixed).getCenter(new T.Vector3());
+ const ray=new T.Raycaster(center.clone().add(new T.Vector3(0,6,0)),new T.Vector3(0,-1,0));
+ assert.ok(ray.intersectObject(fixed).length);
+ const worker=room.workers[0],position=worker.group.position.clone();
+ for(let i=0;i<12;i++){
+  worker.step(.045,false);
+  room.scene.updateMatrixWorld();
+ }
+ assert.ok(worker.group.position.distanceTo(position)>.12);
+ assert.ok(initial.equals(fixed.matrixWorld));
+ assert.ok(ray.intersectObject(fixed).length);
 });

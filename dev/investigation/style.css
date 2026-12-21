@@ -160,3 +160,7 @@ dialog[data-kind="hub"] .campaign-tabs button{font-size:clamp(10px,2.7vw,12px)}
 .practice-board h3,.aftercare-title{font-size:15px;margin:2px 0 4px;color:#c0f2e5}
 .practice-board p{font-size:12px;line-height:1.42;margin:0 0 5px}
 .practice-board>button{margin-top:5px;font-size:12px;min-height:36px}
+.perf-link{margin-top:8px;text-align:right}
+.perf-results{padding:8px 10px;margin:6px 0;background:#1f3a4f;border:1px solid #6f9fa456;border-radius:11px}
+.perf-results div{display:flex;justify-content:space-between;align-items:baseline;gap:8px;padding:4px 0;font-size:13px}
+.perf-results dd{margin:0;color:#ffe0a2;white-space:nowrap;font-weight:750}

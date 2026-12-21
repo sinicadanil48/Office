@@ -287,6 +287,7 @@
   const secondShell=laboratory(T,tile);secondShell.visible=false;
   const thirdShell=expertise(T,tile);thirdShell.visible=false;
   scene.add(firstShell,secondShell,thirdShell);
+  for(const shell of [firstShell,secondShell,thirdShell])root.BranchPerformance?.bakeStatic(shell);
   const a=light.atmosphere(0,false);
   scene.add(new T.AmbientLight(a.ambient,a.ambientI),new T.HemisphereLight(0xdde9f5,0x35414b,.58));
   for(const [color,strength,x,y,z] of [[a.key,a.keyI,-9,18,11],[a.fill,a.fillI,12,9,-10]]){
@@ -316,8 +317,9 @@
    light.contacts(T,items,layout.map(o=>{
     const b=bounds(o);return {x:2*b.x-5,y:2*b.y-4,w:b.w*2,h:b.h*2,elevation:.171};
    }));
+   for(const contact of items.children)root.BranchPerformance?.bakeStatic(contact);
    for(const o of layout){
-    items.add(fixture(T,o));
+    const model=fixture(T,o);items.add(model);root.BranchPerformance?.bakeStatic(model);
     if(!catalog[o.type].role)continue;
     const path=o.id===arrival?g.findPath(door,g.objects.get(o.id).entries):[];
     const worker=employee(T,o,path||[]);
