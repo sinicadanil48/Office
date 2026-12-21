@@ -1,0 +1,47 @@
+# Branch release candidate
+
+This file and `release-session.cjs` describe staging work; neither is deployed or part of the private Sites HTML.
+The standalone preview is intentionally isolated. Its storage, reset, tutorial, demo, and export files are not a source of player progress.
+
+## Stage A: server-owned game-rule boundary (implemented locally)
+
+The command reducer consumes a persisted owner-specific state and a trusted server timestamp. The browser sends intent only
+(e.g. place a table or assign a worker), alongside a request ID and expected revision. Prices, placement, wages, case
+outcomes and floor checks reuse the preview's game-rule engine. New admitted workflows start at $0; the first valid IT
+workplace is a one-time grant. It cannot be sold for cash or removed leaving the player with no worker. Existing desk
+income, overall case duration, and three-day unlock gates are not adjusted here.
+
+Stage A is intentionally transport independent. It does **not** authenticate accounts, check a live rollout flag, charge
+for admission, implement a live store or claim production readiness. It supports concurrent-request handling only if the
+host persists its proposed commit with an atomic owner-and-revision match. A replay returns the current authoritative view
+and does not propose a new commit. Persistent idempotency receipts outside the small in-record replay window should be
+stored with the database transaction if longer retry support is required.
+
+Until offline income is agreed for this mode, the RC credits at most a 15-second online lease per successful request.
+No client-supplied timestamp or local elapsed interval is accepted. No real offline entitlement is deployed.
+The standalone preview remains unchanged.
+
+`node --test tests/investigation-release-session.test.js` covers independent players, initial equipment, earning limits,
+retries, multi-device persistence semantics, staff training, checklists and the five-floor path using a controlled server
+clock. No production players or database are used.
+
+## Remaining release gates
+
+1. **Persistence and admission in staging:** add separate v2 storage and a checked service-only atomic transaction for
+   owner, expected revision, replay receipt, and commit. Use the existing host admission ownership marker and wallet epoch;
+   existing owners must not pay the $40m entry a second time. No client backup import or demo balance at this boundary.
+2. **Mini App transport:** connect the new five-floor interior to the existing main city entrance only for approved test
+   profiles. Add a server-side rollout gate too. Use the current project's normal authenticated request path, without
+   changing authentication protocols. Avoid leaking staging URLs, credentials or test-profile instructions to players.
+3. **Economy sign-off:** compare actual purchase prices to wages, preserve current balances and legacy refund basis, and
+   ensure opening the first floor does not strand a new account. Decide whether this separate branch has capped offline
+   earnings. Verify real timers and all task prerequisites in staging.
+4. **Closed Telegram test:** verify real entry on iPhone, two test accounts/two devices, reconnect/reload, retry after
+   disconnect, old-save ownership, wallet separation, full campaign, input and rendering performance. Keep the public
+   feature gate disabled until independently verified. An emergency disable must preserve progress.
+
+The staged storage tests deliberately reorder JSON object keys on reload, as JSONB storage may do,
+including saves made mid-case. Array order and all normalized ledger values must still match.
+Serialize heartbeat and game mutations in the client transport. Report success only after the storage transaction commits.
+Use the view's free-starter location to display a zero refund for that item. If the response is lost, retry the same request
+ID and revision, not a new sale or purchase. The server sends current state after a non-mutating replay.
