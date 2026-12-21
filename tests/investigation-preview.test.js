@@ -2141,9 +2141,10 @@ test("standard preview campaign requires active certificates on days one, two an
  assert.ok(report.marks.floor3.elapsedHours>=24&&report.marks.floor4.elapsedHours<25);
  assert.ok(report.marks.floor5.elapsedHours>=48&&report.marks.floor5.elapsedHours<49);
  assert.equal(report.marks.allPermanent.calendarDays,14);
- assert.equal(report.budgetWaitSeconds,0);
+ assert.ok(report.budgetWaitSeconds<=180);
+ assert.ok(report.funding.every(f=>f.seconds<=90));
  const script=fs.readFileSync(require.resolve("../dev/investigation/preview"),"utf8");
- assert.match(script,/P\.open\(storage,OfficeInvestigation,demo,\{campaign:true\}\)/);
+ assert.match(script,/P\.open\(storage,OfficeInvestigation,demo,\{campaign:true,market:true\}\)/);
  const demo=P.open(null,cases,true,{campaign:true});
  assert.equal(demo.data.floorUnlocked,5);
  assert.equal(demo.campaignGate(5),null);
@@ -2253,4 +2254,57 @@ test("reset does not erase the game if its recovery copy cannot be written or an
  assert.throws(()=>s.resetProgress(1000),/Concurrent edit/);
  assert.notEqual(db.get(P.key),raw);
  assert.equal(s.resetBackup(),null);
+});
+
+test("release market keeps the first desk affordable, raises later desk payback, and preserves actual paid refunds",()=>{
+ const db=new Map(),storage={getItem:k=>db.get(k)??null,setItem:(k,v)=>db.set(k,v)};
+ const old=P.open(storage,cases);
+ assert.ok(old.save(P.change(old.data.floor,buy("sysadmin",1,1))));
+ const oldRefund=old.saleQuote(1,1).budgetDelta,oldBudget=old.data.budget;
+ const market=()=>P.open(storage,cases,false,{campaign:true,market:true});
+ let s=market();assert.equal(s.data.budget,oldBudget);assert.equal(s.totalIncome(),350);
+ assert.equal(s.saleQuote(1,1).budgetDelta,oldRefund);
+ const exact=s.price(1,"sysadmin");
+ assert.ok(exact>73500);
+ assert.ok(s.save(P.change(s.data.floor,buy("sysadmin",2.5,1))));
+ assert.equal(s.findWorker(1,2).paidPrice,exact);
+ assert.equal(s.saleQuote(1,1).budgetDelta,oldRefund,"a new purchase doesn't inflate the old resale");
+ assert.equal(s.saleQuote(1,2).budgetDelta,Math.floor(exact*.55));
+ assert.ok(s.save(P.change(s.data.floor,{action:"move",id:2,x:3,y:1,rot:0})));
+ s=market();
+ assert.equal(s.findWorker(1,2).paidPrice,exact);assert.equal(s.findWorker(1,2).x,3);
+ const backup=s.exportFile(1000);
+ s.importBackup(backup);
+ assert.equal(s.saleQuote(1,2).budgetDelta,Math.floor(exact*.55));
+ const d=P.open(storage,cases,true,{campaign:true,market:true});
+ assert.equal(d.price(1,"sysadmin"),0);
+ assert.ok(d.save(P.change(d.data.floor,buy("sysadmin",2,1.5))));
+ assert.equal(d.findWorker(1,1).paidPrice,undefined);
+ assert.ok(P.cost([],"sysadmin",false,true)<P.initial().budget);
+ for(const [type,def] of Object.entries(P.catalog))if(def.role){
+  const seconds=P.payback(P.cost([],type,false,true),def.income);
+  assert.ok(seconds>=210&&seconds<=721,type);
+ }
+});
+
+test("one-off operating budget is only credited after a confirmed case and does not change demo or repeat rewards",()=>{
+ const run=(s,now)=>{
+  const C=s.caseEngine,file=C.STORY[0],start=C.startCase(s.data.cases,file.id,now,1);
+  assert.ok(start.ok&&s.save(s.data.floor,start.state));
+  const balance=s.data.budget;
+  for(const stage of file.stages){
+   assert.ok(s.assign(stage.options[0].id,undefined,now));
+   now=C.caseView(s.data.cases,now).readyAt;
+  }
+  assert.equal(s.data.budget,balance);
+  const completed=s.collect(now);assert.ok(completed.ok);
+  assert.equal(s.collect(now).ok,false);
+  assert.equal(s.data.budget,balance+completed.credit);
+  assert.equal(P.caseBudget(C.resolveFile("weekly-0-0")),0);
+  return completed.credit;
+ };
+ assert.equal(run(P.open(null,cases,false,{market:true}),Date.UTC(2026,11,21)),52000);
+ const d=P.open(null,cases,true,{market:true});
+ assert.equal(run(d,Date.UTC(2026,11,21)),0);
+ assert.equal(d.data.budget,0);
 });

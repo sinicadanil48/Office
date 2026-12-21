@@ -20,7 +20,7 @@ function player(owner="player_1"){
  return {send,wait,owner,get record(){return record;},get view(){return view;},get now(){return now;},reload(){record=databaseRoundTrip(record);}};
 }
 function place(p,type,floor,starter=false){
- const one=p.record.game.floors[floor-1],f={...one,budget:p.record.game.budget};
+ const one=p.record.game.floors[floor-1],f={...one,budget:p.record.game.budget,market:true};
  const e={action:"buy",type,x:2,y:1.5,rot:0};
  let pos=P.firstPlacement(starter?{...f,demo:true}:f,e);
  if(type==="branch_map"||type==="branch_archive"||type==="branch_scanner"||type==="branch_reception"){
@@ -66,7 +66,7 @@ test("ordinary branch commands can earn, build, train and progress through all f
  };
  function add(type,floor){
   const layout=p.record.game.floors[floor-1].layout;
-  return layout.find(o=>o.type===type)||(afford(P.cost(layout,type)),place(p,type,floor));
+  return layout.find(o=>o.type===type)||(afford(P.cost(layout,type,false,true)),place(p,type,floor));
  }
  function train(floor,item,target){
   const read=()=>p.record.game.floors[floor-1].layout.find(o=>o.id===item.id);

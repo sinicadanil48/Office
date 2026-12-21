@@ -184,6 +184,21 @@
    best.matches.length<need?"different-role":"far";
   return all[mode]={kind:mode,limit,need,status,anchor:best?.anchor??null,matches:best?.matches??[],linked:best?.linked??0};
  }
+ // Finite budget allocations reward active department work, not waiting
+ // or multiplying identical desks. Recurring contracts still pay case points only.
+ const operatingBudget={
+  story:[0,52000,190000,390000,740000,1250000],
+  preparation:[0,80000,220000,440000,860000],
+  certification:[0,320000,400000,740000,1000000],
+  final:[0,0,0,650000]
+ };
+ function caseBudget(file,quality){
+  const base=(operatingBudget[file?.kind||"story"]||[])[file?.level]||0;
+  if(!base)return 0;
+  const stages=file.stages.length;
+  const extra=Math.min(stages,Math.max(0,(quality??stages)-stages));
+  return Math.round(base*(1+extra/(stages*5)));
+ }
  const baseFactor=ledger=>(ledger?.upgrades?.includes("logistics")?115:100)*(100+distinction(ledger).bonus)*(ledger?.upgrades?.includes("commissions")?115:100);
  function cashForecast(price,budget,rate){
   const missing=Math.max(0,price-budget);
@@ -244,7 +259,7 @@
    ]};
  }
  const DAY=86400000,WEEK=604800000,weekSlot=ts=>Math.floor((ts+259200000)/WEEK),daySlot=ts=>Math.floor(ts/DAY);
- const plan=(layout,budget,serial,level=1,demo=false)=>({layout,budget,serial,level,...(demo?{demo:true}:{})});
+ const plan=(layout,budget,serial,level=1,demo=false,market=false)=>({layout,budget,serial,level,...(demo?{demo:true}:{}),...(market?{market:true}:{})});
  // The original floor is ten by eight half-cells. Never let BFS use the two
  // unused rows of the square office grid to route around blocked passages.
  class Floor extends root.OfficeSubGridSystem{
@@ -257,11 +272,25 @@
   for(const column of g.cells)for(const c of column)if(c.z>=8)c.isWalkable=false;
   return g;
  }
- function cost(layout,type,sell=false){
-  const n=layout.filter(o=>o.type===type).length;
+ // New contracts are investments; payroll stays on the existing rates.
+ const intakeSeconds={sysadmin:210,security:225,ceo:330};
+ const contractSeconds=[0,0,360,450,600,720];
+ const refundRate=.55;
+ function legacyCost(type,count,sell){
   const entry=catalog[type];
-  if(entry?.price){const amount=Math.round(entry.price*(1+.16*Math.max(0,n-(sell?1:0))));return sell?Math.floor(amount*.55):amount;}
-  return sell?prices.getObjectSellRefund(type,n):prices.getDynamicObjectCost(type,n);
+  if(entry?.price){const amount=Math.round(entry.price*(1+.16*Math.max(0,count-(sell?1:0))));return sell?Math.floor(amount*refundRate):amount;}
+  return sell?prices.getObjectSellRefund(type,count):prices.getDynamicObjectCost(type,count);
+ }
+ function cost(layout,type,sell=false,market=false){
+  const entry=catalog[type],copies=layout.filter(o=>o.type===type);
+  if(sell)return legacyCost(type,entry?.role?copies.filter(o=>o.paidPrice===undefined).length:copies.length,true);
+  if(!market||!entry?.role)return legacyCost(type,copies.length,false);
+  const base=entry.income*(intakeSeconds[type]||contractSeconds[entry.floor]);
+  const count=copies.length,growth=100+28*count+3*count*count;
+  return Math.ceil(base*growth/10000)*100;
+ }
+ function refund(layout,item){
+  return item.paidPrice===undefined?cost(layout,item.type,true):Math.floor(item.paidPrice*refundRate);
  }
  const isEntrance=p=>p.x<2&&p.z>=4&&p.z<=6;
  function obstruction(layout,o){
@@ -298,11 +327,11 @@
  function check(layout,o){return !obstruction(layout,o);}
  function initial(){return {layout:[],budget:160000,serial:0};}
  function inspectChange(plan,event){
-  const {layout,budget,serial,level=1,demo=false}=plan,{action,id,x,y,rot}=event;
+  const {layout,budget,serial,level=1,demo=false,market=false}=plan,{action,id,x,y,rot}=event;
   const old=layout.find(item=>item.id===id),rest=layout.filter(item=>item!==old);
   const allow=next=>({next,issue:null});
   const deny=(code,cells=[],item=null)=>({next:null,issue:{code,cells,item}});
-  if(action==="sell"&&old)return allow({...plan,layout:rest,budget:Math.min(MAX_BUDGET,budget+(demo?0:cost(layout,old.type,true)))});
+  if(action==="sell"&&old)return allow({...plan,layout:rest,budget:Math.min(MAX_BUDGET,budget+(demo?0:refund(layout,old)))});
   const buying=action==="buy";
   if(!buying&&(action!=="move"||!old))return deny("invalid");
   const type=buying?event.type:old.type;
@@ -311,8 +340,10 @@
   if(!availableOn(type,level))return deny("floor");
   const issue=obstruction(rest,item);
   if(issue)return {next:null,issue};
-  const debit=buying&&!demo?cost(layout,type):0;
+  const debit=buying&&!demo?cost(layout,type,false,market):0;
   if(debit>budget)return deny("budget");
+  if(buying&&!demo&&market&&catalog[type].role)item.paidPrice=debit;
+  else if(old?.paidPrice!==undefined)item.paidPrice=old.paidPrice;
   return allow({...plan,layout:[...rest,item],budget:budget-debit,serial:Math.max(serial,item.id)});
  }
  const change=(plan,event)=>inspectChange(plan,event).next;
@@ -681,7 +712,7 @@
  }
  // Save only private prototype state, never read or write the host game's keys.
  let caseEngine,demoEngine;
- function open(store,legacy,demo=false,{campaign=false}={}){
+ function open(store,legacy,demo=false,{campaign=false,market=false}={}){
   const C=demo?(demoEngine??=engine(legacy,true)):(caseEngine??=engine(legacy));
   const storageKey=demo?demoKey:key;
   let raw=store?.getItem(storageKey)??null;
@@ -709,6 +740,7 @@
     if(!f||f.level!==i+1||!Array.isArray(f.layout)||!Number.isSafeInteger(f.serial)||f.serial<0||i+1>maxFloor(s.cases)&&f.layout.length)throw Error("Invalid floor");
     const seen=[];
     for(const o of f.layout){
+     if(o.paidPrice!==undefined&&(!catalog[o.type]?.role||demo||!Number.isSafeInteger(o.paidPrice)||o.paidPrice<0||o.paidPrice>MAX_BUDGET))throw Error("Invalid purchase price");
      if(o.career&&(!catalog[o.type]?.role||![1,2,3].includes(o.career.tier)||!Number.isInteger(o.career.xp)||o.career.xp<0||o.career.xp>99||!demo&&o.career.xp<grades[o.career.tier].xp))throw Error("Invalid career");
      if(!Number.isSafeInteger(o.id)||o.id<1||o.id>f.serial||seen.some(x=>x.id===o.id)||
         !availableOn(o.type,f.level)||!check(seen,o))throw Error("Invalid layout");
@@ -729,10 +761,11 @@
   const data={},rates=payrollReader();
   const floorIncome=floor=>rates.floor(floor.layout,data.cases);
   const totalIncome=()=>rates.total(data.floors,data.cases);
+  const price=(level,type)=>demo?0:cost(data.floors[level-1]?.layout??[],type,false,market);
   function show(next){
    saved=next;Object.assign(data,next);data.course=next.course??null;
    const f=next.floors[next.selected-1];
-   data.floor=plan(f.layout,next.budget,f.serial,f.level,demo);data.floorUnlocked=maxFloor(next.cases);
+   data.floor=plan(f.layout,next.budget,f.serial,f.level,demo,market);data.floorUnlocked=maxFloor(next.cases);
   }
   function write(next,checkPlan=true){
    if(store&&store.getItem(storageKey)!==raw)throw Error("Concurrent edit");
@@ -750,7 +783,7 @@
   function saleQuote(level,id){
    const f=data.floors[level-1],item=f?.layout.find(o=>o.id===id);
    if(!item||level>data.floorUnlocked)return null;
-   const before=plan(f.layout,data.budget,f.serial,level,demo);
+   const before=plan(f.layout,data.budget,f.serial,level,demo,market);
    const after=change(before,{action:"sell",id});
    return {...layoutImpact(before,after,data.cases),item,
     blocked:enrolled(level,id)?"training":deployed(level,id)?"case":null};
@@ -955,7 +988,7 @@
    else if(readyCourse&&!readyCourse.remaining)action=n("claim-training",{course:readyCourse});
    // Keep the main story moving, but don't send the player to a lift they can't use.
    else if(["starter","case","terminal","finale"].includes(base.kind)||base.kind==="recruit"&&base.file&&!base.file.kind)action=base;
-   else if(waiting&&offerErrand)action=n("errand",{file:errand});
+   else if(offerErrand&&(waiting||!equipped.active||gate.team.missing||!gate.seniors))action=n("errand",{file:errand});
    else if((!gate.completed||target===5)&&!equipped.active)action=n("gear",{gear:equipped});
    else if(!gate.seniors||!gate.completed&&gate.team.missing){
     const options=gate.seniors?missing(file,gate.team):gate.missingSeniors.map(role=>({role,floor,minTier:2}));
@@ -1012,8 +1045,8 @@
    if(objective.kind==="starter"){
     const layout=data.floor.layout;
     const type=Object.keys(catalog).filter(id=>catalog[id].floor===1&&catalog[id].role)
-     .sort((a,b)=>cost(layout,a)-cost(layout,b))[0];
-    return {kind:"starter",type,price:cost(layout,type)};
+     .sort((a,b)=>cost(layout,a,false,market)-cost(layout,b,false,market))[0];
+    return {kind:"starter",type,price:price(1,type)};
    }
    return objective.kind==="case"?{kind:"case",file:objective.file}:null;
   }
@@ -1094,7 +1127,7 @@
    write({...saved,floors});
    return true;
   }
-  return {data,caseEngine:C,demo,floorIncome,totalIncome,canFurnishSample,furnishSample,locate,findWorker,deployed,enrolled,saleQuote,roster,officeCase,headquarters,assignmentOptions,assignmentKey,caseForecast,courseInfo,beginCourse,finishCourse,preparation,candidates,readiness,nextObjective,entryObjective,canUnlockLab,canUnlockExpert,campaignGate,campaignAgenda,canStartCampaign,expansionReadiness,exportFile,previewBackup,previousBackup,resetBackup,resetStatus,resetProgress,importBackup,save(floor,ledger=data.cases){
+  return {data,caseEngine:C,demo,floorIncome,totalIncome,price,canFurnishSample,furnishSample,locate,findWorker,deployed,enrolled,saleQuote,roster,officeCase,headquarters,assignmentOptions,assignmentKey,caseForecast,courseInfo,beginCourse,finishCourse,preparation,candidates,readiness,nextObjective,entryObjective,canUnlockLab,canUnlockExpert,campaignGate,campaignAgenda,canStartCampaign,expansionReadiness,exportFile,previewBackup,previousBackup,resetBackup,resetStatus,resetProgress,importBackup,save(floor,ledger=data.cases){
    const level=floor.level||data.selected;
    if(level!==data.selected||!!floor.demo!==demo)return false;
    if(data.floor.layout.some(o=>(deployed(level,o.id)||enrolled(level,o.id))&&!floor.layout.some(n=>n.id===o.id)))return false;
@@ -1154,8 +1187,9 @@
     gains.push({id:o.id,floor:f.level,title:nameFor(o),xp:total-xp(o)});
     return {...o,career:{tier:tier(o),xp:total}};
    })}));
-   write({...saved,floors,cases:result.state});
-   return {...result,gains};
+   const credit=demo||!market?0:Math.min(MAX_BUDGET-saved.budget,caseBudget(file,result.receipt.quality));
+   write({...saved,floors,cases:result.state,budget:saved.budget+credit});
+   return {...result,gains,credit};
   },accrue(seconds){
    if(demo||!Number.isFinite(seconds)||seconds<=0)return 0;
    const rate=totalIncome();
@@ -1166,5 +1200,5 @@
    write({...saved,budget:data.budget+credit,carry:amount%1},false);return credit;
   }};
  }
- root.BranchPlan={catalog,availableOn,purpose,equipmentStatus,isEquipment,equipmentFor,grid,door,cost,initial,change,inspectChange,layoutImpact,staffIncome,firstPlacement,check,open,bounds,key,demoKey,model,income,payroll,grades,tier,xp,promotionCost,nameFor,tuition,COURSE_MS,COURSE_XP,cashForecast,payback,nextPay,incomeDetails,baseIncome,adjustedIncome,payrollReader,layoutBonus,inspectLayout,distinction,upgradesCatalog,FLOORS,FLOOR_COST,TERMINAL_COST,EXPERT_COST,expansionCosts,floorRequirement,get caseEngine(){return caseEngine;}};
+ root.BranchPlan={catalog,availableOn,purpose,equipmentStatus,isEquipment,equipmentFor,grid,door,cost,refund,initial,change,inspectChange,layoutImpact,staffIncome,firstPlacement,check,open,bounds,key,demoKey,model,income,payroll,grades,tier,xp,promotionCost,nameFor,tuition,COURSE_MS,COURSE_XP,cashForecast,payback,caseBudget,maxBudget:MAX_BUDGET,nextPay,incomeDetails,baseIncome,adjustedIncome,payrollReader,layoutBonus,inspectLayout,distinction,upgradesCatalog,FLOORS,FLOOR_COST,TERMINAL_COST,EXPERT_COST,expansionCosts,floorRequirement,get caseEngine(){return caseEngine;}};
 })(globalThis);

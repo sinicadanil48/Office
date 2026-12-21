@@ -7,11 +7,11 @@ require("../GridSystem");require("../economy-config");require("../dev/investigat
 const legacy=require("../office-investigation");
 const P=global.BranchPlan,day=86400000,week=7*day;
 const started=Date.UTC(2026,11,21,0,1),store=new Map();
-const reopen=()=>P.open({getItem:k=>store.get(k)??null,setItem:(k,v)=>store.set(k,v)},legacy,false,{campaign:true});
+const reopen=()=>P.open({getItem:k=>store.get(k)??null,setItem:(k,v)=>store.set(k,v)},legacy,false,{campaign:true,market:true});
 let s=reopen();const C=s.caseEngine;
 let now=started,workMs=0,wageMs=0,courseMs=0,calendarDays=0,trained=0;
 const points=()=>s.data.cases.balance;
-const marks={};
+const marks={},funding=[];
 function mark(name){marks[name]={activeSeconds:Math.round(workMs/1000),elapsedHours:+((now-started)/3600000).toFixed(3),calendarDays,coins:s.data.budget,points:points()};}
 function advance(ms,bucket){
  for(let left=ms;left>0;left-=2000)s.accrue(Math.min(2000,left)/1000);
@@ -23,12 +23,14 @@ function afford(cost){
  const needed=Math.max(0,cost-s.data.budget);
  if(!needed)return;
  assert.ok(s.totalIncome()>0,"has a staffed desk before waiting on budget");
- advance(Math.ceil((needed+.01)*1000/s.totalIncome())+2,"budget");
+ const delay=Math.ceil((needed+.01)*1000/s.totalIncome())+2;
+ funding.push({floor:s.data.selected,needed,seconds:Math.round(delay/1000)});
+ advance(delay,"budget");
 }
 function add(type,level){
  assert.ok(s.selectFloor(level));
  if(s.data.floor.layout.some(o=>o.type===type))return;
- afford(P.cost(s.data.floor.layout,type));
+ afford(s.price(level,type));
  const event={action:"buy",type,x:2,y:1.5,rot:0};
  let place=P.firstPlacement(s.data.floor,event);
  if(P.purpose(type).includes("→")&&P.equipmentStatus){
@@ -90,13 +92,14 @@ function certify(level,workers){
 
  const open=(at)=>level===2?s.unlockFloor(at):level===3?s.unlockExpert(at):s.unlockExpansion(level,at);
  assert.equal(open(now),false,"balance alone cannot open a floor "+level);
+ // The player can earn a department allocation with the existing team before
+ // paying for the higher-quality review staff and desk upgrades.
+ if(now<old.release&&s.canStartCampaign(preparation,now))assert.equal(s.campaignAgenda(now).action.kind,"errand");
+ run(preparation);
  for(const type of workers)add(type,file.level);
  const kit=file.equipment;
  add(kit,file.level);
  assert.equal(s.campaignGate(level,now).equipped,true,kit);
- assert.ok(s.canStartCampaign(preparation,now));
- if(now<old.release)assert.equal(s.campaignAgenda(now).action.kind,"errand");
- run(preparation,"high");
  if(now<old.release){
   const current=s.campaignAgenda(now);
   assert.ok(["plan-visit","case","priority","weekly","practice"].includes(current.action.kind),current.action.kind);
@@ -183,4 +186,4 @@ assert.equal(P.distinction(s.data.cases).n>=12,true);
 assert.equal(s.data.cases.upgrades.length,Object.keys(P.upgradesCatalog).length);
 assert.ok(C.priorityFiles.every(f=>s.data.cases.completed.some(r=>r.id===f.id)));
 mark("allPermanent");
-console.log(JSON.stringify({marks,trainingSessions:trained,budgetWaitSeconds:Math.round(wageMs/1000),courseWaitSeconds:Math.round(courseMs/1000),rank:P.distinction(s.data.cases).title},null,2));
+console.log(JSON.stringify({marks,trainingSessions:trained,budgetWaitSeconds:Math.round(wageMs/1000),courseWaitSeconds:Math.round(courseMs/1000),funding,rank:P.distinction(s.data.cases).title},null,2));

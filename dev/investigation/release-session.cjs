@@ -54,7 +54,7 @@ function sameData(a,b){
 }
 
 function createReleaseRules(P,legacy){
- const engine=P.open(null,legacy,false,{campaign:true}).caseEngine;
+ const engine=P.open(null,legacy,false,{campaign:true,market:true}).caseEngine;
  function open(game){
   let raw=null;
   if(game!==null){
@@ -63,7 +63,7 @@ function createReleaseRules(P,legacy){
    raw=JSON.stringify({...game,cases});
   }
   const local={getItem:k=>k===P.key?raw:null,setItem(k,v){if(k!==P.key)throw Error("Non-server session write");raw=v;}};
-  return P.open(local,legacy,false,{campaign:true});
+  return P.open(local,legacy,false,{campaign:true,market:true});
  }
  const snapshot=(session,now)=>JSON.parse(session.exportFile(now)).game;
  function initial({owner,now}){
@@ -118,7 +118,9 @@ function createReleaseRules(P,legacy){
    const plan=P.change({...s.data.floor,demo:true},{action:"buy",type:"sysadmin",x:c.x,y:c.y,rot:c.rot});
    if(!plan)return fail("invalid-placement");
    const {demo,...next}=plan;
-   result=s.save(next);starterId=next.serial;
+   starterId=next.serial;
+   next.layout=next.layout.map(o=>o.id===starterId?{...o,paidPrice:0}:o);
+   result=s.save(next);
   }else if(["buy","move","sell"].includes(action)){
    if(!select(c.floor))return fail("floor-locked");
    const f=s.data.floor;

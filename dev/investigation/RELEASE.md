@@ -84,3 +84,7 @@ The local tests run the generated dispatcher and the isolated PostgreSQL store, 
 in the original host. No signed Telegram login, actual Edge runtime, connected staging deployment or physical device has
 been tested yet. Listing the connected projects/branches found no isolated Supabase environment. Do not deploy this
 bundle against production merely because isolation is unavailable.
+
+## Stage D: workplace economics (shared rules)
+
+Both the standalone preview and the server command runtime explicitly enable the market rules. The default engine option keeps legacy fixture prices; no old game saving is rewritten. Base return periods are 3:30–5:30 on floor 1, then approximately 6, 7:30, 10 and 12 minutes. One-off case budgets help finance new staff through activity; the fastest rehearsed route has no single payroll-only funding gap above 90 seconds. Server starter rent/value is zero; paid staff resale uses the original purchase cost, and historical desks keep their legacy basis. Normal gross wages, point payouts, course prices and the calendar progression gates remain unchanged.
