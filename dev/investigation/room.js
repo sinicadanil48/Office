@@ -179,9 +179,14 @@
     p.rod(x,.065,deskSeat+z,.052,.051,0x29343b,5);
    }
   }
-  const mesh=p.mesh(type),at=location(o);
-  mesh.rotation.y=at.yaw+(workSide(type)<0?Math.PI:0);mesh.position.set(at.x,base,at.z);mesh.userData.item=o;
-  return mesh;
+  const mesh=p.mesh(type);
+  placeFixture(mesh,o);return mesh;
+ }
+ function placeFixture(mesh,o){
+  const at=location(o);
+  mesh.rotation.y=at.yaw+(workSide(o.type)<0?Math.PI:0);
+  mesh.position.set(at.x,base,at.z);
+  mesh.userData.item=o;
  }
  function employee(T,o,path){
   const group=new T.Group(),role=catalog[o.type].role;
@@ -561,26 +566,48 @@
   for(const group of [items,preview]){
    group.scale.set(sx,1,sz);group.position.set(ox,0,oz);
   }
-  const workers=[],agents=new Map();
-  let displayed=null;
+  const workers=[],agents=new Map(),fixtures=new Map();
+  let displayed=null,lastLayout=null,contacts=[],contactKey="",ghost=null,ghostTile=null;
   function disposeTree(rootNode){
    rootNode.traverse(m=>{if(m.isMesh){m.geometry.dispose();m.material.map?.dispose();m.material.dispose();if(m.isInstancedMesh)m.dispose();}});
   }
-  function clear(group){
-   disposeTree(group);group.clear();
-  }
+  function release(group,node){group.remove(node);disposeTree(node);}
   const samePlacement=(a,b)=>a.type===b.type&&a.x===b.x&&a.y===b.y&&a.rot===b.rot;
   function rebuild(layout,arrival,level=1){
+   if(displayed===level&&lastLayout===layout&&arrival==null)return;
    shells.forEach((shell,i)=>{shell.visible=i+1===level;});
-   const previous=new Map(displayed===level?agents:[]),g=grid(layout);
-   for(const agent of previous.values())items.remove(agent.group);
-   clear(items);workers.length=0;agents.clear();displayed=level;
-   light.contacts(T,items,layout.map(o=>{
+   const sameFloor=displayed===level;
+   if(!sameFloor){
+    for(const node of [...items.children])release(items,node);
+    fixtures.clear();agents.clear();contacts=[];contactKey="";
+   }
+   displayed=level;lastLayout=layout;workers.length=0;
+   const previous=new Map(agents),remaining=new Set(fixtures.keys()),g=grid(layout);
+   agents.clear();
+   const dimensions=layout.map(o=>{
     const b=bounds(o);return {x:2*b.x-5,y:2*b.y-4,w:b.w*2,h:b.h*2,elevation:.171};
-   }));
-   for(const contact of items.children)root.BranchPerformance?.bakeStatic(contact);
+   });
+   const key=dimensions.map(({x,y,w,h})=>x+":"+y+":"+w+":"+h).join("|");
+   if(key!==contactKey){
+    for(const patch of contacts)release(items,patch);
+    const old=new Set(items.children);
+    light.contacts(T,items,dimensions);
+    contacts=items.children.filter(o=>!old.has(o));
+    for(const patch of contacts)root.BranchPerformance?.bakeStatic(patch);
+    contactKey=key;
+   }
+   const ordered=[...contacts];
    for(const o of layout){
-    const model=fixture(T,o);items.add(model);root.BranchPerformance?.bakeStatic(model);
+    let model=fixtures.get(o.id);
+    remaining.delete(o.id);
+    if(model?.userData.item.type!==o.type){
+     if(model)release(items,model);
+     model=fixture(T,o);fixtures.set(o.id,model);items.add(model);root.BranchPerformance?.bakeStatic(model);
+    }else if(!samePlacement(model.userData.item,o)){
+     model.matrixAutoUpdate=model.matrixWorldAutoUpdate=true;
+     placeFixture(model,o);root.BranchPerformance?.bakeStatic(model);
+    }else model.userData.item=o;
+    ordered.push(model);
     if(!catalog[o.type].role)continue;
     let worker=previous.get(o.id);
     if(worker&&worker.group.userData.item.type===o.type&&BranchPlan.tier(worker.group.userData.item)===BranchPlan.tier(o)){
@@ -588,22 +615,38 @@
     }else{
      const path=o.id===arrival?g.findPath(door,g.objects.get(o.id).entries):[];
      worker=employee(T,o,path||[]);
+     items.add(worker.group);
     }
-    agents.set(o.id,worker);items.add(worker.group);workers.push(worker);
+    agents.set(o.id,worker);ordered.push(worker.group);workers.push(worker);
    }
-   for(const old of previous.values())disposeTree(old.group);
+   for(const id of remaining){release(items,fixtures.get(id));fixtures.delete(id);}
+   for(const old of previous.values())release(items,old.group);
+   // Preserve the established contact/furniture/actor order for transparent sorting and hit ties.
+   items.children.splice(0,items.children.length,...ordered);
   }
   function displayAssignments(ids){
    for(const [id,worker] of agents)worker.markAssignment(ids.has(id));
   }
   function mark(o,valid){
-   clear(preview);
    for(const child of items.children)child.visible=!o?.id||child.userData.item?.id!==o.id;
-   if(!o)return;
-   const ghost=fixture(T,o),b=bounds(o),at=location(o),tint=valid?0x35ffb9:0xff443c;
-   ghost.material.transparent=true;ghost.material.opacity=.72;ghost.material.emissive.setHex(tint).multiplyScalar(.27);
-   const tile=new T.Mesh(new T.PlaneGeometry(b.w*2-.04,b.h*2-.04),new T.MeshBasicMaterial({color:tint,transparent:true,opacity:.59}));
-   tile.rotation.x=-turn;tile.position.set(at.x,.198,at.z);preview.add(ghost,tile);
+   if(!o){
+    if(ghost)release(preview,ghost);
+    if(ghostTile)release(preview,ghostTile);
+    ghost=ghostTile=null;return;
+   }
+   if(ghost?.userData.item.type!==o.type){
+    if(ghost)release(preview,ghost);
+    ghost=fixture(T,o);ghost.material.transparent=true;ghost.material.opacity=.72;
+    preview.add(ghost);
+   }else placeFixture(ghost,o);
+   const b=bounds(o),at=location(o),tint=valid?0x35ffb9:0xff443c;
+   ghost.material.emissive.setHex(tint).multiplyScalar(.27);
+   if(!ghostTile){
+    ghostTile=new T.Mesh(new T.PlaneGeometry(1,1),new T.MeshBasicMaterial({transparent:true,opacity:.59}));
+    ghostTile.rotation.x=-turn;preview.add(ghostTile);
+   }
+   ghostTile.material.color.setHex(tint);
+   ghostTile.scale.set(b.w*2-.04,b.h*2-.04,1);ghostTile.position.set(at.x,.198,at.z);
   }
   return {scene,camera,fit,items,rebuild,mark,workers,displayAssignments};
  }

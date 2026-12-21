@@ -290,9 +290,10 @@ function changeScene(enter,level=1){
  inside=enter;mode="";draft=null;officePose=navigation.base();gesture.clear();doorGuide.hidden=true;doorLayoutKey="";
  if(!graphical){if(!inside)focus="investigation";hud();return;}
  threeRenderer.toneMappingExposure=inside?1.12:1.03;
+ orbit?.dispose();orbit=null;
+ room.mark(null);
  if(inside){
-  orbit?.dispose();orbit=null;
-  room.mark(null);room.rebuild(data.floor.layout,null,floorLevel());
+  room.rebuild(data.floor.layout,null,floorLevel());
   hud();
  }else{
   const entry={id:"entry",framing:{...site.framing,z:site.framing.z+3.19,height:6.6,yaw:.17,pitch:.46,span:13.7}};

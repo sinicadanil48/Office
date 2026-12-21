@@ -1183,3 +1183,50 @@ test("Cash and promotion estimates use actual floor rates, not a fictional rewar
  assert.ok(s.promote(4,1));assert.equal(P.nextPay(s.data.floor.layout,s.data.cases,1),null);
  assert.equal(P.nextPay(s.data.floor.layout,s.data.cases,3),null);
 });
+
+test("Construction previews and unchanged furniture reuse geometry, while sales and floor changes dispose it",()=>{
+ const room=BranchRoom.create(T,{atmosphere:()=>({}),contacts(T,group,dimensions){
+  if(dimensions.length)group.add(new T.Mesh(new T.PlaneGeometry(),new T.MeshBasicMaterial({map:new T.Texture()})));
+ }});
+ const layout=[{id:1,type:"ops_dispatch",x:.5,y:.5,rot:0},{id:2,type:"plant_palm",x:4,y:3,rot:0}];
+ room.rebuild(layout,null,4);
+ const [contact,first,person,second]=room.items.children;
+ const count={contact:0,texture:0,first:0,second:0,ghost:0,tile:0};
+ contact.geometry.addEventListener("dispose",()=>count.contact++);
+ contact.material.map.addEventListener("dispose",()=>count.texture++);
+ first.geometry.addEventListener("dispose",()=>count.first++);
+ second.geometry.addEventListener("dispose",()=>count.second++);
+ room.rebuild(layout,null,4);
+ assert.deepEqual(room.items.children,[contact,first,person,second]);
+ room.rebuild([{...layout[0],career:{tier:1,xp:2}},layout[1]],null,4);
+ assert.deepEqual(room.items.children,[contact,first,person,second]);
+ const draft={...layout[0]};
+ room.mark(draft,true);
+ const preview=room.scene.children.find(group=>group!==room.items&&group.isGroup);
+ const [ghost,tile]=preview.children;
+ ghost.geometry.addEventListener("dispose",()=>count.ghost++);
+ tile.geometry.addEventListener("dispose",()=>count.tile++);
+ assert.equal(first.visible,false);assert.equal(person.visible,false);assert.equal(second.visible,true);
+ for(let i=0;i<80;i++){
+  const proposal={...draft,x:1+i%3*.5,y:1+i%2*.5,rot:i%4};
+  room.mark(proposal,false);assert.deepEqual(preview.children,[ghost,tile]);
+  assert.equal(ghost.rotation.y,proposal.rot*Math.PI/2);
+  assert.equal(ghost.material.emissive.clone().multiplyScalar(1/.27).getHex(),0xff443c);
+ }
+ room.mark(null);
+ assert.ok(first.visible&&person.visible);
+ assert.equal(preview.children.length,0);
+ assert.equal(count.ghost,1);assert.equal(count.tile,1);
+ const moved={...layout[0],x:2,rot:1};
+ room.rebuild([moved,layout[1]],null,4);
+ assert.equal(room.items.children[1],first);assert.equal(first.userData.item,moved);
+ assert.equal(room.items.children[3],second);assert.equal(first.rotation.y,Math.PI/2);
+ room.scene.updateMatrixWorld(true);
+ assert.ok(room.items.worldToLocal(first.getWorldPosition(new T.Vector3())).distanceTo(first.position)<1e-8);
+ assert.deepEqual([count.contact,count.texture,count.first,count.second],[1,1,0,0]);
+ room.rebuild([moved],null,4);
+ assert.equal(count.second,1);assert.equal(count.first,0);
+ room.rebuild([],null,5);
+ assert.equal(count.first,1);assert.equal(count.second,1);
+ assert.equal(room.items.children.length,0);assert.equal(room.workers.length,0);
+});
