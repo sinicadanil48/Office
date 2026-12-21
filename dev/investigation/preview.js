@@ -81,6 +81,10 @@ function refreshBudget(){
   }
   for(const el of sheet.querySelectorAll("[data-price]"))el.disabled=Number(el.dataset.price)>buildBudget();
  }
+ if(sheet.open&&sheet.dataset.kind==="sale"&&!isDemo()){
+  const cash=sheet.querySelector("[data-sale-refund]"),quote=cash&&session.saleQuote(floorLevel(),Number(cash.dataset.saleRefund));
+  if(quote){const label=money(quote.budgetDelta)+" ₽";if(cash.textContent!==label)cash.textContent=label;}
+ }
  if(sheet.open&&sheet.dataset.kind==="worker")for(const el of sheet.querySelectorAll("[data-promotion-price]"))el.disabled=Number(el.dataset.promotionPrice)>buildBudget();
 }
 function pay(){
@@ -309,9 +313,9 @@ function hud(){
    (focus==="home"?"":'<div class="city-hub">'+button("Открыть штаб филиала","hub","wallet-help")+'</div>');
  }else if(draft){
   const {next:valid,issue}=placement;
-  const compare=valid?P.layoutBonus(valid.layout).bonus-P.layoutBonus(data.floor.layout).bonus:0;
-  const layoutHint=compare?' · '+(compare>0?'+':'')+compare+' п.п. к доходу от планировки':'';
-  footer.innerHTML='<p><strong>'+P.catalog[draft.type].title+'</strong> · '+(valid?"Выберите клетку"+layoutHint:placementMessage(issue))+'</p><div class="actions">'+
+  const move=draft.id&&valid?P.layoutImpact(data.floor,valid,data.cases):null;
+  const layoutHint=move?' · '+(move.delta?changeText(move.delta):"Доход без изменений"):"";
+  footer.innerHTML='<p><strong>'+P.catalog[draft.type].title+'</strong> · '+(valid?(move?"Перенос бесплатный":"Выберите клетку")+layoutHint:placementMessage(issue))+'</p><div class="actions">'+
    button("Отмена","cancel")+button("↻ Поворот","rotate")+button(draft.id?"Перенести":"Поставить","confirm","primary",!valid)+'</div>';
   room.mark(draft,!!valid,issue?.cells);
  }else{
@@ -469,16 +473,33 @@ function pickRoom(e){
  });
  pickItem(o);
 }
+const changeText=delta=>(delta<0?"−":"+")+money(Math.abs(delta))+" ₽/с";
+const bonusNames={network:"Рабочая сеть",lounge:"Зона отдыха"};
+function objectPanel(o){
+ panel("object",P.catalog[o.type].title,'<p>Предмет на '+floorLevel()+' этаже.</p><div class="actions">'+
+  button("Перенести","edit:"+o.id)+button("К продаже","sell-preview:"+o.id,"wallet-help")+'</div>');
+}
+function salePanel(id,worker=false){
+ const level=floorLevel(),q=session.saleQuote(level,id);
+ if(!q)return;
+ const title=P.catalog[q.item.type].role?P.nameFor(q.item):P.catalog[q.item.type].title;
+ const blocked=q.blocked==="training"?"Сначала получи опыт за обучение.":q.blocked==="case"?"Этот сотрудник занят в открытом деле.":"";
+ const total=payroll();
+ panel("sale","Продать «"+title+"»?",'<div class="career-metrics"><span><small>Возврат в бюджет</small><strong data-sale-refund="'+id+'">'+(isDemo()?"Нет в демо":money(q.budgetDelta)+" ₽")+'</strong></span>'+
+  '<span><small>'+(isDemo()?"Расчётный доход":"Доход после продажи")+'</small><strong>'+money(total+q.delta)+' ₽/с</strong></span></div>'+
+  '<p>'+(q.delta?'Доход этажа: <strong>'+changeText(q.delta)+'</strong>.':'Доход этажа не изменится.')+'</p>'+
+  (q.lost.length?'<p>Пропадёт бонус: '+q.lost.map(k=>bonusNames[k]).join(", ")+'.</p>':"")+
+  (P.catalog[q.item.type].role?'<p>Квалификация и опыт этого сотрудника не сохранятся.</p>':"")+
+  (blocked?'<p>'+blocked+'</p>':"")+
+  '<div class="actions">'+button("Не продавать",worker?"worker:"+level+"-"+id:mode==="sell"?"cancel":"object:"+id)+
+  button("Продать","remove:"+id,"danger",!!blocked)+'</div>');
+}
 function pickItem(o){
  if(!o){if(!mode)shop();else toast("Выберите предмет на этаже");return;}
  if(mode==="move")edit(o);
- else if(mode!=="sell"&&P.catalog[o.type].role)workerPanel(floorLevel(),o.id);
- else{
-  const value=isDemo()?0:P.cost(data.floor.layout,o.type,true);
-  panel("object",P.catalog[o.type].title,'<p>'+(isDemo()?"В демо предмет удаляется без выплаты.":'Возврат в бюджет филиала: '+money(value)+' ₽')+'</p><div class="actions">'+
-   (mode==="sell"?button("Отмена","cancel"):button("Перенести","edit:"+o.id))+button("Продать","remove:"+o.id,"danger",session.deployed(floorLevel(),o.id)||session.enrolled(floorLevel(),o.id))+'</div>'+
-   (P.catalog[o.type].role?'<p>Продажа удалит сотрудника и его квалификацию.</p>':""));
- }
+ else if(mode==="sell")salePanel(o.id);
+ else if(P.catalog[o.type].role)workerPanel(floorLevel(),o.id);
+ else objectPanel(o);
 }
 function bindOfficeView(element,useFlat){
  element.addEventListener("pointerdown",e=>{
@@ -746,16 +767,18 @@ function team(level=teamLevel){
    '<b>'+n+' эт.</b><small>'+(!unlocked?"🔒":counts.free+'/'+people.length)+'</small></button>';
  }).join("");
  const labels={free:"Свободен",case:"В текущем деле",training:"На обучении"};
+ const earnings=P.staffIncome(data.floors[level-1].layout,data.cases);
  const cards=floor.people.map(({item:o,status})=>{
   const tier=P.tier(o),grade=P.grades[tier];
   return '<li><div class="agent-mark grade-'+tier+'">'+["","I","II","III"][tier]+'</div>'+
    '<div><strong>'+P.nameFor(o)+'</strong><small>'+grade.label+' · '+P.xp(o)+' опыта</small>'+
-   '<span class="roster-status roster-'+status+'">'+labels[status]+'</span></div>'+
+   '<span class="roster-status roster-'+status+'">'+labels[status]+'</span> <small class="staff-earnings">'+money(earnings.get(o.id))+' ₽/с</small></div>'+
    button("Открыть","worker:"+level+"-"+o.id)+'</li>';
  }).join("");
  const {counts}=floor;
  panel("team","Команда филиала",'<div class="team-intro roster-summary"><strong>'+total+' в штате</strong>'+
-  '<small>На '+level+' этаже: '+counts.free+' свободны · '+counts.case+' в деле · '+counts.training+' на обучении</small></div>'+
+  '<small>На '+level+' этаже: '+counts.free+' свободны · '+counts.case+' в деле · '+counts.training+' на обучении</small>'+
+  (isDemo()?'<small>Доход ниже расчётный, в демо не начисляется.</small>':'')+ '</div>'+
   '<nav class="campaign-tabs floor-tabs roster-floors" aria-label="Свободные сотрудники по этажам">'+tabs+'</nav>'+
   (cards?'<ul class="case-journal team-list">'+cards+'</ul>':'<p>На этаже ещё нет сотрудников.</p>')+
   '<div class="actions">'+button("Нанять","hire-floor:"+level,"primary")+button("Обучение","course")+button("В штаб","hub")+'</div>');
@@ -765,8 +788,9 @@ function workerPanel(level,id){
  const o=session.findWorker(level,id);
  if(!o)return team(level);
  const n=P.tier(o),grade=P.grades[n],next=P.grades[n+1],exp=P.xp(o),onCourse=session.enrolled(level,id),deployed=session.deployed(level,id),price=P.promotionCost(o,level);
+ const actual=P.staffIncome(data.floors[level-1].layout,data.cases).get(id);
  let body='<p><strong>'+grade.label+'</strong> · '+level+' этаж · '+(deployed?"Назначен на дело":onCourse?"На обучении":"Свободен для назначения")+'</p>'+
- '<div class="career-metrics"><span><small>Базовый доход</small><strong>'+money(P.payroll(o))+' ₽/с</strong></span>'+
+ '<div class="career-metrics"><span><small>'+(isDemo()?"Расчётный доход":"Доход с бонусами")+'</small><strong>'+money(actual)+' ₽/с</strong></span>'+
  '<span><small>Скорость этапов</small><strong>'+(grade.speed===100?'Базовая':'−'+(100-grade.speed)+'% времени')+'</strong></span></div>';
  if(next){
   const gain=P.nextPay(data.floors[level-1].layout,data.cases,id);
@@ -786,7 +810,7 @@ function workerPanel(level,id){
   body+='<div class="assignment-note"><strong>'+(working?"Сейчас ведёт этап":"Уже участвовал в текущем деле")+
    '</strong><p>'+task.title+'</p>'+button("Открыть дело","case-floor:"+task.level)+'</div>';
  }
- body+='<div class="actions">'+button("К команде","team:"+level)+(inside&&floorLevel()===level?button("Перенести стол","edit:"+id):button("На этаж","floor:"+level))+'</div>';
+ body+='<div class="actions">'+button("К команде","team:"+level)+(inside&&floorLevel()===level?button("Перенести стол","edit:"+id)+button("К продаже","sell-preview:"+id+"~worker","wallet-help"):button("На этаж","floor:"+level))+'</div>';
  panel("worker",P.nameFor(o),body+coachBack());
 }
 function refreshCourse(){
@@ -1330,7 +1354,15 @@ document.addEventListener("click",event=>{
   case "cancel":return finish();
   case "move":case "sell":mode=name;return hud();
   case "edit":return edit(data.floor.layout.find(o=>o.id===+arg));
-  case "remove":return commit({action:"sell",id:+arg});
+  case "sell-preview":{
+   const [id,back]=arg.split("~");return salePanel(+id,back==="worker");
+  }
+  case "object":{const o=data.floor.layout.find(o=>o.id===+arg);if(o)return objectPanel(o);return;}
+  case "remove":{
+   const id=+arg,quote=session.saleQuote(floorLevel(),id);
+   if(sheet.dataset.kind!=="sale"||!quote||quote.blocked)return;
+   return commit({action:"sell",id});
+  }
   case "confirm":return commit(draft);
   case "rotate":{
    const b=P.bounds(draft);draft.rot=(draft.rot+1)%4;

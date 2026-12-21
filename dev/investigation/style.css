@@ -341,3 +341,5 @@ body[data-office-floor="2"] #sky canvas,body[data-office-floor="3"] #sky canvas{
 .build-model-thumb{height:47px;overflow:hidden;background:radial-gradient(ellipse at 42% 60%,#526a80,#253d52)}
 .build-model-thumb img{display:block;width:100%;height:100%;object-fit:contain;transform:translateX(-4px)}
 .build-model-thumb small{padding:1px 3px;border-radius:4px;background:#102537;color:#e4f1f3}
+
+.team-list .staff-earnings{display:inline-block;margin-left:4px;color:#b9f4d8;font-variant-numeric:tabular-nums}

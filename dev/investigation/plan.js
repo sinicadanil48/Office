@@ -245,6 +245,18 @@
   return allow({...plan,layout:[...rest,item],budget:budget-debit,serial:Math.max(serial,item.id)});
  }
  const change=(plan,event)=>inspectChange(plan,event).next;
+ function layoutImpact(before,after,ledger){
+  if(!after)return null;
+  const from=adjustedIncome(before.layout,ledger),to=adjustedIncome(after.layout,ledger);
+  const old=layoutBonus(before.layout),current=layoutBonus(after.layout);
+  return {budgetDelta:after.budget-before.budget,from,to,delta:to-from,
+   lost:[...(old.network&&!current.network?["network"]:[]),...(old.lounge&&!current.lounge?["lounge"]:[])],
+   gained:[...(!old.network&&current.network?["network"]:[]),...(!old.lounge&&current.lounge?["lounge"]:[])]};
+ }
+ function staffIncome(layout,ledger){
+  const factor=baseFactor(ledger)*(100+layoutBonus(layout).bonus)/100000000;
+  return new Map(layout.filter(o=>catalog[o.type]?.role).map(o=>[o.id,Math.round(payroll(o)*factor)]));
+ }
  const buildCells=Array.from({length:80},(_,i)=>({x:Math.floor(i/8)/2,y:(i%8)/2}))
   .sort((a,b)=>(a.x-2)**2+(a.y-1.5)**2-((b.x-2)**2+(b.y-1.5)**2));
  function firstPlacement(plan,event){
@@ -605,6 +617,14 @@
   const findWorker=(level,id)=>data.floors[level-1]?.layout.find(o=>o.id===id&&catalog[o.type]?.role);
   const deployed=(level,id)=>!!data.cases.active?.steps.some(s=>s.worker?.floor===level&&s.worker.id===id);
   const enrolled=(level,id)=>!!data.course&&data.course.floor===level&&data.course.id===id;
+  function saleQuote(level,id){
+   const f=data.floors[level-1],item=f?.layout.find(o=>o.id===id);
+   if(!item||level>data.floorUnlocked)return null;
+   const before=plan(f.layout,data.budget,f.serial,level,demo);
+   const after=change(before,{action:"sell",id});
+   return {...layoutImpact(before,after,data.cases),item,
+    blocked:enrolled(level,id)?"training":deployed(level,id)?"case":null};
+  }
   function courseInfo(now=Date.now()){
    const c=data.course;
    return c?{...c,remaining:Math.max(0,c.startedAt+(demo?0:COURSE_MS)-now),worker:findWorker(c.floor,c.id)}:null;
@@ -855,7 +875,7 @@
    write({...saved,floors});
    return true;
   }
-  return {data,caseEngine:C,demo,floorIncome,totalIncome,canFurnishSample,furnishSample,findWorker,deployed,enrolled,roster,officeCase,headquarters,assignmentOptions,assignmentKey,caseForecast,courseInfo,beginCourse,finishCourse,preparation,candidates,readiness,nextObjective,entryObjective,canUnlockLab,exportFile,previewBackup,previousBackup,importBackup,save(floor,ledger=data.cases){
+  return {data,caseEngine:C,demo,floorIncome,totalIncome,canFurnishSample,furnishSample,findWorker,deployed,enrolled,saleQuote,roster,officeCase,headquarters,assignmentOptions,assignmentKey,caseForecast,courseInfo,beginCourse,finishCourse,preparation,candidates,readiness,nextObjective,entryObjective,canUnlockLab,exportFile,previewBackup,previousBackup,importBackup,save(floor,ledger=data.cases){
    const level=floor.level||data.selected;
    if(level!==data.selected||!!floor.demo!==demo)return false;
    if(data.floor.layout.some(o=>(deployed(level,o.id)||enrolled(level,o.id))&&!floor.layout.some(n=>n.id===o.id)))return false;
@@ -926,5 +946,5 @@
    write({...saved,budget:data.budget+credit,carry:amount%1},false);return credit;
   }};
  }
- root.BranchPlan={catalog,availableOn,grid,door,cost,initial,change,inspectChange,firstPlacement,check,open,bounds,key,demoKey,model,income,payroll,grades,tier,xp,promotionCost,nameFor,tuition,COURSE_MS,COURSE_XP,cashForecast,payback,nextPay,incomeDetails,baseIncome,adjustedIncome,payrollReader,layoutBonus,inspectLayout,distinction,upgradesCatalog,FLOORS,FLOOR_COST,TERMINAL_COST,EXPERT_COST,expansionCosts,floorRequirement,get caseEngine(){return caseEngine;}};
+ root.BranchPlan={catalog,availableOn,grid,door,cost,initial,change,inspectChange,layoutImpact,staffIncome,firstPlacement,check,open,bounds,key,demoKey,model,income,payroll,grades,tier,xp,promotionCost,nameFor,tuition,COURSE_MS,COURSE_XP,cashForecast,payback,nextPay,incomeDetails,baseIncome,adjustedIncome,payrollReader,layoutBonus,inspectLayout,distinction,upgradesCatalog,FLOORS,FLOOR_COST,TERMINAL_COST,EXPERT_COST,expansionCosts,floorRequirement,get caseEngine(){return caseEngine;}};
 })(globalThis);

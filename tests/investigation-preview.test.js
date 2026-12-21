@@ -1955,3 +1955,44 @@ test("Every branch decoration has a distinct, compact offline thumbnail from its
  assert.ok(bytes<14_000);
  assert.match(html,/alt="" src="'\+thumb/,"image is decorative next to the named purchase control");
 });
+
+test("Sale forecasts use exact credits, prevent busy departures and warn about truly lost layout income",()=>{
+ const db=new Map(),storage={getItem:k=>db.get(k)??null,setItem:(k,v)=>db.set(k,v)};
+ const d=P.open(storage,cases,true);assert.ok(d.selectFloor(5));assert.ok(d.furnishSample());
+ const f=d.data.floor,palm=f.layout.find(x=>x.type==="plant_palm"),worker=f.layout.find(x=>x.type==="hq_strategist");
+ assert.ok(d.promote(5,worker.id));
+ let ordinaryPlan={...d.data.floor,budget:100000,demo:false};
+ // Removing the palm breaks the lounge bonus; transferring it out of range yields the same income change.
+ const {type,id}=palm;
+ const moved=P.change(ordinaryPlan,{action:"move",id,x:0,y:0,rot:1});
+ assert.ok(moved);
+ const proposal=P.layoutImpact(ordinaryPlan,moved,d.data.cases);
+ assert.ok(proposal.delta<0);assert.deepEqual(proposal.lost,["lounge"]);assert.equal(proposal.budgetDelta,0);
+ const removal=P.change(ordinaryPlan,{action:"sell",id});
+ assert.deepEqual(P.layoutImpact(ordinaryPlan,removal,d.data.cases).lost,["lounge"]);
+ assert.equal(P.layoutImpact(ordinaryPlan,removal,d.data.cases).delta,proposal.delta);
+ assert.equal(P.staffIncome(ordinaryPlan.layout,d.data.cases).get(worker.id),Math.round(3450*1.15*1.06));
+ const demoQuote=d.saleQuote(5,id);
+ assert.equal(demoQuote.budgetDelta,0);assert.deepEqual(demoQuote.lost,["lounge"]);
+ assert.equal(P.tier(d.saleQuote(5,worker.id).item),2);
+ assert.ok(d.saleQuote(5,worker.id).delta<-3450);
+ const s=P.open(storage,cases,false);
+ assert.ok(s.save(P.change(s.data.floor,buy("sysadmin",1,1))));
+ const from=s.data.budget,quote=s.saleQuote(1,1);
+ assert.equal(quote.budgetDelta,P.cost(s.data.floor.layout,"sysadmin",true));
+ const readOnly=db.get(P.key);
+ assert.equal(s.saleQuote(1,1).delta,-350);assert.equal(db.get(P.key),readOnly);
+ const t=Date.UTC(2026,11,21),C=s.caseEngine,started=C.startCase(s.data.cases,"cargo",t);
+ assert.ok(s.save(s.data.floor,started.state));
+ assert.ok(s.assign(C.CASES[0].stages[0].options[0].id,1,t));
+ assert.equal(s.saleQuote(1,1).blocked,"case");
+ const busy=db.get(P.key);
+ assert.equal(s.save(P.change(s.data.floor,{action:"sell",id:1})),false);assert.equal(db.get(P.key),busy);
+ assert.ok(s.save(s.data.floor,C.abandonCase(s.data.cases).state));
+ assert.ok(s.save(P.change(s.data.floor,{action:"sell",id:1})));
+ assert.equal(s.data.budget,from+quote.budgetDelta);assert.equal(s.totalIncome(),0);
+ assert.ok(s.save({...s.data.floor,budget:999999999}));
+ assert.ok(s.save(P.change(s.data.floor,buy("sysadmin",1,1))));
+ assert.ok(s.save({...s.data.floor,budget:999999999}));
+ assert.equal(s.saleQuote(1,2).budgetDelta,1,"do not quote the uncapped nominal refund");
+});
