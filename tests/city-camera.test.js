@@ -365,3 +365,32 @@ test("City shadow guard restores camera-compacted casters on every shadow refres
   light.dispose();
   assert.equal(scene.onBeforeRender,previous,"Leaving City returns the hook to Office");
 });
+
+test("outer sidewalks turn at the end junctions without covering asphalt", () => {
+  const priorDocument=globalThis.document;
+  const ctx=new Proxy({}, {get(target,key){return target[key]||(()=>new Proxy({},{get:()=>()=>{}}));}});
+  globalThis.document={createElement(){return {getContext(){return ctx}};}};
+  try {
+    require("../city-blocks");require("../city-life");require("../city-light");require("../city-environment");
+    const roadZ=8, siteWidth=24.1, siteDepth=21.4, siteCenterZ=2;
+    const district=globalThis.OfficeCityEnvironment.create(THREE,{siteWidth,siteDepth,siteCenterZ,roadZ,mobile:true});
+    function covers(meshName,x,z){
+      const mesh=district.group.getObjectByName(meshName), m=new THREE.Matrix4(), p=new THREE.Vector3();
+      for(let i=0;i<mesh.count;i++){
+        mesh.getMatrixAt(i,m);
+        p.set(x,m.elements[13],z).applyMatrix4(m.invert());
+        if(Math.max(Math.abs(p.x),Math.abs(p.y),Math.abs(p.z))<=0.50001)return true;
+      }
+      return false;
+    }
+    const outerX=siteWidth/2+5.4+21.5, halfRoad=1.85, outside=halfRoad+.65;
+    for(const sx of [-1,1]) for(const [z,sz] of [[roadZ+27.5,1],[siteCenterZ-siteDepth/2-8.5-15.5-27.5,-1]]){
+      for(const [x,pz] of [[sx*(outerX+outside),z],[sx*(outerX+outside),z+sz*outside],[sx*outerX,z+sz*outside]]){
+        assert.ok(covers("BatchedCitySidewalks",x,pz),"continuous perimeter pavement");
+        assert.ok(!covers("BatchedCityAsphalt",x,pz),"pavement stays outside asphalt");
+      }
+      assert.ok(covers("BatchedCityAsphalt",sx*outerX,z));
+      assert.ok(!covers("BatchedCitySidewalks",sx*outerX,z));
+    }
+  }finally{globalThis.document=priorDocument;}
+});

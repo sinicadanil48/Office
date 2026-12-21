@@ -159,11 +159,8 @@ body.office-main-floor-active:not(.tower-overview-active) #app{background:transp
 <script src="./city-properties.js?v=offline-window-1"></script>
 <script src="./city-property-panel.js?v=offline-window-1"></script>
 <script src="./office-investigation.js?v=branch-staging-1"></script>
-<script src="./office-investigation-models.js?v=branch-interior-3"></script>
-<script src="./office-investigation-panel.js?v=branch-floor-2"></script>
-<link rel="stylesheet" href="./office-investigation.css?v=branch-floor-2">
 <script src="./city-hud.js?v=investigation-floor-1"></script>
-<script src="./city-environment.js?v=20261218-skyline-v2-investigation-floor-1"></script>
+<script src="./city-environment.js?v=20261218-skyline-v2-sidewalk-corners-1"></script>
 <script src="./GridSystem.js?v=office-access-4"></script>
 <script src="./office-navigation.js?v=lounge2"></script>
 <script src="./office-rest.js?v=lounge2"></script>
@@ -1815,7 +1812,9 @@ function applyOfficeInvestigationCloud(data){
  return true;
 }
 function normalizeInvestigation(input){return window.OfficeInvestigation?.normalizeState(input)??{unlocked:false,balance:0,reputation:0};}
-function officeInvestigationVisible(){return !!window.OfficeInvestigation&&!state.viewing&&(!tg?.initData||investigationCloudReady);}
+// Paused in the public build. Keep the saved branch ledger intact.
+const OFFICE_INVESTIGATION_RELEASED=false;
+function officeInvestigationVisible(){return OFFICE_INVESTIGATION_RELEASED&&!!window.OfficeInvestigation&&!state.viewing&&(!tg?.initData||investigationCloudReady);}
 function officeInvestigationRequirements(){
  const progress=new Set(state.developmentProgress||[]);
  const roles=new Set(["sysadmin","itservice","itdev","itinfra","itsec"]);
