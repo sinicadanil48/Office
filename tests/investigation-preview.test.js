@@ -1550,3 +1550,39 @@ test("First-floor employees reach correctly rotated workplaces and use role-spec
   }
  }
 });
+
+test("Course preparation recommends the closest qualified worker and counts a paid course only once",()=>{
+ const db=new Map(),storage={getItem:k=>db.get(k)??null,setItem:(k,v)=>db.set(k,v)};
+ const t=Date.UTC(2026,11,21),s=P.open(storage,cases),C=s.caseEngine;
+ const ledger=C.normalizeState({unlockedFloor:true,completed:[{id:"cargo",finishedAt:t-4,quality:4},{id:"archive",finishedAt:t-3,quality:4}],upgrades:["terminal"]});
+ assert.ok(s.save(P.change(s.data.floor,buy("sysadmin",1,1)),ledger));assert.ok(s.selectFloor(2));
+ assert.ok(s.save(P.change(s.data.floor,buy("lab_mapper",1,1))));
+ assert.ok(s.save(P.change(s.data.floor,buy("lab_mapper",3,1))));
+ const observe=(goal,now=t)=>s.preparation(2,"mapper",goal,now);
+ assert.deepEqual(observe(2).map(p=>p.item.id),[1,2]);
+ assert.equal(observe(2)[0].cost,88000);
+ assert.equal(observe(2)[0].ms,180000);
+ for(let i=0;i<20;i++)s.accrue(2);
+ assert.ok(s.beginCourse(2,2,t));
+ const halfway=observe(2,t+45000);
+ assert.equal(halfway[0].item.id,2);
+ assert.equal(halfway[0].status,"training");
+ assert.equal(halfway[0].courses,1);
+ assert.equal(halfway[0].ms,135000);
+ assert.equal(halfway[0].cost,62000);
+ assert.equal(halfway[1].status,"occupied");
+ assert.equal(s.preparation(2,"auditor",3,t).length,0);
+ const before=db.get(P.key);
+ assert.deepEqual(observe(2,t+45000),halfway);
+ assert.equal(db.get(P.key),before,"forecast is read-only");
+ assert.ok(s.finishCourse(t+P.COURSE_MS));
+ assert.equal(observe(3,t+P.COURSE_MS)[0].cost,238000);
+ assert.ok(s.beginCourse(2,2,t+P.COURSE_MS));
+ assert.ok(s.finishCourse(t+P.COURSE_MS*2));
+ assert.equal(observe(2)[0].status,"promote");
+ assert.ok(s.promote(2,2));
+ assert.equal(observe(2)[0].status,"ready");
+ assert.equal(observe(2)[0].cost,0);
+ assert.equal(observe(3)[0].cost,176000);
+ assert.deepEqual(P.open(storage,cases).preparation(2,"mapper",3,t),observe(3));
+});

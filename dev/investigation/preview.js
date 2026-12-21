@@ -64,6 +64,7 @@ const payroll=()=>data.floors.reduce((sum,f)=>sum+floorIncome(f),0);
 const buildBudget=()=>data.floor.budget;
 let payClock=performance.now(),accrualFailed=false,buildCategory="jobs",hubView="story",teamLevel=1;
 let buildTrail=null,layoutInspector=null;
+let coachTrail=null;
 const rubleIcon='<i class="wallet-icon cash" aria-hidden="true">₽</i>';
 const ciaBadge='<svg viewBox="0 0 42 42" aria-label="Эмблема ЦРУ" role="img"><circle cx="21" cy="21" r="18"/>'+
  '<path d="M21 5l3 11 8-6-5 8 10 3-10 3 5 8-8-5-3 10-3-10-8 5 5-8-10-3 10-3-5-8 8 6z"/><circle cx="21" cy="21" r="2.2"/></svg>';
@@ -342,7 +343,7 @@ function switchMode(){
   const next=loadMode(!isDemo());
   if(graphical)room.rebuild([],null,1);
   session=next;C=next.caseEngine;data=next.data;
-  accrualFailed=false;payClock=performance.now();buildCategory="jobs";hubView="story";buildTrail=null;layoutInspector=null;
+  accrualFailed=false;payClock=performance.now();buildCategory="jobs";hubView="story";buildTrail=null;layoutInspector=null;coachTrail=null;
   const url=new URL(location.href);
   if(isDemo())url.searchParams.set("demo","1");else url.searchParams.delete("demo");
   try{history.replaceState(null,"",url);}catch{}
@@ -357,7 +358,7 @@ function selectCity(view){
 }
 function changeScene(enter,level=1){
  cancelPerformance();
- if(!enter){buildTrail=null;layoutInspector=null;}
+ if(!enter){buildTrail=null;layoutInspector=null;coachTrail=null;}
  if(enter){try{if(!session.selectFloor(level))return;}catch{return toast("Не удалось открыть этаж.");}}
  closeSheet();stop();notice.hidden=true;
  inside=enter;mode="";draft=null;officePose=navigation.base();gesture.clear();doorGuide.hidden=true;doorLayoutKey="";
@@ -576,7 +577,7 @@ function upgradesPanel(){
  panel("upgrades","Улучшения филиала",'<p>'+(isDemo()?"В демо все улучшения бесплатны.":'Доступно '+money(ledger.balance)+' ◆. Улучшения действуют на весь филиал.')+'</p>'+
   '<ul class="case-journal upgrade-list">'+cards(false)+'</ul>'+
   '<h3 class="aftercare-title">Проекты штаба</h3><p>Постоянные бонусы после финала. Очки для проектов дают контракты и ежедневные практикумы.</p>'+
-  '<ul class="case-journal upgrade-list">'+cards(true)+'</ul>'+button("К контрактам","hub:weekly")+button("Что за валюты?","wallet","wallet-help"));
+  '<ul class="case-journal upgrade-list">'+cards(true)+'</ul>'+button("К контрактам","hub:weekly")+button("Что за валюты?","wallet","wallet-help")+coachBack());
 }
 function demoPanel(){
  panel("demo","Деморежим",'<p>Все пять этажей сразу открыты. Строительство и улучшения бесплатны, а этапы дел проходят без ожидания. Рабочие места и проходы работают по обычным правилам.</p>'+
@@ -754,7 +755,7 @@ function workerPanel(level,id){
    '</strong><p>'+task.title+'</p>'+button("Открыть дело","case-floor:"+task.level)+'</div>';
  }
  body+='<div class="actions">'+button("К команде","team:"+level)+(inside&&floorLevel()===level?button("Перенести стол","edit:"+id):button("На этаж","floor:"+level))+'</div>';
- panel("worker",P.nameFor(o),body);
+ panel("worker",P.nameFor(o),body+coachBack());
 }
 function refreshCourse(){
  if(!sheet.open||sheet.dataset.kind!=="course")return;
@@ -769,7 +770,7 @@ function coursePanel(level,id){
  if(inProgress){
   panel("course","Обучение сотрудников",'<p><strong>'+P.nameFor(inProgress.worker)+'</strong> · '+inProgress.floor+' этаж</p>'+
    '<p data-course-clock></p><button class="primary" data-action="course-claim" data-course-claim disabled>Получить опыт</button>'+
-   '<div class="actions">'+button("Открыть сотрудника","worker:"+inProgress.floor+"-"+inProgress.id)+button("К команде","team:"+inProgress.floor)+'</div>');refreshCourse();return;
+   '<div class="actions">'+button("Открыть сотрудника","worker:"+inProgress.floor+"-"+inProgress.id)+button("К команде","team:"+inProgress.floor)+'</div>'+coachBack());refreshCourse();return;
  }
  if(!isDemo()&&!data.cases.upgrades.includes("terminal"))return panel("course","Обучение сотрудников",'<p>Сначала открой лабораторию и купи терминал. После этого любую специальность можно развивать при помощи курсов.</p>'+button("К улучшениям","upgrades","primary"));
  const worker=session.findWorker(level,id);
@@ -784,7 +785,7 @@ function coursePanel(level,id){
  panel("course","Курс для сотрудника",'<p><strong>'+P.nameFor(worker)+'</strong> · '+level+' этаж</p>'+
    '<p>Опыт: +'+Math.min(P.COURSE_XP,Math.max(0,P.grades[3].xp-P.xp(worker)))+' · Длительность: '+duration+'. Можно учить одного сотрудника за раз.</p>'+
    '<p>Во время курса сотрудник приносит доход, но его нельзя назначить на дело до получения опыта. Курс продолжится после закрытия игры.</p>'+
-   button(isDemo()?"Начать бесплатно":"Начать за "+money(cost)+" ₽","course-start:"+level+"-"+id,"primary",!isDemo()&&buildBudget()<cost)+button("Назад","worker:"+level+"-"+id));
+   button(isDemo()?"Начать бесплатно":"Начать за "+money(cost)+" ₽","course-start:"+level+"-"+id,"primary",!isDemo()&&buildBudget()<cost)+button("Назад","worker:"+level+"-"+id)+coachBack());
 }
 function pickAssignee(option,c){
  const key=session.assignmentKey(c),{people,recommended,floor}=session.assignmentOptions(option,c.definition.level);
@@ -812,10 +813,55 @@ function staffed(option,level=3){return session.candidates(option,level).length>
 function missingStages(file){
  return file.stages.filter(stage=>!stage.options.some(o=>staffed(o,file.level)));
 }
+function returnFromCoach(){
+ const trail=coachTrail;if(!trail)return;
+ coachTrail=null;
+ if(trail.kind==="hub"){
+  hub(trail.tab);
+  if(trail.file){
+   const details=sheet.querySelector('[data-case-file="'+CSS.escape(trail.file)+'"] details');
+   if(details)details.open=true;
+  }
+  sheet.scrollTop=trail.scroll;
+ }
+ else casesPanel();
+}
+function coachPanel(){
+ const t=coachTrail;if(!t)return casesPanel();
+ const entries=session.preparation(t.floor,t.role,t.target);
+ const roman=["","I","II","III"];
+ const actions={
+  ready:()=>button("Вернуться к делу","coach-back","primary"),
+  training:()=>button("Посмотреть текущий курс","course","primary"),
+  promote:w=>button("К повышению","worker:"+w.level+"-"+w.item.id,"primary"),
+  course:w=>button("К обучению","course:"+w.level+"-"+w.item.id,"primary"),
+  occupied:()=>button("Посмотреть занятый курс","course"),
+  terminal:()=>button("К терминалу","upgrades"),
+  deployed:()=>button("Открыть текущее дело","coach-back")
+ };
+ const cards=entries.map((w,i)=>{
+  const progress=w.status==="ready"?"Подходит для этапа":isDemo()?"В демо повышение бесплатно":
+   (w.missing?"Не хватает "+w.missing+" опыта. ":"Опыт набран. ")+
+   (w.status==="training"?"Курс уже оплачен. ":"")+
+   (w.courses?"Нужно ещё курсов: "+w.courses+". ":"")+
+   (w.cost?"Осталось потратить "+money(w.cost)+" ₽. ":"")+
+   (w.ms?"До цели ≈ "+compactTime(Math.ceil(w.ms/1000))+" при запуске курсов без пауз.":"");
+  const hint=w.status==="deployed"?"Сначала закончи текущее дело.":!w.enoughNext&&["promote","course"].includes(w.status)?"На ближайший шаг пока не хватает бюджета.":"";
+  return '<li><div><strong>'+P.nameFor(w.item)+'</strong><span>'+roman[w.current]+' → '+roman[w.target]+(i===0&&entries.length>1?' · Ближайший вариант':'')+'</span></div>'+
+   '<p>'+progress+'</p>'+(hint?'<small>'+hint+'</small>':"")+actions[w.status](w)+'</li>';
+ }).join("");
+ const type=Object.keys(P.catalog).find(type=>P.catalog[type].floor===t.floor&&P.catalog[type].role===t.role);
+ panel("coach","Подготовка специалиста",'<p><strong>'+roles[t.role]+' · '+t.floor+' этаж · '+roman[t.target]+'</strong></p>'+
+  (cards?'<ul class="coach-list">'+cards+'</ul>':'<p>На этаже нет специалиста этой роли.</p>'+
+    (type?button("К нужному столу","hire-needed:"+t.floor+"~"+type,"primary"):""))+
+  button(t.kind==="hub"?"Назад к требованиям":"Назад к делу","coach-back","wallet-help"));
+}
+const coachBack=()=>coachTrail?button("К плану подготовки","coach-plan","wallet-help")+button("Назад к делу","coach-back","wallet-help"):"";
 function staffLink(o,level){
  const n=o.floor||level,course=session.courseInfo(),grade=o.minTier===3?" · III":o.minTier===2?" · II+":"";
  const pool=(data.floors[n-1]?.layout||[]).filter(x=>P.catalog[x.type]?.role===o.role)
   .sort((a,b)=>P.tier(b)-P.tier(a)||P.xp(b)-P.xp(a));
+ if((o.minTier||1)>1&&pool.length)return button(roles[o.role]+" · "+n+" эт."+grade,"coach:"+n+"~"+o.role+"~"+o.minTier,"hire-link");
  const worker=pool.find(x=>!session.enrolled(n,x.id));
  if(worker)return button(roles[o.role]+" · "+n+" эт."+grade,"worker:"+n+"-"+worker.id,"hire-link");
  if(course?.floor===n&&P.catalog[course.worker.type]?.role===o.role)return button("Сейчас учится · "+n+" эт.","course","hire-link");
@@ -832,7 +878,7 @@ function readiness(file){
 }
 function operationCard(file,active){
  const complete=finished(file.id),ready=!missingStages(file).length;
- return '<article class="campaign-card"><div class="campaign-card-heading"><h3>'+file.title+'</h3>'+
+ return '<article class="campaign-card" data-case-file="'+file.id+'"><div class="campaign-card-heading"><h3>'+file.title+'</h3>'+
   '<span>'+(complete?"Закрыто":file.kind==="final"?"Финал":(file.expert?"Экспертный · ":"")+"от "+money(file.reward)+" ◆")+'</span></div>'+
   '<p>'+file.description+'</p>'+
   (complete?"":active===file.id?button("Продолжить","case-floor:"+file.level,"primary"):
@@ -847,7 +893,7 @@ function coordinationCard(file,active){
   return '<li><div><b>'+base.floor+' этаж</b><small>'+roles[base.role]+' или '+roles[extra.role]+' II+</small></div>'+
    (advanced?'<span>Углублённый вариант готов</span>':staffLink(extra,5))+'</li>';
  }).join("");
- return '<article class="campaign-card coordination-card"><div class="campaign-card-heading"><h3>'+file.title+'</h3><span>165–248 ◆</span></div>'+
+ return '<article class="campaign-card coordination-card" data-case-file="'+file.id+'"><div class="campaign-card-heading"><h3>'+file.title+'</h3><span>165–248 ◆</span></div>'+
   '<p>'+file.description+' Пять этажей, по одному исполнителю на этап. Старшие специалисты открывают более тщательные решения.</p>'+
   (active===file.id?button("Продолжить","case-floor:5","primary"):
    '<details '+(info.missing?"open":"")+'><summary>Команда и маршрут</summary>'+readiness(file)+'<ul class="coordination-route">'+routes+'</ul></details>'+
@@ -1082,7 +1128,7 @@ document.addEventListener("click",event=>{
   case "door-entry":if(!inside&&focus!=="home")return changeScene(true,1);return;
   case "camera-home":officePose=navigation.base();return applyOfficePose();
   case "cell":return pickFlat(+arg);
-  case "case-floor":buildTrail=null;changeScene(true,+arg);return casesPanel();
+  case "case-floor":buildTrail=null;coachTrail=null;changeScene(true,+arg);return casesPanel();
   case "hire-floor":return hireFromPanel(+arg);
   case "hire-needed":{
    const [floor,type]=(arg||"").split("~");
@@ -1090,11 +1136,19 @@ document.addEventListener("click",event=>{
    return hireFromPanel(+floor,type);
   }
   case "build-back":return returnFromBuild();
-  case "hub":buildTrail=null;return hub(arg);
+  case "hub":buildTrail=null;coachTrail=null;return hub(arg);
   case "headquarters":return headquartersPanel();
   case "performance":return performancePanel();
   case "performance-start":return startPerformance();
   case "team":return team(+arg||teamLevel);
+  case "coach":{
+   const [floor,role,target]=(arg||"").split("~");
+   if(!roles[role]||![2,3].includes(+target)||+floor<1||+floor>data.floorUnlocked)return;
+   coachTrail={floor:+floor,role,target:+target,kind:sheet.dataset.kind==="hub"?"hub":"cases",tab:hubView,scroll:sheet.scrollTop,file:event.target.closest("[data-case-file]")?.dataset.caseFile};
+   return coachPanel();
+  }
+  case "coach-back":return returnFromCoach();
+  case "coach-plan":return coachPanel();
   case "course":{
    const [level,id]=(arg||"").split("-").map(Number);return coursePanel(level,id);
   }
@@ -1105,7 +1159,7 @@ document.addEventListener("click",event=>{
    return;
   }
   case "course-claim":{
-   try{const result=session.finishCourse();if(result){hud();workerPanel(result.floor,result.id);toast("Обучение завершено · +"+result.xp+" опыта");}}
+   try{const result=session.finishCourse();if(result){hud();if(coachTrail)coachPanel();else workerPanel(result.floor,result.id);toast("Обучение завершено · +"+result.xp+" опыта");}}
    catch{toast("Не удалось сохранить опыт.");}
    return;
   }
@@ -1117,7 +1171,7 @@ document.addEventListener("click",event=>{
    try{
     if(session.promote(level,id)){
      if(inside&&graphical&&floorLevel()===level)room.rebuild(data.floor.layout,null,level);
-     hud();workerPanel(level,id);toast("Сотрудник повышен");
+     hud();if(coachTrail)coachPanel();else workerPanel(level,id);toast("Сотрудник повышен");
     }
    }catch{toast("Не удалось сохранить повышение. Обнови страницу.");}
    return;

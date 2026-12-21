@@ -549,6 +549,24 @@
    const floors=data.floors.map(f=>f.level!==c.floor?f:{...f,layout:f.layout.map(item=>item!==o?item:{...item,career:{tier:tier(o),xp:Math.max(xp(o),nextXP)}})});
    write({...rest,floors});return {floor:c.floor,id:c.id,xp:Math.max(0,nextXP-xp(o))};
   }
+  function preparation(level,role,target,now=Date.now()){
+   if(!FLOORS.includes(level)||![2,3].includes(target))return [];
+   const course=courseInfo(now);
+   return (data.floors[level-1]?.layout||[]).filter(o=>catalog[o.type]?.role===role).map(item=>{
+    const current=tier(item),exp=xp(item),during=enrolled(level,item.id),busy=deployed(level,item.id);
+    const missing=Math.max(0,grades[target].xp-exp),pending=during?Math.min(COURSE_XP,grades[3].xp-exp):0;
+    const courses=demo?0:Math.ceil(Math.max(0,missing-pending)/COURSE_XP);
+    let promotion=0;
+    for(let n=current;n<target;n++)promotion+=promotionCost({career:{tier:n}},level);
+    const wait=during?course.remaining:courses&&course?course.remaining:0;
+    const status=during?"training":current>=target?"ready":busy?"deployed":
+     demo||exp>=grades[current+1].xp?"promote":course?"occupied":
+     data.cases.upgrades.includes("terminal")?"course":"terminal";
+    return {item,level,target,current,missing,courses,status,wait,ms:wait+(demo?0:courses*COURSE_MS),
+     cost:demo?0:promotion+courses*tuition(level),enoughNext:demo||data.budget>=(status==="promote"?promotionCost(item,level):tuition(level))};
+   }).sort((a,b)=>((b.status==="ready")-(a.status==="ready"))||
+    (a.status==="deployed")-(b.status==="deployed")||a.ms-b.ms||a.cost-b.cost||b.current-a.current||a.item.id-b.item.id);
+  }
   function candidates(option,level){
    if(!option)return [];
    const floor=option.floor||level;
@@ -724,7 +742,7 @@
    write({...saved,floors});
    return true;
   }
-  return {data,caseEngine:C,demo,canFurnishSample,furnishSample,findWorker,deployed,enrolled,roster,officeCase,headquarters,assignmentOptions,assignmentKey,courseInfo,beginCourse,finishCourse,candidates,readiness,nextObjective,exportFile,previewBackup,previousBackup,importBackup,save(floor,ledger=data.cases){
+  return {data,caseEngine:C,demo,canFurnishSample,furnishSample,findWorker,deployed,enrolled,roster,officeCase,headquarters,assignmentOptions,assignmentKey,courseInfo,beginCourse,finishCourse,preparation,candidates,readiness,nextObjective,exportFile,previewBackup,previousBackup,importBackup,save(floor,ledger=data.cases){
    const level=floor.level||data.selected;
    if(level!==data.selected||!!floor.demo!==demo)return false;
    if(data.floor.layout.some(o=>(deployed(level,o.id)||enrolled(level,o.id))&&!floor.layout.some(n=>n.id===o.id)))return false;

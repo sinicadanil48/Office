@@ -322,3 +322,11 @@ body[data-office-floor="2"] #sky canvas,body[data-office-floor="3"] #sky canvas{
 .layout-review .wallet-help{flex:none}
 .flat-cell.flat-layout-linked{box-shadow:inset 0 0 0 2px #84ecd1}
 .flat-cell.flat-layout-suggested{box-shadow:inset 0 0 0 2px #f4ca83}
+
+.coach-list{padding:0;list-style:none;display:grid;gap:7px}
+.coach-list li{padding:7px 8px;border:1px solid #6f9fa456;background:#20384d;border-radius:10px}
+.coach-list li>div{display:flex;justify-content:space-between;align-items:baseline;gap:5px}
+.coach-list strong{font-size:13px}.coach-list li>div>span{font-size:10px;color:#90dac5;text-align:right}
+.coach-list p,.coach-list li>small{font-size:11px;margin:4px 0;color:#d0e3ef}
+.coach-list li>small{display:block;color:#ffdc91;letter-spacing:0;text-transform:none}
+.coach-list button{min-height:36px;margin-top:3px}
