@@ -284,12 +284,16 @@
    if(reroute){route=toDesk(reroute);next=0;}
    else{route=[end.clone()];next=1;group.position.copy(end);}
   }
-  function markAssignment(assigned){
-   if(assigned&&!marker){
+  function markAssignment(status){
+   if(status&&!marker){
     marker=new T.Mesh(new T.RingGeometry(.39,.50,16),new T.MeshBasicMaterial({color:0xf8d78e,side:T.DoubleSide}));
     marker.rotation.x=-turn;marker.position.y=.018;marker.name="Assigned to case";group.add(marker);
    }
-   if(marker)marker.visible=assigned;
+   if(marker){
+    marker.visible=!!status;
+    const color=status==="active"?0x89fbe0:0xf8d78e;
+    if(marker.userData.caseColor!==color){marker.material.color.setHex(color);marker.userData.caseColor=color;}
+   }
   }
   function step(dt,still){
    clock+=still?0:dt;
@@ -712,8 +716,14 @@
    // Preserve the established contact/furniture/actor order for transparent sorting and hit ties.
    items.children.splice(0,items.children.length,...ordered);
   }
-  function displayAssignments(ids){
-   for(const [id,worker] of agents)worker.markAssignment(ids.has(id));
+  function displayAssignments(ids,activeId=null){
+   let changed=false;
+   for(const [id,worker] of agents){
+    const status=id===activeId?"active":ids.has(id)?"done":"";
+    if(worker.caseStatus===status)continue;
+    worker.caseStatus=status;worker.markAssignment(status);changed=true;
+   }
+   return changed;
   }
   function mark(o,valid){
    for(const child of items.children)child.visible=!o?.id||child.userData.item?.id!==o.id;

@@ -81,7 +81,7 @@ function refreshBudget(){
  if(sheet.open&&sheet.dataset.kind==="worker")for(const el of sheet.querySelectorAll("[data-promotion-price]"))el.disabled=Number(el.dataset.promotionPrice)>buildBudget();
 }
 function pay(){
- if(pageActive&&!document.hidden)refreshCourse();
+ if(pageActive&&!document.hidden){refreshCourse();updateCaseSignal();}
  const now=performance.now(),seconds=(now-payClock)/1000;payClock=now;
  if(isDemo()||accrualFailed||!pageActive||document.hidden||seconds<=0||seconds>2||!payroll())return;
  try{session.accrue(seconds);refreshBudget();}
@@ -178,6 +178,7 @@ function visibility(){
  stop();
  if((!pageActive||document.hidden)&&perfRun)cancelPerformance();
  if(pageActive&&!document.hidden){
+  updateCaseSignal();
   if(sheet.open&&sheet.dataset.kind==="cases")casesPanel();
   else invalidate();
  }
@@ -193,12 +194,57 @@ reduced.addEventListener("change",visibility);
 function button(label,action,style="",disabled=false){
  return '<button data-action="'+action+'" class="'+style+'" '+(disabled?"disabled":"")+'>'+label+'</button>';
 }
+let flatCaseStamp=null;
+function updateCaseSignal(){
+ if(!inside||!pageActive||document.hidden)return;
+ const info=session.officeCase(),level=floorLevel(),active=info?.phase==="running"?info.worker:null;
+ const localActive=active?.floor===level?active.id:null;
+ const wallet=footer.querySelector(".wallet-cases");
+ if(wallet){
+  const [title,detail]=info?info.phase==="running"?
+   ["Этап "+info.stage+"/"+info.total+" · "+info.seconds+" с",
+    active?.item?P.nameFor(active.item)+" · "+active.floor+" эт.":"Дежурный сотрудник"]:
+   [info.phase==="ready"?"Награда готова":"Этап "+info.stage+"/"+info.total,
+    info.phase==="ready"?info.file.title:"Назначить сотрудника ›"]:
+   ["Очки дел","Открыть дела ›"];
+  const head=wallet.querySelector("[data-case-title]"),sub=wallet.querySelector("[data-case-detail]");
+  if(head.textContent!==title)head.textContent=title;
+  if(sub.textContent!==detail){sub.textContent=detail;sub.title=detail;}
+  const action=info?"case-floor:"+info.file.level:"cases";
+  if(wallet.dataset.action!==action)wallet.dataset.action=action;
+  wallet.classList.toggle("case-beacon",!!info);
+  const label=info?"Открыть дело: "+info.file.title:"Дела и очки";
+  if(wallet.getAttribute("aria-label")!==label)wallet.setAttribute("aria-label",label);
+  for(const item of footer.querySelectorAll("[data-case-floor]")){
+   const lit=Number(item.dataset.caseFloor)===active?.floor;
+   item.classList.toggle("floor-active-case",lit);
+   if(lit){if(!item.title)item.title="Сейчас здесь идёт этап дела";}
+   else if(item.title)item.removeAttribute("title");
+  }
+ }
+ if(graphical){
+  const ids=new Set();
+  for(const p of info?.participants.values()||[])if(p.floor===level)ids.add(p.id);
+  if(room.displayAssignments(ids,localActive))invalidate();
+ }else{
+  const stamp=level+"~"+(localActive??"")+"~"+[...(info?.participants.keys()||[])].join("|");
+  if(flatCaseStamp===stamp)return;
+  flatCaseStamp=stamp;
+  for(const cell of flat.querySelectorAll("[data-worker-id]")){
+   const id=Number(cell.dataset.workerId),live=id===localActive,done=!live&&!!info?.participants.has(level+":"+id);
+   cell.classList.toggle("flat-working",live);
+   cell.classList.toggle("flat-assigned",done);
+   const title=cell.dataset.workerLabel+(live?" · Ведёт этап":done?" · Участвовал в деле":"");
+   if(cell.getAttribute("aria-label")!==title)cell.setAttribute("aria-label",title);
+  }
+ }
+}
 function lift(){
  const short=["","Отдел","Лаб.","Эксп.","Коорд.","Дир."];
  return '<nav class="actions branch-floors" aria-label="Лифт внутри филиала">'+P.FLOORS.map(n=>{
   const selected=n===floorLevel(),open=n<=data.floorUnlocked;
   const action=open?"floor:"+n:n===2?"unlock":n===3?"expert":"expansion:"+n;
-  return '<button data-action="'+action+'" class="'+(selected?"current-floor":open?"":"locked-floor")+
+  return '<button data-action="'+action+'" data-case-floor="'+n+'" class="'+(selected?"current-floor":open?"":"locked-floor")+
    '" aria-label="'+n+' этаж · '+floorTitle(n)+(open?"":" · закрыт")+'" '+(selected?'aria-current="true" disabled':'')+
    '><b>'+n+'</b> '+(open?short[n]:"🔒")+'</button>';
  }).join("")+'</nav>';
@@ -226,16 +272,17 @@ function hud(){
   footer.innerHTML=mode?'<p>Нажмите на объект, чтобы '+(mode==="sell"?"продать":"перенести")+' его</p><div class="actions">'+button("Отмена","cancel")+'</div>':
    '<div class="branch-wallet"><button class="wallet-card finance-entry" data-action="finance" aria-label="Бюджет и доход по этажам">'+rubleIcon+'<div><span>На стройку</span><strong data-branch-budget>'+(isDemo()?"Бесплатно":money(buildBudget())+' ₽')+'</strong><small>'+(isDemo()?"Тест без списаний":'+'+money(payroll())+' ₽/с')+'</small></div></button>'+
    '<button class="wallet-card wallet-cases" data-action="cases" aria-label="Дела и очки">'+pointIcon+
-   '<div><span>Очки дел</span><strong>'+money(data.cases.balance)+' ◆</strong><small>Открыть дела ›</small></div></button></div>'+
+   '<div><span data-case-title>Очки дел</span><strong>'+money(data.cases.balance)+' ◆</strong><small data-case-detail>Открыть дела ›</small></div></button></div>'+
    '<div class="branch-payroll"><span>'+ (isDemo()?"Демо · сохранение отдельно":'Доход этажа <b>+'+money(floorIncome(data.floor))+' ₽/с</b>')+'</span>'+button("Бонусы","layout:"+floorLevel(),"wallet-help")+button("Команда","team:"+floorLevel(),"wallet-help")+button("Штаб филиала","hub","wallet-help")+'</div>'+
    lift()+
    '<div class="actions office-commands">'+button("Перенести","move")+button("Строить","shop","primary")+button("Продать","sell")+'</div>';
  }
  if(!graphical)flatHUD();
- else if(inside)room.displayAssignments(new Set((data.cases.active?.steps||[]).filter(s=>s.worker?.floor===floorLevel()).map(s=>s.worker.id)));
+ updateCaseSignal();
  resize();
 }
 function flatHUD(){
+ flatCaseStamp=null;
  canvas.hidden=true;flat.hidden=false;
  if(!inside){
   flat.innerHTML='<div class="flat-city"><div class="flat-crest">'+ciaBadge+'</div><strong>'+ (focus==="home"?"Пентхаус":"Штаб-квартира ЦРУ")+
@@ -249,10 +296,10 @@ function flatHUD(){
   const x=i%10,z=Math.floor(i/10),item=data.floor.layout.find(o=>within(P.bounds(o),x,z));
   const marked=candidate&&within(candidate,x,z),entry=x<2&&z>=4&&z<=6,
    content=entry?(x===1&&z===5?(floorLevel()===1?"↪":"↕"):""):item?P.catalog[item.type].title.slice(0,2):"";
-  const assigned=item&&session.deployed(floorLevel(),item.id);
-  const label=item?P.catalog[item.type].title+(assigned?" · Назначен на дело":""):entry?"Проход к выходу":"Клетка "+(x+1)+"×"+(z+1);
-  return '<button class="flat-cell '+(marked?(valid?"flat-ok":"flat-blocked"):assigned?"flat-object flat-assigned":item?"flat-object":entry?"flat-entry":"")+
-   '" data-action="cell:'+i+'" aria-label="'+label+'" '+(entry&&!draft?"disabled":"")+'>'+content+'</button>';
+  const label=item?P.catalog[item.type].title:entry?"Проход к выходу":"Клетка "+(x+1)+"×"+(z+1);
+  return '<button class="flat-cell '+(marked?(valid?"flat-ok":"flat-blocked"):item?"flat-object":entry?"flat-entry":"")+
+   '" data-action="cell:'+i+'" '+(item&&P.catalog[item.type].role&&!marked?'data-worker-id="'+item.id+'" data-worker-label="'+label+'" ':"")+
+   'aria-label="'+label+'" '+(entry&&!draft?"disabled":"")+'>'+content+'</button>';
  }).join("");
  flat.innerHTML='<div class="flat-grid flat-floor-'+floorLevel()+'" aria-label="Сетка этажа без 3D">'+cells+'</div>';
 }
@@ -638,7 +685,9 @@ function workerPanel(level,id){
  else if(next&&exp<P.grades[3].xp&&!deployed)body+=button("Обучить сотрудника","course:"+level+"-"+id,"wallet-help");
  if(deployed){
   const task=C.resolveFile(data.cases.active.id);
-  body+='<div class="assignment-note"><strong>Назначен на дело</strong><p>'+task.title+'</p>'+button("Открыть дело","case-floor:"+task.level)+'</div>';
+  const stamp=session.officeCase(),working=stamp?.worker?.floor===level&&stamp.worker.id===id;
+  body+='<div class="assignment-note"><strong>'+(working?"Сейчас ведёт этап":"Уже участвовал в текущем деле")+
+   '</strong><p>'+task.title+'</p>'+button("Открыть дело","case-floor:"+task.level)+'</div>';
  }
  body+='<div class="actions">'+button("К команде","team:"+level)+(inside&&floorLevel()===level?button("Перенести стол","edit:"+id):button("На этаж","floor:"+level))+'</div>';
  panel("worker",P.nameFor(o),body);
@@ -722,7 +771,7 @@ function operationCard(file,active){
  return '<article class="campaign-card"><div class="campaign-card-heading"><h3>'+file.title+'</h3>'+
   '<span>'+(complete?"Закрыто":file.kind==="final"?"Финал":(file.expert?"Экспертный · ":"")+"от "+money(file.reward)+" ◆")+'</span></div>'+
   '<p>'+file.description+'</p>'+
-  (complete?"":active===file.id?button("Продолжить","case-floor:3","primary"):
+  (complete?"":active===file.id?button("Продолжить","case-floor:"+file.level,"primary"):
    '<details '+(file.kind==="final"?"open":"")+'><summary>Состав команды</summary>'+readiness(file)+'</details>'+
    button(active?"Сначала закончи текущее дело":file.kind==="final"?"Начать операцию":file.kind==="practice"?"Начать практикум":file.kind==="priority"?"Начать особое дело":"Взять контракт","operation:"+file.id,"primary",!!active||!ready))+'</article>';
 }
@@ -1002,7 +1051,7 @@ document.addEventListener("click",event=>{
    if(!file?.kind||missingStages(file).length)return hub();
    const result=C.startOperation(data.cases,arg);
    if(!result.ok){toast("Это задание уже недоступно.");return hub();}
-   if(save(data.floor,result.state)){changeScene(true,3);casesPanel();}
+   if(save(data.floor,result.state)){changeScene(true,file.level);casesPanel();}
    return;
   }
   case "unlock":return unlockPanel();

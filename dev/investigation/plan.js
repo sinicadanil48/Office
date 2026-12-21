@@ -356,8 +356,9 @@
    }
    return {unlocked:true,balance,reputation,completed,active,upgrades,unlockedFloor,...(expertFloor?{expertFloor}: {}),...(expansion?{expansion}:{})};
   }
-  function currentCase(input,now=Date.now()){
-   const s=normalizeState(input),a=s.active;
+  const currentCase=(input,now=Date.now())=>caseView(normalizeState(input),now);
+  function caseView(s,now){
+   const a=s.active;
    if(!a)return {phase:"none",definition:null};
    const file=resolveFile(a.id),n=a.steps.length,options=a.steps.map((step,i)=>file.stages[i].options.find(o=>o.id===step.optionId));
    const last=options.at(-1),previous=a.steps.at(-1),readyAt=last?previous.assignedAt+duration(last,s.upgrades,previous.worker?.tier):a.startedAt;
@@ -401,7 +402,7 @@
    const s=normalizeState(input);
    return s.active?{ok:true,state:{...s,active:null}}:fail(s);
   }
-  return {CASES,STORY,EXPANSION,finale,resolveFile,storyDone,finaleAvailable,priorityFiles,priorityUnlocked,daily,weekly,weeklyEnabled,expertEnabled,duration,available,normalizeState,currentCase,startCase,startOperation,assignTask,collectCase,purchaseUpgrade,abandonCase};
+  return {CASES,STORY,EXPANSION,finale,resolveFile,storyDone,finaleAvailable,priorityFiles,priorityUnlocked,daily,weekly,weeklyEnabled,expertEnabled,duration,available,normalizeState,currentCase,caseView,startCase,startOperation,assignTask,collectCase,purchaseUpgrade,abandonCase};
  }
  // Save only private prototype state, never read or write the host game's keys.
  let caseEngine,demoEngine;
@@ -499,6 +500,18 @@
     for(const entry of people)counts[entry.status]++;
     return {level:f.level,unlocked:f.level<=data.floorUnlocked,people,counts};
    });
+  }
+  function officeCase(now=Date.now()){
+   if(!data.cases.active)return null;
+   // This state has already been normalized on load/write; do not replay all receipts to show a countdown.
+   const c=C.caseView(data.cases,now),worker=c.activeWorker;
+   const item=worker&&findWorker(worker.floor,worker.id);
+   const participants=new Map();
+   for(const step of data.cases.active.steps){
+    if(step.worker)participants.set(step.worker.floor+":"+step.worker.id,step.worker);
+   }
+   return {file:c.definition,phase:c.phase,stage:c.stageIndex+1,total:c.definition.stages.length,
+    seconds:Math.ceil(c.remainingMs/1000),worker:worker?{...worker,item}:null,participants};
   }
   function headquarters(){
    const opened=data.floorUnlocked>=5,unlocked=opened&&closed(data.cases,"director-summit");
@@ -647,7 +660,7 @@
    write({...saved,floors});
    return true;
   }
-  return {data,caseEngine:C,demo,canFurnishSample,furnishSample,findWorker,deployed,enrolled,roster,headquarters,assignmentOptions,assignmentKey,courseInfo,beginCourse,finishCourse,candidates,readiness,nextObjective,exportFile,previewBackup,previousBackup,importBackup,save(floor,ledger=data.cases){
+  return {data,caseEngine:C,demo,canFurnishSample,furnishSample,findWorker,deployed,enrolled,roster,officeCase,headquarters,assignmentOptions,assignmentKey,courseInfo,beginCourse,finishCourse,candidates,readiness,nextObjective,exportFile,previewBackup,previousBackup,importBackup,save(floor,ledger=data.cases){
    const level=floor.level||data.selected;
    if(level!==data.selected||!!floor.demo!==demo)return false;
    if(data.floor.layout.some(o=>(deployed(level,o.id)||enrolled(level,o.id))&&!floor.layout.some(n=>n.id===o.id)))return false;
