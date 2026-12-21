@@ -7,7 +7,7 @@
 <script src="./board-pass.js?v=style-uniform-vip"></script>
 <script src="./board-roof.js"></script>
 <meta charset="utf-8">
-<script src="./office-uk.js?v=127c412c9403"></script>
+<script src="./office-uk.js?v=8ee01a87bc7f"></script>
 <script src="./office-i18n.js?v=3"></script>
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#091321">
@@ -159,11 +159,11 @@ body.office-main-floor-active:not(.tower-overview-active) #app{background:transp
 <script src="./city-properties.js?v=offline-window-1"></script>
 <script src="./city-property-panel.js?v=offline-window-1"></script>
 <script src="./office-investigation.js?v=branch-staging-1"></script>
-<script src="./office-investigation-models.js?v=branch-staging-2"></script>
-<script src="./office-investigation-panel.js?v=branch-live-1"></script>
-<link rel="stylesheet" href="./office-investigation.css?v=branch-staging-1">
-<script src="./city-hud.js?v=investigation-staging-1"></script>
-<script src="./city-environment.js?v=20261218-skyline-v2-investigation-staging-1"></script>
+<script src="./office-investigation-models.js?v=branch-floor-1"></script>
+<script src="./office-investigation-panel.js?v=branch-floor-1"></script>
+<link rel="stylesheet" href="./office-investigation.css?v=branch-floor-1">
+<script src="./city-hud.js?v=investigation-floor-1"></script>
+<script src="./city-environment.js?v=20261218-skyline-v2-investigation-floor-1"></script>
 <script src="./GridSystem.js?v=office-access-4"></script>
 <script src="./office-navigation.js?v=lounge2"></script>
 <script src="./office-rest.js?v=lounge2"></script>
@@ -6399,6 +6399,7 @@ function updateThreeCamera(){
  if(towerOverviewActive){
   if(cityOrbit){
    const distance=cityOrbit.update(threeWidth,threeHeight);
+   updateCityInvestigationFloor();
    threeScene.fog.near=distance+1;
    threeScene.fog.far=distance+53;
    towerOverviewGroup?.userData.prepareCityRender?.(threeCamera,cityOrbit.version(),undefined,cityLight?.canUseCulledCasters());
@@ -7843,24 +7844,41 @@ function buyCityProperty(id){
  lastIncomeRecalcAt=0;save();updateUI();updateTowerOverviewUI();requestThreeRender();haptic();
  return result;
 }
-function openCityInvestigation(){
+let cityInvestigationFocused=false,cityInvestigationFloorPoint=null;
+function updateCityInvestigationFloor(){
+ if(!cityHud)return;
+ const site=towerOverviewGroup?.userData.cityInvestigationSite;
+ if(!cityInvestigationFocused||!site||investigationPanel?.isOpen()||!officeInvestigationVisible()){
+  cityHud.placeInvestigationFloor(null,null);return;
+ }
+ const p=site.floorPoint(cityInvestigationFloorPoint??=new THREE.Vector3());
+ threeCamera.updateMatrixWorld();p.project(threeCamera);
+ const x=(p.x+1)*50,y=(1-p.y)*50;
+ if(!Number.isFinite(x)||!Number.isFinite(y)||p.z < -1||p.z > 1||x < 7||x > 93||y < 14||y > 87){
+  cityHud.placeInvestigationFloor(null,null);return;
+ }
+ cityHud.placeInvestigationFloor(x,y);
+}
+function openCityInvestigation(enterFloor=false){
  const site=towerOverviewGroup?.userData.cityInvestigationSite;
  if(!towerOverviewActive||!officeInvestigationVisible()||!site||!cityOrbit||!window.OfficeInvestigationPanel)return false;
  cityPropertyPanel?.close();
- if(!cityOrbit.select("property:"+site.id))return false;
+ if(!cityInvestigationFocused&&!cityOrbit.select("property:"+site.id))return false;
+ if(!enterFloor){investigationPanel?.close();requestThreeRender();return true;}
  if(!investigationPanel)investigationPanel=window.OfficeInvestigationPanel.create({
   host:cityHud.ui,api:window.OfficeInvestigation,models:window.OfficeInvestigationModels,THREE,
   read:()=>state.investigationBranch,requirements:officeInvestigationRequirements,mutate:officeInvestigationAction,cash:money,now:()=>Date.now()+investigationClockOffset,
+  backToCity:true,onVisibility:updateCityInvestigationFloor,
   onInterior:open=>{if(open)stopThreeRenderLoop();else if(towerOverviewActive){requestThreeRender();startThreeRenderLoop();}}
  });
- investigationPanel.open();requestThreeRender();
+ investigationPanel.openFloor();requestThreeRender();
  return true;
 }
 function towerOverviewEnsureUI(){
  if(!cityHud)cityHud=OfficeCityHUD.create({
   close:()=>state.viewing?officeExitGuestProfile():closeTowerOverview(),
   design:()=>officeTowerCustomization?.open("architecture"),
-  realEstate:()=>openCityProperties(),investigation:()=>openCityInvestigation(),
+  realEstate:()=>openCityProperties(),investigation:()=>openCityInvestigation(),investigationFloor:()=>openCityInvestigation(true),
   choose:name=>{cityOrbit?.select(name);requestThreeRender();haptic();},
   toggle:()=>{cityEvening=!cityEvening;cityLight?.apply(towerOverviewGroup,cityEvening);cityHud.light(cityEvening);requestThreeRender();haptic();}
  });
@@ -7869,11 +7887,16 @@ function towerOverviewEnsureUI(){
 function startCityOrbit(){
  cityOrbit?.dispose();
  cityPropertyPanel?.close();
- cityHud.focus("home");
+ cityHud.focus("home");cityInvestigationFocused=false;cityHud.placeInvestigationFloor(null,null);
  cityOrbit=OfficeCityCamera.create(threeCanvas,threeCamera,towerOverviewGroup.userData.site,
    OfficeBuildingFloors.towerProgress(buildingFloors).built,
    {pick:pickCityFloor,propertySites:[...(towerOverviewGroup.userData.cityPropertySites||[]),...[towerOverviewGroup.userData.cityInvestigationSite].filter(Boolean)],
-    onPreset:name=>{cityHud.focus(name);if(name&&!name.startsWith("property:"))cityPropertyPanel?.close();if(name!=="property:investigation")investigationPanel?.close();},
+    onPreset:name=>{
+     cityHud.focus(name);cityInvestigationFocused=name==="property:investigation";
+     if(name&&!name.startsWith("property:"))cityPropertyPanel?.close();
+     if(!cityInvestigationFocused)investigationPanel?.close();
+     updateCityInvestigationFloor();
+    },
     reduced:cityReducedMotion,onChange:requestThreeRender});
 }
 function pickCityFloor(event){
@@ -7885,7 +7908,10 @@ function pickCityFloor(event){
  const properties=!state.viewing?[...(towerOverviewGroup?.userData.cityPropertySites||[]),...[towerOverviewGroup?.userData.cityInvestigationSite].filter(Boolean)]:[];
  if(properties.length){
   const first=threeRaycaster.intersectObjects(properties.flatMap(site=>site.pickMeshes),false)[0];
-  if(first&&(!hits[0]||first.distance<hits[0].distance)){const id=first.object.userData.cityPropertyId;if(id==="investigation")openCityInvestigation();else openCityProperties(first.object.userData.cityPropertyId);return;}
+  if(first&&(!hits[0]||first.distance<hits[0].distance)){const id=first.object.userData.cityPropertyId;if(id==="investigation"){
+   const site=towerOverviewGroup?.userData.cityInvestigationSite;
+   openCityInvestigation(cityInvestigationFocused&&!!site?.isFirstFloor(first));
+  }else openCityProperties(first.object.userData.cityPropertyId);return;}
  }
  if(!hits.length)return;
   const id=hits[0].object.userData.buildingFloorId,meta=OfficeBuildingFloors.getFloor(buildingFloors,id);
@@ -8142,6 +8168,7 @@ if(towerOverviewLaunchButton&&!towerOverviewLaunchButton.dataset.overviewLaunchB
 }
 function closeTowerOverview(){
  if(!towerOverviewActive)return false;
+ cityInvestigationFocused=false;cityHud?.placeInvestigationFloor(null,null);
  investigationPanel?.close();
  cityPropertyPanel?.close();
  officeTowerCustomization?.close();

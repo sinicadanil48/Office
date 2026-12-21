@@ -1628,7 +1628,10 @@
         art.position.set(x,-.12,z);art.rotation.y=yaw;art.scale.setScalar(scale);group.add(art);
         const pickMeshes=[];
         art.traverse(node=>{if(node.isMesh){node.userData.cityPropertyId="investigation";pickMeshes.push(node);}});
-        investigationSite={id:"investigation",pickMeshes,framing:{x,z,width:dims.width*scale,depth:dims.depth*scale,height:dims.height*scale,yaw:yaw+.22}};
+        investigationSite={id:"investigation",pickMeshes,
+          floorPoint:target=>art.localToWorld(target.set(0,1.30,3.32)),
+          isFirstFloor:hit=>{const y=art.worldToLocal(hit.point.clone()).y;return y>=.24&&y<=3.54;},
+          framing:{x,z,width:dims.width*scale,depth:dims.depth*scale,height:dims.height*scale,yaw:yaw+.22}};
       }
     }
     const marketIds = new Set(propertySites.map(site => site.id));
