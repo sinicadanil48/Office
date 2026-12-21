@@ -498,6 +498,24 @@
     return {level:f.level,unlocked:f.level<=data.floorUnlocked,people,counts};
    });
   }
+  function headquarters(){
+   const opened=data.floorUnlocked>=5,unlocked=opened&&closed(data.cases,"director-summit");
+   const staffed=data.floors.map(f=>f.layout.some(o=>catalog[o.type]?.role&&tier(o)>=2));
+   const boosted=data.floors.map(f=>income(f.layout)>0&&layoutBonus(f.layout).bonus>0);
+   const specials=C.priorityFiles.filter(f=>closed(data.cases,f.id)).length;
+   const expert=data.cases.completed.reduce((best,r)=>{
+    if(!/^weekly-/.test(r.id))return best;
+    const file=C.resolveFile(r.id);
+    return file?.expert?Math.max(best,r.quality):best;
+   },0);
+   const goals=[
+    {id:"senior",done:staffed.filter(Boolean).length,target:FLOORS.length,floor:staffed.indexOf(false)+1},
+    {id:"layout",done:boosted.filter(Boolean).length,target:3,floor:boosted.indexOf(false)+1},
+    {id:"special",done:specials,target:C.priorityFiles.length},
+    {id:"expert",done:expert,target:6}
+   ];
+   return {opened,unlocked,goals,done:goals.filter(g=>g.done>=g.target).length};
+  }
   function assignmentOptions(option,level){
    const floor=option.floor||level,people=candidates(option,level);
    const qualified=data.floors[floor-1]?.layout.filter(o=>catalog[o.type]?.role===option.role&&tier(o)>=(option.minTier||1))||[];
@@ -627,7 +645,7 @@
    write({...saved,floors});
    return true;
   }
-  return {data,caseEngine:C,demo,canFurnishSample,furnishSample,findWorker,deployed,enrolled,roster,assignmentOptions,assignmentKey,courseInfo,beginCourse,finishCourse,candidates,readiness,nextObjective,exportFile,previewBackup,previousBackup,importBackup,save(floor,ledger=data.cases){
+  return {data,caseEngine:C,demo,canFurnishSample,furnishSample,findWorker,deployed,enrolled,roster,headquarters,assignmentOptions,assignmentKey,courseInfo,beginCourse,finishCourse,candidates,readiness,nextObjective,exportFile,previewBackup,previousBackup,importBackup,save(floor,ledger=data.cases){
    const level=floor.level||data.selected;
    if(level!==data.selected||!!floor.demo!==demo)return false;
    if(data.floor.layout.some(o=>(deployed(level,o.id)||enrolled(level,o.id))&&!floor.layout.some(n=>n.id===o.id)))return false;

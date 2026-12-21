@@ -750,6 +750,35 @@ function objectiveCard(){
  }
  return '<article class="campaign-objective"><small>СЛЕДУЮЩИЙ ШАГ</small><h3>'+title+'</h3><p>'+line+'</p><div>'+action+'</div></article>';
 }
+function headquartersPanel(){
+ const h=session.headquarters();
+ const labels={
+  senior:["Старшие на всех этажах","Подними хотя бы одного действующего сотрудника на каждом этаже до уровня II или III."],
+  layout:["Офис, который приносит больше","Активируй хотя бы один бонус планировки на трёх этажах с рабочими местами."],
+  special:["Особые дела штаба","Закрой все три особых дела, которые открываются за репутацию."],
+  expert:["Экспертная проверка без потерь","Набери 6 из 6 за одну «Экспертную проверку». Засчитывается твой лучший результат."]
+ };
+ if(!h.unlocked){
+  const nextFloor=data.floorUnlocked+1;
+  return panel("headquarters","Цели штаба",'<p>Это личные цели после «Годового совета». Они не меняют начисления и не блокируют другие дела.</p>'+
+   '<p>'+(h.opened?'Закрой «Годовой совет» на пятом этаже.':'Сначала открой все пять этажей. Сейчас открыто '+data.floorUnlocked+' из 5.')+'</p>'+
+   button(h.opened?"К делам дирекции":"К открытию этажа",h.opened?"case-floor:5":nextFloor===2?"unlock":nextFloor===3?"expert":"expansion:"+nextFloor,"primary")+
+   button("В штаб","hub:story"));
+ }
+ const rows=h.goals.map(g=>{
+  const [title,hint]=labels[g.id],done=g.done>=g.target;
+  const action=g.id==="senior"?[g.floor?"К команде "+g.floor+" этажа":"К команде","team:"+(g.floor||1)]:
+   g.id==="layout"?[g.floor?"Бонусы "+g.floor+" этажа":"К бонусам","layout:"+(g.floor||1)]:
+   g.id==="special"?["К особым делам","hub:priority"]:["К контрактам","hub:weekly"];
+  return '<li class="hq-goal'+(done?' achieved':'')+'"><div class="hq-goal-head"><strong>'+title+'</strong><b>'+
+   (done?"✓ Выполнено":g.done+" / "+g.target)+'</b></div><p>'+hint+'</p>'+
+   '<progress aria-label="'+title+'" max="'+g.target+'" value="'+Math.min(g.done,g.target)+'"></progress>'+
+   (!done?button(...action,"wallet-help"):"")+'</li>';
+ }).join("");
+ panel("headquarters","Цели штаба",'<div class="hq-goal-summary"><strong>'+h.done+' из '+h.goals.length+' выполнено</strong>'+
+  '<small>Считается текущее состояние офиса и уже закрытые дела. Без обязательного сброса или новых списаний.</small></div>'+
+  '<ul class="hq-goals">'+rows+'</ul>'+button("В штаб","hub:story"));
+}
 function hub(tab=hubView){
  if(!["story","weekly","priority"].includes(tab))tab="story";
  hubView=tab;
@@ -763,7 +792,13 @@ function hub(tab=hubView){
   '<div class="campaign-meter"><span>'+(isDemo()&&final&&progress<total?'Демо: финал пройден':'Кампания')+'</span><strong>'+(progress+Number(final))+'/'+(total+1)+'</strong></div></div>'+
   '<nav class="campaign-tabs" aria-label="Штаб"><button data-action="hub:story" aria-pressed="'+(tab==="story")+'">Кампания</button>'+
   '<button data-action="hub:weekly" aria-pressed="'+(tab!=="story")+'">Контракты</button>'+button("Команда","team:"+floorLevel())+button("Улучшения","upgrades")+'</nav>';
- if(tab==="story")body+=objectiveCard();
+ if(tab==="story"){
+  const h=session.headquarters();
+  body+=objectiveCard();
+  if(h.opened)body+='<div class="hq-goal-entry"><div><strong>Цели штаба</strong><small>'+
+   (h.unlocked?h.done+' из '+h.goals.length+' выполнено':'После «Годового совета»')+'</small></div>'+
+   button("Открыть цели","headquarters")+'</div>';
+ }
  if(activeFile&&tab!=="story")body+='<div class="campaign-active"><div><small>В работе</small><strong>'+activeFile.title+'</strong></div>'+
   button("Продолжить","case-floor:"+activeFile.level)+'</div>';
  if(tab!=="story")body+='<nav class="priority-switch" aria-label="Виды контрактов">'+
@@ -923,6 +958,7 @@ document.addEventListener("click",event=>{
    changeScene(true,+floor);return shop("jobs",type);
   }
   case "hub":return hub(arg);
+  case "headquarters":return headquartersPanel();
   case "performance":return performancePanel();
   case "performance-start":return startPerformance();
   case "team":return team(+arg||teamLevel);

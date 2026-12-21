@@ -285,3 +285,12 @@ dialog[data-kind="shop"] .build-payback-note{margin:4px 0 0;font-size:10px;color
 
 body[data-office-floor="1"] #sky{background:radial-gradient(ellipse at 38% 30%,#69808a 0%,#465962 57%,#263846 100%)}
 body[data-office-floor="1"] #sky canvas{visibility:hidden}
+
+.hq-goal-entry,.hq-goal-summary,.hq-goal{border:1px solid #6f9fa456;background:#1f3a4f;border-radius:12px;padding:9px 10px}
+.hq-goal-entry{display:flex;align-items:center;justify-content:space-between;gap:7px;margin:9px 0}
+.hq-goal-entry small,.hq-goal-summary small{display:block;color:#b9dbe6;text-transform:none;font-size:11px;letter-spacing:0;margin:3px 0 0}
+.hq-goals{list-style:none;padding:0;display:grid;gap:8px;margin:9px 0}
+.hq-goal-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.hq-goal-head strong{font-size:13px}.hq-goal-head b{white-space:nowrap;font-size:11px;color:#a9edda}
+.hq-goal p{font-size:12px;margin:4px 0}.hq-goal progress{display:block;width:100%;height:7px;accent-color:#83dfbb;margin:6px 0}
+.hq-goal.achieved{border-color:#72cbaa88}

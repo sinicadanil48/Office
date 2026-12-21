@@ -1256,3 +1256,76 @@ test("New lobby and city vestibule share a door without blocking the entrance or
  room.rebuild([],null,5);
  assert.equal(shell.visible,false);assert.equal(full.visible,true);
 });
+
+test("Headquarters goals derive from actual layouts, position tiers, and expert receipts without writes",()=>{
+ const db=new Map(),storage={getItem:k=>db.get(k)??null,setItem:(k,v)=>db.set(k,v)};
+ const normal=P.open(storage,cases,false);
+ assert.equal(normal.headquarters().opened,false);
+ assert.equal(normal.headquarters().unlocked,false);
+ let s=P.open(storage,cases,true);const C=s.caseEngine,t=Date.UTC(2026,11,21,12);
+ const goal=id=>s.headquarters().goals.find(g=>g.id===id);
+ function add(floor,type,points=[]){
+  assert.ok(s.selectFloor(floor));
+  const options=points.length?points:Array.from({length:80},(_,i)=>[i%10*.5,Math.floor(i/10)*.5]);
+  for(const [x,y] of options){
+   const f=P.change(s.data.floor,buy(type,x,y));if(!f)continue;
+   assert.ok(s.save(f));return f.serial;
+  }
+  assert.fail("layout for "+type);
+ }
+ const singleRole={1:"security",2:"lab_forensics",3:"expert_materials",4:"ops_dispatch",5:"hq_controller"};
+ for(const floor of P.FLOORS){
+  const id=add(floor,singleRole[floor],[[.5,.5]]);
+  assert.ok(s.promote(floor,id));
+  if(floor<=3){add(floor,"lounge_sofa",[[3,2.5]]);add(floor,"plant_palm",[[1.5,3.5]]);}
+ }
+ assert.equal(s.headquarters().opened,true);
+ assert.equal(s.headquarters().unlocked,false);
+ assert.equal(goal("senior").done,5);
+ assert.equal(goal("layout").done,3);
+ assert.equal(goal("expert").done,0);
+ const snapshot=db.get(P.demoKey);const direct=s.headquarters();assert.deepEqual(s.headquarters(),direct);
+ assert.equal(db.get(P.demoKey),snapshot);
+ function run(file,quality){
+  assert.ok(s.selectFloor(file.level));
+  const o=file.kind?C.startOperation(s.data.cases,file.id,t):C.startCase(s.data.cases,file.id,t,file.level);
+  assert.ok(o.ok,file.id);assert.ok(s.save(s.data.floor,o.state));
+  for(const stage of file.stages){
+   const opt=stage.options[quality],list=s.candidates(opt,file.level),key=s.assignmentKey(C.currentCase(s.data.cases,t));
+   assert.ok(list.length,opt.id);assert.ok(s.assign(opt.id,list[0].id,t,key));
+  }
+  const done=s.collect(t);
+  assert.ok(done.ok);return done.receipt;
+ }
+ // Only the required first-floor records advance the fourth floor.
+ add(2,"lab_analyst"); add(4,"ops_logistics");
+ // Play the lower expansion files so the fifth-floor council is actually the next case.
+ const original=C.EXPANSION;
+ run(original[0],0);
+ run(original[1],0);
+ add(5,"hq_strategist");
+ run(original[2],0);
+ run(original[3],0);
+ assert.equal(s.headquarters().unlocked,true);
+ const weekly=C.weekly(s.data.cases,t),expert=weekly.find(f=>f.expert);
+ const highTypes={1:"ceo",2:"lab_auditor",3:"expert_restore"};
+ for(const [floor,type] of Object.entries(highTypes)){
+  const id=add(+floor,type);assert.ok(s.promote(+floor,id));
+  if(+floor===1)assert.ok(s.promote(+floor,id));
+ }
+ for(const file of weekly.filter(f=>!f.expert))run(file,0);
+ assert.equal(goal("expert").done,0,"ordinary contracts don't count");
+ assert.equal(run(expert,1).quality,6);
+ assert.equal(goal("expert").done,6);
+ assert.equal(s.headquarters().done,3);
+ assert.ok(s.promote(3,1));
+ const mapper=add(2,"lab_mapper"),analyst=add(1,"sysadmin");
+ assert.ok(s.promote(2,mapper));assert.ok(s.promote(1,analyst));
+ for(const file of C.priorityFiles)run(file,0);
+ assert.equal(goal("special").done,3);
+ assert.equal(s.headquarters().done,4);
+ const exact=s.headquarters();
+ s=P.open(storage,cases,true);
+ assert.deepEqual(s.headquarters(),exact);
+ assert.equal(db.has(P.key),false);
+});
