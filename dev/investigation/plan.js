@@ -12,12 +12,19 @@
   lounge_sofa:{title:"Диван"},plant_palm:{title:"Пальма"}
  };
  const key="office.dev.investigation.47c5c9e.v1",door={x:1,z:5};
+ const demoKey=key+".demo";
  const {bounds:baseBounds}=root.OfficeContacts,prices=root.OfficeEconomyConfig;
  const model=type=>catalog[type]?.model||type;
  const bounds=o=>baseBounds({...o,type:model(o.type)});
  const income=layout=>layout.reduce((sum,o)=>sum+(catalog[o.type]?.income||0),0);
  const FLOOR_COST=12,TERMINAL_COST=9,EXPERT_COST=48,MAX_BUDGET=1e9;
- const plan=(layout,budget,serial,level=1)=>({layout,budget,serial,level});
+ const upgradesCatalog={
+  terminal:{cost:TERMINAL_COST,title:"Терминал",description:"Открывает новые дела лаборатории и ускоряет все этапы на 15%."},
+  training:{cost:24,title:"Учебный архив",description:"Сокращает время этапов ещё на 20% поверх эффекта терминала."},
+  logistics:{cost:36,title:"Отдел снабжения",description:"Даёт +15% к доходу рабочих мест на всех этажах."}
+ };
+ const adjustedIncome=(layout,ledger)=>Math.round(income(layout)*(ledger?.upgrades?.includes("logistics")?115:100)/100);
+ const plan=(layout,budget,serial,level=1,demo=false)=>({layout,budget,serial,level,...(demo?{demo:true}:{})});
  // The original floor is ten by eight half-cells. Never let BFS use the two
  // unused rows of the square office grid to route around blocked passages.
  class Floor extends root.OfficeSubGridSystem{
@@ -46,19 +53,19 @@
  }
  function initial(){return {layout:[],budget:160000,serial:0};}
  function change(plan,event){
-  const {layout,budget,serial,level=1}=plan,{action,id,x,y,rot}=event;
+  const {layout,budget,serial,level=1,demo=false}=plan,{action,id,x,y,rot}=event;
   const old=layout.find(item=>item.id===id),rest=layout.filter(item=>item!==old);
-  if(action==="sell"&&old)return {layout:rest,budget:budget+cost(layout,old.type,true),serial,level};
+  if(action==="sell"&&old)return {...plan,layout:rest,budget:Math.min(MAX_BUDGET,budget+(demo?0:cost(layout,old.type,true)))};
   const buying=action==="buy";
   if(!buying&&(action!=="move"||!old))return null;
   const type=buying?event.type:old.type;
   const item={id:buying?serial+1:id,type,x,y,rot};
   if(catalog[type]?.floor&&catalog[type].floor!==level||!check(rest,item))return null;
-  const debit=buying?cost(layout,type):0;
+  const debit=buying&&!demo?cost(layout,type):0;
   if(debit>budget)return null;
-  return {layout:[...rest,item],budget:budget-debit,serial:Math.max(serial,item.id),level};
+  return {...plan,layout:[...rest,item],budget:budget-debit,serial:Math.max(serial,item.id)};
  }
- function engine(legacy){
+ function engine(legacy,demo=false){
   const first=legacy.CASES.map((file,i)=>({...file,level:1,reward:[12,21,34][i],
    stages:file.stages.map((stage,j)=>({...stage,options:stage.options.map((o,k)=>({...o,seconds:[4,6,8][i]+2*j+3*k}))}))}));
   const second=[
@@ -84,7 +91,7 @@
   ];
   const CASES=[...first,...second,...third],byId=new Map(CASES.map(f=>[f.id,f])),time=n=>Number.isSafeInteger(n)&&n>=0&&n<=Number.MAX_SAFE_INTEGER-60000;
   const payout=(file,q)=>({quality:q,reward:Math.round(file.reward*(1+(q-file.stages.length)*.25)),reputation:q});
-  const duration=(opt,upgrades)=>Math.round(opt.seconds*1000*(upgrades.includes("terminal")?.85:1));
+  const duration=(opt,upgrades)=>demo?0:Math.round(opt.seconds*1000*(upgrades.includes("terminal")?.85:1)*(upgrades.includes("training")?.8:1));
   const nextFile=(s,level)=>CASES.find(f=>f.level===level&&!s.completed.some(r=>r.id===f.id))||null;
   function available(s,level=1){
    const file=nextFile(s,level);
@@ -96,15 +103,21 @@
    let balance=0,reputation=0;
    for(const receipt of Array.isArray(input?.completed)?input.completed:[]){
     const file=byId.get(receipt?.id);
-    if(!file||file.level===3&&(input?.expertFloor!==true||input?.unlockedFloor!==true||!completed.some(r=>r.id==="waypoint"))||nextFile({completed},file.level)!==file||!time(receipt.finishedAt)||receipt.finishedAt<(completed.at(-1)?.finishedAt??0)||!Number.isInteger(receipt.quality)||receipt.quality<file.stages.length||receipt.quality>file.stages.length*2)continue;
+    if(!file||file.level===3&&!demo&&(input?.expertFloor!==true||input?.unlockedFloor!==true||!completed.some(r=>r.id==="waypoint"))||nextFile({completed},file.level)!==file||!time(receipt.finishedAt)||receipt.finishedAt<(completed.at(-1)?.finishedAt??0)||!Number.isInteger(receipt.quality)||receipt.quality<file.stages.length||receipt.quality>file.stages.length*2)continue;
     const earned=payout(file,receipt.quality);
     completed.push({id:file.id,finishedAt:receipt.finishedAt,...earned});balance+=earned.reward;reputation+=earned.reputation;
    }
-   if(input?.upgrades?.includes?.("terminal")&&balance>=TERMINAL_COST){upgrades.push("terminal");balance-=TERMINAL_COST;}
-   const unlockedFloor=input?.unlockedFloor===true&&completed.some(r=>byId.get(r.id).level===1)&&balance>=FLOOR_COST;
-   if(unlockedFloor)balance-=FLOOR_COST;
-   const expertFloor=input?.expertFloor===true&&unlockedFloor&&completed.some(r=>r.id==="waypoint")&&balance>=EXPERT_COST;
-   if(expertFloor)balance-=EXPERT_COST;
+   if(input?.upgrades?.includes?.("terminal")&&(demo||balance>=TERMINAL_COST)){upgrades.push("terminal");if(!demo)balance-=TERMINAL_COST;}
+   const unlockedFloor=demo||input?.unlockedFloor===true&&completed.some(r=>byId.get(r.id).level===1)&&balance>=FLOOR_COST;
+   if(unlockedFloor&&!demo)balance-=FLOOR_COST;
+   const expertFloor=demo||input?.expertFloor===true&&unlockedFloor&&completed.some(r=>r.id==="waypoint")&&balance>=EXPERT_COST;
+   if(expertFloor&&!demo)balance-=EXPERT_COST;
+   for(const id of ["training","logistics"]){
+    const price=upgradesCatalog[id].cost;
+    if(input?.upgrades?.includes?.(id)&&(demo||unlockedFloor&&balance>=price)){
+     upgrades.push(id);if(!demo)balance-=price;
+    }
+   }
    const pending=input?.active,file=byId.get(pending?.id);
    let active=null;
    if(file&&(file.level===1||(file.level===2?unlockedFloor:expertFloor))&&available({completed,upgrades,expertFloor},file.level)===file&&time(pending.startedAt)&&pending.startedAt>=(completed.at(-1)?.finishedAt??0)){
@@ -147,16 +160,21 @@
   }
   function purchaseUpgrade(input,id){
    const s=normalizeState(input);
-   if(id!=="terminal"||s.active||s.upgrades.includes(id)||s.balance<TERMINAL_COST)return fail(s);
-   return {ok:true,state:normalizeState({...s,upgrades:[id]})};
+   if(!Object.hasOwn(upgradesCatalog,id)||s.active||s.upgrades.includes(id)||!demo&&(s.balance<upgradesCatalog[id].cost||id!=="terminal"&&!s.unlockedFloor))return fail(s);
+   return {ok:true,state:normalizeState({...s,upgrades:[...s.upgrades,id]})};
   }
-  return {CASES,available,normalizeState,currentCase,startCase,assignTask,collectCase,purchaseUpgrade};
+  function abandonCase(input){
+   const s=normalizeState(input);
+   return s.active?{ok:true,state:{...s,active:null}}:fail(s);
+  }
+  return {CASES,available,normalizeState,currentCase,startCase,assignTask,collectCase,purchaseUpgrade,abandonCase};
  }
  // Save only private prototype state, never read or write the host game's keys.
- let caseEngine;
- function open(store,legacy){
-  const C=caseEngine??=engine(legacy);
-  let raw=store?.getItem(key)??null;
+ let caseEngine,demoEngine;
+ function open(store,legacy,demo=false){
+  const C=demo?(demoEngine??=engine(legacy,true)):(caseEngine??=engine(legacy));
+  const storageKey=demo?demoKey:key;
+  let raw=store?.getItem(storageKey)??null;
   const source=raw===null?null:JSON.parse(raw);
   if(source&&!([1,2].includes(source.version)))throw Error("Invalid preview version");
   const level2={level:2,layout:[],serial:0};
@@ -164,9 +182,9 @@
   let saved;
   if(source?.version===2)saved=source;
   else{
-   const first=source?.floor||initial(),old=source?.cases||legacy.normalizeState({unlocked:true});
+   const first=source?.floor||(demo?{...initial(),budget:0}:initial()),old=source?.cases||legacy.normalizeState({unlocked:true});
    if(!old?.unlocked||JSON.stringify(old)!==JSON.stringify(legacy.normalizeState(old)))throw Error("Invalid legacy receipts");
-   saved={version:2,budget:first.budget,selected:1,floors:[{level:1,layout:first.layout,serial:first.serial},level2],cases:C.normalizeState(old),carry:0};
+   saved={version:2,budget:first.budget,selected:1,floors:[{level:1,layout:first.layout,serial:first.serial},level2,...(demo?[level3]:[])],cases:C.normalizeState(old),carry:0};
   }
   if(Array.isArray(saved.floors)&&saved.floors.length===2&&!saved.cases?.expertFloor)saved={...saved,floors:[...saved.floors,level3]};
   function validate(s){
@@ -188,18 +206,18 @@
   function show(next){
    saved=next;Object.assign(data,next);
    const f=next.floors[next.selected-1];
-   data.floor=plan(f.layout,next.budget,f.serial,f.level);data.floorUnlocked=next.cases.expertFloor?3:next.cases.unlockedFloor?2:1;
+   data.floor=plan(f.layout,next.budget,f.serial,f.level,demo);data.floorUnlocked=next.cases.expertFloor?3:next.cases.unlockedFloor?2:1;
   }
   function write(next,checkPlan=true){
-   if(store&&store.getItem(key)!==raw)throw Error("Concurrent edit");
+   if(store&&store.getItem(storageKey)!==raw)throw Error("Concurrent edit");
    if(checkPlan)validate(next);
    const json=JSON.stringify(next);
-   store?.setItem(key,json);raw=json;show(next);
+   store?.setItem(storageKey,json);raw=json;show(next);
   }
   show(saved);
-  return {data,save(floor,ledger=data.cases){
+  return {data,caseEngine:C,demo,save(floor,ledger=data.cases){
    const level=floor.level||data.selected;
-   if(level!==data.selected)return false;
+   if(level!==data.selected||!!floor.demo!==demo)return false;
    const floors=data.floors.map(f=>f.level===level?{level,layout:floor.layout,serial:floor.serial}:f);
    write({...saved,budget:floor.budget,floors,cases:C.normalizeState(ledger)});return true;
   },selectFloor(level){
@@ -224,8 +242,8 @@
    if(active.level===1)return true;
    return !!data.floors[(option.floor||active.level)-1]?.layout.some(o=>catalog[o.type]?.role===option.role);
   },accrue(seconds){
-   if(!Number.isFinite(seconds)||seconds<=0)return 0;
-   const rate=data.floors.reduce((sum,f)=>sum+income(f.layout),0);
+   if(demo||!Number.isFinite(seconds)||seconds<=0)return 0;
+   const rate=data.floors.reduce((sum,f)=>sum+adjustedIncome(f.layout,data.cases),0);
    if(!rate)return 0;
    const amount=rate*Math.min(2,seconds)+data.carry;
    if(!amount||data.budget>=MAX_BUDGET)return 0;
@@ -233,5 +251,5 @@
    write({...saved,budget:data.budget+credit,carry:amount%1},false);return credit;
   }};
  }
- root.BranchPlan={catalog,grid,door,cost,initial,change,check,open,bounds,key,model,income,FLOOR_COST,TERMINAL_COST,EXPERT_COST,get caseEngine(){return caseEngine;}};
+ root.BranchPlan={catalog,grid,door,cost,initial,change,check,open,bounds,key,demoKey,model,income,adjustedIncome,upgradesCatalog,FLOOR_COST,TERMINAL_COST,EXPERT_COST,get caseEngine(){return caseEngine;}};
 })(globalThis);

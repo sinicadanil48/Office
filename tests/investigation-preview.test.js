@@ -255,3 +255,60 @@ test("Expertise has a distinct shell, accessible stations, and work animations f
   w.step(.11,false);assert.notEqual(arm.rotation.x,pose);assert.ok(position.distanceTo(w.group.position)<1e-8);
  }
 });
+test("Demo unlocks all floors, spends no points or rubles, and preserves normal save byte for byte",()=>{
+ const db=new Map([["player","untouched"]]),store={getItem:k=>db.get(k)??null,setItem:(k,v)=>db.set(k,v)};
+ const normal=P.open(store,cases);
+ normal.save(P.change(normal.data.floor,buy("sysadmin",1,1)));
+ const snapshot=db.get(P.key),demo=P.open(store,cases,true),C=demo.caseEngine;
+ assert.deepEqual([...db.keys()],["player",P.key]);
+ assert.equal(normal.data.floorUnlocked,1);assert.equal(demo.data.floorUnlocked,3);
+ assert.equal(demo.data.budget,0);assert.equal(demo.data.cases.balance,0);
+ assert.ok(demo.selectFloor(3));
+ const free=P.change(demo.data.floor,buy("expert_materials",2,1));
+ assert.equal(free.budget,0);assert.equal(demo.save(free),true);
+ assert.equal(P.change(free,buy("expert_restore",2,1)),null);
+ assert.equal(P.change(free,{action:"sell",id:1}).budget,0);
+ assert.equal(demo.accrue(60),0);
+ for(const id of ["terminal","training","logistics"]){
+  const u=C.purchaseUpgrade(demo.data.cases,id);
+  assert.ok(u.ok);assert.equal(u.state.balance,0);assert.ok(demo.save(demo.data.floor,u.state));
+  assert.equal(C.purchaseUpgrade(u.state,id).ok,false);
+ }
+ assert.equal(normal.caseEngine.purchaseUpgrade(normal.data.cases,"terminal").ok,false);
+ const t=Date.now();
+ let state=C.startCase(demo.data.cases,"sealed",t,3).state;
+ for(const id of ["sealed_index","sealed_lab","sealed_material"]){
+  assert.equal(C.currentCase(state,t).phase,"choose");
+  state=C.assignTask(state,id,t).state;
+ }
+ const result=C.collectCase(state,t);
+ assert.ok(result.ok);assert.equal(result.state.balance,74);
+ assert.ok(demo.save(demo.data.floor,result.state));
+ assert.equal(db.get(P.key),snapshot);
+ assert.equal(db.get("player"),"untouched");
+ const reread=P.open(store,cases,true);
+ assert.equal(reread.data.floor.level,3);assert.equal(reread.data.floor.layout.length,1);assert.equal(reread.data.cases.balance,74);
+ assert.equal(normal.save(reread.data.floor),false);
+ assert.equal(P.open(store,cases).data.floor.layout[0].type,"sysadmin");
+});
+test("Regular upgrades consume case points once, improve only the stated system, and an abandoned case can restart",()=>{
+ const normal=P.open(null,cases),C=normal.caseEngine;
+ const ledger=C.normalizeState({unlockedFloor:true,completed:["cargo","signal","mirror","waypoint"].map((id,i)=>({id,finishedAt:i+1,quality:2})),upgrades:["terminal"]});
+ normal.save(P.change(normal.data.floor,buy("sysadmin",1,1)),ledger);
+ assert.equal(normal.accrue(1),350);
+ let u=C.purchaseUpgrade(ledger,"training");
+ assert.ok(u.ok);assert.equal(u.state.balance,ledger.balance-24);assert.equal(P.adjustedIncome(normal.data.floor.layout,u.state),350);
+ u=C.purchaseUpgrade(u.state,"logistics");
+ assert.ok(u.ok);assert.equal(u.state.balance,ledger.balance-60);
+ normal.save(normal.data.floor,u.state);
+ assert.equal(normal.accrue(1),403);
+ const t=10000;
+ const active=C.startCase(u.state,C.available(u.state,1).id,t,1);assert.ok(active.ok);
+ const opt=C.currentCase(active.state,t).options[0];
+ const baseline=C.startCase(ledger,C.available(ledger,1).id,t,1);
+ assert.equal(opt.durationMs,Math.round(C.currentCase(baseline.state,t).options[0].durationMs*.8));
+ const cancel=C.abandonCase(C.assignTask(active.state,opt.id,t).state);
+ assert.ok(cancel.ok);assert.equal(cancel.state.balance,u.state.balance);
+ assert.deepEqual(cancel.state.completed,u.state.completed);
+ assert.ok(C.startCase(cancel.state,C.available(cancel.state,1).id,t,1).ok);
+});
