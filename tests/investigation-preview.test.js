@@ -1460,17 +1460,27 @@ test("Joint checks rotate through all floors, use qualified routes and pay only 
   const result=file.kind?C.startOperation(s.data.cases,file.id,time):C.startCase(s.data.cases,file.id,time,file.level);
   assert.ok(result.ok,file.id);assert.ok(s.save(s.data.floor,result.state));
   const rank=P.distinction(s.data.cases);
+  let projected;
   for(const [i,stage] of file.stages.entries()){
    const opt=stage.options[deep?1:0],when=i===0?time:after;
    const candidate=s.candidates(opt,file.level)[0];
    assert.ok(candidate,opt.id);
+   if(file.kind==="coordination"){
+    const projection=s.caseForecast(when),range=projection.options.find(o=>o.id===opt.id).range;
+    assert.ok(range);
+    assert.equal(projection.quality,i*(deep?2:1));
+    if(i===file.stages.length-1)projected=range;
+   }
    if(file.kind==="coordination")assert.equal(C.assignTask(s.data.cases,opt.id,when,null).ok,false);
    assert.ok(s.assign(opt.id,candidate.id,when));
    if(i===0&&after!==time)s=P.open(storage,cases,true);
   }
   const done=s.collect(after);
   assert.ok(done.ok);assert.equal(s.collect(after).ok,false);
-  if(file.kind==="coordination")assert.deepEqual(P.distinction(s.data.cases),rank);
+  if(file.kind==="coordination"){
+   assert.deepEqual(projected,{min:done.receipt.reward,max:done.receipt.reward});
+   assert.deepEqual(P.distinction(s.data.cases),rank);
+  }
   return done.receipt;
  }
  for(const file of C.EXPANSION)run(file,t,false);
@@ -1760,4 +1770,36 @@ test("Active case gestures blend at real workstations and leave the walk and red
   assert.ok(!intent.workers[0].group.getObjectByName("Assigned to case"));
   assert.ok(intent.displayAssignments(new Set([1]),1),"a running stage can light the returned floor");
  }
+});
+
+test("Case forecasts use actual payouts, refuse a promise without staff, and never write to storage",()=>{
+ const db=new Map(),storage={getItem:k=>db.get(k)??null,setItem:(k,v)=>db.set(k,v)};
+ const s=P.open(storage,cases),C=s.caseEngine,t=Date.UTC(2026,11,21,12);
+ const file=C.CASES[0],[first,last]=file.stages;
+ assert.ok(s.save(P.change(s.data.floor,buy("sysadmin",1,1))));
+ assert.ok(s.save(s.data.floor,C.startCase(s.data.cases,file.id,t).state));
+ const before=db.get(P.key),start=C.currentCase(s.data.cases,t),key=s.assignmentKey(start);
+ assert.deepEqual(s.caseForecast(t).options.map(o=>o.range),[{min:12,max:15},{min:15,max:18}]);
+ assert.equal(db.get(P.key),before);
+ assert.ok(s.assign(first.options[1].id,undefined,t,key));
+ assert.equal(s.caseForecast(t),null);
+ const after=C.currentCase(s.data.cases,t).readyAt;
+ const projected=s.caseForecast(after);
+ assert.deepEqual(projected.options.map(o=>o.range),[{min:15,max:15},{min:18,max:18}]);
+ assert.equal(s.assign(last.options[1].id,undefined,after,key),false,"a displayed option cannot be replayed for another stage");
+ assert.ok(s.assign(last.options[1].id,undefined,after));
+ const end=C.currentCase(s.data.cases,after).readyAt;
+ assert.equal(s.collect(end).receipt.reward,projected.options[1].range.min);
+ assert.ok(s.unlockFloor());assert.ok(s.selectFloor(2));
+ const lab=C.CASES.find(f=>f.id==="signal");
+ assert.ok(s.save(s.data.floor,C.startCase(s.data.cases,lab.id,end,2).state));
+ assert.equal(s.caseForecast(end).missing,1);
+ assert.ok(s.caseForecast(end).options.every(o=>!o.available&&o.range===null));
+ assert.ok(s.save(P.change(s.data.floor,buy("lab_analyst",1,1))));
+ const staffed=s.caseForecast(end);
+ assert.equal(staffed.missing,0);
+ assert.deepEqual(staffed.options.map(o=>o.range),[{min:26,max:26},null]);
+ const demo=P.open(storage,cases,true);
+ assert.equal(demo.caseEngine.duration(last.options[1],[],3),0);
+ assert.equal(demo.caseForecast(t),null);
 });

@@ -817,12 +817,16 @@ function coursePanel(level,id){
    '<p>Во время курса сотрудник приносит доход, но его нельзя назначить на дело до получения опыта. Курс продолжится после закрытия игры.</p>'+
    button(isDemo()?"Начать бесплатно":"Начать за "+money(cost)+" ₽","course-start:"+level+"-"+id,"primary",!isDemo()&&buildBudget()<cost)+button("Назад","worker:"+level+"-"+id)+coachBack());
 }
-function pickAssignee(option,c){
+function rewardLabel(range){
+ return range.min===range.max?money(range.min)+" ◆":money(range.min)+"–"+money(range.max)+" ◆";
+}
+function pickAssignee(option,c,now){
  const key=session.assignmentKey(c),{people,recommended,floor}=session.assignmentOptions(option,c.definition.level);
  if(people.length<=1)return assign(option.id,recommended?.id,key);
  const command=id=>"assign-worker:"+option.id+"~"+id+"~"+key;
- const count=people.length;
- panel("assign","Кого назначить?",'<p>'+option.title+' · '+floor+' этаж · +'+option.quality+' к качеству</p>'+
+ const count=people.length,range=session.caseForecast(now)?.options.find(o=>o.id===option.id)?.range;
+ panel("assign","Кого назначить?",'<p>'+option.title+' · '+floor+' этаж'+(range?' · '+rewardLabel(range)+' за дело':'')+'</p>'+
+  '<p>Исполнитель влияет на время, не на награду за этот вариант.</p>'+
   '<div class="recommend-agent"><small>Быстрее всех'+(isDemo()?' в обычном режиме':'')+'</small>'+
    button("Назначить "+P.nameFor(recommended.item)+" · "+timeText(option,recommended.tier),command(recommended.id),"primary")+'</div>'+
   '<details class="other-agents"><summary>Выбрать другого · '+(count-1)+'</summary><div class="case-options">'+
@@ -1121,7 +1125,7 @@ function refreshCaseCountdown(){
  if(counter.textContent!==text)counter.textContent=text;
 }
 function casesPanel(){
- const ledger=data.cases,level=floorLevel(),c=C.currentCase(ledger),file=c.definition||C.available(ledger,level);
+ const ledger=data.cases,level=floorLevel(),now=Date.now(),c=C.caseView(ledger,now),file=c.definition||C.available(ledger,level);
  let body='<div class="case-summary"><strong>'+money(ledger.balance)+' ◆</strong><div>'+
   button("Журнал","journal","case-journal-button")+button("Штаб","hub","case-journal-button")+'</div></div>';
  if(c.definition&&c.definition.level!==level){
@@ -1144,16 +1148,22 @@ function casesPanel(){
    body+='<p>'+c.activeTask.title+' · <span data-case-countdown>'+Math.ceil(c.remainingMs/1000)+' с</span>'+(w?'<br>'+P.nameFor(w):'')+'</p>';
   }
   if(c.phase==="choose"){
+   const forecast=session.caseForecast(now);
+   if(forecast.options.some(o=>o.available)){
+    body+='<p class="case-reward-note">'+(forecast.missing?"Итог пока не рассчитать: для следующих этапов не хватает команды.":
+     forecast.conditional?"Прогноз за всё дело при нынешней команде. Итог зависит от следующих решений.":"За всё дело. Выбор ниже определит точную награду.")+'</p>';
+   }
    body+='<div class="case-options">';
-   for(const option of c.options){
-    const short=!session.canAssign(option),{floor:n,people,recommended,training}=session.assignmentOptions(option,level),
+   for(const [i,option] of c.options.entries()){
+    const quote=forecast.options[i],short=!quote.available,{floor:n,people,recommended,training}=session.assignmentOptions(option,level),
      detail=people.length>1?people.length+" на выбор":recommended?P.nameFor(recommended.item):short?roles[option.role]:"Дежурный сотрудник";
     body+='<button '+(short?"disabled":"")+' data-action="assign-pick:'+option.id+'~'+session.assignmentKey(c)+'"><strong>'+option.title+'</strong><small>'+
     detail+' · '+n+' эт.'+(short?(training?' · на обучении':' · нужен специалист'+(option.minTier===3?' III':option.minTier===2?' II+':'')):
-    ' · '+(people.length>1&&!isDemo()?'от ':'')+timeText(option,recommended?.tier)+' · +'+option.quality+' к качеству')+'</small></button>';
+    ' · '+(people.length>1&&!isDemo()?'от ':'')+timeText(option,recommended?.tier)+(quote.range?'':' · +'+option.quality+' к качеству'))+'</small>'+
+    (quote.range?'<span class="case-reward-tag">'+rewardLabel(quote.range)+' <small>за дело</small></span>':'')+'</button>';
    }
    body+='</div>';
-   if(c.options.length&&c.options.every(option=>!session.canAssign(option))){
+   if(forecast.options.every(option=>!option.available)){
     body+='<p>На этот этап нужен сотрудник. Дело сохранится, пока ты строишь.</p><div class="case-options">'+
       c.options.map(option=>staffLink(option,level)).join("")+'</div>';
    }
@@ -1226,8 +1236,8 @@ document.addEventListener("click",event=>{
    return;
   }
   case "assign-pick":{
-   const [id,...parts]=arg.split("~"),key=parts.join("~"),c=C.currentCase(data.cases),o=c.options?.find(o=>o.id===id);
-   if(c.phase==="choose"&&c.definition.level===floorLevel()&&key===session.assignmentKey(c)&&session.canAssign(o))return pickAssignee(o,c);
+   const [id,...parts]=arg.split("~"),key=parts.join("~"),now=Date.now(),c=C.caseView(data.cases,now),o=c.options?.find(o=>o.id===id);
+   if(c.phase==="choose"&&c.definition.level===floorLevel()&&key===session.assignmentKey(c)&&session.canAssign(o))return pickAssignee(o,c,now);
    return casesPanel();
   }
   case "assign-worker":{

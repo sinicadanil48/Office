@@ -504,7 +504,7 @@
    const s=normalizeState(input);
    return s.active?{ok:true,state:{...s,active:null}}:fail(s);
   }
-  return {CASES,STORY,EXPANSION,finale,resolveFile,storyDone,finaleAvailable,priorityFiles,priorityUnlocked,daily,weekly,coordination,coordinationEnabled,weeklyEnabled,expertEnabled,duration,available,normalizeState,currentCase,caseView,startCase,startOperation,assignTask,collectCase,purchaseUpgrade,abandonCase};
+  return {CASES,STORY,EXPANSION,finale,resolveFile,storyDone,finaleAvailable,priorityFiles,priorityUnlocked,daily,weekly,coordination,coordinationEnabled,weeklyEnabled,expertEnabled,duration,payout,available,normalizeState,currentCase,caseView,startCase,startOperation,assignTask,collectCase,purchaseUpgrade,abandonCase};
  }
  // Save only private prototype state, never read or write the host game's keys.
  let caseEngine,demoEngine;
@@ -656,6 +656,28 @@
    const qualified=data.floors[floor-1]?.layout.filter(o=>catalog[o.type]?.role===option.role&&tier(o)>=(option.minTier||1))||[];
    return {floor,people,recommended:people[0]??null,training:qualified.filter(o=>enrolled(floor,o.id)).length};
   }
+  const dutyAllowed=(option,file)=>file.level===1&&file.kind!=="coordination"&&(option.minTier||1)===1;
+  function assignmentAvailable(option,file){
+   return !!option&&!!file&&(dutyAllowed(option,file)||candidates(option,file.level).length>0);
+  }
+  function caseForecast(now=Date.now()){
+   const c=C.caseView(data.cases,now);
+   if(c.phase!=="choose")return null;
+   const file=c.definition,future=file.stages.slice(c.stageIndex+1);
+   let low=c.payout.quality,high=low,missing=0;
+   for(const stage of future){
+    const choices=stage.options.filter(o=>assignmentAvailable(o,file));
+    if(!choices.length){missing++;continue;}
+    low+=Math.min(...choices.map(o=>o.quality));high+=Math.max(...choices.map(o=>o.quality));
+   }
+   const options=c.options.map(o=>{
+    const available=assignmentAvailable(o,file);
+    return {id:o.id,available,range:available&&!missing?{
+     min:C.payout(file,low+o.quality).reward,max:C.payout(file,high+o.quality).reward
+    }:null};
+   });
+   return {options,missing,conditional:future.length>0,quality:c.payout.quality};
+  }
   const assignmentKey=c=>c.phase==="choose"?c.definition.id+"~"+c.stageIndex+"~"+data.cases.active.startedAt:null;
   show(saved);
   function readiness(file){
@@ -796,7 +818,7 @@
    write({...saved,floors});
    return true;
   }
-  return {data,caseEngine:C,demo,canFurnishSample,furnishSample,findWorker,deployed,enrolled,roster,officeCase,headquarters,assignmentOptions,assignmentKey,courseInfo,beginCourse,finishCourse,preparation,candidates,readiness,nextObjective,entryObjective,canUnlockLab,exportFile,previewBackup,previousBackup,importBackup,save(floor,ledger=data.cases){
+  return {data,caseEngine:C,demo,canFurnishSample,furnishSample,findWorker,deployed,enrolled,roster,officeCase,headquarters,assignmentOptions,assignmentKey,caseForecast,courseInfo,beginCourse,finishCourse,preparation,candidates,readiness,nextObjective,entryObjective,canUnlockLab,exportFile,previewBackup,previousBackup,importBackup,save(floor,ledger=data.cases){
    const level=floor.level||data.selected;
    if(level!==data.selected||!!floor.demo!==demo)return false;
    if(data.floor.layout.some(o=>(deployed(level,o.id)||enrolled(level,o.id))&&!floor.layout.some(n=>n.id===o.id)))return false;
@@ -830,13 +852,13 @@
    write({...saved,budget:saved.budget-price,floors});return true;
   },canAssign(option){
    const active=C.currentCase(data.cases).definition;
-   return !!(option&&active&&(active.level===1||candidates(option,active.level).length));
+   return assignmentAvailable(option,active);
   },assign(id,workerId,now=Date.now(),expected){
    const c=C.currentCase(data.cases,now),option=c.options?.find(o=>o.id===id);
    if(!option||c.phase!=="choose"||expected!==undefined&&expected!==assignmentKey(c))return false;
    const people=candidates(option,c.definition.level),
     person=workerId===undefined?people[0]:people.find(o=>o.id===workerId);
-   if(!person&&(workerId!==undefined||c.definition.level!==1))return false;
+   if(!person&&(workerId!==undefined||!dutyAllowed(option,c.definition)))return false;
    const result=C.assignTask(data.cases,id,now,person);
    if(!result.ok)return false;
    write({...saved,cases:result.state});return true;
