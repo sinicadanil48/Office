@@ -6,7 +6,7 @@ const THREE=require("three");
 require("../office-contacts");
 const {NavWorld,SmartObjectManager,createSeatFsmState,CooperativeSteerer,walkingYaw,createStuckMonitor}=require("../office-navigation");
 const html=fs.readFileSync(require.resolve("../index.html"),"utf8");
-const source=html.slice(html.indexOf("function officeFaceAcceptedStep"),html.indexOf("function attachCyberLockIndicator"));
+const source=html.slice(html.indexOf("function officeWalkTimedOut"),html.indexOf("function attachCyberLockIndicator"));
 function fixture(rotation=0,walls=[]){
  const boss={id:"director",type:"ceo",x:1,y:1,rot:rotation},victim={id:"worker",type:"desk",x:4,y:3,rot:rotation};
  const layout=[boss,victim,...walls],nav=new NavWorld({layout,gridSize:7,floorOffset:0}),rt={nav,smart:new SmartObjectManager(nav),steerer:new CooperativeSteerer(nav)};

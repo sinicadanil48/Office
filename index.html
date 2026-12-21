@@ -4915,6 +4915,17 @@ function officeChooseSeatAccess(rt,own,seat,from,actors,returning=false){
  });
  return reachable?[reachable]:[];
 }
+// Do not count stationary work, rest or normal queue time as a failed walk.
+function officeWalkTimedOut(actor,key,dt,seconds){
+ if(!key){actor._walkCheckpoint=null;return false;}
+ const {x,z}=actor.character.position,old=actor._walkCheckpoint;
+ if(!old||old.key!==key||Math.hypot(x-old.x,z-old.z)>=.14){
+  actor._walkCheckpoint={key,x,z,seconds:0};return false;
+ }
+ old.seconds+=Math.max(0,Math.min(.06,Number(dt)||0));
+ if(old.seconds+1e-8<seconds)return false;
+ actor._walkCheckpoint=null;return true;
+}
 function officeFaceAcceptedStep(actor,x,z){
  const p=actor.position,dx=x-p.x,dz=z-p.z;
  if(Math.abs(dx)+Math.abs(dz)<=1e-7)return;
@@ -5100,8 +5111,18 @@ class OfficeCharacterController{
   }
   if(waiting){
    if(OfficeRest.first(ticket)){
-    if(simulationDt&&this._serviceApproach(ticket,this.character.position)){
-     this.walkNow();this.phase=coffee?"to_coffee":"needTo";
+    if(simulationDt){
+     if(this._serviceApproach(ticket,this.character.position)){
+      entry.serviceBlocked=0;entry.waitApproach=false;
+      this.walkNow();this.phase=coffee?"to_coffee":"needTo";
+     }else{
+      // The former wait spot no longer reserves access; don't block the entire queue.
+      entry.serviceBlocked=(entry.serviceBlocked||0)+simulationDt;
+      if(entry.serviceBlocked>=4){
+       this._applianceRetry=10;
+       if(coffee)this.startReturn();else this.startReturnNeed();
+      }
+     }
     }
     return;
    }
@@ -5331,16 +5352,20 @@ class OfficeCharacterController{
    this.stress=Math.max(0,Math.min(100,this.stress+simulationDt*((needPenalty?needPenalty*.18:0)+(brokenDeskLike(this.object)?0.07:0)+crowd*fatigueMult-comfort-.025-(this.coffeeBoost>0?.06:0))));
    this.mood=Math.max(0,Math.min(100,this.mood+simulationDt*(needPenalty?-needPenalty*.12:(this.stress>65?-.035:.025+comfort)+(this.coffeeBoost>0?.06:0))));
   }
-  // If editing the office or crowding cuts off a return route, keep trying
-  // while making progress. Recover the work pose if navigation cannot advance.
-  if(this.phase.toLowerCase().endsWith("returning")&&this.character.parent===this.scene){
-   const {x,z}=this.character.position,previous=this._chairReturnProgress;
-   if(!previous||Math.hypot(x-previous.x,z-previous.z)>=.14)this._chairReturnProgress={x,z,seconds:0};
-   else if((previous.seconds+=Math.max(0,Math.min(.06,Number(dt)||0)))>=12){
-    this._chairReturnProgress=null;this.needType=null;this.forceDock();this.timer=24;
-    return;
-   }
-  }else this._chairReturnProgress=null;
+  // A blocked animation can stop before ordinary route recovery sees a waypoint.
+  // Cancel stuck errands first; reseat only when no return path makes progress.
+  const walking=this.character.parent===this.scene;
+  const returning=walking&&this.phase.toLowerCase().endsWith("returning");
+  const outbound=walking&&/^(to_coffee|needTo|socialTo|directorWakeTo|loungeTo)$/.test(this.phase);
+  if(officeWalkTimedOut(this,returning?"return":outbound?this.phase:null,dt,returning?12:7)){
+   if(returning){
+    this.needType=null;this.character.userData.visit=null;this.forceDock();this.timer=24;
+   }else if(this.phase==="needTo")this.startReturnNeed();
+   else if(this.phase==="socialTo")this.startSocialReturn();
+   else if(this.phase==="directorWakeTo")this.startDirectorWakeReturn();
+   else this.startReturn();
+   return;
+  }
   const brokenDesk=this.deskGroup.userData.object?.type==="desk"&&typeof sysadminIsBroken==="function"&&sysadminIsBroken(this.deskGroup.userData.object);
   if(brokenDesk){if(this._restSpot||this.character.parent!==this.deskGroup)this.forceDock();if(simulationDt>0)this.object.employeeSim={energy:this.energy,hunger:this.hunger,thirst:this.thirst,mood:this.mood,stress:this.stress,social:this.social,relations:this.relations,socialCooldown:this.socialCooldown,conflictCooldown:this.conflictCooldown};this.character.userData.state="idle_broken";this.character.userData.update(time);this.phase="broken";return;}
   if(this.phase==="broken"){this.phase="working";this.timer=45+Math.random()*65;this.character.userData.state="sit";}
@@ -12645,7 +12670,7 @@ class SysadminRepairController{
   this.character.position.copy(this.deskGroup.userData.seatLocalPos);
   this.character.rotation.set(0,this.deskGroup.userData.seatLocalRotY||0,0);
   this.character.userData.setRepairingTool?.(false);this.character.userData.setHasCup?.(false);this.character.userData.state="sit";
-  this.phase="idle";this.targetDesk=null;this.coffeeGroup=null;this.route=[];this.routeIndex=0;this.timer=0;
+  this.phase="idle";this._walkCheckpoint=null;this.targetDesk=null;this.coffeeGroup=null;this.route=[];this.routeIndex=0;this.timer=0;
   this._standUpRoute=this._sitRoute=null;this._seatYieldTime=0;
   this._allowOwnObjectPass=false;this._softAgentPassTimer=0;
   if(this._seatFsm)this._seatFsm.mode="SEATED";
@@ -12870,7 +12895,12 @@ class SysadminRepairController{
    this.character.userData.setRepairingTool?.(false);this.character.userData.setHasCup?.(false);
    this.phase="idle";
   }
-  const broken=this.chooseBroken();if(activeIncident?.sysadminRepairRequested&&(this.phase==="return"||this.phase==="idle")&&this.startIncidentVisit(activeIncident,"repair"))return;if(this.phase==="idle"){const incident=activeIncident;if(incident?.staffSupport==="sysadmin"&&this.startIncidentVisit(incident,incident.sysadminRepairRequested?"repair":"diagnose"))return;if(broken){if(this.startRepair(broken))return;return;}if(this.character.parent!==this.deskGroup||this.character.userData.state!=="sit")this.dockAtSeat();this._tryStaffBreak(dt,time);return;}if(this.phase==="toDesk"){if(!this.route.length){this.retryTimer+=dt;if(this.retryTimer>=.45&&this.routeFailures<5){this.retryTimer=0;this.routeTo(this.target,this.targetDesk?[this.targetDesk]:[]);}if(this.routeFailures>=5){if(this.targetDesk)this.failedDeskUntil.set(sysadminDeskKey(this.targetDesk),Date.now()+8000);this.targetDesk=null;this.returnToSeat();return;}}if(!this.targetDesk||!currentLayout().includes(this.targetDesk)||!sysadminIsBroken(this.targetDesk)){this.targetDesk=null;this.returnToSeat();return;}if(this.move(dt)){const wp=this.character.position,dg=threeFurnitureGroup?.children.find(g=>g.userData.object===this.targetDesk),deskWorld=dg?.getWorldPosition(new THREE.Vector3()),deskLocal=deskWorld?this.worldToSceneTarget(new THREE.Vector3(deskWorld.x,0,deskWorld.z)):null;if(!deskWorld||!deskLocal||Math.hypot(wp.x-this.target.x,wp.z-this.target.z)>.32||!sysadminHasRepairLineOfSight({x:wp.x,z:wp.z},deskLocal)){this.failedDeskUntil.set(sysadminDeskKey(this.targetDesk),Date.now()+12000);this.targetDesk=null;this.returnToSeat();return;}this.character.userData.state="repair";this.character.userData.setRepairingTool?.(true);this.timer=this._repairRemainingAfterRepath??this.careerWorkDuration(SYSADMIN_WORK_SECONDS.repair);this._repairRemainingAfterRepath=null;this.phase="repair";}else if(this.routeFailures>4||this.progressTimer>4.5){this.failedDeskUntil.set(sysadminDeskKey(this.targetDesk),Date.now()+8000);this.targetDesk=null;this.returnToSeat();}return;}if(this.phase==="repair"){const dg=threeFurnitureGroup?.children.find(g=>g.userData.object===this.targetDesk),dw=dg?.getWorldPosition(new THREE.Vector3()),dl=dw?this.worldToSceneTarget(new THREE.Vector3(dw.x,0,dw.z)):null;if(dl){const faceX=dl.x-this.character.position.x,faceZ=dl.z-this.character.position.z;if(Math.hypot(faceX,faceZ)>.001){const desired=Math.atan2(faceX,faceZ),delta=Math.atan2(Math.sin(desired-this.character.rotation.y),Math.cos(desired-this.character.rotation.y));this.character.rotation.y+=delta*Math.min(1,Math.max(0,dt)*9);}}if(!this.targetDesk||!currentLayout().includes(this.targetDesk)||!sysadminIsBroken(this.targetDesk)||!dl||Math.hypot(this.character.position.x-this.target.x,this.character.position.z-this.target.z)>.32||!sysadminHasRepairLineOfSight({x:this.character.position.x,z:this.character.position.z},dl)){this.character.userData.setRepairingTool?.(false);this.targetDesk=null;const n=this.chooseBroken();if(n&&this.startRepair(n))return;this.returnToSeat();return;}this.timer-=dt;if(this.timer<=0){sysadminSetBroken(this.targetDesk,false);sysadminNotify("КОМПЬЮТЕР ВОССТАНОВЛЕН · Сисадмин завершил ремонт.",true);this.character.userData.setRepairingTool?.(false);this.targetDesk=null;const next=this.chooseBroken();if(next&&this.startRepair(next))return;this.returnToSeat();}return;}if(this.phase==="return"){if(this._seatFsm.mode==="RETURN_APPROACH"&&!this.route.length){this.retryTimer+=dt;if(this.retryTimer>=.5)this.returnToSeat();}if(this.move(dt))this.dockAtSeat();return;}if(this.phase.startsWith("coffee"))this.returnToSeat();}
+  if(this.phase!=="return")this._walkCheckpoint=null;
+  const broken=this.chooseBroken();if(activeIncident?.sysadminRepairRequested&&(this.phase==="return"||this.phase==="idle")&&this.startIncidentVisit(activeIncident,"repair"))return;if(this.phase==="idle"){const incident=activeIncident;if(incident?.staffSupport==="sysadmin"&&this.startIncidentVisit(incident,incident.sysadminRepairRequested?"repair":"diagnose"))return;if(broken){if(this.startRepair(broken))return;return;}if(this.character.parent!==this.deskGroup||this.character.userData.state!=="sit")this.dockAtSeat();this._tryStaffBreak(dt,time);return;}if(this.phase==="toDesk"){if(!this.route.length){this.retryTimer+=dt;if(this.retryTimer>=.45&&this.routeFailures<5){this.retryTimer=0;this.routeTo(this.target,this.targetDesk?[this.targetDesk]:[]);}if(this.routeFailures>=5){if(this.targetDesk)this.failedDeskUntil.set(sysadminDeskKey(this.targetDesk),Date.now()+8000);this.targetDesk=null;this.returnToSeat();return;}}if(!this.targetDesk||!currentLayout().includes(this.targetDesk)||!sysadminIsBroken(this.targetDesk)){this.targetDesk=null;this.returnToSeat();return;}if(this.move(dt)){const wp=this.character.position,dg=threeFurnitureGroup?.children.find(g=>g.userData.object===this.targetDesk),deskWorld=dg?.getWorldPosition(new THREE.Vector3()),deskLocal=deskWorld?this.worldToSceneTarget(new THREE.Vector3(deskWorld.x,0,deskWorld.z)):null;if(!deskWorld||!deskLocal||Math.hypot(wp.x-this.target.x,wp.z-this.target.z)>.32||!sysadminHasRepairLineOfSight({x:wp.x,z:wp.z},deskLocal)){this.failedDeskUntil.set(sysadminDeskKey(this.targetDesk),Date.now()+12000);this.targetDesk=null;this.returnToSeat();return;}this.character.userData.state="repair";this.character.userData.setRepairingTool?.(true);this.timer=this._repairRemainingAfterRepath??this.careerWorkDuration(SYSADMIN_WORK_SECONDS.repair);this._repairRemainingAfterRepath=null;this.phase="repair";}else if(this.routeFailures>4||this.progressTimer>4.5){this.failedDeskUntil.set(sysadminDeskKey(this.targetDesk),Date.now()+8000);this.targetDesk=null;this.returnToSeat();}return;}if(this.phase==="repair"){const dg=threeFurnitureGroup?.children.find(g=>g.userData.object===this.targetDesk),dw=dg?.getWorldPosition(new THREE.Vector3()),dl=dw?this.worldToSceneTarget(new THREE.Vector3(dw.x,0,dw.z)):null;if(dl){const faceX=dl.x-this.character.position.x,faceZ=dl.z-this.character.position.z;if(Math.hypot(faceX,faceZ)>.001){const desired=Math.atan2(faceX,faceZ),delta=Math.atan2(Math.sin(desired-this.character.rotation.y),Math.cos(desired-this.character.rotation.y));this.character.rotation.y+=delta*Math.min(1,Math.max(0,dt)*9);}}if(!this.targetDesk||!currentLayout().includes(this.targetDesk)||!sysadminIsBroken(this.targetDesk)||!dl||Math.hypot(this.character.position.x-this.target.x,this.character.position.z-this.target.z)>.32||!sysadminHasRepairLineOfSight({x:this.character.position.x,z:this.character.position.z},dl)){this.character.userData.setRepairingTool?.(false);this.targetDesk=null;const n=this.chooseBroken();if(n&&this.startRepair(n))return;this.returnToSeat();return;}this.timer-=dt;if(this.timer<=0){sysadminSetBroken(this.targetDesk,false);sysadminNotify("КОМПЬЮТЕР ВОССТАНОВЛЕН · Сисадмин завершил ремонт.",true);this.character.userData.setRepairingTool?.(false);this.targetDesk=null;const next=this.chooseBroken();if(next&&this.startRepair(next))return;this.returnToSeat();}return;}if(this.phase==="return"){
+   if(officeWalkTimedOut(this,"repair-return",dt,12)){this.dockAtSeat();return;}
+   if(this._seatFsm.mode==="RETURN_APPROACH"&&!this.route.length){this.retryTimer+=dt;if(this.retryTimer>=.5)this.returnToSeat();}
+   if(this.move(dt))this.dockAtSeat();return;
+  }if(this.phase.startsWith("coffee"))this.returnToSeat();}
  forceDock(){if(this.phase==="staffBreak")this._restGuide?.forceDock();this.dockAtSeat();}
  dispose(preserveIncident=false){this._restGuide?.persistStationState();this._restGuide?.resetRoute();this._restGuide?.releaseCoffee();getOfficeNavRuntime()?.smart?.releaseActor(this._navActorId);if(!preserveIncident&&this.incidentTask?.sysadminRepairRequested)officeIncidentSysadminRepairFailed(this.incidentTask);this.releaseIncidentClaim();if(this.character?.parent!==this.deskGroup)this.character.parent?.remove(this.character);}
 }

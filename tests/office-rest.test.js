@@ -8,7 +8,7 @@ const OfficeRest=require("../office-rest");
 const Navigation=require("../office-navigation");
 const {NavWorld,SmartObjectManager,CooperativeSteerer}=Navigation;
 const html=fs.readFileSync(require.resolve("../index.html"),"utf8");
-const actorSource=html.slice(html.indexOf("function officeFaceAcceptedStep"),html.indexOf("function attachCyberLockIndicator"));
+const actorSource=html.slice(html.indexOf("function officeWalkTimedOut"),html.indexOf("function attachCyberLockIndicator"));
 const sysSource=html.slice(html.indexOf("class SysadminRepairController"),html.indexOf("const _sysadminLocalSave"));
 const make=(id,type,x,y,rot=0)=>({id,type,x,y,rot,level:1});
 function fixture(layout){
@@ -258,4 +258,41 @@ test("an enclosed TV cannot strand a visitor or turn the display on remotely",()
  assert.equal(c.tryRestBreak(.05,.25),false);
  assert.equal(c.phase,"working");assert.equal(c.character.parent,c.deskGroup);
  assert.ok(OfficeRest.claimSeat(sofa,0,c)&&OfficeRest.claimSeat(sofa,1,c));
+});
+
+test("failed chair exit cancels the errand and releases the appliance even when rising animation never reports completion",()=>{
+ const desk=make("a","desk",1,2),water=make("shared","watercooler",4,4),f=fixture([desk,water]),c=f.worker(desk);
+ assert.ok(c.beginNeed("watercooler"));
+ c.character.userData.rising=true;
+ for(let i=0;i<165&&c.phase!=="working";i++)f.step([c]);
+ assert.equal(OfficeRest.load(water),0);
+ assert.equal(c.phase,"working");assert.equal(c.character.parent,c.deskGroup);
+ c.character.userData.rising=false;
+ assert.ok(c.beginNeed("watercooler"));
+});
+
+test("front waiter gives up an unreachable service spot without blocking the next worker",()=>{
+ const a0=make("a","desk",1,2),b0=make("b","desk",3,2),water=make("water","watercooler",4,4);
+ const f=fixture([a0,b0,water]),a=f.worker(a0),b=f.worker(b0);
+ assert.ok(a.beginNeed("watercooler"));assert.ok(b.beginNeed("watercooler"));
+ for(let i=0;i<800&&b.phase!=="needWaiting";i++)f.step([a,b]);
+ assert.equal(b.phase,"needWaiting");
+ const c={_navActorId:"next"};
+ assert.ok(OfficeRest.join(water,c));
+ a.startReturnNeed();
+ b._serviceApproach=()=>null;
+ for(let i=0;i<108&&b.phase==="needWaiting";i++)f.step([b]);
+ assert.equal(b.phase,"needReturning");
+ assert.equal(OfficeRest.load(water),1);
+});
+
+test("sysadmin recovers from a persistently empty return path and sits again",()=>{
+ const desk=make("sys","sysadmin",1,2),f=fixture([desk]),c=f.worker(desk),admin=new f.Admin(c.character,c.deskGroup,f.scene);
+ admin.chooseBroken=()=>null;
+ f.scene.attach(c.character);c.character.position.set(6,0,6);admin.phase="return";admin._seatFsm.mode="RETURN_APPROACH";
+ admin.returnToSeat=()=>{admin.retryTimer=0;};
+ admin.move=()=>false;
+ for(let i=0;i<250&&admin.phase!=="idle";i++)f.step([admin]);
+ assert.equal(admin.phase,"idle");assert.equal(c.character.parent,c.deskGroup);
+ assert.equal(admin._walkCheckpoint,null);assert.equal(c.character.userData.state,"sit");
 });
