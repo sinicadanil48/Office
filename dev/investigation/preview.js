@@ -888,6 +888,7 @@ function financePanel(){
 }
 let pendingBackup=null,backupRequest=0;
 function backupPanel(error=""){
+ const reset=session.resetStatus();
  pendingBackup=null;backupRequest++;
  let previous=false;try{previous=!!session.previousBackup();}catch{}
  panel("backup","Резервная копия",'<p>Сейчас открыт <strong>'+(isDemo()?"деморежим":"обычный режим")+'</strong>. Файл содержит только прогресс этого режима в приватном тесте. Основная игра не меняется.</p>'+
@@ -895,7 +896,33 @@ function backupPanel(error=""){
   '<div class="actions">'+button("Скачать копию","backup-download","primary")+button("Выбрать файл","backup-pick")+'</div>'+
   '<input type="file" id="backup-picker" accept=".json,application/json" hidden>'+
   (previous?'<p>Есть снимок, сделанный перед последним восстановлением.</p>'+button("Посмотреть предыдущую версию","backup-previous"):"")+
+  (!isDemo()?'<section class="campaign-card branch-reset-card"><h3>Начать заново</h3>'+
+   (reset.canSave?'<p>Сбросится только обычный прогресс этого филиала в этом браузере.</p>':'<p>Сброс недоступен без локального сохранения.</p>')+
+   button("Сбросить прогресс","branch-reset","danger",!reset.allowed)+
+   (reset.hasBackup?button("Восстановить после сброса","branch-reset-backup","wallet-help"):"")+'</section>':"")+
   '<p>Файл читается на устройстве. Игра ничего не отправляет на сервер.</p>'+button("В штаб","hub"));
+}
+let resetPrompt=null;
+function resetPanel(){
+ if(isDemo()||sheet.dataset.kind!=="backup"||!session.resetStatus().allowed)return;
+ resetPrompt=session;
+ panel("branch-reset","Сбросить прогресс филиала?",'<p>Исчезнут купленные предметы, сотрудники, очки дел и открытые этажи, кроме первого. Бюджет вернётся к стартовому. Основная игра и демо не изменятся.</p>'+
+  '<p>Перед сбросом сохранится копия. Вернуть её можно через «Резервная копия → Восстановить после сброса».</p>'+
+  '<div class="actions reset-actions">'+button("Не сбрасывать","backup")+button("Сбросить и начать заново","branch-reset-confirm","danger")+'</div>');
+}
+function confirmReset(){
+ if(resetPrompt!==session||isDemo()||sheet.dataset.kind!=="branch-reset")return;
+ resetPrompt=null;
+ try{
+  if(!session.resetProgress())return backupPanel("Нечего сбрасывать. Прогресс не изменился.");
+  introDismissed=false;
+  try{storage.removeItem(introKey);}catch{}
+  pendingBackup=null;accrualFailed=false;payClock=performance.now();
+  if(graphical)room.rebuild([],null,1);
+  changeScene(false);
+  panel("reset-done","Филиал сброшен",'<p>Открыт первый этаж. Предыдущий прогресс сохранён в этом браузере.</p>'+
+   '<div class="actions">'+button("Начать заново","branch-reset-enter","primary")+button("Резервная копия","backup")+'</div>');
+ }catch{backupPanel("Не удалось сохранить копию или выполнить сброс. Обнови страницу перед повтором.");}
 }
 function showBackup(text){
  try{
@@ -1651,7 +1678,11 @@ document.addEventListener("click",event=>{
   case "category":return shop(arg);
   case "wallet":return walletPanel();
   case "finance":return financePanel();
-  case "backup":return backupPanel();
+  case "backup":resetPrompt=null;return backupPanel();
+  case "branch-reset":return resetPanel();
+  case "branch-reset-confirm":return confirmReset();
+  case "branch-reset-backup":if(!isDemo()&&sheet.dataset.kind==="backup")return showBackup(session.resetBackup());return;
+  case "branch-reset-enter":if(!isDemo()&&sheet.dataset.kind==="reset-done")return enterFirstFloor();return;
   case "backup-download":return downloadBackup();
   case "backup-pick":return document.querySelector("#backup-picker")?.click();
   case "backup-previous":return showBackup(session.previousBackup());

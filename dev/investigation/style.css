@@ -438,3 +438,7 @@ dialog[data-kind="worker"] .actions button{min-width:min(100%,108px);white-space
 @media (orientation:landscape) and (max-height:480px) and (min-width:470px){
  .office-progress-top button{min-height:28px}
 }
+
+.branch-reset-card{border-color:#9c737466}
+.branch-reset-card .danger{font-size:12px;min-height:36px;margin-right:5px}
+.reset-actions button{white-space:normal;line-height:1.15}

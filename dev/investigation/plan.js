@@ -1051,6 +1051,27 @@
    return {createdAt:b.createdAt,floors:b.floorUnlocked,budget:b.candidate.budget,
     objects:b.candidate.floors.reduce((sum,f)=>sum+f.layout.length,0),cases:b.candidate.cases.completed.length};
   }
+  // The reset copy has its own slot. Normal imports keep their previous-restore behavior.
+  const resetKey=key+".before-reset";
+  const resetBackup=()=>!demo?store?.getItem(resetKey)??null:null;
+  function resetStatus(){
+   const changed=saved.selected!==1||saved.budget!==initial().budget||saved.carry!==0||saved.course!==undefined||
+    saved.floors.some(f=>f.serial!==0||f.layout.length)||saved.cases.active!==null||
+    saved.cases.completed.length!==0||saved.cases.upgrades.length!==0;
+   if(demo||!store)return {allowed:false,canSave:false,hasBackup:false};
+   try{return {allowed:changed,canSave:true,hasBackup:!!resetBackup()};}
+   catch{return {allowed:false,canSave:false,hasBackup:false};}
+  }
+  function resetProgress(now=Date.now()){
+   if(!Number.isSafeInteger(now)||now<0||now>8640000000000000||!resetStatus().allowed)return false;
+   if(store.getItem(storageKey)!==raw)throw Error("Concurrent edit");
+   const before=exportFile(now);
+   parseBackup(before); // Never replace a save we cannot validate for recovery.
+   store.setItem(resetKey,before);
+   if(store.getItem(resetKey)!==before)throw Error("Backup unavailable");
+   write({version:2,budget:initial().budget,selected:1,floors:FLOORS.map(emptyFloor),cases:C.normalizeState({unlocked:true}),carry:0});
+   return true;
+  }
   const previousBackup=()=>store?.getItem(backupKey)??memoryBackup;
   function importBackup(text){
    const next=parseBackup(text).candidate;
@@ -1073,7 +1094,7 @@
    write({...saved,floors});
    return true;
   }
-  return {data,caseEngine:C,demo,floorIncome,totalIncome,canFurnishSample,furnishSample,locate,findWorker,deployed,enrolled,saleQuote,roster,officeCase,headquarters,assignmentOptions,assignmentKey,caseForecast,courseInfo,beginCourse,finishCourse,preparation,candidates,readiness,nextObjective,entryObjective,canUnlockLab,canUnlockExpert,campaignGate,campaignAgenda,canStartCampaign,expansionReadiness,exportFile,previewBackup,previousBackup,importBackup,save(floor,ledger=data.cases){
+  return {data,caseEngine:C,demo,floorIncome,totalIncome,canFurnishSample,furnishSample,locate,findWorker,deployed,enrolled,saleQuote,roster,officeCase,headquarters,assignmentOptions,assignmentKey,caseForecast,courseInfo,beginCourse,finishCourse,preparation,candidates,readiness,nextObjective,entryObjective,canUnlockLab,canUnlockExpert,campaignGate,campaignAgenda,canStartCampaign,expansionReadiness,exportFile,previewBackup,previousBackup,resetBackup,resetStatus,resetProgress,importBackup,save(floor,ledger=data.cases){
    const level=floor.level||data.selected;
    if(level!==data.selected||!!floor.demo!==demo)return false;
    if(data.floor.layout.some(o=>(deployed(level,o.id)||enrolled(level,o.id))&&!floor.layout.some(n=>n.id===o.id)))return false;

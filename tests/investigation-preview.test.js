@@ -2210,3 +2210,47 @@ test("equipment lines switch to the working duplicate, redraw after moving, and 
  scene.showLayoutLinks(null);
  assert.equal(group.children.length,0);
 });
+
+test("owner preview reset stores and restores the exact local normal save including an active assignment",()=>{
+ const db=new Map(),storage={getItem:k=>db.get(k)??null,setItem:(k,v)=>db.set(k,v)};
+ const normal=P.open(storage,cases,false,{campaign:true}),demo=P.open(storage,cases,true,{campaign:true});
+ assert.equal(normal.resetStatus().allowed,false);assert.equal(normal.resetProgress(),false);
+ assert.equal(demo.resetProgress(),false);
+ assert.ok(demo.selectFloor(3));assert.ok(demo.furnishSample());const demoBytes=db.get(P.demoKey);
+ db.set("host-office","keep");db.set(P.key+".previous","keep-copy");
+ const first=buy("sysadmin",2,1.5);
+ assert.ok(normal.save(P.change(normal.data.floor,{...first,...P.firstPlacement(normal.data.floor,first)})));
+ const C=normal.caseEngine,file=C.available(normal.data.cases,1);
+ const r=C.startCase(normal.data.cases,file.id,1000,1);assert.ok(r.ok);
+ assert.ok(normal.save(normal.data.floor,r.state));
+ assert.ok(normal.assign(file.stages[0].options[0].id,undefined,1000));
+ const original=db.get(P.key);
+ assert.equal(normal.resetStatus().allowed,true);assert.ok(normal.resetProgress(1200));
+ assert.equal(normal.data.floorUnlocked,1);assert.equal(normal.data.budget,P.initial().budget);
+ assert.equal(normal.data.floor.layout.length,0);assert.equal(normal.data.cases.active,null);
+ assert.equal(normal.resetProgress(1201),false);
+ assert.equal(db.get(P.demoKey),demoBytes);assert.equal(db.get("host-office"),"keep");assert.equal(db.get(P.key+".previous"),"keep-copy");
+ assert.equal(demo.resetBackup(),null);
+ const reopened=P.open(storage,cases,false,{campaign:true});
+ const copy=reopened.resetBackup();assert.equal(reopened.previewBackup(copy).objects,1);
+ reopened.importBackup(copy);assert.equal(db.get(P.key),original);
+ assert.equal(db.get(P.demoKey),demoBytes);
+});
+
+test("reset does not erase the game if its recovery copy cannot be written or another tab changed it",()=>{
+ const db=new Map(),storage={getItem:k=>db.get(k)??null,setItem:(k,v)=>{
+  if(k===P.key+".before-reset")throw Error("Quota exceeded");
+  db.set(k,v);
+ }};
+ const s=P.open(storage,cases);
+ const event=buy("sysadmin",2,1.5);
+ assert.ok(s.save(P.change(s.data.floor,{...event,...P.firstPlacement(s.data.floor,event)})));
+ const raw=db.get(P.key);
+ assert.throws(()=>s.resetProgress(1000),/Quota exceeded/);
+ assert.equal(db.get(P.key),raw);
+ assert.equal(s.data.floor.layout.length,1);
+ const second=P.open(storage,cases);assert.ok(second.accrue(1));
+ assert.throws(()=>s.resetProgress(1000),/Concurrent edit/);
+ assert.notEqual(db.get(P.key),raw);
+ assert.equal(s.resetBackup(),null);
+});
