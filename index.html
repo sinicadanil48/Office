@@ -7,7 +7,7 @@
 <script src="./board-pass.js?v=style-uniform-vip"></script>
 <script src="./board-roof.js"></script>
 <meta charset="utf-8">
-<script src="./office-uk.js?v=d469d1151897"></script>
+<script src="./office-uk.js?v=127c412c9403"></script>
 <script src="./office-i18n.js?v=3"></script>
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#091321">
@@ -2037,7 +2037,7 @@ async function requestDevCredit({action,amount}){
   }catch(err){
    if(sent||err?.code==="stale-wallet")stopUnsafeOfficeWallet();
    console.warn("Dev credit not confirmed",err);
-   toast("Пополнение не подтверждено. Восстановите синхронизацию.");
+   toast("Пополнение не подтверждено. Перезапустите игру.");
   }
  };
  cloudSaveQueue=cloudSaveQueue.then(run,run);
