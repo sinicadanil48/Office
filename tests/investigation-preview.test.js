@@ -528,6 +528,17 @@ test("A fresh regular save follows the next step from first hire through all flo
  assert.equal(C.expertEnabled(s.data.cases),true);
  assert.ok(openAt[5]>0&&openAt[5]<270,"first opening of floor 5 in simulated active time");
  assert.equal(elapsed.waiting,0,"minimum viable team never waits just for money");
+ const joint=C.coordination(s.data.cases,t);
+ assert.ok(joint);
+ const rank=P.distinction(s.data.cases),elapsedBefore=elapsed.cases;
+ for(const stage of joint.stages){
+  const basic=stage.options[0];
+  if(!s.candidates(basic,5).length)hire(basic,5);
+ }
+ run(joint);
+ assert.equal(s.data.cases.completed.at(-1).reward,165);
+ assert.ok(elapsed.cases-elapsedBefore>=40&&elapsed.cases-elapsedBefore<=65);
+ assert.deepEqual(P.distinction(s.data.cases),rank);
  assert.equal(host.get("player"),"production-untouched");
  assert.equal(host.has(P.demoKey),false);
 });
@@ -1410,4 +1421,62 @@ test("Office signals switch at the real deadline, survive reload, and highlight 
  const end=deadline+C.duration(duty,s.data.cases.upgrades);
  assert.equal(s.officeCase(end).phase,"ready");
  assert.ok(s.collect(end).ok);assert.equal(s.officeCase(end),null);
+});
+
+test("Joint checks rotate through all floors, use qualified routes and pay only once per UTC week",()=>{
+ const db=new Map(),storage={getItem:k=>db.get(k)??null,setItem:(k,v)=>db.set(k,v)};
+ const normal=P.open(storage,cases,false);
+ let s=P.open(storage,cases,true);const C=s.caseEngine,t=Date.UTC(2026,11,21),week=7*86400000;
+ assert.equal(normal.caseEngine.coordination(normal.data.cases,t),null);
+ assert.equal(C.coordination(s.data.cases,t),null);
+ function add(floor,type){
+  assert.ok(s.selectFloor(floor));
+  for(let i=0;i<80;i++){
+   const f=P.change(s.data.floor,buy(type,i%10*.5,Math.floor(i/10)*.5));
+   if(!f)continue;
+   assert.ok(s.save(f));assert.ok(s.promote(floor,f.serial));return;
+  }
+  assert.fail(type);
+ }
+ for(const [type,meta] of Object.entries(P.catalog))if(meta.floor)add(meta.floor,type);
+ function run(file,time,deep,after=time){
+  assert.ok(s.selectFloor(file.level));
+  const result=file.kind?C.startOperation(s.data.cases,file.id,time):C.startCase(s.data.cases,file.id,time,file.level);
+  assert.ok(result.ok,file.id);assert.ok(s.save(s.data.floor,result.state));
+  const rank=P.distinction(s.data.cases);
+  for(const [i,stage] of file.stages.entries()){
+   const opt=stage.options[deep?1:0],when=i===0?time:after;
+   const candidate=s.candidates(opt,file.level)[0];
+   assert.ok(candidate,opt.id);
+   if(file.kind==="coordination")assert.equal(C.assignTask(s.data.cases,opt.id,when,null).ok,false);
+   assert.ok(s.assign(opt.id,candidate.id,when));
+   if(i===0&&after!==time)s=P.open(storage,cases,true);
+  }
+  const done=s.collect(after);
+  assert.ok(done.ok);assert.equal(s.collect(after).ok,false);
+  if(file.kind==="coordination")assert.deepEqual(P.distinction(s.data.cases),rank);
+  return done.receipt;
+ }
+ for(const file of C.EXPANSION)run(file,t,false);
+ const first=C.coordination(s.data.cases,t),second=C.coordination(s.data.cases,t+week),third=C.coordination(s.data.cases,t+2*week);
+ assert.equal(C.coordination(s.data.cases,t+week-1).id,first.id);
+ assert.equal(new Set([first.title,second.title,third.title]).size,3);
+ for(const f of [first,second,third]){
+  assert.deepEqual(f.stages.map(stage=>stage.options[0].floor).sort(),[1,2,3,4,5]);
+  assert.ok(f.stages.every(stage=>stage.options[0].minTier===1&&stage.options[1].minTier===2));
+ }
+ for(const r of [first,second,third])assert.equal(C.resolveFile(r.id).title,r.title);
+ assert.equal(C.startOperation(s.data.cases,second.id,t).ok,false);
+ const start=t+week-3,end=t+week+1;
+ const basic=run(first,start,false,end);
+ assert.equal(basic.reward,165);assert.equal(basic.quality,5);
+ assert.equal(C.startOperation(s.data.cases,first.id,end).ok,false);
+ const advanced=run(second,end,true);
+ assert.equal(advanced.reward,248);assert.equal(advanced.quality,10);
+ assert.equal(C.startOperation(s.data.cases,second.id,end+1).ok,false);
+ assert.equal(s.data.cases.completed.filter(r=>r.id.startsWith("coordination-")).length,2);
+ assert.equal(C.weekly(s.data.cases,end).length,4,"existing contracts unchanged");
+ const saved=P.open(storage,cases,true);
+ assert.equal(saved.data.cases.balance,s.data.cases.balance);
+ assert.equal(db.has(P.key),false);
 });

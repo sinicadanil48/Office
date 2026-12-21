@@ -775,6 +775,20 @@ function operationCard(file,active){
    '<details '+(file.kind==="final"?"open":"")+'><summary>Состав команды</summary>'+readiness(file)+'</details>'+
    button(active?"Сначала закончи текущее дело":file.kind==="final"?"Начать операцию":file.kind==="practice"?"Начать практикум":file.kind==="priority"?"Начать особое дело":"Взять контракт","operation:"+file.id,"primary",!!active||!ready))+'</article>';
 }
+function coordinationCard(file,active){
+ const info=session.readiness(file),done=finished(file.id);
+ if(done)return '<article class="campaign-card coordination-card"><h3>'+file.title+'</h3><p>Проверка этой недели закрыта. Следующая появится в понедельник в 00:00 UTC.</p></article>';
+ const routes=file.stages.map(stage=>{
+  const [base,extra]=stage.options,advanced=session.candidates(extra,5).length;
+  return '<li><div><b>'+base.floor+' этаж</b><small>'+roles[base.role]+' или '+roles[extra.role]+' II+</small></div>'+
+   (advanced?'<span>Углублённый вариант готов</span>':staffLink(extra,5))+'</li>';
+ }).join("");
+ return '<article class="campaign-card coordination-card"><div class="campaign-card-heading"><h3>'+file.title+'</h3><span>165–248 ◆</span></div>'+
+  '<p>'+file.description+' Пять этажей, по одному исполнителю на этап. Старшие специалисты открывают более тщательные решения.</p>'+
+  (active===file.id?button("Продолжить","case-floor:5","primary"):
+   '<details '+(info.missing?"open":"")+'><summary>Команда и маршрут</summary>'+readiness(file)+'<ul class="coordination-route">'+routes+'</ul></details>'+
+   button(active?"Сначала закончи текущее дело":"Начать проверку","operation:"+file.id,"primary",!!active||!!info.missing))+'</article>';
+}
 function objectiveCard(){
  const o=session.nextObjective(),file=o.file;
  let title="",line="",action="";
@@ -870,6 +884,11 @@ function hub(tab=hubView){
   if(!C.weeklyEnabled(ledger))body+='<article class="campaign-card"><h3>Откроются после «Свода»</h3><p>Три контракта каждую неделю. Закрывай их, чтобы повышать статус и доход филиала.</p></article>';
   else body+='<p class="campaign-note">Три обычных контракта в неделю. Новый набор в понедельник в 00:00 UTC. Начатый контракт можно завершить позже.</p>'+
     weekly.map(f=>operationCard(f,active?.id)).join("")+(C.expertEnabled(ledger)?"":'<article class="campaign-card locked"><h3>Экспертная проверка</h3><p>Откроется после трёх обычных контрактов. Подготовь старших специалистов первого и третьего этажей.</p></article>');
+  const joint=C.coordination(ledger);
+  if(joint)body+='<section class="practice-board coordination-board"><h3>Совместная проверка</h3>'+
+   '<p>Раз в неделю после «Годового совета». Новый маршрут в понедельник в 00:00 UTC; начатое дело не пропадает. На ранг не влияет.</p>'+
+   coordinationCard(joint,active?.id)+'</section>';
+  else if(data.floorUnlocked===5)body+='<article class="campaign-card locked"><h3>Совместная проверка</h3><p>Откроется после «Годового совета».</p>'+button("К делам дирекции","case-floor:5")+'</article>';
   if(practice)body+='<section class="practice-board"><h3>Ежедневный практикум</h3>'+
    '<p>Опыт и очки дел без ожидания понедельника. Новый практикум в 00:00 UTC, на статус филиала не влияет.</p>'+
    operationCard(practice,active?.id)+button("Проекты штаба","upgrades")+'</section>';
@@ -932,7 +951,7 @@ function journal(page=0){
  page=Math.max(0,Math.min(n-1,page|0));
  const items=all.slice(page*20,page*20+20).map(r=>{
   const file=C.resolveFile(r.id);
-  return '<li><div><strong>'+file.title+'</strong><small>'+(file.kind==="weekly"?"Контракт":file.kind==="practice"?"Практикум":file.kind==="priority"?"Особое дело":'Этаж '+file.level)+
+  return '<li><div><strong>'+file.title+'</strong><small>'+(file.kind==="weekly"?"Контракт":file.kind==="practice"?"Практикум":file.kind==="coordination"?"Совместная проверка":file.kind==="priority"?"Особое дело":'Этаж '+file.level)+
    ' · качество '+r.quality+'/'+file.stages.length*2+'</small></div><b>+'+money(r.reward)+' ◆</b></li>';
  }).join("");
  panel("journal","Журнал дел",'<p>Сюжет: '+(C.storyDone(data.cases)+Number(finished(C.finale.id)))+' из '+C.CASES.length+
@@ -1048,7 +1067,7 @@ document.addEventListener("click",event=>{
   }
   case "operation":{
    const file=C.resolveFile(arg);
-   if(!file?.kind||missingStages(file).length)return hub();
+   if(!file?.kind||missingStages(file).length)return hub(file?.kind==="coordination"?"weekly":undefined);
    const result=C.startOperation(data.cases,arg);
    if(!result.ok){toast("Это задание уже недоступно.");return hub();}
    if(save(data.floor,result.state)){changeScene(true,file.level);casesPanel();}

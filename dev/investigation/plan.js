@@ -263,6 +263,37 @@
    return {id:"weekly-"+slot+"-"+index,level:3,title,description,reward,kind:"weekly",slot,
     stages:[foundation[a],foundation[b]]};
   };
+  const interoffice=[
+   {title:"Межэтажная проверка: выставка",description:"Соберите учебную экспозицию: опись, карта залов, подготовка образцов, передача и утверждение.",
+    order:[1,2,3,4,5],roles:[
+     ["search","lead","Поднять заявки отделов","Сверить опись всей выставки"],
+     ["mapper","auditor","Расставить залы на схеме","Проверить пропускную способность залов"],
+     ["materials","restore","Проверить учебные образцы","Подготовить паспорта оригиналов"],
+     ["dispatch","logistician","Назначить время передачи","Развести потоки по резервным окнам"],
+     ["strategist","controller","Утвердить общий план","Свести ресурсы всех залов"]]},
+   {title:"Межэтажная проверка: резервный фонд",description:"Подготовьте вымышленную учебную коллекцию к переезду без потери регистрационных данных.",
+    order:[5,1,3,2,4],roles:[
+     ["analyst","search","Сверить регистрационные карточки","Проверить пропуски в архивной книге"],
+     ["analyst","forensics","Свести цифровую копию","Проверить целостность учебных журналов"],
+     ["restore","materials","Подготовить защитные папки","Проверить условия для оригиналов"],
+     ["logistician","dispatch","Назначить порядок переноса","Проверить готовность всех отделов"],
+     ["controller","strategist","Выбрать резерв фонда","Утвердить два плана переезда"]]},
+   {title:"Межэтажная проверка: открытый день",description:"Согласуйте план учебного открытого дня, проверьте доступность материалов и передайте программу.",
+    order:[4,2,1,3,5],roles:[
+     ["lead","analyst","Распределить задачи отдела","Проверить готовность учебных систем"],
+     ["forensics","mapper","Подготовить цифровую витрину","Проверить навигацию по коллекции"],
+     ["materials","restore","Выбрать экспонаты","Собрать комплект пояснений к ним"],
+     ["dispatch","logistician","Согласовать заявку","Распределить резервные окна программы"],
+     ["strategist","controller","Утвердить расписание","Рассчитать запас бюджета программы"]]}
+  ];
+  function interofficeFile(slot){
+   const variant=interoffice[slot%interoffice.length];
+   return {id:"coordination-"+slot,level:5,title:variant.title,description:variant.description,reward:165,kind:"coordination",slot,
+    stages:variant.order.map((floor,i)=>{
+     const [a,b,x,y]=variant.roles[floor-1];
+     return priorityStage("coord-"+floor,"Этаж "+floor+": "+x,[[a,floor,1,x,11+i],[b,floor,2,y,16+i]]);
+    })};
+  }
   const exercises=[
    ["Сортировка учебного фонда","Распредели учебные карточки по каталогам и сверь реестр.",0,1,32],
    ["Контрольный образец","Сверь карточки и сравни материалы учебного образца.",1,2,34],
@@ -276,6 +307,8 @@
   function resolveFile(id){
    if(typeof id!=="string")return null;
    if(byId.has(id))return byId.get(id);
+   const coordination=/^coordination-(0|[1-9]\d{0,7})$/.exec(id);
+   if(coordination)return interofficeFile(+coordination[1]);
    const daily=/^practice-(0|[1-9]\d{0,7})$/.exec(id);
    if(daily)return exerciseFile(+daily[1]);
    const m=/^weekly-(0|[1-9]\d{0,7})-([0-6])$/.exec(id);
@@ -292,9 +325,11 @@
    if(!weeklyEnabled(s)||!time(now)||slot<0)return [];
    return [...Array.from({length:3},(_,i)=>contractFile(slot,(slot%2)*3+i)),...(expertEnabled(s)?[contractFile(slot,6)]:[])];
   }
+  const coordinationEnabled=s=>maxFloor(s)>=5&&closed(s,"director-summit");
+  const coordination=(s,now=Date.now())=>coordinationEnabled(s)&&time(now)?interofficeFile(weekSlot(now)):null;
   const daily=(s,now=Date.now())=>weeklyEnabled(s)&&time(now)?exerciseFile(daySlot(now)):null;
   const time=n=>Number.isSafeInteger(n)&&n>=0&&n<=Number.MAX_SAFE_INTEGER-60000;
-  const payout=(file,q)=>({quality:q,reward:Math.round(file.reward*(1+(q-file.stages.length)*.25)),reputation:q});
+  const payout=(file,q)=>({quality:q,reward:Math.round(file.reward*(1+(q-file.stages.length)*(file.kind==="coordination"?.10:.25))),reputation:q});
   const duration=(opt,upgrades,atTier=1)=>demo?0:Math.round(opt.seconds*1000*(upgrades.includes("terminal")?.85:1)*(upgrades.includes("training")?.8:1)*(upgrades.includes("workflow")?.88:1)*grades[atTier].speed/100);
   function cleanWorker(worker,opt,level){
    return worker&&[1,2,3].includes(worker.tier)&&worker.tier>=(opt.minTier||1)&&worker.floor===(opt.floor||level)&&Number.isSafeInteger(worker.id)&&worker.id>0?
@@ -317,6 +352,7 @@
     if(file.level>=4&&!demo&&(![4,5].includes(input?.expansion)||input.expansion<file.level||
       input?.expertFloor!==true||!closed(s,finalId)||!closed(s,floorRequirement[file.level])))continue;
     if(file.kind==="final"?!finaleAvailable(s):
+       file.kind==="coordination"?!closed(s,"director-summit")||file.slot>weekSlot(receipt.finishedAt):
        file.kind==="weekly"?!weeklyEnabled(s)||file.expert&&!expertEnabled(s)||file.slot>weekSlot(receipt.finishedAt):
        file.kind==="practice"?!weeklyEnabled(s)||file.slot>daySlot(receipt.finishedAt):
        file.kind==="priority"?!priorityUnlocked(s,file):
@@ -342,13 +378,13 @@
    }
    const pending=input?.active,file=resolveFile(pending?.id),gate={completed,upgrades,unlockedFloor,expertFloor,expansion,reputation};
    let active=null;
-   if(file&&file.level<=maxFloor(gate)&&(file.kind==="final"?finaleAvailable(gate):file.kind==="weekly"?weeklyEnabled(gate)&&(!file.expert||expertEnabled(gate))&&!closed(gate,file.id)&&file.slot===weekSlot(pending.startedAt):file.kind==="practice"?weeklyEnabled(gate)&&!closed(gate,file.id)&&file.slot===daySlot(pending.startedAt):file.kind==="priority"?priorityUnlocked(gate,file)&&!closed(gate,file.id):available(gate,file.level)?.id===file.id)&&time(pending.startedAt)&&pending.startedAt>=(completed.at(-1)?.finishedAt??0)){
+   if(file&&file.level<=maxFloor(gate)&&(file.kind==="final"?finaleAvailable(gate):file.kind==="weekly"?weeklyEnabled(gate)&&(!file.expert||expertEnabled(gate))&&!closed(gate,file.id)&&file.slot===weekSlot(pending.startedAt):file.kind==="coordination"?coordinationEnabled(gate)&&!closed(gate,file.id)&&file.slot===weekSlot(pending.startedAt):file.kind==="practice"?weeklyEnabled(gate)&&!closed(gate,file.id)&&file.slot===daySlot(pending.startedAt):file.kind==="priority"?priorityUnlocked(gate,file)&&!closed(gate,file.id):available(gate,file.level)?.id===file.id)&&time(pending.startedAt)&&pending.startedAt>=(completed.at(-1)?.finishedAt??0)){
     const steps=[];let earliest=pending.startedAt;
     for(const stage of file.stages){
      const step=pending.steps?.[steps.length],o=stage.options.find(x=>x.id===step?.optionId);
      if(!o||!time(step.assignedAt)||step.assignedAt<earliest)break;
      const worker=cleanWorker(step.worker,o,file.level);
-     if(!worker&&o.minTier>1)break;
+     if(!worker&&(o.minTier>1||file.kind==="coordination"))break;
      steps.push({optionId:o.id,assignedAt:step.assignedAt,...(worker?{worker}:{})});
      earliest=step.assignedAt+duration(o,upgrades,worker?.tier);
     }
@@ -376,7 +412,7 @@
   function startOperation(input,id,now=Date.now()){
    const s=normalizeState(input),file=resolveFile(id);
    if(s.active||!file?.kind||!time(now)||now<(s.completed.at(-1)?.finishedAt??0)||closed(s,id)||
-      (file.kind==="final"?!finaleAvailable(s):file.kind==="practice"?daily(s,now)?.id!==id:file.kind==="priority"?!priorityUnlocked(s,file):!weekly(s,now).some(f=>f.id===id)))return fail(s);
+      (file.kind==="final"?!finaleAvailable(s):file.kind==="coordination"?coordination(s,now)?.id!==id:file.kind==="practice"?daily(s,now)?.id!==id:file.kind==="priority"?!priorityUnlocked(s,file):!weekly(s,now).some(f=>f.id===id)))return fail(s);
    return {ok:true,state:{...s,active:{id,startedAt:now,steps:[]}}};
   }
   function assignTask(input,id,now=Date.now(),candidate=null){
@@ -384,7 +420,7 @@
    const opt=c.options?.find(o=>o.id===id);
    if(!time(now)||c.phase!=="choose"||!opt)return fail(s);
    const worker=cleanWorker(candidate,opt,c.definition.level);
-   if(!worker&&opt.minTier>1)return fail(s);
+   if(!worker&&(opt.minTier>1||c.definition.kind==="coordination"))return fail(s);
    return {ok:true,state:{...s,active:{...s.active,steps:[...s.active.steps,{optionId:id,assignedAt:now,...(worker?{worker}:{})}]}}};
   }
   function collectCase(input,now=Date.now()){
@@ -402,7 +438,7 @@
    const s=normalizeState(input);
    return s.active?{ok:true,state:{...s,active:null}}:fail(s);
   }
-  return {CASES,STORY,EXPANSION,finale,resolveFile,storyDone,finaleAvailable,priorityFiles,priorityUnlocked,daily,weekly,weeklyEnabled,expertEnabled,duration,available,normalizeState,currentCase,caseView,startCase,startOperation,assignTask,collectCase,purchaseUpgrade,abandonCase};
+  return {CASES,STORY,EXPANSION,finale,resolveFile,storyDone,finaleAvailable,priorityFiles,priorityUnlocked,daily,weekly,coordination,coordinationEnabled,weeklyEnabled,expertEnabled,duration,available,normalizeState,currentCase,caseView,startCase,startOperation,assignTask,collectCase,purchaseUpgrade,abandonCase};
  }
  // Save only private prototype state, never read or write the host game's keys.
  let caseEngine,demoEngine;
