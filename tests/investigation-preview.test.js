@@ -2145,6 +2145,11 @@ test("the campaign has no calendar locks, exact building debits and a two-to-thr
  assert.equal(report.marks.allPermanent.calendarDays,14);
  assert.ok(report.marks.summit.activeSeconds<income.marks.summit.activeSeconds*.85);
  assert.ok(report.budgetWaitSeconds<income.budgetWaitSeconds*.10);
+ assert.equal(report.marks.summit.projects,8);
+ assert.ok(report.marks.summit.orders<=28,"named projects replace a substantial share of ordinary orders");
+ assert.ok(focused.marks.summit.orders<report.marks.summit.orders);
+ assert.ok(focused.marks.summit.activeSeconds<report.marks.summit.activeSeconds);
+ assert.ok(report.marks.summit.activeSeconds>70*60,"first clear still takes multiple ordinary sessions");
  assert.ok(report.funding.every(f=>f.seconds<=180));
  assert.deepEqual(report.progressFundings.map(f=>f.fee),[1450000,8500000,22000000,52000000]);
  const script=fs.readFileSync(require.resolve("../dev/investigation/preview"),"utf8");
@@ -2154,6 +2159,7 @@ test("the campaign has no calendar locks, exact building debits and a two-to-thr
  assert.equal(demo.data.floorUnlocked,5);
  assert.equal(demo.campaignGate(5),null);
  assert.equal(demo.fundingOrder(2),null);
+ assert.equal(demo.fundingProject(2),null);
 });
 
 test("the private branch consistently labels cash in dollars, keeping case points separate",()=>{

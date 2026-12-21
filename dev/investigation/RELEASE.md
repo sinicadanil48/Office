@@ -97,3 +97,13 @@ old invoices, wages and balances are preserved; the new fee only applies to the 
 Optional progression orders pay case points and budget, require a completed preparation and a
 qualified team, and advance by completed order, not by date. They are unavailable in demo.
 The release reducer and the private playtest use the same pricing logic.
+
+
+## Department projects
+
+Eight one-off projects use stable IDs and the same room-link predicates as the visual
+inspector. Eligibility depends on prior work, active equipment and a staffed team;
+it does not depend on dates. Each stage has a fast option and a Tier II alternative.
+The optional quality payout is derived from the completed receipt (base through +50%).
+Projects add no save fields. Existing procurement options and receipts remain readable,
+including a pending step, and an equipment move after approval doesn't invalidate the case.

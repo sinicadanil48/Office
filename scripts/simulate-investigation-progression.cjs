@@ -12,11 +12,12 @@ let s=reopen();const C=s.caseEngine;
 const strategy=process.argv[2]||"balanced";
 const sessionMinutes=Number(process.argv[3]||40),sessionMs=sessionMinutes*60_000;
 assert.ok(["balanced","income","quality"].includes(strategy)&&Number.isFinite(sessionMs)&&sessionMs>=60_000);
-let now=started,workMs=0,wageMs=0,courseMs=0,calendarDays=0,trained=0,orders=0;
+let fullCatalogAttempt=false;
+let now=started,workMs=0,wageMs=0,courseMs=0,calendarDays=0,trained=0,orders=0,projects=0;
 const progressFundings=[];
 const points=()=>s.data.cases.balance;
 const marks={},funding=[];
-function mark(name){marks[name]={activeSeconds:Math.round(workMs/1000),elapsedHours:+((now-started)/3600000).toFixed(3),calendarDays,visits:Math.max(1,Math.ceil(workMs/sessionMs)),orders,coins:s.data.budget,points:points()};}
+function mark(name){marks[name]={activeSeconds:Math.round(workMs/1000),elapsedHours:+((now-started)/3600000).toFixed(3),calendarDays,visits:Math.max(1,Math.ceil(workMs/sessionMs)),orders,projects,coins:s.data.budget,points:points()};}
 function advance(ms,bucket){
  for(let left=ms;left>0;left-=2000)s.accrue(Math.min(2000,left)/1000);
  now+=ms;workMs+=ms;
@@ -43,8 +44,36 @@ function add(type,level){
    if(result&&P.equipmentStatus(result.layout).some(e=>e.id===type&&e.active)){place=candidate;break;}
   }
  }
+ if(!place){
+  for(let i=0;i<320;i++){
+   const j=i%80,candidate={x:(j%10)*.5,y:Math.floor(j/10)*.5,rot:Math.floor(i/80)};
+   if(P.change(s.data.floor,{...event,...candidate})){place=candidate;break;}
+  }
+ }
+ if(!place&&fullCatalogAttempt&&!P.catalog[type].role)return false;
  assert.ok(place,"place "+type+" on "+level);
  assert.ok(s.save(P.change(s.data.floor,{...event,...place})));
+}
+function furnishProject(file){
+ const floor=file.level;
+ assert.ok(s.selectFloor(floor));
+ const setup=s.projectSetup(file);
+ if(setup.active)return;
+ if(setup.gear)add(setup.type,floor);
+ else{
+  // Pick a placement that actually earns the advertised network/rest bonus.
+  if(setup.kind==="lounge")add("plant_palm",floor);
+  const old=s.data.floor.layout.find(o=>o.type===setup.type);
+  afford(old?0:s.price(floor,setup.type));
+  const e=old?{action:"move",id:old.id}:{action:"buy",type:setup.type};
+  let changed=false;
+  for(let i=0;i<320&&!changed;i++){
+   const j=i%80,next=P.change(s.data.floor,{...e,x:(j%10)*.5,y:Math.floor(j/10)*.5,rot:Math.floor(i/80)});
+   if(next&&P.inspectLayout(next.layout,setup.kind).status==="ready")changed=s.save(next);
+  }
+  assert.ok(changed,"active site furnishing "+file.id);
+ }
+ assert.equal(s.projectSetup(file).active,true);
 }
 function train(level,item,target){
  let person=s.findWorker(level,item.id);
@@ -74,6 +103,7 @@ function run(file,quality="basic"){
  assert.ok(s.selectFloor(file.level));
  const res=file.kind?C.startOperation(s.data.cases,file.id,now):C.startCase(s.data.cases,file.id,now,file.level);
  assert.ok(res.ok,file.id);assert.ok(s.save(s.data.floor,res.state));
+ if(file.kind==="project"){s=reopen();assert.equal(s.data.cases.active?.id,file.id);}
  if(file.kind==="certification"){
   s=reopen();assert.equal(s.data.cases.active?.id,file.id);
   assert.equal(s.campaignAgenda(now).action.kind,"resume","active before suggestions");
@@ -110,6 +140,18 @@ function certify(level,workers){
  // can reach the same goal by income alone; no order is compulsory.
  if(s.data.budget<fee)assert.equal(open(),false,"actual shortage blocks spending");
  while(strategy!=="income"&&s.data.budget<fee){
+  const next=s.fundingProject(source);
+  if(!next)break;
+  // Staff and link a tangible office feature for each named project, rather
+  // than assuming its payout in the simulation. High-quality play trains
+  // its preferred staff before doing the project.
+  for(const stage of next.stages)ensure(stage.options[strategy==="quality"?1:0],next);
+  furnishProject(next);
+  assert.ok(s.canStartCampaign(next,now),next.id);
+  run(next,strategy==="quality"?"high":"basic");projects++;
+  s=reopen();
+ }
+ while(strategy!=="income"&&s.data.budget<fee){
   const next=s.fundingOrder(source);
   if(!next)break;
   const before=s.data.budget;
@@ -123,7 +165,7 @@ function certify(level,workers){
  assert.ok(open(),"open floor "+level);s=reopen();
  assert.equal(s.data.budget,before-fee,"charge exactly once");
  assert.equal(open(),false,"cannot charge again");
- progressFundings.push({floor:level,fee,cumulativeOrders:orders,cumulativeSeconds:Math.round(workMs/1000)});
+ progressFundings.push({floor:level,fee,cumulativeOrders:orders,cumulativeProjects:projects,cumulativeSeconds:Math.round(workMs/1000)});
  assert.equal(s.data.floorUnlocked,level);
 }
 function upgrade(id){
@@ -137,9 +179,10 @@ assert.equal(s.campaignAgenda(now).action.kind,"case");
 for(const file of C.STORY.filter(f=>f.level===1)){
  run(file);if(!marks.firstCase)mark("firstCase");
 }
+if(strategy==="quality")assert.ok(upgrade("terminal"));
 certify(2,["security","ceo"]);mark("floor2");
 for(const file of C.STORY.filter(f=>f.level===2)){
- if(file.id==="mirror")assert.ok(upgrade("terminal"));
+ if(file.id==="mirror"&&!s.data.cases.upgrades.includes("terminal"))assert.ok(upgrade("terminal"));
  run(file);
 }
 certify(3,["lab_mapper","lab_auditor"]);mark("floor3");
@@ -167,11 +210,13 @@ assert.ok(marks.floor5.elapsedHours<8,"one sitting is allowed");
 assert.equal(s.campaignAgenda(now),null);
 for(const file of C.EXPANSION.filter(f=>f.level===5))run(file);
 mark("summit");
-// One of each role and each department prop, plus the shared items on every floor.
+// One of each role and as many decorative props as fit with the project layout.
+fullCatalogAttempt=true;
 for(const level of P.FLOORS){
  for(const type of Object.keys(P.catalog).filter(t=>P.availableOn(t,level)))add(type,level);
 }
-mark("fullCatalog");
+fullCatalogAttempt=false;
+mark("furnishedCatalog");
 for(const level of P.FLOORS)for(const item of s.data.floors[level-1].layout.filter(o=>P.catalog[o.type].role))train(level,item,3);
 mark("allRolesTier3");
 const joint=C.coordination(s.data.cases,now);if(joint)run(joint,"high");

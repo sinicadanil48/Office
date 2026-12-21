@@ -96,7 +96,14 @@ test("ordinary branch commands fund all five floors with server wages, supply or
    const wait=C.caseView(p.record.game.cases,p.now).remainingMs;
    sync(wait);p.reload();
   }
+  const before=p.record.game.budget;
   const receipt=p.send("collect",{floor:file.level});assert.ok(receipt.ok,file.id);
+  if(file.kind==="project"){
+   const quality=picks.reduce((total,x)=>total+x.quality,0),paid=P.caseBudget(file,quality);
+   assert.equal(receipt.view.budget-before,paid);
+   assert.equal(p.send("collect",receipt.cmd).replayed,true);
+   assert.equal(p.record.game.budget,before+paid);
+  }
   assert.ok(done().includes(file.id));
   assert.equal(p.send("collect",{floor:file.level}).ok,false);
  }
@@ -107,11 +114,16 @@ test("ordinary branch commands fund all five floors with server wages, supply or
    const item=add(type,review.level);
    if(rank>1)train(review.level,item,rank);
   }
-  add(review.equipment,review.level);
+  const firstProject=C.projects.find(f=>f.level===review.level&&f.slot===0);
+  assert.equal(p.send("start",{floor:review.level,fileId:firstProject.id}).ok,false);
   assert.equal(C.campaignRelease(p.record.game.cases,review,p.now).eligible,true);
   const prep=C.preparations[floor-2],orderId="procurement-"+(floor-1)+"-1";
   assert.equal(p.send("start",{floor:review.level,fileId:orderId}).ok,false);
   run(prep);
+  assert.equal(p.send("start",{floor:review.level,fileId:firstProject.id}).ok,false,"project needs working equipment");
+  add(review.equipment,review.level);
+  run(firstProject,review.level===1?"first":"last");
+  assert.equal(p.send("start",{floor:review.level,fileId:firstProject.id}).ok,false,"project paid only once");
   const order=C.procurement(p.record.game.cases,review.level);
   assert.equal(order.id,orderId);
   assert.equal(p.send("start",{floor:review.level,fileId:orderId.replace(/-1$/,"-2")}).ok,false);

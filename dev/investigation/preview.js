@@ -427,6 +427,7 @@ function topProgress(now=Date.now()){
  if(kind==="certification"||kind==="errand")return n((kind==="errand"?"Поручение: ":"Проверка: ")+file.title,"progress-task:"+file.id);
  if(kind==="open-floor"||kind==="requirements")return n("Открой "+o.target+" этаж",floorAction(o.target));
  if(kind==="fund")return n("Бюджет на "+o.target+" этаж",floorAction(o.target));
+ if(kind==="project"||kind==="project-setup")return n("Проект: "+file.title,"progress-task:"+file.id);
  if(kind==="procurement")return n("Заказ: "+file.title,"progress-task:"+file.id);
  if(kind==="claim-training")return n("Забери опыт сотрудника","course:"+o.course.floor+"-"+o.course.id);
  if(kind==="terminal")return n("Купи терминал","upgrades");
@@ -978,11 +979,12 @@ function campaignSection(level){
    button("К делам отдела","case-floor:"+file.level)+button("К команде","team:"+file.level)+'</section>':"");
 }
 function floorFunding(level){
- const cost=session.floorFee(level),order=session.fundingOrder(level-1);
+ const cost=session.floorFee(level),project=session.fundingProject(level-1),order=session.fundingOrder(level-1);
  if(!cost)return "";
  return '<section class="campaign-card"><h3>Бюджет на оснащение</h3><p><strong data-expansion-budget="'+level+'">'+dollars(data.budget)+'</strong> из '+dollars(cost)+
-  '. Бюджет списывается только при открытии. Пока накапливаешь, можешь выполнять заказы отдела и улучшать рабочие места.</p>'+
-  (order&&!data.cases.active?operationCard(order,null):button("К делам отдела","case-floor:"+(level-1)))+'</section>';
+  '. Бюджет списывается только при открытии. Проекты отдела дают крупные выплаты, а заказы и работа сотрудников помогают добрать остаток.</p>'+
+  (project?operationCard(project,data.cases.active?.id):'')+
+  (order&&!data.cases.active?'<details><summary>Дополнительный заказ</summary>'+operationCard(order,null)+'</details>':button("К делам отдела","case-floor:"+(level-1)))+'</section>';
 }
 function fundedUnlock(level,points,ready,action){
  const cost=session.floorFee(level);
@@ -1195,16 +1197,25 @@ function readiness(file){
 }
 function fundingHint(file){
  const amount=isDemo()?0:P.caseBudget(file);
- return amount?'<p class="case-funding">В бюджет отдела: от <strong>'+dollars(amount)+'</strong>. За качественное решение до +20%.</p>':"";
+ return amount?'<p class="case-funding">В бюджет отдела: от <strong>'+dollars(amount)+'</strong>. За качественное решение до +'+(file.kind==="project"?50:20)+'%.</p>':"";
+}
+function projectEquipment(file){
+ const setup=session.projectSetup(file),info=setup.link||setup.gear,{name,line}=linkMessage(info);
+ const action=setup.gear?equipmentAction(info,file.level):
+  info.anchor?button("Показать связи","layout-inspect:"+file.level+"-"+setup.kind,"wallet-help"):
+  button("К стройке","layout-buy:"+file.level+"-"+(setup.kind==="network"?"utility":"comfort"),"wallet-help");
+ return '<div class="project-equipment"><p><b>'+(setup.active?"✓ ":"○ ")+name+'</b> · '+line+'</p>'+
+  (setup.active?"":action)+'</div>';
 }
 function operationCard(file,active){
- const complete=finished(file.id),ready=!missingStages(file).length;
+ const complete=finished(file.id),project=file.kind==="project";
+ const ready=project?session.canStartCampaign(file):!missingStages(file).length;
  return '<article class="campaign-card" data-case-file="'+file.id+'"><div class="campaign-card-heading"><h3>'+file.title+'</h3>'+
   '<span>'+(complete?"Закрыто":file.kind==="final"?"Финал":(file.expert?"Экспертный · ":"")+"от "+money(file.reward)+" ◆")+'</span></div>'+
-  '<p>'+file.description+'</p>'+(!complete?fundingHint(file):'')+
+  '<p>'+file.description+'</p>'+(!complete?fundingHint(file):'')+(project&&!complete?projectEquipment(file):'')+
   (complete?"":active===file.id?button("Продолжить","case-floor:"+file.level,"primary"):
    '<details '+(file.kind==="final"?"open":"")+'><summary>Состав команды</summary>'+readiness(file)+'</details>'+
-   button(active?"Сначала закончи текущее дело":file.kind==="final"?"Начать операцию":file.kind==="practice"?"Начать практикум":file.kind==="priority"?"Начать особое дело":file.kind==="preparation"?"Взять поручение":file.kind==="procurement"?"Взять заказ":"Взять контракт","operation:"+file.id,"primary",!!active||!ready))+'</article>';
+   button(active?"Сначала закончи текущее дело":file.kind==="final"?"Начать операцию":file.kind==="practice"?"Начать практикум":file.kind==="priority"?"Начать особое дело":file.kind==="preparation"?"Взять поручение":file.kind==="procurement"?"Взять заказ":project?"Начать проект":"Взять контракт","operation:"+file.id,"primary",!!active||!ready))+'</article>';
 }
 function coordinationCard(file,active){
  const info=session.readiness(file),done=finished(file.id);
@@ -1245,6 +1256,8 @@ function objectiveCard(agenda){
     g.missing.length?g.missing.map(role=>staffLink({role},o.floor)).join(""):equipmentAction(g,o.floor);
    break;
   }
+  case "project":title=file.title;line="Команда и оснащение готовы. Выплата от "+dollars(P.caseBudget(file))+".";action=cta("Начать проект","operation:"+file.id);break;
+  case "project-setup":title=file.title;line="Подготовь оснащение для крупной выплаты в бюджет.";action=cta("Посмотреть условия","progress-task:"+file.id);break;
   case "procurement":title=file.title;line="Заказ добавит в бюджет от "+dollars(P.caseBudget(file))+".";action=cta("Взять заказ","operation:"+file.id);break;
   case "fund":title="Накопи бюджет на "+o.target+" этаж";line="Доход всех этажей идёт в общий бюджет. Его можно ускорить наймом, обучением и оснащением.";action=cta("Посмотреть бюджет",floorAction(o.target));break;
   case "requirements":title="Проверь оставшиеся условия";line="Доступ к отделу зависит от закрытых дел, очков и подготовки офиса.";
@@ -1503,7 +1516,7 @@ function casesPanel(){
     body+='<button '+(short?"disabled":"")+' data-action="assign-pick:'+option.id+'~'+session.assignmentKey(c)+'"><strong>'+option.title+'</strong><small>'+
     detail+' · '+n+' эт.'+(short?(training?' · на обучении':' · нужен специалист'+(option.minTier===3?' III':option.minTier===2?' II+':'')):
     ' · '+(people.length>1&&!isDemo()?'от ':'')+timeText(option,recommended?.tier)+(quote.range?'':' · +'+option.quality+' к качеству'))+'</small>'+
-    (quote.range?'<span class="case-reward-tag">'+rewardLabel(quote.range)+' <small>за дело</small></span>':'')+'</button>';
+    (quote.range?'<span class="case-reward-tag">'+(file.kind==="project"?dollars(quote.range.minBudget)+(quote.range.minBudget===quote.range.maxBudget?"":"–"+dollars(quote.range.maxBudget)):' '+rewardLabel(quote.range))+' <small>за дело</small></span>':'')+'</button>';
    }
    body+='</div>';
    if(forecast.options.every(option=>!option.available)){
@@ -1521,8 +1534,9 @@ function casesPanel(){
  if(!ledger.active&&level<5){
   const next=session.campaignGate(level+1,now),f=C.preparations[level-1];
   if(session.canStartCampaign(f,now)&&!finished(f.id))body+=operationCard(f,null);
-  const order=session.fundingOrder(level);
-  if(order)body+=operationCard(order,null);
+  const project=session.fundingProject(level),order=session.fundingOrder(level);
+  if(project)body+=operationCard(project,null);
+  if(order)body+='<details><summary>Дополнительный заказ</summary>'+operationCard(order,null)+'</details>';
   if(next&&level>1)body+=button("Подготовка "+(level+1)+" этажа",level===2?"expert":"expansion:"+(level+1),"wallet-help");
  }
  if(data.floorUnlocked===1&&!ledger.active)body+=button("Этаж 2 · "+P.FLOOR_COST+" ◆","unlock");
@@ -1542,7 +1556,8 @@ document.addEventListener("click",event=>{
   case "progress-guide":return progressGuide();
   case "progress-task":{
    const file=C.resolveFile(arg);
-   if(!file||!["certification","preparation","procurement"].includes(file.kind))return;
+   if(!file||!["certification","preparation","procurement","project"].includes(file.kind))return;
+   if(file.kind==="project")return panel("progress-task","Проект отдела",operationCard(file,data.cases.active?.id));
    if(!session.canStartCampaign(file))return hub("story");
    return panel("progress-task",file.title,'<p>'+file.description+'</p>'+fundingHint(file)+readiness(file)+button(file.kind==="certification"?"Начать проверку":"Взять поручение","operation:"+file.id,"primary"));
   }
@@ -1616,7 +1631,7 @@ document.addEventListener("click",event=>{
   case "operation":{
    const file=C.resolveFile(arg);
    if(!file?.kind||missingStages(file).length)return hub(file?.kind==="coordination"?"weekly":undefined);
-   if(["certification","preparation","procurement"].includes(file.kind)&&!session.canStartCampaign(file))return;
+   if(["certification","preparation","procurement","project"].includes(file.kind)&&!session.canStartCampaign(file))return;
    const result=C.startOperation(data.cases,arg);
    if(!result.ok){toast("Это задание уже недоступно.");return hub();}
    if(save(data.floor,result.state)){changeScene(true,file.level);casesPanel();}
