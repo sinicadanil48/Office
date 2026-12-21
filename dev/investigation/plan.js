@@ -410,7 +410,59 @@
      priorityStage("council-ops","Отчёт координации",[["dispatch",4,1,"Подтвердить графики",15],["logistician",4,2,"Закрыть журнал передач",21]]),
      priorityStage("council-final","Решение дирекции",[["controller",5,1,"Подписать итоговый отчёт",18],["strategist",5,2,"Утвердить программу филиала",24]])]}
   ];
-  const CASES=[...STORY,finale],byId=new Map([...CASES,...priorityFiles,...EXPANSION].map(f=>[f.id,f]));
+  // Campaign days start with the first closed field case, not with a calendar reset.
+  const dayMs=86400000;
+  const certification=[
+   ["Приёмка лаборатории","Подготовь помещение под цифровой архив: оформи пропуска, опись и порядок приёма.","branch_reception",1,0,
+    ["Пропускной режим","search","Сверить список смен","lead","Утвердить правила доступа"],
+    ["Приём архива","analyst","Заполнить карточку архива","search","Сверить комплект документов"]],
+   ["Защита заключения","Представь учебному совету маршрут и докажи, что по нему можно найти оригинал.","branch_scanner",2,1,
+    ["Проверка маршрута","mapper","Собрать схему хранения","analyst","Восстановить порядок выдачи"],
+    ["Защита заключения","auditor","Сопоставить каталог с выводами","forensics","Приложить сверку цифровых копий"]],
+   ["Передача коллекции","Сверь карточки образцов и подготовь акт для нового отдела координации.","branch_archive",3,1,
+    ["Паспорта коллекции","materials","Проверить маркировку образцов","restore","Восстановить старые этикетки"],
+    ["Приёмка фонда","restore","Составить перечень оригиналов","materials","Подготовить паспорта с описаниями"]],
+   ["Допуск дирекции","Проведи контрольную передачу между отделами и подпиши план резервной смены.","branch_map",4,2,
+    ["Передача заявок","dispatch","Свести очереди отделов","logistician","Распределить нагрузку по сменам"],
+    ["Резервная смена","logistician","Согласовать запасное окно","dispatch","Перестроить маршрут для всех этажей"]]
+  ].map(([title,description,equipment,level,day,...steps])=>{
+   const id="certification-"+(level+1),min=level===4?2:1;
+   return {id,title,description,equipment,level,day,target:level+1,kind:"certification",reward:[0,14,30,55,80][level],
+    stages:steps.map(([stage,a,x,b,y],i)=>priorityStage(id+"-"+i,stage,[[a,level,min,x,14+i*2],[b,level,min,y,19+i*2]]))};
+  });
+  const preparations=[
+   ["Архив с нуля","Составь резервную опись, пока готовится лаборатория.","analyst","search","lead"],
+   ["Учебная копия","Наладь выдачу цифровых копий и проверь первые результаты.","analyst","forensics","auditor"],
+   ["Паспорт коллекции","Собери паспорта образцов до передачи коллекции.","materials","restore","materials"],
+   ["Репетиция передачи","Проверь, как отделы распределят заявки в загруженную смену.","dispatch","logistician","dispatch"]
+  ].map(([title,description,a,b,c],i)=>{
+   const level=i+1,id="preparation-"+level;
+   return {id,title,description,level,kind:"preparation",reward:[10,24,44,65][i],
+    stages:[lead(id+"-plan","Подготовить комплект",[[a,level,"Сверить список",9],[b,level,"Подготовить полный комплект",13]]),
+     lead(id+"-result","Принять работу",[[a,level,"Сдать опись",10],[c,level,"Оформить развёрнутый отчёт",16]])]};
+  });
+  const firstReceipt=s=>s.completed.find(r=>first.some(f=>f.id===r.id))?.finishedAt;
+  function campaignDate(s,file){
+   const start=firstReceipt(s);
+   if(start===undefined||file.kind!=="certification")return null;
+   // A previous active session opens the next review window. Pre-campaign
+   // saves without the previous certificate keep the original first-case clock.
+   const previous=file.target===3?"certification-2":file.target===5?"certification-4":null;
+   const after=s.completed.find(r=>r.id===previous)?.finishedAt;
+   return Math.max(start+file.day*dayMs,after===undefined?0:after+dayMs);
+  }
+  function campaignAvailable(s,file,now){
+   if(demo)return true;
+   if(firstReceipt(s)===undefined||maxFloor(s)<file.level)return false;
+   if(file.kind==="preparation")return true;
+   const requirements=[null,first[1].id,"waypoint",finalId,"dispatch-relay"];
+   return closed(s,requirements[file.level])&&now>=campaignDate(s,file);
+  }
+  const campaignKind=file=>file?.kind==="certification"||file?.kind==="preparation";
+  function campaignRelease(s,file,now){
+   return {eligible:campaignAvailable(s,file,now),release:campaignDate(s,file)};
+  }
+  const CASES=[...STORY,finale],byId=new Map([...CASES,...priorityFiles,...EXPANSION,...certification,...preparations].map(f=>[f.id,f]));
   function priorityUnlocked(s,file){
    const i=priorityFiles.indexOf(file);
    return i>=0&&(demo||closed(s,finalId)&&s.reputation>=file.milestone&&(i===0||closed(s,priorityFiles[i-1].id)));
@@ -515,6 +567,7 @@
        file.kind==="weekly"?!weeklyEnabled(s)||file.expert&&!expertEnabled(s)||file.slot>weekSlot(receipt.finishedAt):
        file.kind==="practice"?!weeklyEnabled(s)||file.slot>daySlot(receipt.finishedAt):
        file.kind==="priority"?!priorityUnlocked(s,file):
+       campaignKind(file)?!campaignAvailable({...s,unlockedFloor:input?.unlockedFloor,expansion:input?.expansion},file,receipt.finishedAt):
        nextFile(s,file.level)!==file)continue;
     const earned=payout(file,receipt.quality);
     completed.push({id:file.id,finishedAt:receipt.finishedAt,...earned});balance+=earned.reward;reputation+=earned.reputation;
@@ -537,13 +590,13 @@
    }
    const pending=input?.active,file=resolveFile(pending?.id),gate={completed,upgrades,unlockedFloor,expertFloor,expansion,reputation};
    let active=null;
-   if(file&&file.level<=maxFloor(gate)&&(file.kind==="final"?finaleAvailable(gate):file.kind==="weekly"?weeklyEnabled(gate)&&(!file.expert||expertEnabled(gate))&&!closed(gate,file.id)&&file.slot===weekSlot(pending.startedAt):file.kind==="coordination"?coordinationEnabled(gate)&&!closed(gate,file.id)&&file.slot===weekSlot(pending.startedAt):file.kind==="practice"?weeklyEnabled(gate)&&!closed(gate,file.id)&&file.slot===daySlot(pending.startedAt):file.kind==="priority"?priorityUnlocked(gate,file)&&!closed(gate,file.id):available(gate,file.level)?.id===file.id)&&time(pending.startedAt)&&pending.startedAt>=(completed.at(-1)?.finishedAt??0)){
+   if(file&&file.level<=maxFloor(gate)&&(file.kind==="final"?finaleAvailable(gate):file.kind==="weekly"?weeklyEnabled(gate)&&(!file.expert||expertEnabled(gate))&&!closed(gate,file.id)&&file.slot===weekSlot(pending.startedAt):file.kind==="coordination"?coordinationEnabled(gate)&&!closed(gate,file.id)&&file.slot===weekSlot(pending.startedAt):file.kind==="practice"?weeklyEnabled(gate)&&!closed(gate,file.id)&&file.slot===daySlot(pending.startedAt):file.kind==="priority"?priorityUnlocked(gate,file)&&!closed(gate,file.id):campaignKind(file)?campaignAvailable(gate,file,pending.startedAt)&&!closed(gate,file.id):available(gate,file.level)?.id===file.id)&&time(pending.startedAt)&&pending.startedAt>=(completed.at(-1)?.finishedAt??0)){
     const steps=[];let earliest=pending.startedAt;
     for(const stage of file.stages){
      const step=pending.steps?.[steps.length],o=stage.options.find(x=>x.id===step?.optionId);
      if(!o||!time(step.assignedAt)||step.assignedAt<earliest)break;
      const worker=cleanWorker(step.worker,o,file.level);
-     if(!worker&&(o.minTier>1||file.kind==="coordination"))break;
+     if(!worker&&(o.minTier>1||(file.kind==="coordination"||campaignKind(file))))break;
      steps.push({optionId:o.id,assignedAt:step.assignedAt,...(worker?{worker}:{})});
      earliest=step.assignedAt+duration(o,upgrades,worker?.tier);
     }
@@ -571,7 +624,7 @@
   function startOperation(input,id,now=Date.now()){
    const s=normalizeState(input),file=resolveFile(id);
    if(s.active||!file?.kind||!time(now)||now<(s.completed.at(-1)?.finishedAt??0)||closed(s,id)||
-      (file.kind==="final"?!finaleAvailable(s):file.kind==="coordination"?coordination(s,now)?.id!==id:file.kind==="practice"?daily(s,now)?.id!==id:file.kind==="priority"?!priorityUnlocked(s,file):!weekly(s,now).some(f=>f.id===id)))return fail(s);
+      (file.kind==="final"?!finaleAvailable(s):file.kind==="coordination"?coordination(s,now)?.id!==id:file.kind==="practice"?daily(s,now)?.id!==id:file.kind==="priority"?!priorityUnlocked(s,file):campaignKind(file)?!campaignAvailable(s,file,now):!weekly(s,now).some(f=>f.id===id)))return fail(s);
    return {ok:true,state:{...s,active:{id,startedAt:now,steps:[]}}};
   }
   function assignTask(input,id,now=Date.now(),candidate=null){
@@ -579,7 +632,7 @@
    const opt=c.options?.find(o=>o.id===id);
    if(!time(now)||c.phase!=="choose"||!opt)return fail(s);
    const worker=cleanWorker(candidate,opt,c.definition.level);
-   if(!worker&&(opt.minTier>1||c.definition.kind==="coordination"))return fail(s);
+   if(!worker&&(opt.minTier>1||(c.definition.kind==="coordination"||campaignKind(c.definition))))return fail(s);
    return {ok:true,state:{...s,active:{...s.active,steps:[...s.active.steps,{optionId:id,assignedAt:now,...(worker?{worker}:{})}]}}};
   }
   function collectCase(input,now=Date.now()){
@@ -597,11 +650,11 @@
    const s=normalizeState(input);
    return s.active?{ok:true,state:{...s,active:null}}:fail(s);
   }
-  return {CASES,STORY,EXPANSION,finale,resolveFile,storyDone,finaleAvailable,priorityFiles,priorityUnlocked,daily,weekly,coordination,coordinationEnabled,weeklyEnabled,expertEnabled,duration,payout,available,normalizeState,currentCase,caseView,startCase,startOperation,assignTask,collectCase,purchaseUpgrade,abandonCase};
+  return {CASES,STORY,EXPANSION,finale,resolveFile,certification,preparations,campaignRelease,storyDone,finaleAvailable,priorityFiles,priorityUnlocked,daily,weekly,coordination,coordinationEnabled,weeklyEnabled,expertEnabled,duration,payout,available,normalizeState,currentCase,caseView,startCase,startOperation,assignTask,collectCase,purchaseUpgrade,abandonCase};
  }
  // Save only private prototype state, never read or write the host game's keys.
  let caseEngine,demoEngine;
- function open(store,legacy,demo=false){
+ function open(store,legacy,demo=false,{campaign=false}={}){
   const C=demo?(demoEngine??=engine(legacy,true)):(caseEngine??=engine(legacy));
   const storageKey=demo?demoKey:key;
   let raw=store?.getItem(storageKey)??null;
@@ -763,7 +816,7 @@
    const qualified=data.floors[floor-1]?.layout.filter(o=>catalog[o.type]?.role===option.role&&tier(o)>=(option.minTier||1))||[];
    return {floor,people,recommended:people[0]??null,training:qualified.filter(o=>enrolled(floor,o.id)).length};
   }
-  const dutyAllowed=(option,file)=>file.level===1&&file.kind!=="coordination"&&(option.minTier||1)===1;
+  const dutyAllowed=(option,file)=>file.level===1&&!file.kind&&(option.minTier||1)===1;
   function assignmentAvailable(option,file){
    return !!option&&!!file&&(dutyAllowed(option,file)||candidates(option,file.level).length>0);
   }
@@ -853,6 +906,24 @@
    }
    return n("rotation",3);
   }
+  function campaignGate(level,now=Date.now()){
+   const file=C.certification[level-2];
+   if(!file||!campaign||demo||data.floorUnlocked>=level)return null;
+   const source=data.floors[file.level-1];
+   const status=C.campaignRelease(data.cases,file,now);
+   const completed=closed(data.cases,file.id);
+   const equipped=equipmentStatus(source.layout).some(e=>e.id===file.equipment&&e.active);
+   const team=readiness(file);
+   const seniors=level!==5||["dispatch","logistician"].every(role=>
+    source.layout.some(o=>catalog[o.type]?.role===role&&tier(o)>=2));
+   return {...status,file,completed,equipped,team,canStart:!completed&&status.eligible&&equipped&&seniors&&!team.missing&&!data.cases.active,
+    preparation:C.preparations[file.level-1]};
+  }
+  const certified=level=>campaignGate(level)?.completed??true;
+  function canStartCampaign(file,now=Date.now()){
+   return file?.kind==="certification"?!!campaignGate(file.target,now)?.canStart:
+    file?.kind==="preparation"&&campaign&&!demo&&!readiness(file).missing&&C.campaignRelease(data.cases,file,now).eligible;
+  }
   function expansionReadiness(level){
    const cost=expansionCosts[level]||0,requiredBudget=expansionBudget[level]||0;
    const previous=[4,5].includes(level)&&data.floorUnlocked===level-1;
@@ -862,15 +933,15 @@
    const equipment=level!==5||equipmentStatus(data.floors[3].layout).some(e=>e.id==="branch_map"&&e.active);
    const budget=data.budget>=requiredBudget;
    return {cost,requiredBudget,previous,done,points,senior,equipment,budget,
-    allowed:!demo&&previous&&done&&points&&senior&&equipment&&budget};
+    allowed:!demo&&previous&&done&&points&&senior&&equipment&&budget&&certified(level)};
   }
   function canUnlockLab(){
-   return data.floorUnlocked===1&&data.cases.balance>=FLOOR_COST&&data.cases.completed.some(r=>C.STORY.some(f=>f.id===r.id&&f.level===1));
+   return certified(2)&&data.floorUnlocked===1&&data.cases.balance>=FLOOR_COST&&data.cases.completed.some(r=>C.STORY.some(f=>f.id===r.id&&f.level===1));
   }
   function entryObjective(){
    if(demo||data.selected!==1||data.floorUnlocked!==1||data.cases.active)return null;
    // The lift already permits opening the lab after one payout; don't wait for all field cases.
-   if(canUnlockLab())return {kind:"floor2",cost:FLOOR_COST};
+   if(canUnlockLab()||campaign&&!nextObjective().file&&data.cases.completed.length)return {kind:"floor2",cost:FLOOR_COST};
    const objective=nextObjective();
    if(objective.kind==="starter"){
     const layout=data.floor.layout;
@@ -936,7 +1007,7 @@
    write({...saved,floors});
    return true;
   }
-  return {data,caseEngine:C,demo,floorIncome,totalIncome,canFurnishSample,furnishSample,locate,findWorker,deployed,enrolled,saleQuote,roster,officeCase,headquarters,assignmentOptions,assignmentKey,caseForecast,courseInfo,beginCourse,finishCourse,preparation,candidates,readiness,nextObjective,entryObjective,canUnlockLab,expansionReadiness,exportFile,previewBackup,previousBackup,importBackup,save(floor,ledger=data.cases){
+  return {data,caseEngine:C,demo,floorIncome,totalIncome,canFurnishSample,furnishSample,locate,findWorker,deployed,enrolled,saleQuote,roster,officeCase,headquarters,assignmentOptions,assignmentKey,caseForecast,courseInfo,beginCourse,finishCourse,preparation,candidates,readiness,nextObjective,entryObjective,canUnlockLab,campaignGate,canStartCampaign,expansionReadiness,exportFile,previewBackup,previousBackup,importBackup,save(floor,ledger=data.cases){
    const level=floor.level||data.selected;
    if(level!==data.selected||!!floor.demo!==demo)return false;
    if(data.floor.layout.some(o=>(deployed(level,o.id)||enrolled(level,o.id))&&!floor.layout.some(n=>n.id===o.id)))return false;
@@ -952,7 +1023,7 @@
    if(!cases.unlockedFloor)return false;
    write({...saved,cases},false);return true;
   },unlockExpert(){
-   if(data.floorUnlocked!==2||data.cases.balance<EXPERT_COST||!data.cases.completed.some(r=>r.id==="waypoint"))return false;
+   if(!certified(3)||data.floorUnlocked!==2||data.cases.balance<EXPERT_COST||!data.cases.completed.some(r=>r.id==="waypoint"))return false;
    const cases=C.normalizeState({...data.cases,expertFloor:true});
    if(!cases.expertFloor)return false;
    write({...saved,cases});return true;

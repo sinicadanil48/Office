@@ -2133,3 +2133,26 @@ test("The director gate locates a working map rather than an identical distant c
  assert.equal(P.equipmentStatus(items).find(o=>o.id==="branch_map").item.id,4);
  assert.equal(P.equipmentStatus(items.slice(0,3)).find(o=>o.id==="branch_map").item.id,3);
 });
+
+test("standard preview campaign requires active certificates on days one, two and three; the full route survives reloads",()=>{
+ const {execFileSync}=require("node:child_process");
+ const report=JSON.parse(execFileSync(process.execPath,[require.resolve("../scripts/simulate-investigation-progression.cjs")],{encoding:"utf8"}));
+ assert.ok(report.marks.floor2.elapsedHours<1);
+ assert.ok(report.marks.floor3.elapsedHours>=24&&report.marks.floor4.elapsedHours<25);
+ assert.ok(report.marks.floor5.elapsedHours>=48&&report.marks.floor5.elapsedHours<49);
+ assert.equal(report.marks.allPermanent.calendarDays,14);
+ assert.equal(report.budgetWaitSeconds,0);
+ const script=fs.readFileSync(require.resolve("../dev/investigation/preview"),"utf8");
+ assert.match(script,/P\.open\(storage,OfficeInvestigation,demo,\{campaign:true\}\)/);
+ const demo=P.open(null,cases,true,{campaign:true});
+ assert.equal(demo.data.floorUnlocked,5);
+ assert.equal(demo.campaignGate(5),null);
+});
+
+test("the private branch consistently labels cash in dollars, keeping case points separate",()=>{
+ const ui=fs.readFileSync(require.resolve("../dev/investigation/preview"),"utf8");
+ assert.doesNotMatch(ui,/₽|рубл/i);
+ assert.ok(ui.includes('const dollars=n=>"$"+money(n)'));
+ assert.match(ui,/dollars\(payroll\(\)\)\+'\/с'/);
+ assert.match(ui,/money\(data\.cases\.balance\)\+' ◆/);
+});

@@ -5,12 +5,14 @@ const assert=require("node:assert/strict");
 global.window=global;
 require("../GridSystem");require("../economy-config");require("../dev/investigation/plan");
 const legacy=require("../office-investigation");
-const P=global.BranchPlan,s=P.open(null,legacy),C=s.caseEngine,day=86400000,week=7*day;
-const started=Date.UTC(2026,11,21,0,1);
+const P=global.BranchPlan,day=86400000,week=7*day;
+const started=Date.UTC(2026,11,21,0,1),store=new Map();
+const reopen=()=>P.open({getItem:k=>store.get(k)??null,setItem:(k,v)=>store.set(k,v)},legacy,false,{campaign:true});
+let s=reopen();const C=s.caseEngine;
 let now=started,workMs=0,wageMs=0,courseMs=0,calendarDays=0,trained=0;
 const points=()=>s.data.cases.balance;
 const marks={};
-function mark(name){marks[name]={activeSeconds:Math.round(workMs/1000),calendarDays,coins:s.data.budget,points:points()};}
+function mark(name){marks[name]={activeSeconds:Math.round(workMs/1000),elapsedHours:+((now-started)/3600000).toFixed(3),calendarDays,coins:s.data.budget,points:points()};}
 function advance(ms,bucket){
  for(let left=ms;left>0;left-=2000)s.accrue(Math.min(2000,left)/1000);
  now+=ms;workMs+=ms;
@@ -29,9 +31,9 @@ function add(type,level){
  afford(P.cost(s.data.floor.layout,type));
  const event={action:"buy",type,x:2,y:1.5,rot:0};
  let place=P.firstPlacement(s.data.floor,event);
- if(type==="branch_map"&&P.equipmentStatus){
-  for(let i=0;i<80;i++){
-   const candidate={...event,x:(i%10)*.5,y:Math.floor(i/10)*.5},result=P.change(s.data.floor,candidate);
+ if(P.purpose(type).includes("→")&&P.equipmentStatus){
+  for(let i=0;i<320;i++){
+   const n=i%80,candidate={...event,x:(n%10)*.5,y:Math.floor(n/10)*.5,rot:Math.floor(i/80)},result=P.change(s.data.floor,candidate);
    if(result&&P.equipmentStatus(result.layout).some(e=>e.id===type&&e.active)){place=candidate;break;}
   }
  }
@@ -66,12 +68,40 @@ function run(file,quality="basic"){
  assert.ok(s.selectFloor(file.level));
  const res=file.kind?C.startOperation(s.data.cases,file.id,now):C.startCase(s.data.cases,file.id,now,file.level);
  assert.ok(res.ok,file.id);assert.ok(s.save(s.data.floor,res.state));
+ if(file.kind==="certification"){s=reopen();assert.equal(s.data.cases.active?.id,file.id);}
  for(const opt of picks){
   assert.ok(s.assign(opt.id,undefined,now),opt.id);
   advance(C.caseView(s.data.cases,now).remainingMs,"stage");
  }
  const receipt=s.collect(now);assert.ok(receipt.ok,file.id);
  return receipt.receipt;
+}
+function certify(level,workers){
+ const old=s.campaignGate(level,now);
+ const {file,preparation}=old;
+ assert.equal(old.completed,false);
+ const open=(at)=>level===2?s.unlockFloor(at):level===3?s.unlockExpert(at):s.unlockExpansion(level,at);
+ assert.equal(open(now),false,"balance alone cannot open a floor "+level);
+ for(const type of workers)add(type,file.level);
+ const kit=file.equipment;
+ add(kit,file.level);
+ assert.equal(s.campaignGate(level,now).equipped,true,kit);
+ assert.ok(s.canStartCampaign(preparation,now));
+ run(preparation,"high");
+ if(now<old.release){
+  const income=s.data.budget;
+  assert.equal(C.startOperation(s.data.cases,file.id,old.release-1).ok,false);
+  assert.equal(s.canStartCampaign(file,old.release-1),false);
+  now=old.release;s=reopen();
+  assert.equal(s.data.budget,income,"overnight is not simulated wage");
+  assert.equal(open(now),false,"waiting alone cannot open a floor");
+ }
+ assert.ok(s.canStartCampaign(file,now),"cert ready "+level);
+ run(file,"high");s=reopen();
+ assert.equal(s.campaignGate(level,now).completed,true);
+ assert.equal(C.startOperation(s.data.cases,file.id,now).ok,false,"certificate is one time");
+ assert.ok(open(now),"open floor "+level);s=reopen();
+ assert.equal(s.data.floorUnlocked,level);
 }
 function upgrade(id){
  if(s.data.cases.upgrades.includes(id)||points()<P.upgradesCatalog[id].cost)return false;
@@ -82,15 +112,15 @@ add("sysadmin",1);
 for(const file of C.STORY.filter(f=>f.level===1)){
  run(file);if(!marks.firstCase)mark("firstCase");
 }
-assert.ok(s.unlockFloor());mark("floor2");
+certify(2,["security","ceo"]);mark("floor2");
 for(const file of C.STORY.filter(f=>f.level===2)){
  if(file.id==="mirror")assert.ok(upgrade("terminal"));
  run(file);
 }
-assert.ok(s.unlockExpert());mark("floor3");
+certify(3,["lab_mapper","lab_auditor"]);mark("floor3");
 for(const file of C.STORY.filter(f=>f.level===3))run(file);
 run(C.finale);mark("baseStory");
-assert.ok(s.unlockExpansion(4));mark("floor4");
+certify(4,["expert_restore"]);mark("floor4");
 for(const file of C.EXPANSION.filter(f=>f.level===4))run(file);
 if(s.expansionReadiness){
  const gate=s.expansionReadiness(5);
@@ -107,7 +137,8 @@ if(s.expansionReadiness){
  }
  afford(gate.requiredBudget);
 }
-assert.ok(s.unlockExpansion(5));mark("floor5");
+certify(5,["ops_dispatch","ops_logistics"]);mark("floor5");
+assert.ok(marks.floor5.elapsedHours>=48&&marks.floor5.elapsedHours<49);
 for(const file of C.EXPANSION.filter(f=>f.level===5))run(file);
 mark("summit");
 // One of each role and each department prop, plus the shared items on every floor.
