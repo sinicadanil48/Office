@@ -89,7 +89,7 @@ function refreshBudget(){
  }
  if(sheet.open&&sheet.dataset.kind==="unlock"){
   const action=sheet.querySelector("[data-check-expansion]"),balance=sheet.querySelector("[data-expansion-budget]");
-  if(action)action.disabled=!session.expansionReadiness(Number(action.dataset.checkExpansion)).allowed;
+  if(action){const n=Number(action.dataset.checkExpansion);action.disabled=!(n===2?session.canUnlockLab():n===3?session.canUnlockExpert():session.expansionReadiness(n).allowed);}
   if(balance)balance.textContent=dollars(buildBudget());
  }
  if(sheet.open&&sheet.dataset.kind==="worker")for(const el of sheet.querySelectorAll("[data-promotion-price]"))el.disabled=Number(el.dataset.promotionPrice)>buildBudget();
@@ -97,18 +97,7 @@ function refreshBudget(){
 function pay(){
  if(pageActive&&!document.hidden){
   refreshCourse();updateCaseSignal();refreshCaseCountdown();
-  const top=inside&&header.querySelector("[data-top-release]");
-  if(top&&!sheet.open&&Date.now()>=+top.dataset.topRelease)hud();
-  const agenda=sheet.open&&sheet.querySelector("[data-agenda-release]");
-  if(agenda&&Date.now()>=+agenda.dataset.agendaRelease){
-   const scroll=sheet.scrollTop;
-   hub("story");sheet.scrollTop=scroll;
-  }
-  const clock=sheet.open&&sheet.querySelector("[data-campaign-clock]");
-  if(clock&&Date.now()>=+clock.dataset.campaignRelease){
-   const level=+clock.dataset.campaignClock;
-   if(level===2)unlockPanel();else if(level===3)expertPanel();else expansionPanel(level);
-  }
+
  }
  const now=performance.now(),seconds=(now-payClock)/1000;payClock=now;
  if(isDemo()||accrualFailed||!pageActive||document.hidden||seconds<=0||seconds>2)return;
@@ -422,7 +411,7 @@ function staffProgressAction(o,level){
 function topProgress(now=Date.now()){
  const agenda=session.campaignAgenda(now),o=agenda?.action||session.nextObjective(now);
  const {kind,floor,file}=o;
- const n=(label,target)=>({label,target,release:agenda?.waiting?agenda.release:null});
+ const n=(label,target)=>({label,target});
  if(isDemo())return n("Открыть маршрут развития","progress-guide");
  if(kind==="starter")return n("Поставь первое рабочее место","hire-needed:1~sysadmin");
  if(kind==="case"||kind==="resume")return n((kind==="resume"?"Продолжи: ":"Дело: ")+file.title,"case-floor:"+floor);
@@ -437,8 +426,8 @@ function topProgress(now=Date.now()){
  }
  if(kind==="certification"||kind==="errand")return n((kind==="errand"?"Поручение: ":"Проверка: ")+file.title,"progress-task:"+file.id);
  if(kind==="open-floor"||kind==="requirements")return n("Открой "+o.target+" этаж",floorAction(o.target));
- if(kind==="plan-visit")return n("Проверка: "+campaignClock.format(o.release),floorAction(o.target));
- if(kind==="fund")return n("Накопи бюджет дирекции","finance");
+ if(kind==="fund")return n("Бюджет на "+o.target+" этаж",floorAction(o.target));
+ if(kind==="procurement")return n("Заказ: "+file.title,"progress-task:"+file.id);
  if(kind==="claim-training")return n("Забери опыт сотрудника","course:"+o.course.floor+"-"+o.course.id);
  if(kind==="terminal")return n("Купи терминал","upgrades");
  if(kind==="finale")return n("Операция «Свод»","hub:story");
@@ -452,7 +441,7 @@ function topProgress(now=Date.now()){
 function topProgressRow(){
  if(!inside||draft||mode)return "";
  const p=topProgress();
- return '<nav class="office-progress-top" aria-label="Развитие филиала"'+(p.release?' data-top-release="'+p.release+'"':"")+'>'+
+ return '<nav class="office-progress-top" aria-label="Развитие филиала">'+
   '<button class="progress-direct" data-action="'+p.target+'"><small>Следующий шаг · этаж '+data.floorUnlocked+' из 5</small><span>'+p.label+'</span><b aria-hidden="true">›</b></button>'+
   button("Весь путь","progress-guide","progress-path")+'</nav>';
 }
@@ -463,7 +452,7 @@ function progressGuide(){
  const opened=data.floorUnlocked;
  const steps=[
   ["Запусти первый отдел","Поставь стол, получай $/с, закрой первые дела и накопи ◆.",data.floors[0].layout.some(o=>P.catalog[o.type]?.role)&&data.cases.completed.some(r=>C.STORY.some(f=>f.level===1&&f.id===r.id)),null],
-  ["Открой все пять этажей","Для допусков нужны дела, подходящее оборудование и подготовленные сотрудники. Путь до дирекции рассчитан на три дня.",opened>=5,opened<5?["К условиям этажа",floorAction(opened+1)]:null],
+  ["Открой все пять этажей","Для допусков нужны дела, подходящее оборудование и подготовленные сотрудники. У каждого этажа свой бюджет. Вкладывайся в доход и бери заказы отдела: суточных блокировок нет.",opened>=5,opened<5?["К условиям этажа",floorAction(opened+1)]:null],
   ["Закрой «Годовой совет»","Финал дирекции объединяет все пять этажей и открывает цели штаба.",hq.unlocked,opened>=5&&!hq.unlocked?["К делам дирекции","case-floor:5"]:null],
   ["Подготовь всех специалистов","Работа и обучение дают опыт. Для максимальной команды доведи каждую профессию до III уровня: "+trained.size+" из "+rolesTotal+".",trained.size>=rolesTotal,["К команде","team:"+floorLevel()]],
   ["Добери статус и постоянные бонусы","Контракты: "+Math.min(12,rank.n)+" из 12. Улучшения: "+data.cases.upgrades.length+" из "+total+". Новые контракты выходят раз в неделю.",rank.n>=12&&data.cases.upgrades.length>=total,["К контрактам","hub:weekly"]],
@@ -967,42 +956,50 @@ function walletPanel(){
  panel("wallet","Бюджет и очки",'<p>'+cashIcon+' <strong>'+dollars(buildBudget())+' · бюджет</strong><br>Сотрудники зарабатывают +'+dollars(payroll())+'/с, пока игра открыта. На эти деньги покупаются столы и предметы. Бюджет общий для всех этажей.</p>'+
  '<p>'+pointIcon+' <strong>'+money(data.cases.balance)+' ◆ · очки дел</strong><br>За закрытые дела. Открывают этажи и терминал с новыми заданиями. В бюджет не переводятся.</p>'+button("К делам","cases","primary"));
 }
-const campaignClock=new Intl.DateTimeFormat("ru",{day:"numeric",month:"long",hour:"2-digit",minute:"2-digit"});
 function campaignSection(level){
  const gate=session.campaignGate(level);
  if(!gate)return "";
- const {file,release,eligible,equipped,completed,preparation}=gate;
+ const {file,eligible,equipped,completed,preparation}=gate;
  if(file.level>data.floorUnlocked)return '<p>Сначала открой этаж '+file.level+'.</p>';
  const gear=P.inspectLayout(data.floors[file.level-1].layout,file.equipment);
  const active=data.cases.active?.id===file.id,preparing=data.cases.active?.id===preparation.id;
- const date=release&&Date.now()<release?"Доступна "+campaignClock.format(release)+". ":"";
- return '<section class="campaign-card"><div class="campaign-card-heading"><h3>'+file.title+'</h3><span>День '+(file.day+1)+'</span></div>'+
+ return '<section class="campaign-card"><div class="campaign-card-heading"><h3>'+file.title+'</h3><span>Проверка</span></div>'+
   '<p>'+file.description+'</p>'+
-  (completed?'<p>✓ Допуск получен.</p>':
-   (date?'<p data-campaign-clock="'+level+'" data-campaign-release="'+release+'">'+date+'До этого можно готовить отдел.</p>':"")+
-   (eligible||date?"":'<p>Сначала выполни сюжетное условие выше.</p>'))+
+  (completed?'<p>✓ Допуск получен.</p>':eligible?"":'<p>Сначала выполни сюжетное условие выше.</p>')+
   '<p>'+(equipped?"✓ На месте: ":"○ Подключи: ")+P.catalog[file.equipment].title+'. '+P.purpose(file.equipment)+'</p>'+
   equipmentRows(gear)+equipmentAction(gear,file.level)+
   (completed?"":
    (active?button("Продолжить проверку","case-floor:"+file.level,"primary"):
     '<details '+(gate.team.missing?"open":"")+'><summary>Команда для проверки</summary>'+readiness(file)+'</details>'+
     button("Начать проверку","operation:"+file.id,"primary",!gate.canStart)))+'</section>'+
-  (!finished(preparation.id)&&!completed?'<section class="practice-board"><h3>Пока готовится этаж</h3>'+
-   (release!==null&&(session.canStartCampaign(preparation)||preparing||!missingStages(preparation).length)?operationCard(preparation,data.cases.active?.id):
+  (!finished(preparation.id)?'<section class="practice-board"><h3>Поручение отдела</h3>'+
+   ((session.canStartCampaign(preparation)||preparing)?operationCard(preparation,data.cases.active?.id):
     '<h4>'+preparation.title+'</h4><p>'+preparation.description+'</p><details open><summary>Подготовить сотрудников</summary>'+readiness(preparation)+'</details>')+
    button("К делам отдела","case-floor:"+file.level)+button("К команде","team:"+file.level)+'</section>':"");
 }
+function floorFunding(level){
+ const cost=session.floorFee(level),order=session.fundingOrder(level-1);
+ if(!cost)return "";
+ return '<section class="campaign-card"><h3>Бюджет на оснащение</h3><p><strong data-expansion-budget="'+level+'">'+dollars(data.budget)+'</strong> из '+dollars(cost)+
+  '. Бюджет списывается только при открытии. Пока накапливаешь, можешь выполнять заказы отдела и улучшать рабочие места.</p>'+
+  (order&&!data.cases.active?operationCard(order,null):button("К делам отдела","case-floor:"+(level-1)))+'</section>';
+}
+function fundedUnlock(level,points,ready,action){
+ const cost=session.floorFee(level);
+ return '<button class="primary" data-action="'+action+'" data-check-expansion="'+level+'" '+(ready?"":"disabled")+
+  '>Открыть за '+points+' ◆'+(cost?" и "+dollars(cost):"")+'</button>';
+}
 function unlockPanel(){
- panel("unlock","Этаж 2 · Лаборатория",'<p>Новый этаж, четыре специалиста и отдельные дела. Для доступа накопите <strong>'+P.FLOOR_COST+' ◆</strong>. Сейчас '+money(data.cases.balance)+' ◆. Закрой первые два дела отдела.</p>'+campaignSection(2)+
- button("Открыть за "+P.FLOOR_COST+" ◆","unlock-confirm","primary",!session.canUnlockLab())+button("К делам","cases"));
+ panel("unlock","Этаж 2 · Лаборатория",'<p>Новый этаж, четыре специалиста и отдельные дела. Закрой первые два дела отдела и получи допуск. Сейчас '+money(data.cases.balance)+' ◆.</p>'+campaignSection(2)+floorFunding(2)+
+ fundedUnlock(2,P.FLOOR_COST,session.canUnlockLab(),"unlock-confirm")+button("К делам","cases"));
 }
 function expertPanel(){
  const done=finished("waypoint");
  panel("unlock","Этаж 3 · Центр экспертизы",
   '<p>Здесь появятся эксперт по материалам и реставратор. В новых делах участвуют сотрудники всех трёх этажей.</p>'+
   '<ul class="unlock-list"><li>'+ (done?"✓":"○")+' Закрыть «Маршрут без отметки» в лаборатории</li><li>'+
-  (data.cases.balance>=P.EXPERT_COST?"✓":"○")+' Накопить '+P.EXPERT_COST+' ◆ (сейчас '+money(data.cases.balance)+' ◆)</li></ul>'+campaignSection(3)+
-  '<div class="actions">'+button("Открыть за "+P.EXPERT_COST+" ◆","expert-confirm","primary",!session.canUnlockExpert())+
+  (data.cases.balance>=P.EXPERT_COST?"✓":"○")+' Накопить '+P.EXPERT_COST+' ◆ (сейчас '+money(data.cases.balance)+' ◆)</li></ul>'+campaignSection(3)+floorFunding(3)+
+  '<div class="actions">'+fundedUnlock(3,P.EXPERT_COST,session.canUnlockExpert(),"expert-confirm")+
   button(data.floorUnlocked<2?"К делам":"В лабораторию",data.floorUnlocked<2?"cases":"floor:2")+'</div>');
 }
 function expansionPanel(level){
@@ -1013,14 +1010,12 @@ function expansionPanel(level){
  const condition=level===4?"Завершить операцию «Свод»":"Закрыть дело «Эстафета отделов» на 4 этаже";
  const extra=level===5?
   check(gate.senior,"Повысить координатора и логиста до II уровня")+
-  check(gate.equipment,"Поставить стол карты в пределах 3 клеток от координатора и логиста")+
-  '<li>Бюджет: <strong data-expansion-budget="'+level+'">'+dollars(data.budget)+'</strong> из '+dollars(gate.requiredBudget)+'</li>':"";
+  check(gate.equipment,"Поставить стол карты в пределах 3 клеток от координатора и логиста"):"";
  panel("unlock",level+" этаж · "+floorTitle(level),
   '<p>'+(level===4?"Координатор и логист распределяют работу между этажами.":"Дирекция открывается, когда отдел координации готов вести проекты всех пяти этажей.")+'</p>'+
   '<ul class="unlock-list">'+check(gate.done,condition)+check(gate.points,"Накопить "+gate.cost+" ◆ (сейчас "+money(data.cases.balance)+" ◆)")+
-  extra+'</ul>'+campaignSection(level)+'<div class="actions">'+
-  '<button class="primary" data-action="expansion-confirm:'+level+'" data-check-expansion="'+level+'" '+(gate.allowed?"":"disabled")+
-  '>Открыть за '+gate.cost+' ◆'+(gate.requiredBudget?" и "+dollars(gate.requiredBudget):"")+'</button>'+
+  extra+'</ul>'+campaignSection(level)+floorFunding(level)+'<div class="actions">'+
+  fundedUnlock(level,gate.cost,gate.allowed,"expansion-confirm:"+level)+
   button(level===4?"К штабу":"К делам координации",level===4?"hub:story":gate.previous?"case-floor:4":"expansion:4")+'</div>'+
   (level===5&&gate.previous?'<div class="actions">'+button("К команде отдела","team:4")+'</div>':""));
 }
@@ -1209,7 +1204,7 @@ function operationCard(file,active){
   '<p>'+file.description+'</p>'+(!complete?fundingHint(file):'')+
   (complete?"":active===file.id?button("Продолжить","case-floor:"+file.level,"primary"):
    '<details '+(file.kind==="final"?"open":"")+'><summary>Состав команды</summary>'+readiness(file)+'</details>'+
-   button(active?"Сначала закончи текущее дело":file.kind==="final"?"Начать операцию":file.kind==="practice"?"Начать практикум":file.kind==="priority"?"Начать особое дело":file.kind==="preparation"?"Взять поручение":"Взять контракт","operation:"+file.id,"primary",!!active||!ready))+'</article>';
+   button(active?"Сначала закончи текущее дело":file.kind==="final"?"Начать операцию":file.kind==="practice"?"Начать практикум":file.kind==="priority"?"Начать особое дело":file.kind==="preparation"?"Взять поручение":file.kind==="procurement"?"Взять заказ":"Взять контракт","operation:"+file.id,"primary",!!active||!ready))+'</article>';
 }
 function coordinationCard(file,active){
  const info=session.readiness(file),done=finished(file.id);
@@ -1228,12 +1223,9 @@ function coordinationCard(file,active){
 const floorAction=level=>level===2?"unlock":level===3?"expert":"expansion:"+level;
 function agendaRoute(agenda){
  if(!agenda)return "";
- const names=["Лаборатория","Экспертиза и координация","Дирекция"];
- const labels={done:"Сделано",today:"Можно сегодня",next:"Следующий визит",later:"Дальше"};
- const marker=agenda.waiting?' data-agenda-release="'+agenda.release+'"':"";
- return '<section class="campaign-route" aria-label="Маршрут филиала"'+marker+'><div class="campaign-route-heading"><strong>Три дня развития</strong><small>Этаж '+data.floorUnlocked+' из 5</small></div>'+
-  '<ol>'+agenda.route.map(({day,status})=>'<li class="route-'+status+'"><b>'+day+'</b><span>'+names[day-1]+'</span><small>'+labels[status]+'</small></li>').join("")+'</ol>'+
-  (agenda.waiting?'<p>Следующая проверка с '+campaignClock.format(agenda.release)+'. Подготовку можно делать сейчас.</p>':"")+
+ const labels={done:"Открыто",today:"В работе",later:"Дальше"};
+ return '<section class="campaign-route" aria-label="Маршрут филиала"><div class="campaign-route-heading"><strong>Развитие филиала</strong><small>Этаж '+data.floorUnlocked+' из 5</small></div>'+
+  '<ol>'+agenda.route.map(({level,status})=>'<li class="route-'+status+'"><b>'+level+'</b><span>'+floorTitle(level)+'</span><small>'+labels[status]+'</small></li>').join("")+'</ol>'+
   button("Условия "+agenda.target+" этажа",floorAction(agenda.target),"wallet-help")+'</section>';
 }
 function objectiveCard(agenda){
@@ -1253,10 +1245,8 @@ function objectiveCard(agenda){
     g.missing.length?g.missing.map(role=>staffLink({role},o.floor)).join(""):equipmentAction(g,o.floor);
    break;
   }
-  case "plan-visit":title="Подготовка завершена";line="Следующая проверка с "+campaignClock.format(o.release)+". Сейчас можно менять офис или обучать команду.";
-   action=cta("К команде","team:"+o.floor);break;
-  case "fund":title="Накопи бюджет дирекции";line="Готовая команда продолжает зарабатывать. Проверь ставки и бонусы этажей.";
-   action=cta("К бюджету","finance");break;
+  case "procurement":title=file.title;line="Заказ добавит в бюджет от "+dollars(P.caseBudget(file))+".";action=cta("Взять заказ","operation:"+file.id);break;
+  case "fund":title="Накопи бюджет на "+o.target+" этаж";line="Доход всех этажей идёт в общий бюджет. Его можно ускорить наймом, обучением и оснащением.";action=cta("Посмотреть бюджет",floorAction(o.target));break;
   case "requirements":title="Проверь оставшиеся условия";line="Доступ к отделу зависит от закрытых дел, очков и подготовки офиса.";
    action=cta("Что ещё нужно",floorAction(o.target));break;
   case "starter":title="Найми первого сотрудника";line="Стол приносит бюджет каждую секунду. Назначай сотрудника на этапы, чтобы он получал опыт.";action=cta("Выбрать рабочее место","hire-floor:1");break;
@@ -1531,6 +1521,8 @@ function casesPanel(){
  if(!ledger.active&&level<5){
   const next=session.campaignGate(level+1,now),f=C.preparations[level-1];
   if(session.canStartCampaign(f,now)&&!finished(f.id))body+=operationCard(f,null);
+  const order=session.fundingOrder(level);
+  if(order)body+=operationCard(order,null);
   if(next&&level>1)body+=button("Подготовка "+(level+1)+" этажа",level===2?"expert":"expansion:"+(level+1),"wallet-help");
  }
  if(data.floorUnlocked===1&&!ledger.active)body+=button("Этаж 2 · "+P.FLOOR_COST+" ◆","unlock");
@@ -1550,7 +1542,7 @@ document.addEventListener("click",event=>{
   case "progress-guide":return progressGuide();
   case "progress-task":{
    const file=C.resolveFile(arg);
-   if(!file||!["certification","preparation"].includes(file.kind))return;
+   if(!file||!["certification","preparation","procurement"].includes(file.kind))return;
    if(!session.canStartCampaign(file))return hub("story");
    return panel("progress-task",file.title,'<p>'+file.description+'</p>'+fundingHint(file)+readiness(file)+button(file.kind==="certification"?"Начать проверку":"Взять поручение","operation:"+file.id,"primary"));
   }
@@ -1624,7 +1616,7 @@ document.addEventListener("click",event=>{
   case "operation":{
    const file=C.resolveFile(arg);
    if(!file?.kind||missingStages(file).length)return hub(file?.kind==="coordination"?"weekly":undefined);
-   if(["certification","preparation"].includes(file.kind)&&!session.canStartCampaign(file))return;
+   if(["certification","preparation","procurement"].includes(file.kind)&&!session.canStartCampaign(file))return;
    const result=C.startOperation(data.cases,arg);
    if(!result.ok){toast("Это задание уже недоступно.");return hub();}
    if(save(data.floor,result.state)){changeScene(true,file.level);casesPanel();}

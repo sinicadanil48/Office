@@ -1,6 +1,6 @@
 "use strict";
 // Drive the same offline session commands as the game; skip only human input time.
-// Calendar rollover is tracked separately and never adds wages.
+// Compare an uninterrupted typical run with 40-minute play sessions; pauses never add wages.
 const assert=require("node:assert/strict");
 global.window=global;
 require("../GridSystem");require("../economy-config");require("../dev/investigation/plan");
@@ -9,10 +9,14 @@ const P=global.BranchPlan,day=86400000,week=7*day;
 const started=Date.UTC(2026,11,21,0,1),store=new Map();
 const reopen=()=>P.open({getItem:k=>store.get(k)??null,setItem:(k,v)=>store.set(k,v)},legacy,false,{campaign:true,market:true});
 let s=reopen();const C=s.caseEngine;
-let now=started,workMs=0,wageMs=0,courseMs=0,calendarDays=0,trained=0;
+const strategy=process.argv[2]||"balanced";
+const sessionMinutes=Number(process.argv[3]||40),sessionMs=sessionMinutes*60_000;
+assert.ok(["balanced","income","quality"].includes(strategy)&&Number.isFinite(sessionMs)&&sessionMs>=60_000);
+let now=started,workMs=0,wageMs=0,courseMs=0,calendarDays=0,trained=0,orders=0;
+const progressFundings=[];
 const points=()=>s.data.cases.balance;
 const marks={},funding=[];
-function mark(name){marks[name]={activeSeconds:Math.round(workMs/1000),elapsedHours:+((now-started)/3600000).toFixed(3),calendarDays,coins:s.data.budget,points:points()};}
+function mark(name){marks[name]={activeSeconds:Math.round(workMs/1000),elapsedHours:+((now-started)/3600000).toFixed(3),calendarDays,visits:Math.max(1,Math.ceil(workMs/sessionMs)),orders,coins:s.data.budget,points:points()};}
 function advance(ms,bucket){
  for(let left=ms;left>0;left-=2000)s.accrue(Math.min(2000,left)/1000);
  now+=ms;workMs+=ms;
@@ -82,44 +86,44 @@ function run(file,quality="basic"){
  return receipt.receipt;
 }
 function certify(level,workers){
- const old=s.campaignGate(level,now);
- const {file,preparation}=old;
- assert.equal(old.completed,false);
+ const {file,preparation,completed}=s.campaignGate(level,now);
+ assert.equal(completed,false);
  const route=s.campaignAgenda(now);
- assert.equal(route.target,level);assert.equal(route.day,({2:1,3:2,4:2,5:3})[level]);
- assert.equal(route.route[route.day-1].status,now<old.release?"next":"today");
+ assert.equal(route.target,level);
+ assert.equal(route.route.find(d=>d.level===level).status,"today");
  assert.notEqual(route.action.kind,"open-floor");
 
- const open=(at)=>level===2?s.unlockFloor(at):level===3?s.unlockExpert(at):s.unlockExpansion(level,at);
- assert.equal(open(now),false,"balance alone cannot open a floor "+level);
- // The player can earn a department allocation with the existing team before
- // paying for the higher-quality review staff and desk upgrades.
- if(now<old.release&&s.canStartCampaign(preparation,now))assert.equal(s.campaignAgenda(now).action.kind,"errand");
+ const open=()=>level===2?s.unlockFloor():level===3?s.unlockExpert():s.unlockExpansion(level);
+ assert.equal(open(),false,"balance alone cannot open a floor "+level);
  run(preparation);
  for(const type of workers)add(type,file.level);
  const kit=file.equipment;
  add(kit,file.level);
  assert.equal(s.campaignGate(level,now).equipped,true,kit);
- if(now<old.release){
-  const current=s.campaignAgenda(now);
-  assert.ok(["plan-visit","case","priority","weekly","practice"].includes(current.action.kind),current.action.kind);
-  assert.equal(current.route[current.day-1].status,"next");
-  assert.notEqual(s.campaignAgenda(old.release-1).action.kind,"certification");
-  assert.equal(s.campaignAgenda(old.release).action.kind,"certification");
-  const income=s.data.budget;
-  assert.equal(C.startOperation(s.data.cases,file.id,old.release-1).ok,false);
-  assert.equal(s.canStartCampaign(file,old.release-1),false);
-  now=old.release;s=reopen();
-  assert.equal(s.data.budget,income,"overnight is not simulated wage");
-  assert.equal(open(now),false,"waiting alone cannot open a floor");
- }
  assert.ok(s.canStartCampaign(file,now),"cert ready "+level);
  assert.equal(s.campaignAgenda(now).action.kind,"certification");
  run(file,"high");s=reopen();
  assert.equal(s.campaignGate(level,now).completed,true);
- assert.equal(s.campaignAgenda(now).action.kind,"open-floor");
  assert.equal(C.startOperation(s.data.cases,file.id,now).ok,false,"certificate is one time");
- assert.ok(open(now),"open floor "+level);s=reopen();
+ const fee=s.floorFee(level),source=level-1;
+ // Standard runs fund construction by completing supply orders. A passive run
+ // can reach the same goal by income alone; no order is compulsory.
+ if(s.data.budget<fee)assert.equal(open(),false,"actual shortage blocks spending");
+ while(strategy!=="income"&&s.data.budget<fee){
+  const next=s.fundingOrder(source);
+  if(!next)break;
+  const before=s.data.budget;
+  run(next,strategy==="quality"?"high":"basic");orders++;
+  assert.ok(s.data.budget>before);
+  s=reopen();
+ }
+ afford(fee);
+ const before=s.data.budget;
+ assert.equal(s.campaignAgenda(now).action.kind,"open-floor");
+ assert.ok(open(),"open floor "+level);s=reopen();
+ assert.equal(s.data.budget,before-fee,"charge exactly once");
+ assert.equal(open(),false,"cannot charge again");
+ progressFundings.push({floor:level,fee,cumulativeOrders:orders,cumulativeSeconds:Math.round(workMs/1000)});
  assert.equal(s.data.floorUnlocked,level);
 }
 function upgrade(id){
@@ -156,10 +160,10 @@ if(s.expansionReadiness){
   add("ops_logistics",4);
   add("branch_map",4);
  }
- afford(gate.requiredBudget);
+
 }
 certify(5,["ops_dispatch","ops_logistics"]);mark("floor5");
-assert.ok(marks.floor5.elapsedHours>=48&&marks.floor5.elapsedHours<49);
+assert.ok(marks.floor5.elapsedHours<8,"one sitting is allowed");
 assert.equal(s.campaignAgenda(now),null);
 for(const file of C.EXPANSION.filter(f=>f.level===5))run(file);
 mark("summit");
@@ -186,4 +190,4 @@ assert.equal(P.distinction(s.data.cases).n>=12,true);
 assert.equal(s.data.cases.upgrades.length,Object.keys(P.upgradesCatalog).length);
 assert.ok(C.priorityFiles.every(f=>s.data.cases.completed.some(r=>r.id===f.id)));
 mark("allPermanent");
-console.log(JSON.stringify({marks,trainingSessions:trained,budgetWaitSeconds:Math.round(wageMs/1000),courseWaitSeconds:Math.round(courseMs/1000),funding,rank:P.distinction(s.data.cases).title},null,2));
+console.log(JSON.stringify({strategy,sessionMinutes,marks,progressFundings,trainingSessions:trained,budgetWaitSeconds:Math.round(wageMs/1000),courseWaitSeconds:Math.round(courseMs/1000),funding,rank:P.distinction(s.data.cases).title},null,2));

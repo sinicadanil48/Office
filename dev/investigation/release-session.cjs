@@ -149,7 +149,7 @@ function createReleaseRules(P,legacy){
   else if(action==="start"){
    const file=C.resolveFile(c.fileId);
    if(file?.level!==c.floor)return fail("case-unavailable");
-   if(file.kind&&(s.readiness(file).missing||(["certification","preparation"].includes(file.kind)&&!s.canStartCampaign(file,now))))
+   if(file.kind&&(s.readiness(file).missing||(["certification","preparation","procurement"].includes(file.kind)&&!s.canStartCampaign(file,now))))
     return fail("case-team-or-equipment");
    if(!file.kind&&c.floor>1&&P.income(s.data.floor.layout)===0)return fail("no-staff");
    const r=file.kind?C.startOperation(s.data.cases,c.fileId,now):C.startCase(s.data.cases,c.fileId,now,c.floor);

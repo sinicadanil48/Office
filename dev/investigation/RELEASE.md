@@ -88,3 +88,12 @@ bundle against production merely because isolation is unavailable.
 ## Stage D: workplace economics (shared rules)
 
 Both the standalone preview and the server command runtime explicitly enable the market rules. The default engine option keeps legacy fixture prices; no old game saving is rewritten. Base return periods are 3:30–5:30 on floor 1, then approximately 6, 7:30, 10 and 12 minutes. One-off case budgets help finance new staff through activity; the fastest rehearsed route has no single payroll-only funding gap above 90 seconds. Server starter rent/value is zero; paid staff resale uses the original purchase cost, and historical desks keep their legacy basis. Normal gross wages, point payouts, course prices and the calendar progression gates remain unchanged.
+
+## Construction pacing: no calendar gate
+
+Normal campaign starts each certification as soon as the team, equipment and story are ready.
+Construction charges a published budget fee and case points atomically. Prior unlocked floors,
+old invoices, wages and balances are preserved; the new fee only applies to the next unlock.
+Optional progression orders pay case points and budget, require a completed preparation and a
+qualified team, and advance by completed order, not by date. They are unavailable in demo.
+The release reducer and the private playtest use the same pricing logic.

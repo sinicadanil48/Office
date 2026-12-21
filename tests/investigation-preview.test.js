@@ -2134,20 +2134,26 @@ test("The director gate locates a working map rather than an identical distant c
  assert.equal(P.equipmentStatus(items.slice(0,3)).find(o=>o.id==="branch_map").item.id,3);
 });
 
-test("standard preview campaign requires active certificates on days one, two and three; the full route survives reloads",()=>{
- const {execFileSync}=require("node:child_process");
- const report=JSON.parse(execFileSync(process.execPath,[require.resolve("../scripts/simulate-investigation-progression.cjs")],{encoding:"utf8"}));
- assert.ok(report.marks.floor2.elapsedHours<1);
- assert.ok(report.marks.floor3.elapsedHours>=24&&report.marks.floor4.elapsedHours<25);
- assert.ok(report.marks.floor5.elapsedHours>=48&&report.marks.floor5.elapsedHours<49);
+test("the campaign has no calendar locks, exact building debits and a two-to-three-visit active route",()=>{
+ const {execFileSync}=require("node:child_process"),bin=require.resolve("../scripts/simulate-investigation-progression.cjs");
+ const simulate=(...args)=>JSON.parse(execFileSync(process.execPath,[bin,...args],{encoding:"utf8"}));
+ const report=simulate(),focused=simulate("quality","50"),income=simulate("income");
+ assert.ok(report.marks.floor2.activeSeconds<1200);
+ assert.ok(report.marks.floor5.elapsedHours<2);
+ assert.equal(report.marks.summit.visits,3);
+ assert.equal(focused.marks.summit.visits,2);
  assert.equal(report.marks.allPermanent.calendarDays,14);
- assert.ok(report.budgetWaitSeconds<=180);
- assert.ok(report.funding.every(f=>f.seconds<=90));
+ assert.ok(report.marks.summit.activeSeconds<income.marks.summit.activeSeconds*.85);
+ assert.ok(report.budgetWaitSeconds<income.budgetWaitSeconds*.10);
+ assert.ok(report.funding.every(f=>f.seconds<=180));
+ assert.deepEqual(report.progressFundings.map(f=>f.fee),[1450000,8500000,22000000,52000000]);
  const script=fs.readFileSync(require.resolve("../dev/investigation/preview"),"utf8");
  assert.match(script,/P\.open\(storage,OfficeInvestigation,demo,\{campaign:true,market:true\}\)/);
- const demo=P.open(null,cases,true,{campaign:true});
+ assert.doesNotMatch(script,/Можно сегодня|Следующий визит|Три дня развития/);
+ const demo=P.open(null,cases,true,{campaign:true,market:true});
  assert.equal(demo.data.floorUnlocked,5);
  assert.equal(demo.campaignGate(5),null);
+ assert.equal(demo.fundingOrder(2),null);
 });
 
 test("the private branch consistently labels cash in dollars, keeping case points separate",()=>{

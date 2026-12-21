@@ -58,7 +58,7 @@ test("zero-budget admission, invalid commands, separate owners, bounded income, 
  pay.view.floors[0].layout.pop();assert.equal(a.record.game.floors[0].layout.length,1);
  a.reload();assert.equal(a.record.game.budget,5250);assert.equal(b.record.game.budget,0);
 });
-test("ordinary branch commands can earn, build, train and progress through all five floors with server time",()=>{
+test("ordinary branch commands fund all five floors with server wages, supply orders and no calendar gate",()=>{
  const p=player("campaign"),C=P.caseEngine??P.open(null,legacy).caseEngine,done=()=>p.record.game.cases.completed.map(x=>x.id);
  const sync=ms=>{p.wait(ms);assert.ok(p.send("sync").ok);};
  const afford=price=>{
@@ -108,15 +108,25 @@ test("ordinary branch commands can earn, build, train and progress through all f
    if(rank>1)train(review.level,item,rank);
   }
   add(review.equipment,review.level);
-  const date=C.campaignRelease(p.record.game.cases,review,p.now).release;
-  if(date>p.now){
-   const early=p.send("start",{floor:review.level,fileId:review.id});
-   assert.equal(early.ok,false);
-   p.wait(date-p.now);
-  }
+  assert.equal(C.campaignRelease(p.record.game.cases,review,p.now).eligible,true);
+  const prep=C.preparations[floor-2],orderId="procurement-"+(floor-1)+"-1";
+  assert.equal(p.send("start",{floor:review.level,fileId:orderId}).ok,false);
+  run(prep);
+  const order=C.procurement(p.record.game.cases,review.level);
+  assert.equal(order.id,orderId);
+  assert.equal(p.send("start",{floor:review.level,fileId:orderId.replace(/-1$/,"-2")}).ok,false);
+  const prior=p.record.game.budget;
+  run(order);
+  assert.ok(p.record.game.budget>=prior+P.caseBudget(order));
+  assert.equal(p.send("start",{floor:review.level,fileId:orderId}).ok,false);
   run(review,"last");
-  if(floor===5)afford(4_000_000);
+  const fees={2:1450000,3:8500000,4:22000000,5:52000000};
+  afford(fees[floor]);
+  const budget=p.record.game.budget;
   assert.ok(p.send("unlock",{floor}).ok,"unlock "+floor);
+  assert.equal(p.record.game.budget,budget-fees[floor]);
+  assert.equal(p.send("unlock",{floor}).ok,false);
+  assert.equal(p.record.game.budget,budget-fees[floor]);
   p.reload();
   assert.equal(p.send("sync").view.unlockedFloors,floor);
  }
@@ -133,7 +143,7 @@ test("ordinary branch commands can earn, build, train and progress through all f
  unlock(4,[["expert_restore",1]]);
  for(const f of C.EXPANSION.filter(f=>f.level===4))run(f);
  unlock(5,[["ops_dispatch",2],["ops_logistics",2]]);
- assert.ok(p.now>=p.record.game.cases.completed[0].finishedAt+2*day);
+ assert.ok(p.now<p.record.game.cases.completed[0].finishedAt+day,"no calendar gate");
  for(const f of C.EXPANSION.filter(f=>f.level===5))run(f);
  assert.ok(done().includes("director-summit"));
  const beforeSale=p.record.game.budget;
