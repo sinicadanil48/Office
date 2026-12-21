@@ -153,7 +153,9 @@ function hud(){
    (focus==="home"?"":'<div class="city-hub">'+button("Открыть штаб филиала","hub","wallet-help")+'</div>');
  }else if(draft){
   const valid=P.change(data.floor,draft);
-  footer.innerHTML='<p><strong>'+P.catalog[draft.type].title+'</strong> · '+(valid?"Выберите клетку":"Нет места или прохода")+'</p><div class="actions">'+
+  const compare=valid&&!P.catalog[draft.type]?.role?P.layoutBonus(valid.layout).bonus-P.layoutBonus(data.floor.layout).bonus:0;
+  const layoutHint=compare?' · '+(compare>0?'+':'')+compare+' п.п. к доходу от планировки':'';
+  footer.innerHTML='<p><strong>'+P.catalog[draft.type].title+'</strong> · '+(valid?"Выберите клетку"+layoutHint:"Нет места или прохода")+'</p><div class="actions">'+
    button("Отмена","cancel")+button("↻ Поворот","rotate")+button(draft.id?"Перенести":"Поставить","confirm","primary",!valid)+'</div>';
   room.mark(draft,!!valid);
  }else{
@@ -161,7 +163,7 @@ function hud(){
    '<div class="branch-wallet"><div class="wallet-card">'+rubleIcon+'<div><span>На стройку</span><strong data-branch-budget>'+(isDemo()?"Бесплатно":money(buildBudget())+' ₽')+'</strong><small>'+(isDemo()?"Тест без списаний":'+'+money(payroll())+' ₽/с')+'</small></div></div>'+
    '<button class="wallet-card wallet-cases" data-action="cases" aria-label="Дела и очки">'+pointIcon+
    '<div><span>Очки дел</span><strong>'+money(data.cases.balance)+' ◆</strong><small>Открыть дела ›</small></div></button></div>'+
-   '<div class="branch-payroll"><span>'+ (isDemo()?"Демо · сохранение отдельно":'Доход этажа <b>+'+money(floorIncome(data.floor))+' ₽/с</b>')+'</span>'+button("Команда","team:"+floorLevel(),"wallet-help")+button("Штаб филиала","hub","wallet-help")+'</div>'+
+   '<div class="branch-payroll"><span>'+ (isDemo()?"Демо · сохранение отдельно":'Доход этажа <b>+'+money(floorIncome(data.floor))+' ₽/с</b>')+'</span>'+button("Бонусы","layout:"+floorLevel(),"wallet-help")+button("Команда","team:"+floorLevel(),"wallet-help")+button("Штаб филиала","hub","wallet-help")+'</div>'+
    '<div class="actions branch-floors">'+button("1 · Отдел","floor:1",floorLevel()===1?"current-floor":"",floorLevel()===1)+
    (data.floorUnlocked>=2?button("2 · Лаборатория","floor:2",floorLevel()===2?"current-floor":"",floorLevel()===2):button("2 · Открыть","unlock"))+
    (data.floorUnlocked>=3?button("3 · Экспертиза","floor:3",floorLevel()===3?"current-floor":"",floorLevel()===3):button("3 · Закрыт","expert","locked-floor"))+'</div>'+
@@ -342,11 +344,11 @@ function shop(category=buildCategory){
   return '<button class="build-card" data-action="buy:'+type+'" data-price="'+price+'" '+(price>budget?"disabled":"")+'>'+
    '<span class="build-thumb tone-'+i+'">'+buildIcons[category]+'<small>'+b.w*2+'×'+b.h*2+'</small></span>'+
    '<strong>'+item.title+'</strong><span class="build-price">'+(isDemo()?"Бесплатно":money(price)+' ₽')+'</span>'+
-   (item.income?'<em>+'+money(item.income)+' ₽/с</em>':'')+'</button>';
+   (item.income?'<em>+'+money(item.income)+' ₽/с</em>':'<em>Для бонуса планировки</em>')+'</button>';
  }).join("");
  panel("shop",'Строить <small>ЭТАЖ '+level+'</small>','<div class="build-tabs" aria-label="Категории строительства">'+tabs+'</div>'+
  '<div class="build-rail" aria-label="Объекты строительства">'+cards+'</div><div class="build-hint">'+rubleIcon+
- '<strong data-branch-budget>'+(isDemo()?'Бесплатно':money(budget)+' ₽')+'</strong><span>'+(category==="jobs"?"Стол сразу добавляет сотрудника":"Платите из строительного бюджета")+'</span></div>');
+ '<strong data-branch-budget>'+(isDemo()?'Бесплатно':money(budget)+' ₽')+'</strong><span>'+(category==="jobs"?"Стол сразу добавляет сотрудника":"Платите из строительного бюджета")+'</span></div>'+(category==="jobs"?"":button("Как работают бонусы","layout:"+level,"wallet-help")));
 }
 function upgradesPanel(){
  const ledger=data.cases;
@@ -365,6 +367,21 @@ function demoPanel(){
  panel("demo","Деморежим",'<p>Все три этажа сразу открыты. Строительство и улучшения бесплатны, а этапы дел проходят без ожидания. Рабочие места и проходы работают по обычным правилам.</p>'+
  '<p>У демо отдельное сохранение в этом браузере. Обычный прогресс и основная игра не меняются.</p>'+
  button("Включить демо","demo-confirm","primary")+button("Не сейчас","close"));
+}
+function layoutPanel(level){
+ if(level<1||level>data.floorUnlocked)level=floorLevel();
+ const floor=data.floors[level-1],stats=P.layoutBonus(floor.layout);
+ const base=P.baseIncome(floor.layout,data.cases),total=floorIncome(floor);
+ const tabs=[1,2,3].map(n=>'<button data-action="layout:'+n+'" aria-pressed="'+(level===n)+'" '+(n>data.floorUnlocked?"disabled":"")+'>'+n+' этаж</button>').join("");
+ const combo=(on,percent,title,rule,category)=>'<article class="campaign-card"><div class="campaign-card-heading"><h3>'+title+
+  '</h3><span>'+(on?'Активно · ':'')+'+'+percent+'%</span></div><p>'+rule+'</p>'+
+  button(category==="comfort"?"К диванам и растениям":"К технике","layout-buy:"+level+"-"+category,"wallet-help")+'</article>';
+ panel("layout","Бонусы планировки",'<nav class="campaign-tabs" aria-label="Этажи">'+tabs+'</nav>'+
+  '<div class="team-intro"><strong>'+(isDemo()?'Тестовый расчёт · ':'')+'+'+stats.bonus+'% к доходу этажа</strong>'+
+  '<small>'+money(base)+' ₽/с без планировки · '+money(total)+' ₽/с с планировкой</small></div>'+
+  combo(stats.lounge,6,"Зона отдыха","Поставь диван и пальму так, чтобы между их краями было не больше двух клеток сетки.","comfort")+
+  combo(stats.network,4,"Рабочая сеть","У сервера должны быть два рабочих места разных специальностей, каждое не дальше трёх клеток от его края.","utility")+
+  '<p>Каждый бонус действует один раз на этаже. Вместе они дают максимум +10%. Очки дел и условия открытия этажей не меняются.</p>');
 }
 function walletPanel(){
  if(isDemo())return panel("wallet","Демо без списаний",'<p>Рубли не нужны для строительства. Очки выдаются за дела, но не списываются за улучшения. Доход в рублях в демо не начисляется.</p>'+button("К улучшениям","upgrades","primary"));
@@ -517,7 +534,7 @@ function hub(tab=hubView){
   body+=final||C.finaleAvailable(ledger)?operationCard(C.finale,active?.id):
    '<article class="campaign-card locked"><h3>Операция «Свод»</h3><p>Закрой все дела трёх отделов: '+progress+' из '+total+'.</p></article>';
  }
- panel("hub","Штаб филиала",body+'<div class="perf-link">'+button("Диагностика 3D","performance","wallet-help")+'</div>');
+ panel("hub","Штаб филиала",body+'<div class="perf-link">'+button("Бонусы планировки","layout:"+floorLevel(),"wallet-help")+button("Диагностика 3D","performance","wallet-help")+'</div>');
 }
 function cancelPerformance(){
  if(!perfRun)return;
@@ -687,6 +704,12 @@ document.addEventListener("click",event=>{
   case "shop":return shop();
   case "category":return shop(arg);
   case "wallet":return walletPanel();
+  case "layout":return layoutPanel(+arg||floorLevel());
+  case "layout-buy":{
+   const [level,category]=arg.split("-");
+   if(!["comfort","utility"].includes(category)||+level>data.floorUnlocked)return;
+   changeScene(true,+level);return shop(category);
+  }
   case "buy":return edit({type:arg,x:2,y:1.5,rot:0});
   case "cancel":return finish();
   case "move":case "sell":mode=name;return hud();

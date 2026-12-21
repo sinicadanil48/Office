@@ -46,7 +46,23 @@
   return n>=12?{title:"Флагманский филиал",n,bonus:20,next:0}:n>=6?{title:"Опорный филиал",n,bonus:16,next:12}:
    n>=3?{title:"Опытный филиал",n,bonus:13,next:6}:{title:"Самостоятельный филиал",n,bonus:10,next:3};
  }
- const adjustedIncome=(layout,ledger)=>Math.round(income(layout)*(ledger?.upgrades?.includes("logistics")?115:100)*(100+distinction(ledger).bonus)*(ledger?.upgrades?.includes("commissions")?115:100)/1000000);
+ const layoutCache=new WeakMap(),MAX_LAYOUT_BONUS=10;
+ // Distance between occupied rectangles, in grid cells. Touching edges have zero gap.
+ const gap=(a,b)=>2*(Math.max(0,a.x-b.x-b.w,b.x-a.x-a.w)+Math.max(0,a.y-b.y-b.h,b.y-a.y-a.h));
+ function layoutBonus(layout){
+  const cached=layoutCache.get(layout);
+  if(cached)return cached;
+  const located=layout.map(item=>({item,box:bounds(item),role:catalog[item.type]?.role}));
+  const staff=located.filter(x=>x.role),palms=located.filter(x=>x.item.type==="plant_palm");
+  const lounge=located.some(x=>x.item.type==="lounge_sofa"&&palms.some(p=>gap(x.box,p.box)<=2));
+  const network=located.some(x=>x.item.type==="server"&&
+   new Set(staff.filter(w=>gap(x.box,w.box)<=3).map(w=>w.role)).size>=2);
+  const result=Object.freeze({lounge,network,bonus:Math.min(MAX_LAYOUT_BONUS,(lounge?6:0)+(network?4:0))});
+  layoutCache.set(layout,result);return result;
+ }
+ const baseFactor=ledger=>(ledger?.upgrades?.includes("logistics")?115:100)*(100+distinction(ledger).bonus)*(ledger?.upgrades?.includes("commissions")?115:100);
+ const baseIncome=(layout,ledger)=>Math.round(income(layout)*baseFactor(ledger)/1000000);
+ const adjustedIncome=(layout,ledger)=>Math.round(income(layout)*baseFactor(ledger)*(100+layoutBonus(layout).bonus)/100000000);
  const DAY=86400000,WEEK=604800000,weekSlot=ts=>Math.floor((ts+259200000)/WEEK),daySlot=ts=>Math.floor(ts/DAY);
  const plan=(layout,budget,serial,level=1,demo=false)=>({layout,budget,serial,level,...(demo?{demo:true}:{})});
  // The original floor is ten by eight half-cells. Never let BFS use the two
@@ -445,5 +461,5 @@
    write({...saved,budget:data.budget+credit,carry:amount%1},false);return credit;
   }};
  }
- root.BranchPlan={catalog,grid,door,cost,initial,change,check,open,bounds,key,demoKey,model,income,payroll,grades,tier,xp,promotionCost,nameFor,adjustedIncome,distinction,upgradesCatalog,FLOOR_COST,TERMINAL_COST,EXPERT_COST,get caseEngine(){return caseEngine;}};
+ root.BranchPlan={catalog,grid,door,cost,initial,change,check,open,bounds,key,demoKey,model,income,payroll,grades,tier,xp,promotionCost,nameFor,baseIncome,adjustedIncome,layoutBonus,distinction,upgradesCatalog,FLOOR_COST,TERMINAL_COST,EXPERT_COST,get caseEngine(){return caseEngine;}};
 })(globalThis);

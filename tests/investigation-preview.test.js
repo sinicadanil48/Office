@@ -669,3 +669,53 @@ test("Assignment marker is attached only to selected staff, removed on completio
  assert.notEqual(room.workers[0],first);
  assert.equal(room.workers[0].group.getObjectByName("Assigned to case"),undefined);
 });
+
+test("Layout combinations grant a bounded floor-local bonus and update on move or sale",()=>{
+ const s=P.open(null,cases),C=s.caseEngine;
+ let plan=s.data.floor;
+ function place(type,predicate=()=>true){
+  for(let x=0;x<5;x+=.5)for(let y=0;y<4;y+=.5){
+   const next=P.change(plan,buy(type,x,y));
+   if(next&&predicate(next)){plan=next;return;}
+  }
+  assert.fail(type);
+ }
+ place("sysadmin");
+ place("security");
+ assert.equal(P.adjustedIncome(plan.layout,s.data.cases),850);
+ place("server",p=>P.layoutBonus(p.layout).network);
+ assert.equal(P.layoutBonus(plan.layout).bonus,4);
+ place("lounge_sofa");
+ place("plant_palm",p=>P.layoutBonus(p.layout).lounge);
+ assert.deepEqual(P.layoutBonus(plan.layout),{lounge:true,network:true,bonus:10});
+ assert.equal(P.adjustedIncome(plan.layout,s.data.cases),935);
+ const palm=plan.layout.find(o=>o.type==="plant_palm");
+ let moved;
+ for(let x=0;x<5&&!moved;x+=.5)for(let y=0;y<4&&!moved;y+=.5){
+  const next=P.change(plan,{action:"move",id:palm.id,x,y,rot:0});
+  if(next&&!P.layoutBonus(next.layout).lounge)moved=next;
+ }
+ const sold=P.change(plan,{action:"sell",id:palm.id});
+ assert.ok(moved);
+ for(const changed of [moved,sold]){
+  assert.deepEqual(P.layoutBonus(changed.layout),{lounge:false,network:true,bonus:4});
+  assert.equal(P.adjustedIncome(changed.layout,s.data.cases),884);
+ }
+ assert.equal(s.save(plan),true);
+ assert.equal(s.accrue(1),935);
+ assert.equal(s.data.cases.balance,0);
+ assert.equal(s.unlockFloor(),false);
+ const secondFloor=s.data.floors[1];
+ assert.equal(P.layoutBonus(secondFloor.layout).bonus,0);
+ assert.equal(P.adjustedIncome(secondFloor.layout,C.normalizeState(s.data.cases)),0);
+});
+
+test("Duplicates of the same role do not qualify for the network; multiple sets cannot multiply the bonus",()=>{
+ const rects=[{type:"sysadmin",x:1,y:0,rot:0},{type:"sysadmin",x:1,y:1,rot:0},
+  {type:"server",x:2,y:0,rot:0},{type:"lounge_sofa",x:1,y:3,rot:0},{type:"plant_palm",x:3,y:3,rot:0}];
+ assert.equal(P.layoutBonus(rects).network,false);
+ assert.equal(P.layoutBonus(rects).lounge,true);
+ const variants=[...rects,{...rects[1],type:"security"},{...rects[2],x:2.5},{...rects[3],x:1.5},{...rects[4],x:3.5}];
+ assert.equal(P.layoutBonus(variants).network,true);
+ assert.equal(P.layoutBonus(variants).bonus,10);
+});
