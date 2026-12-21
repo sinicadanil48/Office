@@ -686,7 +686,7 @@
    group.scale.set(sx,1,sz);group.position.set(ox,0,oz);
   }
   const workers=[],agents=new Map(),fixtures=new Map();
-  let displayed=null,lastLayout=null,contacts=[],contactKey="",ghost=null,ghostTile=null;
+  let displayed=null,lastLayout=null,contacts=[],contactKey="",ghost=null,ghostTile=null,obstructionOutline=null;
   function disposeTree(rootNode){
    rootNode.traverse(m=>{if(m.isMesh||m.isLine){m.geometry.dispose();m.material.map?.dispose();m.material.dispose();if(m.isInstancedMesh)m.dispose();}});
   }
@@ -779,12 +779,34 @@
    }
    return changed;
   }
-  function mark(o,valid){
+  function markObstruction(cells){
+   if(!cells?.length){if(obstructionOutline)obstructionOutline.visible=false;return;}
+   if(!obstructionOutline){
+    const geometry=new T.BufferGeometry();
+    geometry.setAttribute("position",new T.BufferAttribute(new Float32Array(80*24),3).setUsage(T.DynamicDrawUsage));
+    obstructionOutline=new T.LineSegments(geometry,new T.LineBasicMaterial({color:0xffd18b,depthTest:false,depthWrite:false}));
+    obstructionOutline.name="Placement obstruction";obstructionOutline.frustumCulled=false;obstructionOutline.renderOrder=7;
+    preview.add(obstructionOutline);
+   }
+   const positions=obstructionOutline.geometry.attributes.position;
+   let vertex=0;
+   for(const {x,z} of cells){
+    const l=x-5+.08,r=l+.84,t=z-4+.08,b=t+.84,y=.235;
+    positions.setXYZ(vertex++,l,y,t);positions.setXYZ(vertex++,r,y,t);
+    positions.setXYZ(vertex++,r,y,t);positions.setXYZ(vertex++,r,y,b);
+    positions.setXYZ(vertex++,r,y,b);positions.setXYZ(vertex++,l,y,b);
+    positions.setXYZ(vertex++,l,y,b);positions.setXYZ(vertex++,l,y,t);
+   }
+   positions.needsUpdate=true;
+   obstructionOutline.geometry.setDrawRange(0,vertex);obstructionOutline.visible=true;
+  }
+  function mark(o,valid,cells){
    for(const child of items.children)child.visible=!o?.id||child.userData.item?.id!==o.id;
    if(!o){
     if(ghost)release(preview,ghost);
     if(ghostTile)release(preview,ghostTile);
-    ghost=ghostTile=null;return;
+    if(obstructionOutline)release(preview,obstructionOutline);
+    obstructionOutline=ghost=ghostTile=null;return;
    }
    if(ghost?.userData.item.type!==o.type){
     if(ghost)release(preview,ghost);
@@ -799,6 +821,7 @@
    }
    ghostTile.material.color.setHex(tint);
    ghostTile.scale.set(b.w*2-.04,b.h*2-.04,1);ghostTile.position.set(at.x,.198,at.z);
+   markObstruction(cells);
   }
   return {scene,camera,fit,items,rebuild,mark,workers,displayAssignments,showLayoutLinks};
  }

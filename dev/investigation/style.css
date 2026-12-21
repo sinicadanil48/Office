@@ -331,3 +331,5 @@ body[data-office-floor="2"] #sky canvas,body[data-office-floor="3"] #sky canvas{
 .coach-list p,.coach-list li>small{font-size:11px;margin:4px 0;color:#d0e3ef}
 .coach-list li>small{display:block;color:#ffdc91;letter-spacing:0;text-transform:none}
 .coach-list button{min-height:36px;margin-top:3px}
+
+.flat-cell.flat-obstruction{outline:2px solid #ffd18b;outline-offset:-3px}

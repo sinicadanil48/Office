@@ -1676,3 +1676,45 @@ test("The first-floor shortcut follows hire, field case and lab unlock without f
  assert.equal(s.data.budget,145000);assert.equal(s.entryObjective(),null);
  assert.equal(s.nextObjective(t).file.level,1,"other field cases remain available");
 });
+
+test("Build diagnostics distinguish collisions, door and desk routes without changing legal placements or balances",()=>{
+ const layout=[buy("ops_dispatch",3,1),...Array.from({length:3},(_,y)=>buy("server",1.5,y))].reduce(P.change,{...P.initial(),budget:1e6,level:4});
+ const before=JSON.stringify(layout);
+ assert.equal(P.inspectChange(layout,buy("plant_palm",3,1)).issue.code,"occupied");
+ assert.deepEqual(P.inspectChange(layout,buy("plant_palm",0,2.5)).issue.cells,[{x:0,z:5}]);
+ assert.equal(P.inspectChange(layout,buy("plant_palm",0,2.5)).issue.code,"door");
+ assert.equal(P.inspectChange(layout,buy("plant_palm",3,2)).issue.code,"reserved");
+ const closure=buy("server",1.5,3);
+ const issue=P.inspectChange(layout,closure).issue;
+ assert.equal(issue.code,"route");
+ assert.equal(issue.item.type,"ops_dispatch");
+ assert.deepEqual(issue.cells.map(p=>[p.x,p.z]),[[6,4],[7,4]]);
+ assert.equal(P.change(layout,closure),null);
+ assert.equal(P.inspectChange(layout,buy("ops_dispatch",4.5,3.5)).issue.code,"edge");
+ const spot=P.firstPlacement(layout,buy("plant_palm",2,1.5));
+ assert.ok(spot&&P.change(layout,{...buy("plant_palm",2,1.5),...spot}));
+ assert.equal(JSON.stringify(layout),before);
+ for(let rot=0;rot<4;rot++){
+  const empty={...P.initial(),budget:1e6,level:4};
+  const item=buy("ops_dispatch",3,1.5,rot);
+  const started=P.change(empty,item);
+  assert.ok(started);
+  const move={action:"move",id:started.serial,x:2,y:1.5,rot};
+  assert.equal(P.inspectChange(started,move).issue,null);
+  assert.equal(P.change(started,move).budget,started.budget);
+  assert.equal(P.inspectChange({...empty,budget:0},item).issue.code,"budget");
+  assert.equal(P.change({...empty,budget:0,demo:true},item).budget,0);
+ }
+ const room=BranchRoom.create(T,{atmosphere:()=>({}),contacts(){}});
+ room.rebuild(layout.layout,null,4);
+ room.mark(closure,false,issue.cells);
+ const frame=room.scene.getObjectByName("Placement obstruction");
+ assert.ok(frame.visible);assert.equal(frame.geometry.drawRange.count,16);
+ const geo=frame.geometry;
+ room.mark(closure,false,issue.cells.slice(0,1));assert.equal(frame.geometry,geo);
+ assert.equal(geo.drawRange.count,8);
+ room.mark({...closure,x:2},true);assert.equal(frame.visible,false);
+ let released=0;geo.addEventListener("dispose",()=>released++);
+ room.mark(null);assert.equal(released,1);
+ assert.equal(room.scene.getObjectByName("Placement obstruction"),undefined);
+});

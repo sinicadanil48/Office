@@ -158,27 +158,65 @@
   if(entry?.price){const amount=Math.round(entry.price*(1+.16*Math.max(0,n-(sell?1:0))));return sell?Math.floor(amount*.55):amount;}
   return sell?prices.getObjectSellRefund(type,n):prices.getDynamicObjectCost(type,n);
  }
- function check(layout,o){
+ const isEntrance=p=>p.x<2&&p.z>=4&&p.z<=6;
+ function obstruction(layout,o){
+  const fault=(code,cells=[],item=null)=>({code,cells,item});
   if(!Object.hasOwn(catalog,o.type)||![o.x,o.y].every(n=>Number.isInteger(n*2)&&Number.isFinite(n))||
-     ![0,1,2,3].includes(o.rot))return false;
-  const g=grid(layout),b=bounds(o),test=g.canPlace(model(o.type),b,o.rot);
-  if(!test.valid||test.occupied.some(p=>p.x<2&&p.z>=4&&p.z<=6))return false;
+     ![0,1,2,3].includes(o.rot))return fault("invalid");
+  const g=grid(layout),test=g.canPlace(model(o.type),bounds(o),o.rot);
+  // Report the same failed zones as the grid validator; no independent collision rule.
+  if(!test.valid){
+   const slots=(c,key)=>c?.[key]||[];
+   if(test.reason==="occupied"){
+    const solid=test.occupied.filter(p=>g.getCell(p)?.occupiedById);
+    if(solid.length)return fault("occupied",solid);
+    const reserved=test.occupied.filter(p=>slots(g.getCell(p),"interactionSlots").length||slots(g.getCell(p),"passageSlots").length);
+    return fault("reserved",reserved);
+   }
+   if(test.reason==="blocked-entry"){
+    const cells=test.entries.filter(p=>{
+     const c=g.getCell(p);
+     return !c||c.occupiedById||slots(c,"passageSlots").length||
+      slots(c,"interactionSlots").some(s=>!(s.type==="work"&&p.type==="work"));
+    });
+    return fault("entry",cells,o);
+   }
+   if(test.reason==="out-of-bounds")return fault("edge");
+   return fault("reserved",[...test.entries,...test.passages].filter(p=>g.inside(p)),o);
+  }
+  const entrance=test.occupied.filter(isEntrance);
+  if(entrance.length)return fault("door",entrance);
   const next=grid([...layout,o]),reachable=next.accessibleObjects(door);
-  return [...next.objects.values()].every(item=>!item.entries.length||reachable.has(item.object));
+  const lost=[...next.objects.values()].find(record=>record.entries.length&&!reachable.has(record.object));
+  return lost?fault("route",lost.entries,lost.object):null;
  }
+ function check(layout,o){return !obstruction(layout,o);}
  function initial(){return {layout:[],budget:160000,serial:0};}
- function change(plan,event){
+ function inspectChange(plan,event){
   const {layout,budget,serial,level=1,demo=false}=plan,{action,id,x,y,rot}=event;
   const old=layout.find(item=>item.id===id),rest=layout.filter(item=>item!==old);
-  if(action==="sell"&&old)return {...plan,layout:rest,budget:Math.min(MAX_BUDGET,budget+(demo?0:cost(layout,old.type,true)))};
+  const allow=next=>({next,issue:null});
+  const deny=(code,cells=[],item=null)=>({next:null,issue:{code,cells,item}});
+  if(action==="sell"&&old)return allow({...plan,layout:rest,budget:Math.min(MAX_BUDGET,budget+(demo?0:cost(layout,old.type,true)))});
   const buying=action==="buy";
-  if(!buying&&(action!=="move"||!old))return null;
+  if(!buying&&(action!=="move"||!old))return deny("invalid");
   const type=buying?event.type:old.type;
   const item={id:buying?serial+1:id,type,x,y,rot,...(old?.career?{career:old.career}:{})};
-  if(catalog[type]?.floor&&catalog[type].floor!==level||!check(rest,item))return null;
+  if(catalog[type]?.floor&&catalog[type].floor!==level)return deny("floor");
+  const issue=obstruction(rest,item);
+  if(issue)return {next:null,issue};
   const debit=buying&&!demo?cost(layout,type):0;
-  if(debit>budget)return null;
-  return {...plan,layout:[...rest,item],budget:budget-debit,serial:Math.max(serial,item.id)};
+  if(debit>budget)return deny("budget");
+  return allow({...plan,layout:[...rest,item],budget:budget-debit,serial:Math.max(serial,item.id)});
+ }
+ const change=(plan,event)=>inspectChange(plan,event).next;
+ const buildCells=Array.from({length:80},(_,i)=>({x:Math.floor(i/8)/2,y:(i%8)/2}))
+  .sort((a,b)=>(a.x-2)**2+(a.y-1.5)**2-((b.x-2)**2+(b.y-1.5)**2));
+ function firstPlacement(plan,event){
+  for(const p of buildCells){
+   if(change(plan,{...event,...p}))return {...p};
+  }
+  return null;
  }
  function engine(legacy,demo=false){
   const first=legacy.CASES.map((file,i)=>({...file,level:1,reward:[12,21,34][i],
@@ -829,5 +867,5 @@
    write({...saved,budget:data.budget+credit,carry:amount%1},false);return credit;
   }};
  }
- root.BranchPlan={catalog,grid,door,cost,initial,change,check,open,bounds,key,demoKey,model,income,payroll,grades,tier,xp,promotionCost,nameFor,tuition,COURSE_MS,COURSE_XP,cashForecast,payback,nextPay,incomeDetails,baseIncome,adjustedIncome,layoutBonus,inspectLayout,distinction,upgradesCatalog,FLOORS,FLOOR_COST,TERMINAL_COST,EXPERT_COST,expansionCosts,floorRequirement,get caseEngine(){return caseEngine;}};
+ root.BranchPlan={catalog,grid,door,cost,initial,change,inspectChange,firstPlacement,check,open,bounds,key,demoKey,model,income,payroll,grades,tier,xp,promotionCost,nameFor,tuition,COURSE_MS,COURSE_XP,cashForecast,payback,nextPay,incomeDetails,baseIncome,adjustedIncome,layoutBonus,inspectLayout,distinction,upgradesCatalog,FLOORS,FLOOR_COST,TERMINAL_COST,EXPERT_COST,expansionCosts,floorRequirement,get caseEngine(){return caseEngine;}};
 })(globalThis);
