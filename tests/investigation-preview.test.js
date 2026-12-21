@@ -461,7 +461,7 @@ test("A fresh regular save follows the next step from first hire through all flo
  const store={getItem:k=>host.get(k)??null,setItem:(k,v)=>{assert.ok([P.key,P.demoKey].includes(k));host.set(k,v);}};
  let s=P.open(store,cases),C=s.caseEngine,t=Date.UTC(2026,11,21,12);
  const pick=()=>s.nextObjective(t);
- const elapsed={cases:0,waiting:0},completed=[],openAt={};
+ const elapsed={cases:0,waiting:0,training:0},completed=[],openAt={};
  let beforeDemo;
  function hire(o,level){
   const floor=o.floor||level;
@@ -532,9 +532,40 @@ test("A fresh regular save follows the next step from first hire through all flo
    openAt[o.floor]=elapsed.cases+elapsed.waiting;
   }else if(o.kind==="expansion"){
    const balance=s.data.cases.balance;
+   if(o.floor===5){
+    const pre=s.expansionReadiness(5);
+    assert.ok(pre.done&&pre.points);
+    assert.equal(pre.equipment,false);assert.equal(s.unlockExpansion(5),false);
+    assert.ok(s.selectFloor(4));
+    for(const role of ["dispatch","logistician"]){
+     const worker=s.data.floor.layout.find(o=>P.catalog[o.type].role===role);
+     while(P.xp(s.findWorker(4,worker.id))<4){
+      assert.ok(s.beginCourse(4,worker.id,t));
+      const ms=s.courseInfo(t).remaining;
+      for(let left=ms;left>0;left-=2000)s.accrue(Math.min(2000,left)/1000);
+      t+=ms;elapsed.training+=ms/1000;
+      assert.ok(s.finishCourse(t));
+     }
+     assert.ok(s.promote(4,worker.id));
+    }
+    assert.equal(s.expansionReadiness(5).senior,true);
+    assert.equal(s.unlockExpansion(5),false);
+    let useful;
+    for(let i=0;i<80;i++){
+     const next=P.change(s.data.floor,buy("branch_map",i%10*.5,Math.floor(i/10)*.5));
+     if(next&&P.equipmentStatus(next.layout).some(e=>e.id==="branch_map"&&e.active)){useful=next;break;}
+    }
+    assert.ok(useful);assert.ok(s.save(useful));
+    if(!s.expansionReadiness(5).budget){
+     assert.equal(s.unlockExpansion(5),false);
+     while(!s.expansionReadiness(5).budget){s.accrue(2);t+=2000;elapsed.waiting+=2;}
+    }
+   }
+   const budget=s.data.budget, gate=s.expansionReadiness(o.floor);
    assert.ok(s.unlockExpansion(o.floor));assert.equal(s.unlockExpansion(o.floor),false);
    assert.equal(s.data.cases.balance,balance-o.cost);
-   openAt[o.floor]=elapsed.cases+elapsed.waiting;
+   assert.equal(s.data.budget,budget-gate.requiredBudget);
+   openAt[o.floor]=elapsed.cases+elapsed.waiting+elapsed.training;
   }else if(o.kind==="terminal"){
    const result=C.purchaseUpgrade(s.data.cases,"terminal");
    assert.ok(result.ok);
@@ -547,8 +578,8 @@ test("A fresh regular save follows the next step from first hire through all flo
  assert.equal(P.distinction(s.data.cases).n,3);
  assert.equal(P.distinction(s.data.cases).bonus,13);
  assert.equal(C.expertEnabled(s.data.cases),true);
- assert.ok(openAt[5]>0&&openAt[5]<270,"first opening of floor 5 in simulated active time");
- assert.equal(elapsed.waiting,0,"minimum viable team never waits just for money");
+ assert.ok(openAt[5]>=450&&openAt[5]<650,"first opening of floor 5 in simulated active time");
+ assert.ok(elapsed.waiting<=120,"training and other active play fund most of the expansion");
  const joint=C.coordination(s.data.cases,t);
  assert.ok(joint);
  const rank=P.distinction(s.data.cases),elapsedBefore=elapsed.cases;
@@ -2043,4 +2074,24 @@ test("Executive wall extension matches the lift's walnut panel at its exposed fa
  assert.equal(actual,neighbor);
  assert.equal(actual,0x5e4936);
  assert.equal(colorAt(3.75,.28),0x594532);
+});
+
+test("Every branch object has a purpose and department equipment rewards useful placement but never duplicates",()=>{
+ for(const type of Object.keys(P.catalog))assert.ok(P.purpose(type).length>20,type);
+ const o=(id,type,x,y)=>({id,type,x,y,rot:0});
+ const first=[o(1,"security",2,1.5),o(2,"branch_reception",2,3)];
+ assert.equal(P.layoutBonus(first).bonus,5);
+ assert.equal(P.layoutBonus(first.concat(o(3,"branch_reception",3,2))).bonus,5);
+ assert.equal(P.layoutBonus([first[1]]).bonus,0);
+ const map=o(3,"branch_map",2,1);
+ const workers=[o(1,"ops_dispatch",1,1),o(2,"ops_logistics",3,1)];
+ assert.equal(P.layoutBonus([...workers,map]).bonus,10);
+ assert.equal(P.equipmentStatus([workers[0],map])[0].active,false);
+ assert.equal(P.equipmentStatus([...workers,{...map,x:4,y:3}])[0].active,false);
+ const sofa=o(1,"lounge_sofa",1.5,2);
+ assert.equal(P.layoutBonus([sofa,o(2,"branch_coffee",3.5,2)]).bonus,3);
+ const f={...P.initial(),layout:[...workers,map],serial:3,level:4};
+ const after=P.change(f,{action:"sell",id:3});
+ assert.deepEqual(P.layoutImpact(f,after,{}).lost,["branch_map"]);
+ assert.equal(P.layoutImpact(f,after,{}).delta,-530);
 });

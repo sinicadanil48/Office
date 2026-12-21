@@ -350,3 +350,7 @@ body[data-office-floor="2"] #sky canvas,body[data-office-floor="3"] #sky canvas{
 .item-model-preview{display:grid;place-items:center;height:58px;background:radial-gradient(ellipse at 50% 70%,#456376,#253d52);border:1px solid #ffffff15;border-radius:8px;margin:6px 0}
 .item-model-preview img{height:100%;width:auto;object-fit:contain}
 .build-featured .build-model-thumb img{transform:none}
+
+.build-card .object-purpose{margin:4px 0 2px;color:#cadcea;font-size:10px;line-height:1.26;text-transform:none;letter-spacing:0;white-space:normal;overflow-wrap:anywhere}
+dialog[data-kind="unlock"] .actions{flex-wrap:wrap}
+dialog[data-kind="unlock"] .actions button{min-width:min(100%,112px);white-space:normal}

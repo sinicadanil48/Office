@@ -86,6 +86,11 @@ function refreshBudget(){
   const cash=sheet.querySelector("[data-sale-refund]"),quote=cash&&session.saleQuote(floorLevel(),Number(cash.dataset.saleRefund));
   if(quote){const label=money(quote.budgetDelta)+" ₽";if(cash.textContent!==label)cash.textContent=label;}
  }
+ if(sheet.open&&sheet.dataset.kind==="unlock"){
+  const action=sheet.querySelector("[data-check-expansion]"),balance=sheet.querySelector("[data-expansion-budget]");
+  if(action)action.disabled=!session.expansionReadiness(Number(action.dataset.checkExpansion)).allowed;
+  if(balance)balance.textContent=money(buildBudget())+" ₽";
+ }
  if(sheet.open&&sheet.dataset.kind==="worker")for(const el of sheet.querySelectorAll("[data-promotion-price]"))el.disabled=Number(el.dataset.promotionPrice)>buildBudget();
 }
 function pay(){
@@ -480,7 +485,7 @@ function pickRoom(e){
 const changeText=delta=>(delta<0?"−":"+")+money(Math.abs(delta))+" ₽/с";
 const bonusNames={network:"Рабочая сеть",lounge:"Зона отдыха"};
 function objectPanel(o){
- panel("object",P.catalog[o.type].title,itemPreview(o.type)+'<p>Предмет на '+floorLevel()+' этаже.</p><div class="actions">'+
+ panel("object",P.catalog[o.type].title,itemPreview(o.type)+'<p>'+P.purpose(o.type)+'</p><div class="actions">'+
   button("Перенести","edit:"+o.id)+button("К продаже","sell-preview:"+o.id,"wallet-help")+'</div>');
 }
 function salePanel(id,worker=false){
@@ -492,7 +497,7 @@ function salePanel(id,worker=false){
  panel("sale","Продать «"+title+"»?",itemPreview(q.item.type)+'<div class="career-metrics"><span><small>Возврат в бюджет</small><strong data-sale-refund="'+id+'">'+(isDemo()?"Нет в демо":money(q.budgetDelta)+" ₽")+'</strong></span>'+
   '<span><small>'+(isDemo()?"Расчётный доход":"Доход после продажи")+'</small><strong>'+money(total+q.delta)+' ₽/с</strong></span></div>'+
   '<p>'+(q.delta?'Доход этажа: <strong>'+changeText(q.delta)+'</strong>.':'Доход этажа не изменится.')+'</p>'+
-  (q.lost.length?'<p>Пропадёт бонус: '+q.lost.map(k=>bonusNames[k]).join(", ")+'.</p>':"")+
+  (q.lost.length?'<p>Пропадёт бонус: '+q.lost.map(k=>bonusNames[k]||P.catalog[k].title).join(", ")+'.</p>':"")+
   (P.catalog[q.item.type].role?'<p>Квалификация и опыт этого сотрудника не сохранятся.</p>':"")+
   (blocked?'<p>'+blocked+'</p>':"")+
   '<div class="actions">'+button("Не продавать",worker?"worker:"+level+"-"+id:mode==="sell"?"cancel":"object:"+id)+
@@ -616,13 +621,13 @@ function shop(category=buildCategory){
   return '<button class="build-card" data-action="buy:'+type+'" data-price="'+price+'" '+(price>budget?"disabled":"")+'>'+
    buildPreview(type,b,category,i)+
    '<strong>'+item.title+'</strong><span class="build-price">'+(isDemo()?"Бесплатно":money(price)+' ₽')+'</span>'+
-   (item.income?'<em>+'+money(item.income)+' ₽/с'+(!isDemo()?' · ≈ '+compactTime(P.payback(price,item.income)):'')+'</em>':(item.section?'<em>Декор · без бонуса</em>':'<em>Для бонуса планировки</em>'))+'</button>';
+   (item.income?'<em>+'+money(item.income)+' ₽/с'+(!isDemo()?' · ≈ '+compactTime(P.payback(price,item.income)):'')+'</em>':'')+'<small class="object-purpose">'+P.purpose(type)+'</small></button>';
  }).join("");
  const featured=recommendation?(()=>{
   const [type,item]=recommendation,price=isDemo()?0:P.cost(layout,type),b=P.bounds({type});
   return '<button class="build-featured" data-action="buy:'+type+'" data-price="'+price+'" '+(price>budget?"disabled":"")+'>'+
    buildPreview(type,b,"jobs")+
-   '<span><small>'+(buildTrail?.needed===type?"Нужен для дела":"Первый сотрудник")+'</small><strong>'+item.title+'</strong></span>'+
+   '<span><small>'+(buildTrail?.needed===type?"Нужен для дела":"Первый сотрудник")+'</small><strong>'+item.title+'</strong><small>'+P.purpose(type)+'</small></span>'+
    '<span class="build-featured-price"><b>'+(isDemo()?"Бесплатно":money(price)+" ₽")+'</b><small>+'+money(item.income)+' ₽/с</small></span></button>';
  })():"";
  panel("shop",'Строить <small>ЭТАЖ '+level+'</small>','<div class="build-tabs" aria-label="Категории строительства">'+tabs+'</div>'+
@@ -671,7 +676,9 @@ function layoutPanel(level){
   '<small>'+money(base)+' ₽/с без планировки · '+money(total)+' ₽/с с планировкой</small></div>'+
   combo(stats.lounge,6,"Зона отдыха","Поставь диван и пальму так, чтобы между их краями было не больше двух клеток сетки.","comfort")+
   combo(stats.network,4,"Рабочая сеть","У сервера должны быть два рабочих места разных специальностей, каждое не дальше трёх клеток от его края.","utility")+
-  '<p>Каждый бонус действует один раз на этаже. Вместе они дают максимум +10%. Очки дел и условия открытия этажей не меняются.</p>');
+  P.equipmentStatus(floor.layout).map(e=>'<article class="campaign-card"><div class="campaign-card-heading"><h3>'+e.label+
+  '</h3><span>'+(e.active?'Активно':'Не активно')+' · +'+e.bonus+'%</span></div><p>'+e.detail+'</p></article>').join("")+
+  '<p>Каждый набор действует один раз на этаже. Повторные предметы не умножают тот же бонус.</p>');
 }
 function financePanel(){
  const rows=data.floors.slice(0,data.floorUnlocked).map(f=>({level:f.level,...P.incomeDetails(f.layout,data.cases)}));
@@ -763,14 +770,23 @@ function expertPanel(){
 function expansionPanel(level){
  if(level!==4&&level!==5)return;
  if(level<=data.floorUnlocked)return changeScene(true,level);
- const cost=P.expansionCosts[level],ready=finished(P.floorRequirement[level]),previous=data.floorUnlocked>=level-1,rich=data.cases.balance>=cost;
+ const gate=session.expansionReadiness(level);
+ const check=(done,text)=>'<li>'+(done?"✓":"○")+' '+text+'</li>';
  const condition=level===4?"Завершить операцию «Свод»":"Закрыть дело «Эстафета отделов» на 4 этаже";
+ const extra=level===5?
+  check(gate.senior,"Повысить координатора и логиста до II уровня")+
+  check(gate.equipment,"Поставить стол карты в пределах 3 клеток от координатора и логиста")+
+  '<li>Бюджет: <strong data-expansion-budget="'+level+'">'+money(data.budget)+' ₽</strong> из '+money(gate.requiredBudget)+' ₽</li>':"";
  panel("unlock",level+" этаж · "+floorTitle(level),
-  '<p>'+(level===4?"Два спецместа: координатор и логист. Отдел распределяет работу между этажами.":"Два спецместа: стратег и куратор. Здесь принимают решения по проектам всех пяти этажей.")+'</p>'+
-  '<ul class="unlock-list"><li>'+(ready?"✓":"○")+' '+condition+'</li><li>'+(rich?"✓":"○")+' Накопить '+cost+' ◆ (сейчас '+money(data.cases.balance)+' ◆)</li></ul>'+
-  '<div class="actions">'+button("Открыть за "+cost+" ◆","expansion-confirm:"+level,"primary",!ready||!rich||!previous)+
-  button(level===4?"К штабу":"К делам координации",level===4?"hub:story":previous?"case-floor:4":"expansion:4")+'</div>');
+  '<p>'+(level===4?"Координатор и логист распределяют работу между этажами.":"Дирекция открывается, когда отдел координации готов вести проекты всех пяти этажей.")+'</p>'+
+  '<ul class="unlock-list">'+check(gate.done,condition)+check(gate.points,"Накопить "+gate.cost+" ◆ (сейчас "+money(data.cases.balance)+" ◆)")+
+  extra+'</ul><div class="actions">'+
+  '<button class="primary" data-action="expansion-confirm:'+level+'" data-check-expansion="'+level+'" '+(gate.allowed?"":"disabled")+
+  '>Открыть за '+gate.cost+' ◆'+(gate.requiredBudget?" и "+money(gate.requiredBudget)+" ₽":"")+'</button>'+
+  button(level===4?"К штабу":"К делам координации",level===4?"hub:story":gate.previous?"case-floor:4":"expansion:4")+'</div>'+
+  (level===5&&gate.previous?'<div class="actions">'+button("К команде отдела","team:4")+button("Техника отдела","build-floor:4~utility")+'</div>':""));
 }
+
 function team(level=teamLevel){
  if(level<1||level>data.floorUnlocked)level=1;
  teamLevel=level;
@@ -826,7 +842,7 @@ function workerPanel(level,id){
    '</strong><p>'+task.title+'</p>'+button("Открыть дело","case-floor:"+task.level)+'</div>';
  }
  body+='<div class="actions">'+button("К команде","team:"+level)+(inside&&floorLevel()===level?button("Перенести стол","edit:"+id)+button("К продаже","sell-preview:"+id+"~worker","wallet-help"):button("На этаж","floor:"+level))+'</div>';
- panel("worker",P.nameFor(o),itemPreview(o.type)+body+coachBack());
+ panel("worker",P.nameFor(o),itemPreview(o.type)+'<p>'+P.purpose(o.type)+'</p>'+body+coachBack());
 }
 function refreshCourse(){
  if(!sheet.open||sheet.dataset.kind!=="course")return;
@@ -1393,6 +1409,7 @@ document.addEventListener("click",event=>{
    layoutInspector=kind;return changeScene(true,+level);
   }
   case "layout-inspect-off":layoutInspector=null;return hud();
+  case "build-floor":
   case "layout-buy":{
    const [level,category]=arg.split("-");
    if(!["comfort","utility"].includes(category)||+level>data.floorUnlocked)return;

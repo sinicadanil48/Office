@@ -21,6 +21,33 @@
   branch_cabinet:{title:"Шкаф дирекции",zone:5,model:"bookshelf",price:62000,section:"comfort"},
   branch_coffee:{title:"Кофейная станция",model:"bookshelf",price:11500,section:"comfort"}
  };
+ const rolesUse={
+  sysadmin:"Сверяет записи и ведёт цифровой архив полевого отдела.",
+  security:"Проверяет описи и разыскивает пропавшие материалы.",
+  ceo:"Утверждает отчёты и подписывает решения отдела.",
+  lab_analyst:"Сопоставляет даты, копии и журналы в лаборатории.",
+  lab_forensics:"Проверяет цифровые следы и восстанавливает цепочку записей.",
+  lab_mapper:"Привязывает находки к карте. Нужен для точных маршрутов.",
+  lab_auditor:"Проверяет расхождения и делает контрольную сверку улик.",
+  expert_materials:"Сравнивает состав образцов и проверяет подлинность.",
+  expert_restore:"Восстанавливает документы и маркировку.",
+  ops_dispatch:"Составляет графики и выстраивает очередь заявок.",
+  ops_logistics:"Планирует передачу материалов и резервные маршруты.",
+  hq_strategist:"Собирает программу развития и выбирает проекты.",
+  hq_controller:"Проверяет портфель и подписывает итоговые отчёты.",
+  server:"Два стола разных специальностей в пределах 3 клеток: +4% к доходу этажа.",
+  lounge_sofa:"С пальмой в пределах 2 клеток: зона отдыха даёт +6% к доходу этажа.",
+  plant_palm:"Рядом с диваном (до 2 клеток): +6% к доходу этажа."
+ };
+ const equipment={
+  branch_reception:{bonus:5,roles:["search"],label:"Стойка пропусков",need:"оперативник"},
+  branch_scanner:{bonus:7,roles:["forensics"],label:"Лабораторный сканер",need:"цифровой эксперт"},
+  branch_archive:{bonus:8,roles:["materials","restore"],label:"Витрина образцов",need:"эксперт и реставратор"},
+  branch_map:{bonus:10,roles:["dispatch","logistician"],label:"Стол оперативной карты",need:"координатор и логист"},
+  branch_cabinet:{bonus:9,roles:["strategist","controller"],label:"Шкаф дирекции",need:"стратег и куратор"},
+  branch_coffee:{bonus:3,sofa:true,label:"Кофейная станция",need:"диван"}
+ };
+ const purpose=type=>rolesUse[type]||(()=>{const e=equipment[type];return e?"До "+(e.sofa?2:3)+" клеток: "+e.need+" → +"+e.bonus+"% к доходу этажа.":"";})();
  const key="office.dev.investigation.47c5c9e.v1",door={x:1,z:5};
  const demoKey=key+".demo";
  const {bounds:baseBounds}=root.OfficeContacts,prices=root.OfficeEconomyConfig;
@@ -36,7 +63,7 @@
  const xp=o=>o?.career?.xp||0;
  const payroll=o=>Math.round((catalog[o.type]?.income||0)*grades[tier(o)].income/100);
  const income=layout=>layout.reduce((sum,o)=>sum+payroll(o),0);
- const promotionCost=(o,floor)=>tier(o)===1?[0,24000,36000,56000,72000,92000][floor]:[0,62000,98000,140000,178000,230000][floor];
+ const promotionCost=(o,floor)=>tier(o)===1?[0,24000,36000,56000,72000,92000][floor]:[0,62000,98000,1400000,3000000,4500000][floor];
  const COURSE_MS=90000,COURSE_XP=2;
  const tuition=level=>[0,18000,26000,36000,48000,62000][level]??Infinity;
  const nameFor=o=>catalog[o.type].title+" №"+o.id;
@@ -54,6 +81,7 @@
  const FLOORS=[1,2,3,4,5],expansionCosts={4:100,5:180};
  const maxFloor=ledger=>ledger?.expansion|| (ledger?.expertFloor?3:ledger?.unlockedFloor?2:1);
  const floorRequirement={4:finalId,5:"dispatch-relay"};
+ const expansionBudget={4:0,5:4000000};
  const emptyFloor=level=>({level,layout:[],serial:0});
 
  // Floor samples are authored against the same grid and budget rules as manual builds.
@@ -71,9 +99,23 @@
   return n>=12?{title:"Флагманский филиал",n,bonus:20,next:0}:n>=6?{title:"Опорный филиал",n,bonus:16,next:12}:
    n>=3?{title:"Опытный филиал",n,bonus:13,next:6}:{title:"Самостоятельный филиал",n,bonus:10,next:3};
  }
- const layoutCache=new WeakMap(),MAX_LAYOUT_BONUS=10;
+ const layoutCache=new WeakMap(),equipmentCache=new WeakMap();
  // Distance between occupied rectangles, in grid cells. Touching edges have zero gap.
  const gap=(a,b)=>2*(Math.max(0,a.x-b.x-b.w,b.x-a.x-a.w)+Math.max(0,a.y-b.y-b.h,b.y-a.y-a.h));
+ function equipmentStatus(layout){
+  const cached=equipmentCache.get(layout);
+  if(cached)return cached;
+  const boxes=layout.map(item=>({item,box:bounds(item),role:catalog[item.type]?.role}));
+  const found=Object.entries(equipment).filter(([id])=>boxes.some(p=>p.item.type===id)).map(([id,e])=>{
+   const limit=e.sofa?2:3;
+   const active=boxes.some(p=>p.item.type===id&&(e.sofa?
+    boxes.some(q=>q.item.type==="lounge_sofa"&&gap(p.box,q.box)<=limit):
+    e.roles.every(role=>boxes.some(q=>q.role===role&&gap(p.box,q.box)<=limit))));
+   return Object.freeze({id,label:e.label,bonus:e.bonus,active,detail:purpose(id)});
+  });
+  const result=Object.freeze(found);
+  equipmentCache.set(layout,result);return result;
+ }
  function layoutBonus(layout){
   const cached=layoutCache.get(layout);
   if(cached)return cached;
@@ -82,7 +124,8 @@
   const lounge=located.some(x=>x.item.type==="lounge_sofa"&&palms.some(p=>gap(x.box,p.box)<=2));
   const network=located.some(x=>x.item.type==="server"&&
    new Set(staff.filter(w=>gap(x.box,w.box)<=3).map(w=>w.role)).size>=2);
-  const result=Object.freeze({lounge,network,bonus:Math.min(MAX_LAYOUT_BONUS,(lounge?6:0)+(network?4:0))});
+  const gear=equipmentStatus(layout).filter(e=>e.active).reduce((sum,e)=>sum+e.bonus,0);
+  const result=Object.freeze({lounge,network,bonus:(lounge?6:0)+(network?4:0)+gear});
   layoutCache.set(layout,result);return result;
  }
  // The inspector is opt-in; production income uses its original inexpensive predicate.
@@ -250,8 +293,10 @@
   const from=adjustedIncome(before.layout,ledger),to=adjustedIncome(after.layout,ledger);
   const old=layoutBonus(before.layout),current=layoutBonus(after.layout);
   return {budgetDelta:after.budget-before.budget,from,to,delta:to-from,
-   lost:[...(old.network&&!current.network?["network"]:[]),...(old.lounge&&!current.lounge?["lounge"]:[])],
-   gained:[...(!old.network&&current.network?["network"]:[]),...(!old.lounge&&current.lounge?["lounge"]:[])]};
+   lost:[...(old.network&&!current.network?["network"]:[]),...(old.lounge&&!current.lounge?["lounge"]:[]),
+    ...equipmentStatus(before.layout).filter(e=>e.active&&!equipmentStatus(after.layout).some(a=>a.id===e.id&&a.active)).map(e=>e.id)],
+   gained:[...(!old.network&&current.network?["network"]:[]),...(!old.lounge&&current.lounge?["lounge"]:[]),
+    ...equipmentStatus(after.layout).filter(e=>e.active&&!equipmentStatus(before.layout).some(a=>a.id===e.id&&a.active)).map(e=>e.id)]};
  }
  function staffIncome(layout,ledger){
   const factor=baseFactor(ledger)*(100+layoutBonus(layout).bonus)/100000000;
@@ -803,6 +848,17 @@
    }
    return n("rotation",3);
   }
+  function expansionReadiness(level){
+   const cost=expansionCosts[level]||0,requiredBudget=expansionBudget[level]||0;
+   const previous=[4,5].includes(level)&&data.floorUnlocked===level-1;
+   const done=closed(data.cases,floorRequirement[level]),points=data.cases.balance>=cost;
+   const senior=level!==5||["dispatch","logistician"].every(role=>
+    data.floors[3].layout.some(o=>catalog[o.type]?.role===role&&tier(o)>=2));
+   const equipment=level!==5||equipmentStatus(data.floors[3].layout).some(e=>e.id==="branch_map"&&e.active);
+   const budget=data.budget>=requiredBudget;
+   return {cost,requiredBudget,previous,done,points,senior,equipment,budget,
+    allowed:!demo&&previous&&done&&points&&senior&&equipment&&budget};
+  }
   function canUnlockLab(){
    return data.floorUnlocked===1&&data.cases.balance>=FLOOR_COST&&data.cases.completed.some(r=>C.STORY.some(f=>f.id===r.id&&f.level===1));
   }
@@ -875,7 +931,7 @@
    write({...saved,floors});
    return true;
   }
-  return {data,caseEngine:C,demo,floorIncome,totalIncome,canFurnishSample,furnishSample,findWorker,deployed,enrolled,saleQuote,roster,officeCase,headquarters,assignmentOptions,assignmentKey,caseForecast,courseInfo,beginCourse,finishCourse,preparation,candidates,readiness,nextObjective,entryObjective,canUnlockLab,exportFile,previewBackup,previousBackup,importBackup,save(floor,ledger=data.cases){
+  return {data,caseEngine:C,demo,floorIncome,totalIncome,canFurnishSample,furnishSample,findWorker,deployed,enrolled,saleQuote,roster,officeCase,headquarters,assignmentOptions,assignmentKey,caseForecast,courseInfo,beginCourse,finishCourse,preparation,candidates,readiness,nextObjective,entryObjective,canUnlockLab,expansionReadiness,exportFile,previewBackup,previousBackup,importBackup,save(floor,ledger=data.cases){
    const level=floor.level||data.selected;
    if(level!==data.selected||!!floor.demo!==demo)return false;
    if(data.floor.layout.some(o=>(deployed(level,o.id)||enrolled(level,o.id))&&!floor.layout.some(n=>n.id===o.id)))return false;
@@ -896,10 +952,11 @@
    if(!cases.expertFloor)return false;
    write({...saved,cases});return true;
   },unlockExpansion(level){
-   if(!expansionCosts[level]||data.floorUnlocked!==level-1||data.cases.balance<expansionCosts[level]||!closed(data.cases,floorRequirement[level]))return false;
+   const gate=expansionReadiness(level);
+   if(!gate.allowed)return false;
    const cases=C.normalizeState({...data.cases,expansion:level});
    if(cases.expansion!==level)return false;
-   write({...saved,cases});return true;
+   write({...saved,cases,budget:saved.budget-gate.requiredBudget});return true;
   },promote(level,id){
    const o=findWorker(level,id),next=tier(o)+1;
    if(!o||next>3||deployed(level,id)||enrolled(level,id))return false;
@@ -946,5 +1003,5 @@
    write({...saved,budget:data.budget+credit,carry:amount%1},false);return credit;
   }};
  }
- root.BranchPlan={catalog,availableOn,grid,door,cost,initial,change,inspectChange,layoutImpact,staffIncome,firstPlacement,check,open,bounds,key,demoKey,model,income,payroll,grades,tier,xp,promotionCost,nameFor,tuition,COURSE_MS,COURSE_XP,cashForecast,payback,nextPay,incomeDetails,baseIncome,adjustedIncome,payrollReader,layoutBonus,inspectLayout,distinction,upgradesCatalog,FLOORS,FLOOR_COST,TERMINAL_COST,EXPERT_COST,expansionCosts,floorRequirement,get caseEngine(){return caseEngine;}};
+ root.BranchPlan={catalog,availableOn,purpose,equipmentStatus,grid,door,cost,initial,change,inspectChange,layoutImpact,staffIncome,firstPlacement,check,open,bounds,key,demoKey,model,income,payroll,grades,tier,xp,promotionCost,nameFor,tuition,COURSE_MS,COURSE_XP,cashForecast,payback,nextPay,incomeDetails,baseIncome,adjustedIncome,payrollReader,layoutBonus,inspectLayout,distinction,upgradesCatalog,FLOORS,FLOOR_COST,TERMINAL_COST,EXPERT_COST,expansionCosts,floorRequirement,get caseEngine(){return caseEngine;}};
 })(globalThis);
