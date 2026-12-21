@@ -1,0 +1,16 @@
+<!doctype html>
+<html lang="ru"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; base-uri 'none'; connect-src 'none'; img-src 'self' data:; form-action 'none'">
+<title>Office · Казино «Атлас» · Тест</title><link rel="stylesheet" href="./casino.css"></head>
+<body><main id="app">
+<header class="mast"><div><p class="eyebrow">OFFICE / ГОРОД / ЗАКРЫТЫЙ МАКЕТ</p><h1>Казино «Атлас»</h1></div><div class="wallet"><small>БАЛАНС НЕБОСКРЁБА</small><strong id="balance"></strong></div></header>
+<section id="entry" class="entry"><p class="eyebrow">01 / РАЙОН НЕБОСКРЁБА</p><h2>Открыто для гостей</h2><p>Зал автоматов, рулетка, блэкджек и бар. Здесь используются только игровые доллары небоскрёба.</p><button id="enter" class="primary">Войти в казино</button></section>
+<section id="interior" hidden>
+<section class="room" aria-label="Игровой зал"><canvas id="canvas" aria-label="Трёхмерный интерьер казино"></canvas><div id="grid" role="group" aria-label="План зала"></div></section>
+<nav class="tools" aria-label="Управление залом"><button data-pane="stations">Играть</button><button data-pane="build">Строить</button><button data-pane="service">Бар и команда</button><button id="gridToggle" aria-pressed="false">План</button></nav>
+<section id="pane" aria-label="Управление"></section>
+</section>
+<p id="notice" role="status" aria-live="polite"></p>
+<footer>Тестовый игровой баланс. Не связан с реальными деньгами и аккаунтами игроков.</footer>
+</main><script type="module" src="./casino.mjs"></script></body></html>
