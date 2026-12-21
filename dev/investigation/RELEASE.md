@@ -107,3 +107,12 @@ it does not depend on dates. Each stage has a fast option and a Tier II alternat
 The optional quality payout is derived from the completed receipt (base through +50%).
 Projects add no save fields. Existing procurement options and receipts remain readable,
 including a pending step, and an equipment move after approval doesn't invalidate the case.
+
+## Parallel work while an assignment runs
+
+The side desk can quote the exact training debit, the planned equipment link and a buildable
+income investment based on the real floor layout. The guarded parallel-course intent
+recalculates the recommendation from the trusted game snapshot before charging.
+Starting a course cannot consume an assigned worker or remove the best currently feasible
+option on any of the remaining stages. The case and course keep separate existing clocks,
+and no new progress or receipt fields are needed.

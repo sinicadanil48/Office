@@ -2320,3 +2320,44 @@ test("one-off operating budget is only credited after a confirmed case and does 
  assert.equal(run(d,Date.UTC(2026,11,21)),0);
  assert.equal(d.data.budget,0);
 });
+
+test("the side desk trains spare staff without losing a future stage, and persists both clocks",()=>{
+ const host=new Map(),storage={getItem:k=>host.get(k)??null,setItem:(k,v)=>host.set(k,v)};
+ const open=()=>P.open(storage,cases,false,{campaign:true,market:true});
+ const t=Date.UTC(2026,11,21),s=open(),C=s.caseEngine;
+ const ledger=C.normalizeState({completed:[
+  {id:"cargo",finishedAt:t-4,quality:2},{id:"archive",finishedAt:t-3,quality:2},
+  {id:"preparation-1",finishedAt:t-2,quality:2},{id:"certification-2",finishedAt:t-1,quality:4}
+ ],upgrades:["terminal"]});
+ const layout=[
+  {id:1,type:"sysadmin",x:2,y:1.5,rot:0},{id:2,type:"security",x:1,y:1.5,rot:0},
+  {id:3,type:"ceo",x:2,y:.5,rot:0,career:{tier:1,xp:2}},{id:4,type:"branch_reception",x:0,y:0,rot:0}
+ ];
+ assert.ok(s.save({...s.data.floor,layout,budget:700000,serial:4},ledger));
+ const file=s.fundingProject(1);
+ assert.ok(s.canStartCampaign(file,t));
+ assert.ok(s.save(s.data.floor,C.startOperation(s.data.cases,file.id,t).state));
+ assert.ok(s.assign(file.stages[0].options[0].id,2,t));
+ const course=s.parallelTraining(t),setup=s.parallelSetup(t),hire=s.parallelHire(t);
+ assert.equal(course.item.id,3);assert.ok(course.overlap>=30_000);
+ assert.equal(setup.file.id,"project-field-handover");assert.equal(setup.missing,"server");
+ assert.equal(hire.floor,1);assert.ok(hire.gain>0&&hire.payback>0);
+ assert.equal(s.beginParallelCourse(1,1,t),false,"only IT analyst on the next stage");
+ assert.equal(s.beginParallelCourse(1,2,t),false,"employee is in the running stage");
+ assert.equal(s.data.budget,700000);
+ assert.ok(s.beginParallelCourse(1,3,t));
+ assert.equal(s.data.budget,700000-P.tuition(1));
+ const fresh=open();
+ assert.equal(fresh.data.cases.active.steps[0].worker.id,2);
+ assert.equal(fresh.parallelTraining(t+1000).kind,"course-running");
+ const next=C.caseView(fresh.data.cases,t).readyAt;
+ assert.ok(fresh.courseInfo(next).remaining>0);
+ assert.ok(fresh.assign(file.stages[1].options[0].id,1,next));
+ assert.equal(fresh.parallelTraining(t+P.COURSE_MS).kind,"course-claim");
+ assert.deepEqual(fresh.finishCourse(t+P.COURSE_MS),{floor:1,id:3,xp:2});
+ assert.equal(fresh.finishCourse(t+P.COURSE_MS),null);
+ assert.equal(open().data.budget,700000-P.tuition(1));
+ assert.equal(open().data.cases.active.steps.length,2);
+ const demo=P.open(null,cases,true,{campaign:true,market:true});
+ assert.equal(demo.parallelTraining(t),null);assert.equal(demo.parallelHire(t),null);
+});

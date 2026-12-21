@@ -442,3 +442,13 @@ dialog[data-kind="worker"] .actions button{min-width:min(100%,108px);white-space
 .branch-reset-card{border-color:#9c737466}
 .branch-reset-card .danger{font-size:12px;min-height:36px;margin-right:5px}
 .reset-actions button{white-space:normal;line-height:1.15}
+
+.case-parallel-call{margin:8px 0}
+.case-parallel-call button{min-height:44px}
+.parallel-return{background:#152c43;border:1px solid #80a1bf66;border-radius:10px;padding:4px 8px;display:flex;align-items:center;justify-content:space-between;gap:6px;margin:6px 0 10px}
+.parallel-return span{color:#b7d9ed;font-size:12px}
+.parallel-return button{min-height:42px}
+.parallel-option{background:#172d40;border:1px solid #779eb644;border-radius:12px;margin:8px 0;padding:9px}
+.parallel-option h3{margin:0 0 3px;color:#e5f1fc;font-size:14px}
+.parallel-option p,.parallel-note{margin:0 0 8px;color:#c1d5e5;font-size:12px;line-height:1.45}
+.parallel-option button{min-height:44px;white-space:normal}

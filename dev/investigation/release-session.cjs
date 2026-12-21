@@ -31,6 +31,7 @@ const schema={
  unlock:{floor:level},
  promote:{floor:level,itemId:numberId},
  course:{floor:level,itemId:numberId},
+ parallelCourse:{floor:level,itemId:numberId},
  finishCourse:{}
 };
 function decode(command){
@@ -146,6 +147,7 @@ function createReleaseRules(P,legacy){
   }else if(!select(c.floor))return fail("floor-locked");
   else if(action==="promote")result=s.promote(c.floor,c.itemId);
   else if(action==="course")result=s.beginCourse(c.floor,c.itemId,now);
+  else if(action==="parallelCourse")result=s.beginParallelCourse(c.floor,c.itemId,now);
   else if(action==="start"){
    const file=C.resolveFile(c.fileId);
    if(file?.level!==c.floor)return fail("case-unavailable");

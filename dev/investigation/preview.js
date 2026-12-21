@@ -96,7 +96,7 @@ function refreshBudget(){
 }
 function pay(){
  if(pageActive&&!document.hidden){
-  refreshCourse();updateCaseSignal();refreshCaseCountdown();
+  refreshCourse();updateCaseSignal();refreshCaseCountdown();refreshParallelReturn();
 
  }
  const now=performance.now(),seconds=(now-payClock)/1000;payClock=now;
@@ -708,11 +708,28 @@ function bindOfficeView(element,useFlat){
 }
 bindOfficeView(canvas,false);bindOfficeView(flat,true);
 flat.addEventListener("click",e=>{if(inside&&performance.now()<mutedTapUntil&&e.detail!==0){e.stopPropagation();e.preventDefault();}},true);
+let parallelContext=null;
+function parallelReturn(kind){
+ const active=data.cases.active;
+ if(!active||active!==parallelContext&&
+    (active.id!==parallelContext?.id||active.startedAt!==parallelContext?.startedAt))return "";
+ if(!["parallel","course","worker","team","shop","layout","finance","upgrades"].includes(kind))return "";
+ return '<div class="parallel-return"><span data-parallel-clock></span>'+button("К текущему делу","parallel-return","wallet-help")+'</div>';
+}
+function refreshParallelReturn(){
+ const el=sheet.open&&sheet.querySelector("[data-parallel-clock]");
+ if(!el)return;
+ const c=C.caseView(data.cases,Date.now());
+ const label=c.phase==="running"?"Этап · "+compactTime(Math.ceil(c.remainingMs/1000)):
+  c.phase==="ready"?"Награда готова":c.phase==="choose"?"Следующий этап готов":"Дело закрыто";
+ if(el.textContent!==label)el.textContent=label;
+}
 function panel(kind,title,content){
  if(perfRun)cancelPerformance();
  stop();doorGuide.hidden=true;viewTools.hidden=true;doorLayoutKey="";gesture.clear();sheet.dataset.kind=kind;
- sheet.innerHTML='<div class="row"><h2>'+title+'</h2><button aria-label="Закрыть" data-action="close">×</button></div>'+content;
+ sheet.innerHTML='<div class="row"><h2>'+title+'</h2><button aria-label="Закрыть" data-action="close">×</button></div>'+parallelReturn(kind)+content;
  if(!sheet.open)sheet.showModal();
+ refreshParallelReturn();
 }
 function closeSheet(){
  if(sheet.dataset.kind==="intro")rememberIntro();
@@ -1480,6 +1497,48 @@ function refreshCaseCountdown(){
  const text=Math.ceil(c.remainingMs/1000)+" с";
  if(counter.textContent!==text)counter.textContent=text;
 }
+function parallelDesk(){
+ const now=Date.now(),active=data.cases.active;
+ if(isDemo()||!active)return casesPanel();
+ parallelContext={id:active.id,startedAt:active.startedAt};
+ const training=session.parallelTraining(now),setup=session.parallelSetup(now),hire=session.parallelHire(now);
+ let body='<p>Дело продолжится, пока ты занимаешься офисом. Ни одно действие не списывает деньги без подтверждения.</p>';
+ if(training?.kind==="course-offer"){
+  body+='<article class="parallel-option"><h3>Обучить свободного сотрудника</h3><p>'+P.nameFor(training.item)+
+   ' · +'+training.gain+' опыта · '+dollars(training.price)+'. Другие сотрудники смогут выполнить оставшиеся этапы с тем же качеством.'+
+   (training.overlap>0?" До "+compactTime(Math.floor(training.overlap/1000))+" курса пройдёт одновременно с этапом.":"")+'</p>'+
+   button("Начать курс за "+dollars(training.price),"parallel-course:"+training.floor+"-"+training.item.id,"primary")+'</article>';
+ }else if(training){
+  body+='<article class="parallel-option"><h3>'+ (training.kind==="course-claim"?"Курс завершён":"Сотрудник учится")+'</h3><p>'+
+   P.nameFor(training.worker)+' · '+(training.remaining?"ещё "+compactTime(Math.ceil(training.remaining/1000)):"можно забрать опыт")+'</p>'+
+   button("Открыть обучение","course:"+training.floor+"-"+training.id,"wallet-help")+'</article>';
+ }else if(!data.cases.upgrades.includes("terminal")){
+  body+='<p class="parallel-note">Курсы откроются после покупки терминала. Пока можно подготовить рабочее место или проверить бонусы.</p>';
+ }
+ if(setup){
+  const info=setup.gear.link||setup.gear.gear,details=linkMessage(info),forecast=Math.round(P.baseIncome(data.floors[setup.floor-1].layout,data.cases)*setup.rate/100);
+  body+='<article class="parallel-option"><h3>Подготовить следующий проект</h3><p>'+setup.file.title+' · '+details.name+'. '+details.line+
+   (forecast>0?" Бонус связки: около +"+dollars(forecast)+"/с к доходу.":"")+
+   (setup.missing?" "+P.catalog[setup.missing].title+" стоит "+dollars(setup.price)+".":"")+'</p>'+
+   button(setup.missing?"Найти в стройке":"Проверить связи","parallel-setup","wallet-help")+'</article>';
+ }
+ if(hire){
+  body+='<article class="parallel-option"><h3>Увеличить доход</h3><p>'+P.catalog[hire.type].title+' · '+hire.floor+' этаж · '+dollars(hire.price)+
+   '. Примерно +'+dollars(hire.gain)+'/с при свободной позиции, окупаемость '+compactTime(hire.payback)+'.</p>'+
+   button("Посмотреть рабочее место","parallel-hire","wallet-help")+'</article>';
+ }else{
+  body+='<article class="parallel-option"><h3>Проверить бюджет</h3><p>'+dollars(data.budget)+' в бюджете · '+dollars(payroll())+'/с сейчас.</p>'+
+   button("Доход по этажам","finance","wallet-help")+'</article>';
+ }
+ panel("parallel","Пока команда работает",body);
+}
+function parallelBuild(quote,type,category){
+ const file=C.caseView(data.cases,Date.now()).definition;
+ if(!quote||!file)return parallelDesk();
+ buildTrail={source:"cases",from:file.level,fromInside:true,floor:quote.floor,needed:type,scroll:0};
+ changeScene(true,quote.floor);
+ if(inside&&floorLevel()===quote.floor)shop(category);
+}
 function casesPanel(){
  const ledger=data.cases,level=floorLevel(),now=Date.now(),c=C.caseView(ledger,now),file=c.definition||C.available(ledger,level);
  let body='<div class="case-summary"><strong>'+money(ledger.balance)+' ◆</strong><div>'+
@@ -1501,7 +1560,8 @@ function casesPanel(){
   }
   if(c.phase==="running"){
    const w=c.activeWorker&&session.findWorker(c.activeWorker.floor,c.activeWorker.id);
-   body+='<p>'+c.activeTask.title+' · <span data-case-countdown>'+Math.ceil(c.remainingMs/1000)+' с</span>'+(w?'<br>'+P.nameFor(w):'')+'</p>';
+   body+='<p>'+c.activeTask.title+' · <span data-case-countdown>'+Math.ceil(c.remainingMs/1000)+' с</span>'+(w?'<br>'+P.nameFor(w):'')+'</p>'+
+    (!isDemo()?'<div class="case-parallel-call">'+button("Пока команда работает","parallel-open","wallet-help")+'</div>':'');
   }
   if(c.phase==="choose"){
    const forecast=session.caseForecast(now);
@@ -1569,7 +1629,35 @@ document.addEventListener("click",event=>{
   }
   case "camera-home":officePose=navigation.base();return applyOfficePose();
   case "cell":return pickFlat(+arg);
-  case "case-floor":buildTrail=null;coachTrail=null;changeScene(true,+arg);return casesPanel();
+  case "parallel-open":return parallelDesk();
+  case "parallel-return":{
+   const file=C.caseView(data.cases,Date.now()).definition;
+   parallelContext=null;buildTrail=null;coachTrail=null;
+   if(file){changeScene(true,file.level);return casesPanel();}
+   return closeSheet();
+  }
+  case "parallel-course":{
+   const [level,id]=(arg||"").split("-").map(Number);
+   try{if(session.beginParallelCourse(level,id)){hud();return coursePanel(level,id);}
+    parallelDesk();toast("Сотрудник уже нужен для дела или недоступен.");}
+   catch{toast("Не удалось сохранить обучение.");}
+   return;
+  }
+  case "parallel-setup":{
+   const next=session.parallelSetup();
+   if(!next)return parallelDesk();
+   if(next.missing){
+    const type=next.missing,entry=P.catalog[type];
+    return parallelBuild(next,type,entry.section||(type==="server"?"utility":"comfort"));
+   }
+   changeScene(true,next.floor);layoutInspector=next.gear.kind;hud();
+   return layoutPanel(next.floor);
+  }
+  case "parallel-hire":{
+   const hire=session.parallelHire();
+   return hire?parallelBuild(hire,hire.type,"jobs"):parallelDesk();
+  }
+  case "case-floor":parallelContext=null;buildTrail=null;coachTrail=null;changeScene(true,+arg);return casesPanel();
   case "hire-floor":return hireFromPanel(+arg);
   case "hire-needed":{
    const [floor,type]=(arg||"").split("~");

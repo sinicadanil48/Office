@@ -896,6 +896,68 @@
     return {level:f.level,unlocked:f.level<=data.floorUnlocked,people,counts};
    });
   }
+  // Advice must not send the only qualified or fastest-quality path away
+  // on a course. Compare every remaining stage, not just the current worker.
+  function parallelTraining(now=Date.now()){
+   const c=C.caseView(data.cases,now);
+   if(demo||!c.definition||c.phase==="ready")return null;
+   const course=courseInfo(now);
+   if(course)return {kind:course.remaining?"course-running":"course-claim",...course};
+   if(!data.cases.upgrades.includes("terminal"))return null;
+   const file=c.definition,stages=file.stages.slice(data.cases.active.steps.length);
+   const scenarios=stages.map(stage=>stage.options.map(o=>({quality:o.quality,people:candidates(o,file.level),
+    duty:file.level===1&&!file.kind&&(o.minTier||1)===1})));
+   const best=(options,exclude)=>options.reduce((quality,o)=>{
+    const staffed=o.people.some(p=>!exclude||p.floor!==exclude.floor||p.id!==exclude.item.id);
+    // When quality ties, retain an actual employee rather than forfeiting XP to duty cover.
+    return staffed||o.duty?Math.max(quality,2*o.quality+Number(staffed)):quality;
+   },0);
+   const baseline=scenarios.map(o=>best(o));
+   const candidatesPool=data.floors.flatMap(f=>f.level>data.floorUnlocked?[]:f.layout
+    .filter(o=>catalog[o.type]?.role&&!deployed(f.level,o.id)&&tier(o)<3&&xp(o)<grades[tier(o)+1].xp&&data.budget>=tuition(f.level))
+    .map(item=>({kind:"course-offer",floor:f.level,item,price:tuition(f.level),remaining:COURSE_MS,
+     overlap:Math.min(COURSE_MS,c.remainingMs||0),gain:Math.min(COURSE_XP,grades[3].xp-xp(item)),
+     toNext:grades[tier(item)+1].xp-xp(item)})));
+   candidatesPool.sort((a,b)=>(a.toNext<=a.gain?0:1)-(b.toNext<=b.gain?0:1)||
+    tier(b.item)-tier(a.item)||a.price-b.price||a.floor-b.floor||a.item.id-b.item.id);
+   return candidatesPool.find(entry=>scenarios.every((opts,i)=>best(opts,entry)===baseline[i]))??null;
+  }
+  function beginParallelCourse(level,id,now=Date.now()){
+   const option=parallelTraining(now);
+   return option?.kind==="course-offer"&&option.floor===level&&option.item.id===id&&beginCourse(level,id,now);
+  }
+  function parallelSetup(now=Date.now()){
+   if(demo||!campaign||!market)return null;
+   const c=C.caseView(data.cases,now),floor=data.floorUnlocked;
+   if(c.phase!=="running"||floor>=5||!c.definition)return null;
+   const pending=fundingProject(floor);
+   // While the first project is in motion, prepare the *next* installation.
+   const file=pending?.id===c.definition.id?C.projects.find(f=>f.level===floor&&f.slot===1&&!closed(data.cases,f.id)):pending;
+   const gear=file?projectSetup(file):null;
+   if(!gear||gear.active)return null;
+   const layout=data.floors[floor-1].layout;
+   if(gear.kind==="lounge"){
+    const missing=["lounge_sofa","plant_palm"].find(t=>!layout.some(o=>o.type===t));
+    return {file,floor,gear,missing,price:missing?price(floor,missing):0,rate:6};
+   }
+   const missing=layout.some(o=>o.type===gear.type)?null:gear.type;
+   return {file,floor,gear,missing,price:missing?price(floor,missing):0,rate:gear.kind==="network"?4:gear.gear.bonus};
+  }
+  function parallelHire(now=Date.now()){
+   if(demo||C.caseView(data.cases,now).phase!=="running")return null;
+   const floor=data.floorUnlocked,local=data.floors[floor-1],raw=plan(local.layout,data.budget,local.serial,floor,false,market);
+   const candidates=Object.entries(catalog).filter(([,e])=>e.floor===floor&&e.role)
+    .map(([type])=>({type,floor,price:price(floor,type)}))
+    .filter(e=>e.price<=data.budget).sort((a,b)=>a.price/catalog[a.type].income-b.price/catalog[b.type].income);
+   const base=floorIncome(local);
+   for(const e of candidates){
+    const event={action:"buy",type:e.type,rot:0},at=firstPlacement(raw,event);
+    if(!at)continue;
+    const next=change(raw,{...event,...at}),gain=floorIncome(next)-base;
+    if(gain>0)return {...e,gain,payback:payback(e.price,gain)};
+   }
+   return null;
+  }
   function officeCase(now=Date.now()){
    if(!data.cases.active)return null;
    // This state has already been normalized on load/write; do not replay all receipts to show a countdown.
@@ -1202,7 +1264,7 @@
    write({...saved,floors});
    return true;
   }
-  return {data,caseEngine:C,demo,floorIncome,totalIncome,price,canFurnishSample,furnishSample,locate,findWorker,deployed,enrolled,saleQuote,roster,officeCase,headquarters,assignmentOptions,assignmentKey,caseForecast,courseInfo,beginCourse,finishCourse,preparation,candidates,readiness,nextObjective,entryObjective,canUnlockLab,canUnlockExpert,campaignGate,campaignAgenda,floorFee,fundingOrder,fundingProject,projectSetup,canStartCampaign,expansionReadiness,exportFile,previewBackup,previousBackup,resetBackup,resetStatus,resetProgress,importBackup,save(floor,ledger=data.cases){
+  return {data,caseEngine:C,demo,floorIncome,totalIncome,price,canFurnishSample,furnishSample,locate,findWorker,deployed,enrolled,saleQuote,roster,officeCase,headquarters,assignmentOptions,assignmentKey,caseForecast,courseInfo,beginCourse,finishCourse,preparation,candidates,readiness,nextObjective,entryObjective,canUnlockLab,canUnlockExpert,campaignGate,campaignAgenda,floorFee,fundingOrder,fundingProject,projectSetup,parallelTraining,beginParallelCourse,parallelSetup,parallelHire,canStartCampaign,expansionReadiness,exportFile,previewBackup,previousBackup,resetBackup,resetStatus,resetProgress,importBackup,save(floor,ledger=data.cases){
    const level=floor.level||data.selected;
    if(level!==data.selected||!!floor.demo!==demo)return false;
    if(data.floor.layout.some(o=>(deployed(level,o.id)||enrolled(level,o.id))&&!floor.layout.some(n=>n.id===o.id)))return false;
