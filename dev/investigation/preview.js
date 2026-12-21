@@ -63,7 +63,7 @@ const floorIncome=f=>P.adjustedIncome(f.layout,data.cases);
 const payroll=()=>data.floors.reduce((sum,f)=>sum+floorIncome(f),0);
 const buildBudget=()=>data.floor.budget;
 let payClock=performance.now(),accrualFailed=false,buildCategory="jobs",hubView="story",teamLevel=1;
-let buildTrail=null;
+let buildTrail=null,layoutInspector=null;
 const rubleIcon='<i class="wallet-icon cash" aria-hidden="true">₽</i>';
 const ciaBadge='<svg viewBox="0 0 42 42" aria-label="Эмблема ЦРУ" role="img"><circle cx="21" cy="21" r="18"/>'+
  '<path d="M21 5l3 11 8-6-5 8 10 3-10 3 5 8-8-5-3 10-3-10-8 5 5-8-10-3 10-3-5-8 8 6z"/><circle cx="21" cy="21" r="2.2"/></svg>';
@@ -250,6 +250,20 @@ function lift(){
    '><b>'+n+'</b> '+(open?short[n]:"🔒")+'</button>';
  }).join("")+'</nav>';
 }
+function linkMessage(info){
+ const network=info.kind==="network",name=network?"Рабочая сеть":"Зона отдыха",bonus=network?4:6;
+ const messages={
+  "missing-anchor":network?"Поставь сервер.":"Поставь диван.",
+  "missing-target":network?"Нет рабочих мест рядом с сервером.":"Нет пальмы на этаже.",
+  "different-role":"Нужно второе рабочее место другой специальности.",
+  far:"Расстояние: "+Math.max(...info.matches.map(x=>x.gap))+" кл. Подвинь "+(network?"столы к серверу":"пальму к дивану")+" до "+info.limit+" кл.",
+  ready:"Активно · +"+bonus+"% к доходу этажа"
+ };
+ return {name,line:messages[info.status]};
+}
+function inspectedLayout(){
+ return inside&&layoutInspector&&!draft&&!mode?P.inspectLayout(data.floor.layout,layoutInspector):null;
+}
 function hud(){
  const title=inside?floorLevel()+" этаж · "+floorTitle(floorLevel()):focus==="home"?"Пентхаус":focus==="entry"?"Главный вход":"Штаб-квартира ЦРУ";
  document.body.classList.toggle("demo-mode",isDemo());
@@ -264,7 +278,7 @@ function hud(){
    (focus==="home"?"":'<div class="city-hub">'+button("Открыть штаб филиала","hub","wallet-help")+'</div>');
  }else if(draft){
   const valid=P.change(data.floor,draft);
-  const compare=valid&&!P.catalog[draft.type]?.role?P.layoutBonus(valid.layout).bonus-P.layoutBonus(data.floor.layout).bonus:0;
+  const compare=valid?P.layoutBonus(valid.layout).bonus-P.layoutBonus(data.floor.layout).bonus:0;
   const layoutHint=compare?' · '+(compare>0?'+':'')+compare+' п.п. к доходу от планировки':'';
   footer.innerHTML='<p><strong>'+P.catalog[draft.type].title+'</strong> · '+(valid?"Выберите клетку"+layoutHint:"Нет места или прохода")+'</p><div class="actions">'+
    button("Отмена","cancel")+button("↻ Поворот","rotate")+button(draft.id?"Перенести":"Поставить","confirm","primary",!valid)+'</div>';
@@ -275,12 +289,19 @@ function hud(){
    '<button class="wallet-card wallet-cases" data-action="cases" aria-label="Дела и очки">'+pointIcon+
    '<div><span data-case-title>Очки дел</span><strong>'+money(data.cases.balance)+' ◆</strong><small data-case-detail>Открыть дела ›</small></div></button></div>'+
    '<div class="branch-payroll"><span>'+ (isDemo()?"Демо · сохранение отдельно":'Доход этажа <b>+'+money(floorIncome(data.floor))+' ₽/с</b>')+'</span>'+(buildTrail?button(buildBackLabel(),"build-back","wallet-help"):button("Бонусы","layout:"+floorLevel(),"wallet-help"))+button("Команда","team:"+floorLevel(),"wallet-help")+button("Штаб филиала","hub","wallet-help")+'</div>'+
-   lift()+
+   inspectorBar(inspectedLayout())+lift()+
    '<div class="actions office-commands">'+button("Перенести","move")+button("Строить","shop","primary")+button("Продать","sell")+'</div>';
  }
  if(!graphical)flatHUD();
+ else room.showLayoutLinks(inspectedLayout());
  updateCaseSignal();
  resize();
+}
+function inspectorBar(info){
+ if(!info)return "";
+ const l=linkMessage(info);
+ return '<div class="layout-review"><div><strong>'+l.name+'</strong><small>'+l.line+'</small></div>'+
+  button("Скрыть","layout-inspect-off","wallet-help")+'</div>';
 }
 function flatHUD(){
  flatCaseStamp=null;
@@ -292,13 +313,16 @@ function flatHUD(){
   return;
  }
  const g=P.grid(data.floor.layout),candidate=draft?P.bounds(draft):null,valid=draft?!!P.change(data.floor,draft):false;
+ const link=inspectedLayout();
  const within=(b,x,z)=>x>=b.x*2&&x<(b.x+b.w)*2&&z>=b.y*2&&z<(b.y+b.h)*2;
  const cells=Array.from({length:80},(_,i)=>{
   const x=i%10,z=Math.floor(i/10),item=data.floor.layout.find(o=>within(P.bounds(o),x,z));
   const marked=candidate&&within(candidate,x,z),entry=x<2&&z>=4&&z<=6,
    content=entry?(x===1&&z===5?(floorLevel()===1?"↪":"↕"):""):item?P.catalog[item.type].title.slice(0,2):"";
   const label=item?P.catalog[item.type].title:entry?"Проход к выходу":"Клетка "+(x+1)+"×"+(z+1);
-  return '<button class="flat-cell '+(marked?(valid?"flat-ok":"flat-blocked"):item?"flat-object":entry?"flat-entry":"")+
+  const tagged=item&&link&&(link.anchor?.id===item.id?(link.status==="ready"?"linked":"suggested"):
+   link.matches.find(v=>v.item.id===item.id)?.linked===true?"linked":link.matches.some(v=>v.item.id===item.id)?"suggested":"");
+  return '<button class="flat-cell '+(marked?(valid?"flat-ok":"flat-blocked"):item?"flat-object":entry?"flat-entry":"")+(tagged?" flat-layout-"+tagged:"")+
    '" data-action="cell:'+i+'" '+(item&&P.catalog[item.type].role&&!marked?'data-worker-id="'+item.id+'" data-worker-label="'+label+'" ':"")+
    'aria-label="'+label+'" '+(entry&&!draft?"disabled":"")+'>'+content+'</button>';
  }).join("");
@@ -318,7 +342,7 @@ function switchMode(){
   const next=loadMode(!isDemo());
   if(graphical)room.rebuild([],null,1);
   session=next;C=next.caseEngine;data=next.data;
-  accrualFailed=false;payClock=performance.now();buildCategory="jobs";hubView="story";buildTrail=null;
+  accrualFailed=false;payClock=performance.now();buildCategory="jobs";hubView="story";buildTrail=null;layoutInspector=null;
   const url=new URL(location.href);
   if(isDemo())url.searchParams.set("demo","1");else url.searchParams.delete("demo");
   try{history.replaceState(null,"",url);}catch{}
@@ -333,7 +357,7 @@ function selectCity(view){
 }
 function changeScene(enter,level=1){
  cancelPerformance();
- if(!enter)buildTrail=null;
+ if(!enter){buildTrail=null;layoutInspector=null;}
  if(enter){try{if(!session.selectFloor(level))return;}catch{return toast("Не удалось открыть этаж.");}}
  closeSheet();stop();notice.hidden=true;
  inside=enter;mode="";draft=null;officePose=navigation.base();gesture.clear();doorGuide.hidden=true;doorLayoutKey="";
@@ -564,9 +588,15 @@ function layoutPanel(level){
  const floor=data.floors[level-1],stats=P.layoutBonus(floor.layout);
  const base=P.baseIncome(floor.layout,data.cases),total=floorIncome(floor);
  const tabs=P.FLOORS.map(n=>'<button data-action="layout:'+n+'" aria-pressed="'+(level===n)+'" '+(n>data.floorUnlocked?"disabled":"")+'>'+n+' этаж</button>').join("");
- const combo=(on,percent,title,rule,category)=>'<article class="campaign-card"><div class="campaign-card-heading"><h3>'+title+
-  '</h3><span>'+(on?'Активно · ':'')+'+'+percent+'%</span></div><p>'+rule+'</p>'+
-  button(category==="comfort"?"К диванам и растениям":"К технике","layout-buy:"+level+"-"+category,"wallet-help")+'</article>';
+ const combo=(on,percent,title,rule,category)=>{
+  const mode=category==="comfort"?"lounge":"network";
+  const l=linkMessage(P.inspectLayout(floor.layout,mode));
+  return '<article class="campaign-card"><div class="campaign-card-heading"><h3>'+title+
+   '</h3><span>'+(on?'Активно · ':'')+'+'+percent+'%</span></div><p>'+rule+'</p>'+
+   (!on?'<p>'+l.line+'</p>':"")+
+   '<div class="actions">'+button("Показать на этаже","layout-inspect:"+level+"-"+mode)+
+   button(category==="comfort"?"К диванам и растениям":"К технике","layout-buy:"+level+"-"+category,"wallet-help")+'</div></article>';
+ };
  panel("layout","Бонусы планировки",'<nav class="campaign-tabs floor-tabs" aria-label="Этажи">'+tabs+'</nav>'+
   '<div class="team-intro"><strong>'+(isDemo()?'Тестовый расчёт · ':'')+'+'+stats.bonus+'% к доходу этажа</strong>'+
   '<small>'+money(base)+' ₽/с без планировки · '+money(total)+' ₽/с с планировкой</small></div>'+
@@ -1169,6 +1199,12 @@ document.addEventListener("click",event=>{
   case "backup-previous":return showBackup(session.previousBackup());
   case "backup-confirm":return restoreBackup();
   case "layout":return layoutPanel(+arg||floorLevel());
+  case "layout-inspect":{
+   const [level,kind]=arg.split("-");
+   if(!["lounge","network"].includes(kind)||+level<1||+level>data.floorUnlocked)return;
+   layoutInspector=kind;return changeScene(true,+level);
+  }
+  case "layout-inspect-off":layoutInspector=null;return hud();
   case "layout-buy":{
    const [level,category]=arg.split("-");
    if(!["comfort","utility"].includes(category)||+level>data.floorUnlocked)return;

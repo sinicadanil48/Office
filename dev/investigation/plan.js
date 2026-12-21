@@ -78,6 +78,34 @@
   const result=Object.freeze({lounge,network,bonus:Math.min(MAX_LAYOUT_BONUS,(lounge?6:0)+(network?4:0))});
   layoutCache.set(layout,result);return result;
  }
+ // The inspector is opt-in; production income uses its original inexpensive predicate.
+ const inspectCache=new WeakMap();
+ function inspectLayout(layout,kind){
+  const network=kind==="network",mode=network?"network":"lounge";
+  let all=inspectCache.get(layout);
+  if(!all){all={};inspectCache.set(layout,all);}
+  if(all[mode])return all[mode];
+  const anchorType=network?"server":"lounge_sofa",limit=network?3:2,need=network?2:1;
+  const objects=layout.map(item=>({item,box:bounds(item),role:catalog[item.type]?.role}));
+  const anchors=objects.filter(o=>o.item.type===anchorType);
+  const targets=objects.filter(o=>network?o.role:o.item.type==="plant_palm");
+  let best=null;
+  for(const a of anchors){
+   const ranked=targets.map(o=>({item:o.item,role:o.role,gap:gap(a.box,o.box)}))
+    .sort((a,b)=>a.gap-b.gap||a.item.id-b.item.id);
+   const seen=new Set(),matches=[];
+   for(const hit of ranked){
+    if(network&&seen.has(hit.role))continue;
+    seen.add(hit.role);matches.push({...hit,linked:hit.gap<=limit});
+    if(matches.length===need)break;
+   }
+   const linked=matches.filter(o=>o.linked).length,distance=matches.reduce((n,o)=>n+o.gap,0);
+   if(!best||linked>best.linked||linked===best.linked&&distance<best.distance)best={anchor:a.item,matches,linked,distance};
+  }
+  const status=!best?"missing-anchor":best.linked===need?"ready":!targets.length?"missing-target":
+   best.matches.length<need?"different-role":"far";
+  return all[mode]={kind:mode,limit,need,status,anchor:best?.anchor??null,matches:best?.matches??[],linked:best?.linked??0};
+ }
  const baseFactor=ledger=>(ledger?.upgrades?.includes("logistics")?115:100)*(100+distinction(ledger).bonus)*(ledger?.upgrades?.includes("commissions")?115:100);
  function cashForecast(price,budget,rate){
   const missing=Math.max(0,price-budget);
@@ -767,5 +795,5 @@
    write({...saved,budget:data.budget+credit,carry:amount%1},false);return credit;
   }};
  }
- root.BranchPlan={catalog,grid,door,cost,initial,change,check,open,bounds,key,demoKey,model,income,payroll,grades,tier,xp,promotionCost,nameFor,tuition,COURSE_MS,COURSE_XP,cashForecast,payback,nextPay,incomeDetails,baseIncome,adjustedIncome,layoutBonus,distinction,upgradesCatalog,FLOORS,FLOOR_COST,TERMINAL_COST,EXPERT_COST,expansionCosts,floorRequirement,get caseEngine(){return caseEngine;}};
+ root.BranchPlan={catalog,grid,door,cost,initial,change,check,open,bounds,key,demoKey,model,income,payroll,grades,tier,xp,promotionCost,nameFor,tuition,COURSE_MS,COURSE_XP,cashForecast,payback,nextPay,incomeDetails,baseIncome,adjustedIncome,layoutBonus,inspectLayout,distinction,upgradesCatalog,FLOORS,FLOOR_COST,TERMINAL_COST,EXPERT_COST,expansionCosts,floorRequirement,get caseEngine(){return caseEngine;}};
 })(globalThis);

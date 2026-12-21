@@ -653,15 +653,15 @@
    Object.assign(camera,{left:offset-w*pixel/2,right:offset+w*pixel/2,top:mid+h*pixel/2,bottom:mid-h*pixel/2});
    camera.updateProjectionMatrix();
   }
-  const items=new T.Group(),preview=new T.Group();scene.add(items,preview);
+  const items=new T.Group(),preview=new T.Group(),links=new T.Group();links.name="Layout links";scene.add(items,preview,links);
   // The back walls and window reveals occupy the first fraction of a tile.
-  for(const group of [items,preview]){
+  for(const group of [items,preview,links]){
    group.scale.set(sx,1,sz);group.position.set(ox,0,oz);
   }
   const workers=[],agents=new Map(),fixtures=new Map();
   let displayed=null,lastLayout=null,contacts=[],contactKey="",ghost=null,ghostTile=null;
   function disposeTree(rootNode){
-   rootNode.traverse(m=>{if(m.isMesh){m.geometry.dispose();m.material.map?.dispose();m.material.dispose();if(m.isInstancedMesh)m.dispose();}});
+   rootNode.traverse(m=>{if(m.isMesh||m.isLine){m.geometry.dispose();m.material.map?.dispose();m.material.dispose();if(m.isInstancedMesh)m.dispose();}});
   }
   function release(group,node){group.remove(node);disposeTree(node);}
   const samePlacement=(a,b)=>a.type===b.type&&a.x===b.x&&a.y===b.y&&a.rot===b.rot;
@@ -716,6 +716,33 @@
    // Preserve the established contact/furniture/actor order for transparent sorting and hit ties.
    items.children.splice(0,items.children.length,...ordered);
   }
+  let shownLink=null;
+  function showLayoutLinks(plan){
+   if(shownLink===plan)return;
+   shownLink=plan;
+   for(const node of [...links.children])release(links,node);
+   if(!plan?.anchor)return;
+   const points=[],colors=[],color=new T.Color(),source=location(plan.anchor);
+   const on=0x8ff9d8,off=0xf5c57e;
+   function segment(x,z,u,v,tint,y=.214){
+    color.setHex(tint);
+    points.push(x,y,z,u,y,v);colors.push(color.r,color.g,color.b,color.r,color.g,color.b);
+   }
+   function frame(item,tint){
+    const b=bounds(item),at=location(item),x=b.w-.036,z=b.h-.036;
+    const a=at.x-x,c=at.z-z,d=at.x+x,e=at.z+z;
+    segment(a,c,d,c,tint);segment(d,c,d,e,tint);segment(d,e,a,e,tint);segment(a,e,a,c,tint);
+   }
+   frame(plan.anchor,plan.status==="ready"?on:off);
+   for(const target of plan.matches){
+    const a=location(target.item),tint=target.linked?on:off;
+    frame(target.item,tint);segment(source.x,source.z,a.x,a.z,tint,.224);
+   }
+   const geo=new T.BufferGeometry();
+   geo.setAttribute("position",new T.Float32BufferAttribute(points,3));
+   geo.setAttribute("color",new T.Float32BufferAttribute(colors,3));
+   links.add(new T.LineSegments(geo,new T.LineBasicMaterial({vertexColors:true,transparent:true,opacity:.88,depthWrite:false})));
+  }
   function displayAssignments(ids,activeId=null){
    let changed=false;
    for(const [id,worker] of agents){
@@ -746,7 +773,7 @@
    ghostTile.material.color.setHex(tint);
    ghostTile.scale.set(b.w*2-.04,b.h*2-.04,1);ghostTile.position.set(at.x,.198,at.z);
   }
-  return {scene,camera,fit,items,rebuild,mark,workers,displayAssignments};
+  return {scene,camera,fit,items,rebuild,mark,workers,displayAssignments,showLayoutLinks};
  }
  root.BranchRoom={create,fixture};
 })(globalThis);

@@ -1480,3 +1480,40 @@ test("Joint checks rotate through all floors, use qualified routes and pay only 
  assert.equal(saved.data.cases.balance,s.data.cases.balance);
  assert.equal(db.has(P.key),false);
 });
+
+test("Layout inspector reflects economic links, distinct roles, moves, and removes its geometry when hidden",()=>{
+ const role=(id,type,x,y,rot=0)=>({id,type,x,y,rot});
+ const anchor=role(1,"server",2,1),two=role(2,"ops_dispatch",1,1),same=role(3,"ops_dispatch",3,1),distinct=role(4,"ops_logistics",3,2);
+ const near=[anchor,two,same,distinct],duplicate=near.slice(0,3);
+ assert.equal(P.inspectLayout([], "network").status,"missing-anchor");
+ assert.equal(P.inspectLayout([anchor], "network").status,"missing-target");
+ assert.equal(P.inspectLayout(duplicate,"network").status,"different-role");
+ const ready=P.inspectLayout(near,"network");
+ assert.equal(ready.status,"ready");
+ assert.deepEqual(ready.matches.map(w=>w.item.id),[2,4]);
+ assert.equal(P.layoutBonus(near).network,true);
+ const far=[role(1,"server",0,0),role(2,"ops_dispatch",1,0),role(4,"ops_logistics",4,3)];
+ const f=P.inspectLayout(far,"network");
+ assert.equal(f.status,"far");assert.equal(f.linked,1);
+ assert.equal(P.layoutBonus(far).network,false);
+ const sofa=role(5,"lounge_sofa",1,1),palm=role(6,"plant_palm",3,1);
+ assert.equal(P.inspectLayout([sofa,palm],"lounge").status,"ready");
+ const moved=role(5,"lounge_sofa",1,1,1),distant=role(6,"plant_palm",4,3);
+ assert.equal(P.inspectLayout([moved,distant],"lounge").status,"far");
+ assert.equal(P.layoutBonus([moved,distant]).lounge,false);
+ for(let i=0;i<80;i++){
+  const layout=[role(1,"server",i%7*.5,i%5*.5),role(2,"ops_dispatch",3,1),role(4,"ops_logistics",1,3),role(5,"lounge_sofa",1,1,i%4),role(6,"plant_palm",i%8*.5,i%6*.5)];
+  for(const key of ["network","lounge"])assert.equal(P.inspectLayout(layout,key).status==="ready",P.layoutBonus(layout)[key]);
+ }
+ const room=BranchRoom.create(T,{atmosphere:()=>({}),contacts(){}});
+ const links=room.scene.getObjectByName("Layout links");
+ assert.equal(links.children.length,0);
+ room.showLayoutLinks(ready);
+ assert.equal(links.children.length,1);
+ const mesh=links.children[0];
+ assert.equal(mesh.geometry.attributes.position.count,28);
+ let disposed=0;mesh.geometry.addEventListener("dispose",()=>disposed++);
+ room.showLayoutLinks(ready);assert.equal(links.children[0],mesh);
+ room.showLayoutLinks(f);assert.equal(disposed,1);assert.equal(links.children.length,1);
+ room.showLayoutLinks(null);assert.equal(links.children.length,0);
+});
