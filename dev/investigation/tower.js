@@ -174,6 +174,12 @@
   art.receiveShadow=true;
   return {id:"investigation",art,parcel,pickMeshes:[art],
    floorPoint:target=>art.localToWorld(target.set(0,1.17,4.502)),
+   doorPoint:target=>art.localToWorld(target.set(0,1.43,4.55)),
+   isDoorFacing:eye=>art.worldToLocal(eye.clone()).z>4.65,
+   isDoor:hit=>{
+    const q=art.worldToLocal(hit.point.clone());
+    return q.y>.04&&q.y<2.12&&q.z>4.1&&Math.abs(q.x)<1.36;
+   },
    isFirstFloor:hit=>{
     const q=art.worldToLocal(hit.point.clone());
     return q.y>.015&&q.y<2.612&&Math.abs(q.x)<3.4&&(q.z<2.65||Math.abs(q.x)<1.58);

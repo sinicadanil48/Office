@@ -321,10 +321,10 @@
   }
   const camera=new T.OrthographicCamera(-7,7,5,-5,.1,80);
   camera.position.set(15,15,15);camera.lookAt(0,0,0);camera.updateMatrixWorld();
-  function fit(w,h,top,bottom,left=0,right=0){
+  function fit(w,h,top,bottom,left=0,right=0,pose={zoom:1,x:0,y:0}){
    const unit=Math.max(13.14/Math.max(150,w-left-right),10.3/Math.max(145,h-top-bottom));
-   const mid=1.16+(top-bottom)*unit/2,offset=(right-left)*unit/2;
-   Object.assign(camera,{left:offset-w*unit/2,right:offset+w*unit/2,top:mid+h*unit/2,bottom:mid-h*unit/2});
+   const pixel=unit/pose.zoom,mid=1.16+((top-bottom)/2+pose.y)*pixel,offset=((right-left)/2-pose.x)*pixel;
+   Object.assign(camera,{left:offset-w*pixel/2,right:offset+w*pixel/2,top:mid+h*pixel/2,bottom:mid-h*pixel/2});
    camera.updateProjectionMatrix();
   }
   const items=new T.Group(),preview=new T.Group();scene.add(items,preview);

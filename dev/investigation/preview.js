@@ -44,6 +44,11 @@ try{session=loadMode(linkMode);}catch{
 }
 let {caseEngine:C,data}=session;
 const ray=new T.Raycaster(),plane=new T.Plane(new T.Vector3(0,1,0),-.166);
+const doorGuide=document.querySelector("#door-guide"),viewTools=document.querySelector("#office-view-tools");
+const navigation=BranchNavigation,gesture=navigation.pointerGesture(),doorNDC=new T.Vector3();
+let officePose=navigation.base(),mutedTapUntil=0,doorLayoutKey="";
+const entranceArrow='<svg viewBox="0 0 42 46" aria-hidden="true"><path d="M15 5h12v19h10L21 42 5 24h10z"/></svg>';
+
 const isDemo=()=>session.demo;
 const viewport=BranchPerformance.viewport();
 let perfRun=null,perfLast=null,perfTimer;
@@ -103,6 +108,7 @@ function draw(now){
   elapsed+=dt;orbit.update(innerWidth,innerHeight,now);
   city.userData.animate(elapsed);
   city.userData.prepareCityRender(cityCamera,orbit.version(),now);
+  positionDoorGuide();
   threeRenderer.render(threeScene,cityCamera);
  }
  if(watch)watch.measure.record(now,performance.now()-begin,threeRenderer.info.render);
@@ -112,17 +118,56 @@ function invalidate(){
  dirty=true;
  if(active()&&!frame)frame=requestAnimationFrame(draw);
 }
+function positionDoorGuide(){
+ if(!graphical||inside||focus==="home"||sheet.open||!orbit){doorGuide.hidden=true;return;}
+ const key=orbit.version()+":"+innerWidth+":"+innerHeight;
+ if(doorLayoutKey===key)return;
+ doorLayoutKey=key;
+ site.doorPoint(doorNDC).project(cityCamera);
+ const x=(doorNDC.x+1)*innerWidth/2,y=(1-doorNDC.y)*innerHeight/2;
+ const top=header.getBoundingClientRect().bottom+45,bottom=footer.getBoundingClientRect().top-2;
+ const visible=site.isDoorFacing(cityCamera.position)&&doorNDC.z>=-1&&doorNDC.z<=1&&x>=21&&x<=innerWidth-21&&y>=top&&y<=bottom;
+ doorGuide.hidden=!visible;
+ if(visible){doorGuide.style.left=x+"px";doorGuide.style.top=y+"px";}
+}
+function updateCameraControls(){
+ viewTools.hidden=!inside||sheet.open;
+ if(viewTools.hidden)return;
+ viewTools.style.top=Math.round(header.getBoundingClientRect().bottom+5)+"px";
+ const [lower,reset,upper]=viewTools.querySelectorAll("button");
+ lower.disabled=officePose.zoom<=navigation.limits.min;upper.disabled=officePose.zoom>=navigation.limits.max;
+ const pct=Math.round(officePose.zoom*100)+"%";if(reset.textContent!==pct)reset.textContent=pct;
+}
+function applyOfficePose(){
+ updateCameraControls();
+ if(graphical){
+  const w=innerWidth,h=innerHeight,insets=BranchPerformance.sceneInsets(w,h,header.getBoundingClientRect(),footer.getBoundingClientRect(),sideDock.matches);
+  room.fit(w,h,insets.top,insets.bottom,insets.left,insets.right,officePose);
+  invalidate();
+ }else{
+  flat.style.setProperty("--office-zoom",officePose.zoom);
+  flat.style.setProperty("--office-x",officePose.x+"px");flat.style.setProperty("--office-y",officePose.y+"px");
+ }
+}
+function offsetCamera(factor,dx,dy,center){
+ const scene=graphical?canvas.getBoundingClientRect():flat.getBoundingClientRect();
+ const left=scene.left,top=scene.top,w=scene.width,h=scene.height;
+ const insets=graphical?BranchPerformance.sceneInsets(w,h,header.getBoundingClientRect(),footer.getBoundingClientRect(),sideDock.matches):null;
+ const cx=left+(w+(insets?insets.left-insets.right:0))/2,cy=top+(h+(insets?insets.top-insets.bottom:0))/2;
+ officePose=navigation.view(officePose,factor,dx,dy,w,h,center?center.x-cx:0,center?center.y-cy:0);
+ applyOfficePose();
+}
 const sideDock=matchMedia("(orientation: landscape) and (max-height: 480px) and (min-width: 470px)");
 function resize(){
+ doorLayoutKey="";
  const w=innerWidth,h=innerHeight,insets=BranchPerformance.sceneInsets(w,h,header.getBoundingClientRect(),footer.getBoundingClientRect(),sideDock.matches);
  if(!graphical){
   const style=flat.style;
   for(const [side,n] of Object.entries(insets))style.setProperty("--scene-"+side,n+"px");
-  return;
+  applyOfficePose();return;
  }
  viewport.resize(w,h,(width,height)=>threeRenderer.setSize(width,height,false));
- room.fit(w,h,insets.top,insets.bottom,insets.left,insets.right);
- invalidate();
+ applyOfficePose();
 }
 function visibility(){
  payClock=performance.now();
@@ -151,9 +196,9 @@ function hud(){
  header.innerHTML='<div class="badge cia-badge">'+ciaBadge+'</div><div>'+button(isDemo()?"ДЕМО · Выйти":"Включить демо","demo-toggle","demo-switch")+'<h1>'+title+'</h1></div>'+
   (inside?button("‹ Город","city"):focus==="home"?button("К ЦРУ","bureau"):button("Пентхаус","home"));
  if(!inside){
-  footer.innerHTML='<p>'+(focus==="home"?"Главная башня · 5 этажей":graphical?"Нажмите на двери, чтобы войти в офис":"Выберите этаж")+'</p><div class="actions">'+
+  footer.innerHTML='<p>'+(focus==="home"?"Главная башня · 5 этажей":"Нажмите на двери, чтобы войти в офис")+'</p><div class="actions">'+
    (focus==="home"?button("К штаб-квартире ЦРУ","bureau","primary"):
-   button(focus==="entry"?"Вся башня":"Ко входу",focus==="entry"?"bureau":"entry")+button("1 этаж →","floor:1","primary")+(data.floorUnlocked>=2?button("2 этаж →","floor:2"):"")+(data.floorUnlocked>=3?button("3 этаж →","floor:3"):""))+'</div>'+
+   (graphical?button(focus==="entry"?"Вся башня":"Ко входу",focus==="entry"?"bureau":"entry"):""))+'</div>'+
    (focus==="home"?"":'<div class="city-hub">'+button("Открыть штаб филиала","hub","wallet-help")+'</div>');
  }else if(draft){
   const valid=P.change(data.floor,draft);
@@ -181,7 +226,8 @@ function flatHUD(){
  canvas.hidden=true;flat.hidden=false;
  if(!inside){
   flat.innerHTML='<div class="flat-city"><div class="flat-crest">'+ciaBadge+'</div><strong>'+ (focus==="home"?"Пентхаус":"Штаб-квартира ЦРУ")+
-   '</strong><p>3D недоступно в этом браузере. Вход и этажи доступны ниже.</p></div>';
+   '</strong><p>3D недоступно. Войти можно через двери на плане.</p>'+
+   (focus==="home"?"":'<button class="flat-door" data-action="door-entry" aria-label="Войти через двери">'+entranceArrow+'<span>Вход в филиал</span></button>')+'</div>';
   return;
  }
  const g=P.grid(data.floor.layout),candidate=draft?P.bounds(draft):null,valid=draft?!!P.change(data.floor,draft):false;
@@ -228,7 +274,7 @@ function changeScene(enter,level=1){
  cancelPerformance();
  if(enter){try{if(!session.selectFloor(level))return;}catch{return toast("Не удалось открыть этаж.");}}
  closeSheet();stop();notice.hidden=true;
- inside=enter;mode="";draft=null;
+ inside=enter;mode="";draft=null;officePose=navigation.base();gesture.clear();doorGuide.hidden=true;doorLayoutKey="";
  if(!graphical){if(!inside)focus="investigation";hud();return;}
  threeRenderer.toneMappingExposure=inside?1.12:1.03;
  if(inside){
@@ -251,7 +297,7 @@ function pickCity(e){
  cast(e,cityCamera);
  const hit=ray.intersectObjects(site.pickMeshes,false)[0];
  if(hit){
-  if(site.isFirstFloor(hit))changeScene(true);
+  if(site.isDoor(hit))changeScene(true,1);
   else selectCity("entry");
  }
 }
@@ -317,18 +363,48 @@ function pickItem(o){
    (P.catalog[o.type].role?'<p>Продажа удалит сотрудника и его квалификацию.</p>':""));
  }
 }
-canvas.addEventListener("pointerup",pickRoom);
-canvas.addEventListener("pointermove",e=>{if(inside&&draft&&e.buttons===1)pickRoom(e);});
+function bindOfficeView(element,useFlat){
+ element.addEventListener("pointerdown",e=>{
+  if(!inside||sheet.open||e.button!==0)return;
+  if(useFlat)mutedTapUntil=0;
+  gesture.start(e.pointerId,e.clientX,e.clientY);
+  if(!useFlat)try{element.setPointerCapture(e.pointerId);}catch{}
+ });
+ element.addEventListener("pointermove",e=>{
+  if(!inside||sheet.open)return;
+  const g=gesture.move(e.pointerId,e.clientX,e.clientY);
+  if(!g)return;
+  if(draft&&!g.multiple){if(!useFlat)pickRoom(e);return;}
+  if(g.multiple&&g.count===1)return;
+  offsetCamera(g.scale,g.dx,g.dy,g.center);
+ });
+ element.addEventListener("pointerup",e=>{
+  if(!inside||sheet.open)return;
+  const result=gesture.end(e.pointerId);
+  if(!result)return;
+  if(useFlat&&result.dragged)mutedTapUntil=performance.now()+360;
+  if(!useFlat&&result.tap)pickRoom(e);
+ });
+ const cancel=e=>{const result=gesture.end(e.pointerId,true);if(useFlat&&result?.dragged)mutedTapUntil=performance.now()+360;};
+ element.addEventListener("pointercancel",cancel);
+ element.addEventListener("pointerleave",e=>{if(useFlat&&e.pointerType==="mouse")cancel(e);});
+ element.addEventListener("wheel",e=>{
+  if(!inside||sheet.open)return;
+  e.preventDefault();offsetCamera(Math.exp(-Math.max(-110,Math.min(110,e.deltaY))*.003),0,0,{x:e.clientX,y:e.clientY});
+ },{passive:false});
+}
+bindOfficeView(canvas,false);bindOfficeView(flat,true);
+flat.addEventListener("click",e=>{if(inside&&performance.now()<mutedTapUntil&&e.detail!==0){e.stopPropagation();e.preventDefault();}},true);
 function panel(kind,title,content){
  if(perfRun)cancelPerformance();
- stop();sheet.dataset.kind=kind;
+ stop();doorGuide.hidden=true;viewTools.hidden=true;doorLayoutKey="";gesture.clear();sheet.dataset.kind=kind;
  sheet.innerHTML='<div class="row"><h2>'+title+'</h2><button aria-label="Закрыть" data-action="close">×</button></div>'+content;
  if(!sheet.open)sheet.showModal();
 }
 function closeSheet(){
- clearTimeout(caseTimer);sheet.close();delete sheet.dataset.kind;invalidate();
+ clearTimeout(caseTimer);sheet.close();delete sheet.dataset.kind;doorLayoutKey="";updateCameraControls();invalidate();
 }
-sheet.addEventListener("close",()=>{clearTimeout(caseTimer);if(!sheet.open)delete sheet.dataset.kind;invalidate();});
+sheet.addEventListener("close",()=>{clearTimeout(caseTimer);if(!sheet.open)delete sheet.dataset.kind;doorLayoutKey="";updateCameraControls();invalidate();});
 sheet.addEventListener("pointerdown",e=>{if(e.target===sheet&&e.clientY<sheet.getBoundingClientRect().top)closeSheet();});
 const buildIcons={
  jobs:'<svg viewBox="0 0 42 32"><rect x="10" y="3" width="23" height="14" rx="3"/><path d="M22 17v4M3 22h36M7 23v6m28-6v6"/></svg>',
@@ -760,6 +836,10 @@ document.addEventListener("click",event=>{
  const [name,arg]=action.split(":");
  switch(name){
   case "floor":return changeScene(true,+arg||1);
+  case "door-entry":if(!inside&&focus!=="home")return changeScene(true,1);return;
+  case "camera-in":return offsetCamera(navigation.limits.step,0,0);
+  case "camera-out":return offsetCamera(1/navigation.limits.step,0,0);
+  case "camera-home":officePose=navigation.base();return applyOfficePose();
   case "cell":return pickFlat(+arg);
   case "case-floor":changeScene(true,+arg);return casesPanel();
   case "hire-floor":changeScene(true,+arg);return shop("jobs");

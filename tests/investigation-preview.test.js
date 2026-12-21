@@ -8,6 +8,8 @@ const cases=require("../office-investigation");
 require("../dev/investigation/plan");
 require("../dev/investigation/tower");
 require("../dev/investigation/performance");
+require("../dev/investigation/navigation");
+require("../city-camera");
 require("../dev/investigation/room");
 const P=global.BranchPlan,buy=(type,x,y,rot=0)=>({action:"buy",type,x,y,rot});
 test("CIA tower uses one untextured mesh at the penthouse datum and a sidewalk-level target",()=>{
@@ -869,4 +871,41 @@ test("Scene insets reserve portrait space above the controls and a separate land
  const bounds=BranchPerformance.sceneInsets;
  assert.deepEqual(bounds(320,568,{bottom:74},{top:406,left:10},false),{top:81,right:10,bottom:169,left:10});
  assert.deepEqual(bounds(568,320,{bottom:62},{top:159,left:318},true),{top:69,right:259,bottom:9,left:10});
+});
+
+test("Only the vestibule doors open the branch and the arrow anchors over them in the city camera",()=>{
+ const site=InvestigationTower.createSite(T,{x:-26,sidewalkZ:30}),camera=new T.PerspectiveCamera();
+ const z=site.floorPoint(new T.Vector3()).z;
+ const rayAt=(x,y)=>new T.Raycaster(new T.Vector3(x,y,z+6),new T.Vector3(0,0,-1)).intersectObjects(site.pickMeshes,false)[0];
+ assert.equal(site.isDoor(rayAt(-26,1.3)),true);
+ assert.equal(site.isDoor(rayAt(-23.2,1.3)),false);
+ assert.equal(site.isDoor(rayAt(-26,5)),false);
+ const orbit=OfficeCityCamera.create({addEventListener(){}},camera,{roadZ:13},5,{propertySites:[site],onPreset(){},reduced:()=>true});
+ orbit.select("property:investigation",1);
+ orbit.update(320,568,2);
+ const p=site.doorPoint(new T.Vector3()).project(camera);
+ assert.equal(site.isDoorFacing(camera.position),true);
+ assert.ok(Math.abs(p.x)<.7&&p.y>-.7&&p.y<.5&&p.z>=-1&&p.z<=1);
+ assert.equal(site.isDoorFacing(new T.Vector3(-26,1,18)),false);
+ orbit.dispose();
+});
+
+test("Office gestures separate taps from pan/pinch, and bounded zoom can be reset",()=>{
+ const N=BranchNavigation,g=N.pointerGesture();
+ g.start(1,100,100);assert.equal(g.move(1,103,103),null);assert.equal(g.end(1).tap,true);
+ g.start(1,100,100);const drag=g.move(1,130,108);assert.equal(drag.count,1);assert.equal(drag.dx,30);
+ assert.equal(g.end(1).tap,false);
+ g.start(1,60,120);g.start(2,120,120);
+ const pinch=g.move(2,180,120);assert.equal(pinch.scale,2);assert.equal(pinch.multiple,true);
+ assert.equal(g.end(2).tap,false);assert.equal(g.end(1).tap,false);
+ assert.equal(g.end(1),null);
+ assert.deepEqual(N.base(),{zoom:1,x:0,y:0});
+ assert.equal(N.view(N.base(),30,999,999,320,568).zoom,2.6);
+ assert.equal(N.view(N.base(),.2,0,0,320,568).zoom,1);
+ const room=BranchRoom.create(T,{atmosphere:()=>({}),contacts(){}});
+ room.fit(320,568,72,160);
+ const span=room.camera.right-room.camera.left;
+ room.fit(320,568,72,160,0,0,{zoom:2,x:40,y:20});
+ assert.ok(Math.abs((room.camera.right-room.camera.left)*2-span)<1e-8);
+ assert.ok(room.camera.right+room.camera.left<0);
 });
