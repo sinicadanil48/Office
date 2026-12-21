@@ -19,8 +19,8 @@
       if (!framing) continue;
       const { x, z, width, depth, height: modelHeight, yaw = .15 } = framing;
       presets["property:" + id] = {
-        x, y: modelHeight * .42, z, yaw, pitch: .91, property: 1,
-        span: Math.max(6.7, width * 1.65, depth * 1.65, modelHeight * 1.25)
+        x, y: modelHeight * .42, z, yaw, pitch: framing.pitch ?? .91, property: 1,
+        span: framing.span ?? Math.max(6.7, width * 1.65, depth * 1.65, modelHeight * 1.25)
       };
     }
     // A gesture after visiting an outlying property must not snap back toward the tower.

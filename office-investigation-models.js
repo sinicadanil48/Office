@@ -215,12 +215,12 @@
   g.add(p.mesh("Uniform and body"));return g;
  }
  const brass=0xc9933d,oak=0xb67b50,walnut=0x693829,ivory=0xe8d8b4,ink=0x192332;
- function shell(p){
+ function shell(p,tile=p.tile){
   const B=p.box,W=p.panel,side=Math.PI/2;
   B(0,.08,0,10,.16,8,0x526174);
   p.tile(0,.162,0,9.98,7.98,0x556774);
   for(let z=0;z<8;z++)for(let x=0;x<10;x++)
-   p.tile(x-4.5,.165,z-3.5,.963,.963,(x+z)%2?0x818d92:0x7c898f);
+   tile(x-4.5,.165,z-3.5,.963,.963,(x+z)%2?0x818d92:0x7c898f);
   // Staggered brickwork on the entry wall. Leave the openings clear.
   B(-4.88,1.58,.12,.24,2.84,7.76,0x805543);
   for(let row=0;row<10;row++){
@@ -454,5 +454,5 @@
   for(const [id,r] of Object.entries(ROLES))g.add(actor(T,id,r));
   return g;
  }
- return Object.freeze({createExterior,createInterior,EXTERIOR_SIZE,INTERIOR_SIZE,ROLES});
+ return Object.freeze({parts,shell,createExterior,createInterior,EXTERIOR_SIZE,INTERIOR_SIZE,ROLES});
 });

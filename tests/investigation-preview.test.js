@@ -1,0 +1,88 @@
+"use strict";
+const assert=require("node:assert/strict"),test=require("node:test"),fs=require("node:fs"),T=require("three");
+global.window=global;
+require("../GridSystem");
+require("../economy-config");
+global.OfficeInvestigationModels=require("../office-investigation-models");
+const cases=require("../office-investigation");
+require("../dev/investigation/plan");
+require("../dev/investigation/tower");
+require("../dev/investigation/room");
+const P=global.BranchPlan,buy=(type,x,y,rot=0)=>({action:"buy",type,x,y,rot});
+test("Civic tower uses one untextured mesh at the penthouse datum and a sidewalk-level target",()=>{
+ const site=InvestigationTower.createSite(T,{x:-26,sidewalkZ:30}),geo=site.art.geometry;
+ assert.equal(site.pickMeshes.length,1);
+ assert.ok(geo.attributes.position.count/3<6000);
+ assert.equal(site.art.material.map,null);
+ assert.ok(geo.attributes.position.array.every(Number.isFinite));
+ const box=new T.Box3().setFromObject(site.art);
+ assert.ok(Math.abs(box.max.y-15.475)<1e-5);
+ assert.equal(box.min.z,21);
+ const point=site.floorPoint(new T.Vector3());
+ assert.ok(Math.abs(point.z-30)<.01);
+ const ray=new T.Raycaster(new T.Vector3(point.x,point.y,34),new T.Vector3(0,0,-1));
+ assert.ok(site.isFirstFloor(ray.intersectObject(site.art)[0]));
+ point.y=7;assert.ok(!site.isFirstFloor({point}));
+});
+test("Branch placement, half-cell bounds, access, dynamic prices and refundable moves",()=>{
+ const start=P.initial();
+ for(const action of [buy("plant_palm",0,2.5),buy("server",0,3.5),buy("sysadmin",1,3),buy("plant_palm",.3,1),buy("bad",2,2)])
+  assert.equal(P.change(start,action),null);
+ const a=P.change(start,buy("sysadmin",1,1));
+ assert.equal(a.budget,145000);
+ assert.equal(P.change(a,buy("server",1,1)),null);
+ assert.equal(P.change(a,buy("plant_palm",1,2)),null);
+ const b=P.change(a,buy("sysadmin",3,1));
+ assert.equal(b.budget,127600);
+ assert.equal(P.change(b,{action:"move",id:2,x:1,y:1,rot:1}),null);
+ const moved=P.change(b,{action:"move",id:2,x:3,y:2,rot:1});
+ assert.equal(moved.budget,b.budget);
+ const sold=P.change(moved,{action:"sell",id:1});
+ assert.equal(sold.budget,127600+9570);
+ assert.equal(P.change(sold,{action:"sell",id:1}),null);
+ assert.deepEqual(start,P.initial());
+ const chief=P.change(P.initial(),buy("ceo",1,1));
+ assert.equal(P.change(chief,buy("ceo",3,1)),null);
+});
+test("A barrier cannot disconnect a desk from the door via the phantom ninth row",()=>{
+ const layout=[buy("sysadmin",3,1),...Array.from({length:3},(_,y)=>buy("server",1.5,y))];
+ const before=layout.reduce(P.change,P.initial());
+ assert.ok(before);
+ assert.equal(P.change(before,buy("server",1.5,3)),null);
+});
+test("Local transactions preserve the case receipt and refuse conflicting or corrupted saves",()=>{
+ const map=new Map([["player","unchanged"]]);
+ const store={getItem:k=>map.get(k)??null,setItem:(k,v)=>{assert.equal(k,P.key);map.set(k,v);}};
+ const one=P.open(store,cases),other=P.open(store,cases);
+ let ledger=cases.startCase(one.data.cases,"cargo",1).state;
+ ledger=cases.assignTask(ledger,"cargo_notes",2).state;
+ ledger=cases.assignTask(ledger,"cargo_summary",12003).state;
+ ledger=cases.collectCase(ledger,28004).state;
+ assert.equal(ledger.balance,1200);
+ one.save(P.initial(),ledger);
+ one.save(P.change(one.data.floor,buy("security",2,1)));
+ assert.deepEqual(P.open(store,cases).data.cases,ledger);
+ assert.equal(P.open(store,cases).data.floor.budget,131400);
+ assert.throws(()=>other.save(P.initial()));
+ map.set(P.key,"broken");assert.throws(()=>P.open(store,cases));
+ assert.equal(map.get(P.key),"broken");assert.equal(map.get("player"),"unchanged");
+});
+test("Empty scene gains a walking worker, then a working pose at the desk",()=>{
+ const room=BranchRoom.create(T,{atmosphere:()=>({}),contacts(){}});
+ room.rebuild([]);assert.equal(room.items.children.length,0);
+ const plan=P.change(P.initial(),buy("sysadmin",2,1));
+ room.rebuild(plan.layout,1);
+ const w=room.workers[0],v=w.group.position.clone();
+ w.step(.1,false);assert.ok(v.distanceTo(w.group.position)>.15);
+ for(let i=0;i<90;i++)w.step(.1,false);
+ v.copy(w.group.position);
+ const arm=w.group.getObjectByName("Sleeve"),start=arm.rotation.x;
+ w.step(.14,false);assert.equal(v.distanceTo(w.group.position),0);assert.notEqual(start,arm.rotation.x);
+ room.rebuild([]);assert.equal(room.workers.length,0);
+});
+test("Offline preview is absent from the public entry and forbids connections",()=>{
+ const html=require("../scripts/build-investigation-preview.cjs")();
+ assert.match(html,/connect-src 'none'/);
+ assert.doesNotMatch(html,/<script[^>]+src=|supabase\.co|telegram\.org|api\/save/i);
+ assert.doesNotMatch(fs.readFileSync(require.resolve("../index.html"),"utf8"),/dev\/investigation|BranchPlan|InvestigationTower/);
+});

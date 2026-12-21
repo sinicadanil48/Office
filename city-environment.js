@@ -1171,7 +1171,7 @@
     parent.add(dome);
     return dome;
   }
-  function addDistantSkylineRing(THREE, parent, shared, radius, count, seed, minHeight, maxHeight) {
+  function addDistantSkylineRing(THREE, parent, shared, radius, count, seed, minHeight, maxHeight, parcel) {
     var boxGeometry = new THREE.BoxGeometry(1, 1, 1);
     var bodyMaterial = new THREE.MeshStandardMaterial({
       color: 0x657486, roughness: .96, metalness: .025,
@@ -1245,6 +1245,8 @@
       var width = 2.2 + rnd() * 2.8, depth = 2.2 + rnd() * 2.7;
       // Leave space for the north/south street grid inside the silhouette ring.
       if (Math.abs(centerX)<41 && centerZ>-64 && centerZ<38) continue;
+      // Keep the sightline from the avenue open without shifting the random sequence.
+      if (parcel && centerZ > parcel.z && Math.abs(centerX - parcel.x) < 27) centerZ += 37;
       var height = minHeight + rnd() * (maxHeight - minHeight);
       var yaw = -angle - Math.PI/2 + (rnd() - .5) * .34;
 
@@ -1489,13 +1491,24 @@
     ];
     crossStreetSpecs.forEach(function (street) {
       for (var walkSide = -1; walkSide <= 1; walkSide += 2) {
-        addHorizontalSidewalkRuns(street.z + walkSide * (roadWidth / 2 + .65), street.span, sideRoadXs, walkSide);
+        const perimeter = (street.z === frontRoadZ && walkSide === 1) ||
+          (street.z === outerRoadZ && walkSide === -1);
+        // No side street crosses the outward pavement at the district boundary.
+        // Cover the corner square as well so the outer runs meet edge to edge.
+        addHorizontalSidewalkRuns(street.z + walkSide * (roadWidth / 2 + .65),
+          street.span + (perimeter ? 2.6 : 0), perimeter ? [] : sideRoadXs, walkSide);
       }
     });
     sideRoadXs.forEach(function (walkRoadX) {
       for (var edgeSide = -1; edgeSide <= 1; edgeSide += 2) {
         var walkX = walkRoadX + edgeSide * (roadWidth / 2 + .65);
         addVerticalSidewalkRuns(walkX, outerRoadZ - roadWidth / 2, frontRoadZ + roadWidth / 2, crossStreetZs, edgeSide);
+        if (walkRoadX === edgeSide * outerSideRoadX) {
+          // Outside of the end junctions the asphalt stops beside this walk.
+          const cornerRun = roadWidth + 1.3;
+          addSidewalk(walkX, frontRoadZ - .65, 1.3, cornerRun, edgeSide);
+          addSidewalk(walkX, outerRoadZ + .65, 1.3, cornerRun, edgeSide);
+        }
       }
     });
 
@@ -1617,7 +1630,18 @@
       } });
     }
     let investigationSite = null, investigationSpec = null;
-    if (options.investigationModels) {
+    if (options.investigationModels?.createSite) {
+      investigationSpec = specs.find(spec => spec.label === "STUDIO");
+      if (investigationSpec) {
+        const site = options.investigationModels.createSite(THREE, {
+          x: -(sideRoadX + outerSideRoadX) / 2, sidewalkZ: frontRoadZ - roadWidth / 2 - 1.3
+        });
+        // Reserve the whole forecourt when generating residential landscaping.
+        Object.assign(investigationSpec, site.parcel);
+        group.add(site.art);
+        investigationSite = site;
+      }
+    } else if (options.investigationModels) {
       // Replace one ordinary parcel, leaving roads and the real-estate catalog untouched.
       investigationSpec = specs.find(spec => spec.label === "STUDIO");
       const models = options.investigationModels, art = models.createExterior(THREE);
@@ -1842,8 +1866,8 @@
     var streetBannerCount = addCityStreetBanners(THREE, group, lampPositions, streetGridBounds);
 
     // Stop at the fog limit instead of drawing invisible outer rings.
-    addDistantSkylineRing(THREE, group, shared, 48, mobile ? 34 : 50, 880, 7, 17);
-    addDistantSkylineRing(THREE, group, shared, 62, mobile ? 42 : 62, 990, 12, 25);
+    addDistantSkylineRing(THREE, group, shared, 48, mobile ? 34 : 50, 880, 7, 17, investigationSite?.parcel);
+    addDistantSkylineRing(THREE, group, shared, 62, mobile ? 42 : 62, 990, 12, 25, investigationSite?.parcel);
 
     const updateWater=fountainJets(THREE,group,[roadZ+15.5,farRoadZ-14.5],mobile);
     var updateTraffic = addTraffic(THREE, group, roadZ, roadLength, shared, sideRoadX, backRoadZ, mobile);
