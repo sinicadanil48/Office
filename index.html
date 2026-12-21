@@ -1109,6 +1109,16 @@ body.tower-overview-active #threeRoom{z-index:40!important;display:block!importa
 #page-tasks .business-help-note{padding:10px}#page-tasks .business-help-note b{display:block;font-size:10px;margin-bottom:4px}#page-tasks .business-help-note small{display:block;font-size:9px;line-height:1.45}
 </style>
 <link rel="stylesheet" href="./office-tycoon-overhaul.css?v=podium-outline-1">
+<style id="office-guest-banner-layout">
+html body.office-guest-readonly:not(.tower-overview-active) #viewBanner{
+ top:calc(var(--office-row, 136px) + 52px)!important;
+ display:none;gap:8px;padding:5px 8px;
+}
+html body.office-guest-readonly:not(.tower-overview-active) #viewBanner.show{display:flex}
+html body.office-guest-readonly:has(#buildingFloorSwitcher.expanded) #viewBanner{visibility:hidden}
+#viewBanner #viewLabel{min-width:0;overflow-wrap:anywhere}
+#viewBanner #returnBtn{flex:0 0 auto;min-height:44px;white-space:nowrap;pointer-events:auto}
+</style>
 <link rel="stylesheet" href="./office-tutorial-tour.css?v=20261220-tour-v1">
 </head>
 <body><div id="boardStartupCover" role="status" hidden>Загружаем офис…</div><script>window.OfficeBoard?.firstPaint?.();</script><button id="officeTools" type="button" aria-controls="officeQuickActions" aria-expanded="false" aria-label="Быстрые действия"></button>
@@ -1137,7 +1147,7 @@ body.tower-overview-active #threeRoom{z-index:40!important;display:block!importa
 <div class="stat" data-tour="hud-income"><small>ПРИБЫЛЬ / СЕК</small><strong class="green" id="income">$0</strong></div>
 <div class="stat" data-tour="hud-prestige"><small>ПРЕСТИЖ</small><strong id="prestige">0 ★</strong></div>
 </div>
-<div class="view-banner" id="viewBanner"><span id="viewLabel">Вы осматриваете этаж</span><button id="returnBtn">Вернуться к себе</button></div>
+<div class="view-banner" id="viewBanner"><span id="viewLabel">Вы осматриваете этаж</span><button id="returnBtn" type="button">Вернуться к себе</button></div>
 <div class="room-wrap">
 <div class="room-top"><span class="room-tag" id="roomLabel">ГАРАЖ · 5 × 5</span><button id="clearSelection">Снять выбор</button></div>
 <canvas id="room"></canvas>
@@ -3546,7 +3556,7 @@ $("objectCount").textContent=companyObjectCount();$("cabIncome").textContent=mon
  $("viewBanner").classList.toggle("show",!!state.viewing);$("floorActions").style.display=state.viewing||!floorPageActive||buildPreviewState?"none":"flex";
  document.body.classList.toggle("office-guest-readonly",!!state.viewing);
  if(!$("officeGuestReadonlyStyles")){const guestStyle=document.createElement("style");guestStyle.id="officeGuestReadonlyStyles";guestStyle.textContent="body.office-guest-readonly #shop,body.office-guest-readonly .section-head,body.office-guest-readonly #floorActions,body.office-guest-readonly #buildingFloorPurchase,body.office-guest-readonly #clearSelection,body.office-guest-readonly #modeSwitch,body.office-guest-readonly #modeText,body.office-guest-readonly #openShop,body.office-guest-readonly #expandOfficeBtn,body.office-guest-readonly #expandShopBtn,body.office-guest-readonly #navMoreButton,body.office-guest-readonly .bottom-nav button:not([data-page=floor]){display:none!important}body.office-guest-readonly #buildingFloorSwitcher{display:flex!important}body.office-guest-readonly #floorActions button,body.office-guest-readonly #shop button{pointer-events:none!important}";document.head.appendChild(guestStyle);}
- if(state.viewing){$("viewLabel").textContent="Просмотр корпорации: "+state.viewing.nick+" · Престиж "+prestigeTotal+" ★ · Этажей: "+OfficeBuildingFloors.towerProgress(buildingFloors).built+"/"+OfficeBuildingFloors.towerProgress(buildingFloors).max;$("returnBtn").textContent="← К башне";}else $("returnBtn").textContent="Вернуться к себе";
+ if(state.viewing){$("viewLabel").textContent="Просмотр корпорации: "+state.viewing.nick+" · Престиж "+prestigeTotal+" ★ · Этажей: "+OfficeBuildingFloors.towerProgress(buildingFloors).built+"/"+OfficeBuildingFloors.towerProgress(buildingFloors).max;}
  $("shop").querySelectorAll(".item").forEach(b=>b.classList.toggle("selected",b.dataset.type===state.selected&&!state.viewing));$("hudPlayer").textContent=state.viewing?state.viewing.nick:player;const hudGridSize=Math.max(1,Number(currentGridSize())||1),towerProgress=OfficeBuildingFloors.towerProgress(buildingFloors),officeFloorCount=towerProgress.built;
  const floorText=activeFloorId?"Этаж "+String(activeFloorId).padStart(2,"0")+(activeFloorId===5?" · Пентхаус":""):"Гараж";
  const hud=$("hudFloor"),title=(state.viewing?"Осмотр":"Ваш офис")+" · "+floorText+" · "+(hudGridSize*2)+"×"+(hudGridSize*2)+" · ЭТАЖЕЙ БАШНИ: "+towerProgress.built+" / "+towerProgress.max;
@@ -9356,11 +9366,10 @@ $("shop").addEventListener("click",e=>{const b=e.target.closest("[data-type]");i
 $("rotateBtn").addEventListener("click",()=>{if(state.viewing)return;haptic();state.rotation=(state.rotation+1)%4;save();toast("Поворот: "+(state.rotation*90)+"°");});
 $("sellBtn").addEventListener("click",()=>{if(state.viewing)return;haptic();state.sellMode=!state.sellMode;moveMode=false;$("moveBtn").classList.remove("active");state.selected=null;updateUI();toast(state.sellMode?"Выберите объект для продажи":"Режим продажи выключен");draw();});
 $("clearSelection").addEventListener("click",()=>{state.selected=null;state.sellMode=false;pointer=null;updateUI();draw();});
-function returnToOwnOffice(){if(!state.viewing)return false;return officeGuestBackToOverview();}
-const returnBtn=$("returnBtn");returnBtn.style.pointerEvents="auto";returnBtn.style.position="relative";returnBtn.style.zIndex="30";
-returnBtn.addEventListener("pointerdown",e=>{e.preventDefault();e.stopPropagation();returnToOwnOffice();},{capture:true});
-returnBtn.addEventListener("click",e=>{e.preventDefault();e.stopPropagation();returnToOwnOffice();},{capture:true});
-document.addEventListener("click",e=>{const b=e.target.closest("#returnBtn");if(b){e.preventDefault();e.stopPropagation();returnToOwnOffice();}},{capture:true});
+$("returnBtn").addEventListener("click",event=>{
+ event.stopPropagation();
+ officeExitGuestProfile();
+});
 
 const DEVELOPMENT_NODES=[
 {id:"root",title:"Компания",subtitle:"Центральное развитие",icon:"🏢",x:120,y:420,kind:"root",req:"Старт",desc:"Центральный узел корпоративного развития. От него открываются общий рост компании и специализированные ветки.",effects:"Общий доступ к корпоративному дереву."},
