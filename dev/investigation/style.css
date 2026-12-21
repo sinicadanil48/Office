@@ -150,3 +150,9 @@ dialog[data-kind="hub"] .campaign-tabs button{font-size:clamp(10px,2.7vw,12px)}
 .career-metrics{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:8px}
 .career-metrics strong{color:#ffe0a2}.career-progress progress{width:100%;height:9px;accent-color:#83dfbb;display:block}
 .career-progress p{font-size:12px;padding:6px 0 0}.case-gains li{font-size:12px}
+.campaign-objective{margin:8px 0;padding:12px;border:1px solid #d6aa6690;border-radius:12px;background:#263e4d}
+.campaign-objective>small{font-size:10px;font-weight:800;letter-spacing:1.2px;color:#ffdc9b}
+.campaign-objective h3{margin:2px 0 4px;font-size:16px;color:#f8e6c6}
+.campaign-objective p{margin:0 0 8px;font-size:13px;line-height:1.4;color:#dfedf0}
+.campaign-objective>div{display:flex;flex-wrap:wrap;gap:6px}
+.campaign-objective button{font-size:12px;min-height:36px;padding:5px 8px}

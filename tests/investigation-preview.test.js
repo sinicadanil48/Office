@@ -447,3 +447,76 @@ test("Expert dispatch requires senior staff on two floors and pays and awards XP
  room.rebuild(s.data.floor.layout,1,3);
  assert.ok(room.workers[0].group.getObjectByName("Qualification badge"));
 });
+
+test("A fresh regular save follows the next step from first hire through all floors, finale and contracts",()=>{
+ const host=new Map([["player","production-untouched"]]);
+ const store={getItem:k=>host.get(k)??null,setItem:(k,v)=>{assert.equal(k,P.key);host.set(k,v);}};
+ let s=P.open(store,cases),C=s.caseEngine,t=Date.UTC(2026,11,21,12);
+ const pick=()=>s.nextObjective(t);
+ const elapsed={cases:0,waiting:0},completed=[];
+ function hire(o,level){
+  const floor=o.floor||level;
+  const type=Object.keys(P.catalog).find(type=>P.catalog[type].floor===floor&&P.catalog[type].role===o.role);
+  assert.ok(type);
+  assert.ok(s.selectFloor(floor));
+  let next;
+  for(let i=0;i<100&&!next;i++){
+   for(let x=0;x<5&&!next;x+=.5)for(let y=0;y<4&&!next;y+=.5)next=P.change(s.data.floor,buy(type,x,y));
+   if(!next){assert.ok(s.accrue(2)>0);t+=2000;elapsed.waiting+=2;}
+  }
+  assert.ok(next, type);
+  assert.ok(s.save(next));
+ }
+ function run(file){
+  assert.ok(s.selectFloor(file.level));
+  const result=file.kind?C.startOperation(s.data.cases,file.id,t):C.startCase(s.data.cases,file.id,t,file.level);
+  assert.ok(result.ok,file.id);
+  assert.ok(s.save(s.data.floor,result.state));
+  assert.equal(pick().kind,"resume");
+  for(let i=0;i<file.stages.length;i++){
+   const current=C.currentCase(s.data.cases,t);
+   assert.equal(current.phase,"choose");
+   const option=[...current.options].sort((a,b)=>a.quality-b.quality).find(o=>s.canAssign(o));
+   assert.ok(option,file.id);
+   assert.ok(s.assign(option.id,undefined,t));
+   assert.equal(C.currentCase(s.data.cases,t).phase,"running");
+   assert.equal(s.collect(t).ok,false);
+   const elapsedMs=C.currentCase(s.data.cases,t).remainingMs;
+   t+=elapsedMs;elapsed.cases+=elapsedMs/1000;
+   assert.ok(s.accrue(Math.min(2,elapsedMs/1000)));
+  }
+  const collected=s.collect(t);
+  assert.ok(collected.ok,file.id);
+  assert.equal(s.collect(t).ok,false);
+  completed.push(file.id);
+  s=P.open(store,cases);
+ }
+ assert.equal(pick().kind,"starter");
+ hire({role:"analyst"},1);
+ for(let i=0;i<24;i++){
+  const o=pick();
+  if(o.kind==="rotation")break;
+  if(o.kind==="weekly"&&o.file.expert)break;
+  if(o.kind==="case"||o.kind==="finale"||o.kind==="weekly")run(o.file);
+  else if(o.kind==="recruit"){
+   if(o.file.expert)break;
+   hire([...o.options].sort((a,b)=>a.quality-b.quality)[0],o.floor);
+  }else if(o.kind==="floor2"||o.kind==="floor3"){
+   const balance=s.data.cases.balance;
+   assert.ok(o.kind==="floor2"?s.unlockFloor():s.unlockExpert());
+   assert.equal(s.data.cases.balance,balance-o.cost);
+  }else if(o.kind==="terminal"){
+   const result=C.purchaseUpgrade(s.data.cases,"terminal");
+   assert.ok(result.ok);
+   assert.ok(s.save(s.data.floor,result.state));
+  }else assert.fail(o.kind);
+ }
+ assert.deepEqual(completed.slice(0,9),C.CASES.map(file=>file.id));
+ assert.equal(s.data.floorUnlocked,3);
+ assert.equal(P.distinction(s.data.cases).n,3);
+ assert.equal(P.distinction(s.data.cases).bonus,13);
+ assert.equal(C.expertEnabled(s.data.cases),true);
+ assert.ok(elapsed.cases<360&&elapsed.waiting<100);
+ assert.equal(host.get("player"),"production-untouched");
+ assert.equal(host.has(P.demoKey),false);
+});

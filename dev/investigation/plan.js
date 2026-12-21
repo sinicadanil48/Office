@@ -318,7 +318,44 @@
     .sort((a,b)=>tier(b)-tier(a)||xp(a)-xp(b)||a.id-b.id).map(o=>({floor,id:o.id,tier:tier(o),item:o}));
   }
   show(saved);
-  return {data,caseEngine:C,demo,findWorker,deployed,candidates,save(floor,ledger=data.cases){
+  function nextObjective(now=Date.now()){
+   const ledger=data.cases;
+   const n=(kind,floor=1,extra={})=>({kind,floor,...extra});
+   if(ledger.active){
+    const c=C.currentCase(ledger,now),level=c.definition.level;
+    return c.phase==="choose"&&!(level===1||c.options.some(o=>candidates(o,level).length))?
+     n("recruit",level,{file:c.definition,options:c.options}):n("resume",level,{file:c.definition});
+   }
+   const next=level=>C.STORY.find(f=>f.level===level&&!closed(ledger,f.id));
+   function forFile(file){
+    const floor=file.level;
+    if(floor===1&&!income(data.floors[0].layout))return n("starter",1,{file});
+    const options=file.stages.find(step=>!step.options.some(o=>candidates(o,floor).length))?.options;
+    if(options&&floor!==1)return n("recruit",floor,{file,options});
+    return n("case",floor,{file});
+   }
+   if(!demo){
+    if(next(1))return forFile(next(1));
+    if(!ledger.unlockedFloor)return n("floor2",2,{cost:FLOOR_COST});
+    if(next(2)?.id==="mirror"&&!ledger.upgrades.includes("terminal"))return n("terminal",2,{cost:TERMINAL_COST});
+    if(next(2))return forFile(next(2));
+    if(!ledger.expertFloor)return n("floor3",3,{cost:EXPERT_COST});
+    if(next(3))return forFile(next(3));
+   }
+   if(C.finaleAvailable(ledger)){
+    const options=C.finale.stages.find(step=>!step.options.some(o=>candidates(o,3).length))?.options;
+    return options?n("recruit",3,{file:C.finale,options}):n("finale",3,{file:C.finale});
+   }
+   const files=C.weekly(ledger,now).filter(f=>!closed(ledger,f.id));
+   const ready=files.find(f=>f.stages.every(step=>step.options.some(o=>candidates(o,f.level).length)));
+   if(ready)return n("weekly",3,{file:ready});
+   if(files.length){
+    const f=files[0],options=f.stages.find(step=>!step.options.some(o=>candidates(o,f.level).length))?.options;
+    if(options)return n("recruit",3,{file:f,options});
+   }
+   return n("rotation",3);
+  }
+  return {data,caseEngine:C,demo,findWorker,deployed,candidates,nextObjective,save(floor,ledger=data.cases){
    const level=floor.level||data.selected;
    if(level!==data.selected||!!floor.demo!==demo)return false;
    if(data.floor.layout.some(o=>deployed(level,o.id)&&!floor.layout.some(n=>n.id===o.id)))return false;

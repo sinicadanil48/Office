@@ -444,6 +444,27 @@ function operationCard(file,active){
    '<details '+(file.kind==="final"?"open":"")+'><summary>Состав команды</summary>'+readiness(file)+'</details>'+
    button(active?"Сначала закончи текущее дело":file.kind==="final"?"Начать операцию":"Взять контракт","operation:"+file.id,"primary",!!active||!ready))+'</article>';
 }
+function objectiveCard(){
+ const o=session.nextObjective(),file=o.file;
+ let title="",line="",action="";
+ const cta=(label,target)=>button(label,target,"primary");
+ switch(o.kind){
+  case "starter":title="Найми первого сотрудника";line="Стол приносит бюджет каждую секунду. Назначай сотрудника на этапы, чтобы он получал опыт.";action=cta("Выбрать рабочее место","hire-floor:1");break;
+  case "resume":title=file.title;line="Дело уже начато. Вернись к текущему этапу.";action=cta("Продолжить","case-floor:"+o.floor);break;
+  case "case":title=file.title;line=floorTitle(o.floor)+" · награда от "+money(file.reward)+" ◆";action=cta("К делу","case-floor:"+o.floor);break;
+  case "recruit":title="Подготовь команду";line="Для дела «"+file.title+"» нужен один из этих сотрудников. Нажми на специальность, чтобы перейти к найму или повышению.";action=o.options.map(option=>staffLink(option,o.floor)).join("");break;
+  case "floor2":case "floor3":case "terminal":{
+   title=o.kind==="terminal"?"Купи терминал":"Открой "+o.floor+" этаж";
+   const short=Math.max(0,o.cost-data.cases.balance);
+   line=isDemo()?"В демо бесплатно.":money(o.cost)+" ◆ из наград за дела. "+(short?"Не хватает "+money(short)+" ◆.":"Очков хватает.");
+   action=cta(o.kind==="terminal"?"К улучшениям":"К открытию",o.kind==="terminal"?"upgrades":o.kind==="floor2"?"unlock":"expert");break;
+  }
+  case "finale":title=file.title;line="Три отдела готовы. Проведи операцию, чтобы открыть еженедельные контракты.";action=cta("Начать операцию","operation:"+file.id);break;
+  case "weekly":title=file.title;line="Команда готова. Награда от "+money(file.reward)+" ◆.";action=cta("Взять контракт","operation:"+file.id);break;
+  default:title="Контракты этой недели закрыты";line="Следующий набор появится в понедельник в 00:00 UTC. Пока можно улучшить команду.";action=cta("К команде","team:1");
+ }
+ return '<article class="campaign-objective"><small>СЛЕДУЮЩИЙ ШАГ</small><h3>'+title+'</h3><p>'+line+'</p><div>'+action+'</div></article>';
+}
 function hub(tab=hubView){
  if(!["story","weekly"].includes(tab))tab="story";
  hubView=tab;
@@ -457,7 +478,8 @@ function hub(tab=hubView){
   '<div class="campaign-meter"><span>'+(isDemo()&&final&&progress<total?'Демо: финал пройден':'Кампания')+'</span><strong>'+(progress+Number(final))+'/'+(total+1)+'</strong></div></div>'+
   '<nav class="campaign-tabs" aria-label="Штаб"><button data-action="hub:story" aria-pressed="'+(tab==="story")+'">Кампания</button>'+
   '<button data-action="hub:weekly" aria-pressed="'+(tab==="weekly")+'">Контракты</button>'+button("Команда","team:"+floorLevel())+button("Улучшения","upgrades")+'</nav>';
- if(activeFile)body+='<div class="campaign-active"><div><small>В работе</small><strong>'+activeFile.title+'</strong></div>'+
+ if(tab==="story")body+=objectiveCard();
+ if(activeFile&&tab!=="story")body+='<div class="campaign-active"><div><small>В работе</small><strong>'+activeFile.title+'</strong></div>'+
   button("Продолжить","case-floor:"+activeFile.level)+'</div>';
  if(tab==="weekly"){
   if(!C.weeklyEnabled(ledger))body+='<article class="campaign-card"><h3>Откроются после «Свода»</h3><p>Три контракта каждую неделю. Закрывай их, чтобы повышать статус и доход филиала.</p></article>';
@@ -500,7 +522,7 @@ function casesPanel(){
   panel("cases","Дела · этаж "+level,body);
   return;
  }
- if(!file)body+=level===2&&!ledger.upgrades.length&&finished("signal")?"<p>Следующее дело откроется после покупки терминала.</p>":"<p>Все доступные дела этого этажа закрыты.</p>";
+ if(!file)body+=level===2&&!ledger.upgrades.includes("terminal")&&finished("signal")?"<p>Следующее дело откроется после покупки терминала.</p>":"<p>Все доступные дела этого этажа закрыты.</p>";
  else{
   const total=file.stages.length,step=c.phase==="ready"?total:c.stageIndex+1;
   body+='<h2>'+file.title+'</h2><p>'+(c.definition?'Этап '+step+' из '+total+' · '+c.stageTitle:file.description)+'</p>';
