@@ -1586,3 +1586,45 @@ test("Course preparation recommends the closest qualified worker and counts a pa
  assert.equal(observe(3)[0].cost,176000);
  assert.deepEqual(P.open(storage,cases).preparation(2,"mapper",3,t),observe(3));
 });
+
+test("Private city flight is continuous, pauses across hidden time, and lands on the real sidewalk door",()=>{
+ const nav=BranchNavigation,site=InvestigationTower.createSite(T,{x:-26,sidewalkZ:30}),entry=nav.entryPreset(site.framing);
+ const w=320,h=640,canvas=Object.assign(new EventTarget(),{clientWidth:w,clientHeight:h});
+ const camera=new T.PerspectiveCamera(),clock=nav.flightClock();
+ let reduced=false;
+ const orbit=OfficeCityCamera.create(canvas,camera,{roadZ:34},5,{propertySites:[site,entry],pick(){},onPreset(){},reduced:()=>reduced});
+ orbit.update(w,h,clock.tick(1000));
+ const start=camera.position.clone();
+ assert.ok(orbit.select("property:entry",clock.now()));
+ orbit.update(w,h,clock.now());assert.ok(start.distanceTo(camera.position)<1e-8);
+ for(let i=1;i<=16;i++)orbit.update(w,h,clock.tick(1000+33*i));
+ const halfway=camera.position.clone();
+ assert.ok(start.distanceTo(halfway)>4);
+ clock.pause();orbit.update(w,h,clock.tick(61000));
+ assert.ok(halfway.distanceTo(camera.position)<1e-8,"time spent hidden must not jump to the end");
+ let prev=halfway;
+ for(let i=1;i<=35;i++){
+  orbit.update(w,h,clock.tick(61000+33*i));
+  assert.ok(prev.distanceTo(camera.position)<5,"no frame jump");
+  prev=camera.position.clone();
+ }
+ const end=camera.position.clone();
+ const door=site.doorPoint(new T.Vector3()).project(camera),click=site.floorPoint(new T.Vector3()).project(camera);
+ const y=(1-door.y)*h/2;
+ assert.ok(y>110&&y<510&&Math.abs(door.x)<.80,"arrow remains outside the HUD");
+ const ray=new T.Raycaster();ray.setFromCamera(new T.Vector2(click.x,click.y),camera);
+ assert.ok(site.isDoor(ray.intersectObject(site.art)[0]),"tap reaches the actual door");
+ const snap=orbit.version();
+ for(let i=1;i<=5;i++)orbit.update(w,h,clock.tick(63000+33*i));
+ assert.equal(orbit.version(),snap,"settled view stops moving the camera");
+ for(const [width,height] of [[390,844],[568,320]]){
+  orbit.update(width,height,clock.now());
+  const ndc=site.doorPoint(new T.Vector3()).project(camera);
+  assert.ok(Math.abs(ndc.x)<.8&&Math.abs(ndc.y)<.8,"door stays in frame on rotation");
+ }
+ reduced=true;assert.ok(orbit.select("home",clock.now()));orbit.update(w,h,clock.now());
+ assert.ok(camera.position.distanceTo(end)>20,"reduced motion moves directly home");
+ assert.ok(orbit.select("property:entry",clock.now()));orbit.update(w,h,clock.now());
+ assert.ok(camera.position.distanceTo(end)<1e-6);
+ orbit.dispose();
+});

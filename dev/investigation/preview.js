@@ -11,7 +11,8 @@ const flat=document.querySelector("#flat");
 const threeScene=new T.Scene(),cityLight=graphical?OfficeCityLight.create(T,threeScene,threeRenderer,true):null;
 const cityCamera=new T.PerspectiveCamera(50,1,.1,190);
 const reduced=matchMedia("(prefers-reduced-motion: reduce)");
-const cityReducedMotion=()=>reduced.matches;
+let cityInstant=false;
+const cityReducedMotion=()=>reduced.matches||cityInstant;
 // Synthetic full stack, deliberately no host state, host bridge or save adapter.
 const state={towerSkinId:"standard"},buildingFloors=Array.from({length:6},(_,id)=>({id,gridSize:8,built:true})),
  activeFloorId=1,gridSize=8,floorLayouts={},cityEvening=false,officeMobileGPU=true,upperFloorPreviewOn=false,
@@ -45,7 +46,7 @@ try{session=loadMode(linkMode);}catch{
 let {caseEngine:C,data}=session;
 const ray=new T.Raycaster(),plane=new T.Plane(new T.Vector3(0,1,0),-.166);
 const doorGuide=document.querySelector("#door-guide"),viewTools=document.querySelector("#office-view-tools");
-const navigation=BranchNavigation,gesture=navigation.pointerGesture(),doorNDC=new T.Vector3();
+const navigation=BranchNavigation,gesture=navigation.pointerGesture(),cityClock=navigation.flightClock(),doorNDC=new T.Vector3();
 let officePose=navigation.base(),mutedTapUntil=0,doorLayoutKey="";
 const entranceArrow='<svg viewBox="0 0 42 46" aria-hidden="true"><path d="M15 5h12v19h10L21 42 5 24h10z"/></svg>';
 
@@ -99,7 +100,7 @@ function save(floor,ledger){
  catch{closeSheet();toast("Не удалось сохранить. Обновите страницу, чтобы сверить данные.");return false;}
 }
 function stop(){
- cancelAnimationFrame(frame);frame=0;last=0;
+ cancelAnimationFrame(frame);frame=0;last=0;cityClock.pause();
  clearTimeout(caseTimer);
 }
 function active(){return graphical&&pageActive&&!document.hidden&&!sheet.open&&!threeRenderer.getContext().isContextLost();}
@@ -115,7 +116,7 @@ function draw(now){
   for(const worker of room.workers)worker.step(animate?dt:0,reduced.matches);
   threeRenderer.render(room.scene,room.camera);
  }else{
-  elapsed+=dt;orbit.update(innerWidth,innerHeight,now);
+  elapsed+=dt;orbit.update(innerWidth,innerHeight,cityClock.tick(now));
   city.userData.animate(elapsed);
   city.userData.prepareCityRender(cityCamera,orbit.version(),now);
   positionDoorGuide();
@@ -351,17 +352,23 @@ function switchMode(){
   toast(isDemo()?"Демо: пять этажей открыты, покупки бесплатны":"Обычное сохранение восстановлено");
  }catch{toast("Не удалось переключить режим. Сохранение не изменено.");}
 }
-function selectCity(view){
- focus=view;
- orbit?.select(view==="home"?view:"property:"+view);
- hud();
+function selectCity(view,instant=false){
+ const name=view==="home"?view:"property:"+view;
+ let selected;
+ try{cityInstant=instant;selected=!orbit||orbit.select(name,cityClock.now());}
+ finally{cityInstant=false;}
+ if(!selected)return;
+ focus=view;doorLayoutKey="";hud();
 }
 function changeScene(enter,level=1){
  cancelPerformance();
  if(!enter){buildTrail=null;layoutInspector=null;coachTrail=null;}
  if(enter){try{if(!session.selectFloor(level))return;}catch{return toast("Не удалось открыть этаж.");}}
+ const wasInside=inside;
  closeSheet();stop();notice.hidden=true;
- inside=enter;mode="";draft=null;officePose=navigation.base();gesture.clear();doorGuide.hidden=true;doorLayoutKey="";
+ inside=enter;mode="";draft=null;
+ if(!wasInside||!enter)officePose=navigation.base();
+ gesture.clear();doorGuide.hidden=true;doorLayoutKey="";
  if(!graphical){if(!inside)focus="investigation";hud();return;}
  threeRenderer.toneMappingExposure=inside?1.12:1.03;
  orbit?.dispose();orbit=null;
@@ -370,12 +377,11 @@ function changeScene(enter,level=1){
   room.rebuild(data.floor.layout,null,floorLevel());
   hud();
  }else{
-  const entry={id:"entry",framing:{...site.framing,z:site.framing.z+3.19,height:6.6,yaw:.17,pitch:.46,span:13.7}};
+  const entry=navigation.entryPreset(site.framing);
   orbit=OfficeCityCamera.create(canvas,cityCamera,city.userData.site,5,{
-   propertySites:[site,entry],pick:pickCity,onPreset:()=>{},onChange:invalidate,
-   reduced:()=>true // instantaneous navigation; the city's traffic still animates
+   propertySites:[site,entry],pick:pickCity,onPreset:()=>{},onChange:invalidate,reduced:cityReducedMotion
   });
-  selectCity("investigation");
+  selectCity(wasInside?"entry":"investigation",true);
  }
 }
 function cast(event,camera){

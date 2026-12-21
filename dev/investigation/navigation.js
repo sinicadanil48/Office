@@ -9,6 +9,15 @@
   const reach=.14+(zoom-1)*.43;
   return {zoom,x:clamp(x,-w*reach,w*reach),y:clamp(y,-h*reach,h*reach)};
  }
+ // A timebase shared by preset selection and rendering. Nothing moves when frames are paused.
+ function flightClock(){
+  let at=null,elapsed=0;
+  return {now:()=>elapsed,pause(){at=null;},tick(now){
+   if(at!==null)elapsed+=clamp(now-at,0,66);
+   at=now;return elapsed;
+  }};
+ }
+ const entryPreset=framing=>({id:"entry",framing:{...framing,z:framing.z+3.68,height:5.2,yaw:.13,pitch:.42,span:8.1}});
  function pointerGesture(threshold=7){
   const points=new Map();let moved=false,multiple=false;
   const at=(x,y)=>({x,y});
@@ -42,5 +51,5 @@
    clear(){points.clear();moved=false;multiple=false;}
   };
  }
- root.BranchNavigation={limits,base,view,pointerGesture};
+ root.BranchNavigation={limits,base,view,pointerGesture,flightClock,entryPreset};
 })(globalThis);
