@@ -434,7 +434,8 @@ function shop(category=buildCategory,needed=""){
  }).join("");
  panel("shop",'Строить <small>ЭТАЖ '+level+'</small>','<div class="build-tabs" aria-label="Категории строительства">'+tabs+'</div>'+
  '<div class="build-rail" aria-label="Объекты строительства">'+cards+'</div>'+(needed&&P.catalog[needed]?'<p class="build-need">Для дела: '+P.catalog[needed].title+'</p>':'')+'<div class="build-hint">'+rubleIcon+
- '<strong data-branch-budget>'+(isDemo()?'Бесплатно':money(budget)+' ₽')+'</strong><span>'+(category==="jobs"?"Стол сразу добавляет сотрудника":"Платите из строительного бюджета")+'</span></div>'+(category==="jobs"?"":button("Как работают бонусы","layout:"+level,"wallet-help")));
+ '<strong data-branch-budget>'+(isDemo()?'Бесплатно':money(budget)+' ₽')+'</strong><span>'+(category==="jobs"?"Стол сразу добавляет сотрудника":"Платите из строительного бюджета")+'</span></div>'+(category==="jobs"?"":button("Как работают бонусы","layout:"+level,"wallet-help"))+
+ (session.canFurnishSample()?'<div class="build-sample">'+button("Обставить по примеру","sample","wallet-help")+'</div>':""));
 }
 function upgradesPanel(){
  const ledger=data.cases;
@@ -963,6 +964,20 @@ document.addEventListener("click",event=>{
   case "entry":case "home":case "bureau":return selectCity(name==="bureau"?"investigation":name);
   case "close":return closeSheet();
   case "shop":return shop();
+  case "sample":{
+   if(!session.canFurnishSample())return shop();
+   const copy=floorLevel()===4?"Два рабочих места, сервер и растение. Сервер рядом с обоими специалистами даёт +4% к доходу этажа.":"Два рабочих места и лаунж. Диван рядом с растением даёт +6% к доходу этажа.";
+   return panel("sample","Пример планировки",'<p>'+copy+'</p><p>Мебель появится только на этом пустом этаже в демо. Её можно переставить или продать.</p>'+
+    button("Обставить этаж","sample-confirm","primary")+button("Назад","shop"));
+  }
+  case "sample-confirm":{
+   try{
+    if(!session.furnishSample())return shop();
+    if(graphical)room.rebuild(data.floor.layout,null,floorLevel());
+    finish();toast("Этаж обставлен");
+   }catch{toast("Не удалось сохранить планировку. Обнови страницу.");}
+   return;
+  }
   case "category":return shop(arg);
   case "wallet":return walletPanel();
   case "finance":return financePanel();

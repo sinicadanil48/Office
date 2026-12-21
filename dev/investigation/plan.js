@@ -49,6 +49,11 @@
  const floorRequirement={4:finalId,5:"dispatch-relay"};
  const emptyFloor=level=>({level,layout:[],serial:0});
 
+ // Floor samples are authored against the same grid and budget rules as manual builds.
+ const samples={
+  4:[["ops_dispatch",.5,.5],["ops_logistics",3,.5],["server",2,.5],["plant_palm",4.5,3.5]],
+  5:[["hq_strategist",.5,.5],["hq_controller",3,0],["lounge_sofa",3,2.5],["plant_palm",1.5,3.5]]
+ };
  const closed=(state,id)=>!!state?.completed?.some(r=>r.id===id);
  const countContracts=s=>(s?.completed||[]).filter(r=>r.id.startsWith("weekly-")).length;
  function distinction(s){
@@ -580,7 +585,21 @@
    if(store)store.setItem(backupKey,prior);
    write(next);memoryBackup=prior;
   }
-  return {data,caseEngine:C,demo,findWorker,deployed,enrolled,courseInfo,beginCourse,finishCourse,candidates,readiness,nextObjective,exportFile,previewBackup,previousBackup,importBackup,save(floor,ledger=data.cases){
+  function canFurnishSample(){
+   return demo&&!!samples[data.selected]&&!data.floor.layout.length;
+  }
+  function furnishSample(){
+   if(!canFurnishSample())return false;
+   let floor=data.floor;
+   for(const [type,x,y] of samples[data.selected]){
+    floor=change(floor,{action:"buy",type,x,y,rot:0});
+    if(!floor)return false;
+   }
+   const floors=data.floors.map(f=>f.level===floor.level?{level:floor.level,layout:floor.layout,serial:floor.serial}:f);
+   write({...saved,floors});
+   return true;
+  }
+  return {data,caseEngine:C,demo,canFurnishSample,furnishSample,findWorker,deployed,enrolled,courseInfo,beginCourse,finishCourse,candidates,readiness,nextObjective,exportFile,previewBackup,previousBackup,importBackup,save(floor,ledger=data.cases){
    const level=floor.level||data.selected;
    if(level!==data.selected||!!floor.demo!==demo)return false;
    if(data.floor.layout.some(o=>(deployed(level,o.id)||enrolled(level,o.id))&&!floor.layout.some(n=>n.id===o.id)))return false;

@@ -268,3 +268,5 @@ body[data-office-floor="4"] #sky canvas,body[data-office-floor="5"] #sky canvas{
 .case-preflight li b{color:#92e4c9}
 .build-card.build-recommended{border-color:#e1c18b}
 dialog p.build-need{font-size:11px;padding:2px 0;color:#ffdc9b}
+
+.build-sample{display:flex;justify-content:flex-end;margin-top:.4rem}.build-sample button{min-height:40px}

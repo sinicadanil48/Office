@@ -999,3 +999,67 @@ test("Fourth and fifth floor architecture remains within the shell with budget f
  assert.ok(colors.every(c=>c.size>=18));
  assert.ok([...colors[0]].filter(c=>!colors[1].has(c)).length>=14);
 });
+
+test("Furnishing is atomic, optional, and restricted to an empty upper demo floor",()=>{
+ const host=new Map(),storage={getItem:k=>host.get(k)??null,setItem:(k,v)=>host.set(k,v)};
+ const normal=P.open(storage,cases,false);
+ assert.equal(normal.furnishSample(),false);
+ const s=P.open(storage,cases,true);
+ assert.equal(s.furnishSample(),false);
+ for(const level of [4,5]){
+  assert.ok(s.selectFloor(level));
+  for(const other of s.data.floors.filter(f=>f.level!==level)){
+   if(other.level===4&&level===5)assert.equal(other.layout.length,4);
+   else assert.equal(other.layout.length,0);
+  }
+  assert.equal(s.data.floor.layout.length,0);
+  assert.ok(s.canFurnishSample());
+  assert.ok(s.furnishSample());
+  assert.equal(s.data.floor.layout.length,4);
+  assert.equal(P.layoutBonus(s.data.floor.layout).bonus,level===4?4:6);
+  assert.equal(s.data.floor.budget,0);
+  assert.equal(s.data.cases.balance,0);
+  assert.equal(s.canFurnishSample(),false);
+  assert.equal(s.furnishSample(),false);
+ }
+ const restored=P.open(storage,cases,true);
+ assert.equal(restored.data.floor.layout.length,4);
+ assert.ok(restored.save(P.change(restored.data.floor,{action:"sell",id:2})));
+ assert.equal(restored.furnishSample(),false);
+ assert.equal(restored.data.floor.layout.length,3);
+ assert.equal(host.has(P.key),false);
+ const then=P.open(storage,cases,true);
+ assert.ok(then.selectFloor(4));
+ assert.throws(()=>restored.selectFloor(4),/Concurrent edit/);
+});
+
+test("An unconfirmed or stale sample never replaces work from another tab",()=>{
+ const host=new Map(),storage={getItem:k=>host.get(k)??null,setItem:(k,v)=>host.set(k,v)};
+ const s=P.open(storage,cases,true);assert.ok(s.selectFloor(4));
+ const stale=P.open(storage,cases,true);
+ assert.ok(s.save(P.change(s.data.floor,buy("ops_dispatch",2,1))));
+ assert.ok(stale.canFurnishSample());
+ assert.throws(()=>stale.furnishSample(),/Concurrent edit/);
+ const latest=P.open(storage,cases,true);
+ assert.equal(latest.data.floor.layout.length,1);
+ assert.equal(latest.furnishSample(),false);
+});
+
+test("The four upper workstations fit their build footprint and are actually different meshes",()=>{
+ const s=P.open(null,cases,true),room=BranchRoom.create(T,{atmosphere:()=>({}),contacts(){}});
+ const signatures=new Set();
+ for(const level of [4,5]){
+  s.selectFloor(level);
+  assert.ok(s.furnishSample());
+  room.rebuild(s.data.floor.layout,null,level);
+  for(const mesh of room.items.children.filter(o=>o.isMesh&&P.catalog[o.name]?.role)){
+   const pos=mesh.geometry.attributes.position;
+   const box=new T.Box3().setFromBufferAttribute(pos);
+   assert.ok(box.min.x>=-1.001&&box.max.x<=1.001&&box.min.z>=-1.001&&box.max.z<=1.001,mesh.name);
+   assert.ok(pos.count/3<580,mesh.name+":"+pos.count/3);
+   assert.ok(pos.array.every(Number.isFinite));
+   signatures.add(JSON.stringify([pos.count,...pos.array.slice(-90)]));
+  }
+ }
+ assert.equal(signatures.size,4);
+});
