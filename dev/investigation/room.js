@@ -130,6 +130,11 @@
    B(-.155,.258,.156,.092,.106,.027,brass);
    if(tech)B(0,.408,-.163,.507,.283,.162,0x10515d);
   });
+  const rank=root.BranchPlan.tier(o);
+  if(rank>1)joint("Qualification badge",0,.616,0,B=>{
+   B(.16,.422,.165,.116,.075,.026,rank===3?0x845d31:0x264f56);
+   for(let i=0;i<rank-1;i++)B(.16,.414+i*.023,.182,.081,.013,.012,rank===3?0xffd98b:0xadf1cf);
+  });
   const head=joint("Head",0,1.141,0,(B,p)=>{
    B(0,.183,.017,.377,.402,.353,skin);
    B(0,.355,-.013,.413,.18,.405,lead?0x5a4137:0x241d2b);

@@ -377,7 +377,73 @@ test("Campaign gate, final four phases, weekly rotation, late completion and ran
 test("Demo can test the finale and weekly board independently without importing a campaign flag",()=>{
  const normal=P.open(null,cases),demo=P.open(null,cases,true),C=demo.caseEngine,t=Date.now();
  assert.equal(C.storyDone(demo.data.cases),0);
- assert.ok(C.finaleAvailable(demo.data.cases));assert.equal(C.weekly(demo.data.cases,t).length,3);
+ assert.ok(C.finaleAvailable(demo.data.cases));assert.equal(C.weekly(demo.data.cases,t).length,4);
  assert.equal(normal.caseEngine.weekly(normal.data.cases,t).length,0);
  assert.equal(normal.caseEngine.finaleAvailable(normal.data.cases),false);
+});
+test("Staff experience follows the chosen worker, promotions affect income and future assignments, and moves keep the career",()=>{
+ const db=new Map(),storage={getItem:k=>db.get(k)??null,setItem:(k,v)=>db.set(k,v)};
+ const s=P.open(storage,cases),C=s.caseEngine,t0=1700000000000;
+ s.save(P.change(s.data.floor,buy("sysadmin",1,1)));
+ s.save(P.change(s.data.floor,buy("sysadmin",3,1)));
+ s.save(P.change(s.data.floor,buy("ceo",2,3)));
+ assert.equal(s.promote(1,2),false);
+ function solve(ids,time,name){
+  const init=C.startCase(s.data.cases,name,time,1);
+  assert.ok(init.ok);s.save(s.data.floor,init.state);
+  for(const [opt,id] of ids){
+   assert.ok(s.assign(opt,id,time));
+   const phase=C.currentCase(s.data.cases,time);
+   assert.equal(phase.activeWorker.id,id);
+   assert.equal(s.promote(1,id),false);
+   assert.equal(s.save(P.change(s.data.floor,{action:"sell",id})),false);
+   time=phase.readyAt;
+  }
+  const done=s.collect(time);assert.ok(done.ok);assert.equal(s.collect(time).ok,false);
+  return [done,time];
+ }
+ const [a,t]=solve([["cargo_notes",2],["cargo_review",2]],t0,"cargo");
+ assert.equal(a.gains[0].xp,3);assert.equal(P.xp(s.findWorker(1,1)),0);
+ assert.equal(P.xp(s.findWorker(1,2)),3);assert.equal(s.promote(1,2),false);
+ const [,later]=solve([["archive_dates",2],["archive_summary",3]],t+1,"archive");
+ assert.equal(P.xp(s.findWorker(1,2)),5);assert.equal(P.xp(s.findWorker(1,3)),1);
+ const rubles=s.data.budget;
+ assert.ok(s.promote(1,2));assert.equal(s.data.budget,rubles-24000);
+ assert.equal(P.payroll(s.findWorker(1,2)),403);
+ const moved=P.change(s.data.floor,{action:"move",id:2,x:3.5,y:1,rot:0});
+ assert.ok(moved);s.save(moved);
+ const reload=P.open(storage,cases),worker=reload.findWorker(1,2);
+ assert.equal(worker.x,3.5);assert.equal(P.xp(worker),5);assert.equal(P.tier(worker),2);
+ let next=C.startCase(reload.data.cases,"exhibit",later+1,1);assert.ok(next.ok);reload.save(reload.data.floor,next.state);
+ assert.ok(reload.assign("exhibit_brief",3,later+1));
+ const t2=C.currentCase(reload.data.cases,later+1).readyAt;
+ const opt=C.currentCase(reload.data.cases,t2).options.find(o=>o.id==="exhibit_record");
+ assert.ok(reload.assign(opt.id,2,t2));assert.equal(C.currentCase(reload.data.cases,t2).remainingMs,Math.round(opt.durationMs*.85));
+});
+test("Expert dispatch requires senior staff on two floors and pays and awards XP exactly once",()=>{
+ const db=new Map(),storage={getItem:k=>db.get(k)??null,setItem:(k,v)=>db.set(k,v)};
+ const normal=P.open(storage,cases),s=P.open(storage,cases,true),C=s.caseEngine,t=Date.UTC(2026,11,21);
+ const add=(level,type)=>{assert.ok(s.selectFloor(level));assert.ok(s.save(P.change(s.data.floor,buy(type,2,1))));};
+ add(1,"security");add(2,"lab_forensics");add(3,"expert_materials");
+ const file=C.weekly(s.data.cases,t).find(f=>f.expert);
+ assert.equal(file.stages.length,3);assert.equal(normal.caseEngine.weekly(normal.data.cases,t).length,0);
+ assert.equal(s.candidates(file.stages[0].options[0],3).length,0);
+ let start=C.startOperation(s.data.cases,file.id,t);assert.ok(start.ok);s.save(s.data.floor,start.state);
+ assert.equal(s.assign(file.stages[0].options[0].id,1,t),false);
+ assert.ok(s.promote(1,1));
+ assert.ok(s.assign(file.stages[0].options[0].id,1,t));
+ assert.ok(s.assign(file.stages[1].options[0].id,1,t));
+ assert.equal(s.assign(file.stages[2].options[0].id,1,t),false);
+ assert.ok(s.promote(3,1));assert.ok(s.promote(3,1));assert.equal(s.promote(3,1),false);
+ assert.ok(s.assign(file.stages[2].options[0].id,1,t));
+ const done=s.collect(t);
+ assert.ok(done.ok);assert.equal(done.receipt.reward,175);
+ assert.equal(s.collect(t).ok,false);
+ assert.equal(done.gains.length,3);
+ assert.equal(P.xp(s.findWorker(1,1)),1);assert.equal(P.xp(s.findWorker(3,1)),1);
+ assert.equal(P.tier(s.findWorker(3,1)),3);assert.equal(s.data.budget,0);
+ assert.equal(P.open(storage,cases,true).data.cases.balance,175);assert.equal(P.open(storage,cases).data.cases.balance,0);
+ const room=BranchRoom.create(T,{atmosphere:()=>({}),contacts(){}});
+ room.rebuild(s.data.floor.layout,1,3);
+ assert.ok(room.workers[0].group.getObjectByName("Qualification badge"));
 });

@@ -134,3 +134,19 @@ header .cia-badge{clip-path:none;flex-basis:36px;width:36px;height:36px;border-r
 .cia-badge circle,.flat-crest circle{fill:none;stroke:currentColor;stroke-width:1.75}
 .cia-badge path,.flat-crest path{fill:currentColor}
 .flat-crest{width:63px;margin:0 auto 10px}
+dialog[data-kind="hub"] .campaign-tabs{grid-template-columns:repeat(4,minmax(0,1fr))}
+dialog[data-kind="hub"] .campaign-tabs button{font-size:clamp(10px,2.7vw,12px)}
+.branch-payroll{align-items:center}
+.branch-payroll>span{margin-right:auto}
+.branch-payroll .wallet-help{white-space:nowrap}
+.team-intro,.career-progress,.career-metrics>span{padding:9px 10px;background:#1f3a4f;border:1px solid #6f9fa456;border-radius:11px}
+.team-intro strong{font-size:16px;color:#a9edda}
+.team-intro small,.career-metrics small,.career-progress small{font-size:11px;letter-spacing:0;text-transform:none;color:#b9dbe6;margin:4px 0}
+.team-list li{justify-content:flex-start}.team-list li>div:nth-child(2){flex:1}
+.team-list button{font-size:11px;min-height:34px;padding:5px 7px}
+.agent-mark{display:grid;place-items:center;min-width:31px;height:31px;border-radius:8px;color:#bfd6e7;background:#35536b;font-size:12px;font-weight:840}
+.agent-mark.grade-2{background:#23685b;color:#b6f2d3}
+.agent-mark.grade-3{background:#735335;color:#ffe1a0}
+.career-metrics{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:8px}
+.career-metrics strong{color:#ffe0a2}.career-progress progress{width:100%;height:9px;accent-color:#83dfbb;display:block}
+.career-progress p{font-size:12px;padding:6px 0 0}.case-gains li{font-size:12px}
