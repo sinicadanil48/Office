@@ -87,6 +87,14 @@ function telegramName(user: Record<string, any>) {
   return name.slice(0, 48);
 }
 
+function nullableRevision(value: unknown): number | null {
+  if (value == null) return null;
+  if (typeof value !== "number" || !Number.isInteger(value) || value < 0 || value > 2_147_483_647) {
+    throw new HttpError("Invalid wallet revision", 400);
+  }
+  return value;
+}
+
 function normalizePlayer(value: unknown, playerId: string, username: string) {
   const source = asObject(value);
   if (String(source.id || "") !== playerId) {
@@ -178,10 +186,17 @@ Deno.serve(async (request: Request) => {
             console.warn("Legacy player migration skipped", legacyError);
           }
         }
-        return json({ player });
+        const { data: status, error: statusError } = await admin.rpc("office_investigation_action", {
+          p_uid: playerId, p_action: "status", p_id: null, p_revision: null
+        });
+        if (statusError) throw statusError;
+        const { player: snapshot, ...investigation } = asObject(status);
+        return json({ player: Object.hasOwn(asObject(status), "player") ? snapshot : player, investigation });
       }
 
       case "profile": {
+        // Preserve the deployed API audience: this repository-only endpoint is not part of this rollout.
+        if (env.get("OFFICE_CLOUD_PROFILE_ENABLED") !== "true") throw new HttpError("Unknown Office cloud action", 400);
         const targetPlayerId = String(body.targetPlayerId || "").trim();
         if (!targetPlayerId || targetPlayerId.length > 128) {
           throw new HttpError("Invalid target player id", 400);
@@ -196,18 +211,52 @@ Deno.serve(async (request: Request) => {
 
       case "save": {
         const player = normalizePlayer(body.player, playerId, username);
-        const { data, error } = await admin.from("players")
-          .upsert(player, { onConflict: "id" })
-          .select(PLAYER_FIELDS)
-          .single();
+        const { data, error } = await admin.rpc("office_save_investigation_safe", {
+          p_uid: playerId, p_player: player, p_save_epoch: nullableRevision(body.saveEpoch)
+        });
         if (error) throw error;
-        return json({ player: data });
+        if (data?.ok !== true) return json({ error: "Office wallet needs a fresh load", code: "stale-wallet" }, 409);
+        return json({ player: data.player, saveEpoch: data.saveEpoch });
+      }
+
+      case "dev-credit-1m":
+      case "dev-credit-10m": {
+        if (playerId !== "9250724696") throw new HttpError("Owner access required", 403);
+        const epoch = nullableRevision(body.saveEpoch);
+        if (epoch === null) throw new HttpError("Missing wallet revision", 400);
+        const amount = body.action === "dev-credit-1m" ? 1_000_000 : 10_000_000;
+        const { data, error } = await admin.rpc("office_dev_credit", {
+          p_uid: playerId, p_amount: amount, p_wallet_epoch: epoch
+        });
+        if (error) throw error;
+        if (data?.credited !== amount) return json({ error: "Office wallet needs a fresh load", code: "stale-wallet" }, 409);
+        return json(data);
+      }
+
+      case "investigation": {
+        const action = String(body.operation || "");
+        if (!["status", "unlock", "start", "assign", "collect", "upgrade"].includes(action)) {
+          throw new HttpError("Invalid investigation operation", 400);
+        }
+        const id = body.entryId == null ? null : body.entryId;
+        if (id !== null && (typeof id !== "string" || !/^[a-z_]{1,40}$/.test(id))) {
+          throw new HttpError("Invalid investigation item", 400);
+        }
+        const { data, error } = await admin.rpc("office_investigation_action", {
+          p_uid: playerId, p_action: action, p_id: id, p_revision: nullableRevision(body.revision)
+        });
+        if (error) throw error;
+        const { player: _snapshot, ...reply } = asObject(data);
+        return json(reply);
       }
 
       case "delete": {
-        const { error } = await admin.from("players").delete().eq("id", playerId);
+        const { data, error } = await admin.rpc("office_reset_investigation_safe", {
+          p_uid: playerId, p_save_epoch: nullableRevision(body.saveEpoch)
+        });
         if (error) throw error;
-        return json({ deleted: true });
+        if (data?.deleted !== true) return json({ error: "Office wallet needs a fresh load", code: "stale-wallet" }, 409);
+        return json(data);
       }
 
       case "standings": {

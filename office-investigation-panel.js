@@ -14,7 +14,7 @@
   const price=amount=>esc(cash(amount));
   const openButton='id="investigationEnter" data-investigation-action="enter"';
   let mode="entry",tab="cases",timer=0,sceneView=null,lastPhase="",notice="";
-  let retainedCanvas=null;
+  let retainedCanvas=null,pending=false,screenGeneration=0;
   function showStatus(text){notice=text||"";const node=panel.querySelector("[data-investigation-status]");if(node){node.textContent=notice;node.hidden=!notice;}}
   function stopTimer(){if(timer){root.clearInterval(timer);timer=0;}}
   function releaseScene(){
@@ -23,7 +23,7 @@
   }
   function hide(){
    if(panel.hidden)return;
-   const wasInside=mode==="office";
+   const wasInside=mode==="office";screenGeneration++;
    releaseScene();stopTimer();panel.hidden=true;delete panel.dataset.mode;
    mode="entry";notice="";
    if(wasInside)onInterior(false);
@@ -157,16 +157,27 @@
    mode="office";panel.dataset.mode=mode;notice="";onInterior(true);render();
    stopTimer();timer=root.setInterval(step,500);
   }
-  panel.addEventListener("click",event=>{
+  panel.addEventListener("click",async event=>{
    const button=event.target.closest("[data-investigation-action]");
    if(!button||button.disabled)return;
    const action=button.dataset.investigationAction,id=button.dataset.id;
    if(action==="close"){hide();return;}
-   if(action==="back"){releaseScene();stopTimer();mode="entry";panel.dataset.mode=mode;notice="";render();onInterior(false);return;}
+   if(action==="back"){screenGeneration++;releaseScene();stopTimer();mode="entry";panel.dataset.mode=mode;notice="";render();onInterior(false);return;}
    if(action==="enter"){inside();return;}
+   if(pending)return;
    if(action==="tab"){tab=id==="supplies"?"supplies":"cases";notice="";render();return;}
-   const result=mutate(action,id);
-   if(!result?.ok){showStatus("Действие пока недоступно.");return;}
+   const generation=screenGeneration;
+   pending=true;panel.setAttribute("aria-busy","true");button.disabled=true;
+   let result;
+   try{result=await mutate(action,id);}
+   catch{result=null;}
+   finally{pending=false;panel.removeAttribute("aria-busy");button.disabled=false;}
+   if(panel.hidden||generation!==screenGeneration)return;
+   if(!result?.ok){
+    render();
+    showStatus(result?.reason==="stale"?"Для восстановления баланса перезапустите игру.":"Действие пока недоступно.");
+    return;
+   }
    notice=action==="collect"?"Дело закрыто. Награда зачислена в филиал.":"";
    if(action==="unlock"){inside();return;}
    render();

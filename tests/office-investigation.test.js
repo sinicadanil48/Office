@@ -70,7 +70,7 @@ test("Real Office adapter gates opening, isolates payouts and keeps the branch o
   {floorId:1,object:{id:"trainee",type:"itsec",employeeCareer:{xp:3599}}}
  ];
  const ctx={state,window:{OfficeInvestigation:api,OfficeEconomy:{employeeCareerLevel:xp=>xp>=3600?3:1}},tg:null,buildingFloors:[{id:1},{id:2},{id:5}],companyPlacedEntries:()=>staff,playerLoading:false,unverifiedSince:null,towerOverviewActive:true,updateLiveBalanceDisplay(){},save(){},haptic(){}};
- vm.runInNewContext(clip("const OFFICE_INVESTIGATION_STAGING","function normalizedCityProperties"),ctx);
+ vm.runInNewContext(clip("let investigationCloudReady","function normalizedCityProperties"),ctx);
  assert.equal(ctx.officeInvestigationRequirements().qualifiedStaff,2);
  ctx.tg={initData:"production-session"};
  assert.equal(ctx.officeInvestigationVisible(),false);
@@ -90,6 +90,8 @@ test("Real Office adapter gates opening, isolates payouts and keeps the branch o
  assert.equal(ctx.officeInvestigationAction("upgrade","terminal").ok,true);
  assert.equal(state.balance,960000000);
  assert.match(html,/function localSave\(\).*investigationBranch:state.investigationBranch/);
- assert.match(html,/function cloudLayout\(\).*investigationBranch:state.investigationBranch/);
+ assert.doesNotMatch(clip("function cloudLayout","window.__officeCloudRestorePending=true;"),/investigationBranch:/);
+ assert.match(html,/officeCloudRequest\"?\("investigation"/);
+ assert.match(html,/saveEpoch:officeSaveEpoch/);
  assert.match(clip("function endgameResetCompany","function endgameStartDistrictBattle"),/resetCorporateProgressState\(\)[\s\S]*state\.investigationBranch=investigationBranch/);
 });
