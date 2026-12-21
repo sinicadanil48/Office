@@ -63,6 +63,7 @@ const floorIncome=f=>P.adjustedIncome(f.layout,data.cases);
 const payroll=()=>data.floors.reduce((sum,f)=>sum+floorIncome(f),0);
 const buildBudget=()=>data.floor.budget;
 let payClock=performance.now(),accrualFailed=false,buildCategory="jobs",hubView="story",teamLevel=1;
+let buildTrail=null;
 const rubleIcon='<i class="wallet-icon cash" aria-hidden="true">₽</i>';
 const ciaBadge='<svg viewBox="0 0 42 42" aria-label="Эмблема ЦРУ" role="img"><circle cx="21" cy="21" r="18"/>'+
  '<path d="M21 5l3 11 8-6-5 8 10 3-10 3 5 8-8-5-3 10-3-10-8 5 5-8-10-3 10-3-5-8 8 6z"/><circle cx="21" cy="21" r="2.2"/></svg>';
@@ -273,7 +274,7 @@ function hud(){
    '<div class="branch-wallet"><button class="wallet-card finance-entry" data-action="finance" aria-label="Бюджет и доход по этажам">'+rubleIcon+'<div><span>На стройку</span><strong data-branch-budget>'+(isDemo()?"Бесплатно":money(buildBudget())+' ₽')+'</strong><small>'+(isDemo()?"Тест без списаний":'+'+money(payroll())+' ₽/с')+'</small></div></button>'+
    '<button class="wallet-card wallet-cases" data-action="cases" aria-label="Дела и очки">'+pointIcon+
    '<div><span data-case-title>Очки дел</span><strong>'+money(data.cases.balance)+' ◆</strong><small data-case-detail>Открыть дела ›</small></div></button></div>'+
-   '<div class="branch-payroll"><span>'+ (isDemo()?"Демо · сохранение отдельно":'Доход этажа <b>+'+money(floorIncome(data.floor))+' ₽/с</b>')+'</span>'+button("Бонусы","layout:"+floorLevel(),"wallet-help")+button("Команда","team:"+floorLevel(),"wallet-help")+button("Штаб филиала","hub","wallet-help")+'</div>'+
+   '<div class="branch-payroll"><span>'+ (isDemo()?"Демо · сохранение отдельно":'Доход этажа <b>+'+money(floorIncome(data.floor))+' ₽/с</b>')+'</span>'+(buildTrail?button(buildBackLabel(),"build-back","wallet-help"):button("Бонусы","layout:"+floorLevel(),"wallet-help"))+button("Команда","team:"+floorLevel(),"wallet-help")+button("Штаб филиала","hub","wallet-help")+'</div>'+
    lift()+
    '<div class="actions office-commands">'+button("Перенести","move")+button("Строить","shop","primary")+button("Продать","sell")+'</div>';
  }
@@ -317,7 +318,7 @@ function switchMode(){
   const next=loadMode(!isDemo());
   if(graphical)room.rebuild([],null,1);
   session=next;C=next.caseEngine;data=next.data;
-  accrualFailed=false;payClock=performance.now();buildCategory="jobs";hubView="story";
+  accrualFailed=false;payClock=performance.now();buildCategory="jobs";hubView="story";buildTrail=null;
   const url=new URL(location.href);
   if(isDemo())url.searchParams.set("demo","1");else url.searchParams.delete("demo");
   try{history.replaceState(null,"",url);}catch{}
@@ -332,6 +333,7 @@ function selectCity(view){
 }
 function changeScene(enter,level=1){
  cancelPerformance();
+ if(!enter)buildTrail=null;
  if(enter){try{if(!session.selectFloor(level))return;}catch{return toast("Не удалось открыть этаж.");}}
  closeSheet();stop();notice.hidden=true;
  inside=enter;mode="";draft=null;officePose=navigation.base();gesture.clear();doorGuide.hidden=true;doorLayoutKey="";
@@ -481,31 +483,63 @@ function budgetLine(price){
  if(!q.missing)return "";
  return "Не хватает "+money(q.missing)+" ₽ · "+(q.seconds===null?"сначала поставь рабочий стол":"≈ "+compactTime(q.seconds)+" при текущем доходе");
 }
-function shop(category=buildCategory,needed=""){
+function buildBackLabel(){
+ return buildTrail?.source==="hub"?(buildTrail.tab==="story"?"Назад в штаб":"Назад к контрактам"):"Назад к делу";
+}
+function hireFromPanel(floor,needed=""){
+ const source=sheet.dataset.kind;
+ if(source==="cases"||source==="hub"){
+  buildTrail={source,tab:hubView,from:floorLevel(),fromInside:inside,floor,needed,scroll:sheet.scrollTop};
+ }else buildTrail=null;
+ changeScene(true,floor);
+ if(inside&&floorLevel()===floor)return shop("jobs");
+}
+function returnFromBuild(){
+ const trail=buildTrail;
+ if(!trail)return;
+ buildTrail=null;
+ changeScene(trail.source==="cases"||trail.fromInside,trail.from);
+ if(trail.source==="hub")hub(trail.tab);
+ else casesPanel();
+ sheet.scrollTop=trail.scroll;
+}
+function shop(category=buildCategory){
  const {layout,budget,level}=data.floor;
  const categories={jobs:"Команда",utility:"Техника",comfort:"Уют"};
  const kind=(type,item)=>item.role?"jobs":type==="server"?"utility":"comfort";
  const entries=Object.entries(P.catalog).filter(([,item])=>!item.floor||item.floor===level);
  if(!categories[category])category="jobs";
  buildCategory=category;
- const existing=entries.filter(([type,item])=>kind(type,item)===category);
+ const existing=entries.filter(([type,item])=>kind(type,item)===category)
+  .sort(([a],[b])=>P.cost(layout,a)-P.cost(layout,b));
+ const needed=buildTrail?.floor===level?buildTrail.needed:"";
+ const recommendation=existing.find(([type])=>type===needed);
  const tabs=Object.entries(categories).map(([id,label])=>'<button data-action="category:'+id+'" aria-pressed="'+(id===category)+'">'+label+'</button>').join("");
- const target=existing.find(([type])=>type===needed)||[...existing].sort(([a],[b])=>P.cost(layout,a)-P.cost(layout,b))[0];
+ const target=recommendation||existing[0];
  const estimate=!isDemo()&&target?P.cost(layout,target[0]):0;
  const quote=budgetLine(estimate);
- const cards=existing.map(([type,item],i)=>{
+ const cards=existing.filter(([type])=>type!==recommendation?.[0]).map(([type,item],i)=>{
   const price=isDemo()?0:P.cost(layout,type),b=P.bounds({type});
-  return '<button class="build-card'+(needed===type?' build-recommended':'')+'" data-action="buy:'+type+'" data-price="'+price+'" '+(price>budget?"disabled":"")+'>'+
+  return '<button class="build-card" data-action="buy:'+type+'" data-price="'+price+'" '+(price>budget?"disabled":"")+'>'+
    '<span class="build-thumb tone-'+i+'">'+buildIcons[category]+'<small>'+b.w*2+'×'+b.h*2+'</small></span>'+
    '<strong>'+item.title+'</strong><span class="build-price">'+(isDemo()?"Бесплатно":money(price)+' ₽')+'</span>'+
    (item.income?'<em>+'+money(item.income)+' ₽/с'+(!isDemo()?' · ≈ '+compactTime(P.payback(price,item.income)):'')+'</em>':'<em>Для бонуса планировки</em>')+'</button>';
  }).join("");
+ const featured=recommendation?(()=>{
+  const [type,item]=recommendation,price=isDemo()?0:P.cost(layout,type),b=P.bounds({type});
+  return '<button class="build-featured" data-action="buy:'+type+'" data-price="'+price+'" '+(price>budget?"disabled":"")+'>'+
+   '<span class="build-thumb">'+buildIcons.jobs+'<small>'+b.w*2+'×'+b.h*2+'</small></span>'+
+   '<span><small>Нужен для дела</small><strong>'+item.title+'</strong></span>'+
+   '<span class="build-featured-price"><b>'+(isDemo()?"Бесплатно":money(price)+" ₽")+'</b><small>+'+money(item.income)+' ₽/с</small></span></button>';
+ })():"";
  panel("shop",'Строить <small>ЭТАЖ '+level+'</small>','<div class="build-tabs" aria-label="Категории строительства">'+tabs+'</div>'+
- '<div class="build-rail" aria-label="Объекты строительства">'+cards+'</div>'+(needed&&P.catalog[needed]?'<p class="build-need">Для дела: '+P.catalog[needed].title+'</p>':'')+'<div class="build-hint">'+rubleIcon+
+ featured+(cards?'<div class="build-rail" aria-label="Объекты строительства">'+cards+'</div>':"")+'<div class="build-hint">'+rubleIcon+
  '<strong data-branch-budget>'+(isDemo()?'Бесплатно':money(budget)+' ₽')+'</strong><span>'+(category==="jobs"?"Стол сразу добавляет сотрудника":"Платите из строительного бюджета")+'</span></div>'+(category==="jobs"?"":button("Как работают бонусы","layout:"+level,"wallet-help"))+
  (!isDemo()&&target?'<p class="build-forecast" data-build-forecast="'+estimate+'" '+(!quote?"hidden":"")+'>'+quote+'</p>':"")+
  (!isDemo()&&category==="jobs"?'<p class="build-payback-note">В карточках указана окупаемость по базовому доходу, без бонусов.</p>':"")+
- (session.canFurnishSample()?'<div class="build-sample">'+button("Обставить по примеру","sample","wallet-help")+'</div>':""));
+ ((buildTrail||session.canFurnishSample())?'<div class="build-sample">'+
+  (buildTrail?button(buildBackLabel(),"build-back","wallet-help"):"")+
+  (session.canFurnishSample()?button("Обставить по примеру","sample","wallet-help"):"")+'</div>':""));
 }
 function upgradesPanel(){
  const ledger=data.cases;
@@ -1018,14 +1052,15 @@ document.addEventListener("click",event=>{
   case "door-entry":if(!inside&&focus!=="home")return changeScene(true,1);return;
   case "camera-home":officePose=navigation.base();return applyOfficePose();
   case "cell":return pickFlat(+arg);
-  case "case-floor":changeScene(true,+arg);return casesPanel();
-  case "hire-floor":changeScene(true,+arg);return shop("jobs");
+  case "case-floor":buildTrail=null;changeScene(true,+arg);return casesPanel();
+  case "hire-floor":return hireFromPanel(+arg);
   case "hire-needed":{
    const [floor,type]=(arg||"").split("~");
    if(!P.catalog[type]||P.catalog[type].floor!==+floor||+floor>data.floorUnlocked)return;
-   changeScene(true,+floor);return shop("jobs",type);
+   return hireFromPanel(+floor,type);
   }
-  case "hub":return hub(arg);
+  case "build-back":return returnFromBuild();
+  case "hub":buildTrail=null;return hub(arg);
   case "headquarters":return headquartersPanel();
   case "performance":return performancePanel();
   case "performance-start":return startPerformance();
