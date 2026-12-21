@@ -744,3 +744,45 @@ test("Finance breakdown exactly matches earned rates floor by floor, including s
   assert.equal(snap.base+snap.bonuses.reduce((sum,b)=>sum+b.amount,0),snap.total);
  }
 });
+
+test("Private backup preview is read-only and restore preserves the previous snapshot and other saves",()=>{
+ const host=new Map([["player","production-untouched"]]);
+ const store={getItem:k=>host.get(k)??null,setItem:(k,v)=>host.set(k,v)};
+ const normal=P.open(store,cases),dem=P.open(store,cases,true);
+ const t=Date.UTC(2026,11,21,12);
+ const blank=normal.exportFile(t),demoFile=dem.exportFile(t);
+ assert.ok(normal.save(P.change(normal.data.floor,buy("sysadmin",1,1))));
+ const active=normal.caseEngine.startCase(normal.data.cases,"cargo",t,1);
+ assert.ok(normal.save(normal.data.floor,active.state));
+ const option=normal.caseEngine.currentCase(normal.data.cases,t).options[0];
+ assert.ok(normal.assign(option.id,undefined,t));
+ const progress=normal.exportFile(t+1),before=host.get(P.key);
+ assert.equal(normal.previewBackup(progress).objects,1);
+ assert.equal(normal.previewBackup(blank).objects,0);
+ assert.equal(host.get(P.key),before);
+ assert.throws(()=>normal.importBackup(demoFile),/wrong-mode/);
+ assert.throws(()=>dem.importBackup(progress),/wrong-mode/);
+ assert.throws(()=>normal.importBackup("{"),SyntaxError);
+ const fake=JSON.parse(progress);fake.game.cases.active.steps[0].worker.id=99;
+ assert.throws(()=>normal.importBackup(JSON.stringify(fake)),/format/);
+ assert.equal(host.get(P.key),before);
+ normal.importBackup(blank);
+ assert.equal(normal.data.floor.layout.length,0);
+ normal.importBackup(normal.previousBackup());
+ assert.equal(normal.data.floor.layout.length,1);
+ assert.equal(normal.data.cases.active.steps[0].worker.id,1);
+ assert.equal(host.get("player"),"production-untouched");
+ assert.equal(host.has(P.demoKey),false);
+ assert.equal(P.open(store,cases).data.floor.layout.length,1);
+});
+
+test("Backup refuses overwrite when another browser tab saved after preview",()=>{
+ const host=new Map(),storage={getItem:k=>host.get(k)??null,setItem:(k,v)=>host.set(k,v)};
+ const open=P.open(storage,cases),other=P.open(storage,cases);
+ const file=open.exportFile(0);
+ assert.equal(open.previewBackup(file).floors,1);
+ other.save(P.change(other.data.floor,buy("sysadmin",1,1)));
+ assert.throws(()=>open.importBackup(file),/Concurrent edit/);
+ assert.equal(open.previousBackup(),null);
+ assert.equal(P.open(storage,cases).data.floor.layout.length,1);
+});

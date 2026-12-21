@@ -183,3 +183,5 @@ dialog[data-kind="hub"] .campaign-tabs button{font-size:clamp(10px,2.7vw,12px)}
 .finance-floor dl>div{display:flex;gap:7px;justify-content:space-between;font-size:12px;padding:4px 0}
 .finance-floor dl dd{margin:0;white-space:nowrap}
 .finance-floor button{margin:4px 4px 0 0;font-size:11px}
+.backup-warning{background:#523440;color:#ffedf1;border-radius:8px;padding:8px}
+dialog[data-kind="backup-review"] .actions{flex-wrap:wrap}

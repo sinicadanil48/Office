@@ -412,7 +412,49 @@
    }
    return n("rotation",3);
   }
-  return {data,caseEngine:C,demo,findWorker,deployed,candidates,nextObjective,save(floor,ledger=data.cases){
+  const backupSize=1048576,backupFormat="office-branch-preview",mode=demo?"demo":"normal";
+  const backupKey=storageKey+".previous";
+  let memoryBackup=null;
+  function exportFile(now=Date.now()){
+   return JSON.stringify({format:backupFormat,version:1,mode,createdAt:now,game:saved});
+  }
+  function parseBackup(text){
+   if(typeof text!=="string"||text.length>backupSize)throw Error("oversize");
+   const file=JSON.parse(text);
+   if(file?.format!==backupFormat||file.version!==1||!["normal","demo"].includes(file.mode)||
+      !Number.isSafeInteger(file.createdAt)||file.createdAt<0||file.createdAt>8640000000000000||file.game?.version!==2)throw Error("format");
+   if(file.mode!==mode)throw Error("wrong-mode");
+   const {version,budget,selected,floors,cases,carry}=file.game;
+   const candidate={version,budget,selected,floors,cases,carry};
+   validate(candidate);
+   if(cases.active){
+    const stages=C.resolveFile(cases.active.id).stages;
+    for(const [i,step] of cases.active.steps.entries()){
+     const w=step.worker;
+     if(!w)continue;
+     const o=floors[w.floor-1].layout.find(entry=>entry.id===w.id);
+     const role=stages[i].options.find(option=>option.id===step.optionId)?.role;
+     if(!o||tier(o)!==w.tier||catalog[o.type]?.role!==role)throw Error("format");
+    }
+   }
+   if(demo&&(!cases.unlockedFloor||!cases.expertFloor||budget!==0||carry!==0))throw Error("format");
+   const floorUnlocked=cases.expertFloor?3:cases.unlockedFloor?2:1;
+   return {candidate,createdAt:file.createdAt,floorUnlocked};
+  }
+  function previewBackup(text){
+   const b=parseBackup(text);
+   return {createdAt:b.createdAt,floors:b.floorUnlocked,budget:b.candidate.budget,
+    objects:b.candidate.floors.reduce((sum,f)=>sum+f.layout.length,0),cases:b.candidate.cases.completed.length};
+  }
+  const previousBackup=()=>store?.getItem(backupKey)??memoryBackup;
+  function importBackup(text){
+   const next=parseBackup(text).candidate;
+   if(store&&store.getItem(storageKey)!==raw)throw Error("Concurrent edit");
+   const prior=exportFile();
+   if(store)store.setItem(backupKey,prior);
+   write(next);memoryBackup=prior;
+  }
+  return {data,caseEngine:C,demo,findWorker,deployed,candidates,nextObjective,exportFile,previewBackup,previousBackup,importBackup,save(floor,ledger=data.cases){
    const level=floor.level||data.selected;
    if(level!==data.selected||!!floor.demo!==demo)return false;
    if(data.floor.layout.some(o=>deployed(level,o.id)&&!floor.layout.some(n=>n.id===o.id)))return false;

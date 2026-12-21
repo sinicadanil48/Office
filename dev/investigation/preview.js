@@ -403,6 +403,55 @@ function financePanel(){
   cards+'<p>Бонусы считаются последовательно. Суммы показывают фактическую прибавку после округления.</p>'+
   '<div class="actions">'+button("Очки и бюджет","wallet")+button("В штаб","hub")+'</div>');
 }
+let pendingBackup=null,backupRequest=0;
+function backupPanel(error=""){
+ pendingBackup=null;backupRequest++;
+ let previous=false;try{previous=!!session.previousBackup();}catch{}
+ panel("backup","Резервная копия",'<p>Сейчас открыт <strong>'+(isDemo()?"деморежим":"обычный режим")+'</strong>. Файл содержит только прогресс этого режима в приватном тесте. Основная игра не меняется.</p>'+
+  (error?'<p role="alert" class="backup-warning">'+error+'</p>':"")+
+  '<div class="actions">'+button("Скачать копию","backup-download","primary")+button("Выбрать файл","backup-pick")+'</div>'+
+  '<input type="file" id="backup-picker" accept=".json,application/json" hidden>'+
+  (previous?'<p>Есть снимок, сделанный перед последним восстановлением.</p>'+button("Посмотреть предыдущую версию","backup-previous"):"")+
+  '<p>Файл читается на устройстве. Игра ничего не отправляет на сервер.</p>'+button("В штаб","hub"));
+}
+function showBackup(text){
+ try{
+  const b=session.previewBackup(text);
+  pendingBackup={text,session};
+  const date=new Date(b.createdAt).toLocaleString("ru-RU",{dateStyle:"medium",timeStyle:"short"});
+  panel("backup-review","Проверка копии",'<p>Снимок от <strong>'+date+'</strong> · '+(isDemo()?"деморежим":"обычный режим")+'</p>'+
+   '<dl class="perf-results"><div><dt>Открыто этажей</dt><dd>'+b.floors+'</dd></div><div><dt>Предметов</dt><dd>'+b.objects+'</dd></div>'+
+   '<div><dt>Закрыто дел и контрактов</dt><dd>'+b.cases+'</dd></div><div><dt>Бюджет</dt><dd>'+money(b.budget)+' ₽</dd></div></dl>'+
+   '<p>Восстановление заменит текущий прогресс только этого режима. Текущая версия останется доступна как предыдущая копия.</p>'+
+   '<div class="actions">'+button("Заменить прогресс этого режима","backup-confirm","danger")+button("Отмена","backup")+'</div>');
+ }catch(e){backupPanel(e.message==="wrong-mode"?"Копия сделана в другом режиме. Переключись в него перед загрузкой.":"Не удалось прочитать совместимую копию филиала. Прогресс не изменился.");}
+}
+document.addEventListener("change",async e=>{
+ if(e.target.id!=="backup-picker"||sheet.dataset.kind!=="backup")return;
+ const file=e.target.files?.[0],source=session,request=++backupRequest;
+ if(!file)return;
+ if(file.size>1048576)return backupPanel("Файл больше 1 МБ. Прогресс не изменился.");
+ try{
+  const text=await file.text();
+  if(request===backupRequest&&source===session&&sheet.dataset.kind==="backup")showBackup(text);
+ }catch{if(request===backupRequest&&source===session&&sheet.dataset.kind==="backup")backupPanel("Не удалось открыть файл. Прогресс не изменился.");}
+});
+function downloadBackup(){
+ const blob=new Blob([session.exportFile()],{type:"application/json"}),url=URL.createObjectURL(blob);
+ const a=document.createElement("a");
+ a.href=url;
+ a.download="office-cia-"+(isDemo()?"demo":"normal")+"-"+new Date().toISOString().slice(0,10)+".json";
+ document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),2000);
+}
+function restoreBackup(){
+ if(!pendingBackup||pendingBackup.session!==session||sheet.dataset.kind!=="backup-review")return;
+ const {text}=pendingBackup;pendingBackup=null;
+ try{
+  session.importBackup(text);accrualFailed=false;payClock=performance.now();
+  if(graphical)room.rebuild([],null,1);
+  changeScene(inside,data.selected);backupPanel();toast("Копия восстановлена");
+ }catch{backupPanel("Не удалось заменить прогресс. Обнови страницу и попробуй снова.");}
+}
 function walletPanel(){
  if(isDemo())return panel("wallet","Демо без списаний",'<p>Рубли не нужны для строительства. Очки выдаются за дела, но не списываются за улучшения. Доход в рублях в демо не начисляется.</p>'+button("К улучшениям","upgrades","primary"));
  panel("wallet","Бюджет и очки",'<p>'+rubleIcon+' <strong>'+money(buildBudget())+' ₽ · бюджет</strong><br>Сотрудники зарабатывают +'+money(payroll())+' ₽/с, пока игра открыта. На эти деньги покупаются столы и предметы. Бюджет общий для всех этажей.</p>'+
@@ -554,7 +603,7 @@ function hub(tab=hubView){
   body+=final||C.finaleAvailable(ledger)?operationCard(C.finale,active?.id):
    '<article class="campaign-card locked"><h3>Операция «Свод»</h3><p>Закрой все дела трёх отделов: '+progress+' из '+total+'.</p></article>';
  }
- panel("hub","Штаб филиала",body+'<div class="perf-link">'+button("Финансы","finance","wallet-help")+button("Бонусы планировки","layout:"+floorLevel(),"wallet-help")+button("Диагностика 3D","performance","wallet-help")+'</div>');
+ panel("hub","Штаб филиала",body+'<div class="perf-link">'+button("Финансы","finance","wallet-help")+button("Резервная копия","backup","wallet-help")+button("Бонусы планировки","layout:"+floorLevel(),"wallet-help")+button("Диагностика 3D","performance","wallet-help")+'</div>');
 }
 function cancelPerformance(){
  if(!perfRun)return;
@@ -725,6 +774,11 @@ document.addEventListener("click",event=>{
   case "category":return shop(arg);
   case "wallet":return walletPanel();
   case "finance":return financePanel();
+  case "backup":return backupPanel();
+  case "backup-download":return downloadBackup();
+  case "backup-pick":return document.querySelector("#backup-picker")?.click();
+  case "backup-previous":return showBackup(session.previousBackup());
+  case "backup-confirm":return restoreBackup();
   case "layout":return layoutPanel(+arg||floorLevel());
   case "layout-buy":{
    const [level,category]=arg.split("-");
