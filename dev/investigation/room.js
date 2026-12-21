@@ -115,7 +115,8 @@
   return mesh;
  }
  function employee(T,o,path){
-  const group=new T.Group(),at=location(o),role=catalog[o.type].role;
+  const group=new T.Group(),role=catalog[o.type].role;
+  let at=location(o);
   const tech=role==="analyst",lead=role==="lead",forensic=role==="forensics",mapper=role==="mapper",audit=role==="auditor",materials=role==="materials",restore=role==="restore",lab=o.type.startsWith("lab_"),side=lead?-1:1;
   const jacket=materials?0x59748b:restore?0xa36939:mapper?0x965229:audit?0x207680:forensic?0x594279:lab?0xb4c7cd:tech?0x197379:lead?0x343354:0x315891,skin=tech?0xc98763:lead?0xe5b586:0xae6747;
   function joint(name,x,y,z,draw){
@@ -167,11 +168,36 @@
    return {s,arm,leg};
   });
   group.name=role;group.userData.item=o;
-  const end=new T.Vector3(Math.sin(at.yaw)*side*.583,base,Math.cos(at.yaw)*side*.583);
-  end.x+=at.x;end.z+=at.z;
-  const route=path.map(c=>new T.Vector3(c.x-4.5,base,c.z-3.5));
-  route.push(end);group.position.copy(route[0]);
-  let next=1,clock=0,phase=o.id*1.83;
+  const end=new T.Vector3(),phase=o.id*1.83;
+  const cell=p=>({x:Math.floor(p.x+5),z:Math.floor(p.z+4)});
+  const vectors=path=>path.map(c=>new T.Vector3(c.x-4.5,base,c.z-3.5));
+  function updateEnd(){
+   end.set(at.x+Math.sin(at.yaw)*side*.583,base,at.z+Math.cos(at.yaw)*side*.583);
+  }
+  updateEnd();
+  let route=[...vectors(path),end],next=1,clock=0,marker=null;
+  group.position.copy(route[0]);
+  function update(item,grid,placementChanged){
+   group.userData.item=item;
+   const walking=next<route.length;
+   if(!placementChanged&&(!walking||route.slice(next,-1).every(p=>grid.getCell(cell(p))?.isWalkable)
+     &&grid.getCell(cell(group.position))?.isWalkable))return;
+   const goal=grid.objects.get(item.id)?.entries||[];
+   const current=cell(group.position);
+   const nearby=[current,...[-1,0,1].flatMap(dx=>[-1,0,1].filter(dz=>dx!==0||dz!==0).map(dz=>({x:current.x+dx,z:current.z+dz})))];
+   nearby.sort((a,b)=>Math.hypot(a.x-4.5-group.position.x,a.z-3.5-group.position.z)-Math.hypot(b.x-4.5-group.position.x,b.z-3.5-group.position.z));
+   const reroute=[...nearby,door].map(p=>grid.findPath(p,goal)).find(Boolean);
+   at=location(item);updateEnd();
+   if(reroute){route=[...vectors(reroute),end];next=0;}
+   else{route=[end];next=1;group.position.copy(end);}
+  }
+  function markAssignment(assigned){
+   if(assigned&&!marker){
+    marker=new T.Mesh(new T.RingGeometry(.39,.50,16),new T.MeshBasicMaterial({color:0xf8d78e,side:T.DoubleSide}));
+    marker.rotation.x=-turn;marker.position.y=.018;marker.name="Assigned to case";group.add(marker);
+   }
+   if(marker)marker.visible=assigned;
+  }
   function step(dt,still){
    clock+=dt;
    if(still){next=route.length;group.position.copy(end);}
@@ -191,7 +217,7 @@
    }
   }
   step(0,false);
-  return {group,step};
+  return {group,step,update,markAssignment,walking:()=>next<route.length};
  }
  function laboratory(T,tile){
   const p=parts(T,true),B=p.box;
@@ -306,14 +332,20 @@
   for(const group of [items,preview]){
    group.scale.set(sx,1,sz);group.position.set(ox,0,oz);
   }
-  const workers=[];
-  function clear(group){
-   group.traverse(m=>{if(m.isMesh){m.geometry.dispose();m.material.map?.dispose();m.material.dispose();if(m.isInstancedMesh)m.dispose();}});
-   group.clear();
+  const workers=[],agents=new Map();
+  let displayed=null;
+  function disposeTree(rootNode){
+   rootNode.traverse(m=>{if(m.isMesh){m.geometry.dispose();m.material.map?.dispose();m.material.dispose();if(m.isInstancedMesh)m.dispose();}});
   }
+  function clear(group){
+   disposeTree(group);group.clear();
+  }
+  const samePlacement=(a,b)=>a.type===b.type&&a.x===b.x&&a.y===b.y&&a.rot===b.rot;
   function rebuild(layout,arrival,level=1){
-   firstShell.visible=level===1;secondShell.visible=level===2;thirdShell.visible=level===3;clear(items);workers.length=0;
-   const g=grid(layout);
+   firstShell.visible=level===1;secondShell.visible=level===2;thirdShell.visible=level===3;
+   const previous=new Map(displayed===level?agents:[]),g=grid(layout);
+   for(const agent of previous.values())items.remove(agent.group);
+   clear(items);workers.length=0;agents.clear();displayed=level;
    light.contacts(T,items,layout.map(o=>{
     const b=bounds(o);return {x:2*b.x-5,y:2*b.y-4,w:b.w*2,h:b.h*2,elevation:.171};
    }));
@@ -321,10 +353,19 @@
    for(const o of layout){
     const model=fixture(T,o);items.add(model);root.BranchPerformance?.bakeStatic(model);
     if(!catalog[o.type].role)continue;
-    const path=o.id===arrival?g.findPath(door,g.objects.get(o.id).entries):[];
-    const worker=employee(T,o,path||[]);
-    items.add(worker.group);workers.push(worker);
+    let worker=previous.get(o.id);
+    if(worker&&worker.group.userData.item.type===o.type&&BranchPlan.tier(worker.group.userData.item)===BranchPlan.tier(o)){
+     worker.update(o,g,!samePlacement(worker.group.userData.item,o));previous.delete(o.id);
+    }else{
+     const path=o.id===arrival?g.findPath(door,g.objects.get(o.id).entries):[];
+     worker=employee(T,o,path||[]);
+    }
+    agents.set(o.id,worker);items.add(worker.group);workers.push(worker);
    }
+   for(const old of previous.values())disposeTree(old.group);
+  }
+  function displayAssignments(ids){
+   for(const [id,worker] of agents)worker.markAssignment(ids.has(id));
   }
   function mark(o,valid){
    clear(preview);
@@ -335,7 +376,7 @@
    const tile=new T.Mesh(new T.PlaneGeometry(b.w*2-.04,b.h*2-.04),new T.MeshBasicMaterial({color:tint,transparent:true,opacity:.59}));
    tile.rotation.x=-turn;tile.position.set(at.x,.198,at.z);preview.add(ghost,tile);
   }
-  return {scene,camera,fit,items,rebuild,mark,workers};
+  return {scene,camera,fit,items,rebuild,mark,workers,displayAssignments};
  }
  root.BranchRoom={create,fixture};
 })(globalThis);

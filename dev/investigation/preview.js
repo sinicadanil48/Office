@@ -168,6 +168,7 @@ function hud(){
    '<div class="actions">'+button("Перенести","move")+button("Строить","shop","primary")+button("Продать","sell")+'</div>';
  }
  if(!graphical)flatHUD();
+ else if(inside)room.displayAssignments(new Set((data.cases.active?.steps||[]).filter(s=>s.worker?.floor===floorLevel()).map(s=>s.worker.id)));
  resize();
 }
 function flatHUD(){
@@ -183,8 +184,9 @@ function flatHUD(){
   const x=i%10,z=Math.floor(i/10),item=data.floor.layout.find(o=>within(P.bounds(o),x,z));
   const marked=candidate&&within(candidate,x,z),entry=x<2&&z>=4&&z<=6,
    content=entry?(x===1&&z===5?(floorLevel()===1?"↪":"↕"):""):item?P.catalog[item.type].title.slice(0,2):"";
-  const label=item?P.catalog[item.type].title:entry?"Проход к выходу":"Клетка "+(x+1)+"×"+(z+1);
-  return '<button class="flat-cell '+(marked?(valid?"flat-ok":"flat-blocked"):item?"flat-object":entry?"flat-entry":"")+
+  const assigned=item&&session.deployed(floorLevel(),item.id);
+  const label=item?P.catalog[item.type].title+(assigned?" · Назначен на дело":""):entry?"Проход к выходу":"Клетка "+(x+1)+"×"+(z+1);
+  return '<button class="flat-cell '+(marked?(valid?"flat-ok":"flat-blocked"):assigned?"flat-object flat-assigned":item?"flat-object":entry?"flat-entry":"")+
    '" data-action="cell:'+i+'" aria-label="'+label+'" '+(entry&&!draft?"disabled":"")+'>'+content+'</button>';
  }).join("");
  flat.innerHTML='<div class="flat-grid flat-floor-'+floorLevel()+'" aria-label="Сетка этажа без 3D">'+cells+'</div>';
@@ -201,6 +203,7 @@ function pickFlat(i){
 function switchMode(){
  try{
   const next=loadMode(!isDemo());
+  if(graphical)room.rebuild([],null,1);
   session=next;C=next.caseEngine;data=next.data;
   accrualFailed=false;payClock=performance.now();buildCategory="jobs";hubView="story";
   const url=new URL(location.href);
@@ -412,6 +415,10 @@ function workerPanel(level,id){
    '<p>'+exp+' / '+next.xp+' опыта · +'+delta+' ₽/с · −'+(100-next.speed)+'% к базовому времени этапа</p></div>'+
    '<button class="primary" data-action="promote:'+level+'-'+id+'" '+(!isDemo()&&!deployed&&exp>=next.xp?' data-promotion-price="'+price+'" ':'')+(deployed||!isDemo()&&(exp<next.xp||buildBudget()<price)?" disabled":"")+'>'+label+'</button>';
  }else body+='<p>Высшая квалификация. Накоплено опыта: '+exp+'.</p>';
+ if(deployed){
+  const task=C.resolveFile(data.cases.active.id);
+  body+='<div class="assignment-note"><strong>Назначен на дело</strong><p>'+task.title+'</p>'+button("Открыть дело","case-floor:"+task.level)+'</div>';
+ }
  body+='<div class="actions">'+button("К команде","team:"+level)+(inside&&floorLevel()===level?button("Перенести стол","edit:"+id):button("На этаж","floor:"+level))+'</div>';
  panel("worker",P.nameFor(o),body);
 }
@@ -426,7 +433,7 @@ function timeText(option,tier=1){
  return isDemo()?"Без ожидания":(C.duration(option,data.cases.upgrades,tier)/1000).toLocaleString("ru-RU",{maximumFractionDigits:2})+" с";
 }
 function assign(option,worker){
- try{if(session.assign(option,worker))casesPanel();}
+ try{if(session.assign(option,worker)){hud();casesPanel();}}
  catch{toast("Не удалось сохранить назначение. Обнови страницу.");}
 }
 function staffed(option,level=3){return session.candidates(option,level).length>0;}

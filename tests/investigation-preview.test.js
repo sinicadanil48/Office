@@ -625,3 +625,47 @@ test("Static office transforms and ray targets survive cached matrices; staff ke
  assert.ok(initial.equals(fixed.matrixWorld));
  assert.ok(ray.intersectObject(fixed).length);
 });
+
+test("Building and moving furniture retains existing walking workers and a moved desk reroutes its own worker",()=>{
+ const room=BranchRoom.create(T,{atmosphere:()=>({}),contacts(){}});
+ let plan=P.change(P.initial(),buy("sysadmin",1,1));
+ room.rebuild(plan.layout,1,1);
+ const first=room.workers[0];
+ for(let i=0;i<8;i++)first.step(.045,false);
+ assert.equal(first.walking(),true);
+ const before=first.group.position.clone();
+ plan=P.change(plan,buy("security",3.5,1));
+ assert.ok(plan);
+ room.rebuild(plan.layout,2,1);
+ assert.equal(room.workers[0],first);
+ assert.equal(first.group.position.distanceTo(before),0);
+ for(let i=0;i<160;i++)first.step(.04,false);
+ assert.equal(first.walking(),false);
+ const dock=first.group.position.clone();
+ plan=P.change(plan,{action:"move",id:1,x:1,y:.5,rot:1});
+ assert.ok(plan);
+ room.rebuild(plan.layout,null,1);
+ assert.equal(room.workers.find(a=>a.group.userData.item.id===1),first);
+ assert.equal(first.group.position.distanceTo(dock),0);
+ assert.equal(first.walking(),true);
+ for(let i=0;i<160;i++)first.step(.04,false);
+ assert.equal(first.walking(),false);
+ assert.ok(first.group.position.distanceTo(dock)>.5);
+ const front=new T.Vector3(0,0,1).applyQuaternion(first.group.quaternion);
+ assert.ok(Math.abs(front.x)>.95);
+});
+test("Assignment marker is attached only to selected staff, removed on completion and scoped to the floor",()=>{
+ const room=BranchRoom.create(T,{atmosphere:()=>({}),contacts(){}});
+ const p=P.change(P.change(P.initial(),buy("sysadmin",1,1)),buy("security",3,1));
+ room.rebuild(p.layout,null,1);
+ const [first,second]=room.workers;
+ room.displayAssignments(new Set([2]));
+ assert.equal(first.group.getObjectByName("Assigned to case"),undefined);
+ assert.ok(second.group.getObjectByName("Assigned to case").visible);
+ room.displayAssignments(new Set());
+ assert.equal(second.group.getObjectByName("Assigned to case").visible,false);
+ const lab=P.change({...P.initial(),level:2},buy("lab_analyst",1,1));
+ room.rebuild(lab.layout,null,2);
+ assert.notEqual(room.workers[0],first);
+ assert.equal(room.workers[0].group.getObjectByName("Assigned to case"),undefined);
+});
