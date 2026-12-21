@@ -175,7 +175,34 @@
    lead("archive-study","Подготовить контрольный образец",[
     ["materials",3,"Проверить эталонный лист",15],["restore",3,"Собрать образец для архива",21]])
   ].map((stage,i)=>({...stage,options:stage.options.map(o=>({...o,minTier:i===1?1:2}))}));
-  const CASES=[...STORY,finale],byId=new Map(CASES.map(f=>[f.id,f]));
+  const priorityStage=(id,title,options)=>({title,options:options.map(([role,floor,minTier,title,seconds],i)=>({id:id+"-"+i,title,role,floor,seconds,quality:i+1,minTier}))});
+  const priorityFiles=[
+   {id:"priority-atlas",level:3,kind:"priority",milestone:30,title:"Возвращённый атлас",reward:95,
+    description:"В муниципальной коллекции обнаружили атлас с перепутанными листами. Собери полную опись, не меняя оригиналы.",
+    stages:[
+     priorityStage("atlas-register","Разобрать опись",[["search",1,2,"Сверить описи фонда",13],["lead",1,2,"Подтвердить перечень листов",18]]),
+     priorityStage("atlas-map","Восстановить порядок",[["analyst",2,1,"Разложить копии по датам",12],["mapper",2,2,"Собрать карту листов",16]]),
+     priorityStage("atlas-paper","Проверить оригинал",[["materials",3,2,"Сверить сорт бумаги",15],["restore",3,2,"Оформить паспорт листов",20]])]},
+   {id:"priority-archive",level:3,kind:"priority",milestone:45,title:"Архив после ливня",reward:140,
+    description:"После протечки коллекцию перенесли в другой зал. Восстанови реестр и собери отчёт о состоянии экспонатов.",
+    stages:[
+     priorityStage("rain-restore","Осмотр фонда",[["restore",3,2,"Оценить состояние листов",15],["materials",3,3,"Составить карту повреждений",21]]),
+     priorityStage("rain-register","Сверка записей",[["forensics",2,2,"Сверить копии записей",14],["auditor",2,2,"Собрать журнал расхождений",18]]),
+     priorityStage("rain-reserve","Возвращение фонда",[["lead",1,2,"Закрыть акт перемещения",15],["search",1,3,"Подготовить поштучную опись",21]])]},
+   {id:"priority-exhibit",level:3,kind:"priority",milestone:65,title:"Большая выставка",reward:220,
+    description:"Три отдела готовят итоговую выставку учебного фонда. Подготовь каталог, проверь материалы и утверди экспозицию.",
+    stages:[
+     priorityStage("show-map","План залов",[["mapper",2,2,"Собрать схему залов",16],["auditor",2,3,"Сверить все точки выдачи",22]]),
+     priorityStage("show-cover","Проверка экспонатов",[["materials",3,3,"Подготовить паспорта",17],["restore",3,3,"Собрать полный альбом",23]]),
+     priorityStage("show-list","Сводка фонда",[["analyst",1,2,"Свести каталоги",15],["search",1,3,"Проверить все карточки",20]]),
+     priorityStage("show-final","Утверждение",[["lead",1,3,"Подписать экспозицию",18],["auditor",2,3,"Сдать контрольный отчёт",24]])]}
+  ];
+  const CASES=[...STORY,finale],byId=new Map([...CASES,...priorityFiles].map(f=>[f.id,f]));
+  function priorityUnlocked(s,file){
+   const i=priorityFiles.indexOf(file);
+   return i>=0&&(demo||closed(s,finalId)&&s.reputation>=file.milestone&&(i===0||closed(s,priorityFiles[i-1].id)));
+  }
+
   const contractFile=(slot,index)=>{
    if(index===6)return {id:"weekly-"+slot+"-6",level:3,title:"Экспертная проверка",description:"Три отдела сверяют учебный архив. На первом и третьем этапах нужен специалист II уровня или выше.",reward:175,kind:"weekly",slot,expert:true,stages:veteranStages};
    const [title,description,a,b,reward]=contracts[index];
@@ -229,13 +256,14 @@
    const completed=[],upgrades=[];
    let balance=0,reputation=0;
    for(const receipt of Array.isArray(input?.completed)?input.completed:[]){
-    const file=resolveFile(receipt?.id),s={completed,expertFloor:input?.expertFloor===true};
+    const file=resolveFile(receipt?.id),s={completed,reputation,expertFloor:input?.expertFloor===true};
     if(!file||closed(s,file.id)||!time(receipt.finishedAt)||receipt.finishedAt<(completed.at(-1)?.finishedAt??0)||
       !Number.isInteger(receipt.quality)||receipt.quality<file.stages.length||receipt.quality>file.stages.length*2)continue;
     if(file.level===3&&!demo&&(input?.expertFloor!==true||input?.unlockedFloor!==true||!closed(s,"waypoint")))continue;
     if(file.kind==="final"?!finaleAvailable(s):
        file.kind==="weekly"?!weeklyEnabled(s)||file.expert&&!expertEnabled(s)||file.slot>weekSlot(receipt.finishedAt):
        file.kind==="practice"?!weeklyEnabled(s)||file.slot>daySlot(receipt.finishedAt):
+       file.kind==="priority"?!priorityUnlocked(s,file):
        nextFile(s,file.level)!==file)continue;
     const earned=payout(file,receipt.quality);
     completed.push({id:file.id,finishedAt:receipt.finishedAt,...earned});balance+=earned.reward;reputation+=earned.reputation;
@@ -251,9 +279,9 @@
      upgrades.push(id);if(!demo)balance-=price;
     }
    }
-   const pending=input?.active,file=resolveFile(pending?.id),gate={completed,upgrades,expertFloor};
+   const pending=input?.active,file=resolveFile(pending?.id),gate={completed,upgrades,expertFloor,reputation};
    let active=null;
-   if(file&&(file.level===1||(file.level===2?unlockedFloor:expertFloor))&&(file.kind==="final"?finaleAvailable(gate):file.kind==="weekly"?weeklyEnabled(gate)&&(!file.expert||expertEnabled(gate))&&!closed(gate,file.id)&&file.slot===weekSlot(pending.startedAt):file.kind==="practice"?weeklyEnabled(gate)&&!closed(gate,file.id)&&file.slot===daySlot(pending.startedAt):available(gate,file.level)?.id===file.id)&&time(pending.startedAt)&&pending.startedAt>=(completed.at(-1)?.finishedAt??0)){
+   if(file&&(file.level===1||(file.level===2?unlockedFloor:expertFloor))&&(file.kind==="final"?finaleAvailable(gate):file.kind==="weekly"?weeklyEnabled(gate)&&(!file.expert||expertEnabled(gate))&&!closed(gate,file.id)&&file.slot===weekSlot(pending.startedAt):file.kind==="practice"?weeklyEnabled(gate)&&!closed(gate,file.id)&&file.slot===daySlot(pending.startedAt):file.kind==="priority"?priorityUnlocked(gate,file)&&!closed(gate,file.id):available(gate,file.level)?.id===file.id)&&time(pending.startedAt)&&pending.startedAt>=(completed.at(-1)?.finishedAt??0)){
     const steps=[];let earliest=pending.startedAt;
     for(const stage of file.stages){
      const step=pending.steps?.[steps.length],o=stage.options.find(x=>x.id===step?.optionId);
@@ -286,7 +314,7 @@
   function startOperation(input,id,now=Date.now()){
    const s=normalizeState(input),file=resolveFile(id);
    if(s.active||!file?.kind||!time(now)||now<(s.completed.at(-1)?.finishedAt??0)||closed(s,id)||
-      (file.kind==="final"?!finaleAvailable(s):file.kind==="practice"?daily(s,now)?.id!==id:!weekly(s,now).some(f=>f.id===id)))return fail(s);
+      (file.kind==="final"?!finaleAvailable(s):file.kind==="practice"?daily(s,now)?.id!==id:file.kind==="priority"?!priorityUnlocked(s,file):!weekly(s,now).some(f=>f.id===id)))return fail(s);
    return {ok:true,state:{...s,active:{id,startedAt:now,steps:[]}}};
   }
   function assignTask(input,id,now=Date.now(),candidate=null){
@@ -312,7 +340,7 @@
    const s=normalizeState(input);
    return s.active?{ok:true,state:{...s,active:null}}:fail(s);
   }
-  return {CASES,STORY,finale,resolveFile,storyDone,finaleAvailable,daily,weekly,weeklyEnabled,expertEnabled,duration,available,normalizeState,currentCase,startCase,startOperation,assignTask,collectCase,purchaseUpgrade,abandonCase};
+  return {CASES,STORY,finale,resolveFile,storyDone,finaleAvailable,priorityFiles,priorityUnlocked,daily,weekly,weeklyEnabled,expertEnabled,duration,available,normalizeState,currentCase,startCase,startOperation,assignTask,collectCase,purchaseUpgrade,abandonCase};
  }
  // Save only private prototype state, never read or write the host game's keys.
  let caseEngine,demoEngine;
@@ -397,6 +425,9 @@
     const options=C.finale.stages.find(step=>!step.options.some(o=>candidates(o,3).length))?.options;
     return options?n("recruit",3,{file:C.finale,options}):n("finale",3,{file:C.finale});
    }
+   const special=C.priorityFiles.find(f=>C.priorityUnlocked(ledger,f)&&!closed(ledger,f.id)&&
+    f.stages.every(step=>step.options.some(o=>candidates(o,f.level).length)));
+   if(special)return n("priority",3,{file:special});
    const files=C.weekly(ledger,now).filter(f=>!closed(ledger,f.id));
    const ready=files.find(f=>f.stages.every(step=>step.options.some(o=>candidates(o,f.level).length)));
    if(ready)return n("weekly",3,{file:ready});

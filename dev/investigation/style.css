@@ -185,3 +185,7 @@ dialog[data-kind="hub"] .campaign-tabs button{font-size:clamp(10px,2.7vw,12px)}
 .finance-floor button{margin:4px 4px 0 0;font-size:11px}
 .backup-warning{background:#523440;color:#ffedf1;border-radius:8px;padding:8px}
 dialog[data-kind="backup-review"] .actions{flex-wrap:wrap}
+.priority-switch{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:6px 0}
+.priority-switch button{min-height:36px;font-size:12px}
+.priority-switch button[aria-pressed=true]{color:#173147;background:#98e9cf}
+dialog[data-kind="hub"] .team-intro progress{width:100%;height:8px;display:block;margin-top:6px;accent-color:#83dfbb}

@@ -786,3 +786,40 @@ test("Backup refuses overwrite when another browser tab saved after preview",()=
  assert.equal(open.previousBackup(),null);
  assert.equal(P.open(storage,cases).data.floor.layout.length,1);
 });
+
+test("Special files require campaign, reputation and previous file, grant a single real receipt without changing weekly rank",()=>{
+ const now=Date.UTC(2026,11,21,12);
+ const s=P.open(null,cases),C=s.caseEngine,[a,b,c]=C.priorityFiles;
+ const valid=C.CASES.map((f,i)=>({id:f.id,finishedAt:now-60000+i,quality:f.stages.length*2}));
+ const plain=C.normalizeState({unlockedFloor:true,expertFloor:true,completed:valid,upgrades:["terminal"]});
+ const low=C.normalizeState({...plain,completed:valid.map((r,i)=>({...r,quality:C.CASES[i].stages.length}))});
+ const pre=C.normalizeState({...plain,completed:valid.slice(0,-1)});
+ assert.equal(C.priorityUnlocked(pre,a),false);
+ assert.equal(C.priorityUnlocked(low,a),false);
+ assert.equal(C.startOperation(low,a.id,now).ok,false);
+ assert.equal(C.priorityUnlocked(plain,a),true);
+ assert.equal(C.priorityUnlocked({...plain,reputation:80},b),false);
+ assert.equal(C.priorityUnlocked({...plain,reputation:80},c),false);
+ const active=C.startOperation(plain,a.id,now);
+ assert.ok(active.ok);
+ let ledger=active.state,clock=now;
+ for(const stage of a.stages){
+  const first=stage.options[0],worker={floor:first.floor,id:1,tier:first.minTier};
+  if(first.minTier>1)assert.equal(C.assignTask(ledger,first.id,clock,{...worker,tier:1}).ok,false);
+  const started=C.assignTask(ledger,first.id,clock,worker);
+  assert.ok(started.ok);
+  ledger=C.normalizeState(started.state);
+  clock=C.currentCase(ledger,clock).readyAt;
+ }
+ const result=C.collectCase(ledger,clock);
+ assert.ok(result.ok);
+ assert.equal(result.state.balance,plain.balance+a.reward);
+ assert.equal(result.state.reputation,plain.reputation+a.stages.length);
+ assert.deepEqual(P.distinction(result.state),P.distinction(plain));
+ assert.equal(C.startOperation(result.state,a.id,clock).ok,false);
+ assert.equal(C.priorityUnlocked({...result.state,reputation:80},b),true);
+ assert.equal(C.priorityUnlocked({...result.state,reputation:80},c),false);
+ assert.deepEqual(C.normalizeState(result.state),result.state);
+ const demo=P.open(null,cases,true);
+ assert.ok(demo.caseEngine.priorityFiles.every(f=>demo.caseEngine.priorityUnlocked(demo.data.cases,f)));
+});

@@ -544,7 +544,7 @@ function operationCard(file,active){
   '<p>'+file.description+'</p>'+
   (complete?"":active===file.id?button("Продолжить","case-floor:3","primary"):
    '<details '+(file.kind==="final"?"open":"")+'><summary>Состав команды</summary>'+readiness(file)+'</details>'+
-   button(active?"Сначала закончи текущее дело":file.kind==="final"?"Начать операцию":file.kind==="practice"?"Начать практикум":"Взять контракт","operation:"+file.id,"primary",!!active||!ready))+'</article>';
+   button(active?"Сначала закончи текущее дело":file.kind==="final"?"Начать операцию":file.kind==="practice"?"Начать практикум":file.kind==="priority"?"Начать особое дело":"Взять контракт","operation:"+file.id,"primary",!!active||!ready))+'</article>';
 }
 function objectiveCard(){
  const o=session.nextObjective(),file=o.file;
@@ -563,13 +563,14 @@ function objectiveCard(){
   }
   case "finale":title=file.title;line="Три отдела готовы. Проведи операцию, чтобы открыть еженедельные контракты.";action=cta("Начать операцию","operation:"+file.id);break;
   case "weekly":title=file.title;line="Команда готова. Награда от "+money(file.reward)+" ◆.";action=cta("Взять контракт","operation:"+file.id);break;
+  case "priority":title=file.title;line="Особое дело штаба · разовая награда от "+money(file.reward)+" ◆.";action=cta("Открыть особое дело","operation:"+file.id);break;
   case "practice":title=file.title;line="Ежедневный практикум. Награда от "+money(file.reward)+" ◆ и опыт сотрудников.";action=cta("Начать практикум","operation:"+file.id);break;
   default:title="Доступные задания закрыты";line="Новый практикум появится в 00:00 UTC. Очки можно вложить в постоянные проекты.";action=cta("К проектам","upgrades");
  }
  return '<article class="campaign-objective"><small>СЛЕДУЮЩИЙ ШАГ</small><h3>'+title+'</h3><p>'+line+'</p><div>'+action+'</div></article>';
 }
 function hub(tab=hubView){
- if(!["story","weekly"].includes(tab))tab="story";
+ if(!["story","weekly","priority"].includes(tab))tab="story";
  hubView=tab;
  const ledger=data.cases,progress=C.storyDone(ledger),final=finished(C.finale.id),rank=P.distinction(ledger),active=ledger.active,
   activeFile=active?C.resolveFile(active.id):null,weekly=C.weekly(ledger),practice=C.daily(ledger),total=C.STORY.length;
@@ -580,11 +581,27 @@ function hub(tab=hubView){
   '<progress value="'+(progress+Number(final))+'" max="'+(total+1)+'" aria-label="Прогресс кампании"></progress>'+
   '<div class="campaign-meter"><span>'+(isDemo()&&final&&progress<total?'Демо: финал пройден':'Кампания')+'</span><strong>'+(progress+Number(final))+'/'+(total+1)+'</strong></div></div>'+
   '<nav class="campaign-tabs" aria-label="Штаб"><button data-action="hub:story" aria-pressed="'+(tab==="story")+'">Кампания</button>'+
-  '<button data-action="hub:weekly" aria-pressed="'+(tab==="weekly")+'">Контракты</button>'+button("Команда","team:"+floorLevel())+button("Улучшения","upgrades")+'</nav>';
+  '<button data-action="hub:weekly" aria-pressed="'+(tab!=="story")+'">Контракты</button>'+button("Команда","team:"+floorLevel())+button("Улучшения","upgrades")+'</nav>';
  if(tab==="story")body+=objectiveCard();
  if(activeFile&&tab!=="story")body+='<div class="campaign-active"><div><small>В работе</small><strong>'+activeFile.title+'</strong></div>'+
   button("Продолжить","case-floor:"+activeFile.level)+'</div>';
- if(tab==="weekly"){
+ if(tab!=="story")body+='<nav class="priority-switch" aria-label="Виды контрактов">'+
+  '<button data-action="hub:weekly" aria-pressed="'+(tab==="weekly")+'">Регулярные</button>'+
+  '<button data-action="hub:priority" aria-pressed="'+(tab==="priority")+'">Особые дела</button></nav>';
+ if(tab==="priority"){
+  const next=C.priorityFiles.find(f=>!finished(f.id)),value=data.cases.reputation;
+  body+='<div class="team-intro"><strong>Репутация штаба: '+value+'</strong><small>За качество закрытых дел. Открывает особые дела и не расходуется.</small>'+
+   (next?'<progress max="'+next.milestone+'" value="'+Math.min(next.milestone,value)+'" aria-label="Репутация до следующего дела"></progress>':'')+'</div>';
+  if(!C.weeklyEnabled(ledger))body+='<p>Особые дела откроются после операции «Свод».</p>';
+  for(const [i,f] of C.priorityFiles.entries()){
+   if(C.priorityUnlocked(ledger,f)||finished(f.id)){body+=operationCard(f,active?.id);continue;}
+   const prior=C.priorityFiles[i-1];
+   const todo=[...(!C.weeklyEnabled(ledger)?["завершить «Свод»"]:[]),
+    ...(value<f.milestone?["набрать "+f.milestone+" репутации (сейчас "+value+")"]:[]),
+    ...(prior&&!finished(prior.id)?["закрыть «"+prior.title+"»"]:[])];
+   body+='<article class="campaign-card locked"><h3>'+f.title+'</h3><p>Чтобы открыть: '+todo.join(" · ")+'.</p><p>Разовая награда от '+money(f.reward)+' ◆.</p></article>';
+  }
+ }else if(tab==="weekly"){
   if(!C.weeklyEnabled(ledger))body+='<article class="campaign-card"><h3>Откроются после «Свода»</h3><p>Три контракта каждую неделю. Закрывай их, чтобы повышать статус и доход филиала.</p></article>';
   else body+='<p class="campaign-note">Три обычных контракта в неделю. Новый набор в понедельник в 00:00 UTC. Начатый контракт можно завершить позже.</p>'+
     weekly.map(f=>operationCard(f,active?.id)).join("")+(C.expertEnabled(ledger)?"":'<article class="campaign-card locked"><h3>Экспертная проверка</h3><p>Откроется после трёх обычных контрактов. Подготовь старших специалистов первого и третьего этажей.</p></article>');
@@ -643,7 +660,7 @@ function journal(page=0){
  page=Math.max(0,Math.min(n-1,page|0));
  const items=all.slice(page*20,page*20+20).map(r=>{
   const file=C.resolveFile(r.id);
-  return '<li><div><strong>'+file.title+'</strong><small>'+(file.kind==="weekly"?"Контракт":file.kind==="practice"?"Практикум":'Этаж '+file.level)+
+  return '<li><div><strong>'+file.title+'</strong><small>'+(file.kind==="weekly"?"Контракт":file.kind==="practice"?"Практикум":file.kind==="priority"?"Особое дело":'Этаж '+file.level)+
    ' · качество '+r.quality+'/'+file.stages.length*2+'</small></div><b>+'+money(r.reward)+' ◆</b></li>';
  }).join("");
  panel("journal","Журнал дел",'<p>Сюжет: '+(C.storyDone(data.cases)+Number(finished(C.finale.id)))+' из '+C.CASES.length+
@@ -813,10 +830,13 @@ document.addEventListener("click",event=>{
    hud();
    const earned=result.gains.length?'<ul class="case-journal case-gains">'+result.gains.map(g=>'<li><strong>'+g.title+
     ' · '+g.floor+' эт.</strong><b>+'+g.xp+' опыта</b></li>').join("")+'</ul>':'';
-   const headline='<p><strong>Получено '+money(result.receipt.reward)+' ◆</strong></p>';
+   const headline='<p><strong>Получено '+money(result.receipt.reward)+' ◆</strong> · +'+result.receipt.reputation+' репутации</p>';
    if(result.receipt.id===C.finale.id){
     panel("finale","Кампания завершена",'<p>«Свод» подписан. Филиал стал самостоятельным: +10% к доходу, еженедельные контракты открыты.</p>'+
       headline+earned+button("К контрактам","hub:weekly","primary")+button("Команда","team:"+level));
+   }else if(result.receipt.id.startsWith("priority-")){
+    panel("finale","Особое дело закрыто",headline+earned+
+     button("К особым делам","hub:priority","primary")+button("Команда","team:"+level));
    }else if(result.receipt.id.startsWith("practice-")){
     panel("finale","Практикум выполнен",headline+earned+
      button("К проектам штаба","upgrades","primary")+button("К контрактам","hub:weekly"));
