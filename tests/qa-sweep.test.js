@@ -34,11 +34,11 @@ function cloudHarness(){
  const actions=[],ctx={
   window:{__officeCloudRestoreReady:Promise.resolve()},tg:{initData:"test"},
   AbortController,setTimeout,clearTimeout,console:{warn(){}},OFFICE_CLOUD_ENDPOINT:"local",SUPABASE_KEY:"fixture",
-  state:{},cloudPayload:()=>({balance:2500}),localSave:()=>actions.push("local"),
+  state:{},$:()=>null,isDevTelegramUser:false,cloudPayload:()=>({balance:2500}),localSave:()=>actions.push("local"),
   fetch:async(_,init)=>{actions.push(JSON.parse(init.body).action);return {ok:true,json:async()=>ctx.reply}}
  };
  vm.runInNewContext(section("async function officeCloudRequest","let cloudReady=")+
-  "let cloudReady=false,cloudError='';"+section("let cloudSaveQueue=","function save(){"),ctx);
+  "let cloudReady=false,cloudError='';"+section("let investigationCloudReady=","function applyOfficeInvestigationCloud")+section("let cloudSaveQueue=","function save(){"),ctx);
  return {actions,ctx};
 }
 test("startup sync cannot overwrite Supabase before load or after a failed read",async()=>{
@@ -55,6 +55,15 @@ test("startup sync cannot overwrite Supabase before load or after a failed read"
  ctx.reply={player:null};
  assert.equal(await ctx.syncPlayer(),true);
  assert.equal(actions.at(-1),"save");
+});
+test("a refreshed wallet revision cannot authorize a stale local balance write",async()=>{
+ const {ctx,actions}=cloudHarness();
+ vm.runInNewContext("playerLoading=false;unverifiedSince=5;officeSaveEpoch=0",ctx);
+ ctx.reply={player:null,investigation:{saveEpoch:1}};
+ assert.equal(await ctx.syncPlayer(),false);
+ assert.equal(actions.includes("save"),false);
+ assert.equal(vm.runInNewContext("officeWalletNeedsReload",ctx),true);
+ assert.equal(vm.runInNewContext("officeSaveEpoch",ctx),0);
 });
 test("hung Supabase request is aborted and a later read can proceed",async()=>{
  const {ctx}=cloudHarness();

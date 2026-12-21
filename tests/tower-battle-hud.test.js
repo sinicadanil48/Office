@@ -52,7 +52,8 @@ test("HUD charge ring, button and HP trail track combat state", () => {
     tbPracticeTopPlayerFill: fill
   };
   const render = load("towerBattleRenderSkillPanel", {
-    $: id => nodes[id], Date: { now: () => now }, window: { OfficeTowerBattleRealtime: realtime }
+    $: id => nodes[id], officeSourceText: element => element?.textContent,
+    Date: { now: () => now }, window: { OfficeTowerBattleRealtime: realtime }
   });
   const state = realtime.createState(now);
   realtime.useAbility(state, "player", "shield", now);

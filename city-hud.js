@@ -12,7 +12,7 @@
     design: 'm2 8 10-5 10 5-10 5zm1 5 9 4.5 9-4.5M3 17l9 4.5 9-4.5'
   };
   const icon = key => '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="' + paths[key] + '"/></svg>';
-  function create({ close, choose, toggle, design, realEstate }) {
+  function create({ close, choose, toggle, design, realEstate, investigation }) {
     const ui = document.createElement('div');
     ui.id = 'towerOverviewUI';
     ui.innerHTML = `
@@ -23,6 +23,7 @@
       </header>
       <div id="towerOverviewFooter" role="status"></div>
       <button type="button" id="cityPropertiesOpen" hidden>${icon('property')}<span>Недвижимость</span><small class="city-properties-count"></small></button>
+      <button type="button" id="cityInvestigationOpen" hidden><span aria-hidden="true">◈</span> Филиал</button>
       <nav class="city-dock" data-tour="city-dock" aria-label="Управление городом">
         <button type="button" data-view="overview">${icon('overview')}Обзор</button>
         <button type="button" data-view="home"></button>
@@ -35,6 +36,7 @@
     get('#towerOverviewClose').onclick = close;
     get('#towerCustomizationOpen').onclick = design;
     get('#cityPropertiesOpen').onclick = realEstate;
+    get('#cityInvestigationOpen').onclick = investigation;
     get('#cityTime').onclick = toggle;
     const views = ui.querySelectorAll('[data-view]');
     views.forEach(button => button.onclick = () => choose(button.dataset.view));
@@ -60,7 +62,7 @@
     function properties(count, total) {
       get(".city-properties-count").textContent=String(count)+" / "+String(total);
     }
-    return { ui, focus, light, update, properties };
+    return { ui, focus, light, update, properties, investigation:visible=>{get("#cityInvestigationOpen").hidden=!visible||typeof investigation!=="function";} };
   }
   root.OfficeCityHUD = { create };
 })(globalThis);
