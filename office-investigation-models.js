@@ -165,15 +165,15 @@
   B(0,.846,-.164,.219,.035,.025,r.color);
   g.name="Investigation staff "+id;g.userData.role=id;g.position.set(r.x,r.y,r.z);g.rotation.y=r.yaw+style.turn;g.add(p.mesh("Uniform and body"));return g;
  }
- function createInterior(T){
+ function createInterior(T,light){
   const g=new T.Group(),p=parts(T),B=p.box;
-  const chalk=0xd6d2bd,grey=0x6a7c87,gun=0x2a3d4c,green=0x648875,walnut=0x795b49,mat=0x414f5d;
+  const chalk=0xd6d2bd,grey=0x798d9c,gun=0x405466,green=0x52877a,walnut=0xb47a52,mat=0x667782;
   g.name="Investigation Annex · 01";g.userData.roleAnchors=ROLES;
   B(0,.08,0,10,.16,8,C.floor);
   B(0,.102,3.985,9.98,.125,.027,C.shadow);B(4.984,.102,0,.027,.125,7.99,C.shadow);
   // Non-overlapping planar cells; the narrow gaps show the contrasting grout below.
-  p.tile(0,.162,0,9.98,7.98,0x829aac);
-  for(let z=0;z<8;z++)for(let x=0;x<10;x++)p.tile(x-4.5,.165,z-3.5,.942,.942,(x+z)%2?0x485d72:0x51677e);
+  p.tile(0,.162,0,9.98,7.98,0x637988);
+  for(let z=0;z<8;z++)for(let x=0;x<10;x++)p.tile(x-4.5,.165,z-3.5,.96,.96,(x+z)%2?0x94a1a8:0x919da5);
   B(0,1.63,-3.85,10,2.93,.28,gun);B(-4.85,1.63,-.85,.29,2.93,6,gun);
   B(0,3.055,-3.845,9.99,.09,.31,C.concrete);B(-4.84,3.055,-.76,.31,.09,6.18,C.concrete);
   B(0,.49,-3.683,9.62,.66,.061,C.trim);B(-4.67,.49,-.85,.062,.66,5.78,C.trim);
@@ -181,14 +181,14 @@
   B(0,.93,-3.632,9.60,.073,.105,grey);B(-4.646,.93,-.85,.079,.073,5.78,grey);
   for(const x of [-2.84,2.89]){
    B(x,2.28,-3.666,2.19,1.08,.089,C.shadow);
-   B(x,2.28,-3.612,2.005,.92,.032,C.glass);
-   B(x-.46,2.28,-3.588,.80,.85,.015,0x528698);
+   B(x,2.28,-3.612,2.005,.92,.032,0x80b4cb);
+   B(x-.46,2.28,-3.588,.80,.85,.015,0xa9d4e1);
    B(x,2.28,-3.57,.052,1.01,.035,C.steel);
    B(x,1.741,-3.537,2.22,.064,.26,grey);
    B(x,2.87,-3.52,1.86,.072,.16,C.pale);
   }
   B(-4.691,2.14,-1.05,.062,1.38,2.64,C.shadow);
-  B(-4.651,2.14,-1.05,.021,1.20,2.48,0x468093);
+  B(-4.651,2.14,-1.05,.021,1.20,2.48,0x81bacb);
   for(const z of [-1.67,-1.05,-.43])B(-4.63,2.14,z,.031,1.20,.041,C.steel);
   B(-4.60,1.46,-1.05,.19,.063,2.64,grey);
   B(0,2.01,-3.653,1.34,1.29,.082,C.shadow);emblem(p,0,2.04,-3.609,.92);
@@ -215,7 +215,7 @@
    B(x,.236,z,.45,.048,.075,C.shadow);B(x,.236,z,.075,.048,.42,C.shadow);
   }
   // IT station: cooling vents and matching instruments on one shared mesh.
-  desk(-2.87,-2.32,2.48,grey);
+  desk(-2.87,-2.32,2.48,0xdac7a6);
   monitor(-3.33,-2.45,C.teal);monitor(-2.48,-2.45,0x65ace2);
   B(-2.88,1.067,-2.07,.51,.025,.17,C.black);
   for(let i=0;i<3;i++)B(-3.054,1.083,-2.12+i*.045,.32,.007,.012,0x839fa9);
@@ -262,6 +262,15 @@
    p.rod(x,.62,z,.148,.34,0x589583,6);p.rod(x+.12,.79,z,.137,.36,0x73a593,5);
   }
   g.add(p.mesh("Cutaway floor and three stations"));
+  // Share the main office's soft contact shadows, sitting just above the mats and tile.
+  light?.contacts(T,g,[
+   ...Object.values(ROLES).map(({x,z})=>({x:x-.39,y:z-.29,w:.78,h:.61,elevation:.197})),
+   {x:-4.12,y:-2.76,w:2.48,h:.92,elevation:.197},
+   {x:1.13,y:-2.64,w:2.29,h:.92,elevation:.197},
+   {x:1.04,y:.90,w:2.86,h:.92,elevation:.197},
+   {x:-4.22,y:2.44,w:2.42,h:.82,elevation:.17},
+   {x:-3.92,y:1.47,w:.89,h:.48,elevation:.17}
+  ]);
   for(const [id,r] of Object.entries(ROLES))g.add(actor(T,id,r));
   return g;
  }
