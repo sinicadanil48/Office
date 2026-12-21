@@ -252,3 +252,10 @@ dialog[data-kind="hub"] .team-intro progress{width:100%;height:8px;display:block
 #office-view-tools{position:fixed;right:max(12px,env(safe-area-inset-right));z-index:3;display:flex;gap:3px;padding:3px;border:1px solid #ffffff20;background:var(--plate);border-radius:10px}
 #office-view-tools button{min-width:36px;min-height:34px;padding:3px 6px;border-radius:7px;font-size:13px}
 #office-view-tools button[data-action="camera-home"]{min-width:47px;font:700 11px/1 system-ui}
+.office-scene .branch-floors{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}
+.office-scene .branch-floors button{min-width:0;padding:4px 2px;white-space:nowrap;letter-spacing:-.3px;font-size:clamp(10px,2.7vw,12px)}
+.office-scene .branch-floors button b{color:#ffe0a2}.office-scene .branch-floors [aria-current] b{color:inherit}
+.floor-tabs{grid-template-columns:repeat(5,minmax(0,1fr))}
+.floor-tabs button{font-size:clamp(9px,2.7vw,12px)}
+.flat-grid.flat-floor-4{border-color:#76d2b4}.flat-grid.flat-floor-5{border-color:#d4a365}
+#office-view-tools button[data-action="camera-home"]{padding:3px 7px;min-height:29px;font-size:10px}

@@ -9,6 +9,10 @@
   lab_auditor:{title:"Аудитор улик",role:"auditor",floor:2,income:1200,model:"itsec",price:58000},
   expert_materials:{title:"Эксперт по материалам",role:"materials",floor:3,income:1650,model:"itdev",price:74000},
   expert_restore:{title:"Реставратор документов",role:"restore",floor:3,income:2050,model:"itsec",price:93000},
+  ops_dispatch:{title:"Координатор",role:"dispatch",floor:4,income:2400,model:"itinfra",price:125000},
+  ops_logistics:{title:"Логист операций",role:"logistician",floor:4,income:2900,model:"trade_terminal",price:155000},
+  hq_strategist:{title:"Стратег",role:"strategist",floor:5,income:3450,model:"ceo",price:180000},
+  hq_controller:{title:"Куратор программ",role:"controller",floor:5,income:4100,model:"itsec",price:220000},
   lounge_sofa:{title:"Диван"},plant_palm:{title:"Пальма"}
  };
  const key="office.dev.investigation.47c5c9e.v1",door={x:1,z:5};
@@ -25,9 +29,9 @@
  const xp=o=>o?.career?.xp||0;
  const payroll=o=>Math.round((catalog[o.type]?.income||0)*grades[tier(o)].income/100);
  const income=layout=>layout.reduce((sum,o)=>sum+payroll(o),0);
- const promotionCost=(o,floor)=>tier(o)===1?[0,24000,36000,56000][floor]:[0,62000,98000,140000][floor];
+ const promotionCost=(o,floor)=>tier(o)===1?[0,24000,36000,56000,72000,92000][floor]:[0,62000,98000,140000,178000,230000][floor];
  const COURSE_MS=90000,COURSE_XP=2;
- const tuition=level=>[0,18000,26000,36000][level]??Infinity;
+ const tuition=level=>[0,18000,26000,36000,48000,62000][level]??Infinity;
  const nameFor=o=>catalog[o.type].title+" №"+o.id;
  const FLOOR_COST=12,TERMINAL_COST=9,EXPERT_COST=48,MAX_BUDGET=1e9;
  const upgradesCatalog={
@@ -40,6 +44,11 @@
  };
  const postProjects=["academy","commissions","workflow"];
  const finalId="branch-finale";
+ const FLOORS=[1,2,3,4,5],expansionCosts={4:100,5:180};
+ const maxFloor=ledger=>ledger?.expansion|| (ledger?.expertFloor?3:ledger?.unlockedFloor?2:1);
+ const floorRequirement={4:finalId,5:"dispatch-relay"};
+ const emptyFloor=level=>({level,layout:[],serial:0});
+
  const closed=(state,id)=>!!state?.completed?.some(r=>r.id===id);
  const countContracts=s=>(s?.completed||[]).filter(r=>r.id.startsWith("weekly-")).length;
  function distinction(s){
@@ -199,7 +208,31 @@
      priorityStage("show-list","Сводка фонда",[["analyst",1,2,"Свести каталоги",15],["search",1,3,"Проверить все карточки",20]]),
      priorityStage("show-final","Утверждение",[["lead",1,3,"Подписать экспозицию",18],["auditor",2,3,"Сдать контрольный отчёт",24]])]}
   ];
-  const CASES=[...STORY,finale],byId=new Map([...CASES,...priorityFiles].map(f=>[f.id,f]));
+  const EXPANSION=[
+   {id:"dispatch-calendar",level:4,title:"Календарь отделов",reward:120,description:"Сведи заявки трёх отделов в единый учебный календарь, чтобы команды успевали передавать материалы.",
+    stages:[
+     priorityStage("calendar-queue","Расставить приоритеты",[["dispatch",4,1,"Разнести заявки по окнам",11],["logistician",4,1,"Проверить пропускную способность",15]]),
+     priorityStage("calendar-lab","Сверить готовность",[["analyst",2,1,"Собрать список готовых копий",13],["forensics",2,1,"Подтвердить цифровой реестр",17]]),
+     priorityStage("calendar-hand","Утвердить передачу",[["dispatch",4,1,"Подписать график",12],["logistician",4,2,"Согласовать запасной маршрут",18]])]},
+   {id:"dispatch-relay",level:4,title:"Эстафета отделов",reward:145,description:"Организуй передачу учебной коллекции между этажами и разложи поступления по фондам.",
+    stages:[
+     priorityStage("relay-archive","Принять опись",[["materials",3,1,"Сверить бумажную опись",14],["restore",3,1,"Сверить обновлённые паспорта",18]]),
+     priorityStage("relay-sort","Распределить окна",[["logistician",4,1,"Назначить порядок передач",15],["dispatch",4,2,"Развести заявки по фондам",20]]),
+     priorityStage("relay-finish","Закрыть смену",[["dispatch",4,1,"Свести журнал смены",14],["logistician",4,2,"Утвердить резервные окна",20]])]},
+   {id:"director-budget",level:5,title:"Портфель штаба",reward:180,description:"Дирекция выбирает следующий учебный проект. Сравни предложения и проверь, что у отделов хватит ресурсов.",
+    stages:[
+     priorityStage("portfolio-plan","Сравнить инициативы",[["strategist",5,1,"Выбрать приоритет",15],["controller",5,1,"Оценить портфель проектов",19]]),
+     priorityStage("portfolio-resources","Оценить ресурсы",[["dispatch",4,1,"Собрать сроки отделов",14],["logistician",4,2,"Посчитать резерв мощности",19]]),
+     priorityStage("portfolio-decision","Утвердить проект",[["strategist",5,1,"Утвердить короткий план",17],["controller",5,2,"Подписать развёрнутую программу",22]])]},
+   {id:"director-summit",level:5,title:"Годовой совет",reward:235,description:"Подведи итог работы всех пяти этажей и подготовь совместный отчёт для учебного совета.",
+    stages:[
+     priorityStage("council-field","Отчёт полевого отдела",[["search",1,1,"Свести список дел",13],["lead",1,2,"Проверить итоговый реестр",19]]),
+     priorityStage("council-lab","Отчёт лаборатории",[["forensics",2,1,"Проверить цифровой фонд",15],["mapper",2,2,"Собрать карту коллекции",20]]),
+     priorityStage("council-expert","Отчёт экспертов",[["materials",3,1,"Составить сводку образцов",15],["restore",3,2,"Сверить паспорта оригиналов",21]]),
+     priorityStage("council-ops","Отчёт координации",[["dispatch",4,1,"Подтвердить графики",15],["logistician",4,2,"Закрыть журнал передач",21]]),
+     priorityStage("council-final","Решение дирекции",[["controller",5,1,"Подписать итоговый отчёт",18],["strategist",5,2,"Утвердить программу филиала",24]])]}
+  ];
+  const CASES=[...STORY,finale],byId=new Map([...CASES,...priorityFiles,...EXPANSION].map(f=>[f.id,f]));
   function priorityUnlocked(s,file){
    const i=priorityFiles.indexOf(file);
    return i>=0&&(demo||closed(s,finalId)&&s.reputation>=file.milestone&&(i===0||closed(s,priorityFiles[i-1].id)));
@@ -248,10 +281,10 @@
    return worker&&[1,2,3].includes(worker.tier)&&worker.tier>=(opt.minTier||1)&&worker.floor===(opt.floor||level)&&Number.isSafeInteger(worker.id)&&worker.id>0?
     {floor:worker.floor,id:worker.id,tier:worker.tier}:null;
   }
-  const nextFile=(s,level)=>STORY.find(f=>f.level===level&&!closed(s,f.id))||null;
+  const nextFile=(s,level)=>(level<=3?STORY:EXPANSION).find(f=>f.level===level&&!closed(s,f.id))||null;
   function available(s,level=1){
    const file=nextFile(s,level);
-   if(level===3&&!s.expertFloor)return null;
+   if(level>=3&&level>maxFloor(s))return null;
    return file?.id==="mirror"&&!s.upgrades?.includes("terminal")?null:file;
   }
   function normalizeState(input){
@@ -262,6 +295,8 @@
     if(!file||closed(s,file.id)||!time(receipt.finishedAt)||receipt.finishedAt<(completed.at(-1)?.finishedAt??0)||
       !Number.isInteger(receipt.quality)||receipt.quality<file.stages.length||receipt.quality>file.stages.length*2)continue;
     if(file.level===3&&!demo&&(input?.expertFloor!==true||input?.unlockedFloor!==true||!closed(s,"waypoint")))continue;
+    if(file.level>=4&&!demo&&(![4,5].includes(input?.expansion)||input.expansion<file.level||
+      input?.expertFloor!==true||!closed(s,finalId)||!closed(s,floorRequirement[file.level])))continue;
     if(file.kind==="final"?!finaleAvailable(s):
        file.kind==="weekly"?!weeklyEnabled(s)||file.expert&&!expertEnabled(s)||file.slot>weekSlot(receipt.finishedAt):
        file.kind==="practice"?!weeklyEnabled(s)||file.slot>daySlot(receipt.finishedAt):
@@ -275,15 +310,20 @@
    if(unlockedFloor&&!demo)balance-=FLOOR_COST;
    const expertFloor=demo||input?.expertFloor===true&&unlockedFloor&&completed.some(r=>r.id==="waypoint")&&balance>=EXPERT_COST;
    if(expertFloor&&!demo)balance-=EXPERT_COST;
+   let expansion=demo?5:0;
+   if(!demo&&expertFloor&&[4,5].includes(input?.expansion)&&closed({completed},finalId)&&balance>=expansionCosts[4]){
+    expansion=4;balance-=expansionCosts[4];
+    if(input.expansion===5&&closed({completed},floorRequirement[5])&&balance>=expansionCosts[5]){expansion=5;balance-=expansionCosts[5];}
+   }
    for(const id of ["training","logistics",...postProjects]){
     const price=upgradesCatalog[id].cost;
     if(input?.upgrades?.includes?.(id)&&(demo||unlockedFloor&&balance>=price&&(!upgradesCatalog[id].late||closed({completed},finalId)))){
      upgrades.push(id);if(!demo)balance-=price;
     }
    }
-   const pending=input?.active,file=resolveFile(pending?.id),gate={completed,upgrades,expertFloor,reputation};
+   const pending=input?.active,file=resolveFile(pending?.id),gate={completed,upgrades,unlockedFloor,expertFloor,expansion,reputation};
    let active=null;
-   if(file&&(file.level===1||(file.level===2?unlockedFloor:expertFloor))&&(file.kind==="final"?finaleAvailable(gate):file.kind==="weekly"?weeklyEnabled(gate)&&(!file.expert||expertEnabled(gate))&&!closed(gate,file.id)&&file.slot===weekSlot(pending.startedAt):file.kind==="practice"?weeklyEnabled(gate)&&!closed(gate,file.id)&&file.slot===daySlot(pending.startedAt):file.kind==="priority"?priorityUnlocked(gate,file)&&!closed(gate,file.id):available(gate,file.level)?.id===file.id)&&time(pending.startedAt)&&pending.startedAt>=(completed.at(-1)?.finishedAt??0)){
+   if(file&&file.level<=maxFloor(gate)&&(file.kind==="final"?finaleAvailable(gate):file.kind==="weekly"?weeklyEnabled(gate)&&(!file.expert||expertEnabled(gate))&&!closed(gate,file.id)&&file.slot===weekSlot(pending.startedAt):file.kind==="practice"?weeklyEnabled(gate)&&!closed(gate,file.id)&&file.slot===daySlot(pending.startedAt):file.kind==="priority"?priorityUnlocked(gate,file)&&!closed(gate,file.id):available(gate,file.level)?.id===file.id)&&time(pending.startedAt)&&pending.startedAt>=(completed.at(-1)?.finishedAt??0)){
     const steps=[];let earliest=pending.startedAt;
     for(const stage of file.stages){
      const step=pending.steps?.[steps.length],o=stage.options.find(x=>x.id===step?.optionId);
@@ -295,7 +335,7 @@
     }
     active={id:file.id,startedAt:pending.startedAt,steps};
    }
-   return {unlocked:true,balance,reputation,completed,active,upgrades,unlockedFloor,...(expertFloor?{expertFloor}: {})};
+   return {unlocked:true,balance,reputation,completed,active,upgrades,unlockedFloor,...(expertFloor?{expertFloor}: {}),...(expansion?{expansion}:{})};
   }
   function currentCase(input,now=Date.now()){
    const s=normalizeState(input),a=s.active;
@@ -342,7 +382,7 @@
    const s=normalizeState(input);
    return s.active?{ok:true,state:{...s,active:null}}:fail(s);
   }
-  return {CASES,STORY,finale,resolveFile,storyDone,finaleAvailable,priorityFiles,priorityUnlocked,daily,weekly,weeklyEnabled,expertEnabled,duration,available,normalizeState,currentCase,startCase,startOperation,assignTask,collectCase,purchaseUpgrade,abandonCase};
+  return {CASES,STORY,EXPANSION,finale,resolveFile,storyDone,finaleAvailable,priorityFiles,priorityUnlocked,daily,weekly,weeklyEnabled,expertEnabled,duration,available,normalizeState,currentCase,startCase,startOperation,assignTask,collectCase,purchaseUpgrade,abandonCase};
  }
  // Save only private prototype state, never read or write the host game's keys.
  let caseEngine,demoEngine;
@@ -352,22 +392,26 @@
   let raw=store?.getItem(storageKey)??null;
   const source=raw===null?null:JSON.parse(raw);
   if(source&&!([1,2].includes(source.version)))throw Error("Invalid preview version");
-  const level2={level:2,layout:[],serial:0};
-  const level3={level:3,layout:[],serial:0};
+  function upgradeStored(snapshot){
+   const list=snapshot.floors;
+   if(!Array.isArray(list)||![2,3].includes(list.length)||snapshot.cases?.expansion!==undefined)return snapshot;
+   if(list.length===2&&snapshot.cases?.expertFloor)return snapshot;
+   const cases=demo?{...snapshot.cases,expansion:5}:snapshot.cases;
+   return {...snapshot,cases,floors:[...list,...FLOORS.slice(list.length).map(emptyFloor)]};
+  }
   let saved;
-  if(source?.version===2)saved=source;
+  if(source?.version===2)saved=upgradeStored(source);
   else{
    const first=source?.floor||(demo?{...initial(),budget:0}:initial()),old=source?.cases||legacy.normalizeState({unlocked:true});
    if(!old?.unlocked||JSON.stringify(old)!==JSON.stringify(legacy.normalizeState(old)))throw Error("Invalid legacy receipts");
-   saved={version:2,budget:first.budget,selected:1,floors:[{level:1,layout:first.layout,serial:first.serial},level2,...(demo?[level3]:[])],cases:C.normalizeState(old),carry:0};
+   saved={version:2,budget:first.budget,selected:1,floors:[{level:1,layout:first.layout,serial:first.serial},...FLOORS.slice(1).map(emptyFloor)],cases:C.normalizeState(old),carry:0};
   }
-  if(Array.isArray(saved.floors)&&saved.floors.length===2&&!saved.cases?.expertFloor)saved={...saved,floors:[...saved.floors,level3]};
   function validate(s){
-   if(!Array.isArray(s.floors)||s.floors.length!==3||!Number.isSafeInteger(s.budget)||s.budget<0||s.budget>MAX_BUDGET||
-      !Number.isFinite(s.carry)||s.carry<0||s.carry>=1||![1,2,3].includes(s.selected)||s.selected===2&&!s.cases?.unlockedFloor||s.selected===3&&!s.cases?.expertFloor||
+   if(!Array.isArray(s.floors)||s.floors.length!==FLOORS.length||!Number.isSafeInteger(s.budget)||s.budget<0||s.budget>MAX_BUDGET||
+      !Number.isFinite(s.carry)||s.carry<0||s.carry>=1||!FLOORS.includes(s.selected)||s.selected>maxFloor(s.cases)||
       JSON.stringify(C.normalizeState(s.cases))!==JSON.stringify(s.cases))throw Error("Invalid preview");
    s.floors.forEach((f,i)=>{
-    if(!f||f.level!==i+1||!Array.isArray(f.layout)||!Number.isSafeInteger(f.serial)||f.serial<0||(i===1&&!s.cases.unlockedFloor||i===2&&!s.cases.expertFloor)&&f.layout.length)throw Error("Invalid floor");
+    if(!f||f.level!==i+1||!Array.isArray(f.layout)||!Number.isSafeInteger(f.serial)||f.serial<0||i+1>maxFloor(s.cases)&&f.layout.length)throw Error("Invalid floor");
     const seen=[];
     for(const o of f.layout){
      if(o.career&&(!catalog[o.type]?.role||![1,2,3].includes(o.career.tier)||!Number.isInteger(o.career.xp)||o.career.xp<0||o.career.xp>99||!demo&&o.career.xp<grades[o.career.tier].xp))throw Error("Invalid career");
@@ -378,7 +422,7 @@
    });
    if(s.course!==undefined){
     const c=s.course;
-    if(!c||![1,2,3].includes(c.floor)||!Number.isSafeInteger(c.id)||c.id<1||
+    if(!c||!FLOORS.includes(c.floor)||!Number.isSafeInteger(c.id)||c.id<1||
       !Number.isSafeInteger(c.startedAt)||c.startedAt<0||c.startedAt>Number.MAX_SAFE_INTEGER-COURSE_MS||
       !demo&&!s.cases.upgrades.includes("terminal"))throw Error("Invalid course");
     const o=s.floors[c.floor-1].layout.find(entry=>entry.id===c.id);
@@ -391,7 +435,7 @@
   function show(next){
    saved=next;Object.assign(data,next);data.course=next.course??null;
    const f=next.floors[next.selected-1];
-   data.floor=plan(f.layout,next.budget,f.serial,f.level,demo);data.floorUnlocked=next.cases.expertFloor?3:next.cases.unlockedFloor?2:1;
+   data.floor=plan(f.layout,next.budget,f.serial,f.level,demo);data.floorUnlocked=maxFloor(next.cases);
   }
   function write(next,checkPlan=true){
    if(store&&store.getItem(storageKey)!==raw)throw Error("Concurrent edit");
@@ -456,6 +500,17 @@
     const options=C.finale.stages.find(step=>!step.options.some(o=>candidates(o,3).length))?.options;
     return options?n("recruit",3,{file:C.finale,options}):n("finale",3,{file:C.finale});
    }
+   if(closed(ledger,finalId)||demo){
+    for(const level of [4,5]){
+     if(level>data.floorUnlocked){
+      if(!demo&&data.floorUnlocked===level-1&&closed(ledger,floorRequirement[level])&&ledger.balance>=expansionCosts[level])
+       return n("expansion",level,{cost:expansionCosts[level]});
+      break;
+     }
+     const extension=C.available(ledger,level);
+     if(extension&&!demo)return forFile(extension);
+    }
+   }
    const special=C.priorityFiles.find(f=>C.priorityUnlocked(ledger,f)&&!closed(ledger,f.id)&&
     f.stages.every(step=>step.options.some(o=>candidates(o,f.level).length)));
    if(special)return n("priority",3,{file:special});
@@ -487,9 +542,9 @@
       !Number.isSafeInteger(file.createdAt)||file.createdAt<0||file.createdAt>8640000000000000||file.game?.version!==2)throw Error("format");
    if(file.mode!==mode)throw Error("wrong-mode");
    const {version,budget,selected,floors,cases,carry,course}=file.game;
-   const candidate={version,budget,selected,floors,cases,carry,...(course!==undefined?{course}:{})};
+   const candidate=upgradeStored({version,budget,selected,floors,cases,carry,...(course!==undefined?{course}:{})});
    validate(candidate);
-   if(cases.active){
+   if(candidate.cases.active){
     const stages=C.resolveFile(cases.active.id).stages;
     for(const [i,step] of cases.active.steps.entries()){
      const w=step.worker;
@@ -500,7 +555,7 @@
     }
    }
    if(demo&&(!cases.unlockedFloor||!cases.expertFloor||budget!==0||carry!==0))throw Error("format");
-   const floorUnlocked=cases.expertFloor?3:cases.unlockedFloor?2:1;
+   const floorUnlocked=maxFloor(candidate.cases);
    return {candidate,createdAt:file.createdAt,floorUnlocked};
   }
   function previewBackup(text){
@@ -523,7 +578,7 @@
    const floors=data.floors.map(f=>f.level===level?{level,layout:floor.layout,serial:floor.serial}:f);
    write({...saved,budget:floor.budget,floors,cases:C.normalizeState(ledger)});return true;
   },selectFloor(level){
-   if(![1,2,3].includes(level)||level>data.floorUnlocked)return false;
+   if(!FLOORS.includes(level)||level>data.floorUnlocked)return false;
    if(level!==data.selected)write({...saved,selected:level},false);
    return true;
   },unlockFloor(){
@@ -535,6 +590,11 @@
    if(data.floorUnlocked!==2||data.cases.balance<EXPERT_COST||!data.cases.completed.some(r=>r.id==="waypoint"))return false;
    const cases=C.normalizeState({...data.cases,expertFloor:true});
    if(!cases.expertFloor)return false;
+   write({...saved,cases});return true;
+  },unlockExpansion(level){
+   if(!expansionCosts[level]||data.floorUnlocked!==level-1||data.cases.balance<expansionCosts[level]||!closed(data.cases,floorRequirement[level]))return false;
+   const cases=C.normalizeState({...data.cases,expansion:level});
+   if(cases.expansion!==level)return false;
    write({...saved,cases});return true;
   },promote(level,id){
    const o=findWorker(level,id),next=tier(o)+1;
@@ -582,5 +642,5 @@
    write({...saved,budget:data.budget+credit,carry:amount%1},false);return credit;
   }};
  }
- root.BranchPlan={catalog,grid,door,cost,initial,change,check,open,bounds,key,demoKey,model,income,payroll,grades,tier,xp,promotionCost,nameFor,tuition,COURSE_MS,COURSE_XP,incomeDetails,baseIncome,adjustedIncome,layoutBonus,distinction,upgradesCatalog,FLOOR_COST,TERMINAL_COST,EXPERT_COST,get caseEngine(){return caseEngine;}};
+ root.BranchPlan={catalog,grid,door,cost,initial,change,check,open,bounds,key,demoKey,model,income,payroll,grades,tier,xp,promotionCost,nameFor,tuition,COURSE_MS,COURSE_XP,incomeDetails,baseIncome,adjustedIncome,layoutBonus,distinction,upgradesCatalog,FLOORS,FLOOR_COST,TERMINAL_COST,EXPERT_COST,expansionCosts,floorRequirement,get caseEngine(){return caseEngine;}};
 })(globalThis);

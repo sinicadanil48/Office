@@ -9,7 +9,7 @@
   return {x:b.x*2+b.w-5,z:b.y*2+b.h-4,yaw:o.rot*turn};
  }
  function fixture(T,o){
-  const p=parts(T),B=p.box,type=o.type,lead=type==="ceo",field=type==="security",lab=type.startsWith("lab_"),forensics=type==="lab_forensics",mapper=type==="lab_mapper",audit=type==="lab_auditor",materials=type==="expert_materials",restore=type==="expert_restore";
+  const p=parts(T),B=p.box,type=o.type,ops=type.startsWith("ops_"),hq=type.startsWith("hq_"),lead=type==="ceo",field=type==="security",lab=type.startsWith("lab_"),forensics=type==="lab_forensics",mapper=type==="lab_mapper",audit=type==="lab_auditor",materials=type==="expert_materials",restore=type==="expert_restore";
   if(type==="plant_palm"){
    p.cone(0,.256,0,.303,.216,.508,0xbd7449);
    p.rod(0,.472,0,.312,.093,brass);
@@ -40,13 +40,23 @@
     }
    }
   }else{
-   const top=materials?0x486873:restore?0x9c663a:lab?0x527278:lead?0xae6039:field?0xb89470:0x53758a,trim=materials?0x8fe7ee:restore?0xffcc88:mapper?0xe9a960:audit?0x8dd3ff:forensics?0xbfa6ff:lead?brass:field?blue:mint;
+   const top=ops?0x4f706b:hq?0x734c40:materials?0x486873:restore?0x9c663a:lab?0x527278:lead?0xae6039:field?0xb89470:0x53758a,trim=materials?0x8fe7ee:restore?0xffcc88:mapper?0xe9a960:audit?0x8dd3ff:forensics?0xbfa6ff:lead?brass:field?blue:mint;
    for(const s of [-1,1])B(s*.77,.452,-.29,.197,.9,.84,lead?0x6b3929:ink);
    B(0,.926,-.287,1.855,.121,1.057,top);
    B(0,.849,.211,1.79,.041,.039,trim);
    B(0,.55,-.614,1.521,.56,.105,lead?0x763b22:ink);
    B(.028,1.008,.026,.702,.037,.213,field||lead?paper:ink);
-   if(field){
+   if(ops||hq){
+    for(const z of [-.54,-.27,.0])B(.56,1.027,z,.445,.024,.18,hq?0xebd4a9:0x84cfb5);
+    const navyTone=0x284552,tint=type==="ops_dispatch"?0x76d9bd:type==="ops_logistics"?0x82bde0:type==="hq_strategist"?0xe2bf7b:0xda8b76;
+    for(const k of [-1,1]){
+     B(k*.38,1.161,-.434,.076,.336,.107,ink);
+     B(k*.38,1.442,-.478,.714,.467,.078,ink);
+     B(k*.38,1.442,-.418,.609,.358,.028,tint);
+     for(const q of [-1,0,1])B(k*.38,1.431+q*.081,-.395,.432,.023,.013,k===-1?navyTone:paper);
+    }
+    if(hq){B(-.602,1.045,.16,.32,.073,.27,brass);B(.60,.988,.156,.327,.072,.15,paper);}
+   }else if(field){
     B(0,1.57,-.758,1.771,1.123,.096,0x6a4228);
     B(0,1.57,-.687,1.629,.996,.058,0xd6af86);
     for(const [x,y] of [[-.503,1.738],[.367,1.703],[.011,1.327]]){
@@ -118,7 +128,7 @@
   const group=new T.Group(),role=catalog[o.type].role;
   let at=location(o);
   const tech=role==="analyst",lead=role==="lead",forensic=role==="forensics",mapper=role==="mapper",audit=role==="auditor",materials=role==="materials",restore=role==="restore",lab=o.type.startsWith("lab_"),side=lead?-1:1;
-  const jacket=materials?0x59748b:restore?0xa36939:mapper?0x965229:audit?0x207680:forensic?0x594279:lab?0xb4c7cd:tech?0x197379:lead?0x343354:0x315891,skin=tech?0xc98763:lead?0xe5b586:0xae6747;
+  const jacket=role==="dispatch"?0x227e73:role==="logistician"?0x3e6680:role==="strategist"?0x6a3b43:role==="controller"?0x795742:materials?0x59748b:restore?0xa36939:mapper?0x965229:audit?0x207680:forensic?0x594279:lab?0xb4c7cd:tech?0x197379:lead?0x343354:0x315891,skin=tech?0xc98763:lead?0xe5b586:0xae6747;
   function joint(name,x,y,z,draw){
    const p=parts(T);draw(p.box,p);
    const m=p.mesh(name);m.position.set(x,y,z);group.add(m);return m;
@@ -298,6 +308,41 @@
   tile(p,-4.08,.170,1.5,.66,1.56,0xaa8765);
   return p.mesh("Expertise shell · archive and internal elevator");
  }
+ function upperOffice(T,tile,executive){
+  const p=parts(T,true),B=p.box;
+  const line=executive?0xd4a365:0x76d2b4, wall=executive?0x5c433d:0x244e52, base=executive?0x554047:0x284450;
+  B(0,.08,0,10,.16,8,base);
+  for(let z=0;z<8;z++)for(let x=0;x<10;x++)
+   tile(p,x-4.5,.165,z-3.5,.969,.969,executive?
+     (x%2===0?0x715449:0x624942):((x+z)%2?0x42636a:0x395967));
+  const guard=executive?0xa57e58:0x38766e;
+  for(const z of [-3.88,3.88])B(0,.245,z,9.78,.16,.12,guard);
+  B(0,1.43,-3.93,10,2.52,.17,wall);
+  B(-4.9,1.43,-1.34,.16,2.52,5.08,wall);
+  for(const x of [-3.64,-1.78,1.78,3.64]){
+   B(x,1.63,-3.81,1.636,1.39,.075,executive?0xa38c78:0x417b85);
+   B(x,1.63,-3.76,1.48,1.23,.024,executive?0xe0b28a:0x66afba);
+   B(x,1.63,-3.735,.044,1.22,.02,wall);
+  }
+  for(const z of [-3.7,-2.61,-1.52,-.43,.66])B(-4.77,1.42,z,.07,2.47,.056,line);
+  B(0,2.69,-3.82,9.92,.109,.15,line);
+  B(-4.94,1.56,1.57,.14,2.76,1.72,0x263344);
+  B(-4.852,1.14,1.5,.045,2.02,1.37,executive?0x746058:0x496777);
+  B(-4.823,1.14,1.5,.021,1.97,.046,line);
+  B(-4.8,2.42,1.5,.058,.22,.59,line);
+  // Wall-sized route display downstairs; Art Deco inlays upstairs. Both leave the build grid clear.
+  for(const x of [-.54,0,.54]){
+   if(executive){
+    B(x,1.83,-3.776,.08,.56,.052,line,0,.58);
+    B(x,1.43,-3.776,.08,.56,.052,line,0,-.58);
+   }else{
+    B(x,1.58,-3.765,.38,.38,.02,line);
+    B(x,1.58,-3.749,.18,.18,.018,wall);
+   }
+  }
+  const g=p.mesh(executive?"Executive office shell":"Operations coordination shell");
+  return g;
+ }
  function create(T,light){
   const scene=new T.Scene(),p=parts(T,true);
   const sx=.955,sz=.945,ox=5*(1-sx),oz=4*(1-sz);
@@ -312,8 +357,11 @@
   const firstShell=p.mesh("Ground-floor lobby");
   const secondShell=laboratory(T,tile);secondShell.visible=false;
   const thirdShell=expertise(T,tile);thirdShell.visible=false;
-  scene.add(firstShell,secondShell,thirdShell);
-  for(const shell of [firstShell,secondShell,thirdShell])root.BranchPerformance?.bakeStatic(shell);
+  const fourthShell=upperOffice(T,tile,false),fifthShell=upperOffice(T,tile,true);
+  fourthShell.visible=fifthShell.visible=false;
+  const shells=[firstShell,secondShell,thirdShell,fourthShell,fifthShell];
+  scene.add(...shells);
+  for(const shell of shells)root.BranchPerformance?.bakeStatic(shell);
   const a=light.atmosphere(0,false);
   scene.add(new T.AmbientLight(a.ambient,a.ambientI),new T.HemisphereLight(0xdde9f5,0x35414b,.58));
   for(const [color,strength,x,y,z] of [[a.key,a.keyI,-9,18,11],[a.fill,a.fillI,12,9,-10]]){
@@ -342,7 +390,7 @@
   }
   const samePlacement=(a,b)=>a.type===b.type&&a.x===b.x&&a.y===b.y&&a.rot===b.rot;
   function rebuild(layout,arrival,level=1){
-   firstShell.visible=level===1;secondShell.visible=level===2;thirdShell.visible=level===3;
+   shells.forEach((shell,i)=>{shell.visible=i+1===level;});
    const previous=new Map(displayed===level?agents:[]),g=grid(layout);
    for(const agent of previous.values())items.remove(agent.group);
    clear(items);workers.length=0;agents.clear();displayed=level;

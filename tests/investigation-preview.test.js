@@ -267,7 +267,7 @@ test("Demo unlocks all floors, spends no points or rubles, and preserves normal 
  normal.save(P.change(normal.data.floor,buy("sysadmin",1,1)));
  const snapshot=db.get(P.key),demo=P.open(store,cases,true),C=demo.caseEngine;
  assert.deepEqual([...db.keys()],["player",P.key]);
- assert.equal(normal.data.floorUnlocked,1);assert.equal(demo.data.floorUnlocked,3);
+ assert.equal(normal.data.floorUnlocked,1);assert.equal(demo.data.floorUnlocked,5);
  assert.equal(demo.data.budget,0);assert.equal(demo.data.cases.balance,0);
  assert.ok(demo.selectFloor(3));
  const free=P.change(demo.data.floor,buy("expert_materials",2,1));
@@ -496,7 +496,7 @@ test("A fresh regular save follows the next step from first hire through all flo
  }
  assert.equal(pick().kind,"starter");
  hire({role:"analyst"},1);
- for(let i=0;i<24;i++){
+ for(let i=0;i<48;i++){
   const o=pick();
   if(o.kind==="rotation")break;
   if((o.kind==="weekly"&&o.file.expert)||o.kind==="practice")break;
@@ -508,6 +508,10 @@ test("A fresh regular save follows the next step from first hire through all flo
    const balance=s.data.cases.balance;
    assert.ok(o.kind==="floor2"?s.unlockFloor():s.unlockExpert());
    assert.equal(s.data.cases.balance,balance-o.cost);
+  }else if(o.kind==="expansion"){
+   const balance=s.data.cases.balance;
+   assert.ok(s.unlockExpansion(o.floor));assert.equal(s.unlockExpansion(o.floor),false);
+   assert.equal(s.data.cases.balance,balance-o.cost);
   }else if(o.kind==="terminal"){
    const result=C.purchaseUpgrade(s.data.cases,"terminal");
    assert.ok(result.ok);
@@ -515,11 +519,12 @@ test("A fresh regular save follows the next step from first hire through all flo
   }else assert.fail(o.kind);
  }
  assert.deepEqual(completed.slice(0,9),C.CASES.map(file=>file.id));
- assert.equal(s.data.floorUnlocked,3);
+ assert.equal(s.data.floorUnlocked,5);
+ assert.deepEqual(completed.slice(9,13),C.EXPANSION.map(file=>file.id));
  assert.equal(P.distinction(s.data.cases).n,3);
  assert.equal(P.distinction(s.data.cases).bonus,13);
  assert.equal(C.expertEnabled(s.data.cases),true);
- assert.ok(elapsed.cases<360&&elapsed.waiting<100);
+ assert.ok(elapsed.cases<720&&elapsed.waiting<220);
  assert.equal(host.get("player"),"production-untouched");
  assert.equal(host.has(P.demoKey),false);
 });
@@ -908,4 +913,46 @@ test("Office gestures separate taps from pan/pinch, and bounded zoom can be rese
  room.fit(320,568,72,160,0,0,{zoom:2,x:40,y:20});
  assert.ok(Math.abs((room.camera.right-room.camera.left)*2-span)<1e-8);
  assert.ok(room.camera.right+room.camera.left<0);
+});
+
+test("Old three-floor demo backups migrate without touching normal progress, and empty new floors have distinct shells",()=>{
+ const stored=new Map([["player","production-untouched"]]);
+ const store={getItem:k=>stored.get(k)??null,setItem:(k,v)=>stored.set(k,v)};
+ const old=P.open(store,cases,true);
+ const blank=JSON.parse(old.exportFile(0));blank.game.floors=blank.game.floors.slice(0,3);delete blank.game.cases.expansion;
+ const untouched=JSON.stringify(blank.game);
+ stored.set(P.demoKey,untouched);
+ const fresh=P.open(store,cases,true);
+ assert.equal(stored.get(P.demoKey),untouched);
+ assert.equal(fresh.data.floorUnlocked,5);
+ assert.equal(fresh.previewBackup(JSON.stringify(blank)).floors,5);
+ fresh.importBackup(JSON.stringify(blank));
+ assert.ok(fresh.selectFloor(4));
+ assert.equal(fresh.data.floor.layout.length,0);
+ assert.ok(fresh.selectFloor(5));
+ assert.equal(fresh.data.floor.layout.length,0);
+ assert.equal(stored.has(P.key),false);
+ assert.equal(stored.get("player"),"production-untouched");
+ const room=BranchRoom.create(T,{atmosphere:()=>({}),contacts(){}});
+ const upper=["Operations coordination shell","Executive office shell"];
+ for(const floor of [4,5]){
+  const type=floor===4?"ops_dispatch":"hq_strategist";
+  assert.ok(fresh.selectFloor(floor));
+  const next=P.change(fresh.data.floor,buy(type,2,1));
+  assert.ok(next,type);
+  assert.ok(fresh.save(next));
+  room.rebuild(next.layout,1,floor);
+  assert.equal(room.scene.getObjectByName(upper[floor-4]).visible,true);
+  assert.equal(room.scene.getObjectByName(upper[5-floor]).visible,false);
+  assert.equal(room.workers[0].walking(),true);
+  const old=room.workers[0].group.position.clone();
+  for(let i=0;i<20;i++)room.workers[0].step(.05,false);
+  assert.ok(old.distanceTo(room.workers[0].group.position)>.35);
+  assert.ok(fresh.beginCourse(floor,1,1));
+  assert.equal(fresh.finishCourse(1).xp,2);
+ }
+ const restored=P.open(store,cases,true);
+ assert.equal(restored.data.selected,5);
+ assert.equal(restored.data.floors[3].layout[0].type,"ops_dispatch");
+ assert.equal(restored.data.floors[4].layout[0].type,"hq_strategist");
 });
