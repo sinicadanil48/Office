@@ -55,7 +55,7 @@ const viewport=BranchPerformance.viewport();
 let perfRun=null,perfLast=null,perfTimer;
 const money=n=>n.toLocaleString("ru-RU");
 let inside=false,orbit,focus="investigation",draft=null,mode="",frame=0,last=0,elapsed=0,
- toastTimer,caseTimer,pageActive=true,dirty=true;
+ toastTimer,pageActive=true,dirty=true;
 const floorLevel=()=>data.floor.level;
 const floorTitle=n=>["","Полевой отдел","Лаборатория","Центр экспертизы","Центр координации","Дирекция"][n];
 const roles={analyst:"Аналитик",search:"Оперативник",lead:"Руководитель",forensics:"Цифровой эксперт",auditor:"Аудитор улик",mapper:"Картограф",materials:"Эксперт по материалам",restore:"Реставратор документов",dispatch:"Координатор",logistician:"Логист операций",strategist:"Стратег",controller:"Куратор программ"};
@@ -84,7 +84,7 @@ function refreshBudget(){
  if(sheet.open&&sheet.dataset.kind==="worker")for(const el of sheet.querySelectorAll("[data-promotion-price]"))el.disabled=Number(el.dataset.promotionPrice)>buildBudget();
 }
 function pay(){
- if(pageActive&&!document.hidden){refreshCourse();updateCaseSignal();}
+ if(pageActive&&!document.hidden){refreshCourse();updateCaseSignal();refreshCaseCountdown();}
  const now=performance.now(),seconds=(now-payClock)/1000;payClock=now;
  if(isDemo()||accrualFailed||!pageActive||document.hidden||seconds<=0||seconds>2||!payroll())return;
  try{session.accrue(seconds);refreshBudget();}
@@ -101,7 +101,6 @@ function save(floor,ledger){
 }
 function stop(){
  cancelAnimationFrame(frame);frame=0;last=0;cityClock.pause();
- clearTimeout(caseTimer);
 }
 function active(){return graphical&&pageActive&&!document.hidden&&!sheet.open&&!threeRenderer.getContext().isContextLost();}
 function draw(now){
@@ -182,8 +181,8 @@ function visibility(){
  if((!pageActive||document.hidden)&&perfRun)cancelPerformance();
  if(pageActive&&!document.hidden){
   updateCaseSignal();
-  if(sheet.open&&sheet.dataset.kind==="cases")casesPanel();
-  else invalidate();
+  refreshCaseCountdown();
+  invalidate();
  }
 }
 addEventListener("resize",resize);
@@ -496,9 +495,9 @@ function panel(kind,title,content){
  if(!sheet.open)sheet.showModal();
 }
 function closeSheet(){
- clearTimeout(caseTimer);sheet.close();delete sheet.dataset.kind;doorLayoutKey="";updateCameraControls();invalidate();
+ sheet.close();delete sheet.dataset.kind;doorLayoutKey="";updateCameraControls();invalidate();
 }
-sheet.addEventListener("close",()=>{clearTimeout(caseTimer);if(!sheet.open)delete sheet.dataset.kind;doorLayoutKey="";updateCameraControls();invalidate();});
+sheet.addEventListener("close",()=>{if(!sheet.open)delete sheet.dataset.kind;doorLayoutKey="";updateCameraControls();invalidate();});
 sheet.addEventListener("pointerdown",e=>{if(e.target===sheet&&e.clientY<sheet.getBoundingClientRect().top)closeSheet();});
 const buildIcons={
  jobs:'<svg viewBox="0 0 42 32"><rect x="10" y="3" width="23" height="14" rx="3"/><path d="M22 17v4M3 22h36M7 23v6m28-6v6"/></svg>',
@@ -1076,6 +1075,26 @@ function journal(page=0){
   (n>1?'<div class="actions">'+button("Новее","journal:"+(page-1),"",page===0)+button("Старее","journal:"+(page+1),"",page+1>=n)+'</div>':"")+
   button("Назад к делам","cases"));
 }
+// Keep the sheet and its controls mounted while an existing stage counts down.
+function refreshCaseCountdown(){
+ if(!sheet.open||sheet.dataset.kind!=="cases")return;
+ const counter=sheet.querySelector("[data-case-countdown]");
+ if(!counter)return;
+ const c=C.currentCase(data.cases);
+ if(c.phase!=="running"){
+  const action=document.activeElement?.dataset.action;
+  casesPanel();
+  // If the player was using a control, retain it unless the stage removed it.
+  if(action){
+   const next=[...sheet.querySelectorAll("button:not(:disabled)")].find(b=>b.dataset.action===action)||
+    sheet.querySelector(".case-options button:not(:disabled),button[data-action='collect']");
+   next?.focus({preventScroll:true});
+  }
+  return;
+ }
+ const text=Math.ceil(c.remainingMs/1000)+" с";
+ if(counter.textContent!==text)counter.textContent=text;
+}
 function casesPanel(){
  const ledger=data.cases,level=floorLevel(),c=C.currentCase(ledger),file=c.definition||C.available(ledger,level);
  let body='<div class="case-summary"><strong>'+money(ledger.balance)+' ◆</strong><div>'+
@@ -1097,7 +1116,7 @@ function casesPanel(){
   }
   if(c.phase==="running"){
    const w=c.activeWorker&&session.findWorker(c.activeWorker.floor,c.activeWorker.id);
-   body+='<p>'+c.activeTask.title+' · '+Math.ceil(c.remainingMs/1000)+' с'+(w?'<br>'+P.nameFor(w):'')+'</p>';
+   body+='<p>'+c.activeTask.title+' · <span data-case-countdown>'+Math.ceil(c.remainingMs/1000)+' с</span>'+(w?'<br>'+P.nameFor(w):'')+'</p>';
   }
   if(c.phase==="choose"){
    body+='<div class="case-options">';
@@ -1123,7 +1142,6 @@ function casesPanel(){
  if(!ledger.active&&[3,4].includes(data.floorUnlocked)&&finished(P.floorRequirement[data.floorUnlocked+1]))
   body+=button("Этаж "+(data.floorUnlocked+1)+" · "+P.expansionCosts[data.floorUnlocked+1]+" ◆","expansion:"+(data.floorUnlocked+1),"primary");
  panel("cases","Дела · этаж "+level,body);
- if(c.phase==="running")caseTimer=setTimeout(casesPanel,Math.min(1000,c.remainingMs));
 }
 document.addEventListener("click",event=>{
  const action=event.target.closest("button")?.dataset.action;

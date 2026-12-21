@@ -451,12 +451,13 @@ test("Expert dispatch requires senior staff on two floors and pays and awards XP
  assert.ok(room.workers[0].group.getObjectByName("Qualification badge"));
 });
 
-test("A fresh regular save follows the next step from first hire through all floors, finale and contracts",()=>{
+test("A fresh regular save follows the next step from first hire through all floors and contracts across stage reloads",()=>{
  const host=new Map([["player","production-untouched"]]);
- const store={getItem:k=>host.get(k)??null,setItem:(k,v)=>{assert.equal(k,P.key);host.set(k,v);}};
+ const store={getItem:k=>host.get(k)??null,setItem:(k,v)=>{assert.ok([P.key,P.demoKey].includes(k));host.set(k,v);}};
  let s=P.open(store,cases),C=s.caseEngine,t=Date.UTC(2026,11,21,12);
  const pick=()=>s.nextObjective(t);
  const elapsed={cases:0,waiting:0},completed=[],openAt={};
+ let beforeDemo;
  function hire(o,level){
   const floor=o.floor||level;
   const type=Object.keys(P.catalog).find(type=>P.catalog[type].floor===floor&&P.catalog[type].role===o.role);
@@ -485,6 +486,21 @@ test("A fresh regular save follows the next step from first hire through all flo
    assert.equal(C.currentCase(s.data.cases,t).phase,"running");
    assert.equal(s.collect(t).ok,false);
    const elapsedMs=C.currentCase(s.data.cases,t).remainingMs;
+   const liveBudget=s.data.budget,deadline=t+elapsedMs,normalReceipt=host.get(P.key);
+   if(file.id==="cargo"&&i===0){
+    const demo=P.open(store,cases,true);
+    assert.equal(demo.data.floorUnlocked,5);
+    assert.ok(demo.selectFloor(5));assert.ok(demo.furnishSample());
+    assert.equal(demo.data.budget,0);
+    beforeDemo=host.get(P.demoKey);
+   }
+   s=P.open(store,cases);
+   assert.equal(s.data.budget,liveBudget);
+   assert.equal(s.data.selected,file.level);
+   assert.equal(s.officeCase(deadline-1).seconds,1);
+   assert.equal(s.officeCase(deadline).phase,i===file.stages.length-1?"ready":"choose");
+   assert.equal(s.data.budget,liveBudget,"the remaining timer does not accrue background wages");
+   assert.equal(host.get(P.key),normalReceipt,"reload and reading a later wall time leave the receipt byte-for-byte unchanged");
    t+=elapsedMs;elapsed.cases+=elapsedMs/1000;
    for(let left=elapsedMs/1000;left>1e-10;left-=2)assert.ok(s.accrue(Math.min(2,left)));
   }
@@ -540,7 +556,7 @@ test("A fresh regular save follows the next step from first hire through all flo
  assert.ok(elapsed.cases-elapsedBefore>=40&&elapsed.cases-elapsedBefore<=65);
  assert.deepEqual(P.distinction(s.data.cases),rank);
  assert.equal(host.get("player"),"production-untouched");
- assert.equal(host.has(P.demoKey),false);
+ assert.equal(host.get(P.demoKey),beforeDemo);
 });
 
 test("Daily practice rotates at UTC midnight, survives rollover mid-case, and neither duplicates rewards nor changes rank",()=>{
