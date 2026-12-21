@@ -66,3 +66,21 @@ and reopen, old retries, and rollback when receipt storage fails. No credentials
 The staging transport returns a new admission ID after a full host reset. State-changing commands must echo the
 ID from their displayed state; never silently replace it on retry. A queued command from a prior admission cannot
 edit the newly reset game even if its revision number happens to match.
+
+## Stage C: disabled Mini App pilot transport (built and tested locally)
+
+Build in an empty directory with `node scripts/build-investigation-pilot.cjs /tmp/office-pilot-build`.
+The generated staging variant serves only one action, `investigation-v2`, after the existing host identity check. It cannot serve the other host actions. The original host source
+and its authorization code are unchanged. The new action is disabled unless `OFFICE_BRANCH_PILOT=true`, and the SQL rollout
+gate, already-paid admission, and tester permissions still apply. The branch dispatcher accepts only status or command.
+The generated ES module wraps the shared game rules in a lexical scope without modifying host globals.
+
+In the UI transport, use `release-host-send.mjs` with the host's authenticated post function, and
+`release-client.mjs` to serialize heartbeats and commands. Don't retry a confirmed conflict as a new action. Keep the
+same ID, admission and revision through a lost response. The pilot stores game state server-side; the standalone
+browser copy, owner-only reset and demo are unchanged and must not feed pilot balances or saves.
+
+The local tests run the generated dispatcher and the isolated PostgreSQL store, and check where the staged action sits
+in the original host. No signed Telegram login, actual Edge runtime, connected staging deployment or physical device has
+been tested yet. Listing the connected projects/branches found no isolated Supabase environment. Do not deploy this
+bundle against production merely because isolation is unavailable.
