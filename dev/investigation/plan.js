@@ -881,7 +881,7 @@
    const n=(kind,floor=1,extra={})=>({kind,floor,...extra});
    if(ledger.active){
     const c=C.currentCase(ledger,now),level=c.definition.level;
-    return c.phase==="choose"&&!(level===1||c.options.some(o=>candidates(o,level).length))?
+    return c.phase==="choose"&&!c.options.some(o=>assignmentAvailable(o,c.definition))?
      n("recruit",level,{file:c.definition,options:c.options}):n("resume",level,{file:c.definition});
    }
    const next=level=>C.STORY.find(f=>f.level===level&&!closed(ledger,f.id));
@@ -933,6 +933,41 @@
    }
    return n("rotation",3);
   }
+  function campaignAgenda(now=Date.now()){
+   const ledger=data.cases,target=data.floorUnlocked+1,gate=campaignGate(target,now);
+   if(!gate)return null;
+   const floor=target-1,{file,preparation:errand}=gate;
+   const waiting=!gate.completed&&gate.release!==null&&now<gate.release;
+   const route=[{day:1,level:2},{day:2,level:4},{day:3,level:5}].map(d=>({
+    ...d,status:data.floorUnlocked>=d.level?"done":file.day+1===d.day?(waiting?"next":"today"):"later"
+   }));
+   const n=(kind,extra={})=>({kind,floor,...extra}),base=nextObjective(now);
+   const equipped=inspectLayout(data.floors[floor-1].layout,file.equipment);
+   const nextFloor=target===2?canUnlockLab():target===3?canUnlockExpert():expansionReadiness(target).allowed;
+   const readyCourse=courseInfo(now);
+   const offerErrand=!closed(ledger,errand.id)&&canStartCampaign(errand,now);
+   const missing=(f,r=readiness(f))=>r.stages.find(step=>!step.ok)?.stage.options||[];
+   let action=null;
+   // An open case must remain actionable, even when the next review becomes available.
+   if(ledger.active)action=base;
+   else if(nextFloor)action=n("open-floor",{target});
+   else if(gate.canStart)action=n("certification",{file});
+   else if(readyCourse&&!readyCourse.remaining)action=n("claim-training",{course:readyCourse});
+   // Keep the main story moving, but don't send the player to a lift they can't use.
+   else if(["starter","case","terminal","finale"].includes(base.kind)||base.kind==="recruit"&&base.file&&!base.file.kind)action=base;
+   else if(waiting&&offerErrand)action=n("errand",{file:errand});
+   else if((!gate.completed||target===5)&&!equipped.active)action=n("gear",{gear:equipped});
+   else if(!gate.seniors||!gate.completed&&gate.team.missing){
+    const options=gate.seniors?missing(file,gate.team):gate.missingSeniors.map(role=>({role,floor,minTier:2}));
+    action=n("recruit",{file,options});
+   }else if(offerErrand)action=n("errand",{file:errand});
+   else if(!closed(ledger,errand.id)&&missing(errand).length)action=n("recruit",{file:errand,options:missing(errand)});
+   else if(["priority","weekly","practice"].includes(base.kind))action=base;
+   else if(waiting)action=n("plan-visit",{target,release:gate.release});
+   else if(target===5&&gate.completed&&data.budget<expansionBudget[5])action=n("fund",{target});
+   else action=n("requirements",{target});
+   return {route,target,day:file.day+1,waiting,release:gate.release,action};
+  }
   function campaignGate(level,now=Date.now()){
    const file=C.certification[level-2];
    if(!file||!campaign||demo||data.floorUnlocked>=level)return null;
@@ -941,9 +976,10 @@
    const completed=closed(data.cases,file.id);
    const equipped=inspectLayout(source.layout,file.equipment).active;
    const team=readiness(file);
-   const seniors=level!==5||["dispatch","logistician"].every(role=>
-    source.layout.some(o=>catalog[o.type]?.role===role&&tier(o)>=2));
-   return {...status,file,completed,equipped,team,canStart:!completed&&status.eligible&&equipped&&seniors&&!team.missing&&!data.cases.active,
+   const missingSeniors=level===5?["dispatch","logistician"].filter(role=>
+    !source.layout.some(o=>catalog[o.type]?.role===role&&tier(o)>=2)):[];
+   const seniors=!missingSeniors.length;
+   return {...status,file,completed,equipped,team,seniors,missingSeniors,canStart:!completed&&status.eligible&&equipped&&seniors&&!team.missing&&!data.cases.active,
     preparation:C.preparations[file.level-1]};
   }
   const certified=level=>campaignGate(level)?.completed??true;
@@ -965,9 +1001,12 @@
   function canUnlockLab(){
    return certified(2)&&data.floorUnlocked===1&&data.cases.balance>=FLOOR_COST&&data.cases.completed.some(r=>C.STORY.some(f=>f.id===r.id&&f.level===1));
   }
+  function canUnlockExpert(){
+   return certified(3)&&data.floorUnlocked===2&&data.cases.balance>=EXPERT_COST&&closed(data.cases,"waypoint");
+  }
   function entryObjective(){
    if(demo||data.selected!==1||data.floorUnlocked!==1||data.cases.active)return null;
-   // The lift already permits opening the lab after one payout; don't wait for all field cases.
+   // Legacy sessions retain the old quick objective, and the private campaign keeps unfinished work visible.
    if(canUnlockLab()||campaign&&!nextObjective().file&&data.cases.completed.length)return {kind:"floor2",cost:FLOOR_COST};
    const objective=nextObjective();
    if(objective.kind==="starter"){
@@ -1034,7 +1073,7 @@
    write({...saved,floors});
    return true;
   }
-  return {data,caseEngine:C,demo,floorIncome,totalIncome,canFurnishSample,furnishSample,locate,findWorker,deployed,enrolled,saleQuote,roster,officeCase,headquarters,assignmentOptions,assignmentKey,caseForecast,courseInfo,beginCourse,finishCourse,preparation,candidates,readiness,nextObjective,entryObjective,canUnlockLab,campaignGate,canStartCampaign,expansionReadiness,exportFile,previewBackup,previousBackup,importBackup,save(floor,ledger=data.cases){
+  return {data,caseEngine:C,demo,floorIncome,totalIncome,canFurnishSample,furnishSample,locate,findWorker,deployed,enrolled,saleQuote,roster,officeCase,headquarters,assignmentOptions,assignmentKey,caseForecast,courseInfo,beginCourse,finishCourse,preparation,candidates,readiness,nextObjective,entryObjective,canUnlockLab,canUnlockExpert,campaignGate,campaignAgenda,canStartCampaign,expansionReadiness,exportFile,previewBackup,previousBackup,importBackup,save(floor,ledger=data.cases){
    const level=floor.level||data.selected;
    if(level!==data.selected||!!floor.demo!==demo)return false;
    if(data.floor.layout.some(o=>(deployed(level,o.id)||enrolled(level,o.id))&&!floor.layout.some(n=>n.id===o.id)))return false;
@@ -1050,7 +1089,7 @@
    if(!cases.unlockedFloor)return false;
    write({...saved,cases},false);return true;
   },unlockExpert(){
-   if(!certified(3)||data.floorUnlocked!==2||data.cases.balance<EXPERT_COST||!data.cases.completed.some(r=>r.id==="waypoint"))return false;
+   if(!canUnlockExpert())return false;
    const cases=C.normalizeState({...data.cases,expertFloor:true});
    if(!cases.expertFloor)return false;
    write({...saved,cases});return true;

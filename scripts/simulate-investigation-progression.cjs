@@ -68,7 +68,10 @@ function run(file,quality="basic"){
  assert.ok(s.selectFloor(file.level));
  const res=file.kind?C.startOperation(s.data.cases,file.id,now):C.startCase(s.data.cases,file.id,now,file.level);
  assert.ok(res.ok,file.id);assert.ok(s.save(s.data.floor,res.state));
- if(file.kind==="certification"){s=reopen();assert.equal(s.data.cases.active?.id,file.id);}
+ if(file.kind==="certification"){
+  s=reopen();assert.equal(s.data.cases.active?.id,file.id);
+  assert.equal(s.campaignAgenda(now).action.kind,"resume","active before suggestions");
+ }
  for(const opt of picks){
   assert.ok(s.assign(opt.id,undefined,now),opt.id);
   advance(C.caseView(s.data.cases,now).remainingMs,"stage");
@@ -80,6 +83,11 @@ function certify(level,workers){
  const old=s.campaignGate(level,now);
  const {file,preparation}=old;
  assert.equal(old.completed,false);
+ const route=s.campaignAgenda(now);
+ assert.equal(route.target,level);assert.equal(route.day,({2:1,3:2,4:2,5:3})[level]);
+ assert.equal(route.route[route.day-1].status,now<old.release?"next":"today");
+ assert.notEqual(route.action.kind,"open-floor");
+
  const open=(at)=>level===2?s.unlockFloor(at):level===3?s.unlockExpert(at):s.unlockExpansion(level,at);
  assert.equal(open(now),false,"balance alone cannot open a floor "+level);
  for(const type of workers)add(type,file.level);
@@ -87,8 +95,14 @@ function certify(level,workers){
  add(kit,file.level);
  assert.equal(s.campaignGate(level,now).equipped,true,kit);
  assert.ok(s.canStartCampaign(preparation,now));
+ if(now<old.release)assert.equal(s.campaignAgenda(now).action.kind,"errand");
  run(preparation,"high");
  if(now<old.release){
+  const current=s.campaignAgenda(now);
+  assert.ok(["plan-visit","case","priority","weekly","practice"].includes(current.action.kind),current.action.kind);
+  assert.equal(current.route[current.day-1].status,"next");
+  assert.notEqual(s.campaignAgenda(old.release-1).action.kind,"certification");
+  assert.equal(s.campaignAgenda(old.release).action.kind,"certification");
   const income=s.data.budget;
   assert.equal(C.startOperation(s.data.cases,file.id,old.release-1).ok,false);
   assert.equal(s.canStartCampaign(file,old.release-1),false);
@@ -97,8 +111,10 @@ function certify(level,workers){
   assert.equal(open(now),false,"waiting alone cannot open a floor");
  }
  assert.ok(s.canStartCampaign(file,now),"cert ready "+level);
+ assert.equal(s.campaignAgenda(now).action.kind,"certification");
  run(file,"high");s=reopen();
  assert.equal(s.campaignGate(level,now).completed,true);
+ assert.equal(s.campaignAgenda(now).action.kind,"open-floor");
  assert.equal(C.startOperation(s.data.cases,file.id,now).ok,false,"certificate is one time");
  assert.ok(open(now),"open floor "+level);s=reopen();
  assert.equal(s.data.floorUnlocked,level);
@@ -108,7 +124,9 @@ function upgrade(id){
  const r=C.purchaseUpgrade(s.data.cases,id);
  return r.ok&&s.save(s.data.floor,r.state);
 }
+assert.equal(s.campaignAgenda(now).action.kind,"starter");
 add("sysadmin",1);
+assert.equal(s.campaignAgenda(now).action.kind,"case");
 for(const file of C.STORY.filter(f=>f.level===1)){
  run(file);if(!marks.firstCase)mark("firstCase");
 }
@@ -139,6 +157,7 @@ if(s.expansionReadiness){
 }
 certify(5,["ops_dispatch","ops_logistics"]);mark("floor5");
 assert.ok(marks.floor5.elapsedHours>=48&&marks.floor5.elapsedHours<49);
+assert.equal(s.campaignAgenda(now),null);
 for(const file of C.EXPANSION.filter(f=>f.level===5))run(file);
 mark("summit");
 // One of each role and each department prop, plus the shared items on every floor.

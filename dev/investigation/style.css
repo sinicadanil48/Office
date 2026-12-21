@@ -368,3 +368,50 @@ dialog[data-kind="worker"] .actions button{min-width:min(100%,108px);white-space
 .equipment-pending>span{color:#f4cd90}
 .layout-review-pending{background:#463722;border-color:#dfa95899}
 .layout-review-pending small{color:#ffe0ac}
+
+.campaign-route{border:1px solid #6c93aa60;border-radius:12px;padding:8px 9px;margin:8px 0;background:#182f45}
+.campaign-route-heading,.campaign-route li{display:flex;align-items:center;gap:6px;min-width:0}
+.campaign-route-heading{justify-content:space-between}
+.campaign-route ol{padding:0;margin:6px 0 0;list-style:none;display:grid;gap:4px}
+.campaign-route li{font-size:11px;border-radius:6px;padding:4px 5px;background:#233d52}
+.campaign-route li>b{display:grid;place-items:center;flex:none;width:15px;height:15px;border-radius:50%;background:#102839;color:#d4e4ef}
+.campaign-route li>span{min-width:0;flex:1}
+.campaign-route small{margin:0;letter-spacing:0;font-size:10px;text-transform:none;color:#b9cfdf}
+.campaign-route .route-done small{color:#a7ead6}.campaign-route .route-today small{color:#abf2dc}
+.campaign-route .route-next small{color:#f4cd90}
+.campaign-route p{font-size:11px;padding:5px 0 1px}
+
+.office-scene .office-dock{--dock-stroke:#749db344;--dock-surface:#1a3249;background:linear-gradient(160deg,#1c3c55,#101f32 75%);border-color:#6a8eab70;padding:7px;box-shadow:0 10px 24px #08162663,0 1px 0 #9cc4df27 inset}
+.office-dock .wallet-card{background:#122b41;border-color:var(--dock-stroke);border-radius:8px;min-height:40px}
+.office-dock .dock-button{display:flex;align-items:center;justify-content:center;min-width:0;gap:5px;border:1px solid var(--dock-stroke);box-shadow:inset 0 1px #c9e8ff14}
+.office-dock .dock-button svg{flex:none}
+.office-scene .office-dock .branch-payroll{grid-template-columns:minmax(0,1.10fr) repeat(3,minmax(0,1fr));gap:4px;margin-top:4px}
+.office-dock .dock-income{display:flex;flex-direction:column;justify-content:center;padding:2px 3px;color:#bfd6e8;font-size:10px;font-variant-numeric:tabular-nums}
+.office-dock .dock-income b{font-size:clamp(10px,2.9vw,13px)}
+.office-scene .office-dock .branch-payroll .dock-button{background:#1b344a;color:#cde2ee;min-height:34px;gap:3px;padding:2px 3px;border-radius:6px;line-height:1.04;font-size:10px}
+.office-dock .branch-payroll .dock-button span{min-width:0;overflow-wrap:normal}
+.office-dock .branch-payroll .dock-button svg{width:13px;height:13px;color:#a6d9cd}
+.office-scene .office-dock .branch-floors{grid-template-columns:19px repeat(5,minmax(0,1fr));margin-top:5px;gap:3px;align-items:stretch}
+.dock-lift-caption{display:grid;place-items:center;color:#90b3ca}
+.dock-lift-caption svg{width:15px;height:15px}
+.office-scene .office-dock .branch-floors button{display:flex;align-items:center;justify-content:center;gap:3px;min-height:35px;padding:2px;border-radius:6px;border:1px solid var(--dock-stroke);background:#193148;color:#d4e5ef}
+.office-dock .branch-floors button b{display:grid;place-items:center;width:15px;height:17px;border-radius:4px;background:#102839;color:#ffe0a2;font-size:10px}
+.office-dock .branch-floors button span{display:inline-flex;align-items:center}
+.office-dock .branch-floors button svg{width:11px;height:11px}
+.office-scene .office-dock .branch-floors button.locked-floor{background:#14273b;color:#9eb4c9;border-style:dashed}
+.office-scene .office-dock .branch-floors button[aria-current]{background:#214c51;border-color:#70a998;color:#e3fbf4}
+.office-dock .branch-floors button[aria-current] b{color:#102f35;background:#b9edda}
+.office-dock .office-commands{display:grid;grid-template-columns:1fr 1.16fr 1fr;gap:5px}
+.office-dock .office-commands button{min-height:43px;background:#263f55;color:#d7e8f4;border-radius:8px;font-size:12px;padding:3px 4px}
+.office-dock .office-commands .primary{background:linear-gradient(150deg,#ffe6b1,#e9b86c);color:#322617;border-color:#f6cb90;font-weight:800;box-shadow:inset 0 1px #fff3d4,0 2px 4px #0f182762}
+.office-dock .office-commands .dock-sell svg{color:#ebb7b6}
+.office-dock .dock-button:focus-visible,.office-dock .branch-floors button:focus-visible{outline:2px solid #e8c484;outline-offset:1px}
+@media (max-width:355px){
+ .office-scene .office-dock .branch-payroll .dock-button{flex-direction:column;gap:1px;font-size:9px}
+ .office-dock .office-commands .dock-button svg{width:16px;height:16px}
+}
+@media (orientation:landscape) and (max-height:480px) and (min-width:470px){
+ .office-scene .office-dock .branch-payroll .dock-button{min-height:29px;font-size:9px}
+ .office-scene .office-dock .branch-floors button{min-height:29px}
+ .office-scene .office-dock .office-commands button{min-height:33px}
+}
