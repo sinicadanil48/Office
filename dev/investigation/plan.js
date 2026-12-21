@@ -51,6 +51,8 @@
 
  // Floor samples are authored against the same grid and budget rules as manual builds.
  const samples={
+  2:[["lab_analyst",.5,.5],["lab_forensics",3,.5],["server",2,.5],["plant_palm",4.5,3.5]],
+  3:[["expert_materials",.5,.5],["expert_restore",3,.5],["lounge_sofa",3,2.5],["plant_palm",1.5,3.5]],
   4:[["ops_dispatch",.5,.5],["ops_logistics",3,.5],["server",2,.5],["plant_palm",4.5,3.5]],
   5:[["hq_strategist",.5,.5],["hq_controller",3,0],["lounge_sofa",3,2.5],["plant_palm",1.5,3.5]]
  };

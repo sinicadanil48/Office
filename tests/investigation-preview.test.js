@@ -1329,3 +1329,46 @@ test("Headquarters goals derive from actual layouts, position tiers, and expert 
  assert.deepEqual(s.headquarters(),exact);
  assert.equal(db.has(P.key),false);
 });
+
+test("Lab and expertise have distinct perimeter-only architecture and preserve arrival routes",()=>{
+ const room=BranchRoom.create(T,{atmosphere:()=>({}),contacts(){}});
+ const names=["Laboratory shell · internal elevator","Expertise shell · archive and internal elevator"];
+ const staff=["lab_forensics","expert_restore"];
+ for(const level of [2,3]){
+  const type=staff[level-2],name=names[level-2];
+  for(let rot=0;rot<4;rot++){
+   room.rebuild([],null,1);
+   const item={id:1,type,x:2,y:1,rot};
+   assert.ok(P.check([],item));
+   const g=P.grid([item]);assert.ok(g.findPath(P.door,g.objects.get(1).entries));
+   room.rebuild([item],1,level);
+   assert.ok(room.workers[0].walking());
+   for(let j=0;j<250;j++)room.workers[0].step(.05,false);
+   const worker=room.workers[0];
+   assert.ok(!worker.walking());
+   const samples=[];
+   for(let j=0;j<190;j++){worker.step(.05,false);samples.push(...worker.group.children.filter(o=>o.name==="Sleeve").map(o=>o.rotation.z));}
+   assert.ok(samples.some(x=>level===2?x<-.10:x>.13),"distinct final working gesture");
+   worker.step(.05,true);assert.ok(worker.group.children.filter(o=>o.name==="Sleeve").every(o=>o.rotation.z===0));
+  }
+  const shell=room.scene.getObjectByName(name),pos=shell.geometry.attributes.position;
+  assert.ok(shell.visible);
+  assert.ok(pos.count/3<2200);
+  assert.ok(pos.array.every(Number.isFinite));
+  for(let i=0;i<pos.count;i++)if(pos.getY(i)>.52)assert.ok(pos.getX(i)<-4.39||pos.getZ(i)<-3.49);
+ }
+});
+
+test("Lab and expertise furnish examples opt in on their own demo floors only",()=>{
+ const db=new Map(),storage={getItem:k=>db.get(k)??null,setItem:(k,v)=>db.set(k,v)};
+ const s=P.open(storage,cases,true);
+ for(const level of [2,3]){
+  assert.ok(s.selectFloor(level));assert.ok(s.canFurnishSample());assert.ok(s.furnishSample());
+  assert.equal(P.layoutBonus(s.data.floor.layout).bonus,level===2?4:6);
+  assert.equal(s.data.floor.layout.filter(o=>P.catalog[o.type].floor===level).length,2);
+  assert.equal(s.canFurnishSample(),false);assert.equal(s.furnishSample(),false);
+  assert.equal(s.data.floor.budget,0);assert.equal(s.data.cases.balance,0);
+ }
+ assert.equal(s.data.floors[0].layout.length,0);
+ assert.equal(db.has(P.key),false);
+});

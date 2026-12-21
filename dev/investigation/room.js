@@ -292,7 +292,7 @@
    if(marker)marker.visible=assigned;
   }
   function step(dt,still){
-   clock+=dt;
+   clock+=still?0:dt;
    if(still){next=route.length;group.position.copy(end);sit=seated?1:0;}
    const leaving=seated&&next<route.length&&sit>0;
    if(leaving)sit=Math.max(0,sit-dt*3.1);
@@ -334,88 +334,129 @@
    for(const {s,leg,arm} of limbs){
     leg.rotation.x=walk?s*stride*.504:0;
     arm.rotation.x=walk?-s*stride*.41:rest?-.16:materials?-1.08+Math.sin(clock*3.1+phase+s)*.21:restore?-1.31+Math.sin(clock*4.8+phase+s)*.18:mapper?-1.40+s*Math.sin(clock*2.7+phase)*.32:audit?s===1?-.7+Math.sin(clock*4+phase)*.38:-1.19:forensic?-.94+s*Math.sin(clock*3.4+phase)*.33:-1.32+s*Math.sin(clock*(tech?11:5)+phase)*.128;
+    arm.rotation.z=0;
+    if(!walk&&!rest&&!still){
+     const beat=clock+phase;
+     if(forensic&&s===1){const scan=(1+Math.sin(beat*2.1))/2;arm.rotation.x=-1.24-.17*scan;arm.rotation.z=-.08-.20*scan;}
+     if(restore&&s===-1){const turnPage=Math.max(0,Math.sin(beat*1.72))**4;arm.rotation.x=-1.08-.32*turnPage+.055*Math.sin(beat*2.7);arm.rotation.z=.09+.29*turnPage;}
+    }
    }
   }
   step(0,false);
   return {group,step,update,markAssignment,walking:()=>next<route.length};
  }
+ // The elevator always meets the arrival tile on the left wall.
+ function departmentLift(p,tile,archive){
+  const B=p.box,casing=archive?0x9d7752:0xb4bbb7,frame=archive?0x584339:0x274551,
+   trim=archive?0xe1b26d:0x6ab4b1,pane=archive?0x746e63:0x7d9ca5;
+  B(-4.842,1.411,1.50,.245,2.50,2.052,casing);
+  B(-4.678,1.29,1.50,.165,2.21,1.772,frame);
+  for(const s of [-1,1]){
+   B(-4.578,1.243,1.5+s*.361,.055,2.025,.693,pane);
+   B(-4.549,1.244,1.5+s*.062,.031,1.979,.035,0x35474a);
+   B(-4.547,1.263,1.5+s*.753,.074,2.091,.089,trim);
+  }
+  B(-4.521,.198,1.50,.159,.059,1.72,casing);
+  B(-4.55,2.372,1.50,.111,.084,1.62,trim);
+  B(-4.575,2.598,1.50,.106,.157,.56,frame);
+  const number=archive?[[0,0],[1,0],[2,0],[2,1],[0,2],[1,2],[2,2],[2,3],[0,4],[1,4],[2,4]]:
+   [[0,0],[1,0],[2,0],[2,1],[0,2],[1,2],[2,2],[0,3],[0,4],[1,4],[2,4]];
+  for(const [x,y] of number)B(-4.512,2.647-y*.024,1.5+(x-1)*.025,.014,.021,.022,archive?0xffd697:0xb8ffe9);
+  B(-4.696,1.231,2.596,.118,.37,.14,frame);
+  B(-4.628,1.295,2.596,.018,.056,.076,trim);
+  tile(p,-4.12,.172,1.5,.70,1.56,archive?0x7a7362:0x617c83);
+ }
  function laboratory(T,tile){
-  const p=parts(T,true),B=p.box;
-  B(0,.08,0,10,.16,8,0x263345);
-  tile(p,0,.162,0,9.98,7.98,0x152636);
+  const p=parts(T,true),B=p.box,W=p.panel;
+  const slate=0x293d4b,silver=0x9eaeac,turquoise=0x57b8b2,white=0xb9c9c5;
+  B(0,.08,0,10,.16,8,slate);
+  p.tile(0,.162,0,9.98,7.98,0x506671);
   for(let z=0;z<8;z++)for(let x=0;x<10;x++)
-   tile(p,x-4.5,.165,z-3.5,.965,.965,(x+z)%2?0x536d78:0x496477);
-  for(const z of [-3.02,3.51])tile(p,0,.171,z,9.25,.04,0x8ddac9);
-  for(const x of [-4.25,4.35])tile(p,x,.171,0,.04,6.65,0x8ddac9);
-  B(0,1.58,-3.87,10,2.84,.22,0x314453);
-  B(-4.87,1.58,0,.22,2.84,8,0x3e5361);
-  B(0,3,-3.85,10,.16,.28,0x98b5b8);
-  B(-4.85,3,0,.29,.16,8,0x98b5b8);
-  B(0,.34,-3.72,9.55,.29,.13,0x172b3e);
-  for(let i=0;i<5;i++){
-   const x=-3.76+i*1.88;
-   B(x,1.7,-3.72,1.71,2.14,.11,0x1e3447);
-   B(x,1.86,-3.658,1.54,1.48,.04,i%2?0x548898:0x669ba4);
-   B(x,1.24,-3.63,1.52,.23,.04,0x3b667b);
-   B(x,2.59,-3.63,1.54,.034,.05,i===2?0xb8a5ff:0x81edcf);
+   tile(p,x-4.5,.166,z-3.5,.983,.983,((x*13+z*7)%7===0?0x899f9e:((x+z)%2?0x829695:0x869b9b)));
+  for(const z of [-3.6,3.83])p.tile(0,.172,z,9.88,.053,turquoise);
+  B(0,1.49,-3.91,10,2.66,.18,silver);
+  B(-4.88,1.49,0,.24,2.66,8,white);
+  B(0,.295,-3.8,9.91,.198,.101,slate);
+  B(-4.738,.295,0,.065,.198,7.84,slate);
+  // One broad light wall: sealed panels, visual diagnostics and an accessible left-side lift.
+  for(const x of [-3.3,0,3.3]){
+   B(x,1.503,-3.783,3.22,2.08,.214,slate);
+   W(x,1.53,-3.666,2.98,1.77,x===0?0x284653:0x5c8793);
+   B(x,2.618,-3.771,3.17,.142,.292,white);
+   B(x,2.518,-3.615,2.87,.044,.095,0xcbfbf4);
   }
-  for(const z of [-2.64,-1.23,.16,2.64,3.55]){
-   B(-4.71,1.58,z,.09,2.34,.71,0x7d969c);
-   B(-4.644,2.55,z,.045,.02,.57,0xa9d9cf);
+  for(const x of [-3.3,3.3]){
+   for(const off of [-.968,0,.968]){
+    B(x+off,1.52,-3.646,.046,1.754,.028,silver);
+    W(x+off+.323,1.41,-3.64,.56,.035,0x93bdc1);
+   }
+   for(const y of [.945,2.005])W(x,y,-3.637,2.88,.035,0x93b7bb);
   }
-  // Internal elevator at the same logical spawn as the old lobby; no street door.
-  B(-4.685,1.24,1.50,.176,2.12,1.78,0x283b53);
-  for(const side of [-1,1]){
-   B(-4.586,1.23,1.50+side*.36,.065,1.92,.687,side>0?0x758e9c:0x87a5ac);
-   B(-4.52,1.22,1.50+side*.78,.10,2,.095,0xb3cad0);
+  W(0,2.156,-3.640,2.68,.083,turquoise);
+  for(const i of [0,1,2,3,4,5,6]){
+   const h=[.21,.29,.45,.36,.67,.55,.81][i];
+   W(-1.11+i*.37,.91+h/2,-3.638,.21,h,i===6?0xeecc8a:0x80cec3);
   }
-  B(-4.52,.212,1.50,.16,.10,1.75,0x99a9b0);
-  B(-4.52,2.31,1.50,.10,.16,1.70,0xb3cad0);
-  B(-4.55,2.50,1.50,.16,.14,.58,0x162739);
-  B(-4.46,2.50,1.50,.018,.036,.30,0x79f5d6);
-  B(-4.62,1.23,2.49,.14,.42,.14,0x152b40);
-  B(-4.54,1.27,2.49,.026,.072,.077,0xa9fae2);
-  tile(p,-4.08,.17,1.5,.65,1.57,0x708495);
-  // Cutaway suspended strips leave the work surface open to the isometric camera.
-  for(const x of [-2.62,2.62]){
-   B(x,2.84,-3.31,3.74,.07,.29,0x253a4e);
-   B(x,2.799,-3.29,3.61,.024,.20,0xa0e8e0);
+  for(const [a,b] of [[[-1.21,1.48,-3.627],[-.65,1.64,-3.627]],[[-.65,1.64,-3.627],[.04,1.53,-3.627]],[[.04,1.53,-3.627],[.65,1.85,-3.627]],[[.65,1.85,-3.627],[1.23,1.92,-3.627]]])
+   p.beam(a,b,.038,.018,0xa9dfe1);
+  for(const z of [-3.3,-1.96,-.63,3.21]){
+   B(-4.744,1.449,z,.100,2.28,1.22,0x9aafac);
+   B(-4.678,2.491,z,.052,.054,.982,0xe3fbf5);
   }
+  departmentLift(p,tile,false);
   return p.mesh("Laboratory shell · internal elevator");
  }
  function expertise(T,tile){
-  const p=parts(T,true),B=p.box;
-  B(0,.08,0,10,.16,8,0x423930);
-  for(let z=0;z<8;z++)for(let x=0;x<10;x++)
-   tile(p,x-4.5,.165,z-3.5,.965,.965,[0x826957,0x806253,0x8a6c58][(3*x+z+x*z)%3]);
-  for(const z of [-3.24,3.54])tile(p,0,.170,z,9.16,.037,0xe4b073);
-  B(0,1.52,-3.85,10,2.7,.24,0x463c3b);
-  B(-4.86,1.52,0,.28,2.7,8,0x55453d);
-  B(0,2.93,-3.84,10,.16,.29,0xa17e60);
-  B(-4.85,2.93,0,.29,.16,8,0xa17e60);
-  for(const x of [-3.76,-1.89,0,1.89,3.76]){
-   B(x,1.67,-3.69,1.75,2.22,.10,0x725440);
-   B(x,1.74,-3.62,1.53,1.60,.05,0x33474b);
-   for(const y of [1.01,1.59,2.17]){
-    B(x,y,-3.55,1.52,.045,.08,0xcea16a);
-    for(let i=0;i<4;i++){const bx=x-.52+.34*i;B(bx,y+.16,-3.567,.23,.265,.043,i%2?0xa68b70:0x817e70);B(bx,y+.185,-3.541,.15,.037,.006,0xdac6a0);}
+  const p=parts(T,true),B=p.box,W=p.panel;
+  const walnut=0x67503c,wood=0x8e6e4f,sand=0xc4aa82,ink=0x3e4849;
+  B(0,.08,0,10,.16,8,0x413731);
+  p.tile(0,.162,0,9.98,7.98,0x594638);
+  const tones=[0x776451,0x826b55,0x866f59,0x85705e,0x76604d,0x8b7460];
+  for(let z=0;z<16;z++){
+   const shift=(z%3)*.756;
+   for(let i=-1;i<5;i++){
+    const start=Math.max(-4.99,-5+i*2.52+shift),end=Math.min(4.99,-5+(i+1)*2.52+shift);
+    if(end-start>.035)tile(p,(start+end)/2,.166,z*.5-3.75,end-start-.017,.488,tones[(z*7+(i+1)*3)%tones.length]);
    }
-   B(x,2.61,-3.6,1.3,.063,.17,0xf1ba75);
   }
-  for(const z of [-2.7,-1.42,-.15,3.12]){
-   B(-4.68,1.55,z,.10,2.22,.88,0x754f37);
-   for(const y of [.7,1.28,1.86,2.4])B(-4.614,y,z,.030,.04,.74,0xa4784f);
+  B(0,1.489,-3.91,10,2.658,.181,sand);
+  B(-4.884,1.486,0,.232,2.652,8,0x9f8464);
+  for(const x of [-3.78,3.78]){
+   B(x,1.503,-3.775,2.245,2.414,.239,walnut);
+   W(x,1.495,-3.645,2.043,2.152,ink);
+   for(const y of [.54,1.22,1.9]){
+    B(x,y,-3.644,2.018,.068,.151,wood);
+    for(let i=0;i<5;i++){
+     const h=.318+.045*(i%3),bx=x-.74+.375*i;
+     B(bx,y+.035+h/2,-3.594,.311,h,.053,[0xab8764,0x708482,0xa6a486,0x866b57,0xa9876b][i]);
+     W(bx,y+h*.63,-3.562,.171,.037,0xe0ce9f);
+    }
+   }
+   B(x,2.674,-3.755,2.25,.126,.31,0xb08a58);
+   B(x,2.592,-3.567,2.08,.033,.112,0xffd895);
   }
-  B(-4.68,1.24,1.5,.175,2.16,1.77,0x483a35);
-  for(const sign of [-1,1]){
-   B(-4.586,1.226,1.5+sign*.363,.064,1.96,.687,sign>0?0x8c8274:0x9b8e7c);
-   B(-4.52,1.24,1.5+sign*.79,.10,2.08,.09,0xd9b080);
+  // Conservation gallery: a framed map and two specimen panels, all inset against the wall.
+  for(const [x,w] of [[-1.42,1.48],[.08,1.22],[1.46,1.23]]){
+   B(x,1.666,-3.783,w,1.962,.224,walnut);
+   W(x,1.666,-3.653,w-.13,1.79,0x585956);
+   W(x,2.448,-3.641,w-.18,.055,0xe9be80);
   }
-  B(-4.52,.23,1.5,.16,.09,1.75,0xb5987a);
-  B(-4.52,2.31,1.5,.10,.15,1.68,0xd9b080);
-  B(-4.53,2.50,1.50,.09,.145,.57,0x344447);
-  B(-4.48,2.50,1.50,.015,.038,.31,0xffd29b);
-  tile(p,-4.08,.170,1.5,.66,1.56,0xaa8765);
+  W(-1.42,1.65,-3.631,1.114,1.341,0xbaa17a);
+  for(const y of [1.32,1.52,1.73,1.91])W(-1.42,y,-3.622,.969,.022,0x897d60);
+  for(const x of [-1.77,-1.44,-1.11])W(x,1.659,-3.615,.035,1.135,0x998360);
+  p.plate([[-.31,-.27],[.05,-.16],[.33,.26],[.02,.37],[-.23,.13]],-1.42,1.627,-3.605,0x577772);
+  for(const [x,colors] of [[.08,[0x97acaa,0xc0ad87,0x9f7d63]],[1.46,[0xb49272,0x9b8162,0x728984]]]){
+   for(let i=0;i<3;i++){
+    const y=1.32+i*.352;
+    W(x,y,-3.636,.84,.285,0x3b4142);
+    p.plate([[-.28,-.056],[-.15,.095],[.14,.085],[.30,-.041],[.09,-.092]],x,y+.005,-3.618,colors[i]);
+   }
+  }
+  for(const z of [-3.28,-2.14,-1.0,3.36]){
+   B(-4.727,1.516,z,.095,2.412,1.09,walnut);
+   for(const k of [-.37,-.188,0,.188,.37])B(-4.66,1.51,z+k,.061,2.363,.045,wood);
+  }
+  departmentLift(p,tile,true);
   return p.mesh("Expertise shell · archive and internal elevator");
  }
  function upperOffice(T,tile,executive){
