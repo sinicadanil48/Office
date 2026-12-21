@@ -203,19 +203,21 @@ function updateCaseSignal(){
  const localActive=active?.floor===level?active.id:null;
  const wallet=footer.querySelector(".wallet-cases");
  if(wallet){
+  const {guideTitle,guideDetail,guideTarget,guideLabel}=wallet.dataset;
+  const guide=!!guideTarget;
   const [title,detail]=info?info.phase==="running"?
    ["Этап "+info.stage+"/"+info.total+" · "+info.seconds+" с",
     active?.item?P.nameFor(active.item)+" · "+active.floor+" эт.":"Дежурный сотрудник"]:
    [info.phase==="ready"?"Награда готова":"Этап "+info.stage+"/"+info.total,
     info.phase==="ready"?info.file.title:"Назначить сотрудника ›"]:
-   ["Очки дел","Открыть дела ›"];
+   guide?[guideTitle,guideDetail]:["Очки дел","Открыть дела ›"];
   const head=wallet.querySelector("[data-case-title]"),sub=wallet.querySelector("[data-case-detail]");
   if(head.textContent!==title)head.textContent=title;
   if(sub.textContent!==detail){sub.textContent=detail;sub.title=detail;}
-  const action=info?"case-floor:"+info.file.level:"cases";
+  const action=info?"case-floor:"+info.file.level:guide?guideTarget:"cases";
   if(wallet.dataset.action!==action)wallet.dataset.action=action;
   wallet.classList.toggle("case-beacon",!!info);
-  const label=info?"Открыть дело: "+info.file.title:"Дела и очки";
+  const label=info?"Открыть дело: "+info.file.title:guide?guideLabel:"Дела и очки";
   if(wallet.getAttribute("aria-label")!==label)wallet.setAttribute("aria-label",label);
   for(const item of footer.querySelectorAll("[data-case-floor]")){
    const lit=Number(item.dataset.caseFloor)===active?.floor;
@@ -265,6 +267,20 @@ function linkMessage(info){
 function inspectedLayout(){
  return inside&&layoutInspector&&!draft&&!mode?P.inspectLayout(data.floor.layout,layoutInspector):null;
 }
+function caseWallet(){
+ const o=buildTrail?null:session.entryObjective();
+ let title="",detail="",label="",target="";
+ if(o?.kind==="starter"){
+  title="Первый стол";detail=P.catalog[o.type].title+" · "+money(o.price)+" ₽";
+  label="Выбрать первый стол";target="starter";
+ }else if(o?.kind==="case"){
+  title="Следующее дело";detail=o.file.title+" ›";label="К делу: "+o.file.title;target="cases";
+ }else if(o?.kind==="floor2"){
+  title="Открыть 2 этаж";detail="Лаборатория · "+o.cost+" ◆";label="Открыть 2 этаж";target="unlock";
+ }
+ return '<button class="wallet-card wallet-cases" data-action="cases" aria-label="Дела и очки" '+(o?'data-guide-title="'+title+'" data-guide-detail="'+detail+'" data-guide-label="'+label+'" data-guide-target="'+target+'"':'')+'>'+pointIcon+
+  '<div><span data-case-title>Очки дел</span><strong>'+money(data.cases.balance)+' ◆</strong><small data-case-detail>Открыть дела ›</small></div></button>';
+}
 function hud(){
  const title=inside?floorLevel()+" этаж · "+floorTitle(floorLevel()):focus==="home"?"Пентхаус":focus==="entry"?"Главный вход":"Штаб-квартира ЦРУ";
  document.body.classList.toggle("demo-mode",isDemo());
@@ -287,8 +303,7 @@ function hud(){
  }else{
   footer.innerHTML=mode?'<p>Нажмите на объект, чтобы '+(mode==="sell"?"продать":"перенести")+' его</p><div class="actions">'+button("Отмена","cancel")+'</div>':
    '<div class="branch-wallet"><button class="wallet-card finance-entry" data-action="finance" aria-label="Бюджет и доход по этажам">'+rubleIcon+'<div><span>На стройку</span><strong data-branch-budget>'+(isDemo()?"Бесплатно":money(buildBudget())+' ₽')+'</strong><small>'+(isDemo()?"Тест без списаний":'+'+money(payroll())+' ₽/с')+'</small></div></button>'+
-   '<button class="wallet-card wallet-cases" data-action="cases" aria-label="Дела и очки">'+pointIcon+
-   '<div><span data-case-title>Очки дел</span><strong>'+money(data.cases.balance)+' ◆</strong><small data-case-detail>Открыть дела ›</small></div></button></div>'+
+   caseWallet()+'</div>'+
    '<div class="branch-payroll"><span>'+ (isDemo()?"Демо · сохранение отдельно":'Доход этажа <b>+'+money(floorIncome(data.floor))+' ₽/с</b>')+'</span>'+(buildTrail?button(buildBackLabel(),"build-back","wallet-help"):button("Бонусы","layout:"+floorLevel(),"wallet-help"))+button("Команда","team:"+floorLevel(),"wallet-help")+button("Штаб филиала","hub","wallet-help")+'</div>'+
    inspectorBar(inspectedLayout())+lift()+
    '<div class="actions office-commands">'+button("Перенести","move")+button("Строить","shop","primary")+button("Продать","sell")+'</div>';
@@ -542,7 +557,8 @@ function shop(category=buildCategory){
  buildCategory=category;
  const existing=entries.filter(([type,item])=>kind(type,item)===category)
   .sort(([a],[b])=>P.cost(layout,a)-P.cost(layout,b));
- const needed=buildTrail?.floor===level?buildTrail.needed:"";
+ const starter=session.entryObjective();
+ const needed=buildTrail?.floor===level?buildTrail.needed:starter?.kind==="starter"?starter.type:"";
  const recommendation=existing.find(([type])=>type===needed);
  const tabs=Object.entries(categories).map(([id,label])=>'<button data-action="category:'+id+'" aria-pressed="'+(id===category)+'">'+label+'</button>').join("");
  const target=recommendation||existing[0];
@@ -559,7 +575,7 @@ function shop(category=buildCategory){
   const [type,item]=recommendation,price=isDemo()?0:P.cost(layout,type),b=P.bounds({type});
   return '<button class="build-featured" data-action="buy:'+type+'" data-price="'+price+'" '+(price>budget?"disabled":"")+'>'+
    '<span class="build-thumb">'+buildIcons.jobs+'<small>'+b.w*2+'×'+b.h*2+'</small></span>'+
-   '<span><small>Нужен для дела</small><strong>'+item.title+'</strong></span>'+
+   '<span><small>'+(buildTrail?.needed===type?"Нужен для дела":"Первый сотрудник")+'</small><strong>'+item.title+'</strong></span>'+
    '<span class="build-featured-price"><b>'+(isDemo()?"Бесплатно":money(price)+" ₽")+'</b><small>+'+money(item.income)+' ₽/с</small></span></button>';
  })():"";
  panel("shop",'Строить <small>ЭТАЖ '+level+'</small>','<div class="build-tabs" aria-label="Категории строительства">'+tabs+'</div>'+
@@ -686,7 +702,7 @@ function walletPanel(){
 }
 function unlockPanel(){
  panel("unlock","Этаж 2 · Лаборатория",'<p>Новый этаж, четыре специалиста и отдельные дела. Для доступа накопите <strong>'+P.FLOOR_COST+' ◆</strong>. Сейчас '+money(data.cases.balance)+' ◆. Бюджет строительства общий.</p>'+
- button("Открыть за "+P.FLOOR_COST+" ◆","unlock-confirm","primary",data.cases.balance<P.FLOOR_COST)+button("К делам","cases"));
+ button("Открыть за "+P.FLOOR_COST+" ◆","unlock-confirm","primary",!session.canUnlockLab())+button("К делам","cases"));
 }
 function expertPanel(){
  const done=finished("waypoint");
@@ -1253,6 +1269,7 @@ document.addEventListener("click",event=>{
   case "city":return changeScene(false);
   case "entry":case "home":case "bureau":return selectCity(name==="bureau"?"investigation":name);
   case "close":return closeSheet();
+  case "starter":if(session.entryObjective()?.kind==="starter")return shop("jobs");return casesPanel();
   case "shop":return shop();
   case "sample":{
    if(!session.canFurnishSample())return shop();
@@ -1330,7 +1347,12 @@ document.addEventListener("click",event=>{
     const rank=P.distinction(data.cases);
     panel("finale","Контракт закрыт",headline+'<p>'+rank.title+(rank.bonus?' · +'+rank.bonus+'% к доходу':'')+'</p>'+
       earned+button("К контрактам","hub:weekly","primary")+button("Команда","team:"+level));
-   }else panel("finale","Дело закрыто",headline+earned+button("К делам","cases","primary")+button("Команда","team:"+level));
+   }else{
+    const lab=session.entryObjective()?.kind==="floor2";
+    panel("finale","Дело закрыто",headline+earned+
+     (lab?'<p>Этой награды хватает на лабораторию.</p>'+button("Открыть 2 этаж","unlock","primary"):"")+
+     button("К делам","cases",lab?"":"primary")+button("Команда","team:"+level));
+   }
   }
  }
 });

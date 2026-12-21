@@ -686,6 +686,22 @@
    }
    return n("rotation",3);
   }
+  function canUnlockLab(){
+   return data.floorUnlocked===1&&data.cases.balance>=FLOOR_COST&&data.cases.completed.some(r=>C.STORY.some(f=>f.id===r.id&&f.level===1));
+  }
+  function entryObjective(){
+   if(demo||data.selected!==1||data.floorUnlocked!==1||data.cases.active)return null;
+   // The lift already permits opening the lab after one payout; don't wait for all field cases.
+   if(canUnlockLab())return {kind:"floor2",cost:FLOOR_COST};
+   const objective=nextObjective();
+   if(objective.kind==="starter"){
+    const layout=data.floor.layout;
+    const type=Object.keys(catalog).filter(id=>catalog[id].floor===1&&catalog[id].role)
+     .sort((a,b)=>cost(layout,a)-cost(layout,b))[0];
+    return {kind:"starter",type,price:cost(layout,type)};
+   }
+   return objective.kind==="case"?{kind:"case",file:objective.file}:null;
+  }
   const backupSize=1048576,backupFormat="office-branch-preview",mode=demo?"demo":"normal";
   const backupKey=storageKey+".previous";
   let memoryBackup=null;
@@ -742,7 +758,7 @@
    write({...saved,floors});
    return true;
   }
-  return {data,caseEngine:C,demo,canFurnishSample,furnishSample,findWorker,deployed,enrolled,roster,officeCase,headquarters,assignmentOptions,assignmentKey,courseInfo,beginCourse,finishCourse,preparation,candidates,readiness,nextObjective,exportFile,previewBackup,previousBackup,importBackup,save(floor,ledger=data.cases){
+  return {data,caseEngine:C,demo,canFurnishSample,furnishSample,findWorker,deployed,enrolled,roster,officeCase,headquarters,assignmentOptions,assignmentKey,courseInfo,beginCourse,finishCourse,preparation,candidates,readiness,nextObjective,entryObjective,canUnlockLab,exportFile,previewBackup,previousBackup,importBackup,save(floor,ledger=data.cases){
    const level=floor.level||data.selected;
    if(level!==data.selected||!!floor.demo!==demo)return false;
    if(data.floor.layout.some(o=>(deployed(level,o.id)||enrolled(level,o.id))&&!floor.layout.some(n=>n.id===o.id)))return false;
@@ -753,7 +769,7 @@
    if(level!==data.selected)write({...saved,selected:level},false);
    return true;
   },unlockFloor(){
-   if(data.floorUnlocked>1||data.cases.balance<FLOOR_COST||!data.cases.completed.some(r=>C.CASES.some(f=>f.id===r.id&&f.level===1)))return false;
+   if(!canUnlockLab())return false;
    const cases=C.normalizeState({...data.cases,unlockedFloor:true});
    if(!cases.unlockedFloor)return false;
    write({...saved,cases},false);return true;

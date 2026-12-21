@@ -1644,3 +1644,35 @@ test("Private city flight is continuous, pauses across hidden time, and lands on
  assert.ok(camera.position.distanceTo(end)<1e-6);
  orbit.dispose();
 });
+
+test("The first-floor shortcut follows hire, field case and lab unlock without flags or charges",()=>{
+ const db=new Map(),storage={getItem:k=>db.get(k)??null,setItem:(k,v)=>db.set(k,v)};
+ let s=P.open(storage,cases),C=s.caseEngine,t=Date.UTC(2026,11,21,12);
+ const starter=s.entryObjective();
+ assert.deepEqual(starter,{kind:"starter",type:"sysadmin",price:15000});
+ assert.equal(db.size,0,"looking at the shortcut never writes");
+ assert.equal(s.canUnlockLab(),false);
+ assert.equal(s.unlockFloor(),false);
+ assert.equal(s.save(P.change(s.data.floor,buy(starter.type,2,1.5))),true);
+ assert.equal(s.data.budget,145000);
+ const step=s.entryObjective(); assert.equal(step.kind,"case"); assert.equal(step.file.id,"cargo");
+ assert.ok(s.save(s.data.floor,C.startCase(s.data.cases,step.file.id,t).state));
+ for(const stage of step.file.stages){
+  assert.equal(s.entryObjective(),null,"the active case owns the HUD");
+  assert.ok(s.assign(stage.options[0].id,undefined,t));
+  t=C.currentCase(s.data.cases,t).readyAt;
+  s=P.open(storage,cases);
+ }
+ assert.equal(s.data.cases.balance,0);
+ assert.equal(s.collect(t).receipt.reward,12);
+ const before=db.get(P.key);
+ assert.deepEqual(s.entryObjective(),{kind:"floor2",cost:12});
+ const demo=P.open(storage,cases,true);
+ assert.equal(demo.entryObjective(),null);
+ assert.ok(demo.selectFloor(5));assert.equal(db.get(P.key),before);
+ s=P.open(storage,cases);
+ assert.ok(s.canUnlockLab());assert.ok(s.unlockFloor());assert.equal(s.unlockFloor(),false);
+ assert.equal(s.data.cases.balance,0);
+ assert.equal(s.data.budget,145000);assert.equal(s.entryObjective(),null);
+ assert.equal(s.nextObjective(t).file.level,1,"other field cases remain available");
+});
