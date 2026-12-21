@@ -1803,3 +1803,22 @@ test("Case forecasts use actual payouts, refuse a promise without staff, and nev
  assert.equal(demo.caseEngine.duration(last.options[1],[],3),0);
  assert.equal(demo.caseForecast(t),null);
 });
+
+test("Upper lift walls reach the slab edge, while the two camera-facing sides stay cut away",()=>{
+ const room=BranchRoom.create(T,{atmosphere:()=>({}),contacts(){}});
+ room.scene.updateMatrixWorld(true);
+ for(const name of ["Operations coordination shell","Executive office shell"]){
+  const mesh=room.scene.getObjectByName(name);
+  for(const z of [-3.975,-3.6,-2.55,-.15,.42,1.50,2.55,3.35,3.74,3.925,3.975]){
+   for(const y of [.44,1.2,2.5]){
+    const ray=new T.Raycaster(new T.Vector3(-3.9,y,z),new T.Vector3(-1,0,0),0,1.13);
+    const hits=ray.intersectObject(mesh,false);
+    assert.ok(hits.length,`${name} must close the wall at z=${z}, y=${y}`);
+   }
+  }
+  for(const [x,z,dx,dz] of [[4.05,1,1,0],[1,3.05,0,1]]){
+   const open=new T.Raycaster(new T.Vector3(x,1.2,z),new T.Vector3(dx,0,dz),0,1.1);
+   assert.equal(open.intersectObject(mesh,false).length,0,"camera-side view remains unobstructed");
+  }
+ }
+});

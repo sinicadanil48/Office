@@ -554,7 +554,10 @@
   }
   // These are perimeter architectural elements, not furniture, so the grid stays fully buildable.
   B(0,.255,-3.884,9.86,.18,.138,core);
-  side(-.85,.255,6.1,.18,.138,core,-4.89);
+  // Close the west wall to the slab edge. The lift and panel relief sit in front
+  // of this backing. The two camera-side faces stay open for the dollhouse view.
+  side(0,1.465,8,2.60,.075,executive?0x9b896d:blue,-4.960);
+  side(0,.255,7.99,.18,.138,core,-4.89);
   const liftZ=1.5;
   side(liftZ,1.49,2.1,2.65,.255,executive?walnut:graphite,-4.88);
   side(liftZ,1.23,1.53,2.08,.12,core,-4.734);
