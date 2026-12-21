@@ -415,3 +415,26 @@ dialog[data-kind="worker"] .actions button{min-width:min(100%,108px);white-space
  .office-scene .office-dock .branch-floors button{min-height:29px}
  .office-scene .office-dock .office-commands button{min-height:33px}
 }
+
+.office-scene header{flex-wrap:wrap}
+.office-progress-top{flex:0 0 100%;min-width:0;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px;padding-top:4px;border-top:1px solid #799bb34d}
+.office-progress-top button{min-height:33px;padding:3px 6px;border-radius:7px;line-height:1.04;font-size:10px;background:#102a40}
+.office-progress-top .progress-direct{display:grid;grid-template-columns:minmax(0,1fr) auto;align-content:center;align-items:center;text-align:left;gap:2px 6px;color:#e5f7f3}
+.progress-direct small{grid-column:1;margin:0;color:#a6d9cd;letter-spacing:0;text-transform:none;font-weight:650;font-size:9px}
+.progress-direct span{grid-row:2;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11px}
+.progress-direct b{grid-column:2;grid-row:1 / span 2;color:#f5d394;font-size:18px}
+.office-progress-top .progress-path{color:#f5d394;border:1px solid #a68d6080;white-space:nowrap}
+.office-progress-top button:focus-visible{outline:2px solid #fde0a7;outline-offset:1px}
+.intro-segments{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;margin:6px 0}
+.intro-segments span{height:3px;border-radius:3px;background:#466175}
+.intro-segments .intro-filled{background:#a6ead7}
+.intro-chips{display:flex;flex-wrap:wrap;gap:4px;padding:0;list-style:none}
+.intro-chips li{padding:4px 6px;border-radius:5px;background:#25465b;color:#edddaa;font-size:11px}
+.progress-checklist{display:grid;gap:5px;padding:0;list-style:none;counter-reset:progress}
+.progress-checklist li{counter-increment:progress;border:1px solid #5d849b59;border-radius:7px;padding:6px 8px;background:#1a334a}
+.progress-checklist strong:before{content:counter(progress) ". ";color:#f4d396}
+.progress-checklist .progress-done strong{color:#a7ead6}
+.progress-checklist p{padding:3px 0;font-size:12px}
+@media (orientation:landscape) and (max-height:480px) and (min-width:470px){
+ .office-progress-top button{min-height:28px}
+}

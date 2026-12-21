@@ -97,6 +97,8 @@ function refreshBudget(){
 function pay(){
  if(pageActive&&!document.hidden){
   refreshCourse();updateCaseSignal();refreshCaseCountdown();
+  const top=inside&&header.querySelector("[data-top-release]");
+  if(top&&!sheet.open&&Date.now()>=+top.dataset.topRelease)hud();
   const agenda=sheet.open&&sheet.querySelector("[data-agenda-release]");
   if(agenda&&Date.now()>=+agenda.dataset.agendaRelease){
    const scroll=sheet.scrollTop;
@@ -378,6 +380,100 @@ function locateBar(item){
   button("Карточка",staff?"worker:"+floorLevel()+"-"+item.id:"object:"+item.id,"wallet-help")+
   button("Скрыть","locate-clear","wallet-help")+'</div>';
 }
+const introKey=P.key+".intro.v1";
+let introDismissed=false,introAuto=false;
+function rememberIntro(){
+ if(!introAuto)return;
+ introAuto=false;introDismissed=true;
+ try{storage?.setItem(introKey,"1");}catch{}
+}
+function enterFirstFloor(){
+ changeScene(true,1);
+ if(!inside||isDemo()||data.floorUnlocked!==1||data.floors[0].serial||data.cases.completed.length||data.cases.active)return;
+ try{if(storage?.getItem(introKey)==="1")introDismissed=true;}catch{}
+ if(!introDismissed){introAuto=true;introPanel(0);}
+}
+const introSteps=[
+ ["Зачем нужен филиал","Это отдельный бизнес после пентхауса. Деньги из башни сюда не переносятся. Поставь рабочее место: сотрудник начнёт приносить доллары на новые столы, мебель и обучение.",["Стройка","Доллары · $","Доход · $/с"]],
+ ["Как работают дела","Открой «Дела», выбери сотрудника для каждого этапа и забери награду. Очки ◆ тратятся на этажи и улучшения, а сотрудники получают опыт. Иногда выгоднее нанять другого специалиста и выбрать более качественный вариант.",["Дела","Очки · ◆","Опыт"]],
+ ["Как развить штаб","На каждом этаже подготовь команду, подключи оборудование и пройди проверку. Лаборатория открывается в первый день, экспертиза и координация во второй, дирекция в третий. После «Годового совета» развивай сотрудников до III уровня, закрывай контракты и покупай проекты штаба.",["5 этажей","Уровень III","Проекты штаба"]]
+];
+function introPanel(step=0){
+ if(!Number.isInteger(step)||step<0||step>=introSteps.length)return;
+ const [title,copy,marks]=introSteps[step],last=step===introSteps.length-1;
+ panel("intro",title,'<div class="intro-segments" aria-label="Шаг '+(step+1)+' из '+introSteps.length+'">'+
+  introSteps.map((_,i)=>'<span class="'+(i<=step?"intro-filled":"")+'"></span>').join("")+'</div><p>'+copy+'</p>'+
+  '<ul class="intro-chips">'+marks.map(label=>'<li>'+label+'</li>').join("")+'</ul>'+
+  '<div class="actions">'+button(step?"Назад":"Пропустить",step?"intro:"+(step-1):"intro-skip")+
+  button(last?(introAuto?"К первому столу":"К маршруту"):"Дальше",last?"intro-start":"intro:"+(step+1),"primary")+'</div>');
+}
+function staffProgressAction(o,level){
+ const n=o.floor||level,course=session.courseInfo(),grade=o.minTier===3?" · III":o.minTier===2?" · II+":"";
+ const pool=(data.floors[n-1]?.layout||[]).filter(x=>P.catalog[x.type]?.role===o.role)
+  .sort((a,b)=>P.tier(b)-P.tier(a)||P.xp(b)-P.xp(a));
+ const label=roles[o.role]+" · "+n+" эт."+grade;
+ if((o.minTier||1)>1&&pool.length)return {label,target:"coach:"+n+"~"+o.role+"~"+o.minTier};
+ const worker=pool.find(x=>!session.enrolled(n,x.id));
+ if(worker)return {label,target:"worker:"+n+"-"+worker.id};
+ if(course?.floor===n&&P.catalog[course.worker?.type]?.role===o.role)return {label:"Сейчас учится · "+n+" эт.",target:"course:"+n+"-"+course.id};
+ const type=Object.keys(P.catalog).find(type=>P.catalog[type].floor===n&&P.catalog[type].role===o.role);
+ return {label,target:type?"hire-needed:"+n+"~"+type:"hire-floor:"+n};
+}
+function topProgress(now=Date.now()){
+ const agenda=session.campaignAgenda(now),o=agenda?.action||session.nextObjective(now);
+ const {kind,floor,file}=o;
+ const n=(label,target)=>({label,target,release:agenda?.waiting?agenda.release:null});
+ if(isDemo())return n("Открыть маршрут развития","progress-guide");
+ if(kind==="starter")return n("Поставь первое рабочее место","hire-needed:1~sysadmin");
+ if(kind==="case"||kind==="resume")return n((kind==="resume"?"Продолжи: ":"Дело: ")+file.title,"case-floor:"+floor);
+ if(kind==="recruit"&&o.options?.length){
+  const best=staffProgressAction(o.options[0],floor);
+  return n("Подготовь: "+best.label,best.target);
+ }
+ if(kind==="gear"){
+  const g=o.gear,missing=g.missing[0];
+  return !g.anchor?n("Поставь: "+g.label,"equip-floor:"+floor+"~"+g.id):
+   missing?n("Подготовь: "+linkTarget(missing),staffProgressAction({role:missing},floor).target):n("Подключи: "+g.label,"layout-inspect:"+floor+"-"+g.id);
+ }
+ if(kind==="certification"||kind==="errand")return n((kind==="errand"?"Поручение: ":"Проверка: ")+file.title,"progress-task:"+file.id);
+ if(kind==="open-floor"||kind==="requirements")return n("Открой "+o.target+" этаж",floorAction(o.target));
+ if(kind==="plan-visit")return n("Проверка: "+campaignClock.format(o.release),floorAction(o.target));
+ if(kind==="fund")return n("Накопи бюджет дирекции","finance");
+ if(kind==="claim-training")return n("Забери опыт сотрудника","course:"+o.course.floor+"-"+o.course.id);
+ if(kind==="terminal")return n("Купи терминал","upgrades");
+ if(kind==="finale")return n("Операция «Свод»","hub:story");
+ if(kind==="priority")return n("Особое дело: "+file.title,"hub:priority");
+ if(kind==="weekly"||kind==="practice")return n(file.title,"hub:weekly");
+ const projects=Object.keys(P.upgradesCatalog).length-data.cases.upgrades.length;
+ if(projects&&session.headquarters().unlocked)return n("Купи постоянные улучшения","upgrades");
+ if(session.headquarters().unlocked)return n("Доведи штаб до максимума","headquarters");
+ return n("Открой маршрут развития","progress-guide");
+}
+function topProgressRow(){
+ if(!inside||draft||mode)return "";
+ const p=topProgress();
+ return '<nav class="office-progress-top" aria-label="Развитие филиала"'+(p.release?' data-top-release="'+p.release+'"':"")+'>'+
+  '<button class="progress-direct" data-action="'+p.target+'"><small>Следующий шаг · этаж '+data.floorUnlocked+' из 5</small><span>'+p.label+'</span><b aria-hidden="true">›</b></button>'+
+  button("Весь путь","progress-guide","progress-path")+'</nav>';
+}
+function progressGuide(){
+ const rank=P.distinction(data.cases),hq=session.headquarters(),total=Object.keys(P.upgradesCatalog).length,trained=new Set();
+ const rolesTotal=Object.values(P.catalog).filter(v=>v.role).length;
+ for(const f of data.floors)for(const o of f.layout)if(P.catalog[o.type]?.role&&P.tier(o)>=3)trained.add(o.type);
+ const opened=data.floorUnlocked;
+ const steps=[
+  ["Запусти первый отдел","Поставь стол, получай $/с, закрой первые дела и накопи ◆.",data.floors[0].layout.some(o=>P.catalog[o.type]?.role)&&data.cases.completed.some(r=>C.STORY.some(f=>f.level===1&&f.id===r.id)),null],
+  ["Открой все пять этажей","Для допусков нужны дела, подходящее оборудование и подготовленные сотрудники. Путь до дирекции рассчитан на три дня.",opened>=5,opened<5?["К условиям этажа",floorAction(opened+1)]:null],
+  ["Закрой «Годовой совет»","Финал дирекции объединяет все пять этажей и открывает цели штаба.",hq.unlocked,opened>=5&&!hq.unlocked?["К делам дирекции","case-floor:5"]:null],
+  ["Подготовь всех специалистов","Работа и обучение дают опыт. Для максимальной команды доведи каждую профессию до III уровня: "+trained.size+" из "+rolesTotal+".",trained.size>=rolesTotal,["К команде","team:"+floorLevel()]],
+  ["Добери статус и постоянные бонусы","Контракты: "+Math.min(12,rank.n)+" из 12. Улучшения: "+data.cases.upgrades.length+" из "+total+". Новые контракты выходят раз в неделю.",rank.n>=12&&data.cases.upgrades.length>=total,["К контрактам","hub:weekly"]],
+  ["Закрой цели штаба","Старшие сотрудники, бонусы планировки, особые дела и экспертная проверка: "+hq.done+" из "+hq.goals.length+".",hq.unlocked&&hq.done>=hq.goals.length,hq.unlocked?["К целям штаба","headquarters"]:null]
+ ];
+ panel("progress","Весь путь филиала",'<ol class="progress-checklist">'+steps.map(([title,line,done,action])=>
+  '<li class="'+(done?"progress-done":"")+'"><strong>'+(done?"✓ ":"")+title+'</strong><p>'+line+'</p>'+
+  (!done&&action?button(...action,"wallet-help"):"")+'</li>').join("")+'</ol>'+
+  button("Как устроен филиал","intro:0","wallet-help"));
+}
 function hud(){
  const target=locatorTarget(),placement=draft?P.inspectChange(data.floor,draft):null;
  const title=inside?floorLevel()+" этаж · "+floorTitle(floorLevel()):focus==="home"?"Пентхаус":focus==="entry"?"Главный вход":"Штаб-квартира ЦРУ";
@@ -386,7 +482,7 @@ function hud(){
  footer.classList.toggle("office-dock",inside&&!draft&&!mode);
  document.body.dataset.officeFloor=inside?String(floorLevel()):"";
  header.innerHTML='<div class="badge cia-badge">'+ciaBadge+'</div><div>'+button(isDemo()?"ДЕМО · Выйти":"Включить демо","demo-toggle","demo-switch")+'<h1>'+title+'</h1></div>'+
-  (inside?button("‹ Город","city"):focus==="home"?button("К ЦРУ","bureau"):button("Пентхаус","home"));
+  (inside?button("‹ Город","city"):focus==="home"?button("К ЦРУ","bureau"):button("Пентхаус","home"))+topProgressRow();
  if(!inside){
   footer.innerHTML='<p>'+(focus==="home"?"Главная башня · 5 этажей":"Нажмите на двери, чтобы войти в офис")+'</p><div class="actions">'+
    (focus==="home"?button("К штаб-квартире ЦРУ","bureau","primary"):
@@ -511,7 +607,7 @@ function pickCity(e){
  cast(e,cityCamera);
  const hit=ray.intersectObjects(site.pickMeshes,false)[0];
  if(hit){
-  if(site.isDoor(hit))changeScene(true,1);
+  if(site.isDoor(hit))enterFirstFloor();
   else selectCity("entry");
  }
 }
@@ -629,9 +725,10 @@ function panel(kind,title,content){
  if(!sheet.open)sheet.showModal();
 }
 function closeSheet(){
+ if(sheet.dataset.kind==="intro")rememberIntro();
  sheet.close();delete sheet.dataset.kind;doorLayoutKey="";updateCameraControls();invalidate();
 }
-sheet.addEventListener("close",()=>{if(!sheet.open)delete sheet.dataset.kind;doorLayoutKey="";updateCameraControls();invalidate();});
+sheet.addEventListener("close",()=>{if(sheet.dataset.kind==="intro")rememberIntro();if(!sheet.open)delete sheet.dataset.kind;doorLayoutKey="";updateCameraControls();invalidate();});
 sheet.addEventListener("pointerdown",e=>{if(e.target===sheet&&e.clientY<sheet.getBoundingClientRect().top)closeSheet();});
 const buildIcons={
  jobs:'<svg viewBox="0 0 42 32"><rect x="10" y="3" width="23" height="14" rx="3"/><path d="M22 17v4M3 22h36M7 23v6m28-6v6"/></svg>',
@@ -1063,15 +1160,8 @@ function coachPanel(){
 }
 const coachBack=()=>coachTrail?button("К плану подготовки","coach-plan","wallet-help")+button("Назад к делу","coach-back","wallet-help"):"";
 function staffLink(o,level){
- const n=o.floor||level,course=session.courseInfo(),grade=o.minTier===3?" · III":o.minTier===2?" · II+":"";
- const pool=(data.floors[n-1]?.layout||[]).filter(x=>P.catalog[x.type]?.role===o.role)
-  .sort((a,b)=>P.tier(b)-P.tier(a)||P.xp(b)-P.xp(a));
- if((o.minTier||1)>1&&pool.length)return button(roles[o.role]+" · "+n+" эт."+grade,"coach:"+n+"~"+o.role+"~"+o.minTier,"hire-link");
- const worker=pool.find(x=>!session.enrolled(n,x.id));
- if(worker)return button(roles[o.role]+" · "+n+" эт."+grade,"worker:"+n+"-"+worker.id,"hire-link");
- if(course?.floor===n&&P.catalog[course.worker.type]?.role===o.role)return button("Сейчас учится · "+n+" эт.","course:"+n+"-"+course.id,"hire-link");
- const type=Object.keys(P.catalog).find(type=>P.catalog[type].floor===n&&P.catalog[type].role===o.role);
- return button(roles[o.role]+" · "+n+" эт."+grade,type?"hire-needed:"+n+"~"+type:"hire-floor:"+n,"hire-link");
+ const p=staffProgressAction(o,level);
+ return button(p.label,p.target,"hire-link");
 }
 function readiness(file){
  const r=session.readiness(file);
@@ -1203,6 +1293,7 @@ function hub(tab=hubView){
   const h=session.headquarters();
   const agenda=session.campaignAgenda();
   body+=objectiveCard(agenda)+agendaRoute(agenda);
+  body+=button("Весь путь филиала","progress-guide","wallet-help");
   if(h.opened)body+='<div class="hq-goal-entry"><div><strong>Цели штаба</strong><small>'+
    (h.unlocked?h.done+' из '+h.goals.length+' выполнено':'После «Годового совета»')+'</small></div>'+
    button("Открыть цели","headquarters")+'</div>';
@@ -1420,7 +1511,20 @@ document.addEventListener("click",event=>{
  const [name,arg]=action.split(":");
  switch(name){
   case "floor":return changeScene(true,+arg||1);
-  case "door-entry":if(!inside&&focus!=="home")return changeScene(true,1);return;
+  case "door-entry":if(!inside&&focus!=="home")return enterFirstFloor();return;
+  case "progress-guide":return progressGuide();
+  case "progress-task":{
+   const file=C.resolveFile(arg);
+   if(!file||!["certification","preparation"].includes(file.kind))return;
+   if(!session.canStartCampaign(file))return hub("story");
+   return panel("progress-task",file.title,'<p>'+file.description+'</p>'+readiness(file)+button(file.kind==="certification"?"Начать проверку":"Взять поручение","operation:"+file.id,"primary"));
+  }
+  case "intro":return introPanel(+arg||0);
+  case "intro-skip":rememberIntro();return closeSheet();
+  case "intro-start":{
+   const start=introAuto;rememberIntro();
+   return start?hireFromPanel(1,"sysadmin"):progressGuide();
+  }
   case "camera-home":officePose=navigation.base();return applyOfficePose();
   case "cell":return pickFlat(+arg);
   case "case-floor":buildTrail=null;coachTrail=null;changeScene(true,+arg);return casesPanel();
