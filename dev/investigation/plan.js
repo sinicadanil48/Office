@@ -7,6 +7,8 @@
   lab_forensics:{title:"Цифровой эксперт",role:"forensics",floor:2,income:900,model:"security",price:36000},
   lab_mapper:{title:"Картограф",role:"mapper",floor:2,income:1050,model:"itdev",price:48000},
   lab_auditor:{title:"Аудитор улик",role:"auditor",floor:2,income:1200,model:"itsec",price:58000},
+  expert_materials:{title:"Эксперт по материалам",role:"materials",floor:3,income:1650,model:"itdev",price:74000},
+  expert_restore:{title:"Реставратор документов",role:"restore",floor:3,income:2050,model:"itsec",price:93000},
   lounge_sofa:{title:"Диван"},plant_palm:{title:"Пальма"}
  };
  const key="office.dev.investigation.47c5c9e.v1",door={x:1,z:5};
@@ -14,7 +16,7 @@
  const model=type=>catalog[type]?.model||type;
  const bounds=o=>baseBounds({...o,type:model(o.type)});
  const income=layout=>layout.reduce((sum,o)=>sum+(catalog[o.type]?.income||0),0);
- const FLOOR_COST=12,TERMINAL_COST=9,MAX_BUDGET=1e9;
+ const FLOOR_COST=12,TERMINAL_COST=9,EXPERT_COST=48,MAX_BUDGET=1e9;
  const plan=(layout,budget,serial,level=1)=>({layout,budget,serial,level});
  // The original floor is ten by eight half-cells. Never let BFS use the two
  // unused rows of the square office grid to route around blocked passages.
@@ -70,12 +72,23 @@
     {title:"Восстановление маршрута",options:[{id:"waypoint_map",role:"mapper",title:"Собрать маршрут на карте",seconds:5,quality:2},{id:"waypoint_archive",role:"analyst",title:"Сверить маршрут с архивом",seconds:8,quality:1}]},
     {title:"Сверка отметок",options:[{id:"waypoint_audit",role:"auditor",title:"Проверить реестр отметок",seconds:6,quality:2},{id:"waypoint_compare",role:"forensics",title:"Сравнить версии карты",seconds:9,quality:1}]}]}
   ];
-  const CASES=[...first,...second],byId=new Map(CASES.map(f=>[f.id,f])),time=n=>Number.isSafeInteger(n)&&n>=0&&n<=Number.MAX_SAFE_INTEGER-60000;
-  const payout=(file,q)=>({quality:q,reward:Math.round(file.reward*(1+(q-2)*.25)),reputation:q});
+  const third=[
+   {id:"sealed",level:3,title:"Печать на конверте",description:"Соберите заключение по муляжу архивного конверта. В деле участвуют отдел, лаборатория и экспертиза.",reward:74,stages:[
+    {title:"Проверка описи",options:[{id:"sealed_index",role:"search",floor:1,title:"Сверить опись отдела",seconds:7,quality:1},{id:"sealed_signoff",role:"lead",floor:1,title:"Перепроверить акты отдела",seconds:10,quality:2}]},
+    {title:"Сверка с лабораторией",options:[{id:"sealed_lab",role:"forensics",floor:2,title:"Поднять результаты лаборатории",seconds:8,quality:1},{id:"sealed_audit",role:"auditor",floor:2,title:"Проверить расхождения в журнале",seconds:11,quality:2}]},
+    {title:"Очная экспертиза",options:[{id:"sealed_material",role:"materials",floor:3,title:"Сравнить материалы конверта",seconds:7,quality:1},{id:"sealed_restore",role:"restore",floor:3,title:"Восстановить фрагмент маркировки",seconds:11,quality:2}]}]},
+   {id:"edition",level:3,title:"Утраченная страница",description:"Две версии вымышленного документа противоречат друг другу. Найдите недостающий фрагмент и соберите отчёт.",reward:105,stages:[
+    {title:"Восстановление",options:[{id:"edition_fiber",role:"materials",floor:3,title:"Сравнить образцы бумаги",seconds:8,quality:1},{id:"edition_restore",role:"restore",floor:3,title:"Восстановить страницу",seconds:13,quality:2}]},
+    {title:"Поиск исходного листа",options:[{id:"edition_copy",role:"analyst",floor:2,title:"Сверить архивные карточки",seconds:9,quality:1},{id:"edition_map",role:"mapper",floor:2,title:"Сопоставить схему хранения",seconds:12,quality:2}]},
+    {title:"Общее заключение",options:[{id:"edition_search",role:"search",floor:1,title:"Подтвердить результаты сверки",seconds:9,quality:1},{id:"edition_lead",role:"lead",floor:1,title:"Утвердить полное досье",seconds:13,quality:2}]}]}
+  ];
+  const CASES=[...first,...second,...third],byId=new Map(CASES.map(f=>[f.id,f])),time=n=>Number.isSafeInteger(n)&&n>=0&&n<=Number.MAX_SAFE_INTEGER-60000;
+  const payout=(file,q)=>({quality:q,reward:Math.round(file.reward*(1+(q-file.stages.length)*.25)),reputation:q});
   const duration=(opt,upgrades)=>Math.round(opt.seconds*1000*(upgrades.includes("terminal")?.85:1));
   const nextFile=(s,level)=>CASES.find(f=>f.level===level&&!s.completed.some(r=>r.id===f.id))||null;
   function available(s,level=1){
    const file=nextFile(s,level);
+   if(level===3&&!s.expertFloor)return null;
    return file?.id==="mirror"&&!s.upgrades?.includes("terminal")?null:file;
   }
   function normalizeState(input){
@@ -83,16 +96,18 @@
    let balance=0,reputation=0;
    for(const receipt of Array.isArray(input?.completed)?input.completed:[]){
     const file=byId.get(receipt?.id);
-    if(!file||nextFile({completed},file.level)!==file||!time(receipt.finishedAt)||receipt.finishedAt<(completed.at(-1)?.finishedAt??0)||![2,3,4].includes(receipt.quality))continue;
+    if(!file||file.level===3&&(input?.expertFloor!==true||input?.unlockedFloor!==true||!completed.some(r=>r.id==="waypoint"))||nextFile({completed},file.level)!==file||!time(receipt.finishedAt)||receipt.finishedAt<(completed.at(-1)?.finishedAt??0)||!Number.isInteger(receipt.quality)||receipt.quality<file.stages.length||receipt.quality>file.stages.length*2)continue;
     const earned=payout(file,receipt.quality);
     completed.push({id:file.id,finishedAt:receipt.finishedAt,...earned});balance+=earned.reward;reputation+=earned.reputation;
    }
    if(input?.upgrades?.includes?.("terminal")&&balance>=TERMINAL_COST){upgrades.push("terminal");balance-=TERMINAL_COST;}
    const unlockedFloor=input?.unlockedFloor===true&&completed.some(r=>byId.get(r.id).level===1)&&balance>=FLOOR_COST;
    if(unlockedFloor)balance-=FLOOR_COST;
+   const expertFloor=input?.expertFloor===true&&unlockedFloor&&completed.some(r=>r.id==="waypoint")&&balance>=EXPERT_COST;
+   if(expertFloor)balance-=EXPERT_COST;
    const pending=input?.active,file=byId.get(pending?.id);
    let active=null;
-   if(file&&(file.level===1||unlockedFloor)&&available({completed,upgrades},file.level)===file&&time(pending.startedAt)&&pending.startedAt>=(completed.at(-1)?.finishedAt??0)){
+   if(file&&(file.level===1||(file.level===2?unlockedFloor:expertFloor))&&available({completed,upgrades,expertFloor},file.level)===file&&time(pending.startedAt)&&pending.startedAt>=(completed.at(-1)?.finishedAt??0)){
     const steps=[];let earliest=pending.startedAt;
     for(const stage of file.stages){
      const step=pending.steps?.[steps.length],o=stage.options.find(x=>x.id===step?.optionId);
@@ -101,7 +116,7 @@
     }
     active={id:file.id,startedAt:pending.startedAt,steps};
    }
-   return {unlocked:true,balance,reputation,completed,active,upgrades,unlockedFloor};
+   return {unlocked:true,balance,reputation,completed,active,upgrades,unlockedFloor,...(expertFloor?{expertFloor}: {})};
   }
   function currentCase(input,now=Date.now()){
    const s=normalizeState(input),a=s.active;
@@ -110,7 +125,7 @@
    const last=options.at(-1),readyAt=last?a.steps.at(-1).assignedAt+duration(last,s.upgrades):a.startedAt;
    const running=now<readyAt,stage=file.stages[Math.min(running?Math.max(0,n-1):n,file.stages.length-1)];
    return {definition:file,phase:running?"running":n<file.stages.length?"choose":"ready",
-    stageTitle:stage.title,remainingMs:Math.max(0,readyAt-now),readyAt,activeTask:running?last:null,
+    stageTitle:stage.title,stageIndex:Math.min(running?Math.max(0,n-1):n,file.stages.length-1),remainingMs:Math.max(0,readyAt-now),readyAt,activeTask:running?last:null,
     options:stage.options.map(o=>({...o,durationMs:duration(o,s.upgrades)})),payout:payout(file,options.reduce((n,o)=>n+o.quality,0))};
   }
   const fail=state=>({ok:false,state});
@@ -145,6 +160,7 @@
   const source=raw===null?null:JSON.parse(raw);
   if(source&&!([1,2].includes(source.version)))throw Error("Invalid preview version");
   const level2={level:2,layout:[],serial:0};
+  const level3={level:3,layout:[],serial:0};
   let saved;
   if(source?.version===2)saved=source;
   else{
@@ -152,12 +168,13 @@
    if(!old?.unlocked||JSON.stringify(old)!==JSON.stringify(legacy.normalizeState(old)))throw Error("Invalid legacy receipts");
    saved={version:2,budget:first.budget,selected:1,floors:[{level:1,layout:first.layout,serial:first.serial},level2],cases:C.normalizeState(old),carry:0};
   }
+  if(Array.isArray(saved.floors)&&saved.floors.length===2&&!saved.cases?.expertFloor)saved={...saved,floors:[...saved.floors,level3]};
   function validate(s){
-   if(!Array.isArray(s.floors)||s.floors.length!==2||!Number.isSafeInteger(s.budget)||s.budget<0||s.budget>MAX_BUDGET||
-      !Number.isFinite(s.carry)||s.carry<0||s.carry>=1||![1,2].includes(s.selected)||s.selected===2&&!s.cases?.unlockedFloor||
+   if(!Array.isArray(s.floors)||s.floors.length!==3||!Number.isSafeInteger(s.budget)||s.budget<0||s.budget>MAX_BUDGET||
+      !Number.isFinite(s.carry)||s.carry<0||s.carry>=1||![1,2,3].includes(s.selected)||s.selected===2&&!s.cases?.unlockedFloor||s.selected===3&&!s.cases?.expertFloor||
       JSON.stringify(C.normalizeState(s.cases))!==JSON.stringify(s.cases))throw Error("Invalid preview");
    s.floors.forEach((f,i)=>{
-    if(!f||f.level!==i+1||!Array.isArray(f.layout)||!Number.isSafeInteger(f.serial)||f.serial<0||i===1&&!s.cases.unlockedFloor&&f.layout.length)throw Error("Invalid floor");
+    if(!f||f.level!==i+1||!Array.isArray(f.layout)||!Number.isSafeInteger(f.serial)||f.serial<0||(i===1&&!s.cases.unlockedFloor||i===2&&!s.cases.expertFloor)&&f.layout.length)throw Error("Invalid floor");
     const seen=[];
     for(const o of f.layout){
      if(!Number.isSafeInteger(o.id)||o.id<1||o.id>f.serial||seen.some(x=>x.id===o.id)||
@@ -171,7 +188,7 @@
   function show(next){
    saved=next;Object.assign(data,next);
    const f=next.floors[next.selected-1];
-   data.floor=plan(f.layout,next.budget,f.serial,f.level);data.floorUnlocked=next.cases.unlockedFloor?2:1;
+   data.floor=plan(f.layout,next.budget,f.serial,f.level);data.floorUnlocked=next.cases.expertFloor?3:next.cases.unlockedFloor?2:1;
   }
   function write(next,checkPlan=true){
    if(store&&store.getItem(key)!==raw)throw Error("Concurrent edit");
@@ -186,7 +203,7 @@
    const floors=data.floors.map(f=>f.level===level?{level,layout:floor.layout,serial:floor.serial}:f);
    write({...saved,budget:floor.budget,floors,cases:C.normalizeState(ledger)});return true;
   },selectFloor(level){
-   if(![1,2].includes(level)||level>data.floorUnlocked)return false;
+   if(![1,2,3].includes(level)||level>data.floorUnlocked)return false;
    if(level!==data.selected)write({...saved,selected:level},false);
    return true;
   },unlockFloor(){
@@ -194,6 +211,18 @@
    const cases=C.normalizeState({...data.cases,unlockedFloor:true});
    if(!cases.unlockedFloor)return false;
    write({...saved,cases},false);return true;
+  },unlockExpert(){
+   if(data.floorUnlocked!==2||data.cases.balance<EXPERT_COST||!data.cases.completed.some(r=>r.id==="waypoint"))return false;
+   const cases=C.normalizeState({...data.cases,expertFloor:true});
+   if(!cases.expertFloor)return false;
+   write({...saved,cases});return true;
+  },canAssign(option){
+   if(!option)return false;
+   // First-floor tutorial retains the starter team; real workstations staff all later cases.
+   const active=C.currentCase(data.cases).definition;
+   if(!active)return false;
+   if(active.level===1)return true;
+   return !!data.floors[(option.floor||active.level)-1]?.layout.some(o=>catalog[o.type]?.role===option.role);
   },accrue(seconds){
    if(!Number.isFinite(seconds)||seconds<=0)return 0;
    const rate=data.floors.reduce((sum,f)=>sum+income(f.layout),0);
@@ -204,5 +233,5 @@
    write({...saved,budget:data.budget+credit,carry:amount%1},false);return credit;
   }};
  }
- root.BranchPlan={catalog,grid,door,cost,initial,change,check,open,bounds,key,model,income,FLOOR_COST,TERMINAL_COST,get caseEngine(){return caseEngine;}};
+ root.BranchPlan={catalog,grid,door,cost,initial,change,check,open,bounds,key,model,income,FLOOR_COST,TERMINAL_COST,EXPERT_COST,get caseEngine(){return caseEngine;}};
 })(globalThis);

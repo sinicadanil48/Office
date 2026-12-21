@@ -190,3 +190,68 @@ test("Laboratory uses a separate shell and both new rigs move from the elevator 
   worker.step(.1,false);assert.notDeepEqual(arms.map(arm=>arm.rotation.x),pose);assert.ok(position.distanceTo(worker.group.position)<1e-8);
  }
 });
+test("Private v3 saves migrate; expertise requires the lab dossier, charges only points once and persists three floors",()=>{
+ const db=new Map(),storage={getItem:k=>db.get(k)??null,setItem:(k,v)=>db.set(k,v)};
+ const s=P.open(storage,cases),C=P.caseEngine;
+ const legacy={version:2,selected:2,budget:420000,carry:.25,floors:[
+  {level:1,layout:[{...buy("security",1,1),id:1}],serial:1},
+  {level:2,layout:[{...buy("lab_forensics",1,1),id:1}],serial:1}
+ ],cases:C.normalizeState({unlockedFloor:true,completed:["cargo","signal","mirror"].map((id,i)=>({id,finishedAt:i+1,quality:2})),upgrades:["terminal"]})};
+ db.set(P.key,JSON.stringify(legacy));
+ const v=P.open(storage,cases);
+ assert.equal(v.data.selected,2);assert.equal(v.data.budget,420000);assert.equal(v.data.carry,.25);
+ assert.equal(v.data.floors[0].layout.length,1);assert.equal(v.data.floors[1].layout.length,1);assert.equal(v.data.floors[2].layout.length,0);
+ assert.equal(v.data.floorUnlocked,2);assert.equal(v.unlockExpert(),false);assert.equal(v.selectFloor(3),false);
+ const unlocked=C.normalizeState({...legacy.cases,completed:[...legacy.cases.completed,{id:"waypoint",finishedAt:4,quality:2}]});
+ assert.equal(C.available(unlocked,3),null);assert.equal(C.startCase(unlocked,"sealed",5,3).ok,false);
+ v.save(v.data.floor,unlocked);
+ const points=v.data.cases.balance;
+ assert.ok(v.unlockExpert());assert.equal(v.unlockExpert(),false);assert.equal(v.data.cases.balance,points-P.EXPERT_COST);
+ assert.equal(v.data.budget,420000);assert.ok(v.selectFloor(3));
+ assert.equal(P.change(v.data.floor,buy("lab_forensics",1,1)),null);
+ const extra=P.change(v.data.floor,buy("expert_materials",1,1));
+ assert.ok(extra);v.save(extra);
+ assert.equal(v.data.budget,346000);
+ const w=P.open(storage,cases);
+ assert.equal(w.data.floorUnlocked,3);assert.equal(w.data.selected,3);assert.equal(w.data.floor.layout[0].type,"expert_materials");
+ const before=w.data.budget;
+ assert.equal(w.accrue(1),3050);assert.equal(w.data.budget,before+3050);
+ let clock=Date.now();
+ const start=C.startCase(w.data.cases,"sealed",clock,3);assert.ok(start.ok);
+ w.save(w.data.floor,start.state);
+ for(const [idx,id] of ["sealed_index","sealed_lab","sealed_material"].entries()){
+  const phase=C.currentCase(w.data.cases,clock);
+  assert.equal(phase.stageIndex,idx);
+  assert.ok(w.canAssign(phase.options[0]));assert.ok(!w.canAssign(phase.options[1]));
+  const step=C.assignTask(w.data.cases,id,clock);assert.ok(step.ok);
+  w.save(w.data.floor,step.state);
+  clock=C.currentCase(w.data.cases,clock).readyAt;
+ }
+ assert.equal(C.collectCase(w.data.cases,clock-1).ok,false);
+ const result=C.collectCase(w.data.cases,clock);assert.ok(result.ok);assert.equal(result.receipt.reward,74);
+ w.save(w.data.floor,result.state);
+ assert.equal(C.collectCase(w.data.cases,clock).ok,false);
+ const again=P.open(storage,cases);
+ assert.equal(again.data.cases.balance,points-P.EXPERT_COST+74);
+ assert.equal(C.available(again.data.cases,3).id,"edition");
+ assert.equal(again.data.budget,before+3050);
+ assert.ok(s.data.floorUnlocked===1);
+});
+test("Expertise has a distinct shell, accessible stations, and work animations for both roles",()=>{
+ const room=BranchRoom.create(T,{atmosphere:()=>({}),contacts(){}});
+ const shell=room.scene.getObjectByName("Expertise shell · archive and internal elevator"),lab=room.scene.getObjectByName("Laboratory shell · internal elevator");
+ assert.ok(!shell.visible);
+ room.rebuild([],null,3);assert.ok(shell.visible&&!lab.visible);
+ assert.notEqual(shell.geometry.attributes.position.count,lab.geometry.attributes.position.count);
+ assert.ok(shell.geometry.attributes.position.array.every(Number.isFinite));
+ for(const [type,role,rate] of [["expert_materials","materials",1650],["expert_restore","restore",2050]]){
+  const plan=P.change({...P.initial(),level:3},buy(type,2,1));
+  assert.ok(plan);assert.equal(P.income(plan.layout),rate);
+  room.rebuild(plan.layout,1,3);
+  const w=room.workers[0],entry=w.group.position.clone();
+  assert.equal(w.group.name,role);w.step(.1,false);assert.ok(entry.distanceTo(w.group.position)>.12);
+  for(let i=0;i<80;i++)w.step(.1,false);
+  const arm=w.group.getObjectByName("Sleeve"),pose=arm.rotation.x,position=w.group.position.clone();
+  w.step(.11,false);assert.notEqual(arm.rotation.x,pose);assert.ok(position.distanceTo(w.group.position)<1e-8);
+ }
+});

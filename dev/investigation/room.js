@@ -9,7 +9,7 @@
   return {x:b.x*2+b.w-5,z:b.y*2+b.h-4,yaw:o.rot*turn};
  }
  function fixture(T,o){
-  const p=parts(T),B=p.box,type=o.type,lead=type==="ceo",field=type==="security",lab=type.startsWith("lab_"),forensics=type==="lab_forensics",mapper=type==="lab_mapper",audit=type==="lab_auditor";
+  const p=parts(T),B=p.box,type=o.type,lead=type==="ceo",field=type==="security",lab=type.startsWith("lab_"),forensics=type==="lab_forensics",mapper=type==="lab_mapper",audit=type==="lab_auditor",materials=type==="expert_materials",restore=type==="expert_restore";
   if(type==="plant_palm"){
    p.cone(0,.256,0,.303,.216,.508,0xbd7449);
    p.rod(0,.472,0,.312,.093,brass);
@@ -40,7 +40,7 @@
     }
    }
   }else{
-   const top=lab?0x527278:lead?0xae6039:field?0xb89470:0x53758a,trim=mapper?0xe9a960:audit?0x8dd3ff:forensics?0xbfa6ff:lead?brass:field?blue:mint;
+   const top=materials?0x486873:restore?0x9c663a:lab?0x527278:lead?0xae6039:field?0xb89470:0x53758a,trim=materials?0x8fe7ee:restore?0xffcc88:mapper?0xe9a960:audit?0x8dd3ff:forensics?0xbfa6ff:lead?brass:field?blue:mint;
    for(const s of [-1,1])B(s*.77,.452,-.29,.197,.9,.84,lead?0x6b3929:ink);
    B(0,.926,-.287,1.855,.121,1.057,top);
    B(0,.849,.211,1.79,.041,.039,trim);
@@ -56,7 +56,7 @@
     }
     for(let i=0;i<3;i++)B(.574,1.035+i*.071,-.339,.462,.065,.451,[blue,paper,brass][i],i*.16);
    }else{
-    for(const s of mapper?[]:lead||forensics||audit?[0]:[-1,1]){
+    for(const s of mapper||materials||restore?[]:lead||forensics||audit?[0]:[-1,1]){
      const x=s*.421;
      B(x,1.21,-.521,.076,.493,.083,ink);
      B(x,1.462,-.5,.79,.517,.097,ink);
@@ -81,6 +81,27 @@
      B(.674,1.082,.215,.105,.037,.019,0x69edcc);
      for(const z of [-.25,-.05,.15])B(-.606,1.034,z,.397,.077,.155,0xc0ccd6);
     }
+    if(materials){
+     B(-.40,1.04,-.30,.67,.085,.42,0x203644);
+     B(-.60,1.32,-.44,.115,.50,.135,0xb4dae0);
+     p.beam([-.60,1.48,-.44],[-.26,1.48,-.26],.10,.10,0x96bac3);
+     p.rod(-.28,1.37,-.27,.106,.19,ink);
+     p.rod(-.28,1.267,-.27,.076,.065,0xa4eff7);
+     for(const [i,c] of [0xffffff,0xaaa88e,0xb27256].entries()){
+      const x=.25+i*.244;B(x,1.034,-.22,.195,.055,.37,0x283942);
+      B(x,1.073,-.23,.158,.024,.30,c);
+     }
+    }
+    if(restore){
+     B(-.20,1.033,-.18,1.15,.048,.59,0x476253);
+     B(-.235,1.064,-.19,.57,.014,.39,0xe9d5a5,-.15);
+     for(let i=0;i<5;i++)B(-.23,1.075,-.30+i*.056,.40,.003,.012,0x766e5a,-.15);
+     B(.62,1.07,-.39,.38,.07,.27,0x503b32);
+     p.beam([.62,1.07,-.39],[.65,1.53,-.42],.047,.047,0xe9a75b);
+     p.beam([.65,1.53,-.42],[.34,1.52,-.30],.048,.048,0xe9a75b);
+     B(.28,1.49,-.29,.37,.09,.19,0xe9a75b);
+     B(.28,1.437,-.29,.29,.015,.14,0xffe6b2);
+    }
     if(lead){
      p.rod(.69,1.024,-.345,.159,.059,brass);
      p.rod(.69,1.272,-.345,.041,.447,brass);
@@ -95,8 +116,8 @@
  }
  function employee(T,o,path){
   const group=new T.Group(),at=location(o),role=catalog[o.type].role;
-  const tech=role==="analyst",lead=role==="lead",forensic=role==="forensics",mapper=role==="mapper",audit=role==="auditor",lab=o.type.startsWith("lab_"),side=lead?-1:1;
-  const jacket=mapper?0x965229:audit?0x207680:forensic?0x594279:lab?0xb4c7cd:tech?0x197379:lead?0x343354:0x315891,skin=tech?0xc98763:lead?0xe5b586:0xae6747;
+  const tech=role==="analyst",lead=role==="lead",forensic=role==="forensics",mapper=role==="mapper",audit=role==="auditor",materials=role==="materials",restore=role==="restore",lab=o.type.startsWith("lab_"),side=lead?-1:1;
+  const jacket=materials?0x59748b:restore?0xa36939:mapper?0x965229:audit?0x207680:forensic?0x594279:lab?0xb4c7cd:tech?0x197379:lead?0x343354:0x315891,skin=tech?0xc98763:lead?0xe5b586:0xae6747;
   function joint(name,x,y,z,draw){
    const p=parts(T);draw(p.box,p);
    const m=p.mesh(name);m.position.set(x,y,z);group.add(m);return m;
@@ -117,7 +138,9 @@
     B(s*.096,.171,.2,.056,.052,.029,ink);
     if(tech)B(s*.212,.189,.011,.084,.211,.147,ink);
    }
-   if(mapper){B(0,.465,-.02,.424,.093,.37,0x704024);B(.14,.418,.105,.17,.073,.19,0xe9a960);}
+   if(materials){B(0,.191,.214,.39,.084,.06,0x8de4e4);B(-.18,.169,.207,.072,.088,.07,0x476778);}
+   else if(restore){B(0,.379,-.043,.417,.14,.366,0x70422b);B(.136,.161,.218,.153,.045,.041,0xcac9a7);}
+   else if(mapper){B(0,.465,-.02,.424,.093,.37,0x704024);B(.14,.418,.105,.17,.073,.19,0xe9a960);}
    else if(audit){B(0,.184,.21,.33,.079,.065,0x193951);B(0,.339,-.024,.37,.11,.34,0x714b3e);}
    else if(tech||forensic)B(0,.461,-.008,.46,.063,.102,ink);
    else if(!lead){
@@ -159,7 +182,7 @@
    head.rotation.x=walk?0:rest?-.08:.204+Math.cos(clock*3+phase)*.08;
    for(const {s,leg,arm} of limbs){
     leg.rotation.x=walk?s*stride*.504:0;
-    arm.rotation.x=walk?-s*stride*.41:rest?-.16:mapper?-1.40+s*Math.sin(clock*2.7+phase)*.32:audit?s===1?-.7+Math.sin(clock*4+phase)*.38:-1.19:forensic?-.94+s*Math.sin(clock*3.4+phase)*.33:-1.32+s*Math.sin(clock*(tech?11:5)+phase)*.128;
+    arm.rotation.x=walk?-s*stride*.41:rest?-.16:materials?-1.08+Math.sin(clock*3.1+phase+s)*.21:restore?-1.31+Math.sin(clock*4.8+phase+s)*.18:mapper?-1.40+s*Math.sin(clock*2.7+phase)*.32:audit?s===1?-.7+Math.sin(clock*4+phase)*.38:-1.19:forensic?-.94+s*Math.sin(clock*3.4+phase)*.33:-1.32+s*Math.sin(clock*(tech?11:5)+phase)*.128;
    }
   }
   step(0,false);
@@ -209,6 +232,41 @@
   }
   return p.mesh("Laboratory shell · internal elevator");
  }
+ function expertise(T,tile){
+  const p=parts(T,true),B=p.box;
+  B(0,.08,0,10,.16,8,0x423930);
+  for(let z=0;z<8;z++)for(let x=0;x<10;x++)
+   tile(p,x-4.5,.165,z-3.5,.965,.965,[0x826957,0x806253,0x8a6c58][(3*x+z+x*z)%3]);
+  for(const z of [-3.24,3.54])tile(p,0,.170,z,9.16,.037,0xe4b073);
+  B(0,1.52,-3.85,10,2.7,.24,0x463c3b);
+  B(-4.86,1.52,0,.28,2.7,8,0x55453d);
+  B(0,2.93,-3.84,10,.16,.29,0xa17e60);
+  B(-4.85,2.93,0,.29,.16,8,0xa17e60);
+  for(const x of [-3.76,-1.89,0,1.89,3.76]){
+   B(x,1.67,-3.69,1.75,2.22,.10,0x725440);
+   B(x,1.74,-3.62,1.53,1.60,.05,0x33474b);
+   for(const y of [1.01,1.59,2.17]){
+    B(x,y,-3.55,1.52,.045,.08,0xcea16a);
+    for(let i=0;i<4;i++){const bx=x-.52+.34*i;B(bx,y+.16,-3.567,.23,.265,.043,i%2?0xa68b70:0x817e70);B(bx,y+.185,-3.541,.15,.037,.006,0xdac6a0);}
+   }
+   B(x,2.61,-3.6,1.3,.063,.17,0xf1ba75);
+  }
+  for(const z of [-2.7,-1.42,-.15,3.12]){
+   B(-4.68,1.55,z,.10,2.22,.88,0x754f37);
+   for(const y of [.7,1.28,1.86,2.4])B(-4.614,y,z,.030,.04,.74,0xa4784f);
+  }
+  B(-4.68,1.24,1.5,.175,2.16,1.77,0x483a35);
+  for(const sign of [-1,1]){
+   B(-4.586,1.226,1.5+sign*.363,.064,1.96,.687,sign>0?0x8c8274:0x9b8e7c);
+   B(-4.52,1.24,1.5+sign*.79,.10,2.08,.09,0xd9b080);
+  }
+  B(-4.52,.23,1.5,.16,.09,1.75,0xb5987a);
+  B(-4.52,2.31,1.5,.10,.15,1.68,0xd9b080);
+  B(-4.53,2.50,1.50,.09,.145,.57,0x344447);
+  B(-4.48,2.50,1.50,.015,.038,.31,0xffd29b);
+  tile(p,-4.08,.170,1.5,.66,1.56,0xaa8765);
+  return p.mesh("Expertise shell · archive and internal elevator");
+ }
  function create(T,light){
   const scene=new T.Scene(),p=parts(T,true);
   const sx=.955,sz=.945,ox=5*(1-sx),oz=4*(1-sz);
@@ -216,7 +274,8 @@
   shell(p,(...args)=>tile(p,...args));
   const firstShell=p.mesh("Ground-floor lobby");
   const secondShell=laboratory(T,tile);secondShell.visible=false;
-  scene.add(firstShell,secondShell);
+  const thirdShell=expertise(T,tile);thirdShell.visible=false;
+  scene.add(firstShell,secondShell,thirdShell);
   const a=light.atmosphere(0,false);
   scene.add(new T.AmbientLight(a.ambient,a.ambientI),new T.HemisphereLight(0xdde9f5,0x35414b,.58));
   for(const [color,strength,x,y,z] of [[a.key,a.keyI,-9,18,11],[a.fill,a.fillI,12,9,-10]]){
@@ -241,7 +300,7 @@
    group.clear();
   }
   function rebuild(layout,arrival,level=1){
-   firstShell.visible=level===1;secondShell.visible=level===2;clear(items);workers.length=0;
+   firstShell.visible=level===1;secondShell.visible=level===2;thirdShell.visible=level===3;clear(items);workers.length=0;
    const g=grid(layout);
    light.contacts(T,items,layout.map(o=>{
     const b=bounds(o);return {x:2*b.x-5,y:2*b.y-4,w:b.w*2,h:b.h*2,elevation:.171};
