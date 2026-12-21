@@ -69,7 +69,15 @@ const ciaBadge='<svg viewBox="0 0 42 42" aria-label="Эмблема ЦРУ" role
 const pointIcon='<i class="wallet-icon points" aria-hidden="true">◆</i>';
 function refreshBudget(){
  document.querySelectorAll("[data-branch-budget]").forEach(el=>{el.textContent=isDemo()?"Бесплатно":money(buildBudget())+" ₽";});
- if(sheet.open&&sheet.dataset.kind==="shop")for(const el of sheet.querySelectorAll("[data-price]"))el.disabled=Number(el.dataset.price)>buildBudget();
+ if(sheet.open&&sheet.dataset.kind==="shop"){
+  const quote=sheet.querySelector("[data-build-forecast]");
+  if(quote){
+   const line=budgetLine(Number(quote.dataset.buildForecast));
+   if(quote.textContent!==line)quote.textContent=line;
+   quote.hidden=!line;
+  }
+  for(const el of sheet.querySelectorAll("[data-price]"))el.disabled=Number(el.dataset.price)>buildBudget();
+ }
  if(sheet.open&&sheet.dataset.kind==="worker")for(const el of sheet.querySelectorAll("[data-promotion-price]"))el.disabled=Number(el.dataset.promotionPrice)>buildBudget();
 }
 function pay(){
@@ -416,6 +424,15 @@ const buildIcons={
  utility:'<svg viewBox="0 0 42 32"><rect x="10" y="3" width="22" height="26" rx="3"/><path d="M13 11h16m-16 7h16m-14-12h2m-2 17h2"/></svg>',
  comfort:'<svg viewBox="0 0 42 32"><path d="M10 19V9c0-2 2-4 4-4h14c2 0 4 2 4 4v10M6 22v-6a3 3 0 0 1 6 0v3h18v-3a3 3 0 0 1 6 0v6H6zm2 0v5m26-5v5"/></svg>'
 };
+function compactTime(seconds){
+ return seconds<60?seconds+" с":seconds<3600?Math.floor(seconds/60)+" мин"+(seconds%60?" "+seconds%60+" с":""):
+  Math.floor(seconds/3600)+" ч"+(Math.floor(seconds%3600/60)?" "+Math.floor(seconds%3600/60)+" мин":"");
+}
+function budgetLine(price){
+ const q=P.cashForecast(price,buildBudget(),payroll());
+ if(!q.missing)return "";
+ return "Не хватает "+money(q.missing)+" ₽ · "+(q.seconds===null?"сначала поставь рабочий стол":"≈ "+compactTime(q.seconds)+" при текущем доходе");
+}
 function shop(category=buildCategory,needed=""){
  const {layout,budget,level}=data.floor;
  const categories={jobs:"Команда",utility:"Техника",comfort:"Уют"};
@@ -425,16 +442,21 @@ function shop(category=buildCategory,needed=""){
  buildCategory=category;
  const existing=entries.filter(([type,item])=>kind(type,item)===category);
  const tabs=Object.entries(categories).map(([id,label])=>'<button data-action="category:'+id+'" aria-pressed="'+(id===category)+'">'+label+'</button>').join("");
+ const target=existing.find(([type])=>type===needed)||[...existing].sort(([a],[b])=>P.cost(layout,a)-P.cost(layout,b))[0];
+ const estimate=!isDemo()&&target?P.cost(layout,target[0]):0;
+ const quote=budgetLine(estimate);
  const cards=existing.map(([type,item],i)=>{
   const price=isDemo()?0:P.cost(layout,type),b=P.bounds({type});
   return '<button class="build-card'+(needed===type?' build-recommended':'')+'" data-action="buy:'+type+'" data-price="'+price+'" '+(price>budget?"disabled":"")+'>'+
    '<span class="build-thumb tone-'+i+'">'+buildIcons[category]+'<small>'+b.w*2+'×'+b.h*2+'</small></span>'+
    '<strong>'+item.title+'</strong><span class="build-price">'+(isDemo()?"Бесплатно":money(price)+' ₽')+'</span>'+
-   (item.income?'<em>+'+money(item.income)+' ₽/с</em>':'<em>Для бонуса планировки</em>')+'</button>';
+   (item.income?'<em>+'+money(item.income)+' ₽/с'+(!isDemo()?' · ≈ '+compactTime(P.payback(price,item.income)):'')+'</em>':'<em>Для бонуса планировки</em>')+'</button>';
  }).join("");
  panel("shop",'Строить <small>ЭТАЖ '+level+'</small>','<div class="build-tabs" aria-label="Категории строительства">'+tabs+'</div>'+
  '<div class="build-rail" aria-label="Объекты строительства">'+cards+'</div>'+(needed&&P.catalog[needed]?'<p class="build-need">Для дела: '+P.catalog[needed].title+'</p>':'')+'<div class="build-hint">'+rubleIcon+
  '<strong data-branch-budget>'+(isDemo()?'Бесплатно':money(budget)+' ₽')+'</strong><span>'+(category==="jobs"?"Стол сразу добавляет сотрудника":"Платите из строительного бюджета")+'</span></div>'+(category==="jobs"?"":button("Как работают бонусы","layout:"+level,"wallet-help"))+
+ (!isDemo()&&target?'<p class="build-forecast" data-build-forecast="'+estimate+'" '+(!quote?"hidden":"")+'>'+quote+'</p>':"")+
+ (!isDemo()&&category==="jobs"?'<p class="build-payback-note">В карточках указана окупаемость по базовому доходу, без бонусов.</p>':"")+
  (session.canFurnishSample()?'<div class="build-sample">'+button("Обставить по примеру","sample","wallet-help")+'</div>':""));
 }
 function upgradesPanel(){
@@ -602,10 +624,13 @@ function workerPanel(level,id){
  '<div class="career-metrics"><span><small>Базовый доход</small><strong>'+money(P.payroll(o))+' ₽/с</strong></span>'+
  '<span><small>Скорость этапов</small><strong>'+(grade.speed===100?'Базовая':'−'+(100-grade.speed)+'% времени')+'</strong></span></div>';
  if(next){
+  const gain=P.nextPay(data.floors[level-1].layout,data.cases,id);
+  const returns=P.payback(price,gain);
+  if(gain>0)body+='<p class="upgrade-forecast">Следующий уровень: <strong>+'+money(gain)+' ₽/с</strong> к доходу'+
+   (!isDemo()&&returns!==null?' · окупится за ≈ '+compactTime(returns)+' при текущих бонусах.':'.')+'</p>';
   const label=deployed?"После закрытия дела":onCourse?"После обучения":isDemo()?"Повысить бесплатно":"Повысить за "+money(price)+" ₽";
-  const delta=Math.round(P.catalog[o.type].income*next.income/100)-P.payroll(o);
   body+='<div class="career-progress"><small>До уровня '+next.label+'</small><progress max="'+next.xp+'" value="'+Math.min(next.xp,exp)+'"></progress>'+
-   '<p>'+exp+' / '+next.xp+' опыта · +'+delta+' ₽/с · −'+(100-next.speed)+'% к базовому времени этапа</p></div>'+
+   '<p>'+exp+' / '+next.xp+' опыта · −'+(100-next.speed)+'% к базовому времени этапа</p></div>'+
    '<button class="primary" data-action="promote:'+level+'-'+id+'" '+(!isDemo()&&!deployed&&!onCourse&&exp>=next.xp?' data-promotion-price="'+price+'" ':'')+(deployed||onCourse||!isDemo()&&(exp<next.xp||buildBudget()<price)?" disabled":"")+'>'+label+'</button>';
  }else body+='<p>Высшая квалификация. Накоплено опыта: '+exp+'.</p>';
  if(onCourse)body+=button("Посмотреть обучение","course","wallet-help");

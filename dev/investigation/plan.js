@@ -77,8 +77,20 @@
   layoutCache.set(layout,result);return result;
  }
  const baseFactor=ledger=>(ledger?.upgrades?.includes("logistics")?115:100)*(100+distinction(ledger).bonus)*(ledger?.upgrades?.includes("commissions")?115:100);
+ function cashForecast(price,budget,rate){
+  const missing=Math.max(0,price-budget);
+  return {missing,seconds:missing?rate>0?Math.ceil(missing/rate):null:0};
+ }
+ const payback=(price,gain)=>gain>0?Math.ceil(price/gain):null;
  const baseIncome=(layout,ledger)=>Math.round(income(layout)*baseFactor(ledger)/1000000);
  const adjustedIncome=(layout,ledger)=>Math.round(income(layout)*baseFactor(ledger)*(100+layoutBonus(layout).bonus)/100000000);
+ function nextPay(layout,ledger,id){
+  const worker=layout.find(o=>o.id===id&&catalog[o.type]?.role);
+  if(!worker||tier(worker)>=3)return null;
+  const before=adjustedIncome(layout,ledger);
+  const after=adjustedIncome(layout.map(o=>o===worker?{...o,career:{tier:tier(o)+1,xp:xp(o)}}:o),ledger);
+  return after-before;
+ }
  function incomeDetails(layout,ledger){
   const base=layout.reduce((sum,o)=>sum+(catalog[o.type]?.income||0),0),staff=income(layout);
   const logistics=ledger?.upgrades?.includes("logistics")?15:0;
@@ -686,5 +698,5 @@
    write({...saved,budget:data.budget+credit,carry:amount%1},false);return credit;
   }};
  }
- root.BranchPlan={catalog,grid,door,cost,initial,change,check,open,bounds,key,demoKey,model,income,payroll,grades,tier,xp,promotionCost,nameFor,tuition,COURSE_MS,COURSE_XP,incomeDetails,baseIncome,adjustedIncome,layoutBonus,distinction,upgradesCatalog,FLOORS,FLOOR_COST,TERMINAL_COST,EXPERT_COST,expansionCosts,floorRequirement,get caseEngine(){return caseEngine;}};
+ root.BranchPlan={catalog,grid,door,cost,initial,change,check,open,bounds,key,demoKey,model,income,payroll,grades,tier,xp,promotionCost,nameFor,tuition,COURSE_MS,COURSE_XP,cashForecast,payback,nextPay,incomeDetails,baseIncome,adjustedIncome,layoutBonus,distinction,upgradesCatalog,FLOORS,FLOOR_COST,TERMINAL_COST,EXPERT_COST,expansionCosts,floorRequirement,get caseEngine(){return caseEngine;}};
 })(globalThis);

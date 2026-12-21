@@ -456,7 +456,7 @@ test("A fresh regular save follows the next step from first hire through all flo
  const store={getItem:k=>host.get(k)??null,setItem:(k,v)=>{assert.equal(k,P.key);host.set(k,v);}};
  let s=P.open(store,cases),C=s.caseEngine,t=Date.UTC(2026,11,21,12);
  const pick=()=>s.nextObjective(t);
- const elapsed={cases:0,waiting:0},completed=[];
+ const elapsed={cases:0,waiting:0},completed=[],openAt={};
  function hire(o,level){
   const floor=o.floor||level;
   const type=Object.keys(P.catalog).find(type=>P.catalog[type].floor===floor&&P.catalog[type].role===o.role);
@@ -486,7 +486,7 @@ test("A fresh regular save follows the next step from first hire through all flo
    assert.equal(s.collect(t).ok,false);
    const elapsedMs=C.currentCase(s.data.cases,t).remainingMs;
    t+=elapsedMs;elapsed.cases+=elapsedMs/1000;
-   assert.ok(s.accrue(Math.min(2,elapsedMs/1000)));
+   for(let left=elapsedMs/1000;left>1e-10;left-=2)assert.ok(s.accrue(Math.min(2,left)));
   }
   const collected=s.collect(t);
   assert.ok(collected.ok,file.id);
@@ -508,10 +508,12 @@ test("A fresh regular save follows the next step from first hire through all flo
    const balance=s.data.cases.balance;
    assert.ok(o.kind==="floor2"?s.unlockFloor():s.unlockExpert());
    assert.equal(s.data.cases.balance,balance-o.cost);
+   openAt[o.floor]=elapsed.cases+elapsed.waiting;
   }else if(o.kind==="expansion"){
    const balance=s.data.cases.balance;
    assert.ok(s.unlockExpansion(o.floor));assert.equal(s.unlockExpansion(o.floor),false);
    assert.equal(s.data.cases.balance,balance-o.cost);
+   openAt[o.floor]=elapsed.cases+elapsed.waiting;
   }else if(o.kind==="terminal"){
    const result=C.purchaseUpgrade(s.data.cases,"terminal");
    assert.ok(result.ok);
@@ -524,7 +526,8 @@ test("A fresh regular save follows the next step from first hire through all flo
  assert.equal(P.distinction(s.data.cases).n,3);
  assert.equal(P.distinction(s.data.cases).bonus,13);
  assert.equal(C.expertEnabled(s.data.cases),true);
- assert.ok(elapsed.cases<720&&elapsed.waiting<220);
+ assert.ok(openAt[5]>0&&openAt[5]<270,"first opening of floor 5 in simulated active time");
+ assert.equal(elapsed.waiting,0,"minimum viable team never waits just for money");
  assert.equal(host.get("player"),"production-untouched");
  assert.equal(host.has(P.demoKey),false);
 });
@@ -1159,4 +1162,24 @@ test("Roster and assignment suggestions respect training, qualifications, and ex
  assert.ok(s.collect(t+5).ok);
  assert.deepEqual(s.roster()[4].counts,{free:3,case:0,training:0});
  assert.equal(db.has(P.key),false);
+});
+
+
+test("Cash and promotion estimates use actual floor rates, not a fictional reward",()=>{
+ const s=P.open(null,cases,true),C=s.caseEngine,t=Date.UTC(2026,11,21);
+ assert.deepEqual(P.cashForecast(125000,100000,1000),{missing:25000,seconds:25});
+ assert.deepEqual(P.cashForecast(125000,100001,1000),{missing:24999,seconds:25});
+ assert.deepEqual(P.cashForecast(125000,0,0),{missing:125000,seconds:null});
+ assert.deepEqual(P.cashForecast(125000,125000,0),{missing:0,seconds:0});
+ assert.equal(P.payback(125000,2400),53);
+ assert.equal(P.payback(220000,0),null);
+ assert.ok(s.selectFloor(4));assert.ok(s.furnishSample());
+ const add=C.purchaseUpgrade(s.data.cases,"logistics",t);assert.ok(add.ok);
+ assert.ok(s.save(s.data.floor,add.state));
+ const rate=()=>P.adjustedIncome(s.data.floor.layout,s.data.cases);
+ const before=rate(),predicted=P.nextPay(s.data.floor.layout,s.data.cases,1);
+ assert.ok(predicted>0);
+ assert.ok(s.promote(4,1));assert.equal(rate()-before,predicted);
+ assert.ok(s.promote(4,1));assert.equal(P.nextPay(s.data.floor.layout,s.data.cases,1),null);
+ assert.equal(P.nextPay(s.data.floor.layout,s.data.cases,3),null);
 });
