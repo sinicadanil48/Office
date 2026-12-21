@@ -45,3 +45,24 @@ including saves made mid-case. Array order and all normalized ledger values must
 Serialize heartbeat and game mutations in the client transport. Report success only after the storage transaction commits.
 Use the view's free-starter location to display a zero refund for that item. If the response is lost, retry the same request
 ID and revision, not a new sale or purchase. The server sends current state after a non-mutating replay.
+
+## Stage B: isolated PostgreSQL persistence (implemented and tested locally)
+
+`staging/branch-v2.sql` intentionally lives **outside** the production migration directory. It starts off, admits only
+active allowlisted profiles with a previously paid legacy branch, and never changes the legacy ledger or main wallet.
+The player record and request receipt commit in a single transaction; Postgres serializes first write and later CAS
+updates per owner. The database enforces the rollout gate again on write, so a pause between read and commit wins. A deliberate full host reset removes the legacy admission and its v2 progress/receipts; toggling the rollout gate or tester flag preserves them.
+The public SQL RPC names are granted only to the backend service role, which cannot directly read the underlying tables.
+No server-side endpoint is deployed by this step.
+
+`release-store.cjs` links the reducer and the two trusted RPC calls. It doesn't authenticate Telegram; the next stage
+must supply a verified owner from the existing host, never from the browser command. A lost response can be replayed via
+the durable SQL receipt after the in-record recent list rolls over. This pilot schema intentionally retains receipts;
+define retention/volume limits before a wide rollout.
+
+`node --test tests/investigation-release-store.test.js` runs the actual PostgreSQL schema in a local PGlite instance
+with stand-in host admission rows. It verifies two profiles, concurrent devices, exact wallet preservation, gated pause
+and reopen, old retries, and rollback when receipt storage fails. No credentials or production database are used.
+The staging transport returns a new admission ID after a full host reset. State-changing commands must echo the
+ID from their displayed state; never silently replace it on retry. A queued command from a prior admission cannot
+edit the newly reset game even if its revision number happens to match.

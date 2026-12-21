@@ -166,6 +166,11 @@ function createReleaseRules(P,legacy){
    recent:[...record.recent.slice(1-RECENT_LIMIT),{requestId:c.requestId,signature}],game:snapshot(s,now)};
   return {ok:true,replayed:false,commit,view:view(commit,now)};
  }
- return {initial,apply};
+ function inspect(record,{owner,now}){
+  requireRecord(record,owner);
+  if(!timestamp(now)||now<record.settledAt)throw TypeError("Invalid server clock");
+  return view(record,now);
+ }
+ return {initial,apply,inspect,parseCommand:decode};
 }
 module.exports={createReleaseRules,LEASE_MS};
