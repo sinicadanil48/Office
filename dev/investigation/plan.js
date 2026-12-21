@@ -26,6 +26,8 @@
  const payroll=o=>Math.round((catalog[o.type]?.income||0)*grades[tier(o)].income/100);
  const income=layout=>layout.reduce((sum,o)=>sum+payroll(o),0);
  const promotionCost=(o,floor)=>tier(o)===1?[0,24000,36000,56000][floor]:[0,62000,98000,140000][floor];
+ const COURSE_MS=90000,COURSE_XP=2;
+ const tuition=level=>[0,18000,26000,36000][level]??Infinity;
  const nameFor=o=>catalog[o.type].title+" №"+o.id;
  const FLOOR_COST=12,TERMINAL_COST=9,EXPERT_COST=48,MAX_BUDGET=1e9;
  const upgradesCatalog={
@@ -374,11 +376,20 @@
      seen.push(o);
     }
    });
+   if(s.course!==undefined){
+    const c=s.course;
+    if(!c||![1,2,3].includes(c.floor)||!Number.isSafeInteger(c.id)||c.id<1||
+      !Number.isSafeInteger(c.startedAt)||c.startedAt<0||c.startedAt>Number.MAX_SAFE_INTEGER-COURSE_MS||
+      !demo&&!s.cases.upgrades.includes("terminal"))throw Error("Invalid course");
+    const o=s.floors[c.floor-1].layout.find(entry=>entry.id===c.id);
+    if(!o||!catalog[o.type]?.role||tier(o)>=3||xp(o)>=grades[3].xp||s.cases.active?.steps.some(step=>step.worker?.floor===c.floor&&step.worker.id===c.id))
+     throw Error("Invalid course worker");
+   }
   }
   validate(saved);
   const data={};
   function show(next){
-   saved=next;Object.assign(data,next);
+   saved=next;Object.assign(data,next);data.course=next.course??null;
    const f=next.floors[next.selected-1];
    data.floor=plan(f.layout,next.budget,f.serial,f.level,demo);data.floorUnlocked=next.cases.expertFloor?3:next.cases.unlockedFloor?2:1;
   }
@@ -390,10 +401,30 @@
   }
   const findWorker=(level,id)=>data.floors[level-1]?.layout.find(o=>o.id===id&&catalog[o.type]?.role);
   const deployed=(level,id)=>!!data.cases.active?.steps.some(s=>s.worker?.floor===level&&s.worker.id===id);
+  const enrolled=(level,id)=>!!data.course&&data.course.floor===level&&data.course.id===id;
+  function courseInfo(now=Date.now()){
+   const c=data.course;
+   return c?{...c,remaining:Math.max(0,c.startedAt+(demo?0:COURSE_MS)-now),worker:findWorker(c.floor,c.id)}:null;
+  }
+  function beginCourse(level,id,now=Date.now()){
+   const o=findWorker(level,id),price=demo?0:tuition(level);
+   if(!o||tier(o)>=3||xp(o)>=grades[3].xp||data.course||deployed(level,id)||data.budget<price||
+      !demo&&!data.cases.upgrades.includes("terminal")||
+      !Number.isSafeInteger(now)||now<0||now>Number.MAX_SAFE_INTEGER-COURSE_MS)return false;
+   write({...saved,budget:saved.budget-price,course:{floor:level,id,startedAt:now}});return true;
+  }
+  function finishCourse(now=Date.now()){
+   if(!Number.isSafeInteger(now)||now<0)return null;
+   const c=courseInfo(now);
+   if(!c||c.remaining)return null;
+   const {course,...rest}=saved,o=c.worker,nextXP=Math.min(grades[3].xp,xp(o)+COURSE_XP);
+   const floors=data.floors.map(f=>f.level!==c.floor?f:{...f,layout:f.layout.map(item=>item!==o?item:{...item,career:{tier:tier(o),xp:Math.max(xp(o),nextXP)}})});
+   write({...rest,floors});return {floor:c.floor,id:c.id,xp:Math.max(0,nextXP-xp(o))};
+  }
   function candidates(option,level){
    if(!option)return [];
    const floor=option.floor||level;
-   return (data.floors[floor-1]?.layout||[]).filter(o=>catalog[o.type]?.role===option.role&&tier(o)>=(option.minTier||1))
+   return (data.floors[floor-1]?.layout||[]).filter(o=>catalog[o.type]?.role===option.role&&tier(o)>=(option.minTier||1)&&!enrolled(floor,o.id))
     .sort((a,b)=>tier(b)-tier(a)||xp(a)-xp(b)||a.id-b.id).map(o=>({floor,id:o.id,tier:tier(o),item:o}));
   }
   show(saved);
@@ -455,8 +486,8 @@
    if(file?.format!==backupFormat||file.version!==1||!["normal","demo"].includes(file.mode)||
       !Number.isSafeInteger(file.createdAt)||file.createdAt<0||file.createdAt>8640000000000000||file.game?.version!==2)throw Error("format");
    if(file.mode!==mode)throw Error("wrong-mode");
-   const {version,budget,selected,floors,cases,carry}=file.game;
-   const candidate={version,budget,selected,floors,cases,carry};
+   const {version,budget,selected,floors,cases,carry,course}=file.game;
+   const candidate={version,budget,selected,floors,cases,carry,...(course!==undefined?{course}:{})};
    validate(candidate);
    if(cases.active){
     const stages=C.resolveFile(cases.active.id).stages;
@@ -485,10 +516,10 @@
    if(store)store.setItem(backupKey,prior);
    write(next);memoryBackup=prior;
   }
-  return {data,caseEngine:C,demo,findWorker,deployed,candidates,nextObjective,exportFile,previewBackup,previousBackup,importBackup,save(floor,ledger=data.cases){
+  return {data,caseEngine:C,demo,findWorker,deployed,enrolled,courseInfo,beginCourse,finishCourse,candidates,nextObjective,exportFile,previewBackup,previousBackup,importBackup,save(floor,ledger=data.cases){
    const level=floor.level||data.selected;
    if(level!==data.selected||!!floor.demo!==demo)return false;
-   if(data.floor.layout.some(o=>deployed(level,o.id)&&!floor.layout.some(n=>n.id===o.id)))return false;
+   if(data.floor.layout.some(o=>(deployed(level,o.id)||enrolled(level,o.id))&&!floor.layout.some(n=>n.id===o.id)))return false;
    const floors=data.floors.map(f=>f.level===level?{level,layout:floor.layout,serial:floor.serial}:f);
    write({...saved,budget:floor.budget,floors,cases:C.normalizeState(ledger)});return true;
   },selectFloor(level){
@@ -507,7 +538,7 @@
    write({...saved,cases});return true;
   },promote(level,id){
    const o=findWorker(level,id),next=tier(o)+1;
-   if(!o||next>3||deployed(level,id))return false;
+   if(!o||next>3||deployed(level,id)||enrolled(level,id))return false;
    const price=demo?0:promotionCost(o,level);
    if(data.budget<price||!demo&&xp(o)<grades[next].xp)return false;
    const floors=data.floors.map(f=>f.level!==level?f:{...f,layout:f.layout.map(item=>item!==o?item:{...item,career:{tier:next,xp:xp(o)}})});
@@ -551,5 +582,5 @@
    write({...saved,budget:data.budget+credit,carry:amount%1},false);return credit;
   }};
  }
- root.BranchPlan={catalog,grid,door,cost,initial,change,check,open,bounds,key,demoKey,model,income,payroll,grades,tier,xp,promotionCost,nameFor,incomeDetails,baseIncome,adjustedIncome,layoutBonus,distinction,upgradesCatalog,FLOOR_COST,TERMINAL_COST,EXPERT_COST,get caseEngine(){return caseEngine;}};
+ root.BranchPlan={catalog,grid,door,cost,initial,change,check,open,bounds,key,demoKey,model,income,payroll,grades,tier,xp,promotionCost,nameFor,tuition,COURSE_MS,COURSE_XP,incomeDetails,baseIncome,adjustedIncome,layoutBonus,distinction,upgradesCatalog,FLOOR_COST,TERMINAL_COST,EXPERT_COST,get caseEngine(){return caseEngine;}};
 })(globalThis);

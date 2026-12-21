@@ -68,6 +68,7 @@ function refreshBudget(){
  if(sheet.open&&sheet.dataset.kind==="worker")for(const el of sheet.querySelectorAll("[data-promotion-price]"))el.disabled=Number(el.dataset.promotionPrice)>buildBudget();
 }
 function pay(){
+ if(pageActive&&!document.hidden)refreshCourse();
  const now=performance.now(),seconds=(now-payClock)/1000;payClock=now;
  if(isDemo()||accrualFailed||!pageActive||document.hidden||seconds<=0||seconds>2||!payroll())return;
  try{session.accrue(seconds);refreshBudget();}
@@ -272,6 +273,7 @@ function finish(){
  mode="";draft=null;room.mark(null);closeSheet();hud();
 }
 function commit(event){
+ if(event?.action==="sell"&&session.enrolled(floorLevel(),event.id))return toast("Сначала получи опыт за обучение.");
  if(event?.action==="sell"&&session.deployed(floorLevel(),event.id))return toast("Сотрудник назначен на открытое дело.");
  const next=P.change(data.floor,event);
  if(next&&save(next)){
@@ -308,7 +310,7 @@ function pickItem(o){
  else{
   const value=isDemo()?0:P.cost(data.floor.layout,o.type,true);
   panel("object",P.catalog[o.type].title,'<p>'+(isDemo()?"В демо предмет удаляется без выплаты.":'Возврат в бюджет филиала: '+money(value)+' ₽')+'</p><div class="actions">'+
-   (mode==="sell"?button("Отмена","cancel"):button("Перенести","edit:"+o.id))+button("Продать","remove:"+o.id,"danger",session.deployed(floorLevel(),o.id))+'</div>'+
+   (mode==="sell"?button("Отмена","cancel"):button("Перенести","edit:"+o.id))+button("Продать","remove:"+o.id,"danger",session.deployed(floorLevel(),o.id)||session.enrolled(floorLevel(),o.id))+'</div>'+
    (P.catalog[o.type].role?'<p>Продажа удалит сотрудника и его квалификацию.</p>':""));
  }
 }
@@ -479,34 +481,66 @@ function team(level=teamLevel){
  const cards=people.map(o=>{
   const grade=P.grades[P.tier(o)],active=session.deployed(level,o.id);
   return '<li><div class="agent-mark grade-'+P.tier(o)+'">'+["","I","II","III"][P.tier(o)]+'</div>'+
-   '<div><strong>'+P.nameFor(o)+'</strong><small>'+grade.label+' · '+P.xp(o)+' опыта'+(active?' · В деле':'')+'</small></div>'+
+   '<div><strong>'+P.nameFor(o)+'</strong><small>'+grade.label+' · '+P.xp(o)+' опыта'+(active?' · В деле':session.enrolled(level,o.id)?' · На обучении':'')+'</small></div>'+
    button("Открыть","worker:"+level+"-"+o.id)+'</li>';
  }).join("");
  panel("team","Команда филиала",'<div class="team-intro"><strong>'+total+' в штате</strong><small>За закрытые дела участники получают опыт. Повышение ускоряет их работу и поднимает доход.</small></div>'+
   '<nav class="campaign-tabs" aria-label="Этажи команды">'+tabs+'</nav>'+
   (cards?'<ul class="case-journal team-list">'+cards+'</ul>':'<p>На этаже ещё нет сотрудников.</p>')+
-  '<div class="actions">'+button("Нанять","hire-floor:"+level,"primary")+button("В штаб","hub")+'</div>');
+  '<div class="actions">'+button("Нанять","hire-floor:"+level,"primary")+button("Обучение","course")+button("В штаб","hub")+'</div>');
 }
 function workerPanel(level,id){
  const o=session.findWorker(level,id);
  if(!o)return team(level);
- const n=P.tier(o),grade=P.grades[n],next=P.grades[n+1],exp=P.xp(o),deployed=session.deployed(level,id),price=P.promotionCost(o,level);
- let body='<p><strong>'+grade.label+'</strong> · '+level+' этаж · '+(deployed?"Назначен на дело":"Свободен для назначения")+'</p>'+
+ const n=P.tier(o),grade=P.grades[n],next=P.grades[n+1],exp=P.xp(o),onCourse=session.enrolled(level,id),deployed=session.deployed(level,id),price=P.promotionCost(o,level);
+ let body='<p><strong>'+grade.label+'</strong> · '+level+' этаж · '+(deployed?"Назначен на дело":onCourse?"На обучении":"Свободен для назначения")+'</p>'+
  '<div class="career-metrics"><span><small>Базовый доход</small><strong>'+money(P.payroll(o))+' ₽/с</strong></span>'+
  '<span><small>Скорость этапов</small><strong>'+(grade.speed===100?'Базовая':'−'+(100-grade.speed)+'% времени')+'</strong></span></div>';
  if(next){
-  const label=deployed?"После закрытия дела":isDemo()?"Повысить бесплатно":"Повысить за "+money(price)+" ₽";
+  const label=deployed?"После закрытия дела":onCourse?"После обучения":isDemo()?"Повысить бесплатно":"Повысить за "+money(price)+" ₽";
   const delta=Math.round(P.catalog[o.type].income*next.income/100)-P.payroll(o);
   body+='<div class="career-progress"><small>До уровня '+next.label+'</small><progress max="'+next.xp+'" value="'+Math.min(next.xp,exp)+'"></progress>'+
    '<p>'+exp+' / '+next.xp+' опыта · +'+delta+' ₽/с · −'+(100-next.speed)+'% к базовому времени этапа</p></div>'+
-   '<button class="primary" data-action="promote:'+level+'-'+id+'" '+(!isDemo()&&!deployed&&exp>=next.xp?' data-promotion-price="'+price+'" ':'')+(deployed||!isDemo()&&(exp<next.xp||buildBudget()<price)?" disabled":"")+'>'+label+'</button>';
+   '<button class="primary" data-action="promote:'+level+'-'+id+'" '+(!isDemo()&&!deployed&&!onCourse&&exp>=next.xp?' data-promotion-price="'+price+'" ':'')+(deployed||onCourse||!isDemo()&&(exp<next.xp||buildBudget()<price)?" disabled":"")+'>'+label+'</button>';
  }else body+='<p>Высшая квалификация. Накоплено опыта: '+exp+'.</p>';
+ if(onCourse)body+=button("Посмотреть обучение","course","wallet-help");
+ else if(next&&exp<P.grades[3].xp&&!deployed)body+=button("Обучить сотрудника","course:"+level+"-"+id,"wallet-help");
  if(deployed){
   const task=C.resolveFile(data.cases.active.id);
   body+='<div class="assignment-note"><strong>Назначен на дело</strong><p>'+task.title+'</p>'+button("Открыть дело","case-floor:"+task.level)+'</div>';
  }
  body+='<div class="actions">'+button("К команде","team:"+level)+(inside&&floorLevel()===level?button("Перенести стол","edit:"+id):button("На этаж","floor:"+level))+'</div>';
  panel("worker",P.nameFor(o),body);
+}
+function refreshCourse(){
+ if(!sheet.open||sheet.dataset.kind!=="course")return;
+ const stay=session.courseInfo(),label=sheet.querySelector("[data-course-clock]"),claim=sheet.querySelector("[data-course-claim]");
+ if(!stay||!label||!claim)return;
+ const line=stay.remaining?"Осталось "+Math.ceil(stay.remaining/1000)+" с":"Курс окончен";
+ if(label.textContent!==line)label.textContent=line;
+ claim.disabled=stay.remaining>0;
+}
+function coursePanel(level,id){
+ const inProgress=session.courseInfo();
+ if(inProgress){
+  panel("course","Обучение сотрудников",'<p><strong>'+P.nameFor(inProgress.worker)+'</strong> · '+inProgress.floor+' этаж</p>'+
+   '<p data-course-clock></p><button class="primary" data-action="course-claim" data-course-claim disabled>Получить опыт</button>'+
+   '<div class="actions">'+button("Открыть сотрудника","worker:"+inProgress.floor+"-"+inProgress.id)+button("К команде","team:"+inProgress.floor)+'</div>');refreshCourse();return;
+ }
+ if(!isDemo()&&!data.cases.upgrades.includes("terminal"))return panel("course","Обучение сотрудников",'<p>Сначала открой лабораторию и купи терминал. После этого любую специальность можно развивать при помощи курсов.</p>'+button("К улучшениям","upgrades","primary"));
+ const worker=session.findWorker(level,id);
+ if(!worker){
+  const available=data.floors.flatMap(f=>f.layout.filter(o=>P.catalog[o.type].role&&P.tier(o)<3&&P.xp(o)<P.grades[3].xp&&!session.deployed(f.level,o.id)).map(o=>[f.level,o]));
+  panel("course","Обучение сотрудников",'<p>Выбери одного сотрудника. Курс даёт +'+P.COURSE_XP+' опыта, но не даёт очки дел или репутацию.</p>'+
+   (available.length?'<div class="case-options">'+available.map(([n,o])=>button(P.nameFor(o)+' · '+n+' этаж',"course:"+n+"-"+o.id)).join("")+'</div>':'<p>Нет свободных сотрудников, которым ещё нужен опыт.</p>')+
+   button("К команде","team:"+teamLevel));return;
+ }
+ const cost=P.tuition(level);
+ const duration=isDemo()?"мгновенно":Math.ceil(P.COURSE_MS/1000)+" с";
+ panel("course","Курс для сотрудника",'<p><strong>'+P.nameFor(worker)+'</strong> · '+level+' этаж</p>'+
+   '<p>Опыт: +'+Math.min(P.COURSE_XP,Math.max(0,P.grades[3].xp-P.xp(worker)))+' · Длительность: '+duration+'. Можно учить одного сотрудника за раз.</p>'+
+   '<p>Во время курса сотрудник приносит доход, но его нельзя назначить на дело до получения опыта. Курс продолжится после закрытия игры.</p>'+
+   button(isDemo()?"Начать бесплатно":"Начать за "+money(cost)+" ₽","course-start:"+level+"-"+id,"primary",!isDemo()&&buildBudget()<cost)+button("Назад","worker:"+level+"-"+id));
 }
 function pickAssignee(option,level){
  const people=session.candidates(option,level);
@@ -528,7 +562,9 @@ function missingStages(file){
 }
 function staffLink(o,level){
  const n=o.floor||level,hasRole=data.floors[n-1]?.layout.some(x=>P.catalog[x.type]?.role===o.role);
- const grade=o.minTier>1?" · II+":"";
+ const course=session.courseInfo();
+ if(course?.floor===n&&P.catalog[course.worker.type]?.role===o.role)return button("Сейчас учится · "+n+" эт.","course","hire-link");
+ const grade=o.minTier===3?" · III":o.minTier===2?" · II+":"";
  return button(roles[o.role]+" · "+n+" эт."+grade,(hasRole&&o.minTier>1?"team:":"hire-floor:")+n,"hire-link");
 }
 function readiness(file){
@@ -728,6 +764,20 @@ document.addEventListener("click",event=>{
   case "performance":return performancePanel();
   case "performance-start":return startPerformance();
   case "team":return team(+arg||teamLevel);
+  case "course":{
+   const [level,id]=(arg||"").split("-").map(Number);return coursePanel(level,id);
+  }
+  case "course-start":{
+   const [level,id]=arg.split("-").map(Number);
+   try{if(session.beginCourse(level,id)){hud();coursePanel(level,id);}else toast("Этот курс сейчас недоступен.");}
+   catch{toast("Не удалось сохранить обучение.");}
+   return;
+  }
+  case "course-claim":{
+   try{const result=session.finishCourse();if(result){hud();workerPanel(result.floor,result.id);toast("Обучение завершено · +"+result.xp+" опыта");}}
+   catch{toast("Не удалось сохранить опыт.");}
+   return;
+  }
   case "worker":{
    const [level,id]=arg.split("-").map(Number);return workerPanel(level,id);
   }

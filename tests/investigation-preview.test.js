@@ -823,3 +823,44 @@ test("Special files require campaign, reputation and previous file, grant a sing
  const demo=P.open(null,cases,true);
  assert.ok(demo.caseEngine.priorityFiles.every(f=>demo.caseEngine.priorityUnlocked(demo.data.cases,f)));
 });
+
+test("Paid training gives a rare specialist XP after re-opening, without case points, reputation or double reward",()=>{
+ const host=new Map(),storage={getItem:k=>host.get(k)??null,setItem:(k,v)=>host.set(k,v)};
+ const t=Date.UTC(2026,11,21),raw=P.open(storage,cases),C=raw.caseEngine;
+ let ledger=C.normalizeState({unlockedFloor:true,completed:[{id:"cargo",finishedAt:t-4,quality:4},{id:"archive",finishedAt:t-3,quality:4}],upgrades:["terminal"]});
+ assert.ok(raw.save(P.change(raw.data.floor,buy("sysadmin",1,1)),ledger));assert.ok(raw.selectFloor(2));
+ assert.ok(raw.save(P.change(raw.data.floor,buy("lab_mapper",1,1))));
+ const budget=raw.data.budget;
+ assert.ok(raw.beginCourse(2,1,t));
+ assert.equal(raw.data.budget,budget-P.tuition(2));
+ assert.equal(raw.beginCourse(1,1,t),false);
+ assert.equal(raw.candidates({role:"mapper",floor:2},2).length,0);
+ assert.equal(raw.save(P.change(raw.data.floor,{action:"sell",id:1})),false);
+ const file=raw.exportFile(t);
+ assert.ok(raw.previewBackup(file));
+ const loaded=P.open(storage,cases);
+ assert.equal(loaded.courseInfo(t+1000).remaining,P.COURSE_MS-1000);
+ assert.equal(loaded.finishCourse(t+P.COURSE_MS-1),null);
+ assert.deepEqual(loaded.finishCourse(t+P.COURSE_MS),{floor:2,id:1,xp:2});
+ assert.equal(loaded.finishCourse(t+P.COURSE_MS),null);
+ assert.equal(loaded.candidates({role:"mapper",floor:2},2).length,1);
+ assert.equal(P.xp(loaded.findWorker(2,1)),2);
+ assert.deepEqual(loaded.data.cases,ledger);
+ assert.equal(loaded.data.budget,budget-P.tuition(2));
+ const demo=P.open(null,cases,true);
+ assert.throws(()=>demo.importBackup(file),/wrong-mode/);
+});
+
+test("Demo courses are free and instant while ordinary courses need a terminal and a free worker",()=>{
+ const t=Date.UTC(2026,11,21),s=P.open(null,cases),d=P.open(null,cases,true);
+ for(const game of [s,d])assert.ok(game.save(P.change(game.data.floor,buy("sysadmin",1,1))));
+ assert.equal(s.beginCourse(1,1,t),false);
+ assert.equal(s.courseInfo(t),null);
+ assert.ok(d.beginCourse(1,1,t));
+ assert.equal(d.courseInfo(t).remaining,0);
+ assert.equal(d.data.budget,0);
+ assert.ok(d.finishCourse(t));
+ assert.equal(d.promote(1,1),true);
+ assert.equal(P.tier(d.findWorker(1,1)),2);
+ assert.equal(d.data.cases.balance,0);
+});
