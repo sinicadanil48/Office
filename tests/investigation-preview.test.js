@@ -1056,10 +1056,62 @@ test("The four upper workstations fit their build footprint and are actually dif
    const pos=mesh.geometry.attributes.position;
    const box=new T.Box3().setFromBufferAttribute(pos);
    assert.ok(box.min.x>=-1.001&&box.max.x<=1.001&&box.min.z>=-1.001&&box.max.z<=1.001,mesh.name);
-   assert.ok(pos.count/3<580,mesh.name+":"+pos.count/3);
+   assert.ok(pos.count/3<780,mesh.name+":"+pos.count/3);
    assert.ok(pos.array.every(Number.isFinite));
    signatures.add(JSON.stringify([pos.count,...pos.array.slice(-90)]));
   }
  }
  assert.equal(signatures.size,4);
+});
+
+test("Every upper workstation faces its own seat in all four rotations after arrival and moves",()=>{
+ const room=BranchRoom.create(T,{atmosphere:()=>({}),contacts(){}});
+ for(const [type,level,side] of [["ops_dispatch",4,1],["ops_logistics",4,1],["hq_strategist",5,-1],["hq_controller",5,1]]){
+  for(let rot=0;rot<4;rot++){
+   const other=level===4?5:4;
+   room.rebuild([],null,other);
+   let desk={id:1,type,x:1.5,y:1,rot};
+   const g=P.grid([desk]);const entries=g.objects.get(1).entries;
+   assert.ok(g.findPath(P.door,entries),type+" "+rot);
+   const assertSeat=worker=>{
+    const mesh=room.items.children.find(o=>o.name===type);
+    room.scene.updateMatrixWorld(true);
+    const chair=room.items.worldToLocal(mesh.localToWorld(new T.Vector3(0,0,.70)));
+    assert.ok(chair.distanceTo(worker.group.position)<1e-5,type+" "+desk.rot+" seat "+chair.toArray()+" vs "+worker.group.position.toArray());
+    const forward=new T.Vector3(0,0,1).applyQuaternion(worker.group.quaternion);
+    assert.ok(forward.dot(mesh.position.clone().sub(chair).normalize())>.999,type+" faces desk");
+    assert.ok(worker.group.getObjectByName("Leg").rotation.x<-1.35);
+    assert.ok(worker.group.getObjectByName("Shin").rotation.x>1.4);
+   };
+   room.rebuild([desk],1,level);
+   const worker=room.workers[0],at=worker.group.position.clone();
+   assert.ok(worker.walking());
+   assert.ok(Math.abs(worker.group.getObjectByName("Leg").rotation.x)<1e-8);
+   let prev=at;
+   for(let f=0;f<250;f++){
+    worker.step(.05,false);
+    const point=worker.group.position.clone();
+    const d=prev.distanceTo(point);
+    assert.ok(d<=.05*2.45+1e-7,type+" movement spike");
+    prev=point;
+   }
+   assert.equal(worker.walking(),false);assertSeat(worker);
+   const turn0=worker.group.getObjectByName("Head").rotation.y;
+   worker.step(.22,false);
+   assert.notEqual(worker.group.getObjectByName("Head").rotation.y,turn0);
+   desk={...desk,x:3,y:1.5,rot:(rot+1)%4};
+   assert.ok(P.check([],desk));
+   room.rebuild([desk],null,level);
+   assert.equal(room.workers[0],worker);assert.ok(worker.walking());
+   const last=worker.group.position.clone();worker.step(.03,false);
+   assert.equal(worker.group.position.distanceTo(last),0,"stands before walking");
+   for(let f=0;f<250;f++)worker.step(.05,false);
+   assert.equal(worker.walking(),false);assertSeat(worker);
+   worker.step(0,true);assertSeat(worker);
+   const fixed=worker.group.getObjectByName("Sleeve").rotation.x;
+   worker.step(.05,true);assert.equal(worker.group.getObjectByName("Sleeve").rotation.x,fixed);
+   const model=room.items.children.find(o=>o.name===type);
+   assert.ok(Math.abs(Math.cos(model.rotation.y-desk.rot*Math.PI/2)-side)<1e-6);
+  }
+ }
 });

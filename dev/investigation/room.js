@@ -3,7 +3,9 @@
  const {parts,shell}=root.OfficeInvestigationModels;
  const {bounds,grid,door,catalog}=root.BranchPlan;
  const ink=0x192b40,brass=0xe1a657,blue=0x35628f,mint=0x54f1d4,paper=0xffedc9;
- const base=.166,turn=Math.PI/2;
+ const base=.166,turn=Math.PI/2,deskSeat=.70;
+ const seatedRoles=new Set(["dispatch","logistician","strategist","controller"]);
+ const workSide=type=>root.OfficeContacts.models[root.BranchPlan.model(type)]?.side||1;
  function location(o){
   const b=bounds(o);
   return {x:b.x*2+b.w-5,z:b.y*2+b.h-4,yaw:o.rot*turn};
@@ -166,20 +168,31 @@
     }
    }
   }
+  if(ops||hq){
+   const chair=type==="hq_strategist"||type==="hq_controller"?0x5e493a:0x274551;
+   B(0,.503,deskSeat,.492,.109,.463,chair);
+   B(0,.699,deskSeat+.192,.457,.393,.084,chair);
+   p.rod(0,.291,deskSeat,.067,.328,ink);
+   for(const a of [0,1.2566,2.5133,3.7699,5.0265]){
+    const x=Math.sin(a)*.20,z=Math.cos(a)*.20;
+    p.beam([0,.146,deskSeat],[x,.101,deskSeat+z],.039,.042,ink);
+    p.rod(x,.065,deskSeat+z,.052,.051,0x29343b,5);
+   }
+  }
   const mesh=p.mesh(type),at=location(o);
-  mesh.rotation.y=at.yaw+(lead?Math.PI:0);mesh.position.set(at.x,base,at.z);mesh.userData.item=o;
+  mesh.rotation.y=at.yaw+(workSide(type)<0?Math.PI:0);mesh.position.set(at.x,base,at.z);mesh.userData.item=o;
   return mesh;
  }
  function employee(T,o,path){
   const group=new T.Group(),role=catalog[o.type].role;
   let at=location(o);
-  const tech=role==="analyst",lead=role==="lead",forensic=role==="forensics",mapper=role==="mapper",audit=role==="auditor",materials=role==="materials",restore=role==="restore",lab=o.type.startsWith("lab_"),side=lead?-1:1;
+  const tech=role==="analyst",lead=role==="lead",forensic=role==="forensics",mapper=role==="mapper",audit=role==="auditor",materials=role==="materials",restore=role==="restore",lab=o.type.startsWith("lab_"),side=workSide(o.type),seated=seatedRoles.has(role);
   const jacket=role==="dispatch"?0x227e73:role==="logistician"?0x3e6680:role==="strategist"?0x6a3b43:role==="controller"?0x795742:materials?0x59748b:restore?0xa36939:mapper?0x965229:audit?0x207680:forensic?0x594279:lab?0xb4c7cd:tech?0x197379:lead?0x343354:0x315891,skin=tech?0xc98763:lead?0xe5b586:0xae6747;
   function joint(name,x,y,z,draw){
    const p=parts(T);draw(p.box,p);
    const m=p.mesh(name);m.position.set(x,y,z);group.add(m);return m;
   }
-  joint("Jacket",0,.616,0,B=>{
+  const torso=joint("Jacket",0,.616,0,B=>{
    B(0,.26,0,.475,.564,.295,jacket);
    B(0,.02,0,.465,.098,.309,ink);
    B(0,.458,.155,.198,.172,.043,paper);
@@ -188,10 +201,10 @@
    if(tech)B(0,.408,-.163,.507,.283,.162,0x10515d);
   });
   const rank=root.BranchPlan.tier(o);
-  if(rank>1)joint("Qualification badge",0,.616,0,B=>{
+  const badge=rank>1?joint("Qualification badge",0,.616,0,B=>{
    B(.16,.422,.165,.116,.075,.026,rank===3?0x845d31:0x264f56);
    for(let i=0;i<rank-1;i++)B(.16,.414+i*.023,.182,.081,.013,.012,rank===3?0xffd98b:0xadf1cf);
-  });
+  }):null;
   const head=joint("Head",0,1.141,0,(B,p)=>{
    B(0,.183,.017,.377,.402,.353,skin);
    B(0,.355,-.013,.413,.18,.405,lead?0x5a4137:0x241d2b);
@@ -218,25 +231,44 @@
     B(0,-.513,.024,.144,.139,.149,skin);
    });
    const leg=joint("Leg",s*.134,.614,0,B=>{
-    B(0,-.27,0,.18,.54,.211,ink);
-    B(0,-.545,.051,.197,.137,.312,0x211c29);
+    B(0,seated?-.142:-.27,0,.18,seated?.284:.54,.211,ink);
+    if(!seated)B(0,-.545,.051,.197,.137,.312,0x211c29);
    });
-   return {s,arm,leg};
+   let shin=null;
+   if(seated){
+    shin=joint("Shin",0,0,0,B=>{
+     B(0,-.14,0,.174,.307,.192,ink);
+     B(0,-.298,.043,.197,.105,.28,0x211c29);
+    });
+    shin.position.set(0,-.263,0);leg.add(shin);
+   }
+   return {s,arm,leg,shin};
   });
   group.name=role;group.userData.item=o;
   const end=new T.Vector3(),phase=o.id*1.83;
   const cell=p=>({x:Math.floor(p.x+5),z:Math.floor(p.z+4)});
   const vectors=path=>path.map(c=>new T.Vector3(c.x-4.5,base,c.z-3.5));
+  const local=(x,z)=>new T.Vector3(at.x+Math.cos(at.yaw)*x+Math.sin(at.yaw)*z,base,at.z-Math.sin(at.yaw)*x+Math.cos(at.yaw)*z);
   function updateEnd(){
-   end.set(at.x+Math.sin(at.yaw)*side*.583,base,at.z+Math.cos(at.yaw)*side*.583);
+   end.copy(local(0,side*(seated?deskSeat:.583)));
   }
+  function toDesk(path){
+   const points=vectors(path);
+   if(seated&&points.length){
+    const l=points.at(-1),dx=l.x-at.x,dz=l.z-at.z;
+    const edge=(dx*Math.cos(at.yaw)-dz*Math.sin(at.yaw))>=0?1:-1;
+    points.push(local(edge*.52,side*1.04),local(edge*.52,side*deskSeat));
+   }
+   points.push(end.clone());return points;
+  }
+  const heading=at=>at.yaw+(side===1?Math.PI:0);
   updateEnd();
-  let route=[...vectors(path),end],next=1,clock=0,marker=null;
-  group.position.copy(route[0]);
+  let route=toDesk(path),next=1,clock=0,marker=null,sit=seated&&route.length===1?1:0;
+  group.position.copy(route[0]);group.rotation.y=heading(at);
   function update(item,grid,placementChanged){
    group.userData.item=item;
    const walking=next<route.length;
-   if(!placementChanged&&(!walking||route.slice(next,-1).every(p=>grid.getCell(cell(p))?.isWalkable)
+   if(!placementChanged&&(!walking||route.slice(next,-(seated?3:1)).every(p=>grid.getCell(cell(p))?.isWalkable)
      &&grid.getCell(cell(group.position))?.isWalkable))return;
    const goal=grid.objects.get(item.id)?.entries||[];
    const current=cell(group.position);
@@ -244,8 +276,8 @@
    nearby.sort((a,b)=>Math.hypot(a.x-4.5-group.position.x,a.z-3.5-group.position.z)-Math.hypot(b.x-4.5-group.position.x,b.z-3.5-group.position.z));
    const reroute=[...nearby,door].map(p=>grid.findPath(p,goal)).find(Boolean);
    at=location(item);updateEnd();
-   if(reroute){route=[...vectors(reroute),end];next=0;}
-   else{route=[end];next=1;group.position.copy(end);}
+   if(reroute){route=toDesk(reroute);next=0;}
+   else{route=[end.clone()];next=1;group.position.copy(end);}
   }
   function markAssignment(assigned){
    if(assigned&&!marker){
@@ -256,15 +288,42 @@
   }
   function step(dt,still){
    clock+=dt;
-   if(still){next=route.length;group.position.copy(end);}
-   if(next<route.length){
-    const target=route[next],d=group.position.distanceTo(target);
-    group.rotation.y=Math.atan2(target.x-group.position.x,target.z-group.position.z);
-    if(d<=dt*2.45){group.position.copy(target);next++;}
-    else group.position.lerp(target,dt*2.45/d);
+   if(still){next=route.length;group.position.copy(end);sit=seated?1:0;}
+   const leaving=seated&&next<route.length&&sit>0;
+   if(leaving)sit=Math.max(0,sit-dt*3.1);
+   if(!leaving&&next<route.length&&dt>0){
+    let credit=dt*2.45;
+    while(credit>1e-6&&next<route.length){
+     const target=route[next],d=group.position.distanceTo(target);
+     if(d>1e-6)group.rotation.y=Math.atan2(target.x-group.position.x,target.z-group.position.z);
+     if(d<=credit){group.position.copy(target);next++;credit-=d;}
+     else{group.position.lerp(target,credit/d);credit=0;}
+    }
    }
    const walk=next<route.length,stride=Math.sin(clock*10),rest=!still&&(clock+phase)%9>6.8;
-   if(!walk)group.rotation.y=at.yaw+(side===1?Math.PI:0);
+   if(!walk){
+    const goal=heading(at),error=Math.atan2(Math.sin(goal-group.rotation.y),Math.cos(goal-group.rotation.y));
+    group.rotation.y=still||!seated?goal:group.rotation.y+error*Math.min(1,dt*11);
+    if(seated&&!still&&Math.abs(error)<.13)sit=Math.min(1,sit+dt*2.8);
+   }
+   if(seated){
+    const settle=sit*sit*(3-2*sit),focus=settle*(still?0:1);
+    const t=clock+phase,low=.038*settle,dispatch=role==="dispatch",logistics=role==="logistician",strategy=role==="strategist";
+    torso.position.y=.616-low;if(badge)badge.position.y=torso.position.y;head.position.y=1.141-low;
+    head.rotation.y=focus*(dispatch?.40*Math.sin(t*1.24):logistics?.24+.29*Math.sin(t*1.38):strategy?-.27+.15*Math.sin(t*1.28):.27+.31*Math.sin(t*1.62));
+    head.rotation.x=settle*(dispatch?.12:logistics?.27:strategy?.36:.28)+focus*.07*Math.sin(t*2.2);
+    for(const {s,leg,arm,shin} of limbs){
+     leg.rotation.x=walk&&!leaving?s*stride*.50:-1.42*settle;
+     shin.rotation.x=walk&&!leaving?Math.max(0,-s*stride*.32):1.46*settle;
+     leg.position.y=.614-.044*settle;
+     arm.position.y=1.069-low;
+     const reach=dispatch?1.38+.10*Math.sin(t*13+s):logistics?(s===1?1.20+.22*Math.sin(t*3.6):1.28):
+      strategy?(s===-1?1.37+.20*Math.sin(t*2.1):1.13):s===1?1.27+.18*Math.sin(t*5):1.30+.09*Math.sin(t*3);
+     arm.rotation.x=walk&&!leaving?-s*stride*.41:-settle*(still?1.23:reach);
+     arm.rotation.z=focus*(strategy?s*.09+.06*Math.sin(t*2.1):logistics&&s===1?.10*Math.cos(t*3.6):0);
+    }
+    return;
+   }
    head.rotation.y=walk?0:mapper?.44*Math.sin(clock*1.14+phase):audit?-.24+Math.sin(clock*2+phase)*.22:forensic?-.30+Math.sin(clock*1.12+phase)*.34:Math.sin(clock*1.9+phase)*(rest?.64:.13);
    head.rotation.x=walk?0:rest?-.08:.204+Math.cos(clock*3+phase)*.08;
    for(const {s,leg,arm} of limbs){
