@@ -156,3 +156,7 @@ dialog[data-kind="hub"] .campaign-tabs button{font-size:clamp(10px,2.7vw,12px)}
 .campaign-objective p{margin:0 0 8px;font-size:13px;line-height:1.4;color:#dfedf0}
 .campaign-objective>div{display:flex;flex-wrap:wrap;gap:6px}
 .campaign-objective button{font-size:12px;min-height:36px;padding:5px 8px}
+.practice-board{padding:10px;margin-top:12px;border:1px solid #6faeaa7a;border-radius:12px;background:#1a3b43}
+.practice-board h3,.aftercare-title{font-size:15px;margin:2px 0 4px;color:#c0f2e5}
+.practice-board p{font-size:12px;line-height:1.42;margin:0 0 5px}
+.practice-board>button{margin-top:5px;font-size:12px;min-height:36px}

@@ -496,7 +496,7 @@ test("A fresh regular save follows the next step from first hire through all flo
  for(let i=0;i<24;i++){
   const o=pick();
   if(o.kind==="rotation")break;
-  if(o.kind==="weekly"&&o.file.expert)break;
+  if((o.kind==="weekly"&&o.file.expert)||o.kind==="practice")break;
   if(o.kind==="case"||o.kind==="finale"||o.kind==="weekly")run(o.file);
   else if(o.kind==="recruit"){
    if(o.file.expert)break;
@@ -519,4 +519,64 @@ test("A fresh regular save follows the next step from first hire through all flo
  assert.ok(elapsed.cases<360&&elapsed.waiting<100);
  assert.equal(host.get("player"),"production-untouched");
  assert.equal(host.has(P.demoKey),false);
+});
+
+test("Daily practice rotates at UTC midnight, survives rollover mid-case, and neither duplicates rewards nor changes rank",()=>{
+ const s=P.open(null,cases),C=s.caseEngine,t=Date.UTC(2026,11,22)-5000;
+ assert.equal(C.daily(s.data.cases,t),null);
+ assert.equal(C.purchaseUpgrade(s.data.cases,"academy").ok,false);
+ const receipts=C.CASES.map((file,i)=>({id:file.id,finishedAt:t-90000+i,quality:file.stages.length}));
+ let ledger=C.normalizeState({unlockedFloor:true,expertFloor:true,completed:receipts,upgrades:["terminal"]});
+ const rank=P.distinction(ledger);
+ const academy=C.purchaseUpgrade(ledger,"academy");
+ assert.ok(academy.ok);
+ assert.equal(academy.state.balance,ledger.balance-P.upgradesCatalog.academy.cost);
+ assert.equal(C.purchaseUpgrade(academy.state,"academy").ok,false);
+ ledger=academy.state;
+ const first=C.daily(ledger,t);
+ assert.notEqual(first.id,C.daily(ledger,t+5000).id);
+ assert.equal(C.startOperation(ledger,C.daily(ledger,t+5000).id,t).ok,false);
+ const start=C.startOperation(ledger,first.id,t);
+ assert.ok(start.ok);
+ assert.ok(s.selectFloor(1));
+ s.save(s.data.floor,ledger);
+ for(const stage of first.stages){
+  const opt=stage.options[0],floor=opt.floor;
+  assert.ok(s.selectFloor(floor));
+  const type=Object.keys(P.catalog).find(type=>P.catalog[type].floor===floor&&P.catalog[type].role===opt.role);
+  s.save(P.change(s.data.floor,buy(type,1,1)));
+ }
+ s.save(s.data.floor,start.state);
+ let now=t;
+ for(const stage of first.stages){
+  const opt=stage.options[0];
+  assert.ok(s.assign(opt.id,undefined,now));
+  now=C.currentCase(s.data.cases,now).readyAt;
+ }
+ assert.equal(C.currentCase(s.data.cases,now).definition.id,first.id);
+ const collected=s.collect(now);
+ assert.ok(collected.ok);
+ assert.equal(s.data.cases.balance,ledger.balance+first.reward);
+ assert.equal(collected.gains.length,2);
+ assert.ok(collected.gains.every(g=>g.xp===2));
+ assert.deepEqual(P.distinction(s.data.cases),rank);
+ assert.equal(s.collect(now).ok,false);
+ assert.equal(C.startOperation(s.data.cases,first.id,now).ok,false);
+ assert.ok(C.startOperation(s.data.cases,C.daily(s.data.cases,now).id,now).ok);
+ assert.deepEqual(C.normalizeState(s.data.cases),s.data.cases);
+});
+
+test("HQ projects apply only the stated effects and do not spend points in isolated demo",()=>{
+ const s=P.open(null,cases,true),C=s.caseEngine,start=s.data.cases;
+ const projects=["academy","commissions","workflow"];
+ const upgraded=projects.reduce((a,id)=>{
+  const x=C.purchaseUpgrade(a,id);assert.ok(x.ok);return x.state;
+ },start);
+ assert.equal(upgraded.balance,start.balance);
+ assert.equal(P.adjustedIncome([{type:"sysadmin"}],upgraded),403);
+ assert.equal(P.adjustedIncome([{type:"sysadmin"}],start),350);
+ assert.equal(C.duration(C.finale.stages[0].options[0],upgraded.upgrades),0);
+ const regular=P.open(null,cases).caseEngine,option=regular.finale.stages[0].options[0];
+ assert.equal(regular.duration(option,["workflow"]),Math.round(regular.duration(option,[])*.88));
+ assert.equal(regular.duration(option,["academy","commissions"]),regular.duration(option,[]));
 });

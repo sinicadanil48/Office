@@ -340,14 +340,16 @@ function shop(category=buildCategory){
 }
 function upgradesPanel(){
  const ledger=data.cases;
- const cards=Object.entries(P.upgradesCatalog).map(([id,u])=>{
-  const bought=ledger.upgrades.includes(id),locked=!isDemo()&&id!=="terminal"&&data.floorUnlocked<2;
-  const label=bought?"Куплено":locked?"После открытия 2 этажа":ledger.active?"После завершения дела":isDemo()?"Получить бесплатно":"Купить за "+u.cost+" ◆";
+ const cards=late=>Object.entries(P.upgradesCatalog).filter(([,u])=>!!u.late===late).map(([id,u])=>{
+  const bought=ledger.upgrades.includes(id),locked=!isDemo()&&(u.late?!finished(C.finale.id):id!=="terminal"&&data.floorUnlocked<2);
+  const label=bought?"Куплено":locked?(u.late?"После «Свода»":"После открытия 2 этажа"):ledger.active?"После завершения дела":isDemo()?"Получить бесплатно":"Купить за "+u.cost+" ◆";
   return '<li><div><strong>'+u.title+'</strong><small>'+u.description+'</small></div>'+
    button(label,"buy-upgrade:"+id,bought?"":"primary",bought||locked||!!ledger.active||!isDemo()&&ledger.balance<u.cost)+'</li>';
  }).join("");
  panel("upgrades","Улучшения филиала",'<p>'+(isDemo()?"В демо все улучшения бесплатны.":'Доступно '+money(ledger.balance)+' ◆. Улучшения действуют на весь филиал.')+'</p>'+
-  '<ul class="case-journal upgrade-list">'+cards+'</ul>'+button("К делам","cases")+button("Что за валюты?","wallet","wallet-help"));
+  '<ul class="case-journal upgrade-list">'+cards(false)+'</ul>'+
+  '<h3 class="aftercare-title">Проекты штаба</h3><p>Постоянные бонусы после финала. Очки для проектов дают контракты и ежедневные практикумы.</p>'+
+  '<ul class="case-journal upgrade-list">'+cards(true)+'</ul>'+button("К контрактам","hub:weekly")+button("Что за валюты?","wallet","wallet-help"));
 }
 function demoPanel(){
  panel("demo","Деморежим",'<p>Все три этажа сразу открыты. Строительство и улучшения бесплатны, а этапы дел проходят без ожидания. Рабочие места и проходы работают по обычным правилам.</p>'+
@@ -442,7 +444,7 @@ function operationCard(file,active){
   '<p>'+file.description+'</p>'+
   (complete?"":active===file.id?button("Продолжить","case-floor:3","primary"):
    '<details '+(file.kind==="final"?"open":"")+'><summary>Состав команды</summary>'+readiness(file)+'</details>'+
-   button(active?"Сначала закончи текущее дело":file.kind==="final"?"Начать операцию":"Взять контракт","operation:"+file.id,"primary",!!active||!ready))+'</article>';
+   button(active?"Сначала закончи текущее дело":file.kind==="final"?"Начать операцию":file.kind==="practice"?"Начать практикум":"Взять контракт","operation:"+file.id,"primary",!!active||!ready))+'</article>';
 }
 function objectiveCard(){
  const o=session.nextObjective(),file=o.file;
@@ -461,7 +463,8 @@ function objectiveCard(){
   }
   case "finale":title=file.title;line="Три отдела готовы. Проведи операцию, чтобы открыть еженедельные контракты.";action=cta("Начать операцию","operation:"+file.id);break;
   case "weekly":title=file.title;line="Команда готова. Награда от "+money(file.reward)+" ◆.";action=cta("Взять контракт","operation:"+file.id);break;
-  default:title="Контракты этой недели закрыты";line="Следующий набор появится в понедельник в 00:00 UTC. Пока можно улучшить команду.";action=cta("К команде","team:1");
+  case "practice":title=file.title;line="Ежедневный практикум. Награда от "+money(file.reward)+" ◆ и опыт сотрудников.";action=cta("Начать практикум","operation:"+file.id);break;
+  default:title="Доступные задания закрыты";line="Новый практикум появится в 00:00 UTC. Очки можно вложить в постоянные проекты.";action=cta("К проектам","upgrades");
  }
  return '<article class="campaign-objective"><small>СЛЕДУЮЩИЙ ШАГ</small><h3>'+title+'</h3><p>'+line+'</p><div>'+action+'</div></article>';
 }
@@ -469,7 +472,7 @@ function hub(tab=hubView){
  if(!["story","weekly"].includes(tab))tab="story";
  hubView=tab;
  const ledger=data.cases,progress=C.storyDone(ledger),final=finished(C.finale.id),rank=P.distinction(ledger),active=ledger.active,
-  activeFile=active?C.resolveFile(active.id):null,weekly=C.weekly(ledger),total=C.STORY.length;
+  activeFile=active?C.resolveFile(active.id):null,weekly=C.weekly(ledger),practice=C.daily(ledger),total=C.STORY.length;
  const nextLabel=rank.next?'Следующий статус после '+rank.next+' контрактов.':"Максимальный статус.";
  let body='<div class="campaign-hero"><span class="campaign-kicker">ДИРЕКЦИЯ ЦРУ · КАМПАНИЯ</span><strong>'+rank.title+'</strong>'+
   '<p>'+(final?'+'+rank.bonus+'% к доходу рабочих мест · Закрыто контрактов: '+rank.n+'. '+nextLabel:
@@ -485,6 +488,9 @@ function hub(tab=hubView){
   if(!C.weeklyEnabled(ledger))body+='<article class="campaign-card"><h3>Откроются после «Свода»</h3><p>Три контракта каждую неделю. Закрывай их, чтобы повышать статус и доход филиала.</p></article>';
   else body+='<p class="campaign-note">Три обычных контракта в неделю. Новый набор в понедельник в 00:00 UTC. Начатый контракт можно завершить позже.</p>'+
     weekly.map(f=>operationCard(f,active?.id)).join("")+(C.expertEnabled(ledger)?"":'<article class="campaign-card locked"><h3>Экспертная проверка</h3><p>Откроется после трёх обычных контрактов. Подготовь старших специалистов первого и третьего этажей.</p></article>');
+  if(practice)body+='<section class="practice-board"><h3>Ежедневный практикум</h3>'+
+   '<p>Опыт и очки дел без ожидания понедельника. Новый практикум в 00:00 UTC, на статус филиала не влияет.</p>'+
+   operationCard(practice,active?.id)+button("Проекты штаба","upgrades")+'</section>';
  }else{
   body+=[1,2,3].map(n=>{
    const files=C.STORY.filter(f=>f.level===n),done=files.filter(f=>finished(f.id)).length,
@@ -504,7 +510,7 @@ function journal(page=0){
  page=Math.max(0,Math.min(n-1,page|0));
  const items=all.slice(page*20,page*20+20).map(r=>{
   const file=C.resolveFile(r.id);
-  return '<li><div><strong>'+file.title+'</strong><small>'+(file.kind==="weekly"?"Контракт":'Этаж '+file.level)+
+  return '<li><div><strong>'+file.title+'</strong><small>'+(file.kind==="weekly"?"Контракт":file.kind==="practice"?"Практикум":'Этаж '+file.level)+
    ' · качество '+r.quality+'/'+file.stages.length*2+'</small></div><b>+'+money(r.reward)+' ◆</b></li>';
  }).join("");
  panel("journal","Журнал дел",'<p>Сюжет: '+(C.storyDone(data.cases)+Number(finished(C.finale.id)))+' из '+C.CASES.length+
@@ -664,6 +670,9 @@ document.addEventListener("click",event=>{
    if(result.receipt.id===C.finale.id){
     panel("finale","Кампания завершена",'<p>«Свод» подписан. Филиал стал самостоятельным: +10% к доходу, еженедельные контракты открыты.</p>'+
       headline+earned+button("К контрактам","hub:weekly","primary")+button("Команда","team:"+level));
+   }else if(result.receipt.id.startsWith("practice-")){
+    panel("finale","Практикум выполнен",headline+earned+
+     button("К проектам штаба","upgrades","primary")+button("К контрактам","hub:weekly"));
    }else if(result.receipt.id.startsWith("weekly-")){
     const rank=P.distinction(data.cases);
     panel("finale","Контракт закрыт",headline+'<p>'+rank.title+(rank.bonus?' · +'+rank.bonus+'% к доходу':'')+'</p>'+
