@@ -956,3 +956,46 @@ test("Old three-floor demo backups migrate without touching normal progress, and
  assert.equal(restored.data.floors[3].layout[0].type,"ops_dispatch");
  assert.equal(restored.data.floors[4].layout[0].type,"hq_strategist");
 });
+
+test("Preflight flags missing cross-floor roles without consuming points, cases, or changing assignments",()=>{
+ const host=new Map(),storage={getItem:k=>host.get(k)??null,setItem:(k,v)=>host.set(k,v)};
+ const s=P.open(storage,cases,true),C=s.caseEngine,t=Date.UTC(2026,11,21,12);
+ const file=C.EXPANSION.find(f=>f.id==="director-budget");
+ const hire=(floor,type)=>{
+  assert.ok(s.selectFloor(floor)); const plan=P.change(s.data.floor,buy(type,2,1));assert.ok(plan);
+  assert.ok(s.save(plan));
+ };
+ hire(5,"hq_strategist");
+ assert.equal(s.readiness(file).ready,2);
+ assert.equal(s.readiness(file).missing,1);
+ assert.equal(s.readiness(file).stages[1].stage.title,"Оценить ресурсы");
+ hire(4,"ops_dispatch");
+ assert.equal(s.readiness(file).ready,3);
+ assert.ok(s.beginCourse(4,1,t));
+ assert.equal(s.readiness(file).ready,2);
+ assert.ok(s.finishCourse(t));
+ assert.equal(s.readiness(file).ready,3);
+ assert.equal(s.data.cases.balance,0);
+ assert.equal(s.data.cases.active,null);
+ assert.equal(s.readiness(C.STORY[0]).stages.every(x=>x.duty),true);
+ assert.equal(P.open(storage,cases,true).readiness(file).ready,3);
+});
+
+test("Fourth and fifth floor architecture remains within the shell with budget for mobile rendering",()=>{
+ const room=BranchRoom.create(T,{atmosphere:()=>({}),contacts(){}});
+ const names=["Operations coordination shell","Executive office shell"];
+ const colors=[];
+ for(const [i,name] of names.entries()){
+  room.rebuild([],null,4+i);
+  const object=room.scene.getObjectByName(name),geo=object.geometry;
+  assert.ok(object.visible);
+  assert.ok(geo.attributes.position.count/3<3500);
+  assert.ok(geo.attributes.position.array.every(Number.isFinite));
+  const box=new T.Box3().setFromObject(object);
+  assert.ok(box.min.x>=-5.01&&box.max.x<=5.01&&box.min.z>=-4.1&&box.max.z<=4.05&&box.max.y<2.9);
+  colors.push(new Set(Array.from({length:geo.attributes.color.count},(_,i)=>
+   [geo.attributes.color.getX(i),geo.attributes.color.getY(i),geo.attributes.color.getZ(i)].join(":"))));
+ }
+ assert.ok(colors.every(c=>c.size>=18));
+ assert.ok([...colors[0]].filter(c=>!colors[1].has(c)).length>=14);
+});

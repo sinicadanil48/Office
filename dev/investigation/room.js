@@ -310,38 +310,114 @@
  }
  function upperOffice(T,tile,executive){
   const p=parts(T,true),B=p.box;
-  const line=executive?0xd4a365:0x76d2b4, wall=executive?0x5c433d:0x244e52, base=executive?0x554047:0x284450;
-  B(0,.08,0,10,.16,8,base);
-  for(let z=0;z<8;z++)for(let x=0;x<10;x++)
-   tile(p,x-4.5,.165,z-3.5,.969,.969,executive?
-     (x%2===0?0x715449:0x624942):((x+z)%2?0x42636a:0x395967));
-  const guard=executive?0xa57e58:0x38766e;
-  for(const z of [-3.88,3.88])B(0,.245,z,9.78,.16,.12,guard);
-  B(0,1.43,-3.93,10,2.52,.17,wall);
-  B(-4.9,1.43,-1.34,.16,2.52,5.08,wall);
-  for(const x of [-3.64,-1.78,1.78,3.64]){
-   B(x,1.63,-3.81,1.636,1.39,.075,executive?0xa38c78:0x417b85);
-   B(x,1.63,-3.76,1.48,1.23,.024,executive?0xe0b28a:0x66afba);
-   B(x,1.63,-3.735,.044,1.22,.02,wall);
-  }
-  for(const z of [-3.7,-2.61,-1.52,-.43,.66])B(-4.77,1.42,z,.07,2.47,.056,line);
-  B(0,2.69,-3.82,9.92,.109,.15,line);
-  B(-4.94,1.56,1.57,.14,2.76,1.72,0x263344);
-  B(-4.852,1.14,1.5,.045,2.02,1.37,executive?0x746058:0x496777);
-  B(-4.823,1.14,1.5,.021,1.97,.046,line);
-  B(-4.8,2.42,1.5,.058,.22,.59,line);
-  // Wall-sized route display downstairs; Art Deco inlays upstairs. Both leave the build grid clear.
-  for(const x of [-.54,0,.54]){
-   if(executive){
-    B(x,1.83,-3.776,.08,.56,.052,line,0,.58);
-    B(x,1.43,-3.776,.08,.56,.052,line,0,-.58);
-   }else{
-    B(x,1.58,-3.765,.38,.38,.02,line);
-    B(x,1.58,-3.749,.18,.18,.018,wall);
+  const core=executive?0x182b39:0x172935, stone=executive?0xb3a38b:0x627784;
+  const bronze=executive?0xaf8b52:0x678794, glow=executive?0xf9dba7:0x86dfd3;
+  const walnut=0x5e4936, blue=0x24414f, glass=0x496b7d, graphite=0x263942;
+  const back=(x,y,w,h,d,c,z=-3.83)=>B(x,y,z,w,h,d,c);
+  const side=(z,y,w,h,d,c,x=-4.85)=>B(x,y,z,d,h,w,c);
+  // Raised structural base, recessed expansion seams, and a continuous metal reveal.
+  B(0,.068,0,10,.137,8,core);
+  B(0,.139,0,9.98,.036,7.98,bronze);
+  if(executive){
+   const woods=[0x756147,0x806950,0x79654c,0x887358,0x7d694f,0x7a664e];
+   for(let z=0;z<16;z++){
+    const shift=(z%3)*.95;
+    for(let i=-1;i<4;i++){
+     const start=Math.max(-4.99,-5+i*3.23+shift),end=Math.min(4.99,-5+(i+1)*3.23+shift);
+     if(end-start>.025)tile(p,(start+end)/2,.165,z*.5-3.75,end-start-.014,.489,woods[(z*7+(i+1)*5)%woods.length]);
+    }
    }
+   for(const z of [-3.53,3.54])B(.12,.168,z,9.21,.014,.026,0xa18a62);
+  }else{
+   const slabs=[0x4a5e67,0x4e626a,0x50646c,0x4c6069];
+   for(let z=0;z<8;z++)for(let x=0;x<10;x++)
+    tile(p,x-4.5,.165,z-3.5,.991,.991,slabs[(x*13+z*7+x*z*3)%4]);
+   for(const z of [-3.54,-3.39])B(0,.169,z,8.96,.014,.026,0x659b95);
   }
-  const g=p.mesh(executive?"Executive office shell":"Operations coordination shell");
-  return g;
+  for(const s of [-1,1]){
+   B(0,.171,s*3.93,9.87,.016,.075,bronze);
+   B(s*4.94,.171,0,.074,.016,7.83,bronze);
+  }
+  // These are perimeter architectural elements, not furniture, so the grid stays fully buildable.
+  B(0,.255,-3.884,9.86,.18,.138,core);
+  side(-.85,.255,6.1,.18,.138,core,-4.89);
+  const liftZ=1.5;
+  side(liftZ,1.49,2.1,2.65,.255,executive?walnut:graphite,-4.88);
+  side(liftZ,1.23,1.53,2.08,.12,core,-4.734);
+  for(const sign of [-1,1]){
+   side(liftZ+sign*.358,1.224,.692,1.997,.035,executive?0x58656a:0x476778,-4.655);
+   side(liftZ+sign*.765,1.236,.091,2.2,.14,bronze,-4.70);
+   side(liftZ+sign*.298,1.22,.034,1.95,.016,executive?0x778484:0x628296,-4.631);
+  }
+  side(liftZ,2.345,1.63,.105,.15,bronze,-4.689);
+  side(liftZ,2.556,.51,.168,.044,core,-4.66);
+  side(liftZ,2.558,.326,.032,.019,glow,-4.627);
+  side(liftZ-1.10,1.17,.145,.32,.11,core,-4.76);
+  side(liftZ-1.1,1.219,.048,.045,.018,glow,-4.699);
+  tile(p,-4.17,.170,1.5,.65,1.51,executive?0x817358:0x52636c);
+  if(!executive){
+   back(0,1.46,10,2.60,.20,0x31464e,-3.95);
+   back(0,2.76,9.91,.094,.14,bronze,-3.832);
+   for(const z of [-3.23,-1.85,-.44,2.98]){
+    side(z,1.43,1.335,2.46,.17,blue,-4.92);
+    side(z-.61,1.43,.040,2.40,.035,0x6a8b92,-4.81);
+   }
+   for(const x of [-3.68,3.68]){
+    back(x,1.56,2,1.77,.16,core);
+    back(x,1.56,1.84,1.58,.085,glass,-3.724);
+    back(x,1.83,1.82,.255,.022,0x638497,-3.673);
+    back(x,1.56,.082,1.63,.12,bronze,-3.658);
+    back(x,.68,2.02,.105,.27,bronze,-3.753);
+   }
+   // Operations board: frame, matte inset, routed status paths and legible markers.
+   back(0,1.58,4.77,1.93,.245,core,-3.795);
+   back(0,1.59,4.55,1.73,.039,0x203b49,-3.652);
+   back(-.72,2.214,2.86,.039,.017,glow,-3.615);
+   back(1.61,2.214,.70,.039,.017,0x7691a0,-3.615);
+   for(const x of [-1.76,-1.12,-.48,.16,.80,1.44,2.08])back(x,1.458,.012,1.175,.017,0x335463,-3.619);
+   for(const y of [.98,1.24,1.5,1.76,2.02])back(0,y,4.22,.012,.017,0x335463,-3.616);
+   for(const [x,y,w] of [[-1.44,1.24,1.16],[-.33,1.54,1.08],[.63,1.81,.94],[1.54,1.37,.91]])
+    back(x,y,w,.044,.023,glow,-3.599);
+   for(const [x,y,h] of [[-.86,1.39,.30],[.21,1.67,.27],[1.10,1.59,.43]])
+    back(x,y,.045,h,.024,glow,-3.598);
+   for(const [x,y] of [[-2.02,1.24],[-.86,1.54],[.21,1.81],[1.10,1.37],[1.99,1.37]])
+    back(x,y,.104,.104,.035,0xceeae0,-3.574);
+   for(const [y,c] of [[.76,0x55a998],[.69,0x698dad],[.62,0x967f57]])
+    back(0,y,4.34,.017,.024,c,-3.602);
+   side(-2.39,2.63,2.19,.069,.154,glow,-4.715);
+  }else{
+   // Broad glazing occupies most of the back wall. On the left, a walnut gallery and limestone lift.
+   back(0,.402,10,.47,.19,stone,-3.93);
+   back(0,2.654,10,.24,.21,stone,-3.93);
+   for(const x of [-4.91,-2.46,0,2.46,4.91])back(x,1.57,.14,2.0,.22,bronze,-3.86);
+   for(const x of [-3.68,-1.23,1.23,3.68]){
+    back(x,1.57,2.29,1.93,.08,0x425968,-3.927);
+    back(x,1.82,2.25,1.40,.015,0x6a8393,-3.877);
+    back(x,.96,2.25,.331,.017,0x506e7e,-3.875);
+    back(x,2.292,2.20,.043,.027,0x9caab1,-3.848);
+    back(x,1.111,2.29,.061,.10,bronze,-3.84);
+    back(x,.617,2.36,.104,.22,stone,-3.822);
+   }
+   side(-1.73,1.463,4.36,2.62,.175,walnut,-4.91);
+   side(-3.17,1.49,1.47,2.49,.07,0x806b55,-4.795);
+   for(let i=0;i<16;i++){
+    side(-2.31+i*.154,1.48,.055,2.50,.071,i%3===0?0x8d7556:0x69543e,-4.756);
+   }
+   // Recessed book wall: deep jambs, lit shelves, and muted spines.
+   side(-2.72,1.55,1.68,1.89,.215,core,-4.827);
+   side(-2.72,1.55,1.49,1.71,.045,0x4c4136,-4.695);
+   for(const y of [.762,1.28,1.8,2.312]){
+    side(-2.72,y,1.59,.055,.235,bronze,-4.583);
+    if(y<2){for(let i=0;i<7;i++){
+     const tall=.245+(i*3%5)*.032;
+     side(-3.365+i*.186,y+.036+tall/2,.132,tall,.137,[0x9c7658,0x496577,0xc0ad8e,0x5d6863][i%4],-4.606);
+    }}
+   }
+   side(.33,1.454,.32,2.60,.24,stone,-4.849);
+   side(2.67,1.454,.28,2.60,.24,stone,-4.849);
+   side(-1.97,2.765,3.88,.063,.193,bronze,-4.745);
+  }
+  return p.mesh(executive?"Executive office shell":"Operations coordination shell");
  }
  function create(T,light){
   const scene=new T.Scene(),p=parts(T,true);

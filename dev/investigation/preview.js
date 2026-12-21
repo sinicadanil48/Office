@@ -199,6 +199,7 @@ function hud(){
  const title=inside?floorLevel()+" этаж · "+floorTitle(floorLevel()):focus==="home"?"Пентхаус":focus==="entry"?"Главный вход":"Штаб-квартира ЦРУ";
  document.body.classList.toggle("demo-mode",isDemo());
  document.body.classList.toggle("office-scene",inside);
+ document.body.dataset.officeFloor=inside?String(floorLevel()):"";
  header.innerHTML='<div class="badge cia-badge">'+ciaBadge+'</div><div>'+button(isDemo()?"ДЕМО · Выйти":"Включить демо","demo-toggle","demo-switch")+'<h1>'+title+'</h1></div>'+
   (inside?button("‹ Город","city"):focus==="home"?button("К ЦРУ","bureau"):button("Пентхаус","home"));
  if(!inside){
@@ -415,7 +416,7 @@ const buildIcons={
  utility:'<svg viewBox="0 0 42 32"><rect x="10" y="3" width="22" height="26" rx="3"/><path d="M13 11h16m-16 7h16m-14-12h2m-2 17h2"/></svg>',
  comfort:'<svg viewBox="0 0 42 32"><path d="M10 19V9c0-2 2-4 4-4h14c2 0 4 2 4 4v10M6 22v-6a3 3 0 0 1 6 0v3h18v-3a3 3 0 0 1 6 0v6H6zm2 0v5m26-5v5"/></svg>'
 };
-function shop(category=buildCategory){
+function shop(category=buildCategory,needed=""){
  const {layout,budget,level}=data.floor;
  const categories={jobs:"Команда",utility:"Техника",comfort:"Уют"};
  const kind=(type,item)=>item.role?"jobs":type==="server"?"utility":"comfort";
@@ -426,13 +427,13 @@ function shop(category=buildCategory){
  const tabs=Object.entries(categories).map(([id,label])=>'<button data-action="category:'+id+'" aria-pressed="'+(id===category)+'">'+label+'</button>').join("");
  const cards=existing.map(([type,item],i)=>{
   const price=isDemo()?0:P.cost(layout,type),b=P.bounds({type});
-  return '<button class="build-card" data-action="buy:'+type+'" data-price="'+price+'" '+(price>budget?"disabled":"")+'>'+
+  return '<button class="build-card'+(needed===type?' build-recommended':'')+'" data-action="buy:'+type+'" data-price="'+price+'" '+(price>budget?"disabled":"")+'>'+
    '<span class="build-thumb tone-'+i+'">'+buildIcons[category]+'<small>'+b.w*2+'×'+b.h*2+'</small></span>'+
    '<strong>'+item.title+'</strong><span class="build-price">'+(isDemo()?"Бесплатно":money(price)+' ₽')+'</span>'+
    (item.income?'<em>+'+money(item.income)+' ₽/с</em>':'<em>Для бонуса планировки</em>')+'</button>';
  }).join("");
  panel("shop",'Строить <small>ЭТАЖ '+level+'</small>','<div class="build-tabs" aria-label="Категории строительства">'+tabs+'</div>'+
- '<div class="build-rail" aria-label="Объекты строительства">'+cards+'</div><div class="build-hint">'+rubleIcon+
+ '<div class="build-rail" aria-label="Объекты строительства">'+cards+'</div>'+(needed&&P.catalog[needed]?'<p class="build-need">Для дела: '+P.catalog[needed].title+'</p>':'')+'<div class="build-hint">'+rubleIcon+
  '<strong data-branch-budget>'+(isDemo()?'Бесплатно':money(budget)+' ₽')+'</strong><span>'+(category==="jobs"?"Стол сразу добавляет сотрудника":"Платите из строительного бюджета")+'</span></div>'+(category==="jobs"?"":button("Как работают бонусы","layout:"+level,"wallet-help")));
 }
 function upgradesPanel(){
@@ -655,17 +656,22 @@ function missingStages(file){
  return file.stages.filter(stage=>!stage.options.some(o=>staffed(o,file.level)));
 }
 function staffLink(o,level){
- const n=o.floor||level,hasRole=data.floors[n-1]?.layout.some(x=>P.catalog[x.type]?.role===o.role);
- const course=session.courseInfo();
+ const n=o.floor||level,course=session.courseInfo(),grade=o.minTier===3?" · III":o.minTier===2?" · II+":"";
+ const pool=(data.floors[n-1]?.layout||[]).filter(x=>P.catalog[x.type]?.role===o.role)
+  .sort((a,b)=>P.tier(b)-P.tier(a)||P.xp(b)-P.xp(a));
+ const worker=pool.find(x=>!session.enrolled(n,x.id));
+ if(worker)return button(roles[o.role]+" · "+n+" эт."+grade,"worker:"+n+"-"+worker.id,"hire-link");
  if(course?.floor===n&&P.catalog[course.worker.type]?.role===o.role)return button("Сейчас учится · "+n+" эт.","course","hire-link");
- const grade=o.minTier===3?" · III":o.minTier===2?" · II+":"";
- return button(roles[o.role]+" · "+n+" эт."+grade,(hasRole&&o.minTier>1?"team:":"hire-floor:")+n,"hire-link");
+ const type=Object.keys(P.catalog).find(type=>P.catalog[type].floor===n&&P.catalog[type].role===o.role);
+ return button(roles[o.role]+" · "+n+" эт."+grade,type?"hire-needed:"+n+"~"+type:"hire-floor:"+n,"hire-link");
 }
 function readiness(file){
- const missing=missingStages(file);
- if(!missing.length)return '<p class="team-ready">Команда готова к началу.</p>';
- return '<ul class="staff-need">'+missing.map(stage=>'<li><span>'+stage.title+'</span><div>'+stage.options.map(o=>
-  staffLink(o,file.level)).join("")+'</div></li>').join("")+'</ul>';
+ const r=session.readiness(file);
+ return '<p class="team-ready">'+(r.missing?'Подготовлено этапов: ':'Команда готова: ')+r.ready+' из '+r.stages.length+
+  '</p><ul class="staff-need case-preflight">'+r.stages.map(({stage,staff,ok,duty})=>
+  '<li><span><b>'+(ok?'✓':'○')+'</b> '+stage.title+'</span>'+
+   (ok?'<small>'+(duty?'Подменит дежурный сотрудник':staff.map(w=>P.nameFor(w.item)).slice(0,3).join(", "))+'</small>':
+   '<div>'+stage.options.map(o=>staffLink(o,file.level)).join("")+'</div>')+'</li>').join("")+'</ul>';
 }
 function operationCard(file,active){
  const complete=finished(file.id),ready=!missingStages(file).length;
@@ -823,6 +829,7 @@ function casesPanel(){
   if(c.phase==="none"){
    const short=level>=2&&!P.income(data.floor.layout);
    if(short)body+='<p>Поставьте хотя бы один рабочий стол на этом этаже.</p>';
+   body+='<details class="case-preflight-sheet" '+(session.readiness(file).missing?"open":"")+'><summary>Готовность команды</summary>'+readiness(file)+'</details>';
    body+=button("Начать дело","start:"+file.id,"primary",short);
   }
   if(c.phase==="running"){
@@ -866,6 +873,11 @@ document.addEventListener("click",event=>{
   case "cell":return pickFlat(+arg);
   case "case-floor":changeScene(true,+arg);return casesPanel();
   case "hire-floor":changeScene(true,+arg);return shop("jobs");
+  case "hire-needed":{
+   const [floor,type]=(arg||"").split("~");
+   if(!P.catalog[type]||P.catalog[type].floor!==+floor||+floor>data.floorUnlocked)return;
+   changeScene(true,+floor);return shop("jobs",type);
+  }
   case "hub":return hub(arg);
   case "performance":return performancePanel();
   case "performance-start":return startPerformance();

@@ -472,6 +472,15 @@
     .sort((a,b)=>tier(b)-tier(a)||xp(a)-xp(b)||a.id-b.id).map(o=>({floor,id:o.id,tier:tier(o),item:o}));
   }
   show(saved);
+  function readiness(file){
+   const duty=file.level===1&&!file.kind;
+   const stages=file.stages.map(stage=>{
+    const people=stage.options.flatMap(o=>candidates(o,file.level));
+    const unique=[...new Map(people.map(p=>[p.floor+":"+p.id,p])).values()];
+    return {stage,staff:unique,ok:unique.length>0||duty,duty:duty&&unique.length===0};
+   });
+   return {stages,ready:stages.filter(s=>s.ok).length,missing:stages.filter(s=>!s.ok).length};
+  }
   function nextObjective(now=Date.now()){
    const ledger=data.cases;
    const n=(kind,floor=1,extra={})=>({kind,floor,...extra});
@@ -571,7 +580,7 @@
    if(store)store.setItem(backupKey,prior);
    write(next);memoryBackup=prior;
   }
-  return {data,caseEngine:C,demo,findWorker,deployed,enrolled,courseInfo,beginCourse,finishCourse,candidates,nextObjective,exportFile,previewBackup,previousBackup,importBackup,save(floor,ledger=data.cases){
+  return {data,caseEngine:C,demo,findWorker,deployed,enrolled,courseInfo,beginCourse,finishCourse,candidates,readiness,nextObjective,exportFile,previewBackup,previousBackup,importBackup,save(floor,ledger=data.cases){
    const level=floor.level||data.selected;
    if(level!==data.selected||!!floor.demo!==demo)return false;
    if(data.floor.layout.some(o=>(deployed(level,o.id)||enrolled(level,o.id))&&!floor.layout.some(n=>n.id===o.id)))return false;
