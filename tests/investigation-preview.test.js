@@ -1517,3 +1517,36 @@ test("Layout inspector reflects economic links, distinct roles, moves, and remov
  room.showLayoutLinks(f);assert.equal(disposed,1);assert.equal(links.children.length,1);
  room.showLayoutLinks(null);assert.equal(links.children.length,0);
 });
+
+test("First-floor employees reach correctly rotated workplaces and use role-specific working poses",()=>{
+ const room=BranchRoom.create(T,{atmosphere:()=>({}),contacts(){}});
+ for(const type of ["sysadmin","ceo","security"]){
+  const desk=type!=="security";
+  for(let rot=0;rot<4;rot++){
+   room.rebuild([],null,2);
+   const item={id:1,type,x:1.5,y:1,rot};
+   const g=P.grid([item]);assert.ok(g.findPath(P.door,g.objects.get(1).entries),type+" "+rot);
+   room.rebuild([item],1,1);
+   const worker=room.workers[0],model=room.items.children.find(o=>o.name===type);
+   assert.ok(worker.walking());
+   for(let i=0;i<230;i++)worker.step(.05,false);
+   assert.equal(worker.walking(),false);
+   const contact=room.items.worldToLocal(model.localToWorld(new T.Vector3(0,0,desk?.70:.583)));
+   assert.ok(worker.group.position.distanceTo(contact)<1e-8,type+" at workstation");
+   const forward=new T.Vector3(0,0,1).applyQuaternion(worker.group.quaternion);
+   assert.ok(forward.dot(model.position.clone().sub(contact).normalize())>.999);
+   const leg=worker.group.getObjectByName("Leg"),shin=worker.group.getObjectByName("Shin");
+   assert.equal(!!shin,desk);
+   if(desk){assert.ok(leg.rotation.x<-1.35);assert.ok(shin.rotation.x>1.4);}
+   else{
+    assert.ok(Math.abs(leg.rotation.x)<1e-8);
+    const poses=[];
+    for(let i=0;i<160;i++){worker.step(.05,false);poses.push(...worker.group.children.filter(o=>o.name==="Sleeve").map(o=>o.rotation.z));}
+    assert.ok(poses.some(x=>x<-.17),"operative leans to the field tablet");
+   }
+   const pos=model.geometry.attributes.position,box=new T.Box3().setFromBufferAttribute(pos);
+   assert.ok(box.min.x>=-1.001&&box.max.x<=1.001&&box.min.z>=-1.001&&box.max.z<=1.001,type);
+   assert.ok(pos.count/3<660,type+" mesh budget");
+  }
+ }
+});

@@ -4,7 +4,7 @@
  const {bounds,grid,door,catalog}=root.BranchPlan;
  const ink=0x192b40,brass=0xe1a657,blue=0x35628f,mint=0x54f1d4,paper=0xffedc9;
  const base=.166,turn=Math.PI/2,deskSeat=.70;
- const seatedRoles=new Set(["dispatch","logistician","strategist","controller"]);
+ const seatedTypes=new Set(["sysadmin","ceo","ops_dispatch","ops_logistics","hq_strategist","hq_controller"]);
  const workSide=type=>root.OfficeContacts.models[root.BranchPlan.model(type)]?.side||1;
  function location(o){
   const b=bounds(o);
@@ -104,6 +104,22 @@
     p.cone(-.34,1.57,-.314,.192,.111,.171,0x8a6240);
     p.rod(-.34,1.491,-.314,.194,.026,0xffe6af);
     B(-.332,1.009,-.296,.424,.032,.473,0xe4cf9f,-.21);
+   }else if(type==="sysadmin"){
+    B(-.01,1.108,-.49,1.25,.148,.269,0x263e50);
+    for(const k of [-1,1]){
+     const x=k*.422,yaw=-k*.13;
+     B(x,1.234,-.508,.072,.237,.086,ink);
+     B(x,1.403,-.524,.739,.467,.09,ink,yaw);
+     B(x,1.408,-.465,.629,.349,.022,k<0?0x2d687e:0x30515e,yaw);
+     if(k<0){
+      for(const i of [0,1,2,3])B(x-.202+i*.132,1.289+i*.026,-.426,.073,.048+i*.051,.019,i===3?0xffce88:0x7de0be);
+     }else{
+      for(const i of [0,1,2,3])B(x-.068,1.311+i*.057,-.419,.349,.020,.013,i===2?0xa6dfe0:0x72aab3);
+     }
+    }
+    for(const i of [0,1,2])B(.024,1.030,-.016+i*.050,.61,.009,.014,0xa0b9bd);
+    B(.534,1.028,.105,.128,.057,.168,0x405e66);
+    B(-.63,1.043,.089,.222,.063,.20,0xd1c7ac);
    }else if(field){
     B(0,1.57,-.758,1.771,1.123,.096,0x6a4228);
     B(0,1.57,-.687,1.629,.996,.058,0xd6af86);
@@ -113,6 +129,9 @@
      p.beam([x,y,-.612],[0,1.567,-.606],.033,.033,0xc3412e);
     }
     for(let i=0;i<3;i++)B(.574,1.035+i*.071,-.339,.462,.065,.451,[blue,paper,brass][i],i*.16);
+    B(-.2,1.037,-.203,.72,.084,.53,ink,-.11);
+    B(-.21,1.086,-.207,.628,.016,.432,0x4b8990,-.11);
+    for(const i of [0,1,2])B(-.23,1.101,-.29+i*.075,.449-i*.061,.015,.029,i===1?paper:0x92d8c5,-.11);
    }else{
     for(const s of mapper||materials||restore?[]:lead||forensics||audit?[0]:[-1,1]){
      const x=s*.421;
@@ -165,13 +184,19 @@
      p.rod(.69,1.272,-.345,.041,.447,brass);
      p.cone(.69,1.528,-.345,.159,.25,.275,0xffc564);
      B(-.627,1.035,-.287,.397,.078,.457,0x923b26,-.18);
+     B(-.388,1.008,-.014,.667,.038,.44,0x4f5c5b,-.10);
+     B(-.396,1.034,-.012,.503,.012,.327,0xdac6a0,-.10);
+     for(const i of [0,1,2])B(-.426,1.044,-.086+i*.068,.333,.012,.014,0x92816d,-.10);
+     B(.356,1.037,.023,.264,.063,.199,0x4b3b38);
+     B(.356,1.080,.023,.201,.026,.153,0xb3935e);
     }
    }
   }
-  if(ops||hq){
-   const chair=type==="hq_strategist"||type==="hq_controller"?0x5e493a:0x274551;
+  if(seatedTypes.has(type)){
+   const chair=lead?0x684d40:type==="hq_strategist"||type==="hq_controller"?0x5e493a:0x274551;
    B(0,.503,deskSeat,.492,.109,.463,chair);
-   B(0,.699,deskSeat+.192,.457,.393,.084,chair);
+   B(0,lead?.756:.699,deskSeat+.192,.457,lead?.507:.393,.084,chair);
+   if(lead)for(const y of [.688,.825,.951])B(0,y,deskSeat+.239,.415,.018,.021,0x94735a);
    p.rod(0,.291,deskSeat,.067,.328,ink);
    for(const a of [0,1.2566,2.5133,3.7699,5.0265]){
     const x=Math.sin(a)*.20,z=Math.cos(a)*.20;
@@ -191,7 +216,7 @@
  function employee(T,o,path){
   const group=new T.Group(),role=catalog[o.type].role;
   let at=location(o);
-  const tech=role==="analyst",lead=role==="lead",forensic=role==="forensics",mapper=role==="mapper",audit=role==="auditor",materials=role==="materials",restore=role==="restore",lab=o.type.startsWith("lab_"),side=workSide(o.type),seated=seatedRoles.has(role);
+  const tech=role==="analyst",lead=role==="lead",forensic=role==="forensics",mapper=role==="mapper",audit=role==="auditor",materials=role==="materials",restore=role==="restore",lab=o.type.startsWith("lab_"),side=workSide(o.type),seated=seatedTypes.has(o.type);
   const jacket=role==="dispatch"?0x227e73:role==="logistician"?0x3e6680:role==="strategist"?0x6a3b43:role==="controller"?0x795742:materials?0x59748b:restore?0xa36939:mapper?0x965229:audit?0x207680:forensic?0x594279:lab?0xb4c7cd:tech?0x197379:lead?0x343354:0x315891,skin=tech?0xc98763:lead?0xe5b586:0xae6747;
   function joint(name,x,y,z,draw){
    const p=parts(T);draw(p.box,p);
@@ -319,7 +344,7 @@
     const settle=sit*sit*(3-2*sit),focus=settle*(still?0:1);
     const t=clock+phase,low=.038*settle,dispatch=role==="dispatch",logistics=role==="logistician",strategy=role==="strategist";
     torso.position.y=.616-low;if(badge)badge.position.y=torso.position.y;head.position.y=1.141-low;
-    head.rotation.y=focus*(dispatch?.40*Math.sin(t*1.24):logistics?.24+.29*Math.sin(t*1.38):strategy?-.27+.15*Math.sin(t*1.28):.27+.31*Math.sin(t*1.62));
+    head.rotation.y=focus*(dispatch?.40*Math.sin(t*1.24):logistics?.24+.29*Math.sin(t*1.38):strategy?-.27+.15*Math.sin(t*1.28):tech?.34*Math.sin(t*1.82):lead?-.19+.23*Math.sin(t*1.07):.27+.31*Math.sin(t*1.62));
     head.rotation.x=settle*(dispatch?.12:logistics?.27:strategy?.36:.28)+focus*.07*Math.sin(t*2.2);
     for(const {s,leg,arm,shin} of limbs){
      leg.rotation.x=walk&&!leaving?s*stride*.50:-1.42*settle;
@@ -327,9 +352,10 @@
      leg.position.y=.614-.044*settle;
      arm.position.y=1.069-low;
      const reach=dispatch?1.38+.10*Math.sin(t*13+s):logistics?(s===1?1.20+.22*Math.sin(t*3.6):1.28):
-      strategy?(s===-1?1.37+.20*Math.sin(t*2.1):1.13):s===1?1.27+.18*Math.sin(t*5):1.30+.09*Math.sin(t*3);
+      strategy?(s===-1?1.37+.20*Math.sin(t*2.1):1.13):tech?1.42+.103*Math.sin(t*12+s):
+      lead?(s===-1?1.40+.125*Math.sin(t*4.6):1.18+.074*Math.sin(t*2.5)):s===1?1.27+.18*Math.sin(t*5):1.30+.09*Math.sin(t*3);
      arm.rotation.x=walk&&!leaving?-s*stride*.41:-settle*(still?1.23:reach);
-     arm.rotation.z=focus*(strategy?s*.09+.06*Math.sin(t*2.1):logistics&&s===1?.10*Math.cos(t*3.6):0);
+     arm.rotation.z=focus*(strategy?s*.09+.06*Math.sin(t*2.1):logistics&&s===1?.10*Math.cos(t*3.6):lead&&s===-1?.12+.11*Math.cos(t*4.6):0);
     }
     return;
    }
@@ -341,6 +367,7 @@
     arm.rotation.z=0;
     if(!walk&&!rest&&!still){
      const beat=clock+phase;
+     if(role==="search"&&s===1){const read=(1+Math.sin(beat*1.72))/2;arm.rotation.x=-1.24-.24*read;arm.rotation.z=-.11-.18*read;}
      if(forensic&&s===1){const scan=(1+Math.sin(beat*2.1))/2;arm.rotation.x=-1.24-.17*scan;arm.rotation.z=-.08-.20*scan;}
      if(restore&&s===-1){const turnPage=Math.max(0,Math.sin(beat*1.72))**4;arm.rotation.x=-1.08-.32*turnPage+.055*Math.sin(beat*2.7);arm.rotation.z=.09+.29*turnPage;}
     }
