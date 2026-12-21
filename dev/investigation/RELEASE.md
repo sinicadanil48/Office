@@ -116,3 +116,22 @@ recalculates the recommendation from the trusted game snapshot before charging.
 Starting a course cannot consume an assigned worker or remove the best currently feasible
 option on any of the remaining stages. The case and course keep separate existing clocks,
 and no new progress or receipt fields are needed.
+
+## Stage E: playable first-floor slice
+
+`release-scene.mjs` mounts independently of the standalone Sites preview. The host must inject its
+authenticated `post(body)`; the component never chooses an endpoint, copies a session token, or reads
+or writes a browser save. The read-only projection validates the authoritative views against BranchPlan;
+its clock is the last server timestamp plus monotone elapsed time for display only. All decisions about
+eligibility, placement, case timing, wages and receipts remain on the server. A lost command disables new
+actions until the same original command can be checked; a fresh page reads the last confirmed state.
+This slice is first-floor only. It reuses the room renderer, with an accessible 2D grid when WebGL is
+unavailable. The local fixture's 10-second heartbeat only runs while the page is visible.
+
+Run `node --test tests/investigation-release-scene.test.js` to verify zero-budget opening, free placement,
+server receipt after a simulated lost response, no premature or duplicate claim, the first case reward, and
+reload from PostgreSQL with the original main wallet unchanged. For manual QA,
+`node scripts/serve-investigation-local-pilot.cjs --interrupt-starter` is a loopback-only runner with an
+in-memory database, one synthetic fixture account and an opt-in dropped response after placement.
+It must not be used as a deployment entrypoint. This is not a real Telegram authentication or device test.
+The isolated Telegram/Supabase host and full five-floor client surface still need to be verified.

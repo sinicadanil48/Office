@@ -1,0 +1,22 @@
+:root{color-scheme:dark;font:16px/1.45 system-ui,sans-serif;background:#101d2c;color:#eaf1f8}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0}button{font:inherit}
+.pilot-scene{max-width:560px;margin:0 auto;padding:max(12px,env(safe-area-inset-top)) 12px max(16px,env(safe-area-inset-bottom))}
+.pilot-title{padding:10px 0}.pilot-title small,.pilot-panel small{color:#a7d6e5;letter-spacing:.11em;font-weight:650;font-size:10px}
+.pilot-title h1{font-size:clamp(20px,7vw,34px);line-height:1.15;margin:4px 0}
+.pilot-stats{color:#f7d8a2;font-size:14px}
+.pilot-room{background:linear-gradient(148deg,#203b51,#192637);position:relative;margin:10px 0;border-radius:12px;overflow:hidden}
+.pilot-room canvas{width:100%;height:clamp(150px,40vw,260px);display:block}
+.pilot-grid{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:2px;padding:8px}
+.pilot-grid>*{min-width:0;min-height:0;aspect-ratio:1;text-align:center;padding:0;border:1px solid #6c93aa45;background:#25394d;border-radius:3px;font-size:11px}
+.pilot-grid .occupied{background:#356e6a}.pilot-grid button{background:#3f665e;border-color:#509884}
+.pilot-grid button[aria-pressed=true]{background:#e2af61;border:2px solid #ffe2a6;color:#102031}
+.pilot-grid.pilot-overlay{border-top:1px solid #6c93aa45}
+.pilot-panel{background:#1b2f44;padding:12px;border:1px solid #63809975;border-radius:14px}
+.pilot-panel h2{margin:3px 0 6px;font-size:20px;line-height:1.25}
+.pilot-panel p{margin:4px 0 10px;color:#c7d9e7;font-size:14px}
+.pilot-status:not(:empty){border-radius:8px;background:#423725;color:#ffe8b2;padding:8px;font-size:14px;margin:9px 0}
+.pilot-panel button{display:block;width:100%;margin:7px 0;min-height:44px;background:#2c4660;border:1px solid #6e91b0;border-radius:8px;color:#eaf1f8;text-align:left;padding:7px 10px}
+.pilot-panel button.primary{background:#e9be78;color:#162636;border-color:#f5cd8a;font-weight:700}
+.pilot-scene button:disabled{opacity:.55}.pilot-scene button:focus-visible{outline:2px solid #c8effc;outline-offset:1px}
+.pilot-history{border-top:1px solid #63809975;padding-top:8px}
