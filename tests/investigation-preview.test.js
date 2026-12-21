@@ -61,7 +61,7 @@ test("Local transactions preserve the case receipt and refuse conflicting or cor
  assert.equal(ledger.balance,1200);
  one.save(P.initial(),ledger);
  one.save(P.change(one.data.floor,buy("security",2,1)));
- assert.deepEqual(P.open(store,cases).data.cases,ledger);
+ assert.deepEqual(P.open(store,cases).data.cases,P.caseEngine.normalizeState(ledger));
  assert.equal(P.open(store,cases).data.floor.budget,131400);
  assert.throws(()=>other.save(P.initial()));
  map.set(P.key,"broken");assert.throws(()=>P.open(store,cases));
@@ -85,4 +85,61 @@ test("Offline preview is absent from the public entry and forbids connections",(
  assert.match(html,/connect-src 'none'/);
  assert.doesNotMatch(html,/<script[^>]+src=|supabase\.co|telegram\.org|api\/save/i);
  assert.doesNotMatch(fs.readFileSync(require.resolve("../index.html"),"utf8"),/dev\/investigation|BranchPlan|InvestigationTower/);
+});
+test("Staff income is foreground-only while case points fund the lab, not furniture",()=>{
+ const db=new Map(),storage={getItem:k=>db.get(k)??null,setItem:(k,v)=>db.set(k,v)},s=P.open(storage,cases),C=P.caseEngine;
+ assert.equal(s.accrue(120),0);
+ assert.equal(s.selectFloor(2),false);assert.equal(s.unlockFloor(),false);
+ s.save(P.change(s.data.floor,buy("sysadmin",1,1)));
+ assert.equal(s.accrue(1),350);assert.equal(s.data.floor.budget,145350);
+ const budget=s.data.budget;
+ function close(id,level,options,clock){
+  assert.ok(C.startCase(s.data.cases,id,clock,level).ok);
+  s.save(s.data.floor,C.startCase(s.data.cases,id,clock,level).state);
+  for(const opt of options){
+   assert.ok(C.assignTask(s.data.cases,opt,clock).ok);
+   s.save(s.data.floor,C.assignTask(s.data.cases,opt,clock).state);
+   clock=C.currentCase(s.data.cases,clock).readyAt;
+  }
+  assert.ok(C.collectCase(s.data.cases,clock).ok);
+  s.save(s.data.floor,C.collectCase(s.data.cases,clock).state);
+  assert.equal(C.collectCase(s.data.cases,clock).ok,false);
+ }
+ assert.equal(C.startCase(s.data.cases,"signal",1,2).ok,false);
+ close("cargo",1,["cargo_notes","cargo_summary"],1);
+ assert.equal(s.data.budget,budget);
+ assert.equal(s.data.cases.balance,12);assert.ok(s.unlockFloor());assert.equal(s.unlockFloor(),false);
+ assert.equal(s.data.cases.balance,0);
+ assert.ok(s.selectFloor(2));assert.equal(s.data.floor.layout.length,0);assert.equal(s.data.budget,budget);
+ assert.equal(P.change(s.data.floor,buy("sysadmin",1,1)),null);
+ const lab=P.change(s.data.floor,buy("lab_forensics",1,1));assert.ok(lab);
+ assert.ok(P.grid(lab.layout).objects.get(lab.serial).entries.length);
+ s.save(lab);
+ assert.equal(s.accrue(1),1250);
+ close("signal",2,["signal_logs","signal_report"],20000);
+ const loaded=P.open(storage,cases);
+ assert.equal(loaded.data.cases.balance,21);
+ assert.equal(loaded.data.selected,2);assert.equal(loaded.data.floors[0].layout.length,1);
+ assert.equal(loaded.data.floors[1].layout.length,1);assert.equal(loaded.data.budget,budget-36000+1250);
+ assert.equal(C.available(loaded.data.cases,2),null);
+ assert.equal(C.startCase(loaded.data.cases,"mirror",40000,2).ok,false);
+ const permit=C.purchaseUpgrade(loaded.data.cases,"terminal");
+ assert.ok(permit.ok);loaded.save(loaded.data.floor,permit.state);
+ assert.equal(loaded.data.cases.balance,12);
+ assert.equal(C.available(loaded.data.cases,2).id,"mirror");
+ const extra=P.change(loaded.data.floor,buy("lab_analyst",3,1));
+ assert.ok(extra);assert.ok(P.grid(extra.layout).objects.get(extra.serial).entries.length);
+});
+test("Original v1 receipts and construction progress migrate once using the same key",()=>{
+ const initial=P.change(P.initial(),buy("sysadmin",1,1));
+ const file=cases.normalizeState({unlocked:true,completed:[{id:"cargo",finishedAt:99,quality:2}],upgrades:["terminal"]});
+ let raw=JSON.stringify({version:1,floor:initial,cases:file});
+ const storage={getItem:()=>raw,setItem:(k,v)=>{assert.equal(k,P.key);raw=v;}};
+ const s=P.open(storage,cases);
+ assert.equal(s.data.budget,145000);assert.equal(s.data.cases.balance,3);
+ assert.equal(s.data.cases.completed.length,1);assert.equal(s.data.floor.layout[0].type,"sysadmin");
+ s.accrue(1);
+ const next=P.open(storage,cases);
+ assert.equal(next.data.version,2);assert.equal(next.data.budget,145350);
+ assert.deepEqual(next.data.cases,s.data.cases);
 });

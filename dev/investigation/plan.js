@@ -1,16 +1,25 @@
 (function(root){
  "use strict";
  const catalog={
-  sysadmin:{title:"IT-аналитик",role:"analyst"},security:{title:"Розыск",role:"search"},
-  ceo:{title:"Руководитель",role:"lead"},server:{title:"Сервер"},
+  sysadmin:{title:"IT-аналитик",role:"analyst",floor:1,income:350},security:{title:"Розыск",role:"search",floor:1,income:500},
+  ceo:{title:"Руководитель",role:"lead",floor:1,income:700},server:{title:"Сервер"},
+  lab_analyst:{title:"Архивный аналитик",role:"analyst",floor:2,income:650,model:"sysadmin",price:24000},
+  lab_forensics:{title:"Цифровой эксперт",role:"forensics",floor:2,income:900,model:"security",price:36000},
   lounge_sofa:{title:"Диван"},plant_palm:{title:"Пальма"}
  };
  const key="office.dev.investigation.47c5c9e.v1",door={x:1,z:5};
- const {bounds}=root.OfficeContacts,prices=root.OfficeEconomyConfig;
+ const {bounds:baseBounds}=root.OfficeContacts,prices=root.OfficeEconomyConfig;
+ const model=type=>catalog[type]?.model||type;
+ const bounds=o=>baseBounds({...o,type:model(o.type)});
+ const income=layout=>layout.reduce((sum,o)=>sum+(catalog[o.type]?.income||0),0);
+ const FLOOR_COST=12,TERMINAL_COST=9,MAX_BUDGET=1e9;
+ const plan=(layout,budget,serial,level=1)=>({layout,budget,serial,level});
  // The original floor is ten by eight half-cells. Never let BFS use the two
  // unused rows of the square office grid to route around blocked passages.
  class Floor extends root.OfficeSubGridSystem{
   inside(p){return super.inside(p)&&p.z<8;}
+  _entries(type,rect,rot){return super._entries(model(type),rect,rot);}
+  _passages(type,rect,rot){return super._passages(model(type),rect,rot);}
  }
  function grid(layout){
   const g=new Floor(5).rebuild(layout,bounds);
@@ -19,51 +28,176 @@
  }
  function cost(layout,type,sell=false){
   const n=layout.filter(o=>o.type===type).length;
+  const entry=catalog[type];
+  if(entry?.price){const amount=Math.round(entry.price*(1+.16*Math.max(0,n-(sell?1:0))));return sell?Math.floor(amount*.55):amount;}
   return sell?prices.getObjectSellRefund(type,n):prices.getDynamicObjectCost(type,n);
  }
  function check(layout,o){
   if(!Object.hasOwn(catalog,o.type)||![o.x,o.y].every(n=>Number.isInteger(n*2)&&Number.isFinite(n))||
      ![0,1,2,3].includes(o.rot))return false;
-  const g=grid(layout),b=bounds(o),test=g.canPlace(o.type,b,o.rot);
+  const g=grid(layout),b=bounds(o),test=g.canPlace(model(o.type),b,o.rot);
   if(!test.valid||test.occupied.some(p=>p.x<2&&p.z>=4&&p.z<=6))return false;
   const next=grid([...layout,o]),reachable=next.accessibleObjects(door);
   return [...next.objects.values()].every(item=>!item.entries.length||reachable.has(item.object));
  }
  function initial(){return {layout:[],budget:160000,serial:0};}
  function change(plan,event){
-  const {layout,budget,serial}=plan,{action,id,x,y,rot}=event;
+  const {layout,budget,serial,level=1}=plan,{action,id,x,y,rot}=event;
   const old=layout.find(item=>item.id===id),rest=layout.filter(item=>item!==old);
-  if(action==="sell"&&old)return {layout:rest,budget:budget+cost(layout,old.type,true),serial};
+  if(action==="sell"&&old)return {layout:rest,budget:budget+cost(layout,old.type,true),serial,level};
   const buying=action==="buy";
   if(!buying&&(action!=="move"||!old))return null;
   const type=buying?event.type:old.type;
   const item={id:buying?serial+1:id,type,x,y,rot};
-  if(!check(rest,item))return null;
+  if(catalog[type]?.floor&&catalog[type].floor!==level||!check(rest,item))return null;
   const debit=buying?cost(layout,type):0;
   if(debit>budget)return null;
-  return {layout:[...rest,item],budget:budget-debit,serial:Math.max(serial,item.id)};
+  return {layout:[...rest,item],budget:budget-debit,serial:Math.max(serial,item.id),level};
  }
- // Persist one complete floor transaction with the case ledger unchanged.
- // Invalid or newer documents are never replaced by an empty seed.
- function open(store,cases){
-  let raw=store?.getItem(key)??null;
-  const data=raw===null?{version:1,floor:initial(),cases:cases.normalizeState({unlocked:true})}:JSON.parse(raw);
-  const f=data.floor;
-  if(data.version!==1||!Array.isArray(f.layout)||!Number.isSafeInteger(f.serial)||f.serial<0||
-     !Number.isSafeInteger(f.budget)||f.budget<0||f.budget>160000||!data.cases?.unlocked||
-     JSON.stringify(cases.normalizeState(data.cases))!==JSON.stringify(data.cases))throw Error("Invalid preview");
-  const seen=[];
-  for(const o of f.layout){
-   if(!Number.isSafeInteger(o.id)||o.id<1||o.id>f.serial||seen.some(i=>i.id===o.id)||!check(seen,o))throw Error("Invalid layout");
-   seen.push(o);
+ function engine(legacy){
+  const first=legacy.CASES.map((file,i)=>({...file,level:1,reward:[12,21,34][i],
+   stages:file.stages.map((stage,j)=>({...stage,options:stage.options.map((o,k)=>({...o,seconds:[4,6,8][i]+2*j+3*k}))}))}));
+  const second=[
+   {id:"signal",level:2,title:"Разрыв в журнале",description:"Сверьте учебные журналы цифрового архива.",reward:21,stages:[
+    {title:"Разбор журнала",options:[{id:"signal_logs",role:"analyst",title:"Сверить даты записей",seconds:5,quality:1},{id:"signal_map",role:"forensics",title:"Восстановить цепочку событий",seconds:8,quality:2}]},
+    {title:"Заключение",options:[{id:"signal_report",role:"forensics",title:"Подготовить заключение",seconds:6,quality:1},{id:"signal_review",role:"analyst",title:"Перепроверить противоречия",seconds:9,quality:2}]}]},
+   {id:"mirror",level:2,title:"Лишняя копия",description:"У двух учебных записей одинаковая метка. Найдите исходную.",reward:32,stages:[
+    {title:"Сравнение копий",options:[{id:"mirror_pair",role:"forensics",title:"Сопоставить копии",seconds:6,quality:1},{id:"mirror_dates",role:"analyst",title:"Изучить хронологию",seconds:9,quality:2}]},
+    {title:"Итог",options:[{id:"mirror_final",role:"analyst",title:"Подтвердить оригинал",seconds:7,quality:1},{id:"mirror_full",role:"forensics",title:"Подготовить полное досье",seconds:10,quality:2}]}]}
+  ];
+  const CASES=[...first,...second],byId=new Map(CASES.map(f=>[f.id,f])),time=n=>Number.isSafeInteger(n)&&n>=0&&n<=Number.MAX_SAFE_INTEGER-60000;
+  const payout=(file,q)=>({quality:q,reward:Math.round(file.reward*(1+(q-2)*.25)),reputation:q});
+  const duration=(opt,upgrades)=>Math.round(opt.seconds*1000*(upgrades.includes("terminal")?.85:1));
+  const nextFile=(s,level)=>CASES.find(f=>f.level===level&&!s.completed.some(r=>r.id===f.id))||null;
+  function available(s,level=1){
+   const file=nextFile(s,level);
+   return file?.id==="mirror"&&!s.upgrades?.includes("terminal")?null:file;
   }
-  return {data,save(floor,ledger=data.cases){
+  function normalizeState(input){
+   const completed=[],upgrades=[];
+   let balance=0,reputation=0;
+   for(const receipt of Array.isArray(input?.completed)?input.completed:[]){
+    const file=byId.get(receipt?.id);
+    if(!file||nextFile({completed},file.level)!==file||!time(receipt.finishedAt)||receipt.finishedAt<(completed.at(-1)?.finishedAt??0)||![2,3,4].includes(receipt.quality))continue;
+    const earned=payout(file,receipt.quality);
+    completed.push({id:file.id,finishedAt:receipt.finishedAt,...earned});balance+=earned.reward;reputation+=earned.reputation;
+   }
+   if(input?.upgrades?.includes?.("terminal")&&balance>=TERMINAL_COST){upgrades.push("terminal");balance-=TERMINAL_COST;}
+   const unlockedFloor=input?.unlockedFloor===true&&completed.some(r=>byId.get(r.id).level===1)&&balance>=FLOOR_COST;
+   if(unlockedFloor)balance-=FLOOR_COST;
+   const pending=input?.active,file=byId.get(pending?.id);
+   let active=null;
+   if(file&&(file.level===1||unlockedFloor)&&available({completed,upgrades},file.level)===file&&time(pending.startedAt)&&pending.startedAt>=(completed.at(-1)?.finishedAt??0)){
+    const steps=[];let earliest=pending.startedAt;
+    for(const stage of file.stages){
+     const step=pending.steps?.[steps.length],o=stage.options.find(x=>x.id===step?.optionId);
+     if(!o||!time(step.assignedAt)||step.assignedAt<earliest)break;
+     steps.push({optionId:o.id,assignedAt:step.assignedAt});earliest=step.assignedAt+duration(o,upgrades);
+    }
+    active={id:file.id,startedAt:pending.startedAt,steps};
+   }
+   return {unlocked:true,balance,reputation,completed,active,upgrades,unlockedFloor};
+  }
+  function currentCase(input,now=Date.now()){
+   const s=normalizeState(input),a=s.active;
+   if(!a)return {phase:"none",definition:null};
+   const file=byId.get(a.id),n=a.steps.length,options=a.steps.map((step,i)=>file.stages[i].options.find(o=>o.id===step.optionId));
+   const last=options.at(-1),readyAt=last?a.steps.at(-1).assignedAt+duration(last,s.upgrades):a.startedAt;
+   const running=now<readyAt,stage=file.stages[Math.min(running?Math.max(0,n-1):n,file.stages.length-1)];
+   return {definition:file,phase:running?"running":n<file.stages.length?"choose":"ready",
+    stageTitle:stage.title,remainingMs:Math.max(0,readyAt-now),readyAt,activeTask:running?last:null,
+    options:stage.options.map(o=>({...o,durationMs:duration(o,s.upgrades)})),payout:payout(file,options.reduce((n,o)=>n+o.quality,0))};
+  }
+  const fail=state=>({ok:false,state});
+  function startCase(input,id,now=Date.now(),level=1){
+   const s=normalizeState(input);
+   if(s.active||!time(now)||now<(s.completed.at(-1)?.finishedAt??0)||available(s,level)?.id!==id||level===2&&!s.unlockedFloor)return fail(s);
+   return {ok:true,state:{...s,active:{id,startedAt:now,steps:[]}}};
+  }
+  function assignTask(input,id,now=Date.now()){
+   const s=normalizeState(input),c=currentCase(s,now);
+   if(!time(now)||c.phase!=="choose"||!c.options.some(o=>o.id===id))return fail(s);
+   return {ok:true,state:{...s,active:{...s.active,steps:[...s.active.steps,{optionId:id,assignedAt:now}]}}};
+  }
+  function collectCase(input,now=Date.now()){
+   const s=normalizeState(input),c=currentCase(s,now);
+   if(!time(now)||c.phase!=="ready")return fail(s);
+   const receipt={id:c.definition.id,finishedAt:now,...c.payout};
+   return {ok:true,receipt,state:normalizeState({...s,active:null,completed:[...s.completed,receipt]})};
+  }
+  function purchaseUpgrade(input,id){
+   const s=normalizeState(input);
+   if(id!=="terminal"||s.active||s.upgrades.includes(id)||s.balance<TERMINAL_COST)return fail(s);
+   return {ok:true,state:normalizeState({...s,upgrades:[id]})};
+  }
+  return {CASES,available,normalizeState,currentCase,startCase,assignTask,collectCase,purchaseUpgrade};
+ }
+ // Save only private prototype state, never read or write the host game's keys.
+ let caseEngine;
+ function open(store,legacy){
+  const C=caseEngine??=engine(legacy);
+  let raw=store?.getItem(key)??null;
+  const source=raw===null?null:JSON.parse(raw);
+  if(source&&!([1,2].includes(source.version)))throw Error("Invalid preview version");
+  const level2={level:2,layout:[],serial:0};
+  let saved;
+  if(source?.version===2)saved=source;
+  else{
+   const first=source?.floor||initial(),old=source?.cases||legacy.normalizeState({unlocked:true});
+   if(!old?.unlocked||JSON.stringify(old)!==JSON.stringify(legacy.normalizeState(old)))throw Error("Invalid legacy receipts");
+   saved={version:2,budget:first.budget,selected:1,floors:[{level:1,layout:first.layout,serial:first.serial},level2],cases:C.normalizeState(old),carry:0};
+  }
+  function validate(s){
+   if(!Array.isArray(s.floors)||s.floors.length!==2||!Number.isSafeInteger(s.budget)||s.budget<0||s.budget>MAX_BUDGET||
+      !Number.isFinite(s.carry)||s.carry<0||s.carry>=1||![1,2].includes(s.selected)||s.selected===2&&!s.cases?.unlockedFloor||
+      JSON.stringify(C.normalizeState(s.cases))!==JSON.stringify(s.cases))throw Error("Invalid preview");
+   s.floors.forEach((f,i)=>{
+    if(!f||f.level!==i+1||!Array.isArray(f.layout)||!Number.isSafeInteger(f.serial)||f.serial<0||i===1&&!s.cases.unlockedFloor&&f.layout.length)throw Error("Invalid floor");
+    const seen=[];
+    for(const o of f.layout){
+     if(!Number.isSafeInteger(o.id)||o.id<1||o.id>f.serial||seen.some(x=>x.id===o.id)||
+        catalog[o.type]?.floor&&catalog[o.type].floor!==f.level||!check(seen,o))throw Error("Invalid layout");
+     seen.push(o);
+    }
+   });
+  }
+  validate(saved);
+  const data={};
+  function show(next){
+   saved=next;Object.assign(data,next);
+   const f=next.floors[next.selected-1];
+   data.floor=plan(f.layout,next.budget,f.serial,f.level);data.floorUnlocked=next.cases.unlockedFloor?2:1;
+  }
+  function write(next,checkPlan=true){
    if(store&&store.getItem(key)!==raw)throw Error("Concurrent edit");
-   const next={version:1,floor,cases:cases.normalizeState(ledger)};
+   if(checkPlan)validate(next);
    const json=JSON.stringify(next);
-   store?.setItem(key,json);
-   raw=json;Object.assign(data,next);
+   store?.setItem(key,json);raw=json;show(next);
+  }
+  show(saved);
+  return {data,save(floor,ledger=data.cases){
+   const level=floor.level||data.selected;
+   if(level!==data.selected)return false;
+   const floors=data.floors.map(f=>f.level===level?{level,layout:floor.layout,serial:floor.serial}:f);
+   write({...saved,budget:floor.budget,floors,cases:C.normalizeState(ledger)});return true;
+  },selectFloor(level){
+   if(![1,2].includes(level)||level>data.floorUnlocked)return false;
+   if(level!==data.selected)write({...saved,selected:level},false);
+   return true;
+  },unlockFloor(){
+   if(data.floorUnlocked>1||data.cases.balance<FLOOR_COST||!data.cases.completed.some(r=>C.CASES.some(f=>f.id===r.id&&f.level===1)))return false;
+   const cases=C.normalizeState({...data.cases,unlockedFloor:true});
+   if(!cases.unlockedFloor)return false;
+   write({...saved,cases},false);return true;
+  },accrue(seconds){
+   if(!Number.isFinite(seconds)||seconds<=0)return 0;
+   const rate=data.floors.reduce((sum,f)=>sum+income(f.layout),0);
+   if(!rate)return 0;
+   const amount=rate*Math.min(2,seconds)+data.carry;
+   if(!amount||data.budget>=MAX_BUDGET)return 0;
+   const credit=Math.min(MAX_BUDGET-data.budget,Math.floor(amount));
+   write({...saved,budget:data.budget+credit,carry:amount%1},false);return credit;
   }};
  }
- root.BranchPlan={catalog,grid,door,cost,initial,change,check,open,bounds,key};
+ root.BranchPlan={catalog,grid,door,cost,initial,change,check,open,bounds,key,model,income,FLOOR_COST,TERMINAL_COST,get caseEngine(){return caseEngine;}};
 })(globalThis);

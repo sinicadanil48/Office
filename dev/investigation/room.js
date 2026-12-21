@@ -9,7 +9,7 @@
   return {x:b.x*2+b.w-5,z:b.y*2+b.h-4,yaw:o.rot*turn};
  }
  function fixture(T,o){
-  const p=parts(T),B=p.box,type=o.type,lead=type==="ceo",field=type==="security";
+  const p=parts(T),B=p.box,type=o.type,lead=type==="ceo",field=type==="security",lab=type==="lab_analyst"||type==="lab_forensics",forensics=type==="lab_forensics";
   if(type==="plant_palm"){
    p.cone(0,.256,0,.303,.216,.508,0xbd7449);
    p.rod(0,.472,0,.312,.093,brass);
@@ -40,7 +40,7 @@
     }
    }
   }else{
-   const top=lead?0xae6039:field?0xb89470:0x53758a,trim=lead?brass:field?blue:mint;
+   const top=lab?0x527278:lead?0xae6039:field?0xb89470:0x53758a,trim=forensics?0xbfa6ff:lead?brass:field?blue:mint;
    for(const s of [-1,1])B(s*.77,.452,-.29,.197,.9,.84,lead?0x6b3929:ink);
    B(0,.926,-.287,1.855,.121,1.057,top);
    B(0,.849,.211,1.79,.041,.039,trim);
@@ -56,12 +56,18 @@
     }
     for(let i=0;i<3;i++)B(.574,1.035+i*.071,-.339,.462,.065,.451,[blue,paper,brass][i],i*.16);
    }else{
-    for(const s of lead?[0]:[-1,1]){
+    for(const s of lead||forensics?[0]:[-1,1]){
      const x=s*.421;
      B(x,1.21,-.521,.076,.493,.083,ink);
      B(x,1.462,-.5,.79,.517,.097,ink);
      B(x,1.462,-.437,.701,.423,.042,lead?0x316782:0x146879);
      for(let j=0;j<3;j++)B(x-.077+(j%2)*.062,1.33+j*.112,-.408,.481-(j%2)*.124,.038,.019,j===2?paper:trim);
+    }
+    if(forensics){
+     B(.608,1.093,.012,.444,.222,.385,0x293f4f);
+     B(.608,1.222,.012,.389,.036,.311,0xbfa6ff);
+     B(.674,1.082,.215,.105,.037,.019,0x69edcc);
+     for(const z of [-.25,-.05,.15])B(-.606,1.034,z,.397,.077,.155,0xc0ccd6);
     }
     if(lead){
      p.rod(.69,1.024,-.345,.159,.059,brass);
@@ -77,8 +83,8 @@
  }
  function employee(T,o,path){
   const group=new T.Group(),at=location(o),role=catalog[o.type].role;
-  const tech=role==="analyst",lead=role==="lead",side=lead?-1:1;
-  const jacket=tech?0x197379:lead?0x343354:0x315891,skin=tech?0xc98763:lead?0xe5b586:0xae6747;
+  const tech=role==="analyst",lead=role==="lead",forensic=role==="forensics",lab=o.type==="lab_analyst"||forensic,side=lead?-1:1;
+  const jacket=forensic?0x594279:lab?0xb4c7cd:tech?0x197379:lead?0x343354:0x315891,skin=tech?0xc98763:lead?0xe5b586:0xae6747;
   function joint(name,x,y,z,draw){
    const p=parts(T);draw(p.box,p);
    const m=p.mesh(name);m.position.set(x,y,z);group.add(m);return m;
@@ -99,7 +105,7 @@
     B(s*.096,.171,.2,.056,.052,.029,ink);
     if(tech)B(s*.212,.189,.011,.084,.211,.147,ink);
    }
-   if(tech)B(0,.461,-.008,.46,.063,.102,ink);
+   if(tech||forensic)B(0,.461,-.008,.46,.063,.102,ink);
    else if(!lead){
     p.rod(0,.425,0,.284,.146,blue);
     B(0,.374,.217,.396,.045,.23,ink);
@@ -135,11 +141,11 @@
    }
    const walk=next<route.length,stride=Math.sin(clock*10),rest=!still&&(clock+phase)%9>6.8;
    if(!walk)group.rotation.y=at.yaw+(side===1?Math.PI:0);
-   head.rotation.y=walk?0:Math.sin(clock*1.9+phase)*(rest?.64:.13);
+   head.rotation.y=walk?0:forensic?-.30+Math.sin(clock*1.12+phase)*.34:Math.sin(clock*1.9+phase)*(rest?.64:.13);
    head.rotation.x=walk?0:rest?-.08:.204+Math.cos(clock*3+phase)*.08;
    for(const {s,leg,arm} of limbs){
     leg.rotation.x=walk?s*stride*.504:0;
-    arm.rotation.x=walk?-s*stride*.41:rest?-.16:-1.32+s*Math.sin(clock*(tech?11:5)+phase)*.128;
+    arm.rotation.x=walk?-s*stride*.41:rest?-.16:forensic?-.94+s*Math.sin(clock*3.4+phase)*.33:-1.32+s*Math.sin(clock*(tech?11:5)+phase)*.128;
    }
   }
   step(0,false);
@@ -150,6 +156,10 @@
   const sx=.955,sz=.945,ox=5*(1-sx),oz=4*(1-sz);
   shell(p,(x,y,z,w,d,c)=>p.tile(x*sx+ox,y,z*sz+oz,w*sx,d*sz,c));
   scene.add(p.mesh("Empty floor"));
+  const labTrim=parts(T);
+  labTrim.box(0,2.77,-3.695,3.8,.085,.043,0x9fe5db);
+  labTrim.box(0,2.83,-3.697,.72,.034,.051,0xbfa6ff);
+  const labLight=labTrim.mesh("Lab light band");labLight.visible=false;scene.add(labLight);
   const a=light.atmosphere(0,false);
   scene.add(new T.AmbientLight(a.ambient,a.ambientI),new T.HemisphereLight(0xdde9f5,0x35414b,.58));
   for(const [color,strength,x,y,z] of [[a.key,a.keyI,-9,18,11],[a.fill,a.fillI,12,9,-10]]){
@@ -158,7 +168,7 @@
   const camera=new T.OrthographicCamera(-7,7,5,-5,.1,80);
   camera.position.set(15,15,15);camera.lookAt(0,0,0);camera.updateMatrixWorld();
   function fit(w,h,top,bottom){
-   const unit=Math.max(13.14/w,10.3/(h-top-bottom));
+   const unit=Math.max(13.14/w,10.3/Math.max(145,h-top-bottom));
    const mid=1.16+(top-bottom)*unit/2;
    Object.assign(camera,{left:-w*unit/2,right:w*unit/2,top:mid+h*unit/2,bottom:mid-h*unit/2});
    camera.updateProjectionMatrix();
@@ -173,8 +183,8 @@
    group.traverse(m=>{if(m.isMesh){m.geometry.dispose();m.material.map?.dispose();m.material.dispose();if(m.isInstancedMesh)m.dispose();}});
    group.clear();
   }
-  function rebuild(layout,arrival){
-   clear(items);workers.length=0;
+  function rebuild(layout,arrival,level=1){
+   labLight.visible=level===2;clear(items);workers.length=0;
    const g=grid(layout);
    light.contacts(T,items,layout.map(o=>{
     const b=bounds(o);return {x:2*b.x-5,y:2*b.y-4,w:b.w*2,h:b.h*2,elevation:.171};

@@ -39,3 +39,8 @@ dialog>button{display:block;width:100%;margin-top:8px}
 output{top:calc(env(safe-area-inset-top) + 88px);text-align:center;color:var(--amber);font-size:13px;pointer-events:none;border-radius:13px}
 @media(max-width:355px){header{gap:6px;padding:9px}h1{font-size:15px}.stats div{font-size:15px}.actions button{font-size:12px;padding:8px 4px}header button{font-size:12px}.shop button{padding:8px;font-size:13px}}
 @media(max-height:460px){header{width:auto;left:8px;transform:none}footer{width:48%;left:auto;right:8px;transform:none}header .badge{display:none}}
+.branch-payroll{font-size:11px;color:#c4d6e7;display:flex;justify-content:space-between;margin-top:8px;gap:4px}
+.branch-payroll b{color:var(--mint);margin-right:auto;white-space:nowrap}
+.branch-floors{margin-top:7px}.branch-floors button{min-height:37px;font-size:12px;padding:4px}
+.branch-floors button:disabled{opacity:1;color:var(--mint);background:#193743;border:1px solid #477969}
+.shop em{display:block;color:var(--mint);font-style:normal;font-size:11px;margin-top:5px}
