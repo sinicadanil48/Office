@@ -1115,3 +1115,48 @@ test("Every upper workstation faces its own seat in all four rotations after arr
   }
  }
 });
+
+test("Roster and assignment suggestions respect training, qualifications, and exact case stage",()=>{
+ const db=new Map(),storage={getItem:k=>db.get(k)??null,setItem:(k,v)=>db.set(k,v)};
+ const normal=P.open(storage,cases,false);
+ assert.deepEqual(normal.roster().map(f=>f.unlocked),[true,false,false,false,false]);
+ let s=P.open(storage,cases,true);const C=s.caseEngine,t=Date.UTC(2026,11,21);
+ const add=(level,type,x,y)=>{
+  assert.ok(s.selectFloor(level));const next=P.change(s.data.floor,buy(type,x,y));assert.ok(next);assert.ok(s.save(next));
+ };
+ add(4,"ops_dispatch",1,1);
+ add(5,"hq_strategist",1,1);
+ add(5,"hq_strategist",3,1);
+ add(5,"hq_controller",3,2.5);
+ assert.ok(s.promote(5,2));
+ const file=C.EXPANSION.find(f=>f.id==="director-budget"),[stage1,stage2,stage3]=file.stages;
+ const strat=stage1.options[0],controller=stage3.options[1];
+ assert.deepEqual(s.assignmentOptions(strat,5).people.map(w=>w.id),[2,1]);
+ assert.equal(s.assignmentOptions(strat,5).recommended.id,2);
+ assert.equal(s.assignmentOptions(controller,5).recommended,null,"below tier II");
+ assert.ok(s.beginCourse(5,2,t));
+ assert.equal(s.assignmentOptions(strat,5).recommended.id,1,"do not recommend a worker in training");
+ assert.equal(s.assignmentOptions(strat,5).training,1);
+ assert.deepEqual(s.roster()[4].counts,{free:2,case:0,training:1});
+ assert.ok(s.finishCourse(t));
+ let result=C.startCase(s.data.cases,file.id,t,5);assert.ok(result.ok);assert.ok(s.save(s.data.floor,result.state));
+ const key=()=>s.assignmentKey(C.currentCase(s.data.cases,t+100));
+ const first=key();
+ assert.ok(s.beginCourse(5,2,t+1));
+ assert.equal(s.assign(strat.id,2,t+2,first),false);
+ assert.equal(s.data.cases.active.steps.length,0);
+ assert.ok(s.finishCourse(t+2));
+ assert.ok(s.assign(strat.id,1,t+3,first),"manual selection beats suggestion");
+ assert.deepEqual(s.roster()[4].counts,{free:2,case:1,training:0});
+ assert.equal(s.assign(stage2.options[0].id,1,t+4,first),false,"old stage refuses even a now-valid action");
+ assert.ok(s.assign(stage2.options[0].id,1,t+4,key()),"same id on different floor is not the same employee");
+ assert.equal(s.roster()[3].counts.case,1);
+ const repeated=stage3.options[0];
+ s=P.open(storage,cases,true);
+ assert.ok(s.assignmentOptions(repeated,5).people.some(w=>w.id===1),"earlier participant may work another sequential stage");
+ assert.ok(s.assign(repeated.id,1,t+5,key()));
+ assert.equal(s.roster()[4].counts.case,1,"a worker counts once across multiple stages");
+ assert.ok(s.collect(t+5).ok);
+ assert.deepEqual(s.roster()[4].counts,{free:3,case:0,training:0});
+ assert.equal(db.has(P.key),false);
+});

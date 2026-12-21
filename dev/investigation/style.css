@@ -270,3 +270,12 @@ body[data-office-floor="4"] #sky canvas,body[data-office-floor="5"] #sky canvas{
 dialog p.build-need{font-size:11px;padding:2px 0;color:#ffdc9b}
 
 .build-sample{display:flex;justify-content:flex-end;margin-top:.4rem}.build-sample button{min-height:40px}
+
+.roster-summary small{display:block}
+.roster-floors button{min-height:44px;display:grid;place-content:center;gap:2px;white-space:nowrap}
+.roster-floors small{color:#c3dfec;letter-spacing:0;font-size:10px;margin:0}
+.roster-status{display:inline-block;margin-top:3px;color:#a6e9d2;font-size:11px}
+.roster-case{color:#f3d09a}.roster-training{color:#afd3fc}
+.recommend-agent{display:grid;gap:4px;padding:8px;background:#1f3a4f;border:1px solid #6f9fa456;border-radius:11px}
+.recommend-agent small{display:block;margin:0;color:#a9edda;font-size:11px}.recommend-agent button{text-align:left;min-height:44px}
+.other-agents{margin-block:8px}.other-agents summary{padding:9px 4px;cursor:pointer}

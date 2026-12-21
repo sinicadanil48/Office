@@ -476,6 +476,22 @@
    return (data.floors[floor-1]?.layout||[]).filter(o=>catalog[o.type]?.role===option.role&&tier(o)>=(option.minTier||1)&&!enrolled(floor,o.id))
     .sort((a,b)=>tier(b)-tier(a)||xp(a)-xp(b)||a.id-b.id).map(o=>({floor,id:o.id,tier:tier(o),item:o}));
   }
+  function roster(){
+   return data.floors.map(f=>{
+    const people=f.layout.filter(o=>catalog[o.type]?.role).map(item=>({
+     item,status:enrolled(f.level,item.id)?"training":deployed(f.level,item.id)?"case":"free"
+    }));
+    const counts={free:0,case:0,training:0};
+    for(const entry of people)counts[entry.status]++;
+    return {level:f.level,unlocked:f.level<=data.floorUnlocked,people,counts};
+   });
+  }
+  function assignmentOptions(option,level){
+   const floor=option.floor||level,people=candidates(option,level);
+   const qualified=data.floors[floor-1]?.layout.filter(o=>catalog[o.type]?.role===option.role&&tier(o)>=(option.minTier||1))||[];
+   return {floor,people,recommended:people[0]??null,training:qualified.filter(o=>enrolled(floor,o.id)).length};
+  }
+  const assignmentKey=c=>c.phase==="choose"?c.definition.id+"~"+c.stageIndex+"~"+data.cases.active.startedAt:null;
   show(saved);
   function readiness(file){
    const duty=file.level===1&&!file.kind;
@@ -599,7 +615,7 @@
    write({...saved,floors});
    return true;
   }
-  return {data,caseEngine:C,demo,canFurnishSample,furnishSample,findWorker,deployed,enrolled,courseInfo,beginCourse,finishCourse,candidates,readiness,nextObjective,exportFile,previewBackup,previousBackup,importBackup,save(floor,ledger=data.cases){
+  return {data,caseEngine:C,demo,canFurnishSample,furnishSample,findWorker,deployed,enrolled,roster,assignmentOptions,assignmentKey,courseInfo,beginCourse,finishCourse,candidates,readiness,nextObjective,exportFile,previewBackup,previousBackup,importBackup,save(floor,ledger=data.cases){
    const level=floor.level||data.selected;
    if(level!==data.selected||!!floor.demo!==demo)return false;
    if(data.floor.layout.some(o=>(deployed(level,o.id)||enrolled(level,o.id))&&!floor.layout.some(n=>n.id===o.id)))return false;
@@ -634,9 +650,9 @@
   },canAssign(option){
    const active=C.currentCase(data.cases).definition;
    return !!(option&&active&&(active.level===1||candidates(option,active.level).length));
-  },assign(id,workerId,now=Date.now()){
+  },assign(id,workerId,now=Date.now(),expected){
    const c=C.currentCase(data.cases,now),option=c.options?.find(o=>o.id===id);
-   if(!option||c.phase!=="choose")return false;
+   if(!option||c.phase!=="choose"||expected!==undefined&&expected!==assignmentKey(c))return false;
    const people=candidates(option,c.definition.level),
     person=workerId===undefined?people[0]:people.find(o=>o.id===workerId);
    if(!person&&(workerId!==undefined||c.definition.level!==1))return false;
