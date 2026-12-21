@@ -9,7 +9,7 @@
   return {x:b.x*2+b.w-5,z:b.y*2+b.h-4,yaw:o.rot*turn};
  }
  function fixture(T,o){
-  const p=parts(T),B=p.box,type=o.type,lead=type==="ceo",field=type==="security",lab=type==="lab_analyst"||type==="lab_forensics",forensics=type==="lab_forensics";
+  const p=parts(T),B=p.box,type=o.type,lead=type==="ceo",field=type==="security",lab=type.startsWith("lab_"),forensics=type==="lab_forensics",mapper=type==="lab_mapper",audit=type==="lab_auditor";
   if(type==="plant_palm"){
    p.cone(0,.256,0,.303,.216,.508,0xbd7449);
    p.rod(0,.472,0,.312,.093,brass);
@@ -40,7 +40,7 @@
     }
    }
   }else{
-   const top=lab?0x527278:lead?0xae6039:field?0xb89470:0x53758a,trim=forensics?0xbfa6ff:lead?brass:field?blue:mint;
+   const top=lab?0x527278:lead?0xae6039:field?0xb89470:0x53758a,trim=mapper?0xe9a960:audit?0x8dd3ff:forensics?0xbfa6ff:lead?brass:field?blue:mint;
    for(const s of [-1,1])B(s*.77,.452,-.29,.197,.9,.84,lead?0x6b3929:ink);
    B(0,.926,-.287,1.855,.121,1.057,top);
    B(0,.849,.211,1.79,.041,.039,trim);
@@ -56,12 +56,24 @@
     }
     for(let i=0;i<3;i++)B(.574,1.035+i*.071,-.339,.462,.065,.451,[blue,paper,brass][i],i*.16);
    }else{
-    for(const s of lead||forensics?[0]:[-1,1]){
+    for(const s of mapper?[]:lead||forensics||audit?[0]:[-1,1]){
      const x=s*.421;
      B(x,1.21,-.521,.076,.493,.083,ink);
      B(x,1.462,-.5,.79,.517,.097,ink);
      B(x,1.462,-.437,.701,.423,.042,lead?0x316782:0x146879);
      for(let j=0;j<3;j++)B(x-.077+(j%2)*.062,1.33+j*.112,-.408,.481-(j%2)*.124,.038,.019,j===2?paper:trim);
+    }
+    if(mapper){
+     B(0,1.055,-.26,1.41,.092,.66,0x263e50);
+     B(0,1.107,-.26,1.30,.020,.56,0x286280);
+     for(const z of [-.47,-.28,-.09])B(0,1.121,z,1.24,.012,.024,0x5bc3c4);
+     for(const x of [-.48,-.17,.12,.43])B(x,1.124,-.26,.025,.013,.51,0xe7d287);
+     B(-.19,1.139,-.16,.47,.018,.036,0xe9a960,.35);
+    }
+    if(audit){
+     for(let i=0;i<4;i++){B(.57,1.06+i*.059,-.37,.46,.046,.53,i%2?0xaac6da:0xd9c699,i*.08);B(.57,1.06+i*.059,-.095,.34,.023,.032,0x3492ac);}
+     B(-.57,1.117,-.31,.38,.20,.32,0x455b70);
+     B(-.57,1.226,-.31,.265,.022,.23,0x8dd3ff);
     }
     if(forensics){
      B(.608,1.093,.012,.444,.222,.385,0x293f4f);
@@ -83,8 +95,8 @@
  }
  function employee(T,o,path){
   const group=new T.Group(),at=location(o),role=catalog[o.type].role;
-  const tech=role==="analyst",lead=role==="lead",forensic=role==="forensics",lab=o.type==="lab_analyst"||forensic,side=lead?-1:1;
-  const jacket=forensic?0x594279:lab?0xb4c7cd:tech?0x197379:lead?0x343354:0x315891,skin=tech?0xc98763:lead?0xe5b586:0xae6747;
+  const tech=role==="analyst",lead=role==="lead",forensic=role==="forensics",mapper=role==="mapper",audit=role==="auditor",lab=o.type.startsWith("lab_"),side=lead?-1:1;
+  const jacket=mapper?0x965229:audit?0x207680:forensic?0x594279:lab?0xb4c7cd:tech?0x197379:lead?0x343354:0x315891,skin=tech?0xc98763:lead?0xe5b586:0xae6747;
   function joint(name,x,y,z,draw){
    const p=parts(T);draw(p.box,p);
    const m=p.mesh(name);m.position.set(x,y,z);group.add(m);return m;
@@ -105,7 +117,9 @@
     B(s*.096,.171,.2,.056,.052,.029,ink);
     if(tech)B(s*.212,.189,.011,.084,.211,.147,ink);
    }
-   if(tech||forensic)B(0,.461,-.008,.46,.063,.102,ink);
+   if(mapper){B(0,.465,-.02,.424,.093,.37,0x704024);B(.14,.418,.105,.17,.073,.19,0xe9a960);}
+   else if(audit){B(0,.184,.21,.33,.079,.065,0x193951);B(0,.339,-.024,.37,.11,.34,0x714b3e);}
+   else if(tech||forensic)B(0,.461,-.008,.46,.063,.102,ink);
    else if(!lead){
     p.rod(0,.425,0,.284,.146,blue);
     B(0,.374,.217,.396,.045,.23,ink);
@@ -141,25 +155,68 @@
    }
    const walk=next<route.length,stride=Math.sin(clock*10),rest=!still&&(clock+phase)%9>6.8;
    if(!walk)group.rotation.y=at.yaw+(side===1?Math.PI:0);
-   head.rotation.y=walk?0:forensic?-.30+Math.sin(clock*1.12+phase)*.34:Math.sin(clock*1.9+phase)*(rest?.64:.13);
+   head.rotation.y=walk?0:mapper?.44*Math.sin(clock*1.14+phase):audit?-.24+Math.sin(clock*2+phase)*.22:forensic?-.30+Math.sin(clock*1.12+phase)*.34:Math.sin(clock*1.9+phase)*(rest?.64:.13);
    head.rotation.x=walk?0:rest?-.08:.204+Math.cos(clock*3+phase)*.08;
    for(const {s,leg,arm} of limbs){
     leg.rotation.x=walk?s*stride*.504:0;
-    arm.rotation.x=walk?-s*stride*.41:rest?-.16:forensic?-.94+s*Math.sin(clock*3.4+phase)*.33:-1.32+s*Math.sin(clock*(tech?11:5)+phase)*.128;
+    arm.rotation.x=walk?-s*stride*.41:rest?-.16:mapper?-1.40+s*Math.sin(clock*2.7+phase)*.32:audit?s===1?-.7+Math.sin(clock*4+phase)*.38:-1.19:forensic?-.94+s*Math.sin(clock*3.4+phase)*.33:-1.32+s*Math.sin(clock*(tech?11:5)+phase)*.128;
    }
   }
   step(0,false);
   return {group,step};
  }
+ function laboratory(T,tile){
+  const p=parts(T,true),B=p.box;
+  B(0,.08,0,10,.16,8,0x263345);
+  tile(p,0,.162,0,9.98,7.98,0x152636);
+  for(let z=0;z<8;z++)for(let x=0;x<10;x++)
+   tile(p,x-4.5,.165,z-3.5,.965,.965,(x+z)%2?0x536d78:0x496477);
+  for(const z of [-3.02,3.51])tile(p,0,.171,z,9.25,.04,0x8ddac9);
+  for(const x of [-4.25,4.35])tile(p,x,.171,0,.04,6.65,0x8ddac9);
+  B(0,1.58,-3.87,10,2.84,.22,0x314453);
+  B(-4.87,1.58,0,.22,2.84,8,0x3e5361);
+  B(0,3,-3.85,10,.16,.28,0x98b5b8);
+  B(-4.85,3,0,.29,.16,8,0x98b5b8);
+  B(0,.34,-3.72,9.55,.29,.13,0x172b3e);
+  for(let i=0;i<5;i++){
+   const x=-3.76+i*1.88;
+   B(x,1.7,-3.72,1.71,2.14,.11,0x1e3447);
+   B(x,1.86,-3.658,1.54,1.48,.04,i%2?0x548898:0x669ba4);
+   B(x,1.24,-3.63,1.52,.23,.04,0x3b667b);
+   B(x,2.59,-3.63,1.54,.034,.05,i===2?0xb8a5ff:0x81edcf);
+  }
+  for(const z of [-2.64,-1.23,.16,2.64,3.55]){
+   B(-4.71,1.58,z,.09,2.34,.71,0x7d969c);
+   B(-4.644,2.55,z,.045,.02,.57,0xa9d9cf);
+  }
+  // Internal elevator at the same logical spawn as the old lobby; no street door.
+  B(-4.685,1.24,1.50,.176,2.12,1.78,0x283b53);
+  for(const side of [-1,1]){
+   B(-4.586,1.23,1.50+side*.36,.065,1.92,.687,side>0?0x758e9c:0x87a5ac);
+   B(-4.52,1.22,1.50+side*.78,.10,2,.095,0xb3cad0);
+  }
+  B(-4.52,.212,1.50,.16,.10,1.75,0x99a9b0);
+  B(-4.52,2.31,1.50,.10,.16,1.70,0xb3cad0);
+  B(-4.55,2.50,1.50,.16,.14,.58,0x162739);
+  B(-4.46,2.50,1.50,.018,.036,.30,0x79f5d6);
+  B(-4.62,1.23,2.49,.14,.42,.14,0x152b40);
+  B(-4.54,1.27,2.49,.026,.072,.077,0xa9fae2);
+  tile(p,-4.08,.17,1.5,.65,1.57,0x708495);
+  // Cutaway suspended strips leave the work surface open to the isometric camera.
+  for(const x of [-2.62,2.62]){
+   B(x,2.84,-3.31,3.74,.07,.29,0x253a4e);
+   B(x,2.799,-3.29,3.61,.024,.20,0xa0e8e0);
+  }
+  return p.mesh("Laboratory shell · internal elevator");
+ }
  function create(T,light){
   const scene=new T.Scene(),p=parts(T,true);
   const sx=.955,sz=.945,ox=5*(1-sx),oz=4*(1-sz);
-  shell(p,(x,y,z,w,d,c)=>p.tile(x*sx+ox,y,z*sz+oz,w*sx,d*sz,c));
-  scene.add(p.mesh("Empty floor"));
-  const labTrim=parts(T);
-  labTrim.box(0,2.77,-3.695,3.8,.085,.043,0x9fe5db);
-  labTrim.box(0,2.83,-3.697,.72,.034,.051,0xbfa6ff);
-  const labLight=labTrim.mesh("Lab light band");labLight.visible=false;scene.add(labLight);
+  const tile=(parts,x,y,z,w,d,c)=>parts.tile(x*sx+ox,y,z*sz+oz,w*sx,d*sz,c);
+  shell(p,(...args)=>tile(p,...args));
+  const firstShell=p.mesh("Ground-floor lobby");
+  const secondShell=laboratory(T,tile);secondShell.visible=false;
+  scene.add(firstShell,secondShell);
   const a=light.atmosphere(0,false);
   scene.add(new T.AmbientLight(a.ambient,a.ambientI),new T.HemisphereLight(0xdde9f5,0x35414b,.58));
   for(const [color,strength,x,y,z] of [[a.key,a.keyI,-9,18,11],[a.fill,a.fillI,12,9,-10]]){
@@ -184,7 +241,7 @@
    group.clear();
   }
   function rebuild(layout,arrival,level=1){
-   labLight.visible=level===2;clear(items);workers.length=0;
+   firstShell.visible=level===1;secondShell.visible=level===2;clear(items);workers.length=0;
    const g=grid(layout);
    light.contacts(T,items,layout.map(o=>{
     const b=bounds(o);return {x:2*b.x-5,y:2*b.y-4,w:b.w*2,h:b.h*2,elevation:.171};

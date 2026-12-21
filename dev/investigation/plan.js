@@ -5,6 +5,8 @@
   ceo:{title:"Руководитель",role:"lead",floor:1,income:700},server:{title:"Сервер"},
   lab_analyst:{title:"Архивный аналитик",role:"analyst",floor:2,income:650,model:"sysadmin",price:24000},
   lab_forensics:{title:"Цифровой эксперт",role:"forensics",floor:2,income:900,model:"security",price:36000},
+  lab_mapper:{title:"Картограф",role:"mapper",floor:2,income:1050,model:"itdev",price:48000},
+  lab_auditor:{title:"Аудитор улик",role:"auditor",floor:2,income:1200,model:"itsec",price:58000},
   lounge_sofa:{title:"Диван"},plant_palm:{title:"Пальма"}
  };
  const key="office.dev.investigation.47c5c9e.v1",door={x:1,z:5};
@@ -63,7 +65,10 @@
     {title:"Заключение",options:[{id:"signal_report",role:"forensics",title:"Подготовить заключение",seconds:6,quality:1},{id:"signal_review",role:"analyst",title:"Перепроверить противоречия",seconds:9,quality:2}]}]},
    {id:"mirror",level:2,title:"Лишняя копия",description:"У двух учебных записей одинаковая метка. Найдите исходную.",reward:32,stages:[
     {title:"Сравнение копий",options:[{id:"mirror_pair",role:"forensics",title:"Сопоставить копии",seconds:6,quality:1},{id:"mirror_dates",role:"analyst",title:"Изучить хронологию",seconds:9,quality:2}]},
-    {title:"Итог",options:[{id:"mirror_final",role:"analyst",title:"Подтвердить оригинал",seconds:7,quality:1},{id:"mirror_full",role:"forensics",title:"Подготовить полное досье",seconds:10,quality:2}]}]}
+    {title:"Итог",options:[{id:"mirror_final",role:"analyst",title:"Подтвердить оригинал",seconds:7,quality:1},{id:"mirror_full",role:"forensics",title:"Подготовить полное досье",seconds:10,quality:2}]}]},
+   {id:"waypoint",level:2,title:"Маршрут без отметки",description:"На учебном плане исчезла одна отметка. Сопоставьте маршрут с реестром и объясните расхождение.",reward:44,stages:[
+    {title:"Восстановление маршрута",options:[{id:"waypoint_map",role:"mapper",title:"Собрать маршрут на карте",seconds:5,quality:2},{id:"waypoint_archive",role:"analyst",title:"Сверить маршрут с архивом",seconds:8,quality:1}]},
+    {title:"Сверка отметок",options:[{id:"waypoint_audit",role:"auditor",title:"Проверить реестр отметок",seconds:6,quality:2},{id:"waypoint_compare",role:"forensics",title:"Сравнить версии карты",seconds:9,quality:1}]}]}
   ];
   const CASES=[...first,...second],byId=new Map(CASES.map(f=>[f.id,f])),time=n=>Number.isSafeInteger(n)&&n>=0&&n<=Number.MAX_SAFE_INTEGER-60000;
   const payout=(file,q)=>({quality:q,reward:Math.round(file.reward*(1+(q-2)*.25)),reputation:q});

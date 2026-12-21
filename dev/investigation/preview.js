@@ -37,7 +37,9 @@ const floorLevel=()=>data.floor.level;
 const floorTitle=n=>n===2?"Лаборатория":"Оперативный отдел";
 const payroll=()=>data.floors.reduce((sum,f)=>sum+P.income(f.layout),0);
 const buildBudget=()=>data.floor.budget;
-let payClock=performance.now(),accrualFailed=false;
+let payClock=performance.now(),accrualFailed=false,buildCategory="jobs";
+const rubleIcon='<i class="wallet-icon cash" aria-hidden="true">₽</i>';
+const pointIcon='<i class="wallet-icon points" aria-hidden="true">◆</i>';
 function refreshBudget(){
  document.querySelectorAll("[data-branch-budget]").forEach(el=>{el.textContent=money(buildBudget())+" ₽";});
  if(sheet.open&&sheet.dataset.kind==="shop")for(const el of sheet.querySelectorAll("[data-price]"))el.disabled=Number(el.dataset.price)>buildBudget();
@@ -122,8 +124,10 @@ function hud(){
   room.mark(draft,!!valid);
  }else{
   footer.innerHTML=mode?'<p>Нажмите на объект, чтобы '+(mode==="sell"?"продать":"перенести")+' его</p><div class="actions">'+button("Отмена","cancel")+'</div>':
-   '<div class="stats"><div><span>Бюджет филиала</span><strong data-branch-budget>'+money(buildBudget())+' ₽</strong></div><div><span>Очки дел</span>'+money(data.cases.balance)+' ◆</div>'+
-   button("Дела","cases")+'</div><div class="branch-payroll">Доход <b>+'+money(payroll())+' ₽/с</b> <span>На этаже +'+money(P.income(data.floor.layout))+' ₽/с</span></div>'+
+   '<div class="branch-wallet"><div class="wallet-card">'+rubleIcon+'<div><span>На стройку</span><strong data-branch-budget>'+money(buildBudget())+' ₽</strong><small>+'+money(payroll())+' ₽/с</small></div></div>'+
+   '<button class="wallet-card wallet-cases" data-action="cases" aria-label="Дела и очки">'+pointIcon+
+   '<div><span>Очки дел</span><strong>'+money(data.cases.balance)+' ◆</strong><small>Открыть дела ›</small></div></button></div>'+
+   '<div class="branch-payroll"><span>Доход этажа <b>+'+money(P.income(data.floor.layout))+' ₽/с</b></span>'+button("Что за валюты?","wallet","wallet-help")+'</div>'+
    '<div class="actions branch-floors">'+button("1 · Отдел","floor:1","",floorLevel()===1)+
    (data.floorUnlocked===2?button("2 · Лаборатория","floor:2","",floorLevel()===2):button("2 · Открыть за "+P.FLOOR_COST+" ◆","unlock"))+'</div>'+
    '<div class="actions">'+button("Перенести","move")+button("Строить","shop","primary")+button("Продать","sell")+'</div>';
@@ -227,21 +231,41 @@ function panel(kind,title,content){
  if(!sheet.open)sheet.showModal();
 }
 function closeSheet(){
- clearTimeout(caseTimer);sheet.close();invalidate();
+ clearTimeout(caseTimer);sheet.close();delete sheet.dataset.kind;invalidate();
 }
-sheet.addEventListener("close",()=>{clearTimeout(caseTimer);invalidate();});
+sheet.addEventListener("close",()=>{clearTimeout(caseTimer);if(!sheet.open)delete sheet.dataset.kind;invalidate();});
 sheet.addEventListener("pointerdown",e=>{if(e.target===sheet&&e.clientY<sheet.getBoundingClientRect().top)closeSheet();});
-function shop(){
+const buildIcons={
+ jobs:'<svg viewBox="0 0 42 32"><rect x="10" y="3" width="23" height="14" rx="3"/><path d="M22 17v4M3 22h36M7 23v6m28-6v6"/></svg>',
+ utility:'<svg viewBox="0 0 42 32"><rect x="10" y="3" width="22" height="26" rx="3"/><path d="M13 11h16m-16 7h16m-14-12h2m-2 17h2"/></svg>',
+ comfort:'<svg viewBox="0 0 42 32"><path d="M10 19V9c0-2 2-4 4-4h14c2 0 4 2 4 4v10M6 22v-6a3 3 0 0 1 6 0v3h18v-3a3 3 0 0 1 6 0v6H6zm2 0v5m26-5v5"/></svg>'
+};
+function shop(category=buildCategory){
  const {layout,budget,level}=data.floor;
- panel("shop","Строить · этаж "+level,'<p>Бюджет <strong data-branch-budget>'+money(budget)+' ₽</strong>. Стол приходит с сотрудником; пока филиал открыт, команда пополняет бюджет.</p><div class="shop">'+
-  Object.entries(P.catalog).filter(([,item])=>!item.floor||item.floor===level).map(([type,item])=>{
-   const price=P.cost(layout,type),b=P.bounds({type});
-   return button(item.title+'<span>'+money(price)+' ₽ · '+b.w*2+'×'+b.h*2+'</span>'+
-    (item.income?'<em>+'+money(item.income)+' ₽/с</em>':''),"buy:"+type,"",price>budget).replace("<button ","<button data-price="+price+" ");
-  }).join("")+'</div>');
+ const categories={jobs:"Команда",utility:"Техника",comfort:"Уют"};
+ const kind=(type,item)=>item.role?"jobs":type==="server"?"utility":"comfort";
+ const entries=Object.entries(P.catalog).filter(([,item])=>!item.floor||item.floor===level);
+ if(!categories[category])category="jobs";
+ buildCategory=category;
+ const existing=entries.filter(([type,item])=>kind(type,item)===category);
+ const tabs=Object.entries(categories).map(([id,label])=>'<button data-action="category:'+id+'" aria-pressed="'+(id===category)+'">'+label+'</button>').join("");
+ const cards=existing.map(([type,item],i)=>{
+  const price=P.cost(layout,type),b=P.bounds({type});
+  return '<button class="build-card" data-action="buy:'+type+'" data-price="'+price+'" '+(price>budget?"disabled":"")+'>'+
+   '<span class="build-thumb tone-'+i+'">'+buildIcons[category]+'<small>'+b.w*2+'×'+b.h*2+'</small></span>'+
+   '<strong>'+item.title+'</strong><span class="build-price">'+money(price)+' ₽</span>'+
+   (item.income?'<em>+'+money(item.income)+' ₽/с</em>':'')+'</button>';
+ }).join("");
+ panel("shop",'Строить <small>ЭТАЖ '+level+'</small>','<div class="build-tabs" aria-label="Категории строительства">'+tabs+'</div>'+
+ '<div class="build-rail" aria-label="Объекты строительства">'+cards+'</div><div class="build-hint">'+rubleIcon+
+ '<strong data-branch-budget>'+money(budget)+' ₽</strong><span>'+(category==="jobs"?"Стол сразу добавляет сотрудника":"Платите из строительного бюджета")+'</span></div>');
+}
+function walletPanel(){
+ panel("wallet","Бюджет и очки",'<p>'+rubleIcon+' <strong>'+money(buildBudget())+' ₽ · бюджет</strong><br>Сотрудники зарабатывают +'+money(payroll())+' ₽/с, пока игра открыта. На эти деньги покупаются столы и предметы. Бюджет общий для обоих этажей.</p>'+
+ '<p>'+pointIcon+' <strong>'+money(data.cases.balance)+' ◆ · очки дел</strong><br>За закрытые дела. Открывают лабораторию и терминал с новыми заданиями. В бюджет не переводятся.</p>'+button("К делам","cases","primary"));
 }
 function unlockPanel(){
- panel("unlock","Этаж 2 · Лаборатория",'<p>Новый этаж, два специалиста и отдельные дела. Для доступа накопите <strong>'+P.FLOOR_COST+' ◆</strong>. Сейчас '+money(data.cases.balance)+' ◆. Бюджет строительства общий.</p>'+
+ panel("unlock","Этаж 2 · Лаборатория",'<p>Новый этаж, четыре специалиста и отдельные дела. Для доступа накопите <strong>'+P.FLOOR_COST+' ◆</strong>. Сейчас '+money(data.cases.balance)+' ◆. Бюджет строительства общий.</p>'+
  button("Открыть за "+P.FLOOR_COST+" ◆","unlock-confirm","primary",data.cases.balance<P.FLOOR_COST)+button("К делам","cases"));
 }
 function hasRole(role){return data.floor.layout.some(o=>P.catalog[o.type]?.role===role);}
@@ -289,6 +313,8 @@ document.addEventListener("click",event=>{
   case "entry":case "home":case "bureau":return selectCity(name==="bureau"?"investigation":name);
   case "close":return closeSheet();
   case "shop":return shop();
+  case "category":return shop(arg);
+  case "wallet":return walletPanel();
   case "buy":return edit({type:arg,x:2,y:1.5,rot:0});
   case "cancel":return finish();
   case "move":case "sell":mode=name;return hud();

@@ -143,3 +143,50 @@ test("Original v1 receipts and construction progress migrate once using the same
  assert.equal(next.data.version,2);assert.equal(next.data.budget,145350);
  assert.deepEqual(next.data.cases,s.data.cases);
 });
+test("New lab jobs have reachable workstations; existing receipts unlock the optional route dossier unchanged",()=>{
+ const db=new Map(),storage={getItem:k=>db.get(k)??null,setItem:(k,v)=>db.set(k,v)},s=P.open(storage,cases),C=P.caseEngine;
+ let before={unlocked:true,balance:44,reputation:6,completed:[
+  {id:"cargo",finishedAt:1,quality:2,reward:12,reputation:2},
+  {id:"signal",finishedAt:2,quality:2,reward:21,reputation:2},
+  {id:"mirror",finishedAt:3,quality:2,reward:32,reputation:2}
+ ],active:null,upgrades:["terminal"],unlockedFloor:true};
+ assert.deepEqual(C.normalizeState(before),before);
+ s.save(s.data.floor,before);assert.ok(s.selectFloor(2));
+ assert.equal(C.available(s.data.cases,2).id,"waypoint");
+ for(const [type,role,rate] of [["lab_mapper","mapper",1050],["lab_auditor","auditor",1200]]){
+  assert.equal(P.catalog[type].role,role);
+  const added=P.change(s.data.floor,buy(type,2,1));assert.ok(added,type);
+  assert.equal(P.income(added.layout),rate);
+  assert.ok(P.grid(added.layout).objects.get(added.serial).entries.length);
+ }
+ let ledger=C.startCase(before,"waypoint",10,2).state;
+ for(const [id,role,alternative] of [["waypoint_map","mapper","analyst"],["waypoint_audit","auditor","forensics"]]){
+  const started=ledger.active.steps.length?C.currentCase(ledger,10).readyAt:10;
+  assert.deepEqual(C.currentCase(ledger,started).options.map(o=>o.role),[role,alternative]);
+  const next=C.assignTask(ledger,id,started);assert.ok(next.ok);ledger=next.state;
+ }
+ const done=C.collectCase(ledger,20000);
+ assert.ok(done.ok);assert.equal(done.receipt.reward,66);assert.equal(done.state.balance,110);
+ assert.equal(C.collectCase(done.state,20000).ok,false);
+ assert.equal(s.data.budget,160000);
+});
+test("Laboratory uses a separate shell and both new rigs move from the elevator to work",()=>{
+ const room=BranchRoom.create(T,{atmosphere:()=>({}),contacts(){}});
+ const lobby=room.scene.getObjectByName("Ground-floor lobby");
+ const lab=room.scene.getObjectByName("Laboratory shell · internal elevator");
+ assert.ok(lobby.visible&&!lab.visible);
+ room.rebuild([],null,2);assert.ok(lab.visible&&!lobby.visible);
+ assert.notEqual(lab.geometry.attributes.position.count,lobby.geometry.attributes.position.count);
+ assert.ok(lab.geometry.attributes.position.array.every(Number.isFinite));
+ for(const [type,role] of [["lab_mapper","mapper"],["lab_auditor","auditor"]]){
+  const placed=P.change({...P.initial(),level:2},buy(type,2,1));
+  assert.ok(placed,type);
+  room.rebuild(placed.layout,1,2);
+  const worker=room.workers[0],start=worker.group.position.clone();
+  assert.equal(worker.group.name,role);
+  worker.step(.1,false);assert.ok(start.distanceTo(worker.group.position)>.12);
+  for(let i=0;i<80;i++)worker.step(.1,false);
+  const arms=worker.group.children.filter(node=>node.name==="Sleeve"),pose=arms.map(arm=>arm.rotation.x),position=worker.group.position.clone();
+  worker.step(.1,false);assert.notDeepEqual(arms.map(arm=>arm.rotation.x),pose);assert.ok(position.distanceTo(worker.group.position)<1e-8);
+ }
+});
