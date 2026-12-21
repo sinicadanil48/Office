@@ -79,7 +79,7 @@ module.exports=function previews(){
   const file=path.resolve(__dirname,"..",name+".js");
   vm.runInContext(fs.readFileSync(file,"utf8"),ctx,{filename:file});
  }
- value=Object.freeze(Object.fromEntries(Object.entries(ctx.BranchPlan.catalog).filter(([,entry])=>entry.section).map(([type])=>{
+ value=Object.freeze(Object.fromEntries(Object.keys(ctx.BranchPlan.catalog).map(type=>{
   const mesh=ctx.BranchRoom.fixture(T,{id:1,type,x:2,y:1.5,rot:0});
   const image=snapshot(mesh);
   mesh.geometry.dispose();mesh.material.dispose();

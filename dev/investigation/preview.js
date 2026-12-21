@@ -52,7 +52,8 @@ const entranceArrow='<svg viewBox="0 0 42 46" aria-hidden="true"><path d="M15 5h
 
 const isDemo=()=>session.demo;
 const viewport=BranchPerformance.viewport();
-let perfRun=null,perfLast=null,perfTimer;
+let perfRun=null,perfLast=null,perfTimer,perfNotice="";
+const perfStop=document.querySelector("#perf-stop");
 const money=n=>n.toLocaleString("ru-RU");
 let inside=false,orbit,focus="investigation",draft=null,mode="",frame=0,last=0,elapsed=0,
  toastTimer,pageActive=true,dirty=true;
@@ -107,10 +108,11 @@ function stop(){
  cancelAnimationFrame(frame);frame=0;last=0;cityClock.pause();
 }
 function active(){return graphical&&pageActive&&!document.hidden&&!sheet.open&&!threeRenderer.getContext().isContextLost();}
+const viewMoves=()=>!reduced.matches&&(!inside||room.workers.length>0&&!draft);
 function draw(now){
  frame=0;
  if(!active())return;
- const animate=!reduced.matches&&(!inside||room.workers.length>0&&!draft);
+ const animate=viewMoves();
  if(!dirty&&last&&now-last<1000/30-.5){frame=requestAnimationFrame(draw);return;}
  const dt=last?Math.min((now-last)*.001,.1):0;
  last=now;dirty=false;
@@ -125,7 +127,7 @@ function draw(now){
   positionDoorGuide();
   threeRenderer.render(threeScene,cityCamera);
  }
- if(watch)watch.measure.record(now,performance.now()-begin,threeRenderer.info.render);
+ if(watch)watch.record(now,performance.now()-begin,threeRenderer.info.render);
  if(animate)frame=requestAnimationFrame(draw);
 }
 function invalidate(){
@@ -171,6 +173,7 @@ const sideDock=matchMedia("(orientation: landscape) and (max-height: 480px) and 
 function resize(){
  doorLayoutKey="";
  const w=innerWidth,h=innerHeight,insets=BranchPerformance.sceneInsets(w,h,header.getBoundingClientRect(),footer.getBoundingClientRect(),sideDock.matches);
+ if(perfRun&&(perfRun.view.css[0]!==w||perfRun.view.css[1]!==h))cancelPerformance("размер окна изменился");
  if(!graphical){
   const style=flat.style;
   for(const [side,n] of Object.entries(insets))style.setProperty("--scene-"+side,n+"px");
@@ -182,7 +185,7 @@ function resize(){
 function visibility(){
  payClock=performance.now();
  stop();
- if((!pageActive||document.hidden)&&perfRun)cancelPerformance();
+ if((!pageActive||document.hidden)&&perfRun)cancelPerformance("вкладка была в фоне");
  if(pageActive&&!document.hidden){
   updateCaseSignal();
   refreshCaseCountdown();
@@ -194,9 +197,9 @@ sideDock.addEventListener("change",resize);
 document.addEventListener("visibilitychange",visibility);
 addEventListener("pagehide",()=>{pageActive=false;visibility();});
 addEventListener("pageshow",()=>{pageActive=true;visibility();});
-canvas.addEventListener("webglcontextlost",()=>{cancelPerformance();stop();});
+canvas.addEventListener("webglcontextlost",()=>{cancelPerformance("WebGL прервался");stop();});
 canvas.addEventListener("webglcontextrestored",resize);
-reduced.addEventListener("change",visibility);
+reduced.addEventListener("change",()=>{cancelPerformance("изменились настройки движения");visibility();});
 function button(label,action,style="",disabled=false){
  return '<button data-action="'+action+'" class="'+style+'" '+(disabled?"disabled":"")+'>'+label+'</button>';
 }
@@ -387,6 +390,7 @@ function switchMode(){
  }catch{toast("Не удалось переключить режим. Сохранение не изменено.");}
 }
 function selectCity(view,instant=false){
+ if(view!==focus)cancelPerformance("сцена изменилась");
  const name=view==="home"?view:"property:"+view;
  let selected;
  try{cityInstant=instant;selected=!orbit||orbit.select(name,cityClock.now());}
@@ -476,7 +480,7 @@ function pickRoom(e){
 const changeText=delta=>(delta<0?"−":"+")+money(Math.abs(delta))+" ₽/с";
 const bonusNames={network:"Рабочая сеть",lounge:"Зона отдыха"};
 function objectPanel(o){
- panel("object",P.catalog[o.type].title,'<p>Предмет на '+floorLevel()+' этаже.</p><div class="actions">'+
+ panel("object",P.catalog[o.type].title,itemPreview(o.type)+'<p>Предмет на '+floorLevel()+' этаже.</p><div class="actions">'+
   button("Перенести","edit:"+o.id)+button("К продаже","sell-preview:"+o.id,"wallet-help")+'</div>');
 }
 function salePanel(id,worker=false){
@@ -485,7 +489,7 @@ function salePanel(id,worker=false){
  const title=P.catalog[q.item.type].role?P.nameFor(q.item):P.catalog[q.item.type].title;
  const blocked=q.blocked==="training"?"Сначала получи опыт за обучение.":q.blocked==="case"?"Этот сотрудник занят в открытом деле.":"";
  const total=payroll();
- panel("sale","Продать «"+title+"»?",'<div class="career-metrics"><span><small>Возврат в бюджет</small><strong data-sale-refund="'+id+'">'+(isDemo()?"Нет в демо":money(q.budgetDelta)+" ₽")+'</strong></span>'+
+ panel("sale","Продать «"+title+"»?",itemPreview(q.item.type)+'<div class="career-metrics"><span><small>Возврат в бюджет</small><strong data-sale-refund="'+id+'">'+(isDemo()?"Нет в демо":money(q.budgetDelta)+" ₽")+'</strong></span>'+
   '<span><small>'+(isDemo()?"Расчётный доход":"Доход после продажи")+'</small><strong>'+money(total+q.delta)+' ₽/с</strong></span></div>'+
   '<p>'+(q.delta?'Доход этажа: <strong>'+changeText(q.delta)+'</strong>.':'Доход этажа не изменится.')+'</p>'+
   (q.lost.length?'<p>Пропадёт бонус: '+q.lost.map(k=>bonusNames[k]).join(", ")+'.</p>':"")+
@@ -578,6 +582,19 @@ function returnFromBuild(){
  else casesPanel();
  sheet.scrollTop=trail.scroll;
 }
+function modelPreview(type){
+ const thumb=branchCatalogThumbnails[type];
+ return thumb?'<img alt="" src="'+thumb+'" width="112" height="68" decoding="async">':"";
+}
+function buildPreview(type,b,category,index=""){
+ const image=modelPreview(type);
+ return '<span class="build-thumb'+(index===""?"":" tone-"+index)+(image?" build-model-thumb":"")+'">'+
+  (image||buildIcons[category])+'<small>'+b.w*2+'×'+b.h*2+'</small></span>';
+}
+function itemPreview(type){
+ const image=modelPreview(type);
+ return image?'<div class="item-model-preview">'+image+'</div>':"";
+}
 function shop(category=buildCategory){
  const {layout,budget,level}=data.floor;
  const categories={jobs:"Команда",utility:"Техника",comfort:"Уют"};
@@ -595,18 +612,16 @@ function shop(category=buildCategory){
  const estimate=!isDemo()&&target?P.cost(layout,target[0]):0;
  const quote=budgetLine(estimate);
  const cards=existing.filter(([type])=>type!==recommendation?.[0]).map(([type,item],i)=>{
-  const price=isDemo()?0:P.cost(layout,type),b=P.bounds({type}),thumb=branchCatalogThumbnails[type];
+  const price=isDemo()?0:P.cost(layout,type),b=P.bounds({type});
   return '<button class="build-card" data-action="buy:'+type+'" data-price="'+price+'" '+(price>budget?"disabled":"")+'>'+
-   '<span class="build-thumb tone-'+i+(thumb?' build-model-thumb':'')+'">'+
-   (thumb?'<img alt="" src="'+thumb+'" width="112" height="68" decoding="async">':buildIcons[category])+
-   '<small>'+b.w*2+'×'+b.h*2+'</small></span>'+
+   buildPreview(type,b,category,i)+
    '<strong>'+item.title+'</strong><span class="build-price">'+(isDemo()?"Бесплатно":money(price)+' ₽')+'</span>'+
    (item.income?'<em>+'+money(item.income)+' ₽/с'+(!isDemo()?' · ≈ '+compactTime(P.payback(price,item.income)):'')+'</em>':(item.section?'<em>Декор · без бонуса</em>':'<em>Для бонуса планировки</em>'))+'</button>';
  }).join("");
  const featured=recommendation?(()=>{
   const [type,item]=recommendation,price=isDemo()?0:P.cost(layout,type),b=P.bounds({type});
   return '<button class="build-featured" data-action="buy:'+type+'" data-price="'+price+'" '+(price>budget?"disabled":"")+'>'+
-   '<span class="build-thumb">'+buildIcons.jobs+'<small>'+b.w*2+'×'+b.h*2+'</small></span>'+
+   buildPreview(type,b,"jobs")+
    '<span><small>'+(buildTrail?.needed===type?"Нужен для дела":"Первый сотрудник")+'</small><strong>'+item.title+'</strong></span>'+
    '<span class="build-featured-price"><b>'+(isDemo()?"Бесплатно":money(price)+" ₽")+'</b><small>+'+money(item.income)+' ₽/с</small></span></button>';
  })():"";
@@ -811,7 +826,7 @@ function workerPanel(level,id){
    '</strong><p>'+task.title+'</p>'+button("Открыть дело","case-floor:"+task.level)+'</div>';
  }
  body+='<div class="actions">'+button("К команде","team:"+level)+(inside&&floorLevel()===level?button("Перенести стол","edit:"+id)+button("К продаже","sell-preview:"+id+"~worker","wallet-help"):button("На этаж","floor:"+level))+'</div>';
- panel("worker",P.nameFor(o),body+coachBack());
+ panel("worker",P.nameFor(o),itemPreview(o.type)+body+coachBack());
 }
 function refreshCourse(){
  if(!sheet.open||sheet.dataset.kind!=="course")return;
@@ -1083,38 +1098,68 @@ function hub(tab=hubView){
  }
  panel("hub","Штаб филиала",body+'<div class="perf-link">'+button("Финансы","finance","wallet-help")+button("Резервная копия","backup","wallet-help")+button("Бонусы планировки","layout:"+floorLevel(),"wallet-help")+button("Диагностика 3D","performance","wallet-help")+'</div>');
 }
-function cancelPerformance(){
+function diagnosticView(){
+ const webgl=graphical&&!threeRenderer.getContext().isContextLost();
+ return BranchPerformance.reportContext({scene:inside?floorLevel():focus==="investigation"?"city":focus,
+  css:[innerWidth,innerHeight],buffer:webgl?[canvas.width,canvas.height]:null,
+  pixelRatio:webgl?threeRenderer.getPixelRatio():null,webgl,moving:viewMoves()});
+}
+function cancelPerformance(reason="замер прерван"){
  if(!perfRun)return;
- clearTimeout(perfTimer);perfRun=null;
+ clearTimeout(perfTimer);perfRun.cancel(reason);perfRun=null;perfStop.hidden=true;
+ perfNotice="Замер не завершён: "+reason+".";
 }
 function startPerformance(){
- if(!graphical||document.hidden)return;
+ const view=diagnosticView();
+ if(!view.webgl||document.hidden||!pageActive)return;
  closeSheet();
- const view=inside?floorLevel()+" этаж":"Город";
- perfRun={view,measure:BranchPerformance.measure(performance.now())};
+ perfNotice="";perfRun=BranchPerformance.reportRun(performance.now(),view);
+ perfStop.style.top=Math.round(header.getBoundingClientRect().bottom+6)+"px";perfStop.hidden=false;
  toast("Замер 3D начался. Останься на этой сцене 8 секунд.");
  invalidate();
  perfTimer=setTimeout(()=>{
   if(!perfRun)return;
-  perfLast={view:perfRun.view,...perfRun.measure.result()};
-  perfRun=null;performancePanel();
- },8000);
+  perfLast=perfRun.finish(performance.now());
+  perfRun=null;perfStop.hidden=true;performancePanel();
+ },BranchPerformance.reportSpan);
 }
-function performancePanel(){
+function performancePanel(reveal=false){
  const f=n=>n===null?"—":n.toLocaleString("ru-RU",{maximumFractionDigits:1});
- let body=graphical?'<p>Замер длится 8 секунд на текущей сцене. Если закрыть игру или перейти на другой этаж, незаконченный замер отменится.</p>':
-  '<p>Здесь 3D недоступно. Чтобы измерить кадры, открой тест в браузере с WebGL.</p>';
+ const view=diagnosticView();
+ let body=view.webgl?'<p>Замер длится 8 секунд на текущей сцене. Если закрыть игру или перейти на другой этаж, незаконченный замер отменится.</p>':
+  '<p>Здесь WebGL недоступен. Кадры и нагрузка не измерялись.</p>';
+ if(perfNotice)body+='<p role="status">'+perfNotice+(perfLast?' Ниже предыдущий завершённый отчёт.':'')+'</p>';
  if(perfLast){
-  const r=perfLast;
-  body+='<h3>'+r.view+'</h3><dl class="perf-results">'+
-    [['Кадров за замер',r.frames],['Кадров/с',r.fps],['CPU, мс (сред. / пик)',f(r.cpu)+' / '+f(r.peak)],
+  const r=perfLast,title=typeof r.view.scene==="number"?r.view.scene+" этаж":r.view.scene==="entry"?"Город · вход":r.view.scene==="home"?"Город · пентхаус":"Город";
+  body+='<h3>'+title+'</h3><dl class="perf-results">'+
+    [['Экран / буфер',r.view.css.join('×')+' / '+r.view.buffer.join('×')],['Масштаб рендера',f(r.view.pixelRatio)+'×'],
+    ['Кадров за '+r.ms/1000+' с',r.frames],['Кадров/с',r.fps],['CPU, мс (сред. / пик)',f(r.cpu)+' / '+f(r.peak)],
     ['Макс. пауза между кадрами, мс',r.maxGap],['Вызовов отрисовки',r.calls],['Треугольников',r.triangles]]
      .map(([label,n])=>'<div><dt>'+label+'</dt><dd>'+(typeof n==='string'?n:f(n))+'</dd></div>').join("")+'</dl>';
-  if(r.frames<=1)body+='<p>Сцена почти не менялась, поэтому движок не рисовал одинаковые кадры повторно.</p>';
+  if(r.fps===null)body+='<p>Нет непрерывной серии кадров. FPS для статичной сцены не рассчитывается.</p>';
  }
  body+='<p>CPU здесь показывает подготовку и отправку кадра. Это не время GPU и не температура телефона.</p>'+
-  (graphical?button("Начать замер","performance-start","primary"):"")+button("К штабу","hub");
+  (view.webgl?button("Начать замер","performance-start","primary"):"")+
+  (perfLast||!view.webgl?button("Скопировать отчёт","performance-copy")+button("Показать текст","performance-text","wallet-help"):"")+button("К штабу","hub")+
+  '<small data-perf-copy-status role="status"></small>'+
+  '<textarea data-perf-report aria-label="Текст отчёта 3D" readonly '+(reveal?'':'hidden')+'></textarea>';
  panel("performance","Диагностика 3D",body);
+ if(reveal){
+  const field=sheet.querySelector("[data-perf-report]");
+  field.value=BranchPerformance.reportText(perfLast?.view||view,perfLast);
+  field.focus();field.select();
+ }
+}
+async function copyPerformance(){
+ const view=diagnosticView();
+ if(!perfLast&&view.webgl)return;
+ const text=BranchPerformance.reportText(perfLast?.view||view,perfLast);
+ try{
+  await navigator.clipboard.writeText(text);
+  const status=sheet.open&&sheet.dataset.kind==="performance"&&sheet.querySelector("[data-perf-copy-status]");
+  if(status)status.textContent="Отчёт скопирован.";
+ }
+ catch{if(sheet.open&&sheet.dataset.kind==="performance")performancePanel(true);}
 }
 function journal(page=0){
  const all=[...data.cases.completed].reverse(),n=Math.ceil(all.length/20);
@@ -1225,6 +1270,9 @@ document.addEventListener("click",event=>{
   case "headquarters":return headquartersPanel();
   case "performance":return performancePanel();
   case "performance-start":return startPerformance();
+  case "performance-stop":cancelPerformance("остановлено вручную");return performancePanel();
+  case "performance-copy":return copyPerformance();
+  case "performance-text":return performancePanel(true);
   case "team":return team(+arg||teamLevel);
   case "coach":{
    const [floor,role,target]=(arg||"").split("~");

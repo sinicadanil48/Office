@@ -1930,10 +1930,10 @@ test("Only a visited room allocates its shell, and an elevator return reuses exa
  assert.equal(room.scene.getObjectByName(names[4]).geometry,upper.geometry);
 });
 
-test("Every branch decoration has a distinct, compact offline thumbnail from its actual mesh",()=>{
+test("Every branch catalog item has a distinct, compact offline thumbnail from its actual mesh",()=>{
  const data=require("../scripts/investigation-thumbnails.cjs")();
  const html=require("../scripts/build-investigation-preview.cjs")();
- const names=Object.keys(P.catalog).filter(t=>P.catalog[t].section);
+ const names=Object.keys(P.catalog);
  assert.deepEqual(Object.keys(data),names);
  assert.equal(new Set(Object.values(data)).size,names.length);
  let bytes=0;
@@ -1952,8 +1952,10 @@ test("Every branch decoration has a distinct, compact offline thumbnail from its
   }
   assert.ok(coverage>900&&coverage<5500,"visible model and padding");
  }
- assert.ok(bytes<14_000);
+ assert.ok(bytes<65_000);
  assert.match(html,/alt="" src="'\+thumb/,"image is decorative next to the named purchase control");
+ assert.match(html,/buildPreview\(type,b,"jobs"\)/,"recommended workstations also show their actual geometry");
+ assert.match(html,/itemPreview\(q.item.type\)/,"sale confirmation uses the same item image");
 });
 
 test("Sale forecasts use exact credits, prevent busy departures and warn about truly lost layout income",()=>{
@@ -1995,4 +1997,33 @@ test("Sale forecasts use exact credits, prevent busy departures and warn about t
  assert.ok(s.save(P.change(s.data.floor,buy("sysadmin",1,1))));
  assert.ok(s.save({...s.data.floor,budget:999999999}));
  assert.equal(s.saleQuote(1,2).budgetDelta,1,"do not quote the uncapped nominal refund");
+});
+
+test("3D reports export only scene measurements, never interrupted samples or invented FPS",()=>{
+ const B=BranchPerformance;
+ const colorless={scene:"entry",css:[320,640],buffer:[640,1280],pixelRatio:2,moving:true,webgl:true,
+  url:"https://private.example",userAgent:"Not an export field",account:"not a field"};
+ const timer=B.reportRun(1000,colorless);
+ assert.equal(timer.finish(8999),null);
+ for(const t of [997,1000,1033,1066,9001])timer.record(t,2,{calls:77,triangles:9220});
+ const report=timer.finish(9020);
+ assert.equal(report.ms,8000);assert.equal(report.frames,3);assert.ok(Math.abs(report.fps-30.303)<.01);
+ assert.equal(report.cpu,2);assert.equal(report.calls,77);
+ const text=B.reportText(report.view,report);
+ assert.match(text,/Город · вход/);
+ assert.match(text,/320 × 640/);assert.match(text,/640 × 1280/);assert.match(text,/8 с/);
+ assert.match(text,/77/);assert.match(text,/9220/);assert.doesNotMatch(text,/private|export field|account|https:|userAgent/i);
+ assert.equal(timer.finish(9050),null);
+ const background=B.reportRun(0,colorless);
+ background.record(50,5,{calls:1,triangles:3});background.cancel("hidden");
+ background.record(7500,1,{calls:1,triangles:3});
+ assert.equal(background.finish(8000),null);
+ const motionOff=B.reportRun(0,{...colorless,moving:false,scene:4});
+ motionOff.record(100,2,{calls:4,triangles:40});motionOff.record(200,2,{calls:4,triangles:40});
+ const settled=motionOff.finish(8000);
+ assert.equal(settled.frames,2);assert.equal(settled.fps,null);assert.equal(settled.maxGap,null);
+ assert.match(B.reportText(settled.view,settled),/статичная сцена/);
+ const missing=B.reportText({...colorless,webgl:false});
+ assert.match(missing,/WebGL недоступен. Замера нет/);
+ assert.doesNotMatch(missing,/640 × 1280|Кадры\/с/);
 });
