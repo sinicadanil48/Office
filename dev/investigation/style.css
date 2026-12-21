@@ -354,3 +354,9 @@ body[data-office-floor="2"] #sky canvas,body[data-office-floor="3"] #sky canvas{
 .build-card .object-purpose{margin:4px 0 2px;color:#cadcea;font-size:10px;line-height:1.26;text-transform:none;letter-spacing:0;white-space:normal;overflow-wrap:anywhere}
 dialog[data-kind="unlock"] .actions{flex-wrap:wrap}
 dialog[data-kind="unlock"] .actions button{min-width:min(100%,112px);white-space:normal}
+
+.flat-cell.flat-located{outline:2px solid #a9ffdf;outline-offset:-3px;background:#316c68}
+.item-locator{display:grid;grid-template-columns:minmax(0,1fr) auto auto}
+.item-locator strong{overflow-wrap:anywhere}
+dialog[data-kind="worker"] .actions{flex-wrap:wrap}
+dialog[data-kind="worker"] .actions button{min-width:min(100%,108px);white-space:normal}

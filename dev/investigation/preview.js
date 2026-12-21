@@ -65,7 +65,7 @@ const floorIncome=f=>session.floorIncome(f);
 const payroll=()=>session.totalIncome();
 const buildBudget=()=>data.floor.budget;
 let payClock=performance.now(),accrualFailed=false,buildCategory="jobs",hubView="story",teamLevel=1;
-let buildTrail=null,layoutInspector=null;
+let buildTrail=null,layoutInspector=null,itemLocator=null;
 let coachTrail=null;
 const rubleIcon='<i class="wallet-icon cash" aria-hidden="true">₽</i>';
 const ciaBadge='<svg viewBox="0 0 42 42" aria-label="Эмблема ЦРУ" role="img"><circle cx="21" cy="21" r="18"/>'+
@@ -306,8 +306,32 @@ function placementMessage(issue){
   default:return "Выбери другое место";
  }
 }
+function locatorTarget(){
+ const f=itemLocator;
+ if(!inside||!f||f.floor!==floorLevel()||draft||mode)return null;
+ return session.locate(f.floor,f.id);
+}
+function locateItem(level,id){
+ const item=session.locate(level,id);
+ if(!item)return toast("Предмет больше не стоит на этаже.");
+ layoutInspector=null;buildTrail=null;coachTrail=null;
+ if(!inside||floorLevel()!==level){
+  changeScene(true,level);
+  if(!inside||floorLevel()!==level)return;
+ }else closeSheet();
+ mode="";draft=null;officePose=navigation.base();
+ itemLocator={floor:level,id,overlay:{anchor:item,status:"ready",matches:[]}};
+ hud();
+}
+function locateBar(item){
+ if(!item)return "";
+ const staff=!!P.catalog[item.type].role,name=staff?P.nameFor(item):P.catalog[item.type].title;
+ return '<div class="layout-review item-locator" role="status"><div><strong>'+name+'</strong><small>Выделено на этаже</small></div>'+
+  button("Карточка",staff?"worker:"+floorLevel()+"-"+item.id:"object:"+item.id,"wallet-help")+
+  button("Скрыть","locate-clear","wallet-help")+'</div>';
+}
 function hud(){
- const placement=draft?P.inspectChange(data.floor,draft):null;
+ const target=locatorTarget(),placement=draft?P.inspectChange(data.floor,draft):null;
  const title=inside?floorLevel()+" этаж · "+floorTitle(floorLevel()):focus==="home"?"Пентхаус":focus==="entry"?"Главный вход":"Штаб-квартира ЦРУ";
  document.body.classList.toggle("demo-mode",isDemo());
  document.body.classList.toggle("office-scene",inside);
@@ -331,11 +355,11 @@ function hud(){
    '<div class="branch-wallet"><button class="wallet-card finance-entry" data-action="finance" aria-label="Бюджет и доход по этажам">'+rubleIcon+'<div><span>На стройку</span><strong data-branch-budget>'+(isDemo()?"Бесплатно":money(buildBudget())+' ₽')+'</strong><small>'+(isDemo()?"Тест без списаний":'+'+money(payroll())+' ₽/с')+'</small></div></button>'+
    caseWallet()+'</div>'+
    '<div class="branch-payroll"><span>'+ (isDemo()?"Демо · сохранение отдельно":'Доход этажа <b>+'+money(floorIncome(data.floor))+' ₽/с</b>')+'</span>'+(buildTrail?button(buildBackLabel(),"build-back","wallet-help"):button("Бонусы","layout:"+floorLevel(),"wallet-help"))+button("Команда","team:"+floorLevel(),"wallet-help")+button("Штаб филиала","hub","wallet-help")+'</div>'+
-   inspectorBar(inspectedLayout())+lift()+
+   (target?locateBar(target):inspectorBar(inspectedLayout()))+lift()+
    '<div class="actions office-commands">'+button("Перенести","move")+button("Строить","shop","primary")+button("Продать","sell")+'</div>';
  }
  if(!graphical)flatHUD(placement);
- else room.showLayoutLinks(inspectedLayout());
+ else room.showLayoutLinks(target?itemLocator.overlay:inspectedLayout());
  updateCaseSignal();
  resize();
 }
@@ -356,16 +380,17 @@ function flatHUD(placement){
  }
  const candidate=draft?P.bounds(draft):null,valid=!!placement?.next;
  const blocked=new Set(placement?.issue?.cells.map(p=>p.x+":"+p.z));
- const link=inspectedLayout();
+ const link=inspectedLayout(),located=locatorTarget();
  const within=(b,x,z)=>x>=b.x*2&&x<(b.x+b.w)*2&&z>=b.y*2&&z<(b.y+b.h)*2;
  const cells=Array.from({length:80},(_,i)=>{
   const x=i%10,z=Math.floor(i/10),item=data.floor.layout.find(o=>within(P.bounds(o),x,z));
   const marked=candidate&&within(candidate,x,z),entry=x<2&&z>=4&&z<=6,
    content=entry?(x===1&&z===5?(floorLevel()===1?"↪":"↕"):""):item?P.catalog[item.type].title.slice(0,2):"";
-  const label=item?P.catalog[item.type].title:entry?"Проход к выходу":"Клетка "+(x+1)+"×"+(z+1);
+  const found=item&&item===located;
+  const label=item?P.catalog[item.type].title+(found?" · выделено":""):entry?"Проход к выходу":"Клетка "+(x+1)+"×"+(z+1);
   const tagged=item&&link&&(link.anchor?.id===item.id?(link.status==="ready"?"linked":"suggested"):
    link.matches.find(v=>v.item.id===item.id)?.linked===true?"linked":link.matches.some(v=>v.item.id===item.id)?"suggested":"");
-  return '<button class="flat-cell '+(marked?(valid?"flat-ok":"flat-blocked"):item?"flat-object":entry?"flat-entry":"")+(tagged?" flat-layout-"+tagged:"")+(blocked.has(x+":"+z)?" flat-obstruction":"")+
+  return '<button class="flat-cell '+(marked?(valid?"flat-ok":"flat-blocked"):item?"flat-object":entry?"flat-entry":"")+(tagged?" flat-layout-"+tagged:"")+(blocked.has(x+":"+z)?" flat-obstruction":"")+(found?" flat-located":"")+
    '" data-action="cell:'+i+'" '+(item&&P.catalog[item.type].role&&!marked?'data-worker-id="'+item.id+'" data-worker-label="'+label+'" ':"")+
    'aria-label="'+label+'" '+(entry&&!draft?"disabled":"")+'>'+content+'</button>';
  }).join("");
@@ -405,6 +430,7 @@ function selectCity(view,instant=false){
 }
 function changeScene(enter,level=1){
  cancelPerformance();
+ itemLocator=null;
  if(!enter){buildTrail=null;layoutInspector=null;coachTrail=null;}
  if(enter){try{if(!session.selectFloor(level))return;}catch{return toast("Не удалось открыть этаж.");}}
  const wasInside=inside;
@@ -444,6 +470,7 @@ function snap(o,x,z){
  o.y=Math.max(0,Math.min(4-b.h,Math.round(z+4-b.h)/2));
 }
 function edit(o){
+ itemLocator=null;
  mode="";draft={...o,action:o.id?"move":"buy"};
  if(!o.id)Object.assign(draft,P.firstPlacement(data.floor,draft));
  closeSheet();hud();
@@ -601,6 +628,7 @@ function itemPreview(type){
  return image?'<div class="item-model-preview">'+image+'</div>':"";
 }
 function shop(category=buildCategory){
+ if(itemLocator){itemLocator=null;hud();}
  const {layout,budget,level}=data.floor;
  const categories={jobs:"Команда",utility:"Техника",comfort:"Уют"};
  const kind=(type,item)=>item.role?"jobs":item.section||(type==="server"?"utility":"comfort");
@@ -771,6 +799,7 @@ function expansionPanel(level){
  if(level!==4&&level!==5)return;
  if(level<=data.floorUnlocked)return changeScene(true,level);
  const gate=session.expansionReadiness(level);
+ const map=level===5&&gate.previous?P.equipmentStatus(data.floors[3].layout).find(e=>e.id==="branch_map")?.item:null;
  const check=(done,text)=>'<li>'+(done?"✓":"○")+' '+text+'</li>';
  const condition=level===4?"Завершить операцию «Свод»":"Закрыть дело «Эстафета отделов» на 4 этаже";
  const extra=level===5?
@@ -784,7 +813,7 @@ function expansionPanel(level){
   '<button class="primary" data-action="expansion-confirm:'+level+'" data-check-expansion="'+level+'" '+(gate.allowed?"":"disabled")+
   '>Открыть за '+gate.cost+' ◆'+(gate.requiredBudget?" и "+money(gate.requiredBudget)+" ₽":"")+'</button>'+
   button(level===4?"К штабу":"К делам координации",level===4?"hub:story":gate.previous?"case-floor:4":"expansion:4")+'</div>'+
-  (level===5&&gate.previous?'<div class="actions">'+button("К команде отдела","team:4")+button("Техника отдела","build-floor:4~utility")+'</div>':""));
+  (level===5&&gate.previous?'<div class="actions">'+button("К команде отдела","team:4")+(map?button("Показать стол карты","locate:4~"+map.id):button("Техника отдела","build-floor:4~utility"))+'</div>':""));
 }
 
 function team(level=teamLevel){
@@ -841,7 +870,7 @@ function workerPanel(level,id){
   body+='<div class="assignment-note"><strong>'+(working?"Сейчас ведёт этап":"Уже участвовал в текущем деле")+
    '</strong><p>'+task.title+'</p>'+button("Открыть дело","case-floor:"+task.level)+'</div>';
  }
- body+='<div class="actions">'+button("К команде","team:"+level)+(inside&&floorLevel()===level?button("Перенести стол","edit:"+id)+button("К продаже","sell-preview:"+id+"~worker","wallet-help"):button("На этаж","floor:"+level))+'</div>';
+ body+='<div class="actions">'+button("Показать рабочее место","locate:"+level+"~"+id,"primary")+button("К команде","team:"+level)+(inside&&floorLevel()===level?button("Перенести стол","edit:"+id)+button("К продаже","sell-preview:"+id+"~worker","wallet-help"):"")+'</div>';
  panel("worker",P.nameFor(o),itemPreview(o.type)+'<p>'+P.purpose(o.type)+'</p>'+body+coachBack());
 }
 function refreshCourse(){
@@ -1409,6 +1438,8 @@ document.addEventListener("click",event=>{
    layoutInspector=kind;return changeScene(true,+level);
   }
   case "layout-inspect-off":layoutInspector=null;return hud();
+  case "locate":{const [level,id]=arg.split("~").map(Number);return locateItem(level,id);}
+  case "locate-clear":itemLocator=null;return hud();
   case "build-floor":
   case "layout-buy":{
    const [level,category]=arg.split("-");
@@ -1417,7 +1448,7 @@ document.addEventListener("click",event=>{
   }
   case "buy":return edit({type:arg,x:2,y:1.5,rot:0});
   case "cancel":return finish();
-  case "move":case "sell":mode=name;return hud();
+  case "move":case "sell":itemLocator=null;mode=name;return hud();
   case "edit":return edit(data.floor.layout.find(o=>o.id===+arg));
   case "sell-preview":{
    const [id,back]=arg.split("~");return salePanel(+id,back==="worker");

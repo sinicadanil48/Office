@@ -2095,3 +2095,41 @@ test("Every branch object has a purpose and department equipment rewards useful 
  assert.deepEqual(P.layoutImpact(f,after,{}).lost,["branch_map"]);
  assert.equal(P.layoutImpact(f,after,{}).delta,-530);
 });
+
+test("A workstation locator uses each floor's precise furniture ID without changing the saved plan",()=>{
+ const db=new Map(),storage={getItem:k=>db.get(k)??null,setItem:(k,v)=>db.set(k,v)};
+ const normal=P.open(storage,cases,false),s=P.open(storage,cases,true);
+ const room=BranchRoom.create(T,{atmosphere:()=>({}),contacts(){}});
+ const types=["sysadmin","lab_analyst","expert_materials","ops_dispatch","hq_strategist"];
+ for(const [i,type] of types.entries()){
+  const level=i+1;
+  assert.ok(s.selectFloor(level));
+  for(let j=0;j<2;j++){
+   const event=buy(type,2,1.5),place=P.firstPlacement(s.data.floor,event);
+   assert.ok(s.save(P.change(s.data.floor,{...event,...place})));
+  }
+  const b=s.data.floor.layout[1],a=s.data.floor.layout[0],stored=db.get(P.demoKey);
+  assert.notDeepEqual([a.x,a.y],[b.x,b.y]);
+  assert.strictEqual(s.locate(level,b.id),b);
+  assert.strictEqual(s.locate(level,a.id),a);
+  room.rebuild(s.data.floor.layout,null,level);
+  room.showLayoutLinks({anchor:b,status:"ready",matches:[]});
+  const group=room.scene.getObjectByName("Layout links"),geo=group.children[0].geometry;
+  const box=new T.Box3().setFromBufferAttribute(geo.attributes.position),center=box.getCenter(new T.Vector3()),f=P.bounds(b);
+  assert.ok(Math.abs(center.x-(2*f.x+f.w-5))<1e-5);
+  assert.ok(Math.abs(center.z-(2*f.y+f.h-4))<1e-5);
+  room.showLayoutLinks(null);assert.equal(group.children.length,0);
+  assert.equal(db.get(P.demoKey),stored);
+ }
+ assert.equal(normal.locate(5,1),null);
+ assert.equal(s.locate(5,999),null);
+});
+
+test("The director gate locates a working map rather than an identical distant copy",()=>{
+ const items=[
+  {id:1,type:"ops_dispatch",x:1,y:1,rot:0},{id:2,type:"ops_logistics",x:3,y:1,rot:0},
+  {id:3,type:"branch_map",x:4,y:3,rot:0},{id:4,type:"branch_map",x:2,y:1,rot:0}
+ ];
+ assert.equal(P.equipmentStatus(items).find(o=>o.id==="branch_map").item.id,4);
+ assert.equal(P.equipmentStatus(items.slice(0,3)).find(o=>o.id==="branch_map").item.id,3);
+});

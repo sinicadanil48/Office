@@ -108,10 +108,11 @@
   const boxes=layout.map(item=>({item,box:bounds(item),role:catalog[item.type]?.role}));
   const found=Object.entries(equipment).filter(([id])=>boxes.some(p=>p.item.type===id)).map(([id,e])=>{
    const limit=e.sofa?2:3;
-   const active=boxes.some(p=>p.item.type===id&&(e.sofa?
+   const anchors=boxes.filter(p=>p.item.type===id);
+   const match=anchors.find(p=>e.sofa?
     boxes.some(q=>q.item.type==="lounge_sofa"&&gap(p.box,q.box)<=limit):
-    e.roles.every(role=>boxes.some(q=>q.role===role&&gap(p.box,q.box)<=limit))));
-   return Object.freeze({id,label:e.label,bonus:e.bonus,active,detail:purpose(id)});
+    e.roles.every(role=>boxes.some(q=>q.role===role&&gap(p.box,q.box)<=limit)));
+   return Object.freeze({id,label:e.label,bonus:e.bonus,active:!!match,item:(match||anchors[0]).item,detail:purpose(id)});
   });
   const result=Object.freeze(found);
   equipmentCache.set(layout,result);return result;
@@ -659,6 +660,10 @@
    const json=JSON.stringify(next);
    store?.setItem(storageKey,json);raw=json;show(next);
   }
+  function locate(level,id){
+   if(!FLOORS.includes(level)||level>data.floorUnlocked)return null;
+   return data.floors[level-1].layout.find(o=>o.id===id)||null;
+  }
   const findWorker=(level,id)=>data.floors[level-1]?.layout.find(o=>o.id===id&&catalog[o.type]?.role);
   const deployed=(level,id)=>!!data.cases.active?.steps.some(s=>s.worker?.floor===level&&s.worker.id===id);
   const enrolled=(level,id)=>!!data.course&&data.course.floor===level&&data.course.id===id;
@@ -931,7 +936,7 @@
    write({...saved,floors});
    return true;
   }
-  return {data,caseEngine:C,demo,floorIncome,totalIncome,canFurnishSample,furnishSample,findWorker,deployed,enrolled,saleQuote,roster,officeCase,headquarters,assignmentOptions,assignmentKey,caseForecast,courseInfo,beginCourse,finishCourse,preparation,candidates,readiness,nextObjective,entryObjective,canUnlockLab,expansionReadiness,exportFile,previewBackup,previousBackup,importBackup,save(floor,ledger=data.cases){
+  return {data,caseEngine:C,demo,floorIncome,totalIncome,canFurnishSample,furnishSample,locate,findWorker,deployed,enrolled,saleQuote,roster,officeCase,headquarters,assignmentOptions,assignmentKey,caseForecast,courseInfo,beginCourse,finishCourse,preparation,candidates,readiness,nextObjective,entryObjective,canUnlockLab,expansionReadiness,exportFile,previewBackup,previousBackup,importBackup,save(floor,ledger=data.cases){
    const level=floor.level||data.selected;
    if(level!==data.selected||!!floor.demo!==demo)return false;
    if(data.floor.layout.some(o=>(deployed(level,o.id)||enrolled(level,o.id))&&!floor.layout.some(n=>n.id===o.id)))return false;
