@@ -1,6 +1,6 @@
 (function(root){
  "use strict";
- const {parts,shell}=root.OfficeInvestigationModels;
+ const {parts}=root.OfficeInvestigationModels;
  const {bounds,grid,door,catalog}=root.BranchPlan;
  const ink=0x192b40,brass=0xe1a657,blue=0x35628f,mint=0x54f1d4,paper=0xffedc9;
  const base=.166,turn=Math.PI/2,deskSeat=.70;
@@ -529,18 +529,65 @@
   }
   return p.mesh(executive?"Executive office shell":"Operations coordination shell");
  }
+ function fieldLobby(T,tile){
+  const p=parts(T,true),B=p.box,L=p.tile,W=p.panel;
+  const limestone=0xa79d89,slate=0x304455,bronze=0xad8a50,glass=0x486878,teal=0x658692;
+  const trim=0x193549,warm=0xffd796,side=Math.PI/2;
+  B(0,.079,0,10,.158,8,slate);
+  L(0,.16,0,9.98,7.98,0x535553);
+  for(let z=0;z<8;z++)for(let x=0;x<10;x++)
+   tile(p,x-4.5,.165,z-3.5,.987,.987,[0x777d78,0x797f78,0x737973,0x7d8177][(x*7+z*13+x*z)%4]);
+  for(const z of [-3.88,3.90])L(0,.173,z,9.84,.045,bronze);
+  for(const x of [-4.94,4.94])L(x,.173,0,.045,7.82,bronze);
+  B(-4.89,1.53,.02,.22,2.75,7.95,limestone);
+  B(0,1.53,-3.91,9.98,2.75,.18,slate);
+  B(0,.279,-3.775,9.89,.225,.093,trim);
+  B(-4.755,.279,0,.086,.225,7.83,trim);
+  for(const z of [-3.27,-1.69,-.118,2.99]){
+   W(-4.771,1.631,z,1.513,2.307,0xb2a693,side);
+   B(-4.744,1.613,z-.752,.041,2.402,.022,0x8e816b);
+  }
+  // The door has the same side and setback as the approach tile from the city.
+  B(-4.731,1.318,1.51,.205,2.31,1.84,trim);
+  for(const k of [-1,1]){
+   B(-4.601,1.219,1.51+k*.387,.062,2.071,.744,0x3c6170);
+   W(-4.565,1.433,1.51+k*.387,.69,1.374,teal,side);
+   W(-4.557,1.894,1.51+k*.387,.675,.137,0x91abb1,side);
+   B(-4.544,.971,1.51+k*.134,.041,.44,.049,bronze);
+   B(-4.59,1.311,1.51+k*.849,.084,2.218,.069,bronze);
+  }
+  B(-4.56,2.496,1.51,.286,.11,1.941,warm);
+  L(-4.123,.174,1.51,.76,1.78,0x4b6061);
+  L(-4.36,.18,1.51,.047,1.756,bronze);
+  for(const x of [-3.23,3.23]){
+   B(x,1.64,-3.767,2.76,1.92,.17,trim);
+   W(x,1.68,-3.67,2.55,1.74,glass);
+   W(x,1.93,-3.662,2.53,1.01,teal);
+   W(x,1.008,-3.654,2.53,.246,0x527581);
+   B(x,1.638,-3.638,.105,1.79,.084,bronze);
+   B(x,.711,-3.694,2.79,.088,.202,limestone);
+  }
+  // An inset briefing gallery keeps the identity architectural, not a blocking piece of furniture.
+  B(0,1.624,-3.775,3.12,2.041,.17,trim);
+  W(0,1.624,-3.678,2.91,1.842,0x344c61);
+  const seal=(n,r,m=r)=>Array.from({length:n},(_,i)=>{const a=Math.PI/2+i*Math.PI*2/n,d=i%2?m:r;return [Math.cos(a)*d,Math.sin(a)*d];});
+  p.plate(seal(24,.555),0,1.67,-3.664,bronze);
+  p.plate(seal(24,.482),0,1.67,-3.658,trim);
+  p.plate(seal(16,.40,.133),0,1.67,-3.650,0xe3bd79);
+  p.plate(seal(12,.060),0,1.67,-3.639,0xc0e1e2);
+  for(const x of [-.979,.979])for(const y of [1.035,2.275])B(x,y,-3.655,.49,.032,.016,0x7da0a8);
+  for(const x of [-3.20,0,3.20]){
+   B(x,2.836,-3.775,3.02,.106,.315,limestone);
+   B(x,2.767,-3.622,2.76,.041,.124,warm);
+  }
+  B(-4.76,2.896,-1.265,.23,.092,4.585,limestone);
+  return p.mesh("Ground-floor lobby");
+ }
  function create(T,light){
-  const scene=new T.Scene(),p=parts(T,true);
+  const scene=new T.Scene();
   const sx=.955,sz=.945,ox=5*(1-sx),oz=4*(1-sz);
   const tile=(parts,x,y,z,w,d,c)=>parts.tile(x*sx+ox,y,z*sz+oz,w*sx,d*sz,c);
-  shell(p,(...args)=>tile(p,...args));
-  const badge=(radius,minor,n)=>Array.from({length:n},(_,i)=>{
-   const a=Math.PI/2+i*Math.PI*2/n,r=i%2?minor:radius;return [Math.cos(a)*r,Math.sin(a)*r];
-  });
-  p.plate(badge(.37,.37,20),2.8,2.1,-3.70,0xe5b768);
-  p.plate(badge(.322,.322,20),2.8,2.1,-3.685,0x173c62);
-  p.plate(badge(.258,.073,16),2.8,2.1,-3.67,0xffe6aa);
-  const firstShell=p.mesh("Ground-floor lobby");
+  const firstShell=fieldLobby(T,tile);
   const secondShell=laboratory(T,tile);secondShell.visible=false;
   const thirdShell=expertise(T,tile);thirdShell.visible=false;
   const fourthShell=upperOffice(T,tile,false),fifthShell=upperOffice(T,tile,true);

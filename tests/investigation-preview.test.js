@@ -1230,3 +1230,29 @@ test("Construction previews and unchanged furniture reuse geometry, while sales 
  assert.equal(count.first,1);assert.equal(count.second,1);
  assert.equal(room.items.children.length,0);assert.equal(room.workers.length,0);
 });
+
+test("New lobby and city vestibule share a door without blocking the entrance or build area",()=>{
+ const site=InvestigationTower.createSite(T,{x:-26,sidewalkZ:30});
+ const door=site.floorPoint(new T.Vector3());
+ const eyes=[new T.Vector3(door.x,3.8,37),new T.Vector3(door.x-4,5,39),new T.Vector3(door.x+4,5,39)];
+ for(const eye of eyes){
+  assert.ok(site.isDoorFacing(eye));
+  const ray=new T.Raycaster(eye,door.clone().sub(eye).normalize());
+  assert.ok(site.isDoor(ray.intersectObject(site.art)[0]));
+ }
+ const edge=new T.Vector3(door.x+1.53,1.42,door.z);
+ const flank=new T.Raycaster(eyes[0],edge.clone().sub(eyes[0]).normalize());
+ assert.ok(!site.isDoor(flank.intersectObject(site.art)[0]));
+ const room=BranchRoom.create(T,{atmosphere:()=>({}),contacts(){}});
+ room.rebuild([],null,1);room.scene.updateMatrixWorld(true);
+ const shell=room.scene.getObjectByName("Ground-floor lobby"),a=shell.geometry.attributes.position;
+ assert.ok(shell.visible);assert.ok(a.count/3<1400);
+ assert.equal(room.items.children.length,0);
+ assert.equal(P.grid([]).accessibleObjects(P.door).size,0);
+ for(const x of [1,2.5,4])assert.ok(P.change(P.initial(),buy("sysadmin",x,1)));
+ // All internal structure over desktop height stays tight against the two cutaway walls.
+ for(let i=0;i<a.count;i++)if(a.getY(i)>.55)assert.ok(a.getX(i)<-4.39||a.getZ(i)<-3.54);
+ const full=room.scene.getObjectByName("Executive office shell");
+ room.rebuild([],null,5);
+ assert.equal(shell.visible,false);assert.equal(full.visible,true);
+});
