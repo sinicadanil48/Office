@@ -9,7 +9,7 @@ import {diagnosticView} from "./diagnostics.mjs?v=43";
 import {contractCatalog,contractView,takeContract,cancelContract,claimContract} from "./contracts.mjs?v=43";
 import * as E from './engine.mjs?v=43'
 import {sharedState,validSharedAtlas,atlasSnapshot,atlasCommit,ensureLedger,sharedFinance,creditSharedPassive} from './shared-wallet.mjs?v=43'
-import {view,card,disposePreview} from './view.mjs?v=43'
+import {view,card,disposePreview} from './view.mjs?v=perf1'
 const $=s=>document.getElementById(s),host=$('towerOverviewUI'),sheet=$('sheet'),launcher=$('cityPropertiesOpen'),P=OfficeCityProperties
 const restore=location.hash==='#inside'
 const params=new URLSearchParams(location.search),key='office.hospitality.v1',shared=false
@@ -25,9 +25,21 @@ function notify(txt){$('notice').textContent=txt;$('notice').hidden=false;clearT
 const storageKey=()=>key+(shared?'.shared':mode?'.test':'.play')
 const embeddedAuthority=window.frameElement?.authorityHost??null;
 if(!embeddedAuthority||!embeddedAuthority.status||!embeddedAuthority.command)throw Error('Open the verified owner pilot through Office City');
-const transport={status:property=>embeddedAuthority.status(property),command:request=>embeddedAuthority.command(request)};
+function constructionDebit(action){
+ if(!action)return null;
+ const kind=action.kind;
+ if(["open","tick","close","move","sell","moveEquipment","sellEquipment","moveLobby","sellLobby","moveDecor","sellDecor","unfit"].includes(kind))return 0;
+ if(!b)return null;
+ // Quote only known capex; server still determines exact amount and checks funds.
+ if(kind==='build')return E.items[b.h?'hotel':'cafe'][action.type]?.[2]??null;
+ if(kind==='equipment')return E.equipment[action.type]?.[2]??null;
+ if(kind==='lobby')return E.hotelLobbyCatalog[action.type]?.[2]??null;
+ if(kind==='decor')return E.decorPrice(b,action.type)||null;
+ return null;
+}
+const transport={status:property=>embeddedAuthority.status(property),command:request=>embeddedAuthority.command(request,constructionDebit(request.action))};
 const authority=hospitalityClient(transport);
-let authorityBusy=false,predictionWallet=0,suspended=false,closingHidden=Promise.resolve(),authorityTimer=0;
+let authorityBusy=false,predictionWallet=0,suspended=false,closingHidden=Promise.resolve(),authorityTimer=0,tickTask=null,queuedIntent=false;
 function load(){lang=embeddedAuthority?Number(embeddedAuthority.language()==='uk'):Number(localStorage.getItem(key+'.ua')==='1');const value=E.fresh(false);value.owned=['cafe','hotel'].map(id=>({id,purchasedAt:1}));return value}
 function save(){return true}
 function persist(){throw Error('No local authority persistence')}
@@ -39,7 +51,9 @@ function adopt(){
 function reason(r){return r?.reason==='reload'?tr('Перезапусти игру для новой экономики.','Перезапусти гру для нової економіки.'):r?.reason==='uncertain'?tr('Связь потеряна. Проверь подтверждение, не повторяй покупку.','Зв’язок втрачено. Перевір підтвердження, не повторюй покупку.'):r?.reason==='stale-frame'?tr('Зал открыт в другой вкладке.','Зал відкрито в іншій вкладці.'):r?.reason==='stale-wallet'?tr('Баланс изменился. Обнови подтверждение.','Баланс змінився. Онови підтвердження.'):tr('Действие не подтверждено сервером.','Дію не підтверджено сервером.')}
 async function syncAuthority(){
  if(authorityBusy||!b||suspended||document.hidden||authority.view().fenced)return;
- authorityBusy=true;header();try{const r=await authority.tick();if(r.ok||authority.view().fenced){adopt();header();refresh()}if(!r.ok&&authority.view().fenced)notify(reason(r))}finally{authorityBusy=false;header()}
+ authorityBusy=true;header();
+ const task=(async()=>{try{const r=await authority.tick();if(r.ok||authority.view().fenced){adopt();header();refresh()}if(!r.ok&&authority.view().fenced)notify(reason(r))}finally{authorityBusy=false;header()}})();
+ tickTask=task;try{await task}finally{if(tickTask===task)tickTask=null}
 }
 async function recoverAuthority(){
  if(authorityBusy)return;const hadPending=!!authority.view().pending;authorityBusy=true;header();
@@ -50,7 +64,15 @@ async function authorityLeave(){
  if(embeddedAuthority){await embeddedAuthority.exit();return}if(!b)return;const r=await authority.close();adopt();if(!r.ok&&r.reason!=='deferred')notify(reason(r));leave();history.replaceState(null,'',url())
 }
 async function sendIntent(a,i,intent){
- if(authorityBusy||authority.view().fenced){notify(tr('Дождись подтверждения сервера.','Дочекайся підтвердження сервера.'));return}
+ if(authority.view().fenced){notify(reason({reason:'uncertain'}));return}
+ if(authorityBusy&&tickTask&&!queuedIntent){
+  // One explicit user request may wait for a background heartbeat, but is never replayed after an uncertain command.
+  queuedIntent=true;const originalHall=id,sameFrame=authority.view().frame;
+  notify(tr('Подтверждаем действие…','Підтверджуємо дію…'));
+  try{await tickTask}finally{queuedIntent=false}
+  if(terminated||suspended||document.hidden||!b||id!==originalHall||authority.view().frame!==sameFrame||!authority.view().visible||authority.view().fenced)return;
+ }
+ if(authorityBusy||queuedIntent){notify(tr('Действие подтверждается…','Дія підтверджується…'));return}
  authorityBusy=true;header();
  try{
   const result=await authority.action(intent);adopt();
@@ -123,8 +145,8 @@ function overview(){panel.close();v.focus('all');nav()}
 function liveOffice(){const q=embeddedAuthority.liveWallet?.();return {balance:Number.isFinite(q?.balance)?q.balance:s.wallet,rate:Number.isFinite(q?.rate)?q.rate:null,estimated:!!q?.estimated};}
 function updateOwnerWallet(){
  const q=liveOffice(),bal=$('balance'),rate=$('ownerIncome');
- if(bal)bal.textContent=money(q.balance);
- if(rate){rate.hidden=q.rate===null;if(q.rate!==null)rate.textContent=(q.estimated?'≈':'')+(q.rate>=0?'+':'−')+money(Math.abs(q.rate))+'/с';}
+ if(bal){const txt=money(q.balance);if(bal.textContent!==txt)bal.textContent=txt;}
+ if(rate){const hidden=q.rate===null;if(rate.hidden!==hidden)rate.hidden=hidden;if(!hidden){const txt=(q.estimated?'≈':'')+(q.rate>=0?'+':'−')+money(Math.abs(q.rate))+'/с';if(rate.textContent!==txt)rate.textContent=txt;}}
 }
 function header(){
  const av=authority.view(),fenced=av.fenced;
@@ -508,6 +530,7 @@ function pick(action,i){
  }
  if(!placing)show(action==='guest'?'guests':action,i)
 }
+const statusMarkupCache=new WeakMap();
 function refresh(){
  if(!b)return
  let queue=b.guests.filter(g=>g.k==='line').reduce((n,g)=>n+(g.partner?2:1),0),used=b.rooms.filter(r=>r?.busy).length,total=b.rooms.filter(Boolean).length
@@ -515,31 +538,32 @@ function refresh(){
  const summaryMarkup='<b>★ '+Math.floor(b.rep)+'</b><span>'+tr('Очередь','Черга')+' '+queue+'</span><span>'+(h?tr('Загрузка','Зайнято'):tr('Столы','Столи'))+' '+(h?Math.round(used/(total||1)*100)+'%':total+'/'+E.capacity(b))+'</span><strong>'+money(b.rev-b.expenses)+'</strong>'
  if($('summary').innerHTML!==summaryMarkup)$('summary').innerHTML=summaryMarkup
  let g=b.guests.find(g=>g.k!=='exit'),blocked=!h&&!E.products.some((_,i)=>E.validDish(b,i))
- const status=$('status')
+ const status=$('status'),statusActive=status.matches(':active');let statusMarkup=null;
  if(placing){
   const markup='<span>'+(placing.i==null?tr('Коснитесь места','Торкніться місця'):'№'+(placing.i+1)+' · '+money(placing.from>=0?0:E.price(b,placing.t)))+'</span>'+
    (placing.i!=null?button('place',placing.from>=0?tr('Перенести','Перенести'):tr('Установить','Встановити'),'gold'):'')+button('cancel',tr('Отмена','Скасувати'))
-  if(status.innerHTML!==markup)status.innerHTML=markup
+  statusMarkup=markup
  }else if(!total){
   const markup='<span>'+tr('Зал пуст','Зала порожня')+'</span>'+button('shop',h?tr('Построить номер','Збудувати номер'):tr('Поставить столик','Поставити столик'),'gold')
-  if(status.innerHTML!==markup)status.innerHTML=markup
- }else if(!status.matches(':active'))status.innerHTML='<b>'+(paused?tr('Пауза','Пауза'):blocked?tr('Проверьте кухню','Перевірте кухню'):!b.open?tr('Вход закрыт','Вхід закрито'):g?'№'+g.id+' · '+L(stages[g.k])+(g.t?' '+Math.ceil(g.t)+' с':''):tr('Ждём гостей','Чекаємо на гостей'))+'</b><strong>'+(b.log.length?(b.log[0].amount?'+'+money(b.log[0].amount):tr('Гость ушёл','Гість пішов')):tr('Оплат','Оплат')+' '+b.served)+'</strong>'
+  statusMarkup=markup
+ }else if(!statusActive)statusMarkup='<b>'+(paused?tr('Пауза','Пауза'):blocked?tr('Проверьте кухню','Перевірте кухню'):!b.open?tr('Вход закрыт','Вхід закрито'):g?'№'+g.id+' · '+L(stages[g.k])+(g.t?' '+Math.ceil(g.t)+' с':''):tr('Ждём гостей','Чекаємо на гостей'))+'</b><strong>'+(b.log.length?(b.log[0].amount?'+'+money(b.log[0].amount):tr('Гость ушёл','Гість пішов')):tr('Оплат','Оплат')+' '+b.served)+'</strong>'
  let task=b.guests.find(x=>E.offer(b,x))
- if(!placing&&task&&!tab&&!$('status').matches(':active')){
-  $('status').innerHTML='<span>№'+task.id+' · '+offerName(task,E.offer(b,task))+'</span>'+button('slot:'+task.i,'+'+money(E.offer(b,task).amount),'gold')
+ if(!placing&&task&&!tab&&!statusActive){
+  statusMarkup='<span>№'+task.id+' · '+offerName(task,E.offer(b,task))+'</span>'+button('slot:'+task.i,'+'+money(E.offer(b,task).amount),'gold')
  }
  let pins=$('pins')
  for(let i=0;i<6;i++){
   let r=b.rooms[i],g=b.guests.find(g=>g.id===r?.busy),p=$('pin'+i)
   if(placing?!!r:!r){p?.remove();continue}
   if(!p){p=document.createElement('button');p.id='pin'+i;p.dataset.act='pin:'+i;pins.append(p)}
-  p.className=g||r?.reservation||r?.cafeReserved||r?.dirty||r?.renovation?'busy':!r?(placing.i===i?'selected':'empty'):''
-  p.textContent=!r?(placing.i===i?'✓ ':'')+(i+1):r.renovation?'⚒ '+(Math.ceil(r.renovation.remaining)||'…'):(r.reservation||r.cafeReserved)?'◷ '+(i+1):r.dirty?'✦ '+(Math.ceil(r.clean)||'…'):g?(host.clientWidth<580?String(i+1)+(h&&g.partner?' · 2👥':'')+' · '+(g.mood<45?'!':g.t?Math.ceil(g.t)+'с':'…'):'№'+(i+1)+(g.partner?' · 2👥':'')+' · '+L(stages[g.k])):(host.clientWidth<580?String(i+1):'№'+(i+1)+' ✓')
+  const cls=g||r?.reservation||r?.cafeReserved||r?.dirty||r?.renovation?'busy':!r?(placing.i===i?'selected':'empty'):'';if(p.className!==cls)p.className=cls;
+  const label=!r?(placing.i===i?'✓ ':'')+(i+1):r.renovation?'⚒ '+(Math.ceil(r.renovation.remaining)||'…'):(r.reservation||r.cafeReserved)?'◷ '+(i+1):r.dirty?'✦ '+(Math.ceil(r.clean)||'…'):g?(host.clientWidth<580?String(i+1)+(h&&g.partner?' · 2👥':'')+' · '+(g.mood<45?'!':g.t?Math.ceil(g.t)+'с':'…'):'№'+(i+1)+(g.partner?' · 2👥':'')+' · '+L(stages[g.k])):(host.clientWidth<580?String(i+1):'№'+(i+1)+' ✓');if(p.textContent!==label)p.textContent=label;
  }
- if(!tab&&!placing&&total&&!task&&!status.matches(':active')&&!paused){
+ if(!tab&&!placing&&total&&!task&&!statusActive&&!paused){
   let warning=!h&&b.stock.some((n,i)=>n<=3&&E.products.some((p,j)=>E.menuOK(b,j)&&E.recipe(j).includes(i)))
-  if(warning||h&&b.rooms.some(r=>r?.reservation))status.innerHTML='<span>'+ (h?tr('Ожидаем заезд','Очікуємо на заїзд'):tr('Мало ингредиентов','Мало інгредієнтів'))+'</span>'+button('prices',h?tr('Бронь','Бронь'):tr('Склад','Склад'),'gold')
+  if(warning||h&&b.rooms.some(r=>r?.reservation))statusMarkup='<span>'+ (h?tr('Ожидаем заезд','Очікуємо на заїзд'):tr('Мало ингредиентов','Мало інгредієнтів'))+'</span>'+button('prices',h?tr('Бронь','Бронь'):tr('Склад','Склад'),'gold')
  }
+ if(statusMarkup!==null&&statusMarkupCache.get(status)!==statusMarkup){statusMarkupCache.set(status,statusMarkup);status.innerHTML=statusMarkup}
  position()
 }
 const reactionLabels={
@@ -552,6 +576,8 @@ function reactionBadges(){
  const layer=$('moods')
  if(placing){if(layer.childElementCount)layer.replaceChildren();return}
  const visible=E.visibleReactions(b),ids=new Set(),boxes=[]
+ if(!visible.length){if(layer.childElementCount)layer.replaceChildren();return}
+ const layerWidth=layer.clientWidth,layerHeight=layer.clientHeight;
  // Reserve the existing tappable room labels; lift reactions just enough
  // to keep both pieces readable, even during hotel service at the bed.
  for(const pin of $('pins').children)boxes.push({x:pin.offsetLeft-pin.offsetWidth/2,y:pin.offsetTop-pin.offsetHeight/2,w:pin.offsetWidth,h:pin.offsetHeight})
@@ -559,14 +585,14 @@ function reactionBadges(){
   const pos=v.actorScreen(g);if(!pos)continue
   let [x,y]=pos;y-=8
   const [icon,ru,uk,tone]=reactionLabels[g.reaction.kind],txt=icon+' '+tr(ru,uk),w=16+txt.length*6
-  if(x<w/2||y<28||x>layer.clientWidth-w/2||y>layer.clientHeight-12)continue
+  if(x<w/2||y<28||x>layerWidth-w/2||y>layerHeight-12)continue
   const overlaps=box=>x+w/2>box.x-3&&x-w/2<box.x+box.w+3&&y>box.y-3&&y-24<box.y+box.h+3
   for(let i=0;i<5;i++){const blocked=boxes.filter(overlaps);if(!blocked.length)break;y=Math.min(...blocked.map(t=>t.y-5))}
   if(y<28||boxes.some(overlaps))continue
   boxes.push({x:x-w/2,y:y-24,w,h:24})
   const id='mood'+g.id;ids.add(id);let el=$(id)
   if(!el){el=document.createElement('span');el.id=id;layer.append(el)}
-  el.dataset.kind=g.reaction.kind;el.className='reaction '+tone;if(el.textContent!==txt)el.textContent=txt
+  if(el.dataset.kind!==g.reaction.kind)el.dataset.kind=g.reaction.kind;const cls='reaction '+tone;if(el.className!==cls)el.className=cls;if(el.textContent!==txt)el.textContent=txt
   const xpx=Math.round(x)+'px',ypx=Math.round(y)+'px'
   if(el.style.left!==xpx)el.style.left=xpx;if(el.style.top!==ypx)el.style.top=ypx
  }

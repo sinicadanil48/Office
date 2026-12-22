@@ -1,4 +1,5 @@
-import {batch,brass,light,bone,coal,ink,wine,rose,jade,aqua,wood,tau} from "./atelier.mjs";
+import {themes} from "./themes.mjs?v=49";
+import {batch,brass,light,bone,coal,ink,wine,rose,jade,aqua,wood,tau} from "./atelier.mjs?v=perf1";
 import {bounds,floor} from "./rules.mjs";
 export const depth=1.52;
 // Shared brass fan motif on the marquee, the mirrored back wall and the carpet.
@@ -145,9 +146,9 @@ export function street(T){
  return {g,door};
 }
 export function gallery(T){
- const g=new T.Group(),p=batch(T),{box:B}=p;
+ const g=new T.Group(),p=batch(T,true),{box:B}=p;
  const gridW=floor.w, gridD=floor.h*depth, halfW=gridW/2, halfD=gridD/2, back=-halfD, wallT=.24;
- const rear=new T.Group(),west=new T.Group(),base=batch(T),doors=[];
+ const rear=new T.Group(),west=new T.Group(),base=batch(T,true),doors=[];
  g.add(rear,west);
  const forest=0x143237,highForest=0x23484a,walnut=0x2b1f26,bronze=0xad7c4c,champagne=0xf2cc92;
  const wallH=3.62, doorWidth=2.76, doorH=2.86, spanX=gridW;
@@ -169,7 +170,7 @@ export function gallery(T){
    for(const cap of [-1,1])B(x,2.08+cap*.43,wallZ+.292,.211,.075,.098,bronze);
   }
   B(side*(jamb+.075),doorH/2,wallZ+.263,.15,doorH,.248,brass);
-  const leaf=batch(T),L=leaf.box;
+  const leaf=batch(T,true),L=leaf.box;
   L(side*.639,1.371,wallZ+.231,1.254,2.742,.142,0x13292e);
   L(side*.639,1.45,wallZ+.307,1.036,2.22,.04,bronze);
   L(side*.639,1.45,wallZ+.334,.963,2.153,.024,0x254244);
@@ -193,7 +194,7 @@ export function gallery(T){
  const door=new T.Mesh(new T.PlaneGeometry(doorWidth,doorH),new T.MeshBasicMaterial({colorWrite:false,depthWrite:false,side:T.DoubleSide}));
  door.name="Casino interior exit";door.position.set(0,doorH/2,wallZ+.423);rear.add(door);
 
- const side=batch(T),wallX=-halfW+wallT/2,westSpan=gridD-wallT,westZ=wallT/2;
+ const side=batch(T,true),wallX=-halfW+wallT/2,westSpan=gridD-wallT,westZ=wallT/2;
  side.box(wallX,wallH/2,westZ,wallT,wallH,westSpan,forest);
  side.box(wallX+.145,.36,westZ,.045,.71,westSpan,walnut);
  for(let j=0;j<5;j++){
@@ -228,10 +229,11 @@ export function gallery(T){
  const map=new T.CanvasTexture(canvas);map.colorSpace=T.SRGBColorSpace;
  const plane=new T.Mesh(new T.PlaneGeometry(gridW,gridD),new T.MeshBasicMaterial({map}));
  plane.name="Build grid floor";plane.rotation.x=-Math.PI/2;g.add(plane);
+ let theme="classic",activePalette=themes.classic.palette;
  function carpet(layout){
   const c=canvas.getContext("2d");
   c.setTransform(canvas.width/gridW,0,0,canvas.height/gridD,canvas.width/2,canvas.height/2);
-  const fill=(x,z,w,d,t)=>{c.fillStyle=t;c.fillRect(x,z,w,d);};
+  const fill=(x,z,w,d,t)=>{c.fillStyle=activePalette.tiles[t]??t;c.fillRect(x,z,w,d);};
   function pool(x,z,w,d,color){
    c.save();c.translate(x,z);c.scale(w,d);
    const gradient=c.createRadialGradient(0,0,0,0,0,1);gradient.addColorStop(0,color);gradient.addColorStop(1,"transparent");
@@ -251,7 +253,7 @@ export function gallery(T){
    c.restore();
   }
   const runner=c.createLinearGradient(-1.44,0,1.44,0);
-  for(const [k,col] of [[0,"#331e29"],[.11,"#602b3c"],[.5,"#68283b"],[.89,"#602b3c"],[1,"#331e29"]])runner.addColorStop(k,col);
+  for(const [k,col] of [[0,"#331e29"],[.11,"#602b3c"],[.5,"#68283b"],[.89,"#602b3c"],[1,"#331e29"]])runner.addColorStop(k,activePalette.runner[col]??col);
   fill(-1.44,-halfD,2.88,gridD,runner);
   for(let j=0;j<110;j++)fill(-1.29,-halfD+j*gridD/110,2.58,.009,"#e7b99513");
   for(const s of [-1,1]){
@@ -263,7 +265,7 @@ export function gallery(T){
   }
   c.save();c.translate(0,.84);
   for(const [r,t] of [[1.294,"#be9865"],[1.257,"#142c31"],[1.153,"#b48955"],[1.128,"#1b3c3b"]]){
-   c.fillStyle=t;c.beginPath();c.arc(0,0,r,0,tau);c.fill();
+   c.fillStyle=activePalette.tiles[t]??t;c.beginPath();c.arc(0,0,r,0,tau);c.fill();
   }
   for(let i=0;i<16;i++){
    c.fillStyle=i%2?"#c58643":"#ffda8c";c.beginPath();c.moveTo(0,i%2?.693:1.064);c.lineTo(-.132,.221);c.lineTo(.132,.221);c.fill();c.rotate(tau/16);
@@ -277,5 +279,11 @@ export function gallery(T){
   }
   map.needsUpdate=true;
  }
- return {g,rear,west,door,carpet,cutaway,openDoor(n){doors.forEach(({pivot,side})=>pivot.rotation.y=side*1.43*n);}};
+ function setTheme(id,layout){
+  if(!Object.hasOwn(themes,id)||id===theme)return false;
+  theme=id;activePalette=themes[id].palette;
+  g.traverse(n=>n.userData.setPalette?.(activePalette.walls));
+  carpet(layout);return true;
+ }
+ return {g,rear,west,door,carpet,cutaway,setTheme,openDoor(n){doors.forEach(({pivot,side})=>pivot.rotation.y=side*1.43*n);}};
 }

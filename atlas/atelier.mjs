@@ -3,19 +3,26 @@
 export const brass=0xe5a655,light=0xffdf94,bone=0xffeed2,coal=0x191323,ink=0x0d1723,
  wine=0x822449,rose=0xe4395f,jade=0x087666,aqua=0x69efce,wood=0x592338,red=0xc51b40;
 export const tau=Math.PI*2;
-export function batch(T){
- const pos=[],colors=[],color=new T.Color(),v=new T.Vector3(),n=new T.Vector3();
+export function batch(T,themeable=false){
+ const pos=[],colors=[],indices=[],sourceColors=themeable?[]:null,shade=themeable?[]:null,color=new T.Color(),v=new T.Vector3(),n=new T.Vector3();
  function add(g,x,y,z,c,ry=0){
   if(ry)g.rotateY(ry);
   const p=g.attributes.position,normal=g.attributes.normal;
   color.setHex(c);
-  for(let i=0;i<(g.index?.count||p.count);i++){
-   const j=g.index?g.index.getX(i):i;
+  // Preserve the primitive's exact indexed triangles. Expanding every
+  // index into duplicate position/color data wastes GPU bandwidth and memory.
+  // MeshBasicMaterial consumes these attributes only; per-face normals were
+  // already baked into each source vertex's color before indexing.
+  const base=pos.length/3;
+  for(let j=0;j<p.count;j++){
    v.fromBufferAttribute(p,j);n.fromBufferAttribute(normal,j);
    pos.push(v.x+x,v.y+y,v.z+z);
    const a=Math.max(.32,.59+.50*n.y+.20*n.z-.27*n.x),k=(c===light||c===aqua||c===bone)?1.24:a;
    colors.push(color.r*k,color.g*k,color.b*(k*.78+.21));
+   if(themeable){sourceColors.push(c);shade.push(k)}
   }
+  if(g.index){for(let i=0;i<g.index.count;i++)indices.push(base+g.index.getX(i));}
+  else for(let j=0;j<p.count;j++)indices.push(base+j);
   g.dispose();
  }
  const box=(x,y,z,w,h,d,c,angle=0,tilt=0)=>add(new T.BoxGeometry(w,h,d).rotateX(tilt),x,y,z,c,angle);
@@ -37,9 +44,18 @@ export function batch(T){
   const g=new T.BufferGeometry();
   g.setAttribute("position",new T.Float32BufferAttribute(pos,3));
   g.setAttribute("color",new T.Float32BufferAttribute(colors,3));
+  g.setIndex(indices);
   g.computeBoundingSphere();
   const mesh=new T.Mesh(g,new T.MeshBasicMaterial({vertexColors:true}));
-  mesh.name=name;return mesh;
+  mesh.name=name;
+  if(themeable)mesh.userData.setPalette=palette=>{
+   const attr=g.attributes.color;const cache=new Map();
+   for(let i=0;i<sourceColors.length;i++){
+    const source=sourceColors[i],target=palette[source]??source;
+    let c=cache.get(target);if(!c){c=new T.Color(target);cache.set(target,c)}const k=shade[i];attr.setXYZ(i,c.r*k,c.g*k,c.b*(k*.78+.21));
+   }attr.needsUpdate=true;
+  };
+  return mesh;
  }
  return {box,beam,drum,oval,face,arc,make,add};
 }

@@ -1,10 +1,10 @@
 import {hallObservation} from "./hall-observation.mjs?v=54";
 import {staffRoster} from "./staff-view.mjs";
 import {bounds,floor} from "./rules.mjs";
-import {plaque,furniture,free} from "./atelier.mjs";
-import {depth,street,gallery} from "./palace.mjs?v=49";
+import {plaque,furniture,free} from "./atelier.mjs?v=perf1";
+import {depth,street,gallery} from "./palace.mjs?v=perf1";
 import {describeGuest} from "./guest-view.mjs";
-import {populate,createAtlasFigure} from "./company.mjs";
+import {populate,createAtlasFigure} from "./company.mjs?v=perf1";
 import {technicianPose,technicianRoute} from "./repair-job.mjs";
 
 // Bake fixed room geometry once. Keep world updates enabled for moving ancestors
@@ -53,7 +53,7 @@ export function casinoRoom(T,canvas,onPick,onEnter,arrow,onCell,onExit,onInciden
  const usage=hallObservation();
  let crew=[],layoutKey="",staffNumber=-1,spin=null,arrival=0,doorAmount=0,liveFlow=null,artists=new Map(),inside=false,paused=false,suspended=false,standardPlaque=null;
  let practiceId=null,practiceTask=null;
- let focus=null,frame=0,idleTimer=0,idleLast=0,clock=0,last=0,dirty=true,dead=false;
+ let focus=null,frame=0,idleTimer=0,motionTimer=0,idleLast=0,clock=0,last=0,dirty=true,dead=false;
  let draft=null,gesture=null,editKey="",lastSize="",canvasClick=null;
  let zoom=1,panX=0,panY=0;
  const pointers=new Map();
@@ -178,9 +178,18 @@ export function casinoRoom(T,canvas,onPick,onEnter,arrow,onCell,onExit,onInciden
   if(inside&&!paused)fit();else invalidate();
  }
  function active(){return !dead&&!paused&&!suspended&&!document.hidden;}
- function cancel(){usage.break();cancelAnimationFrame(frame);clearTimeout(idleTimer);frame=0;idleTimer=0;last=idleLast=0;}
+ function cancel(){usage.break();cancelAnimationFrame(frame);clearTimeout(idleTimer);clearTimeout(motionTimer);frame=idleTimer=motionTimer=0;last=idleLast=0;}
  function queue(){if(!frame&&active()){clearTimeout(idleTimer);idleTimer=0;frame=requestAnimationFrame(tick);}}
- function invalidate(){dirty=true;queue();}
+ function invalidate(){dirty=true;clearTimeout(motionTimer);motionTimer=0;queue();}
+ // At 30 redraws/sec, a 60–120Hz display need not run the full
+ // scheduling callback on every native frame. Wake shortly before the
+ // same existing 32 ms paint gate; pointer updates still invalidate at once.
+ function nextMotion(){
+  if(!active()||frame||motionTimer)return;
+  const wait=last?Math.max(0,last+32-performance.now()-9):0;
+  if(wait>1)motionTimer=setTimeout(()=>{motionTimer=0;queue();},wait);
+  else queue();
+ }
  function tick(now){
   frame=0;if(!active())return;
   const motion=inside&&!draft&&!reduce.matches&&(liveAdmission||guests().length>0||!!technician||practiceId!==null);
@@ -233,7 +242,7 @@ export function casinoRoom(T,canvas,onPick,onEnter,arrow,onCell,onExit,onInciden
    }
    renderer.render(scene,camera);dirty=false;
   }
-  if(animate||arrival>0)queue();
+  if(animate||arrival>0)nextMotion();
   else if(waiting)idleTimer=setTimeout(()=>{idleTimer=0;queue();},220);
  }
  function fit(){

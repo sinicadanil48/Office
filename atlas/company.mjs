@@ -1,13 +1,16 @@
+import {createAtlasPathfinder} from "./pathfinder.mjs?v=52";
+import {matchPokerCohort} from "./poker-cohort.mjs?v=51";
 import {attachEmotion} from "./guest-emotions.mjs";
 import {pokerTable} from "./poker.mjs";
 import {barFrontTiles,makeBarService,serviceMood} from "./bar-service.mjs";
+import {drinkType,drinkModel,drinkTray,drinkTool,selectDrink,sipTime} from "./bar-menu.mjs?v=perf1";
 import {isVisitStation,visitPlan} from "./visitors.mjs";
 import {guestOutcome,newGuestMood,settleGuestMood} from "./mood.mjs";
 import {attachSecurity,securitySpots} from "./security.mjs";
 import {scenicRound,scenicBeat,easeUnit} from "./spectacle.mjs";
 import {floor,bounds,openEntrances} from "./rules.mjs";
-import {batch,brass,bone,light,coal,ink,jade,aqua,wine,rose,fixtureSeats} from "./atelier.mjs";
-import {depth} from "./palace.mjs";
+import {batch,free,brass,bone,light,coal,ink,jade,aqua,wine,rose,fixtureSeats} from "./atelier.mjs?v=perf1";
+import {depth} from "./palace.mjs?v=perf1";
 
 const dx=[0,1,0,-1],dz=[1,0,-1,0],key=(x,y)=>x+y*floor.w;
 const cell=i=>[i%floor.w,Math.floor(i/floor.w)];
@@ -15,35 +18,7 @@ const center=o=>{const b=bounds(o);return [o.x+b.w/2,o.y+b.h/2];};
 // A waiter starts at the counter. Guests move between actual work fronts,
 // not back to a common doorway on every trip. Use other edges only when the
 // rotated service edge is inaccessible under the existing placement rules.
-function pathfinder(layout){
- const blocked=new Set();
- for(const o of layout){
-  const b=bounds(o);
-  for(let x=o.x;x<o.x+b.w;x++)for(let y=o.y;y<o.y+b.h;y++)blocked.add(key(x,y));
- }
- function leg(from,o,reserved,goal){
-  const todo=[from],prev=new Map([[from,null]]),b=bounds(o),[cx,cy]=center(o);
-  let best=Infinity,end;
-  for(let i=0;i<todo.length;i++){
-   const id=todo[i],[x,y]=cell(id),a=x+.5-cx,c=y+.5-cy;
-   if(goal!=null&&goal===id){end=id;break;}
-   if(goal==null&&((Math.abs(a)===b.w/2+.5&&Math.abs(c)<b.h/2)||(Math.abs(c)===b.h/2+.5&&Math.abs(a)<b.w/2))){
-    const front=a*dx[o.turn]+c*dz[o.turn]===(o.turn%2?b.w:b.h)/2+.5;
-    const score=(front?0:100)+Math.hypot(a,c)+i*.0001;
-    if(score<best){best=score;end=id;}
-   }
-   for(let j=0;j<4;j++){
-    const u=x+dx[j],v=y+dz[j],n=key(u,v);
-    if(u<0||v<0||u>=floor.w||v>=floor.h||blocked.has(n)||reserved?.has(n)||prev.has(n))continue;
-    prev.set(n,id);todo.push(n);
-   }
-  }
-  const path=[];
-  for(let k=end;k!=null;k=prev.get(k))path.push(cell(k));
-  return path.reverse();
- }
- return leg;
-}
+const pathfinder=createAtlasPathfinder;
 export function itinerary(layout,stops){
  const leg=pathfinder(layout),start=key(...floor.door);
  if(!stops.length)return [];
@@ -62,8 +37,8 @@ const cubic=p=>p*p*(3-2*p);
 const angleDelta=(a,b)=>Math.atan2(Math.sin(b-a),Math.cos(b-a));
 const approachAngle=(a,b,dt)=>a+angleDelta(a,b)*Math.min(1,dt*11);
 export function createAtlasFigure(T,role,id){
- const group=new T.Group(),guard=role==="guard",waiter=role==="waiter",bar=role==="bar",dealer=role==="roulette-dealer"||role==="blackjack-dealer"||role==="poker-dealer",guest=!waiter&&!bar&&!dealer&&!guard;
- const shirt=guard?0x273b4d:bar?wine:waiter?jade:dealer?(role==="roulette-dealer"?0x764463:0x375975):[0xc4435a,0x4563a9,0xbd8442,0x613994][id%4];
+ const group=new T.Group(),tech=role==="technician",guard=role==="guard",waiter=role==="waiter",bar=role==="bar",dealer=role==="roulette-dealer"||role==="blackjack-dealer"||role==="poker-dealer",guest=!waiter&&!bar&&!dealer&&!guard&&!tech;
+ const shirt=tech?0x536d8f:guard?0x273b4d:bar?wine:waiter?jade:dealer?(role==="roulette-dealer"?0x764463:0x375975):[0xc4435a,0x4563a9,0xbd8442,0x613994][id%4];
  const skin=[0xcd8554,0xfaaf80,0xae6751,0xf7c69e][id%4],hair=[0x302131,0x281730,0x64342a,0x70472e][id%4];
  function part(parent,name,x,y,z,draw){
   const p=batch(T);draw(p);const m=p.make(name);
@@ -74,6 +49,7 @@ export function createAtlasFigure(T,role,id){
   B(0,.458,.155,.198,.172,.043,bone);
   B(0,.32,.18,.067,.329,.035,guest?shirt:bar?rose:brass);
   if(!guest)B(-.155,.258,.156,.092,.106,.027,brass);
+  if(tech){B(0,.115,.152,.466,.044,.031,0xffcb43);B(0,.43,.156,.37,.025,.04,0xffcb43);}
   if(guard){B(0,.115,.152,.466,.044,.031,0x8094ac);B(.14,.37,.163,.077,.127,.067,coal);}
  });
  const head=part(group,"Head",0,1.141,0,({box:B})=>{
@@ -83,16 +59,15 @@ export function createAtlasFigure(T,role,id){
   for(const s of [-1,1])B(s*.096,.171,.2,.056,.052,.029,ink);
   if(guest&&id%2===0)B(0,.318,-.191,.305,.247,.133,hair);
   if(guard){B(0,.427,.007,.449,.087,.403,0x273b4d);B(0,.412,.216,.340,.043,.124,coal);}
+  if(tech){B(0,.435,-.013,.448,.095,.412,0xfab83f);B(0,.353,.182,.423,.04,.13,0xed9b23);}
   if(bar){B(0,.433,-.014,.456,.067,.405,coal);B(0,.484,-.026,.344,.076,.311,ink);}
  });
  const limbs=[-1,1].map(s=>{
   const arm=part(group,"Sleeve",s*.295,1.069,0,({box:B,drum:D})=>{
    B(0,-.192,0,.145,.472,.166,shirt);
    B(0,-.417,.024,.149,.07,.175,bone);B(0,-.513,.037,.144,.139,.149,skin);
-   if(waiter&&s===1){
-    D(.025,-.553,.164,.175,.038,brass);for(const x of [-.08,.08])D(x+.025,-.496,.164,.036,.091,x<0?aqua:rose,.046,8);
-   }
-   if(bar&&s<0){D(0,-.498,.159,.059,.21,0xc6d5d7,.07);D(0,-.367,.159,.077,.068,ink,.048);}
+   if(tech&&s===1){B(0,-.57,.14,.24,.14,.16,0xe7a941);B(0,-.472,.14,.13,.065,.09,coal);}
+
   });
   const leg=part(group,"Leg",s*.134,hipBase,0,({box:B})=>B(0,-thigh/2,0,.18,thigh+.024,.21,ink));
   const lower=part(leg,"Shin",0,-thigh,0,({box:B})=>{
@@ -101,15 +76,16 @@ export function createAtlasFigure(T,role,id){
   });
   return {s,leg,arm,lower};
  });
- const cup=guest?(()=>{
-  const p=batch(T);p.drum(0,.01,0,.066,.059,0xa4e4d9,.077,7);
-  p.drum(0,.062,0,.072,.062,0xc0ad67,.075,7);
-  const c=p.make("Bar glass");c.position.set(.007,-.57,.118);c.visible=false;
-  limbs[1].arm.add(c);return c;
- })():null;
+ const drinkProp=guest||waiter||bar?new T.Group():null;let drinkKey="";
+ if(drinkProp){drinkProp.position.set(.007,-.57,.118);drinkProp.visible=false;limbs[bar?0:1].arm.add(drinkProp);}
+ function paintDrink(value,kind){
+  if(!drinkProp)return;const type=drinkType(value),key=kind+":"+type;
+  if(drinkKey!==key){free(drinkProp);drinkKey=key;drinkProp.add(kind==="guest"?drinkModel(T,type):kind==="waiter"?drinkTray(T,type):drinkTool(T,type));}
+  drinkProp.visible=true;
+ }
  group.name=role;group.scale.setScalar(bodyScale);
  function pose(t,walk,seating=0,support=0,work=0,acting=null){
-  if(cup)cup.visible=acting?.bar==="sip";
+  if(drinkProp){drinkProp.visible=false;if(guest&&acting?.bar==="sip")paintDrink(acting.drink,"guest");else if(waiter&&acting?.bar==="delivery")paintDrink(acting.drink,"waiter");else if(bar&&acting?.bar==="making")paintDrink(acting.drink,"bar");}
   const sit=cubic(seating),step=Math.sin(8*t),wave=Math.sin(3*t);
   // Keep the soles down as knees bend. The final knee angle uses the
   // actual cushion height, not the table height or an assumed seat.
@@ -122,14 +98,25 @@ export function createAtlasFigure(T,role,id){
    leg.position.y=h;arm.position.y=1.069+lift;
    leg.rotation.x=walk?s*.49*step:-bend*sit;
    lower.rotation.x=walk?Math.max(0,-s*step*.32):bend*sit;
-   arm.rotation.x=bar?-1.17+s*.226*Math.sin(5*t):waiter&&s>0?-.92:walk?-s*.38*step:-.16-sit*.80+.175*Math.sin(t*2+s);
-   arm.rotation.z=bar?-s*(.19+.13*wave):0;
+   arm.rotation.x=bar&&work>.15?-1.17+s*.226*Math.sin(5*t):walk?-s*.38*step:-.16-sit*.80+.175*Math.sin(t*2+s);
+   arm.rotation.z=bar&&work>.15?-s*(.19+.13*wave):0;
    if(bar&&work)arm.rotation.x-=.40*work*Math.sin(t*7+s);
    if(dealer){arm.rotation.x=-.50-work*(.51+.21*Math.sin(t*5+s));arm.rotation.z=s*(.10+work*.19);}
    else if(work&&!walk&&s===1){arm.rotation.x-=.54*work;arm.rotation.z-=.18*work;}
 
   }
+  // Track the active chair and acknowledge the result with the free hand.
+  if(dealer&&acting){
+   const focus=Number.isFinite(acting.focus)?acting.focus:0,sweep=Number.isFinite(acting.sweep)?acting.sweep:0;
+   head.rotation.y=focus*.52;head.rotation.x+=sweep*.23;
+   top.rotation.x+=sweep*.105;
+   const arm=limbs[focus<0?0:1].arm;
+   arm.rotation.x-=.83*sweep;arm.rotation.z+=.51*focus*sweep;
+  }
   if(guest&&acting&&sit>.98){
+   if(acting.beat==="observe"){
+    head.rotation.y=acting.focus*.57;top.rotation.x+=acting.amount*.08;
+   }
    const {beat,amount,elapsed}=acting;
    if(beat==="rest"){
     top.rotation.x-=amount*.13;head.rotation.y+=amount*.38;
@@ -144,10 +131,16 @@ export function createAtlasFigure(T,role,id){
     for(const {arm,s} of limbs)arm.rotation.x-=.33*amount*(s>0?1:.64);
    }
    if(beat==="win"){
-    head.rotation.x-=.15*amount;top.rotation.x-=.11*amount;
-    for(const {arm,s} of limbs){arm.rotation.x-=amount*(1.46+.33*Math.sin(elapsed*8+s));arm.rotation.z+=s*.31*amount;}
+    if(id%2){
+     head.rotation.x+=.24*amount*Math.sin(elapsed*7);limbs[1].arm.rotation.x-=amount*1.33;
+     limbs[1].arm.rotation.z+=.32*amount;
+    }else{
+     head.rotation.x-=.15*amount;top.rotation.x-=.11*amount;
+     for(const {arm,s} of limbs){arm.rotation.x-=amount*(1.46+.33*Math.sin(elapsed*8+s));arm.rotation.z+=s*.31*amount;}
+    }
    }
    if(beat==="loss"){
+    if(id%2)head.rotation.y+=amount*.45*Math.sin(6*elapsed);
     head.rotation.x+=.53*amount;head.rotation.y+=.21*Math.sin(elapsed*3)*amount;top.rotation.x+=.22*amount;
     for(const {arm,s} of limbs){arm.rotation.x+=amount*(s<0?.45:-.65);arm.rotation.z+=s*.17*amount;}
    }
@@ -159,7 +152,7 @@ export function createAtlasFigure(T,role,id){
   if(guest&&acting?.bar){
    const hand=limbs[1].arm;
    if(acting.bar==="sip"){
-    const blend=Math.sin(Math.PI*Math.min(1,acting.elapsed/2.15));
+    const blend=Math.sin(Math.PI*Math.min(1,acting.elapsed/sipTime(acting.drink)));
     hand.rotation.x=-1.85-.40*blend;hand.rotation.z=.33*blend;
     head.rotation.x=-.09-.17*blend;
    }else if(acting.bar==="mix"){
@@ -168,6 +161,7 @@ export function createAtlasFigure(T,role,id){
     hand.rotation.x=-.35-.75*Math.sin(Math.PI*acting.elapsed/.65);
    }
   }
+  if(drinkProp?.visible){const hand=limbs[bar?0:1].arm;drinkProp.quaternion.copy(hand.quaternion).invert();if(bar&&acting?.drink==="citrus")drinkProp.rotateX(.25*Math.sin(t*7));}
   group.userData.seating=seating;
  }
  return {group,pose,reach(point,hand=0){
@@ -431,18 +425,27 @@ export function populate(T,parent,layout,team,flow=null,effects={}){
  function visit(slot,generation){
   const live=effects.current?.(),reception=live?.mode==="reception"&&live.phase!=="ready";
   const receptionBars=vacation.filter(o=>o.type==="bar");
-  const plan=visitPlan(reception?(receptionBars.length?receptionBars:lounges.length?lounges:vacation):vacation,slot,generation,salt);
+  const plan=visitPlan(reception?(receptionBars.length?receptionBars:lounges.length?lounges:vacation):vacation,slot,generation,salt,reception?"social":null);
+  // Coordinate arriving parties without moving anyone already admitted.
+  if(!reception&&pokerPosts.size&&slot<3&&(generation===0||generation%3===2)){
+   const index=plan.stations.findIndex(o=>pokerPosts.has(o.id)&&o.id!==practiceId);
+   if(index>=0){
+    plan.stations.unshift(...plan.stations.splice(index,1));
+    if(!generation)plan.delay=1.2+slot*1.12;
+   }
+  }
   // New visitors during a non-gaming reception choose the bar and lounge.
   // Already-admitted guests finish their original visit without teleporting.
   if(reception&&lounges.length&&receptionBars.length){
    plan.stations.push(lounges[(slot+generation)%lounges.length]);plan.stops=Math.max(2,plan.stops);
-  }else if(!reception&&lounges.length&&(plan.stations.length>1||live?.choice==="lounge"&&plan.stations.length)&&(generation+slot)%3===0){
+  }else if(!reception&&lounges.length&&(plan.stations.length>1||live?.choice==="lounge"&&plan.stations.length)&&(plan.profile==="social"||(generation+slot)%3===0)){
    plan.stations.splice(1,0,lounges[(slot+generation)%lounges.length]);
    plan.stops=Math.max(2,plan.stops);
   }
+  if(effects.training?.().welcome)plan.patience+=.8;
   return plan;
  }
- const barOps=makeBarService(barStocks.map(o=>o.id),effects.barTotals);
+ const barOps=makeBarService(barStocks.map(o=>o.id),effects.barTotals,()=>!!effects.training?.().bar);
  let groupSerial=0,groupScan=0,practiceId=null;
  function pokerView(id){
   const v=pokerTables.get(id)?.view();if(!v)return null;
@@ -452,27 +455,7 @@ export function populate(T,parent,layout,team,flow=null,effects={}){
  function cohortEntries(g){return g.members.map(m=>({slot:m.slot.seatSide,guest:m.guest.id}));}
  function groupPhase(g,phase){g.phase=phase;effects.resultChange?.();}
  function matchGroup(item,guests,n){
-  let best=null,score=Infinity;
-  const options=docks.get(item)??[];
-  function search(chosen,start){
-   if(chosen.length===n){
-    if(!chosen.some(m=>m.guest.wants(item)))return;
-    let cost=0;
-    for(const m of chosen){
-     const blocked=new Set(reserved);
-     for(const other of chosen)if(other!==m)blocked.add(key(...other.slot.tile));
-     const route=m.guest.route(item,m.slot,blocked);
-     if(!route.length||route.length>17)return;
-     cost+=route.length;
-    }
-    if(cost<score){score=cost;best=chosen.slice();}return;
-   }
-   for(let i=start;i<guests.length;i++)for(const slot of options){
-    if(occupiedSeats.has(slot.key)||chosen.some(m=>m.slot.key===slot.key||key(...m.slot.tile)===key(...slot.tile)))continue;
-    search([...chosen,{guest:guests[i],slot}],i+1);
-   }
-  }
-  search([],0);return best;
+  return matchPokerCohort(item,guests,n,docks.get(item)??[],reserved,occupiedSeats,key);
  }
  function advancePokerGroups(dt){
   for(const [id,g] of pokerGroups){
@@ -495,7 +478,8 @@ export function populate(T,parent,layout,team,flow=null,effects={}){
    if(practiceId===item.id||pokerGroups.has(item.id)||pokerTables.get(item.id).view().seats.length)continue;
    const guests=[...pokerTravelers.values()].filter(g=>g.eligible(item));
    if(guests.length<2||!guests.some(g=>g.wants(item)))continue;
-   const preferThree=guests.length>=3&&(groupSerial+item.id+salt)%3!==1;
+   const trio=(groupSerial+item.id+salt)%3!==1;
+   const preferThree=guests.length>=3&&trio;
    const members=(preferThree?matchGroup(item,guests,3):null)??matchGroup(item,guests,2);
    if(!members)continue;
    const g={target:item,members,phase:"gather",ready:new Set(),lowered:new Set(),age:0,hands:1+(++groupSerial%2)};
@@ -511,8 +495,8 @@ export function populate(T,parent,layout,team,flow=null,effects={}){
   people.push((t,dt,real=t)=>{
    const working=barOps.serving(station.id),strength=working ? .24 : .065,run=strength*Math.sin(.88*t),off=-.194;
    group.position.set(x-6+run*Math.cos(a)+off*Math.sin(a),rootY,(y-4.5)*depth-run*Math.sin(a)+off*Math.cos(a));
-   group.rotation.y=a+.12*Math.sin(1.6*t);pose(t,false,0,0,working?1:(greetings.get(station.id)??0)>real?.72:.08);
-   group.userData.barState=working?"mix":"idle";
+   group.rotation.y=a+.12*Math.sin(1.6*t);pose(t,false,0,0,working?1:(greetings.get(station.id)??0)>real?.72:.08,working?{bar:"making",drink:working.drink}:null);
+   group.userData.barState=working?"mix":"idle";group.userData.barDrink=working?.drink;
   });
  }
  const waiting={type:"slot",x:5,y:1,turn:2};
@@ -532,10 +516,13 @@ export function populate(T,parent,layout,team,flow=null,effects={}){
    const practice=effects.practiceTask?.(desk.id);
    if(practice){pose(t,false,0,0,practice.working?1:.14);if(practice.working)reach(practice.prop,1);group.userData.round=practice.phase;return;}
    if(poker){poker.tick(dt);const v=poker.view(),prop=effects.poker?.(desk.id,v);const work=["deal","reveal"].includes(v.phase);
-    pose(t,false,0,0,work?1:.14);if(work)reach(prop,1);group.userData.round=v.phase;group.userData.poker=v;return;}
+    const focus=v.phase==="deal"?(v.active?.[Math.min(v.active.length-1,Math.floor(v.elapsed*v.active.length/3))]?.slot??0):
+     v.phase==="raise"?v.raise:v.phase==="fold"?v.fold:v.phase==="result"?v.winner:0;
+    const sweep=v.phase==="result"||v.phase==="showdown"?Math.sin(Math.PI*Math.min(1,v.elapsed/1.7)):0;
+    pose(t,false,0,0,work?1:.14,effects.reduced?null:{focus,sweep});if(work)reach(prop,1);group.userData.round=v.phase;group.userData.poker=v;return;}
    const task=rounds.get(desk.id);
    const dealing=task&&(task.beat==="deal"||task.beat==="play");
-   pose(t,false,0,0,dealing?1:(greetings.get(desk.id)??0)>real?.72:.17);
+   pose(t,false,0,0,dealing?1:(greetings.get(desk.id)??0)>real?.72:.17,task?.sweep&&!effects.reduced?task:null);
    if(task){
     group.userData.round=task.beat;
     if(dealing)reach(task.prop,type==="roulette"?0:1);
@@ -599,7 +586,7 @@ export function populate(T,parent,layout,team,flow=null,effects={}){
 
   let plan=guest&&ambient?visit(id,generation):null,age=resident?.age??0;
   let section=stops.length-1,next=null,f=0,pause=.25+id*.20,retries=0,visits=resident?.visits??0,leaving=null;
-  let barTicket=null,lastBar=null,visitId=cellAt?resident?.visitId:null,reason=resident?.reason;
+  let preferredBar=null,barTicket=null,lastBar=null,visitId=cellAt?resident?.visitId:null,reason=resident?.reason;
   const helperId="waiter:"+id;
   let trafficDelay=0,lastYield=-Infinity;
   let resultUntil=0,pokerAssignment=null;
@@ -607,7 +594,7 @@ export function populate(T,parent,layout,team,flow=null,effects={}){
   if(cellAt){const [x,z]=worldCell(cellAt);group.position.set(x,rootY,z);if(resident)group.rotation.y=resident.angle;}
   else{group.visible=false;group.position.set(0,rootY,-floor.h*depth/2-.35);}
   if(ambient&&guest&&arrival)group.name="scheduled-visitor";
-  if(ambient&&visitId)group.userData.visitor={generation,age,visits,slot:id,visitId};
+  if(ambient&&visitId)group.userData.visitor={generation,age,visits,slot:id,visitId,profile:plan?.profile};
   if(ambient&&reason)group.userData.reason=reason;
   function finishedShift(){if(ambient)return !vacation.length||age>=plan.max||visits>=plan.stops&&age>=plan.min;
    if(!effects.current)return false;const flow=effects.current();return !flow||flow.phase==="ready";}
@@ -630,6 +617,9 @@ export function populate(T,parent,layout,team,flow=null,effects={}){
    lastHello=real;greetings.set(target.id,real+1.50);
   }
   function entryFrame(t,dt){
+   // A visible guest crossing the doorway finishes admission. Hidden arrivals
+   // relinquish any reserved tile; reopening resumes their original delay.
+   if(ambient&&effects.admissionsOpen?.()===false&&!group.visible){if(cellAt){reserved.delete(key(...cellAt));cellAt=null;arrival.open=0;}return;}
    if(effects.reduced&&!ambient)arrival.wait=0;
    arrival.wait-=dt;
    if(arrival.wait>0)return;
@@ -655,7 +645,7 @@ export function populate(T,parent,layout,team,flow=null,effects={}){
    pose(t,walk,sit,support,upsetTimer>0?.96:real-lastHello<1.10?1:0,acting);group.userData.stage=stage;
    if(ambient&&guest){
     visitId??=effects.nextVisitId?.();
-    group.userData.visitor={generation,age,visits,slot:id,visitId};
+    group.userData.visitor={generation,age,visits,slot:id,visitId,profile:plan?.profile};
     group.userData.journey=leaving?(disturbance?.escort?"escort":"leaving"):null;
     group.userData.reason=reason;
    }
@@ -668,15 +658,15 @@ export function populate(T,parent,layout,team,flow=null,effects={}){
     if(segment==="left"&&mood&&!ticket.tensed){reason="wait";mood=serviceMood(mood,"wait");group.userData.mood={...mood};}
     barOps.release(ticket);barTicket=null;lastBar=null;pause=.55;visits++;delete group.userData.barTicket;return;
    }
-   if(mood&&!ticket.tensed&&ticket.age>=3.9&&(segment==="wait"||segment==="mix")){
+   if(mood&&!ticket.tensed&&ticket.age>=(plan?.patience??3.9)&&(segment==="wait"||segment==="mix")){
     ticket.tensed=true;reason="wait";mood=serviceMood(mood,"wait");group.userData.mood={...mood};
    }
    if(mood&&segment==="sip"&&!ticket.toasted){
-    ticket.toasted=true;reason="served";mood=serviceMood(mood,"served");group.userData.mood={...mood};
+    ticket.toasted=true;reason="served";mood=serviceMood(mood,"served",effects.training?.().welcome?2:0);group.userData.mood={...mood};
    }
-   group.userData.barTicket={state:segment,server:ticket.server,station:ticket.bar};
+   group.userData.barTicket={state:segment,server:ticket.server,station:ticket.bar,drink:ticket.drink};
    paint(t,false,0,0,segment==="sip"?"drink":segment==="mix"?"served-at-bar":"bar-wait",
-    {bar:segment,elapsed:segment==="sip"?ticket.spent:ticket.age});
+    {bar:segment,drink:ticket.drink,elapsed:segment==="sip"?ticket.spent:ticket.age});
   }
   function nextRound(){
    return scenicRound(docking.target.type,id,docking.target.id,visits,docking.slot.seatSide,
@@ -737,7 +727,9 @@ export function populate(T,parent,layout,team,flow=null,effects={}){
       docking.wait+=dt;
       if(v?.joined){docking.pokerHand=v.number;docking.wait=0;
        const beat=v.action,elapsed=v.elapsed;
-       acting={beat,type:"poker",elapsed,amount:Math.sin(Math.PI*Math.min(1,elapsed/.85))};
+       const watch=beat==="wait"&&(v.phase==="fold"||v.phase==="raise");
+       const span=v.phase==="result"?1.85:watch?1.45:.85;
+       acting={beat:watch?"observe":beat,type:"poker",elapsed,focus:Math.sign((v.phase==="raise"?v.raise:v.fold)-slot.seatSide),amount:Math.sin(Math.PI*Math.min(1,elapsed/span))};
        group.userData.scenic={beat:slot.seatSide===v.fold&&["reveal","showdown","result"].includes(v.phase)?"folded":(v.phase==="raise"||v.phase==="fold")&&v.action==="wait"?"observe":v.phase,type:"poker",target:target.id};
        if(v.phase==="result"&&docking.scoredHand!==v.number){docking.scoredHand=v.number;
         if(mood){reason=v.outcome;mood=settleGuestMood(mood,v.outcome);group.userData.mood={...mood};showResult(v.outcome);}}
@@ -764,7 +756,7 @@ export function populate(T,parent,layout,team,flow=null,effects={}){
      acting={beat,type:round.type,elapsed:time,amount};
      group.userData.scenic={beat,type:round.type,elapsed:time,outcome:round.outcome,target:target.id};
      const prop=effects.table?.(round,time);
-     rounds.set(target.id,{beat,prop});
+     rounds.set(target.id,{beat,prop,focus:round.seatSide,sweep:beat==="win"?amount:beat==="loss"?.38*amount:0});
      if(time>=round.timing.end){
       rounds.delete(target.id);effects.table?.(round,null);visits++;
       if(practiceId!==target.id&&mood&&!disturbance&&(docking.series??0)<(ambient&&stops.length>1?0:2)&&(!ambient||!finishedShift())&&(ambient||!effects.current||effects.current())){
@@ -826,12 +818,12 @@ export function populate(T,parent,layout,team,flow=null,effects={}){
     if(assignment){
      const guest=parent.children.find(n=>n.name==="guest"&&n.visible&&n.userData.visitor?.slot===assignment.id);
      if(guest)group.rotation.y=approachAngle(group.rotation.y,Math.atan2(guest.position.x-group.position.x,guest.position.z-group.position.z),dt);
-     group.userData.barState="serving";paint(t,false,0,0,"bar-service",{bar:"delivery"});return;
+     group.userData.barState="serving";group.userData.barDrink=assignment.drink;paint(t,false,0,0,"bar-service",{bar:"delivery",drink:assignment.drink});return;
     }
     const stand=post?.length===1?stops[0]:null;
     const ready=!!stand&&barOps.demand(stand.id);
     barOps.helper(helperId,stand?.id,ready);
-    group.userData.barState=stand?"at-counter":"floor";
+    group.userData.barState=stand?"at-counter":"floor";delete group.userData.barDrink;
     if(ready){paint(t,false,0,0,"bar-accepting");return;}
    }
    if(upsetTimer>0){
@@ -849,7 +841,7 @@ export function populate(T,parent,layout,team,flow=null,effects={}){
       if(disturbance.escort)effects.incident?.("escort");
      }
      leaving.open=(leaving.open??0)+dt;effects.doors?.();
-     if(leaving.open>(disturbance?.escort ? .85 : .3)){
+     if(leaving.open>(disturbance?.escort ? (effects.training?.()?.guard ? .6 : .85) : .3)){
       group.rotation.y=Math.PI;group.position.z-=dt*1.73;paint(t,true,0,0,"leaving");
       if(group.position.z<-floor.h*depth/2-.353){group.visible=false;group.userData.retired=true;reserved.delete(key(...cellAt));}
      }
@@ -914,6 +906,8 @@ export function populate(T,parent,layout,team,flow=null,effects={}){
      return {dock,path};
     }
     let to=(section+1)%stops.length,target=stops[to];
+    if(target?.type!=="bar")preferredBar=null;
+    else if(preferredBar&&stops.includes(preferredBar)){target=preferredBar;to=stops.indexOf(target);}
     let matched=null;
     if(guest&&!pokerAssignment&&target?.id===practiceId){section=to;pause=.45;paint(t,false);return;}
     if(pokerAssignment){
@@ -931,12 +925,16 @@ export function populate(T,parent,layout,team,flow=null,effects={}){
     if(atBar&&guest){
      const from=key(...cellAt);
      barPath=barOps.hasSpace(target.id)?toFront(from,target):[];
-     if(!barPath.length)for(const other of barStocks){
+     // At departure compare expected wait with extra walking. Never
+     // switch queues mid-route just because a drink has been served.
+     const cost=(p,o)=>p.length?p.length+barOps.delay(o.id)*2:Infinity;
+     if(!barPath.length||!preferredBar&&barStocks.length>1&&barOps.delay(target.id)>0&&stops[section]?.type!=="bar"&&barPath.length>2)for(const other of barStocks){
       if(other===target||!barOps.hasSpace(other.id))continue;
       const alt=toFront(from,other);
-      if(!alt.length)continue;
+      if(!alt.length||cost(alt,other)>=cost(barPath,target))continue;
       target=other;barPath=alt;to=stops.indexOf(other);break;
      }
+     preferredBar=barPath.length>1?target:null;
     }
     if(atBar&&guest&&!barOps.hasSpace(target.id)){
      barOps.divert();
@@ -975,7 +973,7 @@ export function populate(T,parent,layout,team,flow=null,effects={}){
      else{
       if(guest){
        greet(t,target);
-       if(atBar){lastBar=target;barTicket=barOps.enqueue(target.id,id);if(!barTicket)visits++;}
+       if(atBar){lastBar=target;barTicket=barOps.enqueue(target.id,id,selectDrink(plan?.profile,id,generation,visits));if(!barTicket)visits++;}
        else if(ambient&&target.type!=="poker")visits++;
       }
       pause=role==="waiter"?1.5:ambient?(plan?.linger??3):2.55;
