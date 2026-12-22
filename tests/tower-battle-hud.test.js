@@ -91,3 +91,30 @@ test("late live snapshots cannot roll back HP or revive a closed arena", () => {
   send("A", 5);
   assert.equal(renders, 1);
 });
+
+test("ranked preview requires explicit enrollment and a playable floor", () => {
+  const nodes = {}, state = { peace: true };
+  const ctx = {
+    state, $: id => nodes[id] ??= {}, tgUser: {}, tg: { initData: "fixture" },
+    document: { querySelectorAll: () => [] }, towerBattleSavingLeague: false,
+    towerBattleCanFightFromFloor: () => true
+  };
+  const choose = load("towerBattleChooseMode", ctx);
+  choose("ranked");
+  assert.equal(state.peace, true);
+  assert.equal(nodes.tbJoin.hidden, false);
+  assert.equal(nodes.tbBattleFindButton.disabled, true);
+  state.peace = false;
+  choose("ranked");
+  assert.equal(nodes.tbJoin.hidden, true);
+  assert.equal(nodes.tbBattleFindButton.disabled, false);
+  ctx.towerBattleCanFightFromFloor = () => false;
+  choose("ranked");
+  assert.equal(nodes.tbBattleFindButton.disabled, true);
+  ctx.tg = null;
+  choose("ranked");
+  assert.equal(nodes.tbPvPModeToggle.disabled, true);
+  choose("practice");
+  assert.equal(nodes.tbBattlePracticeButton.hidden, false);
+  assert.equal(state.peace, false);
+});
