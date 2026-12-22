@@ -15,7 +15,7 @@ function host(){
  }
  const stack=[{state:{city:true}}];let pos=0,backCalls=0,cloudReady=true,unsafe=false,syncCalls=0;
  const history={get state(){return stack[pos]?.state},get length(){return stack.length},pushState(v){stack.splice(++pos);stack.push({state:v});},replaceState(v){stack[pos]={state:v}},back(){backCalls++;if(pos>0){pos--;listeners.get("popstate")?.({state:this.state});}}};
- const context={console,history,document:{activeElement:new Element("button"),body:{append(){}},createElement:t=>new Element(t)},performance:{now:()=>0},setTimeout:()=>123,clearTimeout(){},requestAnimationFrame:cb=>frames.push(cb),addEventListener:(name,fn)=>listeners.set(name,fn),cityPropertyPanel:null,updateUI(){},requestThreeRender(){},stopThreeRenderLoop(){},toast:m=>events.push(m),atlasIncomeTask:null,atlasBusy:false,cloudSaveQueue:Promise.resolve(),atlasCanOffer:()=>false,atlasOwns:()=>true,towerOverviewActive:true,state:{viewing:false},atlasState:{revision:1,serverNow:1,hall:{layout:[]}},atlasPassiveEnabled:false,KEY:"fake",get cloudReady(){return cloudReady;},atlasAccountReady:(requireCloud=true)=>!unsafe&&(!requireCloud||cloudReady),syncPlayer:async()=>{syncCalls++;cloudReady=true;return true;},stopUnsafeOfficeWallet:()=>unsafe=true};
+ const context={console,history,document:{activeElement:new Element("button"),body:{append(){}},createElement:t=>new Element(t)},performance:{now:()=>0},setTimeout:()=>123,clearTimeout(){},requestAnimationFrame:cb=>frames.push(cb),addEventListener:(name,fn)=>listeners.set(name,fn),cityPropertyPanel:null,updateUI(){},requestThreeRender(){},stopThreeRenderLoop(){},toast:m=>events.push(m),atlasIncomeTask:null,atlasBusy:false,cloudSaveQueue:Promise.resolve(),atlasCanRecoverEntry:()=>false,atlasCanOffer:()=>false,atlasOwns:()=>true,towerOverviewActive:true,state:{viewing:false},atlasState:{revision:1,serverNow:1,hall:{layout:[]}},atlasPassiveEnabled:false,KEY:"fake",get cloudReady(){return cloudReady;},atlasAccountReady:(requireCloud=true)=>!unsafe&&(!requireCloud||cloudReady),syncPlayer:async()=>{syncCalls++;cloudReady=true;return true;},stopUnsafeOfficeWallet:()=>unsafe=true};
  vm.createContext(context);vm.runInContext(source.slice(start,end)+";globalThis.officeAtlas=officeAtlas;",context);
  return {atlas:context.officeAtlas,history,frames,obsolete,events,set cloudReady(x){cloudReady=x},get cloudReady(){return cloudReady},fence(){unsafe=true;},get syncCalls(){return syncCalls},get backCalls(){return backCalls}};
 }
@@ -33,4 +33,15 @@ test("explicit exits reuse one history slot without a native callback; delayed c
 test("transient cloud failure may reverify, but a fenced wallet is never opened or synced",async()=>{
  const h=host();h.cloudReady=false;assert(h.atlas.ready());assert(await h.atlas.open());assert(h.cloudReady);assert.equal(h.syncCalls,1);h.atlas.close();
  h.fence();h.cloudReady=false;assert.equal(h.atlas.ready(),false);assert.equal(await h.atlas.open(),false);assert.equal(h.syncCalls,1);
+});
+test("passive transport fence reconnects only if authenticated status matches the last verified state",async()=>{
+ const a=source.indexOf("function atlasCanRecoverEntry()"),b=source.indexOf("const officeAtlas=(()=>{",a);
+ function fixture({reason="passive-uncertain",fresh={},error=false}={}){
+  const events=[],c={officeWalletFenceReason:reason,officeWalletNeedsReload:true,OFFICE_ATLAS_INTEGRATION_ENABLED:true,atlasProtocol:true,atlasAccess:true,tg:{initData:"mock"},tgUser:{id:123},atlasOwns:()=>true,unverifiedSince:null,officeSaveEpoch:8,playerLoading:false,window:{__officeCloudRestorePending:false},offlineIncomeReady:true,state:{viewing:false},offlineAdRequest:null,$:()=>({classList:{contains:()=>false}}),atlasBasis:{epoch:8,balance:1234},atlasState:{revision:3,purchasedAt:111},cloudReady:false,cloudError:"failure",resetAtlasIncomeSession:()=>events.push("reset"),officeCloudRequest:async action=>{events.push(action);if(error)throw Error("transport");return {enabled:true,saveEpoch:8,revision:3,mainBalance:1234,purchasedAt:111,...fresh}},officeConfirm:()=>{events.push("confirm");return false},cityPropertyPanel:null,console:{warn(){}}};
+  vm.createContext(c);vm.runInContext(source.slice(a,b)+";globalThis.recover=atlasRecoverEntry;",c);return {c,events};
+ }
+ const good=fixture();assert.equal(await good.c.recover(),true);assert.equal(good.c.officeWalletNeedsReload,false);assert.deepEqual(good.events,["atlas-status","reset"]);
+ for(const args of [{reason:"unverified"},{fresh:{saveEpoch:9}},{fresh:{revision:4}},{fresh:{mainBalance:1235}},{fresh:{purchasedAt:112}},{error:true}]){
+  const f=fixture(args);assert.equal(await f.c.recover(),false);assert.equal(f.c.officeWalletNeedsReload,true);assert.equal(f.events.at(-1),"confirm");
+ }
 });
