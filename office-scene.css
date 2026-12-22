@@ -121,21 +121,24 @@ body.office-main-floor-active #topHud #hudSynergyLine span{
  min-height:26px!important;padding:4px!important;gap:5px!important;letter-spacing:0!important
 }
 body.office-main-floor-active #topHud #hudSynergyLine b{font-size:clamp(9px,2.5vw,12px)!important;color:#83ebd2!important}
-#officeTools,#officeZoom{display:none}
-body.office-main-floor-active:not(.tower-overview-active) #officeZoom{
- display:grid;place-items:center;position:fixed;left:calc(var(--office-left) + 50px);top:var(--office-row);z-index:28
+#officeTools,#officeZoom,#officeRankOpen{display:none}
+body.office-main-floor-active:not(.tower-overview-active):not(.office-guest-readonly) #officeRankOpen,
+body.office-main-floor-active.office-guest-readonly:not(.tower-overview-active) #officeZoom{
+ display:grid;place-items:center;position:fixed;top:var(--office-row);z-index:28
 }
+body.office-main-floor-active:not(.tower-overview-active):not(.office-guest-readonly) #officeRankOpen{left:calc(var(--office-left) + 50px);padding:3px 4px;grid-template-rows:23px 10px;align-content:center;gap:1px}
+#officeRankOpen span{font-size:8px;font-weight:700;line-height:10px;white-space:nowrap}
 body.office-main-floor-active.office-guest-readonly:not(.tower-overview-active) #officeZoom{left:var(--office-left)}
 #officeZoom[aria-pressed=false] svg:last-child,#officeZoom[aria-pressed=true] svg:first-child{display:none}
 #officeZoom[aria-pressed=true] svg{color:#8ce4ce}
 body.office-main-floor-active:not(.tower-overview-active):not(.office-guest-readonly) #officeTools{
  position:fixed;left:var(--office-left);top:var(--office-row);display:grid;place-items:center;z-index:28;
 }
-#officeTools,#officeZoom,#officeLift,#officeFloors button{
+#officeTools,#officeZoom,#officeRankOpen,#officeLift,#officeFloors button{
  min-width:44px;min-height:44px;cursor:pointer;background:var(--office-glass);border:var(--office-border);
  border-radius:14px;color:#dcf7ff;box-shadow:0 4px 12px #112c433b
 }
-#officeTools svg,#officeZoom svg,#officeLift svg,#officeQuickActions svg{height:22px;width:22px}
+#officeTools svg,#officeZoom svg,#officeRankOpen svg,#officeLift svg,#officeQuickActions svg{height:22px;width:22px}
 #officeTools[aria-expanded=true],#officeLift[aria-expanded=true]{color:#86f0ce;border-color:#79d3c9}
 body.office-main-floor-active:not(.tower-overview-active) #officeQuickActions:not(.expanded):not(:has(.office-tutorial-focus)){display:none!important}
 body.office-main-floor-active:not(.tower-overview-active) #officeQuickActions.expanded,
@@ -181,7 +184,7 @@ body #buildingFloorSwitcher.expanded #buildingFloorDown{grid-column:1!important}
 #officeFloors{grid-area:2/1/3/4;display:flex;justify-content:space-evenly;gap:4px}
 #officeFloors button{font:700 13px "JetBrains Mono",monospace;padding:0;box-shadow:none;border-radius:10px}
 #officeFloors button[aria-current=true]{color:#07352f;background:#82e6cd}
-body.office-main-floor-active:is(:has(#shop.open),:has(#upgradeCard.show),:has(#buildPreviewBar.show),:has(#officeQuickPanel.show),:has(.nav-more-menu.show),.office-offers-open) :is(#officeTools,#officeZoom,#officeQuickActions,#buildingFloorSwitcher){display:none!important;visibility:hidden!important}
+body.office-main-floor-active:is(:has(#shop.open),:has(#upgradeCard.show),:has(#buildPreviewBar.show),:has(#officeQuickPanel.show),:has(.nav-more-menu.show),.office-offers-open) :is(#officeTools,#officeZoom,#officeRankOpen,#officeQuickActions,#buildingFloorSwitcher){display:none!important;visibility:hidden!important}
 body.office-main-floor-active:not(.tower-overview-active) #floorActions{
  bottom:calc(80px + var(--office-bottom))!important;
  width:min(450px,calc(100vw - var(--office-left) - var(--office-right)))!important;gap:6px!important;
@@ -220,7 +223,7 @@ body.office-main-floor-active:not(.tower-overview-active) #app>.bottom-nav{botto
  body.office-main-floor-active #floorActions button{min-height:47px!important}
 }
 
-body.office-main-floor-active.tower-battle-open :is(#officeZoom,#officeTools,#officeEmotions,#officeQuickActions,#buildingFloorSwitcher){visibility:hidden!important}
+body.office-main-floor-active.tower-battle-open :is(#officeZoom,#officeRankOpen,#officeTools,#officeEmotions,#officeQuickActions,#buildingFloorSwitcher){visibility:hidden!important}
 @media (max-width:350px){#buildPreviewBar button svg{display:none}}
 body.office-main-floor-active:not(.tower-overview-active) #toast:not(.show){
  transform:translate(-50%,4px)!important

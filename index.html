@@ -146,7 +146,7 @@ body.office-main-floor-active:not(.tower-overview-active) #app{background:transp
 <script src="./office-catalog.js?v=lounge2"></script>
 <script src="./office-motion.js?v=lounge2"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.152.2/build/three.min.js"></script>
-<script src="./office-scene-hud.js?v=5"></script>
+<script src="./office-scene-hud.js?v=6-ranking"></script>
 <script src="./office-scene-planning.js?v=relations-5"></script>
 <script src="./office-scene-life.js?v=4"></script>
 <script src="./office-scene-interior.js?v=clean-glass1"></script>
@@ -1125,6 +1125,7 @@ html body.office-guest-readonly:has(#buildingFloorSwitcher.expanded) #viewBanner
 <style>.leaderboard-scoreblock{display:grid;justify-items:end;gap:4px;min-width:0}.rank-online{display:inline-flex;align-items:center;gap:4px;border-radius:20px;padding:2px 6px;font-size:9px;font-weight:700;white-space:nowrap;color:#a8b7c8;background:#61708025}.rank-online i{width:6px;height:6px;border-radius:50%;background:#7d8996}.rank-online.on{color:#8cebb4;background:#267d4a36;border:1px solid #5fe0a242}.rank-online.on i{background:#62e8a4;box-shadow:0 0 5px #69e5b3}.rank-online.off{border:1px solid #8293a230}</style></head>
 <body><div id="boardStartupCover" role="status" hidden>Загружаем офис…</div><script>window.OfficeBoard?.firstPaint?.();</script><button id="officeTools" type="button" aria-controls="officeQuickActions" aria-expanded="false" aria-label="Быстрые действия"></button>
 <button type="button" id="officeZoom" aria-label="Приблизить сотрудников" aria-pressed="false"></button>
+<button type="button" id="officeRankOpen" aria-label="Рейтинг" aria-controls="page-top" title="Рейтинг"></button>
 <div id="officeFloatingRewards" class="office-floating-rewards" aria-hidden="true"></div><div class="top-hud glass" id="topHud"><div class="hud-head"><div class="hud-brand"><span class="hud-title">КОРПОРАТИВНЫЙ НЕБОСКРЁБ</span><i id="boardAvatar" aria-hidden="true"></i><em id="boardLabel">BOARD</em><b id="hudPlayer">Директор</b></div><div class="hud-floor" id="hudFloor">ВАШ ОФИС · ГАРАЖ · 5×5</div><button id="towerOverviewOpen" type="button" aria-label="Показать гараж" hidden>🚗 Гараж</button><button id="devButton" type="button" aria-label="Открыть режим разработчика">🛠 Dev</button></div><div class="hud-stats" id="hudStats"></div><div class="hud-synergy-line" id="hudSynergyLine" role="button" aria-label="Уют и сеты этажа" tabindex="0">Комфорт 0% · Синергия +0% · Среда: Стартовый минимум</div><div class="goal-line" id="directorGoal"><div class="goal-copy"><b>Цель директора</b> · Развивайте этаж<div class="goal-progress"><i id="goalFill"></i></div></div><button id="goalToggle" type="button">Цель</button></div><div id="officeEmpireHud" aria-label="Путь к бизнес-империи">
  <button id="officeEmpireNext" type="button" aria-labelledby="officeEmpireTitle" aria-describedby="officeEmpireStep"><span class="empire-hud-copy"><span id="officeEmpireTitle">Путь к бизнес-империи</span><strong id="officeEmpireStep">Запусти первое рабочее место</strong></span><span class="empire-hud-progress"><span id="officeEmpireCount">0 / 17</span><span aria-hidden="true">›</span></span></button>
 </div></div><div class="floor-actions" id="floorActions"><button class="build" id="openShop">🔨 Строить</button><button id="moveBtn">↔ Переместить</button><button id="quickSell">💰 Продать</button><button id="dealTap" type="button" aria-label="Заключить сделку"><strong>КЛИКАЙ!</strong><small id="dealAmount"></small><i><em id="dealEnergy"></em></i></button><button type="button" id="dealUp" aria-label="Улучшения сделки">⚡</button></div>
@@ -1308,7 +1309,6 @@ html body.office-guest-readonly:has(#buildingFloorSwitcher.expanded) #viewBanner
   <button class="nav-more-link" type="button" data-page="tasks"><span aria-hidden="true">✓</span><span><b>Задания</b><small>Контракты и награды</small></span></button>
   <button class="nav-more-link" type="button" data-page="growth"><span aria-hidden="true">↗</span><span><b>Программы роста</b><small>Инвестиции и бонусы компании</small></span></button>
   <button class="nav-more-link" type="button" data-page="clan" data-tour="nav-clan"><span>♛</span><span><b>Клан</b><small>🔒 В разработке · скоро</small></span></button>
-  <button class="nav-more-link" type="button" data-page="top"><span>♜</span><span><b>Рейтинг</b><small>Сравнение компаний</small></span></button>
   <button class="nav-more-link" type="button" data-page="settings"><span>⚙</span><span><b>Настройки</b><small>Интерфейс и сохранение</small></span></button>
   <button class="nav-more-link" type="button" id="navMoreTourReplay"><span>◎</span><span><b>Обзор игры</b><small>Гид и оглавление</small></span></button>
  </div>
@@ -9114,6 +9114,7 @@ function animateCameraHome(target=1,point=null){
  cameraResetFrame=requestAnimationFrame(step);
 }
 $("officeZoom").onclick=()=>{animateCameraHome(cameraZoom>1.1?1:1.88);haptic();};
+$("officeRankOpen").onclick=()=>go("top");
 function isEmptyCanvasTap(e){
  if(state.selected||state.sellMode||moveMode||buildPreviewState)return false;
  const c=cellFromEvent(e),layout=currentLayout(),wx=c.x+.25,wy=c.y+.25;
@@ -10119,7 +10120,7 @@ function go(page){
  document.body.classList.toggle("development-fullscreen",page==="development");
  document.querySelectorAll(".page").forEach(p=>p.classList.toggle("active",p.id==="page-"+page));
  document.querySelectorAll(".nav-btn[data-page]").forEach(b=>b.classList.toggle("active",b.dataset.page===page));
- const secondary=["tasks","growth","clan","top","settings"].includes(page),more=$("navMoreButton");
+ const secondary=["tasks","growth","clan","settings"].includes(page),more=$("navMoreButton");
  if(more)more.classList.toggle("active",secondary);
  setNavMore(false);
  $("floorActions").style.display=page==="floor"&&!buildPreviewState?"flex":"none";
@@ -15709,14 +15710,14 @@ body.tower-battle-open #officeRepairCoach{display:none!important}
 
 <link rel="stylesheet" href="./city-hud.css?v=20261218-gardens-v1">
 <link rel="stylesheet" href="./city-property-panel.css?v=property-value-1">
-<link rel="stylesheet" href="./office-scene.css?v=6">
+<link rel="stylesheet" href="./office-scene.css?v=7-ranking">
 
 <link rel="stylesheet" href="./office-team.css?v=qa10">
 <link rel="stylesheet" href="./office-ads.css?v=bp2">
 <link rel="stylesheet" href="./board-pass.css?v=podium-outline-1">
-<link rel="stylesheet" href="./office-theme.css?v=board-copy-1">
+<link rel="stylesheet" href="./office-theme.css?v=board-copy-2-ranking">
 <link rel="stylesheet" href="./office-business-desk.css?v=1">
-<link rel="stylesheet" href="./tower-battle.css?v=board-battle1">
+<link rel="stylesheet" href="./tower-battle.css?v=board-battle2-ranking">
 <style id="office-economy-shop-badge-v1">
 #shop .item{position:relative!important;height:auto!important;min-height:112px!important}
 #shop .item b{padding-right:32px!important}

@@ -185,7 +185,7 @@ async function scenario(){
  if(!vipHint.hidden||threeVipMarker||badge.parent)throw Error("VIP cleanup");
  activeVip=null;
  const open=$("boardOpen").getBoundingClientRect();
- if(!open.width||open.left<$("officeZoom").getBoundingClientRect().right||open.right>$("officeLift").getBoundingClientRect().left)throw Error("Board launcher "+JSON.stringify(open));
+ if(!open.width||open.left<$("officeRankOpen").getBoundingClientRect().right||open.right>$("officeLift").getBoundingClientRect().left)throw Error("Board launcher "+JSON.stringify(open));
  await $("boardOpen").onclick();
  if(!$("boardCard").open||!$("bpSerial").textContent.includes("ПРЕВЬЮ"))throw Error("Board preview");
  $("boardClose").click();
