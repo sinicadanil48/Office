@@ -11,7 +11,7 @@ export function actionQueue(run,{change=()=>{},limit=8}={}){
  function pump(){if(active||scheduled||!waiting.length)return;scheduled=true;queueMicrotask(async()=>{
   scheduled=false;if(active||!waiting.length)return;
   active=waiting.shift();const item=active;
-  try{item.resolve(await run(item))}catch(error){item.resolve({ok:false,reason:'uncertain',error})}
+  try{item.resolve(await run(item))}catch(error){item.resolve({ok:false,reason:'uncertain',error});cancelWaiting('uncertain')}
   finally{active=null;changed();pump()}
  })}
  function submit(action,keys,context=null){

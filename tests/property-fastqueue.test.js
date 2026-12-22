@@ -6,6 +6,10 @@ const {freshAuthority,command,readStatus}=await import('../supabase/functions/of
 const {executeAtlasCommand}=await import('../supabase/functions/office-hospitality/atlas-command.mjs');
 const {emptyHall,catalog,bounds,fits}=await import('../supabase/functions/office-hospitality/atlas-rules/rules.mjs');
 const delay=ms=>new Promise(r=>setTimeout(r,ms));
+let unexpectedRuns=0;const uncertainQueue=actionQueue(async()=>{unexpectedRuns++;throw Error('unexpected render/transport exception')});
+const uncertainA=uncertainQueue.submit({kind:'build',at:0},['room:0']),uncertainB=uncertainQueue.submit({kind:'build',at:1},['room:1']);
+assert.ok(uncertainA.accepted&&uncertainB.accepted);assert.equal((await uncertainA.promise).reason,'uncertain');assert.equal((await uncertainB.promise).reason,'uncertain');await uncertainQueue.idle();assert.equal(unexpectedRuns,1);
+
 for(const property of ['cafe','hotel']){
  let a=freshAuthority(3e6,['cafe','hotel']),now=100000,active=0,max=0,calls=[],lost=false;
  const transport={status:async k=>({ok:true,...readStatus(a,k)}),command:async q=>{calls.push(q.action.kind);active++;max=Math.max(max,active);await delay(12);const result=command(a,q,now);if(result.ok)a=result.state;active--;if(lost&&q.action.kind==='build'){lost=false;throw Error('response lost after commit')}return result.ok?result.result:{ok:false,reason:result.reason}}};
