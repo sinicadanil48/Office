@@ -1,3 +1,4 @@
+import {executeAtlasCommand} from "./atlas-command.mjs";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { freshAuthority, readStatus } from "./rules/authority.mjs";
 import { executeHospitality } from "./rules/coordinator.mjs";
@@ -99,6 +100,20 @@ Deno.serve(async(req:Request)=>{
     p_server_now:c.serverNow,p_next_halls:c.next.halls,p_next_session:c.next.session,p_delta:c.tombstone.ack.delta,p_earned:c.tombstone.ack.earned,
     p_hash:c.tombstone.hash,p_ack:c.tombstone.ack})
   };
+  if(body.action==="pilot-status"||body.action==="atlas-command"){
+   const {data:config,error}=await admin.from("office_hospitality_pilot_config").select("enabled,atlas_enabled").eq("singleton",true).eq("owner_id",OWNER_ID).maybeSingle();
+   if(error)throw error;
+   if(body.action==="pilot-status")return json({enabled:config?.enabled===true,atlasEnabled:config?.enabled===true&&config?.atlas_enabled===true});
+   if(!config?.enabled||!config?.atlas_enabled)return json({ok:false,reason:"disabled"});
+   const ar={
+    status:(uid:string)=>rpc("office_atlas_status",{p_uid:uid}),
+    receipt:(uid:string,id:string,operation:unknown)=>rpc("office_atlas_receipt",{p_uid:uid,p_request_id:id,p_request:operation}),
+    commit:(uid:string,id:string,operation:unknown,epoch:number,revision:number,now:number,hall:unknown,delta:number)=>rpc("office_atlas_owner_commit",{p_uid:uid,p_request_id:id,p_request:operation,p_expected_epoch:epoch,p_expected_revision:revision,p_server_now:now,p_next_hall:hall,p_delta:delta})
+   };
+   const result=await executeAtlasCommand(ar,OWNER_ID,body);
+   if(result.reason==="stale-wallet")return json({error:"Office wallet needs a fresh load",code:"stale-wallet"},409);
+   return json(result);
+  }
   if(body.action==="status"){
    if(!["cafe","hotel"].includes(body.property))return json({ok:false,reason:"invalid"},400);
    const s=await repo.status(OWNER_ID);
