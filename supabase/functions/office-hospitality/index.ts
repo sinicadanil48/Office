@@ -1,0 +1,117 @@
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { freshAuthority, readStatus } from "./rules/authority.mjs";
+import { executeHospitality } from "./rules/coordinator.mjs";
+import { spendableOfficeBalance } from "./rules/wallet-adapter.mjs";
+const OWNER_ID="9250724696";
+const corsHeaders={"Access-Control-Allow-Origin":"*","Access-Control-Allow-Headers":"authorization, x-client-info, apikey, content-type","Access-Control-Allow-Methods":"POST, OPTIONS","Cache-Control":"no-store"};
+const encoder = new TextEncoder();
+
+
+class HttpError extends Error {
+  status: number;
+  constructor(message: string, status = 400) {
+    super(message);
+    this.status = status;
+  }
+}
+
+function json(data: unknown, status = 200) {
+  return new Response(JSON.stringify(data), {
+    status,
+    headers: { ...corsHeaders, "Content-Type": "application/json" }
+  });
+}
+
+function asObject(value: unknown): Record<string, any> {
+  return value && typeof value === "object" && !Array.isArray(value)
+    ? value as Record<string, any>
+    : {};
+}
+
+function safeNumber(value: unknown, fallback = 0) {
+  const number = Number(value);
+  return Number.isFinite(number) ? Math.max(0, Math.min(9_000_000_000_000_000, number)) : fallback;
+}
+
+async function verifyTelegram(initData: string, botToken: string) {
+  if (!initData || !botToken) throw new HttpError("Telegram authentication is not configured", 503);
+  const params = new URLSearchParams(initData);
+  const receivedHash = params.get("hash") || "";
+  const authDate = safeNumber(params.get("auth_date"), 0);
+  const nowSeconds = Date.now() / 1000;
+
+  if (!receivedHash || !authDate || nowSeconds - authDate > 86400 || authDate - nowSeconds > 60) {
+    throw new HttpError("Telegram session expired. Reopen the game from Telegram.", 401);
+  }
+
+  params.delete("hash");
+  const checkString = [...params.entries()]
+    .sort(([a], [b]) => a.localeCompare(b))
+    .map(([key, value]) => key + "=" + value)
+    .join("\n");
+
+  const keyMaterial = await crypto.subtle.importKey(
+    "raw", encoder.encode("WebAppData"), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]
+  );
+  const secret = await crypto.subtle.sign("HMAC", keyMaterial, encoder.encode(botToken));
+  const hmacKey = await crypto.subtle.importKey(
+    "raw", secret, { name: "HMAC", hash: "SHA-256" }, false, ["sign"]
+  );
+  const signature = new Uint8Array(await crypto.subtle.sign("HMAC", hmacKey, encoder.encode(checkString)));
+  const expectedHash = [...signature].map((byte) => byte.toString(16).padStart(2, "0")).join("");
+
+  if (expectedHash.length !== receivedHash.length) throw new HttpError("Invalid Telegram signature", 401);
+  let difference = 0;
+  for (let index = 0; index < expectedHash.length; index++) {
+    difference |= expectedHash.charCodeAt(index) ^ receivedHash.charCodeAt(index);
+  }
+  if (difference !== 0) throw new HttpError("Invalid Telegram signature", 401);
+
+  const userRaw = params.get("user");
+  if (!userRaw) throw new HttpError("Telegram user is missing", 401);
+  let user: Record<string, any>;
+  try {
+    user = JSON.parse(userRaw);
+  } catch {
+    throw new HttpError("Invalid Telegram user payload", 401);
+  }
+  if (!user?.id) throw new HttpError("Telegram user id is missing", 401);
+  return user;
+}
+
+
+const seed=freshAuthority(0,[]).halls;
+Deno.serve(async(req:Request)=>{
+ if(req.method==="OPTIONS")return new Response(null,{status:204,headers:corsHeaders});
+ if(req.method!=="POST")return json({error:"Method not allowed"},405);
+ try{
+  const raw=await req.text();if(raw.length>16000)throw new HttpError("Request too large",413);
+  const body=asObject(JSON.parse(raw));
+  const owner=await verifyTelegram(typeof body.initData==="string"?body.initData:"",Deno.env.get("TELEGRAM_BOT_TOKEN")||"");
+  if(String(owner.id)!==OWNER_ID)return json({enabled:false,ok:false,reason:"disabled"},403);
+  const admin=createClient(Deno.env.get("SUPABASE_URL")||"",Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")||"",{auth:{persistSession:false,autoRefreshToken:false}});
+  const rpc=async(name:string,args:Record<string,unknown>)=>{const {data,error}=await admin.rpc(name,args);if(error)throw error;return data};
+  const repo={
+   status:(uid:string)=>rpc("office_hospitality_status",{p_uid:uid,p_seed:seed}),
+   async receipt(uid:string,id:string){const {data,error}=await admin.from("office_hospitality_receipts").select("request_hash,ack").eq("player_id",uid).eq("request_id",id.toLowerCase()).maybeSingle();if(error)throw error;return data?{hash:data.request_hash,ack:data.ack}:null},
+   commit:(uid:string,c:Record<string,any>)=>rpc("office_hospitality_commit",{
+    p_uid:uid,p_request_id:c.requestId,p_property:c.property,p_expected_epoch:c.expectedEpoch,p_expected_revision:c.expectedRevision,
+    p_server_now:c.serverNow,p_next_halls:c.next.halls,p_next_session:c.next.session,p_delta:c.tombstone.ack.delta,p_earned:c.tombstone.ack.earned,
+    p_hash:c.tombstone.hash,p_ack:c.tombstone.ack})
+  };
+  if(body.action==="status"){
+   if(!["cafe","hotel"].includes(body.property))return json({ok:false,reason:"invalid"},400);
+   const s=await repo.status(OWNER_ID);
+   if(!s?.enabled||!s.authority)return json({enabled:false,ok:false,reason:"disabled"});
+   const a=s.authority,mainBalance=a.balance;
+   a.balance=spendableOfficeBalance(mainBalance);
+   const status=readStatus(a,body.property);
+   return json(status?{enabled:true,ok:true,...status,mainBalance}:{enabled:true,ok:false,reason:"locked"});
+  }
+  if(body.action==="command"){
+   const result=await executeHospitality(repo,OWNER_ID,body.request);
+   return json(result);
+  }
+  return json({ok:false,reason:"invalid"},400);
+ }catch(e){if(e instanceof HttpError)return json({error:e.message},e.status);console.error("Owner hospitality request failed", e instanceof Error?e.message:"Unknown error");return json({error:"Service unavailable"},503)}
+});

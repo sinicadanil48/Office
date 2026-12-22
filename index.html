@@ -157,7 +157,7 @@ body.office-main-floor-active:not(.tower-overview-active) #app{background:transp
 <script src="./city-blocks.js?v=20261218-gardens-v3-rigs"></script>
 <script src="./city-camera.js?v=20261220-neighborhoods-frame-cache"></script>
 <script src="./city-properties.js?v=offline-window-1"></script>
-<script src="./city-property-panel.js?v=atlas-reconnect-1"></script>
+<script src="./city-property-panel.js?v=owner-pilot1"></script>
 <script src="./office-investigation.js?v=branch-staging-1"></script>
 <script src="./city-hud.js?v=atlas-entry-2"></script>
 <script src="./city-environment.js?v=20261218-skyline-v2-atlas-entry-2"></script>
@@ -8170,6 +8170,119 @@ const officeAtlas=(()=>{
  return {open,close,ready,isOpen:()=>!!dialog};
 })();
 window.__officeAtlasSceneOpen=officeAtlas.isOpen;
+const officeHospitality=(()=>{
+ let dialog=null,frame=null,helper=null,token=null,priorFocus=null,loadTimer=0,opening=false,closing=false;
+ const owns=k=>state.cityProperties?.owned?.some(o=>o.id===k);
+ const eligible=()=>isDevTelegramUser&&atlasAccountReady(false)&&!state.viewing;
+ const ready=k=>eligible()&&towerOverviewActive&&['cafe','hotel'].includes(k)&&owns(k);
+ const endpoint=SUPABASE_URL+"/functions/v1/office-hospitality";
+ async function request(action,payload={}){
+  if(!eligible()||!tg?.initData)return {ok:false,reason:"disabled"};
+  const abort=new AbortController(),timeout=setTimeout(()=>abort.abort(),12000);
+  try{
+   const response=await fetch(endpoint,{signal:abort.signal,method:"POST",headers:{"Content-Type":"application/json","apikey":SUPABASE_KEY,"Authorization":"Bearer "+SUPABASE_KEY},
+    body:JSON.stringify({action,initData:tg.initData,...payload})});
+   const result=await response.json();if(!response.ok&&response.status!==403)throw Error(result?.error||"Hospitality network");return result;
+  }finally{clearTimeout(timeout)}
+ }
+ function queued(fn){const task=cloudSaveQueue.then(fn,fn);cloudSaveQueue=task.catch(()=>false);return task;}
+ function status(k){
+  return queued(async()=>{
+   if(!ready(k))return {ok:false,reason:"unavailable"};
+   const r=await request("status",{property:k});if(!r?.ok)return r;
+   // Only the authenticated wallet revision already known to this Office session
+   // may feed a new hall. A different device's revision triggers the standard fence.
+   if(officeEpoch(r.epoch)!==officeSaveEpoch||atlasBasis?.epoch!==officeSaveEpoch||Number(r.mainBalance)!==atlasBasis.balance){
+    stopUnsafeOfficeWallet();return {ok:false,reason:"stale-wallet"};
+   }
+   return r;
+  })
+ }
+ function command(req){
+  return queued(async()=>{
+   if(!req?.action||!(req.action.kind==="close"?eligible()&&owns(req.property):ready(req.property))||!Number.isSafeInteger(req.epoch)||req.epoch>officeSaveEpoch)return {ok:false,reason:"unavailable"};
+   let sent=false,canonical,before,base;
+   try{
+    // Ordinary Office autosave and Atlas passive income use the same queue.
+    // Flush this device's own pending Office earnings before a manual operation.
+    // The client may lag our own verified saves, but never a remote revision.
+    if(!["tick","close"].includes(req.action.kind)||atlasBasis?.epoch!==officeSaveEpoch)
+      await saveOfficeCloudSnapshot();
+    if(!(req.action.kind==="close"?eligible()&&owns(req.property):ready(req.property)))return {ok:false,reason:"unavailable"};
+    before=officeSaveEpoch;base=atlasBasis?.epoch===before?atlasBasis.balance:null;
+    if(base===null||!Number.isSafeInteger(base))throw Error("Missing verified wallet");
+    canonical={...req,epoch:before};sent=true;
+    let r,retried=false;
+    try{r=await request("command",{request:canonical})}
+    catch(err){retried=true;r=await request("command",{request:canonical})}
+    if(!r?.ok){if(r?.reason==="stale-wallet")stopUnsafeOfficeWallet();return r||{ok:false,reason:"invalid"}}
+    // An exact replay after an uncertain HTTP response contains the original
+    // acknowledgement. Apply it only when this queue has not applied it before.
+    if(r.replayed&&!retried)throw Error("Unexpected replay");
+    const ack=r.replayed?r.original:r,delta=ack?.delta,earned=ack?.earned;
+    const expectedEpoch=before+Number(delta!==0||earned>0);
+    if(!Number.isSafeInteger(delta)||!Number.isSafeInteger(earned)||earned<0||
+       officeEpoch(r.epoch)!==expectedEpoch||r.revision!==canonical.revision+1||
+       Number(r.mainBalance)!==base+delta||!Number.isSafeInteger(Number(r.mainBalance))||
+       !r.hall||r.hall.h!==(req.property==="hotel"))throw Error("Invalid owner wallet confirmation");
+    if(r.replayed&&(ack.epoch!==r.epoch||ack.revision!==r.revision))throw Error("Stale replay");
+    const ownBalance=state.balance+delta;if(!Number.isFinite(ownBalance)||ownBalance<0||ownBalance>9000000000000000)throw Error("Wallet out of range");
+    state.balance=ownBalance;state.totalEarned=(Number(state.totalEarned)||0)+earned;
+    officeSaveEpoch=r.epoch;rememberAtlasBasis(officeSaveEpoch,r.mainBalance);
+    if(atlasState)atlasState={...atlasState,saveEpoch:officeSaveEpoch,mainBalance:Number(r.mainBalance)};
+    localSave();updateUI();updateTowerOverviewUI();return r;
+   }catch(err){
+    if(sent||err?.code==="stale-wallet")stopUnsafeOfficeWallet();
+    console.warn("Owner property command not confirmed",err);
+    throw err;
+   }
+  })
+ }
+ async function close(fromHistory=false){
+  if(!dialog||closing)return;closing=true;const d=dialog;
+  try{await helper?.close?.();await cloudSaveQueue}catch{}
+  if(dialog!==d){closing=false;return}
+  clearTimeout(loadTimer);loadTimer=0;dialog=null;frame=null;helper=null;d.close();d.remove();
+  if(!fromHistory&&history.state?.ownerHospitalityToken===token){try{history.replaceState({...history.state,ownerHospitalityClosed:true},"")}catch{}}
+  token=null;closing=false;cityPropertyPanel?.refresh();updateUI();requestThreeRender();priorFocus?.focus?.({preventScroll:true});priorFocus=null;
+  if(!officeWalletNeedsReload)void syncPlayer(false);
+ }
+ async function open(k,event=null){
+  if(dialog||opening||closing||officeAtlas.isOpen()||!ready(k))return false;
+  opening=true;try{
+   if(atlasIncomeTask)await atlasIncomeTask;
+   if(!await syncPlayer(true)||!ready(k))return false;
+   const verified=await status(k);if(!verified?.ok||!ready(k)){toast("Тест недвижимости пока недоступен");return false;}
+   priorFocus=document.activeElement;const d=dialog=document.createElement("dialog");d.id="officeAtlasHall";d.setAttribute("aria-label",k==="cafe"?"Кафе · пилот":"Отель · пилот");
+   const loading=document.createElement("section");loading.className="atlas-entry-loading";loading.setAttribute("role","status");
+   const title=document.createElement("strong"),message=document.createElement("span"),back=document.createElement("button"),spinner=document.createElement("i");
+   title.textContent=k==="cafe"?"Кафе":"Отель";message.textContent="Подключаем защищённое сохранение…";back.type="button";back.textContent="Вернуться в город";spinner.setAttribute("aria-hidden","true");
+   const tap=event?.type==="pointerup"?{x:event.clientX,y:event.clientY,at:performance.now()}:null;let pressed=false;
+   back.addEventListener("pointerdown",()=>{pressed=true});back.addEventListener("pointercancel",()=>{pressed=false});
+   back.onclick=e=>{const retarget=tap&&!pressed&&performance.now()-tap.at<1200&&Math.hypot(e.clientX-tap.x,e.clientY-tap.y)<10;if(!retarget&&(pressed||e.detail===0))void close();pressed=false};
+   loading.append(spinner,title,message,back);d.append(loading);d.setAttribute("aria-busy","true");document.body.append(d);
+   const f=frame=document.createElement("iframe");f.title=title.textContent;f.style.visibility="hidden";
+   const valid=()=>dialog===d&&frame===f&&towerOverviewActive&&!state.viewing;
+   f.authorityHost={property:k,language:()=>window.OfficeI18n?.getLanguage?.()??"ru",
+    status:property=>valid()&&property===k?status(k):Promise.resolve({ok:false,reason:"unavailable"}),
+    command:req=>(valid()||closing&&dialog===d&&req?.action?.kind==="close")&&req?.property===k?command(req):Promise.resolve({ok:false,reason:"unavailable"}),
+    confirmed(){},ready(h){if(!valid()||closing||!h)return;helper=h;clearTimeout(loadTimer);f.style.visibility="visible";loading.hidden=true;d.removeAttribute("aria-busy");f.contentWindow?.focus();},
+    exit:()=>close()
+   };
+   d.addEventListener("cancel",e=>{e.preventDefault();if(dialog===d)void close()});
+   token="owner-hospitality-"+crypto.randomUUID();const hs={...history.state,ownerHospitalityToken:token,ownerHospitalityClosed:false};
+   if(history.state?.ownerHospitalityToken)history.replaceState(hs,"");else history.pushState(hs,"");
+   d.showModal();stopThreeRenderLoop();back.focus({preventScroll:true});
+   requestAnimationFrame(()=>requestAnimationFrame(()=>{if(!valid())return;f.src="./hospitality-pilot/index.html?place="+k+"&v=1#inside";d.append(f);loadTimer=setTimeout(()=>{if(valid()&&!helper){loading.classList.add("failed");message.textContent="Не удалось подключиться. Вернись в город и попробуй снова.";d.removeAttribute("aria-busy")}},18000)}));
+   return true;
+  }catch(err){console.warn("Owner property entry not confirmed",err);if(dialog)void close();toast("Не удалось открыть недвижимость");return false}
+  finally{opening=false}
+ }
+ addEventListener("popstate",()=>{if(dialog&&history.state?.ownerHospitalityToken!==token)void close(true)});
+ return {ready,open,close,isOpen:()=>!!dialog};
+})();
+
+window.__officeAtlasSceneOpen=()=>officeAtlas.isOpen()||officeHospitality.isOpen();
 
 // Low priority network warming only after verified owner navigates to this property.
 // No iframe, simulation, GL context or evaluation runs until actual entry.
@@ -8214,7 +8327,7 @@ function openCityProperties(id=null){
   host:cityHud.ui,properties:window.OfficeCityProperties,getPortfolio:()=>state.cityProperties,getBalance:()=>state.balance,
   canAccess:()=>towerOverviewActive&&!state.viewing,canBuy:id=>!playerLoading&&!window.__officeCloudRestorePending&&!(tg?.initData&&unverifiedSince!==null)&&(id!=="casino"||!atlasProtocol&&!atlasOffer||!atlasBusy&&(atlasAccountReady()||atlasCanOffer())),
   focus:id=>{if(!cityOrbit?.select("property:"+id))return false;requestThreeRender();haptic();return true;},
-  buy:buyCityProperty,cash:money,hasBoardPass:boardActive,canEnter:id=>id==="casino"&&(officeAtlas.ready()||atlasCanOffer()),canRecover:id=>id==="casino"&&atlasCanRecoverEntry(),enter:()=>officeAtlas.open()
+  buy:buyCityProperty,cash:money,hasBoardPass:boardActive,canEnter:id=>id==="casino"?(officeAtlas.ready()||atlasCanOffer()):officeHospitality.ready(id),canRecover:id=>id==="casino"&&atlasCanRecoverEntry(),enter:id=>id==="casino"?officeAtlas.open():officeHospitality.open(id)
  });
  if(!id&&cityPropertyPanel.isOpen()){cityOrbit.select("overview");requestThreeRender();return true;}
  const offered=window.OfficeCityProperties.CATALOG.find(entry=>sites.some(site=>site.id===entry.id))?.id;
@@ -8300,6 +8413,7 @@ function pickCityFloor(event){
    const site=towerOverviewGroup?.userData.cityInvestigationSite;
    openCityInvestigation(cityInvestigationFocused&&!!site?.isFirstFloor(first));
   }else if(id==="casino"&&cityAtlasFocused&&officeAtlas.ready()&&properties.find(site=>site.id==="casino")?.isDoor(first)){officeAtlas.open(event);}
+  else if(cityPropertyPanel?.isOpen()&&officeHospitality.ready(id)&&properties.find(site=>site.id===id)?.isDoor(first)){officeHospitality.open(id,event);}
   else openCityProperties(first.object.userData.cityPropertyId);return;}
  }
  if(!hits.length)return;
@@ -8555,7 +8669,7 @@ if(towerOverviewLaunchButton&&!towerOverviewLaunchButton.dataset.overviewLaunchB
  towerOverviewLaunchButton.dataset.overviewLaunchBound="1";
  towerOverviewLaunchButton.addEventListener("click",event=>{event.preventDefault();openTowerOverview();});
 }
-function closeTowerOverview(){officeAtlas.close(true);
+function closeTowerOverview(){officeAtlas.close(true);if(officeHospitality.isOpen())void officeHospitality.close(true);
  if(!towerOverviewActive)return false;
  cityInvestigationFocused=false;cityHud?.placeInvestigationFloor(null,null);cityAtlasFocused=false;cityAtlasLastPosition="";cityHud?.placeAtlasEntrance(null,null);cancelAtlasWarm();
  investigationPanel?.close();
