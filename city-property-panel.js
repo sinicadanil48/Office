@@ -1,7 +1,7 @@
 (function(root){
  "use strict";
  // Controls are part of the City HUD: the main canvas remains interactive and renders every flight.
- function create({host,properties,getPortfolio,getBalance,canAccess,canBuy,buy,focus,cash,hasBoardPass=()=>false}){
+ function create({host,properties,getPortfolio,getBalance,canAccess,canBuy,buy,focus,cash,hasBoardPass=()=>false,canEnter=()=>false,enter=()=>false}){
   const hud=document.createElement("section");
   hud.id="cityPropertyPanel";
   hud.hidden=true;
@@ -29,7 +29,7 @@
    launcher.setAttribute("aria-pressed",String(active));
    launcher.querySelector("span").textContent=active?"К обзору":"Недвижимость";
   }
-  let index=0;
+  let index=0,busy=false;
   const item=()=>properties.CATALOG[index];
   function say(text){message.textContent=text;message.hidden=!text;}
   function close(){
@@ -40,15 +40,15 @@
    if(!canAccess()){close();return;}
    const entry=item(),portfolio=properties.normalizeState(getPortfolio()),owned=portfolio.owned.some(x=>x.id===entry.id);
    const balance=Math.max(0,Number(getBalance())||0);
-   const ready=canBuy(),shortage=Math.ceil(entry.price-balance);
+   const ready=canBuy(entry.id),shortage=Math.ceil(entry.price-balance);
    put("h2",entry.name);
    put(".city-property-rent","+"+cash(entry.incomePerSecond*86400));
    put(".city-property-payback",entry.paybackDays.toLocaleString("ru-RU")+" д.");
    put(".city-property-offline-hours",properties.offlineRentHours(hasBoardPass())+" ч.");
    put(".city-property-perk","+"+Math.round(entry.perkRate*100)+"% "+entry.perkLabel);
    put(".city-property-status",owned?"В портфеле · "+(index+1)+"/"+count:"Недвижимость · "+(index+1)+"/"+count+" · "+cash(entry.price));
-   purchase.disabled=owned||shortage>0||!ready;
-   put(".city-property-buy",owned?"✓ Куплено":!ready?"Загрузка…":shortage>0?"Не хватает "+cash(shortage):"Купить · "+cash(entry.price));
+   const enterable=owned&&canEnter(entry.id);purchase.disabled=busy||!enterable&&(owned||shortage>0||!ready);
+   put(".city-property-buy",enterable?"Войти в Атлас":owned?"✓ Куплено":!ready?"Загрузка…":shortage>0?"Не хватает "+cash(shortage):"Купить · "+cash(entry.price));
    purchase.title=owned?"Этот объект твой":!ready?"Загружается сохранение":shortage>0?"Не хватает "+cash(shortage):"Купить за "+cash(entry.price);
   }
   function select(next){
@@ -60,10 +60,10 @@
   }
   el(".city-property-prev").onclick=()=>select(index-1);
   el(".city-property-next").onclick=()=>select(index+1);
-  purchase.onclick=()=>{
+  purchase.onclick=async()=>{
    if(!canAccess()||purchase.disabled||hud.hidden)return;
-   const entry=item(),result=buy(entry.id);
-   refresh();
+   const entry=item();if(canEnter(entry.id)&&properties.normalizeState(getPortfolio()).owned.some(x=>x.id===entry.id)){enter(entry.id);return;}
+   busy=true;refresh();let result;try{result=await buy(entry.id);}catch{result={ok:false};}finally{busy=false;refresh();}
    if(result?.ok)say("Объект куплен. Доход и бонус активны.");
    else say(result?.reason==="insufficient-funds"?"На покупку не хватает средств.":"Не удалось купить объект.");
   };
