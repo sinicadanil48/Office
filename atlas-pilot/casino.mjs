@@ -1,4 +1,5 @@
-import {ukrainian} from "./atlas-locale.mjs?v=perf1";
+import {ukrainian} from "./atlas-locale.mjs?v=guide1";
+import {paintAtlasGuide} from "./guide.mjs?v=guide1";
 import {themes,themeId,themeStatus} from "./themes.mjs?v=50";
 import {courses,courseStatus,activeTraining} from "./training.mjs";
 import {drinkName} from "./bar-menu.mjs?v=perf1";
@@ -12,7 +13,7 @@ import {GUARD_PRICE,securitySpots} from "./security.mjs";
 import {shiftView,shiftEvents,shiftModes,liveShift,shiftAdvice,choiceForecast,shiftJournalTotals,activeStaff,standardProgress,atlasStandards} from "./shifts.mjs";
 import * as T from "./three.module.js";
 import {bounds,catalog,cardLabel,entranceTiles,openEntrances,fits,floor,hand,service,slotNames,stakes,isCustomStake} from "./rules.mjs";
-import {casinoRoom} from "./room.mjs?v=perf1";
+import {casinoRoom} from "./room.mjs?v=guide1";
 import {suggest,placementImpact} from "./planner.mjs";
 import {planCrew} from "./plan-crew.mjs?v=perf1";
 import {visitorAccess,managementAccess} from "./company.mjs?v=perf1";
@@ -267,7 +268,7 @@ function themePanel(){
  for(const id of Object.keys(themes)){
   const t=themeStatus(s.casino,id),b=btn(list,"",async()=>{if(await apply({kind:"theme",theme:id}))render();},{disabled:!t.allowed||t.selected,primary:t.selected});
   b.className="theme-option"+(t.selected?" selected":"");b.dataset.themeId=id;
-  const img=create(b,"img","","theme-art");img.alt="";img.width=640;img.height=360;img.loading="lazy";img.decoding="async";img.draggable=false;img.src=new URL("./build-previews/theme-"+id+".webp",import.meta.url).href;
+  const img=create(b,"img","","theme-art");img.alt="";img.width=640;img.height=360;img.loading="lazy";img.decoding="async";img.draggable=false;img.src=new URL("./build-previews/theme-"+id+".webp?v=guide1",import.meta.url).href;
   const swatch=create(b,"span","","theme-swatch");swatch.style.setProperty("--wall",t.colors[0]);swatch.style.setProperty("--carpet",t.colors[1]);swatch.style.setProperty("--trim",t.colors[2]);
   create(b,"strong",t.title);create(b,"small",t.selected?"✓ Выбрано":t.allowed?"Доступно":"Этап "+(t.rank+1));
  }
@@ -1114,6 +1115,14 @@ function hallGuide(access){
   }else{serviceSection=dest;setView("service");}
  });
 }
+function guide(){
+ paintAtlasGuide(panel,s,dest=>{
+  selected=null;
+  if(dest==="build"||dest==="placed"){buildSection=dest==="placed"?"placed":"catalog";setView("build");}
+  else if(dest==="stations")setView("stations");
+  else{serviceSection=dest;setView("service");}
+ },dollars);
+}
 function render(){
  if(practice&&(view!=="game"||object()?.id!==practice.id||!isInside))stopPractice();
  renderBalance();showStationIncome();
@@ -1132,14 +1141,14 @@ function render(){
  q("#app").classList.toggle("empty",empty);
  const access=currentAccess(s.casino.layout);
  hallGuide(access);
- panel.hidden=!view;panel.classList.toggle("guest-sheet",view==="guest");panel.classList.toggle("atlas-service",view==="service");panel.classList.toggle("atlas-catalog",view==="build"&&!draft&&!showEntrance);panel.replaceChildren();
+ panel.hidden=!view;panel.classList.toggle("guest-sheet",view==="guest");panel.classList.toggle("atlas-service",view==="service");panel.classList.toggle("atlas-catalog",view==="build"&&!draft&&!showEntrance);panel.classList.toggle("atlas-guide",view==="guide");panel.replaceChildren();
  for(const button of document.querySelectorAll("[data-pane]")){
   const shown=button.dataset.pane===(view==="game"?"stations":["furniture","sale"].includes(view)?"build":view);
   button.classList.toggle("active",shown);button.setAttribute("aria-expanded",String(shown));
  }
  if(!view){inspect();return;}
  if(!draft){const close=btn(panel,"×",()=>view==="guest"?closeGuest():setView(""));close.dataset.paneClose="";close.setAttribute("aria-label","Закрыть");}
- ({stations:stationList,game,build:construction,furniture,sale,service:bar,guest:guestCard}[view]??stationList)();
+ ({stations:stationList,game,build:construction,furniture,sale,service:bar,guest:guestCard,guide}[view]??stationList)();
  if(view==="game"&&!practice||view==="service"&&object()){
   const item=object();
   const manage=row("controls");
@@ -1188,10 +1197,18 @@ const noticeObserver=new MutationObserver(()=>{
 const timer=setInterval(()=>{
  if(document.hidden||!isInside)return;
  if(host){
-  const wasRepair=!!s.casino.repairJob;
+  const wasRepair=!!s.casino.repairJob,previousRevision=s.revision;
   try{s=host.read();}catch{clearInterval(timer);sheetObserver.disconnect();liveRoom()?.dispose();return;}
   renderBalance();showStationIncome();
   if(wasRepair&&!s.casino.repairJob){render();status.textContent="Обслуживание завершено";}
+  else if(view==="guide"&&previousRevision!==s.revision){
+   // A concurrent acknowledged operation can change progress. Keep the
+   // player's expanded guide sections and scroll position when refreshing.
+   const offset=panel.scrollTop,opened=new Set([...panel.querySelectorAll("[data-stage][open]")].map(node=>node.dataset.stage));
+   render();
+   for(const node of panel.querySelectorAll("[data-stage]"))node.open=opened.has(node.dataset.stage);
+   panel.scrollTop=offset;
+  }
  }
  refreshRepairProgress();refreshLive();planActors?.step(!!draft);updateAdmission();
  if(view==="service"){updateBarLive();updateShift();if(serviceSection==="team")liveStaff();if(serviceSection==="bar")updateObjectPanels();}

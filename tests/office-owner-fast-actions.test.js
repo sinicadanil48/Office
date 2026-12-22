@@ -4,7 +4,7 @@ const fast=vm.runInNewContext(html.match(/function propertyNeedsWalletFlush\([^]
 test('safe verified basis skips only a known covered amount; never bypasses stale or local spent wallet',()=>{
  assert.equal(fast(3,3,3000000,3000120,220000),false);assert.equal(fast(3,3,3000000,3000120,0),false);
  for(const a of [[2,3,3000000,3000120,0],[3,3,3000000,2999999,0],[3,3,3000000,3000120,null],[3,3,100000,220000,220000],[3,3,null,100,0],[3,3,3000000,3000120,-1]])assert.equal(fast(...a),true,JSON.stringify(a));
- assert.match(html,/ownerFast=!passive&&typeof ownerAtlasPilot!=="undefined"&&ownerAtlasPilot&&typeof isDevTelegramUser!=="undefined"&&isDevTelegramUser&&!recoverCloud/);assert.match(html,/id="dealTap"[^>]*><strong>КЛИКАЙ!<\/strong>/);
+ assert.match(html,/ownerFast=!passive&&typeof ownerAtlasPilot!=="undefined"&&ownerAtlasPilot&&typeof propertyFeatureEnabled!=="undefined"&&propertyFeatureEnabled&&!recoverCloud/);assert.match(html,/id="dealTap"[^>]*><strong>КЛИКАЙ!<\/strong>/);
 });
 test('status and receipt are requested concurrently before a single atomic commit',async()=>{
  const {executeHospitality}=await import('../supabase/functions/office-hospitality/portfolio-rules/coordinator.mjs');const A=await import('../supabase/functions/office-hospitality/portfolio-rules/authority.mjs');

@@ -1623,12 +1623,11 @@
       marker.position.set(spec.x,offer.height*scale+.48,spec.z);
       marker.visible=purchased.has(offer.id);marker.name="OwnedCityProperty_"+offer.id;group.add(marker);
       propertySites.push({ id: offer.id, marker, pickMeshes,
-        ...(offer.id==="casino"?{
-          // The model's actual doorway spans x±1.5, y=.59..2.14, z=2.94.
-          doorPoint:target=>model.localToWorld(target.set(0,2.2,3.98)),
-          doorFacing:position=>model.worldToLocal(position.clone()).z>3.9,
-          isDoor:hit=>{const p=model.worldToLocal(hit.point.clone());return Math.abs(p.x)<1.9&&p.y>=.2&&p.y<=2.5&&p.z>=2.73;}
-        }:{}),framing: {
+        // Actual +Z entrance in each landmark's model coordinates, not its bounding box.
+        ...(()=>{const e={cafe:{x:.83,y:1.93,z:1.70,minY:.23,maxY:2.08,minZ:.96,maxZ:2.7,facing:1.65},hotel:{x:1.75,y:2.0,z:2.90,minY:.21,maxY:2.05,minZ:2.23,maxZ:3.72,facing:3.45},casino:{x:1.90,y:2.4,z:3.45,minY:.2,maxY:2.5,minZ:2.73,maxZ:5.0,facing:3.9}}[offer.id];if(!e)return {};
+          return {doorPoint:target=>model.localToWorld(target.set(0,e.y,e.z)),doorFacing:position=>model.worldToLocal(position.clone()).z>e.facing,
+          isDoor:hit=>{const p=model.worldToLocal(hit.point.clone());return Math.abs(p.x)<e.x&&p.y>=e.minY&&p.y<=e.maxY&&p.z>=e.minZ&&p.z<=e.maxZ;}};
+        })(),framing: {
         x: spec.x, z: spec.z, width: offer.width * scale, depth: offer.depth * scale, height: offer.height * scale,
         yaw: (spec.rotationY || 0) + (spec.viewAngle || 0)
       } });

@@ -41,7 +41,9 @@
     get('#cityInvestigationOpen').onclick = investigation;
     const floorButton=get('#cityInvestigationFloor');floorButton.onclick=investigationFloor;
     get('#cityTime').onclick = toggle;
-    const atlasButton=get('#cityAtlasEntrance');atlasButton.onclick=atlasEntrance;
+    const atlasButton=get('#cityAtlasEntrance');
+    atlasButton.onclick=()=>atlasEntrance?.(atlasButton.dataset.property);
+    const entranceLabels={cafe:'Войти в кафе',hotel:'Войти в отель',casino:'Войти в Атлас'};
     const views = ui.querySelectorAll('[data-view]');
     views.forEach(button => button.onclick = () => choose(button.dataset.view));
     function focus(view) {
@@ -72,9 +74,10 @@
       floorButton.style.left=x.toFixed(2)+"%";
       floorButton.style.top=y.toFixed(2)+"%";
     }
-    function placeAtlasEntrance(x,y) {
-      atlasButton.hidden=!Number.isFinite(x)||!Number.isFinite(y)||typeof atlasEntrance!=="function";
-      if(atlasButton.hidden)return;
+    function placeAtlasEntrance(x,y,id="casino") {
+      atlasButton.hidden=!Number.isFinite(x)||!Number.isFinite(y)||typeof atlasEntrance!=="function"||!entranceLabels[id];
+      if(atlasButton.hidden){atlasButton.removeAttribute('data-property');return;}
+      if(atlasButton.dataset.property!==id){atlasButton.dataset.property=id;atlasButton.setAttribute('aria-label',entranceLabels[id]);atlasButton.title=entranceLabels[id];}
       atlasButton.style.left=x.toFixed(2)+"%";atlasButton.style.top=y.toFixed(2)+"%";
       // Guard the click target against HUD/previous-next/property-strip overlap.
       const rect=atlasButton.getBoundingClientRect();

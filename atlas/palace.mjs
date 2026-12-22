@@ -169,7 +169,7 @@ export function gallery(T){
    B(x,2.08,wallZ+.281,.15,.82,.078,champagne);
    for(const cap of [-1,1])B(x,2.08+cap*.43,wallZ+.292,.211,.075,.098,bronze);
   }
-  B(side*(jamb+.075),doorH/2,wallZ+.263,.15,doorH,.248,brass);
+  B(side*(jamb+.075),doorH/2,wallZ+.263,.15,doorH,.248,forest);
   const leaf=batch(T,true),L=leaf.box;
   L(side*.639,1.371,wallZ+.231,1.254,2.742,.142,0x13292e);
   L(side*.639,1.45,wallZ+.307,1.036,2.22,.04,bronze);
@@ -184,8 +184,8 @@ export function gallery(T){
   pivot.position.set(hingeX,0,hingeZ);pivot.add(mesh);rear.add(pivot);doors.push({pivot,side});
  }
  B(0,(wallH+doorH)/2,wallZ,doorWidth,wallH-doorH,wallT,forest);
- B(0,doorH,wallZ+.31,doorWidth+.19,.116,.246,brass);
- B(0,.034,wallZ+.33,doorWidth,.06,.37,brass);
+ B(0,doorH,wallZ+.31,doorWidth+.19,.116,.246,forest);
+ B(0,.034,wallZ+.33,doorWidth,.06,.37,walnut);
  B(0,3.41,wallZ+.248,2.28,.39,.09,walnut);
  B(0,3.22,wallZ+.301,2.28,.025,.042,bronze);
  B(0,3.59,wallZ+.301,2.28,.025,.042,bronze);
