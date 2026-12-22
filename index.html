@@ -8331,7 +8331,7 @@ const officeHospitality=(()=>{
   const abort=new AbortController(),timeout=setTimeout(()=>abort.abort(),12000);
   try{
    const response=await fetch(endpoint,{signal:abort.signal,method:"POST",headers:{"Content-Type":"application/json","apikey":SUPABASE_KEY,"Authorization":"Bearer "+SUPABASE_KEY},
-    body:JSON.stringify({action,initData:tg.initData,...(["status","command"].includes(action)?{protocol:"portfolio-v2"}:{}),...payload})});
+    body:JSON.stringify({action,initData:tg.initData,...(["status","command"].includes(action)?{protocol:"portfolio-v3"}:{}),...payload})});
    const result=await response.json();if(!response.ok&&response.status!==403){const err=new Error(result?.error||"Hospitality network");err.code=result?.code;throw err}return result;
   }finally{clearTimeout(timeout)}
  }
@@ -8475,7 +8475,7 @@ const officeHospitality=(()=>{
    token="owner-hospitality-"+crypto.randomUUID();const hs={...history.state,ownerHospitalityToken:token,ownerHospitalityClosed:false};
    if(history.state?.ownerHospitalityToken)history.replaceState(hs,"");else history.pushState(hs,"");
    d.showModal();stopThreeRenderLoop();back.focus({preventScroll:true});
-   requestAnimationFrame(()=>requestAnimationFrame(()=>{if(!valid())return;f.src="./hospitality-pilot/index.html?place="+k+"&v=6#inside";d.append(f);loadTimer=setTimeout(()=>{if(valid()&&!helper){loading.classList.add("failed");message.textContent="Не удалось подключиться. Вернись в город и попробуй снова.";d.removeAttribute("aria-busy")}},18000)}));
+   requestAnimationFrame(()=>requestAnimationFrame(()=>{if(!valid())return;f.src="./hospitality-pilot/index.html?place="+k+"&v=7#inside";d.append(f);loadTimer=setTimeout(()=>{if(valid()&&!helper){loading.classList.add("failed");message.textContent="Не удалось подключиться. Вернись в город и попробуй снова.";d.removeAttribute("aria-busy")}},18000)}));
    return true;
   }catch(err){console.warn("Owner property entry not confirmed",err);if(dialog)void close();toast("Не удалось открыть недвижимость");return false}
   finally{opening=false}

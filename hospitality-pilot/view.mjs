@@ -7,7 +7,7 @@ import {createAtlasFigure} from './actors.mjs?v=43'
 import {actorBatches} from './actor-batches.mjs?v=1'
 import {city,room,furniture,suitcase,service,guestAmenities,cafeAppliance,hotelFitting,hotelLobbySeat,wallDecor,tableReservationSign} from './models.mjs?v=entryguide1'
 import {gestures} from './gestures.mjs?v=43'
-import {spot,equipmentSpot,cafeEquipment,roomFittings,cleanPhase,hotelLobby,lobbySpot,hotelLobbyCatalog,readyPlates,decor,decorSpot,ENTRANCE_Z} from './engine.mjs?v=43'
+import {spot,equipmentSpot,cafeEquipment,roomFittings,cleanPhase,hotelLobby,lobbySpot,hotelLobbyCatalog,readyPlates,decor,decorSpot,ENTRANCE_Z} from './engine.mjs?v=44'
 // Fixed local transforms need not rebuild their matrix on every Three render.
 // Moving parts (doors, animated dishes, and actor rigs) keep the normal path.
 function lockLocal(node){node.updateMatrix();node.matrixAutoUpdate=false;return node}
