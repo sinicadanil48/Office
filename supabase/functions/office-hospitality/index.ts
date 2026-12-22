@@ -1,3 +1,7 @@
+import {economyProtocol} from "./protocol.mjs";
+import {portfolioIncomeStatus} from "./portfolio-rules/income-window.mjs";
+import {freshAuthority as portfolioFresh,readStatus as portfolioStatus} from "./portfolio-rules/authority.mjs";
+import {executeHospitality as executePortfolio} from "./portfolio-rules/coordinator.mjs";
 import {executeAtlasCommand} from "./atlas-command.mjs";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { freshAuthority, readStatus } from "./rules/authority.mjs";
@@ -81,7 +85,7 @@ async function verifyTelegram(initData: string, botToken: string) {
 }
 
 
-const seed=freshAuthority(0,[]).halls;
+const seed=freshAuthority(0,[]).halls,portfolioSeed=portfolioFresh(0,[]).halls;
 Deno.serve(async(req:Request)=>{
  if(req.method==="OPTIONS")return new Response(null,{status:204,headers:corsHeaders});
  if(req.method!=="POST")return json({error:"Method not allowed"},405);
@@ -92,8 +96,12 @@ Deno.serve(async(req:Request)=>{
   if(String(owner.id)!==OWNER_ID)return json({enabled:false,ok:false,reason:"disabled"},403);
   const admin=createClient(Deno.env.get("SUPABASE_URL")||"",Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")||"",{auth:{persistSession:false,autoRefreshToken:false}});
   const rpc=async(name:string,args:Record<string,unknown>)=>{const {data,error}=await admin.rpc(name,args);if(error)throw error;return data};
+  const {data:config,error:configError}=await admin.from("office_hospitality_pilot_config").select("enabled,atlas_enabled,portfolio_v2_enabled").eq("singleton",true).eq("owner_id",OWNER_ID).maybeSingle();
+  if(configError)throw configError;
+  const portfolio=config?.portfolio_v2_enabled===true,selected=economyProtocol(config,body.protocol);
+  if((body.action==="status"||body.action==="command")&&selected===null)return json({ok:false,reason:config?.enabled===true?"reload":"disabled",enabled:config?.enabled===true});
   const repo={
-   status:(uid:string)=>rpc("office_hospitality_status",{p_uid:uid,p_seed:seed}),
+   status:(uid:string)=>rpc("office_hospitality_status",{p_uid:uid,p_seed:portfolio?portfolioSeed:seed}),
    async receipt(uid:string,id:string){const {data,error}=await admin.from("office_hospitality_receipts").select("request_hash,ack").eq("player_id",uid).eq("request_id",id.toLowerCase()).maybeSingle();if(error)throw error;return data?{hash:data.request_hash,ack:data.ack}:null},
    commit:(uid:string,c:Record<string,any>)=>rpc("office_hospitality_commit",{
     p_uid:uid,p_request_id:c.requestId,p_property:c.property,p_expected_epoch:c.expectedEpoch,p_expected_revision:c.expectedRevision,
@@ -101,9 +109,7 @@ Deno.serve(async(req:Request)=>{
     p_hash:c.tombstone.hash,p_ack:c.tombstone.ack})
   };
   if(body.action==="pilot-status"||body.action==="atlas-command"){
-   const {data:config,error}=await admin.from("office_hospitality_pilot_config").select("enabled,atlas_enabled").eq("singleton",true).eq("owner_id",OWNER_ID).maybeSingle();
-   if(error)throw error;
-   if(body.action==="pilot-status")return json({enabled:config?.enabled===true,atlasEnabled:config?.enabled===true&&config?.atlas_enabled===true});
+   if(body.action==="pilot-status")return json({enabled:config?.enabled===true,atlasEnabled:config?.enabled===true&&config?.atlas_enabled===true,portfolioEnabled:portfolio});
    if(!config?.enabled||!config?.atlas_enabled)return json({ok:false,reason:"disabled"});
    const ar={
     status:(uid:string)=>rpc("office_atlas_status",{p_uid:uid}),
@@ -120,11 +126,11 @@ Deno.serve(async(req:Request)=>{
    if(!s?.enabled||!s.authority)return json({enabled:false,ok:false,reason:"disabled"});
    const a=s.authority,mainBalance=a.balance;
    a.balance=spendableOfficeBalance(mainBalance);
-   const status=readStatus(a,body.property);
-   return json(status?{enabled:true,ok:true,...status,mainBalance}:{enabled:true,ok:false,reason:"locked"});
+   const status=(portfolio?portfolioStatus:readStatus)(a,body.property);
+   return json(status?{enabled:true,ok:true,...status,mainBalance,...(portfolio?{serverNow:a.serverNow,portfolioIncome:portfolioIncomeStatus(a)}:{})}:{enabled:true,ok:false,reason:"locked"});
   }
   if(body.action==="command"){
-   const result=await executeHospitality(repo,OWNER_ID,body.request);
+   const result=await (portfolio?executePortfolio:executeHospitality)(repo,OWNER_ID,body.request);
    return json(result);
   }
   return json({ok:false,reason:"invalid"},400);

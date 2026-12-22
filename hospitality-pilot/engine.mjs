@@ -1,17 +1,27 @@
-import {observeStaff} from "./staff-performance.mjs?v=41";
-import {observeObject,recordObjectBill} from "./object-performance.mjs?v=41";
-import {delay,recordDelayVisit,roomDelay} from "./diagnostics.mjs?v=41";
-import {recordContractVisit,updateContracts} from "./contracts.mjs?v=41";
-// Fixed simulation time, expressed in seconds. Nothing in this module accesses a network.
+import {observeIncome} from "./income-window.mjs?v=43";
+import {observeStaff} from "./staff-performance.mjs?v=43";
+import {observeObject,recordObjectBill} from "./object-performance.mjs?v=43";
+import {delay,recordDelayVisit,roomDelay} from "./diagnostics.mjs?v=43";
+import {recordContractVisit,updateContracts} from "./contracts.mjs?v=43";
+// Economy v2: paid events continue across owned businesses while Office is
+// active. Prices and operating costs of NEW orders are explicit; older saved
+// purchase costs and locked quotes remain untouched.
+export const ECONOMY_VERSION=2;
+export const expansionTarget=b=>b.level===1?100:500;
+export const expansionCost=b=>(b.h?360000:120000)*b.level;
+export const expressCost=54;
+const oldProducts=[36,54,79,112];
+const serviceScale=(b,g)=>g.economyVersion>=ECONOMY_VERSION?(b.h?3:4):1;
+
 export const items={
- cafe:[['Кофейный стол','Кавовий столик',9500,1],['Бистро','Бістро',24500,2],['Диван у окна','Диван біля вікна',48500,3]],
- hotel:[['Стандарт','Стандарт',42000,1],['Комфорт','Комфорт',92000,2],['Люкс','Люкс',185000,3]]
+ cafe:[['Кофейный стол','Кавовий столик',65000,1],['Бистро','Бістро',180000,2],['Диван у окна','Диван біля вікна',360000,3]],
+ hotel:[['Стандарт','Стандарт',220000,1],['Комфорт','Комфорт',480000,2],['Люкс','Люкс',980000,3]]
 }
 export const cafeProfiles=[['Быстрый кофе','Швидка кава',55,1.9],['Горячее блюдо','Гаряча страва',78,1.25],['Встреча за столом','Зустріч за столом',82,1.05]]
 export const cafeGuestProfile=g=>Number.isInteger(g.cafeProfile)&&g.cafeProfile>=0&&g.cafeProfile<3?g.cafeProfile:g.partner?2:g.id%5<3?0:1
 export function cafeMenuStats(b){return b.menuStats??={items:Array.from({length:4},()=>({quantity:0,revenue:0,ingredients:0})),profiles:Array.from({length:3},()=>({served:0,lost:0}))}}
-export const products=[['Эспрессо','Еспресо',36,0,4],['Латте','Лате',54,1,6],['Панкейки','Панкейки',79,2,9],['Бранч','Бранч',112,3,12]]
-export const amenities=[['Свежие полотенца','Свіжі рушники',3,3.2,8],['Вода в номер','Вода в номер',2,2.1,6],['Доп. подушка','Додаткова подушка',5,4.1,9]]
+export const products=[['Эспрессо','Еспресо',144,0,4],['Латте','Лате',216,1,6],['Панкейки','Панкейки',316,2,9],['Бранч','Бранч',448,3,12]]
+export const amenities=[['Свежие полотенца', 'Свіжі рушники',9,3.2,8],['Вода в номер', 'Вода в номер',6,2.1,6],['Доп. подушка', 'Додаткова подушка',15,4.1,9]]
 export function hotelStock(b){return b.roomStock??=[12,10,8]}
 export function housekeepingStats(b){return b.housekeeping??={completed:0,express:0,queueSeconds:0,workSeconds:0}}
 export const cleanPhase=r=>r?.dirty?(r.cleanPhase||'waiting'):'ready'
@@ -19,10 +29,10 @@ export function hotelRestock(s,b,i){
  if(!b.h||!amenities[i]||hotelStock(b)[i]>16||!spend(s,b,amenities[i][2]*8))return false
  b.roomStock[i]+=8;return true
 }
-export const rates=[210,365,595], supply=[8,7,15,26], jobs={
- cafe:[['Бариста','Бариста',6200],['Повар','Кухар',14500],['Официант','Офіціант',7500]],
- hotel:[['Администратор','Адміністратор',24000],['Горничная','Покоївка',29000],['Портье','Портьє',32500]]}
-export const hotelLobbyCatalog=[['Скамья ожидания','Лава очікування',28000,1,18,4,.45],['Диван ожидания','Диван очікування',52000,2,32,8,.53]]
+export const rates=[630,1095,1785], supply=[32,28,60,104], jobs={
+ cafe:[['Бариста', 'Бариста',45000],['Повар', 'Кухар',100000],['Официант', 'Офіціант',55000]],
+ hotel:[['Администратор', 'Адміністратор',120000],['Горничная', 'Покоївка',145000],['Портье', 'Портьє',160000]]}
+export const hotelLobbyCatalog=[['Скамья ожидания','Лава очікування',140000,1,18,4,.45],['Диван ожидания','Диван очікування',260000,2,32,8,.53]]
 export const hotelLobby=b=>b.lobby??=[null,null]
 export const lobbySpot=i=>[.65+3.45*i,-4.43]
 export const lobbySeat=(slot,seat)=>{const [x,z]=lobbySpot(slot);return [x+(seat===0?-.44:.44),z+.06]}
@@ -41,9 +51,9 @@ function person(p){return {x:p[0],z:p[1],a:0,path:[]}}
 function worker(h,j,n){return {...person(home(h,j,n)),j,n,id:0}}
 export function unit(t,paid){return {t,paid,busy:0,dirty:false,clean:0}}
 export const decorCatalog=[
- ['Зелёное панно','Зелене панно',12000,25000,1,2],
- ['Дизайнерский свет','Дизайнерське світло',28000,52000,2,4],
- ['Медиа-панель','Медіапанель',48000,80000,3,6]
+ ['Зелёное панно','Зелене панно',60000,100000,1,2],
+ ['Дизайнерский свет','Дизайнерське світло',140000,220000,2,4],
+ ['Медиа-панель','Медіапанель',240000,360000,3,6]
 ]
 export const decor=b=>b.decor??=[null,null]
 export const decorSpot=i=>[3.35+i*1.72,2.58,-5.04]
@@ -67,8 +77,8 @@ export function spend(s,b,c,capital=false){
 }
 export function expand(s,b){
  const l=b.level
- if(l>=3||!s.test&&(b.served<(l===1?75:350)||b.rep<60+l*6))return false
- if(!spend(s,b,(b.h?80000:19500)*l,true))return false
+ if(l>=3||!s.test&&(b.served<expansionTarget(b)||b.rep<60+l*6))return false
+ if(!spend(s,b,expansionCost(b),true))return false
  b.level++;return true
 }
 export function hire(s,b,j){
@@ -81,9 +91,9 @@ export function hire(s,b,j){
 export const capacity=b=>[0,3,4,6][b.level]
 // Two independent kitchen positions, never part of the reception furniture.
 export const equipment=[
- ['Кофейная станция','Кавова станція',32000,0,1.25],
- ['Кухонный модуль','Кухонний модуль',85000,1,1.35],
- ['Витрина десертов','Вітрина десертів',48000,-1,1]
+ ['Кофейная станция','Кавова станція',140000,0,1.25],
+ ['Кухонный модуль','Кухонний модуль',340000,1,1.35],
+ ['Витрина десертов','Вітрина десертів',200000,-1,1]
 ]
 export const equipmentSpot=i=>[.35+i*3.45,-3.62]
 export const cafeEquipment=b=>b.equipment??=[null,null]
@@ -136,7 +146,7 @@ export const available=(b,i)=>Number.isInteger(i)&&i>=0&&i<6
 export const price=(b,t)=>t===0&&b.credit>0?0:items[b.h?'hotel':'cafe'][t][2]
 export const blocked=(b,i)=>!!(b.rooms[i]?.reservation||b.rooms[i]?.cafeReserved||b.rooms[i]?.busy||b.rooms[i]?.dirty||b.rooms[i]?.renovation||b.crew.some(w=>w.returning===i&&w.path.length))
 export const roomUpgradeLevel=r=>Math.min(2,Math.max(0,Math.trunc(Number(r?.upgrade)||0)))
-export const roomFittingsCatalog=[['Телевизор','Телевізор',12000,0,12,3],['Мини-бар','Мінібар',18000,1,22,2],['Рабочее место','Робоче місце',22000,1,28,2]]
+export const roomFittingsCatalog=[['Телевизор','Телевізор',70000,0,36,3],['Мини-бар','Мінібар',110000,1,66,2],['Рабочее место','Робоче місце',140000,1,84,2]]
 export const roomFittings=r=>Array.isArray(r?.fittings)?r.fittings:[null,null]
 export const roomFitBonus=r=>roomFittings(r).reduce((sum,o)=>sum+(roomFittingsCatalog[o?.t]?.[4]||0),0)
 export const roomRate=(b,r)=>Math.round(rates[r.t]*b.prices[r.t]*(1+.10*roomUpgradeLevel(r))+roomFitBonus(r))
@@ -208,11 +218,11 @@ export function masteryCriteria(b,tier){
  const rooms=b.rooms.filter(Boolean),trained=Object.values(b.skills??{}).filter(Boolean).length,
   diversity=new Set(rooms.map(r=>r.t)).size,equipped=b.h?rooms.filter(r=>roomUpgradeLevel(r)>0).length:cafeEquipment(b).filter(Boolean).length
  if(tier===1)return [stat('rooms',rooms.length,1,'shop'),stat('served',b.served,5,'guests')]
- if(tier===2)return [stat('level',b.level,2,'shop'),stat('served',b.served,75,'guests'),stat('rooms',rooms.length,3,'shop'),stat('trained',trained,1,'crew'),
+ if(tier===2)return [stat('level',b.level,2,'shop'),stat('served',b.served,100,'guests'),stat('rooms',rooms.length,3,'shop'),stat('trained',trained,1,'crew'),
   stat('rep',Math.floor(b.rep),65,'guests'),stat(b.h?'roomsUpgraded':'equipment',equipped,1,b.h?'shop':'shop')]
- return [stat('level',b.level,3,'shop'),stat('served',b.served,b.h?500:850,'guests'),stat('rooms',rooms.length,6,'shop'),stat('types',diversity,3,'shop'),stat('trained',trained,2,'crew'),
+ return [stat('level',b.level,3,'shop'),stat('served',b.served,b.h?700:1100,'guests'),stat('rooms',rooms.length,6,'shop'),stat('types',diversity,3,'shop'),stat('trained',trained,2,'crew'),
   stat('rep',Math.floor(b.rep),b.h?90:85,'guests'),stat(b.h?'roomsUpgraded':'equipment',equipped,b.h?3:2,'shop'),
-  ...(b.h?[stat('requests',b.roomServiceServed??0,20,'prices')]:[stat('people',b.peopleServed??b.served,1100,'guests')])]
+  ...(b.h?[stat('requests',b.roomServiceServed??0,30,'prices')]:[stat('people',b.peopleServed??b.served,1450,'guests')])]
 }
 function savedMastery(b){return Number.isSafeInteger(b.mastery?.tier)?Math.max(0,Math.min(3,b.mastery.tier)):0}
 export function recordMastery(b){
@@ -303,7 +313,7 @@ export function canCafeEvent(b,i,t){
 export function scheduleCafeEvent(b,i,t){
  if(!canCafeEvent(b,i,t))return false;
  const q=cafeEventQuote(b,i,t),pkg=eventPackages[t];q.reserved.forEach((n,k)=>b.stock[k]-=n);
- b.cafeEvent={slot:i,package:t,at:b.time+pkg.seconds,arrived:false,...q};b.rooms[i].cafeReserved=true;return true
+ b.cafeEvent={slot:i,package:t,at:b.time+pkg.seconds,arrived:false,economyVersion:ECONOMY_VERSION,...q};b.rooms[i].cafeReserved=true;return true
 }
 function releaseCafeEvent(b,restore){
  const e=b.cafeEvent;if(!e)return;
@@ -314,7 +324,7 @@ export function cancelCafeEvent(b){if(b.h||!b.cafeEvent||b.cafeEvent.arrived)ret
 function cafeEventArrival(b){
  const e=b.cafeEvent;if(!e||e.arrived||b.time<e.at)return;
  e.arrived=true;const id=++b.serial,z=nextEntryZ(b),partner={...person([ENTRANCE_X,z+.55]),id,companion:true,path:[[ENTRANCE_X,-1.80]]};
- b.guests.unshift({...person([ENTRANCE_X,z]),k:'line',id,i:-1,mood:100,wait:0,t:0,max:0,path:[[ENTRANCE_X,-2.25]],product:e.lines[0].dish,partner,cafeProfile:2,cafeEvent:true,room:e.slot});
+ b.guests.unshift({...person([ENTRANCE_X,z]),k:'line',id,i:-1,mood:100,wait:0,t:0,max:0,path:[[ENTRANCE_X,-2.25]],product:e.lines[0].dish,partner,cafeProfile:2,cafeEvent:true,room:e.slot,economyVersion:e.economyVersion??1});
 }
 function move(p,dt,b){
  const q=p.path[0];if(!q)return false
@@ -427,9 +437,9 @@ function settle(s,b,g,lost=false){
  else{
   const tip=g.mood>=85?Math.ceil(g.bill*.09):0
   g.amount=g.bill+tip;b.tips+=tip;recordObjectBill(b.rooms[g.i],g,tip,b.time)
-  const wages=(b.h?54:9)+b.crew.length*(b.h?5:1)+(b.h?12*b.rooms[g.i].t+(g.partner?8:0):g.product*2+(g.partner?6+(g.secondProduct??0)*2:0))
+  const wages=((b.h?54:9)+b.crew.length*(b.h?5:1)+(b.h?12*b.rooms[g.i].t+(g.partner?8:0):g.product*2+(g.partner?6+(g.secondProduct??0)*2:0)))*serviceScale(b,g)
   if(b.h&&!g.booking){const p=hotelProfile(g),d=hotelDemand(b);d.visits[p]++;if(g.product===hotelProfiles[p][2])d.matched[p]++}if(b.h&&g.partner)b.pairStays=(b.pairStays||0)+1
-  if(!b.h){if(g.cafeEvent)b.cafeEventsServed=(b.cafeEventsServed||0)+1;const stats=cafeMenuStats(b);stats.profiles[cafeGuestProfile(g)].served++;for(const line of g.orderLines??[]){const item=stats.items[line.dish];if(item&&Number.isFinite(line.amount)){item.quantity++;item.revenue+=line.amount;item.ingredients+=recipe(line.dish).reduce((sum,k)=>sum+supply[k],0)}}}
+  if(!b.h){if(g.cafeEvent)b.cafeEventsServed=(b.cafeEventsServed||0)+1;const stats=cafeMenuStats(b);stats.profiles[cafeGuestProfile(g)].served++;for(const line of g.orderLines??[]){const item=stats.items[line.dish];if(item&&Number.isFinite(line.amount)){item.quantity++;item.revenue+=line.amount;item.ingredients+=recipe(line.dish).reduce((sum,k)=>sum+supply[k]/(g.economyVersion>=ECONOMY_VERSION?1:4),0)}}}
   b.rev+=g.amount;b.expenses+=wages;b.peopleServed=(b.peopleServed??b.served)+(g.partner?2:1);b.served++
   if(!s.test)s.wallet+=g.amount-wages
   recordContractVisit(b,g);react(b,g,tip?'delighted':'paid');feedback(b,g,g.mood)
@@ -448,7 +458,7 @@ export function arrival(b){
  const pair=b.h?id%5===0&&b.rooms.some(r=>r?.t>=1):id%3===0
  const entryZ=nextEntryZ(b);const partner=pair?{...person([ENTRANCE_X,entryZ+.45]),id,companion:true,path:[[ENTRANCE_X,-1.80]]}:null
  b.guests.push({...person([ENTRANCE_X,entryZ]),k:'line',id,i:-1,mood:98,wait:0,t:0,max:0,
-  path:[[-5.55,-2.25]],product:(id*7+Math.floor(id/5))%4,helped:false,...(b.h?{profile:hotelGuestProfile(id,b.rep)}:{cafeProfile:partner?2:id%5<3?0:1}),...(partner?{partner}:{})})
+  path:[[-5.55,-2.25]],product:(id*7+Math.floor(id/5))%4,helped:false,economyVersion:ECONOMY_VERSION,...(b.h?{profile:hotelGuestProfile(id,b.rep)}:{cafeProfile:partner?2:id%5<3?0:1}),...(partner?{partner}:{})})
 }
 export function cafeDishPreference(b,g){
  const profile=cafeGuestProfile(g),odd=g.id%2,order=profile===0?(odd?[0,1,2,3]:[1,0,2,3]):profile===1?(odd?[2,3,1,0]:[3,2,1,0]):(odd?[1,2,0,3]:[2,1,3,0]);
@@ -557,7 +567,7 @@ export function step(s,b,dt=.25){
    for(const {r,i,book} of due){book.arrived=true;const id=++b.serial,z=nextEntryZ(b,arrivals),pair=book.party===2&&r.t>=1;
     const partner=pair?{...person([ENTRANCE_X,z+.55]),id,companion:true,path:[[ENTRANCE_X,-1.80]]}:null;
     arrivals.push({...person([ENTRANCE_X,z]),k:'line',id,i:-1,mood:100,wait:0,t:0,max:0,
-     path:[[-5.55,-2.25]],product:r.t,booking:book,room:i,...(partner?{partner}:{})})
+     path:[[-5.55,-2.25]],product:r.t,booking:book,room:i,economyVersion:book.economyVersion??1,...(partner?{partner}:{})})
    }
    b.guests=[...earlier,...arrivals,...b.guests.filter(g=>!earlier.includes(g))]
   }
@@ -634,12 +644,13 @@ export function step(s,b,dt=.25){
    if(!choices.length){delay(g,h?roomDelay(b,g):'seats',dt);continue}
    const i=h?hotelRoomChoice(b,g,choices):choices[(g.id*5)%choices.length];if(i==null){delay(g,h&&g.partner?'double':'rooms',dt);continue}const r=b.rooms[i]
    if(h){
+    if(!g.booking)g.economyVersion=ECONOMY_VERSION;
     if(!assign(b,g,0)){delay(g,'reception',dt);continue}g.decorBonus=decorMood(b);g.mood=Math.min(100,g.mood+g.decorBonus)
     g.bill=g.booking?.quote??Math.round(roomRate(b,r)*(g.partner?1.18:1));g.product=r.t;g.mood=Math.min(100,g.mood+3*roomUpgradeLevel(r)+roomFitMood(r,g)+(!g.booking&&r.t===hotelProfiles[hotelProfile(g)][2]?2:0))
     if(g.booking){delete r.reservation;b.booked=(b.booked||0)+1}
     stage(g,'check',g.partner?5:4)
    }else{
-    const event=g.cafeEvent?b.cafeEvent:null;
+    const event=g.cafeEvent?b.cafeEvent:null;if(!event)g.economyVersion=ECONOMY_VERSION;
     if(g.cafeEvent&&(!event||!r||event.slot!==i||!r.cafeReserved)){settle(s,b,g,true);continue}
     const order=event?event.lines.map(l=>l.dish):pairOrder(b,g)
     if(!order){delay(g,products.some((_,p)=>menuOK(b,p))?'stock':'menu',dt);continue}
@@ -733,7 +744,7 @@ export function step(s,b,dt=.25){
   }
  }
  b.guests=b.guests.filter(g=>!g.done)
- updateContracts(b);if(Math.floor(priorTime)!==Math.floor(b.time))recordMastery(b)
+ updateContracts(b);observeIncome(b);if(Math.floor(priorTime)!==Math.floor(b.time))recordMastery(b)
 }
 
 // The optional second item is charged only when the original bill closes.
@@ -744,10 +755,10 @@ export function offer(b,g){
   if(!['order','walk','ticket','cook'].includes(g.k))return null
   const dish=g.product===0?1:0
   if(!validDish(b,dish))return null
-  return {dish,amount:Math.round(products[dish][2]*b.prices[dish]*.72),delay:3}
+  return {dish,amount:Math.round((g.economyVersion>=ECONOMY_VERSION?products[dish][2]:oldProducts[dish])*b.prices[dish]*.72),delay:3}
  }
  if(g.k!=='stay'||g.serviced)return null
- return g.id%2?{amount:Math.round(g.bill*.2),delay:16,cost:0}:{amount:48,delay:4,cost:16}
+ return g.id%2?{amount:Math.round(g.bill*.2),delay:16,cost:0}:{amount:48*serviceScale(b,g),delay:4,cost:16*serviceScale(b,g)}
 }
 export function extra(s,b,id){
  const g=b.guests.find(x=>x.id===id),o=offer(b,g)
@@ -771,7 +782,7 @@ export function extra(s,b,id){
 }
 export function express(s,b,i){
  const r=b.rooms[i]
- if(!b.h||!r?.dirty||r.express||!spend(s,b,18))return false
+ if(!b.h||!r?.dirty||r.express||!spend(s,b,expressCost))return false
  r.express=true;if(r.clean>0){const phase=Math.max(.001,r.clean/(r.cleanTotal||12));r.clean=Math.min(r.clean,2);r.cleanTotal=r.clean/phase}return true
 }
 
@@ -786,7 +797,7 @@ export function canReserve(b,i,seconds=20,party=1){
 export function reserve(b,i,seconds=20,party=1){
  if(!canReserve(b,i,seconds,party))return false
  const seq=(Number.isSafeInteger(b.bookingSeq)?b.bookingSeq:0)+1;b.bookingSeq=seq
- b.rooms[i].reservation={quote:bookingQuote(b,b.rooms[i],seconds,party),at:b.time+seconds,seconds,seq,party}
+ b.rooms[i].reservation={quote:bookingQuote(b,b.rooms[i],seconds,party),at:b.time+seconds,seconds,seq,party,economyVersion:ECONOMY_VERSION}
  return true
 }
 export function cancel(b,i){

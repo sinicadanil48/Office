@@ -1,15 +1,15 @@
 import {hospitalityClient} from "./client.mjs";
 import {intentFor,viewActions} from "./ui-intents.mjs";
 import {reconcileHall} from "./ui-reconcile.mjs";
-import {serviceAdvice} from "./advisor.mjs?v=41";
-import {hallThemes,hallThemeStatus,changeHallTheme} from "./hall-themes.mjs?v=41";
-import {staffPerformance} from "./staff-performance.mjs?v=41";
-import {objectPerformance} from "./object-performance.mjs?v=41";
-import {diagnosticView} from "./diagnostics.mjs?v=41";
-import {contractCatalog,contractView,takeContract,cancelContract,claimContract} from "./contracts.mjs?v=41";
-import * as E from './engine.mjs?v=41'
-import {sharedState,validSharedAtlas,atlasSnapshot,atlasCommit,ensureLedger,sharedFinance,creditSharedPassive} from './shared-wallet.mjs?v=41'
-import {view,card,disposePreview} from './view.mjs?v=42'
+import {serviceAdvice} from "./advisor.mjs?v=43";
+import {hallThemes,hallThemeStatus,changeHallTheme} from "./hall-themes.mjs?v=43";
+import {staffPerformance} from "./staff-performance.mjs?v=43";
+import {objectPerformance} from "./object-performance.mjs?v=43";
+import {diagnosticView} from "./diagnostics.mjs?v=43";
+import {contractCatalog,contractView,takeContract,cancelContract,claimContract} from "./contracts.mjs?v=43";
+import * as E from './engine.mjs?v=43'
+import {sharedState,validSharedAtlas,atlasSnapshot,atlasCommit,ensureLedger,sharedFinance,creditSharedPassive} from './shared-wallet.mjs?v=43'
+import {view,card,disposePreview} from './view.mjs?v=43'
 const $=s=>document.getElementById(s),host=$('towerOverviewUI'),sheet=$('sheet'),launcher=$('cityPropertiesOpen'),P=OfficeCityProperties
 const restore=location.hash==='#inside'
 const params=new URLSearchParams(location.search),key='office.hospitality.v1',shared=false
@@ -36,7 +36,7 @@ function adopt(){
  s.wallet=a.balance;predictionWallet=a.balance;s[k]=reconcileHall(s[k],a.hall);
  if(b&&id===k)b=s[k];dt=0;v?.refresh();embeddedAuthority?.confirmed?.()
 }
-function reason(r){return r?.reason==='uncertain'?tr('Связь потеряна. Проверь подтверждение, не повторяй покупку.','Зв’язок втрачено. Перевір підтвердження, не повторюй покупку.'):r?.reason==='stale-frame'?tr('Зал открыт в другой вкладке.','Зал відкрито в іншій вкладці.'):r?.reason==='stale-wallet'?tr('Баланс изменился. Обнови подтверждение.','Баланс змінився. Онови підтвердження.'):tr('Действие не подтверждено сервером.','Дію не підтверджено сервером.')}
+function reason(r){return r?.reason==='reload'?tr('Перезапусти игру для новой экономики.','Перезапусти гру для нової економіки.'):r?.reason==='uncertain'?tr('Связь потеряна. Проверь подтверждение, не повторяй покупку.','Зв’язок втрачено. Перевір підтвердження, не повторюй покупку.'):r?.reason==='stale-frame'?tr('Зал открыт в другой вкладке.','Зал відкрито в іншій вкладці.'):r?.reason==='stale-wallet'?tr('Баланс изменился. Обнови подтверждение.','Баланс змінився. Онови підтвердження.'):tr('Действие не подтверждено сервером.','Дію не підтверджено сервером.')}
 async function syncAuthority(){
  if(authorityBusy||!b||suspended||document.hidden||authority.view().fenced)return;
  authorityBusy=true;header();try{const r=await authority.tick();if(r.ok||authority.view().fenced){adopt();header();refresh()}if(!r.ok&&authority.view().fenced)notify(reason(r))}finally{authorityBusy=false;header()}
@@ -120,11 +120,11 @@ function launch(){
  launcher.hidden=false;panel.open(id);header();nav()
 }
 function overview(){panel.close();v.focus('all');nav()}
-function liveOffice(){const q=embeddedAuthority.liveWallet?.();return {balance:Number.isFinite(q?.balance)?q.balance:s.wallet,rate:Number.isFinite(q?.rate)?q.rate:null};}
+function liveOffice(){const q=embeddedAuthority.liveWallet?.();return {balance:Number.isFinite(q?.balance)?q.balance:s.wallet,rate:Number.isFinite(q?.rate)?q.rate:null,estimated:!!q?.estimated};}
 function updateOwnerWallet(){
  const q=liveOffice(),bal=$('balance'),rate=$('ownerIncome');
  if(bal)bal.textContent=money(q.balance);
- if(rate){rate.hidden=q.rate===null;if(q.rate!==null)rate.textContent=(q.rate>=0?'+':'−')+money(Math.abs(q.rate))+'/с';}
+ if(rate){rate.hidden=q.rate===null;if(q.rate!==null)rate.textContent=(q.estimated?'≈':'')+(q.rate>=0?'+':'−')+money(Math.abs(q.rate))+'/с';}
 }
 function header(){
  const av=authority.view(),fenced=av.fenced;
@@ -289,9 +289,9 @@ function advisorPanel(){
  return '<section class="feature service-advisor" data-advice="'+a.key+'"><b>'+tr('Совет по управлению','Порада з управління')+'</b><strong>'+name+'</strong>'+note(body)+(a.why?note(L(delayLabels[a.why])+' · '+Math.round(a.seconds)+' с / '+a.sample+' '+tr('визитов','візитів')):'')+(a.action&&tab!==a.action?button(a.action,action[a.action],'gold'):'')+'</section>'
 }
 function goals(){
- const l=b.level,target=[0,75,350][l],m=b.log[0]
+ const l=b.level,target=E.expansionTarget(b),m=b.log[0]
  return masteryPanel()+advisorPanel()+'<section class="feature"><b>'+tr('Сервис','Сервіс')+' · ★ '+Math.floor(b.rep)+' / 100</b>'+
- (l<3?'<progress max="'+target+'" value="'+b.served+'"></progress><small>'+tr('Следующий уровень','Наступний рівень')+' · '+b.served+'/'+target+' · ★ '+(60+l*6)+' · '+money((h?80000:19500)*l)+'</small>':'')+
+ (l<3?'<progress max="'+target+'" value="'+b.served+'"></progress><small>'+tr('Следующий уровень','Наступний рівень')+' · '+b.served+'/'+target+' · ★ '+(60+l*6)+' · '+money(E.expansionCost(b))+'</small>':'')+
  (m?.reason?note('№'+m.id+' · «'+reviewText(m.reason)+'»'):'')+'</section>'
 }
 function prices(){
@@ -351,7 +351,7 @@ function shop(){
  return row(tr('Установлено','Встановлено')+' '+b.rooms.filter(Boolean).length+' / '+E.capacity(b),tr('Доступны любые свободные места','Доступні всі вільні місця'))+'<div class="cards">'+E.items[id].map((a,i)=>button('buy:'+i,'<canvas data-card="'+i+'"></canvas>'+L(a)+'<small>'+(h?money(E.rates[i]):'+'+i*18+'%')+'</small><strong>'+(l<a[3]?tr('Ур. ','Рів. ')+a[3]:E.price(b,i)?money(a[2]):tr('Включено','Включено')+' ×'+b.credit)+'</strong>','',l<a[3])).join('')+'</div>'+
  note(tr('Выберите модель и коснитесь места на полу. Проверьте расположение и подтвердите установку.','Оберіть модель і торкніться місця на підлозі. Перевірте розташування та підтвердьте встановлення.'))+
  '<div class="slots">'+b.rooms.map((r,i)=>r?button('slot:'+i,(i+1)+' · '+L(E.items[id][r.t])):'').join('')+'</div>'+
- (l<3?row(tr('Расширить зал','Розширити зал')+' · '+(l+1),tr('Оплат ','Оплат ')+b.served+'/'+(l===1?75:350)+' · ★ '+Math.floor(b.rep)+'/'+(60+l*6),button('expand',money((h?80000:19500)*l),'gold')):note(tr('Все места открыты','Усі місця відкрито')))+(h?lobbyShop():equipmentShop())+decorShop()+hallThemePanel()
+ (l<3?row(tr('Расширить зал','Розширити зал')+' · '+(l+1),tr('Оплат ','Оплат ')+b.served+'/'+E.expansionTarget(b)+' · ★ '+Math.floor(b.rep)+'/'+(60+l*6),button('expand',money(E.expansionCost(b)),'gold')):note(tr('Все места открыты','Усі місця відкрито')))+(h?lobbyShop():equipmentShop())+decorShop()+hallThemePanel()
 }
 function fittingEffect(t){return [tr('Экран включается при заселении','Екран вмикається під час заселення'),tr('Вода из запасов без ожидания','Вода із запасів без очікування'),tr('Деловым гостям +6 настроения','Діловим гостям +6 настрою')][t]}
 function roomFittingPanel(r,busy){
@@ -392,7 +392,7 @@ function slot(){
  (r.t>=1?row(tr('Два гостя','Двоє гостей'),tr('Один номер · общий счёт','Один номер · спільний рахунок'),'<strong>'+money(Math.round(E.roomRate(b,r)*1.18))+'</strong>'):'')+
  (r.renovation?note((r.renovation.phase==='arrive'?tr('Мастер идёт к номеру','Майстер іде до номера'):r.renovation.phase==='leave'?tr('Мастер покидает номер','Майстер залишає номер'):tr('Продолжается ремонт','Триває ремонт')+' · '+Math.ceil(r.renovation.remaining)+' с')):E.roomUpgradeLevel(r)<2?row(tr('Улучшить отделку','Покращити оздоблення'),tr('+10% тариф и +3 настроения гостя','+10% тариф та +3 настрою гостя'),button('renovate:'+detail,money(E.renovationCost(r)),'gold',busy||b.rooms.some(o=>o?.renovation))):note(tr('Максимальный уровень отделки','Максимальний рівень оздоблення')))+
  note(tr('Во время ремонта номер закрыт для заселения и брони.','Під час ремонту номер закритий для заселення та бронювання.'))+'</section>'+roomFittingPanel(r,busy):'')+
- (g?guest(g):'')+(r.dirty&&!r.express?row(tr('Срочная уборка','Термінове прибирання'),tr('2 с после прибытия горничной','2 с після прибуття покоївки'),button('express:'+detail,'$18','gold')):'')+tools(button('move',tr('Переставить','Переставити'),'',busy),button('sale',tr('Продать','Продати')+' · '+money(r.paid*.55),'warn',busy||b.rooms.filter(Boolean).length<2))+
+ (g?guest(g):'')+(r.dirty&&!r.express?row(tr('Срочная уборка','Термінове прибирання'),tr('2 с после прибытия горничной','2 с після прибуття покоївки'),button('express:'+detail,money(E.expressCost),'gold')):'')+tools(button('move',tr('Переставить','Переставити'),'',busy),button('sale',tr('Продать','Продати')+' · '+money(r.paid*.55),'warn',busy||b.rooms.filter(Boolean).length<2))+
  note(tr('Продажа возвращает 55% затрат. Стартовая мебель бесплатна. Для перестановки нужно пустое место.','Продаж повертає 55% витрат. Початкові меблі безкоштовні. Для переміщення потрібне вільне місце.'))
 }
 function cafeStatsPanel(){

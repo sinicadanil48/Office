@@ -465,7 +465,7 @@ function rateLabel(rate){return (rate>0?"+":"")+dollars(rate)+"/с";}
 function showStationIncome(){
  const total=s.office.totalRate;
  if(Number.isFinite(total)){
-  passiveBadge.hidden=false;passiveBadge.dataset.rate=String(total);passiveBadge.textContent="Общий доход: "+rateLabel(Math.round(total));
+  passiveBadge.hidden=false;passiveBadge.dataset.rate=String(total);passiveBadge.textContent="Общий доход: "+(s.office.totalRateEstimated?"≈":"")+rateLabel(Math.round(total));
   passiveBadge.title="Доход офиса, аренда и аппараты уже входят в общий счётчик.";return;
  }
  const rate=s.passiveEnabled?stationIncome(s.casino).rate:null;
