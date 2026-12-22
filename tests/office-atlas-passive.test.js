@@ -33,3 +33,18 @@ test('Atlas passive station income requires paid reachable objects and ignores f
  }
  A.equal((await executeAtlasPassive(repo,'synthetic',{requestId:uuid(1),frameId:uuid(2),saveEpoch:0,revision:2})).reason,'stale-wallet');
 });
+test('positive passive credit uses the same transaction-local branch epoch as ordinary Atlas commands',()=>{
+ const fs=require('node:fs'),path=require('node:path');
+ const read=n=>fs.readFileSync(path.join(__dirname,'../supabase/migrations',n),'utf8');
+ const old=read('20261222131923_office_atlas_passive_rate_ceiling.sql');
+ const patched=read('20261222151449_office_atlas_passive_snapshot_guard.sql');
+ const trigger=read('20261221000857_office_investigation_ledger.sql');
+ A.match(trigger,/before update of layout on public.players/);
+ A.match(trigger,/current_setting\('office.investigation_save_epoch',true\) is distinct from old.office_wallet_epoch::text/);
+ A.doesNotMatch(old,/set_config\('office.investigation_save_epoch'/);
+ A.match(patched,/if v_delta>0 then[\s\S]*?set_config\('office.investigation_save_epoch',p.office_wallet_epoch::text,true\);\s*update public.players set balance=balance\+v_delta,layout=public.office_atlas_credit_earned\(layout,v_delta\),\s*office_wallet_epoch=office_wallet_epoch\+1,updated_at=clock_timestamp\(\)\s*where id=p_uid returning \* into p;\s*perform set_config\('office.investigation_save_epoch','',true\);\s*end if;/);
+ A.match(patched,/p.office_wallet_epoch is distinct from p_expected_epoch/);
+ A.match(patched,/select \* into p from public.players where id=p_uid for update/);
+ A.match(patched,/p_rate not between 0 and 5500/);
+ A.match(patched,/insert into public.office_atlas_receipts/);
+});
