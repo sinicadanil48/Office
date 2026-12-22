@@ -1,5 +1,6 @@
 // Reviewed display-only Atlas Ukrainian dictionary.
 export default {
+ "Ожидающие действия":"Дії в черзі",
  "Аппараты:":"Автомати:",
  "Доход объекта:":"Дохід об’єкта:",
  "пока Office открыт.":"поки Office відкрито.",

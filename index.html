@@ -8220,7 +8220,7 @@ const officeAtlas=(()=>{
    // A system Back can close the hall while a verified command is resolving.
    // Wait for that same serialized operation, without retrying any mutation.
    if(atlasBusy){await cloudSaveQueue;await Promise.resolve();}
-   if(atlasBusy){toast("Подождите подтверждения операции");return false;}
+   if(atlasBusy)return false;
    if(atlasCanRecoverEntry()&&!await atlasRecoverEntry())return false;
    if(atlasCanOffer()&&!await atlasActivate())return false;
    if(!ready()||dialog)return false;
@@ -8261,9 +8261,14 @@ const officeAtlas=(()=>{
       maintenanceEnabled:pilot,admissionsEnabled:pilot,trainingEnabled:pilot,themeEnabled:pilot};
    };
    host={read,local:false,allowTestPurchases:false,plan:false,invalidate(){invalidated=true;clearTimeout(repairWake);},
-    exit(){if(atlasBusy&&!atlasIncomeTask){toast("Подождите подтверждения операции");return;}if(frame===current)close();},
+    exit(){if(frame===current)close();},
     async command(action,revision){
      if(atlasIncomeTask)await atlasIncomeTask;
+     if(!valid()||invalidated)return {ok:false,reason:"unavailable"};
+     // A known already-running operation may finish before a new explicit
+     // click. Wait for that queue, then apply the original expected revision;
+     // never rebase an intent automatically against a changed hall.
+     if(atlasBusy){await cloudSaveQueue;await Promise.resolve();}
      if(!valid()||invalidated)return {ok:false,reason:"unavailable"};
      if(officeWalletNeedsReload)return {ok:false,reason:"reload"};
      if(!cloudReady&&atlasAccountReady(false)){
@@ -8307,7 +8312,7 @@ const officeAtlas=(()=>{
    requestAnimationFrame(()=>requestAnimationFrame(()=>{
     if(!valid())return;
     if(!ready()||!atlasAccountReady()){close();return;}
-    current.src=pilot?"./atlas-pilot/index.html?v=54-owner-guide1":"./atlas/index.html?v=guide1";dialog.append(current);
+    current.src=pilot?"./atlas-pilot/index.html?v=54-owner-quick2":"./atlas/index.html?v=quick2";dialog.append(current);
     loadTimer=setTimeout(fail,25000);
    }));
    return true;
@@ -8477,7 +8482,7 @@ const officeHospitality=(()=>{
    token="owner-hospitality-"+crypto.randomUUID();const hs={...history.state,ownerHospitalityToken:token,ownerHospitalityClosed:false};
    if(history.state?.ownerHospitalityToken)history.replaceState(hs,"");else history.pushState(hs,"");
    d.showModal();stopThreeRenderLoop();back.focus({preventScroll:true});
-   requestAnimationFrame(()=>requestAnimationFrame(()=>{if(!valid())return;f.src="./hospitality-pilot/index.html?place="+k+"&v=8#inside";d.append(f);loadTimer=setTimeout(()=>{if(valid()&&!helper){loading.classList.add("failed");message.textContent="Не удалось подключиться. Вернись в город и попробуй снова.";d.removeAttribute("aria-busy")}},18000)}));
+   requestAnimationFrame(()=>requestAnimationFrame(()=>{if(!valid())return;f.src="./hospitality-pilot/index.html?place="+k+"&v=9#inside";d.append(f);loadTimer=setTimeout(()=>{if(valid()&&!helper){loading.classList.add("failed");message.textContent="Не удалось подключиться. Вернись в город и попробуй снова.";d.removeAttribute("aria-busy")}},18000)}));
    return true;
   }catch(err){console.warn("Owner property entry not confirmed",err);if(dialog)void close();toast("Не удалось открыть недвижимость");return false}
   finally{opening=false}

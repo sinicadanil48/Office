@@ -589,3 +589,6 @@ small{display:block;font-size:9px;color:#e5bb7f;letter-spacing:.127em;font-weigh
 @media(min-width:380px){#pane.atlas-guide .guide-checks{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:360px){.tools [data-pane="guide"]{flex:1}.tools button:nth-child(3){flex:1.47}#pane.atlas-guide{padding:8px}#pane.atlas-guide .guide-section{padding:8px}}
 @media(max-height:480px){#pane.atlas-guide:not([hidden]){max-height:calc(100dvh - var(--top) - var(--mast-height) - var(--bottom) - 67px)}}
+
+/* A quiet pending count; navigation and camera stay available. */
+.wallet{position:relative}#atlasPending{position:absolute;top:-3px;right:-5px;padding:2px 5px;color:#c5f3d9;border:1px solid #8bcfa97a;border-radius:8px;background:#345b4f;font-size:9px;line-height:1;font-weight:800;pointer-events:none}#atlasPending[hidden]{display:none!important}

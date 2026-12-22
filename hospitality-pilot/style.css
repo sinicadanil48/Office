@@ -119,3 +119,8 @@ main.inside nav button[data-act="guide"].active{color:#30220d;background:linear-
 #summary .hall-profit{white-space:nowrap}
 .owner-wallet-details .row strong{white-space:nowrap;font-variant-numeric:tabular-nums}
 @media(min-height:551px){main.inside #stage{top:calc(114px + env(safe-area-inset-top))}}
+/* Pending server intents: one tiny quiet indicator, not blocking overlays. */
+#head .owner-balance{position:relative}
+#head .owner-pending{position:absolute;top:-5px;right:-5px;padding:2px 4px;border-radius:8px;background:#345b4f;color:#c5f3d9;border:1px solid #9de8c580;font-size:9px;line-height:1;font-weight:800;pointer-events:none}
+#pins button.pending{background:#203d39dc;border-color:#94c8ab;color:#b8e4c9;opacity:.85}
+button[data-awaiting="1"]{opacity:.68}
