@@ -1,3 +1,5 @@
+import {stationIncome,STATION_RATES,STATION_RATE_LIMIT} from "./passive-income.mjs";
+import {createPractice,paintPractice} from "./practice.mjs";
 import {developmentProgress,purchaseGate,waiterPrice,resaleValue,qualityCoverage,MAX_SHIFT_NET,BASE_SHIFT_COST,WAITER_SHIFT_COST,GUARD_SHIFT_COST} from "./economy.mjs";
 import {emotionStyle} from "./guest-emotions.mjs";
 import {GUARD_PRICE,securitySpots} from "./security.mjs";
@@ -16,7 +18,7 @@ const host=document.body.hasAttribute("data-city")&&window.frameElement?.atlas;
 if(!host||typeof host.command!=="function")throw Error("Open Atlas through verified Office City");
 let s=host.read();
 document.body.hidden=false;
-let planActors=null;
+let planActors=null;let practice=null;
 const liveRoom=()=>renderer??planActors;
 let showGrid=false,showEntrance=false,renderer=null,isInside=false,view="",selected=null,objectFromOverview=false,objectOverviewOpen=false,standardOpen=false,flagshipCertified=false,bet=100,customStake="",color="red",numeric=17,draft=null,guestId=null;
 const create=(parent,tag,text="",className="")=>{const el=document.createElement(tag);el.className=className;el.textContent=text;parent.append(el);return el;};
@@ -112,7 +114,7 @@ function stationList(){
   create(panel,"p","Установи первый автомат или игровой стол.");
   btn(panel,"Строить",()=>setView("build"),{primary:true});return;
  }
- create(panel,"p","Выбери стол или автомат. Играют только гости зала.");
+ create(panel,"p","Выбери стол или автомат для бесплатной игры или наблюдения за гостями.");
  const list=row("items");for(const o of s.casino.layout.filter(x=>["slot","roulette","blackjack","poker"].includes(x.type)))
   btn(list,labels[o.type]+" №"+o.id,()=>pick(o.id));
  if(s.casino.open)btn(panel,"Вернуться к партии",()=>pick(s.casino.open.station),{primary:true});
@@ -131,18 +133,62 @@ function receipt(r){
  if(r.kind==="blackjack"){cardLine(panel,"Твоя рука",r.player);cardLine(panel,"Дилер",r.dealer);}
  create(panel,"p",net===0?"Ставка возвращена.":net>0?"На общий баланс: +"+dollars(net)+" с учётом ставки.":"С общего баланса: −"+dollars(-net)+".");
 }
+function stopPractice(){
+ if(!practice)return;
+ clearTimeout(practice.timer);liveRoom()?.practiceRelease?.();practice=null;
+}
+function showPractice(item){
+ if(practice&&practice.id!==item.id)stopPractice();
+ if(!liveRoom()?.practiceRequest?.(item.id)){
+  status.textContent="Нет свободного рабочего места. Проверь проход к объекту.";return;
+ }
+ practice={id:item.id,session:createPractice(item.type),waiting:!liveRoom()?.practiceReady?.(item.id),busy:false,timer:null};
+ render();
+}
+function updatePracticeStatus(){
+ if(!practice)return;
+ const room=liveRoom();
+ if(!room?.practiceActive?.(practice.id)){stopPractice();if(view==="game")render();return;}
+ if(practice.waiting&&room.practiceReady(practice.id)){practice.waiting=false;render();}
+}
+function drawPractice(){
+ const root=panel.querySelector("[data-practice]");
+ if(!practice||!root)return;
+ root.replaceChildren();
+ const head=row("atlas-subhead","div",root);create(head,"h3","Свободная игра");btn(head,"Выйти",()=>{stopPractice();render();});
+ create(root,"p","Без ставок и наград. Баланс Office не меняется.","practice-note");
+ if(practice.waiting){create(root,"p","Гости завершают свою игру. Место забронировано, подожди немного.","practice-progress");return;}
+ const body=row("practice-body","div",root);
+ paintPractice(body,practice.session,(kind,value)=>{
+  if(!practice||practice.waiting||practice.busy||!liveRoom()?.practiceReady?.(practice.id))return;
+  const result=practice.session.action(kind,value);if(!result.ok)return;
+  if(result.animation){
+   const {id,session}=practice,task=practice;
+   liveRoom()?.practiceAction?.(id,session.state.type,result.animation,session.state);
+   const reduced=matchMedia("(prefers-reduced-motion: reduce)").matches;
+   const duration=reduced?0:result.animation==="spin"?1350:result.animation==="deal"?2950:result.animation==="reveal"?1850:700;
+   if(duration){task.busy=true;task.timer=setTimeout(()=>{if(practice===task){task.busy=false;drawPractice();}},duration);}
+  }
+  drawPractice();
+ },practice.busy);
+}
 function game(){
  const o=object();if(!o)return stationList();
- const active=s.casino.open,r=s.casino.receipt?.station===o.id?s.casino.receipt:null;
  create(panel,"h2",labels[o.type]+" №"+o.id);
+ if(practice?.id===o.id){
+  const box=row("atlas-subpanel practice-panel");box.dataset.practice="";drawPractice();if(!practice.waiting)return;
+ }
+ if(!practice){const intro=row("atlas-subpanel practice-panel");const head=row("atlas-subhead","div",intro);
+ create(head,"h3","Свободная игра");create(head,"span","Бесплатно","atlas-pill");
+ create(intro,"p","Играй сам без ставок и наград. Баланс Office не меняется.");
+ btn(intro,"Играть",()=>showPractice(o),{primary:true});}
  if(o.type==="poker"){
   const status=row("atlas-subpanel");status.dataset.pokerStatus="";
   const head=row("atlas-subhead","div",status);create(head,"h3","Раздача сейчас");create(head,"span","—","atlas-pill").dataset.pokerSeats="";
   create(status,"p","—").dataset.pokerPhase="";
-  create(panel,"p","Живая игра гостей. Дилер раздаёт карты, гости занимают места, делают игровые ходы и освобождают стол после раздачи. Фишки — только реквизит, баланс Office не меняется.");
   updatePoker();return;
  }
- objectStatusCard(o);create(panel,"p","Гости играют сами. Результаты симуляции не меняют баланс Office; управляй залом и сменами.");
+ objectStatusCard(o);
 }
 function beginBuild(type,id=null){
  if(!id&&!gate(type).allowed){status.textContent=gate(type).reason;return;}
@@ -210,11 +256,13 @@ function buildingRail(){
   for(const [type,info] of Object.entries(catalog)){
    const card=itemCard(rail,type,info.title,buildDetails[type]+" · "+info.w+"×"+info.h,buyLabel(type,info.cost),()=>beginBuild(type),!canBuy(type,info.cost)||items.length>=38);
    card.dataset.itemType=type;
+   if(s.passiveEnabled&&Object.hasOwn(STATION_RATES,type))create(card,"span",rateLabel(STATION_RATES[type]),"atlas-passive-item");
    if(items.some(o=>o.type===type))create(card.querySelector(".build-art"),"span","×"+items.filter(o=>o.type===type).length,"placed-count");
   }
  }else for(const item of items){
   const card=itemCard(rail,item.type,labels[item.type]+" №"+item.id,buildDetails[item.type],"Управление",()=>{selected=item.id;view="furniture";render();});
   card.dataset.placedId=item.id;
+  if(s.passiveEnabled&&Object.hasOwn(STATION_RATES,item.type))create(card,"span",rateLabel(stationIncome(s.casino).byId[item.id]??0),"atlas-passive-item");
  }
  const current=buildSection,update=()=>{
   offsets[current]=rail.scrollLeft;
@@ -327,12 +375,26 @@ function updateObjectPanels(){
   paintStation(card,info);
  }
 }
+const passiveBadge=create(q("#balance").parentElement,"small","","atlas-passive-badge");
+function rateLabel(rate){return (rate>0?"+":"")+dollars(rate)+"/с";}
+function showStationIncome(){
+ const rate=s.passiveEnabled?stationIncome(s.casino).rate:null;
+ passiveBadge.hidden=rate===null;
+ if(rate===null||passiveBadge.dataset.rate===String(rate))return;
+ passiveBadge.dataset.rate=String(rate);
+ passiveBadge.textContent="Аппараты: "+rateLabel(rate);
+ passiveBadge.title="Доход аппаратов поступает на баланс примерно каждые 15 секунд, пока Office открыт. Офлайн не начисляется. Общий предел: "+dollars(STATION_RATE_LIMIT)+"/с.";
+}
 function furniture(){
  const item=object();if(!item)return construction();
  create(panel,"h2",labels[item.type]+" №"+item.id);
  const {w,h}=bounds(item);
  create(panel,"p",catalog[item.type].title+" · "+w+"×"+h+" · "+item.turn*90+"°");
  objectStatusCard(item);
+ if(s.passiveEnabled&&Object.hasOwn(STATION_RATES,item.type)){
+  const rate=stationIncome(s.casino).byId[item.id]??0;
+  create(panel,"p",rate>0?"Доход объекта: "+rateLabel(rate)+" пока Office открыт.":"Доход аппарата: $0/с. Нужен работающий проход и, для стола, место дилера.","atlas-passive-detail");
+ }
  const c=row("controls");
  btn(c,"Перенести",()=>beginBuild(item.type,item.id),{primary:true});
  btn(c,"Продать",()=>{view="sale";render();},{disabled:item.id===s.casino.open?.station});
@@ -866,7 +928,8 @@ function hallGuide(access){
  });
 }
 function render(){
- q("#balance").textContent=dollars(s.office.balance);
+ if(practice&&(view!=="game"||object()?.id!==practice.id||!isInside))stopPractice();
+ q("#balance").textContent=dollars(s.office.balance);showStationIncome();
  q("#interior").hidden=!isInside;if(!host)q("#entry").hidden=isInside;q("#back").hidden=!isInside;
  flagshipCertified=standardProgress(s.casino).rank===3;
  q("#place").textContent=isInside?(flagshipCertified?"АТЛАС · ФЛАГМАН":"КАЗИНО · УПРАВЛЕНИЕ"):"OFFICE · ГОРОД";
@@ -888,9 +951,9 @@ function render(){
   button.classList.toggle("active",shown);button.setAttribute("aria-expanded",String(shown));
  }
  if(!view){inspect();return;}
- if(!draft)btn(panel,"×",()=>view==="guest"?closeGuest():setView("")).setAttribute("aria-label","Закрыть");
+ if(!draft){const close=btn(panel,"×",()=>view==="guest"?closeGuest():setView(""));close.dataset.paneClose="";close.setAttribute("aria-label","Закрыть");}
  ({stations:stationList,game,build:construction,furniture,sale,service:bar,guest:guestCard}[view]??stationList)();
- if(view==="game"||view==="service"&&object()){
+ if(view==="game"&&!practice||view==="service"&&object()){
   const item=object();
   const manage=row("controls");
   btn(manage,"Перенести",()=>beginBuild(item.type,item.id)).className="move-item";
@@ -905,10 +968,12 @@ function enter(){
  render();
 }
 function exit(){
+ stopPractice();
  if(host)return host.exit();
  draft=null;isInside=false;showGrid=!renderer;status.textContent="";view="";render();
 }
 function fallback(){
+ stopPractice();
  renderer?.dispose();renderer=null;canvas.hidden=true;showGrid=true;
  planActors??=planCrew(T,q("#plan"),id=>openGuest(id));
  if(view==="guest"){view="";guestId=null;}
@@ -937,15 +1002,15 @@ const timer=setInterval(()=>{
  if(document.hidden||!isInside)return;
  if(host){
   try{s=host.read();}catch{clearInterval(timer);sheetObserver.disconnect();liveRoom()?.dispose();return;}
-  q("#balance").textContent=dollars(s.office.balance);
+  q("#balance").textContent=dollars(s.office.balance);showStationIncome();
  }
  refreshLive();planActors?.step(!!draft);
  if(view==="service"){updateBarLive();updateShift();if(serviceSection==="team")liveStaff();if(serviceSection==="bar")updateObjectPanels();}
  if(view==="furniture")updateObjectPanels();
- if(view==="game")updatePoker();
+ if(view==="game"){updatePoker();if(practice?.waiting)updateObjectPanels();updatePracticeStatus();}
  updateGuests();
 },500);
 if(host){
- host.dispose=()=>{clearInterval(timer);sheetObserver.disconnect();liveRoom()?.dispose();};
+ host.dispose=()=>{stopPractice();clearInterval(timer);sheetObserver.disconnect();liveRoom()?.dispose();};
  enter();q("#back").focus({preventScroll:true});
 }else render();

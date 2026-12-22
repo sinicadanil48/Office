@@ -1,4 +1,4 @@
-import { executeAtlasCommand } from "./atlas-command.mjs";
+import { executeAtlasCommand, executeAtlasPassive } from "./atlas-command.mjs";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
 const corsHeaders = {
@@ -156,6 +156,7 @@ Deno.serve(async (request: Request) => {
     const flags=atlasSchemaReady&&(actionName==="load"||actionName.startsWith("atlas-"))?await atlasRpc("office_atlas_features",{}):null;
     const atlasEnabled=atlasSchemaReady&&flags?.access===true;
     const atlasSelfEnroll=atlasEnabled&&flags?.selfEnroll===true;
+    const atlasPassive=atlasEnabled&&flags?.passive===true&&(flags.passivePilot==null||flags.passivePilot===playerId);
     const atlasRepo={
       status:(uid:string)=>atlasRpc("office_atlas_status",{p_uid:uid}),
       receipt:(uid:string,id:string,operation:unknown)=>atlasRpc("office_atlas_receipt",{p_uid:uid,p_request_id:id,p_request:operation}),
@@ -213,7 +214,7 @@ Deno.serve(async (request: Request) => {
         // A concurrent save between the two read phases must not create a mixed-generation load.
         if(atlas?.enabled&&atlas.saveEpoch!==investigation.saveEpoch)return json({error:"Office wallet needs a fresh load",code:"stale-wallet"},409);
         return json({ player: Object.hasOwn(asObject(status), "player") ? snapshot : player, investigation,
-          atlas:{...atlas,access:atlasEnabled&&atlas?.enabled===true,offer:atlasSelfEnroll&&!atlas?.enabled} });
+          atlas:{...atlas,access:atlasEnabled&&atlas?.enabled===true,offer:atlasSelfEnroll&&!atlas?.enabled,passiveEnabled:atlasPassive} });
       }
 
       case "profile": {
@@ -292,6 +293,13 @@ Deno.serve(async (request: Request) => {
       case "atlas-status": {
         if(!atlasEnabled)return json({enabled:false});
         return json(await atlasRepo.status(playerId));
+      }
+      case "atlas-passive-tick": {
+        if(!atlasPassive)return json({ok:false,reason:"disabled"});
+        const result=await executeAtlasPassive({...atlasRepo,passive:(uid:string,id:string,frameId:string,epoch:number,revision:number,rate:number)=>
+          atlasRpc("office_atlas_passive_tick",{p_uid:uid,p_request_id:id,p_frame_id:frameId,p_expected_epoch:epoch,p_expected_revision:revision,p_rate:rate})},playerId,body);
+        if(result.reason==="stale-wallet")return json({error:"Office wallet needs a fresh load",code:"stale-wallet"},409);
+        return json(result);
       }
       case "atlas-command": {
         if(!atlasEnabled)return json({ok:false,reason:"disabled"});

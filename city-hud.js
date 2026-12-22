@@ -12,7 +12,7 @@
     design: 'm2 8 10-5 10 5-10 5zm1 5 9 4.5 9-4.5M3 17l9 4.5 9-4.5'
   };
   const icon = key => '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="' + paths[key] + '"/></svg>';
-  function create({ close, choose, toggle, design, realEstate, investigation, investigationFloor }) {
+  function create({ close, choose, toggle, design, realEstate, investigation, investigationFloor, atlasEntrance }) {
     const ui = document.createElement('div');
     ui.id = 'towerOverviewUI';
     ui.innerHTML = `
@@ -25,6 +25,7 @@
       <button type="button" id="cityPropertiesOpen" hidden>${icon('property')}<span>Недвижимость</span><small class="city-properties-count"></small></button>
       <button type="button" id="cityInvestigationOpen" hidden><span aria-hidden="true">◈</span> Филиал</button>
       <button type="button" id="cityInvestigationFloor" hidden aria-label="Первый этаж филиала"><span aria-hidden="true">◈</span> Этаж 1</button>
+      <button type="button" id="cityAtlasEntrance" hidden aria-label="Войти в Атлас"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v16m-7-7 7 7 7-7"/></svg></button>
       <nav class="city-dock" data-tour="city-dock" aria-label="Управление городом">
         <button type="button" data-view="overview">${icon('overview')}Обзор</button>
         <button type="button" data-view="home"></button>
@@ -40,6 +41,7 @@
     get('#cityInvestigationOpen').onclick = investigation;
     const floorButton=get('#cityInvestigationFloor');floorButton.onclick=investigationFloor;
     get('#cityTime').onclick = toggle;
+    const atlasButton=get('#cityAtlasEntrance');atlasButton.onclick=atlasEntrance;
     const views = ui.querySelectorAll('[data-view]');
     views.forEach(button => button.onclick = () => choose(button.dataset.view));
     function focus(view) {
@@ -70,7 +72,19 @@
       floorButton.style.left=x.toFixed(2)+"%";
       floorButton.style.top=y.toFixed(2)+"%";
     }
-    return { ui, focus, light, update, properties, placeInvestigationFloor, investigation:visible=>{get("#cityInvestigationOpen").hidden=!visible||typeof investigation!=="function";} };
+    function placeAtlasEntrance(x,y) {
+      atlasButton.hidden=!Number.isFinite(x)||!Number.isFinite(y)||typeof atlasEntrance!=="function";
+      if(atlasButton.hidden)return;
+      atlasButton.style.left=x.toFixed(2)+"%";atlasButton.style.top=y.toFixed(2)+"%";
+      // Guard the click target against HUD/previous-next/property-strip overlap.
+      const rect=atlasButton.getBoundingClientRect();
+      for(const node of ui.querySelectorAll(".city-bar,.city-dock,#cityPropertiesOpen,#cityInvestigationOpen,#cityPropertyPanel:not([hidden]) .city-property-strip,#cityPropertyPanel:not([hidden]) .city-property-prev,#cityPropertyPanel:not([hidden]) .city-property-next")){
+        if(node.hidden||!node.getClientRects().length)continue;
+        const r=node.getBoundingClientRect();
+        if(rect.left<r.right+4&&rect.right>r.left-4&&rect.top<r.bottom+4&&rect.bottom>r.top-4){atlasButton.hidden=true;break;}
+      }
+    }
+    return { ui, focus, light, update, properties, placeInvestigationFloor,placeAtlasEntrance, investigation:visible=>{get("#cityInvestigationOpen").hidden=!visible||typeof investigation!=="function";} };
   }
   root.OfficeCityHUD = { create };
 })(globalThis);

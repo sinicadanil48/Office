@@ -70,13 +70,13 @@ test("advertising disappears when a sysadmin is placed, including on another flo
 
 test("taking ordinary offline income cancels a loading ad and cannot grant ×2 later",async()=>{
  const views=Object.fromEntries(["offlineDouble","claimOffline","offlineCancelAd","offlineAdStatus","offlineModal"].map(id=>[id,{}]));
- let shown=true,ordinary,resolveAd,signal;
+ let shown=true,ordinary,resolveAd,signal,armed=0;
  views.offlineModal.classList={contains:()=>shown,remove:()=>{shown=false;}};
  views.claimOffline.addEventListener=(_,fn)=>{ordinary=fn;};
  const ctx={$:id=>views[id],state:{balance:0},offLine:false,offlineReward:120,offlineGrossReward:120,offlineAdRequest:null,
   boardActive:()=>false,adAvailable:()=>true,money:n=>"$"+n,AbortController,
   ads:{ready:true,remaining:8,showRewardedAd:(_,opts)=>{signal=opts.signal;return new Promise(resolve=>{resolveAd=resolve;});}},
-  refreshAdUI(){},drawDeal(){},save(){},syncPlayer(){},updateUI(){},haptic(){}};
+  refreshAdUI(){},drawDeal(){},save(){},syncPlayer(){},updateUI(){},haptic(){},armAtlasIncome(){armed++;}};
  vm.runInNewContext(source("function updateOfflineAdUI(){","async function watchReward")+
   source('$("offlineDouble").onclick=async()=>{','window.addEventListener("pagehide",()=>localSave());'),ctx);
  const pending=views.offlineDouble.onclick();
@@ -84,7 +84,7 @@ test("taking ordinary offline income cancels a loading ad and cannot grant ×2 l
  assert.equal(views.offlineCancelAd.hidden,false);
  ordinary();assert.equal(signal.aborted,true);assert.equal(ctx.state.balance,120);
  resolveAd();await pending;
- assert.equal(ctx.state.balance,120);assert.equal(shown,false);
+ assert.equal(ctx.state.balance,120);assert.equal(shown,false);assert.equal(armed,1);
 });
 
 test("exhausted advertising is hidden while ordinary repair remains available",()=>{

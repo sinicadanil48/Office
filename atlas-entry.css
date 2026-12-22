@@ -1,3 +1,17 @@
 #officeAtlasHall[open]{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;padding:0;margin:0;border:0;border-radius:0;overflow:hidden;background:#100d1d}
 #officeAtlasHall iframe{display:block;width:100%;height:100%;border:0}
 #officeAtlasHall::backdrop{background:#100d1d}
+
+#officeAtlasHall .atlas-entry-loading{position:absolute;inset:0;display:grid;align-content:center;justify-items:center;gap:14px;background:radial-gradient(ellipse at 50% 35%,#39223b,#100d1d 68%);color:#fff4db;font:600 14px/1.35 system-ui,sans-serif;text-align:center;padding:24px;z-index:2}
+#officeAtlasHall .atlas-entry-loading[hidden]{display:none}
+.atlas-entry-loading strong{font-size:35px;letter-spacing:.12em;color:#ffdfa0}
+.atlas-entry-loading span{max-width:290px;color:#eddfce}
+.atlas-entry-loading i{width:30px;height:30px;border:3px solid #e8bb7655;border-top-color:#ffdfa0;border-radius:50%;animation:atlas-entry-spin .8s linear infinite}
+.atlas-entry-loading.failed i{display:none}
+.atlas-entry-loading button{margin-top:8px;min-height:44px;padding:8px 18px;font:700 13px system-ui,sans-serif;border:1px solid #c5a873;border-radius:12px;background:#302334;color:#ffe1a3}
+@keyframes atlas-entry-spin{to{transform:rotate(360deg)}}
+#towerOverviewUI #cityAtlasEntrance:not([hidden]){position:absolute;z-index:4;transform:translate(-50%,-100%);pointer-events:auto;background:linear-gradient(#ffdf9a,#d39a45);border:1px solid #fff0bf;color:#3d220f;min-width:44px;width:44px;min-height:44px;height:44px;border-radius:50%;padding:0;box-shadow:0 3px 12px #160c08aa;touch-action:manipulation}
+#towerOverviewUI #cityAtlasEntrance svg{width:28px;height:28px;stroke-width:3;animation:atlas-door-bounce .9s ease-in-out infinite alternate}
+@keyframes atlas-door-bounce{from{transform:translateY(-3px)}to{transform:translateY(4px)}}
+@media (prefers-reduced-motion:reduce){.atlas-entry-loading i,#towerOverviewUI #cityAtlasEntrance svg{animation:none}}
+body.reduce-motion #towerOverviewUI #cityAtlasEntrance svg,body.reduce-motion .atlas-entry-loading i{animation:none}
