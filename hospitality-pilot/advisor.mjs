@@ -1,4 +1,4 @@
-import {capacity,decor,cafeEquipment,businessMastery,trainingStatus,hotelLobby,roomUpgradeLevel} from './engine.mjs?v=43';
+import {capacity,decor,cafeEquipment,businessMastery,trainingStatus,hotelLobby,roomUpgradeLevel} from './engine.mjs?v=44';
 import {diagnosticView} from './diagnostics.mjs?v=43';
 // A single actionable suggestion; not a new progression requirement or an
 // automatic command. Its evidence is observed service or actual goal state.

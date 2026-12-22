@@ -1,16 +1,16 @@
 import {hospitalityClient} from "./client.mjs";
 import {intentFor,viewActions} from "./ui-intents.mjs";
 import {reconcileHall} from "./ui-reconcile.mjs";
-import {serviceAdvice} from "./advisor.mjs?v=43";
+import {serviceAdvice} from "./advisor.mjs?v=44";
 import {hallThemes,hallThemeStatus,changeHallTheme} from "./hall-themes.mjs?v=43";
 import {staffPerformance} from "./staff-performance.mjs?v=43";
 import {objectPerformance} from "./object-performance.mjs?v=43";
 import {diagnosticView} from "./diagnostics.mjs?v=43";
 import {contractCatalog,contractView,takeContract,cancelContract,claimContract} from "./contracts.mjs?v=43";
-import * as E from './engine.mjs?v=43'
+import * as E from './engine.mjs?v=44'
 import {sharedState,validSharedAtlas,atlasSnapshot,atlasCommit,ensureLedger,sharedFinance,creditSharedPassive} from './shared-wallet.mjs?v=43'
-import {view,card,disposePreview} from './view.mjs?v=entryguide1'
-import {guideMarkup} from './guide.mjs?v=entryguide1'
+import {view,card,disposePreview} from './view.mjs?v=economy3'
+import {guideMarkup} from './guide.mjs?v=economy3'
 const $=s=>document.getElementById(s),host=$('towerOverviewUI'),sheet=$('sheet'),launcher=$('cityPropertiesOpen'),P=OfficeCityProperties
 const restore=location.hash==='#inside'
 const params=new URLSearchParams(location.search),key='office.hospitality.v1',shared=false
@@ -152,6 +152,11 @@ function updateOwnerWallet(){
  const q=liveOffice(),bal=$('balance'),rate=$('ownerIncome');
  if(bal){const txt=money(q.balance);if(bal.textContent!==txt)bal.textContent=txt;}
  if(rate){const hidden=q.rate===null;if(rate.hidden!==hidden)rate.hidden=hidden;if(!hidden){const txt=officeRateText(q);if(rate.textContent!==txt)rate.textContent=txt;}}
+ // The read-only budget sheet and header must paint the SAME sample, even
+ // when the sheet or its close button retains keyboard/touch focus.
+ if(embeddedAuthority&&tab==="portfolio"){
+  const content=$("content");if(content){const html=portfolio(q);if(bodyMarkup!==html){bodyMarkup=html;content.innerHTML=html;}}
+ }
 }
 function header(){
  const av=authority.view(),fenced=av.fenced;
@@ -454,9 +459,8 @@ function stats(){
  row(tr('Оплат','Оплат')+' '+b.served,tr('Гостей обслужено','Гостей обслуговано')+' '+(b.peopleServed??b.served)+' · '+tr('Ушли без оплаты','Пішли без оплати')+' '+b.lost,Math.floor(b.time/60)+' '+tr('мин','хв'))+
  compareObjects()+(h?lobbyStats()+housekeepingPanel()+profileStats():cafeStatsPanel())+b.log.map(g=>row('№'+g.id+' · '+(g.amount?L((h?E.items.hotel:E.products)[g.product]):tr('Ушёл','Пішов')),'★ '+g.m+(g.reason?' · '+reviewText(g.reason)+' · '+g.wait+' с':'')+(g.delaySeconds?' · '+tr('задержка','затримка')+' '+g.delaySeconds+' с':''),money(g.amount))).join('')
 }
-function portfolio(){
+function portfolio(q=liveOffice()){
  if(embeddedAuthority){
-  const q=liveOffice();
   const details=q.breakdown;
   const detailRate=(label,n)=>Number.isFinite(n)?row(label,'','<strong>'+officeRateText({rate:n})+'</strong>'):'';
   const hallRate=(label,hall)=>{
@@ -761,7 +765,7 @@ function frame(now){
    if(painted)position()
    if(now-lastStatus>600){
     refresh();lastStatus=now
-    if(['guests','stats','crew','slot','prices','portfolio','lobby','guide'].includes(tab)&&!sheet.matches(':active')&&!sheet.contains(document.activeElement)){const html=body();if(bodyMarkup!==html){bodyMarkup=html;$('content').innerHTML=html;paintCards()}}
+    if((['guests','stats','crew','slot','prices','lobby','guide'].includes(tab)||(!embeddedAuthority&&tab==='portfolio'))&&!sheet.matches(':active')&&!sheet.contains(document.activeElement)){const html=body();if(bodyMarkup!==html){bodyMarkup=html;$('content').innerHTML=html;paintCards()}}
    }
   }
  }

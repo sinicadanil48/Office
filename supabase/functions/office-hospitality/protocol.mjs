@@ -3,6 +3,6 @@
 export function economyProtocol(config,requested){
  if(config?.enabled!==true)return null;
  const latest=config.portfolio_v2_enabled===true;
- if(latest)return requested==="portfolio-v2"?"portfolio":null;
+ if(latest)return requested==="portfolio-v3"?"portfolio":null;
  return requested==null||requested===""?"legacy":null;
 }

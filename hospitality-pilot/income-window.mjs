@@ -3,10 +3,10 @@
 // Contracts are exceptional rewards, excluded from the recurring estimate.
 const PERIOD=15,WINDOW=300,MAX=21;
 function net(b){return (b.rev||0)-(b.expenses||0)-(b.contracts?.bonuses||0)}
-function good(m){return m?.version===1&&Array.isArray(m.samples)&&m.samples.length<=MAX&&m.samples.every(x=>Number.isFinite(x.t)&&x.t>=0&&Number.isFinite(x.net))}
+function good(m){return m?.version===2&&Array.isArray(m.samples)&&m.samples.length<=MAX&&m.samples.every(x=>Number.isFinite(x.t)&&x.t>=0&&Number.isFinite(x.net))}
 export function observeIncome(b){
  const t=b.time,now=net(b);if(!Number.isFinite(t)||t<0||!Number.isFinite(now))return;
- if(!good(b.incomeWindow)||!b.incomeWindow.samples.length||b.incomeWindow.samples.at(-1).t>t)b.incomeWindow={version:1,samples:[{t,net:now}]};
+ if(!good(b.incomeWindow)||!b.incomeWindow.samples.length||b.incomeWindow.samples.at(-1).t>t)b.incomeWindow={version:2,samples:[{t,net:now}]};
  const list=b.incomeWindow.samples,last=list.at(-1);if(t-last.t+1e-8<PERIOD)return;
  list.push({t,net:now});
  while(list.length>MAX||list.length>=2&&t-list[0].t>WINDOW+PERIOD)list.shift();
