@@ -128,7 +128,7 @@ function url(){let q=new URLSearchParams({place:id});if(mode)q.set('mode','test'
 function launch(){
  $('cityPropertyPanel')?.remove()
  document.documentElement.lang=lang?'uk':'ru';document.title=shared?tr('Office · Три недвижимости','Office · Три об’єкти нерухомості'):translate('Office · Кафе и отель')
- panel=OfficeCityPropertyPanel.create({host,properties:{...P,CATALOG:shared?P.CATALOG:P.CATALOG.slice(0,2)},getPortfolio:()=>s,getBalance:()=>mode?99999999:s.wallet,canAccess:()=>!b&&!atlasDialog,canBuy:()=>false,focus:k=>{
+ panel=OfficeCityPropertyPanel.create({host,properties:{...P,CATALOG:shared?P.CATALOG:P.CATALOG.slice(0,2)},getPortfolio:()=>s,getBalance:()=>mode?99999999:liveOffice().balance,canAccess:()=>!b&&!atlasDialog,canBuy:()=>false,focus:k=>{
  id=k;v.focus(k);history.replaceState(null,'',url());nav();return true
  },cash:money,canEnter:own,enter,buy:k=>{
   let r=P.purchase(s,k,mode?99999999:s.wallet)
@@ -143,15 +143,19 @@ function launch(){
  launcher.hidden=false;panel.open(id);header();nav()
 }
 function overview(){panel.close();v.focus('all');nav()}
-function liveOffice(){const q=embeddedAuthority.liveWallet?.();return {balance:Number.isFinite(q?.balance)?q.balance:s.wallet,rate:Number.isFinite(q?.rate)?q.rate:null,estimated:!!q?.estimated};}
+function liveOffice(){const q=embeddedAuthority.liveWallet?.();return {balance:Number.isFinite(q?.balance)?q.balance:s.wallet,rate:Number.isFinite(q?.rate)?q.rate:null,estimated:!!q?.estimated,breakdown:q?.breakdown??null};}
+function officeRateText(q){
+ if(!Number.isFinite(q.rate))return '—';
+ return (q.estimated?'≈':'')+(q.rate<-.00001?'−':'')+'$'+Math.abs(q.rate).toLocaleString('ru-RU',{maximumFractionDigits:2})+'/с';
+}
 function updateOwnerWallet(){
  const q=liveOffice(),bal=$('balance'),rate=$('ownerIncome');
  if(bal){const txt=money(q.balance);if(bal.textContent!==txt)bal.textContent=txt;}
- if(rate){const hidden=q.rate===null;if(rate.hidden!==hidden)rate.hidden=hidden;if(!hidden){const txt=(q.estimated?'≈':'')+(q.rate>=0?'+':'−')+money(Math.abs(q.rate))+'/с';if(rate.textContent!==txt)rate.textContent=txt;}}
+ if(rate){const hidden=q.rate===null;if(rate.hidden!==hidden)rate.hidden=hidden;if(!hidden){const txt=officeRateText(q);if(rate.textContent!==txt)rate.textContent=txt;}}
 }
 function header(){
  const av=authority.view(),fenced=av.fenced;
- $('head').innerHTML=(b?button('exit',tr('Город','Місто')):'')+'<div class="owner-hall-title"><b>'+(b?L(names[id])+' · '+b.level:tr('Деловой квартал','Діловий квартал'))+'</b></div><div class="owner-balance"><strong id="balance"></strong><small id="ownerIncome"></small></div>'+(fenced?button('authorityrecover',tr('Проверить связь','Перевірити зв’язок'),'warn'):b?button('authoritytick','↻','',authorityBusy):button('lang',lang?'UA':'RU'));
+ $('head').innerHTML=(b?button('exit',tr('Город','Місто')):'')+'<div class="owner-hall-title"><b>'+(b?L(names[id])+' · '+b.level:tr('Деловой квартал','Діловий квартал'))+'</b></div><button type="button" class="owner-balance" data-act="portfolio" aria-label="'+tr('Общий баланс и доход: подробнее','Спільний баланс і дохід: докладніше')+'"><small class="wallet-label">'+tr('Общий баланс','Спільний баланс')+' ›</small><strong id="balance"></strong><small id="ownerIncome"></small></button>'+(fenced?button('authorityrecover',tr('Проверить связь','Перевірити зв’язок'),'warn'):b?button('authoritytick','↻','',authorityBusy):button('lang',lang?'UA':'RU'));
  $('head').querySelector('[data-act="authoritytick"]')?.setAttribute('aria-label',tr('Синхронизация','Синхронізація'));
  updateOwnerWallet();launcher.querySelector('small').textContent=s.owned.length+' / 2'
 }
@@ -444,13 +448,31 @@ function contractPanel(){
 }
 function stats(){
  let p=b.rev-b.expenses,c=(h?900000:250000)+b.costs
- return contractPanel()+goals()+diagnosticsPanel()+row(tr('Прибыль','Прибуток'),tr('Выручка за вычетом закупок и смен','Виторг за вирахуванням закупівель і змін'),'<strong>'+money(p)+'</strong>')+
+ return contractPanel()+goals()+diagnosticsPanel()+row(tr('Прибыль заведения за всё время','Прибуток закладу за весь час'),tr('Выручка за вычетом закупок и смен','Виторг за вирахуванням закупівель і змін'),'<strong>'+money(p)+'</strong>')+
  row(tr('Выручка','Виторг'),tr('Чаевые','Чайові')+' '+money(b.tips),money(b.rev))+row(tr('Расходы','Витрати'),tr('Вложения','Вкладення')+' '+money(c),money(b.expenses))+
  row(tr('Окупаемость','Окупність'),tr('При текущем темпе, часы игры','За поточного темпу, години гри'),p>0?(c*b.time/p/3600).toFixed(1):'—')+
  row(tr('Оплат','Оплат')+' '+b.served,tr('Гостей обслужено','Гостей обслуговано')+' '+(b.peopleServed??b.served)+' · '+tr('Ушли без оплаты','Пішли без оплати')+' '+b.lost,Math.floor(b.time/60)+' '+tr('мин','хв'))+
  compareObjects()+(h?lobbyStats()+housekeepingPanel()+profileStats():cafeStatsPanel())+b.log.map(g=>row('№'+g.id+' · '+(g.amount?L((h?E.items.hotel:E.products)[g.product]):tr('Ушёл','Пішов')),'★ '+g.m+(g.reason?' · '+reviewText(g.reason)+' · '+g.wait+' с':'')+(g.delaySeconds?' · '+tr('задержка','затримка')+' '+g.delaySeconds+' с':''),money(g.amount))).join('')
 }
 function portfolio(){
+ if(embeddedAuthority){
+  const q=liveOffice();
+  const details=q.breakdown;
+  const detailRate=(label,n)=>Number.isFinite(n)?row(label,'','<strong>'+officeRateText({rate:n})+'</strong>'):'';
+  const hallRate=(label,hall)=>{
+   if(!hall||hall.owned===false)return '';
+   const subtitle=hall.ready?tr('Средний чистый доход за ','Середній чистий дохід за ')+Math.round(hall.observed||0)+' '+tr('с','с'):tr('Собирается статистика','Збирається статистика');
+   return row(label,subtitle,'<strong>'+(hall.ready?officeRateText({rate:hall.rate,estimated:true}):'—')+'</strong>');
+  };
+  const separate=details?.cafe&&details?.hotel&&Number.isFinite(details.cafe.rate)&&Number.isFinite(details.hotel.rate)&&(!Number.isFinite(details.serviceTotal)||Math.abs(details.serviceTotal-details.cafe.rate-details.hotel.rate)<.00001);
+  const serviceDetails=separate?hallRate(L(names.cafe),details.cafe)+hallRate(L(names.hotel),details.hotel):Number.isFinite(details?.serviceTotal)?row(tr('Кафе и отель · вместе','Кафе й готель · разом'),tr('Средний чистый доход','Середній чистий дохід'),'<strong>'+officeRateText({rate:details.serviceTotal,estimated:!!details.estimated})+'</strong>'):'';
+  return '<section class="feature owner-wallet-details"><b>'+tr('Единый виртуальный кошелёк','Єдиний віртуальний гаманець')+'</b>'+
+   row(tr('Общий баланс','Спільний баланс'),tr('Все недвижимости и офис','Усі об’єкти нерухомості й офіс'),'<strong>'+money(q.balance)+'</strong>')+
+   row(tr('Общий доход в секунду','Спільний дохід за секунду'),tr('Оценка на текущий момент','Оцінка на поточний момент'),'<strong>'+officeRateText(q)+'</strong>')+
+   (details?detailRate(tr('Небоскрёб + аренда','Хмарочос + оренда'),details.office)+detailRate(tr('Казино · аппараты','Казино · автомати'),details.casino)+serviceDetails:'')+
+   (b?row(tr('Прибыль этого заведения за всё время','Прибуток цього закладу за весь час'),tr('Накопленная статистика, не отдельный кошелёк','Накопичена статистика, не окремий гаманець'),'<strong>'+money(b.rev-b.expenses)+'</strong>'):'')+
+   note(tr('Кафе и отель приносят деньги после оплаты гостями. Общий баланс учитывает все подтверждённые операции.','Кафе й готель приносять гроші після оплати гостями. Спільний баланс враховує всі підтверджені операції.'))+'</section>';
+ }
  const f=sharedFinance(s),l=f.ledger,rate=s.atlas?stationIncome(s.atlas).rate:0
  return '<section class="feature"><b>'+tr('Единый виртуальный кошелёк','Єдиний віртуальний гаманець')+'</b>'+row(tr('Баланс','Баланс'),tr('Начальный тестовый бюджет $12 млн','Початковий тестовий бюджет $12 млн'),'<strong>'+money(s.wallet)+'</strong>')+row(tr('Приобретённые здания','Придбані будівлі'),s.owned.length+'/3','−'+money(f.propertyCost))+'</section>'+
  [['cafe',f.cafe],['hotel',f.hotel]].map(([key,v])=>'<section class="feature"><b>'+L(names[key])+'</b>'+row(tr('Выручка','Виторг'),tr('Расходы','Витрати')+' '+money(v.expenses),'<strong>'+money(v.revenue)+'</strong>')+row(tr('Операционная прибыль','Операційний прибуток'),tr('Вложения в мебель и команду','Вкладення в меблі й команду')+' '+money(v.capital),money(v.net))+'</section>').join('')+
@@ -517,7 +539,7 @@ function show(t,i=-1){
 function begin(t,from=-1){
  const full=b.rooms.filter(Boolean).length>=(from>=0?6:E.capacity(b))
  if(full){notify(tr('Нет места. Расширьте зал или продайте предмет.','Немає місця. Розширте зал або продайте предмет.'));return}
- if(from<0&&!mode&&s.wallet<E.price(b,t)){notify(tr('Недостаточно средств','Недостатньо коштів'));return}
+ if(from<0&&!mode&&liveOffice().balance<E.price(b,t)){notify(tr('Недостаточно средств','Недостатньо коштів'));return}
  closeSheet();placing={t,from,i:null};refresh()
 }
 function pick(action,i){
@@ -537,7 +559,7 @@ function refresh(){
  if(!b)return
  let queue=b.guests.filter(g=>g.k==='line').reduce((n,g)=>n+(g.partner?2:1),0),used=b.rooms.filter(r=>r?.busy).length,total=b.rooms.filter(Boolean).length
  updateOwnerWallet()
- const summaryMarkup='<b>★ '+Math.floor(b.rep)+'</b><span>'+tr('Очередь','Черга')+' '+queue+'</span><span>'+(h?tr('Загрузка','Зайнято'):tr('Столы','Столи'))+' '+(h?Math.round(used/(total||1)*100)+'%':total+'/'+E.capacity(b))+'</span><strong>'+money(b.rev-b.expenses)+'</strong>'
+ const summaryMarkup='<b>★ '+Math.floor(b.rep)+'</b><span>'+tr('Очередь','Черга')+' '+queue+'</span><span>'+(h?tr('Загрузка','Зайнято'):tr('Столы','Столи'))+' '+(h?Math.round(used/(total||1)*100)+'%':total+'/'+E.capacity(b))+'</span><span class="hall-profit"><small>'+tr('Прибыль зала','Прибуток зали')+'</small><strong>'+money(b.rev-b.expenses)+'</strong></span>'
  if($('summary').innerHTML!==summaryMarkup)$('summary').innerHTML=summaryMarkup
  let g=b.guests.find(g=>g.k!=='exit'),blocked=!h&&!E.products.some((_,i)=>E.validDish(b,i))
  const status=$('status'),statusActive=status.matches(':active');let statusMarkup=null;

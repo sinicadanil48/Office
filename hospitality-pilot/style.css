@@ -107,3 +107,15 @@ main.inside nav button[data-act="guide"].active{color:#30220d;background:linear-
 .guide-roadmap{list-style:none;padding:0;margin:0;display:grid;gap:9px}.guide-step{position:relative;display:grid;grid-template-columns:28px minmax(0,1fr);gap:8px;align-items:start}.guide-step:not(:last-child):before{content:'';position:absolute;left:13px;width:2px;top:28px;bottom:-9px;background:#a6c4c735}.guide-step.complete:not(:last-child):before{background:#75d8ae80}
 .guide-number{height:28px;border-radius:50%;display:grid;place-items:center;position:relative;z-index:1;background:#213a44;border:1px solid #749fa288;color:#e9dfbc;font-weight:900;font-size:13px}.guide-step.complete .guide-number{background:#2f5949;color:#bcf9d6;border-color:#76cfab}.guide-step.current .guide-number{background:#e5b55e;color:#252219;border-color:#ffe0a2}
 .guide-content{padding:10px;border:1px solid #5b778040;border-radius:12px;background:#23404a66;min-width:0}.hotel .guide-content{background:#3a465e66}.guide-step.current .guide-content{border-color:#e4b76f;background:#d7ad5712}.guide-step.complete .guide-content{border-color:#75d8ae35}.guide-title{display:flex;justify-content:space-between;align-items:flex-start;gap:5px}.guide-title b{font-size:14px;min-width:0;color:#ffecd0;line-height:1.25}.guide-title span{font-size:11px;color:#dfc29b;font-weight:700;white-space:nowrap}.guide-step.complete .guide-title span{color:#a6e5c4}.guide-content p{font-size:12px;margin:6px 0;line-height:1.4;color:#d8e6e7}.guide-content small{font-size:11px;line-height:1.4;overflow-wrap:anywhere}.guide-content button{margin-top:7px;min-height:32px;padding:4px 9px;font-size:12px;display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%}.guide-current{color:#eec472;font-weight:850;font-size:9px!important;letter-spacing:.06em;margin-top:3px}.guide-final{display:grid;gap:4px;border-top:1px solid #92b6b32e;margin-top:8px;padding-top:7px}.guide-final .mastery-goal{font-size:11px}.guide-final .mastery-goal strong{font-size:11px}
+
+/* One wallet shared by Office, Atlas and both halls. Tap its total for the breakdown. */
+#head button.owner-balance{display:grid;justify-items:end;align-content:center;gap:1px;min-height:44px;padding:2px 6px;border-color:#e6c48235;background:#081b2690;line-height:1.12}
+#head .owner-balance .wallet-label{font-size:9px;color:#c0d0cb;font-weight:600;white-space:nowrap;line-height:1.1}
+#head .owner-balance #balance{font-size:clamp(12px,3.8vw,16px);font-variant-numeric:tabular-nums}
+#head .owner-balance #ownerIncome{font-variant-numeric:tabular-nums}
+#summary .hall-profit{display:grid;text-align:right;line-height:1.05;min-width:0}
+#summary .hall-profit small{font-size:9px;color:#c0d0cb;white-space:nowrap}
+#summary .hall-profit strong{line-height:1.15;font-variant-numeric:tabular-nums}
+#summary .hall-profit{white-space:nowrap}
+.owner-wallet-details .row strong{white-space:nowrap;font-variant-numeric:tabular-nums}
+@media(min-height:551px){main.inside #stage{top:calc(114px + env(safe-area-inset-top))}}

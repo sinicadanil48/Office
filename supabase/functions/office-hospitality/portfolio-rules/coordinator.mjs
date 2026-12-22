@@ -18,7 +18,7 @@ export async function executeHospitality(repo,uid,request){
  if(previous)snapshot.receipts={[request.requestId.toLowerCase()]:previous};else snapshot.receipts={};
  const computed=command(snapshot,request,serverNow);
  if(!computed.ok)return {ok:false,reason:computed.reason,...(computed.reason==='stale-wallet'?{...readStatus(snapshot,request.property),mainBalance}:{})}
- if(computed.replayed)return {...computed.result,mainBalance}
+ if(computed.replayed)return {...computed.result,mainBalance,portfolioIncome:portfolioIncomeStatus(snapshot)}
  const {receipts,...next}=computed.state;
  const tombstone=receipts[request.requestId.toLowerCase()];
  // Atomic commit in production: shared Office advisory lock, player row, hall

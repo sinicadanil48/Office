@@ -104,7 +104,7 @@
   actor.stress=clamp(actor.stress-bonus.stress);
  }
  // Animation and reservations are scene-local; needs belong to the saved worker.
- const STATS=["energy","hunger","thirst","mood","stress","social","socialCooldown","conflictCooldown"];
+ const STATS=["energy","hunger","thirst","mood","stress","social","socialCooldown","conflictCooldown","needStep","needsTimer"];
  function stationState(owner,slot){
   const sim=owner?.restStates?.[slot];
   if(!sim||typeof sim!=="object")return {};

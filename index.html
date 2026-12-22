@@ -3611,14 +3611,18 @@ function updateLiveBalanceDisplay(){
  if(officeSourceText(el)!==label){el.textContent=label;el.setAttribute("aria-label","Баланс: "+label);}
 }
 function incomeWithOfficeBoost(rate,rent=companyCityIncomeAt()){return (rate-rent)*profitFactor()+rent;}
-function ownerCombinedRate(base){
- if(!propertyFeatureEnabled||state.viewing)return base;
+function ownerRateBreakdown(base){
+ const hall=k=>({...((propertyFeatureEnabled&&!state.viewing&&ownerServiceIncome?.[k])||{rate:0,observed:0,ready:false}),owned:!!state.cityProperties?.owned?.some(o=>o.id===k)});
+ if(!propertyFeatureEnabled||state.viewing)return {office:base,casino:0,cafe:hall("cafe"),hotel:hall("hotel"),serviceTotal:0,estimated:false};
  const atlasRate=atlasPassiveEnabled&&atlasProtocol&&atlasState?.purchasedAt&&ownerStationModule?.stationIncome(atlasState.hall)?.rate||0;
- return base+Math.max(0,atlasRate)+(Number.isFinite(ownerServiceIncome?.total)?ownerServiceIncome.total:0);
+ return {office:base,casino:Math.max(0,atlasRate),cafe:hall("cafe"),hotel:hall("hotel"),serviceTotal:Number.isFinite(ownerServiceIncome?.total)?ownerServiceIncome.total:0,estimated:!!ownerServiceIncome?.estimated};
+}
+function ownerCombinedRate(base){
+ const q=ownerRateBreakdown(base);return q.office+q.casino+q.serviceTotal;
 }
 function ownerWalletSnapshot(){
- const base=incomeWithOfficeBoost(Number(cachedGameIncome)||0,Number(cachedGameCityIncome)||0);
- return {balance:Math.floor(Math.max(0,Number(state.balance)||0)),rate:ownerCombinedRate(base),estimated:!!ownerServiceIncome?.estimated};
+ const base=incomeWithOfficeBoost(Number(cachedGameIncome)||0,Number(cachedGameCityIncome)||0),breakdown=ownerRateBreakdown(base);
+ return {balance:Math.floor(Math.max(0,Number(state.balance)||0)),rate:breakdown.office+breakdown.casino+breakdown.serviceTotal,estimated:breakdown.estimated,breakdown};
 }
 function ownerRateLabel(rate){return (propertyFeatureEnabled&&!state.viewing&&ownerServiceIncome?.estimated?"≈":"")+moneyFlow(rate);}
 function updatePassiveIncomeHUD(finance){
@@ -5060,10 +5064,13 @@ function officeStationBreaksRebuild(){
   const o=g.userData.object;
   if(o?.type==="reception")(g.userData.characters||[]).forEach((ch,i)=>add(ch,g,o,()=>["receptionChat","serviceReception","toReception"].includes(officeNpcRuntime.visitor?.phase)||(g.userData.characters||[]).some(peer=>peer!==ch&&officeStationActorOnBreak(peer)),true,o,"reception:"+i));
   if(o?.type==="manager")add(g.userData.character,g,o,()=>["talk","toManager"].includes(officeNpcRuntime.visitor?.phase));
-  if(o?.type==="ceo"||o?.type==="security")add(g.userData.character||g.userData.worker,g,o);
+  // CEO/security already own a full OfficeCharacterController; never register a second actor.
   if(o?.type==="meeting")(g.userData.meetingAttendees||[]).forEach((ch,i)=>add(ch,g,o,()=>g.userData.meetingAttendees.some(peer=>peer!==ch&&officeStationActorOnBreak(peer)),true,o,"meeting:"+i));
  }
- for(const m of threeBranchStaffModels)add(m.character,m.holder,m.station,null,true,m.person.id?m.person:m.station,m.person.id?"worker":"operator:"+m.slot);
+ for(const m of threeBranchStaffModels){
+  const c=add(m.character,m.holder,m.station,null,true,m.person.id?m.person:m.station,m.person.id?"worker":"operator:"+m.slot);
+  if(c&&m.roaming)c.stationHome.roaming=true;
+ }
 }
 function officeRegisterStationBreakActor(character,home,object,blocked=null,tracked=true,owner=object,slot="worker"){
   if(!character||!home||!object)return;
@@ -5085,7 +5092,10 @@ class OfficeCharacterController{
   this.phase="working";this.timer=105+Math.random()*75;this.speed=.9;this.coffeeBoost=0;
   this.target=new THREE.Vector3();this.queuedCoffee=null;this.needType=null;
   this.object=deskGroup.userData.object||{};
-  const sim=initialSim??this.object.employeeSim??{};
+  const sim=initialSim??this.object.employeeSim??OfficeRest.stationState(this.object,"worker");
+  const savedStep=Number(sim.needStep??this.object.employeeNeedStep);
+  this.needStep=Number.isSafeInteger(savedStep)&&savedStep>=0?savedStep%3:Math.floor(Math.random()*3);
+  this.needsTimer=Number.isFinite(sim.needsTimer)?Math.max(0,sim.needsTimer):90+Math.random()*40;
   this.energy=Math.max(0,Math.min(100,Number(sim.energy??100)));this.lastEncourageAt=0;this.lastTapBonus=0;
   this.hunger=Number(sim.hunger??100);this.thirst=Number(sim.thirst??100);this.mood=Number(sim.mood??100);
   this.stress=Number(sim.stress??0);this.social=Number(sim.social??0);this.relations=sim.relations||{};
@@ -5119,7 +5129,7 @@ class OfficeCharacterController{
   this._seatFsm.mode=rt&&!this.stationHome?.roaming?"STAND_UP":"WALKING";
   this._seatFsm.approachWorld=approach;
   this._seatFsm.phaseTimer=0;
-  this._standUpRoute=approach?.exit.slice()||null;
+  this._standUpRoute=approach?.exit?.slice()||null;
   this._allowOwnObjectPass=!!rt&&!this.stationHome?.roaming;
   this._stuckMonitor?.reset(p.x,p.z);
  }
@@ -5179,6 +5189,31 @@ class OfficeCharacterController{
   this._applianceRetry=3+Math.random()*2;return false;
  }
  queueForCoffee(coffee){return this._startAppliance(coffee,"coffee");}
+ tryEmployeeNeeds(simulationDt){
+  if(!simulationDt||this._appliance||this._applianceRetry>0)return false;
+  const types=["coffee","watercooler","foodmachine"],due=this.needsTimer<=0;
+  const urgent=[];
+  if(this.thirst<36)urgent.push("watercooler");
+  if(this.hunger<40)urgent.push("foodmachine");
+  if(this.energy<30)urgent.push("coffee");
+  const order=due?[...urgent,types[this.needStep%3],...types.slice(this.needStep%3),...types.slice(0,this.needStep%3)]:urgent;
+  for(const type of new Set(order)){
+   const service=type==="coffee"?(this.getCoffeeMachineGroup?.()??this.getNeedMachineGroup?.(type)):this.getNeedMachineGroup?.(type);
+   if(!service)continue;
+   if(type==="coffee"?this.queueForCoffee(service):this.beginNeed(type)){
+    this.needStep=(types.indexOf(type)+1)%3;
+    this.needsTimer=90+Math.random()*40;
+    if(this.stationHome)this.persistStationState();else this.object.employeeNeedStep=this.needStep;
+    return true;
+   }
+   // The next free machine/service may still be reachable. Cooldown applies
+   // after a full selection pass, not between distinct needs.
+   this._applianceRetry=0;
+  }
+  if(order.length)this._applianceRetry=3+Math.random()*2;
+  if(due)this.needsTimer=8+Math.random()*6;
+  return false;
+ }
  _advanceAppliance(dt,simulationDt){
   const entry=this._appliance;
   if(!entry)return;
@@ -5222,6 +5257,8 @@ class OfficeCharacterController{
     else this.object.employeeSim={...(this.object.employeeSim||{}),energy:this.energy};
    }else if(type==="foodmachine")this.hunger=Math.min(100,this.hunger+62);
    else this.thirst=Math.min(100,this.thirst+72);
+   if(this.stationHome)this.persistStationState();
+   else this.object.employeeSim={...(this.object.employeeSim||{}),energy:this.energy,hunger:this.hunger,thirst:this.thirst};
    this.character.userData.setHasCup?.(false);this.character.userData.setHasFood?.(false);
    if(coffee)this.startReturn();else this.startReturnNeed();return;
   }
@@ -5407,16 +5444,16 @@ class OfficeCharacterController{
   // Character animation and movement still tick at render rate; needs/mood/neighbour scans use a 5Hz simulation step.
   this._simulationAccumulator=(this._simulationAccumulator||0)+Math.max(0,Number(dt)||0);
   const simulationDt=this._simulationAccumulator>=.20?this._simulationAccumulator:0;
-  if(simulationDt>0)this._simulationAccumulator=0;
+  if(simulationDt>0){this._simulationAccumulator=0;this.needsTimer=Math.max(0,this.needsTimer-simulationDt);}
   this.coffeeBoost=Math.max(0,this.coffeeBoost-dt);
   this._applianceRetry=Math.max(0,(this._applianceRetry||0)-dt);
   let nearby=[];
   if(simulationDt>0&&this.stationHome){
-   this.persistStationState();
    this.hunger=Math.max(0,this.hunger-simulationDt*.065);
    this.thirst=Math.max(0,this.thirst-simulationDt*.085);
    this.conflictCooldown-=simulationDt;
    this.stress=Math.max(0,this.stress-simulationDt*.045);
+   this.persistStationState();
   }
   if(simulationDt>0&&!this.stationHome){
    this.hunger=Math.max(0,this.hunger-simulationDt*.045);
@@ -5447,33 +5484,33 @@ class OfficeCharacterController{
    return;
   }
   const brokenDesk=this.deskGroup.userData.object?.type==="desk"&&typeof sysadminIsBroken==="function"&&sysadminIsBroken(this.deskGroup.userData.object);
-  if(brokenDesk){if(this._restSpot||this.character.parent!==this.deskGroup)this.forceDock();if(simulationDt>0)this.object.employeeSim={energy:this.energy,hunger:this.hunger,thirst:this.thirst,mood:this.mood,stress:this.stress,social:this.social,relations:this.relations,socialCooldown:this.socialCooldown,conflictCooldown:this.conflictCooldown};this.character.userData.state="idle_broken";this.character.userData.update(time);this.phase="broken";return;}
-  if(this.phase==="broken"){this.phase="working";this.timer=45+Math.random()*65;this.character.userData.state="sit";}
+  if(brokenDesk&&!this._appliance&&!this._restSpot&&!["returning","needReturning","loungeReturning","loungeExiting"].includes(this.phase)){
+   // A broken PC prevents work, not basic human needs. Keep real travel and
+   // queues alive while repair is pending; return to idle_broken afterward.
+   if(this.character.parent!==this.deskGroup)this.forceDock();
+   this.phase="broken";this.timer-=dt;
+   if(simulationDt>0)this.object.employeeSim={energy:this.energy,hunger:this.hunger,thirst:this.thirst,mood:this.mood,stress:this.stress,social:this.social,relations:this.relations,socialCooldown:this.socialCooldown,conflictCooldown:this.conflictCooldown,needStep:this.needStep,needsTimer:this.needsTimer};
+   if(this.tryEmployeeNeeds(simulationDt))return;
+   this.character.userData.state="idle_broken";this.character.userData.update(time);return;
+  }
+  if(!brokenDesk&&this.phase==="broken"){this.phase="working";this.timer=Math.min(this.timer,45+Math.random()*65);this.character.userData.state="sit";}
   if(this.stationHome&&this.phase==="working"){
    this.timer-=dt;
    if(this.stationHome.blocked?.())return;
    this.energy=Math.max(30,this.energy-dt*(this.coffeeBoost>0?.06:.16));
+   if(this.tryEmployeeNeeds(simulationDt))return;
    if(this.tryRestBreak(dt,simulationDt))return;
-   if(!simulationDt||this.timer>0)return;
-   this.timer=32+Math.random()*20;
-   const types=["coffee","watercooler","foodmachine"];
-   const scheduled=types[this.stationHome.step++%types.length];
-   const prioritized=this.thirst<36?"watercooler":this.hunger<40?"foodmachine":scheduled;
-   for(const type of new Set([prioritized,scheduled,...types])){
-    const service=this.getNeedMachineGroup?.(type);
-    if(!service)continue;
-    if(type==="coffee"?this.queueForCoffee(service):this.beginNeed(type))return;
-   }
    return;
   }
   this.character.userData.update(time);
   if(this.phase==="working"){const workerFatigue=1;this.energy=Math.max(0,this.energy-dt*(this.coffeeBoost>0?.025:.075)*workerFatigue);if(this.energy<=8){this.phase="resting";markOffice(this.object,"Zzz","sleep");this.timer=0;this.character.userData.state="sleep";this.object.employeeSim={...(this.object.employeeSim||{}),energy:this.energy};this.character.userData.update(time);return;}}
-  else if(this.phase==="resting"){this.energy=Math.min(100,this.energy+dt*.32);if(this.energy>=68){this.phase="working";this.timer=35+Math.random()*30;this.character.userData.state="sit";}else{if(simulationDt>0)this.object.employeeSim={energy:this.energy,hunger:this.hunger,thirst:this.thirst,mood:this.mood,stress:this.stress,social:this.social,relations:this.relations,socialCooldown:this.socialCooldown,conflictCooldown:this.conflictCooldown};this.character.userData.state="sleep";this.character.userData.update(time);return;}}
-  if(simulationDt>0&&!this.stationHome)this.object.employeeSim={energy:this.energy,hunger:this.hunger,thirst:this.thirst,mood:this.mood,stress:this.stress,social:this.social,relations:this.relations,socialCooldown:this.socialCooldown,conflictCooldown:this.conflictCooldown};
+  else if(this.phase==="resting"){this.energy=Math.min(100,this.energy+dt*.32);if(this.energy>=68){this.phase="working";this.timer=35+Math.random()*30;this.character.userData.state="sit";}else{if(simulationDt>0)this.object.employeeSim={energy:this.energy,hunger:this.hunger,thirst:this.thirst,mood:this.mood,stress:this.stress,social:this.social,relations:this.relations,socialCooldown:this.socialCooldown,conflictCooldown:this.conflictCooldown,needStep:this.needStep,needsTimer:this.needsTimer};this.character.userData.state="sleep";this.character.userData.update(time);return;}}
+  if(simulationDt>0&&!this.stationHome)this.object.employeeSim={energy:this.energy,hunger:this.hunger,thirst:this.thirst,mood:this.mood,stress:this.stress,social:this.social,relations:this.relations,socialCooldown:this.socialCooldown,conflictCooldown:this.conflictCooldown,needStep:this.needStep,needsTimer:this.needsTimer};
   this.timer-=dt;
   if(this.phase.startsWith("directorWake")){this.updateDirectorWake(dt);return;}
   if(this.phase==="working"){
    if(this.object.type==="ceo"&&simulationDt>0&&this.checkDirectorWake(simulationDt))return;
+   if(this.tryEmployeeNeeds(simulationDt))return;
    if(this.object.type==="desk"&&simulationDt>0){
     this.stationWait=(this.stationWait??(9+Math.random()*18))-simulationDt;
     if(this.stationWait<=0&&this.energy>30&&this.hunger>=38&&this.thirst>=34){
@@ -5481,15 +5518,13 @@ class OfficeCharacterController{
      if(this.socialStart(true))return;
     }
    }
-   if(this.thirst<34&&this.beginNeed("watercooler"))return;
-   if(this.hunger<38&&this.beginNeed("foodmachine"))return;
    if(this.tryRestBreak(dt,simulationDt))return;
    if(this.socialCooldown<=0){
     this.socialCooldown=28+Math.random()*35;
     if(this.timer>15&&this.energy>25&&Math.random()<.38&&this.socialStart())return;
    }
-   if(simulationDt>0&&this.stress>70&&this.conflictCooldown<=0&&Math.random()<simulationDt*.012){const conflictCandidates=nearby.filter(o=>o.type==="desk"&&Number(this.relations[String(o.id||employeeKey(o))]||0)<12);if(conflictCandidates.length){const rival=conflictCandidates[Math.floor(Math.random()*conflictCandidates.length)],rkey=String(rival.id||employeeKey(rival)),rctrl=threeOfficeControllers.get(rival);this.conflictCooldown=150+Math.random()*90;this.stress=Math.max(0,this.stress-12);this.mood=Math.max(0,this.mood-10);this.relations[rkey]=Math.max(-50,(Number(this.relations[rkey])||0)-8);if(rctrl){rctrl.relations[String(this.object.id||employeeKey(this.object))]=Math.max(-50,(Number(rctrl.relations[String(this.object.id||employeeKey(this.object))])||0)-8);rctrl.stress=Math.min(100,rctrl.stress+12);rctrl.mood=Math.max(0,rctrl.mood-10);rctrl.conflictCooldown=Math.max(rctrl.conflictCooldown,120);rctrl.object.employeeSim={...rctrl.object.employeeSim,stress:rctrl.stress,mood:rctrl.mood,relations:rctrl.relations,conflictCooldown:rctrl.conflictCooldown};}this.object.employeeSim={energy:this.energy,hunger:this.hunger,thirst:this.thirst,mood:this.mood,stress:this.stress,social:this.social,relations:this.relations,socialCooldown:this.socialCooldown,conflictCooldown:this.conflictCooldown};markOffice(this.object,"!","alert");markOffice(rival,"!","alert");}}
-   if(this.timer<=0){const coffee=this.getCoffeeMachineGroup?.();if(!this.queueForCoffee(coffee))this.timer=8+Math.random()*6;}
+   if(simulationDt>0&&this.stress>70&&this.conflictCooldown<=0&&Math.random()<simulationDt*.012){const conflictCandidates=nearby.filter(o=>o.type==="desk"&&Number(this.relations[String(o.id||employeeKey(o))]||0)<12);if(conflictCandidates.length){const rival=conflictCandidates[Math.floor(Math.random()*conflictCandidates.length)],rkey=String(rival.id||employeeKey(rival)),rctrl=threeOfficeControllers.get(rival);this.conflictCooldown=150+Math.random()*90;this.stress=Math.max(0,this.stress-12);this.mood=Math.max(0,this.mood-10);this.relations[rkey]=Math.max(-50,(Number(this.relations[rkey])||0)-8);if(rctrl){rctrl.relations[String(this.object.id||employeeKey(this.object))]=Math.max(-50,(Number(rctrl.relations[String(this.object.id||employeeKey(this.object))])||0)-8);rctrl.stress=Math.min(100,rctrl.stress+12);rctrl.mood=Math.max(0,rctrl.mood-10);rctrl.conflictCooldown=Math.max(rctrl.conflictCooldown,120);rctrl.object.employeeSim={...rctrl.object.employeeSim,stress:rctrl.stress,mood:rctrl.mood,relations:rctrl.relations,conflictCooldown:rctrl.conflictCooldown};}this.object.employeeSim={energy:this.energy,hunger:this.hunger,thirst:this.thirst,mood:this.mood,stress:this.stress,social:this.social,relations:this.relations,socialCooldown:this.socialCooldown,conflictCooldown:this.conflictCooldown,needStep:this.needStep,needsTimer:this.needsTimer};markOffice(this.object,"!","alert");markOffice(rival,"!","alert");}}
+
   }
   if(this._appliance){this._advanceAppliance(dt,simulationDt);return;}
   if(OfficeRest.POSES.has(this.phase)){this._advanceLounge(dt);return;}
@@ -6225,17 +6260,38 @@ const stationUniforms={
  trade_terminal:["trader",0x32aa72,1],invest_terminal:["portfolio_manager",0xc69b54,4],
  agency_studio:["producer",0xdc547d,3],agency_project:["creative",0x56b5ce,2],agency_contract_hub:["account",0x8879cd,4]
 };
+function officeBranchVisualAssignments(){
+ if(state.viewing)return [];
+ const built=new Set(buildingFloors.filter(f=>f.built!==false).map(f=>Number(f.id)));
+ const entries=companyPlacedEntries().filter(e=>built.has(Number(e.floorId))),used=new Map(),assignments=[];
+ const home=buildingFloors.find(f=>f.built!==false)?.id??activeFloorId;
+ for(const person of businessBranchStaff()){
+  const role=BUSINESS_BRANCH_STAFF_ROLES.find(r=>r.id===person.role);if(!role)continue;
+  const candidates=entries.filter(e=>e.object.type===role.objectType);
+  let assignment=null;
+  for(const e of candidates){
+   const slots=OfficeContacts.models[e.object.type]?.operators||agencyWorkplaceSeatSlots(e.object.type);
+   const taken=used.get(e.object)||new Set(),slot=slots.findIndex((_,i)=>!taken.has(i));
+   if(slot<0)continue;
+   taken.add(slot);used.set(e.object,taken);assignment={person,role,floorId:e.floorId,station:e.object,slot};break;
+  }
+  // An extra actual hire remains on the department's floor at a standing
+  // work stop, not invisible and not duplicated across every floor.
+  assignments.push(assignment||{person,role,floorId:candidates[0]?.floorId??home,station:null,slot:0});
+ }
+ return assignments;
+}
 function addBusinessBranchStaffModels(parent){
  threeBranchStaffModels=[];
- const hires=state.viewing?[]:[...businessBranchStaff()];
+ const assignments=officeBranchVisualAssignments();
  for(const group of [...parent.children]){
   const station=group.userData.object,type=station?.type,profile=stationUniforms[type];
   if(!profile||!group.visible)continue;
   const m=OfficeContacts.models[type],anchors=m.operators||agencyWorkplaceSeatSlots(type);
   anchors.forEach((a,i)=>{
    if(threeAgencyStaffModels.some(agent=>agent.station===station&&agent.stationSlot===i))return;
-   const index=hires.findIndex(h=>BUSINESS_BRANCH_STAFF_ROLES.some(r=>r.id===h.role&&r.objectType===type));
-   const person=index<0?{role:profile[0]}:hires.splice(index,1)[0];
+   const assignment=assignments.find(h=>h.station===station&&h.slot===i&&Number(h.floorId)===Number(activeFloorId));
+   const person=assignment?.person??{role:profile[0]};
    const role=BUSINESS_BRANCH_STAFF_ROLES.find(r=>r.id===person.role)||{id:person.role,name:type};
    const holder=new THREE.Group(),character=createOfficeCharacter({variantIndex:(profile[2]+i)%5});
    group.add(holder);holder.add(character);holder.position.set(a.x,a.y,a.z);holder.rotation.y=a.facing;
@@ -6245,6 +6301,25 @@ function addBusinessBranchStaffModels(parent){
    holder.userData.isWorker=true;
    threeBranchStaffModels.push({holder,character,person,role,station,slot:i,phase:i*1.7+station.x,seated:a.y>0});
   });
+ }
+ const roamers=assignments.filter(a=>!a.station&&Number(a.floorId)===Number(activeFloorId));
+ if(roamers.length){
+  const n=currentGridSize()*2,off=activeFloorWorldOffset(),rt=getOfficeNavRuntime();
+  const free=[],occupied=threeAgencyStaffModels.map(a=>a.holder.position);
+  for(let y=0;y<n;y++)for(let x=0;x<n;x++){
+   const p={x:x*.5+.25,z:y*.5+.25};
+   if(rt?.nav.isPointWalkableWorld(p.x+off,p.z+off,{furniturePad:.075,wallPad:.075}))free.push(p);
+  }
+  const center=currentGridSize()/2;free.sort((a,b)=>Math.hypot(a.x-center,a.z-center)-Math.hypot(b.x-center,b.z-center));
+  for(const [i,a] of roamers.entries()){
+   const cell=free.find(p=>occupied.every(q=>Math.hypot(q.x-p.x,q.z-p.z)>=.45));if(!cell)continue;occupied.push(cell);
+   const holder=new THREE.Group(),character=createOfficeCharacter({variantIndex:i%5});parent.add(holder);holder.add(character);
+   holder.position.set(cell.x,0,cell.z);holder.rotation.y=(i%4)*Math.PI/2;holder.userData.isWorker=true;
+   character.scale.setScalar(OFFICE_CHARACTER_BASE_SCALE);character.userData.setClothing?.({shirt:a.role.color,pants:0x202a3a,styleIndex:i%5});
+   character.userData.state=officeStaffWorkState(a.role.id);character.userData.role=a.role.id;
+   const station={id:a.person.id,type:"branch_roaming",x:cell.x,z:cell.z,y:cell.z};
+   threeBranchStaffModels.push({holder,character,person:a.person,role:a.role,station,slot:0,phase:i*1.7+cell.x,seated:false,roaming:true});
+  }
  }
 }
 function addAgencyStaffModels(parent){
@@ -6371,13 +6446,21 @@ function agencyStaffUpdate(agent,dt,time){
  const working=specialistCycle(agent,time,agent.docked||(!agent.target&&agent.wait>0));
  const taskPose=working?officeStaffWorkState(agent.role):"idle";
  if(officeStationActorOnBreak(agent.character))return;
- if(!agent.station&&!agent.target&&!officeStationBreakActors.has(agent.character)){
-  // A hired roamer can take a break from their current stop, without inventing a desk.
+ let rest=officeStationBreakActors.get(agent.character);
+ if(agent.docked){
+  // If a former roamer has now reached an assigned seat, retain their saved
+  // needs but replace the standing home with the actual workstation corridor.
+  if(rest?.stationHome?.roaming){rest.dispose();officeStationBreakActors.delete(agent.character);rest=null;}
+  agent.workTimer+=dt;agent.character.userData.state=agent.character.userData.contact.y>0?(working?"work_sit":"sit"):taskPose;agent.holder.rotation.y=agent.stationRotation??agent.baseRotation;agent.character.userData.update?.(time+agent.phase);
+  if(!rest)officeRegisterStationBreakActor(agent.character,agent.holder,agent.station,null,true,agent.person);return;
+ }
+ if(!agent.target&&!agent.dockPhase&&!rest){
+  // A hired roamer or temporarily undocked worker can take a break from a
+  // real safe stop, without inventing an occupied desk or chair corridor.
   const c=officeRegisterStationBreakActor(agent.character,agent.holder,
-   {id:agent.person?.id||agent._navActorId,type:"agency_roaming",x:agent.cell.x*.5,y:agent.cell.y*.5},()=>!!agent.target,true,agent.person);
+   {id:agent.person?.id||agent._navActorId,type:"agency_roaming",x:agent.holder.position.x,y:agent.holder.position.z},()=>!!agent.target||!!agent.dockPhase,true,agent.person);
   if(c)c.stationHome.roaming=true;
  }
- if(agent.docked){agent.workTimer+=dt;agent.character.userData.state=agent.character.userData.contact.y>0?(working?"work_sit":"sit"):taskPose;agent.holder.rotation.y=agent.stationRotation??agent.baseRotation;agent.character.userData.update?.(time+agent.phase);if(!officeStationBreakActors.has(agent.character))officeRegisterStationBreakActor(agent.character,agent.holder,agent.station,null,true,agent.person);return;}
  agent.character.userData.update?.(time+agent.phase);
  const safeDt=Math.max(.001,Math.min(.06,Number(dt)||.016));
  agent._softAgentPassTimer=Math.max(0,(agent._softAgentPassTimer||0)-safeDt);
@@ -6461,7 +6544,7 @@ function rebuildThreeScene(){
  threeOfficeControllers.forEach((c,o)=>{
   if(c._appliance||c._restSpot)c.forceDock();
   const worldPos=new THREE.Vector3();c.character?.getWorldPosition(worldPos);
-  const runtimeSnapshot={phase:c.phase,timer:c.timer,speed:c.speed,coffeeBoost:c.coffeeBoost,energy:c.energy,hunger:c.hunger,thirst:c.thirst,mood:c.mood,stress:c.stress,social:c.social,relations:{...c.relations},socialCooldown:c.socialCooldown,conflictCooldown:c.conflictCooldown,needType:c.needType,target:c.target?.clone(),state:c.character?.userData?.state,worldPos,rotationY:c.character?.rotation?.y||0,navPoints:c._navPoints?.map(p=>({...p})),navTarget:c._navTarget?{...c._navTarget}:null,navLastPos:c._navLastPos?{...c._navLastPos}:null,navStuck:c._navStuck,yieldPoint:c._yieldPoint?{...c._yieldPoint}:null,navGoalObject:c._navGoalObject||null,navGoalKind:c._navGoalKind||null,navAnchorObject:c._navAnchorObject||null,navAnchorLocal:c._navAnchorLocal?.clone()||null,navRetryCooldown:c._navRetryCooldown||0,stuckCheckPos:c._stuckCheckPos?{...c._stuckCheckPos}:null,stuckCheckTimer:c._stuckCheckTimer||0};employeeSnapshots.set(o,runtimeSnapshot);employeeRuntimeSnapshots.set(o,runtimeSnapshot);
+  const runtimeSnapshot={phase:c.phase,timer:c.timer,speed:c.speed,coffeeBoost:c.coffeeBoost,energy:c.energy,hunger:c.hunger,thirst:c.thirst,mood:c.mood,stress:c.stress,social:c.social,relations:{...c.relations},socialCooldown:c.socialCooldown,conflictCooldown:c.conflictCooldown,needStep:c.needStep,needsTimer:c.needsTimer,needType:c.needType,target:c.target?.clone(),state:c.character?.userData?.state,worldPos,rotationY:c.character?.rotation?.y||0,navPoints:c._navPoints?.map(p=>({...p})),navTarget:c._navTarget?{...c._navTarget}:null,navLastPos:c._navLastPos?{...c._navLastPos}:null,navStuck:c._navStuck,yieldPoint:c._yieldPoint?{...c._yieldPoint}:null,navGoalObject:c._navGoalObject||null,navGoalKind:c._navGoalKind||null,navAnchorObject:c._navAnchorObject||null,navAnchorLocal:c._navAnchorLocal?.clone()||null,navRetryCooldown:c._navRetryCooldown||0,stuckCheckPos:c._stuckCheckPos?{...c._stuckCheckPos}:null,stuckCheckTimer:c._stuckCheckTimer||0};employeeSnapshots.set(o,runtimeSnapshot);employeeRuntimeSnapshots.set(o,runtimeSnapshot);
  });
  threeOfficeControllers.clear();dev3dGameMixers.forEach(m=>m.stopAllAction());dev3dGameMixers.length=0;dev3dProceduralRigs.length=0;dev3dTypingControllers.length=0;const tier=currentFloorTier(),n=currentGridSize();if(officeRoomKey!==roomAppearanceKey())setThreeAtmosphere(tier,n);threeSceneSignature=getThreeSceneSignature();officeClearVisitorMesh();if(threeFurnitureGroup){threeRoot.remove(threeFurnitureGroup);disposeThreeTree(threeFurnitureGroup);}
  if(visitorSnapshot&&officeNpcRuntime.visitor)officeNpcRuntime.visitor.rebuildSnapshot=visitorSnapshot;
@@ -6480,10 +6563,10 @@ function rebuildThreeScene(){
  });
  floor.forEach(o=>{if(o.type!=="desk"&&o.type!=="ceo"&&o.type!=="security")return;const dg=threeFurnitureGroup.children.find(c=>c.userData.object===o),character=dg?.userData.character;if(dg&&character)threeOfficeControllers.set(o,new OfficeCharacterController({character,deskGroup:dg,scene:threeScene,getCoffeeMachineGroup:()=>threeFurnitureGroup?.children.find(c=>c.userData.object?.type==="coffee")||null,getNeedMachineGroup:type=>threeFurnitureGroup?.children.find(c=>c.userData.object?.type===type)||null}));});
  // Restore preserved controller state after the new meshes/controllers exist.
- threeOfficeControllers.forEach((c,o)=>{const snap=employeeSnapshots.get(o)||employeeRuntimeSnapshots.get(o);if(!snap)return;employeeRuntimeSnapshots.set(o,snap);c.phase=snap.phase;c.timer=snap.timer;c.speed=snap.speed;c.coffeeBoost=snap.coffeeBoost;c.energy=snap.energy??c.energy;c.hunger=snap.hunger;c.thirst=snap.thirst;c.mood=snap.mood;c.stress=snap.stress;c.social=snap.social;c.relations=snap.relations;c.socialCooldown=snap.socialCooldown;c.conflictCooldown=snap.conflictCooldown;c.needType=snap.needType;if(snap.target)c.target.copy(snap.target);c._navPoints=snap.navPoints;c._navTarget=snap.navTarget;c._navLastPos=snap.navLastPos;c._navStuck=snap.navStuck;c._yieldPoint=snap.yieldPoint;c._navGoalObject=snap.navGoalObject;c._navGoalKind=snap.navGoalKind;c._navAnchorObject=snap.navAnchorObject;c._navAnchorLocal=snap.navAnchorLocal;c._navAnchor=snap.navAnchorObject?threeFurnitureGroup?.children.find(g=>g.userData.object===snap.navAnchorObject)||null:null;c._navRetryCooldown=snap.navRetryCooldown;c._stuckCheckPos=snap.stuckCheckPos;c._stuckCheckTimer=snap.stuckCheckTimer;if(snap.state)c.character.userData.state=snap.state;
+ threeOfficeControllers.forEach((c,o)=>{const snap=employeeSnapshots.get(o)||employeeRuntimeSnapshots.get(o);if(!snap)return;employeeRuntimeSnapshots.set(o,snap);c.phase=snap.phase;c.timer=snap.timer;c.needStep=snap.needStep??c.needStep;c.needsTimer=snap.needsTimer??c.needsTimer;c.speed=snap.speed;c.coffeeBoost=snap.coffeeBoost;c.energy=snap.energy??c.energy;c.hunger=snap.hunger;c.thirst=snap.thirst;c.mood=snap.mood;c.stress=snap.stress;c.social=snap.social;c.relations=snap.relations;c.socialCooldown=snap.socialCooldown;c.conflictCooldown=snap.conflictCooldown;c.needType=snap.needType;if(snap.target)c.target.copy(snap.target);c._navPoints=snap.navPoints;c._navTarget=snap.navTarget;c._navLastPos=snap.navLastPos;c._navStuck=snap.navStuck;c._yieldPoint=snap.yieldPoint;c._navGoalObject=snap.navGoalObject;c._navGoalKind=snap.navGoalKind;c._navAnchorObject=snap.navAnchorObject;c._navAnchorLocal=snap.navAnchorLocal;c._navAnchor=snap.navAnchorObject?threeFurnitureGroup?.children.find(g=>g.userData.object===snap.navAnchorObject)||null:null;c._navRetryCooldown=snap.navRetryCooldown;c._stuckCheckPos=snap.stuckCheckPos;c._stuckCheckTimer=snap.stuckCheckTimer;if(snap.state)c.character.userData.state=snap.state;
   if(snap.phase!=="working"&&snap.phase!=="broken"&&snap.phase!=="resting"&&snap.worldPos){threeScene.add(c.character);c.character.position.copy(snap.worldPos);c.character.rotation.y=snap.rotationY;}
   else c.character.position.copy(c.deskGroup.userData.seatLocalPos||new THREE.Vector3());
-  c.object.employeeSim={energy:c.energy,hunger:c.hunger,thirst:c.thirst,mood:c.mood,stress:c.stress,social:c.social,relations:c.relations,socialCooldown:c.socialCooldown,conflictCooldown:c.conflictCooldown};
+  c.object.employeeSim={energy:c.energy,hunger:c.hunger,thirst:c.thirst,mood:c.mood,stress:c.stress,social:c.social,relations:c.relations,socialCooldown:c.socialCooldown,conflictCooldown:c.conflictCooldown,needStep:c.needStep,needsTimer:c.needsTimer};
  });
  if(activeFloorId)OfficeInterior.tint(threeFurnitureGroup,officeFinish());
  addAgencyStaffModels(threeFurnitureGroup);addBusinessBranchStaffModels(threeFurnitureGroup);officeStationBreaksRebuild();threeAnimatedSteam=[];threeDustMotes=[];threeFurnitureGroup?.traverse(o=>{if(o.userData.steam)threeAnimatedSteam.push(o);});threeFloorGroup?.traverse(o=>{if(o.userData.dustMote)threeDustMotes.push(o);});
@@ -8267,7 +8350,11 @@ const officeHospitality=(()=>{
  function applyPortfolio(r){
   const q=r?.portfolioIncome;
   if(!q||!Number.isFinite(q.total)||Math.abs(q.total)>1e6||typeof q.estimated!=="boolean")return;
-  ownerServiceIncome={total:q.total,estimated:q.estimated};
+  const clean=v=>v&&Number.isFinite(v.rate)&&Math.abs(v.rate)<=1e6&&Number.isFinite(v.observed)&&v.observed>=0&&typeof v.ready==="boolean"?{rate:v.rate,observed:v.observed,ready:v.ready}:null;
+  const cafe=clean(q.cafe),hotel=clean(q.hotel);
+  // Server reports observed hall profit, not an additional balance credit.
+  // Keep the server total even if an older server omitted a breakdown.
+  ownerServiceIncome={total:q.total,estimated:q.estimated,...(cafe&&hotel&&Math.abs(q.total-cafe.rate-hotel.rate)<1e-6?{cafe,hotel}:{})};
  }
  function status(k){
   return queued(async()=>{
@@ -8388,7 +8475,7 @@ const officeHospitality=(()=>{
    token="owner-hospitality-"+crypto.randomUUID();const hs={...history.state,ownerHospitalityToken:token,ownerHospitalityClosed:false};
    if(history.state?.ownerHospitalityToken)history.replaceState(hs,"");else history.pushState(hs,"");
    d.showModal();stopThreeRenderLoop();back.focus({preventScroll:true});
-   requestAnimationFrame(()=>requestAnimationFrame(()=>{if(!valid())return;f.src="./hospitality-pilot/index.html?place="+k+"&v=5#inside";d.append(f);loadTimer=setTimeout(()=>{if(valid()&&!helper){loading.classList.add("failed");message.textContent="Не удалось подключиться. Вернись в город и попробуй снова.";d.removeAttribute("aria-busy")}},18000)}));
+   requestAnimationFrame(()=>requestAnimationFrame(()=>{if(!valid())return;f.src="./hospitality-pilot/index.html?place="+k+"&v=6#inside";d.append(f);loadTimer=setTimeout(()=>{if(valid()&&!helper){loading.classList.add("failed");message.textContent="Не удалось подключиться. Вернись в город и попробуй снова.";d.removeAttribute("aria-busy")}},18000)}));
    return true;
   }catch(err){console.warn("Owner property entry not confirmed",err);if(dialog)void close();toast("Не удалось открыть недвижимость");return false}
   finally{opening=false}
@@ -9720,13 +9807,13 @@ function officeSheetWorkplaceEntry(o){
 function officeSheetActor(entry){
  const {o,ch,person,slot=0,kind}=entry;
  const sys=o?.type==="sysadmin"?sysadminControllers.get(o):null;
- const controller=(ch?officeStationBreakActors.get(ch):null)||(o?.type==="desk"?threeOfficeControllers.get(o):null)||sys?._restGuide;
+ const controller=(ch?officeStationBreakActors.get(ch):null)||threeOfficeControllers.get(o)||sys?._restGuide;
  const hired=person?.id&&(kind==="agency"||kind==="branch");
  const owner=hired?person:o;
  const key=hired?"worker":o?.type==="reception"?"reception:"+slot:o?.type==="meeting"?"meeting:"+slot:person?"operator:"+slot:"worker";
  const saved=OfficeRest.stationState(owner,key);
  // When a worker has not taken a break yet, use the same starting needs as the simulation.
- const sim=controller||{energy:100,mood:100,hunger:100,thirst:100,stress:0,...(o?.type==="desk"?o.employeeSim:saved)};
+ const sim=controller||{energy:100,mood:100,hunger:100,thirst:100,stress:0,...(["desk","ceo","security"].includes(o?.type)?(o.employeeSim??saved):saved)};
  const phase=sys&&sys.phase!=="staffBreak"?sys.phase:controller?.phase;
  const phaseLabel=({resting:"Восстанавливает силы",working:"Работает",broken:"Компьютер неисправен",to_coffee:"Идёт за кофе",drinking:"Перерыв · кофе",returning:"Возвращается на место",needTo:"Идёт за едой или водой",needPause:"Восстанавливает потребности",socialChat:"На перерыве",socialTo:"Идёт на перерыв",socialReturning:"Возвращается",needReturning:"Возвращается",toDesk:"Направляется к компьютеру",repair:"Ремонтирует оборудование",return:"Возвращается к рабочему месту",incidentToTarget:"Выезд на диагностику",incidentDiagnose:"Диагностирует неисправность",incidentRepair:"Устраняет неисправность"}[phase]||(o?"На рабочем месте":"В офисе"));
  return {controller,owner,sim,phaseLabel};
@@ -13164,7 +13251,7 @@ class SysadminRepairController{
   officeSyncCharacterScale(this.character,this.scene);
   this.character.position.y=0;
   Object.assign(this._seatFsm,{mode:approach?"STAND_UP":"WALKING",approachWorld:approach,phaseTimer:0});
-  this._standUpRoute=approach?.exit.slice()||null;
+  this._standUpRoute=approach?.exit?.slice()||null;
   this._allowOwnObjectPass=!!approach;
   this._stuckMonitor?.reset(this.character.position.x,this.character.position.z);
  }
@@ -13458,19 +13545,36 @@ class SysadminRepairController{
   this._stuckMonitor?.reset(this.character.position.x,this.character.position.z);
   return true;
  }
- _tryStaffBreak(dt,time){
-  if(state.viewing)return;
+ _tickRepairNeeds(dt){
+  this._repairNeedsElapsed=(this._repairNeedsElapsed||0)+dt;
+  this._repairDuty=(this._repairDuty||0)+dt;
+  if(this._repairNeedsElapsed<.2)return;
+  const t=this._repairNeedsElapsed;this._repairNeedsElapsed=0;
+  const guide=this._restGuide??(this._repairNeeds??={energy:100,hunger:100,thirst:100,mood:100,stress:0,social:0,...OfficeRest.stationState(this.ownDesk(),"worker")});
+  guide.hunger=Math.max(0,guide.hunger-t*.065);guide.thirst=Math.max(0,guide.thirst-t*.085);
+  guide.energy=Math.max(30,guide.energy-t*.16);
+  if(this._restGuide){guide.needsTimer-=t;guide.persistStationState();}
+  else OfficeRest.saveStationState(this.ownDesk(),"worker",guide);
+ }
+ _needsProtectedBreak(){
+  const needs=this._restGuide??this._repairNeeds??OfficeRest.stationState(this.ownDesk(),"worker");
+  return (this._repairDuty||0)>=90||Number(needs.thirst??100)<25||Number(needs.hunger??100)<25;
+ }
+ _tryStaffBreak(dt,time,protectedBreak=false){
+  if(state.viewing)return false;
   const guide=this._restGuide??(this._restGuide=officeRegisterStationBreakActor(this.character,this.deskGroup,this.ownDesk(),null,false));
-  if(!guide)return;
+  if(!guide)return false;
+  if(protectedBreak){guide.needsTimer=Math.min(guide.needsTimer,0);guide.tryEmployeeNeeds(.2);}
   guide.update(dt,time);
-  if(guide.phase!=="working"){this.phase="staffBreak";this._staffBreakCheck=0;}
+  if(guide.phase!=="working"){this.phase="staffBreak";this._staffBreakCheck=0;this._protectedStaffBreak=protectedBreak;return true;}
+  return false;
  }
  _updateStaffBreak(dt,time,incident){
   const guide=this._restGuide;if(!guide){this.phase="idle";return;}
   this._staffBreakCheck=(this._staffBreakCheck||0)-dt;
   const check=this._staffBreakCheck<=0;
   if(check)this._staffBreakCheck=.48;
-  const urgent=incident?.sysadminRepairRequested||check&&this.chooseBroken();
+  const urgent=incident?.sysadminRepairRequested||!this._protectedStaffBreak&&check&&this.chooseBroken();
   if(urgent&&guide.phase!=="returning"&&guide.phase!=="needReturning"&&guide.phase!=="loungeReturning"&&guide.phase!=="loungeExiting"){
    if(guide.phase==="loungeRest"||guide.phase==="loungeEntering"){
     // Exit the booth along its own corridor before handing back to repair navigation.
@@ -13482,11 +13586,12 @@ class SysadminRepairController{
   }
   guide.update(dt,time);
   this._allowOwnObjectPass=!!guide._allowOwnObjectPass;
-  if(guide.phase==="working"){this.phase="idle";this._allowOwnObjectPass=false;guide.timer=Math.max(guide.timer,35);}
+  if(guide.phase==="working"){this.phase="idle";this._allowOwnObjectPass=false;this._protectedStaffBreak=false;this._repairDuty=0;guide.timer=Math.max(guide.timer,35);}
  }
  update(dt,time){if(!this.character?.parent||!this.deskGroup?.parent)return;this.character.userData.update?.(time);
   const activeIncident=!state.viewing?state.officeIncidents?.active:null;
   if(this.phase==="staffBreak"){this._updateStaffBreak(dt,time,activeIncident);return;}
+  if(!state.viewing&&this.phase!=="idle")this._tickRepairNeeds(dt);
   if(this.phase==="incidentToTarget"||this.phase==="incidentDiagnose"||this.phase==="incidentRepair"){
    const incidentGroup=this.incidentTargetObject?threeFurnitureGroup?.children.find(g=>g.userData?.object===this.incidentTargetObject):null;
    if(activeIncident!==this.incidentTask||!this.incidentTargetObject||!currentLayout().includes(this.incidentTargetObject)||!incidentGroup){
@@ -13518,7 +13623,7 @@ class SysadminRepairController{
    this.phase="idle";
   }
   if(this.phase!=="return")this._walkCheckpoint=null;
-  const broken=this.chooseBroken();if(activeIncident?.sysadminRepairRequested&&(this.phase==="return"||this.phase==="idle")&&this.startIncidentVisit(activeIncident,"repair"))return;if(this.phase==="idle"){const incident=activeIncident;if(incident?.staffSupport==="sysadmin"&&this.startIncidentVisit(incident,incident.sysadminRepairRequested?"repair":"diagnose"))return;if(broken){if(this.startRepair(broken))return;return;}if(this.character.parent!==this.deskGroup||this.character.userData.state!=="sit")this.dockAtSeat();this._tryStaffBreak(dt,time);return;}if(this.phase==="toDesk"){if(!this.route.length){this.retryTimer+=dt;if(this.retryTimer>=.45&&this.routeFailures<5){this.retryTimer=0;this.routeTo(this.target,this.targetDesk?[this.targetDesk]:[]);}if(this.routeFailures>=5){if(this.targetDesk)this.failedDeskUntil.set(sysadminDeskKey(this.targetDesk),Date.now()+8000);this.targetDesk=null;this.returnToSeat();return;}}if(!this.targetDesk||!currentLayout().includes(this.targetDesk)||!sysadminIsBroken(this.targetDesk)){this.targetDesk=null;this.returnToSeat();return;}if(this.move(dt)){const wp=this.character.position,dg=threeFurnitureGroup?.children.find(g=>g.userData.object===this.targetDesk),deskWorld=dg?.getWorldPosition(new THREE.Vector3()),deskLocal=deskWorld?this.worldToSceneTarget(new THREE.Vector3(deskWorld.x,0,deskWorld.z)):null;if(!deskWorld||!deskLocal||Math.hypot(wp.x-this.target.x,wp.z-this.target.z)>.32||!sysadminHasRepairLineOfSight({x:wp.x,z:wp.z},deskLocal)){this.failedDeskUntil.set(sysadminDeskKey(this.targetDesk),Date.now()+12000);this.targetDesk=null;this.returnToSeat();return;}this.character.userData.state="repair";this.character.userData.setRepairingTool?.(true);this.timer=this._repairRemainingAfterRepath??this.careerWorkDuration(SYSADMIN_WORK_SECONDS.repair);this._repairRemainingAfterRepath=null;this.phase="repair";}else if(this.routeFailures>4||this.progressTimer>4.5){this.failedDeskUntil.set(sysadminDeskKey(this.targetDesk),Date.now()+8000);this.targetDesk=null;this.returnToSeat();}return;}if(this.phase==="repair"){const dg=threeFurnitureGroup?.children.find(g=>g.userData.object===this.targetDesk),dw=dg?.getWorldPosition(new THREE.Vector3()),dl=dw?this.worldToSceneTarget(new THREE.Vector3(dw.x,0,dw.z)):null;if(dl){const faceX=dl.x-this.character.position.x,faceZ=dl.z-this.character.position.z;if(Math.hypot(faceX,faceZ)>.001){const desired=Math.atan2(faceX,faceZ),delta=Math.atan2(Math.sin(desired-this.character.rotation.y),Math.cos(desired-this.character.rotation.y));this.character.rotation.y+=delta*Math.min(1,Math.max(0,dt)*9);}}if(!this.targetDesk||!currentLayout().includes(this.targetDesk)||!sysadminIsBroken(this.targetDesk)||!dl||Math.hypot(this.character.position.x-this.target.x,this.character.position.z-this.target.z)>.32||!sysadminHasRepairLineOfSight({x:this.character.position.x,z:this.character.position.z},dl)){this.character.userData.setRepairingTool?.(false);this.targetDesk=null;const n=this.chooseBroken();if(n&&this.startRepair(n))return;this.returnToSeat();return;}this.timer-=dt;if(this.timer<=0){sysadminSetBroken(this.targetDesk,false);sysadminNotify("КОМПЬЮТЕР ВОССТАНОВЛЕН · Сисадмин завершил ремонт.",true);this.character.userData.setRepairingTool?.(false);this.targetDesk=null;const next=this.chooseBroken();if(next&&this.startRepair(next))return;this.returnToSeat();}return;}if(this.phase==="return"){
+  const broken=this.chooseBroken();if(activeIncident?.sysadminRepairRequested&&(this.phase==="return"||this.phase==="idle")&&this.startIncidentVisit(activeIncident,"repair"))return;if(this.phase==="idle"){const incident=activeIncident;if(incident?.staffSupport==="sysadmin"&&this.startIncidentVisit(incident,incident.sysadminRepairRequested?"repair":"diagnose"))return;if(this.character.parent!==this.deskGroup||this.character.userData.state!=="sit")this.dockAtSeat();if(this._needsProtectedBreak()&&this._tryStaffBreak(dt,time,true))return;if(broken){if(this.startRepair(broken))return;return;}this._tryStaffBreak(dt,time);return;}if(this.phase==="toDesk"){if(!this.route.length){this.retryTimer+=dt;if(this.retryTimer>=.45&&this.routeFailures<5){this.retryTimer=0;this.routeTo(this.target,this.targetDesk?[this.targetDesk]:[]);}if(this.routeFailures>=5){if(this.targetDesk)this.failedDeskUntil.set(sysadminDeskKey(this.targetDesk),Date.now()+8000);this.targetDesk=null;this.returnToSeat();return;}}if(!this.targetDesk||!currentLayout().includes(this.targetDesk)||!sysadminIsBroken(this.targetDesk)){this.targetDesk=null;this.returnToSeat();return;}if(this.move(dt)){const wp=this.character.position,dg=threeFurnitureGroup?.children.find(g=>g.userData.object===this.targetDesk),deskWorld=dg?.getWorldPosition(new THREE.Vector3()),deskLocal=deskWorld?this.worldToSceneTarget(new THREE.Vector3(deskWorld.x,0,deskWorld.z)):null;if(!deskWorld||!deskLocal||Math.hypot(wp.x-this.target.x,wp.z-this.target.z)>.32||!sysadminHasRepairLineOfSight({x:wp.x,z:wp.z},deskLocal)){this.failedDeskUntil.set(sysadminDeskKey(this.targetDesk),Date.now()+12000);this.targetDesk=null;this.returnToSeat();return;}this.character.userData.state="repair";this.character.userData.setRepairingTool?.(true);this.timer=this._repairRemainingAfterRepath??this.careerWorkDuration(SYSADMIN_WORK_SECONDS.repair);this._repairRemainingAfterRepath=null;this.phase="repair";}else if(this.routeFailures>4||this.progressTimer>4.5){this.failedDeskUntil.set(sysadminDeskKey(this.targetDesk),Date.now()+8000);this.targetDesk=null;this.returnToSeat();}return;}if(this.phase==="repair"){const dg=threeFurnitureGroup?.children.find(g=>g.userData.object===this.targetDesk),dw=dg?.getWorldPosition(new THREE.Vector3()),dl=dw?this.worldToSceneTarget(new THREE.Vector3(dw.x,0,dw.z)):null;if(dl){const faceX=dl.x-this.character.position.x,faceZ=dl.z-this.character.position.z;if(Math.hypot(faceX,faceZ)>.001){const desired=Math.atan2(faceX,faceZ),delta=Math.atan2(Math.sin(desired-this.character.rotation.y),Math.cos(desired-this.character.rotation.y));this.character.rotation.y+=delta*Math.min(1,Math.max(0,dt)*9);}}if(!this.targetDesk||!currentLayout().includes(this.targetDesk)||!sysadminIsBroken(this.targetDesk)||!dl||Math.hypot(this.character.position.x-this.target.x,this.character.position.z-this.target.z)>.32||!sysadminHasRepairLineOfSight({x:this.character.position.x,z:this.character.position.z},dl)){this.character.userData.setRepairingTool?.(false);this.targetDesk=null;const n=this.chooseBroken();if(n&&this.startRepair(n))return;this.returnToSeat();return;}this.timer-=dt;if(this.timer<=0){sysadminSetBroken(this.targetDesk,false);sysadminNotify("КОМПЬЮТЕР ВОССТАНОВЛЕН · Сисадмин завершил ремонт.",true);this.character.userData.setRepairingTool?.(false);this.targetDesk=null;const next=this.chooseBroken();if(next&&!this._needsProtectedBreak()&&this.startRepair(next))return;this.returnToSeat();}return;}if(this.phase==="return"){
    if(officeWalkTimedOut(this,"repair-return",dt,12)){this.dockAtSeat();return;}
    if(this._seatFsm.mode==="RETURN_APPROACH"&&!this.route.length){this.retryTimer+=dt;if(this.retryTimer>=.5)this.returnToSeat();}
    if(this.move(dt))this.dockAtSeat();return;
@@ -13559,7 +13664,7 @@ rebuildThreeScene=function(){
 
  // Construction refreshes may rebuild furniture meshes, but character rigs/controllers survive.
  const _preserveRebuild=rebuildThreeScene;
- function officeClampXZ(p,pad=.3){
+ function officeClampXZ(p,pad=.12){
   const n=currentGridSize(),offset=activeFloorWorldOffset(),min=offset+pad,max=offset+n-pad;
   p.x=Math.max(min,Math.min(max,p.x));p.z=Math.max(min,Math.min(max,p.z));
   return p;
@@ -13567,7 +13672,7 @@ rebuildThreeScene=function(){
  function captureController(c){
   const ch=c.character;if(!ch)return null;
   const wp=ch.getWorldPosition(new THREE.Vector3()),wr=ch.getWorldQuaternion(new THREE.Quaternion());
-  return {ch,wp,wr,lastEncourageAt:c.lastEncourageAt,queuedObject:c.queuedCoffee?.userData.object,state:ch.userData.state,phase:c.phase,timer:c.timer,speed:c.speed,coffeeBoost:c.coffeeBoost,energy:c.energy,hunger:c.hunger,thirst:c.thirst,mood:c.mood,stress:c.stress,social:c.social,relations:{...(c.relations||{})},socialCooldown:c.socialCooldown,conflictCooldown:c.conflictCooldown,needType:c.needType,target:c.target?.clone(),navTarget:c._navTarget?{...c._navTarget}:null,navPoints:c._navPoints?.map(p=>({...p})),navLastPos:c._navLastPos?{...c._navLastPos}:null,navStuck:c._navStuck,yieldPoint:c._yieldPoint?{...c._yieldPoint}:null,softPassTimer:c._softPassTimer,stuckCheckPos:c._stuckCheckPos?{...c._stuckCheckPos}:null,stuckCheckTimer:c._stuckCheckTimer};
+  return {ch,wp,wr,lastEncourageAt:c.lastEncourageAt,queuedObject:c.queuedCoffee?.userData.object,state:ch.userData.state,phase:c.phase,timer:c.timer,speed:c.speed,coffeeBoost:c.coffeeBoost,energy:c.energy,hunger:c.hunger,thirst:c.thirst,mood:c.mood,stress:c.stress,social:c.social,relations:{...(c.relations||{})},socialCooldown:c.socialCooldown,conflictCooldown:c.conflictCooldown,needStep:c.needStep,needsTimer:c.needsTimer,needType:c.needType,target:c.target?.clone(),navTarget:c._navTarget?{...c._navTarget}:null,navPoints:c._navPoints?.map(p=>({...p})),navLastPos:c._navLastPos?{...c._navLastPos}:null,navStuck:c._navStuck,yieldPoint:c._yieldPoint?{...c._yieldPoint}:null,softPassTimer:c._softPassTimer,stuckCheckPos:c._stuckCheckPos?{...c._stuckCheckPos}:null,stuckCheckTimer:c._stuckCheckTimer};
  }
  const officePreserveWrapper=function(){
   const activeObjects=new Set(currentLayout());
@@ -13603,7 +13708,7 @@ rebuildThreeScene=function(){
     }
     snap.ch.position.copy(snap.wp);snap.ch.quaternion.copy(snap.wr);
    }
-   c.character=snap.ch;c.phase=snap.phase;c.timer=snap.timer;c.speed=snap.speed;c.coffeeBoost=snap.coffeeBoost;c.energy=snap.energy??c.energy;c.hunger=snap.hunger;c.thirst=snap.thirst;c.mood=snap.mood;c.stress=snap.stress;c.social=snap.social;c.relations=snap.relations;c.socialCooldown=snap.socialCooldown;c.conflictCooldown=snap.conflictCooldown;c.needType=snap.needType;
+   c.character=snap.ch;c.phase=snap.phase;c.timer=snap.timer;c.needStep=snap.needStep??c.needStep;c.needsTimer=snap.needsTimer??c.needsTimer;c.speed=snap.speed;c.coffeeBoost=snap.coffeeBoost;c.energy=snap.energy??c.energy;c.hunger=snap.hunger;c.thirst=snap.thirst;c.mood=snap.mood;c.stress=snap.stress;c.social=snap.social;c.relations=snap.relations;c.socialCooldown=snap.socialCooldown;c.conflictCooldown=snap.conflictCooldown;c.needType=snap.needType;
    if(snap.target)c.target.copy(snap.target);
    c.deskGroup.userData.character=snap.ch;snap.ch.userData.chair=c.deskGroup.userData.chair;
    if(c.deskGroup.userData.worker===newCh)c.deskGroup.userData.worker=snap.ch;
@@ -13614,7 +13719,7 @@ rebuildThreeScene=function(){
    if(c._navAnchorObject&&!activeObjects.has(c._navAnchorObject))c.startReturn();
    c._navTarget=null;c._navPoints=null;c._navLastPos=null;c._navStuck=0;c._yieldPoint=null;c._softAgentPassTimer=0;c._stuckCheckPos={x:c.character.position.x,z:c.character.position.z};c._stuckCheckTimer=0;
    c._stuckMonitor?.reset(c.character.position.x,c.character.position.z);
-   c.object.employeeSim={energy:c.energy,hunger:c.hunger,thirst:c.thirst,mood:c.mood,stress:c.stress,social:c.social,relations:c.relations,socialCooldown:c.socialCooldown,conflictCooldown:c.conflictCooldown};
+   c.object.employeeSim={energy:c.energy,hunger:c.hunger,thirst:c.thirst,mood:c.mood,stress:c.stress,social:c.social,relations:c.relations,socialCooldown:c.socialCooldown,conflictCooldown:c.conflictCooldown,needStep:c.needStep,needsTimer:c.needsTimer};
   });
   sysadmins.forEach((snap,o)=>{
    const c=sysadminControllers.get(o),dg=threeFurnitureGroup?.children.find(g=>g.userData.object===o);if(!c||!snap?.ch||!dg){disposeThreeTree(snap?.ch);if(snap?.incidentTask?.sysadminRepairRequested)officeIncidentSysadminRepairFailed(snap.incidentTask);return;}
@@ -13664,7 +13769,7 @@ rebuildThreeScene=function(){
  const _employeeUpdate=OfficeCharacterController.prototype.update;
  OfficeCharacterController.prototype.update=function(dt,time){_employeeUpdate.call(this,dt,time);if(this.character?.parent===threeScene)officeClampXZ(this.character.position);};
  const _sysUpdate=SysadminRepairController.prototype.update;
- SysadminRepairController.prototype.update=function(dt,time){_sysUpdate.call(this,dt,time);if(this.character?.parent&&this.phase!=="idle")officeClampXZ(this.character.position);};
+ SysadminRepairController.prototype.update=function(dt,time){_sysUpdate.call(this,dt,time);if(this.character?.parent===threeScene&&this.phase!=="idle")officeClampXZ(this.character.position);};
 
 // Tower interaction controller shares the application IIFE so it can access the private 3D scene state.
 function endgameResetCompany(startAt="floor1",capital=2500){
