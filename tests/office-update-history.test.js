@@ -24,23 +24,23 @@ function fixture({language="ru",storage=new Map(),signed=true,failShow=false,fai
 }
 const flatten=e=>[e.textContent,...e.children.flatMap(flatten)].join(" ");
 test("visible main menu button opens a data-driven real-art feed, clears only verified account unread on successful display, CTA navigates to city property",()=>{
- const f=fixture();A.equal(f.btn.hidden,false);A.equal(f.badge.textContent,"3");A.deepEqual([...f.storage],[]);
+ const f=fixture();A.equal(f.btn.hidden,false);A.equal(f.badge.textContent,"4");A.deepEqual([...f.storage],[]);
  A.equal(f.click(),true);A.ok(f.shown);A.equal(f.shown.lang,"ru");A.equal(f.badge.hidden,true);
- const text=flatten(f.shown);for(const t of ["Что нового","Кафе и отель: новый интерьер","Казино «Атлас»","Плавнее и удобнее","22.12.2026","ПОСЛЕДНЕЕ"])A.ok(text.includes(t),t);
- const images=f.nodes.filter(n=>n.tagName==="img");A.equal(images.length,4);for(const image of images){A.ok(fs.existsSync(path.join(__dirname,"..",new URL(image.src).pathname)));A.ok(image.alt);}
- A.equal(JSON.parse(f.storage.get("office_release_history_v1:123")).length,3);
+ const text=flatten(f.shown);for(const t of ["Что нового","Кафе и отель: новый интерьер","Казино «Атлас»","Плавнее и удобнее","22.12.2026","23.12.2026","Битва небоскрёбов: новая арена","ПОСЛЕДНЕЕ"])A.ok(text.includes(t),t);
+ const images=f.nodes.filter(n=>n.tagName==="img");A.equal(images.length,5);for(const image of images){A.ok(fs.existsSync(path.join(__dirname,"..",new URL(image.src).pathname)));A.ok(image.alt);}
+ A.equal(JSON.parse(f.storage.get("office_release_history_v1:123")).length,4);
  const route=f.nodes.find(n=>n.className==="update-history-cta"&&n.textContent.includes("Атлас"));route.onclick();A.equal(f.shown,null);A.deepEqual(f.logs,["city","casino"]);A.equal(f.doc.activeElement,f.btn);
 });
 test("local unread is per verified account, survives reload and is not written for unverified visitors",()=>{
  const storage=new Map(),first=fixture({storage});first.click();first.handle.close();
- const same=fixture({storage});A.equal(same.badge.hidden,true);same.c.playerId="456";same.tick();A.equal(same.badge.textContent,"3");same.click();A.equal(JSON.parse(storage.get("office_release_history_v1:456")).length,3);
+ const same=fixture({storage});A.equal(same.badge.hidden,true);same.c.playerId="456";same.tick();A.equal(same.badge.textContent,"4");same.click();A.equal(JSON.parse(storage.get("office_release_history_v1:456")).length,4);
  same.c.playerId="789";same.c.cloudReady=false;same.tick();A.equal(same.shown,null);A.equal(same.badge.hidden,true);
  const unsigned=fixture({signed:false,storage});A.equal(unsigned.badge.hidden,true);A.ok(unsigned.click());A.equal(storage.size,2);
 });
 test("new release unread count is derived from immutable IDs; language update translates menu and cards",()=>{
- const storage=new Map([["office_release_history_v1:123",JSON.stringify(["20261222-atlas","20261222-office-polish","unknown-past-release"])]]);
+ const storage=new Map([["office_release_history_v1:123",JSON.stringify(["20261222-atlas","20261222-office-polish","20261222-hospitality-v2","unknown-past-release"])]]);
  const f=fixture({storage});A.equal(f.badge.textContent,"1");f.language("uk");A.match(f.btn.attributes["aria-label"],/Оновлення: 1/);f.click();A.equal(f.shown.lang,"uk");
- const text=flatten(f.shown);for(const t of ["Що нового","Кафе й готель: новий інтер’єр","Плавніше й зручніше","ОСТАННЄ","Відкрити нерухомість"])A.ok(text.includes(t),t);
+ const text=flatten(f.shown);for(const t of ["Що нового","Битва хмарочосів: нова арена","Кафе й готель: новий інтер’єр","Плавніше й зручніше","ОСТАННЄ","Відкрити нерухомість"])A.ok(text.includes(t),t);
  f.shown.handlers.cancel({preventDefault(){}});A.equal(f.shown,null);A.equal(f.badge.hidden,true);
 });
 test("busy/startup/offline/modal/tutorial/city guards prevent overlap and don't clear unread; failed show and local storage failure are safe",()=>{
@@ -53,7 +53,7 @@ test("busy/startup/offline/modal/tutorial/city guards prevent overlap and don't 
   ()=>{const d=f.doc.createElement("dialog");d.showModal();return()=>d.close()},
   ()=>{f.c.officeHospitality.isOpen=()=>true;return()=>f.c.officeHospitality.isOpen=()=>false}
  ];
- for(const change of blocked){const reset=change();A.equal(f.click(),false);A.equal(f.storage.size,0);reset();f.tick();A.equal(f.badge.textContent,"3");}
+ for(const change of blocked){const reset=change();A.equal(f.click(),false);A.equal(f.storage.size,0);reset();f.tick();A.equal(f.badge.textContent,"4");}
  A.equal(f.storage.size,0);
  const fail=fixture({failShow:true});A.equal(fail.click(),false);A.equal(fail.storage.size,0);
  const local=fixture({failStorage:true});A.ok(local.click());local.handle.close();A.equal(local.badge.hidden,true);
