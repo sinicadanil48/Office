@@ -1,5 +1,5 @@
-import {capacity,decor,cafeEquipment,businessMastery,trainingStatus,hotelLobby,roomUpgradeLevel} from './engine.mjs?v=41';
-import {diagnosticView} from './diagnostics.mjs?v=41';
+import {capacity,decor,cafeEquipment,businessMastery,trainingStatus,hotelLobby,roomUpgradeLevel} from './engine.mjs?v=43';
+import {diagnosticView} from './diagnostics.mjs?v=43';
 // A single actionable suggestion; not a new progression requirement or an
 // automatic command. Its evidence is observed service or actual goal state.
 const roles={barista:0,cook:1,waiter:2,reception:0,cleaning:1,maid:1,porter:2};

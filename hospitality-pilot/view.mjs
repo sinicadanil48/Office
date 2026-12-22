@@ -1,12 +1,12 @@
-import {hallThemeId} from "./hall-themes.mjs?v=41";
-import {makeRenderer} from "./render.mjs?v=41"
+import {hallThemeId} from "./hall-themes.mjs?v=43";
+import {makeRenderer} from "./render.mjs?v=43"
 import * as T from './three.module.js'
-import {dish,mealAction,tray as breakfastTray} from "./food.mjs?v=41"
+import {dish,mealAction,tray as breakfastTray} from "./food.mjs?v=43"
 import {free} from './atelier.mjs'
-import {createAtlasFigure} from './actors.mjs?v=41'
-import {city,room,furniture,suitcase,service,guestAmenities,cafeAppliance,hotelFitting,hotelLobbySeat,wallDecor,tableReservationSign} from './models.mjs?v=42'
-import {gestures} from './gestures.mjs?v=41'
-import {spot,equipmentSpot,cafeEquipment,roomFittings,cleanPhase,hotelLobby,lobbySpot,hotelLobbyCatalog,readyPlates,decor,decorSpot} from './engine.mjs?v=41'
+import {createAtlasFigure} from './actors.mjs?v=43'
+import {city,room,furniture,suitcase,service,guestAmenities,cafeAppliance,hotelFitting,hotelLobbySeat,wallDecor,tableReservationSign} from './models.mjs?v=43'
+import {gestures} from './gestures.mjs?v=43'
+import {spot,equipmentSpot,cafeEquipment,roomFittings,cleanPhase,hotelLobby,lobbySpot,hotelLobbyCatalog,readyPlates,decor,decorSpot} from './engine.mjs?v=43'
 export function sleepPosition(x,z,i,ground,sleep,side=0){
  const [cx,cz]=spot(i)
  return [x+(cx+.26+side-x)*sleep,ground+(1.02-ground)*sleep,z+(cz+.73-z)*sleep]

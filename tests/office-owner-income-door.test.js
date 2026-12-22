@@ -1,7 +1,7 @@
 const test=require('node:test'),A=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm'),path=require('node:path');
 test('Owner combined HUD income includes Atlas once and never changes other players or guest views',()=>{
  const s=fs.readFileSync(path.join(__dirname,'../index.html'),'utf8'),i=s.indexOf('function ownerCombinedRate('),j=s.indexOf('function ownerWalletSnapshot',i);
- const c={isDevTelegramUser:true,state:{viewing:false},atlasPassiveEnabled:true,atlasProtocol:true,atlasState:{purchasedAt:1,hall:{}},ownerStationModule:{stationIncome:()=>({rate:145})}};
+ const c={isDevTelegramUser:true,state:{viewing:false},atlasPassiveEnabled:true,atlasProtocol:true,atlasState:{purchasedAt:1,hall:{}},ownerStationModule:{stationIncome:()=>({rate:145})},ownerServiceIncome:{total:0,estimated:false}};
  vm.createContext(c);vm.runInContext(s.slice(i,j)+';globalThis.fn=ownerCombinedRate',c);
  A.equal(c.fn(180),325);c.atlasPassiveEnabled=false;A.equal(c.fn(180),180);c.atlasPassiveEnabled=true;c.isDevTelegramUser=false;A.equal(c.fn(180),180);c.isDevTelegramUser=true;c.state.viewing=true;A.equal(c.fn(180),180);
 });
