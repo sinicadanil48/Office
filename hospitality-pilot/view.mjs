@@ -4,9 +4,14 @@ import * as T from './three.module.js'
 import {dish,mealAction,tray as breakfastTray} from "./food.mjs?v=43"
 import {free} from './atelier.mjs'
 import {createAtlasFigure} from './actors.mjs?v=43'
+import {actorBatches} from './actor-batches.mjs?v=1'
 import {city,room,furniture,suitcase,service,guestAmenities,cafeAppliance,hotelFitting,hotelLobbySeat,wallDecor,tableReservationSign} from './models.mjs?v=43'
 import {gestures} from './gestures.mjs?v=43'
 import {spot,equipmentSpot,cafeEquipment,roomFittings,cleanPhase,hotelLobby,lobbySpot,hotelLobbyCatalog,readyPlates,decor,decorSpot} from './engine.mjs?v=43'
+// Fixed local transforms need not rebuild their matrix on every Three render.
+// Moving parts (doors, animated dishes, and actor rigs) keep the normal path.
+function lockLocal(node){node.updateMatrix();node.matrixAutoUpdate=false;return node}
+function lockTree(node,animated=null){node.traverse(n=>{if(n!==animated)lockLocal(n)});return node}
 export function sleepPosition(x,z,i,ground,sleep,side=0){
  const [cx,cz]=spot(i)
  return [x+(cx+.26+side-x)*sleep,ground+(1.02-ground)*sleep,z+(cz+.73-z)*sleep]
@@ -16,7 +21,10 @@ export function view(canvas,pick,shared=false,embedded=false){
  renderer.outputColorSpace=T.SRGBColorSpace
  const camera=new T.OrthographicCamera(-10,10,10,-10,.05,160),scene=new T.Scene(),town=embedded?new T.Group():city(shared)
  const pointer=new T.Vector3(),actors=new Map(),props=new Map(),machines=new Map(),lobbyProps=new Map(),decorProps=new Map(),ray=new T.Raycaster()
- scene.add(town)
+ scene.add(lockTree(town));lockLocal(scene)
+ const canInstance=!renderer.software&&(renderer.capabilities?.isWebGL2||renderer.extensions?.has('ANGLE_instanced_arrays'));
+ const bodies=canInstance?actorBatches(T,scene):null;if(bodies){scene.matrixWorldAutoUpdate=false;ray.layers.enable(1)}
+ let cameraW=0,cameraH=0,cameraZoom=0,cameraTx=0,cameraTy=0,cameraX=NaN,cameraY=NaN,cameraSpan=NaN
  let hall,b,empty,label,plateGroup,plateKey="",previewAt,previewType,ghost,ox=0,oy=0,oz=0,target=0,cityAll=false,wide=0,high=0,paused=false,dirty=true,dead=false
  function resize(){
   let w=canvas.clientWidth,h=canvas.clientHeight
@@ -33,23 +41,25 @@ export function view(canvas,pick,shared=false,embedded=false){
   if(ghost){hall?.remove(ghost);free(ghost);ghost=null}
   previewAt=i;previewType=t;dirty=true
   if(i!=null&&b){
-   const [x,z]=spot(i);ghost=furniture(b.h,t);ghost.position.set(x,.06,z)
+   const [x,z]=spot(i);ghost=furniture(b.h,t);ghost.position.set(x,.06,z);lockTree(ghost)
    ghost.traverse(m=>{if(m.material){m.material.color.setHex(0x99ffd5);m.material.opacity=.82;m.material.transparent=true}})
    hall.add(ghost)
   }
  }
  function open(data,title){
-  plan(null);if(hall){scene.remove(hall);free(hall);actors.clear();props.clear();machines.clear();lobbyProps.clear();decorProps.clear();hall=null}
+  plan(null);if(hall){bodies?.clear();scene.remove(hall);free(hall);actors.clear();props.clear();machines.clear();lobbyProps.clear();decorProps.clear();hall=null}
   reset();b=data;town.visible=!data
-  if(data){label=title;empty=!b.rooms.some(Boolean);hall=room(b.h,title,hallThemeId(b));plateGroup=new T.Group();plateKey="";hall.add(plateGroup);scene.add(hall)}
+  if(data){label=title;empty=!b.rooms.some(Boolean);hall=room(b.h,title,hallThemeId(b));lockTree(hall,hall.userData.entrance);plateGroup=lockLocal(new T.Group());plateKey="";hall.add(plateGroup);scene.add(hall)}
   else ox=target
  }
  function cameraSetup(){
   let w=wide,h=high,{zoom,tx,ty}=control.pose()
   let span=b?Math.max(17.6,15*w/h)/zoom:cityAll?Math.max(shared?42:28,(shared?29:19)*w/h):Math.max(target?13.4:10.6,(target?18:12.8)*w/h)
+  let x=b?0:ox,z=0,y=b?.9:oy-(h>w&&!cityAll?span*.109:0)
+  if(cameraW===w&&cameraH===h&&cameraZoom===zoom&&cameraTx===tx&&cameraTy===ty&&cameraX===x&&cameraY===y&&cameraSpan===span&&camera.userData.inside===!!b)return
+  cameraW=w;cameraH=h;cameraZoom=zoom;cameraTx=tx;cameraTy=ty;cameraX=x;cameraY=y;cameraSpan=span;camera.userData.inside=!!b
   camera.left=-span/2;camera.right=span/2;camera.top=span*h/w/2;camera.bottom=-camera.top
   camera.updateProjectionMatrix()
-  let x=b?0:ox,z=0,y=b?.9:oy-(h>w&&!cityAll?span*.109:0)
   camera.position.set(x+(b?10:6),y+(b?23:24),z+(b?18:20));camera.lookAt(x,y,z)
   if(b){camera.translateX(tx);camera.translateY(ty)}
   camera.updateMatrixWorld()
@@ -59,23 +69,24 @@ export function view(canvas,pick,shared=false,embedded=false){
   empty=!b.rooms.some(Boolean)
   const theme=hallThemeId(b);
   if(hall.userData.hallTheme!==theme){
-   const replacement=room(b.h,label,theme),retired=new T.Group();
+   const replacement=room(b.h,label,theme),retired=new T.Group();lockTree(replacement,replacement.userData.entrance);
    for(const node of hall.userData.staticParts)retired.add(node);
    for(const node of replacement.userData.staticParts)hall.add(node);
    Object.assign(hall.userData,replacement.userData);free(retired);
   }
+  const guestsById=new Map(b.guests.map(g=>[g.id,g])),hotelSpots=b.h?b.rooms.flatMap((r,i)=>r?[spot(i)]:[]):[]
   const entrance=hall.userData.entrance
   if(entrance)entrance.rotation.y=Math.PI/2*Math.max(0,Math.min(1,b.entryDoor||0))
   function syncFittings(record,r){
    if(!b.h)return
    const fits=roomFittings(r),key=fits.map(o=>o?.t??'').join(',')
-   if(key!==record.fitKey){free(record.fittings);record.fitKey=key;fits.forEach((fit,slot)=>{if(!fit)return;const m=hotelFitting(fit.t);m.position.set(fit.t===0?-1.03:1.31,fit.t===0?.93:.15,fit.t===0?-.08:.38);if(fit.t===0)m.rotation.y=Math.PI;record.fittings.add(m)})}
-   const guest=b.guests.find(g=>g.id===r.busy),active=guest&&['stay','request','service','breakfast-wait','breakfast-deliver','breakfast-eat'].includes(guest.k)
+   if(key!==record.fitKey){free(record.fittings);record.fitKey=key;fits.forEach((fit,slot)=>{if(!fit)return;const m=hotelFitting(fit.t);m.position.set(fit.t===0?-1.03:1.31,fit.t===0?.93:.15,fit.t===0?-.08:.38);if(fit.t===0)m.rotation.y=Math.PI;record.fittings.add(lockTree(m))})}
+   const guest=guestsById.get(r.busy),active=guest&&['stay','request','service','breakfast-wait','breakfast-deliver','breakfast-eat'].includes(guest.k)
    for(const m of record.fittings.children)if(m.userData.display){m.userData.display.forEach((v,i)=>v.visible=!!active&&i===Math.floor(b.time/2.5)%2)}
   }
   function syncMeals(record,r){
    if(b.h)return
-   const g=b.guests.find(g=>g.id===r.busy&&['eat','pay'].includes(g.k)),types=g?[g.product,...(g.partner?[g.secondProduct]:[]),...(g.extra&&Number.isInteger(g.extra.dish)?[g.extra.dish]:[])]:[],key=types.join(',')
+   const occupant=guestsById.get(r.busy),g=occupant&&['eat','pay'].includes(occupant.k)?occupant:null,types=g?[g.product,...(g.partner?[g.secondProduct]:[]),...(g.extra&&Number.isInteger(g.extra.dish)?[g.extra.dish]:[])]:[],key=types.join(',')
    if(key!==record.mealKey){free(record.meals);record.mealKey=key;types.forEach((d,j)=>{if(!Number.isInteger(d))return;const m=dish(T,d);m.position.set(j===0?-.23:j===1?.23:0,1.035,j===2?.38:.10);record.meals.add(m)})}
    for(let j=0;j<record.meals.children.length;j++){
     const m=record.meals.children[j],phase=g?.k==='eat'&&j<(g.partner?2:1)?mealAction(types[j],g.t,j===1):null
@@ -85,13 +96,13 @@ export function view(canvas,pick,shared=false,embedded=false){
   }
   function syncReservation(record,r){
    if(b.h)return;
-   if(r.cafeReserved&&!record.reservedSign){const m=tableReservationSign();m.position.set(0,1.055,.26);record.node.add(m);record.reservedSign=m}
+   if(r.cafeReserved&&!record.reservedSign){const m=tableReservationSign();m.position.set(0,1.055,.26);record.node.add(lockTree(m));record.reservedSign=m}
    else if(!r.cafeReserved&&record.reservedSign){record.node.remove(record.reservedSign);free(record.reservedSign);record.reservedSign=null}
   }
   function syncBreakfast(record,r){
    if(!b.h)return;
-   const g=b.guests.find(a=>a.id===r.busy),active=g?.k==='breakfast-eat';
-   if(active&&!record.breakfast){const meal=breakfastTray(T,2,0);meal.scale.setScalar(.9);meal.position.set(.38,.855,.18);record.node.add(meal);record.breakfast=meal}
+   const g=guestsById.get(r.busy),active=g?.k==='breakfast-eat';
+   if(active&&!record.breakfast){const meal=breakfastTray(T,2,0);meal.scale.setScalar(.9);meal.position.set(.38,.855,.18);record.node.add(lockTree(meal));record.breakfast=meal}
    else if(!active&&record.breakfast){record.node.remove(record.breakfast);free(record.breakfast);record.breakfast=null}
   }
   b.rooms.forEach((r,i)=>{
@@ -101,7 +112,7 @@ export function view(canvas,pick,shared=false,embedded=false){
     if(r)old.extra.visible=!!(b.h&&r.dirty&&['waiting','travel','linen'].includes(cleanPhase(r)))
     syncMeals(old,r);syncFittings(old,r);syncBreakfast(old,r);syncReservation(old,r)
     if(old.amenities){
-     const g=b.guests.find(g=>g.id===r.busy)
+     const g=guestsById.get(r.busy)
      old.bag.visible=!!g&&['stay','request','service','breakfast-wait','breakfast-deliver','breakfast-eat'].includes(g.k);old.bag2.visible=!!(old.bag.visible&&g.partner)
      old.amenities.children.forEach((m,j)=>m.visible=!!g?.amenityDelivered&&g.requestType===j)
     }
@@ -110,50 +121,51 @@ export function view(canvas,pick,shared=false,embedded=false){
    if(old){hall.remove(old.node);free(old.node);props.delete(i)}
    if(!r)return
    const node=new T.Group(),[x,z]=spot(i)
-   node.position.set(x,0,z);let model=furniture(b.h,r.t,r.upgrade||0,false);node.add(model);let door=model.userData.door;if(door)door.position.x=-.65+.98*(r.door||0)
-   let extra=service(b.h);extra.visible=!!(b.h&&r?.dirty&&['waiting','travel','linen'].includes(cleanPhase(r)));node.add(extra)
-   const meals=b.h?null:new T.Group(),fittings=b.h?new T.Group():null;if(meals)node.add(meals);if(fittings)node.add(fittings)
+   node.position.set(x,0,z);lockLocal(node);let model=furniture(b.h,r.t,r.upgrade||0,false),door=model.userData.door;node.add(lockTree(model,door));if(door)door.position.x=-.65+.98*(r.door||0)
+   let extra=service(b.h);extra.visible=!!(b.h&&r?.dirty&&['waiting','travel','linen'].includes(cleanPhase(r)));node.add(lockTree(extra))
+   const meals=b.h?null:new T.Group(),fittings=b.h?new T.Group():null;if(meals)node.add(lockLocal(meals));if(fittings)node.add(lockLocal(fittings))
    const amenities=b.h?guestAmenities():null,bag=b.h?suitcase():null,bag2=b.h?suitcase():null
    if(amenities){
-    let g=b.guests.find(g=>g.id===r.busy)
+    let g=guestsById.get(r.busy)
     bag.scale.setScalar(.68);bag.position.set(-.77,.16,-.87);bag.visible=!!g&&['stay','request','service','breakfast-wait','breakfast-deliver','breakfast-eat'].includes(g.k)
     amenities.children.forEach((m,j)=>m.visible=!!g?.amenityDelivered&&g.requestType===j)
-    bag2.scale.setScalar(.60);bag2.position.set(-.37,.16,-1.05);bag2.visible=!!(bag.visible&&g?.partner);node.add(amenities,bag,bag2)
+    bag2.scale.setScalar(.60);bag2.position.set(-.37,.16,-1.05);bag2.visible=!!(bag.visible&&g?.partner);node.add(lockTree(amenities),lockTree(bag),lockTree(bag2))
    }
    hall.add(node);const record={node,r,extra,door,meals,mealKey:"",fittings,fitKey:"",amenities,bag,bag2,level:r.upgrade||0};props.set(i,record);syncMeals(record,r);syncFittings(record,r);syncBreakfast(record,r);syncReservation(record,r)
   })
   if(b.h)hotelLobby(b).forEach((item,i)=>{
    const old=lobbyProps.get(i);if(old?.item===item)return
    if(old){hall.remove(old.node);free(old.node);lobbyProps.delete(i)}
-   if(item){const node=hotelLobbySeat(item.t),[x,z]=lobbySpot(i);node.position.set(x,0,z);hall.add(node);lobbyProps.set(i,{node,item})}
+   if(item){const node=hotelLobbySeat(item.t),[x,z]=lobbySpot(i);node.position.set(x,0,z);hall.add(lockTree(node));lobbyProps.set(i,{node,item})}
   })
   if(!b.h)cafeEquipment(b).forEach((item,i)=>{
    let prior=machines.get(i);if(prior?.item===item)return
    if(prior){hall.remove(prior.node);free(prior.node);machines.delete(i)}
-   if(item){const node=cafeAppliance(item.t),[x,z]=equipmentSpot(i);node.position.set(x,0,z);hall.add(node);machines.set(i,{item,node})}
+   if(item){const node=cafeAppliance(item.t),[x,z]=equipmentSpot(i);node.position.set(x,0,z);hall.add(lockTree(node));machines.set(i,{item,node})}
   })
   decor(b).forEach((item,i)=>{
    const previous=decorProps.get(i);if(previous?.item===item)return
    if(previous){hall.remove(previous.node);free(previous.node);decorProps.delete(i)}
-   if(item){const node=wallDecor(item.t,b.h);node.position.set(...decorSpot(i));hall.add(node);decorProps.set(i,{item,node})}
+   if(item){const node=wallDecor(item.t,b.h);node.position.set(...decorSpot(i));hall.add(lockTree(node));decorProps.set(i,{item,node})}
   })
   if(!b.h){
    const plates=readyPlates(b),key=JSON.stringify(plates)
-   if(key!==plateKey){free(plateGroup);plateKey=key;for(const p of plates){p.dishes.forEach((item,j)=>{const a=dish(T,item);a.scale.setScalar(.78);a.position.set(p.x+(j-(p.dishes.length-1)/2)*.26,1.12,-3.24);plateGroup.add(a)})}}
+   if(key!==plateKey){free(plateGroup);plateKey=key;for(const p of plates){p.dishes.forEach((item,j)=>{const a=dish(T,item);a.scale.setScalar(.78);a.position.set(p.x+(j-(p.dishes.length-1)/2)*.26,1.12,-3.24);plateGroup.add(lockTree(a))})}}
   }
   const all=empty?[]:[...b.crew,...b.guests,...b.guests.flatMap(g=>g.partner?[g.partner]:[]),...b.rooms.flatMap(r=>r?.renovation?.worker?[r.renovation.worker]:[]),...(b.supplier?[b.supplier]:[])]
-  actors.forEach(({group},a)=>{if(!all.includes(a)){hall.remove(group);free(group);actors.delete(a)}})
+  const present=new Set(all)
+  actors.forEach((f,a)=>{if(!present.has(a)){bodies?.remove(f);hall.remove(f.group);free(f.group);actors.delete(a)}})
   for(let a of all){
    let f=actors.get(a)
    if(!f){
     const role=a.supplier?'courier':a.contractor?'repair':a.j==null?'guest':(b.h?['blackjack-dealer','maid','guard']:['bar','roulette-dealer','waiter'])[a.j]
-    f=createAtlasFigure(T,role,a.contractor?32+a.room:a.j==null?a.id+(a.companion?13:0):a.j+a.n);actors.set(a,f);hall.add(f.group)
+    const appearance=a.contractor?32+a.room:a.j==null?a.id+(a.companion?13:0):a.j+a.n;f=createAtlasFigure(T,role,appearance);actors.set(a,f);hall.add(f.group);bodies?.add(f,role,appearance)
     f.group.scale.setScalar(.92);f.turn=a.a;f.sit=0;f.rest=0
     if(b.h&&!a.contractor&&(a.j===2||a.j==null)){
      f.bag=suitcase();f.bag.position.set(.32,0,0);f.bag.scale.setScalar(.78);f.group.add(f.bag)
     }
    }
-   let g=a.j==null&&!a.companion?a:b.guests.find(v=>v.id===a.id),walk=a.path.length>0,k=a.companion?g?.k:a.k
+   let g=a.j==null&&!a.companion?a:guestsById.get(a.id),walk=a.path.length>0,k=a.companion?g?.k:a.k
    if(f.bag)f.bag.visible=a.j===2?g?.k==='carry':['line','check','leave','out','exit'].includes(a.companion?g?.k:a.k)
    const breakfastSeat=b.h&&!walk&&!a.companion&&a.j==null&&k==='breakfast-eat';
    const rest=b.h&&a.j==null&&a.i>=0&&!walk&&(['stay','service','request','breakfast-wait','breakfast-deliver'].includes(k)||a.companion&&k==='breakfast-eat')
@@ -166,7 +178,7 @@ export function view(canvas,pick,shared=false,embedded=false){
    if(sleep>.01)angle+=Math.atan2(Math.sin(-angle),Math.cos(-angle))*sleep
    f.turn+=Math.atan2(Math.sin(angle-f.turn),Math.cos(angle-f.turn))*.4
    f.group.rotation.set(-Math.PI/2*sleep,f.turn,0,'YXZ')
-   const ground=b.h&&b.rooms.some((r,i)=>r&&Math.abs(a.z-spot(i)[1])<1.4&&a.x>spot(i)[0]-1.1&&a.x<spot(i)[0]+1.53)?.15:.03
+   const ground=b.h&&hotelSpots.some(([x,z])=>Math.abs(a.z-z)<1.4&&a.x>x-1.1&&a.x<x+1.53)?.15:.03
    if(sleep>0&&a.i>=0){
     // Pillow is at -Z; feet aim toward +Z. Position above the actual bed surface (.78).
     f.group.position.set(...sleepPosition(a.x,a.z,a.i,ground,sleep,g?.partner?(a.companion?.33:-.33):0))
@@ -194,7 +206,7 @@ export function view(canvas,pick,shared=false,embedded=false){
    const y=cityAll?2:target===28?2.45:target?4.2:1.18
    ox+=(target-ox)*.18;oy+=(y-oy)*.18;dirty=Math.abs(ox-target)+Math.abs(oy-y)>.012
   }else sync(elapsed)
-  cameraSetup();renderer.render(scene,camera)
+  cameraSetup();if(bodies){scene.updateMatrixWorld();bodies.flush(camera)}renderer.render(scene,camera)
   count++
   if(now-since>=1000){fps=Math.round(count*1000/(now-since));count=0;since=now}
   return true
@@ -232,17 +244,21 @@ export function view(canvas,pick,shared=false,embedded=false){
   for(let [i,p] of lobbyProps)if(ray.intersectObject(p.node,true).length){pick('lobby',i);return}
   for(let [i,p] of decorProps)if(ray.intersectObject(p.node,true).length){pick('decor',i);return}
  },()=>{dirty=true})
- function dispose(){if(dead)return;dead=true;try{control.dispose();free(scene)}finally{actors.clear();props.clear();machines.clear();lobbyProps.clear();decorProps.clear();b=hall=ghost=plateGroup=null;releaseRenderer(renderer)}}
+ function dispose(){if(dead)return;dead=true;try{control.dispose();bodies?.dispose();free(scene)}finally{actors.clear();props.clear();machines.clear();lobbyProps.clear();decorProps.clear();b=hall=ghost=plateGroup=null;releaseRenderer(renderer)}}
  return {draw,focus,open,screen,actorScreen,reset,plan,dispose,pause:v=>{paused=v;dirty=true},fps:()=>performance.now()-last>1000?0:fps,software:renderer.software,refresh:()=>dirty=true}
 }
 // Render the same full model into each card with a single reusable context.
-let preview;const cardCache=new Map()
+let preview,previewTimer=0;const cardCache=new Map()
 function releaseRenderer(r){if(!r)return;try{r.dispose?.()}finally{r.forceContextLoss?.()}}
-export function disposePreview(){cardCache.clear();if(preview){releaseRenderer(preview);preview=null}}
+function suspendPreview(){clearTimeout(previewTimer);previewTimer=0;if(preview){releaseRenderer(preview);preview=null}}
+export function disposePreview(){cardCache.clear();suspendPreview()}
 export function card(canvas,h,t,appliance=false){
  const key=JSON.stringify([h,t,appliance]);canvas.width=234;canvas.height=190;
  const prior=cardCache.get(key);if(prior){canvas.getContext('2d').drawImage(prior,0,0);return}
  preview??=makeRenderer()
+ // Static card bitmaps remain cached after releasing the second GPU context.
+ // A later catalog miss lazily creates it again, without affecting the scene.
+ clearTimeout(previewTimer);previewTimer=setTimeout(suspendPreview,3500)
  preview.setSize(234,190,false);preview.outputColorSpace=T.SRGBColorSpace
  let scene=new T.Scene(),node=appliance==='decor'?wallDecor(t,h):appliance==='lobby'?hotelLobbySeat(t):appliance==='hotel'?hotelFitting(t):appliance?cafeAppliance(t):furniture(h,t),r=appliance==='decor'?.86:appliance==='lobby'?1.5:appliance==='hotel'?.96:appliance?2.16:h?2.72:1.72
  let cam=new T.OrthographicCamera(-r,r,r*.81,-r*.81,.1,40)

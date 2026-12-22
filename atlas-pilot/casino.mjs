@@ -1,6 +1,7 @@
+import {ukrainian} from "./atlas-locale.mjs?v=perf1";
 import {themes,themeId,themeStatus} from "./themes.mjs?v=50";
 import {courses,courseStatus,activeTraining} from "./training.mjs";
-import {drinkName} from "./bar-menu.mjs";
+import {drinkName} from "./bar-menu.mjs?v=perf1";
 import {repairPhase} from "./repair-job.mjs";
 import {condition,isMaintainable,maintenanceCost,maintenanceStats} from "./maintenance.mjs";
 import {stationIncome,STATION_RATES,STATION_RATE_LIMIT} from "./passive-income.mjs";
@@ -11,10 +12,10 @@ import {GUARD_PRICE,securitySpots} from "./security.mjs";
 import {shiftView,shiftEvents,shiftModes,liveShift,shiftAdvice,choiceForecast,shiftJournalTotals,activeStaff,standardProgress,atlasStandards} from "./shifts.mjs";
 import * as T from "./three.module.js";
 import {bounds,catalog,cardLabel,entranceTiles,openEntrances,fits,floor,hand,service,slotNames,stakes,isCustomStake} from "./rules.mjs";
-import {casinoRoom} from "./room.mjs?v=54";
+import {casinoRoom} from "./room.mjs?v=perf1";
 import {suggest,placementImpact} from "./planner.mjs";
-import {planCrew} from "./plan-crew.mjs";
-import {visitorAccess,managementAccess} from "./company.mjs";
+import {planCrew} from "./plan-crew.mjs?v=perf1";
+import {visitorAccess,managementAccess} from "./company.mjs?v=perf1";
 import {describeStation} from "./station-view.mjs";
 
 const q=x=>document.querySelector(x),curr=new Intl.NumberFormat("ru");
@@ -355,7 +356,19 @@ function construction(){
 function readStation(item,access=currentManagement(s.casino.layout)){
  return describeStation(item,access,liveRoom()?.stationStatus?.(item.id)??null);
 }
-function setStationText(el,text){if(el&&el.textContent!==text)el.textContent=text;}
+const paintedTextCache=new WeakMap();
+function setStationText(el,text){
+ if(!el)return;
+ const painted=el.textContent;if(painted===text)return;
+ // atlas-locale records source text and paints it asynchronously. Comparing
+ // an already translated label to Russian alone forced endless DOM mutations.
+ if(document.documentElement.lang==="uk"){
+  let entry=paintedTextCache.get(el);
+  if(entry?.text!==text){entry={text,uk:ukrainian(text)};paintedTextCache.set(el,entry);}
+  if(painted===entry.uk)return;
+ }
+ el.textContent=text;
+}
 function usageLabel(id){
  const m=liveRoom()?.stationUsage?.(id);if(!m)return "";
  if(m.samples<10)return "Загрузка: сбор данных";
@@ -399,7 +412,7 @@ function refreshRepairProgress(){
  const job=s.casino.repairJob,phase=repairPhase(job,Date.now());if(!phase)return;
  const desc=({arrival:"Техник идёт к объекту",service:"Техник обслуживает оборудование",depart:"Техник завершил работу и выходит",done:"Обслуживание завершено"})[phase.phase]+" · "+Math.ceil(phase.remaining/1000)+" сек.";
  for(const el of panel.querySelectorAll("[data-repair-meter]"))el.value=phase.percent;
- for(const el of document.querySelectorAll("[data-repair-detail]"))if(el.textContent!==desc)el.textContent=desc;
+ for(const el of document.querySelectorAll("[data-repair-detail]"))setStationText(el,desc);
 }
 function maintenanceOverview(){
  if(!s.maintenanceEnabled)return;
@@ -458,21 +471,25 @@ function updateObjectPanels(){
 const passiveBadge=create(q("#balance").parentElement,"small","","atlas-passive-badge");
 function renderBalance(){
  const el=q("#balance"),value=dollars(s.office.balance);
- el.textContent=value;
- el.dataset.amountSize=value.length>18?"long":value.length>12?"medium":"regular";
+ setStationText(el,value);
+ const size=value.length>18?"long":value.length>12?"medium":"regular";
+ if(el.dataset.amountSize!==size)el.dataset.amountSize=size;
 }
 function rateLabel(rate){return (rate>0?"+":"")+dollars(rate)+"/с";}
 function showStationIncome(){
  const total=s.office.totalRate;
  if(Number.isFinite(total)){
-  passiveBadge.hidden=false;passiveBadge.dataset.rate=String(total);passiveBadge.textContent="Общий доход: "+(s.office.totalRateEstimated?"≈":"")+rateLabel(Math.round(total));
-  passiveBadge.title="Доход офиса, аренда и аппараты уже входят в общий счётчик.";return;
+  if(passiveBadge.hidden)passiveBadge.hidden=false;
+  const rate=String(Math.round(total))+":"+Boolean(s.office.totalRateEstimated);
+  if(passiveBadge.dataset.rate!==rate){passiveBadge.dataset.rate=rate;setStationText(passiveBadge,"Общий доход: "+(s.office.totalRateEstimated?"≈":"")+rateLabel(Math.round(total)));}
+  if(!passiveBadge.dataset.totalTitle){passiveBadge.dataset.totalTitle="1";passiveBadge.title="Доход офиса, аренда и аппараты уже входят в общий счётчик.";}return;
  }
  const rate=s.passiveEnabled?stationIncome(s.casino).rate:null;
  passiveBadge.hidden=rate===null;
  if(rate===null||passiveBadge.dataset.rate===String(rate))return;
  passiveBadge.dataset.rate=String(rate);
- passiveBadge.textContent="Аппараты: "+rateLabel(rate);
+ delete passiveBadge.dataset.totalTitle;
+ setStationText(passiveBadge,"Аппараты: "+rateLabel(rate));
  passiveBadge.title="Доход аппаратов поступает на баланс примерно каждые 15 секунд, пока Office открыт. Офлайн не начисляется. Общий предел: "+dollars(STATION_RATE_LIMIT)+"/с.";
 }
 function furniture(){
@@ -540,10 +557,10 @@ function refreshLive(force=false){
  const badge=panel.querySelector("[data-atlas-shift]");
  if(badge&&flow){
   const next={decision:"Нужно решение",service:"Смена идёт",ready:"Забрать выручку"}[flow.phase];
-  if(badge.textContent!==next)badge.textContent=next;
+  setStationText(badge,next);
  }
  const trained=liveTrainingState(),theme=s.themeEnabled?themeId(s.casino):"classic";
- q("#app").dataset.theme=theme;
+ const app=q("#app");if(app.dataset.theme!==theme)app.dataset.theme=theme;
  const key=JSON.stringify(flow)+":"+flagshipCertified+":"+(s.casino.repairJob?.started??"")+":"+admissionsOpen()+":"+JSON.stringify(trained)+":"+theme;
  if(force||key!==visibleFlow){liveRoom()?.update(s.casino.layout,s.casino.team,flow,Boolean(s.casino.guard),flagshipCertified,s.casino.repairJob??null,admissionsOpen(),trained,theme);visibleFlow=key;}
  shiftHud.hidden=!isInside||!!view||!flow;
@@ -566,7 +583,7 @@ function updatePoker(){
  const label=v?(v.seats?.length??0)+" / "+places+" места":"Нет прохода к дилеру";
  const text=v?(v.phase==="waiting"?(v.groupPhase==="gather"?"Группа из "+v.groupSize+" гостей подходит к столу":v.groupPhase==="lower"?"Группа из "+v.groupSize+" гостей садится вместе":v.seats.length>=2?"Группа заняла места · дилер готовит раздачу":"Ожидает группу от двух гостей"):phase+" · раздача "+v.number):"Оставь свободными проходы к столу.";
  for(const [sel,value] of [["[data-poker-seats]",label],["[data-poker-phase]",text]]){
-  const node=card.querySelector(sel);if(node.textContent!==value)node.textContent=value;
+  const node=card.querySelector(sel);setStationText(node,value);
  }
 }
 function updateBarLive(){
@@ -574,7 +591,7 @@ function updateBarLive(){
  if(team){
   const active=liveRoom()?.barStatus()?.assisted??0;
   const label="Помогли подать за визит · "+active;
-  if(team.textContent!==label)team.textContent=label;
+  setStationText(team,label);
  }
  const note=panel.querySelector("[data-bar-live]");if(!note)return;
  const info=liveRoom()?.barStatus();
@@ -597,25 +614,25 @@ function updateBarLive(){
  for(const node of panel.querySelectorAll("[data-bar-menu]"))setStationText(node,String(info?.menu?.[node.dataset.barMenu]??0));
  for(const node of panel.querySelectorAll("[data-order-metric]")){
   const value=String(info?.[node.dataset.orderMetric]??"—");
-  if(node.textContent!==value)node.textContent=value;
+  setStationText(node,value);
  }
  const access=currentAccess(s.casino.layout);
  const total=s.casino.layout.filter(o=>o.type==="bar").length;
  const inaccessible=total-access.reachable.filter(o=>o.type==="bar").length;
  const badge=panel.querySelector("[data-bar-count]");
  const label=info?"Работает "+info.bars+" из "+total:total===1?"1 стойка":total+" стоек";
- if(badge&&badge.textContent!==label)badge.textContent=label;
+ setStationText(badge,label);
  const message=!info?"Счётчики доступны в 3D-зале.":inaccessible?
   (inaccessible===total?"Гости не могут подойти к стойке. ":"До части стоек гости не доходят. ")+"Проверь проход перед стойкой.":
   info.bars<total?"В 3D-зале одновременно обслуживают до двух стоек.":
   info.walked?"Ушли без заказа или выбрали другое: "+info.walked+".":
   "За текущий визит. Бар работает и между сменами.";
- if(note.textContent!==message)note.textContent=message;
+ setStationText(note,message);
  const lost=panel.querySelector("[data-bar-walked]");
  if(lost){
   const show=!!info?.walked&&(!!inaccessible||info.bars<total);
   lost.hidden=!show;
-  if(show&&lost.textContent!=="Ушли без заказа или выбрали другое: "+info.walked+".")lost.textContent="Ушли без заказа или выбрали другое: "+info.walked+".";
+  if(show)setStationText(lost,"Ушли без заказа или выбрали другое: "+info.walked+".");
  }
 }
 
@@ -627,14 +644,14 @@ function openGuest(id,focus=false){
  return true;
 }
 function updateGuests(){
- if(view!=="guest"&&view!=="service")return;
+ if(view!=="guest"&&(view!=="service"||!panel.querySelector("[data-live-guests]")))return;
  const guests=liveRoom()?.guests()??[];
  if(view==="guest"){
   const info=guests.find(g=>g.id===guestId);
   if(!info){closeGuest();return;}
   for(const key of ["activity","detail","preference"]){
    const el=panel.querySelector("[data-guest-"+key+"]");
-   if(el&&el.textContent!==info[key])el.textContent=info[key];
+   setStationText(el,info[key]);
   }
   updateGuestMood(panel.querySelector("[data-guest-mood]"),info);
  }else{
@@ -655,7 +672,7 @@ function updateGuests(){
   const ids=guests.map(g=>g.id).join(",");
   for(const b of list.children){
    const g=guests.find(g=>String(g.id)===b.dataset.id),info=b.querySelector("small");
-   if(info&&g&&info.textContent!==g.activity)info.textContent=g.activity;
+   if(g)setStationText(info,g.activity);
    if(g)updateGuestMood(b.querySelector("[data-guest-tone]"),g);
   }
   if(list.dataset.ids===ids)return;
@@ -674,7 +691,7 @@ function updateGuestMood(el,g){
  if(!el)return;
  const tone=g.tone??"calm",icon=emotionStyle(tone);
  const text=icon.glyph+" "+g.mood;
- if(el.textContent!==text)el.textContent=text;
+ setStationText(el,text);
  if(el.dataset.tone!==tone){el.dataset.tone=tone;el.style.setProperty("--mood-color",icon.color);}
 }
 function closeGuest(){
@@ -712,7 +729,7 @@ function admissionCard(parent=panel){
  if(!admissionsOpen())create(card,"small","Пассивный доход аппаратов не меняется. Для новой смены вход должен быть открыт.");
  updateAdmission();
 }
-function updateAdmission(){const count=liveRoom()?.guests?.().length??0;for(const el of panel.querySelectorAll("[data-admission-count]")){const label="Посетителей внутри: "+count;if(el.textContent!==label)el.textContent=label;}}
+function updateAdmission(){const nodes=panel.querySelectorAll("[data-admission-count]");if(!nodes.length)return;const count=liveRoom()?.guests?.().length??0,label="Посетителей внутри: "+count;for(const el of nodes)setStationText(el,label);}
 function barNow(k){
  admissionCard();
  const orders=row("atlas-subpanel");
@@ -746,7 +763,7 @@ function liveStaff(){
  const list=card.querySelector("[data-staff-list]"),staff=liveRoom()?.staff?.()??[];
  const count=card.querySelector("[data-staff-summary]");
  const title="Персонал в зале · "+staff.length;
- if(count.textContent!==title)count.textContent=title;
+ setStationText(count,title);
  const waiting=card.querySelector("[data-staff-empty]");
  waiting.hidden=staff.length>0;
  const unavailable=card.querySelector("[data-staff-unavailable]"),expected=shiftView(s.casino).k;
@@ -757,7 +774,7 @@ function liveStaff(){
  if(waiterCount<expected.staff)notes.push("Официанты в зале: "+waiterCount+" из "+expected.staff+". Нужны свободная стойка и проходы.");
  if(expected.staff&&!barCount)notes.push("Заказы сейчас не принимаются: нет действующей стойки.");
  if(!staff.some(a=>a.tone==="guard")&&expected.guard)notes.push("Для охраны освободи пост возле входа.");
- unavailable.hidden=notes.length===0;if(unavailable.textContent!==notes.join(" "))unavailable.textContent=notes.join(" ");
+ unavailable.hidden=notes.length===0;setStationText(unavailable,notes.join(" "));
  const ids=new Set(staff.map(a=>a.id));
  for(const item of [...list.children])if(!ids.has(item.dataset.staffId))item.remove();
  for(const actor of staff){
@@ -768,10 +785,10 @@ function liveStaff(){
    create(meta,"strong",actor.title);create(meta,"small",actor.location);
    create(item,"span","","staff-live-state");
   }
-  const state=item.querySelector(".staff-live-state");if(state.textContent!==actor.status)state.textContent=actor.status;
+  const state=item.querySelector(".staff-live-state");setStationText(state,actor.status);
   state.dataset.busy=String(actor.busy);
   const title=item.querySelector(".staff-live-meta strong"),loc=item.querySelector(".staff-live-meta small");
-  if(title.textContent!==actor.title)title.textContent=actor.title;if(loc.textContent!==actor.location)loc.textContent=actor.location;
+  setStationText(title,actor.title);setStationText(loc,actor.location);
  }
 }
 function staffPanel(){
@@ -1049,7 +1066,7 @@ function updateShift(){
  if(!el||!claim||!current)return;
  const remaining=Math.max(0,Math.ceil((current.availableAt-Date.now())/1000));
  const next=!current.choice?"Выбери, как команда отреагирует.":remaining?"Смена: ещё "+remaining+" с.":"Смена завершена. Закрой её, чтобы получить выручку.";
- if(el.textContent!==next)el.textContent=next;
+ setStationText(el,next);
  claim.disabled=!current.choice||remaining>0;
 }
 function inspect(){

@@ -6,13 +6,15 @@ import {spendableOfficeBalance} from './wallet-adapter.mjs';
 // Repository methods are called by an authenticated service role only.
 export async function executeHospitality(repo,uid,request){
  if(typeof uid!=='string'||!uid||!request||typeof request!=='object'||typeof request.requestId!=='string'||! /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(request.requestId))return {ok:false,reason:'invalid'}
- const s=await repo.status(uid);if(!s?.enabled||!s.authority)return {ok:false,reason:'disabled'}
+ let [s,previous]=await Promise.all([repo.status(uid),repo.receipt(uid,request.requestId)]);
+ // A receipt racing a status read must never be returned with an older revision.
+ if(s?.authority&&previous?.ack?.revision>s.authority.revision)s=await repo.status(uid);
+ if(!s?.enabled||!s.authority)return {ok:false,reason:'disabled'}
  const {serverNow,...snapshot}=s.authority;const mainBalance=snapshot.balance;
  try{snapshot.balance=spendableOfficeBalance(mainBalance)}catch{return {ok:false,reason:'invalid-wallet'}}
  if(!snapshot.owned?.includes(request.property))return {ok:false,reason:'locked'}
  // Compact tombstone lookup. A replay includes the original ack but never a
  // usable money delta twice; the current authoritative state is returned.
- const previous=await repo.receipt(uid,request.requestId);
  if(previous)snapshot.receipts={[request.requestId.toLowerCase()]:previous};else snapshot.receipts={};
  const computed=command(snapshot,request,serverNow);
  if(!computed.ok)return {ok:false,reason:computed.reason,...(computed.reason==='stale-wallet'?{...readStatus(snapshot,request.property),mainBalance}:{})}

@@ -1,9 +1,11 @@
+import {hallObservation} from "./hall-observation.mjs?v=54";
 import {staffRoster} from "./staff-view.mjs";
 import {bounds,floor} from "./rules.mjs";
-import {plaque,furniture,free} from "./atelier.mjs";
-import {depth,street,gallery} from "./palace.mjs";
+import {plaque,furniture,free} from "./atelier.mjs?v=perf1";
+import {depth,street,gallery} from "./palace.mjs?v=perf1";
 import {describeGuest} from "./guest-view.mjs";
-import {populate} from "./company.mjs";
+import {populate,createAtlasFigure} from "./company.mjs?v=perf1";
+import {technicianPose,technicianRoute} from "./repair-job.mjs";
 
 // Bake fixed room geometry once. Keep world updates enabled for moving ancestors
 // (doors, placed props, and actor rigs still animate and raycast normally).
@@ -37,7 +39,8 @@ export function casinoRoom(T,canvas,onPick,onEnter,arrow,onCell,onExit,onInciden
  let visitSerial=0;
  const guests=()=>actors.children.filter(a=>a.name==="guest"&&a.visible&&!a.userData.retired&&a.userData.visitor?.visitId);
  const facade=arrow?street(T):{g:new T.Group()},hall=gallery(T),actors=new T.Group(),items=new T.Group();
- scene.add(facade.g,hall.g,actors,items);
+ const technical=new T.Group();scene.add(facade.g,hall.g,actors,items,technical);
+ let technician=null,job=null,jobLayout=[],jobRoute=null,liveAdmission=true,liveTraining={};
  if(arrow)plaque(T,facade.g,"А Т Л А С",0,6.318,1.007,4.536,1.243);
  plaque(T,hall.rear,"А Т Л А С",0,3.42,-floor.h*depth/2+.56,1.69,.36);
  // These roots never translate; keeping them auto-updating forced world
@@ -47,9 +50,10 @@ export function casinoRoom(T,canvas,onPick,onEnter,arrow,onCell,onExit,onInciden
  bakeRigid(facade.g);
  bakeRigid(hall.g,node=>!!node.userData.doorHinge);
  const reduce=matchMedia("(prefers-reduced-motion: reduce)");
+ const usage=hallObservation();
  let crew=[],layoutKey="",staffNumber=-1,spin=null,arrival=0,doorAmount=0,liveFlow=null,artists=new Map(),inside=false,paused=false,suspended=false,standardPlaque=null;
  let practiceId=null,practiceTask=null;
- let focus=null,frame=0,idleTimer=0,idleLast=0,clock=0,last=0,dirty=true,dead=false;
+ let focus=null,frame=0,idleTimer=0,motionTimer=0,idleLast=0,clock=0,last=0,dirty=true,dead=false;
  let draft=null,gesture=null,editKey="",lastSize="",canvasClick=null;
  let zoom=1,panX=0,panY=0;
  const pointers=new Map();
@@ -79,7 +83,7 @@ export function casinoRoom(T,canvas,onPick,onEnter,arrow,onCell,onExit,onInciden
   editKey=key;draft=piece;
   guide.visible=!!piece||items.children.length===0;
   gridMaterial.opacity=piece?.56:.22;entry.visible=!!piece;
-  actors.visible=inside&&!draft;
+  actors.visible=technical.visible=inside&&!draft;
   for(const m of items.children)m.visible=m.userData.pick!==piece?.id||piece.x===null;
   footprint.visible=!!piece&&piece.x!==null;
   front.visible=footprint.visible;
@@ -116,8 +120,16 @@ export function casinoRoom(T,canvas,onPick,onEnter,arrow,onCell,onExit,onInciden
   }
   practiceTask=null;practiceId=null;crew.practiceRelease?.();invalidate();
  }
- function update(layout,team,flow,guard=false,flagship=false){
-  liveFlow=flow;
+ function update(layout,team,flow,guard=false,flagship=false,nextJob=null,admissionsOpen=true,training={},theme="classic"){
+  liveFlow=flow;liveTraining=training;
+  if(hall.setTheme(theme,layout))invalidate();
+  if(liveAdmission!==admissionsOpen){liveAdmission=admissionsOpen;invalidate();}
+  if(job?.started!==nextJob?.started){
+   job=nextJob;jobLayout=layout;jobRoute=job?technicianRoute(layout,layout.find(o=>o.id===job.id)):null;
+   if(technician){free(technical);technician=null;}
+   if(job&&jobRoute){technician=createAtlasFigure(T,"technician",0);technical.add(technician.group);}
+   invalidate();
+  }
   // The earned plate is created once, using the hall's existing gold sign
   // material and static transform policy. Unearned rooms draw nothing new.
   if(flagship&&!standardPlaque){
@@ -126,7 +138,7 @@ export function casinoRoom(T,canvas,onPick,onEnter,arrow,onCell,onExit,onInciden
    bakeRigid(standardPlaque);invalidate();
   }
   if(standardPlaque&&standardPlaque.visible!==flagship){standardPlaque.visible=flagship;invalidate();}
-  const key=JSON.stringify(layout);
+  const key=JSON.stringify(layout.map(({id,type,x,y,turn})=>[id,type,x,y,turn]));
   if(key===layoutKey&&staffNumber===team+Number(guard)*10)return;
   if(practiceId!==null)clearPractice();
   // Structural edits replan only to legal tiles; already admitted guests keep
@@ -136,11 +148,11 @@ export function casinoRoom(T,canvas,onPick,onEnter,arrow,onCell,onExit,onInciden
   if(key!==layoutKey){
    spin=null;artists.clear();free(items);hall.carpet(layout);
    for(const o of layout){const m=furniture(T,o);align(m,o);items.add(m);bakeRigid(m,node=>!!node.userData.animatedLocal);}
-   layoutKey=key;
+   layoutKey=key;usage.sync(layout);
   }
   arrival=0;free(actors);crew=populate(T,actors,layout,team,flow,{
    doors(){arrival=.28;},
-   current(){return liveFlow;},practiceTask(id){return practiceTask?.id===id?practiceTask:null;},incident:onIncident,resultChange(){dirty=true;},
+   current(){return liveFlow;},admissionsOpen(){return liveAdmission;},training(){return liveTraining;},practiceTask(id){return practiceTask?.id===id?practiceTask:null;},incident:onIncident,resultChange(){dirty=true;},
    get reduced(){return reduce.matches;},guard,ambient:true,residents,visitorSeed,barTotals,nextVisitId:()=>++visitSerial,
    table(round,time){
     if(reduce.matches)return null;
@@ -166,26 +178,39 @@ export function casinoRoom(T,canvas,onPick,onEnter,arrow,onCell,onExit,onInciden
   if(inside&&!paused)fit();else invalidate();
  }
  function active(){return !dead&&!paused&&!suspended&&!document.hidden;}
- function cancel(){cancelAnimationFrame(frame);clearTimeout(idleTimer);frame=0;idleTimer=0;last=idleLast=0;}
+ function cancel(){usage.break();cancelAnimationFrame(frame);clearTimeout(idleTimer);clearTimeout(motionTimer);frame=idleTimer=motionTimer=0;last=idleLast=0;}
  function queue(){if(!frame&&active()){clearTimeout(idleTimer);idleTimer=0;frame=requestAnimationFrame(tick);}}
- function invalidate(){dirty=true;queue();}
+ function invalidate(){dirty=true;clearTimeout(motionTimer);motionTimer=0;queue();}
+ // At 30 redraws/sec, a 60–120Hz display need not run the full
+ // scheduling callback on every native frame. Wake shortly before the
+ // same existing 32 ms paint gate; pointer updates still invalidate at once.
+ function nextMotion(){
+  if(!active()||frame||motionTimer)return;
+  const wait=last?Math.max(0,last+32-performance.now()-9):0;
+  if(wait>1)motionTimer=setTimeout(()=>{motionTimer=0;queue();},wait);
+  else queue();
+ }
  function tick(now){
   frame=0;if(!active())return;
-  const motion=inside&&!draft&&!reduce.matches;
-  const animate=motion&&(actors.children.some(a=>a.name&&!a.isInstancedMesh&&a.visible)||!!spin||artists.size>0||!!practiceTask&&practiceTask.elapsed<practiceTask.duration||doorAmount>.005||arrival>0);
-  const waiting=inside&&!draft&&actors.children.some(a=>a.name==="scheduled-visitor"||a.name==="guest"&&(a.userData.retired||reduce.matches));
+  const motion=inside&&!draft&&!reduce.matches&&(liveAdmission||guests().length>0||!!technician||practiceId!==null);
+  const animate=motion&&(actors.children.some(a=>a.name&&!a.isInstancedMesh&&a.visible)||!!technician||!!spin||artists.size>0||!!practiceTask&&practiceTask.elapsed<practiceTask.duration||doorAmount>.005||arrival>0);
+  const waiting=inside&&!draft&&actors.children.some(a=>liveAdmission&&a.name==="scheduled-visitor"||a.name==="guest"&&(a.userData.retired?liveAdmission:reduce.matches));
   if(!animate&&waiting){
    // No visible character: wake at a low rate without redrawing an unchanged hall.
    const idleDt=idleLast?Math.min(.33,(now-idleLast)*.001):0;idleLast=now;last=0;clock+=idleDt;
    const visible=a=>a.visible&&a.name==="guest";
    const before=actors.children.filter(visible).length;
-   crew.advanceBar?.(idleDt);crew.forEach((act,i)=>act(clock+i*1.211,idleDt,clock));
+   crew.advanceBar?.(idleDt);crew.forEach((act,i)=>act(clock+i*1.211,idleDt,clock));if(practiceId===null&&!reduce.matches)usage.advance(idleDt,id=>crew.stationView?.(id));
    if(before!==actors.children.filter(visible).length)dirty=true;
   }else idleLast=0;
   if(dirty||animate&&now-last>=32){
    const dt=animate&&last?Math.min(.095,(now-last)*.001):0;
    last=now;clock+=dt;
    if(inside&&!draft){
+    if(technician){
+     const pose=technicianPose(jobLayout,job,Date.now(),jobRoute);technician.group.visible=!!pose;
+     if(pose){technician.group.position.set(pose.x+.5-floor.w/2,.012,(pose.y+.5-floor.h/2)*depth);technician.group.rotation.y=pose.heading;technician.pose(clock,pose.walking&&!reduce.matches,0,0,pose.work&&!reduce.matches?1:0);if(pose.door)arrival=.28;}
+    }
     if(practiceTask&&!practiceTask.done){
      const a=practiceTask,target=items.children.find(m=>m.userData.pick===a.id);
      a.elapsed=motion?Math.min(a.duration,a.elapsed+dt):a.duration;a.working=a.elapsed<a.duration;
@@ -204,7 +229,7 @@ export function casinoRoom(T,canvas,onPick,onEnter,arrow,onCell,onExit,onInciden
      a.elapsed+=dt;const u=animate?Math.min(1,a.elapsed/1.26):1;
      a.machine.frame(u,a.digits);if(u===1)artists.delete(id);
     }
-    if(animate||!waiting){crew.advanceBar?.(dt);crew.forEach((pose,i)=>pose(clock+i*1.211,dt,clock));}
+    if(animate||!waiting){crew.advanceBar?.(dt);crew.forEach((pose,i)=>pose(clock+i*1.211,dt,clock));if(practiceId===null&&!reduce.matches)usage.advance(dt,id=>crew.stationView?.(id));}
     arrival=Math.max(0,arrival-dt);const target=arrival>.001?1:0;
     const nextDoor=doorAmount+Math.sign(target-doorAmount)*Math.min(Math.abs(target-doorAmount),dt*(target?5:3));
     if(nextDoor!==doorAmount){doorAmount=nextDoor;hall.openDoor(doorAmount);}
@@ -217,7 +242,7 @@ export function casinoRoom(T,canvas,onPick,onEnter,arrow,onCell,onExit,onInciden
    }
    renderer.render(scene,camera);dirty=false;
   }
-  if(animate||arrival>0)queue();
+  if(animate||arrival>0)nextMotion();
   else if(waiting)idleTimer=setTimeout(()=>{idleTimer=0;queue();},220);
  }
  function fit(){
@@ -259,7 +284,7 @@ export function casinoRoom(T,canvas,onPick,onEnter,arrow,onCell,onExit,onInciden
  function display(interior,hidden){
   if(inside===interior&&paused===hidden)return;
   cancel();abort();inside=interior;paused=hidden;
-  hall.g.visible=items.visible=inside;actors.visible=inside&&!draft;facade.g.visible=!inside;
+  hall.g.visible=items.visible=inside;actors.visible=technical.visible=inside&&!draft;facade.g.visible=!inside;
   viewChanged();
  }
  const ray=new T.Raycaster();
@@ -383,7 +408,7 @@ export function casinoRoom(T,canvas,onPick,onEnter,arrow,onCell,onExit,onInciden
   [window,"pagehide",leave],[window,"pageshow",resume],[reduce,"change",refresh]];
  if(reset)listeners.push([reset,"click",resetView]);
  for(const [el,event,fn,capture] of listeners)el.addEventListener(event,fn,capture??false);
- actors.visible=items.visible=hall.g.visible=false;fit();
+ technical.visible=actors.visible=items.visible=hall.g.visible=false;fit();
  return {update,preview,display,
  practiceRequest(id){if(practiceId!==null&&practiceId!==id)clearPractice();if(!crew.practiceRequest?.(id))return false;practiceId=id;return true;},
  practiceReady:id=>practiceId===id&&!!crew.practiceReady?.(id),practiceActive:id=>practiceId===id,
@@ -397,7 +422,7 @@ export function casinoRoom(T,canvas,onPick,onEnter,arrow,onCell,onExit,onInciden
   if(type==="poker"&&phase==="fold")practiceTask.phase="result";
   invalidate();
  },
- guests:()=>guests().map(a=>describeGuest(a.userData)).sort((a,b)=>a.id-b.id),barStatus:()=>crew.barView?.()??null,staff:()=>staffRoster(actors.children),stationStatus:id=>crew.stationView?.(id)??null,pokerStatus:id=>crew.pokerView?.(id)??null,inspect(id,top,bottom){
+ guests:()=>guests().map(a=>describeGuest(a.userData)).sort((a,b)=>a.id-b.id),barStatus:()=>crew.barView?.()??null,staff:()=>staffRoster(actors.children),stationStatus:id=>crew.stationView?.(id)??null,stationUsage:id=>usage.view(id),pokerStatus:id=>crew.pokerView?.(id)??null,inspect(id,top,bottom){
   const next=id&&top<bottom?{id,top,bottom}:null;
   if(focus?.id===next?.id&&focus?.top===next?.top&&focus?.bottom===next?.bottom)return;
   focus=next;if(inside&&!paused)fit();
@@ -411,9 +436,9 @@ export function casinoRoom(T,canvas,onPick,onEnter,arrow,onCell,onExit,onInciden
    else artists.set(id,{machine,elapsed:0,digits,npc:false});
    invalidate();
   }
- },dispose(){
-  dead=true;canvasClick=null;cancel();observer.disconnect();
+ },dispose(releaseContext=false){
+  if(dead)return;dead=true;canvasClick=null;cancel();observer.disconnect();
   for(const [el,event,fn,capture] of listeners)el.removeEventListener(event,fn,capture??false);
-  free(scene);renderer.dispose();
+  try{free(scene)}finally{renderer.dispose();if(releaseContext)renderer.forceContextLoss?.();}
  }};
 }
