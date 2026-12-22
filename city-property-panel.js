@@ -48,7 +48,7 @@
    put(".city-property-perk","+"+Math.round(entry.perkRate*100)+"% "+entry.perkLabel);
    put(".city-property-status",owned?"В портфеле · "+(index+1)+"/"+count:"Недвижимость · "+(index+1)+"/"+count+" · "+cash(entry.price));
    const recovering=owned&&canRecover(entry.id),enterable=owned&&(canEnter(entry.id)||recovering);purchase.disabled=busy||!enterable&&(owned||shortage>0||!ready);
-   put(".city-property-buy",recovering?"Переподключиться":enterable?"Войти в Атлас":owned?"✓ Куплено":!ready?"Загрузка…":shortage>0?"Не хватает "+cash(shortage):"Купить · "+cash(entry.price));
+   put(".city-property-buy",recovering?"Переподключиться":enterable?(entry.id==="casino"?"Войти в Атлас":entry.id==="cafe"?"Войти в кафе":"Войти в отель"):owned?"✓ Куплено":!ready?"Загрузка…":shortage>0?"Не хватает "+cash(shortage):"Купить · "+cash(entry.price));
    purchase.title=recovering?"Обновить защищённое соединение с Атласом":owned?"Этот объект твой":!ready?"Загружается сохранение":shortage>0?"Не хватает "+cash(shortage):"Купить за "+cash(entry.price);
   }
   function select(next){

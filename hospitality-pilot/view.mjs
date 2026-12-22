@@ -1,0 +1,252 @@
+import {hallThemeId} from "./hall-themes.mjs?v=41";
+import {makeRenderer} from "./render.mjs?v=41"
+import * as T from './three.module.js'
+import {dish,mealAction,tray as breakfastTray} from "./food.mjs?v=41"
+import {free} from './atelier.mjs'
+import {createAtlasFigure} from './actors.mjs?v=41'
+import {city,room,furniture,suitcase,service,guestAmenities,cafeAppliance,hotelFitting,hotelLobbySeat,wallDecor,tableReservationSign} from './models.mjs?v=41'
+import {gestures} from './gestures.mjs?v=41'
+import {spot,equipmentSpot,cafeEquipment,roomFittings,cleanPhase,hotelLobby,lobbySpot,hotelLobbyCatalog,readyPlates,decor,decorSpot} from './engine.mjs?v=41'
+export function sleepPosition(x,z,i,ground,sleep,side=0){
+ const [cx,cz]=spot(i)
+ return [x+(cx+.26+side-x)*sleep,ground+(1.02-ground)*sleep,z+(cz+.73-z)*sleep]
+}
+export function view(canvas,pick,shared=false,embedded=false){
+ const renderer=makeRenderer(canvas)
+ renderer.outputColorSpace=T.SRGBColorSpace
+ const camera=new T.OrthographicCamera(-10,10,10,-10,.05,160),scene=new T.Scene(),town=embedded?new T.Group():city(shared)
+ const pointer=new T.Vector3(),actors=new Map(),props=new Map(),machines=new Map(),lobbyProps=new Map(),decorProps=new Map(),ray=new T.Raycaster()
+ scene.add(town)
+ let hall,b,empty,label,plateGroup,plateKey="",previewAt,previewType,ghost,ox=0,oy=0,oz=0,target=0,cityAll=false,wide=0,high=0,paused=false,dirty=true,dead=false
+ function resize(){
+  let w=canvas.clientWidth,h=canvas.clientHeight
+  if(w!==wide||h!==high){
+   wide=w;high=h;renderer.setPixelRatio(Math.min(devicePixelRatio,1.75));renderer.setSize(w,h,false);dirty=true
+  }
+ }
+ function focus(id){
+  cityAll=id==='all';target=id==='casino'?28:id==='hotel'?14:cityAll?(shared?14:7):0;dirty=true
+ }
+ function reset(){control.reset()}
+ function plan(i,t){
+  if(previewAt===i&&previewType===t)return
+  if(ghost){hall?.remove(ghost);free(ghost);ghost=null}
+  previewAt=i;previewType=t;dirty=true
+  if(i!=null&&b){
+   const [x,z]=spot(i);ghost=furniture(b.h,t);ghost.position.set(x,.06,z)
+   ghost.traverse(m=>{if(m.material){m.material.color.setHex(0x99ffd5);m.material.opacity=.82;m.material.transparent=true}})
+   hall.add(ghost)
+  }
+ }
+ function open(data,title){
+  plan(null);if(hall){scene.remove(hall);free(hall);actors.clear();props.clear();machines.clear();lobbyProps.clear();decorProps.clear();hall=null}
+  reset();b=data;town.visible=!data
+  if(data){label=title;empty=!b.rooms.some(Boolean);hall=room(b.h,title,hallThemeId(b));plateGroup=new T.Group();plateKey="";hall.add(plateGroup);scene.add(hall)}
+  else ox=target
+ }
+ function cameraSetup(){
+  let w=wide,h=high,{zoom,tx,ty}=control.pose()
+  let span=b?Math.max(17.6,15*w/h)/zoom:cityAll?Math.max(shared?42:28,(shared?29:19)*w/h):Math.max(target?13.4:10.6,(target?18:12.8)*w/h)
+  camera.left=-span/2;camera.right=span/2;camera.top=span*h/w/2;camera.bottom=-camera.top
+  camera.updateProjectionMatrix()
+  let x=b?0:ox,z=0,y=b?.9:oy-(h>w&&!cityAll?span*.109:0)
+  camera.position.set(x+(b?10:6),y+(b?23:24),z+(b?18:20));camera.lookAt(x,y,z)
+  if(b){camera.translateX(tx);camera.translateY(ty)}
+  camera.updateMatrixWorld()
+ }
+ function sync(elapsed){
+  // Leave the hall intact when any furniture changes. Only slot models are replaced.
+  empty=!b.rooms.some(Boolean)
+  const theme=hallThemeId(b);
+  if(hall.userData.hallTheme!==theme){
+   const replacement=room(b.h,label,theme),retired=new T.Group();
+   for(const node of hall.userData.staticParts)retired.add(node);
+   for(const node of replacement.userData.staticParts)hall.add(node);
+   Object.assign(hall.userData,replacement.userData);free(retired);
+  }
+  const entrance=hall.userData.entrance
+  if(entrance)entrance.position.x=-5.375+1.18*(b.entryDoor||0)
+  function syncFittings(record,r){
+   if(!b.h)return
+   const fits=roomFittings(r),key=fits.map(o=>o?.t??'').join(',')
+   if(key!==record.fitKey){free(record.fittings);record.fitKey=key;fits.forEach((fit,slot)=>{if(!fit)return;const m=hotelFitting(fit.t);m.position.set(fit.t===0?-1.03:1.31,fit.t===0?.93:.15,fit.t===0?-.08:.38);if(fit.t===0)m.rotation.y=Math.PI;record.fittings.add(m)})}
+   const guest=b.guests.find(g=>g.id===r.busy),active=guest&&['stay','request','service','breakfast-wait','breakfast-deliver','breakfast-eat'].includes(guest.k)
+   for(const m of record.fittings.children)if(m.userData.display){m.userData.display.forEach((v,i)=>v.visible=!!active&&i===Math.floor(b.time/2.5)%2)}
+  }
+  function syncMeals(record,r){
+   if(b.h)return
+   const g=b.guests.find(g=>g.id===r.busy&&['eat','pay'].includes(g.k)),types=g?[g.product,...(g.partner?[g.secondProduct]:[]),...(g.extra&&Number.isInteger(g.extra.dish)?[g.extra.dish]:[])]:[],key=types.join(',')
+   if(key!==record.mealKey){free(record.meals);record.mealKey=key;types.forEach((d,j)=>{if(!Number.isInteger(d))return;const m=dish(T,d);m.position.set(j===0?-.23:j===1?.23:0,1.035,j===2?.38:.10);record.meals.add(m)})}
+   for(let j=0;j<record.meals.children.length;j++){
+    const m=record.meals.children[j],phase=g?.k==='eat'&&j<(g.partner?2:1)?mealAction(types[j],g.t,j===1):null
+    m.userData.item.visible=!(phase?.drink&&phase.hand)
+    if(types[j]>=2)m.userData.item.scale.y=Math.max(.16,1-(phase?.elapsed??(g?.k==='pay'?13:0))*.06)
+   }
+  }
+  function syncReservation(record,r){
+   if(b.h)return;
+   if(r.cafeReserved&&!record.reservedSign){const m=tableReservationSign();m.position.set(0,1.055,.26);record.node.add(m);record.reservedSign=m}
+   else if(!r.cafeReserved&&record.reservedSign){record.node.remove(record.reservedSign);free(record.reservedSign);record.reservedSign=null}
+  }
+  function syncBreakfast(record,r){
+   if(!b.h)return;
+   const g=b.guests.find(a=>a.id===r.busy),active=g?.k==='breakfast-eat';
+   if(active&&!record.breakfast){const meal=breakfastTray(T,2,0);meal.scale.setScalar(.9);meal.position.set(.38,.855,.18);record.node.add(meal);record.breakfast=meal}
+   else if(!active&&record.breakfast){record.node.remove(record.breakfast);free(record.breakfast);record.breakfast=null}
+  }
+  b.rooms.forEach((r,i)=>{
+   let old=props.get(i)
+   if(old&&r===old.r&&old.level===(r.upgrade||0)){
+    if(old.door)old.door.position.x=-.65+.98*(r.door||0)
+    if(r)old.extra.visible=!!(b.h&&r.dirty&&['waiting','travel','linen'].includes(cleanPhase(r)))
+    syncMeals(old,r);syncFittings(old,r);syncBreakfast(old,r);syncReservation(old,r)
+    if(old.amenities){
+     const g=b.guests.find(g=>g.id===r.busy)
+     old.bag.visible=!!g&&['stay','request','service','breakfast-wait','breakfast-deliver','breakfast-eat'].includes(g.k);old.bag2.visible=!!(old.bag.visible&&g.partner)
+     old.amenities.children.forEach((m,j)=>m.visible=!!g?.amenityDelivered&&g.requestType===j)
+    }
+    return
+   }
+   if(old){hall.remove(old.node);free(old.node);props.delete(i)}
+   if(!r)return
+   const node=new T.Group(),[x,z]=spot(i)
+   node.position.set(x,0,z);let model=furniture(b.h,r.t,r.upgrade||0,false);node.add(model);let door=model.userData.door;if(door)door.position.x=-.65+.98*(r.door||0)
+   let extra=service(b.h);extra.visible=!!(b.h&&r?.dirty&&['waiting','travel','linen'].includes(cleanPhase(r)));node.add(extra)
+   const meals=b.h?null:new T.Group(),fittings=b.h?new T.Group():null;if(meals)node.add(meals);if(fittings)node.add(fittings)
+   const amenities=b.h?guestAmenities():null,bag=b.h?suitcase():null,bag2=b.h?suitcase():null
+   if(amenities){
+    let g=b.guests.find(g=>g.id===r.busy)
+    bag.scale.setScalar(.68);bag.position.set(-.77,.16,-.87);bag.visible=!!g&&['stay','request','service','breakfast-wait','breakfast-deliver','breakfast-eat'].includes(g.k)
+    amenities.children.forEach((m,j)=>m.visible=!!g?.amenityDelivered&&g.requestType===j)
+    bag2.scale.setScalar(.60);bag2.position.set(-.37,.16,-1.05);bag2.visible=!!(bag.visible&&g?.partner);node.add(amenities,bag,bag2)
+   }
+   hall.add(node);const record={node,r,extra,door,meals,mealKey:"",fittings,fitKey:"",amenities,bag,bag2,level:r.upgrade||0};props.set(i,record);syncMeals(record,r);syncFittings(record,r);syncBreakfast(record,r);syncReservation(record,r)
+  })
+  if(b.h)hotelLobby(b).forEach((item,i)=>{
+   const old=lobbyProps.get(i);if(old?.item===item)return
+   if(old){hall.remove(old.node);free(old.node);lobbyProps.delete(i)}
+   if(item){const node=hotelLobbySeat(item.t),[x,z]=lobbySpot(i);node.position.set(x,0,z);hall.add(node);lobbyProps.set(i,{node,item})}
+  })
+  if(!b.h)cafeEquipment(b).forEach((item,i)=>{
+   let prior=machines.get(i);if(prior?.item===item)return
+   if(prior){hall.remove(prior.node);free(prior.node);machines.delete(i)}
+   if(item){const node=cafeAppliance(item.t),[x,z]=equipmentSpot(i);node.position.set(x,0,z);hall.add(node);machines.set(i,{item,node})}
+  })
+  decor(b).forEach((item,i)=>{
+   const previous=decorProps.get(i);if(previous?.item===item)return
+   if(previous){hall.remove(previous.node);free(previous.node);decorProps.delete(i)}
+   if(item){const node=wallDecor(item.t,b.h);node.position.set(...decorSpot(i));hall.add(node);decorProps.set(i,{item,node})}
+  })
+  if(!b.h){
+   const plates=readyPlates(b),key=JSON.stringify(plates)
+   if(key!==plateKey){free(plateGroup);plateKey=key;for(const p of plates){p.dishes.forEach((item,j)=>{const a=dish(T,item);a.scale.setScalar(.78);a.position.set(p.x+(j-(p.dishes.length-1)/2)*.26,1.12,-3.24);plateGroup.add(a)})}}
+  }
+  const all=empty?[]:[...b.crew,...b.guests,...b.guests.flatMap(g=>g.partner?[g.partner]:[]),...b.rooms.flatMap(r=>r?.renovation?.worker?[r.renovation.worker]:[]),...(b.supplier?[b.supplier]:[])]
+  actors.forEach(({group},a)=>{if(!all.includes(a)){hall.remove(group);free(group);actors.delete(a)}})
+  for(let a of all){
+   let f=actors.get(a)
+   if(!f){
+    const role=a.supplier?'courier':a.contractor?'repair':a.j==null?'guest':(b.h?['blackjack-dealer','maid','guard']:['bar','roulette-dealer','waiter'])[a.j]
+    f=createAtlasFigure(T,role,a.contractor?32+a.room:a.j==null?a.id+(a.companion?13:0):a.j+a.n);actors.set(a,f);hall.add(f.group)
+    f.group.scale.setScalar(.92);f.turn=a.a;f.sit=0;f.rest=0
+    if(b.h&&!a.contractor&&(a.j===2||a.j==null)){
+     f.bag=suitcase();f.bag.position.set(.32,0,0);f.bag.scale.setScalar(.78);f.group.add(f.bag)
+    }
+   }
+   let g=a.j==null&&!a.companion?a:b.guests.find(v=>v.id===a.id),walk=a.path.length>0,k=a.companion?g?.k:a.k
+   if(f.bag)f.bag.visible=a.j===2?g?.k==='carry':['line','check','leave','out','exit'].includes(a.companion?g?.k:a.k)
+   const breakfastSeat=b.h&&!walk&&!a.companion&&a.j==null&&k==='breakfast-eat';
+   const rest=b.h&&a.j==null&&a.i>=0&&!walk&&(['stay','service','request','breakfast-wait','breakfast-deliver'].includes(k)||a.companion&&k==='breakfast-eat')
+   // Real render-time blend keeps getting into and out of bed legible, regardless of simulation speed.
+   f.rest=Math.max(0,Math.min(1,f.rest+(rest?1:-1)*elapsed/0.75))
+   const sleep=f.rest*f.rest*(3-2*f.rest)
+   const lobbySit=b.h&&!walk&&a.j==null&&a.k==='line'&&a.lounge?.phase==='sit'
+   const seat=breakfastSeat||lobbySit||!walk&&!b.h&&['ticket','cook','ready','pickup','deliver','eat','pay'].includes(k)
+   let angle=walk?a.a:breakfastSeat?Math.PI/2:lobbySit?0:k==='line'||k==='order'||k==='check'||k==='out'?Math.PI:a.j!=null?(a.z>-2?2.15:0):b.h&&seat?-1.57:a.a
+   if(sleep>.01)angle+=Math.atan2(Math.sin(-angle),Math.cos(-angle))*sleep
+   f.turn+=Math.atan2(Math.sin(angle-f.turn),Math.cos(angle-f.turn))*.4
+   f.group.rotation.set(-Math.PI/2*sleep,f.turn,0,'YXZ')
+   const ground=b.h&&b.rooms.some((r,i)=>r&&Math.abs(a.z-spot(i)[1])<1.4&&a.x>spot(i)[0]-1.1&&a.x<spot(i)[0]+1.53)?.15:.03
+   if(sleep>0&&a.i>=0){
+    // Pillow is at -Z; feet aim toward +Z. Position above the actual bed surface (.78).
+    f.group.position.set(...sleepPosition(a.x,a.z,a.i,ground,sleep,g?.partner?(a.companion?.33:-.33):0))
+   }else f.group.position.set(a.x,ground,a.z)
+   f.sit+=(Number(seat)-f.sit)*.34
+   const cleanup=b.h&&a.j===1&&a.id<0?cleanPhase(b.rooms[-1-a.id]):null
+   const task=a.supplier?(a.phase==='leave'?null:a.phase==='unloading'?'unload':'crate'):a.contractor?(b.rooms[a.room]?.renovation?.phase==='work'?'repair':null):a.j==null||!a.id?null:b.h&&a.j===2&&g?.k==='breakfast-deliver'?'breakfast':b.h&&a.j===1&&g?.k==='service'?'amenity:'+(g.requestType??0):cleanup?(walk||cleanup==='linen'||cleanup==='travel'?'linen':cleanup==='inspect'?'inspect':'clean'):!b.h&&a.j===2&&['pickup','deliver'].includes(g?.k)?'tray':walk?null:
+    a.id<0||g?.k==='service'?'clean':g?.k==='cook'?'cook':g?.k==='check'||g?.k==='out'?'key':null
+   if(task==='repair')f.group.rotation.y=1.7+.17*Math.sin(b.time*3)
+   if(task==='clean')f.group.rotation.y=1.7+.18*Math.sin(b.time*4)
+   if(!walk&&task==='linen')f.group.rotation.y=1.4+.22*Math.sin(b.time*3)
+   if(!walk&&task==='inspect')f.group.rotation.y=1.7+.11*Math.sin(b.time*2)
+   if(task==='cook')f.group.rotation.y=a.j===0?(a.n?-.35:.55):.07
+   f.pose(b.time*1.15+(a.j??a.id)*.8,walk,f.sit,lobbySit?(hotelLobbyCatalog[hotelLobby(b)[a.lounge.slot]?.t]?.[6]??.45):b.h?.66:.54,a.j!=null&&a.id!==0&&!walk?1:0,
+    sleep>0?{sleep,pair:!!g?.partner}:breakfastSeat?mealAction(2,13-(4-g.t),false):k==='eat'?mealAction(a.companion?g?.secondProduct:g?.product,g?.t,!!a.companion):task?{task,first:g?.k==='pickup'?g.pickup?.picked[0]:g?.product,second:g?.k==='pickup'?g.pickup?.picked[1]:g?.partner?g.secondProduct:null,extra:g?.k==='pickup'?g.pickup?.picked[2]:g?.extra?.dish}:null)
+  }
+ }
+ let last=0,count=0,since=0,fps=0
+ function draw(now){
+  if(dead||document.hidden||now-last<(renderer.software?55:31))return
+  resize()
+  if(!wide||!high||!dirty&&(!b||paused||!b.rooms.some(Boolean)&&!b.guests.length))return
+  let elapsed=Math.min(.12,Math.max(.016,(now-last)/1000));last=now;dirty=false
+  if(!b){
+   const y=cityAll?2:target===28?2.45:target?4.2:1.18
+   ox+=(target-ox)*.18;oy+=(y-oy)*.18;dirty=Math.abs(ox-target)+Math.abs(oy-y)>.012
+  }else sync(elapsed)
+  cameraSetup();renderer.render(scene,camera)
+  count++
+  if(now-since>=1000){fps=Math.round(count*1000/(now-since));count=0;since=now}
+  return true
+ }
+ const screen=(x,y,z)=>{let p=pointer.set(x,y,z).project(camera);return [(p.x+1)*wide/2,(1-p.y)*high/2]}
+ // Project the real animated model, not an unrelated map pin. Sleeping
+ // characters' badges stay above the pillow rather than floating at standing height.
+ const actorScreen=g=>{
+  const f=actors.get(g);if(!f)return null
+  const p=f.group.position,dy=1.77-1.10*f.rest-.28*f.sit
+  return screen(p.x,p.y+dy,p.z-.08)
+ }
+ const control=gestures(canvas.parentElement,(x,y)=>{
+  if(!wide||!high)return
+  cameraSetup()
+  if(b){
+   for(const p of canvas.parentElement.querySelectorAll('#pins button')){
+    if(Math.abs(p.offsetLeft-x)<=p.offsetWidth/2&&Math.abs(p.offsetTop-y)<=p.offsetHeight/2){pick('pin',Number(p.id.slice(3)));return}
+   }
+  }
+  ray.setFromCamera(new T.Vector2(x/wide*2-1,1-y/high*2),camera)
+  if(!b){
+   const m=town.children.filter(n=>n.userData.cityPropertyId).find(m=>ray.intersectObject(m,true).length)
+   if(m)pick('city',m.userData.cityPropertyId)
+   return
+  }
+  const hit=ray.ray.intersectPlane(new T.Plane(new T.Vector3(0,1,0),0),new T.Vector3())
+  if(hit)for(let i=0;i<6;i++){
+   const [cx,cz]=spot(i)
+   if(Math.abs(hit.x-cx)<1.6&&Math.abs(hit.z-cz)<1.53&&pick('floor',i))return
+  }
+  for(let [a,f] of actors)if(ray.intersectObject(f.group,true).length){a.supplier?pick('prices',0):a.contractor?pick('slot',a.room):pick(a.j==null?'guest':'crew',a.id);return}
+  for(let [i,p] of props)if(ray.intersectObject(p.node,true).length){pick('slot',i);return}
+  for(let [i,p] of machines)if(ray.intersectObject(p.node,true).length){pick('equipment',i);return}
+  for(let [i,p] of lobbyProps)if(ray.intersectObject(p.node,true).length){pick('lobby',i);return}
+  for(let [i,p] of decorProps)if(ray.intersectObject(p.node,true).length){pick('decor',i);return}
+ },()=>{dirty=true})
+ function dispose(){if(dead)return;dead=true;try{control.dispose();free(scene)}finally{actors.clear();props.clear();machines.clear();lobbyProps.clear();decorProps.clear();b=hall=ghost=plateGroup=null;releaseRenderer(renderer)}}
+ return {draw,focus,open,screen,actorScreen,reset,plan,dispose,pause:v=>{paused=v;dirty=true},fps:()=>performance.now()-last>1000?0:fps,software:renderer.software,refresh:()=>dirty=true}
+}
+// Render the same full model into each card with a single reusable context.
+let preview;const cardCache=new Map()
+function releaseRenderer(r){if(!r)return;try{r.dispose?.()}finally{r.forceContextLoss?.()}}
+export function disposePreview(){cardCache.clear();if(preview){releaseRenderer(preview);preview=null}}
+export function card(canvas,h,t,appliance=false){
+ const key=JSON.stringify([h,t,appliance]);canvas.width=234;canvas.height=190;
+ const prior=cardCache.get(key);if(prior){canvas.getContext('2d').drawImage(prior,0,0);return}
+ preview??=makeRenderer()
+ preview.setSize(234,190,false);preview.outputColorSpace=T.SRGBColorSpace
+ let scene=new T.Scene(),node=appliance==='decor'?wallDecor(t,h):appliance==='lobby'?hotelLobbySeat(t):appliance==='hotel'?hotelFitting(t):appliance?cafeAppliance(t):furniture(h,t),r=appliance==='decor'?.86:appliance==='lobby'?1.5:appliance==='hotel'?.96:appliance?2.16:h?2.72:1.72
+ let cam=new T.OrthographicCamera(-r,r,r*.81,-r*.81,.1,40)
+ if(appliance==='decor'){cam.position.set(1.7,1.05,6);cam.lookAt(0,0,0)}else{cam.position.set(appliance==='hotel'?-4:4,5,7);cam.lookAt(0,appliance==='lobby'?.5:appliance==='hotel'?.5:appliance?.93:.64,0)}if(appliance==='hotel'&&node.userData.display)node.userData.display[0].visible=true;scene.add(node)
+ preview.render(scene,cam);const copy=document.createElement('canvas');copy.width=234;copy.height=190;copy.getContext('2d').drawImage(preview.domElement,0,0);canvas.getContext('2d').drawImage(copy,0,0);free(scene)
+ if(cardCache.size>=24)cardCache.delete(cardCache.keys().next().value);cardCache.set(key,copy)
+}

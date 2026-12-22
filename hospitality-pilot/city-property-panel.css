@@ -1,0 +1,22 @@
+#towerOverviewUI #cityPropertiesOpen:not([hidden]){position:absolute;bottom:calc(var(--foot) + 65px);left:50%;transform:translateX(-50%);flex-direction:row;width:max-content;max-width:calc(100% - 24px);min-height:44px;padding:8px 13px;gap:7px;pointer-events:auto;color:#f9e3b2;background:#20384cf5;border:1px solid #d5af6d;box-shadow:0 6px 20px #0005;font-size:12px}
+#towerOverviewUI #cityPropertiesOpen[hidden]{display:none!important}
+#towerOverviewUI #cityPropertiesOpen:active{transform:translateX(-50%) scale(.96)}
+#towerOverviewUI #cityPropertiesOpen .city-properties-count{font-size:10px;color:#ffe0a2;background:#56442e;border-radius:6px;padding:3px 6px}
+#towerOverviewUI:has(#cityPropertiesOpen:not([hidden])) #towerOverviewFooter{bottom:calc(var(--foot) + 117px)}
+#towerOverviewUI #cityPropertiesOpen[aria-pressed=true]{bottom:auto;top:calc(68px + max(env(safe-area-inset-top,0px),var(--tg-safe-area-inset-top,0px) + var(--tg-content-safe-area-inset-top,0px)));min-height:37px;background:#28241eec;color:#ffe1a5}
+#cityPropertyPanel{position:absolute;inset:0;pointer-events:none;color:#fff4db}
+#cityPropertyPanel[hidden],#cityPropertyPanel [hidden]{display:none!important}
+#cityPropertyPanel .city-property-strip{position:absolute;bottom:calc(var(--foot) + 69px);left:50%;transform:translateX(-50%);width:min(410px,calc(100% - 2 * var(--side)));box-sizing:border-box;display:grid;grid-template-columns:1fr auto;align-items:center;gap:3px 8px;padding:8px 10px 8px 13px;border:1px solid #c5a873;border-radius:17px;background:#211e19f5;box-shadow:0 6px 24px #100a0866;pointer-events:auto}
+#cityPropertyPanel .city-property-heading{min-width:0;grid-row:1;grid-column:1}
+#cityPropertyPanel .city-property-status{display:block;color:#e3c991;font-size:10px;font-weight:800;letter-spacing:.045em}
+#cityPropertyPanel h2{color:#fff3db;margin:1px 0 0;font-size:19px;line-height:1.04}
+#cityPropertyPanel .city-property-yield{color:#a7e7c7;font-weight:800;font-size:12px;grid-column:1;grid-row:2}
+#cityPropertyPanel .city-property-perk{grid-column:1 / -1;grid-row:3;padding:4px 0 0;border-top:1px solid #78634580;color:#ffe1a3;font-size:12px;line-height:1.2}
+#cityPropertyPanel button{pointer-events:auto}
+#towerOverviewUI #cityPropertyPanel .city-property-buy{grid-column:2;grid-row:1 / 3;min-height:44px;padding:5px 9px;border:1px solid #f4d18c;border-radius:12px;background:linear-gradient(#ffdc93,#d8a85f);color:#25180b;font-size:12px;font-weight:900;white-space:nowrap;box-shadow:none}
+#towerOverviewUI #cityPropertyPanel .city-property-buy:disabled{opacity:1;border-color:#796849;background:#352d21;color:#eddbb6}
+#cityPropertyPanel .city-property-message{grid-column:1 / -1;text-align:center;color:#b9eed1;font-size:11px}
+#towerOverviewUI #cityPropertyPanel :is(.city-property-prev,.city-property-next){position:absolute;top:47%;transform:translateY(-50%);width:44px;height:46px;min-height:0;padding:0;display:grid;place-items:center;border:1px solid #ddbd82;border-radius:14px;background:#28231dee;color:#ffe3a7;font-size:32px;font-weight:800;line-height:.8;box-shadow:0 4px 14px #17100a50}
+#cityPropertyPanel .city-property-prev{left:var(--side)}
+#cityPropertyPanel .city-property-next{right:var(--side)}
+#cityPropertyPanel button:focus-visible{outline:2px solid #fff0c1;outline-offset:2px}

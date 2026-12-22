@@ -1,0 +1,60 @@
+// One coloured buffer per rigid assembly. Bake key and fill into vertex colours:
+// no material switch per bulb, brass rail, card or bottle.
+export const brass=0xe5a655,light=0xffdf94,bone=0xffeed2,coal=0x191323,ink=0x0d1723,
+ wine=0x822449,rose=0xe4395f,jade=0x087666,aqua=0x69efce,wood=0x592338,red=0xc51b40;
+export const tau=Math.PI*2;
+export function batch(T){
+ const pos=[],colors=[],color=new T.Color(),v=new T.Vector3(),n=new T.Vector3();
+ function add(g,x,y,z,c,ry=0){
+  if(ry)g.rotateY(ry);
+  const p=g.attributes.position,normal=g.attributes.normal;
+  color.setHex(c);
+  for(let i=0;i<(g.index?.count||p.count);i++){
+   const j=g.index?g.index.getX(i):i;
+   v.fromBufferAttribute(p,j);n.fromBufferAttribute(normal,j);
+   pos.push(v.x+x,v.y+y,v.z+z);
+   const a=Math.max(.32,.59+.50*n.y+.20*n.z-.27*n.x),k=(c===light||c===aqua||c===bone)?1.24:a;
+   colors.push(color.r*k,color.g*k,color.b*(k*.78+.21));
+  }
+  g.dispose();
+ }
+ const box=(x,y,z,w,h,d,c,angle=0,tilt=0)=>add(new T.BoxGeometry(w,h,d).rotateX(tilt),x,y,z,c,angle);
+ const drum=(x,y,z,r,h,c,top=r,sides=12)=>add(new T.CylinderGeometry(top,r,h,sides),x,y,z,c);
+ const oval=(x,y,z,w,h,d,c)=>add(new T.SphereGeometry(1,9,6).scale(w,h,d),x,y,z,c);
+ const face=(x,y,z,w,h,c)=>add(new T.PlaneGeometry(w,h),x,y,z,c);
+ function beam(a,b,w,c,d=w){
+  const u=new T.Vector3(...a),v=new T.Vector3(...b),dir=v.clone().sub(u);
+  const g=new T.BoxGeometry(w,dir.length(),d);
+  g.applyQuaternion(new T.Quaternion().setFromUnitVectors(new T.Vector3(0,1,0),dir.normalize()));
+  add(g,...u.lerp(v,.5).toArray(),c);
+ }
+ function arc(x,y,z,r,width,c,start=0,angle=tau,vertical=false,count=32){
+  const shape=new T.RingGeometry(r-width,r,count,1,start,angle);
+  if(!vertical)shape.rotateX(-Math.PI/2);
+  add(shape,x,y,z,c);
+ }
+ function make(name){
+  const g=new T.BufferGeometry();
+  g.setAttribute("position",new T.Float32BufferAttribute(pos,3));
+  g.setAttribute("color",new T.Float32BufferAttribute(colors,3));
+  g.computeBoundingSphere();
+  const mesh=new T.Mesh(g,new T.MeshBasicMaterial({vertexColors:true}));
+  mesh.name=name;return mesh;
+ }
+ return {box,beam,drum,oval,face,arc,make,add};
+}
+export function plaque(T,parent,text,x,y,z,w,h){
+ const canvas=document.createElement("canvas");canvas.width=512;canvas.height=112;
+ const ctx=canvas.getContext("2d");
+ ctx.textAlign="center";ctx.textBaseline="middle";ctx.font="bold 87px Georgia,serif";
+ ctx.shadowColor="#ffab48";ctx.shadowBlur=14;ctx.fillStyle="#fff1b2";ctx.fillText(text,256,60,493);
+ const map=new T.CanvasTexture(canvas);map.colorSpace=T.SRGBColorSpace;
+ const m=new T.Mesh(new T.PlaneGeometry(w,h),new T.MeshBasicMaterial({map,transparent:true,depthWrite:false}));
+ m.position.set(x,y,z);parent.add(m);
+}
+export function free(group){
+ group.traverse(o=>{if(o.isMesh||o.isLine){if(o.isInstancedMesh)o.dispose();o.geometry.dispose();o.material.map?.dispose();o.material.dispose();}});
+ group.clear();
+}
+const stoolTop=.430,sofaTop=.412;
+// One set of geometry anchors for the rendered cushions and occupant rig.
