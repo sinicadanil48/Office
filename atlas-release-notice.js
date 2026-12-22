@@ -2,9 +2,15 @@
   "use strict";
   const VERSION = "atlas-release-v1", ID = "atlasReleaseNotice";
   const assets = new URL("atlas/build-previews/", document.currentScript.src);
+  // This announcement deliberately describes the current release snapshot,
+  // not a second source of economic rules; actual gameplay remains server-owned.
+  const stations = [
+    ["slot","slot",350000,145], ["blackjack","bj",1500000,625],
+    ["roulette","roulette",1800000,750], ["poker","poker",2400000,1000]
+  ];
   const copy = {
-    ru:{news:"Новости обновления",newsDetail:"Что нового в «Атласе»",label:"ОБНОВЛЕНИЕ · НЕДВИЖИМОСТЬ",title:"Открылся «Атлас»",intro:"Казино, которым управляешь ты, а играют гости.",poker:"Покер",roulette:"Рулетка",slot:"Автомат",bar:"Бар",bj:"Блэкджек",route:"Как попасть внутрь",path:"Город → Недвижимость → «Атлас»",door:"Купи здание за %s и нажми «Войти в Атлас».",inside:"В зале",actions:"Ставь столы и автоматы, найми команду и охрану. В разделе «Бар и команда» запускай смены и забирай выручку.",gallery:"3D-объекты Атласа",wallet:"Расходы и выручка идут в общий игровой баланс.",close:"Понятно",dismiss:"Закрыть"},
-    uk:{news:"Новини оновлення",newsDetail:"Що нового в «Атласі»",label:"ОНОВЛЕННЯ · НЕРУХОМІСТЬ",title:"Відкрився «Атлас»",intro:"Казино, яким керуєш ти, а грають гості.",poker:"Покер",roulette:"Рулетка",slot:"Автомат",bar:"Бар",bj:"Блекджек",route:"Як увійти",path:"Місто → Нерухомість → «Атлас»",door:"Купи будівлю за %s і натисни «Увійти в Атлас».",inside:"У залі",actions:"Розміщуй столи й автомати, наймай команду та охорону. У розділі «Бар і команда» запускай зміни й забирай виторг.",gallery:"3D-об’єкти Атласа",wallet:"Витрати й виторг ідуть на спільний ігровий баланс.",close:"Зрозуміло",dismiss:"Закрити"}
+    ru:{news:"Новости обновления",newsDetail:"Что нового в «Атласе»",label:"НОВОЕ · ГОРОДСКАЯ НЕДВИЖИМОСТЬ",title:"Казино «Атлас»",intro:"Построй собственный зал и управляй его командой. За столами играют NPC, а не реальные пользователи.",poker:"Покер",roulette:"Рулетка",slot:"Автомат",bar:"Бар и команда",bj:"Блэкджек",gallery:"Модели из игры",models:"Столы и автоматы",unlock:"Открываются по мере развития зала",cost:"Стоимость",perSecond:"/с",incomeNote:"Доход указанных оплаченных и работающих объектов начисляется только пока Office открыт. Офлайн дохода от этих объектов нет.",property:"Здание в городе",shift:"Чистыми за смену · до",shiftNote:"Дилеры и бармены обслуживают объекты. Нанимай официантов и охрану, запускай смены.",practice:"Тренировка без ставок и наград",practiceNote:"Попробуй четыре игры бесплатно — игровой баланс не изменится.",route:"Как попасть внутрь",path:"Город → Недвижимость → «Атлас»",door:"Купи здание за %s и нажми «Войти в Атлас».",wallet:"Все расходы и выручка идут в общий игровой баланс Office.",close:"Понятно, продолжить",dismiss:"Закрыть"},
+    uk:{news:"Новини оновлення",newsDetail:"Що нового в «Атласі»",label:"НОВЕ · МІСЬКА НЕРУХОМІСТЬ",title:"Казино «Атлас»",intro:"Побудуй власний зал і керуй його командою. За столами грають NPC, а не реальні користувачі.",poker:"Покер",roulette:"Рулетка",slot:"Автомат",bar:"Бар і команда",bj:"Блекджек",gallery:"Моделі з гри",models:"Столи й автомати",unlock:"Відкриваються в міру розвитку залу",cost:"Вартість",perSecond:"/с",incomeNote:"Дохід зазначених оплачених і працюючих об’єктів нараховується лише поки Office відкрито. Офлайн доходу від цих об’єктів немає.",property:"Будівля в місті",shift:"Чистими за зміну · до",shiftNote:"Дилери й бармени обслуговують об’єкти. Наймай офіціантів та охорону, запускай зміни.",practice:"Тренування без ставок і нагород",practiceNote:"Спробуй чотири ігри безкоштовно — ігровий баланс не зміниться.",route:"Як увійти",path:"Місто → Нерухомість → «Атлас»",door:"Купи будівлю за %s і натисни «Увійти в Атлас».",wallet:"Усі витрати й виторг ідуть на спільний ігровий баланс Office.",close:"Зрозуміло, продовжити",dismiss:"Закрити"}
   };
   function install({context,isIdle,settings,locale}) {
     let claim=null, inFlight=false, shown=new Set(), dialog=null, prior=null, link=null, ack=null, modalAccount=null, retryAt=0;
@@ -24,21 +30,41 @@
       const t=text(), d=document.createElement("dialog");d.id=ID;d.lang=lang();d.setAttribute("translate","no");d.setAttribute("aria-labelledby","atlasReleaseTitle");
       const sheet=el(d,"article","","atlas-release-sheet");
       const x=el(sheet,"button","×","atlas-release-x");x.type="button";x.setAttribute("aria-label",t.dismiss);x.onclick=close;
-      el(sheet,"p",t.label,"atlas-release-kicker");el(sheet,"h2",t.title).id="atlasReleaseTitle";
-      el(sheet,"p",t.intro,"atlas-release-lede");
-      const gallery=el(sheet,"ul","","atlas-release-gallery");gallery.tabIndex=0;gallery.setAttribute("aria-label",t.gallery);
-      for(const [type,tag] of [["poker","poker"],["roulette","roulette"],["blackjack","bj"],["slot","slot"],["bar","bar"]]){
-        const card=el(gallery,"li"), img=el(card,"img");img.alt="";img.width=420;img.height=270;img.src=new URL(type+".webp",assets).href;img.decoding="async";el(card,"span",t[tag]);
+      const cash=n=>"$"+new Intl.NumberFormat(lang()).format(n);
+      const hero=el(sheet,"header","","atlas-release-hero");
+      el(hero,"p",t.label,"atlas-release-kicker");
+      el(hero,"h2",t.title).id="atlasReleaseTitle";
+      el(hero,"p",t.intro,"atlas-release-lede");
+      const stats=el(hero,"div","","atlas-release-stats");
+      for(const [amount,label] of [[cash(c.price),t.property],[cash(40000),t.shift]]){
+        const stat=el(stats,"div");el(stat,"small",label);el(stat,"strong",amount);
       }
-      const entry=el(sheet,"section","","atlas-release-block");
+      const models=el(sheet,"section","","atlas-release-models");
+      const heading=el(models,"div","","atlas-release-heading");
+      el(heading,"h3",t.models);el(heading,"p",t.unlock);
+      const gallery=el(models,"ul","","atlas-release-gallery");gallery.setAttribute("aria-label",t.gallery);
+      for(const [type,tag,price,rate] of stations){
+        const card=el(gallery,"li"),img=el(card,"img");img.alt="";img.width=420;img.height=270;img.src=new URL(type+".webp",assets).href;img.decoding="async";
+        const detail=el(card,"div","","atlas-release-model-detail");
+        el(detail,"strong",t[tag]);el(detail,"span","+"+cash(rate)+t.perSecond,"atlas-release-rate");el(detail,"small",cash(price));
+      }
+      el(models,"p",t.incomeNote,"atlas-release-fine");
+      const inside=el(sheet,"section","","atlas-release-team");
+      const bar=el(inside,"img");bar.alt="";bar.width=420;bar.height=270;bar.src=new URL("bar.webp",assets).href;bar.decoding="async";
+      const crew=el(inside,"div");
+      el(crew,"h3",t.bar);el(crew,"p",t.shiftNote);
+      const practice=el(sheet,"section","","atlas-release-practice");
+      el(practice,"span","✓","atlas-release-check").setAttribute("aria-hidden","true");
+      const free=el(practice,"div");el(free,"h3",t.practice);el(free,"p",t.practiceNote);
+      const entry=el(sheet,"section","","atlas-release-entry");
       el(entry,"h3",t.route);el(entry,"p",t.path,"atlas-release-path");
-      el(entry,"p",t.door.replace("%s","$"+new Intl.NumberFormat(lang()).format(c.price)));
-      const inside=el(sheet,"section","","atlas-release-block");el(inside,"h3",t.inside);el(inside,"p",t.actions);el(inside,"p",t.wallet,"atlas-release-fine");
-      const ok=el(sheet,"button",t.close,"atlas-release-ok");ok.type="button";ok.onclick=close;
+      el(entry,"p",t.door.replace("%s",cash(c.price)));el(entry,"p",t.wallet,"atlas-release-fine");
+      const actions=el(sheet,"footer","","atlas-release-actions");
+      const ok=el(actions,"button",t.close,"atlas-release-ok");ok.type="button";ok.onclick=close;
       d.addEventListener("cancel",e=>{e.preventDefault();close();});
       d.addEventListener("click",e=>{if(e.target===d)close();});
       prior=document.activeElement;document.body.append(d);
-      try{d.showModal();dialog=d;modalAccount=c.accountId;ok.focus({preventScroll:true});}
+      try{d.showModal();dialog=d;modalAccount=c.accountId;d.scrollTop=0;x.focus({preventScroll:true});}
       catch{d.remove();prior=null;return false;}
       return true;
     }
