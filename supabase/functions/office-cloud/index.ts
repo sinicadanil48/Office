@@ -316,6 +316,14 @@ Deno.serve(async (request: Request) => {
         return json(await atlasRpc("office_atlas_release_seen",{p_uid:playerId,p_version:body.version,p_token:body.token}));
       }
 
+      case "hospitality-release-claim":
+      case "hospitality-release-seen": {
+        if(body.version!=="hospitality-release-v1")throw new HttpError("Unknown hospitality release",400);
+        if(body.action==="hospitality-release-claim")return json(await atlasRpc("office_hospitality_release_claim",{p_uid:playerId,p_version:body.version}));
+        if(typeof body.token!=="string"||! /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(body.token))throw new HttpError("Invalid hospitality release receipt",400);
+        return json(await atlasRpc("office_hospitality_release_seen",{p_uid:playerId,p_version:body.version,p_token:body.token}));
+      }
+
       case "standings": {
         const ranking=String(body.ranking || "");
         if (!["prestige","cycles","league"].includes(ranking)) throw new HttpError("Unknown ranking.", 400);

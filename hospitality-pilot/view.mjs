@@ -5,7 +5,7 @@ import {dish,mealAction,tray as breakfastTray} from "./food.mjs?v=43"
 import {free} from './atelier.mjs'
 import {createAtlasFigure} from './actors.mjs?v=43'
 import {actorBatches} from './actor-batches.mjs?v=1'
-import {city,room,furniture,suitcase,service,guestAmenities,cafeAppliance,hotelFitting,hotelLobbySeat,wallDecor,tableReservationSign} from './models.mjs?v=entryguide1'
+import {city,room,furniture,suitcase,service,guestAmenities,cafeAppliance,hotelFitting,hotelLobbySeat,wallDecor,tableReservationSign} from './models.mjs?v=interiors2'
 import {gestures} from './gestures.mjs?v=43'
 import {spot,equipmentSpot,cafeEquipment,roomFittings,cleanPhase,hotelLobby,lobbySpot,hotelLobbyCatalog,readyPlates,decor,decorSpot,ENTRANCE_Z} from './engine.mjs?v=44'
 // Fixed local transforms need not rebuild their matrix on every Three render.
@@ -121,7 +121,7 @@ export function view(canvas,pick,shared=false,embedded=false){
    if(old){hall.remove(old.node);free(old.node);props.delete(i)}
    if(!r)return
    const node=new T.Group(),[x,z]=spot(i)
-   node.position.set(x,0,z);lockLocal(node);let model=furniture(b.h,r.t,r.upgrade||0,false),door=model.userData.door;node.add(lockTree(model,door));if(door)door.position.x=-.65+.98*(r.door||0)
+   node.position.set(x,0,z);lockLocal(node);let model=furniture(b.h,r.t,r.upgrade||0,false,i),door=model.userData.door;node.add(lockTree(model,door));if(door)door.position.x=-.65+.98*(r.door||0)
    let extra=service(b.h);extra.visible=!!(b.h&&r?.dirty&&['waiting','travel','linen'].includes(cleanPhase(r)));node.add(lockTree(extra))
    const meals=b.h?null:new T.Group(),fittings=b.h?new T.Group():null;if(meals)node.add(lockLocal(meals));if(fittings)node.add(lockLocal(fittings))
    const amenities=b.h?guestAmenities():null,bag=b.h?suitcase():null,bag2=b.h?suitcase():null
