@@ -8,14 +8,14 @@ assert(start>=0&&end>start,"host closure source");
 function host(){
  const listeners=new Map(),frames=[],obsolete=[],events=[];
  class Element{
-  constructor(tag){this.tagName=tag;this.listeners=new Map();this.style={};this.classList={contains:()=>false,add(){}};this.hidden=false;}
+  constructor(tag){this.tagName=tag;this.dataset={};this.listeners=new Map();this.style={};this.classList={contains:()=>false,add(){}};this.hidden=false;}
   setAttribute(){} removeAttribute(){} append(){} remove(){} focus(){} showModal(){} 
   addEventListener(name,fn){this.listeners.set(name,fn)}
   close(){obsolete.push(()=>this.listeners.get("close")?.());}
  }
  const stack=[{state:{city:true}}];let pos=0,backCalls=0,cloudReady=true,unsafe=false,syncCalls=0;
  const history={get state(){return stack[pos]?.state},get length(){return stack.length},pushState(v){stack.splice(++pos);stack.push({state:v});},replaceState(v){stack[pos]={state:v}},back(){backCalls++;if(pos>0){pos--;listeners.get("popstate")?.({state:this.state});}}};
- const context={console,history,document:{activeElement:new Element("button"),body:{append(){}},createElement:t=>new Element(t)},performance:{now:()=>0},setTimeout:()=>123,clearTimeout(){},requestAnimationFrame:cb=>frames.push(cb),addEventListener:(name,fn)=>listeners.set(name,fn),cityPropertyPanel:null,updateUI(){},requestThreeRender(){},stopThreeRenderLoop(){},toast:m=>events.push(m),atlasIncomeTask:null,atlasBusy:false,cloudSaveQueue:Promise.resolve(),atlasCanRecoverEntry:()=>false,atlasCanOffer:()=>false,atlasOwns:()=>true,towerOverviewActive:true,state:{viewing:false},atlasState:{revision:1,serverNow:1,hall:{layout:[]}},atlasPassiveEnabled:false,KEY:"fake",get cloudReady(){return cloudReady;},atlasAccountReady:(requireCloud=true)=>!unsafe&&(!requireCloud||cloudReady),syncPlayer:async()=>{syncCalls++;cloudReady=true;return true;},stopUnsafeOfficeWallet:()=>unsafe=true};
+ const context={console,history,document:{activeElement:new Element("button"),body:{append(){}},createElement:t=>new Element(t)},performance:{now:()=>0},setTimeout:()=>123,clearTimeout(){},requestAnimationFrame:cb=>frames.push(cb),addEventListener:(name,fn)=>listeners.set(name,fn),cityPropertyPanel:null,updateUI(){},requestThreeRender(){},stopThreeRenderLoop(){},toast:m=>events.push(m),atlasIncomeTask:null,atlasBusy:false,officeHospitality:{atlasPilotFlag:async()=>false},cloudSaveQueue:Promise.resolve(),atlasCanRecoverEntry:()=>false,atlasCanOffer:()=>false,atlasOwns:()=>true,towerOverviewActive:true,state:{viewing:false},atlasState:{revision:1,serverNow:1,hall:{layout:[]}},atlasPassiveEnabled:false,KEY:"fake",get cloudReady(){return cloudReady;},atlasAccountReady:(requireCloud=true)=>!unsafe&&(!requireCloud||cloudReady),syncPlayer:async()=>{syncCalls++;cloudReady=true;return true;},stopUnsafeOfficeWallet:()=>unsafe=true};
  vm.createContext(context);vm.runInContext(source.slice(start,end)+";globalThis.officeAtlas=officeAtlas;",context);
  return {atlas:context.officeAtlas,history,frames,obsolete,events,set cloudReady(x){cloudReady=x},get cloudReady(){return cloudReady},fence(){unsafe=true;},get syncCalls(){return syncCalls},get backCalls(){return backCalls}};
 }

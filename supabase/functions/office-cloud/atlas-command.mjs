@@ -38,6 +38,9 @@ export async function executeAtlasCommand(repo,uid,body){
  const snapshot=await repo.status(uid);
  if(!snapshot?.enabled)return {ok:false,reason:'disabled'};
  if(snapshot.saveEpoch!==epoch||snapshot.revision!==revision)return {ok:false,reason:'stale-wallet'};
+ // Return a compatible reload before applying base rules to an upgraded hall.
+ // Receipts were checked first; SQL commit independently fences rollout races.
+ if(snapshot.legacyCommandAllowed===false)return {ok:false,reason:'reload'};
  const balance=Number(snapshot.mainBalance),now=Number(snapshot.serverNow);
  if(!int(balance)||balance<0||balance>MAX_BALANCE||!int(now)||now<1)return {ok:false,reason:'invalid-wallet'};
  let hall=validateHall(snapshot.hall),delta=0;

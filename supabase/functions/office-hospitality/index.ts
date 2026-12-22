@@ -1,4 +1,5 @@
 import {economyProtocol} from "./protocol.mjs";
+import {rolloutAccess} from "./rollout.mjs";
 import {portfolioIncomeStatus} from "./portfolio-rules/income-window.mjs";
 import {freshAuthority as portfolioFresh,readStatus as portfolioStatus} from "./portfolio-rules/authority.mjs";
 import {executeHospitality as executePortfolio} from "./portfolio-rules/coordinator.mjs";
@@ -80,7 +81,7 @@ async function verifyTelegram(initData: string, botToken: string) {
   } catch {
     throw new HttpError("Invalid Telegram user payload", 401);
   }
-  if (!user?.id) throw new HttpError("Telegram user id is missing", 401);
+  if (!Number.isSafeInteger(user?.id)||user.id<=0) throw new HttpError("Telegram user id is missing", 401);
   return user;
 }
 
@@ -92,14 +93,18 @@ Deno.serve(async(req:Request)=>{
  try{
   const raw=await req.text();if(raw.length>16000)throw new HttpError("Request too large",413);
   const body=asObject(JSON.parse(raw));
-  const owner=await verifyTelegram(typeof body.initData==="string"?body.initData:"",Deno.env.get("TELEGRAM_BOT_TOKEN")||"");
-  if(String(owner.id)!==OWNER_ID)return json({enabled:false,ok:false,reason:"disabled"},403);
+  const verified=await verifyTelegram(typeof body.initData==="string"?body.initData:"",Deno.env.get("TELEGRAM_BOT_TOKEN")||"");
+  const uid=String(verified.id);
   const admin=createClient(Deno.env.get("SUPABASE_URL")||"",Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")||"",{auth:{persistSession:false,autoRefreshToken:false}});
   const rpc=async(name:string,args:Record<string,unknown>)=>{const {data,error}=await admin.rpc(name,args);if(error)throw error;return data};
-  const {data:config,error:configError}=await admin.from("office_hospitality_pilot_config").select("enabled,atlas_enabled,portfolio_v2_enabled").eq("singleton",true).eq("owner_id",OWNER_ID).maybeSingle();
+  const {data:config,error:configError}=await admin.from("office_hospitality_pilot_config").select("enabled,atlas_enabled,portfolio_v2_enabled,public_enabled,owner_id").eq("singleton",true).eq("owner_id",OWNER_ID).maybeSingle();
   if(configError)throw configError;
-  const portfolio=config?.portfolio_v2_enabled===true,selected=economyProtocol(config,body.protocol);
-  if((body.action==="status"||body.action==="command")&&selected===null)return json({ok:false,reason:config?.enabled===true?"reload":"disabled",enabled:config?.enabled===true});
+  const access=rolloutAccess(config,uid);
+  // A probe never reads a player ledger, changes a wallet or enrolls anyone.
+  if(body.action==="pilot-status")return json(access);
+  if(!access.enabled)return json({enabled:false,ok:false,reason:"disabled"},403);
+  const portfolio=access.portfolioEnabled,selected=economyProtocol({...config,enabled:access.enabled},body.protocol);
+  if((body.action==="status"||body.action==="command")&&selected===null)return json({ok:false,reason:"reload",enabled:true});
   const repo={
    status:(uid:string)=>rpc("office_hospitality_status",{p_uid:uid,p_seed:portfolio?portfolioSeed:seed}),
    async receipt(uid:string,id:string){const {data,error}=await admin.from("office_hospitality_receipts").select("request_hash,ack").eq("player_id",uid).eq("request_id",id.toLowerCase()).maybeSingle();if(error)throw error;return data?{hash:data.request_hash,ack:data.ack}:null},
@@ -108,21 +113,20 @@ Deno.serve(async(req:Request)=>{
     p_server_now:c.serverNow,p_next_halls:c.next.halls,p_next_session:c.next.session,p_delta:c.tombstone.ack.delta,p_earned:c.tombstone.ack.earned,
     p_hash:c.tombstone.hash,p_ack:c.tombstone.ack})
   };
-  if(body.action==="pilot-status"||body.action==="atlas-command"){
-   if(body.action==="pilot-status")return json({enabled:config?.enabled===true,atlasEnabled:config?.enabled===true&&config?.atlas_enabled===true,portfolioEnabled:portfolio});
-   if(!config?.enabled||!config?.atlas_enabled)return json({ok:false,reason:"disabled"});
+  if(body.action==="atlas-command"){
+   if(!access.atlasEnabled)return json({ok:false,reason:"disabled"});
    const ar={
     status:(uid:string)=>rpc("office_atlas_status",{p_uid:uid}),
     receipt:(uid:string,id:string,operation:unknown)=>rpc("office_atlas_receipt",{p_uid:uid,p_request_id:id,p_request:operation}),
     commit:(uid:string,id:string,operation:unknown,epoch:number,revision:number,now:number,hall:unknown,delta:number)=>rpc("office_atlas_owner_commit",{p_uid:uid,p_request_id:id,p_request:operation,p_expected_epoch:epoch,p_expected_revision:revision,p_server_now:now,p_next_hall:hall,p_delta:delta})
    };
-   const result=await executeAtlasCommand(ar,OWNER_ID,body);
+   const result=await executeAtlasCommand(ar,uid,body);
    if(result.reason==="stale-wallet")return json({error:"Office wallet needs a fresh load",code:"stale-wallet"},409);
    return json(result);
   }
   if(body.action==="status"){
    if(!["cafe","hotel"].includes(body.property))return json({ok:false,reason:"invalid"},400);
-   const s=await repo.status(OWNER_ID);
+   const s=await repo.status(uid);
    if(!s?.enabled||!s.authority)return json({enabled:false,ok:false,reason:"disabled"});
    const a=s.authority,mainBalance=a.balance;
    a.balance=spendableOfficeBalance(mainBalance);
@@ -130,9 +134,9 @@ Deno.serve(async(req:Request)=>{
    return json(status?{enabled:true,ok:true,...status,mainBalance,...(portfolio?{serverNow:a.serverNow,portfolioIncome:portfolioIncomeStatus(a)}:{})}:{enabled:true,ok:false,reason:"locked"});
   }
   if(body.action==="command"){
-   const result=await (portfolio?executePortfolio:executeHospitality)(repo,OWNER_ID,body.request);
+   const result=await (portfolio?executePortfolio:executeHospitality)(repo,uid,body.request);
    return json(result);
   }
   return json({ok:false,reason:"invalid"},400);
- }catch(e){if(e instanceof HttpError)return json({error:e.message},e.status);console.error("Owner hospitality request failed", e instanceof Error?e.message:"Unknown error");return json({error:"Service unavailable"},503)}
+ }catch(e){if(e instanceof HttpError)return json({error:e.message},e.status);console.error("Property hospitality request failed", e instanceof Error?e.message:"Unknown error");return json({error:"Service unavailable"},503)}
 });

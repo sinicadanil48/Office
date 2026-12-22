@@ -8,6 +8,7 @@ function fixture(){
  const calls=[],panel={dataset:{},setAttribute(){},removeAttribute(){},classList:{add(){},remove(){}}},controls=new Map();
  const ctx={document:{addEventListener(){}},window:{OfficeEconomy:economy},$:(id)=>id==="upgradeCard"?panel:(controls.get(id)||controls.set(id,{}).get(id)),
   state:{layout:[],viewing:false},activeFloorId:2,OfficeRest:rest,escapeHtml:v=>String(v),
+  TYPES:Object.fromEntries(Object.keys(economy.EMPLOYEE_SALARIES).map(type=>[type,{prestige:type==='desk'?5:0}])),officeObjectPrestige:(type)=>type==='desk'?5:0,officePrestigeObjectMarkup:()=>'<section class="office-prestige-object">+5 ★</section>',
   actorName:(o,slot)=>o?.name||"Person "+slot,employeeRelations:()=>'<details class="colleagues"></details>',
   threeOfficeControllers:new Map(),officeStationBreakActors:new Map(),sysadminControllers:new Map(),
   threeAgencyStaffModels:[],threeBranchStaffModels:[],threeFurnitureGroup:null,canEncourage:()=>false,
@@ -29,6 +30,7 @@ test("every physical role opens a compact personal view, separate from workstati
   assert.equal(panel.dataset.staffSheet,"employee",type);
   assert.match(panel.innerHTML,/Настроение.*Сытость.*Вода.*Стресс/);
   assert.match(panel.innerHTML,/class="colleagues"/);
+  if(type==="desk")assert.match(panel.innerHTML,/office-prestige-object/);
   assert.doesNotMatch(panel.innerHTML,/trainWorker|upgradeObject|sellObject/);
   controls.get("officeSheetWorkplace").onclick();
   assert.equal(calls.at(-1)[1],0);

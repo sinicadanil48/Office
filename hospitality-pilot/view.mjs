@@ -5,9 +5,9 @@ import {dish,mealAction,tray as breakfastTray} from "./food.mjs?v=43"
 import {free} from './atelier.mjs'
 import {createAtlasFigure} from './actors.mjs?v=43'
 import {actorBatches} from './actor-batches.mjs?v=1'
-import {city,room,furniture,suitcase,service,guestAmenities,cafeAppliance,hotelFitting,hotelLobbySeat,wallDecor,tableReservationSign} from './models.mjs?v=43'
+import {city,room,furniture,suitcase,service,guestAmenities,cafeAppliance,hotelFitting,hotelLobbySeat,wallDecor,tableReservationSign} from './models.mjs?v=entryguide1'
 import {gestures} from './gestures.mjs?v=43'
-import {spot,equipmentSpot,cafeEquipment,roomFittings,cleanPhase,hotelLobby,lobbySpot,hotelLobbyCatalog,readyPlates,decor,decorSpot} from './engine.mjs?v=43'
+import {spot,equipmentSpot,cafeEquipment,roomFittings,cleanPhase,hotelLobby,lobbySpot,hotelLobbyCatalog,readyPlates,decor,decorSpot,ENTRANCE_Z} from './engine.mjs?v=43'
 // Fixed local transforms need not rebuild their matrix on every Three render.
 // Moving parts (doors, animated dishes, and actor rigs) keep the normal path.
 function lockLocal(node){node.updateMatrix();node.matrixAutoUpdate=false;return node}
@@ -152,7 +152,9 @@ export function view(canvas,pick,shared=false,embedded=false){
    const plates=readyPlates(b),key=JSON.stringify(plates)
    if(key!==plateKey){free(plateGroup);plateKey=key;for(const p of plates){p.dishes.forEach((item,j)=>{const a=dish(T,item);a.scale.setScalar(.78);a.position.set(p.x+(j-(p.dishes.length-1)/2)*.26,1.12,-3.24);plateGroup.add(lockTree(a))})}}
   }
-  const all=empty?[]:[...b.crew,...b.guests,...b.guests.flatMap(g=>g.partner?[g.partner]:[]),...b.rooms.flatMap(r=>r?.renovation?.worker?[r.renovation.worker]:[]),...(b.supplier?[b.supplier]:[])]
+  // Outside travel remains in the simulation for accurate door timings and queues.
+  // Render only people that have crossed the actual entrance threshold: no floating on a removed exterior platform.
+  const all=empty?[]:[...b.crew,...b.guests,...b.guests.flatMap(g=>g.partner?[g.partner]:[]),...b.rooms.flatMap(r=>r?.renovation?.worker?[r.renovation.worker]:[]),...(b.supplier?[b.supplier]:[])].filter(a=>a.z<=ENTRANCE_Z+.01)
   const present=new Set(all)
   actors.forEach((f,a)=>{if(!present.has(a)){bodies?.remove(f);hall.remove(f.group);free(f.group);actors.delete(a)}})
   for(let a of all){

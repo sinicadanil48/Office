@@ -12,7 +12,7 @@ test("offline payout and accrual cursor survive a restart and credit once",()=>{
   const marks=new Set(),el=id=>(nodes[id]??={classList:{add:v=>marks.add(v),contains:v=>marks.has(v),remove:v=>marks.delete(v)}});
   const nodes={},context=vm.createContext({
    state:{balance:stored.balance,totalEarned:stored.totalEarned,cityProperties:stored.cityProperties||{owned:[]}},
-   armAtlasIncome(){},setTimeout(fn,delay){assert.equal(delay,0);assert.equal(typeof fn,"function");},
+   armAtlasIncome(){},officeHospitality:{refreshAccess:async()=>false},setTimeout(fn,delay){assert.equal(delay,0);assert.equal(typeof fn,"function");},
    initial:JSON.parse(JSON.stringify(stored)),Date:{now:()=>now},window:{OfficeCityProperties:city},playerLoading:false,
    cyberSecurityState:{activeDebuffs:{}},boardActive:()=>board,companyFinancialsFor:at=>({grossIncomePerSecond:5+city.incomePerSecond(stored.cityProperties,Math.floor(at)),netIncomePerSecond:5}),
    companyCityIncomeAt:at=>city.incomePerSecond(stored.cityProperties,Math.floor(at)),companyAdvanceOfflineCareer:()=>{xpRuns++;return {levelUps:0};},

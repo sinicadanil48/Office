@@ -2,7 +2,7 @@ import {hallObservation} from "./hall-observation.mjs?v=54";
 import {staffRoster} from "./staff-view.mjs";
 import {bounds,floor} from "./rules.mjs";
 import {plaque,furniture,free} from "./atelier.mjs?v=perf1";
-import {depth,street,gallery} from "./palace.mjs?v=perf1";
+import {depth,street,gallery} from "./palace.mjs?v=guide1";
 import {describeGuest} from "./guest-view.mjs";
 import {populate,createAtlasFigure} from "./company.mjs?v=perf1";
 import {technicianPose,technicianRoute} from "./repair-job.mjs";

@@ -128,7 +128,8 @@ export function room(h,title,theme=0){
  B(5.96,.36,0,.17,.72,10.6,a);B(5.96,.76,0,.19,.11,10.65,trim)
  B(.65,.28,5.25,10.74,.56,.12,a);B(.65,.59,5.25,10.76,.09,.17,trim)
  // Permanent compact entrance frame; glass leaf hinges inward without a floating rail.
- B(-5.37,-.04,5.94,1.38,.11,1.50,wood);B(-5.37,.031,5.26,1.34,.035,.23,trim)
+ // Only the threshold remains; the hall has no exterior landing platform.
+ B(-5.37,.031,5.26,1.34,.035,.23,trim)
  for(const x of [-6.015,-4.735])B(x,1.20,5.27,.105,2.4,.15,walnut)
  B(-5.375,2.35,5.27,1.39,.13,.19,trim)
  group.add(p.make('hall'))

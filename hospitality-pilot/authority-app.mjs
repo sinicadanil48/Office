@@ -9,7 +9,8 @@ import {diagnosticView} from "./diagnostics.mjs?v=43";
 import {contractCatalog,contractView,takeContract,cancelContract,claimContract} from "./contracts.mjs?v=43";
 import * as E from './engine.mjs?v=43'
 import {sharedState,validSharedAtlas,atlasSnapshot,atlasCommit,ensureLedger,sharedFinance,creditSharedPassive} from './shared-wallet.mjs?v=43'
-import {view,card,disposePreview} from './view.mjs?v=perf1'
+import {view,card,disposePreview} from './view.mjs?v=entryguide1'
+import {guideMarkup} from './guide.mjs?v=entryguide1'
 const $=s=>document.getElementById(s),host=$('towerOverviewUI'),sheet=$('sheet'),launcher=$('cityPropertiesOpen'),P=OfficeCityProperties
 const restore=location.hash==='#inside'
 const params=new URLSearchParams(location.search),key='office.hospitality.v1',shared=false
@@ -110,7 +111,7 @@ const icons={
  guests:'M16 21v-2a6 6 0 0 0-12 0v2M6 7a4 4 0 1 0 8 0 4 4 0 1 0-8 0M17 4q6 4 0 7m1 3q4 1 4 7',
  crew:'M3 8l9-5 9 5v10l-9 4-9-4zM3 8l9 5 9-5M12 13v9M8 6l9 5',
  shop:'M3 10l2-7h14l2 7q-2 4-6 0-3 4-6 0-4 4-6 0M5 13v8h14v-8M10 21v-6h4v6',
- stats:'M3 20h18M6 16v-5m6 5V4m6 12V8',test:'M9 3h6m-5 0v7l-6 9q0 2 2 2h12q2 0 2-2l-6-9V3M8 14h8'
+ stats:'M3 20h18M6 16v-5m6 5V4m6 12V8',guide:'M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3zM9 3v15M15 6v15',test:'M9 3h6m-5 0v7l-6 9q0 2 2 2h12q2 0 2-2l-6-9V3M8 14h8'
 }
 const svg=k=>'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+icons[k]+'"/></svg>'
 const button=(a,label,c='',dis=false)=>'<button data-act="'+a+'" class="'+c+'" '+(dis?'disabled':'')+'>'+label+'</button>'
@@ -155,9 +156,9 @@ function header(){
  updateOwnerWallet();launcher.querySelector('small').textContent=s.owned.length+' / 2'
 }
 
-function labels(){return {city:tr('Обзор','Огляд'),cafe:'Кафе',hotel:tr('Отель','Готель'),casino:'Казино',guests:tr('Гости','Гості'),prices:h?tr('Тарифы','Тарифи'):tr('Кухня','Кухня'),crew:tr('Команда','Команда'),shop:tr('Магазин','Крамниця'),stats:tr('Итоги','Підсумки'),test:tr('Тест','Тест'),portfolio:tr('Общий бюджет','Спільний бюджет'),slot:h?tr('Номер','Номер'):tr('Столик','Столик'),sale:tr('Продажа','Продаж'),equipment:tr('Оборудование','Обладнання'),equipselect:tr('Место установки','Місце встановлення'),equipsale:tr('Продажа','Продаж'),fitSale:tr('Снять оснащение','Зняти оснащення'),lobby:tr('Зона ожидания','Зона очікування'),lobbyselect:tr('Место установки','Місце встановлення'),lobbysale:tr('Продажа','Продаж'),decor:tr('Декор','Декор'),decorselect:tr('Место установки','Місце встановлення'),decorsale:tr('Продажа','Продаж')}}
+function labels(){return {city:tr('Обзор','Огляд'),cafe:'Кафе',hotel:tr('Отель','Готель'),casino:'Казино',guests:tr('Гости','Гості'),prices:h?tr('Тарифы','Тарифи'):tr('Кухня','Кухня'),crew:tr('Команда','Команда'),shop:tr('Магазин','Крамниця'),stats:tr('Итоги','Підсумки'),guide:tr('Путь','Шлях'),test:tr('Тест','Тест'),portfolio:tr('Общий бюджет','Спільний бюджет'),slot:h?tr('Номер','Номер'):tr('Столик','Столик'),sale:tr('Продажа','Продаж'),equipment:tr('Оборудование','Обладнання'),equipselect:tr('Место установки','Місце встановлення'),equipsale:tr('Продажа','Продаж'),fitSale:tr('Снять оснащение','Зняти оснащення'),lobby:tr('Зона ожидания','Зона очікування'),lobbyselect:tr('Место установки','Місце встановлення'),lobbysale:tr('Продажа','Продаж'),decor:tr('Декор','Декор'),decorselect:tr('Место установки','Місце встановлення'),decorsale:tr('Продажа','Продаж')}}
 function nav(){
- const list=b?['guests','prices','crew','shop','stats']:['city','cafe','hotel']
+ const list=b?['guests','prices','crew','shop','stats','guide']:['city','cafe','hotel']
  $('nav').innerHTML=list.map(k=>button(k,svg(k==='prices'?id:k)+labels()[k],(b?tab===k:tab?tab===k:panel?.isOpen()?k===id:k==='city')?'active':'')).join('')
 }
 function openAtlas(){
@@ -364,7 +365,7 @@ function hallThemePanel(){
  const options=hallThemes[id];
  return '<section class="feature hall-themes"><b>'+tr('Оформление зала','Оформлення зали')+'</b>'+
  note(tr('Меняются стены, пол и отделка, без перестановки мебели и изменений дохода.','Змінюються стіни, підлога та оздоблення, без перестановки меблів і змін доходу.'))+
- '<div class="hall-theme-grid">'+options.map((_,i)=>{const a=hallThemeStatus(b,i),art='<img width="640" height="360" decoding="async" loading="lazy" alt="" src="./hall-previews/'+id+'-'+i+'.webp">';
+ '<div class="hall-theme-grid">'+options.map((_,i)=>{const a=hallThemeStatus(b,i),art='<img width="640" height="360" decoding="async" loading="lazy" alt="" src="./hall-previews/'+id+'-'+i+'.webp?v=entryguide1">';
   return button('halltheme:'+i,art+'<strong>'+L(a.name)+'</strong><small>'+(a.selected?'✓ '+tr('Выбрано','Обрано'):a.allowed?tr('Бесплатно','Безкоштовно'):tr('Уровень','Рівень')+' '+a.level)+'</small>',a.selected?'gold':'',a.selected||!a.allowed);
  }).join('')+'</div></section>'
 }
@@ -479,6 +480,7 @@ function trainingPanel(){
 }
 function body(){
  switch(tab){
+  case 'guide':return guideMarkup(b,!!lang,money)
   case 'portfolio':return portfolio()
   case 'test':return (shared?note(tr('Три бизнеса используют один виртуальный бюджет. Доход аппаратов начисляется и в других объектах, пока открыт тестовый город. Основная игра не затрагивается.','Три бізнеси використовують один віртуальний бюджет. Дохід автоматів нараховується й в інших об’єктах, поки відкрито тестове місто. Основна гра не змінюється.')):'')+(mode&&b?tools(button('swap',s.backups?.[id]?tr('Вернуть другой зал','Повернути іншу залу'):tr('Новый зал','Нова зала'),'gold'))+note(tr('Два зала можно менять местами. Покупки, гости и обстановка каждого сохраняются отдельно.','Можна перемикатися між двома залами. Покупки, гості та облаштування кожної зберігаються окремо.')):'')+note((shared?tr('Отдельное локальное сохранение; ускорение доступно здесь для проверки. ','Окреме локальне збереження; прискорення доступне тут для перевірки. '):tr('Два отдельных сохранения на устройстве. Безлимит и ускорение действуют только в тесте. ','Два окремі збереження на пристрої. Безліміт і прискорення діють лише в тесті. '))+(v.software?'CPU':'WebGL')+(b?' · '+v.fps()+' FPS':''))+
   tools(shared?'':button('mode',mode?tr('Вернуться к балансу','Повернутися до балансу'):tr('Включить безлимит','Увімкнути безліміт'),'gold'),button('lang',lang?'RU':'UA'))+
@@ -508,7 +510,7 @@ function paintCards(){for(let c of sheet.querySelectorAll('[data-card]'))card(c,
 function show(t,i=-1){
  let old=tab===t?sheet.scrollTop:0
  tab=t;detail=i;placing=null;v.plan(null);sheet.hidden=false
- bodyMarkup=body();sheet.innerHTML='<h2>'+(labels()[t]||labels().test)+button('close','×')+'</h2><div id="content">'+bodyMarkup+'</div>'
+ bodyMarkup=body();sheet.innerHTML='<h2>'+(t==='guide'?tr('Путь от А до Я','Шлях від А до Я'):(labels()[t]||labels().test))+button('close','×')+'</h2><div id="content">'+bodyMarkup+'</div>'
  paintCards()
  sheet.scrollTop=old;nav();refresh()
 }
@@ -616,7 +618,7 @@ async function apply(a,i){
  if(a==='authoritytick'){await syncAuthority();return}
  if(['test','mode','confirmreset','reset','swap','speed','rush','skip','pause'].includes(a))return;
  if(conflict){location.reload();return}
- if(['guests','crew','shop','stats','test','prices','portfolio'].includes(a)){if(a===tab)closeSheet();else{if(a==='portfolio'&&!b)panel.close();show(a)}return}
+ if(['guests','crew','shop','stats','test','prices','portfolio','guide'].includes(a)){if(a===tab)closeSheet();else{if(a==='portfolio'&&!b)panel.close();show(a)}return}
  if(a==='exit'){await authorityLeave();return}
  if(['cafe','hotel','casino','city'].includes(a)){closeSheet();a==='city'?overview():panel.open(a);return}
  if(a==='close'){closeSheet();refresh();return}
@@ -737,7 +739,7 @@ function frame(now){
    if(painted)position()
    if(now-lastStatus>600){
     refresh();lastStatus=now
-    if(['guests','stats','crew','slot','prices','portfolio','lobby'].includes(tab)&&!sheet.matches(':active')&&!sheet.contains(document.activeElement)){const html=body();if(bodyMarkup!==html){bodyMarkup=html;$('content').innerHTML=html;paintCards()}}
+    if(['guests','stats','crew','slot','prices','portfolio','lobby','guide'].includes(tab)&&!sheet.matches(':active')&&!sheet.contains(document.activeElement)){const html=body();if(bodyMarkup!==html){bodyMarkup=html;$('content').innerHTML=html;paintCards()}}
    }
   }
  }
