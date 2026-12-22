@@ -399,3 +399,68 @@ small{display:block;font-size:9px;color:#e5bb7f;letter-spacing:.127em;font-weigh
 .practice-wait-animation span:nth-child(2){animation-delay:.12s}.practice-wait-animation span:nth-child(3){animation-delay:.24s}
 @keyframes practiceCard{to{transform:translateY(-3px);opacity:.64}}
 @media(prefers-reduced-motion:reduce){.practice-wait-animation span{animation:none}}
+
+/* Compact hall mast: reserve the back target, then let title and wallet own
+   their own space. The three wallet lines now fit inside one consistent height. */
+:root{
+ --mast-height:58px;
+ --mast-left:max(10px,env(safe-area-inset-left,0px));
+ --mast-right:max(10px,env(safe-area-inset-right,0px));
+}
+.mast{
+ top:var(--top);left:var(--mast-left);right:var(--mast-right);
+ width:auto;max-width:490px;margin-inline:auto;transform:none;
+ height:var(--mast-height);padding:4px 7px 4px 5px;
+ gap:8px;display:flex;align-items:center;
+ border:1px solid var(--trim);border-radius:16px;
+ background:linear-gradient(120deg,#211927f5,#141622f8 70%);
+ box-shadow:0 3px 14px #06081450;z-index:5;
+}
+.mast #back{
+ flex:0 0 44px;width:44px;height:44px;min-width:44px;min-height:44px;
+ padding:8px;border-radius:12px;background:#302637;
+ border-color:#cba46d80;box-shadow:none;
+}
+.mast #back svg{width:24px;height:24px}
+.mast .brand,.mast .wallet{
+ background:none;border:0;box-shadow:none;border-radius:0;height:auto;
+ min-width:0;padding:0;gap:2px;align-self:stretch;justify-content:center;
+}
+.mast .brand{flex:1 1 43%;text-align:left}
+.mast .wallet{flex:1.35 1 57%;margin:0;padding-left:9px;border-left:1px solid #d5a86a35;text-align:right;container-type:inline-size}
+.mast .brand h1{font-size:23px;letter-spacing:.04em;line-height:1;white-space:nowrap;order:-1}
+.mast small{font-size:8px;line-height:1.12;letter-spacing:.035em;font-weight:650;}
+.mast #place{white-space:normal;overflow-wrap:normal}
+.mast .wallet small:not(.atlas-passive-badge){white-space:nowrap}
+.mast .wallet strong{
+ font-size:clamp(14px,12cqi,20px);line-height:1.08;letter-spacing:0;
+ white-space:nowrap;font-variant-numeric:tabular-nums;
+}
+.mast .wallet strong[data-amount-size="medium"]{font-size:clamp(11px,9cqi,18px)}
+.mast .wallet strong[data-amount-size="long"]{font-size:clamp(8px,6.6cqi,14px)}
+.mast .atlas-passive-badge{
+ font-size:clamp(8px,7.5cqi,11px);line-height:1.15;
+ letter-spacing:0;color:#9cede1;
+}
+#notice{top:calc(var(--top) + var(--mast-height) + 7px)}
+#shift-live{top:calc(var(--top) + var(--mast-height) + 7px)}
+#app:has(#notice:not(:empty)) #shift-live{top:calc(var(--top) + var(--mast-height) + 50px)}
+#plan,.placing #plan{top:calc(var(--top) + var(--mast-height) + 5px)}
+@media(max-width:360px){
+ .mast{padding-inline:4px 6px;gap:5px}
+ .mast .brand h1{font-size:21px}
+ .mast .wallet{padding-left:6px}
+ .mast small{font-size:7.5px}
+}
+@media(max-height:480px){
+ :root{--mast-height:52px;--top:max(5px,env(safe-area-inset-top))}
+ .mast .brand h1{font-size:20px}
+ .mast{padding-block:3px}
+ #plan.entrance-guide{top:calc(var(--top) + var(--mast-height) + 5px)}
+ #plan #grid,.placing #plan #grid{padding-top:6px}
+}
+/* Keep close/actions below the navigation on very short landscape screens. */
+@media(max-height:480px){
+ #pane:not([hidden]){max-height:min(63dvh,calc(100dvh - var(--top) - var(--mast-height) - var(--bottom) - 67px))}
+ .placing #pane:not([hidden]){max-height:min(63dvh,calc(100dvh - var(--top) - var(--mast-height) - var(--bottom) - 8px))}
+}

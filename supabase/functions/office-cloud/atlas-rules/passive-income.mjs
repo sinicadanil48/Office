@@ -1,6 +1,10 @@
 import {managementAccess} from "./company.mjs";
-export const STATION_RATES=Object.freeze({slot:4,blackjack:9,roulette:11,poker:15});
-export const STATION_RATE_LIMIT=72;
+import {objectPrices} from "./economy.mjs";
+const TARGET_PAYBACK_S=2400;
+// Use replacement price, never the historic purchase price from the saved instance.
+export const STATION_RATES=Object.freeze(Object.fromEntries(["slot","blackjack","roulette","poker"].map(type=>[type,Math.floor(objectPrices[type]/TARGET_PAYBACK_S)])));
+// The sum of all catalog station limits is $5,475/s, below this safety ceiling.
+export const STATION_RATE_LIMIT=5500;
 export const PASSIVE_INTERVAL_MS=15000;
 const cache=new WeakMap();
 export function stationIncome(hall){

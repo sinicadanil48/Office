@@ -26,7 +26,7 @@ function btn(parent,title,fn,{primary=false,disabled=false}={}){
  const b=create(parent,"button",title,primary?"primary":"");b.type="button";b.disabled=disabled;b.addEventListener("click",fn);return b;
 }
 const msg={entrance:"Освободи проход перед входной дверью.",placement:"Клетка занята, нет места или перекрывается проход.",locked:"Вход доступен владельцу казино.",
- "development-locked":"Сначала развивай зал и закрывай качественные смены.","not-ready":"Смена ещё не закончилась.","purchase-funds":"Не хватает денег на покупку объекта.","hire-funds":"Не хватает денег на найм сотрудника.",unavailable:"Действие сейчас недоступно.",invalid:"Действие недоступно."};
+ "development-locked":"Сначала развивай зал и закрывай качественные смены.","not-ready":"Смена ещё не закончилась.","purchase-funds":"Не хватает денег на покупку объекта.","hire-funds":"Не хватает денег на найм сотрудника.",busy:"Дождись завершения текущей операции.",network:"Связь с офисом прервалась. Действие не отправлено. Повтори попытку.","stale-hall":"Зал изменился. Проверь объект и повтори действие.","stale-wallet":"Баланс изменился. Перезапусти Office.",unavailable:"Действие сейчас недоступно.",invalid:"Действие недоступно."};
 const freePurchases=()=>s.casino.testPurchases===true;
 const canAfford=price=>freePurchases()||s.office.balance>=price;
 const shortage=price=>"Не хватает "+dollars(Math.max(0,price-s.office.balance));
@@ -56,7 +56,7 @@ async function apply(action){
   const {kind}=action;
   const command=kind==="build"?{kind,type:action.type,x:action.x,y:action.y,turn:action.turn}:kind==="move"?{kind,id:action.id,x:action.x,y:action.y,turn:action.turn}:action;
   const r=await host.command(command,s.revision);
-  if(!r.ok){status.textContent=r.reason==="reload"?"Операция требует повторного запуска Office. Не повторяй покупку.":msg[r.reason]??msg.invalid;return false;}
+  if(!r.ok){status.textContent=r.reason==="reload"?"Операция требует повторного запуска Office. Не повторяй действие.":msg[r.reason]??msg.invalid;return false;}
   s=r.state;status.textContent="";return true;
  }catch{status.textContent="Подтверждение не получено. Перезапусти Office.";return false;}
  finally{applying=false;document.body.removeAttribute("aria-busy");}
@@ -376,6 +376,11 @@ function updateObjectPanels(){
  }
 }
 const passiveBadge=create(q("#balance").parentElement,"small","","atlas-passive-badge");
+function renderBalance(){
+ const el=q("#balance"),value=dollars(s.office.balance);
+ el.textContent=value;
+ el.dataset.amountSize=value.length>18?"long":value.length>12?"medium":"regular";
+}
 function rateLabel(rate){return (rate>0?"+":"")+dollars(rate)+"/с";}
 function showStationIncome(){
  const rate=s.passiveEnabled?stationIncome(s.casino).rate:null;
@@ -929,7 +934,7 @@ function hallGuide(access){
 }
 function render(){
  if(practice&&(view!=="game"||object()?.id!==practice.id||!isInside))stopPractice();
- q("#balance").textContent=dollars(s.office.balance);showStationIncome();
+ renderBalance();showStationIncome();
  q("#interior").hidden=!isInside;if(!host)q("#entry").hidden=isInside;q("#back").hidden=!isInside;
  flagshipCertified=standardProgress(s.casino).rank===3;
  q("#place").textContent=isInside?(flagshipCertified?"АТЛАС · ФЛАГМАН":"КАЗИНО · УПРАВЛЕНИЕ"):"OFFICE · ГОРОД";
@@ -1002,7 +1007,7 @@ const timer=setInterval(()=>{
  if(document.hidden||!isInside)return;
  if(host){
   try{s=host.read();}catch{clearInterval(timer);sheetObserver.disconnect();liveRoom()?.dispose();return;}
-  q("#balance").textContent=dollars(s.office.balance);showStationIncome();
+  renderBalance();showStationIncome();
  }
  refreshLive();planActors?.step(!!draft);
  if(view==="service"){updateBarLive();updateShift();if(serviceSection==="team")liveStaff();if(serviceSection==="bar")updateObjectPanels();}

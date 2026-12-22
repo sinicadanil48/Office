@@ -1,6 +1,7 @@
 import {dispatch,emptyHall,catalog,fits} from './atlas-rules/rules.mjs';
 import {stationIncome} from './atlas-rules/passive-income.mjs';
 export const PROPERTY_PRICE=3_000_000,MAX_SHIFT_REWARD=40_000,MAX_BALANCE=9_000_000_000_000_000;
+const LEGACY_STATION_RATES=Object.freeze({slot:4,blackjack:9,roulette:11,poker:15});
 const own=(o,k)=>Object.hasOwn(o,k),int=Number.isSafeInteger;
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 export function normalizeAction(input){
@@ -66,7 +67,8 @@ export async function executeAtlasPassive(repo,uid,body){
  const snapshot=await repo.status(uid);
  if(!snapshot?.enabled||snapshot.purchasedAt==null)return {ok:false,reason:"locked"};
  if(snapshot.saveEpoch!==saveEpoch||snapshot.revision!==revision)return {ok:false,reason:"stale-wallet"};
- const rate=stationIncome(validateHall(snapshot.hall)).rate;
+ const hall=validateHall(snapshot.hall),stations=stationIncome(hall);
+ const rate=body.rateVersion===2?stations.rate:Math.min(72,(hall?.layout??[]).reduce((sum,item)=>sum+(stations.byId[item.id]>0?(LEGACY_STATION_RATES[item.type]??0):0),0));
  // SQL computes elapsed wall time and credits under the shared wallet lock.
  return repo.passive(uid,requestId,action.frameId,saveEpoch,revision,rate);
 }
