@@ -59,6 +59,7 @@ const OfficeHUD = (() => {
     }
     toggle.innerHTML=icon("tools");
     $("officeZoom").innerHTML=icon("zoom")+icon("fit");
+    $("officeRankOpen").innerHTML=icon("achievements")+'<span>Рейтинг</span>';
     trigger.insertAdjacentHTML("afterbegin",icon("lift"));
     function open(which=""){
       quick.classList.toggle("expanded",which==="tools");
