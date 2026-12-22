@@ -7,7 +7,7 @@
 <script src="./board-pass.js?v=style-uniform-vip"></script>
 <script src="./board-roof.js"></script>
 <meta charset="utf-8">
-<script src="./office-uk.js?v=8ee01a87bc7f"></script>
+<script src="./office-uk.js?v=0d366050d976"></script>
 <script src="./office-i18n.js?v=3"></script>
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#091321">
@@ -1468,6 +1468,8 @@ html body.office-guest-readonly:has(#buildingFloorSwitcher.expanded) #viewBanner
 .office-incident-backdrop{position:fixed;inset:0;z-index:65;background:#020817d9;display:none;align-items:center;justify-content:center;padding:20px}.office-incident-backdrop.show{display:flex}.office-incident-card{width:min(100%,390px);background:#17263d;border:1px solid #8a713b;border-radius:18px;padding:20px;box-shadow:0 20px 60px #0008}.office-incident-kicker{font-size:10px;letter-spacing:1.5px;color:#f5b942;font-weight:900}.office-incident-card h2{font-size:19px;margin:10px 0}.office-incident-card p{font-size:13px;color:#b8c7d9;line-height:1.5}.office-incident-actions{display:grid;gap:8px;margin:14px 0}.office-incident-actions button{background:#243852;border:1px solid #425a79;border-radius:10px;padding:11px;font-size:12px;text-align:left}.office-incident-actions button b{display:block;color:#f5c66a;margin-bottom:3px}.office-incident-actions button:disabled{opacity:.4}.office-incident-card>small{font-size:10px;color:#879bb6}
 #officeFatalDiagnostic{display:none;position:fixed;inset:0;z-index:100000;background:#080d16;color:#f5f7fb;padding:24px;overflow:auto;font:14px/1.5 system-ui}
 #officeFatalDiagnostic.show{display:block}
+body.office-webgl-unavailable > :not(#officeFatalDiagnostic){display:none!important}
+body.office-webgl-unavailable #officeFatalDiagnostic button{display:block;min-height:44px;margin-top:18px;padding:10px 18px;border:1px solid #6b819a;border-radius:12px;background:#213952;color:#fff;font-weight:700}
 #officeFatalDiagnostic h2{color:#ff7272}
 #officeFatalDiagnostic pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#151e2b;padding:12px;border-radius:10px}
 </style>
@@ -1475,6 +1477,7 @@ html body.office-guest-readonly:has(#buildingFloorSwitcher.expanded) #viewBanner
 <script>
 (function(){
 function showOfficeFatal(msg,source,line,col,error){
+ if(window.__officeWebGLUnavailable)return;
  var box=document.getElementById("officeFatalDiagnostic"),out=document.getElementById("officeFatalText");
  if(!box||!out)return;
  box.classList.add("show");
@@ -1573,6 +1576,38 @@ applyTelegramViewport();if(typeof tg?.onEvent==="function")tg.onEvent("viewportC
 const $=id=>document.getElementById(id);
 const officeSourceText=el=>window.OfficeI18n?.sourceText(el)??el?.textContent;
 const officeConfirm=text=>window.confirm(window.OfficeI18n?.text(text)??text);
+// Establish the actual renderer before opening or mutating any player save.
+// A failed first attempt may be a temporary GPU/driver limit, so use a fresh
+// canvas with conservative settings once. Normal rendering remains identical.
+const officeMobileGPU=/Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+const officeThreePixelRatio=()=>Math.min(window.devicePixelRatio||1,officeMobileGPU?1.75:2);
+let officeBootCanvas=document.createElement("canvas"),threeRenderer=null;
+try{
+ threeRenderer=new THREE.WebGLRenderer({canvas:officeBootCanvas,antialias:true,alpha:true,powerPreference:"high-performance"});
+}catch(primaryError){
+ try{
+  officeBootCanvas=document.createElement("canvas");
+  threeRenderer=new THREE.WebGLRenderer({canvas:officeBootCanvas,antialias:false,alpha:true,powerPreference:"default"});
+ }catch(fallbackError){
+  window.__officeWebGLUnavailable=true;
+  const box=$("officeFatalDiagnostic"),out=$("officeFatalText");
+  document.body.classList.add("office-webgl-unavailable");
+  if(box&&out){
+   box.querySelector("h2").textContent="3D не удалось запустить";
+   box.querySelector("p").textContent="Этому браузеру не удалось открыть WebGL. Игровое сохранение не изменено.";
+   out.textContent=window.OfficeI18n?.text("Включите аппаратное ускорение в настройках браузера, перезапустите его или откройте игру в приложении Telegram на другом устройстве. После этого попробуйте снова.")??"Включите аппаратное ускорение в настройках браузера, перезапустите его или откройте игру в приложении Telegram на другом устройстве. После этого попробуйте снова.";
+   box.lastElementChild.textContent="Не удаляйте данные браузера и не сбрасывайте игровой прогресс.";
+   const retry=document.createElement("button");retry.type="button";retry.textContent="Повторить запуск";retry.addEventListener("click",()=>location.reload());box.append(retry);
+   box.setAttribute("role","alert");box.classList.add("show");retry.focus();
+  }
+  console.warn("Office WebGL initialization failed",primaryError,fallbackError);
+  return;
+ }
+}
+const threeBackdrop=document.createElement("div");threeBackdrop.id="sceneBackdrop";document.body.insertBefore(threeBackdrop,document.body.firstChild);
+const threeCanvas=officeBootCanvas;threeCanvas.id="threeRoom";document.body.insertBefore(threeCanvas,document.body.firstChild);
+let officeVisualReady=false;
+
 // Время последнего визита используется при восстановлении сохранения и расчёте офлайн-дохода.
 let previousVisit=Date.now();
 // Инициализируем состояние сисадмина до восстановления сохранения и запуска симуляции.
@@ -1750,7 +1785,7 @@ function spriteMarkup(type,size=56,level=1){
 }
 function loadFurnitureSprite(key){
  const img=new Image();SPRITE_IMAGES[key]=img;
- img.onload=()=>{if(typeof draw==="function")draw();};
+ img.onload=()=>{if(officeVisualReady)draw();};
  img.onerror=()=>{const fallback=spriteData(key);if(img.src!==fallback)img.src=fallback;};
  img.src=SPRITE_ASSETS[key]||spriteData(key);
 }
@@ -1761,7 +1796,7 @@ const OFFICE_SVG_IMAGES={employee:{},desks:[]};
 const OFFICE_SVG_READY={employee:{},desks:[]};
 function loadOfficeSvg(kind,key,url){
  const img=new Image();
- img.onload=()=>{if(kind==="employee"){OFFICE_SVG_IMAGES.employee[key]=img;OFFICE_SVG_READY.employee[key]=true;}else{OFFICE_SVG_IMAGES.desks[key]=img;OFFICE_SVG_READY.desks[key]=true;}if(typeof draw==="function"){renderAllFurniturePreviews();draw();}};
+ img.onload=()=>{if(kind==="employee"){OFFICE_SVG_IMAGES.employee[key]=img;OFFICE_SVG_READY.employee[key]=true;}else{OFFICE_SVG_IMAGES.desks[key]=img;OFFICE_SVG_READY.desks[key]=true;}if(officeVisualReady){renderAllFurniturePreviews();draw();}};
  img.onerror=()=>console.error("Office SVG failed to load:",url);
  img.src=url;
 }
@@ -3567,11 +3602,7 @@ $("objectCount").textContent=companyObjectCount();$("cabIncome").textContent=mon
 
 // Three.js scene: orthographic 2:1 isometric view. The legacy canvas remains a transparent
 // input surface and is retained for the small furniture previews used by the shop UI.
-const threeBackdrop=document.createElement("div");threeBackdrop.id="sceneBackdrop";document.body.insertBefore(threeBackdrop,document.body.firstChild);
-const threeCanvas=document.createElement("canvas");threeCanvas.id="threeRoom";document.body.insertBefore(threeCanvas,document.body.firstChild);
-const officeMobileGPU=/Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
-const officeThreePixelRatio=()=>Math.min(window.devicePixelRatio||1,officeMobileGPU?1.75:2);
-const threeRenderer=new THREE.WebGLRenderer({canvas:threeCanvas,antialias:true,alpha:true,powerPreference:"high-performance"});
+
 const officeRigDraw=window.OfficeRigDraw?.create(THREE);
 threeRenderer.setPixelRatio(officeThreePixelRatio());
 
@@ -12193,7 +12224,7 @@ window.visualViewport?.addEventListener("resize",()=>{requestAnimationFrame(()=>
 window.addEventListener("orientationchange",()=>{requestAnimationFrame(()=>{resize();if(floorPageActive&&!document.hidden)startThreeRenderLoop();});});
 const officeTelegramWebApp=window.Telegram?.WebApp;if(officeTelegramWebApp?.onEvent){officeTelegramWebApp.onEvent("viewportChanged",()=>{requestAnimationFrame(()=>{resize();if(floorPageActive&&!document.hidden)startThreeRenderLoop();});});}
 document.addEventListener("visibilitychange",()=>{if(document.hidden){save();stopThreeRenderLoop();if(gameFrameId){clearTimeout(gameFrameId);gameFrameId=0;}dev3dSetActive(false);}else{last=performance.now();scheduleGameLoop();dev3dSetActive($("dev3dModal")?.classList.contains("show"));if((floorPageActive||towerOverviewActive)&&!document.body.classList.contains("tower-battle-open")){if(floorPageActive)draw();resizeThree();requestThreeRender();startThreeRenderLoop();}}});
-updateUI();renderTop();renderCompanies();businessEnsure();businessRender();resize();renderAllFurniturePreviews();scheduleGameLoop();$("hudPlayer").textContent=player;dev3dLoad();$("page-floor").querySelector(".stats").querySelectorAll(".stat").forEach(el=>$("hudStats").appendChild(el));$("topHud").appendChild($("page-floor").querySelector(".view-banner"));document.body.appendChild(canvas);document.body.appendChild($("shop"));document.body.appendChild($("upgradeCard"));resize();
+officeVisualReady=true;updateUI();renderTop();renderCompanies();businessEnsure();businessRender();resize();renderAllFurniturePreviews();scheduleGameLoop();$("hudPlayer").textContent=player;dev3dLoad();$("page-floor").querySelector(".stats").querySelectorAll(".stat").forEach(el=>$("hudStats").appendChild(el));$("topHud").appendChild($("page-floor").querySelector(".view-banner"));document.body.appendChild(canvas);document.body.appendChild($("shop"));document.body.appendChild($("upgradeCard"));resize();
 loadPlayer().then(async()=>{const membershipReady=window.OfficeBoard.startupReady||ads.refresh(tg?.initData);state.layout.forEach(o=>{if(!o.id)o.id=makeCyberObjectId();});window.__officePlayerReady=true;window.__officeTutorialSetContext?.(playerId,()=>state.layout.some(o=>o.type==="desk"));window.__officeTutorialTryStart?.();requestAnimationFrame(()=>window.__officeIntroInit?.());await Promise.all([membershipReady,refreshLeaderboard()]);renderTop();renderCompanies();const offCfg=window.OfficeEconomyConfig?.OFFLINE_CONFIG||{maxMs:28800000,rate:0.25},nowOffline=Date.now(),offlineStart=Math.max(previousVisit,nowOffline-(boardActive()?28800000:Math.min(14400000,offCfg.maxMs))),elapsed=Math.max(0,(nowOffline-offlineStart)/1000);let offlineOperatingExpense=0,offlineHotelBonus=0,offlineCareerResult=null;if(elapsed>60){const cuts=[offlineStart,nowOffline];for(const asset of state.cityProperties?.owned||[]){const at=asset.purchasedAt;if(at>offlineStart&&at<nowOffline)cuts.push(at);}Object.values(window.OfficeGrowth?.normalize(state.businessBonus?.growthPrograms).done||{}).forEach(at=>{if(at>offlineStart&&at<nowOffline)cuts.push(at);});const ddosEnd=cyberSecurityState.activeDebuffs.ddosUntil||0;if(ddosEnd>offlineStart&&ddosEnd<nowOffline)cuts.push(ddosEnd);Object.values(cyberSecurityState.activeDebuffs.blockedDesks||{}).forEach(until=>{if(until>offlineStart&&until<nowOffline)cuts.push(until);});cuts.sort((a,b)=>a-b);for(let n=0;n<cuts.length-1;n++){const a=cuts[n],b=cuts[n+1];if(b>a){const mid=a+(b-a)/2,seconds=(b-a)/1000*offCfg.rate,finance=companyFinancialsFor(mid);
 const officeWithoutRent=Math.max(0,finance.grossIncomePerSecond-companyCityIncomeAt(mid));
 offlineGrossReward+=seconds*officeWithoutRent;
@@ -13704,7 +13735,7 @@ body,#app{background:#f3f6fa!important;color:#26364a!important}
 #page-development #devMapDetail{background:rgba(255,255,255,.97)!important;border:1px solid #dce4ec!important;color:#293b4f!important}
 @media(max-width:390px){#page-development .dev-map-toolbar{top:calc(env(safe-area-inset-top,0px) + 100px)!important}}
 </style>
-<script src="./telegram-cloud-backup.js"></script>
+<script src="./telegram-cloud-backup.js?v=webgl-startup-guard"></script>
 <style id="office-dark-tabs-navigation-20261207">
 :root{--bg:#0b1220!important;--panel:#111d2e!important;--panel2:#17263a!important;--line:#2b3d54!important;--text:#e7edf5!important;--muted:#9aabc0!important;--gold:#e5b968!important}
 .top-hud,.glass{background:rgba(9,17,29,.96)!important;color:#e7edf5!important;border-color:#26394f!important;box-shadow:0 10px 28px rgba(0,0,0,.36)!important}
