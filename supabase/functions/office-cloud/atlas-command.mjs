@@ -1,4 +1,5 @@
 import {dispatch,emptyHall,catalog,fits} from './atlas-rules/rules.mjs';
+import {stationIncome} from './atlas-rules/passive-income.mjs';
 export const PROPERTY_PRICE=3_000_000,MAX_SHIFT_REWARD=40_000,MAX_BALANCE=9_000_000_000_000_000;
 const own=(o,k)=>Object.hasOwn(o,k),int=Number.isSafeInteger;
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -51,4 +52,21 @@ export async function executeAtlasCommand(repo,uid,body){
  }
  if(!int(delta)||balance+delta<0||balance+delta>MAX_BALANCE||action.kind==="operate-finish"&&(delta<0||delta>MAX_SHIFT_REWARD))return {ok:false,reason:'invalid-wallet'};
  return repo.commit(uid,requestId,action,epoch,revision,now,hall,delta);
+}
+
+export async function executeAtlasPassive(repo,uid,body){
+ const {requestId,frameId,saveEpoch,revision}=body??{};
+ if(typeof requestId!=="string"||!uuid.test(requestId)||typeof frameId!=="string"||!uuid.test(frameId)||
+    !int(saveEpoch)||saveEpoch<0||saveEpoch>2147483647||!int(revision)||revision<0||revision>2147483647)
+  return {ok:false,reason:"invalid"};
+ // Canonicalize UUID so SQL replay comparison never depends on caller case.
+ const action={kind:"passive-tick",frameId:frameId.toLowerCase()};
+ const receipt=await repo.receipt(uid,requestId,action);
+ if(receipt)return receipt;
+ const snapshot=await repo.status(uid);
+ if(!snapshot?.enabled||snapshot.purchasedAt==null)return {ok:false,reason:"locked"};
+ if(snapshot.saveEpoch!==saveEpoch||snapshot.revision!==revision)return {ok:false,reason:"stale-wallet"};
+ const rate=stationIncome(validateHall(snapshot.hall)).rate;
+ // SQL computes elapsed wall time and credits under the shared wallet lock.
+ return repo.passive(uid,requestId,action.frameId,saveEpoch,revision,rate);
 }

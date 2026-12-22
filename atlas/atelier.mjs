@@ -158,7 +158,7 @@ function pokerProps(T){
    const {object,front,reverse}=cards[i],player=i<6,slot=Math.floor(i/2)-1,idx=i%2,community=i-6;
    const seated=active.some(o=>o.slot===slot),folded=slot===v?.fold&&["fold","reveal","showdown","result"].includes(stage);
    const start=(slot+1)*.38+idx*1.15;
-   object.visible=player?seated&&(!dealing||v.elapsed>=start):publicVisible&&v.elapsed>=0;
+   object.visible=player?seated&&(!dealing||v.elapsed>=start):publicVisible&&v.elapsed>=0&&community<(v.communityCount??5);
    if(!object.visible)continue;
    let u=player&&dealing?smooth((v.elapsed-start)/.42):!player&&stage==="reveal"?smooth((v.elapsed-community*.28)/.5):1;
    let x=player?slot*1.25+(idx-.5)*.198:(community-2)*.215,z=player?.28:-.24;
@@ -169,11 +169,11 @@ function pokerProps(T){
    front.visible=!player||reveal&&!folded;reverse.visible=!front.visible;
   }
   for(let i=0;i<3;i++){const slot=i-1,p=piles[i],raised=slot===v?.raise,folded=slot===v?.fold;
-   p.visible=active.some(o=>o.slot===slot)&&!dealing&&stage!=="waiting";
+   p.visible=!v?.practice&&active.some(o=>o.slot===slot)&&!dealing&&stage!=="waiting";
    const u=stage==="chips"?smooth(v.elapsed/.75):1;
    p.position.set(slot*1.04*(raised&&stage==="raise"?.74:1),.967, .18-.13*u);
    const extra=raises[i],raising=raised&&["raise","fold","reveal","showdown","result"].includes(stage),f=stage==="raise"?smooth(v.elapsed/.8):1;
-   extra.visible=raising;extra.position.set(slot*1.04+.27,.967,.28-.26*f);
+   extra.visible=!v?.practice&&raising;extra.position.set(slot*1.04+.27,.967,.28-.26*f);
    if(folded&&stage==="result")p.visible=extra.visible=false;
   }
   return dealing||stage==="reveal"?hand:null;

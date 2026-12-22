@@ -1622,7 +1622,13 @@
       const marker = new THREE.Mesh(new THREE.OctahedronGeometry(.25),new THREE.MeshBasicMaterial({color:0xffd77e}));
       marker.position.set(spec.x,offer.height*scale+.48,spec.z);
       marker.visible=purchased.has(offer.id);marker.name="OwnedCityProperty_"+offer.id;group.add(marker);
-      propertySites.push({ id: offer.id, marker, pickMeshes, framing: {
+      propertySites.push({ id: offer.id, marker, pickMeshes,
+        ...(offer.id==="casino"?{
+          // The model's actual doorway spans x±1.5, y=.59..2.14, z=2.94.
+          doorPoint:target=>model.localToWorld(target.set(0,2.2,3.98)),
+          doorFacing:position=>model.worldToLocal(position.clone()).z>3.9,
+          isDoor:hit=>{const p=model.worldToLocal(hit.point.clone());return Math.abs(p.x)<1.9&&p.y>=.2&&p.y<=2.5&&p.z>=2.73;}
+        }:{}),framing: {
         x: spec.x, z: spec.z, width: offer.width * scale, depth: offer.depth * scale, height: offer.height * scale,
         yaw: (spec.rotationY || 0) + (spec.viewAngle || 0)
       } });

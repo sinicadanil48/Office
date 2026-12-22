@@ -1,13 +1,13 @@
 <!doctype html>
 <html lang="ru">
-<head><link rel="stylesheet" href="./atlas-entry.css">
+<head><link rel="stylesheet" href="./atlas-entry.css?v=entry-2">
 <script src="./ads-config.js?v=66572"></script>
 <script async src="https://sad.adsgram.ai/js/sad.min.js"></script>
 <script src="./adsService.js?v=battle-board1"></script>
 <script src="./board-pass.js?v=style-uniform-vip"></script>
 <script src="./board-roof.js"></script>
 <meta charset="utf-8">
-<script src="./office-uk.js?v=62c2499ab201"></script>
+<script src="./office-uk.js?v=aebe20885457"></script>
 <script src="./office-i18n.js?v=3"></script>
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#091321">
@@ -159,8 +159,8 @@ body.office-main-floor-active:not(.tower-overview-active) #app{background:transp
 <script src="./city-properties.js?v=offline-window-1"></script>
 <script src="./city-property-panel.js?v=offline-window-1"></script>
 <script src="./office-investigation.js?v=branch-staging-1"></script>
-<script src="./city-hud.js?v=investigation-floor-1"></script>
-<script src="./city-environment.js?v=20261218-skyline-v2-sidewalk-corners-1"></script>
+<script src="./city-hud.js?v=atlas-entry-2"></script>
+<script src="./city-environment.js?v=20261218-skyline-v2-atlas-entry-2"></script>
 <script src="./GridSystem.js?v=office-access-4"></script>
 <script src="./office-navigation.js?v=lounge2"></script>
 <script src="./office-rest.js?v=lounge2"></script>
@@ -2052,7 +2052,11 @@ window.__officeCloudRestorePending=true;window.__officeCloudRestoreReady=new Pro
 function localSave(){if(state.viewing||playerLoading)return;if(window.__officeCloudRestorePending)return;try{localStorage.setItem(KEY,JSON.stringify({unverifiedSince:unverifiedSince??undefined,saveEpoch:officeSaveEpoch,balance:state.balance,prestige:state.prestige,cityProperties:state.cityProperties,investigationBranch:state.investigationBranch,layout:state.layout,floorLayouts:state.floorLayouts,buildingFloors,activeFloorId,floorTier,gridSize,investments:state.investments,stockMarket:state.stockMarket||null,peace:state.peace,totalEarned:state.totalEarned,dailyBonus:state.dailyBonus||{lastClaimDay:-1,streak:0},achievementClaims:Array.isArray(state.achievementClaims)?state.achievementClaims:[],towerBattle:normalizeTowerBattleState(state.towerBattle),firstOfficeLobbyGifted:!!state.firstOfficeLobbyGifted,floor01SelfBuildVersion:Number(state.floor01SelfBuildVersion)||0,workforceArrears:0,campaignProgress:state.campaignProgress&&typeof state.campaignProgress==="object"?state.campaignProgress:{},endgame:state.endgame,towerSkinId:state.towerSkinId,unlockedTowerSkins:state.unlockedTowerSkins,unlockedAccessories:state.unlockedAccessories,cyberSecurityState,clicker:state.clicker,businessBonus:state.businessBonus,officeIncidents:state.officeIncidents,developmentProgress:state.developmentProgress,developmentSpecialization:state.developmentSpecialization||null,npcOffice:state.npcOffice,entranceDoorSide:state.entranceDoorSide||null,doorSetupCompleted:!!state.doorSetupCompleted,...offlineSnapshotFields(),lastVisit:Date.now()}));}catch(e){}}
 function cloudPayload(){return {id:playerId,username:player,balance:Math.floor(state.balance),income:companyIncomeFor(),prestige:companyPrestigeFor(),mode:state.peace?"peace":"compete",layout:cloudLayout(),updated_at:new Date().toISOString()};}
 let cloudSaveQueue=Promise.resolve();
-let officeWalletNeedsReload=false,devCreditBusy=false,atlasProtocol=false,atlasAccess=false,atlasOffer=false,atlasState=null;
+let officeWalletNeedsReload=false,devCreditBusy=false,atlasProtocol=false,atlasAccess=false,atlasOffer=false,atlasPassiveEnabled=false,atlasState=null,atlasBasis=null;
+function rememberAtlasBasis(epoch,value){
+ const balance=Number(value);
+ atlasBasis=Number.isSafeInteger(epoch)&&value!=null&&Number.isSafeInteger(balance)&&balance>=0?{epoch,balance}:null;
+}
 const DEV_CREDIT_BUTTONS=Object.freeze({
  devCreditOneMillion:Object.freeze({action:"dev-credit-1m",amount:1000000}),
  devCreditTenMillion:Object.freeze({action:"dev-credit-10m",amount:10000000})
@@ -2096,7 +2100,7 @@ async function saveOfficeCloudSnapshot(){
  if(atlasProtocol?officeEpoch(result?.saveEpoch)!==before+1:result?.saveEpoch!=null&&officeEpoch(result.saveEpoch)!==officeSaveEpoch){
   stopUnsafeOfficeWallet();throw Error("Для восстановления баланса перезапустите игру.");
  }
- if(atlasProtocol){officeSaveEpoch=result.saveEpoch;localSave();}
+ if(atlasProtocol){officeSaveEpoch=result.saveEpoch;rememberAtlasBasis(officeSaveEpoch,result.player?.balance);localSave();}
  return result;
 }
 async function syncPlayer(showError=false){
@@ -2173,7 +2177,7 @@ async function loadPlayer(){
  const localStamp=snapshotStamp(local);
  try{
  const cloud=await officeCloudRequest("load"),data=cloud.player;
- officeSaveEpoch=officeEpoch(cloud.investigation?.saveEpoch);atlasProtocol=cloud.atlas?.enabled===true;atlasAccess=cloud.atlas?.access===true;atlasOffer=cloud.atlas?.offer===true;atlasState=atlasProtocol?cloud.atlas:null;
+ officeSaveEpoch=officeEpoch(cloud.investigation?.saveEpoch);atlasProtocol=cloud.atlas?.enabled===true;atlasAccess=cloud.atlas?.access===true;atlasOffer=cloud.atlas?.offer===true;atlasPassiveEnabled=cloud.atlas?.passiveEnabled===true;atlasState=atlasProtocol?cloud.atlas:null;rememberAtlasBasis(atlasState?.saveEpoch,atlasState?.mainBalance);
  const localWalletMatches=(officeEpoch(local?.saveEpoch)??0)===(officeSaveEpoch??0);
  let upload=!data;
  if(data){const cloudStamp=Date.parse(data.updated_at);
@@ -6478,6 +6482,7 @@ function updateThreeCamera(){
   if(cityOrbit){
    const distance=cityOrbit.update(threeWidth,threeHeight);
    updateCityInvestigationFloor();
+   updateCityAtlasEntrance();
    threeScene.fog.near=distance+1;
    threeScene.fog.far=distance+53;
    towerOverviewGroup?.userData.prepareCityRender?.(threeCamera,cityOrbit.version(),undefined,cityLight?.canUseCulledCasters());
@@ -7893,6 +7898,7 @@ function applyEndgameTowerSkin(skin=state.towerSkinId||state.endgame?.ipo?.selec
 }
 function updateTowerOverviewUI(){
  if(!cityHud)return;
+ updateCityAtlasEntrance();
  const progress=OfficeBuildingFloors.towerProgress(buildingFloors);
  cityHud.update(progress,state.viewing,state.viewing?companyPrestigeFor():0,OfficeBuildingFloors.getFloor(buildingFloors,0)?.name||"Гараж");
  cityHud.light(cityEvening);
@@ -7923,7 +7929,7 @@ async function atlasActivate(){
    if(typeof snapshotAt!=="string")throw Error("Missing activation snapshot");
    const reply=await officeCloudRequest("atlas-enroll",{atlasProtocol:"atlas-v1",saveEpoch:before,snapshotAt});
    if(!reply?.ok||!reply.enabled||officeEpoch(reply.saveEpoch)!==before+1||!Number.isSafeInteger(reply.revision))throw Error("Activation not confirmed");
-   atlasProtocol=true;atlasAccess=true;atlasOffer=false;atlasState=reply;officeSaveEpoch=reply.saveEpoch;atlasSyncDeed();localSave();updateUI();return true;
+   atlasProtocol=true;atlasAccess=true;atlasOffer=false;atlasState=reply;officeSaveEpoch=reply.saveEpoch;rememberAtlasBasis(officeSaveEpoch,reply.mainBalance);atlasSyncDeed();localSave();updateUI();return true;
   }catch(err){stopUnsafeOfficeWallet();toast("Активация не подтверждена. Перезапустите игру.");return false;}
  };
  cloudSaveQueue=cloudSaveQueue.then(run,run);
@@ -7938,37 +7944,69 @@ window.OfficeAtlasReleaseNoticeAuthority={
 };
 function atlasActionAllowed(action){return atlasAccountReady()&&(action.kind==="property-buy"?!atlasOwns():atlasOwns());}
 let atlasBusy=false;
+let atlasIncomeTask=null,atlasIncomeSession=null,atlasIncomeModule=null,atlasIncomeArmTimer=null;
+const atlasIncomeEligible=()=>atlasPassiveEnabled&&atlasAccountReady()&&atlasOwns()&&!!atlasState?.hall&&!document.hidden&&navigator.onLine!==false;
+function resetAtlasIncomeSession(){clearTimeout(atlasIncomeArmTimer);atlasIncomeSession=null;}
+function armAtlasIncome(){
+ if(!atlasIncomeEligible())return;
+ clearTimeout(atlasIncomeArmTimer);atlasIncomeArmTimer=setTimeout(()=>void pulseAtlasIncome(),0);
+}
+async function pulseAtlasIncome(){
+ if(!atlasIncomeEligible()){resetAtlasIncomeSession();return;}
+ if(atlasBusy||atlasIncomeTask)return;
+ const module=atlasIncomeModule??=import("./atlas/passive-income.mjs");
+ let stations;try{stations=await module;}catch{if(atlasIncomeModule===module)atlasIncomeModule=null;return;}
+ if(!atlasIncomeEligible()||atlasBusy||atlasIncomeTask||!stations.stationIncome(atlasState.hall).rate)return;
+ const sessionId=(atlasIncomeSession??=crypto.randomUUID());
+ atlasIncomeTask=atlasPerform({kind:"passive-tick",frameId:sessionId,active:()=>atlasIncomeSession===sessionId&&atlasIncomeEligible()},atlasState.revision)
+  .finally(()=>{atlasIncomeTask=null;if(atlasIncomeSession===null&&atlasIncomeEligible())armAtlasIncome();});
+}
+document.addEventListener("visibilitychange",()=>{resetAtlasIncomeSession();if(!document.hidden)armAtlasIncome();});
+window.addEventListener("offline",resetAtlasIncomeSession);
+window.addEventListener("online",armAtlasIncome);
+window.addEventListener("pagehide",resetAtlasIncomeSession);
+
 async function atlasPerform(action,expectedRevision){
  if(atlasBusy||!atlasActionAllowed(action)||expectedRevision!==atlasState?.revision)return {ok:false,reason:"unavailable"};
- atlasBusy=true;clearTimeout(saveTimer);
+ atlasBusy=true;if(action.kind!=="passive-tick")clearTimeout(saveTimer);
  const run=async()=>{
-  if(!atlasActionAllowed(action)||expectedRevision!==atlasState?.revision)return {ok:false,reason:"unavailable"};
-  let flushed,epoch,request;
+  const passive=action.kind==="passive-tick";
+  if(!atlasActionAllowed(action)||expectedRevision!==atlasState?.revision||passive&&!action.active?.())return {ok:false,reason:"unavailable"};
+  let basis,epoch,request;
   try{
    // Flush ordinary Office income/actions through the same serialization queue first.
    // The server increments epoch on each save and CAS-rejects a different device.
-   flushed=await saveOfficeCloudSnapshot();epoch=officeSaveEpoch;
-   request={operation:action,revision:expectedRevision,saveEpoch:epoch,requestId:crypto.randomUUID()};
+   // A passive tick can reuse an already-verified wallet snapshot. Ordinary
+   // locally accrued rent remains in memory and will follow regular autosave.
+   // Shared epoch CAS still rejects another device before any credit.
+   if(!passive||atlasBasis?.epoch!==officeSaveEpoch)await saveOfficeCloudSnapshot();
+   epoch=officeSaveEpoch;basis=atlasBasis?.epoch===epoch?atlasBasis.balance:null;
+   if(basis===null)throw Error("Missing authoritative wallet basis");
+   if(passive&&!action.active?.())return {ok:false,reason:"unavailable"};
+   request={...(passive?{frameId:action.frameId}:{operation:action}),revision:expectedRevision,saveEpoch:epoch,requestId:crypto.randomUUID()};
+   const endpoint=passive?"atlas-passive-tick":"atlas-command";
    let reply;
-   try{reply=await officeCloudRequest("atlas-command",request);}
+   try{reply=await officeCloudRequest(endpoint,request);}
    catch(err){
     if(err?.code==="stale-wallet")throw err;
     // Uncertain delivery: retry the exact same id, never a new command.
-    reply=await officeCloudRequest("atlas-command",request);
+    reply=await officeCloudRequest(endpoint,request);
    }
-   if(!reply?.ok)return reply||{ok:false,reason:"invalid"};
-   if(reply.replayed||officeEpoch(reply.saveEpoch)!==epoch+1||reply.revision!==expectedRevision+1
+   if(!reply?.ok){if(passive&&reply?.reason==="disabled")atlasPassiveEnabled=false;return reply||{ok:false,reason:"invalid"};}
+   if(reply.replayed||officeEpoch(reply.saveEpoch)!==epoch+(passive&&!reply.delta?0:1)||reply.revision!==expectedRevision+(passive?0:1)
+    ||passive&&(reply.delta<0||reply.delta>1800)
     ||!Number.isSafeInteger(reply.delta)||!Number.isSafeInteger(Number(reply.mainBalance))
-    ||Number(reply.mainBalance)!==Number(flushed?.player?.balance)+reply.delta||!atlasActionAllowed(action)){
+    ||Number(reply.mainBalance)!==basis+reply.delta||!atlasActionAllowed(action)){
      stopUnsafeOfficeWallet();return {ok:false,reason:"reload"};
    }
+   if(passive&&!reply.delta){atlasState={...atlasState,...reply};return {ok:true};}
    // Add only the authenticated command delta. Ordinary passive income accrued while
    // waiting is not discarded, and no separate casino currency exists.
    const ownBalance=state.balance+reply.delta;
    if(!Number.isFinite(ownBalance)||ownBalance<0||ownBalance>9000000000000000){stopUnsafeOfficeWallet();return {ok:false,reason:"reload"};}
-   state.balance=ownBalance;officeSaveEpoch=reply.saveEpoch;atlasState=reply;atlasSyncDeed();
-   if(action.kind==="operate-finish")state.totalEarned=(Number(state.totalEarned)||0)+Math.max(0,reply.delta);
-   localSave();updateUI();updateTowerOverviewUI();return {ok:true};
+   state.balance=ownBalance;officeSaveEpoch=reply.saveEpoch;atlasState=passive?{...atlasState,...reply}:reply;rememberAtlasBasis(officeSaveEpoch,reply.mainBalance);atlasSyncDeed();
+   if(passive||action.kind==="operate-finish")state.totalEarned=(Number(state.totalEarned)||0)+Math.max(0,reply.delta);
+   localSave();updateUI();updateTowerOverviewUI();if(!passive)armAtlasIncome();return {ok:true};
   }catch(err){
    stopUnsafeOfficeWallet();console.warn("Atlas command could not be confirmed",err);
    return {ok:false,reason:"reload"};
@@ -7978,49 +8016,91 @@ async function atlasPerform(action,expectedRevision){
  try{return await cloudSaveQueue;}finally{atlasBusy=false;cityPropertyPanel?.refresh();}
 }
 const officeAtlas=(()=>{
- let dialog=null,frame=null,host=null,priorFocus=null,opening=false,historyToken=null,historyClosing=false;
+ let dialog=null,frame=null,host=null,priorFocus=null,opening=false,historyToken=null,historyClosing=false,loadTimer=0;
  const ready=()=>atlasAccountReady()&&atlasOwns()&&towerOverviewActive;
  function close(fromHistory=false){
   if(!dialog)return;
   // Browser navigation cannot guarantee a command was not delivered. The command queue
   // resolves it once; no new action is possible from the removed iframe.
+  clearTimeout(loadTimer);loadTimer=0;
   host?.invalidate();try{host?.dispose?.()}catch{}
   const d=dialog;dialog=null;frame=null;host=null;d.close();d.remove();
   if(!fromHistory&&history.state?.officeAtlasToken===historyToken){historyClosing=true;history.back();}
   historyToken=null;cityPropertyPanel?.refresh();updateUI();requestThreeRender();priorFocus?.focus?.({preventScroll:true});priorFocus=null;
  }
- async function open(){
-  if(dialog||opening||historyClosing||atlasBusy)return false;
-  if(atlasCanOffer()&&!await atlasActivate())return false;
-  if(!ready())return false;
+ async function open(triggerEvent=null){
+  if(dialog||opening||historyClosing||(atlasBusy&&!atlasIncomeTask))return false;
+  let originalTap=triggerEvent?.type==="pointerup"?{x:triggerEvent.clientX,y:triggerEvent.clientY,at:performance.now()}:null;
   opening=true;
   try{
-   const {emptyHall}=await import("./atlas/rules.mjs");
+   if(atlasIncomeTask)await atlasIncomeTask;
+   if(atlasBusy)return false;
+   if(atlasCanOffer()&&!await atlasActivate())return false;
    if(!ready()||dialog)return false;
    priorFocus=document.activeElement;dialog=document.createElement("dialog");dialog.id="officeAtlasHall";dialog.setAttribute("aria-label","Казино Атлас");
-   frame=document.createElement("iframe");frame.title="Казино Атлас";frame.src="./atlas/index.html";
+   const loading=document.createElement("section");loading.className="atlas-entry-loading";loading.setAttribute("role","status");
+   const title=document.createElement("strong"),message=document.createElement("span"),back=document.createElement("button"),spinner=document.createElement("i");
+   title.textContent="Атлас";message.textContent="Открываем казино…";spinner.setAttribute("aria-hidden","true");back.type="button";back.textContent="Вернуться в город";
+   // A City canvas tap opens here during pointerup. Its compatibility click
+   // may retarget the newly inserted Back button at exactly the same screen
+   // coordinates. Only a genuine new pointer press (or keyboard/AT click)
+   // can cancel the loading screen; no arbitrary debounce delay.
+   let backPressed=false;back.addEventListener("pointerdown",()=>{backPressed=true;});
+   back.addEventListener("pointercancel",()=>{backPressed=false;});
+   back.onclick=event=>{
+    const retargeted=originalTap&&!backPressed&&performance.now()-originalTap.at<1200&&Math.hypot(event.clientX-originalTap.x,event.clientY-originalTap.y)<10;
+    originalTap=null;const genuine=backPressed||event.detail===0;backPressed=false;
+    if(!retargeted&&genuine)close();
+   };
+   loading.append(spinner,title,message,back);dialog.append(loading);dialog.setAttribute("aria-busy","true");
+   frame=document.createElement("iframe");frame.title="Казино Атлас";frame.style.visibility="hidden";
    const current=frame,valid=()=>frame===current&&towerOverviewActive&&atlasOwns()&&!state.viewing;
    let cachedRevision=-1,cachedHall=null,invalidated=false;
    const read=()=>{
     if(invalidated||!valid())throw Error("Inactive Atlas");
-    if(cachedRevision!==atlasState.revision){cachedRevision=atlasState.revision;cachedHall=structuredClone(atlasState.hall??emptyHall(atlasState.serverNow));}
-    return {office:{balance:Math.floor(state.balance),casinoOwned:true},casino:cachedHall,revision:cachedRevision,serverNow:atlasState.serverNow};
+    if(cachedRevision!==atlasState.revision){cachedRevision=atlasState.revision;cachedHall=structuredClone(atlasState.hall??{layout:[],serial:0,team:0,since:atlasState.serverNow===undefined?Date.now():atlasState.serverNow,open:null,receipt:null,shift:null});}
+    return {office:{balance:Math.floor(state.balance),casinoOwned:true},casino:cachedHall,revision:cachedRevision,serverNow:atlasState.serverNow,passiveEnabled:atlasPassiveEnabled};
    };
    host={read,local:false,allowTestPurchases:false,plan:false,invalidate(){invalidated=true;},
-    exit(){if(atlasBusy){toast("Подождите подтверждения операции");return;}if(frame===current)close();},
+    exit(){if(atlasBusy&&!atlasIncomeTask){toast("Подождите подтверждения операции");return;}if(frame===current)close();},
     async command(action,revision){
+     if(atlasIncomeTask)await atlasIncomeTask;
      if(!valid()||invalidated)return {ok:false,reason:"unavailable"};
      const result=await atlasPerform(action,revision);
      if(!result.ok)return result;
      if(!valid()||invalidated)return {ok:false,reason:"closed"};
      return {ok:true,state:read()};
     }};
-   frame.atlas=host;dialog.append(frame);document.body.append(dialog);
-   dialog.addEventListener("cancel",e=>{e.preventDefault();if(!atlasBusy)close();});
+   frame.atlas=host;document.body.append(dialog);
+   const fail=()=>{
+    if(!valid()||loading.hidden)return;
+    loading.classList.add("failed");dialog.removeAttribute("aria-busy");message.textContent="Не удалось загрузить казино. Вернитесь в город и попробуйте ещё раз.";
+    clearTimeout(loadTimer);loadTimer=0;current.remove();
+   };
+   current.addEventListener("load",()=>{
+    if(!valid()||loading.classList.contains("failed"))return;
+    try{
+     if(!current.contentDocument||current.contentDocument.URL==="about:blank")return;
+     if(current.contentDocument.body.hidden||current.contentDocument.querySelector("#interior")?.hidden!==false){fail();return;}
+     clearTimeout(loadTimer);loadTimer=0;current.style.visibility="visible";loading.hidden=true;dialog.removeAttribute("aria-busy");
+     current.contentWindow.focus();
+     current.contentDocument.getElementById("back")?.focus({preventScroll:true});
+    }catch{fail();}
+   });
+   current.addEventListener("error",fail);
+   dialog.addEventListener("cancel",e=>{e.preventDefault();if(!atlasBusy||atlasIncomeTask)close();});
    dialog.addEventListener("close",()=>close());
    historyToken="atlas-"+Math.random().toString(36).slice(2);history.pushState({...history.state,officeAtlasToken:historyToken},"");
-   dialog.showModal();stopThreeRenderLoop();return true;
-  }catch(err){if(dialog)close(true);toast("Атлас не удалось открыть");return false;}
+   dialog.showModal();stopThreeRenderLoop();back.focus({preventScroll:true});
+   // Commit a visible loading frame before loading/decorating the new WebGL scene.
+   requestAnimationFrame(()=>requestAnimationFrame(()=>{
+    if(!valid())return;
+    if(!ready()){close();return;}
+    current.src="./atlas/index.html";dialog.append(current);
+    loadTimer=setTimeout(fail,25000);
+   }));
+   return true;
+  }catch(err){if(dialog)close();toast("Атлас не удалось открыть");return false;}
   finally{opening=false;}
  }
  addEventListener("popstate",()=>{if(historyClosing){historyClosing=false;return;}if(dialog&&history.state?.officeAtlasToken!==historyToken)close(true);});
@@ -8028,6 +8108,41 @@ const officeAtlas=(()=>{
  return {open,close,ready,isOpen:()=>!!dialog};
 })();
 window.__officeAtlasSceneOpen=officeAtlas.isOpen;
+
+// Low priority network warming only after verified owner navigates to this property.
+// No iframe, simulation, GL context or evaluation runs until actual entry.
+let atlasEntryWarmTimer=0,atlasEntryWarmed=false,cityAtlasFocused=false,cityAtlasPoint=null,cityAtlasLastPosition="";
+function cancelAtlasWarm(){clearTimeout(atlasEntryWarmTimer);atlasEntryWarmTimer=0;}
+function warmAtlasEntry(){
+ if(atlasEntryWarmed||atlasEntryWarmTimer||!officeAtlas.ready()||!cityAtlasFocused||document.hidden||officeAtlas.isOpen()||navigator.connection?.saveData)return;
+ atlasEntryWarmTimer=setTimeout(()=>{
+  atlasEntryWarmTimer=0;
+  const idle=()=>{
+   if(atlasEntryWarmed||!officeAtlas.ready()||!cityAtlasFocused||document.hidden||officeAtlas.isOpen())return;
+   atlasEntryWarmed=true;
+   // Prefetch is advisory and does not instantiate the modules. Essential large
+   // assets only; smaller dependency requests start together in the child.
+   for(const asset of ["atlas/index.html","atlas/three.module.js","atlas/casino.mjs","atlas/casino.css","atlas/atlas-uk.mjs","atlas/company.mjs"]){
+    const link=document.createElement("link");link.rel="prefetch";link.href="./"+asset;document.head.append(link);
+   }
+  };
+  if(window.requestIdleCallback)requestIdleCallback(idle,{timeout:1000});else idle();
+ },400);
+}
+function updateCityAtlasEntrance(){
+ if(!cityHud)return;
+ const site=towerOverviewGroup?.userData.cityPropertySites?.find(site=>site.id==="casino");
+ const hide=()=>{if(cityAtlasLastPosition!==""){cityAtlasLastPosition="";cityHud.placeAtlasEntrance(null,null);}};
+ if(!cityAtlasFocused||!site?.doorPoint||!officeAtlas.ready()||officeAtlas.isOpen()||(atlasBusy&&!atlasIncomeTask)||!threeCamera||document.hidden){hide();return;}
+ warmAtlasEntry();
+ if(!site.doorFacing(threeCamera.position)){hide();return;}
+ const p=site.doorPoint(cityAtlasPoint??=new THREE.Vector3());
+ p.project(threeCamera);
+ const x=(p.x+1)*50,y=(1-p.y)*50;
+ if(!Number.isFinite(x)||!Number.isFinite(y)||p.z < -1||p.z > 1||x < 15||x > 85||y < 20||y > 73){hide();return;}
+ const key=x.toFixed(2)+"|"+y.toFixed(2)+"|"+threeWidth+"|"+threeHeight+"|"+String(cityPropertyPanel?.isOpen());
+ if(cityAtlasLastPosition!==key){cityAtlasLastPosition=key;cityHud.placeAtlasEntrance(x,y);}
+}
 
 function openCityProperties(id=null){
  investigationPanel?.close();
@@ -8088,6 +8203,7 @@ function towerOverviewEnsureUI(){
   close:()=>state.viewing?officeExitGuestProfile():closeTowerOverview(),
   design:()=>officeTowerCustomization?.open("architecture"),
   realEstate:()=>openCityProperties(),investigation:()=>openCityInvestigation(),investigationFloor:()=>openCityInvestigation(true),
+  atlasEntrance:()=>{if(officeAtlas.ready())officeAtlas.open();},
   choose:name=>{cityOrbit?.select(name);requestThreeRender();haptic();},
   toggle:()=>{cityEvening=!cityEvening;cityLight?.apply(towerOverviewGroup,cityEvening);cityHud.light(cityEvening);requestThreeRender();haptic();}
  });
@@ -8096,7 +8212,7 @@ function towerOverviewEnsureUI(){
 function startCityOrbit(){
  cityOrbit?.dispose();
  cityPropertyPanel?.close();
- cityHud.focus("home");cityInvestigationFocused=false;cityHud.placeInvestigationFloor(null,null);
+ cityHud.focus("home");cityInvestigationFocused=false;cityHud.placeInvestigationFloor(null,null);cityAtlasFocused=false;cityAtlasLastPosition="";cityHud.placeAtlasEntrance(null,null);cancelAtlasWarm();
  cityOrbit=OfficeCityCamera.create(threeCanvas,threeCamera,towerOverviewGroup.userData.site,
    OfficeBuildingFloors.towerProgress(buildingFloors).built,
    {pick:pickCityFloor,propertySites:[...(towerOverviewGroup.userData.cityPropertySites||[]),...[towerOverviewGroup.userData.cityInvestigationSite].filter(Boolean)],
@@ -8104,7 +8220,8 @@ function startCityOrbit(){
      cityHud.focus(name);cityInvestigationFocused=name==="property:investigation";
      if(name&&!name.startsWith("property:"))cityPropertyPanel?.close();
      if(!cityInvestigationFocused)investigationPanel?.close();
-     updateCityInvestigationFloor();
+     if(name)cityAtlasFocused=name==="property:casino";if(!cityAtlasFocused)cancelAtlasWarm();
+     updateCityInvestigationFloor();updateCityAtlasEntrance();
     },
     reduced:cityReducedMotion,onChange:requestThreeRender});
 }
@@ -8120,7 +8237,8 @@ function pickCityFloor(event){
   if(first&&(!hits[0]||first.distance<hits[0].distance)){const id=first.object.userData.cityPropertyId;if(id==="investigation"){
    const site=towerOverviewGroup?.userData.cityInvestigationSite;
    openCityInvestigation(cityInvestigationFocused&&!!site?.isFirstFloor(first));
-  }else openCityProperties(first.object.userData.cityPropertyId);return;}
+  }else if(id==="casino"&&cityAtlasFocused&&officeAtlas.ready()&&properties.find(site=>site.id==="casino")?.isDoor(first)){officeAtlas.open(event);}
+  else openCityProperties(first.object.userData.cityPropertyId);return;}
  }
  if(!hits.length)return;
   const id=hits[0].object.userData.buildingFloorId,meta=OfficeBuildingFloors.getFloor(buildingFloors,id);
@@ -8377,7 +8495,7 @@ if(towerOverviewLaunchButton&&!towerOverviewLaunchButton.dataset.overviewLaunchB
 }
 function closeTowerOverview(){officeAtlas.close(true);
  if(!towerOverviewActive)return false;
- cityInvestigationFocused=false;cityHud?.placeInvestigationFloor(null,null);
+ cityInvestigationFocused=false;cityHud?.placeInvestigationFloor(null,null);cityAtlasFocused=false;cityAtlasLastPosition="";cityHud?.placeAtlasEntrance(null,null);cancelAtlasWarm();
  investigationPanel?.close();
  cityPropertyPanel?.close();
  officeTowerCustomization?.close();
@@ -11899,6 +12017,7 @@ function officeGuestStartFloor(floors,layouts,preferredId){
 function officeEnterGuestProfile(record){if(window.__officeAtlasSceneOpen?.()||atlasBusy||!offlineIncomeReady||offlineAdRequest||$("offlineModal").classList.contains("show"))return false;
  if(!record||!record.id||String(record.id)===String(playerId))return false;
  if(state.viewing){toast("Сначала завершите текущий просмотр корпорации");return false;}
+ resetAtlasIncomeSession();
  const decoded=record.profile&&typeof record.profile==="object"?record.profile:decodeCloudLayout(record.layout,floorTier,record.balance,record.prestige);
  const restoredGuestLayout=OfficeBuildingFloors.restoreGuestRootLayout({
   buildingFloors:Array.isArray(decoded.buildingFloors)?decoded.buildingFloors:[],
@@ -11978,7 +12097,7 @@ function officeExitGuestProfile(){
  }
  state.selected=null;state.sellMode=false;moveMode=false;pendingSellEntity=null;activeVip=null;disposeVipMarker();
  document.body.classList.remove("office-guest-readonly");
- go("floor");applyEndgameTowerSkin(state.towerSkinId||"standard");updateUI();resize();draw();startThreeRenderLoop();
+ go("floor");applyEndgameTowerSkin(state.towerSkinId||"standard");updateUI();resize();draw();startThreeRenderLoop();armAtlasIncome();
  return true;
 }
 window.OfficeVisitPlayer=officeVisitPlayer;
@@ -12374,7 +12493,7 @@ offlineHotelBonus+=window.OfficeCityProperties?.offlineOfficeBonus(state.cityPro
 offlineCareerResult=companyAdvanceOfflineCareer(offlineStart,nowOffline);
 }else offlineReward=Math.max(0,offlineGrossReward);
 const offlineCareer=offlineCareerResult||{levelUps:0};
-offlineIncomeReady=true;creditCityRent(nowOffline);localSave();
+offlineIncomeReady=true;creditCityRent(nowOffline);localSave();setTimeout(armAtlasIncome,0);
 window.setTimeout?.(()=>window.OfficeAtlasReleaseNotice?.install({
  context:()=>{
   const authority=window.OfficeAtlasReleaseNoticeAuthority;
@@ -12440,10 +12559,10 @@ $("claimOffline").addEventListener("click",()=>{
  if(offlineAdRequest&&["checking","board"].includes(offlineAdRequest.phase))return;
  offlineAdRequest?.controller.abort();claimOffline();
 });
-function claimOffline(){if(!$("offlineModal").classList.contains("show"))return;if(offlineReward>0)state.balance=Math.max(0,Number(state.balance)||0)+offlineReward;state.workforceArrears=0;state.totalEarned=(Number(state.totalEarned)||0)+Math.max(0,offlineGrossReward);offlineReward=0;offlineGrossReward=0;$("offlineModal").classList.remove("show");$("claimOffline").textContent="Забрать прибыль";save();syncPlayer(false);updateUI();haptic();}
+function claimOffline(){if(!$("offlineModal").classList.contains("show"))return;if(offlineReward>0)state.balance=Math.max(0,Number(state.balance)||0)+offlineReward;state.workforceArrears=0;state.totalEarned=(Number(state.totalEarned)||0)+Math.max(0,offlineGrossReward);offlineReward=0;offlineGrossReward=0;$("offlineModal").classList.remove("show");armAtlasIncome();$("claimOffline").textContent="Забрать прибыль";save();syncPlayer(false);updateUI();haptic();}
 window.addEventListener("pagehide",()=>localSave());
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)cyberTick();});
-setInterval(()=>{if(!document.hidden)syncPlayer(false);},15000);setInterval(()=>{if(!document.hidden&&($("page-office")?.classList.contains("active")||$("page-top")?.classList.contains("active")))refreshLeaderboard();},20000);
+setInterval(()=>{if(!document.hidden)void syncPlayer(false).then(()=>pulseAtlasIncome());},15000);setInterval(()=>{if(!document.hidden&&($("page-office")?.classList.contains("active")||$("page-top")?.classList.contains("active")))refreshLeaderboard();},20000);
 /* Market demo removed with the exchange screen. */
 
 /* SYSADMIN + COMPUTER BREAKDOWN SYSTEM */

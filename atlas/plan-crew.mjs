@@ -10,14 +10,14 @@ export function planCrew(T,plan,onGuest){
  const root=new T.Group(),layer=document.createElement("div");
  layer.className="plan-crew";plan.append(layer);
  const totals={served:0,walked:0,assisted:0};
- let list=[],clock=0,serial=0,key="",flow=null;
+ let list=[],clock=0,serial=0,key="",flow=null,practiceId=null;
  const guests=()=>root.children.filter(o=>o.visible&&o.name==="guest"&&o.userData.visitor?.visitId);
  function clear(){free(root);layer.replaceChildren();}
  function update(layout,team,next,guard){
   flow=next;
   const sig=JSON.stringify([layout,team,guard]);
   if(sig===key)return;
-  key=sig;
+  key=sig;practiceId=null;
   const residents=guests().map(a=>({...a.userData.visitor,reason:a.userData.reason,x:a.position.x,z:a.position.z,angle:a.rotation.y,mood:{...a.userData.mood}}));
   clear();
   list=populate(T,root,layout,team,flow,{ambient:true,reduced:true,guard,residents,barTotals:totals,
@@ -55,5 +55,5 @@ export function planCrew(T,plan,onGuest){
    }
   }
  }
- return {update,step,dispose:clear,guests:()=>guests().map(a=>describeGuest(a.userData)),barStatus:()=>list.barView?.(),staff:()=>staffRoster(root.children),stationStatus:id=>list.stationView?.(id)??null,pokerStatus:id=>list.pokerView?.(id)??null};
+ return {update,step,practiceRequest(id){if(!list.practiceRequest?.(id))return false;practiceId=id;return true;},practiceReady:id=>practiceId===id&&!!list.practiceReady?.(id),practiceActive:id=>practiceId===id,practiceAction:()=>{},practiceRelease(){list.practiceRelease?.();practiceId=null;},dispose:clear,guests:()=>guests().map(a=>describeGuest(a.userData)),barStatus:()=>list.barView?.(),staff:()=>staffRoster(root.children),stationStatus:id=>list.stationView?.(id)??null,pokerStatus:id=>list.pokerView?.(id)??null};
 }

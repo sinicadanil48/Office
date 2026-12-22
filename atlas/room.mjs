@@ -48,6 +48,7 @@ export function casinoRoom(T,canvas,onPick,onEnter,arrow,onCell,onExit,onInciden
  bakeRigid(hall.g,node=>!!node.userData.doorHinge);
  const reduce=matchMedia("(prefers-reduced-motion: reduce)");
  let crew=[],layoutKey="",staffNumber=-1,spin=null,arrival=0,doorAmount=0,liveFlow=null,artists=new Map(),inside=false,paused=false,suspended=false,standardPlaque=null;
+ let practiceId=null,practiceTask=null;
  let focus=null,frame=0,idleTimer=0,idleLast=0,clock=0,last=0,dirty=true,dead=false;
  let draft=null,gesture=null,editKey="",lastSize="",canvasClick=null;
  let zoom=1,panX=0,panY=0;
@@ -101,6 +102,20 @@ export function casinoRoom(T,canvas,onPick,onEnter,arrow,onCell,onExit,onInciden
   }
   if(inside&&!paused)fit();else invalidate();
  }
+ function clearPractice(){
+  if(practiceId!==null){
+   const artist=artists.get(practiceId);
+   if(artist&&!artist.npc){artist.machine.frame(1,artist.digits);artists.delete(practiceId);}
+   const selected=items.children.find(m=>m.userData.pick===practiceId);
+   if(spin&&spin.wheel===selected?.userData.wheel)spin=null;
+  }
+  if(practiceTask){
+   const target=items.children.find(m=>m.userData.pick===practiceId);
+   if(target?.name==="poker")target.userData.choreography?.frame(null);
+   if(target?.name==="blackjack")target.userData.choreography?.frame(null,null);
+  }
+  practiceTask=null;practiceId=null;crew.practiceRelease?.();invalidate();
+ }
  function update(layout,team,flow,guard=false,flagship=false){
   liveFlow=flow;
   // The earned plate is created once, using the hall's existing gold sign
@@ -113,6 +128,7 @@ export function casinoRoom(T,canvas,onPick,onEnter,arrow,onCell,onExit,onInciden
   if(standardPlaque&&standardPlaque.visible!==flagship){standardPlaque.visible=flagship;invalidate();}
   const key=JSON.stringify(layout);
   if(key===layoutKey&&staffNumber===team+Number(guard)*10)return;
+  if(practiceId!==null)clearPractice();
   // Structural edits replan only to legal tiles; already admitted guests keep
   // their visits and time. Starting or closing bookkeeping never rebuilds them.
   const residents=guests()
@@ -124,7 +140,7 @@ export function casinoRoom(T,canvas,onPick,onEnter,arrow,onCell,onExit,onInciden
   }
   arrival=0;free(actors);crew=populate(T,actors,layout,team,flow,{
    doors(){arrival=.28;},
-   current(){return liveFlow;},incident:onIncident,resultChange(){dirty=true;},
+   current(){return liveFlow;},practiceTask(id){return practiceTask?.id===id?practiceTask:null;},incident:onIncident,resultChange(){dirty=true;},
    get reduced(){return reduce.matches;},guard,ambient:true,residents,visitorSeed,barTotals,nextVisitId:()=>++visitSerial,
    table(round,time){
     if(reduce.matches)return null;
@@ -156,7 +172,7 @@ export function casinoRoom(T,canvas,onPick,onEnter,arrow,onCell,onExit,onInciden
  function tick(now){
   frame=0;if(!active())return;
   const motion=inside&&!draft&&!reduce.matches;
-  const animate=motion&&(actors.children.some(a=>a.name&&!a.isInstancedMesh&&a.visible)||!!spin||artists.size>0||doorAmount>.005||arrival>0);
+  const animate=motion&&(actors.children.some(a=>a.name&&!a.isInstancedMesh&&a.visible)||!!spin||artists.size>0||!!practiceTask&&practiceTask.elapsed<practiceTask.duration||doorAmount>.005||arrival>0);
   const waiting=inside&&!draft&&actors.children.some(a=>a.name==="scheduled-visitor"||a.name==="guest"&&(a.userData.retired||reduce.matches));
   if(!animate&&waiting){
    // No visible character: wake at a low rate without redrawing an unchanged hall.
@@ -170,6 +186,20 @@ export function casinoRoom(T,canvas,onPick,onEnter,arrow,onCell,onExit,onInciden
    const dt=animate&&last?Math.min(.095,(now-last)*.001):0;
    last=now;clock+=dt;
    if(inside&&!draft){
+    if(practiceTask&&!practiceTask.done){
+     const a=practiceTask,target=items.children.find(m=>m.userData.pick===a.id);
+     a.elapsed=motion?Math.min(a.duration,a.elapsed+dt):a.duration;a.working=a.elapsed<a.duration;
+     if(a.type==="blackjack"){
+      const timing={run:.1,reveal:2.05,end:90};
+      const t=a.phase==="deal"?Math.min(3.2,a.elapsed+0.74):3.2;
+      const prop=target?.userData.choreography?.frame(t,{timing,seatSide:0});
+      a.prop=prop?.getWorldPosition(new T.Vector3())??null;
+     }else if(a.type==="poker"){
+      const prop=target?.userData.choreography?.frame({phase:a.phase,elapsed:a.elapsed,active:[{slot:-1},{slot:0},{slot:1}],communityCount:a.board,fold:a.fold?0:null,raise:null,practice:true});
+      a.prop=prop?.getWorldPosition(new T.Vector3())??null;
+     }
+     if(a.elapsed>=a.duration)a.done=true;
+    }
     for(const [id,a] of artists){
      a.elapsed+=dt;const u=animate?Math.min(1,a.elapsed/1.26):1;
      a.machine.frame(u,a.digits);if(u===1)artists.delete(id);
@@ -354,7 +384,20 @@ export function casinoRoom(T,canvas,onPick,onEnter,arrow,onCell,onExit,onInciden
  if(reset)listeners.push([reset,"click",resetView]);
  for(const [el,event,fn,capture] of listeners)el.addEventListener(event,fn,capture??false);
  actors.visible=items.visible=hall.g.visible=false;fit();
- return {update,preview,display,guests:()=>guests().map(a=>describeGuest(a.userData)).sort((a,b)=>a.id-b.id),barStatus:()=>crew.barView?.()??null,staff:()=>staffRoster(actors.children),stationStatus:id=>crew.stationView?.(id)??null,pokerStatus:id=>crew.pokerView?.(id)??null,inspect(id,top,bottom){
+ return {update,preview,display,
+ practiceRequest(id){if(practiceId!==null&&practiceId!==id)clearPractice();if(!crew.practiceRequest?.(id))return false;practiceId=id;return true;},
+ practiceReady:id=>practiceId===id&&!!crew.practiceReady?.(id),practiceActive:id=>practiceId===id,
+ practiceRelease:clearPractice,
+ practiceAction(id,type,phase,state){
+  if(practiceId!==id||!crew.practiceReady?.(id))return;
+  if(type==="slot"||type==="roulette"){this.spin(id,state.round);return;}
+  const phases={deal:"deal",hit:"deal",reveal:"reveal",fold:"fold",showdown:"showdown"};
+  practiceTask={id,type,phase:phases[phase]??"result",elapsed:0,duration:phase==="deal"?2.9:phase==="reveal"?1.8:phase==="hit"?.8:.72,board:state.round?.board?.length??0,fold:state.result==="fold",working:true,prop:null};
+  // Keep the five-card board visible if the player folds late.
+  if(type==="poker"&&phase==="fold")practiceTask.phase="result";
+  invalidate();
+ },
+ guests:()=>guests().map(a=>describeGuest(a.userData)).sort((a,b)=>a.id-b.id),barStatus:()=>crew.barView?.()??null,staff:()=>staffRoster(actors.children),stationStatus:id=>crew.stationView?.(id)??null,pokerStatus:id=>crew.pokerView?.(id)??null,inspect(id,top,bottom){
   const next=id&&top<bottom?{id,top,bottom}:null;
   if(focus?.id===next?.id&&focus?.top===next?.top&&focus?.bottom===next?.bottom)return;
   focus=next;if(inside&&!paused)fit();

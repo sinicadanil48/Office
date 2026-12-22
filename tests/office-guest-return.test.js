@@ -4,9 +4,9 @@ const html=fs.readFileSync(require.resolve("../index.html"),"utf8");
 test("guest banner returns directly to the owner's previously active office",()=>{
  const own={buildingFloors:[{id:2}],floorLayouts:{2:[{type:"desk"}]},activeFloorId:2,gridSize:9,floorTier:1,cyberSecurityState:{},ownState:{balance:1234,towerSkinId:"standard"}};
  let handler;
- const pages=[], state={viewing:{returnState:own},balance:99};
+ const pages=[];let armed=0;const state={viewing:{returnState:own},balance:99};
  const context={state,towerOverviewActive:false,buildingFloors:[{id:5}],activeFloorId:5,gridSize:12,floorTier:4,selected:null,sellMode:false,moveMode:false,pendingSellEntity:null,activeVip:null,
-  document:{body:{classList:{remove(){}}}},disposeVipMarker(){},go:p=>pages.push(p),applyEndgameTowerSkin(){},updateUI(){},resize(){},draw(){},startThreeRenderLoop(){},
+  document:{body:{classList:{remove(){}}}},disposeVipMarker(){},go:p=>pages.push(p),applyEndgameTowerSkin(){},updateUI(){},resize(){},draw(){},startThreeRenderLoop(){},armAtlasIncome(){armed++;},
   $:()=>({addEventListener(event,fn){assert.equal(event,"click");handler=fn;}})
  };
  vm.runInNewContext(html.slice(html.indexOf("function officeExitGuestProfile()"),html.indexOf("window.OfficeVisitPlayer=officeVisitPlayer;")),context);
@@ -16,5 +16,5 @@ test("guest banner returns directly to the owner's previously active office",()=
  assert.equal(state.balance,1234);
  assert.equal(context.activeFloorId,2);
  assert.equal(context.floorLayouts,own.floorLayouts);
- assert.deepEqual(pages,["floor"]);
+ assert.deepEqual(pages,["floor"]);assert.equal(armed,1);
 });

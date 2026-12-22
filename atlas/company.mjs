@@ -443,7 +443,7 @@ export function populate(T,parent,layout,team,flow=null,effects={}){
   return plan;
  }
  const barOps=makeBarService(barStocks.map(o=>o.id),effects.barTotals);
- let groupSerial=0,groupScan=0;
+ let groupSerial=0,groupScan=0,practiceId=null;
  function pokerView(id){
   const v=pokerTables.get(id)?.view();if(!v)return null;
   const g=pokerGroups.get(id);
@@ -478,13 +478,13 @@ export function populate(T,parent,layout,team,flow=null,effects={}){
   for(const [id,g] of pokerGroups){
    const table=pokerTables.get(id),v=table.view();g.age+=dt;
    if(g.phase==="gather"){
-    if(g.age>26||g.members.some(m=>!m.guest.valid()))groupPhase(g,"cancelled");
+    if(practiceId===id||g.age>26||g.members.some(m=>!m.guest.valid()))groupPhase(g,"cancelled");
     else if(g.ready.size===g.members.length)groupPhase(g,"lower");
    }else if(g.phase==="lower"&&g.lowered.size===g.members.length){
     if(table.joinGroup(cohortEntries(g))){g.start=v.number;groupPhase(g,"playing");}
     else groupPhase(g,"cancelled");
    }else if(g.phase==="playing"&&v.phase==="waiting"&&v.number>g.start&&
-       (v.number-g.start>=g.hands||g.members.some(m=>m.guest.finished()))){
+       (practiceId===id||v.number-g.start>=g.hands||g.members.some(m=>m.guest.finished()))){
     table.leaveGroup(cohortEntries(g));groupPhase(g,"leaving");
    }
    if((g.phase==="cancelled"||g.phase==="leaving")&&g.members.every(m=>!m.guest.assigned(g)))pokerGroups.delete(id);
@@ -492,7 +492,7 @@ export function populate(T,parent,layout,team,flow=null,effects={}){
   groupScan-=dt;if(groupScan>0)return;groupScan=.35;
   const live=effects.current?.();if(!ambient||live?.mode==="reception"&&live.phase!=="ready")return;
   for(const item of vacation.filter(o=>o.type==="poker"&&pokerTables.has(o.id))){
-   if(pokerGroups.has(item.id)||pokerTables.get(item.id).view().seats.length)continue;
+   if(practiceId===item.id||pokerGroups.has(item.id)||pokerTables.get(item.id).view().seats.length)continue;
    const guests=[...pokerTravelers.values()].filter(g=>g.eligible(item));
    if(guests.length<2||!guests.some(g=>g.wants(item)))continue;
    const preferThree=guests.length>=3&&(groupSerial+item.id+salt)%3!==1;
@@ -529,6 +529,8 @@ export function populate(T,parent,layout,team,flow=null,effects={}){
   const poker=type==="poker"?pokerTable(desk.id):null;
   if(poker)pokerTables.set(desk.id,poker);
   people.push((t,dt,real=t)=>{
+   const practice=effects.practiceTask?.(desk.id);
+   if(practice){pose(t,false,0,0,practice.working?1:.14);if(practice.working)reach(practice.prop,1);group.userData.round=practice.phase;return;}
    if(poker){poker.tick(dt);const v=poker.view(),prop=effects.poker?.(desk.id,v);const work=["deal","reveal"].includes(v.phase);
     pose(t,false,0,0,work?1:.14);if(work)reach(prop,1);group.userData.round=v.phase;group.userData.poker=v;return;}
    const task=rounds.get(desk.id);
@@ -557,6 +559,15 @@ export function populate(T,parent,layout,team,flow=null,effects={}){
   const occupied=keys.reduce((total,k)=>total+Number(occupiedSeats.has(k)),0);
   return {id,type:item.type,seats:keys.length,occupied,worker:worker?.name??null,workerState:worker?.userData.round??worker?.userData.barState??null,queue:barOps.station(id),poker:pokerView(id)};
  };
+ // Reservation blocks only future NPC docking. Existing groups/rounds
+ // complete naturally; no guest is displaced or made to leave mid-round.
+ people.practiceRequest=id=>{
+  const v=people.stationView(id);
+  if(!v||!["slot","roulette","blackjack","poker"].includes(v.type)||!v.seats||v.type!=="slot"&&!v.worker)return false;
+  practiceId=id;return true;
+ };
+ people.practiceReady=id=>practiceId===id&&!people.stationView(id)?.occupied&&!rounds.has(id)&&!pokerGroups.has(id)&&!(pokerTables.get(id)?.view().seats.length);
+ people.practiceRelease=()=>{practiceId=null;};
  const security=attachSecurity(T,parent,layout,reserved,ambient?null:flow,{...effects,allowQueue:ambient&&vacation.length>0},createAtlasFigure,people);
  const residentProbes=resident=>{
   const origin=tileAt([resident.x,resident.z]);
@@ -756,7 +767,7 @@ export function populate(T,parent,layout,team,flow=null,effects={}){
      rounds.set(target.id,{beat,prop});
      if(time>=round.timing.end){
       rounds.delete(target.id);effects.table?.(round,null);visits++;
-      if(mood&&!disturbance&&(docking.series??0)<(ambient&&stops.length>1?0:2)&&(!ambient||!finishedShift())&&(ambient||!effects.current||effects.current())){
+      if(practiceId!==target.id&&mood&&!disturbance&&(docking.series??0)<(ambient&&stops.length>1?0:2)&&(!ambient||!finishedShift())&&(ambient||!effects.current||effects.current())){
        docking.series=(docking.series??0)+1;docking.elapsed=0;docking.scored=false;docking.played=false;
        docking.round=nextRound();rounds.set(target.id,{beat:"ready"});
       }else docking.stage="rise";
@@ -893,6 +904,7 @@ export function populate(T,parent,layout,team,flow=null,effects={}){
      if(routed&&routed[0]!==stops[0]){stops=routed;section=stops.length-1;}
     }
     function findDock(item){
+     if(guest&&practiceId===item.id)return {dock:null,path:null};
      let dock=null,path=null;
      for(const slot of docks.get(item)||[]){
       if(occupiedSeats.has(slot.key))continue;
@@ -903,6 +915,7 @@ export function populate(T,parent,layout,team,flow=null,effects={}){
     }
     let to=(section+1)%stops.length,target=stops[to];
     let matched=null;
+    if(guest&&!pokerAssignment&&target?.id===practiceId){section=to;pause=.45;paint(t,false);return;}
     if(pokerAssignment){
      const assignment=pokerAssignment,g=assignment.group;
      target=g.target;to=stops.indexOf(target);
