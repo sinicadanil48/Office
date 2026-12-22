@@ -20,3 +20,12 @@ test("a returning player is intro-complete, so the Atlas release notice is not p
 test("new, pending and force replay still open the intro instead of skipping it",()=>{
  for(const args of [{seen:false},{pending:true},{force:true}]){const h=boot(args);assert.equal(h.opened,1);assert.equal(h.completed,false);assert.equal(h.tutorialChecks,0);}
 });
+test("Atlas hero overrides the game's global flex header, confines columns and permits only vertical scroll",()=>{
+ const css=fs.readFileSync(path.join(__dirname,"../atlas-release-notice.css"),"utf8");
+ const rule=selector=>{const start=css.indexOf(selector+"{");assert.ok(start>=0,selector);return css.slice(start,css.indexOf("}",start)+1);};
+ assert.match(source,/header\{[^}]*display:flex/,"game global header still flex");
+ assert.match(rule("#atlasReleaseNotice .atlas-release-hero"),/display:block/);
+ assert.match(rule("#atlasReleaseNotice"),/overflow-x:hidden;overflow-y:auto/);
+ assert.match(rule("#atlasReleaseNotice .atlas-release-stats"),/repeat\(2,minmax\(0,1fr\)\)/);
+ assert.match(source,/atlas-release-notice\.css\?v=atlas-release-v1-layout2/);
+});
