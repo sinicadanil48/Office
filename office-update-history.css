@@ -1,0 +1,36 @@
+#officeUpdatesOpen{display:none;position:fixed;left:calc(var(--office-left) + 160px);top:var(--office-row);z-index:28;width:clamp(44px,calc(100vw - var(--office-left) - var(--office-right) - 232px),58px);height:44px;min-width:44px;min-height:44px;padding:3px 2px;grid-template-rows:23px 10px;align-content:center;place-items:center;gap:1px;cursor:pointer;background:var(--office-glass);border:var(--office-border);border-radius:14px;color:#dcf7ff;box-shadow:0 4px 12px #112c433b}
+body.office-main-floor-active:not(.tower-overview-active):not(.office-guest-readonly):not(.tower-battle-open) #officeUpdatesOpen:not([hidden]){display:grid}
+#officeUpdatesOpen svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
+#officeUpdatesOpen [data-updates-label]{font:700 8px/10px Manrope,system-ui,sans-serif;white-space:nowrap}
+#officeUpdatesOpen [data-updates-badge]{position:absolute;top:-6px;right:-5px;min-width:17px;height:17px;padding:1px 3px;border:1px solid #d5f7df;border-radius:20px;background:#a5ecc5;color:#133b2a;font:800 10px/13px system-ui,sans-serif;box-shadow:0 2px 6px #0007;font-style:normal;text-align:center}
+#officeUpdatesOpen [data-updates-badge][hidden],#officeUpdatesOpen[hidden]{display:none!important}
+body:is(:has(dialog[open]),:has(#shop.open),:has(#upgradeCard.show),:has(#buildPreviewBar.show),:has(#installBar.show),:has(#officeQuickPanel.show),:has(.nav-more-menu.show),:has(#officeQuickActions.expanded),:has(#buildingFloorSwitcher.expanded),:has(#entranceGate.show),:has(#offlineModal.show),:has(#devModal.show),:has(#dev3dModal.show),:has(#officeRepairCoach.show),.office-offers-open,.office-intro-playing,.office-tutorial-active) #officeUpdatesOpen{display:none!important}
+#officeUpdateHistory{box-sizing:border-box;position:fixed;inset:0;margin:auto;padding:0;width:min(calc(100vw - 20px),460px);max-width:calc(100vw - env(safe-area-inset-left,0px) - env(safe-area-inset-right,0px) - 16px);max-height:min(810px,calc(100dvh - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px) - 20px));overflow:auto;overflow-x:hidden;overscroll-behavior:contain;touch-action:pan-y;color:#e5edf1;background:#162333;border:1px solid #526779;border-radius:24px;box-shadow:0 24px 80px #080f18e0;font:13px/1.4 system-ui,sans-serif;scrollbar-width:thin;scrollbar-color:#50687a transparent}
+#officeUpdateHistory::backdrop{background:#10151fce}
+#officeUpdateHistory *{box-sizing:border-box}
+#officeUpdateHistory p,#officeUpdateHistory h2,#officeUpdateHistory h3{margin:0}
+#officeUpdateHistory .update-history-sheet{display:block;padding:0 11px 12px}
+#officeUpdateHistory .update-history-hero{position:sticky;top:0;z-index:2;display:flex;align-items:flex-start;justify-content:space-between;gap:6px;padding:15px 4px 12px;background:#162333;border-bottom:1px solid #52677966}
+#officeUpdateHistory .update-history-kicker{color:#d9c18c;letter-spacing:.07em;text-transform:uppercase;font-size:10px;font-weight:800}
+#officeUpdateHistory .update-history-hero h2{color:#fff7e6;font:800 clamp(24px,6.6vw,29px)/1.15 system-ui,sans-serif;letter-spacing:-.03em;margin:5px 0}
+#officeUpdateHistory .update-history-subtitle{font-size:11px;color:#bdcad6}
+#officeUpdateHistory button{min-height:44px;border:1px solid #627b8b;cursor:pointer;font:700 13px/1.2 system-ui,sans-serif}
+#officeUpdateHistory button:focus-visible,#officeUpdatesOpen:focus-visible{outline:2px solid #e6ca8e;outline-offset:-3px}
+#officeUpdateHistory .update-history-close{flex:0 0 44px;width:44px;height:44px;padding:0;border-radius:12px;background:#263a49;color:#e9f2f6;font-size:25px}
+#officeUpdateHistory .update-history-feed{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;margin-top:10px}
+#officeUpdateHistory .update-history-card{--accent:#94dfb5;--dark:#152f2c;display:block;min-width:0;overflow:hidden;border:1px solid var(--accent);border-top-width:2px;border-radius:16px;background:linear-gradient(150deg,#21483c,var(--dark));}
+#officeUpdateHistory .update-history-card.atlas{--accent:#e7c68c;--dark:#272b43;background:linear-gradient(150deg,#4a3949,var(--dark));}
+#officeUpdateHistory .update-history-card.office{--accent:#a9d8ed;--dark:#1d3043;background:linear-gradient(150deg,#32465c,var(--dark));}
+#officeUpdateHistory .update-history-meta{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:8px 10px;color:#e3e5e9;font-size:10px;font-weight:650}
+#officeUpdateHistory .update-history-tag{padding:3px 6px;border-radius:7px;background:var(--dark);color:var(--accent);font-size:9px;font-weight:800;letter-spacing:.035em}
+#officeUpdateHistory .update-history-art{height:clamp(128px,38vw,180px);overflow:hidden;background:radial-gradient(ellipse at 50% 40%,#ffffff14,transparent 65%)}
+#officeUpdateHistory .update-history-art img{width:100%;height:100%;display:block;object-fit:cover}
+#officeUpdateHistory .update-history-art.multi{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;padding:2px 6px;height:clamp(105px,37vw,160px)}
+#officeUpdateHistory .update-history-art.multi img{object-fit:contain;filter:drop-shadow(0 4px 5px #05121b70)}
+#officeUpdateHistory .update-history-card.office .update-history-art img{object-position:center 50%}
+#officeUpdateHistory .update-history-detail{padding:10px 11px 11px}
+#officeUpdateHistory .update-history-detail h3{font-size:17px;line-height:1.2;color:#fff4e3}
+#officeUpdateHistory .update-history-detail ul{margin:7px 0 0;padding-left:17px;display:grid;gap:6px;color:#d9e4e9;font-size:12px;line-height:1.4}
+#officeUpdateHistory .update-history-detail li::marker{color:var(--accent)}
+#officeUpdateHistory .update-history-cta{margin-top:11px;width:100%;border-radius:11px;border-color:var(--accent);background:var(--accent);color:#152c2c}
+@media(min-width:650px) and (max-height:550px){#officeUpdateHistory{width:min(calc(100vw - 24px),740px)}#officeUpdateHistory .update-history-feed{grid-template-columns:repeat(2,minmax(0,1fr))}}
