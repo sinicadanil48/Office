@@ -4,7 +4,7 @@ import * as T from './three.module.js'
 import {dish,mealAction,tray as breakfastTray} from "./food.mjs?v=41"
 import {free} from './atelier.mjs'
 import {createAtlasFigure} from './actors.mjs?v=41'
-import {city,room,furniture,suitcase,service,guestAmenities,cafeAppliance,hotelFitting,hotelLobbySeat,wallDecor,tableReservationSign} from './models.mjs?v=41'
+import {city,room,furniture,suitcase,service,guestAmenities,cafeAppliance,hotelFitting,hotelLobbySeat,wallDecor,tableReservationSign} from './models.mjs?v=42'
 import {gestures} from './gestures.mjs?v=41'
 import {spot,equipmentSpot,cafeEquipment,roomFittings,cleanPhase,hotelLobby,lobbySpot,hotelLobbyCatalog,readyPlates,decor,decorSpot} from './engine.mjs?v=41'
 export function sleepPosition(x,z,i,ground,sleep,side=0){
@@ -65,7 +65,7 @@ export function view(canvas,pick,shared=false,embedded=false){
    Object.assign(hall.userData,replacement.userData);free(retired);
   }
   const entrance=hall.userData.entrance
-  if(entrance)entrance.position.x=-5.375+1.18*(b.entryDoor||0)
+  if(entrance)entrance.rotation.y=Math.PI/2*Math.max(0,Math.min(1,b.entryDoor||0))
   function syncFittings(record,r){
    if(!b.h)return
    const fits=roomFittings(r),key=fits.map(o=>o?.t??'').join(',')

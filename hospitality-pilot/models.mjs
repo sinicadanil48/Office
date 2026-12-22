@@ -127,22 +127,22 @@ export function room(h,title,theme=0){
 
  B(5.96,.36,0,.17,.72,10.6,a);B(5.96,.76,0,.19,.11,10.65,trim)
  B(.65,.28,5.25,10.74,.56,.12,a);B(.65,.59,5.25,10.76,.09,.17,trim)
- // Permanent entrance frame and a sliding glass-panel door, independently animated.
+ // Permanent compact entrance frame; glass leaf hinges inward without a floating rail.
  B(-5.37,-.04,5.94,1.38,.11,1.50,wood);B(-5.37,.031,5.26,1.34,.035,.23,trim)
  for(const x of [-6.015,-4.735])B(x,1.20,5.27,.105,2.4,.15,walnut)
  B(-5.375,2.35,5.27,1.39,.13,.19,trim)
- // A slim guide rail extends over the adjacent front wall.
- B(-4.64,2.25,5.31,2.84,.075,.16,walnut)
  group.add(p.make('hall'))
  const entry=batch(T),F=entry.box
  F(0,1.14,0,1.10,2.18,.075,0x699da5)
  for(const x of [-.54,.54])F(x,1.14,.043,.075,2.18,.10,walnut)
  for(const y of [.08,1.1,2.22])F(0,y,.045,1.16,.065,.10,trim)
- F(-.38,1.10,.10,.10,.24,.085,ink)
+ F(.38,1.10,.10,.10,.24,.085,ink)
+ for(const y of [.36,1.85])F(-.50,y,.06,.12,.19,.12,trim)
  // Narrow highlights keep a clear glass appearance in both renderers.
  F(.31,1.56,.047,.045,.63,.012,0xc3ebee);F(.24,1.71,.047,.024,.37,.012,white)
- const sliding=entry.make('entrance-door');sliding.position.set(-5.375,0,5.30)
- group.add(sliding);group.userData.entrance=sliding;group.userData.hallTheme=theme;group.userData.staticParts=[...group.children]
+ const glass=entry.make('entrance-door'),hinge=new T.Group();
+ hinge.position.set(-5.925,0,5.30);glass.position.set(.55,0,0);hinge.add(glass);
+ group.add(hinge);group.userData.entrance=hinge;group.userData.hallTheme=theme;group.userData.staticParts=[...group.children]
  return group
 }
 export function city(shared=false){
