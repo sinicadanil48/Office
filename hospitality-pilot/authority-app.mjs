@@ -9,7 +9,7 @@ import {diagnosticView} from "./diagnostics.mjs?v=43";
 import {contractCatalog,contractView,takeContract,cancelContract,claimContract} from "./contracts.mjs?v=43";
 import * as E from './engine.mjs?v=44'
 import {sharedState,validSharedAtlas,atlasSnapshot,atlasCommit,ensureLedger,sharedFinance,creditSharedPassive} from './shared-wallet.mjs?v=43'
-import {view,card,disposePreview} from './view.mjs?v=economy3'
+import {view,card,disposePreview} from './view.mjs?v=interiors2'
 import {guideMarkup} from './guide.mjs?v=economy3'
 const $=s=>document.getElementById(s),host=$('towerOverviewUI'),sheet=$('sheet'),launcher=$('cityPropertiesOpen'),P=OfficeCityProperties
 const restore=location.hash==='#inside'
@@ -374,7 +374,7 @@ function hallThemePanel(){
  const options=hallThemes[id];
  return '<section class="feature hall-themes"><b>'+tr('Оформление зала','Оформлення зали')+'</b>'+
  note(tr('Меняются стены, пол и отделка, без перестановки мебели и изменений дохода.','Змінюються стіни, підлога та оздоблення, без перестановки меблів і змін доходу.'))+
- '<div class="hall-theme-grid">'+options.map((_,i)=>{const a=hallThemeStatus(b,i),art='<img width="640" height="360" decoding="async" loading="lazy" alt="" src="./hall-previews/'+id+'-'+i+'.webp?v=entryguide1">';
+ '<div class="hall-theme-grid">'+options.map((_,i)=>{const a=hallThemeStatus(b,i),art='<img width="640" height="360" decoding="async" loading="lazy" alt="" src="./hall-previews/'+id+'-'+i+'.webp?v=interiors2">';
   return button('halltheme:'+i,art+'<strong>'+L(a.name)+'</strong><small>'+(a.selected?'✓ '+tr('Выбрано','Обрано'):a.allowed?tr('Бесплатно','Безкоштовно'):tr('Уровень','Рівень')+' '+a.level)+'</small>',a.selected?'gold':'',a.selected||!a.allowed);
  }).join('')+'</div></section>'
 }
