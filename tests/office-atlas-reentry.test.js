@@ -6,7 +6,7 @@ const source=fs.readFileSync(path.join(__dirname,"../index.html"),"utf8");
 const start=source.indexOf("const officeAtlas=(()=>{"),end=source.indexOf("window.__officeAtlasSceneOpen=officeAtlas.isOpen;",start);
 assert(start>=0&&end>start,"host closure source");
 function host(){
- const listeners=new Map(),frames=[],obsolete=[],events=[];
+ const listeners=new Map(),frames=[],obsolete=[],events=[],created=[];
  class Element{
   constructor(tag){this.tagName=tag;this.dataset={};this.listeners=new Map();this.style={};this.classList={contains:()=>false,add(){}};this.hidden=false;}
   setAttribute(){} removeAttribute(){} append(){} remove(){} focus(){} showModal(){} 
@@ -15,9 +15,9 @@ function host(){
  }
  const stack=[{state:{city:true}}];let pos=0,backCalls=0,cloudReady=true,unsafe=false,syncCalls=0;
  const history={get state(){return stack[pos]?.state},get length(){return stack.length},pushState(v){stack.splice(++pos);stack.push({state:v});},replaceState(v){stack[pos]={state:v}},back(){backCalls++;if(pos>0){pos--;listeners.get("popstate")?.({state:this.state});}}};
- const context={console,history,document:{activeElement:new Element("button"),body:{append(){}},createElement:t=>new Element(t)},performance:{now:()=>0},setTimeout:()=>123,clearTimeout(){},requestAnimationFrame:cb=>frames.push(cb),addEventListener:(name,fn)=>listeners.set(name,fn),cityPropertyPanel:null,updateUI(){},requestThreeRender(){},stopThreeRenderLoop(){},toast:m=>events.push(m),atlasIncomeTask:null,atlasBusy:false,officeHospitality:{atlasPilotFlag:async()=>false},cloudSaveQueue:Promise.resolve(),atlasCanRecoverEntry:()=>false,atlasCanOffer:()=>false,atlasOwns:()=>true,towerOverviewActive:true,state:{viewing:false},atlasState:{revision:1,serverNow:1,hall:{layout:[]}},atlasPassiveEnabled:false,KEY:"fake",get cloudReady(){return cloudReady;},atlasAccountReady:(requireCloud=true)=>!unsafe&&(!requireCloud||cloudReady),syncPlayer:async()=>{syncCalls++;cloudReady=true;return true;},stopUnsafeOfficeWallet:()=>unsafe=true};
+ const context={console,history,document:{activeElement:new Element("button"),body:{append(){}},createElement:t=>{const el=new Element(t);created.push(el);return el;}},performance:{now:()=>0},setTimeout:()=>123,clearTimeout(){},requestAnimationFrame:cb=>frames.push(cb),addEventListener:(name,fn)=>listeners.set(name,fn),cityPropertyPanel:null,updateUI(){},requestThreeRender(){},stopThreeRenderLoop(){},toast:m=>events.push(m),atlasIncomeTask:null,atlasBusy:false,officeHospitality:{atlasPilotFlag:async()=>false},cloudSaveQueue:Promise.resolve(),atlasCanRecoverEntry:()=>false,atlasCanOffer:()=>false,atlasOwns:()=>true,towerOverviewActive:true,state:{viewing:false},atlasState:{revision:1,serverNow:1,hall:{layout:[]}},atlasPassiveEnabled:false,KEY:"fake",get cloudReady(){return cloudReady;},atlasAccountReady:(requireCloud=true)=>!unsafe&&(!requireCloud||cloudReady),syncPlayer:async()=>{syncCalls++;cloudReady=true;return true;},stopUnsafeOfficeWallet:()=>unsafe=true};
  vm.createContext(context);vm.runInContext(source.slice(start,end)+";globalThis.officeAtlas=officeAtlas;",context);
- return {atlas:context.officeAtlas,history,frames,obsolete,events,set cloudReady(x){cloudReady=x},get cloudReady(){return cloudReady},fence(){unsafe=true;},get syncCalls(){return syncCalls},get backCalls(){return backCalls}};
+ return {atlas:context.officeAtlas,history,frames,obsolete,events,created,set busy(x){context.atlasBusy=x},set cloudReady(x){cloudReady=x},get cloudReady(){return cloudReady},fence(){unsafe=true;},get syncCalls(){return syncCalls},get backCalls(){return backCalls}};
 }
 test("explicit exits reuse one history slot without a native callback; delayed close events cannot close a new Atlas",async()=>{
  const h=host();assert(await h.atlas.open());assert.equal(h.history.length,2);
@@ -44,4 +44,12 @@ test("passive transport fence reconnects only if authenticated status matches th
  for(const args of [{reason:"unverified"},{fresh:{saveEpoch:9}},{fresh:{revision:4}},{fresh:{mainBalance:1235}},{fresh:{purchasedAt:112}},{error:true}]){
   const f=fixture(args);assert.equal(await f.c.recover(),false);assert.equal(f.c.officeWalletNeedsReload,true);assert.equal(f.events.at(-1),"confirm");
  }
+});
+
+test("Atlas exit during a pending authoritative operation closes the view without busy toast; stale host cannot act",async()=>{
+ const h=host();assert(await h.atlas.open());const f=h.created.find(x=>x.tagName==="iframe"),hostApi=f.atlas;assert(hostApi);
+ h.busy=true;hostApi.exit();assert.equal(h.atlas.isOpen(),false);assert.equal(h.events.length,0);
+ const stale=await hostApi.command({kind:"build"},1);assert.equal(stale.reason,"unavailable");
+ assert.equal(await h.atlas.open(),false);assert.equal(h.events.length,0);
+ h.busy=false;assert(await h.atlas.open());assert.equal(h.atlas.isOpen(),true);
 });
