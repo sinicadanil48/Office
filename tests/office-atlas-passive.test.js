@@ -2,18 +2,22 @@ const A=require('node:assert/strict'),test=require('node:test');
 const uuid=n=>'40000000-1111-4111-8111-'+String(n).padStart(12,'0');
 test('Atlas passive station income requires paid reachable objects and ignores forged rates',async()=>{
  const {executeAtlasPassive}=await import('../supabase/functions/office-cloud/atlas-command.mjs');
- const {stationIncome}=await import('../supabase/functions/office-cloud/atlas-rules/passive-income.mjs');
- const {stationIncome:displayRate}=await import('../atlas/passive-income.mjs');
+ const {stationIncome,STATION_RATES,STATION_RATE_LIMIT}=await import('../supabase/functions/office-cloud/atlas-rules/passive-income.mjs');
+ const {stationIncome:displayRate,STATION_RATES:displayRates,STATION_RATE_LIMIT:displayLimit}=await import('../atlas/passive-income.mjs');
+ const {objectPrices}=await import('../atlas/economy.mjs');
+ A.deepEqual(STATION_RATES,{slot:145,blackjack:625,roulette:750,poker:1000});
+ A.deepEqual(STATION_RATES,displayRates);A.equal(STATION_RATE_LIMIT,5500);A.equal(displayLimit,5500);
+ for(const [type,rate] of Object.entries(STATION_RATES)){A.ok(objectPrices[type]/rate>=2400&&objectPrices[type]/rate<2420);}
  const {emptyHall}=await import('../supabase/functions/office-cloud/atlas-rules/rules.mjs');
  const hall=layout=>({...emptyHall(1),layout,serial:layout.length});
  const object=(id,type,x,y,turn=0)=>({id,type,x,y,turn,paid:true,paidCost:1});
  const installed=hall([object(1,'slot',1,2)]);
- A.equal(stationIncome(installed).rate,4);A.equal(displayRate(installed).rate,4);
+ A.equal(stationIncome(installed).rate,145);A.equal(displayRate(installed).rate,145);
  A.equal(stationIncome({...installed,testPurchases:true}).rate,0);
  A.equal(stationIncome(hall([{...object(1,'slot',1,2),paidCost:0}])).rate,0);
  A.equal(stationIncome(hall([{...object(1,'slot',1,2),testGranted:true}])).rate,0);
  A.equal(stationIncome(hall([object(1,'slot',1,2),object(2,'seat',5,0),object(3,'seat',6,0)])).rate,0);
- for(const [type,rate] of [['blackjack',9],['roulette',11],['poker',15]]){
+ for(const [type,rate] of [['blackjack',625],['roulette',750],['poker',1000]]){
   let working=false,blocked=false;
   for(let x=0;x<10;x++)for(let y=0;y<8;y++)for(let turn=0;turn<4;turn++){
    const h=hall([object(1,type,x,y,turn)]),r=stationIncome(h).rate;
@@ -21,7 +25,11 @@ test('Atlas passive station income requires paid reachable objects and ignores f
   }A.ok(working);A.ok(blocked);
  }
  const calls=[],repo={status:async()=>({enabled:true,purchasedAt:44,saveEpoch:1,revision:2,hall:installed}),receipt:async()=>null,passive:async(...a)=>{calls.push(a);return {ok:true}}};
- A.equal((await executeAtlasPassive(repo,'synthetic',{requestId:uuid(1),frameId:uuid(2),saveEpoch:1,revision:2,rate:9000,delta:200000})).ok,true);
- A.deepEqual(calls,[["synthetic",uuid(1),uuid(2),1,2,4]]);
+ A.equal((await executeAtlasPassive(repo,'synthetic',{requestId:uuid(1),frameId:uuid(2),saveEpoch:1,revision:2,rate:9000,delta:200000,rateVersion:2})).ok,true);
+ A.deepEqual(calls,[["synthetic",uuid(1),uuid(2),1,2,145]]);
+ for(const body of [{},{rateVersion:77}]){
+  A.equal((await executeAtlasPassive(repo,'synthetic',{requestId:uuid(3),frameId:uuid(2),saveEpoch:1,revision:2,...body})).ok,true);
+  A.equal(calls.at(-1).at(-1),4);
+ }
  A.equal((await executeAtlasPassive(repo,'synthetic',{requestId:uuid(1),frameId:uuid(2),saveEpoch:0,revision:2})).reason,'stale-wallet');
 });

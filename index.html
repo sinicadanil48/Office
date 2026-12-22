@@ -7935,7 +7935,7 @@ async function atlasActivate(){
  cloudSaveQueue=cloudSaveQueue.then(run,run);
  try{return await cloudSaveQueue;}finally{atlasBusy=false;cityPropertyPanel?.refresh();}
 }
-function atlasAccountReady(){return OFFICE_ATLAS_INTEGRATION_ENABLED&&atlasProtocol&&atlasAccess&&!!tg?.initData&&!!tgUser&&cloudReady&&!officeWalletNeedsReload&&unverifiedSince===null&&officeSaveEpoch!==null&&!playerLoading&&!window.__officeCloudRestorePending&&offlineIncomeReady&&!state.viewing&&!offlineAdRequest&&!$("offlineModal").classList.contains("show");}
+function atlasAccountReady(requireCloud=true){return OFFICE_ATLAS_INTEGRATION_ENABLED&&atlasProtocol&&atlasAccess&&!!tg?.initData&&!!tgUser&&(!requireCloud||cloudReady)&&!officeWalletNeedsReload&&unverifiedSince===null&&officeSaveEpoch!==null&&!playerLoading&&!window.__officeCloudRestorePending&&offlineIncomeReady&&!state.viewing&&!offlineAdRequest&&!$("offlineModal").classList.contains("show");}
 const atlasNoticeEligible=()=>atlasAccountReady()||atlasCanOffer();
 window.OfficeAtlasReleaseNoticeAuthority={
  snapshot:()=>({verifiedAccountId:atlasNoticeEligible()?String(playerId):null,atlasEnabled:atlasNoticeEligible(),propertyPrice:3000000}),
@@ -7967,11 +7967,17 @@ window.addEventListener("online",armAtlasIncome);
 window.addEventListener("pagehide",resetAtlasIncomeSession);
 
 async function atlasPerform(action,expectedRevision){
- if(atlasBusy||!atlasActionAllowed(action)||expectedRevision!==atlasState?.revision)return {ok:false,reason:"unavailable"};
+ if(officeWalletNeedsReload)return {ok:false,reason:"reload"};
+ if(atlasBusy)return {ok:false,reason:"busy"};
+ if(expectedRevision!==atlasState?.revision)return {ok:false,reason:"stale-hall"};
+ if(!atlasActionAllowed(action))return {ok:false,reason:"unavailable"};
  atlasBusy=true;if(action.kind!=="passive-tick")clearTimeout(saveTimer);
  const run=async()=>{
   const passive=action.kind==="passive-tick";
-  if(!atlasActionAllowed(action)||expectedRevision!==atlasState?.revision||passive&&!action.active?.())return {ok:false,reason:"unavailable"};
+  if(officeWalletNeedsReload)return {ok:false,reason:"reload"};
+  if(expectedRevision!==atlasState?.revision)return {ok:false,reason:"stale-hall"};
+  const recoverCloud=!passive&&!cloudReady&&atlasAccountReady(false)&&(action.kind==="property-buy"?!atlasOwns():atlasOwns());
+  if((!atlasActionAllowed(action)&&!recoverCloud)||passive&&!action.active?.())return {ok:false,reason:"unavailable"};
   let basis,epoch,request;
   try{
    // Flush ordinary Office income/actions through the same serialization queue first.
@@ -7979,22 +7985,26 @@ async function atlasPerform(action,expectedRevision){
    // A passive tick can reuse an already-verified wallet snapshot. Ordinary
    // locally accrued rent remains in memory and will follow regular autosave.
    // Shared epoch CAS still rejects another device before any credit.
-   if(!passive||atlasBasis?.epoch!==officeSaveEpoch)await saveOfficeCloudSnapshot();
+   if(!passive||atlasBasis?.epoch!==officeSaveEpoch){
+    await saveOfficeCloudSnapshot();
+    if(recoverCloud){cloudReady=true;cloudError="";}
+   }
+   if(!atlasActionAllowed(action))return {ok:false,reason:officeWalletNeedsReload?"reload":"unavailable"};
    epoch=officeSaveEpoch;basis=atlasBasis?.epoch===epoch?atlasBasis.balance:null;
    if(basis===null)throw Error("Missing authoritative wallet basis");
    if(passive&&!action.active?.())return {ok:false,reason:"unavailable"};
-   request={...(passive?{frameId:action.frameId}:{operation:action}),revision:expectedRevision,saveEpoch:epoch,requestId:crypto.randomUUID()};
+   request={...(passive?{frameId:action.frameId,rateVersion:2}:{operation:action}),revision:expectedRevision,saveEpoch:epoch,requestId:crypto.randomUUID()};
    const endpoint=passive?"atlas-passive-tick":"atlas-command";
-   let reply;
+   let reply,retried=false;
    try{reply=await officeCloudRequest(endpoint,request);}
    catch(err){
     if(err?.code==="stale-wallet")throw err;
     // Uncertain delivery: retry the exact same id, never a new command.
-    reply=await officeCloudRequest(endpoint,request);
+    retried=true;reply=await officeCloudRequest(endpoint,request);
    }
-   if(!reply?.ok){if(passive&&reply?.reason==="disabled")atlasPassiveEnabled=false;return reply||{ok:false,reason:"invalid"};}
-   if(reply.replayed||officeEpoch(reply.saveEpoch)!==epoch+(passive&&!reply.delta?0:1)||reply.revision!==expectedRevision+(passive?0:1)
-    ||passive&&(reply.delta<0||reply.delta>1800)
+   if(!reply?.ok){if(reply?.reason==="stale-wallet"){stopUnsafeOfficeWallet();return {ok:false,reason:"reload"};}if(passive&&reply?.reason==="disabled")atlasPassiveEnabled=false;return reply||{ok:false,reason:"invalid"};}
+   if((reply.replayed&&!(passive&&retried))||officeEpoch(reply.saveEpoch)!==epoch+(passive&&!reply.delta?0:1)||reply.revision!==expectedRevision+(passive?0:1)
+    ||passive&&(!Number.isSafeInteger(reply.passiveRate)||reply.passiveRate<0||reply.passiveRate>5500||reply.delta<0||reply.delta>reply.passiveRate*25)
     ||!Number.isSafeInteger(reply.delta)||!Number.isSafeInteger(Number(reply.mainBalance))
     ||Number(reply.mainBalance)!==basis+reply.delta||!atlasActionAllowed(action)){
      stopUnsafeOfficeWallet();return {ok:false,reason:"reload"};
@@ -8016,8 +8026,11 @@ async function atlasPerform(action,expectedRevision){
  try{return await cloudSaveQueue;}finally{atlasBusy=false;cityPropertyPanel?.refresh();}
 }
 const officeAtlas=(()=>{
- let dialog=null,frame=null,host=null,priorFocus=null,opening=false,historyToken=null,historyClosing=false,loadTimer=0;
- const ready=()=>atlasAccountReady()&&atlasOwns()&&towerOverviewActive;
+ let dialog=null,frame=null,host=null,priorFocus=null,opening=false,historyToken=null,loadTimer=0;
+ // An in-game exit changes the visible scene, not browser location. Keep a
+ // single reusable history slot for native Back, and never wait for the host
+ // WebView to deliver an asynchronous history.back() callback.
+ const ready=()=>atlasAccountReady(false)&&atlasOwns()&&towerOverviewActive;
  function close(fromHistory=false){
   if(!dialog)return;
   // Browser navigation cannot guarantee a command was not delivered. The command queue
@@ -8025,18 +8038,28 @@ const officeAtlas=(()=>{
   clearTimeout(loadTimer);loadTimer=0;
   host?.invalidate();try{host?.dispose?.()}catch{}
   const d=dialog;dialog=null;frame=null;host=null;d.close();d.remove();
-  if(!fromHistory&&history.state?.officeAtlasToken===historyToken){historyClosing=true;history.back();}
+  if(!fromHistory&&history.state?.officeAtlasToken===historyToken){
+   try{history.replaceState({...history.state,officeAtlasClosed:true},"");}catch{}
+  }
   historyToken=null;cityPropertyPanel?.refresh();updateUI();requestThreeRender();priorFocus?.focus?.({preventScroll:true});priorFocus=null;
  }
  async function open(triggerEvent=null){
-  if(dialog||opening||historyClosing||(atlasBusy&&!atlasIncomeTask))return false;
+  if(dialog||opening)return false;
   let originalTap=triggerEvent?.type==="pointerup"?{x:triggerEvent.clientX,y:triggerEvent.clientY,at:performance.now()}:null;
   opening=true;
   try{
    if(atlasIncomeTask)await atlasIncomeTask;
-   if(atlasBusy)return false;
+   // A system Back can close the hall while a verified command is resolving.
+   // Wait for that same serialized operation, without retrying any mutation.
+   if(atlasBusy){await cloudSaveQueue;await Promise.resolve();}
+   if(atlasBusy){toast("Подождите подтверждения операции");return false;}
    if(atlasCanOffer()&&!await atlasActivate())return false;
    if(!ready()||dialog)return false;
+   // A definite, recoverable autosave/network failure is different from a
+   // stale/uncertain wallet fence. The account gate still rejects fenced,
+   // unverified, loading and unauthorized sessions. Only sync the former.
+   if(!cloudReady){if(!await syncPlayer(true)||!atlasAccountReady())return false;}
+   if(!atlasAccountReady()||!ready()||dialog)return false;
    priorFocus=document.activeElement;dialog=document.createElement("dialog");dialog.id="officeAtlasHall";dialog.setAttribute("aria-label","Казино Атлас");
    const loading=document.createElement("section");loading.className="atlas-entry-loading";loading.setAttribute("role","status");
    const title=document.createElement("strong"),message=document.createElement("span"),back=document.createElement("button"),spinner=document.createElement("i");
@@ -8066,6 +8089,12 @@ const officeAtlas=(()=>{
     async command(action,revision){
      if(atlasIncomeTask)await atlasIncomeTask;
      if(!valid()||invalidated)return {ok:false,reason:"unavailable"};
+     if(officeWalletNeedsReload)return {ok:false,reason:"reload"};
+     if(!cloudReady&&atlasAccountReady(false)){
+      if(!await syncPlayer(false))return {ok:false,reason:officeWalletNeedsReload?"reload":"network"};
+      if(atlasIncomeTask)await atlasIncomeTask;
+      if(!valid()||invalidated)return {ok:false,reason:"unavailable"};
+     }
      const result=await atlasPerform(action,revision);
      if(!result.ok)return result;
      if(!valid()||invalidated)return {ok:false,reason:"closed"};
@@ -8088,14 +8117,20 @@ const officeAtlas=(()=>{
     }catch{fail();}
    });
    current.addEventListener("error",fail);
-   dialog.addEventListener("cancel",e=>{e.preventDefault();if(!atlasBusy||atlasIncomeTask)close();});
-   dialog.addEventListener("close",()=>close());
-   historyToken="atlas-"+Math.random().toString(36).slice(2);history.pushState({...history.state,officeAtlasToken:historyToken},"");
+   const openedDialog=dialog;
+   dialog.addEventListener("cancel",e=>{e.preventDefault();if(dialog===openedDialog&&(!atlasBusy||atlasIncomeTask))close();});
+   dialog.addEventListener("close",()=>{if(dialog===openedDialog)close();});
+   historyToken="atlas-"+Math.random().toString(36).slice(2);
+   const nextHistory={...history.state,officeAtlasToken:historyToken,officeAtlasClosed:false};
+   // A closed slot (or a restored slot after reload) is reused; repeated
+   // entries do not grow the WebView's history stack.
+   if(history.state?.officeAtlasToken)history.replaceState(nextHistory,"");
+   else history.pushState(nextHistory,"");
    dialog.showModal();stopThreeRenderLoop();back.focus({preventScroll:true});
    // Commit a visible loading frame before loading/decorating the new WebGL scene.
    requestAnimationFrame(()=>requestAnimationFrame(()=>{
     if(!valid())return;
-    if(!ready()){close();return;}
+    if(!ready()||!atlasAccountReady()){close();return;}
     current.src="./atlas/index.html";dialog.append(current);
     loadTimer=setTimeout(fail,25000);
    }));
@@ -8103,7 +8138,7 @@ const officeAtlas=(()=>{
   }catch(err){if(dialog)close();toast("Атлас не удалось открыть");return false;}
   finally{opening=false;}
  }
- addEventListener("popstate",()=>{if(historyClosing){historyClosing=false;return;}if(dialog&&history.state?.officeAtlasToken!==historyToken)close(true);});
+ addEventListener("popstate",()=>{if(dialog&&history.state?.officeAtlasToken!==historyToken)close(true);});
  addEventListener("storage",e=>{if(e.key===KEY&&dialog){stopUnsafeOfficeWallet();close(true);toast("Офис изменился в другой вкладке. Перезапустите игру.");}});
  return {open,close,ready,isOpen:()=>!!dialog};
 })();
