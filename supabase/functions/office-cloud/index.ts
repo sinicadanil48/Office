@@ -1,3 +1,4 @@
+import { executeAtlasCommand } from "./atlas-command.mjs";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
 const corsHeaders = {
@@ -145,6 +146,23 @@ Deno.serve(async (request: Request) => {
       auth: { persistSession: false, autoRefreshToken: false }
     });
 
+    // Change this constant only AFTER the additive schema has been verified.
+    // Access and self-enrollment are separate restricted DB switches, default OFF.
+    const atlasSchemaReady=true; // additive migration verified; DB feature flags remain OFF.
+    const atlasRpc=async (name:string,params:Record<string,unknown>)=>{
+      const {data,error}=await admin.rpc(name,params);if(error)throw error;return data;
+    };
+    const actionName=String(body.action||"");
+    const flags=atlasSchemaReady&&(actionName==="load"||actionName.startsWith("atlas-"))?await atlasRpc("office_atlas_features",{}):null;
+    const atlasEnabled=atlasSchemaReady&&flags?.access===true;
+    const atlasSelfEnroll=atlasEnabled&&flags?.selfEnroll===true;
+    const atlasRepo={
+      status:(uid:string)=>atlasRpc("office_atlas_status",{p_uid:uid}),
+      receipt:(uid:string,id:string,operation:unknown)=>atlasRpc("office_atlas_receipt",{p_uid:uid,p_request_id:id,p_request:operation}),
+      commit:(uid:string,id:string,operation:unknown,epoch:number,revision:number,now:number,hall:unknown,delta:number)=>
+        atlasRpc("office_atlas_commit",{p_uid:uid,p_request_id:id,p_request:operation,p_expected_epoch:epoch,p_expected_revision:revision,p_server_now:now,p_next_hall:hall,p_delta:delta})
+    };
+
     switch (String(body.action || "")) {
       case "load": {
         const { data: currentPlayer, error } = await admin.from("players")
@@ -191,7 +209,11 @@ Deno.serve(async (request: Request) => {
         });
         if (statusError) throw statusError;
         const { player: snapshot, ...investigation } = asObject(status);
-        return json({ player: Object.hasOwn(asObject(status), "player") ? snapshot : player, investigation });
+        const atlas=atlasSchemaReady?await atlasRepo.status(playerId):{enabled:false};
+        // A concurrent save between the two read phases must not create a mixed-generation load.
+        if(atlas?.enabled&&atlas.saveEpoch!==investigation.saveEpoch)return json({error:"Office wallet needs a fresh load",code:"stale-wallet"},409);
+        return json({ player: Object.hasOwn(asObject(status), "player") ? snapshot : player, investigation,
+          atlas:{...atlas,access:atlasEnabled&&atlas?.enabled===true,offer:atlasSelfEnroll&&!atlas?.enabled} });
       }
 
       case "profile": {
@@ -211,7 +233,7 @@ Deno.serve(async (request: Request) => {
 
       case "save": {
         const player = normalizePlayer(body.player, playerId, username);
-        const { data, error } = await admin.rpc("office_save_investigation_safe", {
+        const { data, error } = await admin.rpc(atlasSchemaReady&&body.atlasProtocol==="atlas-v1"?"office_atlas_save_main":"office_save_investigation_safe", {
           p_uid: playerId, p_player: player, p_save_epoch: nullableRevision(body.saveEpoch)
         });
         if (error) throw error;
@@ -251,12 +273,39 @@ Deno.serve(async (request: Request) => {
       }
 
       case "delete": {
-        const { data, error } = await admin.rpc("office_reset_investigation_safe", {
+        const { data, error } = await admin.rpc(atlasSchemaReady&&body.atlasProtocol==="atlas-v1"?"office_atlas_reset_main":"office_reset_investigation_safe", {
           p_uid: playerId, p_save_epoch: nullableRevision(body.saveEpoch)
         });
         if (error) throw error;
         if (data?.deleted !== true) return json({ error: "Office wallet needs a fresh load", code: "stale-wallet" }, 409);
         return json(data);
+      }
+
+      case "atlas-enroll": {
+        if(!atlasSelfEnroll||body.atlasProtocol!=="atlas-v1")return json({ok:false,reason:"disabled"});
+        if(typeof body.snapshotAt!=="string"||body.snapshotAt.length>64||!Number.isFinite(Date.parse(body.snapshotAt)))throw new HttpError("Invalid Atlas activation revision",400);
+        const epoch=nullableRevision(body.saveEpoch);if(epoch===null)throw new HttpError("Missing Atlas activation epoch",400);
+        const reply=await atlasRpc("office_atlas_enroll_current",{p_uid:playerId,p_save_epoch:epoch,p_snapshot_at:body.snapshotAt});
+        if(reply.reason==="stale-wallet")return json({error:"Office wallet needs a fresh load",code:"stale-wallet"},409);
+        return json(reply);
+      }
+      case "atlas-status": {
+        if(!atlasEnabled)return json({enabled:false});
+        return json(await atlasRepo.status(playerId));
+      }
+      case "atlas-command": {
+        if(!atlasEnabled)return json({ok:false,reason:"disabled"});
+        const result=await executeAtlasCommand(atlasRepo,playerId,body);
+        if(result.reason==="stale-wallet")return json({error:"Office wallet needs a fresh load",code:"stale-wallet"},409);
+        return json(result);
+      }
+      case "atlas-release-claim":
+      case "atlas-release-seen": {
+        if(!atlasEnabled||(!atlasSelfEnroll&&!(await atlasRepo.status(playerId))?.enabled))return json({status:"disabled"});
+        if(body.version!=="atlas-release-v1")throw new HttpError("Unknown Atlas release",400);
+        if(body.action==="atlas-release-claim")return json(await atlasRpc("office_atlas_release_claim",{p_uid:playerId,p_version:body.version}));
+        if(typeof body.token!=="string"||! /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(body.token))throw new HttpError("Invalid Atlas release receipt",400);
+        return json(await atlasRpc("office_atlas_release_seen",{p_uid:playerId,p_version:body.version,p_token:body.token}));
       }
 
       case "standings": {

@@ -1,13 +1,13 @@
 <!doctype html>
 <html lang="ru">
-<head>
+<head><link rel="stylesheet" href="./atlas-entry.css">
 <script src="./ads-config.js?v=66572"></script>
 <script async src="https://sad.adsgram.ai/js/sad.min.js"></script>
 <script src="./adsService.js?v=battle-board1"></script>
 <script src="./board-pass.js?v=style-uniform-vip"></script>
 <script src="./board-roof.js"></script>
 <meta charset="utf-8">
-<script src="./office-uk.js?v=0d366050d976"></script>
+<script src="./office-uk.js?v=62c2499ab201"></script>
 <script src="./office-i18n.js?v=3"></script>
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#091321">
@@ -1120,6 +1120,8 @@ html body.office-guest-readonly:has(#buildingFloorSwitcher.expanded) #viewBanner
 #viewBanner #returnBtn{flex:0 0 auto;min-height:44px;white-space:nowrap;pointer-events:auto}
 </style>
 <link rel="stylesheet" href="./office-tutorial-tour.css?v=20261220-tour-v1">
+<link rel="stylesheet" href="./atlas-release-notice.css?v=atlas-release-v1">
+<script src="./atlas-release-notice.js?v=atlas-release-v1"></script>
 </head>
 <body><div id="boardStartupCover" role="status" hidden>Загружаем офис…</div><script>window.OfficeBoard?.firstPaint?.();</script><button id="officeTools" type="button" aria-controls="officeQuickActions" aria-expanded="false" aria-label="Быстрые действия"></button>
 <button type="button" id="officeZoom" aria-label="Приблизить сотрудников" aria-pressed="false"></button>
@@ -2050,7 +2052,7 @@ window.__officeCloudRestorePending=true;window.__officeCloudRestoreReady=new Pro
 function localSave(){if(state.viewing||playerLoading)return;if(window.__officeCloudRestorePending)return;try{localStorage.setItem(KEY,JSON.stringify({unverifiedSince:unverifiedSince??undefined,saveEpoch:officeSaveEpoch,balance:state.balance,prestige:state.prestige,cityProperties:state.cityProperties,investigationBranch:state.investigationBranch,layout:state.layout,floorLayouts:state.floorLayouts,buildingFloors,activeFloorId,floorTier,gridSize,investments:state.investments,stockMarket:state.stockMarket||null,peace:state.peace,totalEarned:state.totalEarned,dailyBonus:state.dailyBonus||{lastClaimDay:-1,streak:0},achievementClaims:Array.isArray(state.achievementClaims)?state.achievementClaims:[],towerBattle:normalizeTowerBattleState(state.towerBattle),firstOfficeLobbyGifted:!!state.firstOfficeLobbyGifted,floor01SelfBuildVersion:Number(state.floor01SelfBuildVersion)||0,workforceArrears:0,campaignProgress:state.campaignProgress&&typeof state.campaignProgress==="object"?state.campaignProgress:{},endgame:state.endgame,towerSkinId:state.towerSkinId,unlockedTowerSkins:state.unlockedTowerSkins,unlockedAccessories:state.unlockedAccessories,cyberSecurityState,clicker:state.clicker,businessBonus:state.businessBonus,officeIncidents:state.officeIncidents,developmentProgress:state.developmentProgress,developmentSpecialization:state.developmentSpecialization||null,npcOffice:state.npcOffice,entranceDoorSide:state.entranceDoorSide||null,doorSetupCompleted:!!state.doorSetupCompleted,...offlineSnapshotFields(),lastVisit:Date.now()}));}catch(e){}}
 function cloudPayload(){return {id:playerId,username:player,balance:Math.floor(state.balance),income:companyIncomeFor(),prestige:companyPrestigeFor(),mode:state.peace?"peace":"compete",layout:cloudLayout(),updated_at:new Date().toISOString()};}
 let cloudSaveQueue=Promise.resolve();
-let officeWalletNeedsReload=false,devCreditBusy=false;
+let officeWalletNeedsReload=false,devCreditBusy=false,atlasProtocol=false,atlasAccess=false,atlasOffer=false,atlasState=null;
 const DEV_CREDIT_BUTTONS=Object.freeze({
  devCreditOneMillion:Object.freeze({action:"dev-credit-1m",amount:1000000}),
  devCreditTenMillion:Object.freeze({action:"dev-credit-10m",amount:10000000})
@@ -2090,10 +2092,11 @@ async function requestDevCredit({action,amount}){
 function stopUnsafeOfficeWallet(){officeWalletNeedsReload=true;cloudReady=false;cloudError="Для восстановления баланса перезапустите игру.";if(typeof updateDevCreditButtons==="function")updateDevCreditButtons();}
 async function saveOfficeCloudSnapshot(){
  if(officeWalletNeedsReload)throw Error("Для восстановления баланса перезапустите игру.");
- const result=await officeCloudRequest("save",{player:cloudPayload(),saveEpoch:officeSaveEpoch??undefined});
- if(result?.saveEpoch!=null&&officeEpoch(result.saveEpoch)!==officeSaveEpoch){
+ const before=officeSaveEpoch;const result=await officeCloudRequest("save",{player:cloudPayload(),saveEpoch:before??undefined,...(atlasProtocol?{atlasProtocol:"atlas-v1"}:{})});
+ if(atlasProtocol?officeEpoch(result?.saveEpoch)!==before+1:result?.saveEpoch!=null&&officeEpoch(result.saveEpoch)!==officeSaveEpoch){
   stopUnsafeOfficeWallet();throw Error("Для восстановления баланса перезапустите игру.");
  }
+ if(atlasProtocol){officeSaveEpoch=result.saveEpoch;localSave();}
  return result;
 }
 async function syncPlayer(showError=false){
@@ -2170,7 +2173,7 @@ async function loadPlayer(){
  const localStamp=snapshotStamp(local);
  try{
  const cloud=await officeCloudRequest("load"),data=cloud.player;
- officeSaveEpoch=officeEpoch(cloud.investigation?.saveEpoch);
+ officeSaveEpoch=officeEpoch(cloud.investigation?.saveEpoch);atlasProtocol=cloud.atlas?.enabled===true;atlasAccess=cloud.atlas?.access===true;atlasOffer=cloud.atlas?.offer===true;atlasState=atlasProtocol?cloud.atlas:null;
  const localWalletMatches=(officeEpoch(local?.saveEpoch)??0)===(officeSaveEpoch??0);
  let upload=!data;
  if(data){const cloudStamp=Date.parse(data.updated_at);
@@ -2180,7 +2183,7 @@ async function loadPlayer(){
  state.balance=savedNumber(data.balance,2500);const decoded=decodeCloudLayout(data.layout,floorTier,data.balance,data.prestige);state.balance=Math.max(0,Number(state.balance)||0)+Math.max(0,Number(decoded.treasuryReserve)||0);state.workforceArrears=0;if(decoded.endgame)state.endgame=window.OfficeEndgameStore.normalize(decoded.endgame,{playerId,playerName:player});state.towerSkinId=decoded.towerSkinId||state.towerSkinId||"standard";state.unlockedTowerSkins=Array.isArray(decoded.unlockedTowerSkins)?decoded.unlockedTowerSkins:["standard"];state.unlockedAccessories=Array.isArray(decoded.unlockedAccessories)?decoded.unlockedAccessories:[];window.OfficeTowerCustomization.normalize(state);if(decoded.progressResetAt)resetCorporateProgressState();restoreOfflineSnapshot(decoded,cloudStamp);state.cityProperties=decoded.cityProperties;state.investigationBranch=normalizeInvestigation(decoded.investigationBranch);floorTier=decoded.floorTier;gridSize=FLOORS[floorTier].gridSize;state.floorTier=floorTier;state.gridSize=gridSize;if(decoded.floorLayouts&&typeof decoded.floorLayouts==="object"){floorLayouts=decoded.floorLayouts;state.floorLayouts=floorLayouts;Object.keys(floorLayouts).forEach(k=>{if(!Array.isArray(floorLayouts[k]))floorLayouts[k]=[];});}if(Array.isArray(decoded.buildingFloors))buildingFloors=decoded.buildingFloors;const recoveredCloudLayout=OfficeBuildingFloors.restoreGuestRootLayout({buildingFloors,floorLayouts,activeFloorId:decoded.activeFloorId,floorTier:decoded.floorTier,gridSize:decoded.gridSize,layout:decoded.layout});const restoredBuilding=OfficeBuildingFloors.normalize({buildingFloors,floorLayouts:recoveredCloudLayout.floorLayouts,activeFloorId:recoveredCloudLayout.activeFloorId,gridSize:decoded.gridSize||gridSize});buildingFloors=restoredBuilding.floors;floorLayouts=restoredBuilding.floorLayouts;activeFloorId=restoredBuilding.activeFloorId;gridSize=restoredBuilding.gridSize;state.buildingFloors=buildingFloors;state.floorLayouts=floorLayouts;state.activeFloorId=activeFloorId;state.gridSize=gridSize;state.layout=floorLayouts[activeFloorId]||decoded.layout||[];state.floorLayouts[activeFloorId]=state.layout;state.floorTier=floorTier;state.gridSize=gridSize;state.prestige=(Number(data.prestige)||0)/Math.max(.01,window.OfficeEndgameStore.modifiers(state.endgame).prestigeMultiplier)-buildingFloors.reduce((sum,f)=>sum+basePrestigeFor(floorLayouts[f.id]||[]),0)-Number(state.endgame?.ipo?.lifetimeStars||0);state.peace=data.mode!=="compete";state.investments=decoded.investments||state.investments||{};state.stockMarket=decoded.stockMarket||state.stockMarket||null;state.totalEarned=Math.max(Number(state.totalEarned)||0,Number(decoded.totalEarned)||0);state.dailyBonus=decoded.dailyBonus||state.dailyBonus||{lastClaimDay:-1,streak:0};state.towerBattle=normalizeTowerBattleState(decoded.towerBattle||state.towerBattle);state.achievementClaims=Array.isArray(decoded.achievementClaims)?[...new Set(decoded.achievementClaims)]:state.achievementClaims||[];if(decoded.cyberSecurityState&&!hasLocalCyberSecurityState)restoreCyberSecurityState(decoded.cyberSecurityState);state.clicker=decoded.clicker;if(decoded.businessBonus)state.businessBonus=decoded.businessBonus;if(decoded.officeIncidents)state.officeIncidents=decoded.officeIncidents;restoreDevelopmentProgress(decoded.developmentProgress,decoded.developmentSpecialization);if(decoded.campaignProgress&&typeof decoded.campaignProgress==="object"&&!Array.isArray(decoded.campaignProgress))state.campaignProgress=decoded.campaignProgress;state.entranceDoorSide="center";state.doorSetupCompleted=true;state.firstOfficeLobbyGifted=!!decoded.firstOfficeLobbyGifted;state.floor01SelfBuildVersion=Number(decoded.floor01SelfBuildVersion)||0;if(!state.entranceDoorSide&&state.doorSetupCompleted)state.entranceDoorSide="left";state.layout.forEach(o=>{if(!o.id)o.id=makeCyberObjectId();});}}
  else if(local)restoreLocalPlayerSnapshot(local);
  state.investigationBranch=normalizeInvestigation(null);applyOfficeInvestigationCloud(cloud.investigation);
- unverifiedSince=null;playerLoading=false;
+ if(atlasProtocol)atlasSyncDeed();unverifiedSince=null;playerLoading=false;
  if(upload)await syncPlayer(false);
  else cloudReady=true;
  state.developmentProgress=developmentNormalizeProgress(state.developmentProgress);state.buildingFloors=buildingFloors;applyEndgameTowerSkin(state.towerSkinId||"standard");threeSceneSignature="";localSave();updateUI();developmentRenderMap();resize();}catch(err){unverifiedSince=localStamp;playerLoading=false;cloudReady=false;cloudError=err?.message||err?.details||String(err);console.warn("Supabase load failed:",err);if(local){restoreLocalPlayerSnapshot(local);state.buildingFloors=buildingFloors;applyEndgameTowerSkin(state.towerSkinId||"standard");threeSceneSignature="";localSave();updateUI();developmentRenderMap();resize();}toast("Облако: "+cloudError.slice(0,100));}}
@@ -6619,7 +6622,7 @@ function officePerfInit(){
 }
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",officePerfInit,{once:true});else officePerfInit();
 function startThreeRenderLoop(){
- if(investigationPanel?.isInterior()||window.__officeGrowth3DActive||threeRenderLoopEnabled||threeContextLost||document.hidden||(!floorPageActive&&!towerOverviewActive)||document.body.classList.contains("tower-battle-open"))return;
+ if(window.__officeAtlasSceneOpen?.()||investigationPanel?.isInterior()||window.__officeGrowth3DActive||threeRenderLoopEnabled||threeContextLost||document.hidden||(!floorPageActive&&!towerOverviewActive)||document.body.classList.contains("tower-battle-open"))return;
  threeRenderLoopEnabled=true;
  threeLastScheduledRenderAt=0;threeLastRafAt=0;threeRenderAccumulator=0;
  const frame=(frameTime)=>{
@@ -6672,7 +6675,7 @@ function startThreeRenderLoop(){
  threeRenderRaf=requestAnimationFrame(frame);
 }
 function stopThreeRenderLoop(){threeRenderLoopEnabled=false;threeLastScheduledRenderAt=0;threeLastRafAt=0;threeRenderAccumulator=0;if(threeRenderRaf){cancelAnimationFrame(threeRenderRaf);threeRenderRaf=0;}}
-function requestThreeRender(){if(!window.__officeGrowth3DActive&&threeRenderer&&(floorPageActive||towerOverviewActive)&&!document.hidden&&!document.body.classList.contains("tower-battle-open")){if(towerOverviewActive)cityFrameDirty=true;startThreeRenderLoop();}}
+function requestThreeRender(){if(!window.__officeAtlasSceneOpen?.()&&!window.__officeGrowth3DActive&&threeRenderer&&(floorPageActive||towerOverviewActive)&&!document.hidden&&!document.body.classList.contains("tower-battle-open")){if(towerOverviewActive)cityFrameDirty=true;startThreeRenderLoop();}}
 
 const ACH_REWARDS=window.OfficeEconomyConfig?.ACHIEVEMENT_REWARDS||{};
 const OFFICE_ACHIEVEMENTS=[
@@ -7896,21 +7899,152 @@ function updateTowerOverviewUI(){
  cityHud.properties(state.viewing?0:(state.cityProperties?.owned?.length||0),window.OfficeCityProperties?.CATALOG.length||0);
  cityHud.investigation(officeInvestigationVisible()&&!!towerOverviewGroup?.userData.cityInvestigationSite);
 }
+// Disabled in the built candidate until server rollout and independent transactional QA.
+const OFFICE_ATLAS_INTEGRATION_ENABLED=true; // access still requires verified server enrollment/offer and DB flags.
+function atlasSyncDeed(){
+ if(!atlasProtocol||!atlasState)return;
+ const properties=normalizedCityProperties(state.cityProperties);
+ properties.owned=properties.owned.filter(o=>o.id!=="casino");
+ if(Number.isSafeInteger(atlasState.purchasedAt)&&atlasState.purchasedAt>0)properties.owned.push({id:"casino",purchasedAt:atlasState.purchasedAt});
+ state.cityProperties=normalizedCityProperties(properties);
+}
+function atlasOwns(){return atlasProtocol&&Number.isSafeInteger(atlasState?.purchasedAt)&&atlasState.purchasedAt>0;}
+function atlasCanOffer(){return OFFICE_ATLAS_INTEGRATION_ENABLED&&atlasOffer&&!atlasProtocol&&!!tg?.initData&&!!tgUser&&cloudReady&&!officeWalletNeedsReload&&unverifiedSince===null&&officeSaveEpoch!==null&&!playerLoading&&!window.__officeCloudRestorePending&&offlineIncomeReady&&!state.viewing&&!offlineAdRequest&&!$("offlineModal").classList.contains("show");}
+async function atlasActivate(){
+ if(atlasProtocol)return atlasAccountReady();
+ if(atlasBusy||!atlasCanOffer())return false;
+ if(!officeConfirm("Для Атласа требуется новый защищённый формат сохранения. Открытые старые версии игры нужно будет перезапустить. Продолжить?"))return false;
+ atlasBusy=true;clearTimeout(saveTimer);
+ const run=async()=>{
+  if(!atlasCanOffer())return false;
+  try{
+   const before=officeSaveEpoch,flushed=await saveOfficeCloudSnapshot();
+   const snapshotAt=flushed?.player?.updated_at;
+   if(typeof snapshotAt!=="string")throw Error("Missing activation snapshot");
+   const reply=await officeCloudRequest("atlas-enroll",{atlasProtocol:"atlas-v1",saveEpoch:before,snapshotAt});
+   if(!reply?.ok||!reply.enabled||officeEpoch(reply.saveEpoch)!==before+1||!Number.isSafeInteger(reply.revision))throw Error("Activation not confirmed");
+   atlasProtocol=true;atlasAccess=true;atlasOffer=false;atlasState=reply;officeSaveEpoch=reply.saveEpoch;atlasSyncDeed();localSave();updateUI();return true;
+  }catch(err){stopUnsafeOfficeWallet();toast("Активация не подтверждена. Перезапустите игру.");return false;}
+ };
+ cloudSaveQueue=cloudSaveQueue.then(run,run);
+ try{return await cloudSaveQueue;}finally{atlasBusy=false;cityPropertyPanel?.refresh();}
+}
+function atlasAccountReady(){return OFFICE_ATLAS_INTEGRATION_ENABLED&&atlasProtocol&&atlasAccess&&!!tg?.initData&&!!tgUser&&cloudReady&&!officeWalletNeedsReload&&unverifiedSince===null&&officeSaveEpoch!==null&&!playerLoading&&!window.__officeCloudRestorePending&&offlineIncomeReady&&!state.viewing&&!offlineAdRequest&&!$("offlineModal").classList.contains("show");}
+const atlasNoticeEligible=()=>atlasAccountReady()||atlasCanOffer();
+window.OfficeAtlasReleaseNoticeAuthority={
+ snapshot:()=>({verifiedAccountId:atlasNoticeEligible()?String(playerId):null,atlasEnabled:atlasNoticeEligible(),propertyPrice:3000000}),
+ claim:version=>atlasNoticeEligible()?officeCloudRequest("atlas-release-claim",{version}):Promise.resolve({status:"disabled"}),
+ markSeen:(version,token)=>atlasNoticeEligible()?officeCloudRequest("atlas-release-seen",{version,token}):Promise.resolve(false)
+};
+function atlasActionAllowed(action){return atlasAccountReady()&&(action.kind==="property-buy"?!atlasOwns():atlasOwns());}
+let atlasBusy=false;
+async function atlasPerform(action,expectedRevision){
+ if(atlasBusy||!atlasActionAllowed(action)||expectedRevision!==atlasState?.revision)return {ok:false,reason:"unavailable"};
+ atlasBusy=true;clearTimeout(saveTimer);
+ const run=async()=>{
+  if(!atlasActionAllowed(action)||expectedRevision!==atlasState?.revision)return {ok:false,reason:"unavailable"};
+  let flushed,epoch,request;
+  try{
+   // Flush ordinary Office income/actions through the same serialization queue first.
+   // The server increments epoch on each save and CAS-rejects a different device.
+   flushed=await saveOfficeCloudSnapshot();epoch=officeSaveEpoch;
+   request={operation:action,revision:expectedRevision,saveEpoch:epoch,requestId:crypto.randomUUID()};
+   let reply;
+   try{reply=await officeCloudRequest("atlas-command",request);}
+   catch(err){
+    if(err?.code==="stale-wallet")throw err;
+    // Uncertain delivery: retry the exact same id, never a new command.
+    reply=await officeCloudRequest("atlas-command",request);
+   }
+   if(!reply?.ok)return reply||{ok:false,reason:"invalid"};
+   if(reply.replayed||officeEpoch(reply.saveEpoch)!==epoch+1||reply.revision!==expectedRevision+1
+    ||!Number.isSafeInteger(reply.delta)||!Number.isSafeInteger(Number(reply.mainBalance))
+    ||Number(reply.mainBalance)!==Number(flushed?.player?.balance)+reply.delta||!atlasActionAllowed(action)){
+     stopUnsafeOfficeWallet();return {ok:false,reason:"reload"};
+   }
+   // Add only the authenticated command delta. Ordinary passive income accrued while
+   // waiting is not discarded, and no separate casino currency exists.
+   const ownBalance=state.balance+reply.delta;
+   if(!Number.isFinite(ownBalance)||ownBalance<0||ownBalance>9000000000000000){stopUnsafeOfficeWallet();return {ok:false,reason:"reload"};}
+   state.balance=ownBalance;officeSaveEpoch=reply.saveEpoch;atlasState=reply;atlasSyncDeed();
+   if(action.kind==="operate-finish")state.totalEarned=(Number(state.totalEarned)||0)+Math.max(0,reply.delta);
+   localSave();updateUI();updateTowerOverviewUI();return {ok:true};
+  }catch(err){
+   stopUnsafeOfficeWallet();console.warn("Atlas command could not be confirmed",err);
+   return {ok:false,reason:"reload"};
+  }
+ };
+ cloudSaveQueue=cloudSaveQueue.then(run,run);
+ try{return await cloudSaveQueue;}finally{atlasBusy=false;cityPropertyPanel?.refresh();}
+}
+const officeAtlas=(()=>{
+ let dialog=null,frame=null,host=null,priorFocus=null,opening=false,historyToken=null,historyClosing=false;
+ const ready=()=>atlasAccountReady()&&atlasOwns()&&towerOverviewActive;
+ function close(fromHistory=false){
+  if(!dialog)return;
+  // Browser navigation cannot guarantee a command was not delivered. The command queue
+  // resolves it once; no new action is possible from the removed iframe.
+  host?.invalidate();try{host?.dispose?.()}catch{}
+  const d=dialog;dialog=null;frame=null;host=null;d.close();d.remove();
+  if(!fromHistory&&history.state?.officeAtlasToken===historyToken){historyClosing=true;history.back();}
+  historyToken=null;cityPropertyPanel?.refresh();updateUI();requestThreeRender();priorFocus?.focus?.({preventScroll:true});priorFocus=null;
+ }
+ async function open(){
+  if(dialog||opening||historyClosing||atlasBusy)return false;
+  if(atlasCanOffer()&&!await atlasActivate())return false;
+  if(!ready())return false;
+  opening=true;
+  try{
+   const {emptyHall}=await import("./atlas/rules.mjs");
+   if(!ready()||dialog)return false;
+   priorFocus=document.activeElement;dialog=document.createElement("dialog");dialog.id="officeAtlasHall";dialog.setAttribute("aria-label","Казино Атлас");
+   frame=document.createElement("iframe");frame.title="Казино Атлас";frame.src="./atlas/index.html";
+   const current=frame,valid=()=>frame===current&&towerOverviewActive&&atlasOwns()&&!state.viewing;
+   let cachedRevision=-1,cachedHall=null,invalidated=false;
+   const read=()=>{
+    if(invalidated||!valid())throw Error("Inactive Atlas");
+    if(cachedRevision!==atlasState.revision){cachedRevision=atlasState.revision;cachedHall=structuredClone(atlasState.hall??emptyHall(atlasState.serverNow));}
+    return {office:{balance:Math.floor(state.balance),casinoOwned:true},casino:cachedHall,revision:cachedRevision,serverNow:atlasState.serverNow};
+   };
+   host={read,local:false,allowTestPurchases:false,plan:false,invalidate(){invalidated=true;},
+    exit(){if(atlasBusy){toast("Подождите подтверждения операции");return;}if(frame===current)close();},
+    async command(action,revision){
+     if(!valid()||invalidated)return {ok:false,reason:"unavailable"};
+     const result=await atlasPerform(action,revision);
+     if(!result.ok)return result;
+     if(!valid()||invalidated)return {ok:false,reason:"closed"};
+     return {ok:true,state:read()};
+    }};
+   frame.atlas=host;dialog.append(frame);document.body.append(dialog);
+   dialog.addEventListener("cancel",e=>{e.preventDefault();if(!atlasBusy)close();});
+   dialog.addEventListener("close",()=>close());
+   historyToken="atlas-"+Math.random().toString(36).slice(2);history.pushState({...history.state,officeAtlasToken:historyToken},"");
+   dialog.showModal();stopThreeRenderLoop();return true;
+  }catch(err){if(dialog)close(true);toast("Атлас не удалось открыть");return false;}
+  finally{opening=false;}
+ }
+ addEventListener("popstate",()=>{if(historyClosing){historyClosing=false;return;}if(dialog&&history.state?.officeAtlasToken!==historyToken)close(true);});
+ addEventListener("storage",e=>{if(e.key===KEY&&dialog){stopUnsafeOfficeWallet();close(true);toast("Офис изменился в другой вкладке. Перезапустите игру.");}});
+ return {open,close,ready,isOpen:()=>!!dialog};
+})();
+window.__officeAtlasSceneOpen=officeAtlas.isOpen;
+
 function openCityProperties(id=null){
  investigationPanel?.close();
  const sites=towerOverviewGroup?.userData.cityPropertySites||[];
  if(!towerOverviewActive||state.viewing||!cityOrbit||!sites.length||!window.OfficeCityProperties||!window.OfficeCityPropertyPanel)return false;
  if(!cityPropertyPanel)cityPropertyPanel=window.OfficeCityPropertyPanel.create({
   host:cityHud.ui,properties:window.OfficeCityProperties,getPortfolio:()=>state.cityProperties,getBalance:()=>state.balance,
-  canAccess:()=>towerOverviewActive&&!state.viewing,canBuy:()=>!playerLoading&&!window.__officeCloudRestorePending&&!(tg?.initData&&unverifiedSince!==null),
+  canAccess:()=>towerOverviewActive&&!state.viewing,canBuy:id=>!playerLoading&&!window.__officeCloudRestorePending&&!(tg?.initData&&unverifiedSince!==null)&&(id!=="casino"||!atlasProtocol&&!atlasOffer||!atlasBusy&&(atlasAccountReady()||atlasCanOffer())),
   focus:id=>{if(!cityOrbit?.select("property:"+id))return false;requestThreeRender();haptic();return true;},
-  buy:buyCityProperty,cash:money,hasBoardPass:boardActive
+  buy:buyCityProperty,cash:money,hasBoardPass:boardActive,canEnter:id=>id==="casino"&&(officeAtlas.ready()||atlasCanOffer()),enter:()=>officeAtlas.open()
  });
  if(!id&&cityPropertyPanel.isOpen()){cityOrbit.select("overview");requestThreeRender();return true;}
  const offered=window.OfficeCityProperties.CATALOG.find(entry=>sites.some(site=>site.id===entry.id))?.id;
  return cityPropertyPanel.open(id||offered);
 }
 function buyCityProperty(id){
+ if(id==="casino"&&(atlasProtocol||atlasOffer)){return (async()=>{if(!atlasProtocol&&!await atlasActivate())return {ok:false,reason:"unavailable"};if(atlasOwns())return {ok:true};return atlasPerform({kind:"property-buy"},atlasState?.revision);})().then(result=>{if(result.ok){for(const site of towerOverviewGroup?.userData.cityPropertySites||[])if(site.id===id)site.marker.visible=true;lastIncomeRecalcAt=0;updateUI();updateTowerOverviewUI();requestThreeRender();haptic();}return result;});}
  if(!towerOverviewActive||state.viewing||playerLoading||window.__officeCloudRestorePending||(tg?.initData&&unverifiedSince!==null))return {ok:false,reason:"unavailable"};
  const result=window.OfficeCityProperties.purchase(state.cityProperties,id,state.balance);
  if(!result.ok)return result;
@@ -8241,7 +8375,7 @@ if(towerOverviewLaunchButton&&!towerOverviewLaunchButton.dataset.overviewLaunchB
  towerOverviewLaunchButton.dataset.overviewLaunchBound="1";
  towerOverviewLaunchButton.addEventListener("click",event=>{event.preventDefault();openTowerOverview();});
 }
-function closeTowerOverview(){
+function closeTowerOverview(){officeAtlas.close(true);
  if(!towerOverviewActive)return false;
  cityInvestigationFocused=false;cityHud?.placeInvestigationFloor(null,null);
  investigationPanel?.close();
@@ -9572,7 +9706,15 @@ $("settingMotion").addEventListener("click",()=>{officeSettings.reduceMotion=!of
 $("settingHaptics").addEventListener("click",()=>{officeSettings.haptics=!officeSettings.haptics;settingsPersist();haptic();});
 $("settingSoundFx")?.addEventListener("click",()=>{officeSettings.soundFx=officeSettings.soundFx===false;settingsPersist();if(officeSettings.soundFx)officeAudio?.play("ui");});
 $("settingsReset").addEventListener("click",()=>{officeSettings={reduceMotion:false,haptics:true,soundFx:true};settingsPersist();toast("Настройки интерфейса сброшены");});
-async function restartGameFromSettings(){if(!officeConfirm("НАЧАТЬ ИГРУ ЗАНОВО?\\n\\nБудут удалены офис, баланс, этажи, инвестиции, развитие, бизнес-бонусы и состояние кибербезопасности. Действие нельзя отменить."))return;const b=$("settingsRestartGame");if(b){b.disabled=true;b.textContent="⏳ Сброс…";}resetCorporateProgressState();if(window.__officeIntroRestart)window.__officeIntroRestart();else window.__officeIntroOpen?.();let cloudReset=false;if(db&&tg?.initData){const run=async()=>{try{const result=await officeCloudRequest("delete",{saveEpoch:officeSaveEpoch??undefined});officeSaveEpoch=officeEpoch(result.saveEpoch);officeWalletNeedsReload=false;investigationRevision=0;investigationClockOffset=0;cloudReady=true;cloudError="";cloudReset=true;}catch(err){if(err?.code==="stale-wallet")stopUnsafeOfficeWallet();cloudError=err?.message||String(err);cloudReady=false;}};cloudSaveQueue=cloudSaveQueue.then(run,run);await cloudSaveQueue;}localSave();const saved=await syncPlayer(false);if(b){b.disabled=false;b.textContent="⟲ Начать игру заново";}updateUI();renderTop();renderCompanies();resize();draw();developmentRenderMap();settingsRender();go("floor");const entranceGate=document.getElementById("entranceGate");if(entranceGate){entranceGate.classList.remove("show");entranceGate.style.display="none";}try{localStorage.setItem("office_intro_pending","1");localStorage.removeItem("office_intro_seen");}catch(e){}toast(cloudReset&&saved?"Игра начата заново · облачное сохранение сброшено":saved?"Игра начата заново · прогресс сброшен":"Новый прогресс сохранён локально; облако пока недоступно");}
+async function restartAtlasCompanyFromSettings(){
+ if(atlasBusy||officeWalletNeedsReload||!cloudReady||!officeConfirm("НАЧАТЬ ИГРУ ЗАНОВО? Казино, офис и прогресс будут удалены."))return;
+ let reply=null;
+ atlasBusy=true;clearTimeout(saveTimer);
+ const run=async()=>{try{reply=await officeCloudRequest("delete",{saveEpoch:officeSaveEpoch,atlasProtocol:"atlas-v1"});if(reply?.deleted!==true||officeEpoch(reply.saveEpoch)!==officeSaveEpoch+1)throw Error("Reset confirmation missing");officeSaveEpoch=reply.saveEpoch;atlasState={...atlasState,purchasedAt:null,hall:null,revision:atlasState.revision+1};resetCorporateProgressState();localSave();updateUI();renderTop();renderCompanies();resize();developmentRenderMap();go("floor");window.__officeIntroRestart?.();}catch(err){stopUnsafeOfficeWallet();toast("Сброс не подтверждён. Перезапустите игру.");}};
+ cloudSaveQueue=cloudSaveQueue.then(run,run);try{await cloudSaveQueue;}finally{atlasBusy=false;}
+ if(reply?.deleted===true&&!officeWalletNeedsReload)await syncPlayer(false);
+}
+async function restartGameFromSettings(){if(atlasProtocol){await restartAtlasCompanyFromSettings();return;}if(!officeConfirm("НАЧАТЬ ИГРУ ЗАНОВО?\\n\\nБудут удалены офис, баланс, этажи, инвестиции, развитие, бизнес-бонусы и состояние кибербезопасности. Действие нельзя отменить."))return;const b=$("settingsRestartGame");if(b){b.disabled=true;b.textContent="⏳ Сброс…";}resetCorporateProgressState();if(window.__officeIntroRestart)window.__officeIntroRestart();else window.__officeIntroOpen?.();let cloudReset=false;if(db&&tg?.initData){const run=async()=>{try{const result=await officeCloudRequest("delete",{saveEpoch:officeSaveEpoch??undefined});officeSaveEpoch=officeEpoch(result.saveEpoch);officeWalletNeedsReload=false;investigationRevision=0;investigationClockOffset=0;cloudReady=true;cloudError="";cloudReset=true;}catch(err){if(err?.code==="stale-wallet")stopUnsafeOfficeWallet();cloudError=err?.message||String(err);cloudReady=false;}};cloudSaveQueue=cloudSaveQueue.then(run,run);await cloudSaveQueue;}localSave();const saved=await syncPlayer(false);if(b){b.disabled=false;b.textContent="⟲ Начать игру заново";}updateUI();renderTop();renderCompanies();resize();draw();developmentRenderMap();settingsRender();go("floor");const entranceGate=document.getElementById("entranceGate");if(entranceGate){entranceGate.classList.remove("show");entranceGate.style.display="none";}try{localStorage.setItem("office_intro_pending","1");localStorage.removeItem("office_intro_seen");}catch(e){}toast(cloudReset&&saved?"Игра начата заново · облачное сохранение сброшено":saved?"Игра начата заново · прогресс сброшен":"Новый прогресс сохранён локально; облако пока недоступно");}
 $("settingsRestartGame").addEventListener("click",restartGameFromSettings);const entranceGate=$("entranceGate");const needsEntryChoice=Number(activeFloorId)===1&&!state.doorSetupCompleted&&!state.entranceDoorSide;if(entranceGate){entranceGate.classList.toggle("show",needsEntryChoice);entranceGate.style.display=needsEntryChoice?"":"none";}
 $("devMapNodes").addEventListener("click",e=>{const b=e.target.closest("[data-dev-node]");if(b)developmentSelectNode(b.dataset.devNode);});
 $("devMapJumps").addEventListener("click",e=>{
@@ -11754,7 +11896,7 @@ function officeGuestStartFloor(floors,layouts,preferredId){
  const populated=offices.filter(floor=>count(floor)>0).sort((a,b)=>count(b)-count(a)||Number(a.id)-Number(b.id));
  return Number((populated[0]||preferred||offices[0]).id);
 }
-function officeEnterGuestProfile(record){
+function officeEnterGuestProfile(record){if(window.__officeAtlasSceneOpen?.()||atlasBusy||!offlineIncomeReady||offlineAdRequest||$("offlineModal").classList.contains("show"))return false;
  if(!record||!record.id||String(record.id)===String(playerId))return false;
  if(state.viewing){toast("Сначала завершите текущий просмотр корпорации");return false;}
  const decoded=record.profile&&typeof record.profile==="object"?record.profile:decodeCloudLayout(record.layout,floorTier,record.balance,record.prestige);
@@ -11924,8 +12066,8 @@ function resetCorporateProgressState(){
  window.__officeSubGridInvalidate?.();
 }
 
-$("devFullReset").addEventListener("click",()=>{if(!devUnlocked)return;resetCorporateProgressState();closeShop();$("upgradeCard").classList.remove("show");save();syncPlayer(false);updateUI();renderTop();renderCompanies();resize();updateDevPanel();window.__officeIntroRestart?.();haptic();toast("Полный сброс: новая компания · $2 500 · 0 ★");});
-$("resetBtn").addEventListener("click",async()=>{if(!officeConfirm("СБРОСИТЬ ПРОГРЕСС?\\n\\nБудут удалены офис, этажи, баланс, развитие и достижения. После сброса запустится вступительная заставка и обучение. Действие нельзя отменить."))return;resetCorporateProgressState();save();if(window.__officeIntroRestart)window.__officeIntroRestart();const synced=await syncPlayer(true);updateUI();renderTop();renderCompanies();resize();draw();go("floor");toast(synced?"Прогресс сброшен · новая компания готова":"Прогресс сброшен локально · облако пока недоступно");});
+$("devFullReset").addEventListener("click",()=>{if(!devUnlocked)return;if(atlasProtocol){restartAtlasCompanyFromSettings();return;}resetCorporateProgressState();closeShop();$("upgradeCard").classList.remove("show");save();syncPlayer(false);updateUI();renderTop();renderCompanies();resize();updateDevPanel();window.__officeIntroRestart?.();haptic();toast("Полный сброс: новая компания · $2 500 · 0 ★");});
+$("resetBtn").addEventListener("click",async()=>{if(atlasProtocol){await restartAtlasCompanyFromSettings();return;}if(!officeConfirm("СБРОСИТЬ ПРОГРЕСС?\\n\\nБудут удалены офис, этажи, баланс, развитие и достижения. После сброса запустится вступительная заставка и обучение. Действие нельзя отменить."))return;resetCorporateProgressState();save();if(window.__officeIntroRestart)window.__officeIntroRestart();const synced=await syncPlayer(true);updateUI();renderTop();renderCompanies();resize();draw();go("floor");toast(synced?"Прогресс сброшен · новая компания готова":"Прогресс сброшен локально · облако пока недоступно");});
 let last=performance.now(),incomeTimer=0;
 function spawnVip(){if(!(state.developmentProgress||[]).includes("vip_deals")||state.viewing||Number(activeFloorId)!==1){activeVip=null;return;}const vc=window.OfficeEconomyConfig?.VIP_CONFIG||{cooldownMs:90000,durationMs:15000,incomeSeconds:8,prestigeReward:3};if(activeVip&&Date.now()>activeVip.expires)activeVip=null;if(!activeVip&&Date.now()-lastVipAt>=vc.cooldownMs){const workers=state.layout.filter(o=>o.type==="desk");const eligible=workers.length?workers:state.layout.filter(o=>o.type==="ceo");if(eligible.length){const o=eligible[Math.floor(Math.random()*eligible.length)];activeVip={x:o.x,y:o.y,expires:Date.now()+vc.durationMs};lastVipAt=Date.now();toast("Появилась VIP-сделка!");}}}
 const vipHint=document.createElement("div");
@@ -12233,6 +12375,34 @@ offlineCareerResult=companyAdvanceOfflineCareer(offlineStart,nowOffline);
 }else offlineReward=Math.max(0,offlineGrossReward);
 const offlineCareer=offlineCareerResult||{levelUps:0};
 offlineIncomeReady=true;creditCityRent(nowOffline);localSave();
+window.setTimeout?.(()=>window.OfficeAtlasReleaseNotice?.install({
+ context:()=>{
+  const authority=window.OfficeAtlasReleaseNoticeAuthority;
+  const status=typeof authority==="function"?authority():authority?.snapshot?.();
+  const account=status?.verifiedAccountId??status?.accountId;
+  const eligible=status?.atlasEnabled===true||(status?.enabled===true&&status?.receipt==="atlas-v1");
+  if(!OFFICE_ATLAS_INTEGRATION_ENABLED||!tg?.initData||!cloudReady||unverifiedSince!==null||
+      !eligible||account!==String(playerId))return null;
+  const price=status.propertyPrice??window.OfficeCityProperties?.CATALOG?.find(x=>x.id==="casino")?.price;
+  return {enabled:true,accountId:account,price,
+    claim:typeof authority.claim==="function"?version=>authority.claim(version):null,
+    markSeen:typeof authority.markSeen==="function"?(version,token)=>authority.markSeen(version,token):null};
+ },
+ settings:()=>$("page-settings")?.querySelector(".panel")??$("page-settings"),
+ locale:()=>window.OfficeI18n?.getLanguage?.()??"ru",
+ isIdle:manual=>{
+  if(!manual){
+   if(window.__officeIntroCompleted!==true)return false;
+   try{if(localStorage.getItem("office_tutorial_pending:"+String(playerId)))return false;}catch{return false;}
+  }
+  if(!offlineIncomeReady||playerLoading||window.__officeCloudRestorePending||officeWalletNeedsReload||
+      offlineAdRequest||Math.abs(offlineReward)>.01||state.viewing||officeAtlas.isOpen()||
+      document.querySelector("dialog[open]")||
+      ["offlineModal","devModal","dev3dModal","towerBattleMode","entranceGate","upgradeCard","officeRepairCoach","officeQuickPanel","navMoreMenu"].some(id=>$(id)?.classList.contains("show"))||
+      ["office-intro-playing","office-tutorial-active","tower-battle-open"].some(cls=>document.body.classList.contains(cls)))return false;
+  return manual||(floorPageActive&&!towerOverviewActive&&!state.sellMode&&!moveMode&&!state.selected&&!buildPreviewState&&!$("shop")?.classList.contains("open"));
+ }
+}),0);
 if(Math.abs(offlineReward)>.01||offlineOperatingExpense>.01||offlineCareer.levelUps>0){
  const summary="офис принёс доход "+money(Math.max(0,offlineReward))+"."+(offlineHotelBonus>0?" В том числе отель: +"+money(offlineHotelBonus)+".":"")+(offlineCareer.levelUps?" Квалификацию повысили сотрудников: "+offlineCareer.levelUps+".":"");
  $("offlineText").textContent=elapsed>60?"Офис работал без вас "+Math.floor(elapsed/60)+" мин: "+summary:"Не забранный доход офиса: "+money(offlineReward)+".";
