@@ -1,5 +1,6 @@
 (function(){
 "use strict";
+if(window.__officeWebGLUnavailable)return;
 const tg=window.Telegram&&window.Telegram.WebApp,user=tg?.initDataUnsafe?.user,cs=tg?.CloudStorage;
 if(!user?.id||!cs||typeof cs.getItem!=="function"||typeof cs.getItems!=="function"||typeof cs.setItem!=="function"){window.__officeCloudRestoreResolve?.();return;}
 const localKey="corporate_skyscraper_v1_tg_"+String(user.id),metaKey="office_skyscraper_v1_meta",prefix="office_skyscraper_v1_part_",chunkSize=900;
