@@ -7,7 +7,7 @@
 <script src="./board-pass.js?v=style-uniform-vip"></script>
 <script src="./board-roof.js"></script>
 <meta charset="utf-8">
-<script src="./office-uk.js?v=atlas-reconnect-1"></script>
+<script src="./office-uk.js?v=aa4f05a8ae29"></script>
 <script src="./office-i18n.js?v=3"></script>
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#091321">
@@ -1122,7 +1122,7 @@ html body.office-guest-readonly:has(#buildingFloorSwitcher.expanded) #viewBanner
 <link rel="stylesheet" href="./office-tutorial-tour.css?v=20261220-tour-v1">
 <link rel="stylesheet" href="./atlas-release-notice.css?v=atlas-release-v1-layout2">
 <script src="./atlas-release-notice.js?v=atlas-release-v1-launch"></script>
-</head>
+<style>.leaderboard-scoreblock{display:grid;justify-items:end;gap:4px;min-width:0}.rank-online{display:inline-flex;align-items:center;gap:4px;border-radius:20px;padding:2px 6px;font-size:9px;font-weight:700;white-space:nowrap;color:#a8b7c8;background:#61708025}.rank-online i{width:6px;height:6px;border-radius:50%;background:#7d8996}.rank-online.on{color:#8cebb4;background:#267d4a36;border:1px solid #5fe0a242}.rank-online.on i{background:#62e8a4;box-shadow:0 0 5px #69e5b3}.rank-online.off{border:1px solid #8293a230}</style></head>
 <body><div id="boardStartupCover" role="status" hidden>Загружаем офис…</div><script>window.OfficeBoard?.firstPaint?.();</script><button id="officeTools" type="button" aria-controls="officeQuickActions" aria-expanded="false" aria-label="Быстрые действия"></button>
 <button type="button" id="officeZoom" aria-label="Приблизить сотрудников" aria-pressed="false"></button>
 <div id="officeFloatingRewards" class="office-floating-rewards" aria-hidden="true"></div><div class="top-hud glass" id="topHud"><div class="hud-head"><div class="hud-brand"><span class="hud-title">КОРПОРАТИВНЫЙ НЕБОСКРЁБ</span><i id="boardAvatar" aria-hidden="true"></i><em id="boardLabel">BOARD</em><b id="hudPlayer">Директор</b></div><div class="hud-floor" id="hudFloor">ВАШ ОФИС · ГАРАЖ · 5×5</div><button id="towerOverviewOpen" type="button" aria-label="Показать гараж" hidden>🚗 Гараж</button><button id="devButton" type="button" aria-label="Открыть режим разработчика">🛠 Dev</button></div><div class="hud-stats" id="hudStats"></div><div class="hud-synergy-line" id="hudSynergyLine" role="button" aria-label="Уют и сеты этажа" tabindex="0">Комфорт 0% · Синергия +0% · Среда: Стартовый минимум</div><div class="goal-line" id="directorGoal"><div class="goal-copy"><b>Цель директора</b> · Развивайте этаж<div class="goal-progress"><i id="goalFill"></i></div></div><button id="goalToggle" type="button">Цель</button></div><div id="officeEmpireHud" aria-label="Путь к бизнес-империи">
@@ -2052,7 +2052,8 @@ window.__officeCloudRestorePending=true;window.__officeCloudRestoreReady=new Pro
 function localSave(){if(state.viewing||playerLoading)return;if(window.__officeCloudRestorePending)return;try{localStorage.setItem(KEY,JSON.stringify({unverifiedSince:unverifiedSince??undefined,saveEpoch:officeSaveEpoch,balance:state.balance,prestige:state.prestige,cityProperties:state.cityProperties,investigationBranch:state.investigationBranch,layout:state.layout,floorLayouts:state.floorLayouts,buildingFloors,activeFloorId,floorTier,gridSize,investments:state.investments,stockMarket:state.stockMarket||null,peace:state.peace,totalEarned:state.totalEarned,dailyBonus:state.dailyBonus||{lastClaimDay:-1,streak:0},achievementClaims:Array.isArray(state.achievementClaims)?state.achievementClaims:[],towerBattle:normalizeTowerBattleState(state.towerBattle),firstOfficeLobbyGifted:!!state.firstOfficeLobbyGifted,floor01SelfBuildVersion:Number(state.floor01SelfBuildVersion)||0,workforceArrears:0,campaignProgress:state.campaignProgress&&typeof state.campaignProgress==="object"?state.campaignProgress:{},endgame:state.endgame,towerSkinId:state.towerSkinId,unlockedTowerSkins:state.unlockedTowerSkins,unlockedAccessories:state.unlockedAccessories,cyberSecurityState,clicker:state.clicker,businessBonus:state.businessBonus,officeIncidents:state.officeIncidents,developmentProgress:state.developmentProgress,developmentSpecialization:state.developmentSpecialization||null,npcOffice:state.npcOffice,entranceDoorSide:state.entranceDoorSide||null,doorSetupCompleted:!!state.doorSetupCompleted,...offlineSnapshotFields(),lastVisit:Date.now()}));}catch(e){}}
 function cloudPayload(){return {id:playerId,username:player,balance:Math.floor(state.balance),income:companyIncomeFor(),prestige:companyPrestigeFor(),mode:state.peace?"peace":"compete",layout:cloudLayout(),updated_at:new Date().toISOString()};}
 let cloudSaveQueue=Promise.resolve();
-let officeWalletFenceReason="",officeWalletNeedsReload=false,devCreditBusy=false,atlasProtocol=false,atlasAccess=false,atlasOffer=false,atlasPassiveEnabled=false,atlasState=null,atlasBasis=null;
+let officeWalletFenceReason="",officeWalletNeedsReload=false,devCreditBusy=false,atlasProtocol=false,atlasAccess=false,atlasOffer=false,atlasPassiveEnabled=false,atlasState=null,atlasBasis=null,ownerStationModule=null;
+if(isDevTelegramUser)import("./atlas/passive-income.mjs").then(m=>{ownerStationModule=m}).catch(()=>{});
 function rememberAtlasBasis(epoch,value){
  const balance=Number(value);
  atlasBasis=Number.isSafeInteger(epoch)&&value!=null&&Number.isSafeInteger(balance)&&balance>=0?{epoch,balance}:null;
@@ -3579,8 +3580,17 @@ function updateLiveBalanceDisplay(){
  if(officeSourceText(el)!==label){el.textContent=label;el.setAttribute("aria-label","Баланс: "+label);}
 }
 function incomeWithOfficeBoost(rate,rent=companyCityIncomeAt()){return (rate-rent)*profitFactor()+rent;}
+function ownerCombinedRate(base){
+ if(!isDevTelegramUser||state.viewing)return base;
+ const atlasRate=atlasPassiveEnabled&&atlasProtocol&&atlasState?.purchasedAt&&ownerStationModule?.stationIncome(atlasState.hall)?.rate||0;
+ return base+Math.max(0,atlasRate);
+}
+function ownerWalletSnapshot(){
+ const base=incomeWithOfficeBoost(Number(cachedGameIncome)||0,Number(cachedGameCityIncome)||0);
+ return {balance:Math.floor(Math.max(0,Number(state.balance)||0)),rate:ownerCombinedRate(base)};
+}
 function updatePassiveIncomeHUD(finance){
- const inc=incomeWithOfficeBoost(finance.netIncomePerSecond),label=moneyFlow(inc);
+ const inc=ownerCombinedRate(incomeWithOfficeBoost(finance.netIncomePerSecond)),label=moneyFlow(inc);
  for(const id of ["income","cabIncome"]){const el=$(id);if(!el)continue;if(officeSourceText(el)!==label)el.textContent=label;el.classList.toggle("negative",inc<0);el.classList.toggle("positive",inc>=0);}
 }
 function updateUI(){
@@ -3588,7 +3598,7 @@ function updateUI(){
  const battleNav=document.querySelector(".battle-nav-btn"),battleAllowed=towerBattleCanFightFromFloor();if(battleNav){battleNav.setAttribute("aria-disabled",String(!battleAllowed));
  battleNav.title=battleAllowed?"Бой":"Откроется после переезда на 1 этаж офиса";
  battleNav.setAttribute("aria-label",battleNav.title);battleNav.lastElementChild.textContent=battleAllowed?"Бой":"🔒 Бой";}
-const finance=companyFinancialsFor(),inc=incomeWithOfficeBoost(finance.netIncomePerSecond),prestigeTotal=companyPrestigeFor();businessRenderFinancials(finance);
+const finance=companyFinancialsFor(),inc=ownerCombinedRate(incomeWithOfficeBoost(finance.netIncomePerSecond)),prestigeTotal=companyPrestigeFor();businessRenderFinancials(finance);
  cachedGameIncome=finance.netIncomePerSecond;cachedGameGrossIncome=finance.grossIncomePerSecond;cachedGameCityIncome=companyCityIncomeAt();lastIncomeRecalcAt=performance.now();
 updateLiveBalanceDisplay();$("income").textContent=moneyFlow(inc);$("income").classList.toggle("negative",inc<0);$("income").classList.toggle("positive",inc>=0);$("prestige").textContent=prestigeTotal+" ★";
 $("objectCount").textContent=companyObjectCount();$("cabIncome").textContent=moneyFlow(inc);$("cabIncome").classList.toggle("negative",inc<0);$("cabIncome").classList.toggle("positive",inc>=0);$("cabPrestige").textContent=prestigeTotal+" ★";
@@ -7956,6 +7966,7 @@ async function pulseAtlasIncome(){
  if(atlasBusy||atlasIncomeTask)return;
  const module=atlasIncomeModule??=import("./atlas/passive-income.mjs");
  let stations;try{stations=await module;}catch{if(atlasIncomeModule===module)atlasIncomeModule=null;return;}
+ if(isDevTelegramUser)ownerStationModule=stations;
  if(!atlasIncomeEligible()||atlasBusy||atlasIncomeTask||!stations.stationIncome(atlasState.hall).rate)return;
  const sessionId=(atlasIncomeSession??=crypto.randomUUID());
  atlasIncomeTask=atlasPerform({kind:"passive-tick",frameId:sessionId,active:()=>atlasIncomeSession===sessionId&&atlasIncomeEligible()},atlasState.revision)
@@ -8115,7 +8126,7 @@ const officeAtlas=(()=>{
     if(pilot&&cachedHall?.repairJob?.ends<=Date.now()&&!atlasBusy&&Date.now()>=repairRetryAt&&!repairWake){
      repairRetryAt=Date.now()+2500;repairWake=setTimeout(async()=>{repairWake=null;if(valid()&&!invalidated&&!atlasBusy)await atlasPerform({kind:"repair-finish"},cachedRevision)},0);
     }
-    return {office:{balance:Math.floor(state.balance),casinoOwned:true},casino:cachedHall,revision:cachedRevision,serverNow:atlasState.serverNow,passiveEnabled:atlasPassiveEnabled,
+    return {office:{balance:Math.floor(state.balance),casinoOwned:true,...(typeof isDevTelegramUser!=="undefined"&&isDevTelegramUser?{totalRate:ownerWalletSnapshot().rate}:{})},casino:cachedHall,revision:cachedRevision,serverNow:atlasState.serverNow,passiveEnabled:atlasPassiveEnabled,
       maintenanceEnabled:pilot,admissionsEnabled:pilot,trainingEnabled:pilot,themeEnabled:pilot};
    };
    host={read,local:false,allowTestPurchases:false,plan:false,invalidate(){invalidated=true;clearTimeout(repairWake);},
@@ -8165,7 +8176,7 @@ const officeAtlas=(()=>{
    requestAnimationFrame(()=>requestAnimationFrame(()=>{
     if(!valid())return;
     if(!ready()||!atlasAccountReady()){close();return;}
-    current.src=pilot?"./atlas-pilot/index.html?v=54-owner":"./atlas/index.html";dialog.append(current);
+    current.src=pilot?"./atlas-pilot/index.html?v=54-owner2":"./atlas/index.html";dialog.append(current);
     loadTimer=setTimeout(fail,25000);
    }));
    return true;
@@ -8273,14 +8284,14 @@ const officeHospitality=(()=>{
    f.authorityHost={property:k,language:()=>window.OfficeI18n?.getLanguage?.()??"ru",
     status:property=>valid()&&property===k?status(k):Promise.resolve({ok:false,reason:"unavailable"}),
     command:req=>(valid()||closing&&dialog===d&&req?.action?.kind==="close")&&req?.property===k?command(req):Promise.resolve({ok:false,reason:"unavailable"}),
-    confirmed(){},ready(h){if(!valid()||closing||!h)return;helper=h;clearTimeout(loadTimer);f.style.visibility="visible";loading.hidden=true;d.removeAttribute("aria-busy");f.contentWindow?.focus();},
+    liveWallet:()=>ownerWalletSnapshot(),confirmed(){},ready(h){if(!valid()||closing||!h)return;helper=h;clearTimeout(loadTimer);f.style.visibility="visible";loading.hidden=true;d.removeAttribute("aria-busy");f.contentWindow?.focus();},
     exit:()=>close()
    };
    d.addEventListener("cancel",e=>{e.preventDefault();if(dialog===d)void close()});
    token="owner-hospitality-"+crypto.randomUUID();const hs={...history.state,ownerHospitalityToken:token,ownerHospitalityClosed:false};
    if(history.state?.ownerHospitalityToken)history.replaceState(hs,"");else history.pushState(hs,"");
    d.showModal();stopThreeRenderLoop();back.focus({preventScroll:true});
-   requestAnimationFrame(()=>requestAnimationFrame(()=>{if(!valid())return;f.src="./hospitality-pilot/index.html?place="+k+"&v=1#inside";d.append(f);loadTimer=setTimeout(()=>{if(valid()&&!helper){loading.classList.add("failed");message.textContent="Не удалось подключиться. Вернись в город и попробуй снова.";d.removeAttribute("aria-busy")}},18000)}));
+   requestAnimationFrame(()=>requestAnimationFrame(()=>{if(!valid())return;f.src="./hospitality-pilot/index.html?place="+k+"&v=2#inside";d.append(f);loadTimer=setTimeout(()=>{if(valid()&&!helper){loading.classList.add("failed");message.textContent="Не удалось подключиться. Вернись в город и попробуй снова.";d.removeAttribute("aria-busy")}},18000)}));
    return true;
   }catch(err){console.warn("Owner property entry not confirmed",err);if(dialog)void close();toast("Не удалось открыть недвижимость");return false}
   finally{opening=false}
@@ -12116,12 +12127,15 @@ function renderTop(){
   const freshness=Number.isFinite(updated)?Math.max(0,Math.floor((now-updated)/3600000)):null;
   const freshLabel=leagueMode&&freshness!==null?(freshness<1?" · онлайн-снимок":" · "+(freshness<24?freshness+" ч.":Math.floor(freshness/24)+" дн.")+" назад"):"";
   const score=(Number(p.score)||0)+(cyclesMode?" IPO":leagueMode?" ELO":" ★");
+  const recentSync=Number.isFinite(updated)&&now-updated>=-10000&&now-updated<60000;
+  const online=own?cloudReady&&!document.hidden:recentSync;
+  const status='<span class="rank-online '+(online?'on':'off')+'" title="'+(online?'Недавняя синхронизация':'Нет синхронизации за последнюю минуту')+'"><i></i>'+(online?'В сети':'Не в сети')+'</span>';
   const saved=source.get(id);
   const end=own?state.endgame:saved?decodeCloudLayout(saved.layout,floorTier).endgame:null;
   const cycles=Math.min(100000,Math.max(0,Math.floor(Number(end?.ipo?.cycles)||0)));
   const inspect=own?"":'<button class="inspect" data-inspect="'+escapeHtml(id)+'">Перейти в офис игрока</button>';
   return '<div class="player"'+(podium?' data-podium="'+rank+'"':'')+' data-board-user="'+escapeHtml(id)+'">'+position+'<div class="leaderboard-player-details"><b>'+(own?"★ ":"")+escapeHtml(p.username||"Директор "+id.slice(-4))+'</b>'+
-   (!leagueMode&&!cyclesMode&&end?'<span class="cycleBadge">↻ '+cycles+' IPO</span>':'')+'<small>'+details+freshLabel+'</small>'+inspect+'</div><div class="score">'+score+'</div></div>';
+   (!leagueMode&&!cyclesMode&&end?'<span class="cycleBadge">↻ '+cycles+' IPO</span>':'')+'<small>'+details+freshLabel+'</small>'+inspect+'</div><div class="leaderboard-scoreblock"><div class="score">'+score+'</div>'+status+'</div></div>';
  }).join("")||'<div class="empty-note">'+(leagueMode?"Пока нет свежих директоров в PvP-лиге.":"Пока нет игроков.")+'</div>';
 }
 function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
