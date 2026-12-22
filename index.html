@@ -7,7 +7,7 @@
 <script src="./board-pass.js?v=style-uniform-vip"></script>
 <script src="./board-roof.js"></script>
 <meta charset="utf-8">
-<script src="./office-uk.js?v=6ba791081d06"></script>
+<script src="./office-uk.js?v=8ffb9c364c35"></script>
 <script src="./office-i18n.js?v=3"></script>
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#091321">
@@ -440,331 +440,6 @@ body.reduce-motion #page-development.active .dev-map-shell,body.reduce-motion .d
 .battle-nav-btn .ni{color:#ffd27b!important;filter:drop-shadow(0 0 7px rgba(245,174,65,.4))}
 .battle-nav-btn span:last-child{font-weight:950!important;letter-spacing:.04em}
 .battle-nav-btn:after{content:"";position:absolute;top:3px;right:calc(50% - 3px);width:5px;height:5px;border-radius:50%;background:#ffcf77;box-shadow:0 0 8px #f7b84c}
-.tower-battle-mode-screen{position:fixed;inset:0;z-index:10000;display:none;overflow:hidden;color:#eff8ff;background:#06111f;isolation:isolate;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
-.tower-battle-mode-screen.show{display:block;animation:tbScreenIn .24s ease both}
-@keyframes tbScreenIn{from{opacity:0;transform:scale(1.012)}to{opacity:1;transform:scale(1)}}
-.tb-mode-glow{position:absolute;pointer-events:none;border-radius:50%;filter:blur(70px);opacity:.2;z-index:-1}
-.tb-mode-glow-one{width:55vw;height:55vw;left:-24vw;top:14vh;background:#147b91}
-.tb-mode-glow-two{width:65vw;height:65vw;right:-30vw;bottom:2vh;background:#a45c22;opacity:.13}
-.tb-mode-grid{position:absolute;inset:0;z-index:-1;pointer-events:none;opacity:.2;background-image:linear-gradient(rgba(107,177,200,.055) 1px,transparent 1px),linear-gradient(90deg,rgba(107,177,200,.055) 1px,transparent 1px);background-size:35px 35px;mask-image:linear-gradient(to bottom,black,transparent 80%)}
-.tb-mode-shell{position:relative;width:min(100%,760px);height:100%;margin:0 auto;display:flex;flex-direction:column;overflow:hidden}
-.tb-mode-header{flex:0 0 auto;min-height:60px;padding:8px 14px;display:grid;grid-template-columns:42px minmax(0,1fr) auto;align-items:center;gap:10px;border-bottom:1px solid rgba(120,176,197,.16);background:rgba(5,15,28,.62);backdrop-filter:blur(16px)}
-.tb-icon-button{width:39px;height:39px;border:1px solid rgba(151,192,209,.2);border-radius:12px;background:rgba(255,255,255,.045);color:#eaf8ff;display:grid;place-items:center}
-.tb-icon-button svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
-.tb-mode-brand small{display:block;font-size:8px;font-weight:900;letter-spacing:.18em;color:#82a8bb}
-.tb-mode-brand strong{display:block;margin-top:3px;font-size:12px;letter-spacing:.055em}
-.tb-season-chip{display:flex;align-items:center;gap:5px;padding:7px 9px;border-radius:9px;border:1px solid rgba(236,183,91,.25);background:rgba(165,108,27,.12)}
-.tb-season-chip small{font-size:7px;letter-spacing:.1em;color:#d9b678;font-weight:900}.tb-season-chip b{font-size:13px;color:#ffe0a2}
-.tb-battle-view{display:none;flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:13px 15px 20px;scrollbar-width:none}
-.tb-battle-view::-webkit-scrollbar{display:none}.tb-battle-view.active{display:block;animation:tbViewIn .25s ease both}
-@keyframes tbViewIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
-.tb-lobby-hero{padding:9px 3px 4px}
-.tb-eyebrow{display:flex;align-items:center;gap:7px;color:#8ab9c9;font-size:8px;font-weight:950;letter-spacing:.19em}
-.tb-eyebrow i{width:6px;height:6px;border-radius:50%;background:#63e2ca;box-shadow:0 0 9px #57ddc6}
-.tb-lobby-hero h1{margin:11px 0 7px;font-size:clamp(31px,8.5vw,47px);line-height:.96;font-weight:1000;letter-spacing:-.055em}
-.tb-lobby-hero h1 span{color:#f3be6c;text-shadow:0 0 26px rgba(224,160,79,.16)}
-.tb-lobby-hero p{max-width:470px;margin:0;color:#9eb8c9;font-size:11px;line-height:1.48}
-.tb-showcase{position:relative;height:clamp(180px,29vh,235px);min-height:180px;margin:14px 0 11px;overflow:hidden;border:1px solid rgba(113,181,203,.18);border-radius:19px;background:linear-gradient(180deg,#0c2639 0%,#12364b 58%,#081725 100%);box-shadow:inset 0 0 38px rgba(49,145,171,.12),0 16px 36px rgba(0,0,0,.24)}
-.tb-showcase-skyline{position:absolute;inset:0;background:linear-gradient(180deg,transparent 60%,rgba(3,12,23,.9)),repeating-linear-gradient(90deg,transparent 0 9%,rgba(92,157,175,.07) 9.2% 9.6%,transparent 10% 18%);opacity:.65}
-.tb-showcase:before{content:"";position:absolute;width:60%;height:100%;left:20%;top:0;background:radial-gradient(ellipse at 50% 70%,rgba(70,206,196,.16),transparent 68%)}
-.tb-showcase-ground{position:absolute;left:0;right:0;bottom:0;height:22%;background:linear-gradient(180deg,rgba(8,28,39,.2),#07121f);border-top:1px solid rgba(113,192,203,.15)}
-.tb-showcase-tower{position:absolute;bottom:16%;width:24%;height:66%;border:1px solid currentColor;clip-path:polygon(15% 5%,85% 5%,100% 100%,0 100%);background:repeating-linear-gradient(180deg,rgba(142,227,233,.15) 0 1px,transparent 1px 14px),linear-gradient(90deg,rgba(13,69,86,.88),rgba(24,111,125,.78),rgba(9,43,61,.96));box-shadow:0 0 22px currentColor;color:#53d9ce}
-.tb-showcase-player{left:15%;height:64%;transform:skewY(-1deg)}
-.tb-showcase-rival{right:15%;height:58%;color:#e58aa0;background:repeating-linear-gradient(180deg,rgba(255,198,204,.14) 0 1px,transparent 1px 13px),linear-gradient(90deg,rgba(83,41,62,.94),rgba(145,62,82,.78),rgba(52,30,49,.97))}
-.tb-showcase-spire{position:absolute;left:50%;top:-21px;width:2px;height:23px;background:currentColor;box-shadow:0 0 8px currentColor}
-.tb-showcase-spire:after{content:"";position:absolute;width:6px;height:6px;left:-2px;top:-3px;border-radius:50%;background:currentColor;box-shadow:0 0 12px currentColor}
-.tb-showcase-roof{position:absolute;left:-3%;right:-3%;top:5%;height:5px;background:currentColor;box-shadow:0 0 11px currentColor}
-.tb-showcase-windows{position:absolute;inset:15% 12% 9%;background:repeating-linear-gradient(90deg,rgba(126,242,237,.7) 0 2px,transparent 2px 8px),repeating-linear-gradient(180deg,rgba(126,242,237,.22) 0 2px,transparent 2px 12px);opacity:.66}
-.tb-showcase-rival .tb-showcase-windows{background:repeating-linear-gradient(90deg,rgba(255,172,189,.74) 0 2px,transparent 2px 8px),repeating-linear-gradient(180deg,rgba(255,172,189,.2) 0 2px,transparent 2px 12px)}
-.tb-showcase-tower small{position:absolute;bottom:-22px;left:50%;transform:translateX(-50%);white-space:nowrap;font-size:7px;font-weight:950;letter-spacing:.12em;color:#a6eae3}
-.tb-showcase-rival small{color:#f4b0bf}
-.tb-vs-mark{position:absolute;z-index:2;left:50%;top:48%;transform:translate(-50%,-50%);width:38px;height:38px;display:grid;place-items:center;border:1px solid rgba(255,218,162,.46);border-radius:50%;background:rgba(7,20,32,.88);color:#ffe0a3;font-size:11px;font-weight:1000;box-shadow:0 0 24px rgba(247,174,89,.2)}
-.tb-showcase-power{position:absolute;z-index:3;left:50%;bottom:8px;transform:translateX(-50%);display:flex;align-items:center;gap:7px;white-space:nowrap;padding:5px 9px;border-radius:8px;background:rgba(5,16,28,.85);border:1px solid rgba(116,190,205,.18)}
-.tb-showcase-power span{font-size:7px;color:#94afc0;letter-spacing:.11em;font-weight:900}.tb-showcase-power b{font-size:10px;color:#ffe0a3}
-.tb-director-card{display:flex;align-items:center;gap:10px;padding:10px 11px;border:1px solid rgba(116,178,198,.17);border-radius:14px;background:linear-gradient(110deg,rgba(28,66,85,.48),rgba(13,31,48,.65))}
-.tb-director-avatar{width:37px;height:37px;display:grid;place-items:center;border-radius:12px;background:linear-gradient(145deg,#9b6829,#573a1c);color:#ffe5af;font-size:21px;box-shadow:inset 0 1px rgba(255,255,255,.15)}
-.tb-director-copy{flex:1;min-width:0}.tb-director-copy small{display:block;font-size:7px;color:#87a9bc;letter-spacing:.13em;font-weight:900}.tb-director-copy b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-top:3px;font-size:12px}.tb-director-copy span{display:block;margin-top:3px;font-size:8px;color:#b9c9d6}
-.tb-director-tag{display:flex;align-items:center;gap:5px;font-size:7px;letter-spacing:.12em;font-weight:950;color:#8de5c6}.tb-director-tag i{width:6px;height:6px;border-radius:50%;background:#63dbae;box-shadow:0 0 8px #63dbae}
-.tb-lobby-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:9px 0}
-.tb-lobby-stats>div{padding:8px 5px;text-align:center;border:1px solid rgba(116,173,195,.13);border-radius:11px;background:rgba(255,255,255,.035)}
-.tb-lobby-stats small{display:block;color:#86a6b8;font-size:7px;letter-spacing:.08em;font-weight:900}.tb-lobby-stats b{display:block;margin-top:4px;font-size:15px;color:#e8f4fa;font-variant-numeric:tabular-nums}
-.tb-primary-button{width:100%;min-height:60px;display:flex;align-items:center;gap:11px;padding:10px 13px;border:1px solid rgba(255,220,165,.68);border-radius:15px;background:linear-gradient(110deg,#c98935,#e2ad58 52%,#a76a2a);color:#241706;text-align:left;box-shadow:0 8px 27px rgba(177,111,38,.22),inset 0 1px rgba(255,255,255,.42);transition:transform .16s ease,filter .16s ease}
-.tb-primary-button:active{transform:scale(.985);filter:brightness(.96)}
-.tb-button-icon{width:37px;height:37px;flex:0 0 37px;display:grid;place-items:center;border-radius:11px;background:rgba(67,40,12,.14);font-size:21px}
-.tb-primary-button>span:nth-child(2){flex:1;min-width:0}.tb-primary-button b{display:block;font-size:12px;letter-spacing:.09em;font-weight:1000}.tb-primary-button small{display:block;margin-top:4px;font-size:7px;letter-spacing:.075em;font-weight:900;opacity:.7}
-.tb-primary-button>svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-.tb-lobby-footnote{margin-top:9px;text-align:center;color:#7899ab;font-size:8px}.tb-lobby-footnote span{color:#69ddbc;margin-right:4px}
-.tb-search-screen{height:100%;min-height:430px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:12px 4px 36px}
-.tb-search-emblem{position:relative;width:115px;height:115px;margin:0 auto 22px;border:1px solid rgba(112,201,212,.23);border-radius:50%;display:grid;place-items:center;background:radial-gradient(circle,rgba(38,136,157,.17),rgba(5,18,31,.1) 65%);box-shadow:0 0 45px rgba(41,166,178,.12)}
-.tb-search-emblem span{position:absolute;inset:9px;border:1px dashed rgba(126,212,218,.35);border-radius:50%;animation:tbSpin 8s linear infinite}
-.tb-search-emblem span:nth-child(2){inset:-4px;border-style:solid;border-color:rgba(237,182,98,.38);border-left-color:transparent;border-bottom-color:transparent;animation-duration:3.2s}
-.tb-search-emblem span:nth-child(3){inset:22px;border-color:rgba(255,255,255,.13);animation-direction:reverse;animation-duration:5.5s}
-.tb-search-emblem b{font-size:25px;color:#f4c578;text-shadow:0 0 20px rgba(244,197,120,.35)}
-@keyframes tbSpin{to{transform:rotate(360deg)}}
-.tb-search-screen h2{margin:10px 0 9px;font-size:clamp(30px,8vw,42px);line-height:.98;font-weight:1000;letter-spacing:-.04em}
-.tb-search-screen h2 span{color:#f3bf72}.tb-search-screen p{min-height:18px;margin:0 0 20px;color:#91acbd;font-size:10px}
-.tb-search-progress{width:min(310px,82%);height:5px;overflow:hidden;border-radius:9px;background:rgba(129,174,190,.16)}
-.tb-search-progress i{display:block;width:35%;height:100%;border-radius:9px;background:linear-gradient(90deg,#4bd7d1,#edbb69);box-shadow:0 0 12px rgba(83,216,205,.46);animation:tbSearchSweep 1.25s ease-in-out infinite}
-@keyframes tbSearchSweep{0%{transform:translateX(-120%)}100%{transform:translateX(390%)}}
-.tb-search-vs{width:100%;display:flex;align-items:center;justify-content:space-between;gap:10px;margin:30px 0 24px;padding:14px 12px;border:1px solid rgba(111,173,194,.16);border-radius:14px;background:rgba(255,255,255,.035)}
-.tb-search-vs>div{min-width:0;text-align:left}.tb-search-vs>div:last-child{text-align:right}.tb-search-vs>span{font-size:11px;color:#f4c478;font-weight:1000}
-.tb-search-vs b{display:block;max-width:125px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:9px;color:#dff0f6}.tb-search-vs small{display:block;margin-top:5px;font-size:7px;color:#89a9ba}
-.tb-ghost-button{min-height:42px;padding:10px 18px;border:1px solid rgba(131,177,197,.22);border-radius:12px;background:rgba(255,255,255,.035);color:#a7c0cf;font-size:8px;font-weight:950;letter-spacing:.1em}
-.tb-live-header{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:1px 0 9px}
-.tb-live-header small{display:block;font-size:7px;letter-spacing:.13em;color:#82a7b9;font-weight:900}.tb-live-header b{display:block;margin-top:3px;font-size:12px}
-.tb-live-indicator{display:flex;align-items:center;gap:5px;padding:6px 8px;border:1px solid rgba(80,224,182,.22);border-radius:8px;background:rgba(28,136,106,.1);font-size:7px;letter-spacing:.1em;font-weight:950;color:#80e7bf}.tb-live-indicator i{width:6px;height:6px;border-radius:50%;background:#65e8b8;box-shadow:0 0 8px #65e8b8}
-.tb-scoreboard{display:grid;grid-template-columns:minmax(0,1fr) 75px minmax(0,1fr);align-items:center;gap:7px;padding:9px 10px;margin-bottom:8px;border:1px solid rgba(110,174,194,.17);border-radius:13px;background:rgba(255,255,255,.035)}
-.tb-score-side{text-align:center;min-width:0}.tb-score-side small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:7px;letter-spacing:.08em;font-weight:950}.tb-score-side b{display:block;margin-top:2px;font-size:22px;font-variant-numeric:tabular-nums}.tb-score-side.player{color:#83e5dc}.tb-score-side.rival{color:#f3a5b4}
-.tb-score-mid{text-align:center}.tb-score-mid span{font-size:6px;color:#82a0b2;letter-spacing:.12em;font-weight:950}.tb-score-mid>b{display:block;margin-top:2px;font-size:10px;color:#ffe0a2}
-.tb-round-dots{display:flex;justify-content:center;gap:4px;margin-top:5px}.tb-round-dots i{width:5px;height:5px;border-radius:50%;background:#42576a}.tb-round-dots i.active{background:#e8bc73;box-shadow:0 0 7px #e8bc73}
-.tb-arena-stage{position:relative;height:clamp(245px,37vh,345px);min-height:240px;overflow:hidden;border:1px solid rgba(106,190,207,.24);border-radius:17px;background:#0a1c2b;box-shadow:inset 0 0 35px rgba(48,143,166,.12),0 10px 30px rgba(0,0,0,.22)}
-.tb-arena-stage canvas{display:block;width:100%;height:100%}
-.tb-arena-topline{position:absolute;top:8px;left:9px;right:9px;display:flex;justify-content:space-between;align-items:center;gap:6px;pointer-events:none}
-.tb-arena-topline span{padding:5px 7px;border-radius:7px;background:rgba(3,15,26,.76);font-size:7px;font-weight:950;letter-spacing:.08em;color:#9beadd}
-.tb-arena-topline span:last-child{max-width:70%;color:#f4d294;text-align:right;font-size:6px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.tb-arena-names{position:absolute;top:36px;left:8px;right:8px;display:flex;justify-content:space-between;gap:8px;pointer-events:none}
-.tb-arena-names span{max-width:46%;padding:4px 6px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;border-radius:6px;background:rgba(4,17,28,.74);font-size:7px;font-weight:950}
-.tb-arena-names span:first-child{color:#8ce8de}.tb-arena-names span:last-child{color:#ffb1c1;text-align:right}
-.tb-arena-status{position:absolute;bottom:8px;left:9px;right:9px;padding:7px 9px;border:1px solid rgba(133,194,209,.15);border-radius:8px;background:rgba(4,16,27,.82);font-size:7px;font-weight:950;letter-spacing:.055em;text-align:center;color:#e5f5f8;pointer-events:none}
-.tb-round-feed{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:9px 0}
-.tb-round-card{display:flex;align-items:center;gap:7px;min-width:0;padding:8px 6px;border:1px solid rgba(112,171,192,.13);border-radius:10px;background:rgba(255,255,255,.028)}
-.tb-round-card>span{font-size:9px;font-weight:1000;color:#a0bdcc}.tb-round-card>div{min-width:0;flex:1}.tb-round-card b{display:block;font-size:7px;color:#b8cbd7}.tb-round-card small{display:block;margin-top:3px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:6px;color:#7898aa}.tb-round-card>i{width:5px;height:5px;border-radius:50%;background:#344a5d}
-.tb-round-card.active{border-color:rgba(237,186,105,.42);background:rgba(135,91,31,.12)}.tb-round-card.active>i{background:#f4c174;box-shadow:0 0 8px #f4c174}.tb-round-card.done>i{background:#65dcb6}.tb-round-card.won small{color:#82e0bd}.tb-round-card.lost small{color:#f0a2b1}
-.tb-battle-bottom{display:flex;justify-content:space-between;gap:8px;padding:6px 2px;color:#7694a7;font-size:6px;font-weight:900;letter-spacing:.1em}.tb-battle-bottom b{color:#d2af72}
-.tb-result-screen{max-width:480px;margin:0 auto;padding:10px 0 25px;text-align:center}
-.tb-result-sparks{margin:5px 0 11px;color:#f2c477;font-size:18px;text-shadow:0 0 18px rgba(242,196,119,.4)}
-.tb-result-kicker{font-size:8px;letter-spacing:.22em;font-weight:950;color:#8cb0c0}
-.tb-result-seal{width:66px;height:66px;margin:17px auto 10px;display:grid;place-items:center;border:1px solid rgba(238,193,111,.45);border-radius:22px;background:linear-gradient(145deg,rgba(160,105,39,.45),rgba(67,43,24,.65));box-shadow:0 0 38px rgba(230,177,92,.14);color:#ffdda0;font-size:32px}
-.tb-result-screen h2{margin:9px 0 5px;font-size:clamp(30px,9vw,42px);font-weight:1000;letter-spacing:-.04em;color:#91eccd}
-.tb-result-screen.loss h2{color:#f2a0ad}
-.tb-result-screen p{margin:0 0 17px;color:#99b2c1;font-size:10px}
-.tb-result-score{display:grid;grid-template-columns:1fr 24px 1fr;align-items:center;gap:6px;padding:13px 8px;border:1px solid rgba(120,177,197,.16);border-radius:14px;background:rgba(255,255,255,.035)}
-.tb-result-score>div{min-width:0}.tb-result-score small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:7px;font-weight:950;color:#9ab4c3}.tb-result-score b{display:block;margin-top:4px;font-size:27px;font-variant-numeric:tabular-nums;color:#e9f4f8}.tb-result-score>span{font-weight:900;color:#efc578}
-.tb-result-rewards{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin:10px 0}
-.tb-reward-chip{padding:7px 9px;border:1px solid rgba(238,189,111,.22);border-radius:9px;background:rgba(161,111,37,.1);font-size:8px;color:#f5d69c;font-weight:900}
-.tb-result-rounds{display:grid;gap:5px;margin:11px 0 15px;text-align:left}
-.tb-result-round{display:flex;justify-content:space-between;gap:8px;padding:8px 9px;border:1px solid rgba(115,170,192,.13);border-radius:9px;background:rgba(255,255,255,.03);font-size:8px;color:#a6c0cd}
-.tb-result-round b{color:#e5c486;white-space:nowrap}.tb-result-round small{display:block;margin-top:3px;color:#809dae;font-size:7px;line-height:1.4}
-#tbBattleReturn{width:100%;margin-top:7px}
-@media(min-width:650px){.tb-battle-view{padding-left:28px;padding-right:28px}.tb-showcase{height:245px}.tb-lobby-hero{padding-top:18px}}
-@media(max-height:700px){.tb-mode-header{min-height:52px}.tb-lobby-hero h1{font-size:31px}.tb-showcase{height:172px;min-height:165px;margin:9px 0}.tb-lobby-hero p{font-size:10px}.tb-director-card{padding:7px}.tb-lobby-stats{margin:6px 0}.tb-primary-button{min-height:53px}.tb-search-screen{min-height:380px}.tb-arena-stage{height:clamp(215px,34vh,270px);min-height:210px}}
-@media(prefers-reduced-motion:reduce){.tower-battle-mode-screen.show,.tb-battle-view.active,.tb-search-emblem span,.tb-search-progress i{animation:none!important}.tb-primary-button{transition:none!important}}
-</style>
-<style id="tower-battle-strategic-overhaul">
-.tb-league-entry{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:9px 0;padding:10px 11px;border:1px solid rgba(238,190,115,.22);border-radius:13px;background:linear-gradient(110deg,rgba(115,79,34,.19),rgba(17,38,53,.62))}
-.tb-league-entry>div{min-width:0}.tb-league-entry small,.tb-league-entry b{display:block}.tb-league-entry small{font-size:7px;letter-spacing:.13em;color:#9eb3bd;font-weight:900}.tb-league-entry b{margin-top:4px;font-size:9px;color:#e8d2a7;letter-spacing:.03em}
-.tb-league-entry button{flex:0 0 auto;padding:8px 10px;border:1px solid rgba(100,224,184,.35);border-radius:9px;background:rgba(31,130,100,.18);color:#92e9c7;font-size:8px;font-weight:950;letter-spacing:.04em}
-.tb-league-entry.joined{border-color:rgba(85,221,178,.3);background:linear-gradient(110deg,rgba(28,114,89,.2),rgba(17,38,53,.62))}.tb-league-entry.joined b{color:#8fe5c4}
-.tb-league-progress{padding:9px 10px;margin-bottom:9px;border:1px solid rgba(119,176,197,.16);border-radius:12px;background:rgba(255,255,255,.028)}
-.tb-league-progress-head{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:7px}.tb-league-progress-head b{font-size:9px;letter-spacing:.1em;color:#f0cb8b}.tb-league-progress-head span{font-size:7px;color:#82a2b3;text-align:right}
-.tb-league-track{height:5px;border-radius:8px;background:rgba(134,169,186,.14);overflow:hidden}.tb-league-track i{display:block;width:0;height:100%;border-radius:8px;background:linear-gradient(90deg,#4fd8cb,#edbd76);box-shadow:0 0 10px rgba(94,220,205,.36);transition:width .25s ease}
-.tb-loadout-panel{padding:10px;margin:9px 0;border:1px solid rgba(116,179,198,.17);border-radius:14px;background:linear-gradient(145deg,rgba(19,43,61,.68),rgba(9,24,39,.7))}
-.tb-loadout-title{display:flex;justify-content:space-between;align-items:center;gap:7px;margin-bottom:9px}.tb-loadout-title b{font-size:9px;letter-spacing:.12em;color:#e6c58e}.tb-loadout-title span{font-size:6px;letter-spacing:.09em;color:#809eaf;text-align:right}
-.tb-loadout-group+.tb-loadout-group{margin-top:9px;padding-top:9px;border-top:1px solid rgba(125,170,188,.11)}
-.tb-loadout-label{display:flex;align-items:center;gap:8px;margin-bottom:6px}.tb-loadout-label b{min-width:52px;font-size:8px;letter-spacing:.11em;color:#9dded9}.tb-loadout-label small{font-size:7px;color:#7f9baa}
-.tb-tactic-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
-.tb-tactic-option{min-width:0;min-height:43px;padding:6px 3px;border:1px solid rgba(123,167,189,.15);border-radius:9px;background:rgba(255,255,255,.035);color:#9db6c3;text-align:center;transition:border-color .15s,background .15s,transform .15s}
-.tb-tactic-option b,.tb-tactic-option small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.tb-tactic-option b{font-size:7px;font-weight:950}.tb-tactic-option small{margin-top:4px;font-size:6px;color:#718d9e}
-.tb-tactic-option.selected{border-color:rgba(91,220,205,.65);background:linear-gradient(150deg,rgba(35,135,137,.24),rgba(34,75,92,.3));color:#a5fff0;box-shadow:inset 0 0 0 1px rgba(91,220,205,.11),0 0 12px rgba(68,192,185,.08)}.tb-tactic-option.selected small{color:#8ac8c7}
-.tb-primary-button:disabled{opacity:.42;filter:grayscale(.4);cursor:not-allowed;box-shadow:none}
-.tb-practice-button{width:100%;display:flex;align-items:center;gap:9px;margin-top:7px;padding:10px 12px;border:1px solid rgba(110,166,191,.2);border-radius:12px;background:rgba(255,255,255,.035);color:#c1d4df;text-align:left}
-.tb-practice-button>span{font-size:18px;color:#8fced0}.tb-practice-button b{font-size:9px;letter-spacing:.08em}.tb-practice-button small{margin-left:auto;font-size:7px;color:#819aaa}
-.tb-history-panel{margin:11px 0 2px;padding:10px;border:1px solid rgba(115,172,194,.13);border-radius:13px;background:rgba(255,255,255,.022)}
-.tb-history-head{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:7px}.tb-history-head b{font-size:8px;letter-spacing:.12em;color:#b8cbd5}.tb-history-head span{font-size:7px;color:#7995a6}
-.tb-history-row{display:grid;grid-template-columns:25px minmax(0,1fr) auto;align-items:center;gap:8px;padding:7px 1px;border-top:1px solid rgba(122,164,183,.1)}
-.tb-history-result{width:23px;height:23px;display:grid;place-items:center;border-radius:7px;font-size:10px;font-weight:1000}
-.tb-history-row.won .tb-history-result{background:rgba(44,168,122,.16);color:#83e3bd}.tb-history-row.lost .tb-history-result{background:rgba(193,83,104,.14);color:#f0a2b3}
-.tb-history-copy{min-width:0}.tb-history-copy b,.tb-history-copy small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.tb-history-copy b{font-size:8px;color:#c5d6df}.tb-history-copy small{margin-top:3px;font-size:6px;color:#7994a5}
-.tb-history-value{text-align:right;font-size:7px;font-weight:950;color:#d9bd8b;white-space:nowrap}.tb-history-empty{padding:8px 0;color:#7892a2;font-size:8px;text-align:center}
-.tb-result-analysis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin:9px 0}
-.tb-result-analysis>div{padding:8px 9px;border:1px solid rgba(117,176,196,.15);border-radius:10px;background:rgba(255,255,255,.03);text-align:left}
-.tb-result-analysis b,.tb-result-analysis small{display:block}.tb-result-analysis b{font-size:8px;color:#e6c58e}.tb-result-analysis small{margin-top:4px;font-size:7px;line-height:1.4;color:#8aa7b6}
-.tb-round-card.done{background:rgba(255,255,255,.04)}.tb-round-card.done>i{background:#75dcb7}.tb-round-card.lost>i{background:#e890a4}.tb-round-dots i.won{background:#6ee0b6}.tb-round-dots i.lost{background:#e890a4}
-@media(max-width:370px){.tb-tactic-grid{gap:3px}.tb-tactic-option{padding:6px 2px}.tb-tactic-option b{font-size:6px}.tb-tactic-option small{font-size:5px}.tb-practice-button small{max-width:105px;line-height:1.2;text-align:right}}
-@media(prefers-reduced-motion:reduce){.tb-league-track i,.tb-tactic-option{transition:none!important}}
-</style>
-<style id="tower-battle-live-duel">
-.tb-live-match-top{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:1px 0 9px}
-.tb-live-match-top small,.tb-live-match-top b{display:block}.tb-live-match-top small{font-size:7px;letter-spacing:.13em;color:#7db6c0;font-weight:950}.tb-live-match-top b{margin-top:4px;font-size:12px}
-.tb-live-arena{position:relative;display:grid;grid-template-columns:minmax(0,1fr) 35px minmax(0,1fr);align-items:end;gap:5px;min-height:220px;padding:20px 10px 43px;overflow:hidden;border:1px solid rgba(111,185,201,.23);border-radius:17px;background:radial-gradient(ellipse at 50% 65%,rgba(62,157,167,.18),transparent 65%),linear-gradient(180deg,#0c2638,#091824 77%,#050d17);box-shadow:inset 0 0 34px rgba(49,145,171,.13),0 10px 26px rgba(0,0,0,.2)}
-.tb-live-arena:before{content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent 49.7%,rgba(112,174,192,.12) 50%,transparent 50.3%),repeating-linear-gradient(0deg,transparent 0 27px,rgba(132,182,193,.045) 28px)}
-.tb-live-tower{position:relative;z-index:1;display:flex;flex-direction:column;align-items:center;gap:7px;min-width:0}
-.tb-live-tower>span{font-size:6px;letter-spacing:.1em;font-weight:950;color:#8ee5dd;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
-.tb-live-tower.rival>span{color:#f3a5b4}
-.tb-live-tower-shape{position:relative;width:min(100%,94px);height:115px;display:flex;align-items:flex-end;justify-content:space-evenly;gap:3px;padding:10px 7px 7px;border:1px solid rgba(104,224,215,.46);border-bottom:0;clip-path:polygon(13% 8%,87% 8%,100% 100%,0 100%);background:repeating-linear-gradient(180deg,rgba(106,226,217,.12) 0 1px,transparent 1px 18px),linear-gradient(90deg,#103247,#1e6271 50%,#102d40);box-shadow:0 0 23px rgba(58,207,197,.15)}
-.tb-live-tower.rival .tb-live-tower-shape{border-color:rgba(255,135,160,.46);background:repeating-linear-gradient(180deg,rgba(255,170,186,.14) 0 1px,transparent 1px 18px),linear-gradient(90deg,#3b2038,#824254 50%,#301b32);box-shadow:0 0 23px rgba(223,95,127,.13)}
-.tb-live-tower-shape:before{content:"";position:absolute;top:-8px;left:50%;width:2px;height:17px;background:currentColor;box-shadow:0 0 9px currentColor;color:#83fff0}
-.tb-live-tower.rival .tb-live-tower-shape:before{color:#ffb5c5}
-.tb-live-tower-shape i{display:block;width:13%;height:78%;border-radius:2px 2px 0 0;background:linear-gradient(180deg,rgba(160,255,242,.85),rgba(67,205,202,.13));box-shadow:0 0 8px rgba(94,235,222,.32)}
-.tb-live-tower.rival .tb-live-tower-shape i{background:linear-gradient(180deg,rgba(255,192,207,.85),rgba(226,99,135,.13));box-shadow:0 0 8px rgba(226,99,135,.32)}
-.tb-live-tower>b{font-size:7px;letter-spacing:.08em;color:#b9e8e5}
-.tb-live-tower.rival>b{color:#f4c1cc}
-.tb-live-vs{position:relative;z-index:2;align-self:center;display:grid;place-items:center;width:34px;height:34px;border:1px solid rgba(241,194,119,.44);border-radius:50%;background:#101f2c;color:#f5cf8b;font-size:9px;font-weight:1000;box-shadow:0 0 19px rgba(241,194,119,.14)}
-.tb-live-arena-footer{position:absolute;left:9px;right:9px;bottom:8px;display:flex;align-items:center;justify-content:center;gap:6px;padding:7px;border:1px solid rgba(122,190,205,.14);border-radius:8px;background:rgba(3,14,24,.82);font-size:7px;font-weight:950;letter-spacing:.06em;color:#c5dbe2}
-.tb-live-arena-footer i{width:5px;height:5px;border-radius:50%;background:#70e1bd;box-shadow:0 0 8px #70e1bd}
-.tb-live-round-feed{display:grid;gap:5px;margin:9px 0}
-.tb-live-round-row{display:grid;grid-template-columns:27px minmax(0,1fr) auto;align-items:center;gap:8px;padding:8px 9px;border:1px solid rgba(116,173,195,.14);border-radius:10px;background:rgba(255,255,255,.025)}
-.tb-live-round-row>span{font-size:9px;font-weight:1000;color:#9eb9c7}.tb-live-round-row b,.tb-live-round-row small{display:block}.tb-live-round-row b{font-size:8px;color:#d9e8ed}.tb-live-round-row small{margin-top:3px;font-size:7px;line-height:1.35;color:#809eae}.tb-live-round-row strong{font-size:8px;color:#e8c88e}
-.tb-live-round-row.won{border-color:rgba(82,218,170,.28)}.tb-live-round-row.won>span{color:#83e5bd}.tb-live-round-row.lost{border-color:rgba(222,119,145,.25)}.tb-live-round-row.lost>span{color:#ef9eaf}
-.tb-live-action-panel{padding:10px;margin-top:8px;border:1px solid rgba(112,190,198,.2);border-radius:14px;background:linear-gradient(145deg,rgba(18,47,63,.75),rgba(7,22,36,.82))}
-.tb-live-action-panel .tb-loadout-title{margin-bottom:6px}.tb-live-submit{margin-top:11px;min-height:54px}.tb-live-submit:disabled{opacity:.45}
-.tb-live-waiting{margin-top:9px;padding:17px 13px;border:1px solid rgba(104,197,196,.24);border-radius:13px;background:rgba(30,99,105,.12);text-align:center}
-.tb-live-waiting[hidden]{display:none}
-.tb-live-wait-pulse{width:33px;height:33px;margin:0 auto 9px;border:2px solid rgba(107,225,211,.23);border-top-color:#7eead9;border-radius:50%;animation:tbSpin .9s linear infinite}
-.tb-live-waiting b,.tb-live-waiting span{display:block}.tb-live-waiting b{font-size:9px;letter-spacing:.1em;color:#a6f1e4}.tb-live-waiting span{margin-top:5px;font-size:8px;line-height:1.5;color:#8eabb9}
-.tb-live-safety-note{margin-top:9px;color:#6d8d9f;font-size:7px;line-height:1.45;text-align:center}
-@media(max-width:370px){.tb-live-arena{min-height:202px;padding-left:6px;padding-right:6px}.tb-live-tower-shape{height:102px;width:min(100%,84px)}.tb-live-vs{width:29px;height:29px;font-size:8px}.tb-live-round-row{padding:7px 6px}}
-@media(prefers-reduced-motion:reduce){.tb-live-wait-pulse{animation:none}}
-</style>
-<style id="tower-battle-live-three-style">
-#towerBattleMode .tb-live-arena{display:block;position:relative;height:clamp(270px,39vh,370px);min-height:270px;padding:0;overflow:hidden;border:1px solid rgba(111,185,201,.34);border-radius:17px;background:#071626;isolation:isolate}
-#towerBattleMode .tb-live-arena:before{display:none}
-#tbLiveArena canvas{position:absolute;inset:0;display:block;width:100%;height:100%;touch-action:pan-y}
-#tbLiveArena .tb-live-arena-topline{position:absolute;z-index:2;top:8px;left:9px;right:9px;display:flex;justify-content:space-between;align-items:center;gap:8px;pointer-events:none}
-#tbLiveArena .tb-live-arena-topline span{max-width:42%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:5px 7px;border-radius:7px;background:rgba(3,15,26,.76);font-size:7px;font-weight:950;letter-spacing:.07em;color:#9beadd}
-#tbLiveArena .tb-live-arena-topline span:last-child{color:#ffb1c1;text-align:right}
-#tbLiveArena .tb-live-arena-topline b{font-size:10px;letter-spacing:.2em;color:#f1d59d;text-shadow:0 0 14px #f1d59d}
-#tbLiveArena .tb-live-arena-powerline{position:absolute;z-index:2;top:39px;left:9px;right:9px;display:flex;justify-content:space-between;gap:8px;pointer-events:none}
-#tbLiveArena .tb-live-arena-powerline span{padding:4px 6px;border-radius:6px;background:rgba(3,15,26,.7);font-size:7px;font-weight:900;color:#b9d1df}
-#tbLiveArena .tb-live-arena-footer{z-index:2;pointer-events:none}
-</style>
-<style id="tower-battle-fullscreen-hud">
-/* Full-screen combat stage */
-#towerBattleMode.combat-open .tb-mode-header{display:none!important}
-#towerBattleMode.combat-open .tb-mode-shell{width:100%;max-width:none;height:100%;height:100dvh}
-#towerBattleMode.combat-open .tb-battle-view.active{display:flex;flex-direction:column;gap:8px;padding:8px 10px max(14px,env(safe-area-inset-bottom));min-height:0}
-#towerBattleMode.combat-open .tb-battle-view[data-battle-view="battle"]{overflow:hidden}
-#towerBattleMode.combat-open .tb-battle-view[data-battle-view="live"]{overflow-y:auto;overscroll-behavior:contain}
-#towerBattleMode.combat-open .tb-scoreboard{flex:0 0 auto;margin:0;padding:8px 10px}
-#towerBattleMode.combat-open .tb-battle-view[data-battle-view="battle"] .tb-arena-stage{flex:1 1 auto;width:100%;height:auto;min-height:45vh;max-height:none;margin:0;border-radius:15px}
-#towerBattleMode.combat-open .tb-battle-view[data-battle-view="battle"] .tb-round-feed{flex:0 0 auto;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;margin:0}
-#towerBattleMode.combat-open .tb-battle-view[data-battle-view="battle"] .tb-round-card{min-width:0;padding:7px 6px;gap:5px}
-#towerBattleMode.combat-open .tb-battle-view[data-battle-view="battle"] .tb-round-card small{font-size:6px;line-height:1.25}
-#towerBattleMode.combat-open .tb-battle-bottom{display:none}
-#towerBattleMode.combat-open .tb-live-match-top{flex:0 0 auto;margin:0}
-#towerBattleMode.combat-open .tb-live-arena{height:clamp(290px,45vh,480px);min-height:290px;flex:0 0 auto;margin:0}
-#towerBattleMode.combat-open .tb-live-round-feed{margin:0;flex:0 0 auto}
-#towerBattleMode.combat-open .tb-live-action-panel{flex:0 0 auto;margin:0}
-#towerBattleMode.combat-open .tb-live-safety-note{margin-top:0}
-#towerBattleMode.combat-open .tb-battle-view[data-battle-view="battle"] .tb-arena-topline{top:8px}
-.tb-hp-hud{position:absolute;z-index:4;top:61px;left:9px;right:9px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;pointer-events:none}
-.tb-hp-side{min-width:0;padding:7px 8px 8px;border:1px solid rgba(133,188,207,.23);border-radius:9px;background:linear-gradient(145deg,rgba(5,18,30,.88),rgba(7,22,34,.74));box-shadow:0 5px 16px rgba(0,0,0,.2);backdrop-filter:blur(8px)}
-.tb-hp-heading{display:flex;justify-content:space-between;align-items:center;gap:5px;margin-bottom:5px;color:#b9d1db;font-size:7px;font-weight:950;letter-spacing:.07em}
-.tb-hp-heading span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.tb-hp-heading strong{font-size:9px;color:#9cf4df;font-variant-numeric:tabular-nums}
-.tb-hp-side.is-opponent .tb-hp-heading strong{color:#ffb1c2}
-.tb-hp-track{height:7px;overflow:hidden;border-radius:99px;background:rgba(255,255,255,.1);box-shadow:inset 0 1px 3px rgba(0,0,0,.65)}
-.tb-hp-track i{display:block;width:100%;height:100%;border-radius:inherit;transform-origin:left center;background:linear-gradient(90deg,#1d927f,#53eed4);box-shadow:0 0 12px rgba(64,230,202,.44);transition:width .7s cubic-bezier(.16,.8,.2,1),filter .3s}
-.tb-hp-side.is-opponent .tb-hp-track i{background:linear-gradient(90deg,#b34b6a,#ff9bb0);box-shadow:0 0 12px rgba(255,118,153,.4)}
-.tb-hp-side.critical .tb-hp-heading strong{color:#ff8c68;animation:tbHpWarning .7s ease-in-out infinite alternate}
-.tb-hp-side.critical .tb-hp-track i{filter:saturate(1.35) brightness(1.12)}
-@keyframes tbHpWarning{to{opacity:.55;transform:scale(1.06)}}
-#towerBattleMode.combat-open #towerBattleArena .tb-hp-hud{top:64px}
-#towerBattleMode.combat-open #tbLiveArena .tb-hp-hud{top:66px}
-#towerBattleMode.combat-open .tb-battle-view[data-battle-view="battle"] .tb-arena-names{top:38px}
-#towerBattleMode.combat-open .tb-battle-view[data-battle-view="battle"] .tb-arena-status{font-size:9px;padding:10px}
-@media(min-width:650px){
- #towerBattleMode.combat-open .tb-battle-view[data-battle-view="battle"]{padding:10px 24px 18px}
- #towerBattleMode.combat-open .tb-battle-view[data-battle-view="battle"] .tb-arena-stage{min-height:56vh}
- #towerBattleMode.combat-open .tb-live-arena{height:min(53vh,560px)}
- .tb-hp-hud{left:16px;right:16px;gap:16px}
- .tb-hp-side{padding:9px 11px 10px}
- .tb-hp-heading{font-size:9px}.tb-hp-heading strong{font-size:11px}
- .tb-hp-track{height:9px}
-}
-@media(max-height:650px){
- #towerBattleMode.combat-open .tb-battle-view.active{gap:5px;padding-top:5px}
- #towerBattleMode.combat-open .tb-battle-view[data-battle-view="battle"] .tb-arena-stage{min-height:38vh}
- #towerBattleMode.combat-open .tb-live-arena{height:35vh;min-height:230px}
-}
-</style><style id="tower-battle-command-center">
-.tb-power-brief{margin:8px 0 9px;padding:10px;border:1px solid rgba(117,182,203,.18);border-radius:14px;background:linear-gradient(145deg,rgba(17,45,63,.68),rgba(8,24,39,.78))}
-.tb-power-brief-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}.tb-power-brief-head b{font-size:8px;letter-spacing:.13em;color:#d9eaf0}.tb-power-brief-head span{font-size:6px;letter-spacing:.1em;color:#7295a8}
-.tb-power-brief-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.tb-power-brief-grid>div{min-width:0;padding:7px 6px;border:1px solid rgba(119,165,184,.12);border-radius:9px;background:rgba(255,255,255,.035)}
-.tb-power-brief-grid small,.tb-power-brief-grid b,.tb-power-brief-grid i{display:block}.tb-power-brief-grid small{font-size:6px;letter-spacing:.1em;font-weight:950;color:#82a8b8}.tb-power-brief-grid b{margin-top:4px;font-size:16px;font-variant-numeric:tabular-nums;color:#e5f4f7}.tb-power-brief-grid i{margin-top:3px;font-size:6px;font-style:normal;color:#718d9e}
-.tb-power-brief-foot{display:flex;gap:13px;margin-top:8px;color:#7f9eae;font-size:7px;letter-spacing:.06em}.tb-power-brief-foot b{color:#d9c194;font-variant-numeric:tabular-nums}
-.tb-director-tag{max-width:100px;justify-content:flex-end;text-align:right;line-height:1.35}.tb-director-tag span{font-size:7px}
-.tb-tactic-readout{display:grid;gap:3px;margin-top:6px;padding:7px 8px;border:1px solid rgba(91,220,205,.14);border-radius:8px;background:rgba(43,143,144,.07)}
-.tb-tactic-readout b{font-size:7px;color:#a6e8df}.tb-tactic-readout span{font-size:6px;line-height:1.45;color:#82a7b3}.tb-tactic-readout.defensive{border-color:rgba(232,142,163,.14);background:rgba(150,66,95,.07)}.tb-tactic-readout.defensive b{color:#f0b5c3}
-.tb-queue-hint{margin:6px 2px 0;text-align:center;color:#8da6b5;font-size:7px;line-height:1.4}
-.tb-search-queue-meta{display:grid;grid-template-columns:auto auto;align-items:center;gap:4px 8px;width:min(310px,82%);margin-top:12px;padding:8px 10px;border:1px solid rgba(112,180,197,.16);border-radius:10px;background:rgba(255,255,255,.03);text-align:left}
-.tb-search-queue-meta span{font-size:6px;color:#83a8b8;font-weight:950;letter-spacing:.1em}.tb-search-queue-meta b{justify-self:end;font-size:12px;font-variant-numeric:tabular-nums;color:#f1d29a}.tb-search-queue-meta small{grid-column:1/-1;font-size:6px;letter-spacing:.08em;color:#6e8fa0}
-@media(max-width:370px){.tb-power-brief{padding:8px}.tb-power-brief-grid b{font-size:14px}.tb-power-brief-grid i{font-size:5px}.tb-tactic-readout span{font-size:5.5px}}
-@media(prefers-reduced-motion:reduce){.tb-power-brief,.tb-tactic-readout{transition:none!important}}
-.tb-hit-callouts{position:absolute;inset:0;z-index:5;overflow:hidden;pointer-events:none}
-.tb-hit-callout{position:absolute;top:48%;max-width:48%;padding:7px 9px;border:1px solid rgba(115,228,215,.46);border-radius:9px;background:rgba(4,18,29,.92);color:#affff0;font-size:clamp(8px,2.1vw,11px);font-weight:1000;letter-spacing:.045em;text-align:center;white-space:nowrap;box-shadow:0 6px 22px rgba(0,0,0,.4),0 0 18px rgba(62,222,203,.16);animation:tbDamageFloat 1.15s cubic-bezier(.15,.72,.24,1) both}
-.tb-hit-callout.against-player{left:25%;border-color:rgba(255,136,157,.46);color:#ffc1cd;box-shadow:0 6px 22px rgba(0,0,0,.4),0 0 18px rgba(255,115,148,.17)}
-.tb-hit-callout.against-opponent{left:75%;transform:translateX(-100%)}
-.tb-hit-callout.critical{border-color:rgba(255,218,145,.7);background:rgba(62,39,14,.94);color:#ffe5a8;font-size:clamp(9px,2.3vw,12px);box-shadow:0 0 26px rgba(255,185,91,.25)}
-.tb-hit-callout.blocked{border-color:rgba(134,228,255,.55);background:rgba(6,39,58,.94);color:#b4edff}
-@keyframes tbDamageFloat{0%{opacity:0;margin-top:18px;filter:blur(3px)}14%{opacity:1;filter:blur(0)}72%{opacity:1}100%{opacity:0;margin-top:-72px}}
-@media(prefers-reduced-motion:reduce){.tb-hit-callout{animation-duration:.01ms!important}}
-.tb-hit-callout.ability{max-width:70%;border-color:rgba(255,209,127,.72);background:linear-gradient(110deg,rgba(71,45,13,.96),rgba(17,35,48,.96));color:#ffe7b0;font-size:clamp(8px,2.1vw,11px);letter-spacing:.04em;white-space:normal;text-shadow:0 1px 5px #000b;box-shadow:0 0 25px rgba(245,182,89,.25),0 8px 26px #0008}
-.tb-hit-callout.ability.against-player{border-color:rgba(255,150,166,.7);background:linear-gradient(110deg,rgba(78,31,43,.96),rgba(29,25,39,.96));color:#ffd2da}
-.tb-hit-callout.ability.against-opponent{border-color:rgba(94,235,216,.7);background:linear-gradient(110deg,rgba(15,63,69,.96),rgba(14,32,49,.96));color:#c3fff4}
-</style><style id="tower-battle-specializations">
-.tb-specialization-panel{margin:9px 0;padding:10px;border:1px solid rgba(226,178,103,.2);border-radius:14px;background:linear-gradient(145deg,rgba(56,44,31,.38),rgba(10,26,41,.82))}
-.tb-specialization-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
-.tb-specialization-option{display:grid;justify-items:center;gap:4px;min-width:0;min-height:100px;padding:8px 5px;border:1px solid rgba(127,164,185,.18);border-radius:10px;background:rgba(255,255,255,.035);color:#9db6c3;text-align:center}
-.tb-specialization-option>span{display:grid;place-items:center;width:25px;height:25px;border:1px solid rgba(214,176,112,.25);border-radius:8px;background:rgba(167,112,42,.13);color:#e8c486;font-size:15px}
-.tb-specialization-option b{font-size:7px;letter-spacing:.08em;color:#d9e8ef}
-.tb-specialization-option small{font-size:6px;line-height:1.35;color:#809baa}
-.tb-specialization-option i{font-size:5px;font-style:normal;line-height:1.35;color:#d4ad70;font-weight:950}
-.tb-specialization-option.selected{border-color:rgba(228,185,112,.68);background:linear-gradient(145deg,rgba(158,105,43,.2),rgba(27,95,101,.18));box-shadow:inset 0 0 0 1px rgba(235,192,117,.12),0 0 14px rgba(220,169,94,.08)}
-.tb-specialization-option.selected>span{border-color:rgba(241,201,133,.6);background:rgba(174,118,45,.22);color:#ffe0a2}
-.tb-specialization-option.selected b{color:#ffe3b1}
-.tb-specialization-summary{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:8px;padding:7px 8px;border-radius:8px;background:rgba(255,255,255,.035)}
-.tb-specialization-summary b{font-size:7px;letter-spacing:.08em;color:#f0d39e}
-.tb-specialization-summary span{font-size:6px;line-height:1.4;color:#8da8b6;text-align:right}
-.tb-ability-button{width:100%;display:flex;align-items:center;gap:9px;margin:9px 0;padding:9px 10px;border:1px solid rgba(222,181,111,.3);border-radius:12px;background:linear-gradient(110deg,rgba(107,73,30,.19),rgba(15,39,55,.8));color:#dfebef;text-align:left}
-.tb-ability-icon{display:grid;place-items:center;width:30px;height:30px;flex:0 0 30px;border-radius:9px;background:rgba(214,163,76,.15);color:#f4c679;font-size:17px}
-.tb-ability-button>span:nth-child(2){flex:1;min-width:0}.tb-ability-button b,.tb-ability-button small{display:block}.tb-ability-button b{font-size:8px;letter-spacing:.08em;color:#f2d39d}.tb-ability-button small{margin-top:4px;font-size:6px;color:#8da7b7;line-height:1.3}
-.tb-ability-button>i{padding:5px 7px;border:1px solid rgba(88,207,168,.27);border-radius:7px;background:rgba(29,133,98,.12);color:#89e1bf;font-style:normal;font-size:6px;font-weight:1000;letter-spacing:.08em}
-.tb-ability-button.selected{border-color:rgba(102,229,199,.68);background:linear-gradient(110deg,rgba(25,137,123,.25),rgba(36,65,84,.8));box-shadow:0 0 15px rgba(68,204,182,.1)}
-.tb-ability-button.used,.tb-ability-button:disabled{opacity:.55;filter:saturate(.6)}
-@media(max-width:370px){.tb-specialization-option{padding:7px 3px;min-height:94px}.tb-specialization-option b{font-size:6px}.tb-specialization-option small{font-size:5px}.tb-specialization-option i{font-size:4.7px}.tb-ability-button{padding:8px}}
-</style><style id="tower-battle-practice-skill-style">
-#towerBattleMode .tb-practice-skill{display:flex;align-items:center;gap:12px;width:100%;min-height:62px;padding:10px 13px;border:1px solid rgba(89,226,210,.48);border-radius:14px;background:linear-gradient(112deg,rgba(13,54,67,.98),rgba(17,35,52,.98));color:#dffbf8;text-align:left;box-shadow:0 0 24px rgba(47,218,196,.1),inset 0 1px rgba(255,255,255,.07);cursor:pointer;flex:0 0 auto}
-#towerBattleMode .tb-practice-skill[hidden]{display:none!important}
-#towerBattleMode .tb-practice-skill:disabled{opacity:.52;cursor:default}
-#towerBattleMode .tb-practice-skill:not(:disabled):active{transform:scale(.99)}
-#towerBattleMode .tb-practice-skill-icon{display:grid;place-items:center;width:39px;height:39px;border-radius:11px;background:linear-gradient(145deg,#2c8e8d,#18485d);color:#affff0;font-size:22px;box-shadow:0 0 17px rgba(69,224,208,.23)}
-#towerBattleMode .tb-practice-skill-copy{display:grid;gap:4px;min-width:0;flex:1}
-#towerBattleMode .tb-practice-skill-copy b{font-size:10px;letter-spacing:.13em;color:#e3fbf7}
-#towerBattleMode .tb-practice-skill-copy small{font-size:8px;line-height:1.35;color:#8fb4c0}
-#towerBattleMode .tb-practice-skill>i{font-style:normal;font-size:8px;font-weight:950;letter-spacing:.08em;color:#7fe8cf;white-space:nowrap}
-#towerBattleMode .tb-practice-skill.used{border-color:rgba(132,157,172,.2);background:rgba(13,26,38,.85);box-shadow:none}
-#towerBattleMode .tb-practice-skill.used .tb-practice-skill-icon{background:rgba(94,117,131,.2);color:#829ba8;box-shadow:none}
-#towerBattleMode .tb-practice-skill.used>i{color:#7d94a2}
-#towerBattleMode.combat-open .tb-battle-view[data-battle-view="battle"] .tb-practice-skill{margin:0 0 1px}
-@media(prefers-reduced-motion:reduce){#towerBattleMode .tb-practice-skill{transition:none}}
-</style>
-<style id="tower-battle-cinematic-vfx-style">
-.tb-arena-flash{position:absolute;z-index:4;inset:0;pointer-events:none;opacity:0;background:radial-gradient(ellipse at 50% 54%,var(--tb-flash-color,#dff) 0%,transparent 72%);mix-blend-mode:screen;filter:blur(2px)}
-.tb-arena-flash.active{animation:tbArenaFlash .42s ease-out both}
-@keyframes tbArenaFlash{0%{opacity:0}13%{opacity:var(--tb-flash-alpha,.2)}100%{opacity:0}}
-.tb-hit-callouts{z-index:6}
-.tb-hit-callout{will-change:top,left,opacity,filter}
-.tb-round-card small{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;min-height:14px;line-height:1.2}
-#towerBattleMode .tb-practice-skill{position:relative;min-height:58px;padding:9px 12px;border-color:rgba(83,224,205,.56);background:linear-gradient(112deg,rgba(10,58,68,.99),rgba(17,34,53,.99));box-shadow:0 0 25px rgba(58,220,202,.13),inset 0 1px rgba(255,255,255,.09)}
-#towerBattleMode .tb-practice-skill:before{content:"";position:absolute;inset:0 auto 0 0;width:3px;border-radius:14px 0 0 14px;background:linear-gradient(180deg,#9bffeb,#46c8ba)}
-#towerBattleMode .tb-practice-skill:not(:disabled){animation:tbSkillReady 2.8s ease-in-out infinite}
-#towerBattleMode .tb-practice-skill:focus-visible{outline:2px solid #a6fff0;outline-offset:3px}
-#towerBattleMode .tb-practice-skill.used{animation:none}
-#towerBattleMode .tb-practice-skill.window-open{border-color:rgba(255,208,126,.86);box-shadow:0 0 29px rgba(255,191,99,.3),inset 0 1px rgba(255,255,255,.12)}
-#towerBattleMode .tb-practice-skill.expired{border-color:rgba(110,133,148,.22);filter:saturate(.55)}
-#towerBattleMode .tb-practice-skill.expired>i{color:#879aa6}
-#towerBattleMode .tb-practice-skill:disabled{opacity:.94;filter:none}
-#towerBattleMode .tb-practice-skill:disabled .tb-practice-skill-copy b,
-#towerBattleMode .tb-practice-skill:disabled .tb-practice-skill-copy small,
-#towerBattleMode .tb-practice-skill:disabled>i{color:#94A3B8!important}
-#towerBattleMode .tb-practice-skill.expired{background:linear-gradient(112deg,rgba(18,34,48,.98),rgba(17,29,44,.98));filter:none}
-
-#towerBattleMode .tb-practice-skill.used:before{background:#617585}
-#towerBattleMode.combat-open .tb-battle-view[data-battle-view="battle"] .tb-practice-skill{flex:0 0 auto;min-height:56px}
-@keyframes tbSkillReady{0%,100%{box-shadow:0 0 18px rgba(58,220,202,.1),inset 0 1px rgba(255,255,255,.07)}50%{box-shadow:0 0 28px rgba(58,220,202,.25),inset 0 1px rgba(255,255,255,.11)}}
-@media(max-height:700px){#towerBattleMode.combat-open .tb-battle-view[data-battle-view="battle"] .tb-arena-stage{min-height:42vh}#towerBattleMode .tb-practice-skill{min-height:52px;padding:7px 10px}}
-@media(prefers-reduced-motion:reduce){.tb-arena-flash.active,#towerBattleMode .tb-practice-skill:not(:disabled){animation:none}}
 </style>
 <style id="office-tower-ui-final-polish-20261212">
 .tower-overview-active #buildingFloorSwitcher{display:none!important;visibility:hidden!important;pointer-events:none!important}
@@ -772,13 +447,6 @@ body.reduce-motion #page-development.active .dev-map-shell,body.reduce-motion .d
 <style id="tower-overview-nav-and-camera-fit-20261212">
 body.tower-overview-active #app>.bottom-nav,body.tower-overview-active .bottom-nav{display:none!important;visibility:hidden!important;pointer-events:none!important}
 body.tower-overview-active #threeRoom{z-index:40!important;display:block!important;visibility:visible!important;opacity:1!important}
-</style>
-<style id="tb-battle-live-tactics-polish">
-#towerBattleMode .tb-battle-bottom{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:6px;margin-top:3px;padding:7px 2px 3px;letter-spacing:.045em}
-#towerBattleMode .tb-battle-bottom span{min-width:0;padding:7px 8px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;border:1px solid rgba(115,188,200,.18);border-radius:8px;background:linear-gradient(145deg,rgba(17,45,57,.8),rgba(7,22,34,.82));color:#9fe0dd;font-size:7px;line-height:1.2}
-#towerBattleMode .tb-battle-bottom span:nth-child(2){border-color:rgba(255,140,126,.2);color:#f3b1a6;text-align:right}
-#towerBattleMode .tb-battle-bottom b{grid-column:1/-1;justify-self:center;max-width:100%;padding:5px 10px;border:1px solid rgba(236,190,118,.24);border-radius:99px;background:rgba(90,63,29,.18);color:#f1d09a;font-size:7px;letter-spacing:.08em;text-align:center;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-@media(max-width:390px){#towerBattleMode .tb-battle-bottom span{font-size:6px;padding:6px 5px}}
 </style>
 <style id="office-endgame-ui">
 #officeEndgame{padding:10px 0 calc(28px + env(safe-area-inset-bottom));color:#dce7f3}
@@ -884,177 +552,6 @@ body.tower-overview-active #threeRoom{z-index:40!important;display:block!importa
 @media(min-width:700px){#officeEndgame{max-width:920px;margin:0 auto}.eg-shell{grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}.eg-heading,.eg-tabbar{grid-column:1/-1}.eg-shell>.eg-card:nth-of-type(1){grid-column:1/-1}.eg-card{padding:17px}.eg-city-svg{max-height:340px}}
 @media(prefers-reduced-motion:reduce){.eg-map-region polygon{transition:none}}
 </style>
-<style id="tb-battle-continuous-redesign">
-/* Compact one-screen lobby */
-#towerBattleMode .tb-mode-shell{height:100dvh;min-height:0;overflow:hidden}
-#towerBattleMode .tb-compact-lobby{display:none;box-sizing:border-box;flex:1;min-height:0;overflow:hidden;padding:10px 12px max(10px,env(safe-area-inset-bottom));gap:9px}
-#towerBattleMode .tb-compact-lobby.active{display:flex}
-.tb-lobby-compact-top{flex:0 0 auto;padding:10px 11px 9px;border:1px solid rgba(148,185,203,.2);border-radius:15px;background:linear-gradient(145deg,rgba(18,43,61,.96),rgba(7,18,31,.96));box-shadow:0 12px 32px rgba(0,0,0,.2)}
-.tb-lobby-league{display:grid;grid-template-columns:38px minmax(0,1fr) auto;align-items:center;gap:9px}
-.tb-lobby-league-mark{display:grid;place-items:center;width:36px;height:36px;border:1px solid rgba(223,189,126,.38);border-radius:11px;background:linear-gradient(145deg,rgba(214,174,99,.18),rgba(96,72,39,.14));font-size:20px;color:#e3c48f;text-shadow:0 0 14px rgba(235,195,120,.35)}
-.tb-lobby-league-copy small,.tb-lobby-league-copy b,.tb-lobby-league-copy span,.tb-lobby-rating small,.tb-lobby-rating strong,.tb-lobby-rating span{display:block}
-.tb-lobby-league-copy small{font-size:7px;letter-spacing:.13em;color:#85a8bb;font-weight:900}
-.tb-lobby-league-copy b{margin-top:3px;font-size:12px;letter-spacing:.04em;color:#f1dfbb}
-.tb-lobby-league-copy span{margin-top:2px;font-size:7px;color:#7895a7}
-.tb-lobby-rating{text-align:right}
-.tb-lobby-rating small{font-size:6px;letter-spacing:.12em;color:#7e9cad}
-.tb-lobby-rating strong{margin-top:2px;font-size:16px;line-height:1.1;color:#f1d49a;font-variant-numeric:tabular-nums}
-.tb-lobby-rating span{margin-top:3px;font-size:7px;color:#8ee4cc}
-.tb-lobby-league-track{height:4px;margin:9px 0 8px;overflow:hidden;border-radius:20px;background:rgba(255,255,255,.09)}
-.tb-lobby-league-track i{display:block;width:0;height:100%;border-radius:inherit;background:linear-gradient(90deg,#9c743d,#ecd19a);box-shadow:0 0 10px rgba(220,183,117,.45)}
-.tb-lobby-participation{display:flex;align-items:center;justify-content:space-between;gap:8px}
-.tb-lobby-participation small,.tb-lobby-participation b{display:block}
-.tb-lobby-participation small{font-size:6px;letter-spacing:.11em;color:#7e9cad}
-.tb-lobby-participation b{margin-top:3px;font-size:8px;color:#c4d9e2}
-.tb-lobby-participation button{flex:0 0 auto;min-height:30px;padding:0 11px;border:1px solid rgba(104,224,190,.35);border-radius:9px;background:rgba(42,151,126,.14);color:#91f0d7;font-size:7px;font-weight:950;letter-spacing:.05em}
-.tb-lobby-participation.joined button{border-color:rgba(220,184,119,.42);background:rgba(198,151,75,.14);color:#eed49e}
-.tb-lobby-preview-card{display:flex;flex-direction:column;flex:1 1 160px;min-height:135px;overflow:hidden;border:1px solid rgba(118,183,204,.24);border-radius:15px;background:linear-gradient(145deg,rgba(10,27,42,.96),rgba(5,14,25,.99));box-shadow:inset 0 1px rgba(255,255,255,.04)}
-.tb-lobby-preview-heading{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:9px 11px 0;color:#d4e5e9;font-size:8px;font-weight:950;letter-spacing:.1em}
-.tb-lobby-preview-heading b{font-size:6px;color:#668a9e;letter-spacing:.09em}
-.tb-lobby-preview-heading span:last-child{color:#e5c58b;font-variant-numeric:tabular-nums}
-.tb-lobby-preview{position:relative;flex:1;min-height:90px;overflow:hidden}
-.tb-lobby-preview canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
-.tb-lobby-preview-glow{position:absolute;inset:auto 0 0;height:27%;pointer-events:none;background:linear-gradient(0deg,rgba(6,16,27,.75),transparent)}
-.tb-lobby-preview-stats{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;padding:7px 8px 8px;border-top:1px solid rgba(126,182,201,.12);background:rgba(3,12,22,.58)}
-.tb-lobby-preview-stats>div{min-width:0;text-align:center}
-.tb-lobby-preview-stats small,.tb-lobby-preview-stats b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.tb-lobby-preview-stats small{font-size:6px;font-weight:900;letter-spacing:.08em;color:#7897a8}
-.tb-lobby-preview-stats b{margin-top:3px;font-size:12px;color:#e6f0ee;font-variant-numeric:tabular-nums}
-.tb-lobby-preview-stats>div:nth-child(1) b{color:#8ee4d5}.tb-lobby-preview-stats>div:nth-child(2) b{color:#ffb1a2}.tb-lobby-preview-stats>div:nth-child(3) b{color:#e4c995}
-.tb-lobby-actions{flex:0 0 auto;display:grid;grid-template-columns:minmax(0,1fr) minmax(125px,.47fr);gap:7px}
-.tb-lobby-find{min-height:54px;margin:0}
-.tb-lobby-find .tb-button-icon{font-size:22px}
-.tb-lobby-practice{min-height:43px;display:grid;grid-template-columns:18px 1fr;grid-template-rows:auto auto;align-items:center;column-gap:5px;margin:0;padding:6px 9px}
-.tb-lobby-practice>span{grid-row:1/3;font-size:18px}
-.tb-lobby-practice b{font-size:8px;text-align:left}
-.tb-lobby-practice small{font-size:6px;text-align:left}
-.tb-lobby-actions .tb-queue-hint{align-self:center;margin:0;padding:0 2px;font-size:7px;line-height:1.35;text-align:left}
-.tb-lobby-history-panel{flex:0 0 auto;min-height:0;margin:0;padding:0 10px;border:1px solid rgba(120,169,189,.16);border-radius:11px;background:rgba(9,24,37,.72)}
-.tb-lobby-history-panel summary{display:flex;align-items:center;gap:9px;min-height:34px;list-style:none;cursor:pointer}
-.tb-lobby-history-panel summary::-webkit-details-marker{display:none}
-.tb-lobby-history-panel summary span{flex:1;font-size:7px;font-weight:950;letter-spacing:.12em;color:#9bb8c6}
-.tb-lobby-history-panel summary b{font-size:7px;color:#dbbf8b}
-.tb-lobby-history-panel summary i{font-style:normal;color:#7996a7;font-size:13px;transition:transform .2s}
-.tb-lobby-history-panel[open] summary i{transform:rotate(180deg)}
-.tb-lobby-history-panel #tbLobbyHistory{max-height:116px;overflow:auto;padding-bottom:7px}
-.tb-lobby-history-panel .tb-history-row{margin-top:4px;padding:6px}
-.tb-lobby-history-panel .tb-history-empty{padding:7px 0;font-size:8px}
-@media(min-width:650px){
- #towerBattleMode .tb-compact-lobby{padding:14px 24px 18px;gap:12px}
- .tb-lobby-compact-top{padding:13px 15px}
- .tb-lobby-preview-card{min-height:200px}
- .tb-lobby-actions{grid-template-columns:minmax(0,1fr) 230px;gap:10px}
- .tb-lobby-find{min-height:62px}
- .tb-lobby-practice{min-height:50px}
-}
-@media(max-height:700px){
- #towerBattleMode .tb-compact-lobby{padding-top:6px;gap:6px}
- .tb-lobby-compact-top{padding:7px 9px}
- .tb-lobby-league-mark{width:30px;height:30px}
- .tb-lobby-league-track{margin:6px 0}
- .tb-lobby-preview-card{min-height:118px}
- .tb-lobby-actions{gap:5px}
- .tb-lobby-find{min-height:47px}
- .tb-lobby-practice{min-height:38px}
- .tb-lobby-history-panel summary{min-height:29px}
-}
-/* Full-screen continuous duel */
-#towerBattleMode.combat-open #tbLiveArena.tb-continuous-stage,
-#towerBattleMode.combat-open #towerBattleArena.tb-continuous-stage{height:auto!important;min-height:0!important;max-height:none!important;flex:1 1 auto!important;padding:0!important}
-#towerBattleMode.combat-open .tb-continuous-stage .tb-hp-hud{display:none!important}
-
-#towerBattleMode.combat-open .tb-mode-shell{height:100dvh;max-height:100dvh;overflow:hidden}
-#towerBattleMode.combat-open .tb-continuous-view.active{display:flex;flex-direction:column;box-sizing:border-box;width:100%;height:100dvh;min-height:0;overflow:hidden;gap:7px;padding:8px 10px max(10px,env(safe-area-inset-bottom))}
-.tb-continuous-topbar{position:relative;z-index:5;display:grid;grid-template-columns:minmax(0,1fr) 67px minmax(0,1fr);align-items:center;gap:7px;flex:0 0 auto}
-.tb-continuous-fighter{position:relative;min-width:0;padding:7px 8px 8px;border:1px solid rgba(127,185,203,.2);border-radius:10px;background:linear-gradient(145deg,rgba(6,23,36,.94),rgba(8,21,34,.84))}
-.tb-continuous-fighter small,.tb-continuous-fighter b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.tb-continuous-fighter small{font-size:6px;letter-spacing:.11em;font-weight:950;color:#82a8b8}
-.tb-continuous-fighter b{margin-top:3px;font-size:8px;color:#dcebef}
-.tb-continuous-fighter strong{position:absolute;top:7px;right:8px;font-size:8px;color:#8ee5d2;font-variant-numeric:tabular-nums}
-.tb-continuous-fighter.rival strong{color:#ffb1c2}
-.tb-continuous-hp{height:6px;margin-top:7px;overflow:hidden;border-radius:12px;background:rgba(255,255,255,.09)}
-.tb-continuous-hp i{display:block;width:100%;height:100%;border-radius:inherit;background:linear-gradient(90deg,#188d79,#62e8c9);transition:width .34s ease}
-.tb-continuous-fighter.rival .tb-continuous-hp i{background:linear-gradient(90deg,#a84161,#ff9cb2)}
-.tb-continuous-center{text-align:center}
-.tb-continuous-center small,.tb-continuous-center b,.tb-continuous-center span{display:block}
-.tb-continuous-center small{font-size:6px;letter-spacing:.12em;color:#87a9b9;font-weight:950}
-.tb-continuous-center b{margin:2px 0;font-size:19px;line-height:1;color:#f2d6a0;font-variant-numeric:tabular-nums;text-shadow:0 0 14px rgba(228,186,113,.32)}
-.tb-continuous-center span{font-size:5px;letter-spacing:.09em;color:#66879a}
-.tb-continuous-stage{position:relative;isolation:isolate;flex:1 1 auto;min-height:0;width:100%;overflow:hidden;border:1px solid rgba(112,185,205,.34);border-radius:15px;background:#071626}
-.tb-continuous-stage canvas{position:absolute;inset:0;display:block;width:100%;height:100%;touch-action:pan-y}
-.tb-continuous-stage .tb-hp-hud{top:9px;left:9px;right:9px;gap:7px}
-.tb-continuous-stage .tb-hp-side{padding:5px 6px 6px;background:rgba(3,14,24,.75);backdrop-filter:blur(7px)}
-.tb-continuous-stage .tb-hp-heading{font-size:6px;margin-bottom:4px}
-.tb-continuous-stage .tb-hp-heading strong{font-size:8px}
-.tb-continuous-stage .tb-hp-track{height:5px}
-.tb-continuous-stage .tb-arena-topline{top:8px;left:10px;right:10px}
-.tb-continuous-stage .tb-arena-names{top:38px;left:10px;right:10px}
-.tb-continuous-phase{position:absolute;z-index:4;left:50%;bottom:8px;max-width:90%;transform:translateX(-50%);padding:6px 9px;border:1px solid rgba(125,201,206,.16);border-radius:8px;background:rgba(3,14,24,.82);color:#c3dce2;font-size:7px;font-weight:950;letter-spacing:.07em;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;pointer-events:none}
-.tb-skill-panel{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;flex:0 0 auto}
-.tb-active-skill{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:0;min-height:76px;padding:7px 4px 6px;border:1px solid rgba(227,177,108,.35);border-radius:11px;background:linear-gradient(150deg,rgba(87,58,27,.39),rgba(21,27,34,.93));color:#f3d9a5;box-shadow:inset 0 1px rgba(255,255,255,.05);overflow:hidden}
-.tb-active-skill:before{content:"";position:absolute;inset:auto 0 0;height:2px;background:linear-gradient(90deg,transparent,#d7ad6c,transparent)}
-.tb-active-skill .tb-skill-glyph{font-size:16px;line-height:1.15;color:#ffdfa0;text-shadow:0 0 12px rgba(252,193,101,.5)}
-.tb-active-skill b{margin-top:3px;font-size:7px;line-height:1.2;letter-spacing:.035em;text-align:center}
-.tb-active-skill small{margin-top:3px;font-size:5px;letter-spacing:.055em;color:#9fb3bb;text-align:center}
-.tb-active-skill i{margin-top:4px;font-size:6px;font-style:normal;font-weight:950;color:#a6f1dc;font-variant-numeric:tabular-nums}
-.tb-active-skill.shield{border-color:rgba(107,209,221,.35);background:linear-gradient(150deg,rgba(24,78,98,.37),rgba(14,26,38,.96));color:#a7eaf0}
-.tb-active-skill.emp{border-color:rgba(145,137,231,.36);background:linear-gradient(150deg,rgba(55,46,105,.38),rgba(16,23,40,.96));color:#c9c4ff}
-.tb-active-skill:disabled{opacity:.52;filter:saturate(.6)}
-.tb-active-skill.cooling:after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(5,13,22,.03),rgba(5,13,22,.65));pointer-events:none}
-.tb-continuous-foot{display:flex;justify-content:space-between;gap:8px;flex:0 0 auto;min-height:10px;color:#728e9e;font-size:6px;letter-spacing:.08em;font-weight:900}
-.tb-continuous-foot span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-@media(min-width:650px){
- #towerBattleMode.combat-open .tb-continuous-view.active{padding:12px 24px 18px;gap:10px}
- .tb-continuous-topbar{grid-template-columns:minmax(0,1fr) 100px minmax(0,1fr);gap:14px}
- .tb-continuous-fighter{padding:10px 12px}
- .tb-continuous-fighter small{font-size:8px}.tb-continuous-fighter b{font-size:10px}
- .tb-continuous-center b{font-size:25px}
- .tb-continuous-stage{border-radius:18px}
- .tb-skill-panel{gap:12px}.tb-active-skill{min-height:86px}
- .tb-active-skill b{font-size:9px}.tb-active-skill small{font-size:7px}.tb-active-skill i{font-size:8px}
-}
-@media(max-height:650px){
- #towerBattleMode.combat-open .tb-continuous-view.active{gap:5px;padding-top:5px}
- .tb-continuous-topbar{gap:4px}
- .tb-continuous-fighter{padding:5px 6px}
- .tb-continuous-center b{font-size:16px}
- .tb-continuous-stage{min-height:0}
- .tb-active-skill{min-height:65px;padding:4px 3px}
- .tb-active-skill .tb-skill-glyph{font-size:13px}
-}
-</style>
-
-<style id="tb-mobile-lobby-layout-fix-20261213">
-/* The compact lobby is a vertical stack on phones; flex-row made its cards render side-by-side and clip off-screen. */
-#towerBattleMode .tb-compact-lobby.active{
- display:flex!important;
- flex-direction:column!important;
- align-items:stretch!important;
- justify-content:flex-start!important;
- width:100%!important;
- min-width:0!important;
- box-sizing:border-box!important;
-}
-#towerBattleMode .tb-compact-lobby.active>*{
- width:100%;
- min-width:0;
- max-width:100%;
- box-sizing:border-box;
-}
-#towerBattleMode .tb-lobby-preview-card{flex:1 1 160px;min-width:0;}
-#towerBattleMode .tb-lobby-actions{width:100%;min-width:0;}
-#towerBattleMode .tb-lobby-history-panel{width:100%;min-width:0;}
-@media(max-width:430px){
- #towerBattleMode .tb-compact-lobby{padding-left:12px;padding-right:12px;}
- #towerBattleMode .tb-lobby-league{grid-template-columns:36px minmax(0,1fr) auto;gap:8px;}
- #towerBattleMode .tb-lobby-league-copy b{font-size:clamp(10px,3.2vw,12px);}
- #towerBattleMode .tb-lobby-rating strong{font-size:clamp(14px,4.2vw,16px);}
- #towerBattleMode .tb-lobby-participation{min-width:0;}
- #towerBattleMode .tb-lobby-participation>div{min-width:0;}
- #towerBattleMode .tb-lobby-participation b{line-height:1.35;}
- #towerBattleMode .tb-lobby-participation button{padding-inline:9px;white-space:nowrap;}
-}
-</style>
 <style id="office-navigation-polish-20261215">
 .bottom-nav{
  background:linear-gradient(180deg,rgba(18,31,49,.97),rgba(7,15,28,.99))!important;
@@ -1125,7 +622,7 @@ html body.office-guest-readonly:has(#buildingFloorSwitcher.expanded) #viewBanner
 <link rel="stylesheet" href="./hospitality-release-notice.css?v=2">
 <script src="./hospitality-release-notice.js?v=2"></script>
 <link rel="stylesheet" href="./office-update-history.css?v=1">
-<script src="./office-update-history.js?v=1"></script>
+<script src="./office-update-history.js?v=2"></script>
 <style>.leaderboard-scoreblock{display:grid;justify-items:end;gap:4px;min-width:0}.rank-online{display:inline-flex;align-items:center;gap:4px;border-radius:20px;padding:2px 6px;font-size:9px;font-weight:700;white-space:nowrap;color:#a8b7c8;background:#61708025}.rank-online i{width:6px;height:6px;border-radius:50%;background:#7d8996}.rank-online.on{color:#8cebb4;background:#267d4a36;border:1px solid #5fe0a242}.rank-online.on i{background:#62e8a4;box-shadow:0 0 5px #69e5b3}.rank-online.off{border:1px solid #8293a230}</style></head>
 <body><div id="boardStartupCover" role="status" hidden>Загружаем офис…</div><script>window.OfficeBoard?.firstPaint?.();</script><button id="officeTools" type="button" aria-controls="officeQuickActions" aria-expanded="false" aria-label="Быстрые действия"></button>
 <button type="button" id="officeZoom" aria-label="Приблизить сотрудников" aria-pressed="false"></button>
@@ -1319,66 +816,107 @@ html body.office-guest-readonly:has(#buildingFloorSwitcher.expanded) #viewBanner
  </div>
 </nav><script id="office-tower-overview-nav-binding">(()=>{const nav=document.getElementById("towerOverviewNavButton");const trigger=document.getElementById("towerOverviewOpen");if(nav&&!nav.dataset.bound){nav.dataset.bound="1";nav.addEventListener("click",()=>trigger?.click());}const sync=()=>{const label=document.getElementById("towerOverviewNavLabel");if(label&&trigger)label.textContent="Город";};if(trigger){new MutationObserver(sync).observe(trigger,{attributes:true,attributeFilter:["aria-label"]});sync();}})();</script>
 </div>
-<div id="towerBattleMode" class="tower-battle-mode-screen" aria-hidden="true">
- <div class="tb-mode-glow tb-mode-glow-one"></div><div class="tb-mode-glow tb-mode-glow-two"></div><div class="tb-mode-grid"></div>
- <dialog id="tbHistorySheet" class="tb-lobby-history-panel" aria-label="История матчей">
- <form method="dialog"><strong>Последние матчи · <span id="tbHistoryCount"></span></strong><button aria-label="Закрыть">×</button></form>
- <div id="tbLobbyHistory"><div class="tb-history-empty">История матчей появится после первого боя.</div></div>
+<div id="towerBattleMode" class="tower-battle-mode-screen" role="dialog" aria-modal="true" aria-labelledby="tbHeading" aria-hidden="true">
+ <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+ <path id="tb-i-back" d="M19 12H4m7-7-7 7 7 7"/>
+<path id="tb-i-history" d="M4 5v5h5M4 10a8.6 8.6 0 1 1 1 7M12 7v5l3 2"/>
+<path id="tb-i-cup" d="M7 4h10v5c0 8-10 8-10 0zM7 6H3q0 6 5 6m9-6h4q0 6-5 6M12 15v4m-4 1h8"/>
+<path id="tb-i-arrow" d="M9 5l7 7-7 7"/>
+<path id="tb-i-bolt" d="M14 2 4 14h7l-1 8 10-12h-7z"/>
+<path id="tb-i-rotate" d="M5 8C1 9 0 14 8 15m-4-4 1-3-3-1M19 8c5 2 4 7-4 7H9m3-3-3 3 3 3M9 9V4l3-1 3 1v5"/>
+<path id="tb-i-attack" d="M3 21l5-5m-3-3 6 6M7 14 17 4l4-1-1 5-10 9"/>
+<path id="tb-i-shield" d="M12 2 21 6c0 9-4 13-9 16-5-3-9-7-9-16zM12 6l5 2q-1 6-5 9z"/>
+<path id="tb-i-tower" d="M3 21h18M6 21V8l6-3v16m0-19 6 3v16M9 11v1m0 3v1m6-8v2m0 3v3"/>
+<path id="tb-i-bot" d="M5 7h14l2 3v7l-2 2H5l-2-2v-7zM12 3v4m-2-4h4M8 11v2m8-2v2m-6 3h4"/>
+<path id="tb-i-duel" d="M3 3l4 1 12 13-2 2L4 7zM14 19l5-5m-1 4 3 3M8 13l-3 4 2 2 4-3m3-9 3-3 4-1-1 4-3 3M5 14l5 5m-4-1-3 3"/>
+<path id="tb-i-volley" d="M8 13 13 4l8-2-2 8-9 5zM10 9l-5 1-3 5 6-2m7-1-1 6-5 4 1-7M6 17l-3 4m13-14h.1"/>
+<path id="tb-i-emp" d="M12 2 7 13h5v9l5-12h-5zM5 6Q1 12 5 18M19 6q4 6 0 12"/>
+<path id="tb-i-cross" d="M6 6l12 12M6 18 18 6"/>
+<path id="tb-i-lock" d="M5 10h14v11H5zM8 10V7a4 4 0 0 1 8 0v3M12 14v3"/>
+
+ <linearGradient id="tb-metal" x2=".35" y2="1"><stop stop-color="#fff5c3"/><stop offset=".48" stop-color="currentColor"/><stop offset="1" stop-color="#92542e"/></linearGradient>
+ <g id="tb-crest">
+  <path d="M4 19 23 25 40 14 57 25 76 19 68 39 40 65 12 39z" fill="#192234" stroke="currentColor"/>
+  <path d="M5 23 24 30 23 36 8 29zm4 10 16 6v6l-12-6zm66-10-19 7 1 6 15-7zm-4 10-16 6v6l12-6zM40 5l22 16-5 32-17 19-17-19-5-32z" fill="url(#tb-metal)"/>
+  <path d="M40 11 57 24 53 51 40 65 27 51 23 24z" fill="#101c2a" stroke="#ffe6aa"/>
+  <path d="M40 15v46l10-11 4-25z" fill="#ffffff1c"/>
+  <path d="M37 50V25l3-5 3 5v25l-3 5zm-7-5V32l4-3v20zm20 0V32l-4-3v20z" fill="url(#tb-metal)"/>
+ </g></defs></svg>
+ <dialog class="tb-lobby-history-panel" id="tbHistorySheet" aria-label="История матчей">
+  <form method="dialog"><strong>История матчей</strong><button aria-label="Закрыть"><svg aria-hidden="true" class="tb-icon" viewBox="0 0 24 24"><use href="#tb-i-cross"/></svg></button></form>
+  <div id="tbHistoryCount"></div><div id="tbLobbyHistory"></div>
+ </dialog>
+ <dialog id="tbLeagueSheet" aria-label="Рейтинг лиги">
+  <form method="dialog"><strong>Рейтинг лиги</strong><button aria-label="Закрыть"><svg aria-hidden="true" class="tb-icon" viewBox="0 0 24 24"><use href="#tb-i-cross"/></svg></button></form>
+  <div class="tb-membership" id="tbLeagueEntry"><b id="tbPvPModeCopy"></b><button id="tbPvPModeToggle" type="button"></button></div>
+  <div id="tbLeagueList" role="status"></div>
+ </dialog>
+ <dialog id="tbSpecsSheet" aria-label="Ваша башня">
+  <form method="dialog"><strong>Ваша башня</strong><button aria-label="Закрыть"><svg aria-hidden="true" class="tb-icon" viewBox="0 0 24 24"><use href="#tb-i-cross"/></svg></button></form>
+  <div class="tb-specs">
+   <div>Этажи<b id="tbPowerFloors"></b></div><div>Развитие<b id="tbPowerTechnology"></b></div><div>Улучшения<b id="tbPowerUpgrades"></b></div>
+  </div>
+  <h3>Как сражаться</h3>
+  <p>Башни стреляют автоматически каждые 1,8 секунды. Побеждает тот, кто первым разрушит башню соперника.</p>
+  <p><b>Залп</b> · Усиливает огонь на 2,1 секунды.</p>
+  <p><b>Энергощит</b> · Поглощает 80% урона на 3 секунды и отражает часть удара.</p>
+  <p><b>ЭМИ</b> · Снимает щит соперника и ослабляет его огонь на 2,6 секунды.</p>
+  <p>Каждое умение восстанавливается за 7 секунд.</p>
  </dialog>
  <div class="tb-mode-shell">
   <header class="tb-mode-header">
-   <button class="tb-icon-button" type="button" data-battle-close aria-label="Назад в игру"><svg viewBox="0 0 24 24"><path d="M15 18 9 12l6-6"/><path d="M10 12h10"/></svg></button>
-   <div class="tb-mode-brand"><small>КОРПОРАТИВНАЯ ЛИГА</small><strong>БИТВА НЕБОСКРЁБОВ</strong></div>
-   <div class="tb-season-chip"><small>СЕЗОН</small><b>01</b></div>
+   <button type="button" data-battle-close aria-label="Назад в игру"><svg aria-hidden="true" class="tb-icon" viewBox="0 0 24 24"><use href="#tb-i-back"/></svg></button>
+   <div><small>КОРПОРАТИВНАЯ ЛИГА</small><strong id="tbHeading">Битва небоскрёбов</strong></div>
+   <button id="tbHistoryOpen" type="button" aria-label="История матчей" aria-haspopup="dialog"><svg aria-hidden="true" class="tb-icon" viewBox="0 0 24 24"><use href="#tb-i-history"/></svg></button>
   </header>
   <section class="tb-battle-view active tb-compact-lobby" data-battle-view="lobby">
- <div class="tb-lobby-compact-top">
-  <div class="tb-lobby-league">
-   <div class="tb-lobby-league-mark">♛</div>
-   <div class="tb-lobby-league-copy"><small>КОРПОРАТИВНАЯ ЛИГА</small><b id="tbLeagueName">БРОНЗА · 0 ELO</b><span id="tbLeagueNext">ДО СЛЕДУЮЩЕЙ ЛИГИ</span></div>
-   <div class="tb-lobby-rating"><small>РЕЙТИНГ</small><strong id="tbLobbyRank">0 ELO</strong><span id="tbLobbyStreak">СЕРИЯ · 0</span></div>
-  </div>
-  <div class="tb-lobby-league-track"><i id="tbLeagueFill"></i></div>
-  <div class="tb-lobby-participation" id="tbLeagueEntry">
-   <button type="button" id="tbHistoryOpen">История</button><div><small>УЧАСТИЕ В РЕЙТИНГЕ</small><b id="tbPvPModeCopy">МИРНЫЙ РЕЖИМ · РЕЙТИНГ ЗАКРЫТ</b></div>
-   <button id="tbPvPModeToggle" type="button">ВСТУПИТЬ В ЛИГУ</button>
-  </div>
- </div>
- <div class="tb-lobby-preview-card">
-  <div class="tb-lobby-preview-heading"><span>ВАША БАШНЯ</span><b>↔ ВРАЩАЙТЕ</b><span id="tbLobbyPower">— МОЩЬ</span></div>
-  <div id="tbLobbyPreview" class="tb-lobby-preview"><canvas aria-label="Трёхмерный предпросмотр вашей корпоративной башни"></canvas><div class="tb-lobby-preview-glow"></div></div>
-  <div class="tb-lobby-preview-stats">
-   <div><small>АТАКА</small><b id="tbPowerAttack">—</b></div>
-   <div><small>ОБОРОНА</small><b id="tbPowerDefense">—</b></div>
-   <div><small>ЭТАЖИ</small><b id="tbPowerFloors">—</b></div>
-   <div><small>ТЕХНОЛОГИИ</small><b id="tbPowerTechnology">0</b></div>
-   <div><small>УЛУЧШЕНИЯ</small><b id="tbPowerUpgrades">0</b></div>
-  </div>
- </div>
- <div class="tb-lobby-actions" data-tour="battle-actions">
-  <button class="tb-primary-button tb-lobby-find" id="tbBattleFindButton" type="button"><b>Начать бой</b><small>Рейтинг · PvP</small></button>
-  <button class="tb-practice-button tb-lobby-practice" id="tbBattlePracticeButton" type="button"><b>Играть с ИИ</b><small>Без изменения ELO</small></button>
-  <div class="tb-queue-hint" id="tbBattleQueueHint">Включите рейтинговый режим, чтобы искать реальные корпорации.</div>
- </div>
-
-</section>
-<section class="tb-battle-view" data-battle-view="searching">
+   <button class="tb-ranking" id="tbLeagueOpen" type="button" aria-haspopup="dialog">
+    <svg class="tb-medal" aria-hidden="true" viewBox="0 0 80 80"><use href="#tb-crest"/></svg>
+    <span><b id="tbLeagueName"></b><b id="tbLobbyRank"></b>
+     <span class="tb-track"><i id="tbLeagueFill"></i></span>
+     <small id="tbLeagueNext"></small><small id="tbLobbyStreak"></small>
+    </span>
+    <svg aria-hidden="true" class="tb-icon" viewBox="0 0 24 24"><use href="#tb-i-arrow"/></svg>
+   </button>
+   <div class="tb-lobby-preview-card">
+    <div id="tbLobbyPreview"><canvas tabindex="0" aria-keyshortcuts="ArrowLeft ArrowRight" aria-label="Трёхмерный предпросмотр вашей корпоративной башни"></canvas></div>
+    <div class="tb-hangar-caption"><div><small>Ваша башня</small><b id="tbOwner" translate="no"></b></div>
+     <span><svg aria-hidden="true" class="tb-icon" viewBox="0 0 24 24"><use href="#tb-i-rotate"/></svg> Вращайте</span>
+    </div>
+    <button id="tbSpecsOpen" type="button" aria-haspopup="dialog">
+     <span><svg aria-hidden="true" class="tb-icon" viewBox="0 0 24 24"><use href="#tb-i-bolt"/></svg><small>Мощь</small><b id="tbLobbyPower"></b></span>
+     <span><svg aria-hidden="true" class="tb-icon" viewBox="0 0 24 24"><use href="#tb-i-attack"/></svg><small>Атака</small><b id="tbPowerAttack"></b></span>
+     <span><svg aria-hidden="true" class="tb-icon" viewBox="0 0 24 24"><use href="#tb-i-shield"/></svg><small>Защита</small><b id="tbPowerDefense"></b></span>
+     <svg aria-hidden="true" class="tb-icon" viewBox="0 0 24 24"><use href="#tb-i-arrow"/></svg>
+    </button>
+   </div>
+   <div class="tb-controls" data-tour="battle-actions">
+    <div class="tb-choice" role="group" aria-label="Режим боя">
+     <button type="button" data-queue="practice" aria-pressed="true"><svg aria-hidden="true" class="tb-icon" viewBox="0 0 24 24"><use href="#tb-i-bot"/></svg><span><b>Тренировка</b><small>ИИ · Без ELO</small></span></button>
+     <button type="button" data-queue="ranked" aria-pressed="false"><svg aria-hidden="true" class="tb-icon" viewBox="0 0 24 24"><use href="#tb-i-duel"/></svg><span><b>Лига</b><small>PvP · ELO</small></span></button>
+    </div>
+    <div id="tbBattleQueueHint" role="status"></div>
+    <button class="tb-launch" id="tbBattlePracticeButton" type="button"><svg aria-hidden="true" class="tb-icon" viewBox="0 0 24 24"><use href="#tb-i-duel"/></svg>Начать тренировку</button>
+    <button class="tb-launch" id="tbBattleFindButton" type="button" hidden><svg aria-hidden="true" class="tb-icon" viewBox="0 0 24 24"><use href="#tb-i-duel"/></svg>Найти соперника</button>
+    <button class="tb-launch" id="tbJoin" type="button" hidden><svg aria-hidden="true" class="tb-icon" viewBox="0 0 24 24"><use href="#tb-i-cup"/></svg>Вступить в лигу</button>
+   </div>
+  </section>
+  <section class="tb-battle-view" data-battle-view="searching">
    <div class="tb-search-screen">
-    <div class="tb-search-emblem"><span></span><span></span><span></span><b>VS</b></div>
-    <div class="tb-eyebrow">МАТЧМЕЙКИНГ · 1 × 1</div>
-    <h2>ПОИСК<br><span>СОПЕРНИКА</span></h2>
-    <p id="tbSearchStatus">Сканируем корпорации лиги…</p>
-    <div class="tb-search-progress"><i></i></div>
-    <div class="tb-search-queue-meta"><span>В ОЧЕРЕДИ</span><b id="tbSearchElapsed">00:00</b><small id="tbSearchModeLabel">РЕАЛЬНЫЕ ИГРОКИ · ПОДБОР ПО ELO</small></div>
-    <div class="tb-search-vs"><div><b id="tbSearchPlayer">ВАША БАШНЯ</b><small>МОЩЬ <span id="tbSearchPower">—</span></small></div><span>VS</span><div><b id="tbSearchOpponent">НЕИЗВЕСТНЫЙ ИГРОК</b><small id="tbSearchOpponentMeta">ОЖИДАЕМ ДАННЫЕ</small></div></div>
-    <button class="tb-ghost-button" id="tbSearchCancel" type="button">ОТМЕНИТЬ ПОИСК</button>
+    <div class="tb-radar" aria-hidden="true"><i></i><svg aria-hidden="true" class="tb-icon" viewBox="0 0 24 24"><use href="#tb-i-tower"/></svg></div>
+    <small id="tbSearchModeLabel"></small>
+    <h2>Поиск соперника</h2>
+    <p id="tbSearchStatus" role="status"></p>
+    <div class="tb-pair"><div><b id="tbSearchPlayer" translate="no"></b><small>Мощь <span id="tbSearchPower"></span></small></div><span>VS</span><div><b id="tbSearchOpponent"></b><small id="tbSearchOpponentMeta"></small></div></div>
+    <div class="tb-wait"><span>В ОЧЕРЕДИ</span><b id="tbSearchElapsed">00:00</b></div>
+    <button class="tb-secondary" id="tbSearchCancel" type="button">Отменить поиск</button>
    </div>
   </section>
   <section class="tb-battle-view tb-continuous-view" data-battle-view="live">
  <div class="tb-continuous-topbar">
-  <div class="tb-continuous-fighter player"><small>ВАША БАШНЯ</small><b id="tbLiveOneName">ВАША КОРПОРАЦИЯ</b><div class="tb-continuous-hp"><i id="tbLiveTopPlayerFill"></i></div><strong id="tbLiveTopPlayerHP">100%</strong></div>
-  <div class="tb-continuous-center"><small>LIVE PvP</small><b id="tbLiveCombatTimer">00:00</b><span data-phase>Старт</span><button type="button" class="tb-leave">Выйти</button></div>
-  <div class="tb-continuous-fighter rival"><small>СОПЕРНИК</small><b id="tbLiveTwoName">СОПЕРНИК</b><div class="tb-continuous-hp"><i id="tbLiveTopOpponentFill"></i></div><strong id="tbLiveTopOpponentHP">100%</strong></div>
+  <div class="tb-continuous-fighter own"><small>ВАША БАШНЯ</small><b id="tbLiveOneName" translate="no">ВАША КОРПОРАЦИЯ</b><div class="tb-continuous-hp"><i id="tbLiveTopPlayerFill"></i></div><strong id="tbLiveTopPlayerHP">100%</strong><span class="tb-strength"><svg aria-hidden="true" class="tb-icon" viewBox="0 0 24 24"><use href="#tb-i-bolt"/></svg><span data-power></span></span><span data-effects="player"></span></div>
+  <div class="tb-continuous-center"><small>PvP</small><b id="tbLiveCombatTimer">00:00</b><span data-phase>Старт</span><button type="button" class="tb-leave">Выйти</button></div>
+  <div class="tb-continuous-fighter rival"><small>СОПЕРНИК</small><b id="tbLiveTwoName" translate="no">СОПЕРНИК</b><div class="tb-continuous-hp"><i id="tbLiveTopOpponentFill"></i></div><strong id="tbLiveTopOpponentHP">100%</strong><span class="tb-strength"><svg aria-hidden="true" class="tb-icon" viewBox="0 0 24 24"><use href="#tb-i-bolt"/></svg><span data-power></span></span><span data-effects="opponent"></span></div>
  </div>
  <div class="tb-continuous-stage tb-live-continuous-stage" id="tbLiveArena">
   <canvas aria-label="Трёхмерная арена непрерывного PvP-боя"></canvas>
@@ -1390,17 +928,17 @@ html body.office-guest-readonly:has(#buildingFloorSwitcher.expanded) #viewBanner
   <div class="tb-continuous-phase" data-arena-status id="tbLiveArenaStatus">СИСТЕМЫ ОРУЖИЯ АКТИВНЫ</div>
  </div>
  <div class="tb-skill-panel" id="tbLiveSkillPanel">
-  <button class="tb-active-skill" type="button" data-battle-skill="volley" data-battle-surface="live"><span class="tb-skill-glyph">➤</span><b>ЗАЛП</b><small>МОЩНЫЙ УДАР</small><i data-skill-cooldown>ГОТОВА</i></button>
-  <button class="tb-active-skill shield" type="button" data-battle-skill="shield" data-battle-surface="live"><span class="tb-skill-glyph">⬡</span><b>ЭНЕРГОЩИТ</b><small>−80% УРОНА · 3 СЕК</small><i data-skill-cooldown>ГОТОВА</i></button>
-  <button class="tb-active-skill emp" type="button" data-battle-skill="emp" data-battle-surface="live"><span class="tb-skill-glyph">ϟ</span><b>ЭМИ-ИМПУЛЬС</b><small>СБОЙ ОРУЖИЯ ВРАГА</small><i data-skill-cooldown>ГОТОВА</i></button>
+  <button class="tb-active-skill" type="button" data-battle-skill="volley" data-battle-surface="live"><span class="tb-skill-glyph"><svg aria-hidden="true" class="tb-icon" viewBox="0 0 24 24"><use href="#tb-i-volley"/></svg></span><b>Залп</b><small>Усиление огня</small><i data-skill-cooldown>ГОТОВА</i></button>
+  <button class="tb-active-skill shield" type="button" data-battle-skill="shield" data-battle-surface="live"><span class="tb-skill-glyph"><svg aria-hidden="true" class="tb-icon" viewBox="0 0 24 24"><use href="#tb-i-shield"/></svg></span><b>Энергощит</b><small>−80% урона</small><i data-skill-cooldown>ГОТОВА</i></button>
+  <button class="tb-active-skill emp" type="button" data-battle-skill="emp" data-battle-surface="live"><span class="tb-skill-glyph"><svg aria-hidden="true" class="tb-icon" viewBox="0 0 24 24"><use href="#tb-i-emp"/></svg></span><b>ЭМИ</b><small>Снять щит</small><i data-skill-cooldown>ГОТОВА</i></button>
  </div>
  <div class="tb-continuous-foot"><span id="tbLiveProtocol">СЕРВЕРНЫЙ МАТЧ · ОБМЕН ЗАЛПАМИ 1,8 СЕК</span><span id="tbLiveArenaStatusFoot">ОЖИДАНИЕ</span></div>
 </section>
 <section class="tb-battle-view tb-continuous-view" data-battle-view="battle">
  <div class="tb-continuous-topbar">
-  <div class="tb-continuous-fighter player"><small>ВАША БАШНЯ</small><b id="tbLivePlayerName">ВАША КОРПОРАЦИЯ</b><div class="tb-continuous-hp"><i id="tbPracticeTopPlayerFill"></i></div><strong id="tbPracticeTopPlayerHP">100%</strong></div>
-  <div class="tb-continuous-center"><small>ТРЕНИРОВКА · AI</small><b id="tbPracticeCombatTimer">00:00</b><span data-phase>Старт</span><button type="button" class="tb-leave">Выйти</button></div>
-  <div class="tb-continuous-fighter rival"><small>СОПЕРНИК</small><b id="tbLiveRivalName">AI · СОПЕРНИК</b><div class="tb-continuous-hp"><i id="tbPracticeTopOpponentFill"></i></div><strong id="tbPracticeTopOpponentHP">100%</strong></div>
+  <div class="tb-continuous-fighter own"><small>ВАША БАШНЯ</small><b id="tbLivePlayerName" translate="no">ВАША КОРПОРАЦИЯ</b><div class="tb-continuous-hp"><i id="tbPracticeTopPlayerFill"></i></div><strong id="tbPracticeTopPlayerHP">100%</strong><span class="tb-strength"><svg aria-hidden="true" class="tb-icon" viewBox="0 0 24 24"><use href="#tb-i-bolt"/></svg><span data-power></span></span><span data-effects="player"></span></div>
+  <div class="tb-continuous-center"><small>ИИ</small><b id="tbPracticeCombatTimer">00:00</b><span data-phase>Старт</span><button type="button" class="tb-leave">Выйти</button></div>
+  <div class="tb-continuous-fighter rival"><small>СОПЕРНИК</small><b id="tbLiveRivalName" translate="no">AI · СОПЕРНИК</b><div class="tb-continuous-hp"><i id="tbPracticeTopOpponentFill"></i></div><strong id="tbPracticeTopOpponentHP">100%</strong><span class="tb-strength"><svg aria-hidden="true" class="tb-icon" viewBox="0 0 24 24"><use href="#tb-i-bolt"/></svg><span data-power></span></span><span data-effects="opponent"></span></div>
  </div>
  <div id="towerBattleArena" class="tb-continuous-stage tb-practice-continuous-stage">
   <canvas aria-label="Трёхмерная арена непрерывной тренировки"></canvas>
@@ -1413,29 +951,28 @@ html body.office-guest-readonly:has(#buildingFloorSwitcher.expanded) #viewBanner
   <div class="tb-arena-status tb-continuous-phase" data-arena-status>БОЙ НАЧИНАЕТСЯ</div>
  </div>
  <div class="tb-skill-panel" id="tbPracticeSkillPanel">
-  <button class="tb-active-skill" type="button" data-battle-skill="volley" data-battle-surface="practice"><span class="tb-skill-glyph">➤</span><b>ЗАЛП</b><small>МОЩНЫЙ УДАР</small><i data-skill-cooldown>ГОТОВА</i></button>
-  <button class="tb-active-skill shield" type="button" data-battle-skill="shield" data-battle-surface="practice"><span class="tb-skill-glyph">⬡</span><b>ЭНЕРГОЩИТ</b><small>−80% УРОНА · 3 СЕК</small><i data-skill-cooldown>ГОТОВА</i></button>
-  <button class="tb-active-skill emp" type="button" data-battle-skill="emp" data-battle-surface="practice"><span class="tb-skill-glyph">ϟ</span><b>ЭМИ-ИМПУЛЬС</b><small>СБОЙ ОРУЖИЯ ВРАГА</small><i data-skill-cooldown>ГОТОВА</i></button>
+  <button class="tb-active-skill" type="button" data-battle-skill="volley" data-battle-surface="practice"><span class="tb-skill-glyph"><svg aria-hidden="true" class="tb-icon" viewBox="0 0 24 24"><use href="#tb-i-volley"/></svg></span><b>Залп</b><small>Усиление огня</small><i data-skill-cooldown>ГОТОВА</i></button>
+  <button class="tb-active-skill shield" type="button" data-battle-skill="shield" data-battle-surface="practice"><span class="tb-skill-glyph"><svg aria-hidden="true" class="tb-icon" viewBox="0 0 24 24"><use href="#tb-i-shield"/></svg></span><b>Энергощит</b><small>−80% урона</small><i data-skill-cooldown>ГОТОВА</i></button>
+  <button class="tb-active-skill emp" type="button" data-battle-skill="emp" data-battle-surface="practice"><span class="tb-skill-glyph"><svg aria-hidden="true" class="tb-icon" viewBox="0 0 24 24"><use href="#tb-i-emp"/></svg></span><b>ЭМИ</b><small>Снять щит</small><i data-skill-cooldown>ГОТОВА</i></button>
  </div>
  <div class="tb-continuous-foot"><span id="tbArenaPlayerDoctrine">ТРЕНИРОВКА С ИИ</span><span id="tbArenaOpponentDoctrine">БЕЗ ИЗМЕНЕНИЯ ELO</span></div>
 </section>
 <section class="tb-battle-view" data-battle-view="result">
    <div class="tb-result-screen" id="tbResultScreen">
-    <div class="tb-result-sparks">✦　✧　✦</div>
     <div class="tb-result-kicker" id="tbResultKicker">МАТЧ ЗАВЕРШЁН</div>
-    <div class="tb-result-seal" id="tbResultSeal">♛</div>
-    <h2 id="tbResultTitle">ПОБЕДА!</h2>
+    <div class="tb-award"><svg class="tb-medal" aria-hidden="true" viewBox="0 0 80 80"><use href="#tb-crest"/></svg></div>
+    <h2 id="tbResultTitle" role="status">ПОБЕДА!</h2>
     <p id="tbResultCopy">Ваша корпорация одержала верх.</p>
     <div class="tb-result-score">
-     <div><small id="tbResultPlayerName">ВАША БАШНЯ</small><b id="tbResultPlayerScore">2</b></div>
+     <div><small id="tbResultPlayerName" translate="no">ВАША БАШНЯ</small><b id="tbResultPlayerScore">2</b></div>
      <span>:</span>
-     <div><small id="tbResultRivalName">СОПЕРНИК</small><b id="tbResultRivalScore">1</b></div>
+     <div><small id="tbResultRivalName" translate="no">СОПЕРНИК</small><b id="tbResultRivalScore">1</b></div>
     </div>
     <div class="tb-result-rewards" id="tbResultRewards"></div>
-     <details><summary>Статистика матча</summary><div class="tb-result-analysis" id="tbResultAnalysis"></div></details>
-    <div class="tb-result-rounds" id="tbResultRounds"></div>
-    <button class="tb-primary-button" id="tbBattleRematch" type="button"><span class="tb-button-icon">⚔</span><span><b>Реванш</b><small>Новый подбор соперника</small></span><svg viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></svg></button>
-    <button class="tb-ghost-button" id="tbBattleReturn" type="button">В меню</button>
+     <details><summary>Статистика матча</summary><small>Ваша башня / Соперник</small><div class="tb-result-analysis" id="tbResultAnalysis"></div></details>
+    <div id="tbResultRounds" hidden></div>
+    <button class="tb-launch" id="tbBattleRematch" type="button"><svg aria-hidden="true" class="tb-icon" viewBox="0 0 24 24"><use href="#tb-i-duel"/></svg><span><b>Реванш</b><small>Новый подбор соперника</small></span></button>
+    <button class="tb-secondary" id="tbBattleReturn" type="button">В меню</button>
    </div>
   </section>
  </div>
@@ -1507,7 +1044,7 @@ window.addEventListener("unhandledrejection",function(e){showOfficeFatal("Unhand
 <script src="./tower-battles.js?v=20261219-elo-v2"></script>
 <script src="./tower-battle-arena.js?v=20261214-canvas-arena-60fps"></script>
 <script src="./tower-battle-realtime.js?v=20261213-hp-only-v2"></script>
-<script src="./tower-battle-three.js?v=duel-5-locale1"></script>
+<script src="./tower-battle-three.js?v=waterfront-1"></script>
 <script src="./tower-battle-live.js?v=20261219-elo-v2-timeout"></script>
 <script src="./endgame-store.js?v=polish3"></script>
 <script src="./ipoSystem.js?v=ipo-balance-2"></script>
@@ -10949,7 +10486,8 @@ function towerBattleSearchMode(training){
 }
 function towerBattleSetView(view){
  const root=$("towerBattleMode");if(!root)return;
- if(view!=="lobby")$("tbHistorySheet").close();
+ if(view!=="lobby")root.querySelectorAll("dialog[open]").forEach(sheet=>sheet.close());
+ root.dataset.scene=view;
  towerBattleMenuPhase=view;
  towerBattleBadgeWatch(view);
  const active=!document.hidden&&root.classList.contains("show");
@@ -10957,6 +10495,8 @@ function towerBattleSetView(view){
  towerBattleArenaController?.setActive(view==="battle"&&active);
  towerBattleLiveArenaController?.setActive(view==="live"&&active);
  root.querySelectorAll("[data-battle-view]").forEach(el=>el.classList.toggle("active",el.dataset.battleView===view));
+ const section=root.querySelector(".tb-battle-view.active");
+ if(section){section.tabIndex=-1;section.focus({preventScroll:true});}
  const combat=view==="battle"||view==="live";
  root.classList.toggle("combat-open",combat);
  if(combat){
@@ -10965,7 +10505,8 @@ function towerBattleSetView(view){
   towerBattleEnsurePreview();
  }else if(view==="result"){
   root.querySelector("#tbResultScreen details").open=false;
-  root.querySelector("#tbBattleRematch small").textContent=towerBattleCurrentMatch?.queueMode==="practice"?"Тот же соперник · ИИ":"Новый подбор соперника";
+  root.querySelector("#tbBattleRematch b").textContent=towerBattleCurrentMatch?.queueMode==="practice"?"Реванш":"Ещё бой";
+  root.querySelector("#tbBattleRematch small").textContent=towerBattleCurrentMatch?.queueMode==="practice"?"Повторить тренировку":"Новый подбор соперника";
   root.querySelector('[data-battle-view="result"]').scrollTop=0;
  }
 }
@@ -10999,16 +10540,15 @@ function towerBattleRenderLoadout(){
  }
 }
 function towerBattleRenderHistory(battle){
- const host=$("tbLobbyHistory");if(!host)return;
- const history=Array.isArray(battle.history)?battle.history.slice().reverse().slice(0,3):[];
- const count=$("tbHistoryCount");if(count)count.textContent=(Number(towerBattleLiveProfile?.battles)||battle.battles)+" БОЁВ";
- if(!history.length){host.innerHTML='<div class="tb-history-empty">История матчей появится после первого боя.</div>';return;}
- host.innerHTML=history.map(item=>{
-  const date=item.at?new Date(item.at).toLocaleDateString("ru-RU",{day:"2-digit",month:"short"}):"";
-  const type=item.kind==="ranked"?"ЛИГА":"ТРЕНИРОВКА";
-  const detail=item.kind==="ranked"?((Number(item.ratingDelta)>0?"+":"")+Number(item.ratingDelta||0)+" ELO"):(item.reward?"$"+Number(item.reward).toLocaleString("ru-RU"):"БЕЗ НАГРАДЫ");
-  return '<div class="tb-history-row '+(item.won?"won":"lost")+'"><span class="tb-history-result">'+(item.won?"W":"L")+'</span><div class="tb-history-copy"><b>'+escapeHtml(item.name)+'</b><small>'+type+" · "+date+'</small></div><span class="tb-history-value">'+detail+'</span></div>';
- }).join("");
+ const history=battle.history.slice().reverse();
+ const locale=window.OfficeI18n?.getLanguage()==="uk"?"uk-UA":"ru-RU";
+ $("tbHistoryCount").textContent=history.length?"Матчи · "+history.length:"";
+ $("tbLobbyHistory").innerHTML=history.map(item=>{
+  const date=item.at?new Date(item.at).toLocaleDateString(locale,{day:"2-digit",month:"short",hour:"2-digit",minute:"2-digit"}):"";
+  const type=item.kind==="ranked"?"Лига":"Тренировка";
+  const detail=item.kind==="ranked"?((item.ratingDelta>0?"+":"")+item.ratingDelta+" ELO"):(item.reward?"$"+item.reward.toLocaleString(locale):"—");
+  return '<div class="tb-history-row '+(item.won?"won":"lost")+'"><strong>'+(item.won?"Победа":"Поражение")+'</strong><div><b translate="no">'+escapeHtml(item.name)+'</b><small><span>'+type+'</span> · '+date+'</small></div><b>'+detail+'</b></div>';
+ }).join("")||'<p>История матчей появится после первого боя.</p>';
 }
 function towerBattleRenderLobby(){
  const battle=normalizeTowerBattleState(state.towerBattle),power=towerBattleCurrentPower();
@@ -11135,6 +10675,11 @@ async function towerBattleStartLiveQueue(){
  if(!tgUser||!tg?.initData){toast("Настоящее PvP доступно только внутри Telegram");return;}
  if(!towerBattleLiveClient){toast("Модуль соединения с PvP-сервером не загружен");return;}
  const token=++towerBattleSearchToken;
+ towerBattleSearchMode(false);
+ $("tbSearchPlayer").textContent=String(player);
+ $("tbSearchPower").textContent=towerBattleCurrentPower().overall;
+ $("tbSearchOpponent").textContent="ОЖИДАЕМ ИГРОКА";
+ $("tbSearchOpponentMeta").textContent="PvP";
  towerBattleSetView("searching");
  $("tbSearchStatus").textContent="Сохраняем состав башни…";
  $("tbSearchCancel").disabled=false;
@@ -11476,7 +11021,6 @@ function towerBattleLiveComplete(match){
  set("tbResultKicker","LIVE PvP · МАТЧ ЗАВЕРШЁН");
  set("tbResultTitle",won?"ПОБЕДА!":"ПОРАЖЕНИЕ");
  set("tbResultCopy",won?"Вы выиграли синхронное сражение против реального игрока.":"Соперник выиграл этот матч. Ваш ELO обновлён сервером.");
- set("tbResultSeal",won?"♛":"⚡");
  set("tbResultPlayerName",String(one.name||player).toUpperCase());set("tbResultRivalName",String(two.name||"СОПЕРНИК").toUpperCase());
  set("tbResultPlayerScore",ownScore);set("tbResultRivalScore",rivalScore);
  const delta=Number(match.myRatingDelta)||0,season=won?25:5;
@@ -11833,7 +11377,6 @@ function towerBattleCompleteMatch(match){
  set("tbResultKicker",match.ranked?"МАТЧ ЛИГИ ЗАВЕРШЁН":"ТРЕНИРОВОЧНЫЙ МАТЧ ЗАВЕРШЁН");
  set("tbResultTitle",won?"ПОБЕДА!":"ПОРАЖЕНИЕ");
  set("tbResultCopy",won?"Ваша корпорация удержала инициативу и победила.":"Соперник оказался сильнее в этом матче. Следующий бой может закончиться иначе.");
- set("tbResultSeal",won?"♛":"⚡");
  set("tbResultPlayerName",String(player).toUpperCase());set("tbResultRivalName",String(rival.name).toUpperCase());
  set("tbResultPlayerScore",result.attackerWins);set("tbResultRivalScore",result.defenderWins);
  const rewards=[];
@@ -11861,7 +11404,7 @@ function towerBattleCompleteMatch(match){
 }
 function towerBattleArenaVisibility(){
  const visible=!document.hidden&&$("towerBattleMode")?.classList.contains("show");
- towerBattlePreviewController?.setActive(towerBattleMenuPhase==="lobby"&&visible);
+ towerBattlePreviewController?.setActive(towerBattleMenuPhase==="lobby"&&visible&&!document.querySelector("#towerBattleMode dialog[open]"));
  towerBattleArenaController?.setActive(towerBattleMenuPhase==="battle"&&visible);
  towerBattleLiveArenaController?.setActive(towerBattleMenuPhase==="live"&&visible);
  if(towerBattleMenuPhase==="live"&&towerBattleLiveMatch?.id&&visible){
@@ -11869,7 +11412,7 @@ function towerBattleArenaVisibility(){
  }
 }
 let towerBattlePreviewController=null;
-$("tbHistoryOpen").onclick=()=>$("tbHistorySheet").showModal();
+$("tbHistoryOpen").onclick=()=>towerBattleOpenSheet("History");
 function towerBattleRealtimeStateForMatch(match){
  const raw=match?.combatState||{},one=match?.you==="one",ownCooldowns=one?raw.player_one_cooldowns:raw.player_two_cooldowns,rivalCooldowns=one?raw.player_two_cooldowns:raw.player_one_cooldowns;
  const ownShield=one?raw.player_one_shield_until:raw.player_two_shield_until,rivalShield=one?raw.player_two_shield_until:raw.player_one_shield_until;
@@ -11908,6 +11451,15 @@ function towerBattleRenderSkillPanel(surface,combatState){
  const stateValue=combatState||{},cooldowns=stateValue.cooldowns?.player||{},hp=stateValue.hp||{};
  if(root){
   const now=Date.now();
+  root.parentElement.querySelectorAll?.("[data-effects]").forEach(node=>{
+   const effects=stateValue.effects?.[node.dataset.effects]||{};
+   const buffs=[];
+   if(effects.shieldUntil>now)buffs.push("Щит");
+   if(effects.volleyUntil>now)buffs.push("Залп");
+   if(effects.empUntil>now)buffs.push("ЭМИ");
+   const value=buffs.map(label=>window.OfficeI18n?.text(label)??label).join(" · ");
+   if(officeSourceText(node)!==value)node.textContent=value;
+  });
   const phase=root.parentElement.querySelector("[data-phase]");
   const title=stateValue.status==="completed"?"Финал":stateValue.exchangeIndex?"Залпы":"Старт";
   if(phase&&officeSourceText(phase)!==title)phase.textContent=title;
@@ -11918,7 +11470,7 @@ function towerBattleRenderSkillPanel(surface,combatState){
    const label=button.querySelector("[data-skill-cooldown]");
    const charge=Math.max(0,100-Math.round(remaining*100000/window.OfficeTowerBattleRealtime.COOLDOWN_MS))+"%";
    if(button.style.getPropertyValue("--charge")!==charge)button.style.setProperty("--charge",charge);
-   const caption=cooling?(remaining.toFixed(1).replace(".",",")+" СЕК"):(stateValue.status==="completed"?"ФИНАЛ":"ГОТОВО");
+   const caption=cooling?(remaining.toFixed(1).replace(".",",")+" с"):(stateValue.status==="completed"?"ФИНАЛ":"ГОТОВО");
    if(label&&officeSourceText(label)!==caption)label.textContent=caption;
   });
  }
@@ -11935,34 +11487,97 @@ function towerBattleEnsurePreview(){
  if(!towerBattlePreviewController){
   towerBattlePreviewController=window.OfficeTowerBattleThree.mount(host,{ownPower:power,rivalPower:power,ownName:player,preview:true,active:false});
  }else towerBattlePreviewController.update({ownPower:power,ownName:player});
- towerBattlePreviewController?.setActive(towerBattleMenuPhase==="lobby"&&!document.hidden&&$("towerBattleMode")?.classList.contains("show"));
+ towerBattlePreviewController?.setActive(towerBattleMenuPhase==="lobby"&&!document.hidden&&$("towerBattleMode")?.classList.contains("show")&&!document.querySelector("#towerBattleMode dialog[open]"));
 }
+// Mode selection only changes the local controls. League membership is explicit.
+let towerBattleQueueChoice="practice",towerBattleSavingLeague=false;
+function towerBattleChooseMode(mode){
+ towerBattleQueueChoice=mode;
+ const ranked=mode==="ranked",authorized=!!(tgUser&&tg?.initData),joined=!state.peace;
+ document.querySelectorAll("#towerBattleMode [data-queue]").forEach(button=>{
+  button.setAttribute("aria-pressed",String(mode===button.dataset.queue));
+ });
+ $("tbBattlePracticeButton").hidden=ranked;
+ $("tbBattleFindButton").hidden=!ranked||(!joined&&authorized);
+ const find=$("tbBattleFindButton"),canFight=towerBattleCanFightFromFloor();
+ if(find)find.disabled=!canFight||!joined||!authorized||towerBattleSavingLeague;
+ $("tbJoin").hidden=!ranked||joined||!authorized;
+ $("tbJoin").disabled=towerBattleSavingLeague;
+ $("tbPvPModeToggle").disabled=towerBattleSavingLeague||!authorized;
+ $("tbBattleQueueHint").textContent=!ranked?"Автоогонь каждые 1,8 с · Умения вручную":
+  !authorized?"Откройте игру в Telegram для рейтингового PvP.":
+  !joined?"Вступите в лигу для поиска реальных игроков.":"Соперник подбирается по ELO";
+}
+function towerBattleShowRanking(){
+ const list=$("tbLeagueList"),table=officeStandings.get("league");
+ if(!tg?.initData){list.textContent="Открой игру в Telegram, чтобы увидеть рейтинг.";return;}
+ if(!table){
+  list.innerHTML=officeStandingsFailed.has("league")?'<button data-refresh-league>Рейтинг недоступен · Повторить</button>':"Загружаем рейтинг…";
+  return;
+ }
+ const self=table.ownRank==null?"—":"#"+table.ownRank;
+ list.innerHTML='<div class="tb-placing"><span>Ваше место</span><strong>'+self+'</strong></div>'+
+  (table.players.slice(0,50).map(row=>'<div class="tb-place'+(String(row.id)===String(playerId)?" mine":"")+'"><strong>#'+Number(row.rank)+'</strong><b translate="no">'+escapeHtml(row.username||"Директор "+String(row.id).slice(-4))+'</b><span>'+Number(row.score)+' ELO</span></div>').join("")||'<p>Пока нет игроков.</p>');
+}
+function towerBattleOpenSheet(key){
+ const sheet=$("tb"+key+"Sheet");
+ towerBattlePreviewController?.setActive(false);
+ sheet.showModal();sheet.scrollTop=0;
+ if(key==="League"){
+  towerBattleShowRanking();
+  refreshOfficeStandings("league",true);
+ }
+}
+document.querySelectorAll("#towerBattleMode dialog").forEach(sheet=>sheet.addEventListener("close",()=>{
+ if(towerBattleMenuPhase==="lobby")towerBattleArenaVisibility();
+}));
+document.querySelectorAll("#towerBattleMode [data-queue]").forEach(button=>{
+ button.onclick=()=>towerBattleChooseMode(button.dataset.queue);
+});
+$("tbLeagueOpen").onclick=()=>towerBattleOpenSheet("League");
+$("tbSpecsOpen").onclick=()=>towerBattleOpenSheet("Specs");
+$("tbLeagueList").onclick=event=>{
+ if(event.target.closest("[data-refresh-league]"))refreshOfficeStandings("league",true);
+};
+async function towerBattleChangeMembership(){
+ if(towerBattleSavingLeague)return;
+ towerBattleSavingLeague=true;towerBattleChooseMode(towerBattleQueueChoice);
+ try{await towerBattleToggleLeague();}
+ finally{towerBattleSavingLeague=false;towerBattleChooseMode(towerBattleQueueChoice);}
+}
+$("tbJoin").onclick=towerBattleChangeMembership;
 function towerBattleRenderLobby(){
  const battle=normalizeTowerBattleState(state.towerBattle),power=towerBattleCurrentPower();
  const set=(id,value)=>{const el=$(id);if(el)el.textContent=String(value);};
  const live=towerBattleLiveProfile||null,rating=live?Number(live.rating)||0:battle.rating;
- const joined=!state.peace,canFight=towerBattleCanFightFromFloor(),find=$("tbBattleFindButton"),practice=$("tbBattlePracticeButton"),entry=$("tbLeagueEntry");
- set("tbLobbyPower",power.overall.toLocaleString("ru-RU")+" МОЩЬ");set("tbLobbyRank",rating.toLocaleString("ru-RU")+" ELO");
+ const joined=!state.peace,canFight=towerBattleCanFightFromFloor(),practice=$("tbBattlePracticeButton"),entry=$("tbLeagueEntry");
+ set("tbOwner",player);set("tbLobbyPower",power.overall.toLocaleString("ru-RU"));set("tbLobbyRank",rating.toLocaleString("ru-RU")+" ELO");
  set("tbLobbyStreak","СЕРИЯ · "+(live?Number(live.streak)||0:Number(battle.streak)||0));
  set("tbPowerAttack",Number(power.attack||0).toLocaleString("ru-RU"));set("tbPowerDefense",Number(power.defense||0).toLocaleString("ru-RU"));
  set("tbPowerFloors",Number(power.metrics?.floors||0));set("tbPowerTechnology",Number(power.metrics?.developmentNodes||0));set("tbPowerUpgrades",Number(power.metrics?.upgradeLevels||0));
  entry?.classList.toggle("joined",joined);
  set("tbPvPModeCopy",joined?"В лиге":"Мирный режим");
  const toggle=$("tbPvPModeToggle");if(toggle)toggle.textContent=joined?"ВЫЙТИ ИЗ ЛИГИ":"ВСТУПИТЬ В ЛИГУ";
- if(find)find.disabled=!canFight||!joined||!tgUser||!tg?.initData;
  if(practice)practice.disabled=!canFight;
  const progress=window.OfficeTowerBattles?.leagueProgress(rating);
  if(progress){
   const n=progress.pointsToNext;
-  const unit={one:"очко",few:"очка",many:"очков"}[new Intl.PluralRules("ru").select(n)]||"очков";
-  set("tbLeagueName",progress.league.name.toUpperCase());
-  set("tbLeagueNext",progress.next?"До следующего ранга: "+n+" "+unit:"Верхняя лига");
+  set("tbLeagueName",progress.league.name);
+  $("tbLeagueOpen").dataset.tier=progress.league.id;
+  set("tbLeagueNext",progress.next?"До следующего ранга · "+n+" ELO":"Верхняя лига");
   const fill=$("tbLeagueFill");if(fill)fill.style.width=Math.round(progress.progress*100)+"%";
  }
- const hint=$("tbBattleQueueHint");
- if(hint)hint.textContent=!canFight?"БОЙ ДОСТУПЕН ПОСЛЕ ПЕРЕХОДА ИЗ ГАРАЖА НА ПЕРВЫЙ ЭТАЖ ОФИСА":!joined?"Вступите в лигу для поиска реальных игроков.":(!tgUser||!tg?.initData?"Откройте игру внутри Telegram для рейтингового PvP.":"Вы готовы к подбору соперника.");
+ towerBattleChooseMode(towerBattleQueueChoice);
  towerBattleRenderHistory(battle);
  if($("towerBattleMode")?.classList.contains("show"))towerBattleEnsurePreview();
+}
+function towerBattleShowPower(id,own,rival){
+ const scope=$(id).parentElement;
+ for(const [side,power] of [["own",own],["rival",rival]]){
+  const node=scope.querySelector("."+side+" [data-power]");
+  const text=power?.overall?Number(power.overall).toLocaleString("ru-RU"):"—";
+  if(node.textContent!==text)node.textContent=text;
+ }
 }
 function towerBattleLaunchMatch(match){
  if(!match||towerBattleCurrentMatch!==match)return;
@@ -11973,6 +11588,7 @@ function towerBattleLaunchMatch(match){
  set("tbLivePlayerName",String(player));set("tbLiveRivalName",String(rival.name||"AI СОПЕРНИК"));towerBattlePaintBadges();
  set("tbArenaPlayerDoctrine","ТРЕНИРОВКА С ИИ");set("tbArenaOpponentDoctrine",rival.label||"АВТОМАТИЧЕСКИЙ СОПЕРНИК");
  towerBattleArenaController?.destroy();towerBattleArenaController=null;
+ towerBattleShowPower("tbPracticeSkillPanel",match.ownPower,rival.power);
  const host=$("towerBattleArena");if(!host)return;
  towerBattleArenaController=window.OfficeTowerBattleThree?.mount(host,{ownPower:match.ownPower,rivalPower:rival.power,ownName:player,rivalName:rival.name,active:false});
  if(!towerBattleArenaController){toast("WebGL-арена недоступна на этом устройстве.");towerBattleSetView("lobby");return;}
@@ -11991,6 +11607,19 @@ function towerBattleLaunchMatch(match){
  });
  towerBattleArenaController.setActive(!document.hidden);towerBattleRenderSkillPanel("practice",match.combatState);
 }
+function towerBattleShowReport(elapsed,exchanges,own,rival,used){
+ const duration=String(Math.floor(elapsed/60)).padStart(2,"0")+":"+String(elapsed%60).padStart(2,"0");
+ const rows=[["Длительность",duration],["Обмены залпами",exchanges],
+  ["Мощь башен",(own?.overall??"—")+" / "+(rival?.overall??"—")],
+  ["Атака",(own?.attack??"—")+" / "+(rival?.attack??"—")],
+  ["Защита",(own?.defense??"—")+" / "+(rival?.defense??"—")]];
+ if(used){
+  for(const [id,name] of [["volley","Залп"],["shield","Энергощит"],["emp","ЭМИ"]]){
+   rows.push([name,"× "+used.filter(item=>item===id).length]);
+  }
+ }
+ $("tbResultAnalysis").innerHTML=rows.map(([label,value])=>'<div><b>'+escapeHtml(label)+'</b><small>'+escapeHtml(value)+'</small></div>').join("");
+}
 function towerBattleCompleteMatch(match){
  if(towerBattleCurrentMatch!==match||match.committed)return;
  if(!match.result){const s=match.combatState||{};match.won=s.winnerSide==="player";match.result={winner:match.won?"attacker":"defender",attackerWins:match.won?1:0,defenderWins:match.won?0:1,rounds:[]};}
@@ -11999,10 +11628,10 @@ function towerBattleCompleteMatch(match){
  const won=outcome.won,rival=match.rival||{},screen=$("tbResultScreen");
  if(screen)screen.classList.toggle("loss",!won);
  const set=(id,value)=>{const el=$(id);if(el)el.textContent=String(value??"");};
- set("tbResultKicker",match.ranked?"МАТЧ ЛИГИ · HP ДО 0%":"ТРЕНИРОВКА · HP ДО 0%");
+ set("tbResultKicker",match.ranked?"Матч лиги":"Тренировка");
  set("tbResultTitle",won?"ПОБЕДА!":"ПОРАЖЕНИЕ");
- set("tbResultCopy",won?"Вы уничтожили башню соперника в непрерывном бою.":"Башня соперника оказалась устойчивее. Перестройте тактику прямо в следующем бою.");
- set("tbResultSeal",won?"♛":"⚡");set("tbResultPlayerName",String(player));set("tbResultRivalName",String(rival.name||"СОПЕРНИК"));
+ set("tbResultCopy",won?"Башня соперника разрушена.":"Башня разрушена. Попробуйте поставить щит перед залпом соперника.");
+ set("tbResultPlayerName",String(player));set("tbResultRivalName",String(rival.name||"СОПЕРНИК"));
  set("tbResultPlayerScore",won?"1":"0");set("tbResultRivalScore",won?"0":"1");
  const rewards=[];
  if(outcome.reward)rewards.push('<span class="tb-reward-chip">+$'+Math.floor(outcome.reward).toLocaleString("ru-RU")+'</span>');
@@ -12011,9 +11640,7 @@ function towerBattleCompleteMatch(match){
  if(!match.ranked)rewards.push('<span class="tb-reward-chip">БЕЗ ИЗМЕНЕНИЯ ELO</span>');
  $("tbResultRewards").innerHTML=rewards.join("");
  const s=match.combatState||{},elapsed=Math.max(0,Math.round(((s.finishedAt||Date.now())-(s.startedAt||Date.now()))/1000));
- const abilities=(match.usedAbilities||[]).map(id=>({volley:"Залп / Перегрузка",shield:"Энергощит",emp:"ЭМИ-импульс"})[id]).join(" · ")||"Не активированы";
- $("tbResultAnalysis").innerHTML='<div><b>ДЛИТЕЛЬНОСТЬ</b><small>'+String(Math.floor(elapsed/60)).padStart(2,"0")+':'+String(elapsed%60).padStart(2,"0")+' · непрерывная схватка</small></div><div><b>БОЕВАЯ МОЩЬ</b><small>Атака '+Number(match.ownPower?.attack||0)+' · оборона '+Number(match.ownPower?.defense||0)+'</small></div><div><b>АКТИВНЫЕ УМЕНИЯ</b><small>'+escapeHtml(abilities)+'</small></div><div><b>РЕЖИМ</b><small>'+(match.ranked?"Серверный рейтинг":"Тренировка с ИИ")+'</small></div>';
- $("tbResultRounds").innerHTML='<div class="tb-result-round"><div><b>НЕПРЕРЫВНЫЙ БОЙ · 100% → 0% HP</b><small>Без раундов и тактических пауз · залпы каждые 1,8 секунды</small></div><strong>'+(won?"ПОБЕДА":"ПОРАЖЕНИЕ")+'</strong></div>';
+ towerBattleShowReport(elapsed,s.exchangeIndex||0,match.ownPower,rival.power,match.usedAbilities);
  towerBattleSetView("result");towerBattleRenderLobby();
 }
 function towerBattleStartMatchmaking(queueMode="ranked"){
@@ -12050,6 +11677,7 @@ function towerBattleRenderLiveCombat(match){
  if($("tbLiveOneName").textContent!==String(own?.name||player)||$("tbLiveTwoName").textContent!==String(rival?.name||"СОПЕРНИК")){
   set("tbLiveOneName",String(own?.name||player));set("tbLiveTwoName",String(rival?.name||"СОПЕРНИК"));towerBattlePaintBadges();
  }
+ towerBattleShowPower("tbLiveSkillPanel",ownPower,rivalPower);
  set("tbLiveProtocol","LIVE PvP · "+Number(ownPower.overall||0).toLocaleString("ru-RU")+" VS "+Number(rivalPower.overall||0).toLocaleString("ru-RU"));
  return {own,rival,ownPower,rivalPower,normalized};
 }
@@ -12133,14 +11761,13 @@ function towerBattleLiveComplete(match){
  $("tbResultScreen")?.classList.toggle("loss",!won);
  set("tbResultKicker","LIVE PvP · НЕПРЕРЫВНЫЙ БОЙ");set("tbResultTitle",won?"ПОБЕДА!":"ПОРАЖЕНИЕ");
  set("tbResultCopy",won?"Вы уничтожили башню соперника. Сервер подтвердил результат и обновил ELO.":"Башня соперника удержалась. Сервер подтвердил результат и обновил рейтинг.");
- set("tbResultSeal",won?"♛":"⚡");set("tbResultPlayerName",String(own?.name||player));set("tbResultRivalName",String(rival?.name||"СОПЕРНИК"));
+ set("tbResultPlayerName",String(own?.name||player));set("tbResultRivalName",String(rival?.name||"СОПЕРНИК"));
  set("tbResultPlayerScore",won?"1":"0");set("tbResultRivalScore",won?"0":"1");
  const delta=Number(match.myRatingDelta)||0;
  const opponentAfter=Math.max(0,Math.min(5000,Number(rival.rating)+Number(match.opponentRatingDelta)));
  $("tbResultRewards").innerHTML='<span class="tb-reward-chip">Соперник · '+opponentAfter+' ELO</span>'+'<span class="tb-reward-chip">'+(delta>0?"+":"")+delta+' ELO · СЕРВЕР</span><span class="tb-reward-chip">+'+(won?25:5)+' ОЧКОВ СЕЗОНА</span>';
  const raw=match.combatState||{},exchanges=Number(raw.exchange_index)||0,elapsed=Math.max(0,Math.round((Number(raw.finished_at||Date.now()/1000)-Number(raw.started_at||Date.now()/1000))));
- $("tbResultAnalysis").innerHTML='<div><b>ДЛИТЕЛЬНОСТЬ</b><small>'+String(Math.floor(elapsed/60)).padStart(2,"0")+':'+String(elapsed%60).padStart(2,"0")+' · '+exchanges+' обменов залпами</small></div><div><b>ВАШИ ПОПАДАНИЯ</b><small>Синхронно рассчитаны сервером по HP и характеристикам башен.</small></div><div><b>РЕЙТИНГ</b><small>'+(delta>0?"+":"")+delta+' ELO · серверный расчёт</small></div><div><b>СИСТЕМА БОЯ</b><small>1,8 секунды между залпами · навыки с кулдауном 7 секунд.</small></div>';
- $("tbResultRounds").innerHTML='<div class="tb-result-round"><div><b>ЕДИНАЯ СХВАТКА · 100% → 0% HP</b><small>Без раундов, ожидания чужого хода и тактических пауз.</small></div><strong>'+(won?"ПОБЕДА":"ПОРАЖЕНИЕ")+'</strong></div>';
+ towerBattleShowReport(elapsed,exchanges,own?.power,rival?.power);
  if(!match.historySaved){
   const battle=normalizeTowerBattleState(state.towerBattle);
   if(!battle.history.some(item=>item.liveMatchId===String(match.id))){
@@ -12172,10 +11799,10 @@ function closeTowerBattleMode(){
  towerBattleSearchToken++;if(towerBattleSearchInterval){clearInterval(towerBattleSearchInterval);towerBattleSearchInterval=0;}
  towerBattleArenaController?.destroy();towerBattleArenaController=null;towerBattleLiveStopSync();
  towerBattleLiveArenaController?.destroy();towerBattleLiveArenaController=null;towerBattleLiveArenaPlayedRounds=0;towerBattleLiveMatch=null;
- $("tbHistorySheet").close();towerBattlePreviewController?.destroy();towerBattlePreviewController=null;
+ document.querySelectorAll("#towerBattleMode dialog[open]").forEach(sheet=>sheet.close());towerBattlePreviewController?.destroy();towerBattlePreviewController=null;
  const root=$("towerBattleMode");if(root){root.classList.remove("show");root.setAttribute("aria-hidden","true");}
  document.body.classList.remove("tower-battle-open");const app=$("app");if(app){app.inert=false;app.removeAttribute("aria-hidden");}
- setBattleNavigation(false);towerBattleMenuPhase="closed";towerBattleCurrentMatch=null;towerBattleBadgeWatch("closed");
+ setBattleNavigation(false);document.querySelector("[data-open-battle]")?.focus({preventScroll:true});towerBattleMenuPhase="closed";towerBattleCurrentMatch=null;towerBattleBadgeWatch("closed");
  dev3dSetActive($("dev3dModal")?.classList.contains("show"));
  if(!document.hidden){
   if(floorPageActive||towerOverviewActive){requestThreeRender();startThreeRenderLoop();}
@@ -12184,7 +11811,7 @@ function closeTowerBattleMode(){
 }
 function towerBattleArenaVisibility(){
  const visible=!document.hidden&&$("towerBattleMode")?.classList.contains("show");
- towerBattlePreviewController?.setActive(towerBattleMenuPhase==="lobby"&&visible);
+ towerBattlePreviewController?.setActive(towerBattleMenuPhase==="lobby"&&visible&&!document.querySelector("#towerBattleMode dialog[open]"));
  towerBattleArenaController?.setActive(towerBattleMenuPhase==="battle"&&visible);
  towerBattleLiveArenaController?.setActive(towerBattleMenuPhase==="live"&&visible);
  if(towerBattleMenuPhase==="live"&&towerBattleLiveMatch?.id&&visible)towerBattleLiveRefreshState().catch(error=>console.warn("Live PvP resume refresh failed",error));
@@ -12213,7 +11840,7 @@ async function towerBattleHandleActiveSkill(event){
 $("towerBattleMode")?.addEventListener("click",event=>{towerBattleHandleActiveSkill(event).catch(error=>console.warn("Battle skill failed",error));});
 $("tbBattleFindButton")?.addEventListener("click",()=>towerBattleStartMatchmaking("ranked"));
 $("tbBattlePracticeButton")?.addEventListener("click",()=>towerBattleStartMatchmaking("practice"));
-$("tbPvPModeToggle")?.addEventListener("click",towerBattleToggleLeague);
+$("tbPvPModeToggle")?.addEventListener("click",towerBattleChangeMembership);
 $("tbAttackTactics")?.addEventListener("click",event=>{const button=event.target.closest("[data-tactic-kind=attack]");if(button)towerBattleSetDoctrine("attack",button.dataset.tacticId);});
 $("tbDefenseTactics")?.addEventListener("click",event=>{const button=event.target.closest("[data-tactic-kind=defense]");if(button)towerBattleSetDoctrine("defense",button.dataset.tacticId);});
 $("tbSpecializations")?.addEventListener("click",event=>{const button=event.target.closest("[data-specialization-id]");if(button)towerBattleSetSpecialization(button.dataset.specializationId);});
@@ -12239,7 +11866,7 @@ $("tbBattleReturn")?.addEventListener("click",()=>{
 document.querySelectorAll("[data-battle-close]").forEach(button=>button.addEventListener("click",closeTowerBattleMode));
 document.addEventListener("visibilitychange",towerBattleArenaVisibility);
 document.addEventListener("visibilitychange",()=>towerBattleBadgeWatch(towerBattleMenuPhase));
-document.addEventListener("keydown",event=>{if(event.key==="Escape"&&$("towerBattleMode")?.classList.contains("show"))closeTowerBattleMode();});
+document.addEventListener("keydown",event=>{if(event.key==="Escape"&&$("towerBattleMode")?.classList.contains("show")&&!document.querySelector("#towerBattleMode dialog[open]"))closeTowerBattleMode();});
 function applyLiveResult(match){
  const battle=normalizeTowerBattleState(state.towerBattle);
  const own=match.you==="one"?match.playerOne:match.playerTwo;
@@ -12289,6 +11916,7 @@ async function refreshOfficeStandings(mode,force=false){
  }catch(e){officeStandingsFailed.add(mode);console.warn("Company standings unavailable",e);}
  finally{
   officeStandingsPending.delete(mode);
+  if(mode==="league"&&$("tbLeagueSheet")?.open)towerBattleShowRanking();
   if(mode===leaderboardMode&&$("page-top")?.classList.contains("active"))renderTop();
   if(mode==="prestige")renderPlayerProfile();
  }
@@ -15920,7 +15548,7 @@ body.tower-battle-open #officeRepairCoach{display:none!important}
 <link rel="stylesheet" href="./board-pass.css?v=podium-outline-1">
 <link rel="stylesheet" href="./office-theme.css?v=board-copy-2-ranking">
 <link rel="stylesheet" href="./office-business-desk.css?v=1">
-<link rel="stylesheet" href="./tower-battle.css?v=board-battle2-ranking">
+<link id="tb-battle-continuous-redesign" rel="stylesheet" href="./tower-battle.css?v=night-1">
 <style id="office-economy-shop-badge-v1">
 #shop .item{position:relative!important;height:auto!important;min-height:112px!important}
 #shop .item b{padding-right:32px!important}
