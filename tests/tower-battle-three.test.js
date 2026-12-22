@@ -41,10 +41,10 @@ assert.ok(source.includes("new THREE.InstancedMesh") && source.includes("functio
 assert.ok(source.includes("new THREE.CanvasTexture(canvas)") && source.includes("function updateCity(time)"), "The city and facade effects must use procedural textures and animated street traffic");
 assert.ok(source.includes("scene.environment=skyEnvironment") && source.includes("THREE.EquirectangularReflectionMapping") && source.includes("envMapIntensity:1.28"), "The procedural dusk environment must light physical glass and steel through image-based reflections");
 assert.ok(source.includes("new THREE.MeshPhysicalMaterial(") && source.includes("ceilingPanels=new THREE.InstancedMesh") && source.includes("monitors=new THREE.InstancedMesh"), "Tower facades must combine physical glass with visible, instanced office interiors");
-assert.ok(source.includes("env.warmWindow,2200") && source.includes("new THREE.InstancedMesh(shared.skylineWindowGeometry"), "The distant city skyline must stay within its instanced window capacity");
+assert.ok(source.includes("vec2 cell=floor(pos)") && source.includes("data.facade.damage.value=tier") && !source.includes("skylineWindowGeometry"),"Distant windows and the combat blackout share the procedural facade shader without per-window geometry");
 assert.ok(source.includes("const shieldHex=new THREE.Mesh(new THREE.SphereGeometry") && source.includes("function createShieldContact("), "Defensive shields must show a spherical hex field and localised hit cells");
 assert.ok(source.includes("item.coreMaterial.opacity=.98*(1-t*.48)") && source.includes("function createAttackArc(") && source.includes("new THREE.TorusGeometry(.34+index*.12,.045,9,40)") && source.includes("function shieldIntersection("), "Lasers must have a bright animated core, EMP must create expanding shock rings and active shields must have real collision geometry");
-assert.ok(source.includes("headlightBeamGeometry") && source.includes("beam.position.set(lx,.16,1.5)"), "Moving city traffic must include visible soft headlight beams");
+assert.ok(source.includes("const headlights=new THREE.InstancedMesh(shared.headlightBeamGeometry") && source.includes("headlights.visible=!lowDetail"),"Road traffic batches its headlight beams and omits them in economy mode");
 assert.ok(source.includes("hp<50?1:0") && source.includes("hp<=20?2"), "The tower facade must progressively lose office lighting as HP falls below half");
 assert.ok(source.includes("function releaseTree(target)") && source.includes("releaseTree(scene)") && source.includes("sharedTextureSet.forEach"), "The arena must dispose scene resources and procedural textures on exit");
 assert.ok(source.includes("renderer.setPixelRatio(Math.min(Number(view.devicePixelRatio)||1,Number(view.innerWidth)<700?1.12:1.35))"), "Mobile rendering must cap device pixel ratio for predictable fill-rate");
@@ -53,8 +53,8 @@ assert.ok(source.includes("const frameInterval=1000/60;") && source.includes("fr
 assert.ok(source.includes("!emped") && source.includes("Math.max(playerTower.userData.shieldUntil") && source.includes("shieldStrength=Math.max"), "EMP must suppress shields and Fortify must preserve the empowered dome");
 assert.ok(source.includes("function createRocketModel(") && source.includes("new THREE.CylinderGeometry(.058,.071,.48,12)") && source.includes("trailPuffs") && source.includes("spread"), "Assault doctrine must launch detailed metallic rockets with separated exhaust and smoke puffs, not thin line trails");
 assert.ok(!source.includes("trailGeometry")&&!source.includes("trailPositions")&&!source.includes("new THREE.Line(trail"), "Rocket trails must use separated exhaust puffs instead of a thin connected line");
-assert.ok(source.includes("road.visible=!previewMode") && source.includes("if(!previewMode){scene.add(car);traffic.push") && source.includes("showcaseBase"), "The lobby tower preview must use an architectural display podium and never place traffic through the building");
-assert.ok(source.includes('previewDistrict.name="LobbyCorporateBoulevard"') && source.includes("new THREE.PlaneGeometry(29,4.2)") && source.includes("previewCar(-8.25,-7.52") && source.includes("halfWidth=previewMode?4.7:7.15"), "The battle lobby must show a wider urban boulevard with flank towers and static cars outside the combat lane");
+assert.ok(source.includes("const cars=new THREE.InstancedMesh") && source.includes("const z=side*6.32") && source.includes("const elapsed=reduced?0:"),"The cross streets lie beyond both tower footprints and moving traffic stops in reduced motion mode");
+assert.ok(source.includes("halfWidth=previewMode?4.7:7.15") && source.includes("const promenade=previewMode?5.8:9.1"),"The preview and combat cameras use the corresponding quay widths");
 assert.ok(source.includes("const weaponRigs=[]") && source.includes("function weaponOrigin(") && source.includes("function addLaserBeam("), "Each tower must have roof-mounted weapon hardpoints with world-space firing origins and animated laser weapons");
 assert.ok(source.includes("function shieldSurfacePoint(") && source.includes("local.normalize();") && source.includes("return shield.localToWorld(local);"), "Shield hit flashes must render at the true world-space impact point, including the far side of the dome");
 assert.ok(source.includes("function clearBeam(") && source.includes("beams.forEach(clearBeam)") && source.includes("item.segments.length"), "The segmented laser beam and its pulses must be safely disposed when battles reset or the arena closes");
@@ -62,8 +62,8 @@ assert.ok(source.includes("function shieldIntersection(") && source.includes("co
 assert.ok(source.includes("shieldIntersection(item.to,previous,end,time)") && source.includes("function placeBeamSegment(") && source.includes("for(let rest=index+1;rest<count;rest++)item.segments[rest].visible=false"), "Curved laser segments and pulses must stop at the first shield contact");
 assert.ok(source.includes("function rocketTrajectory(") && source.includes("function laserTrajectory(") && source.includes("phase=weaponIndex*") && source.includes("Math.sin(t*Math.PI*2+phase)"), "Rocket and laser paths must visibly weave by weapon index, spread and launch phase");
 assert.ok(source.includes("const entryBase=new THREE.Mesh(shared.boxGeometry,env.deck)") && source.includes("entryDoors=new THREE.InstancedMesh") && source.includes("const canopy=new THREE.Mesh(shared.boxGeometry,env.platform)") && source.includes("lobbyPlanters"), "Battle towers must have a visible glass corporate entrance, canopy, lit signage and landscaped entrance planters");
-assert.ok(source.includes("camera.position.set(distance*(previewMode?.28:.42),targetY+distance*(previewMode?.34:.54),distance*(previewMode?.88:.85))"), "The main battle view must use a higher three-quarter camera while preserving the dedicated lobby-preview angle");
-assert.ok(source.includes("arenaFoundation") && source.includes("factionPads") && source.includes("arenaPylons") && source.includes("arenaScreenTexture"), "The battle environment must render a raised corporate plaza, faction pads, perimeter pylons and animated arena signage");
+assert.ok(source.includes("camera.position.set(distance*(previewMode?.29:.38),targetY+distance*(previewMode?.254:.319),distance*.96)"), "Frame the entire crown and the pier at different lobby and combat elevations");
+assert.ok(source.includes("bridgeCable(") && source.includes("TerracedWaterfront") && source.includes("const pads=previewMode?[0]:[-4.3,4.3]"),"The plaza, viaduct and faction pads belong to the same city");
 assert.ok(source.includes("color:colors.glass") && source.includes("opacity:.42"), "The skyscrapers must use owner-selected architectural glass while preserving readable office interiors");
 assert.ok(source.includes("effects=next.effects||{}") && source.includes("visualNow+(shieldUntil-epochNow)"), "Realtime shield state must be mapped from epoch time into the renderer clock");
 assert.ok(source.includes("float alpha=(0.02+fresnel*0.2)*uOpacity") && source.includes("(.055+.06*shieldPulse)*data.shieldStrength"), "The shield must stay translucent enough to preserve the skyscraper facade and windows");
@@ -94,7 +94,7 @@ assert.ok(source.includes("function createParticleBatch(") && source.includes("i
 assert.ok(source.includes("function updateDrones(time)") && source.includes("new THREE.InstancedMesh(shared.boxGeometry,droneBodyMaterial,3)") && source.includes("data.updateDrones?.(time)"), "Each skyscraper must deploy an animated patrol-drone formation without per-drone draw calls");
 assert.ok(source.includes("previewMode=initial.preview===true") && source.includes("function playContinuous(meta={})") && source.includes("function syncContinuous(next,initialSync=false)"), "The 3D controller must support a live single-tower lobby preview and synchronized continuous HP");
 assert.ok(source.includes("function animateContinuous(time)") && source.includes("function useAbility(side,ability)") && source.includes("VOLLEY_VISUAL_MS"), "The arena must animate real-time exchanges and all three active combat skills");
-assert.ok(source.includes("camera.position.set(distance*(previewMode?.28:.42)") && source.includes("visualSalvo("), "The battle camera must use a three-quarter view and show visible continuous salvos");
+assert.ok(source.includes("camera.position.set(distance*(previewMode?.29:.38)") && source.includes("visualSalvo("), "The battle camera must use a three-quarter view and show visible continuous salvos");
 assert.equal(arena.timing.collapseMs,2600,"Continuous battle must preserve the base-pivot destruction animation");
 console.log("Three.js tower battle: single-tower preview, continuous combat, active abilities and collapse passed");
 const effectsStart=source.indexOf("function updateEffects(time)");
@@ -116,5 +116,43 @@ assert.ok(source.includes("new THREE.BoxGeometry(4.65,.27,4.65)") && source.incl
 assert.ok(source.includes("TowerTabArchitectureFloor_") && source.includes("sharesTowerTabArchitecture") && source.includes("architectureFloorCount"), "Each battle floor must keep its shared tower-style geometry and report the matched floor count");
 assert.ok(source.includes("fallbackBars") && source.includes("fallbackDummy"), "Battle towers retain a compact instanced fallback if the shared architecture bundle is not ready");
 assert.ok(source.includes("const coreGeometry=architectureSkin===") && source.includes("const coreScaleX=architectureSkin===") && source.includes("structure.userData.hasStructuralProfile=true"), "Battle tower structural cores must change geometry and proportions for the selected architectural style");
-assert.ok(source.includes('const pavingTexture=makeCanvasTexture') && source.includes('const turfTexture=makeCanvasTexture') && source.includes('ExecutiveArenaLandscapedDistrict'), "The arena ground must use detailed stone paving and landscaped turf instead of a flat grey floor and primitive bushes");
+assert.ok(source.includes('ExecutiveArenaLandscapedDistrict') && source.includes('const leafGeometry=') && source.includes("vec2 tile=fract("), "The district includes tree canopies and tiled ground");
 assert.ok(source.includes("const skylineLandmarks=[") && source.includes('type:"artdeco"') && source.includes('type:"stepped"'), "The battle backdrop must include a layered architectural skyline with landmark roof silhouettes");
+
+
+// Build the real renderer's geometry with Three, without requiring WebGL on CI.
+const THREE = require("three");
+const test = require("node:test");
+const buildDistrict = require("node:vm").runInNewContext(
+  "(" + source.slice(source.indexOf("function waterfront("),source.indexOf(" function mount(")) + ")"
+);
+for (const preview of [true,false]) {
+  test("indexed waterfront and fighter shells fit the geometry budget, preview="+preview, () => {
+    const scene = new THREE.Scene();
+    const city = buildDistrict(THREE,scene,preview,"night",()=>new THREE.Texture(),{boxGeometry:new THREE.BoxGeometry()});
+    const plaza = scene.getObjectByName("TerracedWaterfront");
+    const g = plaza.geometry;
+    g.computeBoundingBox();
+    assert.ok(g.boundingBox.min.y < -2 && g.boundingBox.max.y > 8,"split levels with a skyline");
+    assert.ok(g.boundingBox.min.z < -50 && g.boundingBox.max.z > 8,"real depth behind the combat lane");
+    assert.ok(g.index.count/3 < 16000 && g.attributes.position.count < 65536);
+    assert.equal(plaza.material.uniforms.night.value,1);
+    assert.equal(plaza.material.uniforms.day.value,0);
+    assert.ok(scene.getObjectByName("ExecutiveArenaLandscapedDistrict").children.length <= 4);
+    for (const skin of ["standard","citadel","golden","biotech","cyberpunk"]) {
+      for (const hostile of [false,true]) {
+        const group=new THREE.Group();
+        const uniforms=city.facade(group,hostile,12.52,{glass:0x325576,main:0x36ffe9,bright:0xffb434},skin);
+        assert.equal(group.children.length,1);
+        assert.equal(group.children[0].name,hostile?"TwinSpire":"ObservationCrown");
+        assert.equal(uniforms.damage.value,0);
+        const geometry=group.children[0].geometry;
+        assert.ok(geometry.index.count/3 < 1500);
+        geometry.computeBoundingBox();
+        assert.ok(geometry.boundingBox.max.y>13.65);
+        for (const attr of Object.values(geometry.attributes)) assert.ok(attr.array.every(Number.isFinite));
+      }
+    }
+    for (const attr of Object.values(g.attributes)) assert.ok(attr.array.every(Number.isFinite));
+  });
+}

@@ -22,6 +22,7 @@ async function run(){
  const match={id:"arena-fixture",status:"active",you:"two",playerOne:{name:"Test · North",power,rating:0},playerTwo:{name:"Test · South",power,rating:0},
   combatState:{status:"active",player_one_hp:83,player_two_hp:61,exchange_index:3}};
  page.on("dialog",dialog=>dialog.accept());
+ page.on("console",msg=>{if(msg.type()==="error"&&/shader error|VALIDATE_STATUS|WebGLProgram/i.test(msg.text())){errors.push(msg.text()); console.error(msg.text())}});
  page.on("pageerror",err=>{errors.push(err.message);console.log(err.message)});
  await page.route("**/*",route=>{
   const url=new URL(route.request().url());
@@ -42,6 +43,17 @@ async function run(){
   }
   if(url.origin!=="http://office.test"||!/^\/[\w./-]+\.(js|mjs|css|html|webp)$/.test(url.pathname))return route.abort();
   const file=path.join(root,url.pathname);
+  if(url.pathname==="/tower-battle-three.js"){
+   // Observe the public stats API without changing the page or the simulation.
+   return route.fulfill({contentType:"application/javascript",body:fs.readFileSync(file,"utf8")+`
+    ;(()=>{const api=window.OfficeTowerBattleThree;
+     window.OfficeTowerBattleThree={...api,mount(...args){
+      const controller=api.mount(...args);
+      window[args[1].preview?"previewStats":"matchStats"]=controller?.getStats;
+      return controller;
+     }};
+    })();`});
+  }
   return file.startsWith(root+"/")&&fs.existsSync(file)?route.fulfill({path:file}):route.abort();
  });
  await page.addInitScript(({key,save,lang,live})=>{
@@ -51,8 +63,20 @@ async function run(){
   if(!localStorage.getItem(key))localStorage.setItem(key,JSON.stringify(save));
   localStorage.setItem("office_ui_language_v1",lang);
  },{key,save,live,lang:process.env.LANG_UI||"ru"});
- const snap=async name=>{await page.screenshot({path:"/tmp/"+(process.env.PREFIX||"arena-")+name+".png"})};
- await page.goto("http://office.test/index.html",{waitUntil:"domcontentloaded"});
+ const snap=async name=>{
+  if(["lobby","duel","volley","live","shield"].includes(name)){
+   const stats=await page.evaluate(name=>(name==="lobby"?window.previewStats:window.matchStats)?.(),name);
+   console.log(name,JSON.stringify(stats));
+   assert.ok(stats?.calls>0&&stats.triangles>0,"WebGL renders the actual arena");
+   if(!process.env.FLOORS&&!process.env.BOARD){
+    if(name==="lobby")assert.ok(stats.calls<80&&stats.triangles<39000&&stats.programs<30,"preview budget");
+    if(name==="live")assert.ok(stats.calls<150&&stats.triangles<57000&&stats.programs<32,"active PvP budget");
+   }
+   if(process.env.REDUCED)assert.equal(stats.quality,"economy");
+   assert.deepEqual(errors,[]);
+  }
+  await page.screenshot({path:"/tmp/"+(process.env.PREFIX||"arena-")+name+".png"})};
+ await page.goto("http://office.test/index.html?sky="+encodeURIComponent(process.env.SKY||"dusk"),{waitUntil:"domcontentloaded"});
  await page.waitForFunction(()=>window.__officePlayerReady);
  await page.evaluate(()=>{window.__officeIntroClose?.({skipped:true});document.querySelector("#officeTutorialSkip")?.click()});
  if(process.env.SAFE)await page.addStyleTag({content:":root{--tg-safe-area-inset-top:44px!important;--tg-content-safe-area-inset-top:36px!important;--tg-safe-area-inset-bottom:22px!important}"});
