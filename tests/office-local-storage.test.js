@@ -21,3 +21,20 @@ test('guest save quota failure propagates through actual late localSave wrapper 
 test('blocked storage startup does not overwrite unknown guest/cloud snapshots',async()=>{for(const opts of [{signed:false},{signed:true,remote:'missing'},{signed:true,remote:'failed'}]){const f=fixture({...opts,readBlocked:true,local:{balance:9800,layout:[{id:'unknown'}]}});await assert.rejects(f.ctx.loadPlayer(),e=>e.code==='local-storage-unavailable');assert.equal(f.ctx.playerLoading,true);assert.deepEqual(f.writes,[]);assert.ok(!f.requests.includes('save'));assert.equal(JSON.parse(f.data.get('fixture-main')).balance,9800);}});
 test('verified existing Telegram company can play cloud-only if storage API blocked; never overwrite unknown local',async()=>{const f=fixture({signed:true,readBlocked:true,local:{balance:9800,layout:[{id:'unknown'}]}});await f.ctx.loadPlayer();assert.equal(f.ctx.state.balance,41000);assert.equal(f.ctx.state.layout[0].id,'cloud');assert.equal(f.ctx.cloudReady,true);f.ctx.settleStartupFixture();assert.equal(f.ctx.offlineIncomeReady,true);assert.equal(f.ctx.playerLoading,false);assert.equal(f.ctx.localSave(),false);assert.deepEqual(f.writes,[]);assert.ok(!f.requests.includes('save'));assert.equal(JSON.parse(f.data.get('fixture-main')).balance,9800);assert.equal(f.sysWrites,0);});
 test('normal local save failure warning happens once and rearms after actual success',async()=>{const f=fixture();await f.ctx.loadPlayer();f.ctx.settleStartupFixture();f.setBlockWrite(true);assert.equal(f.ctx.localSave(),false);assert.equal(f.ctx.localSave(),false);assert.equal(f.toasts.length,1);f.setBlockWrite(false);assert.equal(f.ctx.localSave(),true);f.setBlockWrite(true);assert.equal(f.ctx.localSave(),false);assert.equal(f.toasts.length,2);});
+test('hard mid-session wallet fence stops local progress and preserves the last verified local snapshot',async()=>{
+ const f=fixture({signed:true});await f.ctx.loadPlayer();f.ctx.settleStartupFixture();
+ f.ctx.window.__officePlayerReady=true;let locks=0;f.ctx.startOfficeStartup=message=>{assert.match(message,/восстановления баланса/i);locks++};f.ctx.saveTimer=1;f.ctx.clearTimeout=()=>{};f.ctx.stopThreeRenderLoop=()=>{};
+ const before=f.data.get('fixture-main'),writes=f.writes.length,sys=f.sysWrites;
+ f.ctx.stopUnsafeOfficeWallet('unverified');assert.equal(f.ctx.offlineIncomeReady,false);assert.equal(f.ctx.playerLoading,true);assert.equal(f.ctx.window.__officePlayerReady,false);assert.equal(locks,1);
+ f.ctx.state.balance+=1234;assert.equal(f.ctx.localSave(),false);assert.equal(f.data.get('fixture-main'),before);assert.equal(f.writes.length,writes);assert.equal(f.sysWrites,sys);
+ f.ctx.stopUnsafeOfficeWallet('passive-uncertain');assert.equal(locks,1);assert.equal(f.ctx.officeWalletFenceReason,'unverified');
+});
+test('recoverable Atlas passive uncertainty leaves the current visible session active',async()=>{
+ const f=fixture({signed:true});await f.ctx.loadPlayer();f.ctx.settleStartupFixture();f.ctx.window.__officePlayerReady=true;f.ctx.startOfficeStartup=()=>{throw Error('passive retry is recoverable')};
+ f.ctx.stopUnsafeOfficeWallet('passive-uncertain');assert.equal(f.ctx.offlineIncomeReady,true);assert.equal(f.ctx.playerLoading,false);assert.equal(f.ctx.window.__officePlayerReady,true);assert.equal(f.ctx.officeWalletFenceReason,'passive-uncertain');
+});
+test('a late repair callback cannot overwrite separate broken-desk storage during a hard fence',()=>{
+ let writes=0;const c={officeLocalReadFailed:false,playerLoading:true,officeWalletNeedsReload:true,localStorage:{setItem(){writes++}},sysadminBrokenDesks:{}};
+ vm.runInNewContext(clip('function sysadminPersist(){','function sysadminRepairCoachDone()').split('\n')[0],c);
+ c.sysadminPersist();assert.equal(writes,0);c.playerLoading=false;c.officeWalletNeedsReload=false;c.sysadminPersist();assert.equal(writes,1);
+});

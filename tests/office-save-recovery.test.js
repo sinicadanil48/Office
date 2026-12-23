@@ -162,3 +162,28 @@ test("transient post-startup restore pause re-arms the game timer and early visi
  vm.runInNewContext(code,ctx);ctx.tick(100);assert.equal(schedules,1);assert.equal(ctx.gameFrameId,1);
  assert.match(html,/if\(!document\.hidden&&offlineIncomeReady\)cyberTick\(\)/);
 });
+test("an active hard wallet fence layers a genuine reload-only dialog over an open property",()=>{
+ const code=clip("const officeStartupBlockEvents=","startOfficeStartup();");
+ // The substring marker also happens in the actual invocation; startOfficeStartup
+ // definition and finishOfficeStartup are included, but not startup's async load.
+ function fixture(native=true){
+  const events={},nodes=[],existing={tagName:"DIALOG",inert:false,open:true};let reloads=0,stops=0;
+  const make=tag=>({tagName:tag.toUpperCase(),children:[],style:{},handlers:{},attributes:{},setAttribute(k,v){this.attributes[k]=v},addEventListener(k,v){this.handlers[k]=v},appendChild(n){this.children.push(n)},focus(){this.focused=true},...(tag==="dialog"&&native?{showModal(){this.modal=true;this.open=true}}:{})});
+  const main={tagName:"MAIN",inert:false},script={tagName:"SCRIPT",inert:false};nodes.push(main,existing,script);
+  const win={__officePlayerReady:true,OfficeI18n:{text:x=>x},addEventListener(k,v){events[k]=v},removeEventListener(k){delete events[k]}};
+  const ctx={window:win,document:{body:{children:nodes,appendChild:n=>nodes.push(n)},createElement:make},location:{reload(){reloads++}},
+   offlineIncomeReady:true,playerLoading:false,officeWalletNeedsReload:false,officeWalletFenceReason:"",cloudReady:true,cloudError:"",saveTimer:9,clearTimeout(){},stopThreeRenderLoop(){stops++}};
+  vm.runInNewContext(clip("function stopUnsafeOfficeWallet(","async function saveOfficeCloudSnapshot()")+code,ctx);
+  ctx.stopUnsafeOfficeWallet("unverified");const status=nodes[nodes.length-1],retry=status.children[0];
+  return {ctx,events,main,existing,script,status,retry,get reloads(){return reloads},get stops(){return stops}};
+ }
+ for(const native of [true,false]){
+  const f=fixture(native);assert.equal(f.status.tagName,"DIALOG");assert.equal(f.status.attributes.role,"alertdialog");assert.equal(f.main.inert,true);assert.equal(f.existing.inert,true);assert.equal(f.script.inert,false);assert.equal(f.status.id,"officeStartupStatus");
+  if(native)assert.equal(f.status.modal,true);else assert.equal(f.status.attributes.open,"");
+  assert.equal(f.retry.id,"officeStartupRetry");assert.equal(f.retry.focused,true);assert.equal(f.stops,1);
+  let prevented=0;f.events.pointerdown({target:{closest:()=>null},preventDefault(){prevented++},stopImmediatePropagation(){prevented++}});assert.equal(prevented,2);
+  f.events.click({target:{closest:()=>f.retry},preventDefault(){throw Error("retry blocked")},stopImmediatePropagation(){throw Error("retry blocked")}});f.retry.onclick();assert.equal(f.reloads,1);
+  f.status.handlers.cancel({preventDefault(){prevented++}});assert.equal(prevented,3);
+  assert.equal(f.ctx.offlineIncomeReady,false);f.ctx.stopUnsafeOfficeWallet("unverified");assert.equal(f.stops,1);
+ }
+});
