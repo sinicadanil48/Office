@@ -1,3 +1,4 @@
+import {reconcileAtlasModels,isSale} from "../property-pending-visuals.mjs?v=ultra8-feedback1";
 import {propertyUltra,atlasLamps,markPropertyCasters} from "../property-ultra.mjs?v=ultra8";
 import {hallObservation} from "./hall-observation.mjs?v=54";
 import {staffRoster} from "./staff-view.mjs?v=ultra8";
@@ -58,13 +59,13 @@ export function casinoRoom(T,canvas,onPick,onEnter,arrow,onCell,onExit,onInciden
  bakeRigid(hall.g,node=>!!node.userData.doorHinge);
  const reduce=matchMedia("(prefers-reduced-motion: reduce)");
  const usage=hallObservation();
- let crew=[],layoutKey="",staffNumber=-1,spin=null,arrival=0,doorAmount=0,liveFlow=null,artists=new Map(),inside=false,paused=false,suspended=false,standardPlaque=null;
+ let modelRecords=new Map(),crew=[],layoutKey="",staffNumber=-1,spin=null,arrival=0,doorAmount=0,liveFlow=null,artists=new Map(),inside=false,paused=false,suspended=false,standardPlaque=null;
  let practiceId=null,practiceTask=null;
  let focus=null,frame=0,idleTimer=0,motionTimer=0,idleLast=0,clock=0,last=0,dirty=true,dead=false;
- let draft=null,gesture=null,editKey="",lastSize="",canvasClick=null;
+ let draft=null,gesture=null,editKey="",lastSize="",canvasClick=null,feedbackHold=false,feedbackFrame=0;
  let zoom=1,panX=0,panY=0;
  const pointers=new Map();
- const guide=new T.Group(),ghost=new T.Group(),lines=[];
+ const guide=new T.Group(),ghost=new T.Group(),pendingRoot=new T.Group(),pendingModels=new Map(),lines=[];
  for(let x=-6;x<=6;x++)lines.push(x,.024,-4.5*depth,x,.024,4.5*depth);
  for(let j=0;j<=9;j++)lines.push(-6,.024,(j-4.5)*depth,6,.024,(j-4.5)*depth);
  const wire=new T.BufferGeometry();
@@ -77,8 +78,8 @@ export function casinoRoom(T,canvas,onPick,onEnter,arrow,onCell,onExit,onInciden
  const front=patch(0xffedb9,.96);
  front.scale.set(.74,1,.091);guide.add(front);
  entry.position.set(0,.022,-4*depth);entry.scale.set(2,1,depth);
- guide.add(entry,footprint,ghost);hall.g.add(guide);guide.visible=false;bakeLocal(guide);bakeLocal(ghost);
- art.register(hall.floor,hall.g,[-floor.w/2,-floor.h*depth/2,floor.w,floor.h*depth],[],atlasLamps(floor.w/2,floor.h*depth/2),[facade.g,guide]);
+ guide.add(entry,footprint,ghost);hall.g.add(guide,pendingRoot);guide.visible=false;bakeLocal(guide);bakeLocal(ghost);bakeLocal(pendingRoot);
+ art.register(hall.floor,hall.g,[-floor.w/2,-floor.h*depth/2,floor.w,floor.h*depth],[],atlasLamps(floor.w/2,floor.h*depth/2),[facade.g,guide,pendingRoot]);
  function align(m,o){
   const b=bounds(o);
   m.position.set(o.x+b.w/2-6,.03,(o.y+b.h/2-4.5)*depth);
@@ -113,6 +114,27 @@ export function casinoRoom(T,canvas,onPick,onEnter,arrow,onCell,onExit,onInciden
    align(ghost.children[0],piece);
   }
   if(inside&&!paused)fit();else invalidate();
+ }
+ function pendingVisuals(entries){
+  // Let the browser paint the header/pending acknowledgement before a costly
+  // WebGL frame. Keep the last confirmed canvas visible for this one paint.
+  if(entries.some(o=>!pendingModels.has(o.key))){
+   if(feedbackFrame)cancelAnimationFrame(feedbackFrame);
+   feedbackHold=true;cancelAnimationFrame(frame);clearTimeout(idleTimer);clearTimeout(motionTimer);frame=idleTimer=motionTimer=0;
+   feedbackFrame=requestAnimationFrame(()=>{feedbackFrame=requestAnimationFrame(()=>{feedbackFrame=0;feedbackHold=false;invalidate()})});
+  }
+  const keys=new Set(entries.map(o=>o.key));
+  for(const [key,root] of pendingModels)if(!keys.has(key)){pendingRoot.remove(root);free(root);pendingModels.delete(key);}
+  for(const o of entries){
+   if(pendingModels.has(o.key))continue;
+   const root=new T.Group(),b=bounds(o),sale=isSale(o.kind),marker=patch(sale?0xff6a69:0xffbd63,.42);
+   marker.scale.set(b.w,1,b.h*depth);marker.position.set(o.x+b.w/2-6,.061,(o.y+b.h/2-4.5)*depth);marker.renderOrder=5;root.add(marker);
+   if(!sale&&draft?.type===o.type&&draft.x===o.x&&draft.y===o.y&&draft.turn===o.turn&&ghost.children.length){
+    const model=ghost.children[0];root.add(model);model.traverse(n=>{if(n.material){n.material.transparent=true;n.material.opacity=.58;n.material.depthWrite=false;}n.castShadow=false;n.receiveShadow=false;});
+   }
+   pendingModels.set(o.key,root);pendingRoot.add(root);bakeRigid(root);
+  }
+  invalidate();
  }
  function clearPractice(){
   if(practiceId!==null){
@@ -154,8 +176,12 @@ export function casinoRoom(T,canvas,onPick,onEnter,arrow,onCell,onExit,onInciden
   const residents=guests()
    .map(a=>({...a.userData.visitor,reason:a.userData.reason,x:a.position.x,z:a.position.z,angle:a.rotation.y,mood:a.userData.mood?{...a.userData.mood}:null}));
   if(key!==layoutKey){
-   spin=null;artists.clear();free(items);hall.carpet(layout);
-   for(const o of layout){const m=furniture(T,o);align(m,o);markPropertyCasters(m);items.add(m);bakeRigid(m,node=>!!node.userData.animatedLocal);}
+   spin=null;artists.clear();hall.carpet(layout);
+   modelRecords=reconcileAtlasModels(modelRecords,layout,{
+    create(o){const m=furniture(T,o);align(m,o);markPropertyCasters(m);items.add(m);bakeRigid(m,node=>!!node.userData.animatedLocal);return m;},
+    remove(m){items.remove(m);free(m);},
+    keep(m,o){m.userData.machine?.frame(1,[1,1,1]);if(m.userData.wheel)m.userData.wheel.rotation.y=0;m.userData.choreography?.frame(null,null);m.visible=true;},
+   });
    const shadows=items.children.map(m=>{const o=layout.find(o=>o.id===m.userData.pick),bb=o?bounds(o):{w:1,h:1};return [m.position.x,m.position.z,Math.max(.5,Math.min(3,Math.max(bb.w,bb.h*depth)*.63)),.9];});
    globalThis.OfficeShaderArt.setRoom("atlas",shadows,[floor.w/2,floor.h*depth/2]);
    globalThis.OfficeShaderArt.setRoomShadow(T,[...items.children],[floor.w/2,floor.h*depth/2],"atlas:"+key);
@@ -188,7 +214,7 @@ export function casinoRoom(T,canvas,onPick,onEnter,arrow,onCell,onExit,onInciden
   });bodies?.bind();staffNumber=team+Number(guard)*10;
   if(inside&&!paused)fit();else invalidate();
  }
- function active(){return !dead&&!paused&&!suspended&&!document.hidden;}
+ function active(){return !dead&&!paused&&!suspended&&!feedbackHold&&!document.hidden;}
  function cancel(){usage.break();cancelAnimationFrame(frame);clearTimeout(idleTimer);clearTimeout(motionTimer);frame=idleTimer=motionTimer=0;last=idleLast=0;}
  function queue(){if(!frame&&active()){clearTimeout(idleTimer);idleTimer=0;frame=requestAnimationFrame(tick);}}
  function invalidate(){dirty=true;clearTimeout(motionTimer);motionTimer=0;queue();}
@@ -423,7 +449,7 @@ export function casinoRoom(T,canvas,onPick,onEnter,arrow,onCell,onExit,onInciden
  if(reset)listeners.push([reset,"click",resetView]);
  for(const [el,event,fn,capture] of listeners)el.addEventListener(event,fn,capture??false);
  technical.visible=actors.visible=items.visible=hall.g.visible=false;fit();
- return {update,preview,display,
+ return {update,preview,pendingVisuals,display,
  practiceRequest(id){if(practiceId!==null&&practiceId!==id)clearPractice();if(!crew.practiceRequest?.(id))return false;practiceId=id;return true;},
  practiceReady:id=>practiceId===id&&!!crew.practiceReady?.(id),practiceActive:id=>practiceId===id,
  practiceRelease:clearPractice,
@@ -451,7 +477,7 @@ export function casinoRoom(T,canvas,onPick,onEnter,arrow,onCell,onExit,onInciden
    invalidate();
   }
  },dispose(releaseContext=false){
-  if(dead)return;dead=true;art.dispose();globalThis.OfficeShaderArt.clearRoomShadow();canvasClick=null;cancel();observer.disconnect();
+  if(dead)return;dead=true;if(feedbackFrame)cancelAnimationFrame(feedbackFrame);feedbackFrame=0;art.dispose();globalThis.OfficeShaderArt.clearRoomShadow();canvasClick=null;cancel();observer.disconnect();
   for(const [el,event,fn,capture] of listeners)el.removeEventListener(event,fn,capture??false);
   try{bodies?.dispose();free(scene)}finally{renderer.dispose();if(releaseContext)renderer.forceContextLoss?.();}
  }};

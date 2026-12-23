@@ -1,3 +1,4 @@
+import {isSale} from "../property-pending-visuals.mjs?v=ultra8-feedback1";
 import {propertyUltra,westWindows,markPropertyCasters} from "../property-ultra.mjs?v=ultra8";
 import {hallThemeId} from "./hall-themes.mjs?v=art4";
 import {makeRenderer} from "./render.mjs?v=ultra8"
@@ -28,7 +29,7 @@ export function view(canvas,pick,shared=false,embedded=false){
  const canInstance=!renderer.software&&(renderer.capabilities?.isWebGL2||renderer.extensions?.has('ANGLE_instanced_arrays'));
  const bodies=canInstance?actorBatches(T,scene):null;if(bodies){scene.matrixWorldAutoUpdate=false;ray.layers.enable(1)}
  let cameraW=0,cameraH=0,cameraZoom=0,cameraTx=0,cameraTy=0,cameraX=NaN,cameraY=NaN,cameraSpan=NaN
- let hall,b,empty,label,plateGroup,plateKey="",previewAt,previewType,ghost,ox=0,oy=0,oz=0,target=0,cityAll=false,wide=0,high=0,ratio=0,paused=false,dirty=true,dead=false
+ let hall,b,empty,label,plateGroup,pendingRoot,plateKey="",previewAt,previewType,ghost,ox=0,oy=0,oz=0,target=0,cityAll=false,wide=0,high=0,ratio=0,paused=false,dirty=true,dead=false,feedbackHold=false,feedbackFrame=0
  function resize(){
   const w=canvas.clientWidth,h=canvas.clientHeight,nextRatio=globalThis.OfficeShaderArt.pixelRatio(Math.min(devicePixelRatio||1,1.75));
   if(w>0&&h>0&&(w!==wide||h!==high||nextRatio!==ratio)){
@@ -49,12 +50,34 @@ export function view(canvas,pick,shared=false,embedded=false){
    hall.add(ghost)
   }
  }
+ const pendingModels=new Map();
+ function pendingVisuals(entries){
+  if(!hall||!pendingRoot)return;
+  // Do not block the first DOM acknowledgement with a room render.
+  if(entries.some(o=>!pendingModels.has(o.key))){
+   if(feedbackFrame)cancelAnimationFrame(feedbackFrame);feedbackHold=true;
+   feedbackFrame=requestAnimationFrame(()=>{feedbackFrame=requestAnimationFrame(()=>{feedbackFrame=0;feedbackHold=false;dirty=true})});
+  }
+  const keys=new Set(entries.map(o=>o.key));
+  for(const [key,root] of pendingModels)if(!keys.has(key)){pendingRoot.remove(root);free(root);pendingModels.delete(key);}
+  for(const o of entries){
+   if(pendingModels.has(o.key))continue;
+   const sale=isSale(o.kind),root=new T.Group();
+   const pos=o.group==="room"?spot(o.at):o.group==="equipment"?equipmentSpot(o.at):o.group==="lobby"?lobbySpot(o.at):decorSpot(o.at);
+   const x=pos[0],z=o.group==="decor"?pos[2]:pos[1],y=o.group==="decor"?pos[1]:.07;
+   const marker=new T.Mesh(new T.RingGeometry(o.group==="room"?1.17:.37,o.group==="room"?1.38:.48,32).rotateX(-Math.PI/2),new T.MeshBasicMaterial({color:sale?0xff6a69:0xffbd63,transparent:true,opacity:.8,depthWrite:false,side:T.DoubleSide}));
+   marker.position.set(x,y,z);marker.renderOrder=5;root.add(lockTree(marker));
+   if(!sale&&o.group==="room"&&ghost&&previewAt===o.at&&previewType===o.type){root.add(ghost);ghost.traverse(m=>{if(m.material){m.material.opacity=.58;m.material.transparent=true;m.material.depthWrite=false}m.castShadow=false;m.receiveShadow=false});ghost=null;}
+   pendingModels.set(o.key,root);pendingRoot.add(lockLocal(root));
+  }
+  dirty=true;
+ }
  let artLayoutSignature="";
  function open(data,title){
   art.dispose();globalThis.OfficeShaderArt.clearRoomShadow();artLayoutSignature="";
-  plan(null);if(hall){bodies?.clear();scene.remove(hall);free(hall);actors.clear();props.clear();machines.clear();lobbyProps.clear();decorProps.clear();hall=null}
+  plan(null);if(hall){bodies?.clear();scene.remove(hall);free(hall);actors.clear();props.clear();machines.clear();lobbyProps.clear();decorProps.clear();pendingModels.clear();pendingRoot=null;hall=null}
   reset();b=data;town.visible=!data
-  if(data){label=title;empty=!b.rooms.some(Boolean);hall=room(b.h,title,hallThemeId(b));lockTree(hall,hall.userData.entrance);plateGroup=lockLocal(new T.Group());plateKey="";hall.add(plateGroup);scene.add(hall);art.register(hall.userData.artFloor,hall,[-6.1,-5.3,12.2,10.6],westWindows(),[],[town,()=>ghost])}
+  if(data){label=title;empty=!b.rooms.some(Boolean);hall=room(b.h,title,hallThemeId(b));lockTree(hall,hall.userData.entrance);plateGroup=lockLocal(new T.Group());pendingRoot=lockLocal(new T.Group());plateKey="";hall.add(plateGroup,pendingRoot);scene.add(hall);art.register(hall.userData.artFloor,hall,[-6.1,-5.3,12.2,10.6],westWindows(),[],[town,()=>ghost,pendingRoot])}
   else ox=target
  }
  function cameraSetup(){
@@ -78,7 +101,7 @@ export function view(canvas,pick,shared=false,embedded=false){
    const replacement=room(b.h,label,theme),retired=new T.Group();lockTree(replacement,replacement.userData.entrance);
    for(const node of hall.userData.staticParts)retired.add(node);
    for(const node of replacement.userData.staticParts)hall.add(node);
-   Object.assign(hall.userData,replacement.userData);free(retired);art.register(hall.userData.artFloor,hall,[-6.1,-5.3,12.2,10.6],westWindows(),[],[town,()=>ghost]);
+   Object.assign(hall.userData,replacement.userData);free(retired);art.register(hall.userData.artFloor,hall,[-6.1,-5.3,12.2,10.6],westWindows(),[],[town,()=>ghost,pendingRoot]);
   }
   const guestsById=new Map(b.guests.map(g=>[g.id,g])),hotelSpots=b.h?b.rooms.flatMap((r,i)=>r?[spot(i)]:[]):[]
   const entrance=hall.userData.entrance
@@ -216,7 +239,7 @@ export function view(canvas,pick,shared=false,embedded=false){
  }
  let last=0,count=0,since=0,fps=0
  function draw(now){
-  if(dead||document.hidden||now-last<(globalThis.OfficeShaderArt.frameInterval?.(renderer.software?55:31)??(renderer.software?55:31))-.5)return
+  if(dead||feedbackHold||document.hidden||now-last<(globalThis.OfficeShaderArt.frameInterval?.(renderer.software?55:31)??(renderer.software?55:31))-.5)return
   if(!canvas.clientWidth||!canvas.clientHeight)return
   resize()
   if(!wide||!high||!dirty&&(!b||paused||!b.rooms.some(Boolean)&&!b.guests.length))return
@@ -263,8 +286,8 @@ export function view(canvas,pick,shared=false,embedded=false){
   for(let [i,p] of lobbyProps)if(ray.intersectObject(p.node,true).length){pick('lobby',i);return}
   for(let [i,p] of decorProps)if(ray.intersectObject(p.node,true).length){pick('decor',i);return}
  },()=>{dirty=true})
- function dispose(){if(dead)return;dead=true;globalThis.OfficeShaderArt.clearRoomShadow();art.dispose();try{control.dispose();bodies?.dispose();free(scene)}finally{actors.clear();props.clear();machines.clear();lobbyProps.clear();decorProps.clear();b=hall=ghost=plateGroup=null;releaseRenderer(renderer)}}
- return {draw,focus,open,screen,actorScreen,reset,plan,dispose,pause:v=>{paused=v;dirty=true},fps:()=>performance.now()-last>1000?0:fps,software:renderer.software,refresh:()=>dirty=true}
+ function dispose(){if(dead)return;dead=true;globalThis.OfficeShaderArt.clearRoomShadow();if(feedbackFrame)cancelAnimationFrame(feedbackFrame);feedbackFrame=0;art.dispose();try{control.dispose();bodies?.dispose();free(scene)}finally{actors.clear();props.clear();machines.clear();lobbyProps.clear();decorProps.clear();pendingModels.clear();b=hall=ghost=plateGroup=pendingRoot=null;releaseRenderer(renderer)}}
+ return {draw,focus,open,screen,actorScreen,reset,plan,pendingVisuals,dispose,pause:v=>{paused=v;dirty=true},fps:()=>performance.now()-last>1000?0:fps,software:renderer.software,refresh:()=>dirty=true}
 }
 // Render the same full model into each card with a single reusable context.
 let preview,previewTimer=0;const cardCache=new Map()

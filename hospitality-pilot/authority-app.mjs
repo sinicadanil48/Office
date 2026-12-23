@@ -1,3 +1,4 @@
+import {pendingCount,hospitalityPendingVisuals,afterPaint} from "../property-pending-visuals.mjs?v=ultra8-feedback1";
 import {actionQueue,hospitalityKeys,hospitalityTarget} from "../property-action-queue.mjs?v=1";
 import {hospitalityClient} from "./client.mjs";
 import {intentFor,viewActions} from "./ui-intents.mjs";
@@ -10,7 +11,7 @@ import {diagnosticView} from "./diagnostics.mjs?v=43";
 import {contractCatalog,contractView,takeContract,cancelContract,claimContract} from "./contracts.mjs?v=43";
 import * as E from './engine.mjs?v=44'
 import {sharedState,validSharedAtlas,atlasSnapshot,atlasCommit,ensureLedger,sharedFinance,creditSharedPassive} from './shared-wallet.mjs?v=43'
-import {view,card,disposePreview} from './view.mjs?v=ultra8'
+import {view,card,disposePreview} from './view.mjs?v=ultra8-feedback1'
 import {createFramePump} from "./frame-pump.mjs?v=perf83";
 import {guideMarkup} from './guide.mjs?v=economy3'
 const $=s=>document.getElementById(s),host=$('towerOverviewUI'),sheet=$('sheet'),launcher=$('cityPropertiesOpen'),P=OfficeCityProperties
@@ -53,10 +54,12 @@ function adopt(){
  if(b&&id===k)b=s[k];dt=0;v?.refresh();embeddedAuthority?.confirmed?.()
 }
 function reason(r){return r?.reason==='reload'?tr('Перезапусти игру для новой экономики.','Перезапусти гру для нової економіки.'):r?.reason==='uncertain'?tr('Связь потеряна. Проверь подтверждение, не повторяй покупку.','Зв’язок втрачено. Перевір підтвердження, не повторюй покупку.'):r?.reason==='stale-frame'?tr('Зал открыт в другой вкладке.','Зал відкрито в іншій вкладці.'):r?.reason==='stale-wallet'?tr('Баланс изменился. Обнови подтверждение.','Баланс змінився. Онови підтвердження.'):tr('Действие не подтверждено сервером.','Дію не підтверджено сервером.')}
-const pendingActions=actionQueue(runIntent,{change:()=>{updatePending();if(b&&!terminated)refresh()}});
+const deferredRefresh=afterPaint(()=>{if(b&&!terminated)refresh()});
+const pendingActions=actionQueue(runIntent,{change:()=>{updatePending();if(b&&!terminated)deferredRefresh.schedule()}});
 function updatePending(){
- const n=pendingActions.entries().length,el=$('ownerPending');
+ const entries=pendingActions.entries(),n=pendingCount(entries),el=$('ownerPending');
  if(el){el.hidden=!n;el.textContent=n?'· '+n+' ↻':''}
+ v?.pendingVisuals(hospitalityPendingVisuals(entries,b));
 }
 async function syncAuthority(){
  if(authorityBusy||pendingActions.entries().length||leaving||!b||suspended||document.hidden||authority.view().fenced)return;
@@ -89,7 +92,7 @@ async function runIntent(item){
  if(JSON.stringify(hospitalityTarget(current,item.keys))!==context.target){notify(tr('Объект изменился. Выберите его снова.','Об’єкт змінився. Виберіть його знову.'));return {ok:false,reason:'stale-target'}}
  authorityBusy=true;updatePending();
  try{
-  const result=await authority.action(intent);if(result.ok)item.confirmed=true;adopt();
+  const result=await authority.action(intent);if(result.ok){item.confirmed=true;updatePending()}adopt();
   if(!result.ok){notify(reason(result));if(authority.view().fenced)pendingActions.cancelWaiting('uncertain');return result}
   if(context.ui==='contractclaim')notify(tr('Контракт оплачен','Контракт сплачено'));
   return result;
@@ -109,9 +112,10 @@ async function sendIntent(a,i,intent){
  const keys=hospitalityKeys(intent),context={hall:id,frame:authority.view().frame,target:JSON.stringify(hospitalityTarget(authority.view().state?.hall,keys)),tab,detail,ui:a};
  const submission=pendingActions.submit(intent,keys,context);
  if(!submission.accepted)return; // same or conflicting tap: the visible pending marker stays
+ if(document.activeElement?.matches?.('button[data-act]')){document.activeElement.dataset.awaiting='1';document.activeElement.disabled=true;document.activeElement.setAttribute('aria-busy','true');}
  if(a==='place'){placing=null;v.plan(null);}
  else if(['sell','fitconfirm','decorplace','decorsell','decormove','lobbyplace','lobbysell','lobbymove','eqplace','eqsell','eqmove'].includes(a))closeSheet();
- refresh();await submission.promise;
+ deferredRefresh.schedule();await submission.promise;
 }
 function sharedPassive(){
  if(!shared||!s||conflict||badSave)return
@@ -182,7 +186,7 @@ function updateOwnerWallet(){
 }
 function header(){
  const av=authority.view(),fenced=av.fenced;
- $('head').innerHTML=(b?button('exit',tr('Город','Місто')):'')+'<div class="owner-hall-title"><b>'+(b?L(names[id])+' · '+b.level:tr('Деловой квартал','Діловий квартал'))+'</b></div><button type="button" class="owner-balance" data-act="portfolio" aria-label="'+tr('Общий баланс и доход: подробнее','Спільний баланс і дохід: докладніше')+'"><small class="wallet-label">'+tr('Общий баланс','Спільний баланс')+' ›</small><strong id="balance"></strong><small id="ownerIncome"></small><small id="ownerPending" class="owner-pending" hidden aria-label="'+tr('Ожидающие действия','Дії в черзі')+'"></small></button>'+(fenced?button('authorityrecover',tr('Проверить связь','Перевірити зв’язок'),'warn'):b?button('authoritytick','↻','',authorityBusy):button('lang',lang?'UA':'RU'));
+ $('head').innerHTML=(b?button('exit',tr('Город','Місто')):'')+'<div class="owner-hall-title"><b>'+(b?L(names[id])+' · '+b.level:tr('Деловой квартал','Діловий квартал'))+'</b></div><button type="button" class="owner-balance" data-act="portfolio" aria-label="'+tr('Общий баланс и доход: подробнее','Спільний баланс і дохід: докладніше')+'"><small class="wallet-label">'+tr('Общий баланс','Спільний баланс')+' ›</small><strong id="balance"></strong><small id="ownerIncome"></small><small id="ownerPending" class="owner-pending" hidden role="status" aria-live="polite" aria-label="'+tr('Ожидающие действия','Дії в черзі')+'"></small></button>'+(fenced?button('authorityrecover',tr('Проверить связь','Перевірити зв’язок'),'warn'):b?button('authoritytick','↻','',authorityBusy):button('lang',lang?'UA':'RU'));
  $('head').querySelector('[data-act="authoritytick"]')?.setAttribute('aria-label',tr('Синхронизация','Синхронізація'));
  updateOwnerWallet();updatePending();launcher.querySelector('small').textContent=s.owned.length+' / 2'
 }
@@ -220,7 +224,7 @@ function leave(){
  closeSheet();launcher.hidden=false;panel.open(id);header();nav()
 }
 addEventListener('popstate',e=>{if(atlasLeaving){atlasLeaving=false;panel.open('casino');header();nav();return}if(atlasDialog&&!e.state?.atlas)closeAtlas(true);else if(b)void authorityLeave();else if(e.state?.hall&&own(e.state.hall))void enter(e.state.hall)})
-function closeSheet(){tab='';sheet.hidden=true;sheet.innerHTML='';nav()}
+function closeSheet(){cancelCardPaint();tab='';sheet.hidden=true;sheet.innerHTML='';nav()}
 const stages={line:['Очередь','Черга'],order:['Заказ','Замовлення'],check:['Заселение','Заселення'],walk:['Идёт к месту','Іде до місця'],ticket:['Ждёт кухню','Чекає на кухню'],cook:['Готовится','Готується'],ready:['К выдаче','До видачі'],pickup:['Сбор заказа','Збір замовлення'],deliver:['Подача','Подача'],eat:['За столом','За столом'],pay:['Оплата','Оплата'],bags:['Ждёт багаж','Чекає на багаж'],carry:['Багаж','Багаж'],stay:['В номере','У номері'],'breakfast-wait':['Ждёт завтрак','Чекає сніданок'],'breakfast-deliver':['Несут завтрак','Несуть сніданок'],'breakfast-eat':['Завтракает','Снідає'],request:['Вызов','Виклик'],service:['Сервис','Сервіс'],leave:['На ресепшен','До рецепції'],out:['Расчёт','Розрахунок'],exit:['Выход','Вихід']}
 const offerName=(g,o)=>h?(g.id%2?tr('Поздний выезд','Пізній виїзд'):tr('Завтрак в номер','Сніданок у номер')):L(E.products[o.dish])
 function special(g){
@@ -554,7 +558,17 @@ function body(){
   case 'stats':return stats()
  }
 }
-function paintCards(){for(let c of sheet.querySelectorAll('[data-card]'))card(c,h,+c.dataset.card);for(let c of sheet.querySelectorAll('[data-equipcard]'))card(c,false,+c.dataset.equipcard,true);for(let c of sheet.querySelectorAll('[data-fitcard]'))card(c,true,+c.dataset.fitcard,'hotel');for(let c of sheet.querySelectorAll('[data-lobbycard]'))card(c,true,+c.dataset.lobbycard,'lobby');for(let c of sheet.querySelectorAll('[data-decorcard]'))card(c,h,+c.dataset.decorcard,'decor')}
+let cardPaintFrame=0,cardPaintVersion=0;
+function cancelCardPaint(){cardPaintVersion++;if(cardPaintFrame)cancelAnimationFrame(cardPaintFrame);cardPaintFrame=0;}
+function paintCards(){
+ cancelCardPaint();const version=cardPaintVersion,jobs=[];
+ for(const [selector,hotel,kind] of [['data-card',h,false],['data-equipcard',false,true],['data-fitcard',true,'hotel'],['data-lobbycard',true,'lobby'],['data-decorcard',h,'decor']]){
+  for(const element of sheet.querySelectorAll('['+selector+']'))jobs.push([element,hotel,Number(element.getAttribute(selector)),kind]);
+ }
+ const next=()=>{cardPaintFrame=0;if(version!==cardPaintVersion||sheet.hidden||terminated)return;const job=jobs.shift();if(job?.[0].isConnected)card(...job);if(jobs.length)cardPaintFrame=requestAnimationFrame(next);};
+ // Text, purchase controls and panel appear before expensive first-use GPU cards.
+ if(jobs.length)cardPaintFrame=requestAnimationFrame(()=>{if(version===cardPaintVersion)cardPaintFrame=requestAnimationFrame(next);});
+}
 function show(t,i=-1){
  let old=tab===t?sheet.scrollTop:0
  tab=t;detail=i;placing=null;v.plan(null);sheet.hidden=false
@@ -785,7 +799,7 @@ host.addEventListener('click',e=>{
 addEventListener('keydown',e=>{if(e.key==='Escape'){if(tab)closeSheet();else if(placing)apply('cancel');else if(b)apply('exit')}})
 let last=0,dt=0,lastStatus=0,lastSave=0,terminated=false,pumpReady=false;
 const framePump=createFramePump({raf:fn=>requestAnimationFrame(fn),cancelRaf:id=>cancelAnimationFrame(id),delay:(fn,ms)=>setTimeout(fn,ms),cancelDelay:id=>clearTimeout(id),clock:()=>performance.now(),hidden:()=>document.hidden,minimumInterval:()=>v?.software?55:globalThis.OfficeShaderArt.mobileUltra?.()?globalThis.OfficeShaderArt.frameInterval(31):0,run:frame});
-function shutdown(){if(terminated)return;terminated=true;pumpReady=false;pendingActions.cancelWaiting();clearInterval(authorityTimer);framePump.stop();try{v?.dispose()}finally{disposePreview()}}
+function shutdown(){if(terminated)return;terminated=true;pumpReady=false;deferredRefresh.clear();cancelCardPaint();pendingActions.cancelWaiting();clearInterval(authorityTimer);framePump.stop();try{v?.dispose()}finally{disposePreview()}}
 function frame(now){
  if(terminated)return;
  if(!document.hidden){
