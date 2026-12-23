@@ -3265,10 +3265,12 @@ function updateLiveBalanceDisplay(){
 }
 function incomeWithOfficeBoost(rate,rent=companyCityIncomeAt()){return (rate-rent)*profitFactor()+rent;}
 function ownerRateBreakdown(base){
- const hall=k=>({...((propertyFeatureEnabled&&!state.viewing&&ownerServiceIncome?.[k])||{rate:0,observed:0,ready:false}),owned:!!state.cityProperties?.owned?.some(o=>o.id===k)});
+ const owned=k=>!!state.cityProperties?.owned?.some(o=>o.id===k);
+ const hall=k=>({...((propertyFeatureEnabled&&!state.viewing&&owned(k)&&ownerServiceIncome?.[k])||{rate:0,observed:0,ready:false}),owned:owned(k)});
  if(!propertyFeatureEnabled||state.viewing)return {office:base,casino:0,cafe:hall("cafe"),hotel:hall("hotel"),serviceTotal:0,estimated:false};
  const atlasRate=atlasPassiveEnabled&&atlasProtocol&&atlasState?.purchasedAt&&ownerStationModule?.stationIncome(atlasState.hall)?.rate||0;
- return {office:base,casino:Math.max(0,atlasRate),cafe:hall("cafe"),hotel:hall("hotel"),serviceTotal:Number.isFinite(ownerServiceIncome?.total)?ownerServiceIncome.total:0,estimated:!!ownerServiceIncome?.estimated};
+ const cafe=hall("cafe"),hotel=hall("hotel"),anyService=cafe.owned||hotel.owned,complete=!!(ownerServiceIncome?.cafe&&ownerServiceIncome?.hotel);
+ return {office:base,casino:Math.max(0,atlasRate),cafe,hotel,serviceTotal:anyService?(complete?cafe.rate+hotel.rate:Number.isFinite(ownerServiceIncome?.total)?ownerServiceIncome.total:0):0,estimated:anyService&&(complete?cafe.ready||hotel.ready:!!ownerServiceIncome?.estimated)};
 }
 function ownerCombinedRate(base){
  const q=ownerRateBreakdown(base);return q.office+q.casino+q.serviceTotal;
@@ -3277,7 +3279,7 @@ function ownerWalletSnapshot(){
  const base=incomeWithOfficeBoost(Number(cachedGameIncome)||0,Number(cachedGameCityIncome)||0),breakdown=ownerRateBreakdown(base);
  return {balance:Math.floor(Math.max(0,Number(state.balance)||0)),rate:breakdown.office+breakdown.casino+breakdown.serviceTotal,estimated:breakdown.estimated,breakdown};
 }
-function ownerRateLabel(rate){return (propertyFeatureEnabled&&!state.viewing&&ownerServiceIncome?.estimated?"≈":"")+moneyFlow(rate);}
+function ownerRateLabel(rate){return ((propertyFeatureEnabled&&!state.viewing&&state.cityProperties?.owned?.some(o=>['cafe','hotel'].includes(o.id)&&(ownerServiceIncome?.cafe&&ownerServiceIncome?.hotel?ownerServiceIncome[o.id]?.ready:ownerServiceIncome?.estimated)))?"≈":"")+moneyFlow(rate);}
 function updatePassiveIncomeHUD(finance){
  const inc=ownerCombinedRate(incomeWithOfficeBoost(finance.netIncomePerSecond)),label=ownerRateLabel(inc);
  for(const id of ["income","cabIncome"]){const el=$(id);if(!el)continue;if(officeSourceText(el)!==label)el.textContent=label;el.classList.toggle("negative",inc<0);el.classList.toggle("positive",inc>=0);}
@@ -9969,7 +9971,7 @@ async function restartAtlasCompanyFromSettings(){
  if(atlasBusy||officeWalletNeedsReload||!cloudReady||!officeConfirm("НАЧАТЬ ИГРУ ЗАНОВО? Казино, офис и прогресс будут удалены."))return;
  let reply=null;
  atlasBusy=true;clearTimeout(saveTimer);
- const run=async()=>{try{reply=await officeCloudRequest("delete",{saveEpoch:officeSaveEpoch,atlasProtocol:"atlas-v1"});if(reply?.deleted!==true||officeEpoch(reply.saveEpoch)!==officeSaveEpoch+1)throw Error("Reset confirmation missing");officeSaveEpoch=reply.saveEpoch;atlasState={...atlasState,purchasedAt:null,hall:null,revision:atlasState.revision+1};resetCorporateProgressState();localSave();updateUI();renderTop();renderCompanies();resize();developmentRenderMap();go("floor");window.__officeIntroRestart?.();}catch(err){stopUnsafeOfficeWallet();toast("Сброс не подтверждён. Перезапустите игру.");}};
+ const run=async()=>{try{reply=await officeCloudRequest("delete",{saveEpoch:officeSaveEpoch,atlasProtocol:"atlas-v1"});if(reply?.deleted!==true||officeEpoch(reply.saveEpoch)!==officeSaveEpoch+1)throw Error("Reset confirmation missing");officeSaveEpoch=reply.saveEpoch;atlasState={...atlasState,purchasedAt:null,hall:null,revision:atlasState.revision+1};ownerServiceIncome={total:0,estimated:false};resetCorporateProgressState();localSave();updateUI();renderTop();renderCompanies();resize();developmentRenderMap();go("floor");window.__officeIntroRestart?.();}catch(err){stopUnsafeOfficeWallet();toast("Сброс не подтверждён. Перезапустите игру.");}};
  cloudSaveQueue=cloudSaveQueue.then(run,run);try{await cloudSaveQueue;}finally{atlasBusy=false;}
  if(reply?.deleted===true&&!officeWalletNeedsReload)await syncPlayer(false);
 }
