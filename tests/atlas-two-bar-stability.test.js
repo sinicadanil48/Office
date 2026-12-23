@@ -26,6 +26,6 @@ test("public two-bar cache closure updates the entry and guarantees a stale serv
  for(const file of modules)for(const m of fs.readFileSync(file,"utf8").matchAll(re))refs.push({from:file,to:path.resolve(path.dirname(file),m[1]),version:m[2]});
  const fixed=new Set(refs.filter(r=>r.version==="barfix1").map(r=>r.to));A.ok(fixed.size>=10);
  for(const r of refs)if(fixed.has(r.to))A.equal(r.version,"barfix1",r.from+" -> "+r.to);
- const html=fs.readFileSync(path.join(root,"index.html"),"utf8");A.match(html,/atlas\/index\.html\?v=barfix1/);
+ const html=fs.readFileSync(path.join(root,"index.html"),"utf8");A.match(html,/atlas\/index\.html\?v=perf83/);
  A.match(fs.readFileSync(path.join(root,"atlas/company.mjs"),"utf8"),/typeof barOps\.delay==="function"\?barOps\.delay\(o.id\):barOps\.hasSpace/);
 });

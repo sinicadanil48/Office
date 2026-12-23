@@ -1,4 +1,4 @@
-import {batch,bone,brass,ink,wood,jade} from './atelier.mjs?v=thermal82'
+import {batch,bone,brass,ink,wood,jade} from './atelier.mjs?v=perf83'
 // The same item geometry is used on the counter, in a tray and on the table.
 export function dish(T,type,{saucer=true}={}){
  const root=new T.Group(),base=batch(T),body=batch(T),{drum:D,box:B,oval:O,arc:A}=body

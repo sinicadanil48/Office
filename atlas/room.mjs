@@ -6,6 +6,7 @@ import {depth,street,gallery} from "./palace.mjs?v=barfix1";
 import {describeGuest} from "./guest-view.mjs";
 import {populate,createAtlasFigure} from "./company.mjs?v=barfix1";
 import {technicianPose,technicianRoute} from "./repair-job.mjs?v=barfix1";
+import {atlasRigBatches} from "./rig-batches.mjs?v=perf83";
 
 // Bake fixed room geometry once. Keep world updates enabled for moving ancestors
 // (doors, placed props, and actor rigs still animate and raycast normally).
@@ -42,6 +43,8 @@ export function casinoRoom(T,canvas,onPick,onEnter,arrow,onCell,onExit,onInciden
  const guests=()=>actors.children.filter(a=>a.name==="guest"&&a.visible&&!a.userData.retired&&a.userData.visitor?.visitId);
  const facade=arrow?street(T):{g:new T.Group()},hall=gallery(T),actors=new T.Group(),items=new T.Group();
  const technical=new T.Group();scene.add(facade.g,hall.g,actors,items,technical);
+ const canInstance=renderer.capabilities?.isWebGL2||renderer.extensions?.has("ANGLE_instanced_arrays");
+ const bodies=canInstance?atlasRigBatches(T,scene,actors):null;if(bodies)scene.matrixWorldAutoUpdate=false;
  let technician=null,job=null,jobLayout=[],jobRoute=null,liveAdmission=true,liveTraining={};
  if(arrow)plaque(T,facade.g,"А Т Л А С",0,6.318,1.007,4.536,1.243);
  plaque(T,hall.rear,"А Т Л А С",0,3.42,-floor.h*depth/2+.56,1.69,.36);
@@ -155,7 +158,7 @@ export function casinoRoom(T,canvas,onPick,onEnter,arrow,onCell,onExit,onInciden
    globalThis.OfficeShaderArt.setRoomShadow(T,[...items.children],[floor.w/2,floor.h*depth/2],"atlas:"+key);
    layoutKey=key;usage.sync(layout);
   }
-  arrival=0;free(actors);crew=populate(T,actors,layout,team,flow,{
+  arrival=0;bodies?.clear();free(actors);crew=populate(T,actors,layout,team,flow,{
    doors(){arrival=.28;},
    current(){return liveFlow;},admissionsOpen(){return liveAdmission;},training(){return liveTraining;},practiceTask(id){return practiceTask?.id===id?practiceTask:null;},incident:onIncident,resultChange(){dirty=true;},
    get reduced(){return reduce.matches;},guard,ambient:true,residents,visitorSeed,barTotals,nextVisitId:()=>++visitSerial,
@@ -179,7 +182,7 @@ export function casinoRoom(T,canvas,onPick,onEnter,arrow,onCell,onExit,onInciden
     const running=artists.get(id);
     return running?.npc&&running.elapsed<.57?machine.handle.getWorldPosition(new T.Vector3()):null;
    },
-  });staffNumber=team+Number(guard)*10;
+  });bodies?.bind();staffNumber=team+Number(guard)*10;
   if(inside&&!paused)fit();else invalidate();
  }
  function active(){return !dead&&!paused&&!suspended&&!document.hidden;}
@@ -247,7 +250,7 @@ export function casinoRoom(T,canvas,onPick,onEnter,arrow,onCell,onExit,onInciden
      if(u===1)spin=null;
     }
    }
-   renderer.render(scene,camera);dirty=false;
+   if(bodies){scene.updateMatrixWorld();bodies.flush(camera);}renderer.render(scene,camera);dirty=false;
   }
   if(dirty||animate||arrival>0)nextMotion();
   else if(waiting)idleTimer=setTimeout(()=>{idleTimer=0;queue();},220);
@@ -294,7 +297,7 @@ export function casinoRoom(T,canvas,onPick,onEnter,arrow,onCell,onExit,onInciden
   hall.g.visible=items.visible=inside;actors.visible=technical.visible=inside&&!draft;facade.g.visible=!inside;
   viewChanged();
  }
- const ray=new T.Raycaster();
+ const ray=new T.Raycaster();if(bodies)ray.layers.enable(1);
  // Intersect visible body geometry, not a wide screen rectangle around furniture.
  function visibleHit(node,root){
   while(node&&node!==root){if(!node.visible)return false;node=node.parent;}
@@ -446,6 +449,6 @@ export function casinoRoom(T,canvas,onPick,onEnter,arrow,onCell,onExit,onInciden
  },dispose(releaseContext=false){
   if(dead)return;dead=true;globalThis.OfficeShaderArt.clearRoomShadow();canvasClick=null;cancel();observer.disconnect();
   for(const [el,event,fn,capture] of listeners)el.removeEventListener(event,fn,capture??false);
-  try{free(scene)}finally{renderer.dispose();if(releaseContext)renderer.forceContextLoss?.();}
+  try{bodies?.dispose();free(scene)}finally{renderer.dispose();if(releaseContext)renderer.forceContextLoss?.();}
  }};
 }

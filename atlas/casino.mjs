@@ -14,7 +14,7 @@ import {GUARD_PRICE,securitySpots} from "./security.mjs?v=barfix1";
 import {shiftView,shiftEvents,shiftModes,liveShift,shiftAdvice,choiceForecast,shiftJournalTotals,activeStaff,standardProgress,atlasStandards} from "./shifts.mjs?v=barfix1";
 import * as T from "./three.module.js";
 import {bounds,catalog,cardLabel,entranceTiles,openEntrances,fits,floor,hand,service,slotNames,stakes,isCustomStake} from "./rules.mjs?v=barfix1";
-import {casinoRoom} from "./room.mjs?v=barfix1";
+import {casinoRoom} from "./room.mjs?v=perf83";
 import {suggest,placementImpact} from "./planner.mjs?v=barfix1";
 import {planCrew} from "./plan-crew.mjs?v=barfix1";
 import {visitorAccess,managementAccess} from "./company.mjs?v=barfix1";

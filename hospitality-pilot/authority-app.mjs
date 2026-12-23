@@ -10,7 +10,8 @@ import {diagnosticView} from "./diagnostics.mjs?v=43";
 import {contractCatalog,contractView,takeContract,cancelContract,claimContract} from "./contracts.mjs?v=43";
 import * as E from './engine.mjs?v=44'
 import {sharedState,validSharedAtlas,atlasSnapshot,atlasCommit,ensureLedger,sharedFinance,creditSharedPassive} from './shared-wallet.mjs?v=43'
-import {view,card,disposePreview} from './view.mjs?v=thermal82'
+import {view,card,disposePreview} from './view.mjs?v=perf83'
+import {createFramePump} from "./frame-pump.mjs?v=perf83";
 import {guideMarkup} from './guide.mjs?v=economy3'
 const $=s=>document.getElementById(s),host=$('towerOverviewUI'),sheet=$('sheet'),launcher=$('cityPropertiesOpen'),P=OfficeCityProperties
 const restore=location.hash==='#inside'
@@ -778,8 +779,9 @@ host.addEventListener('click',e=>{
  let [a,i]=btn.dataset.act.split(':');apply(a,Number(i))
 })
 addEventListener('keydown',e=>{if(e.key==='Escape'){if(tab)closeSheet();else if(placing)apply('cancel');else if(b)apply('exit')}})
-let last=0,dt=0,lastStatus=0,lastSave=0,frameHandle=0,terminated=false
-function shutdown(){if(terminated)return;terminated=true;pendingActions.cancelWaiting();clearInterval(authorityTimer);cancelAnimationFrame(frameHandle);frameHandle=0;try{v?.dispose()}finally{disposePreview()}}
+let last=0,dt=0,lastStatus=0,lastSave=0,terminated=false,pumpReady=false;
+const framePump=createFramePump({raf:fn=>requestAnimationFrame(fn),cancelRaf:id=>cancelAnimationFrame(id),delay:(fn,ms)=>setTimeout(fn,ms),cancelDelay:id=>clearTimeout(id),clock:()=>performance.now(),hidden:()=>document.hidden,minimumInterval:()=>v?.software?55:globalThis.OfficeShaderArt.mobileUltra?.()?globalThis.OfficeShaderArt.frameInterval(31):0,run:frame});
+function shutdown(){if(terminated)return;terminated=true;pumpReady=false;pendingActions.cancelWaiting();clearInterval(authorityTimer);framePump.stop();try{v?.dispose()}finally{disposePreview()}}
 function frame(now){
  if(terminated)return;
  if(!document.hidden){
@@ -797,13 +799,38 @@ function frame(now){
    }
   }
  }
- last=now;frameHandle=requestAnimationFrame(frame)
+ last=now
 }
-addEventListener('pagehide',()=>{if(b&&authority.view().visible){suspended=true;void settleAuthority(true)}});
+// pagehide/pageshow can be the only lifecycle events during a BFCache restore.
+// They must share the same authority close/resume fence as visibilitychange.
+let resumeTask=null,resumeWanted=false;
+function suspendHall(){
+ resumeWanted=false;if(terminated||!b)return;const wasSuspended=suspended;suspended=true;
+ if(resumeTask||wasSuspended)return; // the in-flight resume will reconcile a new hide below
+ closingHidden=settleAuthority(true).then(r=>{adopt();return r});
+}
+function resumeHall(){
+ resumeWanted=true;
+ if(terminated||!b||!suspended||document.hidden||resumeTask)return;
+ const task=(async()=>{
+  await closingHidden;if(!resumeWanted||!b||document.hidden||terminated)return;
+  if(!authority.view().fenced&&!authority.view().visible){const r=await authority.open(id,{resume:true});if(r.ok)adopt();else notify(reason(r))}
+  if(!b||terminated)return;
+  if(!resumeWanted||document.hidden){
+   // A hide during the async open must settle the new frame as well.
+   if(authority.view().visible){settleTask=null;closingHidden=settleAuthority(true).then(r=>{adopt();return r})}
+   return;
+  }
+  suspended=false;leaving=false;settleTask=null;header();refresh();
+ })();
+ resumeTask=task;
+ task.then(()=>{if(resumeTask!==task)return;resumeTask=null;if(resumeWanted&&suspended&&!document.hidden&&!terminated)resumeHall()},()=>{if(resumeTask===task)resumeTask=null});
+}
+addEventListener('pagehide',()=>{framePump.stop();suspendHall()});
+addEventListener('pageshow',()=>{if(!terminated&&!document.hidden){last=performance.now();if(pumpReady)framePump.start();resumeHall()}});
 document.addEventListener('visibilitychange',()=>{
- last=performance.now();if(!b)return;
- if(document.hidden){suspended=true;closingHidden=settleAuthority(true).then(r=>{adopt();return r})}
- else{closingHidden.then(async()=>{if(!b||document.hidden||terminated)return;if(!authority.view().fenced&&!authority.view().visible){const r=await authority.open(id,{resume:true});if(r.ok)adopt();else notify(reason(r))}suspended=false;leaving=false;settleTask=null;header();refresh()})}
+ last=performance.now();if(terminated)return;
+ if(document.hidden){framePump.stop();suspendHall()}else{if(pumpReady)framePump.start();resumeHall()}
 })
 addEventListener('error',e=>notify(e.message))
 s=load();const initial=await transport.status(id);if(!initial?.ok||!initial.hall)throw Error('Owner pilot not available');s.wallet=initial.balance;s[id]=initial.hall;v=view($('world'),pick,shared,!!embeddedAuthority);launch()
@@ -811,4 +838,4 @@ if(restore&&own(id))await enter(id)
 if(!b)throw Error('Owner hall failed to open');if(embeddedAuthority){embeddedAuthority.ready({async close(){const r=await settleAuthority();adopt();shutdown();return r.ok}})}
 authorityTimer=setInterval(syncAuthority,15000)
 if(window.frameElement?.hospitality)window.frameElement.hospitality.dispose=shutdown;
-frameHandle=requestAnimationFrame(frame)
+pumpReady=true;if(!document.hidden)framePump.start()

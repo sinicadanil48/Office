@@ -5,18 +5,24 @@ export const brass=0xe5a655,light=0xffdf94,bone=0xffeed2,coal=0x191323,ink=0x0d1
  wine=0x822449,rose=0xe4395f,jade=0x087666,aqua=0x69efce,wood=0x592338,red=0xc51b40;
 export const tau=Math.PI*2;
 export function batch(T){
- const pos=[],colors=[],color=new T.Color(),v=new T.Vector3(),n=new T.Vector3();
+ const pos=[],colors=[],indices=[],color=new T.Color(),v=new T.Vector3(),n=new T.Vector3();
  function add(g,x,y,z,c,ry=0){
   if(ry)g.rotateY(ry);
   const p=g.attributes.position,normal=g.attributes.normal;
   color.setHex(c);
-  for(let i=0;i<(g.index?.count||p.count);i++){
-   const j=g.index?g.index.getX(i):i;
+  // Keep the exact original primitive vertex table and triangle order.
+  // Colours are still baked from the same local normals; GPU uploads no
+  // longer repeat each vertex for every adjacent triangle. The software
+  // rasterizer and raycaster already consume optional geometry indices.
+  const base=pos.length/3,idx=g.index;
+  for(let j=0;j<p.count;j++){
    v.fromBufferAttribute(p,j);n.fromBufferAttribute(normal,j);
    pos.push(v.x+x,v.y+y,v.z+z);
    const a=Math.max(.32,.59+.50*n.y+.20*n.z-.27*n.x),k=(c===light||c===aqua||c===bone)?1.24:a;
    colors.push(color.r*k,color.g*k,color.b*(k*.78+.21));
   }
+  if(idx){for(let i=0;i<idx.count;i++)indices.push(base+idx.getX(i));}
+  else for(let j=0;j<p.count;j++)indices.push(base+j);
   g.dispose();
  }
  const box=(x,y,z,w,h,d,c,angle=0,tilt=0)=>add(new T.BoxGeometry(w,h,d).rotateX(tilt),x,y,z,c,angle);
@@ -46,8 +52,18 @@ export function batch(T){
  }
  function make(name){
   const g=new T.BufferGeometry();
-  g.setAttribute("position",new T.Float32BufferAttribute(pos,3));
-  g.setAttribute("color",new T.Float32BufferAttribute(colors,3));
+  // The legacy standalone city can exceed 16-bit indices. Do not
+  // introduce a new OES_element_index_uint dependency for WebGL1:
+  // retain its exact existing nonindexed representation.
+  if(pos.length/3>65535){
+   const expand=source=>{const out=new Float32Array(indices.length*3);for(let i=0;i<indices.length;i++)for(let j=0;j<3;j++)out[i*3+j]=source[indices[i]*3+j];return out;};
+   g.setAttribute("position",new T.BufferAttribute(expand(pos),3));
+   g.setAttribute("color",new T.BufferAttribute(expand(colors),3));
+  }else{
+   g.setAttribute("position",new T.Float32BufferAttribute(pos,3));
+   g.setAttribute("color",new T.Float32BufferAttribute(colors,3));
+   g.setIndex(indices);
+  }
   g.computeBoundingSphere();
   const mesh=new T.Mesh(g,globalThis.OfficeShaderArt.decorate(new T.MeshBasicMaterial({vertexColors:true}),"baked"));
   mesh.name=name;return mesh;

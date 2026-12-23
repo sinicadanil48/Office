@@ -69,10 +69,12 @@
       get(".city-properties-count").textContent=String(count)+" / "+String(total);
     }
     function placeInvestigationFloor(x,y) {
-      floorButton.hidden=!Number.isFinite(x)||!Number.isFinite(y)||typeof investigationFloor!=="function";
-      if(floorButton.hidden)return;
-      floorButton.style.left=x.toFixed(2)+"%";
-      floorButton.style.top=y.toFixed(2)+"%";
+      const hidden=!Number.isFinite(x)||!Number.isFinite(y)||typeof investigationFloor!=="function";
+      if(floorButton.hidden!==hidden)floorButton.hidden=hidden;
+      if(hidden)return;
+      const left=x.toFixed(2)+"%",top=y.toFixed(2)+"%";
+      if(floorButton.style.left!==left)floorButton.style.left=left;
+      if(floorButton.style.top!==top)floorButton.style.top=top;
     }
     function placeAtlasEntrance(x,y,id="casino") {
       atlasButton.hidden=!Number.isFinite(x)||!Number.isFinite(y)||typeof atlasEntrance!=="function"||!entranceLabels[id];
