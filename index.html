@@ -1242,7 +1242,7 @@ function snapshotStamp(local){
  const value=Number(local?.unverifiedSince??local?.lastVisit);
  return Number.isFinite(value)&&value>=0&&value<=Date.now()?value:0;
 }
-let cloudReady=false,cloudError="",saveTimer=null,remotePlayers=[],leaderboardMode="prestige",activeVip=null,lastVipAt=Date.now(),offlineReward=0,offlineGrossReward=0;
+let cloudReady=false,cloudError="",saveTimer=null,remotePlayers=[],leaderboardMode="prestige",activeVip=null,vipRewardRequest=null,lastVipAt=Date.now(),offlineReward=0,offlineGrossReward=0;
 let offlineIncomeReady=false,cityRentCursor=Date.now();
 // Office income and employee career use the same capped absence window on reload
 // and on a same-WebView visibility return. Freeze the save cursor while hidden.
@@ -12244,7 +12244,7 @@ function officeGuestStartFloor(floors,layouts,preferredId){
  const populated=offices.filter(floor=>count(floor)>0).sort((a,b)=>count(b)-count(a)||Number(a.id)-Number(b.id));
  return Number((populated[0]||preferred||offices[0]).id);
 }
-function officeEnterGuestProfile(record){if(window.__officeAtlasSceneOpen?.()||atlasBusy||!offlineIncomeReady||offlineAdRequest||$("offlineModal").classList.contains("show"))return false;
+function officeEnterGuestProfile(record){if(window.__officeAtlasSceneOpen?.()||atlasBusy||!offlineIncomeReady||offlineAdRequest||vipRewardRequest||$("offlineModal").classList.contains("show"))return false;
  if(!record||!record.id||String(record.id)===String(playerId))return false;
  if(state.viewing){toast("Сначала завершите текущий просмотр корпорации");return false;}
  resetAtlasIncomeSession();
@@ -12398,7 +12398,7 @@ function resetCorporateProgressState(){
  state.layout=[];
  cyberSecurityState=cyberDefaults();state.cyberSecurityState=cyberSecurityState;
  sysadminBrokenDesks={};sysadminNextBreakAt=Date.now()+45000+Math.random()*45000;
- activeVip=null;lastVipAt=0;offlineReward=0;offlineGrossReward=0;
+ activeVip=null;vipRewardRequest=null;lastVipAt=0;offlineReward=0;offlineGrossReward=0;
  devFreeBuild=false;window.__officeFreeBuild=false;
  localStorage.setItem("office_dev_free_build","0");
  cameraZoom=1;cameraOffsetX=0;cameraOffsetY=0;threePanX=0;threePanZ=0;
@@ -12418,7 +12418,7 @@ function resetCorporateProgressState(){
 $("devFullReset").addEventListener("click",()=>{if(!devUnlocked)return;if(atlasProtocol){restartAtlasCompanyFromSettings();return;}resetCorporateProgressState();closeShop();$("upgradeCard").classList.remove("show");save();syncPlayer(false);updateUI();renderTop();renderCompanies();resize();updateDevPanel();window.__officeIntroRestart?.();haptic();toast("Полный сброс: новая компания · $2 500 · 0 ★");});
 $("resetBtn").addEventListener("click",async()=>{if(atlasProtocol){await restartAtlasCompanyFromSettings();return;}if(!officeConfirm("СБРОСИТЬ ПРОГРЕСС?\\n\\nБудут удалены офис, этажи, баланс, развитие и достижения. После сброса запустится вступительная заставка и обучение. Действие нельзя отменить."))return;resetCorporateProgressState();save();if(window.__officeIntroRestart)window.__officeIntroRestart();const synced=await syncPlayer(true);updateUI();renderTop();renderCompanies();resize();draw();go("floor");toast(synced?"Прогресс сброшен · новая компания готова":"Прогресс сброшен локально · облако пока недоступно");});
 let last=performance.now(),incomeTimer=0;
-function spawnVip(){if(!(state.developmentProgress||[]).includes("vip_deals")||state.viewing||Number(activeFloorId)!==1){activeVip=null;return;}const vc=window.OfficeEconomyConfig?.VIP_CONFIG||{cooldownMs:90000,durationMs:15000,incomeSeconds:8,prestigeReward:3};if(activeVip&&Date.now()>activeVip.expires)activeVip=null;if(!activeVip&&Date.now()-lastVipAt>=vc.cooldownMs){const workers=state.layout.filter(o=>o.type==="desk");const eligible=workers.length?workers:state.layout.filter(o=>o.type==="ceo");if(eligible.length){const o=eligible[Math.floor(Math.random()*eligible.length)];activeVip={x:o.x,y:o.y,expires:Date.now()+vc.durationMs};lastVipAt=Date.now();toast("Появилась VIP-сделка!");}}}
+function spawnVip(){if(!(state.developmentProgress||[]).includes("vip_deals")||state.viewing||Number(activeFloorId)!==1){activeVip=null;return;}if(vipRewardRequest)return;const vc=window.OfficeEconomyConfig?.VIP_CONFIG||{cooldownMs:90000,durationMs:15000,incomeSeconds:8,prestigeReward:3};if(activeVip&&Date.now()>activeVip.expires)activeVip=null;if(!activeVip&&Date.now()-lastVipAt>=vc.cooldownMs){const workers=state.layout.filter(o=>o.type==="desk");const eligible=workers.length?workers:state.layout.filter(o=>o.type==="ceo");if(eligible.length){const o=eligible[Math.floor(Math.random()*eligible.length)];activeVip={x:o.x,y:o.y,expires:Date.now()+vc.durationMs};lastVipAt=Date.now();toast("Появилась VIP-сделка!");}}}
 const vipHint=document.createElement("div");
 vipHint.innerHTML='<button id="vipNormal"></button><button id="vipDouble" data-reward="vip" hidden>×2 за ролик</button>';
 vipHint.id="vipHint";vipHint.hidden=true;document.body.appendChild(vipHint);
@@ -12569,12 +12569,16 @@ $("gapCancel").onclick=()=>$("gapOffer").close();
 
 $("vipDouble").onclick=async()=>{
  const order=activeVip;
- if(!order||order.pending||order.expires<=Date.now()||!adAvailable())return;
- const remaining=order.expires-Date.now();
- order.pending=true;order.expires=Infinity;
+ if(!order||vipRewardRequest||order.pending||order.expires<=Date.now()||!adAvailable())return;
+ const remaining=order.expires-Date.now(),request={order,quote:vipReceiptQuote(2)};
+ vipRewardRequest=request;order.pending=true;order.expires=Infinity;
  try{await watchReward("vip",()=>{
-  if(activeVip===order){order.pending=false;closeVipDeal(2);}
- });}finally{order.pending=false;order.expires=Date.now()+remaining;}
+  if(vipRewardRequest===request){order.pending=false;grantVipReceipt(order,request.quote);}
+ });}finally{
+  if(vipRewardRequest===request)vipRewardRequest=null;
+  order.pending=false;
+  if(!order.redeemed)order.expires=Date.now()+remaining;
+ }
 };
 function updateVipHint(){
  const left=Math.ceil(((activeVip?.expires||0)-Date.now())/1000);
@@ -12585,7 +12589,9 @@ function updateVipHint(){
   $("vipNormal").textContent="VIP · "+left+" с · Забрать";
  }
 }
-function closeVipDeal(factor=1){if(activeVip?.pending||state.viewing||!activeVip||Date.now()>=activeVip.expires)return;const vc=window.OfficeEconomyConfig?.VIP_CONFIG||{cooldownMs:90000,durationMs:15000,incomeSeconds:8,prestigeReward:3};const amount=Math.max(0,companyFinancialsFor().netIncomePerSecond)*vc.incomeSeconds*factor;companyRecordReceipt(amount);state.prestige+=vc.prestigeReward*factor;floaters.push({x:activeVip.x,y:activeVip.y,amount,t:performance.now()});spawnFloatingReward?.(activeVip.x+.5,activeVip.y+.5,"+"+money(amount),"gold");officeAudio?.play("cash");activeVip=null;disposeVipMarker();updateVipHint();const msg="СДЕЛКА! +"+money(amount)+" · +"+(vc.prestigeReward*factor)+" престижа";showNotice(msg);addEventFeed(msg);save();syncPlayer(false);updateUI();haptic();}
+function vipReceiptQuote(factor=1){const vc=window.OfficeEconomyConfig?.VIP_CONFIG||{cooldownMs:90000,durationMs:15000,incomeSeconds:8,prestigeReward:3};return {amount:Math.max(0,companyFinancialsFor().netIncomePerSecond)*vc.incomeSeconds*factor,prestige:vc.prestigeReward*factor,floorId:Number(activeFloorId)};}
+function grantVipReceipt(order,quote){if(!order||order.redeemed||state.viewing)return;order.redeemed=true;const {amount,prestige,floorId}=quote;companyRecordReceipt(amount);state.prestige+=prestige;if(Number(activeFloorId)===floorId){floaters.push({x:order.x,y:order.y,amount,t:performance.now()});spawnFloatingReward?.(order.x+.5,order.y+.5,"+"+money(amount),"gold");}officeAudio?.play("cash");if(activeVip===order){activeVip=null;disposeVipMarker();}updateVipHint();const msg="СДЕЛКА! +"+money(amount)+" · +"+prestige+" престижа";showNotice(msg);addEventFeed(msg);save();syncPlayer(false);updateUI();haptic();}
+function closeVipDeal(factor=1){if(activeVip?.pending||state.viewing||!activeVip||Date.now()>=activeVip.expires)return;grantVipReceipt(activeVip,vipReceiptQuote(factor));}
 // Employee needs are applied per workstation inside incomeFor(), not to passive furniture income.
 
 const deals=window.OfficeEconomyConfig.clicker;
