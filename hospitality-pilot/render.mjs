@@ -1,4 +1,4 @@
-import "../office-shader-art.js?v=thermal82";
+import "../office-shader-art.js?v=ultra7";
 import * as T from './three.module.js'
 // Orthographic Z-buffer fallback for browsers without accelerated graphics.
 // Uses identical Three geometry, rigs, face colours, signs, camera and picking.

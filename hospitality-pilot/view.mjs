@@ -1,11 +1,11 @@
 import {hallThemeId} from "./hall-themes.mjs?v=art4";
-import {makeRenderer} from "./render.mjs?v=thermal82"
+import {makeRenderer} from "./render.mjs?v=ultra7"
 import * as T from './three.module.js'
-import {dish,mealAction,tray as breakfastTray} from "./food.mjs?v=perf83"
-import {free} from './atelier.mjs?v=perf83'
-import {createAtlasFigure} from './actors.mjs?v=perf83'
+import {dish,mealAction,tray as breakfastTray} from "./food.mjs?v=ultra7"
+import {free} from './atelier.mjs?v=ultra7'
+import {createAtlasFigure} from './actors.mjs?v=ultra7'
 import {actorBatches} from './actor-batches.mjs?v=perf83'
-import {city,room,furniture,suitcase,service,guestAmenities,cafeAppliance,hotelFitting,hotelLobbySeat,wallDecor,tableReservationSign} from './models.mjs?v=perf83'
+import {city,room,furniture,suitcase,service,guestAmenities,cafeAppliance,hotelFitting,hotelLobbySeat,wallDecor,tableReservationSign} from './models.mjs?v=ultra7'
 import {gestures} from './gestures.mjs?v=43'
 import {spot,equipmentSpot,cafeEquipment,roomFittings,cleanPhase,hotelLobby,lobbySpot,hotelLobbyCatalog,readyPlates,decor,decorSpot,ENTRANCE_Z} from './engine.mjs?v=44'
 // Fixed local transforms need not rebuild their matrix on every Three render.

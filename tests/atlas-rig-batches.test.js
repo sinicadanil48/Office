@@ -38,7 +38,7 @@ test("Atlas identical actor meshes preserve exact shader material, drink-child v
  for(let i=0;i<8;i++){const f=createAtlasFigure(T,"guest",i);f.group.position.set(i%4-2,0,Math.floor(i/4));f.pose(1,false,.8,.54,0,{bar:"sip",drink:0});actors.add(f.group)}
  const originals=[];actors.traverse(m=>{if(m.isMesh&&parts.has(m.name))originals.push(m)});
  const helper=atlasRigBatches(T,scene,actors);helper.bind();const group=scene.children.find(x=>x.name==="Atlas body batches");
- for(const m of group.children){A.ok(originals.some(x=>x.material===m.material&&x.geometry===m.geometry));A.match(m.material.customProgramCacheKey(),/office-art-3\|baked/)}
+ for(const m of group.children){A.ok(originals.some(x=>x.material===m.material&&x.geometry===m.geometry));A.match(m.material.customProgramCacheKey(),/office-art-v7\|baked/)}
  actors.traverse(m=>{if(m.isMesh&&!parts.has(m.name))A.equal(m.layers.mask,1)});
  const camera=new T.OrthographicCamera(-8,8,8,-8,.1,80);camera.position.set(15,15,15);camera.lookAt(0,0,0);camera.updateMatrixWorld();
  scene.updateMatrixWorld(true);helper.flush(camera);const before=group.children.reduce((sum,m)=>sum+m.count,0);

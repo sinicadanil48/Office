@@ -1,6 +1,6 @@
-import {GUARD_PRICE} from "./security.mjs?v=barfix1";
+import {GUARD_PRICE} from "./security.mjs?v=ultra7";
 import {objectPrices,waiterPrice,purchaseGate,resaleValue} from "./economy.mjs";
-import {manageShift} from "./shifts.mjs?v=barfix1";
+import {manageShift} from "./shifts.mjs?v=ultra7";
 // Offline playtest uses a synthetic Office save. A host must inject its trusted
 // Office wallet and persist each accepted state and receipt atomically.
 const MAX=9_000_000_000_000_000,SHIFT=20_000;

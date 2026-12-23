@@ -4,7 +4,7 @@
 })(typeof globalThis!=="undefined"?globalThis:this,function(root){
  "use strict";
  const levels={original:0,economy:.58,balanced:1,high:1.55,ultra:2.55};
- const profiles={glass:1.0,facade:.85,floor:.78,metal:.64,stone:.38,road:.40,prop:.52,furniture:.64,display:.80,baked:.5};
+ const profiles={glass:1.0,facade:.85,floor:.78,metal:.64,stone:.38,road:.40,prop:.52,furniture:.64,display:.80,baked:.5,floorBaked:.78};
  const props=Object.keys(profiles),tracked=new Map(),renderers=new WeakSet();
  const key="office_shader_quality_v1";
  const supportedMode=m=>Object.hasOwn(levels,m);
@@ -21,6 +21,80 @@
  // updates do not allocate a texture, rebuild a material, compile a new variant or start a frame.
  const uQuality={value:levels[mode]},uEvening={value:0},uTheme={value:0};
  const uRoom={value:new Float32Array([6.1,5.3,0,0])},uContacts={value:new Float32Array(48)};
+ // Ultra V6: planar reflection of the active upper office floor, and
+ // physically projected window lighting. The active mesh is explicitly
+ // registered by Office; no guessing a floor from screen-space color.
+ const uMirror={value:null},uMirrorReady={value:0},uMirrorMatrix={value:new Float32Array([1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1])};
+ const uSunMap={value:null},uSunReady={value:0},uSunBounds={value:new Float32Array([0,0,1,1])};
+ let officeFloor=null,officeFloorActive=false;
+ function resetMirror(){uMirrorReady.value=0;uMirror.value=null;}
+ function releaseWindowMask(){uSunReady.value=0;uSunMap.value?.dispose?.();uSunMap.value=null;}
+ function registerOfficeFloor(T,floor,group,windows,size,origin,exclusions=[]){
+  clearOfficeFloor();
+  if(!T||!floor||!group||!Number.isFinite(size)||size<=0)return false;
+  const valid=(windows||[]).filter(w=>["x","z"].includes(w.axis)&&[w.center,w.width,w.bottom,w.height].every(Number.isFinite)&&w.width>.05&&w.height>.05);
+  const rec={T,floor,group,windows:valid,size,origin:Number(origin)||0,exclusions,beam:null};
+  officeFloor=rec;uMirrorMatrix.value=new T.Matrix4();uSunBounds.value.set([rec.origin,rec.origin,size,size]);
+  syncFloorArt();return true;
+ }
+ function prepareOfficeFloor(rec){
+  if(!rec||rec.prepared)return;rec.prepared=true;const {T,group,windows:valid,size}=rec;
+  // Use one batched transparent mesh for window shafts, not one draw per pane.
+  // Direction points from both exterior window banks into the real room.
+  const positions=[],uvs=[],D=[1.85,-1,1.32];
+  const push=(p,u,v)=>{positions.push(...p);uvs.push(u,v);};
+  const ray=(p)=>[Math.min(size,Math.max(0,p[0]+p[1]*D[0])),.003,Math.min(size,Math.max(0,p[2]+p[1]*D[2]))];
+  for(const w of valid){
+   const half=w.width*.5-.045;if(half<=.015)continue;
+   // Two real parallel sheets per window, soft across its width, fading
+   // along the ray; depth testing keeps furniture silhouettes in front.
+   for(const amount of [.32,.82]){
+    const y=w.bottom+w.height*amount, a=w.axis==="z"?[w.center-half,y,.045]:[.045,y,w.center-half],
+      b=w.axis==="z"?[w.center+half,y,.045]:[.045,y,w.center+half],qa=ray(a),qb=ray(b);
+    push(a,0,0);push(b,1,0);push(qb,1,1);push(a,0,0);push(qb,1,1);push(qa,0,1);
+   }
+  }
+  if(positions.length){
+   const geo=new T.BufferGeometry();geo.setAttribute("position",new T.Float32BufferAttribute(positions,3));geo.setAttribute("uv",new T.Float32BufferAttribute(uvs,2));
+   const mat=new T.ShaderMaterial({transparent:true,depthWrite:false,depthTest:true,side:T.DoubleSide,blending:T.AdditiveBlending,toneMapped:false,
+    vertexShader:`varying vec2 vBeam;void main(){vBeam=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+    fragmentShader:`varying vec2 vBeam;void main(){float edge=smoothstep(0.,.16,vBeam.x)*smoothstep(0.,.16,1.-vBeam.x);float fade=pow(max(0.,1.-vBeam.y),.72);gl_FragColor=vec4(1.,.88,.63,edge*fade*.19);}`});
+   const beam=new T.Mesh(geo,mat);beam.name="OfficeUltraWindowShafts";beam.renderOrder=5;beam.raycast=()=>{};beam.castShadow=false;beam.receiveShadow=false;beam.visible=false;group.add(beam);rec.beam=beam;
+  }
+  // Rasterize the actual window geometry projected toward y=0 once per
+  // floor rebuild. Unoccluded mask is modulated by Three shadowed irradiance.
+  try{
+   const canvas=root.document?.createElement("canvas");if(canvas){canvas.width=canvas.height=192;
+    const c=canvas.getContext("2d");if(c){c.clearRect(0,0,192,192);c.fillStyle="#fff";const scale=192/size;
+     const at=(w,along,y)=>{const a=w.axis==="z"?[along,y,.045]:[.045,y,along];return [(a[0]+a[1]*D[0])*scale,(a[2]+a[1]*D[2])*scale];};
+     for(const w of valid){const l=w.center-w.width/2+.055,r=w.center+w.width/2-.055,bot=w.bottom+.04,top=w.bottom+w.height-.045;if(r<=l||top<=bot)continue;
+      // Preserve actual middle rails and inner shadow from existing geometry.
+      const cuts=w.width>1.65?[l,w.center-w.width*.25,w.center,w.center+w.width*.25,r]:w.width>1?[l,w.center,r]:[l,r];
+      for(let i=0;i<cuts.length-1;i++){const a=cuts[i]+.024,b=cuts[i+1]-.024;if(b<=a)continue;const q=[at(w,a,bot),at(w,b,bot),at(w,b,top),at(w,a,top)];c.beginPath();c.moveTo(...q[0]);for(let k=1;k<q.length;k++)c.lineTo(...q[k]);c.closePath();c.fill();}
+     }
+     const tex=new T.CanvasTexture(canvas);tex.flipY=false;tex.colorSpace=T.NoColorSpace;tex.generateMipmaps=false;tex.minFilter=T.LinearFilter;tex.magFilter=T.LinearFilter;uSunMap.value=tex;
+    }
+   }
+  }catch{}
+ }
+ function syncFloorArt(){
+  const enabled=isUltra()&&officeFloorActive&&!!officeFloor;
+  if(enabled)prepareOfficeFloor(officeFloor);
+  if(officeFloor?.beam)officeFloor.beam.visible=enabled&&!evening;
+  uSunReady.value=enabled&&!evening&&uSunMap.value?1:0;
+  if(!enabled){
+   resetMirror();
+   if(!isUltra()&&officeFloor?.prepared){
+    const beam=officeFloor.beam;if(beam){beam.removeFromParent?.();beam.geometry?.dispose();beam.material?.dispose();}
+    officeFloor.beam=null;officeFloor.prepared=false;releaseWindowMask();
+   }
+  }
+ }
+ function setOfficeFloorActive(active){if(officeFloorActive===!!active)return;officeFloorActive=!!active;syncFloorArt();}
+ function clearOfficeFloor(){
+  const beam=officeFloor?.beam;if(beam){beam.visible=false;beam.removeFromParent?.();beam.geometry?.dispose();beam.material?.dispose();}
+  officeFloor=null;officeFloorActive=false;releaseWindowMask();resetMirror();
+ }
  const uShadowMap={value:null},uHasShadow={value:0};
  let shadowKey="",shadowResources=null,shadowInput=null;
  // Real static projected shadow mask, one reusable 192px alpha texture per
@@ -88,22 +162,27 @@
  function setMode(next,persist=true){
   if(!supportedMode(next)||(next==="ultra"&&(failed||cinemaFailed)))return false;
   if(mode==="ultra"&&next!=="ultra")for(const state of [...cinemaStates])releaseCinema(state);
-  mode=next;uQuality.value=failed?0:levels[next];if((mode==="high"||mode==="ultra")&&shadowInput)setRoomShadow(shadowInput.T,shadowInput.objects,shadowInput.bounds,shadowInput.stamp);else uHasShadow.value=0;
+  mode=next;uQuality.value=failed?0:levels[next];syncFloorArt();if((mode==="high"||mode==="ultra")&&shadowInput)setRoomShadow(shadowInput.T,shadowInput.objects,shadowInput.bounds,shadowInput.stamp);else uHasShadow.value=0;
   if(persist)try{root.localStorage?.setItem(key,next);}catch{}
   return true;
  }
- function setEvening(value){evening=!!value;uEvening.value=evening?1:0;}
- function mobileUltra(){return mode==="ultra"&&!failed&&!cinemaFailed&&mobileDevice;}
+ function setEvening(value){evening=!!value;uEvening.value=evening?1:0;syncFloorArt();}
+ function isUltra(){return mode==="ultra"&&!failed&&!cinemaFailed;}
+ function mobileUltra(){return isUltra()&&mobileDevice;}
+ function pixelRatio(base){if(mode==="original"||failed)return base;const d=device();return mode==="ultra"?Math.min(base,d.mobile?(Number(d.cores||8)<=4||Number(d.memory||8)<=4?1.45:1.65):1.8):Math.min(base,mode==="economy"?1.25:d.mobile?1.65:2);}
+ function shadowResolution(){return isUltra()&&!mobileDevice?2048:1024;}
  function frameInterval(base){return mobileUltra()?Math.max(base,1000/30):base;}
- function shadowResolution(){return mode==="ultra"&&!failed&&!cinemaFailed&&!mobileUltra()?2048:1024;}
- function pixelRatio(base){if(mode==="original"||failed)return base;const d=device();return mode==="ultra"?Math.min(base,mobileUltra()?1.15:2):Math.min(base,mode==="economy"?1.25:d.mobile?1.65:2);}
  function lighting(scene,old,dusk){
   const q=failed?0:levels[mode],k=Math.min(q,1.1);if(!k)return old;
+  if(mode==="ultra"){
+   if(scene==="city")return {...old,sun:old.sun*(dusk?1.32:1.22),sky:old.sky*(dusk?.77:.76),exposure:dusk?1.02:1.05,sunColor:dusk?0xb7d3ff:0xffe6c6,skyColor:dusk?0x718ab8:0xc9dfff,ground:dusk?0x796c83:0xbba798};
+   return {...old,keyI:old.keyI*1.12,ambientI:old.ambientI*.78,fillI:old.fillI*.91,key:dusk?0xffd0a4:0xffead1,fill:dusk?0x9eb7ed:0xc5deff};
+  }
   const high=Math.min(1.7,Math.max(0,(q-.58)/.97));
   if(scene==="city")return {...old,sun:old.sun*(1+.11*k+.33*high),sky:old.sky*(1-.09*k-.27*high),exposure:old.exposure*(1-.025*k-.04*high),sunColor:dusk?0xffaa72:0xffddb5,skyColor:dusk?0x627bbd:0xb8d8ff,ground:dusk?0x776380:0xd9b7a3};
   return {...old,keyI:old.keyI*(1+.09*k+.28*high),ambientI:old.ambientI*(1-.10*k-.29*high),fillI:old.fillI*(1+.12*k+.12*high),key:dusk?0xffad6b:0xffe1b4,fill:dusk?0x769fff:0xa3ceff};
  }
- const common="uniform float uOfficeArtQuality;\nuniform float uOfficeArtEvening;\nuniform float uOfficeArtTheme;\nuniform vec4 uOfficeArtRoom;\nuniform vec4 uOfficeArtContacts[12];\nuniform sampler2D uOfficeArtShadowMap;\nuniform float uOfficeArtHasShadow;\nvarying vec3 vOfficeArtWorld;\n";
+ const common="uniform float uOfficeArtQuality;\nuniform float uOfficeArtEvening;\nuniform float uOfficeArtTheme;\nuniform vec4 uOfficeArtRoom;\nuniform vec4 uOfficeArtContacts[12];\nuniform sampler2D uOfficeArtShadowMap;\nuniform float uOfficeArtHasShadow;\nuniform sampler2D uOfficeMirror;\nuniform float uOfficeMirrorReady;\nuniform mat4 uOfficeMirrorMatrix;\nuniform sampler2D uOfficeSunMap;\nuniform float uOfficeSunReady;\nuniform vec4 uOfficeSunBounds;\nvarying vec3 vOfficeArtWorld;\n";
  const worldVertex=`
   vec4 officeArtWorld=vec4(transformed,1.0);
   #ifdef USE_INSTANCING
@@ -115,9 +194,89 @@
  // The result modulates existing illumination; alpha, original maps, depth, shadow,
  // skinning, transmission and tone mapping stay unchanged. No sampling or extra lights.
  function fragment(profile){
-  const strength=profiles[profile].toFixed(2);
-  if(profile==="baked")return `
-  if(uOfficeArtQuality>0.0){
+  const strength=profiles[profile].toFixed(2),onlyUltra=profile==="floorBaked";
+  if(profile==="baked"||profile==="floorBaked")return `
+  if(uOfficeArtQuality>2.0){
+   // Directional area-light approximation on actual geometry. Existing vertex
+   // color supplies albedo; no screen-aligned tint or stripes.
+   vec3 n=vec3(0.,1.,0.);
+   #if __VERSION__ >= 300 || defined(GL_OES_standard_derivatives)
+    vec3 dx=dFdx(vOfficeArtWorld),dy=dFdy(vOfficeArtWorld);
+    vec3 raw=cross(dx,dy);n=raw/max(length(raw),.00001);
+   #endif
+   if(!gl_FrontFacing)n=-n;
+   vec3 position=vOfficeArtWorld;
+   vec3 v=isOrthographic?normalize(vec3(viewMatrix[0].z,viewMatrix[1].z,viewMatrix[2].z)):normalize(cameraPosition-position);
+   vec3 l=normalize(vec3(-.72,.92,-.38)),h=normalize(l+v);
+   float ndl=max(0.,dot(n,l)),ndv=clamp(dot(n,v),0.,1.);
+   float fres=pow(1.-ndv,4.);
+   float floorMask=smoothstep(.72,.96,n.y)*(1.-smoothstep(.055,.25,abs(position.y)));
+   float contact=0.,pool=0.,localLamp=0.;
+   if(floorMask>.01){
+    for(int j=0;j<12;j++){vec4 c=uOfficeArtContacts[j];if(c.z>.02){
+      float d=length((position.xz-c.xy)*vec2(.94,1.08));
+      contact=max(contact,c.w*(1.-smoothstep(c.z*.32,c.z*1.16,d)));
+      pool=max(pool,1.-smoothstep(c.z*.4,c.z*1.75,d));
+    }}
+    if(uOfficeArtHasShadow>.5){
+     vec2 uv=position.xz/(2.*uOfficeArtRoom.xy)+.5;
+     if(all(greaterThanEqual(uv,vec2(0.)))&&all(lessThanEqual(uv,vec2(1.))))contact=max(contact,texture2D(uOfficeArtShadowMap,uv).a*.90);
+    }
+   }
+   vec3 albedo=max(outgoingLight,vec3(0.));
+   float lum=dot(albedo,vec3(.2126,.7152,.0722));
+   float gold=smoothstep(.045,.20,albedo.r-albedo.b)*smoothstep(.08,.38,albedo.r);
+   float dark=1.-smoothstep(.035,.22,lum);
+   float polish=clamp(.17+.37*gold+.25*floorMask-.13*dark,.06,.65);
+   vec3 sky=vec3(.52,.70,.94),warm=vec3(1.13,1.03,.86);
+   float key=1.22,ambient=.35;
+   if(uOfficeArtTheme>2.5){sky=vec3(.37,.40,.73);warm=vec3(1.36,.91,.53);key=.90;ambient=.29;}
+   else if(uOfficeArtTheme>1.5){sky=vec3(.50,.62,.91);warm=vec3(1.24,1.03,.76);key=.98;ambient=.29;}
+   if(uOfficeArtTheme>1.5){
+    // Lamp positions derive from installed rooms or gaming stations.
+    // Max of the nearest actual pools keeps the energy bounded with a full hall.
+    for(int j=0;j<12;j++){ vec4 c=uOfficeArtContacts[j];if(c.z>.02){
+      vec3 lamp=uOfficeArtTheme<2.5?vec3(c.x+1.19,1.48,c.y-.91):vec3(c.x,1.68,c.y);
+      vec3 delta=lamp-position;float d=length(delta);
+      float facing=max(.14,dot(n,delta/max(d,.01)));
+      float atten=(1.-smoothstep(.15,uOfficeArtTheme<2.5?2.45:3.2,d));
+      localLamp=max(localLamp,facing*atten*atten);
+    }}
+   }
+   // Occlusion belongs to the actual floor contact and projected model mask.
+   float visibility=1.-floorMask*contact*.64;
+   vec3 bounced=albedo*(sky*ambient+warm*key*(.12+.88*ndl)*visibility);
+   // Window-bank light patches are in world space, softened at the edges;
+   // only hit the actual floor receiver and are occluded by furniture.
+   if(uOfficeArtTheme<1.5){
+    float windowAxis=position.x+.48*position.z;
+    float windowBand=smoothstep(.25,.42,abs(sin(windowAxis*1.12)));
+    float spread=1.-smoothstep(.3,5.9,position.x+.32*position.z+1.7);
+    bounced*=1.-floorMask*spread*(1.-windowBand)*.18;
+    bounced+=albedo*vec3(1.06,.87,.61)*floorMask*windowBand*spread*visibility*.83;
+   }
+   else if(uOfficeArtTheme<2.5)bounced+=vec3(.35,.19,.075)*localLamp*(.35+.65*lum)+albedo*warm*localLamp*.70;
+   else bounced+=vec3(.50,.21,.045)*localLamp*(.28+.72*lum)+albedo*warm*localLamp*1.08;
+   vec3 reflection=reflect(-v,n);
+   float bank=pow(max(0.,dot(reflection,normalize(vec3(-.68,.64,.34)))),10.);
+   float highlight=pow(max(0.,dot(n,h)),mix(12.,44.,polish));
+   vec3 specColor=mix(vec3(.94,.97,1.),vec3(1.,.55,.18),gold);
+   bounced+=specColor*(highlight*.62+bank*.27+fres*.095)*polish*visibility;
+   // Soft localized bounce from the genuine furniture/lighting layout.
+   bounced+=albedo*warm*floorMask*pool*.19*visibility;
+   if(uOfficeArtTheme>2.5){bounced=mix(bounced,bounced*vec3(.69,.75,.93),floorMask);bounced+=warm*floorMask*pool*.039*visibility;}
+   float detail=sin(position.x*39.+position.z*19.)*sin(position.z*43.-position.x*11.);
+   float aa=0.;
+   #if __VERSION__ >= 300 || defined(GL_OES_standard_derivatives)
+    aa=1.-smoothstep(.16,.55,fwidth(position.x)*39.+fwidth(position.z)*43.);
+   #endif
+   bounced*=1.+detail*.024*floorMask*aa;
+   bounced*=1.-floorMask*contact*.40;
+   // Keep bright lamp and screen vertex colors rich without blowing out white textiles.
+   float lamp=smoothstep(.55,1.12,lum);
+   float emissiveWarm=smoothstep(.10,.35,albedo.r-albedo.b)*lamp;
+   outgoingLight=mix(bounced,max(bounced,albedo*1.15),lamp*.70)+albedo*emissiveWarm*(uOfficeArtTheme>2.5?.7:.17);
+  }else if(uOfficeArtQuality>0.0 && ${onlyUltra?"false":"true"}){
    float q=min(uOfficeArtQuality,2.55);
    float cinematic=smoothstep(1.55,2.55,q);
    float lift=smoothstep(0.0,3.8,vOfficeArtWorld.y);
@@ -206,7 +365,51 @@
    }
   }`;
   return `
-  if(uOfficeArtQuality>0.0){
+  if(uOfficeArtQuality>2.0){
+   vec3 v=normalize(vViewPosition),n=normalize(normal);
+   float ndv=clamp(dot(v,n),0.,1.),f=pow(1.-ndv,5.);
+   vec3 reflected=inverseTransformDirection(reflect(-v,n),viewMatrix);
+   float horizon=exp(-abs(reflected.y+.035)*5.5);
+   float up=smoothstep(-.19,.84,reflected.y);
+   vec3 zenith=mix(vec3(.18,.37,.69),vec3(.035,.09,.22),uOfficeArtEvening);
+   vec3 skyline=mix(vec3(.85,.91,1.),vec3(.34,.45,.65),uOfficeArtEvening);
+   vec3 ground=mix(vec3(.17,.18,.20),vec3(.035,.045,.075),uOfficeArtEvening);
+   vec3 env=mix(ground,mix(skyline,zenith,up),smoothstep(-.28,.13,reflected.y));
+   float bank=pow(max(dot(reflected,normalize(vec3(-.70,.57,.34))),0.),14.);
+   vec3 sun=mix(vec3(1.,.92,.74),vec3(.48,.65,1.),uOfficeArtEvening);
+   float rough=clamp(roughnessFactor,.04,1.);
+   float glaze=(1.-rough)*(1.-rough);
+   ${profile==="glass"||profile==="facade"?
+   "outgoingLight=outgoingLight*.78+env*(.16+.62*f)*(.45+.55*glaze)+sun*(bank*.45+horizon*.055);":
+   profile==="floor"||profile==="road"?
+   `float plane=max(0.,inverseTransformDirection(n,viewMatrix).y);
+   outgoingLight+=env*plane*(.012+.18*f)*(.2+.8*glaze)+sun*plane*bank*.09*glaze;
+   ${profile==="floor"?`
+   if(uOfficeMirrorReady>.5 && plane>.65 && abs(vOfficeArtWorld.y)<.035 && all(greaterThanEqual(vOfficeArtWorld.xz,uOfficeSunBounds.xy-vec2(.24)))&&all(lessThanEqual(vOfficeArtWorld.xz,uOfficeSunBounds.xy+uOfficeSunBounds.zw+vec2(.24)))){
+    vec4 reflectedPos=uOfficeMirrorMatrix*vec4(vOfficeArtWorld,1.);
+    vec2 uv=reflectedPos.xy/max(.00001,reflectedPos.w)*.5+.5;
+    if(all(greaterThanEqual(uv,vec2(.01)))&&all(lessThanEqual(uv,vec2(.99)))){
+     vec4 mirror=texture2D(uOfficeMirror,uv);
+     float viewFade=smoothstep(.0,.11,min(min(uv.x,uv.y),min(1.-uv.x,1.-uv.y)));
+     float sheen=(.18+.21*pow(1.-ndv,2.))*mirror.a*viewFade;
+     // Keep the material's genuine texture under the reflection, from people
+     // to furniture and glazing; no reflection outside the registered floor.
+     outgoingLight=mix(outgoingLight,mirror.rgb*.80+outgoingLight*.20,sheen);
+    }
+   }
+   if(uOfficeSunReady>.5 && plane>.65){
+    vec2 uv=(vOfficeArtWorld.xz-uOfficeSunBounds.xy)/uOfficeSunBounds.zw;
+    if(all(greaterThanEqual(uv,vec2(0.)))&&all(lessThanEqual(uv,vec2(1.)))){
+     float mask=texture2D(uOfficeSunMap,uv).a;
+     outgoingLight+=outgoingLight*vec3(.78,.60,.34)*mask*.62;
+    }
+   }`:""}`:
+   profile==="display"?
+   "float lum=dot(diffuseColor.rgb,vec3(.2126,.7152,.0722));outgoingLight+=diffuseColor.rgb*smoothstep(.12,.75,lum)*.19;":
+   profile==="metal"||profile==="prop"?
+   "outgoingLight+=env*(.025+.26*f)*glaze+sun*bank*.25*glaze;":
+   "outgoingLight+=env*(.008+.06*f)*glaze+sun*bank*.07*glaze;"}
+  }else if(uOfficeArtQuality>0.0){
    float q=min(uOfficeArtQuality,2.55)*${strength};
    float rich=smoothstep(.58,1.55,uOfficeArtQuality);
    vec3 av=normalize(vViewPosition);
@@ -237,21 +440,21 @@
  }
  function decorate(material,profile){
   if(!material||!Object.hasOwn(profiles,profile)||tracked.has(material)||failed)return material;
-  if(profile==="baked"? !material.isMeshBasicMaterial : !(material.isMeshStandardMaterial||material.isMeshPhysicalMaterial))return material;
+  if((profile==="baked"||profile==="floorBaked")? !material.isMeshBasicMaterial : !(material.isMeshStandardMaterial||material.isMeshPhysicalMaterial))return material;
   const before=material.onBeforeCompile,priorKey=material.customProgramCacheKey,priorExtensions=material.extensions,cache=priorKey?.call(material)||"";
-  if(profile==="baked")material.extensions={...priorExtensions,derivatives:true};
+  if(profile==="baked"||profile==="floorBaked")material.extensions={...priorExtensions,derivatives:true};
   function hook(shader,renderer){
    before?.call(this,shader,renderer);
    // Fail closed on incompatible Three shader layouts rather than producing a black mesh.
    if(!shader.vertexShader.includes("#include <project_vertex>")||!shader.fragmentShader.includes("#include <output_fragment>"))return;
-   shader.uniforms.uOfficeArtQuality=uQuality;shader.uniforms.uOfficeArtEvening=uEvening;shader.uniforms.uOfficeArtTheme=uTheme;shader.uniforms.uOfficeArtRoom=uRoom;shader.uniforms.uOfficeArtContacts=uContacts;shader.uniforms.uOfficeArtShadowMap=uShadowMap;shader.uniforms.uOfficeArtHasShadow=uHasShadow;
+   shader.uniforms.uOfficeArtQuality=uQuality;shader.uniforms.uOfficeArtEvening=uEvening;shader.uniforms.uOfficeArtTheme=uTheme;shader.uniforms.uOfficeArtRoom=uRoom;shader.uniforms.uOfficeArtContacts=uContacts;shader.uniforms.uOfficeArtShadowMap=uShadowMap;shader.uniforms.uOfficeArtHasShadow=uHasShadow;shader.uniforms.uOfficeMirror=uMirror;shader.uniforms.uOfficeMirrorReady=uMirrorReady;shader.uniforms.uOfficeMirrorMatrix=uMirrorMatrix;shader.uniforms.uOfficeSunMap=uSunMap;shader.uniforms.uOfficeSunReady=uSunReady;shader.uniforms.uOfficeSunBounds=uSunBounds;
    shader.vertexShader="varying vec3 vOfficeArtWorld;\n"+shader.vertexShader.replace("#include <project_vertex>",worldVertex+"\n#include <project_vertex>");
    shader.fragmentShader=common+shader.fragmentShader.replace("#include <output_fragment>",fragment(profile)+"\n#include <output_fragment>");
   }
   function dispose(){material.removeEventListener?.("dispose",dispose);tracked.delete(material);}
   tracked.set(material,{before,priorKey,priorExtensions,dispose,profile});
   material.onBeforeCompile=hook;
-  material.customProgramCacheKey=()=>cache+"|office-art-3|"+profile;
+  material.customProgramCacheKey=()=>cache+"|office-art-v7|"+profile;
   material.addEventListener?.("dispose",dispose);
   return material;
  }
@@ -272,7 +475,7 @@
   // Shader errors occur during renderer.render; revert at the next microtask,
   // never mutate a program cache during the WebGLProgram constructor.
   const revert=()=>{
-   setMode(normalMode());clearRoomShadow();for(const state of [...cinemaStates])releaseCinema(state);
+   clearRoomShadow();clearOfficeFloor();for(const state of [...cinemaStates])releaseCinema(state);
    for(const [m,s] of tracked){m.onBeforeCompile=s.before;m.customProgramCacheKey=s.priorKey;m.extensions=s.priorExtensions;m.removeEventListener?.("dispose",s.dispose);m.needsUpdate=true;}
    tracked.clear();onFallback?.();
   };
@@ -286,149 +489,246 @@
  const cinemaExtract=`
  uniform sampler2D image;uniform vec2 pixel;uniform float theme;uniform float uOfficeCinemaSignature;varying vec2 vUv;
  void main(){vec4 c=(texture2D(image,vUv+pixel*vec2(-.5,-.5))+texture2D(image,vUv+pixel*vec2(.5,-.5))+texture2D(image,vUv+pixel*vec2(-.5,.5))+texture2D(image,vUv+pixel*vec2(.5,.5)))*.25;
- float y=max(max(c.r,c.g),c.b);float warm=max(0.,c.r-c.b);float bright=theme>2.5?smoothstep(.57,1.42,y):smoothstep(.88,1.6,y)*(.4+.6*smoothstep(.06,.46,warm));gl_FragColor=vec4(c.rgb*bright*c.a,1.);}
+ float y=max(max(c.r,c.g),c.b);float threshold=theme>2.5?.68:1.0;
+ float bright=smoothstep(threshold,threshold+.85,y);
+ gl_FragColor=vec4(c.rgb*bright*c.a,1.);}
  `;
  const cinemaBlur=`
  uniform sampler2D image;uniform vec2 direction;uniform float uOfficeCinemaSignature;varying vec2 vUv;
- void main(){vec3 x=texture2D(image,vUv).rgb*.227;
- x+=(texture2D(image,vUv+direction*1.3846).rgb+texture2D(image,vUv-direction*1.3846).rgb)*.3162;
- x+=(texture2D(image,vUv+direction*3.2307).rgb+texture2D(image,vUv-direction*3.2307).rgb)*.07027;
+ void main(){vec3 x=texture2D(image,vUv).rgb*.25;
+ x+=(texture2D(image,vUv+direction*vec2(1.35,0.)).rgb+texture2D(image,vUv+direction*vec2(-1.35,0.)).rgb+texture2D(image,vUv+direction*vec2(0.,1.35)).rgb+texture2D(image,vUv+direction*vec2(0.,-1.35)).rgb)*.14;
+ x+=(texture2D(image,vUv+direction*vec2(2.4,2.4)).rgb+texture2D(image,vUv+direction*vec2(-2.4,2.4)).rgb+texture2D(image,vUv+direction*vec2(2.4,-2.4)).rgb+texture2D(image,vUv+direction*vec2(-2.4,-2.4)).rgb)*.0475;
  gl_FragColor=vec4(x,1.);}
  `;
  const cinemaComposite=`
  uniform sampler2D image;uniform sampler2D depthImage;uniform sampler2D bloomImage;
  uniform mat4 inverseProjection;uniform mat4 projection;uniform mat4 worldFromView;
- uniform vec2 pixel;uniform float exposure;uniform float theme;uniform float dusk;uniform float ortho;uniform float premultiply;uniform float uOfficeCinemaSignature;uniform float mobileStride;
+ uniform vec2 pixel;uniform float exposure;uniform float theme;uniform float dusk;uniform float ortho;uniform float premultiply;uniform float mobile;uniform float msaa;uniform float uOfficeCinemaSignature;
  varying vec2 vUv;
  vec3 viewPos(vec2 uv,float d){vec4 p=inverseProjection*vec4(uv*2.-1.,d*2.-1.,1.);return p.xyz/p.w;}
  float luminance(vec3 c){return dot(c,vec3(.2126,.7152,.0722));}
- vec3 film(vec3 x){return clamp((x*(2.51*x+.03))/(x*(2.43*x+.59)+.14),0.,1.);}
+ // Use perceptual HDR-compressed luminance to detect silhouettes and
+ // one-pixel stair steps. Antialias only edges, not the entire frame.
+ float edgeLuma(vec4 c){return sqrt(max(0.,luminance(c.rgb)/(1.+luminance(c.rgb))))+.18*c.a;}
+ vec4 clearPixel(vec2 uv,vec4 centre){
+  vec4 nw=texture2D(image,uv+pixel*vec2(-1.,1.)),ne=texture2D(image,uv+pixel*vec2(1.,1.));
+  vec4 sw=texture2D(image,uv+pixel*vec2(-1.,-1.)),se=texture2D(image,uv+pixel*vec2(1.,-1.));
+  float a=edgeLuma(nw),b=edgeLuma(ne),c=edgeLuma(sw),d=edgeLuma(se),m=edgeLuma(centre);
+  float lower=min(m,min(min(a,b),min(c,d))),upper=max(m,max(max(a,b),max(c,d))),range=upper-lower;
+  if(range<max(.037,upper*.13)){
+   // Controlled contrast restoration on low-contrast textures only.
+   // No edge halos, no sharpening transparent silhouettes.
+   if(centre.a>.995&&range>.008){
+    vec3 avg=(nw.rgb+ne.rgb+sw.rgb+se.rgb)*.25;
+    vec3 lo=min(centre.rgb,min(min(nw.rgb,ne.rgb),min(sw.rgb,se.rgb)));
+    vec3 hi=max(centre.rgb,max(max(nw.rgb,ne.rgb),max(sw.rgb,se.rgb)));
+    centre.rgb=clamp(centre.rgb+(centre.rgb-avg)*.17,lo*.98,hi*1.02+vec3(.001));
+   }
+   return centre;
+  }
+  vec2 dir=vec2(-((a+b)-(c+d)),(a+c)-(b+d));
+  float reduce=max((a+b+c+d)*.03125,.0078);
+  dir=clamp(dir/(min(abs(dir.x),abs(dir.y))+reduce),vec2(-4.),vec2(4.))*pixel;
+  vec4 inner=(texture2D(image,uv-dir/6.)+texture2D(image,uv+dir/6.))*.5;
+  vec4 outer=inner*.5+(texture2D(image,uv-dir*.5)+texture2D(image,uv+dir*.5))*.25;
+  float test=edgeLuma(outer);
+  vec4 filtered=test<lower||test>upper?inner:outer;
+  float weight=mix(.78,.32,step(1.5,msaa))*smoothstep(.035,.15,range);
+  return mix(centre,filtered,weight);
+ }
+ vec3 film(vec3 x){
+  // Luminance-preserving filmic shoulder: avoid neon clipping and orange whites.
+  float peak=max(max(x.r,x.g),max(x.b,.0001));
+  float p=clamp(peak*(2.24*peak+.08)/(peak*(2.13*peak+.75)+.13),0.,1.);
+  vec3 c=x*(p/peak);
+  float grey=luminance(c);
+  return clamp(mix(c,vec3(grey),smoothstep(1.0,4.0,peak)*.20),0.,1.);
+ }
  vec3 srgb(vec3 x){return mix(12.92*x,1.055*pow(max(x,0.),vec3(.4166667))-.055,step(vec3(.0031308),x));}
  void main(){
-  vec4 source=texture2D(image,vUv);
-  float d=texture2D(depthImage,vUv).r;
-  vec3 c=source.rgb;
+  vec4 source=clearPixel(vUv,texture2D(image,vUv));float d=texture2D(depthImage,vUv).r;vec3 c=max(source.rgb,0.);
   if(d<.99999){
-   vec3 p=viewPos(vUv,d),px=viewPos(vUv+vec2(pixel.x,0.),texture2D(depthImage,vUv+vec2(pixel.x,0.)).r),py=viewPos(vUv+vec2(0.,pixel.y),texture2D(depthImage,vUv+vec2(0.,pixel.y)).r);
-   vec3 crossNormal=cross(px-p,py-p);vec3 n=crossNormal/max(length(crossNormal),.0000001);if(dot(n,-p)<0.)n=-n;
-   float valid=step(length(px-p),1.2)*step(length(py-p),1.2);
-   float occ=0.;float weight=0.;float stride=max(1.,mobileStride);
-   // Real depth-based ambient occlusion, multiple radii, reject far silhouettes.
-   for(int j=0;j<12;j++){
-    float k=float(j)*stride;if(k>=12.)break;float a=float(j)*2.399963;float radius=2.+2.65*k;
+   vec3 p=viewPos(vUv,d);
+   vec2 offset=vec2(pixel.x,0.),offsetY=vec2(0.,pixel.y);
+   vec3 rx=viewPos(clamp(vUv+offset,0.,1.),texture2D(depthImage,vUv+offset).r)-p;
+   vec3 lx=p-viewPos(clamp(vUv-offset,0.,1.),texture2D(depthImage,vUv-offset).r);
+   vec3 uy=viewPos(clamp(vUv+offsetY,0.,1.),texture2D(depthImage,vUv+offsetY).r)-p;
+   vec3 ly=p-viewPos(clamp(vUv-offsetY,0.,1.),texture2D(depthImage,vUv-offsetY).r);
+   vec3 dx=length(rx)<length(lx)?rx:lx,dy=length(uy)<length(ly)?uy:ly;
+   vec3 nn=cross(dx,dy);vec3 n=nn/max(length(nn),.0000001);
+   if(dot(n,-p)<0.)n=-n;
+   float valid=step(length(dx),.8)*step(length(dy),.8);
+   float occ=0.,weight=0.;
+   for(int j=0;j<8;j++){
+    if(mobile>.5&&j>=5)break;
+    float a=float(j)*2.399963;float radius=3.+2.8*float(j);
     vec2 uv=clamp(vUv+vec2(cos(a),sin(a))*pixel*radius,vec2(.002),vec2(.998));
-    float nd=texture2D(depthImage,uv).r;
-    vec3 dp=viewPos(uv,nd)-p;float len=length(dp);
-    float w=(1.-smoothstep(.12,1.85,len))*step(nd,.99999);
-    float f=max(0.,dot(n,dp/max(.0001,len))-.09);
-    occ+=w*f;weight+=w;
+    float nd=texture2D(depthImage,uv).r;vec3 dp=viewPos(uv,nd)-p;float len=length(dp);
+    float w=(1.-smoothstep(.12,1.6,len))*step(nd,.99999);
+    float horizon=max(0.,dot(n,dp/max(.0001,len))-.075);
+    occ+=w*horizon;weight+=w;
    }
-   float ao=clamp(occ/max(2.5/stride,weight)*2.9,0.,.75)*valid;
-   c*=1.-ao*.75;
-   // Actual screen-space reflection ray march; only predominantly upward
-   // surfaces, no fictitious reflection on vertical objects; offscreen miss
-   // falls back to original material's analytic sky reflection.
+   float ao=clamp(occ/max(1.8,weight)*1.80,0.,.70)*valid;
+   c*=1.-ao*.66;
    vec3 wn=(worldFromView*vec4(n,0.)).xyz;
-   float floorMask=smoothstep(.68,.94,wn.y)*valid;
-   vec3 floorWorld=(worldFromView*vec4(p,1.)).xyz;
-   if(theme>2.5&&abs(floorWorld.y)<.10)floorMask*=mix(.12,1.,smoothstep(1.40,1.54,abs(floorWorld.x)));
-   // Ultra screen-space directional contact shadows complement the existing
-   // Three shadow map. Occluder depth is actual camera depth, no shape proxy.
-   if(theme<.5&&floorMask>.08){
-    vec3 lw=normalize(ortho>.5?vec3(-9.,18.,11.):vec3(-21.,22.,18.));
-    vec3 lv=vec3(dot(lw,worldFromView[0].xyz),dot(lw,worldFromView[1].xyz),dot(lw,worldFromView[2].xyz));
-    float shadow=0.;
-    for(int j=0;j<20;j++){
-     float k=float(j)*stride;if(k>=20.)break;float t=.055+k*.062+k*k*.003;
-     vec3 q=p+n*.024+lv*t;vec4 clip=projection*vec4(q,1.);
-     vec2 uv=clip.xy/max(.00001,clip.w)*.5+.5;
-     if(clip.w<=0.||any(lessThan(uv,vec2(.002)))||any(greaterThan(uv,vec2(.998))))break;
-     float sd=texture2D(depthImage,uv).r;float dz=viewPos(uv,sd).z-q.z;
-     if(sd<.99999&&dz>.012&&dz<.105+t*.075&&distance(uv,vUv)>length(pixel)*2.){
-      shadow=max(shadow,1.-smoothstep(.2,2.4,t));break;
-     }
-    }
-    c*=1.-shadow*floorMask*.48;
-   }
-   if(theme<.5&&ortho<.5){vec3 worldP=(worldFromView*vec4(p,1.)).xyz;float saturation=max(max(c.r,c.g),c.b)-min(min(c.r,c.g),c.b);floorMask*=1.-smoothstep(.15,.55,worldP.y);floorMask*=1.-smoothstep(.18,.48,saturation);}
-   if(floorMask>.05){
+   vec3 wp=(worldFromView*vec4(p,1.)).xyz;
+   float saturation=max(max(c.r,c.g),c.b)-min(min(c.r,c.g),c.b);
+   // Restrict reflections to near-horizontal low surfaces. No mirrors on roofs,
+   // beds, desks or walls; the actual floor is the only diffuse planar receiver.
+   float floorMask=smoothstep(.76,.97,wn.y)*valid*(1.-smoothstep(.08,.31,abs(wp.y)))*(1.-smoothstep(.18,.52,saturation));
+   if(floorMask>.04&&(theme>.5||(dusk>.5&&ortho<.5))){
     vec3 ray=reflect(ortho>.5?vec3(0.,0.,-1.):normalize(p),n);
-    vec3 origin=p+n*.08;vec3 reflection=vec3(0.);float hit=0.;
-    for(int j=0;j<26;j++){
-     float k=float(j)*stride;if(k>=26.)break;float t=.15+k*.16+k*k*.009;
+    vec3 origin=p+n*.06;vec3 refl=vec3(0.);float hit=0.;
+    for(int j=0;j<12;j++){
+     if(mobile>.5&&j>=7)break;
+     float t=.15+float(j)*.19+float(j*j)*.017;
      vec3 q=origin+ray*t;vec4 clip=projection*vec4(q,1.);
      vec2 uv=clip.xy/max(.00001,clip.w)*.5+.5;
      if(clip.w<=0.||any(lessThan(uv,vec2(.018)))||any(greaterThan(uv,vec2(.982))))break;
      float sd=texture2D(depthImage,uv).r;float dz=viewPos(uv,sd).z-q.z;
-     if(sd<.99999&&dz>.015&&dz<.24+.022*t&&distance(uv,vUv)>length(pixel)*5.){
-      vec2 blurStep=pixel*1.35;reflection=texture2D(image,uv).rgb*.5+(texture2D(image,uv+vec2(blurStep.x,0.)).rgb+texture2D(image,uv-vec2(blurStep.x,0.)).rgb+texture2D(image,uv+vec2(0.,blurStep.y)).rgb+texture2D(image,uv-vec2(0.,blurStep.y)).rgb)*.125;hit=(1.-smoothstep(2.5,8.,t))*(1.-smoothstep(.35,.5,max(abs(uv.x-.5),abs(uv.y-.5))));break;
+     if(sd<.99999&&dz>.015&&dz<.20+.024*t&&distance(uv,vUv)>length(pixel)*4.){
+      refl=texture2D(image,uv).rgb;hit=(1.-smoothstep(1.7,4.7,t))*(1.-smoothstep(.38,.49,max(abs(uv.x-.5),abs(uv.y-.5))));break;
      }
     }
     float fres=pow(1.-clamp(abs(dot(n,ortho>.5?vec3(0.,0.,1.):normalize(-p))),0.,1.),2.);
-    c=mix(c,reflection*.78+vec3(.025,.037,.055),floorMask*hit*(.14+.30*fres));
+    c=mix(c,refl*.82,floorMask*hit*(.075+.28*fres));
    }
-   // Depth-based air perspective in large urban views, no UI washout.
-   if(theme<.5&&ortho<.5){float haze=1.-exp(-length(p)*.0035);c=mix(c,mix(vec3(.26,.39,.59),vec3(.13,.16,.29),dusk),haze*.62);}
+   if(theme<.5&&ortho<.5){
+    float haze=1.-exp(-length(p)*.003);
+    c=mix(c,mix(vec3(.34,.51,.73),vec3(.075,.13,.24),dusk),haze*.46);
+   }
   }
-  vec3 glow=texture2D(bloomImage,vUv).rgb;
+  if(d>=.99999&&theme>.5){float radial=1.-smoothstep(.0,.8,length((vUv-.5)*vec2(1.,.86)));c*=.42+.36*radial;}
   float lum=luminance(c);
-  vec3 shadows=mix(vec3(.62,.85,1.18),vec3(.76,.67,1.18),step(2.5,theme));
-  vec3 warm=mix(vec3(1.13,1.02,.86),vec3(1.22,1.01,.70),step(1.5,theme));
-  c*=mix(shadows,warm,smoothstep(.035,.65,lum));
-  c+=glow*(theme>2.5?.92:theme>1.5?.46:.34);
-  // Gentle selective warm highlight halation and deep colour separation.
-  c+=max(vec3(0.),glow-vec3(.18)) * vec3(.23,.095,.028);
-  vec2 vign=(vUv-.5)*vec2(1.05,1.);
-  c*=1.-smoothstep(.24,.70,length(vign))*.31;
-  c=max(c-vec3(.009),0.);
-  c=film(c*exposure*(theme>2.5?1.17:theme>.5?.77:1.03));
-  float l=luminance(c);c=mix(vec3(l),c,1.12);
-  float alpha=max(source.a,clamp(luminance(glow)*.38,0.,.48));
-  gl_FragColor=vec4(srgb(c)*mix(1.,alpha,premultiply),alpha+uOfficeCinemaSignature*0.);
+  vec3 shade=mix(vec3(.83,.94,1.11),vec3(.78,.89,1.12),dusk);
+  vec3 lit=theme>2.5?vec3(1.12,1.00,.87):vec3(1.025,1.0,.97);
+  c*=mix(shade,lit,smoothstep(.01,.50,lum));
+  vec3 glow=texture2D(bloomImage,vUv).rgb;
+  c+=glow*(theme>2.5?.49:theme>1.5?.30:.20);
+  float vign=length((vUv-.5)*vec2(.94,1.));
+  c*=1.-smoothstep(.45,.79,vign)*.12;
+  c=film(c*exposure*(theme>2.5?1.12:theme>.5?1.12:1.05));
+  float l=luminance(c);c=mix(vec3(l),c,1.045);
+  float alpha=max(source.a,clamp(luminance(glow)*.20,0.,.32));
+  gl_FragColor=vec4(srgb(clamp(c,0.,1.))*mix(1.,alpha,premultiply),alpha+uOfficeCinemaSignature*0.);
  }
  `;
+ function reflectOffice(s,scene,camera,now,w,h){
+  if(!officeFloorActive||!officeFloor||!officeFloor.floor.visible||!officeFloor.group.parent||!camera.isOrthographicCamera||failed){resetMirror();return;}
+  const rec=officeFloor,T=s.T,r=s.renderer;
+  if(!rec.floor.parent||!rec.group.visible){resetMirror();return;}
+  const floorWorld=rec.floor.getWorldPosition(s.mirrorFloorPos||(s.mirrorFloorPos=new T.Vector3()));
+  // Active floor slab top is y=0 (its center is -.14).
+  const floorY=floorWorld.y+.14;
+  const ratio=device().mobile?.30:.46,mw=Math.max(1,Math.min(720,Math.round(w*ratio))),mh=Math.max(1,Math.min(720,Math.round(h*ratio)));
+  if(!s.mirrorTarget){
+   s.mirrorTarget=new T.WebGLRenderTarget(mw,mh,{type:s.target.texture.type,format:T.RGBAFormat,minFilter:T.LinearFilter,magFilter:T.LinearFilter,depthBuffer:true,stencilBuffer:false});
+   s.mirrorW=mw;s.mirrorH=mh;s.mirrorLast=-Infinity;
+  }else if(s.mirrorW!==mw||s.mirrorH!==mh){s.mirrorTarget.setSize(mw,mh);s.mirrorW=mw;s.mirrorH=mh;s.mirrorLast=-Infinity;resetMirror();}
+  if(s.mirrorRecord===rec&&now-s.mirrorLast<(device().mobile?83:42)&&uMirrorReady.value>.5)return;
+  s.mirrorRecord=rec;
+  const cam=s.mirrorCam||(s.mirrorCam=camera.clone());
+  cam.copy(camera,false);camera.updateMatrixWorld(true);
+  const pos=camera.getWorldPosition(s.mirrorPos||(s.mirrorPos=new T.Vector3()));
+  const dir=camera.getWorldDirection(s.mirrorDir||(s.mirrorDir=new T.Vector3()));
+  const up=(s.mirrorUp||(s.mirrorUp=new T.Vector3())).set(0,1,0).transformDirection(camera.matrixWorld);
+  pos.y=2*floorY-pos.y;dir.y=-dir.y;up.y=-up.y;
+  cam.position.copy(pos);cam.up.copy(up);cam.lookAt(pos.clone().add(dir));cam.updateMatrixWorld(true);
+  // Clip below the floor; upper environment and preview geometry are hidden
+  // explicitly. Preserve all object states even if a driver rejects the RT.
+  const hide=[rec.floor,rec.beam,...rec.exclusions.map(f=>typeof f==="function"?f():f)].filter(o=>o&&o!==rec.group);
+  const hidden=hide.map(o=>[o,o.visible]);const clips=r.clippingPlanes,shadow=r.shadowMap,auto=shadow?.autoUpdate,dirty=shadow?.needsUpdate;
+  const clearColor=r.getClearColor?.(s.mirrorClearColor||(s.mirrorClearColor=new T.Color())),clearAlpha=r.getClearAlpha?.(),autoClear=r.autoClear;
+  try{
+   for(const o of hide)o.visible=false;
+   resetMirror();uSunReady.value=0;
+   r.clippingPlanes=[new T.Plane(new T.Vector3(0,1,0),-floorY-.006)];
+   if(shadow){shadow.autoUpdate=false;shadow.needsUpdate=false;}
+   r.setRenderTarget(s.mirrorTarget);const gl=r.getContext();if(gl.checkFramebufferStatus(gl.FRAMEBUFFER)!==gl.FRAMEBUFFER_COMPLETE)throw Error("Mirror framebuffer unavailable");r.setClearColor?.(0,0);r.autoClear=false;r.clear(true,true,true);s.raw(scene,cam);
+   // Texture-space projection is stored with its frame, even when reused
+   // between refreshes; camera motion cannot make a screen-fixed ghost.
+   uMirrorMatrix.value.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse);
+   uMirror.value=s.mirrorTarget.texture;uMirrorReady.value=1;s.mirrorLast=now;
+  }finally{
+   for(const [o,visible] of hidden)o.visible=visible;
+   r.clippingPlanes=clips;if(shadow){shadow.autoUpdate=auto;shadow.needsUpdate=dirty;}
+   if(clearColor)r.setClearColor?.(clearColor,clearAlpha);r.autoClear=autoClear;
+   r.setRenderTarget(null);uSunReady.value=officeFloorActive&&!evening&&uSunMap.value?1:0;
+  }
+ }
  function releaseCinema(s){
   if(!s.target)return;
-  s.target?.dispose();s.bloomA?.dispose();s.bloomB?.dispose();s.extract?.dispose();s.blur?.dispose();s.composite?.dispose();s.quad?.geometry?.dispose();
+  s.target?.dispose();s.mirrorTarget?.dispose();s.mirrorTarget=null;s.mirrorRecord=null;s.mirrorLast=-Infinity;resetMirror();s.bloomA?.dispose();s.bloomB?.dispose();s.extract?.dispose();s.blur?.dispose();s.composite?.dispose();s.quad?.geometry?.dispose();
   s.target=s.bloomA=s.bloomB=s.extract=s.blur=s.composite=s.quad=s.scene=s.cam=null;
   cinemaStates.delete(s);
+ }
+ function supportedSamples(renderer,type,T,w,h,disabled=false){
+  if(disabled||!renderer.capabilities?.isWebGL2)return 0;
+  // Bound mobile memory: only 2x when the specific HDR color/depth
+  // formats advertise matching support. Otherwise edge AA alone.
+  if(device().mobile&&w*h>1200000)return 0;
+  const gl=renderer.getContext?.();if(!gl?.getInternalformatParameter)return 0;
+  try{
+   const colors=Array.from(gl.getInternalformatParameter(gl.RENDERBUFFER,type===T.HalfFloatType?gl.RGBA16F:gl.RGBA8,gl.SAMPLES)||[]);
+   const depths=Array.from(gl.getInternalformatParameter(gl.RENDERBUFFER,gl.DEPTH_COMPONENT24,gl.SAMPLES)||[]);
+   const desired=device().mobile?2:4,max=renderer.capabilities.maxSamples||0;
+   return colors.filter(n=>Number.isInteger(n)&&n>=2&&n<=desired&&n<=max&&depths.includes(n)).sort((a,b)=>b-a)[0]||0;
+  }catch{return 0;}
  }
  function createCinema(s,w,h){
   const T=s.T,r=s.renderer;
   const type=r.extensions?.has?.("EXT_color_buffer_float")?T.HalfFloatType:T.UnsignedByteType;
   const texOpts={type,format:T.RGBAFormat,minFilter:T.LinearFilter,magFilter:T.LinearFilter,depthBuffer:false,stencilBuffer:false};
-  s.target=new T.WebGLRenderTarget(w,h,{...texOpts,depthBuffer:true});
+  s.samples=supportedSamples(r,type,T,w,h,s.noMSAA);s.target=new T.WebGLRenderTarget(w,h,{...texOpts,depthBuffer:true,samples:s.samples});s.sampleCheckPending=s.samples>0;
   s.target.depthTexture=new T.DepthTexture(w,h,T.UnsignedIntType);
-  s.bloomA=new T.WebGLRenderTarget(Math.ceil(w/2),Math.ceil(h/2),texOpts);s.bloomB=s.bloomA.clone();
+  s.bloomA=new T.WebGLRenderTarget(Math.ceil(w/4),Math.ceil(h/4),texOpts);s.bloomB=s.bloomA.clone();
   const pass=(fragmentShader,uniforms)=>new T.ShaderMaterial({vertexShader:cinemaVertex,fragmentShader,uniforms,depthTest:false,depthWrite:false,toneMapped:false,blending:T.NoBlending});
   s.extract=pass(cinemaExtract,{image:{value:s.target.texture},pixel:{value:new T.Vector2()},theme:{value:0}});
   s.blur=pass(cinemaBlur,{image:{value:s.bloomA.texture},direction:{value:new T.Vector2()}});
-  s.composite=pass(cinemaComposite,{image:{value:s.target.texture},depthImage:{value:s.target.depthTexture},bloomImage:{value:s.bloomA.texture},pixel:{value:new T.Vector2()},inverseProjection:{value:new T.Matrix4()},projection:{value:new T.Matrix4()},worldFromView:{value:new T.Matrix4()},exposure:{value:1},theme:{value:0},dusk:{value:0},ortho:{value:0},premultiply:{value:0},mobileStride:{value:1},uOfficeCinemaSignature:{value:0}});
+  s.composite=pass(cinemaComposite,{image:{value:s.target.texture},depthImage:{value:s.target.depthTexture},bloomImage:{value:s.bloomA.texture},pixel:{value:new T.Vector2()},inverseProjection:{value:new T.Matrix4()},projection:{value:new T.Matrix4()},worldFromView:{value:new T.Matrix4()},exposure:{value:1},theme:{value:0},dusk:{value:0},ortho:{value:0},premultiply:{value:0},mobile:{value:0},msaa:{value:0},uOfficeCinemaSignature:{value:0}});
   s.scene=new T.Scene();s.cam=new T.Camera();s.quad=new T.Mesh(new T.PlaneGeometry(2,2),s.extract);s.quad.frustumCulled=false;s.scene.add(s.quad);
   s.w=w;s.h=h;cinemaStates.add(s);
  }
  function renderCinema(s,scene,camera){
   const r=s.renderer,T=s.T,raw=s.raw;
-  if(mode!=="ultra"||failed||s.failed||r.getRenderTarget()!==null||r.getScissorTest?.()||r.xr?.isPresenting)return raw(scene,camera);
+  if(!isUltra()||s.failed||r.getRenderTarget()!==null||r.getScissorTest?.()||r.xr?.isPresenting)return raw(scene,camera);
   if(!r.capabilities?.isWebGL2){downgradeCinema(s);return raw(scene,camera);}
   const size=r.getDrawingBufferSize(s.size),w=Math.max(1,size.x|0),h=Math.max(1,size.y|0);
   // Bound memory independently of logical game viewport; full scene stays in
   // correct aspect ratio, no high-precision allocation on unsupported GPUs.
-  if(w>4096||h>4096||w*h>8000000){downgradeCinema(s);return raw(scene,camera);}
+  if(w>4096||h>4096||w*h>5000000){downgradeCinema(s);return raw(scene,camera);}
   const reset=r.info?.autoReset,autoClear=r.autoClear;
   try{
    if(!s.target)createCinema(s,w,h);
-   else if(w!==s.w||h!==s.h){s.target.setSize(w,h);s.bloomA.setSize(Math.ceil(w/2),Math.ceil(h/2));s.bloomB.setSize(Math.ceil(w/2),Math.ceil(h/2));s.w=w;s.h=h;}
+   else if(w!==s.w||h!==s.h){
+    const sampleBudget=supportedSamples(r,s.target.texture.type,T,w,h,s.noMSAA);
+    if(sampleBudget!==s.samples){releaseCinema(s);createCinema(s,w,h);}
+    else{s.target.setSize(w,h);s.bloomA.setSize(Math.ceil(w/4),Math.ceil(h/4));s.bloomB.setSize(Math.ceil(w/4),Math.ceil(h/4));s.w=w;s.h=h;s.sampleCheckPending=s.samples>0;}
+   }
+   if(officeFloorActive&&officeFloor&&!s.mirrorFailed){
+    try{reflectOffice(s,scene,camera,root.performance?.now?.()||Date.now(),w,h);}
+    catch(error){s.mirrorFailed=true;resetMirror();s.mirrorTarget?.dispose();s.mirrorTarget=null;console.warn("Office Ultra mirror unavailable; ordinary shaded floor retained.",error);}
+   }else resetMirror();
    const draw=(m,target)=>{s.quad.material=m;r.setRenderTarget(target);r.clear(true,false,false);raw(s.scene,s.cam);};
-   r.setRenderTarget(s.target);
    const gl=r.getContext();
-   if(gl.checkFramebufferStatus(gl.FRAMEBUFFER)!==gl.FRAMEBUFFER_COMPLETE)throw Error("Ultra framebuffer unavailable");
-   r.clear(true,true,true);raw(scene,camera);if(s.failed)throw Error("Ultra scene shader failed");
+   function scenePass(){
+    r.setRenderTarget(s.target);
+    if(gl.checkFramebufferStatus(gl.FRAMEBUFFER)!==gl.FRAMEBUFFER_COMPLETE)throw Error("Ultra framebuffer unavailable");
+    r.clear(true,true,true);raw(scene,camera);if(s.failed)throw Error("Ultra scene shader failed");
+    if(s.sampleCheckPending){
+     s.sampleCheckPending=false;
+     if(gl.getError&&gl.getError()!==gl.NO_ERROR)throw Error("Ultra multisample resolve unavailable");
+    }
+   }
+   try{scenePass();}
+   catch(error){
+    if(!s.samples||s.failed)throw error;
+    r.setRenderTarget(null);releaseCinema(s);s.noMSAA=true;createCinema(s,w,h);scenePass();
+   }
    if(r.info)r.info.autoReset=false;r.autoClear=false;
    s.extract.uniforms.pixel.value.set(1/w,1/h);s.extract.uniforms.theme.value=uTheme.value;draw(s.extract,s.bloomA);
-   s.blur.uniforms.image.value=s.bloomA.texture;s.blur.uniforms.direction.value.set(2/s.bloomA.width,0);draw(s.blur,s.bloomB);
-   s.blur.uniforms.image.value=s.bloomB.texture;s.blur.uniforms.direction.value.set(0,2/s.bloomA.height);draw(s.blur,s.bloomA);
-   const u=s.composite.uniforms;u.pixel.value.set(1/w,1/h);u.inverseProjection.value.copy(camera.projectionMatrixInverse);u.projection.value.copy(camera.projectionMatrix);u.worldFromView.value.copy(camera.matrixWorld);u.ortho.value=camera.isOrthographicCamera?1:0;u.exposure.value=r.toneMappingExposure||1;u.theme.value=uTheme.value;u.dusk.value=uEvening.value;u.premultiply.value=gl.getContextAttributes?.()?.premultipliedAlpha?1:0;u.mobileStride.value=mobileUltra()?2:1;
+   s.blur.uniforms.image.value=s.bloomA.texture;s.blur.uniforms.direction.value.set(1/s.bloomA.width,1/s.bloomA.height);draw(s.blur,s.bloomB);
+   const u=s.composite.uniforms;u.mobile.value=mobileUltra()?1:0;u.msaa.value=s.samples||0;u.bloomImage.value=s.bloomB.texture;u.pixel.value.set(1/w,1/h);u.inverseProjection.value.copy(camera.projectionMatrixInverse);u.projection.value.copy(camera.projectionMatrix);u.worldFromView.value.copy(camera.matrixWorld);u.ortho.value=camera.isOrthographicCamera?1:0;u.exposure.value=r.toneMappingExposure||1;u.theme.value=uTheme.value;u.dusk.value=uEvening.value;u.premultiply.value=gl.getContextAttributes?.()?.premultipliedAlpha?1:0;
    draw(s.composite,null);if(s.failed)throw Error("Ultra shader unavailable");
   }catch(e){s.failed=true;r.setRenderTarget(null);downgradeCinema(s);r.autoClear=autoClear;if(r.info)r.info.autoReset=reset;return raw(scene,camera);}
   finally{r.setRenderTarget(null);r.autoClear=autoClear;if(r.info)r.info.autoReset=reset;}
@@ -457,6 +757,6 @@
    else console.error("Office WebGL shader compilation error; art pass falls back when implicated.");
   };
  }
- function stats(){const counts={};for(const s of tracked.values())counts[s.profile]=(counts[s.profile]||0)+1;return {mode,failed,cinemaFailed,evening,materials:tracked.size,profiles:counts,quality:uQuality.value,extraPasses:mode==="ultra"&&cinemaStates.size?4:0,textureAllocations:(shadowResources?1:0)+cinemaStates.size*4};}
- return Object.freeze({setMode,setEvening,setRoom,setRoomShadow,clearRoomShadow,pixelRatio,lighting,decorate,undecorate,classify,guard,stats,automatic,normalMode,mobileUltra,frameInterval,shadowResolution,cinemaShaders:Object.freeze({vertex:cinemaVertex,extract:cinemaExtract,blur:cinemaBlur,composite:cinemaComposite}),profiles:props});
+ function stats(){const counts={};for(const s of tracked.values())counts[s.profile]=(counts[s.profile]||0)+1;return {mode,failed,cinemaFailed,evening,materials:tracked.size,profiles:counts,quality:uQuality.value,extraPasses:mode==="ultra"&&cinemaStates.size?3+(officeFloorActive&&uMirrorReady.value>.5?1:0):0,mirror:officeFloorActive&&uMirrorReady.value>.5,windowShafts:!!officeFloor?.beam?.visible,msaa:[...cinemaStates].reduce((n,s)=>Math.max(n,s.samples||0),0),edgeAA:mode==="ultra",textureAllocations:(shadowResources?1:0)+(uSunMap.value?1:0)+cinemaStates.size*4+[...cinemaStates].filter(s=>s.mirrorTarget).length};}
+ return Object.freeze({registerOfficeFloor,clearOfficeFloor,setOfficeFloorActive,setMode,setEvening,setRoom,setRoomShadow,clearRoomShadow,pixelRatio,isUltra,mobileUltra,shadowResolution,frameInterval,supportedSamples,lighting,decorate,undecorate,classify,guard,stats,automatic,normalMode,cinemaShaders:Object.freeze({vertex:cinemaVertex,extract:cinemaExtract,blur:cinemaBlur,composite:cinemaComposite}),profiles:props});
 });

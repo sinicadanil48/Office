@@ -1,4 +1,4 @@
-import {floor,bounds} from "./rules.mjs?v=barfix1";
+import {floor,bounds} from "./rules.mjs?v=ultra7";
 const dx=[0,1,0,-1],dz=[1,0,-1,0],key=(x,y)=>x+y*floor.w;
 const cell=i=>[i%floor.w,Math.floor(i/floor.w)];
 // Preserve the original neighbour ordering and scoring. Only the backing

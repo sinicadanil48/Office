@@ -1,11 +1,11 @@
 import {hallObservation} from "./hall-observation.mjs?v=54";
-import {staffRoster} from "./staff-view.mjs?v=thermal82";
-import {bounds,floor} from "./rules.mjs?v=thermal82";
-import {plaque,furniture,free} from "./atelier.mjs?v=thermal82";
-import {depth,street,gallery} from "./palace.mjs?v=thermal82";
-import {describeGuest} from "./guest-view.mjs?v=thermal82";
-import {populate,createAtlasFigure} from "./company.mjs?v=thermal82";
-import {technicianPose,technicianRoute} from "./repair-job.mjs?v=thermal82";
+import {staffRoster} from "./staff-view.mjs?v=ultra7";
+import {bounds,floor} from "./rules.mjs?v=ultra7";
+import {plaque,furniture,free} from "./atelier.mjs?v=ultra7";
+import {depth,street,gallery} from "./palace.mjs?v=ultra7";
+import {describeGuest} from "./guest-view.mjs?v=ultra7";
+import {populate,createAtlasFigure} from "./company.mjs?v=ultra7";
+import {technicianPose,technicianRoute} from "./repair-job.mjs?v=ultra7";
 import {atlasRigBatches} from "../atlas/rig-batches.mjs?v=perf83";
 
 // Bake fixed room geometry once. Keep world updates enabled for moving ancestors

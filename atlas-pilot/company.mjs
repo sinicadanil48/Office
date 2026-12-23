@@ -1,16 +1,16 @@
-import {createAtlasPathfinder} from "./pathfinder.mjs?v=thermal82";
+import {createAtlasPathfinder} from "./pathfinder.mjs?v=ultra7";
 import {matchPokerCohort} from "./poker-cohort.mjs?v=51";
 import {attachEmotion} from "./guest-emotions.mjs";
 import {pokerTable} from "./poker.mjs";
-import {barFrontTiles,makeBarService,serviceMood} from "./bar-service.mjs?v=thermal82";
-import {drinkType,drinkModel,drinkTray,drinkTool,selectDrink,sipTime} from "./bar-menu.mjs?v=thermal82";
+import {barFrontTiles,makeBarService,serviceMood} from "./bar-service.mjs?v=ultra7";
+import {drinkType,drinkModel,drinkTray,drinkTool,selectDrink,sipTime} from "./bar-menu.mjs?v=ultra7";
 import {isVisitStation,visitPlan} from "./visitors.mjs";
 import {guestOutcome,newGuestMood,settleGuestMood} from "./mood.mjs";
-import {attachSecurity,securitySpots} from "./security.mjs?v=thermal82";
+import {attachSecurity,securitySpots} from "./security.mjs?v=ultra7";
 import {scenicRound,scenicBeat,easeUnit} from "./spectacle.mjs";
-import {floor,bounds,openEntrances} from "./rules.mjs?v=thermal82";
-import {batch,free,brass,bone,light,coal,ink,jade,aqua,wine,rose,fixtureSeats} from "./atelier.mjs?v=thermal82";
-import {depth} from "./palace.mjs?v=thermal82";
+import {floor,bounds,openEntrances} from "./rules.mjs?v=ultra7";
+import {batch,free,brass,bone,light,coal,ink,jade,aqua,wine,rose,fixtureSeats} from "./atelier.mjs?v=ultra7";
+import {depth} from "./palace.mjs?v=ultra7";
 
 const dx=[0,1,0,-1],dz=[1,0,-1,0],key=(x,y)=>x+y*floor.w;
 const cell=i=>[i%floor.w,Math.floor(i/floor.w)];
