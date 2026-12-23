@@ -1,4 +1,4 @@
-import {technicianPose,technicianRoute} from "./repair-job.mjs";
+import {technicianPose,technicianRoute} from "./repair-job.mjs?v=thermal82";
 import {staffRoster} from "./staff-view.mjs";
 import {emotionKey,emotionStyle,resultEmotionKey} from "./guest-emotions.mjs";
 // Same visitors and queue as the 3D hall. A low-frequency floor plan only

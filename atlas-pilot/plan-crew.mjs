@@ -1,10 +1,10 @@
-import {technicianPose,technicianRoute} from "./repair-job.mjs";
-import {staffRoster} from "./staff-view.mjs";
+import {technicianPose,technicianRoute} from "./repair-job.mjs?v=thermal82";
+import {staffRoster} from "./staff-view.mjs?v=thermal82";
 import {emotionKey,emotionStyle,resultEmotionKey} from "./guest-emotions.mjs";
 // Same visitors and queue as the 3D hall. A low-frequency floor plan only
 // needs their world positions, without a renderer, GPU or second animation loop.
 import {populate} from "./company.mjs?v=thermal82";
-import {describeGuest} from "./guest-view.mjs";
+import {describeGuest} from "./guest-view.mjs?v=thermal82";
 import {depth} from "./palace.mjs?v=thermal82";
 import {free} from "./atelier.mjs?v=thermal82";
 export function planCrew(T,plan,onGuest){

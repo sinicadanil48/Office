@@ -1,4 +1,4 @@
-import {bounds,floor,openEntrances} from "./rules.mjs";
+import {bounds,floor,openEntrances} from "./rules.mjs?v=thermal82";
 import {guardPrice} from "./economy.mjs";
 import {depth} from "./palace.mjs?v=thermal82";
 

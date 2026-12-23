@@ -17,6 +17,7 @@ export function sleepPosition(x,z,i,ground,sleep,side=0){
  return [x+(cx+.26+side-x)*sleep,ground+(1.02-ground)*sleep,z+(cz+.73-z)*sleep]
 }
 export function view(canvas,pick,shared=false,embedded=false){
+ if(!globalThis.OfficeShaderArt.frameInterval)globalThis.OfficeShaderArt.setMode?.("balanced",false)
  const renderer=makeRenderer(canvas)
  renderer.outputColorSpace=T.SRGBColorSpace
  const camera=new T.OrthographicCamera(-10,10,10,-10,.05,160),scene=new T.Scene(),town=embedded?new T.Group():city(shared)
@@ -213,7 +214,7 @@ export function view(canvas,pick,shared=false,embedded=false){
  }
  let last=0,count=0,since=0,fps=0
  function draw(now){
-  if(dead||document.hidden||now-last<globalThis.OfficeShaderArt.frameInterval(renderer.software?55:31)-.5)return
+  if(dead||document.hidden||now-last<(globalThis.OfficeShaderArt.frameInterval?.(renderer.software?55:31)??(renderer.software?55:31))-.5)return
   resize()
   if(!wide||!high||!dirty&&(!b||paused||!b.rooms.some(Boolean)&&!b.guests.length))return
   let elapsed=Math.min(.12,Math.max(.016,(now-last)/1000));last=now;dirty=false

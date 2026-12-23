@@ -1,4 +1,4 @@
-import {floor,bounds,fits} from "./rules.mjs";
+import {floor,bounds,fits} from "./rules.mjs?v=thermal82";
 import {managementAccess,staffingAccess} from "./company.mjs?v=thermal82";
 
 // A move keeps the item's existing priority in the hall. Both the actual

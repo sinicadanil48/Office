@@ -131,7 +131,19 @@ test("actual Office scheduler caps City draws on mobile Ultra, exits when hall o
 });
 test("both Atlas routes and hospitality apply the shared mobile frame gate",()=>{
  for(const k of ["atlas","atlas-pilot"]){
-  const room=fs.readFileSync(require.resolve("../"+k+"/room.mjs"),"utf8");A.match(room,/frameInterval\(32\)/);A.match(room,/mobileUltra\(\)\|\|due/);A.match(room,/if\(dirty\|\|animate\|\|arrival>0\)nextMotion/);
+  const room=fs.readFileSync(require.resolve("../"+k+"/room.mjs"),"utf8");A.match(room,/frameInterval\?\.\(32\)/);A.match(room,/mobileUltra\?\.\(\)\|\|due/);A.match(room,/if\(dirty\|\|animate\|\|arrival>0\)nextMotion/);
  }
- const view=fs.readFileSync(require.resolve("../hospitality-pilot/view.mjs"),"utf8");A.match(view,/frameInterval\(renderer.software\?55:31\)/);
+ const view=fs.readFileSync(require.resolve("../hospitality-pilot/view.mjs"),"utf8");A.match(view,/frameInterval\?\.\(renderer.software\?55:31\)/);
+});
+test("thermal hall module cache closure has only one URL for each changed dependency; stale helper is fail-safe",()=>{
+ const path=require("node:path"),root=path.join(__dirname,".."),modules=["atlas","atlas-pilot","hospitality-pilot"].flatMap(d=>fs.readdirSync(path.join(root,d)).filter(x=>/\.(mjs|html)$/.test(x)).map(x=>path.join(root,d,x)));
+ const refs=[];
+ const re=/["'](\.{1,2}\/[^"'\s?]+\.(?:mjs|js|html))(?:\?v=([\w.-]+))?["']/g;
+ for(const f of modules){const source=fs.readFileSync(f,"utf8");for(const m of source.matchAll(re))refs.push({from:f,to:path.resolve(path.dirname(f),m[1]),version:m[2]});}
+ const thermal=new Set(refs.filter(r=>r.version==="thermal82").map(r=>r.to));A.ok(thermal.size>=40);
+ for(const r of refs)if(thermal.has(r.to))A.equal(r.version,"thermal82",r.from+" -> "+r.to);
+ const html=fs.readFileSync(path.join(root,"index.html"),"utf8");
+ A.match(html,/office-shader-art\.js\?v=thermal82/);
+ for(const d of ["atlas","atlas-pilot","hospitality-pilot"])A.match(html,new RegExp(d+"/index\\.html.{0,50}v=thermal82"));
+ A.match(html,/if\(globalThis\.OfficeShaderArt&&!OfficeShaderArt\.frameInterval\)OfficeShaderArt\.setMode\?\.\("balanced",false\)/);
 });

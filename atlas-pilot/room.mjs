@@ -1,11 +1,11 @@
 import {hallObservation} from "./hall-observation.mjs?v=54";
-import {staffRoster} from "./staff-view.mjs";
-import {bounds,floor} from "./rules.mjs";
+import {staffRoster} from "./staff-view.mjs?v=thermal82";
+import {bounds,floor} from "./rules.mjs?v=thermal82";
 import {plaque,furniture,free} from "./atelier.mjs?v=thermal82";
 import {depth,street,gallery} from "./palace.mjs?v=thermal82";
-import {describeGuest} from "./guest-view.mjs";
+import {describeGuest} from "./guest-view.mjs?v=thermal82";
 import {populate,createAtlasFigure} from "./company.mjs?v=thermal82";
-import {technicianPose,technicianRoute} from "./repair-job.mjs";
+import {technicianPose,technicianRoute} from "./repair-job.mjs?v=thermal82";
 
 // Bake fixed room geometry once. Keep world updates enabled for moving ancestors
 // (doors, placed props, and actor rigs still animate and raycast normally).
@@ -29,6 +29,7 @@ function bakeRigid(root,isAnimated=()=>false){
 }
 export function casinoRoom(T,canvas,onPick,onEnter,arrow,onCell,onExit,onIncident,onGuest){
  const renderer=new T.WebGLRenderer({canvas,alpha:true,antialias:true,powerPreference:"low-power"});
+ if(!globalThis.OfficeShaderArt.frameInterval)globalThis.OfficeShaderArt.setMode?.("balanced",false);
  globalThis.OfficeShaderArt.guard(renderer,undefined,T);
  renderer.setClearColor(0x100d1d,0);renderer.outputColorSpace=T.SRGBColorSpace;
  const scene=new T.Scene(),streetCamera=new T.PerspectiveCamera(49,1,.1,100);
@@ -190,7 +191,7 @@ export function casinoRoom(T,canvas,onPick,onEnter,arrow,onCell,onExit,onInciden
  // same existing 32 ms paint gate; pointer updates still invalidate at once.
  function nextMotion(){
   if(!active()||frame||motionTimer)return;
-  const wait=last?Math.max(0,last+globalThis.OfficeShaderArt.frameInterval(32)-performance.now()-9):0;
+  const wait=last?Math.max(0,last+(globalThis.OfficeShaderArt.frameInterval?.(32)??32)-performance.now()-9):0;
   if(wait>1)motionTimer=setTimeout(()=>{motionTimer=0;queue();},wait);
   else queue();
  }
@@ -207,9 +208,9 @@ export function casinoRoom(T,canvas,onPick,onEnter,arrow,onCell,onExit,onInciden
    crew.advanceBar?.(idleDt);crew.forEach((act,i)=>act(clock+i*1.211,idleDt,clock));if(practiceId===null&&!reduce.matches)usage.advance(idleDt,id=>crew.stationView?.(id));
    if(before!==actors.children.filter(visible).length)dirty=true;
   }else idleLast=0;
-  const interval=globalThis.OfficeShaderArt.frameInterval(32);
+  const interval=(globalThis.OfficeShaderArt.frameInterval?.(32)??32);
   const due=!last||now-last>=interval-.5;
-  if((dirty||animate&&due)&&(!globalThis.OfficeShaderArt.mobileUltra()||due)){
+  if((dirty||animate&&due)&&(!globalThis.OfficeShaderArt.mobileUltra?.()||due)){
    const dt=animate&&last?Math.min(.095,(now-last)*.001):0;
    last=now;clock+=dt;
    if(inside&&!draft){
