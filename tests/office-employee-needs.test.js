@@ -22,7 +22,7 @@ function fixture(layout){
   currentLayout:()=>layout,employeeKey:o=>o.id,brokenDeskLike:o=>o?.broken===true,sysadminIsBroken:o=>o?.broken===true,getOfficeNavRuntime:()=>rt,
   officeActorWorldPos:a=>a.getWorldPosition(new THREE.Vector3()),officeCollectActiveNavActors:()=>[],
   officeChooseSeatAccess:(rt,o,seat,from)=>rt.smart.getSeatAccessWorld(o,seat,from),
-  activeFloorWorldOffset:()=>0,officeSyncCharacterScale(){},performance:{now},markOffice:(...args)=>marks.push(args)
+  activeFloorWorldOffset:()=>0,officeSyncCharacterScale(){},performance:{now},markOffice:(...args)=>marks.push(args),disposeThreeTree(){}
  };
  const {Controller,Admin,station,stationActors}=vm.runInNewContext(actorSource+"\n"+sysSource+"\n;({Controller:OfficeCharacterController,Admin:SysadminRepairController,station:officeRegisterStationBreakActor,stationActors:officeStationBreakActors})",env);
  const group=o=>{
@@ -143,4 +143,17 @@ test("all eleven specialist workplace types and every seat use three real facili
   }
  }
  console.log("specialist rotations/seat routes verified",routes);
+});
+
+test('an interrupted employee trip retries the unmet need after a floor rebuild',()=>{
+ for(const type of ['desk','itdev','agency_roaming','branch_roaming']){
+  const person=make('person',type,2,2),facilities=services(),layout=[...(type.endsWith('_roaming')?[]:[person]),...facilities],station=type!=='desk',f=fixture(layout),c=f.worker(person,station);
+  c.energy=80;c.thirst=75;c.hunger=75;c.needsTimer=0;c.needStep=0;c.stationWait=c.socialCooldown=c._loungeCooldown=2000;
+  for(let i=0;i<100&&!c._appliance;i++)f.step([c]);assert.equal(c._appliance?.type,'coffee');assert.equal(c.needStep,0);
+  if(station)c.dispose();else c.forceDock();assert.equal(OfficeRest.load(facilities[0]),0);
+  const nf=fixture(layout),nc=nf.worker(person,station);nc.stationWait=nc.socialCooldown=nc._loungeCooldown=2000;
+  assert.equal(nc.needStep,0,type);assert.ok(nc.needsTimer<=14,type+' timer '+nc.needsTimer);
+  let retry;for(let i=0;i<400;i++){nf.step([nc]);if(nc._appliance){retry=nc._appliance.type;break;}}assert.equal(retry,'coffee',type);
+  let completed=false;for(let i=0;i<2000;i++){const p=nc.phase,t=nc._appliance?.type;nf.step([nc]);if(t==='coffee'&&!nc._appliance&&p==='drinking'){completed=true;break;}}assert.equal(completed,true,type);assert.equal(nc.needStep,1,type);
+ }
 });
