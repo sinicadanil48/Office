@@ -32,6 +32,21 @@ export function propertyUltra(T,scene,renderer,kind){
  function register(floor,group,bounds,windows,lamps,exclusions=[]){
   hide();record={floor,group,bounds,windows,lamps,exclusions};nextShadow=0;
  }
+ let lastStamp=null;
+ // Actor batches mark their buffers dirty every tick, even for an identical
+ // pose. Compare quantized transforms rather than the upload version.
+ function casterStamp(){
+  let hash=2166136261;
+  const add=x=>{hash=Math.imul(hash^(x|0),16777619);};
+  function matrix(a,n){for(let i=0;i<n;i++)add(Math.round(a[i]*256));}
+  scene.traverseVisible(n=>{
+   if(!n.isMesh||!n.castShadow)return;
+   add(n.id);add(n.geometry?.id);add(n.geometry?.attributes?.position?.version);
+   matrix(n.matrixWorld.elements,16);
+   if(n.isInstancedMesh){add(n.count);matrix(n.instanceMatrix.array,n.count*16);}
+  });
+  return hash;
+ }
  function before(now,inside=true){
   if(!inside||!record||!supported()||!api().isUltra()){hide();return;}
   if(!active){
@@ -54,7 +69,13 @@ export function propertyUltra(T,scene,renderer,kind){
    api().registerPropertyFloor(T,floor,group,{bounds,windows,lamps,exclusions:[...exclusions,()=>shadowPlane]});api().setOfficeFloorActive(true);
    nextShadow=0;
   }
-  if(now>=nextShadow){renderer.shadowMap.needsUpdate=true;nextShadow=now+(api().mobileUltra()?125:84);}
+  if(now>=nextShadow){
+   if(api().v9){
+    const stamp=casterStamp();
+    if(!nextShadow||stamp!==lastStamp){renderer.shadowMap.needsUpdate=true;api().shadowChanged();}
+    lastStamp=stamp;nextShadow=now+(api().v9Stats().busy?125:250);
+   }else{renderer.shadowMap.needsUpdate=true;nextShadow=now+(api().mobileUltra()?125:84);}
+  }
  }
  function dirty(){nextShadow=0;}
  function dispose(){hide();record=null;}

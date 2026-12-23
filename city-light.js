@@ -62,6 +62,10 @@
 
       scene.fog.near=ultra?84:24;scene.fog.far=ultra?180:84;
       scene.fog.color.set(ultra?(evening?0x263953:0xa8c3d9):(evening?0x787dac:0xffe7d4));
+      if(ultra&&root.OfficeShaderArt?.v9){
+        scene.fog.near=105;scene.fog.far=222;
+        scene.fog.color.set(evening?0x253956:0x87b4d4);
+      }
       const dome = group.getObjectByName('SeamlessGradientSkyDome');
       if (dome) {
         const u = dome.material.uniforms;

@@ -1,12 +1,12 @@
-import {technicianPose,technicianRoute} from "./repair-job.mjs?v=ultra8";
-import {staffRoster} from "./staff-view.mjs?v=ultra8";
+import {technicianPose,technicianRoute} from "./repair-job.mjs?v=ultra8-v9";
+import {staffRoster} from "./staff-view.mjs?v=ultra8-v9";
 import {emotionKey,emotionStyle,resultEmotionKey} from "./guest-emotions.mjs";
 // Same visitors and queue as the 3D hall. A low-frequency floor plan only
 // needs their world positions, without a renderer, GPU or second animation loop.
-import {populate} from "./company.mjs?v=ultra8";
-import {describeGuest} from "./guest-view.mjs?v=ultra8";
-import {depth} from "./palace.mjs?v=ultra8";
-import {free} from "./atelier.mjs?v=ultra8";
+import {populate} from "./company.mjs?v=ultra8-v9";
+import {describeGuest} from "./guest-view.mjs?v=ultra8-v9";
+import {depth} from "./palace.mjs?v=ultra8-v9";
+import {free} from "./atelier.mjs?v=ultra8-v9";
 export function planCrew(T,plan,onGuest){
  const root=new T.Group(),layer=document.createElement("div");
  layer.className="plan-crew";plan.append(layer);
