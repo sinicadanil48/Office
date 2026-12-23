@@ -44,3 +44,28 @@ test("local clan creation, progress, member list and exit use real state",()=>{
  assert.equal(clans.leave().ok,true);
  ui.render();assert.match(root.innerHTML,/egSearchForm/);
 });
+
+test('authenticated clan requests wait for the verified company and never fall back to local clans',async t=>{
+ let ready=false,calls=0,release;const end={};
+ const cloud=Cloud.create({endpoint:'https://example.invalid',apiKey:'test',playerId:'12345',initData:'fixture',getEnd:()=>end,canRequest:()=>ready});
+ t.mock.method(global,'fetch',async()=>{calls++;if(!ready)return new Response(JSON.stringify({error:'Cloud profile not found'}),{status:409});return new Promise(resolve=>{release=resolve})});
+ assert.equal(cloud.isAvailable(),true,'Telegram authentication still selects the server mode');
+ await assert.rejects(cloud.refresh(true),/синхронизац/i);assert.equal(calls,0);assert.equal(cloud.isConnected(),false);assert.equal(end.holdings,undefined);
+ await assert.rejects(cloud.join('clan'),/синхронизац/i);assert.equal(calls,0);
+ ready=true;const pending=cloud.refresh(true);assert.equal(calls,1);ready=false;release(new Response(JSON.stringify({ok:true,clans:[{id:'clan',name:'Remote'}]})));
+ await assert.rejects(pending,/синхронизац/i);assert.equal(end.holdings,undefined,'A response from before a hard lock may not mutate the company');
+ ready=true;const retry=cloud.refresh(true);assert.equal(calls,2);release(new Response(JSON.stringify({ok:true,clans:[{id:'clan',name:'Remote'}]})));await retry;assert.equal(cloud.isConnected(),true);assert.equal(end.holdings.directory[0].id,'clan');
+});
+test('the real Telegram host supplies a verified-startup gate, not a local-mode switch',()=>{
+ const fs=require('node:fs'),vm=require('node:vm');const h=fs.readFileSync(require.resolve('../index.html'),'utf8');
+ const start=h.indexOf('officeClanCloud=window.OfficeClanCloud?.create({'),end=h.indexOf('})||null;',start);
+ assert.ok(start>=0&&end>start);
+ let options;const c={officeClanCloud:null,window:{OfficeClanCloud:{create:o=>{options=o;return {};}}},SUPABASE_URL:'https://example.invalid',SUPABASE_KEY:'test',tg:{initData:'fixture'},playerId:'12345',state:{viewing:null},offlineIncomeReady:false,playerLoading:true,cloudReady:false,officeWalletNeedsReload:false,unverifiedSince:null,toast(){}};
+ vm.runInNewContext(h.slice(start,end+9),c);
+ assert.equal(options.getInitData(),'fixture');assert.equal(options.canRequest(),false);
+ c.cloudReady=true;c.playerLoading=false;c.offlineIncomeReady=true;assert.equal(options.canRequest(),false,'backup and cloud are not enough before income settlement completes');
+ c.window.__officePlayerReady=true;assert.equal(options.canRequest(),true);
+ for(const [key,value] of [['officeWalletNeedsReload',true],['unverifiedSince',0],['cloudReady',false],['playerLoading',true]]){const prev=c[key];c[key]=value;assert.equal(options.canRequest(),false,key);c[key]=prev;}
+ c.state.viewing={};assert.equal(options.canRequest(),false);c.state.viewing=null;c.window.__officeCloudRestorePending=true;assert.equal(options.canRequest(),false);
+ assert.equal(options.getInitData(),'fixture','signed-in user remains in cloud mode even while temporarily blocked');
+});
