@@ -17,6 +17,7 @@
   const getEnd=typeof settings.getEnd==="function"?settings.getEnd:()=>({});
   const getInitData=typeof settings.getInitData==="function"?settings.getInitData:()=>settings.initData||"";
   const getPlayerId=typeof settings.getPlayerId==="function"?settings.getPlayerId:()=>settings.playerId||"";
+  const canRequest=typeof settings.canRequest==="function"?settings.canRequest:()=>true;
   const getBalance=typeof settings.getBalance==="function"?settings.getBalance:()=>0;
   const setBalance=typeof settings.setBalance==="function"?settings.setBalance:()=>{};
   const onChange=typeof settings.onChange==="function"?settings.onChange:()=>{};
@@ -38,6 +39,7 @@
 
   async function request(action,payload={}){
    if(!isAvailable())throw new Error("Telegram authentication is not available");
+   if(!canRequest())throw new Error("Не удалось сохранить баланс. Повторите после синхронизации.");
    const startedAt=revision;
    const response=await fetch(endpoint,{signal:AbortSignal.timeout(12000),
     method:"POST",
@@ -50,6 +52,7 @@
    });
    let data={};
    try{data=await response.json();}catch(error){}
+   if(!canRequest())throw new Error("Не удалось сохранить баланс. Повторите после синхронизации.");
    if(!response.ok)throw new Error(String(data.error||("Clan service returned "+response.status)));
    if(!data||data.ok!==true)throw new Error(String(data?.error||"Invalid clan service response"));
    if(action==="overview"&&startedAt!==revision)return {ok:true};
