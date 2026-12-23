@@ -1,6 +1,6 @@
 import {ECONOMY_VERSION,MAX_SHIFT_NET,BASE_SHIFT_COST,WAITER_SHIFT_COST,GUARD_SHIFT_COST,shiftDurations,recordDevelopment} from "./economy.mjs";
-import {managementAccess,staffingAccess} from "./company.mjs?v=ultra7";
-import {GUARD_WAGE,securitySpots} from "./security.mjs?v=ultra7";
+import {managementAccess,staffingAccess} from "./company.mjs?v=ultra8";
+import {GUARD_WAGE,securitySpots} from "./security.mjs?v=ultra8";
 const MODES={
  regular:{title:"Обычная смена",visits:7,games:.65,admit:1},
  tables:{title:"Вечер столов",visits:10,games:.82,admit:0},

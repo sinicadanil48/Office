@@ -2,6 +2,8 @@
   "use strict";
 
   var textureAnisotropy = 4;
+  const cityFineDetail={value:0};
+  function setUltraDetail(active){cityFineDetail.value=active?1:0;}
   // Same Y-rotation/scale/translation as Object3D.updateMatrix(), without Euler/quaternion work for every car part.
   function writeTrafficMatrix(matrix,x,y,z,c,s,sx,sy,sz){
     return matrix.set(c*sx,0,s*sz,x, 0,sy,0,y, -s*sx,0,c*sz,z, 0,0,0,1);
@@ -121,17 +123,18 @@
     root.OfficeShaderArt?.undecorate(material);
     var previousCacheKey=material.customProgramCacheKey?material.customProgramCacheKey.bind(material):function(){return"";};
     material.onBeforeCompile=function(shader){
+      shader.uniforms.uCityFineDetail=cityFineDetail;
       shader.vertexShader=shader.vertexShader.replace("#include <common>","#include <common>\nvarying vec3 vCityWorldPosition;");
       shader.vertexShader=shader.vertexShader.replace("#include <worldpos_vertex>","#include <worldpos_vertex>\n#ifdef USE_INSTANCING\nvCityWorldPosition=(modelMatrix*instanceMatrix*vec4(transformed,1.)).xyz;\n#else\nvCityWorldPosition=(modelMatrix*vec4(transformed,1.)).xyz;\n#endif");
       shader.fragmentShader=shader.fragmentShader.replace("#include <common>",
         "#include <common>\n"+
-        "varying vec3 vCityWorldPosition;\n"+
+        "varying vec3 vCityWorldPosition;\nuniform float uCityFineDetail;\n"+
         "float cityPbrNoise(vec3 p){float a=sin(dot(p,vec3(12.9898,78.233,37.719)));"+
         "float b=sin(dot(p.yzx,vec3(39.346,11.135,83.155)));return 0.5+0.25*a+0.25*b;}\n");
       if(profileName==="asphalt"||profileName==="pavers"){
         // Continuous world-space UVs carry across segments of different lengths.
         shader.fragmentShader=shader.fragmentShader.replace("#include <map_fragment>",
-          "diffuseColor *= texture2D(map, vCityWorldPosition.xz * "+(profileName==="asphalt"?"0.22":"0.16")+");");
+          "diffuseColor *= texture2D(map, vCityWorldPosition.xz * "+(profileName==="asphalt"?"0.22":"0.16")+");"+(profileName==="asphalt"?"if(uCityFineDetail>.5){float detailFade=smoothstep(.012,.065,length(fwidth(vCityWorldPosition)));diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.073,.086,.093),detailFade*.94);}":""));
       }
       var detail="";
       if(profileName==="asphalt"){
@@ -139,7 +142,8 @@
           "float cityFine=cityPbrNoise(vCityWorldPosition*vec3(18.0,23.0,18.0));\n"+
           "float cityWear=cityPbrNoise(vCityWorldPosition*vec3(2.7,.9,2.7));\n"+
           "float cityRoadGrain=sin(vCityWorldPosition.x*31.0+cityPbrNoise(vCityWorldPosition*1.7)*4.0)*sin(vCityWorldPosition.z*27.0+vCityWorldPosition.x*.7);\n"+
-          "diffuseColor.rgb*=.972+cityCoarse*.036+cityFine*.018+cityRoadGrain*.006;\n"+
+          "float cityRoadAA=mix(1.,1.-smoothstep(.012,.065,length(fwidth(vCityWorldPosition))),uCityFineDetail);\n"+
+          "diffuseColor.rgb*=.972+cityCoarse*.036*mix(1.,.32,uCityFineDetail)+(cityFine*.018+cityRoadGrain*.006)*cityRoadAA;\n"+
           "diffuseColor.rgb*=.985+cityWear*.025;\n";
       }else if(profileName==="brick"){
         detail="float cityCoarse=cityPbrNoise(vCityWorldPosition*vec3(2.3,5.2,2.3));\n"+
@@ -162,6 +166,13 @@
           "float cityFine=cityPbrNoise(vCityWorldPosition*vec3(22.0,28.0,22.0));\n"+
           "diffuseColor.rgb*=.92+cityCoarse*.11+cityFine*.035;\n";
       }
+      // Preserve all ordinary modes exactly. Filter micro-detail against the
+      // world-space pixel footprint so distant façades never sparkle.
+      detail += "if(uCityFineDetail>.5){vec3 cityFoot=fwidth(vCityWorldPosition);float cityFilter=1.-smoothstep(.025,.16,length(cityFoot));"+
+        "float cityFilmGrain=cityPbrNoise(vCityWorldPosition*vec3(12.1,14.7,13.2));"+
+        "diffuseColor.rgb*=1.+(cityFilmGrain-.5)*.24*cityFilter;"+
+        (profileName==="brick"?"float cityJoint=1.-smoothstep(.012,.036,abs(fract(vCityWorldPosition.y*8.)-.5));diffuseColor.rgb*=1.-cityJoint*.075*cityFilter;":"")+
+        (profileName==="pavers"?"vec2 cityTile=abs(fract(vCityWorldPosition.xz*1.65)-.5);float citySeam=smoothstep(.455,.495,max(cityTile.x,cityTile.y));diffuseColor.rgb*=1.-citySeam*.12*cityFilter;":"")+"}\n";
       shader.fragmentShader=shader.fragmentShader.replace("#include <color_fragment>","#include <color_fragment>\n"+detail);
       shader.fragmentShader=shader.fragmentShader.replace("#include <roughnessmap_fragment>",
         "#include <roughnessmap_fragment>\n"+
@@ -1165,13 +1176,14 @@
         uHorizon: { value: new THREE.Color(0x7c898b) },
         uMid: { value: new THREE.Color(0x4a5d7e) },
         uZenith: { value: new THREE.Color(0x0b1220) },
-        uLower: { value: new THREE.Color(0x303b40) }
+        uLower: { value: new THREE.Color(0x303b40) },
+        uSunDisk: { value: 0 },uSunDirection:{value:new THREE.Vector3(-21,17,12).normalize()}
       },
       vertexShader:
         "varying vec3 vSkyDirection;\n" +
         "void main(){vSkyDirection=normalize(position);gl_Position=projectionMatrix*viewMatrix*vec4(position+cameraPosition,1.0);gl_Position.z=gl_Position.w;}",
       fragmentShader:
-        "uniform vec3 uHorizon;uniform vec3 uMid;uniform vec3 uZenith;uniform vec3 uLower;varying vec3 vSkyDirection;\n" +
+        "uniform vec3 uHorizon;uniform vec3 uMid;uniform vec3 uZenith;uniform vec3 uLower;uniform float uSunDisk;uniform vec3 uSunDirection;varying vec3 vSkyDirection;\n" +
         "void main(){\n" +
         " vec3 d=normalize(vSkyDirection);float h=d.y;\n" +
         " float upper=smoothstep(0.0,0.58,max(0.0,h));\n" +
@@ -1180,6 +1192,7 @@
         " float lower=smoothstep(-0.56,0.0,h);vec3 skyBelow=mix(uLower,uHorizon,lower);\n" +
         " vec3 sky=mix(skyBelow,skyAbove,step(0.0,h));\n" +
         " float glow=exp(-abs(h-0.045)*10.0);sky+=vec3(0.05,0.027,0.014)*glow;\n" +
+        " if(uSunDisk>.5){float facing=max(0.,dot(d,uSunDirection));float disc=smoothstep(.99964,.99992,facing);sky+=vec3(1.,.72,.38)*(pow(facing,26.)*.18+disc*3.1);}\n"+
         " gl_FragColor=vec4(sky,1.0);\n" +
         " #include <tonemapping_fragment>\n" +
         " #include <encodings_fragment>\n" +
@@ -2127,7 +2140,7 @@
     return group;
   }
 
-  root.OfficeCityEnvironment = {
+  root.OfficeCityEnvironment = {setUltraDetail,
     create: create,
     writeTrafficMatrix: writeTrafficMatrix,
     createBrickTexture: createBrickTexture,

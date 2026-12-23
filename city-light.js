@@ -13,6 +13,7 @@
     Object.assign(sun.shadow, { radius: 3, normalBias: .035, bias: -.00023 });
     const sky = new THREE.HemisphereLight();
     scene.add(sun, sun.target, sky);
+    root.OfficeShaderArt?.setCitySun?.(sun);
     scene.fog = new THREE.Fog(0xffe6c6, 24, 84);
     scene.background = scene.fog.color;
     renderer.shadowMap.type = THREE.PCFShadowMap;
@@ -35,19 +36,38 @@
       activeGroup=group;
       const size=root.OfficeShaderArt?.stats().mode==="ultra"?Math.min(renderer.capabilities?.maxTextureSize||2048,root.OfficeShaderArt.shadowResolution?.()??1024):resolution;
       if(sun.shadow.mapSize.x!==size){sun.shadow.map?.dispose();sun.shadow.map=null;sun.shadow.mapSize.set(size,size);}
+      const ultra=root.OfficeShaderArt?.isUltra?.()??false;
+      sun.position.set(-21,ultra?17:22,18);
+      root.OfficeCityEnvironment?.setUltraDetail?.(ultra);
+      // Increase only texture sampling sharpness, not geometry count or texture size.
+      const maxAniso=renderer.capabilities?.getMaxAnisotropy?.()||4;
+      const textures=new Set();
+      group.traverse(object=>{
+        for(const m of Array.isArray(object.material)?object.material:[object.material]){
+          const tex=m?.map;if(!tex||tex.isVideoTexture||textures.has(tex))continue;textures.add(tex);
+          if(tex.userData.cityOriginalAnisotropy===undefined)tex.userData.cityOriginalAnisotropy=tex.anisotropy;
+          const next=ultra?Math.min(maxAniso,8):tex.userData.cityOriginalAnisotropy;
+          if(tex.anisotropy!==next){tex.anisotropy=next;tex.needsUpdate=true;}
+        }
+      });
+      sun.shadow.normalBias=ultra?.055:.035;
+      sun.shadow.bias=ultra?-.00048:-.00023;
+      sun.shadow.radius=ultra?2:3;
       const base={sunColor:evening?0xb5caff:0xffdfaf,sun:evening?.68:1.84,skyColor:evening?0x889cdd:0xd7e9ff,ground:evening?0xad807c:0xf0c6a9,sky:evening?.7:.89,exposure:evening?.89:1.03};
       root.OfficeShaderArt?.setEvening(evening);
       const p=root.OfficeShaderArt?.lighting("city",base,evening)||base;
       sun.color.set(p.sunColor);sun.intensity=p.sun;
       sky.color.set(p.skyColor);sky.groundColor.set(p.ground);sky.intensity=p.sky;
       renderer.toneMappingExposure=p.exposure;
-      const ultra=root.OfficeShaderArt?.stats().mode==="ultra";
-      scene.fog.color.set(ultra?(evening?0x263953:0xd9e6ef):(evening?0x787dac:0xffe7d4));
+
+      scene.fog.near=ultra?84:24;scene.fog.far=ultra?180:84;
+      scene.fog.color.set(ultra?(evening?0x263953:0xa8c3d9):(evening?0x787dac:0xffe7d4));
       const dome = group.getObjectByName('SeamlessGradientSkyDome');
       if (dome) {
         const u = dome.material.uniforms;
         u.uHorizon.value.copy(scene.fog.color);
         u.uLower.value.copy(scene.fog.color);
+        if(u.uSunDisk){u.uSunDisk.value=ultra&&!evening?1:0;u.uSunDirection.value.copy(sun.position).sub(sun.target.position).normalize();}
         u.uMid.value.set(ultra?(evening?0x263c63:0x9ec8e3):(evening?0x435683:0x82c8eb));
         u.uZenith.value.set(ultra?(evening?0x13223d:0x5395c6):(evening?0x202849:0x4e92c5));
       }
@@ -65,6 +85,8 @@
       if(scene.onBeforeRender===beforeRender)scene.onBeforeRender=previousBeforeRender;
       activeGroup=null;
       scene.remove(sun, sun.target, sky);
+      root.OfficeShaderArt?.setCitySun?.(null);
+      root.OfficeCityEnvironment?.setUltraDetail?.(false);
       sun.shadow.dispose();
       renderer.shadowMap.type = shadowType;
       renderer.toneMappingExposure = exposure;

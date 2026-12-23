@@ -1,6 +1,6 @@
 import {ECONOMY_VERSION,MAX_SHIFT_NET,BASE_SHIFT_COST,WAITER_SHIFT_COST,GUARD_SHIFT_COST,shiftDurations,recordDevelopment} from "./economy.mjs";
-import {managementAccess,staffingAccess} from "./company.mjs?v=ultra7";
-import {GUARD_WAGE,securitySpots} from "./security.mjs?v=ultra7";
+import {managementAccess,staffingAccess} from "./company.mjs?v=ultra8";
+import {GUARD_WAGE,securitySpots} from "./security.mjs?v=ultra8";
 import {activeTraining} from "./training.mjs";
 import {isMaintainable,maintenancePenalty,wearAfterShift} from "./maintenance.mjs";
 const MODES={

@@ -1,11 +1,12 @@
+import {propertyUltra,westWindows,markPropertyCasters} from "../property-ultra.mjs?v=ultra8";
 import {hallThemeId} from "./hall-themes.mjs?v=art4";
-import {makeRenderer} from "./render.mjs?v=ultra7"
+import {makeRenderer} from "./render.mjs?v=ultra8"
 import * as T from './three.module.js'
-import {dish,mealAction,tray as breakfastTray} from "./food.mjs?v=ultra7"
-import {free} from './atelier.mjs?v=ultra7'
-import {createAtlasFigure} from './actors.mjs?v=ultra7'
-import {actorBatches} from './actor-batches.mjs?v=perf83'
-import {city,room,furniture,suitcase,service,guestAmenities,cafeAppliance,hotelFitting,hotelLobbySeat,wallDecor,tableReservationSign} from './models.mjs?v=ultra7'
+import {dish,mealAction,tray as breakfastTray} from "./food.mjs?v=ultra8"
+import {free} from './atelier.mjs?v=ultra8'
+import {createAtlasFigure} from './actors.mjs?v=ultra8'
+import {actorBatches} from './actor-batches.mjs?v=ultra8'
+import {city,room,furniture,suitcase,service,guestAmenities,cafeAppliance,hotelFitting,hotelLobbySeat,wallDecor,tableReservationSign} from './models.mjs?v=ultra8'
 import {gestures} from './gestures.mjs?v=43'
 import {spot,equipmentSpot,cafeEquipment,roomFittings,cleanPhase,hotelLobby,lobbySpot,hotelLobbyCatalog,readyPlates,decor,decorSpot,ENTRANCE_Z} from './engine.mjs?v=44'
 // Fixed local transforms need not rebuild their matrix on every Three render.
@@ -21,6 +22,7 @@ export function view(canvas,pick,shared=false,embedded=false){
  const renderer=makeRenderer(canvas)
  renderer.outputColorSpace=T.SRGBColorSpace
  const camera=new T.OrthographicCamera(-10,10,10,-10,.05,160),scene=new T.Scene(),town=embedded?new T.Group():city(shared)
+ const art=propertyUltra(T,scene,renderer,"hospitality");
  const pointer=new T.Vector3(),actors=new Map(),props=new Map(),machines=new Map(),lobbyProps=new Map(),decorProps=new Map(),ray=new T.Raycaster()
  scene.add(lockTree(town));lockLocal(scene)
  const canInstance=!renderer.software&&(renderer.capabilities?.isWebGL2||renderer.extensions?.has('ANGLE_instanced_arrays'));
@@ -49,10 +51,10 @@ export function view(canvas,pick,shared=false,embedded=false){
  }
  let artLayoutSignature="";
  function open(data,title){
-  globalThis.OfficeShaderArt.clearRoomShadow();artLayoutSignature="";
+  art.dispose();globalThis.OfficeShaderArt.clearRoomShadow();artLayoutSignature="";
   plan(null);if(hall){bodies?.clear();scene.remove(hall);free(hall);actors.clear();props.clear();machines.clear();lobbyProps.clear();decorProps.clear();hall=null}
   reset();b=data;town.visible=!data
-  if(data){label=title;empty=!b.rooms.some(Boolean);hall=room(b.h,title,hallThemeId(b));lockTree(hall,hall.userData.entrance);plateGroup=lockLocal(new T.Group());plateKey="";hall.add(plateGroup);scene.add(hall)}
+  if(data){label=title;empty=!b.rooms.some(Boolean);hall=room(b.h,title,hallThemeId(b));lockTree(hall,hall.userData.entrance);plateGroup=lockLocal(new T.Group());plateKey="";hall.add(plateGroup);scene.add(hall);art.register(hall.userData.artFloor,hall,[-6.1,-5.3,12.2,10.6],westWindows(),[],[town,()=>ghost])}
   else ox=target
  }
  function cameraSetup(){
@@ -76,7 +78,7 @@ export function view(canvas,pick,shared=false,embedded=false){
    const replacement=room(b.h,label,theme),retired=new T.Group();lockTree(replacement,replacement.userData.entrance);
    for(const node of hall.userData.staticParts)retired.add(node);
    for(const node of replacement.userData.staticParts)hall.add(node);
-   Object.assign(hall.userData,replacement.userData);free(retired);
+   Object.assign(hall.userData,replacement.userData);free(retired);art.register(hall.userData.artFloor,hall,[-6.1,-5.3,12.2,10.6],westWindows(),[],[town,()=>ghost]);
   }
   const guestsById=new Map(b.guests.map(g=>[g.id,g])),hotelSpots=b.h?b.rooms.flatMap((r,i)=>r?[spot(i)]:[]):[]
   const entrance=hall.userData.entrance
@@ -122,7 +124,7 @@ export function view(canvas,pick,shared=false,embedded=false){
     }
     return
    }
-   if(old){hall.remove(old.node);free(old.node);props.delete(i);artRootsChanged=true}
+   if(old){hall.remove(old.node);free(old.node);props.delete(i);artRootsChanged=true;art.dirty()}
    if(!r)return
    artRootsChanged=true;
    const node=new T.Group(),[x,z]=spot(i)
@@ -136,17 +138,17 @@ export function view(canvas,pick,shared=false,embedded=false){
     amenities.children.forEach((m,j)=>m.visible=!!g?.amenityDelivered&&g.requestType===j)
     bag2.scale.setScalar(.60);bag2.position.set(-.37,.16,-1.05);bag2.visible=!!(bag.visible&&g?.partner);node.add(lockTree(amenities),lockTree(bag),lockTree(bag2))
    }
-   hall.add(node);const record={node,artModel:model,r,extra,door,meals,mealKey:"",fittings,fitKey:"",amenities,bag,bag2,level:r.upgrade||0};props.set(i,record);syncMeals(record,r);syncFittings(record,r);syncBreakfast(record,r);syncReservation(record,r)
+   markPropertyCasters(node);art.dirty();hall.add(node);const record={node,artModel:model,r,extra,door,meals,mealKey:"",fittings,fitKey:"",amenities,bag,bag2,level:r.upgrade||0};props.set(i,record);syncMeals(record,r);syncFittings(record,r);syncBreakfast(record,r);syncReservation(record,r)
   })
   if(b.h)hotelLobby(b).forEach((item,i)=>{
    const old=lobbyProps.get(i);if(old?.item===item)return
    if(old){hall.remove(old.node);free(old.node);lobbyProps.delete(i)}
-   if(item){const node=hotelLobbySeat(item.t),[x,z]=lobbySpot(i);node.position.set(x,0,z);hall.add(lockTree(node));lobbyProps.set(i,{node,item})}
+   if(item){const node=hotelLobbySeat(item.t),[x,z]=lobbySpot(i);node.position.set(x,0,z);markPropertyCasters(node);art.dirty();hall.add(lockTree(node));lobbyProps.set(i,{node,item})}
   })
   if(!b.h)cafeEquipment(b).forEach((item,i)=>{
    let prior=machines.get(i);if(prior?.item===item)return
    if(prior){hall.remove(prior.node);free(prior.node);machines.delete(i)}
-   if(item){const node=cafeAppliance(item.t),[x,z]=equipmentSpot(i);node.position.set(x,0,z);hall.add(lockTree(node));machines.set(i,{item,node})}
+   if(item){const node=cafeAppliance(item.t),[x,z]=equipmentSpot(i);node.position.set(x,0,z);markPropertyCasters(node);art.dirty();hall.add(lockTree(node));machines.set(i,{item,node})}
   })
   decor(b).forEach((item,i)=>{
    const previous=decorProps.get(i);if(previous?.item===item)return
@@ -175,7 +177,7 @@ export function view(canvas,pick,shared=false,embedded=false){
    let f=actors.get(a)
    if(!f){
     const role=a.supplier?'courier':a.contractor?'repair':a.j==null?'guest':(b.h?['blackjack-dealer','maid','guard']:['bar','roulette-dealer','waiter'])[a.j]
-    const appearance=a.contractor?32+a.room:a.j==null?a.id+(a.companion?13:0):a.j+a.n;f=createAtlasFigure(T,role,appearance);actors.set(a,f);hall.add(f.group);bodies?.add(f,role,appearance)
+    const appearance=a.contractor?32+a.room:a.j==null?a.id+(a.companion?13:0):a.j+a.n;f=createAtlasFigure(T,role,appearance);actors.set(a,f);markPropertyCasters(f.group);hall.add(f.group);bodies?.add(f,role,appearance)
     f.group.scale.setScalar(.92);f.turn=a.a;f.sit=0;f.rest=0
     if(b.h&&!a.contractor&&(a.j===2||a.j==null)){
      f.bag=suitcase();f.bag.position.set(.32,0,0);f.bag.scale.setScalar(.78);f.group.add(f.bag)
@@ -223,7 +225,7 @@ export function view(canvas,pick,shared=false,embedded=false){
    const y=cityAll?2:target===28?2.45:target?4.2:1.18
    ox+=(target-ox)*.18;oy+=(y-oy)*.18;dirty=Math.abs(ox-target)+Math.abs(oy-y)>.012
   }else sync(elapsed)
-  cameraSetup();if(bodies){scene.updateMatrixWorld();bodies.flush(camera)}renderer.render(scene,camera)
+  cameraSetup();if(bodies){scene.updateMatrixWorld();bodies.flush(camera)}art.before(now,!!b);renderer.render(scene,camera)
   count++
   if(now-since>=1000){fps=Math.round(count*1000/(now-since));count=0;since=now}
   return true
@@ -261,7 +263,7 @@ export function view(canvas,pick,shared=false,embedded=false){
   for(let [i,p] of lobbyProps)if(ray.intersectObject(p.node,true).length){pick('lobby',i);return}
   for(let [i,p] of decorProps)if(ray.intersectObject(p.node,true).length){pick('decor',i);return}
  },()=>{dirty=true})
- function dispose(){if(dead)return;dead=true;globalThis.OfficeShaderArt.clearRoomShadow();try{control.dispose();bodies?.dispose();free(scene)}finally{actors.clear();props.clear();machines.clear();lobbyProps.clear();decorProps.clear();b=hall=ghost=plateGroup=null;releaseRenderer(renderer)}}
+ function dispose(){if(dead)return;dead=true;globalThis.OfficeShaderArt.clearRoomShadow();art.dispose();try{control.dispose();bodies?.dispose();free(scene)}finally{actors.clear();props.clear();machines.clear();lobbyProps.clear();decorProps.clear();b=hall=ghost=plateGroup=null;releaseRenderer(renderer)}}
  return {draw,focus,open,screen,actorScreen,reset,plan,dispose,pause:v=>{paused=v;dirty=true},fps:()=>performance.now()-last>1000?0:fps,software:renderer.software,refresh:()=>dirty=true}
 }
 // Render the same full model into each card with a single reusable context.

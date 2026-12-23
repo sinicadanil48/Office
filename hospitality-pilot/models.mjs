@@ -1,6 +1,6 @@
 import {hallThemes} from "./hall-themes.mjs?v=art4";
 import * as T from './three.module.js'
-import {batch,plaque,brass as gold,bone as white,light,ink,jade,wine,wood} from './atelier.mjs?v=ultra7'
+import {batch,plaque,brass as gold,bone as white,light,ink,jade,wine,wood} from './atelier.mjs?v=ultra8'
 const pine=0x14544f,sky=0x82cfd4,clay=0xc56343,blue=0x244363,sand=0xf2c486,walnut=0x884933,sea=0x48aba0
 function plant(p,x,z,y=0,r=1){
  p.drum(x,y+.26*r,z,.24*r,.52*r,clay,.31*r)
@@ -103,7 +103,7 @@ export function suitcase(){
  return p.make('bag')
 }
 export function room(h,title,theme=0){
- const group=new T.Group(),p=batch(T),{box:B,bevel:V,drum:D,oval:O,beam:M,arc:A}=p;
+ const group=new T.Group(); let p=batch(T),{box:B,bevel:V,drum:D,oval:O,beam:M,arc:A}=p;
  const palette=hallThemes[h?"hotel":"cafe"][theme]??hallThemes[h?"hotel":"cafe"][0],trim=palette.trim;
  const shell=h?[0xebdfce,0xe0e5e6,0xc0ad9a][theme]:[0xe7d5b9,0xf0e9dd,0xb0a09c][theme];
  const panel=h?[0x526c65,0x697b87,0x53263f][theme]:palette.wall;
@@ -144,6 +144,11 @@ export function room(h,title,theme=0){
   for(const z of [-5.15,5.15])B(0,.005,z,12.08,.009,.08,oak);
   for(const x of [-5.94,5.94])B(x,.005,0,.08,.009,10.34,oak);
  }
+ // The actual tiled/wood floor is one distinct batch, so the reflected view
+ // can hide only this receiver instead of deleting the real wall geometry.
+ const actualFloor=p.make('property-floor');globalThis.OfficeShaderArt.undecorate(actualFloor.material);
+ globalThis.OfficeShaderArt.decorate(actualFloor.material,'propertyFloor');group.add(actualFloor);group.userData.artFloor=actualFloor;
+ p=batch(T);({box:B,bevel:V,drum:D,oval:O,beam:M,arc:A}=p);
  // Two tall cutaway walls, low foreground edges; all architectural details
  // stay within walls or the existing fixed reception footprint.
  B(0,1.62,-5.32,12.2,3.24,.21,shell);B(-6.02,1.62,0,.18,3.24,10.74,shell);

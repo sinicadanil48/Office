@@ -1,4 +1,4 @@
-import {drinkName} from "./bar-menu.mjs?v=ultra7";
+import {drinkName} from "./bar-menu.mjs?v=ultra8";
 // Display state from the real hall actors, never from synthetic staffing counts.
 // This module is read-only and does not create an additional animation loop.
 const roles=Object.freeze({
