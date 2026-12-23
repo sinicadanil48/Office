@@ -1,3 +1,4 @@
+import {pendingCount,atlasPendingVisuals,afterPaint} from "../property-pending-visuals.mjs?v=ultra8-feedback1";
 import {actionQueue,atlasKeys,atlasTarget} from "../property-action-queue.mjs?v=1";
 import {ukrainian} from "./atlas-locale.mjs?v=fastqueue1";
 import {paintAtlasGuide} from "./guide.mjs?v=ultra8";
@@ -14,7 +15,7 @@ import {GUARD_PRICE,securitySpots} from "./security.mjs?v=ultra8";
 import {shiftView,shiftEvents,shiftModes,liveShift,shiftAdvice,choiceForecast,shiftJournalTotals,activeStaff,standardProgress,atlasStandards} from "./shifts.mjs?v=ultra8";
 import * as T from "./three.module.js";
 import {bounds,catalog,cardLabel,entranceTiles,openEntrances,fits,floor,hand,service,slotNames,stakes,isCustomStake} from "./rules.mjs?v=ultra8";
-import {casinoRoom} from "./room.mjs?v=ultra8";
+import {casinoRoom} from "./room.mjs?v=ultra8-feedback1";
 import {suggest,placementImpact} from "./planner.mjs?v=ultra8";
 import {planCrew} from "./plan-crew.mjs?v=ultra8";
 import {visitorAccess,managementAccess} from "./company.mjs?v=ultra8";
@@ -64,9 +65,11 @@ function developmentCard(parent,compact=false){
  }else create(card,"p","Все категории и дополнительные места открыты. Развивай рабочий зал и получи стандарт качества.");
 }
 let exiting=false,uiStamp=0;
+const deferredPanel=afterPaint(()=>{if(!hostDisposed)render()});
 const atlasQueue=actionQueue(runAtlas,{change:()=>updateQueueIndicator()});
 function updateQueueIndicator(){
- const el=q('#atlasPending');if(el){const n=atlasQueue.entries().length;el.hidden=!n;el.textContent=n?'↻ '+n:'';}
+ const entries=atlasQueue.entries(),el=q('#atlasPending');if(el){const n=pendingCount(entries);el.hidden=!n;el.textContent=n?'↻ '+n:'';}
+ renderer?.pendingVisuals(atlasPendingVisuals(entries,s.casino.layout));
 }
 function repaintCurrent(){
  if(hostDisposed)return;const offset=panel.scrollTop;render();panel.scrollTop=offset;
@@ -92,7 +95,7 @@ async function runAtlas(item){
    else if(r.reason==='unavailable')status.textContent=msg.unavailable;
    if(!hostDisposed)repaintCurrent();return r;
   }
-  item.confirmed=true;s=r.state;status.textContent="";
+  item.confirmed=true;s=r.state;updateQueueIndicator();status.textContent="";
   // If the player changed tabs or started a new placement, refresh the
   // current context only; no stale callbacks may navigate or clear a draft.
   if(uiStamp!==item.context.stamp&&!hostDisposed)repaintCurrent();
@@ -110,14 +113,14 @@ const object=()=>s.casino.layout.find(o=>o.id===selected);
 const labels={slot:"Автомат",roulette:"Рулетка",blackjack:"Блэкджек",poker:"Покер",bar:"Бар",seat:"Диван",desk:"Стойка"};
 function itemAt(x,y){return s.casino.layout.find(o=>{const {w,h}=bounds(o);return x>=o.x&&x<o.x+w&&y>=o.y&&y<o.y+h;});}
 function pick(id){
- if(draft)return;
+ if(draft||atlasQueue.blocked(["object:"+id]))return;
  const o=s.casino.layout.find(o=>o.id===id);
  if(!o)return;
  guestId=null;objectFromOverview=false;
  selected=id;view=view==="build"||["seat","desk"].includes(o.type)?"furniture":o.type==="bar"?"service":"game";if(view==="service")serviceSection="bar";render();
 }
 function row(name,tag="div",parent=panel){return create(parent,tag,"",name);}
-function setView(next){objectFromOverview=false;if(renderer&&draft)showGrid=false;guestId=null;view=next;draft=null;showEntrance=false;status.textContent="";render();}
+function setView(next,defer=false){objectFromOverview=false;if(renderer&&draft)showGrid=false;guestId=null;view=next;draft=null;showEntrance=false;status.textContent="";if(defer){uiStamp++;panel.setAttribute("aria-busy","true");renderer?.preview(null,false);deferredPanel.schedule();}else render();}
 function gridRender(){
  const guide=showEntrance&&view==="build"&&!draft&&!!accessProblem(currentAccess(s.casino.layout));
  grid.hidden=!guide&&!showGrid&&!!renderer&&(!draft||!!host);
@@ -125,6 +128,7 @@ function gridRender(){
  if(grid.hidden)return;
  grid.replaceChildren();
  const hiddenItem=draft?.kind==="move"?draft.id:null;
+ const waiting=atlasPendingVisuals(atlasQueue.entries(),s.casino.layout);
  const piece=draft&&draft.x!==null&&{...draft,id:draft.id??s.casino.serial+1};
  const test=piece&&validDraft();
  for(let y=0;y<floor.h;y++)for(let x=0;x<floor.w;x++){
@@ -145,6 +149,8 @@ function gridRender(){
    if(chosen)e.textContent=["↓","→","↑","←"][piece.turn];
   }
   if(chosen)e.classList.add("chosen");
+  const pendingCell=waiting.find(o=>{const b=bounds(o);return x>=o.x&&x<o.x+b.w&&y>=o.y&&y<o.y+b.h;});
+  if(pendingCell){e.classList.add(pendingCell.kind==="sell"?"pending-sale":"pending-placement");if(!e.textContent)e.textContent="↻";}
   if(item&&item.id!==hiddenItem)e.dataset.type=item.type;
   if(draft&&label){
    const description=preview?(test?"Можно поставить":"Занято или нет прохода"):item&&item.id!==hiddenItem?labels[item.type]:"";
@@ -370,9 +376,10 @@ function construction(){
   btn(c,draft.kind==="move"?"Подтвердить перенос":!gate(draft.type).allowed?gate(draft.type).reason:!canAfford(item.cost)?shortage(item.cost)+" на покупку":freePurchases()?"Поставить бесплатно":"Поставить за "+dollars(item.cost),async()=>{
    if(!validDraft())return;
    const submitted={...draft},placed=submitted.kind==="build",task=submitAtlas(submitted);if(!task.accepted)return;
+   if(document.activeElement?.closest?.(".controls"))document.activeElement.disabled=true;
    // Clear the local placement controls immediately, reserve cells in the
    // queue, and let the next catalog selection work while the server responds.
-   selected=null;setView("build");
+   selected=null;setView("build",true);
    const result=await task.promise;if(result.ok&&!hostDisposed){status.textContent=(placed?"Установлено · ":"Перенесено · ")+item.title;}
 
   },{primary:true,disabled:!valid||(draft.kind==="build"&&!canBuy(draft.type,item.cost))});
@@ -544,7 +551,7 @@ function sale(){
  const item=object();if(!item)return construction();
  create(panel,"h2","Убрать "+catalog[item.type].title.toLowerCase()+"?");
  create(panel,"p",item.paid?"Вернётся "+dollars(resaleValue(item))+".":item.testGranted?"Предмет получен бесплатно в тестовом режиме. Возврата денег нет.":"Это стартовый предмет. Возврата денег за него нет.");
- const c=row("controls");btn(c,"Подтвердить продажу",async()=>{const task=submitAtlas({kind:"sell",id:item.id});if(!task.accepted)return;selected=null;setView("build");await task.promise;},{primary:true,disabled:atlasQueue.blocked(["object:"+item.id])});
+ const c=row("controls");btn(c,"Подтвердить продажу",async()=>{const task=submitAtlas({kind:"sell",id:item.id});if(!task.accepted)return;if(document.activeElement?.closest?.(".controls"))document.activeElement.disabled=true;selected=null;setView("build",true);await task.promise;},{primary:true,disabled:atlasQueue.blocked(["object:"+item.id])});
  btn(c,"Отмена",()=>setView("furniture"));
 }
 const decisionHelp={
@@ -1155,7 +1162,7 @@ function guide(){
  },dollars);
 }
 function render(){
- uiStamp++;
+ deferredPanel.clear();panel.removeAttribute("aria-busy");uiStamp++;
  if(practice&&(view!=="game"||object()?.id!==practice.id||!isInside))stopPractice();
  renderBalance();showStationIncome();
  q("#interior").hidden=!isInside;if(!host)q("#entry").hidden=isInside;q("#back").hidden=!isInside;
@@ -1250,6 +1257,6 @@ const timer=setInterval(()=>{
  updateGuests();
 },500);
 if(host){
- host.dispose=()=>{if(hostDisposed)return;hostDisposed=true;atlasQueue.cancelWaiting();stopPractice();clearInterval(timer);clearTimeout(noticeTimer);noticeObserver.disconnect();sheetObserver.disconnect();canvas.removeEventListener("webglcontextlost",onContextLost);const r=liveRoom();renderer=null;planActors=null;r?.dispose(true);};
+ host.dispose=()=>{if(hostDisposed)return;hostDisposed=true;deferredPanel.clear();atlasQueue.cancelWaiting();stopPractice();clearInterval(timer);clearTimeout(noticeTimer);noticeObserver.disconnect();sheetObserver.disconnect();canvas.removeEventListener("webglcontextlost",onContextLost);const r=liveRoom();renderer=null;planActors=null;r?.dispose(true);};
  enter();q("#back").focus({preventScroll:true});
 }else render();

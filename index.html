@@ -4651,13 +4651,33 @@ function projectEmotion(object){
  const x=Math.round((emotionPoint.x+1)*threeWidth/2),y=Math.round((1-emotionPoint.y)*threeHeight/2)-14;
  return {x,y,visible:x>15&&x<threeWidth-15&&y>65&&y<threeHeight-80&&Math.abs(emotionPoint.z)<1};
 }
-function finishPlacement(object){
- // Rebuild immediately so the animation owns the newly committed mesh.
- rebuildThreeScene();
- officeReconcileNavigationOnLayoutChange();
- if(officeSettings?.reduceMotion||matchMedia("(prefers-reduced-motion: reduce)").matches)return;
- const root=threeFurnitureGroup.children.find(g=>g.visible&&g.userData.object===object);
- officeEffects.animate(root);
+// Local game state and the wallet have already committed. Let the updated HUD
+// and construction feedback paint before expensive mesh/navigation rebuilding.
+// A floor/context change supersedes this visual-only task, never the saved action.
+var officeLayoutCommit=null;
+function clearOfficeLayoutCommit(){
+ const task=officeLayoutCommit;if(!task)return null;officeLayoutCommit=null;
+ if(task.frame)cancelAnimationFrame(task.frame);clearTimeout(task.timer);return task;
+}
+function flushOfficeLayoutCommit(){
+ const task=clearOfficeLayoutCommit();if(!task)return;
+ if(task.floor!==activeFloorId||task.layout!==currentLayout()||state.viewing)return;
+ if(document.hidden||towerOverviewActive||!floorPageActive){threeSceneSignature="";return;}
+ rebuildThreeScene();officeReconcileNavigationOnLayoutChange();
+ if(!officeSettings?.reduceMotion&&!matchMedia("(prefers-reduced-motion: reduce)").matches)
+  for(const object of task.objects)if(task.layout.includes(object)){
+   const root=threeFurnitureGroup.children.find(g=>g.visible&&g.userData.object===object);officeEffects.animate(root);
+  }
+ requestThreeRender();
+}
+function finishPlacement(object=null){
+ const layout=currentLayout();
+ if(officeLayoutCommit&&(officeLayoutCommit.floor!==activeFloorId||officeLayoutCommit.layout!==layout))clearOfficeLayoutCommit();
+ if(officeLayoutCommit){if(object)officeLayoutCommit.objects.add(object);return;}
+ stopThreeRenderLoop();
+ const task=officeLayoutCommit={floor:activeFloorId,layout,objects:new Set(object?[object]:[]),frame:0,timer:0};
+ task.frame=requestAnimationFrame(()=>{if(officeLayoutCommit===task)task.frame=requestAnimationFrame(()=>{if(officeLayoutCommit===task)flushOfficeLayoutCommit();});});
+ task.timer=setTimeout(()=>{if(officeLayoutCommit===task)flushOfficeLayoutCommit();},80);
 }
 function animateSale(object){
  const root=threeFurnitureGroup?.children.find(g=>g.visible&&g.userData.object===object);
@@ -6226,6 +6246,7 @@ function agencyStaffUpdate(agent,dt,time){
  if(agencyStaffClearSegment(agent,agent.holder.position.x,agent.holder.position.z,nx,nz)){officeFaceAcceptedStep(agent.holder,nx,nz);agent.holder.position.x=nx;agent.holder.position.z=nz;agent.character.userData.state="walk";}
 }
 function rebuildThreeScene(){
+ if(officeLayoutCommit)clearOfficeLayoutCommit();
  for(const c of officeStationBreakActors.values())c.dispose();
  officeStationBreakActors.clear();
  officeShadowSnapshot=null;
@@ -6461,6 +6482,7 @@ function officePerfInit(){
 }
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",officePerfInit,{once:true});else officePerfInit();
 function startThreeRenderLoop(){
+ if(typeof officeLayoutCommit!=="undefined"&&officeLayoutCommit)return;
  if(typeof offlineIncomeReady!=="undefined"&&!offlineIncomeReady||document.body.classList.contains("office-intro-playing"))return;
  if(window.__officeAtlasSceneOpen?.()||investigationPanel?.isInterior()||window.__officeGrowth3DActive||threeRenderLoopEnabled||threeContextLost||document.hidden||(!floorPageActive&&!towerOverviewActive)||document.body.classList.contains("tower-battle-open"))return;
  threeRenderLoopEnabled=true;
@@ -8081,7 +8103,7 @@ const officeAtlas=(()=>{
    requestAnimationFrame(()=>requestAnimationFrame(()=>{
     if(!valid())return;
     if(!ready()||!atlasAccountReady()){close();return;}
-    current.src=pilot?"./atlas-pilot/index.html?v=ultra8-locale1":"./atlas/index.html?v=ultra8-locale1";dialog.append(current);
+    current.src=pilot?"./atlas-pilot/index.html?v=ultra8-feedback1":"./atlas/index.html?v=ultra8-feedback1";dialog.append(current);
     loadTimer=setTimeout(fail,25000);
    }));
    return true;
@@ -8251,7 +8273,7 @@ const officeHospitality=(()=>{
    token="owner-hospitality-"+crypto.randomUUID();const hs={...history.state,ownerHospitalityToken:token,ownerHospitalityClosed:false};
    if(history.state?.ownerHospitalityToken)history.replaceState(hs,"");else history.pushState(hs,"");
    d.showModal();stopThreeRenderLoop();back.focus({preventScroll:true});
-   requestAnimationFrame(()=>requestAnimationFrame(()=>{if(!valid())return;f.src="./hospitality-pilot/index.html?place="+k+"&v=ultra8-locale1#inside";d.append(f);loadTimer=setTimeout(()=>{if(valid()&&!helper){loading.classList.add("failed");message.textContent="Не удалось подключиться. Вернись в город и попробуй снова.";d.removeAttribute("aria-busy")}},18000)}));
+   requestAnimationFrame(()=>requestAnimationFrame(()=>{if(!valid())return;f.src="./hospitality-pilot/index.html?place="+k+"&v=ultra8-feedback1#inside";d.append(f);loadTimer=setTimeout(()=>{if(valid()&&!helper){loading.classList.add("failed");message.textContent="Не удалось подключиться. Вернись в город и попробуй снова.";d.removeAttribute("aria-busy")}},18000)}));
    return true;
   }catch(err){console.warn("Owner property entry not confirmed",err);if(dialog)void close();toast("Не удалось открыть недвижимость");return false}
   finally{opening=false}
@@ -8277,7 +8299,7 @@ function warmAtlasEntry(){
    atlasEntryWarmed=true;
    // Prefetch is advisory and does not instantiate the modules. Essential large
    // assets only; smaller dependency requests start together in the child.
-   for(const asset of ["atlas/index.html?v=ultra8-locale1","atlas/three.module.js","atlas/casino.mjs?v=ultra8","atlas/casino.css","atlas/atlas-uk.mjs","atlas/company.mjs?v=ultra8"]){
+   for(const asset of ["atlas/index.html?v=ultra8-feedback1","atlas/three.module.js","atlas/casino.mjs?v=ultra8-feedback1","atlas/casino.css?v=ultra8-feedback1","atlas/atlas-uk.mjs","atlas/company.mjs?v=ultra8"]){
     const link=document.createElement("link");link.rel="prefetch";link.href="./"+asset;document.head.append(link);
    }
   };
@@ -9320,23 +9342,26 @@ function renderShop3DPreview(el,type,level=1){
   return true;
  }catch(e){console.warn("3D shop preview failed",type,e);return false;}
 }
+let furniturePreviewFrame=0,furniturePreviewVersion=0;
 function renderAllFurniturePreviews(){
- try{
-  for(const item of document.querySelectorAll("#shop.open .item[data-type]:not(.category-hidden)")){
-   const type=item.dataset.type;
-   let el=item.querySelector("canvas.sprite-preview");
-   if(!el){
-    const icon=item.querySelector(".decor-emoji");if(!icon)continue;
-    el=document.createElement("canvas");el.className="sprite-preview";
-    el.dataset.sprite=type;el.setAttribute("aria-hidden","true");icon.replaceWith(el);
-   }
-   if(!renderShop3DPreview(el,type,Number(el.dataset.level)||1))renderFurniturePreview(el,type,56,1);
-  }
-  for(const el of document.querySelectorAll("#upgradeCard canvas.sprite-preview[data-preview-type]")){
-   const type=el.dataset.previewType,level=Number(el.dataset.level)||1;
-   if(!renderShop3DPreview(el,type,level))renderFurniturePreview(el,type,64,level);
-  }
- }finally{releaseShopPreviewRenderer();}
+ const ticket=++furniturePreviewVersion;if(furniturePreviewFrame)cancelAnimationFrame(furniturePreviewFrame);furniturePreviewFrame=0;
+ const jobs=[];
+ for(const item of document.querySelectorAll("#shop.open .item[data-type]:not(.category-hidden)")){
+  const type=item.dataset.type;let el=item.querySelector("canvas.sprite-preview");
+  if(!el){const icon=item.querySelector(".decor-emoji");if(!icon)continue;el=document.createElement("canvas");el.className="sprite-preview";el.dataset.sprite=type;el.setAttribute("aria-hidden","true");icon.replaceWith(el);}
+  jobs.push({el,type,level:Number(el.dataset.level)||1,size:56});
+ }
+ for(const el of document.querySelectorAll("#upgradeCard.show canvas.sprite-preview[data-preview-type]"))jobs.push({el,type:el.dataset.previewType,level:Number(el.dataset.level)||1,size:64});
+ const visible=job=>job.el.isConnected&&!!job.el.closest("#shop.open .item:not(.category-hidden),#upgradeCard.show");
+ function paint(job){if(!visible(job))return;if(!renderShop3DPreview(job.el,job.type,job.level))renderFurniturePreview(job.el,job.type,job.size,job.level);}
+ // Reuse cached thumbnails immediately, then render the uncached cards one
+ // at a time after the panel has visibly opened.
+ for(let i=jobs.length-1;i>=0;i--){const j=jobs[i],key=[j.type,j.level,activeFloorId===0,CORPORATE_TOWER_STYLE.cyan].join(":");if(shopPreviewCache.has(key)){paint(j);jobs.splice(i,1);}}
+ function next(){furniturePreviewFrame=0;if(ticket!==furniturePreviewVersion)return;const job=jobs.shift();if(job&&!document.hidden)paint(job);
+  if(jobs.length&&!document.hidden)furniturePreviewFrame=requestAnimationFrame(next);else releaseShopPreviewRenderer();
+ }
+ if(jobs.length&&!document.hidden)furniturePreviewFrame=requestAnimationFrame(()=>{if(ticket===furniturePreviewVersion)furniturePreviewFrame=requestAnimationFrame(next);});
+ else releaseShopPreviewRenderer();
 }
 function synergyCells(o){
  if(!o)return[];const a=[];for(const [dx,dy] of [[.5,0],[-.5,0],[0,.5],[0,-.5]]){const x=o.x+dx,y=o.y+dy;if(x>=0&&y>=0&&x<currentGridSize()&&y<currentGridSize())a.push({x,y});}return a;
@@ -9714,7 +9739,7 @@ function sellOfficeObject(o){
  officeReconcileNavigationOnLayoutChange();animateSale(o);companyRecordReceipt(refund,false);
  save();updateUI();$("upgradeCard").classList.remove("show");draw();
  officeAudio?.play("cash");spawnFloatingReward?.(o.x+.5,o.y+.5,"+"+money(refund),"gold");
- toast("Объект продан · возвращено "+money(refund));
+ toast("Объект продан · возвращено "+money(refund));finishPlacement();
 }
 function showPaintingActions(painting,confirmSale=false){
  if(state.viewing||!state.layout.includes(painting))return;
@@ -9735,6 +9760,7 @@ function showPaintingActions(painting,confirmSale=false){
  }
 }
 function handleRoomTap(e){
+ if(officeLayoutCommit)flushOfficeLayoutCommit();
  if(state.viewing){
   const guestObject=pickEntityAtPointer(e);
   if(guestObject){
@@ -10543,6 +10569,7 @@ function beginBuildPreview(type){if(type==="entrance_door"&&state.entranceDoorSi
  $("buildPreviewBar").classList.add("show");$("floorActions").style.display="none";updateBuildPreviewVisual();draw();
 }
 function beginMovePreview(index){
+ if(officeLayoutCommit)flushOfficeLayoutCommit();
  const o=state.layout[index];if(!o||state.viewing)return;
  if(wallHasMountedPainting(o)){warnMountedPainting();return;}
  const activeController=threeOfficeControllers.get(o);if(activeController)activeController.forceDock();
