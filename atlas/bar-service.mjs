@@ -60,7 +60,15 @@ export function makeBarService(bars,totals={served:0,walked:0,assisted:0}){
    mixing:all.filter(t=>t.state==="mix").length,drinking:all.filter(t=>t.state==="sip").length,
    served:totals.served,walked:totals.walked,assisted:totals.assisted,helpReady:helpers.size};
  }
- return {enqueue,release,tick,helper,snapshot,station,divert(){totals.walked++;},assignment:id=>assignments.get(id)??null,
+ // Routing uses the current counter wait, not a financial forecast. Public
+ // bars use their existing fixed preparation timings (pilot uses drink-specific).
+ function delay(id){
+  const q=queues.get(id);if(!q||q.length>=MAX_QUEUE)return Infinity;
+  const t=q[0];if(!t||t.state==="sip"||t.state==="done")return 0;
+  for(const bar of helpers.values())if(bar===id)return 0;
+  return t.state==="wait"?2.45:Math.max(0,(t.server==="counter:"+id?2.45:1.75)-t.spent);
+ }
+ return {delay,enqueue,release,tick,helper,snapshot,station,divert(){totals.walked++;},assignment:id=>assignments.get(id)??null,
   hasSpace:id=>(queues.get(id)?.length??MAX_QUEUE)<MAX_QUEUE,
   demand:id=>queues.get(id)?.some(t=>t.state==="wait"||t.state==="mix"&&t.server==="counter:"+id)??false,
   serving:id=>assignments.get("counter:"+id)??null};

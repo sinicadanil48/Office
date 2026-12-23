@@ -140,10 +140,10 @@ test("thermal hall module cache closure has only one URL for each changed depend
  const refs=[];
  const re=/["'](\.{1,2}\/[^"'\s?]+\.(?:mjs|js|html))(?:\?v=([\w.-]+))?["']/g;
  for(const f of modules){const source=fs.readFileSync(f,"utf8");for(const m of source.matchAll(re))refs.push({from:f,to:path.resolve(path.dirname(f),m[1]),version:m[2]});}
- const thermal=new Set(refs.filter(r=>r.version==="thermal82").map(r=>r.to));A.ok(thermal.size>=40);
- for(const r of refs)if(thermal.has(r.to))A.equal(r.version,"thermal82",r.from+" -> "+r.to);
+ const thermal=new Map();for(const r of refs)if(r.version==="thermal82"||r.version==="barfix1"){if(thermal.has(r.to))A.equal(r.version,thermal.get(r.to));else thermal.set(r.to,r.version);}A.ok(thermal.size>=40);
+ for(const r of refs)if(thermal.has(r.to))A.equal(r.version,thermal.get(r.to),r.from+" -> "+r.to);
  const html=fs.readFileSync(path.join(root,"index.html"),"utf8");
  A.match(html,/office-shader-art\.js\?v=thermal82/);
- for(const d of ["atlas","atlas-pilot","hospitality-pilot"])A.match(html,new RegExp(d+"/index\\.html.{0,50}v=thermal82"));
+ A.match(html,/atlas\/index\.html\?v=barfix1/);for(const d of ["atlas-pilot","hospitality-pilot"])A.match(html,new RegExp(d+"/index\\.html.{0,50}v=thermal82"));
  A.match(html,/if\(globalThis\.OfficeShaderArt&&!OfficeShaderArt\.frameInterval\)OfficeShaderArt\.setMode\?\.\("balanced",false\)/);
 });
