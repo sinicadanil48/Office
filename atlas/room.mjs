@@ -1,11 +1,11 @@
 import {hallObservation} from "./hall-observation.mjs?v=54";
 import {staffRoster} from "./staff-view.mjs";
-import {bounds,floor} from "./rules.mjs?v=thermal82";
+import {bounds,floor} from "./rules.mjs?v=barfix1";
 import {plaque,furniture,free} from "./atelier.mjs?v=thermal82";
-import {depth,street,gallery} from "./palace.mjs?v=thermal82";
+import {depth,street,gallery} from "./palace.mjs?v=barfix1";
 import {describeGuest} from "./guest-view.mjs";
-import {populate,createAtlasFigure} from "./company.mjs?v=thermal82";
-import {technicianPose,technicianRoute} from "./repair-job.mjs?v=thermal82";
+import {populate,createAtlasFigure} from "./company.mjs?v=barfix1";
+import {technicianPose,technicianRoute} from "./repair-job.mjs?v=barfix1";
 
 // Bake fixed room geometry once. Keep world updates enabled for moving ancestors
 // (doors, placed props, and actor rigs still animate and raycast normally).

@@ -1,16 +1,16 @@
-import {createAtlasPathfinder} from "./pathfinder.mjs?v=thermal82";
+import {createAtlasPathfinder} from "./pathfinder.mjs?v=barfix1";
 import {matchPokerCohort} from "./poker-cohort.mjs?v=51";
 import {attachEmotion} from "./guest-emotions.mjs";
 import {pokerTable} from "./poker.mjs";
-import {barFrontTiles,makeBarService,serviceMood} from "./bar-service.mjs";
+import {barFrontTiles,makeBarService,serviceMood} from "./bar-service.mjs?v=barfix1";
 import {drinkType,drinkModel,drinkTray,drinkTool,selectDrink,sipTime} from "./bar-menu.mjs?v=thermal82";
 import {isVisitStation,visitPlan} from "./visitors.mjs";
 import {guestOutcome,newGuestMood,settleGuestMood} from "./mood.mjs";
-import {attachSecurity,securitySpots} from "./security.mjs?v=thermal82";
+import {attachSecurity,securitySpots} from "./security.mjs?v=barfix1";
 import {scenicRound,scenicBeat,easeUnit} from "./spectacle.mjs";
-import {floor,bounds,openEntrances} from "./rules.mjs?v=thermal82";
+import {floor,bounds,openEntrances} from "./rules.mjs?v=barfix1";
 import {batch,free,brass,bone,light,coal,ink,jade,aqua,wine,rose,fixtureSeats} from "./atelier.mjs?v=thermal82";
-import {depth} from "./palace.mjs?v=thermal82";
+import {depth} from "./palace.mjs?v=barfix1";
 
 const dx=[0,1,0,-1],dz=[1,0,-1,0],key=(x,y)=>x+y*floor.w;
 const cell=i=>[i%floor.w,Math.floor(i/floor.w)];
@@ -927,8 +927,9 @@ export function populate(T,parent,layout,team,flow=null,effects={}){
      barPath=barOps.hasSpace(target.id)?toFront(from,target):[];
      // At departure compare expected wait with extra walking. Never
      // switch queues mid-route just because a drink has been served.
-     const cost=(p,o)=>p.length?p.length+barOps.delay(o.id)*2:Infinity;
-     if(!barPath.length||!preferredBar&&barStocks.length>1&&barOps.delay(target.id)>0&&stops[section]?.type!=="bar"&&barPath.length>2)for(const other of barStocks){
+     const waitAt=o=>typeof barOps.delay==="function"?barOps.delay(o.id):barOps.hasSpace(o.id)?0:Infinity;
+     const cost=(p,o)=>p.length?p.length+waitAt(o)*2:Infinity;
+     if(!barPath.length||!preferredBar&&barStocks.length>1&&waitAt(target)>0&&stops[section]?.type!=="bar"&&barPath.length>2)for(const other of barStocks){
       if(other===target||!barOps.hasSpace(other.id))continue;
       const alt=toFront(from,other);
       if(!alt.length||cost(alt,other)>=cost(barPath,target))continue;
