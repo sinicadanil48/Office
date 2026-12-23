@@ -41,13 +41,12 @@
    root.dispatchEvent?.(new Event("office:v9-budget"));
   }
  }
- function v9Stats(){return {v9,pressure,busy:busy(),shadowUpdates,mirrorUpdates};}
+ function v9Stats(){return {v9,pressure,busy:busy(),shadowUpdates,mirrorUpdates,sunOcclusion:shaftUniforms.uShaftShadowReady.value===1};}
  function shadowChanged(){mirrorEpoch++;shadowUpdates++;}
  const publicV8=root.document?.documentElement?.dataset?.officeGraphics==="ultra8";
- // Production mobile stays on the confirmed stable ordinary renderer until
- // the owner approves the corrected original V9 on their physical phone.
- // The verified owner can select the complete, uncut V9 renderer.
- let mode=publicV8&&!(v9&&mobileDevice)?"ultra":automatic(device()),failed=false,evening=false,cinemaFailed=false;
+ // Full V9 is public after the world-transform fix was confirmed on iPhone.
+ // The verified owner retains the quality switch and adaptive budgets.
+ let mode=publicV8?"ultra":automatic(device()),failed=false,evening=false,cinemaFailed=false;
  const normalMode=()=>automatic(device());
  if(publicV8){
   // The host chooses only after verified owner authentication, or safe GPU
@@ -67,39 +66,75 @@
  // registered by Office; no guessing a floor from screen-space color.
  const uMirror={value:null},uMirrorReady={value:0},uMirrorMatrix={value:new Float32Array([1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1])};
  const uSunMap={value:null},uSunReady={value:0},uSunBounds={value:new Float32Array([0,0,1,1])};
+ const shaftUniforms={uShaftShadowMap:{value:null},uShaftShadowProjection:{value:new Float32Array([1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1])},uShaftShadowReady:{value:0},uShaftShadowBias:{value:0}};
+ // Three's PCF/PCFSoft shadow targets contain packed RGBA depth. Reuse
+ // the directional light already drawn for furniture/actors; one depth tap
+ // per lit ray fragment, no shadow render, CPU readback or raycast.
+ const shaftOcclusionGLSL=`
+ uniform sampler2D uShaftShadowMap;
+ uniform mat4 uShaftShadowProjection;
+ uniform float uShaftShadowReady,uShaftShadowBias;
+ float officeSunVisibility(vec3 world){
+  if(uShaftShadowReady<.5)return 1.;
+  vec4 q=uShaftShadowProjection*vec4(world,1.);
+  vec3 p=q.xyz/q.w;
+  if(any(lessThanEqual(p,vec3(0.)))||any(greaterThanEqual(p,vec3(1.))))return 1.;
+  vec4 depthSample=texture2D(uShaftShadowMap,p.xy);
+  float depth=dot(depthSample,vec4(1./16777216.,1./65536.,1./256.,1.)*(255./256.));
+  return step(p.z+uShaftShadowBias,depth);
+ }
+ `;
+ const shaftVertex=`varying vec2 vBeam;varying vec3 vShaftWorld;void main(){vBeam=uv;vShaftWorld=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`;
+ function clearShaftShadow(){shaftUniforms.uShaftShadowReady.value=0;shaftUniforms.uShaftShadowMap.value=null;}
+ function updateShaftShadow(rec,renderer){
+  const sun=rec.sun,shadow=sun?.shadow;
+  if(!v9||rec!==officeFloor||!officeFloorActive||evening||!isUltra()||!sun?.castShadow||!renderer.shadowMap?.enabled||renderer.shadowMap.type===rec.T.VSMShadowMap||!shadow?.map?.texture||!shadow.matrix){clearShaftShadow();return;}
+  shaftUniforms.uShaftShadowMap.value=shadow.map.texture;
+  shaftUniforms.uShaftShadowProjection.value=shadow.matrix;
+  shaftUniforms.uShaftShadowBias.value=Math.min(-.00035,shadow.bias||0);
+  shaftUniforms.uShaftShadowReady.value=1;
+ }
+ function bindShaftFloor(rec){
+  if(!v9)return;
+  shaftUniforms.uShaftShadowProjection.value=new rec.T.Matrix4();
+  const prior=rec.floor.onBeforeRender;
+  const hook=function(renderer,...args){prior?.call(this,renderer,...args);updateShaftShadow(rec,renderer);};
+  rec.floor.onBeforeRender=hook;
+  rec.restoreFloor=()=>{if(rec.floor.onBeforeRender===hook)rec.floor.onBeforeRender=prior;};
+ }
  let officeFloor=null,officeFloorActive=false;
  // The actual city sun owns this reference; no additional light or shadow render.
  let citySun=null;const uCityArt={value:0};
  function setCitySun(light){citySun=light||null;uCityArt.value=citySun?1:0;}
  function resetMirror(){uMirrorReady.value=0;uMirror.value=null;}
  function releaseWindowMask(){uSunReady.value=0;uSunMap.value?.dispose?.();uSunMap.value=null;}
- function registerOfficeFloor(T,floor,group,windows,size,origin,exclusions=[]){
+ function registerOfficeFloor(T,floor,group,windows,size,origin,exclusions=[],sun=null){
   clearOfficeFloor();
   if(!T||!floor||!group||!Number.isFinite(size)||size<=0)return false;
   const valid=(windows||[]).filter(w=>["x","z"].includes(w.axis)&&[w.center,w.width,w.bottom,w.height].every(Number.isFinite)&&w.width>.05&&w.height>.05);
-  const rec={T,floor,group,windows:valid,size,origin:Number(origin)||0,exclusions,beam:null};
-  officeFloor=rec;uMirrorMatrix.value=new T.Matrix4();uSunBounds.value.set([rec.origin,rec.origin,size,size]);
+  const rec={T,floor,group,windows:valid,size,origin:Number(origin)||0,exclusions,sun,beam:null};
+  officeFloor=rec;bindShaftFloor(rec);uMirrorMatrix.value=new T.Matrix4();uSunBounds.value.set([rec.origin,rec.origin,size,size]);
   syncFloorArt();return true;
  }
  // Property halls use their true rectangular room bounds and a separate floor mesh.
  // Preserve the approved square penthouse path byte-for-byte below.
  function registerPropertyFloor(T,floor,group,options={}){
   clearOfficeFloor();
-  const {bounds,windows=[],lamps=[],exclusions=[]}=options;
+  const {bounds,windows=[],lamps=[],exclusions=[],sun=null}=options;
   if(!T||!floor||!group||!Array.isArray(bounds)||bounds.length!==4||!bounds.every(Number.isFinite)||bounds[2]<=0||bounds[3]<=0)return false;
-  officeFloor={T,floor,group,property:true,bounds,windows,lamps,exclusions,beam:null,floorY:Number(options.floorY)||0};
-  uMirrorMatrix.value=new T.Matrix4();uSunBounds.value.set(bounds);
+  officeFloor={T,floor,group,property:true,bounds,windows,lamps,exclusions,sun,beam:null,floorY:Number(options.floorY)||0};
+  bindShaftFloor(officeFloor);uMirrorMatrix.value=new T.Matrix4();uSunBounds.value.set(bounds);
   syncFloorArt();return true;
  }
  // Projected sheets, one draw per room. Keep the bright core inside
  // the penumbra and fade both long edges without a full-screen light pass.
- const shaft9=`varying vec2 vBeam;
+ const shaft9=shaftOcclusionGLSL+`varying vec2 vBeam;varying vec3 vShaftWorld;
  void main(){
   float s=vBeam.x,t=vBeam.y;
   float edge=smoothstep(.0,.26+t*.15,min(s,1.-s));
   float core=1.-smoothstep(.07,.49,abs(s-.47));
   float light=edge*(.64+.36*core)*(1.-smoothstep(.025,.99,t));
-  gl_FragColor=vec4(mix(vec3(1.,.90,.69),vec3(1.,.67,.32),lamp9),light*gain9);
+  gl_FragColor=vec4(mix(vec3(1.,.90,.69),vec3(1.,.67,.32),lamp9),light*gain9*officeSunVisibility(vShaftWorld));
  }`;
  function preparePropertyFloor(rec){
   const {T,group,bounds,windows,lamps}=rec,[x0,z0,w,d]=bounds;
@@ -116,9 +151,9 @@
   for(const a of lamps){const l=[a.x,a.y,a.z-.16],r=[a.x+.16,a.y,a.z+.16],q1=[a.tx-.44,rec.floorY+.012,a.tz-.56],q2=[a.tx+.44,rec.floorY+.012,a.tz+.56];beam(l,r,q1,q2);}
   if(positions.length){const geo=new T.BufferGeometry();geo.setAttribute("position",new T.Float32BufferAttribute(positions,3));geo.setAttribute("uv",new T.Float32BufferAttribute(uvs,2));
    const mat=new T.ShaderMaterial({transparent:true,depthWrite:false,depthTest:true,side:T.DoubleSide,blending:T.AdditiveBlending,toneMapped:false,
-    uniforms:{uLamp:{value:lamps.length?1:0}},vertexShader:`varying vec2 vBeam;void main(){vBeam=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+    uniforms:{uLamp:{value:lamps.length?1:0},...shaftUniforms},vertexShader:shaftVertex,
     fragmentShader:v9?"uniform float uLamp; const float gain9=.154;\n#define lamp9 uLamp\n"+shaft9:`uniform float uLamp;varying vec2 vBeam;void main(){float edge=smoothstep(0.,.20,vBeam.x)*smoothstep(0.,.20,1.-vBeam.x);float fade=pow(max(0.,1.-vBeam.y),.82);gl_FragColor=vec4(mix(vec3(1.,.90,.69),vec3(1.,.65,.23),uLamp),edge*fade*mix(.145,.065,uLamp));}`});
-   const mesh=new T.Mesh(geo,mat);mesh.name=lamps.length?"PropertyUltraSconceShafts":"PropertyUltraWindowShafts";mesh.renderOrder=5;mesh.raycast=()=>{};mesh.visible=false;group.add(mesh);rec.beam=mesh;}
+   const mesh=new T.Mesh(geo,mat);mesh.name=lamps.length?"PropertyUltraSconceShafts":"PropertyUltraWindowShafts";mesh.renderOrder=5;mesh.raycast=()=>{};mesh.visible=false;mesh.onBeforeRender=r=>updateShaftShadow(rec,r);group.add(mesh);rec.beam=mesh;}
   try{const c=root.document?.createElement("canvas");if(!c)return;c.width=c.height=192;const ctx=c.getContext("2d");if(!ctx)return;
    const uv=a=>[(a[0]-x0)*192/w,(a[2]-z0)*192/d];ctx.fillStyle="#fff";
    for(const a of windows){const q=[[a.x,a.y0,a.z0],[a.x,a.y0,a.z1],[a.x,a.y1,a.z1],[a.x,a.y1,a.z0]].map(p=>uv(ray(p)));ctx.beginPath();ctx.moveTo(...q[0]);for(let k=1;k<q.length;k++)ctx.lineTo(...q[k]);ctx.closePath();ctx.fill();}
@@ -146,9 +181,9 @@
   if(positions.length){
    const geo=new T.BufferGeometry();geo.setAttribute("position",new T.Float32BufferAttribute(positions,3));geo.setAttribute("uv",new T.Float32BufferAttribute(uvs,2));
    const mat=new T.ShaderMaterial({transparent:true,depthWrite:false,depthTest:true,side:T.DoubleSide,blending:T.AdditiveBlending,toneMapped:false,
-    vertexShader:`varying vec2 vBeam;void main(){vBeam=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+    uniforms:shaftUniforms,vertexShader:shaftVertex,
     fragmentShader:v9?"const float gain9=.305,lamp9=.0;"+shaft9:`varying vec2 vBeam;void main(){float edge=smoothstep(0.,.16,vBeam.x)*smoothstep(0.,.16,1.-vBeam.x);float fade=pow(max(0.,1.-vBeam.y),.72);gl_FragColor=vec4(1.,.88,.63,edge*fade*.19);}`});
-   const beam=new T.Mesh(geo,mat);beam.name="OfficeUltraWindowShafts";beam.renderOrder=5;beam.raycast=()=>{};beam.castShadow=false;beam.receiveShadow=false;beam.visible=false;group.add(beam);rec.beam=beam;
+   const beam=new T.Mesh(geo,mat);beam.name="OfficeUltraWindowShafts";beam.renderOrder=5;beam.raycast=()=>{};beam.castShadow=false;beam.receiveShadow=false;beam.visible=false;beam.onBeforeRender=r=>updateShaftShadow(rec,r);group.add(beam);rec.beam=beam;
   }
   // Rasterize the actual window geometry projected toward y=0 once per
   // floor rebuild. Unoccluded mask is modulated by Three shadowed irradiance.
@@ -171,6 +206,7 @@
   if(enabled)prepareOfficeFloor(officeFloor);
   if(officeFloor?.beam)officeFloor.beam.visible=enabled&&!evening;
   uSunReady.value=enabled&&!evening&&uSunMap.value?1:0;
+  if(!enabled||evening)clearShaftShadow();
   if(!enabled){
    resetMirror();
    if(!isUltra()&&officeFloor?.prepared){
@@ -182,7 +218,7 @@
  function setOfficeFloorActive(active){if(officeFloorActive===!!active)return;officeFloorActive=!!active;syncFloorArt();}
  function clearOfficeFloor(){
   const beam=officeFloor?.beam;if(beam){beam.visible=false;beam.removeFromParent?.();beam.geometry?.dispose();beam.material?.dispose();}
-  officeFloor=null;officeFloorActive=false;releaseWindowMask();resetMirror();
+  officeFloor?.restoreFloor?.();clearShaftShadow();officeFloor=null;officeFloorActive=false;releaseWindowMask();resetMirror();
  }
  const uShadowMap={value:null},uHasShadow={value:0};
  let shadowKey="",shadowResources=null,shadowInput=null;
@@ -611,7 +647,7 @@
     bounced*=mix(vec3(.72,.83,.98),vec3(1.05,1.02,.98),smoothstep(-5.8,4.,-position.x+position.z*.24));
     bounced+=vec3(.28,.49,.72)*fres*polish*.46;
    `).replace("texture2D(uOfficeMirror,uv)","satinSample(uv)")
-    .replace("texture2D(uOfficeSunMap,fuv).a","aperture(fuv)")
+    .replace("texture2D(uOfficeSunMap,fuv).a","aperture(fuv)*officeSunVisibility(position+vec3(0.,.025,0.))")
     .replace("?.20:.13","?.16:.11").replace("?.54:1.04","?.64:1.48");
   }
   const glass=profile==="glass"||profile==="facade";
@@ -634,7 +670,7 @@
     if(uOfficeSunReady>.5&&plane>.65){
      vec2 local=(vOfficeArtWorld.xz-uOfficeSunBounds.xy)/uOfficeSunBounds.zw;
      float reach=1.-smoothstep(.0,.51,min(local.x,local.y));
-     float patchLight=aperture(clamp(local,vec2(0.),vec2(1.)));
+     float patchLight=aperture(clamp(local,vec2(0.),vec2(1.)))*officeSunVisibility(vOfficeArtWorld+vec3(0.,.025,0.));
      float fade=smoothstep(.0,.14,min(local.x,local.y));
      vec3 diffusePool=mix(vec3(.62,.73,.88),vec3(1.19,1.03,.81),patchLight);
      outgoingLight*=diffusePool*(.79+.14*reach+.08*fade);
@@ -651,7 +687,7 @@
     outgoingLight+=sun*pow(bank,2.)*(.13+.51*glaze);
    `:"";
   return base.replace("vec4 mirror=texture2D(uOfficeMirror,uv);","vec4 mirror=satinSample(uv);")
-   .replace("(.18+.21*pow","(.11+.16*pow").replace("mask*.62","mask*.18")
+   .replace("(.18+.21*pow","(.11+.16*pow").replace("mask*.62","mask*.18").replace("texture2D(uOfficeSunMap,uv).a;","texture2D(uOfficeSunMap,uv).a*officeSunVisibility(vOfficeArtWorld+vec3(0.,.025,0.));")
    .replace("}else if(uOfficeArtQuality>0.0){",surface+"}else if(uOfficeArtQuality>0.0){");
  }
  function decorate(material,profile){
@@ -665,12 +701,14 @@
    if(!shader.vertexShader.includes("#include <project_vertex>")||!shader.fragmentShader.includes("#include <output_fragment>"))return;
    shader.uniforms.uOfficeArtQuality=uQuality;shader.uniforms.uCityArt=uCityArt;shader.uniforms.uOfficeArtEvening=uEvening;shader.uniforms.uOfficeArtTheme=uTheme;shader.uniforms.uOfficeArtRoom=uRoom;shader.uniforms.uOfficeArtContacts=uContacts;shader.uniforms.uOfficeArtShadowMap=uShadowMap;shader.uniforms.uOfficeArtHasShadow=uHasShadow;shader.uniforms.uOfficeMirror=uMirror;shader.uniforms.uOfficeMirrorReady=uMirrorReady;shader.uniforms.uOfficeMirrorMatrix=uMirrorMatrix;shader.uniforms.uOfficeSunMap=uSunMap;shader.uniforms.uOfficeSunReady=uSunReady;shader.uniforms.uOfficeSunBounds=uSunBounds;
    shader.vertexShader="varying vec3 vOfficeArtWorld;\n"+shader.vertexShader.replace("#include <project_vertex>",worldVertex+"\n#include <project_vertex>");
-   shader.fragmentShader=common+(v9&&["floor","floorBaked","propertyFloor"].includes(profile)?satin:"")+shader.fragmentShader.replace("#include <output_fragment>",v9Material(profile)+"\n#include <output_fragment>");
+   const solarFloor=v9&&["floor","floorBaked","propertyFloor"].includes(profile);
+   if(solarFloor)Object.assign(shader.uniforms,shaftUniforms);
+   shader.fragmentShader=common+(solarFloor?satin+shaftOcclusionGLSL:"")+shader.fragmentShader.replace("#include <output_fragment>",v9Material(profile)+"\n#include <output_fragment>");
   }
   function dispose(){material.removeEventListener?.("dispose",dispose);tracked.delete(material);}
   tracked.set(material,{before,priorKey,priorExtensions,dispose,profile});
   material.onBeforeCompile=hook;
-  material.customProgramCacheKey=()=>cache+"|office-art-v7|"+profile;
+  material.customProgramCacheKey=()=>cache+(v9&&["floor","floorBaked","propertyFloor"].includes(profile)?"|office-art-v9-occlusion|":"|office-art-v7|")+profile;
   material.addEventListener?.("dispose",dispose);
   return material;
  }

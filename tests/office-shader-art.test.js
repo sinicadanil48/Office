@@ -144,10 +144,36 @@ test("thermal hall module cache closure has only one URL for each changed depend
  const refs=[];
  const re=/["'](\.{1,2}\/[^"'\s?]+\.(?:mjs|js|html))(?:\?v=([\w.-]+))?["']/g;
  for(const f of modules){const source=fs.readFileSync(f,"utf8");for(const m of source.matchAll(re))refs.push({from:f,to:path.resolve(path.dirname(f),m[1]),version:m[2]});}
- const thermal=new Map();for(const r of refs)if(["thermal82","barfix1","perf83","ultra7","property8","8","ultra8","ultra8-v9-matrix1"].includes(r.version)){if(thermal.has(r.to))A.equal(r.version,thermal.get(r.to));else thermal.set(r.to,r.version);}A.ok(thermal.size>=40);
+ const thermal=new Map();for(const r of refs)if(["thermal82","barfix1","perf83","ultra7","property8","8","ultra8","ultra8-v9-occlusion1"].includes(r.version)){if(thermal.has(r.to))A.equal(r.version,thermal.get(r.to));else thermal.set(r.to,r.version);}A.ok(thermal.size>=40);
  for(const r of refs)if(thermal.has(r.to))A.equal(r.version,thermal.get(r.to),r.from+" -> "+r.to);
  const html=fs.readFileSync(path.join(root,"index.html"),"utf8");
  A.match(html,/office-shader-art\.js\?v=ultra8/);
  A.match(html,/atlas\/index\.html\?v=ultra8/);A.match(html,/atlas-pilot\/index\.html.{0,50}v=ultra8/);A.match(html,/hospitality-pilot\/index\.html.{0,50}v=ultra8/);
  A.match(html,/if\(globalThis\.OfficeShaderArt&&!OfficeShaderArt\.frameInterval\)OfficeShaderArt\.setMode\?\.\("balanced",false\)/);
+});
+
+test("V9 window shafts and floor patches reuse live directional packed-depth map, with night/VSM/atlas fallback",()=>{
+ const a=fresh({documentElement:{dataset:{officeGraphics:"ultra8",officeShaderVersion:"9"}}});
+ const floor=new THREE.Mesh(new THREE.BoxGeometry(8,.2,8),new THREE.MeshStandardMaterial()),group=new THREE.Group(),sun=new THREE.DirectionalLight();
+ let originalCalls=0;const prior=()=>originalCalls++;floor.onBeforeRender=prior;
+ const renderer={shadowMap:{enabled:true,type:THREE.PCFSoftShadowMap}};
+ a.decorate(floor.material,"floor");const shader=sample(floor.material);
+ const windows=[{axis:"z",center:2,width:1.6,bottom:.4,height:1.8}];
+ sun.castShadow=true;a.registerOfficeFloor(THREE,floor,group,windows,8,0,[],sun);a.setOfficeFloorActive(true);
+ const shaft=group.getObjectByName("OfficeUltraWindowShafts");A.ok(shaft.visible);
+ const u=shaft.material.uniforms;
+ A.equal(shader.uniforms.uShaftShadowMap,u.uShaftShadowMap);
+ floor.onBeforeRender(renderer);A.equal(u.uShaftShadowReady.value,0);
+ sun.shadow.map=new THREE.WebGLRenderTarget(32,32);floor.onBeforeRender(renderer);
+ A.equal(originalCalls,2);A.equal(u.uShaftShadowReady.value,1);A.equal(u.uShaftShadowMap.value,sun.shadow.map.texture);A.equal(u.uShaftShadowProjection.value,sun.shadow.matrix);
+ A.match(shaft.material.vertexShader,/modelMatrix\*vec4\(position,1\.\)/);
+ A.match(shaft.material.fragmentShader,/light\*gain9\*officeSunVisibility/);
+ A.match(shader.fragmentShader,/officeSunVisibility\(vOfficeArtWorld\+vec3/);
+ renderer.shadowMap.type=THREE.VSMShadowMap;shaft.onBeforeRender(renderer);A.equal(u.uShaftShadowReady.value,0);
+ renderer.shadowMap.type=THREE.PCFSoftShadowMap;shaft.onBeforeRender(renderer);A.equal(u.uShaftShadowReady.value,1);
+ a.setEvening(true);A.equal(shaft.visible,false);A.equal(u.uShaftShadowReady.value,0);
+ a.clearOfficeFloor();A.equal(floor.onBeforeRender,prior);A.equal(u.uShaftShadowMap.value,null);A.ok(!group.getObjectByName("OfficeUltraWindowShafts"));
+ a.setEvening(false);a.registerPropertyFloor(THREE,floor,group,{bounds:[-4,-4,8,8],lamps:[{x:-3,y:2,z:0,tx:-1,tz:0}],sun:null});a.setOfficeFloorActive(true);
+ const lamp=group.getObjectByName("PropertyUltraSconceShafts");A.ok(lamp.visible);lamp.onBeforeRender(renderer);A.equal(u.uShaftShadowReady.value,0);
+ a.clearOfficeFloor();sun.shadow.map.dispose();
 });
