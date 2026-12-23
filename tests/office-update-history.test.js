@@ -1,5 +1,5 @@
 const {test}=require("node:test"),A=require("node:assert/strict"),fs=require("fs"),vm=require("vm"),path=require("path");
-const read=p=>fs.readFileSync(path.join(__dirname,"..",p),"utf8"),source=read("office-update-history.js"),main=read("index.html"),css=read("office-update-history.css");
+const original=p=>path.join(__dirname,"..",p),read=p=>fs.readFileSync(original(p),"utf8"),source=read("office-update-history.js"),main=read("index.html"),css=read("office-update-history.css");
 const begin=main.indexOf("window.setTimeout?.(()=>window.OfficeUpdateHistory?.install({"),end=main.indexOf("window.setTimeout?.(()=>window.OfficeAtlasReleaseNotice?.install({",begin);
 A.ok(begin>=0&&end>begin);const adapter=main.slice(begin,end);
 function fixture({language="ru",storage=new Map(),signed=true,failShow=false,failStorage=false}={}){
@@ -27,7 +27,7 @@ test("visible main menu button opens a data-driven real-art feed, clears only ve
  const f=fixture();A.equal(f.btn.hidden,false);A.equal(f.badge.textContent,"5");A.deepEqual([...f.storage],[]);
  A.equal(f.click(),true);A.ok(f.shown);A.equal(f.shown.lang,"ru");A.equal(f.badge.hidden,true);
  const text=flatten(f.shown);for(const t of ["Что нового","Кафе и отель: новый интерьер","Казино «Атлас»","Плавнее и удобнее","22.12.2026","23.12.2026","Битва небоскрёбов: новая арена","Ultra V8: новая графика","ПОСЛЕДНЕЕ"])A.ok(text.includes(t),t);
- const images=f.nodes.filter(n=>n.tagName==="img");A.equal(images.length,6);for(const image of images){A.ok(fs.existsSync(path.join(__dirname,"..",new URL(image.src).pathname)));A.ok(image.alt);}
+ const images=f.nodes.filter(n=>n.tagName==="img");A.equal(images.length,6);for(const image of images){A.ok(fs.existsSync(original(new URL(image.src).pathname)));A.ok(image.alt);}
  A.equal(JSON.parse(f.storage.get("office_release_history_v1:123")).length,5);
  const route=f.nodes.find(n=>n.className==="update-history-cta"&&n.textContent.includes("Атлас"));route.onclick();A.equal(f.shown,null);A.deepEqual(f.logs,["city","casino"]);A.equal(f.doc.activeElement,f.btn);
 });
@@ -77,7 +77,17 @@ test("V8 is newest, uses real image and localized release copy in all three lang
   const f=fixture({language:lang});A.ok(f.click());const d=f.shown,first=f.nodes.find(n=>n.className==="update-history-card office");A.ok(first);
   const caption=first.children[2].children[0].textContent,Aexpected=lang==="ru"?"Ultra V8: новая графика":lang==="uk"?"Ultra V8: нова графіка":"Ultra V8: new graphics";A.equal(caption,Aexpected);
   const art=first.children[1].children[0];A.ok(art.src.endsWith("/assets/update-ultra-v8-20261223.webp"));A.ok(art.alt);
-  const asset=fs.readFileSync(path.join(__dirname,"../assets/update-ultra-v8-20261223.webp"));A.equal(asset.subarray(0,4).toString(),"RIFF");A.equal(asset.subarray(8,12).toString(),"WEBP");A.ok(asset.length<200000);
-  if(lang==="en-US"){A.equal(d.lang,"en");A.match(flatten(d),/Ultra V8 is now enabled by default for all players/);A.match(flatten(d),/Skyscraper battles: new arena/);A.match(flatten(d),/Atlas casino/);A.doesNotMatch(flatten(d),/\p{Script=Cyrillic}/u);}
+  const asset=fs.readFileSync(original("assets/update-ultra-v8-20261223.webp"));A.equal(asset.subarray(0,4).toString(),"RIFF");A.equal(asset.subarray(8,12).toString(),"WEBP");A.ok(asset.length<200000);
+  if(lang==="en-US"){A.equal(d.lang,"en");A.match(flatten(d),/Ultra V8 is now enabled by default for all players/);A.match(flatten(d),/Skyscraper battles: new arena/);A.match(flatten(d),/Atlas casino/);A.doesNotMatch(flatten(d).replace("Русский","").replace("Українська",""),/\p{Script=Cyrillic}/u);}
+ }
+});
+
+test("All 3 localized channel links and player chat are visible, with Telegram and ordinary browser behavior",()=>{
+ const expected=["https://t.me/chatofficegame","https://t.me/chatofficegame_ru","https://t.me/chatofficegame_ua","https://t.me/chatgameoffice"];
+ for(const [language,label] of [["ru","Официальные каналы"],["uk","Офіційні канали"],["en","Official channels"]]){
+  const f=fixture({language});A.equal(f.click(),true);A.match(flatten(f.shown),new RegExp(label));
+  const links=f.nodes.filter(n=>n.tagName==="a");A.deepEqual(links.map(n=>n.href),expected);A.doesNotMatch(links.map(n=>n.textContent).join(" "),/[\u{1F1E6}-\u{1F1FF}]/u);
+  for(const a of links){A.equal(a.rel,"noopener noreferrer");A.equal(a.target,"_blank");let prevented=false;a.onclick({preventDefault(){prevented=true}});A.equal(prevented,false);}
+  const calls=[];f.c.Telegram={WebApp:{openTelegramLink:u=>calls.push(u)}};for(const a of links){let prevented=false;a.onclick({preventDefault(){prevented=true}});A.equal(prevented,true);}A.deepEqual(calls,expected);
  }
 });

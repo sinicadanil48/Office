@@ -25,10 +25,15 @@
    uk:{title:"Плавніше й зручніше",tag:"ІГРОВИЙ ПРОЦЕС",lines:["Оптимізовано 3D-сцени нерухомості й оновлення інтерфейсу.","Швидкі дії відкриваються окремою кнопкою. Виправлено роботу працівників і взаємодію із зоною відпочинку."]},
    en:{title:"Smoother and easier",tag:"GAMEPLAY",lines:["Optimized property 3D scenes and interface updates.","Quick actions now have a dedicated button. Improved employee behaviour and interaction with the lounge."]}}
  ].sort((a,b)=>b.date.localeCompare(a.date)||b.order-a.order);
+ const channels=[
+  ["EN · English","https://t.me/chatofficegame"],
+  ["RU · Русский","https://t.me/chatofficegame_ru"],
+  ["UA · Українська","https://t.me/chatofficegame_ua"]
+ ];
  const copy={
-  ru:{label:"Обновления",title:"Что нового",subtitle:"История развития твоего города",latest:"ПОСЛЕДНЕЕ",close:"Закрыть",unread:n=>n+" непрочитанных обновлений",properties:"Открыть недвижимость",casino:"Открыть Атлас"},
-  uk:{label:"Оновлення",title:"Що нового",subtitle:"Історія розвитку твого міста",latest:"ОСТАННЄ",close:"Закрити",unread:n=>n+" непрочитаних оновлень",properties:"Відкрити нерухомість",casino:"Відкрити Атлас"},
-  en:{label:"Updates",title:"What’s new",subtitle:"The history of your growing city",latest:"LATEST",close:"Close",unread:n=>n+" unread updates",properties:"Open properties",casino:"Open Atlas"}
+  ru:{community:"Официальные каналы",chat:"💬 Чат игроков",label:"Обновления",title:"Что нового",subtitle:"История развития твоего города",latest:"ПОСЛЕДНЕЕ",close:"Закрыть",unread:n=>n+" непрочитанных обновлений",properties:"Открыть недвижимость",casino:"Открыть Атлас"},
+  uk:{community:"Офіційні канали",chat:"💬 Чат гравців",label:"Оновлення",title:"Що нового",subtitle:"Історія розвитку твого міста",latest:"ОСТАННЄ",close:"Закрити",unread:n=>n+" непрочитаних оновлень",properties:"Відкрити нерухомість",casino:"Відкрити Атлас"},
+  en:{community:"Official channels",chat:"💬 Players’ chat",label:"Updates",title:"What’s new",subtitle:"The history of your growing city",latest:"LATEST",close:"Close",unread:n=>n+" unread updates",properties:"Open properties",casino:"Open Atlas"}
  };
  function install({button,account,locale,isIdle,openProperty}){
   const btn=button();if(!btn)return null;
@@ -76,6 +81,13 @@
    const lead=el(header,"div");el(lead,"p",t.label,"update-history-kicker");el(lead,"h2",t.title).id="officeUpdateHistoryTitle";el(lead,"p",t.subtitle,"update-history-subtitle");
    const x=el(header,"button","×","update-history-close");x.type="button";x.setAttribute("aria-label",t.close);x.onclick=close;
    const list=el(sheet,"section","","update-history-feed");
+   const community=el(list,"section","","update-history-community");
+   el(community,"h3",t.community);
+   const links=el(community,"div","","update-history-community-links");
+   for(const [name,url] of [...channels,[t.chat,"https://t.me/chatgameoffice"]]){
+    const link=el(links,"a",name);link.href=url;link.target="_blank";link.rel="noopener noreferrer";
+    link.onclick=e=>{const app=window.Telegram?.WebApp;if(app?.openTelegramLink){try{app.openTelegramLink(url);e.preventDefault();}catch{}}};
+   }
    for(const [index,r] of releases.entries()){
     const data=r[l],card=el(list,"article","","update-history-card "+r.theme);
     const meta=el(card,"div","","update-history-meta");
