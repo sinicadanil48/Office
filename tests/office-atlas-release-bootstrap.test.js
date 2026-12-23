@@ -9,7 +9,7 @@ function boot({seen=true,pending=false,force=false,hasGate=true,needsDoor=false}
  localStorage:{getItem:key=>key==="office_intro_pending"&&pending?"1":null},hasSeen:()=>seen,
  location:{href:"https://example.test/office/"+(force?"?intro=1":"")},history:{replaceState(){}},URL,
  requestAnimationFrame:cb=>cb(),openIntro:()=>{opened++;window.__officeIntroCompleted=false;},gate,getProgress:()=>({hasOfficeFloor:true,activeFloorId:1,hasDoor:!needsDoor})};
- vm.createContext(context);const helperStart=source.indexOf("let officeLocalReadFailed="),helperEnd=source.indexOf("let devUnlocked=",helperStart);assert.ok(helperStart>=0&&helperEnd>helperStart);vm.runInContext(source.slice(helperStart,helperEnd)+source.slice(start,end+4),context);window.__officeIntroInit();
+ vm.createContext(context);vm.runInContext(source.slice(start,end+4),context);window.__officeIntroInit();
  return {completed:window.__officeIntroCompleted,opened,gateShown,gate,tutorialChecks};
 }
 test("a returning player is intro-complete, so the Atlas release notice is not permanently gated",()=>{
