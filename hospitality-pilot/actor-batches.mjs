@@ -7,7 +7,7 @@ const sameBuffer=(a,b)=>a.length===b.length&&a.every((v,i)=>v===b[i]);
 export function actorBatches(T,scene){
  const group=new T.Group(),batches=new Map(),entries=new Map(),frustum=new T.Frustum(),viewProjection=new T.Matrix4();
  group.name='instanced-actor-bodies';group.matrixAutoUpdate=false;scene.add(group);
- function matches(a,b){return sameBuffer(a.attributes.position.array,b.attributes.position.array)&&sameBuffer(a.attributes.color.array,b.attributes.color.array)}
+ function matches(a,b){return sameBuffer(a.attributes.position.array,b.attributes.position.array)&&sameBuffer(a.attributes.color.array,b.attributes.color.array)&&(!a.index&&!b.index||!!a.index&&!!b.index&&sameBuffer(a.index.array,b.index.array))}
  function add(figure,role,id){
   const list=[];
   figure.group.traverse(m=>{

@@ -1,11 +1,11 @@
 import {hallThemeId} from "./hall-themes.mjs?v=art4";
 import {makeRenderer} from "./render.mjs?v=thermal82"
 import * as T from './three.module.js'
-import {dish,mealAction,tray as breakfastTray} from "./food.mjs?v=thermal82"
-import {free} from './atelier.mjs?v=thermal82'
-import {createAtlasFigure} from './actors.mjs?v=thermal82'
-import {actorBatches} from './actor-batches.mjs?v=1'
-import {city,room,furniture,suitcase,service,guestAmenities,cafeAppliance,hotelFitting,hotelLobbySeat,wallDecor,tableReservationSign} from './models.mjs?v=thermal82'
+import {dish,mealAction,tray as breakfastTray} from "./food.mjs?v=perf83"
+import {free} from './atelier.mjs?v=perf83'
+import {createAtlasFigure} from './actors.mjs?v=perf83'
+import {actorBatches} from './actor-batches.mjs?v=perf83'
+import {city,room,furniture,suitcase,service,guestAmenities,cafeAppliance,hotelFitting,hotelLobbySeat,wallDecor,tableReservationSign} from './models.mjs?v=perf83'
 import {gestures} from './gestures.mjs?v=43'
 import {spot,equipmentSpot,cafeEquipment,roomFittings,cleanPhase,hotelLobby,lobbySpot,hotelLobbyCatalog,readyPlates,decor,decorSpot,ENTRANCE_Z} from './engine.mjs?v=44'
 // Fixed local transforms need not rebuild their matrix on every Three render.
@@ -26,11 +26,11 @@ export function view(canvas,pick,shared=false,embedded=false){
  const canInstance=!renderer.software&&(renderer.capabilities?.isWebGL2||renderer.extensions?.has('ANGLE_instanced_arrays'));
  const bodies=canInstance?actorBatches(T,scene):null;if(bodies){scene.matrixWorldAutoUpdate=false;ray.layers.enable(1)}
  let cameraW=0,cameraH=0,cameraZoom=0,cameraTx=0,cameraTy=0,cameraX=NaN,cameraY=NaN,cameraSpan=NaN
- let hall,b,empty,label,plateGroup,plateKey="",previewAt,previewType,ghost,ox=0,oy=0,oz=0,target=0,cityAll=false,wide=0,high=0,paused=false,dirty=true,dead=false
+ let hall,b,empty,label,plateGroup,plateKey="",previewAt,previewType,ghost,ox=0,oy=0,oz=0,target=0,cityAll=false,wide=0,high=0,ratio=0,paused=false,dirty=true,dead=false
  function resize(){
-  let w=canvas.clientWidth,h=canvas.clientHeight
-  if(w!==wide||h!==high){
-   wide=w;high=h;renderer.setPixelRatio(globalThis.OfficeShaderArt.pixelRatio(Math.min(devicePixelRatio,1.75)));renderer.setSize(w,h,false);dirty=true
+  const w=canvas.clientWidth,h=canvas.clientHeight,nextRatio=globalThis.OfficeShaderArt.pixelRatio(Math.min(devicePixelRatio||1,1.75));
+  if(w>0&&h>0&&(w!==wide||h!==high||nextRatio!==ratio)){
+   wide=w;high=h;ratio=nextRatio;renderer.setPixelRatio(ratio);renderer.setSize(w,h,false);dirty=true
   }
  }
  function focus(id){
@@ -215,6 +215,7 @@ export function view(canvas,pick,shared=false,embedded=false){
  let last=0,count=0,since=0,fps=0
  function draw(now){
   if(dead||document.hidden||now-last<(globalThis.OfficeShaderArt.frameInterval?.(renderer.software?55:31)??(renderer.software?55:31))-.5)return
+  if(!canvas.clientWidth||!canvas.clientHeight)return
   resize()
   if(!wide||!high||!dirty&&(!b||paused||!b.rooms.some(Boolean)&&!b.guests.length))return
   let elapsed=Math.min(.12,Math.max(.016,(now-last)/1000));last=now;dirty=false
