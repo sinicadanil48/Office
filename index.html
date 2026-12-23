@@ -4852,7 +4852,7 @@ class OfficeCharacterController{
    const service=type==="coffee"?(this.getCoffeeMachineGroup?.()??this.getNeedMachineGroup?.(type)):this.getNeedMachineGroup?.(type);
    if(!service)continue;
    if(type==="coffee"?this.queueForCoffee(service):this.beginNeed(type)){
-    this.needStep=(types.indexOf(type)+1)%3;
+    // The rotation advances only when the employee actually consumes the service.
     this.needsTimer=90+Math.random()*40;
     if(this.stationHome)this.persistStationState();else this.object.employeeNeedStep=this.needStep;
     return true;
@@ -4902,6 +4902,7 @@ class OfficeCharacterController{
   }
   if(this.phase==="drinking"||this.phase==="needPause"){
    if(this.timer>0)return;
+   entry.completed=true;this.needStep=(["coffee","watercooler","foodmachine"].indexOf(type)+1)%3;
    if(coffee){
     this.energy=Math.min(100,this.energy+OfficeRest.coffeeEnergy);
     if(this.stationHome)this.persistStationState();
@@ -4909,7 +4910,7 @@ class OfficeCharacterController{
    }else if(type==="foodmachine")this.hunger=Math.min(100,this.hunger+62);
    else this.thirst=Math.min(100,this.thirst+72);
    if(this.stationHome)this.persistStationState();
-   else this.object.employeeSim={...(this.object.employeeSim||{}),energy:this.energy,hunger:this.hunger,thirst:this.thirst};
+   else{this.object.employeeNeedStep=this.needStep;this.object.employeeSim={...(this.object.employeeSim||{}),energy:this.energy,hunger:this.hunger,thirst:this.thirst,needStep:this.needStep,needsTimer:this.needsTimer};}
    this.character.userData.setHasCup?.(false);this.character.userData.setHasFood?.(false);
    if(coffee)this.startReturn();else this.startReturnNeed();return;
   }
@@ -5295,6 +5296,7 @@ class OfficeCharacterController{
  }
  resetRoute(){
   if(this.phase==="drinking"&&this._appliance?.machine?.parent)this._appliance.machine.userData.placeUsedCupOnSide?.();
+  if(this._appliance&&!this._appliance.completed){this.needsTimer=Math.min(this.needsTimer,8+Math.random()*6);if(this.stationHome)this.persistStationState();else this.object.employeeSim={...(this.object.employeeSim||{}),needStep:this.needStep,needsTimer:this.needsTimer};}
   OfficeRest.leave(this._appliance?.ticket);this._appliance=null;
   if(this._restSpot){
    const {claim}=this._restSpot;
