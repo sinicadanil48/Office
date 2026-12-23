@@ -1,5 +1,5 @@
 // Display-only local practice. No host, server, save, balance, stakes or awards.
-import {cardLabel,hand,rouletteColor,slotNames} from "./rules.mjs?v=barfix1";
+import {cardLabel,hand,rouletteColor,slotNames} from "./rules.mjs?v=ultra7";
 const types=new Set(["slot","roulette","blackjack","poker"]);
 const random=n=>Math.floor(Math.random()*n);
 const draw=(deck,rng)=>deck.splice(rng(deck.length),1)[0];

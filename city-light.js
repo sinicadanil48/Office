@@ -33,7 +33,7 @@
     scene.onBeforeRender=beforeRender;
     function apply(group, evening) {
       activeGroup=group;
-      const size=root.OfficeShaderArt?.stats().mode==="ultra"?Math.min(renderer.capabilities?.maxTextureSize||3072,3072):resolution;
+      const size=root.OfficeShaderArt?.stats().mode==="ultra"?Math.min(renderer.capabilities?.maxTextureSize||2048,root.OfficeShaderArt.shadowResolution?.()??1024):resolution;
       if(sun.shadow.mapSize.x!==size){sun.shadow.map?.dispose();sun.shadow.map=null;sun.shadow.mapSize.set(size,size);}
       const base={sunColor:evening?0xb5caff:0xffdfaf,sun:evening?.68:1.84,skyColor:evening?0x889cdd:0xd7e9ff,ground:evening?0xad807c:0xf0c6a9,sky:evening?.7:.89,exposure:evening?.89:1.03};
       root.OfficeShaderArt?.setEvening(evening);
@@ -41,14 +41,15 @@
       sun.color.set(p.sunColor);sun.intensity=p.sun;
       sky.color.set(p.skyColor);sky.groundColor.set(p.ground);sky.intensity=p.sky;
       renderer.toneMappingExposure=p.exposure;
-      scene.fog.color.set(evening ? 0x787dac : 0xffe7d4);
+      const ultra=root.OfficeShaderArt?.stats().mode==="ultra";
+      scene.fog.color.set(ultra?(evening?0x263953:0xd9e6ef):(evening?0x787dac:0xffe7d4));
       const dome = group.getObjectByName('SeamlessGradientSkyDome');
       if (dome) {
         const u = dome.material.uniforms;
         u.uHorizon.value.copy(scene.fog.color);
         u.uLower.value.copy(scene.fog.color);
-        u.uMid.value.set(evening ? 0x435683 : 0x82c8eb);
-        u.uZenith.value.set(evening ? 0x202849 : 0x4e92c5);
+        u.uMid.value.set(ultra?(evening?0x263c63:0x9ec8e3):(evening?0x435683:0x82c8eb));
+        u.uZenith.value.set(ultra?(evening?0x13223d:0x5395c6):(evening?0x202849:0x4e92c5));
       }
       group.traverse(object => {
         const m = object.material;

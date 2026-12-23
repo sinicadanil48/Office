@@ -1,6 +1,6 @@
-import {bounds,floor,openEntrances} from "./rules.mjs?v=barfix1";
+import {bounds,floor,openEntrances} from "./rules.mjs?v=ultra7";
 import {guardPrice} from "./economy.mjs";
-import {depth} from "./palace.mjs?v=barfix1";
+import {depth} from "./palace.mjs?v=ultra7";
 
 // A small queue-side scene, not a gambling round and not a balance action.
 export const GUARD_PRICE=guardPrice,GUARD_WAGE=28;

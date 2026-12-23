@@ -1,6 +1,6 @@
 import {themes} from "./themes.mjs?v=49";
-import {batch,brass,light,bone,coal,ink,wine,rose,jade,aqua,wood,tau} from "./atelier.mjs?v=thermal82";
-import {bounds,floor} from "./rules.mjs?v=thermal82";
+import {batch,brass,light,bone,coal,ink,wine,rose,jade,aqua,wood,tau} from "./atelier.mjs?v=ultra7";
+import {bounds,floor} from "./rules.mjs?v=ultra7";
 export const depth=1.52;
 // Shared brass fan motif on the marquee, the mirrored back wall and the carpet.
 function fan(p,x,y,z,r){
@@ -234,7 +234,7 @@ export function gallery(T){
  }
  const canvas=document.createElement("canvas");canvas.width=768;canvas.height=1152;
  const map=new T.CanvasTexture(canvas);map.colorSpace=T.SRGBColorSpace;
- const plane=new T.Mesh(new T.PlaneGeometry(gridW,gridD),new T.MeshBasicMaterial({map}));
+ const plane=new T.Mesh(new T.PlaneGeometry(gridW,gridD),globalThis.OfficeShaderArt.decorate(new T.MeshBasicMaterial({map}),"floorBaked"));
  plane.name="Build grid floor";plane.rotation.x=-Math.PI/2;plane.position.y=.004;g.add(plane);
  let theme="classic",activePalette=themes.classic.palette;
  function carpet(layout){
