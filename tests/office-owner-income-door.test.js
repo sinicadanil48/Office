@@ -14,3 +14,15 @@ test('Café and hotel glass entrances open inward, leave visitor lane clear, no 
  for(let i=0;i<attr.count;i++){if(attr.getX(i)>-4.65&&attr.getX(i)<-3.1&&attr.getY(i)>2.18&&attr.getY(i)<2.33&&attr.getZ(i)>5.15)floating++}A.equal(floating,0);
  }
 });
+test('confirmed full property reset clears obsolete observed service rates; unowned stale rates are excluded without losing legacy owned total',async()=>{
+ const h=fs.readFileSync(path.join(__dirname,'../index.html'),'utf8'),clip=(a,b)=>{const x=h.indexOf(a),y=h.indexOf(b,x);A.ok(x>=0&&y>x);return h.slice(x,y)};
+ A.match(h,/balance:2500,prestige:0,cityProperties:\{owned:\[\]\}/);
+ const src=clip('async function restartAtlasCompanyFromSettings(){','async function restartGameFromSettings()')+clip('function ownerRateBreakdown(','function updatePassiveIncomeHUD(');
+ const oldService=()=>({total:42,estimated:true,cafe:{rate:20,ready:true,observed:300},hotel:{rate:22,ready:true,observed:300}});
+ const c={state:{balance:100000,cityProperties:{owned:[{id:'cafe'},{id:'hotel'}]},viewing:null},ownerServiceIncome:oldService(),propertyFeatureEnabled:true,atlasPassiveEnabled:true,atlasProtocol:true,atlasState:{purchasedAt:1,revision:5,hall:{}},ownerStationModule:{stationIncome:()=>({rate:145})},cachedGameIncome:180,cachedGameCityIncome:0,incomeWithOfficeBoost:x=>x,moneyFlow:n=>String(n),atlasBusy:false,officeWalletNeedsReload:false,cloudReady:true,officeConfirm:()=>true,saveTimer:0,clearTimeout(){},officeSaveEpoch:7,officeEpoch:n=>n,cloudSaveQueue:Promise.resolve(),officeCloudRequest:async()=>({deleted:true,saveEpoch:8}),resetCorporateProgressState(){c.state.cityProperties={owned:[]};c.state.balance=2500;c.cachedGameIncome=0;},localSave(){},updateUI(){},renderTop(){},renderCompanies(){},resize(){},developmentRenderMap(){},go(){},window:{},syncPlayer:async()=>true,stopUnsafeOfficeWallet(){throw Error('unexpected fence')},toast(){}};
+ vm.runInNewContext(src,c);A.equal(c.ownerWalletSnapshot().rate,367);await c.restartAtlasCompanyFromSettings();A.equal(c.ownerWalletSnapshot().balance,2500);A.equal(c.ownerWalletSnapshot().rate,0);A.equal(c.ownerRateLabel(0),'0');A.equal(c.ownerServiceIncome.total,0);A.equal(c.ownerWalletSnapshot().breakdown.cafe.owned,false);A.equal(c.ownerWalletSnapshot().breakdown.hotel.owned,false);
+ c.ownerServiceIncome=oldService();A.equal(c.ownerWalletSnapshot().rate,0);c.state.cityProperties.owned=[{id:'hotel'}];A.equal(c.ownerWalletSnapshot().rate,22);A.equal(c.ownerWalletSnapshot().breakdown.cafe.rate,0);
+ c.ownerServiceIncome={total:22,estimated:true};A.equal(c.ownerWalletSnapshot().rate,22);A.equal(c.ownerRateLabel(22),'≈22');
+ // A refused reset must not clear an existing rate or change ownership.
+ c.officeConfirm=()=>false;c.ownerServiceIncome=oldService();await c.restartAtlasCompanyFromSettings();A.equal(c.ownerWalletSnapshot().rate,22);A.equal(c.ownerServiceIncome.total,42);A.equal(c.state.cityProperties.owned[0].id,'hotel');
+});
