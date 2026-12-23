@@ -12577,7 +12577,7 @@ dealPanel.onclick=e=>{
 };
 
 function scheduleGameLoop(){if(offlineIncomeReady&&!gameFrameId&&!document.hidden)gameFrameId=window.setTimeout(()=>tick(performance.now()),50);}
-function tick(now){gameFrameId=0;if(!offlineIncomeReady||playerLoading||window.__officeCloudRestorePending){last=now;return;}flushOfficeOfflineResult();const battleOverlayOpen=document.body.classList.contains("tower-battle-open");if(!battleOverlayOpen)spawnVip();updateVipHint();
+function tick(now){gameFrameId=0;if(!offlineIncomeReady||playerLoading||window.__officeCloudRestorePending){last=now;scheduleGameLoop();return;}flushOfficeOfflineResult();const battleOverlayOpen=document.body.classList.contains("tower-battle-open");if(!battleOverlayOpen)spawnVip();updateVipHint();
  const dt=Math.min((now-last)/1000,.25);last=now;if(!battleOverlayOpen&&floorPageActive&&!towerOverviewActive)officeNpcTick(dt);/* employee movement is handled by the unified 3D OfficeCharacterController */
 if(!state.viewing){
    if(!lastIncomeRecalcAt||now-lastIncomeRecalcAt>=1000){
@@ -12628,15 +12628,16 @@ document.addEventListener("visibilitychange",()=>{if(document.hidden){pauseOffic
 officeVisualReady=true;updateUI();renderTop();renderCompanies();businessEnsure();businessRender();resize();renderAllFurniturePreviews();scheduleGameLoop();$("hudPlayer").textContent=player;dev3dLoad();$("page-floor").querySelector(".stats").querySelectorAll(".stat").forEach(el=>$("hudStats").appendChild(el));$("topHud").appendChild($("page-floor").querySelector(".view-banner"));document.body.appendChild(canvas);document.body.appendChild($("shop"));document.body.appendChild($("upgradeCard"));resize();
 // A restored layout must be priced before the player can mutate it. The leaderboard
 // is independent and never blocks settlement; membership status has its own 8s timeout.
-const officeStartupBlockEvents=["click","pointerdown","touchstart","keydown","submit"];
+const officeStartupBlockEvents=["click","pointerdown","touchstart","keydown","submit"],officeStartupInertNodes=new Map();
 function blockOfficeStartupEvent(event){if(!offlineIncomeReady&&!event.target?.closest?.("#officeStartupRetry")){event.preventDefault();event.stopImmediatePropagation();}}
 function startOfficeStartup(){
- document.body.inert=true;
- const status=document.createElement("div");status.id="officeStartupStatus";status.setAttribute("role","status");status.textContent=window.OfficeI18n?.text("Восстанавливаем офис и рассчитываем доход…")??"Восстанавливаем офис и рассчитываем доход…";document.body.appendChild(status);
+ const status=document.createElement("div");status.id="officeStartupStatus";status.setAttribute("role","status");status.setAttribute("aria-live","polite");status.textContent=window.OfficeI18n?.text("Восстанавливаем офис и рассчитываем доход…")??"Восстанавливаем офис и рассчитываем доход…";document.body.appendChild(status);
+ // Keep the live loading status accessible; only underlying game siblings are inert.
+ for(const node of document.body.children)if(node!==status&&node.tagName!=="SCRIPT"&&node.tagName!=="STYLE"){officeStartupInertNodes.set(node,!!node.inert);node.inert=true;}
  for(const type of officeStartupBlockEvents)window.addEventListener(type,blockOfficeStartupEvent,{capture:true,passive:false});
 }
 function finishOfficeStartup(){
- document.body.inert=false;document.getElementById("officeStartupStatus")?.remove();
+ for(const [node,wasInert] of officeStartupInertNodes)node.inert=wasInert;officeStartupInertNodes.clear();document.getElementById("officeStartupStatus")?.remove();
  for(const type of officeStartupBlockEvents)window.removeEventListener(type,blockOfficeStartupEvent,true);
 }
 startOfficeStartup();
@@ -12723,7 +12724,7 @@ cyberTick();setInterval(()=>{if(!document.hidden)cyberTick();},1000);fitLargeFlo
  console.warn("Office startup settlement failed",error);
  const status=document.getElementById("officeStartupStatus");
  if(!offlineIncomeReady&&status){
-  document.body.inert=false;status.style.pointerEvents="auto";
+  status.style.pointerEvents="auto";
   status.textContent=window.OfficeI18n?.text("Не удалось восстановить офис. Перезапустите игру.")??"Не удалось восстановить офис. Перезапустите игру.";
   const retry=document.createElement("button");retry.id="officeStartupRetry";retry.type="button";retry.textContent=window.OfficeI18n?.text("Повторить запуск")??"Повторить запуск";retry.onclick=()=>location.reload();status.appendChild(retry);retry.focus();
  }
@@ -12759,7 +12760,7 @@ $("claimOffline").addEventListener("click",()=>{
 });
 function claimOffline(){if(!$("offlineModal").classList.contains("show"))return;if(offlineReward>0)state.balance=Math.max(0,Number(state.balance)||0)+offlineReward;state.workforceArrears=0;state.totalEarned=(Number(state.totalEarned)||0)+Math.max(0,offlineGrossReward);offlineReward=0;offlineGrossReward=0;$("offlineModal").classList.remove("show");armAtlasIncome();$("claimOffline").textContent="Забрать прибыль";save();syncPlayer(false);updateUI();haptic();if(globalThis.window?.__officePlayerReady)requestAnimationFrame(()=>window.__officeIntroInit?.());}
 window.addEventListener("pagehide",()=>localSave());
-document.addEventListener("visibilitychange",()=>{if(!document.hidden)cyberTick();});
+document.addEventListener("visibilitychange",()=>{if(!document.hidden&&offlineIncomeReady)cyberTick();});
 setInterval(()=>{if(!document.hidden)void syncPlayer(false).then(()=>pulseAtlasIncome());},15000);setInterval(()=>{if(!document.hidden&&($("page-office")?.classList.contains("active")||$("page-top")?.classList.contains("active")))refreshLeaderboard();},20000);
 /* Market demo removed with the exchange screen. */
 
