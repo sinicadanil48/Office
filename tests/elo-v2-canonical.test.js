@@ -17,8 +17,8 @@ test('Clan saves migrate once, NPC values become canonical and zero meets a zero
 });
 test('Migration retains historic match data and explicitly gates conversion and wrappers',()=>{
  const dir=path.join(__dirname,'../supabase/migrations');
- const bridge=fs.readFileSync(path.join(dir,'20261223120000_elo_v2_bridge.sql'),'utf8');
- const cut=fs.readFileSync(path.join(dir,'20261223121000_elo_v2_cutover.sql'),'utf8');
+ const bridge=fs.readFileSync(path.join(dir,'20261223115721_elo_v2_bridge.sql'),'utf8');
+ const cut=fs.readFileSync(path.join(dir,'20261223121020_elo_v2_cutover.sql'),'utf8');
  assert.match(bridge,/REVOKE ALL ON FUNCTION public\.office_clan_create_elo[^\n]+FROM PUBLIC,anon,authenticated/);
  assert.match(bridge,/RETURN public\.office_clan_create_v2/);assert.match(cut,/IF v=2 THEN RETURN/);assert.match(cut,/elo_cutover_active/);
  assert.match(cut,/INSERT INTO office_private\.elo_legacy_audit/);assert.doesNotMatch(cut,/UPDATE public\.tower_battle_live_matches SET player_one_rating=/i);
