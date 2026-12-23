@@ -120,21 +120,13 @@
     };
     return root.OfficeShaderArt?.decorate(material,"facade")||material;
   }
-  // Stable, uneven lighting: occupied offices glow more often than empty
-  // floors, but retain some dark panes. This never changes on camera movement.
-  function towerWindowTones(floor, axis, side, count, occupied) {
-    const tones=Array(count).fill(0);
-    if(!count)return tones;
-    const seed=Number(floor)*3571+(axis==="z"?137:719)+(side>0?101:371);
-    const order=tones.map((_,i)=>({i,rank:((Math.imul(seed+i*173,1103515245)>>>0)%997)})).sort((a,b)=>a.rank-b.rank);
-    const lit=Math.min(count>1?count-1:count,Math.round(count*(occupied?.70:.24)));
-    for(let i=0;i<lit;i++)tones[order[i].i]=(seed+order[i].i)%3===0?2:1;
-    return tones;
-  }
-  function towerWindowMaterial(material, tone, dayColor) {
+  // Every facade pane on a built floor lights together, with subtle
+  // floor-to-floor warmth variation and the existing glazing material.
+  function towerWindowMaterial(material, floor, dayColor) {
+    const soft=Number(floor)%3===0;
     material.userData.towerNightWindow={
-      color:tone===2?0xffdda1:0xffb76b,
-      intensity:tone===2?1.12:1.55,
+      color:soft?0xffdda1:0xffc484,
+      intensity:soft?1.12:1.35,
       dayColor,dayIntensity:material.emissiveIntensity
     };
     return material;
@@ -167,5 +159,5 @@
     material.emissive.set(0xffffff);
     material.userData.lightLevels = [.12, 1.14];
   }
-  root.OfficeCityLight = { create, glass, officeWindows, towerWindowTones, towerWindowMaterial };
+  root.OfficeCityLight = { create, glass, officeWindows, towerWindowMaterial };
 })(globalThis);
