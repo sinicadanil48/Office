@@ -1,13 +1,13 @@
 import {isSale} from "../property-pending-visuals.mjs?v=ultra8-feedback1";
-import {propertyUltra,westWindows,markPropertyCasters} from "../property-ultra.mjs?v=ultra8-v9-occlusion1";
+import {propertyUltra,westWindows,markPropertyCasters} from "../property-ultra.mjs?v=ultra8-v9-softsun1";
 import {hallThemeId} from "./hall-themes.mjs?v=art4";
-import {makeRenderer} from "./render.mjs?v=ultra8-v9-occlusion1"
+import {makeRenderer} from "./render.mjs?v=ultra8-v9-softsun1"
 import * as T from './three.module.js'
-import {dish,mealAction,tray as breakfastTray} from "./food.mjs?v=ultra8-v9-occlusion1"
-import {free} from './atelier.mjs?v=ultra8-v9-occlusion1'
-import {createAtlasFigure} from './actors.mjs?v=ultra8-v9-occlusion1'
+import {dish,mealAction,tray as breakfastTray} from "./food.mjs?v=ultra8-v9-softsun1"
+import {free} from './atelier.mjs?v=ultra8-v9-softsun1'
+import {createAtlasFigure} from './actors.mjs?v=ultra8-v9-softsun1'
 import {actorBatches} from './actor-batches.mjs?v=ultra8'
-import {city,room,furniture,suitcase,service,guestAmenities,cafeAppliance,hotelFitting,hotelLobbySeat,wallDecor,tableReservationSign} from './models.mjs?v=ultra8-v9-occlusion1'
+import {city,room,furniture,suitcase,service,guestAmenities,cafeAppliance,hotelFitting,hotelLobbySeat,wallDecor,tableReservationSign} from './models.mjs?v=ultra8-v9-softsun1'
 import {gestures} from './gestures.mjs?v=43'
 import {spot,equipmentSpot,cafeEquipment,roomFittings,cleanPhase,hotelLobby,lobbySpot,hotelLobbyCatalog,readyPlates,decor,decorSpot,ENTRANCE_Z} from './engine.mjs?v=44'
 // Fixed local transforms need not rebuild their matrix on every Three render.

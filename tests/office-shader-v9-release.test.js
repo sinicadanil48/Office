@@ -10,9 +10,9 @@ test('all production render entry points use V9; old cached document and laborat
  const n=setup(),old=setup({v9:false});A.equal(n.a.v9,true);A.equal(n.a.stats().mode,'ultra');A.equal(n.a.isUltra(),true);A.equal(old.a.v9,false);A.equal(old.a.stats().mode,'ultra');A.equal(n.a.pixelRatio(2),1.56);n.a.setMode('ultra',false);A.equal(n.a.pixelRatio(2),1.56);
  n.a.setMode('balanced',false);A.equal(n.a.isUltra(),false);A.equal(n.storage.get('office_shader_quality_v1'),'economy');A.equal(setup({parent:{OfficeShaderArt:n.a}}).a.isUltra(),false);
  n.a.setMode('ultra',false);A.equal(setup({parent:{OfficeShaderArt:n.a}}).a.isUltra(),true);
- A.match(read('index.html'),/office-shader-art\.js\?v=ultra8-v9-occlusion1/);A.match(read('index.html'),/office-update-history\.js\?v=ultra8-v9-occlusion1/);
- for(const dir of ['atlas','atlas-pilot']){const room=read(dir+'/room.mjs');A.match(room,/property-ultra\.mjs\?v=ultra8-v9-occlusion1/);A.match(room,/office:v9-budget",budgetFit/);A.match(room,/if\(budgetFrame\)cancelAnimationFrame\(budgetFrame\)/);A.match(read(dir+'/atelier.mjs'),/office-shader-art\.js\?v=ultra8-v9-occlusion1/);}
- A.match(read('hospitality-pilot/render.mjs'),/office-shader-art\.js\?v=ultra8-v9-occlusion1/);
+ A.match(read('index.html'),/office-shader-art\.js\?v=ultra8-v9-softsun1/);A.match(read('index.html'),/office-update-history\.js\?v=ultra8-v9-softsun1/);
+ for(const dir of ['atlas','atlas-pilot']){const room=read(dir+'/room.mjs');A.match(room,/property-ultra\.mjs\?v=ultra8-v9-softsun1/);A.match(room,/office:v9-budget",budgetFit/);A.match(room,/if\(budgetFrame\)cancelAnimationFrame\(budgetFrame\)/);A.match(read(dir+'/atelier.mjs'),/office-shader-art\.js\?v=ultra8-v9-softsun1/);}
+ A.match(read('hospitality-pilot/render.mjs'),/office-shader-art\.js\?v=ultra8-v9-softsun1/);
 });
 test('V9 forward animation stays at the 30fps target without input, including GPU pressure',()=>{
  const n=setup(),state={previousFrame:1},target=1000/30;n.a.setMode('ultra',false);
