@@ -7,8 +7,6 @@
 <script src="./board-pass.js?v=style-uniform-vip"></script>
 <script src="./board-roof.js"></script>
 <meta charset="utf-8">
-<script src="./office-uk.js?v=46af5a98781f"></script>
-<script src="./office-i18n.js?v=3"></script>
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#091321">
 <title>Корпоративный небоскрёб</title>
@@ -20,6 +18,9 @@
 <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@600;700&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
 <script src="https://telegram.org/js/telegram-web-app.js">
 </script>
+<script src="./office-uk.js?v=46af5a98781f"></script>
+<script src="./office-en.js?v=6222f82b951d"></script>
+<script src="./office-i18n.js?v=intro-locale1"></script>
 <script>window.OfficeBoard?.start?.(window.Telegram?.WebApp,window.OfficeAds);</script>
 <style>
 #boardStartupCover{display:none}
@@ -794,6 +795,7 @@ html body.office-guest-readonly:has(#buildingFloorSwitcher.expanded) #viewBanner
    <div id="officeLanguage" role="group" aria-labelledby="officeLanguageTitle" aria-describedby="officeLanguageNote">
     <label class="office-language-choice"><input type="radio" name="office-language" value="ru" checked><span lang="ru" translate="no">Русский</span></label>
     <label class="office-language-choice"><input type="radio" name="office-language" value="uk"><span lang="uk" translate="no">Українська</span></label>
+    <label class="office-language-choice"><input type="radio" name="office-language" value="en"><span lang="en" translate="no">English</span></label>
    </div>
   </section>
   <div class="settings-row"><div><b>Уменьшить анимации</b><small>Отключает переходы и декоративные движения интерфейса.</small></div><button class="settings-toggle" id="settingMotion" type="button" aria-pressed="false">ВЫКЛ</button></div>
@@ -10809,7 +10811,7 @@ function towerBattleRenderLoadout(){
 }
 function towerBattleRenderHistory(battle){
  const history=battle.history.slice().reverse();
- const locale=window.OfficeI18n?.getLanguage()==="uk"?"uk-UA":"ru-RU";
+ const locale=({uk:"uk-UA",en:"en-US",ru:"ru-RU"})[window.OfficeI18n?.getLanguage()]||"ru-RU";
  $("tbHistoryCount").textContent=history.length?"Матчи · "+history.length:"";
  $("tbLobbyHistory").innerHTML=history.map(item=>{
   const date=item.at?new Date(item.at).toLocaleDateString(locale,{day:"2-digit",month:"short",hour:"2-digit",minute:"2-digit"}):"";
@@ -13949,8 +13951,7 @@ body.office-intro-playing #officeGrowthCinematic{display:block!important;visibil
 @media(prefers-reduced-motion:reduce){.office-video-control:active{transform:none}}
 </style>
 <div id="officeGrowthCinematic" aria-hidden="true">
- <video id="officeGrowthVideo" playsinline webkit-playsinline autoplay muted preload="auto" disablepictureinpicture>
-  <source src="./authenticated_video_fea6c665855713cf82459aa8ce60d467ccb7ce47a531efa1f4e664f8cef87b8d.mp4?v=20261211-mp4-intro-v1" type="video/mp4">
+ <video id="officeGrowthVideo" playsinline webkit-playsinline autoplay muted preload="none" disablepictureinpicture>
  </video>
  <div id="officeGrowthVignette" aria-hidden="true"></div>
  <div id="officeGrowthControls">
@@ -14192,6 +14193,10 @@ body.office-intro-playing #officeGrowthCinematic{display:block!important;visibil
   if(progressFill)progressFill.style.transform="scaleX(0)";
   if(video){
    video.pause();
+   const language=window.OfficeI18n?.getLanguage?.()||"ru";
+   const asset="./office-intro-"+(["ru","uk","en"].includes(language)?language:"en")+".mp4?v=20261223-promo-locale1";
+   const url=new URL(asset,location.href).href;
+   if(video.src!==url)video.src=url;
    video.muted=true;
    syncSoundButton();
    try{video.currentTime=0;}catch(e){}
@@ -15252,13 +15257,14 @@ html body #app #page-development.active #growthList #devMapDetail{position:stati
 #page-settings .settings-language-heading h3{margin:0 0 2px;font-size:13px;letter-spacing:0}
 #page-settings .settings-language-heading small{display:block;color:var(--ui-muted,#a8bccf);font-size:10px;line-height:1.3}
 #page-settings .settings-language-icon{flex:0 0 30px;height:30px;display:grid;place-items:center;border:1px solid var(--ui-border,#3d5875);border-radius:9px;background:var(--ui-control,#23445b);color:var(--ui-highlight,#85e8e4);font-size:15px}
-#officeLanguage{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;min-width:0}
+#officeLanguage{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;min-width:0}
 #officeLanguage .office-language-choice{position:relative;display:grid;min-width:0;min-height:44px;margin:0;cursor:pointer;touch-action:manipulation}
 #officeLanguage input{position:absolute;width:1px;height:1px;opacity:0}
 #officeLanguage .office-language-choice span{display:flex;align-items:center;gap:7px;min-width:0;padding:7px 8px;border:1px solid var(--ui-border,#3d5875);border-radius:9px;background:var(--ui-control,#254258);color:var(--ui-text,#e6f4fb);font-weight:750;font-size:12px;line-height:1.2}
 #officeLanguage .office-language-choice span::before{content:"";flex:0 0 12px;width:12px;height:12px;box-sizing:border-box;border:1px solid currentColor;border-radius:50%;opacity:.55}
 #officeLanguage input:checked+span{border-color:var(--ui-highlight,#85e8e4);background:var(--ui-soft,#233f51);color:var(--ui-highlight,#85e8e4)}
 #officeLanguage input:checked+span::before{opacity:1;background:currentColor;box-shadow:inset 0 0 0 2.5px var(--ui-soft,#233f51)}
+@media(max-width:390px){#officeLanguage .office-language-choice span{gap:4px;padding:6px;font-size:11px}#officeLanguage .office-language-choice span::before{flex-basis:10px;width:10px;height:10px}}
 #officeLanguage input:focus-visible+span{outline:2px solid var(--ui-highlight,#85e8e4);outline-offset:2px}
 html[lang=uk] #navMoreMenu .nav-more-link{min-width:0}
 html[lang=uk] #shop .shop-item-locked:after{content:"🔒 ЗАКРИТО"!important}
@@ -15415,6 +15421,7 @@ body.tower-battle-open .desk-repair-pin,.desk-repair-pin[hidden]{display:none!im
 .quick-boost-btn{width:100%;margin-bottom:7px;padding:10px 13px;border-radius:10px;font-size:12px;font-weight:800;background:linear-gradient(135deg,#1d5669,#153a4d);border:1px solid rgba(74,214,192,.48);color:#c5fff4}
 .quick-boost-btn:hover{filter:brightness(1.1)}
 #officeGrowthCinematic.video-error{background:radial-gradient(circle at 20% 25%,rgba(34,79,112,.55),transparent 52%),radial-gradient(circle at 80% 75%,rgba(196,144,54,.28),transparent 55%),linear-gradient(155deg,#060e1a,#0d1b2e 52%,#07111e)}
+#officeGrowthCinematic:not(.video-error) #officeGrowthCaptions,#officeGrowthCinematic:not(.video-error) #officeGrowthFinalTitle{display:none}
 #officeGrowthCinematic.video-error #officeGrowthVideo{opacity:0;pointer-events:none}
 #officeGrowthCinematic.video-error:before{content:"";position:absolute;inset:-25%;background:conic-gradient(from 90deg at 50% 50%,transparent,rgba(74,214,192,.12),transparent 42%,rgba(231,184,96,.14),transparent 78%);animation:tycoonIntroGlow 14s linear infinite;pointer-events:none}
 @keyframes tycoonIntroGlow{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}

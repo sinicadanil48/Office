@@ -2,13 +2,14 @@ import dictionary from "./atlas-uk.mjs?v=fastqueue1";
 // Hall labels are generated in Russian. Localize display text, never save fields,
 // numeric IDs, data-* attributes, selectors, game rules, or the Office wallet.
 const cyr=/[А-Яа-яЁё]/u,word=/[\p{L}\p{N}_]/u;
-const fragments=new Map();
-for(const [key,value] of Object.entries(dictionary)){
+function index(entries){const fragments=new Map();
+for(const [key,value] of Object.entries(entries)){
  if(!key||!value)continue;
  const group=fragments.get(key[0])??[];group.push([key,value]);fragments.set(key[0],group);
 }
-for(const group of fragments.values())group.sort((a,b)=>b[0].length-a[0].length);
-export function ukrainian(source){
+for(const group of fragments.values())group.sort((a,b)=>b[0].length-a[0].length);return fragments;}
+const ukFragments=index(dictionary),englishDictionary=globalThis.OfficeEn||{},enFragments=index(englishDictionary);
+function translate(source,dictionary,fragments){
  if(typeof source!=="string"||!cyr.test(source))return source;
  const start=source.length-source.trimStart().length,end=source.trimEnd().length,clean=source.slice(start,end);
  if(Object.hasOwn(dictionary,clean))return source.slice(0,start)+dictionary[clean]+source.slice(end);
@@ -27,6 +28,7 @@ export function ukrainian(source){
  }
  return output+source.slice(from);
 }
+export const ukrainian=source=>translate(source,dictionary,ukFragments),english=source=>translate(source,englishDictionary,enFragments);
 const attrs=["title","aria-label","aria-description","aria-valuetext","placeholder","alt"],key="office_ui_language_v1";
 const exclude="script,style,noscript,svg,textarea,code,pre,[translate=no],[contenteditable=true]";
 export function mount(view){
@@ -34,13 +36,15 @@ export function mount(view){
  const textHistory=new WeakMap(),attrHistory=new WeakMap();
  let locale="ru",observer=null,handle=0;const queue=new Set();
  const read=()=>{
+  try{const hosted=view.frameElement?.authorityHost?.language?.();if(["ru","uk","en"].includes(hosted))return hosted;}catch{}
   try{
    const parentLanguage=view.parent.OfficeI18n?.getLanguage?.();
-   if(parentLanguage==="uk"||parentLanguage==="ru")return parentLanguage;
+   if(["uk","ru","en"].includes(parentLanguage))return parentLanguage;
   }catch{}
-  try{return view.localStorage.getItem(key)==="uk"?"uk":"ru";}catch{return "ru";}
+  try{const saved=view.localStorage.getItem(key);if(["uk","ru","en"].includes(saved))return saved;}catch{}
+  const primary=String(view.Telegram?.WebApp?.initDataUnsafe?.user?.language_code||view.navigator?.language||"ru").toLowerCase().split(/[-_]/)[0];return primary==="ru"?"ru":primary==="uk"||primary==="ua"?"uk":"en";
  };
- const currentText=source=>locale==="uk"?ukrainian(source):source;
+ const currentText=source=>locale==="uk"?ukrainian(source):locale==="en"?english(source):source;
  const allowed=node=>node&&!node.closest(exclude);
  function applyText(node){
   if(!allowed(node.parentElement))return;
@@ -99,8 +103,8 @@ export function mount(view){
   observer?.disconnect();observer=null;
   if(handle)view.cancelAnimationFrame(handle);handle=0;queue.clear();
   const changed=next!==locale;locale=next;root.lang=locale;
-  if(changed||locale==="uk")paint(root);
-  if(locale==="uk")watch();
+  if(changed||locale!=="ru")paint(root);
+  if(locale!=="ru")watch();
  }
  sync();
  const onStorage=e=>{if(e.key===key)sync();};

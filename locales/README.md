@@ -1,6 +1,6 @@
-# Office languages: Russian and Ukrainian
+# Office languages: Russian, Ukrainian and English
 
-Russian remains the source language. The language option in Settings is stored on the current device. It only changes authored display text, including accessible control labels. It does not change saves, IDs, player-submitted names, or game rules. The committed browser catalog is loaded from the game itself, with no translation service at runtime. Text baked into art, video, or pre-rendered 3D textures is outside this catalog.
+Russian remains the source language. On first launch the game detects Telegram user.language_code, falling back to the browser language (unsupported languages use English). A manually selected language always takes precedence and is stored on the current device. Embedded property views inherit Office language. It only changes authored display text, including accessible control labels. It does not change saves, IDs, player-submitted names, or game rules. The committed browser catalog is loaded from the game itself, with no translation service at runtime. Text baked into art, video, or pre-rendered 3D textures is outside this catalog.
 
 ## When editing the interface
 
@@ -20,3 +20,7 @@ npm run i18n:apply -- /tmp/office-uk-draft.json
 ```
 
 Drafts use the [Helsinki-NLP OPUS-MT model](https://huggingface.co/Helsinki-NLP/opus-mt-ru-uk) via a pinned [ONNX conversion](https://huggingface.co/Xenova/opus-mt-ru-uk). Model weights stay outside the app. Use the reviewed spelling and terms for money, rewards and buttons.
+
+## English catalogue and intro
+
+English uses the committed `office-en.js` dictionary. Review files are named `en.*-reviewed.json`; place exact Russian source strings and natural English display translations there. Run `npm run i18n:en:check` to see uncovered source strings, or `npm run i18n:en:apply -- path/to/reviewed-or-draft.json` to combine drafts with reviewed overrides and update cache tags. Numeric values and prices must be preserved; authored display texts without a safe translation fall back to Russian. The automatic first-run promo selects just one of `office-intro-ru.mp4`, `office-intro-uk.mp4`, `office-intro-en.mp4`; each contains its own localized captions. Existing completed intro flags and replay controls are unchanged.
