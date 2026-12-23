@@ -1671,7 +1671,7 @@ function decodeCloudLayout(raw,fallbackTier=floorTier,restoredBalance=null,resto
 }
 function cloudLayout(){return [...state.layout,{type:"__meta",...offlineSnapshotFields(),floorTier,gridSize,cityProperties:state.cityProperties,floorLayouts:state.floorLayouts,activeFloorId,cyberSecurityState,clicker:state.clicker,businessBonus:state.businessBonus,officeIncidents:state.officeIncidents,developmentProgress:state.developmentProgress,developmentSpecialization:state.developmentSpecialization||null,campaignProgress:state.campaignProgress&&typeof state.campaignProgress==="object"?state.campaignProgress:{},npcOffice:state.npcOffice,entranceDoorSide:state.entranceDoorSide||null,doorSetupCompleted:!!state.doorSetupCompleted,investments:state.investments||{},stockMarket:state.stockMarket||null,totalEarned:Number(state.totalEarned)||0,workforceArrears:0,dailyBonus:state.dailyBonus||{lastClaimDay:-1,streak:0},achievementClaims:Array.isArray(state.achievementClaims)?state.achievementClaims:[],towerBattle:normalizeTowerBattleState(state.towerBattle),buildingFloors:buildingFloors,firstOfficeLobbyGifted:!!state.firstOfficeLobbyGifted,floor01SelfBuildVersion:Number(state.floor01SelfBuildVersion)||0,workforceArrears:0,endgame:state.endgame,towerSkinId:state.towerSkinId,unlockedTowerSkins:state.unlockedTowerSkins,unlockedAccessories:state.unlockedAccessories}];}
 window.__officeCloudRestorePending=true;window.__officeCloudRestoreReady=new Promise(resolve=>{let settled=false;const finish=()=>{if(settled)return;settled=true;window.__officeCloudRestorePending=false;resolve();};window.__officeCloudRestoreResolve=finish;setTimeout(finish,5000);});
-function localSave(){if(state.viewing||playerLoading)return;if(window.__officeCloudRestorePending)return;if(officeLocalReadFailed)return officeLocalSaveStatus(false);try{localStorage.setItem(KEY,JSON.stringify({unverifiedSince:unverifiedSince??undefined,saveEpoch:officeSaveEpoch,verifiedCloudEpoch:officeVerifiedCloudSnapshot?.epoch===officeSaveEpoch?officeSaveEpoch:undefined,verifiedCloudStamp:officeVerifiedCloudSnapshot?.epoch===officeSaveEpoch?officeVerifiedCloudSnapshot.stamp:undefined,balance:state.balance,prestige:state.prestige,cityProperties:state.cityProperties,investigationBranch:state.investigationBranch,layout:state.layout,floorLayouts:state.floorLayouts,buildingFloors,activeFloorId,floorTier,gridSize,investments:state.investments,stockMarket:state.stockMarket||null,peace:state.peace,totalEarned:state.totalEarned,dailyBonus:state.dailyBonus||{lastClaimDay:-1,streak:0},achievementClaims:Array.isArray(state.achievementClaims)?state.achievementClaims:[],towerBattle:normalizeTowerBattleState(state.towerBattle),firstOfficeLobbyGifted:!!state.firstOfficeLobbyGifted,floor01SelfBuildVersion:Number(state.floor01SelfBuildVersion)||0,workforceArrears:0,campaignProgress:state.campaignProgress&&typeof state.campaignProgress==="object"?state.campaignProgress:{},endgame:state.endgame,towerSkinId:state.towerSkinId,unlockedTowerSkins:state.unlockedTowerSkins,unlockedAccessories:state.unlockedAccessories,cyberSecurityState,clicker:state.clicker,businessBonus:state.businessBonus,officeIncidents:state.officeIncidents,developmentProgress:state.developmentProgress,developmentSpecialization:state.developmentSpecialization||null,npcOffice:state.npcOffice,entranceDoorSide:state.entranceDoorSide||null,doorSetupCompleted:!!state.doorSetupCompleted,...offlineSnapshotFields(),lastVisit:Date.now()}));return officeLocalSaveStatus(true);}catch(e){return officeLocalSaveStatus(false);}}
+function localSave(){if(playerLoading&&officeWalletNeedsReload)return false;if(state.viewing||playerLoading)return;if(window.__officeCloudRestorePending)return;if(officeLocalReadFailed)return officeLocalSaveStatus(false);try{localStorage.setItem(KEY,JSON.stringify({unverifiedSince:unverifiedSince??undefined,saveEpoch:officeSaveEpoch,verifiedCloudEpoch:officeVerifiedCloudSnapshot?.epoch===officeSaveEpoch?officeSaveEpoch:undefined,verifiedCloudStamp:officeVerifiedCloudSnapshot?.epoch===officeSaveEpoch?officeVerifiedCloudSnapshot.stamp:undefined,balance:state.balance,prestige:state.prestige,cityProperties:state.cityProperties,investigationBranch:state.investigationBranch,layout:state.layout,floorLayouts:state.floorLayouts,buildingFloors,activeFloorId,floorTier,gridSize,investments:state.investments,stockMarket:state.stockMarket||null,peace:state.peace,totalEarned:state.totalEarned,dailyBonus:state.dailyBonus||{lastClaimDay:-1,streak:0},achievementClaims:Array.isArray(state.achievementClaims)?state.achievementClaims:[],towerBattle:normalizeTowerBattleState(state.towerBattle),firstOfficeLobbyGifted:!!state.firstOfficeLobbyGifted,floor01SelfBuildVersion:Number(state.floor01SelfBuildVersion)||0,workforceArrears:0,campaignProgress:state.campaignProgress&&typeof state.campaignProgress==="object"?state.campaignProgress:{},endgame:state.endgame,towerSkinId:state.towerSkinId,unlockedTowerSkins:state.unlockedTowerSkins,unlockedAccessories:state.unlockedAccessories,cyberSecurityState,clicker:state.clicker,businessBonus:state.businessBonus,officeIncidents:state.officeIncidents,developmentProgress:state.developmentProgress,developmentSpecialization:state.developmentSpecialization||null,npcOffice:state.npcOffice,entranceDoorSide:state.entranceDoorSide||null,doorSetupCompleted:!!state.doorSetupCompleted,...offlineSnapshotFields(),lastVisit:Date.now()}));return officeLocalSaveStatus(true);}catch(e){return officeLocalSaveStatus(false);}}
 function cloudPayload(){return {id:playerId,username:player,balance:Math.floor(state.balance),income:companyIncomeFor(),prestige:companyPrestigeFor(),mode:state.peace?"peace":"compete",layout:cloudLayout(),updated_at:new Date().toISOString()};}
 let cloudSaveQueue=Promise.resolve();
 let officeWalletFenceReason="",officeWalletNeedsReload=false,devCreditBusy=false,atlasProtocol=false,atlasAccess=false,atlasOffer=false,atlasPassiveEnabled=false,atlasState=null,atlasBasis=null,ownerStationModule=null,ownerServiceIncome={total:0,estimated:false};
@@ -1717,7 +1717,18 @@ async function requestDevCredit({action,amount}){
  cloudSaveQueue=cloudSaveQueue.then(run,run);
  try{await cloudSaveQueue;}finally{devCreditBusy=false;updateDevCreditButtons();}
 }
-function stopUnsafeOfficeWallet(reason="unverified"){officeWalletFenceReason=reason;officeWalletNeedsReload=true;cloudReady=false;cloudError="Для восстановления баланса перезапустите игру.";if(typeof updateDevCreditButtons==="function")updateDevCreditButtons();}
+function stopUnsafeOfficeWallet(reason="unverified"){
+ // A hard fence cannot be downgraded by a later unrelated passive callback.
+ if(officeWalletNeedsReload&&officeWalletFenceReason&&officeWalletFenceReason!=="passive-uncertain")reason=officeWalletFenceReason;
+ officeWalletFenceReason=reason;officeWalletNeedsReload=true;cloudReady=false;cloudError="Для восстановления баланса перезапустите игру.";
+ if(typeof updateDevCreditButtons==="function")updateDevCreditButtons();
+ // A provably unchanged passive request can still be recovered on Atlas entry.
+ // Every other mid-session fence requires a fresh authoritative company before play.
+ if(reason!=="passive-uncertain"&&window.__officePlayerReady===true){
+  window.__officePlayerReady=false;offlineIncomeReady=false;playerLoading=true;
+  clearTimeout(saveTimer);saveTimer=null;stopThreeRenderLoop();startOfficeStartup(cloudError);
+ }
+}
 async function saveOfficeCloudSnapshot(){
  if(officeWalletNeedsReload)throw Error("Для восстановления баланса перезапустите игру.");
  const before=officeSaveEpoch;const result=await officeCloudRequest("save",{player:cloudPayload(),saveEpoch:before??undefined,...(atlasProtocol?{atlasProtocol:"atlas-v1"}:{})});
@@ -2215,7 +2226,7 @@ function businessBranchTick(){
 window.OfficeBusinessActions={businessForceRefresh,businessAccept,businessAgencyAssign,businessAgencyHire,businessClaim,businessClaimExtra,businessClaimExtra2,businessBranchStaffHire,businessBranchStaffToggle,businessBranchStartMedia,businessBranchClaimMedia,businessBranchStartTrade,businessBranchClaimTrade,businessBranchStartInvest,businessBranchClaimInvest,officeTrainCompanyStaff,officeDismissSpecialist,go,developmentSelectNode,businessSelectView,businessBranchRender};
 $("page-tasks").addEventListener("click",e=>{if(e.target.closest("#businessRefreshBtn")){businessForceRefresh();return;}const jump=e.target.closest("[data-business-jump]");if(jump){businessSelectView(jump.dataset.businessJump);return;}const btn=e.target.closest("[data-business-accept]");if(btn)businessAccept(btn.dataset.businessAccept);const assign=e.target.closest("[data-agency-assign]");if(assign)businessAgencyAssign(assign.dataset.agencyAssign,assign.dataset.staffId);const hire=e.target.closest("[data-agency-hire]");if(hire)businessAgencyHire(hire.dataset.agencyHire);const branchHire=e.target.closest("[data-branch-hire]");if(branchHire)businessBranchStaffHire(branchHire.dataset.branchHire);const branchStaffToggle=e.target.closest("[data-branch-staff-toggle]");if(branchStaffToggle)businessBranchStaffToggle(branchStaffToggle.dataset.branchStaffToggle);const bm=e.target.closest("[data-branch-media]");if(bm)businessBranchStartMedia(bm.dataset.branchMedia);if(e.target.closest("[data-branch-media-claim]"))businessBranchClaimMedia();const bt=e.target.closest("[data-branch-trade]");if(bt)businessBranchStartTrade(bt.dataset.branchTrade);if(e.target.closest("[data-branch-trade-claim]"))businessBranchClaimTrade();const bi=e.target.closest("[data-branch-invest]");if(bi)businessBranchStartInvest(bi.dataset.branchInvest);if(e.target.closest("[data-branch-invest-claim]"))businessBranchClaimInvest();if(e.target.closest("[data-open-development]")){go("development");developmentSelectNode("stage2");}if(e.target.closest("[data-open-agency-development]")){go("development");developmentSelectNode("agency");}});
 setInterval(()=>{
- if(document.hidden)return;
+ if(!offlineIncomeReady||document.hidden)return;
  businessBranchTick();
  if($("page-tasks").classList.contains("active")){
   const next=state.businessBonus?.nextRefreshAt,b=businessEnsure();
@@ -12745,11 +12756,19 @@ officeVisualReady=true;updateUI();renderTop();renderCompanies();businessEnsure()
 // is independent and never blocks settlement; membership status has its own 8s timeout.
 const officeStartupBlockEvents=["click","pointerdown","touchstart","keydown","submit"],officeStartupInertNodes=new Map();
 function blockOfficeStartupEvent(event){if(!offlineIncomeReady&&!event.target?.closest?.("#officeStartupRetry")){event.preventDefault();event.stopImmediatePropagation();}}
-function startOfficeStartup(){
- const status=document.createElement("div");status.id="officeStartupStatus";status.setAttribute("role","status");status.setAttribute("aria-live","polite");status.textContent=window.OfficeI18n?.text("Восстанавливаем офис и рассчитываем доход…")??"Восстанавливаем офис и рассчитываем доход…";document.body.appendChild(status);
+function startOfficeStartup(reloadMessage=null){
+ const message=reloadMessage||"Восстанавливаем офис и рассчитываем доход…";
+ const status=document.createElement(reloadMessage?"dialog":"div");status.id="officeStartupStatus";status.setAttribute("role",reloadMessage?"alertdialog":"status");status.setAttribute("aria-live","polite");status.textContent=window.OfficeI18n?.text(message)??message;document.body.appendChild(status);
  // Keep the live loading status accessible; only underlying game siblings are inert.
  for(const node of document.body.children)if(node!==status&&node.tagName!=="SCRIPT"&&node.tagName!=="STYLE"){officeStartupInertNodes.set(node,!!node.inert);node.inert=true;}
  for(const type of officeStartupBlockEvents)window.addEventListener(type,blockOfficeStartupEvent,{capture:true,passive:false});
+ if(reloadMessage){
+  status.style.pointerEvents="auto";status.setAttribute("aria-label",status.textContent);status.addEventListener("cancel",e=>e.preventDefault());
+  const retry=document.createElement("button");retry.id="officeStartupRetry";retry.type="button";retry.textContent=window.OfficeI18n?.text("Повторить запуск")??"Повторить запуск";retry.onclick=()=>location.reload();status.appendChild(retry);
+  // A property dialog can already be in the top layer; present this over it.
+  try{if(typeof status.showModal==="function")status.showModal();else status.setAttribute("open","");}catch{status.setAttribute("open","");}
+  retry.focus();
+ }
 }
 function finishOfficeStartup(){
  for(const [node,wasInert] of officeStartupInertNodes)node.inert=wasInert;officeStartupInertNodes.clear();document.getElementById("officeStartupStatus")?.remove();
@@ -12835,7 +12854,7 @@ window.setTimeout?.(()=>window.OfficeHospitalityReleaseNotice?.install({
   return manual||(floorPageActive&&!towerOverviewActive&&!state.sellMode&&!moveMode&&!state.selected&&!buildPreviewState&&!$("shop")?.classList.contains("open"));
  }
 }),0);
-cyberTick();setInterval(()=>{if(!document.hidden)cyberTick();},1000);fitLargeFloorCamera();resize();window.__officeTutorialLayout=()=>state.layout.some(o=>o.type==="desk");window.__officeTutorialTryStart?.();}).catch(error=>{
+cyberTick();setInterval(()=>{if(offlineIncomeReady&&!document.hidden)cyberTick();},1000);fitLargeFloorCamera();resize();window.__officeTutorialLayout=()=>state.layout.some(o=>o.type==="desk");window.__officeTutorialTryStart?.();}).catch(error=>{
  console.warn("Office startup settlement failed",error);
  const status=document.getElementById("officeStartupStatus");
  if(!offlineIncomeReady&&status){
@@ -12942,7 +12961,7 @@ function requestDeskRepair(desk,confirmPayment=true){
 }
 canvas.addEventListener("pointerdown",sysadminTryManualRepair,{capture:true});
 
-function sysadminPersist(){if(officeLocalReadFailed)return;try{localStorage.setItem("office_broken_desks_v1",JSON.stringify(sysadminBrokenDesks));}catch(e){}}
+function sysadminPersist(){if(officeLocalReadFailed||playerLoading&&officeWalletNeedsReload)return;try{localStorage.setItem("office_broken_desks_v1",JSON.stringify(sysadminBrokenDesks));}catch(e){}}
 try{sysadminBrokenDesks=JSON.parse(localStorage.getItem("office_broken_desks_v1")||"{}")||{};}catch(e){sysadminBrokenDesks={};}
 function sysadminDeskKey(o){return String(o.id||[floorTier,o.x,o.y,o.level].join("_"));}
 function sysadminIsBroken(o){return !!sysadminBrokenDesks[sysadminDeskKey(o)];}
@@ -13793,6 +13812,7 @@ let officeTowerCustomization=window.OfficeTowerCustomization.create({
 });
 applyEndgameTowerSkin(state.towerSkinId||"standard");
 setInterval(()=>{
+ if(!offlineIncomeReady)return;
  const clanChanged=officeEndgameClans?.tick();
  const changed=officeEndgameMap?.tick();
  if(!document.hidden&&$("page-clan")?.classList.contains("active")&&officeClanCloud?.isAvailable()&&!officeClanUI?.editing())officeClanCloud.refresh().catch(error=>{console.warn("Shared clan refresh failed:",error?.message||error);});
