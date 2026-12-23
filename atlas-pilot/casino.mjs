@@ -14,7 +14,7 @@ import {GUARD_PRICE,securitySpots} from "./security.mjs?v=thermal82";
 import {shiftView,shiftEvents,shiftModes,liveShift,shiftAdvice,choiceForecast,shiftJournalTotals,activeStaff,standardProgress,atlasStandards} from "./shifts.mjs?v=thermal82";
 import * as T from "./three.module.js";
 import {bounds,catalog,cardLabel,entranceTiles,openEntrances,fits,floor,hand,service,slotNames,stakes,isCustomStake} from "./rules.mjs?v=thermal82";
-import {casinoRoom} from "./room.mjs?v=thermal82";
+import {casinoRoom} from "./room.mjs?v=perf83";
 import {suggest,placementImpact} from "./planner.mjs?v=thermal82";
 import {planCrew} from "./plan-crew.mjs?v=thermal82";
 import {visitorAccess,managementAccess} from "./company.mjs?v=thermal82";

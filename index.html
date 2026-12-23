@@ -7952,7 +7952,7 @@ const officeAtlas=(()=>{
    requestAnimationFrame(()=>requestAnimationFrame(()=>{
     if(!valid())return;
     if(!ready()||!atlasAccountReady()){close();return;}
-    current.src=pilot?"./atlas-pilot/index.html?v=thermal82":"./atlas/index.html?v=barfix1";dialog.append(current);
+    current.src=pilot?"./atlas-pilot/index.html?v=perf83":"./atlas/index.html?v=perf83";dialog.append(current);
     loadTimer=setTimeout(fail,25000);
    }));
    return true;
@@ -8148,7 +8148,7 @@ function warmAtlasEntry(){
    atlasEntryWarmed=true;
    // Prefetch is advisory and does not instantiate the modules. Essential large
    // assets only; smaller dependency requests start together in the child.
-   for(const asset of ["atlas/index.html?v=barfix1","atlas/three.module.js","atlas/casino.mjs?v=barfix1","atlas/casino.css","atlas/atlas-uk.mjs","atlas/company.mjs?v=barfix1"]){
+   for(const asset of ["atlas/index.html?v=perf83","atlas/three.module.js","atlas/casino.mjs?v=perf83","atlas/casino.css","atlas/atlas-uk.mjs","atlas/company.mjs?v=barfix1"]){
     const link=document.createElement("link");link.rel="prefetch";link.href="./"+asset;document.head.append(link);
    }
   };

@@ -144,6 +144,6 @@ test("thermal hall module cache closure has only one URL for each changed depend
  for(const r of refs)if(thermal.has(r.to))A.equal(r.version,thermal.get(r.to),r.from+" -> "+r.to);
  const html=fs.readFileSync(path.join(root,"index.html"),"utf8");
  A.match(html,/office-shader-art\.js\?v=thermal82/);
- A.match(html,/atlas\/index\.html\?v=barfix1/);A.match(html,/atlas-pilot\/index\.html.{0,50}v=thermal82/);A.match(html,/hospitality-pilot\/index\.html.{0,50}v=perf83/);
+ A.match(html,/atlas\/index\.html\?v=perf83/);A.match(html,/atlas-pilot\/index\.html.{0,50}v=perf83/);A.match(html,/hospitality-pilot\/index\.html.{0,50}v=perf83/);
  A.match(html,/if\(globalThis\.OfficeShaderArt&&!OfficeShaderArt\.frameInterval\)OfficeShaderArt\.setMode\?\.\("balanced",false\)/);
 });
