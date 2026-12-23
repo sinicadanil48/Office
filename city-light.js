@@ -75,8 +75,15 @@
         u.uMid.value.set(ultra?(evening?0x263c63:0x9ec8e3):(evening?0x435683:0x82c8eb));
         u.uZenith.value.set(ultra?(evening?0x13223d:0x5395c6):(evening?0x202849:0x4e92c5));
       }
+      const windowMaterials=new Set();
       group.traverse(object => {
         const m = object.material;
+        const window=m?.userData?.towerNightWindow;
+        if(window&&!windowMaterials.has(m)){
+          windowMaterials.add(m);
+          m.emissive.setHex(evening?window.color:window.dayColor);
+          m.emissiveIntensity=evening?window.intensity:window.dayIntensity;
+        }
         if (m?.userData?.lightLevels) {
           const value = m.userData.lightLevels[evening ? 1 : 0];
           if (m.emissive) m.emissiveIntensity = value;
@@ -113,6 +120,17 @@
     };
     return root.OfficeShaderArt?.decorate(material,"facade")||material;
   }
+  // Every facade pane on a built floor lights together, with subtle
+  // floor-to-floor warmth variation and the existing glazing material.
+  function towerWindowMaterial(material, floor, dayColor) {
+    const soft=Number(floor)%3===0;
+    material.userData.towerNightWindow={
+      color:soft?0xffdda1:0xffc484,
+      intensity:soft?1.12:1.35,
+      dayColor,dayIntensity:material.emissiveIntensity
+    };
+    return material;
+  }
   function officeWindows(THREE, material, floor) {
     // The alpha of the physical glazing still reveals the player's placed furniture.
     const canvas = document.createElement('canvas');
@@ -141,5 +159,5 @@
     material.emissive.set(0xffffff);
     material.userData.lightLevels = [.12, 1.14];
   }
-  root.OfficeCityLight = { create, glass, officeWindows };
+  root.OfficeCityLight = { create, glass, officeWindows, towerWindowMaterial };
 })(globalThis);
