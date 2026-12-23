@@ -118,16 +118,20 @@ test("mobile Ultra uses a 30fps, 1.15 DPR, 1024 shadow budget and half ray sampl
  let stride;const r=fakeCinemaRenderer({onComposite:v=>stride=v}).r;a.guard(r,null,THREE);r.render(new THREE.Scene(),new THREE.PerspectiveCamera());A.equal(stride,1);
 });
 test("actual Office scheduler caps City draws on mobile Ultra, exits when hall opens, resumes without catch-up",()=>{
- const a=fresh(undefined,{navigator:{userAgent:"iPhone"}});a.setMode("ultra");
  const html=fs.readFileSync(require.resolve("../index.html"),"utf8"),code=html.slice(html.indexOf("function startThreeRenderLoop(){"),html.indexOf("const ACH_REWARDS="));
- let callback,draws=0,hall=false,hidden=false;
- const app={OfficeShaderArt:a,window:{__officeAtlasSceneOpen:()=>hall},investigationPanel:null,threeRenderer:{},threeRenderLoopEnabled:false,threeContextLost:false,towerOverviewActive:true,floorPageActive:false,cityLowPower:false,
- document:{get hidden(){return hidden},body:{classList:{contains:()=>false}}},threeLastScheduledRenderAt:0,threeLastRafAt:0,threeRenderAccumulator:0,threeRenderRaf:0,threeLoopFailureCount:0,officePerf:{enabled:false},renderThreeScene(){draws++},requestAnimationFrame(f){callback=f;return 1},cancelAnimationFrame(){callback=null}};
- vm.createContext(app);vm.runInContext(code,app);app.startThreeRenderLoop();
- for(let i=1;i<=120;i++)callback(i*1000/120);A.ok(draws>=29&&draws<=31,draws);
- hall=true;callback(1010);A.equal(app.threeRenderLoopEnabled,false);const n=draws;app.startThreeRenderLoop();A.equal(draws,n);A.equal(callback,null);
- hall=false;app.startThreeRenderLoop();for(let i=121;i<=180;i++)callback(i*1000/120);A.ok(draws-n>=14&&draws-n<=16);
- hidden=true;callback(1510);A.equal(app.threeRenderLoopEnabled,false);
+ for(const hz of [60,90,120]){
+  const a=fresh(undefined,{navigator:{userAgent:"iPhone"}});a.setMode("ultra");
+  let draws=0,hall=false,hidden=false,now=0,id=0,native=0,maxPending=0;const queue=new Map(),vblank=1000/hz;
+  const add=(at,fn)=>{queue.set(++id,{at,fn});maxPending=Math.max(maxPending,queue.size);return id;};
+  const app={OfficeShaderArt:a,window:{__officeAtlasSceneOpen:()=>hall},investigationPanel:null,threeRenderer:{},threeRenderLoopEnabled:false,threeContextLost:false,towerOverviewActive:true,floorPageActive:false,cityLowPower:false,
+   document:{get hidden(){return hidden},body:{classList:{contains:()=>false}}},threeLastScheduledRenderAt:0,threeLastRafAt:0,threeRenderAccumulator:0,threeRenderRaf:0,threeRenderWakeTimer:0,threeRenderEpoch:0,threeLoopFailureCount:0,officePerf:{enabled:false},renderThreeScene(){draws++},performance:{now:()=>now},requestAnimationFrame(f){return add((Math.floor((now+.000001)/vblank)+1)*vblank,t=>{native++;f(t);})},cancelAnimationFrame(i){queue.delete(i)},setTimeout(fn,ms){return add(now+ms,fn)},clearTimeout(i){queue.delete(i)}};
+  vm.createContext(app);vm.runInContext(code,app);
+  const advance=to=>{while(queue.size){const [i,e]=[...queue].sort((a,b)=>a[1].at-b[1].at||a[0]-b[0])[0];if(e.at>to+.000001)break;queue.delete(i);now=e.at;e.fn(now);}now=to;};
+  app.startThreeRenderLoop();app.startThreeRenderLoop();advance(1000);A.ok(draws>=29&&draws<=31,{hz,draws});A.ok(native<=hz*.8,{hz,native});A.equal(maxPending,1);
+  hall=true;app.stopThreeRenderLoop();const n=draws;app.startThreeRenderLoop();advance(2000);A.equal(draws,n);A.equal(queue.size,0);
+  hall=false;app.startThreeRenderLoop();advance(2500);A.ok(draws-n>=14&&draws-n<=16,{hz,draws,n});
+  hidden=true;advance(2600);A.equal(app.threeRenderLoopEnabled,false);A.equal(queue.size,0);
+ }
 });
 test("both Atlas routes and hospitality apply the shared mobile frame gate",()=>{
  for(const k of ["atlas","atlas-pilot"]){

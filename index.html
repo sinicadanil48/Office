@@ -6309,7 +6309,7 @@ function updateAutomaticPartitionDoors(nowMs){
  }
 }
 let threeRenderRaf=0,threeRenderLoopEnabled=false,threeLastDoorUpdateAt=0,threeLastPreviewUpdateAt=0,threeLastIncidentScanAt=0;
-let threeLoopErrorAt=0,threeLoopFailureCount=0,threeLastScheduledRenderAt=0,threeLastRafAt=0,threeRenderAccumulator=0;
+let threeLoopErrorAt=0,threeLoopFailureCount=0,threeLastScheduledRenderAt=0,threeLastRafAt=0,threeRenderAccumulator=0,threeRenderWakeTimer=0,threeRenderEpoch=0;
 const officePerf={enabled:false,timer:0,started:0,frames:0,skipped:0,cpu:0,maxCpu:0,samples:[],last:0,raf:0,displayFrames:0,lastReport:null};
 // Asynchronous GPU timer queries: never block on a GPU result.
 let officeGpuPending=null,officeGpuActive=null,officeGpuSamples={},officeGpuSupported=null;
@@ -6368,8 +6368,25 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
 function startThreeRenderLoop(){
  if(window.__officeAtlasSceneOpen?.()||investigationPanel?.isInterior()||window.__officeGrowth3DActive||threeRenderLoopEnabled||threeContextLost||document.hidden||(!floorPageActive&&!towerOverviewActive)||document.body.classList.contains("tower-battle-open"))return;
  threeRenderLoopEnabled=true;
+ const epoch=++threeRenderEpoch;
  threeLastScheduledRenderAt=0;threeLastRafAt=0;threeRenderAccumulator=0;
+ function queueNext(frameTime,interval){
+  if(!threeRenderLoopEnabled||epoch!==threeRenderEpoch)return;
+  // Mobile Ultra already has a 30fps budget. Wake shortly before the next
+  // due vsync instead of running this scheduling path 60/90/120 times/s.
+  // The exact existing phase accumulator remains authoritative.
+  if(OfficeShaderArt.mobileUltra?.()){
+   const wait=Math.max(0,interval-threeRenderAccumulator-Math.max(0,performance.now()-frameTime)-9);
+   if(wait>1){threeRenderWakeTimer=setTimeout(()=>{
+    if(epoch!==threeRenderEpoch||!threeRenderLoopEnabled)return;
+    threeRenderWakeTimer=0;if(document.hidden){stopThreeRenderLoop();return;}
+    threeRenderRaf=requestAnimationFrame(frame);
+   },wait);return;}
+  }
+  if(threeRenderLoopEnabled)threeRenderRaf=requestAnimationFrame(frame);
+ }
  const frame=(frameTime)=>{
+  if(epoch!==threeRenderEpoch)return;threeRenderRaf=0;
   const baseInterval=(!towerOverviewActive||cityLowPower)?1000/30:1000/60;
   const renderInterval=OfficeShaderArt.frameInterval?.(baseInterval)??baseInterval;
   if(!threeRenderLoopEnabled)return;
@@ -6414,12 +6431,12 @@ function startThreeRenderLoop(){
    }
 
   }finally{
-   if(threeRenderLoopEnabled)threeRenderRaf=requestAnimationFrame(frame);
+   queueNext(frameTime,renderInterval);
   }
  };
  threeRenderRaf=requestAnimationFrame(frame);
 }
-function stopThreeRenderLoop(){threeRenderLoopEnabled=false;threeLastScheduledRenderAt=0;threeLastRafAt=0;threeRenderAccumulator=0;if(threeRenderRaf){cancelAnimationFrame(threeRenderRaf);threeRenderRaf=0;}}
+function stopThreeRenderLoop(){threeRenderLoopEnabled=false;threeRenderEpoch++;threeLastScheduledRenderAt=0;threeLastRafAt=0;threeRenderAccumulator=0;if(threeRenderRaf){cancelAnimationFrame(threeRenderRaf);threeRenderRaf=0;}if(threeRenderWakeTimer){clearTimeout(threeRenderWakeTimer);threeRenderWakeTimer=0;}}
 function requestThreeRender(){if(!window.__officeAtlasSceneOpen?.()&&!window.__officeGrowth3DActive&&threeRenderer&&(floorPageActive||towerOverviewActive)&&!document.hidden&&!document.body.classList.contains("tower-battle-open")){if(towerOverviewActive)cityFrameDirty=true;startThreeRenderLoop();}}
 
 const ACH_REWARDS=window.OfficeEconomyConfig?.ACHIEVEMENT_REWARDS||{};
