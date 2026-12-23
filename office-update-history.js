@@ -27,7 +27,6 @@
  ].sort((a,b)=>b.date.localeCompare(a.date)||b.order-a.order);
  const channels=[
   ["EN · English","https://t.me/chatofficegame"],
-  ["RU · Русский","https://t.me/chatofficegame_ru"],
   ["UA · Українська","https://t.me/chatofficegame_ua"]
  ];
  const copy={
