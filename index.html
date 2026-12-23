@@ -7,7 +7,7 @@
 <script src="./board-pass.js?v=style-uniform-vip"></script>
 <script src="./board-roof.js"></script>
 <meta charset="utf-8">
-<script src="./office-uk.js?v=f3af74de2afe"></script>
+<script src="./office-uk.js?v=46af5a98781f"></script>
 <script src="./office-i18n.js?v=3"></script>
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#091321">
@@ -1175,9 +1175,14 @@ async function officeTelegramNotify(type,eventKey){
  }catch(err){console.warn("Telegram notification request failed",err);}
 }
 const isDevTelegramUser=!!tgUser&&String(tgUser.id)==="9250724696";
-let devUnlocked=isDevTelegramUser,devFreeBuild=(localStorage.getItem('office_dev_free_build')==='1'),devTitleTapCount=0,devTitleTapTimer=0;
+let officeLocalReadFailed=false,officeGuestIdentityUnavailable=false,officeLocalSaveWarned=false;
+function officeLocalRead(key){try{return localStorage.getItem(key);}catch(error){officeLocalReadFailed=true;return null;}}
+function officeLocalWrite(key,value){try{localStorage.setItem(key,value);return true;}catch(error){return false;}}
+function officeStorageUnavailableError(){const error=new Error("Сохранение на устройстве недоступно. Разрешите хранение данных или откройте игру через Telegram.");error.code="local-storage-unavailable";return error;}
+function officeLocalSaveStatus(ok){if(ok){officeLocalSaveWarned=false;return true;}if(offlineIncomeReady&&!cloudReady&&!officeLocalSaveWarned){officeLocalSaveWarned=true;toast("Не удалось сохранить игру. Не закрывайте её до восстановления сохранения.");}return false;}
+let devUnlocked=isDevTelegramUser,devFreeBuild=(officeLocalRead('office_dev_free_build')==='1'),devTitleTapCount=0,devTitleTapTimer=0;
 function setDevAccess(enabled){devUnlocked=!!enabled;$("devButton").style.display=devUnlocked?"block":"none";if(!devUnlocked)$("devModal").classList.remove("show");}
-function devAccountInfo(){const id=tgUser?String(tgUser.id):"не Telegram";const auth=tgUser?(isDevTelegramUser?"Telegram ID подтверждён (постоянная авторизация)":"нет Dev-доступа"):"гостевой режим";const cloud=cloudReady?"облако: синхронизировано":(db?"облако: не подтверждено":"облако: клиент Supabase не загружен");const local=localStorage.getItem(KEY)!==null?"локальное сохранение: найдено":"локальное сохранение: пока нет";const err=cloudError?("<br><b>Ошибка облака:</b> "+String(cloudError).replace(/[&<>]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]))):"";return "<b>Telegram ID:</b> "+id+"<br><b>Username:</b> "+(tgUser?.username?"@"+tgUser.username:"—")+"<br><b>Dev авторизация:</b> "+auth+"<br><b>Профиль:</b> "+playerId+"<br><b>Сохранение:</b> "+cloud+" · "+local+err;}
+function devAccountInfo(){const id=tgUser?String(tgUser.id):"не Telegram";const auth=tgUser?(isDevTelegramUser?"Telegram ID подтверждён (постоянная авторизация)":"нет Dev-доступа"):"гостевой режим";const cloud=cloudReady?"облако: синхронизировано":(db?"облако: не подтверждено":"облако: клиент Supabase не загружен");const local=officeLocalRead(KEY)!==null?"локальное сохранение: найдено":"локальное сохранение: пока нет";const err=cloudError?("<br><b>Ошибка облака:</b> "+String(cloudError).replace(/[&<>]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]))):"";return "<b>Telegram ID:</b> "+id+"<br><b>Username:</b> "+(tgUser?.username?"@"+tgUser.username:"—")+"<br><b>Dev авторизация:</b> "+auth+"<br><b>Профиль:</b> "+playerId+"<br><b>Сохранение:</b> "+cloud+" · "+local+err;}
 function copyDevTelegramId(){const id=tgUser?.id?String(tgUser.id):"";if(!id){toast("Вы открыли игру не через Telegram");return;}const fallback=()=>{const ta=document.createElement("textarea");ta.value=id;ta.style.position="fixed";ta.style.opacity="0";document.body.appendChild(ta);ta.select();try{document.execCommand("copy");toast("Telegram ID скопирован");}catch(e){toast("Telegram ID: "+id);}ta.remove();};if(navigator.clipboard?.writeText)navigator.clipboard.writeText(id).then(()=>toast("Telegram ID скопирован")).catch(fallback);else fallback();}
 function openDevPanel(){if(!devUnlocked)return;updateDevPanel();$("devAccountInfo").innerHTML=devAccountInfo();$("devModal").classList.add("show");$("devModal").setAttribute("aria-hidden","false");haptic();}
 function closeDevPanel(){$("devModal").classList.remove("show");$("devModal").setAttribute("aria-hidden","true");}
@@ -1207,8 +1212,8 @@ else if(!tgUser){
   if(devTitleTapCount>=5){devTitleTapCount=0;setDevAccess(true);haptic();toast("Режим разработчика разблокирован");}
  });
 }
-let guestId=localStorage.getItem("corporate_guest_id");
-if(!tgUser&&!guestId){guestId="guest_"+Math.floor(Math.random()*900000000+100000000);localStorage.setItem("corporate_guest_id",guestId);}
+let guestId=officeLocalRead("corporate_guest_id");
+if(!tgUser&&!guestId){guestId="guest_"+Math.floor(Math.random()*900000000+100000000);if(officeLocalReadFailed||!officeLocalWrite("corporate_guest_id",guestId))officeGuestIdentityUnavailable=true;}
 const playerId=tgUser?String(tgUser.id):guestId;
 const player=tgUser?(tgUser.username?"@"+tgUser.username:(tgUser.first_name||"Директор")):("Директор #"+guestId.slice(-4));
 $("playerName").textContent=player;$("cabName").textContent=player;
@@ -1567,7 +1572,7 @@ function cleanSnapshot(raw){
  return data;
 }
 function readLocalSnapshot(){
- try{return cleanSnapshot(JSON.parse(localStorage.getItem(KEY)||"null"))}catch{return null}
+ try{return cleanSnapshot(JSON.parse(officeLocalRead(KEY)||"null"))}catch{officeLocalReadFailed=true;return null}
 }
 function normalizeTowerBattleState(value){
  const s=value&&typeof value==="object"?value:{},aT=["assault","breach","precision","disruption"],dT=["balanced","adaptive","bastion","counter"],specializations=["vanguard","bastion","engineer"]
@@ -1666,7 +1671,7 @@ function decodeCloudLayout(raw,fallbackTier=floorTier,restoredBalance=null,resto
 }
 function cloudLayout(){return [...state.layout,{type:"__meta",...offlineSnapshotFields(),floorTier,gridSize,cityProperties:state.cityProperties,floorLayouts:state.floorLayouts,activeFloorId,cyberSecurityState,clicker:state.clicker,businessBonus:state.businessBonus,officeIncidents:state.officeIncidents,developmentProgress:state.developmentProgress,developmentSpecialization:state.developmentSpecialization||null,campaignProgress:state.campaignProgress&&typeof state.campaignProgress==="object"?state.campaignProgress:{},npcOffice:state.npcOffice,entranceDoorSide:state.entranceDoorSide||null,doorSetupCompleted:!!state.doorSetupCompleted,investments:state.investments||{},stockMarket:state.stockMarket||null,totalEarned:Number(state.totalEarned)||0,workforceArrears:0,dailyBonus:state.dailyBonus||{lastClaimDay:-1,streak:0},achievementClaims:Array.isArray(state.achievementClaims)?state.achievementClaims:[],towerBattle:normalizeTowerBattleState(state.towerBattle),buildingFloors:buildingFloors,firstOfficeLobbyGifted:!!state.firstOfficeLobbyGifted,floor01SelfBuildVersion:Number(state.floor01SelfBuildVersion)||0,workforceArrears:0,endgame:state.endgame,towerSkinId:state.towerSkinId,unlockedTowerSkins:state.unlockedTowerSkins,unlockedAccessories:state.unlockedAccessories}];}
 window.__officeCloudRestorePending=true;window.__officeCloudRestoreReady=new Promise(resolve=>{let settled=false;const finish=()=>{if(settled)return;settled=true;window.__officeCloudRestorePending=false;resolve();};window.__officeCloudRestoreResolve=finish;setTimeout(finish,5000);});
-function localSave(){if(state.viewing||playerLoading)return;if(window.__officeCloudRestorePending)return;try{localStorage.setItem(KEY,JSON.stringify({unverifiedSince:unverifiedSince??undefined,saveEpoch:officeSaveEpoch,verifiedCloudEpoch:officeVerifiedCloudSnapshot?.epoch===officeSaveEpoch?officeSaveEpoch:undefined,verifiedCloudStamp:officeVerifiedCloudSnapshot?.epoch===officeSaveEpoch?officeVerifiedCloudSnapshot.stamp:undefined,balance:state.balance,prestige:state.prestige,cityProperties:state.cityProperties,investigationBranch:state.investigationBranch,layout:state.layout,floorLayouts:state.floorLayouts,buildingFloors,activeFloorId,floorTier,gridSize,investments:state.investments,stockMarket:state.stockMarket||null,peace:state.peace,totalEarned:state.totalEarned,dailyBonus:state.dailyBonus||{lastClaimDay:-1,streak:0},achievementClaims:Array.isArray(state.achievementClaims)?state.achievementClaims:[],towerBattle:normalizeTowerBattleState(state.towerBattle),firstOfficeLobbyGifted:!!state.firstOfficeLobbyGifted,floor01SelfBuildVersion:Number(state.floor01SelfBuildVersion)||0,workforceArrears:0,campaignProgress:state.campaignProgress&&typeof state.campaignProgress==="object"?state.campaignProgress:{},endgame:state.endgame,towerSkinId:state.towerSkinId,unlockedTowerSkins:state.unlockedTowerSkins,unlockedAccessories:state.unlockedAccessories,cyberSecurityState,clicker:state.clicker,businessBonus:state.businessBonus,officeIncidents:state.officeIncidents,developmentProgress:state.developmentProgress,developmentSpecialization:state.developmentSpecialization||null,npcOffice:state.npcOffice,entranceDoorSide:state.entranceDoorSide||null,doorSetupCompleted:!!state.doorSetupCompleted,...offlineSnapshotFields(),lastVisit:Date.now()}));}catch(e){}}
+function localSave(){if(state.viewing||playerLoading)return;if(window.__officeCloudRestorePending)return;if(officeLocalReadFailed)return officeLocalSaveStatus(false);try{localStorage.setItem(KEY,JSON.stringify({unverifiedSince:unverifiedSince??undefined,saveEpoch:officeSaveEpoch,verifiedCloudEpoch:officeVerifiedCloudSnapshot?.epoch===officeSaveEpoch?officeSaveEpoch:undefined,verifiedCloudStamp:officeVerifiedCloudSnapshot?.epoch===officeSaveEpoch?officeVerifiedCloudSnapshot.stamp:undefined,balance:state.balance,prestige:state.prestige,cityProperties:state.cityProperties,investigationBranch:state.investigationBranch,layout:state.layout,floorLayouts:state.floorLayouts,buildingFloors,activeFloorId,floorTier,gridSize,investments:state.investments,stockMarket:state.stockMarket||null,peace:state.peace,totalEarned:state.totalEarned,dailyBonus:state.dailyBonus||{lastClaimDay:-1,streak:0},achievementClaims:Array.isArray(state.achievementClaims)?state.achievementClaims:[],towerBattle:normalizeTowerBattleState(state.towerBattle),firstOfficeLobbyGifted:!!state.firstOfficeLobbyGifted,floor01SelfBuildVersion:Number(state.floor01SelfBuildVersion)||0,workforceArrears:0,campaignProgress:state.campaignProgress&&typeof state.campaignProgress==="object"?state.campaignProgress:{},endgame:state.endgame,towerSkinId:state.towerSkinId,unlockedTowerSkins:state.unlockedTowerSkins,unlockedAccessories:state.unlockedAccessories,cyberSecurityState,clicker:state.clicker,businessBonus:state.businessBonus,officeIncidents:state.officeIncidents,developmentProgress:state.developmentProgress,developmentSpecialization:state.developmentSpecialization||null,npcOffice:state.npcOffice,entranceDoorSide:state.entranceDoorSide||null,doorSetupCompleted:!!state.doorSetupCompleted,...offlineSnapshotFields(),lastVisit:Date.now()}));return officeLocalSaveStatus(true);}catch(e){return officeLocalSaveStatus(false);}}
 function cloudPayload(){return {id:playerId,username:player,balance:Math.floor(state.balance),income:companyIncomeFor(),prestige:companyPrestigeFor(),mode:state.peace?"peace":"compete",layout:cloudLayout(),updated_at:new Date().toISOString()};}
 let cloudSaveQueue=Promise.resolve();
 let officeWalletFenceReason="",officeWalletNeedsReload=false,devCreditBusy=false,atlasProtocol=false,atlasAccess=false,atlasOffer=false,atlasPassiveEnabled=false,atlasState=null,atlasBasis=null,ownerStationModule=null,ownerServiceIncome={total:0,estimated:false};
@@ -1806,6 +1811,7 @@ async function loadPlayer(){
  await window.__officeCloudRestoreReady;
  const local=readLocalSnapshot();
  if(!tg?.initData){
+  if(officeLocalReadFailed||officeGuestIdentityUnavailable){playerLoading=true;throw officeStorageUnavailableError();}
   if(local){restoreLocalPlayerSnapshot(local);state.buildingFloors=buildingFloors;threeSceneSignature="";localSave();updateUI();developmentRenderMap();resize();}
   cloudReady=false;cloudError="Откройте игру через Telegram для облачной синхронизации";return;
  }
@@ -1813,6 +1819,7 @@ async function loadPlayer(){
  const localStamp=snapshotStamp(local);
  try{
  const cloud=await officeCloudRequest("load"),data=cloud.player;
+ if(!data&&officeLocalReadFailed){stopUnsafeOfficeWallet("local-storage-unavailable");throw officeStorageUnavailableError();}
  officeSaveEpoch=officeEpoch(cloud.investigation?.saveEpoch);atlasProtocol=cloud.atlas?.enabled===true;atlasAccess=cloud.atlas?.access===true;atlasOffer=cloud.atlas?.offer===true;atlasPassiveEnabled=cloud.atlas?.passiveEnabled===true;atlasState=atlasProtocol?cloud.atlas:null;rememberAtlasBasis(atlasState?.saveEpoch,atlasState?.mainBalance);rememberVerifiedCloudSnapshot(data);
  const localWalletMatches=(officeEpoch(local?.saveEpoch)??0)===(officeSaveEpoch??0);
  let upload=!data;
@@ -1838,7 +1845,7 @@ async function loadPlayer(){
  if(atlasProtocol)atlasSyncDeed();unverifiedSince=null;playerLoading=false;
  if(upload)await syncPlayer(false);
  else cloudReady=true;
- state.developmentProgress=developmentNormalizeProgress(state.developmentProgress);state.buildingFloors=buildingFloors;applyEndgameTowerSkin(state.towerSkinId||"standard");threeSceneSignature="";localSave();updateUI();developmentRenderMap();resize();}catch(err){if(err?.code==="remote-missing-recovery")throw err;unverifiedSince=localStamp;playerLoading=false;cloudReady=false;cloudError=err?.message||err?.details||String(err);console.warn("Supabase load failed:",err);restoreOfflineWalletBasis(local);if(local){restoreLocalPlayerSnapshot(local);state.buildingFloors=buildingFloors;applyEndgameTowerSkin(state.towerSkinId||"standard");threeSceneSignature="";localSave();updateUI();developmentRenderMap();resize();}toast("Облако: "+cloudError.slice(0,100));}}
+ state.developmentProgress=developmentNormalizeProgress(state.developmentProgress);state.buildingFloors=buildingFloors;applyEndgameTowerSkin(state.towerSkinId||"standard");threeSceneSignature="";localSave();updateUI();developmentRenderMap();resize();}catch(err){if(err?.code==="remote-missing-recovery"||err?.code==="local-storage-unavailable")throw err;if(officeLocalReadFailed&&!local){playerLoading=true;stopUnsafeOfficeWallet("local-storage-unavailable");throw officeStorageUnavailableError();}unverifiedSince=localStamp;playerLoading=false;cloudReady=false;cloudError=err?.message||err?.details||String(err);console.warn("Supabase load failed:",err);restoreOfflineWalletBasis(local);if(local){restoreLocalPlayerSnapshot(local);state.buildingFloors=buildingFloors;applyEndgameTowerSkin(state.towerSkinId||"standard");threeSceneSignature="";localSave();updateUI();developmentRenderMap();resize();}toast("Облако: "+cloudError.slice(0,100));}}
 const officeToasts=[];
 function clearOfficeToasts(){
  clearTimeout(toast.timer);officeToasts.length=0;$("toast")?.classList.remove("show");
@@ -9940,7 +9947,7 @@ function developmentCenter(animate=true){
  const row=$("devMapNodes").querySelector('[aria-expanded="true"]');
  if(row)row.scrollIntoView({block:"start",behavior:animate&&!officeSettings.reduceMotion?"smooth":"instant"});
 }
-function settingsPersist(){localStorage.setItem("office_ui_settings",JSON.stringify(officeSettings));document.body.classList.toggle("reduce-motion",officeSettings.reduceMotion);settingsRender();}
+function settingsPersist(){officeLocalWrite("office_ui_settings",JSON.stringify(officeSettings));document.body.classList.toggle("reduce-motion",officeSettings.reduceMotion);settingsRender();}
 function renderGraphicsSettings(){
  const btn=$("settingGraphics"),title=$("settingGraphicsMode"),note=$("settingGraphicsStatus");if(!btn||!title||!note)return;
  const a=OfficeShaderArt.stats(),available=!!threeRenderer?.capabilities?.isWebGL2&&!a.failed&&!a.cinemaFailed,isUltra=a.mode==="ultra"&&available;
@@ -12357,7 +12364,7 @@ $("devButton").addEventListener("click",openDevPanel);$("devCopyTelegramId").add
 $("devClose").addEventListener("click",closeDevPanel);
 $("devModal").addEventListener("click",e=>{if(e.target===$("devModal"))closeDevPanel();});
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&$("dev3dModal").classList.contains("show"))dev3dClose();else if(e.key==="Escape"&&$("devModal").classList.contains("show"))closeDevPanel();});
-$("devFreeBuild").addEventListener("click",()=>{devFreeBuild=!devFreeBuild;localStorage.setItem("office_dev_free_build",devFreeBuild?"1":"0");window.__officeFreeBuild=devFreeBuild;updateDevPanel();toast(devFreeBuild?"Бесплатная стройка и апгрейд включены — $0":"Бесплатный режим выключен — обычная стоимость");haptic();});
+$("devFreeBuild").addEventListener("click",()=>{devFreeBuild=!devFreeBuild;officeLocalWrite("office_dev_free_build",devFreeBuild?"1":"0");window.__officeFreeBuild=devFreeBuild;updateDevPanel();toast(devFreeBuild?"Бесплатная стройка и апгрейд включены — $0":"Бесплатный режим выключен — обычная стоимость");haptic();});
 $("devFloorGrid").addEventListener("click",e=>{
  const b=e.target.closest("[data-dev-floor]");if(!b||!devUnlocked||b.disabled)return;
  const id=Number(b.dataset.devFloor),target=OfficeBuildingFloors.getFloor(buildingFloors,id);
@@ -12400,7 +12407,7 @@ function resetCorporateProgressState(){
  sysadminBrokenDesks={};sysadminNextBreakAt=Date.now()+45000+Math.random()*45000;
  activeVip=null;vipRewardRequest=null;lastVipAt=0;offlineReward=0;offlineGrossReward=0;
  devFreeBuild=false;window.__officeFreeBuild=false;
- localStorage.setItem("office_dev_free_build","0");
+ officeLocalWrite("office_dev_free_build","0");
  cameraZoom=1;cameraOffsetX=0;cameraOffsetY=0;threePanX=0;threePanZ=0;
  lastTap=null;pointer=null;moveMode=false;
  if(cameraResetFrame)cancelAnimationFrame(cameraResetFrame);cameraResetFrame=0;
@@ -12754,7 +12761,7 @@ loadPlayer().then(async()=>{
  await Promise.resolve(membershipReady).catch(()=>{});
  renderTop();renderCompanies();
 const result=settleOfficeOfflineIncome(previousVisit,Date.now());
-offlineIncomeReady=true;creditCityRent(result.nowOffline);localSave();
+offlineIncomeReady=true;creditCityRent(result.nowOffline);const storedLocally=localSave();if(storedLocally===false&&!cloudReady){offlineIncomeReady=false;playerLoading=true;throw officeStorageUnavailableError();}
 if(document.hidden)pauseOfficeIncome(result.nowOffline);
 showOfflineIncomeResult(result);setTimeout(armAtlasIncome,0);void officeHospitality.refreshAccess(true);
 finishOfficeStartup();last=performance.now();scheduleGameLoop();
@@ -12831,7 +12838,7 @@ cyberTick();setInterval(()=>{if(!document.hidden)cyberTick();},1000);fitLargeFlo
  const status=document.getElementById("officeStartupStatus");
  if(!offlineIncomeReady&&status){
   status.style.pointerEvents="auto";
-  const message=error?.code==="remote-missing-recovery"?"В облаке нет сохранения. Локальные данные не отправлены. Проверьте аккаунт и перезапустите игру.":"Не удалось восстановить офис. Перезапустите игру.";status.textContent=window.OfficeI18n?.text(message)??message;
+  const message=error?.code==="local-storage-unavailable"?"Сохранение на устройстве недоступно. Разрешите хранение данных или откройте игру через Telegram.":error?.code==="remote-missing-recovery"?"В облаке нет сохранения. Локальные данные не отправлены. Проверьте аккаунт и перезапустите игру.":"Не удалось восстановить офис. Перезапустите игру.";status.textContent=window.OfficeI18n?.text(message)??message;
   const retry=document.createElement("button");retry.id="officeStartupRetry";retry.type="button";retry.textContent=window.OfficeI18n?.text("Повторить запуск")??"Повторить запуск";retry.onclick=()=>location.reload();status.appendChild(retry);retry.focus();
  }
 });
@@ -12933,7 +12940,7 @@ function requestDeskRepair(desk,confirmPayment=true){
 }
 canvas.addEventListener("pointerdown",sysadminTryManualRepair,{capture:true});
 
-function sysadminPersist(){try{localStorage.setItem("office_broken_desks_v1",JSON.stringify(sysadminBrokenDesks));}catch(e){}}
+function sysadminPersist(){if(officeLocalReadFailed)return;try{localStorage.setItem("office_broken_desks_v1",JSON.stringify(sysadminBrokenDesks));}catch(e){}}
 try{sysadminBrokenDesks=JSON.parse(localStorage.getItem("office_broken_desks_v1")||"{}")||{};}catch(e){sysadminBrokenDesks={};}
 function sysadminDeskKey(o){return String(o.id||[floorTier,o.x,o.y,o.level].join("_"));}
 function sysadminIsBroken(o){return !!sysadminBrokenDesks[sysadminDeskKey(o)];}
@@ -13548,7 +13555,7 @@ class SysadminRepairController{
  dispose(preserveIncident=false){this._restGuide?.persistStationState();this._restGuide?.resetRoute();this._restGuide?.releaseCoffee();getOfficeNavRuntime()?.smart?.releaseActor(this._navActorId);if(!preserveIncident&&this.incidentTask?.sysadminRepairRequested)officeIncidentSysadminRepairFailed(this.incidentTask);this.releaseIncidentClaim();if(this.character?.parent!==this.deskGroup)this.character.parent?.remove(this.character);}
 }
 const _sysadminLocalSave=localSave;
-localSave=function(){_sysadminLocalSave();sysadminPersist();};
+localSave=function(){const saved=_sysadminLocalSave();if(saved!==false)sysadminPersist();return saved;};
 const _sysadminRebuild=rebuildThreeScene;
 rebuildThreeScene=function(){
  sysadminControllers.forEach(c=>{if(c.phase==="staffBreak")c.forceDock();});
@@ -14195,7 +14202,7 @@ body.office-intro-playing #officeGrowthCinematic{display:block!important;visibil
   const id=playerKey();
   if(!id)return;
   initialized=true;
-  const pending=localStorage.getItem("office_intro_pending")==="1";
+  const pending=officeLocalRead("office_intro_pending")==="1";
   const forceIntro=(()=>{
    try{
     const url=new URL(globalThis.location.href);
@@ -14352,7 +14359,7 @@ body,#app{background:#f3f6fa!important;color:#26364a!important}
 #page-development #devMapDetail{background:rgba(255,255,255,.97)!important;border:1px solid #dce4ec!important;color:#293b4f!important}
 @media(max-width:390px){#page-development .dev-map-toolbar{top:calc(env(safe-area-inset-top,0px) + 100px)!important}}
 </style>
-<script src="./telegram-cloud-backup.js?v=webgl-startup-guard"></script>
+<script src="./telegram-cloud-backup.js?v=storage-safe1"></script>
 <style id="office-dark-tabs-navigation-20261207">
 :root{--bg:#0b1220!important;--panel:#111d2e!important;--panel2:#17263a!important;--line:#2b3d54!important;--text:#e7edf5!important;--muted:#9aabc0!important;--gold:#e5b968!important}
 .top-hud,.glass{background:rgba(9,17,29,.96)!important;color:#e7edf5!important;border-color:#26394f!important;box-shadow:0 10px 28px rgba(0,0,0,.36)!important}
