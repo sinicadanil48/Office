@@ -1,4 +1,4 @@
-import {managementAccess} from "./company.mjs?v=ultra8-v9";
+import {managementAccess} from "./company.mjs?v=ultra8-v9-motion1";
 import {objectPrices} from "./economy.mjs";
 const TARGET_PAYBACK_S=2400;
 // Use replacement price, never the historic purchase price from the saved instance.

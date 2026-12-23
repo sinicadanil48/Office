@@ -1,16 +1,16 @@
-import {createAtlasPathfinder} from "./pathfinder.mjs?v=ultra8-v9";
+import {createAtlasPathfinder} from "./pathfinder.mjs?v=ultra8-v9-motion1";
 import {matchPokerCohort} from "./poker-cohort.mjs?v=51";
 import {attachEmotion} from "./guest-emotions.mjs";
 import {pokerTable} from "./poker.mjs";
 import {barFrontTiles,makeBarService,serviceMood} from "./bar-service.mjs?v=barfix1";
-import {drinkType,drinkModel,drinkTray,drinkTool,selectDrink,sipTime} from "./bar-menu.mjs?v=ultra8-v9";
+import {drinkType,drinkModel,drinkTray,drinkTool,selectDrink,sipTime} from "./bar-menu.mjs?v=ultra8-v9-motion1";
 import {isVisitStation,visitPlan} from "./visitors.mjs";
 import {guestOutcome,newGuestMood,settleGuestMood} from "./mood.mjs";
-import {attachSecurity,securitySpots} from "./security.mjs?v=ultra8-v9";
+import {attachSecurity,securitySpots} from "./security.mjs?v=ultra8-v9-motion1";
 import {scenicRound,scenicBeat,easeUnit} from "./spectacle.mjs";
-import {floor,bounds,openEntrances} from "./rules.mjs?v=ultra8-v9";
-import {batch,free,brass,bone,light,coal,ink,jade,aqua,wine,rose,fixtureSeats} from "./atelier.mjs?v=ultra8-v9";
-import {depth} from "./palace.mjs?v=ultra8-v9";
+import {floor,bounds,openEntrances} from "./rules.mjs?v=ultra8-v9-motion1";
+import {batch,free,brass,bone,light,coal,ink,jade,aqua,wine,rose,fixtureSeats} from "./atelier.mjs?v=ultra8-v9-motion1";
+import {depth} from "./palace.mjs?v=ultra8-v9-motion1";
 
 const dx=[0,1,0,-1],dz=[1,0,-1,0],key=(x,y)=>x+y*floor.w;
 const cell=i=>[i%floor.w,Math.floor(i/floor.w)];
