@@ -803,7 +803,7 @@ html body.office-guest-readonly:has(#buildingFloorSwitcher.expanded) #viewBanner
   <div class="settings-row"><div><b>Тактильный отклик</b><small>Лёгкая вибрация при нажатии в Telegram.</small></div><button class="settings-toggle" id="settingHaptics" type="button" aria-pressed="true">ВКЛ</button></div>
   <div class="settings-row"><div><b>Звуковые эффекты</b><small>Лёгкий синтезированный отклик кассы, улучшений и строительства.</small></div><button class="settings-toggle" id="settingSoundFx" type="button" aria-pressed="true">ВКЛ</button></div>
  </div>
- <div class="panel"><h3>Данные и приложение</h3><div class="settings-row"><div><b>Версия интерфейса</b><small>Office · Telegram Mini App</small></div><span class="settings-value">v1 · PERF 18.12</span></div><button class="settings-action" id="settingsIntroReplay">▶ Посмотреть интро</button><button class="settings-action" id="settingsReset">Сбросить настройки интерфейса</button><small class="muted">Сбросит только настройки этой вкладки. Игровой прогресс, баланс и офис не затрагиваются.</small><div class="settings-danger"><b>Начать игру заново</b><small>Удалит ваш офис, баланс, инвестиции, развитие и достижения. Это действие необратимо.</small><button class="settings-action danger" id="settingsRestartGame">⟲ Начать игру заново</button></div></div>
+ <div class="panel"><h3>Данные и приложение</h3><div class="settings-row"><div><b>Версия интерфейса</b><small>Office · Telegram Mini App</small></div><span class="settings-value">v1 · PERF 18.12</span></div><div class="settings-danger"><b>Начать игру заново</b><small>Удалит ваш офис, баланс, инвестиции, развитие и достижения. Это действие необратимо.</small><button class="settings-action danger" id="settingsRestartGame">⟲ Начать игру заново</button></div></div>
 </section>
 </main>
 <nav class="bottom-nav" aria-label="Основная навигация">
@@ -10097,7 +10097,6 @@ function settingsRender(){renderGraphicsSettings();const motion=$("settingMotion
 $("settingMotion").addEventListener("click",()=>{officeSettings.reduceMotion=!officeSettings.reduceMotion;settingsPersist();});
 $("settingHaptics").addEventListener("click",()=>{officeSettings.haptics=!officeSettings.haptics;settingsPersist();haptic();});
 $("settingSoundFx")?.addEventListener("click",()=>{officeSettings.soundFx=officeSettings.soundFx===false;settingsPersist();if(officeSettings.soundFx)officeAudio?.play("ui");});
-$("settingsReset").addEventListener("click",()=>{officeSettings={reduceMotion:false,haptics:true,soundFx:true};if(graphicsOwnerAllowed())setGraphicsPreference("ultra");settingsPersist();toast("Настройки интерфейса сброшены");});
 async function restartAtlasCompanyFromSettings(){
  if(atlasBusy||officeWalletNeedsReload||!cloudReady||!officeConfirm("НАЧАТЬ ИГРУ ЗАНОВО? Казино, офис и прогресс будут удалены."))return;
  let reply=null;
@@ -12952,7 +12951,7 @@ window.setTimeout?.(()=>window.OfficeAtlasReleaseNotice?.install({
     claim:typeof authority.claim==="function"?version=>authority.claim(version):null,
     markSeen:typeof authority.markSeen==="function"?(version,token)=>authority.markSeen(version,token):null};
  },
- settings:()=>$("page-settings")?.querySelector(".panel")??$("page-settings"),
+ settings:()=>null, // Release notices stay automatic; past updates live in the separate Updates panel.
  locale:()=>window.OfficeI18n?.getLanguage?.()??"ru",
  isIdle:manual=>{
   if(!manual){
@@ -12979,7 +12978,7 @@ window.setTimeout?.(()=>window.OfficeHospitalityReleaseNotice?.install({
    openProperties:()=>{openTowerOverview();if(towerOverviewActive)openCityProperties();}
   };
  },
- settings:()=>$("page-settings")?.querySelector(".panel")??$("page-settings"),
+ settings:()=>null, // Release notices stay automatic; past updates live in the separate Updates panel.
  locale:()=>window.OfficeI18n?.getLanguage?.()??"ru",
  isIdle:manual=>{
   if(!manual){
@@ -14102,7 +14101,6 @@ body.office-intro-playing #officeGrowthCinematic{display:block!important;visibil
  const continueButton=document.getElementById("officeGrowthContinue");
  const intro=document.getElementById("officeIntro");
  const gate=document.getElementById("entranceGate");
- const replayButton=document.getElementById("settingsIntroReplay");
  const INTRO_VERSION="2026-12-11-mp4-video-v1";
  let initialized=false,active=false;
 
@@ -14343,7 +14341,6 @@ body.office-intro-playing #officeGrowthCinematic{display:block!important;visibil
    if(playback&&typeof playback.catch==="function")playback.catch(onPlayRejected);
   }
  });
- if(replayButton)replayButton.addEventListener("click",()=>openIntro({replay:true}));
  window.__officeIntroOpen=openIntro;
  window.__officeIntroClose=closeIntro;
  window.__officeIntroRestart=function(){

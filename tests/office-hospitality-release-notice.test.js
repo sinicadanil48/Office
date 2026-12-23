@@ -49,6 +49,7 @@ test("hospitality uses the established verified idle/reservation lifecycle; CTA 
  f.nodes.find(n=>n.className==="hospitality-release-cta").onclick();
  A.equal(f.shown,null);A.deepEqual(f.logs.slice(-2).map(x=>x.action),["city","properties"]);
  f.c.towerOverviewActive=false;await f.advance(30000);A.equal(f.logs.filter(x=>x.action==="hospitality-release-claim").length,2);
+ A.equal(f.nodes.filter(n=>n.className==="atlas-release-reopen").length,0,"main no longer injects the duplicate Settings notice");
 });
 test("new accounts and already-seen returning accounts never auto-open nor keep polling",async()=>{
  for(const option of [{seen:true},{ineligible:true}]){

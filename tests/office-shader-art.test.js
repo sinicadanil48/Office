@@ -98,12 +98,12 @@ test("unsupported Ultra falls back to ordinary immediately and persists normal a
   r.render(new THREE.Scene(),new THREE.PerspectiveCamera());A.equal(a.stats().mode,"economy");A.equal(a.stats().cinemaFailed,true);A.equal(a.setMode("ultra"),false);A.equal(fresh(undefined,context).stats().mode,"economy");
  }
 });
-test("production graphics settings are owner-only, default Ultra, reset and fallback, with no preview routes",()=>{
+test("production graphics settings are owner-only, default Ultra and fallback, with no preview routes",()=>{
  const html=fs.readFileSync(require.resolve("../index.html"),"utf8");
  A.match(html,/id="officeGraphicsSettings"/);A.match(html,/id="settingGraphics"[^>]+aria-pressed="false"/);
  A.match(html,/function setGraphicsPreference\(next\)\{\s*if\(!graphicsOwnerAllowed\(\)\|\|!OfficeShaderArt\.setMode\(next,false\)\)/);
  A.match(html,/settingGraphics"\)\?\.addEventListener\("click"/);
- A.match(html,/settingsReset"\)\.addEventListener\("click",[^\n]*graphicsOwnerAllowed\(\)[^\n]*setGraphicsPreference\("ultra"\)/);
+ A.doesNotMatch(html,/settingsReset|settingsIntroReplay/);
  A.doesNotMatch(html,/art-property\.html|art-comparison\.html|demo-authority\/local-preview/);
 });
 

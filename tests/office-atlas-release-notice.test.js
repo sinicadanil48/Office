@@ -40,7 +40,7 @@ test("real main startup adapter waits for verification, intro, offline, tutorial
  const images=f.nodes.filter(n=>n.tagName==="img");A.equal(images.length,5);for(const image of images){A.ok(fs.existsSync(path.join(__dirname,"..",new URL(image.src).pathname)));}
  const done=f.nodes.find(n=>n.className==="atlas-release-ok");done.onclick();A.equal(f.shown,null);
  await f.advance(30000);A.equal(f.logs.length,3,"no repeat after close");
- const link=f.nodes.find(n=>n.className==="atlas-release-reopen");link.handlers.click();A.ok(f.shown);A.equal(f.logs.length,3,"manual open independent of claim");
+ A.equal(f.nodes.filter(n=>n.className==="atlas-release-reopen").length,0,"main no longer injects the duplicate Settings notice");
 });
 test("seen account is not opened automatically and locked/unverified account is never queried",async()=>{
  const f=fixture({seen:true});f.verified();f.tutorialDone();f.c.officeWalletNeedsReload=true;await f.handle.wake();A.equal(f.logs.length,0);
