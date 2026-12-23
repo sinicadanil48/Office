@@ -144,7 +144,7 @@ test("thermal hall module cache closure has only one URL for each changed depend
  const refs=[];
  const re=/["'](\.{1,2}\/[^"'\s?]+\.(?:mjs|js|html))(?:\?v=([\w.-]+))?["']/g;
  for(const f of modules){const source=fs.readFileSync(f,"utf8");for(const m of source.matchAll(re))refs.push({from:f,to:path.resolve(path.dirname(f),m[1]),version:m[2]});}
- const thermal=new Map();for(const r of refs)if(["thermal82","barfix1","perf83","ultra7","property8","8","ultra8","ultra8-v9-motion1"].includes(r.version)){if(thermal.has(r.to))A.equal(r.version,thermal.get(r.to));else thermal.set(r.to,r.version);}A.ok(thermal.size>=40);
+ const thermal=new Map();for(const r of refs)if(["thermal82","barfix1","perf83","ultra7","property8","8","ultra8","ultra8-v9-motion2"].includes(r.version)){if(thermal.has(r.to))A.equal(r.version,thermal.get(r.to));else thermal.set(r.to,r.version);}A.ok(thermal.size>=40);
  for(const r of refs)if(thermal.has(r.to))A.equal(r.version,thermal.get(r.to),r.from+" -> "+r.to);
  const html=fs.readFileSync(path.join(root,"index.html"),"utf8");
  A.match(html,/office-shader-art\.js\?v=ultra8/);

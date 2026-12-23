@@ -24,7 +24,7 @@ test("public two-bar cache closure updates the entry and guarantees a stale serv
  const re=/["'](\.{1,2}\/[^"'\s?]+\.(?:mjs|js|html))(?:\?v=([\w.-]+))?["']/g;
  const refs=[];
  for(const file of modules)for(const m of fs.readFileSync(file,"utf8").matchAll(re))refs.push({from:file,to:path.resolve(path.dirname(file),m[1]),version:m[2]});
- const fixed=new Map(refs.filter(r=>["ultra8","ultra8-v9-motion1"].includes(r.version)).map(r=>[r.to,r.version]));A.ok(fixed.size>=10);
+ const fixed=new Map(refs.filter(r=>["ultra8","ultra8-v9-motion2"].includes(r.version)).map(r=>[r.to,r.version]));A.ok(fixed.size>=10);
  for(const r of refs)if(fixed.has(r.to))A.equal(r.version,fixed.get(r.to),r.from+" -> "+r.to);
  const html=fs.readFileSync(path.join(root,"index.html"),"utf8");A.match(html,/atlas\/index\.html\?v=ultra8/);
  A.match(fs.readFileSync(path.join(root,"atlas/company.mjs"),"utf8"),/typeof barOps\.delay==="function"\?barOps\.delay\(o.id\):barOps\.hasSpace/);

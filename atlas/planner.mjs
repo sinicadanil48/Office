@@ -1,5 +1,5 @@
-import {floor,bounds,fits} from "./rules.mjs?v=ultra8-v9-motion1";
-import {managementAccess,staffingAccess} from "./company.mjs?v=ultra8-v9-motion1";
+import {floor,bounds,fits} from "./rules.mjs?v=ultra8-v9-motion2";
+import {managementAccess,staffingAccess} from "./company.mjs?v=ultra8-v9-motion2";
 
 // A move keeps the item's existing priority in the hall. Both the actual
 // dispatch and this hypothetical layout use the same object ordering.
