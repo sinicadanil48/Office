@@ -1052,12 +1052,12 @@ window.addEventListener("unhandledrejection",function(e){showOfficeFatal("Unhand
 <script src="./tower-battle-realtime.js?v=20261213-hp-only-v2"></script>
 <script src="./tower-battle-three.js?v=waterfront-1"></script>
 <script src="./tower-battle-live.js?v=20261219-elo-v2-timeout"></script>
-<script src="./endgame-store.js?v=polish3"></script>
+<script src="./endgame-store.js?v=elo-v2-canonical"></script>
 <script src="./ipoSystem.js?v=ipo-balance-2"></script>
-<script src="./clanSystem.js?v=clan-system-3"></script>
-<script src="./cityMapSystem.js?v=20261215-holding-economy-v2"></script>
-<script src="./endgame-ui.js?v=ipo-balance-2"></script>
-<script src="./office-clans-client.js?v=clan-sync-6-ready"></script>
+<script src="./clanSystem.js?v=elo-v2-canonical"></script>
+<script src="./cityMapSystem.js?v=elo-v2-canonical"></script>
+<script src="./endgame-ui.js?v=elo-v2-canonical"></script>
+<script src="./office-clans-client.js?v=elo-v2-canonical"></script>
 <script src="./tower-customization.js?v=20261219-architecture-depth-bp2"></script>
 <script src="./office-systems.js?v=6"></script>
 <script src="./office-economy.js?v=lounge1"></script>
@@ -13806,9 +13806,9 @@ function endgameStartDistrictBattle(districtId){
  const own=towerBattleCurrentPower(),rivalBase=towerBattleChooseOpponent("practice");
  if(!rivalBase){toast("Не удалось подобрать районного соперника");return false;}
  const defendingHolding=gate.district.ownerId?state.endgame.holdings.directory.find(h=>h.id===gate.district.ownerId)||null:null;
- const defenderScale=defendingHolding?Math.max(.82,Math.min(1.42,.82+(Number(defendingHolding.rating||1000)-1000)/5000+(Number(defendingHolding.level||1)-1)*.055)):Math.max(.88,Math.min(1.22,.84+Number(gate.district.defensePoints||30)/300));
+ const defenderScale=defendingHolding?Math.max(.82,Math.min(1.42,.82+Number(defendingHolding.rating||0)/5000+(Number(defendingHolding.level||1)-1)*.055)):Math.max(.88,Math.min(1.22,.84+Number(gate.district.defensePoints||30)/300));
  const rivalPower={...rivalBase.power,attack:Math.round((Number(rivalBase.power.attack)||100)*defenderScale),defense:Math.round((Number(rivalBase.power.defense)||100)*defenderScale),overall:Math.round((Number(rivalBase.power.overall)||100)*defenderScale)};
- const rival={...rivalBase,power:rivalPower,name:defendingHolding?defendingHolding.name:"Городской гарнизон",label:defendingHolding?"КОРПОРАТИВНЫЙ ЗАЩИТНИК":"ГОРОДСКОЙ ГАРНИЗОН",ranked:false,rating:defendingHolding?.rating||1000};
+ const rival={...rivalBase,power:rivalPower,name:defendingHolding?defendingHolding.name:"Городской гарнизон",label:defendingHolding?"КОРПОРАТИВНЫЙ ЗАЩИТНИК":"ГОРОДСКОЙ ГАРНИЗОН",ranked:false,rating:defendingHolding?.rating??0};
  const loadout=normalizeTowerBattleState(state.towerBattle),token=++towerBattleSearchToken,seed=(Date.now()^(token*2246822519)^Math.floor(Math.random()*0xffffffff))>>>0;
  const plans={playerAttack:loadout.tactic,playerDefense:loadout.defenseTactic,playerSpecialization:loadout.specialization,playerAbility:false,playerAbilityRound:2,opponentAttack:rival.tactics?.attack,opponentDefense:rival.tactics?.defense,opponentSpecialization:rival.specialization||"bastion",opponentAbilityRound:2};
  const result=window.OfficeTowerBattles.resolveBattle(own,rival.power,towerBattleSeededRandom(seed),plans);

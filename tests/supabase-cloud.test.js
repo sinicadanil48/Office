@@ -50,7 +50,8 @@ test("shared clan gateway authenticates Telegram and keeps the service key serve
   assert.match(config, /\[functions\.office-clans\][\s\S]*?verify_jwt = false/);
   assert.match(clanFunction, /verifyTelegram\(/);
   assert.match(clanFunction, /SUPABASE_SERVICE_ROLE_KEY/);
-  assert.match(clanFunction, /office_clan_create_v2/);
+  assert.match(clanFunction, /office_clan_create_elo/);
+  assert.match(clanFunction, /p_client_elo_version/);
   assert.match(clanFunction, /office_clan_request_join/);
   assert.match(clanFunction, /office_clan_respond_invitation/);
   assert.match(clanFunction, /office_clan_review_application/);

@@ -48,7 +48,7 @@
      "apikey":apiKey,
      "Authorization":"Bearer "+apiKey
     },
-    body:JSON.stringify(Object.assign({action,initData:String(getInitData())},payload||{}))
+    body:JSON.stringify(Object.assign({action,initData:String(getInitData()),clientEloVersion:2},payload||{}))
    });
    let data={};
    try{data=await response.json();}catch(error){}
@@ -60,13 +60,14 @@
    return data.result||{ok:true};
   }
 
-  function mapClan(row,currentMember,memberRows,applicationRows){
+  function mapClan(row,currentMember,memberRows,applicationRows,version){
+   const points=x=>clamp(safeInt(x)-(Number(version)===2?0:1000),0,5000);
    const sourceMembers=Array.isArray(memberRows)&&memberRows.length?memberRows:(Array.isArray(row.members)?row.members:[]);
    const members=sourceMembers.map(member=>({
     id:String(member.player_id||member.id||""),
     username:String(member.username||"@акционер"),
     role:ROLE_MAP[member.role]||"shareholder",
-    elo:clamp(safeInt(member.elo)||1000,100,5000),
+    elo:points(member.elo),
     weeklyContribution:safeInt(member.weekly_treasury_contribution),
     weeklyBattleScore:safeInt(member.contribution_points),
     totalBattleScore:safeInt(member.contribution_points),
@@ -76,19 +77,19 @@
    }));
 
    const memberCount=safeInt(row.member_count??members.length);
-   const rating=clamp(safeInt(row.rating)||1000,100,5000);
+   const rating=points(row.rating);
    return {
     id:String(row.id),name:safeText(row.name,42),tag:safeText(row.tag,4).toUpperCase(),
     color:/^#[0-9a-f]{6}$/i.test(String(row.color||""))?row.color:"#4ec5c1",
     emblem:safeText(row.emblem||"◈",3),description:safeText(row.description,240),
     entryType:ENTRY_TYPES.includes(row.entry_type)?row.entry_type:"open",
-    minElo:safeInt(row.min_elo),minPrestige:safeInt(row.min_prestige),minLevel:safeInt(row.min_level),
+    minElo:points(row.min_elo),minPrestige:safeInt(row.min_prestige),minLevel:safeInt(row.min_level),
     rating,level:clamp(safeInt(row.level)||1,1,10),xp:safeInt(row.xp),
     treasury:safeInt(row.treasury),power:safeInt(row.power),memberCount,
     isAI:false,createdAt:dateValue(row.created_at),
     members,applications:(applicationRows||[]).map(app=>({
      id:String(app.id),playerId:String(app.player_id),username:String(app.username||"@директор"),
-     elo:safeInt(app.elo)||1000,prestige:safeInt(app.prestige),level:safeInt(app.level),at:dateValue(app.created_at)
+     elo:points(app.elo),prestige:safeInt(app.prestige),level:safeInt(app.level),at:dateValue(app.created_at)
     })),
     districtIds:[]
    };
@@ -110,12 +111,12 @@
     const current=currentRow&&String(row.id)===String(currentRow.id);
     const applications=current?apps:[];
     const rows=current?memberRows:[];
-    return mapClan(row,current,rows,applications);
+    return mapClan(row,current,rows,applications,data.eloVersion);
    });
    // Keep the existing NPC opponents in the catalog; real Telegram clans are server-owned.
    const seen=new Set(directory.map(row=>row.id));
    botClans.forEach(bot=>{if(!seen.has(String(bot.id)))directory.push(bot);});
-   holdings.directory=directory.slice(0,80);
+   holdings.directory=directory.slice(0,80);holdings.eloVersion=2;
    holdings.myHoldingId=data.member?.clan_id?String(data.member.clan_id):null;
    holdings.events=(Array.isArray(data.events)?data.events:[]).map(evt=>({
     id:String(evt.id),text:safeText(evt.message,180),

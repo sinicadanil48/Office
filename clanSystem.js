@@ -20,7 +20,7 @@
   const settings=options||{},getEnd=typeof settings.getEnd==="function"?settings.getEnd:()=>({});
   const identity=settings.identity||{},playerId=String(identity.id||"local-player"),username=String(identity.username||"@директор");
   const getPrestige=typeof settings.getPrestige==="function"?settings.getPrestige:()=>0;
-  const getElo=()=>whole(typeof settings.getElo==="function"?settings.getElo():1000)||1000;
+  const getElo=()=>whole(typeof settings.getElo==="function"?settings.getElo():0)||0;
   const getCurrentLevel=()=>whole(typeof settings.getLevel==="function"?settings.getLevel():0);
 
   function getData(){
@@ -54,16 +54,16 @@
    if(!holding)return 0;
    const members=Array.isArray(holding.members)?holding.members:[];
    const level=whole(holding.level)||1;
-   const memberPower=members.reduce((sum,m)=>sum+whole(m?.elo)*20+Math.floor(whole(m?.weeklyBattleScore)*2),0);
+   const memberPower=members.reduce((sum,m)=>sum+(whole(m?.elo)+1000)*20+Math.floor(whole(m?.weeklyBattleScore)*2),0);
    return memberPower+level*2500+Math.floor(whole(holding.treasury)/40);
   }
   function getRank(holding=getHolding()){
    if(!holding)return null;
-   const sorted=getData().directory.slice().sort((a,b)=>(whole(b.rating)||1000)-(whole(a.rating)||1000)||getPower(b)-getPower(a));
+   const sorted=getData().directory.slice().sort((a,b)=>(whole(b.rating)||0)-(whole(a.rating)||0)||getPower(b)-getPower(a));
    return sorted.findIndex(item=>item.id===holding.id)+1;
   }
   function getRankedHoldings(){
-   return getData().directory.slice().sort((a,b)=>(whole(b.rating)||1000)-(whole(a.rating)||1000)||getPower(b)-getPower(a));
+   return getData().directory.slice().sort((a,b)=>(whole(b.rating)||0)-(whole(a.rating)||0)||getPower(b)-getPower(a));
   }
   function event(text,kind="event",holding=getHolding()){
    const data=getData();
@@ -96,7 +96,7 @@
    if(filter==="power")listings.sort((a,b)=>getPower(b)-getPower(a));
    else if(filter==="level")listings.sort((a,b)=>(whole(b.level)||1)-(whole(a.level)||1)||getPower(b)-getPower(a));
    else if(filter==="spaces")listings.sort((a,b)=>((a.members||[]).length/MAX_MEMBERS)-((b.members||[]).length/MAX_MEMBERS)||getPower(b)-getPower(a));
-   else listings.sort((a,b)=>(whole(b.rating)||1000)-(whole(a.rating)||1000)||getPower(b)-getPower(a));
+   else listings.sort((a,b)=>(whole(b.rating)||0)-(whole(a.rating)||0)||getPower(b)-getPower(a));
    return listings;
   }
   function createHolding(input={}){
@@ -118,7 +118,7 @@
    const holding={
     id:id("holding"),name,tag,color:validColor(input.color),emblem:String(input.emblem||"◈").slice(0,3),
     description:safeText(input.description||"Новый корпоративный союз. Вместе развиваем офисы и боремся за районы.",240),
-    entryType,minElo,minPrestige,minLevel,rating:elo,power:elo*20+2500,level:1,xp:0,treasury:0,
+    entryType,minElo,minPrestige,minLevel,rating:elo,power:(elo+1000)*20+2500,level:1,xp:0,treasury:0,
     weeklyBattleScore:0,totalBattleScore:0,districtIds:[],upgrades:{},applications:[],createdAt:Date.now(),isAI:false,
     members:[{id:playerId,username,role:"president",elo,weeklyContribution:0,weeklyBattleScore:0,totalBattleScore:0,online:true,isAI:false,lastSeen:Date.now()}]
    };
@@ -134,7 +134,7 @@
    if(holding.members.some(m=>String(m.id)===memberId))return {ok:false,reason:"already_member"};
    const member={
     id:memberId,username:String(memberData.username||username).slice(0,40),role:"shareholder",
-    elo:whole(memberData.elo||getElo()),weeklyContribution:0,weeklyBattleScore:0,totalBattleScore:0,
+    elo:whole(memberData.elo??getElo()),weeklyContribution:0,weeklyBattleScore:0,totalBattleScore:0,
     online:memberId===playerId,isAI:false,lastSeen:Date.now()
    };
    holding.members.push(member);

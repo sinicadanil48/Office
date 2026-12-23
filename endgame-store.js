@@ -44,12 +44,14 @@
    nextRewardAt:now+DAY,rewardIntervalMs:DAY,attackCooldownUntil:0
   }))};
  }
+ const points=(n,v)=>clamp(int(n)-(Number(v)===2?0:1000),0,5000);
+ BOT_HOLDINGS.forEach(h=>{h.rating=points(h.rating,1);h.minElo=points(h.minElo,1);h.members.forEach(m=>m.elo=points(m.elo,1));});
  function createDefault(identity={}){
   const now=Date.now();
   return {
    version:VERSION,
    ipo:{lifetimeStars:0,availableStars:0,spentStars:0,shares:0,cycles:0,selectedSkin:"standard",unlockedSkins:["standard"],tree:{construction:0,furniture:0,attack:0,defense:0,contracts:0,operating:0},startupCapital:2500,lastIpoAt:0,lastDeal:null},
-   holdings:{myHoldingId:null,directory:BOT_HOLDINGS.map(h=>JSON.parse(JSON.stringify(h))),events:[],chat:[],invitations:[],lastWeeklyReset:now},
+   holdings:{eloVersion:2,myHoldingId:null,directory:BOT_HOLDINGS.map(h=>JSON.parse(JSON.stringify(h))),events:[],chat:[],invitations:[],lastWeeklyReset:now},
    map:defaultMap(now),
    identity:{playerId:String(identity.playerId||""),playerName:String(identity.playerName||"Директор")}
   };
@@ -81,23 +83,23 @@
     color:safeColor(h.color||defaultValue.color),emblem:String(h.emblem||defaultValue.emblem||"◈").slice(0,3),
     description:String(h.description||defaultValue.description||"").slice(0,240),
     entryType:["open","request","closed"].includes(h.entryType)?h.entryType:(defaultValue.entryType||"open"),
-    rating:clamp(int(h.rating,defaultValue.rating||1000),100,5000),level:clamp(int(h.level,1),1,10),
+    rating:h.rating==null?(defaultValue.rating??0):points(h.rating,holdings.eloVersion),level:clamp(int(h.level,1),1,10),
     xp:clamp(int(h.xp),0,1e9),treasury:clamp(int(h.treasury),0,1e12),power:clamp(int(h.power),0,1e12),
     weeklyBattleScore:clamp(int(h.weeklyBattleScore),0,1e12),totalBattleScore:clamp(int(h.totalBattleScore),0,1e12),
-    minElo:clamp(int(h.minElo),0,5000),minPrestige:clamp(int(h.minPrestige),0,1e9),minLevel:clamp(int(h.minLevel),0,100000),
-    applications:Array.isArray(h.applications)?h.applications.slice(-50).map(a=>({id:String(a?.id||""),playerId:String(a?.playerId||""),username:String(a?.username||"@директор").slice(0,40),elo:clamp(int(a?.elo,1000),100,5000),prestige:clamp(int(a?.prestige),0,1e9),level:clamp(int(a?.level),0,100000),at:Math.max(0,Number(a?.at)||0)})):[],
+    minElo:h.minElo==null?(defaultValue.minElo??0):points(h.minElo,holdings.eloVersion),minPrestige:clamp(int(h.minPrestige),0,1e9),minLevel:clamp(int(h.minLevel),0,100000),
+    applications:Array.isArray(h.applications)?h.applications.slice(-50).map(a=>({id:String(a?.id||""),playerId:String(a?.playerId||""),username:String(a?.username||"@директор").slice(0,40),elo:points(a?.elo,holdings.eloVersion),prestige:clamp(int(a?.prestige),0,1e9),level:clamp(int(a?.level),0,100000),at:Math.max(0,Number(a?.at)||0)})):[],
     isAI:!!h.isAI||!!defaultValue.isAI,districtIds:Array.isArray(h.districtIds)?h.districtIds.map(String).slice(0,8):[],
     upgrades:Object.assign({},h.upgrades||{}),
     members:members.slice(0,30).map((m,index)=>({
      id:String(m?.id||("member-"+index)).slice(0,80),username:String(m?.username||"@акционер").slice(0,40),
      role:["president","vice","veteran","shareholder"].includes(m?.role)?m.role:(m?.role==="officer"?"vice":"shareholder"),
-     elo:clamp(int(m?.elo,1000),100,5000),weeklyContribution:clamp(int(m?.weeklyContribution),0,1e10),weeklyBattleScore:clamp(int(m?.weeklyBattleScore),0,1e10),totalBattleScore:clamp(int(m?.totalBattleScore),0,1e12),
+     elo:points(m?.elo,Array.isArray(h.members)?holdings.eloVersion:2),weeklyContribution:clamp(int(m?.weeklyContribution),0,1e10),weeklyBattleScore:clamp(int(m?.weeklyBattleScore),0,1e10),totalBattleScore:clamp(int(m?.totalBattleScore),0,1e12),
      online:!!m?.online,isAI:!!m?.isAI,lastSeen:Math.max(0,Number(m?.lastSeen)||0)
     }))
    });
   });
   BOT_HOLDINGS.forEach(bot=>{if(!byId.has(bot.id))byId.set(bot.id,JSON.parse(JSON.stringify(bot)));});
-  base.holdings={
+  base.holdings={eloVersion:2,
    myHoldingId:holdings.myHoldingId&&byId.has(String(holdings.myHoldingId))?String(holdings.myHoldingId):null,
    directory:[...byId.values()].slice(0,80),
    events:Array.isArray(holdings.events)?holdings.events.slice(-40).map(e=>({id:String(e.id||""),text:String(e.text||"").slice(0,180),at:Math.max(0,Number(e.at)||0),kind:String(e.kind||"event"),holdingId:e.holdingId?String(e.holdingId):null})):[],

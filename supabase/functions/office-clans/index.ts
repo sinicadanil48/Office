@@ -1,3 +1,4 @@
+import {canonical,wire,requirement} from "../_shared/elo-wire.mjs";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
 const corsHeaders = {
@@ -67,18 +68,18 @@ async function verifyTelegram(initData: string, botToken: string) {
   if (!user?.id || !/^\d+$/.test(String(user.id))) throw new HttpError("Telegram user id is invalid", 401);
   return user;
 }
-function toClanCard(row: Record<string, any>, includeMemberIds = false) {
+function toClanCard(row: Record<string, any>, includeMemberIds = false, clientVersion = 1) {
   const nested = Array.isArray(row.office_clan_members) ? row.office_clan_members : [];
   const memberCount = nested.length;
-  const ratings = nested.map((m: any) => Number(m?.elo) || 1000);
-  const rating = ratings.length ? Math.round(ratings.reduce((a: number,b: number)=>a+b,0)/ratings.length) : 1000;
+  const ratings = nested.map((m: any) => canonical(m?.elo,m?.elo_version));
+  const rating = ratings.length ? Math.round(ratings.reduce((a: number,b: number)=>a+b,0)/ratings.length) : 0;
   const level = Number(row.level) || 1;
   const treasury = Number(row.treasury) || 0;
   const memberPower = nested.reduce((sum: number, m: any) =>
-    sum + (Number(m?.elo) || 1000) * 20 + (Number(m?.contribution_points) || 0) * 2, 0);
+    sum + (canonical(m?.elo,m?.elo_version)+1000) * 20 + (Number(m?.contribution_points) || 0) * 2, 0);
   const members = nested.map((m: any) => ({
     ...(includeMemberIds ? { id: String(m.player_id || "") } : {}), username: String(m.username || "@акционер"),
-    role: String(m.role || "member"), elo: Number(m.elo) || 1000,
+    role: String(m.role || "member"), elo: wire(m.elo,m.elo_version,clientVersion),
     contribution_points: Number(m.contribution_points) || 0,
     weekly_treasury_contribution: Number(m.weekly_treasury_contribution) || 0,
     last_seen_at: m.last_seen_at || null
@@ -86,16 +87,16 @@ function toClanCard(row: Record<string, any>, includeMemberIds = false) {
   return {
     id: String(row.id), name: row.name, tag: row.tag, color: row.color, emblem: row.emblem,
     description: row.description || "", entry_type: row.entry_type || "open",
-    min_elo: Number(row.min_elo) || 0, min_prestige: Number(row.min_prestige) || 0,
+    min_elo: requirement(row.min_elo,row.elo_version,clientVersion), min_prestige: Number(row.min_prestige) || 0,
     min_level: Number(row.min_level) || 0, treasury: Number(row.treasury) || 0,
-    xp: Number(row.xp) || 0, level: Number(row.level) || 1, rating,
+    xp: Number(row.xp) || 0, level: Number(row.level) || 1, rating:wire(rating,2,clientVersion),
     member_count: memberCount,
     members,
     power: memberPower + level * 2500 + Math.floor(treasury / 40),
     created_at: row.created_at
   };
 }
-async function loadOverview(admin: any, playerId: string, playerRow: Record<string, any>, username: string) {
+async function loadOverview(admin: any, playerId: string, playerRow: Record<string, any>, username: string, clientVersion = 1) {
   const { data: member, error: memberError } = await admin.from("office_clan_members")
     .select("*").eq("player_id", playerId).maybeSingle();
   if (memberError) throw memberError;
@@ -113,7 +114,7 @@ async function loadOverview(admin: any, playerId: string, playerRow: Record<stri
       .order("contribution_points", { ascending: false })
       : Promise.resolve({ data: [], error: null }),
     admin.from("office_clans")
-      .select("id,name,tag,color,emblem,description,entry_type,min_elo,min_prestige,min_level,treasury,xp,level,created_at,office_clan_members(player_id,username,role,elo,contribution_points,last_seen_at,weekly_treasury_contribution)")
+      .select("id,name,tag,color,emblem,description,entry_type,elo_version,min_elo,min_prestige,min_level,treasury,xp,level,created_at,office_clan_members(player_id,username,role,elo,elo_version,contribution_points,last_seen_at,weekly_treasury_contribution)")
       .order("updated_at", { ascending: false }).limit(80),
     admin.from("office_territories").select("*").order("id"),
     clanId ? admin.from("office_clan_messages").select("id,player_id,username,message,created_at")
@@ -127,12 +128,12 @@ async function loadOverview(admin: any, playerId: string, playerRow: Record<stri
         .eq("status", "pending").order("created_at", { ascending: true })
       : Promise.resolve({ data: [], error: null }),
     !clanId ? admin.from("office_clan_invitations")
-      .select("id,clan_id,invited_by,created_at,expires_at,office_clans(id,name,tag,color,emblem,level,treasury,xp,min_elo,min_prestige)")
+      .select("id,clan_id,invited_by,created_at,expires_at,office_clans(id,name,tag,color,emblem,level,treasury,xp,elo_version,min_elo,min_prestige)")
       .eq("target_player_id", playerId).eq("status", "pending").gt("expires_at", new Date().toISOString())
       .order("created_at", { ascending: false })
       : Promise.resolve({ data: [], error: null }),
     admin.from("tower_battle_live_profiles")
-      .select("rating,battles,wins,streak,updated_at").eq("player_id", playerId).maybeSingle()
+      .select("rating,elo_version,battles,wins,streak,updated_at").eq("player_id", playerId).maybeSingle()
   ]);
   for (const result of [clanResult,membersResult,clansResult,territoriesResult,messagesResult,
     eventsResult,applicationsResult,invitationsResult,profileResult]) {
@@ -143,43 +144,44 @@ async function loadOverview(admin: any, playerId: string, playerRow: Record<stri
   const lastActivity = Date.parse(profile.updated_at || "");
   const freshActivity = Number.isFinite(lastActivity) && Date.now() - lastActivity <= 30 * 60 * 1000;
   const canContribute = !!member && freshActivity && Number(profile.battles || 0) > Number(member.last_battle_count || 0);
-  const clans = (clansResult.data || []).map((row: any) => toClanCard(row));
+  const clans = (clansResult.data || []).map((row: any) => toClanCard(row,false,clientVersion));
   if (clanResult.data && !clans.some((clan: any) => clan.id === String(clanResult.data.id))) {
-    clans.unshift(toClanCard({ ...clanResult.data, office_clan_members: currentMembers }));
+    clans.unshift(toClanCard({ ...clanResult.data, office_clan_members: currentMembers },false,clientVersion));
   }
   const currentClan = clanResult.data ? toClanCard({
     ...clanResult.data,
     office_clan_members: currentMembers
-  }, true) : null;
+  }, true,clientVersion) : null;
   const onlineCutoff = Date.now() - 120000;
   const normalizedMembers = currentMembers.map((row: any) => ({
-    ...row,
+    ...row, elo:wire(row.elo,row.elo_version,clientVersion),
     online: Date.parse(row.last_seen_at || "") >= onlineCutoff,
     treasury_contribution: Number(row.weekly_treasury_contribution) || 0
   }));
   const invitations = (invitationsResult.data || []).map((row: any) => ({
     id: row.id, clan_id: row.clan_id,
-    invited_by: "Руководство клана", created_at: row.created_at, clan: row.office_clans
+    invited_by: "Руководство клана", created_at: row.created_at, clan: row.office_clans ? {...row.office_clans,min_elo:requirement(row.office_clans.min_elo,row.office_clans.elo_version,clientVersion)}:null
   }));
   return {
+    eloVersion:clientVersion,
     unlocked: hasFirstOfficeFloor(playerRow.layout),
     balance: Number(playerRow.balance) || 0,
     player: {
-      id: playerId, username, rating: Number(profile.rating) || 1000,
+      id: playerId, username, rating: wire(profile.rating,profile.elo_version,clientVersion),
       prestige: Number(playerRow.prestige) || 0
     },
     activity: {
-      rating: Number(profile.rating) || 1000, battles: Number(profile.battles) || 0,
+      rating: wire(profile.rating,profile.elo_version,clientVersion), battles: Number(profile.battles) || 0,
       wins: Number(profile.wins) || 0, streak: Number(profile.streak) || 0,
       updatedAt: profile.updated_at || null, fresh: freshActivity, canContribute
     },
-    member: member || null,
+    member: member ? {...member,elo:wire(member.elo,member.elo_version,clientVersion)}:null,
     clan: currentClan,
     members: normalizedMembers,
     clans,
     territories: territoriesResult.data || [],
     applications: (applicationsResult.data || []).map((app: any) => ({
-      id: app.id, username: app.username, elo: app.elo, prestige: app.prestige,
+      id: app.id, username: app.username, elo: wire(app.elo,app.elo_version,clientVersion), prestige: app.prestige,
       level: app.level, created_at: app.created_at
     })),
     invitations,
@@ -236,10 +238,11 @@ Deno.serve(async (request: Request) => {
       const name = cleanText(body.name, 36);
       const tag = cleanText(body.tag, 4).toUpperCase().replace(/[^A-Z0-9]/g, "");
       if (name.length < 3 || !/^[A-Z0-9]{3,4}$/.test(tag)) throw new HttpError("invalid_name_or_tag", 400);
-      const { data, error } = await admin.rpc("office_clan_create_v2", {
+      const { data, error } = await admin.rpc("office_clan_create_elo", {
+        p_client_elo_version: Number(body.clientEloVersion)===2?2:1,
         p_player_id: playerId, p_username: username, p_name: name, p_tag: tag,
         p_color: String(body.color || "#4ec5c1"), p_emblem: cleanText(body.emblem || "◈", 3),
-        p_min_elo: Math.max(0, Math.min(5000, safeInt(body.minElo, 1000))),
+        p_min_elo: Math.max(0, Math.min(5000, safeInt(body.minElo,Number(body.clientEloVersion)===2?0:1000))),
         p_min_prestige: Math.max(0, safeInt(body.minPrestige)),
         p_description: cleanText(body.description, 240),
         p_entry_type: ["open","request","closed"].includes(String(body.entryType)) ? String(body.entryType) : "open"
@@ -247,7 +250,8 @@ Deno.serve(async (request: Request) => {
       if (error) throw new HttpError(error.message || "clan_create_failed", 400);
       const minLevel = Math.max(0, Math.min(5, safeInt(body.minLevel)));
       if (minLevel > 0) {
-        const { error: levelError } = await admin.rpc("office_clan_update_settings", {
+        const { error: levelError } = await admin.rpc("office_clan_settings_elo", {
+          p_client_elo_version: Number(body.clientEloVersion)===2?2:1,
           p_player_id: playerId, p_description: null, p_entry_type: null,
           p_min_elo: null, p_min_prestige: null, p_min_level: minLevel,
           p_color: null, p_emblem: null
@@ -290,7 +294,8 @@ Deno.serve(async (request: Request) => {
       if (error) throw new HttpError(error.message || "application_review_failed", 400);
       result = data;
     } else if (action === "update_settings") {
-      const { data, error } = await admin.rpc("office_clan_update_settings", {
+      const { data, error } = await admin.rpc("office_clan_settings_elo", {
+          p_client_elo_version: Number(body.clientEloVersion)===2?2:1,
         p_player_id: playerId,
         p_description: body.description === undefined ? null : cleanText(body.description, 240),
         p_entry_type: body.entryType === undefined ? null : String(body.entryType),
@@ -359,7 +364,7 @@ Deno.serve(async (request: Request) => {
       .select("id,username,balance,prestige,layout,mode").eq("id", playerId).maybeSingle();
     if (latestPlayerError) throw latestPlayerError;
     if (!latestPlayer) throw new HttpError("Cloud profile not found after clan action", 409);
-    const overview = await loadOverview(admin, playerId, latestPlayer, username);
+    const overview = await loadOverview(admin, playerId, latestPlayer, username,Number(body.clientEloVersion)===2?2:1);
     return json({ ok: true, result, ...overview });
   } catch (error) {
     console.error("Office clan function error", error);
