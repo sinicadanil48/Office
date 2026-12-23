@@ -12666,8 +12666,17 @@ dealPanel.onclick=e=>{
 };
 
 function scheduleGameLoop(){if(offlineIncomeReady&&!gameFrameId&&!document.hidden)gameFrameId=window.setTimeout(()=>tick(performance.now()),50);}
-function tick(now){gameFrameId=0;if(!offlineIncomeReady||playerLoading||window.__officeCloudRestorePending){last=now;scheduleGameLoop();return;}flushOfficeOfflineResult();const battleOverlayOpen=document.body.classList.contains("tower-battle-open");if(!battleOverlayOpen)spawnVip();updateVipHint();
- const dt=Math.min((now-last)/1000,.25);last=now;if(!battleOverlayOpen&&floorPageActive&&!towerOverviewActive)officeNpcTick(dt);/* employee movement is handled by the unified 3D OfficeCharacterController */
+function tick(now){gameFrameId=0;if(document.hidden){last=now;return;}if(!offlineIncomeReady||playerLoading||window.__officeCloudRestorePending){last=now;scheduleGameLoop();return;}flushOfficeOfflineResult();const battleOverlayOpen=document.body.classList.contains("tower-battle-open");if(!battleOverlayOpen)spawnVip();updateVipHint();
+ // The motion clamp is for navigation only. A visible one-second timer stall
+ // still earns one second of income. Gaps above the existing 60s absence
+ // threshold use the capped offline policy, never a full unbounded credit.
+ const elapsed=Math.max(0,Number.isFinite(now-last)?(now-last)/1000:0),dt=Math.min(elapsed,.25),incomeDt=elapsed<=60?elapsed:0;
+ last=now;
+ if(!state.viewing&&elapsed>60){
+  const wallNow=Date.now(),result=settleOfficeOfflineIncome(wallNow-elapsed*1000,wallNow);
+  creditCityRent(wallNow);localSave();showOfflineIncomeResult(result);
+ }
+ if(!battleOverlayOpen&&floorPageActive&&!towerOverviewActive)officeNpcTick(dt);/* employee movement is handled by the unified 3D OfficeCharacterController */
 if(!state.viewing){
    if(!lastIncomeRecalcAt||now-lastIncomeRecalcAt>=1000){
     const finance=companyFinancialsFor();
@@ -12682,13 +12691,13 @@ if(!state.viewing){
    }
    const flow=Number(cachedGameIncome)||0;
    if(Math.abs(flow)>.0001||cachedGameGrossIncome>.0001){
-    const delta=(flow-cachedGameCityIncome)*dt*profitFactor();
+    const factor=profitFactor(),delta=(flow-cachedGameCityIncome)*incomeDt*factor;
     state.balance=Math.max(0,Number(state.balance)||0)+Math.max(0,delta);
     state.workforceArrears=0;
-    state.totalEarned=(Number(state.totalEarned)||0)+Math.max(0,cachedGameGrossIncome-cachedGameCityIncome)*dt*profitFactor();
-    incomeTimer+=dt;
+    state.totalEarned=(Number(state.totalEarned)||0)+Math.max(0,cachedGameGrossIncome-cachedGameCityIncome)*incomeDt*factor;
+    incomeTimer+=incomeDt;
     if(incomeTimer>=3){
-     incomeTimer=0;
+     incomeTimer%=3;
      if(!battleOverlayOpen&&floorPageActive&&!towerOverviewActive){
       floorObjectRates(currentLayout()).forEach((rate,o)=>{
        if(o.type!=="desk"||sysadminIsBroken(o))return;
