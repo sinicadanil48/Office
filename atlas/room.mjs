@@ -1,10 +1,10 @@
 import {hallObservation} from "./hall-observation.mjs?v=54";
 import {staffRoster} from "./staff-view.mjs";
 import {bounds,floor} from "./rules.mjs";
-import {plaque,furniture,free} from "./atelier.mjs?v=art-overhaul4";
-import {depth,street,gallery} from "./palace.mjs?v=art-overhaul4";
+import {plaque,furniture,free} from "./atelier.mjs?v=thermal82";
+import {depth,street,gallery} from "./palace.mjs?v=thermal82";
 import {describeGuest} from "./guest-view.mjs";
-import {populate,createAtlasFigure} from "./company.mjs?v=art-overhaul4";
+import {populate,createAtlasFigure} from "./company.mjs?v=thermal82";
 import {technicianPose,technicianRoute} from "./repair-job.mjs";
 
 // Bake fixed room geometry once. Keep world updates enabled for moving ancestors
@@ -190,7 +190,7 @@ export function casinoRoom(T,canvas,onPick,onEnter,arrow,onCell,onExit,onInciden
  // same existing 32 ms paint gate; pointer updates still invalidate at once.
  function nextMotion(){
   if(!active()||frame||motionTimer)return;
-  const wait=last?Math.max(0,last+32-performance.now()-9):0;
+  const wait=last?Math.max(0,last+globalThis.OfficeShaderArt.frameInterval(32)-performance.now()-9):0;
   if(wait>1)motionTimer=setTimeout(()=>{motionTimer=0;queue();},wait);
   else queue();
  }
@@ -207,7 +207,9 @@ export function casinoRoom(T,canvas,onPick,onEnter,arrow,onCell,onExit,onInciden
    crew.advanceBar?.(idleDt);crew.forEach((act,i)=>act(clock+i*1.211,idleDt,clock));if(practiceId===null&&!reduce.matches)usage.advance(idleDt,id=>crew.stationView?.(id));
    if(before!==actors.children.filter(visible).length)dirty=true;
   }else idleLast=0;
-  if(dirty||animate&&now-last>=32){
+  const interval=globalThis.OfficeShaderArt.frameInterval(32);
+  const due=!last||now-last>=interval-.5;
+  if((dirty||animate&&due)&&(!globalThis.OfficeShaderArt.mobileUltra()||due)){
    const dt=animate&&last?Math.min(.095,(now-last)*.001):0;
    last=now;clock+=dt;
    if(inside&&!draft){
@@ -246,7 +248,7 @@ export function casinoRoom(T,canvas,onPick,onEnter,arrow,onCell,onExit,onInciden
    }
    renderer.render(scene,camera);dirty=false;
   }
-  if(animate||arrival>0)nextMotion();
+  if(dirty||animate||arrival>0)nextMotion();
   else if(waiting)idleTimer=setTimeout(()=>{idleTimer=0;queue();},220);
  }
  function fit(){

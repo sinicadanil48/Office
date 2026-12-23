@@ -12,7 +12,8 @@
   if(device.reduced||Number(device.cores||8)<=4||Number(device.memory||8)<=4)return "economy";
   return "balanced";
  }
- const device=()=>({reduced:root.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches,cores:root.navigator?.hardwareConcurrency,memory:root.navigator?.deviceMemory,mobile:/iPhone|iPad|Android/i.test(root.navigator?.userAgent||"")});
+ const mobileDevice=/iPhone|iPad|iPod|Android/i.test(root.navigator?.userAgent||"")||(/Macintosh/i.test(root.navigator?.userAgent||"")&&Number(root.navigator?.maxTouchPoints||0)>1);
+ const device=()=>({reduced:root.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches,cores:root.navigator?.hardwareConcurrency,memory:root.navigator?.deviceMemory,mobile:mobileDevice});
  let mode=automatic(device()),failed=false,evening=false,cinemaFailed=false;
  const normalMode=()=>automatic(device());
  try{const saved=root.localStorage?.getItem(key);if(saved==="ultra")mode=saved;else if(saved==="balanced"||saved==="economy")mode=normalMode();}catch{}
@@ -92,7 +93,10 @@
   return true;
  }
  function setEvening(value){evening=!!value;uEvening.value=evening?1:0;}
- function pixelRatio(base){if(mode==="original"||failed)return base;const d=device();return mode==="ultra"?Math.min(base,2):Math.min(base,mode==="economy"?1.25:d.mobile?1.65:2);}
+ function mobileUltra(){return mode==="ultra"&&!failed&&!cinemaFailed&&mobileDevice;}
+ function frameInterval(base){return mobileUltra()?Math.max(base,1000/30):base;}
+ function shadowResolution(){return mode==="ultra"&&!failed&&!cinemaFailed&&!mobileUltra()?2048:1024;}
+ function pixelRatio(base){if(mode==="original"||failed)return base;const d=device();return mode==="ultra"?Math.min(base,mobileUltra()?1.15:2):Math.min(base,mode==="economy"?1.25:d.mobile?1.65:2);}
  function lighting(scene,old,dusk){
   const q=failed?0:levels[mode],k=Math.min(q,1.1);if(!k)return old;
   const high=Math.min(1.7,Math.max(0,(q-.58)/.97));
@@ -294,7 +298,7 @@
  const cinemaComposite=`
  uniform sampler2D image;uniform sampler2D depthImage;uniform sampler2D bloomImage;
  uniform mat4 inverseProjection;uniform mat4 projection;uniform mat4 worldFromView;
- uniform vec2 pixel;uniform float exposure;uniform float theme;uniform float dusk;uniform float ortho;uniform float premultiply;uniform float uOfficeCinemaSignature;
+ uniform vec2 pixel;uniform float exposure;uniform float theme;uniform float dusk;uniform float ortho;uniform float premultiply;uniform float uOfficeCinemaSignature;uniform float mobileStride;
  varying vec2 vUv;
  vec3 viewPos(vec2 uv,float d){vec4 p=inverseProjection*vec4(uv*2.-1.,d*2.-1.,1.);return p.xyz/p.w;}
  float luminance(vec3 c){return dot(c,vec3(.2126,.7152,.0722));}
@@ -308,10 +312,10 @@
    vec3 p=viewPos(vUv,d),px=viewPos(vUv+vec2(pixel.x,0.),texture2D(depthImage,vUv+vec2(pixel.x,0.)).r),py=viewPos(vUv+vec2(0.,pixel.y),texture2D(depthImage,vUv+vec2(0.,pixel.y)).r);
    vec3 crossNormal=cross(px-p,py-p);vec3 n=crossNormal/max(length(crossNormal),.0000001);if(dot(n,-p)<0.)n=-n;
    float valid=step(length(px-p),1.2)*step(length(py-p),1.2);
-   float occ=0.;float weight=0.;
+   float occ=0.;float weight=0.;float stride=max(1.,mobileStride);
    // Real depth-based ambient occlusion, multiple radii, reject far silhouettes.
    for(int j=0;j<12;j++){
-    float a=float(j)*2.399963;float radius=2.+2.65*float(j);
+    float k=float(j)*stride;if(k>=12.)break;float a=float(j)*2.399963;float radius=2.+2.65*k;
     vec2 uv=clamp(vUv+vec2(cos(a),sin(a))*pixel*radius,vec2(.002),vec2(.998));
     float nd=texture2D(depthImage,uv).r;
     vec3 dp=viewPos(uv,nd)-p;float len=length(dp);
@@ -319,7 +323,7 @@
     float f=max(0.,dot(n,dp/max(.0001,len))-.09);
     occ+=w*f;weight+=w;
    }
-   float ao=clamp(occ/max(2.5,weight)*2.9,0.,.75)*valid;
+   float ao=clamp(occ/max(2.5/stride,weight)*2.9,0.,.75)*valid;
    c*=1.-ao*.75;
    // Actual screen-space reflection ray march; only predominantly upward
    // surfaces, no fictitious reflection on vertical objects; offscreen miss
@@ -335,7 +339,7 @@
     vec3 lv=vec3(dot(lw,worldFromView[0].xyz),dot(lw,worldFromView[1].xyz),dot(lw,worldFromView[2].xyz));
     float shadow=0.;
     for(int j=0;j<20;j++){
-     float t=.055+float(j)*.062+float(j*j)*.003;
+     float k=float(j)*stride;if(k>=20.)break;float t=.055+k*.062+k*k*.003;
      vec3 q=p+n*.024+lv*t;vec4 clip=projection*vec4(q,1.);
      vec2 uv=clip.xy/max(.00001,clip.w)*.5+.5;
      if(clip.w<=0.||any(lessThan(uv,vec2(.002)))||any(greaterThan(uv,vec2(.998))))break;
@@ -351,7 +355,7 @@
     vec3 ray=reflect(ortho>.5?vec3(0.,0.,-1.):normalize(p),n);
     vec3 origin=p+n*.08;vec3 reflection=vec3(0.);float hit=0.;
     for(int j=0;j<26;j++){
-     float t=.15+float(j)*.16+float(j*j)*.009;
+     float k=float(j)*stride;if(k>=26.)break;float t=.15+k*.16+k*k*.009;
      vec3 q=origin+ray*t;vec4 clip=projection*vec4(q,1.);
      vec2 uv=clip.xy/max(.00001,clip.w)*.5+.5;
      if(clip.w<=0.||any(lessThan(uv,vec2(.018)))||any(greaterThan(uv,vec2(.982))))break;
@@ -399,7 +403,7 @@
   const pass=(fragmentShader,uniforms)=>new T.ShaderMaterial({vertexShader:cinemaVertex,fragmentShader,uniforms,depthTest:false,depthWrite:false,toneMapped:false,blending:T.NoBlending});
   s.extract=pass(cinemaExtract,{image:{value:s.target.texture},pixel:{value:new T.Vector2()},theme:{value:0}});
   s.blur=pass(cinemaBlur,{image:{value:s.bloomA.texture},direction:{value:new T.Vector2()}});
-  s.composite=pass(cinemaComposite,{image:{value:s.target.texture},depthImage:{value:s.target.depthTexture},bloomImage:{value:s.bloomA.texture},pixel:{value:new T.Vector2()},inverseProjection:{value:new T.Matrix4()},projection:{value:new T.Matrix4()},worldFromView:{value:new T.Matrix4()},exposure:{value:1},theme:{value:0},dusk:{value:0},ortho:{value:0},premultiply:{value:0},uOfficeCinemaSignature:{value:0}});
+  s.composite=pass(cinemaComposite,{image:{value:s.target.texture},depthImage:{value:s.target.depthTexture},bloomImage:{value:s.bloomA.texture},pixel:{value:new T.Vector2()},inverseProjection:{value:new T.Matrix4()},projection:{value:new T.Matrix4()},worldFromView:{value:new T.Matrix4()},exposure:{value:1},theme:{value:0},dusk:{value:0},ortho:{value:0},premultiply:{value:0},mobileStride:{value:1},uOfficeCinemaSignature:{value:0}});
   s.scene=new T.Scene();s.cam=new T.Camera();s.quad=new T.Mesh(new T.PlaneGeometry(2,2),s.extract);s.quad.frustumCulled=false;s.scene.add(s.quad);
   s.w=w;s.h=h;cinemaStates.add(s);
  }
@@ -424,7 +428,7 @@
    s.extract.uniforms.pixel.value.set(1/w,1/h);s.extract.uniforms.theme.value=uTheme.value;draw(s.extract,s.bloomA);
    s.blur.uniforms.image.value=s.bloomA.texture;s.blur.uniforms.direction.value.set(2/s.bloomA.width,0);draw(s.blur,s.bloomB);
    s.blur.uniforms.image.value=s.bloomB.texture;s.blur.uniforms.direction.value.set(0,2/s.bloomA.height);draw(s.blur,s.bloomA);
-   const u=s.composite.uniforms;u.pixel.value.set(1/w,1/h);u.inverseProjection.value.copy(camera.projectionMatrixInverse);u.projection.value.copy(camera.projectionMatrix);u.worldFromView.value.copy(camera.matrixWorld);u.ortho.value=camera.isOrthographicCamera?1:0;u.exposure.value=r.toneMappingExposure||1;u.theme.value=uTheme.value;u.dusk.value=uEvening.value;u.premultiply.value=gl.getContextAttributes?.()?.premultipliedAlpha?1:0;
+   const u=s.composite.uniforms;u.pixel.value.set(1/w,1/h);u.inverseProjection.value.copy(camera.projectionMatrixInverse);u.projection.value.copy(camera.projectionMatrix);u.worldFromView.value.copy(camera.matrixWorld);u.ortho.value=camera.isOrthographicCamera?1:0;u.exposure.value=r.toneMappingExposure||1;u.theme.value=uTheme.value;u.dusk.value=uEvening.value;u.premultiply.value=gl.getContextAttributes?.()?.premultipliedAlpha?1:0;u.mobileStride.value=mobileUltra()?2:1;
    draw(s.composite,null);if(s.failed)throw Error("Ultra shader unavailable");
   }catch(e){s.failed=true;r.setRenderTarget(null);downgradeCinema(s);r.autoClear=autoClear;if(r.info)r.info.autoReset=reset;return raw(scene,camera);}
   finally{r.setRenderTarget(null);r.autoClear=autoClear;if(r.info)r.info.autoReset=reset;}
@@ -454,5 +458,5 @@
   };
  }
  function stats(){const counts={};for(const s of tracked.values())counts[s.profile]=(counts[s.profile]||0)+1;return {mode,failed,cinemaFailed,evening,materials:tracked.size,profiles:counts,quality:uQuality.value,extraPasses:mode==="ultra"&&cinemaStates.size?4:0,textureAllocations:(shadowResources?1:0)+cinemaStates.size*4};}
- return Object.freeze({setMode,setEvening,setRoom,setRoomShadow,clearRoomShadow,pixelRatio,lighting,decorate,undecorate,classify,guard,stats,automatic,normalMode,cinemaShaders:Object.freeze({vertex:cinemaVertex,extract:cinemaExtract,blur:cinemaBlur,composite:cinemaComposite}),profiles:props});
+ return Object.freeze({setMode,setEvening,setRoom,setRoomShadow,clearRoomShadow,pixelRatio,lighting,decorate,undecorate,classify,guard,stats,automatic,normalMode,mobileUltra,frameInterval,shadowResolution,cinemaShaders:Object.freeze({vertex:cinemaVertex,extract:cinemaExtract,blur:cinemaBlur,composite:cinemaComposite}),profiles:props});
 });

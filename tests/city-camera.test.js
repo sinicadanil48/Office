@@ -99,7 +99,7 @@ test("visible City renderer submits only changed frames without slowing camera f
   });
   const app={
     threeRenderer:renderer,threeWidth:390,threeHeight:844,towerOverviewActive:true,floorPageActive:false,
-    document:{hidden:false,body:{classList:{contains:()=>false}}}, window:{}, performance:{now:()=>time},
+    document:{hidden:false,body:{classList:{contains:()=>false}}}, window:{}, investigationPanel:null, performance:{now:()=>time},
     towerOverviewGroup:group,threeScene:scene,towerOverviewShadowReady:true,towerOverviewLastAnimationAt:0,
     cityOrbit:orbit,threeCamera:camera,cityFrameDirty:true,cityFrameGroup:null,cityFrameOrbit:null,cityFrameCameraVersion:-1,
     cityReducedMotion:()=>reduced,updateThreeCamera:()=>orbit.update(390,844,time),
@@ -127,6 +127,8 @@ test("visible City renderer submits only changed frames without slowing camera f
   assert.equal(simulate(5),1,"explicit lighting/parcel/resize invalidation wakes one frame");
   renderer.shadowMap.needsUpdate=true;
   assert.equal(simulate(5),1,"pending shadow changes cannot be skipped");
+  app.window.__officeAtlasSceneOpen=()=>true;app.cityFrameDirty=true;assert.equal(simulate(5),0,"open hall suppresses hidden City draws");
+  app.window.__officeAtlasSceneOpen=()=>false;assert.equal(simulate(1),1,"returning to City repaints");
   app.document.hidden=true;app.cityFrameDirty=true;
   assert.equal(simulate(5),0);
   orbit.dispose();
