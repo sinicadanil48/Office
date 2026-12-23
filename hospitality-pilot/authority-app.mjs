@@ -42,7 +42,15 @@ function constructionDebit(action){
  if(kind==='decor')return E.decorPrice(b,action.type)||null;
  return null;
 }
-const transport={status:property=>embeddedAuthority.status(property),command:request=>embeddedAuthority.command(request,constructionDebit(request.action))};
+// Only the boot-time, authenticated status already used to prepare this exact
+// iframe's hall may be consumed once by its explicit initial authority.open.
+// Subsequent reopens/resumes/recovery always read fresh status; the command
+// still uses the original revision and is independently validated by the server.
+let entryAuthorityStatus=null;
+const transport={status:property=>{
+ const entry=entryAuthorityStatus;entryAuthorityStatus=null;
+ return entry?.property===property?Promise.resolve(entry.status):embeddedAuthority.status(property);
+},command:request=>embeddedAuthority.command(request,constructionDebit(request.action))};
 const authority=hospitalityClient(transport);
 let authorityBusy=false,predictionWallet=0,suspended=false,closingHidden=Promise.resolve(),authorityTimer=0,tickTask=null,leaving=false,settleTask=null;
 function load(){lang=Number(locale()==='uk');const value=E.fresh(false);value.owned=['cafe','hotel'].map(id=>({id,purchasedAt:1}));return value}
@@ -852,7 +860,7 @@ document.addEventListener('visibilitychange',()=>{
 })
 addEventListener('error',e=>notify(e.message))
 s=load();const initial=await transport.status(id);if(!initial?.ok||!initial.hall)throw Error('Owner pilot not available');s.wallet=initial.balance;s[id]=initial.hall;v=view($('world'),pick,shared,!!embeddedAuthority);launch()
-if(restore&&own(id))await enter(id)
+if(restore&&own(id)){entryAuthorityStatus={property:id,status:initial};try{await enter(id)}finally{entryAuthorityStatus=null;}}
 if(!b)throw Error('Owner hall failed to open');if(embeddedAuthority){embeddedAuthority.ready({async close(){const r=await settleAuthority();adopt();shutdown();return r.ok}})}
 authorityTimer=setInterval(syncAuthority,15000)
 if(window.frameElement?.hospitality)window.frameElement.hospitality.dispose=shutdown;

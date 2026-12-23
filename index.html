@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="ru" data-office-graphics="ultra8">
-<head><link rel="stylesheet" href="./atlas-entry.css?v=entry-4-interiors">
+<head><link rel="stylesheet" href="./atlas-entry.css?v=entry-4-interiors"><style>.office-city-opening{position:fixed;inset:0;z-index:2100;display:grid;align-content:center;justify-items:center;gap:18px;background:linear-gradient(145deg,#172b3b,#101923);color:#eaf4ff;font:700 15px system-ui}.office-city-opening button{min-height:44px;padding:8px 20px;border:1px solid #6f8aa7;border-radius:12px;background:#1f3548;color:#eaf4ff;font:inherit}</style>
 <script src="./ads-config.js?v=66572"></script>
 <script async src="https://sad.adsgram.ai/js/sad.min.js"></script>
 <script src="./adsService.js?v=battle-board1"></script>
@@ -6482,6 +6482,7 @@ function officePerfInit(){
 }
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",officePerfInit,{once:true});else officePerfInit();
 function startThreeRenderLoop(){
+ if(typeof cityFirstFramePending!=="undefined"&&(cityFirstFramePending||cityOpenRequest))return;
  if(typeof officeLayoutCommit!=="undefined"&&officeLayoutCommit)return;
  if(typeof offlineIncomeReady!=="undefined"&&!offlineIncomeReady||document.body.classList.contains("office-intro-playing"))return;
  if(window.__officeAtlasSceneOpen?.()||investigationPanel?.isInterior()||window.__officeGrowth3DActive||threeRenderLoopEnabled||threeContextLost||document.hidden||(!floorPageActive&&!towerOverviewActive)||document.body.classList.contains("tower-battle-open"))return;
@@ -7984,6 +7985,18 @@ async function atlasRecoverEntry(){
  atlasEntryRecoveryTask=run().finally(()=>{atlasEntryRecoveryTask=null;cityPropertyPanel?.refresh();});
  return atlasEntryRecoveryTask;
 }
+// Render feedback before authenticated network work; no iframe is started by the shell.
+function propertyEntryShell(kind,event,backAction){
+ const d=document.createElement("dialog"),loading=document.createElement("section"),title=document.createElement("strong"),message=document.createElement("span"),back=document.createElement("button"),spinner=document.createElement("i");
+ const name=kind==="casino"?"Атлас":kind==="cafe"?"Кафе":"Отель";
+ d.id="officeAtlasHall";d.setAttribute("aria-label",kind==="casino"?"Казино Атлас":name);d.setAttribute("aria-busy","true");
+ loading.className="atlas-entry-loading";loading.setAttribute("role","status");loading.dataset.property=kind;title.textContent=name;message.textContent="Подключаем защищённое сохранение…";back.type="button";back.textContent="Вернуться в город";spinner.setAttribute("aria-hidden","true");
+ const tap=event?.type==="pointerup"?{x:event.clientX,y:event.clientY,at:performance.now()}:null;let pressed=false;
+ back.addEventListener("pointerdown",()=>{pressed=true;});back.addEventListener("pointercancel",()=>{pressed=false;});
+ back.onclick=e=>{const retarget=tap&&!pressed&&performance.now()-tap.at<1200&&Math.hypot(e.clientX-tap.x,e.clientY-tap.y)<10;if(!retarget&&(pressed||e.detail===0))backAction(e);pressed=false;};
+ d.addEventListener("cancel",e=>{e.preventDefault();backAction(e);});loading.append(spinner,title,message,back);d.append(loading);document.body.append(d);d.showModal();stopThreeRenderLoop();back.focus({preventScroll:true});
+ return {d,loading,title,message,back};
+}
 const officeAtlas=(()=>{
  let dialog=null,frame=null,host=null,priorFocus=null,opening=false,historyToken=null,loadTimer=0;
  // An in-game exit changes the visible scene, not browser location. Keep a
@@ -7996,7 +8009,7 @@ const officeAtlas=(()=>{
   // resolves it once; no new action is possible from the removed iframe.
   clearTimeout(loadTimer);loadTimer=0;
   host?.invalidate();try{host?.dispose?.()}catch{}
-  const d=dialog;dialog=null;frame=null;host=null;d.close();d.remove();
+  const d=dialog;if(!frame&&opening===d)opening=false;dialog=null;frame=null;host=null;d.close();d.remove();
   if(!fromHistory&&history.state?.officeAtlasToken===historyToken){
    try{history.replaceState({...history.state,officeAtlasClosed:true},"");}catch{}
   }
@@ -8004,40 +8017,25 @@ const officeAtlas=(()=>{
  }
  async function open(triggerEvent=null){
   if(dialog||opening)return false;
-  let originalTap=triggerEvent?.type==="pointerup"?{x:triggerEvent.clientX,y:triggerEvent.clientY,at:performance.now()}:null;
   opening=true;
+  if(!towerOverviewActive||(!ready()&&!atlasCanRecoverEntry()&&!atlasCanOffer())||officeHospitality.isOpen()){opening=false;return false;}
+  priorFocus=document.activeElement;const shell=propertyEntryShell("casino",triggerEvent,e=>{if(e.type!=="cancel"||!atlasBusy||atlasIncomeTask)close();}),d=dialog=shell.d,{loading,message,back}=shell;opening=d;
+  const currentEntry=()=>dialog===d&&towerOverviewActive;
   try{
    if(atlasIncomeTask)await atlasIncomeTask;
-   // A system Back can close the hall while a verified command is resolving.
-   // Wait for that same serialized operation, without retrying any mutation.
+   if(!currentEntry())return false;
    if(atlasBusy){await cloudSaveQueue;await Promise.resolve();}
-   if(atlasBusy)return false;
+   if(!currentEntry()||atlasBusy)return false;
    if(atlasCanRecoverEntry()&&!await atlasRecoverEntry())return false;
+   if(!currentEntry())return false;
    if(atlasCanOffer()&&!await atlasActivate())return false;
-   if(!ready()||dialog)return false;
-   // A definite, recoverable autosave/network failure is different from a
-   // stale/uncertain wallet fence. The account gate still rejects fenced,
-   // unverified, loading and unauthorized sessions. Only sync the former.
+   if(!currentEntry()||!ready())return false;
    if(!cloudReady){if(!await syncPlayer(true)||!atlasAccountReady())return false;}
-   if(!atlasAccountReady()||!ready()||dialog)return false;
-   const pilot=await officeHospitality.atlasPilotFlag();if(pilot===null||!pilot&&atlasState?.advancedProtocol===true){toast("Не удалось проверить доступ. Попробуй снова.");return false;}if(typeof ownerAtlasPilot!=="undefined")ownerAtlasPilot=pilot;
-   if(!atlasAccountReady()||!ready()||dialog)return false;
-   priorFocus=document.activeElement;dialog=document.createElement("dialog");dialog.id="officeAtlasHall";dialog.setAttribute("aria-label","Казино Атлас");
-   const loading=document.createElement("section");loading.className="atlas-entry-loading";loading.setAttribute("role","status");loading.dataset.property="casino";
-   const title=document.createElement("strong"),message=document.createElement("span"),back=document.createElement("button"),spinner=document.createElement("i");
-   title.textContent="Атлас";message.textContent="Открываем казино…";spinner.setAttribute("aria-hidden","true");back.type="button";back.textContent="Вернуться в город";
-   // A City canvas tap opens here during pointerup. Its compatibility click
-   // may retarget the newly inserted Back button at exactly the same screen
-   // coordinates. Only a genuine new pointer press (or keyboard/AT click)
-   // can cancel the loading screen; no arbitrary debounce delay.
-   let backPressed=false;back.addEventListener("pointerdown",()=>{backPressed=true;});
-   back.addEventListener("pointercancel",()=>{backPressed=false;});
-   back.onclick=event=>{
-    const retargeted=originalTap&&!backPressed&&performance.now()-originalTap.at<1200&&Math.hypot(event.clientX-originalTap.x,event.clientY-originalTap.y)<10;
-    originalTap=null;const genuine=backPressed||event.detail===0;backPressed=false;
-    if(!retargeted&&genuine)close();
-   };
-   loading.append(spinner,title,message,back);dialog.append(loading);dialog.setAttribute("aria-busy","true");
+   if(!currentEntry()||!atlasAccountReady()||!ready())return false;
+   const pilot=await officeHospitality.atlasPilotFlag();if(!currentEntry())return false;
+   if(pilot===null||!pilot&&atlasState?.advancedProtocol===true){toast("Не удалось проверить доступ. Попробуй снова.");return false;}if(typeof ownerAtlasPilot!=="undefined")ownerAtlasPilot=pilot;
+   if(!currentEntry()||!atlasAccountReady()||!ready())return false;
+   message.textContent="Открываем казино…";
    frame=document.createElement("iframe");frame.title="Казино Атлас";frame.style.visibility="hidden";
    const current=frame,valid=()=>frame===current&&towerOverviewActive&&atlasOwns()&&!state.viewing;
    let cachedRevision=-1,cachedHall=null,invalidated=false,repairWake=null,repairRetryAt=0;
@@ -8072,7 +8070,7 @@ const officeAtlas=(()=>{
      if(!valid()||invalidated)return {ok:false,reason:"closed"};
      return {ok:true,state:read()};
     }};
-   frame.atlas=host;document.body.append(dialog);
+   frame.atlas=host;
    const fail=()=>{
     if(!valid()||loading.hidden)return;
     loading.classList.add("failed");dialog.removeAttribute("aria-busy");message.textContent="Не удалось загрузить казино. Вернитесь в город и попробуйте ещё раз.";
@@ -8090,7 +8088,6 @@ const officeAtlas=(()=>{
    });
    current.addEventListener("error",fail);
    const openedDialog=dialog;
-   dialog.addEventListener("cancel",e=>{e.preventDefault();if(dialog===openedDialog&&(!atlasBusy||atlasIncomeTask))close();});
    dialog.addEventListener("close",()=>{if(dialog===openedDialog)close();});
    historyToken="atlas-"+Math.random().toString(36).slice(2);
    const nextHistory={...history.state,officeAtlasToken:historyToken,officeAtlasClosed:false};
@@ -8098,7 +8095,7 @@ const officeAtlas=(()=>{
    // entries do not grow the WebView's history stack.
    if(history.state?.officeAtlasToken)history.replaceState(nextHistory,"");
    else history.pushState(nextHistory,"");
-   dialog.showModal();stopThreeRenderLoop();back.focus({preventScroll:true});
+   stopThreeRenderLoop();
    // Commit a visible loading frame before loading/decorating the new WebGL scene.
    requestAnimationFrame(()=>requestAnimationFrame(()=>{
     if(!valid())return;
@@ -8107,8 +8104,8 @@ const officeAtlas=(()=>{
     loadTimer=setTimeout(fail,25000);
    }));
    return true;
-  }catch(err){if(dialog)close();toast("Атлас не удалось открыть");return false;}
-  finally{opening=false;}
+  }catch(err){if(currentEntry())toast("Атлас не удалось открыть");return false;}
+  finally{if(dialog===d&&!frame)close();if(opening===d)opening=false;}
  }
  addEventListener("popstate",()=>{if(dialog&&history.state?.officeAtlasToken!==historyToken)close(true);});
  addEventListener("storage",e=>{if(e.key===KEY&&dialog){stopUnsafeOfficeWallet();close(true);toast("Офис изменился в другой вкладке. Перезапустите игру.");}});
@@ -8238,45 +8235,48 @@ const officeHospitality=(()=>{
   finally{bgBusy=false}
  }
  async function close(fromHistory=false){
-  if(!dialog||closing)return;closing=true;const d=dialog;
-  try{await helper?.close?.();await cloudSaveQueue}catch{}
+  if(!dialog||closing)return;closing=true;const d=dialog,hadFrame=!!frame;
+  if(frame){try{await helper?.close?.();await cloudSaveQueue}catch{}}
   if(dialog!==d){closing=false;return}
-  clearTimeout(loadTimer);loadTimer=0;dialog=null;frame=null;helper=null;d.close();d.remove();
+  clearTimeout(loadTimer);loadTimer=0;if(!hadFrame&&opening===d)opening=false;dialog=null;frame=null;helper=null;d.close();d.remove();
   if(!fromHistory&&history.state?.ownerHospitalityToken===token){try{history.replaceState({...history.state,ownerHospitalityClosed:true},"")}catch{}}
   token=null;closing=false;cityPropertyPanel?.refresh();updateUI();requestThreeRender();priorFocus?.focus?.({preventScroll:true});priorFocus=null;
-  if(!officeWalletNeedsReload){void syncPlayer(false);setTimeout(()=>void portfolioBeat(),0);}
+  if(hadFrame&&!officeWalletNeedsReload&&!opening){void syncPlayer(false);setTimeout(()=>void portfolioBeat(),0);}
  }
  async function open(k,event=null){
   if(dialog||opening||closing||officeAtlas.isOpen()||!ready(k))return false;
-  opening=true;stopBackground(false);try{
+  opening=true;stopBackground(false);
+  priorFocus=document.activeElement;const shell=propertyEntryShell(k,event,()=>void close()),d=dialog=shell.d,{loading,message,title}=shell;opening=d;
+  const currentEntry=()=>dialog===d&&!closing&&towerOverviewActive;
+  try{
    if(!atlasProtocol&&(!await atlasActivate(k)||!ready(k)))return false;
+   if(!currentEntry())return false;
    if(atlasIncomeTask)await atlasIncomeTask;
-   if(!await syncPlayer(true)||!ready(k))return false;
-   const verified=await status(k);if(!verified?.ok||!ready(k)){toast(verified?.reason==="reload"?"Обновите игру через Telegram":"Помещение пока недоступно");return false;}
-   priorFocus=document.activeElement;const d=dialog=document.createElement("dialog");d.id="officeAtlasHall";d.setAttribute("aria-label",k==="cafe"?"Кафе":"Отель");
-   const loading=document.createElement("section");loading.className="atlas-entry-loading";loading.setAttribute("role","status");loading.dataset.property=k;
-   const title=document.createElement("strong"),message=document.createElement("span"),back=document.createElement("button"),spinner=document.createElement("i");
-   title.textContent=k==="cafe"?"Кафе":"Отель";message.textContent="Подключаем защищённое сохранение…";back.type="button";back.textContent="Вернуться в город";spinner.setAttribute("aria-hidden","true");
-   const tap=event?.type==="pointerup"?{x:event.clientX,y:event.clientY,at:performance.now()}:null;let pressed=false;
-   back.addEventListener("pointerdown",()=>{pressed=true});back.addEventListener("pointercancel",()=>{pressed=false});
-   back.onclick=e=>{const retarget=tap&&!pressed&&performance.now()-tap.at<1200&&Math.hypot(e.clientX-tap.x,e.clientY-tap.y)<10;if(!retarget&&(pressed||e.detail===0))void close();pressed=false};
-   loading.append(spinner,title,message,back);d.append(loading);d.setAttribute("aria-busy","true");document.body.append(d);
+   if(!currentEntry())return false;
+   if(!await syncPlayer(true)||!ready(k)||!currentEntry())return false;
+   // The child requests status itself immediately before creating its WebGL scene.
+   // Do not issue the exact same authenticated status twice on the same entry.
    const f=frame=document.createElement("iframe");f.title=title.textContent;f.style.visibility="hidden";
    const valid=()=>dialog===d&&frame===f&&towerOverviewActive&&!state.viewing;
    f.authorityHost={property:k,language:()=>window.OfficeI18n?.getLanguage?.()??"ru",
-    status:property=>valid()&&property===k?status(k):Promise.resolve({ok:false,reason:"unavailable"}),
+    status:async property=>{
+     if(!valid()||closing||property!==k)return {ok:false,reason:"unavailable"};
+     const verified=await status(k);
+     if(!valid()||closing)return {ok:false,reason:"unavailable"};
+     if(!verified?.ok){clearTimeout(loadTimer);loading.classList.add("failed");message.textContent=verified?.reason==="reload"?"Обновите игру через Telegram":"Помещение пока недоступно";d.removeAttribute("aria-busy");}
+     return verified;
+    },
     command:(req,debitHint)=>(valid()||closing&&dialog===d&&req?.action?.kind==="close")&&req?.property===k?command(req,debitHint):Promise.resolve({ok:false,reason:"unavailable"}),
     liveWallet:()=>ownerWalletSnapshot(),confirmed(){},ready(h){if(!valid()||closing||!h)return;helper=h;clearTimeout(loadTimer);f.style.visibility="visible";loading.hidden=true;d.removeAttribute("aria-busy");f.contentWindow?.focus();},
     exit:()=>close()
    };
-   d.addEventListener("cancel",e=>{e.preventDefault();if(dialog===d)void close()});
    token="owner-hospitality-"+crypto.randomUUID();const hs={...history.state,ownerHospitalityToken:token,ownerHospitalityClosed:false};
    if(history.state?.ownerHospitalityToken)history.replaceState(hs,"");else history.pushState(hs,"");
-   d.showModal();stopThreeRenderLoop();back.focus({preventScroll:true});
-   requestAnimationFrame(()=>requestAnimationFrame(()=>{if(!valid())return;f.src="./hospitality-pilot/index.html?place="+k+"&v=ultra8-feedback1#inside";d.append(f);loadTimer=setTimeout(()=>{if(valid()&&!helper){loading.classList.add("failed");message.textContent="Не удалось подключиться. Вернись в город и попробуй снова.";d.removeAttribute("aria-busy")}},18000)}));
+   stopThreeRenderLoop();
+   requestAnimationFrame(()=>requestAnimationFrame(()=>{if(!valid())return;f.src="./hospitality-pilot/index.html?place="+k+"&v=ultra8-navigation1#inside";d.append(f);loadTimer=setTimeout(()=>{if(valid()&&!helper){loading.classList.add("failed");message.textContent="Не удалось подключиться. Вернись в город и попробуй снова.";d.removeAttribute("aria-busy")}},18000)}));
    return true;
-  }catch(err){console.warn("Owner property entry not confirmed",err);if(dialog)void close();toast("Не удалось открыть недвижимость");return false}
-  finally{opening=false}
+  }catch(err){console.warn("Owner property entry not confirmed",err);if(currentEntry())toast("Не удалось открыть недвижимость");return false}
+  finally{if(opening===d)opening=false;if(dialog===d&&!frame)void close();}
  }
  addEventListener("popstate",()=>{if(dialog&&history.state?.ownerHospitalityToken!==token)void close(true)});
  if(tg?.initData&&tgUser){setInterval(()=>{if(!document.hidden&&(owns("cafe")||owns("hotel")||atlasOwns())){void refreshAccess();void portfolioBeat()}},15000);document.addEventListener("visibilitychange",()=>{if(document.hidden)stopBackground(true);else {void refreshAccess();setTimeout(()=>void portfolioBeat(),500)}});addEventListener("pagehide",()=>stopBackground(true));}
@@ -8569,15 +8569,44 @@ function towerBuildEmergencyFallback(){
  root.name="TowerGarageArchitecturalRecovery";root.userData.floorGroups=floorGroups;root.userData.floorMeshes=floorMeshes;root.userData.animate=now=>{pulse.forEach((material,i)=>{material.emissiveIntensity=1.15+.35*Math.sin(now*1.8+i);});};
  towerOverviewGroup=root;threeScene.add(root);root.updateMatrixWorld(true);return root;
 }
+// Single detached City root, only for immediate return; no second renderer,
+// no hidden animations, no preconstruction while the Office is active.
+let cityReturnCache=null,cityReturnTimer=0,cityOpenRequest=null,officePageGeneration=0;
+var cityFirstFramePending=false;
+function cityCacheKey(){return JSON.stringify([buildingFloors,activeFloorId,buildingFloors.map(f=>floorLayouts[f.id]||[]),state.viewing?null:state.cityProperties,state.towerSkinId,officeInvestigationVisible(),window.OfficeI18n?.getLanguage?.(),window.OfficeShaderArt?.stats?.().mode]);}
+function discardCityReturnCache(){clearTimeout(cityReturnTimer);cityReturnTimer=0;if(cityReturnCache){disposeThreeTree(cityReturnCache.group);cityReturnCache=null;}}
+function retainCityForReturn(){
+ if(!towerOverviewGroup)return;
+ const group=towerOverviewGroup;threeScene.remove(group);
+ // Guest visits, context loss and hidden documents must never retain a scene.
+ if(!state.viewing&&!threeContextLost&&!document.hidden){
+  discardCityReturnCache();group.userData.restoreCityShadowCasters?.();
+  group.traverse(o=>{if(o.name==="SelectedFloorGoldOutline")o.userData.removeOnReturn=true;});
+  const outlines=[];group.traverse(o=>{if(o.userData.removeOnReturn)outlines.push(o);});outlines.forEach(o=>{o.removeFromParent();disposeThreeTree(o);});
+  cityReturnCache={group,key:cityCacheKey(),layouts:buildingFloors.map(f=>floorLayouts[f.id]),hits:towerOverviewFloorHits,workers:towerOverviewWorkers,pulse:towerOverviewPulseMaterials};
+  cityReturnTimer=setTimeout(discardCityReturnCache,8000);
+ }else disposeThreeTree(group);
+ towerOverviewGroup=null;
+}
+function reuseCityForReturn(){
+ if(!cityReturnCache)return false;
+ const c=cityReturnCache;if(state.viewing||threeContextLost||c.key!==cityCacheKey()||buildingFloors.some((f,i)=>floorLayouts[f.id]!==c.layouts[i])){discardCityReturnCache();return false;}
+ clearTimeout(cityReturnTimer);cityReturnTimer=0;cityReturnCache=null;towerOverviewGroup=c.group;towerOverviewFloorHits=c.hits;towerOverviewWorkers=c.workers;towerOverviewPulseMaterials=c.pulse;
+ threeScene.add(c.group);towerOverviewShadowReady=false;return true;
+}
+document.addEventListener("visibilitychange",()=>{if(document.hidden)discardCityReturnCache();});
+threeCanvas.addEventListener("webglcontextlost",discardCityReturnCache);
+function cancelCityOpen(){const r=cityOpenRequest;if(!r)return false;cityOpenRequest=null;r.loader.remove();r.button?.removeAttribute("aria-busy");requestThreeRender();return true;}
 function openBuildingOverview(mode){
  resetOfficeEffects();
  if(!threeCamera||!threeRenderer){toast("3D-сцена ещё загружается");return;}if(towerOverviewActive)return;
  const progress=OfficeBuildingFloors.towerProgress(buildingFloors);
  towerOverviewMode=progress.built>0?"tower":"garage";
  if(threeContextLost){toast("3D-движок восстанавливает графический контекст. Повторите открытие через секунду.");return;}
+ stopThreeRenderLoop();
  if(towerOverviewGroup){threeScene.remove(towerOverviewGroup);disposeThreeTree(towerOverviewGroup);towerOverviewGroup=null;}
  try{
-  towerBuildOverview(false,towerOverviewMode,true);
+  if(!reuseCityForReturn())towerBuildOverview(false,towerOverviewMode,true);
  }catch(overviewError){
   console.error("Full-quality Tower/City model build failed; retrying after releasing the partial scene.",overviewError);
   try{
@@ -8588,7 +8617,7 @@ function openBuildingOverview(mode){
   }catch(retryError){
    console.error("Full-quality Tower/City model build failed twice.",retryError);
    if(towerOverviewGroup){threeScene.remove(towerOverviewGroup);disposeThreeTree(towerOverviewGroup);towerOverviewGroup=null;}
-   towerOverviewPrevious=null;
+   towerOverviewPrevious=null;requestThreeRender();
    toast("Не удалось построить полную 3D-сцену: "+(retryError?.message||overviewError?.message||"неизвестная ошибка"));
    return;
   }
@@ -8611,7 +8640,7 @@ towerOverviewPrevious={floorPageActive,cameraObject:threeCamera,root:threeRoot.v
  threeRenderer.setPixelRatio(cityPixelRatio());
  cityLight=OfficeCityLight.create(THREE,threeScene,threeRenderer,cityLowPower);
  cityLight.apply(towerOverviewGroup,cityEvening);
- towerOverviewActive=true;globalThis.OfficeShaderArt?.setOfficeFloorActive?.(false);applyUltraFloorLight();$("buildingFloorSwitcher")?.style.setProperty("display","none","important");
+ cityFirstFramePending=true;towerOverviewActive=true;globalThis.OfficeShaderArt?.setOfficeFloorActive?.(false);applyUltraFloorLight();$("buildingFloorSwitcher")?.style.setProperty("display","none","important");
  threeCanvas.style.position="fixed";threeCanvas.style.inset="0";threeCanvas.style.width="100vw";threeCanvas.style.height="var(--tg-viewport-height,100dvh)";
  threeCanvas.style.display="block";threeCanvas.style.visibility="visible";threeCanvas.style.opacity="1";threeCanvas.style.zIndex="44";threeCanvas.style.pointerEvents="auto";
  canvas.style.visibility="hidden";canvas.style.pointerEvents="none";
@@ -8620,7 +8649,8 @@ towerOverviewPrevious={floorPageActive,cameraObject:threeCamera,root:threeRoot.v
  try{
   const openedCamera=threeCamera;
   const drawTowerFirstFrame=()=>{
-   if(!towerOverviewActive||threeContextLost||openedCamera!==threeCamera)return;
+   if(!towerOverviewActive||openedCamera!==threeCamera)return;
+   if(threeContextLost){cityFirstFramePending=false;return;}
    try{
     resizeThree();
     threeRenderer.resetState();
@@ -8643,7 +8673,7 @@ towerOverviewPrevious={floorPageActive,cameraObject:threeCamera,root:threeRoot.v
       updateThreeCamera();
      threeRenderer.render(threeScene,threeCamera);
     }
-    requestThreeRender();
+    cityFirstFramePending=false;requestThreeRender();
    }catch(firstFrameError){
     console.error("Tower/City deferred first frame failed.",firstFrameError);
     try{
@@ -8656,9 +8686,9 @@ towerOverviewPrevious={floorPageActive,cameraObject:threeCamera,root:threeRoot.v
       updateThreeCamera();
      threeRenderer.clear(true,true,true);
      threeRenderer.render(threeScene,threeCamera);
-     requestThreeRender();
+     cityFirstFramePending=false;requestThreeRender();
     }catch(recoveryError){
-     console.error("Tower/City deferred frame recovery failed.",recoveryError);
+     cityFirstFramePending=false;console.error("Tower/City deferred frame recovery failed.",recoveryError);
      const footer=$("towerOverviewFooter");
      if(footer)footer.textContent="ОШИБКА 3D · "+(recoveryError?.message||"неизвестная ошибка");
     }
@@ -8667,44 +8697,53 @@ towerOverviewPrevious={floorPageActive,cameraObject:threeCamera,root:threeRoot.v
   // Wait two display frames: Telegram WebView must commit the fixed full-screen canvas size
   // before Three.js receives the first viewport. Do not replace the real scene with emergency geometry.
   requestAnimationFrame(()=>requestAnimationFrame(drawTowerFirstFrame));
-  requestThreeRender();
  }
  catch(openRenderError){
-  console.error("Tower/City first-frame scheduling failed.",openRenderError);
+  cityFirstFramePending=false;console.error("Tower/City first-frame scheduling failed.",openRenderError);
   const footer=$("towerOverviewFooter");
   if(footer)footer.textContent="ОШИБКА ПЕРВОГО КАДРА · "+(openRenderError?.message||"повторите открытие");
   toast("Не удалось запустить 3D-рендер башни: "+(openRenderError?.message||"ошибка WebGL"));
  }
  haptic();
 }
-function openTowerOverview(){go("floor");liftAnimation?.cancel();const progress=OfficeBuildingFloors.towerProgress(buildingFloors);openBuildingOverview(progress.built>0?"tower":"garage");}
+function openTowerOverview(defer=false){
+ if(!defer){cancelCityOpen();go("floor");liftAnimation?.cancel();const progress=OfficeBuildingFloors.towerProgress(buildingFloors);openBuildingOverview(progress.built>0?"tower":"garage");return;}
+ if(cityOpenRequest||towerOverviewActive)return;
+ ++officePageGeneration;
+ const loader=document.createElement("div"),label=document.createElement("span"),back=document.createElement("button");loader.className="office-city-opening";loader.setAttribute("role","status");label.textContent="3D-сцена ещё загружается";back.type="button";back.textContent="Назад";loader.append(label,back);
+ const button=$("towerOverviewNavButton"),r={loader,button};cityOpenRequest=r;button?.setAttribute("aria-busy","true");document.body.append(loader);back.onclick=()=>cancelCityOpen();stopThreeRenderLoop();
+ requestAnimationFrame(()=>requestAnimationFrame(()=>{
+  if(cityOpenRequest!==r)return;
+  cityOpenRequest=null;button?.removeAttribute("aria-busy");
+  try{go("floor");liftAnimation?.cancel();const progress=OfficeBuildingFloors.towerProgress(buildingFloors);openBuildingOverview(progress.built>0?"tower":"garage");}finally{loader.remove();}
+ }));
+}
 function openGarageOverview(){openTowerOverview();}
 const towerOverviewLaunchButton=$("towerOverviewOpen");
 if(towerOverviewLaunchButton&&!towerOverviewLaunchButton.dataset.overviewLaunchBound){
  towerOverviewLaunchButton.dataset.overviewLaunchBound="1";
- towerOverviewLaunchButton.addEventListener("click",event=>{event.preventDefault();openTowerOverview();});
+ towerOverviewLaunchButton.addEventListener("click",event=>{event.preventDefault();openTowerOverview(true);});
 }
-function closeTowerOverview(){officeAtlas.close(true);if(officeHospitality.isOpen())void officeHospitality.close(true);
+function closeTowerOverview(){cancelCityOpen();officeAtlas.close(true);if(officeHospitality.isOpen())void officeHospitality.close(true);
  if(!towerOverviewActive)return false;
  cityInvestigationFocused=false;cityHud?.placeInvestigationFloor(null,null);cityAtlasFocused=false;cityPropertyFocused=null;cityAtlasLastPosition="";cityHud?.placeAtlasEntrance(null,null);cancelAtlasWarm();
  investigationPanel?.close();
  cityPropertyPanel?.close();
  officeTowerCustomization?.close();
  const previous=towerOverviewPrevious;
- towerOverviewActive=false;globalThis.OfficeShaderArt?.setOfficeFloorActive?.(activeFloorId>0);applyUltraFloorLight();
+ cityFirstFramePending=false;towerOverviewActive=false;globalThis.OfficeShaderArt?.setOfficeFloorActive?.(activeFloorId>0);applyUltraFloorLight();
  stopThreeRenderLoop();
  clearTimeout(cityPickTimer);cityPickTimer=0;
  cityOrbit?.dispose();cityOrbit=null;
  cityFrameDirty=true;cityFrameGroup=cityFrameOrbit=null;cityFrameCameraVersion=-1;
  cityLight?.dispose();cityLight=null;
- towerOverviewWorkers=[];towerOverviewPulseMaterials=[];
+ retainCityForReturn();towerOverviewWorkers=[];towerOverviewPulseMaterials=[];
  threeRenderer.setPixelRatio(officeThreePixelRatio());
  threeRenderer.shadowMap.autoUpdate=true;
  threeRenderer.shadowMap.needsUpdate=true;
  towerOverviewShadowReady=false;
  threeCanvas.style.touchAction="none";
  threeCanvas.style.userSelect="none";
- if(towerOverviewGroup){threeScene.remove(towerOverviewGroup);disposeThreeTree(towerOverviewGroup);towerOverviewGroup=null;}
  towerOverviewFloorHits=[];
  threeRenderer.renderLists?.dispose();
  const ui=$("towerOverviewUI");if(ui)ui.classList.remove("show");
@@ -8763,24 +8802,13 @@ function closeTowerOverview(){officeAtlas.close(true);if(officeHospitality.isOpe
  towerOverviewPrevious=null;
  threeCameraCacheKey="";
  updateBuildingFloorUI();
- try{
-  refreshOfficeSurfaces();
-  // The Office scene was never destroyed; it was only hidden for the standalone Tower view.
-  // Restore the saved scene and camera instead of destructively rebuilding all office meshes.
-  resizeThree();
-  threeCameraCacheKey="";
-  updateThreeCamera();
-  threeRenderer.resetState();
-  threeRenderer.setRenderTarget(null);
-  threeRenderer.clear(true,true,true);
-  threeRenderer.render(threeScene,threeCamera);
- }catch(restoreError){
-  console.error("Office frame restoration failed; rebuilding only as a last resort.",restoreError);
-  try{rebuildThreeScene();resizeThree();updateThreeCamera();threeRenderer.resetState();threeRenderer.render(threeScene,threeCamera);}
-  catch(rebuildError){console.error("Last-resort Office scene reconstruction failed.",rebuildError);}
- }
- requestThreeRender();
- if(!threeRenderLoopEnabled)startThreeRenderLoop();
+ const restoredCamera=threeCamera,restoredFloor=activeFloorId;
+ requestAnimationFrame(()=>requestAnimationFrame(()=>{
+  if(towerOverviewActive||cityOpenRequest||!floorPageActive||restoredCamera!==threeCamera||restoredFloor!==activeFloorId)return;
+  try{refreshOfficeSurfaces();resizeThree();threeCameraCacheKey="";updateThreeCamera();threeRenderer.resetState();threeRenderer.setRenderTarget(null);threeRenderer.clear(true,true,true);threeRenderer.render(threeScene,threeCamera);}
+  catch(restoreError){console.error("Office frame restoration failed; rebuilding only as a last resort.",restoreError);try{rebuildThreeScene();resizeThree();updateThreeCamera();threeRenderer.resetState();threeRenderer.render(threeScene,threeCamera);}catch(rebuildError){console.error("Last-resort Office scene reconstruction failed.",rebuildError);}}
+  requestThreeRender();
+ }));
  haptic();
  return true;
 }
@@ -10075,7 +10103,8 @@ function setNavMore(open){
  const menu=$("navMoreMenu"),button=$("navMoreButton");if(!menu||!button)return;
  menu.classList.toggle("show",!!open);button.setAttribute("aria-expanded",String(!!open));
 }
-function go(page){
+function go(page,deferPageRender=false){
+ cancelCityOpen();
  if(page==="business")page="tasks"; // legacy routes
  if(page==="clan"){setNavMore(false);toast("В разработке · скоро");return;}
  $("dealPanel")?.close();
@@ -10092,6 +10121,7 @@ function go(page){
   else panel.classList.remove("show");
  }
  if(state.viewing&&page!=="floor"){toast("В гостевом режиме доступен только осмотр башни и этажей");return;}
+ const generation=++officePageGeneration;if(deferPageRender)stopThreeRenderLoop();
  if(towerOverviewActive)closeTowerOverview();
  if(page!=="floor")resetOfficeEffects();
  document.body.classList.toggle("office-main-floor-active",page==="floor");if(page!=="floor")$("officeQuickPanel")?.classList.remove("show");
@@ -10105,6 +10135,9 @@ function go(page){
  setNavMore(false);
  $("floorActions").style.display=page==="floor"&&!buildPreviewState?"flex":"none";
  floorPageActive=page==="floor";updateBuildingFloorUI();
+ if(!floorPageActive)stopThreeRenderLoop();
+ const renderPage=()=>{
+ if(generation!==officePageGeneration||!$("page-"+page)?.classList.contains("active")||towerOverviewActive||cityOpenRequest||document.body.classList.contains("tower-battle-open"))return;
  if(page==="floor"){closeShop();if(!state.viewing&&!playerLoading)renderAcademy(true);draw();}
  if(floorPageActive||towerOverviewActive)requestThreeRender();else stopThreeRenderLoop();
  window.__officeShowPageCoach?.(page);
@@ -10119,6 +10152,8 @@ function go(page){
  if(page==="settings")settingsRender();
  if(page==="office"){towerBattleRefreshLiveProfile().then(renderPlayerProfile);renderPlayerProfile();renderAcademy();if(db)refreshLeaderboard();}
  if(page==="top"){towerBattleLiveLeaderboardFetchedAt=0;renderTop();if(db)refreshLeaderboard();}
+ };
+ if(deferPageRender)requestAnimationFrame(()=>requestAnimationFrame(renderPage));else renderPage();
  haptic();
 }
 // Public bridge for the isolated first-run tutorial IIFE.
@@ -10151,9 +10186,9 @@ window.__officeTutorialNavigate=function(route){
  return true;
 };
 // Restore delegated bottom navigation routing
-if(!window.__officeNavBound){window.__officeNavBound=true;document.querySelector(".bottom-nav").addEventListener("click",e=>{const battle=e.target.closest("[data-open-battle]");if(battle){e.preventDefault();openTowerBattleMode();return;}const btn=e.target.closest(".nav-btn[data-page]");if(btn){e.preventDefault();go(btn.dataset.page);}});}
+if(!window.__officeNavBound){window.__officeNavBound=true;document.querySelector(".bottom-nav").addEventListener("click",e=>{const battle=e.target.closest("[data-open-battle]");if(battle){e.preventDefault();openTowerBattleMode();return;}const btn=e.target.closest(".nav-btn[data-page]");if(btn){e.preventDefault();go(btn.dataset.page,true);}});}
 $("navMoreButton")?.addEventListener("click",event=>{event.preventDefault();event.stopPropagation();const open=!$("navMoreMenu")?.classList.contains("show");if(open)go("floor");setNavMore(open);});
-$("navMoreMenu")?.addEventListener("click",event=>{const button=event.target.closest(".nav-more-link[data-page]");if(!button)return;event.preventDefault();event.stopPropagation();go(button.dataset.page);});
+$("navMoreMenu")?.addEventListener("click",event=>{const button=event.target.closest(".nav-more-link[data-page]");if(!button)return;event.preventDefault();event.stopPropagation();go(button.dataset.page,true);});
 document.addEventListener("pointerdown",event=>{if(!event.target.closest(".bottom-nav"))setNavMore(false);},{passive:true});
 $("devMapExit")?.addEventListener("click",()=>go("floor"));
 
