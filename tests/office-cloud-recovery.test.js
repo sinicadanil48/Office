@@ -42,5 +42,21 @@ test("failed recovery write retains original unverified marker; retry re-reads a
 test("normal reload recognises same verified generation and timestamp even when original unverified marker equals remote timestamp",()=>{
  A.match(h,/verified===data\.updated_at&&\(pending\|\|localStamp>cloudStamp\)/);
  A.match(h,/pending\?localStamp>=cloudStamp/);
- A.match(h,/else preserveOfficeRecovery\(local\)/);
+ A.match(h,/preserveOfficeRecovery\(local\);restoreOfflineWalletBasis\(local\);unverifiedSince=localStamp/);
+});
+
+test("successful initial load reporting no company cannot resurrect a known local snapshot already seeded into game state",async()=>{
+ const f=fixture({localEpoch:0,verifiedStamp:200000,remoteEpoch:0,remoteMissing:true,atlas:false});
+ // Actual initialization spreads the saved fields into state before network load.
+ A.match(h,/state=\{\.\.\.state,\.\.\.saved,viewing:null,selected:null,sellMode:false\}/);
+ Object.assign(f.ctx.state,structuredClone(f.local));
+ const original=structuredClone(f.ctx.state),recovery=new Map();let calls=0;
+ f.ctx.KEY="synthetic-local";f.ctx.localStorage={setItem:(k,v)=>recovery.set(k,v)};
+ f.ctx.officeCloudRequest=async(action)=>{calls++;A.equal(action,"load");return {player:null,investigation:{saveEpoch:0,state:{},revision:0},atlas:{enabled:false}}};
+ await A.rejects(f.ctx.loadPlayer(),e=>e.code==="remote-missing-recovery");
+ A.equal(f.ctx.officeWalletNeedsReload,true);A.equal(f.ctx.playerLoading,true);
+ A.deepEqual(f.ctx.state,original);A.equal(f.written,undefined);A.equal(f.uploaded.length,0);
+ A.deepEqual(JSON.parse(recovery.get("synthetic-local_offline_recovery")),f.local);
+ A.equal(await f.ctx.syncPlayer(false),false);A.equal(calls,1);A.equal(f.written,undefined);
+ A.match(h,/error\?\.code==="remote-missing-recovery"\?"В облаке нет сохранения/);
 });
