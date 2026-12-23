@@ -1,3 +1,4 @@
+import "../office-shader-art.js?v=4";
 // One coloured buffer per rigid assembly. Bake key and fill into vertex colours:
 // no material switch per bulb, brass rail, card or bottle.
 export const brass=0xe5a655,light=0xffdf94,bone=0xffeed2,coal=0x191323,ink=0x0d1723,
@@ -19,6 +20,16 @@ export function batch(T){
   g.dispose();
  }
  const box=(x,y,z,w,h,d,c,angle=0,tilt=0)=>add(new T.BoxGeometry(w,h,d).rotateX(tilt),x,y,z,c,angle);
+ const bevel=(x,y,z,w,h,d,r,c,angle=0)=>{
+  r=Math.max(.001,Math.min(r,w*.22,d*.22));if(r<.012)return box(x,y,z,w,h,d,c,angle);const rise=Math.min(r,h*.23);
+  const outline=(inset,Y)=>{const a=w/2-inset,b=d/2-inset,q=Math.max(.001,r-inset*.40);
+   return [[-a+q,-b],[-a,-b+q],[-a,b-q],[-a+q,b],[a-q,b],[a,b-q],[a,-b+q],[a-q,-b]].map(([u,v])=>[u,Y,v]);};
+  const rings=[outline(0,-h/2),outline(0,h/2-rise*.58),outline(rise*.48,h/2)],verts=[];
+  const tri=(a,b,c)=>verts.push(...a,...b,...c);
+  for(let j=0;j<2;j++)for(let i=0;i<8;i++){const k=(i+1)%8;tri(rings[j][i],rings[j][k],rings[j+1][k]);tri(rings[j][i],rings[j+1][k],rings[j+1][i]);}
+  for(let i=0;i<8;i++){const k=(i+1)%8;tri([0,-h/2,0],rings[0][k],rings[0][i]);tri([0,h/2,0],rings[2][i],rings[2][k]);}
+  const g=new T.BufferGeometry();g.setAttribute("position",new T.Float32BufferAttribute(verts,3));g.computeVertexNormals();add(g,x,y,z,c,angle);
+ };
  const drum=(x,y,z,r,h,c,top=r,sides=12)=>add(new T.CylinderGeometry(top,r,h,sides),x,y,z,c);
  const oval=(x,y,z,w,h,d,c)=>add(new T.SphereGeometry(1,9,6).scale(w,h,d),x,y,z,c);
  const face=(x,y,z,w,h,c)=>add(new T.PlaneGeometry(w,h),x,y,z,c);
@@ -38,10 +49,10 @@ export function batch(T){
   g.setAttribute("position",new T.Float32BufferAttribute(pos,3));
   g.setAttribute("color",new T.Float32BufferAttribute(colors,3));
   g.computeBoundingSphere();
-  const mesh=new T.Mesh(g,new T.MeshBasicMaterial({vertexColors:true}));
+  const mesh=new T.Mesh(g,globalThis.OfficeShaderArt.decorate(new T.MeshBasicMaterial({vertexColors:true}),"baked"));
   mesh.name=name;return mesh;
  }
- return {box,beam,drum,oval,face,arc,make,add};
+ return {box,bevel,beam,drum,oval,face,arc,make,add};
 }
 export function plaque(T,parent,text,x,y,z,w,h){
  const canvas=document.createElement("canvas");canvas.width=512;canvas.height=112;

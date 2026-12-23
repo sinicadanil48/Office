@@ -1,5 +1,5 @@
 import {themes} from "./themes.mjs?v=49";
-import {batch,brass,light,bone,coal,ink,wine,rose,jade,aqua,wood,tau} from "./atelier.mjs?v=perf1";
+import {batch,brass,light,bone,coal,ink,wine,rose,jade,aqua,wood,tau} from "./atelier.mjs?v=art-overhaul4";
 import {bounds,floor} from "./rules.mjs";
 export const depth=1.52;
 // Shared brass fan motif on the marquee, the mirrored back wall and the carpet.
@@ -163,6 +163,10 @@ export function gallery(T){
    B(x,2,wallZ+.146,w,2.38,.05,walnut);
    B(x,2,wallZ+.175,w-.105,2.245,.025,bronze);
    B(x,2,wallZ+.192,w-.158,2.185,.018,highForest);
+   // Champagne-metal art deco arch framing a sculpted dark green center.
+   p.arc(x,2.42,wallZ+.242,Math.min(w*.38,.78),.043,champagne,0,Math.PI,true,22);
+   for(const dx of [-1,1]){B(x+dx*Math.min(w*.38,.78),1.85,wallZ+.25,.041,1.13,.052,bronze);B(x+dx*(w*.42),2.0,wallZ+.23,.035,1.94,.04,champagne);}
+   p.bevel(x,1.19,wallZ+.233,w*.67,.15,.075,.016,walnut);
    for(let j=-4;j<=4;j++)B(x+j*(w-.24)/10,2,wallZ+.206,.024,2.151,.019,forest);
    // Champagne-glass sconce mounted into each recessed panel.
    B(x,2.08,wallZ+.228,.255,1.055,.084,walnut);
@@ -202,6 +206,9 @@ export function gallery(T){
   side.box(wallX+.145,2,z,.05,2.38,w,walnut);
   side.box(wallX+.175,2,z,.025,2.245,w-.105,bronze);
   side.box(wallX+.193,2,z,.018,2.185,w-.158,highForest);
+  for(const dz of [-1,1]){side.box(wallX+.237,1.87,z+dz*(w*.375),.052,1.20,.043,bronze);side.box(wallX+.227,2.05,z+dz*w*.43,.044,1.91,.039,champagne);}
+  side.box(wallX+.251,2.48,z,.062,.032,w*.76,champagne);
+  side.bevel(wallX+.24,1.19,z,.075,.15,w*.68,.016,walnut);
   for(let i=-4;i<=4;i++)side.box(wallX+.207,2,z+i*(w-.24)/10,.018,2.151,.024,forest);
   side.box(wallX+.23,2.08,z,.084,1.055,.255,walnut);
   side.box(wallX+.282,2.08,z,.078,.82,.15,champagne);
@@ -210,7 +217,7 @@ export function gallery(T){
  for(const y of [.15,.74,3.25,3.47])side.box(wallX+.154,y,westZ,.058,.032,westSpan,y===.74?bronze:brass);
  side.box(wallX,wallH-.016,westZ,wallT,.104,westSpan,walnut);
  west.add(side.make("Left wall"));
- base.box(0,-.184,0,gridW,.368,gridD,0x301e36);
+ base.bevel(0,-.191,0,gridW,.368,gridD,.072,0x301e36);
  base.box(0,-.408,0,gridW,.08,gridD,brass);
  base.box(0,-.523,0,gridW,.15,gridD,ink);
  for(const sign of [-1,1]){
@@ -228,7 +235,7 @@ export function gallery(T){
  const canvas=document.createElement("canvas");canvas.width=768;canvas.height=1152;
  const map=new T.CanvasTexture(canvas);map.colorSpace=T.SRGBColorSpace;
  const plane=new T.Mesh(new T.PlaneGeometry(gridW,gridD),new T.MeshBasicMaterial({map}));
- plane.name="Build grid floor";plane.rotation.x=-Math.PI/2;g.add(plane);
+ plane.name="Build grid floor";plane.rotation.x=-Math.PI/2;plane.position.y=.004;g.add(plane);
  let theme="classic",activePalette=themes.classic.palette;
  function carpet(layout){
   const c=canvas.getContext("2d");
@@ -243,6 +250,8 @@ export function gallery(T){
   for(let i=0;i<floor.w;i++)for(let j=0;j<floor.h;j++){
    const x=i-halfW,z=(j-floor.h/2)*depth;
    fill(x+.007,z+.007,.986,depth-.014,(i+j)%2?"#343a42":"#30353e");
+   c.save();c.strokeStyle="#c7ad8151";c.lineWidth=.019;c.strokeRect(x+.065,z+.065,.87,depth-.13);
+   if((i+j)%4===0){c.strokeStyle="#c6a57534";c.lineWidth=.014;c.beginPath();c.moveTo(x+.13,z+.16);c.lineTo(x+.87,z+depth-.16);c.moveTo(x+.87,z+.16);c.lineTo(x+.13,z+depth-.16);c.stroke();}c.restore();
    c.save();c.beginPath();c.rect(x+.007,z+.007,.986,depth-.014);c.clip();
    for(let k=0;k<3;k++){
     const q=(Math.sin(i*81.3+j*17.1+k*12.7)+1)/2;
@@ -255,6 +264,14 @@ export function gallery(T){
   const runner=c.createLinearGradient(-1.44,0,1.44,0);
   for(const [k,col] of [[0,"#331e29"],[.11,"#602b3c"],[.5,"#68283b"],[.89,"#602b3c"],[1,"#331e29"]])runner.addColorStop(k,activePalette.runner[col]??col);
   fill(-1.44,-halfD,2.88,gridD,runner);
+  // Woven geometric runner: layered diamond, fan and metal inlay, flush with the existing grid.
+  for(let j=0;j<Math.ceil(gridD/.78);j++){const z=-halfD+.39+j*.78;
+   c.save();c.translate(0,z);c.strokeStyle="#c9a67c54";c.lineWidth=.026;
+   c.beginPath();c.moveTo(0,-.32);c.lineTo(.79,0);c.lineTo(0,.32);c.lineTo(-.79,0);c.closePath();c.stroke();
+   c.strokeStyle="#ecd5ac38";c.beginPath();c.moveTo(0,-.19);c.lineTo(.43,0);c.lineTo(0,.19);c.lineTo(-.43,0);c.closePath();c.stroke();
+   for(const side of [-1,1]){c.beginPath();c.moveTo(side*.9,-.35);c.lineTo(side*1.14,0);c.lineTo(side*.90,.35);c.stroke();}
+   c.restore();
+  }
   for(let j=0;j<110;j++)fill(-1.29,-halfD+j*gridD/110,2.58,.009,"#e7b99513");
   for(const s of [-1,1]){
    for(const x of [1.206,1.345,halfW-.17])fill(x*s,-halfD,x<1.3?.023:.039,gridD,x<2?"#cda36f":"#b58b61");

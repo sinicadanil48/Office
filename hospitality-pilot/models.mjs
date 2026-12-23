@@ -1,6 +1,6 @@
-import {hallThemes} from "./hall-themes.mjs?v=43";
+import {hallThemes} from "./hall-themes.mjs?v=art4";
 import * as T from './three.module.js'
-import {batch,plaque,brass as gold,bone as white,light,ink,jade,wine,wood} from './atelier.mjs'
+import {batch,plaque,brass as gold,bone as white,light,ink,jade,wine,wood} from './atelier.mjs?v=art-overhaul4'
 const pine=0x14544f,sky=0x82cfd4,clay=0xc56343,blue=0x244363,sand=0xf2c486,walnut=0x884933,sea=0x48aba0
 function plant(p,x,z,y=0,r=1){
  p.drum(x,y+.26*r,z,.24*r,.52*r,clay,.31*r)
@@ -11,7 +11,7 @@ function lamp(p,x,z,y=0){
  p.drum(x,y+.72,z,.26,.36,light,.17)
 }
 export function furniture(h,t,upgrade=0,displaySample=true,slotIndex=null){
- let p=batch(T),{box:B,drum:D,oval:O}=p,c=(h?[0x426474,0x53756b,0x815e50]:[0x466557,0xb0694d,0x345a4b])[t]
+ let p=batch(T),{box:B,bevel:V,drum:D,oval:O}=p,c=(h?[0x82948d,0x777e70,0x94634f]:[0x52766a,0xb57851,0x44655b])[t]
  if(h){
   // Cutaway walls. The front lintel and jambs leave the entire doorway clear.
   B(-1.14,.89,-.01,.13,1.74,2.83,0xd3c9b9);B(-1.14,1.8,0,.155,.08,2.9,0x705345);B(-1.055,.23,0,.035,.28,2.80,0x684d3e)
@@ -30,15 +30,23 @@ export function furniture(h,t,upgrade=0,displaySample=true,slotIndex=null){
    const bars={a:[0,.09,.10,.018],b:[.052,.044,.018,.082],c:[.052,-.044,.018,.082],d:[0,-.09,.10,.018],e:[-.052,-.044,.018,.082],f:[-.052,.044,.018,.082],g:[0,0,.10,.018]};
    for(const seg of code){const [x,y,w,hh]=bars[seg];B(.08+x,1.33+y,1.535,w,hh,.013,light)}
   }else for(let j=0;j<=t;j++)D(.08,1.24+j*.09,1.53,.032,.057,light)
-  B(.21,.05,0,2.72,.1,2.93,0x5d4b44);B(.21,.12,0,2.55,.06,2.8,0xe1ceae);for(let z=-1.24;z<1.3;z+=.29)B(.21,.154,z,2.52,.005,.014,0xb99d79)
+  V(.21,.05,0,2.72,.1,2.93,.021,0x5d4b44);B(.21,.12,0,2.55,.06,2.8,0xc3b091);for(let z=-1.24;z<1.3;z+=.29)B(.21,.154,z,2.52,.005,.014,0x8e765d)
   B(.21,.84,-1.37,2.72,1.56,.14,0xc8beac);B(.21,1.55,-1.37,2.76,.09,.19,0x705345)
   B(1.51,.47,0,.12,.84,2.9,0xbcae9c);B(1.51,.94,0,.15,.1,2.9,0x705345)
-  for(let i=0;i<6;i++){B(-.86+i*.42,.96,-1.25,.39,.96,.13,0x785944);B(-.86+i*.42,1.03,-1.168,.32,.72,.035,c)}
+  for(let i=0;i<6;i++){V(-.86+i*.42,.96,-1.25,.39,.96,.13,.024,0x785944);V(-.86+i*.42,1.03,-1.168,.32,.72,.035,.008,c);for(let j=-1;j<=1;j++)B(-.86+i*.42+j*.075,1.06,-1.143,.012,.63,.009,0xb8a890);}
+  V(.26,1.34,-1.12,.92,.19,.043,.007,0xc6ad82);
+
   let w=1.15+t*.21
-  B(.26,.34,-.13,w,.37,2.04,0x75594a);B(.26,.57,-.13,w+.03,.19,2.01,0xf5ebdf);B(.26,.50,.90,w*.95,.07,.07,0x4c3b33)
-  B(.26,.71,.16,w+.06,.14,1.48,0xfff3e4);B(.26,.789,.52,w+.09,.05,.44,c);B(.26,.804,.58,w*.87,.028,.33,0xc3b496);B(.26,.795,.15,w*.94,.022,.045,0xe9ddd0)
-  for(let j of [-1,1]){B(.26+j*w*.235,.78,-.85,w*.45,.19,.49,0xfff8ec);B(.26+j*w*.235,.89,-.84,w*.36,.04,.035,0xd9cbb9);B(.26+j*w*.235,.86,-.59,w*.30,.11,.25,c)}
-  B(1.19,.46,-.93,.49,.6,.59,0x795b43);B(1.19,.57,-.635,.39,.18,.035,0xbb9a76);B(1.19,.60,-.608,.22,.04,.025,gold);lamp(p,1.19,-.91,.75)
+  V(.26,1.03,-1.120,w+.08,.66,.125,.065,0x665342);
+  V(.26,1.065,-1.046,w*.95,.54,.055,.024,c);
+  for(let j=0;j<7;j++)B(.26+(j-3)*w*.12,1.065,-1.009,w*.018,.47,.018,0xcab798);
+  V(.26,1.363,-1.108,w+.036,.055,.074,.012,0xb79a70);
+  V(.26,.34,-.13,w,.37,2.04,.061,0x705440);V(.26,.57,-.13,w+.03,.19,2.01,.12,0xece1cb);B(.26,.50,.90,w*.95,.07,.07,0x4c3b33)
+  V(.26,.71,.16,w+.06,.14,1.48,.095,0xf8f2e7);V(.26,.789,.52,w+.09,.05,.44,.011,t===2?0xa4765d:0x788b79);V(.26,.804,.58,w*.87,.028,.33,.007,0xd1b995);
+  for(let k=0;k<6;k++)B(.26-w*.39+k*w*.156,.820,.52,.011,.008,.38,0xc8b6a2);B(.26,.795,.15,w*.94,.022,.045,0xe9ddd0)
+  for(let j of [-1,1]){V(.26+j*w*.235,.78,-.85,w*.45,.19,.49,.087,0xfff8ec);B(.26+j*w*.235,.89,-.84,w*.36,.04,.035,0xd9cbb9);V(.26+j*w*.235,.86,-.59,w*.30,.11,.25,.023,c)}
+  V(1.19,.46,-.93,.49,.6,.59,.041,0x745a47);
+  V(1.19,.79,-.93,.51,.07,.61,.014,0xc1aa87);V(1.19,.57,-.635,.39,.18,.035,.008,0xbb9a76);B(1.19,.60,-.608,.22,.04,.025,gold);lamp(p,1.19,-.91,.75)
   if(t>0){B(.37,.38,1.12,1.21,.45,.39,c);B(.37,.59,1.12,1.23,.08,.4,gold);plant(p,1.14,.93,.15,.64)}
   if(upgrade){
    // Refresh the room without changing access, door or mattress dimensions.
@@ -55,19 +63,19 @@ export function furniture(h,t,upgrade=0,displaySample=true,slotIndex=null){
     O(1.18,.68,.79,.23,.33,.22,jade)
    }
   }
-  if(t===2){for(let i of [-1,1])B(.26+i*.32,.94,-.57,.45,.21,.24,gold);B(-.87,.57,-1.04,.32,.86,.38,wood);lamp(p,-.87,-1.04,1)}
+  if(t===2){for(let i of [-1,1])V(.26+i*.32,.93,-.57,.45,.19,.24,.048,0xc0a37a);B(-.87,.57,-1.04,.32,.86,.38,wood);lamp(p,-.87,-1.04,1)}
  }else{
   if(t>0){D(.08,.017,0,1.28,.034,t===2?0x3e5649:0xcfad87,1.28,20);D(.08,.044,0,1.2,.02,t===2?0x688471:0xe0c29b,1.2,20)}
   for(let s of [-1,1]){
    let x=.81*s
    for(let a of [-1,1])for(let b of [-1,1])B(x+a*.21,.25,b*.21,.065,.43,.065,0x664630)
-   B(x,.47,0,.65,.09,t===2?1.22:.65,0x644b37);B(x,.53,0,.62,.125,t===2?1.18:.63,c);B(x+.28*s,.78,0,.13,.58,t===2?1.22:.63,0x5d4935);B(x+.235*s,.80,0,.07,.47,t===2?1.16:.57,c);B(x+.28*s,1.08,0,.14,.065,t===2?1.23:.66,0x95734d);if(t===2)for(let k=-2;k<=2;k++)B(x+.192*s,.80,k*.22,.025,.40,.017,0x223e35)
-   if(t===2)for(let side of [-1,1])B(x,.67,side*.57,.62,.35,.1,c)
+   V(x,.47,0,.65,.09,t===2?1.22:.65,.019,0x644b37);V(x,.53,0,.62,.125,t===2?1.18:.63,.09,c);V(x+.28*s,.78,0,.13,.58,t===2?1.22:.63,.027,0x5d4935);V(x+.235*s,.80,0,.07,.47,t===2?1.16:.57,.015,c);B(x+.28*s,1.08,0,.14,.065,t===2?1.23:.66,0x95734d);if(t===2)for(let k=-2;k<=2;k++)B(x+.192*s,.80,k*.22,.025,.40,.017,0x223e35)
+   if(t===2)for(let side of [-1,1])V(x,.67,side*.57,.62,.35,.1,.022,c)
   }
-  D(0,.10,0,.36,.085,0x363b37);D(0,.50,0,.075,.79,0x4e5143)
-  if(t){B(0,.91,0,.99,.13,1.26,0x70513c);B(0,.985,0,1,.06,1.26,t===2?0xe2ddd1:0xb48050);B(0,1.015,0,.91,.017,1.18,t===2?0xeee9de:0xd9a66c)}
+  D(0,.10,0,.36,.085,0x353c3b,.39,18);D(0,.50,0,.075,.79,0xbd9a63,.095,14);D(0,.18,0,.19,.075,0xb19565,.17,14)
+  if(t){V(0,.91,0,.99,.13,1.26,.029,0x70513c);V(0,.985,0,1,.06,1.26,.12,t===2?0xe2ddd1:0xb48050);V(0,1.015,0,.91,.017,1.18,.095,t===2?0xeee9de:0xd9a66c)}
   else{D(0,.926,0,.57,.13,0x76513a,.57,18);D(0,.998,0,.558,.028,0xc79663,.558,18)}
-  D(0,1.12,-.31,.095,.23,0xc6b49b,.065,10);O(0,1.29,-.31,.10,.14,.10,0x4b7554)
+  D(0,1.12,-.31,.095,.23,0xc6b49b,.065,10);D(.25,1.038,-.32,.102,.018,white,.102,14);O(0,1.29,-.31,.10,.14,.10,0x4b7554)
   if(displaySample){D(-.22,1.03,.14,.185,.045,white);D(-.22,1.13,.14,.092,.17,white,.115);D(-.22,1.22,.14,.092,.012,wood)
   if(t){D(.23,1.07,.21,.18,.08,gold);D(.23,1.16,.21,.15,.1,clay)}}
  }
@@ -95,10 +103,10 @@ export function suitcase(){
  return p.make('bag')
 }
 export function room(h,title,theme=0){
- const group=new T.Group(),p=batch(T),{box:B,drum:D,oval:O,beam:M,arc:A}=p;
+ const group=new T.Group(),p=batch(T),{box:B,bevel:V,drum:D,oval:O,beam:M,arc:A}=p;
  const palette=hallThemes[h?"hotel":"cafe"][theme]??hallThemes[h?"hotel":"cafe"][0],trim=palette.trim;
- const shell=h?[0xd8d1c5,0xe0e5e6,0xc0ad9a][theme]:[0xe0cfb7,0xf0e9dd,0xb0a09c][theme];
- const panel=h?[0x263e48,0x697b87,0x53263f][theme]:palette.wall;
+ const shell=h?[0xebdfce,0xe0e5e6,0xc0ad9a][theme]:[0xe7d5b9,0xf0e9dd,0xb0a09c][theme];
+ const panel=h?[0x526c65,0x697b87,0x53263f][theme]:palette.wall;
  const metal=h?trim:0x413b36,oak=h?0x624533:0x98603b,cap=h?0xefeadc:0xb76f41;
  const tile=(x,z,w,d,c)=>p.add(new T.PlaneGeometry(w,d).rotateX(-Math.PI/2),x,0,z,c);
  B(0,-.285,0,12.32,.56,10.82,h?0x293941:0x3e302b);
@@ -116,6 +124,10 @@ export function room(h,title,theme=0){
   }
   for(const z of [-5.13,5.13]){B(0,.005,z,11.86,.006,.07,trim);B(0,.005,z*.963,11.5,.006,.025,panel)}
   for(const x of [-5.85,5.85]){B(x,.005,0,.065,.006,10.32,trim);B(x*.958,.005,0,.025,.006,9.95,panel)}
+  // Boutique lobby border: sage/bronze double inlay and geometric mosaic,
+  // part of the floor only; no raised obstacles or furniture cells.
+  for(let i=0;i<8;i++){const x=-5.25+i*1.5;for(const z of [-4.94,4.94]){B(x,.006,z,1.32,.006,.040,0x7d8b7c);B(x,.007,z*.98,1.31,.005,.015,trim);}}
+  for(let j=0;j<7;j++){const z=-4.5+j*1.5;for(const x of [-5.59,5.59]){B(x,.006,z,.040,.006,1.31,0x7d8b7c);B(x*.98,.007,z,.015,.006,1.28,trim);}}
   // Stone entrance corridor band is flush with the tiled floor.
   B(-5.45,.004,.0,.14,.006,10.35,h?0x92867f:oak);
  }else{
@@ -142,8 +154,8 @@ export function room(h,title,theme=0){
  // Raised wall-panel profiles introduce construction detail without occluding NPC paths.
  for(let i=0;i<8;i++){
   const x=-5.22+i*1.49,z=-4.60+i*1.31;
-  B(x,.66,-5.10,1.28,.96,.035,h?0x38505a:palette.wall);
-  B(-5.82,.66,z,.035,.94,1.12,h?0x38505a:palette.wall);
+  B(x,.66,-5.10,1.28,.96,.035,h?0x64786b:palette.wall);
+  B(-5.82,.66,z,.035,.94,1.12,h?0x64786b:palette.wall);
   for(const dx of [-.61,.61])p.face(x+dx,.65,-5.043,.024,.98,trim);
   for(const dz of [-.53,.53])p.add(new T.PlaneGeometry(.027,.97).rotateY(Math.PI/2),-5.768,.65,z+dz,trim);
  }
@@ -157,7 +169,7 @@ export function room(h,title,theme=0){
   B(-5.72,1.28,z,.22,.07,2.21,h?cap:oak);
   B(-5.78,2.70,z+.60,.02,.51,.025,0xe0eeed);
   if(h){for(const dz of [-1.11,1.11])B(-5.75,2.22,z+dz,.12,1.83,.08,trim)}
-  else{B(-5.78,3.10,z,.12,.06,2.28,oak)}
+  else{B(-5.78,3.10,z,.12,.06,2.28,oak);for(let i=-4;i<=4;i++)B(-5.77,2.98,z+i*.22,.19,.025,.11,oak)}
  }
  if(h){
   // Art-deco hotel architecture with stepped pilasters and champagne metal fluting.
@@ -166,10 +178,12 @@ export function room(h,title,theme=0){
    for(const dx of [-.065,.065])B(x+dx,2.22,-5.025,.018,1.74,.027,trim);
    B(x,3.12,-4.99,.39,.09,.16,trim);B(x,1.35,-4.98,.37,.09,.16,trim);
   }
+  // Travertine-like raised wall panels and vertical champagne mullions.
+  for(const x of [3.05,4.42,5.63]){V(x,2.22,-5.045,1.08,1.56,.075,.016,0xe0d4c3);for(let j=0;j<4;j++)M([x-.40,1.58+j*.26,-4.997],[x+.43,1.82+j*.22,-4.997],.012,0xb9a894);B(x,2.91,-4.98,1.03,.026,.031,trim);}
   // Stone-backed illuminated hotel wordmark. Keep right-hand purchased décor mounts clear.
   B(-.19,2.40,-5.10,3.98,1.30,.16,0x283b45);
   B(-.19,2.4,-5.00,3.83,1.14,.06,trim);
-  B(-.19,2.4,-4.96,3.70,1.02,.04,0x25363f);
+  B(-.19,2.4,-4.96,3.70,1.02,.04,0x394b43);
   plaque(T,group,title,-.19,2.42,-4.925,3.32,.59);
   // Grand recessed arch on the concierge wall; distinct hotel silhouette.
   const archX=-4.15,archY=2.12,archR=1.08;
@@ -182,10 +196,10 @@ export function room(h,title,theme=0){
    B(x,2.05,-4.91,.37,.08,.23,trim);B(x,2.66,-4.91,.37,.08,.23,trim);
   }
   // Permanent concierge desk: stone, inset dark walnut cabinet and champagne trim.
-  B(-3.49,.53,-3.62,3.37,1.06,.70,0x38505a);
-  B(-3.49,.58,-3.248,3.18,.79,.055,oak);
+  V(-3.49,.53,-3.62,3.37,1.06,.70,.074,0x46665d);
+  B(-3.49,.58,-3.248,3.18,.79,.055,0x936b4c);
   for(let i=0;i<15;i++)B(-4.89+i*.20,.56,-3.20,.048,.77,.055,0xa27b51);
-  B(-3.49,1.08,-3.62,3.45,.15,.80,cap);
+  V(-3.49,1.08,-3.62,3.45,.15,.80,.028,cap);
   B(-3.49,.14,-3.20,3.40,.08,.07,trim);B(-3.49,.97,-3.204,3.35,.04,.06,trim);
   // Fixed small reception accessories, not additional functional furniture.
   for(const x of [-3.93,-2.86]){
@@ -197,32 +211,35 @@ export function room(h,title,theme=0){
  }else{
   // Scandinavian-European cafe: pale plaster, walnut slat panel,
   // steel-window details, warm light and a stone-topped integrated bar.
-  B(-3.87,2.24,-5.09,3.55,1.77,.09,oak);
+  B(-3.87,2.24,-5.09,3.55,1.77,.09,0x977044);
   for(let i=0;i<19;i++)B(-5.51+i*.183,2.25,-5.015,.082,1.68,.06,0xb68349);
   for(const y of [1.58,2.08]){
    B(-4.07,y,-4.92,2.70,.075,.25,oak);
    for(let j=0;j<5;j++)D(-5.08+j*.45,y+.20,-4.91,.11,.29,j%2?white:0xb37c58,.115,10);
   }
+  // Shallow arched backlit menu frame and elegant botanical brass rails.
+  for(const x of [1.50,3.18,4.85]){V(x,2.18,-5.015,1.41,1.54,.08,.019,0x736047);V(x,2.18,-4.961,1.27,1.37,.04,.008,0x315a4c);A(x,2.48,-4.92,.58,.035,trim,0,Math.PI,true,18);for(let i=-2;i<=2;i++){B(x+i*.17,1.91,-4.933,.035,.72,.019,0xd3c2a0);O(x+i*.17,2.27,-4.90,.075,.16,.032,0x83a075);}}
   // Cafe signage centered above service counter, no purchase slot overlaps.
   B(-.54,2.64,-5.04,3.10,.77,.11,metal);
   B(-.54,2.64,-4.967,2.96,.68,.038,panel);
   plaque(T,group,title,-.54,2.64,-4.94,2.62,.58);
   // Walnut cornice / shallow service canopy with two pendant lamps,
   // confined to the wall (does not cover the restaurant's table cells).
-  B(-3.87,3.10,-4.82,3.62,.12,.66,oak);
+  V(-3.87,3.10,-4.82,3.62,.12,.66,.023,0xb28b61);
   B(-3.87,3.04,-4.50,3.63,.045,.055,metal);
   for(const x of [-5.0,-2.72]){
    D(x,2.94,-4.59,.035,.23,metal,.035,10);D(x,2.72,-4.59,.26,.23,metal,.08,16);
    D(x,2.58,-4.59,.235,.055,light,.225,16);
   }
   // Stone top and subtle fluted oak along the bar's fixed footprint.
-  B(-3.49,.52,-3.62,3.37,1.04,.70,0x554539);
+  V(-3.49,.52,-3.62,3.37,1.04,.70,.075,0x615142);
   B(-3.49,.54,-3.245,3.20,.84,.05,oak);
   for(let j=0;j<14;j++)B(-4.96+j*.224,.54,-3.196,.115,.79,.055,0xaa7245);
-  B(-3.49,1.06,-3.62,3.45,.16,.80,h?cap:0xd9c7ae);
+  V(-3.49,1.06,-3.62,3.45,.16,.80,.032,h?cap:0xe2cfb0);
   B(-3.49,.12,-3.20,3.37,.06,.085,metal);
   B(-3.97,1.33,-3.63,.17,.42,.13,ink);B(-3.97,1.50,-3.63,.61,.39,.10,metal);B(-3.97,1.50,-3.57,.52,.30,.018,0x80999a);
-  B(-2.37,1.33,-3.64,.72,.44,.49,0x4c4a48);B(-2.37,1.52,-3.66,.74,.075,.52,0xc3b9a7);
+  V(-2.37,1.33,-3.64,.72,.44,.49,.045,0x415b59);
+  V(-2.37,1.54,-3.66,.68,.054,.44,.012,0x9f8465);B(-2.37,1.52,-3.66,.74,.075,.52,0xc3b9a7);
   for(const x of [-2.57,-2.19]){B(x,1.34,-3.36,.23,.05,.12,metal);D(x,1.22,-3.37,.079,.13,white,.085,10)}
   B(-4.62,1.21,-3.58,.36,.065,.32,metal);D(-4.62,1.32,-3.58,.115,.18,0xc0a37a,.11,12);
  }

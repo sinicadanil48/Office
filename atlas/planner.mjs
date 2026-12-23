@@ -1,5 +1,5 @@
 import {floor,bounds,fits} from "./rules.mjs";
-import {managementAccess,staffingAccess} from "./company.mjs";
+import {managementAccess,staffingAccess} from "./company.mjs?v=art-overhaul4";
 
 // A move keeps the item's existing priority in the hall. Both the actual
 // dispatch and this hypothetical layout use the same object ordering.

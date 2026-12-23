@@ -1,11 +1,11 @@
-import {hallThemeId} from "./hall-themes.mjs?v=43";
-import {makeRenderer} from "./render.mjs?v=43"
+import {hallThemeId} from "./hall-themes.mjs?v=art4";
+import {makeRenderer} from "./render.mjs?v=art-overhaul4"
 import * as T from './three.module.js'
-import {dish,mealAction,tray as breakfastTray} from "./food.mjs?v=43"
-import {free} from './atelier.mjs'
-import {createAtlasFigure} from './actors.mjs?v=43'
+import {dish,mealAction,tray as breakfastTray} from "./food.mjs?v=art-overhaul4"
+import {free} from './atelier.mjs?v=art-overhaul4'
+import {createAtlasFigure} from './actors.mjs?v=art-overhaul4'
 import {actorBatches} from './actor-batches.mjs?v=1'
-import {city,room,furniture,suitcase,service,guestAmenities,cafeAppliance,hotelFitting,hotelLobbySeat,wallDecor,tableReservationSign} from './models.mjs?v=interiors2'
+import {city,room,furniture,suitcase,service,guestAmenities,cafeAppliance,hotelFitting,hotelLobbySeat,wallDecor,tableReservationSign} from './models.mjs?v=art-overhaul4'
 import {gestures} from './gestures.mjs?v=43'
 import {spot,equipmentSpot,cafeEquipment,roomFittings,cleanPhase,hotelLobby,lobbySpot,hotelLobbyCatalog,readyPlates,decor,decorSpot,ENTRANCE_Z} from './engine.mjs?v=44'
 // Fixed local transforms need not rebuild their matrix on every Three render.
@@ -29,7 +29,7 @@ export function view(canvas,pick,shared=false,embedded=false){
  function resize(){
   let w=canvas.clientWidth,h=canvas.clientHeight
   if(w!==wide||h!==high){
-   wide=w;high=h;renderer.setPixelRatio(Math.min(devicePixelRatio,1.75));renderer.setSize(w,h,false);dirty=true
+   wide=w;high=h;renderer.setPixelRatio(globalThis.OfficeShaderArt.pixelRatio(Math.min(devicePixelRatio,1.75)));renderer.setSize(w,h,false);dirty=true
   }
  }
  function focus(id){
@@ -46,7 +46,9 @@ export function view(canvas,pick,shared=false,embedded=false){
    hall.add(ghost)
   }
  }
+ let artLayoutSignature="";
  function open(data,title){
+  globalThis.OfficeShaderArt.clearRoomShadow();artLayoutSignature="";
   plan(null);if(hall){bodies?.clear();scene.remove(hall);free(hall);actors.clear();props.clear();machines.clear();lobbyProps.clear();decorProps.clear();hall=null}
   reset();b=data;town.visible=!data
   if(data){label=title;empty=!b.rooms.some(Boolean);hall=room(b.h,title,hallThemeId(b));lockTree(hall,hall.userData.entrance);plateGroup=lockLocal(new T.Group());plateKey="";hall.add(plateGroup);scene.add(hall)}
@@ -65,6 +67,7 @@ export function view(canvas,pick,shared=false,embedded=false){
   camera.updateMatrixWorld()
  }
  function sync(elapsed){
+  let artRootsChanged=false;
   // Leave the hall intact when any furniture changes. Only slot models are replaced.
   empty=!b.rooms.some(Boolean)
   const theme=hallThemeId(b);
@@ -118,8 +121,9 @@ export function view(canvas,pick,shared=false,embedded=false){
     }
     return
    }
-   if(old){hall.remove(old.node);free(old.node);props.delete(i)}
+   if(old){hall.remove(old.node);free(old.node);props.delete(i);artRootsChanged=true}
    if(!r)return
+   artRootsChanged=true;
    const node=new T.Group(),[x,z]=spot(i)
    node.position.set(x,0,z);lockLocal(node);let model=furniture(b.h,r.t,r.upgrade||0,false,i),door=model.userData.door;node.add(lockTree(model,door));if(door)door.position.x=-.65+.98*(r.door||0)
    let extra=service(b.h);extra.visible=!!(b.h&&r?.dirty&&['waiting','travel','linen'].includes(cleanPhase(r)));node.add(lockTree(extra))
@@ -131,7 +135,7 @@ export function view(canvas,pick,shared=false,embedded=false){
     amenities.children.forEach((m,j)=>m.visible=!!g?.amenityDelivered&&g.requestType===j)
     bag2.scale.setScalar(.60);bag2.position.set(-.37,.16,-1.05);bag2.visible=!!(bag.visible&&g?.partner);node.add(lockTree(amenities),lockTree(bag),lockTree(bag2))
    }
-   hall.add(node);const record={node,r,extra,door,meals,mealKey:"",fittings,fitKey:"",amenities,bag,bag2,level:r.upgrade||0};props.set(i,record);syncMeals(record,r);syncFittings(record,r);syncBreakfast(record,r);syncReservation(record,r)
+   hall.add(node);const record={node,artModel:model,r,extra,door,meals,mealKey:"",fittings,fitKey:"",amenities,bag,bag2,level:r.upgrade||0};props.set(i,record);syncMeals(record,r);syncFittings(record,r);syncBreakfast(record,r);syncReservation(record,r)
   })
   if(b.h)hotelLobby(b).forEach((item,i)=>{
    const old=lobbyProps.get(i);if(old?.item===item)return
@@ -148,6 +152,15 @@ export function view(canvas,pick,shared=false,embedded=false){
    if(previous){hall.remove(previous.node);free(previous.node);decorProps.delete(i)}
    if(item){const node=wallDecor(item.t,b.h);node.position.set(...decorSpot(i));hall.add(lockTree(node));decorProps.set(i,{item,node})}
   })
+  // Static geometry stamp excludes busy guests, meals, repair, timers and UI.
+  // Replaced snapshot objects refresh references but same layout will not regenerate.
+  const artSignature=(b.h?"hotel:":"cafe:")+b.rooms.map(r=>r?String(r.t)+"/"+(r.upgrade||0):"-").join(",")+"|"+(b.h?hotelLobby(b):cafeEquipment(b)).map(o=>o?.t??"-").join(",");
+  if(artRootsChanged||artSignature!==artLayoutSignature){
+   const points=b.rooms.flatMap((r,i)=>{if(!r)return [];const [x,z]=spot(i);return [[x,z,b.h?1.38:1.10,.9]]});
+   globalThis.OfficeShaderArt.setRoom(b.h?"hotel":"cafe",points,[6.1,5.3]);
+   if(!renderer.software)globalThis.OfficeShaderArt.setRoomShadow(T,[...props.values()].map(v=>v.artModel),[6.1,5.3],artSignature);
+   artLayoutSignature=artSignature;
+  }
   if(!b.h){
    const plates=readyPlates(b),key=JSON.stringify(plates)
    if(key!==plateKey){free(plateGroup);plateKey=key;for(const p of plates){p.dishes.forEach((item,j)=>{const a=dish(T,item);a.scale.setScalar(.78);a.position.set(p.x+(j-(p.dishes.length-1)/2)*.26,1.12,-3.24);plateGroup.add(lockTree(a))})}}
@@ -246,7 +259,7 @@ export function view(canvas,pick,shared=false,embedded=false){
   for(let [i,p] of lobbyProps)if(ray.intersectObject(p.node,true).length){pick('lobby',i);return}
   for(let [i,p] of decorProps)if(ray.intersectObject(p.node,true).length){pick('decor',i);return}
  },()=>{dirty=true})
- function dispose(){if(dead)return;dead=true;try{control.dispose();bodies?.dispose();free(scene)}finally{actors.clear();props.clear();machines.clear();lobbyProps.clear();decorProps.clear();b=hall=ghost=plateGroup=null;releaseRenderer(renderer)}}
+ function dispose(){if(dead)return;dead=true;globalThis.OfficeShaderArt.clearRoomShadow();try{control.dispose();bodies?.dispose();free(scene)}finally{actors.clear();props.clear();machines.clear();lobbyProps.clear();decorProps.clear();b=hall=ghost=plateGroup=null;releaseRenderer(renderer)}}
  return {draw,focus,open,screen,actorScreen,reset,plan,dispose,pause:v=>{paused=v;dirty=true},fps:()=>performance.now()-last>1000?0:fps,software:renderer.software,refresh:()=>dirty=true}
 }
 // Render the same full model into each card with a single reusable context.

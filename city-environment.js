@@ -100,7 +100,7 @@
     var size = lowDetail ? 256 : 512;
     canvas.width = canvas.height = size;
     var scale = size / 512, ctx = canvas.getContext("2d"), rnd = seeded(12031);
-    ctx.fillStyle = "#505663"; ctx.fillRect(0, 0, size, size);
+    ctx.fillStyle = "#414a4e"; ctx.fillRect(0, 0, size, size);
     for (var i = 0, grainCount = lowDetail ? 3000 : 11500; i < grainCount; i++) {
       var alpha = .025 + rnd() * .11;
       ctx.fillStyle = rnd() > .52 ? "rgba(186,197,196," + alpha + ")" : "rgba(5,11,16," + alpha + ")";
@@ -117,6 +117,8 @@
   function applyCityPbrShader(material,profile){
     if(!material||material.userData.officeCityPbrProfile)return material;
     var profileName=String(profile||"stone");
+    // Art must wrap the existing PBR detail hook, never be replaced by it.
+    root.OfficeShaderArt?.undecorate(material);
     var previousCacheKey=material.customProgramCacheKey?material.customProgramCacheKey.bind(material):function(){return"";};
     material.onBeforeCompile=function(shader){
       shader.vertexShader=shader.vertexShader.replace("#include <common>","#include <common>\nvarying vec3 vCityWorldPosition;");
@@ -167,7 +169,7 @@
         "roughnessFactor=clamp(roughnessFactor+(cityRoughnessNoise-.5)*.12,.045,1.0);\n");
     };
     material.customProgramCacheKey=function(){return previousCacheKey()+"|office-city-pbr-v2|"+profileName;};
-    material.userData.officeCityPbrProfile=profileName;material.needsUpdate=true;return material;
+    material.userData.officeCityPbrProfile=profileName;material.needsUpdate=true;return root.OfficeShaderArt?.classify(material)||material;
   }
 
   function createWindowTexture(THREE, tier, seed, lowDetail, panorama) {
@@ -383,7 +385,7 @@
     boxGeometry.computeVertexNormals();
     boxGeometry.computeBoundingBox();
     boxGeometry.computeBoundingSphere();
-    var bodies = [[], [], []], bands = [], roofs = [], windows = [], litWindows = [], vents = [], ventCaps = [], signPanels = [], antennas = [], facadeFins = [], storefronts = [];
+    var bodies = [[], [], []], bands = [], roofs = [], windows = [], litWindows = [], vents = [], ventCaps = [], signPanels = [], antennas = [], facadeFins = [], storefronts = [], roofGarden = [], solarPanels = [];
     var signFaces = new Map(), dummy = new THREE.Object3D();
     function addTransform(list, x, y, z, sx, sy, sz, color, yaw) {
       list.push({ x: x, y: y, z: z, sx: sx, sy: sy, sz: sz, color: color, yaw: yaw || 0 });
@@ -444,9 +446,18 @@
       var yaw = Number(spec.rotationY) || 0;
       var rnd = seeded(Math.round(spec.x * 17 + spec.z * 31 + floors * 71 + style * 17));
       var hasStorefront = style !== 1 && floors >= 5;
-      // A full-depth, sealed podium backs the recessed retail glazing.
-      const tone = style===2 ? [0xffe6ce,0xe5f2eb,0xe7d8c8][floors%3] : 0xffffff;
-      addLocalBox(bodies[style],spec,yaw,0,height/2-.16,0,width,height,depth,tone);
+      // Three genuinely different architectural volumes: sandstone retail,
+      // setback glass office tower and residential terraces. The podium keeps
+      // the original plot dimensions/collision; all changes are vertical.
+      const tone = style===2 ? [0xffe6ce,0xe5f2eb,0xe7d8c8][floors%3] : style===1?0x718085:0xd9c2a6;
+      const setback=style===1?.90:style===2&&floors>=6?.94:1;
+      const towerW=width*setback,towerD=depth*setback;
+      const podium=.88;
+      if(setback<1){
+        addLocalBox(bodies[style],spec,yaw,0,podium/2-.16,0,width,podium,depth,tone);
+        addLocalBox(bodies[style],spec,yaw,0,(height+podium)/2-.16,0,towerW,height-podium,towerD,tone);
+        addLocalBox(roofs,spec,yaw,0,podium-.08,0,width+.05,.12,depth+.05,style===1?0x5b797b:0xc2a98b);
+      }else addLocalBox(bodies[style],spec,yaw,0,height/2-.16,0,width,height,depth,tone);
       if (hasStorefront) {
         const shopWidth = width*.79;
         addLocalBox(windows,spec,yaw,0,.39,depth/2+.033,shopWidth,.75,.062,0x346978);
@@ -454,37 +465,52 @@
         for(let i=-2;i<=2;i++)addLocalBox(bands,spec,yaw,i*shopWidth/4,.39,depth/2+.112,.05,.79,.07);
         addLocalBox(bands,spec,yaw,0,.82,depth/2+.25,shopWidth+.22,.105,.56,style===2?0xef8452:0x469e95);
         addLocalBox(litWindows,spec,yaw,0,.733,depth/2+.22,shopWidth,.038,.06);
+        for(let i=0;i<5;i++){const x=(i-2)*shopWidth*.18;addLocalBox(bands,spec,yaw,x,.86,depth/2+.22,shopWidth*.166,.065,.54,i%2?0xdbc2a0:0x51746b);}
+        addLocalBox(facadeFins,spec,yaw,0,.9,depth/2+.48,shopWidth+.21,.06,.075,0x5b665e);
       }
-      addLocalBox(bands, spec, yaw, 0, height - .12, 0, width + .16, .16, depth + .16);
-      addLocalBox(roofs, spec, yaw, 0, height + .02, 0, width + .22, .13, depth + .22);
+      addLocalBox(bands, spec, yaw, 0, height - .12, 0, towerW + .18, .16, towerD + .18,style===1?0xb7c7bf:0xe1c6a7);
+      addLocalBox(roofs, spec, yaw, 0, height + .02, 0, towerW + .22, .13, towerD + .22,0x82948d);
+      // Roof has an actual parapet, inset roof terrace, HVAC and solar furniture.
+      if(!lowDetail||Math.abs(spec.x)<18){
+       for(const face of [-1,1]){
+        addLocalBox(bands,spec,yaw,0,height+.17,face*towerD*.47,towerW+.05,.24,.10,0xa2ada4);
+        addLocalBox(bands,spec,yaw,face*towerW*.47,height+.17,0,.10,.24,towerD+.05,0xa2ada4);
+        addLocalBox(facadeFins,spec,yaw,0,height+.30,face*towerD*.47,towerW+.06,.035,.115,0x586970);
+       }
+       if(style===1){for(let row=0;row<2;row++)for(let col=0;col<3;col++){const x=(col-1)*towerW*.21,z=(row-.5)*towerD*.34;addLocalBox(ventCaps,spec,yaw,x,height+.16,z,.42,.18,.38,0x637b86);addLocalBox(solarPanels,spec,yaw,x,height+.27,z,.70,.06,.47,0x264f68);}}
+       else if(style===2){for(const x of [-towerW*.32,towerW*.32])for(const z of [-towerD*.28,towerD*.28]){addLocalBox(ventCaps,spec,yaw,x,height+.15,z,.48,.21,.42,0x9d8468);addLocalBox(roofGarden,spec,yaw,x,height+.38,z,.43,.39,.39,0x6a9370);}}
+      }
       addLocalBox(bands, spec, yaw, -width / 2 + .05, height - .19, 0, .12, .18, depth + .14);
       addLocalBox(bands, spec, yaw, width / 2 - .05, height - .19, 0, .12, .18, depth + .14);
       for (var corner = -1; corner <= 1; corner += 2) {
-        addLocalBox(bands, spec, yaw, corner * (width / 2 - .07), height / 2 - .16, depth / 2 + .035, .075, height - .30, .11);
-        addLocalBox(bands, spec, yaw, width / 2 + .035, height / 2 - .16, corner * (depth / 2 - .07), .11, height - .30, .075);
+        addLocalBox(bands, spec, yaw, corner * (towerW / 2 - .07), height / 2 - .16, towerD / 2 + .035, .075, height - .30, .11);
+        addLocalBox(bands, spec, yaw, towerW / 2 + .035, height / 2 - .16, corner * (towerD / 2 - .07), .11, height - .30, .075);
       }
       var frontCount = Math.max(3, Math.floor(width / (style===1?.71:.95)));
       const nearby=Math.abs(spec.x)<12;
       const rowStep=lowDetail&&!nearby?2:1;
       for (let row=0; row<floors; row+=rowStep) {
-        const floorY=.39+row*.72;
+        const floorY=.39+row*.72,rowW=row?towerW:width,rowD=row?towerD:depth;
         for(const face of [-1,1]){
-          const inset=style===1 ? .93 : style===2 ? .72 : .56;
-          const paneH=style===1?.57:.44;
-          const tint=()=>rnd()<.5 ? 0x254652 : 0x3e7180;
+          const inset=style===1 ? .96 : style===2 ? .74 : .67;
+          const paneH=style===1?.65:style===2?.51:.50;
+          const tint=()=>style===1?[0x3b6575,0x507e8c,0x78a4ad][Math.floor(rnd()*3)]:style===2?0x42636a:0x639098;
           for(let col=0;col<frontCount;col++){
             const along=(col+.5)/frontCount-.5;
             if(!hasStorefront||row>0||face===-1){
               const on=rnd()<.24;
-              addLocalBox(on?litWindows:windows,spec,yaw,along*width,floorY,face*(depth/2+.018),inset*width/frontCount,paneH,.042,on?0xffffff:tint());
+              addLocalBox(on?litWindows:windows,spec,yaw,along*rowW,floorY,face*(rowD/2+.018),inset*rowW/frontCount,paneH,.042,on?0xffffff:tint());
             }
             const on=rnd()<.19;
-            addLocalBox(on?litWindows:windows,spec,yaw,face*(width/2+.018),floorY,along*depth,.042,paneH,inset*depth/frontCount,on?0xffe3aa:tint());
+            addLocalBox(on?litWindows:windows,spec,yaw,face*(rowW/2+.018),floorY,along*rowD,.042,paneH,inset*rowD/frontCount,on?0xffe3aa:tint());
           }
           if(row>0 && (nearby||row%3===0)){
             const balcony=style===2 && row%2===1;
-            addLocalBox(bands,spec,yaw,0,floorY-.31,face*(depth/2+.07),width+.12,.082,balcony?.56:.19);
-            if(balcony)addLocalBox(facadeFins,spec,yaw,0,floorY-.18,face*(depth/2+.325),width,.22,.038);
+            const beamTint=style===1?0x9cbbb8:0xe0c2a2;
+            addLocalBox(bands,spec,yaw,0,floorY-.34,face*(rowD/2+.075),rowW+.10,style===1?.046:.092,balcony?.52:.16,beamTint);
+            if(style===1)addLocalBox(facadeFins,spec,yaw,face*(rowW/2+.035),floorY-.34,0,.07,.045,rowD+.06,0x8ba7a5);
+            if(balcony){addLocalBox(facadeFins,spec,yaw,0,floorY-.19,face*(rowD/2+.318),rowW,.22,.036,0x95b6b0);for(const x of [-rowW*.35,rowW*.35])addLocalBox(roofGarden,spec,yaw,x,floorY-.15,face*(rowD/2+.21),.34,.23,.17,0x5c8e66);}
+            if(style===0&&nearby&&face===1){for(let col=0;col<frontCount;col++){const x=((col+.5)/frontCount-.5)*rowW;addLocalBox(bands,spec,yaw,x,floorY+paneH*.52,face*(rowD/2+.045),rowW/frontCount*.76,.043,.095,0xe0c5a5);}}
           }
         }
       }
@@ -502,11 +528,11 @@
       if (style === 1) {
         var finCount = Math.max(3, Math.min(7, Math.floor(frontCount / 2) + 1));
         for (var fin = 0; fin < finCount; fin++) {
-          var finX = -width / 2 + .16 + fin * (width - .32) / Math.max(1, finCount - 1);
-          addLocalBox(facadeFins, spec, yaw, finX, height / 2 - .16, depth / 2 + .065, .035, height - .34, .075);
+          var finX = -towerW / 2 + .16 + fin * (towerW - .32) / Math.max(1, finCount - 1);
+          addLocalBox(facadeFins, spec, yaw, finX, height / 2 + .19, towerD / 2 + .065, .048, height - 1.04, .11,0x91aba8);
         }
         for (var sideFin = -1; sideFin <= 1; sideFin += 2) {
-          addLocalBox(facadeFins, spec, yaw, width / 2 + .065, height / 2 - .16, sideFin * (depth / 2 - .18), .075, height - .34, .035);
+          addLocalBox(facadeFins, spec, yaw, towerW / 2 + .065, height / 2 + .19, sideFin * (towerD / 2 - .18), .11, height - 1.04, .045,0x91aba8);
         }
       }
 
@@ -540,7 +566,9 @@
       ["CityBuildingRoofVents", boxGeometry, shared.vent, vents],
       ["CityBuildingSigns", boxGeometry, shared.sign, signPanels],
       ["CityBuildingFacadeFins", boxGeometry, shared.metal, facadeFins.concat(antennas,ventCaps)],
-      ["CityBuildingRetailFronts", boxGeometry, shared.shopGlass, storefronts]
+      ["CityBuildingRetailFronts", boxGeometry, shared.shopGlass, storefronts],
+      ["CityRoofGardens", boxGeometry, shared.leafA, roofGarden],
+      ["CitySolarPanels", boxGeometry, shared.window, solarPanels]
     ].forEach(function (batch) {
       var mesh = createBatch(batch[0], batch[1], batch[2], batch[3]);
       if (mesh) created.push(mesh);
@@ -570,8 +598,8 @@
   function addTreeInstances(THREE, parent, positions, shared, lowDetail) {
     if (!positions.length) return;
     var trunk = createInstance(THREE, parent, new THREE.CylinderGeometry(.055, .09, .72, lowDetail ? 6 : 7), shared.bark, positions.length, false);
-    var crownA = createInstance(THREE, parent, new THREE.IcosahedronGeometry(.35, lowDetail ? 0 : 1), shared.leafA, positions.length * 2, false);
-    var crownB = createInstance(THREE, parent, new THREE.IcosahedronGeometry(.31, lowDetail ? 0 : 1), shared.leafB, positions.length, false);
+    var crownA = createInstance(THREE, parent, lowDetail?new THREE.DodecahedronGeometry(.35,0):new THREE.IcosahedronGeometry(.35,1), shared.leafA, positions.length * 2, false);
+    var crownB = createInstance(THREE, parent, lowDetail?new THREE.DodecahedronGeometry(.31,0):new THREE.IcosahedronGeometry(.31,1), shared.leafB, positions.length, false);
     var dummy = new THREE.Object3D();
     positions.forEach(function (item, index) {
       dummy.position.set(item.x, .36 * item.scale, item.z); dummy.scale.set(item.scale, item.scale, item.scale); dummy.updateMatrix(); trunk.setMatrixAt(index, dummy.matrix);
@@ -1330,7 +1358,7 @@
     var brickTexture = createBrickTexture(THREE, "#9a634b", mobile);
     var asphaltTexture = createAsphaltTexture(THREE, mobile);
     var mat = function (color, roughness, metalness, extra) {
-      return new THREE.MeshStandardMaterial(Object.assign({
+      const material=new THREE.MeshStandardMaterial(Object.assign({
         color: color, roughness: roughness == null ? .8 : roughness,
         metalness: metalness || 0,
         side: THREE.FrontSide,
@@ -1338,6 +1366,7 @@
         depthTest: true,
         depthWrite: true
       }, extra || {}));
+      return root.OfficeShaderArt?.classify(material)||material;
     };
     var shared = {
       // Opaque architectural shells always write depth and render only their outward faces.
@@ -1346,10 +1375,10 @@
       concrete: mat(0x4e7482, .54, .12, { transparent: false, depthWrite: true, depthTest: true, side: THREE.FrontSide }),
       stone: mat(0x47535b, .7, .14),
       cornice: mat(0xe6d7c0, .52, .16),
-      roof: mat(0x57727a, .58, .16),
+      roof: mat(0x75837d, .62, .13),
       vent: mat(0x45535d, .46, .52),
       metal: mat(0x263541, .42, .68),
-      window: OfficeCityLight.glass(mat(0xffffff,.25,.23)),
+      window: OfficeCityLight.glass(mat(0xffffff,.17,.37)),
       litWindow: mat(0xffebc3,.3,.04,{emissive:0xffb360}),
       sign: mat(0x183745, .34, .4),
       lamp: mat(0xffe6c6, .2, .12, { emissive: 0xffd7a8, emissiveIntensity: .92 }),
@@ -1423,11 +1452,12 @@
     var outerRoadZ = farRoadZ - 27.5;
     var asphalt = mat(0xffffff, .89, .015, { map: asphaltTexture, color: 0xffffff });
     applyCityPbrShader(asphalt, "asphalt");
-    var sidewalkMaterial = mat(0xe8eced, .9, .025, {map:shared.yardPaving.map});
+    root.OfficeShaderArt?.decorate(asphalt,"road");
+    var sidewalkMaterial = mat(0xddd8cc, .9, .025, {map:shared.yardPaving.map});
     applyCityPbrShader(sidewalkMaterial, "pavers");
     var marking = new THREE.MeshStandardMaterial({ color:0xf9eed6, roughness:.88,
       polygonOffset:true, polygonOffsetFactor:-1, polygonOffsetUnits:-1 });
-    var curbMaterial = mat(0xdcd3c4,.83,.03);
+    var curbMaterial = mat(0xc8c2ad,.83,.03);
     var roadSurfaces = new THREE.Group();
     roadSurfaces.name = "ConnectedStreetGrid";
     group.add(roadSurfaces);

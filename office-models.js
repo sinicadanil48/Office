@@ -9,9 +9,9 @@ window.OfficeModels = (() => {
    vertices.push(...a,...b,...c);colors.push(...rgb,...rgb,...rgb);
   }
   function quad(a,b,c,d,color){tri(a,b,c,color);tri(a,c,d,color)}
-  function drum(x,y,z,r,R,h,color,depth=1){
-   const p=(i,t)=>[x+Math.cos(i*Math.PI/8)*(t?R:r),y+t*h,z+Math.sin(i*Math.PI/8)*(t?R:r)*depth];
-   for(let i=0;i<16;i++){
+  function drum(x,y,z,r,R,h,color,depth=1,segments=16){
+   const p=(i,t)=>[x+Math.cos(i*Math.PI*2/segments)*(t?R:r),y+t*h,z+Math.sin(i*Math.PI*2/segments)*(t?R:r)*depth];
+   for(let i=0;i<segments;i++){
     quad(p(i,0),p(i,1),p(i+1,1),p(i+1,0),color);
     tri([x,y+h,z],p(i+1,1),p(i,1),color);
    }
@@ -21,6 +21,17 @@ window.OfficeModels = (() => {
     return [x+u*Math.cos(angle)-v*Math.sin(angle),y+v*Math.cos(angle)+u*Math.sin(angle),z+t*d/2]};
    for(let i=0;i<4;i++){const j=(i+1)%4;quad(p(i,-1),p(j,-1),p(j,1),p(i,1),color)}
    for(const t of [-1,1])quad(p(0,t),p(1,t),p(2,t),p(3,t),color);
+  }
+  // Bevelled solid, rounded rectangular plan, exact original extents.
+  function bevel(x,y,z,w,h,d,r,color){
+   r=Math.max(0,Math.min(r,w*.24,d*.24,h*.30));
+   if(r<.007)return box(x,y,z,w,h,d,color);
+   const outline=(inset,Y)=>{const a=w/2-inset,b=d/2-inset,q=Math.max(.001,r-inset*.45);
+    return [[-a+q,-b],[-a,-b+q],[-a,b-q],[-a+q,b],[a-q,b],[a,b-q],[a,-b+q],[a-q,-b]].map(([u,v])=>[x+u,y+Y,z+v]);};
+   const rings=[outline(0,-h/2),outline(0,h/2-r*.55),outline(r*.48,h/2)];
+   const c=new THREE.Color(color),rounded=(factor)=>c.clone().multiplyScalar(factor).getHex();
+   for(let j=0;j<2;j++)for(let i=0;i<8;i++){const k=(i+1)%8;quad(rings[j][i],rings[j][k],rings[j+1][k],rings[j+1][i],j===1?rounded(1.13):color);}
+   for(let i=0;i<8;i++){const k=(i+1)%8;tri([x,y-h/2,z],rings[0][k],rings[0][i],rounded(.82));tri([x,y+h/2,z],rings[2][i],rings[2][k],color);}
   }
   function geometry(){
    const geo=new THREE.BufferGeometry();
@@ -32,7 +43,7 @@ window.OfficeModels = (() => {
    const mesh=new THREE.Mesh(geometry(),new THREE.MeshStandardMaterial({vertexColors:true,side:THREE.DoubleSide,roughness:.65}));
    parent.add(mesh);return mesh;
   }
-  return {tri,quad,box,drum,geometry,finish};
+  return {tri,quad,box,bevel,drum,geometry,finish};
  }
  const designs={
   invest_terminal:[brass,'gold'],trade_terminal:[mint,'market'],security:[sky,'camera'],itsec:[mint,'lock'],

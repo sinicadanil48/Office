@@ -1,10 +1,10 @@
 import {hallObservation} from "./hall-observation.mjs?v=54";
 import {staffRoster} from "./staff-view.mjs";
 import {bounds,floor} from "./rules.mjs";
-import {plaque,furniture,free} from "./atelier.mjs?v=perf1";
-import {depth,street,gallery} from "./palace.mjs?v=guide1";
+import {plaque,furniture,free} from "./atelier.mjs?v=art-overhaul4";
+import {depth,street,gallery} from "./palace.mjs?v=art-overhaul4";
 import {describeGuest} from "./guest-view.mjs";
-import {populate,createAtlasFigure} from "./company.mjs?v=perf1";
+import {populate,createAtlasFigure} from "./company.mjs?v=art-overhaul4";
 import {technicianPose,technicianRoute} from "./repair-job.mjs";
 
 // Bake fixed room geometry once. Keep world updates enabled for moving ancestors
@@ -29,6 +29,7 @@ function bakeRigid(root,isAnimated=()=>false){
 }
 export function casinoRoom(T,canvas,onPick,onEnter,arrow,onCell,onExit,onIncident,onGuest){
  const renderer=new T.WebGLRenderer({canvas,alpha:true,antialias:true,powerPreference:"low-power"});
+ globalThis.OfficeShaderArt.guard(renderer,undefined,T);
  renderer.setClearColor(0x100d1d,0);renderer.outputColorSpace=T.SRGBColorSpace;
  const scene=new T.Scene(),streetCamera=new T.PerspectiveCamera(49,1,.1,100);
  // Same fixed isometric axis as the CIA office: orthographic, (15,15,15).
@@ -148,6 +149,9 @@ export function casinoRoom(T,canvas,onPick,onEnter,arrow,onCell,onExit,onInciden
   if(key!==layoutKey){
    spin=null;artists.clear();free(items);hall.carpet(layout);
    for(const o of layout){const m=furniture(T,o);align(m,o);items.add(m);bakeRigid(m,node=>!!node.userData.animatedLocal);}
+   const shadows=items.children.map(m=>{const o=layout.find(o=>o.id===m.userData.pick),bb=o?bounds(o):{w:1,h:1};return [m.position.x,m.position.z,Math.max(.5,Math.min(3,Math.max(bb.w,bb.h*depth)*.63)),.9];});
+   globalThis.OfficeShaderArt.setRoom("atlas",shadows,[floor.w/2,floor.h*depth/2]);
+   globalThis.OfficeShaderArt.setRoomShadow(T,[...items.children],[floor.w/2,floor.h*depth/2],"atlas:"+key);
    layoutKey=key;usage.sync(layout);
   }
   arrival=0;free(actors);crew=populate(T,actors,layout,team,flow,{
@@ -270,7 +274,7 @@ export function casinoRoom(T,canvas,onPick,onEnter,arrow,onCell,onExit,onInciden
    camera.fov=360/Math.PI*Math.atan(h*unit/(2*range));
   }
   camera.updateProjectionMatrix();camera.updateMatrixWorld();
-  const ratio=Math.min(2,devicePixelRatio||1),size=[w,h,ratio].join("/");
+  const ratio=globalThis.OfficeShaderArt.pixelRatio(Math.min(2,devicePixelRatio||1)),size=[w,h,ratio].join("/");
   if(lastSize!==size){
    renderer.setPixelRatio(ratio);renderer.setSize(w,h,false);lastSize=size;
   }
@@ -437,7 +441,7 @@ export function casinoRoom(T,canvas,onPick,onEnter,arrow,onCell,onExit,onInciden
    invalidate();
   }
  },dispose(releaseContext=false){
-  if(dead)return;dead=true;canvasClick=null;cancel();observer.disconnect();
+  if(dead)return;dead=true;globalThis.OfficeShaderArt.clearRoomShadow();canvasClick=null;cancel();observer.disconnect();
   for(const [el,event,fn,capture] of listeners)el.removeEventListener(event,fn,capture??false);
   try{free(scene)}finally{renderer.dispose();if(releaseContext)renderer.forceContextLoss?.();}
  }};

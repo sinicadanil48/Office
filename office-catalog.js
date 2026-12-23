@@ -15,52 +15,61 @@ window.OfficeCatalog=(()=>{
  }
  function build(type,level=1,style={},garage=false){
   const m=OfficeContacts.models[type],g=new THREE.Group(),kit=OfficeModels.batch(g);
-  const {box:B,drum:C}=kit,{DESK:H,SEAT,COUNTER,PANEL}=OfficeContacts;
+  const {box:B,bevel:V,drum:C}=kit,{DESK:H,SEAT,COUNTER,PANEL}=OfficeContacts;
   const dark=style.shadow||0x122135,trim=garage?0xf9a347:style.cyan||0x49dccc,
    gold=style.gold||0xf3bd59,stone=garage?0x9caab4:style.frameBand||0xf2eee6,
-   steel=0x51677c,oak=garage?0xb47c51:0xbb815c,blue=0x204365,red=0xf06451;
+   steel=0x657481,oak=garage?0xb47c51:0x9b6946,blue=0x274854,red=0xd86b52;
+  // Premium ergonomic seat; same exact employee contact and sliding pivot.
   function chair(a,cloth=blue,high=.22){
    const sliding=type==='desk'||type==='security'||type==='ceo'||type==='sysadmin';
    const assembly=sliding?OfficeModels.batch(g):kit;
-   const {box:B,drum:C}=assembly;
-   const {x,z}=a,back=Math.sign(z);
-   C(x,0,z,.092,.075,.016,dark);C(x,.016,z,.021,.021,SEAT-.04,steel);
-   B(x,SEAT-.014,z,.26,.028,.189,cloth);
-   B(x,SEAT+high/2-.012,z+back*.11,.235,high,.032,cloth);
-   B(x,SEAT+high*.75,z+back*.127,.20,.019,.008,trim);
-   for(const i of [-1,1])B(x+i*.113,SEAT+.04,z+back*.06,.014,.1,.036,steel);
+   const {box:B,bevel:V,drum:C}=assembly;
+   const {x,z}=a,back=Math.sign(z)||1;
+   C(x,0,z,.040,.035,.026,dark,1,8);C(x,.026,z,.019,.023,SEAT-.067,steel,1,8);
+   for(let i=0;i<5;i++){const q=i*Math.PI*2/5,dx=Math.cos(q),dz=Math.sin(q);
+    const foot=(r,w,y)=>[x+dx*r-dz*w,y,z+dz*r+dx*w];
+    assembly.quad(foot(.018,-.015,.026),foot(.12,-.012,.013),foot(.12,.012,.013),foot(.018,.015,.026),steel);
+    C(x+dx*.116,.002,z+dz*.116,.023,.023,.025,dark,1,8);
+   }
+   V(x,SEAT-.020,z,.275,.04,.205,.018,cloth);V(x,SEAT-.038,z,.25,.018,.188,.005,dark);
+   V(x,SEAT+high/2-.012,z+back*.105,.25,high,.050,.016,dark);
+   V(x,SEAT+high/2-.012,z+back*.078,.219,high*.88,.038,.014,cloth);
+   for(let i=0;i<4;i++)V(x,SEAT+high*.18+i*high*.185,z+back*.056,.177,.012,.007,.002,i%2?0x70858b:cloth);
+   V(x,SEAT+high*.92,z+back*.095,.18,.04,.045,.009,steel);
+   for(const i of [-1,1]){V(x+i*.126,SEAT+.04,z+back*.018,.018,.105,.023,.003,steel);V(x+i*.126,SEAT+.093,z-back*.012,.029,.022,.122,.005,dark);}
    if(sliding)g.userData.chair=rigid(g,assembly,[type,cloth,high,trim].join(":"));
   }
   function table(x,z,w,d,top=stone,h=H){
-   for(const i of [-1,1]){
-    const u=x+i*(w/2-.055);
-    // Bury each leg inside the foot and tabletop, not on their outer faces.
-    B(u,h/2,z,.046,h-.024,d*.68,dark);B(u,.013,z,.07,.026,d*.95,steel);
+   for(const i of [-1,1]){const u=x+i*(w/2-.067);
+    for(const k of [-1,1])V(u,h*.48,z+k*d*.29,.037,h-.027,.039,.006,dark);
+    V(u,.012,z,.058,.024,d*.81,.005,steel);B(u,h-.065,z,.024,.026,d*.61,steel);
    }
-   B(x,h-.026,z,w-.025,.014,d-.01,trim);
-   B(x,h-.011,z,w,.022,d,top);
+   V(x,h-.046,z-d*.34,w*.78,.065,.028,.007,oak);
+   V(x,h-.023,z,w-.016,.046,d,.012,oak);V(x,h-.005,z,w-.033,.014,d-.029,.004,top);
+   B(x,h-.024,z+d/2+.0015,w*.94,.008,.004,0xc9a16d);V(x+w*.28,h+.002,z-d*.32,.094,.006,.034,.002,dark);
   }
   function keys(a){
-   const {x,y,z}=a.hand;
-   B(x,y-.022,z,.254,.006,.076,dark);
-   for(let i=0;i<3;i++)B(x,y-.018,z+.021*(i-1),.205,.002,.009,i===1?trim:steel);
+   const {x,y,z}=a.hand;V(x,y-.021,z,.255,.011,.078,.003,dark);
+   for(let row=0;row<3;row++)for(let k=0;k<8;k++)B(x+(k-3.5)*.026,y-.014,z+(row-1)*.019,.021,.003,.014,row===2&&k<2?trim:0x86949a);
+   V(x+.184,y-.011,z,.055,.018,.082,.008,0x33434b);B(x+.184,y,z+.016,.008,.005,.021,trim);
   }
   function monitor(x,y,z,w,dir=1,accent=trim,replace=false){
-   const h=w*.59;
-   B(x,y+.035,z,.036,.07,.032,steel);B(x,y+.006,z,w*.55,.012,.082,dark);
-   const v=y+.06+h*.5;
-   B(x,v,z,w,h,.025,dark);
+   const h=w*.57,v=y+.055+h*.5;
+   V(x,y+.008,z,.29*w,.016,.093,.004,steel);V(x,y+.041,z,.039,.074,.035,.004,dark);
+   V(x,v,z,w,h,.029,.008,dark);B(x,v,z-dir*.018,w*.43,h*.46,.008,steel);
    const panel=replace?OfficeModels.batch(g):kit;
-   panel.box(x,v,z+dir*.017,w-.02,h-.02,.005,blue);
-   for(let i=0;i<5;i++)panel.box(x-w*.35+w*(i%3)*.035,v+(2-i)*h*.14,z+dir*.024,w*(.27+i%3*.065),.009,.004,i%2?stone:accent);
-   if(replace){
-    const screen=panel.finish();screen.userData.isDeskScreen=true;
-    (g.userData.screenMeshes??=[]).push(screen);
-    (g.userData.originalScreenMaterials??=[]).push(screen.material);
-   }
+   panel.bevel(x,v,z+dir*.018,w-.016,h-.016,.006,.002,0x142a37);
+   const sx=x-dir*w*.32,front=z+dir*.024;
+   const pixel=(x0,y0,z0,w0,h0,c)=>{const a=[x0-w0/2,y0-h0/2,z0],b=[x0+w0/2,y0-h0/2,z0],cc=[x0+w0/2,y0+h0/2,z0],d=[x0-w0/2,y0+h0/2,z0];panel.quad(a,b,cc,d,c);};
+   pixel(x,v+h*.335,front+dir*.005,w*.91,h*.12,0x486873);pixel(sx,v-h*.065,front+dir*.003,w*.19,h*.53,0x233d48);
+   for(let i=0;i<4;i++)pixel(sx,v+h*(.13-i*.12),front+dir*.007,w*.12,.008,i===0?accent:0xb6c1ba);
+   for(let i=0;i<5;i++)pixel(x+dir*w*.10,v+h*(.18-i*.10),front+dir*.006,w*(.32+(i%3)*.055),.007,i%2?0x80a1ae:accent);
+   for(let i=0;i<4;i++)pixel(x+dir*w*(.15+i*.105),v-h*.29+(i%3)*.010,front+dir*.009,w*.055,.016+(i%3)*.010,0x5eaa9b);
+   B(x,v-h/2+.011,z+dir*.022,w*.18,.005,.012,0xc3b082);
+   if(replace){const screen=panel.finish();screen.userData.isDeskScreen=true;(g.userData.screenMeshes??=[]).push(screen);(g.userData.originalScreenMaterials??=[]).push(screen.material);}
   }
   g.name='catalog:'+type;g.userData.level=level;g.userData.contacts=m;
-  builders[type]({type,level,m,g,kit,B,C,H,SEAT,COUNTER,PANEL,dark,trim,gold,stone,steel,oak,blue,red,chair,table,keys,monitor});
+  builders[type]({type,level,m,g,kit,B,V,C,H,SEAT,COUNTER,PANEL,dark,trim,gold,stone,steel,oak,blue,red,chair,table,keys,monitor});
   const key=[type,level,trim,stone,gold,dark,oak].join('/');
   const body=rigid(g,kit,key);
   // Swap only the geometry, retaining the mesh, picking tags and material.
@@ -100,16 +109,18 @@ window.OfficeCatalog=(()=>{
   if(!i)Object.assign(g.userData,{character:ch,worker:ch,seatLocalPos:ch.position.clone(),seatLocalRotY:a.facing});
   ch.userData.update?.(0);
  }
- builders.desk=({level,m,B,H,dark,steel,trim,chair,table,keys,monitor})=>{
-  chair(m.seats[0],steel,.17+level*.03);table(0,-.05,.91,.46);keys(m.seats[0]);
+ builders.desk=({level,m,B,V,H,oak,gold,stone,dark,steel,trim,chair,table,keys,monitor})=>{
+  chair(m.seats[0],0x52646b,.17+level*.03);table(0,-.05,.91,.46,0xd1b38c);keys(m.seats[0]);
+  V(0,H+.072,-.272,.88,.14,.045,.009,0x51645e);B(0,H+.146,-.272,.85,.009,.039,gold);
+  V(-.306,H+.023,.026,.13,.042,.146,.006,stone);B(-.306,H+.049,.026,.10,.009,.111,oak);
   const dual=level>=2;
   for(const x of dual?[-.178,.178]:[0])monitor(x,H,-.102,dual?.338:.394,1,trim,true);
-  B(.359,H/2,-.03,.115,H-.033,.28,dark);
-  for(let i=0;i<level;i++)B(.36,.055+i*Math.min(.035,.15/Math.max(1,level-1)),.113,.082,.011,.008,trim);
-  B(.187,H+.009,.123,.048,.018,.062,steel);
+  V(.359,H/2,-.03,.108,H-.033,.28,.009,dark);V(.359,H*.46,.122,.074,H*.78,.017,.005,steel);
+  for(let i=0;i<level;i++)B(.36,.055+i*Math.min(.035,.15/Math.max(1,level-1)),.113,.065,.011,.008,trim);
+
  };
- builders.ceo=({m,B,C,H,gold,oak,dark,stone,chair,table,monitor})=>{
-  chair(m.seats[0],dark,.336);table(0,.054,.94,.46,oak);
+ builders.ceo=({m,B,V,C,H,gold,oak,dark,stone,chair,table,monitor})=>{
+  chair(m.seats[0],0x79564a,.336);table(0,.054,.94,.46,0xd3bc98);
   B(0,H*.5,.249,.82,H-.046,.024,dark);
   for(let i=-6;i<=6;i++)B(i*.057,H*.5,.265,.014,.15,.012,gold);
   B(0,H+.003,-.102,.35,.006,.14,dark);B(.052,H+.008,-.104,.154,.006,.119,stone);
@@ -123,15 +134,16 @@ window.OfficeCatalog=(()=>{
   for(let i=0;i<3;i++)B(.176+i*.016,H+.005+i*.009,.046,.176,.009,.132,[blue,trim,stone][i]);
   B(.22,H+.034,.047,.107,.008,.01,blue,.04);
  };
- builders.reception=({level,m,B,C,COUNTER:h,blue,trim,stone,gold,keys,monitor})=>{
-  B(0,(h-.012)/2,.22,1.58,h-.012,.37,blue);
+ builders.reception=({level,m,B,V,C,COUNTER:h,blue,trim,stone,gold,keys,monitor})=>{
+  V(0,(h-.012)/2,.22,1.58,h-.012,.37,.036,0x476761);
+  V(0,.17,.414,1.44,.26,.034,.008,0x9a6f4a);
   for(const x of [-.79,.79]){
    C(x,0,.22,.186,.186,h,blue);C(x,h-.035,.22,.188,.188,.033,gold);
    C(x,h,.22,.19,.19,.024,stone);
   }
   B(0,h-.011,.216,1.59,.022,.415,stone);
-  for(let i=-12;i<=12;i++)B(i*.06,.173,.408,.022,.274,.02,trim);
-  B(0,.19,.43,.32,.16,.026,blue);
+  for(let i=-12;i<=12;i++)B(i*.06,.173,.438,.026,.247,.017,i%2?0x6a4732:0xb58a5b);
+  V(0,.19,.461,.34,.16,.026,.008,0x25424b);
   for(let i=-1;i<=1;i++)B(i*.058,.186,.45,.039,.127-Math.abs(i)*.047,.015,gold);
   for(const a of level>1?m.staff.slice(1):[m.staff[0]]){
    monitor(a.x,h,.167,.25,-1);keys(a);
@@ -347,21 +359,21 @@ window.OfficeCatalog=(()=>{
 
  // Each lounge furnishing is a single opaque vertex-coloured assembly.
  const playerColors=[0xff784c,0x55ecd6];
- builders.lounge_sofa=({B,SEAT,dark,oak})=>{
-  const shell=0x143d51,cloth=0x238791,piping=0x58c4bb;
+ builders.lounge_sofa=({B,V,SEAT,dark,oak})=>{
+  const shell=0x334c4a,cloth=0x5a8172,piping=0xb6a37a;
   for(const x of [-.8,.8])for(const z of [-.29,.245])B(x,.026,z,.09,.052,.09,oak);
   B(0,.057,-.04,1.89,.052,.694,shell);
   B(0,.062,.309,1.84,.018,.012,oak);
   B(0,.197,-.349,1.86,.316,.125,shell);
   for(const side of [-1,1]){
    const x=side*.418;
-   B(x,SEAT-.022,.094,.79,.044,.424,cloth);
+   V(x,SEAT-.022,.094,.79,.044,.424,.012,cloth);
    B(x,SEAT-.01,.309,.76,.012,.008,piping);
-   B(x,.235,-.18,.79,.272,.221,cloth);
+   V(x,.235,-.18,.79,.272,.221,.042,cloth);
    B(x,.367,-.18,.75,.023,.182,0x30a4a4);
    B(x,.315,-.067,.705,.012,.012,piping);
-   B(side*.895,.153,.018,.148,.207,.778,shell);
-   B(side*.895,.258,.021,.136,.049,.747,cloth);
+   V(side*.895,.153,.018,.148,.207,.778,.024,shell);
+   V(side*.895,.258,.021,.136,.049,.747,.012,cloth);
    B(side*.895,.284,.02,.094,.009,.68,piping);
    B(side*.7,.21,-.006,.174,.179,.104,playerColors[side<0?0:1],-side*.21);
    B(side*.7,.21,.048,.036,.035,.01,0xffefd7,.78);

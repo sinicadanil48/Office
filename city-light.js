@@ -33,12 +33,14 @@
     scene.onBeforeRender=beforeRender;
     function apply(group, evening) {
       activeGroup=group;
-      sun.color.set(evening ? 0xb5caff : 0xffdfaf);
-      sun.intensity = evening ? .68 : 1.84;
-      sky.color.set(evening ? 0x889cdd : 0xd7e9ff);
-      sky.groundColor.set(evening ? 0xad807c : 0xf0c6a9);
-      sky.intensity = evening ? .7 : .89;
-      renderer.toneMappingExposure = evening ? .89 : 1.03;
+      const size=root.OfficeShaderArt?.stats().mode==="ultra"?Math.min(renderer.capabilities?.maxTextureSize||3072,3072):resolution;
+      if(sun.shadow.mapSize.x!==size){sun.shadow.map?.dispose();sun.shadow.map=null;sun.shadow.mapSize.set(size,size);}
+      const base={sunColor:evening?0xb5caff:0xffdfaf,sun:evening?.68:1.84,skyColor:evening?0x889cdd:0xd7e9ff,ground:evening?0xad807c:0xf0c6a9,sky:evening?.7:.89,exposure:evening?.89:1.03};
+      root.OfficeShaderArt?.setEvening(evening);
+      const p=root.OfficeShaderArt?.lighting("city",base,evening)||base;
+      sun.color.set(p.sunColor);sun.intensity=p.sun;
+      sky.color.set(p.skyColor);sky.groundColor.set(p.ground);sky.intensity=p.sky;
+      renderer.toneMappingExposure=p.exposure;
       scene.fog.color.set(evening ? 0x787dac : 0xffe7d4);
       const dome = group.getObjectByName('SeamlessGradientSkyDome');
       if (dome) {
@@ -71,6 +73,7 @@
 
   // A sky reflection along the glazing, without a second scene render or a cubemap.
   function glass(material) {
+    root.OfficeShaderArt?.undecorate(material);
     material.onBeforeCompile = shader => {
       shader.fragmentShader = shader.fragmentShader.replace('#include <output_fragment>', `
         vec3 viewRay = normalize(vViewPosition);
@@ -81,7 +84,7 @@
         #include <output_fragment>
       `);
     };
-    return material;
+    return root.OfficeShaderArt?.decorate(material,"facade")||material;
   }
   function officeWindows(THREE, material, floor) {
     // The alpha of the physical glazing still reveals the player's placed furniture.

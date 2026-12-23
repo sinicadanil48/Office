@@ -7,7 +7,7 @@
 <script src="./board-pass.js?v=style-uniform-vip"></script>
 <script src="./board-roof.js"></script>
 <meta charset="utf-8">
-<script src="./office-uk.js?v=8ffb9c364c35"></script>
+<script src="./office-uk.js?v=e2043567e935"></script>
 <script src="./office-i18n.js?v=3"></script>
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#091321">
@@ -141,26 +141,27 @@ body.office-main-floor-active:not(.tower-overview-active) #app{background:transp
 </style>
 <link rel="stylesheet" href="office-deals.css">
 <script src="./office-contacts.js?v=lounge2"></script>
-<script src="./office-models.js?v=lounge2"></script>
+<script src="./office-models.js?v=art4"></script>
 <script src="./office-rig-draw.js?v=office-batch-1"></script>
-<script src="./office-catalog.js?v=lounge2"></script>
+<script src="./office-catalog.js?v=art4"></script>
 <script src="./office-motion.js?v=lounge2"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.152.2/build/three.min.js"></script>
 <script src="./office-scene-hud.js?v=6-ranking"></script>
 <script src="./office-scene-planning.js?v=relations-5"></script>
 <script src="./office-scene-life.js?v=4"></script>
-<script src="./office-scene-interior.js?v=clean-glass1"></script>
+<script src="./office-shader-art.js?v=4"></script>
+<script src="./office-scene-interior.js?v=art4"></script>
 <script src="./office-scene-garage.js?v=20261219-qa"></script>
 <script src="./office-scene-light.js?v=20261219-qa"></script>
 <script src="./city-life.js?v=20261218-gardens-v2-culling"></script>
-<script src="./city-light.js?v=cached-city-shadows"></script>
+<script src="./city-light.js?v=art-overhaul4"></script>
 <script src="./city-blocks.js?v=20261218-gardens-v3-rigs"></script>
 <script src="./city-camera.js?v=20261220-neighborhoods-frame-cache"></script>
-<script src="./city-properties.js?v=offline-window-1"></script>
+<script src="./city-properties.js?v=art4"></script>
 <script src="./city-property-panel.js?v=owner-pilot1"></script>
 <script src="./office-investigation.js?v=branch-staging-1"></script>
 <script src="./city-hud.js?v=property-entry-3"></script>
-<script src="./city-environment.js?v=20261218-skyline-v2-property-doors-3"></script>
+<script src="./city-environment.js?v=art-overhaul4"></script>
 <script src="./GridSystem.js?v=office-access-4"></script>
 <script src="./office-navigation.js?v=lounge2"></script>
 <script src="./office-rest.js?v=lounge2"></script>
@@ -784,6 +785,7 @@ html body.office-guest-readonly:has(#buildingFloorSwitcher.expanded) #viewBanner
 </section>
 <section class="page modal-page" id="page-settings">
  <div class="section-head"><h2>Настройки</h2><span>УПРАВЛЕНИЕ ИГРОЙ</span></div>
+ <div class="panel" id="officeGraphicsSettings"><h3>Графика</h3><div class="settings-row"><div><b id="settingGraphicsMode">Обычная графика</b><small>Ultra включает отражения, объёмный свет и кинематографические эффекты. Возможны нагрев и повышенный расход батареи.</small></div><button class="settings-toggle" id="settingGraphics" type="button" aria-pressed="false" aria-label="Графика Ultra">Ultra</button></div><small class="muted" id="settingGraphicsStatus" aria-live="polite">Рекомендуется для телефона. Настройка сохраняется на этом устройстве.</small></div>
  <div class="panel"><h3>Производительность</h3><div class="settings-row"><div><b>Диагностика производительности</b><small>FPS, время кадра, ресурсы WebGL и активность города. Запись до 5 минут.</small></div><button class="settings-toggle" id="settingPerformance" type="button" aria-pressed="false">ВЫКЛ</button></div><button class="settings-action" id="performanceExport" type="button">Скопировать отчёт диагностики</button><small id="performanceStatus" class="muted" aria-live="polite"></small></div>
  <div class="panel"><h3>Интерфейс</h3>
   <section class="settings-language-card" aria-labelledby="officeLanguageTitle">
@@ -1124,7 +1126,7 @@ const officeConfirm=text=>window.confirm(window.OfficeI18n?.text(text)??text);
 // A failed first attempt may be a temporary GPU/driver limit, so use a fresh
 // canvas with conservative settings once. Normal rendering remains identical.
 const officeMobileGPU=/Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
-const officeThreePixelRatio=()=>Math.min(window.devicePixelRatio||1,officeMobileGPU?1.75:2);
+const officeThreePixelRatio=()=>OfficeShaderArt.pixelRatio(Math.min(window.devicePixelRatio||1,officeMobileGPU?1.75:2));
 let officeBootCanvas=document.createElement("canvas"),threeRenderer=null;
 try{
  threeRenderer=new THREE.WebGLRenderer({canvas:officeBootCanvas,antialias:true,alpha:true,powerPreference:"high-performance"});
@@ -3210,7 +3212,7 @@ threeRenderer.outputColorSpace=THREE.SRGBColorSpace;threeRenderer.toneMapping=TH
 const threeScene=new THREE.Scene();threeScene.updateMatrix();threeScene.matrixAutoUpdate=false;threeScene.background=null;threeScene.fog=new THREE.Fog(0x111820,18,52);
 const threeAmbientLight=new THREE.AmbientLight(0x9aa9b8,.52);threeScene.add(threeAmbientLight);
 const threeHemisphereLight=new THREE.HemisphereLight(0xdde9f5,0x35414b,.46);threeScene.add(threeHemisphereLight);
-const keyLight=new THREE.DirectionalLight(0xffc89a,1.28);keyLight.position.set(-9,18,11);keyLight.castShadow=true;keyLight.shadow.mapSize.set(1024,1024);keyLight.shadow.camera.left=-18;keyLight.shadow.camera.right=18;keyLight.shadow.camera.top=18;keyLight.shadow.camera.bottom=-18;keyLight.shadow.bias=-.00035;keyLight.shadow.radius=4;threeScene.add(keyLight);
+const keyLight=new THREE.DirectionalLight(0xffc89a,1.28);keyLight.position.set(-9,18,11);keyLight.castShadow=true;keyLight.shadow.mapSize.set(1024,1024);if(OfficeShaderArt.stats().mode==="ultra")keyLight.shadow.mapSize.set(2048,2048);keyLight.shadow.camera.left=-18;keyLight.shadow.camera.right=18;keyLight.shadow.camera.top=18;keyLight.shadow.camera.bottom=-18;keyLight.shadow.bias=-.00035;keyLight.shadow.radius=4;threeScene.add(keyLight);
 const fillLight=new THREE.DirectionalLight(0x566b80,.28);fillLight.position.set(12,9,-10);threeScene.add(fillLight);
 let threeEnvironmentGroup=null,threeEnvironmentTier=-1,threeAtmosphereTransition=null;
 // A city frame is reused only when camera, scene and the existing animation tick did not change.
@@ -3221,7 +3223,7 @@ const cityMotionQuery=window.matchMedia("(prefers-reduced-motion: reduce)");
 const cityReducedMotion=()=>officeSettings.reduceMotion||cityMotionQuery.matches;
 cityMotionQuery.addEventListener?.("change",()=>{if(towerOverviewActive)requestThreeRender();});
 const cityLowPower=(navigator.hardwareConcurrency||8)<=4||(navigator.deviceMemory||8)<=4;
-const cityPixelRatio=()=>Math.min(window.devicePixelRatio||1,cityLowPower?1.25:officeMobileGPU?1.75:2);
+const cityPixelRatio=()=>OfficeShaderArt.pixelRatio(Math.min(window.devicePixelRatio||1,cityLowPower?1.25:officeMobileGPU?1.75:2));
 let towerOverviewRenderFallbackActive=false,towerOverviewLastAnimationAt=0;
 const threeRoot=new THREE.Group();threeRoot.updateMatrix();threeRoot.matrixAutoUpdate=false;threeScene.add(threeRoot);
 const UPPER_FLOOR_WORLD_OFFSET=-2;
@@ -3297,7 +3299,7 @@ function drawVipLetters(ctx,x,y,size){
 function getThreeSceneSignature(){const layout=currentLayout(),staff=state.viewing?[]:(state.businessBonus?.agencyStaff||[]),branchStaff=state.viewing?[]:(state.businessBonus?.branchOps?.staff||[]);return JSON.stringify([currentFloorTier(),activeFloorId,currentGridSize(),layout.map(o=>[o.type,o.x,o.y,o.rot,o.level,o.posX,o.posY,o.posZ,o.rotationY,o.edgeKey,o.wallKey,o.floor]),state.entranceDoorSide,(state.developmentProgress||[]).includes("agency"),staff.map(x=>[x.id,x.role]),branchStaff.map(x=>[x.id,x.role,x.assigned!==false])]);}
 let buildPreviewState=null,threePreviewGroup=null,moveMode=false,quickBuildCell=null;
 let threePanX=0,threePanZ=0;
-const mat=(color,roughness=.72,metalness=0,extra={})=>new THREE.MeshStandardMaterial({color,roughness,metalness,...extra});
+const mat=(color,roughness=.72,metalness=0,extra={})=>OfficeShaderArt.classify(new THREE.MeshStandardMaterial({color,roughness,metalness,...extra}));
 const boxMesh=(parent,x,y,z,w,h,d,material,r=.035)=>{const geo=new THREE.BoxGeometry(w,h,d,1,1,1),m=new THREE.Mesh(geo,material);m.position.set(x,y+h/2,z);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m;};
 const sphereMesh=(parent,x,y,z,r,material,scale=null)=>{const m=new THREE.Mesh(new THREE.SphereGeometry(r,16,12),material);m.position.set(x,y,z);if(scale)m.scale.set(...scale);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m;};
 const cylMesh=(parent,x,y,z,r1,r2,h,material,segments=16)=>{const m=new THREE.Mesh(new THREE.CylinderGeometry(r1,r2,h,segments),material);m.position.set(x,y+h/2,z);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m;};
@@ -3685,13 +3687,14 @@ function refreshOfficeSurfaces(){
  threeDustMotes=[];
  threeFloorGroup.traverse(o=>{if(o.userData.dustMote)threeDustMotes.push(o);});
 }
-function setThreeAtmosphere(tier,n=currentGridSize()){
- const p=OfficeLight.atmosphere(activeFloorId,cityEvening),now=performance.now();
+function setThreeAtmosphere(tier,n=currentGridSize(),rebuild=true){
+ OfficeShaderArt.setEvening(cityEvening);
+ const p=OfficeShaderArt.lighting("office",OfficeLight.atmosphere(activeFloorId,cityEvening),cityEvening),now=performance.now();
  threeBackdrop.dataset.tier=String(activeFloorId?1:0);
  OfficeLight.backdrop(threeBackdrop,activeFloorId,cityEvening);
  threeAtmosphereTransition={from:{fog:threeScene.fog.color.clone(),near:threeScene.fog.near,far:threeScene.fog.far,ambient:threeAmbientLight.color.clone(),ambientI:threeAmbientLight.intensity,key:keyLight.color.clone(),keyI:keyLight.intensity,fill:fillLight.color.clone(),fillI:fillLight.intensity},to:{fog:new THREE.Color(p.fog),near:p.near,far:p.far,ambient:new THREE.Color(p.ambient),ambientI:p.ambientI,key:new THREE.Color(p.key),keyI:p.keyI,fill:new THREE.Color(p.fill),fillI:p.fillI},start:now,duration:1050};
  threeScene.fog=new THREE.Fog(threeScene.fog.color,threeScene.fog.near,threeScene.fog.far);
- buildFloorEnvironment(tier,n);threeEnvironmentTier=tier;
+ if(rebuild){buildFloorEnvironment(tier,n);threeEnvironmentTier=tier;}
 }
 function updateThreeAtmosphere(now){
  const t=threeAtmosphereTransition;if(!t)return;const k=Math.min(1,Math.max(0,(now-t.start)/t.duration)),e=1-Math.pow(1-k,3),a=t.from,b=t.to;
@@ -3739,24 +3742,25 @@ function makeArchitecturalFloorMaterial(tier,n,skinId=state.towerSkinId||"standa
   const canvas=document.createElement("canvas");canvas.width=canvas.height=512;
   OfficeInterior.floorMap(canvas.getContext("2d"),finish);
   const makeTexture=(source,colorSpace)=>{const tex=new THREE.CanvasTexture(source);tex.colorSpace=colorSpace;tex.wrapS=tex.wrapT=THREE.RepeatWrapping;tex.repeat.set(1,1);tex.anisotropy=Math.min(8,threeRenderer.capabilities.getMaxAnisotropy());tex.needsUpdate=true;tex.userData.officeSharedArchitectureTexture=true;return tex;};
-  textures={map:makeTexture(canvas,THREE.SRGBColorSpace)};
+  const relief=document.createElement("canvas");relief.width=relief.height=128;OfficeInterior.reliefMap(relief.getContext("2d"),finish);
+  textures={map:makeTexture(canvas,THREE.SRGBColorSpace),bumpMap:makeTexture(relief,THREE.NoColorSpace)};
   towerArchitectureFloorTextureCache.set(id,textures);
  }
  // A detached office and multiple exterior floors can share a finish.
  // Keep UVs immutable and release the maps with the last material using them.
- const material=new THREE.MeshStandardMaterial({color:0xe2e0dc,map:textures.map,roughness:finish.gloss,metalness:.06});
+ const material=OfficeShaderArt.decorate(new THREE.MeshStandardMaterial({color:0xe2e0dc,map:textures.map,bumpMap:textures.bumpMap,bumpScale:.012,roughness:finish.gloss,metalness:.06}),"floor");
  textures.owners=(textures.owners||0)+1;
  function releaseFloorMaps(){
   material.removeEventListener("dispose",releaseFloorMaps);
   if(--textures.owners>0)return;
   towerArchitectureFloorTextureCache.delete(id);
-  textures.map.dispose();
+  textures.map.dispose();textures.bumpMap?.dispose();
  }
  material.addEventListener("dispose",releaseFloorMaps);
  return material;
 }
 function corporateTowerStyleFor(skin){
- const base={wall:0x222c34,frame:0x1b242c,frameBand:0x2e3c48,glass:0x3f84a8,glassEmissive:0x113248,cyan:0x42cfc6,gold:0xd9b36e,warm:0xf5cb84,shadow:0x0b1218};
+ const base={wall:0x53615c,frame:0x273b3e,frameBand:0x6a7269,glass:0x67a5ad,glassEmissive:0x25424b,cyan:0x72ad9c,gold:0xd6b37d,warm:0xffdfad,shadow:0x192a2d};
  if(skin==="cyberpunk")return {...base,wall:0x141923,frame:0x10151f,frameBand:0x1f2836,glass:0x2a516c,glassEmissive:0x0e2a3c,cyan:0x2ef0ee,gold:0x9fc2cc,warm:0xff8538,shadow:0x06090f};
  if(skin==="golden")return {...base,wall:0xc6ab82,frame:0x8a6d3e,frameBand:0xd4b98d,glass:0x8e6b40,glassEmissive:0x4e3514,cyan:0xf0c966,gold:0xffd973,warm:0xffeab0,shadow:0x2a1c0a};
  if(skin==="biotech")return {...base,wall:0xd3dfd9,frame:0xb7c7c2,frameBand:0x92aca2,glass:0x7fd1c5,glassEmissive:0x1f5246,cyan:0x52de97,gold:0xc7e6ac,warm:0xe7f6da,shadow:0x1a2d24};
@@ -3911,7 +3915,7 @@ function addRoom3D(){
  if(activeFloorId===0){
   const slabDepth=.28,slabSize=n+.44,opening=garageDoorOpeningWidth(n);
   boxMesh(threeFloorGroup,n/2,-slabDepth,n/2,slabSize,slabDepth-.01,slabSize,mat(0x515e68,.78,.15));
-  floor=new THREE.Mesh(new THREE.PlaneGeometry(slabSize,slabSize),OfficeGarage.concrete(THREE,n,slabSize,opening,cityEvening));
+  floor=new THREE.Mesh(new THREE.PlaneGeometry(slabSize,slabSize),OfficeShaderArt.decorate(OfficeGarage.concrete(THREE,n,slabSize,opening,cityEvening),"stone"));
   floor.rotation.x=-Math.PI/2;floor.position.set(n/2,0,n/2);floor.receiveShadow=true;threeFloorGroup.add(floor);
   const wallH=1.2,wallThickness=.22;
   const garageBrickTexture=window.OfficeCityEnvironment?window.OfficeCityEnvironment.createBrickTexture(THREE,"#a45f43"):null;
@@ -3965,7 +3969,7 @@ function addRoom3D(){
   
 const wallH=1.2,wallBase=0,wallHeight=wallH;
   const columnFrame=mat(CORPORATE_TOWER_STYLE.frame,.25,.88),columnAccent=mat(CORPORATE_TOWER_STYLE.gold,.25,.78,{emissive:CORPORATE_TOWER_STYLE.gold,emissiveIntensity:.24});
-  const glass=new THREE.MeshPhysicalMaterial({color:CORPORATE_TOWER_STYLE.glass,metalness:.26,roughness:.17,transmission:0,transparent:true,opacity:.21,clearcoat:.65,clearcoatRoughness:.10,depthWrite:false,side:THREE.DoubleSide,emissive:CORPORATE_TOWER_STYLE.glassEmissive,emissiveIntensity:.22,envMapIntensity:1.15});
+  const glass=OfficeShaderArt.decorate(new THREE.MeshPhysicalMaterial({color:CORPORATE_TOWER_STYLE.glass,metalness:.26,roughness:.17,transmission:0,transparent:true,opacity:.21,clearcoat:.65,clearcoatRoughness:.10,depthWrite:false,side:THREE.DoubleSide,emissive:CORPORATE_TOWER_STYLE.glassEmissive,emissiveIntensity:.22,envMapIntensity:1.15}),"glass");
    const frame=mat(CORPORATE_TOWER_STYLE.frame,.25,.88,{envMapIntensity:.82}),accent=mat(CORPORATE_TOWER_STYLE.gold,.25,.78,{emissive:CORPORATE_TOWER_STYLE.gold,emissiveIntensity:.24});
    const splitOfficeWall=(axis)=>{
   const doorOn=isDoorOn(axis),doorCenter=axis==="z"?Number(entrance?.posX??.78):Number(entrance?.posZ??.78);
@@ -3985,8 +3989,11 @@ const wallH=1.2,wallBase=0,wallHeight=wallH;
    const rail=(center,bottom,width,height,depth,material)=>{if(axis==="z")boxMesh(threeFloorGroup,center,bottom,offset,width,height,depth,material);else boxMesh(threeFloorGroup,offset,bottom,center,depth,height,width,material);};
    // Horizontal rails are centred on the opening, not on its left edge.
    rail(w.center,w.bottom+.025,w.width,.035,.11,frame);
+   rail(w.center,w.bottom+.09,w.width,.024,.126,columnAccent);
+   rail(w.center,w.bottom+w.height-.045,w.width,.034,.105,frame);
    const vertical=(x,material=frame)=>rail(x,verticalBottom,.035,verticalHeight,.124,material);
    vertical(w.center-w.width/2);vertical(w.center+w.width/2);
+   if(w.width>1.0){vertical(w.center,frame);if(w.width>1.65){vertical(w.center-w.width*.25,frame);vertical(w.center+w.width*.25,frame);}}
   });
  }; splitOfficeWall("z");splitOfficeWall("x");
   const column=(x,z)=>{boxMesh(threeFloorGroup,x,0,z,.145,wallH,.145,columnFrame);boxMesh(threeFloorGroup,x+.018,.08,z+.018,.025,wallH-.16,.025,columnAccent);};
@@ -6111,6 +6118,7 @@ function rebuildThreeScene(){
   c.object.employeeSim={energy:c.energy,hunger:c.hunger,thirst:c.thirst,mood:c.mood,stress:c.stress,social:c.social,relations:c.relations,socialCooldown:c.socialCooldown,conflictCooldown:c.conflictCooldown,needStep:c.needStep,needsTimer:c.needsTimer};
  });
  if(activeFloorId)OfficeInterior.tint(threeFurnitureGroup,officeFinish());
+ threeFurnitureGroup.traverse(o=>{if(o.isMesh&&!Array.isArray(o.material)){if(o.userData.isDeskScreen)OfficeShaderArt.decorate(o.material,"display");else OfficeShaderArt.classify(o.material);}});
  addAgencyStaffModels(threeFurnitureGroup);addBusinessBranchStaffModels(threeFurnitureGroup);officeStationBreaksRebuild();threeAnimatedSteam=[];threeDustMotes=[];threeFurnitureGroup?.traverse(o=>{if(o.userData.steam)threeAnimatedSteam.push(o);});threeFloorGroup?.traverse(o=>{if(o.userData.dustMote)threeDustMotes.push(o);});
  rebuildPhysicalFloorStack();
 }
@@ -6783,7 +6791,7 @@ function towerBuildOverview(mainStack=false,overviewMode=towerOverviewMode,inclu
  if(!mainStack){towerOverviewWorkers=animationWorkers;towerOverviewPulseMaterials=animationPulseMaterials;}
  const root=new THREE.Group();root.name=mainStack?"PhysicalFloorStack":overviewMode==="garage"?"StandaloneGarageOverview":"IndependentCorporateTower";
  if(!mainStack){towerOverviewGroup=root;threeScene.add(root);}
- const makeMat=(color,roughness=.72,metalness=0,extra={})=>new THREE.MeshStandardMaterial({color,roughness,metalness,...extra});
+ const makeMat=(color,roughness=.72,metalness=0,extra={})=>OfficeShaderArt.classify(new THREE.MeshStandardMaterial({color,roughness,metalness,...extra}));
  // Reuse immutable primitive buffers across repeated architectural parts. Mesh transforms and
  // materials remain independent, while shared GPU geometry is disposed once with the scene.
  const towerPrimitiveGeometries=new Map();
@@ -6928,14 +6936,15 @@ function towerBuildOverview(mainStack=false,overviewMode=towerOverviewMode,inclu
      const vertical=(x,thickness,depth,pos,material=frameMat)=>{if(axis==="z")box(level,thickness,w.height,depth,material,x,glassY,pos);else box(level,depth,w.height,thickness,material,pos,glassY,x);};
      // Protruding sill & top drip lintel create crisp sunlight shadow lines.
      horizontal(w.bottom+.022,.055,.115,sillPos,bandMat);
+     horizontal(w.bottom+.12,.038,.135,sillPos+side*.022,accentMat);
      horizontal(w.bottom+w.height-.025,.048,.095,framePos,frameMat);
      vertical(w.center-w.width/2,.05,.095,framePos,frameMat);
      vertical(w.center+w.width/2,.05,.095,framePos,frameMat);
-     if(w.width>.92)vertical(w.center,.026,.042,glassPos+side*.022,frameMat);
+     if(w.width>.92){vertical(w.center,.036,.105,framePos,frameMat);if(w.width>1.35){vertical(w.center-w.width*.25,.022,.105,framePos,bandMat);vertical(w.center+w.width*.25,.022,.105,framePos,bandMat);}}
     });
     // Crisp continuous floor-edge spandrel cornice (cleared above floor 1 entrance).
     const corniceZ=offset+side*.082;
-    if(axis==="z")box(level,floorSize+.14,.065,.075,bandMat,0,wallH-.03,corniceZ);else box(level,.075,.065,floorSize+.14,bandMat,corniceZ,wallH-.03,0);
+    if(axis==="z"){box(level,floorSize+.22,.125,.19,bandMat,0,wallH-.035,corniceZ);box(level,floorSize+.20,.025,.21,accentMat,0,wallH+.038,corniceZ);}else{box(level,.19,.125,floorSize+.22,bandMat,corniceZ,wallH-.035,0);box(level,.21,.025,floorSize+.20,accentMat,corniceZ,wallH+.038,0);}
     if(!(floorId===1&&axis==="z"&&side===1)){
      if(axis==="z")box(level,floorSize+.10,.05,.065,bandMat,0,.04,corniceZ);else box(level,.065,.05,floorSize+.10,bandMat,corniceZ,.04,0);
     }
@@ -7060,6 +7069,20 @@ function towerBuildOverview(mainStack=false,overviewMode=towerOverviewMode,inclu
     beam(.30,.24,.30,trim,x*(half+.18),.12,z*(half+.18));
     beam(.26,.14,.26,gold,x*(half+.22),top+.04,z*(half+.22));
    }
+   // Architectural exoskeleton for the classic tower: champagne fins and
+   // paired open corner ribs. They sit outside the floor grid/openings.
+   const warmFins=makeMat(0xb7aa8e,.34,.59),ribHeight=Math.max(.5,top-1.95);
+   if(floors.length>1){
+    for(const direction of [-1,1])for(const offset of [-.69,-.39,.39,.69]){
+     const x=half*offset,z=direction*(front+.17),sideX=direction*(side+.17);
+     beam(.081,ribHeight,.18,warmFins,x,1.95+ribHeight/2,z);
+     beam(.18,ribHeight,.081,warmFins,sideX,1.95+ribHeight/2,x);
+    }
+    for(const direction of [-1,1])for(const offset of [-1,1]){
+     beam(.22,top+.08,.28,trim,offset*(half+.08),top/2,direction*(front+.12));
+     beam(.28,top+.08,.22,trim,direction*(side+.12),top/2,offset*(half+.08));
+    }
+   }
    for(const level of window.OfficeTowerCustomization.resolveProfileLevels(floors.length,[0,.34,.68,.99])){
     const y=level*FLOOR_SPACING+.13,w=maxFloorSize+(level===floors.length-1?.78:.48);
     beam(w,.16,.24,trim,0,y,front+.05);beam(w,.16,.24,trim,0,y,-front-.05);
@@ -7071,6 +7094,18 @@ function towerBuildOverview(mainStack=false,overviewMode=towerOverviewMode,inclu
    }
    if(!vipRoof){
     const compactCrown=floors.length===1;
+    // Raised open crown frames at the perimeter: a sculptural rooftop
+    // colonnade, central landing pad and flight clearance remain untouched.
+    if(!compactCrown){
+     for(const a of [-1,1])for(const b of [-1,1]){
+      const x=a*(half-.13),z=b*(half-.13);
+      beam(.13,.74,.13,warmFins,x,top+.46,z);
+      beam(.65,.10,.13,warmFins,x-a*.27,top+.81,z);
+      beam(.13,.10,.65,warmFins,x,top+.81,z-b*.27);
+      beam(.54,.026,.13,gold,x-a*.27,top+.872,z);
+      beam(.13,.026,.54,gold,x,top+.872,z-b*.27);
+     }
+    }
     beam(maxFloorSize*.78,.16,maxFloorSize*.78,frame,0,top+.14,0);
     beam(maxFloorSize*.80,.045,maxFloorSize*.80,gold,0,top+.24,0);
     // Readable golden helipad on the summit (H marking + gold landing ring + perimeter beacons).
@@ -7223,7 +7258,7 @@ function towerBuildOverview(mainStack=false,overviewMode=towerOverviewMode,inclu
    }
    if(!vipRoof){
     // Light, airy glass botanical crown dome + tilted solar array panels on aluminum racks.
-    const greenhouseMaterial=new THREE.MeshPhysicalMaterial({color:0x8be2d0,transparent:true,opacity:.26,roughness:.08,metalness:.10,clearcoat:1,depthWrite:false,side:THREE.DoubleSide});
+    const greenhouseMaterial=OfficeShaderArt.decorate(new THREE.MeshPhysicalMaterial({color:0x8be2d0,transparent:true,opacity:.26,roughness:.08,metalness:.10,clearcoat:1,depthWrite:false,side:THREE.DoubleSide}),"glass");
     const dome=new THREE.Mesh(new THREE.SphereGeometry(1,28,14,0,Math.PI*2,0,Math.PI/2),greenhouseMaterial);
     dome.scale.set(1.36,.82,1.14);dome.position.set(0,top+.30,0);profile.add(dome);
     if(floors.length>1)for(let i=0;i<10;i++){
@@ -7539,6 +7574,18 @@ function towerBuildOverview(mainStack=false,overviewMode=towerOverviewMode,inclu
  if(mainStack){root.position.set(0,0,0);root.updateMatrix();threeBuildingStackGroup=root;threeScene.add(root);}
  return root;
 }
+// Shader quality changes keep scene topology and materials intact. The browser
+// preview control dispatches one event; ordinary game rendering does not poll it.
+function applyOfficeArtQuality(){
+ const art=OfficeShaderArt.stats(),ultra=art.mode==="ultra"&&!art.failed&&!art.cinemaFailed,shadowResolution=ultra?2048:1024;
+ if(keyLight.shadow.mapSize.x!==shadowResolution){keyLight.shadow.map?.dispose();keyLight.shadow.map=null;keyLight.shadow.mapSize.set(shadowResolution,shadowResolution);threeRenderer.shadowMap.needsUpdate=true;officeShadowSnapshot=null;}
+ threeRenderer.setPixelRatio(towerOverviewActive?cityPixelRatio():officeThreePixelRatio());
+ if(towerOverviewActive&&cityLight&&towerOverviewGroup){cityLight.apply(towerOverviewGroup,cityEvening);cityFrameDirty=true;}
+ else setThreeAtmosphere(currentFloorTier(),currentGridSize(),false);
+ requestThreeRender();
+}
+OfficeShaderArt.guard(threeRenderer,()=>{applyOfficeArtQuality();renderGraphicsSettings();},THREE);
+window.addEventListener("office:shader-quality",event=>{if(OfficeShaderArt.setMode(event.detail))applyOfficeArtQuality();});
 function rebuildPhysicalFloorStack(){
  if(threeBuildingStackGroup){threeScene.remove(threeBuildingStackGroup);disposeThreeTree(threeBuildingStackGroup);threeBuildingStackGroup=null;}
  // Every physical floor shares the same centered building footprint.
@@ -7852,7 +7899,7 @@ const officeAtlas=(()=>{
    requestAnimationFrame(()=>requestAnimationFrame(()=>{
     if(!valid())return;
     if(!ready()||!atlasAccountReady()){close();return;}
-    current.src=pilot?"./atlas-pilot/index.html?v=54-owner-quick2":"./atlas/index.html?v=quick2";dialog.append(current);
+    current.src=pilot?"./atlas-pilot/index.html?v=art-overhaul4":"./atlas/index.html?v=art-overhaul4";dialog.append(current);
     loadTimer=setTimeout(fail,25000);
    }));
    return true;
@@ -8022,7 +8069,7 @@ const officeHospitality=(()=>{
    token="owner-hospitality-"+crypto.randomUUID();const hs={...history.state,ownerHospitalityToken:token,ownerHospitalityClosed:false};
    if(history.state?.ownerHospitalityToken)history.replaceState(hs,"");else history.pushState(hs,"");
    d.showModal();stopThreeRenderLoop();back.focus({preventScroll:true});
-   requestAnimationFrame(()=>requestAnimationFrame(()=>{if(!valid())return;f.src="./hospitality-pilot/index.html?place="+k+"&v=9#inside";d.append(f);loadTimer=setTimeout(()=>{if(valid()&&!helper){loading.classList.add("failed");message.textContent="Не удалось подключиться. Вернись в город и попробуй снова.";d.removeAttribute("aria-busy")}},18000)}));
+   requestAnimationFrame(()=>requestAnimationFrame(()=>{if(!valid())return;f.src="./hospitality-pilot/index.html?place="+k+"&v=art-overhaul4#inside";d.append(f);loadTimer=setTimeout(()=>{if(valid()&&!helper){loading.classList.add("failed");message.textContent="Не удалось подключиться. Вернись в город и попробуй снова.";d.removeAttribute("aria-busy")}},18000)}));
    return true;
   }catch(err){console.warn("Owner property entry not confirmed",err);if(dialog)void close();toast("Не удалось открыть недвижимость");return false}
   finally{opening=false}
@@ -9750,11 +9797,23 @@ function developmentCenter(animate=true){
  if(row)row.scrollIntoView({block:"start",behavior:animate&&!officeSettings.reduceMotion?"smooth":"instant"});
 }
 function settingsPersist(){localStorage.setItem("office_ui_settings",JSON.stringify(officeSettings));document.body.classList.toggle("reduce-motion",officeSettings.reduceMotion);settingsRender();}
-function settingsRender(){const motion=$("settingMotion"),haptics=$("settingHaptics"),soundFx=$("settingSoundFx");if(motion){motion.textContent=officeSettings.reduceMotion?"ВКЛ":"ВЫКЛ";motion.classList.toggle("on",officeSettings.reduceMotion);motion.setAttribute("aria-pressed",String(officeSettings.reduceMotion));}if(haptics){haptics.textContent=officeSettings.haptics?"ВКЛ":"ВЫКЛ";haptics.classList.toggle("on",officeSettings.haptics);haptics.setAttribute("aria-pressed",String(officeSettings.haptics));}if(soundFx){const fxOn=officeSettings.soundFx!==false;soundFx.textContent=fxOn?"ВКЛ":"ВЫКЛ";soundFx.classList.toggle("on",fxOn);soundFx.setAttribute("aria-pressed",String(fxOn));}}
+function renderGraphicsSettings(){
+ const btn=$("settingGraphics"),title=$("settingGraphicsMode"),note=$("settingGraphicsStatus");if(!btn||!title||!note)return;
+ const a=OfficeShaderArt.stats(),available=!!threeRenderer?.capabilities?.isWebGL2&&!a.failed&&!a.cinemaFailed,isUltra=a.mode==="ultra"&&available;
+ const tr=t=>window.OfficeI18n?.text(t)??t;
+ title.textContent=tr(isUltra?"Графика Ultra":"Обычная графика");
+ btn.textContent=tr(isUltra?"ВКЛ":"ВЫКЛ");btn.classList.toggle("on",isUltra);btn.setAttribute("aria-pressed",String(isUltra));btn.disabled=!available;
+ note.textContent=tr(!available?"На этом устройстве включена совместимая графика.":isUltra?"Ultra активна. Можно выключить в любой момент.":"Рекомендуется для телефона. Настройка сохраняется на этом устройстве.");
+}
+function setGraphicsPreference(next){if(!OfficeShaderArt.setMode(next))return false;applyOfficeArtQuality();renderGraphicsSettings();return true;}
+$("settingGraphics")?.addEventListener("click",()=>setGraphicsPreference(OfficeShaderArt.stats().mode==="ultra"?OfficeShaderArt.normalMode():"ultra"));
+window.addEventListener("storage",e=>{if(e.key==="office_shader_quality_v1"&&e.newValue!=="ultra"&&OfficeShaderArt.stats().mode==="ultra")setGraphicsPreference(OfficeShaderArt.normalMode());});
+window.addEventListener("office:language",renderGraphicsSettings);
+function settingsRender(){renderGraphicsSettings();const motion=$("settingMotion"),haptics=$("settingHaptics"),soundFx=$("settingSoundFx");if(motion){motion.textContent=officeSettings.reduceMotion?"ВКЛ":"ВЫКЛ";motion.classList.toggle("on",officeSettings.reduceMotion);motion.setAttribute("aria-pressed",String(officeSettings.reduceMotion));}if(haptics){haptics.textContent=officeSettings.haptics?"ВКЛ":"ВЫКЛ";haptics.classList.toggle("on",officeSettings.haptics);haptics.setAttribute("aria-pressed",String(officeSettings.haptics));}if(soundFx){const fxOn=officeSettings.soundFx!==false;soundFx.textContent=fxOn?"ВКЛ":"ВЫКЛ";soundFx.classList.toggle("on",fxOn);soundFx.setAttribute("aria-pressed",String(fxOn));}}
 $("settingMotion").addEventListener("click",()=>{officeSettings.reduceMotion=!officeSettings.reduceMotion;settingsPersist();});
 $("settingHaptics").addEventListener("click",()=>{officeSettings.haptics=!officeSettings.haptics;settingsPersist();haptic();});
 $("settingSoundFx")?.addEventListener("click",()=>{officeSettings.soundFx=officeSettings.soundFx===false;settingsPersist();if(officeSettings.soundFx)officeAudio?.play("ui");});
-$("settingsReset").addEventListener("click",()=>{officeSettings={reduceMotion:false,haptics:true,soundFx:true};settingsPersist();toast("Настройки интерфейса сброшены");});
+$("settingsReset").addEventListener("click",()=>{officeSettings={reduceMotion:false,haptics:true,soundFx:true};setGraphicsPreference(OfficeShaderArt.normalMode());settingsPersist();toast("Настройки интерфейса сброшены");});
 async function restartAtlasCompanyFromSettings(){
  if(atlasBusy||officeWalletNeedsReload||!cloudReady||!officeConfirm("НАЧАТЬ ИГРУ ЗАНОВО? Казино, офис и прогресс будут удалены."))return;
  let reply=null;

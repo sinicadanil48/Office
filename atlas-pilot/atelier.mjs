@@ -1,3 +1,4 @@
+import "../office-shader-art.js?v=4";
 // One coloured buffer per rigid assembly. Bake key and fill into vertex colours:
 // no material switch per bulb, brass rail, card or bottle.
 export const brass=0xe5a655,light=0xffdf94,bone=0xffeed2,coal=0x191323,ink=0x0d1723,
@@ -26,6 +27,16 @@ export function batch(T,themeable=false){
   g.dispose();
  }
  const box=(x,y,z,w,h,d,c,angle=0,tilt=0)=>add(new T.BoxGeometry(w,h,d).rotateX(tilt),x,y,z,c,angle);
+ const bevel=(x,y,z,w,h,d,r,c,angle=0)=>{
+  r=Math.max(.001,Math.min(r,w*.22,d*.22));if(r<.012)return box(x,y,z,w,h,d,c,angle);const rise=Math.min(r,h*.23);
+  const outline=(inset,Y)=>{const a=w/2-inset,b=d/2-inset,q=Math.max(.001,r-inset*.40);
+   return [[-a+q,-b],[-a,-b+q],[-a,b-q],[-a+q,b],[a-q,b],[a,b-q],[a,-b+q],[a-q,-b]].map(([u,v])=>[u,Y,v]);};
+  const rings=[outline(0,-h/2),outline(0,h/2-rise*.58),outline(rise*.48,h/2)],verts=[];
+  const tri=(a,b,c)=>verts.push(...a,...b,...c);
+  for(let j=0;j<2;j++)for(let i=0;i<8;i++){const k=(i+1)%8;tri(rings[j][i],rings[j][k],rings[j+1][k]);tri(rings[j][i],rings[j+1][k],rings[j+1][i]);}
+  for(let i=0;i<8;i++){const k=(i+1)%8;tri([0,-h/2,0],rings[0][k],rings[0][i]);tri([0,h/2,0],rings[2][i],rings[2][k]);}
+  const g=new T.BufferGeometry();g.setAttribute("position",new T.Float32BufferAttribute(verts,3));g.computeVertexNormals();add(g,x,y,z,c,angle);
+ };
  const drum=(x,y,z,r,h,c,top=r,sides=12)=>add(new T.CylinderGeometry(top,r,h,sides),x,y,z,c);
  const oval=(x,y,z,w,h,d,c)=>add(new T.SphereGeometry(1,9,6).scale(w,h,d),x,y,z,c);
  const face=(x,y,z,w,h,c)=>add(new T.PlaneGeometry(w,h),x,y,z,c);
@@ -46,7 +57,7 @@ export function batch(T,themeable=false){
   g.setAttribute("color",new T.Float32BufferAttribute(colors,3));
   g.setIndex(indices);
   g.computeBoundingSphere();
-  const mesh=new T.Mesh(g,new T.MeshBasicMaterial({vertexColors:true}));
+  const mesh=new T.Mesh(g,globalThis.OfficeShaderArt.decorate(new T.MeshBasicMaterial({vertexColors:true}),"baked"));
   mesh.name=name;
   if(themeable)mesh.userData.setPalette=palette=>{
    const attr=g.attributes.color;const cache=new Map();
@@ -57,7 +68,7 @@ export function batch(T,themeable=false){
   };
   return mesh;
  }
- return {box,beam,drum,oval,face,arc,make,add};
+ return {box,bevel,beam,drum,oval,face,arc,make,add};
 }
 export function plaque(T,parent,text,x,y,z,w,h){
  const canvas=document.createElement("canvas");canvas.width=512;canvas.height=112;
@@ -82,11 +93,12 @@ export function fixtureSeats(type){
  return [];
 }
 function chair(p,x,z){
- p.drum(x,.055,z,.189,.10,ink,.19,10);
+ p.drum(x,.055,z,.189,.10,ink,.19,18);
  p.drum(x,.187,z,.054,.252,brass,.057,8);
  p.drum(x,.312,z,.19,.065,brass,.201);
  p.drum(x,stoolTop-.048,z,.217,.096,wine,.19);
- p.box(x,.541,z+.164,.35,.299,.094,wine,0,.13);
+ p.bevel(x,.541,z+.164,.35,.299,.094,.037,0x743c4d);
+ p.bevel(x,.561,z+.112,.285,.236,.043,.013,0xb17b65);
  p.box(x,.681,z+.18,.32,.039,.102,brass);
 }
 function slotMechanics(T){
@@ -197,19 +209,20 @@ function pokerProps(T){
  return {root,frame};
 }
 export function furniture(T,o){
- const p=batch(T),{box:B,drum:D,beam:L,face:F,arc:A}=p;
+ const p=batch(T),{box:B,bevel:V,drum:D,beam:L,face:F,arc:A}=p;
  let wheel,machine,table;
  function chips(x,y,z,shade){
   for(let i=0;i<4;i++)D(x,y+i*.026,z,.063,.025,i===2?bone:shade,.063,8);
  }
  if(o.type==="slot"){
   const glow=o.id%2?0xff6781:aqua;
-  B(0,.1,-.18,.86,.174,1.01,ink);
-  B(0,.44,-.256,.738,.62,.804,wood);
-  B(0,.86,-.236,.83,.218,.911,coal);
-  B(0,1.336,-.38,.859,.895,.604,ink);
-  B(0,1.905,-.38,.709,.255,.53,brass);
-  B(0,1.964,-.38,.526,.319,.491,wood);
+  V(0,.1,-.18,.86,.174,1.01,.066,ink);
+  V(0,.44,-.256,.738,.62,.804,.048,0x31494a);
+  V(0,.86,-.236,.83,.218,.911,.042,coal);
+  V(0,1.336,-.38,.859,.895,.604,.060,ink);
+  V(0,1.40,-.079,.77,.792,.054,.018,0x43635d);
+  V(0,1.905,-.38,.709,.255,.53,.051,brass);
+  V(0,1.964,-.38,.526,.319,.491,.042,0x394550);
   B(0,2.129,-.38,.393,.065,.401,light);
   for(const s of [-1,1]){
    B(s*.395,1.394,-.053,.06,.871,.073,glow);
@@ -230,6 +243,8 @@ export function furniture(T,o){
   for(const x of [-.274,-.155,-.036])D(x,.912,.266,.048,.055,aqua);
   D(.222,.923,.267,.107,.065,rose);
   F(0,.416,.168,.427,.098,ink);F(0,.467,.173,.46,.028,light);
+  for(let i=0;i<5;i++)B(0,.24+i*.044,.158,.44,.013,.028,0x637b72);
+  V(0,.713,.187,.53,.092,.057,.015,0x293d44);B(0,.714,.22,.46,.028,.018,glow);
   chair(p,0,.687);machine=slotMechanics(T);
  }else if(o.type==="bar"){
   B(0,.136,-.193,3.492,.261,.797,coal);
@@ -251,10 +266,12 @@ export function furniture(T,o){
   for(const x of [-1.891,1.891])B(x,1.119,-.714,.113,2.272,.28,brass);
   B(0,2.212,-.768,3.977,.172,.436,wood);
   B(0,2.302,-.751,3.906,.037,.415,light);
-  B(0,.477,.567,3.84,.944,.613,wood);
+  V(0,.477,.567,3.84,.944,.613,.075,0x34534e);
   B(0,.912,.561,3.912,.106,.773,brass);
-  B(0,1.001,.567,3.953,.089,.781,0x344450);
-  for(let j=-8;j<=8;j++)B(j*.219,.525,.886,.045,.692,.033,j%4?0xc38046:light);
+  V(0,1.001,.567,3.953,.089,.781,.020,0x1d3d45);
+  V(0,.97,.567,3.91,.039,.77,.009,0xc0a37a);
+  for(let j=-8;j<=8;j++)B(j*.219,.525,.886,.064,.692,.034,j%4?0x997851:light);
+  for(const x of [-1.34,0,1.34]){V(x,.51,.905,1.06,.57,.047,.012,0x23413e);for(let n=-2;n<=2;n++)B(x+n*.17,.51,.941,.035,.43,.018,brass);}
   B(0,.123,.918,3.835,.051,.055,brass);
   for(const x of [-1.483,-1.19,1.283,1.567]){
    D(x,1.157,.53,.043,.215,light,.022,7);
@@ -263,13 +280,13 @@ export function furniture(T,o){
  }else if(o.type==="desk"){
   // Concierge podium with a brass fan, a green ledger and a service bell.
   B(0,.09,0,1.88,.16,.83,brass);
-  B(0,.573,0,1.79,.91,.735,wood);
+  V(0,.573,0,1.79,.91,.735,.070,0x364b48);
   B(0,.561,.378,1.516,.787,.024,jade);
   for(const side of [-1,1])for(let i=0;i<3;i++)
    B(side*(.672+i*.084),.55,.389,.036,.85,.041,brass);
   for(let j=-3;j<=3;j++)L([0,.204,.414],[j*.176,.865-Math.abs(j)*.081,.414],.024,light);
   B(0,1.032,0,1.956,.085,.936,brass);
-  B(0,1.12,0,1.93,.111,.917,ink);
+  V(0,1.12,0,1.93,.111,.917,.028,0x263e43);
   B(-.351,1.206,-.056,.59,.061,.48,jade,.15);
   B(-.358,1.245,-.06,.525,.02,.414,bone,.15);
   D(.49,1.219,.022,.155,.067,brass);
@@ -279,8 +296,8 @@ export function furniture(T,o){
   B(0,.155,0,1.815,.19,.736,wood);B(0,.248,0,1.862,.044,.764,brass);
   B(0,.644,-.318,1.83,.818,.22,wine,0,-.13);
   for(const s of [-1,1]){
-   B(s*.396,sofaTop-.082,.058,.766,.164,.675,0xbb3c5b);
-   B(s*.859,.51,0,.212,.571,.813,wine);B(s*.859,.771,0,.228,.049,.833,brass);
+   V(s*.396,sofaTop-.082,.058,.766,.164,.675,.037,0x9d5960);
+   V(s*.859,.51,0,.212,.571,.813,.047,wine);B(s*.859,.771,0,.228,.049,.833,brass);
    B(s*.551,.594,-.094,.303,.32,.211,s>0?light:jade,s*.32);
   }
   for(let j=-3;j<=3;j++)B(j*.235,.995,-.252,.034,.104,.027,brass);
@@ -289,8 +306,8 @@ export function furniture(T,o){
   // central card strip and dealer's tray in the same Art Deco palette.
   for(const y of [-1,1]){D(y*1.18,.08,-.14,.32,.15,brass,.27);D(y*1.18,.43,-.14,.205,.59,wood,.25);}
   for(const [y,h,r,d,c] of [[.704,.23,1.91,.775,wood],[.843,.067,1.94,.793,brass],[.895,.064,1.824,.732,0x106d5c]]){
-   const outline=new T.Shape();outline.absellipse(0,0,r,d,0,tau,false);
-   p.add(new T.ExtrudeGeometry(outline,{depth:h,bevelEnabled:false,curveSegments:26}).rotateX(-Math.PI/2),0,y-h/2,-.25,c);
+   const outline=new T.Shape();outline.absellipse(0,0,r-.012,d-.012,0,tau,false);
+   p.add(new T.ExtrudeGeometry(outline,{depth:h-.024,bevelEnabled:true,bevelThickness:.012,bevelSize:.012,bevelSegments:1,curveSegments:26}).rotateX(-Math.PI/2),0,y-h/2+.012,-.25,c);
   }
   for(const side of [-1,0,1]){chair(p,side*1.25,.70);A(side*1.25,.933,.16,.173,.027,light,0,tau,false,18);chips(side*1.25+.245,.956,.1,side===0?brass:side<0?rose:aqua);}
   B(0,.933,-.267,1.265,.016,.32,0x124b44);
@@ -308,9 +325,10 @@ export function furniture(T,o){
   chair(p,0,.72);
   if(roulette){
    for(const [y,w,h,d,c] of [[.702,2.91,.216,1.31,wood],[.828,2.94,.049,1.32,brass],[.876,2.814,.051,1.229,jade]])
-    B(0,y,-.195,w,h,d,c);
+    V(0,y,-.195,w,h,d,.025,c);
    D(-.739,.95,-.187,.609,.161,wood,.635,28);
-   D(-.739,1.054,-.187,.621,.052,brass,.606,28);
+   D(-.739,1.054,-.187,.621,.052,brass,.606,32);
+   for(let i=0;i<12;i++){const a=i*tau/12;p.beam([-.739+.602*Math.cos(a),1.061,-.187+.602*Math.sin(a)],[-.739+.648*Math.cos(a),1.027,-.187+.648*Math.sin(a)],.023,0xd8bc85);}
    const r=batch(T);
    r.drum(0,0,0,.547,.024,ink,.536,32);
    for(let i=0;i<37;i++)r.arc(0,.021,0,.526,.236,i===0?aqua:i%2?rose:coal,i*tau/37,tau/37-.013,false,2);

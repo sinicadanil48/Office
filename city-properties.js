@@ -224,12 +224,14 @@
     }
 
     function cafeModel({ tier, panel, face, sign }) {
-        const wood = 0x713929, cream = 0xffe6ae, brick = 0xc65332, pine = 0x163f39;
+        const wood = 0x85634a, cream = 0xefe3cb, brick = 0x678276, pine = 0x2d5048;
         tier(6.6, .12, 2.24, 0, .22, 1.8, 0xb98058);
-        tier(5.96, 2, 3.65, 0, .22, -.82, 0xc67b4c);
+        tier(5.96, 2, 3.65, 0, .22, -.82, 0xc9ae8a);
         tier(6.06, .28, 3.74, 0, .22, -.82, wood);
         for (const side of [-1, 1]) {
             panel(2.04, 1.39, side*1.72, .51, 1.02, 0x21342f, GLASS);
+            for(const q of [-.67,0,.67])panel(.06,1.43,side*1.72+q,.49,1.070,wood);
+            panel(2.12,.06,side*1.72,1.18,1.073,wood);
             const x = side*2.99, a = side*1.39;
             face([[x,.54,-.8+a],[x,.54,-.8-a],[x,1.93,-.8-a],[x,1.93,-.8+a]], pine, GLASS);
             // Bistro tables, chairs and low hedges on the terrace.
@@ -251,13 +253,13 @@
             panel(.46, .18, i*.46, 1.57, 1.89, tint);
         }
         tier(6.38, .14, 4.02, 0, 2.16, -.82, wood);
-        tier(6.32, .85, 3.96, 0, 2.30, -.82, 0xb44d30, 0, 1.38);
+        tier(6.32, .85, 3.96, 0, 2.30, -.82, 0x766b5a, 0, 1.38);
         // Terracotta hip roof, standing seams and chimney.
         for (const side of [-1, 1]) {
             for (let i = -4; i <= 4; i++) {
                 const x = i*.38;
                 const z = -.82 + side*1.98;
-                panel(side*.045, .85, x, 2.314, z, 0xe37c47, DARK, side*1.38);
+                panel(side*.045, .85, x, 2.314, z, 0xa39a81, DARK, side*1.38);
             }
         }
         tier(3.64, .12, 1.26, 0, 3.15, -.82, 0x8c3925);
@@ -268,7 +270,7 @@
     }
 
     function hotelModel({ tier, panel, face, sign }) {
-        const stone = 0xffdcac, slate = 0x203445, glass = 0x153847, brass = 0xb98245;
+        const stone = 0xe9d8bd, slate = 0x324b50, glass = 0x264955, brass = 0xc6a06b;
         // Recessed lobby, carpet and porte-cochere.
         tier(7.46, 1.77, 5.57, 0, .22, -.39, slate, .52);
         panel(6.32, 1.54, 0, .26, 2.41, 0x28272a, GLASS);
@@ -288,12 +290,14 @@
             const y = 2.24 + floor*1.26;
             const strip = floor%2 ? DETAIL : GLASS;
             panel(5.96, .96, 0, y+.05, 2.01, glass, strip);
+            panel(.07,.97,0,y+.045,2.055,brass);
             panel(-5.96, .96, 0, y+.05, -2.88, glass, strip);
             for (const side of [-1, 1]) {
                 const x = side*3.04, a = -.43+side*2.39, b = -.43-side*2.39;
                 face([[x,y+.05,a],[x,y+.05,b],[x,y+1.01,b],[x,y+1.01,a]], glass, strip);
             }
             tier(6.43, .23, 5.27, 0, y+1.03, -.43, stone);
+
         }
         // Tall brass fins flank the projecting center bay.
         tier(1.34, 6.55, .50, 0, 2.24, 2.13, slate);
@@ -321,7 +325,7 @@
     }
 
     function casinoModel({ tier, panel, face, sign }) {
-        const wine = 0x69223b, plum = 0x331e36, gold = 0xe9a144, pink = 0xa62236;
+        const wine = 0x31534e, plum = 0x172b33, gold = 0xd5ad75, pink = 0x8c4c56;
         tier(8.67, .37, 6.89, 0, .22, -.35, plum, .96);
         tier(8.32, 2.39, 6.53, 0, .59, -.35, wine, .88);
         tier(8.54, .12, 6.75, 0, 2.98, -.35, pink, .91, 0, NEON);
@@ -332,6 +336,7 @@
             const x = side*4.18, a = -.35+side*2.29, b = -.35-side*2.29;
             face([[x,.69,a],[x,.69,b],[x,2.88,b],[x,2.88,a]], plum, DETAIL);
             panel(1.38, 2, side*2.48, .77, 2.93, plum, DETAIL);
+            for(const q of [-.47,.47]){panel(.045,1.80,side*2.48+q,.87,2.966,gold);panel(.028,1.45,side*2.48+q+.082,1.02,3.012,0x557c78,DETAIL);}
             tier(.38, 2.93, .41, side*3.23, .59, 2.85, gold);
             panel(.14, 2.49, side*3.23, .8, 3.07, pink, NEON);
         }
@@ -341,6 +346,7 @@
         panel(3, 1.55, 0, .59, 2.94, plum, GLASS);
         tier(4.09, .2, 1.55, 0, 2.14, 3.20, gold, .29, 0, GOLD);
         tier(4.19, .13, 1.58, 0, 2.34, 3.20, wine, .31);
+
         for (const x of [-.75, 0, .75]) {
             face([[x,2.48,3.83], [x+.24,2.48,3.43], [x,2.48,3.03], [x-.24,2.48,3.43]], gold, GOLD);
         }

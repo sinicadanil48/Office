@@ -3,14 +3,14 @@ import {hospitalityClient} from "./client.mjs";
 import {intentFor,viewActions} from "./ui-intents.mjs";
 import {reconcileHall} from "./ui-reconcile.mjs";
 import {serviceAdvice} from "./advisor.mjs?v=44";
-import {hallThemes,hallThemeStatus,changeHallTheme} from "./hall-themes.mjs?v=43";
+import {hallThemes,hallThemeStatus,changeHallTheme} from "./hall-themes.mjs?v=art4";
 import {staffPerformance} from "./staff-performance.mjs?v=43";
 import {objectPerformance} from "./object-performance.mjs?v=43";
 import {diagnosticView} from "./diagnostics.mjs?v=43";
 import {contractCatalog,contractView,takeContract,cancelContract,claimContract} from "./contracts.mjs?v=43";
 import * as E from './engine.mjs?v=44'
 import {sharedState,validSharedAtlas,atlasSnapshot,atlasCommit,ensureLedger,sharedFinance,creditSharedPassive} from './shared-wallet.mjs?v=43'
-import {view,card,disposePreview} from './view.mjs?v=interiors2'
+import {view,card,disposePreview} from './view.mjs?v=art-overhaul4'
 import {guideMarkup} from './guide.mjs?v=economy3'
 const $=s=>document.getElementById(s),host=$('towerOverviewUI'),sheet=$('sheet'),launcher=$('cityPropertiesOpen'),P=OfficeCityProperties
 const restore=location.hash==='#inside'

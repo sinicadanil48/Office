@@ -1,10 +1,11 @@
+import "../office-shader-art.js?v=4";
 import * as T from './three.module.js'
 // Orthographic Z-buffer fallback for browsers without accelerated graphics.
 // Uses identical Three geometry, rigs, face colours, signs, camera and picking.
 export function makeRenderer(canvas=document.createElement('canvas')){
  const opts={alpha:true,antialias:true,powerPreference:'low-power'}
  const context=canvas.getContext('webgl2',opts)||canvas.getContext('webgl',opts)
- if(context)return new T.WebGLRenderer({canvas,context,...opts})
+ if(context){const renderer=new T.WebGLRenderer({canvas,context,...opts});globalThis.OfficeShaderArt.guard(renderer,undefined,T);return renderer}
  const ctx=canvas.getContext('2d'),textures=new WeakMap(),colors=new WeakMap()
  let w,h,frame,pixels,depth,ratio=1,projections=new WeakMap(),dead=false
  const vp=new T.Matrix4(),transform=new T.Matrix4()
