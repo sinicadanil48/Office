@@ -8,6 +8,21 @@ const light = load("light","OfficeLight");
 for (let floor=0; floor<=5; floor++) {
   assert.ok(light.atmosphere(floor,false).keyI > light.atmosphere(floor,true).keyI);
 }
+// The garage's complete 10x10 slab must stay in front of the fog,
+// including isometric camera distance, floor corners, and pan allowance.
+for(const evening of [false,true]){
+  const garage=light.atmosphere(0,evening);
+  const maxGarageDepth=Math.sqrt(3)*15*1.75+Math.sqrt(2)*5+8;
+  assert.ok(garage.near>maxGarageDepth);
+  assert.ok(garage.far>garage.near);
+  assert.equal(garage.keyI,evening?1.10:1.40);
+  for(let floor=1;floor<=5;floor++){
+    const upper=light.atmosphere(floor,evening);
+    assert.equal(upper.near,40);assert.equal(upper.far,85);
+    assert.equal(upper.keyI,(evening?1.12:1.58)+floor*.035);
+  }
+}
+assert.match(fs.readFileSync("index.html","utf8"),/office-scene-light\.js\?v=20261223-garage-light1/);
 const shader = { uniforms:{}, vertexShader:"#include <uv_vertex>" };
 light.windowUV(7)(shader);
 assert.equal(shader.uniforms.officeSpan.value,7);
