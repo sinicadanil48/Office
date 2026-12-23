@@ -151,12 +151,12 @@ body.office-main-floor-active:not(.tower-overview-active) #app{background:transp
 <script src="./office-scene-hud.js?v=6-ranking"></script>
 <script src="./office-scene-planning.js?v=relations-5"></script>
 <script src="./office-scene-life.js?v=4"></script>
-<script src="./office-shader-art.js?v=ultra8-v9-motion1"></script>
+<script src="./office-shader-art.js?v=ultra8-v9-motion2"></script>
 <script src="./office-scene-interior.js?v=art4"></script>
 <script src="./office-scene-garage.js?v=20261219-qa"></script>
 <script src="./office-scene-light.js?v=20261223-garage-light1"></script>
 <script src="./city-life.js?v=20261218-gardens-v2-culling"></script>
-<script src="./city-light.js?v=ultra8-v9-motion1"></script>
+<script src="./city-light.js?v=ultra8-v9-motion2"></script>
 <script src="./city-blocks.js?v=20261218-gardens-v3-rigs"></script>
 <script src="./city-camera.js?v=20261220-neighborhoods-frame-cache"></script>
 <script src="./city-properties.js?v=art4"></script>
@@ -625,7 +625,7 @@ html body.office-guest-readonly:has(#buildingFloorSwitcher.expanded) #viewBanner
 <link rel="stylesheet" href="./hospitality-release-notice.css?v=2">
 <script src="./hospitality-release-notice.js?v=2"></script>
 <link rel="stylesheet" href="./office-update-history.css?v=official-channels-20261223">
-<script src="./office-update-history.js?v=ultra8-v9-motion1"></script>
+<script src="./office-update-history.js?v=ultra8-v9-motion2"></script>
 <style>.leaderboard-scoreblock{display:grid;justify-items:end;gap:4px;min-width:0}.rank-online{display:inline-flex;align-items:center;gap:4px;border-radius:20px;padding:2px 6px;font-size:9px;font-weight:700;white-space:nowrap;color:#a8b7c8;background:#61708025}.rank-online i{width:6px;height:6px;border-radius:50%;background:#7d8996}.rank-online.on{color:#8cebb4;background:#267d4a36;border:1px solid #5fe0a242}.rank-online.on i{background:#62e8a4;box-shadow:0 0 5px #69e5b3}.rank-online.off{border:1px solid #8293a230}</style><style>#officeStartupStatus{position:fixed;inset:auto 16px 38%;z-index:2147483647;margin:auto;max-width:330px;padding:14px 18px;border:1px solid #6d849e;border-radius:12px;background:#15273b;color:#eff8ff;text-align:center;font-size:14px;font-weight:700;box-shadow:0 10px 40px #0007;pointer-events:none}</style>
 </head>
 <body><div id="boardStartupCover" role="status" hidden>Загружаем офис…</div><script>window.OfficeBoard?.firstPaint?.();</script><button id="officeTools" type="button" aria-controls="officeQuickActions" aria-expanded="false" aria-label="Быстрые действия"></button>
@@ -1680,7 +1680,7 @@ function cloudPayload(){return {id:playerId,username:player,balance:Math.floor(s
 let cloudSaveQueue=Promise.resolve();
 let officeWalletFenceReason="",officeWalletNeedsReload=false,devCreditBusy=false,atlasProtocol=false,atlasAccess=false,atlasOffer=false,atlasPassiveEnabled=false,atlasState=null,atlasBasis=null,ownerStationModule=null,ownerServiceIncome={total:0,estimated:false};
 let propertyFeatureEnabled=isDevTelegramUser,propertyFeatureAtlas=false;
- if(isDevTelegramUser)import("./atlas/passive-income.mjs?v=ultra8-v9-motion1").then(m=>{ownerStationModule=m}).catch(()=>{});
+ if(isDevTelegramUser)import("./atlas/passive-income.mjs?v=ultra8-v9-motion2").then(m=>{ownerStationModule=m}).catch(()=>{});
 function rememberAtlasBasis(epoch,value){
  const balance=Number(value);
  atlasBasis=Number.isSafeInteger(epoch)&&value!=null&&Number.isSafeInteger(balance)&&balance>=0?{epoch,balance}:null;
@@ -7789,7 +7789,7 @@ function applyOfficeArtQuality(){
  else setThreeAtmosphere(currentFloorTier(),currentGridSize(),false);
  requestThreeRender();
 }
-window.addEventListener("office:v9-budget",()=>{if(!threeContextLost&&(towerOverviewActive||activeFloorId>0))requestAnimationFrame(()=>{if(threeContextLost)return;threeRenderer.setPixelRatio(towerOverviewActive?cityPixelRatio():officeThreePixelRatio());cityFrameDirty=true;requestThreeRender();});});
+window.addEventListener("office:v9-budget",()=>{if(!threeContextLost&&(towerOverviewActive||floorPageActive))requestAnimationFrame(()=>{if(threeContextLost)return;threeRenderer.setPixelRatio(towerOverviewActive?cityPixelRatio():officeThreePixelRatio());cityFrameDirty=true;requestThreeRender();});});
 OfficeShaderArt.guard(threeRenderer,()=>{applyOfficeArtQuality();renderGraphicsSettings();},THREE);
 window.addEventListener("office:shader-quality",event=>{if(!OfficeShaderArt.isPublicV8?.()&&OfficeShaderArt.setMode(event.detail))applyOfficeArtQuality();});
 function rebuildPhysicalFloorStack(){
@@ -7874,7 +7874,7 @@ function armAtlasIncome(){
 async function pulseAtlasIncome(){
  if(!atlasIncomeEligible()){resetAtlasIncomeSession();return;}
  if(atlasBusy||atlasIncomeTask)return;
- const module=atlasIncomeModule??=import("./atlas/passive-income.mjs?v=ultra8-v9-motion1");
+ const module=atlasIncomeModule??=import("./atlas/passive-income.mjs?v=ultra8-v9-motion2");
  let stations;try{stations=await module;}catch{if(atlasIncomeModule===module)atlasIncomeModule=null;return;}
  if(propertyFeatureEnabled)ownerStationModule=stations;
  if(!atlasIncomeEligible()||atlasBusy||atlasIncomeTask||!stations.stationIncome(atlasState.hall).rate)return;
@@ -8101,7 +8101,7 @@ const officeAtlas=(()=>{
    requestAnimationFrame(()=>requestAnimationFrame(()=>{
     if(!valid())return;
     if(!ready()||!atlasAccountReady()){close();return;}
-    current.src=pilot?"./atlas-pilot/index.html?v=ultra8-v9-motion1":"./atlas/index.html?v=ultra8-v9-motion1";dialog.append(current);
+    current.src=pilot?"./atlas-pilot/index.html?v=ultra8-v9-motion2":"./atlas/index.html?v=ultra8-v9-motion2";dialog.append(current);
     loadTimer=setTimeout(fail,25000);
    }));
    return true;
@@ -8138,7 +8138,7 @@ const officeHospitality=(()=>{
   if(!force&&accessCheckedAt&&Date.now()-accessCheckedAt<60000)return Promise.resolve(propertyFeatureEnabled);
   const task=(async()=>{try{const r=await request("pilot-status");if(r&&typeof r.enabled==="boolean"){
    propertyFeatureEnabled=r.enabled===true&&r.portfolioEnabled===true;propertyFeatureAtlas=propertyFeatureEnabled&&r.atlasEnabled===true;ownerAtlasPilot=propertyFeatureAtlas;accessCheckedAt=Date.now();accessSuccess++;
-   if(propertyFeatureEnabled&&!ownerStationModule)import("./atlas/passive-income.mjs?v=ultra8-v9-motion1").then(m=>{ownerStationModule=m;updateUI()}).catch(()=>{});
+   if(propertyFeatureEnabled&&!ownerStationModule)import("./atlas/passive-income.mjs?v=ultra8-v9-motion2").then(m=>{ownerStationModule=m;updateUI()}).catch(()=>{});
    if(!propertyFeatureEnabled){ownerServiceIncome={total:0,estimated:false};stopBackground(false)}
    cityPropertyPanel?.refresh();updateCityAtlasEntrance();if(!document.hidden&&propertyFeatureEnabled)setTimeout(()=>void portfolioBeat(),0);
   }}catch{}return propertyFeatureEnabled})();accessTask=task;void task.finally(()=>{if(accessTask===task)accessTask=null});return task;
@@ -8274,7 +8274,7 @@ const officeHospitality=(()=>{
    token="owner-hospitality-"+crypto.randomUUID();const hs={...history.state,ownerHospitalityToken:token,ownerHospitalityClosed:false};
    if(history.state?.ownerHospitalityToken)history.replaceState(hs,"");else history.pushState(hs,"");
    stopThreeRenderLoop();
-   requestAnimationFrame(()=>requestAnimationFrame(()=>{if(!valid())return;f.src="./hospitality-pilot/index.html?place="+k+"&v=ultra8-v9-motion1#inside";d.append(f);loadTimer=setTimeout(()=>{if(valid()&&!helper){loading.classList.add("failed");message.textContent="Не удалось подключиться. Вернись в город и попробуй снова.";d.removeAttribute("aria-busy")}},18000)}));
+   requestAnimationFrame(()=>requestAnimationFrame(()=>{if(!valid())return;f.src="./hospitality-pilot/index.html?place="+k+"&v=ultra8-v9-motion2#inside";d.append(f);loadTimer=setTimeout(()=>{if(valid()&&!helper){loading.classList.add("failed");message.textContent="Не удалось подключиться. Вернись в город и попробуй снова.";d.removeAttribute("aria-busy")}},18000)}));
    return true;
   }catch(err){console.warn("Owner property entry not confirmed",err);if(currentEntry())toast("Не удалось открыть недвижимость");return false}
   finally{if(opening===d)opening=false;if(dialog===d&&!frame)void close();}
@@ -8300,7 +8300,7 @@ function warmAtlasEntry(){
    atlasEntryWarmed=true;
    // Prefetch is advisory and does not instantiate the modules. Essential large
    // assets only; smaller dependency requests start together in the child.
-   for(const asset of ["atlas/index.html?v=ultra8-v9-motion1","atlas/three.module.js","atlas/casino.mjs?v=ultra8-v9-motion1","atlas/casino.css?v=ultra8-feedback1","atlas/atlas-uk.mjs","atlas/company.mjs?v=ultra8-v9-motion1"]){
+   for(const asset of ["atlas/index.html?v=ultra8-v9-motion2","atlas/three.module.js","atlas/casino.mjs?v=ultra8-v9-motion2","atlas/casino.css?v=ultra8-feedback1","atlas/atlas-uk.mjs","atlas/company.mjs?v=ultra8-v9-motion2"]){
     const link=document.createElement("link");link.rel="prefetch";link.href="./"+asset;document.head.append(link);
    }
   };

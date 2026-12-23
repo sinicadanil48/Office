@@ -10,23 +10,24 @@ test('all production render entry points use V9; old cached document and laborat
  const n=setup(),old=setup({v9:false});A.equal(n.a.v9,true);A.equal(n.a.stats().mode,'ultra');A.equal(old.a.v9,false);A.equal(old.a.stats().mode,'ultra');A.equal(n.a.pixelRatio(2),1.56);
  n.a.setMode('balanced',false);A.equal(n.a.isUltra(),false);A.equal(n.storage.get('office_shader_quality_v1'),'economy');A.equal(setup({parent:{OfficeShaderArt:n.a}}).a.isUltra(),false);
  n.a.setMode('ultra',false);A.equal(setup({parent:{OfficeShaderArt:n.a}}).a.isUltra(),true);
- A.match(read('index.html'),/office-shader-art\.js\?v=ultra8-v9-motion1/);A.match(read('index.html'),/office-update-history\.js\?v=ultra8-v9-motion1/);
- for(const dir of ['atlas','atlas-pilot']){const room=read(dir+'/room.mjs');A.match(room,/property-ultra\.mjs\?v=ultra8-v9-motion1/);A.match(room,/office:v9-budget",budgetFit/);A.match(room,/if\(budgetFrame\)cancelAnimationFrame\(budgetFrame\)/);A.match(read(dir+'/atelier.mjs'),/office-shader-art\.js\?v=ultra8-v9-motion1/);}
- A.match(read('hospitality-pilot/render.mjs'),/office-shader-art\.js\?v=ultra8-v9-motion1/);
+ A.match(code,/if\(fast\)\{[\s\S]*?return raw\(scene,camera\);/);
+ A.match(read('index.html'),/office-shader-art\.js\?v=ultra8-v9-motion2/);A.match(read('index.html'),/office-update-history\.js\?v=ultra8-v9-motion2/);
+ for(const dir of ['atlas','atlas-pilot']){const room=read(dir+'/room.mjs');A.match(room,/property-ultra\.mjs\?v=ultra8-v9-motion2/);A.match(room,/office:v9-budget",budgetFit/);A.match(room,/if\(budgetFrame\)cancelAnimationFrame\(budgetFrame\)/);A.match(read(dir+'/atelier.mjs'),/office-shader-art\.js\?v=ultra8-v9-motion2/);}
+ A.match(read('hospitality-pilot/render.mjs'),/office-shader-art\.js\?v=ultra8-v9-motion2/);
 });
 test('V9 forward animation stays at the 30fps target without input, including GPU pressure',()=>{
  const n=setup(),state={previousFrame:1},target=1000/30;
- A.equal(n.a.frameInterval(16),target);
- n.advance(80,14,state);A.equal(n.a.pixelRatio(3),1.42);A.equal(n.a.frameInterval(16),target);
- n.advance(80,14,state);A.equal(n.a.pixelRatio(3),1.28);A.equal(n.events(),2);
- n.advance(4300,1,state);A.equal(n.a.v9Stats().busy,false);A.equal(n.a.frameInterval(16),target);
- n.advance(33,180,state);A.equal(n.a.pixelRatio(3),1.42);A.equal(n.a.frameInterval(16),target);
- n.advance(33,180,state);A.equal(n.a.pixelRatio(3),1.56);A.equal(n.events(),4);
+ A.equal(n.a.frameInterval(16),target);A.equal(n.a.v9Stats().fastPath,false);
+ n.advance(80,10,state);A.equal(n.a.pixelRatio(3),1.36);A.equal(n.a.frameInterval(16),target);
+ n.advance(80,10,state);A.equal(n.a.pixelRatio(3),1.14);A.equal(n.events(),2);
+ n.advance(6000,1,state);A.equal(n.a.v9Stats().busy,false);A.equal(n.a.frameInterval(16),target);
+ n.advance(33,360,state);A.equal(n.a.pixelRatio(3),1.36);A.equal(n.a.frameInterval(16),target);A.equal(n.a.v9Stats().fastPath,true);
+ n.advance(33,720,state);A.equal(n.a.pixelRatio(3),1.36);A.equal(n.events(),3);
 });
 test('idle animated scenes still adapt to sustained frame delays; desktop keeps native base',()=>{
- const n=setup(),state={previousFrame:1};n.advance(5000,1,state);
- n.advance(51,14,state);A.equal(n.a.v9Stats().busy,false);A.equal(n.a.pixelRatio(3),1.42);A.equal(n.a.frameInterval(16),1000/30);
- n.advance(300,25,state);A.equal(n.a.pixelRatio(3),1.42);
+ const n=setup(),state={previousFrame:1};n.advance(6000,1,state);
+ n.advance(51,10,state);A.equal(n.a.v9Stats().busy,false);A.equal(n.a.pixelRatio(3),1.36);A.equal(n.a.frameInterval(16),1000/30);
+ n.advance(300,5,state);A.equal(n.a.pixelRatio(3),1.14);A.equal(n.a.stats().quality,1.55);n.advance(6000,25,state);A.equal(n.a.pixelRatio(3),1.14);
  const desktop=setup({ua:'Macintosh'});A.equal(desktop.a.frameInterval(1000/60),1000/60);
  desktop.advance(5000,1,{previousFrame:1});A.equal(desktop.a.frameInterval(1000/60),1000/60);
 });

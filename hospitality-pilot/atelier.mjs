@@ -1,4 +1,4 @@
-import "../office-shader-art.js?v=ultra8-v9-motion1";
+import "../office-shader-art.js?v=ultra8-v9-motion2";
 // One coloured buffer per rigid assembly. Bake key and fill into vertex colours:
 // no material switch per bulb, brass rail, card or bottle.
 export const brass=0xe5a655,light=0xffdf94,bone=0xffeed2,coal=0x191323,ink=0x0d1723,
