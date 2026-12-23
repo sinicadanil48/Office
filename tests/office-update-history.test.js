@@ -68,7 +68,7 @@ test("primary HUD retains rating, Board and lift; 320/390/430 portrait widths an
   const rects=[[L,L+44],[L+50,L+94],[L+100,L+154],[L+160,L+160+news],[width-R-65,width-R]];
   for(let i=0;i<rects.length;i++){A.ok(rects[i][1]-rects[i][0]>=44);if(i)A.ok(rects[i][0]>=rects[i-1][1]+3);}
  }
- A.match(css,/overflow-x:hidden/);A.match(css,/grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/);A.match(css,/100dvh/);A.match(css,/body.office-main-floor-active:not\(\.tower-overview-active\):not\(\.office-guest-readonly\)/);
+ A.match(css,/update-history-community-links a:last-child\{grid-column:1 \/ -1\}/);A.match(css,/overflow-x:hidden/);A.match(css,/grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/);A.match(css,/100dvh/);A.match(css,/body.office-main-floor-active:not\(\.tower-overview-active\):not\(\.office-guest-readonly\)/);
 });
 
 test("V9 is newest, uses real image and localized release copy in all three languages",()=>{
@@ -82,11 +82,11 @@ test("V9 is newest, uses real image and localized release copy in all three lang
  }
 });
 
-test("All 3 localized channel links and player chat are visible, with Telegram and ordinary browser behavior",()=>{
- const expected=["https://t.me/chatofficegame","https://t.me/chatofficegame_ru","https://t.me/chatofficegame_ua","https://t.me/chatgameoffice"];
+test("Only English and Ukrainian news channels and player chat are visible, with Telegram and ordinary browser behavior",()=>{
+ const expected=["https://t.me/chatofficegame","https://t.me/chatofficegame_ua","https://t.me/chatgameoffice"];
  for(const [language,label] of [["ru","Официальные каналы"],["uk","Офіційні канали"],["en","Official channels"]]){
   const f=fixture({language});A.equal(f.click(),true);A.match(flatten(f.shown),new RegExp(label));
-  const links=f.nodes.filter(n=>n.tagName==="a");A.deepEqual(links.map(n=>n.href),expected);A.doesNotMatch(links.map(n=>n.textContent).join(" "),/[\u{1F1E6}-\u{1F1FF}]/u);
+  const links=f.nodes.filter(n=>n.tagName==="a");A.deepEqual(links.map(n=>n.href),expected);A.ok(!links.some(n=>n.textContent.includes("Русский")));A.doesNotMatch(links.map(n=>n.textContent).join(" "),/[\u{1F1E6}-\u{1F1FF}]/u);
   for(const a of links){A.equal(a.rel,"noopener noreferrer");A.equal(a.target,"_blank");let prevented=false;a.onclick({preventDefault(){prevented=true}});A.equal(prevented,false);}
   const calls=[];f.c.Telegram={WebApp:{openTelegramLink:u=>calls.push(u)}};for(const a of links){let prevented=false;a.onclick({preventDefault(){prevented=true}});A.equal(prevented,true);}A.deepEqual(calls,expected);
  }

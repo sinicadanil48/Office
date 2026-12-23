@@ -18,7 +18,7 @@ function welcomeCaption(lang: keyof typeof COPY) {
   return [
     "🏢 <b>"+t.title+"</b>",
     t.intro,t.actions.join("\n"),t.finish,
-    t.news+"\nEN <a href=\"https://t.me/chatofficegame\">English</a> · RU <a href=\"https://t.me/chatofficegame_ru\">Русский</a> · UA <a href=\"https://t.me/chatofficegame_ua\">Українська</a>",
+    t.news+"\nEN <a href=\"https://t.me/chatofficegame\">English</a> · UA <a href=\"https://t.me/chatofficegame_ua\">Українська</a>",
     t.chat+" — <a href=\"https://t.me/chatgameoffice\">@chatgameoffice</a>"
   ].join("\n\n");
 }
