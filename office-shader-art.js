@@ -31,10 +31,10 @@
   root.addEventListener?.(name,ev=>{if(name!=="pointermove"||ev.buttons)activeUntil=now()+4200;},{passive:true});
  function budget(s,t){
   // Use observed delivery, not blocking GPU readbacks. Ignore background tabs,
-  // idle throttling and shader warm-up. Hysteresis prevents resize oscillation.
+  // long pauses and shader warm-up. Animation remains independent of quality.
   const dt=t-s.previousFrame;s.previousFrame=t;
-  if(!v9||!mobileDevice||!busy()||root.document?.hidden||!dt||dt>750)return;
-  if(dt>(pressure===2?74:pressure===1?63:55)){slow++;stable=0;}else if(dt<(pressure===2?52:pressure===1?46:40)){stable++;slow=Math.max(0,slow-1);}
+  if(!v9||!mobileDevice||root.document?.hidden||!Number.isFinite(dt)||dt<=0||dt>250){slow=stable=0;return;}
+  if(dt>(pressure===2?55:pressure===1?50:45)){slow++;stable=0;}else if(dt<39){stable++;slow=Math.max(0,slow-1);}
   const next=slow>=14?Math.min(2,pressure+1):stable>=180?Math.max(0,pressure-1):pressure;
   if(next!==pressure){
    pressure=next;slow=stable=0;
@@ -257,7 +257,10 @@
  function mobileUltra(){return isUltra()&&mobileDevice;}
  function pixelRatio(base){if(v9&&isUltra())return Math.min(base,mobileDevice?[1.56,1.42,1.28][pressure]:1.75);if(mode==="original"||failed)return base;const d=device();return mode==="ultra"?Math.min(base,d.mobile?(Number(d.cores||8)<=4||Number(d.memory||8)<=4?1.45:1.65):1.8):Math.min(base,mode==="economy"?1.25:d.mobile?1.65:2);}
  function shadowResolution(){if(v9&&isUltra())return mobileDevice?896:1536;return isUltra()&&!mobileDevice?2048:1024;}
- function frameInterval(base){if(v9&&isUltra())return Math.max(base,1000/(busy()?[30,26,22][pressure]:mobileDevice?15:20));return mobileUltra()?Math.max(base,1000/30):base;}
+ // Human input is not a motion detector: NPCs keep walking when nobody
+ // touches the screen. Never throttle the visible animation clock to save GPU
+ // work; adapt render resolution and the auxiliary reflection/shadow passes.
+ function frameInterval(base){if(v9&&isUltra())return mobileDevice?Math.max(base,1000/30):base;return mobileUltra()?Math.max(base,1000/30):base;}
  function lighting(scene,old,dusk){
   const q=failed?0:levels[mode],k=Math.min(q,1.1);if(!k)return old;
   if(v9&&isUltra()){
