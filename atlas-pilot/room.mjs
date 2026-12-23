@@ -1,13 +1,13 @@
 import {reconcileAtlasModels,isSale} from "../property-pending-visuals.mjs?v=ultra8-feedback1";
-import {propertyUltra,atlasLamps,markPropertyCasters} from "../property-ultra.mjs?v=ultra8-v9-motion2";
+import {propertyUltra,atlasLamps,markPropertyCasters} from "../property-ultra.mjs?v=ultra8-v9-mobile-safe1";
 import {hallObservation} from "./hall-observation.mjs?v=54";
-import {staffRoster} from "./staff-view.mjs?v=ultra8-v9-motion2";
-import {bounds,floor} from "./rules.mjs?v=ultra8-v9-motion2";
-import {plaque,furniture,free} from "./atelier.mjs?v=ultra8-v9-motion2";
-import {depth,street,gallery} from "./palace.mjs?v=ultra8-v9-motion2";
-import {describeGuest} from "./guest-view.mjs?v=ultra8-v9-motion2";
-import {populate,createAtlasFigure} from "./company.mjs?v=ultra8-v9-motion2";
-import {technicianPose,technicianRoute} from "./repair-job.mjs?v=ultra8-v9-motion2";
+import {staffRoster} from "./staff-view.mjs?v=ultra8-v9-mobile-safe1";
+import {bounds,floor} from "./rules.mjs?v=ultra8-v9-mobile-safe1";
+import {plaque,furniture,free} from "./atelier.mjs?v=ultra8-v9-mobile-safe1";
+import {depth,street,gallery} from "./palace.mjs?v=ultra8-v9-mobile-safe1";
+import {describeGuest} from "./guest-view.mjs?v=ultra8-v9-mobile-safe1";
+import {populate,createAtlasFigure} from "./company.mjs?v=ultra8-v9-mobile-safe1";
+import {technicianPose,technicianRoute} from "./repair-job.mjs?v=ultra8-v9-mobile-safe1";
 import {atlasRigBatches} from "../atlas/rig-batches.mjs?v=ultra8";
 
 // Bake fixed room geometry once. Keep world updates enabled for moving ancestors

@@ -47,7 +47,10 @@
  function v9Stats(){return {v9,pressure,busy:busy(),shadowUpdates,mirrorUpdates,fastPath:v9&&mobileDevice&&pressure>0&&isUltra()};}
  function shadowChanged(){mirrorEpoch++;shadowUpdates++;}
  const publicV8=root.document?.documentElement?.dataset?.officeGraphics==="ultra8";
- let mode=publicV8?"ultra":automatic(device()),failed=false,evening=false,cinemaFailed=false;
+ // Mobile public builds start on the proven stable ordinary renderer.
+ // Full V9 remains the desktop default and an explicit, verified owner test.
+ // No expensive shader pass or extra shadow casters are started on mobile.
+ let mode=publicV8&&!(v9&&mobileDevice)?"ultra":automatic(device()),failed=false,evening=false,cinemaFailed=false;
  const normalMode=()=>automatic(device());
  if(publicV8){
   // The host chooses only after verified owner authentication, or safe GPU
