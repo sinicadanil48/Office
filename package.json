@@ -14,7 +14,9 @@
     "test:webgl": "node scripts/verify-office-webgl.js",
     "build:ads": "tsc --target es2020 --strict --skipLibCheck --outFile adsService.js adsService.ts",
     "i18n:check": "node scripts/office-locale.cjs check",
-    "i18n:apply": "node scripts/office-locale.cjs merge"
+    "i18n:apply": "node scripts/office-locale.cjs merge",
+    "i18n:en:check": "node scripts/office-en.cjs check",
+    "i18n:en:apply": "node scripts/office-en.cjs apply"
   },
   "dependencies": {
     "express": "^5.3.0"

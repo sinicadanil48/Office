@@ -85,17 +85,24 @@ jobs:
           scripts.forEach((code, index) => new vm.Script(code, { filename: 'index-inline-' + (index + 1) + '.js' }));
           console.log('Parsed ' + scripts.length + ' inline JavaScript blocks');
           NODE
-      - name: Check MP4 intro asset
+      - name: Check localized MP4 intro assets
         run: |
+          node --test tests/office-intro-launch.test.js
           node - <<'NODE'
           const fs = require('node:fs');
           const html = fs.readFileSync('index.html', 'utf8');
-          const asset = 'authenticated_video_fea6c665855713cf82459aa8ce60d467ccb7ce47a531efa1f4e664f8cef87b8d.mp4';
-          if (!html.includes('./' + asset)) throw new Error('The intro video is not referenced by index.html');
-          if (!fs.existsSync(asset) || fs.statSync(asset).size === 0) throw new Error('The intro MP4 asset is missing or empty');
+          for (const locale of ['ru', 'uk', 'en']) {
+            const asset = 'office-intro-' + locale + '.mp4';
+            const video = fs.readFileSync(asset);
+            if (video.length < 100000 || video.toString('ascii', 4, 8) !== 'ftyp') throw new Error('Invalid intro MP4: ' + asset);
+            const moov = video.indexOf(Buffer.from('moov')), mdat = video.indexOf(Buffer.from('mdat'));
+            if (moov < 0 || mdat < 0 || moov > mdat) throw new Error('Intro MP4 must support progressive playback: ' + asset);
+          }
           if (html.includes('IntroCutscene.js')) throw new Error('The retired Three.js intro module is still referenced');
-          console.log('MP4 intro asset exists and is wired into the game');
+          console.log('All three localized MP4 assets exist and are wired into the game');
           NODE
+      - name: Check English localization coverage
+        run: npm run i18n:en:check
       - name: Grid system tests
         run: node tests/grid-system.test.js
       - name: Office furniture surface regression tests

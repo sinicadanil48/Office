@@ -19,7 +19,8 @@ const params=new URLSearchParams(location.search),key='office.hospitality.v1',sh
 const {stationIncome,PASSIVE_INTERVAL_MS}=shared?await import('./atlas/passive-income.mjs?v=54'):{stationIncome:()=>({rate:0}),PASSIVE_INTERVAL_MS:15000}
 let atlasDialog=null,snapshotRaw=null,atlasLeaving=false,sharedAnchor=Date.now(),bodyMarkup=''
 let lang=0,mode=false,id=shared&&params.get('place')==='casino'?'casino':params.get('place')==='hotel'?'hotel':'cafe',s,b,h,panel,v,tab='',detail=-1,placing=null,fitSelected=-1,bookingWindow=20,bookingParty=1,cafeEventPackage=0,paused=false,speed=1,timer,conflict=false,badSave=false
-const tr=(r,u)=>lang?u:r,L=a=>a[lang],money=n=>(n<0?'−':'')+'$'+Math.abs(Math.round(n)).toLocaleString('ru-RU')
+const locale=()=>window.OfficeI18n?.getLanguage?.()??(lang?"uk":"ru");
+const tr=(r,u)=>locale()==="en"?window.OfficeI18n.text(r):lang?u:r,L=a=>tr(a[0],a[1]),money=n=>(n<0?'−':'')+'$'+Math.abs(Math.round(n)).toLocaleString('ru-RU')
 const names={cafe:['Кафе','Кафе'],hotel:['Отель','Готель'],casino:['Казино','Казино']}
 const initialState=()=>shared?sharedState(E.fresh):E.fresh(mode)
 document.body.classList.toggle('shared-city',shared)
@@ -43,7 +44,7 @@ function constructionDebit(action){
 const transport={status:property=>embeddedAuthority.status(property),command:request=>embeddedAuthority.command(request,constructionDebit(request.action))};
 const authority=hospitalityClient(transport);
 let authorityBusy=false,predictionWallet=0,suspended=false,closingHidden=Promise.resolve(),authorityTimer=0,tickTask=null,leaving=false,settleTask=null;
-function load(){lang=embeddedAuthority?Number(embeddedAuthority.language()==='uk'):Number(localStorage.getItem(key+'.ua')==='1');const value=E.fresh(false);value.owned=['cafe','hotel'].map(id=>({id,purchasedAt:1}));return value}
+function load(){lang=Number(locale()==='uk');const value=E.fresh(false);value.owned=['cafe','hotel'].map(id=>({id,purchasedAt:1}));return value}
 function save(){return true}
 function persist(){throw Error('No local authority persistence')}
 function adopt(){
@@ -139,6 +140,7 @@ const row=(label,sub='',right='')=>'<div class="row"><div><b>'+label+'</b><small
 const tools=(...a)=>'<div class="tools">'+a.join('')+'</div>'
 const note=t=>'<p>'+t+'</p>'
 function translate(t){
+ if(locale()==='en')return window.OfficeI18n.text(t);
  if(!lang)return t
  const dict=window.OfficeUk
  return ({'Войти в «Атлас»':'Увійти в «Атлас»','Игровой зал, сервис и смены':'Ігрова зала, сервіс і зміни'}[t]??dict[t])??t.replace('Недвижимость','Нерухомість').replace('В портфеле','У портфелі').replace('Купить','Купити').replace('Не хватает','Бракує')
@@ -147,7 +149,7 @@ const own=k=>s.owned.some(o=>o.id===k)
 function url(){let q=new URLSearchParams({place:id});if(mode)q.set('mode','test');if(shared)q.set('shared','1');return '?'+q}
 function launch(){
  $('cityPropertyPanel')?.remove()
- document.documentElement.lang=lang?'uk':'ru';document.title=shared?tr('Office · Три недвижимости','Office · Три об’єкти нерухомості'):translate('Office · Кафе и отель')
+ document.documentElement.lang=locale();document.title=shared?tr('Office · Три недвижимости','Office · Три об’єкти нерухомості'):translate('Office · Кафе и отель')
  panel=OfficeCityPropertyPanel.create({host,properties:{...P,CATALOG:shared?P.CATALOG:P.CATALOG.slice(0,2)},getPortfolio:()=>s,getBalance:()=>mode?99999999:liveOffice().balance,canAccess:()=>!b&&!atlasDialog,canBuy:()=>false,focus:k=>{
  id=k;v.focus(k);history.replaceState(null,'',url());nav();return true
  },cash:money,canEnter:own,enter,buy:k=>{
@@ -529,7 +531,7 @@ function body(){
   case 'guide':return guideMarkup(b,!!lang,money)
   case 'portfolio':return portfolio()
   case 'test':return (shared?note(tr('Три бизнеса используют один виртуальный бюджет. Доход аппаратов начисляется и в других объектах, пока открыт тестовый город. Основная игра не затрагивается.','Три бізнеси використовують один віртуальний бюджет. Дохід автоматів нараховується й в інших об’єктах, поки відкрито тестове місто. Основна гра не змінюється.')):'')+(mode&&b?tools(button('swap',s.backups?.[id]?tr('Вернуть другой зал','Повернути іншу залу'):tr('Новый зал','Нова зала'),'gold'))+note(tr('Два зала можно менять местами. Покупки, гости и обстановка каждого сохраняются отдельно.','Можна перемикатися між двома залами. Покупки, гості та облаштування кожної зберігаються окремо.')):'')+note((shared?tr('Отдельное локальное сохранение; ускорение доступно здесь для проверки. ','Окреме локальне збереження; прискорення доступне тут для перевірки. '):tr('Два отдельных сохранения на устройстве. Безлимит и ускорение действуют только в тесте. ','Два окремі збереження на пристрої. Безліміт і прискорення діють лише в тесті. '))+(v.software?'CPU':'WebGL')+(b?' · '+v.fps()+' FPS':''))+
-  tools(shared?'':button('mode',mode?tr('Вернуться к балансу','Повернутися до балансу'):tr('Включить безлимит','Увімкнути безліміт'),'gold'),button('lang',lang?'RU':'UA'))+
+  tools(shared?'':button('mode',mode?tr('Вернуться к балансу','Повернутися до балансу'):tr('Включить безлимит','Увімкнути безліміт'),'gold'),button('lang',({ru:'UA',uk:'EN',en:'RU'})[locale()]||'UA'))+
   ((mode||shared)&&b?tools(...[1,5,20].map(n=>button('speed:'+n,'×'+n,speed===n?'gold':'')),button('rush',tr('Наплыв гостей','Наплив гостей')),button('skip',tr('+5 минут','+5 хвилин'))):'')+
   note(tr('Время идёт, пока открыт интерьер. Ведите одним пальцем в любую сторону, двумя меняйте масштаб. Пауза позволяет обставить зал.','Час іде, поки відкритий інтер’єр. Пересувайте залу одним пальцем, двома змінюйте масштаб. Пауза дозволяє облаштувати зал.'))+button('reset',tr('Сбросить этот режим','Скинути цей режим'),'warn')
   case 'reset':return note(shared?tr('Сбросить три тестовых бизнеса и общий бюджет? Другие сохранения не затрагиваются.','Скинути три тестові бізнеси та спільний бюджет? Інші збереження не змінюються.'):tr('Сбросить оба объекта только в текущем режиме?','Скинути обидва об’єкти лише в поточному режимі?'))+button('confirmreset',tr('Сбросить','Скинути'),'warn')
@@ -677,7 +679,9 @@ async function apply(a,i){
  if(['cafe','hotel','casino','city'].includes(a)){closeSheet();a==='city'?overview():panel.open(a);return}
  if(a==='close'){closeSheet();refresh();return}
  if(a==='lang'){
-  lang=1-lang;save();document.documentElement.lang=lang?'uk':'ru';document.title=shared?tr('Office · Три недвижимости','Office · Три об’єкти нерухомості'):translate('Office · Кафе и отель')
+  const next=({ru:'uk',uk:'en',en:'ru'})[locale()]||'ru';
+  try{if(window.parent!==window&&window.parent.OfficeI18n)window.parent.OfficeI18n.setLanguage(next);else window.OfficeI18n?.setLanguage(next);}catch{window.OfficeI18n?.setLanguage(next);}
+  lang=Number(next==='uk');save();document.documentElement.lang=locale();document.title=shared?tr('Office · Три недвижимости','Office · Три об’єкти нерухомості'):translate('Office · Кафе и отель')
   if(b){v.open(b,h?tr('О Т Е Л Ь','Г О Т Е Л Ь'):'К А Ф Е');header();show('test')}else{closeSheet();launch()}
   return
  }

@@ -113,12 +113,12 @@ function extract(root) {
   };
   markup(html, add, (source, tag) => {
     const src = tag.match(/\bsrc\s*=\s*["'](?:\.\/)?([\w.-]+\.js)(?:[?#][^"']*)?["']/i)?.[1];
-    if (src && !/^(?:office-i18n|office-uk|translations?)\.js$/i.test(src)) scripts.add(src);
+    if (src && !/^(?:office-i18n|office-uk|office-en|translations?)\.js$/i.test(src)) scripts.add(src);
     if (source.trim() && !/\btype\s*=\s*["'](?:importmap|application\/json)[ "']/i.test(tag)) javascript(source,add,"index.html <script>");
   });
   // There are also dynamically loaded root gameplay modules, not just script src tags.
   for (const file of fs.readdirSync(root)) {
-    if (/\.js$/i.test(file) && !/^(?:server|office-i18n|office-uk|translations?)\.js$/i.test(file)) scripts.add(file);
+    if (/\.js$/i.test(file) && !/^(?:server|office-i18n|office-uk|office-en|translations?)\.js$/i.test(file)) scripts.add(file);
   }
   for (const file of [...scripts].sort()) javascript(fs.readFileSync(path.join(root,file),"utf8"),add,file);
   return [...values].sort();

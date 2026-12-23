@@ -74,3 +74,23 @@ test("dynamic iOS labels translate even when trailing-whitespace match returns n
  assert.equal(ukrainian(" \u00a0Этаж 01 · 14×14\r\n\t")," \u00a0Поверх 01 · 14×14\r\n\t");
  assert.equal(ukrainian("\tНастройки\u00a0\n"),"\tНалаштування\u00a0\n");
 });
+test("Telegram chooses the first language, manual choice and host language take priority",()=>{
+ const {initialLanguage,normalizeLanguage}=factory(dict,{"Настройки":"Settings"});
+ const view=(code,browser,saved)=>({Telegram:{WebApp:{initDataUnsafe:{user:{language_code:code}}}},navigator:{language:browser},localStorage:{getItem:()=>saved}});
+ for(const [code,expected] of [["uk","uk"],["uk-UA","uk"],["ru-RU","ru"],["en-GB","en"],["de-DE","en"]])assert.equal(initialLanguage(view(code,"ru")),expected);
+ assert.equal(initialLanguage(view(undefined,"uk-UA")), "uk");
+ assert.equal(initialLanguage(view(undefined,"en-US")), "en");
+ assert.equal(initialLanguage(view(undefined,"de-DE")), "en");
+ assert.equal(initialLanguage(view("uk","uk","ru")), "ru");
+ assert.equal(initialLanguage(view("ru","ru","en")), "en");
+ assert.equal(initialLanguage({...view("ru","ru","ru"),parent:{OfficeI18n:{getLanguage:()=>"en"}}}),"en");
+ assert.equal(initialLanguage({...view("ru","ru","ru"),frameElement:{authorityHost:{language:()=>"uk"}}}),"uk");
+ assert.equal(normalizeLanguage("UK_ua"),"uk");
+});
+test("English translates labels and dynamic income amounts, retaining unknown source and player handles",()=>{
+ const tr=factory(dict,{"Настройки":"Settings","Этаж":"Floor","Доход":"Income","Починить ·":"Repair ·"}).english;
+ assert.equal(tr("Настройки"),"Settings");assert.equal(tr("Этаж 01 · 14×14"),"Floor 01 · 14×14");
+ assert.equal(tr("Доход $145/сек"),"Income $145/s");assert.equal(tr("Починить · $150"),"Repair · $150");
+ assert.equal(tr("30 мин"),"30 min");assert.equal(tr("@Настройки"),"@Настройки");
+ assert.equal(tr("Неизвестный текст"),"Неизвестный текст");
+});
