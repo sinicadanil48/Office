@@ -46,6 +46,8 @@ jobs:
           npm exec --yes --package=typescript@5.9.3 -- npm run typecheck
           npm run build
           node tests/office-scene.test.js
+      - name: Full Node regression suite (including property and renderer tests)
+        run: npm test
       - name: Check JavaScript syntax
         run: |
           node --check GridSystem.js
