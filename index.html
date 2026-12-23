@@ -7,7 +7,7 @@
 <script src="./board-pass.js?v=style-uniform-vip"></script>
 <script src="./board-roof.js"></script>
 <meta charset="utf-8">
-<script src="./office-uk.js?v=e2043567e935"></script>
+<script src="./office-uk.js?v=d4a6ef2bccb9"></script>
 <script src="./office-i18n.js?v=3"></script>
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#091321">
@@ -624,7 +624,8 @@ html body.office-guest-readonly:has(#buildingFloorSwitcher.expanded) #viewBanner
 <script src="./hospitality-release-notice.js?v=2"></script>
 <link rel="stylesheet" href="./office-update-history.css?v=1">
 <script src="./office-update-history.js?v=2"></script>
-<style>.leaderboard-scoreblock{display:grid;justify-items:end;gap:4px;min-width:0}.rank-online{display:inline-flex;align-items:center;gap:4px;border-radius:20px;padding:2px 6px;font-size:9px;font-weight:700;white-space:nowrap;color:#a8b7c8;background:#61708025}.rank-online i{width:6px;height:6px;border-radius:50%;background:#7d8996}.rank-online.on{color:#8cebb4;background:#267d4a36;border:1px solid #5fe0a242}.rank-online.on i{background:#62e8a4;box-shadow:0 0 5px #69e5b3}.rank-online.off{border:1px solid #8293a230}</style></head>
+<style>.leaderboard-scoreblock{display:grid;justify-items:end;gap:4px;min-width:0}.rank-online{display:inline-flex;align-items:center;gap:4px;border-radius:20px;padding:2px 6px;font-size:9px;font-weight:700;white-space:nowrap;color:#a8b7c8;background:#61708025}.rank-online i{width:6px;height:6px;border-radius:50%;background:#7d8996}.rank-online.on{color:#8cebb4;background:#267d4a36;border:1px solid #5fe0a242}.rank-online.on i{background:#62e8a4;box-shadow:0 0 5px #69e5b3}.rank-online.off{border:1px solid #8293a230}</style><style>#officeStartupStatus{position:fixed;inset:auto 16px 38%;z-index:2147483647;margin:auto;max-width:330px;padding:14px 18px;border:1px solid #6d849e;border-radius:12px;background:#15273b;color:#eff8ff;text-align:center;font-size:14px;font-weight:700;box-shadow:0 10px 40px #0007;pointer-events:none}</style>
+</head>
 <body><div id="boardStartupCover" role="status" hidden>Загружаем офис…</div><script>window.OfficeBoard?.firstPaint?.();</script><button id="officeTools" type="button" aria-controls="officeQuickActions" aria-expanded="false" aria-label="Быстрые действия"></button>
 <button type="button" id="officeZoom" aria-label="Приблизить сотрудников" aria-pressed="false"></button>
 <button type="button" id="officeRankOpen" aria-label="Рейтинг" aria-controls="page-top" title="Рейтинг"></button>
@@ -1243,6 +1244,56 @@ function snapshotStamp(local){
 }
 let cloudReady=false,cloudError="",saveTimer=null,remotePlayers=[],leaderboardMode="prestige",activeVip=null,lastVipAt=Date.now(),offlineReward=0,offlineGrossReward=0;
 let offlineIncomeReady=false,cityRentCursor=Date.now();
+// Office income and employee career use the same capped absence window on reload
+// and on a same-WebView visibility return. Freeze the save cursor while hidden.
+let officeHiddenSince=null,officeDeferredAbsences=[],officeDeferredOfflineResult=null;
+function pauseOfficeIncome(now=Date.now()){
+ if(offlineIncomeReady&&officeHiddenSince===null)officeHiddenSince=now;
+}
+function settleOfficeOfflineIncome(from,now=Date.now()){
+const offCfg=window.OfficeEconomyConfig?.OFFLINE_CONFIG||{maxMs:28800000,rate:0.25},nowOffline=now,offlineStart=Math.max(from,nowOffline-(boardActive()?28800000:Math.min(14400000,offCfg.maxMs))),elapsed=Math.max(0,(nowOffline-offlineStart)/1000);let offlineOperatingExpense=0,offlineHotelBonus=0,offlineCareerResult=null;if(elapsed>60){const cuts=[offlineStart,nowOffline];for(const asset of state.cityProperties?.owned||[]){const at=asset.purchasedAt;if(at>offlineStart&&at<nowOffline)cuts.push(at);}Object.values(window.OfficeGrowth?.normalize(state.businessBonus?.growthPrograms).done||{}).forEach(at=>{if(at>offlineStart&&at<nowOffline)cuts.push(at);});const ddosEnd=cyberSecurityState.activeDebuffs.ddosUntil||0;if(ddosEnd>offlineStart&&ddosEnd<nowOffline)cuts.push(ddosEnd);Object.values(cyberSecurityState.activeDebuffs.blockedDesks||{}).forEach(until=>{if(until>offlineStart&&until<nowOffline)cuts.push(until);});cuts.sort((a,b)=>a-b);for(let n=0;n<cuts.length-1;n++){const a=cuts[n],b=cuts[n+1];if(b>a){const mid=a+(b-a)/2,seconds=(b-a)/1000*offCfg.rate,finance=companyFinancialsFor(mid);
+const officeWithoutRent=Math.max(0,finance.grossIncomePerSecond-companyCityIncomeAt(mid));
+offlineGrossReward+=seconds*officeWithoutRent;
+offlineHotelBonus+=window.OfficeCityProperties?.offlineOfficeBonus(state.cityProperties,officeWithoutRent,a,b,offCfg.rate)||0;}}offlineGrossReward+=offlineHotelBonus;offlineReward=Math.max(0,offlineGrossReward);offlineOperatingExpense=0;state.workforceArrears=0;
+offlineCareerResult=companyAdvanceOfflineCareer(offlineStart,nowOffline);
+}else offlineReward=Math.max(0,offlineGrossReward);
+const offlineCareer=offlineCareerResult||{levelUps:0};
+return {nowOffline,elapsed,offlineOperatingExpense,offlineHotelBonus,offlineCareer};
+}
+function officeOfflineModalBlocked(){
+ return !!window.__officeAtlasSceneOpen?.()||!!state.viewing||!!document.querySelector?.("dialog[open]")||!!document.body?.classList?.contains("office-intro-playing")||!!document.body?.classList?.contains("tower-battle-open");
+}
+function showOfflineIncomeResult(result){
+ const {elapsed,offlineOperatingExpense,offlineHotelBonus,offlineCareer}=result;
+ if(officeOfflineModalBlocked()){
+  if(Math.abs(offlineReward)>.01||offlineOperatingExpense>.01||offlineCareer.levelUps>0){
+   const old=officeDeferredOfflineResult;
+   officeDeferredOfflineResult=old?{nowOffline:result.nowOffline,elapsed:old.elapsed+elapsed,offlineOperatingExpense:old.offlineOperatingExpense+offlineOperatingExpense,offlineHotelBonus:old.offlineHotelBonus+offlineHotelBonus,offlineCareer:{levelUps:old.offlineCareer.levelUps+offlineCareer.levelUps}}:result;
+  }
+  return false;
+ }
+ officeDeferredOfflineResult=null;
+if(Math.abs(offlineReward)>.01||offlineOperatingExpense>.01||offlineCareer.levelUps>0){
+ const summary="офис принёс доход "+money(Math.max(0,offlineReward))+"."+(offlineHotelBonus>0?" В том числе отель: +"+money(offlineHotelBonus)+".":"")+(offlineCareer.levelUps?" Квалификацию повысили сотрудников: "+offlineCareer.levelUps+".":"");
+ $("offlineText").textContent=elapsed>60?"Офис работал без вас "+Math.floor(elapsed/60)+" мин: "+summary:"Не забранный доход офиса: "+money(offlineReward)+".";
+ $("claimOffline").textContent=offlineReward>0?"Забрать "+money(offlineReward):"Понятно";
+ if(!offlineAdRequest)setOfflineAdStatus("");
+ refreshAdUI();
+ $("offlineModal").classList.add("show");
+}
+}
+function flushOfficeOfflineResult(){if(officeDeferredOfflineResult&&!officeOfflineModalBlocked())showOfflineIncomeResult(officeDeferredOfflineResult);}
+function resumeOfficeIncome(now=Date.now()){
+ if(!offlineIncomeReady)return false;
+ if(officeHiddenSince!==null){officeDeferredAbsences.push([officeHiddenSince,now]);officeHiddenSince=null;}
+ if(state.viewing||!officeDeferredAbsences.length)return false;
+ let summary={nowOffline:now,elapsed:0,offlineOperatingExpense:0,offlineHotelBonus:0,offlineCareer:{levelUps:0}};
+ for(const [from,to] of officeDeferredAbsences.splice(0)){
+  const result=settleOfficeOfflineIncome(from,to);
+  summary.elapsed+=result.elapsed;summary.offlineOperatingExpense+=result.offlineOperatingExpense;summary.offlineHotelBonus+=result.offlineHotelBonus;summary.offlineCareer.levelUps+=result.offlineCareer.levelUps;
+ }
+ creditCityRent(now);localSave();showOfflineIncomeResult(summary);updateUI();return true;
+}
 function creditCityRent(now=Date.now()){
  if(!offlineIncomeReady||state.viewing||playerLoading||window.__officeCloudRestorePending)return 0;
  const settled=window.OfficeCityProperties?.settleRent(state.cityProperties,cityRentCursor,now,boardActive());
@@ -1255,7 +1306,7 @@ function creditCityRent(now=Date.now()){
  return settled.reward;
 }
 function offlineSnapshotFields(now=Date.now()){
- return {offlineIncomeCursor:offlineIncomeReady?now:previousVisit,offlinePendingReward:offlineReward,offlinePendingGross:offlineGrossReward,cityRentCursor};
+ return {offlineIncomeCursor:offlineIncomeReady?(officeHiddenSince??now):previousVisit,offlinePendingReward:offlineReward,offlinePendingGross:offlineGrossReward,cityRentCursor};
 }
 function restoreOfflineSnapshot(source,legacyStamp){
  const now=Date.now(),validStamp=n=>typeof n==="number"&&Number.isFinite(n)&&n>0&&n<=now;
@@ -1684,8 +1735,8 @@ async function syncPlayer(showError=false){
 }
 function save(){if(state.viewing)return;window.__officeSubGridInvalidate?.();localSave();clearTimeout(saveTimer);saveTimer=setTimeout(()=>syncPlayer(false),400);}
 
-window.addEventListener("pagehide",()=>{localSave();if(db)syncPlayer(false);});
-document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="hidden"){localSave();if(db)syncPlayer(false);}});
+window.addEventListener("pagehide",()=>{pauseOfficeIncome();localSave();if(db)syncPlayer(false);});
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="hidden"){pauseOfficeIncome();localSave();if(db)syncPlayer(false);}});
 function restoreLocalPlayerSnapshot(local){
  if(!local||typeof local!=="object")return false;
  state.firstOfficeLobbyGifted=!!local.firstOfficeLobbyGifted;
@@ -2195,8 +2246,8 @@ function companyWorkforceArrearsTick(now=Date.now()){
  return{updated:hadLegacyArrears,penalty:0};
 }
 let lastWorkforceXpCloudSyncAt=0;
-setInterval(officeIncidentTick,15000);
-setInterval(()=>{if(!document.hidden)companyWorkforceTick();},15000);
+setInterval(()=>{if(offlineIncomeReady&&!document.hidden)officeIncidentTick();},15000);
+setInterval(()=>{if(offlineIncomeReady&&!document.hidden)companyWorkforceTick();},15000);
 function companyAdvanceOfflineCareer(startAt,endAt){
  if(state.viewing||!window.OfficeEconomy?.employeeCareerLevel||!window.OfficeEconomy?.employeeProductivity)return {trained:0,levelUps:0};
  const from=Math.max(0,Number(startAt)||0),to=Math.max(from,Number(endAt)||0),elapsed=Math.min(28800000,to-from);
@@ -12185,7 +12236,7 @@ function officeExitGuestProfile(){
  }
  state.selected=null;state.sellMode=false;moveMode=false;pendingSellEntity=null;activeVip=null;disposeVipMarker();
  document.body.classList.remove("office-guest-readonly");
- go("floor");applyEndgameTowerSkin(state.towerSkinId||"standard");updateUI();resize();draw();startThreeRenderLoop();armAtlasIncome();
+ go("floor");resumeOfficeIncome();applyEndgameTowerSkin(state.towerSkinId||"standard");updateUI();resize();draw();startThreeRenderLoop();armAtlasIncome();
  return true;
 }
 window.OfficeVisitPlayer=officeVisitPlayer;
@@ -12525,8 +12576,8 @@ dealPanel.onclick=e=>{
  save();updateLiveBalanceDisplay();drawDeal();
 };
 
-function scheduleGameLoop(){if(!gameFrameId&&!document.hidden)gameFrameId=window.setTimeout(()=>tick(performance.now()),50);}
-function tick(now){gameFrameId=0;const battleOverlayOpen=document.body.classList.contains("tower-battle-open");if(!battleOverlayOpen)spawnVip();updateVipHint();
+function scheduleGameLoop(){if(offlineIncomeReady&&!gameFrameId&&!document.hidden)gameFrameId=window.setTimeout(()=>tick(performance.now()),50);}
+function tick(now){gameFrameId=0;if(!offlineIncomeReady||playerLoading||window.__officeCloudRestorePending){last=now;scheduleGameLoop();return;}flushOfficeOfflineResult();const battleOverlayOpen=document.body.classList.contains("tower-battle-open");if(!battleOverlayOpen)spawnVip();updateVipHint();
  const dt=Math.min((now-last)/1000,.25);last=now;if(!battleOverlayOpen&&floorPageActive&&!towerOverviewActive)officeNpcTick(dt);/* employee movement is handled by the unified 3D OfficeCharacterController */
 if(!state.viewing){
    if(!lastIncomeRecalcAt||now-lastIncomeRecalcAt>=1000){
@@ -12568,20 +12619,40 @@ if(!state.viewing){
  }
  if(floorPageActive&&!towerOverviewActive&&!document.hidden&&!threeRenderer&&!battleOverlayOpen)draw();scheduleGameLoop();
 }
+window.addEventListener("pageshow",()=>{if(!document.hidden){resumeOfficeIncome();last=performance.now();scheduleGameLoop();}});
 window.addEventListener("resize",resize);
 window.visualViewport?.addEventListener("resize",()=>{requestAnimationFrame(()=>{resize();if(floorPageActive&&!document.hidden)startThreeRenderLoop();});});
 window.addEventListener("orientationchange",()=>{requestAnimationFrame(()=>{resize();if(floorPageActive&&!document.hidden)startThreeRenderLoop();});});
 const officeTelegramWebApp=window.Telegram?.WebApp;if(officeTelegramWebApp?.onEvent){officeTelegramWebApp.onEvent("viewportChanged",()=>{requestAnimationFrame(()=>{resize();if(floorPageActive&&!document.hidden)startThreeRenderLoop();});});}
-document.addEventListener("visibilitychange",()=>{if(document.hidden){save();stopThreeRenderLoop();if(gameFrameId){clearTimeout(gameFrameId);gameFrameId=0;}dev3dSetActive(false);}else{last=performance.now();scheduleGameLoop();dev3dSetActive($("dev3dModal")?.classList.contains("show"));if((floorPageActive||towerOverviewActive)&&!document.body.classList.contains("tower-battle-open")){if(floorPageActive)draw();resizeThree();requestThreeRender();startThreeRenderLoop();}}});
+document.addEventListener("visibilitychange",()=>{if(document.hidden){pauseOfficeIncome();save();stopThreeRenderLoop();if(gameFrameId){clearTimeout(gameFrameId);gameFrameId=0;}dev3dSetActive(false);}else{resumeOfficeIncome();last=performance.now();scheduleGameLoop();dev3dSetActive($("dev3dModal")?.classList.contains("show"));if((floorPageActive||towerOverviewActive)&&!document.body.classList.contains("tower-battle-open")){if(floorPageActive)draw();resizeThree();requestThreeRender();startThreeRenderLoop();}}});
 officeVisualReady=true;updateUI();renderTop();renderCompanies();businessEnsure();businessRender();resize();renderAllFurniturePreviews();scheduleGameLoop();$("hudPlayer").textContent=player;dev3dLoad();$("page-floor").querySelector(".stats").querySelectorAll(".stat").forEach(el=>$("hudStats").appendChild(el));$("topHud").appendChild($("page-floor").querySelector(".view-banner"));document.body.appendChild(canvas);document.body.appendChild($("shop"));document.body.appendChild($("upgradeCard"));resize();
-loadPlayer().then(async()=>{const membershipReady=window.OfficeBoard.startupReady||ads.refresh(tg?.initData);state.layout.forEach(o=>{if(!o.id)o.id=makeCyberObjectId();});window.__officePlayerReady=true;window.__officeTutorialSetContext?.(playerId,()=>state.layout.some(o=>o.type==="desk"));window.__officeTutorialTryStart?.();requestAnimationFrame(()=>window.__officeIntroInit?.());await Promise.all([membershipReady,refreshLeaderboard()]);renderTop();renderCompanies();const offCfg=window.OfficeEconomyConfig?.OFFLINE_CONFIG||{maxMs:28800000,rate:0.25},nowOffline=Date.now(),offlineStart=Math.max(previousVisit,nowOffline-(boardActive()?28800000:Math.min(14400000,offCfg.maxMs))),elapsed=Math.max(0,(nowOffline-offlineStart)/1000);let offlineOperatingExpense=0,offlineHotelBonus=0,offlineCareerResult=null;if(elapsed>60){const cuts=[offlineStart,nowOffline];for(const asset of state.cityProperties?.owned||[]){const at=asset.purchasedAt;if(at>offlineStart&&at<nowOffline)cuts.push(at);}Object.values(window.OfficeGrowth?.normalize(state.businessBonus?.growthPrograms).done||{}).forEach(at=>{if(at>offlineStart&&at<nowOffline)cuts.push(at);});const ddosEnd=cyberSecurityState.activeDebuffs.ddosUntil||0;if(ddosEnd>offlineStart&&ddosEnd<nowOffline)cuts.push(ddosEnd);Object.values(cyberSecurityState.activeDebuffs.blockedDesks||{}).forEach(until=>{if(until>offlineStart&&until<nowOffline)cuts.push(until);});cuts.sort((a,b)=>a-b);for(let n=0;n<cuts.length-1;n++){const a=cuts[n],b=cuts[n+1];if(b>a){const mid=a+(b-a)/2,seconds=(b-a)/1000*offCfg.rate,finance=companyFinancialsFor(mid);
-const officeWithoutRent=Math.max(0,finance.grossIncomePerSecond-companyCityIncomeAt(mid));
-offlineGrossReward+=seconds*officeWithoutRent;
-offlineHotelBonus+=window.OfficeCityProperties?.offlineOfficeBonus(state.cityProperties,officeWithoutRent,a,b,offCfg.rate)||0;}}offlineGrossReward+=offlineHotelBonus;offlineReward=Math.max(0,offlineGrossReward);offlineOperatingExpense=0;state.workforceArrears=0;
-offlineCareerResult=companyAdvanceOfflineCareer(offlineStart,nowOffline);
-}else offlineReward=Math.max(0,offlineGrossReward);
-const offlineCareer=offlineCareerResult||{levelUps:0};
-offlineIncomeReady=true;creditCityRent(nowOffline);localSave();setTimeout(armAtlasIncome,0);void officeHospitality.refreshAccess(true);
+// A restored layout must be priced before the player can mutate it. The leaderboard
+// is independent and never blocks settlement; membership status has its own 8s timeout.
+const officeStartupBlockEvents=["click","pointerdown","touchstart","keydown","submit"],officeStartupInertNodes=new Map();
+function blockOfficeStartupEvent(event){if(!offlineIncomeReady&&!event.target?.closest?.("#officeStartupRetry")){event.preventDefault();event.stopImmediatePropagation();}}
+function startOfficeStartup(){
+ const status=document.createElement("div");status.id="officeStartupStatus";status.setAttribute("role","status");status.setAttribute("aria-live","polite");status.textContent=window.OfficeI18n?.text("Восстанавливаем офис и рассчитываем доход…")??"Восстанавливаем офис и рассчитываем доход…";document.body.appendChild(status);
+ // Keep the live loading status accessible; only underlying game siblings are inert.
+ for(const node of document.body.children)if(node!==status&&node.tagName!=="SCRIPT"&&node.tagName!=="STYLE"){officeStartupInertNodes.set(node,!!node.inert);node.inert=true;}
+ for(const type of officeStartupBlockEvents)window.addEventListener(type,blockOfficeStartupEvent,{capture:true,passive:false});
+}
+function finishOfficeStartup(){
+ for(const [node,wasInert] of officeStartupInertNodes)node.inert=wasInert;officeStartupInertNodes.clear();document.getElementById("officeStartupStatus")?.remove();
+ for(const type of officeStartupBlockEvents)window.removeEventListener(type,blockOfficeStartupEvent,true);
+}
+startOfficeStartup();
+loadPlayer().then(async()=>{
+ const membershipReady=window.OfficeBoard.startupReady||ads.refresh(tg?.initData);
+ state.layout.forEach(o=>{if(!o.id)o.id=makeCyberObjectId();});
+ void refreshLeaderboard().catch(()=>{});
+ await Promise.resolve(membershipReady).catch(()=>{});
+ renderTop();renderCompanies();
+const result=settleOfficeOfflineIncome(previousVisit,Date.now());
+offlineIncomeReady=true;creditCityRent(result.nowOffline);localSave();
+if(document.hidden)pauseOfficeIncome(result.nowOffline);
+showOfflineIncomeResult(result);setTimeout(armAtlasIncome,0);void officeHospitality.refreshAccess(true);
+finishOfficeStartup();last=performance.now();scheduleGameLoop();
+window.__officePlayerReady=true;window.__officeTutorialSetContext?.(playerId,()=>state.layout.some(o=>o.type==="desk"));window.__officeTutorialTryStart?.();if(!$("offlineModal").classList.contains("show"))requestAnimationFrame(()=>window.__officeIntroInit?.());
 window.setTimeout?.(()=>window.OfficeUpdateHistory?.install({
  button:()=>$("officeUpdatesOpen"),
  account:()=>tg?.initData&&tgUser&&cloudReady&&unverifiedSince===null&&!playerLoading&&!window.__officeCloudRestorePending?String(playerId):null,
@@ -12649,24 +12720,25 @@ window.setTimeout?.(()=>window.OfficeHospitalityReleaseNotice?.install({
   return manual||(floorPageActive&&!towerOverviewActive&&!state.sellMode&&!moveMode&&!state.selected&&!buildPreviewState&&!$("shop")?.classList.contains("open"));
  }
 }),0);
-if(Math.abs(offlineReward)>.01||offlineOperatingExpense>.01||offlineCareer.levelUps>0){
- const summary="офис принёс доход "+money(Math.max(0,offlineReward))+"."+(offlineHotelBonus>0?" В том числе отель: +"+money(offlineHotelBonus)+".":"")+(offlineCareer.levelUps?" Квалификацию повысили сотрудников: "+offlineCareer.levelUps+".":"");
- $("offlineText").textContent=elapsed>60?"Офис работал без вас "+Math.floor(elapsed/60)+" мин: "+summary:"Не забранный доход офиса: "+money(offlineReward)+".";
- $("claimOffline").textContent=offlineReward>0?"Забрать "+money(offlineReward):"Понятно";
- setOfflineAdStatus("");
- refreshAdUI();
- $("offlineModal").classList.add("show");
-}cyberTick();setInterval(()=>{if(!document.hidden)cyberTick();},1000);fitLargeFloorCamera();resize();window.__officeTutorialLayout=()=>state.layout.some(o=>o.type==="desk");window.__officeTutorialTryStart?.();});
+cyberTick();setInterval(()=>{if(!document.hidden)cyberTick();},1000);fitLargeFloorCamera();resize();window.__officeTutorialLayout=()=>state.layout.some(o=>o.type==="desk");window.__officeTutorialTryStart?.();}).catch(error=>{
+ console.warn("Office startup settlement failed",error);
+ const status=document.getElementById("officeStartupStatus");
+ if(!offlineIncomeReady&&status){
+  status.style.pointerEvents="auto";
+  status.textContent=window.OfficeI18n?.text("Не удалось восстановить офис. Перезапустите игру.")??"Не удалось восстановить офис. Перезапустите игру.";
+  const retry=document.createElement("button");retry.id="officeStartupRetry";retry.type="button";retry.textContent=window.OfficeI18n?.text("Повторить запуск")??"Повторить запуск";retry.onclick=()=>location.reload();status.appendChild(retry);retry.focus();
+ }
+});
 $("offlineDouble").onclick=async()=>{
  if(offlineReward<=0||!adAvailable()||offlineAdRequest)return;
- const request={controller:new AbortController(),phase:boardActive()?"board":"loading"};
+ const request={controller:new AbortController(),phase:boardActive()?"board":"loading",reward:offlineReward,gross:offlineGrossReward};
  offlineAdRequest=request;setOfflineAdStatus("");updateOfflineAdUI();
  try{
   await ads.showRewardedAd("offline",{signal:request.controller.signal,onPhase:phase=>{
    if(offlineAdRequest===request){request.phase=phase;updateOfflineAdUI();}
   }});
   if(offlineAdRequest===request&&!request.controller.signal.aborted&&offlineReward>0&&!state.viewing){
-   offlineReward*=2;offlineGrossReward*=2;claimOffline();
+   offlineReward+=request.reward;offlineGrossReward+=request.gross;claimOffline();
   }
  }catch(error){
   if(error?.name!=="RewardNotOffered"&&offlineReward>0&&$("offlineModal").classList.contains("show")){
@@ -12686,9 +12758,9 @@ $("claimOffline").addEventListener("click",()=>{
  if(offlineAdRequest&&["checking","board"].includes(offlineAdRequest.phase))return;
  offlineAdRequest?.controller.abort();claimOffline();
 });
-function claimOffline(){if(!$("offlineModal").classList.contains("show"))return;if(offlineReward>0)state.balance=Math.max(0,Number(state.balance)||0)+offlineReward;state.workforceArrears=0;state.totalEarned=(Number(state.totalEarned)||0)+Math.max(0,offlineGrossReward);offlineReward=0;offlineGrossReward=0;$("offlineModal").classList.remove("show");armAtlasIncome();$("claimOffline").textContent="Забрать прибыль";save();syncPlayer(false);updateUI();haptic();}
+function claimOffline(){if(!$("offlineModal").classList.contains("show"))return;if(offlineReward>0)state.balance=Math.max(0,Number(state.balance)||0)+offlineReward;state.workforceArrears=0;state.totalEarned=(Number(state.totalEarned)||0)+Math.max(0,offlineGrossReward);offlineReward=0;offlineGrossReward=0;$("offlineModal").classList.remove("show");armAtlasIncome();$("claimOffline").textContent="Забрать прибыль";save();syncPlayer(false);updateUI();haptic();if(globalThis.window?.__officePlayerReady)requestAnimationFrame(()=>window.__officeIntroInit?.());}
 window.addEventListener("pagehide",()=>localSave());
-document.addEventListener("visibilitychange",()=>{if(!document.hidden)cyberTick();});
+document.addEventListener("visibilitychange",()=>{if(!document.hidden&&offlineIncomeReady)cyberTick();});
 setInterval(()=>{if(!document.hidden)void syncPlayer(false).then(()=>pulseAtlasIncome());},15000);setInterval(()=>{if(!document.hidden&&($("page-office")?.classList.contains("active")||$("page-top")?.classList.contains("active")))refreshLeaderboard();},20000);
 /* Market demo removed with the exchange screen. */
 

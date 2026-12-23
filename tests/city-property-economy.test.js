@@ -47,5 +47,5 @@ test("Offline integration subtracts property rent and keeps existing cap and ver
     assert.match(html,/finance\.grossIncomePerSecond-companyCityIncomeAt\(mid\)/);
     assert.match(html,/offlineOfficeBonus\(state\.cityProperties,officeWithoutRent,a,b,offCfg\.rate\)/);
     assert.match(html,/offlineGrossReward\+=offlineHotelBonus;offlineReward=Math\.max\(0,offlineGrossReward\)/);
-    assert.match(html,/await ads\.showRewardedAd\("offline"[\s\S]*?offlineReward\*=2;offlineGrossReward\*=2;claimOffline\(\)/);
+    assert.match(html,/await ads\.showRewardedAd\("offline"[\s\S]*?offlineReward\+=request\.reward;offlineGrossReward\+=request\.gross;claimOffline\(\)/);
 });

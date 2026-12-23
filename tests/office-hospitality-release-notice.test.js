@@ -2,7 +2,7 @@ const {test}=require("node:test"),A=require("node:assert/strict"),fs=require("fs
 const atlasSource=fs.readFileSync(path.join(__dirname,"../atlas-release-notice.js"),"utf8"),main=fs.readFileSync(path.join(__dirname,"../index.html"),"utf8");
 const between=(a,b)=>{const start=main.indexOf(a),end=main.indexOf(b,start);A.ok(start>=0&&end>start);return main.slice(start,end);};
 const auth=between("function atlasAccountReady(requireCloud=true)","function atlasActionAllowed(action)");
-const adapter=between("window.setTimeout?.(()=>window.OfficeHospitalityReleaseNotice?.install({","if(Math.abs(offlineReward)>.01||offlineOperatingExpense");
+const adapter=between("window.setTimeout?.(()=>window.OfficeHospitalityReleaseNotice?.install({","cyberTick();setInterval");
 const hospitalitySource=fs.readFileSync(path.join(__dirname,"../hospitality-release-notice.js"),"utf8");
 const flush=()=>new Promise(r=>setImmediate(r));
 function fixture({busy=false,language="ru",seen=false,ineligible=false,storage=new Map(),failAck=false}={}){

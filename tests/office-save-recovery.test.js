@@ -5,7 +5,7 @@ const clip=(a,b)=>{const at=html.indexOf(a),end=html.indexOf(b,at);assert.ok(at>
 
 test("offline payout and accrual cursor survive a restart and credit once",()=>{
  const snapshot=clip("let offlineIncomeReady=false","const officeStandings");
- const startup=clip("const offCfg=window.OfficeEconomyConfig?.OFFLINE_CONFIG","cyberTick();setInterval");
+ const startup="const result=settleOfficeOfflineIncome(previousVisit,Date.now());offlineIncomeReady=true;creditCityRent(result.nowOffline);localSave();showOfflineIncomeResult(result);";
  const claim=clip("function claimOffline(){","window.addEventListener(\"pagehide\"");
  let board=false,now=6_000_000,stored={balance:10000,totalEarned:0,lastVisit:now-3600000,cashEarned:0},xpRuns=0;
  function boot(runStartup=true){
@@ -13,18 +13,18 @@ test("offline payout and accrual cursor survive a restart and credit once",()=>{
   const nodes={},context=vm.createContext({
    state:{balance:stored.balance,totalEarned:stored.totalEarned,cityProperties:stored.cityProperties||{owned:[]}},
    armAtlasIncome(){},officeHospitality:{refreshAccess:async()=>false},setTimeout(fn,delay){assert.equal(delay,0);assert.equal(typeof fn,"function");},
-   initial:JSON.parse(JSON.stringify(stored)),Date:{now:()=>now},window:{OfficeCityProperties:city},playerLoading:false,
+   initial:JSON.parse(JSON.stringify(stored)),Date:{now:()=>now},window:{OfficeCityProperties:city},document:{},playerLoading:false,
    cyberSecurityState:{activeDebuffs:{}},boardActive:()=>board,companyFinancialsFor:at=>({grossIncomePerSecond:5+city.incomePerSecond(stored.cityProperties,Math.floor(at)),netIncomePerSecond:5}),
    companyCityIncomeAt:at=>city.incomePerSecond(stored.cityProperties,Math.floor(at)),companyAdvanceOfflineCareer:()=>{xpRuns++;return {levelUps:0};},
-   money:n=>"$"+n, haptic(){},updateUI(){},syncPlayer(){},refreshAdUI(){},setOfflineAdStatus(){},$:el
+   money:n=>"$"+n, haptic(){},updateUI(){},syncPlayer(){},refreshAdUI(){},setOfflineAdStatus(){},requestAnimationFrame(){},$:el
   });
   const result=vm.runInContext(
-   `let previousVisit=Date.now(),offlineReward=0,offlineGrossReward=0;${snapshot}${claim}
+   `let previousVisit=Date.now(),offlineReward=0,offlineGrossReward=0,offlineAdRequest=null;${snapshot}${claim}
    function localSave(){saveSnapshot({balance:state.balance,totalEarned:state.totalEarned,cityProperties:state.cityProperties,lastVisit:Date.now(),...offlineSnapshotFields()});}
    function save(){localSave();}
    function startup(){${startup}}
    restoreOfflineSnapshot(initial,initial.lastVisit);localSave();
-   ({startup,claimOffline,show:()=>$("offlineModal").classList.contains("show")});`,
+   ({startup,claimOffline,pauseOfficeIncome,resumeOfficeIncome,save:localSave,show:()=>$("offlineModal").classList.contains("show")});`,
    Object.assign(context,{saveSnapshot:obj=>{stored=structuredClone(obj);}})
   );
   if(runStartup)result.startup();
@@ -58,6 +58,13 @@ test("offline payout and accrual cursor survive a restart and credit once",()=>{
  board=true;now+=2*86400000;boot();
  assert.ok(Math.abs(stored.balance-afterFreeClaim-2*freeRent)<1e-8,"Board Pass credits eight hours of capped rent");
  assert.equal(stored.offlinePendingReward,36000,"Office keeps its eight-hour premium cap");
+ // Same WebView hidden session: preserve cursor across hidden saves; settle once on resume.
+ stored.cityProperties={owned:[]};stored.offlinePendingReward=0;stored.offlinePendingGross=0;stored.offlineIncomeCursor=now;
+ player=boot();const start=now;player.pauseOfficeIncome();now+=600000;player.save();
+ assert.equal(stored.offlineIncomeCursor,start,"hidden autosave cannot consume absent time");
+ player.resumeOfficeIncome();assert.equal(stored.offlinePendingReward,750);assert.equal(stored.offlineIncomeCursor,now);
+ player.resumeOfficeIncome();assert.equal(stored.offlinePendingReward,750,"visibility+pageshow cannot credit twice");
+ player.claimOffline();assert.equal(stored.offlinePendingReward,0);
  assert.match(html,/cityRentCursor:meta\?\.cityRentCursor/);
  assert.match(html,/function cloudLayout\(\).*\.\.\.offlineSnapshotFields\(\)/);
  assert.match(html,/offlinePendingReward:meta\?\.offlinePendingReward/);
@@ -105,4 +112,53 @@ test("an object in the future office entrance is detected before charging for re
  assert.equal(detect([{...consoleFixture,y:1}],7),undefined);
  const purchase=clip("function buildBuildingFloor","function ensureFirstOfficeLobby");
  assert.ok(purchase.indexOf("officeFirstFloorEntryBlocker")<purchase.indexOf("state.balance=result.balance"));
+});
+
+test("startup locks construction until offline calculation and membership; leaderboard cannot delay settlement",()=>{
+ const startup=clip("startOfficeStartup();","window.setTimeout?.(()=>window.OfficeUpdateHistory?.install");
+ assert.match(startup,/void refreshLeaderboard\(\)\.catch/);assert.doesNotMatch(startup,/await Promise\.all\(\[membershipReady,refreshLeaderboard/);
+ assert.ok(startup.indexOf("await Promise.resolve(membershipReady)")<startup.indexOf("settleOfficeOfflineIncome"));
+ assert.ok(startup.indexOf("settleOfficeOfflineIncome")<startup.indexOf("finishOfficeStartup()"));
+ assert.ok(startup.indexOf("offlineIncomeReady=true")<startup.indexOf("scheduleGameLoop()"));
+ assert.match(html,/officeStartupInertNodes\.set\(node,!!node\.inert\)/);assert.match(html,/function scheduleGameLoop\(\)\{if\(offlineIncomeReady/);
+ assert.match(html,/request\.reward;offlineGrossReward\+=request\.gross/);
+});
+
+test("actual startup blocker holds input while membership is pending, then settles before enabling controls even if scoreboard hangs",async()=>{
+ const code=clip("const officeStartupBlockEvents=","window.setTimeout?.(()=>window.OfficeUpdateHistory?.install");
+ let membershipResolve;const membershipReady=new Promise(r=>membershipResolve=r),never=new Promise(()=>{});
+ let now=1000,blocked={},status,settled=0,schedules=0;const state={layout:[{type:"desk",id:"original"}]};
+ const gameNode={tagName:"MAIN",inert:false};const document={body:{children:[gameNode],appendChild(e){status=e;this.children.push(e)}},createElement(){return {setAttribute(){},remove(){status=null}}},getElementById(){return status},hidden:false};
+ const window={OfficeBoard:{startupReady:membershipReady},addEventListener(t,fn){blocked[t]=fn;},removeEventListener(t){delete blocked[t];}};
+ const context={window,document,state,offlineIncomeReady:false,previousVisit:1,Date:{now:()=>now},performance:{now:()=>now},last:0,
+  loadPlayer:()=>Promise.resolve(),refreshLeaderboard:()=>never,ads:{},renderTop(){},renderCompanies(){},settleOfficeOfflineIncome(){assert.equal(state.layout.length,1);settled++;return {nowOffline:now};},creditCityRent(){},localSave(){},showOfflineIncomeResult(){},setTimeout(){},armAtlasIncome(){},officeHospitality:{refreshAccess(){}},scheduleGameLoop(){assert.equal(context.offlineIncomeReady,true);schedules++;},playerId:"fixture",requestAnimationFrame(){},$:()=>({classList:{contains:()=>false}})};
+ vm.runInNewContext(code+"});",context);await Promise.resolve();assert.equal(gameNode.inert,true);assert.notEqual(status.inert,true);
+ let prevented=0;blocked.pointerdown({target:{closest:()=>null},preventDefault(){prevented++},stopImmediatePropagation(){prevented++}});assert.equal(prevented,2);
+ assert.equal(settled,0);membershipResolve();await new Promise(r=>setImmediate(r));assert.equal(settled,1);assert.equal(schedules,1);assert.equal(gameNode.inert,false);assert.equal(Object.keys(blocked).length,0);
+});
+test("real verified offline double action credits only the original quote while another absence accrues",async()=>{
+ const code=clip('$("offlineDouble").onclick=async()=>{','$("offlineCancelAd").onclick');
+ let resolveAd,claimed;const nodes={offlineDouble:{},offlineModal:{classList:{contains:()=>true}}};
+ const context={offlineReward:1050,offlineGrossReward:1050,offlineAdRequest:null,state:{viewing:false},AbortController,adAvailable:()=>true,boardActive:()=>false,ads:{showRewardedAd:()=>new Promise(r=>resolveAd=r)},$:id=>nodes[id],setOfflineAdStatus(){},updateOfflineAdUI(){},refreshAdUI(){},drawDeal(){},claimOffline(){claimed=context.offlineReward;}};
+ vm.runInNewContext(code,context);const pending=nodes.offlineDouble.onclick();context.offlineReward+=210;context.offlineGrossReward+=210;resolveAd();await pending;
+ assert.equal(claimed,2310,"1050 initial + 210 new + 1050 verified ad bonus, not 2520");
+});
+
+test("actual .35-rate absence pays 1050 once; defer popup in a hall and defer settlement until owner return from guest",()=>{
+ const config=require("../economy-config");let now=20_000_000,hall=true,stored,shown=false;
+ const state={balance:10000,totalEarned:0,cityProperties:{owned:[]},viewing:null};
+ const nodes={offlineModal:{classList:{add(){shown=true},contains(){return shown},remove(){shown=false}}}};
+ const context={window:{OfficeEconomyConfig:config,OfficeCityProperties:city,__officeAtlasSceneOpen:()=>hall},document:{},state,playerLoading:false,Date:{now:()=>now},cyberSecurityState:{activeDebuffs:{}},boardActive:()=>false,companyFinancialsFor:()=>({grossIncomePerSecond:5}),companyCityIncomeAt:()=>0,companyAdvanceOfflineCareer:()=>({levelUps:0}),money:n=>"$"+n,setOfflineAdStatus(){},refreshAdUI(){},updateUI(){},$:id=>nodes[id]??(nodes[id]={}),saveSnapshot:x=>stored=structuredClone(x)};
+ const code=clip("let offlineIncomeReady=false","const officeStandings");
+ const api=vm.runInNewContext(`let previousVisit=Date.now(),offlineReward=0,offlineGrossReward=0,offlineAdRequest=null;${code}offlineIncomeReady=true;function localSave(){saveSnapshot(offlineSnapshotFields())};({pauseOfficeIncome,resumeOfficeIncome,flushOfficeOfflineResult,localSave})`,context);
+ api.pauseOfficeIncome();now+=600000;api.localSave();assert.equal(stored.offlineIncomeCursor,now-600000);api.resumeOfficeIncome();assert.equal(stored.offlinePendingReward,1050);assert.equal(shown,false);
+ hall=false;api.flushOfficeOfflineResult();assert.equal(shown,true);api.resumeOfficeIncome();assert.equal(stored.offlinePendingReward,1050);
+ state.viewing={};api.pauseOfficeIncome();now+=120000;assert.equal(api.resumeOfficeIncome(),false);assert.equal(stored.offlinePendingReward,1050);state.viewing=null;api.resumeOfficeIncome();assert.equal(stored.offlinePendingReward,1260);
+});
+
+test("transient post-startup restore pause re-arms the game timer and early visibility cannot mutate cyber state",()=>{
+ const code=clip("function scheduleGameLoop(){","window.addEventListener(\"pageshow\"");
+ let schedules=0;const ctx={gameFrameId:1,offlineIncomeReady:true,playerLoading:true,window:{__officeCloudRestorePending:false,setTimeout(){schedules++;return 1}},document:{hidden:false},performance:{now:()=>100},last:0};
+ vm.runInNewContext(code,ctx);ctx.tick(100);assert.equal(schedules,1);assert.equal(ctx.gameFrameId,1);
+ assert.match(html,/if\(!document\.hidden&&offlineIncomeReady\)cyberTick\(\)/);
 });
