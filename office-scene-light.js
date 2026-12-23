@@ -2,11 +2,14 @@
 const OfficeLight = (() => {
   /** @param {number} floor @param {boolean} evening */
   function atmosphere(floor, evening) {
+    // The garage camera is ~45 world units from the floor. A fog start
+    // of 16 washed the foreground bricks and concrete into the CSS skyline.
+    // Keep haze beyond the entire playable slab, and control daylight highlights.
     if (!floor) return {
-      fog: evening ? 0x916783 : 0xb5d5df, near: 16, far: 58,
-      ambient: evening ? 0xffd5cd : 0xe7efff, ambientI: evening ? .67 : .9,
-      key: evening ? 0xffaf71 : 0xffe1b4, keyI: evening ? 1.16 : 1.85,
-      fill: evening ? 0x9aaeff : 0xb4dcff, fillI: evening ? .85 : .74
+      fog: evening ? 0x916783 : 0xb5d5df, near: 72, far: 160,
+      ambient: evening ? 0xffd5cd : 0xe7efff, ambientI: evening ? .60 : .73,
+      key: evening ? 0xffaf71 : 0xffe1b4, keyI: evening ? 1.10 : 1.40,
+      fill: evening ? 0x9aaeff : 0xb4dcff, fillI: evening ? .73 : .58
     };
     return {
       fog: evening ? 0x866d92 : 0xb9d8e6, near: 40, far: 85,
