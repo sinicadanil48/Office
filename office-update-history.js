@@ -4,28 +4,37 @@
  // Append a release record with an immutable unique id and ISO date; the newest
  // items sort first. Copy and pictures describe shipped features, never previews.
  const releases=[
-  {id:"20261223-arena-waterfront",date:"2026-12-23",order:1,theme:"office",images:[{src:"assets/update-arena-20261223.png",ru:"Новая трёхмерная арена битвы небоскрёбов",uk:"Нова тривимірна арена битви хмарочосів"}],
+  {id:"20261223-ultra-v8",date:"2026-12-23",order:2,theme:"office",images:[{src:"assets/update-ultra-v8-20261223.webp",ru:"Город и офис с новой графикой Ultra V8",uk:"Місто й офіс з новою графікою Ultra V8",en:"City and office with the new Ultra V8 graphics"}],
+   ru:{title:"Ultra V8: новая графика",tag:"ГРАФИКА",lines:["Более чёткая 3D-картинка и детальные тени от сотрудников, мебели и зданий.","Солнечные лучи в помещениях и городе, блики на стекле и мягкие отражения на полу.","Ultra V8 теперь включён по умолчанию для всех игроков."]},
+   uk:{title:"Ultra V8: нова графіка",tag:"ГРАФІКА",lines:["Чіткіше 3D-зображення й детальні тіні від працівників, меблів і будівель.","Сонячні промені в приміщеннях і місті, відблиски на склі й м’які відображення на підлозі.","Ultra V8 тепер увімкнено за замовчуванням для всіх гравців."]},
+   en:{title:"Ultra V8: new graphics",tag:"GRAPHICS",lines:["Sharper 3D visuals and detailed shadows from employees, furniture and buildings.","Sunbeams indoors and in the city, highlights on glass and soft floor reflections.","Ultra V8 is now enabled by default for all players."]}},
+  {id:"20261223-arena-waterfront",date:"2026-12-23",order:1,theme:"office",images:[{src:"assets/update-arena-20261223.png",ru:"Новая трёхмерная арена битвы небоскрёбов",uk:"Нова тривимірна арена битви хмарочосів",en:"New three-dimensional skyscraper battle arena"}],
    ru:{title:"Битва небоскрёбов: новая арена",tag:"СРАЖЕНИЯ",lines:["Полностью обновлённая 3D-арена: набережная, городские башни, мост и живое освещение.","Новый интерфейс лобби и боя, обновлённые эффекты трёх боевых умений и история матчей."]},
-   uk:{title:"Битва хмарочосів: нова арена",tag:"БИТВИ",lines:["Повністю оновлена 3D-арена: набережна, міські вежі, міст і живе освітлення.","Новий інтерфейс лобі й бою, оновлені ефекти трьох бойових умінь та історія матчів."]}},
-  {id:"20261222-hospitality-v2",date:"2026-12-22",order:3,theme:"hospitality",images:[{src:"hospitality-pilot/hall-previews/cafe-release.webp",ru:"Интерьер кафе",uk:"Інтер’єр кафе"},{src:"hospitality-pilot/hall-previews/hotel-release.webp",ru:"Интерьер отеля",uk:"Інтер’єр готелю"}],route:"properties",
+   uk:{title:"Битва хмарочосів: нова арена",tag:"БИТВИ",lines:["Повністю оновлена 3D-арена: набережна, міські вежі, міст і живе освітлення.","Новий інтерфейс лобі й бою, оновлені ефекти трьох бойових умінь та історія матчів."]},
+   en:{title:"Skyscraper battles: new arena",tag:"BATTLES",lines:["A fully redesigned 3D arena: waterfront, city towers, a bridge and dynamic lighting.","New lobby and battle screens, refreshed effects for the three combat abilities, and match history."]}},
+  {id:"20261222-hospitality-v2",date:"2026-12-22",order:3,theme:"hospitality",images:[{src:"hospitality-pilot/hall-previews/cafe-release.webp",ru:"Интерьер кафе",uk:"Інтер’єр кафе",en:"Café interior"},{src:"hospitality-pilot/hall-previews/hotel-release.webp",ru:"Интерьер отеля",uk:"Інтер’єр готелю",en:"Hotel interior"}],route:"properties",
    ru:{title:"Кафе и отель: новый интерьер",tag:"НЕДВИЖИМОСТЬ",lines:["Построй своё кафе: расставляй столики, управляй меню и командой.","Развивай отель: строй номера, принимай гостей и следи за сервисом.","Работающие заведения пополняют общий доход, пока игра открыта, независимо от того, в каком здании ты находишься."]},
-   uk:{title:"Кафе й готель: новий інтер’єр",tag:"НЕРУХОМІСТЬ",lines:["Побудуй власне кафе: розставляй столики, керуй меню та командою.","Розвивай готель: будуй номери, приймай гостей і стеж за сервісом.","Працюючі заклади поповнюють спільний дохід, поки гру відкрито, незалежно від того, у якій будівлі ти перебуваєш."]}},
-  {id:"20261222-atlas",date:"2026-12-22",order:2,theme:"atlas",images:[{src:"atlas-pilot/build-previews/theme-classic.webp",ru:"Зал «Атлас»",uk:"Зала «Атлас»"}],route:"casino",
+   uk:{title:"Кафе й готель: новий інтер’єр",tag:"НЕРУХОМІСТЬ",lines:["Побудуй власне кафе: розставляй столики, керуй меню та командою.","Розвивай готель: будуй номери, приймай гостей і стеж за сервісом.","Працюючі заклади поповнюють спільний дохід, поки гру відкрито, незалежно від того, у якій будівлі ти перебуваєш."]},
+   en:{title:"Café and hotel: new interiors",tag:"PROPERTY",lines:["Build your own café: arrange tables, manage the menu and your team.","Develop your hotel: build rooms, welcome guests and manage service.","Operating businesses add to your total income while the game is open, regardless of which building you are in."]}},
+  {id:"20261222-atlas",date:"2026-12-22",order:2,theme:"atlas",images:[{src:"atlas-pilot/build-previews/theme-classic.webp",ru:"Зал «Атлас»",uk:"Зала «Атлас»",en:"Atlas hall"}],route:"casino",
    ru:{title:"Казино «Атлас»",tag:"НОВЫЙ БИЗНЕС",lines:["Собственный зал: игровые автоматы, столы, бар, дилеры и охрана.","Развивай обслуживание, управляй сменами и командой. Все механики используют только игровой баланс."]},
-   uk:{title:"Казино «Атлас»",tag:"НОВИЙ БІЗНЕС",lines:["Власна зала: ігрові автомати, столи, бар, дилери й охорона.","Розвивай обслуговування, керуй змінами та командою. Усі механіки використовують лише ігровий баланс."]}},
-  {id:"20261222-office-polish",date:"2026-12-22",order:1,theme:"office",images:[{src:"assets/update-office-20261222.webp",ru:"Комната отдыха сотрудников в офисе",uk:"Кімната відпочинку працівників в офісі"}],
+   uk:{title:"Казино «Атлас»",tag:"НОВИЙ БІЗНЕС",lines:["Власна зала: ігрові автомати, столи, бар, дилери й охорона.","Розвивай обслуговування, керуй змінами та командою. Усі механіки використовують лише ігровий баланс."]},
+   en:{title:"Atlas casino",tag:"NEW BUSINESS",lines:["Your own hall: slot machines, tables, bar, dealers and security.","Improve service and manage shifts and your team. All mechanics use the in-game balance only."]}},
+  {id:"20261222-office-polish",date:"2026-12-22",order:1,theme:"office",images:[{src:"assets/update-office-20261222.webp",ru:"Комната отдыха сотрудников в офисе",uk:"Кімната відпочинку працівників в офісі",en:"Employee lounge in the office"}],
    ru:{title:"Плавнее и удобнее",tag:"ИГРОВОЙ ПРОЦЕСС",lines:["Оптимизированы 3D-сцены недвижимости и обновление интерфейса.","Быстрые действия открываются отдельной кнопкой. Исправлена работа сотрудников и взаимодействие с зоной отдыха."]},
-   uk:{title:"Плавніше й зручніше",tag:"ІГРОВИЙ ПРОЦЕС",lines:["Оптимізовано 3D-сцени нерухомості й оновлення інтерфейсу.","Швидкі дії відкриваються окремою кнопкою. Виправлено роботу працівників і взаємодію із зоною відпочинку."]}}
+   uk:{title:"Плавніше й зручніше",tag:"ІГРОВИЙ ПРОЦЕС",lines:["Оптимізовано 3D-сцени нерухомості й оновлення інтерфейсу.","Швидкі дії відкриваються окремою кнопкою. Виправлено роботу працівників і взаємодію із зоною відпочинку."]},
+   en:{title:"Smoother and easier",tag:"GAMEPLAY",lines:["Optimized property 3D scenes and interface updates.","Quick actions now have a dedicated button. Improved employee behaviour and interaction with the lounge."]}}
  ].sort((a,b)=>b.date.localeCompare(a.date)||b.order-a.order);
  const copy={
   ru:{label:"Обновления",title:"Что нового",subtitle:"История развития твоего города",latest:"ПОСЛЕДНЕЕ",close:"Закрыть",unread:n=>n+" непрочитанных обновлений",properties:"Открыть недвижимость",casino:"Открыть Атлас"},
-  uk:{label:"Оновлення",title:"Що нового",subtitle:"Історія розвитку твого міста",latest:"ОСТАННЄ",close:"Закрити",unread:n=>n+" непрочитаних оновлень",properties:"Відкрити нерухомість",casino:"Відкрити Атлас"}
+  uk:{label:"Оновлення",title:"Що нового",subtitle:"Історія розвитку твого міста",latest:"ОСТАННЄ",close:"Закрити",unread:n=>n+" непрочитаних оновлень",properties:"Відкрити нерухомість",casino:"Відкрити Атлас"},
+  en:{label:"Updates",title:"What’s new",subtitle:"The history of your growing city",latest:"LATEST",close:"Close",unread:n=>n+" unread updates",properties:"Open properties",casino:"Open Atlas"}
  };
  function install({button,account,locale,isIdle,openProperty}){
   const btn=button();if(!btn)return null;
   let dialog=null,prior=null,current=null,renderedLang=null,accountId=null;
   const memory=new Map(),types=new Set(releases.map(x=>x.id));
-  const lang=()=>String(locale()).toLowerCase().startsWith("uk")?"uk":"ru";
+  const lang=()=>{const l=String(locale()).toLowerCase();return l.startsWith("en")?"en":l.startsWith("uk")?"uk":"ru";};
   const user=()=>{try{const id=account();return typeof id==="string"&&/^[1-9][0-9]{0,20}$/.test(id)?id:null;}catch{return null;}};
   function known(id,force=false){
    if(!id)return new Set();
