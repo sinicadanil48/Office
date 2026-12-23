@@ -75,8 +75,15 @@
         u.uMid.value.set(ultra?(evening?0x263c63:0x9ec8e3):(evening?0x435683:0x82c8eb));
         u.uZenith.value.set(ultra?(evening?0x13223d:0x5395c6):(evening?0x202849:0x4e92c5));
       }
+      const windowMaterials=new Set();
       group.traverse(object => {
         const m = object.material;
+        const window=m?.userData?.towerNightWindow;
+        if(window&&!windowMaterials.has(m)){
+          windowMaterials.add(m);
+          m.emissive.setHex(evening?window.color:window.dayColor);
+          m.emissiveIntensity=evening?window.intensity:window.dayIntensity;
+        }
         if (m?.userData?.lightLevels) {
           const value = m.userData.lightLevels[evening ? 1 : 0];
           if (m.emissive) m.emissiveIntensity = value;
@@ -113,6 +120,25 @@
     };
     return root.OfficeShaderArt?.decorate(material,"facade")||material;
   }
+  // Stable, uneven lighting: occupied offices glow more often than empty
+  // floors, but retain some dark panes. This never changes on camera movement.
+  function towerWindowTones(floor, axis, side, count, occupied) {
+    const tones=Array(count).fill(0);
+    if(!count)return tones;
+    const seed=Number(floor)*3571+(axis==="z"?137:719)+(side>0?101:371);
+    const order=tones.map((_,i)=>({i,rank:((Math.imul(seed+i*173,1103515245)>>>0)%997)})).sort((a,b)=>a.rank-b.rank);
+    const lit=Math.min(count>1?count-1:count,Math.round(count*(occupied?.70:.24)));
+    for(let i=0;i<lit;i++)tones[order[i].i]=(seed+order[i].i)%3===0?2:1;
+    return tones;
+  }
+  function towerWindowMaterial(material, tone, dayColor) {
+    material.userData.towerNightWindow={
+      color:tone===2?0xffdda1:0xffb76b,
+      intensity:tone===2?1.12:1.55,
+      dayColor,dayIntensity:material.emissiveIntensity
+    };
+    return material;
+  }
   function officeWindows(THREE, material, floor) {
     // The alpha of the physical glazing still reveals the player's placed furniture.
     const canvas = document.createElement('canvas');
@@ -141,5 +167,5 @@
     material.emissive.set(0xffffff);
     material.userData.lightLevels = [.12, 1.14];
   }
-  root.OfficeCityLight = { create, glass, officeWindows };
+  root.OfficeCityLight = { create, glass, officeWindows, towerWindowTones, towerWindowMaterial };
 })(globalThis);

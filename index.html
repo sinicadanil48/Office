@@ -156,7 +156,7 @@ body.office-main-floor-active:not(.tower-overview-active) #app{background:transp
 <script src="./office-scene-garage.js?v=20261219-qa"></script>
 <script src="./office-scene-light.js?v=20261223-garage-light1"></script>
 <script src="./city-life.js?v=20261218-gardens-v2-culling"></script>
-<script src="./city-light.js?v=ultra8-v9-matrix1"></script>
+<script src="./city-light.js?v=ultra8-v9-matrix1-window1"></script>
 <script src="./city-blocks.js?v=20261218-gardens-v3-rigs"></script>
 <script src="./city-camera.js?v=20261220-neighborhoods-frame-cache"></script>
 <script src="./city-properties.js?v=art4"></script>
@@ -7108,10 +7108,15 @@ function towerBuildOverview(mainStack=false,overviewMode=towerOverviewMode,inclu
    garageStarterProps.visible=false; // Stored inside the closed workshop.
   }else{
    const floorId=Number(floor.id);
-   const glassMat=rememberStyleMaterial("glass",OfficeCityLight.glass(makeMat(CORPORATE_TOWER_STYLE.glass,.16,.32,{
+   const makeGlazing=()=>rememberStyleMaterial("glass",OfficeCityLight.glass(makeMat(CORPORATE_TOWER_STYLE.glass,.16,.32,{
      transparent:true,opacity:.74,depthWrite:false,side:THREE.FrontSide,
      emissive:CORPORATE_TOWER_STYLE.glassEmissive,emissiveIntensity:.32,envMapIntensity:1.15
    })));
+   const glassMat=makeGlazing(),windowPalette=[glassMat];
+   if(!mainStack){
+    for(const tone of [1,2])windowPalette.push(OfficeCityLight.towerWindowMaterial(makeGlazing(),tone,CORPORATE_TOWER_STYLE.glassEmissive));
+   }
+   const occupied=(floorLayouts[floor.id]||[]).length>0;
     const frameMat=rememberStyleMaterial("frame",makeMat(CORPORATE_TOWER_STYLE.frame,.30,.64,{envMapIntensity:.95}));
     const bandMat=rememberStyleMaterial("band",makeMat(CORPORATE_TOWER_STYLE.frameBand,.38,.44,{envMapIntensity:.82}));
     const accentMat=rememberStyleMaterial("accent",makeMat(CORPORATE_TOWER_STYLE.cyan,.22,.74,{emissive:CORPORATE_TOWER_STYLE.cyan,emissiveIntensity:cityEvening?.88:.24}));
@@ -7130,9 +7135,11 @@ function towerBuildOverview(mainStack=false,overviewMode=towerOverviewMode,inclu
      let cursor=-half;for(const [left,right] of cuts){addSolid(cursor,left,bottom,top);cursor=Math.max(cursor,right);}addSolid(cursor,half,bottom,top);
     }
     // Clear glazing with a recessed sill and structural perimeter frame.
-    windows.forEach(w=>{
+    const tones=windowPalette.length>1?OfficeCityLight.towerWindowTones(floorId,axis,side,windows.length,occupied):[];
+    windows.forEach((w,i)=>{
+     const paneGlass=windowPalette[tones[i]||0];
      const glassY=w.bottom+w.height/2,glassPos=offset+side*.016,framePos=offset+side*.066,sillPos=offset+side*.088;
-     if(axis==="z")box(level,w.width,w.height,.032,glassMat,w.center,glassY,glassPos);else box(level,.032,w.height,w.width,glassMat,glassPos,glassY,w.center);
+     if(axis==="z")box(level,w.width,w.height,.032,paneGlass,w.center,glassY,glassPos);else box(level,.032,w.height,w.width,paneGlass,glassPos,glassY,w.center);
      const horizontal=(y,thickness,depth,pos,material=frameMat)=>{if(axis==="z")box(level,w.width+.09,thickness,depth,material,w.center,y,pos);else box(level,depth,thickness,w.width+.09,material,pos,y,w.center);};
      const vertical=(x,thickness,depth,pos,material=frameMat)=>{if(axis==="z")box(level,thickness,w.height,depth,material,x,glassY,pos);else box(level,depth,w.height,thickness,material,pos,glassY,x);};
      // Protruding sill & top drip lintel create crisp sunlight shadow lines.
@@ -7672,7 +7679,10 @@ function towerBuildOverview(mainStack=false,overviewMode=towerOverviewMode,inclu
   const setMaterialColor=(materials,color,emissiveColor)=>{
    for(const material of materials||[]){
     if(material.color)material.color.setHex(color);
-    if(emissiveColor!==undefined&&material.emissive&&!material.emissiveMap)material.emissive.setHex(emissiveColor);
+    if(emissiveColor!==undefined&&material.emissive&&!material.emissiveMap){
+     material.emissive.setHex(emissiveColor);
+     if(material.userData.towerNightWindow)material.userData.towerNightWindow.dayColor=emissiveColor;
+    }
    }
   };
   for(const entry of floorGroups){
