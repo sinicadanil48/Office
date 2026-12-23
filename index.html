@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="ru" data-office-graphics="ultra8" data-office-shader-version="9">
-<head><link rel="stylesheet" href="./atlas-entry.css?v=entry-4-interiors"><style>.office-city-opening{position:fixed;inset:0;z-index:2100;display:grid;align-content:center;justify-items:center;gap:18px;background:linear-gradient(145deg,#172b3b,#101923);color:#eaf4ff;font:700 15px system-ui}.office-city-opening button{min-height:44px;padding:8px 20px;border:1px solid #6f8aa7;border-radius:12px;background:#1f3548;color:#eaf4ff;font:inherit}</style>
+<head><link rel="stylesheet" href="./atlas-entry.css?v=entry-5-scenes"><style>.office-city-opening{position:fixed;inset:0;z-index:2100;display:grid;align-content:center;justify-items:center;gap:18px;background:linear-gradient(145deg,#172b3b,#101923);color:#eaf4ff;font:700 15px system-ui}.office-city-opening button{min-height:44px;padding:8px 20px;border:1px solid #6f8aa7;border-radius:12px;background:#1f3548;color:#eaf4ff;font:inherit}</style>
 <script src="./ads-config.js?v=66572"></script>
 <script async src="https://sad.adsgram.ai/js/sad.min.js"></script>
 <script src="./adsService.js?v=battle-board1"></script>
@@ -19,8 +19,8 @@
 <script src="https://telegram.org/js/telegram-web-app.js">
 </script>
 <script src="./telegram-cloud-backup.js?v=storage-perf2" data-office-defer></script>
-<script src="./office-uk.js?v=64a5c68ffc26"></script>
-<script src="./office-en.js?v=93d695b4e13b"></script>
+<script src="./office-uk.js?v=24ab532d5b5c"></script>
+<script src="./office-en.js?v=29caee674ee6"></script>
 <script src="./office-i18n.js?v=intro-locale1"></script>
 <script>window.OfficeBoard?.start?.(window.Telegram?.WebApp,window.OfficeAds);</script>
 <style>
@@ -7994,12 +7994,14 @@ async function atlasRecoverEntry(){
 function propertyEntryShell(kind,event,backAction){
  const d=document.createElement("dialog"),loading=document.createElement("section"),title=document.createElement("strong"),message=document.createElement("span"),back=document.createElement("button"),spinner=document.createElement("i");
  const name=kind==="casino"?"Атлас":kind==="cafe"?"Кафе":"Отель";
+ const brand=document.createElement("small");brand.className="office-entry-brand";brand.textContent="Corporate Skyscraper";brand.setAttribute("translate","no");
+ const source=kind==="casino"?"Загружаем казино":kind==="cafe"?"Загружаем кафе":"Загружаем отель";
  d.id="officeAtlasHall";d.setAttribute("aria-label",kind==="casino"?"Казино Атлас":name);d.setAttribute("aria-busy","true");
- loading.className="atlas-entry-loading";loading.setAttribute("role","status");loading.dataset.property=kind;title.textContent=name;message.textContent="Подключаем защищённое сохранение…";back.type="button";back.textContent="Вернуться в город";spinner.setAttribute("aria-hidden","true");
+ loading.className="atlas-entry-loading";loading.setAttribute("role","status");loading.dataset.property=kind;title.textContent=globalThis.OfficeI18n?.text(source)??source;message.textContent="Подключаем защищённое сохранение…";back.type="button";back.textContent="Вернуться в город";spinner.setAttribute("aria-hidden","true");
  const tap=event?.type==="pointerup"?{x:event.clientX,y:event.clientY,at:performance.now()}:null;let pressed=false;
  back.addEventListener("pointerdown",()=>{pressed=true;});back.addEventListener("pointercancel",()=>{pressed=false;});
  back.onclick=e=>{const retarget=tap&&!pressed&&performance.now()-tap.at<1200&&Math.hypot(e.clientX-tap.x,e.clientY-tap.y)<10;if(!retarget&&(pressed||e.detail===0))backAction(e);pressed=false;};
- d.addEventListener("cancel",e=>{e.preventDefault();backAction(e);});loading.append(spinner,title,message,back);d.append(loading);document.body.append(d);d.showModal();stopThreeRenderLoop();back.focus({preventScroll:true});
+ d.addEventListener("cancel",e=>{e.preventDefault();backAction(e);});loading.append(brand,title,message,spinner,back);d.append(loading);document.body.append(d);d.showModal();stopThreeRenderLoop();back.focus({preventScroll:true});
  return {d,loading,title,message,back};
 }
 const officeAtlas=(()=>{
@@ -8261,7 +8263,7 @@ const officeHospitality=(()=>{
    if(!await syncPlayer(true)||!ready(k)||!currentEntry())return false;
    // The child requests status itself immediately before creating its WebGL scene.
    // Do not issue the exact same authenticated status twice on the same entry.
-   const f=frame=document.createElement("iframe");f.title=title.textContent;f.style.visibility="hidden";
+   const f=frame=document.createElement("iframe");f.title=k==="cafe"?"Кафе":"Отель";f.style.visibility="hidden";
    const valid=()=>dialog===d&&frame===f&&towerOverviewActive&&!state.viewing;
    f.authorityHost={property:k,language:()=>window.OfficeI18n?.getLanguage?.()??"ru",
     status:async property=>{
@@ -8576,7 +8578,7 @@ function towerBuildEmergencyFallback(){
 }
 // Single detached City root, only for immediate return; no second renderer,
 // no hidden animations, no preconstruction while the Office is active.
-let cityReturnCache=null,cityReturnTimer=0,cityOpenRequest=null,officePageGeneration=0;
+let cityReturnCache=null,cityReturnTimer=0,cityOpenRequest=null,cityOpenCover=null,officePageGeneration=0;
 var cityFirstFramePending=false;
 function cityCacheKey(){return JSON.stringify([buildingFloors,activeFloorId,buildingFloors.map(f=>floorLayouts[f.id]||[]),state.viewing?null:state.cityProperties,state.towerSkinId,officeInvestigationVisible(),window.OfficeI18n?.getLanguage?.(),window.OfficeShaderArt?.stats?.().mode]);}
 function discardCityReturnCache(){clearTimeout(cityReturnTimer);cityReturnTimer=0;if(cityReturnCache){disposeThreeTree(cityReturnCache.group);cityReturnCache=null;}}
@@ -8601,7 +8603,14 @@ function reuseCityForReturn(){
 }
 document.addEventListener("visibilitychange",()=>{if(document.hidden)discardCityReturnCache();});
 threeCanvas.addEventListener("webglcontextlost",discardCityReturnCache);
-function cancelCityOpen(){const r=cityOpenRequest;if(!r)return false;cityOpenRequest=null;r.loader.remove();r.button?.removeAttribute("aria-busy");requestThreeRender();return true;}
+const transitionArtWarmed=new Set();
+function warmTransitionArt(paths){
+ if(document.hidden||navigator.connection?.saveData)return;
+ const idle=()=>{if(document.hidden)return;for(const href of paths){if(transitionArtWarmed.has(href))continue;transitionArtWarmed.add(href);const link=document.createElement("link");link.rel="prefetch";link.href=href;document.head.append(link);}};
+ if(window.requestIdleCallback)requestIdleCallback(idle,{timeout:1500});else setTimeout(idle,0);
+}
+function finishCityCover(){const r=cityOpenCover;if(!r)return false;cityOpenCover=null;r.loader.remove();r.button?.removeAttribute("aria-busy");return true;}
+function cancelCityOpen(){const r=cityOpenRequest;if(!r)return finishCityCover();cityOpenRequest=null;r.loader.remove();r.button?.removeAttribute("aria-busy");requestThreeRender();return true;}
 function openBuildingOverview(mode){
  resetOfficeEffects();
  if(!threeCamera||!threeRenderer){toast("3D-сцена ещё загружается");return;}if(towerOverviewActive)return;
@@ -8655,7 +8664,7 @@ towerOverviewPrevious={floorPageActive,cameraObject:threeCamera,root:threeRoot.v
   const openedCamera=threeCamera;
   const drawTowerFirstFrame=()=>{
    if(!towerOverviewActive||openedCamera!==threeCamera)return;
-   if(threeContextLost){cityFirstFramePending=false;return;}
+   if(threeContextLost){cityFirstFramePending=false;finishCityCover();return;}
    try{
     resizeThree();
     threeRenderer.resetState();
@@ -8678,7 +8687,7 @@ towerOverviewPrevious={floorPageActive,cameraObject:threeCamera,root:threeRoot.v
       updateThreeCamera();
      threeRenderer.render(threeScene,threeCamera);
     }
-    cityFirstFramePending=false;requestThreeRender();
+    cityFirstFramePending=false;finishCityCover();requestThreeRender();warmTransitionArt(["./assets/transition-casino.webp","./hospitality-pilot/hall-previews/cafe-release.webp","./hospitality-pilot/hall-previews/hotel-release.webp"]);
    }catch(firstFrameError){
     console.error("Tower/City deferred first frame failed.",firstFrameError);
     try{
@@ -8691,9 +8700,9 @@ towerOverviewPrevious={floorPageActive,cameraObject:threeCamera,root:threeRoot.v
       updateThreeCamera();
      threeRenderer.clear(true,true,true);
      threeRenderer.render(threeScene,threeCamera);
-     cityFirstFramePending=false;requestThreeRender();
+     cityFirstFramePending=false;finishCityCover();requestThreeRender();warmTransitionArt(["./assets/transition-casino.webp","./hospitality-pilot/hall-previews/cafe-release.webp","./hospitality-pilot/hall-previews/hotel-release.webp"]);
     }catch(recoveryError){
-     cityFirstFramePending=false;console.error("Tower/City deferred frame recovery failed.",recoveryError);
+     cityFirstFramePending=false;finishCityCover();console.error("Tower/City deferred frame recovery failed.",recoveryError);
      const footer=$("towerOverviewFooter");
      if(footer)footer.textContent="ОШИБКА 3D · "+(recoveryError?.message||"неизвестная ошибка");
     }
@@ -8704,7 +8713,7 @@ towerOverviewPrevious={floorPageActive,cameraObject:threeCamera,root:threeRoot.v
   requestAnimationFrame(()=>requestAnimationFrame(drawTowerFirstFrame));
  }
  catch(openRenderError){
-  cityFirstFramePending=false;console.error("Tower/City first-frame scheduling failed.",openRenderError);
+  cityFirstFramePending=false;finishCityCover();console.error("Tower/City first-frame scheduling failed.",openRenderError);
   const footer=$("towerOverviewFooter");
   if(footer)footer.textContent="ОШИБКА ПЕРВОГО КАДРА · "+(openRenderError?.message||"повторите открытие");
   toast("Не удалось запустить 3D-рендер башни: "+(openRenderError?.message||"ошибка WebGL"));
@@ -8715,12 +8724,16 @@ function openTowerOverview(defer=false){
  if(!defer){cancelCityOpen();go("floor");liftAnimation?.cancel();const progress=OfficeBuildingFloors.towerProgress(buildingFloors);openBuildingOverview(progress.built>0?"tower":"garage");return;}
  if(cityOpenRequest||towerOverviewActive)return;
  ++officePageGeneration;
- const loader=document.createElement("div"),label=document.createElement("span"),back=document.createElement("button");loader.className="office-city-opening";loader.setAttribute("role","status");label.textContent="3D-сцена ещё загружается";back.type="button";back.textContent="Назад";loader.append(label,back);
- const button=$("towerOverviewNavButton"),r={loader,button};cityOpenRequest=r;button?.setAttribute("aria-busy","true");document.body.append(loader);back.onclick=()=>cancelCityOpen();stopThreeRenderLoop();
+ const loader=document.createElement("div"),brand=document.createElement("small"),title=document.createElement("strong"),label=document.createElement("span"),spinner=document.createElement("i"),back=document.createElement("button");
+ loader.className="office-city-opening";loader.dataset.property="city";loader.setAttribute("role","status");brand.className="office-entry-brand";brand.textContent="Corporate Skyscraper";brand.setAttribute("translate","no");
+ const titleText="Загружаем город",messageText="Подготавливаем 3D-сцену";
+ title.textContent=globalThis.OfficeI18n?.text(titleText)??titleText;label.textContent=globalThis.OfficeI18n?.text(messageText)??messageText;spinner.setAttribute("aria-hidden","true");back.type="button";back.textContent="Назад";loader.append(brand,title,label,spinner,back);
+ const button=$("towerOverviewNavButton"),r={loader,button};cityOpenRequest=r;button?.setAttribute("aria-busy","true");document.body.append(loader);back.onclick=()=>{if(cityOpenCover===r&&towerOverviewActive)closeTowerOverview();else cancelCityOpen();};stopThreeRenderLoop();
  requestAnimationFrame(()=>requestAnimationFrame(()=>{
   if(cityOpenRequest!==r)return;
-  cityOpenRequest=null;button?.removeAttribute("aria-busy");
-  try{go("floor");liftAnimation?.cancel();const progress=OfficeBuildingFloors.towerProgress(buildingFloors);openBuildingOverview(progress.built>0?"tower":"garage");}finally{loader.remove();}
+  cityOpenRequest=null;
+  try{go("floor");cityOpenCover=r;liftAnimation?.cancel();const progress=OfficeBuildingFloors.towerProgress(buildingFloors);openBuildingOverview(progress.built>0?"tower":"garage");}
+  finally{if(!towerOverviewActive||!cityFirstFramePending){if(cityOpenCover===r)finishCityCover();else{loader.remove();button?.removeAttribute("aria-busy");}}}
  }));
 }
 function openGarageOverview(){openTowerOverview();}
@@ -12920,6 +12933,7 @@ if(document.hidden)pauseOfficeIncome(result.nowOffline);
 showOfflineIncomeResult(result);setTimeout(armAtlasIncome,0);void officeHospitality.refreshAccess(true);
 finishOfficeStartup();last=performance.now();scheduleGameLoop();
 window.__officePlayerReady=true;
+if(typeof warmTransitionArt==="function")warmTransitionArt(["./assets/transition-city.webp"]);
 if(typeof requestThreeRender==="function")requestThreeRender();
 window.setTimeout?.(()=>window.OfficeTelegramBackupSave?.(),1000);
 renderGraphicsSettings();

@@ -29,3 +29,89 @@ body.reduce-motion #towerOverviewUI #cityAtlasEntrance svg,body.reduce-motion .a
 @media (max-height:450px){#officeAtlasHall .atlas-entry-loading[data-property] i,#officeAtlasHall .atlas-entry-loading[data-property].failed strong{margin-top:10px}#officeAtlasHall .atlas-entry-loading[data-property]::before{inset:0;background-size:100% 100%,auto 100%;opacity:.48;}}
 #towerOverviewUI #cityAtlasEntrance[data-property="cafe"]{background:linear-gradient(#c5f9d6,#60ba91);border-color:#d6ffe6;color:#163f38;box-shadow:0 3px 12px #123c2d8c}
 #towerOverviewUI #cityAtlasEntrance[data-property="hotel"]{background:linear-gradient(#dde8ff,#8caadb);border-color:#eff5ff;color:#203557;box-shadow:0 3px 12px #0e294b8c}
+
+/* Full-screen 9:16 transition poster. Existing game geometry captures only.
+   The same host loaders/first-frame and child-ready handshakes remain authoritative. */
+body .office-city-opening[data-property],
+#officeAtlasHall .atlas-entry-loading[data-property]{
+  --load-dark:#071521;--load-accent:#a8e8ff;--load-glow:#396d8c;
+  --load-art:url("./assets/transition-city.webp");
+  position:fixed;inset:0;isolation:isolate;overflow:hidden;
+  box-sizing:border-box;display:grid;grid-template-rows:minmax(0,1fr) auto auto auto auto;
+  align-content:end;justify-items:center;gap:12px;
+  padding:max(26px,env(safe-area-inset-top)) 24px max(24px,env(safe-area-inset-bottom));
+  background:radial-gradient(ellipse at 50% 30%,var(--load-glow),var(--load-dark) 75%);
+  color:#f5f8fc;text-align:center;font:600 14px/1.35 system-ui,sans-serif;
+}
+#officeAtlasHall .atlas-entry-loading[data-property="casino"]{
+  --load-dark:#110d1d;--load-accent:#ffdda0;--load-glow:#58402e;
+  --load-art:url("./atlas-pilot/build-previews/theme-classic.webp?v=guide1");
+}
+#officeAtlasHall .atlas-entry-loading[data-property="cafe"]{
+  --load-dark:#0b211f;--load-accent:#c9f0cf;--load-glow:#487665;
+  --load-art:url("./hospitality-pilot/hall-previews/cafe-release.webp");
+}
+#officeAtlasHall .atlas-entry-loading[data-property="hotel"]{
+  --load-dark:#0d192d;--load-accent:#d3dfff;--load-glow:#526789;
+  --load-art:url("./hospitality-pilot/hall-previews/hotel-release.webp");
+}
+body .office-city-opening[data-property]::before,
+#officeAtlasHall .atlas-entry-loading[data-property]::before{
+  content:"";position:absolute;inset:11% 0 29%;z-index:-1;pointer-events:none;
+  background-image:var(--load-art);background-position:center;background-repeat:no-repeat;
+  background-size:contain;opacity:1;
+  mask-image:linear-gradient(to bottom,transparent 0%,#000 9%,#000 86%,transparent 100%);
+}
+body .office-city-opening[data-property]::before{
+  inset:8% 0 24%;background-size:cover;background-position:center 45%;
+  mask-image:linear-gradient(to bottom,transparent 0%,#000 23%,#000 60%,transparent 100%);
+}
+body .office-city-opening[data-property]::after,
+#officeAtlasHall .atlas-entry-loading[data-property]::after{
+  content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;
+  background:linear-gradient(180deg,var(--load-dark) 0%,transparent 17%,transparent 42%,var(--load-dark) 79%);
+}
+.office-entry-brand{
+  align-self:start;margin-top:8px;display:block;font:800 clamp(10px,2.7vw,15px)/1.4 system-ui;
+  letter-spacing:.25em;text-transform:uppercase;color:var(--load-accent);text-shadow:0 2px 8px #000b;
+}
+body .office-city-opening[data-property] strong,
+#officeAtlasHall .atlas-entry-loading[data-property] strong{
+  color:#fff;font-size:clamp(25px,7vw,34px);line-height:1.13;font-weight:800;
+  letter-spacing:-.025em;max-width:100%;margin:0;text-shadow:0 2px 12px #000b;
+}
+body .office-city-opening[data-property] span,
+#officeAtlasHall .atlas-entry-loading[data-property] span{
+  max-width:min(330px,100%);color:var(--load-accent);font-size:13px;font-weight:600;opacity:.9;
+}
+body .office-city-opening[data-property] i,
+#officeAtlasHall .atlas-entry-loading[data-property] i{
+  overflow:hidden;position:relative;width:min(64%,230px);height:3px;margin:6px 0 0;
+  background:#ffffff22;border:0;border-radius:4px;animation:none;
+}
+body .office-city-opening[data-property] i::before,
+#officeAtlasHall .atlas-entry-loading[data-property] i::before{
+  content:"";position:absolute;top:0;bottom:0;left:0;width:38%;border-radius:4px;
+  background:var(--load-accent);animation:office-entry-loading-track 1.3s ease-in-out infinite;
+}
+@keyframes office-entry-loading-track{from{transform:translateX(-110%)}to{transform:translateX(265%)}}
+body .office-city-opening[data-property] button,
+#officeAtlasHall .atlas-entry-loading[data-property] button{
+  margin-top:9px;padding:8px 18px;min-height:44px;background:transparent;
+  color:#eef5fc;border:1px solid #ffffff44;border-radius:14px;font:700 13px/1.2 system-ui;
+  box-shadow:none;max-width:100%;touch-action:manipulation;
+}
+#officeAtlasHall .atlas-entry-loading[data-property][hidden]{display:none}
+#officeAtlasHall .atlas-entry-loading[data-property].failed{grid-template-rows:minmax(0,1fr) auto auto auto}
+#officeAtlasHall .atlas-entry-loading[data-property].failed i{display:none}
+@media (prefers-reduced-motion:reduce){
+  body .office-city-opening[data-property] i::before,#officeAtlasHall .atlas-entry-loading[data-property] i::before{animation:none;transform:translateX(80%)}
+}
+body.reduce-motion .office-city-opening[data-property] i::before,body.reduce-motion #officeAtlasHall .atlas-entry-loading[data-property] i::before{animation:none;transform:translateX(80%)}
+@media(max-height:500px){
+  body .office-city-opening[data-property],#officeAtlasHall .atlas-entry-loading[data-property]{gap:7px;padding:10px 24px}
+  body .office-city-opening[data-property]::before,#officeAtlasHall .atlas-entry-loading[data-property]::before{inset:5% 0 22%;background-size:contain;opacity:.55;}
+  .office-entry-brand{margin-top:0}
+}
+body .office-city-opening[data-property]{z-index:2147483630}
+#officeAtlasHall .atlas-entry-loading[data-property="casino"]{--load-art:url("./assets/transition-casino.webp")}
