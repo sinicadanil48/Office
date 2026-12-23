@@ -6,7 +6,7 @@ test("guest banner returns directly to the owner's previously active office",()=
  let handler;
  const pages=[];let armed=0;const state={viewing:{returnState:own},balance:99};
  const context={state,towerOverviewActive:false,buildingFloors:[{id:5}],activeFloorId:5,gridSize:12,floorTier:4,selected:null,sellMode:false,moveMode:false,pendingSellEntity:null,activeVip:null,
-  document:{body:{classList:{remove(){}}}},disposeVipMarker(){},go:p=>pages.push(p),applyEndgameTowerSkin(){},updateUI(){},resize(){},draw(){},startThreeRenderLoop(){},armAtlasIncome(){armed++;},
+  document:{body:{classList:{remove(){}}}},disposeVipMarker(){},go:p=>pages.push(p),resumeOfficeIncome(){assert.equal(state.viewing,null);assert.equal(state.balance,1234);},applyEndgameTowerSkin(){},updateUI(){},resize(){},draw(){},startThreeRenderLoop(){},armAtlasIncome(){armed++;},
   $:()=>({addEventListener(event,fn){assert.equal(event,"click");handler=fn;}})
  };
  vm.runInNewContext(html.slice(html.indexOf("function officeExitGuestProfile()"),html.indexOf("window.OfficeVisitPlayer=officeVisitPlayer;")),context);
