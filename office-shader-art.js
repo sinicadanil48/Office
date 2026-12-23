@@ -66,22 +66,33 @@
  // registered by Office; no guessing a floor from screen-space color.
  const uMirror={value:null},uMirrorReady={value:0},uMirrorMatrix={value:new Float32Array([1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1])};
  const uSunMap={value:null},uSunReady={value:0},uSunBounds={value:new Float32Array([0,0,1,1])};
- const shaftUniforms={uShaftShadowMap:{value:null},uShaftShadowProjection:{value:new Float32Array([1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1])},uShaftShadowReady:{value:0},uShaftShadowBias:{value:0}};
+ const shaftUniforms={uShaftShadowMap:{value:null},uShaftShadowProjection:{value:new Float32Array([1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1])},uShaftShadowReady:{value:0},uShaftShadowBias:{value:0},uShaftShadowTexel:{value:new Float32Array([1/896,1/896])}};
  // Three's PCF/PCFSoft shadow targets contain packed RGBA depth. Reuse
  // the directional light already drawn for furniture/actors; one depth tap
- // per lit ray fragment, no shadow render, CPU readback or raycast.
+ // per shadow test, no shadow render, CPU readback or raycast.
  const shaftOcclusionGLSL=`
  uniform sampler2D uShaftShadowMap;
  uniform mat4 uShaftShadowProjection;
  uniform float uShaftShadowReady,uShaftShadowBias;
+ uniform vec2 uShaftShadowTexel;
+ float officeSunDepth(vec2 uv){
+  return dot(texture2D(uShaftShadowMap,uv),vec4(1./16777216.,1./65536.,1./256.,1.)*(255./256.));
+ }
  float officeSunVisibility(vec3 world){
   if(uShaftShadowReady<.5)return 1.;
   vec4 q=uShaftShadowProjection*vec4(world,1.);
   vec3 p=q.xyz/q.w;
   if(any(lessThanEqual(p,vec3(0.)))||any(greaterThanEqual(p,vec3(1.))))return 1.;
-  vec4 depthSample=texture2D(uShaftShadowMap,p.xy);
-  float depth=dot(depthSample,vec4(1./16777216.,1./65536.,1./256.,1.)*(255./256.));
-  return step(p.z+uShaftShadowBias,depth);
+  float depth=p.z+uShaftShadowBias;
+  // Never brighten a point inside a real shadow. Feather its lit-side
+  // boundary only; the fixed depth map and ray geometry remain authoritative.
+  if(depth>officeSunDepth(p.xy))return 0.;
+  vec2 k=uShaftShadowTexel*2.35;
+  float coverage=.25*(step(depth,officeSunDepth(p.xy+vec2(k.x,0.)))+
+   step(depth,officeSunDepth(p.xy-vec2(k.x,0.)))+
+   step(depth,officeSunDepth(p.xy+vec2(0.,k.y)))+
+   step(depth,officeSunDepth(p.xy-vec2(0.,k.y))));
+  return smoothstep(0.,1.,coverage);
  }
  `;
  const shaftVertex=`varying vec2 vBeam;varying vec3 vShaftWorld;void main(){vBeam=uv;vShaftWorld=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`;
@@ -92,6 +103,7 @@
   shaftUniforms.uShaftShadowMap.value=shadow.map.texture;
   shaftUniforms.uShaftShadowProjection.value=shadow.matrix;
   shaftUniforms.uShaftShadowBias.value=Math.min(-.00035,shadow.bias||0);
+  shaftUniforms.uShaftShadowTexel.value.set([1/Math.max(1,shadow.map.width),1/Math.max(1,shadow.map.height)]);
   shaftUniforms.uShaftShadowReady.value=1;
  }
  function bindShaftFloor(rec){
@@ -131,11 +143,29 @@
  const shaft9=shaftOcclusionGLSL+`varying vec2 vBeam;varying vec3 vShaftWorld;
  void main(){
   float s=vBeam.x,t=vBeam.y;
-  float edge=smoothstep(.0,.26+t*.15,min(s,1.-s));
+  float edge=smoothstep(.0,.43+t*.06,min(s,1.-s));
   float core=1.-smoothstep(.07,.49,abs(s-.47));
-  float light=edge*(.64+.36*core)*(1.-smoothstep(.025,.99,t));
+  float light=edge*(.42+.58*core)*mix(.08,1.,smoothstep(.0,.22,t))*(1.-smoothstep(.04,.96,t));
   gl_FragColor=vec4(mix(vec3(1.,.90,.69),vec3(1.,.67,.32),lamp9),light*gain9*officeSunVisibility(vShaftWorld));
  }`;
+ // Soft window footprint is baked once on a layout change, not blurred
+ // every render. Gaussian alpha only: geometry, model textures and UI stay crisp.
+ function softenWindowMask(canvas,ctx){
+  if(!v9||!ctx.getImageData||!ctx.putImageData)return;
+  const w=canvas.width,h=canvas.height,im=ctx.getImageData(0,0,w,h);
+  const a=im.data,tmp=new Float32Array(w*h),radius=9,sigma=4.0;
+  const kernel=Array.from({length:radius*2+1},(_,i)=>Math.exp(-((i-radius)**2)/(2*sigma*sigma)));
+  const sum=kernel.reduce((x,y)=>x+y,0);for(let i=0;i<kernel.length;i++)kernel[i]/=sum;
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+   let v=0;for(let i=-radius;i<=radius;i++)v+=a[(y*w+Math.max(0,Math.min(w-1,x+i)))*4+3]*kernel[i+radius];
+   tmp[y*w+x]=v;
+  }
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+   let v=0;for(let i=-radius;i<=radius;i++)v+=tmp[Math.max(0,Math.min(h-1,y+i))*w+x]*kernel[i+radius];
+   const p=(y*w+x)*4;a[p]=a[p+1]=a[p+2]=255;a[p+3]=Math.round(v);
+  }
+  ctx.putImageData(im,0,0);
+ }
  function preparePropertyFloor(rec){
   const {T,group,bounds,windows,lamps}=rec,[x0,z0,w,d]=bounds;
   const positions=[],uvs=[],D=[1.58,-1,.49];
@@ -158,6 +188,7 @@
    const uv=a=>[(a[0]-x0)*192/w,(a[2]-z0)*192/d];ctx.fillStyle="#fff";
    for(const a of windows){const q=[[a.x,a.y0,a.z0],[a.x,a.y0,a.z1],[a.x,a.y1,a.z1],[a.x,a.y1,a.z0]].map(p=>uv(ray(p)));ctx.beginPath();ctx.moveTo(...q[0]);for(let k=1;k<q.length;k++)ctx.lineTo(...q[k]);ctx.closePath();ctx.fill();}
    for(const a of lamps){const [x,y]=uv([a.tx,0,a.tz]);ctx.save();ctx.translate(x,y);ctx.scale(192*1.35/w,192*1.1/d);const g=ctx.createRadialGradient(0,0,0,0,0,1);g.addColorStop(0,"rgba(255,255,255,.62)");g.addColorStop(1,"rgba(255,255,255,0)");ctx.fillStyle=g;ctx.fillRect(-1,-1,2,2);ctx.restore();}
+   if(windows.length)softenWindowMask(c,ctx);
    const tex=new T.CanvasTexture(c);tex.flipY=false;tex.colorSpace=T.NoColorSpace;tex.generateMipmaps=false;tex.minFilter=T.LinearFilter;tex.magFilter=T.LinearFilter;uSunMap.value=tex;
   }catch{}
  }
@@ -182,7 +213,7 @@
    const geo=new T.BufferGeometry();geo.setAttribute("position",new T.Float32BufferAttribute(positions,3));geo.setAttribute("uv",new T.Float32BufferAttribute(uvs,2));
    const mat=new T.ShaderMaterial({transparent:true,depthWrite:false,depthTest:true,side:T.DoubleSide,blending:T.AdditiveBlending,toneMapped:false,
     uniforms:shaftUniforms,vertexShader:shaftVertex,
-    fragmentShader:v9?"const float gain9=.305,lamp9=.0;"+shaft9:`varying vec2 vBeam;void main(){float edge=smoothstep(0.,.16,vBeam.x)*smoothstep(0.,.16,1.-vBeam.x);float fade=pow(max(0.,1.-vBeam.y),.72);gl_FragColor=vec4(1.,.88,.63,edge*fade*.19);}`});
+    fragmentShader:v9?"const float gain9=.265,lamp9=.0;"+shaft9:`varying vec2 vBeam;void main(){float edge=smoothstep(0.,.16,vBeam.x)*smoothstep(0.,.16,1.-vBeam.x);float fade=pow(max(0.,1.-vBeam.y),.72);gl_FragColor=vec4(1.,.88,.63,edge*fade*.19);}`});
    const beam=new T.Mesh(geo,mat);beam.name="OfficeUltraWindowShafts";beam.renderOrder=5;beam.raycast=()=>{};beam.castShadow=false;beam.receiveShadow=false;beam.visible=false;beam.onBeforeRender=r=>updateShaftShadow(rec,r);group.add(beam);rec.beam=beam;
   }
   // Rasterize the actual window geometry projected toward y=0 once per
@@ -196,6 +227,7 @@
       const cuts=w.width>1.65?[l,w.center-w.width*.25,w.center,w.center+w.width*.25,r]:w.width>1?[l,w.center,r]:[l,r];
       for(let i=0;i<cuts.length-1;i++){const a=cuts[i]+.024,b=cuts[i+1]-.024;if(b<=a)continue;const q=[at(w,a,bot),at(w,b,bot),at(w,b,top),at(w,a,top)];c.beginPath();c.moveTo(...q[0]);for(let k=1;k<q.length;k++)c.lineTo(...q[k]);c.closePath();c.fill();}
      }
+     softenWindowMask(canvas,c);
      const tex=new T.CanvasTexture(canvas);tex.flipY=false;tex.colorSpace=T.NoColorSpace;tex.generateMipmaps=false;tex.minFilter=T.LinearFilter;tex.magFilter=T.LinearFilter;uSunMap.value=tex;
     }
    }
@@ -619,10 +651,7 @@
   return r;
  }
  float aperture(vec2 uv){
-  vec2 k=vec2(.0038,.0024);
-  return texture2D(uOfficeSunMap,uv).a*.36+
-   .16*(texture2D(uOfficeSunMap,uv+k).a+texture2D(uOfficeSunMap,uv-k).a+
-        texture2D(uOfficeSunMap,uv+vec2(k.y,-k.x)).a+texture2D(uOfficeSunMap,uv-vec2(k.y,-k.x)).a);
+  return texture2D(uOfficeSunMap,uv).a; // already softly filtered when baked
  }
  `;
  function v9Material(profile){
@@ -648,7 +677,7 @@
     bounced+=vec3(.28,.49,.72)*fres*polish*.46;
    `).replace("texture2D(uOfficeMirror,uv)","satinSample(uv)")
     .replace("texture2D(uOfficeSunMap,fuv).a","aperture(fuv)*officeSunVisibility(position+vec3(0.,.025,0.))")
-    .replace("?.20:.13","?.16:.11").replace("?.54:1.04","?.64:1.48");
+    .replace("?.20:.13","?.16:.11").replace("?.54:1.04","?.64:1.18");
   }
   const glass=profile==="glass"||profile==="facade";
   const floor=profile==="floor";
@@ -708,7 +737,7 @@
   function dispose(){material.removeEventListener?.("dispose",dispose);tracked.delete(material);}
   tracked.set(material,{before,priorKey,priorExtensions,dispose,profile});
   material.onBeforeCompile=hook;
-  material.customProgramCacheKey=()=>cache+(v9&&["floor","floorBaked","propertyFloor"].includes(profile)?"|office-art-v9-occlusion|":"|office-art-v7|")+profile;
+  material.customProgramCacheKey=()=>cache+(v9&&["floor","floorBaked","propertyFloor"].includes(profile)?"|office-art-v9-softsun|":"|office-art-v7|")+profile;
   material.addEventListener?.("dispose",dispose);
   return material;
  }

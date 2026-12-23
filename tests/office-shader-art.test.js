@@ -144,7 +144,7 @@ test("thermal hall module cache closure has only one URL for each changed depend
  const refs=[];
  const re=/["'](\.{1,2}\/[^"'\s?]+\.(?:mjs|js|html))(?:\?v=([\w.-]+))?["']/g;
  for(const f of modules){const source=fs.readFileSync(f,"utf8");for(const m of source.matchAll(re))refs.push({from:f,to:path.resolve(path.dirname(f),m[1]),version:m[2]});}
- const thermal=new Map();for(const r of refs)if(["thermal82","barfix1","perf83","ultra7","property8","8","ultra8","ultra8-v9-occlusion1"].includes(r.version)){if(thermal.has(r.to))A.equal(r.version,thermal.get(r.to));else thermal.set(r.to,r.version);}A.ok(thermal.size>=40);
+ const thermal=new Map();for(const r of refs)if(["thermal82","barfix1","perf83","ultra7","property8","8","ultra8","ultra8-v9-softsun1"].includes(r.version)){if(thermal.has(r.to))A.equal(r.version,thermal.get(r.to));else thermal.set(r.to,r.version);}A.ok(thermal.size>=40);
  for(const r of refs)if(thermal.has(r.to))A.equal(r.version,thermal.get(r.to),r.from+" -> "+r.to);
  const html=fs.readFileSync(path.join(root,"index.html"),"utf8");
  A.match(html,/office-shader-art\.js\?v=ultra8/);
@@ -176,4 +176,17 @@ test("V9 window shafts and floor patches reuse live directional packed-depth map
  a.setEvening(false);a.registerPropertyFloor(THREE,floor,group,{bounds:[-4,-4,8,8],lamps:[{x:-3,y:2,z:0,tx:-1,tz:0}],sun:null});a.setOfficeFloorActive(true);
  const lamp=group.getObjectByName("PropertyUltraSconceShafts");A.ok(lamp.visible);lamp.onBeforeRender(renderer);A.equal(u.uShaftShadowReady.value,0);
  a.clearOfficeFloor();sun.shadow.map.dispose();
+});
+
+test("V9 sun mask feathers once in alpha without allocating a render target or illuminating blocked depth",()=>{
+ const patched=code.replace("return Object.freeze({v9,v9Stats","return Object.freeze({softenWindowMask,v9,v9Stats");
+ const doc={documentElement:{dataset:{officeGraphics:"ultra8",officeShaderVersion:"9"}}};
+ const box={module:{exports:{}},document:doc};vm.runInNewContext(patched,box);
+ const a=box.module.exports,w=48,h=48,data=new Uint8ClampedArray(w*h*4);
+ for(let y=0;y<h;y++)for(let x=0;x<w/2;x++)data[(y*w+x)*4+3]=255;
+ let writes=0;a.softenWindowMask({width:w,height:h},{getImageData(){return {data}},putImageData(){writes++}});
+ const alpha=x=>data[(24*w+x)*4+3];
+ A.equal(writes,1);A.equal(alpha(2),255);A.equal(alpha(45),0);A.ok(alpha(22)>alpha(23)&&alpha(23)>alpha(24)&&alpha(24)>alpha(25)&&alpha(25)>0);
+ A.match(code,/if\(depth>officeSunDepth\(p.xy\)\)return 0\./);
+ A.match(code,/return texture2D\(uOfficeSunMap,uv\)\.a; \/\/ already softly filtered/);
 });
