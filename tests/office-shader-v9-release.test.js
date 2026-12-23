@@ -18,3 +18,7 @@ test('mobile budget backs off at sustained slow frames and does not count idle f
  const n=setup(),state={previousFrame:1};A.equal(n.a.pixelRatio(3),1.56);n.advance(80,14,state);A.equal(n.a.pixelRatio(3),1.42);n.advance(80,14,state);A.equal(n.a.pixelRatio(3),1.28);A.equal(n.events(),2);
  n.advance(4300,1,state);n.advance(33,200,state);A.equal(n.a.frameInterval(16),1000/15);A.equal(n.events(),2);
 });
+
+test('loading shader again as an ES module in the existing browser realm preserves the registered controller and owner preference',()=>{
+ const c={Event,performance:{now:()=>1},navigator:{userAgent:'iPhone'},document:{documentElement:{dataset:{officeGraphics:'ultra8',officeShaderVersion:'9'}}}};vm.createContext(c);vm.runInContext(code,c);const api=c.OfficeShaderArt;api.setMode('balanced',false);vm.runInContext(code,c);A.equal(c.OfficeShaderArt,api);A.equal(c.OfficeShaderArt.stats().mode,'balanced');A.equal(c.OfficeShaderArt.v9,true);
+});

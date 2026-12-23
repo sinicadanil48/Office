@@ -1,6 +1,12 @@
 /* Office Shader Lab: analytic materials and opt-in cinematic multi-pass rendering. */
 (function(root,factory){
- const api=factory(root);if(typeof module==="object"&&module.exports)module.exports=api;if(root)root.OfficeShaderArt=api;
+ const common=typeof module==="object"&&module.exports;
+ // The main document loads this file as a classic script; Atlas passive-income
+ // later imports it as a module in the same realm. Keep the existing renderer's
+ // uniforms, mirror state and wrapper attached to the same API. A child iframe
+ // has its own global and initializes independently.
+ if(!common&&root?.OfficeShaderArt?.guard&&root.OfficeShaderArt.stats)return;
+ const api=factory(root);if(common)module.exports=api;if(root)root.OfficeShaderArt=api;
 })(typeof globalThis!=="undefined"?globalThis:this,function(root){
  "use strict";
  const levels={original:0,economy:.58,balanced:1,high:1.55,ultra:2.55};
