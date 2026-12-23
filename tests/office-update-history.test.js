@@ -78,7 +78,7 @@ test("V9 is newest, uses real image and localized release copy in all three lang
   const caption=first.children[2].children[0].textContent,Aexpected=lang==="ru"?"Ultra V9: обновлённая графика":lang==="uk"?"Ultra V9: оновлена графіка":"Ultra V9: refreshed graphics";A.equal(caption,Aexpected);
   const art=first.children[1].children[0];A.ok(art.src.endsWith("/assets/update-ultra-v9-20261223.webp"));A.ok(art.alt);
   const asset=fs.readFileSync(original("assets/update-ultra-v9-20261223.webp"));A.equal(asset.subarray(0,4).toString(),"RIFF");A.equal(asset.subarray(8,12).toString(),"WEBP");A.ok(asset.length<200000);
-  if(lang==="en-US"){A.equal(d.lang,"en");A.match(flatten(d),/Phones use lightweight graphics to keep employees moving smoothly/);A.match(flatten(d),/Skyscraper battles: new arena/);A.match(flatten(d),/Atlas casino/);A.doesNotMatch(flatten(d).replace("Русский","").replace("Українська",""),/\p{Script=Cyrillic}/u);}
+  if(lang==="en-US"){A.equal(d.lang,"en");A.match(flatten(d),/Ultra V9 is available on phones and computers/);A.match(flatten(d),/Skyscraper battles: new arena/);A.match(flatten(d),/Atlas casino/);A.doesNotMatch(flatten(d).replace("Русский","").replace("Українська",""),/\p{Script=Cyrillic}/u);}
  }
 });
 

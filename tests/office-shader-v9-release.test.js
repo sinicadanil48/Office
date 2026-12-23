@@ -7,12 +7,12 @@ function setup({v9=true,parent,ua='iPhone',old='economy'}={}){
 }
 test('all production render entry points use V9; old cached document and laboratory remain compatible',()=>{
  for(const name of ['index.html','atlas/index.html','atlas-pilot/index.html','hospitality-pilot/index.html']){const html=read(name);A.match(html,/<html[^>]+data-office-graphics="ultra8"[^>]+data-office-shader-version="9"/);}
- const n=setup(),old=setup({v9:false});A.equal(n.a.v9,true);A.equal(n.a.stats().mode,'balanced');A.equal(n.a.isUltra(),false);A.equal(old.a.v9,false);A.equal(old.a.stats().mode,'ultra');A.equal(n.a.pixelRatio(2),1.65);n.a.setMode('ultra',false);A.equal(n.a.pixelRatio(2),1.56);
+ const n=setup(),old=setup({v9:false});A.equal(n.a.v9,true);A.equal(n.a.stats().mode,'ultra');A.equal(n.a.isUltra(),true);A.equal(old.a.v9,false);A.equal(old.a.stats().mode,'ultra');A.equal(n.a.pixelRatio(2),1.56);n.a.setMode('ultra',false);A.equal(n.a.pixelRatio(2),1.56);
  n.a.setMode('balanced',false);A.equal(n.a.isUltra(),false);A.equal(n.storage.get('office_shader_quality_v1'),'economy');A.equal(setup({parent:{OfficeShaderArt:n.a}}).a.isUltra(),false);
  n.a.setMode('ultra',false);A.equal(setup({parent:{OfficeShaderArt:n.a}}).a.isUltra(),true);
- A.match(read('index.html'),/office-shader-art\.js\?v=ultra8-v9-matrix1/);A.match(read('index.html'),/office-update-history\.js\?v=ultra8-v9-matrix1/);
- for(const dir of ['atlas','atlas-pilot']){const room=read(dir+'/room.mjs');A.match(room,/property-ultra\.mjs\?v=ultra8-v9-matrix1/);A.match(room,/office:v9-budget",budgetFit/);A.match(room,/if\(budgetFrame\)cancelAnimationFrame\(budgetFrame\)/);A.match(read(dir+'/atelier.mjs'),/office-shader-art\.js\?v=ultra8-v9-matrix1/);}
- A.match(read('hospitality-pilot/render.mjs'),/office-shader-art\.js\?v=ultra8-v9-matrix1/);
+ A.match(read('index.html'),/office-shader-art\.js\?v=ultra8-v9-occlusion1/);A.match(read('index.html'),/office-update-history\.js\?v=ultra8-v9-occlusion1/);
+ for(const dir of ['atlas','atlas-pilot']){const room=read(dir+'/room.mjs');A.match(room,/property-ultra\.mjs\?v=ultra8-v9-occlusion1/);A.match(room,/office:v9-budget",budgetFit/);A.match(room,/if\(budgetFrame\)cancelAnimationFrame\(budgetFrame\)/);A.match(read(dir+'/atelier.mjs'),/office-shader-art\.js\?v=ultra8-v9-occlusion1/);}
+ A.match(read('hospitality-pilot/render.mjs'),/office-shader-art\.js\?v=ultra8-v9-occlusion1/);
 });
 test('V9 forward animation stays at the 30fps target without input, including GPU pressure',()=>{
  const n=setup(),state={previousFrame:1},target=1000/30;n.a.setMode('ultra',false);
@@ -39,7 +39,7 @@ test('owner Ultra uses full original V9 renderer with no postprocessing cuts',()
  A.doesNotMatch(code,/const fast=v9&&mobileDevice&&pressure>0/);
  A.match(code,/draw\(s.extract,s.bloomA\)/);
  A.match(code,/draw\(s.composite,null\)/);
- const n=setup();A.equal(n.a.isUltra(),false);
+ const n=setup();A.equal(n.a.isUltra(),true);
  n.a.setMode('ultra',false);
  n.advance(80,28,{previousFrame:1});
  A.equal(n.a.stats().quality,2.55);

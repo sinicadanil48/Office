@@ -1,4 +1,4 @@
-import {batch,bone,brass,ink,wood,aqua,coal} from './atelier.mjs?v=ultra8-v9-matrix1';
+import {batch,bone,brass,ink,wood,aqua,coal} from './atelier.mjs?v=ultra8-v9-occlusion1';
 export const barMenu=Object.freeze({
  water:Object.freeze({name:'Газированная вода',mix:1.75,assist:1.25,sip:1.9}),
  citrus:Object.freeze({name:'Цитрусовый лимонад',mix:2.45,assist:1.75,sip:2.15}),

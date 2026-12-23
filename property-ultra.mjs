@@ -66,7 +66,7 @@ export function propertyUltra(T,scene,renderer,kind){
    shadowPlane=new T.Mesh(new T.PlaneGeometry(w-.04,d-.04),new T.ShadowMaterial({opacity:kind==='atlas'?.24:.38,depthWrite:false,transparent:true,color:0x161b29}));
    shadowPlane.rotation.x=-Math.PI/2;shadowPlane.position.set(x+w/2,.016,z+d/2);shadowPlane.renderOrder=3;shadowPlane.receiveShadow=true;shadowPlane.raycast=()=>{};shadowPlane.name="PropertyUltraShadowReceiver";
    scene.add(shadowPlane);scene.updateMatrixWorld(true);
-   api().registerPropertyFloor(T,floor,group,{bounds,windows,lamps,exclusions:[...exclusions,()=>shadowPlane]});api().setOfficeFloorActive(true);
+   api().registerPropertyFloor(T,floor,group,{bounds,windows,lamps,sun:lamps.length?null:light,exclusions:[...exclusions,()=>shadowPlane]});api().setOfficeFloorActive(true);
    nextShadow=0;
   }
   if(now>=nextShadow){
