@@ -46,7 +46,7 @@ export function atlasRigBatches(T,scene,actors){
    if(b.members.length<2)continue;
    const source=b.source;
    b.mesh=new T.InstancedMesh(source.geometry,source.material,b.members.length);
-   b.mesh.name="Atlas NPC body";b.mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);
+   b.mesh.name="Atlas NPC body";b.mesh.castShadow=true;b.mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);
    b.mesh.matrixAutoUpdate=false;b.mesh.frustumCulled=false;b.mesh.renderOrder=source.renderOrder;b.mesh.count=0;b.mesh.visible=false;
    group.add(b.mesh);b.mesh.updateMatrixWorld(true);
    for(const p of b.members)p.mesh.layers.set(1);

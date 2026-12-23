@@ -1,12 +1,13 @@
+import {propertyUltra,atlasLamps,markPropertyCasters} from "../property-ultra.mjs?v=ultra8";
 import {hallObservation} from "./hall-observation.mjs?v=54";
-import {staffRoster} from "./staff-view.mjs?v=ultra7";
-import {bounds,floor} from "./rules.mjs?v=ultra7";
-import {plaque,furniture,free} from "./atelier.mjs?v=ultra7";
-import {depth,street,gallery} from "./palace.mjs?v=ultra7";
-import {describeGuest} from "./guest-view.mjs?v=ultra7";
-import {populate,createAtlasFigure} from "./company.mjs?v=ultra7";
-import {technicianPose,technicianRoute} from "./repair-job.mjs?v=ultra7";
-import {atlasRigBatches} from "../atlas/rig-batches.mjs?v=perf83";
+import {staffRoster} from "./staff-view.mjs?v=ultra8";
+import {bounds,floor} from "./rules.mjs?v=ultra8";
+import {plaque,furniture,free} from "./atelier.mjs?v=ultra8";
+import {depth,street,gallery} from "./palace.mjs?v=ultra8";
+import {describeGuest} from "./guest-view.mjs?v=ultra8";
+import {populate,createAtlasFigure} from "./company.mjs?v=ultra8";
+import {technicianPose,technicianRoute} from "./repair-job.mjs?v=ultra8";
+import {atlasRigBatches} from "../atlas/rig-batches.mjs?v=ultra8";
 
 // Bake fixed room geometry once. Keep world updates enabled for moving ancestors
 // (doors, placed props, and actor rigs still animate and raycast normally).
@@ -34,6 +35,7 @@ export function casinoRoom(T,canvas,onPick,onEnter,arrow,onCell,onExit,onInciden
  globalThis.OfficeShaderArt.guard(renderer,undefined,T);
  renderer.setClearColor(0x100d1d,0);renderer.outputColorSpace=T.SRGBColorSpace;
  const scene=new T.Scene(),streetCamera=new T.PerspectiveCamera(49,1,.1,100);
+ const art=propertyUltra(T,scene,renderer,"atlas");
  // Same fixed isometric axis as the CIA office: orthographic, (15,15,15).
  const hallCamera=new T.OrthographicCamera(-7,7,5,-5,.1,80);
  hallCamera.position.set(15,15,15);hallCamera.lookAt(0,0,0);hallCamera.updateMatrixWorld();
@@ -76,6 +78,7 @@ export function casinoRoom(T,canvas,onPick,onEnter,arrow,onCell,onExit,onInciden
  front.scale.set(.74,1,.091);guide.add(front);
  entry.position.set(0,.022,-4*depth);entry.scale.set(2,1,depth);
  guide.add(entry,footprint,ghost);hall.g.add(guide);guide.visible=false;bakeLocal(guide);bakeLocal(ghost);
+ art.register(hall.floor,hall.g,[-floor.w/2,-floor.h*depth/2,floor.w,floor.h*depth],[],atlasLamps(floor.w/2,floor.h*depth/2),[facade.g,guide]);
  function align(m,o){
   const b=bounds(o);
   m.position.set(o.x+b.w/2-6,.03,(o.y+b.h/2-4.5)*depth);
@@ -152,11 +155,11 @@ export function casinoRoom(T,canvas,onPick,onEnter,arrow,onCell,onExit,onInciden
    .map(a=>({...a.userData.visitor,reason:a.userData.reason,x:a.position.x,z:a.position.z,angle:a.rotation.y,mood:a.userData.mood?{...a.userData.mood}:null}));
   if(key!==layoutKey){
    spin=null;artists.clear();free(items);hall.carpet(layout);
-   for(const o of layout){const m=furniture(T,o);align(m,o);items.add(m);bakeRigid(m,node=>!!node.userData.animatedLocal);}
+   for(const o of layout){const m=furniture(T,o);align(m,o);markPropertyCasters(m);items.add(m);bakeRigid(m,node=>!!node.userData.animatedLocal);}
    const shadows=items.children.map(m=>{const o=layout.find(o=>o.id===m.userData.pick),bb=o?bounds(o):{w:1,h:1};return [m.position.x,m.position.z,Math.max(.5,Math.min(3,Math.max(bb.w,bb.h*depth)*.63)),.9];});
    globalThis.OfficeShaderArt.setRoom("atlas",shadows,[floor.w/2,floor.h*depth/2]);
    globalThis.OfficeShaderArt.setRoomShadow(T,[...items.children],[floor.w/2,floor.h*depth/2],"atlas:"+key);
-   layoutKey=key;usage.sync(layout);
+   layoutKey=key;usage.sync(layout);art.dirty();
   }
   arrival=0;bodies?.clear();free(actors);crew=populate(T,actors,layout,team,flow,{
    doors(){arrival=.28;},
@@ -250,7 +253,8 @@ export function casinoRoom(T,canvas,onPick,onEnter,arrow,onCell,onExit,onInciden
      if(u===1)spin=null;
     }
    }
-   if(bodies){scene.updateMatrixWorld();bodies.flush(camera);}renderer.render(scene,camera);dirty=false;
+   for(const root of actors.children)if(!root.userData.ultraShadowMarked){markPropertyCasters(root);root.userData.ultraShadowMarked=true;}if(technician)markPropertyCasters(technical);
+   if(bodies){scene.updateMatrixWorld();bodies.flush(camera);}art.before(now,inside);renderer.render(scene,camera);dirty=false;
   }
   if(dirty||animate||arrival>0)nextMotion();
   else if(waiting)idleTimer=setTimeout(()=>{idleTimer=0;queue();},220);
@@ -447,7 +451,7 @@ export function casinoRoom(T,canvas,onPick,onEnter,arrow,onCell,onExit,onInciden
    invalidate();
   }
  },dispose(releaseContext=false){
-  if(dead)return;dead=true;globalThis.OfficeShaderArt.clearRoomShadow();canvasClick=null;cancel();observer.disconnect();
+  if(dead)return;dead=true;art.dispose();globalThis.OfficeShaderArt.clearRoomShadow();canvasClick=null;cancel();observer.disconnect();
   for(const [el,event,fn,capture] of listeners)el.removeEventListener(event,fn,capture??false);
   try{bodies?.dispose();free(scene)}finally{renderer.dispose();if(releaseContext)renderer.forceContextLoss?.();}
  }};

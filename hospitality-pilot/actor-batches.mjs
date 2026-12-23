@@ -17,7 +17,7 @@ export function actorBatches(T,scene){
    const key=m.name==='Leg'||m.name==='Shin'?m.name:m.name+':'+role+':'+id%4;
    let bucket=batches.get(key);if(!bucket){bucket=[];batches.set(key,bucket)}
    let batch=bucket.find(q=>matches(q.geometry,m.geometry));
-   if(!batch){batch={geometry:m.geometry.clone(),material:m.material.clone(),mesh:null,capacity:0,parts:[],count:0};bucket.push(batch)}
+   if(!batch){batch={geometry:m.geometry.clone(),material:globalThis.OfficeShaderArt.decorate(m.material.clone(),"bakedNpcUltra"),mesh:null,capacity:0,parts:[],count:0};bucket.push(batch)}
    // Do not toggle visibility: animated service props parented to the same
    // sleeve must stay visible. The raycaster keeps layer 1 enabled instead.
    m.layers.set(1);batch.parts.push(m);list.push({batch,m});
@@ -37,7 +37,7 @@ export function actorBatches(T,scene){
    if(!batch.mesh||batch.capacity<count){
     if(batch.mesh){group.remove(batch.mesh);batch.mesh.dispose()}
     batch.capacity=2**Math.ceil(Math.log2(count));
-    batch.mesh=new T.InstancedMesh(batch.geometry,batch.material,batch.capacity);batch.mesh.name='NPC bodies';batch.mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);batch.mesh.frustumCulled=false;batch.mesh.matrixAutoUpdate=false;group.add(batch.mesh);batch.mesh.updateMatrixWorld(true)
+    batch.mesh=new T.InstancedMesh(batch.geometry,batch.material,batch.capacity);batch.mesh.name='NPC bodies';batch.mesh.castShadow=true;batch.mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);batch.mesh.frustumCulled=false;batch.mesh.matrixAutoUpdate=false;group.add(batch.mesh);batch.mesh.updateMatrixWorld(true)
    }
    batch.mesh.count=count;batch.mesh.visible=true;
    for(let i=0;i<count;i++)batch.mesh.setMatrixAt(i,visible[i].matrixWorld);

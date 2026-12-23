@@ -1,4 +1,4 @@
-import {barMenu,drinkType,mixTime,sipTime} from "./bar-menu.mjs?v=ultra7";
+import {barMenu,drinkType,mixTime,sipTime} from "./bar-menu.mjs?v=ultra8";
 const MAX_QUEUE=2, WAIT_LIMIT=7.6;
 // In-room simulated orders only. No economy, payment, gambling or persistence.
 export function makeBarService(bars,totals={served:0,walked:0,assisted:0},training=()=>false){

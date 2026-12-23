@@ -98,12 +98,12 @@ test("unsupported Ultra falls back to ordinary immediately and persists normal a
   r.render(new THREE.Scene(),new THREE.PerspectiveCamera());A.equal(a.stats().mode,"economy");A.equal(a.stats().cinemaFailed,true);A.equal(a.setMode("ultra"),false);A.equal(fresh(undefined,context).stats().mode,"economy");
  }
 });
-test("production settings use visible toggle, persistent shader preference, reset and fallback, with no preview routes",()=>{
+test("production graphics settings are owner-only, default Ultra, reset and fallback, with no preview routes",()=>{
  const html=fs.readFileSync(require.resolve("../index.html"),"utf8");
  A.match(html,/id="officeGraphicsSettings"/);A.match(html,/id="settingGraphics"[^>]+aria-pressed="false"/);
- A.match(html,/function setGraphicsPreference\(next\).*OfficeShaderArt\.setMode\(next\)/);
+ A.match(html,/function setGraphicsPreference\(next\)\{\s*if\(!graphicsOwnerAllowed\(\)\|\|!OfficeShaderArt\.setMode\(next,false\)\)/);
  A.match(html,/settingGraphics"\)\?\.addEventListener\("click"/);
- A.match(html,/settingsReset"\)\.addEventListener\("click",[^\n]*OfficeShaderArt\.normalMode/);
+ A.match(html,/settingsReset"\)\.addEventListener\("click",[^\n]*graphicsOwnerAllowed\(\)[^\n]*setGraphicsPreference\("ultra"\)/);
  A.doesNotMatch(html,/art-property\.html|art-comparison\.html|demo-authority\/local-preview/);
 });
 
@@ -144,10 +144,10 @@ test("thermal hall module cache closure has only one URL for each changed depend
  const refs=[];
  const re=/["'](\.{1,2}\/[^"'\s?]+\.(?:mjs|js|html))(?:\?v=([\w.-]+))?["']/g;
  for(const f of modules){const source=fs.readFileSync(f,"utf8");for(const m of source.matchAll(re))refs.push({from:f,to:path.resolve(path.dirname(f),m[1]),version:m[2]});}
- const thermal=new Map();for(const r of refs)if(["thermal82","barfix1","perf83","ultra7"].includes(r.version)){if(thermal.has(r.to))A.equal(r.version,thermal.get(r.to));else thermal.set(r.to,r.version);}A.ok(thermal.size>=40);
+ const thermal=new Map();for(const r of refs)if(["thermal82","barfix1","perf83","ultra7","property8","8","ultra8"].includes(r.version)){if(thermal.has(r.to))A.equal(r.version,thermal.get(r.to));else thermal.set(r.to,r.version);}A.ok(thermal.size>=40);
  for(const r of refs)if(thermal.has(r.to))A.equal(r.version,thermal.get(r.to),r.from+" -> "+r.to);
  const html=fs.readFileSync(path.join(root,"index.html"),"utf8");
- A.match(html,/office-shader-art\.js\?v=ultra7/);
- A.match(html,/atlas\/index\.html\?v=ultra7/);A.match(html,/atlas-pilot\/index\.html.{0,50}v=ultra7/);A.match(html,/hospitality-pilot\/index\.html.{0,50}v=ultra7/);
+ A.match(html,/office-shader-art\.js\?v=ultra8/);
+ A.match(html,/atlas\/index\.html\?v=ultra8/);A.match(html,/atlas-pilot\/index\.html.{0,50}v=ultra8/);A.match(html,/hospitality-pilot\/index\.html.{0,50}v=ultra8/);
  A.match(html,/if\(globalThis\.OfficeShaderArt&&!OfficeShaderArt\.frameInterval\)OfficeShaderArt\.setMode\?\.\("balanced",false\)/);
 });
