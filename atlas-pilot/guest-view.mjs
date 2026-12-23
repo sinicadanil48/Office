@@ -1,4 +1,4 @@
-import {drinkName} from "./bar-menu.mjs?v=ultra8-v9-mobile-safe1";
+import {drinkName} from "./bar-menu.mjs?v=ultra8-v9-matrix1";
 const moodNames={happy:"Радостный",calm:"Спокойный",tense:"Напряжённый",angry:"Сердитый"};
 const games={slot:"Играет на автомате",roulette:"Играет в рулетку",blackjack:"Играет в блэкджек",poker:"Играет в покер"};
 const preferences={
