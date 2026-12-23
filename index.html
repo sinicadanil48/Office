@@ -149,7 +149,7 @@ body.office-main-floor-active:not(.tower-overview-active) #app{background:transp
 <script src="./office-scene-hud.js?v=6-ranking"></script>
 <script src="./office-scene-planning.js?v=relations-5"></script>
 <script src="./office-scene-life.js?v=4"></script>
-<script src="./office-shader-art.js?v=4"></script>
+<script src="./office-shader-art.js?v=thermal82"></script>
 <script src="./office-scene-interior.js?v=art4"></script>
 <script src="./office-scene-garage.js?v=20261219-qa"></script>
 <script src="./office-scene-light.js?v=20261219-qa"></script>
@@ -1126,6 +1126,7 @@ const officeConfirm=text=>window.confirm(window.OfficeI18n?.text(text)??text);
 // A failed first attempt may be a temporary GPU/driver limit, so use a fresh
 // canvas with conservative settings once. Normal rendering remains identical.
 const officeMobileGPU=/Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+if(globalThis.OfficeShaderArt&&!OfficeShaderArt.frameInterval)OfficeShaderArt.setMode?.("balanced",false);
 const officeThreePixelRatio=()=>OfficeShaderArt.pixelRatio(Math.min(window.devicePixelRatio||1,officeMobileGPU?1.75:2));
 let officeBootCanvas=document.createElement("canvas"),threeRenderer=null;
 try{
@@ -3212,7 +3213,7 @@ threeRenderer.outputColorSpace=THREE.SRGBColorSpace;threeRenderer.toneMapping=TH
 const threeScene=new THREE.Scene();threeScene.updateMatrix();threeScene.matrixAutoUpdate=false;threeScene.background=null;threeScene.fog=new THREE.Fog(0x111820,18,52);
 const threeAmbientLight=new THREE.AmbientLight(0x9aa9b8,.52);threeScene.add(threeAmbientLight);
 const threeHemisphereLight=new THREE.HemisphereLight(0xdde9f5,0x35414b,.46);threeScene.add(threeHemisphereLight);
-const keyLight=new THREE.DirectionalLight(0xffc89a,1.28);keyLight.position.set(-9,18,11);keyLight.castShadow=true;keyLight.shadow.mapSize.set(1024,1024);if(OfficeShaderArt.stats().mode==="ultra")keyLight.shadow.mapSize.set(2048,2048);keyLight.shadow.camera.left=-18;keyLight.shadow.camera.right=18;keyLight.shadow.camera.top=18;keyLight.shadow.camera.bottom=-18;keyLight.shadow.bias=-.00035;keyLight.shadow.radius=4;threeScene.add(keyLight);
+const keyLight=new THREE.DirectionalLight(0xffc89a,1.28);keyLight.position.set(-9,18,11);keyLight.castShadow=true;keyLight.shadow.mapSize.set(1024,1024);keyLight.shadow.mapSize.set(OfficeShaderArt.shadowResolution?.()??1024,OfficeShaderArt.shadowResolution?.()??1024);keyLight.shadow.camera.left=-18;keyLight.shadow.camera.right=18;keyLight.shadow.camera.top=18;keyLight.shadow.camera.bottom=-18;keyLight.shadow.bias=-.00035;keyLight.shadow.radius=4;threeScene.add(keyLight);
 const fillLight=new THREE.DirectionalLight(0x566b80,.28);fillLight.position.set(12,9,-10);threeScene.add(fillLight);
 let threeEnvironmentGroup=null,threeEnvironmentTier=-1,threeAtmosphereTransition=null;
 // A city frame is reused only when camera, scene and the existing animation tick did not change.
@@ -6306,9 +6307,10 @@ function startThreeRenderLoop(){
  threeRenderLoopEnabled=true;
  threeLastScheduledRenderAt=0;threeLastRafAt=0;threeRenderAccumulator=0;
  const frame=(frameTime)=>{
-  const renderInterval=(!towerOverviewActive||cityLowPower)?1000/30:1000/60;
+  const baseInterval=(!towerOverviewActive||cityLowPower)?1000/30:1000/60;
+  const renderInterval=OfficeShaderArt.frameInterval?.(baseInterval)??baseInterval;
   if(!threeRenderLoopEnabled)return;
-  if(document.hidden||threeContextLost||window.__officeGrowth3DActive||(!floorPageActive&&!towerOverviewActive)||document.body.classList.contains("tower-battle-open")){stopThreeRenderLoop();return;}
+  if(document.hidden||window.__officeAtlasSceneOpen?.()||investigationPanel?.isInterior()||threeContextLost||window.__officeGrowth3DActive||(!floorPageActive&&!towerOverviewActive)||document.body.classList.contains("tower-battle-open")){stopThreeRenderLoop();return;}
   try{
    const rafDelta=threeLastRafAt?Math.min(100,Math.max(0,frameTime-threeLastRafAt)):renderInterval;
    threeLastRafAt=frameTime;
@@ -7577,7 +7579,7 @@ function towerBuildOverview(mainStack=false,overviewMode=towerOverviewMode,inclu
 // Shader quality changes keep scene topology and materials intact. The browser
 // preview control dispatches one event; ordinary game rendering does not poll it.
 function applyOfficeArtQuality(){
- const art=OfficeShaderArt.stats(),ultra=art.mode==="ultra"&&!art.failed&&!art.cinemaFailed,shadowResolution=ultra?2048:1024;
+ const shadowResolution=OfficeShaderArt.shadowResolution?.()??1024;
  if(keyLight.shadow.mapSize.x!==shadowResolution){keyLight.shadow.map?.dispose();keyLight.shadow.map=null;keyLight.shadow.mapSize.set(shadowResolution,shadowResolution);threeRenderer.shadowMap.needsUpdate=true;officeShadowSnapshot=null;}
  threeRenderer.setPixelRatio(towerOverviewActive?cityPixelRatio():officeThreePixelRatio());
  if(towerOverviewActive&&cityLight&&towerOverviewGroup){cityLight.apply(towerOverviewGroup,cityEvening);cityFrameDirty=true;}
@@ -7899,7 +7901,7 @@ const officeAtlas=(()=>{
    requestAnimationFrame(()=>requestAnimationFrame(()=>{
     if(!valid())return;
     if(!ready()||!atlasAccountReady()){close();return;}
-    current.src=pilot?"./atlas-pilot/index.html?v=art-overhaul4":"./atlas/index.html?v=art-overhaul4";dialog.append(current);
+    current.src=pilot?"./atlas-pilot/index.html?v=thermal82":"./atlas/index.html?v=thermal82";dialog.append(current);
     loadTimer=setTimeout(fail,25000);
    }));
    return true;
@@ -8069,7 +8071,7 @@ const officeHospitality=(()=>{
    token="owner-hospitality-"+crypto.randomUUID();const hs={...history.state,ownerHospitalityToken:token,ownerHospitalityClosed:false};
    if(history.state?.ownerHospitalityToken)history.replaceState(hs,"");else history.pushState(hs,"");
    d.showModal();stopThreeRenderLoop();back.focus({preventScroll:true});
-   requestAnimationFrame(()=>requestAnimationFrame(()=>{if(!valid())return;f.src="./hospitality-pilot/index.html?place="+k+"&v=art-overhaul4#inside";d.append(f);loadTimer=setTimeout(()=>{if(valid()&&!helper){loading.classList.add("failed");message.textContent="Не удалось подключиться. Вернись в город и попробуй снова.";d.removeAttribute("aria-busy")}},18000)}));
+   requestAnimationFrame(()=>requestAnimationFrame(()=>{if(!valid())return;f.src="./hospitality-pilot/index.html?place="+k+"&v=thermal82#inside";d.append(f);loadTimer=setTimeout(()=>{if(valid()&&!helper){loading.classList.add("failed");message.textContent="Не удалось подключиться. Вернись в город и попробуй снова.";d.removeAttribute("aria-busy")}},18000)}));
    return true;
   }catch(err){console.warn("Owner property entry not confirmed",err);if(dialog)void close();toast("Не удалось открыть недвижимость");return false}
   finally{opening=false}
@@ -8095,7 +8097,7 @@ function warmAtlasEntry(){
    atlasEntryWarmed=true;
    // Prefetch is advisory and does not instantiate the modules. Essential large
    // assets only; smaller dependency requests start together in the child.
-   for(const asset of ["atlas/index.html","atlas/three.module.js","atlas/casino.mjs","atlas/casino.css","atlas/atlas-uk.mjs","atlas/company.mjs"]){
+   for(const asset of ["atlas/index.html?v=thermal82","atlas/three.module.js","atlas/casino.mjs?v=thermal82","atlas/casino.css","atlas/atlas-uk.mjs","atlas/company.mjs?v=thermal82"]){
     const link=document.createElement("link");link.rel="prefetch";link.href="./"+asset;document.head.append(link);
    }
   };
@@ -8639,7 +8641,7 @@ function officeRefreshShadows(){
  officeShadowSnapshot=records;shadow.autoUpdate=false;shadow.needsUpdate=changed;
 }
 function renderThreeScene(){
- if(!threeRenderer||!threeWidth||!threeHeight||(!floorPageActive&&!towerOverviewActive)||document.hidden||document.body.classList.contains("tower-battle-open"))return;
+ if(!threeRenderer||!threeWidth||!threeHeight||(!floorPageActive&&!towerOverviewActive)||window.__officeAtlasSceneOpen?.()||investigationPanel?.isInterior()||document.hidden||document.body.classList.contains("tower-battle-open"))return;
  const renderNow=performance.now();
  if(window.__officeGrowth3DActive){return;}
  // The standalone Tower view shares the renderer, but must not update the hidden Office simulation.

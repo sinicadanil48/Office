@@ -1,6 +1,6 @@
 import {themes} from "./themes.mjs?v=49";
-import {batch,brass,light,bone,coal,ink,wine,rose,jade,aqua,wood,tau} from "./atelier.mjs?v=art-overhaul4";
-import {bounds,floor} from "./rules.mjs";
+import {batch,brass,light,bone,coal,ink,wine,rose,jade,aqua,wood,tau} from "./atelier.mjs?v=thermal82";
+import {bounds,floor} from "./rules.mjs?v=thermal82";
 export const depth=1.52;
 // Shared brass fan motif on the marquee, the mirrored back wall and the carpet.
 function fan(p,x,y,z,r){

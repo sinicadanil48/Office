@@ -10,7 +10,7 @@ import {diagnosticView} from "./diagnostics.mjs?v=43";
 import {contractCatalog,contractView,takeContract,cancelContract,claimContract} from "./contracts.mjs?v=43";
 import * as E from './engine.mjs?v=44'
 import {sharedState,validSharedAtlas,atlasSnapshot,atlasCommit,ensureLedger,sharedFinance,creditSharedPassive} from './shared-wallet.mjs?v=43'
-import {view,card,disposePreview} from './view.mjs?v=art-overhaul4'
+import {view,card,disposePreview} from './view.mjs?v=thermal82'
 import {guideMarkup} from './guide.mjs?v=economy3'
 const $=s=>document.getElementById(s),host=$('towerOverviewUI'),sheet=$('sheet'),launcher=$('cityPropertiesOpen'),P=OfficeCityProperties
 const restore=location.hash==='#inside'

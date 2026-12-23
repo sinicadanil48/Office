@@ -1,4 +1,4 @@
-import {bounds,floor,openEntrances} from './rules.mjs';
+import {bounds,floor,openEntrances} from './rules.mjs?v=thermal82';
 import {condition,isMaintainable,maintenanceCost} from './maintenance.mjs';
 const key=([x,y])=>`${x},${y}`,STEP=550,WORK=8000;
 const steps=[[1,0],[-1,0],[0,1],[0,-1]];

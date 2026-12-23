@@ -58,7 +58,7 @@ test("Hall shadow hooks are confined to stable structural layout paths, software
 function fakeCinemaRenderer(options={}){
  let target=null,w=600,h=800,draws=0,disposes=0;
  const r={debug:{onShaderError:null},capabilities:{isWebGL2:!options.webgl1},extensions:{has:()=>true},info:{autoReset:true},autoClear:true,toneMappingExposure:1.1,
- render(scene,camera){draws++;if(options.failPass&&draws===options.failPass)throw Error('pass failed');},
+ render(scene,camera){draws++;const u=scene.children[0]?.material?.uniforms;if(u?.mobileStride)options.onComposite?.(u.mobileStride.value);if(options.failPass&&draws===options.failPass)throw Error('pass failed');},
  dispose(){disposes++;},getDrawingBufferSize(v){return v.set(w,h);},getRenderTarget(){return target;},
  setRenderTarget(t){target=t;},getScissorTest:()=>false,clear(){},
  getContext(){return {FRAMEBUFFER:1,FRAMEBUFFER_COMPLETE:2,checkFramebufferStatus:()=>options.badFramebuffer?0:2,getContextAttributes:()=>({premultipliedAlpha:true})}}};
@@ -105,4 +105,45 @@ test("production settings use visible toggle, persistent shader preference, rese
  A.match(html,/settingGraphics"\)\?\.addEventListener\("click"/);
  A.match(html,/settingsReset"\)\.addEventListener\("click",[^\n]*OfficeShaderArt\.normalMode/);
  A.doesNotMatch(html,/art-property\.html|art-comparison\.html|demo-authority\/local-preview/);
+});
+
+test("mobile Ultra uses a 30fps, 1.15 DPR, 1024 shadow budget and half ray samples; desktop preserves full approved Ultra",()=>{
+ for(const ua of ["iPhone","Android","Macintosh"]){
+  const a=fresh(undefined,{navigator:{userAgent:ua,maxTouchPoints:5}});a.setMode("ultra");
+  A.equal(a.mobileUltra(),true);A.equal(a.pixelRatio(2),1.15);A.equal(a.shadowResolution(),1024);A.equal(a.frameInterval(1000/60),1000/30);
+  let stride;const r=fakeCinemaRenderer({onComposite:v=>stride=v}).r;a.guard(r,null,THREE);r.render(new THREE.Scene(),new THREE.PerspectiveCamera());A.equal(stride,2);
+  a.setMode("balanced");A.equal(a.mobileUltra(),false);A.equal(a.frameInterval(1000/60),1000/60);A.equal(a.stats().extraPasses,0);
+ }
+ const a=fresh(undefined,{navigator:{userAgent:"Macintosh",maxTouchPoints:0}});a.setMode("ultra");A.equal(a.pixelRatio(2),2);A.equal(a.shadowResolution(),2048);A.equal(a.frameInterval(1000/60),1000/60);
+ let stride;const r=fakeCinemaRenderer({onComposite:v=>stride=v}).r;a.guard(r,null,THREE);r.render(new THREE.Scene(),new THREE.PerspectiveCamera());A.equal(stride,1);
+});
+test("actual Office scheduler caps City draws on mobile Ultra, exits when hall opens, resumes without catch-up",()=>{
+ const a=fresh(undefined,{navigator:{userAgent:"iPhone"}});a.setMode("ultra");
+ const html=fs.readFileSync(require.resolve("../index.html"),"utf8"),code=html.slice(html.indexOf("function startThreeRenderLoop(){"),html.indexOf("const ACH_REWARDS="));
+ let callback,draws=0,hall=false,hidden=false;
+ const app={OfficeShaderArt:a,window:{__officeAtlasSceneOpen:()=>hall},investigationPanel:null,threeRenderer:{},threeRenderLoopEnabled:false,threeContextLost:false,towerOverviewActive:true,floorPageActive:false,cityLowPower:false,
+ document:{get hidden(){return hidden},body:{classList:{contains:()=>false}}},threeLastScheduledRenderAt:0,threeLastRafAt:0,threeRenderAccumulator:0,threeRenderRaf:0,threeLoopFailureCount:0,officePerf:{enabled:false},renderThreeScene(){draws++},requestAnimationFrame(f){callback=f;return 1},cancelAnimationFrame(){callback=null}};
+ vm.createContext(app);vm.runInContext(code,app);app.startThreeRenderLoop();
+ for(let i=1;i<=120;i++)callback(i*1000/120);A.ok(draws>=29&&draws<=31,draws);
+ hall=true;callback(1010);A.equal(app.threeRenderLoopEnabled,false);const n=draws;app.startThreeRenderLoop();A.equal(draws,n);A.equal(callback,null);
+ hall=false;app.startThreeRenderLoop();for(let i=121;i<=180;i++)callback(i*1000/120);A.ok(draws-n>=14&&draws-n<=16);
+ hidden=true;callback(1510);A.equal(app.threeRenderLoopEnabled,false);
+});
+test("both Atlas routes and hospitality apply the shared mobile frame gate",()=>{
+ for(const k of ["atlas","atlas-pilot"]){
+  const room=fs.readFileSync(require.resolve("../"+k+"/room.mjs"),"utf8");A.match(room,/frameInterval\?\.\(32\)/);A.match(room,/mobileUltra\?\.\(\)\|\|due/);A.match(room,/if\(dirty\|\|animate\|\|arrival>0\)nextMotion/);
+ }
+ const view=fs.readFileSync(require.resolve("../hospitality-pilot/view.mjs"),"utf8");A.match(view,/frameInterval\?\.\(renderer.software\?55:31\)/);
+});
+test("thermal hall module cache closure has only one URL for each changed dependency; stale helper is fail-safe",()=>{
+ const path=require("node:path"),root=path.join(__dirname,".."),modules=["atlas","atlas-pilot","hospitality-pilot"].flatMap(d=>fs.readdirSync(path.join(root,d)).filter(x=>/\.(mjs|html)$/.test(x)).map(x=>path.join(root,d,x)));
+ const refs=[];
+ const re=/["'](\.{1,2}\/[^"'\s?]+\.(?:mjs|js|html))(?:\?v=([\w.-]+))?["']/g;
+ for(const f of modules){const source=fs.readFileSync(f,"utf8");for(const m of source.matchAll(re))refs.push({from:f,to:path.resolve(path.dirname(f),m[1]),version:m[2]});}
+ const thermal=new Set(refs.filter(r=>r.version==="thermal82").map(r=>r.to));A.ok(thermal.size>=40);
+ for(const r of refs)if(thermal.has(r.to))A.equal(r.version,"thermal82",r.from+" -> "+r.to);
+ const html=fs.readFileSync(path.join(root,"index.html"),"utf8");
+ A.match(html,/office-shader-art\.js\?v=thermal82/);
+ for(const d of ["atlas","atlas-pilot","hospitality-pilot"])A.match(html,new RegExp(d+"/index\\.html.{0,50}v=thermal82"));
+ A.match(html,/if\(globalThis\.OfficeShaderArt&&!OfficeShaderArt\.frameInterval\)OfficeShaderArt\.setMode\?\.\("balanced",false\)/);
 });

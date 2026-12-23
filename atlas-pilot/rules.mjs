@@ -1,10 +1,10 @@
 import {themeStatus} from "./themes.mjs?v=49";
-import {GUARD_PRICE} from "./security.mjs";
+import {GUARD_PRICE} from "./security.mjs?v=thermal82";
 import {objectPrices,waiterPrice,purchaseGate,resaleValue} from "./economy.mjs";
-import {manageShift,operatingCapacity} from "./shifts.mjs";
+import {manageShift,operatingCapacity} from "./shifts.mjs?v=thermal82";
 import {courseStatus} from "./training.mjs";
 import {condition,isMaintainable,maintenanceCost} from "./maintenance.mjs";
-import {createRepairJob} from "./repair-job.mjs";
+import {createRepairJob} from "./repair-job.mjs?v=thermal82";
 // Offline playtest uses a synthetic Office save. A host must inject its trusted
 // Office wallet and persist each accepted state and receipt atomically.
 const MAX=9_000_000_000_000_000,SHIFT=20_000;
