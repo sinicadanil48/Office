@@ -1,4 +1,4 @@
-import {managementAccess} from "./company.mjs";
+import {managementAccess} from "./company.mjs?v=art-overhaul4";
 import {objectPrices} from "./economy.mjs";
 const TARGET_PAYBACK_S=2400;
 // Use replacement price, never the historic purchase price from the saved instance.

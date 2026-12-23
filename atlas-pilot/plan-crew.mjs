@@ -3,10 +3,10 @@ import {staffRoster} from "./staff-view.mjs";
 import {emotionKey,emotionStyle,resultEmotionKey} from "./guest-emotions.mjs";
 // Same visitors and queue as the 3D hall. A low-frequency floor plan only
 // needs their world positions, without a renderer, GPU or second animation loop.
-import {populate} from "./company.mjs?v=perf1";
+import {populate} from "./company.mjs?v=art-overhaul4";
 import {describeGuest} from "./guest-view.mjs";
-import {depth} from "./palace.mjs?v=perf1";
-import {free} from "./atelier.mjs?v=perf1";
+import {depth} from "./palace.mjs?v=art-overhaul4";
+import {free} from "./atelier.mjs?v=art-overhaul4";
 export function planCrew(T,plan,onGuest){
  const root=new T.Group(),layer=document.createElement("div");
  layer.className="plan-crew";plan.append(layer);

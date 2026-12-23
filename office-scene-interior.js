@@ -1,7 +1,7 @@
 const OfficeInterior = (() => {
   // Finish recipes only. Ownership, prices and selection live in OfficeTowerCustomization.
   const finishes = {
-    standard:  {base:"#b88f69", suite:"#8c5d41", edge:"#e5c078", wood:true,  lamp:0xffd08f, desk:0x9e6a40, shade:0x2a6672, gloss:.62},
+    standard:  {base:"#af8863", suite:"#896448", edge:"#d6b77b", wood:true,  lamp:0xffdfad, desk:0xb38b63, shade:0x3f6470, gloss:.43},
     cyberpunk: {base:"#202938", suite:"#171e2b", edge:"#2ef0ee", wood:false, lamp:0x4ceef5, desk:0x242e40, shade:0xff8538, gloss:.34},
     golden:    {base:"#d8c2a0", suite:"#e8d5b6", edge:"#d9aa4c", wood:false, lamp:0xffe296, desk:0x8e5c34, shade:0xa66d2e, gloss:.28},
     biotech:   {base:"#ced2be", suite:"#dedfc9", edge:"#48b57d", wood:true,  lamp:0xe2ffd1, desk:0xb7966b, shade:0x2c8364, gloss:.70},
@@ -23,18 +23,16 @@ const OfficeInterior = (() => {
     const line=(x,y,u,v)=>{c.beginPath();c.moveTo(x,y);c.lineTo(u,v);c.stroke()};
     c.fillStyle=p.base;c.fillRect(0,0,512,512);
     if(p.wood){
-      const h=p.premium?16:128/6;
-      for(let y=0;y<512;y+=h){
-        for(let x=-random()*144;x<512;x+=144){
-          c.fillStyle=random()>.48?"#fff0c816":"#44192714";c.fillRect(x,y,144,h);
-          c.strokeStyle=p.id==="biotech"?"#4f5e4844":"#40252052";c.lineWidth=.85;c.strokeRect(x,y,144,h);
-          c.strokeStyle=p.id==="biotech"?"#f5ffe870":"#ffedd275";line(x,y+1,x+144,y+1);
-          for(let k=0;k<15;k++){
-            c.strokeStyle=random()>.5?"#fffce517":"#3f181616";
-            const u=x+random()*68,v=y+random()*h;
-            c.beginPath();c.moveTo(u,v);c.quadraticCurveTo(u+28,v+random()*3,u+random()*73,v);c.stroke();
-          }
-        }
+      // Alternating chevron parquet: each plank is individually cut, edged and
+      // grained, not a screen-space repeating shader stripe.
+      const band=p.premium?48:64,rise=band*.51,step=p.premium?16:21;
+      for(let col=0;col<Math.ceil(512/band);col++)for(let row=-3;row<Math.ceil(512/step)+3;row++){
+        const x=col*band,y=row*step,direction=col%2?1:-1,start=y+(col%2?-rise:0),end=start+direction*rise;
+        c.beginPath();c.moveTo(x,start);c.lineTo(x+band,end);c.lineTo(x+band,end+step);c.lineTo(x,start+step);c.closePath();
+        c.save();c.clip();c.fillStyle=random()>.48?"#fff0c81d":"#44231a21";c.fillRect(x,y-rise-2,band+1,step+rise*2+4);
+        for(let k=0;k<8;k++){const a=start+random()*step,b=end+random()*step;c.strokeStyle=k%2?"#fff3cf1b":"#42271b19";c.lineWidth=.35+random()*.4;c.beginPath();c.moveTo(x,a);c.quadraticCurveTo(x+band*.56,(a+b)*.5+random()*2,x+band,b);c.stroke();}
+        c.restore();c.strokeStyle=p.id==="biotech"?"#4f5e4855":"#5137266b";c.lineWidth=.72;c.stroke();
+        c.strokeStyle="#fff4d239";line(x,start+1,x+band,end+1);
       }
     }else{
       const s=p.premium?128:512/7;
@@ -63,10 +61,21 @@ const OfficeInterior = (() => {
     if(p.id==="cyberpunk"){c.strokeStyle="#ff8538aa";c.lineWidth=1.5;c.strokeRect(34,34,444,444);}
   }
 
+  /** @param {CanvasRenderingContext2D} c @param {ReturnType<typeof profile>} p */
+  function reliefMap(c,p){
+    c.fillStyle=p.wood?"#c5c5c5":"#dcdcdc";c.fillRect(0,0,128,128);
+    c.strokeStyle="#777";c.lineWidth=.45;
+    if(p.wood){const band=(p.premium?48:64)/4,rise=band*.51,step=(p.premium?16:21)/4;for(let i=0;i<Math.ceil(128/band);i++)for(let j=-3;j<Math.ceil(128/step)+3;j++){const x=i*band,y=j*step+(i%2?-rise:0),z=y+(i%2?1:-1)*rise;c.beginPath();c.moveTo(x,y);c.lineTo(x+band,z);c.stroke();}}
+    else{const span=p.premium?32:128/7;for(let i=0;i<128;i+=span){c.beginPath();c.moveTo(i,0);c.lineTo(i,128);c.moveTo(0,i);c.lineTo(128,i);c.stroke();}}
+    c.strokeStyle="#888";c.strokeRect(6,6,116,116);
+  }
+
   /** @param {ReturnType<typeof profile>} p */
   function perimeter(T,group,p,n,style,evening,comfort) {
     const trim=new T.MeshStandardMaterial({color:style.gold,metalness:.36,roughness:.38});
     const frame=new T.MeshStandardMaterial({color:style.frameBand,metalness:.21});
+    const oak=new T.MeshStandardMaterial({color:p.id==="standard"?0x9d7752:style.frameBand,roughness:.55,metalness:.025});
+    const inset=new T.MeshStandardMaterial({color:p.id==="standard"?0xc2c3ad:style.frameBand,roughness:.75,metalness:.04});
     const light=new T.MeshBasicMaterial({color:p.lamp,toneMapped:false});
     const leaf=new T.MeshStandardMaterial({color:p.id==="biotech"?0x449c67:0x31776a,roughness:.8});
     const groups=new Map();
@@ -78,6 +87,9 @@ const OfficeInterior = (() => {
     for(const side of [0,1]){
       const bar=(x,y,z,w,h,d,m)=>side?add(m,z,y,x,d,h,w):add(m,x,y,z,w,h,d);
       bar(n/2,-.146,n+.215,n+.44,.255,.035,frame);
+      bar(n/2,-.075,n+.238,n+.35,.095,.026,oak);
+      bar(n/2,-.029,n+.237,n+.38,.015,.033,trim);
+      bar(n/2,-.181,n+.239,n+.33,.038,.020,inset);
       bar(n/2,-.048,n+.235,n+.445,.022,.018,trim);
       bar(n/2,-.222,n+.235,n+.445,.014,.018,light);
       if(p.floor>=2)bar(n/2+(side?.07:0),1.22,-.09,n+(side?-.09:.19),.045,.27,trim);
@@ -121,5 +133,5 @@ const OfficeInterior = (() => {
       if(role)node.material.color.set(p[role]);
     });
   }
-  return {profile, floorMap, perimeter, tint};
+  return {profile, floorMap, reliefMap, perimeter, tint};
 })();
