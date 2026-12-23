@@ -160,7 +160,7 @@ body.office-main-floor-active:not(.tower-overview-active) #app{background:transp
 <script src="./city-properties.js?v=art4"></script>
 <script src="./city-property-panel.js?v=owner-pilot1"></script>
 <script src="./office-investigation.js?v=branch-staging-1"></script>
-<script src="./city-hud.js?v=property-entry-3"></script>
+<script src="./city-hud.js?v=perf83"></script>
 <script src="./city-environment.js?v=art-overhaul4"></script>
 <script src="./GridSystem.js?v=office-access-4"></script>
 <script src="./office-navigation.js?v=lounge2"></script>
@@ -6175,7 +6175,7 @@ function rebuildThreeScene(){
  rebuildPhysicalFloorStack();
 }
 const employeeRuntimeSnapshots=new WeakMap();
-let threeCameraCacheKey="",officeIntroCinematic=null;
+let threeCameraCacheKey="",officeCameraInputs=null,officeIntroCinematic=null;
 function startOfficeIntroCinematic(){officeIntroCinematic={start:performance.now(),duration:1900,fromZoom:.78,toZoom:Math.min(1.12,cameraZoom),fromLift:2.35,toLift:1.75};threeCameraCacheKey="";}
 let officeEntryWalk=null;
 function startOfficeEntryWalk(side){
@@ -6217,6 +6217,13 @@ function updateThreeCamera(){
   return;
  }
  const n=currentGridSize(),viewGrid=upperFloorPreviewOn?7:n,viewOffset=!state.viewing&&(activeFloorId>0||upperFloorPreviewOn)?UPPER_FLOOR_WORLD_OFFSET:0;
+ // The HUD fit is pure for these exact inputs. On a stationary camera do
+ // not rebuild the fit object, DOM aria lookup or projection key every draw.
+ // Explicit invalidations and both cinematics retain the original path.
+ const previous=officeCameraInputs;
+ const staticCamera=!officeIntroCinematic&&!officeEntryWalk;
+ if(staticCamera&&threeCameraCacheKey&&previous&&previous.camera===threeCamera&&previous.n===n&&previous.viewGrid===viewGrid&&previous.floor===activeFloorId&&previous.preview===upperFloorPreviewOn&&previous.offset===viewOffset&&previous.w===threeWidth&&previous.h===threeHeight&&previous.top===officeSpace.top&&previous.bottom===officeSpace.bottom&&previous.zoom===cameraZoom&&previous.x===threePanX&&previous.z===threePanZ)return;
+ officeCameraInputs=staticCamera?{camera:threeCamera,n,viewGrid,floor:activeFloorId,preview:upperFloorPreviewOn,offset:viewOffset,w:threeWidth,h:threeHeight,top:officeSpace.top,bottom:officeSpace.bottom,zoom:cameraZoom,x:threePanX,z:threePanZ}:null;
  const aspect=threeWidth/Math.max(1,threeHeight);
  const fit=OfficeHUD.camera({n:viewGrid,width:threeWidth,height:threeHeight,...officeSpace,zoom:cameraZoom,x:threePanX,z:threePanZ});
  panLimits=fit;
@@ -6268,23 +6275,28 @@ window.playOfficeEntranceDoor=function(){/* Decorative entrance door: intentiona
 function updateAutomaticPartitionDoors(nowMs){
  if(!threeFurnitureGroup||!threeScene)return;
  if(!currentLayout().some(o=>isDoorWallType(o.type)))return;
- const actors=[],seen=new Set();
+ const actors=[],doors=[],seen=new Set(),positions=new Map();
  const addActor=actor=>{if(actor&&actor.getWorldPosition&&!seen.has(actor)){seen.add(actor);actors.push(actor);}};
   addActor(officeIncident3D.visitor);addActor(officeNpcRuntime.mesh);threeOfficeControllers.forEach(c=>{if(c.character){c.character.userData.isWorker=true;addActor(c.character);}});
  sysadminControllers.forEach(c=>{if(c.character){c.character.userData.isAdmin=true;addActor(c.character);}});
  threeAgencyStaffModels.forEach(m=>{if(m.holder){m.holder.userData.isWorker=true;addActor(m.holder);}});
- threeFurnitureGroup.traverse(g=>{const ch=g.userData?.character;if(ch){if(g.userData.object?.type==="sysadmin")ch.userData.isAdmin=true;else ch.userData.isWorker=true;addActor(ch);}});
- threeFurnitureGroup.traverse(doorObj=>{
-  if(!isDoorWallType(doorObj.userData.object?.type))return;
+ threeFurnitureGroup.traverse(g=>{
+  const ch=g.userData?.character;if(ch){if(g.userData.object?.type==="sysadmin")ch.userData.isAdmin=true;else ch.userData.isWorker=true;addActor(ch);}
+  if(isDoorWallType(g.userData.object?.type))doors.push(g);
+ });
+ // All door checks observe the same actor transforms in this synchronous
+ // tick. Resolve roots lazily once, without updating every limb for every
+ // door. Final scene/world animation update still runs before drawing.
+ const actorPosition=actor=>{let pos=positions.get(actor);if(!pos){pos=actor.getWorldPosition(new THREE.Vector3());positions.set(actor,pos);}return pos;};
+ const doorWorldPos=new THREE.Vector3();
+ for(const doorObj of doors){
   const doorPivot=doorObj.userData.doorPivot||doorObj.userData.autoDoorPivot||doorObj.userData.hingePivot;
-  if(!doorPivot||!doorPivot.userData.isAnimatedDoor)return;
-  doorObj.updateMatrixWorld(true);
-  const doorWorldPos=doorObj.getWorldPosition(new THREE.Vector3());
+  if(!doorPivot||!doorPivot.userData.isAnimatedDoor)continue;
+  doorObj.getWorldPosition(doorWorldPos);
   let near=false;
   for(const actor of actors){
    if(!actor.parent)continue;
-   actor.updateMatrixWorld(true);
-   const charPos=actor.getWorldPosition(new THREE.Vector3());
+   const charPos=actorPosition(actor);
    if(Math.hypot(charPos.x-doorWorldPos.x,charPos.z-doorWorldPos.z)<.9){near=true;break;}
   }
   const target=near?Math.PI*.48:0;
@@ -6294,7 +6306,7 @@ function updateAutomaticPartitionDoors(nowMs){
   const next=THREE.MathUtils.lerp(current,target,alpha);
   doorObj.userData.autoDoorAngle=next;doorObj.userData.autoDoorLast=nowMs;
   doorPivot.rotation.y=next;
- });
+ }
 }
 let threeRenderRaf=0,threeRenderLoopEnabled=false,threeLastDoorUpdateAt=0,threeLastPreviewUpdateAt=0,threeLastIncidentScanAt=0;
 let threeLoopErrorAt=0,threeLoopFailureCount=0,threeLastScheduledRenderAt=0,threeLastRafAt=0,threeRenderAccumulator=0;
@@ -8155,6 +8167,7 @@ function warmAtlasEntry(){
   if(window.requestIdleCallback)requestIdleCallback(idle,{timeout:1000});else idle();
  },400);
 }
+let cityAtlasProjectionCache=null;
 function updateCityAtlasEntrance(){
  if(!cityHud)return;
  const id=cityPropertyFocused,site=towerOverviewGroup?.userData.cityPropertySites?.find(site=>site.id===id);
@@ -8162,11 +8175,20 @@ function updateCityAtlasEntrance(){
  const canEnter=id==="casino"?officeAtlas.ready()&&(!atlasBusy||!!atlasIncomeTask):officeHospitality.ready(id);
  if(!id||!site?.doorPoint||!canEnter||officeAtlas.isOpen()||officeHospitality.isOpen()||!threeCamera||document.hidden){hide();return;}
  if(id==="casino")warmAtlasEntry();
- if(!site.doorFacing(threeCamera.position)){hide();return;}
- const p=site.doorPoint(cityAtlasPoint??=new THREE.Vector3());
- p.project(threeCamera);
- const x=(p.x+1)*50,doorY=(1-p.y)*50;
- if(!Number.isFinite(x)||!Number.isFinite(doorY)||p.z < -1||p.z > 1||x < 15||x > 85||doorY < 20||doorY > 86){hide();return;}
+ const version=cityOrbit?.version?.(),cached=cityAtlasProjectionCache;
+ let geometry;
+ if(version!=null&&cached&&cached.site===site&&cached.camera===threeCamera&&cached.orbit===cityOrbit&&cached.version===version&&cached.w===threeWidth&&cached.h===threeHeight)geometry=cached.geometry;
+ else{
+  geometry=null;
+  if(site.doorFacing(threeCamera.position)){
+   const p=site.doorPoint(cityAtlasPoint??=new THREE.Vector3());p.project(threeCamera);
+   const x=(p.x+1)*50,doorY=(1-p.y)*50;
+   if(Number.isFinite(x)&&Number.isFinite(doorY)&&p.z>=-1&&p.z<=1&&x>=15&&x<=85&&doorY>=20&&doorY<=86)geometry={x,doorY};
+  }
+  cityAtlasProjectionCache=version==null?null:{site,camera:threeCamera,orbit:cityOrbit,version,w:threeWidth,h:threeHeight,geometry};
+ }
+ if(!geometry){hide();return;}
+ const {x,doorY}=geometry;
  // In short landscape view keep the arrow just above the entrance rather than under the bottom HUD.
  const y=Math.min(doorY,73);
  const key=id+"|"+x.toFixed(2)+"|"+y.toFixed(2)+"|"+threeWidth+"|"+threeHeight+"|"+String(cityPropertyPanel?.isOpen());
