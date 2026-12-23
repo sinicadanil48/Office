@@ -14318,7 +14318,7 @@ body.office-intro-playing #officeGrowthCinematic{display:block!important;visibil
   const playback=video.play();
   if(playback&&typeof playback.catch==="function")playback.catch(onPlayRejected);
  });
- continueButton?.addEventListener("click",()=>enterGame({reason:"video_error"}));
+ continueButton?.addEventListener("click",()=>enterGame({skipped:true,reason:"video_error"}));
  document.addEventListener("visibilitychange",()=>{
   if(!active||!video)return;
   if(document.hidden){video.pause();}

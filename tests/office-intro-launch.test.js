@@ -5,14 +5,14 @@ const test=require('node:test');
 const html=fs.readFileSync(require.resolve('../index.html'),'utf8');
 const intro=[...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)].map(m=>m[2]).find(code=>code.includes('window.__officeIntroInit=function()'));
 assert.ok(intro,'Actual independent intro script should be present');
-function fixture({seen=false,pending=false,blocked=false,ready=true,player='123',progress={},language='ru',url='https://example.test/Office/'}={}){
- const store=new Map([['corporate_save','existing-save']]);if(seen)store.set('office_intro_seen:2026-12-11-mp4-video-v1:'+player,'1');if(pending)store.set('office_intro_pending','1');
+function fixture({seen=false,pending=false,blocked=false,ready=true,player='123',progress={},language='ru',url='https://example.test/Office/',persistedStore=null}={}){
+ const store=persistedStore||new Map([['corporate_save','existing-save']]);if(seen)store.set('office_intro_seen:2026-12-11-mp4-video-v1:'+player,'1');if(pending)store.set('office_intro_pending','1');
  const storage={getItem(key){if(blocked)throw Object.assign(new Error('localStorage denied'),{name:'SecurityError'});return store.get(key)??null},setItem(key,value){if(blocked)throw Error('denied');store.set(key,String(value))},removeItem(key){if(blocked)throw Error('denied');store.delete(key)}};
  const node=()=>{const classes=new Set(),handlers={};return {classes,handlers,style:{},classList:{add(...items){items.forEach(v=>classes.add(v))},remove(...items){items.forEach(v=>classes.delete(v))},toggle(v,on){if(on)classes.add(v);else classes.delete(v)},contains:v=>classes.has(v)},setAttribute(){},addEventListener(k,v){handlers[k]=v},querySelector(){return null}}};
- const nodes={officeGrowthCinematic:node(),officeGrowthVideo:{...node(),play(){plays++;return Promise.resolve()},pause(){}},officeGrowthSkip:node(),entranceGate:node()};
+ const nodes={officeGrowthCinematic:node(),officeGrowthVideo:{...node(),play(){plays++;return Promise.resolve()},pause(){}},officeGrowthSkip:node(),officeGrowthContinue:node(),officeGrowthReplay:node(),entranceGate:node()};
  let plays=0,tutorials=0,stops=0,renders=0;const frames=[];
- const win={OfficeI18n:{getLanguage:()=>language},__officePlayerReady:ready,__officeIntroBridge:{getPlayerId:()=>player,getProgress:()=>progress,get3D:()=>({stopRender(){stops++},requestRender(){renders++}})},__officeTutorialTryStart(){tutorials++},addEventListener(){}};
- const context={window:win,document:{getElementById:id=>nodes[id]??null,body:node(),addEventListener(){}},localStorage:storage,location:{href:url},history:{state:null,replaceState(){}},URL,requestAnimationFrame:fn=>{frames.push(fn)},clearInterval(){},console};
+ const win={OfficeI18n:{getLanguage:()=>language},__officePlayerReady:ready,__officeIntroBridge:{getPlayerId:()=>player,getProgress:()=>progress,get3D:()=>({stopRender(){stops++},requestRender(){renders++}})},__officeTutorialTryStart(){tutorials++},setInterval(){return 1},addEventListener(){}};
+ const context={window:win,document:{getElementById:id=>nodes[id]??null,body:node(),addEventListener(){}},localStorage:storage,location:{href:url},history:{state:null,replaceState(){}},URL,performance:{now:()=>0},requestAnimationFrame:fn=>{frames.push(fn)},clearInterval(){},console:{warn(){}}};
  vm.runInNewContext(intro,context,{filename:'index.html#intro-independent-script'});
  function flush(){while(frames.length)frames.shift()();}
  return {win,nodes,store,flush,get plays(){return plays},get tutorials(){return tutorials},get stops(){return stops},get renders(){return renders}};
@@ -46,4 +46,23 @@ test('Full-screen video stops the hidden 3D room and resumes it on skip or close
  const f=fixture();f.flush();assert.equal(f.stops,1);assert.equal(f.renders,0);
  f.nodes.officeGrowthSkip.handlers.click();f.flush();assert.equal(f.renders,1);
  const replay=fixture();replay.flush();replay.win.__officeIntroClose();assert.equal(replay.renders,1);
+});
+
+test('Video error: Continue enters game once, preserves progress and does not replay on reload in all locales',()=>{
+ for(const language of ['ru','uk','en']){
+  const first=fixture({language});first.flush();assert.equal(first.plays,1);
+  first.nodes.officeGrowthVideo.error={code:4};
+  first.nodes.officeGrowthVideo.handlers.error();
+  assert.ok(first.nodes.officeGrowthCinematic.classes.has('video-error'));
+  first.nodes.officeGrowthContinue.handlers.click();first.flush();
+  assert.equal(first.win.__officeIntroCompleted,true);assert.equal(first.tutorials,1);
+  assert.equal(first.store.has('office_intro_pending'),false);
+  assert.equal(first.store.get('office_intro_seen:2026-12-11-mp4-video-v1:123'),'1');
+  assert.equal(first.store.get('corporate_save'),'existing-save');
+  const reload=fixture({language,persistedStore:first.store});reload.flush();
+  assert.equal(reload.plays,0);assert.equal(reload.tutorials,1);
+  reload.win.__officeIntroOpen({replay:true});
+  assert.equal(reload.plays,1);
+  assert.equal(reload.store.get('corporate_save'),'existing-save');
+ }
 });
