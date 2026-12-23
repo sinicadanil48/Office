@@ -1,6 +1,6 @@
 import {developmentProgress,developmentStages,objectPrices,qualityCoverage,MAX_SHIFT_NET,shiftDurations} from "./economy.mjs";
-import {shiftView,standardProgress,atlasStandards,activeStaff,shiftModes} from "./shifts.mjs?v=ultra8";
-import {stationIncome} from "./passive-income.mjs?v=ultra8";
+import {shiftView,standardProgress,atlasStandards,activeStaff,shiftModes} from "./shifts.mjs?v=ultra8-v9";
+import {stationIncome} from "./passive-income.mjs?v=ultra8-v9";
 
 // A guide is read-only. Derive milestones from the same authoritative
 // development, operating-capacity and certification selectors as the hall.

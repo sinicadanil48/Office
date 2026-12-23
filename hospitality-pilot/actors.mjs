@@ -1,5 +1,5 @@
-import {batch,free,brass,bone,light,coal,ink,jade,aqua,wine,rose,wood} from "./atelier.mjs?v=ultra8"
-import {dish,utensil as forkModel,tray as mealTray} from "./food.mjs?v=ultra8"
+import {batch,free,brass,bone,light,coal,ink,jade,aqua,wine,rose,wood} from "./atelier.mjs?v=ultra8-v9"
+import {dish,utensil as forkModel,tray as mealTray} from "./food.mjs?v=ultra8-v9"
 // CIA branch proportions: flat-sided .475 jacket and .377 head; original
 // hip / shoulder / head pivots. Atlas palettes and bar tools stay role-specific.
 const hipBase=.614,thigh=.263,shin=.279,ankle=.072,bodyScale=1.12,rootY=.012;

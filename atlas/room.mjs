@@ -1,13 +1,13 @@
 import {reconcileAtlasModels,isSale} from "../property-pending-visuals.mjs?v=ultra8-feedback1";
-import {propertyUltra,atlasLamps,markPropertyCasters} from "../property-ultra.mjs?v=ultra8";
+import {propertyUltra,atlasLamps,markPropertyCasters} from "../property-ultra.mjs?v=ultra8-v9";
 import {hallObservation} from "./hall-observation.mjs?v=54";
 import {staffRoster} from "./staff-view.mjs";
-import {bounds,floor} from "./rules.mjs?v=ultra8";
-import {plaque,furniture,free} from "./atelier.mjs?v=ultra8";
-import {depth,street,gallery} from "./palace.mjs?v=ultra8";
+import {bounds,floor} from "./rules.mjs?v=ultra8-v9";
+import {plaque,furniture,free} from "./atelier.mjs?v=ultra8-v9";
+import {depth,street,gallery} from "./palace.mjs?v=ultra8-v9";
 import {describeGuest} from "./guest-view.mjs";
-import {populate,createAtlasFigure} from "./company.mjs?v=ultra8";
-import {technicianPose,technicianRoute} from "./repair-job.mjs?v=ultra8";
+import {populate,createAtlasFigure} from "./company.mjs?v=ultra8-v9";
+import {technicianPose,technicianRoute} from "./repair-job.mjs?v=ultra8-v9";
 import {atlasRigBatches} from "./rig-batches.mjs?v=ultra8";
 
 // Bake fixed room geometry once. Keep world updates enabled for moving ancestors
@@ -442,10 +442,12 @@ export function casinoRoom(T,canvas,onPick,onEnter,arrow,onCell,onExit,onInciden
  function refresh(){abort();cancel();invalidate();}
  function leave(){abort();suspended=true;cancel();}
  function resume(){suspended=false;refresh();}
+ let budgetFrame=0;
+ function budgetFit(){if(!budgetFrame&&!dead)budgetFrame=requestAnimationFrame(()=>{budgetFrame=0;if(!dead)fit()});}
  const observer=new ResizeObserver(fit);observer.observe(canvas);
  const listeners=[[canvas,"pointerdown",down],[canvas,"pointermove",move],[canvas,"pointerup",up],
   [canvas,"lostpointercapture",lost],[canvas,"pointercancel",lost],[document,"pointerdown",clearCanvasClick,true],[document,"click",consumeCanvasClick,true],[document,"visibilitychange",refresh],
-  [window,"pagehide",leave],[window,"pageshow",resume],[reduce,"change",refresh]];
+  [window,"office:v9-budget",budgetFit],[window,"pagehide",leave],[window,"pageshow",resume],[reduce,"change",refresh]];
  if(reset)listeners.push([reset,"click",resetView]);
  for(const [el,event,fn,capture] of listeners)el.addEventListener(event,fn,capture??false);
  technical.visible=actors.visible=items.visible=hall.g.visible=false;fit();
@@ -477,7 +479,7 @@ export function casinoRoom(T,canvas,onPick,onEnter,arrow,onCell,onExit,onInciden
    invalidate();
   }
  },dispose(releaseContext=false){
-  if(dead)return;dead=true;if(feedbackFrame)cancelAnimationFrame(feedbackFrame);feedbackFrame=0;art.dispose();globalThis.OfficeShaderArt.clearRoomShadow();canvasClick=null;cancel();observer.disconnect();
+  if(dead)return;dead=true;if(budgetFrame)cancelAnimationFrame(budgetFrame);budgetFrame=0;if(feedbackFrame)cancelAnimationFrame(feedbackFrame);feedbackFrame=0;art.dispose();globalThis.OfficeShaderArt.clearRoomShadow();canvasClick=null;cancel();observer.disconnect();
   for(const [el,event,fn,capture] of listeners)el.removeEventListener(event,fn,capture??false);
   try{bodies?.dispose();free(scene)}finally{renderer.dispose();if(releaseContext)renderer.forceContextLoss?.();}
  }};
