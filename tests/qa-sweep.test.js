@@ -34,8 +34,8 @@ function cloudHarness(){
  const actions=[],ctx={
   window:{__officeCloudRestoreReady:Promise.resolve()},tg:{initData:"test"},
   AbortController,setTimeout,clearTimeout,console:{warn(){}},OFFICE_CLOUD_ENDPOINT:"local",SUPABASE_KEY:"fixture",
-  state:{},$:()=>null,isDevTelegramUser:false,cloudPayload:()=>({balance:2500}),localSave:()=>actions.push("local"),
-  fetch:async(_,init)=>{actions.push(JSON.parse(init.body).action);return {ok:true,json:async()=>ctx.reply}}
+  state:{},$:()=>null,isDevTelegramUser:false,cloudPayload:()=>({balance:2500}),localSave:()=>actions.push("local"),applyOfficeInvestigationCloud(){},atlasSyncDeed(){},
+  fetch:async(_,init)=>{const req=JSON.parse(init.body);actions.push(req.action);return {ok:true,json:async()=>req.action==="save"?{saveEpoch:req.saveEpoch,player:{updated_at:new Date(100).toISOString(),balance:2500}}:ctx.reply}}
  };
  vm.runInNewContext(section("async function officeCloudRequest","let cloudReady=")+
   "let cloudReady=false,cloudError='';"+section("let investigationCloudReady=","function applyOfficeInvestigationCloud")+section("let cloudSaveQueue=","function save(){"),ctx);
@@ -52,14 +52,16 @@ test("startup sync cannot overwrite Supabase before load or after a failed read"
  }
  assert.equal(actions.includes("save"),false);
  assert.equal(ctx.snapshotStamp({lastVisit:200,unverifiedSince:0}),0);
- ctx.reply={player:null};
- assert.equal(await ctx.syncPlayer(),true);
- assert.equal(actions.at(-1),"save");
+ ctx.reply={player:{updated_at:new Date(100).toISOString(),layout:[]},investigation:{saveEpoch:0},atlas:{enabled:false}};
+ assert.equal(await ctx.syncPlayer(),false);assert.equal(actions.includes("save"),false);
+ const fresh=cloudHarness();vm.runInNewContext("playerLoading=false;unverifiedSince=0",fresh.ctx);
+ fresh.ctx.reply={player:null,investigation:{saveEpoch:0},atlas:{enabled:false}};
+ assert.equal(await fresh.ctx.syncPlayer(),true);assert.ok(fresh.actions.includes("save"));
 });
 test("a refreshed wallet revision cannot authorize a stale local balance write",async()=>{
  const {ctx,actions}=cloudHarness();
  vm.runInNewContext("playerLoading=false;unverifiedSince=5;officeSaveEpoch=0",ctx);
- ctx.reply={player:null,investigation:{saveEpoch:1}};
+ ctx.reply={player:null,investigation:{saveEpoch:1},atlas:{enabled:false}};
  assert.equal(await ctx.syncPlayer(),false);
  assert.equal(actions.includes("save"),false);
  assert.equal(vm.runInNewContext("officeWalletNeedsReload",ctx),true);
@@ -70,7 +72,7 @@ test("hung Supabase request is aborted and a later read can proceed",async()=>{
  ctx.setTimeout=fn=>setTimeout(fn,1);
  ctx.fetch=(_,init)=>new Promise((resolve,reject)=>init.signal.addEventListener("abort",()=>reject(Error("timeout"))));
  await assert.rejects(ctx.officeCloudRequest("load"),/timeout/);
- ctx.fetch=async()=>({ok:true,json:async()=>({player:null})});
+ ctx.fetch=async()=>({ok:true,json:async()=>({player:null,investigation:{saveEpoch:0},atlas:{enabled:false}})});
  assert.equal((await ctx.officeCloudRequest("load")).player,null);
 });
 test("visible ranking and player screens poll, hidden tabs do not",()=>{
