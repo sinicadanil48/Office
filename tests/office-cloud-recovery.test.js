@@ -7,7 +7,7 @@ function fixture({localEpoch=17,verifiedStamp=200000,localStamp=210000,remoteEpo
  const local={saveEpoch:localEpoch,lastVisit:localStamp,verifiedCloudEpoch:localEpoch,verifiedCloudStamp:verifiedStamp==null?null:typeof verifiedStamp==="string"?verifiedStamp:new Date(verifiedStamp).toISOString(),balance:12600,layout:[{type:"desk",id:"verified"},{type:"desk",id:"offline purchase"}]};
  const ctx={
   window:{__officeCloudRestoreReady:Promise.resolve()},tg:{initData:"fixture"},state:{balance:0,layout:[]},buildingFloors:[],threeSceneSignature:"",playerLoading:true,unverifiedSince:null,cloudReady:false,cloudError:"",officeWalletNeedsReload:false,officeWalletFenceReason:"",cloudSaveQueue:Promise.resolve(),officeSaveEpoch:null,officeVerifiedCloudSnapshot:null,
-  atlasProtocol:false,atlasAccess:false,atlasOffer:false,atlasPassiveEnabled:false,atlasState:null,atlasBasis:null,
+  officeLocalReadFailed:false,officeGuestIdentityUnavailable:false,atlasProtocol:false,atlasAccess:false,atlasOffer:false,atlasPassiveEnabled:false,atlasState:null,atlasBasis:null,
   readLocalSnapshot:()=>structuredClone(local),snapshotStamp:s=>s.lastVisit,
   officeCloudRequest:async(action,payload)=>{
    if(action==="load"){if(++calls===1)throw Error("synthetic 503");return {player:remoteMissing?null:{updated_at:typeof remoteStamp==="string"?remoteStamp:new Date(remoteStamp).toISOString(),layout:[]},investigation:{saveEpoch:remoteEpoch,state:{},revision:0},atlas:{enabled:atlas,access:atlas,saveEpoch:remoteEpoch,mainBalance:10000,purchasedAt:123}};}
