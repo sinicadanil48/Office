@@ -1,3 +1,4 @@
+import {canonical,delta,profile as canonicalProfile} from "../_shared/elo-wire.mjs";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
 const corsHeaders = {
@@ -111,8 +112,8 @@ function publicMatch(row: Record<string, any>, playerId: string, profile?: Recor
     currentRound: row.current_round,
     deadlineAt: row.round_deadline_at,
     combatState: row.combat_state || null,
-    playerOne: { name: row.player_one_name, power: row.player_one_power, rating: row.player_one_rating, specialization: SPECIALIZATIONS.has(row.player_one_loadout?.specialization) ? row.player_one_loadout.specialization : "vanguard" },
-    playerTwo: { name: row.player_two_name, power: row.player_two_power, rating: row.player_two_rating, specialization: SPECIALIZATIONS.has(row.player_two_loadout?.specialization) ? row.player_two_loadout.specialization : "vanguard" },
+    playerOne: { name: row.player_one_name, power: row.player_one_power, rating: canonical(row.player_one_rating,row.elo_version), specialization: SPECIALIZATIONS.has(row.player_one_loadout?.specialization) ? row.player_one_loadout.specialization : "vanguard" },
+    playerTwo: { name: row.player_two_name, power: row.player_two_power, rating: canonical(row.player_two_rating,row.elo_version), specialization: SPECIALIZATIONS.has(row.player_two_loadout?.specialization) ? row.player_two_loadout.specialization : "vanguard" },
     playerOneScore: row.player_one_score,
     playerTwoScore: row.player_two_score,
     roundResults: (row.round_results || []).map((round: Record<string, any>) => {
@@ -124,9 +125,9 @@ function publicMatch(row: Record<string, any>, playerId: string, profile?: Recor
     mySubmitted: Boolean(actions[playerId]),
     opponentSubmitted: Boolean(actions[opponentId]),
     winner: row.winner_id === row.player_one_id ? "one" : row.winner_id === row.player_two_id ? "two" : null,
-    myRatingDelta: isOne ? row.player_one_rating_delta : row.player_two_rating_delta,
-    opponentRatingDelta: isOne ? row.player_two_rating_delta : row.player_one_rating_delta,
-    profile: profile || null
+    myRatingDelta: isOne ? delta(row.player_one_rating,row.player_one_rating_delta,row.elo_version) : delta(row.player_two_rating,row.player_two_rating_delta,row.elo_version),
+    opponentRatingDelta: isOne ? delta(row.player_two_rating,row.player_two_rating_delta,row.elo_version) : delta(row.player_one_rating,row.player_one_rating_delta,row.elo_version),
+    profile: canonicalProfile(profile)
   };
 }
 async function publishMatch(admin: any, match: Record<string, any>, userIds: string[]) {
@@ -193,9 +194,9 @@ Deno.serve(async (request: Request) => {
           p_player_id: playerId
         });
         if (stateError) throw stateError;
-        return json({ profile, match: publicMatch(freshState, playerId, profile) });
+        return json({ profile: canonicalProfile(profile), match: publicMatch(freshState, playerId, profile) });
       }
-      return json({ profile, match: null });
+      return json({ profile: canonicalProfile(profile), match: null });
     }
     if (action === "leaderboard") {
       const cutoff = new Date(Date.now() - 14 * 86400000).toISOString();
@@ -209,7 +210,7 @@ Deno.serve(async (request: Request) => {
       const ids = (competitors || []).map((item: any) => String(item.id));
       const { data: profiles, error: profileError } = ids.length
         ? await admin.from("tower_battle_live_profiles")
-          .select("player_id,rating,wins,losses,battles,streak,best_streak,season_points,updated_at")
+          .select("player_id,rating,elo_version,wins,losses,battles,streak,best_streak,season_points,updated_at")
           .in("player_id", ids)
         : { data: [], error: null };
       if (profileError) throw profileError;
@@ -219,7 +220,7 @@ Deno.serve(async (request: Request) => {
         return {
           player_id: String(item.id),
           username: String(item.username || "Директор"),
-          rating: Number(profile.rating) || 0,
+          rating: canonical(profile.rating,profile.elo_version),
           wins: Number(profile.wins) || 0,
           losses: Number(profile.losses) || 0,
           battles: Number(profile.battles) || 0,
@@ -257,7 +258,7 @@ Deno.serve(async (request: Request) => {
         await publishMatch(admin, row, [row.player_one_id, row.player_two_id]);
         return json({ status: "matched", match: state });
       }
-      return json({ status: "waiting", rating: data?.rating ?? 0 });
+      return json({ status: "waiting", rating: canonical(data?.rating,data?.elo_version) });
     }
     if (action === "queue_status") {
       const { data, error } = await admin.rpc("tower_battle_queue_status", { p_player_id: playerId });

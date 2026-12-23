@@ -62,7 +62,7 @@
     save();return {ok:true,won:false,progress};
    }
    const activityBonus=contribution?.ok?Math.min(10,Math.floor(contribution.weeklyBattleScore/200)*2):0;
-   const gain=Math.round(clamp(34+Math.max(0,(Number(holding.rating)||1000)-1000)/180+activityBonus,34,58));
+   const gain=Math.round(clamp(34+Math.max(0,(Number(holding.rating)||0))/180+activityBonus,34,58));
    district.influenceByHolding= district.influenceByHolding||{};
    district.influenceByHolding[holding.id]=whole(district.influenceByHolding[holding.id])+gain;
    const next=getProgress(district.id,holding.id);
