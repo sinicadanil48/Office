@@ -26,8 +26,6 @@
  const v9=root.document?.documentElement?.dataset?.shaderTest==="9"||root.document?.documentElement?.dataset?.officeShaderVersion==="9";
  const now=()=>root.performance?.now?.()||Date.now();
  let activeUntil=now()+4000,pressure=0,slow=0,stable=0,mirrorUpdates=0,shadowUpdates=0,mirrorEpoch=0;
- // Once a busy GPU needed the fast path, keep it for this session rather
- // than cycling between full-screen effects and smooth animation every few seconds.
  const busy=()=>now()<activeUntil;
  if(v9)for(const name of ["pointerdown","pointermove","keydown","wheel","resize","pageshow"])
   root.addEventListener?.(name,ev=>{if(name!=="pointermove"||ev.buttons)activeUntil=now()+4200;},{passive:true});
@@ -35,21 +33,20 @@
   // Use observed delivery, not blocking GPU readbacks. Ignore background tabs,
   // long pauses and shader warm-up. Animation remains independent of quality.
   const dt=t-s.previousFrame;s.previousFrame=t;
-  if(!v9||!mobileDevice||root.document?.hidden||!Number.isFinite(dt)||dt<=0||dt>5000){slow=stable=0;return;}
-  if(dt>(pressure===2?55:pressure===1?50:45)){slow+=dt>=100?2:1;stable=0;}else if(dt<39){stable++;slow=Math.max(0,slow-1);}
-  const next=slow>=10?Math.min(2,pressure+1):stable>=360&&pressure===2?1:pressure;
+  if(!v9||!mobileDevice||root.document?.hidden||!Number.isFinite(dt)||dt<=0||dt>250){slow=stable=0;return;}
+  if(dt>(pressure===2?55:pressure===1?50:45)){slow++;stable=0;}else if(dt<39){stable++;slow=Math.max(0,slow-1);}
+  const next=slow>=14?Math.min(2,pressure+1):stable>=180?Math.max(0,pressure-1):pressure;
   if(next!==pressure){
    pressure=next;slow=stable=0;
-   if(isUltra())uQuality.value=pressure===2?levels.high:levels.ultra;
    root.dispatchEvent?.(new Event("office:v9-budget"));
   }
  }
- function v9Stats(){return {v9,pressure,busy:busy(),shadowUpdates,mirrorUpdates,fastPath:v9&&mobileDevice&&pressure>0&&isUltra()};}
+ function v9Stats(){return {v9,pressure,busy:busy(),shadowUpdates,mirrorUpdates};}
  function shadowChanged(){mirrorEpoch++;shadowUpdates++;}
  const publicV8=root.document?.documentElement?.dataset?.officeGraphics==="ultra8";
- // Mobile public builds start on the proven stable ordinary renderer.
- // Full V9 remains the desktop default and an explicit, verified owner test.
- // No expensive shader pass or extra shadow casters are started on mobile.
+ // Production mobile stays on the confirmed stable ordinary renderer until
+ // the owner approves the corrected original V9 on their physical phone.
+ // The verified owner can select the complete, uncut V9 renderer.
  let mode=publicV8&&!(v9&&mobileDevice)?"ultra":automatic(device()),failed=false,evening=false,cinemaFailed=false;
  const normalMode=()=>automatic(device());
  if(publicV8){
@@ -254,14 +251,14 @@
  function setMode(next,persist=true){
   if(!supportedMode(next)||(next==="ultra"&&(failed||cinemaFailed)))return false;
   if(mode==="ultra"&&next!=="ultra")for(const state of [...cinemaStates])releaseCinema(state);
-  mode=next;uQuality.value=failed?0:v9&&mobileDevice&&pressure===2&&next==="ultra"?levels.high:levels[next];syncFloorArt();if((mode==="high"||mode==="ultra")&&shadowInput)setRoomShadow(shadowInput.T,shadowInput.objects,shadowInput.bounds,shadowInput.stamp);else uHasShadow.value=0;
+  mode=next;uQuality.value=failed?0:levels[next];syncFloorArt();if((mode==="high"||mode==="ultra")&&shadowInput)setRoomShadow(shadowInput.T,shadowInput.objects,shadowInput.bounds,shadowInput.stamp);else uHasShadow.value=0;
   if(persist&&!publicV8)try{root.localStorage?.setItem(key,next);}catch{}
   return true;
  }
  function setEvening(value){evening=!!value;uEvening.value=evening?1:0;syncFloorArt();}
  function isUltra(){return mode==="ultra"&&!failed&&!cinemaFailed;}
  function mobileUltra(){return isUltra()&&mobileDevice;}
- function pixelRatio(base){if(v9&&isUltra())return Math.min(base,mobileDevice?[1.56,1.36,1.14][pressure]:1.75);if(mode==="original"||failed)return base;const d=device();return mode==="ultra"?Math.min(base,d.mobile?(Number(d.cores||8)<=4||Number(d.memory||8)<=4?1.45:1.65):1.8):Math.min(base,mode==="economy"?1.25:d.mobile?1.65:2);}
+ function pixelRatio(base){if(v9&&isUltra())return Math.min(base,mobileDevice?[1.56,1.42,1.28][pressure]:1.75);if(mode==="original"||failed)return base;const d=device();return mode==="ultra"?Math.min(base,d.mobile?(Number(d.cores||8)<=4||Number(d.memory||8)<=4?1.45:1.65):1.8):Math.min(base,mode==="economy"?1.25:d.mobile?1.65:2);}
  function shadowResolution(){if(v9&&isUltra())return mobileDevice?896:1536;return isUltra()&&!mobileDevice?2048:1024;}
  // Human input is not a motion detector: NPCs keep walking when nobody
  // touches the screen. Never throttle the visible animation clock to save GPU
@@ -967,7 +964,7 @@
    const moved=!s.lastCamera?.equals(camera.matrixWorld)||!s.lastLens?.equals(camera.projectionMatrix);
    const age=now-s.mirrorLast;
    if(!moved&&s.mirrorEpoch===mirrorEpoch&&s.wasEvening===evening)return;
-   if(s.wasEvening===evening&&age<(pressure>0?(moved?420:800):moved?90:busy()?210:440))return;
+   if(s.wasEvening===evening&&age<(moved?90:busy()?210:440))return;
   }
   if(!v9&&s.mirrorRecord===rec&&now-s.mirrorLast<(rec.property?(device().mobile?125:70):(device().mobile?83:42))&&uMirrorReady.value>.5)return;
   s.mirrorRecord=rec;
@@ -1044,21 +1041,6 @@
   if(!r.capabilities?.isWebGL2){downgradeCinema(s);return raw(scene,camera);}
   if(v9)budget(s,now());
   const size=r.getDrawingBufferSize(s.size),w=Math.max(1,size.x|0),h=Math.max(1,size.y|0);
-  // A full-screen depth resolve, bloom extraction/blur and mirror render
-  // are optional. Prioritize visible movement on a persistently overloaded
-  // mobile device. Real scene lighting, material shaders, window shafts,
-  // and shadow maps stay active. Tier 1 keeps a low-rate planar reflection;
-  // tier 2 uses the analytic floor shading without a second scene render.
-  const fast=v9&&mobileDevice&&pressure>0;
-  if(fast){
-   s.fast=true;
-   if(pressure===1&&s.target&&officeFloorActive&&officeFloor&&!s.mirrorFailed){
-    try{reflectOffice(s,scene,camera,now(),w,h);}
-    catch(error){s.mirrorFailed=true;resetMirror();s.mirrorTarget?.dispose();s.mirrorTarget=null;}
-   }else resetMirror();
-   return raw(scene,camera);
-  }
-  s.fast=false;
   // Bound memory independently of logical game viewport; full scene stays in
   // correct aspect ratio, no high-precision allocation on unsupported GPUs.
   if(w>4096||h>4096||w*h>5000000){downgradeCinema(s);return raw(scene,camera);}
@@ -1117,7 +1099,7 @@
    const lost=e=>{e.preventDefault();s.lost=true;resetMirror();};
    const restore=()=>{
     releaseCinema(s);s.lost=false;s.noMSAA=true;s.mirrorFailed=false;
-    pressure=2;slow=stable=0;if(isUltra())uQuality.value=levels.high;shadowChanged();
+    pressure=2;slow=stable=0;shadowChanged();
     // Three re-creates its shadow map and GPU objects on restoration.
     if(renderer.shadowMap)renderer.shadowMap.needsUpdate=true;
     if(uSunMap.value)uSunMap.value.needsUpdate=true;
@@ -1140,6 +1122,6 @@
    else console.error("Office WebGL shader compilation error; art pass falls back when implicated.");
   };
  }
- function stats(){const counts={};for(const s of tracked.values())counts[s.profile]=(counts[s.profile]||0)+1;return {mode,failed,cinemaFailed,evening,materials:tracked.size,profiles:counts,quality:uQuality.value,extraPasses:mode==="ultra"&&cinemaStates.size?(v9&&mobileDevice&&pressure>0?0:3)+(officeFloorActive&&uMirrorReady.value>.5?1:0):0,mirror:officeFloorActive&&uMirrorReady.value>.5,windowShafts:!!officeFloor?.beam?.visible,citySun:!!citySun,cityShafts:isUltra()&&!(v9&&mobileDevice&&pressure>0)&&!!citySun?.shadow?.map?.texture&&!evening,msaa:[...cinemaStates].reduce((n,s)=>Math.max(n,s.samples||0),0),edgeAA:mode==="ultra",textureAllocations:(shadowResources?1:0)+(uSunMap.value?1:0)+cinemaStates.size*4+[...cinemaStates].filter(s=>s.mirrorTarget).length};}
+ function stats(){const counts={};for(const s of tracked.values())counts[s.profile]=(counts[s.profile]||0)+1;return {mode,failed,cinemaFailed,evening,materials:tracked.size,profiles:counts,quality:uQuality.value,extraPasses:mode==="ultra"&&cinemaStates.size?3+(officeFloorActive&&uMirrorReady.value>.5?1:0):0,mirror:officeFloorActive&&uMirrorReady.value>.5,windowShafts:!!officeFloor?.beam?.visible,citySun:!!citySun,cityShafts:isUltra()&&!!citySun?.shadow?.map?.texture&&!evening,msaa:[...cinemaStates].reduce((n,s)=>Math.max(n,s.samples||0),0),edgeAA:mode==="ultra",textureAllocations:(shadowResources?1:0)+(uSunMap.value?1:0)+cinemaStates.size*4+[...cinemaStates].filter(s=>s.mirrorTarget).length};}
  return Object.freeze({v9,v9Stats,shadowChanged,isPublicV8:()=>publicV8,setCitySun,registerPropertyFloor,registerOfficeFloor,clearOfficeFloor,setOfficeFloorActive,setMode,setEvening,setRoom,setRoomShadow,clearRoomShadow,pixelRatio,isUltra,mobileUltra,shadowResolution,frameInterval,supportedSamples,lighting,decorate,undecorate,classify,guard,stats,automatic,normalMode,cinemaShaders:Object.freeze({vertex:cinemaVertex,extract:cinemaExtract,blur:cinemaBlur,composite:cinemaComposite}),profiles:props});
 });

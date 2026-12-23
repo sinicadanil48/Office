@@ -274,3 +274,30 @@ assert.deepEqual(frames[0],frames[2]);
   let releases=0;batches.forEach(mesh=>mesh.addEventListener("dispose",()=>releases++));
   drawer.release(actor);assert.equal(releases,2,"cached GPU instance buffers are released with their rig");
 }
+
+// V9 may reuse its shadow map, but the actor transforms are not shadow data.
+// The main renderer disables automatic scene-world updates while batching rigs.
+{
+  const THREE=require("three"),html=fs.readFileSync("index.html","utf8");
+  const a=html.indexOf("let officeShadowSnapshot="),b=html.indexOf("function renderThreeScene(){",a);
+  const scene=new THREE.Scene(),actor=new THREE.Group(),arm=new THREE.Mesh(new THREE.BoxGeometry(1,1,1),new THREE.MeshStandardMaterial());
+  arm.castShadow=true;scene.add(actor);actor.add(arm);
+  const shadow={autoUpdate:true,needsUpdate:false};
+  let time=1000,scans=0,original=scene.traverseVisible.bind(scene);
+  scene.traverseVisible=callback=>original(node=>{scans++;callback(node)});
+  const api={v9:true,isUltra:()=>true,v9Stats:()=>({busy:false})};
+  const run=vm.runInNewContext(html.slice(a,b)+"\n({update:officeRefreshShadows})",
+    {threeScene:scene,threeRenderer:{shadowMap:shadow},activeFloorId:1,OfficeShaderArt:api,performance:{now:()=>time}});
+  run.update();shadow.needsUpdate=false;
+  for(let i=1;i<=30;i++){
+    time+=1000/30;actor.position.x=i*.03;arm.rotation.z=i*.04;scans=0;
+    // The real sysadmin repair path also calls scene.updateMatrixWorld(true).
+    // Only the middle interval simulates that incidental extra update.
+    if(i>10&&i<=20)scene.updateMatrixWorld(true);
+    run.update();
+    assert.ok(Math.abs(actor.matrixWorld.elements[12]-actor.position.x)<1e-8,"actor position must update on EVERY render, before/during/after repair");
+    assert.ok(Math.abs(arm.matrixWorld.elements[0]-Math.cos(arm.rotation.z))<1e-8,"rig limbs must update on EVERY render");
+    if(i===1){assert.equal(shadow.needsUpdate,false,"first shadow interval is still cached");assert.equal(scans,0,"throttled frame must skip costly shadow scan");}
+    shadow.needsUpdate=false;
+  }
+}
