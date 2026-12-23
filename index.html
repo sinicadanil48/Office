@@ -14223,7 +14223,8 @@ body.office-intro-playing #officeGrowthCinematic{display:block!important;visibil
   const id=playerKey();
   if(!id)return;
   initialized=true;
-  const pending=officeLocalRead("office_intro_pending")==="1";
+  // This script is separate from the main game IIFE. Intro flags are optional.
+  const pending=(()=>{try{return localStorage.getItem("office_intro_pending")==="1";}catch(e){return false;}})();
   const forceIntro=(()=>{
    try{
     const url=new URL(globalThis.location.href);
