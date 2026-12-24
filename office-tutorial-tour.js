@@ -316,7 +316,7 @@
   }
 
   function playerKey() {
-    return String(root.__officeTutorialPlayerId || "");
+    return String(root.__officeTutorialPlayerId || root.__officeIntroBridge?.getPlayerId?.() || "");
   }
   function storageKey() {
     return STORAGE_PREFIX + playerKey();
@@ -841,6 +841,7 @@
 
   function startTour(options) {
     options = options || {};
+    if(starter.active)finishStarter(true);
     state.progress = loadProgress();
     state.tocOpen = !!options.openToc;
     let idx = 0;
@@ -860,6 +861,7 @@
   function bindActionSync() {
     const doc = root.document;
     doc.addEventListener("click", event => {
+      if(starter.active)queueStarter();
       const t = event.target;
       if (!t || !t.closest) return;
       if (t.closest("#dealTap")) markCompleted("office-deal");
@@ -891,16 +893,104 @@
     });
   }
 
+  // First launch is action-led, not a 26-card tour. The full tour remains available on demand.
+  const STARTER_COPY = { label:"БЫСТРЫЙ СТАРТ", skip:"Пропустить", build:"Строить", play:"Играть", goal:"К целям", steps:[
+      ["Первое рабочее место","Открой строительство, выбери IT-стол и подтверди зелёный контур."],
+      ["Заработай первые деньги","Нажми «КЛИКАЙ!» три раза. Стол приносит доход сам."],
+      ["Расширь команду","Поставь ещё один IT-стол. В гараже первый ремонт каждого ПК бесплатный."],
+      ["Офис уже работает!","Дальше выполняй цели развития. Остальные подсказки появятся, когда понадобятся."]
+  ]};
+  const starter={active:false,el:null,taps:0,phase:"practice",timer:0,focus:null};
+  const starterKey=()=> "office_starter_intro_v1:"+playerKey();
+  function starterCopy(){return STARTER_COPY;}
+  const starterText=value=>root.OfficeI18n?.text?.(value)??value;
+  function starterClearFocus(){if(starter.focus){starter.focus.classList.remove("office-starter-focus");starter.focus=null;}}
+  function persistStarter(){safeStorageSet(starterKey(),JSON.stringify({taps:starter.taps,phase:starter.phase}));}
+  function finishStarter(dismiss=true){
+    starter.active=false;root.clearTimeout(starter.timer);starter.timer=0;starterClearFocus();
+    if(starter.el)starter.el.hidden=true;
+    if(dismiss){saveProgress({...state.progress,dismissed:true});safeStorageRemove(legacyKey());}
+  }
+  function handoffStarter(resume=false){
+    // Confirmed second desk closes the practical coach and opens the original 25-step guide.
+    starter.phase="full";persistStarter();finishStarter(false);
+    startTour(resume?{resume:true}:{index:0});
+  }
+  function ensureStarter(){
+    if(starter.el?.isConnected)return starter.el;
+    const doc=root.document,el=doc.createElement("section");el.id="officeStarterCoach";el.hidden=true;el.setAttribute("role","region");el.setAttribute("translate","no");
+    el.innerHTML='<header><span id="officeStarterLabel"></span><span id="officeStarterCounter"></span><button id="officeStarterSkip" type="button"></button></header><div class="starter-progress"><i id="officeStarterProgress"></i></div><h2 id="officeStarterTitle"></h2><p id="officeStarterBody" aria-live="polite"></p><footer><button id="officeStarterMain" type="button"></button><button id="officeStarterGoal" type="button" hidden></button></footer>';
+    doc.body.appendChild(el);starter.el=el;
+    el.querySelector("#officeStarterSkip").addEventListener("click",()=>finishStarter(true));
+    el.querySelector("#officeStarterMain").addEventListener("click",()=>{
+      const c=root.__officeStarterContext?.();if(!c||!starter.active)return;
+      const i=root.OfficeStarterPolicy.starterStep(c.desks,starter.taps);
+      if(i===3){finishStarter(true);return;}
+      if(i===0||i===2){root.__officeTutorialNavigate?.({page:"floor",openShop:true,category:"personnel"});queueStarter();}
+    });
+    el.querySelector("#officeStarterGoal").addEventListener("click",()=>{finishStarter(true);root.__officeTutorialNavigate?.({page:"development"});});
+    return el;
+  }
+  function renderStarter(){
+    if(!starter.active)return;
+    const ctx=root.__officeStarterContext?.(),policy=root.OfficeStarterPolicy,doc=root.document;
+    if(!ctx||!policy||!ctx.ready){if(starter.el)starter.el.hidden=true;return;}
+    if(ctx.viewing){starterClearFocus();if(starter.el)starter.el.hidden=true;return;}
+    if(ctx.towerFloors>0||ctx.tier>0){finishStarter(true);return;}
+    if(ctx.desks>=2){handoffStarter();return;}
+    const idx=policy.starterStep(ctx.desks,starter.taps),copy=starterCopy(),el=ensureStarter();
+    const shop=doc.getElementById("shop")?.classList.contains("open"),preview=doc.getElementById("buildPreviewBar")?.classList.contains("show");
+    const modal=!!doc.querySelector("dialog[open], #offlineModal.show, #entranceGate.show, #upgradeCard.show, #officeQuickPanel.show, #devModal.show, #navMoreMenu.show");
+    starterClearFocus();
+    // Never force a different page or obscure the catalogue, green placement preview, or dialogs.
+    el.hidden=!ctx.floorActive||ctx.viewing||!!shop||!!preview||modal||doc.hidden||doc.body.classList.contains("office-intro-playing");
+    if(ctx.floorActive&&!ctx.viewing&&!modal&&!doc.hidden){
+      const target=shop&&[0,2].includes(idx)?doc.querySelector('#shop .item[data-type="desk"]:not(.category-hidden)'):
+        preview&&[0,2].includes(idx)?doc.getElementById("previewAccept"):
+        !el.hidden&&idx===1?doc.getElementById("dealTap"):!el.hidden&&[0,2].includes(idx)?doc.getElementById("openShop"):null;
+      if(target&&isVisible(target)){starter.focus=target;target.classList.add("office-starter-focus");}
+    }
+    const [title,desc]=copy.steps[idx],n=idx+1;
+    el.querySelector("#officeStarterLabel").textContent=starterText(copy.label);
+    el.querySelector("#officeStarterCounter").textContent=n+"/4";
+    el.querySelector("#officeStarterProgress").style.width=(n*25)+"%";
+    el.querySelector("#officeStarterSkip").textContent=starterText(copy.skip);
+    el.querySelector("#officeStarterSkip").hidden=idx===3;
+    el.querySelector("#officeStarterTitle").textContent=starterText(title);
+    el.querySelector("#officeStarterBody").textContent=starterText(desc)+(idx===1?" ("+starter.taps+"/3)":"");
+    const main=el.querySelector("#officeStarterMain"),goal=el.querySelector("#officeStarterGoal");
+    main.hidden=idx===1;main.textContent=starterText(idx===3?copy.play:copy.build);goal.hidden=idx!==3;goal.textContent=starterText(copy.goal);
+  }
+  function queueStarter(){
+    if(!starter.active)return;
+    root.clearTimeout(starter.timer);starter.timer=root.setTimeout(()=>{starter.timer=0;renderStarter();},80);
+  }
+  function startStarter(){
+    const ctx=root.__officeStarterContext?.();
+    if(!ctx||!root.OfficeStarterPolicy){startTour({index:0});return;}
+    if(ctx.tier>0||ctx.towerFloors>0){finishStarter(true);return;}
+    if(starter.active){queueStarter();return;}
+    state.progress=loadProgress();
+    try{const saved=JSON.parse(safeStorageGet(starterKey())||"{}");starter.taps=Math.max(0,Math.min(3,Number(saved.taps)||0));starter.phase=saved.phase==="full"?"full":"practice";}catch{starter.taps=0;starter.phase="practice";}
+    if(starter.phase==="full"){handoffStarter(true);return;}
+    starter.active=true;renderStarter();
+  }
+  root.__officeStarterProgress=function(kind){
+    if(!starter.active)return;
+    if(kind==="deal"){starter.taps=Math.min(3,starter.taps+1);persistStarter();}
+    if(kind==="desk"&&Number(root.__officeStarterContext?.()?.desks)>=2){handoffStarter();return;}
+    queueStarter();
+  };
   function tryAutoStart() {
-    if (state.queued || state.open || root.__officeIntroCompleted !== true || root.__officePlayerReady !== true) return;
+    if (state.queued || state.open || starter.active || root.__officeIntroCompleted !== true || root.__officePlayerReady !== true) return;
     if (!playerKey() || root.document.body.classList.contains("office-intro-playing") || root.document.hidden) return;
     if (!safeStorageGet(legacyKey())) return;
     state.queued = true;
     const goStart = () => {
       state.queued = false;
-      if (state.open || root.__officeIntroCompleted !== true || root.__officePlayerReady !== true) return;
+      if (state.open || starter.active || root.__officeIntroCompleted !== true || root.__officePlayerReady !== true) return;
       if (!safeStorageGet(legacyKey()) || root.document.hidden) return;
-      startTour({ index: 0 });
+      startStarter();
     };
     if (typeof root.requestAnimationFrame === "function") {
       root.requestAnimationFrame(() => root.requestAnimationFrame(goStart));
@@ -910,6 +1000,7 @@
   }
 
   function destroy() {
+    finishStarter(false);
     closeTour(false);
     if (state.rootEl?.parentNode) state.rootEl.parentNode.removeChild(state.rootEl);
     state.rootEl = null;
@@ -946,13 +1037,13 @@
   root.__officeTutorialOpenToc = function () { startTour({ openToc: true, resume: true }); };
   root.__officeTutorialTryStart = tryAutoStart;
   root.__officeTutorialStart = tryAutoStart;
-  root.__officeTutorialReset = function () { closeTour(false); };
+  root.__officeTutorialReset = function () { finishStarter(false);safeStorageRemove(starterKey());closeTour(false); };
   root.__officeTutorialOnEmployeeOpen = function () { markCompleted("team-open"); };
   root.__officeTutorialHasDesk = function () { return !!(root.__officeTutorialLayout?.() || false); };
   root.__officeTutorialSetContext = function (player, hasDesk) {
     root.__officeTutorialPlayerId = String(player || "");
     root.__officeTutorialLayout = () => !!hasDesk();
-    state.progress = loadProgress();
+    finishStarter(false);state.progress = loadProgress();
     tryAutoStart();
   };
 
@@ -967,6 +1058,7 @@
   };
   let pageCoachTimer = 0;
   root.__officeShowPageCoach = function (page) {
+    if(starter.active){queueStarter();return;}
     if (state.open) return;
     const item = pageCoachCopy[page];
     if (!item) return;
@@ -993,7 +1085,8 @@
   } else if (root.document) {
     root.document.addEventListener("DOMContentLoaded", bindActionSync, { once: true });
   }
+  root.addEventListener("office:language",()=>{if(starter.active)queueStarter();});
   root.document?.addEventListener("visibilitychange", () => {
-    if (!root.document.hidden) tryAutoStart();
+    if (!root.document.hidden){if(starter.active)queueStarter();else tryAutoStart();}
   });
 })(typeof globalThis !== "undefined" ? globalThis : window);

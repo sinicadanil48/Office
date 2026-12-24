@@ -474,3 +474,24 @@ body.office-tutorial-active #officePageCoach,
 body.office-tutorial-active #officeRepairCoach {
   display: none !important;
 }
+
+/* A compact optional coach that never blocks the live garage, catalogue or placement. */
+#officeStarterCoach{position:fixed;z-index:83;top:calc(152px + env(safe-area-inset-top,0px));left:12px;right:12px;max-width:390px;margin:0 auto;padding:10px 12px;border:1px solid var(--tour-border);border-radius:16px;background:var(--tour-bg);box-shadow:0 6px 22px #0005;color:var(--tour-text);font-family:inherit}
+#officeStarterCoach[hidden]{display:none!important}
+#officeStarterCoach header{display:flex;align-items:center;gap:8px;margin:0 0 6px;font-size:10px;font-weight:800;letter-spacing:.08em;color:var(--tour-accent)}
+#officeStarterCoach header span:nth-child(2){margin-left:auto;color:var(--tour-accent-warm);letter-spacing:0}
+#officeStarterCoach #officeStarterSkip{background:transparent;color:var(--tour-muted);font-size:11px;padding:4px 5px}
+#officeStarterCoach .starter-progress{height:3px;background:var(--tour-track);border-radius:6px;overflow:hidden}
+#officeStarterProgress{display:block;height:100%;background:var(--tour-accent);border-radius:6px;transition:width .25s ease}
+#officeStarterCoach h2{font-size:15px;line-height:1.2;margin:8px 0 4px;color:var(--tour-text)}
+#officeStarterCoach p{font-size:12px;line-height:1.4;margin:0;color:var(--tour-muted)}
+#officeStarterCoach footer{display:flex;gap:8px;justify-content:flex-end;margin-top:8px}
+#officeStarterCoach footer:has(button[hidden]:first-child):has(button[hidden]:last-child){display:none}
+#officeStarterCoach footer button{font-size:12px;font-weight:800;padding:7px 14px;min-height:32px;border-radius:10px;background:var(--tour-cta-bg);color:var(--tour-cta-text)}
+#officeStarterCoach footer #officeStarterGoal{background:var(--tour-btn-bg);border:1px solid var(--tour-btn-border);color:var(--tour-btn-text)}
+#officeStarterCoach button[hidden]{display:none!important}
+.office-starter-focus{outline:2px solid #f0c46c!important;outline-offset:2px;box-shadow:0 0 0 4px #f0c46c4d!important}
+@media(max-height:700px){#officeStarterCoach{top:calc(125px + env(safe-area-inset-top,0px));padding:8px 10px}}
+@media(prefers-reduced-motion:reduce){#officeStarterProgress{transition:none}}
+#officeStarterCoach{top:calc(206px + env(safe-area-inset-top,0px));}
+@media(max-height:700px){#officeStarterCoach{top:calc(164px + env(safe-area-inset-top,0px));}}

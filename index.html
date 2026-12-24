@@ -19,8 +19,8 @@
 <script src="https://telegram.org/js/telegram-web-app.js">
 </script>
 <script src="./telegram-cloud-backup.js?v=storage-perf2" data-office-defer></script>
-<script src="./office-uk.js?v=24ab532d5b5c"></script>
-<script src="./office-en.js?v=29caee674ee6"></script>
+<script src="./office-uk.js?v=c8b21b37d4dc"></script>
+<script src="./office-en.js?v=485878db2eba"></script>
 <script src="./office-i18n.js?v=intro-locale1"></script>
 <script>window.OfficeBoard?.start?.(window.Telegram?.WebApp,window.OfficeAds);</script>
 <style>
@@ -619,7 +619,7 @@ html body.office-guest-readonly:has(#buildingFloorSwitcher.expanded) #viewBanner
 #viewBanner #viewLabel{min-width:0;overflow-wrap:anywhere}
 #viewBanner #returnBtn{flex:0 0 auto;min-height:44px;white-space:nowrap;pointer-events:auto}
 </style>
-<link rel="stylesheet" href="./office-tutorial-tour.css?v=20261220-tour-v1">
+<link rel="stylesheet" href="./office-tutorial-tour.css?v=starter-v2">
 <link rel="stylesheet" href="./atlas-release-notice.css?v=atlas-release-v1-layout2">
 <script src="./atlas-release-notice.js?v=atlas-release-v1-launch-hospitality2"></script>
 <link rel="stylesheet" href="./hospitality-release-notice.css?v=2">
@@ -1045,6 +1045,7 @@ window.addEventListener("unhandledrejection",function(e){showOfficeFatal("Unhand
 })();
 </script>
 <script src="./economy-config.js?v=ipo-balance-2"></script>
+<script src="./office-starter-policy.js?v=starter-v3"></script>
 <script src="./building-floors.js?v=20261219-polish-v6"></script>
 <script src="./office-events.js"></script>
 <script src="./tower-battles.js?v=20261219-elo-v2"></script>
@@ -1163,7 +1164,7 @@ let officeVisualReady=false;
 let previousVisit=Date.now();
 // Инициализируем состояние сисадмина до восстановления сохранения и запуска симуляции.
 let sysadminBrokenDesks = {};
-let sysadminNextBreakAt = Date.now() + 45000 + Math.random()*45000;
+let sysadminNextBreakAt = Infinity; // Start after the saved floor and player have loaded.
 const sysadminControllers = new Map();
 const money=n=>"$"+Math.floor(n).toLocaleString("ru-RU");const moneyRate=n=>"$"+(Number(n)||0).toLocaleString("ru-RU",{minimumFractionDigits:2,maximumFractionDigits:2});const moneyFlow=n=>{const value=Number(n)||0;return (value<-.00001?"−":"")+"$"+Math.abs(value).toLocaleString("ru-RU",{maximumFractionDigits:2});};const moneyFlowRate=n=>{const value=Number(n)||0;return value<-.00001?"−"+moneyRate(Math.abs(value)):moneyRate(Math.max(0,value));};
 let officeSettings={reduceMotion:false,haptics:true,soundFx:true};try{const saved=JSON.parse(localStorage.getItem("office_ui_settings")||"{}");officeSettings={...officeSettings,...saved};}catch(e){}if(officeSettings.reduceMotion)document.body.classList.add("reduce-motion");const haptic=()=>{if(!officeSettings.haptics)return;try{if(tg&&tg.HapticFeedback)tg.HapticFeedback.impactOccurred("light");}catch(e){}};
@@ -2631,6 +2632,13 @@ function officePrestigeDelta(points,context=officeCompanyPrestigeContext()){retu
 function companyPrestigeFor(){return officeRankingPrestige(officeCompanyPrestigeContext())+window.OfficeTowerCustomization.bonuses(state).prestige;}
 function companyObjectCount(){return buildingFloors.reduce((sum,f)=>sum+(floorLayouts[f.id]||[]).length,0);}
 function companyAllObjects(){return Object.values(floorLayouts||{}).flatMap(items=>Array.isArray(items)?items:[]);}
+function officeStarterContext(){
+ return {viewing:!!state.viewing,floorId:Number(activeFloorId),tier:Number(floorTier),towerFloors:OfficeBuildingFloors.towerProgress(buildingFloors).built||0,desks:companyObjectCountByType("desk"),earned:Number(state.totalEarned)||0};
+}
+function officeStarterDelay(){return window.OfficeStarterPolicy?.delay(officeStarterContext())??45000+Math.random()*45000;}
+function officeStarterSafeWindow(){return window.OfficeStarterPolicy?.garage(officeStarterContext())===true;}
+function officeStarterRefreshDelay(){if(officeStarterSafeWindow())sysadminNextBreakAt=Math.max(sysadminNextBreakAt,Date.now()+officeStarterDelay());}
+window.__officeStarterContext=()=>({...officeStarterContext(),floorActive:floorPageActive&&!towerOverviewActive,ready:window.__officePlayerReady===true});
 function companyFinancialsFor(at=Date.now()){
  const objects=companyAllObjects().map(object=>({...object,cost:Math.max(0,Number(TYPES[object.type]?.cost)||Number(object.cost)||0)}));
  const bonus=state.businessBonus&&typeof state.businessBonus==="object"?state.businessBonus:{};
@@ -2930,7 +2938,7 @@ function buildBuildingFloor(){
  if(buildPreviewState)clearBuildPreview();
  state.balance=result.balance;buildingFloors=result.floors;floorLayouts=result.floorLayouts;activeFloorId=result.activeFloorId;gridSize=result.gridSize;
  state.buildingFloors=buildingFloors;state.floorLayouts=floorLayouts;state.activeFloorId=activeFloorId;state.gridSize=gridSize;if(!Array.isArray(floorLayouts[activeFloorId]))floorLayouts[activeFloorId]=[];
- if(result.plan.id===1){state.firstOfficeLobbyGifted=true;state.floor01SelfBuildVersion=1;state.layout=floorLayouts[1];}
+ if(result.plan.id===1){state.firstOfficeLobbyGifted=true;state.floor01SelfBuildVersion=1;state.layout=floorLayouts[1];sysadminNextBreakAt=Date.now()+officeStarterDelay();}
  state.selected=null;state.sellMode=false;moveMode=false;pointer=null;cameraZoom=1;cameraOffsetX=0;cameraOffsetY=0;threePanX=0;threePanZ=0;
  threeSceneSignature="";rebuildThreeScene();fitLargeFloorCamera();resize();updateUI();
  updateBuildingFloorUI();if(devUnlocked)updateDevPanel();go("floor");animateElevatorFloorChange(1);
@@ -8993,7 +9001,7 @@ function renderThreeScene(){
   if(Date.now()>=sysadminNextBreakAt){
    const candidates=currentLayout().filter(o=>o.type==="desk"&&!sysadminIsBroken(o));
    if(candidates.length){const chosen=candidates[Math.floor(Math.random()*candidates.length)];sysadminSetBroken(chosen,true);if(!sysadminShowFirstRepairTutorial(chosen))sysadminNotify("⚠️ Сломался ПК на рабочем месте!");}
-   sysadminNextBreakAt=Date.now()+45000+Math.random()*45000;
+   sysadminNextBreakAt=Date.now()+officeStarterDelay();
   }
  }
  if(!state.viewing&&(!threeLastRepairCoachAt||renderNow-threeLastRepairCoachAt>=500)){threeLastRepairCoachAt=renderNow;const brokenDesk=currentLayout().find(o=>o.type==="desk"&&sysadminIsBroken(o));if(brokenDesk)sysadminShowFirstRepairTutorial(brokenDesk);else if(sysadminRepairTargetId!==null)sysadminRepairCoachDone();}
@@ -10620,7 +10628,7 @@ function beginBuildPreview(type){if(type==="entrance_door"&&state.entranceDoorSi
  if(!TYPES[type]||state.viewing)return;if(TYPES[type].requires&&!(state.developmentProgress||[]).includes(TYPES[type].requires)){toast("Сначала откройте специализацию «Агентство»");return;}if(TYPES[type].requiresNode&&!(state.developmentProgress||[]).includes(TYPES[type].requiresNode)){toast("Сначала откройте соответствующий узел карты развития корпорации");go("development");return;}if((type==="reception"||type==="manager")&&Number(activeFloorId)<1){toast("Ресепшен и менеджерские столы доступны с Офиса 01");return;}
  if(!devFreeBuild&&type!=="entrance_door"&&offerShortfall(companyDynamicObjectCost(type),()=>companyDynamicObjectCost(type)))return;
  state.sellMode=false;state.selected=null;closeShop();
- const preferred=quickBuildCell;quickBuildCell=null;
+ const preferred=quickBuildCell||(type==="desk"&&officeStarterSafeWindow()&&companyObjectCountByType("desk")===0?{x:1,y:2.5}:null);quickBuildCell=null;
  const cell=officeNearestBuildCell(gridSize,preferred,(x,y)=>buildFootprintValid(type,x,y,0));
  if(threePreviewGroup){threeRoot.remove(threePreviewGroup);disposeThreeTree(threePreviewGroup);}
  threePreviewGroup=new THREE.Group();threeRoot.add(threePreviewGroup);
@@ -10677,7 +10685,7 @@ function confirmBuildPreview(){
  const t=TYPES[p.type];
  if(p.movingObject){if(!commitOfficeMove(p)){clearBuildPreview();return;}if(isDecorType(p.type)){const decorY=DECOR_PAINT_TYPES.has(p.type)?0.78:(DECOR_FLOOR_TYPES.has(p.type)?0.012:0.006);Object.assign(p.movingObject,{posX:p.posX,posY:decorY,posZ:p.posZ,worldX:p.posX,worldY:decorY,worldZ:p.posZ,z:p.posZ,rotationY:p.rotationY,edgeKey:p.edgeKey,wallKey:p.wallKey,floor:floorTier});}clearBuildPreview();save();updateUI();officeAudio?.play("build");haptic();toast(t.name+" перемещён");finishPlacement(p.movingObject);officeShowConstructionPulse(p.movingObject);draw();return;}
  if(p.type==="entrance_door"){state.entranceDoorSide=p.entranceSide||"left";clearBuildPreview();save();updateUI();rebuildThreeScene();officeAudio?.play("build");draw();toast("Входная дверь установлена · "+(state.entranceDoorSide==="left"?"слева":"справа"));return;}const chargeBuild=!devFreeBuild,effectiveBuildCost=companyDynamicObjectCost(p.type);if(chargeBuild)state.balance-=effectiveBuildCost;
- const placed={id:makeCyberObjectId(),type:p.type,x:p.x,y:p.y,rot:p.rot,level:1,floor:floorTier};if(isDecorType(p.type)){const decorY=DECOR_PAINT_TYPES.has(p.type)?0.78:(DECOR_FLOOR_TYPES.has(p.type)?0.012:0.006);Object.assign(placed,{posX:p.posX,posY:decorY,posZ:p.posZ,worldX:p.posX,worldY:decorY,worldZ:p.posZ,z:p.posZ,rotationY:p.rotationY,edgeKey:p.edgeKey,wallKey:p.wallKey,floor:floorTier});}state.layout.push(placed);const px=p.x+.5,pz=p.y+.5;clearBuildPreview();save();updateUI();officeAudio?.play("build");const cp=p.forecast?p.forecast.comfort.score-p.forecast.before.score:0;spawnFloatingReward?.(px,pz,cp?"Уют +"+cp:t.name,"cyan");haptic();toast(t.name+" установлен");finishPlacement(placed);draw();officeShowConstructionPulse(placed);
+ const placed={id:makeCyberObjectId(),type:p.type,x:p.x,y:p.y,rot:p.rot,level:1,floor:floorTier};if(isDecorType(p.type)){const decorY=DECOR_PAINT_TYPES.has(p.type)?0.78:(DECOR_FLOOR_TYPES.has(p.type)?0.012:0.006);Object.assign(placed,{posX:p.posX,posY:decorY,posZ:p.posZ,worldX:p.posX,worldY:decorY,worldZ:p.posZ,z:p.posZ,rotationY:p.rotationY,edgeKey:p.edgeKey,wallKey:p.wallKey,floor:floorTier});}state.layout.push(placed);if(p.type==="desk"&&companyObjectCountByType("desk")===1)officeStarterRefreshDelay();const px=p.x+.5,pz=p.y+.5;clearBuildPreview();save();updateUI();officeAudio?.play("build");const cp=p.forecast?p.forecast.comfort.score-p.forecast.before.score:0;spawnFloatingReward?.(px,pz,cp?"Уют +"+cp:t.name,"cyan");haptic();toast(t.name+" установлен");finishPlacement(placed);draw();officeShowConstructionPulse(placed);if(p.type==="desk")window.__officeStarterProgress?.("desk");
 }
 function selectBuild(type){const card=$("shop").querySelector(`[data-type="${type}"]`);if(card?.classList.contains("shop-item-locked")){toast("Пока что закрыто");return;}state.sellMode=false;beginBuildPreview(type);updateUI();}
 
@@ -12563,7 +12571,7 @@ function resetCorporateProgressState(){
  state.towerBattle=createTowerBattleState();
  state.layout=[];
  cyberSecurityState=cyberDefaults();state.cyberSecurityState=cyberSecurityState;
- sysadminBrokenDesks={};sysadminNextBreakAt=Date.now()+45000+Math.random()*45000;
+ sysadminBrokenDesks={};sysadminNextBreakAt=Date.now()+officeStarterDelay();
  activeVip=null;vipRewardRequest=null;lastVipAt=0;offlineReward=0;offlineGrossReward=0;
  devFreeBuild=false;window.__officeFreeBuild=false;
  officeLocalWrite("office_dev_free_build","0");
@@ -12676,12 +12684,12 @@ function hasFloorSysadmin(){return currentLayout().some(o=>o.type==="sysadmin");
 function canOfferRepair(brokenDesk=currentLayout().find(o=>o.type==="desk"&&sysadminIsBroken(o))){
  return !state.viewing&&!!brokenDesk&&!hasFloorSysadmin()&&!companyAllObjects().some(o=>o.type==="sysadmin");
 }
-function repairDeskPrice(desk){return 150*Math.max(1,Math.min(4,Number(desk.level)||1));}
+function repairDeskPrice(desk){const standard=150*Math.max(1,Math.min(4,Number(desk.level)||1));return typeof officeStarterContext==="function"&&typeof window!=="undefined"&&window.OfficeStarterPolicy?window.OfficeStarterPolicy.repairPrice(officeStarterContext(),desk):standard;}
 function renderRepairCoachActions(desk=currentLayout().find(o=>o.type==="desk"&&sysadminIsBroken(o))){
  const manual=$("repairCoachManual"),ad=$("repairCoachAd"),status=$("repairCoachStatus");
  if(!manual||!ad||!status)return;
  const showManual=!!desk&&!state.viewing&&!hasFloorSysadmin(),showAd=canOfferRepair(desk)&&ads.remaining>0;
- const manualText=desk?"Починить · "+money(repairDeskPrice(desk)):"";
+ const manualText=desk?(repairDeskPrice(desk)===0?"Первый ремонт бесплатно":"Починить · "+money(repairDeskPrice(desk))):"";
  if(officeSourceText(manual)!==manualText)manual.textContent=manualText;
  manual.hidden=!showManual;
  manual.disabled=!showManual||state.balance<repairDeskPrice(desk);
@@ -12700,7 +12708,7 @@ function repairAllPCs(){
   for(const desk of currentLayout().filter(o=>o.type==="desk"&&sysadminIsBroken(o)))sysadminSetBroken(desk,false);
   for(const desk of companyAllObjects())if(desk.type==="desk"&&desk.isBroken)desk.isBroken=false;
   sysadminBrokenDesks={};sysadminPersist();sysadminRepairCoachDone();
-  sysadminNextBreakAt=Date.now()+90000;
+  sysadminNextBreakAt=Date.now()+officeStarterDelay();
   lastIncomeRecalcAt=0;toast("Все компьютеры исправны");
  });
 }
@@ -12773,6 +12781,7 @@ function dealQuote(levels){
  const quote=deals.quote(levels,cachedGameIncome,companyAllObjects(),OfficeBuildingFloors.towerProgress(buildingFloors).built,companyPrestigeFor());
  quote.cityRate=companyCityPerk("manualDeal");
  quote.normal*=1+quote.cityRate;
+ quote.starterBonus=window.OfficeStarterPolicy?.clickBonus(officeStarterContext(),quote.normal)||0;quote.normal+=quote.starterBonus;
  if(window.OfficeAds.left("turbo"))quote.normal*=2;
  return quote;
 }
@@ -12788,6 +12797,7 @@ function drawDeal(){
  $("dealInfo").textContent="За сделку "+dealMoney(q.normal)+" · база "+dealMoney(.65+d.power*.2)+" + "+Math.round(q.rate*1000)/10+"% от "+dealMoney(cachedGameIncome)+"/с. Отделы +"+q.departments+"%, этажи +"+q.tower+"%, престиж +"+q.reputation+"%.";
  const boost=q.departments+q.tower+q.reputation;
  $("dealInfo").textContent+=" Вместе +"+dealMoney(q.normal*boost/(100+boost))+" за тап сверх базовой формулы.";
+ if(q.starterBonus>0)$("dealInfo").textContent+=" · Стартовый бонус: +"+dealMoney(q.starterBonus);
  if(q.cityRate>0)$("dealInfo").textContent+=" Кафе: +"+Math.round(q.cityRate*100)+"% к выплате.";
  const labels={power:"Сила · +$0.20 и +1,5 п.п.",crit:"Крит · "+(q.chance*100).toFixed(1)+"% ×"+q.multiplier,battery:"Энергия · "+Math.floor(d.energy)+"/"+d.capacity+" · +"+d.regen.toFixed(2)+"/с"};
  for(const key of Object.keys(labels)){
@@ -12822,7 +12832,7 @@ dealTap.addEventListener("click",event=>{
  if(!dealAvailable()||dealPanel.open)return;
  const result=deals.tap(state.clicker,dealQuote(deals.normalize(state.clicker)));
  if(!result)return;
- state.clicker=result.next;companyRecordReceipt(result.amount);
+ state.clicker=result.next;companyRecordReceipt(result.amount);window.__officeStarterProgress?.("deal");
  updateLiveBalanceDisplay();drawDeal();dealFeedback(result);
  // Share the existing pagehide/15s sync and coalesce local writes during a burst.
  clearTimeout(dealSaveTimer);dealSaveTimer=setTimeout(localSave,350);
@@ -12932,7 +12942,7 @@ offlineIncomeReady=true;creditCityRent(result.nowOffline);const storedLocally=lo
 if(document.hidden)pauseOfficeIncome(result.nowOffline);
 showOfflineIncomeResult(result);setTimeout(armAtlasIncome,0);void officeHospitality.refreshAccess(true);
 finishOfficeStartup();last=performance.now();scheduleGameLoop();
-window.__officePlayerReady=true;
+window.__officePlayerReady=true;if(typeof officeStarterDelay==="function")sysadminNextBreakAt=Date.now()+officeStarterDelay();
 if(typeof warmTransitionArt==="function")warmTransitionArt(["./assets/transition-city.webp"]);
 if(typeof requestThreeRender==="function")requestThreeRender();
 window.setTimeout?.(()=>window.OfficeTelegramBackupSave?.(),1000);
@@ -13108,9 +13118,9 @@ function requestDeskRepair(desk,confirmPayment=true){
  if(hasFloorSysadmin()){sysadminNotify("Сисадмин уже направляется на ремонт.");return;}
  const price=repairDeskPrice(desk);
  if(state.balance<price){sysadminNotify("Недостаточно средств для ремонта: $"+price);return;}
- if(confirmPayment&&!officeConfirm("Сломанный компьютер. Выполнить самостоятельный ремонт за $"+price+"?"))return;
- state.balance-=price;sysadminSetBroken(desk,false);sysadminRepairCoachDone();save();updateUI();
- sysadminNotify("КОМПЬЮТЕР ВОССТАНОВЛЕН · Ремонт выполнен самостоятельно. Списано $"+price,true);return;
+ if(confirmPayment&&!officeConfirm(price===0?"Первый ремонт этого ПК бесплатный. Починить?":"Сломанный компьютер. Выполнить самостоятельный ремонт за $"+price+"?"))return;
+ state.balance-=price;if(price===0)desk.starterFreeRepairUsed=true;if(typeof officeStarterRefreshDelay==="function")officeStarterRefreshDelay();sysadminSetBroken(desk,false);sysadminRepairCoachDone();save();updateUI();
+ sysadminNotify(price===0?"КОМПЬЮТЕР ВОССТАНОВЛЕН · Первый ремонт бесплатно":"КОМПЬЮТЕР ВОССТАНОВЛЕН · Ремонт выполнен самостоятельно. Списано $"+price,true);return;
 }
 canvas.addEventListener("pointerdown",sysadminTryManualRepair,{capture:true});
 
@@ -13877,7 +13887,7 @@ function endgameResetCompany(startAt="floor1",capital=2500){
  // Every IPO begins on the first built office floor, regardless of old callers passing "garage".
  // The garage is reserved exclusively for a new player's first corporate cycle.
  floorLayouts={1:[]};buildingFloors=[{id:1,name:"Этаж 1",label:"ЭТАЖ 01",type:"office",gridSize:7,createdAt:Date.now(),built:true}];activeFloorId=1;gridSize=7;floorTier=1;
- state.floorLayouts=floorLayouts;state.buildingFloors=buildingFloors;state.activeFloorId=1;state.gridSize=7;state.floorTier=1;state.layout=[];
+ state.floorLayouts=floorLayouts;state.buildingFloors=buildingFloors;state.activeFloorId=1;state.gridSize=7;state.floorTier=1;state.layout=[];sysadminNextBreakAt=Date.now()+officeStarterDelay();
  towerOverviewMode="tower";state.firstOfficeLobbyGifted=true;state.floor01SelfBuildVersion=1;
  state.selected=null;state.sellMode=false;state.viewing=null;state.layout=[];
  sysadminBrokenDesks={};sysadminClearRepairHighlight();sysadminRepairTargetId=null;sysadminRepairTargetGroup=null;
@@ -14504,7 +14514,7 @@ body.office-intro-playing #officeGrowthCinematic{display:block!important;visibil
   <small id="repairCoachStatus" role="status" hidden></small>
  </section>
 </div>
-<script src="./office-tutorial-tour.js?v=20261222-clicker"></script>
+<script src="./office-tutorial-tour.js?v=starter-v2"></script>
 
 <style id="office-main-light-theme-20261207">
 :root{--bg:#f3f6fa!important;--panel:#fff!important;--panel2:#f6f8fb!important;--line:#dce4ec!important;--text:#26364a!important;--muted:#718398!important}
