@@ -10803,6 +10803,7 @@ let towerBattleLiveSearching=false,towerBattleLiveMatch=null;
 let towerBattleLiveArenaController=null,towerBattleLiveArenaPlayedRounds=0,towerBattleLiveResultQueued=false;
 let towerBattleLiveDisplayedMatchId="",towerBattleLiveDisplayedRoundCount=0,towerBattleLiveDisplayedOwnScore=0,towerBattleLiveDisplayedRivalScore=0;
 let towerBattleLiveQueuePolling=0,towerBattleLiveStatePolling=0,towerBattleLiveUnwatch=null;
+let towerBattleLiveQueueMutations=Promise.resolve();
 let towerBattleLiveActionRound=0,towerBattleLiveAction={attack:"assault",defense:"bastion"},towerBattleLiveSubmitting=false;
 let towerBattleBadgeContext=null,towerBattleBadgeTimer=0;
 function towerBattlePaintBadges(){
@@ -11039,6 +11040,25 @@ function towerBattleLiveStopSync(){
  if(towerBattleLiveStatePolling){clearInterval(towerBattleLiveStatePolling);towerBattleLiveStatePolling=0;}
  if(towerBattleLiveUnwatch){towerBattleLiveUnwatch();towerBattleLiveUnwatch=null;}
 }
+// Keep account-level queue mutations ordered even if cancellation arrives while a join is in flight.
+// A superseded queued join never reaches the server; a cancel must run after any dispatched join.
+function towerBattleLiveQueueRequest(action,token){
+ const run=async()=>{
+  if(action==="join"&&(token!==towerBattleSearchToken||!towerBattleLiveSearching))return {status:"stale"};
+  const client=towerBattleLiveClient;
+  if(action==="join")return client.join();
+  // Cancel is idempotent and can return an already committed match. One retry handles a lost reply.
+  try{return await client.cancel();}catch(error){return client.cancel();}
+ };
+ const result=towerBattleLiveQueueMutations.then(run,run);
+ towerBattleLiveQueueMutations=result.catch(()=>{});
+ return result;
+}
+function towerBattleLiveHandleCancelledMatch(response){
+ if(response?.status==="matched"&&response.match&&!(towerBattleMenuPhase==="live"&&towerBattleLiveMatch?.id===response.match.id)){
+  toast("Соперник уже найден. Матч запускается.");towerBattleLiveOpenMatch(response.match);
+ }
+}
 async function towerBattleStartLiveQueue(){
  if(!towerBattleCanFightFromFloor()){toast("Перейдите из гаража на первый этаж офиса, чтобы начать бой.");towerBattleSetView("lobby");towerBattleRenderLobby();return;}
  if(!tgUser||!tg?.initData){toast("Настоящее PvP доступно только внутри Telegram");return;}
@@ -11067,17 +11087,8 @@ async function towerBattleStartLiveQueue(){
  $("tbSearchOpponentMeta").textContent="ЖИВОЙ PvP · БЕЗ БОТОВ";
  $("tbSearchCancel").disabled=false;
  try{
-  const response=await towerBattleLiveClient.join();
-  if(token!==towerBattleSearchToken&&towerBattleLiveSearching)return;
-  if(!towerBattleLiveSearching){
-   if(response?.status==="matched"&&response.match){
-    if(!(towerBattleMenuPhase==="live"&&towerBattleLiveMatch?.id===response.match.id))towerBattleLiveOpenMatch(response.match);
-   }else{
-    const cleanup=await towerBattleLiveClient.cancel();
-    if(cleanup?.status==="matched"&&cleanup.match&&!(towerBattleMenuPhase==="live"&&towerBattleLiveMatch?.id===cleanup.match.id))towerBattleLiveOpenMatch(cleanup.match);
-   }
-   return;
-  }
+  const response=await towerBattleLiveQueueRequest("join",token);
+  if(token!==towerBattleSearchToken||!towerBattleLiveSearching)return;
   if(response.status==="matched"&&response.match){
    towerBattleLiveSearching=false;towerBattleLiveOpenMatch(response.match);return;
   }
@@ -11093,8 +11104,10 @@ async function towerBattleStartLiveQueue(){
    const status=$("tbSearchStatus");
    if(status&&towerBattleLiveSearching&&scan%4===0)status.textContent="Вы в очереди. Сравниваем рейтинги и ищем подходящую башню…";
   },1000);
+  let pollBusy=false;
   towerBattleLiveQueuePolling=setInterval(async()=>{
-   if(token!==towerBattleSearchToken||!towerBattleLiveSearching)return;
+   if(token!==towerBattleSearchToken||!towerBattleLiveSearching||pollBusy)return;
+   pollBusy=true;
    try{
     const stateResponse=await towerBattleLiveClient.queueStatus();
     if(token!==towerBattleSearchToken||!towerBattleLiveSearching)return;
@@ -11104,7 +11117,7 @@ async function towerBattleStartLiveQueue(){
      if(towerBattleLiveQueuePolling){clearInterval(towerBattleLiveQueuePolling);towerBattleLiveQueuePolling=0;}
      towerBattleLiveOpenMatch(stateResponse.match);
     }else if(stateResponse.status==="idle"){
-     const refreshed=await towerBattleLiveClient.join();
+     const refreshed=await towerBattleLiveQueueRequest("join",token);
      if(token!==towerBattleSearchToken||!towerBattleLiveSearching)return;
      if(refreshed.status==="matched"&&refreshed.match){
       towerBattleLiveSearching=false;
@@ -11112,13 +11125,15 @@ async function towerBattleStartLiveQueue(){
       towerBattleLiveOpenMatch(refreshed.match);
      }
     }
-   }catch(error){console.warn("Live PvP queue poll failed",error);}
+   }catch(error){console.warn("Live PvP queue poll failed",error);}finally{pollBusy=false;}
   },1300);
  }catch(error){
   if(token!==towerBattleSearchToken)return;
   towerBattleLiveSearching=false;
   if(towerBattleSearchInterval){clearInterval(towerBattleSearchInterval);towerBattleSearchInterval=0;}
   towerBattleSetView("lobby");towerBattleRenderLobby();
+  // A transport failure may hide a successful join. Cancel in the same mutation order.
+  towerBattleLiveQueueRequest("cancel").then(towerBattleLiveHandleCancelledMatch).catch(error=>console.warn("Live queue cleanup failed",error));
   toast(error.message||"Не удалось войти в PvP-очередь");
  }
 }
@@ -11537,12 +11552,7 @@ function towerBattleCancelSearch(){
  const wasLiveQueue=towerBattleLiveSearching;
  towerBattleLiveSearching=false;
  if(wasLiveQueue&&towerBattleLiveClient){
-  towerBattleLiveClient.cancel().then(response=>{
-   if(response?.status==="matched"&&response.match){
-    toast("Соперник уже найден. Матч запускается.");
-    towerBattleLiveOpenMatch(response.match);
-   }
-  }).catch(error=>console.warn("Live queue cancel failed",error));
+  towerBattleLiveQueueRequest("cancel").then(towerBattleLiveHandleCancelledMatch).catch(error=>console.warn("Live queue cancel failed",error));
  }
  towerBattleSetView("lobby");towerBattleRenderLobby();
 }
