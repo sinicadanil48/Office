@@ -24,9 +24,8 @@
 <script src="./office-i18n.js?v=intro-locale1"></script>
 <script>window.OfficeBoard?.start?.(window.Telegram?.WebApp,window.OfficeAds);</script>
 <style>
-#boardStartupCover{display:none}
-#boardStartupCover:not([hidden]){position:fixed;inset:0;z-index:2147483647;display:grid;place-items:center;background:#091321;color:#b5c7d7;font:600 14px system-ui}
-</style>
+#boardStartupCover{display:none!important}#officeStartupCover,#officeStartupStatus{position:fixed;inset:0;z-index:2147483647;display:grid;place-items:center;width:100%;height:100%;max-width:none;max-height:none;margin:0;padding:20px;border:0;border-radius:0;background:#0a1927;color:#eff8ff;text-align:center;font:700 14px system-ui;pointer-events:auto}#officeStartupRetry{min-height:44px;padding:8px 14px}
+</style><link rel="preload" as="image" href="./assets/startup-skyscraper.webp"><link rel="stylesheet" href="./office-startup-screen.css?v=1"><script src="./startup/screen.js?v=1"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
 :root{--bg:#0B1120;--panel:#151F32;--panel2:#1b2940;--line:#2a3a55;--gold:#F59E0B;--green:#10B981;--red:#ef4444;--text:#eef3fb;--muted:#8fa0b8}
@@ -629,9 +628,9 @@ html body.office-guest-readonly:has(#buildingFloorSwitcher.expanded) #viewBanner
 <link rel="stylesheet" href="./office-update-history.css?v=empire-v50-1">
 <script src="./empire/release-copy.js?v=empire-v50-1"></script>
 <script src="./office-update-history.js?v=ultra8-v9-softsun1-news2-empire-v50-1"></script>
-<style>.leaderboard-scoreblock{display:grid;justify-items:end;gap:4px;min-width:0}.rank-online{display:inline-flex;align-items:center;gap:4px;border-radius:20px;padding:2px 6px;font-size:9px;font-weight:700;white-space:nowrap;color:#a8b7c8;background:#61708025}.rank-online i{width:6px;height:6px;border-radius:50%;background:#7d8996}.rank-online.on{color:#8cebb4;background:#267d4a36;border:1px solid #5fe0a242}.rank-online.on i{background:#62e8a4;box-shadow:0 0 5px #69e5b3}.rank-online.off{border:1px solid #8293a230}</style><style>#officeStartupStatus{position:fixed;inset:auto 16px 38%;z-index:2147483647;margin:auto;max-width:330px;padding:14px 18px;border:1px solid #6d849e;border-radius:12px;background:#15273b;color:#eff8ff;text-align:center;font-size:14px;font-weight:700;box-shadow:0 10px 40px #0007;pointer-events:none}</style>
+<style>.leaderboard-scoreblock{display:grid;justify-items:end;gap:4px;min-width:0}.rank-online{display:inline-flex;align-items:center;gap:4px;border-radius:20px;padding:2px 6px;font-size:9px;font-weight:700;white-space:nowrap;color:#a8b7c8;background:#61708025}.rank-online i{width:6px;height:6px;border-radius:50%;background:#7d8996}.rank-online.on{color:#8cebb4;background:#267d4a36;border:1px solid #5fe0a242}.rank-online.on i{background:#62e8a4;box-shadow:0 0 5px #69e5b3}.rank-online.off{border:1px solid #8293a230}</style><style></style>
 </head>
-<body><div id="boardStartupCover" role="status" hidden>Загружаем офис…</div><script>window.OfficeBoard?.firstPaint?.();</script><button id="officeTools" type="button" aria-controls="officeQuickActions" aria-expanded="false" aria-label="Быстрые действия"></button>
+<body><div id="boardStartupCover" role="status" hidden>Загружаем офис…</div><div id="officeStartupCover" role="status" aria-live="polite" aria-busy="true">Corporate Skyscraper · Loading…</div><script>window.OfficeBoard?.firstPaint?.();if(window.OfficeStartupScreen)window.OfficeStartupScreen.mount(document.getElementById("officeStartupCover"),"boot");else setTimeout(()=>{const cover=document.getElementById("officeStartupCover");if(!cover)return;const retry=document.createElement("button");retry.id="officeStartupRetry";retry.type="button";retry.textContent=window.OfficeI18n?.text("Повторить запуск")??"Repeat startup";retry.onclick=()=>location.reload();cover.appendChild(retry);},25000);</script><button id="officeTools" type="button" aria-controls="officeQuickActions" aria-expanded="false" aria-label="Быстрые действия"></button>
 <button type="button" id="officeZoom" aria-label="Приблизить сотрудников" aria-pressed="false"></button>
 <button type="button" id="officeRankOpen" aria-label="Рейтинг" aria-controls="page-top" title="Рейтинг"></button>
 <button type="button" id="officeUpdatesOpen" aria-label="Обновления" aria-haspopup="dialog" aria-controls="officeUpdateHistory" title="Обновления" translate="no" hidden><svg aria-hidden="true" viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="3"/><path d="M8 7h8M8 11h8M8 15h5"/></svg><span data-updates-label>Обновления</span><i data-updates-badge hidden aria-hidden="true"></i></button>
@@ -1144,7 +1143,7 @@ try{
   officeBootCanvas=document.createElement("canvas");
   threeRenderer=new THREE.WebGLRenderer({canvas:officeBootCanvas,antialias:false,alpha:true,powerPreference:"default"});
  }catch(fallbackError){
-  window.__officeWebGLUnavailable=true;
+  window.__officeWebGLUnavailable=true;window.OfficeStartupScreen?.clearBoot();document.getElementById("officeStartupCover")?.remove?.();
   const box=$("officeFatalDiagnostic"),out=$("officeFatalText");
   document.body.classList.add("office-webgl-unavailable");
   if(box&&out){
@@ -12960,23 +12959,26 @@ function blockOfficeStartupEvent(event){if(!offlineIncomeReady&&!event.target?.c
 function startOfficeStartup(reloadMessage=null){
  const message=reloadMessage||"Восстанавливаем офис и рассчитываем доход…";
  const status=document.createElement(reloadMessage?"dialog":"div");status.id="officeStartupStatus";status.setAttribute("role",reloadMessage?"alertdialog":"status");status.setAttribute("aria-live","polite");status.textContent=window.OfficeI18n?.text(message)??message;document.body.appendChild(status);
+ const startupUI=window.OfficeStartupScreen?.mount(status,reloadMessage?"error":"restore",reloadMessage?status.textContent:"");
+ window.OfficeStartupScreen?.clearBoot();const bootCover=document.getElementById?.("officeStartupCover");if(bootCover?.id==="officeStartupCover")bootCover.remove?.();
  // Keep the live loading status accessible; only underlying game siblings are inert.
  for(const node of document.body.children)if(node!==status&&node.tagName!=="SCRIPT"&&node.tagName!=="STYLE"){officeStartupInertNodes.set(node,!!node.inert);node.inert=true;}
  for(const type of officeStartupBlockEvents)window.addEventListener(type,blockOfficeStartupEvent,{capture:true,passive:false});
  if(reloadMessage){
-  status.style.pointerEvents="auto";status.setAttribute("aria-label",status.textContent);status.addEventListener("cancel",e=>e.preventDefault());
-  const retry=document.createElement("button");retry.id="officeStartupRetry";retry.type="button";retry.textContent=window.OfficeI18n?.text("Повторить запуск")??"Повторить запуск";retry.onclick=()=>location.reload();status.appendChild(retry);
+  status.style.pointerEvents="auto";status.setAttribute("aria-label",window.OfficeI18n?.text(message)??message);status.addEventListener("cancel",e=>e.preventDefault());
+  const retry=document.createElement("button");retry.id="officeStartupRetry";retry.className="office-startup-retry";retry.type="button";retry.textContent=window.OfficeI18n?.text("Повторить запуск")??"Повторить запуск";retry.onclick=()=>location.reload();(startupUI?.actions||status).appendChild(retry);
   // A property dialog can already be in the top layer; present this over it.
   try{if(typeof status.showModal==="function")status.showModal();else status.setAttribute("open","");}catch{status.setAttribute("open","");}
   retry.focus();
  }
 }
 function finishOfficeStartup(){
- for(const [node,wasInert] of officeStartupInertNodes)node.inert=wasInert;officeStartupInertNodes.clear();document.getElementById("officeStartupStatus")?.remove();
+ for(const [node,wasInert] of officeStartupInertNodes)node.inert=wasInert;officeStartupInertNodes.clear();const status=document.getElementById("officeStartupStatus");window.OfficeStartupScreen?.stop(status);status?.remove();
  for(const type of officeStartupBlockEvents)window.removeEventListener(type,blockOfficeStartupEvent,true);
 }
 startOfficeStartup();
 loadPlayer().then(async()=>{
+ window.OfficeStartupScreen?.phase(document.getElementById("officeStartupStatus"),"calculate");
  const membershipReady=window.OfficeBoard.startupReady||ads.refresh(tg?.initData);
  state.layout.forEach(o=>{if(!o.id)o.id=makeCyberObjectId();});
  void refreshLeaderboard().catch(()=>{});
@@ -13083,8 +13085,8 @@ cyberTick();setInterval(()=>{if(offlineIncomeReady&&!document.hidden)cyberTick()
  const status=document.getElementById("officeStartupStatus");
  if(!offlineIncomeReady&&status){
   status.style.pointerEvents="auto";
-  const message=error?.code==="local-storage-unavailable"?"Сохранение на устройстве недоступно. Разрешите хранение данных или откройте игру через Telegram.":error?.code==="remote-missing-recovery"?"В облаке нет сохранения. Локальные данные не отправлены. Проверьте аккаунт и перезапустите игру.":"Не удалось восстановить офис. Перезапустите игру.";status.textContent=window.OfficeI18n?.text(message)??message;
-  const retry=document.createElement("button");retry.id="officeStartupRetry";retry.type="button";retry.textContent=window.OfficeI18n?.text("Повторить запуск")??"Повторить запуск";retry.onclick=()=>location.reload();status.appendChild(retry);retry.focus();
+  const message=error?.code==="local-storage-unavailable"?"Сохранение на устройстве недоступно. Разрешите хранение данных или откройте игру через Telegram.":error?.code==="remote-missing-recovery"?"В облаке нет сохранения. Локальные данные не отправлены. Проверьте аккаунт и перезапустите игру.":"Не удалось восстановить офис. Перезапустите игру.";const translated=window.OfficeI18n?.text(message)??message,startupUI=window.OfficeStartupScreen?.fail(status,translated);if(!startupUI)status.textContent=translated;
+  const retry=document.getElementById("officeStartupRetry")||document.createElement("button");retry.id="officeStartupRetry";retry.className="office-startup-retry";retry.type="button";retry.textContent=window.OfficeI18n?.text("Повторить запуск")??"Повторить запуск";retry.onclick=()=>location.reload();if(!retry.isConnected)(startupUI?.actions||status).appendChild(retry);retry.focus();
  }
 });
 $("offlineDouble").onclick=async()=>{
