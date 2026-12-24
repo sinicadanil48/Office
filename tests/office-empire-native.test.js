@@ -56,3 +56,18 @@ test('tower tab navigation keeps the active room and routes global pages without
  assert.doesNotMatch(s,/exit\(\)\.then\(/,'global tab must not exit the room');
  assert.match(html,/function go\(page,deferPageRender=false\)\{\s*if\(officeEmpireView\?\.navigate\?\.\(page\)\)return/);
 });
+
+test('empire double tap selects, changes target, cancels and sells one exact object',async()=>{
+ const s=read('empire/ui.js'),confirm=s.slice(s.indexOf('async function confirmSell('),s.indexOf('function refresh(',s.indexOf('async function confirmSell('))),pick=s.slice(s.indexOf('function pick(p)'),s.indexOf('function close(){',s.indexOf('function pick(p)')));
+ const objects=[{id:'a'},{id:'b'},{id:'c'}],calls=[],env={selected:null,mode:'room',placeMode:'sell',pending:false,closed:false,items:()=>objects,refresh(){},sessionArgs:()=>({sessionId:'current'})};
+ let finish;
+ env.cmd=(kind,args)=>{calls.push({kind,...args});env.pending=true;return new Promise(resolve=>{finish=()=>{objects.splice(objects.findIndex(o=>o.id===args.id),1);env.pending=false;resolve(true)}})};
+ const api=vm.runInNewContext(confirm+pick+';({pick,confirmSell})',env);
+ api.pick({id:'a'});assert.equal(env.selected,'a');assert.equal(calls.length,0);
+ api.pick({id:'b'});assert.equal(env.selected,'b');assert.equal(calls.length,0);
+ api.pick({});assert.equal(env.selected,null);assert.equal(calls.length,0);
+ api.pick({id:'b'});assert.equal(calls.length,0);
+ api.pick({id:'b'});api.pick({id:'b'});assert.deepEqual(calls,[{kind:'sell',sessionId:'current',id:'b'}]);finish();await new Promise(setImmediate);
+ assert.equal(env.selected,null);assert.deepEqual(objects.map(o=>o.id),['a','c']);assert.equal(env.placeMode,'sell');
+ api.pick({id:'c'});assert.equal(env.selected,'c');assert.equal(calls.length,1);
+});

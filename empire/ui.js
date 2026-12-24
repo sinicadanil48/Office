@@ -152,7 +152,13 @@ window.OfficeEmpireUI=(()=>{
   }
   function showControls(){moreOpen=false;tab='room';build=move=target=null;placeMode=null;selected=null;refresh()}
   function setMove(){tab='room';build=target=null;placeMode='move';move=selected||null;target=items().find(i=>i.id===move);rotate=items().find(i=>i.id===move)?.rot||0;refresh()}
-  function setSell(){tab='room';build=move=target=null;placeMode='sell';refresh()}
+  function setSell(){tab='room';build=move=target=selected=null;placeMode='sell';refresh()}
+  async function confirmSell(id){
+   if(pending||closed||placeMode!=='sell'||id!==selected||!items().some(o=>o.id===id))return false;
+   if(!await cmd('sell',{...sessionArgs(),id}))return false;
+   if(placeMode==='sell'&&selected===id){selected=null;refresh()}
+   return true;
+  }
   function refresh(error=''){
    if(closed||!a()?.catalog)return;dismissPage();body.classList.add("office-main-floor-active");controls?.dispose();const oldStore=tree.getElementById('shop'),previousScroll=oldStore?.dataset.category===category?oldStore.querySelector('.shop-items-scroll').scrollLeft:0,catScroll=oldStore?.querySelector('.shop-categories')?.scrollLeft||0;observer?.disconnect();tree.querySelectorAll('[data-native-root]').forEach(n=>n.remove());bottom.replaceChildren();left.hidden=right.hidden=true;
    const h=mountNative(C(template.top),top,'top'),foot=mountNative(C(template.foot),bottom,'foot'),dock=mountNative(C(template.bottom),bottom,'nav');
@@ -212,14 +218,14 @@ window.OfficeEmpireUI=(()=>{
     cats.querySelector('.shop-category.active')?.scrollIntoView({block:'nearest',inline:'nearest'});
     cards.scrollLeft=previousScroll;observer=new IntersectionObserver(entries=>{for(const entry of entries)if(entry.isIntersecting&&scene){const card=entry.target,img=card.querySelector('img');try{img.src=scene.thumbnail(card.dataset.modelType,path,f)}catch(e){console.warn('Empire preview',e)}observer?.unobserve(card)}},{root:cards,rootMargin:'60px'});for(const card of cards.children)observer.observe(card);
    }
-   if(placeMode){const bar=mountNative(C(template.install),bottom,'preview');N.shown(bar,'flex');const info=F(bar,'buildPreviewInfo'),accept=F(bar,'previewAccept'),rot=F(bar,'previewRotate'),cancel=F(bar,'previewCancel')||bar.querySelector('button:last-child');const item=items().find(i=>i.id===(move||selected)),type=build||item?.type,quote=q.objects?.[type];info.textContent=type?label(type,f)+' · '+(placeMode==='sell'?money(Math.floor((item?.privatePaidCost||0)*.55)):placeMode==='move'?(locale==='en'?'Free':locale==='uk'?'Безкоштовно':'Бесплатно'):money(quote?.price))+' · '+(target?target.x+', '+target.y:l.tile):l.tile;if(rot){if(placeMode==='sell')rot.style.setProperty('display','none','important');rot.onclick=()=>{rotate=(rotate+1)%4;refresh()}}if(cancel)cancel.onclick=showControls;
-    if(accept){if(placeMode==='sell')accept.textContent=l.sell;accept.disabled=placeMode==='sell'?!selected:!target||!(build||move);accept.onclick=async()=>{if(accept.disabled)return;const kind=placeMode==='sell'?'sell':move?'move':'build',args=kind==='sell'?{id:selected}:kind==='move'?{id:move,x:target.x,y:target.y,rot:rotate}:{type:build,x:target.x,y:target.y,rot:rotate};if(await cmd(kind,{...sessionArgs(),...args})){showControls()}}}
+   if(placeMode){const bar=mountNative(C(template.install),bottom,'preview');N.shown(bar,'flex');const info=F(bar,'buildPreviewInfo'),accept=F(bar,'previewAccept'),rot=F(bar,'previewRotate'),cancel=F(bar,'previewCancel')||bar.querySelector('button:last-child');const item=items().find(i=>i.id===(move||selected)),type=build||item?.type,quote=q.objects?.[type];info.textContent=placeMode==='sell'?(item?label(type,f)+' · '+money(Math.floor((item.privatePaidCost||0)*.55))+' · '+['Нажмите ещё раз','Натисніть ще раз','Tap again'][li]:['Выберите объект','Виберіть об’єкт','Select an item'][li]):type?label(type,f)+' · '+(placeMode==='move'?(locale==='en'?'Free':locale==='uk'?'Безкоштовно':'Бесплатно'):money(quote?.price))+' · '+(target?target.x+', '+target.y:l.tile):l.tile;if(rot){if(placeMode==='sell')rot.style.setProperty('display','none','important');rot.onclick=()=>{rotate=(rotate+1)%4;refresh()}}if(cancel)cancel.onclick=showControls;
+    if(accept){if(placeMode==='sell')accept.textContent=l.sell;accept.disabled=placeMode==='sell'?!selected:!target||!(build||move);accept.onclick=async()=>{if(accept.disabled)return;if(placeMode==='sell'){await confirmSell(selected);return}const kind=move?'move':'build',args=kind==='move'?{id:move,x:target.x,y:target.y,rot:rotate}:{type:build,x:target.x,y:target.y,rot:rotate};if(await cmd(kind,{...sessionArgs(),...args})){showControls()}}}
 
    }
    for(const node of tree.querySelectorAll('button span,.hud-synergy-line span,button b,button small')){
     for(const n of node.childNodes)if(n.nodeType===3&&/[А-Яа-я]/.test(n.data))n.data=host.translate(n.data);
    }
-   if(error)bottom.append(element('span',error,'error'));const visual=[path,JSON.stringify(acc()?.rooms),f].join('|');if(scene&&visual!==signature){signature=visual;scene.room(path,f,acc())}scene?.grid(!!placeMode&&placeMode!=='sell',placeMode);const valid=scene?.preview(target?.x,target?.y,build||items().find(i=>i.id===move)?.type,rotate,move);if(placeMode&&placeMode!=='sell')F(tree,'previewAccept').disabled=!valid;scene?.layout();updateHud()
+   if(error)bottom.append(element('span',error,'error'));const visual=[path,JSON.stringify(acc()?.rooms),f].join('|');if(scene&&visual!==signature){signature=visual;scene.room(path,f,acc())}scene?.grid(!!placeMode&&placeMode!=='sell',placeMode);const valid=scene?.preview(target?.x,target?.y,build||items().find(i=>i.id===move)?.type,rotate,move);if(placeMode&&placeMode!=='sell')F(tree,'previewAccept').disabled=!valid;scene?.highlightSell(placeMode==='sell'?selected:null);scene?.layout();updateHud()
   }
   function workplace(item){
    const {officeOpenStaffSheet,escapeHtml:esc}=host.tools;
@@ -235,7 +241,11 @@ window.OfficeEmpireUI=(()=>{
   }
   function pick(p){
    if(mode!=='room'||pending)return;
-   if(placeMode==='sell'){selected=p.id||null;refresh()}
+   if(placeMode==='sell'){
+    const id=items().find(o=>o.id===p.id)?.id??null;
+    if(id!==null&&selected===id){void confirmSell(id);return}
+    selected=id;refresh();
+   }
    else if(placeMode==='move'&&!move){
     move=selected=p.id||null;target=items().find(i=>i.id===move);rotate=target?.rot||0;refresh()
    }else if(build||move){
