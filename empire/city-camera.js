@@ -177,7 +177,16 @@
       if(presets["tower:2"])presets.home={...presets["tower:2"]};
       if(focus.startsWith("tower:")||focus==="home")select(focus);
     }
-    return { select, refreshEmpirePlots, update, version: () => cameraVersion, dispose() { controller.abort(); pointers.clear(); } };
+    function snapshot(){return {position:{...position},goal:{...goal},focus,flight:flight?{...flight,from:{...flight.from},target:{...flight.target}}:null};}
+    function restore(saved){
+      if(!saved||!Object.keys(position).every(k=>Number.isFinite(saved.position?.[k])&&Number.isFinite(saved.goal?.[k])))return false;
+      Object.assign(position,saved.position);Object.assign(goal,saved.goal);
+      focus=typeof saved.focus==='string'&&(saved.focus===''||Object.hasOwn(presets,saved.focus))?saved.focus:'home';
+      flight=saved.flight?{...saved.flight,from:{...saved.flight.from},target:{...saved.flight.target}}:null;
+      for(const k in renderedPosition)renderedPosition[k]=NaN;
+      onPreset(focus);onChange();return true;
+    }
+    return { select, snapshot, restore, refreshEmpirePlots, update, version: () => cameraVersion, dispose() { controller.abort(); pointers.clear(); } };
   }
   root.OfficeEmpireCityCamera = { create };
 })(globalThis);
