@@ -13777,7 +13777,15 @@ rebuildThreeScene=function(){
   for(const c of threeOfficeControllers.values())if(c._appliance||c._restSpot||c.phase==="loungeReturning")c.forceDock();
   for(const c of sysadminControllers.values())if(c.phase==="staffBreak"){c._restGuide?.persistStationState();c.forceDock();}
   // Walking actors can be parented directly to the scene. Retire actors from the previous floor before rebuilding.
-  threeOfficeControllers.forEach((controller,object)=>{if(activeObjects.has(object))return;const actor=controller.character;if(actor?.parent===threeScene){threeScene.remove(actor);disposeThreeTree(actor);}threeOfficeControllers.delete(object);});
+  threeOfficeControllers.forEach((controller,object)=>{
+   if(activeObjects.has(object))return;
+   // Old scene snapshots are only valid for a same-floor rebuild. A floor
+   // switch must retain the latest needs after any pending visit was canceled.
+   object.employeeSim={...(object.employeeSim||{}),energy:controller.energy,hunger:controller.hunger,thirst:controller.thirst,mood:controller.mood,stress:controller.stress,social:controller.social,relations:{...controller.relations},socialCooldown:controller.socialCooldown,conflictCooldown:controller.conflictCooldown,needStep:controller.needStep,needsTimer:controller.needsTimer};
+   employeeRuntimeSnapshots.delete(object);
+   const actor=controller.character;if(actor?.parent===threeScene){threeScene.remove(actor);disposeThreeTree(actor);}
+   threeOfficeControllers.delete(object);
+  });
   const employees=new Map();threeOfficeControllers.forEach((c,o)=>employees.set(o,captureController(c)));
   const sysadmins=new Map();sysadminControllers.forEach((c,o)=>{
    const snap=captureController(c);if(!snap)return;
