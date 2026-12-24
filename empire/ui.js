@@ -124,7 +124,7 @@ window.OfficeEmpireUI=(()=>{
    const rank=mountNative(C(template.rating),top,'rating');if(rank){rank.onclick=()=>exit().then(ok=>ok&&host.navigate?.('top'))}
    const quick=mountNative(C(template.quick),top,'quick'),tools=mountNative(C(template.tools),top,'tools');
    if(quick&&tools){
-    
+
     for(const [i,b] of [...tools.children].entries())b.onclick=()=>i===4?panel('guide'):exit().then(ok=>ok&&host.quick(i));
    }
    const zoom=mountNative(C(template.zoom),top,'zoom');if(zoom)zoom.onclick=()=>scene?.toggleZoom?.();
@@ -139,7 +139,11 @@ window.OfficeEmpireUI=(()=>{
     const store=mountNative(C(template.store),bottom,'store'),cats=C(template.cats),cards=C(template.cards);N.shown(store);store.dataset.category=category;store.append(cats,cards);cats.scrollLeft=catScroll;
     for(const c of cats.querySelectorAll('button')){const cat=c.dataset.category;c.disabled=false;c.onclick=()=>{category=cat;refresh()};c.classList.toggle('active',category===cat);c.style.setProperty('opacity','1','important');if(category===cat)c.scrollIntoView({block:'nearest',inline:'nearest'})}
     const list=(categories[category]||[]).filter(t=>q.objects?.[t]&&OfficeContacts.models[t]).sort((a,b)=>q.objects[a].price-q.objects[b].price);
-    for(const type of list){const quote=q.objects[type],card=C(template.card);card.classList.remove('category-hidden','shop-item-locked');card.removeAttribute('hidden');card.dataset.modelType=type;card.dataset.type=type;card.dataset.category=category;card.removeAttribute('title');card.setAttribute('aria-label',label(type,f)+' · '+money(quote.price));N.shown(card,'flex');card.style.setProperty('opacity',quote.eligible?'1':'.5','important');card.disabled=!quote.eligible;card.onclick=()=>{if(card.disabled)return;tab='room';build=type;move=selected=null;target=scene.nearest(type);placeMode='build';rotate=0;refresh()};const text=card.querySelector('b'),desc=card.querySelector('small'),price=card.querySelector('strong'),visual=card.querySelector('canvas,.decor-emoji,img');if(text)text.textContent=label(type,f);if(desc)desc.textContent=(quote.baseRate?l.base+' +'+money(quote.baseRate)+'/s · ':'')+(locale==='en'?'':PrivateWork.description(type,locale));if(price)price.textContent=money(quote.price);
+    for(const type of list){const quote=q.objects[type],card=C(template.card);card.classList.remove('category-hidden','shop-item-locked');card.removeAttribute('hidden');card.dataset.modelType=type;card.dataset.type=type;card.dataset.category=category;card.removeAttribute('title');card.setAttribute('aria-label',label(type,f)+' · '+money(quote.price));N.shown(card,'flex');card.style.setProperty('opacity',quote.eligible?'1':'.5','important');card.disabled=!quote.eligible;card.onclick=()=>{if(card.disabled)return;tab='room';build=type;move=selected=null;target=scene.nearest(type);placeMode='build';rotate=0;refresh()};const text=card.querySelector('b'),desc=card.querySelector('small'),price=card.querySelector('strong'),visual=card.querySelector('canvas,.decor-emoji,img');if(text)text.textContent=label(type,f);if(desc){
+      const role=PrivateWork.types.includes(type)?(locale==='en'?PrivateEnglish.text(PrivateWork.description(type,'ru')||''):PrivateWork.description(type,locale)):'';
+      const categoryName=cats.querySelector('.shop-category.active')?.textContent.trim();
+      desc.textContent=[quote.baseRate?l.base+' +'+money(quote.baseRate)+'/s':'',role||(!quote.baseRate?categoryName:'')].filter(Boolean).join(' · ');
+     }if(price)price.textContent=money(quote.price);
      const count=items().filter(o=>o.type===type).length;
      if(count)card.append(element('span','×'+count,'shop-owned-badge'));
      const progress=element('span',points()+' '+quote.points+' '+sign(),'shop-roi-chip');
@@ -147,11 +151,12 @@ window.OfficeEmpireUI=(()=>{
      const status=element('span','','shop-prestige-chip');
      status.append(element('span',l.prestige),element('span','+'+quote.prestige+' ★','prestige-number'));card.append(status);
      const img=document.createElement('img');img.className='sprite-preview';img.alt='';img.width=img.height=56;if(visual)visual.replaceWith(img);else card.prepend(img);cards.append(card)}
+    cats.querySelector('.shop-category.active')?.scrollIntoView({block:'nearest',inline:'nearest'});
     cards.scrollLeft=previousScroll;observer=new IntersectionObserver(entries=>{for(const entry of entries)if(entry.isIntersecting&&scene){const card=entry.target,img=card.querySelector('img');try{img.src=scene.thumbnail(card.dataset.modelType,path,f)}catch(e){console.warn('Empire preview',e)}observer?.unobserve(card)}},{root:cards,rootMargin:'60px'});for(const card of cards.children)observer.observe(card);
    }
    if(placeMode){const bar=mountNative(C(template.install),bottom,'preview');N.shown(bar,'flex');const info=F(bar,'buildPreviewInfo'),accept=F(bar,'previewAccept'),rot=F(bar,'previewRotate'),cancel=F(bar,'previewCancel')||bar.querySelector('button:last-child');const item=items().find(i=>i.id===(move||selected)),type=build||item?.type,quote=q.objects?.[type];info.textContent=type?label(type,f)+' · '+(placeMode==='sell'?money(Math.floor((item?.privatePaidCost||0)*.55)):placeMode==='move'?(locale==='en'?'Free':locale==='uk'?'Безкоштовно':'Бесплатно'):money(quote?.price))+' · '+(target?target.x+', '+target.y:l.tile):l.tile;if(rot){if(placeMode==='sell')rot.style.setProperty('display','none','important');rot.onclick=()=>{rotate=(rotate+1)%4;refresh()}}if(cancel)cancel.onclick=showControls;
     if(accept){if(placeMode==='sell')accept.textContent=l.sell;accept.disabled=placeMode==='sell'?!selected:!target||!(build||move);accept.onclick=async()=>{if(accept.disabled)return;const kind=placeMode==='sell'?'sell':move?'move':'build',args=kind==='sell'?{id:selected}:kind==='move'?{id:move,x:target.x,y:target.y,rot:rotate}:{type:build,x:target.x,y:target.y,rot:rotate};if(await cmd(kind,{...sessionArgs(),...args})){showControls()}}}
-    
+
    }
    for(const node of tree.querySelectorAll('button span,.hud-synergy-line span,button b,button small')){
     for(const n of node.childNodes)if(n.nodeType===3&&/[А-Яа-я]/.test(n.data))n.data=host.translate(n.data);
