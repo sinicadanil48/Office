@@ -25,6 +25,7 @@
    uk:{title:"Плавніше й зручніше",tag:"ІГРОВИЙ ПРОЦЕС",lines:["Оптимізовано 3D-сцени нерухомості й оновлення інтерфейсу.","Швидкі дії відкриваються окремою кнопкою. Виправлено роботу працівників і взаємодію із зоною відпочинку."]},
    en:{title:"Smoother and easier",tag:"GAMEPLAY",lines:["Optimized property 3D scenes and interface updates.","Quick actions now have a dedicated button. Improved employee behaviour and interaction with the lounge."]}}
  ].sort((a,b)=>b.date.localeCompare(a.date)||b.order-a.order);
+ const empireRelease=window.OfficeEmpireReleaseData?.release||null,empireCopy=window.OfficeEmpireReleaseData?.copy||null;
  const channels=[
   ["EN · English","https://t.me/chatofficegame"],
   ["UA · Українська","https://t.me/chatofficegame_ua"]
@@ -34,10 +35,11 @@
   uk:{community:"Офіційні канали",chat:"💬 Чат гравців",label:"Оновлення",title:"Що нового",subtitle:"Історія розвитку твого міста",latest:"ОСТАННЄ",close:"Закрити",unread:n=>n+" непрочитаних оновлень",properties:"Відкрити нерухомість",casino:"Відкрити Атлас"},
   en:{community:"Official channels",chat:"💬 Players’ chat",label:"Updates",title:"What’s new",subtitle:"The history of your growing city",latest:"LATEST",close:"Close",unread:n=>n+" unread updates",properties:"Open properties",casino:"Open Atlas"}
  };
- function install({button,account,locale,isIdle,openProperty}){
+ function install({button,account,locale,isIdle,openProperty,empireEnabled=()=>false}){
   const btn=button();if(!btn)return null;
-  let dialog=null,prior=null,current=null,renderedLang=null,accountId=null;
-  const memory=new Map(),types=new Set(releases.map(x=>x.id));
+  let dialog=null,prior=null,current=null,renderedLang=null,accountId=null,renderedEmpire=false,notice=null;
+  const noticeMemory=new Set(),available=()=>empireRelease&&empireEnabled()===true?[empireRelease,...releases]:releases;
+  const memory=new Map(),types=new Set([empireRelease,...releases].filter(Boolean).map(x=>x.id));
   const lang=()=>{const l=String(locale()).toLowerCase();return l.startsWith("en")?"en":l.startsWith("uk")?"uk":"ru";};
   const user=()=>{try{const id=account();return typeof id==="string"&&/^[1-9][0-9]{0,20}$/.test(id)?id:null;}catch{return null;}};
   function known(id,force=false){
@@ -49,17 +51,17 @@
   }
   function mark(id){
    if(!id)return;
-   const seen=known(id);for(const r of releases)seen.add(r.id);
+   const seen=known(id);for(const r of available())seen.add(r.id);
    try{localStorage.setItem(KEY+id,JSON.stringify([...seen]));}catch{}
   }
   const label=btn.querySelector("[data-updates-label]"),badge=btn.querySelector("[data-updates-badge]");
   function refresh(force=false){
    const id=user(),l=lang(),t=copy[l];
    if(dialog&&accountId!==id)close();
-   if(!force&&id===current&&l===renderedLang)return;
-   current=id;renderedLang=l;
+   const unlocked=empireEnabled()===true;if(!force&&id===current&&l===renderedLang&&renderedEmpire===unlocked)return;
+   current=id;renderedLang=l;renderedEmpire=unlocked;
    const seen=id?known(id,force):new Set();
-   const count=id?releases.filter(r=>!seen.has(r.id)).length:0;
+   const count=id?available().filter(r=>!seen.has(r.id)).length:0;
    if(label)label.textContent=t.label;
    if(badge){badge.hidden=count===0;badge.textContent=count?String(count):"";}
    btn.setAttribute("aria-label",t.label+(count?": "+t.unread(count):""));btn.title=t.label;
@@ -87,7 +89,7 @@
     const link=el(links,"a",name);link.href=url;link.target="_blank";link.rel="noopener noreferrer";
     link.onclick=e=>{const app=window.Telegram?.WebApp;if(app?.openTelegramLink){try{app.openTelegramLink(url);e.preventDefault();}catch{}}};
    }
-   for(const [index,r] of releases.entries()){
+   for(const [index,r] of available().entries()){
     const data=r[l],card=el(list,"article","","update-history-card "+r.theme);
     const meta=el(card,"div","","update-history-meta");
     const date=el(meta,"time",r.date.split("-").reverse().join("."));date.dateTime=r.date;
@@ -106,15 +108,16 @@
    // Only clear unread after an actual successful display, per verified player.
    mark(id);refresh(true);return true;
   }
+  function showEmpireNotice(){const id=user();if(!empireRelease||!id||empireEnabled()!==true||dialog||notice||document.hidden||!isIdle()||noticeMemory.has(id))return;const key='office_empire_release_seen_v50:'+id;try{if(localStorage.getItem(key)==='1'){noticeMemory.add(id);return}}catch{}const l=lang(),t=empireCopy[l],d=document.createElement('dialog');d.id='officeEmpireReleaseNotice';d.lang=l;d.setAttribute('translate','no');const panel=el(d,'article','','empire-release-panel'),head=el(panel,'header');el(head,'small',t.news);const x=el(head,'button','×');x.type='button';x.setAttribute('aria-label',copy[l].close);el(panel,'h2',t.modalhead);el(panel,'strong',t.route,'empire-release-route');el(panel,'p',t.short);const img=el(panel,'img');img.src=new URL(empireRelease.images[0].src,ROOT).href;img.alt=empireRelease.images[0][l];el(panel,'p',t.intro.join(' '));const cards=el(panel,'section','','empire-release-cards');for(const [title,desc,cls] of [[t.c1,t.modaldesc1,'cia'],[t.c2,t.modaldesc2,'hacker']]){const card=el(cards,'div','',cls);el(card,'strong',title);el(card,'p',desc)}el(panel,'p',t.foot.join(' '),'empire-release-foot');const cta=el(panel,'button',t.cta,'empire-release-cta');cta.type='button';const done=()=>{noticeMemory.add(id);try{localStorage.setItem(key,'1')}catch{}d.close();d.remove();notice=null;};x.onclick=cta.onclick=done;d.addEventListener('cancel',e=>{e.preventDefault();done()});document.body.append(d);try{d.showModal();notice=d;cta.focus({preventScroll:true})}catch{d.remove()}}
   const onStorage=e=>{if(e.key===KEY+user())refresh(true);};
   const onLanguage=()=>{if(dialog)close();refresh(true);};
   const onVisibility=()=>{if(!document.hidden)refresh(true);};
   btn.addEventListener("click",open);window.addEventListener("office:language",onLanguage);window.addEventListener("storage",onStorage);document.addEventListener("visibilitychange",onVisibility);
   // One cheap account/locale comparison; storage and DOM only change when needed.
   // This catches late cloud verification without tying news to per-frame game UI.
-  const timer=setInterval(()=>{if(!document.hidden)refresh();},2000);
-  refresh(true);btn.hidden=false;
-  return {open,close,refresh,destroy(){clearInterval(timer);close();btn.hidden=true;btn.removeEventListener("click",open);window.removeEventListener("office:language",onLanguage);window.removeEventListener("storage",onStorage);document.removeEventListener("visibilitychange",onVisibility);}};
+  const timer=setInterval(()=>{if(!document.hidden){refresh();showEmpireNotice();}},2000);
+  refresh(true);btn.hidden=false;showEmpireNotice();
+  return {open,close,refresh,destroy(){clearInterval(timer);close();if(notice){notice.close();notice.remove();notice=null}btn.hidden=true;btn.removeEventListener("click",open);window.removeEventListener("office:language",onLanguage);window.removeEventListener("storage",onStorage);document.removeEventListener("visibilitychange",onVisibility);}};
  }
  window.OfficeUpdateHistory={install,releases};
 })();

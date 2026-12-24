@@ -256,8 +256,8 @@ Deno.serve(async (request: Request) => {
 
       case "save": {
         const player = normalizePlayer(body.player, playerId, username);
-        const { data, error } = await admin.rpc(atlasSchemaReady&&body.atlasProtocol==="atlas-v1"?"office_atlas_save_main":"office_save_investigation_safe", {
-          p_uid: playerId, p_player: player, p_save_epoch: nullableRevision(body.saveEpoch)
+        const { data, error } = await admin.rpc(body.empireProtocol==="empire-v1"?"office_empire_save_main":(atlasSchemaReady&&body.atlasProtocol==="atlas-v1"?"office_atlas_save_main":"office_save_investigation_safe"), {
+          p_uid: playerId, p_player: player, p_save_epoch: nullableRevision(body.saveEpoch), ...(body.empireProtocol==="empire-v1"?{p_atlas:atlasSchemaReady&&body.atlasProtocol==="atlas-v1"}:{})
         });
         if (error) throw error;
         if (data?.ok !== true) return json({ error: "Office wallet needs a fresh load", code: "stale-wallet" }, 409);
@@ -296,8 +296,8 @@ Deno.serve(async (request: Request) => {
       }
 
       case "delete": {
-        const { data, error } = await admin.rpc(atlasSchemaReady&&body.atlasProtocol==="atlas-v1"?"office_atlas_reset_main":"office_reset_investigation_safe", {
-          p_uid: playerId, p_save_epoch: nullableRevision(body.saveEpoch)
+        const { data, error } = await admin.rpc(body.empireProtocol==="empire-v1"?"office_empire_reset_main":(atlasSchemaReady&&body.atlasProtocol==="atlas-v1"?"office_atlas_reset_main":"office_reset_investigation_safe"), {
+          p_uid: playerId, p_save_epoch: nullableRevision(body.saveEpoch), ...(body.empireProtocol==="empire-v1"?{p_atlas:atlasSchemaReady&&body.atlasProtocol==="atlas-v1"}:{})
         });
         if (error) throw error;
         if (data?.deleted !== true) return json({ error: "Office wallet needs a fresh load", code: "stale-wallet" }, 409);
