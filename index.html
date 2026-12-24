@@ -6560,10 +6560,10 @@ function requestThreeRender(){if(!window.__officeAtlasSceneOpen?.()&&!window.__o
 
 const ACH_REWARDS=window.OfficeEconomyConfig?.ACHIEVEMENT_REWARDS||{};
 const OFFICE_ACHIEVEMENTS=[
- {id:"firstDesk",title:"Первое рабочее место",desc:"Постройте первый IT-стол.",icon:"🪑",goal:1,reward:ACH_REWARDS.firstDesk||180,progress:()=>state.layout.filter(o=>o.type==="desk").length},
- {id:"teamFive",title:"Команда мечты",desc:"Наберите пять рабочих мест.",icon:"👥",goal:5,reward:ACH_REWARDS.teamFive||900,progress:()=>state.layout.filter(o=>o.type==="desk").length},
- {id:"serverRoom",title:"Сердце инфраструктуры",desc:"Установите серверную стойку.",icon:"🖥️",goal:1,reward:ACH_REWARDS.serverRoom||450,progress:()=>state.layout.filter(o=>o.type==="server").length},
- {id:"firstUpgrade",title:"Развитие технологий",desc:"Улучшите любой объект хотя бы один раз.",icon:"⬆️",goal:1,reward:ACH_REWARDS.firstUpgrade||350,progress:()=>state.layout.filter(o=>Number(o.level||1)>1).length},
+ {id:"firstDesk",title:"Первое рабочее место",desc:"Постройте первый IT-стол.",icon:"🪑",goal:1,reward:ACH_REWARDS.firstDesk||180,progress:()=>companyAllObjects().filter(o=>o.type==="desk").length},
+ {id:"teamFive",title:"Команда мечты",desc:"Наберите пять рабочих мест.",icon:"👥",goal:5,reward:ACH_REWARDS.teamFive||900,progress:()=>companyAllObjects().filter(o=>o.type==="desk").length},
+ {id:"serverRoom",title:"Сердце инфраструктуры",desc:"Установите серверную стойку.",icon:"🖥️",goal:1,reward:ACH_REWARDS.serverRoom||450,progress:()=>companyAllObjects().filter(o=>o.type==="server").length},
+ {id:"firstUpgrade",title:"Развитие технологий",desc:"Улучшите любой объект хотя бы один раз.",icon:"⬆️",goal:1,reward:ACH_REWARDS.firstUpgrade||350,progress:()=>companyAllObjects().filter(o=>Number(o.level||1)>1).length},
  {id:"firstExpansion",title:"Выше только небо",desc:"Откройте второй уровень компании.",icon:"🏢",goal:1,reward:ACH_REWARDS.firstExpansion||1800,progress:()=>floorTier>=1?1:0},
  {id:"quarterMillion",title:"Первые большие деньги",desc:"Заработайте суммарно $100 000.",icon:"💰",goal:100000,reward:ACH_REWARDS.quarterMillion||3500,progress:()=>Math.floor(Number(state.totalEarned)||0)},
  {id:"prestige250",title:"Репутация на высоте",desc:"Достигните 250 очков престижа.",icon:"🏆",goal:250,reward:ACH_REWARDS.prestige250||2200,progress:()=>companyPrestigeFor()}
