@@ -98,7 +98,8 @@
    const number=n=>Number(n||0).toLocaleString("ru-RU");
    const detailsOpen=rootNode?.querySelector("details.eg-ipo-details")?.open===true;
    const forecastLabel=offer.estimatedAtTarget?"Прогноз при минимальном капитале":"Награда при текущем капитале";
-   return '<section class="eg-card eg-ipo-overview"><header><div><small>'+forecastLabel+'</small><h3>Цикл <span>№'+offer.nextCycle+'</span></h3></div><b>'+ (eligible?"Готово":"В процессе")+'</b></header>'+
+   const pauseOverview='<section class="eg-card eg-ipo-overview" role="status"><h3>Перерождение временно закрыто</h3><p class="eg-muted">Текущий прогресс и заработанные бонусы сохранены. Вы можете продолжать развитие офиса и использовать заработанные звёзды.</p></section>';
+   return (status.paused?pauseOverview:'<section class="eg-card eg-ipo-overview"><header><div><small>'+forecastLabel+'</small><h3>Цикл <span>№'+offer.nextCycle+'</span></h3></div><b>'+ (eligible?"Готово":"В процессе")+'</b></header>'+
     '<div class="eg-ipo-rewards"><div><small>Пожизненные звёзды</small><strong>+'+stars(offer.stars)+'</strong><span>Доход от звёзд</span><b>×'+multiplier(status.lifetimeStars)+' → ×'+multiplier(offer.nextLifetime)+'</b></div>'+
     '<div><small>Акции компании</small><strong>+'+number(offer.shares)+'</strong><span>Не биржевые акции</span></div></div>'+
     '<div class="eg-ipo-requirements">'+meter("Этажи до пентхауса",ratio(built,maxFloors),built+' / '+maxFloors)+meter("Капитал для IPO",ratio(offer.balance,target),money(offer.balance)+' / '+money(target))+'</div>'+
@@ -106,7 +107,7 @@
     '<div class="eg-ipo-start"><span>Новый старт: этаж 01</span><b>'+money(offer.startCapital)+'</b></div>'+
     (skin?'<div class="eg-ipo-skin"><span>Новый стиль</span> <b>'+escapeHtml(skin.name)+'</b></div>':"")+
     (eligible?'<button type="button" class="eg-primary" data-eg-ipo>Переродить корпорацию</button>':'<small class="eg-muted">Кнопка IPO откроется после постройки пентхауса и накопления капитала.</small>')+
-    '<details class="eg-ipo-details"'+(detailsOpen?" open":"")+'><summary>Что сбросится и что останется</summary><p><b>Сброс:</b> деньги и резерв, этажи и мебель, команда, контракты, карта развития и награды текущего цикла.</p><p><b>Останутся:</b> акции, звёзды, купленные бонусы, стили, недвижимость, кампания, рейтинг боёв и членство в клане.</p><p>Акции IPO не торгуются на бирже, не расходуются и сами по себе не дают дохода. Постоянные бонусы покупаются за свободные звёзды.</p></details></section>'+
+    '<details class="eg-ipo-details"'+(detailsOpen?" open":"")+'><summary>Что сбросится и что останется</summary><p><b>Сброс:</b> деньги и резерв, этажи и мебель, команда, контракты, карта развития и награды текущего цикла.</p><p><b>Останутся:</b> акции, звёзды, купленные бонусы, стили, недвижимость, кампания, рейтинг боёв и членство в клане.</p><p>Акции IPO не торгуются на бирже, не расходуются и сами по себе не дают дохода. Постоянные бонусы покупаются за свободные звёзды.</p></details></section>')+
     '<section class="eg-card eg-ipo-tree"><div class="eg-card-title">Древо акционеров</div><div class="eg-perk-balance"><div><span>Свободные звёзды</span> <b>'+stars(status.availableStars)+'</b></div><div><span>Заработано всего</span> <b>'+stars(status.lifetimeStars)+'</b></div></div>'+
     '<p class="eg-muted">Трата звёзд на бонусы не уменьшает пожизненную прибавку к доходу.</p>'+
     (next?'<div class="eg-ipo-next"><small>Ближайший бонус</small><b>'+escapeHtml(next.name)+'</b><span>'+(needed?'Не хватает':'Можно купить')+'</span> <strong>'+stars(needed||next.cost)+'</strong></div>':"")+
@@ -254,7 +255,7 @@
   function render(){
    if(destroyed||!rootNode)return;
    if(mode==="ipo"){
-    rootNode.innerHTML='<div class="eg-shell"><div class="eg-heading"><div><small>НОВЫЙ ЦИКЛ</small><h2>Перерождение · IPO</h2><p>Начните новый офис с постоянной прибавкой к доходу.</p></div></div>'+renderIpo()+renderModal()+'</div>';
+    rootNode.innerHTML='<div class="eg-shell"><div class="eg-heading"><div><small>АКЦИИ И БОНУСЫ</small><h2>Перерождение · IPO</h2><p>Постоянные бонусы и акции корпорации.</p></div></div>'+renderIpo()+renderModal()+'</div>';
     return;
    }
    if(cloudMode()&&!cloudSnapshot()){
@@ -303,6 +304,7 @@
    const perk=target.closest("[data-eg-perk]");if(perk){ipo.buyPerk(perk.dataset.egPerk);render();return;}
    const ipoButton=target.closest("[data-eg-ipo]");if(ipoButton){
     const status=ipo.getStatus();
+    if(status.paused){notify(ipo.PAUSED_MESSAGE);render();return;}
     if(status.ready)confirmAction("Провести IPO?","Начать цикл с "+money(status.preview.startCapital)+" на этаже 01 и получить +"+stars(status.preview.stars)+"? Текущие этажи, мебель, деньги, команда и развитие будут сброшены. Отменить IPO нельзя.",()=>{ipo.perform();activeTab="ipo";},"Провести IPO",true);
     return;
    }

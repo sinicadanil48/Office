@@ -19,8 +19,8 @@
 <script src="https://telegram.org/js/telegram-web-app.js">
 </script>
 <script src="./telegram-cloud-backup.js?v=storage-perf2" data-office-defer></script>
-<script src="./office-uk.js?v=c8b21b37d4dc"></script>
-<script src="./office-en.js?v=485878db2eba"></script>
+<script src="./office-uk.js?v=dc0d628b9541"></script>
+<script src="./office-en.js?v=1aa131794d80"></script>
 <script src="./office-i18n.js?v=intro-locale1"></script>
 <script>window.OfficeBoard?.start?.(window.Telegram?.WebApp,window.OfficeAds);</script>
 <style>
@@ -1054,10 +1054,10 @@ window.addEventListener("unhandledrejection",function(e){showOfficeFatal("Unhand
 <script src="./tower-battle-three.js?v=waterfront-1"></script>
 <script src="./tower-battle-live.js?v=20261219-elo-v2-timeout"></script>
 <script src="./endgame-store.js?v=elo-v2-canonical"></script>
-<script src="./ipoSystem.js?v=ipo-balance-2"></script>
+<script src="./ipoSystem.js?v=ipo-paused-1"></script>
 <script src="./clanSystem.js?v=elo-v2-canonical"></script>
 <script src="./cityMapSystem.js?v=elo-v2-canonical"></script>
-<script src="./endgame-ui.js?v=elo-v2-canonical"></script>
+<script src="./endgame-ui.js?v=ipo-paused-1"></script>
 <script src="./office-clans-client.js?v=elo-v2-canonical"></script>
 <script src="./tower-customization.js?v=20261219-architecture-depth-bp2"></script>
 <script src="./office-systems.js?v=6"></script>
@@ -1746,6 +1746,9 @@ async function saveOfficeCloudSnapshot(){
 function adoptVerifiedRecovery(cloud){
  const remote=cloud.player,investigation=cloud.investigation,atlas=cloud.atlas;
  const epoch=officeEpoch(investigation?.saveEpoch),localEpoch=officeSaveEpoch;
+ if(remote&&window.OfficeIPOSystem?.NEW_CYCLES_ENABLED===false&&window.OfficeIPOSystem.snapshotHasNewCycle(remote.layout,state.endgame)){
+  preserveOfficeRecovery(readLocalSnapshot());stopUnsafeOfficeWallet("stale-ipo");throw Error(window.OfficeIPOSystem.PAUSED_MESSAGE);
+ }
  const legacy=localEpoch===null&&epoch===0&&atlas?.enabled!==true;
  if(epoch===null||!atlas||typeof atlas!=="object"||(!legacy&&epoch!==localEpoch)||(atlas.enabled===true&&officeEpoch(atlas.saveEpoch)!==epoch)){
   stopUnsafeOfficeWallet("stale-recovery");throw Error("Для восстановления баланса перезапустите игру.");
@@ -1841,9 +1844,10 @@ async function loadPlayer(){
  let upload=!data;
  if(data){const cloudStamp=Date.parse(data.updated_at);
  const verified=verifiedCloudStamp(local),pending=local?.unverifiedSince!=null;
- if(local&&localWalletMatches&&(verified===null?pending?localStamp>=cloudStamp:localStamp>cloudStamp:verified===data.updated_at&&(pending||localStamp>cloudStamp))){console.info("Save recovery: local save is newer than cloud; uploading local state.");restoreLocalPlayerSnapshot(local);upload=true;}
+ const pausedLocalIPO=window.OfficeIPOSystem?.NEW_CYCLES_ENABLED===false&&window.OfficeIPOSystem.snapshotHasNewCycle(data.layout,local?.endgame);
+ if(local&&localWalletMatches&&!pausedLocalIPO&&(verified===null?pending?localStamp>=cloudStamp:localStamp>cloudStamp:verified===data.updated_at&&(pending||localStamp>cloudStamp))){console.info("Save recovery: local save is newer than cloud; uploading local state.");restoreLocalPlayerSnapshot(local);upload=true;}
  else{
- if(local&&(local.unverifiedSince!=null||!localWalletMatches||verified!==null&&verified!==data.updated_at&&localStamp>cloudStamp))preserveOfficeRecovery(local);
+ if(local&&(pausedLocalIPO||local.unverifiedSince!=null||!localWalletMatches||verified!==null&&verified!==data.updated_at&&localStamp>cloudStamp))preserveOfficeRecovery(local);
  state.balance=savedNumber(data.balance,2500);const decoded=decodeCloudLayout(data.layout,floorTier,data.balance,data.prestige);state.balance=Math.max(0,Number(state.balance)||0)+Math.max(0,Number(decoded.treasuryReserve)||0);state.workforceArrears=0;if(decoded.endgame)state.endgame=window.OfficeEndgameStore.normalize(decoded.endgame,{playerId,playerName:player});state.towerSkinId=decoded.towerSkinId||state.towerSkinId||"standard";state.unlockedTowerSkins=Array.isArray(decoded.unlockedTowerSkins)?decoded.unlockedTowerSkins:["standard"];state.unlockedAccessories=Array.isArray(decoded.unlockedAccessories)?decoded.unlockedAccessories:[];window.OfficeTowerCustomization.normalize(state);if(decoded.progressResetAt)resetCorporateProgressState();restoreOfflineSnapshot(decoded,cloudStamp);state.cityProperties=decoded.cityProperties;state.investigationBranch=normalizeInvestigation(decoded.investigationBranch);floorTier=decoded.floorTier;gridSize=FLOORS[floorTier].gridSize;state.floorTier=floorTier;state.gridSize=gridSize;if(decoded.floorLayouts&&typeof decoded.floorLayouts==="object"){floorLayouts=decoded.floorLayouts;state.floorLayouts=floorLayouts;Object.keys(floorLayouts).forEach(k=>{if(!Array.isArray(floorLayouts[k]))floorLayouts[k]=[];});}if(Array.isArray(decoded.buildingFloors))buildingFloors=decoded.buildingFloors;const recoveredCloudLayout=OfficeBuildingFloors.restoreGuestRootLayout({buildingFloors,floorLayouts,activeFloorId:decoded.activeFloorId,floorTier:decoded.floorTier,gridSize:decoded.gridSize,layout:decoded.layout});const restoredBuilding=OfficeBuildingFloors.normalize({buildingFloors,floorLayouts:recoveredCloudLayout.floorLayouts,activeFloorId:recoveredCloudLayout.activeFloorId,gridSize:decoded.gridSize||gridSize});buildingFloors=restoredBuilding.floors;floorLayouts=restoredBuilding.floorLayouts;activeFloorId=restoredBuilding.activeFloorId;gridSize=restoredBuilding.gridSize;state.buildingFloors=buildingFloors;state.floorLayouts=floorLayouts;state.activeFloorId=activeFloorId;state.gridSize=gridSize;state.layout=floorLayouts[activeFloorId]||decoded.layout||[];state.floorLayouts[activeFloorId]=state.layout;state.floorTier=floorTier;state.gridSize=gridSize;state.prestige=(Number(data.prestige)||0)/Math.max(.01,window.OfficeEndgameStore.modifiers(state.endgame).prestigeMultiplier)-buildingFloors.reduce((sum,f)=>sum+basePrestigeFor(floorLayouts[f.id]||[]),0)-Number(state.endgame?.ipo?.lifetimeStars||0);state.peace=data.mode!=="compete";state.investments=decoded.investments||state.investments||{};state.stockMarket=decoded.stockMarket||state.stockMarket||null;state.totalEarned=Math.max(Number(state.totalEarned)||0,Number(decoded.totalEarned)||0);state.dailyBonus=decoded.dailyBonus||state.dailyBonus||{lastClaimDay:-1,streak:0};state.towerBattle=normalizeTowerBattleState(decoded.towerBattle||state.towerBattle);state.achievementClaims=Array.isArray(decoded.achievementClaims)?[...new Set(decoded.achievementClaims)]:state.achievementClaims||[];if(decoded.cyberSecurityState&&!hasLocalCyberSecurityState)restoreCyberSecurityState(decoded.cyberSecurityState);state.clicker=decoded.clicker;if(decoded.businessBonus)state.businessBonus=decoded.businessBonus;if(decoded.officeIncidents)state.officeIncidents=decoded.officeIncidents;restoreDevelopmentProgress(decoded.developmentProgress,decoded.developmentSpecialization);if(decoded.campaignProgress&&typeof decoded.campaignProgress==="object"&&!Array.isArray(decoded.campaignProgress))state.campaignProgress=decoded.campaignProgress;state.entranceDoorSide="center";state.doorSetupCompleted=true;state.firstOfficeLobbyGifted=!!decoded.firstOfficeLobbyGifted;state.floor01SelfBuildVersion=Number(decoded.floor01SelfBuildVersion)||0;if(!state.entranceDoorSide&&state.doorSetupCompleted)state.entranceDoorSide="left";state.layout.forEach(o=>{if(!o.id)o.id=makeCyberObjectId();});}}
  else if(local){
   if(officeEpoch(local.saveEpoch)===null&&(local.unverifiedSince==null||localStamp===0))restoreLocalPlayerSnapshot(local);
@@ -2743,13 +2747,13 @@ function renderAcademy(){
   {id:"diversification",title:"Открой диверсификацию",copy:"Развивай второе направление и дополнительные уровни. Этап VII превращает одну специализацию в портфель услуг.",done:milestone("diversification",progress.includes("stage7")),action:"development",node:"stage7",button:"Открыть этап VII"},
   {id:"regionalScale",title:"Создай региональную компанию",copy:"Для этапа IX нужны офис уровня «Бизнес-центр» (tier 2) и пять IT-столов на любых этажах.",done:milestone("regionalScale",progress.includes("stage9")),action:"development",node:"stage9",button:"Проверить требования этапа IX"},
   {id:"businessEmpire",title:"Заверши корпоративное развитие",copy:"Открой этап X: пять завершённых контрактов и четыре специализации. Это финальная ступень обычной корпоративной прогрессии.",done:milestone("businessEmpire",progress.includes("stage10")),action:"development",node:"stage10",button:"Открыть этап X"},
-  {id:"penthouse",title:"Построй Пентхаус",copy:"Возведи все пять физических этажей башни. Пентхаус завершает строительство и открывает IPO.",done:milestone("penthouse",towerProgress.ids.includes(5)),action:"buyFloor",button:"Купить следующий этаж"},
+  {id:"penthouse",title:"Построй Пентхаус",copy:"Возведи все пять физических этажей башни. Пентхаус завершает строительство башни.",done:milestone("penthouse",towerProgress.ids.includes(5)),action:"buyFloor",button:"Купить следующий этаж"},
   {id:"ipo",title:"Проведи первое IPO",copy:"Построй Пентхаус и накопи капитал, указанный на экране перерождения. Новый цикл сохранит звёзды, акции, постоянные бонусы и стили.",done:milestone("ipo",Number(state.endgame?.ipo?.cycles||0)>0),action:"endgame",tab:"ipo",button:"Открыть IPO"},
   {id:"holding",title:"Вступи в корпоративный холдинг",copy:"Создай собственный холдинг за $25 000 или вступи в действующий. Холдинг открывает общую казну и пассивные бонусы.",done:milestone("holding",!!myHolding),action:"endgame",tab:"holding",button:"Открыть холдинги"},
   {id:"district",title:"Захвати район мегаполиса",copy:"С холдингом участвуй в битве за район. Победа в 3D-бою накапливает влияние и позволяет установить свой флаг.",done:milestone("district",ownedDistricts>0),action:"endgame",tab:"map",button:"Открыть карту районов"}
  ];
  // Keep historical milestone flags while clan features are offline.
- for(const id of ["holding","district"]){
+ for(const id of ["holding","district",...(window.OfficeIPOSystem?.NEW_CYCLES_ENABLED===false?["ipo"]:[])]){
   const i=tasks.findIndex(t=>t.id===id);if(i>=0)tasks.splice(i,1);
  }
  if(campaignChanged)save();
@@ -2846,10 +2850,10 @@ function updateBuildingFloorUI(){
    if(needsSmallOffice(plan)){
     status.textContent="Для переезда купите узел «Маленький офис» на этапе III.";
     purchase.disabled=false;purchase.title=purchase.textContent="🔒 Карта развития · Маленький офис";purchase.setAttribute("aria-label",purchase.title);
-   }else if(!plan)status.textContent="Пентхаус построен. Точная цель по капиталу указана на экране перерождения.";
+   }else if(!plan)status.textContent="Пентхаус построен. Перерождение временно закрыто.";
    else{
     const nextName=plan.id===5?"Пентхаус":"этаж "+String(plan.id).padStart(2,"0");
-    const context=plan.id===1?"Покупка первого этажа заменит стартовый гараж полноценным офисом.":plan.id===5?"Пентхаус завершает башню и открывает возможность IPO.":"Новый этаж расширит корпоративную башню и станет отдельной площадкой для команды.";
+    const context=plan.id===1?"Покупка первого этажа заменит стартовый гараж полноценным офисом.":plan.id===5?"Пентхаус завершает строительство башни.":"Новый этаж расширит корпоративную башню и станет отдельной площадкой для команды.";
     status.textContent="Построено: "+progress.built+" / "+progress.max+". Следующая цель — "+nextName+" за "+money(effectiveCost)+". "+context+(missing>0?" Не хватает "+money(missing)+".":" Средств достаточно для покупки.");
    }
   }
@@ -13880,6 +13884,7 @@ rebuildThreeScene=function(){
 
 // Tower interaction controller shares the application IIFE so it can access the private 3D scene state.
 function endgameResetCompany(startAt="floor1",capital=2500){
+ if(window.OfficeIPOSystem?.NEW_CYCLES_ENABLED!==true){toast(window.OfficeIPOSystem?.PAUSED_MESSAGE||"Перерождение временно закрыто");return false;}
  const persistent=state.endgame,battle=state.towerBattle,ownedStyles=[...(state.unlockedTowerSkins||[])],properties=normalizedCityProperties(state.cityProperties),investigationBranch=normalizeInvestigation(state.investigationBranch);
  const campaignProgress=state.campaignProgress&&typeof state.campaignProgress==="object"&&!Array.isArray(state.campaignProgress)?{...state.campaignProgress}:{};
  resetCorporateProgressState();
@@ -13940,6 +13945,7 @@ officeEndgameMap=window.OfficeCityMapSystem.create({
  getBalance:()=>state.balance,spend:amount=>{if(state.balance<amount)return false;state.balance-=amount;save();updateUI();return true;}
 });
 officeEndgameIpo=window.OfficeIPOSystem.create({
+ newCyclesEnabled:window.OfficeIPOSystem.NEW_CYCLES_ENABLED,
  getState:()=>state,save,onChange:officeEndgameRefresh,toast,
  hasPenthouse:()=>buildingFloors.some(f=>Number(f?.id)===5&&f.built!==false),
  getMetrics:()=>{
@@ -14514,7 +14520,7 @@ body.office-intro-playing #officeGrowthCinematic{display:block!important;visibil
   <small id="repairCoachStatus" role="status" hidden></small>
  </section>
 </div>
-<script src="./office-tutorial-tour.js?v=starter-v2"></script>
+<script src="./office-tutorial-tour.js?v=ipo-paused-1"></script>
 
 <style id="office-main-light-theme-20261207">
 :root{--bg:#f3f6fa!important;--panel:#fff!important;--panel2:#f6f8fb!important;--line:#dce4ec!important;--text:#26364a!important;--muted:#718398!important}

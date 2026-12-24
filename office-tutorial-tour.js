@@ -262,7 +262,7 @@
       id: "ipo-overview",
       category: "Финал и рост",
       title: "IPO и перерождение",
-      description: "На высоком этапе развития можно провести IPO и перезапустить корпорацию с постоянными бонусами. Перед стартом проверьте, что сохранится.",
+      description: "Перерождение временно закрыто. Все заработанные звёзды, акции и постоянные бонусы остаются доступны.",
       icon: "ipo",
       targetSelector: '[data-tour="ipo-panel"], #officeEndgameIpo, #page-ipo',
       openAction: { page: "ipo" },
