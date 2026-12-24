@@ -40,3 +40,10 @@ test('authority branch currencies separate, floor gates and programs never clien
  const view=m.summarize(r);assert.equal('main' in view,false);assert.equal('snapshotAt' in view,false);
  const legacy=seed(m);legacy.main.layout=[];assert.equal(m.summarize(legacy).gate.cia.ready,false);
 });
+
+test('direct city entry selects only a purchased floor atomically; legacy entry retains last floor',async()=>{const m=await run(),r=seed(m),s=sim(m,r);s.cmd({kind:'buy-tower',path:0});
+ assert.throws(()=>s.cmd({kind:'enter',path:0,floor:2}),/locked-floor/);assert.equal(r.session,null);
+ const a=r.branches.accounts[0];for(let id=2;id<=5;id++){a.rooms.buildingFloors.push({id,built:true,gridSize:7});a.rooms.floorLayouts[id]=[]}
+ for(let f=1;f<=5;f++){const before=r.balance;assert.equal(s.cmd({kind:'enter',path:0,floor:f}).delta,0);assert.equal(r.session.floor,f);assert.equal(r.branches.accounts[0].rooms.activeFloorId,f);assert.equal(r.balance,before);s.active('leave')}
+ s.cmd({kind:'enter',path:0});assert.equal(r.session.floor,5);s.active('leave');assert.throws(()=>s.cmd({kind:'enter',path:0,floor:6}),/locked-floor/);assert.throws(()=>s.cmd({kind:'enter',path:0,floor:'1'}),/locked-floor/);assert.throws(()=>s.cmd({kind:'enter',path:1,floor:1}),/locked-tower/);
+});
