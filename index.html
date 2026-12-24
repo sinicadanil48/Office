@@ -147,7 +147,7 @@ body.office-main-floor-active:not(.tower-overview-active) #app{background:transp
 <script src="./office-catalog.js?v=art4"></script>
 <script src="./office-motion.js?v=lounge2"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.152.2/build/three.min.js"></script>
-<script src="./office-scene-hud.js?v=6-ranking"></script>
+<script src="./office-scene-hud.js?v=resize-raf1"></script>
 <script src="./office-scene-planning.js?v=relations-5"></script>
 <script src="./office-scene-life.js?v=4"></script>
 <script src="./office-shader-art.js?v=ultra8-v9-softsun1"></script>
@@ -1040,7 +1040,12 @@ function showOfficeFatal(msg,source,line,col,error){
  if(error&&error.stack)parts.push(error.stack);
  out.textContent=parts.join(String.fromCharCode(10));
 }
-window.addEventListener("error",function(e){if(e.error||e.message)showOfficeFatal(e.message,e.filename,e.lineno,e.colno,e.error);},true);
+window.addEventListener("error",function(e){
+ // A browser-generated ResizeObserver delivery warning is not an uncaught script exception.
+ // Safari and Chromium report it without an Error object; never hide a real thrown error.
+ if(e.error==null&&(e.message==="ResizeObserver loop completed with undelivered notifications."||e.message==="ResizeObserver loop limit exceeded"))return;
+ if(e.error||e.message)showOfficeFatal(e.message,e.filename,e.lineno,e.colno,e.error);
+},true);
 window.addEventListener("unhandledrejection",function(e){showOfficeFatal("Unhandled Promise: "+(e.reason&&e.reason.message||e.reason),"",0,0,e.reason);});
 
 ;
