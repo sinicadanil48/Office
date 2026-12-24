@@ -40,6 +40,31 @@ const OfficeHUD = (() => {
     return {zoom:px*(n+5)/height, x:horizontal+depth, z:depth-horizontal,
       maxX:hLimit/px,maxY:vLimit/px};
   }
+  /** @param {Document|ShadowRoot} events @param {(id:number)=>void} visit */
+  function bindControls(events,visit){
+    const $=id=>events.getElementById(id);
+    const quick=$("officeQuickActions"),lift=$("buildingFloorSwitcher"),toggle=$("officeTools"),chooser=$("officeFloors"),trigger=$("officeLift");
+    const controller=new AbortController(),signal=controller.signal;
+    function open(which=""){
+      quick.classList.toggle("expanded",which==="tools");
+      lift.classList.toggle("expanded",which==="lift");
+      toggle.setAttribute("aria-expanded",String(which==="tools"));
+      trigger.setAttribute("aria-expanded",String(which==="lift"));
+    }
+    toggle.onclick=()=>open(quick.classList.contains("expanded")?"":"tools");
+    trigger.onclick=()=>open(lift.classList.contains("expanded")?"":"lift");
+    chooser.onclick=e=>{
+      const button=e.target instanceof Element?e.target.closest("[data-visit]"):null;
+      if(button instanceof HTMLElement){open();visit(Number(button.dataset.visit))}
+    };
+    quick.addEventListener("click",()=>open());
+    events.addEventListener("pointerdown",e=>{
+      const target=e.target;
+      if(target instanceof Node&&![toggle,quick,lift].some(node=>node.contains(target)))open();
+    },{capture:true,signal});
+    events.addEventListener("keydown",e=>{if(e instanceof KeyboardEvent&&e.key==="Escape")open()},{signal});
+    return {open,dispose:()=>controller.abort()};
+  }
   /** @param {(id:number)=>void} visit @param {()=>void} resize */
   function attach(visit,resize){
     const $=id=>document.getElementById(id);
@@ -61,24 +86,7 @@ const OfficeHUD = (() => {
     $("officeZoom").innerHTML=icon("zoom")+icon("fit");
     $("officeRankOpen").innerHTML=icon("achievements")+'<span>Рейтинг</span>';
     trigger.insertAdjacentHTML("afterbegin",icon("lift"));
-    function open(which=""){
-      quick.classList.toggle("expanded",which==="tools");
-      lift.classList.toggle("expanded",which==="lift");
-      toggle.setAttribute("aria-expanded",String(which==="tools"));
-      trigger.setAttribute("aria-expanded",String(which==="lift"));
-    }
-    toggle.onclick=()=>open(quick.classList.contains("expanded")?"":"tools");
-    trigger.onclick=()=>open(lift.classList.contains("expanded")?"":"lift");
-    chooser.onclick=e=>{
-      const button=e.target instanceof Element?e.target.closest("[data-visit]"):null;
-      if(button instanceof HTMLElement){open();visit(Number(button.dataset.visit))}
-    };
-    quick.addEventListener("click",()=>open());
-    document.addEventListener("pointerdown",e=>{
-      const target=e.target;
-      if(target instanceof Node&&![toggle,quick,lift].some(node=>node.contains(target)))open();
-    },true);
-    document.addEventListener("keydown",e=>{if(e.key==="Escape")open()});
+    const {open}=bindControls(document,visit);
     let pendingMeasure=0,lastRow="",lastToast="";
     const measure=()=>{
       pendingMeasure=0;
@@ -98,5 +106,5 @@ const OfficeHUD = (() => {
     measure();
     return {open};
   }
-  return {camera,attach};
+  return {camera,attach,bindControls};
 })();

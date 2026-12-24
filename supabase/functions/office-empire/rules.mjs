@@ -35,9 +35,9 @@ function mainProgress(main){
  return {floor5,types:countTypes(Array.isArray(meta.floorLayouts?.[5])?meta.floorLayouts[5]:[]),prestige:Number(main.prestige)||0};
 }
 export function gates(b,main,balance){
- const m=mainProgress(main),a=b.accounts[0],h=E.hackerGate;
- const g=[m.floor5&&m.types>=3&&m.prestige>=300,owned(b,0)&&a.rooms?.buildingFloors?.length===5&&countTypes(floorItems(a,5))>=h.types&&a.trustEarned>=h.earned&&a.workEarned>=h.workEarned&&a.operations>=h.operations&&Object.keys(a.operationClaims).some(k=>k.startsWith('5:')&&a.operationClaims[k])&&(a.floorActiveSeconds[5]||0)>=h.floor5Minutes*60];
- return Object.fromEntries(['cia','hacker'].map((key,p)=>[key,{owned:owned(b,p),ready:owned(b,p)||Boolean(g[p]&&balance>=E.config(p).unlock),complete:!!g[p],cost:E.config(p).unlock,...(p===0?m:{floor5:a.rooms?.buildingFloors?.length===5,types:countTypes(floorItems(a,5)),earned:a.trustEarned,workEarned:a.workEarned,operations:a.operations,finalMinutes:Math.floor((a.floorActiveSeconds[5]||0)/60)})}]));
+ const m=mainProgress(main),a=b.accounts[0],h=E.hackerGate,c=E.ciaGate;
+ const g=[m.floor5&&m.types>=c.types&&m.prestige>=c.prestige,owned(b,0)&&a.rooms?.buildingFloors?.length===5&&countTypes(floorItems(a,5))>=h.types&&a.trustEarned>=h.earned&&a.workEarned>=h.workEarned&&a.operations>=h.operations&&Object.keys(a.operationClaims).some(k=>k.startsWith('5:')&&a.operationClaims[k])&&(a.floorActiveSeconds[5]||0)>=h.floor5Minutes*60];
+ return Object.fromEntries(['cia','hacker'].map((key,p)=>[key,{owned:owned(b,p),ready:owned(b,p)||Boolean(g[p]&&balance>=E.config(p).unlock),complete:!!g[p],cost:E.config(p).unlock,...(p===0?{...m,requiredPrestige:c.prestige,requiredTypes:c.types}:{floor5:a.rooms?.buildingFloors?.length===5,types:countTypes(floorItems(a,5)),earned:a.trustEarned,workEarned:a.workEarned,operations:a.operations,ciaOwned:owned(b,0),builtFloors:a.rooms?.buildingFloors?.length||0,finalOperation:Object.keys(a.operationClaims).some(k=>k.startsWith('5:')&&a.operationClaims[k]),finalMinutes:Math.floor((a.floorActiveSeconds[5]||0)/60)})}]));
 }
 function rate(a,p){
  let gross=0;
@@ -81,8 +81,8 @@ export function summarize(raw){
 }
 const rep=(a,n)=>{if(a.trust+n<0)throw Error('not-enough-points');a.trust+=n;if(n>0)a.trustEarned+=n;else a.spent-=n;};
 function discover(a,f,type,level){const key=[f,type,level].join('.');if(workTypes.includes(type)&&!a.discoveries[key]){a.discoveries[key]=true;rep(a,1);}}
-function start(p){const a=fresh();const placements=[['desk',1,1],['desk',2.5,1],['sysadmin',4.5,1],['plant_monstera',6,1],['coffee',.5,3.5],['watercooler',2,3.5],['lounge_sofa',4,4],['plant_monstera',6,4]];
- a.rooms={gridSize:7,activeFloorId:1,buildingFloors:[{id:1,built:true,gridSize:7}],floorLayouts:{1:placements.map(([type,x,y],i)=>({type,x,y,rot:0,id:'office-'+p+'-'+i,level:1,floor:1,privatePaidCost:0}))}};a.onboardingV32='pending';return a;
+function start(p){const a=fresh();
+ a.rooms={gridSize:7,activeFloorId:1,buildingFloors:[{id:1,built:true,gridSize:7}],floorLayouts:{1:[]}};a.onboardingV32='pending';return a;
 }
 const assert=(ok,reason)=>{if(!ok)throw Error(reason)};
 function place(items,candidate,ignore=null){

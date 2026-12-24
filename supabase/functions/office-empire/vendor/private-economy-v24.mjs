@@ -5,7 +5,7 @@
   0:Object.freeze({unlock:200000000,floorCash:[0,0,18000000,55000000,120000000,240000000],floorRep:[0,0,55,105,170,270],output:[1,4.5,7,10,14,20],referenceRate:Object.freeze([0,6000,10000,16000,25000,39000]),workSecondsPerPoint:300,dailyWorkCap:150,productiveMinutes:[0,0,20,35,50,70],types:[0,0,4,6,8,10]}),
   1:Object.freeze({unlock:850000000,floorCash:[0,0,80000000,170000000,340000000,600000000],floorRep:[0,0,70,140,220,350],output:[1,19,28,40,58,80],referenceRate:Object.freeze([0,55000,75000,105000,145000,200000]),workSecondsPerPoint:360,dailyWorkCap:170,productiveMinutes:[0,0,25,40,60,90],types:[0,0,4,6,8,10]})
  });
- const hackerGate=Object.freeze({prestige:300,earned:850,workEarned:650,types:10,operations:5,floor5Minutes:45});
+ const ciaGate=Object.freeze({prestige:2500,types:3}),hackerGate=Object.freeze({earned:850,workEarned:650,types:10,operations:5,floor5Minutes:45});
  const unit=180,missionReward=12;
  const config=p=>schemes[p]||null,unitFor=p=>config(p)?.workSecondsPerPoint||unit,nonnegative=n=>Number.isFinite(Number(n))?Math.max(0,Number(n)):0;
  // Reference rates never read a live wallet, payroll, temporary boost or owned count.
@@ -53,6 +53,6 @@
   for(let i=0;i<projectCount;i++)if(!account?.operationClaims?.[f+":"+i])return i;
   return -1;
  }
- const api={schemes,hackerGate,unit,unitFor,missionReward,config,dayStatus,creditWork,floorRequirement,nextMission,objectMinutes,referenceRate,objectPrice,upgradePrice,programPrice,savingSeconds};
+ const api={schemes,ciaGate,hackerGate,unit,unitFor,missionReward,config,dayStatus,creditWork,floorRequirement,nextMission,objectMinutes,referenceRate,objectPrice,upgradePrice,programPrice,savingSeconds};
  root.PrivateEconomyV24=api;
 })(globalThis);
