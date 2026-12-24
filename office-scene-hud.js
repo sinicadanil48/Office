@@ -79,20 +79,22 @@ const OfficeHUD = (() => {
       if(target instanceof Node&&![toggle,quick,lift].some(node=>node.contains(target)))open();
     },true);
     document.addEventListener("keydown",e=>{if(e.key==="Escape")open()});
+    let pendingMeasure=0,lastRow="",lastToast="";
     const measure=()=>{
+      pendingMeasure=0;
       if(!header.offsetHeight)return;
-      const top=Math.round(header.getBoundingClientRect().bottom+9);
-      document.body.style.setProperty("--office-row",top+"px");
+      const row=Math.round(header.getBoundingClientRect().bottom+9)+"px";
       const action=$("buildPreviewBar").offsetHeight?$("buildPreviewBar"):$("floorActions");
-      if(action.offsetHeight){
-        const edge=window.innerHeight-action.getBoundingClientRect().top;
-        document.body.style.setProperty("--office-toast-bottom",Math.ceil(edge+10)+"px");
-      }
+      const toast=action.offsetHeight?Math.ceil(window.innerHeight-action.getBoundingClientRect().top+10)+"px":"";
+      if(row!==lastRow){lastRow=row;document.body.style.setProperty("--office-row",row);}
+      if(toast&&toast!==lastToast){lastToast=toast;document.body.style.setProperty("--office-toast-bottom",toast);}
       resize();
     };
-    const observer=new ResizeObserver(measure);
+    // Never synchronously mutate layout while ResizeObserver is delivering notifications.
+    const scheduleMeasure=()=>{if(!pendingMeasure)pendingMeasure=requestAnimationFrame(measure);};
+    const observer=new ResizeObserver(scheduleMeasure);
     for(const view of [header,$("floorActions"),$("buildPreviewBar"),$("officeTools")])observer.observe(view);
-    window.addEventListener("resize",measure);
+    window.addEventListener("resize",scheduleMeasure);
     measure();
     return {open};
   }
