@@ -75,7 +75,7 @@
    prior?.focus?.({preventScroll:true});prior=null;refresh(true);
   }
   function open(){
-   refresh();if(dialog||document.hidden||!isIdle())return false;
+   refresh();if(dialog||document.hidden||!isIdle(true))return false;
    const id=user(),l=lang(),t=copy[l],d=document.createElement("dialog");d.id="officeUpdateHistory";d.lang=l;d.setAttribute("translate","no");d.setAttribute("aria-labelledby","officeUpdateHistoryTitle");
    const sheet=el(d,"article","","update-history-sheet");
    const header=el(sheet,"header","","update-history-hero");

@@ -95,11 +95,66 @@ window.OfficeEmpireUI=(()=>{
   const categories={personnel:['desk','ceo','reception','manager'],itbranch:['itservice','itdev','itinfra','itsec','server','sysadmin'],security:['security'],rooms:['meeting'],partitions:['wall_door','glass_wall_door','wall_partition','wall_partition_small','glass_partition_1','glass_partition_2'],decor:PrivateWork.amenities.filter(t=>!['coffee','watercooler','foodmachine'].includes(t)),food:['coffee','watercooler','foodmachine'],agency:['agency_studio','agency_project','agency_contract_hub'],media:['media_ads','media_studio'],trade:['trade_terminal'],invest:['invest_terminal']};
   category='personnel';
   function mountNative(node,root,kind){if(!node)return null;node.dataset.nativeRoot=kind;(kind==='nav'?app:['store','lift'].includes(kind)?page:body).append(node);return node}
-  function showControls(){tab='room';build=move=target=null;placeMode=null;selected=null;refresh()}
+  // The room keeps its canvas and server session. Borrow the real application
+  // nodes with their installed listeners and put them back before leaving.
+  const overlays=new Map();
+  let activePage=null;
+  function mountOverlay(node){
+   if(!node||overlays.has(node))return;
+   const slot=document.createComment(node.id);
+   node.before(slot);overlays.set(node,slot);d.append(node);
+  }
+  function restore(node){
+   const slot=overlays.get(node);if(!slot)return;
+   slot.replaceWith(node);overlays.delete(node);
+  }
+  function dismissPage(){
+   if(!activePage)return;
+   activePage.classList.remove('active');restore(activePage);activePage=null;
+   body.classList.remove('empire-global-page');
+  }
+  function navigate(dest){
+   if(closed)return false;
+   if(dest==='business')dest='tasks';
+   if(dest==='floor'){showControls();return true}
+   if(dest==='development'){development();return true}
+   if(dest==='clan'){moreOpen=false;refresh(l.unavailable);return true}
+   if(dest==='battle'){
+    mountOverlay(document.getElementById('towerBattleMode'));host.battle();return true;
+   }
+   const node=document.getElementById('page-'+dest);
+   if(!node)return false;
+   showControls();activePage=node;mountOverlay(node);
+   body.classList.add('empire-global-page');node.classList.add('active');
+   for(const b of tree.querySelectorAll('.nav-btn'))b.classList.toggle('active',b.dataset.page===dest||b.id==='navMoreButton'&&['tasks','growth','settings'].includes(dest));
+   host.renderPage(dest);
+   return true;
+  }
+  function staff(){
+   return acc().rooms.buildingFloors.flatMap(({id})=>items(id).filter(o=>PrivateWork.types.includes(o.type)).map(o=>({
+    kind:'empire',staffId:String(o.id),role:o.type,name:label(o.type,id),floorId:id,department:points(),
+    location:(path===0?l.cia:l.hacker)+' · '+l.floor+' '+id,icon:'👤',status:host.translate("Уровень")+' '+o.level,
+    careerLevel:o.level,careerXp:0,salaryRate:0
+   })));
+  }
+  async function focusStaff({focusFloor,focusStaff}){
+   if(+focusFloor!==fnow())await visit(+focusFloor);
+   const obj=items().find(o=>String(o.id)===focusStaff);
+   if(obj){showControls();selected=obj.id;workplace(obj)}
+  }
+  function back(){
+   const quick=$('#officeQuickPanel.show');
+   if(quick){quick.classList.remove('show');return}
+   if($('#towerBattleMode.show')){host.closeBattle();return}
+   if(activePage||moreOpen||tree.getElementById('page-development')||placeMode||selected||tab==='build'){showControls();return}
+   if(tree.querySelector('#officeFloors.expanded,#officeQuickActions.expanded,#buildingFloorSwitcher.expanded')){showControls();return}
+   void exit();
+  }
+  function showControls(){moreOpen=false;tab='room';build=move=target=null;placeMode=null;selected=null;refresh()}
   function setMove(){tab='room';build=target=null;placeMode='move';move=selected||null;target=items().find(i=>i.id===move);rotate=items().find(i=>i.id===move)?.rot||0;refresh()}
   function setSell(){tab='room';build=move=target=null;placeMode='sell';refresh()}
   function refresh(error=''){
-   if(closed||!a()?.catalog)return;body.classList.add("office-main-floor-active");controls?.dispose();const oldStore=tree.getElementById('shop'),previousScroll=oldStore?.dataset.category===category?oldStore.querySelector('.shop-items-scroll').scrollLeft:0,catScroll=oldStore?.querySelector('.shop-categories')?.scrollLeft||0;observer?.disconnect();tree.querySelectorAll('[data-native-root]').forEach(n=>n.remove());bottom.replaceChildren();left.hidden=right.hidden=true;
+   if(closed||!a()?.catalog)return;dismissPage();body.classList.add("office-main-floor-active");controls?.dispose();const oldStore=tree.getElementById('shop'),previousScroll=oldStore?.dataset.category===category?oldStore.querySelector('.shop-items-scroll').scrollLeft:0,catScroll=oldStore?.querySelector('.shop-categories')?.scrollLeft||0;observer?.disconnect();tree.querySelectorAll('[data-native-root]').forEach(n=>n.remove());bottom.replaceChildren();left.hidden=right.hidden=true;
    const h=mountNative(C(template.top),top,'top'),foot=mountNative(C(template.foot),bottom,'foot'),dock=mountNative(C(template.bottom),bottom,'nav');
    const f=fnow(),q=a()?.catalog||{},ch=PrivateChapters[path][f-1];
    h.querySelector('.hud-title').textContent=(path===0?l.cia:l.hacker).toUpperCase();
@@ -113,22 +168,22 @@ window.OfficeEmpireUI=(()=>{
    foot.style.setProperty('display',placeMode?'none':'flex','important');
    F(foot,'openShop').classList.toggle('active',tab==='build');
    F(h,'hudSynergyLine').onclick=()=>panel('development');
-   bind(foot,'openShop',()=>{if(tab==='build')showControls();else shop()});bind(foot,'moveBtn',setMove);bind(foot,'quickSell',setSell);bind(foot,'dealTap',()=>{if(!heartBusy&&tab!=='build'){host.clickDeal?.(F(foot,'dealTap'),body);updateWallet()}});bind(foot,'dealUp',()=>exit().then(ok=>{if(ok)host.dealUpgrade?.()}));
-   const dockButtons=[...dock.querySelectorAll(':scope>.nav-btn')];dockButtons.forEach((b,i)=>{b.onclick=()=>{if(pending)return;if(i===0)showControls();else if(i===1)exit();else if(i===3)panel('development');else if(i===5){moreOpen=!moreOpen;refresh()}else exit().then(ok=>ok&&host.navigate?.(i===2?'office':'battle'))}});
+   bind(foot,'openShop',()=>{if(tab==='build')showControls();else shop()});bind(foot,'moveBtn',setMove);bind(foot,'quickSell',setSell);bind(foot,'dealTap',()=>{if(!heartBusy&&tab!=='build'){host.clickDeal?.(F(foot,'dealTap'),body);updateWallet()}});bind(foot,'dealUp',()=>host.dealUpgrade());
+   const dockButtons=[...dock.querySelectorAll(':scope>.nav-btn')];dockButtons.forEach((b,i)=>{b.onclick=()=>{if(pending)return;if(i===0)showControls();else if(i===1)exit();else if(i===3)panel('development');else if(i===5){moreOpen=!moreOpen;refresh()}else navigate(i===2?'office':'battle')}});
    if(moreOpen&&template.more){
     const m=mountNative(C(template.more),dock,'more');dock.append(m);m.classList.add('show');
     F(dock,'navMoreButton').setAttribute('aria-expanded','true');
-    for(const b of m.querySelectorAll('button'))b.onclick=()=>{moreOpen=false;refresh();if(b.dataset.page)exit().then(ok=>ok&&host.navigate(b.dataset.page));else panel('guide')};
+    for(const b of m.querySelectorAll('button'))b.onclick=()=>{moreOpen=false;refresh();if(b.dataset.page)navigate(b.dataset.page);else panel('guide')};
    }
    for(const name of ['updates','board']){
     const b=mountNative(C(template[name]),top,name);
-    if(b){b.hidden=false;b.onclick=()=>exit().then(ok=>ok&&host.openGlobal(b.id))}
+    if(b){b.hidden=false;b.onclick=()=>host.openGlobal(b.id)}
    }
-   const rank=mountNative(C(template.rating),top,'rating');if(rank){rank.onclick=()=>exit().then(ok=>ok&&host.navigate?.('top'))}
+   const rank=mountNative(C(template.rating),top,'rating');if(rank){rank.onclick=()=>navigate('top')}
    const quick=mountNative(C(template.quick),top,'quick'),tools=mountNative(C(template.tools),top,'tools');
    if(quick&&tools){
 
-    for(const [i,b] of [...tools.children].entries())b.onclick=()=>i===4?panel('guide'):exit().then(ok=>ok&&host.quick(i));
+    for(const [i,b] of [...tools.children].entries())b.onclick=()=>i===4?panel('guide'):host.quick(i);
    }
    const zoom=mountNative(C(template.zoom),top,'zoom');if(zoom)zoom.onclick=()=>scene?.toggleZoom?.();
    const lift=mountNative(C(template.elevator),top,'lift');if(lift){const liftOpen=F(lift,'officeLift');if(liftOpen){
@@ -191,9 +246,11 @@ window.OfficeEmpireUI=(()=>{
     const item=items().find(i=>i.id===selected);if(item)workplace(item)
    }
   }
-  function close(){if(closed)return;closed=true;controls?.dispose();closeAux();clearInterval(timer);clearInterval(walletTimer);observer?.disconnect();scene?.close();d.close();d.remove();host.onClose()};left.onclick=()=>{if(mode==='city'&&!pending){if(path===0)close();else{path=0;refresh()}}};right.onclick=()=>{if(mode==='city'&&!pending&&path===0){path=1;refresh()}};d.addEventListener('cancel',e=>{e.preventDefault();if(tree.getElementById('page-development')||placeMode||selected||tab==='build')showControls();else void exit()});let timer=setInterval(()=>{if(!document.hidden&&!pending&&!heartBusy&&mode==='room'&&session()?.id){heartBusy=true;void bridge.command({kind:'heartbeat',...sessionArgs()}).then(r=>{if(!closed&&r?.ok)updateHud()}).finally(()=>heartBusy=false)}},15000);
+  function close(){if(closed)return;closed=true;dismissPage();
+   for(const node of overlays.keys()){node.classList.remove('show');restore(node)}
+   controls?.dispose();closeAux();clearInterval(timer);clearInterval(walletTimer);observer?.disconnect();scene?.close();d.close();d.remove();host.onClose()};left.onclick=()=>{if(mode==='city'&&!pending){if(path===0)close();else{path=0;refresh()}}};right.onclick=()=>{if(mode==='city'&&!pending&&path===0){path=1;refresh()}};d.addEventListener('cancel',e=>{e.preventDefault();back()});let timer=setInterval(()=>{if(!document.hidden&&!pending&&!heartBusy&&mode==='room'&&session()?.id){heartBusy=true;void bridge.command({kind:'heartbeat',...sessionArgs()}).then(r=>{if(!closed&&r?.ok)updateHud()}).finally(()=>heartBusy=false)}},15000);
   const walletTimer=setInterval(()=>{if(!closed&&!document.hidden)updateWallet()},1000);
-  try{scene=OfficeEmpireScene.make($('canvas'),host.createCharacter,pick,host.dispose,host.tools,tree);refresh();if(mode==='room'&&!items().length){const id=host.accountId?.();let seen=false;try{const key='office-empire-guide-'+id+'-'+path;if(id){seen=localStorage.getItem(key)==='1';if(!seen)localStorage.setItem(key,'1')}}catch{}if(!seen)panel('guide')}}catch(e){close();throw e}return {close,refresh,isOpen:()=>!closed};
+  try{scene=OfficeEmpireScene.make($('canvas'),host.createCharacter,pick,host.dispose,host.tools,tree);refresh();if(mode==='room'&&!items().length){const id=host.accountId?.();let seen=false;try{const key='office-empire-guide-'+id+'-'+path;if(id){seen=localStorage.getItem(key)==='1';if(!seen)localStorage.setItem(key,'1')}}catch{}if(!seen)panel('guide')}}catch(e){close();throw e}return {close,refresh,exit,navigate,mountOverlay,staff,focusStaff,isOpen:()=>!closed};
  }
  function cityRequirements(locale,path,g,cash){const idx=locale==='ru'?0:locale==='uk'?1:2,rows=[],r=(l,v,n)=>rows.push({met:typeof v==='boolean'?v:v>=n,text:l[idx]+' '+(typeof v==='boolean'?(v?'1/1':'0/1'):v+'/'+n)});r(['Баланс','Баланс','Balance'],cash>=g.cost,1);if(path===0){r(['Пентхаус · 5 этаж','Пентхаус · 5 поверх','Penthouse · floor 5'],g.floor5,1);r(['Типы мест на 5 этаже','Типи місць на 5 поверсі','Floor 5 station types'],g.types,g.requiredTypes??PrivateEconomyV24.ciaGate.types);r(['Престиж','Престиж','Prestige'],g.prestige,g.requiredPrestige??PrivateEconomyV24.ciaGate.prestige)}else{r(['ЦРУ куплено','ЦРУ придбано','CIA owned'],!!g.ciaOwned,1);r(['Этажи ЦРУ','Поверхи ЦРУ','CIA floors'],g.builtFloors??(g.floor5?5:0),5);r(['Типы мест · этаж 5','Типи місць · поверх 5','Floor 5 station types'],g.types,10);r(['Доверие всего','Довіра всього','Total Trust'],g.earned,850);r(['Доверие работой','Довіра роботою','Work Trust'],g.workEarned,650);r(['Операции','Операції','Operations'],g.operations,5);r(['Операция · этаж 5','Операція · поверх 5','Floor 5 operation'],!!g.finalOperation,1);r(['Активно · этаж 5 (мин)','Активно · поверх 5 (хв)','Floor 5 active (min)'],g.finalMinutes,45)}return rows}
  return {open,cityRequirements,cityText(locale,path){const l=words[locale]||words.en;return {title:path===0?l.cia:l.hacker,enter:l.enter,unlock:l.unlock,requirements:path===0?({uk:'Пентхаус · 5 поверх · престиж 2500',ru:'Пентхаус · 5 этаж · престиж 2500',en:'Penthouse · floor 5 · prestige 2500'}[locale]):({uk:'Завершіть розвиток ЦРУ',ru:'Завершите развитие ЦРУ',en:'Complete CIA development'}[locale])}}};
