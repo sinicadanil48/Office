@@ -14251,12 +14251,30 @@ body.office-intro-playing #officeGrowthCinematic{display:block!important;visibil
    showPlaybackError(error);
   }
  }
+ // Once the overlay is hidden, pause and release the media resource. Pausing alone
+ // allows the browser to keep downloading the entire intro after Skip. Ignore any
+ // rejected play promise from the old resource if the player immediately reopens it.
+ let introPlaybackGeneration=0;
+ function playIntroVideo(){
+  if(!video)return;
+  const generation=++introPlaybackGeneration;
+  try{
+   const playback=video.play();
+   if(playback&&typeof playback.catch==="function")playback.catch(error=>{if(generation===introPlaybackGeneration)onPlayRejected(error);});
+  }catch(error){if(generation===introPlaybackGeneration)onPlayRejected(error);}
+ }
+ function releaseIntroVideo(){
+  ++introPlaybackGeneration;
+  if(!video)return;
+  try{video.pause();}catch(e){}
+  try{if(video.hasAttribute("src")){video.removeAttribute("src");video.load();}}catch(e){}
+ }
  function enterGame(result={}){
   if(result.completed===true||result.skipped===true)markSeen();window.__officeIntroCompleted=true;
   active=false;
   stopFallbackTimeline();
   resetStoryCaptions();
-  try{video?.pause();}catch(e){}
+  releaseIntroVideo();
   overlay?.classList.remove("active","needs-gesture","video-error");
   overlay?.setAttribute("aria-hidden","true");
   document.body.classList.remove("office-intro-playing");
@@ -14303,8 +14321,7 @@ body.office-intro-playing #officeGrowthCinematic{display:block!important;visibil
    video.muted=true;
    syncSoundButton();
    try{video.currentTime=0;}catch(e){}
-   const playback=video.play();
-   if(playback&&typeof playback.catch==="function")playback.catch(onPlayRejected);
+   playIntroVideo();
   }else{
    showPlaybackError(new Error("HTML video element is missing."));
   }
@@ -14312,7 +14329,7 @@ body.office-intro-playing #officeGrowthCinematic{display:block!important;visibil
  function closeIntro(){
   active=false;
   stopFallbackTimeline();
-  try{video?.pause();}catch(e){}
+  releaseIntroVideo();
   overlay?.classList.remove("active","needs-gesture","video-error");
   overlay?.setAttribute("aria-hidden","true");
   document.body.classList.remove("office-intro-playing");
@@ -14343,16 +14360,14 @@ body.office-intro-playing #officeGrowthCinematic{display:block!important;visibil
   overlay?.classList.remove("needs-gesture");
   video.muted=false;
   syncSoundButton();
-  const playback=video.play();
-  if(playback&&typeof playback.catch==="function")playback.catch(onPlayRejected);
+  playIntroVideo();
  });
  continueButton?.addEventListener("click",()=>enterGame({reason:"video_error"}));
  document.addEventListener("visibilitychange",()=>{
   if(!active||!video)return;
   if(document.hidden){video.pause();}
   else if(video.paused&&!video.error){
-   const playback=video.play();
-   if(playback&&typeof playback.catch==="function")playback.catch(onPlayRejected);
+   playIntroVideo();
   }
  });
  window.__officeIntroOpen=openIntro;
