@@ -27,7 +27,7 @@ async function load(path){
 const cloud=await load('supabase/functions/office-cloud/index.ts'),empire=await load('supabase/functions/office-empire/index.ts');
 function signed(id){const params=new URLSearchParams({auth_date:String(Math.floor(Date.now()/1000)),user:JSON.stringify({id,first_name:'Synthetic'})}),check=[...params.entries()].sort(([a],[b])=>a.localeCompare(b)).map(([k,v])=>k+'='+v).join('\n'),secret=createHmac('sha256','WebAppData').update(token).digest();params.set('hash',createHmac('sha256',secret).update(check).digest('hex'));return params.toString();}
 const http=async(handler,id,body,sig=signed(id))=>{const response=await handler(new Request('https://fixture.invalid',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({initData:sig,...body})}));return {status:response.status,body:await response.json(),cache:response.headers.get('cache-control')}};
-const player=id=>({id:String(id),balance:1000000000,income:5000,prestige:1000,mode:'peace',layout:[{type:'__meta',totalEarned:5000,cityProperties:{owned:[{id:'casino',purchasedAt:Date.now()-100000},{id:'cafe',purchasedAt:Date.now()-100000},{id:'hotel',purchasedAt:Date.now()-100000}]},buildingFloors:[1,2,3,4,5].map(id=>({id,built:true})),floorLayouts:{5:['desk','security','sysadmin'].map(type=>({type}))}}]});
+const player=id=>({id:String(id),balance:1000000000,income:5000,prestige:2500,mode:'peace',layout:[{type:'__meta',totalEarned:5000,cityProperties:{owned:[{id:'casino',purchasedAt:Date.now()-100000},{id:'cafe',purchasedAt:Date.now()-100000},{id:'hotel',purchasedAt:Date.now()-100000}]},buildingFloors:[1,2,3,4,5].map(id=>({id,built:true})),floorLayouts:{5:['desk','security','sysadmin'].map(type=>({type}))}}]});
 const save=(id,epoch,p=player(id),modern=true,atlas=false)=>http(cloud,id,{action:'save',player:p,saveEpoch:epoch,...(modern?{empireProtocol:'empire-v1'}:{}),...(atlas?{atlasProtocol:'atlas-v1'}:{})});
 const status=id=>http(empire,id,{protocol:'empire-v1',action:'status'});
 await db.exec("update public.office_atlas_feature_config set access_enabled=true,self_enroll_enabled=true");
@@ -60,10 +60,10 @@ const command=(id,expected,operation,requestId=randomUUID())=>http(empire,id,{ac
 const buyId=randomUUID(),before=a.balance;
 r=await command(1001,a,{kind:'buy-tower',path:0},buyId);assert.equal(r.body.ok,true);assert.equal(r.body.authority.balance,before-200000000);a=r.body.authority;
 const standings=(await http(cloud,1001,{action:'standings',ranking:'prestige'})).body;
-assert.equal(standings.players.find(p=>p.id==='1001').prestige,1000+a.branchPrestige);
+assert.equal(standings.players.find(p=>p.id==='1001').prestige,2500+a.branchPrestige);
 assert.equal(standings.players.find(p=>p.id==='1001').income,5000+a.netRate);
-assert.equal(standings.players.find(p=>p.id==='1002').prestige,1000);
-assert.equal(Number((await db.query("select prestige from public.players where id='1001'")).rows[0].prestige),1000);
+assert.equal(standings.players.find(p=>p.id==='1002').prestige,2500);
+assert.equal(Number((await db.query("select prestige from public.players where id='1001'")).rows[0].prestige),2500);
 await db.exec('set role anon');await assert.rejects(db.query('select * from office_private.empire_standing_totals'),/permission denied/);await db.exec('reset role');
 assert.equal((await command(1001,{epoch:1,revision:0},{kind:'buy-tower',path:0},buyId)).body.replayed,true);
 assert.equal((await command(1001,a,{kind:'buy-tower',path:1},buyId)).body.reason,'id-conflict');

@@ -1,5 +1,5 @@
 import {transition,summarize,emptyBranches} from '../supabase/functions/office-empire/rules.mjs';
-let n=0,r={balance:100000000000,epoch:1,revision:0,serverNow:1800000000000,main:{prestige:1000,layout:[{type:'__meta',buildingFloors:[1,2,3,4,5].map(id=>({id,built:true})),floorLayouts:{5:['desk','security','sysadmin'].map(type=>({type}))}}]},branches:emptyBranches(),session:null};
+let n=0,r={balance:100000000000,epoch:1,revision:0,serverNow:1800000000000,main:{prestige:2500,layout:[{type:'__meta',buildingFloors:[1,2,3,4,5].map(id=>({id,built:true})),floorLayouts:{5:['desk','security','sysadmin'].map(type=>({type}))}}]},branches:emptyBranches(),session:null};
 function cmd(operation,seconds=0){r.serverNow+=seconds*1000;let z=transition(r,{requestId:'req-'+(++n),operation});Object.assign(r,z,{balance:r.balance+z.delta,epoch:r.epoch+1,revision:r.revision+1});return z;}
 function act(kind,extra={},seconds=0){return cmd({kind,sessionId:r.session.id,...extra},seconds)}
 function acc(){return r.branches.accounts[r.session.path]}

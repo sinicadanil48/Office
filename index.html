@@ -147,7 +147,7 @@ body.office-main-floor-active:not(.tower-overview-active) #app{background:transp
 <script src="./office-catalog.js?v=art4"></script>
 <script src="./office-motion.js?v=lounge2"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.152.2/build/three.min.js"></script>
-<script src="./office-scene-hud.js?v=resize-raf1"></script>
+<script src="./office-scene-hud.js?v=7-scoped"></script>
 <script src="./office-scene-planning.js?v=relations-5"></script>
 <script src="./office-scene-life.js?v=4"></script>
 <script src="./office-shader-art.js?v=ultra8-v9-softsun1"></script>
@@ -2458,8 +2458,7 @@ function incomeFor(layout,tier=floorTier,at=Date.now(),demandUtilization=1,objec
  if(objectRates)objectRates.forEach((rate,o)=>objectRates.set(o,rate*tierMult*devMult*comfortMult*cyberMultiplier));
  return Math.max(0,operatingOutput);
 }
-function activeFloorSynergySummary(){
- const layout=currentLayout()||[];
+function activeFloorSynergySummary(layout=currentLayout()||[]){
  const context=window.OfficeEconomy?.createSynergyContext?.(layout);
  const comfort=context?.comfort||window.OfficeEconomy?.calculateComfortScore?.(layout)||{score:0,tierLabel:"Стартовый минимум",setCount:0,setBonus:0,comfortIncomeBonus:0};
  const managerCount=layout.filter(o=>o.type==="manager").length;
@@ -4485,17 +4484,18 @@ function officeActorWorldPos(actor){
  if(actor.parent===threeScene)return actor.position;
  return actor.getWorldPosition(new THREE.Vector3());
 }
-function officeCollectActiveNavActors(excludeController=null){
- const actors=[],root=threeScene;
+function officeCollectActiveNavActors(excludeController=null,scope=null){
+ const actors=[],root=scope?.root??threeScene;
  if(!root)return actors;
- threeOfficeControllers.forEach(c=>{
+ (scope?.controllers??threeOfficeControllers).forEach(c=>{
   if(c===excludeController||!c.character?.parent)return;
   const p=officeActorWorldPos(c.character);
   if(!p)return;
-  const walking=c.character.parent===threeScene;
+  const walking=c.character.parent===root;
   const returning=/return/i.test(c.phase||"");
   actors.push({id:c._navActorId||("emp:"+window.OfficeNavigation?.getObjectKey(c.object)),x:p.x,z:p.z,yaw:c.character.rotation?.y||0,speed:c.speed||.9,priority:returning?2:1,radius:.115,active:walking,stationary:!walking,ownObject:c.object,allowOwnObject:!!c._allowOwnObjectPass,softAgentPassTimer:c._softAgentPassTimer||0,controller:c});
  });
+ if(scope)return actors;
  for(const c of officeStationBreakActors.values()){
   if(c===excludeController||c.character.parent!==root)continue;
   const p=c.character.position;
@@ -4820,7 +4820,8 @@ function officeRegisterStationBreakActor(character,home,object,blocked=null,trac
   return c;
 }
 class OfficeCharacterController{
- constructor({character,deskGroup,scene,getCoffeeMachineGroup,getNeedMachineGroup,initialSim}){
+ constructor({character,deskGroup,scene,getCoffeeMachineGroup,getNeedMachineGroup,initialSim,scope=null}){
+  this.scope=scope;
   this.character=character;this.deskGroup=deskGroup;this.scene=scene;
   this.getCoffeeMachineGroup=getCoffeeMachineGroup;this.getNeedMachineGroup=getNeedMachineGroup;
   this.phase="working";this.timer=105+Math.random()*75;this.speed=.9;this.coffeeBoost=0;
@@ -4851,15 +4852,15 @@ class OfficeCharacterController{
  }
  _deskApproachWorld(returning=false){
   if(this.stationHome?.roaming)return officeActorWorldPos(this.character);
-  const rt=getOfficeNavRuntime(),seat=this._deskSeatWorld(),here=officeActorWorldPos(this.character);
-  return officeChooseSeatAccess(rt,this.object,seat,here,officeCollectActiveNavActors(this),returning)[0]||null;
+  const rt=(this.scope?.nav??getOfficeNavRuntime()),seat=this._deskSeatWorld(),here=officeActorWorldPos(this.character);
+  return officeChooseSeatAccess(rt,this.object,seat,here,(this.scope?.actors??officeCollectActiveNavActors)(this),returning)[0]||null;
  }
  _beginChairExit(verifiedApproach){
   const p=this.character.getWorldPosition(new THREE.Vector3()),approach=verifiedApproach??this._deskApproachWorld();
   this.scene.attach(this.character);
   officeSyncCharacterScale(this.character,this.scene);
   this.character.position.set(p.x,0,p.z);
-  const rt=getOfficeNavRuntime();
+  const rt=(this.scope?.nav??getOfficeNavRuntime());
   this._seatFsm.mode=rt&&!this.stationHome?.roaming?"STAND_UP":"WALKING";
   this._seatFsm.approachWorld=approach;
   this._seatFsm.phaseTimer=0;
@@ -4870,7 +4871,7 @@ class OfficeCharacterController{
  _beginChairReturn(){
   this.resetRoute();
   this.walkNow();
-  const seat=this._deskSeatWorld(),rt=getOfficeNavRuntime(),p=officeActorWorldPos(this.character);
+  const seat=this._deskSeatWorld(),rt=(this.scope?.nav??getOfficeNavRuntime()),p=officeActorWorldPos(this.character);
   if(this.stationHome?.roaming){
    this.target.copy(seat);this._seatFsm.mode="WALKING";return;
   }
@@ -4886,7 +4887,7 @@ class OfficeCharacterController{
   this._allowOwnObjectPass=direct||!rt;
  }
  _serviceApproach(ticket,from){
-  const rv=getOfficeNavRuntime();
+  const rv=(this.scope?.nav??getOfficeNavRuntime());
   if(!rv)return null;
   const role=OfficeRest.first(ticket)?"service":"queue";
   const claimed=rv.smart.claimApproachWorld(this._navActorId,ticket.machine,role,from,{reachableOnly:true,ttlMs:62000});
@@ -4899,7 +4900,7 @@ class OfficeCharacterController{
  }
  _startAppliance(machine,type){
   if(this._applianceRetry>0)return false;
-  const rooms=threeFurnitureGroup?.children||[];
+  const rooms=(this.scope?.furniture??threeFurnitureGroup)?.children||[];
   const eligible=rooms.filter(g=>g.visible&&g.userData.object?.type===type);
   if(machine?.userData?.object&&!eligible.includes(machine))eligible.push(machine);
   if(!eligible.length)return false;
@@ -4980,7 +4981,7 @@ class OfficeCharacterController{
     const pos=officeActorWorldPos(a);
     return Math.hypot(pos.x-this.character.position.x,pos.z-this.character.position.z)<1.50;
    });
-   if(rival){markOffice(this.object,"!","alert",this.character);markOffice(rival.object,"!","alert",rival.character);}
+   if(rival){(this.scope?.mark??markOffice)(this.object,"!","alert",this.character);(this.scope?.mark??markOffice)(rival.object,"!","alert",rival.character);}
    return;
   }
   if(this.phase==="drinking"||this.phase==="needPause"){
@@ -5010,7 +5011,7 @@ class OfficeCharacterController{
    machine.userData.takeBrewCup?.();this.character.userData.setHasCup?.(true);
    this.character.userData.state="drink";this.phase="drinking";this.timer=4.2;this.coffeeBoost=150;
    this.mood=Math.min(100,this.mood+8);this.stress=Math.max(0,this.stress-12);
-   markOffice(this.object,"☕","friend");
+   (this.scope?.mark??markOffice)(this.object,"☕","friend");
   }else{
    const food=type==="foodmachine";this.character.userData.state=food?"eat":"drink";
    this.character.userData.setHasFood?.(food);this.character.userData.setHasCup?.(!food);
@@ -5018,18 +5019,18 @@ class OfficeCharacterController{
   }
  }
  tryRestBreak(dt,simulationDt){
-  if(!simulationDt||this.phase!=="working"||state.viewing)return false;
+  if(!simulationDt||this.phase!=="working"||(this.scope?.viewing??state.viewing))return false;
   this._loungeCooldown=(this._loungeCooldown??(45+Math.random()*65))-simulationDt;
   if(this._loungeCooldown>0||this.hunger<38||this.thirst<34)return false;
   this._loungeCooldown=this.stress>=28||this.energy<65||this.mood<75?12:35;
   if(this.stress<28&&this.energy>=65&&this.mood>=75&&Math.random()>.35)return false;
-  const rt=getOfficeNavRuntime();if(!rt||!threeFurnitureGroup)return false;
-  const options=threeFurnitureGroup.children.filter(g=>g.visible&&OfficeContacts.models[g.userData.object?.type]?.loungeSpots?.length);
+  const rt=(this.scope?.nav??getOfficeNavRuntime());if(!rt||!(this.scope?.furniture??threeFurnitureGroup))return false;
+  const options=(this.scope?.furniture??threeFurnitureGroup).children.filter(g=>g.visible&&OfficeContacts.models[g.userData.object?.type]?.loungeSpots?.length);
   if(!options.length)return false;
   const approach=this._deskApproachWorld();
   if(this.stationHome&&!this.stationHome.roaming&&!approach)return false;
   const origin=approach||officeActorWorldPos(this.character);
-  const loungeLayout=currentLayout();
+  const loungeLayout=(this.scope?.layout??currentLayout());
   for(const group of options){
    const item=group.userData.object;
    group.updateWorldMatrix(true,false);
@@ -5047,7 +5048,7 @@ class OfficeCharacterController{
      OfficeRest.freeSeat(claim);continue;
     }
     this.resetRoute();
-    this._restSpot={claim,near,seat,bonus:OfficeRest.restEffect(loungeLayout,item),age:0,floor:activeFloorId};
+    this._restSpot={claim,near,seat,bonus:OfficeRest.restEffect(loungeLayout,item),age:0,floor:(this.scope?.floor??activeFloorId)};
     this.phase="loungeTo";
     if(!this._loungeTarget(origin,approach)){
      this.resetRoute();this.phase="working";continue;
@@ -5058,7 +5059,7 @@ class OfficeCharacterController{
   return false;
  }
  _loungeModel(obj){
-  return threeFurnitureGroup?.children.find(g=>g.visible&&g.userData.object===obj);
+  return (this.scope?.furniture??threeFurnitureGroup)?.children.find(g=>g.visible&&g.userData.object===obj);
  }
  _showGame(game){
   if(!game)return;
@@ -5077,7 +5078,7 @@ class OfficeCharacterController{
    if(!approach)return false;
    from=approach;
   }
-  const smart=getOfficeNavRuntime()?.smart;
+  const smart=(this.scope?.nav??getOfficeNavRuntime())?.smart;
   if(!smart)return false;
   const obj=step==="seat"?claim.obj:step==="tv"?game.tv:game.consoleObj;
   smart.releaseActor(this._navActorId);
@@ -5105,9 +5106,9 @@ class OfficeCharacterController{
    if(this.travelTime>35||this.move(this._deskSeatWorld(),dt)){this.forceDock();this._loungeCooldown=95+Math.random()*45;}
    return;
   }
-  if(!spot||spot.floor!==activeFloorId){this.forceDock();return;}
+  if(!spot||spot.floor!==(this.scope?.floor??activeFloorId)){this.forceDock();return;}
   const {claim}=spot,game=claim.game;
-  const valid=OfficeRest.activeSeat(claim,currentLayout())&&this._loungeModel(claim.obj)&&
+  const valid=OfficeRest.activeSeat(claim,(this.scope?.layout??currentLayout()))&&this._loungeModel(claim.obj)&&
    (!game||this._loungeModel(game.tv)&&this._loungeModel(game.consoleObj));
   spot.age+=dt;
   if(this.phase==="loungeTo"){
@@ -5152,7 +5153,7 @@ class OfficeCharacterController{
    this._returnFromLounge();
   }
   const exiting=this.phase==="loungeExiting",goal=exiting?spot.near:spot.seat;
-  const rt=getOfficeNavRuntime(),step=officeSeatStep(this,rt,claim.obj,null,goal,Math.min(dt,.06),officeCollectActiveNavActors(this));
+  const rt=(this.scope?.nav??getOfficeNavRuntime()),step=officeSeatStep(this,rt,claim.obj,null,goal,Math.min(dt,.06),(this.scope?.actors??officeCollectActiveNavActors)(this));
   if((step==="blocked"&&spot.age>1.3)||spot.age>5){
    if(exiting)this.forceDock();
    else{this.phase="loungeExiting";spot.age=0;}
@@ -5163,16 +5164,16 @@ class OfficeCharacterController{
   main.position.y=spot.seat.y;
   main.rotation.set(0,Math.atan2(spot.near.x-spot.seat.x,spot.near.z-spot.seat.z),0);
   main.userData.state="sit";this.phase="loungeRest";this.timer=7+Math.random()*3;
-  markOffice(this.object,game?"🎮":claim.obj.type==="lounge_pod"?"◌":"🛋","friend",main);
+  (this.scope?.mark??markOffice)(this.object,game?"🎮":claim.obj.type==="lounge_pod"?"◌":"🛋","friend",main);
  }
  releaseCoffee(){
   this.queuedCoffee=null;
-  getOfficeNavRuntime()?.smart?.releaseActor(this._navActorId);
+  (this.scope?.nav??getOfficeNavRuntime())?.smart?.releaseActor(this._navActorId);
  }
  encourageFromTap(){const now=Date.now();if(now-(this.lastEncourageAt||0)<5000)return false;if(this.phase!=="resting"&&this.energy>58)return false;const fatigue=this.energy;this.lastTapBonus=Math.round(20+(100-fatigue)*.75);this.lastEncourageAt=now;this.energy=100;if(this.phase==="resting")this.phase="working";this.timer=Math.max(this.timer,25);this.mood=Math.min(100,this.mood+10);this.stress=Math.max(0,this.stress-12);this.character.userData.setHasCup?.(false);this.character.userData.setHasFood?.(false);this.character.userData.state="sit";this.character.userData.update?.(performance.now()/1000);this.object.employeeSim={...(this.object.employeeSim||{}),energy:this.energy,mood:this.mood,stress:this.stress};return true;}
  update(dt,time){
   if(!this.character?.parent||!this.deskGroup?.parent)return;
-  if(state.viewing){this.character.userData.update(time);return;}
+  if((this.scope?.viewing??state.viewing)){this.character.userData.update(time);return;}
   if(this.character.parent===this.scene){
    this.travelTime=(this.travelTime||0)+dt;
   }
@@ -5196,12 +5197,14 @@ class OfficeCharacterController{
    this.socialCooldown-=simulationDt;
    this.conflictCooldown-=simulationDt;
    const needPenalty=(this.hunger<25?1.4:0)+(this.thirst<25?1.8:0);
-   nearby=currentLayout().filter(o=>o!==this.object&&Math.abs(o.x-this.object.x)+Math.abs(o.y-this.object.y)<=2);
-   const floorComfort=officeNeedsComfort(currentLayout());
+   const nearbyFilter=o=>o!==this.object&&Math.abs(o.x-this.object.x)+Math.abs(o.y-this.object.y)<=2;
+   if(this.scope)nearby=this.scope.layout.filter(nearbyFilter);
+   else nearby=currentLayout().filter(nearbyFilter);
+   const floorComfort=(this.scope?.comfort??officeNeedsComfort)((this.scope?.layout??currentLayout()));
    const comfort=(nearby.some(o=>["plant_monstera","plant_palm","plant_cactus","painting_1","painting_2","painting_3","bookshelf","coffee","watercooler"].includes(o.type))?.035:0)+(floorComfort?.stressReliefBonus||0);
    const crowd=nearby.filter(o=>o.type==="desk").length>2?.025:0;
    const fatigueMult=1;
-   this.stress=Math.max(0,Math.min(100,this.stress+simulationDt*((needPenalty?needPenalty*.18:0)+(brokenDeskLike(this.object)?0.07:0)+crowd*fatigueMult-comfort-.025-(this.coffeeBoost>0?.06:0))));
+   this.stress=Math.max(0,Math.min(100,this.stress+simulationDt*((needPenalty?needPenalty*.18:0)+((this.scope?.broken??brokenDeskLike)(this.object)?0.07:0)+crowd*fatigueMult-comfort-.025-(this.coffeeBoost>0?.06:0))));
    this.mood=Math.max(0,Math.min(100,this.mood+simulationDt*(needPenalty?-needPenalty*.12:(this.stress>65?-.035:.025+comfort)+(this.coffeeBoost>0?.06:0))));
   }
   // A blocked animation can stop before ordinary route recovery sees a waypoint.
@@ -5218,7 +5221,7 @@ class OfficeCharacterController{
    else this.startReturn();
    return;
   }
-  const brokenDesk=this.deskGroup.userData.object?.type==="desk"&&typeof sysadminIsBroken==="function"&&sysadminIsBroken(this.deskGroup.userData.object);
+  const brokenDesk=this.deskGroup.userData.object?.type==="desk"&&!this.scope&&typeof sysadminIsBroken==="function"&&sysadminIsBroken(this.deskGroup.userData.object);
   if(brokenDesk&&!this._appliance&&!this._restSpot&&!["returning","needReturning","loungeReturning","loungeExiting"].includes(this.phase)){
    // A broken PC prevents work, not basic human needs. Keep real travel and
    // queues alive while repair is pending; return to idle_broken afterward.
@@ -5238,7 +5241,7 @@ class OfficeCharacterController{
    return;
   }
   this.character.userData.update(time);
-  if(this.phase==="working"){const workerFatigue=1;this.energy=Math.max(0,this.energy-dt*(this.coffeeBoost>0?.025:.075)*workerFatigue);if(this.energy<=8){this.phase="resting";markOffice(this.object,"Zzz","sleep");this.timer=0;this.character.userData.state="sleep";this.object.employeeSim={...(this.object.employeeSim||{}),energy:this.energy};this.character.userData.update(time);return;}}
+  if(this.phase==="working"){const workerFatigue=1;this.energy=Math.max(0,this.energy-dt*(this.coffeeBoost>0?.025:.075)*workerFatigue);if(this.energy<=8){this.phase="resting";(this.scope?.mark??markOffice)(this.object,"Zzz","sleep");this.timer=0;this.character.userData.state="sleep";this.object.employeeSim={...(this.object.employeeSim||{}),energy:this.energy};this.character.userData.update(time);return;}}
   else if(this.phase==="resting"){this.energy=Math.min(100,this.energy+dt*.32);if(this.energy>=68){this.phase="working";this.timer=35+Math.random()*30;this.character.userData.state="sit";}else{if(simulationDt>0)this.object.employeeSim={energy:this.energy,hunger:this.hunger,thirst:this.thirst,mood:this.mood,stress:this.stress,social:this.social,relations:this.relations,socialCooldown:this.socialCooldown,conflictCooldown:this.conflictCooldown,needStep:this.needStep,needsTimer:this.needsTimer};this.character.userData.state="sleep";this.character.userData.update(time);return;}}
   if(simulationDt>0&&!this.stationHome)this.object.employeeSim={energy:this.energy,hunger:this.hunger,thirst:this.thirst,mood:this.mood,stress:this.stress,social:this.social,relations:this.relations,socialCooldown:this.socialCooldown,conflictCooldown:this.conflictCooldown,needStep:this.needStep,needsTimer:this.needsTimer};
   this.timer-=dt;
@@ -5258,7 +5261,7 @@ class OfficeCharacterController{
     this.socialCooldown=28+Math.random()*35;
     if(this.timer>15&&this.energy>25&&Math.random()<.38&&this.socialStart())return;
    }
-   if(simulationDt>0&&this.stress>70&&this.conflictCooldown<=0&&Math.random()<simulationDt*.012){const conflictCandidates=nearby.filter(o=>o.type==="desk"&&Number(this.relations[String(o.id||employeeKey(o))]||0)<12);if(conflictCandidates.length){const rival=conflictCandidates[Math.floor(Math.random()*conflictCandidates.length)],rkey=String(rival.id||employeeKey(rival)),rctrl=threeOfficeControllers.get(rival);this.conflictCooldown=150+Math.random()*90;this.stress=Math.max(0,this.stress-12);this.mood=Math.max(0,this.mood-10);this.relations[rkey]=Math.max(-50,(Number(this.relations[rkey])||0)-8);if(rctrl){rctrl.relations[String(this.object.id||employeeKey(this.object))]=Math.max(-50,(Number(rctrl.relations[String(this.object.id||employeeKey(this.object))])||0)-8);rctrl.stress=Math.min(100,rctrl.stress+12);rctrl.mood=Math.max(0,rctrl.mood-10);rctrl.conflictCooldown=Math.max(rctrl.conflictCooldown,120);rctrl.object.employeeSim={...rctrl.object.employeeSim,stress:rctrl.stress,mood:rctrl.mood,relations:rctrl.relations,conflictCooldown:rctrl.conflictCooldown};}this.object.employeeSim={energy:this.energy,hunger:this.hunger,thirst:this.thirst,mood:this.mood,stress:this.stress,social:this.social,relations:this.relations,socialCooldown:this.socialCooldown,conflictCooldown:this.conflictCooldown,needStep:this.needStep,needsTimer:this.needsTimer};markOffice(this.object,"!","alert");markOffice(rival,"!","alert");}}
+   if(simulationDt>0&&this.stress>70&&this.conflictCooldown<=0&&Math.random()<simulationDt*.012){const conflictCandidates=nearby.filter(o=>o.type==="desk"&&Number(this.relations[String(o.id||employeeKey(o))]||0)<12);if(conflictCandidates.length){const rival=conflictCandidates[Math.floor(Math.random()*conflictCandidates.length)],rkey=String(rival.id||employeeKey(rival)),rctrl=(this.scope?.controllers??threeOfficeControllers).get(rival);this.conflictCooldown=150+Math.random()*90;this.stress=Math.max(0,this.stress-12);this.mood=Math.max(0,this.mood-10);this.relations[rkey]=Math.max(-50,(Number(this.relations[rkey])||0)-8);if(rctrl){rctrl.relations[String(this.object.id||employeeKey(this.object))]=Math.max(-50,(Number(rctrl.relations[String(this.object.id||employeeKey(this.object))])||0)-8);rctrl.stress=Math.min(100,rctrl.stress+12);rctrl.mood=Math.max(0,rctrl.mood-10);rctrl.conflictCooldown=Math.max(rctrl.conflictCooldown,120);rctrl.object.employeeSim={...rctrl.object.employeeSim,stress:rctrl.stress,mood:rctrl.mood,relations:rctrl.relations,conflictCooldown:rctrl.conflictCooldown};}this.object.employeeSim={energy:this.energy,hunger:this.hunger,thirst:this.thirst,mood:this.mood,stress:this.stress,social:this.social,relations:this.relations,socialCooldown:this.socialCooldown,conflictCooldown:this.conflictCooldown,needStep:this.needStep,needsTimer:this.needsTimer};(this.scope?.mark??markOffice)(this.object,"!","alert");(this.scope?.mark??markOffice)(rival,"!","alert");}}
 
   }
   if(this._appliance){this._advanceAppliance(dt,simulationDt);return;}
@@ -5278,17 +5281,17 @@ class OfficeCharacterController{
   this._directorWakeCheck=(this._directorWakeCheck??1.4)-dt;
   if(this._directorWakeCheck>0)return false;
   this._directorWakeCheck=1.6;
-  if(state.viewing||this.character.parent!==this.deskGroup)return false;
+  if((this.scope?.viewing??state.viewing)||this.character.parent!==this.deskGroup)return false;
   const sleepers=[],claims=new Set();
-  for(const other of officeDirectorWakeWorkers()){
+  for(const other of (this.scope?.wakeWorkers??officeDirectorWakeWorkers)()){
    if(other._directorWakeTarget)claims.add(other._directorWakeTarget);
    if(other===this||other.object?.type==="ceo"||!officeDirectorSleeping(other))continue;
    sleepers.push(other);
   }
   if(!sleepers.length)return false;
-  const from=this._deskApproachWorld(),rt=getOfficeNavRuntime();
+  const from=this._deskApproachWorld(),rt=(this.scope?.nav??getOfficeNavRuntime());
   if(!from||!rt)return false;
-  const layout=currentLayout();
+  const layout=(this.scope?.layout??currentLayout());
   const candidatesByDistance=sleepers.flatMap(other=>{
    if(claims.has(other)||!layout.includes(other.object))return [];
    const seat=officeActorWorldPos(other.character);
@@ -5327,11 +5330,11 @@ class OfficeCharacterController{
   }
   const sleeper=this._directorWakeTarget;
   this._directorWakeLeft=(this._directorWakeLeft||0)-dt;
-  if(this._directorWakeLeft<=0||!officeDirectorSleeping(sleeper)||!currentLayout().includes(sleeper.object)){
+  if(this._directorWakeLeft<=0||!officeDirectorSleeping(sleeper)||!(this.scope?.layout??currentLayout()).includes(sleeper.object)){
    this.startDirectorWakeReturn();return;
   }
   if(!this.move(this.target,dt))return;
-  const p=officeActorWorldPos(this.character),q=officeActorWorldPos(sleeper.character),rt=getOfficeNavRuntime();
+  const p=officeActorWorldPos(this.character),q=officeActorWorldPos(sleeper.character),rt=(this.scope?.nav??getOfficeNavRuntime());
   if(p&&q&&rt&&Math.hypot(p.x-q.x,p.z-q.z)<=.80&&rt.nav.isSegmentClearWorld(p.x,p.z,q.x,q.z,{ignoreObjects:[sleeper.object],furniturePad:.025,wallPad:.035})){
    officeFaceAcceptedStep(this.character,q.x,q.z);
    sleeper.wakeFromDirector();
@@ -5345,20 +5348,20 @@ class OfficeCharacterController{
   this.character.userData.state="sit";
   this.character.userData.update?.(performance.now()/1000);
   this.object.employeeSim={...(this.object.employeeSim||{}),energy:this.energy};
-  markOffice(this.object,"!","friend");
+  (this.scope?.mark??markOffice)(this.object,"!","friend");
   return true;
  }
  walkNow(){this.character.userData.state="walk";this.character.userData.update(performance.now()/1000);}
  socialStart(station=false){
-  if((!activeFloorId&&!station)||state.viewing||this.object.type!=="desk")return false;
-  const rt=getOfficeNavRuntime();if(!rt)return false;
-  const peers=Array.from(threeOfficeControllers.values());
+  if((!(this.scope?.floor??activeFloorId)&&!station)||(this.scope?.viewing??state.viewing)||this.object.type!=="desk")return false;
+  const rt=(this.scope?.nav??getOfficeNavRuntime());if(!rt)return false;
+  const peers=Array.from((this.scope?.controllers??threeOfficeControllers).values());
   if(peers.some(c=>c.socialPartner===this.object))return false;
-  const layout=currentLayout();
+  const layout=(this.scope?.layout??currentLayout());
   const options=layout.filter(o=>{
    if(o===this.object||peers.some(c=>c.socialPartner===o))return false;
    if(station)return !!OfficeModels.tasks[o.type];
-   if(o.type==="desk")return threeOfficeControllers.get(o)?.phase==="working"&&!brokenDeskLike(o)&&Math.abs(o.x-this.object.x)+Math.abs(o.y-this.object.y)<=4;
+   if(o.type==="desk")return (this.scope?.controllers??threeOfficeControllers).get(o)?.phase==="working"&&!(this.scope?.broken??brokenDeskLike)(o)&&Math.abs(o.x-this.object.x)+Math.abs(o.y-this.object.y)<=4;
    return ["meeting","plant_palm","bookshelf"].includes(o.type);
   });
   const startWorld=this._deskApproachWorld()||this.character.getWorldPosition(new THREE.Vector3());
@@ -5388,7 +5391,7 @@ class OfficeCharacterController{
    OfficeRest.freeSeat(claim);this._restSpot=null;
    this._showGame(claim.game);
   }
-  getOfficeNavRuntime()?.smart?.releaseActor(this._navActorId);
+  (this.scope?.nav??getOfficeNavRuntime())?.smart?.releaseActor(this._navActorId);
   this._navTarget=this._navPoints=this._pathSearch=this._navGoalObject=null;
   this._navAnchorObject=this._navAnchor=this._navAnchorLocal=this._navFixedApproach=null;
   this._navGoalKind=this.visitCell=this.socialPartner=null;
@@ -5410,30 +5413,30 @@ class OfficeCharacterController{
    if(this.move(seat,dt)){this.forceDock();this.timer=90+Math.random()*70;this.socialCooldown=45+Math.random()*70;}
    return;
   }
-  if(!currentLayout().includes(partner)){this.startSocialReturn();return;}
-  const other=threeOfficeControllers.get(partner);
+  if(!(this.scope?.layout??currentLayout()).includes(partner)){this.startSocialReturn();return;}
+  const other=(this.scope?.controllers??threeOfficeControllers).get(partner);
   if(partner.type==="desk"&&other?.phase!=="working"){this.startSocialReturn();return;}
   if(this.phase==="socialTo"){
    if(!this.move(this.target,dt))return;
-   const b=objectPlacementBounds(partner),offset=activeFloorWorldOffset();
+   const b=(this.scope?.bounds??objectPlacementBounds)(partner),offset=(this.scope?.offset??activeFloorWorldOffset());
    this.character.lookAt(b.x+b.w/2+offset,0,b.y+b.h/2+offset);
    if(OfficeModels.tasks[partner.type]){
     this.character.userData.visit=partner.type;this.character.userData.state="work";
     this.phase="socialChat";this.timer=3.5;
-    markOffice(partner,OfficeModels.tasks[partner.type][0]);
+    (this.scope?.mark??markOffice)(partner,OfficeModels.tasks[partner.type][0]);
     return;
    }
    this.character.userData.state=other?"talk":partner.type==="meeting"?"listen":"idle";
    this.phase="socialChat";this.timer=5+Math.random()*5;
-   markOffice(this.object,other?"•••":partner.type==="meeting"?"◎":"☘");
-   if(other)markOffice(partner,"•••");
+   (this.scope?.mark??markOffice)(this.object,other?"•••":partner.type==="meeting"?"◎":"☘");
+   if(other)(this.scope?.mark??markOffice)(partner,"•••");
    return;
   }
   if(this.timer>0)return;
-  if(OfficeModels.tasks[partner.type]&&!state.viewing&&!document.hidden&&floorPageActive){
-   const b=objectPlacementBounds(partner),reward=companyRecordReceipt(OfficeModels.bonus(partner.type));this.character.userData.react(true);
+  if((!this.scope||this.scope.rewardsEnabled===true)&&OfficeModels.tasks[partner.type]&&!(this.scope?.viewing??state.viewing)&&!document.hidden&&floorPageActive){
+   const b=(this.scope?.bounds??objectPlacementBounds)(partner),reward=companyRecordReceipt(OfficeModels.bonus(partner.type));this.character.userData.react(true);
    if(!officeSettings?.reduceMotion)spawnFloatingReward(b.x+b.w/2,b.y+b.h/2,"+$"+reward);
-   if(officeSettings?.reduceMotion)markOffice(partner,"+$"+reward,"friend");
+   if(officeSettings?.reduceMotion)(this.scope?.mark??markOffice)(partner,"+$"+reward,"friend");
    save();
   }else if(other){
    this.social=Math.min(100,this.social+12);this.mood=Math.min(100,this.mood+3);this.stress=Math.max(0,this.stress-8);
@@ -5445,7 +5448,7 @@ class OfficeCharacterController{
    for(const c of [this,other]){
     Object.assign(c.object.employeeSim??={}, {relations:c.relations,social:c.social,mood:c.mood,stress:c.stress});
     const score=c===this?this.relations[key]:other.relations[myKey];
-    markOffice(c.object,OfficePlanning.relationMark(score,sympathy),score<0?"alert":"friend");
+    (this.scope?.mark??markOffice)(c.object,OfficePlanning.relationMark(score,sympathy),score<0?"alert":"friend");
    }
   }
   this.startSocialReturn();
@@ -5458,16 +5461,16 @@ class OfficeCharacterController{
  startReturn(){if(this._restSpot){this._returnFromLounge();return;}this._beginChairReturn();this.phase="returning";}
  move(t,dt){
   const safeDt=Math.max(.001,Math.min(.06,Number(dt)||.016));
-  const pos=this.character.position,floorOffset=activeFloorWorldOffset();
-  const rt=getOfficeNavRuntime();
-  const allActors=officeCollectActiveNavActors(this);
+  const pos=this.character.position,floorOffset=(this.scope?.offset??activeFloorWorldOffset());
+  const rt=(this.scope?.nav??getOfficeNavRuntime());
+  const allActors=(this.scope?.actors??officeCollectActiveNavActors)(this);
   this._softAgentPassTimer=Math.max(0,(this._softAgentPassTimer||0)-safeDt);
   this._navRetryCooldown=Math.max(0,(this._navRetryCooldown||0)-safeDt);
 
   if(this._navFixedApproach){
    t.set(this._navFixedApproach.x,0,this._navFixedApproach.z);
   }else if(this._navAnchorObject){
-   if(!this._navAnchor||!this._navAnchor.parent)this._navAnchor=threeFurnitureGroup?.children.find(g=>g.userData.object===this._navAnchorObject)||null;
+   if(!this._navAnchor||!this._navAnchor.parent)this._navAnchor=(this.scope?.furniture??threeFurnitureGroup)?.children.find(g=>g.userData.object===this._navAnchorObject)||null;
    if(this._navAnchor?.parent&&!this._navGoalKind?.startsWith("manager")){
     this._navAnchor.updateMatrixWorld(true);
     const live=this._navAnchor.localToWorld((this._navAnchorLocal||new THREE.Vector3()).clone());
@@ -5649,7 +5652,7 @@ class OfficeCharacterController{
   this.persistStationState();
   this.resetRoute();
   this.releaseCoffee();
-  getOfficeNavRuntime()?.smart?.releaseActor(this._navActorId);
+  (this.scope?.nav??getOfficeNavRuntime())?.smart?.releaseActor(this._navActorId);
   if(this.character&&this.character.parent!==this.deskGroup){this.character.removeFromParent();disposeThreeTree(this.character);}
   this.character=null;
  }
@@ -6420,6 +6423,9 @@ function updateAutomaticPartitionDoors(nowMs){
   const ch=g.userData?.character;if(ch){if(g.userData.object?.type==="sysadmin")ch.userData.isAdmin=true;else ch.userData.isWorker=true;addActor(ch);}
   if(isDoorWallType(g.userData.object?.type))doors.push(g);
  });
+ animateOfficeDoors(nowMs,doors,actors,positions);
+}
+function animateOfficeDoors(nowMs,doors,actors,positions=new Map()){
  // All door checks observe the same actor transforms in this synchronous
  // tick. Resolve roots lazily once, without updating every limb for every
  // door. Final scene/world animation update still runs before drawing.
@@ -6427,7 +6433,7 @@ function updateAutomaticPartitionDoors(nowMs){
  const doorWorldPos=new THREE.Vector3();
  for(const doorObj of doors){
   const doorPivot=doorObj.userData.doorPivot||doorObj.userData.autoDoorPivot||doorObj.userData.hingePivot;
-  if(!doorPivot||!doorPivot.userData.isAnimatedDoor)continue;
+  if(!doorObj.userData.updateDoor&&!doorPivot?.userData.isAnimatedDoor)continue;
   doorObj.getWorldPosition(doorWorldPos);
   let near=false;
   for(const actor of actors){
@@ -6438,6 +6444,7 @@ function updateAutomaticPartitionDoors(nowMs){
   const target=near?Math.PI*.48:0;
   const current=Number(doorObj.userData.autoDoorAngle)||0;
   const dt=Math.min(.05,Math.max(.001,(nowMs-(doorObj.userData.autoDoorLast||nowMs-16))/1000));
+  if(doorObj.userData.updateDoor){doorObj.userData.autoDoorLast=nowMs;doorObj.userData.updateDoor(near,dt);continue;}
   const alpha=1-Math.exp(-(near?10:7)*dt);
   const next=THREE.MathUtils.lerp(current,target,alpha);
   doorObj.userData.autoDoorAngle=next;doorObj.userData.autoDoorLast=nowMs;
@@ -7864,15 +7871,21 @@ function empireProbeEligible(){return empireEligible()||atlasCanOffer();}
 async function empireRequest(body){const abort=new AbortController(),timeout=setTimeout(()=>abort.abort(),12000);try{const r=await fetch(empireEndpoint,{method:'POST',signal:abort.signal,headers:{'Content-Type':'application/json','apikey':SUPABASE_KEY,'Authorization':'Bearer '+SUPABASE_KEY},body:JSON.stringify({initData:tg.initData,protocol:'empire-v1',...body})});const j=await r.json();if(r.status>=500||r.status===429||(!r.ok&&j?.ok!==false))throw Error('Empire transport');return j;}finally{clearTimeout(timeout)}}
 function empireScript(file){
  if(officeEmpireScripts.has(file))return officeEmpireScripts.get(file);
- const task=new Promise((resolve,reject)=>{const s=document.createElement('script');s.async=false;s.src='./empire/'+file+'?v=empire6'+(file==='city-camera.js'?'-cold1':'');s.onload=resolve;s.onerror=()=>{s.remove();reject(Error('Empire script unavailable: '+file))};document.head.append(s)});
+ const task=new Promise((resolve,reject)=>{const s=document.createElement('script');s.async=false;s.src='./empire/'+file+'?v=empire10'+(file==='city-camera.js'?'-cold1':'');s.onload=resolve;s.onerror=()=>{s.remove();reject(Error('Empire script unavailable: '+file))};document.head.append(s)});
  officeEmpireScripts.set(file,task);task.catch(()=>officeEmpireScripts.delete(file));return task;
 }
 function empireLoadVisuals(){
  if(officeEmpireVisualsReady)return Promise.resolve();
  if(officeEmpireAssets)return officeEmpireAssets;
  // Fetch in parallel; dynamically inserted classic scripts with async=false execute in insertion order.
- if(!officeEmpireCss){officeEmpireCss=new Promise((resolve,reject)=>{const css=document.createElement('link');css.rel='stylesheet';css.href='./empire/ui.css?v=empire6-door1';css.onload=resolve;css.onerror=()=>{css.remove();reject(Error('Empire styles unavailable'))};document.head.append(css)});officeEmpireCss.catch(()=>{officeEmpireCss=null});}
- const ordered=['private-en.js','private-data.js','private-work.js','private-economy-v24.js','private-missions-v9.js','private-models-v9.js','private-amenities-v9.js','private-campus-v9.js','private-art.js','catalog.js','city-environment.js','city-camera.js','worker-life.js','scene.js','ui.js'];
+ if(!officeEmpireCss){
+  officeEmpireCss=Promise.all(['ui.css','private-guide.css','private-hud.css'].map(file=>new Promise((resolve,reject)=>{
+   const css=document.createElement('link');css.rel='stylesheet';css.href='./empire/'+file+'?v=empire10';
+   css.onload=resolve;css.onerror=()=>{css.remove();reject(Error('Empire styles unavailable'))};document.head.append(css)
+  })));
+  officeEmpireCss.catch(()=>{officeEmpireCss=null});
+ }
+ const ordered=['private-en.js','private-data.js','private-work.js','private-economy-v24.js','private-missions-v9.js','private-models-v9.js','private-amenities-v9.js','private-campus-v9.js','private-art.js','catalog.js','city-environment.js','city-camera.js','worker-life.js','scene.js','private-guide.js','private-guide-ui.js','private-task-ui.js','native-shell.js','ui.js'];
  officeEmpireAssets=Promise.all([officeEmpireCss,...ordered.map(empireScript)]).then(()=>{officeEmpireVisualsReady=!!(window.OfficeEmpireCityEnvironment&&window.OfficeEmpireCityCamera&&window.OfficeEmpireUI);if(!officeEmpireVisualsReady)throw Error('Empire visuals incomplete');empireRefreshCity()}).catch(e=>{officeEmpireAssets=null;throw e});
  return officeEmpireAssets;
 }
@@ -7890,21 +7903,32 @@ function empireMakeBridge(){let flushedEarned=0;return OfficeEmpireBridge.create
 let empireCityPath=2,empireCityBusy=false;
 const empireCityReady=()=>officeEmpireBridge?.enabled&&officeEmpireVisualsReady&&empireEligible();
 function empireCityControls(){const ready=empireCityReady()&&towerOverviewActive&&!officeEmpireView&&!cityPropertyFocused&&towerOverviewGroup?.userData.empirePlots?.length;let box=document.getElementById('officeEmpireCityControls');if(!box){if(!ready)return;box=document.createElement('div');box.id='officeEmpireCityControls';box.innerHTML='<button data-prev aria-label="Previous">‹</button><button data-next aria-label="Next">›</button><button data-door aria-label="Enter" hidden>↓</button><section data-card></section>';document.body.append(box);box.querySelector('[data-prev]').onclick=()=>empireCitySelect(empireCityPath===1?0:2);box.querySelector('[data-next]').onclick=()=>empireCitySelect(empireCityPath===2?0:1);box.querySelector('[data-door]').onclick=()=>empireCityAction(empireCityPath);}
- box.hidden=!ready;document.body.classList.toggle('office-empire-city-focus',!!ready&&empireCityPath!==2);if(!ready)return;box.querySelector('[data-prev]').hidden=empireCityPath===2;box.querySelector('[data-next]').hidden=empireCityPath===1;const card=box.querySelector('[data-card]'),door=box.querySelector('[data-door]');const path=empireCityPath;if(path===2){card.hidden=door.hidden=true;return}const a=officeEmpireBridge.current,g=a.gate[path===0?'cia':'hacker'],lang=window.OfficeI18n?.getLanguage?.()||'en',labels=OfficeEmpireUI.cityText(lang,path);const heading=$('towerOverviewHeading');if(heading)heading.textContent=labels.title;const built=g.owned?(a.branches.accounts[path].rooms?.buildingFloors?.length||1):0;const status=$('towerOverviewStatus');if(status)status.textContent=built+'/5';const count=document.querySelector('#towerOverviewUI .city-count');if(count){const strong=count.querySelector('strong'),icon=strong.querySelector('svg')?.cloneNode(true),small=document.createElement('small');small.textContent='/5';strong.replaceChildren(...(icon?[icon]:[]),document.createTextNode(String(built)),small);count.querySelector('div').innerHTML='<i class="built"></i>'.repeat(built)+'<i></i>'.repeat(5-built);count.setAttribute('aria-label',built+'/5')}door.setAttribute('aria-label',labels.enter);door.disabled=empireCityBusy;card.hidden=g.owned;if(g.owned){empireProjectDoor();return}door.hidden=true;const cardKey=[path,lang,g.owned,g.ready,g.complete,g.cost,empireCityBusy].join('|');if(card.dataset.key===cardKey)return;card.dataset.key=cardKey;card.replaceChildren();const name=document.createElement('strong');name.textContent=labels.title;card.append(name);const b=document.createElement('button');b.type='button';b.disabled=empireCityBusy||!g.ready;b.textContent=labels.unlock+' · $'+Number(g.cost).toLocaleString(lang);card.append(b);if(!g.complete){const req=document.createElement('small');req.textContent=labels.requirements;card.append(req)}b.onclick=()=>empireCityAction(path);
+ box.hidden=!ready;document.body.classList.toggle('office-empire-city-focus',!!ready&&empireCityPath!==2);if(!ready)return;box.querySelector('[data-prev]').hidden=empireCityPath===2;box.querySelector('[data-next]').hidden=empireCityPath===1;const card=box.querySelector('[data-card]'),door=box.querySelector('[data-door]');const path=empireCityPath;if(path===2){card.hidden=door.hidden=true;return}const a=officeEmpireBridge.current,g=a.gate[path===0?'cia':'hacker'],lang=window.OfficeI18n?.getLanguage?.()||'en',labels=OfficeEmpireUI.cityText(lang,path);const heading=$('towerOverviewHeading');if(heading)heading.textContent=labels.title;const built=g.owned?(a.branches.accounts[path].rooms?.buildingFloors?.length||1):0;const status=$('towerOverviewStatus');if(status)status.textContent=built+'/5';const count=document.querySelector('#towerOverviewUI .city-count');if(count){const strong=count.querySelector('strong'),icon=strong.querySelector('svg')?.cloneNode(true),small=document.createElement('small');small.textContent='/5';strong.replaceChildren(...(icon?[icon]:[]),document.createTextNode(String(built)),small);count.querySelector('div').innerHTML='<i class="built"></i>'.repeat(built)+'<i></i>'.repeat(5-built);count.setAttribute('aria-label',built+'/5')}door.setAttribute('aria-label',labels.enter);door.disabled=empireCityBusy;card.hidden=g.owned;if(g.owned){empireProjectDoor();return}door.hidden=true;const cardKey=[path,lang,JSON.stringify(g),a.balance>=g.cost,empireCityBusy].join('|');if(card.dataset.key===cardKey)return;card.dataset.key=cardKey;card.replaceChildren();const name=document.createElement('strong');name.textContent=labels.title;card.append(name);const b=document.createElement('button');b.type='button';b.disabled=empireCityBusy||!g.ready;b.textContent=labels.unlock+' · $'+Number(g.cost).toLocaleString(lang);card.append(b);const req=document.createElement('div');req.className='empire-gate-list';for(const r of OfficeEmpireUI.cityRequirements(lang,path,g,a.balance)){const e=document.createElement('small');e.classList.toggle('met',r.met);e.textContent=(r.met?'✓ ':'○ ')+r.text;req.append(e)}card.insertBefore(req,b);b.onclick=()=>empireCityAction(path);
 }
-function empireProjectDoor(){const door=document.querySelector('#officeEmpireCityControls [data-door]');if(!door)return;const path=empireCityPath,plot=towerOverviewGroup?.userData.empirePlots?.find(p=>p.path===path);if(!towerOverviewActive||officeEmpireView||cityPropertyFocused||path===2||!officeEmpireBridge?.current?.branches.unlocked.includes(path)){door.hidden=true;return}
- // Always offer the selected owned tower's first-floor entrance. A camera
- // target outside the safe area, behind city panels, or without a projection
- // uses the same fixed entrance control; projection never hides the control.
- const bar=document.querySelector('#towerOverviewUI .city-bar')?.getBoundingClientRect(),dock=document.querySelector('#towerOverviewUI .city-dock')?.getBoundingClientRect(),footer=document.querySelector('#towerOverviewFooter')?.getBoundingClientRect(),safeTop=Math.max(95,(bar?.bottom||0)+8),safeBottom=Math.min(window.innerHeight-110,dock?.height?dock.top-8:Infinity,footer?.height?footer.top-8:Infinity);
- let x=window.innerWidth/2,y=safeBottom-26,visible=false;
- if(plot?.doorPoint&&threeCamera){const p=plot.doorPoint(new THREE.Vector3()).project(threeCamera),r=threeCanvas.getBoundingClientRect();x=r.left+(p.x+1)*r.width/2;y=r.top+(1-p.y)*r.height/2;visible=Number.isFinite(x)&&Number.isFinite(y)&&p.z>=-1&&p.z<=1&&x>30&&x<window.innerWidth-30&&y-38>=safeTop&&y+10<safeBottom;}
- door.hidden=false;door.style.visibility='visible';const fallback=String(!visible),label=visible?'↓':(door.getAttribute('aria-label')||'Enter')+' ↓';if(door.dataset.fallback!==fallback||door.textContent!==label){door.dataset.fallback=fallback;door.textContent=label}door.style.left=visible?x+'px':'50%';door.style.top=visible?(y-38)+'px':Math.max(safeTop,safeBottom-46)+'px';door.style.bottom='auto';
+function empireProjectDoor(){
+ const door=document.querySelector('#officeEmpireCityControls [data-door]');if(!door)return;
+ if(!towerOverviewActive||officeEmpireView||cityPropertyFocused||empireCityPath===2||!officeEmpireBridge?.current?.branches.unlocked.includes(empireCityPath)){door.hidden=true;return}
+ // One stationary tap target throughout the flight, at rest, and while zooming.
+ // Its position deliberately does not depend on a 3D point or camera validity.
+ const vp=window.visualViewport,web=window.Telegram?.WebApp;
+ const top=vp?.offsetTop||0,height=Math.min(window.innerHeight,vp?.height||Infinity,web?.viewportHeight||Infinity);
+ const safe=Math.max(0,web?.safeAreaInset?.bottom||0,web?.contentSafeAreaInset?.bottom||0);
+ const dock=document.querySelector('#towerOverviewUI .city-dock')?.getBoundingClientRect(),footer=document.querySelector('#towerOverviewFooter')?.getBoundingClientRect();
+ const end=Math.min(top+height-safe-110,dock?.height?dock.top-8:Infinity,footer?.height?footer.top-8:Infinity);
+ const y=Math.max(top+98,end-46)+'px',label=(door.getAttribute('aria-label')||'Enter')+' ↓';
+ if(door.textContent!==label)door.textContent=label;
+ if(door.style.top!==y)door.style.top=y;
+ if(door.hidden)door.hidden=false;
 }
 async function empireCityAction(path,floor=1){if(empireCityBusy||!empireCityReady()||!towerOverviewActive||cityPropertyFocused||path!==empireCityPath||path===2)return;const g=officeEmpireBridge.current.gate[path===0?'cia':'hacker'];empireCityBusy=true;empireCityControls();try{if(g.owned){if(!officeEmpireBridge.current.branches.accounts[path].rooms?.buildingFloors?.some(f=>f.id===floor&&f.built!==false))return;const r=await officeEmpireBridge.command({kind:'enter',path,floor});if(r.ok)empireOpenRoom(path);else toast(r.reason||'Unavailable');}else{const r=await officeEmpireBridge.command({kind:'buy-tower',path});if(r.ok)empireRebuildCity();else toast(r.reason||'Unavailable')}}finally{empireCityBusy=false;empireCityControls()}}
+window.visualViewport?.addEventListener('resize',empireProjectDoor);
+window.visualViewport?.addEventListener('scroll',empireProjectDoor);
+window.Telegram?.WebApp?.onEvent?.('viewportChanged',empireProjectDoor);
+window.Telegram?.WebApp?.onEvent?.('safeAreaChanged',empireProjectDoor);
+window.Telegram?.WebApp?.onEvent?.('contentSafeAreaChanged',empireProjectDoor);
 function empireCitySelect(path){if(!empireCityReady()||!towerOverviewActive||empireCityBusy||![0,1,2].includes(path))return;if(!cityOrbit?.select('tower:'+path))return;requestThreeRender();if(path===2)updateTowerOverviewUI();empireCityControls();}
 function empireRebuildCity(preserveCamera=false){if(!towerOverviewActive||!empireCityReady())return;const p=empireCityPath,saved=preserveCamera?cityOrbit?.snapshot?.():null;if(towerOverviewGroup){threeScene.remove(towerOverviewGroup);disposeThreeTree(towerOverviewGroup);towerOverviewGroup=null}towerOverviewFloorHits=[];towerBuildOverview(false,towerOverviewMode,true);startCityOrbit(saved);empireCityPath=p;if(!saved)cityOrbit?.select('tower:'+p);threeCameraCacheKey='';updateThreeCamera();requestThreeRender();empireCityControls();}
-function empireOpenRoom(path){if(officeEmpireView)return;try{stopThreeRenderLoop();officeEmpireView=OfficeEmpireUI.open(officeEmpireBridge,{initialPath:path,initialMode:'room',lang:()=>globalThis.OfficeI18n?.getLanguage?.()||'en',balance:()=>state.balance,totalRate:()=>ownerCombinedRate(incomeWithOfficeBoost(companyFinancialsFor().netIncomePerSecond)),translate:s=>globalThis.OfficeI18n?.text(s)||s,createCharacter:createOfficeCharacter,dispose:disposeThreeTree,onClose:()=>{officeEmpireView=null;empireRebuildCity();startThreeRenderLoop();requestThreeRender();}})}catch(e){startThreeRenderLoop();toast('3D unavailable');console.warn('Empire scene',e)}empireCityControls();}
+function empireOpenRoom(path){if(officeEmpireView)return;try{stopThreeRenderLoop();officeEmpireView=OfficeEmpireUI.open(officeEmpireBridge,{initialPath:path,initialMode:'room',accountId:()=>String(tgUser?.id||''),lang:()=>globalThis.OfficeI18n?.getLanguage?.()||'en',balance:()=>state.balance,totalRate:()=>ownerCombinedRate(incomeWithOfficeBoost(companyFinancialsFor().netIncomePerSecond)),translate:s=>globalThis.OfficeI18n?.text(s)||s,createCharacter:createOfficeCharacter,tools:{officeGrowthRows,developmentIcons:DEVELOPMENT_NODES.map(n=>n.icon),activeFloorSynergySummary,OfficeHUD,officeOpenStaffSheet,escapeHtml,officeDragCell,officeNearestBuildCell,OfficeCharacterController,animateOfficeDoors,officeCollectActiveNavActors,officeSnapCell,prepareOfficeGhost,tintOfficeGhost,drawOfficeCells,walls:DECOR_WALL_TYPES},openGlobal:id=>{go("floor");$(id)?.click()},quick:i=>{go("floor");$("officeQuickActions").children[i]?.click()},dispose:disposeThreeTree,navigate:dest=>{if(dest==='battle')openTowerBattleMode();else go(dest)},clickDeal:(button,root)=>{if(dealAvailable(true)&&!officeEmpireBridge.busy)performOfficeDealTap(true,button,root)},dealInfo:()=>{const d=deals.normalize(state.clicker),q=dealQuote(d);return {amount:d.energy>=1?'+'+dealMoney(q.normal):globalThis.OfficeI18n?.text('Заряд…')||'…',energy:d.energy/d.capacity}},dealUpgrade:()=>{go('floor');$("dealUp").click()},onClose:()=>{officeEmpireView=null;empireRebuildCity();startThreeRenderLoop();requestThreeRender();}})}catch(e){startThreeRenderLoop();toast('3D unavailable');console.warn('Empire scene',e)}empireCityControls();}
 async function empireProbe(){if(officeEmpireStatusTask)return officeEmpireStatusTask;if(!empireProbeEligible()||Date.now()-officeEmpireStatusAt<60000||officeEmpireBridge?.enabled)return;officeEmpireStatusAt=Date.now();officeEmpireStatusTask=(async()=>{try{if(!window.OfficeEmpireBridge)await empireScript('bridge.js');officeEmpireBridge??=empireMakeBridge();await officeEmpireBridge.status();globalThis.__officeEmpireReleaseEnabled=officeEmpireBridge.enabled||officeEmpireBridge.needsEnrollment;if(officeEmpireBridge.enabled){empireWarmVisuals();const a=officeEmpireBridge.current;globalThis.__officeEmpireDisplay={rate:a.netRate,prestige:a.branchPrestige};updateUI()} }catch(e){console.warn('Empire status unavailable',e)}finally{officeEmpireStatusTask=null;empireRefreshCity()}})();return officeEmpireStatusTask}
 function empireRefreshCity(){let enrollment=document.getElementById('officeEmpireEnrollment');if(!towerOverviewActive||!empireProbeEligible()){if(enrollment)enrollment.hidden=true;empireCityControls();return}if(officeEmpireBridge?.needsEnrollment&&atlasCanOffer()){if(!enrollment){enrollment=document.createElement('button');enrollment.id='officeEmpireEnrollment';enrollment.type='button';enrollment.textContent='›';enrollment.style.cssText='position:fixed;right:9px;top:45%;background:none;border:0;color:white;font-size:36px;text-shadow:0 2px 7px #092032;z-index:40';enrollment.onclick=async()=>{if(await atlasActivate('empire')){officeEmpireStatusAt=0;enrollment.hidden=true;await empireProbe()}};document.body.append(enrollment)}enrollment.hidden=false;return}if(enrollment)enrollment.hidden=true;if(officeEmpireBridge?.enabled){if(!officeEmpireVisualsReady){empireWarmVisuals();return}if(!towerOverviewGroup?.userData.empirePlots?.length&&!officeEmpireView&&towerOverviewGroup){if(cityPropertyFocused||cityPropertyPanel?.isOpen()||officeAtlas.isOpen()||officeHospitality.isOpen()||investigationPanel?.isOpen?.())return;empireRebuildCity(true);return}empireCityControls();return}void empireProbe()}
 setInterval(()=>{if(!document.hidden&&empireProbeEligible()){if(!officeEmpireBridge?.enabled)void empireProbe();else empireWarmVisuals()}},2000);
@@ -9609,7 +9633,12 @@ function draw(){
 }
 function cellFromEvent(e){
  const r=threeCanvas.getBoundingClientRect(),w=Math.max(1,r.width),h=Math.max(1,r.height);const x=((e.clientX-r.left)/w)*2-1,y=-((e.clientY-r.top)/h)*2+1;threePointer.set(x,y);threeCamera.updateMatrixWorld(true);threeRaycaster.setFromCamera(threePointer,threeCamera);const painting=DECOR_PAINT_TYPES.has(buildPreviewState?.type);if(!threeRaycaster.ray.intersectPlane(painting?threeArtPlane:threeGround,threeHit))return{x:-1,y:-1};threeRoot.updateMatrixWorld(true);threeRoot.worldToLocal(threeHit);
- const worldX=threeHit.x,worldZ=threeHit.z;
+ return officeSnapCell(threeHit.x,threeHit.z,buildPreviewState,gridSize,painting);
+}
+function officeDragCell(origin,anchor,c,wall){
+ return wall?c:{x:origin.x+c.x-anchor.x,y:origin.y+c.y-anchor.y};
+}
+function officeSnapCell(worldX,worldZ,buildPreviewState,gridSize,painting=false){
  if(painting){const snap=v=>Math.floor((v>=-.08&&v<0?0:v)*2)/2;return{x:snap(worldX),y:snap(worldZ)};}
  if(DECOR_WALL_TYPES.has(buildPreviewState?.type)){
   const snap=v=>Math.round(v*2)/2,limit=(v,min,max)=>Math.max(min,Math.min(max,v)),horizontal=((Number(buildPreviewState.rot)||0)%2+2)%2===0,length=wallSegmentLength(buildPreviewState.type);
@@ -9816,14 +9845,14 @@ function officeResetSheetPresentation(card){
  delete card.dataset.staffSheet;
  card.removeAttribute("role");card.removeAttribute("aria-labelledby");
 }
-function officeOpenStaffSheet(card,mode,header,body,footer){
+function officeOpenStaffSheet(card,mode,header,body,footer,lookup=$){
  delete card.dataset.insight;
  card.dataset.staffSheet=mode;
  card.setAttribute("role","region");
  card.setAttribute("aria-labelledby","officeStaffSheetTitle");
  card.innerHTML=header+'<div class="office-sheet-body">'+body+'</div><footer class="office-sheet-foot">'+footer+'</footer>';
  card.classList.add("show");
- $("closeUpgrade").onclick=()=>card.classList.remove("show");
+ lookup("closeUpgrade").onclick=()=>card.classList.remove("show");
 }
 function showEmployeeSheet(entry){
  if(state.viewing)return;
@@ -9993,7 +10022,7 @@ canvas.addEventListener("pointermove",e=>{
     if(buildPreviewState?.movingObject===point.owner){
      const c=cellFromEvent(e),wall=DECOR_WALL_TYPES.has(point.owner.type)||DECOR_PAINT_TYPES.has(point.owner.type);
      point.origin??={x:buildPreviewState.x,y:buildPreviewState.y};
-     const x=wall?c.x:point.origin.x+c.x-point.anchor.x,y=wall?c.y:point.origin.y+c.y-point.anchor.y;
+     const {x,y}=officeDragCell(point.origin,point.anchor,c,wall);
      if(x!==buildPreviewState.x||y!==buildPreviewState.y)setBuildPreviewCell(x,y);
     }
    }else{panThreeCameraByScreen(dx,dy);requestRoomDraw();}
@@ -10119,8 +10148,34 @@ function growthBranch(id){
   (/^stage(6|7|8|9|10)$/.test(id)?"stage10":"stage1");
 }
 let growthFilter=growthBranch(developmentSelectedNode),growthSignature="";
+function officeGrowthRows(root,entries,growthFilter,developmentSelectedNode,labels,renderDetail){
+ const $=id=>root.getElementById(id),nodes=$("devMapNodes");
+ if(entries){
+ const tabs=[...$("devMapJumps").children];
+ tabs.forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.devJump===growthFilter)));
+ const detail=$("devMapDetail");detail.remove();
+ nodes.replaceChildren();
+ for(const tab of tabs.slice(1)){
+  const key=tab.dataset.devJump;
+  if(growthFilter!=="all"&&growthFilter!==key)continue;
+  const group=document.createElement("section");
+  group.className="growthGroup";
+  group.innerHTML='<h3>'+tab.textContent+'</h3>'+entries.filter(n=>n.group===key).map(n=>{
+   const st=n.state;
+   return '<button class="growthRow '+st+'" data-dev-node="'+n.id+'"><span>'+n.icon+'</span><span><b>'+n.title+'</b><small>'+n.subtitle+'</small></span><em>'+labels[st]+n.price+'</em></button>';
+  }).join("");
+  nodes.append(group);
+ }
+ nodes.after(detail);
+ }
+ const rows=[...nodes.querySelectorAll("[data-dev-node]")];
+ const current=rows.find(b=>b.dataset.devNode===developmentSelectedNode);
+ rows.forEach(b=>b.setAttribute("aria-expanded",String(current===b)));
+ const detail=$("devMapDetail");detail.hidden=!current;
+ if(current){current.after(detail);renderDetail(detail);}
+}
 function developmentRenderMap(){
- const nodes=$("devMapNodes");
+ let entries;
  state.developmentProgress=developmentNormalizeProgress(state.developmentProgress);
  const desks=companyAllObjects().filter(o=>o.type==="desk").length;
  const signature=[growthFilter,state.developmentProgress.join(","),state.developmentSpecialization,floorTier,desks,state.businessBonus?.completed].join("|");
@@ -10135,31 +10190,14 @@ function developmentRenderMap(){
  if(progressBar)progressBar.style.width=(stageCount/10*100)+"%";
  if(progressTitleEl)progressTitleEl.textContent=progressTitle;
  if(progressCountEl)progressCountEl.textContent=progressCount;
- const labels={locked:"Закрыто",available:"Доступно",unlocked:"Открыто"};
- const tabs=[...$("devMapJumps").children];
- tabs.forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.devJump===growthFilter)));
- const detail=$("devMapDetail");detail.remove();
- nodes.replaceChildren();
- for(const tab of tabs.slice(1)){
-  const key=tab.dataset.devJump;
-  if(growthFilter!=="all"&&growthFilter!==key)continue;
-  const group=document.createElement("section");
-  group.className="growthGroup";
-  group.innerHTML='<h3>'+tab.textContent+'</h3>'+DEVELOPMENT_NODES.filter(n=>growthBranch(n.id)===key).map(n=>{
+ entries=DEVELOPMENT_NODES.map(n=>{
    const st=developmentNodeState(n,{progress,desks});
    const parent=DEVELOPMENT_NODES.find(p=>p.id===DEVELOPMENT_EDGES.find(edge=>edge[1]===n.id)?.[0]);
    const price=st==="unlocked"?"":" · "+money(DEVELOPMENT_COSTS[n.id]||0);
-   return '<button class="growthRow '+st+'" data-dev-node="'+n.id+'"><span>'+n.icon+'</span><span><b>'+n.title+'</b><small>'+(n.id==="vip_deals"&&st==="locked"?"ЭТАП V · НУЖНО 2 БОНУС-ЗАКАЗА":parent?"↳ "+parent.title:n.subtitle)+'</small></span><em>'+labels[st]+price+'</em></button>';
-  }).join("");
-  nodes.append(group);
+   return {...n,state:st,price,group:growthBranch(n.id),subtitle:n.id==="vip_deals"&&st==="locked"?"ЭТАП V · НУЖНО 2 БОНУС-ЗАКАЗА":parent?"↳ "+parent.title:n.subtitle};
+ });
  }
- nodes.after(detail);
- }
- const rows=[...nodes.querySelectorAll("[data-dev-node]")];
- const current=rows.find(b=>b.dataset.devNode===developmentSelectedNode);
- rows.forEach(b=>b.setAttribute("aria-expanded",String(current===b)));
- const detail=$("devMapDetail");detail.hidden=!current;
- if(current){current.after(detail);developmentRenderDetail();}
+ officeGrowthRows(document,entries,growthFilter,developmentSelectedNode,{locked:"Закрыто",available:"Доступно",unlocked:"Открыто"},developmentRenderDetail);
 }
 function developmentRenderDetail(){const n=DEVELOPMENT_NODES.find(x=>x.id===developmentSelectedNode)||DEVELOPMENT_NODES[0],st=developmentNodeState(n),cost=DEVELOPMENT_COSTS[n.id]||0;const statusLabel=st==="unlocked"?"ОТКРЫТО":st==="available"?"ДОСТУПНО":"ЗАБЛОКИРОВАНО",statusClass=st==="unlocked"?"status-open":st==="available"?"status-next":"status-locked";let html='<div class="dev-detail-head"><div class="dev-detail-heading"><small>КАРТОЧКА УЗЛА · '+n.subtitle+'</small><h3>'+n.icon+' '+n.title+'</h3></div><span class="map-chip '+statusClass+'">'+statusLabel+'</span></div><p>'+n.desc+'</p><p><b>Зависимость:</b> '+n.req+'</p><p><b>Что даёт:</b> '+n.effects+'</p>';if(n.id==="vip_deals"){const vipDone=Math.max(0,Number(state.businessBonus?.completed)||0),hasStage5=(state.developmentProgress||[]).includes("stage5");html+='<div class="map-chip">🏢 Этап V «Выбор направления»: '+(hasStage5?"✅ открыт":"🔒 не открыт")+'</div><div class="map-chip">📑 Завершённые бонус-заказы: '+vipDone+' / 2</div><p class="muted">'+(!hasStage5?"Сначала откройте этап V на основной ветке развития.":vipDone<2?"Выполните ещё "+(2-vipDone)+" бонус-заказа во вкладке «Задания».":"Требования выполнены — VIP-канал можно открыть.")+'</p>'+(hasStage5&&vipDone<2?'<button type="button" class="dev-unlock-btn" data-vip-go-offers>ОТКРЫТЬ БОНУС-ЗАКАЗЫ · '+vipDone+'/2</button>':'')+(!hasStage5?'<button type="button" class="dev-unlock-btn" data-vip-go-stage>ПЕРЕЙТИ К ЭТАПУ V</button>':'');}if(n.id==="stage2")html+='<div class="map-chip">🎯 Механика: бонус-заказы клиентам, выполнение и отдельный прогресс заказов.</div>';if(n.id==="stage3")html+='<div class="map-chip">🏢 Механика: открывает переход из стартового гаража на офисный этаж 01 (14×14).</div><div class="map-chip">💰 Бонус: +10% к основному доходу компании и +15% к наградам бонус-заказов.</div>';if(n.id==="stage4"){const desks=companyAllObjects().filter(o=>o.type==="desk").length,ready=desks>=3;html+='<div class="map-chip">👥 Рабочие места: '+desks+' / 3 '+(ready?'✅ Требование выполнено':'— разместите ещё '+(3-desks))+'</div><div class="map-chip">📈 Бонус: +8% к основному доходу при 3 IT-столах · +15% к наградам бонус-заказов.</div>';if(st==="available"&&!ready)html+='<div class="map-chip">🔒 Для открытия необходимо установить 3 IT-стола.</div>';}if(n.id==="stage5"){html+='<div class="map-chip">📈 Бонус: +10% к основному доходу и +10% к наградам бонус-заказов.</div>';if(st==="unlocked"&&!state.developmentSpecialization){html+='<p><b>Выберите основное направление. Сначала полностью развейте его ветку, затем станет доступна диверсификация и другие направления:</b></p>'+[["it","💻 IT и технологии"],["media","📣 Медиа"],["agency","🤝 Агентство"],["trade","📦 Торговля"],["invest","📊 Инвестиции"]].map(([id,label])=>'<button class="dev-unlock-btn" data-dev-specialization="'+id+'">Выбрать '+label+'</button>').join("");}else if(state.developmentSpecialization)html+='<div class="map-chip">🎯 Основное направление: '+(DEVELOPMENT_NODES.find(x=>x.id===state.developmentSpecialization)?.title||state.developmentSpecialization)+'</div>';}if(n.id==="stage2"&&st==="unlocked"){const b=state.businessBonus||{};html+='<p><b>Заказы выполнены:</b> '+(Number(b.completed)||0)+'</p><p><b>Активный заказ:</b> '+(b.active?escapeHtml(b.active.title):"нет")+'</p>';}if(["stage7","stage8","stage9","stage10"].includes(n.id)){const owned=state.developmentProgress||[],specs=["it","media","agency","trade","invest"].filter(k=>owned.includes(k)).length,levels=["itservice","itdev","itinfra","itsec","mediaads","mediastudio","agencyteam","agencylarge","trademarket","investportfolio"].filter(k=>owned.includes(k)).length,desks=companyAllObjects().filter(o=>o.type==="desk").length,completed=Number(state.businessBonus?.completed||0);if(n.id==="stage7")html+='<div class="map-chip">📚 Специализации: '+specs+' / 2</div><div class="map-chip">🔧 Уровни направлений: '+levels+' / 2</div>';if(n.id==="stage8")html+='<div class="map-chip">📚 Специализации: '+specs+' / 3</div><div class="map-chip">🔧 Уровни направлений: '+levels+' / 4</div>';if(n.id==="stage9")html+='<div class="map-chip">🏢 Офис: уровень '+floorTier+' / требуется 2 (Бизнес-центр)</div><div class="map-chip">🪑 IT-столы: '+desks+' / 5</div>';if(n.id==="stage10")html+='<div class="map-chip">🎯 Бонус-заказы: '+completed+' / 5</div><div class="map-chip">📚 Специализации: '+specs+' / 4</div>';}if(st==="available"){const specs=["it","media","agency","trade","invest"].filter(k=>state.developmentProgress.includes(k)).length,levels=["itservice","itdev","itinfra","itsec","mediaads","mediastudio","agencyteam","agencylarge","trademarket","investportfolio"].filter(k=>state.developmentProgress.includes(k)).length,desks=companyAllObjects().filter(o=>o.type==="desk").length,completed=Number(state.businessBonus?.completed||0);const requirementBlocked=(n.id==="stage4"&&desks<3)||(n.id==="stage6"&&!developmentMainBranchComplete(state.developmentProgress))||(n.id==="stage7"&&(specs<2||levels<2))||(n.id==="stage8"&&(specs<3||levels<4))||(n.id==="stage9"&&(floorTier<2||desks<5))||(n.id==="stage10"&&(completed<5||specs<4));html+='<p><b>Стоимость открытия:</b> '+money(cost)+'</p>'+(n.id==="stage6"?'<p><b>Условие:</b> полностью открыть все узлы основного направления: '+developmentMainBranchNodes().length+' / '+developmentMainBranchNodes().filter(id=>state.developmentProgress.includes(id)).length+'</p>':'')+'<button class="dev-unlock-btn" data-dev-unlock="'+n.id+'" '+(state.balance<cost||requirementBlocked?'disabled':'')+'>Открыть этап · '+money(cost)+'</button>';}else if(st==="locked"){if(n.id!=="vip_deals")html+='<p class="muted">Сначала откройте предыдущий узел развития.</p>';if(["stage7","stage8","stage9","stage10"].includes(n.id)){const specs=["it","media","agency","trade","invest"].filter(k=>state.developmentProgress.includes(k)).length,levels=["itservice","itdev","itinfra","itsec","mediaads","mediastudio","agencyteam","agencylarge","trademarket","investportfolio"].filter(k=>state.developmentProgress.includes(k)).length,desks=companyAllObjects().filter(o=>o.type==="desk").length,completed=Number(state.businessBonus?.completed||0);html+='<div class="map-chip">Требования: '+(n.id==="stage7"?"2 специализации и 2 уровня":n.id==="stage8"?"3 специализации и 4 уровня":n.id==="stage9"?"Бизнес-центр (tier 2+) и 5 IT-столов":"5 бонус-заказов и 4 специализации")+'</div>';if(n.id==="stage7")html+='<div class="map-chip">Текущий прогресс: '+specs+'/2 специализаций · '+levels+'/2 уровней</div>';if(n.id==="stage8")html+='<div class="map-chip">Текущий прогресс: '+specs+'/3 специализаций · '+levels+'/4 уровней</div>';if(n.id==="stage9")html+='<div class="map-chip">Текущий прогресс: офис tier '+floorTier+'/2 · '+desks+'/5 столов</div>';if(n.id==="stage10")html+='<div class="map-chip">Текущий прогресс: '+completed+'/5 заказов · '+specs+'/4 специализаций</div>';}}else html+='<p class="muted">Этап уже открыт и его бонус действует.</p>';$("devMapDetail").innerHTML=html;}
 function developmentSelectNode(id){
@@ -10625,6 +10663,27 @@ function buildFootprintValid(type,x,y,rot,ignoreObject=null){
  return placementBoundsClear(x,y,w,h,ignoreObject,type)&&officeSubGridCanPlace(type,x,y,rot,w,h,ignoreObject);
 }
 function buildCellValid(x,y){return x>=0&&x<gridSize&&y>=0&&y<gridSize&&buildFootprintValid(buildPreviewState.type,x,y,buildPreviewState.rot)&&(devFreeBuild||state.balance>=companyDynamicObjectCost(buildPreviewState.type));}
+function prepareOfficeGhost(ghost){
+ ghost.traverse(obj=>{if(!obj.isMesh||!obj.material)return;const wasArray=Array.isArray(obj.material),src=wasArray?obj.material:[obj.material];const cloned=src.map(m=>{const c=m.clone();c.transparent=true;c.opacity=.76;c.depthWrite=false;c.side=THREE.DoubleSide;c.userData.previewBaseColor=c.color?.clone?.()||new THREE.Color(0xffffff);return c;});obj.material=wasArray?cloned:cloned[0];obj.castShadow=false;obj.receiveShadow=false;obj.renderOrder=3;});
+}
+function tintOfficeGhost(p,isValidPlacement){
+  p.ghost.traverse(o=>{if(!o.isMesh||!o.material)return;const ms=Array.isArray(o.material)?o.material:[o.material];ms.forEach(m=>{if(!m.userData.previewBaseColor)m.userData.previewBaseColor=m.color.clone();m.color.copy(m.userData.previewBaseColor).lerp(new THREE.Color(isValidPlacement?0x43e6c1:0xff4d61),.26);});});
+}
+function drawOfficeCells(p,isValidPlacement,threePreviewGroup,size,boundsFn){
+ if(window.OfficeSubGridSystem){
+  const previewBounds=boundsFn({type:p.type,x:p.x,y:p.y,rot:p.rot})||{w:1,h:1},gw=previewBounds.w,gh=previewBounds.h;
+  const overlayKey=[p.type,p.x,p.y,p.rot,isValidPlacement?1:0].join(":");
+  if(p._subGridOverlayKey!==overlayKey){
+   if(p.subGridOverlay){threePreviewGroup.remove(p.subGridOverlay);p.subGridOverlay.traverse(o=>{o.geometry?.dispose?.();if(o.material)o.material.dispose?.();});}
+   p.subGridOverlay=new THREE.Group();p.subGridOverlay.name="OfficeSubGridPreview";threePreviewGroup.add(p.subGridOverlay);
+   const cells=new window.OfficeSubGridSystem(size).previewCells(p.type,p.x,p.y,p.rot,gw,gh);
+   const addTile=(cell,color,opacity)=>{const mesh=new THREE.Mesh(new THREE.PlaneGeometry(.46,.46),new THREE.MeshBasicMaterial({color,transparent:true,opacity,side:THREE.DoubleSide,depthWrite:false}));mesh.rotation.x=-Math.PI/2;mesh.position.set((cell.x+.5)*.5,.034,(cell.z+.5)*.5);mesh.renderOrder=5;p.subGridOverlay.add(mesh);};
+   cells.occupied.forEach(c=>addTile(c,isValidPlacement?0x16a879:0xe34d5d,.42));cells.entries.forEach(c=>addTile(c,0x3b9cff,.48));(cells.passages||[]).forEach(c=>addTile(c,0x14b8a6,.34));
+   p._subGridOverlayKey=overlayKey;
+  }
+ }
+
+}
 function updateBuildPreviewVisual(forceValidation=false){
  if(!buildPreviewState||!threePreviewGroup)return;
  const p=buildPreviewState,isDecor=isDecorType(p.type),buildCost=p.movingObject?0:companyDynamicObjectCost(p.type),canPay=p.movingObject||devFreeBuild||state.balance>=buildCost;
@@ -10647,21 +10706,10 @@ function updateBuildPreviewVisual(forceValidation=false){
   else{const bounds=objectPlacementBounds({type:p.type,x:p.x,y:p.y,rot:p.rot})||{x:p.x,y:p.y,w:1,h:1};p.ghost.position.set(bounds.x+bounds.w/2,0,bounds.y+bounds.h/2);}
   p.ghost.rotation.y=isDecor?(p.rotationY||p.rot*Math.PI/2):p.rot*Math.PI/2;
   if(activeFloorId===0&&(!isDecor||DECOR_FLOOR_TYPES.has(p.type)))garagePreviewCorrection=fitGarageObjectInsideRoom(p.ghost);
-  p.ghost.traverse(o=>{if(!o.isMesh||!o.material)return;const ms=Array.isArray(o.material)?o.material:[o.material];ms.forEach(m=>{if(!m.userData.previewBaseColor)m.userData.previewBaseColor=m.color.clone();m.color.copy(m.userData.previewBaseColor).lerp(new THREE.Color(isValidPlacement?0x43e6c1:0xff4d61),.26);});});
+  tintOfficeGhost(p,isValidPlacement);
  }
  const bounds=objectPlacementBounds({type:p.type,x:p.x,y:p.y,rot:p.rot})||{x:p.x,y:p.y,w:1,h:1},cx=bounds.x+bounds.w/2+(garagePreviewCorrection.dx||0),cz=bounds.y+bounds.h/2+(garagePreviewCorrection.dz||0),angle=(Number(p.rot)||0)*Math.PI/2;if(p.frame){p.frame.position.set(cx,.018,cz);p.frame.rotation.y=angle;}if(p.outline){p.outline.position.set(cx,.025,cz);p.outline.rotation.y=angle;}if(p.cellHighlights?.length){p.cellHighlights.forEach(v=>{v.fill.position.set(cx,.018,cz);v.edge.position.set(cx,.025,cz);v.fill.rotation.y=angle;v.edge.rotation.y=angle;v.fill.material.color.setHex(isValidPlacement?0x35e3bb:0xff4358);v.fill.material.opacity=isValidPlacement?.24:.34;v.edge.material.color.setHex(isValidPlacement?0x8effe5:0xff8290);});}
- if(window.OfficeSubGridSystem&&!isDecor){
-  const previewBounds=objectPlacementBounds({type:p.type,x:p.x,y:p.y,rot:p.rot})||{w:1,h:1},gw=previewBounds.w,gh=previewBounds.h;
-  const overlayKey=[p.type,p.x,p.y,p.rot,isValidPlacement?1:0].join(":");
-  if(p._subGridOverlayKey!==overlayKey){
-   if(p.subGridOverlay){threePreviewGroup.remove(p.subGridOverlay);p.subGridOverlay.traverse(o=>{o.geometry?.dispose?.();if(o.material)o.material.dispose?.();});}
-   p.subGridOverlay=new THREE.Group();p.subGridOverlay.name="OfficeSubGridPreview";threePreviewGroup.add(p.subGridOverlay);
-   const cells=new window.OfficeSubGridSystem(currentGridSize()).previewCells(p.type,p.x,p.y,p.rot,gw,gh);
-   const addTile=(cell,color,opacity)=>{const mesh=new THREE.Mesh(new THREE.PlaneGeometry(.46,.46),new THREE.MeshBasicMaterial({color,transparent:true,opacity,side:THREE.DoubleSide,depthWrite:false}));mesh.rotation.x=-Math.PI/2;mesh.position.set((cell.x+.5)*.5,.034,(cell.z+.5)*.5);mesh.renderOrder=5;p.subGridOverlay.add(mesh);};
-   cells.occupied.forEach(c=>addTile(c,isValidPlacement?0x16a879:0xe34d5d,.42));cells.entries.forEach(c=>addTile(c,0x3b9cff,.48));(cells.passages||[]).forEach(c=>addTile(c,0x14b8a6,.34));
-   p._subGridOverlayKey=overlayKey;
-  }
- }
+ if(!isDecor)drawOfficeCells(p,isValidPlacement,threePreviewGroup,currentGridSize(),objectPlacementBounds);
  const synCandidate={type:p.type,x:p.x,y:p.y,rot:p.rot,level:p.movingObject?.level||1};
  const synKey=[p.type,p.x,p.y,p.rot,isValidPlacement?1:0,layoutStamp].join("|");
  if(p._synergyKey!==synKey){
@@ -10743,7 +10791,7 @@ function beginMovePreview(index){
  const sysadminController=sysadminControllers.get(o);if(sysadminController)sysadminController.forceDock();
  const maker=officePreviewMaker(o.type);
  const ghost=maker(threePreviewGroup,{...o});
- ghost.traverse(obj=>{if(!obj.isMesh||!obj.material)return;const wasArray=Array.isArray(obj.material),src=wasArray?obj.material:[obj.material];const cloned=src.map(m=>{const c=m.clone();c.transparent=true;c.opacity=.76;c.depthWrite=false;c.side=THREE.DoubleSide;c.userData.previewBaseColor=c.color?.clone?.()||new THREE.Color(0xffffff);return c;});obj.material=wasArray?cloned:cloned[0];obj.castShadow=false;obj.receiveShadow=false;obj.renderOrder=3;});
+ prepareOfficeGhost(ghost);
  const frameMat=new THREE.MeshBasicMaterial({color:0x35e3bb,transparent:true,opacity:.34,side:THREE.DoubleSide,depthWrite:false});
  const size=objectPlacementBounds({...o,rot:0}),footprintWidth=(size?.w||wallSegmentLength(o))-.04,footprintDepth=size?size.h-.04:.12;const frame=new THREE.Mesh(new THREE.PlaneGeometry(footprintWidth,footprintDepth),frameMat);frame.rotation.x=-Math.PI/2;threePreviewGroup.add(frame);
  const outline=new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.PlaneGeometry(footprintWidth,footprintDepth)),new THREE.LineBasicMaterial({color:0x8effe5,transparent:true,opacity:.95}));outline.rotation.x=-Math.PI/2;threePreviewGroup.add(outline);
@@ -12861,8 +12909,8 @@ const deals=window.OfficeEconomyConfig.clicker;
 const dealPanel=$("dealPanel"),dealTap=$("dealTap");
 for(const id of ["moveBtn","quickSell"])$(id).addEventListener("click",drawDeal);
 const compactDealMoney=new Intl.NumberFormat("ru",{notation:"compact",maximumFractionDigits:1});
-function dealAvailable(){
- return window.__officePlayerReady&&!window.__officeCloudRestorePending&&floorPageActive&&!towerOverviewActive&&
+function dealAvailable(branch=false){
+ return window.__officePlayerReady&&!window.__officeCloudRestorePending&&(floorPageActive&&!towerOverviewActive||branch&&officeEmpireView?.isOpen()&&!officeEmpireBridge?.busy)&&
   !state.viewing&&!document.hidden&&!document.body.classList.contains("office-intro-playing")&&!state.sellMode&&!moveMode&&!state.selected&&!buildPreviewState&&
   !document.body.classList.contains("tower-battle-open")&&!$("shop").classList.contains("open");
 }
@@ -12896,36 +12944,36 @@ function drawDeal(){
   btn.querySelector("b").textContent=Number.isFinite(cost)?money(cost):"MAX";
  }
 }
-function dealFeedback(result){
+function dealFeedback(result,button=dealTap,root=document.body){
  try{tg?.HapticFeedback?.impactOccurred?.(result.critical?"medium":"light")}catch{}
- if(officeSettings?.reduceMotion||!dealTap.animate)return;
- const crit=result.critical,box=dealTap.getBoundingClientRect();
- dealTap.animate([{transform:"scale(.92)",filter:crit?"brightness(2)":"brightness(1.15)"},{transform:"scale(1.05)"},{transform:"scale(1)"}],210);
+ if(officeSettings?.reduceMotion||!button.animate)return;
+ const crit=result.critical,box=button.getBoundingClientRect();
+ button.animate([{transform:"scale(.92)",filter:crit?"brightness(2)":"brightness(1.15)"},{transform:"scale(1.05)"},{transform:"scale(1)"}],210);
  const number=document.createElement("span");
  number.className="dealFloat"+(crit?" critical":"");
  number.textContent=(crit?"✦ CRIT ":"")+"+"+dealMoney(result.amount)+" ✧";
  number.style.top=box.top-22+"px";number.style.left=Math.max(80,box.x+box.width/2-(crit?32:0))+"px";
- document.body.append(number);
+ root.append(number);
  const dx=Math.round(Math.random()*38-19);
  const fly=number.animate([{transform:"translate(-50%,0)",opacity:1},{transform:"translate(calc(-50% + "+dx+"px),-68px)",opacity:0}],{duration:760,easing:"ease-out"});
  fly.onfinish=fly.oncancel=()=>number.remove();
  for(const side of [-1,1]){
   const spark=number.cloneNode(false);spark.textContent="✦";
-  spark.style.left=box.x+box.width*.5+"px";document.body.append(spark);
+  spark.style.left=box.x+box.width*.5+"px";root.append(spark);
   const burst=spark.animate([{transform:"scale(.8)"},{transform:"translate("+side*26+"px,-33px) scale(.1)",opacity:0}],420);
   burst.onfinish=burst.oncancel=()=>spark.remove();
  }
 }
-dealTap.addEventListener("click",event=>{
- event.stopPropagation();
- if(!dealAvailable()||dealPanel.open)return;
+function performOfficeDealTap(branch=false,button,root){
+ if(!dealAvailable(branch)||dealPanel.open)return;
  const result=deals.tap(state.clicker,dealQuote(deals.normalize(state.clicker)));
  if(!result)return;
  state.clicker=result.next;companyRecordReceipt(result.amount);window.__officeStarterProgress?.("deal");
- updateLiveBalanceDisplay();drawDeal();dealFeedback(result);
+ updateLiveBalanceDisplay();drawDeal();dealFeedback(result,button,root);
  // Share the existing pagehide/15s sync and coalesce local writes during a burst.
  clearTimeout(dealSaveTimer);dealSaveTimer=setTimeout(localSave,350);
-});
+}
+dealTap.addEventListener("click",event=>{event.stopPropagation();performOfficeDealTap()});
 let dealSaveTimer;
 $("dealUp").onclick=()=>{if(dealAvailable()){dealPanel.showModal();drawDeal();refreshAdUI()}};
 $("dealClose").onclick=()=>dealPanel.close();

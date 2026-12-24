@@ -13,10 +13,17 @@ test('native tower selection survives pinch, rotation, wheel and remains indepen
  canvas.dispatchEvent(Object.assign(new Event('wheel',{cancelable:true}),{deltaY:-300}));A.equal(c.empireCityPath,0);c.empireCitySelect(1);A.equal(c.empireCityPath,1);touch('pointerdown',3,150,240);touch('pointermove',3,170,260);touch('pointerup',3,170,260);A.equal(c.empireCityPath,1);c.empireCitySelect(0);A.equal(c.empireCityPath,0);c.empireCitySelect(2);A.equal(c.empireCityPath,2);A.ok(f.rendered>0);});
 test('Home returns to Penthouse even when rebuilding an acquired CIA tower; explicit property focus restores base HUD and manual property behavior stays unchanged',()=>{const f=fixture(0),{c,centered,touch}=f;A.ok(centered([24,5.5,0]));c.cityOrbit.select('home',200);c.cityOrbit.update(320,568,200);A.equal(c.empireCityPath,2);A.ok(centered([0,5.5,0]));A.ok(f.rendered>0);
  c.empireCitySelect(0);A.equal(c.empireCityPath,0);c.cityOrbit.select('property:hotel',300);A.equal(c.empireCityPath,2);A.equal(c.cityPropertyFocused,'hotel');touch('pointerdown',1,150,220);touch('pointermove',1,170,230);touch('pointerup',1,170,230);A.equal(c.empireCityPath,2);A.equal(c.cityPropertyFocused,null);});
-test('off-screen owned tower remains accessible without reviving a purchase card, stale UI clicks cannot target a different branch',()=>{A.match(html,/const fallback=String\(!visible\)/);A.match(html,/door\.hidden=false;door\.style\.visibility='visible';const fallback/);A.match(html,/cityPropertyFocused\|\|path!==empireCityPath\|\|path===2/);const css=fs.readFileSync(require.resolve('../empire/ui.css'),'utf8');A.match(css,/\[data-door\]\[data-fallback=true\]/);});
-
-test('door button remains visible after projected point falls under city HUD or disappears, and has an actual safe fallback',()=>{const door={hidden:true,style:{},dataset:{},getAttribute:()=> 'Enter'},plot={path:0};const rects={'.city-bar':{bottom:82,height:70},'.city-dock':{top:780,height:60},'#towerOverviewFooter':{top:710,height:28}};const c={document:{querySelector:s=>s.includes('data-door')?door:{getBoundingClientRect:()=>rects[Object.keys(rects).find(k=>s.endsWith(k))]}},window:{innerWidth:390,innerHeight:844},towerOverviewGroup:{userData:{empirePlots:[plot]}},empireCityPath:0,towerOverviewActive:true,officeEmpireView:null,cityPropertyFocused:null,officeEmpireBridge:{current:{branches:{unlocked:[0]}}},THREE,threeCamera:new THREE.PerspectiveCamera(),threeCanvas:{getBoundingClientRect:()=>({left:0,top:0,width:390,height:844})}};vm.runInNewContext(clip('function empireProjectDoor(){','async function empireCityAction'),c);c.empireProjectDoor();A.equal(door.hidden,false);A.equal(door.dataset.fallback,'true');A.equal(door.style.top,'656px');plot.doorPoint=()=>({project:()=>({x:0,y:0,z:0})});c.empireProjectDoor();A.equal(door.hidden,false);A.equal(door.dataset.fallback,'false');plot.doorPoint=()=>({project:()=>({x:0,y:-.88,z:0})});c.empireProjectDoor();A.equal(door.hidden,false);A.equal(door.dataset.fallback,'true');c.officeEmpireBridge.current.branches.unlocked=[];c.empireProjectDoor();A.equal(door.hidden,true);});
-
+test('owned entrance stays independent of projection and never targets another branch',()=>{
+ A.match(html,/cityPropertyFocused\|\|path!==empireCityPath\|\|path===2/);
+ const door={hidden:true,style:{},getAttribute:()=> 'Enter'};
+ const c={document:{querySelector:s=>s.includes('data-door')?door:null},window:{innerHeight:844,visualViewport:{height:844},Telegram:{WebApp:{viewportHeight:700,safeAreaInset:{bottom:32}}}},empireCityPath:0,towerOverviewActive:true,officeEmpireView:null,cityPropertyFocused:null,officeEmpireBridge:{current:{branches:{unlocked:[0]}}}};
+ vm.runInNewContext(clip('function empireProjectDoor(){','async function empireCityAction'),c);
+ for(const camera of [null,{},new THREE.PerspectiveCamera()]){
+  c.threeCamera=camera;c.empireProjectDoor();A.equal(door.hidden,false);A.equal(door.textContent,'Enter ↓');A.equal(door.style.top,'512px');
+ }
+ c.window.visualViewport.height=600;c.empireProjectDoor();A.equal(door.style.top,'412px');
+ c.officeEmpireBridge.current.branches.unlocked=[];c.empireProjectDoor();A.equal(door.hidden,true);
+});
 test('late empire readiness keeps the base orbit position and ongoing flight, instead of selecting the new home preset',()=>{
  require('../city-camera');const canvas=new EventTarget(),oldCamera=new THREE.PerspectiveCamera(),newCamera=new THREE.PerspectiveCamera();Object.assign(canvas,{clientWidth:320,setPointerCapture(){}});const options={pick(){},onPreset(){},reduced:()=>false,propertySites:properties,onChange(){}};
  const first=globalThis.OfficeCityCamera.create(canvas,oldCamera,{roadZ:8},5,options);first.update(390,844,100);
@@ -32,4 +39,8 @@ test('cold city waits for status and the complete visual bundle, but the loading
  const stalled=c.empirePrepareCity();timeout();await stalled;A.deepEqual(events,['clear','clear']);
  A.match(html,/await empirePrepareCity\(\);\s*if\(cityOpenRequest!==r\)return;\s*cityOpenRequest=null/);
  A.match(html,/empireRebuildCity\(true\)/);A.match(html,/!!c.group.userData.empirePlots\?\.length!==!!empireCityReady\(\)/);
+});
+
+test('CIA gate card in RU/UA/EN displays server requirement and changes checklist at 2500 prestige only',()=>{const c={window:{},PrivateEconomyV24:{ciaGate:{prestige:2500,types:3}}};vm.runInNewContext(fs.readFileSync(require.resolve('../empire/ui.js'),'utf8'),c);const api=c.window.OfficeEmpireUI;
+ for(const lang of ['ru','uk','en']){let gate={cost:200000000,floor5:true,types:3,prestige:2499,requiredPrestige:2500,requiredTypes:3};let row=api.cityRequirements(lang,0,gate,gate.cost).at(-1);A.match(row.text,/2499\/2500$/);A.equal(row.met,false);gate.prestige=2500;row=api.cityRequirements(lang,0,gate,gate.cost).at(-1);A.match(row.text,/2500\/2500$/);A.equal(row.met,true);A.match(api.cityText(lang,0).requirements,/2500/);}
 });

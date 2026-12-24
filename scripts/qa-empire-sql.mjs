@@ -9,7 +9,7 @@ const db=new PGlite({extensions:{pgcrypto}}),load=f=>read(root+"supabase/migrati
 await db.exec("create role anon;create role authenticated;create role service_role;create schema vault;create table vault.secrets(name text primary key,secret text);create view vault.decrypted_secrets as select name,secret decrypted_secret from vault.secrets;create function vault.create_secret(secret text,name text,description text) returns uuid language sql as $$ insert into vault.secrets(name,secret) values(name,secret) returning gen_random_uuid() $$;");
 const migrations=ls(root+"supabase/migrations").filter(x=>x.endsWith(".sql")).sort();
 for(const f of migrations)if(f<"20261224140000_office_empire_authority.sql")await db.exec(load(f));
-const main={id:'1001',username:'1001',balance:1000000000,income:5000,prestige:1000,mode:'peace',layout:[{type:'__meta',totalEarned:5000,buildingFloors:[1,2,3,4,5].map(id=>({id,built:true})),floorLayouts:{5:[{type:'desk'},{type:'sysadmin'},{type:'security'}]}}]};
+const main={id:'1001',username:'1001',balance:1000000000,income:5000,prestige:2500,mode:'peace',layout:[{type:'__meta',totalEarned:5000,buildingFloors:[1,2,3,4,5].map(id=>({id,built:true})),floorLayouts:{5:[{type:'desk'},{type:'sysadmin'},{type:'security'}]}}]};
 const call=(fn,args)=>db.query("select public."+fn+"("+args.map((x,i)=>"$"+(i+1)+(x!==null&&typeof x==='object'?'::jsonb':'')).join(",")+") result",args.map(x=>typeof x==='object'&&x!==null?JSON.stringify(x):x)).then(r=>r.rows[0].result);
 assert.equal((await call('office_save_investigation_safe',['1001',main,0])).ok,true);
 assert.equal((await call('office_save_investigation_safe',['1002',{...main,id:'1002'},0])).ok,true);

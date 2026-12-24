@@ -1,0 +1,42 @@
+#privateGuide{box-sizing:border-box;width:min(420px,calc(100vw - 18px));max-width:100%;max-height:min(86dvh,760px);padding:0;overflow:hidden;border:1px solid #718a9f;border-radius:18px;background:linear-gradient(150deg,#142c40,#0c1928);box-shadow:0 18px 60px #03101bc0;color:#eaf1f5;font:13px/1.35 system-ui;--guide-accent:#edc792;--guide-faint:#eac48b19;margin:auto}
+#privateGuide[data-path="1"]{--guide-accent:#83dfdd;--guide-faint:#7fe0de17}
+#privateGuide::backdrop{background:#071120b8}
+#privateGuide .pg-head{display:grid;grid-template-columns:42px minmax(0,1fr) 36px;gap:9px;align-items:center;padding:11px 12px 9px;border-bottom:1px solid #48627766;background:#1a3043}
+#privateGuide .pg-badge{width:42px;height:42px;display:grid;place-items:center;color:var(--guide-accent);background:var(--guide-faint);border:1px solid var(--guide-accent);border-radius:11px;font-size:23px}
+#privateGuide .pg-head small{color:var(--guide-accent);font-size:10px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;display:block}
+#privateGuide .pg-head h2{color:#f2f6f7;font-size:17px;margin:2px 0 0;line-height:1.15}
+#privateGuide button{appearance:none;cursor:pointer;font:inherit;color:#eaf4f8;border-radius:9px;border:1px solid #536f84;background:#233e52;min-height:38px;padding:7px 10px;font-weight:700;white-space:normal;overflow-wrap:anywhere;box-sizing:border-box}
+#privateGuide .pg-close{width:36px;height:36px;min-height:36px;padding:0;font-size:21px}
+#privateGuide .pg-tabs{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:9px 11px 7px;background:#102234}
+#privateGuide .pg-tabs button{font-size:12px;min-height:34px;padding:5px}
+#privateGuide .pg-tabs button[aria-selected="true"]{background:var(--guide-accent);color:#142536;border-color:var(--guide-accent)}
+#privateGuide .pg-scroll{overflow:auto;overscroll-behavior:contain;max-height:calc(min(86dvh,760px) - 117px);padding:7px 11px 14px;scrollbar-width:thin}
+#privateGuide h3{margin:12px 0 7px;color:var(--guide-accent);font-size:13px}
+#privateGuide .pg-hero{padding:10px 12px;background:linear-gradient(130deg,var(--guide-faint),#152c40);border:1px solid #536f84;border-radius:13px;margin:0 0 9px}
+#privateGuide .pg-hero strong{display:block;color:var(--guide-accent);font-size:25px;line-height:1.15;letter-spacing:.01em}
+#privateGuide .pg-hero .pg-total{display:flex;align-items:end;justify-content:space-between;gap:8px}
+#privateGuide .pg-hero .pg-total>div:last-child{text-align:right;font-size:11px;color:#b5c8d6}
+#privateGuide .pg-hero small,#privateGuide .pg-card small{display:block;color:#a8bed0;font-size:11px;line-height:1.3}
+#privateGuide .pg-bar{height:6px;overflow:hidden;border-radius:6px;background:#48607480;margin:7px 0 5px}
+#privateGuide .pg-bar i{display:block;height:100%;max-width:100%;background:var(--guide-accent);border-radius:6px;transition:width .20s linear}
+#privateGuide .pg-card{display:grid;grid-template-columns:31px minmax(0,1fr);gap:8px;padding:9px;margin:0 0 7px;background:#152b3d;border:1px solid #355269;border-radius:12px;overflow:hidden}
+#privateGuide .pg-card.pg-current{border-color:var(--guide-accent)}
+#privateGuide .pg-card.pg-complete{border-color:#578d78}
+#privateGuide .pg-icon{width:31px;height:31px;border-radius:9px;display:grid;place-items:center;background:#253f53;color:var(--guide-accent);font-size:15px;font-weight:900}
+#privateGuide .pg-complete .pg-icon{color:#a0e2ba;background:#23523e}
+#privateGuide .pg-copy{min-width:0;display:grid;gap:3px}
+#privateGuide .pg-card b{font-size:13px;color:#e9f2f7;line-height:1.2}
+#privateGuide .pg-copy p{margin:0;color:#b9ccda;font-size:11.5px;line-height:1.35}
+#privateGuide .pg-copy .pg-value{color:var(--guide-accent);font-weight:800;overflow-wrap:anywhere}
+#privateGuide .pg-copy button{width:100%;margin-top:4px;min-height:34px;font-size:11.5px;text-align:left;background:#29445a;padding:6px 9px}
+#privateGuide .pg-current .pg-copy button{background:var(--guide-accent);color:#142536;border-color:var(--guide-accent)}
+#privateGuide .pg-warning{padding:8px 10px;border:1px solid #8a7951;border-radius:10px;background:#59482c38;color:#f5dc9b;font-size:11px;margin:7px 0}
+#privateGuide .pg-gate{display:grid;gap:5px;margin:6px 0}
+#privateGuide .pg-gate div{display:flex;justify-content:space-between;gap:8px;color:#c5d6e1;font-size:11px}
+#privateGuide .pg-gate strong{color:var(--guide-accent);font-size:11px;text-align:right;font-weight:800;overflow-wrap:anywhere}
+#privateGuide .pg-note{color:#a8bdce;font-size:10.5px;margin:7px 1px}
+#privateGuide #pgFooterAction{width:100%;margin:7px 0 0;background:var(--guide-accent);border-color:var(--guide-accent);color:#162635}
+@media (max-width:340px){#privateGuide .pg-head{padding:9px 10px 8px}#privateGuide .pg-scroll{padding:6px 8px 12px}#privateGuide .pg-card{padding:8px;grid-template-columns:27px minmax(0,1fr)}#privateGuide .pg-icon{width:27px;height:27px}}
+@media(prefers-reduced-motion:reduce){#privateGuide .pg-bar i{transition:none}}
+
+#privateGuide .pg-hero .pg-hero-gate{color:var(--guide-accent);margin-top:5px;font-weight:800;line-height:1.3}
