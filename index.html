@@ -608,7 +608,7 @@ body.tower-overview-active #threeRoom{z-index:40!important;display:block!importa
 #page-tasks .business-stack .panel p{margin:6px 0;font-size:10px;line-height:1.4}#page-tasks .section-head{margin:10px 2px 7px}
 #page-tasks .business-help-note{padding:10px}#page-tasks .business-help-note b{display:block;font-size:10px;margin-bottom:4px}#page-tasks .business-help-note small{display:block;font-size:9px;line-height:1.45}
 </style>
-<link rel="stylesheet" href="./office-tycoon-overhaul.css?v=podium-outline-1">
+<link rel="stylesheet" href="./office-tycoon-overhaul.css?v=20261224-team-ops">
 <style id="office-guest-banner-layout">
 html body.office-guest-readonly:not(.tower-overview-active) #viewBanner{
  top:calc(var(--office-row, 136px) + 52px)!important;
@@ -2668,8 +2668,8 @@ function academyGoTo(action,node,type,tab,subsection){
   if(subsection==="growth"){go("growth");return;}
   go("tasks");
   if(subsection==="offers"){setTimeout(()=>window.officeOpenOffers?.(),90);return;}
-  if(subsection==="specialties"){setTimeout(()=>window.officeOpenQuickPanel?.("employee"),90);return;}
-  if(subsection==="team"){setTimeout(()=>window.officeOpenQuickPanel?.("employee"),90);return;}
+  if(subsection==="specialties"){setTimeout(()=>officeOpenQuickPanel("employee","specializations"),90);return;}
+  if(subsection==="team"){setTimeout(()=>officeOpenQuickPanel("employee"),90);return;}
   if(subsection==="active"){businessSelectView("businessActive");return;}
   return;
  }
@@ -6742,13 +6742,16 @@ function officeTeamCard(person){
   '<span class="employee-quick-career-track"><i style="width:'+Math.round(person.careerProgress*100)+'%"></i></span></div>'+
   '<div class="employee-quick-actions"><strong class="employee-quick-status">'+escapeHtml(person.status)+'</strong>'+focus+train+dismiss+'</div></article>';
 }
-function officeRenderTeam(content,roster,agencyHiring,previous){
+function officeRenderTeam(content,roster,agencyHiring,previous,requestedCategory){
  const categories=window.OfficeSystems.teamCategories(roster);
  const filters=previous||{category:"all",query:"",sort:"floor",page:0,scroll:0};
- if(filters.category!=="hire"&&!categories.some(c=>c.id===filters.category))filters.category="all";
+ if(requestedCategory&&filters.category!==requestedCategory){filters.category=requestedCategory;filters.page=0;filters.scroll=0;}
+ const specialties=window.OfficeSpecializationsDock;
+ if(filters.category!=="hire"&&!(specialties&&filters.category==="specializations")&&!categories.some(c=>c.id===filters.category))filters.category="all";
+ specialties?.park();
  content.innerHTML='<nav class="office-team-tabs" aria-label="Отделы">'+
   categories.map(c=>'<button type="button" data-team-category="'+c.id+'">'+c.label+' <span>'+c.count+'</span></button>').join("")+
-  '<button type="button" data-team-category="hire">Найм</button></nav>'+
+  '<button type="button" data-team-category="hire">Найм</button>'+(specialties?'<button type="button" data-team-category="specializations">Специализации и операции</button>':'')+'</nav>'+
   '<div class="office-team-controls" data-tour="team-controls"><input type="search" aria-label="Поиск сотрудников" placeholder="Поиск по роли или этажу">'+
   '<select aria-label="Сортировка"><option value="floor">По этажу</option><option value="level">По опыту</option><option value="name">По имени</option></select></div>'+
   '<div class="employee-quick-list" data-tour="team-list" tabindex="0" role="region" aria-label="Список сотрудников"></div>'+
@@ -6760,10 +6763,12 @@ function officeRenderTeam(content,roster,agencyHiring,previous){
  content.teamFilters=filters;
  search.value=filters.query;sort.value=filters.sort;
  const render=()=>{
-  const hiring=filters.category==="hire";
-  controls.hidden=hiring;
+  const hiring=filters.category==="hire",specialization=filters.category==="specializations"&&specialties;
+  specialties?.park();
+  controls.hidden=Boolean(hiring||specialization);
   for(const tab of tabs.children)tab.setAttribute("aria-pressed",String(tab.dataset.teamCategory===filters.category));
   if(hiring){list.innerHTML=agencyHiring;pager.hidden=true;return;}
+  if(specialization){list.innerHTML="";pager.hidden=true;specialties.mount(list);return;}
   const result=window.OfficeSystems.teamPage(roster,filters);
   filters.page=result.page;
   list.innerHTML=result.people.length?result.people.map(officeTeamCard).join(""):'<p class="office-team-empty">'+
@@ -6778,7 +6783,11 @@ function officeRenderTeam(content,roster,agencyHiring,previous){
  sort.addEventListener("change",()=>{filters.sort=sort.value;resetPage();});
  tabs.addEventListener("click",event=>{
   const button=event.target.closest("[data-team-category]");
-  if(button){filters.category=button.dataset.teamCategory;resetPage();}
+  if(button){
+   const category=button.dataset.teamCategory;
+   if(filters.category==="specializations"&&category!==filters.category){officeOpenQuickPanel("employee",category);return;}
+   filters.category=category;resetPage();
+  }
  });
  pager.addEventListener("click",event=>{
   const button=event.target.closest("[data-team-page]");
@@ -6835,13 +6844,15 @@ function officeRenderAchievements(content,requested="all"){
   '<div class="office-achievement-list">'+(eligible||'<p class="office-award-empty">'+empty+'</p>')+'</div>';
 }
 function officeOpenQuickPanel(kind){
+ const requestedCategory=arguments[1];
+ if(kind!=="employee")window.OfficeSpecializationsDock?.park();
  let panel=$("officeQuickPanel");
  if(!panel){
   panel=document.createElement("div");panel.id="officeQuickPanel";
   panel.innerHTML='<div class="office-quick-card"><div class="office-quick-head"><h2 id="officeQuickTitle"></h2><button class="office-quick-close" data-quick-close type="button">Закрыть</button></div><div id="officeQuickContent"></div></div>';
   document.body.appendChild(panel);
   panel.addEventListener("click",event=>{
-   if(event.target===panel||event.target.closest("[data-quick-close]")){panel.classList.remove("show");return;}
+   if(event.target===panel||event.target.closest("[data-quick-close]")){window.OfficeSpecializationsDock?.park();panel.classList.remove("show");return;}
    const daily=event.target.closest("[data-daily-claim]");if(daily){officeClaimDaily();return;}
    const awardFilter=event.target.closest("[data-achievement-filter]");
    if(awardFilter&&panel.dataset.kind==="achievements"){
@@ -6874,7 +6885,7 @@ function officeOpenQuickPanel(kind){
   const agencyHiring=agencyUnlocked
    ?'<section class="agency-hiring-panel"><div class="agency-hiring-head"><div><b>НАЙМ · АГЕНТСТВО</b><small>'+agencyStaff.length+' / 4 специалистов · назначьте на контракт в «Бизнесе». Общий предел бонусов +30% к оплате и −40% ко времени</small></div><span>🤝</span></div>'+AGENCY_STAFF_ROLES.map(role=>{const hiredPerson=agencyStaff.find(person=>person.role===role.id),hired=!!hiredPerson,career=window.OfficeEconomy.employeeCareerProgress(hiredPerson?.employeeCareer||{}),salary=window.OfficeEconomy.SPECIALIST_SALARIES.agency[role.id]||0,available=businessAgencyRoleUnlocked(role),canHire=available&&!hired&&agencyStaff.length<4&&state.balance>=role.cost,status=hired?"В штате · уровень "+career.level+"/6 · активный специалист":!available?"Требуется: "+(DEVELOPMENT_NODES.find(node=>node.id===role.requires)?.title||role.requires):agencyStaff.length>=4?"Лимит команды достигнут":state.balance<role.cost?"Недостаточно средств":money(role.cost);return '<article class="agency-hiring-row"><div class="agency-hiring-icon">'+escapeHtml(role.icon)+'</div><div class="agency-hiring-copy"><b>'+escapeHtml(role.name)+'</b><small>'+escapeHtml(role.desc)+'</small><span>'+escapeHtml(status)+'</span></div>'+(hired?'<span class="agency-hired-chip">В общем списке работников</span>':'<button type="button" data-agency-hire="'+escapeHtml(role.id)+'" '+(canHire?'':'disabled')+'>Нанять</button>')+'</article>';}).join("")+'</section>'
    :'<section class="agency-hiring-panel agency-hiring-locked"><div class="agency-hiring-head"><div><b>НАЙМ · АГЕНТСТВО</b><small>Найм откроется после изучения специализации «Агентство».</small></div><span>🔒</span></div><button type="button" data-open-agency-development>ОТКРЫТЬ НА КАРТЕ РАЗВИТИЯ</button></section>';
-  officeRenderTeam(content,roster,agencyHiring,previous);
+  officeRenderTeam(content,roster,agencyHiring,previous,requestedCategory);
  }else if(kind==="daily"){
   const d=officeDailyStatus();title.textContent="Ежедневная награда";
   const days=Array.from({length:7},(_,i)=>'<span class="'+(i<Math.min(7,d.streak-(d.claimed?0:1))?"done":"")+'"><i></i><small>ДЕНЬ '+(i+1)+'</small></span>').join("");
@@ -15117,7 +15128,7 @@ body.floor-scene-transition #threeRoom{filter:blur(1.1px) brightness(1.14);opaci
 #page-tasks .business-summary-grid b{font-size:11px}
 @media(max-width:360px){#page-tasks .business-summary-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}.business-payroll-breakdown{display:block;color:#8199ad;font-size:7px;line-height:1.3;margin-top:3px}
 </style>
-<script src="./office-tycoon-overhaul.js?v=20261220-ops-timer"></script>
+<script src="./office-tycoon-overhaul.js?v=20261224-team-ops"></script>
 
 <style id="office-left-nav-business-contracts-and-staff-v1">
 /* The employee roster scrolls independently so its summary and agency hiring remain accessible. */

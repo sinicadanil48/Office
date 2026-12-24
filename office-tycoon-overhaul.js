@@ -41,8 +41,8 @@
 
     const offers = byId("businessOffers");
     const branchOps = byId("businessBranchOps");
-    if (branchOps) {
-      const parking = doc.createElement("div");
+    const parking = branchOps ? doc.createElement("div") : null;
+    if (parking) {
       parking.id = "officeBranchOpsParking";
       parking.hidden = true;
       doc.body.appendChild(parking);
@@ -93,9 +93,12 @@
       root.businessRender = wrappedRender;
     }
 
-    function mountSpecializations() {
+    function parkSpecializations() {
+      if (parking && branchOps && branchOps.parentElement !== parking) parking.appendChild(branchOps);
+    }
+
+    function mountSpecializations(content) {
       const quickPanel = byId("officeQuickPanel");
-      const content = byId("officeQuickContent");
       if (!quickPanel || !content || !branchOps) return;
       let dock = byId("officeSpecializationsDock");
       if (!dock) {
@@ -117,16 +120,9 @@
       }
     }
 
-    const originalQuickOpen = root.officeOpenQuickPanel;
-    if (typeof originalQuickOpen === "function" && !originalQuickOpen.__officeSpecialtiesWrapped) {
-      const wrappedQuickOpen = function (kind) {
-        const result = originalQuickOpen.apply(this, arguments);
-        if (kind === "employee") mountSpecializations();
-        return result;
-      };
-      wrappedQuickOpen.__officeSpecialtiesWrapped = true;
-      root.officeOpenQuickPanel = wrappedQuickOpen;
-    }
+    // The main game owns its lexical Team renderer. Explicit lifecycle hooks
+    // keep the one live operations node connected when roster filters replace DOM.
+    root.OfficeSpecializationsDock = Object.freeze({ mount: mountSpecializations, park: parkSpecializations });
 
     // This lobby already owns the Telegram-aware league toggle. Retire the duplicate office toggle,
     // but keep its hidden DOM node because updateUI still refreshes its pressed-state label.
