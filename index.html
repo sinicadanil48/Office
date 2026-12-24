@@ -626,8 +626,9 @@ html body.office-guest-readonly:has(#buildingFloorSwitcher.expanded) #viewBanner
 <script src="./hospitality-release-notice.js?v=2"></script>
 <link rel="stylesheet" href="./office-support-notice.css?v=1">
 <script src="./office-support-notice.js?v=1"></script>
-<link rel="stylesheet" href="./office-update-history.css?v=official-channels-20261223-2">
-<script src="./office-update-history.js?v=ultra8-v9-softsun1-news2"></script>
+<link rel="stylesheet" href="./office-update-history.css?v=empire-v50-1">
+<script src="./empire/release-copy.js?v=empire-v50-1"></script>
+<script src="./office-update-history.js?v=ultra8-v9-softsun1-news2-empire-v50-1"></script>
 <style>.leaderboard-scoreblock{display:grid;justify-items:end;gap:4px;min-width:0}.rank-online{display:inline-flex;align-items:center;gap:4px;border-radius:20px;padding:2px 6px;font-size:9px;font-weight:700;white-space:nowrap;color:#a8b7c8;background:#61708025}.rank-online i{width:6px;height:6px;border-radius:50%;background:#7d8996}.rank-online.on{color:#8cebb4;background:#267d4a36;border:1px solid #5fe0a242}.rank-online.on i{background:#62e8a4;box-shadow:0 0 5px #69e5b3}.rank-online.off{border:1px solid #8293a230}</style><style>#officeStartupStatus{position:fixed;inset:auto 16px 38%;z-index:2147483647;margin:auto;max-width:330px;padding:14px 18px;border:1px solid #6d849e;border-radius:12px;background:#15273b;color:#eff8ff;text-align:center;font-size:14px;font-weight:700;box-shadow:0 10px 40px #0007;pointer-events:none}</style>
 </head>
 <body><div id="boardStartupCover" role="status" hidden>Загружаем офис…</div><script>window.OfficeBoard?.firstPaint?.();</script><button id="officeTools" type="button" aria-controls="officeQuickActions" aria-expanded="false" aria-label="Быстрые действия"></button>
@@ -1235,7 +1236,7 @@ async function officeCloudRequest(action,payload={}){
   signal:abort.signal,
   method:"POST",
   headers:{"Content-Type":"application/json","apikey":SUPABASE_KEY,"Authorization":"Bearer "+SUPABASE_KEY},
-  body:JSON.stringify(Object.assign({action,initData:tg.initData},payload||{}))
+  body:JSON.stringify(Object.assign({action,initData:tg.initData,empireProtocol:"empire-v1"},payload||{}))
  });
  let data={};try{data=await response.json();}catch(_error){data={};}
  if(!response.ok){const error=new Error(data.error||("Облачный сервер вернул "+response.status));error.code=data.code;throw error;}
@@ -3303,11 +3304,11 @@ function ownerRateBreakdown(base){
  return {office:base,casino:Math.max(0,atlasRate),cafe,hotel,serviceTotal:anyService?(complete?cafe.rate+hotel.rate:Number.isFinite(ownerServiceIncome?.total)?ownerServiceIncome.total:0):0,estimated:anyService&&(complete?cafe.ready||hotel.ready:!!ownerServiceIncome?.estimated)};
 }
 function ownerCombinedRate(base){
- const q=ownerRateBreakdown(base);return q.office+q.casino+q.serviceTotal;
+ const q=ownerRateBreakdown(base);return q.office+q.casino+q.serviceTotal+(state.viewing?0:Number(globalThis.__officeEmpireDisplay?.rate)||0);
 }
 function ownerWalletSnapshot(){
  const base=incomeWithOfficeBoost(Number(cachedGameIncome)||0,Number(cachedGameCityIncome)||0),breakdown=ownerRateBreakdown(base);
- return {balance:Math.floor(Math.max(0,Number(state.balance)||0)),rate:breakdown.office+breakdown.casino+breakdown.serviceTotal,estimated:breakdown.estimated,breakdown};
+ return {balance:Math.floor(Math.max(0,Number(state.balance)||0)),rate:breakdown.office+breakdown.casino+breakdown.serviceTotal+(Number(globalThis.__officeEmpireDisplay?.rate)||0),estimated:breakdown.estimated,breakdown};
 }
 function ownerRateLabel(rate){return ((propertyFeatureEnabled&&!state.viewing&&state.cityProperties?.owned?.some(o=>['cafe','hotel'].includes(o.id)&&(ownerServiceIncome?.cafe&&ownerServiceIncome?.hotel?ownerServiceIncome[o.id]?.ready:ownerServiceIncome?.estimated)))?"≈":"")+moneyFlow(rate);}
 function updatePassiveIncomeHUD(finance){
@@ -3319,7 +3320,7 @@ function updateUI(){
  const battleNav=document.querySelector(".battle-nav-btn"),battleAllowed=towerBattleCanFightFromFloor();if(battleNav){battleNav.setAttribute("aria-disabled",String(!battleAllowed));
  battleNav.title=battleAllowed?"Бой":"Откроется после переезда на 1 этаж офиса";
  battleNav.setAttribute("aria-label",battleNav.title);battleNav.lastElementChild.textContent=battleAllowed?"Бой":"🔒 Бой";}
-const finance=companyFinancialsFor(),inc=ownerCombinedRate(incomeWithOfficeBoost(finance.netIncomePerSecond)),prestigeTotal=companyPrestigeFor();businessRenderFinancials(finance);
+const finance=companyFinancialsFor(),inc=ownerCombinedRate(incomeWithOfficeBoost(finance.netIncomePerSecond)),prestigeTotal=companyPrestigeFor()+(state.viewing?0:Number(globalThis.__officeEmpireDisplay?.prestige)||0);businessRenderFinancials(finance);
  cachedGameIncome=finance.netIncomePerSecond;cachedGameGrossIncome=finance.grossIncomePerSecond;cachedGameCityIncome=companyCityIncomeAt();lastIncomeRecalcAt=performance.now();
 updateLiveBalanceDisplay();$("income").textContent=ownerRateLabel(inc);$("income").classList.toggle("negative",inc<0);$("income").classList.toggle("positive",inc>=0);$("prestige").textContent=prestigeTotal+" ★";
 $("objectCount").textContent=companyObjectCount();$("cabIncome").textContent=ownerRateLabel(inc);$("cabIncome").classList.toggle("negative",inc<0);$("cabIncome").classList.toggle("positive",inc>=0);$("cabPrestige").textContent=prestigeTotal+" ★";
@@ -3881,7 +3882,7 @@ function disposeThreeTree(root,retainedGeometry){
   if(node.userData?.officeRigDrawParts)officeRigDraw?.release(node);
   if(node.isInstancedMesh)disposeOnce(node);
   if(node.userData?.originalScreenMaterials)for(const original of node.userData.originalScreenMaterials)disposeOnce(original);
-  if(OfficeCatalog.release(node))return;
+  if(OfficeCatalog.release(node)||window.EmpireCatalog?.release(node))return;
   if(!retainedGeometry?.has?.(node.geometry))disposeOnce(node.geometry);
   if(!node.material)return;
   for(const material of Array.isArray(node.material)?node.material:[node.material]){
@@ -6340,7 +6341,7 @@ function updateThreeCamera(){
   if(cityOrbit){
    const distance=cityOrbit.update(threeWidth,threeHeight);
    updateCityInvestigationFloor();
-   updateCityAtlasEntrance();
+   updateCityAtlasEntrance();empireProjectDoor();
    threeScene.fog.near=distance+1;
    threeScene.fog.far=distance+53;
    towerOverviewGroup?.userData.prepareCityRender?.(threeCamera,cityOrbit.version(),undefined,cityLight?.canUseCulledCasters());
@@ -6500,7 +6501,7 @@ function startThreeRenderLoop(){
  if(typeof cityFirstFramePending!=="undefined"&&(cityFirstFramePending||cityOpenRequest))return;
  if(typeof officeLayoutCommit!=="undefined"&&officeLayoutCommit)return;
  if(typeof offlineIncomeReady!=="undefined"&&!offlineIncomeReady||document.body.classList.contains("office-intro-playing"))return;
- if(window.__officeAtlasSceneOpen?.()||investigationPanel?.isInterior()||window.__officeGrowth3DActive||threeRenderLoopEnabled||threeContextLost||document.hidden||(!floorPageActive&&!towerOverviewActive)||document.body.classList.contains("tower-battle-open"))return;
+ if(window.__officeEmpireSceneOpen?.()||window.__officeAtlasSceneOpen?.()||investigationPanel?.isInterior()||window.__officeGrowth3DActive||threeRenderLoopEnabled||threeContextLost||document.hidden||(!floorPageActive&&!towerOverviewActive)||document.body.classList.contains("tower-battle-open"))return;
  threeRenderLoopEnabled=true;
  const epoch=++threeRenderEpoch;
  threeLastScheduledRenderAt=0;threeLastRafAt=0;threeRenderAccumulator=0;
@@ -6571,7 +6572,7 @@ function startThreeRenderLoop(){
  threeRenderRaf=requestAnimationFrame(frame);
 }
 function stopThreeRenderLoop(){threeRenderLoopEnabled=false;threeRenderEpoch++;threeLastScheduledRenderAt=0;threeLastRafAt=0;threeRenderAccumulator=0;if(threeRenderRaf){cancelAnimationFrame(threeRenderRaf);threeRenderRaf=0;}if(threeRenderWakeTimer){clearTimeout(threeRenderWakeTimer);threeRenderWakeTimer=0;}}
-function requestThreeRender(){if(!window.__officeAtlasSceneOpen?.()&&!window.__officeGrowth3DActive&&threeRenderer&&(floorPageActive||towerOverviewActive)&&!document.hidden&&!document.body.classList.contains("tower-battle-open")){if(towerOverviewActive)cityFrameDirty=true;startThreeRenderLoop();}}
+function requestThreeRender(){if(!window.__officeEmpireSceneOpen?.()&&!window.__officeAtlasSceneOpen?.()&&!window.__officeGrowth3DActive&&threeRenderer&&(floorPageActive||towerOverviewActive)&&!document.hidden&&!document.body.classList.contains("tower-battle-open")){if(towerOverviewActive)cityFrameDirty=true;startThreeRenderLoop();}}
 
 const ACH_REWARDS=window.OfficeEconomyConfig?.ACHIEVEMENT_REWARDS||{};
 const OFFICE_ACHIEVEMENTS=[
@@ -7076,13 +7077,26 @@ function towerBuildOverview(mainStack=false,overviewMode=towerOverviewMode,inclu
  const landscape=!mainStack?buildTowerLandscape():null;
  let cityEnvironment=null;
  if(!mainStack&&includeCity&&window.OfficeCityEnvironment&&window.OfficeCityEnvironment.create){
-  cityEnvironment=window.OfficeCityEnvironment.create(THREE,{mode:"shared",...landscape,mobile:officeMobileGPU||cityLowPower,garageMode:isGarageOverview,
+  const environmentOptions={...landscape,empireCity:!!empireCityReady(),mobile:officeMobileGPU||cityLowPower,garageMode:isGarageOverview,
    properties:!state.viewing?window.OfficeCityProperties:null,ownedProperties:state.viewing?[]:(state.cityProperties?.owned||[]).map(entry=>entry.id),
-   investigationModels:officeInvestigationVisible()&&!isGarageOverview?window.OfficeInvestigationModels:null});
+   investigationModels:officeInvestigationVisible()&&!isGarageOverview?window.OfficeInvestigationModels:null};
+  cityEnvironment=empireCityReady()?window.OfficeEmpireCityEnvironment.create(THREE,{mode:"shared",...environmentOptions}):window.OfficeCityEnvironment.create(THREE,{mode:"shared",...environmentOptions});
   root.userData.cityPropertySites=cityEnvironment.propertySites||[];
   root.userData.cityInvestigationSite=cityEnvironment.investigationSite||null;
   root.add(cityEnvironment.group);
   freezeThreeStaticTransforms(cityEnvironment.group);
+ }
+ if(!mainStack&&cityEnvironment?.empirePlots?.length){
+  root.userData.empirePlots=cityEnvironment.empirePlots;root.userData.empireCampusUpdates=[];
+  const b=officeEmpireBridge.current.branches;
+  for(const plot of cityEnvironment.empirePlots.filter(p=>p.path!==2)){
+   const lot=new THREE.Group();lot.name='EmpireDistrict_'+plot.id;lot.position.set(plot.x,0,plot.z);root.add(lot);
+   const owned=b.unlocked.includes(plot.path),saved=b.accounts[plot.path].rooms,built=owned?Math.max(1,Math.min(5,saved?.buildingFloors?.length||1)):5;plot.height-=2.08*1.28*(5-built);
+   const levels=BranchArt.campus(lot,plot.path,built);if(lot.userData.empireDoor)plot.doorPoint=lot.userData.empireDoor;
+   if(owned){for(const level of levels){const cell=(level.half*2-.25)/7;const staging=new THREE.Group();level.group.add(staging);staging.position.set(-3.5*cell,.18,-3.5*cell);staging.scale.setScalar(cell);for(const item of saved.floorLayouts?.[level.id]||[]){const g=OfficeEmpireScene.model(item,plot.path,level.id,null);if(g)staging.add(g);}}}
+   else{const structure=lot.userData.empireStructure,clones=new Map();structure?.traverse(mesh=>{if(!mesh.isMesh||!mesh.visible||!mesh.material)return;const ghost=mat=>{if(clones.has(mat))return clones.get(mat);const m=mat.clone();m.transparent=true;m.opacity=.34;m.depthWrite=false;m.needsUpdate=true;if(m.color)m.color.lerp(new THREE.Color(plot.path===0?0xc1dbef:0x79c4d8),.30);clones.set(mat,m);return m};mesh.material=Array.isArray(mesh.material)?mesh.material.map(ghost):ghost(mesh.material);mesh.castShadow=false;mesh.receiveShadow=false;mesh.renderOrder=3;});}
+   freezeThreeStaticTransforms(lot);
+  }
  }
  const buildTowerFloor=(floor,index)=>{
   const y=index*FLOOR_SPACING,active=Number(floor.id)===Number(activeFloorId),level=new THREE.Group();
@@ -7835,12 +7849,41 @@ function applyEndgameTowerSkin(skin=state.towerSkinId||state.endgame?.ipo?.selec
  }
  requestThreeRender?.();
 }
+// Empire state is server-owned. Visual modules never receive initData or writable account snapshots.
+let officeEmpireBridge=null,officeEmpireView=null,officeEmpireAssets=null,officeEmpireStatusTask=null,officeEmpireStatusAt=0;
+window.__officeEmpireSceneOpen=()=>!!officeEmpireView;
+const empireEndpoint=SUPABASE_URL+'/functions/v1/office-empire';
+function empireEligible(){return atlasAccountReady()&&!state.viewing;}
+function empireProbeEligible(){return empireEligible()||atlasCanOffer();}
+async function empireRequest(body){const abort=new AbortController(),timeout=setTimeout(()=>abort.abort(),12000);try{const r=await fetch(empireEndpoint,{method:'POST',signal:abort.signal,headers:{'Content-Type':'application/json','apikey':SUPABASE_KEY,'Authorization':'Bearer '+SUPABASE_KEY},body:JSON.stringify({initData:tg.initData,protocol:'empire-v1',...body})});const j=await r.json();if(r.status>=500||r.status===429||(!r.ok&&j?.ok!==false))throw Error('Empire transport');return j;}finally{clearTimeout(timeout)}}
+function empireScript(file){return new Promise((resolve,reject)=>{const s=document.createElement('script');s.src='./empire/'+file+'?v=empire4';s.onload=resolve;s.onerror=reject;document.head.append(s)})}
+function empireLoadVisuals(){return officeEmpireAssets??=(async()=>{const css=document.createElement('link');css.rel='stylesheet';css.href='./empire/ui.css?v=empire4';document.head.append(css);for(const file of ['private-en.js','private-data.js','private-work.js','private-economy-v24.js','private-missions-v9.js','private-models-v9.js','private-amenities-v9.js','private-campus-v9.js','private-art.js','catalog.js','city-environment.js','city-camera.js','worker-life.js','scene.js','ui.js'])await empireScript(file)})()}
+function empireMakeBridge(){let flushedEarned=0;return OfficeEmpireBridge.create({eligible:empireEligible,canStatus:empireProbeEligible,send:empireRequest,serialize:run=>cloudSaveQueue=cloudSaveQueue.then(run,run),flush:async()=>{const r=await saveOfficeCloudSnapshot();const meta=r?.player?.layout?.find(o=>o?.type==='__meta');flushedEarned=Number(meta?.totalEarned);if(!Number.isFinite(flushedEarned)||flushedEarned<0)throw Error('Missing earned basis');return r},epoch:()=>officeSaveEpoch,basis:()=>atlasBasis?.epoch===officeSaveEpoch?atlasBasis.balance:null,disabled:()=>{globalThis.__officeEmpireDisplay=null;globalThis.__officeEmpireReleaseEnabled=false;updateUI()},fence:()=>{globalThis.__officeEmpireDisplay=null;stopUnsafeOfficeWallet('empire-uncertain')},adopt:(a,delta,earned)=>{
+ const next=state.balance+delta;if(!Number.isFinite(next)||next<0||next>9000000000000000)throw Error('Empire wallet invalid');if(!Number.isFinite(a.totalEarned)||a.totalEarned<flushedEarned)throw Error('Empire earned invalid');state.balance=next;officeSaveEpoch=a.epoch;rememberAtlasBasis(a.epoch,a.balance);state.totalEarned=a.totalEarned+Math.max(0,(Number(state.totalEarned)||0)-flushedEarned);globalThis.__officeEmpireDisplay={rate:a.netRate,prestige:a.branchPrestige};localSave();updateUI();
+}})}
+let empireCityPath=2,empireCityBusy=false;
+const empireCityReady=()=>officeEmpireBridge?.enabled&&window.OfficeEmpireCityEnvironment&&window.OfficeEmpireCityCamera&&empireEligible();
+function empireCityControls(){const ready=empireCityReady()&&towerOverviewActive&&!officeEmpireView&&!cityPropertyFocused&&towerOverviewGroup?.userData.empirePlots?.length;let box=document.getElementById('officeEmpireCityControls');if(!box){if(!ready)return;box=document.createElement('div');box.id='officeEmpireCityControls';box.innerHTML='<button data-prev aria-label="Previous">‹</button><button data-next aria-label="Next">›</button><button data-door aria-label="Enter" hidden>↓</button><section data-card></section>';document.body.append(box);box.querySelector('[data-prev]').onclick=()=>empireCitySelect(empireCityPath===1?0:2);box.querySelector('[data-next]').onclick=()=>empireCitySelect(empireCityPath===2?0:1);box.querySelector('[data-door]').onclick=()=>empireCityAction(empireCityPath);}
+ box.hidden=!ready;document.body.classList.toggle('office-empire-city-focus',!!ready&&empireCityPath!==2);if(!ready)return;box.querySelector('[data-prev]').hidden=empireCityPath===2;box.querySelector('[data-next]').hidden=empireCityPath===1;const card=box.querySelector('[data-card]'),door=box.querySelector('[data-door]');const path=empireCityPath;if(path===2){card.hidden=door.hidden=true;return}const a=officeEmpireBridge.current,g=a.gate[path===0?'cia':'hacker'],lang=window.OfficeI18n?.getLanguage?.()||'en',labels=OfficeEmpireUI.cityText(lang,path);const heading=$('towerOverviewHeading');if(heading)heading.textContent=labels.title;const built=g.owned?(a.branches.accounts[path].rooms?.buildingFloors?.length||1):0;const status=$('towerOverviewStatus');if(status)status.textContent=built+'/5';const count=document.querySelector('#towerOverviewUI .city-count');if(count){const strong=count.querySelector('strong'),icon=strong.querySelector('svg')?.cloneNode(true),small=document.createElement('small');small.textContent='/5';strong.replaceChildren(...(icon?[icon]:[]),document.createTextNode(String(built)),small);count.querySelector('div').innerHTML='<i class="built"></i>'.repeat(built)+'<i></i>'.repeat(5-built);count.setAttribute('aria-label',built+'/5')}door.setAttribute('aria-label',labels.enter);door.disabled=empireCityBusy;card.hidden=g.owned;if(g.owned){empireProjectDoor();return}door.hidden=true;const cardKey=[path,lang,g.owned,g.ready,g.complete,g.cost,empireCityBusy].join('|');if(card.dataset.key===cardKey)return;card.dataset.key=cardKey;card.replaceChildren();const name=document.createElement('strong');name.textContent=labels.title;card.append(name);const b=document.createElement('button');b.type='button';b.disabled=empireCityBusy||!g.ready;b.textContent=labels.unlock+' · $'+Number(g.cost).toLocaleString(lang);card.append(b);if(!g.complete){const req=document.createElement('small');req.textContent=labels.requirements;card.append(req)}b.onclick=()=>empireCityAction(path);
+}
+function empireProjectDoor(){const door=document.querySelector('#officeEmpireCityControls [data-door]');if(!door)return;const path=empireCityPath,plot=towerOverviewGroup?.userData.empirePlots?.find(p=>p.path===path);if(!towerOverviewActive||officeEmpireView||cityPropertyFocused||path===2||!officeEmpireBridge?.current?.branches.unlocked.includes(path)||!plot?.doorPoint||!threeCamera){door.hidden=true;return}const p=plot.doorPoint(new THREE.Vector3()).project(threeCamera),r=threeCanvas.getBoundingClientRect();const x=r.left+(p.x+1)*r.width/2,y=r.top+(1-p.y)*r.height/2;door.hidden=!(p.z>=-1&&p.z<=1&&x>30&&x<window.innerWidth-30&&y>95&&y<window.innerHeight-110);if(!door.hidden){door.style.left=x+'px';door.style.top=(y-38)+'px'}}
+async function empireCityAction(path){if(empireCityBusy||!empireCityReady()||path===2)return;const g=officeEmpireBridge.current.gate[path===0?'cia':'hacker'];empireCityBusy=true;empireCityControls();try{if(g.owned){const r=await officeEmpireBridge.command({kind:'enter',path});if(r.ok)empireOpenRoom(path);else toast(r.reason||'Unavailable');}else{const r=await officeEmpireBridge.command({kind:'buy-tower',path});if(r.ok)empireRebuildCity();else toast(r.reason||'Unavailable')}}finally{empireCityBusy=false;empireCityControls()}}
+function empireCitySelect(path){if(!empireCityReady()||!towerOverviewActive||empireCityBusy)return;empireCityPath=path;cityOrbit?.select('tower:'+path);requestThreeRender();if(path===2)updateTowerOverviewUI();empireCityControls();}
+function empireRebuildCity(){if(!towerOverviewActive||!empireCityReady())return;const p=empireCityPath;if(towerOverviewGroup){threeScene.remove(towerOverviewGroup);disposeThreeTree(towerOverviewGroup);towerOverviewGroup=null}towerOverviewFloorHits=[];towerBuildOverview(false,towerOverviewMode,true);startCityOrbit();empireCityPath=p;cityOrbit?.select('tower:'+p);threeCameraCacheKey='';updateThreeCamera();requestThreeRender();empireCityControls();}
+function empireOpenRoom(path){if(officeEmpireView)return;try{stopThreeRenderLoop();officeEmpireView=OfficeEmpireUI.open(officeEmpireBridge,{initialPath:path,initialMode:'room',lang:()=>globalThis.OfficeI18n?.getLanguage?.()||'en',balance:()=>state.balance,totalRate:()=>ownerCombinedRate(incomeWithOfficeBoost(companyFinancialsFor().netIncomePerSecond)),translate:s=>globalThis.OfficeI18n?.text(s)||s,createCharacter:createOfficeCharacter,dispose:disposeThreeTree,onClose:()=>{officeEmpireView=null;empireRebuildCity();startThreeRenderLoop();requestThreeRender();}})}catch(e){startThreeRenderLoop();toast('3D unavailable');console.warn('Empire scene',e)}empireCityControls();}
+async function empireProbe(){if(!empireProbeEligible()||officeEmpireStatusTask||Date.now()-officeEmpireStatusAt<60000||officeEmpireBridge?.enabled)return;officeEmpireStatusAt=Date.now();officeEmpireStatusTask=(async()=>{try{if(!window.OfficeEmpireBridge)await empireScript('bridge.js');officeEmpireBridge??=empireMakeBridge();await officeEmpireBridge.status();globalThis.__officeEmpireReleaseEnabled=officeEmpireBridge.enabled||officeEmpireBridge.needsEnrollment;if(officeEmpireBridge.enabled){const a=officeEmpireBridge.current;globalThis.__officeEmpireDisplay={rate:a.netRate,prestige:a.branchPrestige};updateUI()} }catch(e){console.warn('Empire status unavailable',e)}finally{officeEmpireStatusTask=null;empireRefreshCity()}})();return officeEmpireStatusTask}
+function empireRefreshCity(){let enrollment=document.getElementById('officeEmpireEnrollment');if(!towerOverviewActive||!empireProbeEligible()){if(enrollment)enrollment.hidden=true;empireCityControls();return}if(officeEmpireBridge?.needsEnrollment&&atlasCanOffer()){if(!enrollment){enrollment=document.createElement('button');enrollment.id='officeEmpireEnrollment';enrollment.type='button';enrollment.textContent='›';enrollment.style.cssText='position:fixed;right:9px;top:45%;background:none;border:0;color:white;font-size:36px;text-shadow:0 2px 7px #092032;z-index:40';enrollment.onclick=async()=>{if(await atlasActivate('empire')){officeEmpireStatusAt=0;enrollment.hidden=true;await empireProbe()}};document.body.append(enrollment)}enrollment.hidden=false;return}if(enrollment)enrollment.hidden=true;if(officeEmpireBridge?.enabled){if(!window.OfficeEmpireCityEnvironment){if(!officeEmpireAssets)void empireLoadVisuals().then(()=>{if(towerOverviewActive&&empireCityReady())empireRebuildCity()}).catch(e=>console.warn('Empire visual load failed',e));return}if(!towerOverviewGroup?.userData.empirePlots?.length&&!officeEmpireView&&towerOverviewGroup){empireRebuildCity();return}empireCityControls();return}void empireProbe()}
+setInterval(()=>{if(!document.hidden&&empireProbeEligible()&&!officeEmpireBridge?.enabled)void empireProbe()},2000);
+// Disabled backend returns no UI, accrual or account state. Settle only if an already verified account owns a tower.
+setInterval(()=>{if(!document.hidden&&officeEmpireBridge?.enabled&&empireEligible()&&!officeEmpireView&&!empireCityBusy&&!officeEmpireBridge.busy&&officeEmpireBridge.current?.branches.unlocked.some(p=>p===0||p===1))void officeEmpireBridge.command({kind:'settle'});},15000);
+
 function updateTowerOverviewUI(){
  if(!cityHud)return;
+ empireRefreshCity();
  updateCityAtlasEntrance();
  const progress=OfficeBuildingFloors.towerProgress(buildingFloors);
  cityHud.update(progress,state.viewing,state.viewing?companyPrestigeFor():0,OfficeBuildingFloors.getFloor(buildingFloors,0)?.name||"Гараж");
- cityHud.light(cityEvening);
+ cityHud.light(cityEvening);empireCityControls();
  cityHud.properties(state.viewing?0:(state.cityProperties?.owned?.length||0),window.OfficeCityProperties?.CATALOG.length||0);
  cityHud.investigation(officeInvestigationVisible()&&!!towerOverviewGroup?.userData.cityInvestigationSite);
 }
@@ -8425,17 +8468,16 @@ function startCityOrbit(){
  cityOrbit?.dispose();
  cityPropertyPanel?.close();
  cityHud.focus("home");cityInvestigationFocused=false;cityHud.placeInvestigationFloor(null,null);cityAtlasFocused=false;cityPropertyFocused=null;cityAtlasLastPosition="";cityHud.placeAtlasEntrance(null,null);cancelAtlasWarm();
- cityOrbit=OfficeCityCamera.create(threeCanvas,threeCamera,towerOverviewGroup.userData.site,
-   OfficeBuildingFloors.towerProgress(buildingFloors).built,
-   {pick:pickCityFloor,propertySites:[...(towerOverviewGroup.userData.cityPropertySites||[]),...[towerOverviewGroup.userData.cityInvestigationSite].filter(Boolean)],
+ const cityOptions={pick:pickCityFloor,empirePlots:towerOverviewGroup.userData.empirePlots||[],activeEmpirePath:empireCityPath,propertySites:[...(towerOverviewGroup.userData.cityPropertySites||[]),...[towerOverviewGroup.userData.cityInvestigationSite].filter(Boolean)],
     onPreset:name=>{
      cityHud.focus(name);cityInvestigationFocused=name==="property:investigation";
      if(name&&!name.startsWith("property:"))cityPropertyPanel?.close();
      if(!cityInvestigationFocused)investigationPanel?.close();
      cityPropertyFocused=name?.startsWith("property:")?name.slice(9):null;cityAtlasFocused=cityPropertyFocused==="casino";if(!cityAtlasFocused)cancelAtlasWarm();
-     updateCityInvestigationFloor();updateCityAtlasEntrance();
+     updateCityInvestigationFloor();updateCityAtlasEntrance();if(!name?.startsWith("tower:"))empireCityPath=2;empireCityControls();
     },
-    reduced:cityReducedMotion,onChange:requestThreeRender});
+    reduced:cityReducedMotion,onChange:requestThreeRender};
+ cityOrbit=towerOverviewGroup.userData.empirePlots?.length?OfficeEmpireCityCamera.create(threeCanvas,threeCamera,towerOverviewGroup.userData.site,OfficeBuildingFloors.towerProgress(buildingFloors).built,cityOptions):OfficeCityCamera.create(threeCanvas,threeCamera,towerOverviewGroup.userData.site,OfficeBuildingFloors.towerProgress(buildingFloors).built,cityOptions);
 }
 function pickCityFloor(event){
   if(!towerOverviewActive||cityPickTimer)return;
@@ -8757,7 +8799,7 @@ if(towerOverviewLaunchButton&&!towerOverviewLaunchButton.dataset.overviewLaunchB
  towerOverviewLaunchButton.dataset.overviewLaunchBound="1";
  towerOverviewLaunchButton.addEventListener("click",event=>{event.preventDefault();openTowerOverview(true);});
 }
-function closeTowerOverview(){cancelCityOpen();officeAtlas.close(true);if(officeHospitality.isOpen())void officeHospitality.close(true);
+function closeTowerOverview(){const controls=document.getElementById("officeEmpireCityControls"),enroll=document.getElementById("officeEmpireEnrollment");if(controls)controls.hidden=true;if(enroll)enroll.hidden=true;document.body.classList.remove('office-empire-city-focus');officeEmpireView?.close();cancelCityOpen();officeAtlas.close(true);if(officeHospitality.isOpen())void officeHospitality.close(true);
  if(!towerOverviewActive)return false;
  cityInvestigationFocused=false;cityHud?.placeInvestigationFloor(null,null);cityAtlasFocused=false;cityPropertyFocused=null;cityAtlasLastPosition="";cityHud?.placeAtlasEntrance(null,null);cancelAtlasWarm();
  investigationPanel?.close();
@@ -12970,6 +13012,7 @@ window.setTimeout?.(()=>window.OfficeSupportNotice?.install({
 }),0);
 window.setTimeout?.(()=>window.OfficeUpdateHistory?.install({
  button:()=>$("officeUpdatesOpen"),
+ empireEnabled:()=>globalThis.__officeEmpireReleaseEnabled===true&&empireProbeEligible(),
  account:()=>tg?.initData&&tgUser&&cloudReady&&unverifiedSince===null&&!playerLoading&&!window.__officeCloudRestorePending?String(playerId):null,
  locale:()=>window.OfficeI18n?.getLanguage?.()??"ru",
  isIdle:()=>offlineIncomeReady&&!playerLoading&&!window.__officeCloudRestorePending&&!offlineAdRequest&&Math.abs(offlineReward)<=.01&&

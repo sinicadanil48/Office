@@ -2,7 +2,7 @@ const {test}=require("node:test"),A=require("node:assert/strict"),fs=require("fs
 const original=p=>path.join(__dirname,"..",p),read=p=>fs.readFileSync(original(p),"utf8"),source=read("office-update-history.js"),main=read("index.html"),css=read("office-update-history.css");
 const begin=main.indexOf("window.setTimeout?.(()=>window.OfficeUpdateHistory?.install({"),end=main.indexOf("window.setTimeout?.(()=>window.OfficeAtlasReleaseNotice?.install({",begin);
 A.ok(begin>=0&&end>begin);const adapter=main.slice(begin,end);
-function fixture({language="ru",storage=new Map(),signed=true,failShow=false,failStorage=false}={}){
+function fixture({language="ru",storage=new Map(),signed=true,failShow=false,failStorage=false,empireEnabled=false}={}){
  const nodes=[],ids={},events={},logs=[],classes=()=>{const set=new Set();return {contains:k=>set.has(k),add:k=>set.add(k),remove:k=>set.delete(k)}};
  class Element{constructor(tag){this.tagName=tag;this.children=[];this.handlers={};this.attributes={};this.classList=classes();this.open=false;this.hidden=false;this.isConnected=false;this.textContent="";nodes.push(this)}
  append(n){this.children.push(n);n.parent=this;n.isConnected=this.isConnected;}
@@ -17,10 +17,10 @@ function fixture({language="ru",storage=new Map(),signed=true,failShow=false,fai
  const doc={hidden:false,currentScript:{src:"https://preview.invalid/office-update-history.js"},body,activeElement:null,createElement:t=>new Element(t),querySelector:sel=>sel==="dialog[open]"?(nodes.find(n=>n.tagName==="dialog"&&n.open)??null):null,addEventListener:(k,v)=>events[k]=v,removeEventListener:k=>delete events[k]};
  for(const id of ["officeUpdatesOpen","offlineModal","devModal","dev3dModal","towerBattleMode","entranceGate","upgradeCard","officeRepairCoach","officeQuickPanel","navMoreMenu","installBar","buildPreviewBar","officeQuickActions","buildingFloorSwitcher","shop"])ids[id]=new Element(id==="officeUpdatesOpen"?"button":"div");
  const button=ids.officeUpdatesOpen;button.hidden=true;button.append(new Element("span"));button.append(new Element("i"));doc.activeElement=button;
- let handle,timer,lang=language;
- const c={document:doc,console,URL,window:null,$:id=>ids[id],tg:signed?{initData:"synthetic"}:{},tgUser:signed?{id:123}:null,cloudReady:true,unverifiedSince:null,playerLoading:false,__officeCloudRestorePending:false,offlineIncomeReady:true,playerId:"123",offlineAdRequest:false,offlineReward:0,floorPageActive:true,towerOverviewActive:false,state:{viewing:false,sellMode:false,selected:null},moveMode:false,buildPreviewState:null,officeAtlas:{isOpen:()=>false},officeHospitality:{isOpen:()=>false},cityPropertyPanel:{isOpen:()=>false},OfficeI18n:{getLanguage:()=>lang},openTowerOverview:()=>{c.towerOverviewActive=true;logs.push("city")},openCityProperties:id=>logs.push(id??"properties"),setTimeout:fn=>{fn()},setInterval:fn=>{timer=fn;return 1},clearInterval(){},addEventListener:(k,v)=>events[k]=v,removeEventListener:k=>delete events[k],localStorage:{getItem:k=>{if(failStorage)throw Error("blocked");return storage.get(k)??null},setItem:(k,v)=>{if(failStorage)throw Error("blocked");storage.set(k,v)}}};
- c.window=c;const ctx=vm.createContext(c);vm.runInContext(source,ctx);const install=c.OfficeUpdateHistory.install;c.OfficeUpdateHistory.install=options=>{handle=install(options);return handle;};vm.runInContext(adapter,ctx);
- return {c,doc,logs,nodes,ids,storage,btn:button,get badge(){return button.children[1]},get handle(){return handle},get shown(){return doc.querySelector("dialog[open]")},click:()=>button.handlers.click(),tick:()=>timer(),language:l=>{lang=l;events["office:language"]()},select:cl=>nodes.find(n=>n.className===cl&&n.isConnected)};
+ let handle,timer,lang=language,gate=empireEnabled;
+ const c={document:doc,console,URL,window:null,__officeEmpireReleaseEnabled:gate,empireProbeEligible:()=>gate,$:id=>ids[id],tg:signed?{initData:"synthetic"}:{},tgUser:signed?{id:123}:null,cloudReady:true,unverifiedSince:null,playerLoading:false,__officeCloudRestorePending:false,offlineIncomeReady:true,playerId:"123",offlineAdRequest:false,offlineReward:0,floorPageActive:true,towerOverviewActive:false,state:{viewing:false,sellMode:false,selected:null},moveMode:false,buildPreviewState:null,officeAtlas:{isOpen:()=>false},officeHospitality:{isOpen:()=>false},cityPropertyPanel:{isOpen:()=>false},OfficeI18n:{getLanguage:()=>lang},openTowerOverview:()=>{c.towerOverviewActive=true;logs.push("city")},openCityProperties:id=>logs.push(id??"properties"),setTimeout:fn=>{fn()},setInterval:fn=>{timer=fn;return 1},clearInterval(){},addEventListener:(k,v)=>events[k]=v,removeEventListener:k=>delete events[k],localStorage:{getItem:k=>{if(failStorage)throw Error("blocked");return storage.get(k)??null},setItem:(k,v)=>{if(failStorage)throw Error("blocked");storage.set(k,v)}}};
+ c.window=c;const ctx=vm.createContext(c);vm.runInContext(read("empire/release-copy.js"),ctx);vm.runInContext(source,ctx);const install=c.OfficeUpdateHistory.install;c.OfficeUpdateHistory.install=options=>{handle=install(options);return handle;};vm.runInContext(adapter,ctx);
+ return {c,doc,logs,nodes,ids,storage,btn:button,get badge(){return button.children[1]},get handle(){return handle},get shown(){return doc.querySelector("dialog[open]")},click:()=>button.handlers.click(),tick:()=>timer(),gate:value=>{gate=value;c.__officeEmpireReleaseEnabled=value;timer()},language:l=>{lang=l;events["office:language"]()},select:cl=>nodes.find(n=>n.className===cl&&n.isConnected)};
 }
 const flatten=e=>[e.textContent,...e.children.flatMap(flatten)].join(" ");
 test("visible main menu button opens a data-driven real-art feed, clears only verified account unread on successful display, CTA navigates to city property",()=>{
@@ -91,3 +91,14 @@ test("Only English and Ukrainian news channels and player chat are visible, with
   const calls=[];f.c.Telegram={WebApp:{openTelegramLink:u=>calls.push(u)}};for(const a of links){let prevented=false;a.onclick({preventDefault(){prevented=true}});A.equal(prevented,true);}A.deepEqual(calls,expected);
  }
 });
+
+ test("Empire release notice and history appear only after server-enabled gate, per verified player, once",()=>{
+ const storage=new Map(),f=fixture({language:"uk",storage});
+ A.equal(f.shown,null);A.ok(f.click());A.doesNotMatch(flatten(f.shown),/Дві нові вежі/);f.handle.close();
+ f.gate(true);A.ok(f.shown);A.equal(f.shown.id,"officeEmpireReleaseNotice");A.match(flatten(f.shown),/Дві нові вежі/);
+ const cta=f.nodes.find(n=>n.className==="empire-release-cta");A.ok(cta);cta.onclick();A.equal(storage.get("office_empire_release_seen_v50:123"),"1");
+ f.tick();A.equal(f.shown,null);A.equal(f.badge.textContent,"1");A.ok(f.click());A.match(flatten(f.shown),/Дві нові вежі/);f.handle.close();
+ f.gate(false);A.ok(f.click());A.doesNotMatch(flatten(f.shown),/Дві нові вежі/);f.handle.close();
+ const same=fixture({storage,empireEnabled:true});A.equal(same.shown,null);same.c.playerId="456";same.tick();A.ok(same.shown);
+ const guest=fixture({signed:false,empireEnabled:true});A.equal(guest.shown,null);
+ });
