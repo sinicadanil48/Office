@@ -1,7 +1,7 @@
 const test=require("node:test"),A=require("node:assert/strict"),fs=require("fs"),vm=require("vm");
 const h=fs.readFileSync(require.resolve("../index.html"),"utf8");
 const clip=(a,b)=>{const x=h.indexOf(a),y=h.indexOf(b,x);A.ok(x>=0&&y>x);return h.slice(x,y)};
-const source=clip("function officeEpoch(input)","function applyOfficeInvestigationCloud")+clip("function stopUnsafeOfficeWallet(","function save(){")+clip("async function loadPlayer(){","const officeToasts=[];");
+const source=clip("function officeRestoreCloudEarned(","function decodeCloudLayout(")+clip("function officeEpoch(input)","function applyOfficeInvestigationCloud")+clip("function stopUnsafeOfficeWallet(","function save(){")+clip("async function loadPlayer(){","const officeToasts=[];");
 function fixture({localEpoch=17,verifiedStamp=200000,localStamp=210000,remoteEpoch=17,remoteStamp=200000,atlas=true,remoteMissing=false,recoveryFailure=false}={}){
  let calls=0,written,uploaded=[],failure=recoveryFailure;
  const local={saveEpoch:localEpoch,lastVisit:localStamp,verifiedCloudEpoch:localEpoch,verifiedCloudStamp:verifiedStamp==null?null:typeof verifiedStamp==="string"?verifiedStamp:new Date(verifiedStamp).toISOString(),balance:12600,layout:[{type:"desk",id:"verified"},{type:"desk",id:"offline purchase"}]};
