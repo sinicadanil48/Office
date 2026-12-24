@@ -63,6 +63,8 @@ test("recovery local IPO must not replace older authoritative cloud; unchanged a
  assert.match(html,/if\(local&&localWalletMatches&&!pausedLocalIPO/);
  assert.match(html,/if\(local&&\(pausedLocalIPO\|\|/);
  assert.match(html,/snapshotHasNewCycle\(remote\.layout,state\.endgame\)/);
+ assert.match(html,/if\(!indices\.length\)return ""/);
+ assert.doesNotMatch(html,/Свободный режим: IPO/);
 });
 test("both normal cloud writers reach the paused guard before any wallet write; rollback retains existing SQL behavior",()=>{
  const migration=read("supabase/migrations/20261224123200_office_ipo_pause.sql");

@@ -19,8 +19,8 @@
 <script src="https://telegram.org/js/telegram-web-app.js">
 </script>
 <script src="./telegram-cloud-backup.js?v=storage-perf2" data-office-defer></script>
-<script src="./office-uk.js?v=dc0d628b9541"></script>
-<script src="./office-en.js?v=1aa131794d80"></script>
+<script src="./office-uk.js?v=83e2becebb67"></script>
+<script src="./office-en.js?v=d7553eef001e"></script>
 <script src="./office-i18n.js?v=intro-locale1"></script>
 <script>window.OfficeBoard?.start?.(window.Telegram?.WebApp,window.OfficeAds);</script>
 <style>
@@ -2798,9 +2798,10 @@ function renderAcademy(){
  const openChapter=root.querySelector("details[open]")?.dataset.chapter;
  const steps=chapters.map((chapter,index)=>{
   const indices=chapter.ids.map(id=>tasks.findIndex(t=>t.id===id)).filter(i=>i>=0),completed=indices.filter(i=>tasks[i].done).length,current=indices.includes(activeIndex);
+  if(!indices.length)return "";
   return '<details class="academy-chapter" data-chapter="'+index+'" '+((current||openChapter===String(index))?"open":"")+'><summary><span>'+chapter.name+'</span><b>'+completed+' / '+indices.length+'</b></summary><div>'+indices.map(i=>stepMarkup[i]).join("")+'</div></details>';
  }).join("");
- root.innerHTML='<div class="academy-heading"><div><small class="academy-eyebrow">ПОШАГОВОЕ ОБУЧЕНИЕ · ОТ СТАРТА ДО ЭНДГЕЙМА</small><h3>Путь к бизнес-империи</h3></div><b class="academy-count">'+doneCount+' / '+tasks.length+'</b></div><div class="academy-progress"><i style="width:'+(doneCount/tasks.length*100)+'%"></i></div>'+(active?'<div class="academy-next"><div><small>СЛЕДУЮЩАЯ ЦЕЛЬ</small><b>'+active.title+'</b></div><button type="button" data-academy-action="'+active.action+'" data-academy-node="'+(active.node||"")+'" data-academy-type="'+(active.type||"")+'" data-academy-tab="'+(active.tab||"")+'" data-academy-subsection="'+(active.subsection||"")+'">'+active.button+'</button></div>':'<div class="academy-complete"><b>Основная кампания завершена</b><small>История корпорации завершена: от гаража до контроля района мегаполиса. Статус основателя империи сохранён. Свободный режим: IPO, вечные перки, холдинг и удержание территорий.</small><button type="button" data-academy-action="endgame" data-academy-tab="ipo">Продолжить в свободном режиме</button></div>')+'<div class="academy-steps">'+steps+'</div>';
+ root.innerHTML='<div class="academy-heading"><div><small class="academy-eyebrow">ПОШАГОВОЕ ОБУЧЕНИЕ · ОТ СТАРТА ДО ЭНДГЕЙМА</small><h3>Путь к бизнес-империи</h3></div><b class="academy-count">'+doneCount+' / '+tasks.length+'</b></div><div class="academy-progress"><i style="width:'+(doneCount/tasks.length*100)+'%"></i></div>'+(active?'<div class="academy-next"><div><small>СЛЕДУЮЩАЯ ЦЕЛЬ</small><b>'+active.title+'</b></div><button type="button" data-academy-action="'+active.action+'" data-academy-node="'+(active.node||"")+'" data-academy-type="'+(active.type||"")+'" data-academy-tab="'+(active.tab||"")+'" data-academy-subsection="'+(active.subsection||"")+'">'+active.button+'</button></div>':'<div class="academy-complete"><b>Основная кампания завершена</b><small>Все цели текущей кампании выполнены. Перерождение временно закрыто, заработанные бонусы остаются доступны.</small><button type="button" data-academy-action="endgame" data-academy-tab="ipo">Открыть бонусы</button></div>')+'<div class="academy-steps">'+steps+'</div>';
 }
 if(!window.__officeAcademyClickBound){
  window.__officeAcademyClickBound=true;

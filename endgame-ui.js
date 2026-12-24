@@ -281,7 +281,7 @@
    const overviewOrMap=!isMember?"":clanSubTab==="districts"?renderMap():clanSubTab==="overview"?renderHolding():"";
    const clanContent=!isMember?renderVisitor():clanSubTab==="members"?renderMembers():clanSubTab==="activity"?renderActivity():overviewOrMap;
    const content=activeTab==="ipo"?renderIpo():clanBar+clanContent;
-   rootNode.innerHTML='<div class="eg-shell"><div class="eg-heading"><div><small>ENDGAME · КОРПОРАТИВНАЯ ЭВОЛЮЦИЯ</small><h2>Империя акционеров</h2><p>Проводите IPO отдельно, а клан развивайте вместе с участниками и захватывайте районы.</p></div><span class="eg-season">'+built+'/5 ЭТАЖЕЙ</span></div><div class="eg-tabbar">'+tabBar+'</div>'+connection+content+renderModal()+'</div>';
+   rootNode.innerHTML='<div class="eg-shell"><div class="eg-heading"><div><small>ENDGAME · КОРПОРАТИВНАЯ ЭВОЛЮЦИЯ</small><h2>Империя акционеров</h2><p>Постоянные бонусы и акции доступны, а клан можно развивать вместе с участниками.</p></div><span class="eg-season">'+built+'/5 ЭТАЖЕЙ</span></div><div class="eg-tabbar">'+tabBar+'</div>'+connection+content+renderModal()+'</div>';
   }
   async function handleClick(event){
    const target=event.target;
