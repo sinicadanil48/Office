@@ -7,6 +7,25 @@
  const EconomyConfig=(typeof root!=="undefined"&&root&&root.OfficeEconomyConfig)||(typeof require==="function"?require("./economy-config.js"):null);
  const IPO_CFG=(EconomyConfig&&EconomyConfig.IPO_CONFIG)||{minCapital:80000000,cycleCapitalStep:40000000,maxCycleCapital:400000000,baseCycleStars:3,maxCycleBaseStars:7,maxStartCapital:100000,baseStartCapital:2500,starStartCapital:2500,cycleStartCapital:1500,furnitureValNorm:2500000,operatingPerkRate:0.04};
  const MIN_CAPITAL=IPO_CFG.minCapital;
+ // Release-wide maintenance switch. Existing stars, shares and perks remain usable.
+ const NEW_CYCLES_ENABLED=false;
+ const PAUSED_MESSAGE="Перерождение временно закрыто. Текущий прогресс и заработанные бонусы сохранены.";
+ function newCycleValue(value){
+  if(value==null)return 0;
+  if((typeof value!=="string"&&typeof value!=="number")||! /^\d{1,15}(?:[.]\d{1,6})?$/.test(String(value)))return null;
+  return Number(value);
+ }
+ function snapshotIpo(layoutOrEndgame){
+  if(Array.isArray(layoutOrEndgame))return layoutOrEndgame.find(item=>item&&item.type==="__meta")?.endgame?.ipo||{};
+  return layoutOrEndgame?.ipo||{};
+ }
+ function snapshotHasNewCycle(previous,next){
+  const before=snapshotIpo(previous),after=snapshotIpo(next);
+  return ["cycles","lastIpoAt"].some(key=>{
+   const a=newCycleValue(before[key]),b=newCycleValue(after[key]);
+   return a!==null&&b!==null&&b>a;
+  });
+ }
  const PERKS={
   construction:{name:"Архитектурный консалтинг",description:"Снижает стоимость возведения этажей на 3,5% за уровень.",costs:[1,2,3,5],max:4},
   furniture:{name:"Оптовые закупки",description:"Снижает стоимость мебели и оборудования на 4% за уровень.",costs:[1,2,3,5],max:4},
@@ -25,6 +44,8 @@
  function requiredCapital(cycles){return Math.min(IPO_CFG.maxCycleCapital||400000000,MIN_CAPITAL+(IPO_CFG.cycleCapitalStep||40000000)*whole(cycles));}
  function create(options){
   const settings=options||{};
+  // The dormant algorithm can be exercised in CommonJS unit tests only; browser callers cannot opt out of maintenance.
+  const enabled=NEW_CYCLES_ENABLED||(typeof module!=="undefined"&&module.exports&&settings.newCyclesEnabled===true);
   const getState=typeof settings.getState==="function"?settings.getState:()=>({endgame:{}});
   const getEnd=()=>{const state=getState()||{};if(!state.endgame)state.endgame={};return state.endgame;};
   const getIpo=()=>{const end=getEnd();if(!end.ipo)end.ipo={lifetimeStars:0,availableStars:0,spentStars:0,shares:0,cycles:0,selectedSkin:"standard",unlockedSkins:["standard"],tree:{}};return end.ipo;};
@@ -52,9 +73,10 @@
   }
   function getEligibility(){
    const m=metrics(),penthouse=hasPenthouse(),minimumCapital=requiredCapital(getIpo().cycles),capital=m.balance>=minimumCapital,reasons=[];
+   if(!enabled)reasons.push(PAUSED_MESSAGE);
    if(!penthouse)reasons.push("Сначала постройте физический этаж 05 · Пентхаус.");
    if(!capital)reasons.push("Для IPO цикла №"+(whole(getIpo().cycles)+1)+" требуется не менее $"+minimumCapital.toLocaleString("ru-RU")+".");
-   return {ready:penthouse&&capital,penthouse,capital,balance:m.balance,freeCash:m.freeCash,liquidityReserve:m.liquidityReserve,minimumCapital,reasons};
+   return {ready:enabled&&penthouse&&capital,paused:!enabled,penthouse,capital,balance:m.balance,freeCash:m.freeCash,liquidityReserve:m.liquidityReserve,minimumCapital,reasons};
   }
   function canPerform(){return getEligibility().ready;}
   function persist(){
@@ -62,6 +84,7 @@
    try{if(typeof settings.onChange==="function")settings.onChange();}catch(error){console.warn("IPO refresh failed",error);}
   }
   function perform(){
+   if(!enabled){if(typeof settings.toast==="function")settings.toast(PAUSED_MESSAGE);return {ok:false,reason:"ipo-paused",message:PAUSED_MESSAGE};}
    const startAt="floor1";
    const gate=getEligibility();if(!gate.ready){const message=gate.reasons.join(" ");if(typeof settings.toast==="function")settings.toast(message);return {ok:false,reason:"locked",message};}
    const state=getState()||{},ipo=getIpo(),offer=getPreview(),cycle=offer.nextCycle;
@@ -111,7 +134,7 @@
    const gate=getEligibility(),p=getPreview(),ipo=getIpo();
    return {...gate,preview:p,lifetimeStars:whole(ipo.lifetimeStars),availableStars:whole(ipo.availableStars),spentStars:whole(ipo.spentStars),shares:whole(ipo.shares),cycles:whole(ipo.cycles),selectedSkin:ipo.selectedSkin,unlockedSkins:[...(ipo.unlockedSkins||["standard"])]};
   }
-  return {MIN_CAPITAL,PERKS,SKINS,getPreview,getEligibility,getStatus,canPerform,perform,getPerks,buyPerk,setSkin};
+  return {MIN_CAPITAL,PERKS,SKINS,PAUSED_MESSAGE,getPreview,getEligibility,getStatus,canPerform,perform,getPerks,buyPerk,setSkin};
  }
- return {MIN_CAPITAL,PERKS,SKINS,requiredCapital,create};
+ return Object.freeze({MIN_CAPITAL,PERKS,SKINS,NEW_CYCLES_ENABLED,PAUSED_MESSAGE,snapshotHasNewCycle,requiredCapital,create});
 });

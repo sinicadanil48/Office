@@ -44,7 +44,7 @@ function run() {
   let saved = 0;
   let appliedSkin = "standard";
   let resetArgs = null;
-  const ipo = IPO.create({
+  const ipo = IPO.create({newCyclesEnabled:true,
     getState: () => state,
     save: () => { saved += 1; },
     hasPenthouse: () => hasPenthouse,
@@ -274,7 +274,7 @@ run();
 {
   const min=IPO.MIN_CAPITAL;
   const state={balance:0,endgame:Store.normalize({})};
-  const ipo=IPO.create({getState:()=>state,hasPenthouse:()=>true});
+  const ipo=IPO.create({newCyclesEnabled:true,getState:()=>state,hasPenthouse:()=>true});
   assert.equal(IPO.requiredCapital(0),80000000);
   assert.equal(IPO.requiredCapital(1),120000000);
   assert.equal(IPO.requiredCapital(2),160000000);
@@ -308,7 +308,7 @@ run();
   const UI=require("../endgame-ui.js");
   const state={balance:0,endgame:Store.normalize({})};
   let built=4, eligible=false;
-  const ipo=IPO.create({getState:()=>state,hasPenthouse:()=>eligible});
+  const ipo=IPO.create({newCyclesEnabled:true,getState:()=>state,hasPenthouse:()=>eligible});
   const node={addEventListener(){},removeEventListener(){},querySelector(){return null;},innerHTML:""};
   const ui=UI.create({root:node,mode:"ipo",ipo,services:{getEnd:()=>state.endgame,getProgress:()=>({built,max:5})}});
   const unavailable=ui.renderIpo();
