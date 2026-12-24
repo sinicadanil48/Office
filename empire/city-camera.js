@@ -29,7 +29,7 @@
     }
     if(empirePlots.length){
       for(const p of empirePlots)presets["tower:"+p.path]=towerPreset(p);
-      presets.home={...presets["tower:"+activeEmpirePath]};
+      presets.home={...presets["tower:2"]};
       const minX=Math.min(...empirePlots.map(p=>p.x-p.width/2)),maxX=Math.max(...empirePlots.map(p=>p.x+p.width/2));
       presets.overview={x:(minX+maxX)/2,y:4,z:0,yaw:.0,pitch:.64,span:maxX-minX+12.0,property:1};
     }
@@ -41,8 +41,9 @@
       minZ: Math.min(-7, ...parcels.map(p => p.z - 4)),
       maxZ: Math.max(park + 3, ...parcels.map(p => p.z + 4))
     };
-    const position = { ...presets.home }, goal = { ...position };
-    let flight = null, last = 0, lastSpan = 0, travel = false, focus = 'home';
+    const initial=empirePlots.length?(presets["tower:"+activeEmpirePath]||presets.home):presets.home;
+    const position = { ...initial }, goal = { ...position };
+    let flight = null, last = 0, lastSpan = 0, travel = false, focus = empirePlots.length&&activeEmpirePath!==2?'tower:'+activeEmpirePath:'home';
     let cameraVersion = 0, lastWidth = 0, lastHeight = 0, lastDistance = 0;
     const renderedPosition = { x: NaN, y: NaN, z: NaN, yaw: NaN, pitch: NaN, span: NaN, property: NaN };
     const pointers = new Map(), controller = new AbortController();
@@ -173,7 +174,7 @@
     });
     function refreshEmpirePlots(plots){
       for(const p of plots)presets["tower:"+p.path]=towerPreset(p);
-      if(presets["tower:"+activeEmpirePath])presets.home={...presets["tower:"+activeEmpirePath]};
+      if(presets["tower:2"])presets.home={...presets["tower:2"]};
       if(focus.startsWith("tower:")||focus==="home")select(focus);
     }
     return { select, refreshEmpirePlots, update, version: () => cameraVersion, dispose() { controller.abort(); pointers.clear(); } };
