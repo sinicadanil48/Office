@@ -19,8 +19,8 @@
 <script src="https://telegram.org/js/telegram-web-app.js">
 </script>
 <script src="./telegram-cloud-backup.js?v=storage-perf2" data-office-defer></script>
-<script src="./office-uk.js?v=24ab532d5b5c"></script>
-<script src="./office-en.js?v=29caee674ee6"></script>
+<script src="./office-uk.js?v=23f0aa189525"></script>
+<script src="./office-en.js?v=73bd9829f0b3"></script>
 <script src="./office-i18n.js?v=intro-locale1"></script>
 <script>window.OfficeBoard?.start?.(window.Telegram?.WebApp,window.OfficeAds);</script>
 <style>
@@ -160,7 +160,7 @@ body.office-main-floor-active:not(.tower-overview-active) #app{background:transp
 <script src="./city-blocks.js?v=20261218-gardens-v3-rigs"></script>
 <script src="./city-camera.js?v=20261220-neighborhoods-frame-cache"></script>
 <script src="./city-properties.js?v=art4"></script>
-<script src="./city-property-panel.js?v=owner-pilot1"></script>
+<script src="./city-property-panel.js?v=property-locale1"></script>
 <script src="./office-investigation.js?v=branch-staging-1"></script>
 <script src="./city-hud.js?v=perf83"></script>
 <script src="./city-environment.js?v=ultra8"></script>
@@ -8107,7 +8107,7 @@ const officeAtlas=(()=>{
    requestAnimationFrame(()=>requestAnimationFrame(()=>{
     if(!valid())return;
     if(!ready()||!atlasAccountReady()){close();return;}
-    current.src=pilot?"./atlas-pilot/index.html?v=ultra8-v9-softsun1":"./atlas/index.html?v=ultra8-v9-softsun1";dialog.append(current);
+    current.src=pilot?"./atlas-pilot/index.html?v=ultra8-v9-softsun1-property-locale1":"./atlas/index.html?v=ultra8-v9-softsun1-property-locale1";dialog.append(current);
     loadTimer=setTimeout(fail,25000);
    }));
    return true;
@@ -8280,7 +8280,7 @@ const officeHospitality=(()=>{
    token="owner-hospitality-"+crypto.randomUUID();const hs={...history.state,ownerHospitalityToken:token,ownerHospitalityClosed:false};
    if(history.state?.ownerHospitalityToken)history.replaceState(hs,"");else history.pushState(hs,"");
    stopThreeRenderLoop();
-   requestAnimationFrame(()=>requestAnimationFrame(()=>{if(!valid())return;f.src="./hospitality-pilot/index.html?place="+k+"&v=ultra8-v9-softsun1#inside";d.append(f);loadTimer=setTimeout(()=>{if(valid()&&!helper){loading.classList.add("failed");message.textContent="Не удалось подключиться. Вернись в город и попробуй снова.";d.removeAttribute("aria-busy")}},18000)}));
+   requestAnimationFrame(()=>requestAnimationFrame(()=>{if(!valid())return;f.src="./hospitality-pilot/index.html?place="+k+"&v=ultra8-v9-softsun1-property-locale1#inside";d.append(f);loadTimer=setTimeout(()=>{if(valid()&&!helper){loading.classList.add("failed");message.textContent="Не удалось подключиться. Вернись в город и попробуй снова.";d.removeAttribute("aria-busy")}},18000)}));
    return true;
   }catch(err){console.warn("Owner property entry not confirmed",err);if(currentEntry())toast("Не удалось открыть недвижимость");return false}
   finally{if(opening===d)opening=false;if(dialog===d&&!frame)void close();}
@@ -8306,7 +8306,7 @@ function warmAtlasEntry(){
    atlasEntryWarmed=true;
    // Prefetch is advisory and does not instantiate the modules. Essential large
    // assets only; smaller dependency requests start together in the child.
-   for(const asset of ["atlas/index.html?v=ultra8-v9-softsun1","atlas/three.module.js","atlas/casino.mjs?v=ultra8-v9-softsun1","atlas/casino.css?v=ultra8-feedback1","atlas/atlas-uk.mjs","atlas/company.mjs?v=ultra8-v9-softsun1"]){
+   for(const asset of ["atlas/index.html?v=ultra8-v9-softsun1-property-locale1","atlas/three.module.js","atlas/casino.mjs?v=ultra8-v9-softsun1-property-locale1","atlas/casino.css?v=ultra8-feedback1","atlas/atlas-uk.mjs?v=property-locale1","atlas/company.mjs?v=ultra8-v9-softsun1"]){
     const link=document.createElement("link");link.rel="prefetch";link.href="./"+asset;document.head.append(link);
    }
   };

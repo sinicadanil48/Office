@@ -43,8 +43,9 @@
    const ready=canBuy(entry.id),shortage=Math.ceil(entry.price-balance);
    put("h2",entry.name);
    put(".city-property-rent","+"+cash(entry.incomePerSecond*86400));
-   put(".city-property-payback",entry.paybackDays.toLocaleString("ru-RU")+" д.");
-   put(".city-property-offline-hours",properties.offlineRentHours(hasBoardPass())+" ч.");
+   const lang=root.OfficeI18n?.getLanguage?.();
+   put(".city-property-payback",entry.paybackDays.toLocaleString("ru-RU")+(lang==="en"?" d":" д."));
+   put(".city-property-offline-hours",properties.offlineRentHours(hasBoardPass())+(lang==="en"?" h":lang==="uk"?" год.":" ч."));
    put(".city-property-perk","+"+Math.round(entry.perkRate*100)+"% "+entry.perkLabel);
    put(".city-property-status",owned?"В портфеле · "+(index+1)+"/"+count:"Недвижимость · "+(index+1)+"/"+count+" · "+cash(entry.price));
    const recovering=owned&&canRecover(entry.id),enterable=owned&&(canEnter(entry.id)||recovering);purchase.disabled=busy||!enterable&&(owned||shortage>0||!ready);
