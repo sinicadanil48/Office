@@ -19,8 +19,8 @@
 <script src="https://telegram.org/js/telegram-web-app.js">
 </script>
 <script src="./telegram-cloud-backup.js?v=storage-perf2" data-office-defer></script>
-<script src="./office-uk.js?v=24ab532d5b5c"></script>
-<script src="./office-en.js?v=29caee674ee6"></script>
+<script src="./office-uk.js?v=03394feee58e"></script>
+<script src="./office-en.js?v=44d46d98fdbe"></script>
 <script src="./office-i18n.js?v=intro-locale1"></script>
 <script>window.OfficeBoard?.start?.(window.Telegram?.WebApp,window.OfficeAds);</script>
 <style>
@@ -1129,6 +1129,28 @@ const officeConfirm=text=>window.confirm(window.OfficeI18n?.text(text)??text);
 // Establish the actual renderer before opening or mutating any player save.
 // A failed first attempt may be a temporary GPU/driver limit, so use a fresh
 // canvas with conservative settings once. Normal rendering remains identical.
+// Missing required 3D files are a network/cache failure, not a GPU diagnosis.
+function showOffice3DStartupFailure(dependency){
+  window.__officeWebGLUnavailable=true;
+  const box=$("officeFatalDiagnostic"),out=$("officeFatalText");
+  document.body.classList.add("office-webgl-unavailable");
+  if(box&&out){
+   box.querySelector("h2").textContent=dependency?"Не загрузились файлы игры":"3D не удалось запустить";
+   box.querySelector("p").textContent=dependency?"Не удалось загрузить необходимые файлы 3D. Игровое сохранение не изменено.":"Этому браузеру не удалось открыть WebGL. Игровое сохранение не изменено.";
+   const advice=dependency?"Проверьте интернет-соединение и повторите запуск.":"Включите аппаратное ускорение в настройках браузера, перезапустите его или откройте игру в приложении Telegram на другом устройстве. После этого попробуйте снова.";
+   out.textContent=window.OfficeI18n?.text(advice)??advice;
+   box.lastElementChild.textContent="Не удаляйте данные браузера и не сбрасывайте игровой прогресс.";
+   const retry=document.createElement("button");retry.type="button";retry.textContent="Повторить запуск";retry.addEventListener("click",()=>location.reload());box.append(retry);
+   box.setAttribute("role","alert");box.classList.add("show");retry.focus();
+  }
+}
+const officeMissing3DDependencies=["OfficeModels","OfficeContacts","OfficeCatalog","OfficeMotion","OfficeShaderArt"].filter(name=>!window[name]);
+if(typeof window.THREE?.WebGLRenderer!=="function")officeMissing3DDependencies.push("THREE");
+if(officeMissing3DDependencies.length){
+ showOffice3DStartupFailure(true);
+ console.warn("Office required 3D files unavailable",officeMissing3DDependencies);
+ return;
+}
 const officeMobileGPU=/Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
 if(globalThis.OfficeShaderArt&&!OfficeShaderArt.frameInterval)OfficeShaderArt.setMode?.("balanced",false);
 const officeThreePixelRatio=()=>OfficeShaderArt.pixelRatio(Math.min(window.devicePixelRatio||1,officeMobileGPU?1.75:2));
@@ -1140,17 +1162,7 @@ try{
   officeBootCanvas=document.createElement("canvas");
   threeRenderer=new THREE.WebGLRenderer({canvas:officeBootCanvas,antialias:false,alpha:true,powerPreference:"default"});
  }catch(fallbackError){
-  window.__officeWebGLUnavailable=true;
-  const box=$("officeFatalDiagnostic"),out=$("officeFatalText");
-  document.body.classList.add("office-webgl-unavailable");
-  if(box&&out){
-   box.querySelector("h2").textContent="3D не удалось запустить";
-   box.querySelector("p").textContent="Этому браузеру не удалось открыть WebGL. Игровое сохранение не изменено.";
-   out.textContent=window.OfficeI18n?.text("Включите аппаратное ускорение в настройках браузера, перезапустите его или откройте игру в приложении Telegram на другом устройстве. После этого попробуйте снова.")??"Включите аппаратное ускорение в настройках браузера, перезапустите его или откройте игру в приложении Telegram на другом устройстве. После этого попробуйте снова.";
-   box.lastElementChild.textContent="Не удаляйте данные браузера и не сбрасывайте игровой прогресс.";
-   const retry=document.createElement("button");retry.type="button";retry.textContent="Повторить запуск";retry.addEventListener("click",()=>location.reload());box.append(retry);
-   box.setAttribute("role","alert");box.classList.add("show");retry.focus();
-  }
+  showOffice3DStartupFailure(false);
   console.warn("Office WebGL initialization failed",primaryError,fallbackError);
   return;
  }
