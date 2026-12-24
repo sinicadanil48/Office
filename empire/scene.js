@@ -59,7 +59,15 @@ const wallH=(path?[1.20,1.30,1.39,1.25,1.36]:[1.30,1.24,1.28,1.38,1.40])[Math.ma
   const release=root=>{if(dispose){dispose(root);return}const geometries=new Set(),mats=new Set();root.traverse(o=>{if(o.isMesh){if(window.EmpireCatalog.release(o))return;geometries.add(o.geometry);for(const m of Array.isArray(o.material)?o.material:[o.material])if(m)mats.add(m)}});geometries.forEach(g=>g?.dispose());mats.forEach(m=>{m.map?.dispose();m.dispose()});};
   const layer=document.getElementById('officeEmotions').cloneNode(false);
   ui.querySelector('body').append(layer);
-  function clear(){life?.dispose();ghost=null;if(content){scene.remove(content);release(content)}content=new THREE.Group();scene.add(content);items=[];ground=null;life=null}
+  let saleHighlight=null,saleHighlightId=null;
+  function highlightSell(id){
+   if(id===saleHighlightId&&saleHighlight)return;
+   if(saleHighlight){scene.remove(saleHighlight);saleHighlight.geometry.dispose();saleHighlight.material.dispose();saleHighlight=null}
+   saleHighlightId=null;
+   const group=id!=null&&items.find(g=>g.userData.object?.id===id);if(!group)return;
+   group.updateMatrixWorld(true);saleHighlight=new THREE.BoxHelper(group,0xffc247);saleHighlight.material.transparent=true;saleHighlight.material.opacity=.95;saleHighlight.material.depthTest=false;saleHighlight.renderOrder=1000;scene.add(saleHighlight);saleHighlightId=id;
+  }
+  function clear(){highlightSell(null);life?.dispose();ghost=null;if(content){scene.remove(content);release(content)}content=new THREE.Group();scene.add(content);items=[];ground=null;life=null}
   let zoom=1,panX=0,panZ=0,moveMode=false;
   function layout(){
    const width=canvas.clientWidth,height=canvas.clientHeight;if(!width||!height)return;
@@ -167,7 +175,7 @@ const wallH=(path?[1.20,1.30,1.39,1.25,1.36]:[1.30,1.24,1.28,1.38,1.40])[Math.ma
   const ro=new ResizeObserver(resize);ro.observe(canvas);
   function loop(now){if(closed)return;frame=requestAnimationFrame(loop);if(document.hidden||now-last<33)return;last=now;content?.userData.privateCampus?.update(now);life?.update(now*.001);for(const g of items){g.userData.signal?.(now*.001);}renderer.render(scene,camera)}frame=requestAnimationFrame(loop);
   function thumbnail(type,path,f){const key=[type,path,f].join('/');if(thumbs.has(key))return thumbs.get(key);const single=new THREE.Scene();single.add(new THREE.HemisphereLight(0xffffff,0x40516c,2));const sun=new THREE.DirectionalLight(0xffe6c6,1.3);sun.position.set(1,4,3);single.add(sun);const obj=model({type,x:0,y:0,rot:0,level:1},path,f,null);if(!obj)return '';single.add(obj);const bounds=new THREE.Box3().setFromObject(obj),center=bounds.getCenter(new THREE.Vector3()),extent=bounds.getSize(new THREE.Vector3()),span=Math.max(1,extent.length()*1.14);const c=new THREE.OrthographicCamera(-span*.65,span*.65,span/2,-span/2,.01,30);c.position.copy(center).add(new THREE.Vector3(3,3,4));c.lookAt(center);renderer.setPixelRatio(1);renderer.setSize(144,112,false);renderer.render(single,c);const uri=canvas.toDataURL('image/webp',.79);release(obj);renderer.setPixelRatio(Math.min(1.5,devicePixelRatio));resize();thumbs.set(key,uri);return uri;}
-  return {city,room,thumbnail,layout,toggleZoom(){panX=panZ=0;zoom=zoom>1.1?1:1.88;layout()},nearest,preview,grid(enabled,mode){moveMode=mode==='move';if(content?.userData.grid)content.userData.grid.visible=enabled},close(){closed=true;cancelAnimationFrame(frame);ro.disconnect();clear();renderer.dispose();renderer.forceContextLoss();}};
+  return {city,room,thumbnail,layout,highlightSell,toggleZoom(){panX=panZ=0;zoom=zoom>1.1?1:1.88;layout()},nearest,preview,grid(enabled,mode){moveMode=mode==='move';if(content?.userData.grid)content.userData.grid.visible=enabled},close(){closed=true;cancelAnimationFrame(frame);ro.disconnect();clear();renderer.dispose();renderer.forceContextLoss();}};
  }
  return {make,model};
 })();
