@@ -94,3 +94,18 @@ test("English translates labels and dynamic income amounts, retaining unknown so
  assert.equal(tr("30 мин"),"30 min");assert.equal(tr("@Настройки"),"@Настройки");
  assert.equal(tr("Неизвестный текст"),"Неизвестный текст");
 });
+
+test("offline-ad failure and cancellation keep the standard reward visible in both localized catalogs",()=>{
+ const vm=require("node:vm"),fs=require("node:fs"),sandbox={window:{}};
+ for(const lang of ["uk","en"])vm.runInNewContext(fs.readFileSync(require.resolve("../office-"+lang+".js"),"utf8"),sandbox);
+ const tr=factory(sandbox.window.OfficeUk,sandbox.window.OfficeEn);
+ const failures=["Просмотр отменён","Просмотр не завершён","Реклама не завершилась","Реклама пока недоступна","Сервис наград недоступен","Нет подтверждения сервера","Время загрузки или показа истекло","Время показа истекло","Реклама прервалась","Сейчас нет доступных роликов","Подождите перед следующим показом","Откройте игру заново, чтобы посмотреть рекламу","Дождитесь следующего показа","Сервер не подтвердил просмотр","Отменяем рекламу"];
+ for(const failure of failures){
+  const source=failure+". Обычная выплата доступна.";
+  assert.match(tr.ukrainian(source),/Звичайну виплату можна отримати\.$/u);
+  assert.match(tr.english(source),/You can still claim the standard reward\.$/u);
+  assert.doesNotMatch(tr.english(source),/[А-ЯЁа-яё]/u);
+ }
+ assert.equal(tr.ukrainian(failures[1]+". Обычная выплата доступна."),"Перегляд реклами не завершено. Звичайну виплату можна отримати.");
+ assert.equal(tr.english(failures[1]+". Обычная выплата доступна."),"Ad was not completed. You can still claim the standard reward.");
+});
