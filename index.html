@@ -19,8 +19,8 @@
 <script src="https://telegram.org/js/telegram-web-app.js">
 </script>
 <script src="./telegram-cloud-backup.js?v=storage-perf2" data-office-defer></script>
-<script src="./office-uk.js?v=83e2becebb67"></script>
-<script src="./office-en.js?v=d7553eef001e"></script>
+<script src="./office-uk.js?v=8cef01dd8c16"></script>
+<script src="./office-en.js?v=72b2497a5c76"></script>
 <script src="./office-i18n.js?v=intro-locale1"></script>
 <script>window.OfficeBoard?.start?.(window.Telegram?.WebApp,window.OfficeAds);</script>
 <style>
@@ -624,6 +624,8 @@ html body.office-guest-readonly:has(#buildingFloorSwitcher.expanded) #viewBanner
 <script src="./atlas-release-notice.js?v=atlas-release-v1-launch-hospitality2"></script>
 <link rel="stylesheet" href="./hospitality-release-notice.css?v=2">
 <script src="./hospitality-release-notice.js?v=2"></script>
+<link rel="stylesheet" href="./office-support-notice.css?v=1">
+<script src="./office-support-notice.js?v=1"></script>
 <link rel="stylesheet" href="./office-update-history.css?v=official-channels-20261223-2">
 <script src="./office-update-history.js?v=ultra8-v9-softsun1-news2"></script>
 <style>.leaderboard-scoreblock{display:grid;justify-items:end;gap:4px;min-width:0}.rank-online{display:inline-flex;align-items:center;gap:4px;border-radius:20px;padding:2px 6px;font-size:9px;font-weight:700;white-space:nowrap;color:#a8b7c8;background:#61708025}.rank-online i{width:6px;height:6px;border-radius:50%;background:#7d8996}.rank-online.on{color:#8cebb4;background:#267d4a36;border:1px solid #5fe0a242}.rank-online.on i{background:#62e8a4;box-shadow:0 0 5px #69e5b3}.rank-online.off{border:1px solid #8293a230}</style><style>#officeStartupStatus{position:fixed;inset:auto 16px 38%;z-index:2147483647;margin:auto;max-width:330px;padding:14px 18px;border:1px solid #6d849e;border-radius:12px;background:#15273b;color:#eff8ff;text-align:center;font-size:14px;font-weight:700;box-shadow:0 10px 40px #0007;pointer-events:none}</style>
@@ -12951,6 +12953,21 @@ renderGraphicsSettings();
 // The backup-ready promise is earlier than the verified cloud profile and income settlement.
 if(officeClanCloud?.isAvailable()&&cloudReady)void officeClanCloud.refresh(true).catch(error=>{console.warn("Shared clan server is not ready:",error?.message||error);});
 window.__officeTutorialSetContext?.(playerId,()=>state.layout.some(o=>o.type==="desk"));window.__officeTutorialTryStart?.();if(!$("offlineModal").classList.contains("show"))requestAnimationFrame(()=>window.__officeIntroInit?.());
+window.setTimeout?.(()=>window.OfficeSupportNotice?.install({
+ context:()=>{
+  if(window.__officePlayerReady!==true||!tg?.initData||!tgUser||!cloudReady||unverifiedSince!==null||playerLoading||
+     !offlineIncomeReady||window.__officeCloudRestorePending||officeWalletNeedsReload||state.viewing||officeSaveEpoch===null)return null;
+  return {account:String(playerId),claim:()=>officeCloudRequest("support-notice-pending",{saveEpoch:officeSaveEpoch}),
+   seen:noticeId=>officeCloudRequest("support-notice-seen",{noticeId})};
+ },
+ locale:()=>window.OfficeI18n?.getLanguage?.()??"ru",
+ isIdle:()=>offlineIncomeReady&&!playerLoading&&!window.__officeCloudRestorePending&&!offlineAdRequest&&Math.abs(offlineReward)<=.01&&
+  floorPageActive&&!towerOverviewActive&&!state.viewing&&!state.sellMode&&!moveMode&&!state.selected&&!buildPreviewState&&!officeAtlas.isOpen()&&!officeHospitality.isOpen()&&!cityPropertyPanel?.isOpen()&&
+  !document.querySelector("dialog[open]")&&!$("shop")?.classList.contains("open")&&
+  !["offlineModal","devModal","dev3dModal","towerBattleMode","entranceGate","upgradeCard","officeRepairCoach","officeQuickPanel","navMoreMenu","installBar","buildPreviewBar"].some(id=>$(id)?.classList.contains("show"))&&
+  !$("officeQuickActions")?.classList.contains("expanded")&&!$("buildingFloorSwitcher")?.classList.contains("expanded")&&
+  !["office-intro-playing","office-tutorial-active","tower-battle-open","office-offers-open"].some(cls=>document.body.classList.contains(cls))
+}),0);
 window.setTimeout?.(()=>window.OfficeUpdateHistory?.install({
  button:()=>$("officeUpdatesOpen"),
  account:()=>tg?.initData&&tgUser&&cloudReady&&unverifiedSince===null&&!playerLoading&&!window.__officeCloudRestorePending?String(playerId):null,

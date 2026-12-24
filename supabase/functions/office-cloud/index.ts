@@ -217,6 +217,28 @@ Deno.serve(async (request: Request) => {
           atlas:{...atlas,access:atlasEnabled&&atlas?.enabled===true,offer:atlasSelfEnroll&&!atlas?.enabled,passiveEnabled:atlasPassive} });
       }
 
+      // Personal support receipts must never be embedded in the public player
+      // snapshot. The verified Telegram identity above is the only recipient.
+      // Neither operation trusts a recipient ID or an amount in request JSON.
+      case "support-notice-pending": {
+        const epoch = nullableRevision(body.saveEpoch);
+        if(epoch === null) throw new HttpError("Missing wallet revision",400);
+        const {data,error}=await admin.rpc("office_support_notice_pending",{p_uid:playerId,p_client_epoch:epoch});
+        if(error) throw error;
+        const response=json(data);
+        response.headers.set("Cache-Control","private, no-store");
+        return response;
+      }
+      case "support-notice-seen": {
+        const noticeId=body.noticeId;
+        if(typeof noticeId!=="string"||!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(noticeId))throw new HttpError("Invalid notice",400);
+        const {data,error}=await admin.rpc("office_support_notice_seen",{p_uid:playerId,p_notice_id:noticeId});
+        if(error) throw error;
+        const response=json({ok:data===true});
+        response.headers.set("Cache-Control","private, no-store");
+        return response;
+      }
+
       case "profile": {
         // Preserve the deployed API audience: this repository-only endpoint is not part of this rollout.
         if (env.get("OFFICE_CLOUD_PROFILE_ENABLED") !== "true") throw new HttpError("Unknown Office cloud action", 400);
