@@ -627,7 +627,7 @@ html body.office-guest-readonly:has(#buildingFloorSwitcher.expanded) #viewBanner
 <script src="./office-support-notice.js?v=1"></script>
 <link rel="stylesheet" href="./office-update-history.css?v=empire-v50-1">
 <script src="./empire/release-copy.js?v=empire-v50-1"></script>
-<script src="./office-update-history.js?v=ultra8-v9-softsun1-news2-empire-v50-1"></script>
+<script src="./office-update-history.js?v=ultra8-v9-softsun1-news2-empire-v50-1-room"></script>
 <style>.leaderboard-scoreblock{display:grid;justify-items:end;gap:4px;min-width:0}.rank-online{display:inline-flex;align-items:center;gap:4px;border-radius:20px;padding:2px 6px;font-size:9px;font-weight:700;white-space:nowrap;color:#a8b7c8;background:#61708025}.rank-online i{width:6px;height:6px;border-radius:50%;background:#7d8996}.rank-online.on{color:#8cebb4;background:#267d4a36;border:1px solid #5fe0a242}.rank-online.on i{background:#62e8a4;box-shadow:0 0 5px #69e5b3}.rank-online.off{border:1px solid #8293a230}</style><style></style>
 </head>
 <body><div id="boardStartupCover" role="status" hidden>Загружаем офис…</div><div id="officeStartupCover" role="status" aria-live="polite" aria-busy="true">Corporate Skyscraper · Loading…</div><script>window.OfficeBoard?.firstPaint?.();if(window.OfficeStartupScreen)window.OfficeStartupScreen.mount(document.getElementById("officeStartupCover"),"boot");else setTimeout(()=>{const cover=document.getElementById("officeStartupCover");if(!cover)return;const retry=document.createElement("button");retry.id="officeStartupRetry";retry.type="button";retry.textContent=window.OfficeI18n?.text("Повторить запуск")??"Repeat startup";retry.onclick=()=>location.reload();cover.appendChild(retry);},25000);</script><button id="officeTools" type="button" aria-controls="officeQuickActions" aria-expanded="false" aria-label="Быстрые действия"></button>
@@ -4652,24 +4652,25 @@ function officeHeapPop(heap){const root=heap[0],last=heap.pop();if(heap.length){
 const officeEmotions=document.createElement("div");
 officeEmotions.id="officeEmotions";officeEmotions.setAttribute("aria-hidden","true");document.body.append(officeEmotions);
 const officeEffects=OfficeLife.create(officeEmotions,disposeThreeTree),emotionPoint=new THREE.Vector3();
-function markOffice(object,label,tone,character){
- if(!object||state.viewing||document.hidden||!floorPageActive||towerOverviewActive)return;
- officeEmotions.classList.toggle("still",!!officeSettings?.reduceMotion);
- const actor=character||threeOfficeControllers.get(object)?.character||sysadminControllers.get(object)?.character;
+function markOffice(object,label,tone,character,scope){
+ if(!object||state.viewing||document.hidden||(!scope&&(!floorPageActive||towerOverviewActive)))return;
+ (scope?.layer??officeEmotions).classList.toggle("still",!!officeSettings?.reduceMotion);
+ const actor=character||(scope?scope.controllers.get(object)?.character:threeOfficeControllers.get(object)?.character||sysadminControllers.get(object)?.character);
  actor?.userData.react?.(tone==="good"||tone==="friend"||String(label).startsWith("+"));
  const anchor=character?(character.userData.officeEmotionAnchor??={object,character}):object;
- officeEffects.mark(anchor,label,tone);
+ (scope?.effects??officeEffects).mark(anchor,label,tone);
 }
-function projectEmotion(object){
+function projectEmotion(object,scope){
  const anchor=object?.character?object:null;if(anchor)object=anchor.object;
- const worker=anchor?.character||threeOfficeControllers.get(object)?.character||sysadminControllers.get(object)?.character;
- const root=worker?.userData.rig?.head||worker||threeFurnitureGroup?.children.find(g=>g.userData.object===object);
- if(!root?.parent||(!currentLayout().includes(object)&&!officeStationBreakActors.get(worker)?.stationHome?.roaming))return null;
+ const worker=anchor?.character||(scope?scope.controllers.get(object)?.character:threeOfficeControllers.get(object)?.character||sysadminControllers.get(object)?.character);
+ const root=worker?.userData.rig?.head||worker||(scope?.furniture??threeFurnitureGroup)?.children.find(g=>g.userData.object===object);
+ if(!root?.parent||(scope?!scope.layout.includes(object):!currentLayout().includes(object)&&!officeStationBreakActors.get(worker)?.stationHome?.roaming))return null;
  root.getWorldPosition(emotionPoint);
  emotionPoint.y+=worker?.userData.rig?.head ? .12 : .91;
- emotionPoint.project(threeCamera);
- const x=Math.round((emotionPoint.x+1)*threeWidth/2),y=Math.round((1-emotionPoint.y)*threeHeight/2)-14;
- return {x,y,visible:x>15&&x<threeWidth-15&&y>65&&y<threeHeight-80&&Math.abs(emotionPoint.z)<1};
+ const width=scope?.canvas.clientWidth??threeWidth,height=scope?.canvas.clientHeight??threeHeight;
+ emotionPoint.project(scope?.camera??threeCamera);
+ const x=Math.round((emotionPoint.x+1)*width/2),y=Math.round((1-emotionPoint.y)*height/2)-14;
+ return {x,y,visible:x>15&&x<width-15&&y>65&&y<height-80&&Math.abs(emotionPoint.z)<1};
 }
 // Local game state and the wallet have already committed. Let the updated HUD
 // and construction feedback paint before expensive mesh/navigation rebuilding.
@@ -5016,6 +5017,7 @@ class OfficeCharacterController{
    const food=type==="foodmachine";this.character.userData.state=food?"eat":"drink";
    this.character.userData.setHasFood?.(food);this.character.userData.setHasCup?.(!food);
    this.phase="needPause";this.timer=food?5.2:3.6;
+   if(typeof TYPES!=="undefined")(this.scope?.mark??markOffice)(this.object,TYPES[type].icon,"friend",this.character);
   }
  }
  tryRestBreak(dt,simulationDt){
@@ -5221,7 +5223,7 @@ class OfficeCharacterController{
    else this.startReturn();
    return;
   }
-  const brokenDesk=this.deskGroup.userData.object?.type==="desk"&&!this.scope&&typeof sysadminIsBroken==="function"&&sysadminIsBroken(this.deskGroup.userData.object);
+  const brokenDesk=this.deskGroup.userData.object?.type==="desk"&&(this.scope?this.scope.broken(this.object):typeof sysadminIsBroken==="function"&&sysadminIsBroken(this.deskGroup.userData.object));
   if(brokenDesk&&!this._appliance&&!this._restSpot&&!["returning","needReturning","loungeReturning","loungeExiting"].includes(this.phase)){
    // A broken PC prevents work, not basic human needs. Keep real travel and
    // queues alive while repair is pending; return to idle_broken afterward.
@@ -6760,13 +6762,13 @@ function officeTeamCard(person){
  const level=person.careerMaxed?"Максимальная квалификация":"Уровень "+person.careerLevel+"/6 · "+Math.floor(person.careerXp)+" / "+person.careerNextXp+" XP";
  const train=person.salaryRate>0&&!person.careerMaxed
   ?'<button type="button" data-train-kind="'+person.kind+'" data-train-staff="'+escapeHtml(person.staffId)+'" data-train-floor="'+(person.floorId??"")+'">Обучить · '+money(person.trainingCost)+'</button>':"";
- const dismiss=person.kind!=="office"
+ const dismiss=person.kind!=="office"&&person.kind!=="empire"
   ?'<button type="button" class="employee-dismiss-btn" data-staff-dismiss-kind="'+person.kind+'" data-staff-dismiss="'+escapeHtml(person.staffId)+'">Уволить · '+money(person.dismissalCost)+'</button>':"";
  return '<article class="office-quick-row"><span aria-hidden="true" class="office-quick-icon">'+escapeHtml(person.icon)+'</span>'+
   '<div class="office-team-person"><b>'+escapeHtml(person.name)+'</b><small>'+escapeHtml(person.location)+'</small>'+
   (person.effect?'<small class="office-team-effect">'+escapeHtml(person.effect)+'</small>':"")+
-  '<small class="employee-quick-career-meta">'+level+'</small>'+
-  '<span class="employee-quick-career-track"><i style="width:'+Math.round(person.careerProgress*100)+'%"></i></span></div>'+
+  (person.kind==='empire'?'':'<small class="employee-quick-career-meta">'+level+'</small>'+
+  '<span class="employee-quick-career-track"><i style="width:'+Math.round(person.careerProgress*100)+'%"></i></span>')+'</div>'+
   '<div class="employee-quick-actions"><strong class="employee-quick-status">'+escapeHtml(person.status)+'</strong>'+focus+train+dismiss+'</div></article>';
 }
 function officeRenderTeam(content,roster,agencyHiring,previous){
@@ -6879,7 +6881,7 @@ function officeOpenQuickPanel(kind){
    const claim=event.target.closest("[data-achievement-claim]");if(claim){officeClaimAchievement(claim.dataset.achievementClaim);return;}
    const staffDismiss=event.target.closest("[data-staff-dismiss-kind][data-staff-dismiss]");
    if(staffDismiss){officeDismissSpecialist(staffDismiss.dataset.staffDismissKind,staffDismiss.dataset.staffDismiss);return;}
-   const focus=event.target.closest("[data-focus-staff]");if(focus){focusEmployeeDesk(focus.dataset);return;}
+   const focus=event.target.closest("[data-focus-staff]");if(focus){if(officeEmpireView){panel.classList.remove("show");officeEmpireView.focusStaff(focus.dataset);}else focusEmployeeDesk(focus.dataset);return;}
    const staffTrain=event.target.closest("[data-train-kind][data-train-staff]");
    if(staffTrain){officeTrainCompanyStaff(staffTrain.dataset.trainKind,staffTrain.dataset.trainStaff,staffTrain.dataset.trainFloor??null);return;}
    const agencyHire=event.target.closest("[data-agency-hire]");
@@ -6889,6 +6891,16 @@ function officeOpenQuickPanel(kind){
   });
  }
  const title=$("officeQuickTitle"),content=$("officeQuickContent");
+ if(officeEmpireView){
+  officeEmpireView.mountOverlay(panel);
+  if(kind==="employee"){
+   title.textContent=globalThis.OfficeI18n?.text("Команда")||"Команда";
+   panel.dataset.kind=kind;panel.classList.add("show");
+   officeRenderTeam(content,officeEmpireView.staff(),"",null);
+   content.querySelector('[data-team-category="hire"]')?.remove();
+   return;
+  }
+ }
  if(kind==="employee"){
   const roster=officeEmployeeRoster();
   const previous=panel.dataset.kind==="employee"&&panel.classList.contains("show")&&content.teamFilters
@@ -7871,7 +7883,7 @@ function empireProbeEligible(){return empireEligible()||atlasCanOffer();}
 async function empireRequest(body){const abort=new AbortController(),timeout=setTimeout(()=>abort.abort(),12000);try{const r=await fetch(empireEndpoint,{method:'POST',signal:abort.signal,headers:{'Content-Type':'application/json','apikey':SUPABASE_KEY,'Authorization':'Bearer '+SUPABASE_KEY},body:JSON.stringify({initData:tg.initData,protocol:'empire-v1',...body})});const j=await r.json();if(r.status>=500||r.status===429||(!r.ok&&j?.ok!==false))throw Error('Empire transport');return j;}finally{clearTimeout(timeout)}}
 function empireScript(file){
  if(officeEmpireScripts.has(file))return officeEmpireScripts.get(file);
- const task=new Promise((resolve,reject)=>{const s=document.createElement('script');s.async=false;s.src='./empire/'+file+'?v=empire10'+(file==='city-camera.js'?'-cold1':'');s.onload=resolve;s.onerror=()=>{s.remove();reject(Error('Empire script unavailable: '+file))};document.head.append(s)});
+ const task=new Promise((resolve,reject)=>{const s=document.createElement('script');s.async=false;s.src='./empire/'+file+'?v=empire11'+(file==='city-camera.js'?'-cold1':'');s.onload=resolve;s.onerror=()=>{s.remove();reject(Error('Empire script unavailable: '+file))};document.head.append(s)});
  officeEmpireScripts.set(file,task);task.catch(()=>officeEmpireScripts.delete(file));return task;
 }
 function empireLoadVisuals(){
@@ -7880,7 +7892,7 @@ function empireLoadVisuals(){
  // Fetch in parallel; dynamically inserted classic scripts with async=false execute in insertion order.
  if(!officeEmpireCss){
   officeEmpireCss=Promise.all(['ui.css','private-guide.css','private-hud.css'].map(file=>new Promise((resolve,reject)=>{
-   const css=document.createElement('link');css.rel='stylesheet';css.href='./empire/'+file+'?v=empire10';
+   const css=document.createElement('link');css.rel='stylesheet';css.href='./empire/'+file+'?v=empire11';
    css.onload=resolve;css.onerror=()=>{css.remove();reject(Error('Empire styles unavailable'))};document.head.append(css)
   })));
   officeEmpireCss.catch(()=>{officeEmpireCss=null});
@@ -7928,7 +7940,7 @@ window.Telegram?.WebApp?.onEvent?.('safeAreaChanged',empireProjectDoor);
 window.Telegram?.WebApp?.onEvent?.('contentSafeAreaChanged',empireProjectDoor);
 function empireCitySelect(path){if(!empireCityReady()||!towerOverviewActive||empireCityBusy||![0,1,2].includes(path))return;if(!cityOrbit?.select('tower:'+path))return;requestThreeRender();if(path===2)updateTowerOverviewUI();empireCityControls();}
 function empireRebuildCity(preserveCamera=false){if(!towerOverviewActive||!empireCityReady())return;const p=empireCityPath,saved=preserveCamera?cityOrbit?.snapshot?.():null;if(towerOverviewGroup){threeScene.remove(towerOverviewGroup);disposeThreeTree(towerOverviewGroup);towerOverviewGroup=null}towerOverviewFloorHits=[];towerBuildOverview(false,towerOverviewMode,true);startCityOrbit(saved);empireCityPath=p;if(!saved)cityOrbit?.select('tower:'+p);threeCameraCacheKey='';updateThreeCamera();requestThreeRender();empireCityControls();}
-function empireOpenRoom(path){if(officeEmpireView)return;try{stopThreeRenderLoop();officeEmpireView=OfficeEmpireUI.open(officeEmpireBridge,{initialPath:path,initialMode:'room',accountId:()=>String(tgUser?.id||''),lang:()=>globalThis.OfficeI18n?.getLanguage?.()||'en',balance:()=>state.balance,totalRate:()=>ownerCombinedRate(incomeWithOfficeBoost(companyFinancialsFor().netIncomePerSecond)),translate:s=>globalThis.OfficeI18n?.text(s)||s,createCharacter:createOfficeCharacter,tools:{officeGrowthRows,developmentIcons:DEVELOPMENT_NODES.map(n=>n.icon),activeFloorSynergySummary,OfficeHUD,officeOpenStaffSheet,escapeHtml,officeDragCell,officeNearestBuildCell,OfficeCharacterController,animateOfficeDoors,officeCollectActiveNavActors,officeSnapCell,prepareOfficeGhost,tintOfficeGhost,drawOfficeCells,walls:DECOR_WALL_TYPES},openGlobal:id=>{go("floor");$(id)?.click()},quick:i=>{go("floor");$("officeQuickActions").children[i]?.click()},dispose:disposeThreeTree,navigate:dest=>{if(dest==='battle')openTowerBattleMode();else go(dest)},clickDeal:(button,root)=>{if(dealAvailable(true)&&!officeEmpireBridge.busy)performOfficeDealTap(true,button,root)},dealInfo:()=>{const d=deals.normalize(state.clicker),q=dealQuote(d);return {amount:d.energy>=1?'+'+dealMoney(q.normal):globalThis.OfficeI18n?.text('Заряд…')||'…',energy:d.energy/d.capacity}},dealUpgrade:()=>{go('floor');$("dealUp").click()},onClose:()=>{officeEmpireView=null;empireRebuildCity();startThreeRenderLoop();requestThreeRender();}})}catch(e){startThreeRenderLoop();toast('3D unavailable');console.warn('Empire scene',e)}empireCityControls();}
+function empireOpenRoom(path){if(officeEmpireView)return;try{stopThreeRenderLoop();officeEmpireView=OfficeEmpireUI.open(officeEmpireBridge,{initialPath:path,initialMode:'room',accountId:()=>String(tgUser?.id||''),lang:()=>globalThis.OfficeI18n?.getLanguage?.()||'en',balance:()=>state.balance,totalRate:()=>ownerCombinedRate(incomeWithOfficeBoost(companyFinancialsFor().netIncomePerSecond)),translate:s=>globalThis.OfficeI18n?.text(s)||s,createCharacter:createOfficeCharacter,tools:{markOffice,projectEmotion,officeMarkRepair,officeGrowthRows,developmentIcons:DEVELOPMENT_NODES.map(n=>n.icon),activeFloorSynergySummary,OfficeHUD,officeOpenStaffSheet,escapeHtml,officeDragCell,officeNearestBuildCell,OfficeCharacterController,animateOfficeDoors,officeCollectActiveNavActors,officeSnapCell,prepareOfficeGhost,tintOfficeGhost,drawOfficeCells,walls:DECOR_WALL_TYPES},openGlobal:id=>$(id)?.click(),quick:i=>$('officeQuickActions').children[i]?.click(),dispose:disposeThreeTree,renderPage:officeRenderGlobalPage,battle:openTowerBattleMode,closeBattle:closeTowerBattleMode,clickDeal:(button,root)=>{if(dealAvailable(true)&&!officeEmpireBridge.busy)performOfficeDealTap(true,button,root)},dealInfo:()=>{const d=deals.normalize(state.clicker),q=dealQuote(d);return {amount:d.energy>=1?'+'+dealMoney(q.normal):globalThis.OfficeI18n?.text('Заряд…')||'…',energy:d.energy/d.capacity}},dealUpgrade:()=>{if(dealAvailable(true)){dealPanel.showModal();drawDeal();refreshAdUI()}},onClose:()=>{officeEmpireView=null;empireRebuildCity();startThreeRenderLoop();requestThreeRender();}})}catch(e){startThreeRenderLoop();toast('3D unavailable');console.warn('Empire scene',e)}empireCityControls();}
 async function empireProbe(){if(officeEmpireStatusTask)return officeEmpireStatusTask;if(!empireProbeEligible()||Date.now()-officeEmpireStatusAt<60000||officeEmpireBridge?.enabled)return;officeEmpireStatusAt=Date.now();officeEmpireStatusTask=(async()=>{try{if(!window.OfficeEmpireBridge)await empireScript('bridge.js');officeEmpireBridge??=empireMakeBridge();await officeEmpireBridge.status();globalThis.__officeEmpireReleaseEnabled=officeEmpireBridge.enabled||officeEmpireBridge.needsEnrollment;if(officeEmpireBridge.enabled){empireWarmVisuals();const a=officeEmpireBridge.current;globalThis.__officeEmpireDisplay={rate:a.netRate,prestige:a.branchPrestige};updateUI()} }catch(e){console.warn('Empire status unavailable',e)}finally{officeEmpireStatusTask=null;empireRefreshCity()}})();return officeEmpireStatusTask}
 function empireRefreshCity(){let enrollment=document.getElementById('officeEmpireEnrollment');if(!towerOverviewActive||!empireProbeEligible()){if(enrollment)enrollment.hidden=true;empireCityControls();return}if(officeEmpireBridge?.needsEnrollment&&atlasCanOffer()){if(!enrollment){enrollment=document.createElement('button');enrollment.id='officeEmpireEnrollment';enrollment.type='button';enrollment.textContent='›';enrollment.style.cssText='position:fixed;right:9px;top:45%;background:none;border:0;color:white;font-size:36px;text-shadow:0 2px 7px #092032;z-index:40';enrollment.onclick=async()=>{if(await atlasActivate('empire')){officeEmpireStatusAt=0;enrollment.hidden=true;await empireProbe()}};document.body.append(enrollment)}enrollment.hidden=false;return}if(enrollment)enrollment.hidden=true;if(officeEmpireBridge?.enabled){if(!officeEmpireVisualsReady){empireWarmVisuals();return}if(!towerOverviewGroup?.userData.empirePlots?.length&&!officeEmpireView&&towerOverviewGroup){if(cityPropertyFocused||cityPropertyPanel?.isOpen()||officeAtlas.isOpen()||officeHospitality.isOpen()||investigationPanel?.isOpen?.())return;empireRebuildCity(true);return}empireCityControls();return}void empireProbe()}
 setInterval(()=>{if(!document.hidden&&empireProbeEligible()){if(!officeEmpireBridge?.enabled)void empireProbe();else empireWarmVisuals()}},2000);
@@ -10270,7 +10282,21 @@ function setNavMore(open){
  const menu=$("navMoreMenu"),button=$("navMoreButton");if(!menu||!button)return;
  menu.classList.toggle("show",!!open);button.setAttribute("aria-expanded",String(!!open));
 }
+function officeRenderGlobalPage(page){
+ if(page==="tasks"){businessSelectView("businessActive");businessRender();}
+ if(page==="growth"){$("page-growth").scrollTop=0;officeGrowthRender();}
+ if(page==="ipo")officeEndgameUI?.render();
+ if(page==="clan"){
+  officeClanUI?.render();
+  if(officeClanCloud?.isAvailable())officeClanCloud.refresh(true).catch(()=>officeClanUI?.render());
+ }
+ if(page==="development"){growthFilter=growthBranch(developmentSelectedNode);developmentRenderMap();developmentCenter(false);}
+ if(page==="settings")settingsRender();
+ if(page==="office"){towerBattleRefreshLiveProfile().then(renderPlayerProfile);renderPlayerProfile();renderAcademy();if(db)refreshLeaderboard();}
+ if(page==="top"){towerBattleLiveLeaderboardFetchedAt=0;renderTop();if(db)refreshLeaderboard();}
+}
 function go(page,deferPageRender=false){
+ if(officeEmpireView?.navigate?.(page))return;
  cancelCityOpen();
  if(page==="business")page="tasks"; // legacy routes
  if(page==="clan"){setNavMore(false);toast("В разработке · скоро");return;}
@@ -10308,17 +10334,7 @@ function go(page,deferPageRender=false){
  if(page==="floor"){closeShop();if(!state.viewing&&!playerLoading)renderAcademy(true);draw();}
  if(floorPageActive||towerOverviewActive)requestThreeRender();else stopThreeRenderLoop();
  window.__officeShowPageCoach?.(page);
- if(page==="tasks"){businessSelectView("businessActive");businessRender();}
- if(page==="growth"){$("page-growth").scrollTop=0;officeGrowthRender();}
- if(page==="ipo")officeEndgameUI?.render();
- if(page==="clan"){
-  officeClanUI?.render();
-  if(officeClanCloud?.isAvailable())officeClanCloud.refresh(true).catch(()=>officeClanUI?.render());
- }
- if(page==="development"){growthFilter=growthBranch(developmentSelectedNode);developmentRenderMap();developmentCenter(false);}
- if(page==="settings")settingsRender();
- if(page==="office"){towerBattleRefreshLiveProfile().then(renderPlayerProfile);renderPlayerProfile();renderAcademy();if(db)refreshLeaderboard();}
- if(page==="top"){towerBattleLiveLeaderboardFetchedAt=0;renderTop();if(db)refreshLeaderboard();}
+ officeRenderGlobalPage(page);
  };
  if(deferPageRender)requestAnimationFrame(()=>requestAnimationFrame(renderPage));else renderPage();
  haptic();
@@ -12301,7 +12317,7 @@ function towerBattleLiveComplete(match){
 }
 function openTowerBattleMode(){
  if(!towerBattleCanFightFromFloor()){toast("Откроется после переезда на 1 этаж офиса");return;}
- go("floor");
+ if(!officeEmpireView)go("floor");
  const root=$("towerBattleMode");if(!root)return;
  setNavMore(false);root.classList.add("show");root.setAttribute("aria-hidden","false");document.body.classList.add("tower-battle-open");
  stopThreeRenderLoop();
@@ -12321,6 +12337,7 @@ function closeTowerBattleMode(){
  const root=$("towerBattleMode");if(root){root.classList.remove("show");root.setAttribute("aria-hidden","true");}
  document.body.classList.remove("tower-battle-open");const app=$("app");if(app){app.inert=false;app.removeAttribute("aria-hidden");}
  setBattleNavigation(false);document.querySelector("[data-open-battle]")?.focus({preventScroll:true});towerBattleMenuPhase="closed";towerBattleCurrentMatch=null;towerBattleBadgeWatch("closed");
+ if(officeEmpireView){stopThreeRenderLoop();return;}
  dev3dSetActive($("dev3dModal")?.classList.contains("show"));
  if(!document.hidden){
   if(floorPageActive||towerOverviewActive){requestThreeRender();startThreeRenderLoop();}
@@ -12384,7 +12401,7 @@ $("tbBattleReturn")?.addEventListener("click",()=>{
 document.querySelectorAll("[data-battle-close]").forEach(button=>button.addEventListener("click",closeTowerBattleMode));
 document.addEventListener("visibilitychange",towerBattleArenaVisibility);
 document.addEventListener("visibilitychange",()=>towerBattleBadgeWatch(towerBattleMenuPhase));
-document.addEventListener("keydown",event=>{if(event.key==="Escape"&&$("towerBattleMode")?.classList.contains("show")&&!document.querySelector("#towerBattleMode dialog[open]"))closeTowerBattleMode();});
+document.addEventListener("keydown",event=>{if(event.key==="Escape"&&!officeEmpireView&&!event.defaultPrevented&&$("towerBattleMode")?.classList.contains("show")&&!document.querySelector("#towerBattleMode dialog[open]"))closeTowerBattleMode();});
 function applyLiveResult(match){
  const battle=normalizeTowerBattleState(state.towerBattle);
  const own=match.you==="one"?match.playerOne:match.playerTwo;
@@ -12924,7 +12941,7 @@ function dealQuote(levels){
 }
 function dealMoney(value){return "$"+(value>=10000?compactDealMoney.format(value):value.toFixed(2))}
 function drawDeal(){
- const enabled=dealAvailable();
+ const enabled=dealAvailable(dealPanel.open&&!!officeEmpireView);
  dealTap.disabled=$("dealUp").disabled=!enabled;
  if(!enabled){if(dealPanel.open)dealPanel.close();return}
  const d=deals.normalize(state.clicker),q=dealQuote(d);
@@ -12979,7 +12996,7 @@ $("dealUp").onclick=()=>{if(dealAvailable()){dealPanel.showModal();drawDeal();re
 $("dealClose").onclick=()=>dealPanel.close();
 dealPanel.onclick=e=>{
  const key=e.target.closest("[data-up]")?.dataset.up;
- if(!key||!dealAvailable())return;
+ if(!key||!dealAvailable(dealPanel.open&&!!officeEmpireView))return;
  const d=deals.normalize(state.clicker),cost=deals.cost(d,key);
  if(!Number.isFinite(cost)||state.balance<cost)return;
  state.balance-=cost;d[key]++;state.clicker=d;
@@ -13111,13 +13128,13 @@ window.setTimeout?.(()=>window.OfficeUpdateHistory?.install({
  empireEnabled:()=>globalThis.__officeEmpireReleaseEnabled===true&&empireProbeEligible(),
  account:()=>tg?.initData&&tgUser&&cloudReady&&unverifiedSince===null&&!playerLoading&&!window.__officeCloudRestorePending?String(playerId):null,
  locale:()=>window.OfficeI18n?.getLanguage?.()??"ru",
- isIdle:()=>offlineIncomeReady&&!playerLoading&&!window.__officeCloudRestorePending&&!offlineAdRequest&&Math.abs(offlineReward)<=.01&&
+ isIdle:manual=>manual&&typeof officeEmpireView!=="undefined"&&officeEmpireView?.isOpen()?true:offlineIncomeReady&&!playerLoading&&!window.__officeCloudRestorePending&&!offlineAdRequest&&Math.abs(offlineReward)<=.01&&
   floorPageActive&&!towerOverviewActive&&!state.viewing&&!state.sellMode&&!moveMode&&!state.selected&&!buildPreviewState&&!officeAtlas.isOpen()&&!officeHospitality.isOpen()&&!cityPropertyPanel?.isOpen()&&
   !document.querySelector("dialog[open]")&&!$("shop")?.classList.contains("open")&&
   !["offlineModal","devModal","dev3dModal","towerBattleMode","entranceGate","upgradeCard","officeRepairCoach","officeQuickPanel","navMoreMenu","installBar","buildPreviewBar"].some(id=>$(id)?.classList.contains("show"))&&
   !$("officeQuickActions")?.classList.contains("expanded")&&!$("buildingFloorSwitcher")?.classList.contains("expanded")&&
   !["office-intro-playing","office-tutorial-active","tower-battle-open","office-offers-open"].some(cls=>document.body.classList.contains(cls)),
- openProperty:id=>{openTowerOverview();if(towerOverviewActive)openCityProperties(id||null);}
+ openProperty:async id=>{if(typeof officeEmpireView!=="undefined"&&officeEmpireView&&!await officeEmpireView.exit())return;if(!towerOverviewActive)openTowerOverview();if(towerOverviewActive)openCityProperties(id||null);}
 }),0);
 window.setTimeout?.(()=>window.OfficeAtlasReleaseNotice?.install({
  context:()=>{
@@ -13340,12 +13357,15 @@ function createSysadminFurniture(parent,o){
  g.rotation.y=(Number(o.rot)||0)*Math.PI/2;g.userData.object=o;return g;
 }
 
+function officeMarkRepair(desk,broken,mark=markOffice){
+ mark(desk,broken?"⚡":"✓",broken?"alert":"mint");
+}
 function setDeskBrokenVisual(deskId,isBroken){
  const id=String(deskId),desk=currentLayout().find(o=>String(o.id||sysadminDeskKey(o))===id)||null;
  const key=desk?sysadminDeskKey(desk):id,broken=!!isBroken;
  if(broken)sysadminBrokenDesks[key]={floor:Number(floorTier)||0,at:Date.now()};else delete sysadminBrokenDesks[key];
  if(desk)desk.isBroken=broken; const dg=desk?threeFurnitureGroup?.children.find(g=>g.userData.object===desk):threeFurnitureGroup?.children.find(g=>String(g.userData.object?.id||sysadminDeskKey(g.userData.object||{}))===id);
- if(dg){sysadminPaintDesk(dg,broken);markOffice(desk,broken?"⚡":"✓",broken?"alert":"mint");}
+ if(dg){sysadminPaintDesk(dg,broken);officeMarkRepair(desk,broken);}
  if(desk&&!broken){const controller=threeOfficeControllers.get(desk);if(controller){controller.phase="working";controller.timer=18;controller.character.userData.state="sit";}if(dg?.userData.character)dg.userData.character.userData.state="sit";}
  sysadminPersist();save();updateUI();refreshAdUI();
 }

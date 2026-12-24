@@ -20,7 +20,7 @@ window.OfficeEmpireNativeShell=(()=>{
   body.classList.add('office-main-floor-active');
   html.append(body);tree.append(html);
   const style=document.createElement('style');
-  style.textContent='html,body,#app,#page-floor{display:contents!important} #shop .sprite-preview{object-fit:contain} #shop .item strong{white-space:nowrap}';
+  style.textContent='html,body,#app,#page-floor{display:contents!important} .empire-global-page [data-native-root]:not([data-native-root=nav]):not([data-native-root=top]){display:none!important} .empire-global-page .bottom-nav{z-index:501!important} #shop .sprite-preview{object-fit:contain} #shop .item strong{white-space:nowrap}';
   tree.append(style);
   const app=document.getElementById('app').cloneNode(false),page=document.getElementById('page-floor').cloneNode(false);
   page.classList.add('active');app.append(page);body.append(app);
