@@ -785,7 +785,7 @@ html body.office-guest-readonly:has(#buildingFloorSwitcher.expanded) #viewBanner
  <div id="growthList">
   <header><button id="devMapExit" type="button" aria-label="Назад в офис">←</button><b>Карта развития</b><strong id="devMapProgressCount"></strong></header>
   <div class="growthTrack"><i id="devMapProgressBar"></i></div>
-  <small id="devMapProgressTitle"></small>
+  <button id="devMapNextStage" type="button" disabled><small id="devMapProgressTitle"></small><span aria-hidden="true">›</span></button>
   <nav id="devMapJumps" aria-label="Направления"><button data-dev-jump="all">Все</button>   <button type="button" data-dev-jump="stage1">Старт</button><button type="button" data-dev-jump="it">IT</button><button type="button" data-dev-jump="media">Медиа</button><button type="button" data-dev-jump="agency">Агентство</button><button type="button" data-dev-jump="trade">Торговля</button><button type="button" data-dev-jump="invest">Инвестиции</button><button type="button" data-dev-jump="stage10">Империя</button></nav>
   <div id="growthScroll"><div id="devMapNodes"></div><section id="devMapDetail"></section></div>
  </div>
@@ -10204,6 +10204,10 @@ function officeGrowthRows(root,entries,growthFilter,developmentSelectedNode,labe
  const detail=$("devMapDetail");detail.hidden=!current;
  if(current){current.after(detail);renderDetail(detail);}
 }
+function developmentNextTarget(progress,desks){
+ const next=DEVELOPMENT_NODES.find(n=>developmentNodeState(n,{progress,desks})==="available");
+ return next||DEVELOPMENT_NODES.find(n=>/^stage(?:[1-9]|10)$/.test(n.id)&&!progress.includes(n.id));
+}
 function developmentRenderMap(){
  let entries;
  state.developmentProgress=developmentNormalizeProgress(state.developmentProgress);
@@ -10213,12 +10217,13 @@ function developmentRenderMap(){
  growthSignature=signature;
  const progress=state.developmentProgress||[],stageIds=Array.from({length:10},(_,i)=>"stage"+(i+1)),stageCount=stageIds.filter(id=>progress.includes(id)).length;
  const specIds=["it","media","agency","trade","invest"],specCount=specIds.filter(id=>progress.includes(id)).length;
- const nextNode=DEVELOPMENT_NODES.find(n=>developmentNodeState(n,{progress,desks})==="available");
+ const nextNode=developmentNextTarget(progress,desks);
  const progressTitle=nextNode?nextNode.subtitle+" · "+nextNode.title:"Все доступные направления изучены";
  const progressCount=stageCount+" / 10";
  const progressBar=$("devMapProgressBar"),progressTitleEl=$("devMapProgressTitle"),progressCountEl=$("devMapProgressCount"),metrics=$("devMapMetrics");
  if(progressBar)progressBar.style.width=(stageCount/10*100)+"%";
  if(progressTitleEl)progressTitleEl.textContent=progressTitle;
+ const nextButton=$("devMapNextStage");if(nextButton){nextButton.disabled=!nextNode;nextButton.dataset.nextNode=nextNode?.id||"";}
  if(progressCountEl)progressCountEl.textContent=progressCount;
  entries=DEVELOPMENT_NODES.map(n=>{
    const st=developmentNodeState(n,{progress,desks});
@@ -10289,6 +10294,7 @@ async function restartAtlasCompanyFromSettings(){
 }
 async function restartGameFromSettings(){if(atlasProtocol){await restartAtlasCompanyFromSettings();return;}if(!officeConfirm("НАЧАТЬ ИГРУ ЗАНОВО?\\n\\nБудут удалены офис, баланс, этажи, инвестиции, развитие, бизнес-бонусы и состояние кибербезопасности. Действие нельзя отменить."))return;const b=$("settingsRestartGame");if(b){b.disabled=true;b.textContent="⏳ Сброс…";}resetCorporateProgressState();if(window.__officeIntroRestart)window.__officeIntroRestart();else window.__officeIntroOpen?.();let cloudReset=false;if(db&&tg?.initData){const run=async()=>{try{const result=await officeCloudRequest("delete",{saveEpoch:officeSaveEpoch??undefined});officeSaveEpoch=officeEpoch(result.saveEpoch);officeWalletNeedsReload=false;investigationRevision=0;investigationClockOffset=0;cloudReady=true;cloudError="";cloudReset=true;}catch(err){if(err?.code==="stale-wallet")stopUnsafeOfficeWallet();cloudError=err?.message||String(err);cloudReady=false;}};cloudSaveQueue=cloudSaveQueue.then(run,run);await cloudSaveQueue;}localSave();const saved=await syncPlayer(false);if(b){b.disabled=false;b.textContent="⟲ Начать игру заново";}updateUI();renderTop();renderCompanies();resize();draw();developmentRenderMap();settingsRender();go("floor");const entranceGate=document.getElementById("entranceGate");if(entranceGate){entranceGate.classList.remove("show");entranceGate.style.display="none";}try{localStorage.setItem("office_intro_pending","1");localStorage.removeItem("office_intro_seen");}catch(e){}toast(cloudReset&&saved?"Игра начата заново · облачное сохранение сброшено":saved?"Игра начата заново · прогресс сброшен":"Новый прогресс сохранён локально; облако пока недоступно");}
 $("settingsRestartGame").addEventListener("click",restartGameFromSettings);const entranceGate=$("entranceGate");const needsEntryChoice=Number(activeFloorId)===1&&!state.doorSetupCompleted&&!state.entranceDoorSide;if(entranceGate){entranceGate.classList.toggle("show",needsEntryChoice);entranceGate.style.display=needsEntryChoice?"":"none";}
+$("devMapNextStage")?.addEventListener("click",()=>{const id=$("devMapNextStage").dataset.nextNode;if(id)developmentSelectNode(id);});
 $("devMapNodes").addEventListener("click",e=>{const b=e.target.closest("[data-dev-node]");if(b)developmentSelectNode(b.dataset.devNode);});
 $("devMapJumps").addEventListener("click",e=>{
  const button=e.target.closest("[data-dev-jump]");if(!button)return;
@@ -15507,6 +15513,13 @@ html body #app #page-development.active #growthList{display:flex;flex-direction:
 #growthList small{display:block;color:#abc0d5;font-size:12px;margin-top:4px}
 #growthList .growthTrack{height:4px;background:#23374c;margin:8px 0;border-radius:6px}
 #growthList .growthTrack i{display:block;height:100%;background:#72dbbb}
+#growthList #devMapNextStage{display:flex;align-items:center;justify-content:space-between;text-align:left;gap:8px;flex:none;width:100%;min-height:44px;padding:8px 11px;background:linear-gradient(115deg,#113447,#1b4550);border-color:#397e81;color:#cdf8f0;border-radius:12px;box-shadow:0 3px 14px #0002}
+#growthList #devMapNextStage small{color:#d5eee9;font-weight:650;font-size:12px;line-height:1.28;margin:0;white-space:normal;overflow-wrap:anywhere;min-width:0;flex:1}
+#growthList #devMapNextStage span{color:#7ce6c8;font-size:24px;line-height:1;font-weight:800;flex:0 0 auto}
+#growthList #devMapNextStage:active{background:#24615d}
+#growthList #devMapNextStage:disabled{background:transparent;border-color:transparent;box-shadow:none;padding:2px 0;min-height:26px;opacity:1}
+#growthList #devMapNextStage:disabled small{color:#abc0d5;font-weight:400}
+#growthList #devMapNextStage:disabled span{display:none}
 #growthList #growthScroll{min-height:0;flex:1;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;-webkit-overflow-scrolling:touch}
 #growthList #devMapNodes{position:static!important;display:grid;gap:14px;pointer-events:auto!important}
 #growthList .growthGroup{content-visibility:auto;contain-intrinsic-size:auto 300px}

@@ -39,6 +39,7 @@ window.OfficeEmpireUI=(()=>{
    const dock=tree.querySelector('[data-native-root=nav]');
    for(const b of dock.querySelectorAll('.nav-btn'))b.classList.toggle('active',b.dataset.page==='development');
    const get=id=>F(view,id),tabs=get('devMapJumps'),proto=tabs.firstElementChild.cloneNode(false);
+   const nextStage=get('devMapNextStage');if(nextStage)nextStage.replaceWith(get('devMapProgressTitle'));
    const titles={all:l.all,floors:l.floor,programs:l.program,tasks:l.operations};
    tabs.replaceChildren();
    let filter='all',current=null;
