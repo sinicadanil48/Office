@@ -182,7 +182,7 @@ window.BranchArt=(()=>{
   for(let side=0;side<2;side++){
    const r=new THREE.Group();if(side){r.rotation.y=Math.PI/2;r.position.set(0,0,n);}parent.add(r);const p=OfficeModels.batch(r),X=p.box,Q=p.bevel;
    // Leave the complete first-floor rough opening free, including both jambs.
-   const overlapsEntry=(x,width)=>side===0&&f===1&&Math.abs(x-n/2)<.56+width/2;
+   const overlapsEntry=(x,width)=>side===0&&Math.abs(x-n/2)<(f===1?.56:(f>=2&&f<=5?.98:0))+width/2;
    const count=path?[7,5,7,5,4][f-1]:[4,5,6,3,4][f-1];
    for(let i=0;i<count;i++){
     const x=(i+.5)*n/count;const h=(path?.38:.32)+(f%3)*.035;
