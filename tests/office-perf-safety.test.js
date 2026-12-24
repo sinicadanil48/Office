@@ -5,13 +5,13 @@ const clip=(a,b)=>{const start=html.indexOf(a),end=html.indexOf(b,start);assert.
 const key="corporate_skyscraper_v1_tg_123",metaKey="office_skyscraper_v1_meta";
 function backupFixture(){
  const raw=JSON.stringify({lastVisit:200,balance:2}),local=new Map([[key,JSON.stringify({lastVisit:100,balance:9})]]);
- let pendingCall,reads=0,writes=0,localWrites=0,reloads=0,settled=0;const listeners={};
+ let pendingCall,reads=0,writes=0,localWrites=0,reloads=0,settled=0;const listeners={},remoteData=new Map();let startupRead=true;
  const window={__officeCloudRestorePending:true,Telegram:{WebApp:{initDataUnsafe:{user:{id:123}},CloudStorage:{
-  getItem(k,cb){reads++;pendingCall=cb},getItems(keys,cb){cb(null,{"office_skyscraper_v1_part_0":raw})},setItem(k,v,cb){writes++;cb(null,true)}
+  getItem(k,cb){reads++;if(startupRead){startupRead=false;pendingCall=cb}else cb(null,remoteData.get(k)||"")},getItems(keys,cb){cb(null,Object.fromEntries(keys.map(k=>[k,remoteData.get(k)||""])))},setItem(k,v,cb){writes++;remoteData.set(k,v);cb(null,true)}
  }}},__officeCloudRestoreResolve(){settled++;window.__officeCloudRestorePending=false;},setInterval(fn){listeners.interval=fn;},addEventListener(k,v){listeners[k]=v},location:{reload(){reloads++}}};
  const doc={currentScript:{hasAttribute:name=>name==="data-office-defer"},visibilityState:"hidden",addEventListener(k,v){listeners[k]=v;}};
  vm.runInNewContext(source,{window,document:doc,localStorage:{getItem:k=>local.get(k)||null,setItem(k,v){localWrites++;local.set(k,v)}},console,Date,JSON,Promise,Array,Math,String,Number,Error});
- return {window,local,raw,finish(remote=true,err=null){pendingCall(err,remote?JSON.stringify({version:1,count:1,length:raw.length}):"");},get reads(){return reads},get writes(){return writes},get localWrites(){return localWrites},get reloads(){return reloads},get settled(){return settled},fire(){listeners.interval();listeners.pagehide();listeners.visibilitychange();}};
+ return {window,local,raw,finish(remote=true,err=null){if(remote){remoteData.set(metaKey,JSON.stringify({version:1,count:1,length:raw.length}));remoteData.set("office_skyscraper_v1_part_0",raw)}pendingCall(err,remoteData.get(metaKey)||"");},get reads(){return reads},get writes(){return writes},get localWrites(){return localWrites},get reloads(){return reloads},get settled(){return settled},fire(){listeners.interval();listeners.pagehide();listeners.visibilitychange();}};
 }
 test("early-loaded backup script waits for successful renderer gate before native access",async()=>{
  const f=backupFixture();assert.equal(f.reads,0);f.window.OfficeTelegramBackupStart();f.window.OfficeTelegramBackupStart();assert.equal(f.reads,1);f.finish();await flush();
