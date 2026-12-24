@@ -1770,6 +1770,10 @@ async function syncPlayer(showError=false){
   if(showError)toast("Облако доступно после входа через Telegram");
   return false;
  }
+ // An explicit sync already queues the latest state; do not send its older debounce too.
+ // A mutation during the queued request may still schedule a new independent timer.
+ const supersededTimer=saveTimer!==null;
+ if(supersededTimer){clearTimeout(saveTimer);saveTimer=null;}
  cloudSaveQueue=cloudSaveQueue.then(async()=>{
   if(state.viewing||playerLoading||officeWalletNeedsReload)return false;
   try{
@@ -1784,6 +1788,8 @@ async function syncPlayer(showError=false){
   }catch(err){
    cloudReady=false;cloudError=err?.message||err?.details||String(err);
    if(err?.code==="stale-wallet")stopUnsafeOfficeWallet();
+   // Preserve the displaced retry on a transient failure, but never retry a fenced wallet.
+   if(supersededTimer&&saveTimer===null&&!officeWalletNeedsReload&&!state.viewing&&!playerLoading)scheduleOfficeSync();
    console.warn("Supabase save failed:",err);
    if(showError)toast("Синхронизация не удалась: "+cloudError.slice(0,90));
    return false;
@@ -1791,7 +1797,8 @@ async function syncPlayer(showError=false){
  });
  return cloudSaveQueue;
 }
-function save(){if(state.viewing)return;window.__officeSubGridInvalidate?.();localSave();clearTimeout(saveTimer);saveTimer=setTimeout(()=>syncPlayer(false),400);}
+function scheduleOfficeSync(){clearTimeout(saveTimer);saveTimer=setTimeout(()=>{saveTimer=null;void syncPlayer(false);},400);}
+function save(){if(state.viewing)return;window.__officeSubGridInvalidate?.();localSave();scheduleOfficeSync();}
 
 window.addEventListener("pagehide",()=>{pauseOfficeIncome();localSave();if(db)syncPlayer(false);});
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="hidden"){pauseOfficeIncome();localSave();if(db)syncPlayer(false);}});
@@ -7844,7 +7851,7 @@ async function atlasActivate(property="casino"){
  if(atlasProtocol)return atlasAccountReady();
  if(atlasBusy||!atlasCanOffer())return false;
  if(!officeConfirm(property==="casino"?"Для Атласа требуется новый защищённый формат сохранения. Открытые старые версии игры нужно будет перезапустить. Продолжить?":"Для управления недвижимостью нужен защищённый формат сохранения. Баланс и прогресс сохранятся. Старые версии игры нужно будет перезапустить. Продолжить?"))return false;
- atlasBusy=true;clearTimeout(saveTimer);
+ atlasBusy=true;clearTimeout(saveTimer);saveTimer=null;
  const run=async()=>{
   if(!atlasCanOffer())return false;
   try{
@@ -7906,7 +7913,7 @@ async function atlasPerform(action,expectedRevision){
  if(atlasBusy)return {ok:false,reason:"busy"};
  if(expectedRevision!==atlasState?.revision)return {ok:false,reason:"stale-hall"};
  if(!atlasActionAllowed(action))return {ok:false,reason:"unavailable"};
- atlasBusy=true;if(action.kind!=="passive-tick")clearTimeout(saveTimer);
+ atlasBusy=true;if(action.kind!=="passive-tick"){clearTimeout(saveTimer);saveTimer=null;}
  const run=async()=>{
   const passive=action.kind==="passive-tick";
   if(officeWalletNeedsReload)return {ok:false,reason:"reload"};
@@ -10113,7 +10120,7 @@ $("settingSoundFx")?.addEventListener("click",()=>{officeSettings.soundFx=office
 async function restartAtlasCompanyFromSettings(){
  if(atlasBusy||officeWalletNeedsReload||!cloudReady||!officeConfirm("НАЧАТЬ ИГРУ ЗАНОВО? Казино, офис и прогресс будут удалены."))return;
  let reply=null;
- atlasBusy=true;clearTimeout(saveTimer);
+ atlasBusy=true;clearTimeout(saveTimer);saveTimer=null;
  const run=async()=>{try{reply=await officeCloudRequest("delete",{saveEpoch:officeSaveEpoch,atlasProtocol:"atlas-v1"});if(reply?.deleted!==true||officeEpoch(reply.saveEpoch)!==officeSaveEpoch+1)throw Error("Reset confirmation missing");officeSaveEpoch=reply.saveEpoch;atlasState={...atlasState,purchasedAt:null,hall:null,revision:atlasState.revision+1};ownerServiceIncome={total:0,estimated:false};resetCorporateProgressState();localSave();updateUI();renderTop();renderCompanies();resize();developmentRenderMap();go("floor");window.__officeIntroRestart?.();}catch(err){stopUnsafeOfficeWallet();toast("Сброс не подтверждён. Перезапустите игру.");}};
  cloudSaveQueue=cloudSaveQueue.then(run,run);try{await cloudSaveQueue;}finally{atlasBusy=false;}
  if(reply?.deleted===true&&!officeWalletNeedsReload)await syncPlayer(false);
@@ -11052,7 +11059,7 @@ async function towerBattleStartLiveQueue(){
  towerBattleSetView("searching");
  $("tbSearchStatus").textContent="Сохраняем состав башни…";
  $("tbSearchCancel").disabled=false;
- clearTimeout(saveTimer);saveTimer=0;
+ clearTimeout(saveTimer);saveTimer=null;
  const profileSynced=await syncPlayer(true).catch(()=>false);
  if(token!==towerBattleSearchToken)return;
  if(!profileSynced){towerBattleSetView("lobby");toast("Не удалось сохранить боевую сборку в облаке. Повторите вход в лигу.");return;}

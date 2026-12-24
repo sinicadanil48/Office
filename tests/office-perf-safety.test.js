@@ -45,7 +45,8 @@ test("core buy/move/sell invokes the existing local-save debounce once and reval
  const buy=clip("function confirmBuildPreview()","function selectBuild");const sale=clip("function sellOfficeObject(o)","function showPaintingActions");
  assert.match(buy,/updateBuildPreviewVisual\(true\)/);assert.equal((buy.match(/save\(\);updateUI\(\)/g)||[]).length,3);assert.doesNotMatch(buy,/syncPlayer/);
  assert.match(sale,/save\(\);updateUI\(\)/);assert.doesNotMatch(sale,/syncPlayer/);
- assert.match(html,/function save\(\).*localSave\(\);clearTimeout\(saveTimer\);saveTimer=setTimeout\(\(\)=>syncPlayer\(false\),400\)/);
+ assert.match(html,/function save\(\).*localSave\(\);scheduleOfficeSync\(\)/);
+ assert.match(html,/function scheduleOfficeSync\(\)\{clearTimeout\(saveTimer\);saveTimer=setTimeout\(\(\)=>\{saveTimer=null;void syncPlayer\(false\);\},400\)/);
  // Server-confirmed real estate remains behind the existing authorization/epoch queue.
  assert.match(html,/propertyNeedsWalletFlush\(atlasBasis\?\.epoch,officeSaveEpoch,atlasBasis\?\.balance,state.balance,hint\)\)await saveOfficeCloudSnapshot/);
 });
