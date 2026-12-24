@@ -128,6 +128,9 @@ body.office-main-floor-active.office-guest-readonly:not(.tower-overview-active) 
 }
 body.office-main-floor-active:not(.tower-overview-active):not(.office-guest-readonly) #officeRankOpen{left:calc(var(--office-left) + 50px);padding:3px 4px;grid-template-rows:23px 10px;align-content:center;gap:1px}
 #officeRankOpen span{font-size:8px;font-weight:700;line-height:10px;white-space:nowrap}
+/* The English label is wider than its 50px launcher slot. Keep the full label and hit target within that slot. */
+html[lang="en"] #officeRankOpen{width:45px;min-width:45px;max-width:45px;padding-inline:1px!important}
+html[lang="en"] #officeRankOpen span{font-size:7px;letter-spacing:-.25px;max-width:100%;overflow:hidden;text-overflow:ellipsis}
 body.office-main-floor-active.office-guest-readonly:not(.tower-overview-active) #officeZoom{left:var(--office-left)}
 #officeZoom[aria-pressed=false] svg:last-child,#officeZoom[aria-pressed=true] svg:first-child{display:none}
 #officeZoom[aria-pressed=true] svg{color:#8ce4ce}
