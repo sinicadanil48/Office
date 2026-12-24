@@ -6,4 +6,9 @@
 body.office-empire-city-focus #cityPropertiesOpen,body.office-empire-city-focus #cityInvestigationOpen,body.office-empire-city-focus #towerCustomizationOpen{visibility:hidden}#officeEmpireCityControls [data-card]{bottom:max(86px,calc(env(safe-area-inset-bottom) + 82px))}
 @media (max-width:350px){#officeEmpireCityControls [data-card]{left:12%;right:12%}}
 
-#officeEmpireCityControls>[data-door][data-fallback=true]{top:auto!important;bottom:max(98px,calc(env(safe-area-inset-bottom) + 92px));font-size:21px;white-space:nowrap;min-height:44px;padding:8px 14px;text-shadow:0 2px 6px #102536,0 1px 5px #102536}
+#officeEmpireCityControls>[data-door][data-fallback=true]{bottom:auto;font-size:21px;white-space:nowrap;min-height:44px;padding:8px 14px;text-shadow:0 2px 6px #102536,0 1px 5px #102536}
+
+/* Native city HUD z-index 45; entrance remains accessible above it. */
+#officeEmpireCityControls{z-index:46}
+#officeEmpireCityControls>[data-door]{z-index:3;min-width:44px;min-height:44px;pointer-events:auto}
+#officeEmpireCityControls>[data-door][data-fallback=true]{bottom:auto!important;top:var(--empire-door-safe-top,auto);background:#173449e6;border:1px solid #e2edf080;box-shadow:0 4px 14px #10253670;border-radius:12px}

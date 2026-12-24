@@ -135,7 +135,7 @@ export function transition(raw,request){
  }else if(kind==='buy-tower'){
   assert(int(op.path,0,1),'invalid-path');const gate=gates(b,raw.main,raw.balance+delta)[op.path===0?'cia':'hacker'];assert(!gate.owned&&gate.ready,'tower-requirements');spend(gate.cost);b.accounts[op.path]=start(op.path);b.unlocked.push(op.path);
  }else if(kind==='enter'){
-  assert(int(op.path,0,1)&&owned(b,op.path),'locked-tower');nextSession={id:request.requestId,path:op.path,floor:b.accounts[op.path].rooms.activeFloorId,lastAt:now};
+  assert(int(op.path,0,1)&&owned(b,op.path),'locked-tower');const rooms=b.accounts[op.path].rooms,floor=op.floor===undefined?rooms.activeFloorId:op.floor;assert(int(floor,1,5)&&rooms.buildingFloors.some(x=>x.id===floor&&x.built!==false),'locked-floor');rooms.activeFloorId=floor;nextSession={id:request.requestId,path:op.path,floor,lastAt:now};
  }else assert(kind==='settle','invalid-operation');
  b.path=nextSession?.path??2;for(const p of [0,1])if(owned(b,p))rate(b.accounts[p],p);
  assert(Number.isSafeInteger(delta)&&Number.isSafeInteger(earned)&&raw.balance+delta>=0&&raw.balance+delta<=9e15,'wallet-range');
