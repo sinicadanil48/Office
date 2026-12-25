@@ -1,0 +1,521 @@
+diff --git a/index.html b/index.html
+index 02e6f9e..69be91a 100644
+--- a/index.html
++++ b/index.html
+@@ -27,6 +27,8 @@
+ #boardStartupCover{display:none!important}#officeStartupCover,#officeStartupStatus{position:fixed;inset:0;z-index:2147483647;display:grid;place-items:center;width:100%;height:100%;max-width:none;max-height:none;margin:0;padding:20px;border:0;border-radius:0;background:#0a1927;color:#eff8ff;text-align:center;font:700 14px system-ui;pointer-events:auto}#officeStartupRetry{min-height:44px;padding:8px 14px}
+ </style><link rel="preload" as="image" href="./assets/startup-skyscraper.webp"><link rel="stylesheet" href="./office-startup-screen.css?v=1"><script src="./startup/screen.js?v=1"></script>
+ <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
++<script src="./office-browser-config.js?v=pilot1"></script>
++<script src="./office-browser-session.js?v=pilot1"></script>
+ <style>
+ :root{--bg:#0B1120;--panel:#151F32;--panel2:#1b2940;--line:#2a3a55;--gold:#F59E0B;--green:#10B981;--red:#ef4444;--text:#eef3fb;--muted:#8fa0b8}
+ *{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:var(--bg);color:var(--text);font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulation}button:active{transform:scale(.98)}#app{height:100dvh;min-height:0;display:flex;flex-direction:column;max-width:760px;margin:auto;background:radial-gradient(ellipse at 50% -15%,#1c2c48 0,transparent 55%),var(--bg);padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)}
+@@ -1179,6 +1181,12 @@ const money=n=>"$"+Math.floor(n).toLocaleString("ru-RU");const moneyRate=n=>"$"+
+ let officeSettings={reduceMotion:false,haptics:true,soundFx:true};try{const saved=JSON.parse(localStorage.getItem("office_ui_settings")||"{}");officeSettings={...officeSettings,...saved};}catch(e){}if(officeSettings.reduceMotion)document.body.classList.add("reduce-motion");const haptic=()=>{if(!officeSettings.haptics)return;try{if(tg&&tg.HapticFeedback)tg.HapticFeedback.impactOccurred("light");}catch(e){}};
+ const officeAudio=(()=>{let ctx=null;const unlock=()=>{try{const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return null;if(!ctx)ctx=new AC();if(ctx.state==="suspended")ctx.resume().catch(()=>{});return ctx;}catch(_){return null;}};const tone=(freq,dur=.09,type="triangle",vol=.05,delay=0)=>{if(!officeSettings.soundFx)return;const c=unlock();if(!c)return;try{const t=c.currentTime+delay,o=c.createOscillator(),g=c.createGain();o.type=type;o.frequency.setValueAtTime(freq,t);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(vol,t+.012);g.gain.exponentialRampToValueAtTime(.0001,t+dur);o.connect(g);g.connect(c.destination);o.start(t);o.stop(t+dur+.02);}catch(_){}};return{play(kind){if(!officeSettings.soundFx)return;if(kind==="cash"){tone(660,.08,"triangle",.045,0);tone(880,.12,"sine",.05,.055);}else if(kind==="build"){tone(240,.07,"triangle",.05,0);tone(360,.1,"triangle",.045,.045);}else if(kind==="upgrade"){tone(440,.07,"triangle",.045,0);tone(587,.08,"triangle",.045,.05);tone(784,.14,"sine",.05,.1);}else if(kind==="tap"){tone(520,.06,"sine",.04,0);tone(720,.08,"sine",.035,.04);}else if(kind==="error"){tone(190,.12,"sawtooth",.03,0);}else{tone(420,.05,"sine",.028,0);}}};})();
+ const tgUser=tg?.initDataUnsafe?.user||null;
++const browserIdentity=window.__officeBrowserMode===true?window.OfficeBrowserSession?.hint():null;
++if(window.__officeBrowserMode===true&&(!window.OfficeBrowserConfig?.enabled||!browserIdentity)){location.replace('./browser.html');return;}
++const officeUser=tgUser||(browserIdentity?{id:browserIdentity.id,first_name:browserIdentity.username}:null);
++const officeHasAuth=!!(tg?.initData&&tgUser)||!!browserIdentity;
++const officeAuthPayload=async()=>browserIdentity?window.OfficeBrowserSession.gameCredential(browserIdentity):{initData:tg?.initData||""};
++
+ async function officeTelegramNotify(type,eventKey){
+  try{
+   if(!tgUser||!tg?.initData)return;
+@@ -1193,7 +1201,7 @@ function officeLocalRead(key){try{return localStorage.getItem(key);}catch(error)
+ function officeLocalWrite(key,value){try{localStorage.setItem(key,value);return true;}catch(error){return false;}}
+ function officeStorageUnavailableError(){const error=new Error("Сохранение на устройстве недоступно. Разрешите хранение данных или откройте игру через Telegram.");error.code="local-storage-unavailable";return error;}
+ function officeLocalSaveStatus(ok){if(ok){officeLocalSaveWarned=false;return true;}if(offlineIncomeReady&&!cloudReady&&!officeLocalSaveWarned){officeLocalSaveWarned=true;toast("Не удалось сохранить игру. Не закрывайте её до восстановления сохранения.");}return false;}
+-let devUnlocked=isDevTelegramUser,devFreeBuild=(officeLocalRead('office_dev_free_build')==='1'),devTitleTapCount=0,devTitleTapTimer=0;
++let devUnlocked=isDevTelegramUser,devFreeBuild=(!officeUser||isDevTelegramUser)&&(officeLocalRead('office_dev_free_build')==='1'),devTitleTapCount=0,devTitleTapTimer=0;
+ function setDevAccess(enabled){devUnlocked=!!enabled;$("devButton").style.display=devUnlocked?"block":"none";if(!devUnlocked)$("devModal").classList.remove("show");}
+ function devAccountInfo(){const id=tgUser?String(tgUser.id):"не Telegram";const auth=tgUser?(isDevTelegramUser?"Telegram ID подтверждён (постоянная авторизация)":"нет Dev-доступа"):"гостевой режим";const cloud=cloudReady?"облако: синхронизировано":(db?"облако: не подтверждено":"облако: клиент Supabase не загружен");const local=officeLocalRead(KEY)!==null?"локальное сохранение: найдено":"локальное сохранение: пока нет";const err=cloudError?("<br><b>Ошибка облака:</b> "+String(cloudError).replace(/[&<>]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]))):"";return "<b>Telegram ID:</b> "+id+"<br><b>Username:</b> "+(tgUser?.username?"@"+tgUser.username:"—")+"<br><b>Dev авторизация:</b> "+auth+"<br><b>Профиль:</b> "+playerId+"<br><b>Сохранение:</b> "+cloud+" · "+local+err;}
+ function copyDevTelegramId(){const id=tgUser?.id?String(tgUser.id):"";if(!id){toast("Вы открыли игру не через Telegram");return;}const fallback=()=>{const ta=document.createElement("textarea");ta.value=id;ta.style.position="fixed";ta.style.opacity="0";document.body.appendChild(ta);ta.select();try{document.execCommand("copy");toast("Telegram ID скопирован");}catch(e){toast("Telegram ID: "+id);}ta.remove();};if(navigator.clipboard?.writeText)navigator.clipboard.writeText(id).then(()=>toast("Telegram ID скопирован")).catch(fallback);else fallback();}
+@@ -1219,32 +1227,34 @@ function updateDevPanel(){
+  });
+ }
+ if(isDevTelegramUser)setDevAccess(true);
+-else if(!tgUser){
++else if(!officeUser){
+  $("hudPlayer").closest(".hud-head").querySelector(".hud-brand").addEventListener("click",()=>{
+   devTitleTapCount++;clearTimeout(devTitleTapTimer);devTitleTapTimer=setTimeout(()=>{devTitleTapCount=0;},1800);
+   if(devTitleTapCount>=5){devTitleTapCount=0;setDevAccess(true);haptic();toast("Режим разработчика разблокирован");}
+  });
+ }
++
++if(tg?.initData&&tgUser&&window.OfficeBrowserSession){const linkStart=new URLSearchParams(tg.initData).get('start_param')||'';if(/^office-link-[A-Za-z0-9_-]{43}$/.test(linkStart)&&confirm('Привязка даст браузерному аккаунту доступ к этой компании. Подтверждайте только если лично создали ссылку в своём браузере. Код: '+linkStart.slice(-6))){void window.OfficeBrowserSession.claimTelegram(tg.initData).then(()=>alert('Аккаунт привязан. Вернитесь в браузер.')).catch(e=>alert(String(e.message||e)));}}
+ let guestId=officeLocalRead("corporate_guest_id");
+-if(!tgUser&&!guestId){guestId="guest_"+Math.floor(Math.random()*900000000+100000000);if(officeLocalReadFailed||!officeLocalWrite("corporate_guest_id",guestId))officeGuestIdentityUnavailable=true;}
+-const playerId=tgUser?String(tgUser.id):guestId;
++if(!officeUser&&!guestId){guestId="guest_"+Math.floor(Math.random()*900000000+100000000);if(officeLocalReadFailed||!officeLocalWrite("corporate_guest_id",guestId))officeGuestIdentityUnavailable=true;}
++const playerId=officeUser?String(officeUser.id):guestId;
+ const officeLocationPreference=OfficeLastLocation.create(()=>localStorage,playerId);
+ let officeLocationRestoreStarted=false,officeLocationRestoring=false;
+-const player=tgUser?(tgUser.username?"@"+tgUser.username:(tgUser.first_name||"Директор")):("Директор #"+guestId.slice(-4));
++const player=officeUser?(officeUser.username?"@"+officeUser.username:(officeUser.first_name||"Директор")):("Директор #"+guestId.slice(-4));
+ $("playerName").textContent=player;$("cabName").textContent=player;
+-const SUPABASE_URL="https://lptshcqnuqfdrrffiwat.supabase.co";
+-const SUPABASE_KEY="sb_publishable_4vdko0Ud-GJkta0yOQMACg_Tn0zpgVz";
++const SUPABASE_URL=browserIdentity?window.OfficeBrowserConfig?.url:"https://lptshcqnuqfdrrffiwat.supabase.co";
++const SUPABASE_KEY=browserIdentity?window.OfficeBrowserConfig?.key:"sb_publishable_4vdko0Ud-GJkta0yOQMACg_Tn0zpgVz";
+ const db=window.supabase?.createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{persistSession:false}});
+ const OFFICE_CLOUD_ENDPOINT=SUPABASE_URL+"/functions/v1/office-cloud";
+ async function officeCloudRequest(action,payload={}){
+- if(!tg?.initData)throw new Error("Откройте игру через Telegram для облачной синхронизации.");
++ if(!officeHasAuth)throw new Error("Откройте игру через Telegram для облачной синхронизации.");
+  const abort=new AbortController(),timeout=setTimeout(()=>abort.abort(),12000);
+  try{
+  const response=await fetch(OFFICE_CLOUD_ENDPOINT,{
+   signal:abort.signal,
+   method:"POST",
+   headers:{"Content-Type":"application/json","apikey":SUPABASE_KEY,"Authorization":"Bearer "+SUPABASE_KEY},
+-  body:JSON.stringify(Object.assign({action,initData:tg.initData,empireProtocol:"empire-v1"},payload||{}))
++  body:JSON.stringify(Object.assign({action,empireProtocol:"empire-v1"},payload||{},await officeAuthPayload()))
+  });
+  let data={};try{data=await response.json();}catch(_error){data={};}
+  if(!response.ok){const error=new Error(data.error||("Облачный сервер вернул "+response.status));error.code=data.code;throw error;}
+@@ -1257,7 +1267,7 @@ async function officeCloudRequest(action,payload={}){
+ // The Telegram backup barrier is independent of the authoritative Supabase load.
+ // While offline, retain the pre-load timestamp across restarts. A local autosave
+ // must not make an unverified snapshot look newer than a remote company.
+-let playerLoading=!!tg?.initData,unverifiedSince=null;
++let playerLoading=officeHasAuth,unverifiedSince=null;
+ function snapshotStamp(local){
+  const value=Number(local?.unverifiedSince??local?.lastVisit);
+  return Number.isFinite(value)&&value>=0&&value<=Date.now()?value:0;
+@@ -1446,7 +1456,7 @@ function drawDeskAtlas(level,x,y,w,h){
+ }
+ // Shop previews use the same Canvas furniture renderers as the floor.
+ 
+-const KEY=tgUser?"corporate_skyscraper_v1_tg_"+String(playerId):"corporate_skyscraper_v1";
++const KEY=officeUser?"corporate_skyscraper_v1_tg_"+String(playerId):"corporate_skyscraper_v1";
+ const FLOORS=window.OfficeEconomyConfig?.OFFICE_TIERS?window.OfficeEconomyConfig.OFFICE_TIERS.map(t=>({...t})):[
+  {tier:0,name:"Гараж",floorLabel:"ГАРАЖ · 10×10",gridSize:5,reqPrestige:0,cost:0,incomeMult:1.0,bonus:0},
+  {tier:1,name:"Этаж 1 · Коворкинг",floorLabel:"ЭТАЖ 01 · 14×14",gridSize:7,reqPrestige:20,cost:28000,incomeMult:1.08,bonus:8},
+@@ -1498,7 +1508,7 @@ function applyOfficeInvestigationCloud(data){
+ function normalizeInvestigation(input){return window.OfficeInvestigation?.normalizeState(input)??{unlocked:false,balance:0,reputation:0};}
+ // Paused in the public build. Keep the saved branch ledger intact.
+ const OFFICE_INVESTIGATION_RELEASED=false;
+-function officeInvestigationVisible(){return OFFICE_INVESTIGATION_RELEASED&&!!window.OfficeInvestigation&&!state.viewing&&(!tg?.initData||investigationCloudReady);}
++function officeInvestigationVisible(){return OFFICE_INVESTIGATION_RELEASED&&!!window.OfficeInvestigation&&!state.viewing&&(!officeHasAuth||investigationCloudReady);}
+ function officeInvestigationRequirements(){
+  const progress=new Set(state.developmentProgress||[]);
+  const roles=new Set(["sysadmin","itservice","itdev","itinfra","itsec"]);
+@@ -1518,8 +1528,8 @@ function officeInvestigationRequirements(){
+ }
+ function officeInvestigationAction(action,id){
+  const api=window.OfficeInvestigation;
+- if(!officeInvestigationVisible()||!towerOverviewActive||playerLoading||window.__officeCloudRestorePending||(tg?.initData&&unverifiedSince!==null))return {ok:false,reason:"unavailable"};
+- if(tg?.initData)return officeInvestigationCloudAction(action,id);
++ if(!officeInvestigationVisible()||!towerOverviewActive||playerLoading||window.__officeCloudRestorePending||(officeHasAuth&&unverifiedSince!==null))return {ok:false,reason:"unavailable"};
++ if(officeHasAuth)return officeInvestigationCloudAction(action,id);
+  const branch=state.investigationBranch;
+  let result;
+  if(action==="unlock")result=api.unlock(branch,officeInvestigationRequirements());
+@@ -1701,7 +1711,7 @@ const DEV_CREDIT_BUTTONS=Object.freeze({
+  devCreditOneMillion:Object.freeze({action:"dev-credit-1m",amount:1000000}),
+  devCreditTenMillion:Object.freeze({action:"dev-credit-10m",amount:10000000})
+ });
+-function devCreditAllowed(){return isDevTelegramUser&&devUnlocked&&!!tg?.initData&&cloudReady&&officeSaveEpoch!==null&&!state.viewing&&!playerLoading&&!window.__officeCloudRestorePending&&unverifiedSince===null&&!officeWalletNeedsReload;}
++function devCreditAllowed(){return isDevTelegramUser&&devUnlocked&&officeHasAuth&&cloudReady&&officeSaveEpoch!==null&&!state.viewing&&!playerLoading&&!window.__officeCloudRestorePending&&unverifiedSince===null&&!officeWalletNeedsReload;}
+ function updateDevCreditButtons(){
+  for(const id of Object.keys(DEV_CREDIT_BUTTONS)){
+   const button=$(id);if(!button)continue;
+@@ -1780,7 +1790,7 @@ async function syncPlayer(showError=false){
+  await window.__officeCloudRestoreReady;
+  if(state.viewing||playerLoading)return false;
+  localSave();
+- if(!tg?.initData){
++ if(!officeHasAuth){
+   cloudReady=false;cloudError="Войдите через Telegram для облачной синхронизации";
+   if(showError)toast("Облако доступно после входа через Telegram");
+   return false;
+@@ -1840,7 +1850,7 @@ function restoreLocalPlayerSnapshot(local){
+ async function loadPlayer(){
+  await window.__officeCloudRestoreReady;
+  const local=readLocalSnapshot();
+- if(!tg?.initData){
++ if(!officeHasAuth){
+   if(officeLocalReadFailed||officeGuestIdentityUnavailable){playerLoading=true;throw officeStorageUnavailableError();}
+   if(local){restoreLocalPlayerSnapshot(local);state.buildingFloors=buildingFloors;threeSceneSignature="";localSave();updateUI();developmentRenderMap();resize();}
+   cloudReady=false;cloudError="Откройте игру через Telegram для облачной синхронизации";return;
+@@ -1876,7 +1886,7 @@ async function loadPlayer(){
+  if(atlasProtocol)atlasSyncDeed();unverifiedSince=null;playerLoading=false;
+  if(upload)await syncPlayer(false);
+  else cloudReady=true;
+- state.developmentProgress=developmentNormalizeProgress(state.developmentProgress);state.buildingFloors=buildingFloors;threeSceneSignature="";applyEndgameTowerSkin(state.towerSkinId||"standard");localSave();updateUI();developmentRenderMap();resize();}catch(err){if(err?.code==="remote-missing-recovery"||err?.code==="local-storage-unavailable")throw err;if(officeLocalReadFailed&&!local){playerLoading=true;stopUnsafeOfficeWallet("local-storage-unavailable");throw officeStorageUnavailableError();}unverifiedSince=localStamp;playerLoading=false;cloudReady=false;cloudError=err?.message||err?.details||String(err);console.warn("Supabase load failed:",err);restoreOfflineWalletBasis(local);if(local){restoreLocalPlayerSnapshot(local);state.buildingFloors=buildingFloors;threeSceneSignature="";applyEndgameTowerSkin(state.towerSkinId||"standard");localSave();updateUI();developmentRenderMap();resize();}toast("Облако: "+cloudError.slice(0,100));}}
++ state.developmentProgress=developmentNormalizeProgress(state.developmentProgress);state.buildingFloors=buildingFloors;threeSceneSignature="";applyEndgameTowerSkin(state.towerSkinId||"standard");localSave();updateUI();developmentRenderMap();resize();}catch(err){if(browserIdentity){playerLoading=true;cloudReady=false;throw err;}if(err?.code==="remote-missing-recovery"||err?.code==="local-storage-unavailable")throw err;if(officeLocalReadFailed&&!local){playerLoading=true;stopUnsafeOfficeWallet("local-storage-unavailable");throw officeStorageUnavailableError();}unverifiedSince=localStamp;playerLoading=false;cloudReady=false;cloudError=err?.message||err?.details||String(err);console.warn("Supabase load failed:",err);restoreOfflineWalletBasis(local);if(local){restoreLocalPlayerSnapshot(local);state.buildingFloors=buildingFloors;threeSceneSignature="";applyEndgameTowerSkin(state.towerSkinId||"standard");localSave();updateUI();developmentRenderMap();resize();}toast("Облако: "+cloudError.slice(0,100));}}
+ const officeToasts=[];
+ function clearOfficeToasts(){
+  clearTimeout(toast.timer);officeToasts.length=0;$("toast")?.classList.remove("show");
+@@ -6979,8 +6989,8 @@ function officeInitQuickActions(){
+  $("playerTourReplay")?.addEventListener("click",()=>window.__officeTutorialReplay?.());
+  $("playerTourToc")?.addEventListener("click",()=>window.__officeTutorialOpenToc?.());
+  $("navMoreTourReplay")?.addEventListener("click",()=>{setNavMore(false);window.__officeTutorialReplay?.();});
+- const avatar=$("cabAvatar");if(avatar&&tgUser?.photo_url){const img=document.createElement("img");img.src=tgUser.photo_url;img.alt="Аватар Telegram";img.referrerPolicy="no-referrer";img.style.cssText="width:100%;height:100%;object-fit:cover";img.onerror=()=>{img.remove();avatar.textContent="♛";};avatar.textContent="";avatar.appendChild(img);}
+- try{const ref=new URLSearchParams(window.location.search).get("ref");if(ref&&ref!==String(tgUser?.id||""))localStorage.setItem("office_referrer_"+String(playerId),ref);}catch(e){}
++ const avatar=$("cabAvatar");if(avatar&&officeUser?.photo_url){const img=document.createElement("img");img.src=officeUser.photo_url;img.alt="Аватар Telegram";img.referrerPolicy="no-referrer";img.style.cssText="width:100%;height:100%;object-fit:cover";img.onerror=()=>{img.remove();avatar.textContent="♛";};avatar.textContent="";avatar.appendChild(img);}
++ try{const ref=new URLSearchParams(window.location.search).get("ref");if(ref&&ref!==String(officeUser?.id||""))localStorage.setItem("office_referrer_"+String(playerId),ref);}catch(e){}
+ }
+ officeInitQuickActions();
+ let officeDock=null;
+@@ -7889,7 +7899,7 @@ window.__officeEmpireSceneOpen=()=>!!officeEmpireView;
+ const empireEndpoint=SUPABASE_URL+'/functions/v1/office-empire';
+ function empireEligible(){return atlasAccountReady()&&!state.viewing;}
+ function empireProbeEligible(){return empireEligible()||atlasCanOffer();}
+-async function empireRequest(body){const abort=new AbortController(),timeout=setTimeout(()=>abort.abort(),12000);try{const r=await fetch(empireEndpoint,{method:'POST',signal:abort.signal,headers:{'Content-Type':'application/json','apikey':SUPABASE_KEY,'Authorization':'Bearer '+SUPABASE_KEY},body:JSON.stringify({initData:tg.initData,protocol:'empire-v1',...body})});const j=await r.json();if(r.status>=500||r.status===429||(!r.ok&&j?.ok!==false))throw Error('Empire transport');return j;}finally{clearTimeout(timeout)}}
++async function empireRequest(body){const abort=new AbortController(),timeout=setTimeout(()=>abort.abort(),12000);try{const r=await fetch(empireEndpoint,{method:'POST',signal:abort.signal,headers:{'Content-Type':'application/json','apikey':SUPABASE_KEY,'Authorization':'Bearer '+SUPABASE_KEY},body:JSON.stringify({protocol:'empire-v1',...body,...await officeAuthPayload()})});const j=await r.json();if(r.status>=500||r.status===429||(!r.ok&&j?.ok!==false))throw Error('Empire transport');return j;}finally{clearTimeout(timeout)}}
+ function empireScript(file){
+  if(officeEmpireScripts.has(file))return officeEmpireScripts.get(file);
+  const task=new Promise((resolve,reject)=>{const s=document.createElement('script');s.async=false;s.src='./empire/'+file+'?v=empire14'+(file==='city-camera.js'?'-cold1':'');s.onload=resolve;s.onerror=()=>{s.remove();reject(Error('Empire script unavailable: '+file))};document.head.append(s)});
+@@ -7951,11 +7961,11 @@ window.Telegram?.WebApp?.onEvent?.('contentSafeAreaChanged',empireProjectDoor);
+ function empireCitySelect(path){if(!empireCityReady()||!towerOverviewActive||empireCityBusy||![0,1,2].includes(path))return;if(!cityOrbit?.select('tower:'+path))return;requestThreeRender();if(path===2)updateTowerOverviewUI();empireCityControls();}
+ function empireRebuildCity(preserveCamera=false){if(!towerOverviewActive||!empireCityReady())return;const p=empireCityPath,saved=preserveCamera?cityOrbit?.snapshot?.():null;if(towerOverviewGroup){threeScene.remove(towerOverviewGroup);disposeThreeTree(towerOverviewGroup);towerOverviewGroup=null}towerOverviewFloorHits=[];towerBuildOverview(false,towerOverviewMode,true);startCityOrbit(saved);empireCityPath=p;if(!saved)cityOrbit?.select('tower:'+p);threeCameraCacheKey='';updateThreeCamera();requestThreeRender();empireCityControls();}
+ function rememberOfficeLocation(kind,floor,explicit=false){
+- if(window.__officePlayerReady!==true||playerLoading||state.viewing||tgUser&&(!cloudReady||unverifiedSince!==null||officeWalletNeedsReload))return;
++ if(window.__officePlayerReady!==true||playerLoading||state.viewing||officeUser&&(!cloudReady||unverifiedSince!==null||officeWalletNeedsReload))return;
+  if(!explicit&&officeLocationRestoring&&(kind==="city"||kind==="penthouse"))return;
+  officeLocationPreference.write({kind,floor});
+ }
+-function empireOpenRoom(path,direct=false){if(officeEmpireView)return;let opened=false;try{stopThreeRenderLoop();officeEmpireView=OfficeEmpireUI.open(officeEmpireBridge,{initialPath:path,initialMode:'room',accountId:()=>String(tgUser?.id||''),lang:()=>globalThis.OfficeI18n?.getLanguage?.()||'en',balance:()=>state.balance,totalRate:()=>ownerCombinedRate(incomeWithOfficeBoost(companyFinancialsFor().netIncomePerSecond)),translate:s=>globalThis.OfficeI18n?.text(s)||s,createCharacter:createOfficeCharacter,tools:{markOffice,projectEmotion,officeMarkRepair,officeGrowthRows,developmentIcons:DEVELOPMENT_NODES.map(n=>n.icon),activeFloorSynergySummary,OfficeHUD,officeOpenStaffSheet,escapeHtml,officeDragCell,officeNearestBuildCell,OfficeCharacterController,animateOfficeDoors,officeCollectActiveNavActors,officeSnapCell,prepareOfficeGhost,tintOfficeGhost,drawOfficeCells,walls:DECOR_WALL_TYPES},openGlobal:id=>$(id)?.click(),quick:i=>$('officeQuickActions').children[i]?.click(),dispose:disposeThreeTree,renderPage:officeRenderGlobalPage,battle:openTowerBattleMode,closeBattle:closeTowerBattleMode,clickDeal:(button,root)=>{if(dealAvailable(true)&&!officeEmpireBridge.busy)performOfficeDealTap(true,button,root)},dealInfo:()=>{const d=deals.normalize(state.clicker),q=dealQuote(d);return {amount:d.energy>=1?'+'+dealMoney(q.normal):globalThis.OfficeI18n?.text('Заряд…')||'…',energy:d.energy/d.capacity}},dealUpgrade:()=>{if(dealAvailable(true)){dealPanel.showModal();drawDeal();refreshAdUI()}},onClose:()=>{officeEmpireView=null;if(direct){if(opened){rememberOfficeLocation("city",undefined,true);openTowerOverview(true);}else requestThreeRender();return;}rememberOfficeLocation("city");empireRebuildCity();startThreeRenderLoop();requestThreeRender();}});if(officeEmpireView?.isOpen()){opened=true;rememberOfficeLocation(path===0?"cia":"hacker",officeEmpireBridge.current.session?.floor)}}catch(e){startThreeRenderLoop();toast('3D unavailable');console.warn('Empire scene',e)}empireCityControls();}
++function empireOpenRoom(path,direct=false){if(officeEmpireView)return;let opened=false;try{stopThreeRenderLoop();officeEmpireView=OfficeEmpireUI.open(officeEmpireBridge,{initialPath:path,initialMode:'room',accountId:()=>String(officeUser?.id||''),lang:()=>globalThis.OfficeI18n?.getLanguage?.()||'en',balance:()=>state.balance,totalRate:()=>ownerCombinedRate(incomeWithOfficeBoost(companyFinancialsFor().netIncomePerSecond)),translate:s=>globalThis.OfficeI18n?.text(s)||s,createCharacter:createOfficeCharacter,tools:{markOffice,projectEmotion,officeMarkRepair,officeGrowthRows,developmentIcons:DEVELOPMENT_NODES.map(n=>n.icon),activeFloorSynergySummary,OfficeHUD,officeOpenStaffSheet,escapeHtml,officeDragCell,officeNearestBuildCell,OfficeCharacterController,animateOfficeDoors,officeCollectActiveNavActors,officeSnapCell,prepareOfficeGhost,tintOfficeGhost,drawOfficeCells,walls:DECOR_WALL_TYPES},openGlobal:id=>$(id)?.click(),quick:i=>$('officeQuickActions').children[i]?.click(),dispose:disposeThreeTree,renderPage:officeRenderGlobalPage,battle:openTowerBattleMode,closeBattle:closeTowerBattleMode,clickDeal:(button,root)=>{if(dealAvailable(true)&&!officeEmpireBridge.busy)performOfficeDealTap(true,button,root)},dealInfo:()=>{const d=deals.normalize(state.clicker),q=dealQuote(d);return {amount:d.energy>=1?'+'+dealMoney(q.normal):globalThis.OfficeI18n?.text('Заряд…')||'…',energy:d.energy/d.capacity}},dealUpgrade:()=>{if(dealAvailable(true)){dealPanel.showModal();drawDeal();refreshAdUI()}},onClose:()=>{officeEmpireView=null;if(direct){if(opened){rememberOfficeLocation("city",undefined,true);openTowerOverview(true);}else requestThreeRender();return;}rememberOfficeLocation("city");empireRebuildCity();startThreeRenderLoop();requestThreeRender();}});if(officeEmpireView?.isOpen()){opened=true;rememberOfficeLocation(path===0?"cia":"hacker",officeEmpireBridge.current.session?.floor)}}catch(e){startThreeRenderLoop();toast('3D unavailable');console.warn('Empire scene',e)}empireCityControls();}
+ async function empireProbe(){if(officeEmpireStatusTask)return officeEmpireStatusTask;if(!empireProbeEligible()||Date.now()-officeEmpireStatusAt<60000||officeEmpireBridge?.enabled)return;officeEmpireStatusAt=Date.now();officeEmpireStatusTask=(async()=>{try{if(!window.OfficeEmpireBridge)await empireScript('bridge.js');officeEmpireBridge??=empireMakeBridge();await officeEmpireBridge.status();globalThis.__officeEmpireReleaseEnabled=officeEmpireBridge.enabled||officeEmpireBridge.needsEnrollment;if(officeEmpireBridge.enabled){empireWarmVisuals();const a=officeEmpireBridge.current;globalThis.__officeEmpireDisplay={rate:a.netRate,prestige:a.branchPrestige};updateUI()} }catch(e){console.warn('Empire status unavailable',e)}finally{officeEmpireStatusTask=null;empireRefreshCity()}})();return officeEmpireStatusTask}
+ function empireRefreshCity(){let enrollment=document.getElementById('officeEmpireEnrollment');if(!towerOverviewActive||!empireProbeEligible()){if(enrollment)enrollment.hidden=true;empireCityControls();return}if(officeEmpireBridge?.needsEnrollment&&atlasCanOffer()){if(!enrollment){enrollment=document.createElement('button');enrollment.id='officeEmpireEnrollment';enrollment.type='button';enrollment.textContent='›';enrollment.style.cssText='position:fixed;right:9px;top:45%;background:none;border:0;color:white;font-size:36px;text-shadow:0 2px 7px #092032;z-index:40';enrollment.onclick=async()=>{if(await atlasActivate('empire')){officeEmpireStatusAt=0;enrollment.hidden=true;await empireProbe()}};document.body.append(enrollment)}enrollment.hidden=false;return}if(enrollment)enrollment.hidden=true;if(officeEmpireBridge?.enabled){if(!officeEmpireVisualsReady){empireWarmVisuals();return}if(!towerOverviewGroup?.userData.empirePlots?.length&&!officeEmpireView&&towerOverviewGroup){if(cityPropertyFocused||cityPropertyPanel?.isOpen()||officeAtlas.isOpen()||officeHospitality.isOpen()||investigationPanel?.isOpen?.())return;empireRebuildCity(true);return}empireCityControls();return}void empireProbe()}
+ setInterval(()=>{if(!document.hidden&&empireProbeEligible()){if(!officeEmpireBridge?.enabled)void empireProbe();else empireWarmVisuals()}},2000);
+@@ -7981,7 +7991,7 @@ function atlasSyncDeed(){
+  state.cityProperties=normalizedCityProperties(properties);
+ }
+ function atlasOwns(){return atlasProtocol&&Number.isSafeInteger(atlasState?.purchasedAt)&&atlasState.purchasedAt>0;}
+-function atlasCanOffer(){return OFFICE_ATLAS_INTEGRATION_ENABLED&&atlasOffer&&!atlasProtocol&&!!tg?.initData&&!!tgUser&&cloudReady&&!officeWalletNeedsReload&&unverifiedSince===null&&officeSaveEpoch!==null&&!playerLoading&&!window.__officeCloudRestorePending&&offlineIncomeReady&&!state.viewing&&!offlineAdRequest&&!$("offlineModal").classList.contains("show");}
++function atlasCanOffer(){return OFFICE_ATLAS_INTEGRATION_ENABLED&&atlasOffer&&!atlasProtocol&&officeHasAuth&&!!officeUser&&cloudReady&&!officeWalletNeedsReload&&unverifiedSince===null&&officeSaveEpoch!==null&&!playerLoading&&!window.__officeCloudRestorePending&&offlineIncomeReady&&!state.viewing&&!offlineAdRequest&&!$("offlineModal").classList.contains("show");}
+ async function atlasActivate(property="casino"){
+  if(atlasProtocol)return atlasAccountReady();
+  if(atlasBusy||!atlasCanOffer())return false;
+@@ -8001,7 +8011,7 @@ async function atlasActivate(property="casino"){
+  cloudSaveQueue=cloudSaveQueue.then(run,run);
+  try{return await cloudSaveQueue;}finally{atlasBusy=false;cityPropertyPanel?.refresh();}
+ }
+-function atlasAccountReady(requireCloud=true){return OFFICE_ATLAS_INTEGRATION_ENABLED&&atlasProtocol&&atlasAccess&&!!tg?.initData&&!!tgUser&&(!requireCloud||cloudReady)&&!officeWalletNeedsReload&&unverifiedSince===null&&officeSaveEpoch!==null&&!playerLoading&&!window.__officeCloudRestorePending&&offlineIncomeReady&&!state.viewing&&!offlineAdRequest&&!$("offlineModal").classList.contains("show");}
++function atlasAccountReady(requireCloud=true){return OFFICE_ATLAS_INTEGRATION_ENABLED&&atlasProtocol&&atlasAccess&&officeHasAuth&&!!officeUser&&(!requireCloud||cloudReady)&&!officeWalletNeedsReload&&unverifiedSince===null&&officeSaveEpoch!==null&&!playerLoading&&!window.__officeCloudRestorePending&&offlineIncomeReady&&!state.viewing&&!offlineAdRequest&&!$("offlineModal").classList.contains("show");}
+ const atlasNoticeEligible=()=>atlasAccountReady()||atlasCanOffer();
+ window.OfficeAtlasReleaseNoticeAuthority={
+  snapshot:()=>({verifiedAccountId:atlasNoticeEligible()?String(playerId):null,atlasEnabled:atlasNoticeEligible(),propertyPrice:3000000}),
+@@ -8109,7 +8119,7 @@ async function atlasPerform(action,expectedRevision){
+ // A failed passive connection is recoverable only if a fresh authenticated
+ // status proves no wallet or hall write occurred. Never replay a mutation here.
+ function atlasCanRecoverEntry(){
+- return officeWalletNeedsReload&&OFFICE_ATLAS_INTEGRATION_ENABLED&&atlasProtocol&&atlasAccess&&!!tg?.initData&&!!tgUser&&atlasOwns()&&unverifiedSince===null&&officeSaveEpoch!==null&&!playerLoading&&!window.__officeCloudRestorePending&&offlineIncomeReady&&!state.viewing&&!offlineAdRequest&&!$("offlineModal").classList.contains("show");
++ return officeWalletNeedsReload&&OFFICE_ATLAS_INTEGRATION_ENABLED&&atlasProtocol&&atlasAccess&&officeHasAuth&&!!officeUser&&atlasOwns()&&unverifiedSince===null&&officeSaveEpoch!==null&&!playerLoading&&!window.__officeCloudRestorePending&&offlineIncomeReady&&!state.viewing&&!offlineAdRequest&&!$("offlineModal").classList.contains("show");
+ }
+ let atlasEntryRecoveryTask=null;
+ async function atlasRecoverEntry(){
+@@ -8266,17 +8276,17 @@ const officeHospitality=(()=>{
+  let dialog=null,frame=null,helper=null,token=null,priorFocus=null,loadTimer=0,opening=false,closing=false,directEntry=false;
+  let background=null,bgBusy=false,bgGeneration=0,accessTask=null,accessCheckedAt=0,accessSuccess=0;
+  const owns=k=>state.cityProperties?.owned?.some(o=>o.id===k);
+- const canProbe=()=>!!tg?.initData&&!!tgUser&&!playerLoading&&!state.viewing&&!officeWalletNeedsReload&&unverifiedSince===null;
++ const canProbe=()=>officeHasAuth&&!!officeUser&&!playerLoading&&!state.viewing&&!officeWalletNeedsReload&&unverifiedSince===null;
+  const eligible=()=>propertyFeatureEnabled&&atlasAccountReady(false)&&!state.viewing;
+  const accountOwns=k=>eligible()&&['cafe','hotel'].includes(k)&&owns(k);
+  const ready=k=>(towerOverviewActive||directEntry)&&propertyFeatureEnabled&&['cafe','hotel'].includes(k)&&owns(k)&&(atlasAccountReady(false)||atlasCanOffer());
+  const endpoint=SUPABASE_URL+"/functions/v1/office-hospitality";
+  async function request(action,payload={}){
+-  if(!(action==="pilot-status"?canProbe():eligible())||!tg?.initData)return {ok:false,reason:"disabled"};
++  if(!(action==="pilot-status"?canProbe():eligible())||!officeHasAuth)return {ok:false,reason:"disabled"};
+   const abort=new AbortController(),timeout=setTimeout(()=>abort.abort(),12000);
+   try{
+    const response=await fetch(endpoint,{signal:abort.signal,method:"POST",headers:{"Content-Type":"application/json","apikey":SUPABASE_KEY,"Authorization":"Bearer "+SUPABASE_KEY},
+-    body:JSON.stringify({action,initData:tg.initData,...(["status","command"].includes(action)?{protocol:"portfolio-v3"}:{}),...payload})});
++    body:JSON.stringify({action,...(["status","command"].includes(action)?{protocol:"portfolio-v3"}:{}),...payload,...await officeAuthPayload()})});
+    const result=await response.json();if(!response.ok&&response.status!==403){const err=new Error(result?.error||"Hospitality network");err.code=result?.code;throw err}return result;
+   }finally{clearTimeout(timeout)}
+  }
+@@ -8431,7 +8441,7 @@ const officeHospitality=(()=>{
+   finally{if(opening===d)opening=false;if(dialog===d&&!frame)void close();}
+  }
+  addEventListener("popstate",()=>{if(dialog&&history.state?.ownerHospitalityToken!==token)void close(true)});
+- if(tg?.initData&&tgUser){setInterval(()=>{if(!document.hidden&&(owns("cafe")||owns("hotel")||atlasOwns())){void refreshAccess();void portfolioBeat()}},15000);document.addEventListener("visibilitychange",()=>{if(document.hidden)stopBackground(true);else {void refreshAccess();setTimeout(()=>void portfolioBeat(),500)}});addEventListener("pagehide",()=>stopBackground(true));}
++ if(officeHasAuth&&officeUser){setInterval(()=>{if(!document.hidden&&(owns("cafe")||owns("hotel")||atlasOwns())){void refreshAccess();void portfolioBeat()}},15000);document.addEventListener("visibilitychange",()=>{if(document.hidden)stopBackground(true);else {void refreshAccess();setTimeout(()=>void portfolioBeat(),500)}});addEventListener("pagehide",()=>stopBackground(true));}
+  async function atlasPilotFlag(){const before=accessSuccess;await refreshAccess(true);return accessSuccess>before?propertyFeatureAtlas:null}
+  return {ready,open,close,isOpen:()=>!!dialog,refreshAccess,atlasPilotFlag,atlasCommand:payload=>request("atlas-command",payload)};
+ })();
+@@ -8492,7 +8502,7 @@ function openCityProperties(id=null){
+  if(!towerOverviewActive||state.viewing||!cityOrbit||!sites.length||!window.OfficeCityProperties||!window.OfficeCityPropertyPanel)return false;
+  if(!cityPropertyPanel)cityPropertyPanel=window.OfficeCityPropertyPanel.create({
+   host:cityHud.ui,properties:window.OfficeCityProperties,getPortfolio:()=>state.cityProperties,getBalance:()=>state.balance,
+-  canAccess:()=>towerOverviewActive&&!state.viewing,canBuy:id=>!playerLoading&&!window.__officeCloudRestorePending&&!(tg?.initData&&unverifiedSince!==null)&&(id!=="casino"||!atlasProtocol&&!atlasOffer||!atlasBusy&&(atlasAccountReady()||atlasCanOffer())),
++  canAccess:()=>towerOverviewActive&&!state.viewing,canBuy:id=>!playerLoading&&!window.__officeCloudRestorePending&&!(officeHasAuth&&unverifiedSince!==null)&&(id!=="casino"||!atlasProtocol&&!atlasOffer||!atlasBusy&&(atlasAccountReady()||atlasCanOffer())),
+   focus:id=>{if(!cityOrbit?.select("property:"+id))return false;requestThreeRender();haptic();return true;},
+   buy:buyCityProperty,cash:money,hasBoardPass:boardActive,canEnter:id=>id==="casino"?(officeAtlas.ready()||atlasCanOffer()):officeHospitality.ready(id),canRecover:id=>id==="casino"&&atlasCanRecoverEntry(),enter:id=>id==="casino"?officeAtlas.open():officeHospitality.open(id)
+  });
+@@ -8502,7 +8512,7 @@ function openCityProperties(id=null){
+ }
+ function buyCityProperty(id){
+  if(id==="casino"&&(atlasProtocol||atlasOffer)){return (async()=>{const pilot=await officeHospitality.atlasPilotFlag();if(pilot===null||!pilot&&atlasState?.advancedProtocol===true)return {ok:false,reason:"network"};ownerAtlasPilot=pilot;if(!atlasProtocol&&!await atlasActivate())return {ok:false,reason:"unavailable"};if(atlasOwns())return {ok:true};return atlasPerform({kind:"property-buy"},atlasState?.revision);})().then(result=>{if(result.ok){for(const site of towerOverviewGroup?.userData.cityPropertySites||[])if(site.id===id)site.marker.visible=true;lastIncomeRecalcAt=0;updateUI();updateTowerOverviewUI();requestThreeRender();haptic();}return result;});}
+- if(!towerOverviewActive||state.viewing||playerLoading||window.__officeCloudRestorePending||(tg?.initData&&unverifiedSince!==null))return {ok:false,reason:"unavailable"};
++ if(!towerOverviewActive||state.viewing||playerLoading||window.__officeCloudRestorePending||(officeHasAuth&&unverifiedSince!==null))return {ok:false,reason:"unavailable"};
+  const result=window.OfficeCityProperties.purchase(state.cityProperties,id,state.balance);
+  if(!result.ok)return result;
+  state.balance=result.balance;state.cityProperties=result.state;
+@@ -10254,7 +10264,7 @@ function settingsPersist(){officeLocalWrite("office_ui_settings",JSON.stringify(
+ const OFFICE_OWNER_GRAPHICS_KEY="office_shader_owner_quality_v2";
+ let officeGraphicsOwnerPreferenceReady=false;
+ function graphicsOwnerAllowed(){
+- return isDevTelegramUser&&!!tg?.initData&&cloudReady&&officeSaveEpoch!==null&&!playerLoading&&unverifiedSince===null&&!state.viewing&&!officeWalletNeedsReload&&!window.__officeCloudRestorePending;
++ return isDevTelegramUser&&officeHasAuth&&cloudReady&&officeSaveEpoch!==null&&!playerLoading&&unverifiedSince===null&&!state.viewing&&!officeWalletNeedsReload&&!window.__officeCloudRestorePending;
+ }
+ function syncGraphicsOwnerPreference(){
+  const canChoose=graphicsOwnerAllowed();
+@@ -10989,7 +10999,7 @@ let towerBattleLaunchTimer=0;
+ let towerBattleArenaController=null,towerBattleMenuPhase="closed",towerBattleSearchToken=0,towerBattleSearchInterval=0,towerBattleCurrentMatch=null;
+ let towerBattlePracticeAbilityTimer=0,towerBattlePracticeAbilityWindowEndsAt=0;
+ let towerBattleLiveClient=window.OfficeLiveTowerBattles?.create({
+- db,endpoint:SUPABASE_URL+"/functions/v1/tower-battle",anonKey:SUPABASE_KEY,initData:tg?.initData||""
++ db,endpoint:SUPABASE_URL+"/functions/v1/tower-battle",anonKey:SUPABASE_KEY,initData:tg?.initData||"",getCredential:browserIdentity?officeAuthPayload:null
+  })||null;
+ let leagueGeneration=0,leagueError=false;
+ let towerBattleLiveProfile=null,towerBattleLiveLeaderboard=null,towerBattleLiveLeaderboardFetching=false,towerBattleLiveLeaderboardFetchedAt=0,towerBattleLiveQueueStartedAt=0;
+@@ -11016,7 +11026,7 @@ function towerBattlePaintBadges(){
+ function towerBattleBadgeWatch(view){
+  clearTimeout(towerBattleBadgeTimer);towerBattleBadgeTimer=0;
+  const tracked=["searching","battle","live","result"].includes(view);
+- const uid=String(tgUser?.id||""),matchId=(view==="live"||view==="result"&&towerBattleCurrentMatch?.live)?towerBattleLiveMatch?.id||null:null;
++ const uid=String(officeUser?.id||""),matchId=(view==="live"||view==="result"&&towerBattleCurrentMatch?.live)?towerBattleLiveMatch?.id||null:null;
+  if(!tracked||!uid||!tg?.initData){towerBattleBadgeContext=null;towerBattlePaintBadges();return;}
+  const old=towerBattleBadgeContext;
+  if(!old||old.uid!==uid||old.matchId!==matchId){
+@@ -11130,7 +11140,7 @@ function towerBattleRenderLobby(){
+  entry?.classList.toggle("joined",joined);
+  if(modeCopy)modeCopy.textContent=joined?"СОРЕВНОВАТЕЛЬНЫЙ РЕЖИМ · ДОСТУП ОТКРЫТ":"МИРНЫЙ РЕЖИМ · РЕЙТИНГ ЗАКРЫТ";
+  if(toggle)toggle.textContent=joined?"ВЫЙТИ ИЗ ЛИГИ":"ВСТУПИТЬ В ЛИГУ";
+- if(find)find.disabled=!joined||!tgUser||!tg?.initData;
++ if(find)find.disabled=!joined||!officeUser||!officeHasAuth;
+  set("tbLobbyStreak","СЕРИЯ · "+(live?Number(live.streak)||0:Number(battle.streak)||0));
+  set("tbPowerAttack",Number(power.attack||0).toLocaleString("ru-RU"));
+  set("tbPowerDefense",Number(power.defense||0).toLocaleString("ru-RU"));
+@@ -11144,7 +11154,7 @@ function towerBattleRenderLobby(){
+   const fill=$("tbLeagueFill");if(fill)fill.style.width=Math.round(progress.progress*100)+"%";
+  }
+  const queueHint=$("tbBattleQueueHint");
+- if(queueHint)queueHint.textContent=!joined?"Вступите в лигу, чтобы искать реальные корпорации":(!tgUser||!tg?.initData?"Откройте игру в Telegram для рейтингового поиска":"Вы готовы к рейтинговому подбору" );
++ if(queueHint)queueHint.textContent=!joined?"Вступите в лигу, чтобы искать реальные корпорации":(!officeUser||!officeHasAuth?"Откройте игру в Telegram для рейтингового поиска":"Вы готовы к рейтинговому подбору" );
+  towerBattleRenderLoadout();towerBattleRenderHistory(battle);
+ }
+ function towerBattleSetSpecialization(id){
+@@ -11161,7 +11171,7 @@ function towerBattleSetDoctrine(kind,id){
+  state.towerBattle=battle;save();towerBattleRenderLoadout();haptic();
+ }
+ async function towerBattleToggleLeague(){
+- if(!tgUser||!tg?.initData){toast("Рейтинговая лига доступна только в авторизованной Telegram-сессии");return;}
++ if(!officeUser||!officeHasAuth){toast("Рейтинговая лига доступна только в авторизованной Telegram-сессии");return;}
+  const previous=state.peace;
+  state.peace=!state.peace;save();
+  const synced=await syncPlayer(true);
+@@ -11214,7 +11224,7 @@ function closeTowerBattleMode(){
+ }
+ 
+ async function towerBattleRefreshLiveProfile(){
+- if(!towerBattleLiveClient||!tgUser||!tg?.initData)return null;
++ if(!towerBattleLiveClient||!officeUser||!officeHasAuth)return null;
+  try{
+   const generation=leagueGeneration;
+   const result=await towerBattleLiveClient.profile();
+@@ -11235,7 +11245,7 @@ function towerBattleLiveStopSync(){
+ }
+ async function towerBattleStartLiveQueue(){
+  if(!towerBattleCanFightFromFloor()){toast("Перейдите из гаража на первый этаж офиса, чтобы начать бой.");towerBattleSetView("lobby");towerBattleRenderLobby();return;}
+- if(!tgUser||!tg?.initData){toast("Настоящее PvP доступно только внутри Telegram");return;}
++ if(!officeUser||!officeHasAuth){toast("Настоящее PvP доступно только внутри Telegram");return;}
+  if(!towerBattleLiveClient){toast("Модуль соединения с PvP-сервером не загружен");return;}
+  const token=++towerBattleSearchToken;
+  towerBattleSearchMode(false);
+@@ -12056,7 +12066,7 @@ function towerBattleEnsurePreview(){
+ let towerBattleQueueChoice="practice",towerBattleSavingLeague=false;
+ function towerBattleChooseMode(mode){
+  towerBattleQueueChoice=mode;
+- const ranked=mode==="ranked",authorized=!!(tgUser&&tg?.initData),joined=!state.peace;
++ const ranked=mode==="ranked",authorized=!!(officeUser&&officeHasAuth),joined=!state.peace;
+  document.querySelectorAll("#towerBattleMode [data-queue]").forEach(button=>{
+   button.setAttribute("aria-pressed",String(mode===button.dataset.queue));
+  });
+@@ -12073,7 +12083,7 @@ function towerBattleChooseMode(mode){
+ }
+ function towerBattleShowRanking(){
+  const list=$("tbLeagueList"),table=officeStandings.get("league");
+- if(!tg?.initData){list.textContent="Открой игру в Telegram, чтобы увидеть рейтинг.";return;}
++ if(!officeHasAuth){list.textContent="Открой игру в Telegram, чтобы увидеть рейтинг.";return;}
+  if(!table){
+   list.innerHTML=officeStandingsFailed.has("league")?'<button data-refresh-league>Рейтинг недоступен · Повторить</button>':"Загружаем рейтинг…";
+   return;
+@@ -12446,7 +12456,7 @@ function applyLiveResult(match){
+  towerBattleLiveLeaderboardFetching=false;
+  towerBattleLiveLeaderboardFetchedAt=0;
+  leagueError=false;
+- if(towerBattleLiveClient&&tgUser&&tg?.initData)refreshLiveLeague();
++ if(towerBattleLiveClient&&officeUser&&officeHasAuth)refreshLiveLeague();
+ }
+ async function refreshLiveLeague(){
+  const generation=leagueGeneration;
+@@ -12468,7 +12478,7 @@ async function refreshLiveLeague(){
+  }
+ }
+ async function refreshOfficeStandings(mode,force=false){
+- if(!tg?.initData||officeStandingsPending.has(mode))return;
++ if(!officeHasAuth||officeStandingsPending.has(mode))return;
+  const cached=officeStandings.get(mode);
+  if(!force&&(officeStandingsFailed.has(mode)||cached&&Date.now()-cached.fetched<15000))return;
+  officeStandingsPending.add(mode);
+@@ -12492,7 +12502,7 @@ function renderTop(){
+  const leagueMode=leaderboardMode==="league",cyclesMode=leaderboardMode==="cycles",now=Date.now();
+  if($("page-top")?.classList.contains("active")){
+   refreshOfficeStandings(leaderboardMode);
+-  if(leagueMode&&towerBattleLiveClient&&tgUser&&tg?.initData&&!towerBattleLiveLeaderboardFetching&&now-towerBattleLiveLeaderboardFetchedAt>15000)refreshLiveLeague();
++  if(leagueMode&&towerBattleLiveClient&&officeUser&&officeHasAuth&&!towerBattleLiveLeaderboardFetching&&now-towerBattleLiveLeaderboardFetchedAt>15000)refreshLiveLeague();
+  }
+  const standings=officeStandings.get(leaderboardMode);
+  const modes=$("leaderboardModes");if(modes)modes.querySelectorAll("[data-leaderboard-mode]").forEach(button=>button.classList.toggle("active",button.dataset.leaderboardMode===leaderboardMode));
+@@ -12502,7 +12512,7 @@ function renderTop(){
+  $("leaderboardSelfTotal").textContent=standings?.ownRank!=null?"из "+standings.total:
+   standings?(leagueMode?"Не в лиге":"Пока вне рейтинга"):"";
+  if(!standings){
+-  $("leaderboard").innerHTML=!tg?.initData?'<div class="empty-note">Открой игру в Telegram, чтобы увидеть рейтинг.</div>':
++  $("leaderboard").innerHTML=!officeHasAuth?'<div class="empty-note">Открой игру в Telegram, чтобы увидеть рейтинг.</div>':
+    officeStandingsFailed.has(leaderboardMode)?'<button data-retry-standings>Рейтинг недоступен · Повторить</button>':'<div class="empty-note">Загружаем рейтинг…</div>';
+   return;
+  }
+@@ -12568,7 +12578,7 @@ async function officeVisitPlayer(target){
+  const leaderboardSnapshot=record;
+  // Ranking rows are snapshots. Fetch the authoritative saved layout before entering
+  // another corporation so the inspection never relies on a stale/partial leaderboard row.
+- if(!mock&&tg?.initData){
++ if(!mock&&officeHasAuth){
+   try{
+    const response=await officeCloudRequest("profile",{targetPlayerId:id});
+    if(response?.player&&Array.isArray(response.player.layout)){
+@@ -13119,11 +13129,11 @@ function mountOfficeLocationCover(){
+ }
+ async function restoreOfficeLocation(){
+  if(officeLocationRestoreStarted||window.__officePlayerReady!==true||playerLoading||!offlineIncomeReady||state.viewing||offlineAdRequest||$("offlineModal")?.classList.contains("show"))return;
+- if(tgUser&&(!tg?.initData||!cloudReady||officeWalletNeedsReload||unverifiedSince!==null))return;
++ if(officeUser&&(!officeHasAuth||!cloudReady||officeWalletNeedsReload||unverifiedSince!==null))return;
+  officeLocationRestoreStarted=true;
+  const location=officeLocationPreference.read();if(!location)return;
+  if(location.kind==="penthouse"){if(OfficeLastLocation.ownsFloor(buildingFloors,location.floor)&&OfficeBuildingFloors.canVisitFloor(buildingFloors,location.floor)&&activeFloorId!==location.floor)switchBuildingFloor(location.floor);return;}
+- if(location.kind!=="city"&&!tgUser)return;
++ if(location.kind!=="city"&&!officeUser)return;
+  officeLocationRestoring=true;
+  const unmount=mountOfficeLocationCover(),generation=officePageGeneration;
+  const unchanged=()=>generation===officePageGeneration&&!towerOverviewActive&&!state.viewing&&!buildPreviewState&&!moveMode&&!state.sellMode&&!$("shop")?.classList.contains("open")&&window.__officePlayerReady&&!officeWalletNeedsReload&&!document.hidden;
+@@ -13170,7 +13180,7 @@ offlineIncomeReady=true;creditCityRent(result.nowOffline);const storedLocally=lo
+ if(document.hidden)pauseOfficeIncome(result.nowOffline);
+ showOfflineIncomeResult(result);setTimeout(armAtlasIncome,0);void officeHospitality.refreshAccess(true);
+ finishOfficeStartup();last=performance.now();scheduleGameLoop();
+-window.__officePlayerReady=true;if(typeof officeStarterDelay==="function")sysadminNextBreakAt=Date.now()+officeStarterDelay();
++window.__officePlayerReady=true;if(browserIdentity){const panel=document.createElement("div");panel.className="panel";const button=document.createElement("button");button.className="primary";button.textContent="Account / Акаунт";button.setAttribute("aria-label","Browser account");button.style.width="100%";button.onclick=async()=>{if(await syncPlayer(true))location.assign("./browser.html");};panel.append(button);document.getElementById("page-settings")?.insertBefore(panel,document.getElementById("page-settings")?.children[1]||null);}if(typeof officeStarterDelay==="function")sysadminNextBreakAt=Date.now()+officeStarterDelay();
+ if(typeof empireProbe==="function")void empireProbe();
+ void restoreOfficeLocation();
+ if(typeof warmTransitionArt==="function")warmTransitionArt(["./assets/transition-city.webp"]);
+@@ -13182,7 +13192,7 @@ if(officeClanCloud?.isAvailable()&&cloudReady)void officeClanCloud.refresh(true)
+ window.__officeTutorialSetContext?.(playerId,()=>state.layout.some(o=>o.type==="desk"));if(!officeLocationRestoring)window.__officeTutorialTryStart?.();if(!officeLocationRestoring&&!$("offlineModal").classList.contains("show"))requestAnimationFrame(()=>window.__officeIntroInit?.());
+ window.setTimeout?.(()=>window.OfficeSupportNotice?.install({
+  context:()=>{
+-  if(window.__officePlayerReady!==true||!tg?.initData||!tgUser||!cloudReady||unverifiedSince!==null||playerLoading||
++  if(window.__officePlayerReady!==true||!officeHasAuth||!officeUser||!cloudReady||unverifiedSince!==null||playerLoading||
+      !offlineIncomeReady||window.__officeCloudRestorePending||officeWalletNeedsReload||state.viewing||officeSaveEpoch===null)return null;
+   return {account:String(playerId),claim:()=>officeCloudRequest("support-notice-pending",{saveEpoch:officeSaveEpoch}),
+    seen:noticeId=>officeCloudRequest("support-notice-seen",{noticeId})};
+@@ -13198,7 +13208,7 @@ window.setTimeout?.(()=>window.OfficeSupportNotice?.install({
+ window.setTimeout?.(()=>window.OfficeUpdateHistory?.install({
+  button:()=>$("officeUpdatesOpen"),
+  empireEnabled:()=>globalThis.__officeEmpireReleaseEnabled===true&&empireProbeEligible(),
+- account:()=>tg?.initData&&tgUser&&cloudReady&&unverifiedSince===null&&!playerLoading&&!window.__officeCloudRestorePending?String(playerId):null,
++ account:()=>officeHasAuth&&officeUser&&cloudReady&&unverifiedSince===null&&!playerLoading&&!window.__officeCloudRestorePending?String(playerId):null,
+  locale:()=>window.OfficeI18n?.getLanguage?.()??"ru",
+  isIdle:manual=>manual&&typeof officeEmpireView!=="undefined"&&officeEmpireView?.isOpen()?true:!officeLocationRestoring&&offlineIncomeReady&&!playerLoading&&!window.__officeCloudRestorePending&&!offlineAdRequest&&Math.abs(offlineReward)<=.01&&
+   floorPageActive&&!towerOverviewActive&&!state.viewing&&!state.sellMode&&!moveMode&&!state.selected&&!buildPreviewState&&!officeAtlas.isOpen()&&!officeHospitality.isOpen()&&!cityPropertyPanel?.isOpen()&&
+@@ -13214,7 +13224,7 @@ window.setTimeout?.(()=>window.OfficeAtlasReleaseNotice?.install({
+   const status=typeof authority==="function"?authority():authority?.snapshot?.();
+   const account=status?.verifiedAccountId??status?.accountId;
+   const eligible=status?.atlasEnabled===true||(status?.enabled===true&&status?.receipt==="atlas-v1");
+-  if(!OFFICE_ATLAS_INTEGRATION_ENABLED||!tg?.initData||!cloudReady||unverifiedSince!==null||
++  if(!OFFICE_ATLAS_INTEGRATION_ENABLED||!officeHasAuth||!cloudReady||unverifiedSince!==null||
+       !eligible||account!==String(playerId))return null;
+   const price=status.propertyPrice??window.OfficeCityProperties?.CATALOG?.find(x=>x.id==="casino")?.price;
+   return {enabled:true,accountId:account,price,
+@@ -13239,7 +13249,7 @@ window.setTimeout?.(()=>window.OfficeAtlasReleaseNotice?.install({
+ }),0);
+ window.setTimeout?.(()=>window.OfficeHospitalityReleaseNotice?.install({
+  context:()=>{
+-  if(!propertyFeatureEnabled||!tg?.initData||!cloudReady||unverifiedSince!==null||playerLoading||
++  if(!propertyFeatureEnabled||!officeHasAuth||!cloudReady||unverifiedSince!==null||playerLoading||
+      window.__officeCloudRestorePending||officeWalletNeedsReload||!offlineIncomeReady)return null;
+   const catalog=window.OfficeCityProperties?.CATALOG;
+   const cafePrice=catalog?.find(x=>x.id==="cafe")?.price,hotelPrice=catalog?.find(x=>x.id==="hotel")?.price;
+@@ -14174,14 +14184,14 @@ function officeEndgameRefresh(){
+  updateUI();officeEndgameUI?.render();if(!officeClanUI?.editing())officeClanUI?.render();renderTop();
+ }
+ officeEndgameClans=window.OfficeClanSystem.create({
+- getEnd:()=>state.endgame,identity:{id:String(playerId),username:tgUser?.username?"@"+tgUser.username:player},
++ getEnd:()=>state.endgame,identity:{id:String(playerId),username:officeUser?.username?"@"+officeUser.username:player},
+  getBalance:()=>state.balance,getElo:()=>Number(state.towerBattle?.rating)||0,getPrestige:()=>companyPrestigeFor(),getLevel:()=>Number(OfficeBuildingFloors.towerProgress(buildingFloors).built)||0,
+  spend:amount=>{if(state.balance<amount)return false;state.balance-=amount;save();updateUI();return true;},
+  save,onChange:officeEndgameRefresh,toast
+ });
+ officeClanCloud=window.OfficeClanCloud?.create({
+  endpoint:SUPABASE_URL+"/functions/v1/office-clans",apiKey:SUPABASE_KEY,
+- getInitData:()=>tg?.initData||"",getPlayerId:()=>tg?.initData?String(playerId):"",
++ getInitData:()=>tg?.initData||"",getCredential:browserIdentity?officeAuthPayload:null,getPlayerId:()=>officeHasAuth?String(playerId):"",
+  // Keep authentication and readiness separate: never fall back to local clans for a signed-in player.
+  canRequest:()=>window.__officePlayerReady===true&&offlineIncomeReady&&!playerLoading&&cloudReady&&!officeWalletNeedsReload&&unverifiedSince===null&&!state.viewing&&!window.__officeCloudRestorePending,
+  getEnd:()=>state.endgame,getBalance:()=>state.balance,
+diff --git a/office-clans-client.js b/office-clans-client.js
+index c7804bf..7a78c6a 100644
+--- a/office-clans-client.js
++++ b/office-clans-client.js
+@@ -16,6 +16,7 @@
+   const settings=options||{};
+   const getEnd=typeof settings.getEnd==="function"?settings.getEnd:()=>({});
+   const getInitData=typeof settings.getInitData==="function"?settings.getInitData:()=>settings.initData||"";
++  const getCredential=typeof settings.getCredential==="function"?settings.getCredential:null;
+   const getPlayerId=typeof settings.getPlayerId==="function"?settings.getPlayerId:()=>settings.playerId||"";
+   const canRequest=typeof settings.canRequest==="function"?settings.canRequest:()=>true;
+   const getBalance=typeof settings.getBalance==="function"?settings.getBalance:()=>0;
+@@ -30,7 +31,7 @@
+   function isAvailable(){
+    const initData=String(getInitData()||"");
+    const id=String(getPlayerId()||"");
+-   return !!(endpoint&&apiKey&&initData&&/^\d{5,20}$/.test(id));
++   return !!(endpoint&&apiKey&&(initData||getCredential)&&/^\d{5,20}$/.test(id));
+   }
+   function isConnected(){return connected;}
+   function isLoading(){return loading;}
+@@ -48,7 +49,7 @@
+      "apikey":apiKey,
+      "Authorization":"Bearer "+apiKey
+     },
+-    body:JSON.stringify(Object.assign({action,initData:String(getInitData()),clientEloVersion:2},payload||{}))
++    body:JSON.stringify(Object.assign({action,clientEloVersion:2},payload||{},getCredential?await getCredential():{initData:String(getInitData())}))
+    });
+    let data={};
+    try{data=await response.json();}catch(error){}
+diff --git a/tower-battle-live.js b/tower-battle-live.js
+index 4cb5f9b..cd6f7b9 100644
+--- a/tower-battle-live.js
++++ b/tower-battle-live.js
+@@ -7,11 +7,12 @@
+  function makeError(message){return new Error(String(message||"Live PvP request failed"));}
+  function create(options){
+   const settings=options||{},db=settings.db,endpoint=String(settings.endpoint||"").replace(/\/$/,""),anonKey=String(settings.anonKey||""),initData=String(settings.initData||"");
++  const getCredential=typeof settings.getCredential==="function"?settings.getCredential:null;
+   let channel=null,closed=false;
+   async function request(action,payload){
+    if(closed)throw makeError("Live PvP connection is closed");
+-   if(!endpoint||!anonKey||!initData)throw makeError("Open the game inside Telegram to use live PvP");
+-   const response=await fetch(endpoint,{signal:AbortSignal.timeout(12000),method:"POST",headers:{"Content-Type":"application/json","apikey":anonKey,"Authorization":"Bearer "+anonKey},body:JSON.stringify(Object.assign({action,initData},payload||{}))});
++   if(!endpoint||!anonKey||(!initData&&!getCredential))throw makeError("Open the game inside Telegram to use live PvP");
++   const response=await fetch(endpoint,{signal:AbortSignal.timeout(12000),method:"POST",headers:{"Content-Type":"application/json","apikey":anonKey,"Authorization":"Bearer "+anonKey},body:JSON.stringify(Object.assign({action},payload||{},getCredential?await getCredential():{initData}))});
+    let data={};try{data=await response.json();}catch(_error){data={};}
+    if(!response.ok)throw makeError(data.error||("Live PvP server returned "+response.status));
+    // Older Edge deployments return ratings on the 1000-based scale.

@@ -1,0 +1,25 @@
+import {readFile} from 'node:fs/promises';import assert from 'node:assert/strict';
+const {PGlite}=await import(process.env.PGLITE_MODULE||'@electric-sql/pglite');const db=new PGlite();await db.waitReady;
+const auth1='11111111-1111-4111-8111-111111111111',auth2='22222222-2222-4222-8222-222222222222',auth3='33333333-3333-4333-8333-333333333333';
+await db.exec(`create role anon;create role authenticated;create role service_role bypassrls;create schema auth;create table auth.users(id uuid primary key);insert into auth.users values('${auth1}'),('${auth2}'),('${auth3}');create table public.players(id text primary key,balance bigint,prestige int);insert into public.players values('12345678',9000000,420);grant select,insert,update on public.players to service_role;`);
+await db.exec(await readFile(new URL('../supabase/browser-auth/schema-draft.sql',import.meta.url),'utf8'));
+const fn=async(name,args)=>{let select=await db.query(`select public.${name}(${args.map((_,i)=>'$'+(i+1)).join(',')}) as r`,args);return select.rows[0].r};
+await db.exec('set role service_role');assert.equal(await fn('office_browser_identity',[auth1,false]),null);
+let a=await fn('office_browser_identity',[auth1,true]);assert.equal(a.id,'5000000000000000');assert.equal((await fn('office_browser_identity',[auth1,true])).id,a.id);
+assert.equal((await fn('office_browser_link_start',[auth1,'a'.repeat(64)])).reason,'account-already-started');
+assert.equal((await fn('office_browser_link_start',[auth2,'b'.repeat(64)])).ok,true);assert.equal((await fn('office_browser_link_claim',['b'.repeat(64),'12345678','@Synthetic'])).ok,true);
+assert.equal((await fn('office_browser_identity',[auth2,false])).id,'12345678');assert.equal((await fn('office_browser_link_claim',['b'.repeat(64),'12345678','@Synthetic'])).reason,'expired');
+assert.equal((await fn('office_browser_link_start',[auth3,'c'.repeat(64)])).ok,true);assert.equal((await fn('office_browser_link_claim',['c'.repeat(64),'12345678','@Other'])).reason,'telegram-already-linked');assert.equal(await fn('office_browser_identity',[auth3,false]),null);
+assert.equal((await fn('office_browser_link_claim',['c'.repeat(64),'5000000000000000','spoof'])).reason,'invalid-telegram');
+let players=(await db.query('select * from public.players')).rows;assert.deepEqual(players.map(x=>[x.id,Number(x.balance),x.prestige]),[['12345678',9000000,420]]);
+// Both sources share the canonical players and standings; browser identity allocation does not change player data.
+await db.query('insert into public.players values($1,$2,$3)',[a.id,2500,10]);let rank=(await db.query('select id from public.players order by prestige desc')).rows;assert.deepEqual(rank.map(r=>r.id),['12345678',a.id]);
+await db.exec('reset role;set role anon');await assert.rejects(fn('office_browser_identity',[auth1,true]));await db.exec('reset role;set role authenticated');await assert.rejects(fn('office_browser_link_claim',['c'.repeat(64),'12345679','forged']));await assert.rejects(db.query('select * from office_private.browser_identities'));await db.exec('reset role');
+// Run the actual authoritative standings SQL from the current production migration against synthetic accounts.
+await db.exec(`alter table public.players add column username text not null default 'Director',add column income numeric not null default 0,add column mode text not null default 'compete',add column updated_at timestamptz not null default now(),add column layout jsonb not null default '[]'::jsonb;
+create table office_private.empire_standing_totals(player_id text,prestige numeric,income numeric);create table office_private.standings_exclusions(player_id text);create table public.tower_battle_live_profiles(player_id text,rating numeric);
+insert into public.tower_battle_live_profiles values('12345678',65),('${a.id}',17);grant select on office_private.empire_standing_totals,office_private.standings_exclusions,public.tower_battle_live_profiles to service_role;`);
+const source=await readFile(new URL('../supabase/migrations/20261224140000_office_empire_authority.sql',import.meta.url),'utf8');const start=source.indexOf('create or replace function public.office_company_standings(');const end=source.indexOf('grant execute on function public.office_company_standings(text,text) to service_role;',start)+'grant execute on function public.office_company_standings(text,text) to service_role;'.length;assert.ok(start>0&&end>start);await db.exec(source.slice(start,end));await db.exec('set role service_role');
+for(const mode of ['prestige','league']){const result=await fn('office_company_standings',[a.id,mode]);assert.equal(result.total,2);assert.equal(result.ownRank,2);assert.deepEqual(result.players.map(r=>r.id),['12345678',a.id]);}
+await db.exec('reset role');console.log('PASS: exact existing standings RPC includes both canonical IDs for prestige and ELO.');
+console.log('PASS: allocation is stable; linked account keeps original canonical ID and balance; one-time replay blocked; link conflict denied; reserved ID spoof blocked; shared standings; anon/authenticated cannot read or invoke identity mapping.');await db.close();

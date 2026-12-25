@@ -1,3 +1,4 @@
+import { resolveOfficeUser } from "../_shared/browser-auth.mjs";
 import {canonical,delta,profile as canonicalProfile} from "../_shared/elo-wire.mjs";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
@@ -164,9 +165,9 @@ Deno.serve(async (request: Request) => {
     const serviceKey = env.get("SUPABASE_SERVICE_ROLE_KEY") || "";
     const botToken = env.get("TELEGRAM_BOT_TOKEN") || "";
     if (!url || !serviceKey || !botToken) return json({ error: "Live PvP server is not configured" }, 503);
-    const telegramUser = await verifyTelegram(String(body.initData || ""), botToken);
-    const playerId = String(telegramUser.id);
     const admin = createClient(url, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
+    const telegramUser = (typeof body.browserAccessToken==="string"&&body.browserAccessToken ? await resolveOfficeUser(admin,body,env.get("OFFICE_BROWSER_AUTH_ENABLED")==="true",(raw:string)=>verifyTelegram(raw,botToken)) : await verifyTelegram(String(body.initData || ""), botToken));
+    const playerId = String(telegramUser.id);
     const { data: playerRow, error: playerError } = await admin.from("players")
       .select("id,username,income,prestige,layout,mode")
       .eq("id", playerId).maybeSingle();
