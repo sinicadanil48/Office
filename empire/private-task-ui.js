@@ -8,6 +8,34 @@
  const button=(parent,label,fn,cls='',id='')=>{const el=add(parent,'button',label,cls);el.type='button';if(id)el.id=id;el.onclick=fn;return el;};
  const set=(el,text)=>{if(el&&el.textContent!==text)el.textContent=text};
  const signed=v=>(v>=0?'+':'')+v;
+ // UI-only projection of the server's .75 productive seconds per active second.
+ // Never change authoritative goals, claim eligibility, economy, or network cadence.
+ function createOperationClock(now=()=>performance.now()){
+  let key=null,anchor=null;
+  function observe(authority){
+   const session=authority?.session;
+   const next=session?.id&&Number.isFinite(session.lastAt)?[session.id,session.path,session.floor,session.lastAt,authority.revision].join('|'):null;
+   if(next!==key){key=next;anchor=next===null?null:now()}
+  }
+  function suspend(){anchor=null}
+  function project(authority,d,visible=true){
+   observe(authority);
+   if(!visible)suspend();
+   const session=authority?.session,ac=authority?.branches?.accounts?.[d.path];
+   const active=visible&&anchor!==null&&session?.path===d.path&&session.floor===d.floor&&d.mission?.floor===d.floor;
+   const elapsed=active?Math.min(15,Math.max(0,(now()-anchor)/1000)):0;
+   const stationTypes=new Set((ac?.rooms?.floorLayouts?.[d.floor]||[]).map(o=>o.type));
+   const goals=(d.goals||[]).map(g=>{
+    const goal=d.mission?.goals?.find(o=>o.type===g.type);
+    const raw=goal?Math.max(0,goal.target-(ac?.stationWork?.[d.floor+':'+g.type]||0)):g.left;
+    // Keep at least one second until actual server completion; no speculative reward.
+    const visual=g.left===0?0:Math.min(g.left,Math.max(1,Math.ceil(raw-(stationTypes.has(g.type)?elapsed*.75:0))));
+    return {...g,displayLeft:active?visual:g.left};
+   });
+   return {...d,goals,displayLeft:goals.reduce((sum,g)=>sum+g.displayLeft,0)};
+  }
+  return {observe,suspend,project};
+ }
  function updateHud(d){
   const t=(ru,uk)=>d.uk?uk:root.PrivateEnglish?.locale()?root.PrivateEnglish.text(ru):ru,rail=document.getElementById('privateOfficeActions'),rep=document.getElementById('privateRepCard');if(!rail||!rep)return;
   rail.dataset.path=rep.dataset.path=d.path;
@@ -52,8 +80,8 @@
   const t=(ru,uk)=>d.uk?uk:root.PrivateEnglish?.locale()?root.PrivateEnglish.text(ru):ru,op=pane.dataset.kind==='operation';
   if(op){
    const start=pane.querySelector('#ptStart');if(start){start.disabled=!d.canStart;set(pane.querySelector('#ptStartStatus'),d.missionComplete?t('Все уникальные операции этажа завершены.','Усі унікальні операції поверху завершено.'):d.types+' / 3 '+t('разных типа на этом этаже','різних типи на цьому поверсі'));}
-   const claim=pane.querySelector('#ptClaim');if(claim&&d.mission){claim.disabled=d.left!==0;set(pane.querySelector('#ptOperationStatus'),d.left?t('Осталось ','Залишилось ')+d.left+' '+t('продуктивных с','продуктивних с'):t('Готово · награда доступна','Готово · нагорода доступна'));for(const g of d.goals||[]){const c=pane.querySelector('[data-goal="'+g.type+'"]');if(c){set(c.querySelector('.pt-goal-left'),g.left?g.left+' '+t('с','с'):'✓');set(c.querySelector('.pt-goal-progress'),(120-g.left)+' / 120 '+t('с работы','с роботи'));const pct=Math.round((120-g.left)*100/120);c.querySelector('.pt-track i').style.width=pct+'%';c.querySelector('.pt-track').setAttribute('aria-valuenow',String(pct));}}}
+   const claim=pane.querySelector('#ptClaim');if(claim&&d.mission){claim.disabled=d.left!==0||d.mission.floor!==d.floor;set(pane.querySelector('#ptOperationStatus'),d.left?t('Осталось ','Залишилось ')+(d.displayLeft??d.left)+' '+t('продуктивных с','продуктивних с'):t('Готово · награда доступна','Готово · нагорода доступна'));for(const g of d.goals||[]){const c=pane.querySelector('[data-goal="'+g.type+'"]');if(c){const left=g.displayLeft??g.left;set(c.querySelector('.pt-goal-left'),left?left+' '+t('с','с'):'✓');set(c.querySelector('.pt-goal-progress'),(120-left)+' / 120 '+t('с работы','с роботи'));const pct=Math.round((120-left)*100/120);c.querySelector('.pt-track i').style.width=pct+'%';c.querySelector('.pt-track').setAttribute('aria-valuenow',String(pct));}}}
   }else{set(pane.querySelector('.pt-event-balance'),d.trust+' '+d.sign);for(const c of d.event.choices){const b=pane.querySelector('[data-pick="'+c.id+'"]');if(!b)continue;const status=b.parentElement.querySelector('.pt-choice-status'),missingCash=Math.max(0,c.cost-d.cash),missingRep=Math.max(0,-c.trust-d.trust);b.disabled=!!(missingCash||missingRep||d.eventDone);set(status,[missingCash?t('Не хватает ','Бракує ')+d.format(missingCash):'',missingRep?t('Не хватает ','Бракує ')+missingRep+' '+d.sign:''].filter(Boolean).join(' · '));}}
  }
- root.PrivateTaskUI={icons,updateHud,render,update};
+ root.PrivateTaskUI={icons,updateHud,render,update,createOperationClock};
 })(globalThis);
