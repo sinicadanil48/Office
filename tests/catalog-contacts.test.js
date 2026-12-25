@@ -80,13 +80,39 @@ for(const size of [5,7])test('rotated access, move and sale on '+size*2+' cells'
   assert.ok(grid.cells.flat().every(c=>c.isBuildable&&c.isWalkable&&!c.interactionSlots.length&&!c.passageSlots.length));
  }
 });
-function rigFactory(settings){
+function rigFactory(settings,clothingTexture=()=>null,boardActive=()=>false){
  const shadows=html.slice(html.indexOf('function markOfficePhysicalShadows('),html.indexOf('function setThreeAtmosphere('));
  const source=shadows+html.slice(html.indexOf('const officeWorkRate='),html.indexOf('const OFFICE_CORPORATE_UNIFORMS='));
- const make=new Function('officeUnitBox','officeUniformBox','officeBoardTorsoBox','officeClothingTexture','officeSettings','OfficeShaderArt',source+';return createOfficeCharacter')(
-  new THREE.BoxGeometry(),new THREE.BoxGeometry(),new THREE.BoxGeometry(),()=>null,settings,{isUltra:()=>false});
+ const make=new Function('officeUnitBox','officeUniformBox','officeBoardTorsoBox','officeClothingTexture','officeSettings','OfficeShaderArt','boardActive',source+';return createOfficeCharacter')(
+  new THREE.BoxGeometry(),new THREE.BoxGeometry(),new THREE.BoxGeometry(),clothingTexture,settings,{isUltra:()=>false},boardActive);
  return make;
 }
+test('uniform sleeves are plain fabric for every variant, recoloring and VIP toggles',()=>{
+ let premium=false;
+ const textures=new Map();const texture=(kind,index)=>{
+  const key=kind+':'+index;if(!textures.has(key))textures.set(key,new THREE.Texture());return textures.get(key);
+ };
+ const make=rigFactory({reduceMotion:false},texture,()=>premium);
+ for(const isBoss of [false,true])for(let variantIndex=0;variantIndex<5;variantIndex++){
+  premium=false;
+  const ch=make({isBoss,variantIndex}),rig=ch.userData.rig;
+  const left=rig.left.shoulder.children.find(n=>n.isMesh),right=rig.right.shoulder.children.find(n=>n.isMesh);
+  const torso=rig.torso.children.find(n=>n.isMesh);
+  assert.equal(left.material,right.material,'shared sleeve material preserves batching');
+  assert.equal(left.material.map,null);assert.notEqual(left.material,torso.material);
+  assert.ok(torso.material.map?.isTexture,'front retains clothing details');
+  assert.equal(left.material.color.getHex(),torso.material.color.getHex());
+  ch.userData.setClothing({shirt:0x4165b5,styleIndex:2});
+  assert.equal(left.material.color.getHex(),0x4165b5);assert.equal(right.material.map,null);
+  assert.equal(torso.material.map,texture('shirt',2));
+  premium=true;ch.userData.setClothing();
+  assert.equal(left.material.color.getHex(),0x262933);assert.equal(right.material.map,null);
+  assert.equal(torso.material.map,texture('board-torso',0));
+  premium=false;ch.userData.setClothing();
+  assert.equal(left.material.color.getHex(),0x4165b5);assert.equal(left.material.map,null);
+  assert.equal(torso.material.map,texture('shirt',2));
+ }
+});
 test('rig feet meet the floor in seated and standing poses',()=>{
  const make=rigFactory({reduceMotion:false});
  for(const boss of [true,false]){
