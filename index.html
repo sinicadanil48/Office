@@ -3539,7 +3539,8 @@ function createOfficeCharacter({isBoss=false,variantIndex=0}={}){
   const q=new THREE.Mesh(m===shirt||m===pants?officeUniformBox:officeUnitBox,m);
   q.scale.set(w,h,d);q.position.set(x,y,z);q.castShadow=true;p.add(q);return q;
  };
- const shirtFront=shirt,pantsFront=pants,bodyParts=[],body=mesh=>(bodyParts.push(mesh),mesh);
+ // Sleeves use plain fabric: the torso texture contains lapels, placket and breast pocket.
+ const shirtFront=shirt,pantsFront=pants,sleeveMaterial=mat(c.shirt,.65),bodyParts=[],body=mesh=>(bodyParts.push(mesh),mesh);
  let clothingShirtColor=c.shirt,clothingPantsColor=c.pants,clothingStyleIndex=styleIndex;const pelvis=new THREE.Group();pelvis.position.y=OfficeContacts.HIP;root.add(pelvis);body(box(pelvis,.16,2*rigSize.pelvis,.12,pants,0,0,0));const torso=new THREE.Group();torso.position.set(0,rigSize.pelvis,0);pelvis.add(torso);const torsoMesh=box(torso,.18,.22,.11,shirtFront,0,.11,0),torsoMaterial=shirtFront.clone();torsoMesh.material=torsoMaterial;if(isBoss){box(torso,.06,.16,.012,white,0,.13,.055);box(torso,.022,.13,.016,tie,0,.12,.058);}
  const neck=new THREE.Group(),head=new THREE.Group();neck.position.set(0,.22,0);torso.add(neck);body(box(neck,.065,.028,.065,skin,0,.01,0));head.position.set(0,.01,.005);neck.add(head);box(head,.13,.13,.13,skin,0,.065,0);box(head,.138,.045,.142,hair,0,.125,-.004);box(head,.136,.09,.03,hair,0,.075,-.062);if(isBoss){const glasses=mat(0x111827,.2,.7);[-.032,.032].forEach(x=>box(head,.042,.028,.01,glasses,x,.075,.068));box(head,.024,.006,.01,glasses,0,.078,.068);}
  head.scale.setScalar(1.19);
@@ -3557,7 +3558,7 @@ function createOfficeCharacter({isBoss=false,variantIndex=0}={}){
   face.box(x,y,z,part.scale.x,part.scale.y,part.scale.z,part.material.color.getHex(),part.rotation.z);
  }
  head.clear();OfficeCatalog.rigid(head,face,"face/"+styleIndex+"/"+isBoss);
- const arm=x=>{const shoulder=new THREE.Group();shoulder.position.set(x,rigSize.shoulder,0);torso.add(shoulder);body(box(shoulder,.045,.11,.045,shirtFront,0,-.05,0));const elbow=new THREE.Group();elbow.position.y=-rigSize.upper;shoulder.add(elbow);body(box(elbow,.04,.11,.04,skin,0,-.05,0));const hand=new THREE.Group();hand.position.y=-rigSize.forearm;elbow.add(hand);body(box(hand,.041,.035,.038,skin,0,-.008,0));return{shoulder,elbow,hand};},left=arm(-.11),right=arm(.11);let pen=null;if(isBoss){pen=new THREE.Mesh(new THREE.CylinderGeometry(.004,.003,.09,8),mat(0xf59e0b,.25,.7));pen.position.set(0,-.105,.02);pen.rotation.x=Math.PI/3;pen.position.y=0;right.hand.add(pen);}
+ const arm=x=>{const shoulder=new THREE.Group();shoulder.position.set(x,rigSize.shoulder,0);torso.add(shoulder);body(box(shoulder,.045,.11,.045,sleeveMaterial,0,-.05,0));const elbow=new THREE.Group();elbow.position.y=-rigSize.upper;shoulder.add(elbow);body(box(elbow,.04,.11,.04,skin,0,-.05,0));const hand=new THREE.Group();hand.position.y=-rigSize.forearm;elbow.add(hand);body(box(hand,.041,.035,.038,skin,0,-.008,0));return{shoulder,elbow,hand};},left=arm(-.11),right=arm(.11);let pen=null;if(isBoss){pen=new THREE.Mesh(new THREE.CylinderGeometry(.004,.003,.09,8),mat(0xf59e0b,.25,.7));pen.position.set(0,-.105,.02);pen.rotation.x=Math.PI/3;pen.position.y=0;right.hand.add(pen);}
  const cup=new THREE.Group();cup.position.set(0,-.045,.055);cup.visible=false;cup.add(new THREE.Mesh(new THREE.CylinderGeometry(.028,.023,.06,12),white));const liquid=new THREE.Mesh(new THREE.CylinderGeometry(.024,.024,.004,12),mat(0x3b1f0e));liquid.position.y=.027;cup.add(liquid);cup.position.set(0,-.012,.03);right.hand.add(cup);const food=new THREE.Group();food.position.set(0,-.045,.065);food.visible=false;const bun=new THREE.Mesh(new THREE.SphereGeometry(.035,10,8),mat(0xd97706));bun.scale.set(1,.65,.9);food.add(bun);const filling=new THREE.Mesh(new THREE.BoxGeometry(.052,.012,.045),mat(0x7c2d12));filling.position.y=-.012;food.add(filling);food.position.set(0,-.01,.028);right.hand.add(food);
  const leg=x=>{const hip=new THREE.Group();hip.position.set(x,-rigSize.hipOffset,0);pelvis.add(hip);body(box(hip,.055,.13,.055,pantsFront,0,-.06,0));const knee=new THREE.Group();knee.position.y=-rigSize.leg;hip.add(knee);body(box(knee,.05,.13,.05,pantsFront,0,-.06,0));const foot=new THREE.Group();foot.position.y=-rigSize.leg;knee.add(foot);body(box(foot,.054,rigSize.shoeHeight,.08,shoe,0,-rigSize.shoeOffset,.015));return{hip,knee,foot};},legs=[leg(-.048),leg(.048)];
  root.userData.state="sit";root.userData.isBoss=isBoss;root.userData.phase=variantIndex*1.9;root.userData.rig={pelvis,torso,neck,head,left,right,legs};root.userData.setClothing=({shirt=clothingShirtColor,pants=clothingPantsColor,styleIndex:nextStyle=clothingStyleIndex}={})=>{clothingShirtColor=shirt;clothingPantsColor=pants;clothingStyleIndex=((nextStyle%5)+5)%5;const applyFabric=(material,color,kind)=>{
@@ -3569,6 +3570,7 @@ function createOfficeCharacter({isBoss=false,variantIndex=0}={}){
    material.needsUpdate=true;
   };
   applyFabric(shirtFront,clothingShirtColor,"shirt");applyFabric(pantsFront,clothingPantsColor,"pants");
+  sleeveMaterial.color.setHex(root.userData.boardSuit?0x262933:clothingShirtColor);
   torsoMesh.geometry=root.userData.boardSuit?officeBoardTorsoBox:officeUniformBox;
   torsoMaterial.color.copy(shirtFront.color);
   torsoMaterial.map=root.userData.boardSuit?officeClothingTexture("board-torso",0):shirtFront.map;
