@@ -1229,7 +1229,7 @@ let guestId=officeLocalRead("corporate_guest_id");
 if(!tgUser&&!guestId){guestId="guest_"+Math.floor(Math.random()*900000000+100000000);if(officeLocalReadFailed||!officeLocalWrite("corporate_guest_id",guestId))officeGuestIdentityUnavailable=true;}
 const playerId=tgUser?String(tgUser.id):guestId;
 const officeLocationPreference=OfficeLastLocation.create(()=>localStorage,playerId);
-let officeLocationRestoreStarted=false,officeLocationRestoring=false;
+let officeLocationRestoreStarted=false,officeLocationRestoring=false,officeCompanyResetting=false;
 const player=tgUser?(tgUser.username?"@"+tgUser.username:(tgUser.first_name||"Директор")):("Директор #"+guestId.slice(-4));
 $("playerName").textContent=player;$("cabName").textContent=player;
 const SUPABASE_URL="https://lptshcqnuqfdrrffiwat.supabase.co";
@@ -1687,7 +1687,7 @@ function decodeCloudLayout(raw,fallbackTier=floorTier,restoredBalance=null,resto
 function cloudLayout(){return [...state.layout,{type:"__meta",...offlineSnapshotFields(),floorTier,gridSize,cityProperties:state.cityProperties,floorLayouts:state.floorLayouts,activeFloorId,cyberSecurityState,clicker:state.clicker,businessBonus:state.businessBonus,officeIncidents:state.officeIncidents,developmentProgress:state.developmentProgress,developmentSpecialization:state.developmentSpecialization||null,campaignProgress:state.campaignProgress&&typeof state.campaignProgress==="object"?state.campaignProgress:{},npcOffice:state.npcOffice,entranceDoorSide:state.entranceDoorSide||null,doorSetupCompleted:!!state.doorSetupCompleted,investments:state.investments||{},stockMarket:state.stockMarket||null,totalEarned:Number(state.totalEarned)||0,workforceArrears:0,dailyBonus:state.dailyBonus||{lastClaimDay:-1,streak:0},achievementClaims:Array.isArray(state.achievementClaims)?state.achievementClaims:[],towerBattle:normalizeTowerBattleState(state.towerBattle),buildingFloors:buildingFloors,firstOfficeLobbyGifted:!!state.firstOfficeLobbyGifted,floor01SelfBuildVersion:Number(state.floor01SelfBuildVersion)||0,workforceArrears:0,endgame:state.endgame,towerSkinId:state.towerSkinId,unlockedTowerSkins:state.unlockedTowerSkins,unlockedAccessories:state.unlockedAccessories}];}
 window.__officeCloudRestorePending=true;window.__officeCloudRestoreReady=new Promise(resolve=>{let settled=false;const finish=()=>{if(settled)return;settled=true;window.__officeCloudRestorePending=false;resolve();};window.__officeCloudRestoreResolve=finish;setTimeout(finish,5000);});
 if(typeof window.OfficeTelegramBackupStart==="function")window.OfficeTelegramBackupStart();else window.__officeCloudRestoreResolve?.();
-function localSave(){if(playerLoading&&officeWalletNeedsReload)return false;if(state.viewing||playerLoading)return;if(window.__officeCloudRestorePending)return;if(officeLocalReadFailed)return officeLocalSaveStatus(false);try{localStorage.setItem(KEY,JSON.stringify({unverifiedSince:unverifiedSince??undefined,saveEpoch:officeSaveEpoch,verifiedCloudEpoch:officeVerifiedCloudSnapshot?.epoch===officeSaveEpoch?officeSaveEpoch:undefined,verifiedCloudStamp:officeVerifiedCloudSnapshot?.epoch===officeSaveEpoch?officeVerifiedCloudSnapshot.stamp:undefined,balance:state.balance,prestige:state.prestige,cityProperties:state.cityProperties,investigationBranch:state.investigationBranch,layout:state.layout,floorLayouts:state.floorLayouts,buildingFloors,activeFloorId,floorTier,gridSize,investments:state.investments,stockMarket:state.stockMarket||null,peace:state.peace,totalEarned:state.totalEarned,dailyBonus:state.dailyBonus||{lastClaimDay:-1,streak:0},achievementClaims:Array.isArray(state.achievementClaims)?state.achievementClaims:[],towerBattle:normalizeTowerBattleState(state.towerBattle),firstOfficeLobbyGifted:!!state.firstOfficeLobbyGifted,floor01SelfBuildVersion:Number(state.floor01SelfBuildVersion)||0,workforceArrears:0,campaignProgress:state.campaignProgress&&typeof state.campaignProgress==="object"?state.campaignProgress:{},endgame:state.endgame,towerSkinId:state.towerSkinId,unlockedTowerSkins:state.unlockedTowerSkins,unlockedAccessories:state.unlockedAccessories,cyberSecurityState,clicker:state.clicker,businessBonus:state.businessBonus,officeIncidents:state.officeIncidents,developmentProgress:state.developmentProgress,developmentSpecialization:state.developmentSpecialization||null,npcOffice:state.npcOffice,entranceDoorSide:state.entranceDoorSide||null,doorSetupCompleted:!!state.doorSetupCompleted,...offlineSnapshotFields(),lastVisit:Date.now()}));return officeLocalSaveStatus(true);}catch(e){return officeLocalSaveStatus(false);}}
+function localSave(){if(typeof officeCompanyResetting!=="undefined"&&officeCompanyResetting)return false;if(playerLoading&&officeWalletNeedsReload)return false;if(state.viewing||playerLoading)return;if(window.__officeCloudRestorePending)return;if(officeLocalReadFailed)return officeLocalSaveStatus(false);try{localStorage.setItem(KEY,JSON.stringify({unverifiedSince:unverifiedSince??undefined,saveEpoch:officeSaveEpoch,verifiedCloudEpoch:officeVerifiedCloudSnapshot?.epoch===officeSaveEpoch?officeSaveEpoch:undefined,verifiedCloudStamp:officeVerifiedCloudSnapshot?.epoch===officeSaveEpoch?officeVerifiedCloudSnapshot.stamp:undefined,balance:state.balance,prestige:state.prestige,cityProperties:state.cityProperties,investigationBranch:state.investigationBranch,layout:state.layout,floorLayouts:state.floorLayouts,buildingFloors,activeFloorId,floorTier,gridSize,investments:state.investments,stockMarket:state.stockMarket||null,peace:state.peace,totalEarned:state.totalEarned,dailyBonus:state.dailyBonus||{lastClaimDay:-1,streak:0},achievementClaims:Array.isArray(state.achievementClaims)?state.achievementClaims:[],towerBattle:normalizeTowerBattleState(state.towerBattle),firstOfficeLobbyGifted:!!state.firstOfficeLobbyGifted,floor01SelfBuildVersion:Number(state.floor01SelfBuildVersion)||0,workforceArrears:0,campaignProgress:state.campaignProgress&&typeof state.campaignProgress==="object"?state.campaignProgress:{},endgame:state.endgame,towerSkinId:state.towerSkinId,unlockedTowerSkins:state.unlockedTowerSkins,unlockedAccessories:state.unlockedAccessories,cyberSecurityState,clicker:state.clicker,businessBonus:state.businessBonus,officeIncidents:state.officeIncidents,developmentProgress:state.developmentProgress,developmentSpecialization:state.developmentSpecialization||null,npcOffice:state.npcOffice,entranceDoorSide:state.entranceDoorSide||null,doorSetupCompleted:!!state.doorSetupCompleted,...offlineSnapshotFields(),lastVisit:Date.now()}));return officeLocalSaveStatus(true);}catch(e){return officeLocalSaveStatus(false);}}
 function cloudPayload(){return {id:playerId,username:player,balance:Math.floor(state.balance),income:companyIncomeFor(),prestige:companyPrestigeFor(),mode:state.peace?"peace":"compete",layout:cloudLayout(),updated_at:new Date().toISOString()};}
 let cloudSaveQueue=Promise.resolve();
 let officeWalletFenceReason="",officeWalletNeedsReload=false,devCreditBusy=false,atlasProtocol=false,atlasAccess=false,atlasOffer=false,atlasPassiveEnabled=false,atlasState=null,atlasBasis=null,ownerStationModule=null,ownerServiceIncome={total:0,estimated:false};
@@ -1742,7 +1742,7 @@ function stopUnsafeOfficeWallet(reason="unverified"){
  // Every other mid-session fence requires a fresh authoritative company before play.
  if(reason!=="passive-uncertain"&&window.__officePlayerReady===true){
   window.__officePlayerReady=false;offlineIncomeReady=false;playerLoading=true;
-  clearTimeout(saveTimer);saveTimer=null;stopThreeRenderLoop();startOfficeStartup(cloudError);
+  clearTimeout(saveTimer);saveTimer=null;window.__officeIntroClose?.();stopThreeRenderLoop();startOfficeStartup(cloudError);
  }
 }
 async function saveOfficeCloudSnapshot(){
@@ -1778,7 +1778,7 @@ function adoptVerifiedRecovery(cloud){
 }
 async function syncPlayer(showError=false){
  await window.__officeCloudRestoreReady;
- if(state.viewing||playerLoading)return false;
+ if((typeof officeCompanyResetting!=="undefined"&&officeCompanyResetting)||state.viewing||playerLoading)return false;
  localSave();
  if(!tg?.initData){
   cloudReady=false;cloudError="Войдите через Telegram для облачной синхронизации";
@@ -1786,7 +1786,7 @@ async function syncPlayer(showError=false){
   return false;
  }
  cloudSaveQueue=cloudSaveQueue.then(async()=>{
-  if(state.viewing||playerLoading||officeWalletNeedsReload)return false;
+  if((typeof officeCompanyResetting!=="undefined"&&officeCompanyResetting)||state.viewing||playerLoading||officeWalletNeedsReload)return false;
   try{
    if(unverifiedSince!==null){
     const cloud=await officeCloudRequest("load");
@@ -1806,7 +1806,7 @@ async function syncPlayer(showError=false){
  });
  return cloudSaveQueue;
 }
-function save(){if(state.viewing)return;window.__officeSubGridInvalidate?.();localSave();clearTimeout(saveTimer);saveTimer=setTimeout(()=>syncPlayer(false),400);}
+function save(){if((typeof officeCompanyResetting!=="undefined"&&officeCompanyResetting)||state.viewing)return;window.__officeSubGridInvalidate?.();localSave();clearTimeout(saveTimer);saveTimer=setTimeout(()=>syncPlayer(false),400);}
 
 window.addEventListener("pagehide",()=>{pauseOfficeIncome();localSave();if(db)syncPlayer(false);});
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="hidden"){pauseOfficeIncome();localSave();if(db)syncPlayer(false);}});
@@ -1839,7 +1839,7 @@ function restoreLocalPlayerSnapshot(local){
 }
 async function loadPlayer(){
  await window.__officeCloudRestoreReady;
- const local=readLocalSnapshot();
+ let local=readLocalSnapshot();
  if(!tg?.initData){
   if(officeLocalReadFailed||officeGuestIdentityUnavailable){playerLoading=true;throw officeStorageUnavailableError();}
   if(local){restoreLocalPlayerSnapshot(local);state.buildingFloors=buildingFloors;threeSceneSignature="";localSave();updateUI();developmentRenderMap();resize();}
@@ -1848,7 +1848,22 @@ async function loadPlayer(){
  playerLoading=true;
  const localStamp=snapshotStamp(local);
  try{
- const cloud=await officeCloudRequest("load"),data=cloud.player;
+ let cloud;for(let attempt=0;;attempt++){try{cloud=await officeCloudRequest("load");break;}catch(err){if(err?.code!=="stale-wallet"||attempt>=2)throw err;await new Promise(resolve=>setTimeout(resolve,150+attempt*200));}}
+ const data=cloud.player;
+ const resetEpochRaw=typeof officeLocalRead==="function"?officeLocalRead(KEY+"_reset_epoch"):null,resetEpoch=resetEpochRaw===null?null:officeEpoch(Number(resetEpochRaw));
+ const remoteEpoch=officeEpoch(cloud.investigation?.saveEpoch);
+ let resetDailyReceipt=null;
+ function captureResetDaily(receipt){const day=Number(receipt?.lastClaimDay),streak=Number(receipt?.streak);if(Number.isInteger(day)&&day>=0&&day<=Math.floor(Date.now()/86400000)&&Number.isInteger(streak)&&streak>=0)resetDailyReceipt={lastClaimDay:day,streak};}
+ if(resetEpoch!==null&&remoteEpoch!==null&&remoteEpoch>=resetEpoch&&typeof officeLocalRead==="function")try{const receipt=JSON.parse(officeLocalRead(KEY+"_reset_daily_bonus")||"null");if(receipt?.epoch===resetEpoch)captureResetDaily(receipt.dailyBonus);}catch(error){}
+ const verifiedFreshReset=!!(data&&Array.isArray(data.layout)&&data.layout.length===0&&Number(data.balance)===2500&&Number(data.income)===0&&Number(data.prestige)===0&&remoteEpoch!==null&&local&&((officeEpoch(local.saveEpoch)??-1)<remoteEpoch));
+ if(verifiedFreshReset){if(!resetDailyReceipt)captureResetDaily(local?.dailyBonus);local=null;resetCorporateProgressState();officeLocationPreference.write({kind:"penthouse",floor:0});}
+ if(resetEpoch!==null&&remoteEpoch!==null&&remoteEpoch>=resetEpoch){
+  // Old native backup may have been restored after the deletion. It belongs to
+  // the generation preceding the confirmed reset. Do not recover it into the new company.
+  if(local&&(officeEpoch(local.saveEpoch)??-1)<resetEpoch){local=null;resetCorporateProgressState();}
+  try{localStorage.removeItem(KEY+"_reset_epoch");localStorage.removeItem(KEY+"_reset_daily_bonus");}catch(error){}
+ }
+
  if(!data&&officeLocalReadFailed){stopUnsafeOfficeWallet("local-storage-unavailable");throw officeStorageUnavailableError();}
  officeSaveEpoch=officeEpoch(cloud.investigation?.saveEpoch);atlasProtocol=cloud.atlas?.enabled===true;atlasAccess=cloud.atlas?.access===true;atlasOffer=cloud.atlas?.offer===true;atlasPassiveEnabled=cloud.atlas?.passiveEnabled===true;atlasState=atlasProtocol?cloud.atlas:null;rememberAtlasBasis(atlasState?.saveEpoch,atlasState?.mainBalance);rememberVerifiedCloudSnapshot(data);
  const localWalletMatches=(officeEpoch(local?.saveEpoch)??0)===(officeSaveEpoch??0);
@@ -1872,6 +1887,7 @@ async function loadPlayer(){
    throw error;
   }
  }
+ if(data?.layout?.length===0&&resetDailyReceipt&&Number(state.dailyBonus?.lastClaimDay??-1)<resetDailyReceipt.lastClaimDay)state.dailyBonus=resetDailyReceipt;
  state.investigationBranch=normalizeInvestigation(null);applyOfficeInvestigationCloud(cloud.investigation);
  if(atlasProtocol)atlasSyncDeed();unverifiedSince=null;playerLoading=false;
  if(upload)await syncPlayer(false);
@@ -7981,7 +7997,7 @@ function atlasSyncDeed(){
  state.cityProperties=normalizedCityProperties(properties);
 }
 function atlasOwns(){return atlasProtocol&&Number.isSafeInteger(atlasState?.purchasedAt)&&atlasState.purchasedAt>0;}
-function atlasCanOffer(){return OFFICE_ATLAS_INTEGRATION_ENABLED&&atlasOffer&&!atlasProtocol&&!!tg?.initData&&!!tgUser&&cloudReady&&!officeWalletNeedsReload&&unverifiedSince===null&&officeSaveEpoch!==null&&!playerLoading&&!window.__officeCloudRestorePending&&offlineIncomeReady&&!state.viewing&&!offlineAdRequest&&!$("offlineModal").classList.contains("show");}
+function atlasCanOffer(){return !(typeof officeCompanyResetting!=="undefined"&&officeCompanyResetting)&&OFFICE_ATLAS_INTEGRATION_ENABLED&&atlasOffer&&!atlasProtocol&&!!tg?.initData&&!!tgUser&&cloudReady&&!officeWalletNeedsReload&&unverifiedSince===null&&officeSaveEpoch!==null&&!playerLoading&&!window.__officeCloudRestorePending&&offlineIncomeReady&&!state.viewing&&!offlineAdRequest&&!$("offlineModal").classList.contains("show");}
 async function atlasActivate(property="casino"){
  if(atlasProtocol)return atlasAccountReady();
  if(atlasBusy||!atlasCanOffer())return false;
@@ -8001,7 +8017,7 @@ async function atlasActivate(property="casino"){
  cloudSaveQueue=cloudSaveQueue.then(run,run);
  try{return await cloudSaveQueue;}finally{atlasBusy=false;cityPropertyPanel?.refresh();}
 }
-function atlasAccountReady(requireCloud=true){return OFFICE_ATLAS_INTEGRATION_ENABLED&&atlasProtocol&&atlasAccess&&!!tg?.initData&&!!tgUser&&(!requireCloud||cloudReady)&&!officeWalletNeedsReload&&unverifiedSince===null&&officeSaveEpoch!==null&&!playerLoading&&!window.__officeCloudRestorePending&&offlineIncomeReady&&!state.viewing&&!offlineAdRequest&&!$("offlineModal").classList.contains("show");}
+function atlasAccountReady(requireCloud=true){return !(typeof officeCompanyResetting!=="undefined"&&officeCompanyResetting)&&OFFICE_ATLAS_INTEGRATION_ENABLED&&atlasProtocol&&atlasAccess&&!!tg?.initData&&!!tgUser&&(!requireCloud||cloudReady)&&!officeWalletNeedsReload&&unverifiedSince===null&&officeSaveEpoch!==null&&!playerLoading&&!window.__officeCloudRestorePending&&offlineIncomeReady&&!state.viewing&&!offlineAdRequest&&!$("offlineModal").classList.contains("show");}
 const atlasNoticeEligible=()=>atlasAccountReady()||atlasCanOffer();
 window.OfficeAtlasReleaseNoticeAuthority={
  snapshot:()=>({verifiedAccountId:atlasNoticeEligible()?String(playerId):null,atlasEnabled:atlasNoticeEligible(),propertyPrice:3000000}),
@@ -10290,12 +10306,29 @@ $("settingMotion").addEventListener("click",()=>{officeSettings.reduceMotion=!of
 $("settingHaptics").addEventListener("click",()=>{officeSettings.haptics=!officeSettings.haptics;settingsPersist();haptic();});
 $("settingSoundFx")?.addEventListener("click",()=>{officeSettings.soundFx=officeSettings.soundFx===false;settingsPersist();if(officeSettings.soundFx)officeAudio?.play("ui");});
 async function restartAtlasCompanyFromSettings(){
- if(atlasBusy||officeWalletNeedsReload||!cloudReady||!officeConfirm("НАЧАТЬ ИГРУ ЗАНОВО? Казино, офис и прогресс будут удалены."))return;
- let reply=null;
- atlasBusy=true;clearTimeout(saveTimer);
- const run=async()=>{try{reply=await officeCloudRequest("delete",{saveEpoch:officeSaveEpoch,atlasProtocol:"atlas-v1"});if(reply?.deleted!==true||officeEpoch(reply.saveEpoch)!==officeSaveEpoch+1)throw Error("Reset confirmation missing");officeSaveEpoch=reply.saveEpoch;atlasState={...atlasState,purchasedAt:null,hall:null,revision:atlasState.revision+1};ownerServiceIncome={total:0,estimated:false};resetCorporateProgressState();localSave();updateUI();renderTop();renderCompanies();resize();developmentRenderMap();go("floor");window.__officeIntroRestart?.();}catch(err){stopUnsafeOfficeWallet();toast("Сброс не подтверждён. Перезапустите игру.");}};
+ if(officeCompanyResetting||atlasBusy||officeWalletNeedsReload||!cloudReady||!officeConfirm("НАЧАТЬ ИГРУ ЗАНОВО? Казино, офис и прогресс будут удалены."))return;
+ officeCompanyResetting=true;atlasBusy=true;clearTimeout(saveTimer);saveTimer=null;
+ const run=async()=>{
+  try{
+   if(officeWalletNeedsReload)throw Error("Reset confirmation missing");
+   const epoch=officeSaveEpoch,reply=await officeCloudRequest("delete",{saveEpoch:epoch,atlasProtocol:"atlas-v1"});
+   if(reply?.deleted!==true||officeEpoch(reply.saveEpoch)!==epoch+1)throw Error("Reset confirmation missing");
+   // The reset is authoritative. Never resume the old Empire/Atlas bridge or
+   // upload the old snapshot/cached balance. Start a fresh verified session.
+   officeSaveEpoch=reply.saveEpoch;rememberAtlasBasis(officeSaveEpoch,2500);
+   playerLoading=true;offlineIncomeReady=false;window.__officePlayerReady=false;
+   clearTimeout(saveTimer);saveTimer=null;stopThreeRenderLoop();
+   ownerServiceIncome={total:0,estimated:false};atlasState={...atlasState,purchasedAt:null,hall:null,revision:(atlasState?.revision||0)+1};globalThis.__officeEmpireDisplay=null;
+   resetCorporateProgressState();
+   try{localStorage.removeItem(KEY);localStorage.removeItem(KEY+"_offline_recovery");localStorage.removeItem("office_broken_desks_v1");
+    localStorage.setItem("office_intro_pending","1");localStorage.removeItem("office_intro_seen");
+    localStorage.setItem(KEY+"_reset_epoch",String(officeSaveEpoch));localStorage.setItem(KEY+"_reset_daily_bonus",JSON.stringify({epoch:officeSaveEpoch,dailyBonus:state.dailyBonus||null}));
+   }catch(error){}
+   officeLocationPreference.write({kind:"penthouse",floor:0});
+   location.reload();
+  }catch(err){officeCompanyResetting=false;stopUnsafeOfficeWallet();toast("Сброс не подтверждён. Перезапустите игру.");}
+ };
  cloudSaveQueue=cloudSaveQueue.then(run,run);try{await cloudSaveQueue;}finally{atlasBusy=false;}
- if(reply?.deleted===true&&!officeWalletNeedsReload)await syncPlayer(false);
 }
 async function restartGameFromSettings(){if(atlasProtocol){await restartAtlasCompanyFromSettings();return;}if(!officeConfirm("НАЧАТЬ ИГРУ ЗАНОВО?\\n\\nБудут удалены офис, баланс, этажи, инвестиции, развитие, бизнес-бонусы и состояние кибербезопасности. Действие нельзя отменить."))return;const b=$("settingsRestartGame");if(b){b.disabled=true;b.textContent="⏳ Сброс…";}resetCorporateProgressState();if(window.__officeIntroRestart)window.__officeIntroRestart();else window.__officeIntroOpen?.();let cloudReset=false;if(db&&tg?.initData){const run=async()=>{try{const result=await officeCloudRequest("delete",{saveEpoch:officeSaveEpoch??undefined});officeSaveEpoch=officeEpoch(result.saveEpoch);officeWalletNeedsReload=false;investigationRevision=0;investigationClockOffset=0;cloudReady=true;cloudError="";cloudReset=true;}catch(err){if(err?.code==="stale-wallet")stopUnsafeOfficeWallet();cloudError=err?.message||String(err);cloudReady=false;}};cloudSaveQueue=cloudSaveQueue.then(run,run);await cloudSaveQueue;}localSave();const saved=await syncPlayer(false);if(b){b.disabled=false;b.textContent="⟲ Начать игру заново";}updateUI();renderTop();renderCompanies();resize();draw();developmentRenderMap();settingsRender();go("floor");const entranceGate=document.getElementById("entranceGate");if(entranceGate){entranceGate.classList.remove("show");entranceGate.style.display="none";}try{localStorage.setItem("office_intro_pending","1");localStorage.removeItem("office_intro_seen");}catch(e){}toast(cloudReset&&saved?"Игра начата заново · облачное сохранение сброшено":saved?"Игра начата заново · прогресс сброшен":"Новый прогресс сохранён локально; облако пока недоступно");}
 $("settingsRestartGame").addEventListener("click",restartGameFromSettings);const entranceGate=$("entranceGate");const needsEntryChoice=Number(activeFloorId)===1&&!state.doorSetupCompleted&&!state.entranceDoorSide;if(entranceGate){entranceGate.classList.toggle("show",needsEntryChoice);entranceGate.style.display=needsEntryChoice?"":"none";}
@@ -13113,7 +13146,7 @@ function startOfficeStartup(reloadMessage=null){
 }
 function mountOfficeLocationCover(){
  const cover=document.createElement("div");cover.id="officeStartupCover";cover.setAttribute("role","status");cover.textContent=window.OfficeI18n?.text("Восстанавливаем офис и рассчитываем доход…")||"Loading…";document.body.appendChild(cover);window.OfficeStartupScreen?.mount(cover,"restore");
- const block=event=>{if(!event.target?.closest?.("#officeStartupCover,#officeAtlasHall,#officeEmpireDialog,#officeStartupStatus")){event.preventDefault();event.stopImmediatePropagation();}};
+ const block=event=>{const introControl=window.__officePlayerReady===true&&event.target?.closest?.("#officeGrowthCinematic.active button");if(!introControl&&!event.target?.closest?.("#officeStartupCover,#officeAtlasHall,#officeEmpireDialog,#officeStartupStatus")){event.preventDefault();event.stopImmediatePropagation();}};
  for(const type of officeStartupBlockEvents)window.addEventListener(type,block,{capture:true,passive:false});
  return ()=>{for(const type of officeStartupBlockEvents)window.removeEventListener(type,block,true);window.OfficeStartupScreen?.stop(cover);cover.remove();};
 }
@@ -14277,10 +14310,10 @@ window.__officeIntroBridge={
 <style id="office-mp4-intro">
 #officeGrowthCinematic{position:fixed;inset:0;z-index:100002;display:none;overflow:hidden;isolation:isolate;background:#02050a;color:#f5f8ff;font-family:inherit;pointer-events:auto;opacity:1}
 #officeGrowthCinematic.active{display:block}
-#officeGrowthVideo{position:absolute;inset:0;display:block;width:100%;height:100%;object-fit:contain;background:#02050a}
+#officeGrowthVideo{position:absolute;inset:0;display:block;width:100%;height:100%;object-fit:contain;background:#02050a;pointer-events:none!important}
 #officeGrowthVignette{position:absolute;inset:0;z-index:1;pointer-events:none;background:linear-gradient(180deg,rgba(0,0,0,.42),transparent 16%,transparent 78%,rgba(0,0,0,.48));box-shadow:inset 0 0 100px rgba(0,0,0,.38)}
-#officeGrowthControls{position:absolute;z-index:3;top:calc(14px + env(safe-area-inset-top));right:calc(14px + env(safe-area-inset-right));display:flex;align-items:center;gap:8px}
-.office-video-control{min-height:42px;border:1px solid rgba(224,190,126,.64);border-radius:999px;padding:10px 15px;background:rgba(7,15,27,.76);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);color:#fff3d8;font:900 10px/1.2 Arial,sans-serif;letter-spacing:.1em;box-shadow:0 6px 24px rgba(0,0,0,.28);cursor:pointer}
+#officeGrowthControls{position:absolute;z-index:12;top:calc(14px + max(env(safe-area-inset-top),var(--tg-safe-area-inset-top,0px)) + var(--tg-content-safe-area-inset-top,0px));right:calc(14px + max(env(safe-area-inset-right),var(--tg-safe-area-inset-right,0px)));display:flex;align-items:center;gap:8px;pointer-events:auto!important;touch-action:manipulation}
+.office-video-control{min-height:44px;pointer-events:auto!important;touch-action:manipulation;border:1px solid rgba(224,190,126,.64);border-radius:999px;padding:10px 15px;background:rgba(7,15,27,.76);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);color:#fff3d8;font:900 10px/1.2 Arial,sans-serif;letter-spacing:.1em;box-shadow:0 6px 24px rgba(0,0,0,.28);cursor:pointer}
 .office-video-control:active{transform:scale(.97)}
 #officeGrowthStatus{position:absolute;z-index:3;left:50%;top:50%;transform:translate(-50%,-50%);max-width:calc(100vw - 40px);padding:11px 16px;border:1px solid rgba(226,190,126,.42);border-radius:13px;background:rgba(5,13,23,.82);backdrop-filter:blur(14px);color:#fff0d0;font-size:12px;font-weight:800;text-align:center;line-height:1.45;pointer-events:none}
 #officeGrowthStatus[hidden]{display:none}
@@ -14313,7 +14346,7 @@ body.office-intro-playing{overflow:hidden!important;overscroll-behavior:none!imp
 body.office-intro-playing>:not(#threeRoom):not(#officeGrowthCinematic):not(style):not(script){display:none!important;visibility:hidden!important;pointer-events:none!important}
 body.office-intro-playing #threeRoom{display:block!important;visibility:visible!important;opacity:1!important;z-index:100001!important}
 body.office-intro-playing #officeGrowthCinematic{display:block!important;visibility:visible!important;z-index:100002!important;pointer-events:auto!important}
-@media(max-width:520px){#officeGrowthControls{top:calc(9px + env(safe-area-inset-top));right:calc(9px + env(safe-area-inset-right));gap:6px}.office-video-control{min-height:38px;padding:9px 11px;font-size:9px}#officeGrowthVideo{object-fit:contain}}
+@media(max-width:520px){#officeGrowthControls{top:auto;bottom:calc(18px + max(env(safe-area-inset-bottom),var(--tg-safe-area-inset-bottom,0px)) + var(--tg-content-safe-area-inset-bottom,0px));right:50%;transform:translateX(50%);gap:10px;width:max-content;max-width:calc(100% - 28px)}.office-video-control{min-height:46px;padding:12px 15px;font-size:10px}#officeGrowthVideo{object-fit:contain}}
 @media(prefers-reduced-motion:reduce){.office-video-control:active{transform:none}}
 </style>
 <div id="officeGrowthCinematic" aria-hidden="true">
@@ -14596,13 +14629,20 @@ body.office-intro-playing #officeGrowthCinematic{display:block!important;visibil
   video.addEventListener("ended",()=>enterGame({completed:true,reason:"completed"}));
   video.addEventListener("error",()=>{if(active)showPlaybackError(video.error);});
  }
- soundButton?.addEventListener("click",()=>{
+ function bindIntroControl(button,action){
+  if(!button)return;let lastTouch=-Infinity;
+  const invoke=()=>{if(active)action();};
+  button.addEventListener("touchend",event=>{if(event.changedTouches?.length!==1)return;event.preventDefault();event.stopPropagation();lastTouch=Date.now();invoke();},{passive:false});
+  button.addEventListener("click",event=>{if(event&&event.detail!==0&&Date.now()-lastTouch<650)return;invoke();});
+ }
+ bindIntroControl(soundButton,()=>{
   if(!video)return;
   video.muted=!video.muted;
   syncSoundButton();
+  if(!video.muted&&video.paused){const playback=video.play();playback?.catch?.(onPlayRejected);}
  });
- skipButton?.addEventListener("click",()=>enterGame({completed:true,skipped:true,reason:"skipped"}));
- startButton?.addEventListener("click",()=>{
+ bindIntroControl(skipButton,()=>enterGame({completed:true,skipped:true,reason:"skipped"}));
+ bindIntroControl(startButton,()=>{
   if(!video)return;
   overlay?.classList.remove("needs-gesture");
   video.muted=false;
@@ -14610,7 +14650,7 @@ body.office-intro-playing #officeGrowthCinematic{display:block!important;visibil
   const playback=video.play();
   if(playback&&typeof playback.catch==="function")playback.catch(onPlayRejected);
  });
- continueButton?.addEventListener("click",()=>enterGame({reason:"video_error"}));
+ bindIntroControl(continueButton,()=>enterGame({reason:"video_error"}));
  document.addEventListener("visibilitychange",()=>{
   if(!active||!video)return;
   if(document.hidden){video.pause();}
