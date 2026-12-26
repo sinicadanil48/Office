@@ -50,3 +50,20 @@ test("ready rewards still use existing claim logic and opening the tab preserves
  assert.match(html,/officeClaimAchievement\(claim\.dataset\.achievementClaim\)/);
  assert.match(html,/panel\.dataset\.kind===kind&&panel\.classList\.contains\("show"\)\?content\.dataset\.achievementView:"all"/);
 });
+
+test("company achievements consider every built floor, preserve old claims, and pay exactly once",()=>{
+ const floorLayouts={1:[{type:"desk",level:2},{type:"server",level:1}],2:[{type:"desk"}],3:[{type:"desk"}],4:[{type:"desk"}],5:[{type:"desk"}],6:[]};
+ const state={layout:floorLayouts[6],achievementClaims:["firstDesk"],balance:0,totalEarned:0};let receipts=[];
+ const context={window:{OfficeEconomyConfig:{}},state,floorLayouts,floorTier:0,companyPrestigeFor:()=>1,money:String,toast(){},save(){},syncPlayer(){},updateUI(){},officeOpenQuickPanel(){},haptic(){},companyRecordReceipt(v){receipts.push(v);state.balance+=v;}};
+ const clip=(start,end)=>html.slice(html.indexOf(start),html.indexOf(end,html.indexOf(start)));
+ vm.runInNewContext(clip("function companyAllObjects()","\n")+"\n"+clip("const ACH_REWARDS=","function officeDailyDay")+clip("function officeAchievementOverview(","function officeAchievementAmount")+clip("function officeClaimAchievement(","function officeInviteColleague"),context);
+ const overview=()=>Object.fromEntries(context.officeAchievementOverview().rows.map(r=>[r.id,r]));
+ assert.equal(overview().firstDesk.status,"earned","old reward receipt survives");
+ for(const id of ["teamFive","serverRoom","firstUpgrade"])assert.equal(overview()[id].status,"ready","eligible on empty current floor: "+id);
+ assert.equal(overview().firstExpansion.status,"active","office tier remains its own mechanic");
+ for(const id of ["firstDesk","teamFive","serverRoom","firstUpgrade"]){context.officeClaimAchievement(id);context.officeClaimAchievement(id);}
+ assert.deepEqual(receipts,[900,450,350]);assert.equal(state.balance,1700);
+ floorLayouts[1]=[];floorLayouts[5]=[];state.layout=floorLayouts[5];
+ for(const id of ["firstDesk","teamFive","serverRoom","firstUpgrade"]){assert.equal(overview()[id].status,"earned");context.officeClaimAchievement(id);}
+ assert.deepEqual(receipts,[900,450,350]);
+});
