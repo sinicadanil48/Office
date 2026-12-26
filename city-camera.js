@@ -7,10 +7,11 @@
 
   function create(canvas, camera, site, floors, { pick, onPreset, reduced, propertySites = [], onChange = () => {} }) {
     const garage = !floors, park = site.roadZ + 15.5;
+    const desktopLayout = root.matchMedia?.('(min-width:1024px) and (hover:hover) and (pointer:fine)')?.matches === true;
     const height = garage ? 2.95 : floors * 2.55 + (floors >= 5 ? 2.8 : 1);
     // Span is the desired horizontal coverage in world units at the focal plane.
     const presets = {
-      home: { x: 0, y: height * .48, z: 0, yaw: .55, pitch: garage ? .55 : .47, span: garage ? 10.6 : 13.8 },
+      home: { x: 0, y: height * .48, z: 0, yaw: .55, pitch: garage ? .55 : .47, span: garage ? (desktopLayout ? 15 : 10.6) : (desktopLayout ? 18 : 13.8) },
       overview: { x: 0, y: height * .30, z: 2, yaw: -.61, pitch: .82, span: 21 },
       park: { x: 0, y: .75, z: park, yaw: .04, pitch: .53, span: 9.2 }
     };
@@ -84,7 +85,7 @@
       const { x, y, z, yaw, pitch, span } = position;
       const aspect = width / Math.max(1, heightPx);
       const citySpan = (height + 5) * (span / presets.home.span) * (1 - .75 * clamp(z / park, 0, 1));
-      const verticalSpan = Math.max(span / aspect, span * .76, citySpan * (1 - position.property) + span * .95 * position.property);
+      const verticalSpan = Math.max(span / aspect, span * .76, citySpan * (1 - position.property) + span * .95 * position.property) * (desktopLayout ? 1 + .23 * (1 - position.property) : 1);
       const distance = clamp(verticalSpan / .99, minDistance, maxDistance);
       lastSpan = verticalSpan * aspect;
       const fov = 360 / Math.PI * Math.atan(.5 * verticalSpan / distance);

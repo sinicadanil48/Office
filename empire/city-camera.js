@@ -7,10 +7,11 @@
 
   function create(canvas, camera, site, floors, { pick, onPreset, reduced, propertySites = [], empirePlots = [], activeEmpirePath = 2, onChange = () => {} }) {
     const garage = !floors, park = site.roadZ + 15.5;
+    const desktopLayout = root.matchMedia?.('(min-width:1024px) and (hover:hover) and (pointer:fine)')?.matches === true;
     const height = garage ? 2.95 : floors * 2.55 + (floors >= 5 ? 2.8 : 1);
     // Span is the desired horizontal coverage in world units at the focal plane.
     const presets = {
-      home: { x: 0, y: 5.5, z: 0, yaw: .22, pitch: garage ? .55 : .34, span: garage ? 10.6 : 12.8 },
+      home: { x: 0, y: 5.5, z: 0, yaw: .22, pitch: garage ? .55 : .34, span: garage ? (desktopLayout ? 15 : 10.6) : (desktopLayout ? 19 : 12.8) },
       overview: { x: 0, y: height * .30, z: 2, yaw: -.61, pitch: .82, span: 21 },
       park: { x: 0, y: .75, z: park, yaw: .04, pitch: .53, span: 9.2 }
     };
@@ -25,7 +26,7 @@
     }
     function towerPreset(p){
       const ratio=p.path===2?1:clamp((Number(p.height)||15.5)/15.5,.30,1);
-      return {x:p.x,y:5.5*ratio,z:p.z,yaw:.22,pitch:.42+(1-ratio)*.12,span:Math.max(9.8,12.8*ratio),property:1};
+      return {x:p.x,y:desktopLayout?Math.max(3.2,(Number(p.height)||15.5)*.45):5.5*ratio,z:p.z,yaw:.22,pitch:.42+(1-ratio)*.12,span:desktopLayout?Math.max(15,23.5*ratio):Math.max(9.8,12.8*ratio),property:1};
     }
     if(empirePlots.length){
       for(const p of empirePlots)presets["tower:"+p.path]=towerPreset(p);

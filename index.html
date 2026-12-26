@@ -159,7 +159,7 @@ body.office-main-floor-active:not(.tower-overview-active) #app{background:transp
 <script src="./city-life.js?v=20261218-gardens-v2-culling"></script>
 <script src="./city-light.js?v=ultra8-v9-softsun1"></script>
 <script src="./city-blocks.js?v=20261218-gardens-v3-rigs"></script>
-<script src="./city-camera.js?v=city-cold1"></script>
+<script src="./city-camera.js?v=city-cold1-desktop1"></script>
 <script src="./city-properties.js?v=art4"></script>
 <script src="./city-property-panel.js?v=owner-pilot1"></script>
 <script src="./office-investigation.js?v=branch-staging-1"></script>
@@ -7908,7 +7908,7 @@ function empireProbeEligible(){return empireEligible()||atlasCanOffer();}
 async function empireRequest(body){const abort=new AbortController(),timeout=setTimeout(()=>abort.abort(),12000);try{const r=await fetch(empireEndpoint,{method:'POST',signal:abort.signal,headers:{'Content-Type':'application/json','apikey':SUPABASE_KEY,'Authorization':'Bearer '+SUPABASE_KEY},body:JSON.stringify({initData:tg.initData,protocol:'empire-v1',...body})});const j=await r.json();if(r.status>=500||r.status===429||(!r.ok&&j?.ok!==false))throw Error('Empire transport');return j;}finally{clearTimeout(timeout)}}
 function empireScript(file){
  if(officeEmpireScripts.has(file))return officeEmpireScripts.get(file);
- const task=new Promise((resolve,reject)=>{const s=document.createElement('script');s.async=false;s.src='./empire/'+file+'?v=empire14'+(file==='city-camera.js'?'-cold1':'');s.onload=resolve;s.onerror=()=>{s.remove();reject(Error('Empire script unavailable: '+file))};document.head.append(s)});
+ const task=new Promise((resolve,reject)=>{const s=document.createElement('script');s.async=false;s.src='./empire/'+file+'?v=empire14'+(file==='city-camera.js'?'-cold1-desktop1':'');s.onload=resolve;s.onerror=()=>{s.remove();reject(Error('Empire script unavailable: '+file))};document.head.append(s)});
  officeEmpireScripts.set(file,task);task.catch(()=>officeEmpireScripts.delete(file));return task;
 }
 function empireLoadVisuals(){
@@ -16314,3 +16314,4 @@ body.tower-battle-open #officeRepairCoach{display:none!important}
 #guideBack,#guideJump{color:#91f5df;background:#173c48;border:1px solid #427e82}
 .guide-icon{display:grid;place-items:center;height:100%;font-size:32px}
 </style>
+<link rel="stylesheet" href="./office-desktop.css?v=desktop-1">
