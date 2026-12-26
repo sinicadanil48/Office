@@ -1,3 +1,4 @@
+import { resolveOfficeUser } from "../_shared/browser-auth.mjs";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import {summarize,transition} from "./rules.mjs";
 const corsHeaders={"Access-Control-Allow-Origin":"*","Access-Control-Allow-Headers":"authorization, x-client-info, apikey, content-type","Access-Control-Allow-Methods":"POST, OPTIONS","Cache-Control":"no-store"};
@@ -84,9 +85,9 @@ Deno.serve(async(req:Request)=>{
   const text=await req.text();if(text.length>16384)throw new HttpError("Request too large",413);
   const body=asObject(JSON.parse(text));
   if(body.protocol!=="empire-v1")return json({ok:false,enabled:false,reason:"client-upgrade-required"});
-  const user=await verifyTelegram(typeof body.initData==="string"?body.initData:"",Deno.env.get("TELEGRAM_BOT_TOKEN")||"");
-  const uid=String(user.id);
   const admin=createClient(Deno.env.get("SUPABASE_URL")||"",Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")||"",{auth:{persistSession:false,autoRefreshToken:false}});
+  const user=(typeof body.browserAccessToken==="string"&&body.browserAccessToken ? await resolveOfficeUser(admin,body,Deno.env.get("OFFICE_BROWSER_AUTH_ENABLED")==="true",(raw:string)=>verifyTelegram(raw,Deno.env.get("TELEGRAM_BOT_TOKEN")||""),HttpError) : await verifyTelegram(typeof body.initData==="string"?body.initData:"",Deno.env.get("TELEGRAM_BOT_TOKEN")||""));
+  const uid=String(user.id);
   const rpc=async(name:string,args:Record<string,unknown>)=>{const {data,error}=await admin.rpc(name,{p_uid:uid,...args});if(error)throw new Error("storage");return data;};
   const get=()=>rpc("office_empire_status",{});
   const read=await get();if(!read?.enabled)return json({ok:false,enabled:false,reason:read?.reason==="needs-enrollment"?"needs-enrollment":"disabled"});

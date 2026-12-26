@@ -1,3 +1,4 @@
+import { resolveOfficeUser } from "../_shared/browser-auth.mjs";
 import { executeAtlasCommand, executeAtlasPassive } from "./atlas-command.mjs";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
@@ -139,12 +140,12 @@ Deno.serve(async (request: Request) => {
       throw new HttpError("Office cloud server is not configured", 503);
     }
 
-    const telegramUser = await verifyTelegram(String(body.initData || ""), botToken);
-    const playerId = String(telegramUser.id);
-    const username = telegramName(telegramUser);
     const admin = createClient(url, serviceKey, {
       auth: { persistSession: false, autoRefreshToken: false }
     });
+    const telegramUser = (typeof body.browserAccessToken==="string"&&body.browserAccessToken ? await resolveOfficeUser(admin,body,env.get("OFFICE_BROWSER_AUTH_ENABLED")==="true",(raw:string)=>verifyTelegram(raw,botToken),HttpError) : await verifyTelegram(String(body.initData || ""), botToken));
+    const playerId = String(telegramUser.id);
+    const username = telegramName(telegramUser);
 
     // Change this constant only AFTER the additive schema has been verified.
     // Access and self-enrollment are separate restricted DB switches, default OFF.
@@ -177,7 +178,7 @@ Deno.serve(async (request: Request) => {
         // is supplied as a server secret and is never sent back to the browser.
         const legacyUrl = env.get("LEGACY_SUPABASE_URL") || "";
         const legacyAnonKey = env.get("LEGACY_SUPABASE_ANON_KEY") || "";
-        if (!player && legacyUrl && legacyAnonKey) {
+        if (!player && (!telegramUser.browser||telegramUser.linkedTelegram===true) && legacyUrl && legacyAnonKey) {
           try {
             const legacy = createClient(legacyUrl, legacyAnonKey, {
               auth: { persistSession: false, autoRefreshToken: false }
@@ -266,7 +267,7 @@ Deno.serve(async (request: Request) => {
 
       case "dev-credit-1m":
       case "dev-credit-10m": {
-        if (playerId !== "9250724696") throw new HttpError("Owner access required", 403);
+        if (telegramUser.browser||playerId !== "9250724696") throw new HttpError("Owner access required", 403);
         const epoch = nullableRevision(body.saveEpoch);
         if (epoch === null) throw new HttpError("Missing wallet revision", 400);
         const amount = body.action === "dev-credit-1m" ? 1_000_000 : 10_000_000;

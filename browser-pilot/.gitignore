@@ -1,0 +1,4 @@
+.env
+*.session.json
+*test.png
+node_modules/

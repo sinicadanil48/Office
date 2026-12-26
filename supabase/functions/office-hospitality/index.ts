@@ -1,3 +1,4 @@
+import { resolveOfficeUser } from "../_shared/browser-auth.mjs";
 import {economyProtocol} from "./protocol.mjs";
 import {rolloutAccess} from "./rollout.mjs";
 import {portfolioIncomeStatus} from "./portfolio-rules/income-window.mjs";
@@ -93,9 +94,9 @@ Deno.serve(async(req:Request)=>{
  try{
   const raw=await req.text();if(raw.length>16000)throw new HttpError("Request too large",413);
   const body=asObject(JSON.parse(raw));
-  const verified=await verifyTelegram(typeof body.initData==="string"?body.initData:"",Deno.env.get("TELEGRAM_BOT_TOKEN")||"");
-  const uid=String(verified.id);
   const admin=createClient(Deno.env.get("SUPABASE_URL")||"",Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")||"",{auth:{persistSession:false,autoRefreshToken:false}});
+  const verified=(typeof body.browserAccessToken==="string"&&body.browserAccessToken ? await resolveOfficeUser(admin,body,Deno.env.get("OFFICE_BROWSER_AUTH_ENABLED")==="true",(raw:string)=>verifyTelegram(raw,Deno.env.get("TELEGRAM_BOT_TOKEN")||""),HttpError) : await verifyTelegram(typeof body.initData==="string"?body.initData:"",Deno.env.get("TELEGRAM_BOT_TOKEN")||""));
+  const uid=String(verified.id);
   const rpc=async(name:string,args:Record<string,unknown>)=>{const {data,error}=await admin.rpc(name,args);if(error)throw error;return data};
   const {data:config,error:configError}=await admin.from("office_hospitality_pilot_config").select("enabled,atlas_enabled,portfolio_v2_enabled,public_enabled,owner_id").eq("singleton",true).eq("owner_id",OWNER_ID).maybeSingle();
   if(configError)throw configError;
