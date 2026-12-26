@@ -742,7 +742,7 @@ assert.ok(employeeRosterSource.includes("Object.entries(floorLayouts||{})"), "Em
 assert.ok(employeeRosterSource.includes("AGENCY_STAFF_ROLES.find"), "Employee roster must include hired agency specialists");
 assert.ok(employeeRosterSource.includes("BUSINESS_BRANCH_STAFF_ROLES.find"), "Employee roster must include media, trade and investment specialists");
 assert.ok(employeeRosterSource.includes('person?.assigned===false?"Не назначен":busy?') && employeeRosterSource.includes('"Свободен · ждёт задачу"') && employeeRosterSource.includes('"Свободен · ждёт проект"'), "The roster must distinguish unassigned staff, idle specialists and employees on active projects");
-const employeePanelStart = html.indexOf("function officeOpenQuickPanel(kind)");
+const employeePanelStart = html.indexOf("function officeOpenQuickPanel(");
 const employeePanelEnd = html.indexOf("function officeClaimDaily", employeePanelStart);
 const employeePanelSource = html.slice(employeePanelStart, employeePanelEnd);
 assert.ok(employeePanelSource.includes("officeEmployeeRoster()"), "Left employee panel must render the full company roster");

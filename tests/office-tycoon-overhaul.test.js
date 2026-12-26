@@ -29,7 +29,9 @@ assert.ok(html.includes("contract.finishAt)>now")&&html.includes("operation.fini
 assert.ok(html.includes('panel.dataset.kind=kind')&&html.includes('quickPanel.dataset.kind==="employee"'), "Background employee level-ups must refresh only the active employee panel");
 assert.ok(html.includes('filter(contract=>contract&&Number(contract.finishAt||0)>now)')&&html.includes('filter(operation=>operation&&Number(operation.finishAt||0)>now)'), "Assigned specialists earn career XP only while their project is actively running");
 assert.ok(html.includes("expensesPerSecond:0")&&html.includes("payrollPerSecond:0"), "Removing the statement does not reintroduce recurring expenses");
-assert.ok(js.includes("originalQuickOpen.apply"), "Employee quick-panel rendering must preserve the original panel behavior");
+assert.ok(js.includes("root.OfficeSpecializationsDock = Object.freeze") && html.includes('specialties.mount(list)'), "The actual lexical Team renderer must explicitly mount the operations node in its scroll region");
+assert.ok(js.includes("parking.appendChild(branchOps)") && html.includes("specialties?.park();") && html.includes("window.OfficeSpecializationsDock?.park();panel.classList.remove"), "The operations node must remain connected and parked on tab replacement/close");
+assert.ok(html.includes('officeOpenQuickPanel("employee","specializations")') && html.includes('data-team-category="specializations"'), "Academy and the visible Team tab must reach the same specialization view");
 assert.ok(js.includes('oldModePanel.hidden = true') && html.includes('id="tbPvPModeToggle"'), "The office duplicate must be hidden while the native league control remains in the battle lobby");
 assert.ok(css.includes("#hudSynergyLine span") && css.includes("#officeQuickActions button:hover"), "Compact HUD indicators and quick-action interaction states must be styled");
 assert.ok([1,2,3].every(rank=>css.includes('#leaderboard .player[data-podium="'+rank+'"]{border-color:')), "The top three leaderboard cards keep distinct outlines");
