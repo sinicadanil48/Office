@@ -33,7 +33,7 @@ test("damaged legacy records do not poison valid desks, contracts or battle hist
 function cloudHarness(){
  const actions=[],ctx={
   window:{__officeCloudRestoreReady:Promise.resolve()},tg:{initData:"test"},
-  AbortController,setTimeout,clearTimeout,console:{warn(){}},OFFICE_CLOUD_ENDPOINT:"local",SUPABASE_KEY:"fixture",
+  AbortController,setTimeout,clearTimeout,saveTimer:null,console:{warn(){}},OFFICE_CLOUD_ENDPOINT:"local",SUPABASE_KEY:"fixture",
   state:{},$:()=>null,isDevTelegramUser:false,cloudPayload:()=>({balance:2500}),localSave:()=>actions.push("local"),applyOfficeInvestigationCloud(){},atlasSyncDeed(){},
   fetch:async(_,init)=>{const req=JSON.parse(init.body);actions.push(req.action);return {ok:true,json:async()=>req.action==="save"?{saveEpoch:req.saveEpoch,player:{updated_at:new Date(100).toISOString(),balance:2500}}:ctx.reply}}
  };
