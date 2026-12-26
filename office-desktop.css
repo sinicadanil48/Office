@@ -65,6 +65,7 @@
   html body.office-main-floor-active:not(.tower-overview-active) :is(#officeTools,#officeRankOpen,#officeZoom,#officeLift) {min-height:54px!important;min-width:54px!important;}
   html body.office-main-floor-active:not(.tower-overview-active) #officeRankOpen {left:70px!important;}
   html body.office-main-floor-active:not(.office-guest-readonly):not(.tower-overview-active):not(.tower-battle-open) #boardOpen {top:172px!important;left:130px!important;min-width:54px!important;min-height:54px!important;font-size:10px!important;}
+  html body.office-main-floor-active:not(.tower-overview-active):not(.office-guest-readonly):not(.tower-battle-open) #officeUpdatesOpen {top:172px!important;left:190px!important;width:54px!important;min-width:54px!important;height:54px!important;min-height:54px!important;}
   html body.office-main-floor-active:not(.tower-overview-active) #officeQuickActions {top:234px!important;}
   html body.office-main-floor-active:not(.tower-overview-active) #buildPreviewBar {left:50%!important;right:auto!important;transform:translateX(-50%)!important;margin:0!important;bottom:var(--desktop-controls-bottom)!important;width:min(760px,calc(100vw - 48px))!important;max-width:none!important;}
   html body #buildPreviewBar button {font-size:14px!important;min-height:48px!important;}
