@@ -18,9 +18,9 @@
 <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@600;700&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
 <script src="https://telegram.org/js/telegram-web-app.js">
 </script>
-<script src="./telegram-cloud-backup.js?v=storage-perf2" data-office-defer></script>
-<script src="./office-uk.js?v=8cef01dd8c16"></script>
-<script src="./office-en.js?v=72b2497a5c76"></script>
+<script src="./telegram-cloud-backup.js?v=storage-atomic2" data-office-defer></script>
+<script src="./office-uk.js?v=323f01d63d05"></script>
+<script src="./office-en.js?v=b051bc75cafa"></script>
 <script src="./office-i18n.js?v=intro-locale1"></script>
 <script>window.OfficeBoard?.start?.(window.Telegram?.WebApp,window.OfficeAds);</script>
 <style>
@@ -1139,6 +1139,22 @@ const officeConfirm=text=>window.confirm(window.OfficeI18n?.text(text)??text);
 // Establish the actual renderer before opening or mutating any player save.
 // A failed first attempt may be a temporary GPU/driver limit, so use a fresh
 // canvas with conservative settings once. Normal rendering remains identical.
+function showOffice3DStartupFailure(dependency){
+  window.__officeWebGLUnavailable=true;window.OfficeStartupScreen?.clearBoot();document.getElementById("officeStartupCover")?.remove?.();
+  const box=$("officeFatalDiagnostic"),out=$("officeFatalText");
+  document.body.classList.add("office-webgl-unavailable");
+  if(box&&out){
+   box.querySelector("h2").textContent=dependency?"Не загрузились файлы игры":"3D не удалось запустить";
+   box.querySelector("p").textContent=dependency?"Не удалось загрузить необходимые файлы 3D. Игровое сохранение не изменено.":"Этому браузеру не удалось открыть WebGL. Игровое сохранение не изменено.";
+   const advice=dependency?"Проверьте интернет-соединение и повторите запуск.":"Включите аппаратное ускорение в настройках браузера, перезапустите его или откройте игру в приложении Telegram на другом устройстве. После этого попробуйте снова.";out.textContent=window.OfficeI18n?.text(advice)??advice;
+   box.lastElementChild.textContent="Не удаляйте данные браузера и не сбрасывайте игровой прогресс.";
+   const retry=document.createElement("button");retry.type="button";retry.textContent="Повторить запуск";retry.addEventListener("click",()=>location.reload());box.append(retry);
+   box.setAttribute("role","alert");box.classList.add("show");retry.focus();
+  }
+}
+const officeMissing3DDependencies=["OfficeModels","OfficeContacts","OfficeCatalog","OfficeMotion","OfficeShaderArt"].filter(name=>!window[name]);
+if(typeof window.THREE?.WebGLRenderer!=="function")officeMissing3DDependencies.push("THREE");
+if(officeMissing3DDependencies.length){showOffice3DStartupFailure(true);console.warn("Office required 3D files unavailable",officeMissing3DDependencies);return;}
 const officeMobileGPU=/Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
 if(globalThis.OfficeShaderArt&&!OfficeShaderArt.frameInterval)OfficeShaderArt.setMode?.("balanced",false);
 const officeThreePixelRatio=()=>OfficeShaderArt.pixelRatio(Math.min(window.devicePixelRatio||1,officeMobileGPU?1.75:2));
@@ -1150,17 +1166,7 @@ try{
   officeBootCanvas=document.createElement("canvas");
   threeRenderer=new THREE.WebGLRenderer({canvas:officeBootCanvas,antialias:false,alpha:true,powerPreference:"default"});
  }catch(fallbackError){
-  window.__officeWebGLUnavailable=true;window.OfficeStartupScreen?.clearBoot();document.getElementById("officeStartupCover")?.remove?.();
-  const box=$("officeFatalDiagnostic"),out=$("officeFatalText");
-  document.body.classList.add("office-webgl-unavailable");
-  if(box&&out){
-   box.querySelector("h2").textContent="3D не удалось запустить";
-   box.querySelector("p").textContent="Этому браузеру не удалось открыть WebGL. Игровое сохранение не изменено.";
-   out.textContent=window.OfficeI18n?.text("Включите аппаратное ускорение в настройках браузера, перезапустите его или откройте игру в приложении Telegram на другом устройстве. После этого попробуйте снова.")??"Включите аппаратное ускорение в настройках браузера, перезапустите его или откройте игру в приложении Telegram на другом устройстве. После этого попробуйте снова.";
-   box.lastElementChild.textContent="Не удаляйте данные браузера и не сбрасывайте игровой прогресс.";
-   const retry=document.createElement("button");retry.type="button";retry.textContent="Повторить запуск";retry.addEventListener("click",()=>location.reload());box.append(retry);
-   box.setAttribute("role","alert");box.classList.add("show");retry.focus();
-  }
+  showOffice3DStartupFailure(false);
   console.warn("Office WebGL initialization failed",primaryError,fallbackError);
   return;
  }
@@ -1673,11 +1679,16 @@ function cleanLegacyBrokenResetSnapshot(snapshot={}){
   progressResetAt:Date.now()
  };
 }
+// Rejected local wallet generations may not unlock achievements against canonical cloud earnings.
+function officeRestoreCloudEarned(localValue,decoded,rejectedLocal){
+ const cloudEarned=Math.max(0,Number(decoded?.totalEarned)||0);
+ return rejectedLocal&&decoded?.totalEarnedKnown===true?cloudEarned:Math.max(Number(localValue)||0,cloudEarned);
+}
 function decodeCloudLayout(raw,fallbackTier=floorTier,restoredBalance=null,restoredPrestige=null){
  const arr=Array.isArray(raw)?raw:[],meta=arr.find(o=>o&&o.type==="__meta");let tier=fallbackTier;
  if(meta&&meta.floorTier!==undefined&&Number.isInteger(Number(meta.floorTier))&&Number(meta.floorTier)>=0&&Number(meta.floorTier)<=4)tier=Number(meta.floorTier);
  else if(meta&&meta.gridSize)tier=legacyTier(meta.gridSize);
- const decoded={offlineIncomeCursor:meta?.offlineIncomeCursor,offlinePendingReward:meta?.offlinePendingReward,cityRentCursor:meta?.cityRentCursor,offlinePendingGross:meta?.offlinePendingGross,cityProperties:meta?.cityProperties,investigationBranch:meta?.investigationBranch,endgame:meta?.endgame&&typeof meta.endgame==="object"?meta.endgame:null,towerSkinId:typeof meta?.towerSkinId==="string"?meta.towerSkinId:null,unlockedTowerSkins:Array.isArray(meta?.unlockedTowerSkins)?meta.unlockedTowerSkins:[],unlockedAccessories:Array.isArray(meta?.unlockedAccessories)?meta.unlockedAccessories:[],layout:arr.filter(o=>o&&o.type!=="__meta"&&o.type!=="boss"),floorLayouts:meta?.floorLayouts&&typeof meta.floorLayouts==="object"?meta.floorLayouts:null,activeFloorId:Number(meta?.activeFloorId)||0,floorTier:tier,gridSize:FLOORS[tier].gridSize,cyberSecurityState:meta?.cyberSecurityState||null,clicker:meta?.clicker,businessBonus:meta?.businessBonus||null,treasuryReserve:Math.max(0,Number(meta?.treasuryReserve)||0),workforceArrears:0,officeIncidents:meta?.officeIncidents||null,developmentProgress:meta?.developmentProgress||null,developmentSpecialization:meta?.developmentSpecialization||null,npcOffice:meta?.npcOffice||null,entranceDoorSide:meta?.entranceDoorSide||null,doorSetupCompleted:!!meta?.doorSetupCompleted,investments:meta?.investments&&typeof meta.investments==="object"?meta.investments:null,stockMarket:meta?.stockMarket&&typeof meta.stockMarket==="object"?meta.stockMarket:null,totalEarned:Number(meta?.totalEarned)||0,dailyBonus:meta?.dailyBonus&&typeof meta.dailyBonus==="object"?meta.dailyBonus:null,achievementClaims:Array.isArray(meta?.achievementClaims)?meta.achievementClaims:[],towerBattle:meta?.towerBattle&&typeof meta.towerBattle==="object"?meta.towerBattle:null,buildingFloors:Array.isArray(meta?.buildingFloors)?meta.buildingFloors:null,firstOfficeLobbyGifted:!!meta?.firstOfficeLobbyGifted,floor01SelfBuildVersion:Number(meta?.floor01SelfBuildVersion)||0,campaignProgress:meta?.campaignProgress&&typeof meta.campaignProgress==="object"&&!Array.isArray(meta.campaignProgress)?meta.campaignProgress:{},balance:Number(restoredBalance),prestige:Number(restoredPrestige)};
+ const decoded={offlineIncomeCursor:meta?.offlineIncomeCursor,offlinePendingReward:meta?.offlinePendingReward,cityRentCursor:meta?.cityRentCursor,offlinePendingGross:meta?.offlinePendingGross,cityProperties:meta?.cityProperties,investigationBranch:meta?.investigationBranch,endgame:meta?.endgame&&typeof meta.endgame==="object"?meta.endgame:null,towerSkinId:typeof meta?.towerSkinId==="string"?meta.towerSkinId:null,unlockedTowerSkins:Array.isArray(meta?.unlockedTowerSkins)?meta.unlockedTowerSkins:[],unlockedAccessories:Array.isArray(meta?.unlockedAccessories)?meta.unlockedAccessories:[],layout:arr.filter(o=>o&&o.type!=="__meta"&&o.type!=="boss"),floorLayouts:meta?.floorLayouts&&typeof meta.floorLayouts==="object"?meta.floorLayouts:null,activeFloorId:Number(meta?.activeFloorId)||0,floorTier:tier,gridSize:FLOORS[tier].gridSize,cyberSecurityState:meta?.cyberSecurityState||null,clicker:meta?.clicker,businessBonus:meta?.businessBonus||null,treasuryReserve:Math.max(0,Number(meta?.treasuryReserve)||0),workforceArrears:0,officeIncidents:meta?.officeIncidents||null,developmentProgress:meta?.developmentProgress||null,developmentSpecialization:meta?.developmentSpecialization||null,npcOffice:meta?.npcOffice||null,entranceDoorSide:meta?.entranceDoorSide||null,doorSetupCompleted:!!meta?.doorSetupCompleted,investments:meta?.investments&&typeof meta.investments==="object"?meta.investments:null,stockMarket:meta?.stockMarket&&typeof meta.stockMarket==="object"?meta.stockMarket:null,totalEarnedKnown:typeof meta?.totalEarned==="number"&&Number.isFinite(meta.totalEarned)&&meta.totalEarned>=0,totalEarned:Number(meta?.totalEarned)||0,dailyBonus:meta?.dailyBonus&&typeof meta.dailyBonus==="object"?meta.dailyBonus:null,achievementClaims:Array.isArray(meta?.achievementClaims)?meta.achievementClaims:[],towerBattle:meta?.towerBattle&&typeof meta.towerBattle==="object"?meta.towerBattle:null,buildingFloors:Array.isArray(meta?.buildingFloors)?meta.buildingFloors:null,firstOfficeLobbyGifted:!!meta?.firstOfficeLobbyGifted,floor01SelfBuildVersion:Number(meta?.floor01SelfBuildVersion)||0,campaignProgress:meta?.campaignProgress&&typeof meta.campaignProgress==="object"&&!Array.isArray(meta.campaignProgress)?meta.campaignProgress:{},balance:Number(restoredBalance),prestige:Number(restoredPrestige)};
  const cleaned=cleanSnapshot(decoded);
  decoded.layout=cleaned.layout;decoded.floorLayouts=cleaned.floorLayouts;decoded.cityProperties=cleaned.cityProperties;
  decoded.businessBonus=cleaned.businessBonus||null;decoded.cyberSecurityState=cleaned.cyberSecurityState||null;
@@ -1785,6 +1796,8 @@ async function syncPlayer(showError=false){
   if(showError)toast("Облако доступно после входа через Telegram");
   return false;
  }
+ const supersededTimer=saveTimer!==null;
+ if(supersededTimer){clearTimeout(saveTimer);saveTimer=null;}
  cloudSaveQueue=cloudSaveQueue.then(async()=>{
   if((typeof officeCompanyResetting!=="undefined"&&officeCompanyResetting)||state.viewing||playerLoading||officeWalletNeedsReload)return false;
   try{
@@ -1799,6 +1812,7 @@ async function syncPlayer(showError=false){
   }catch(err){
    cloudReady=false;cloudError=err?.message||err?.details||String(err);
    if(err?.code==="stale-wallet")stopUnsafeOfficeWallet();
+   if(supersededTimer&&saveTimer===null&&!officeWalletNeedsReload&&!state.viewing&&!playerLoading&&!(typeof officeCompanyResetting!=="undefined"&&officeCompanyResetting))scheduleOfficeSync();
    console.warn("Supabase save failed:",err);
    if(showError)toast("Синхронизация не удалась: "+cloudError.slice(0,90));
    return false;
@@ -1806,7 +1820,8 @@ async function syncPlayer(showError=false){
  });
  return cloudSaveQueue;
 }
-function save(){if((typeof officeCompanyResetting!=="undefined"&&officeCompanyResetting)||state.viewing)return;window.__officeSubGridInvalidate?.();localSave();clearTimeout(saveTimer);saveTimer=setTimeout(()=>syncPlayer(false),400);}
+function scheduleOfficeSync(){clearTimeout(saveTimer);saveTimer=setTimeout(()=>{saveTimer=null;void syncPlayer(false);},400);}
+function save(){if((typeof officeCompanyResetting!=="undefined"&&officeCompanyResetting)||state.viewing)return;window.__officeSubGridInvalidate?.();localSave();scheduleOfficeSync();}
 
 window.addEventListener("pagehide",()=>{pauseOfficeIncome();localSave();if(db)syncPlayer(false);});
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="hidden"){pauseOfficeIncome();localSave();if(db)syncPlayer(false);}});
@@ -1873,8 +1888,9 @@ async function loadPlayer(){
  const pausedLocalIPO=window.OfficeIPOSystem?.NEW_CYCLES_ENABLED===false&&window.OfficeIPOSystem.snapshotHasNewCycle(data.layout,local?.endgame);
  if(local&&localWalletMatches&&!pausedLocalIPO&&(verified===null?pending?localStamp>=cloudStamp:localStamp>cloudStamp:verified===data.updated_at&&(pending||localStamp>cloudStamp))){console.info("Save recovery: local save is newer than cloud; uploading local state.");restoreLocalPlayerSnapshot(local);upload=true;}
  else{
- if(local&&(pausedLocalIPO||local.unverifiedSince!=null||!localWalletMatches||verified!==null&&verified!==data.updated_at&&localStamp>cloudStamp))preserveOfficeRecovery(local);
- state.balance=savedNumber(data.balance,2500);const decoded=decodeCloudLayout(data.layout,floorTier,data.balance,data.prestige);state.balance=Math.max(0,Number(state.balance)||0)+Math.max(0,Number(decoded.treasuryReserve)||0);state.workforceArrears=0;state.endgame=window.OfficeEndgameStore.normalize(decoded.endgame,{playerId,playerName:player});state.towerSkinId=decoded.towerSkinId||state.towerSkinId||"standard";state.unlockedTowerSkins=Array.isArray(decoded.unlockedTowerSkins)?decoded.unlockedTowerSkins:["standard"];state.unlockedAccessories=Array.isArray(decoded.unlockedAccessories)?decoded.unlockedAccessories:[];window.OfficeTowerCustomization.normalize(state);if(decoded.progressResetAt)resetCorporateProgressState();restoreOfflineSnapshot(decoded,cloudStamp);state.cityProperties=decoded.cityProperties;state.investigationBranch=normalizeInvestigation(decoded.investigationBranch);floorTier=decoded.floorTier;gridSize=FLOORS[floorTier].gridSize;state.floorTier=floorTier;state.gridSize=gridSize;if(decoded.floorLayouts&&typeof decoded.floorLayouts==="object"){floorLayouts=decoded.floorLayouts;state.floorLayouts=floorLayouts;Object.keys(floorLayouts).forEach(k=>{if(!Array.isArray(floorLayouts[k]))floorLayouts[k]=[];});}if(Array.isArray(decoded.buildingFloors))buildingFloors=decoded.buildingFloors;const recoveredCloudLayout=OfficeBuildingFloors.restoreGuestRootLayout({buildingFloors,floorLayouts,activeFloorId:decoded.activeFloorId,floorTier:decoded.floorTier,gridSize:decoded.gridSize,layout:decoded.layout});const restoredBuilding=OfficeBuildingFloors.normalize({buildingFloors,floorLayouts:recoveredCloudLayout.floorLayouts,activeFloorId:recoveredCloudLayout.activeFloorId,gridSize:decoded.gridSize||gridSize});buildingFloors=restoredBuilding.floors;floorLayouts=restoredBuilding.floorLayouts;activeFloorId=restoredBuilding.activeFloorId;gridSize=restoredBuilding.gridSize;state.buildingFloors=buildingFloors;state.floorLayouts=floorLayouts;state.activeFloorId=activeFloorId;state.gridSize=gridSize;state.layout=floorLayouts[activeFloorId]||decoded.layout||[];state.floorLayouts[activeFloorId]=state.layout;state.floorTier=floorTier;state.gridSize=gridSize;state.prestige=(Number(data.prestige)||0)/Math.max(.01,window.OfficeEndgameStore.modifiers(state.endgame).prestigeMultiplier)-buildingFloors.reduce((sum,f)=>sum+basePrestigeFor(floorLayouts[f.id]||[]),0)-Number(state.endgame?.ipo?.lifetimeStars||0);state.peace=data.mode!=="compete";state.investments=decoded.investments||state.investments||{};state.stockMarket=decoded.stockMarket||state.stockMarket||null;state.totalEarned=Math.max(Number(state.totalEarned)||0,Number(decoded.totalEarned)||0);state.dailyBonus=decoded.dailyBonus||state.dailyBonus||{lastClaimDay:-1,streak:0};state.towerBattle=normalizeTowerBattleState(decoded.towerBattle||state.towerBattle);state.achievementClaims=Array.isArray(decoded.achievementClaims)?[...new Set(decoded.achievementClaims)]:state.achievementClaims||[];if(decoded.cyberSecurityState&&!hasLocalCyberSecurityState)restoreCyberSecurityState(decoded.cyberSecurityState);state.clicker=decoded.clicker;if(decoded.businessBonus)state.businessBonus=decoded.businessBonus;if(decoded.officeIncidents)state.officeIncidents=decoded.officeIncidents;restoreDevelopmentProgress(decoded.developmentProgress,decoded.developmentSpecialization);if(decoded.campaignProgress&&typeof decoded.campaignProgress==="object"&&!Array.isArray(decoded.campaignProgress))state.campaignProgress=decoded.campaignProgress;state.entranceDoorSide="center";state.doorSetupCompleted=true;state.firstOfficeLobbyGifted=!!decoded.firstOfficeLobbyGifted;state.floor01SelfBuildVersion=Number(decoded.floor01SelfBuildVersion)||0;if(!state.entranceDoorSide&&state.doorSetupCompleted)state.entranceDoorSide="left";state.layout.forEach(o=>{if(!o.id)o.id=makeCyberObjectId();});}}
+ const rejectedLocal=!!(local&&(pausedLocalIPO||local.unverifiedSince!=null||!localWalletMatches||verified!==null&&verified!==data.updated_at&&localStamp>cloudStamp));
+ if(rejectedLocal)preserveOfficeRecovery(local);
+ state.balance=savedNumber(data.balance,2500);const decoded=decodeCloudLayout(data.layout,floorTier,data.balance,data.prestige);state.balance=Math.max(0,Number(state.balance)||0)+Math.max(0,Number(decoded.treasuryReserve)||0);state.workforceArrears=0;state.endgame=window.OfficeEndgameStore.normalize(decoded.endgame,{playerId,playerName:player});state.towerSkinId=decoded.towerSkinId||state.towerSkinId||"standard";state.unlockedTowerSkins=Array.isArray(decoded.unlockedTowerSkins)?decoded.unlockedTowerSkins:["standard"];state.unlockedAccessories=Array.isArray(decoded.unlockedAccessories)?decoded.unlockedAccessories:[];window.OfficeTowerCustomization.normalize(state);if(decoded.progressResetAt)resetCorporateProgressState();restoreOfflineSnapshot(decoded,cloudStamp);state.cityProperties=decoded.cityProperties;state.investigationBranch=normalizeInvestigation(decoded.investigationBranch);floorTier=decoded.floorTier;gridSize=FLOORS[floorTier].gridSize;state.floorTier=floorTier;state.gridSize=gridSize;if(decoded.floorLayouts&&typeof decoded.floorLayouts==="object"){floorLayouts=decoded.floorLayouts;state.floorLayouts=floorLayouts;Object.keys(floorLayouts).forEach(k=>{if(!Array.isArray(floorLayouts[k]))floorLayouts[k]=[];});}if(Array.isArray(decoded.buildingFloors))buildingFloors=decoded.buildingFloors;const recoveredCloudLayout=OfficeBuildingFloors.restoreGuestRootLayout({buildingFloors,floorLayouts,activeFloorId:decoded.activeFloorId,floorTier:decoded.floorTier,gridSize:decoded.gridSize,layout:decoded.layout});const restoredBuilding=OfficeBuildingFloors.normalize({buildingFloors,floorLayouts:recoveredCloudLayout.floorLayouts,activeFloorId:recoveredCloudLayout.activeFloorId,gridSize:decoded.gridSize||gridSize});buildingFloors=restoredBuilding.floors;floorLayouts=restoredBuilding.floorLayouts;activeFloorId=restoredBuilding.activeFloorId;gridSize=restoredBuilding.gridSize;state.buildingFloors=buildingFloors;state.floorLayouts=floorLayouts;state.activeFloorId=activeFloorId;state.gridSize=gridSize;state.layout=floorLayouts[activeFloorId]||decoded.layout||[];state.floorLayouts[activeFloorId]=state.layout;state.floorTier=floorTier;state.gridSize=gridSize;state.prestige=(Number(data.prestige)||0)/Math.max(.01,window.OfficeEndgameStore.modifiers(state.endgame).prestigeMultiplier)-buildingFloors.reduce((sum,f)=>sum+basePrestigeFor(floorLayouts[f.id]||[]),0)-Number(state.endgame?.ipo?.lifetimeStars||0);state.peace=data.mode!=="compete";state.investments=decoded.investments||state.investments||{};state.stockMarket=decoded.stockMarket||state.stockMarket||null;state.totalEarned=officeRestoreCloudEarned(state.totalEarned,decoded,rejectedLocal);state.dailyBonus=decoded.dailyBonus||state.dailyBonus||{lastClaimDay:-1,streak:0};state.towerBattle=normalizeTowerBattleState(decoded.towerBattle||state.towerBattle);state.achievementClaims=Array.isArray(decoded.achievementClaims)?[...new Set(decoded.achievementClaims)]:state.achievementClaims||[];if(decoded.cyberSecurityState&&!hasLocalCyberSecurityState)restoreCyberSecurityState(decoded.cyberSecurityState);state.clicker=decoded.clicker;if(decoded.businessBonus)state.businessBonus=decoded.businessBonus;if(decoded.officeIncidents)state.officeIncidents=decoded.officeIncidents;restoreDevelopmentProgress(decoded.developmentProgress,decoded.developmentSpecialization);if(decoded.campaignProgress&&typeof decoded.campaignProgress==="object"&&!Array.isArray(decoded.campaignProgress))state.campaignProgress=decoded.campaignProgress;state.entranceDoorSide="center";state.doorSetupCompleted=true;state.firstOfficeLobbyGifted=!!decoded.firstOfficeLobbyGifted;state.floor01SelfBuildVersion=Number(decoded.floor01SelfBuildVersion)||0;if(!state.entranceDoorSide&&state.doorSetupCompleted)state.entranceDoorSide="left";state.layout.forEach(o=>{if(!o.id)o.id=makeCyberObjectId();});}}
  else if(local){
   if(officeEpoch(local.saveEpoch)===null&&(local.unverifiedSince==null||localStamp===0))restoreLocalPlayerSnapshot(local);
   else{
@@ -8002,7 +8018,7 @@ async function atlasActivate(property="casino"){
  if(atlasProtocol)return atlasAccountReady();
  if(atlasBusy||!atlasCanOffer())return false;
  if(!officeConfirm(property==="casino"?"Для Атласа требуется новый защищённый формат сохранения. Открытые старые версии игры нужно будет перезапустить. Продолжить?":"Для управления недвижимостью нужен защищённый формат сохранения. Баланс и прогресс сохранятся. Старые версии игры нужно будет перезапустить. Продолжить?"))return false;
- atlasBusy=true;clearTimeout(saveTimer);
+ atlasBusy=true;clearTimeout(saveTimer);saveTimer=null;
  const run=async()=>{
   if(!atlasCanOffer())return false;
   try{
@@ -8064,7 +8080,7 @@ async function atlasPerform(action,expectedRevision){
  if(atlasBusy)return {ok:false,reason:"busy"};
  if(expectedRevision!==atlasState?.revision)return {ok:false,reason:"stale-hall"};
  if(!atlasActionAllowed(action))return {ok:false,reason:"unavailable"};
- atlasBusy=true;if(action.kind!=="passive-tick")clearTimeout(saveTimer);
+ atlasBusy=true;if(action.kind!=="passive-tick"){clearTimeout(saveTimer);saveTimer=null;}
  const run=async()=>{
   const passive=action.kind==="passive-tick";
   if(officeWalletNeedsReload)return {ok:false,reason:"reload"};
@@ -11279,7 +11295,7 @@ async function towerBattleStartLiveQueue(){
  towerBattleSetView("searching");
  $("tbSearchStatus").textContent="Сохраняем состав башни…";
  $("tbSearchCancel").disabled=false;
- clearTimeout(saveTimer);saveTimer=0;
+ clearTimeout(saveTimer);saveTimer=null;
  const profileSynced=await syncPlayer(true).catch(()=>false);
  if(token!==towerBattleSearchToken)return;
  if(!profileSynced){towerBattleSetView("lobby");toast("Не удалось сохранить боевую сборку в облаке. Повторите вход в лигу.");return;}

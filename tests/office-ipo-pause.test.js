@@ -61,7 +61,7 @@ test("recovery local IPO must not replace older authoritative cloud; unchanged a
  assert.match(html,/newCyclesEnabled:window\.OfficeIPOSystem\.NEW_CYCLES_ENABLED/);
  assert.match(html,/function endgameResetCompany\([^\n]*\{\n if\(window\.OfficeIPOSystem\?\.NEW_CYCLES_ENABLED!==true\)/);
  assert.match(html,/if\(local&&localWalletMatches&&!pausedLocalIPO/);
- assert.match(html,/if\(local&&\(pausedLocalIPO\|\|/);
+ assert.match(html,/const rejectedLocal=!!\(local&&\(pausedLocalIPO\|\|/);assert.match(html,/if\(rejectedLocal\)preserveOfficeRecovery\(local\)/);
  assert.match(html,/snapshotHasNewCycle\(remote\.layout,state\.endgame\)/);
  assert.match(html,/if\(!indices\.length\)return ""/);
  assert.doesNotMatch(html,/Свободный режим: IPO/);
