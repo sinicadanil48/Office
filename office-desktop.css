@@ -137,6 +137,8 @@
   html body.tower-overview-active #towerOverviewUI .city-dock button {min-height:68px!important;font-size:14px!important;}
   html body.tower-overview-active #towerOverviewUI .city-dock svg {width:26px!important;height:26px!important;}
   html body.tower-overview-active #towerOverviewUI #towerOverviewFooter {bottom:105px!important;max-width:470px!important;font-size:14px!important;padding:12px 18px!important;}
+  html body.tower-overview-active #towerOverviewUI #cityPropertiesOpen:not([hidden]):not([aria-pressed=true]) {bottom:104px!important;}
+  html body.tower-overview-active #towerOverviewUI:has(#cityPropertiesOpen:not([hidden]):not([aria-pressed=true])) #towerOverviewFooter {bottom:162px!important;}
   html body #officeEmpireCityControls > :is([data-prev],[data-next]) {font-size:58px!important;min-width:64px!important;min-height:64px!important;top:43%!important;}
   html body #officeEmpireCityControls [data-card] {left:50%!important;right:auto!important;transform:translateX(-50%)!important;width:min(560px,calc(100vw - 48px))!important;bottom:100px!important;padding:12px!important;font-size:14px!important;}
   html body #app button:focus-visible,html body #towerOverviewUI button:focus-visible {outline:2px solid #7deadd!important;outline-offset:3px!important;}
