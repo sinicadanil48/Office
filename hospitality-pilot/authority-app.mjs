@@ -13,7 +13,7 @@ import * as E from './engine.mjs?v=44'
 import {sharedState,validSharedAtlas,atlasSnapshot,atlasCommit,ensureLedger,sharedFinance,creditSharedPassive} from './shared-wallet.mjs?v=43'
 import {view,card,disposePreview} from './view.mjs?v=ultra8-v9-softsun1'
 import {createFramePump} from "./frame-pump.mjs?v=perf83";
-import {guideMarkup} from './guide.mjs?v=economy3'
+import {guideMarkup} from './guide.mjs?v=property-locale1'
 const $=s=>document.getElementById(s),host=$('towerOverviewUI'),sheet=$('sheet'),launcher=$('cityPropertiesOpen'),P=OfficeCityProperties
 const restore=location.hash==='#inside'
 const params=new URLSearchParams(location.search),key='office.hospitality.v1',shared=false
@@ -180,7 +180,7 @@ function overview(){panel.close();v.focus('all');nav()}
 function liveOffice(){const q=embeddedAuthority.liveWallet?.();return {balance:Number.isFinite(q?.balance)?q.balance:s.wallet,rate:Number.isFinite(q?.rate)?q.rate:null,estimated:!!q?.estimated,breakdown:q?.breakdown??null};}
 function officeRateText(q){
  if(!Number.isFinite(q.rate))return '—';
- return (q.estimated?'≈':'')+(q.rate<-.00001?'−':'')+'$'+Math.abs(q.rate).toLocaleString('ru-RU',{maximumFractionDigits:2})+'/с';
+ return (q.estimated?'≈':'')+(q.rate<-.00001?'−':'')+'$'+Math.abs(q.rate).toLocaleString('ru-RU',{maximumFractionDigits:2})+(locale()==='en'?'/s':'/с');
 }
 function updateOwnerWallet(){
  const q=liveOffice(),bal=$('balance'),rate=$('ownerIncome');
@@ -540,7 +540,7 @@ function trainingPanel(){
 }
 function body(){
  switch(tab){
-  case 'guide':return guideMarkup(b,!!lang,money)
+  case 'guide':return guideMarkup(b,!!lang,money,locale()==="en"?window.OfficeI18n.text:undefined)
   case 'portfolio':return portfolio()
   case 'test':return (shared?note(tr('Три бизнеса используют один виртуальный бюджет. Доход аппаратов начисляется и в других объектах, пока открыт тестовый город. Основная игра не затрагивается.','Три бізнеси використовують один віртуальний бюджет. Дохід автоматів нараховується й в інших об’єктах, поки відкрито тестове місто. Основна гра не змінюється.')):'')+(mode&&b?tools(button('swap',s.backups?.[id]?tr('Вернуть другой зал','Повернути іншу залу'):tr('Новый зал','Нова зала'),'gold'))+note(tr('Два зала можно менять местами. Покупки, гости и обстановка каждого сохраняются отдельно.','Можна перемикатися між двома залами. Покупки, гості та облаштування кожної зберігаються окремо.')):'')+note((shared?tr('Отдельное локальное сохранение; ускорение доступно здесь для проверки. ','Окреме локальне збереження; прискорення доступне тут для перевірки. '):tr('Два отдельных сохранения на устройстве. Безлимит и ускорение действуют только в тесте. ','Два окремі збереження на пристрої. Безліміт і прискорення діють лише в тесті. '))+(v.software?'CPU':'WebGL')+(b?' · '+v.fps()+' FPS':''))+
   tools(shared?'':button('mode',mode?tr('Вернуться к балансу','Повернутися до балансу'):tr('Включить безлимит','Увімкнути безліміт'),'gold'),button('lang',({ru:'UA',uk:'EN',en:'RU'})[locale()]||'UA'))+

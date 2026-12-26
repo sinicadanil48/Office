@@ -84,3 +84,9 @@ assert.match(boardTheme,/\.dev-detail-head > \.map-chip\s*\{[^}]*border-radius:9
  assert.deepEqual(onlyVisible(),[mid,tie,pricey,budget],"A new price changes the order without touching other categories");
  assert.equal(list.children.filter(c=>c===hidden).length,1);
 }
+
+// Decorative 3D previews must not inherit the office world canvas's no-pan behavior.
+assert.match(css,/#shop \.item canvas\.sprite-preview\{[^}]*touch-action:pan-x!important;[^}]*pointer-events:none!important/);
+const sceneHudCss=fs.readFileSync(path.join(root,"office-scene.css"),"utf8");
+assert.match(sceneHudCss,/html\[lang="en"\] #officeRankOpen\{[^}]*width:45px;[^}]*max-width:45px;[^}]*padding-inline:1px!important/);
+assert.match(sceneHudCss,/html\[lang="en"\] #officeRankOpen span\{[^}]*max-width:100%/);

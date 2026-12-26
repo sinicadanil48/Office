@@ -1,4 +1,4 @@
-import dictionary from "./atlas-uk.mjs?v=fastqueue1";
+import dictionary from "./atlas-uk.mjs?v=property-locale1";
 // Hall labels are generated in Russian. Localize display text, never save fields,
 // numeric IDs, data-* attributes, selectors, game rules, or the Office wallet.
 const cyr=/[А-Яа-яЁё]/u,word=/[\p{L}\p{N}_]/u;

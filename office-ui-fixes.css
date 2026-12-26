@@ -179,3 +179,5 @@ html body #app #page-development.active #devMapDetail{
 }
 #shop .shop-items-scroll .item>.desk-level-strip{grid-row:4!important}
 #shop .shop-items-scroll .item.category-hidden{display:none!important}
+/* Preview canvases are decorative, not draggable scenes. Let a gesture on the model start the card's horizontal swipe. */
+#shop .item canvas.sprite-preview{touch-action:pan-x!important;pointer-events:none!important}

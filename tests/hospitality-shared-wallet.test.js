@@ -4,7 +4,7 @@ const f=fs.readFileSync(__dirname+'/../hospitality-pilot/authority-app.mjs','utf
 const read=(start,end)=>f.slice(f.indexOf(start),f.indexOf(end,f.indexOf(start)));
 const s={wallet:100};
 const els={balance:{},ownerIncome:{hidden:false},content:{innerHTML:''}};
-const ctx=vm.createContext({s,tab:'',bodyMarkup:'',embeddedAuthority:{liveWallet:()=>({balance:250,rate:24.51,estimated:true})},money:n=>'$'+n,$:id=>els[id],tr:(a,b)=>a,lang:0,b:{rooms:[]},E:{price:()=>200,capacity:()=>3},mode:false,notify:()=>{throw Error('wrong rejection')},closeSheet:()=>{},refresh:()=>{}});
+const ctx=vm.createContext({s,tab:'',bodyMarkup:'',embeddedAuthority:{liveWallet:()=>({balance:250,rate:24.51,estimated:true})},money:n=>'$'+n,$:id=>els[id],tr:(a,b)=>a,locale:()=> 'ru',lang:0,b:{rooms:[]},E:{price:()=>200,capacity:()=>3},mode:false,notify:()=>{throw Error('wrong rejection')},closeSheet:()=>{},refresh:()=>{}});
 vm.runInContext(read('function liveOffice()','function header()')+read('function begin(t','function pick(')+';let placing=null;globalThis.placement=()=>placing;',ctx);
 ctx.updateOwnerWallet();A.equal(els.balance.textContent,'$250');A.equal(els.ownerIncome.textContent,'≈$24,51/с');
 ctx.begin(0);A.equal(ctx.placement().t,0);A.equal(s.wallet,100);A.equal(ctx.officeRateText({rate:-0.38,estimated:true}),'≈−$0,38/с');

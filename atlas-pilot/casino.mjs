@@ -1,6 +1,6 @@
 import {pendingCount,atlasPendingVisuals,afterPaint} from "../property-pending-visuals.mjs?v=ultra8-feedback1";
 import {actionQueue,atlasKeys,atlasTarget} from "../property-action-queue.mjs?v=1";
-import {ukrainian} from "./atlas-locale.mjs?v=fastqueue1";
+import {ukrainian,english} from "./atlas-locale.mjs?v=property-locale1";
 import {paintAtlasGuide} from "./guide.mjs?v=ultra8-v9-softsun1";
 import {themes,themeId,themeStatus} from "./themes.mjs?v=50";
 import {courses,courseStatus,activeTraining} from "./training.mjs";
@@ -409,10 +409,11 @@ function setStationText(el,text){
  const painted=el.textContent;if(painted===text)return;
  // atlas-locale records source text and paints it asynchronously. Comparing
  // an already translated label to Russian alone forced endless DOM mutations.
- if(document.documentElement.lang==="uk"){
+ const lang=document.documentElement.lang;
+ if(lang==="uk"||lang==="en"){
   let entry=paintedTextCache.get(el);
-  if(entry?.text!==text){entry={text,uk:ukrainian(text)};paintedTextCache.set(el,entry);}
-  if(painted===entry.uk)return;
+  if(entry?.text!==text||entry?.lang!==lang){entry={text,lang,localized:(lang==="uk"?ukrainian:english)(text)};paintedTextCache.set(el,entry);}
+  if(painted===entry.localized)return;
  }
  el.textContent=text;
 }
@@ -1059,7 +1060,7 @@ function shiftNow(k,usable,unavailable,modes,progress,current,last){
   create(block,"h3","Начать смену");
   if(s.casino.repairJob){create(block,"p","После обслуживания можно начать смену.");repairProgressCard(block,s.casino.repairJob);}
   else if(s.admissionsEnabled&&s.casino.admissionsClosed)admissionCard(block);
-  create(block,"p","До "+dollars(MAX_SHIFT_NET)+" чистой выручки за смену; базовые расходы "+dollars(BASE_SHIFT_COST)+" плюс зарплата команды.");
+  create(block,"p",document.documentElement.lang==="en"?"Up to "+dollars(MAX_SHIFT_NET)+" net revenue per shift; base expenses "+dollars(BASE_SHIFT_COST)+" plus team wages.":"До "+dollars(MAX_SHIFT_NET)+" чистой выручки за смену; базовые расходы "+dollars(BASE_SHIFT_COST)+" плюс зарплата команды.");
   const access=currentAccess(s.casino.layout),blocked=!openEntrances(s.casino.layout).length;
   const accessWarning=operationalWarning(block,k,usable,unavailable,false);
   if(blocked){create(block,"p","Освободи входные двери.","access-note");btn(block,"Проверить вход",()=>{selected=null;view="build";showEntrance=true;render();});}
